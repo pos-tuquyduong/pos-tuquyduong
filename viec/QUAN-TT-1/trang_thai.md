@@ -36,12 +36,19 @@
 - `components/NutLui.jsx` / `Layout.jsx` (components/) nhập `HopHoi` từ `pages/Kho/` — ngược tầng; dời `HopHoi` sang `components/` khi chạm tới (đổi 10+ chỗ nhập).
 - Link Google Maps dạng `google.com.vn/maps` bị `BAN_DO_SAI` — đúng danh sách tên miền của phiếu (A1); chủ quán muốn nhận thêm thì ghi phiếu sau.
 - `ThongTinQuan.jsx`: lưu được nhưng tải lại sau lưu lỗi mạng → hộp vẫn báo "chưa lưu" kèm lời "Chưa tải được" (an toàn: bấm Lưu lại ghi cùng giá trị).
+- Lối rời màn TRONG trang (có từ trước): `Settings.jsx` thẻ Gói — `<Link to="/reports?…">` (tên gói); `Kho/CaiDatKho.jsx` `<Link to="/settings?the=…">`;
+  `Kho/index.jsx` `veViec` (sau Kiểm kê xong). Không nằm cùng màn với hộp Thông tin quán / khối mô tả món → không làm mất thay đổi của phiếu này; F6c chỉ quét
+  `components/`. Đổi sang `hoiTruoc` khi chạm tới.
+- Email quán lưu đúng chữ như gõ (kiểm bằng `chuanEmail` nhưng không hạ chữ thường như email khách) — phiếu không đòi; App hiện đúng chữ quán gõ.
+- Đơn giản để sau: gộp `KHOA_QUAN` / `TRAN_QUAN` / `TEN_O` (server/utils/thongTinQuan.js) thành một bảng; `ThanhLuu` dùng chung `useChuaLuu` (sẽ thêm
+  hộp đóng trang cho mọi thẻ Cài đặt — đổi hành vi ngoài phiếu).
 - Dữ liệu cũ trên production dài hơn trần mới (vd `store_address` > 200 ký tự) sẽ làm lần Lưu hộp đầu tiên báo `QUA_DAI` nêu đúng ô — máy không đọc được production.
 
-## Chỗ vá → đột biến (dot_bien.py — 58 đột biến, sau soát vòng 1)
+## Chỗ vá → đột biến (dot_bien.py — 68 đột biến, sau soát vòng 2)
 
 Lệnh: `python3 viec/QUAN-TT-1/dot_bien.py` (đối chứng: bản sao chưa đột biến xanh cả 3 bài; mỗi đột biến chạy được từng tên).
 Kết quả ở HEAD a8c27868 (bản 41): BẮT 41/41. Sau vòng sửa 1, ở 80310fae: **TỔNG 58 đột biến · BẮT 58 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+Sau vòng sửa 2, ở e75b1561: **TỔNG 68 đột biến · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng: thu_HOPDONG_KH 187/0 · thu_QUANTT1 135/0).
 
 | Chỗ vá | Đột biến |
 |---|---|
@@ -60,18 +67,21 @@ Kết quả ở HEAD a8c27868 (bản 41): BẮT 41/41. Sau vòng sửa 1, ở 80
 | client/src/utils/thongTinQuan.js — napQuan đọc tích web (A2) | VS-QUANTT1-WEB-DAO |
 | client/src/utils/chuaLuu.js — coThayDoi chưa có gốc (A5) | BV-QUANTT1-COTHAYDOI-GOC |
 | client/src/utils/chuaLuu.js — diHoacHoi / chanLink: một vị từ cho mọi lối rời đi (A5) | VS-QUANTT1-HOI-VAN-DI · BV-QUANTT1-CHAN-LINK · VS-QUANTT1-CHAN-LINK-KHONG-CHAN · VS-QUANTT1-CHAN-LINK-LUON-CHAN |
+| client/src/utils/chuaLuu.js — hộp hỏi chung (dangKyHoi) + hoiTruoc bọc navigate (A5, vòng 2) | VS-QUANTT1-HOI-CHUNG-MAC-DINH · BV-QUANTT1-HOI-TRUOC |
+| client/src/components/ThongBao.jsx · ViecNoi.jsx · ThanhTramIn.jsx — lối rời màn qua hoiTruoc (A5, vòng 2) | BV-QUANTT1-THONG-BAO · BV-QUANTT1-DAI-VIEC · BV-QUANTT1-TRAM-IN |
 | client/src/pages/Kho/ThongTinKhach.jsx — thu gọn hỏi (A5) | BV-QUANTT1-THU-GON · VS-QUANTT1-THU-GON-KHONG-DONG |
 | client/src/components/ThongTinMon.jsx — form ghi sổ chưa lưu, gốc sau Lưu, thứ tự tích không tính (A5) | BV-QUANTT1-FORM-SO · VS-QUANTT1-FORM-GOC-SAU-LUU · BV-QUANTT1-THU-TU-TICH |
 | client/src/components/ThanhLuu.jsx useChuaLuu — beforeunload (A5 rời trang) | BV-QUANTT1-BEFOREUNLOAD |
 | client/src/pages/Kho/SanPham.jsx — nút lui món đọc sổ (A5 chuyển món) | BV-QUANTT1-LUI-MON · VS-QUANTT1-LUI-MON-DI-LUON |
 | client/src/components/NutLui.jsx — nút ← hỏi (A5 rời trang) | BV-QUANTT1-NUTLUI · VS-QUANTT1-NUTLUI-DI-LUON |
-| client/src/pages/Settings.jsx — đổi thẻ hỏi bằng HopHoi (A5 hộp mới) | BV-QUANTT1-DOI-THE · VS-QUANTT1-DOI-THE-BO-ELSE |
+| client/src/pages/Settings.jsx — đổi thẻ hỏi bằng HopHoi (A5 hộp mới) | BV-QUANTT1-DOI-THE · VS-QUANTT1-DOI-THE-BO-ELSE · VS-QUANTT1-DOI-THE-KHONG-DOI |
 | client/src/components/Layout.jsx — menu chính (thanh trái, thanh đáy), Màn khách, Đăng xuất hỏi (A5) | BV-QUANTT1-MENU-TRAI · BV-QUANTT1-MENU-DAY · BV-QUANTT1-MAN-KHACH · BV-QUANTT1-DANG-XUAT · BV-QUANTT1-HOP-MENU |
+| client/src/components/Layout.jsx — mục màn đang đứng không hỏi; Đăng xuất đóng ngăn kéo; hộp đăng ký làm hộp chung (A5, vòng 2) | VS-QUANTT1-CUNG-MAN · BV-QUANTT1-THOAT-DONG-KEO · VS-QUANTT1-HOP-MENU-CAM · BV-QUANTT1-HOI-CHUNG |
 | client/src/pages/Settings.jsx — hộp nằm ở thẻ Giờ mở cửa (A1) | BV-QUANTT1-HOP-O-WEB-CAI-DAT |
 | client/src/pages/CaiDat/ThongTinQuan.jsx — tên luôn in, nút "Dùng theo", sổ chưa lưu (A1–A3, A5) | BV-QUANTT1-TEN-LUON-IN · VS-QUANTT1-DUNG-THEO-RONG · BV-QUANTT1-SO-THONG-TIN-QUAN |
 | HOP_DONG_API_KH.md — v45 (A4) | BV-QUANTT1-HD-MAY-DOC · BV-QUANTT1-HD-PHIEN-BAN · BV-QUANTT1-HD-GHI-CHU |
 
-Đủ 58 tên: BV-QUANTT1-EMAIL, VS-QUANTT1-EMAIL-BO-TRAN, BV-QUANTT1-TRAN, VS-QUANTT1-TRAN-LECH-MOT, BV-QUANTT1-BAN-DO, VS-QUANTT1-TRAN-TREN-CHU-GO, BV-QUANTT1-TEN-O, BV-QUANTT1-KIEU-CHU, VS-QUANTT1-EMAIL-SO-CUNG, VS-QUANTT1-BAN-DO-HTTP, VS-QUANTT1-BAN-DO-DUOI, VS-QUANTT1-BAN-DO-MAPSX, VS-QUANTT1-BAN-DO-USER, BV-QUANTT1-CO-WEB, VS-QUANTT1-CO-WEB-TRUONG-LA, VS-QUANTT1-CO-WEB-IN, BV-QUANTT1-GOI-KIEM, BV-QUANTT1-SACH, BV-QUANTT1-AN-WEB, VS-QUANTT1-AN-WEB-MAC-DINH, BV-QUANTT1-KHOA-BAN-DO, VS-QUANTT1-QUAN-ROUTE, BV-QUANTT1-XOA-NULL, VS-QUANTT1-XOA-MOI-NULL, VS-QUANTT1-HD-CO-TEN, VS-QUANTT1-HD-CO-THU-HAI, BV-QUANTT1-CHU-RIENG-DOCCHU, VS-QUANTT1-CHU-RIENG-THO, VS-QUANTT1-WEB-DAO, BV-QUANTT1-COTHAYDOI-GOC, VS-QUANTT1-HOI-VAN-DI, BV-QUANTT1-CHAN-LINK, VS-QUANTT1-CHAN-LINK-KHONG-CHAN, VS-QUANTT1-CHAN-LINK-LUON-CHAN, BV-QUANTT1-THU-GON, VS-QUANTT1-THU-GON-KHONG-DONG, BV-QUANTT1-THU-TU-TICH, BV-QUANTT1-FORM-SO, VS-QUANTT1-FORM-GOC-SAU-LUU, BV-QUANTT1-BEFOREUNLOAD, BV-QUANTT1-LUI-MON, VS-QUANTT1-LUI-MON-DI-LUON, BV-QUANTT1-NUTLUI, VS-QUANTT1-NUTLUI-DI-LUON, BV-QUANTT1-DOI-THE, VS-QUANTT1-DOI-THE-BO-ELSE, BV-QUANTT1-MENU-TRAI, BV-QUANTT1-MENU-DAY, BV-QUANTT1-MAN-KHACH, BV-QUANTT1-DANG-XUAT, BV-QUANTT1-HOP-MENU, BV-QUANTT1-TEN-LUON-IN, VS-QUANTT1-DUNG-THEO-RONG, BV-QUANTT1-SO-THONG-TIN-QUAN, BV-QUANTT1-HOP-O-WEB-CAI-DAT, BV-QUANTT1-HD-MAY-DOC, BV-QUANTT1-HD-PHIEN-BAN, BV-QUANTT1-HD-GHI-CHU.
+Đủ 68 tên: BV-QUANTT1-EMAIL, VS-QUANTT1-EMAIL-BO-TRAN, BV-QUANTT1-TRAN, VS-QUANTT1-TRAN-LECH-MOT, BV-QUANTT1-BAN-DO, VS-QUANTT1-TRAN-TREN-CHU-GO, BV-QUANTT1-TEN-O, BV-QUANTT1-KIEU-CHU, VS-QUANTT1-EMAIL-SO-CUNG, VS-QUANTT1-BAN-DO-HTTP, VS-QUANTT1-BAN-DO-DUOI, VS-QUANTT1-BAN-DO-MAPSX, VS-QUANTT1-BAN-DO-USER, BV-QUANTT1-CO-WEB, VS-QUANTT1-CO-WEB-TRUONG-LA, VS-QUANTT1-CO-WEB-IN, BV-QUANTT1-GOI-KIEM, BV-QUANTT1-SACH, BV-QUANTT1-AN-WEB, VS-QUANTT1-AN-WEB-MAC-DINH, BV-QUANTT1-KHOA-BAN-DO, VS-QUANTT1-QUAN-ROUTE, BV-QUANTT1-XOA-NULL, VS-QUANTT1-XOA-MOI-NULL, VS-QUANTT1-HD-CO-TEN, VS-QUANTT1-HD-CO-THU-HAI, BV-QUANTT1-CHU-RIENG-DOCCHU, VS-QUANTT1-CHU-RIENG-THO, VS-QUANTT1-WEB-DAO, BV-QUANTT1-COTHAYDOI-GOC, VS-QUANTT1-HOI-VAN-DI, BV-QUANTT1-CHAN-LINK, VS-QUANTT1-CHAN-LINK-KHONG-CHAN, VS-QUANTT1-CHAN-LINK-LUON-CHAN, VS-QUANTT1-HOI-CHUNG-MAC-DINH, BV-QUANTT1-HOI-TRUOC, BV-QUANTT1-THU-GON, VS-QUANTT1-THU-GON-KHONG-DONG, BV-QUANTT1-THU-TU-TICH, BV-QUANTT1-FORM-SO, VS-QUANTT1-FORM-GOC-SAU-LUU, BV-QUANTT1-BEFOREUNLOAD, BV-QUANTT1-LUI-MON, VS-QUANTT1-LUI-MON-DI-LUON, BV-QUANTT1-NUTLUI, VS-QUANTT1-NUTLUI-DI-LUON, BV-QUANTT1-DOI-THE, VS-QUANTT1-DOI-THE-BO-ELSE, VS-QUANTT1-DOI-THE-KHONG-DOI, BV-QUANTT1-MENU-TRAI, BV-QUANTT1-MENU-DAY, BV-QUANTT1-MAN-KHACH, BV-QUANTT1-DANG-XUAT, VS-QUANTT1-CUNG-MAN, BV-QUANTT1-THOAT-DONG-KEO, VS-QUANTT1-HOP-MENU-CAM, BV-QUANTT1-HOI-CHUNG, BV-QUANTT1-THONG-BAO, BV-QUANTT1-DAI-VIEC, BV-QUANTT1-TRAM-IN, BV-QUANTT1-HOP-MENU, BV-QUANTT1-TEN-LUON-IN, VS-QUANTT1-DUNG-THEO-RONG, BV-QUANTT1-SO-THONG-TIN-QUAN, BV-QUANTT1-HOP-O-WEB-CAI-DAT, BV-QUANTT1-HD-MAY-DOC, BV-QUANTT1-HD-PHIEN-BAN, BV-QUANTT1-HD-GHI-CHU.
 
 ## Kiểm (bước 6)
 
@@ -156,3 +166,99 @@ BÀI HỌC:
 
 Kiểm sau vòng 1: `npm test -- --day-du` ở 4c74a173 → **PASS 210 · FAIL 0 · CẢNH BÁO 1** (`packages.js:196` route GET có lệnh ghi — có từ trước, không thuộc việc này).
 Đột biến ở 80310fae: **TỔNG 58 đột biến · BẮT 58 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng xanh: thu_HOPDONG_KH 187/0 · thu_QUANTT1 122/0).
+
+## Soát độc lập (/ra-soat) — vòng 2 (agent soát mới, ở HEAD sau vòng sửa 1)
+
+```
+KHÔNG ĐẠT
+
+Tóm tắt: 9 lỗi vòng 1 đều đã được vá, và phần máy chủ (trần link tính trên dạng sẽ lưu, lời lỗi nêu tên ô, `Object.hasOwn`, `TOI_DA.EMAIL`) đúng và có ca thử hành vi. Phiếu vẫn chưa đạt vì 5 lỗi NHẸ, không lỗi nào đụng tiền / điểm / ví hay lộ thông tin. Ba lỗi nằm ở phần mới thêm của vòng 1 (A5 — các lối rời màn):
+- vẫn còn 3 lối rời màn không hỏi;
+- trên điện thoại, hộp hỏi khi bấm Đăng xuất bị ngăn kéo menu che mất;
+- bấm lại mục menu của chính màn đang đứng thì hỏi oan.
+Bài thử Settings / Layout vẫn chỉ dò chuỗi: mình dựng 2 đột biến hành vi ở thư mục nháp và cả hai SỐNG.
+
+LỖI TÌM ĐƯỢC:
+- NHẸ · K4 (A5 vá nửa vời — cùng khuôn với lỗi 1 vòng 1). Ba lối rời màn trong Layout vẫn đi thẳng, không đọc `coChuaLuu()`:
+  (a) client/src/components/ViecNoi.jsx:68 — dải "Cần duyệt…" gọi `navigate('/viec')`.
+  (b) client/src/components/ThanhTramIn.jsx:46 — nút "Trạm in" gọi `navigate('/tram-in')`.
+  (c) client/src/components/ThongBao.jsx:44, :66 (thẻ nổi / viên) và :142 (danh sách chuông) gọi `moThe` / `moToi(x, navigate)`. Hai hàm này ở thongBaoKho.js:156-158, đích là `toi` = '/don-app' (utils/donAppDai.js:29) hoặc DUONG_MO của chuyến giao (utils/shipBao.js:27).
+  Hệ quả: chủ quán đang sửa hộp Thông tin quán hoặc mô tả món, có đơn App mới tới, chạm vào thẻ thông báo là mất thay đổi, không hỏi. Cả 3 file nằm trong Phạm vi (`client/src/components/**/*.jsx`). Mục Phát hiện trong trang_thai.md cũng không liệt kê 3 lối này — chưa làm đúng bài học vòng 1 "liệt kê mọi lối rời màn".
+- NHẸ · K7/K5 (lỗi mới của vòng 1). client/src/components/Layout.jsx:90 — nút Đăng xuất trong ngăn kéo điện thoại gọi `dangXuat` mà không đóng ngăn kéo (các mục khác gọi `chon?.()` ở :63 / :75). Hộp HopHoi (Layout.jsx:292) dùng lớp `.kho-hop-nen` có z-index 60 (client/src/pages/Kho/kho.css:78), còn `.mobile-menu-overlay` có z-index 2000 (client/src/index.css:856). Vì vậy trên điện thoại, khi còn thay đổi chưa lưu mà bấm Đăng xuất, hộp hỏi nằm KHUẤT dưới ngăn kéo: bấm mà như không có gì xảy ra. Cách sửa gọn: `onClick={() => { chon?.(); dangXuat(); }}`.
+- NHẸ · K5 (hỏi oan luồng hợp lệ — lỗi mới). Layout.jsx:184 `chanRoi` chặn cả NavLink trỏ tới đúng màn đang đứng. Ví dụ: đang ở /kho, món đang sửa dở, bấm "Kho". Hộp nói "Đi tiếp thì các thay đổi sẽ mất". Bấm [Bỏ thay đổi] thì `navigate('/kho')` chỉ đẩy thêm một mục lịch sử: Kho không dựng lại (Kho/index.jsx:76 chỉ đọc `?muc` lúc đầu; ErrorBoundary đặt key theo pathname ở Layout.jsx:254), thay đổi vẫn còn, sổ vẫn bật. Trước bản vá, Link cùng đường thì replace và không làm gì (react-router 7.11 useLinkClickHandler: `replace = createPath(location) === createPath(path)`). Cách sửa: chỉ chặn khi `to !== location.pathname`.
+- NHẸ · K3 (lỗi 3 vòng 1 mới vá một phần). F5 (cong_cu/thu_QUANTT1.js:376-378), F6 / F6b (:381-390), F3 (:364) và thu_BAO1b C5 vẫn chỉ dò regex đúng câu chữ. Các đột biến BV-/VS-…DOI-THE, MENU-*, DANG-XUAT, HOP-MENU (dot_bien.py:83-89) sửa ĐÚNG chuỗi mà regex neo, nên tất nhiên bị bắt. Mình dựng 2 đột biến đổi hành vi nhưng giữ nguyên chuỗi neo, trong bản chép ở thư mục nháp (không đụng kho), chạy `thu_QUANTT1.js` → 122 đạt · 0 hỏng, tức SỐNG:
+  (1) Settings.jsx:248 `const di = () => { sau(); };` — bấm [Bỏ thay đổi] mà không đổi thẻ;
+  (2) Layout.jsx:183 `setHoiRoi` thành hàm rỗng — khi còn chưa lưu, menu bị chặn im lặng, không có hộp, người dùng kẹt.
+  Nên dựng Layout bằng `chayMan` (khuôn F4 NutLui) để thử bấm NavLink / Đăng xuất / Màn khách bằng hành vi thật.
+- NHẸ · K1. Layout.jsx:29-31: chú thích "GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước" bị dời khỏi dòng import `useGhiDuongTruoc` (:29), sang dòng `import HopHoi` (:31). Chú thích hiện nói sai về dòng nó đứng.
+- NHẸ · K4 (đồng bộ hợp đồng). HOP_DONG_API_KH.md:5 — dòng DOC_TU_CODE không thêm `QUAN-TT-1 (utils/thongTinQuan.js)`, trong khi `/quan` nay đọc từ file đó; các việc trước (WALLET-2, ANH-APP-1…) đều có ghi. Grep `thongTinQuan` trong hợp đồng chỉ ra 1 chỗ, ở nhật ký v45.
+
+NGHI NGỜ:
+- server/utils/thongTinQuan.js:37 kiểm email bằng `chuanEmail` (hàm này đổi sang chữ thường — hoSoKhach.js:20) nhưng lại lưu `v` nguyên chữ hoa / thường như gõ. Chú thích dòng 7 ghi "cùng luật với email khách", mà email khách thì lưu chữ thường. Phiếu không đòi, nên chưa tính là lỗi.
+- Bảng trang_thai.md ghi "58 đột biến · BẮT 58" ở 80310fae. Phiên chính đang chạy lại, nên mình không chạy và không xác nhận được.
+- Đơn giản (mục 8):
+  (a) server/utils/thongTinQuan.js:9-11 có 3 bảng song song cùng khoá theo trường (KHOA_QUAN, TRAN_QUAN, TEN_O). Gộp thành một bảng `{ khoa, tran, ten }` mỗi trường thì đúng "một nguồn" hơn.
+  (b) ThanhLuu.jsx:25-28 lặp lại effect của `useChuaLuu` (:15-21) mà bỏ beforeunload. Dùng chung được, nhưng sẽ thêm beforeunload cho mọi thẻ dùng ThanhLuu (đổi hành vi ngoài phiếu) → chỉ ghi lại.
+  (c) ThongTinKhach.jsx:19 giữ state `coDoi` song song với sổ chung (vòng 1 đã nêu, vẫn để).
+  (d) Layout / NutLui / Settings nhập HopHoi từ pages/Kho, tức ngược tầng (đã ghi Phát hiện).
+
+NGHIỆM THU: 4/5 mục A1–A5 có bằng chứng đủ · mục thiếu: A5 (một phần)
+- A1 có: thu_QUANTT1 A1–A7 (gồm A4c, A4d, A4e, A6 toString), G1, G1b, G5, E0, H1. Máy chủ: settings.js:269-272 gọi kiemCaiDat trước vòng ghi.
+- A2 có: B1–B5 (choWeb ở thongTinQuan.js:54-58), C0–C3, G1c–G1g.
+- A3 có: D1–D2d (null chỉ xoá 2 khoá — settings.js:280), G3–G3c.
+- A4 có: thu_HOPDONG_KH ca v45 + I2, E1, B5, thu_ANHAPP1 B4j (danh sách trắng thêm ban_do, vẫn so bằng). Thiếu nhỏ: DOC_TU_CODE (xem trên).
+- A5 thiếu một phần. Đã có: thu gọn (F1), form ghi sổ + beforeunload (F2–F2d), nút ← (F4, hành vi thật), hàm diHoacHoi / chanLink (E5–E5f, hành vi thật), menu chính / Màn khách / Đăng xuất (F6, F6b, chỉ dò chuỗi). Còn thiếu: 3 lối thông báo / dải / Trạm in; hộp Đăng xuất bị che trên điện thoại; hỏi oan khi bấm lại mục menu đang đứng.
+- A6: bằng chứng đỏ trên gốc có (bang_chung_do.txt: chạy lại cây gốc ad36e89 → 19 đạt · 60 hỏng; HOPDONG 186/1; ANHAPP1 87/1; BAO1b 128/1). SỐ CA 122/187/88/129. `npm test --day-du` PASS 210 theo phiên chính. Đột biến: 58 theo hồ sơ, nhưng F3/F5/F6/C5 dò chuỗi (2 đột biến hành vi SỐNG, xem trên). Phần "cong.js chay ĐẠT": chờ bước sau.
+- A7: chờ bước sau.
+- Từng lỗi vòng 1:
+  (1) menu chính — vá rồi, nhưng có lỗi mới và còn sót lối (xem trên);
+  (2) trang_thai — đã gạch, sửa đúng;
+  (3) dò chuỗi — vá một phần;
+  (4) trần trên dạng lưu — đúng: thongTinQuan.js:39-43 + A4c/A4d;
+  (5) TEN_O — đúng: :11, :43, A4e;
+  (6) hasOwn — đúng: :47-48, A6 toString;
+  (7) TOI_DA.EMAIL — đúng: :37, E4;
+  (8) sắp xếp trước khi so — đúng: ThongTinMon.jsx:76, :85, F2d;
+  (9) A4b thử cả số 123 lẫn mảng — đúng: thu_QUANTT1.js:213-215.
+- Đường tiền (mục 5): không có trường tiền nào. PUT /settings giữ `checkPermission('manage_settings')` + chỉ owner/manager (settings.js:144, :153). /api/kh/quan chỉ trả 6 trường, cờ web không lộ ra ngoài.
+- K5 (mục 3), các luồng mình đã liệt kê:
+  - mọi chỗ khác gọi PUT /settings (grep 25 chỗ; InvoiceSettings.jsx:353 chỉ gửi `invoice_config` / `invoice_chu_*` / `invoice_an_*`) đều không gửi `store_*` → không đi qua phép kiểm mới;
+  - ô trống: lưu được (A2c);
+  - lưu lại link đã chuẩn hoá: 200 (A4d);
+  - quản lý có quyền: 200 (A5b);
+  - null cho khoá khác: không xoá (D2c).
+  Luồng bị hỏi oan duy nhất: NavLink tới màn đang đứng.
+- P1 (mục 6): commit cuối đụng client/src (c5f27710) cũng là commit cuối đụng client/dist. index.html trỏ tới index-Dit1xEMv.js. Bundle có "Chưa lưu — bỏ thay đổi?", "Thông tin quán · Giờ mở cửa", "địa chỉ + SĐT in chung một dòng", "thong-tin-quan", "thong-tin-mon". Phép so băm (`--day-du`) do phiên chính chạy.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy bộ 58 đột biến, chưa chạy `npm test --day-du` (theo yêu cầu). Chỉ chạy bài thử một lần trên bản chép có 2 đột biến tự dựng, ở /tmp/claude-0/s/581996986677/scratchpad/sb (ngoài kho).
+- Hiển thị thật trên trình duyệt / điện thoại: lớp chồng z-index và hộp HopHoi. Lỗi bị che chỉ suy ra từ CSS (kho.css:78 so với index.css:856), chưa nhìn tận mắt.
+- Dữ liệu store_* thật trên production (độ dài so với trần mới).
+- Các dòng `toi` của thẻ thông báo khác ngoài đơn App và chuyến giao (thongBaoKho.js:171 nhận `toi` tự do từ nơi gọi): chưa liệt kê hết nơi gọi.
+
+BÀI HỌC:
+- KHOÁ: một phép tự động (người gác hoặc bài thử) liệt kê mọi lời gọi `navigate(` / `<NavLink` / `<Link` / `moToi(` trong client/src/components, và đòi mỗi chỗ đi qua `diHoacHoi` / `chanLink` (hoặc nằm trong danh sách miễn có ghi lý do). Đây là cách bịt khuôn "liệt kê lối rời màn" bằng máy, thay cho lời dặn.
+- KHOÁ: chỗ chặn giao diện dựng màn chạy hành vi (chayMan) thay cho regex câu chữ. Đột biến phải sửa NGOÀI chuỗi mà bài thử neo (ví dụ bỏ `setTab` trong `di`, vô hiệu hoá `setHoiRoi`). Đột biến chỉ sửa đúng chuỗi bị neo thì luôn "BẮT" — xanh oan kiểu K3.
+- NGUYÊN TẮC (K5): chặn Link / NavLink để hỏi thì loại trừ trường hợp trỏ tới màn đang đứng — navigate cùng đường không dựng lại màn, nên lời "thay đổi sẽ mất" là sai.
+- NGUYÊN TẮC (K7): hộp hỏi mở ra từ bên trong một lớp phủ (ngăn kéo menu) thì phải đóng lớp phủ trước, hoặc hộp phải có z-index cao hơn nó. Kiểm z-index của hộp so với mọi lớp phủ đang mở.
+- NGUYÊN TẮC (K1): dời hay thêm một dòng import thì kiểm chú thích cuối dòng có đi theo đúng dòng không.
+```
+
+### Vòng sửa 2 (đã làm)
+| Lỗi vòng 2 | Sửa | Ca thử (đỏ trước vá — bang_chung_do.txt) | Đột biến |
+|---|---|---|---|
+| 3 lối rời màn còn sót (thẻ thông báo / chuông, dải Cần duyệt, Trạm in) | `utils/chuaLuu.js` hộp DÙNG CHUNG (`dangKyHoi`, Layout đăng ký) + `hoiTruoc(navigate)`; ThongBao.jsx (3 chỗ), ViecNoi.jsx, ThanhTramIn.jsx: `const navigate = hoiTruoc(useNavigate());` — tên `navigate` giữ nguyên nên bài cũ TBXEP1 / P17 không đổi | E5g–E5i (hành vi), F6c (KHOÁ K4: mọi `useNavigate()` trong components/*.jsx qua hoiTruoc trừ Layout / NutLui có lý do; không `<Link`), F6b | VS-QUANTT1-HOI-CHUNG-MAC-DINH · BV-QUANTT1-HOI-TRUOC · BV-QUANTT1-HOI-CHUNG · BV-QUANTT1-THONG-BAO · BV-QUANTT1-DAI-VIEC · BV-QUANTT1-TRAM-IN |
+| Hộp Đăng xuất bị ngăn kéo che | nút Đăng xuất gọi `chon?.()` (đóng ngăn kéo) rồi mới `dangXuat()` | F7f, F7g (Layout dựng thật) | BV-QUANTT1-THOAT-DONG-KEO |
+| Hỏi oan mục của màn đang đứng | `chanRoi` chỉ chặn khi `to !== location.pathname` | F7d | VS-QUANTT1-CUNG-MAN |
+| Bài Settings / Layout chỉ dò chuỗi; 2 đột biến hành vi SỐNG | F7a–F7i: dựng `Layout.jsx` thật bằng `chayMan` (giả thêm AuthContext, ThongBao, ViecNoi…), bấm NavLink trái / đáy, Đăng xuất, Màn khách; F5 khoá NGUYÊN thân `doiThe` (3 dòng) | F7a–F7i, F5 | VS-QUANTT1-HOP-MENU-CAM (đột biến (2) của người soát) · VS-QUANTT1-DOI-THE-KHONG-DOI (đột biến (1)) |
+| Chú thích import lệch dòng (K1) | chú thích GIAO-DIEN-5 về lại dòng `useGhiDuongTruoc` | — | — |
+| DOC_TU_CODE hợp đồng thiếu | thêm `QUAN-TT-1 (utils/thongTinQuan.js — GET /quan)` (không đổi cửa → không tăng PHIEN_BAN) | thu_HOPDONG_KH 187/0 | — |
+| Nghi ngờ email chữ hoa / gộp 3 bảng / ThanhLuu dùng chung effect | không sửa: phiếu không đòi; gộp bảng đổi 4 chỗ gọi + bài thử E0; ThanhLuu đổi hành vi mọi thẻ — ghi `## Phát hiện` | — | — |
+
+Giới hạn còn lại của F5: `Settings.jsx` (~2000 dòng, 17 thẻ) không dựng được bằng khung giả trong bài này → khoá NGUYÊN thân 3 dòng của `doiThe` + logic hỏi nằm trong `diHoacHoi` (E5–E5c thử hành vi). Đột biến hành vi (1) của người soát (`const di = () => { sau(); }`) nay BẮT.
+
+### Kết quả sau vòng sửa 2
+
+- `npm test -- --day-du` ở 96df127f: PASS 210 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ `packages.js:196`, có từ trước). Bài riêng: thu_QUANTT1 135/0,
+  thu_HOPDONG_KH 187/0, thu_TBXEP1 91/0, thu_CHUONGKEO1 40/0 (bài canh ThongBao / chuông — vẫn xanh sau khi bọc hoiTruoc).
+- Đột biến ở e75b1561: TỔNG 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0. Cây gốc chạy lại: cả 4 bài thoát 1 (bang_chung_do.txt).
