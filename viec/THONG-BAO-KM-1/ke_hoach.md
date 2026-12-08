@@ -232,6 +232,29 @@ tắt → POST /thiet-bi 404), `thongBao.js:18, 48-58, 132-134` (hàng 200 việ
 
 ---
 
+## 8. Bổ sung từ chat POS 08.12 (thư chat App iPhone + App KH, chat đã khớp code main) — mục này THẮNG chỗ cũ nếu lệch
+
+1. **Dạng tin APNs khuyến mãi = đúng khuôn `guiDon`** (`server/utils/thongBao.js:101`): `{ aps: { alert: { title, body }, sound: "default" }, loai:
+   "khuyen_mai", <nơi mở> }`. **KHÔNG `content-available`, KHÔNG `badge`.** Trường riêng (`loai`, nơi mở) nằm NGOÀI `aps`. Web Push cùng tên trường:
+   `{ tieu_de, noi_dung, loai: "khuyen_mai", <nơi mở> }` (khuôn `thongBao.js:102`). Tên trường nơi mở: thư App ghi `mo` — nếu bạn đồng ý Q2 thì dùng
+   `dich` + `ma_mon` như banner, máy báo lại chat để thư App sửa theo; không đồng ý Q2 thì giữ `mo` như phiếu. Hợp đồng ghi đúng một dạng.
+2. **Không dữ liệu nhạy cảm trong tin:** màn Soạn có dòng nhắc cố định "Không ghi số dư, số điện thoại, mật khẩu vào tin". Máy chủ gửi NGUYÊN chữ chủ
+   quán soạn cho mọi người nhận — KHÔNG chèn tên / SĐT / số dư / điểm / mã của từng khách (không có chỗ thay `{...}` như tin đơn). Cùng một thân tin
+   cho mọi máy.
+3. **Đồng ý (B2) giữ nguyên đề xuất:** App KH bật MỘT công tắc chung → gửi cả `don_san_sang` và `khuyen_mai`. Câu xin phép App đề xuất: "Nhận thông báo
+   khi đơn sẵn sàng, ưu đãi, quà tặng và món mới của Tứ Quý Đường. Tắt lúc nào cũng được." (có chữ "ưu đãi, món mới" như B2 đòi). Máy đăng ký trước khi
+   App có câu này (chưa gửi `khuyen_mai`) = KHÔNG nhận tin khuyến mãi. Hợp đồng ghi câu này là câu App dùng (POS không kiểm được App hiện câu gì).
+
+**Ca thử thêm:**
+- G3h thân APNs giả nhận: khoá `aps` có ĐÚNG `alert` + `sound` (so BẰNG danh sách khoá — không `content-available`, không `badge`); `loai` + nơi mở ở
+  cấp ngoài, không nằm trong `aps`; thân Web Push giả (giải mã) có đúng bộ khoá `tieu_de, noi_dung, loai, <nơi mở>` (so BẰNG).
+- G3i hai khách khác nhau nhận thân tin GIỐNG HỆT nhau (không chèn dữ liệu riêng); tin có chữ `{ma}` / `{ten}` được gửi nguyên chữ, không bị thay.
+- T10 tĩnh: màn Soạn có câu nhắc "Không ghi số dư, số điện thoại, mật khẩu" (đỏ trên gốc vì chưa có màn).
+- T3 (đã có) thêm: hợp đồng ghi `loai: "khuyen_mai"`, không `badge` / `content-available`, và câu xin phép App.
+- Đột biến thêm: VS-APS-BADGE (thêm `badge: 1` vào `aps`) · VS-TRUONG-TRONG-APS (dời `loai` vào trong `aps`) · VS-CHEN-TEN (thay `{ten}` bằng tên khách).
+
+---
+
 ## Câu hỏi cho chủ quán (mỗi câu có đề xuất — trả "đồng ý đề xuất" là đủ)
 
 **Q1 · "Gửi thử cho tôi" gửi tới máy nào?** Tài khoản nhân viên trong POS không có số điện thoại, nên máy không biết điện thoại nào là "của bạn".
