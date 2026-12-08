@@ -13,7 +13,10 @@
 
 ## Mặc định máy tự chọn (chủ quán đổi → chat sửa phiếu)
 - "Cuối ca" = giờ đóng cửa hôm nay theo Giờ hoạt động; chưa cài lịch → 23:59.
-- Việc lặp lại bỏ lỡ hôm qua không kéo sang hôm nay (chỉ bản hôm nay hiện); việc giao một lần chưa xong thì hiện tới khi xong.
+- Việc lặp lại bỏ lỡ hôm qua không kéo sang hôm nay (chỉ bản hôm nay hiện) — trừ bản bị "Làm lại" (hiện tới khi làm xong); việc giao một lần chưa xong thì hiện
+  tới khi xong (tối đa 12 tháng — dòng giao cũ hơn bị dọn theo ngày giao).
+- "Cuối ca" của việc LẶP khi quán đóng qua nửa đêm → giờ hạn hằng ngày 23:59 (việc một lần vẫn hạn đúng giờ đóng hôm sau).
+- Việc giao Ca sáng / Ca tối: nhân viên VÀ quản lý đứng ca là người làm (cùng Kho — quản lý làm mọi việc); chưa chọn ca → người làm của cả hai ca.
 
 ## Chỗ vá → đột biến (viec/GIAO-VIEC-1/dot_bien.py — cổng A17 / A18)
 | Chỗ vá | Đột biến |
@@ -30,11 +33,11 @@
 | cần ảnh mới báo xong (giaoViec.xong) | BV-CAN-ANH |
 | chỉ người làm báo xong (giaoViec.xong laNguoiLam) | VS-XONG-NGUOI-XEM |
 | ảnh thật theo byte đầu (duong POST xong) | BV-ANH-THAT |
-| hai người bấm xong một lần ghi (xong_luc IS NULL) | BV-XONG-DUA |
+| hai người bấm xong một lần ghi (HTTP song song) | BV-XONG-DUA-KIEM, BV-XONG-DUA-GHI (tách vòng 1) |
 | cần kiểm lại → kiem_tt cho | BV-KIEM-CHO |
 | hộp Cần duyệt chỉ người giao / chủ quán (choKiem) | VS-HOP-MOI-VIEC |
 | quyền Đạt / Làm lại (giaoViec.kiem) | BV-KIEM-QUYEN |
-| người làm không tự kiểm (TU_DUYET + câu ghi) | BV-TU-DUYET |
+| người làm không tự kiểm (TU_DUYET + câu ghi) | BV-TU-DUYET-KIEM, BV-TU-DUYET-DAT, BV-TU-DUYET-LAM-LAI (tách vòng 1) |
 | Làm lại phải có lý do (duong) | BV-LAM-LAI-LY-DO |
 | Làm lại xoá ảnh cũ | VS-LAM-LAI-GIU-ANH |
 | Kho xongViec chặn việc giao | BV-KHO-XONG-LACH |
@@ -55,11 +58,31 @@
 | dọn dòng 12 tháng (đúng mốc giữ) | VS-DON-DONG-BANG |
 | dọn chỉ dòng giao, không đụng việc Kho | BV-DON-DONG-KHO |
 | ảnh việc không vào sao lưu Excel | BV-SAO-LUU-ANH |
+| vòng sửa 1: nhóm quá hạn theo cờ máy chủ (nhomViec) | VS-NHOM-TU-TINH |
+| vòng sửa 1: danh sách trả cờ qua_han | BV-CO-QUA-HAN |
+| vòng sửa 1: quản lý đứng ca là người làm (laNguoiLam) | VS-CA-CHI-NV |
+| vòng sửa 1: báo xong lần hai — kiểm trước câu ghi (lời nói ai xong) | BV-XONG-DUA-KIEM |
+| vòng sửa 1: câu ghi xong khoá xong_luc IS NULL (đọc cũ) | BV-XONG-DUA-GHI |
+| vòng sửa 1: tự duyệt — kiểm trước | BV-TU-DUYET-KIEM |
+| vòng sửa 1: tự duyệt — câu ghi Đạt / Làm lại | BV-TU-DUYET-DAT, BV-TU-DUYET-LAM-LAI |
+| vòng sửa 1: đua kiểm — câu ghi Đạt / Làm lại (kiem_tt = cho) | BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI |
+| vòng sửa 1: một vị từ "còn phải làm" (CON_LAM) cho danh sách + nhắc | VS-LAM-LAI-AN |
+| vòng sửa 1: Kho xoaMau không xoá mẫu giao | BV-KHO-MAU-XOA |
+| vòng sửa 1: chiều ngược — đường giao không đụng việc Kho (docMot) | BV-GIAO-DOC-KHO |
+| vòng sửa 1: ViecNoi — máy dùng chung không kêu (chỗ nối) | VS-NOI-KEU-MAY-CHUNG |
+| vòng sửa 1: ViecNoi — thẻ nhắc gắn người (chỗ nối) | BV-NOI-NHAC-NGUOI |
+| vòng sửa 1: dải nhắc vẽ (DaiViec) | BV-DAI-NHAC |
+| vòng sửa 1: "Cuối ca" lặp, đóng qua nửa đêm → 23:59 | VS-CUOI-CA-QUA-DEM |
+| vòng sửa 1: ngừng lặp chỉ người giao / chủ quán | BV-NGUNG-LAP-QUYEN |
+| vòng sửa 1: nút Ngừng lặp tắt khi mẫu đã ngừng (con_lap) | VS-NGUNG-LAP-CON |
 
 Tên đột biến: BV-QUYEN-TAO, VS-HAN-MOT-GIO, VS-AI-XEM-MAC-DINH, BV-NUT-THEM, VS-XEM-QL-LUON, BV-XEM-LOC, BV-ANH-QUYEN, BV-CA-NGAY, BV-NHOM-QUA, BV-CAN-ANH,
-VS-XONG-NGUOI-XEM, BV-ANH-THAT, BV-XONG-DUA, BV-KIEM-CHO, VS-HOP-MOI-VIEC, BV-KIEM-QUYEN, BV-TU-DUYET, BV-LAM-LAI-LY-DO, VS-LAM-LAI-GIU-ANH, BV-KHO-XONG-LACH,
+VS-XONG-NGUOI-XEM, BV-ANH-THAT, BV-XONG-DUA-KIEM, BV-XONG-DUA-GHI, BV-KIEM-CHO, VS-HOP-MOI-VIEC, BV-KIEM-QUYEN, BV-TU-DUYET-KIEM, BV-TU-DUYET-DAT, BV-TU-DUYET-LAM-LAI,
+BV-LAM-LAI-LY-DO, VS-LAM-LAI-GIU-ANH, BV-KHO-XONG-LACH,
 BV-KHO-MO-LAI, BV-KHO-MAU-LO, BV-KHO-MAU-SUA, BV-KHO-DOC-VIEC, BV-KHO-SINH-CHAN, VS-QUA-HAN-BANG, BV-NHAC-PHUT, VS-NHAC-MAC-DINH, VS-NHAC-NGUOI-KHAC,
-VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON, VS-DON-DONG-BANG, BV-DON-DONG-KHO, BV-SAO-LUU-ANH
+VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON, VS-DON-DONG-BANG, BV-DON-DONG-KHO, BV-SAO-LUU-ANH,
+VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CHI-NV, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
+BV-NOI-NHAC-NGUOI, BV-DAI-NHAC, VS-CUOI-CA-QUA-DEM, BV-NGUNG-LAP-QUYEN, VS-NGUNG-LAP-CON
 
 ## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
 KHÔNG ĐẠT
@@ -131,4 +154,15 @@ BÀI HỌC:
 ## Phát hiện
 - Khôi phục một bản sao lưu cũ ghi đè kho_viec (cờ co_anh = 1) mà bảng ảnh không có trong sao lưu → bấm "Ảnh" trả 404 "Không có ảnh" (không sập, không tiền).
 - Việc giao một lần chưa có nút "Huỷ / sửa việc" (đợt 1 không có trong Nghiệm thu) — giao nhầm thì để đó hoặc báo xong; đề xuất đợt 2.
+- Vòng sửa 1 — NGHI NGỜ của soát đã xử lý / để lại:
+  - ?ca= chưa chọn → nhân viên là người làm của cả hai ca (khác Kho: hai ca + chưa chọn → không thấy việc ca). Giữ theo kế hoạch (bỏ sót việc nguy hơn thấy thừa);
+    ca lưu theo MÁY (khoá chung với Kho) — người sau ở máy quầy thừa hưởng ca người trước: lỗi có sẵn của Kho, ghi lại cho chủ quán xem.
+  - Quản lý đứng ca: ĐÃ SỬA (là người làm việc ca, như Kho).
+  - Việc một lần chưa xong quá 12 tháng bị dọn theo ngày giao: giữ (phiếu "dòng 12 tháng"); "Chọn ngày" không có trần ngày — để chủ quán quyết nếu cần.
+  - "Trước HH:MM" đã qua trong ngày / bản lặp sinh sau giờ hạn → quá hạn ngay: đúng nghĩa hạn, không đổi.
+  - Nhóm "XONG" ở màn gồm cả việc xong hôm trước đang chờ kiểm (tiêu đề nhóm ghi "XONG HÔM NAY") — nhãn lệch nhẹ, không đổi.
+  - Ngừng lặp: ĐÃ SỬA (nút + nhãn tắt theo mẫu còn hay không; bấm lại → 404). viecApi.tomTat chết: ĐÃ GỘP (tomTat nhận ca).
+  - laNguoiKiem để ở giaoViec.js (chỉ file đó dùng), tên aiXem(req) ở duong.js: giữ (đổi tên không thêm đúng).
+  - "Cuối ca" lặp tạo khi đang trong ca qua nửa đêm (vd 00:10, đóng 00:30 cùng ngày) → giờ hạn 00:30 mỗi ngày (quá hạn từ sáng) — hiếm; muốn chặn thì
+    cần giờ MỞ của ca, để đợt 2.
 - Mẫu giao việc lặp lại chỉ "Ngừng lặp" được ở mục Việc (màn Mẫu việc Kho cố ý không liệt kê vì có quyền xem riêng); sửa mẫu = ngừng rồi giao lại.
