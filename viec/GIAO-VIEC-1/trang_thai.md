@@ -421,3 +421,9 @@ B-CHUONGTRINH 4, B-PHANTICH 4, GIT-LENH 4, B-BIMAT-CHU 3, GIT-KEO 1, SED-I 1), k
 - **BỎ 3** — lệnh bị chặn (cd giữa lệnh, `git -C`, `until`, `git mv`, `sed -i`): làm theo hướng dẫn của người gác; luật đã có, không thêm.
 - **BỎ 4** — dòng `SỐ CA` ghi thiếu thư mục (`thu_X.js` thay vì `cong_cu/thu_X.js`) → cổng chạy lần 1 đỏ 7 dòng A16; cổng đã khoá sẵn, chỉ sửa 7 dòng và chạy lại.
 - Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã có phép kiểm làm thay.
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . b2fb2e33 HEAD viec/GIAO-VIEC-1`
+- Lần 1 (HEAD 46f87ec): ✗ [A16] × 7 — dòng `SỐ CA` thiếu `cong_cu/` (đã sửa ở 813740e).
+- Lần 2 (HEAD 813740e, cây sạch): ✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 813740eb
