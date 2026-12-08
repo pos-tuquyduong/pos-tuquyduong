@@ -6,11 +6,14 @@
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có danh mục, chỗ dựng còn chuỗi cứng, chưa có cửa /settings/chu-khach, chưa có quyền).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_CHUKHACH1.js [--may-chu <thư mục server của bản sao đột biến>]   (client/src cạnh server/)
  *
- *  A  TĨNH (không cần Chromium, không cần kho): chỗ dựng trong bảng kê không còn chuỗi cứng; đường đọc cài đặt in của trạm + bill App có khoá chu_khach_;
+ *  A  TĨNH (không cần Chromium, không cần kho): chỗ dựng trong bảng kê không còn chuỗi cứng; đường đọc cài đặt in của trạm có khoá chu_khach_, bill App
+ *     (ra /api/kh) KHÔNG có;
  *     cửa có cổng sua_chu_khach, đặt trước GET /:key; quyền trong danhSachQuyen (0/0); thẻ màn + 6 nhóm.
  *  B  HÀM THUẦN của quầy (esbuild, file thật): mặc định = chữ cũ (so BẰNG, chữ viết TAY); cài đặt → chữ mới; ô trống → mặc định; kiemChuKhach.
  *  C  MÁY CHỦ THẬT (database.js + libsql trên kho TẠM, khuôn thu_QUANTT1.js): cửa PUT / xem-trước, 400 + code, 403 quyền, PUT /settings song song,
- *     luật nội dung chuyển khoản + khoá đọc ngược bằng docNoiDung thật, nhãn màn khách, QR dùng mẫu.
+ *     luật nội dung chuyển khoản + khoá đọc ngược bằng docNoiDung thật, nhãn màn khách.
+ *  D  ĐƯỜNG THẬT: màn khách baoPhien (máy tính đơn giả số cố định), QR taoPhien (SePay: quầy dùng mẫu, App giữ chuỗi chuẩn), đầu ra dongHoaDonKhach
+ *     (bill App giữ mặc định) và tramNhan (trạm in mang chữ đã sửa).
  *  So HTTP status + `code` (E12) — không dò câu lỗi.
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -297,11 +300,26 @@ async function main() {
     const sua4 = await giam();
     k('D4 màn khách nhánh không rõ hạng / không mã: mặc định "Hạng thành viên" · "Ưu đãi"; cài đặt → "Thành viên" · "Khuyến mãi"',
       js(md4) === js(['Giờ vàng', 'Hạng thành viên', 'Ưu đãi']) && js(sua4) === js(['Giờ vàng', 'Thành viên', 'Khuyến mãi']), js([md4, sua4]));
-    // D5: CHẠY câu SQL thật của hai hàm đọc (lấy nguyên chuỗi trong thân hàm) trên kho tạm có khoá chu_khach_*
-    const sqlCua = (file, ham) => { const m = /query\("((?:[^"\\]|\\.)*)"\)/.exec(thanHam(doc(path.join(MAY_CHU, 'utils', file)), ham)); return m ? JSON.parse('"' + m[1] + '"') : null; };
-    const coKhoa = async (sql) => (sql ? (await db.query(sql)).some((r) => r.key === 'chu_khach_mk_uu_dai') : null);
-    const tramIn = await coKhoa(sqlCua('hangDoiIn.js', 'docCaiDatIn')), billApp = await coKhoa(sqlCua('dongHoaDon.js', 'docCaiDat'));
-    k('D5 câu đọc THẬT: trạm in (docCaiDatIn) lấy được khoá chu_khach_*; bill App (docCaiDat → /api/kh) KHÔNG lấy', tramIn === true && billApp === false, js([tramIn, billApp]));
+    const sp0 = await db.queryOne('SELECT id FROM pos_products ORDER BY id LIMIT 1');
+    // D5 (soát vòng 3): ĐẦU RA của hàm export trên hai đường, kho có chu_khach_khach_le — bill App (dongHoaDonKhach → hoa_don[] của /api/kh) giữ chữ
+    // MẶC ĐỊNH (phiếu: không đổi /api/kh); trạm in (tramNhan → du_lieu.settings mà trạm dựng tờ bằng hàm quầy) mang chữ đã sửa.
+    await datChu('khach_le', 'KHÁCH QUÝ');
+    const oid = Number((await db.run(`INSERT INTO pos_orders (code, created_at, created_by, customer_name, status, payment_status, payment_method, subtotal, total)
+      VALUES ('ORD-CK1-D5', ?, 'chu', 'Khách lẻ', 'completed', 'paid', 'cash', 25000, 25000)`, [luc])).lastInsertRowid);
+    await db.run(`INSERT INTO pos_order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES (?, ?, 'Trà', 1, 25000, 25000)`, [oid, sp0.id]);
+    const o = await db.queryOne('SELECT * FROM pos_orders WHERE id = ?', [oid]);
+    imLang();
+    let billApp, tram;
+    try {
+      billApp = (await require(path.join(MAY_CHU, 'utils', 'dongHoaDon.js')).dongHoaDonKhach(o)).find((d) => d.loai === 'khach')?.phai;
+      const HDI = require(path.join(MAY_CHU, 'utils', 'hangDoiIn.js'));
+      await db.run(`INSERT INTO pos_lenh_in (order_id, loai, nguon, tao_luc, tao_boi) VALUES (?, 'bill', 'quay', ?, 'chu')`, [oid, luc]);
+      const t = await HDI.docTram();
+      const nhan = await HDI.tramNhan({ [HDI.mayCuaTo('bill', t.che_do)]: 'san_sang' }, null, []);
+      tram = nhan?.lenh?.du_lieu?.settings?.chu_khach_khach_le ?? (nhan?.lenh ? 'thiếu khoá' : 'không nhận được lệnh');
+    } finally { noiLai(); }
+    k('D5 hàm THẬT: bill App (dongHoaDonKhach) dòng khách = "Khách lẻ" (mặc định, /api/kh không đổi); trạm in (tramNhan) nhận chu_khach_khach_le = "KHÁCH QUÝ"',
+      billApp === 'Khách lẻ' && tram === 'KHÁCH QUÝ', js([billApp, tram]));
     await boChu();
 
     // QR thật: giuCho.taoPhien → sepay.taoQr; 62.08 VietQR = nội dung trong QR
