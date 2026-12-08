@@ -1,9 +1,10 @@
 TRAM-HOC-2 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá
 
 Gốc = 98c0c59 (PHIEU: TRAM-HOC-2), dựng bằng `git archive 98c0c59 server client/src client/dist tram_in cong_cu/gia_lap` vào thư mục nháp +
-node_modules nối symlink; chạy bài thử BẢN CUỐI (72251e1) với `--goc <bản gốc>`.
+node_modules nối symlink; chạy bài thử BẢN CUỐI với `--goc <bản gốc>` (lần 1: 72251e1; vòng sửa 1: 7fb29a96, thêm S9).
 
-═══ cong_cu/thu_TRAMHOC2.js (bài MỚI) — trên GỐC: 3 đạt · 20 hỏng (thoát 1) ═══
+═══ cong_cu/thu_TRAMHOC2.js (bài MỚI) — trên GỐC: 4 đạt · 20 hỏng (thoát 1; bản 72251e1 trước S9: 3 đạt · 20 hỏng) ═══
+  Xanh trên gốc (đúng — ca "không đổi / không chặn"): T4 (gapdetect = GAPDETECT trần như cũ), R3, S8, S9.
   ✗ T1 gapdetect_so khổ 50 × 30 khe 4 → "… GAPDETECT 240,32" — gốc "SIZE 50 mm,30 mm\r\nGAP 4 mm,0 mm\r\nGAPDETECT\r\n"
   ✗ T2 khổ khác 40 × 25 khe 3 → GAPDETECT 200,24
   ✗ T3 làm tròn: cao 25,3 → 202 · khe 2,7 → 22
@@ -20,10 +21,10 @@ node_modules nối symlink; chạy bài thử BẢN CUỐI (72251e1) với `--go
   ✗ C2 CACH_HOC_KHO_MAC_DINH — gốc []
   ✗ vẽ — sập: không có client/src/pages/TramIn/HocKhoCach.jsx (V1–V6 không chạy tới)
   [D] Chromium (ngoài dòng tổng): ✗ D2 — gốc "0 → 0 [["thu","hoc_kho"]]" (không có dòng gập)
-  Phần TĨNH (không cần Chromium) đỏ trên gốc: T1–T7, C1–C3, V (sập) — cổng GitHub thấy đỏ.
+  Phần TĨNH (không cần Chromium) đỏ trên gốc: T1–T3b, T5–T7, C1–C3, V (sập) — cổng GitHub thấy đỏ.
 
-Sau vá (HEAD 72251e1): 28 đạt · 0 hỏng · Chromium [D] 2/2 đạt (ngoài dòng tổng).
-SỐ CA cong_cu/thu_TRAMHOC2.js: 28
+Sau vá (HEAD 72251e1): 28 đạt · 0 hỏng. Vòng sửa 1 (7fb29a96, thêm S9): 29 đạt · 0 hỏng · Chromium [D] 2/2 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMHOC2.js: 29
 
 ═══ cong_cu/thu_TRAMGON1.js (bài SỬA thường — M1 / M3 theo cách mặc định mới) — trên GỐC: 39 đạt · 3 hỏng (thoát 1) ═══
   ✗ M1 tsplHocKho({40, 25, 3}) = "… GAPDETECT 200,24" — gốc "SIZE 40 mm,25 mm\r\nGAP 3 mm,0 mm\r\nGAPDETECT\r\n"

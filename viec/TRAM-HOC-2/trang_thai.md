@@ -16,6 +16,15 @@
   `www.mediaform.de`). Phiếu A1 dặn cách "kéo tem tới mép tem kế tiếp" (HOME / FORMFEED) phải đọc sổ, ghi trang, KHÔNG đoán lệnh → máy KHÔNG thêm cách
   này; làm 3 cách phiếu đã ghi rõ lệnh (A3 cho phép 3–4 nút). Muốn thêm cách 4: chat đọc sổ, ghi trang, mở phiếu sau (thêm một mục vào danh sách trắng
   ở trạm + máy chủ + màn).
+- `server/nang_cap/059_tram_in.js:14` (ngoài Phạm vi) định nghĩa `so_lan_in` = "số lần đã in bill của đơn LÚC TẠO lệnh". Từ TRAM-HOC-2, với lệnh THỬ
+  học khổ cột này mang SỐ CÁCH (server/utils/hangDoiIn.js, chú thích ở hằng HOC_KHO_CACH). Đề xuất: lần sau đụng file nâng cấp thì thêm một dòng
+  chú thích (không đổi cấu trúc).
+- Neo đột biến cũ lệch do bản vá (ngoài Phạm vi, cổng không chạy các bộ này): viec/TRAM-GON-1/dot_bien.py 6 tên (BV-14, BV-15, BV-16, BV-20, VS-22,
+  VS-23) và viec/IN-THU-1/dot_bien.py 4 tên (BV-1, VS-2, VS-20, VS-34) — chuỗi gốc ở hangDoiIn.js / may_in.js đổi (themThu thêm cột so_lan_in,
+  tramHieu thành hàm, tsplHocKho có cách). Khi chạy lại hai bộ đó sẽ báo HỎNG. (TRAM-MAC-1 2 tên, TRAM-2MAY-1 5 tên lệch TỪ TRƯỚC — có sẵn trên gốc.)
+- Kho nông của máy mây làm 3 bài đọc lịch sử git đỏ (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) — không phải lỗi code; `--unshallow` xong thì xanh.
+- "Cách 1" hôm nay trùng nút chính (cùng gapdetect_so). Giữ đủ 3 nút theo phiếu A3 ("Cách 1 · Cách 2 · …") — sau khi chủ quán chọn cách chạy và đổi
+  CACH_HOC_KHO_MAC_DINH, Cách 1 vẫn còn ý nghĩa. Muốn gọn: chủ quán quyết bỏ nút trùng mặc định.
 
 ## Soát kế hoạch (agent phụ chỉ đọc, bước 3)
 - Bắt lỗi thật: kế hoạch đầu giữ số cách ở cột `to_so` → `lenhSauCungTo` (`m.to_so = L.to_so OR m.to_so = 0`) không coi lệnh "Cách 2" lỗi là đã
