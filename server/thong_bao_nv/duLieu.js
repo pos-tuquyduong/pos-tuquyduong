@@ -39,10 +39,14 @@ const xoaMay = (id, userId) => run('DELETE FROM nv_tb_may WHERE id = ? AND user_
 const mayNhan = async () => (await query(`SELECT m.id, m.user_id, m.dia_chi, m.p256dh, m.auth, m.loai_tin, u.username, u.role
   FROM nv_tb_may m JOIN pos_users u ON u.id = m.user_id WHERE u.is_active = 1 ORDER BY m.id`)).map((m) => ({ ...m, user_id: Number(m.user_id), loai_tin: docLoai(m.loai_tin) }));
 
+// Câu đọc của lượt quét — xuất ra để bài thử soi kế hoạch (EXPLAIN QUERY PLAN) đúng câu chạy thật.
+const SQL_YEU_CAU = "SELECT id, loai FROM pos_yeu_cau WHERE trang_thai = 'cho' AND het_han > ? AND xin_luc >= ? ORDER BY id";
+const SQL_PHIEU_CHO = "SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id";
+
 /** Sự kiện từ `moc`: yêu cầu Cần duyệt còn chờ · phiếu kho chờ duyệt · đơn App mới đã trả. */
 async function suKien(luc, moc) {
-  const yc = await query("SELECT id, loai FROM pos_yeu_cau WHERE trang_thai = 'cho' AND het_han > ? AND xin_luc >= ? ORDER BY id", [luc, moc]);
-  const pk = await query("SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id", [moc]);
+  const yc = await query(SQL_YEU_CAU, [luc, moc]);
+  const pk = await query(SQL_PHIEU_CHO, [moc]);
   const app = await dsDonMoi(moc);
   return [
     ...yc.map((y) => ({ ma: `yc:${y.id}`, loai: 'can_duyet', nhom: 'cho_ids', id: Number(y.id), loai_viec: y.loai })),
@@ -51,13 +55,18 @@ async function suKien(luc, moc) {
   ];
 }
 
-/** Giành sự kiện chưa ai báo (đọc trước để khỏi ghi lại mỗi nhịp; INSERT OR IGNORE quyết khi hai lượt đua). → sự kiện lượt này được gửi. */
-async function gianh(ds, luc) {
+/** Sự kiện chưa có dòng nv_tb_da_gui (chỉ ĐỌC — khỏi ghi lại mỗi nhịp). */
+async function chuaGui(ds) {
   if (!ds.length) return [];
   const da = new Set((await query(`SELECT su_kien FROM nv_tb_da_gui WHERE su_kien IN (${ds.map(() => '?').join(',')})`, ds.map((s) => s.ma))).map((r) => r.su_kien));
+  return ds.filter((s) => !da.has(s.ma));
+}
+
+/** Giành sự kiện (INSERT OR IGNORE quyết khi hai lượt đua). → sự kiện lượt này được gửi. Gọi SAU mọi câu đọc của lượt (duong.quetThat). */
+async function gianh(ds, luc) {
   const moi = [];
   for (const s of ds) {
-    if (!da.has(s.ma) && (await run('INSERT OR IGNORE INTO nv_tb_da_gui (su_kien, luc) VALUES (?, ?)', [s.ma, luc])).changes === 1) moi.push(s);
+    if ((await run('INSERT OR IGNORE INTO nv_tb_da_gui (su_kien, luc) VALUES (?, ?)', [s.ma, luc])).changes === 1) moi.push(s);
   }
   return moi;
 }
@@ -65,4 +74,4 @@ async function gianh(ds, luc) {
 const goMay = (id, diaChi) => run('DELETE FROM nv_tb_may WHERE id = ? AND dia_chi = ?', [id, diaChi]);
 const ghiKetQua = (ma, so, thanhCong, loi) => run('UPDATE nv_tb_da_gui SET so_may = ?, so_thanh_cong = ?, loi = ? WHERE su_kien = ?', [so, thanhCong, loi, ma]);
 
-module.exports = { ghiMay, dsMay, xoaMay, mayNhan, suKien, gianh, goMay, ghiKetQua };
+module.exports = { ghiMay, dsMay, xoaMay, mayNhan, suKien, chuaGui, gianh, goMay, ghiKetQua, SQL_YEU_CAU, SQL_PHIEU_CHO };

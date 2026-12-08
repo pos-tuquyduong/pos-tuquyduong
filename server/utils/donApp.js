@@ -609,8 +609,9 @@ async function dsQuay() {
 }
 
 /** THONG-BAO-POS-1: đơn App MỚI đã trả từ `moc` — cùng nghĩa "mới" của quầy (DonAppNoi: đã trả, chưa bấm Đang làm), chưa huỷ / hoàn. */
-const dsDonMoi = (moc) => query(`SELECT a.id, a.ma, o.code FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
-  WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = '' AND ${DON_CON} ORDER BY a.id`, [moc]);
+const SQL_DON_MOI = `SELECT a.id, a.ma, o.code FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
+  WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = '' AND ${DON_CON} ORDER BY a.id`;   // xuất cho bài thử soi chỉ mục
+const dsDonMoi = (moc) => query(SQL_DON_MOI, [moc]);
 
 /** Đang làm ('' → dang_lam) · Xong (dang_lam → xong); chỉ đơn đã trả, chưa bị huỷ / hoàn. Câu ghi có điều kiện — bấm lại / hai máy cùng bấm → false. */
 async function doiTienTrinh(id, buoc, nguoi) {
@@ -626,6 +627,6 @@ async function doiTienTrinh(id, buoc, nguoi) {
   return r.changes === 1;
 }
 
-module.exports = { baoGiaKhach, datDon, dsDon, chiTietDon, huyDon, dsQuay, dsDonMoi, doiTienTrinh, tienTrinh, giuLuotDat, gioCanPhaChe, GIOI,
+module.exports = { baoGiaKhach, datDon, dsDon, chiTietDon, huyDon, dsQuay, dsDonMoi, SQL_DON_MOI, doiTienTrinh, tienTrinh, giuLuotDat, gioCanPhaChe, GIOI,
   GIAO_APP, CO_TAI_XE,   // DON-GOP-1: utils/donQuay.js dùng chung chữ trạng thái thẻ giao với App
   bamGio };   // TOPPING-1: bài thử so băm giỏ không topping với công thức v18 (khoá gửi đang sống không lệch)

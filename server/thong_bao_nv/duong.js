@@ -11,6 +11,7 @@
  * Hai lượt quét cách nhau ≥ NV.QUET_NHIP_MS dù ai gọi (trạm in POST mỗi 5 giây): gọi trong khoảng giãn → hẹn MỘT lượt bù ở cuối khoảng.
  * Log chỉ mã sự kiện + số máy + mã kết quả — không endpoint, khoá, nội dung.
  */
+const { performance } = require('perf_hooks');
 const express = require('express');
 const csdl = require('../database');
 const { authenticate } = require('../middleware/auth');
@@ -69,37 +70,40 @@ async function guiSuKien(c, s, ds) {
   console.log(`Thông báo NV ${s.ma}: ${ok}/${ds.length} máy${loi.length ? ' · lỗi ' + loi.join(' ') : ''}`);
 }
 
-/** Một lượt quét (bài thử gọi thẳng để thử hai lượt đua). Chưa cài khoá Web Push / chưa máy nào bật → không đọc, không giành gì. */
+/** Một lượt quét (bài thử gọi thẳng để thử hai lượt đua). Chưa cài khoá Web Push / chưa máy nào bật → không đọc, không giành gì.
+ *  Mọi câu ĐỌC có thể hỏng (sự kiện, tóm tắt người duyệt) chạy TRƯỚC khi giành: lỗi mạng giữa chừng → chưa giành gì, lượt sau làm lại. */
 async function quetThat() {
   const c = khoaWeb();
   if (!c) return;
   const may = await duLieu.mayNhan();
   if (!may.length) return;
   const luc = getNow();
-  const moi = await duLieu.gianh(await duLieu.suKien(luc, truGiay(tinh.NV.CUA_SO_PHUT * 60)), luc);
-  if (!moi.length) return;
-  const tt = new Map();   // user_id → tóm tắt Cần duyệt của người đó (chỉ khi có sự kiện Cần duyệt)
-  if (moi.some((s) => s.loai === 'can_duyet')) {
+  const chua = await duLieu.chuaGui(await duLieu.suKien(luc, truGiay(tinh.NV.CUA_SO_PHUT * 60)));
+  if (!chua.length) return;
+  const tt = new Map();   // user_id → tóm tắt Cần duyệt của người đó (chỉ khi có sự kiện Cần duyệt chưa báo)
+  if (chua.some((s) => s.loai === 'can_duyet')) {
     for (const m of may) {
       if (!tt.has(m.user_id) && tinh.laNguoiDuyet(m.role)) tt.set(m.user_id, await viec.tomTat(csdl, { nguoi: m.username, vaiTro: m.role, luc }));
     }
   }
+  const moi = await duLieu.gianh(chua, luc);
   for (const s of moi) {
     const ds = may.filter((m) => tinh.nhanDuoc(s, m.loai_tin, tt.get(m.user_id)));
     if (ds.length && !xep(() => guiSuKien(c, s, ds))) console.warn(`Thông báo NV ${s.ma}: hàng đợi đầy — bỏ tin`);
   }
 }
 
-let dangQuet = null, quetLai = false, lanQuet = 0, hen = null;
-/** Quét + gửi. Đang quét → MỘT lượt nữa ngay sau; chưa đủ khoảng giãn → hẹn MỘT lượt ở cuối khoảng (sự kiện ghi giữa chừng không lỡ). Không ném. */
+let dangQuet = null, quetLai = false, lanQuet = -Infinity, hen = null;   // lanQuet theo performance.now() — đồng hồ máy lùi (NTP) không hoãn quét
+/** Quét + gửi. Đang quét → nhớ MỘT lượt nữa sau khi xong; chưa đủ khoảng giãn → hẹn MỘT lượt ở cuối khoảng (≤ QUET_NHIP_MS) — sự kiện ghi
+ *  giữa chừng không lỡ. Không ném. */
 function quet() {
   if (dangQuet) { quetLai = true; return dangQuet; }
-  const con = lanQuet + tinh.NV.QUET_NHIP_MS - Date.now();
+  const con = lanQuet + tinh.NV.QUET_NHIP_MS - performance.now();
   if (con > 0) {
     if (!hen) hen = setTimeout(() => { hen = null; quet(); }, con).unref();
     return null;
   }
-  lanQuet = Date.now();
+  lanQuet = performance.now();
   dangQuet = quetThat().catch((e) => console.error('Thông báo NV: lỗi quét —', e && e.message)).finally(() => {
     dangQuet = null;
     if (quetLai) { quetLai = false; quet(); }

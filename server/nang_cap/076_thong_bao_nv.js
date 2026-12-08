@@ -5,8 +5,10 @@
  *   dia_chi / p256dh / auth là BÍ MẬT: không trả ra cửa nào, không vào sao lưu Excel. loai_tin = JSON mảng mã loại tin (server/thong_bao_nv/tinh.js LOAI_TIN).
  * - nv_tb_da_gui: MỘT dòng / sự kiện ('yc:<id>' yêu cầu chờ · 'pk:<id>' phiếu kho chờ · 'app:<id>' đơn App mới) — vừa là khoá chống trùng
  *   (INSERT OR IGNORE: hai lượt quét đua → một lần gửi) vừa là nhật ký gửi. Không cột endpoint / nội dung tin.
- * - Chỉ mục cho câu đọc phiếu kho chờ của lượt quét (thong_bao_nv/duLieu.suKien) theo (trang_thai, tao_luc) — mỗi đơn bán một phiếu PS, không chỉ mục
- *   là quét cả bảng. (Chỉ mục phiên đã thu idx_phien_chot nằm cạnh bảng pos_phien_thanh_toan trong database.js — bảng đó không do nang_cap/ tạo.)
+ * - Hai chỉ mục cho câu đọc của lượt quét: phiếu kho chờ (thong_bao_nv/duLieu.SQL_PHIEU_CHO) theo (trang_thai, tao_luc) — mỗi đơn bán một phiếu PS,
+ *   không chỉ mục là quét cả bảng; phiên đã thu (utils/donApp.SQL_DON_MOI) theo (trang_thai, luc_chot) — chỉ mục cũ (trang_thai, het_han) đọc MỌI
+ *   phiên da_thu. pos_phien_thanh_toan do database.js createTables() tạo TRƯỚC chayNangCap (máy thật luôn có); kho thử toàn bảng nang_cap/
+ *   (thu_KHAPI3 C4b, thu_KHO2a E6b) chưa có bảng đó → bỏ qua chỉ mục ấy (khuôn bước 003).
  */
 module.exports.chay = async (tx) => {
   await tx.run(`CREATE TABLE IF NOT EXISTS nv_tb_may (
@@ -29,4 +31,7 @@ module.exports.chay = async (tx) => {
     loi TEXT
   )`);
   await tx.run('CREATE INDEX IF NOT EXISTS idx_kho_phieu_cho ON kho_phieu(trang_thai, tao_luc)');
+  if (await tx.queryOne("SELECT 1 AS co FROM sqlite_master WHERE type = 'table' AND name = 'pos_phien_thanh_toan'")) {
+    await tx.run('CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)');
+  }
 };

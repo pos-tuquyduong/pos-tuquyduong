@@ -47,7 +47,7 @@ async function chayHang() {
   try {
     while (hangDoi.length) {
       const viec = hangDoi.shift();
-      try { await viec(); } catch (e) { console.error('Thông báo khách: lỗi gửi —', e.message); }
+      try { await viec(); } catch (e) { console.error('Thông báo (hàng đợi chung khách + nhân viên): lỗi gửi —', e.message); }
     }
   } finally { dangChay = false; }
 }

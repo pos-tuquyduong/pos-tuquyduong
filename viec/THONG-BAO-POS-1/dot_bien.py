@@ -23,6 +23,14 @@ VIEC = "app.use('/api/pos/viec', require('./viec/duong'));"
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── giành sự kiện / người nhận ──
+  ('BV-DOC-TRUOC-GIANH', [(DG, "  const chua = await duLieu.chuaGui(await duLieu.suKien(luc, truGiay(tinh.NV.CUA_SO_PHUT * 60)));",
+    "  const chua = await duLieu.gianh(await duLieu.chuaGui(await duLieu.suKien(luc, truGiay(tinh.NV.CUA_SO_PHUT * 60))), luc);", 1),
+    (DG, "  const moi = await duLieu.gianh(chua, luc);", "  const moi = chua;", 1)], r'✗ N14 đọc người duyệt hỏng'),
+  ('BV-QUETLAI', [(DG, "    if (quetLai) { quetLai = false; quet(); }\n", "", 1)], r'✗ N20 lần ghi tới lúc ĐANG quét'),
+  ('BV-HEN-RESET', [(DG, "hen = setTimeout(() => { hen = null; quet(); }", "hen = setTimeout(() => { quet(); }", 1)], r'✗ N20 lượt bù THỨ HAI'),
+  ('BV-DON-HUY', [(DA, " AND ${DON_CON} ORDER BY a.id`;", " ORDER BY a.id`;", 1)], r'✗ N13 đơn App đã huỷ'),
+  ('VS-CHI-MUC-SQL-APP', [(DA, "AND p.luc_chot >= ? AND a.tien_trinh_quay = '' AND", "AND (p.luc_chot || '') >= ? AND a.tien_trinh_quay = '' AND", 1)],
+    r'✗ N1 lượt quét đọc phiên đã thu'),
   ('BV-GIANH', [(DL, "[s.ma, luc])).changes === 1) moi.push(s);", "[s.ma, luc])).changes >= 0) moi.push(s);", 1)], r'✗ N14 '),
   ('BV-NGUOI-DUYET', [(TI, "(s.loai !== 'can_duyet' || !!tt?.[s.nhom]?.includes(s.id))", "true", 1)], r'✗ N10 KHÔNG tới'),
   ('VS-VAI-TRO-CHU', [(DG, "vaiTro: m.role, luc })", "vaiTro: 'owner', luc })", 1)], r'✗ N11 '),
@@ -41,7 +49,7 @@ DOT_BIEN = [
   ('BV-CUA-SO-APP', [(DA, "AND p.luc_chot >= ? AND a.tien_trinh_quay = ''", "AND (p.luc_chot >= ? OR 1) AND a.tien_trinh_quay = ''", 1)],
     r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
   ('BV-CHI-MUC-PK', [(NC, "  await tx.run('CREATE INDEX IF NOT EXISTS idx_kho_phieu_cho ON kho_phieu(trang_thai, tao_luc)');\n", "", 1)], r'✗ N1 lượt quét đọc phiếu kho'),
-  ('BV-CHI-MUC-APP', [('server/database.js', "  await db.execute(`CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)`);\n", "", 1)],
+  ('BV-CHI-MUC-APP', [(NC, "    await tx.run('CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)');\n", "", 1)],
     r'✗ N1 lượt quét đọc phiên đã thu'),
   ('VS-NOI-DUNG-MA', [(TI, "noi_dung: `Đơn App mới #${s.so}`", "noi_dung: `Đơn App mới #${s.ma}`", 1)], r'✗ N15 tin đơn App'),
   ('VS-URL-DUYET', [(TI, "url: '/viec?tab=can-duyet'", "url: '/viec'", 1)], r'✗ N15 tin Cần duyệt'),
