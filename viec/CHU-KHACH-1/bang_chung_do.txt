@@ -1,4 +1,4 @@
-CHU-KHACH-1 — bằng chứng ĐỎ trên code GỐC (cây c26f944 = commit PHIEU, bài thử BẢN CUỐI của nhánh — sau vòng sửa 2), 08.12.2026
+CHU-KHACH-1 — bằng chứng ĐỎ trên code GỐC (cây c26f944 = commit PHIEU, bài thử BẢN CUỐI của nhánh — sau vòng sửa 4), 08.12.2026
 Lệnh: python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc c26f944 [--bai <bài>]   (git archive cây gốc + chép bài thử hiện tại, chạy node <bài>)
 
 == 1. bài MỚI cong_cu/thu_CHUKHACH1.js
@@ -24,7 +24,7 @@ Lệnh: python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc c26f944 [--bai <bài>]   
    ✗ C: bài chạy hết mục  — Cannot find module '/tmp/chukhach1_goc_…/server/utils/chuKhach.js'
    ✗ D2 màn khách (baoPhien thật) đọc chữ cài đặt + điền thẻ: Giờ hạnh phúc · Thẻ Vàng · Code KM10 · Phiếu 10% · Ship 5%  — ["Giờ vàng","Hạng Vàng","Mã KM10","Voucher giảm 10%","Voucher giảm phí giao 5%"]
    ✗ D4 màn khách nhánh không rõ hạng / không mã: mặc định "Hạng thành viên" · "Ưu đãi"; cài đặt → "Thành viên" · "Khuyến mãi"  — [["Giờ vàng","Hạng thành viên","Ưu đãi"],["Giờ vàng","Hạng thành viên","Ưu đãi"]]
-   ✗ D5 câu đọc THẬT: trạm in (docCaiDatIn) lấy được khoá chu_khach_*; bill App (docCaiDat → /api/kh) KHÔNG lấy  — [false,false]
+   ✗ D5 hàm THẬT: bill App (dongHoaDonKhach) dòng khách = "Khách lẻ" (mặc định, /api/kh không đổi); trạm in (tramNhan) nhận chu_khach_khach_le = "KHÁCH QUÝ"  — ["Khách lẻ","thiếu khoá"]
    ✗ D3 QR thật (taoPhien SePay): quầy mang mẫu quán (noi_dung LƯU vẫn chuỗi chuẩn — webhook so BẰNG); phiên App giữ chuỗi chuẩn (ra /api/kh — phiếu: không đổi)  — [{"st":200,"nd":"TQDDEC08 HD0001","q":"TQDDEC08 HD0001"},{"
    TỔNG: 1 đạt · 23 hỏng   (ca xanh duy nhất: D1 màn khách MẶC ĐỊNH = chữ cũ — ca giữ nguyên, đúng phải xanh trên gốc)
 Phần tĩnh (A1–A10) đỏ trên gốc — cổng GitHub không có Chromium vẫn thấy đỏ (lời dặn của phiếu).
