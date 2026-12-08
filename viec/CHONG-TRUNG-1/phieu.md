@@ -71,3 +71,9 @@ Chọn khuôn A (bảng `pos_chong_trung` + `server/utils/chongTrung.js`), bư�
 "Câu 4: B" — khi máy chủ trả "trùng", màn hiện lời VÀNG: "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. Nếu khách muốn nạp
 THÊM, bấm Nạp lần nữa." và quầy bỏ mã (lần bấm sau là lệnh mới). Áp cho mọi chỗ ghi tiền của việc này (nạp ví, điều chỉnh số dư, đền bù).
 Không ngưỡng thời gian. Đã thêm `client/src/components/ViKhach.jsx` vào Phạm vi. Lời báo hết hạn chờ (HAN-CHO-1) giữ nguyên.
+
+## Chủ quán trả lời Câu 5 (08.12.2026 11:56, qua chat POS bàn 49)
+"cách A" — máy chủ coi "cùng thao tác (cùng đường + cùng nội dung), khác người bấm" là ĐÃ GHI → trả như lần bấm lại → quầy hiện ô vàng của Câu 4 (có số dư).
+Sửa `server/utils/chongTrung.js` (bỏ so người khi nội dung trùng khớp) + ca thử + đột biến; ca X7 (khác nhân viên → 409) đổi thành "khác nhân viên → trùng, không ghi".
+Làm cùng vòng sửa này 3 lỗi nhẹ của soát lần 3 (ca onDoi đỏ trên gốc, ke_hoach.md:98, câu sai trong trang_thai.md), rồi soát lại, soát bảo mật, cổng.
+
