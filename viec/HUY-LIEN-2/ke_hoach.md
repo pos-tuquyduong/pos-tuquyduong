@@ -175,3 +175,87 @@ Ngân sách sau bổ sung: code ~185 dòng (≤ 250); thử ~450 dòng (vượt 
    ngoài máy". Nhân viên / quản lý vẫn bị chặn như cũ. **Đề xuất: ok** — nhờ chat ghi lại vào sổ quyết định sau khi bạn duyệt.
 
 Ngoài ra (không cần trả lời): đợt A HUY-LIEN-1 cũng sửa `HopHuyDon.jsx` → chat gộp HUY-LIEN-1 trước, máy làm tiếp trên bản đã gộp nếu được yêu cầu.
+
+---
+
+## Phần B6 — xin chủ quán duyệt huỷ đơn giao khách chưa tài khoản (bổ sung 08.12 sau khi chủ quán duyệt B1–B5; CHỜ DUYỆT phần này)
+
+**Nói ngắn:** chủ quán vắng thì nhân viên (hoặc quản lý khi cài "Chỉ chủ quán") điền lý do + cách đã hoàn trong hộp Huỷ đơn rồi bấm **"Gửi chủ quán duyệt"**.
+Yêu cầu vào hộp **Cần duyệt** có sẵn (VIEC-DUYET-1). Chủ quán bấm Duyệt + PIN → máy chủ huỷ đơn bằng ĐÚNG hàm huỷ của quầy, kiểm lại cách huỷ lúc duyệt.
+Máy quầy người xin thấy kết quả ở dải báo của mục Việc. Không dựng hệ duyệt mới.
+
+**Code đã đọc cho phần này** (lượt này): `server/viec/tinh.js` (LOAI dòng 7–10, `duocDuyet` dòng 55, `kiemLyDo` dòng 58 — lý do của in_gift), `server/viec/duLieu.js`
+(`xinIn` dòng 54–69 — INSERT … ON CONFLICT DO NOTHING trên `ux_yeu_cau_cho`; `kiemDuyet` 75–88; `chot` 91–95 — UPDATE có điều kiện `trang_thai = 'cho'`;
+`duyet` 101–113; `hop` 142–158 gọi `G.docTheXin` cho MỌI yêu cầu chờ; `tomTat` 164–178 chỉ đếm in_gift), `server/viec/duong.js` (POST /yeu-cau chỉ nhận
+gift_id; duyệt: `kiemDuyet` ngoài giao dịch → `xacNhan` (chủ PIN / quản lý mật khẩu) → `ghi(duLieu.duyet)`), `server/nang_cap/067_viec_duyet.js` (bảng
+`pos_yeu_cau` + khoá một-yêu-cầu-chờ theo `(loai, doi_tuong_id)`), `client/src/components/ViecNoi.jsx` (nhịp 20 s, kêu theo `t.am.in_gift`),
+`client/src/pages/Viec/HopDuyet.jsx` (thẻ yêu cầu viết cứng "gift card ••••"), `server/routes/orders.js` 1799–1958 (route huỷ — thân nằm thẳng trong route).
+
+### Sửa gì
+1. **Một hàm huỷ** (`orders.js`): tách thân giao dịch của `PUT /:id/cancel` thành `huyDonTrongGiaoDich(tx, { orderId, user, body, now })` → `{ loi: { status, body } }`
+   | `{ order, hoan }`. Route = kiểm trước giao dịch + `beginTransaction` + gọi hàm + commit. Duyệt ở mục Việc gọi CHÍNH hàm này trong giao dịch của nó —
+   không chép (luật §5). Mọi cổng cũ đi theo: đơn nạp, đơn ngày trước (quản lý), gói, `UPDATE … WHERE status = 'completed'` + `changes`, kho, ví, điểm.
+2. **Loại mới** `huy_hoan_ngoai_may` trong `LOAI` (tinh.js): tên "Huỷ đơn giao khách chưa tài khoản", `ai_duyet: 'chu'`, `de_biet: 1`, `het_han_phut: 30`,
+   `im_ngoai_gio: 0`, tiếng `duyet_huy` (thêm một dòng ở `server/utils/amThanh.js`, khuôn dòng `duyet_gift`). Màn Cài đặt việc tự hiện loại mới (lặp `du.loai`).
+3. **Ai tự huỷ được** = `duocDuyet(vai trò, cài đặt loại này)` — MỘT vị từ cho `cachHuyDon` (`duoc`), cổng trước giao dịch và nút Duyệt. Mặc định "Chỉ chủ
+   quán" → y như B2 đã làm. Chủ quán đổi sang "Quản lý hoặc chủ quán" → quản lý tự huỷ tại quầy, xác nhận bằng **mật khẩu đăng nhập** (`soMatKhauNhanVien`,
+   như duyệt Cần duyệt); chủ quán vẫn PIN. `cachHuyDon` nhận thêm cài đặt (tham số mặc định = "Chỉ chủ quán" — lời gọi cũ không đổi).
+4. **Xin duyệt** `POST /viec/yeu-cau` nhận thêm thân `{ loai: 'huy_hoan_ngoai_may', order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? }` (thân cũ
+   `{ gift_id }` y nguyên). Kiểm: có quyền `cancel_order` (cùng quyền nút Huỷ); lý do qua `docLyDoHuy` (cùng hàm route huỷ — dời vào `utils/` để viec gọi được);
+   `cachHuyDon` của đơn LÚC XIN phải là `hoan_ngoai_may` và người xin KHÔNG tự huỷ được (tự huỷ được → 409 `TU_HUY_DUOC`, làm thẳng tại quầy); cách hoàn hợp lệ;
+   đang pha thì bắt chọn đồ đã pha. Ghi `pos_yeu_cau` bằng đúng khuôn chống trùng của in_gift (INSERT … ON CONFLICT DO NOTHING → đọc lại yêu cầu đang chờ):
+   bấm hai lần / hai máy cùng xin = MỘT yêu cầu. Bước **076** thêm hai cột `cach_hoan`, `do_da_pha` vào `pos_yeu_cau` (themCot — tự sao lưu bảng).
+   `ma_cuoi` = mã đơn (hộp hiện "Huỷ đơn ORD-…"); số tiền KHÔNG lưu lúc xin — máy chủ tính lúc duyệt.
+5. **Duyệt**: `kiemDuyet` (có sẵn: hết hạn, đã xử lý, tự duyệt, vai trò theo cài đặt → 403 `CAN_CHU_QUAN`) → xác nhận (PIN / mật khẩu, ngoài giao dịch, có
+   sẵn) → MỘT giao dịch: `chot` (UPDATE có điều kiện — duyệt hai lần chỉ một lần thắng) → `huyDonTrongGiaoDich` với người duyệt, thân = lý do + cách đã xin.
+   Hàm huỷ hỏng (đơn đã huỷ / đơn đổi bước nên `cachHuyDon` không còn `hoan_ngoai_may` / thiếu chọn đồ đã pha vì thẻ vừa sang đang pha) → rollback cả hai,
+   rồi một câu ghi riêng có điều kiện chuyển yêu cầu sang **`het_hieu_luc`** + lời lý do; trả 409 kèm lời ("Đơn đã đổi bước: tài xế đã lấy hàng — không huỷ
+   được"). Đơn giữ nguyên. Lý do huỷ ghi vào đơn: "<lý do> · xin: <người xin>"; `cancelled_by` và người ở sổ hoàn = người duyệt.
+6. **Từ chối** như in_gift (lý do bắt buộc) → đơn giữ nguyên.
+7. **Hộp / dải**: `hop` + `tomTat` đọc theo từng loại (bỏ giả định "mọi yêu cầu là gift"): thẻ yêu cầu huỷ hiện mã đơn, tên khách, cách hoàn, **số tiền máy chủ
+   tính** (cùng hàm tính số hoàn của `hoanVi`, chỉ đọc), lý do, người xin, còn n phút. `tomTat` trả thêm cho NGƯỜI XIN kết quả hôm nay của yêu cầu của chính mình
+   (`ket_qua`: duyệt / từ chối / hết hiệu lực / hết hạn) → `ViecNoi` hiện dải "Đơn ORD-…: <người> đã duyệt — hoàn <cách> <số tiền> cho khách" hoặc lời từ chối,
+   bấm ✕ ẩn (nhớ theo máy, khuôn dải "để biết"). Hộp Huỷ đơn: `giao.cach_huy` mang thêm `yeu_cau` đang chờ của đơn (id, còn n phút) → hộp hiện
+   "Đã gửi, chờ duyệt (còn n phút)" thay nút gửi.
+
+### Ca thử (bài mới `cong_cu/thu_HUYLIEN2B6.js` — đỏ trên code B1–B5)
+- E1 nhân viên xin (tiền mặt) → chủ quán duyệt + PIN → đơn cancelled MỘT lần, `pos_hoan_tien_mat` 1 dòng đúng số / `cach = 'tien_mat'`, người = chủ quán, kho trả 1 lần,
+  yêu cầu `duyet`; E1b cùng với chuyển khoản → `cach = 'chuyen_khoan'`, Đối soát đúng cột.
+- E2 xin hai lần cùng đơn (tuần tự + đồng thời) → MỘT yêu cầu chờ; E2b đơn đã có yêu cầu chờ → hộp đọc được "còn n phút".
+- E3 duyệt hai lần (tuần tự + đồng thời) → đúng một lần huỷ, lần sau 409 `DA_XU_LY`, sổ 1 dòng.
+- E4 duyệt sau khi đơn đổi bước (thẻ → `dang_giao`) → 409, đơn còn completed, sổ 0 dòng, yêu cầu `het_hieu_luc`; E4b đơn đã bị huỷ chỗ khác → tương tự;
+  E4c thẻ vừa sang `dang_pha` mà yêu cầu không có đồ đã pha → từ chối như E4.
+- E5 quản lý duyệt khi cài "Chỉ chủ quán" → 403 `CAN_CHU_QUAN`, không tốn lượt mật khẩu; E5b cài "Quản lý hoặc chủ quán" → quản lý duyệt bằng mật khẩu → huỷ được
+  (K5); E5c chính người xin không tự duyệt → 403 `TU_DUYET`.
+- E6 nhân viên gửi `hoan_ngoai_may` thẳng vào `PUT /cancel` → 403; E6b quản lý (cài "Chỉ chủ quán") → 403; E6c quản lý (cài "Quản lý hoặc chủ quán") + mật khẩu
+  đúng → 200, mật khẩu sai → lỗi mật khẩu có sẵn (K5 + chặn).
+- E7 xin: đơn KHÔNG thuộc nhánh (có tài khoản / đơn quầy / 0đ) → 409; người tự huỷ được (chủ quán) xin → 409 `TU_HUY_DUOC`; không quyền `cancel_order` → 403;
+  thiếu lý do / cách hoàn lạ / đang pha thiếu đồ đã pha → 400.
+- E8 từ chối → đơn giữ nguyên, yêu cầu `tu_choi`; hết hạn 30 phút → `het_han`, xin lại được.
+- E9 `tomTat` của người xin có `ket_qua` của yêu cầu mình (không thấy của người khác); chủ quán / quản lý được duyệt thấy id chờ của loại mới (kêu `duyet_huy`).
+- E10 hộp Huỷ đơn THẬT (esbuild): nhân viên ở nhánh hoan_ngoai_may thấy form + "Gửi chủ quán duyệt" → gửi đúng thân; đã có yêu cầu → "Đã gửi, chờ duyệt (còn n
+  phút)"; HopDuyet THẬT hiện thẻ huỷ đơn (mã đơn, số tiền, cách) và gửi duyệt đúng id. ViecNoi hiện dải kết quả.
+- E11 route huỷ sau khi tách hàm: bài cũ thu_HUY1 / thu_GIAO1 / thu_HUYLIEN2 / thu_DONHOP1 xanh nguyên (hàm tách KHÔNG đổi hành vi).
+
+### Đường song song (K4) · luồng hợp lệ (K5)
+- K4: mọi chỗ đọc `pos_yeu_cau` đang giả định gift — `hop`, `tomTat`, `soIn`, `choThe`, `ghiHetHan`, `HopDuyet`, `ViecNoi` — grep `loai = 'in_gift'` và
+  `docTheXin` rồi lọc theo loại; sổ in gift (`soIn`, `choThe`) giữ `loai = 'in_gift'`.
+- K5: in_gift xin / duyệt / từ chối / hết hạn y nguyên (thu_VIECDUYET1 xanh); chủ quán tự huỷ tại quầy bằng PIN (B2) y nguyên; huỷ đơn thường / đơn có tài khoản
+  không đi qua mục Việc.
+
+### Đột biến dự kiến (thêm vào `dot_bien.py`)
+BV-HUY-CHUNG-CHEP (duyệt tự chép UPDATE huỷ thay vì gọi hàm chung) · BV-KHOA-TRUNG (bỏ ON CONFLICT) · BV-CHOT-DIEU-KIEN (bỏ `trang_thai = 'cho'` khỏi `chot`
+cho loại mới) · BV-KIEM-LAI-LUC-DUYET (bỏ kiểm cachHuyDon lúc duyệt) · VS-HET-HIEU-LUC-GIU-CHO · BV-DUOC-THEO-CAI-DAT (quản lý tự huỷ khi "Chỉ chủ quán") ·
+VS-QL-KHONG-MAT-KHAU · BV-XIN-CAN-QUYEN · BV-TOM-TAT-KET-QUA · VS-KET-QUA-NGUOI-KHAC · BV-HOP-GUI-DUYET · BV-HOP-DA-GUI — mỗi cái một ca đỏ ở trên.
+
+### Ngân sách B6
+~220 dòng code (orders.js tách hàm ~30 · viec ~110 · giaoHang ~20 · màn ~60) + ~350 dòng thử. Cộng B1–B5 (~260 code thật) là VƯỢT ngân sách phiếu (~250) —
+xin chủ quán chấp nhận phần vượt cho B6.
+
+### Câu hỏi B6 (mình ghi sẵn đề xuất — bạn chỉ cần xác nhận)
+1. **Ai được bấm "Gửi chủ quán duyệt"?** Đề xuất: người có quyền **Huỷ đơn** (`cancel_order` — cùng quyền thấy nút Huỷ ở quầy). Nhân viên không có quyền huỷ thì
+   không thấy nút.
+2. **Duyệt mà đơn đã đổi** (tài xế lấy hàng, đơn bị huỷ chỗ khác): yêu cầu chuyển sang **"Hết hiệu lực"** kèm lý do, đơn giữ nguyên, nhân viên thấy lời báo.
+   Đề xuất: ok.
+3. **Ngân sách vượt** ~220 dòng code cho B6. Đề xuất: ok.
+

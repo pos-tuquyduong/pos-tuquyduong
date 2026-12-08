@@ -1,0 +1,96 @@
+HUY-LIEN-2 — bằng chứng ĐỎ trên gốc (khuôn cổng A11): cả cây commit 53c24762 (phiếu + chủ quán trả lời, mã CHƯA vá — giống f17fa62e ở server/ + client/src/)
++ bài thử của HEAD đè lên. Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762
+
+== CÂY GỐC 53c24762 · cong_cu/thu_HUYLIEN2.js: thoát 1
+   ✗ A0 giaoHang.js xuất hàm cachHuyDon(order, chuyen, user)  — undefined
+   ✗ A1 moi · có TK · manager → huy, chọn đồ false, được true  — null
+   ✗ A1 dang_pha · có TK · manager → chon_do_da_pha, chọn đồ true, được true  — null
+   ✗ A1 chuyen_huy · có TK · manager → chon_do_da_pha, chọn đồ true, được true  — null
+   ✗ A1 dang_goi · có TK · manager → huy_chuyen_truoc, chọn đồ true, được true  — null
+   ✗ A1 tim_xe · có TK · manager → huy_chuyen_truoc, chọn đồ true, được true  — null
+   ✗ A1 doi_tai_xe · có TK · manager → huy_chuyen_truoc, chọn đồ true, được true  — null
+   ✗ A1 dang_giao · có TK · manager → xu_ly_su_co, chọn đồ false, được true  — null
+   ✗ A1 xong · có TK · manager → xu_ly_su_co, chọn đồ false, được true  — null
+   ✗ A1 giao_loi · có TK · manager → xu_ly_su_co, chọn đồ false, được true  — null
+   ✗ A1 da_dong · có TK · manager → xu_ly_su_co, chọn đồ false, được true  — null
+   ✗ A1 dang_pha · không TK đã trả · manager → hoan_ngoai_may, chọn đồ true, được false  — null
+   ✗ A1 dang_pha · không TK đã trả · owner → hoan_ngoai_may, chọn đồ true, được true  — null
+   ✗ A1 moi · không TK đã trả · owner → hoan_ngoai_may, chọn đồ false, được true  — null
+   ✗ A1 moi · không TK đã trả · staff → hoan_ngoai_may, chọn đồ false, được false  — null
+   ✗ A1 tim_xe · không TK đã trả · owner → huy_chuyen_truoc, chọn đồ true, được true  — null
+   ✗ A1 xong · không TK đã trả · owner → xu_ly_su_co, chọn đồ false, được true  — null
+   ✗ A1 dang_pha · không TK 0đ · manager → chon_do_da_pha, chọn đồ true, được true  — null
+   ✗ A1 moi · không TK 0đ · manager → huy, chọn đồ false, được true  — null
+   ✗ A1 moi · có TK · staff → huy, chọn đồ false, được false  — null
+   ✗ A1z đơn KHÔNG giao (không thẻ) → null
+   ✗ A12 GET /orders (danh sách): đơn giao có giao.cach_huy = xu_ly_su_co; đơn không giao giao = null (K5)  — HTTP 200 undefined thường null
+   ✗ A12b GET /orders/:id (chi tiết): có giao.cach_huy MỚI theo vai trò người xem  — HTTP 200 · ORD-20261208-HD0001 undefined
+   ✗ A12c chi tiết đơn giao không tài khoản: quản lý được = false, chủ quán được = true (cùng đơn, theo vai trò)  — undefined undefined
+   ✗ A13 dang_goi: huỷ → 409 HUY_CHUYEN_TRUOC, thân lỗi cach_huy = huy_chuyen_truoc = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · HUY_CHUYEN_TRUOC · Đơn đang có chuyến Ahamove — bấm "Huỷ chuyế
+   ✗ A13 tim_xe: huỷ → 409 HUY_CHUYEN_TRUOC, thân lỗi cach_huy = huy_chuyen_truoc = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · HUY_CHUYEN_TRUOC · Đơn đang có chuyến Ahamove — bấm "Huỷ chuyến"
+   ✗ A13 doi_tai_xe: huỷ → 409 HUY_CHUYEN_TRUOC, thân lỗi cach_huy = huy_chuyen_truoc = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · HUY_CHUYEN_TRUOC · Đơn đang có chuyến Ahamove — bấm "Huỷ chu
+   ✗ A13 dang_giao: huỷ → 409 DANG_GIAO_KHONG_HUY, thân lỗi cach_huy = xu_ly_su_co = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · DANG_GIAO_KHONG_HUY · Tài xế đã lấy hàng — không huỷ trên máy, 
+   ✗ A13 xong: huỷ → 409 DANG_GIAO_KHONG_HUY, thân lỗi cach_huy = xu_ly_su_co = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · DANG_GIAO_KHONG_HUY · Tài xế đã lấy hàng — không huỷ trên máy, dùng 
+   ✗ A13 giao_loi: huỷ → 409 DANG_GIAO_KHONG_HUY, thân lỗi cach_huy = xu_ly_su_co = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · DANG_GIAO_KHONG_HUY · Tài xế đã lấy hàng — không huỷ trên máy, d
+   ✗ A13 da_dong: huỷ → 409 DANG_GIAO_KHONG_HUY, thân lỗi cach_huy = xu_ly_su_co = cách của chi tiết đơn; đơn còn completed  — HTTP 409 · DANG_GIAO_KHONG_HUY · Tài xế đã lấy hàng — không huỷ trên máy, dù
+   ✗ A13 dang_pha: huỷ → 400 CHON_DO_DA_PHA, thân lỗi cach_huy = chon_do_da_pha = cách của chi tiết đơn; đơn còn completed  — HTTP 400 · CHON_DO_DA_PHA · Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi" 
+   ✗ A13 không tài khoản đã trả, chủ quán KHÔNG gửi hoan_ngoai_may → 409 GIAO_KHONG_TAI_KHOAN + cach_huy hoan_ngoai_may (C8 — không tự hoàn)  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoả
+   ✗ A14 thân kiemHuyDonGiao gọi cachHuyDon( và KHÔNG chứa trạng thái / điều kiện tiền chép tay  — gọi: false · còn chép: 'tim_xe', 'dang_giao', 'dang_pha', 'doi_tai_xe', customer_phone, cash_amount
+   ✗ A15 huỷ chuyến thẻ da_dong → 409 DANG_GIAO_KHONG_HUY, lời nói "Xử lý sự cố"  — {"loi":{"status":409,"body":{"error":"Đơn không có chuyến Ahamove đang chạy","code":"KHONG_CO_CHUYEN"}}}
+   ✗ A16 đơn CÓ tài khoản + hoan_ngoai_may (chủ quán) → 409 KHONG_HOAN_NGOAI_MAY ngay trong giao dịch  — undefined
+   ✗ A16c (K5) chủ quán + chuyển khoản, đơn không tài khoản → qua, hoanNgoaiMay = chuyen_khoan  — {"loi":{"status":409,"body":{"error":"Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán
+   ✗ C1 chủ quán + PIN đúng + tiền mặt → 200, đơn cancelled, hoan.tien_mat = 75.000, sổ 1 dòng 75.000 cách tien_mat, người = chủ quán  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách
+   ✗ C1b trả hàng về kho (phiếu bán → huy, một lần)  — 0
+   ✗ C4 thân gửi so_tien / amount = 1 → bị bỏ qua, sổ = 75.000 máy chủ tính  — []
+   ✗ C1c khoản hoàn tiền mặt thứ hai → 200, hoan.tien_mat = 75.000  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán undefined
+   ✗ C2 chủ quán + chuyển khoản → 200, hoan.chuyen_khoan = 75.000 (toàn bộ khách trả), hoan.tien_mat = 0, sổ 75.000 cách chuyen_khoan  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách
+   ✗ C2b Đối soát ngay: hoàn tiền mặt +150.000, hoàn chuyển khoản +75.000, két tiền mặt "trả ra" +150.000, chuyển khoản "trả ra" +75.000  — {"tm":0,"raTM":0,"raCK":0} → {"tm":0,"raTM":0,"raCK":0}
+   ✗ C2b Đối soát tuan: hoàn tiền mặt +150.000, hoàn chuyển khoản +75.000, két tiền mặt "trả ra" +150.000, chuyển khoản "trả ra" +75.000  — {"tm":0,"raTM":0,"raCK":0} → {"tm":0,"raTM":0,"raCK":0}
+   ✗ C2b Đối soát thang: hoàn tiền mặt +150.000, hoàn chuyển khoản +75.000, két tiền mặt "trả ra" +150.000, chuyển khoản "trả ra" +75.000  — {"tm":0,"raTM":0,"raCK":0} → {"tm":0,"raTM":0,"raCK":0}
+   ✗ C2c dọn thử: đơn tiền mặt hoàn CHUYỂN KHOẢN bị giữ (tiền mặt vào két đã đếm, không ra két); đơn hoàn TIỀN MẶT dọn được (két cân — K5)  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản 
+   ✗ C3 quản lý gửi hoan_ngoai_may (kèm PIN sai) → 403 PERMISSION_DENIED, KHÔNG tốn lượt PIN  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán sai 0
+   ✗ C3b chủ quán PIN sai → 400 PIN_CHU_QUAN_SAI (mã chung — chủ quán chốt câu 2), đếm sai +1  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán sai 
+   ✗ C3c cách hoàn lạ ("vi") → 400 HOAN_NGOAI_MAY_SAI  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán
+   ✗ C5 hai lệnh hoàn ngoài máy cùng lúc → đúng một 200, lệnh kia bị từ chối (400 DON_KHONG_HUY_DUOC hoặc 409 KHO_BAN); sổ 1 dòng, kho trả 1 lần  — ["HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tà
+   ✗ C6 đơn giao CÓ tài khoản + hoan_ngoai_may → 409 KHONG_HOAN_NGOAI_MAY; đơn completed, sổ 0 dòng  — HTTP 200
+   ✗ C6 đơn quầy khách lẻ (không giao) + hoan_ngoai_may → 409 KHONG_HOAN_NGOAI_MAY; đơn completed, sổ 0 dòng  — HTTP 200
+   ✗ C6 đơn giao không tài khoản 0đ + hoan_ngoai_may → 409 KHONG_HOAN_NGOAI_MAY; đơn completed, sổ 0 dòng  — HTTP 200
+   ✗ C7 đơn giao CÓ tài khoản, quản lý huỷ thường → 200, 75.000 vào ví khách, không dòng sổ ngoài máy  — HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước đó ví 75000 sđt 0938600013 hoàn undefin
+   ✗ C7b đơn quầy khách lẻ huỷ thường → 200, trả tiền mặt từ két như HUY-1: sổ 75.000 cách tien_mat  — HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước đó [{"id":1,"order_id":23,"so_tien":75000
+   ✗ C7c đơn giao không tài khoản 0đ, quản lý huỷ thường → 200 (không có tiền để hoàn — không vào nhánh chủ quán)  — HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước đó
+   ✗ C9 thẻ chuyen_huy: thiếu đồ đã pha → 400 CHON_DO_DA_PHA (đơn còn); "Bỏ đi" → 200, ghi hàng hỏng, chuyến huy  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy
+   ✗ C10 bước 075 chạy lại không lỗi; dòng cũ (không ghi cách) = tien_mat  —  cach=undefined
+   ✗ B0 HopHuyDon.jsx xuất huyTheoChuoi và chuLyDo
+   ✗ B4 chọn đồ đã pha: hai nút "Dùng đồ đã pha cho đơn khác" / "Bỏ đi" trong hộp; bấm "Bỏ đi" gửi huỷ { ly_do_ma, do_da_pha: bo_di }  — []
+   ✗ B5 tài xế đã lấy hàng: lời "Tài xế đã lấy hàng", KHÔNG có nút huỷ; "Xử lý sự cố →" mang lý do đã gõ sang, không gửi huỷ  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: tr
+   ✗ B8 nhánh huỷ chuyến trước: nút "Huỷ chuyến Ahamove + huỷ đơn", lời phí huỷ quán chịu; chưa chọn đồ đã pha thì nút chưa bấm được  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả
+   ✗ B8b bấm → huỷ chuyến nhận lý do "Khách đổi ý", huỷ đơn nhận { ly_do_ma: khach_doi_y, do_da_pha: dung_lai }  — []
+   ✗ B2h bước 2 rớt mạng → hộp ở lại, "Chuyến đã huỷ — bấm Huỷ đơn"; bấm lại chỉ gửi huỷ đơn (huỷ chuyến 1 lần, huỷ đơn 2 lần)  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: 
+   ✗ B3b huỷ chuyến lỗi → không gửi huỷ đơn, tải lại chi tiết, chuyển sang nhánh mới (chọn đồ đã pha), ô ghi thêm GIỮ "gọi lại sau", hiện lời máy chủ  — [] · gọi lại sau · Huỷ đơn ORD-HL2 — lý do (bắt bu
+   ✗ B7 đơn vừa đổi bước: lỗi kèm cach_huy = xu_ly_su_co → hộp sang nhánh Xử lý sự cố, ô ghi thêm vẫn "bàn 5"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: trả khách số đã t
+   ✗ B6 nhân viên / quản lý: "Đơn giao khách chưa có tài khoản — báo chủ quán", không nút huỷ / hoàn  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: trả khách số đã trả bằng t
+   ✗ B6b chủ quán: hai lựa chọn Tiền mặt / Chuyển khoản + nút "Huỷ — đã hoàn tiền ngoài máy"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: trả khách số đã trả bằng tiền mặt 
+   ✗ B9 chọn Chuyển khoản → bấm → ô PIN mở → PIN → gửi { ly_do_ma, hoan_ngoai_may: chuyen_khoan, pin } (không gửi số tiền)  — {}
+   ✗ B10 báo xong đọc hoan.chuyen_khoan: "75.000" + "chuyển khoản"; xong() chạy  — []
+   ✗ B7b buildApiError (api.js) chép cach_huy của thân lỗi lên lỗi  — {"code":"DANG_GIAO_KHONG_HUY"}
+   ✗ B11 openDamageModal(order, ghiChu): ghi chú điền sẵn; gọi cũ không đối số vẫn rỗng (K5)  — null null moSuCoTuHuy is not defined
+   ✗ B11b moSuCoTuHuy: dòng danh sách chưa có món → tải chi tiết (ordersApi.get), đóng hộp Huỷ, mở Xử lý sự cố CỦA đơn đó với ghi chú  — {"get":[],"c":null,"mo":0}
+   ✗ B11c Orders.jsx truyền giao (cach_huy) + moSuCo (chỉ khi có quyền Xử lý sự cố) vào HopHuyDon  — <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!h
+   ✗ D1 không còn "Báo sự cố" trong server/ + client/src/; hai câu chặn của giaoHang.js nói "Xử lý sự cố"  — còn: ["server/utils/giaoHang.js"] · Xử lý sự cố 0
+   ✗ D2 DoiSoat.jsx: khung Huỷ đơn hiện cả khi CHỈ có hoàn chuyển khoản, có dòng hoàn chuyển khoản  — {(t?.huy_don?.hoan_tai_khoan > 0 || t?.huy_don?.hoan_tien_mat > 0) && (
+   3 đạt · 76 hỏng
+== CÂY GỐC 53c24762 · cong_cu/thu_DONGOP1.js: thoát 1
+   ✗ C9 khối giao CHỈ có danh sách trắng (buoc · cach_huy (HUY-LIEN-2) · dia_chi · dong · loi · moc · sdt_nhan · tai_xe · ten_nhan; tài xế: ten · sdt · bien_so; mốc: 6 giờ) — không id chuyến, không toạ đ
+   ✗ 79 đạt · 1 hỏng
+== CÂY GỐC 53c24762 · cong_cu/thu_QUYENRA1.js: thoát 1
+   ✗ T3g Đơn hàng: nút "Xử lý sự cố" đòi vai quản lý VÀ manage_orders như POST /damages (L6)
+   TỔNG: 76 đạt · 1 hỏng
+
+Ghi chú: trên gốc thu_HUYLIEN2.js in 79 ca (3 đạt · 76 hỏng) thay vì 83 — 4 ca B1 · B2 · B3 · B1b chỉ chạy khi hộp xuất hàm huyTheoChuoi (gốc chưa có;
+thu_HUYLIEN2.js `if (chuoi)` ngay sau ca B0) — ca "B0 … xuất huyTheoChuoi và chuLyDo" đỏ thay chúng; trên code đã vá bài in đủ 83 ca.
+DONGOP1 C9 (danh sách trắng thêm cach_huy — LUAT mục 6.7) và QUYENRA1 T3g (soi biến coQuyenSuCo) là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
+
+Sau vá (HEAD): thu_HUYLIEN2.js 83 đạt · 0 hỏng · thu_DONGOP1.js 80 đạt · 0 hỏng · thu_QUYENRA1.js 77 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUYLIEN2.js: 83
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
