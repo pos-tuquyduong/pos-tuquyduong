@@ -53,6 +53,7 @@ f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
 | hangDoiIn.js tramNhan lọc theo ho_tro của lượt hỏi | VS-12-giao-cho-tram-khong-ho-tro |
 | hangDoiIn.js tramNhan lưu ho_tro đã lọc | VS-13-luu-ho-tro-khong-loc, VS-33-ho-tro-khong-kiem-mang |
 | hangDoiIn.js tramNhan ghi ho_tro câu riêng, lỗi chỉ log (vòng sửa 2) | BV-32-ho-tro-ghi-chung-cau-chinh |
+| hangDoiIn.js tramNhan ghi ho_tro CHỈ khi đổi (vòng sửa 4) | BV-37-ho-tro-ghi-moi-nhip |
 | hangDoiIn.js quayGuiThu kiểm hỗ trợ | BV-14-nut-khong-kiem-ho-tro |
 | hangDoiIn.js inLaiLenh kiểm hỗ trợ (đường song song) | BV-15-in-lai-khong-kiem-ho-tro |
 | hangDoiIn.js themThu giới hạn một lệnh chờ (dùng lại) | BV-16-bo-gioi-han-cho |
@@ -174,3 +175,29 @@ BÀI HỌC: KHOÁ — câu mô tả quy tắc trong ke_hoach.md khớp đột bi
 - Nghi ngờ khoá lượt thử khi lệnh cũ nhất rơi khỏi danh sách → KHÔNG đổi: chỉ làm dòng đang mở tự thu, hiếm, không mất dữ liệu.
 - Gọn (ba bảng tên, khoá gán hai bước) → KHÔNG đổi: TEN_LOAI là nhãn nút In thử ("Phiếu pha chế"), TEN_NGAN là nhãn ngắn tóm tắt — hai nghĩa; đã bỏ
   chữ lặp "Học khổ tem" ở vòng 1. Bài thử vượt ngân sách (~300 dòng): phần lớn là ca soát thêm; mã chính trong ngân sách.
+
+## Soát độc lập — lần 3 (/ra-soat, HEAD 912a1b70)
+```
+KHÔNG ĐẠT (chỉ lỗi NHẸ — đủ điều kiện vòng sửa 4)
+Đối chiếu lần 2: cả 4 lỗi ĐÃ SỬA ĐÚNG (ke_hoach.md:28; hangDoiIn.js:281/:283 + H10 + BV-32; S6 + VS-34; H9 + VS-33). Các NGHI NGỜ lần 2 đều có dòng
+  nhận / không nhận + lý do, lý do hợp lý.
+LỖI TÌM ĐƯỢC:
+1. viec/TRAM-GON-1/ke_hoach.md:64, :66, :71 — bảng ca ↔ nghiệm thu thiếu V6 (A1), S6 (A3), H9 + H10 (B3) — lặp lỗi lần 1 lần thứ 3. — K4 hồ sơ + K1 — NHẸ
+2. server/utils/hangDoiIn.js:283 — câu ghi ho_tro chạy KHÔNG điều kiện mỗi lượt hỏi việc (nhịp 5 s) → ~17.000 dòng ghi Turso / ngày dù giá trị gần như
+   không đổi; khuôn hocDiaChi chỉ ghi khi `doi`. Cách gọn: `… WHERE id = 1 AND ho_tro <> ?` + ca đếm / đột biến. — tối ưu (LUAT §1.3) — NHẸ
+NGHI NGỜ: trạm hỏi việc ngay 1,5 s sau GAPDETECT — máy tem còn kéo giấy thì lệnh tem kế tiếp / byte trạng thái có thể lỗi oan (chưa kiểm máy thật — ghi
+  CHƯA KIỂM); chữ "Cần cài lại trạm in…" viết hai nơi (index.jsx:141, hangDoiIn.js:108); "Xem tất cả (n đơn)" đếm cả dòng In thử; trên gốc đoạn H của
+  bài vòng 2 sập ở H9 — H9/H10 chứng bằng đột biến tất định, đúng luật.
+NGHIỆM THU: 11/11 · thiếu: không
+CHƯA SOÁT ĐƯỢC: GAPDETECT trên Xprinter thật (kể cả byte trạng thái 1,5 s sau); truy vấn trên Turso thật; cài lại trạm Windows; bộ đột biến lần 3 (dùng
+  kết quả phiên chính); npm test mới; ca [D] trên cổng GitHub.
+BÀI HỌC: KHOÁ — mỗi mã ca k('XN …') của cong_cu/thu_<VIỆC>.js phải có trong bảng "Ca thử ↔ Nghiệm thu" của ke_hoach.md và ngược lại; NGUYÊN TẮC
+  (tối ưu) — việc phụ ghi ở đường hỏi theo nhịp đặt điều kiện "giá trị đổi" ngay trong câu ghi; chép khuôn thì chép cả điều kiện.
+```
+
+### Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ lỗi NHẸ, không tiền / điểm / ví / lộ tin / ngoài Phạm vi / file Cấm)
+- Lỗi 1 → bảng ca ke_hoach.md thêm V6 (A1), S6 (A3), H9, H10, H11 (B3).
+- Lỗi 2 → hangDoiIn.js tramNhan: `UPDATE pos_tram_in SET ho_tro = ? WHERE id = 1 AND ho_tro <> ?` (không đổi thì không ghi dòng nào); ca H11 (trigger đếm
+  dòng ghi: 2 lượt cùng giá trị → 0, đổi → 1, đổi lại → 2) + đột biến BV-37 (bỏ điều kiện → ✗ H11).
+- Nghi ngờ lần 3 không sửa (vòng 4 chỉ sửa lỗi lần soát nêu): GAPDETECT 1,5 s → CHƯA KIỂM của báo cáo; chữ hai nơi / "n đơn" đếm In thử → giữ, nhẹ.
+SOÁT LẦN CUỐI: chat soát thay

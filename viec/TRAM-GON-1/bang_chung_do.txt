@@ -70,4 +70,15 @@ Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
 H9 / H10 đỏ được chứng bằng đột biến TẤT ĐỊNH trên code vòng 1: VS-33-ho-tro-khong-kiem-mang (✗ H9), BV-32-ho-tro-ghi-chung-cau-chinh (✗ H10 —
 câu UPDATE chung của vòng 1 → 500 khi thiếu cột).
 Trên code ĐÃ VÁ (HEAD sau vòng sửa 2): 41 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
-SỐ CA cong_cu/thu_TRAMGON1.js: 41
+(sau vòng sửa 2: 41 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 4)
+
+== Vòng sửa 4 (sau /ra-soat lần 3 — chỉ lỗi nhẹ, LUAT §6.5): thu_TRAMGON1.js thêm H11 ==
+H11 đỏ trên code vòng 2 (câu ghi ho_tro không điều kiện) — đột biến tất định đưa đúng câu cũ trở lại:
+  python3 viec/TRAM-GON-1/dot_bien.py BV-37-ho-tro-ghi-moi-nhip BV-32-ho-tro-ghi-chung-cau-chinh
+  ĐỐI CHỨNG (bản chưa đột biến): XANH · 42 đạt · 0 hỏng
+  BẮT   BV-32-ho-tro-ghi-chung-cau-chinh — ✗ H10 kho THIẾU cột ho_tro (bước 075 hỏng) → trạm vẫn nhận bill đơn thật …
+  BẮT   BV-37-ho-tro-ghi-moi-nhip — ✗ H11 ho_tro CHỈ ghi khi đổi: hai lượt hỏi cùng ["hoc_kho"] → 0 dòng ghi; đổi sang trạm cũ → 1; đổi lại → 2 …
+Trên cây gốc 54fc385 (bản bài vòng 4, đo lại): đoạn H sập ở H9 (gốc không có cột ho_tro) — H11 không tới; dòng tổng 4 đạt · 30 hỏng (đoạn sập
+  tính một hỏng).
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 4): 42 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMGON1.js: 42
