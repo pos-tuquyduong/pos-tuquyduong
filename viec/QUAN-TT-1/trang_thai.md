@@ -18,16 +18,25 @@
 - **Mã lỗi:** email sai → `EMAIL_SAI` (dùng lại `hoSoKhach.chuanEmail`, cùng mã với email khách); link → `BAN_DO_SAI` (mới, chỉ ở /api/pos/settings);
   quá trần → `QUA_DAI` (mã đã có); cờ web sai / ô không phải chữ → `CAI_DAT_KHONG_HOP_LE`. Trần: tên 100 · địa chỉ 200 · SĐT 50 · Zalo 100 · email 120 · link 500.
 - **Hộp hỏi (A5):** `HopHoi` có sẵn (`pages/Kho/HopHoi.jsx`), lời chung `utils/chuaLuu.js hoiBo` ("Chưa lưu — bỏ thay đổi?" · [Ở lại] [Bỏ thay đổi]).
-  Hook `components/HopChuaLuu.jsx useChuaLuu` ghi sổ `thayDoiKho` + `beforeunload`. Hỏi ở: thu gọn khối mô tả; nút lui món (`coDoi || coChuaLuu()`);
-  đổi tab Kho (có sẵn, đọc sổ); nút ← `NutLui` (mới — mọi màn dùng NutLui khi sổ có mục); đổi thẻ Cài đặt (`doiThe` bỏ `window.confirm`).
+  Hook `useChuaLuu` (ở `components/ThanhLuu.jsx` — soát vòng 1 dời từ `HopChuaLuu.jsx`) ghi sổ `thayDoiKho` + `beforeunload`. MỘT vị từ cho mọi lối rời
+  đi: `utils/chuaLuu.js diHoacHoi` (nút) / `chanLink` (Link của menu). Hỏi ở: thu gọn khối mô tả; nút lui món (`coDoi || coChuaLuu()`); đổi tab Kho
+  (có sẵn, đọc sổ); nút ← `NutLui`; đổi thẻ Cài đặt (`doiThe` bỏ `window.confirm`); menu chính `Layout.jsx` (thanh trái + thanh đáy + Màn khách +
+  Đăng xuất — soát vòng 1).
 
-## Phát hiện (không sửa — ngoài Phạm vi / phiếu cấm)
+## Phát hiện (không sửa — ngoài Phạm vi / phiếu cấm / ngoài mục tiêu A5)
 - `client/src/components/InvoicePrint.jsx:563-572`: khi cửa hoá đơn lỗi, quầy in bố cục CŨ (`InvoicePreview`, ẩn địa chỉ / SĐT theo `invoice_config.show`,
   không theo `invoice_an_dia_chi`) → tích "In trên hoá đơn" của hộp không tác dụng ở đường dự phòng này. Phiếu cấm đổi màn In → để việc sau.
 - `client/src/pages/QuanLy/menu.js:73`: nút ở trang Quản lý vẫn ghi "Giờ mở cửa" (từ khoá tìm chưa có "thông tin quán") — đề xuất thêm `tuKhoa: ['thong tin quan']`
   và đổi nhãn ở việc sau (file ngoài Phạm vi).
 - `server/utils/hangDoiIn.js:146` gửi mọi khoá `store_%` cho trạm in → khoá mới (Zalo / email / link / cờ web) cũng tới trạm; đều là thông tin công khai của quán.
-- Menu chính (`Layout.jsx`) đổi màn không hỏi khi còn thay đổi chưa lưu (cả trước việc này) — chỉ nút ←, tab Kho, thẻ Cài đặt, đóng trang hỏi.
+- ~~Menu chính (`Layout.jsx`) đổi màn không hỏi~~ — ghi SAI "ngoài Phạm vi": `client/src/components/**/*.jsx` nằm trong Phạm vi; soát vòng 1 đã vá (K1).
+- Nút Lùi / Tới của TRÌNH DUYỆT và đổi `?the=` bằng đường dẫn (`Settings.jsx` effect `[theUrl]` gọi `setTab`) không hỏi: router hiện dùng `BrowserRouter`,
+  chặn được cần `useBlocker` của data router — đổi cách dựng router, ngoài mục tiêu phiếu. Đóng / tải lại trang thì đã có hộp của trình duyệt.
+- `client/src/pages/CaiDat/HangThe.jsx:99` còn hỏi "Còn thay đổi chưa lưu" bằng `window.confirm` (có từ trước, không thuộc A5) — đổi sang `diHoacHoi` khi chạm tới.
+- `components/NutLui.jsx` / `Layout.jsx` (components/) nhập `HopHoi` từ `pages/Kho/` — ngược tầng; dời `HopHoi` sang `components/` khi chạm tới (đổi 10+ chỗ nhập).
+- Link Google Maps dạng `google.com.vn/maps` bị `BAN_DO_SAI` — đúng danh sách tên miền của phiếu (A1); chủ quán muốn nhận thêm thì ghi phiếu sau.
+- `ThongTinQuan.jsx`: lưu được nhưng tải lại sau lưu lỗi mạng → hộp vẫn báo "chưa lưu" kèm lời "Chưa tải được" (an toàn: bấm Lưu lại ghi cùng giá trị).
+- Dữ liệu cũ trên production dài hơn trần mới (vd `store_address` > 200 ký tự) sẽ làm lần Lưu hộp đầu tiên báo `QUA_DAI` nêu đúng ô — máy không đọc được production.
 
 ## Chỗ vá → đột biến (dot_bien.py — 41 đột biến)
 
