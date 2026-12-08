@@ -36,12 +36,12 @@ Vòng sửa 2 (soát vòng 2: hàng tắt opacity 0.5 làm mờ hộp + thanh d�
    Không có Chromium (PLAYWRIGHT_BROWSERS_PATH rỗng): "⚠ CHƯA KIỂM: không khởi động được Chromium — mục D bị bỏ" · 116 đạt · 0 hỏng (không tính là phép).
 
 Vòng sửa 4 (soát vòng 4: người KHÔNG quyền "Sửa món, giá" mở món không có ảnh nào để xem to / tải) — bài mới chạy trên src TRƯỚC vòng sửa 4
-(python3 viec/ANH-XEM-1/dot_bien.py --cay-goc e4fc94d7 --bai cong_cu/thu_ANHXEM1.js --het; bài commit 7ad34a56) → ĐỎ, 129 đạt · 2 hỏng:
+(python3 viec/ANH-XEM-1/dot_bien.py --cay-goc e4fc94d7 --bai cong_cu/thu_ANHXEM1.js --het; bài commit 452c6c78) → ĐỎ, 129 đạt · 2 hỏng:
    ✗ M21 món có ảnh, người chỉ xem: có component AnhMonXem (SanPham.jsx)  — undefined
-   ✗ N7 (mẫu nguồn — SuaMon quá lớn để dựng) có quyền sửa → AnhMonSua / AnhMonMoi; KHÔNG quyền → AnhMonXem khi món có ảnh
-   (đưa lại đúng lỗi cũ: BV-MON-CHI-XEM-KHONG-ANH → ✗ N7; VS-MON-CHI-XEM-KHONG-XEM → ✗ M22; VS-MON-CHI-XEM-KHONG-TAI → ✗ M23)
+   ✗ N7 (mẫu nguồn — SuaMon quá lớn để dựng) có quyền sửa → AnhMonSua / AnhMonMoi (dòng gác cũ giữ nguyên — QUYENRA1 T3j); KHÔNG quyền → AnhMonXem khi món có ảnh
+   (đưa lại đúng lỗi cũ: BV-MON-CHI-XEM-KHONG-ANH → ✗ N7; VS-MON-CHI-XEM-CA-NGUOI-SUA → ✗ N7; VS-MON-CHI-XEM-KHONG-XEM → ✗ M22; VS-MON-CHI-XEM-KHONG-TAI → ✗ M23)
    Cây gốc 76694d9 với bài này: thoát 1 · 0 đạt · 1 hỏng (sập — chưa có XemAnh.jsx / anh.js), như trên.
 
-Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD 30b12082 — sau vòng sửa 4):
+Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD 9c468743 — sau vòng sửa 4):
 SỐ CA cong_cu/thu_ANHXEM1.js: 133
 SỐ CA cong_cu/thu_DONHOP1.js: 45
