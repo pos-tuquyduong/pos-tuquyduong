@@ -2,7 +2,7 @@
 """CHU-KHACH-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/CHU-KHACH-1/dot_bien.py [tên...]        (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/CHU-KHACH-1/dot_bien.py --liet-ke        (chỉ in danh sách)
-    python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc <sha>  (bằng chứng ĐỎ như cổng A11: cây commit sha + bài thử hiện tại)
+    python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc <sha> [--bai cong_cu/thu_X.js]  (bằng chứng ĐỎ như cổng A11: cây commit sha + bài thử hiện tại)
 
 Chép client/src + server + kiem_tra_truoc_khi_giao.js ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
 khớp ĐÚNG 1 lần — không khớp là HỎNG, K3), chạy cong_cu/thu_CHUKHACH1.js --may-chu <bản sao>/server. Đối chứng: bản sao chưa đột biến phải xanh.
@@ -101,17 +101,17 @@ def mot(ten, cap, mau):
     shutil.rmtree(tam, ignore_errors=True)
 
 
-def cay_goc(sha):
+def cay_goc(sha, bai=BAI):
   tam = tempfile.mkdtemp(prefix='chukhach1_goc_')
   try:
     a = subprocess.run(['git', 'archive', sha], cwd=GOC, capture_output=True, check=True)
     subprocess.run(['tar', '-x', '-C', tam], input=a.stdout, check=True)
-    shutil.copy(os.path.join(GOC, BAI), os.path.join(tam, BAI))
+    shutil.copy(os.path.join(GOC, bai), os.path.join(tam, bai))
     for d in ['.', 'client']:
       nm = os.path.join(GOC, d, 'node_modules')
       if os.path.exists(nm) and not os.path.exists(os.path.join(tam, d, 'node_modules')): os.symlink(nm, os.path.join(tam, d, 'node_modules'))
-    r = subprocess.run(['node', BAI], cwd=tam, capture_output=True, text=True, timeout=200)
-    print(f'== CÂY GỐC {sha} · {BAI}: thoát {r.returncode}')
+    r = subprocess.run(['node', bai], cwd=tam, capture_output=True, text=True, timeout=200)
+    print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
     for l in (r.stdout + r.stderr).splitlines():
       if re.match(r'\s*(✗|CHƯA KIỂM|SỐ CA)|.*\d+ đạt · \d+ hỏng', l): print('   ' + l.strip()[:220])
     sys.exit(0 if r.returncode == 1 else 1)
@@ -123,7 +123,7 @@ if __name__ == '__main__':
   if '--liet-ke' in sys.argv:
     for t, _, m in DOT_BIEN: print(f'{t}  (/{m}/)')
     sys.exit(0)
-  if '--cay-goc' in sys.argv: cay_goc(sys.argv[sys.argv.index('--cay-goc') + 1])
+  if '--cay-goc' in sys.argv: cay_goc(sys.argv[sys.argv.index('--cay-goc') + 1], *([sys.argv[sys.argv.index('--bai') + 1]] if '--bai' in sys.argv else []))
   ten = dict((d[0], d[2]) for d in DOT_BIEN)
   if len(ten) != len(DOT_BIEN): print('tên đột biến trùng'); sys.exit(2)
   la = [a for a in sys.argv[1:] if a not in ten]
