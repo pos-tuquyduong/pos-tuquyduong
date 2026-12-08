@@ -80,8 +80,8 @@ async function phanThuan() {
   const a = [L({ order_id: 7, code: 'ORD-7', so_lien: 2 }), L({ order_id: 7, code: 'ORD-7', loai: 'tem' }), L({ order_id: 7, code: 'ORD-7', loai: 'pha_che' }),
     L({ order_id: 7, code: 'ORD-7', loai: 'bill', so_lien: 1, in_lai: true, lan: 2, tao_boi: 'Minh', xong_luc: '2026-12-08T10:09:30', xu_ly_boi: null })].reverse();
   const g1 = gom(a);
-  k('G1 đơn có 4 lệnh (bill 2 liên · tem · pha chế · bill in lại) → MỘT dòng; tóm tắt "Bill ×3 · Tem · Pha chế · in lại"; giờ + người của lệnh MỚI nhất (10:09 Minh); ✓ đã in',
-    g1?.length === 1 && g1[0].lenh.length === 4 && g1[0].tomTat === 'Bill ×3 · Tem · Pha chế · in lại' && g1[0].gio === '10:09' && g1[0].nguoi === 'Minh' && g1[0].du === true && g1[0].code === 'ORD-7',
+  k('G1 đơn có 4 lệnh (bill 2 liên · tem · pha chế · bill in lại) → MỘT dòng; tóm tắt đếm LỆNH mỗi loại "Bill ×2 · Tem · Pha chế · in lại" (liên không cộng vào — một đơn vị); giờ + người của lệnh MỚI nhất (10:09 Minh); ✓ đã in',
+    g1?.length === 1 && g1[0].lenh.length === 4 && g1[0].tomTat === 'Bill ×2 · Tem · Pha chế · in lại' && g1[0].gio === '10:09' && g1[0].nguoi === 'Minh' && g1[0].du === true && g1[0].code === 'ORD-7',
     JSON.stringify(g1 && g1.map((g) => ({ ...g, lenh: g.lenh.length }))));
   soId = 2000;
   const b = [L({ order_id: 8, code: null, trang_thai: 'da_in' }), L({ order_id: 8, code: null, loai: 'tem', trang_thai: 'bo', ma_loi: 'MAT_KET_NOI' }),
@@ -103,6 +103,11 @@ async function phanThuan() {
     JSON.stringify(g4 && g4.map((g) => g.lenh.map((l) => l.id))));
   k('G5 hằng SO_DON_HIEN = 5 (một chỗ, có tên — so BẰNG)', T.SO_DON_HIEN === 5, T.SO_DON_HIEN);
   k('G6 danh sách rỗng → []', bang(gom([]), []), JSON.stringify(gom([])));
+  soId = 4000;
+  const thu2 = [L({ order_id: 0, nguon: 'thu', code: null, loai: 'tem' }), L({ order_id: 0, nguon: 'thu', code: null, loai: 'bill' })];
+  const k1 = gom([...thu2].reverse())?.[0]?.khoa;
+  const k2 = gom([L({ order_id: 0, nguon: 'thu', code: null, loai: 'hoc_kho' }), ...[...thu2].reverse()])?.[0]?.khoa;
+  k('G7 lượt thử có thêm lệnh thử MỚI → khoá dòng không đổi (dòng đang mở không tự thu lại); khoá khác khoá đơn', !!k1 && k1 === k2 && k1 !== 'don-0', `${k1} ${k2}`);
 
   muc('[V] Thành phần DaXong vẽ ở Node — mặc định thu gọn, 5 đơn, nút "Xem tất cả"');
   let B = null;
@@ -332,6 +337,17 @@ async function phanMayChu() {
     const d3 = xongCua(await ds());
     k('S3 35 lệnh thử mới hơn → mỗi lệnh thử tính MỘT chỗ trong 30: trả đúng 30 lệnh thử, không dồn vô hạn', d3.length === 30 && d3.every((l) => l.nguon === 'thu'),
       `${d3.length} lệnh · ${d3.filter((l) => l.nguon === 'thu').length} thử`);
+    const nhieuLenh = async (soDon, moiDon) => {   // soDon đơn, mỗi đơn moiDon lệnh liền nhau → danh sách "đã xong" (đơn, lệnh)
+      await A.q('DELETE FROM pos_lenh_in');
+      for (let d = 1; d <= soDon; d++) for (let i = 1; i <= moiDon; i++) await them(9300 + d, 'bill', 'quay', i);
+      const d = xongCua(await ds());
+      return [new Set(d.map((l) => l.order_id)).size, d.length];
+    };
+    const [don4, lenh4] = await nhieuLenh(30, 4);
+    k('S4 30 đơn × 4 lệnh (120 lệnh) → đủ 30 đơn, 120 lệnh (cửa sổ chọn đơn rộng hơn 30 lệnh)', don4 === 30 && lenh4 === 120, `${don4} đơn · ${lenh4} lệnh`);
+    const [don5, lenh5] = await nhieuLenh(26, 8);
+    k('S5 26 đơn × 8 lệnh (208) → đúng 25 đơn, 200 lệnh: chỉ chọn đơn trong 200 lệnh xong mới nhất (CUA_SO_XONG — giới hạn dòng Turso đọc)', don5 === 25 && lenh5 === 200,
+      `${don5} đơn · ${lenh5} lệnh`);
   });
 }
 
@@ -361,6 +377,7 @@ async function phanTram() {
   const hang = [{ id: 71, loai: 'hoc_kho', may: 'tem', to_so: 0, so_lien: 1, lan: 1, in_lai: false, so_lan_in: null, du_lieu: { kho: { rong: 40, cao: 25, khe: 3 } } }];
   const thanNhan = [];
   const xong = [];
+  let ipTem = '127.0.0.1';
   const pos = http.createServer((req, res) => {
     let than = '';
     req.on('data', (d) => { than += d; });
@@ -369,7 +386,7 @@ async function phanTram() {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       if (req.url === '/api/pos/in/may/nhan') {
         thanNhan.push(b);
-        return res.end(JSON.stringify({ success: true, cau_hinh: { che_do: 2, ip: { bill: '127.0.0.1', tem: '127.0.0.1' }, nhip_giay: 1 }, lenh: hang.shift() || null }));
+        return res.end(JSON.stringify({ success: true, cau_hinh: { che_do: 2, ip: { bill: '127.0.0.1', ...(ipTem ? { tem: ipTem } : {}) }, nhip_giay: 1 }, lenh: hang.shift() || null }));
       }
       xong.push({ id: Number(req.url.split('/').pop()), ...b });
       return res.end('{"success":true}');
@@ -396,6 +413,13 @@ async function phanTram() {
     await ngu(2500);
     k('M3 máy tem mở nắp sau khi nhận → báo lệnh LỖI nap_mo; KHÔNG tự gửi lại (máy nhận đúng 2 lệnh tổng)', xong[1]?.id === 72 && xong[1]?.ok === false && xong[1]?.ma_loi === 'nap_mo'
       && nhanMay.length === 2 && nhanMay[1].toString('ascii') === 'SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nGAPDETECT\r\n', `${JSON.stringify(xong[1])} · ${nhanMay.length} lệnh`);
+    ttTem = 0;
+    ipTem = '';   // cấu hình mới (cùng lượt trả lệnh) không còn IP máy tem — trạm không được gửi đi đâu khác (host trống = localhost)
+    hang.push({ ...hang[0] || {}, id: 73, loai: 'hoc_kho', may: 'tem', du_lieu: { kho: { rong: 40, cao: 25, khe: 3 } } });
+    await doi(() => xong.length >= 3, 20000);
+    await ngu(300);
+    k('M4 lệnh học khổ mà cấu hình không có IP máy tem → báo LỖI mat_ket_noi, KHÔNG gửi byte nào (máy vẫn chỉ nhận 2 lệnh)', xong[2]?.id === 73 && xong[2]?.ok === false
+      && xong[2]?.ma_loi === 'mat_ket_noi' && nhanMay.length === 2, `${JSON.stringify(xong[2])} · ${nhanMay.length} lệnh`);
   } finally {
     p.kill();
     pos.close();

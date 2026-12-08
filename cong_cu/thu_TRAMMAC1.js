@@ -656,7 +656,7 @@ async function phanC() {
   k('C7 màn gắn đúng: trong ô IP vẽ <MacMayIn m={t.mac?.[k]} />; nút Lưu gửi gopIpKhiLuu(ip, goc, IP đọc lại từ POS); goc = IP lúc tải',
     /^ {6}<MacMayIn m=\{t\.mac\?\.\[k\]\} \/>$/m.test(oIp) && /await inTramApi\.luuTram\(cheDo, gopIpKhiLuu\(ip, goc, \(await inTramApi\.tram\(\)\)\.data\.ip \|\| \{\}\)\);/.test(man)
     && /setIp\(r\.data\.ip \|\| \{\}\);\n {6}setGoc\(r\.data\.ip \|\| \{\}\);/.test(man), oIp.slice(-120));
-  k('C4 không thêm nút mới (12 <button: 11 như main sau IN-THU-1 — chat bàn 48 ghép main — + "Học lại khổ tem" của TRAM-GON-1)', (man.match(/<button/g) || []).length === 12, (man.match(/<button/g) || []).length);
+  k('C4 TRAM-MAC-1 không thêm nút; màn có đúng 12 <button (11 như main sau IN-THU-1 — chat bàn 48 ghép main — + "Học lại khổ tem" của TRAM-GON-1)', (man.match(/<button/g) || []).length === 12, (man.match(/<button/g) || []).length);
   const inJs = doc(path.join(SV, 'routes', 'in.js'));
   k('C5 GET /tram trả thêm mac (chủ quán xem); tệp tải về có tim_may.js', /data: \{ co_khoa: !!t\.ma_bam, [^}]*mac: t\.mac \}/.test(inJs) && /'tim_may\.js'/.test(inJs));
 }
