@@ -104,6 +104,10 @@ async function main() {
   k('A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)', !!quyen && quyen.mac_dinh.manager === 0 && quyen.mac_dinh.staff === 0, js(quyen));
   const the = doc(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js')), man = doc(path.join(CLIENT, 'pages', 'CaiDat', 'ChuKhach.jsx'));
   k('A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn', /chuKhach:\s*'sua_chu_khach'/.test(the) && /tab === 'chuKhach'/.test(doc(path.join(CLIENT, 'pages', 'Settings.jsx'))) && man.length > 0);
+  const canMan = ['<HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem', 'dungTem(DON_TEM, {}, { khong_pha: [] }, true, caiDatXem', "api.post('/settings/chu-khach/xem-truoc'", "api.put('/settings/chu-khach'",
+    "setChu((c) => ({ ...c, [m.khoa]: '' }))", 'Về chữ mặc định', 'NHOM_CHU_KHACH.map('].filter((x) => !man.includes(x));
+  k('A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm', canMan.length === 0, 'thiếu: ' + canMan.join(' | '));
+  k('A10 bộ kiểm (npm test) chạy bài này', doc(path.join(MAY_CHU, '..', 'kiem_tra_truoc_khi_giao.js')).includes("chayBaiThat('cong_cu/thu_CHUKHACH1.js')"));
 
   // ── B · HÀM THUẦN CỦA QUẦY ───────────────────────────────────────────────
   muc('B · mặc định = chữ cũ; cài đặt → chữ mới; ô trống → mặc định; luật ô');
@@ -134,6 +138,9 @@ async function main() {
       loi({ khong_co: 'x' }) === 'KHOA_LA' && loi({ voucher: 'Phiếu {ten}' }) === 'THE_LA' && loi({ voucher: 'Phiếu' }) === 'THIEU_THE'
       && loi({ tem_lan: 'LẦN' }) === 'THIEU_THE' && loi({ giao_hang: 'GIAO' }) === 'THIEU_THE' && loi({ voucher: 'Phiếu {ma}', khach_le: '' }) === null,
       js([loi({ khong_co: 'x' }), loi({ voucher: 'Phiếu {ten}' }), loi({ voucher: 'Phiếu' }), loi({ tem_lan: 'LẦN' }), loi({ giao_hang: 'GIAO' })]));
+    const nhom = C.NHOM_CHU_KHACH.map((n) => n.ten);
+    k('B12 sáu nhóm theo nơi khách thấy, đúng thứ tự phiếu; mỗi ô thuộc một nhóm có thật', js(nhom) === js(['Hoá đơn', 'Tem ly', 'Chuyển khoản', 'Màn khách', 'Thông báo', 'Đánh giá Google'])
+      && C.CHU_KHACH.every((m) => nhom.includes(m.nhom)), js(nhom));
     const tran = Object.fromEntries(C.CHU_KHACH.map((c) => [c.khoa, c.tran]));
     k('B8 trần độ dài vừa giấy 58 mm: dòng bill 42 · tem 20 · nội dung CK 25 · màn khách 40', tran.khach_le === 42 && tran.voucher === 42 && tran.giao_hang === 42
       && tran.tem_lan === 20 && tran.quy_khach === 20 && tran.ck === 25 && tran.mk_gio_vang === 40, js(tran));
