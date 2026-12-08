@@ -38,11 +38,25 @@ Các dòng ✗ (rút gọn phần đuôi):
 Xanh trên gốc (không phải ca chứng minh vá): H8, Q1, S2, S3 — ca chặn / giới hạn đúng ở cả hai bản (S3 canh đột biến "lệnh thử dồn chung một khoá").
 
 Trên code ĐÃ VÁ: 33 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
-SỐ CA cong_cu/thu_TRAMGON1.js: 33
+(lần đầu 33 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 1)
 
 == cong_cu/thu_TRAMMAC1.js (bài cũ SỬA THƯỜNG — LUAT_XAY_APP §6.8/6.9: bản GỐC chạy trên code mới ĐỎ ở C4 "— 12" vì phiếu thêm nút "Học lại khổ tem") ==
 Bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
   ✗ C4 không thêm nút mới (12 <button: 11 như main sau IN-THU-1 — chat bàn 48 ghép main — + "Học lại khổ tem" của TRAM-GON-1)  — 11
 63 đạt · 1 hỏng
 Bản mới trên code ĐÃ VÁ: 64 đạt · 0 hỏng
+
+== Vòng sửa 1 (sau /ra-soat lần 1): cong_cu/thu_TRAMGON1.js đổi — thêm G7, S4, S5, M4; G1 đổi tóm tắt sang đếm LỆNH ==
+Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1), các ca mới / đổi:
+  ✗ G1 đơn có 4 lệnh (bill 2 liên · tem · pha chế · bill in lại) → MỘT dòng; tóm tắt đếm LỆNH mỗi loại "Bill ×2 · Tem · Pha chế · in lại" (liên không cộng vào — một đơn vị); giờ + người của lệnh MỚI nhất (10:09 Minh); ✓ đã in  — null
+  ✗ G7 lượt thử có thêm lệnh thử MỚI → khoá dòng không đổi (dòng đang mở không tự thu lại); khoá khác khoá đơn  — undefined undefined
+  ✗ S4 30 đơn × 4 lệnh (120 lệnh) → đủ 30 đơn, 120 lệnh (cửa sổ chọn đơn rộng hơn 30 lệnh)  — 8 đơn · 30 lệnh
+  ✗ S5 26 đơn × 8 lệnh (208) → đúng 25 đơn, 200 lệnh: chỉ chọn đơn trong 200 lệnh xong mới nhất (CUA_SO_XONG — giới hạn dòng Turso đọc)  — 4 đơn · 30 lệnh
+  ✗ M4 lệnh học khổ mà cấu hình không có IP máy tem → báo LỖI mat_ket_noi, KHÔNG gửi byte nào (máy vẫn chỉ nhận 2 lệnh)  — undefined · 0 lệnh
+  (mọi ca cũ đỏ như trên; xanh trên gốc: H8, Q1, S2, S3)
+4 đạt · 33 hỏng
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 1): 37 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMGON1.js: 37
+
+thu_TRAMMAC1.js vòng sửa 1: chỉ đổi TÊN ca C4 (phép kiểm giữ nguyên === 12). Trên gốc vẫn ✗ C4 — 11 · 63 đạt · 1 hỏng; trên code đã vá 64 đạt · 0 hỏng.
 SỐ CA cong_cu/thu_TRAMMAC1.js: 64
