@@ -385,7 +385,7 @@ async function main() {
   muc('[P3] móc quét trong server/index.js — đứng TRƯỚC mọi route /api');
   await ca('N18', async () => {
     const dong = doc(path.join(MAY_CHU, 'index.js')).split('\n');
-    const iMoc = dong.findIndex((l) => /^app\.use\('\/api',\s*[^)]*quetSau\)/.test(l));
+    const iMoc = dong.findIndex((l) => /^app\.use\('\/api',\s*require\('\.\/thong_bao_nv\/duong'\)\.quetSau\);/.test(l));
     const iRoute = dong.findIndex((l) => /^app\.use\('\/api\/[^']*',\s*(require\(|[A-Za-z]+Routes|mocLoiKho|sxDaNgat)/.test(l));
     k("N18 app.use('/api', …quetSau) đứng trước route /api đầu tiên", iMoc >= 0 && iRoute > iMoc, `móc dòng ${iMoc + 1} · route đầu dòng ${iRoute + 1}`);
     k("N18 index.js gắn cửa '/api/pos/thong-bao-nv'", dong.some((l) => /^app\.use\('\/api\/pos\/thong-bao-nv',/.test(l)));
