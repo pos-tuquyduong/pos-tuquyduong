@@ -325,9 +325,36 @@ async function main() {
     r = await goiApi(() => { F.truoc = 1; F.gia = [{ status: 200, than: { success: true, phien: { id: 1 } } }]; return A.thanhToanApi.taoPhien({ cach: 'tien_mat', ma_gui: 'thu_q6_ma_0001', don: {} }); });
     k('Q6 GET rớt mạng vẫn tự gửi lại (2 lần); taoPhien (thuLai co_ma) vẫn gửi lại NGUYÊN thân', getLan === 2 && F.goi.length === 2 && F.goi[0].body === F.goi[1].body && !r.loi,
       `${getLan} · ${F.goi.length} · ${r.loi?.code || ''}`);
-    const nguon = fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8');
-    k("Q1 màn Đơn hàng gửi đền bù qua api.ghiTien('/damages', …) — không còn POST thẳng tới /api/pos/damages", /api\.ghiTien\('\/damages',/.test(nguon)
-      && !/fetchCoHan\('\/api\/pos\/damages', \{\s*method: 'POST'/.test(nguon), 'Orders.jsx');
+    // Q7 / Q8 (soát lần 1, lỗi 1): lần 1 đã GHI mà mất câu trả → lỗi 4xx của lần bấm LẠI không được làm mất mã
+    s = '0902000407';
+    await goiApi(() => { F.sau = 1; return W.adjust(dc(s)); });
+    const q7a = maCua(0);
+    r = await goiApi(() => W.adjust(dc(s, { pin: '0000' })));
+    const q7b = maCua(0), loi7 = r.loi?.status;
+    r = await goiApi(() => W.adjust(dc(s)));
+    k('Q7 chỉnh: lần 1 ghi rồi mất câu trả → lần 2 PIN SAI (4xx) → lần 3 đúng PIN → CÙNG mã, trung, MỘT dòng, ví 5.000', q7a && q7b === q7a && loi7 >= 400 && loi7 < 500
+      && maCua(0) === q7a && r.kq?.trung === true && await soVi(s) === 1 && await viCon(s) === 5000, `${q7a} / ${q7b} / ${maCua(0)} · ${loi7} · ${await soVi(s)} dòng · ví ${await viCon(s)}`);
+    s = '0902000408';
+    await goiApi(() => { F.sau = 1; return W.topup(nap(s)); });
+    const q8a = maCua(0);
+    r = await goiApi(() => { F.gia = [{ status: 409, than: { error: 'bận', code: 'KHO_BAN' } }]; return W.topup(nap(s)); });
+    const loi8 = r.loi?.code;
+    r = await goiApi(() => W.topup(nap(s)));
+    k('Q8 nạp: lần 1 ghi rồi mất câu trả → lần 2 gặp 409 KHO_BAN → lần 3 CÙNG mã, trung, MỘT dòng, ví 10.000', q8a && loi8 === 'KHO_BAN' && maCua(0) === q8a
+      && r.kq?.trung === true && await soVi(s) === 1 && await viCon(s) === 10000, `${q8a} / ${maCua(0)} · ${loi8} · ${await soVi(s)} dòng`);
+    s = '0902000409';
+    await goiApi(() => { F.truoc = 1; return W.topup(nap(s)); });
+    const q9a = maCua(0);
+    r = await goiApi(() => { F.gia = [{ status: 409, than: { error: 'đã dùng', code: 'KHOA_GUI_DA_DUNG' } }]; return W.topup(nap(s)); });
+    const q9b = maCua(0);
+    r = await goiApi(() => W.topup(nap(s)));
+    k('Q9 mã đang "chưa rõ" gặp 409 KHOA_GUI_DA_DUNG → bỏ mã, lần sau mã MỚI (không kẹt mãi)', q9a && q9b === q9a && maCua(0) && maCua(0) !== q9a && !r.loi,
+      `${q9a} / ${q9b} / ${maCua(0)} · ${r.loi?.code || ''}`);
+    // Q1 màn Đơn hàng: soi mã ĐÃ BIÊN DỊCH (esbuild bỏ chú thích — chú thích không làm ca xanh oan). Mỗi chỗ nhắc "/damages" xét tới dấu ; kế tiếp.
+    const bd = (await esbuild.transform(fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8'), { loader: 'jsx', jsx: 'automatic' })).code;
+    const quanh = [...bd.matchAll(/\/damages["'`]/g)].map((x) => bd.slice(Math.max(0, x.index - 40), bd.indexOf(';', x.index)));
+    k("Q1 màn Đơn hàng: ĐÚNG MỘT lời api.ghiTien('/damages', …); không chỗ nào POST thẳng / api.post tới /damages", quanh.filter((x) => /api\.ghiTien\(\s*["']\/damages["']/.test(x)).length === 1
+      && !quanh.some((x) => /method:\s*["']POST["']|api\.post\(/.test(x)), quanh.map((x) => x.slice(0, 70)).join(' | '));
   });
   globalThis.fetch = fetchThat;
 
