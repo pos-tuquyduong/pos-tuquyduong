@@ -482,6 +482,15 @@ async function main() {
         }
         await tr.close();
       }
+      // D2 (vòng sửa 1 — soát nêu): ô ảnh thẻ của chủ quán có 3 nút cạnh ảnh; hàng gói nạp / gift (display:flex, GoiNap.jsx · GiftCard.jsx) ở 390 px
+      // không được ép cột chữ tên gói xuống dưới 150 px (vẽ đúng hàng đó: ô ảnh + khối chữ flex 1 + nút Sửa)
+      datMoi();
+      const o = dung(AM.OAnhThe, { api: API.anhTheApi, loai: 'nap', ma: 7, anh: URL_HANG, ten: 'Nạp 500.000', laChu: true, layTep: taiTep, onDoi() {} });
+      const tr = await trinh.newPage({ viewport: { width: 390, height: 844 } });
+      await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0;padding:8px"><div style="display:flex;align-items:center;gap:8px">${o.cay.map(html).join('')}`
+        + '<div id="chu" style="flex:1"><b>Nạp 500.000</b><div>Khách trả 500.000 · vào tài khoản 550.000</div></div><button class="btn btn-outline">Sửa</button></div></body></html>');
+      const r = await tr.evaluate(() => ({ chu: Math.round(document.getElementById('chu').getBoundingClientRect().width), rong: document.documentElement.scrollWidth }));
+      k('D2 [390px] hàng gói nạp có ô ảnh chủ quán (ảnh + Đổi · Xoá · Tải ảnh về): cột chữ tên gói còn ≥ 150 px, trang không tràn ngang', r.chu >= 150 && r.rong <= 390, js(r));
     } finally { await trinh.close(); }
   });
 

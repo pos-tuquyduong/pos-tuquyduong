@@ -90,6 +90,9 @@ DOT_BIEN = [
   ('VS-ANH-HOP-KHONG-DAT-CO', [(CSS, '.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; ', '.xem-anh-nen .xem-anh-hop img { ', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
   ('VS-ANH-HOP-UU-TIEN-THAP', [(CSS, '.xem-anh-nen .xem-anh-hop img {', '.xem-anh-hop img {', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
   ('VS-ANH-HOP-MEO-TI-LE', [(CSS, 'max-height: 85vh; object-fit: contain;', 'max-height: 85vh; height: 85vh; object-fit: fill;', 1)], r'✗ (X2c|D1)'),
+  # vòng sửa 1 (soát nêu): ô ảnh thẻ 3 nút ép cột chữ hàng gói nạp ở 390 px
+  ('BV-AT-O-KHONG-GOI', [(CSS, '.at-o { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 150px; flex: none; }', '', 1)], r'✗ D2'),
+  ('VS-AT-O-RONG-QUA', [(CSS, 'gap: 4px; max-width: 150px; flex: none; }', 'gap: 4px; max-width: 400px; flex: none; }', 1)], r'✗ D2'),
   ('VS-CHUNG-BAN-RIENG', [(CH, "export { TRE_THU_HOI_MS, tenTepAnh, luuAnhVe } from '../../utils/anh.js';", "export { TRE_THU_HOI_MS, tenTepAnh } from '../../utils/anh.js';\nexport function luuAnhVe() {}", 1)], r'✗ X5[ab]'),
   ('VS-BAN-HANG-DUNG-XEM', [(BH, "import AnhMon", "import { BamXemAnh } from '../../components/XemAnh';\nimport AnhMon", 1)], r'✗ N5'),
   ('VS-THE-MON-THANH-XEM', [(AM, "  return (\n    <span className=\"bh-anh\"", "  if (anh) return <BamXemAnh anh={anh} ten=\"x\"><img src={anh} /></BamXemAnh>;\n  return (\n    <span className=\"bh-anh\"", 1)], r'✗ N6'),
