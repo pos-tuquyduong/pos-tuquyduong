@@ -122,7 +122,8 @@ async function phanA() {
   k('A3 Tên A–Z so tiếng Việt, không dòng nhóm', bang(lx({ xep: 'ten' }), [4, 5, 7, 2, 6, 3, 1]), js(lx({ xep: 'ten' })));
   // Ít nhu cầu: 0 → Nước ép táo(2), Trà cũ(3) · 1 → Ấm(4), Bánh(5), Nước ép cam(7), Ổi(6) (hoà → theo tên, KHÔNG theo thứ tự máy chủ 4,5,6,7) · 2 → 1.
   k('A4 Ít nhu cầu trước, hoà → theo tên', bang(lx({ xep: 'it' }), [2, 3, 4, 5, 7, 6, 1]), js(lx({ xep: 'it' })));
-  k('A4b Ít nhu cầu tính cả thay đổi chưa lưu (món 2 gắn 3 → xuống cuối)', bang(lx({ xep: 'it' }, { 2: ['ngu_ngon', 'dep_da', 'am_bung'] }), [3, 4, 5, 7, 6, 1, 2]), js(lx({ xep: 'it' }, { 2: ['ngu_ngon', 'dep_da', 'am_bung'] })));
+  // Xếp theo nhu cầu ĐÃ LƯU: tick dở món 2 (0 → 3 nhu cầu) KHÔNG làm hàng nhảy chỗ dưới ngón tay. Tính theo chưa lưu thì 2 xuống cuối [3,4,5,7,6,1,2].
+  k('A4b Ít nhu cầu xếp theo ĐÃ LƯU — thay đổi chưa lưu không làm hàng nhảy chỗ', bang(lx({ xep: 'it' }, { 2: ['ngu_ngon', 'dep_da', 'am_bung'] }), [2, 3, 4, 5, 7, 6, 1]), js(lx({ xep: 'it' }, { 2: ['ngu_ngon', 'dep_da', 'am_bung'] })));
   // Đang bán trước: 1,2,4,5,6 (thứ tự máy chủ) rồi món ẩn 3,7.
   k('A5 Đang bán trước: món ẩn cuối, còn lại giữ thứ tự máy chủ', bang(lx({ xep: 'ban' }), [1, 2, 4, 5, 6, 3, 7]), js(lx({ xep: 'ban' })));
   k('A6 lọc nhóm Nước ép → chỉ nhóm đó, dòng nhóm đúng số', bang(lx({ locNhom: 'nuoc_ep' }), ['[nuoc_ep Nước ép · 3]', 2, 6, 7]), js(lx({ locNhom: 'nuoc_ep' })));
@@ -206,9 +207,11 @@ async function phanB(dung) {
   k('B5c không đổi dữ liệu (không chấm vàng)', !T.tim((e) => e.props['data-cham-vang'] !== undefined).length);
   (ot(5, 'am_bung').props.onFocus || (() => {}))({});   // không có onFocus → ca đỏ, không sập
   k('B5d chuyển (bàn phím / chạm) sang ô khác → tô theo ô mới', bang(tro().hang, [5]) && bang(tro().cot, ['am_bung']), js(tro()));
-  const khung = T.tim((e) => /\bnc-bang\b/.test(e.props.className || ''))[0];
-  khung && khung.props.onPointerLeave && khung.props.onPointerLeave({});
-  k('B5e rời khung bảng → hết tô', bang(tro(), { hang: [], cot: [], o: [] }), js(tro()));
+  const roi = (pointerType) => { const kh = T.tim((e) => /\bnc-bang\b/.test(e.props.className || ''))[0]; kh && kh.props.onPointerLeave && kh.props.onPointerLeave({ pointerType }); };
+  roi('touch');   // màn cảm ứng: nhấc ngón tay cũng phát pointerleave cho khung
+  k('B5f chạm (pointerType touch) rồi nhấc tay → vệt tô CÒN (hàng 5, cột ấm bụng)', bang(tro().hang, [5]) && bang(tro().cot, ['am_bung']), js(tro()));
+  roi('mouse');
+  k('B5e chuột rời khung bảng → hết tô', bang(tro(), { hang: [], cot: [], o: [] }), js(tro()));
 
   // Tải tên nhóm hỏng: bảng vẫn đủ món, nhóm theo mã, báo ngay trong dòng công cụ (không báo nổi — bài cũ A3d7 đếm báo nổi "loi")
   const L = await dung(traGia(MON, true));

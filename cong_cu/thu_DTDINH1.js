@@ -120,14 +120,21 @@ async function main() {
   const khongSo = luat.filter((r) => r.khai.has('z-index') && !/^(-?\d+|auto)$/.test(String(r.khai.get('z-index')).trim())).map((r) => `${r.chon[0]}{z-index:${r.khai.get('z-index')}}`);
   k('A2e mọi z-index trong CSS là số nguyên (hay auto) — calc() / var() làm bài không so được thứ tự lớp', khongSo.length === 0, khongSo.join(' | '));
   // Dính TRONG khung cuộn riêng (overflow auto / scroll + max-height) bám đỉnh KHUNG, không bám đỉnh màn → không đè / bị dải che. Miễn ĐÚNG bộ chọn ghi
-  // dưới, và chỉ khi khung của nó còn là khung cuộn (A2g). NHU-CAU-BANG-1: đầu cột bảng Gắn nhu cầu (phiếu A1 đòi `position: sticky; top: 0`).
+  // dưới, và chỉ khi khung của nó là khung cuộn ở MỌI bề rộng (A2g): có luật chung (ngoài @media) overflow auto / scroll + max-height, và KHÔNG luật nào
+  // nhắm khung (kể cả trong @media, kể cả viết sau) đặt overflow / overflow-y khác auto / scroll hay max-height none. Giới hạn: selector so NGUYÊN VĂN —
+  // luật nhắm khung bằng selector khác (`div.nc-bang`…) không thấy. NHU-CAU-BANG-1: đầu cột bảng Gắn nhu cầu (phiếu A1 đòi `position: sticky; top: 0`).
   const TRONG_KHUNG = { '.nc-bang thead th': '.nc-bang' };
-  const laKhungCuon = (chon) => luat.some((r) => r.chon.includes(chon) && r.dk === '' && r.khai.has('max-height') && /^(auto|scroll)$/.test(String(r.khai.get('overflow-y') ?? r.khai.get('overflow') ?? '').trim()));
+  const cuon = (v) => /^(auto|scroll)$/.test(String(v ?? '').trim());
+  const laKhungCuon = (chon) => {
+    const ds = luat.filter((r) => r.chon.includes(chon));
+    return ds.some((r) => r.dk === '' && r.khai.has('max-height') && cuon(r.khai.get('overflow-y') ?? r.khai.get('overflow')))
+      && ds.every((r) => ['overflow', 'overflow-y'].every((p) => !r.khai.has(p) || cuon(r.khai.get(p))) && String(r.khai.get('max-height') ?? '').trim() !== 'none');
+  };
   const mien = (r) => r.chon.every((c) => TRONG_KHUNG[c] && laKhungCuon(TRONG_KHUNG[c]));
   const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r) && !mien(r)).map((r) => r.chon[0]);
   k('A2f không thanh nào khác dính ở top: 0 (fixed / sticky) — sẽ đè dải hay bị dải che; thanh ở đỉnh phải chừa env(safe-area-inset-top) như .sidebar', chanDinh.length === 0, chanDinh.join(', '));
   const saiMien = Object.entries(TRONG_KHUNG).filter(([c, khung]) => !luat.some((r) => r.chon.includes(c) && r.khai.get('position') === 'sticky' && khong0(r.khai.get('top'))) || !laKhungCuon(khung)).map(([c]) => c);
-  k('A2g miễn A2f chỉ cho đầu cột dính TRONG khung cuộn riêng: bộ chọn miễn có sticky top 0, khung của nó overflow auto / scroll + max-height (không @media)', saiMien.length === 0, saiMien.join(', '));
+  k('A2g miễn A2f chỉ cho đầu cột dính TRONG khung cuộn riêng: bộ chọn miễn có sticky top 0; khung có luật chung overflow auto / scroll + max-height, không luật nào (cả @media, cả luật sau) bỏ cuộn', saiMien.length === 0, saiMien.join(', '));
   const mk = luat.find((r) => r.chon.includes('.mk') && r.khai.get('position') === 'fixed');
   const anMk = luat.filter((r) => r.chon.some((c) => /^body:has\(\.mk\):{1,2}before$/.test(c))).at(-1);
   k('A2d màn khách (.mk fixed toàn màn, nền tối, không z-index) → body:has(.mk)::before { display: none } — dải kem không đè lên nền tối', !!mk && !mk.khai.has('z-index') && !!anMk && anMk.dk === '' && anMk.khai.get('display') === 'none', `.mk: ${mk ? 'có' : 'không thấy'} · ẩn: ${anMk ? anMk.khai.get('display') : 'không có luật'}`);
