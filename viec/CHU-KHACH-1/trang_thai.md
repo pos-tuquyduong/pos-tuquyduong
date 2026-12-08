@@ -92,3 +92,53 @@ CHƯA SOÁT ĐƯỢC:
 BÀI HỌC:
 - KHOÁ (bài thử): ca CK cho kênh APP (mã 16 ký tự) — trần áp theo mã DÀI NHẤT, có ca ngay trên + ngay dưới cho từng kênh. Ca hành vi gọi `dungTuThan` / `tenDongVoucher` và `taoPhien` (SePay giả) so BẰNG nhãn + QR, kèm 4 đột biến SỐNG nêu trên làm đột biến bắt buộc.
 - NGUYÊN TẮC (KHUON_LOI K3/K4): hằng độ dài suy từ MỘT mẫu dữ liệu (HD) là ngưỡng chưa phủ đầu vào — liệt kê mọi kênh / dạng của biến trước khi chốt trần. Phép tĩnh "vắng chuỗi cứng" không thay được ca hành vi cho đường thật, nhất là khi xem trước gọi một hàm phụ chứ không gọi hàm dựng thật.
+
+## Vòng sửa 1 (theo soát vòng 1)
+| Lỗi soát nêu | Sửa | Ca thử | Đột biến |
+|---|---|---|---|
+| Trần CK giả định mã 15 ký tự — mã App 16 → QR App 26 > 25 | `client/src/utils/chuKhach.js` `DAI_MA_CK = 16` (mã dài nhất) + `daiCk` dùng chung | B10 ca "dài 26 — mã App", B11 "ABCDEFGH {ma}" = 25 qua, C4 "CK dài 26 (mã App)", D3 QR App thật đúng 25 + đọc ngược | VS-CK-MA-HD-15 |
+| Màn khách + QR chỉ kiểm "vắng chuỗi" (4 đột biến của người soát SỐNG) | bài thử mục D: `manKhach.baoPhien` thật (máy tính đơn giả số cố định) · `giuCho.taoPhien` thật (SePay, kênh HD + APP, đọc 62.08) | D1 mặc định · D2 chữ cài đặt + thẻ · D3 QR | BV-MK-HANG-THE · BV-MK-VOUCHER-MUC · BV-MK-BO-CAI-DAT · BV-QR-BO-MAU (đúng 4 đột biến người soát cài) |
+| C11 tên nói "màn khách" mà kiểm chuDien | đổi tên C11 cho đúng; đường thật ở D1/D2 | C11 | — |
+| (nghi ngờ) ô CK đếm độ dài mẫu, không phải sau khi điền | `ChuKhach.jsx` ô CK đếm `daiCk` | B13 (hàm), A9b (màn dùng hàm) | BV-MAN-DEM-CK |
+| (nghi ngờ) PUT ghi nhiều khoá không trong giao dịch | `routes/chu-khach.js` `beginTransaction` — lỗi giữa chừng rollback | C1–C4 vẫn xanh (đường thường); rollback giữa chừng CHƯA KIỂM (không dựng được lỗi kho tất định ở đây) | — |
+| (nghi ngờ) hằng 'Khách lẻ' khai hai lần | `inPhieu.js` `KHACH_LE = TEN_KHACH_LE_LUU` | B4–B6 | — |
+| (nghi ngờ) ke_hoach.md câu GET / "Ba cửa", số dòng 169, "mã 15 ký tự" | sửa ke_hoach.md | — | — |
+| Sổ trạng thái thiếu kết quả kiểm, Phát hiện, thao tác thử tay | ghi dưới đây | — | — |
+
+Đột biến sau vòng sửa 1: 45 tên (39 cũ + 6 mới) — chạy đủ: BẮT 44 · HỎNG 1 (VS-VE-MAC-DINH-CHI-O-TRONG: neo cũ `await run` lạc sau khi gom giao dịch → sửa neo `await tx.run`, chạy lại BẮT) ⇒ BẮT 45/45 · SỐNG 0.
+Tên mới: BV-MK-HANG-THE · BV-MK-VOUCHER-MUC · BV-MK-BO-CAI-DAT · BV-QR-BO-MAU · VS-CK-MA-HD-15 · BV-MAN-DEM-CK.
+
+## Phát hiện (ngoài Phạm vi / để đợt sau — máy KHÔNG sửa)
+1. Chữ dưới QR trên màn (`giuCho.tomPhien` → ManQr / ManThu) vẫn hiện chuỗi CHUẨN, còn QR mang mẫu của quán. Khách gõ tay chuỗi chuẩn vẫn khớp đơn; chỉ là hai chỗ khác chữ.
+2. Lối vào màn: nút ở Cài đặt (thẻ Giờ hoạt động / Màn khách / App KH / Đánh giá, khi có quyền `sua_chu_khach`) + đường `/settings?the=chuKhach`. Menu Quản lý (`client/src/pages/QuanLy/menu.js`) ngoài Phạm vi → chưa có nút riêng; quản lý chỉ có `sua_chu_khach` mà không có `manage_settings` thì có thể không thấy thẻ Cài đặt để bấm. Đề xuất: thêm một dòng vào menu.js ở việc sau.
+3. Chữ khách đọc KHÔNG làm đợt này (ngoài Phạm vi hoặc thuộc đợt 2):
+   - Chữ cố định trong các màn `client/src/pages/ManKhach/*.jsx`.
+   - Nhãn của `TheQr.jsx`.
+   - Mô tả voucher `moTaVoucher`: nó đi ra `/api/kh`, nên để đợt 2.
+   - Lỗi trên dải vàng của màn khách.
+   - Mẫu bill dự phòng `InvoicePrint.jsx` và `signup_nhan` / `signup_loi` trong orders.js.
+   - Phiếu thẻ quà tặng: `TramIn/VeTrang.jsx`, `phieuGiftCard.js`.
+   - Tên thẻ Apple Wallet trong `theVi.js`.
+4. Bill trả qua `/api/kh` (`dongHoaDon.js`) nay mang chữ khách đã sửa ở Cài đặt. Dạng dữ liệu không đổi và mặc định giữ nguyên chữ cũ, nên hợp đồng `HOP_DONG_API_KH.md` không đổi. Chat App KH nên biết chữ có thể khác chữ mặc định.
+5. Tem in lại: `tem_in_lai` (≤ 40, ô của In bill & tem) + " · " + `tem_lan` (≤ 20) có thể dài hơn một dòng tem 40 ký tự. Trước việc này cũng đã vậy (tem_in_lai ≤ 40 + " · LẦN n"). Đề xuất: trạm in / tem tự cắt, hoặc hạ trần `tem_lan`, ở việc sau.
+6. `QUA_DAI` đo MẪU chứ không đo chữ sau khi điền (`voucher` {ma}, `giao_hang` {dia_chi}). Chữ dài trên bill tự xuống dòng như trước việc này, không mất chữ.
+7. MB tự thêm mã VA vào đầu nội dung chuyển khoản (QUYET_DINH 06.11). Mẫu có tiền tố đẩy mã về phía cuối. Máy CHƯA biết ngân hàng có cắt nội dung theo tổng độ dài hay không → mặc định giữ `{ma}` (mã đứng đầu). Chủ quán thử một khoản thật trước khi dùng mẫu có tiền tố.
+8. Môi trường: kho mở ở dạng nông → 3 bài cũ (BH2, SAOLUUDEM1, NDAPI1) báo "bad revision" cho tới khi `git fetch --unshallow`. Không phải lỗi code.
+
+## Chủ quán thử tay (K6) — trên điện thoại, đăng nhập chủ quán
+1. Mở Cài đặt › Màn khách → bấm "Chữ gửi khách" (hoặc gõ /settings?the=chuKhach).
+   - Sửa ô "Tên dòng khách khi khách lẻ" thành "Khách quý" → xem trước bill đổi ngay → bấm Lưu.
+   - In một bill khách lẻ: dòng khách ghi "Khách quý".
+2. Ô "Nội dung chuyển khoản trong QR":
+   - Gõ "TU QUY {ma}" → ô đếm hiện 23/25, xem trước hiện "TU QUY TQD… HD…" → Lưu.
+   - Tạo một đơn chuyển khoản QR, quét QR bằng app ngân hàng: nội dung là "TU QUY TQD…".
+   - Chuyển 1 khoản nhỏ thật → đơn tự chốt.
+3. Bấm "Về chữ mặc định" ở hai ô vừa sửa → Lưu.
+   - Bill in lại "Khách lẻ".
+   - QR quay về nội dung cũ.
+
+## Kết quả kiểm sau vòng sửa 1 (08.12)
+- node cong_cu/thu_CHUKHACH1.js → TỔNG: 40 đạt · 0 hỏng · node cong_cu/thu_QUYENRA1.js → 77 đạt · 0 hỏng
+- (cd client && npm run build) → built; dist commit cùng f496c9b3
+- npm test → ĐẾM: PASS 213 · FAIL 0 · CẢNH BÁO 1 (trước vòng sửa: --day-du PASS 217 · FAIL 0 · CẢNH BÁO 1)
+- python3 viec/CHU-KHACH-1/dot_bien.py → 45/45 BẮT (xem trên)
