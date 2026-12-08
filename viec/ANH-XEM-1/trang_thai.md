@@ -629,3 +629,7 @@ HEAD ĐÃ KIỂM: 1fac1d08
 ## Chat POS bàn 49 — ghép main b641593f + gộp
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: f1196f51
+
+## Chat POS bàn 49 — vòng sửa (cổng GitHub không Chromium), 08.12 16:55
+thu_DONHOP1 thêm ca tĩnh C6 (đỏ trên gốc ở mọi máy); SỐ CA ANHXEM1 = 120 theo cổng GitHub. SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: d908889e
