@@ -17,7 +17,7 @@ const laNguoiKiem = (v, ai) => ai.vaiTro === 'owner' || v.nguoi_giao === ai.nguo
 const chuan = (v) => ({ ...v, id: Number(v.id), mau_id: v.mau_id == null ? null : Number(v.mau_id), can_anh: Number(v.can_anh), can_kiem: Number(v.can_kiem),
   co_anh: Number(v.co_anh) });
 /** Dòng cho màn: cờ máy chủ tính (quá hạn, nhắc, vai của người xem) — màn không tự tính lại. */
-const choMan = (v, ai, luc, phut) => ({ ...chuan(v), qua_han: tinh.quaHan(v, luc), nhac: tinh.trangThaiNhac(v, luc, phut), la_nguoi_lam: tinh.laNguoiLam(v, ai),
+const choMan = (v, ai, luc) => ({ ...chuan(v), qua_han: tinh.quaHan(v, luc), la_nguoi_lam: tinh.laNguoiLam(v, ai),
   duoc_kiem: v.kiem_tt === 'cho' && laNguoiKiem(v, ai) && v.nguoi_xong !== ai.nguoi, lap: Number(v.con_lap) === 1,
   duoc_ngung_lap: Number(v.con_lap) === 1 && laNguoiKiem(v, ai) });
 const phutNhac = async (csdl) => (await duLieu.docCaiDat(csdl)).giao_viec.het_han_phut;
@@ -54,8 +54,7 @@ const docHien = (csdl, luc) => csdl.query(`SELECT ${COT}, EXISTS (SELECT 1 FROM 
 async function danhSach(csdl, ai, luc) {
   await sinh(csdl, luc);
   await don(csdl, luc);
-  const phut = await phutNhac(csdl);
-  return { viec: (await docHien(csdl, luc)).filter((v) => tinh.xemDuoc(v, ai)).map((v) => choMan(v, ai, luc, phut)) };
+  return { viec: (await docHien(csdl, luc)).filter((v) => tinh.xemDuoc(v, ai)).map((v) => choMan(v, ai, luc)) };
 }
 
 const nguoiNhan = async (csdl) => ({ nguoi: await csdl.query('SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 ORDER BY role, display_name, username') });
@@ -81,15 +80,17 @@ async function tao(tx, than, ai, luc, dong) {
   return { viec: chuan(await docMot(tx, Number(r.lastInsertRowid))) };
 }
 
-/** Báo xong: chỉ người làm; cần ảnh mà không ảnh → chặn; tên + giờ do máy chủ ghi; câu ghi khoá xong_luc IS NULL (hai người bấm → một lần ghi); ảnh CÙNG giao dịch. */
+/** Báo xong: chỉ người làm; cần ảnh mà không ảnh → chặn; tên + giờ do máy chủ ghi; câu ghi khoá xong_luc IS NULL (hai người bấm → một lần ghi); ảnh CÙNG giao dịch.
+ *  Cần kiểm lại → chờ kiểm, TRỪ khi chủ quán tự làm việc chính mình giao (không còn ai kiểm — TU_DUYET chặn chủ quán, quản lý không phải người giao). */
 async function xong(tx, id, ai, anh, luc) {
   const v = await docMot(tx, id);
   if (!v) return loi(404, 'KHONG_THAY', 'Không thấy việc');
   if (!tinh.laNguoiLam(v, ai)) return loi(403, 'VIEC_KHONG_CUA_BAN', 'Việc này không giao cho bạn');
   if (v.xong_luc) return loi(409, 'VIEC_DA_XONG', `${v.nguoi_xong} đã báo xong lúc ${v.xong_luc.slice(11, 16)}`);
   if (Number(v.can_anh) === 1 && !anh) return loi(400, 'CAN_ANH', 'Việc này cần ảnh — chụp hoặc chọn ảnh rồi báo xong');
-  const u = await tx.run(`UPDATE kho_viec SET nguoi_xong = ?, xong_luc = ?, co_anh = ?, kiem_tt = CASE WHEN can_kiem = 1 THEN 'cho' ELSE NULL END
-    WHERE id = ? AND xong_luc IS NULL`, [ai.nguoi, luc, anh ? 1 : 0, id]);
+  const chuTuLam = ai.vaiTro === 'owner' && v.nguoi_giao === ai.nguoi;
+  const u = await tx.run(`UPDATE kho_viec SET nguoi_xong = ?, xong_luc = ?, co_anh = ?, kiem_tt = CASE WHEN can_kiem = 1 AND ? = 0 THEN 'cho' ELSE NULL END
+    WHERE id = ? AND xong_luc IS NULL`, [ai.nguoi, luc, anh ? 1 : 0, chuTuLam ? 1 : 0, id]);
   if (u.changes !== 1) return loi(409, 'VIEC_DA_XONG', 'Việc đã xong — tải lại');
   if (anh) {
     await tx.run(`INSERT INTO kho_anh_viec (viec_id, kieu, du_lieu, co, luc) VALUES (?, ?, ?, ?, ?)

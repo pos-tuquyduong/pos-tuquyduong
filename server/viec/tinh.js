@@ -85,7 +85,7 @@ const GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → NHÂN VIÊN (đã chọn ca hôm nay thì đúng ca; chưa chọn → cả hai
- *  ca — khác Kho, nơi hai ca + chưa chọn thì không thấy việc ca). Quản lý không chọn được ca nên KHÔNG là người làm việc ca (vòng soát 2 — chờ chủ quán quyết). */
+ *  ca — khác Kho, nơi hai ca + chưa chọn thì không thấy việc ca). Quản lý không chọn được ca nên KHÔNG là người làm việc ca (vòng soát 2; đề xuất ở Phát hiện của viec/GIAO-VIEC-1). */
 const laNguoiLam = (v, { nguoi, vaiTro, ca }) => (v.nguoi_nhan ? v.nguoi_nhan === nguoi
   : v.giao === 'tat_ca' || (vaiTro === 'staff' && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
 /** MỘT vị từ xem cho danh sách, ảnh, nhắc: chủ quán · người giao · người làm · "+ Quản lý" với quản lý · "Cả quán". */
