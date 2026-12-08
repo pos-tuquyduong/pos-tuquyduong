@@ -71,6 +71,7 @@ f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
 Kết quả `python3 viec/TRAM-GON-1/dot_bien.py`:
 - lần 1 (trước soát): ĐỐI CHỨNG xanh 33 · BẮT 26 · SỐNG 1 (VS-11 — cửa sổ 30 vẫn xanh: S1 không có đơn nhiều lệnh) · HỎNG 0 · LẠC 0.
 - lần 2 (vòng sửa 1, thêm S4 / S5 / G7 / M4): ĐỐI CHỨNG XANH · 37 đạt · 0 hỏng · TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- lần 3 (vòng sửa 2, thêm V6 / H9 / H10 / S6): ĐỐI CHỨNG XANH · 41 đạt · 0 hỏng · TỔNG 36 đột biến · BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
 ## Phát hiện
 - Khổ tem cài khe 0 mm (giấy liền, Cài đặt cho phép 0–10): bấm "Học lại khổ tem" vẫn gửi GAPDETECT — với giấy liền máy có thể kéo một đoạn giấy dài
