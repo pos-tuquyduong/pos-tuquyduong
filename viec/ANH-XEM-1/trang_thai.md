@@ -275,3 +275,5 @@ Trả lời từng mục soát:
   BV-CONG-TAI-CHO-HD (cùng đột biến → D1 ảnh hoá đơn 84 px, đúng lỗi vòng 1) · VS-CONG-SAI-DICH (→ X6) · BV-HOP-THAP-85VH · VS-HOP-CHUA-IT (→ D1 844×390) ·
   BV-LOGO-KHONG-GAP (→ D4); VS-ANH-TRAN-MAN / VS-ANH-HOP-MEO-TI-LE neo lại chuỗi mới → 61 đột biến · BẮT 61, đối chứng XANH 129 · 0.
 - Không làm: tiêu đề hộp kế thừa cỡ chữ khối cha (nghi ngờ hình thức) — nay hộp ở body nên tự hết.
+- Kiểm sau vòng sửa 2 (cây = be7b7938): `npm test -- --day-du` → `ĐẾM (không đoán): PASS 210 · FAIL 0 · CẢNH BÁO 1` (cảnh báo có từ trước:
+  route GET có lệnh ghi — packages.js:196); D: dist khớp src. `--so-ca 76694d9` → ANHXEM1 129 · DONHOP1 45 (bang_chung_do.txt).
