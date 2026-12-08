@@ -619,10 +619,20 @@ export const viecApi = {
   hop: () => api.get('/viec/hop'),
   duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
   tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),
-  tomTat: () => api.get('/viec/tom-tat'),
+  tomTat: (ca = '') => api.get(`/viec/tom-tat${ca}`),   // GIAO-VIEC-1: ca = thamCa() (nhắc việc ca)
   caiDat: () => api.get('/viec/cai-dat'),
   luuCaiDat: (caiDat, pin) => api.put('/viec/cai-dat', { cai_dat: caiDat, pin }),
   soIn: (loc) => api.get(`/viec/so-in?${new URLSearchParams(loc)}`),   // { gift_id } | { phone } | { tu, den }
+  // GIAO-VIEC-1: giao việc — `ca` = thamCa() của pages/Viec/tinhGiao.js ('?ca=…&ca_ngay=…' | ''); quyền xem lọc ở máy chủ
+  giao: (ca = '') => api.get(`/viec/giao${ca}`),
+  nguoiNhan: () => api.get('/viec/giao/nguoi'),
+  taoGiao: (than) => api.post('/viec/giao', than),
+  // khoi = ảnh đã thu nhỏ (Blob) hoặc null — gửi byte thẳng, máy chủ kiểm kiểu thật + cỡ, tự ghi tên + giờ xong
+  xongGiao: (id, khoi, ca = '') => (khoi ? api.request(`/viec/giao/${id}/xong${ca}`, { method: 'POST', headers: { 'Content-Type': khoi.type }, body: khoi })
+    : api.post(`/viec/giao/${id}/xong${ca}`, {})),
+  anhGiao: (id) => api.get(`/viec/giao/${id}/anh`),
+  kiemGiao: (id, dat, lyDo) => api.post(`/viec/giao/${id}/kiem`, dat ? { dat: true } : { dat: false, ly_do: lyDo }),
+  ngungLap: (id) => api.delete(`/viec/giao/${id}/lap`),
 };
 
 // Refunds API
