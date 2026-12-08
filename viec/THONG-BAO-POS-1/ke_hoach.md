@@ -55,6 +55,7 @@ Ngân sách: ~300 dòng code, ~400 dòng thử.
   (thu_HOPDONG_KH xanh) · quét lỗi không làm hỏng câu trả lời route (chạy sau `finish`, bắt mọi lỗi) · POST /viec/yeu-cau THẬT vẫn 200 + tin tới (ca N20).
 - Soát vòng 1: hai lượt quét cách nhau ≥ `QUET_NHIP_MS` (15 s) DÙ AI GỌI — trạm in `POST /api/pos/in/may/nhan` mỗi 5 s luôn 200; gọi giữa khoảng →
   hẹn MỘT lượt bù cuối khoảng (ca N20 đếm lượt). Bước 076 thêm chỉ mục `kho_phieu(trang_thai, tao_luc)` + `pos_phien_thanh_toan(trang_thai, luc_chot)`
+  (cái sau có guard sqlite_master — kho thử toàn bảng nang_cap/ chưa có bảng đó; khuôn bước 003 — soát vòng 2)
   cho câu đọc của lượt quét (ca N1 soi EXPLAIN QUERY PLAN).
 - Đường song song (K4): mọi nơi tạo Cần duyệt (xinIn, phiếu kho các loại) → quét theo BẢNG, không theo route; mọi nơi đơn App thành "đã trả"
   (ví trong datDon, ba webhook) → cùng; gỡ máy: cùng `canGo` cho khách và NV.

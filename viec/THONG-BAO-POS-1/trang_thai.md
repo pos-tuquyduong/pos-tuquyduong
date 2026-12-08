@@ -29,37 +29,44 @@
 - `cong_cu/thu_NDAPI1.js` A2 khoá ĐÚNG số dòng thêm vào `index.js` (28 → 31, móc mới thêm 3 dòng): bài sửa THƯỜNG (§6.7, §6.9) — bản gốc
   của bài đỏ trên code mới, bản mới đỏ trên gốc (bằng chứng ở `bang_chung_do.txt`).
 
-## Đột biến (`viec/THONG-BAO-POS-1/dot_bien.py` — chép server/ + client/ ra thư mục tạm, chạy bài với --may-chu / --src)
+## Đột biến (`viec/THONG-BAO-POS-1/dot_bien.py` — chép server/ + client/ ra thư mục tạm, chạy bài với --may-chu / --src) — BẢN HIỆN HÀNH (sau vòng sửa 2)
 | Chỗ vá | Đột biến |
 |---|---|
 | `duLieu.gianh` — INSERT OR IGNORE + changes === 1 (một tin / sự kiện) | BV-GIANH |
+| `duong.quetThat` — mọi câu ĐỌC (sự kiện, tomTat người duyệt) TRƯỚC khi giành (lỗi mạng không mất tin) | BV-DOC-TRUOC-GIANH |
 | `tinh.nhanDuoc` — Cần duyệt chỉ người có trong tomTat (không tới người xin) | BV-NGUOI-DUYET, VS-VAI-TRO-CHU |
 | `tinh.kiemLoaiTin` / `loaiDuoc` — nhân viên không bật Cần duyệt, loại sắp có không bật | VS-NV-CAN-DUYET, BV-SAP-CO, BV-LOAI-VAI-TRO |
 | `tinh.nhanDuoc` — chỉ loại máy đã bật | BV-LOAI-TIN |
 | `duLieu.mayNhan` — chỉ tài khoản is_active = 1 | BV-NGUOI-KHOA |
 | `duLieu.suKien` — phiếu kho chờ duyệt | BV-PHIEU-KHO |
-| `donApp.dsDonMoi` — đơn đã thu, chưa bấm Đang làm | BV-DON-DANG-LAM, VS-DON-CHUA-TRA |
-| `tinh.NV.CUA_SO_PHUT` = 15 (ca biên 14:30 / 15:30) | VS-CUA-SO-16, VS-CUA-SO-14 |
+| `donApp.SQL_DON_MOI` — đơn đã thu, chưa bấm Đang làm, chưa huỷ / hoàn | BV-DON-DANG-LAM, VS-DON-CHUA-TRA, BV-DON-HUY |
+| `tinh.NV.CUA_SO_PHUT` = 15 + vế cửa sổ của từng nguồn (ca biên 14:30 / 15:30 cho yc / pk / app) | VS-CUA-SO-16, VS-CUA-SO-14, BV-CUA-SO-PK, BV-CUA-SO-APP |
+| bước 076 — chỉ mục phiếu kho chờ / phiên đã thu (soi EXPLAIN trên ĐÚNG câu SQL_PHIEU_CHO / SQL_DON_MOI) | BV-CHI-MUC-PK, BV-CHI-MUC-APP, VS-CHI-MUC-SQL-APP |
 | `tinh.noiDung` — số HĐ, đường chạm | VS-NOI-DUNG-MA, VS-URL-DUYET |
 | `duong.guiSuKien` — gỡ máy 404/410, giữ máy lỗi khác, log không endpoint | BV-GO-MAY, VS-GO-MOI-LOI, VS-LOG-MAY |
 | `duLieu.xoaMay` / `dsMay` / `ghiMay` — máy của chính mình | BV-CHU-XOA, BV-CHU-DS, BV-CHUYEN-CHU |
+| `duong` — lời lỗi của POS (không mượn lời App KH) | VS-LOI-MUON-KH |
 | `thietBi.docWebPush` — endpoint hợp lệ, một hàm chung | BV-KIEM-ENDPOINT, BV-DOC-WEBPUSH-CHUNG |
 | `duong` POST /may — ten_may ≤ 40 | VS-TEN-MAY-41 |
 | `duLieu.ghiMay` — tối đa 10 máy / người | VS-TOI-DA-11, BV-TOI-DA |
-| `duong.quetSau` — chỉ lần ghi < 400, nhịp tom-tat | BV-MOC-400, VS-MOC-GET, BV-NHIP |
+| `duong.quetSau` — chỉ lần ghi < 400 + nhịp GET tom-tat | BV-MOC-400, VS-MOC-GET, BV-NHIP-TOMTAT |
+| `duong.quet` — khoảng giãn CHUNG 15 s, lượt bù cuối khoảng, quetLai khi đang quét, bộ hẹn trả lại sau lượt bù | BV-GIAN, VS-GIAN-CHI-TOMTAT, BV-HEN-BU, VS-GIAN-14, BV-QUETLAI, BV-HEN-RESET |
 | `index.js` — móc đứng TRƯỚC route /api | BV-MOC-INDEX, VS-MOC-SAU-ROUTE |
-| `sw.js` — push + notificationclick, chỉ mở url cùng gốc, tag, focus cửa sổ | BV-SW-PUSH, VS-SW-GOC, VS-SW-TAG, BV-SW-FOCUS |
+| `sw.js` — push + notificationclick, chỉ mở url cùng gốc, tag, focus cửa sổ, navigate bị từ chối → mở cửa sổ mới | BV-SW-PUSH, VS-SW-GOC, VS-SW-TAG, BV-SW-FOCUS, BV-SW-NAV-LOI |
 | `baoDienThoaiTinh.js` — hướng dẫn iPhone / iPad, loaiHien | BV-IPHONE-STANDALONE, VS-IPAD-CHAM, BV-LOAI-HIEN |
 | `Layout.jsx` / `BaoDienThoai.jsx` — nút mở hộp, Tắt = xoá + unsubscribe | BV-HOP-LAYOUT, BV-TAT-UNSUB |
 
-Tên đột biến (40): BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET BV-LOAI-TIN BV-NGUOI-KHOA BV-PHIEU-KHO BV-DON-DANG-LAM VS-DON-CHUA-TRA
-VS-CUA-SO-16 VS-CUA-SO-14 VS-NOI-DUNG-MA VS-URL-DUYET BV-GO-MAY VS-GO-MOI-LOI VS-LOG-MAY BV-CHU-XOA BV-CHU-DS BV-CHUYEN-CHU BV-KIEM-ENDPOINT
-VS-TEN-MAY-41 BV-SAP-CO VS-TOI-DA-11 BV-TOI-DA BV-LOAI-VAI-TRO BV-MOC-400 VS-MOC-GET BV-NHIP BV-MOC-INDEX VS-MOC-SAU-ROUTE BV-DOC-WEBPUSH-CHUNG
-BV-SW-PUSH VS-SW-GOC VS-SW-TAG BV-SW-FOCUS BV-IPHONE-STANDALONE VS-IPAD-CHAM BV-LOAI-HIEN BV-HOP-LAYOUT BV-TAT-UNSUB
+Tên đột biến (55): BV-DOC-TRUOC-GIANH BV-QUETLAI BV-HEN-RESET BV-DON-HUY VS-CHI-MUC-SQL-APP BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET
+BV-LOAI-TIN BV-NGUOI-KHOA BV-PHIEU-KHO BV-DON-DANG-LAM VS-DON-CHUA-TRA VS-CUA-SO-16 VS-CUA-SO-14 BV-CUA-SO-PK BV-CUA-SO-APP BV-CHI-MUC-PK BV-CHI-MUC-APP
+VS-NOI-DUNG-MA VS-URL-DUYET BV-GO-MAY VS-GO-MOI-LOI VS-LOG-MAY BV-CHU-XOA BV-CHU-DS BV-CHUYEN-CHU BV-KIEM-ENDPOINT VS-TEN-MAY-41 BV-SAP-CO VS-TOI-DA-11
+BV-TOI-DA BV-LOAI-VAI-TRO BV-MOC-400 VS-MOC-GET BV-NHIP-TOMTAT BV-GIAN VS-GIAN-CHI-TOMTAT BV-HEN-BU VS-GIAN-14 BV-MOC-INDEX VS-MOC-SAU-ROUTE
+BV-DOC-WEBPUSH-CHUNG BV-SW-PUSH VS-SW-GOC VS-SW-TAG BV-SW-FOCUS BV-SW-NAV-LOI VS-LOI-MUON-KH BV-IPHONE-STANDALONE VS-IPAD-CHAM BV-LOAI-HIEN BV-HOP-LAYOUT
+BV-TAT-UNSUB
 
-Kết quả: lượt 1 (bài 752c0e64) đối chứng xanh 72/0, **39/40 bắt** — SỐNG VS-CUA-SO-14 (ca N17 đặt đúng 14 phút, `>=` vẫn khớp ở biên). Sửa bài
-(40de8ea5): N17 dời về 14 phút 30 giây (trong) / 15 phút 30 giây (ngoài), VS-CUA-SO-21 đổi thành VS-CUA-SO-16. Chạy lại hai đột biến: đối chứng
-72/0, **BẮT VS-CUA-SO-16, BẮT VS-CUA-SO-14 — 2/2**. Tổng: 40/40 bắt.
+Kết quả hiện hành (sau vòng sửa 2, bài 486d0f88, code 33554b27): đối chứng 86/0 · **55/55 BẮT** — chạy hai lần: máy rảnh (54/55 + HỎNG neo
+BV-CUA-SO-PK sau khi câu SQL thành hằng → sửa neo → BẮT 1/1) và lần đủ 55/55 khi máy ĐANG chạy `npm test -- --day-du` song song (soát vòng 2 lỗi 3).
+Lịch sử: lượt 1 (bài 752c0e64) 39/40 — SỐNG VS-CUA-SO-14 (ca biên 14 phút đúng biên) → sửa bài 40de8ea5, VS-CUA-SO-21 đổi thành VS-CUA-SO-16 → 40/40.
+Vòng sửa 1: 50/50 (BV-NHIP bỏ — thay bằng BV-NHIP-TOMTAT và nhóm khoảng giãn).
 
 ## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập, chép nguyên văn)
 **Kết quả: KHÔNG ĐẠT.** Code chính chạy đúng: đăng ký máy, gửi tin đúng người, không trùng tin, không lộ SĐT/tên/số tiền, chạm tin mở đúng màn. Có ba lý do chưa đạt:
@@ -307,3 +314,28 @@ BÀI HỌC:
  - NGUYÊN TẮC (K6): gặp "kho trần thiếu bảng" thì dùng guard sqlite_master trong bước nang_cap (khuôn 003 / 013 / 017).
    Không lùi về createTables của database.js.
 ```
+
+## Vòng sửa 2 (theo soát vòng 2 — mọi lỗi NHẸ)
+- Lỗi 1 (K7 — giành rồi mới đọc người duyệt → lỗi mạng mất tin vĩnh viễn): `duLieu.gianh` tách thành `chuaGui` (chỉ đọc) + `gianh` (chỉ INSERT OR
+  IGNORE); `duong.quetThat` đọc sự kiện → lọc chưa gửi → đọc tomTat người duyệt → RỒI mới giành. Ca N14b (tomTat ném một lần → lượt sau đúng 1 tin;
+  ĐỎ "0 rồi 0" trên code trước vòng 2), đột biến BV-DOC-TRUOC-GIANH.
+- Lỗi 2 (K3 — quetLai / reset bộ hẹn không khoá): ca N20 "lần ghi tới lúc ĐANG quét → đúng MỘT lượt nữa" (suKien chậm 400 ms) + "lượt bù THỨ HAI";
+  đột biến BV-QUETLAI, BV-HEN-RESET (BẮT).
+- Lỗi 3 (K3 thất thường — N16 GIỮ máy kiểm sớm): chờ nhật ký `so_may` có số (dấu HOÀN TẤT cả lô) TRƯỚC ca GIỮ; bộ đột biến chạy lại khi máy đang
+  chạy `--day-du`: 55/55.
+- Lỗi 4 (K3 — EXPLAIN trên SQL chép tay): `duLieu.SQL_PHIEU_CHO` (+ `SQL_YEU_CAU`) và `donApp.SQL_DON_MOI` thành hằng xuất ra; N1 soi đúng hằng đó;
+  đột biến VS-CHI-MUC-SQL-APP (đổi câu thật cho chỉ mục vô dụng → BẮT).
+- Lỗi 5 (K6 — chỉ mục ở database.js): `idx_phien_chot` về bước 076 kèm guard sqlite_master (khuôn bước 003); `database.js` trở lại nguyên như gốc
+  (git diff 65f57903^ HEAD -- server/database.js rỗng). thu_KHAPI3 67/0 · thu_KHO2a 86/0.
+- Lỗi 6 (K1/K4 hồ sơ): ke_hoach ghi guard; bảng đột biến trong trang_thai viết lại theo bản hiện hành (55 tên, bỏ BV-NHIP); chú thích `duong.quet`
+  sửa ("nhớ MỘT lượt nữa sau khi xong … cuối khoảng ≤ QUET_NHIP_MS").
+- Lỗi 7 (K3 — vế DON_CON): ca N13 đơn huỷ / hoàn → không báo; đột biến BV-DON-HUY.
+- Lỗi 8 (nhãn log): `thongBao.js` hàng đợi chung ghi "Thông báo (hàng đợi chung khách + nhân viên): lỗi gửi" (grep cong_cu: không bài nào khoá chữ cũ).
+- Nghi ngờ đồng hồ: khoảng giãn theo `performance.now()` (đồng hồ đơn điệu), `lanQuet` khởi đầu `-Infinity` (lượt đầu sau khởi động chạy ngay).
+  Nghi ngờ N20 ăn thời gian: khoảng giãn thử 1500 → 2500 ms. Nghi ngờ N4: dò "không tìm thấy máy" thay vì "máy".
+- Kết quả: bài gốc 3/51 · code trước vòng 2: 83/3 · HEAD 86/0 · đột biến 55/55 (cả khi máy tải).
+
+## Phát hiện (bổ sung vòng 2)
+- Lượt bù nằm trong bộ nhớ (setTimeout): Render khởi động lại / triển khai trong ≤ 15 s đó → mất lượt bù; sự kiện còn được vớt nếu có lần ghi / nhịp
+  tom-tat trong cửa sổ 15 phút. Cùng họ với "lần ghi trả ≥ 400 / khách bỏ kết nối trước finish" ở trên — một rủi ro: POS đóng hẳn + không lần ghi nào
+  trong 15 phút sau sự kiện → tin đó không gửi. Render ngủ khi idle KHÔNG gây mất (mọi sự kiện tới từ một yêu cầu HTTP, khoảng giãn 15 s ≪ 15 phút ngủ).

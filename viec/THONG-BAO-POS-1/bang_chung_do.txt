@@ -42,4 +42,16 @@ SỐ CA thu_NDAPI1.js: 90
     "SEARCH p USING INDEX idx_phien_giu (trang_thai=?)" · ✗ N4 lời lỗi "Không có chức năng này" · ✗ N20 dày trong khoảng giãn "6 lượt · 1 tin" ·
     ✗ N20 lượt bù "6 lượt · 1 tin" · ✗ N19 (ném lỗi) "cửa sổ không do service worker điều khiển".
   Trên HEAD (code đã vá): 82 đạt · 0 hỏng — chạy 3 lần liền: 82/0 · 82/0 · 82/0.
-SỐ CA thu_THONGBAOPOS1.js: 82
+  (vòng 1 có 82 ca — số hiện hành ở dòng cuối tệp)
+
+== Soát vòng 2 — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 486d0f88 (thêm: N14b đọc người duyệt hỏng một lần · N13 đơn huỷ / hoàn · N20 quetLai ·
+   N20 lượt bù thứ hai · N1 EXPLAIN trên ĐÚNG hằng SQL_PHIEU_CHO / SQL_DON_MOI; N16 chờ cả lô trước ca GIỮ máy; N4 lời "không tìm thấy máy";
+   khoảng giãn thử 2500 ms) trên GỐC 65f5790 → 3 đạt · 51 hỏng (N13 / N14b / N20 ném lỗi — chưa có server/thong_bao_nv)
+  Trên code CHƯA sửa vòng 2 (git archive 8a214218 server client → nháp, node_modules nối symlink; bài 486d0f88 --may-chu/--src): 83 đạt · 3 hỏng
+    ✗ N1 lượt quét đọc phiếu kho chờ qua chỉ mục … — không có câu SQL xuất ra
+    ✗ N1 lượt quét đọc phiên đã thu qua chỉ mục … — không có câu SQL xuất ra
+    ✗ N14 đọc người duyệt hỏng một lần (mạng kho) → lượt đó chưa giành gì; lượt sau gửi đúng 1 tin — 0 rồi 0   (lỗi 1 vòng 2: MẤT tin thật)
+    Các ca khoá hồi quy mới (quetLai, lượt bù thứ hai, đơn huỷ / hoàn) XANH trên code trước vòng 2 — hành vi cũ đã đúng; khoá bằng đột biến
+    BV-QUETLAI, BV-HEN-RESET, BV-DON-HUY (đều BẮT — trước vòng sửa, soát vòng 2 dựng tay R-QUETLAI-BO / R-HEN-KHONG-RESET / R-DON-HUY: SỐNG).
+  Trên HEAD (code đã vá): 86 đạt · 0 hỏng.
+SỐ CA thu_THONGBAOPOS1.js: 86
