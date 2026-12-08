@@ -138,12 +138,12 @@ async function main() {
     k('B8 trần độ dài vừa giấy 58 mm: dòng bill 42 · tem 20 · nội dung CK 25 · màn khách 40', tran.khach_le === 42 && tran.voucher === 42 && tran.giao_hang === 42
       && tran.tem_lan === 20 && tran.quy_khach === 20 && tran.ck === 25 && tran.mk_gio_vang === 40, js(tran));
     k('B9 trần: đúng 42 ký tự qua · 43 → QUA_DAI (ký tự có dấu đếm 1)', loi({ khach_le: 'Đ'.repeat(42) }) === null && loi({ khach_le: 'Đ'.repeat(43) }) === 'QUA_DAI');
-    const CK_SAI = [['có dấu', 'TỨ {ma}'], ['chữ thường', 'tqd {ma}'], ['ký tự lạ', 'TQ-D {ma}'], ['thiếu {ma}', 'CAM ON'], ['hai {ma}', '{ma} {ma}'],
-      ['chứa TQD', 'TQD {ma}'], ['chữ số dính sau {ma}', '{ma}1'], ['chữ số sau dấu cách', '{ma} 9A'], ['dài 26 sau khi điền', 'ABCDEFGHIJ {ma}'], ['thẻ lạ', '{ten} {ma}']];
-    const ckSai = CK_SAI.filter(([, m]) => !['CK_SAI_LUAT', 'THE_LA', 'THIEU_THE'].includes(loi({ ck: m })));
-    k('B10 nội dung CK sai luật ngân hàng / đối soát → bị chặn (10 ca)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t]) => t).join(', '));
-    const ckDung = ['{ma}', 'ABCDEFGHI {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}'].filter((m) => loi({ ck: m }) !== null);
-    k('B11 nội dung CK hợp lệ qua (kể cả đúng 25 ký tự sau khi điền)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
+    const CK_SAI = [['có dấu', 'TỨ {ma}', 'CK_SAI_LUAT'], ['chữ thường', 'tu quy {ma}', 'CK_SAI_LUAT'], ['ký tự lạ', 'TU-QUY {ma}', 'CK_SAI_LUAT'],
+      ['thiếu {ma}', 'CAM ON', 'THIEU_THE'], ['hai {ma}', '{ma} {ma}', 'CK_SAI_LUAT'], ['dài 26 sau khi điền', 'ABCDEFGHIJ {ma}', 'CK_SAI_LUAT'], ['thẻ lạ', '{ten} {ma}', 'THE_LA']];
+    const ckSai = CK_SAI.filter(([, m, code]) => loi({ ck: m }) !== code);
+    k('B10 LUẬT NGÂN HÀNG của nội dung CK (quầy + máy chủ cùng hàm) → chặn đúng mã (7 ca)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t, m]) => `${t}=${loi({ ck: m })}`).join(', '));
+    const ckDung = ['{ma}', 'ABCDEFGHI {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}', '{ma}1'].filter((m) => loi({ ck: m }) !== null);
+    k('B11 luật ngân hàng cho qua mẫu đúng (kể cả đúng 25 ký tự sau khi điền; "{ma}1" để lớp ĐỐI SOÁT máy chủ chặn — C4b)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
   });
 
   // ── C · MÁY CHỦ THẬT ─────────────────────────────────────────────────────
@@ -196,7 +196,7 @@ async function main() {
     k('C3 "Về chữ mặc định": ô trống / bằng mặc định → XOÁ khoá (theo mặc định danh mục)', ve.status === 200 && (await kho('khach_le')) === undefined && (await kho('voucher')) === undefined, mt(ve));
     await sua({ khach_le: 'Khách D' });
     const ca = [['thẻ lạ', { khach_le: 'Khách {sdt}' }, 'THE_LA'], ['thiếu thẻ', { voucher: 'Phiếu' }, 'THIEU_THE'], ['khoá lạ', { la: 'x' }, 'KHOA_LA'],
-      ['quá dài', { khach_le: 'x'.repeat(43) }, 'QUA_DAI'], ['CK có dấu', { ck: 'TỨ {ma}' }, 'CK_SAI_LUAT'], ['CK chứa TQD', { ck: 'TQD {ma}' }, 'CK_SAI_LUAT'],
+      ['quá dài', { khach_le: 'x'.repeat(43) }, 'QUA_DAI'], ['CK có dấu', { ck: 'TỨ {ma}' }, 'CK_SAI_LUAT'], ['CK dài 26', { ck: 'ABCDEFGHIJ {ma}' }, 'CK_SAI_LUAT'],
       ['không phải chữ', { khach_le: 5 }, 'CHU_SAI'], ['thân thiếu chu', null, 'CHU_SAI']];
     const kq = [];
     for (const [t, c, code] of ca) {
@@ -209,6 +209,14 @@ async function main() {
     k('C5 đường song song: PUT /settings có khoá chu_khach_* → 400 DUNG_MAN_CHU_KHACH (không lách luật); khoá khác (In bill) vẫn 200',
       song.status === 400 && song.j.code === 'DUNG_MAN_CHU_KHACH' && (await kho('khach_le')) === 'Khách D' && thuong.status === 200, [mt(song), mt(thuong)].join(' / '));
 
+    // Lớp ĐỐI SOÁT (chỉ máy chủ): đúng luật ngân hàng mà webhook đọc ngược KHÔNG ra mã (chữ số dính sau mã khi ngân hàng bỏ dấu cách)
+    const doiSoat = [];
+    for (const m of ['{ma}1', '{ma} 9A', '{ma}0']) { const r = await sua({ ck: m }); if (!(r.status === 400 && r.j.code === 'CK_SAI_LUAT')) doiSoat.push(`${m}: ${mt(r)}`); }
+    const qua = await sua({ ck: '{ma} A9' });
+    k('C4b lớp ĐỐI SOÁT máy chủ: "{ma}1" / "{ma} 9A" / "{ma}0" → 400 CK_SAI_LUAT (không ghi); "{ma} A9" (chữ đứng đầu) → 200',
+      doiSoat.length === 0 && qua.status === 200 && (await kho('ck')) === '{ma} A9', doiSoat.join(' · ') + ' / ' + mt(qua));
+    await sua({ ck: '' });
+
     // Nội dung CK: hàm máy chủ thật + docNoiDung thật (đọc ngược của webhook SePay / Tingee)
     const CKM = require(path.join(MAY_CHU, 'utils', 'chuKhach.js'));
     const { docNoiDung } = require(path.join(MAY_CHU, 'utils', 'sepay.js'));
@@ -219,9 +227,10 @@ async function main() {
     const nguoc = [qr, qr.replace(/\s+/g, ''), qr.toLowerCase()].map((x) => docNoiDung(x).noiDung);
     k('C7 mẫu "TU QUY {ma}" → QR "TU QUY TQDDEC08 HD0016"; webhook đọc ngược (nguyên / ngân hàng bỏ dấu cách / chữ thường) ra ĐÚNG chuỗi chuẩn đã lưu',
       r6.status === 200 && qr === 'TU QUY ' + CHUAN && nguoc.every((x) => x === CHUAN), js([mt(r6), qr, nguoc]));
-    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('chu_khach_ck', 'TQDJAN01 HD9999 {ma}')");
-    const qrHong = await CKM.noiDungQr(CHUAN);
-    k('C8 KHOÁ lúc dùng: mẫu hỏng nằm sẵn trong kho (ghi thẳng, lách cửa) → QR quay về chuỗi chuẩn (đối soát không lệch)', qrHong === CHUAN, qrHong);
+    const lach = async (mau) => { await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('chu_khach_ck', ?)", [mau]); return CKM.noiDungQr(CHUAN); };
+    const qrNH = await lach('tu quy {ma}'), qrDS = await lach('{ma}1');
+    k('C8 KHOÁ lúc dùng (mẫu ghi thẳng vào kho, lách cửa): sai luật ngân hàng "tu quy {ma}" → chuỗi chuẩn; sai đối soát "{ma}1" → chuỗi chuẩn',
+      qrNH === CHUAN && qrDS === CHUAN, js([qrNH, qrDS]));
     await db.run("DELETE FROM pos_settings WHERE key = 'chu_khach_ck'");
 
     // Xem trước: dựng bằng hàm thật (cùng noiDungQr / chuDien của máy chủ), KHÔNG ghi gì
