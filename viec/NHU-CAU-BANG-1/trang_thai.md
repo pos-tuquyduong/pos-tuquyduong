@@ -370,5 +370,17 @@ BÀI THỬ:     cong_cu/thu_NHUCAUBANG1.js trên gốc 7510794 → ĐỎ (1 đ�
 CHƯA KIỂM:   bản demo artifact 11f96049… không đọc được (người gác chặn) → chưa so màu tô, cách xếp "Ít nhu cầu", chữ đầu cột; Safari / iPhone thật (chạm,
              sticky lồng, dải giờ / pin) → thử tay A9; cổng PR không có Chromium → C1–C4 chỉ chạy ở máy có Chromium, ở cổng chỉ còn A2g / M1 tĩnh;
              lựa chọn "Ít nhu cầu theo đã lưu" là của máy — chủ quán xác nhận.
-GIT:         xem dòng git log ở mục Kiểm cuối
+GIT:         38390d95 NHU-CAU-BANG-1: vòng sửa 4 — màu bảng từ biến bảng màu + ca M1, …
+             3d369aa9 NHU-CAU-BANG-1: vòng sửa 2 — C4 đo màu tô hàng–cột, …
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+
+## Kiểm cuối (HEAD 38390d95, cây sạch)
+- `npm test -- --day-du`: PASS 210 · FAIL 0 · CẢNH BÁO 1; dist đã commit KHỚP src; 3 bài thật xanh (DTDINH1, NHUCAU1, NHUCAUBANG1).
+- `node cong_cu/thu_NHUCAUBANG1.js`: 40 đạt · 0 hỏng, phần C 12 ✓ (máy có Chromium).
+- `python3 viec/NHU-CAU-BANG-1/dot_bien.py`: tổng 50 · BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 3 bài xanh).
+- `node tu_chay/cong.js chay . 7510794^ HEAD viec/NHU-CAU-BANG-1`:
+✓ CỔNG CHẠY ĐẠT
+  kèm `· CẢNH BÁO A16: cong_cu/thu_NHUCAUBANG1.js chạy trên gốc in 10 ca ≠ 40 ca ở head` — bài DỪNG SỚM trên gốc (chưa có `nhuCauBang.js` → phần B
+  sập ở "B: bài chạy hết mục", bang_chung_do mục 1), đúng trường hợp cổng ghi "bỏ qua".
+
+HEAD ĐÃ KIỂM: 38390d95
