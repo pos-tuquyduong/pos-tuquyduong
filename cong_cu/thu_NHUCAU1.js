@@ -560,7 +560,8 @@ async function main() {
       && cot.every((e) => M.trong(e, (x) => typeof x.type === 'function' && x.type.name === 'BieuTuongNhuCau').length === 1) &&/Ngủ ngon/.test(M.chu(cot[0])), js(cot.map((e) => M.chu(e))));
     k('A3e5 cột của nhu cầu ĐANG ẨN mờ (lớp nc-an), cột đang hiện không', bang(cot.map((e) => /\bnc-an\b/.test(e.props.className || '')), [false, false, true]), js(cot.map((e) => e.props.className)));
     const quyO = [...doc(path.join(CLIENT, 'index.css')).matchAll(/\.nc-o \{([^}]*)\}/g)].map((x) => x[1]);
-    k('A3i3 ô tick cao 40 px (máy tính: height, điện thoại: min-height) — phiếu A3', quyO.length === 2 && /(^|[^-])height: 40px/.test(quyO[0]) && /min-height: 40px/.test(quyO[1]), js(quyO));
+    // NHU-CAU-BANG-1 A7: điện thoại cũng là bảng (không còn thẻ nút) → luật chung cao 40 px, không khối .nc-o nào khác (kể cả @media) đổi chiều cao
+    k('A3i3 ô tick cao 40 px ở mọi bề rộng (luật chung height: 40px; khối điện thoại không đổi height / min-height) — phiếu A3 + NHU-CAU-BANG-1 A7', quyO.length >= 1 && /(^|[^-])height: 40px/.test(quyO[0]) && quyO.slice(1).every((x) => !/height/.test(x)), js(quyO));
     k('A3e7 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
     const o = (id, ma) => M.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
     k('A3d chưa bấm gì: không chấm vàng, không nút Lưu', !M.tim((e) => e.props['data-cham-vang'] !== undefined).length && !M.viec('luu-bang').length);
@@ -582,8 +583,10 @@ async function main() {
     await M.bam(M.viec('tim')[0], { target: { value: 'tra' } });
     k('A3e4 ô tìm "tra" (không dấu) → chỉ còn món có chữ "Trà"', bang(hang().map((e) => e.props['data-mon']).sort(), [1, 3, 4]), js(hang().map((e) => e.props['data-mon'])));
     const nut = M.viec('o-tick', (e) => e.props['data-mon-id'] === 1);
-    k('A3f mỗi ô tick có nhãn tên nhu cầu (điện thoại: hàng nút có nhãn) + aria-pressed', nut.length === 3 && nut.every((e) => typeof e.props['aria-label'] === 'string' && e.props['aria-label'].includes('Trà gừng') && 'aria-pressed' in e.props)
-      && /Ngủ ngon/.test(M.chu(nut[0])), js(nut.map((e) => e.props['aria-label'])));
+    // NHU-CAU-BANG-1: tên nhu cầu ở đầu cột DÍNH (mọi bề rộng) → ô chỉ có dấu tick; đọc màn hình nghe "món — nhu cầu" qua aria-label
+    k('A3f mỗi ô tick có aria-label "món — nhu cầu" + aria-pressed; trong ô không còn chữ nhãn (tên ở đầu cột dính)', nut.length === 3
+      && bang(nut.map((e) => e.props['aria-label']), ['Trà gừng — Ngủ ngon', 'Trà gừng — Đẹp da', 'Trà gừng — Ấm bụng']) && nut.every((e) => 'aria-pressed' in e.props && M.chu(e) === ''),
+      js(nut.map((e) => [e.props['aria-label'], M.chu(e)])));
     // Lỗi máy chủ: báo lỗi, chấm vàng còn
     const L = await (await chayMan(tepMan))({}, traMan(true));
     await L.bam(L.viec('o-tick', (e) => e.props['data-mon-id'] === 2 && e.props['data-ma'] === 'dep_da')[0]);
