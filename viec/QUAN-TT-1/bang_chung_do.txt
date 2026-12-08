@@ -46,10 +46,11 @@ Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A1
    (lộ ra khi chạy npm test -- --day-du ở HEAD 0390e726: bản C5 cũ khoá window.confirm → đỏ trên code mới; sửa ở ccf10348)
 
 Số ca trên code ĐÃ VÁ (thu_QUANTT1 ở e75b1561 sau vòng sửa 2 — vòng 1: 122, đầu tiên: 108; thu_BAO1b ở 4c74a173; hai bài kia ở a8c27868):
-SỐ CA cong_cu/thu_QUANTT1.js: 135
+SỐ CA cong_cu/thu_QUANTT1.js: 148
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
 SỐ CA cong_cu/thu_BAO1b.js: 129
+SỐ CA cong_cu/thu_TBXEP1.js: 91
 
 == SOÁT VÒNG 1 — ca mới chạy trên code TRƯỚC vá vòng 1 (commit 5e5dbc58 = code 3c2b0b58 + bài mới): `node cong_cu/thu_QUANTT1.js` → 108 đạt · 14 hỏng
   ✗ A4c link có dấu: gõ 134 ký tự nhưng dạng lưu 934 > 500 → 400 QUA_DAI, không lưu  — HTTP 200
@@ -85,3 +86,20 @@ SỐ CA cong_cu/thu_BAO1b.js: 129
    cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45 …)
    cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng (✗ B4j /quan đúng 6 khoá)
    cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 … HopHoi (diHoacHoi) thay window.confirm)
+
+== SOÁT VÒNG 3 — ca mới chạy trên code TRƯỚC vá vòng 3 (bài ở 691ae8aa, code ở HEAD lúc đó = sau vòng 2): `node cong_cu/thu_QUANTT1.js` → 139 đạt · 9 hỏng
+  ✗ F5 Cài đặt: đổi thẻ khác → diHoacHoi(di) (hộp chung của Layout, E5g thử hành vi) … Cài đặt + nút ← không dựng hộp riêng
+  ✗ F6c K4: … ThongBao.jsx: miễn mà không qua diHoacHoi ‖ ViecNoi.jsx: miễn mà không qua diHoacHoi
+  ✗ F8 viên thông báo khi còn chưa lưu → hộp hỏi chung, thẻ CHƯA bỏ, CHƯA đi  — [[["moThe",7]],["/giao-hang"]]
+  ✗ F8b [Ở lại] → thẻ còn nguyên (không bỏ thẻ), không đi  — [[["moThe",7]],["/giao-hang"]]
+  ✗ F8c [Bỏ thay đổi] → bỏ thẻ rồi mở đúng chỗ, mỗi việc một lần  — [[["moThe",7],["moThe",7]],["/giao-hang","/giao-hang"]]
+  ✗ F8f thẻ góc (TheGoc) + viên đi CÙNG moTheHoi; moThe chỉ được gọi trong moTheHoi
+  ✗ F8g dải "Cần duyệt" khi còn chưa lưu → hộp hỏi chung, CHƯA đánh dấu đã xem, CHƯA đi  — [[["xemMoi"]],[]]
+  ✗ F8h [Ở lại] → dải còn (không xemMoi), không đi  — [[["xemMoi"]],[]]
+  ✗ F8i [Bỏ thay đổi] → đánh dấu đã xem + mở /viec, mỗi việc một lần  — [[["xemMoi"],["xemMoi"]],["/viec"]]
+  (G2d / G2e / G2f xanh trên code trước vá: hộp Thông tin quán vốn đúng — đây là ca LẤP LỖ bài thử người soát chỉ ra (đột biến của người soát SỐNG);
+   giá trị của chúng đo bằng đột biến BV-QUANTT1-LUU-NAP-LAI → ✗ G2d, BV-QUANTT1-TICH-WEB → ✗ G2e.)
+  `node cong_cu/thu_BAO1b.js` (bài sửa C5 — hộp chung) trên code trước vá vòng 3: 128 đạt · 1 hỏng (✗ C5 … hộp hỏi chung (diHoacHoi) thay window.confirm)
+  `node cong_cu/thu_TBXEP1.js` (bài SỬA G17 — viên đi qua moTheHoi; LUAT §6.8: hành vi bấm viên đổi theo phiếu A5) trên code trước vá vòng 3:
+    90 đạt · 1 hỏng (✗ G17 dây nối viên Bán hàng … bấm viên → moThe …)
+  Sau vá (cd479eaf … 44c705c3): thu_QUANTT1 148 đạt · 0 hỏng · thu_BAO1b 129 đạt · 0 hỏng · thu_TBXEP1 91 đạt · 0 hỏng.
