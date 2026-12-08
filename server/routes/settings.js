@@ -33,6 +33,7 @@ const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá c
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
+const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1: 6 ô Thông tin quán + cờ hiện web — MỘT chỗ kiểm
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -265,11 +266,22 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       return res.status(400).json({ success: false, error: 'Mẫu voucher khách mới không hợp lệ', code: 'CAI_DAT_KHONG_HOP_LE' });
     }
 
+    // QUAN-TT-1: thông tin quán (store_* + store_web_an_*) — email / link Google Maps / trần độ dài; sai một khoá thì không ghi khoá nào.
+    const quan = thongTinQuan.kiemCaiDat(settings);
+    if (quan.loi) return res.status(400).json({ success: false, ...quan.loi });
+    Object.assign(settings, quan.sach);   // ghi dạng đã chuẩn (cắt khoảng trắng, link dạng chuẩn)
+
     let updated = 0;
     const timestamp = getNow();
 
     // QUAN TRỌNG: Dùng for...of thay vì forEach vì có await
     for (const [key, value] of Object.entries(settings)) {
+      // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
+      if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
+        await run('DELETE FROM pos_settings WHERE key = ?', [key]);
+        updated++;
+        continue;
+      }
       // Sử dụng INSERT OR REPLACE để tự động thêm mới hoặc cập nhật
       await run(`
         INSERT INTO pos_settings (key, value, updated_at) 

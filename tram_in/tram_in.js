@@ -25,6 +25,7 @@ const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại m
 const BAO_XONG_SO_LAN = 3;
 const BAO_XONG_CHO_MS = 2000;
 const DOC_ARP_MS = 60000;              // máy in đang trả lời: đọc ARP (học MAC / phát hiện máy khác ở IP đó) không dày hơn
+const HO_TRO = ['hoc_kho'];            // TRAM-GON-1: loại lệnh mới trạm này hiểu — báo mỗi lượt hỏi việc; POS chỉ giao lệnh học khổ khi thấy chữ này
 
 const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
 const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);
@@ -115,9 +116,13 @@ async function hoiMay() {
 async function inLenh(lenh) {
   const ip = cauHinh.ip?.[lenh.may];
   try {
-    if (!trinhDuyet || !trinhDuyet.song()) trinhDuyet = await V.moTrinhDuyet(pos, thuMuc, TUY_EDGE);
-    const dsAnh = await trinhDuyet.ve(lenh);
-    if (dsAnh.length && !(await M.gui(lenh.may, ip, dsAnh, CONG_MAY))) return { ok: false, ma_loi: 'mat_ket_noi' };
+    if (lenh.loai === 'hoc_kho') {   // TRAM-GON-1: lệnh TSPL học khe cho máy tem — không vẽ, không mở trình duyệt
+      if (!ip || (await M.noi(ip, M.tsplHocKho(lenh.du_lieu.kho), 0, CONG_MAY)) === null) return { ok: false, ma_loi: 'mat_ket_noi' };
+    } else {
+      if (!trinhDuyet || !trinhDuyet.song()) trinhDuyet = await V.moTrinhDuyet(pos, thuMuc, TUY_EDGE);
+      const dsAnh = await trinhDuyet.ve(lenh);
+      if (dsAnh.length && !(await M.gui(lenh.may, ip, dsAnh, CONG_MAY))) return { ok: false, ma_loi: 'mat_ket_noi' };
+    }
     await ngu(CHO_SAU_IN_MS);
     const sau = await M.hoiTrangThai(lenh.may, ip, CONG_MAY);
     return sau === 'san_sang' ? { ok: true } : { ok: false, ma_loi: sau };
@@ -131,7 +136,7 @@ async function inLenh(lenh) {
 /** Một vòng. true = vừa in một lệnh hoặc vừa báo IP mới của máy in (hỏi tiếp ngay, không chờ nhịp); false = chờ nhịp. */
 async function motVong() {
   const { may, dia_chi } = await hoiMay();
-  const r = await goiPos('/may/nhan', { may, dia_chi });
+  const r = await goiPos('/may/nhan', { may, dia_chi, ho_tro: HO_TRO });
   if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }
   if (r.ma !== 200) { ghiTrangThai({ tram: 'mat_mang', may }); return false; }
   if (r.j.cau_hinh) cauHinh = r.j.cau_hinh;
