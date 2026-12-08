@@ -16,6 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DL, DG, TI = 'server/thong_bao_nv/duLieu.js', 'server/thong_bao_nv/duong.js', 'server/thong_bao_nv/tinh.js'
 DA, IX, TBI = 'server/utils/donApp.js', 'server/index.js', 'server/routes/kh/thietBi.js'
 SW, HOP, TT, LAY = 'client/public/sw.js', 'client/src/components/BaoDienThoai.jsx', 'client/src/components/baoDienThoaiTinh.js', 'client/src/components/Layout.jsx'
+NC = 'server/nang_cap/076_thong_bao_nv.js'
 MOC = "app.use('/api', require('./thong_bao_nv/duong').quetSau);\n"
 VIEC = "app.use('/api/pos/viec', require('./viec/duong'));"
 
@@ -24,7 +25,7 @@ DOT_BIEN = [
   # ── giành sự kiện / người nhận ──
   ('BV-GIANH', [(DL, "[s.ma, luc])).changes === 1) moi.push(s);", "[s.ma, luc])).changes >= 0) moi.push(s);", 1)], r'✗ N14 '),
   ('BV-NGUOI-DUYET', [(TI, "(s.loai !== 'can_duyet' || !!tt?.[s.nhom]?.includes(s.id))", "true", 1)], r'✗ N10 KHÔNG tới'),
-  ('VS-VAI-TRO-CHU', [(DG, "vaiTro: m.role, luc, dangMo: true", "vaiTro: 'owner', luc, dangMo: true", 1)], r'✗ N11 '),
+  ('VS-VAI-TRO-CHU', [(DG, "vaiTro: m.role, luc })", "vaiTro: 'owner', luc })", 1)], r'✗ N11 '),
   ('VS-NV-CAN-DUYET', [(TI, ".filter((m) => !LOAI_TIN[m].chiNguoiDuyet || laNguoiDuyet(vaiTro));", ".filter(() => true);", 1)], r'✗ N7 nhân viên'),
   ('BV-LOAI-TIN', [(TI, "loaiTin.includes(s.loai) && ", "", 1)], r'✗ N13 đơn App mới đã trả'),
   ('BV-NGUOI-KHOA', [(DL, " WHERE u.is_active = 1 ORDER BY m.id", " ORDER BY m.id", 1)], r'✗ N13 tài khoản đã khoá'),
@@ -35,6 +36,13 @@ DOT_BIEN = [
                         "WHERE p.trang_thai IN ('da_thu', 'cho') AND IFNULL(p.luc_chot, a.tao_luc) >= ? AND a.tien_trinh_quay = ''", 1)], r'✗ N13 đơn đã bấm'),
   ('VS-CUA-SO-16', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 16,', 1)], r'✗ N17 .*15 phút 30'),
   ('VS-CUA-SO-14', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 14,', 1)], r'✗ N17 .*14 phút 30'),
+  ('BV-CUA-SO-PK', [(DL, "WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id\", [moc]);", "WHERE trang_thai = 'cho_duyet' ORDER BY id\");", 1)],
+    r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
+  ('BV-CUA-SO-APP', [(DA, "AND p.luc_chot >= ? AND a.tien_trinh_quay = ''", "AND (p.luc_chot >= ? OR 1) AND a.tien_trinh_quay = ''", 1)],
+    r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
+  ('BV-CHI-MUC-PK', [(NC, "  await tx.run('CREATE INDEX IF NOT EXISTS idx_kho_phieu_cho ON kho_phieu(trang_thai, tao_luc)');\n", "", 1)], r'✗ N1 lượt quét đọc phiếu kho'),
+  ('BV-CHI-MUC-APP', [(NC, "  await tx.run('CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)');\n", "", 1)],
+    r'✗ N1 lượt quét đọc phiên đã thu'),
   ('VS-NOI-DUNG-MA', [(TI, "noi_dung: `Đơn App mới #${s.so}`", "noi_dung: `Đơn App mới #${s.ma}`", 1)], r'✗ N15 tin đơn App'),
   ('VS-URL-DUYET', [(TI, "url: '/viec?tab=can-duyet'", "url: '/viec'", 1)], r'✗ N15 tin Cần duyệt'),
   # ── gửi / gỡ máy ──
@@ -55,7 +63,14 @@ DOT_BIEN = [
   # ── móc quét ──
   ('BV-MOC-400', [(DG, "if (res.statusCode < 400) quet();", "quet();", 1)], r'✗ N20 GET thường'),
   ('VS-MOC-GET', [(DG, "if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !nhip) return next();", "if (false && !nhip) return next();", 1)], r'✗ N20 GET thường'),
-  ('BV-NHIP', [(DG, " && Date.now() - lanQuet >= tinh.NV.QUET_NHIP_MS;", ";", 1)], r'✗ N20 nhịp tom-tat dày'),
+  ('BV-NHIP-TOMTAT', [(DG, "const nhip = req.method === 'GET' && req.originalUrl.startsWith('/api/pos/viec/tom-tat');", "const nhip = false;", 1)],
+    r'✗ N20 nhịp GET /api/pos/viec/tom-tat'),
+  ('BV-GIAN', [(DG, "  if (con > 0) {\n", "  if (false) {\n", 1)], r'✗ N20 lần ghi / nhịp tom-tat dày'),
+  ('VS-GIAN-CHI-TOMTAT', [(DG, "  if (con > 0) {\n", "  if (con > 0 && quetSau.tomTat) {\n", 1),
+    (DG, "  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !nhip) return next();", "  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !nhip) return next();\n  quetSau.tomTat = nhip;", 1)],
+    r'✗ N20 lần ghi / nhịp tom-tat dày'),
+  ('BV-HEN-BU', [(DG, "    if (!hen) hen = setTimeout(() => { hen = null; quet(); }, con).unref();\n", "", 1)], r'✗ N20 hết khoảng giãn'),
+  ('VS-GIAN-14', [(TI, 'QUET_NHIP_MS: 15000,', 'QUET_NHIP_MS: 14000,', 1)], r'✗ N20 khoảng giãn mặc định'),
   ('BV-MOC-INDEX', [(IX, MOC, "", 1)], r'✗ N18 '),
   ('VS-MOC-SAU-ROUTE', [(IX, MOC, "", 1), (IX, VIEC, VIEC + "\n" + MOC.strip(), 1)], r'✗ N18 '),
   ('BV-DOC-WEBPUSH-CHUNG', [(TBI, "    const w = docWebPush(b.subscription);\n    return w && { ...chung, loai: 'webpush', ...w };",
@@ -66,6 +81,8 @@ DOT_BIEN = [
   ('VS-SW-GOC', [(SW, "u.startsWith('/') && !u.startsWith('//') && ", "u.startsWith('/') && ", 1)], r'✗ N19 url khác gốc'),
   ('VS-SW-TAG', [(SW, "    tag: d.tag || undefined,\n", "", 1)], r'✗ N19 push → showNotification'),
   ('BV-SW-FOCUS', [(SW, "    if (cua) return cua.focus()", "    if (false) return cua.focus()", 1)], r'✗ N19 POS đang mở'),
+  ('BV-SW-NAV-LOI', [(SW, ".catch(() => self.clients.openWindow(dich));", ";", 1)], r'✗ N19 \(ném lỗi\)  — cửa sổ không do'),
+  ('VS-LOI-MUON-KH', [(DG, "error: 'Không tìm thấy máy này trong danh sách của bạn'", "error: 'Không có chức năng này'", 1)], r'✗ N4 lời lỗi'),
   # ── màn ──
   ('BV-IPHONE-STANDALONE', [(TT, ") && !standalone;", ");", 1)], r'✗ N21 iPhone đã mở'),
   ('VS-IPAD-CHAM', [(TT, "cham > 1)", "cham >= 0)", 1)], r'✗ N21 iPad'),

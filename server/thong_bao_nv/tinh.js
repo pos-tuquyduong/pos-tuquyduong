@@ -12,7 +12,7 @@ const LOAI_TIN = {
 };
 const NV = {
   CUA_SO_PHUT: 15,        // chỉ báo sự kiện mới trong 15 phút — bật máy / triển khai không báo dồn việc cũ
-  QUET_NHIP_MS: 15000,    // nhịp GET /viec/tom-tat (lưới khi một lượt quét hỏng) quét tối đa một lần / 15 giây
+  QUET_NHIP_MS: 15000,    // hai lượt quét cách nhau ≥ 15 giây dù ai gọi (trạm in POST mỗi 5 giây) — gọi giữa khoảng thì quét bù ở cuối khoảng
   TOI_DA_MAY: 10,         // mỗi người; máy thứ 11 → gỡ máy dùng cũ nhất
   TEN_MAY_TOI_DA: 40,     // ký tự
 };
@@ -28,8 +28,6 @@ function kiemLoaiTin(ds, vaiTro) {
   return [...new Set(ds)].filter((m) => !LOAI_TIN[m].chiNguoiDuyet || laNguoiDuyet(vaiTro));
 }
 
-const truPhut = (luc, phut) => new Date(Date.parse(luc + 'Z') - phut * 60000).toISOString().slice(0, 19);
-
 /** Máy (loại tin đã bật) có nhận sự kiện s không. Cần duyệt: id phải nằm trong tóm tắt Cần duyệt của CHÍNH chủ máy (tt = viec/duLieu.tomTat). */
 const nhanDuoc = (s, loaiTin, tt) => loaiTin.includes(s.loai) && (s.loai !== 'can_duyet' || !!tt?.[s.nhom]?.includes(s.id));
 
@@ -39,4 +37,4 @@ function noiDung(s) {
   return { tieu_de: 'Cần duyệt', noi_dung: `Có 1 yêu cầu cần duyệt: ${LOAI[s.loai_viec]?.ten || 'Việc'}`, url: '/viec?tab=can-duyet', tag: s.ma };
 }
 
-module.exports = { LOAI_TIN, NV, laNguoiDuyet, loaiDuoc, kiemLoaiTin, truPhut, nhanDuoc, noiDung };
+module.exports = { LOAI_TIN, NV, laNguoiDuyet, loaiDuoc, kiemLoaiTin, nhanDuoc, noiDung };

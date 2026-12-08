@@ -8,22 +8,25 @@
  * Gửi: quet() đọc sự kiện mới (duLieu.suKien), giành từng sự kiện MỘT lần (nv_tb_da_gui), người nhận Cần duyệt = viec/duLieu.tomTat của chính chủ máy
  * (cùng vị từ với huy hiệu Cần duyệt), xếp vào hàng đợi chung của utils/thongBao.js (guiMay — nhịp, hết giờ, gỡ máy hỏng như tin khách).
  * quetSau (server/index.js gắn ở '/api' TRƯỚC mọi route): sau MỌI lần ghi thành công + nhịp GET /viec/tom-tat (lưới). Không bao giờ làm hỏng câu trả lời.
+ * Hai lượt quét cách nhau ≥ NV.QUET_NHIP_MS dù ai gọi (trạm in POST mỗi 5 giây): gọi trong khoảng giãn → hẹn MỘT lượt bù ở cuối khoảng.
  * Log chỉ mã sự kiện + số máy + mã kết quả — không endpoint, khoá, nội dung.
  */
 const express = require('express');
 const csdl = require('../database');
 const { authenticate } = require('../middleware/auth');
-const { getNow } = require('../utils/helpers');
+const { getNow, truGiay } = require('../utils/helpers');
 const { khoaWeb } = require('../utils/khoaThongBao');
 const { guiMay, xep } = require('../utils/thongBao');
 const { docWebPush } = require('../routes/kh/thietBi');
-const { bao, loiMayChu } = require('../routes/kh/loi');
+const { loiMayChu } = require('../routes/kh/loi');
 const viec = require('../viec/duLieu');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 
 const router = express.Router();
 router.use(authenticate);
+const SAI = { error: 'Máy hoặc loại tin gửi lên không hợp lệ', code: 'YEU_CAU_KHONG_HOP_LE' };
+const KHONG_CO = { error: 'Không tìm thấy máy này trong danh sách của bạn', code: 'KHONG_TIM_THAY' };
 
 router.get('/khoa-web', (req, res) => res.json({ success: true, khoa_cong_khai: khoaWeb()?.congKhai ?? null, loai: tinh.loaiDuoc(req.user.role) }));
 
@@ -37,7 +40,7 @@ router.post('/may', async (req, res) => {
     const w = docWebPush(b.subscription);
     const loaiTin = tinh.kiemLoaiTin(b.loai_tin, req.user.role);
     const ten = b.ten_may ?? null;
-    if (!w || !loaiTin || (ten !== null && (typeof ten !== 'string' || [...ten].length > tinh.NV.TEN_MAY_TOI_DA))) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    if (!w || !loaiTin || (ten !== null && (typeof ten !== 'string' || [...ten].length > tinh.NV.TEN_MAY_TOI_DA))) return res.status(400).json(SAI);
     res.json({ success: true, id: await duLieu.ghiMay(req.user.id, { ...w, ten_may: (ten || '').trim() || null, loai_tin: loaiTin }, getNow()) });
   } catch (e) { loiMayChu(res, e, 'thong-bao-nv dang-ky'); }
 });
@@ -46,7 +49,7 @@ router.delete('/may/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     const r = Number.isInteger(id) && id > 0 ? await duLieu.xoaMay(id, req.user.id) : { changes: 0 };
-    if (r.changes !== 1) return bao(res, 'KHONG_TIM_THAY');
+    if (r.changes !== 1) return res.status(404).json(KHONG_CO);
     res.json({ success: true, da_xoa: true });
   } catch (e) { loiMayChu(res, e, 'thong-bao-nv xoa'); }
 });
@@ -73,12 +76,12 @@ async function quetThat() {
   const may = await duLieu.mayNhan();
   if (!may.length) return;
   const luc = getNow();
-  const moi = await duLieu.gianh(await duLieu.suKien(luc, tinh.truPhut(luc, tinh.NV.CUA_SO_PHUT)), luc);
+  const moi = await duLieu.gianh(await duLieu.suKien(luc, truGiay(tinh.NV.CUA_SO_PHUT * 60)), luc);
   if (!moi.length) return;
   const tt = new Map();   // user_id → tóm tắt Cần duyệt của người đó (chỉ khi có sự kiện Cần duyệt)
   if (moi.some((s) => s.loai === 'can_duyet')) {
     for (const m of may) {
-      if (!tt.has(m.user_id) && tinh.laNguoiDuyet(m.role)) tt.set(m.user_id, await viec.tomTat(csdl, { nguoi: m.username, vaiTro: m.role, luc, dangMo: true }));
+      if (!tt.has(m.user_id) && tinh.laNguoiDuyet(m.role)) tt.set(m.user_id, await viec.tomTat(csdl, { nguoi: m.username, vaiTro: m.role, luc }));
     }
   }
   for (const s of moi) {
@@ -87,10 +90,15 @@ async function quetThat() {
   }
 }
 
-let dangQuet = null, quetLai = false, lanQuet = 0;
-/** Quét + gửi. Đang quét thì hẹn MỘT lượt nữa ngay sau (sự kiện ghi giữa chừng không lỡ). Không ném. */
+let dangQuet = null, quetLai = false, lanQuet = 0, hen = null;
+/** Quét + gửi. Đang quét → MỘT lượt nữa ngay sau; chưa đủ khoảng giãn → hẹn MỘT lượt ở cuối khoảng (sự kiện ghi giữa chừng không lỡ). Không ném. */
 function quet() {
   if (dangQuet) { quetLai = true; return dangQuet; }
+  const con = lanQuet + tinh.NV.QUET_NHIP_MS - Date.now();
+  if (con > 0) {
+    if (!hen) hen = setTimeout(() => { hen = null; quet(); }, con).unref();
+    return null;
+  }
   lanQuet = Date.now();
   dangQuet = quetThat().catch((e) => console.error('Thông báo NV: lỗi quét —', e && e.message)).finally(() => {
     dangQuet = null;
@@ -100,9 +108,9 @@ function quet() {
 }
 
 /** Middleware gắn ở '/api' (server/index.js, TRƯỚC mọi route): lần ghi (không phải GET) trả < 400 → quét SAU khi đã trả lời;
- *  GET /api/pos/viec/tom-tat (nhịp máy đang mở) → quét nếu lượt trước đã cách QUET_NHIP_MS. Mọi đường tạo Cần duyệt / đơn App đã trả đều là lần ghi. */
+ *  GET /api/pos/viec/tom-tat (nhịp máy đang mở) → quét (lưới). Mọi đường tạo Cần duyệt / đơn App đã trả đều là lần ghi. Khoảng giãn: quet(). */
 function quetSau(req, res, next) {
-  const nhip = req.method === 'GET' && req.originalUrl.startsWith('/api/pos/viec/tom-tat') && Date.now() - lanQuet >= tinh.NV.QUET_NHIP_MS;
+  const nhip = req.method === 'GET' && req.originalUrl.startsWith('/api/pos/viec/tom-tat');
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !nhip) return next();   // đọc / hỏi trước CORS: không quét
   res.on('finish', () => { if (res.statusCode < 400) quet(); });
   return next();

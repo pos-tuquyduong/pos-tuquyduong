@@ -61,9 +61,9 @@ app.use((req, res, next) => {
   Object.defineProperty(req, 'ip', { value: ipKhach(req), configurable: true, enumerable: true, writable: true });
   next();
 });
-// ND-API-1: kho nội dung App KH — gắn TRƯỚC cors chung (origin '*'): router nd tự làm CORS chỉ hai tên miền App, thân, 404, lỗi
 // THONG-BAO-POS-1: lần ghi < 400 dưới /api (+ nhịp GET /viec/tom-tat) → quét Cần duyệt / đơn App mới, báo điện thoại nhân viên. TRƯỚC mọi route /api.
 app.use('/api', require('./thong_bao_nv/duong').quetSau);
+// ND-API-1: kho nội dung App KH — gắn TRƯỚC cors chung (origin '*'): router nd tự làm CORS chỉ hai tên miền App, thân, 404, lỗi
 app.use('/api/nd', doYeuCau);   // KET-NOI-1 F1: /api/nd gắn trước bộ đọc thân chung — đo riêng ở đây (thu_KETNOI1 F1)
 app.use('/api/nd', require('./nd/duong'));
 

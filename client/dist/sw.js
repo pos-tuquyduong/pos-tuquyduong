@@ -83,7 +83,8 @@ self.addEventListener('notificationclick', (event) => {
   const dich = self.location.origin + (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !u.includes('\\') ? u : '/');
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ds) => {
     const cua = ds.find((c) => c.url.startsWith(self.location.origin + '/'));
-    if (cua) return cua.focus().then(() => cua.navigate(dich));
+    // navigate bị từ chối khi cửa sổ không do sw điều khiển (tải lại cứng) → mở cửa sổ mới đúng màn.
+    if (cua) return cua.focus().then(() => cua.navigate(dich)).catch(() => self.clients.openWindow(dich));
     return self.clients.openWindow(dich);
   }));
 });
