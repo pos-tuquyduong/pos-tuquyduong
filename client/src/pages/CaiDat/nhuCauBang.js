@@ -24,7 +24,7 @@ export function locXep(mon, nhomDs, ncCua, { tim = '', locNhom = '', xep = 'nhom
   const thuTu = {
     nhom: (a, b) => viTri.get(a.category) - viTri.get(b.category) || dangBan(b) - dangBan(a),
     ten: theoTen,
-    it: (a, b) => a.nhu_cau.length - b.nhu_cau.length || theoTen(a, b),
+    it: (a, b) => (a.nhu_cau || []).length - (b.nhu_cau || []).length || theoTen(a, b),
     ban: (a, b) => dangBan(b) - dangBan(a),
   }[xep];
   const ds = mon.filter((m) => (!q || boDau(m.name).includes(q)) && (!locNhom || m.category === locNhom) && (!chiChuaGan || !ncCua(m).length)).sort(thuTu);

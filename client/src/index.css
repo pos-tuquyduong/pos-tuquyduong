@@ -1061,7 +1061,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .dg-tac .btn { min-height: 44px; }
 }
 
-/* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn) */
+/* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (bảng: xem khối NHU-CAU-BANG-1 bên dưới) */
 .nc-dong { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--vien); flex-wrap: wrap; }
 .nc-nho { padding: 4px 8px; }
 .nc-anh-tron { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--vien); background: #fff; display: inline-flex;

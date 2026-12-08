@@ -8,7 +8,7 @@ Chép client/src/ + client/dist/ + client/index.html + server/ + kiem_tra_truoc_
 symlink), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG 1 lần — không khớp là HỎNG, K3; tên file có `*` = tìm trong bản sao, vd css đã build), chạy bài của
 đột biến trên bản sao: thu_NHUCAUBANG1 (--goc; A, B và C Chromium nếu có) · thu_DTDINH1 (--goc; đọc css ĐÃ BUILD) · thu_NHUCAU1 (--may-chu <bản sao>/server).
 Đối chứng: MỖI bài dùng tới chạy trên bản sao chưa đột biến phải xanh. BẮT = thoát 1 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập / đỏ không khớp
-mẫu = LẠC. Xanh trọn = SỐNG. Không đụng file thật. Đột biến CSS đo bằng Chromium (…-DINH-…, BV-KHUNG, …-SAT-TEN, …-390) chỉ BẮT khi máy có Chromium.
+mẫu = LẠC. Xanh trọn = SỐNG. Không đụng file thật. Đột biến CSS đo bằng Chromium (…-DINH-…, BV-KHUNG, …-SAT-TEN, …-390, …-TO-…) chỉ BẮT khi máy có Chromium.
 """
 import glob, os, re, shutil, subprocess, sys, tempfile
 
@@ -24,8 +24,8 @@ DT, NC1 = 'cong_cu/thu_DTDINH1.js', 'cong_cu/thu_NHUCAU1.js'
 DOT_BIEN = [
   # phép tính thuần
   ('VS-TEN-SO-THO', [(T, "const theoTen = (a, b) => a.name.localeCompare(b.name, 'vi');", "const theoTen = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);")], r'✗ A3 '),
-  ('VS-IT-HOA-THU-TU-MAY', [(T, 'a.nhu_cau.length - b.nhu_cau.length || theoTen(a, b)', 'a.nhu_cau.length - b.nhu_cau.length')], r'✗ A4 '),
-  ('VS-IT-SO-CHUA-LUU', [(T, 'it: (a, b) => a.nhu_cau.length - b.nhu_cau.length', 'it: (a, b) => ncCua(a).length - ncCua(b).length')], r'✗ A4b '),
+  ('VS-IT-HOA-THU-TU-MAY', [(T, '(a.nhu_cau || []).length - (b.nhu_cau || []).length || theoTen(a, b)', '(a.nhu_cau || []).length - (b.nhu_cau || []).length')], r'✗ A4 '),
+  ('VS-IT-SO-CHUA-LUU', [(T, 'it: (a, b) => (a.nhu_cau || []).length - (b.nhu_cau || []).length', 'it: (a, b) => ncCua(a).length - ncCua(b).length')], r'✗ A4b '),
   ('VS-CHUA-GAN-DA-LUU', [(T, '(!chiChuaGan || !ncCua(m).length)', '(!chiChuaGan || !m.nhu_cau.length)')], r'✗ A7b '),
   ('BV-CHUA-GAN', [(T, ' && (!chiChuaGan || !ncCua(m).length)', '')], r'✗ A7 '),
   ('BV-LOC-NHOM', [(T, ' && (!locNhom || m.category === locNhom)', '')], r'✗ A6 '),
@@ -55,6 +55,12 @@ DOT_BIEN = [
   ('BV-DINH-TEN', [(C, '.nc-ten-mon { position: sticky; left: 0; z-index: 1; }', '.nc-ten-mon { }')], r'✗ C1 '),
   ('VS-GOC-KHONG-TRAI', [(C, '.nc-bang thead th:first-child { left: 0; z-index: 3;', '.nc-bang thead th:first-child { z-index: 3;')], r'✗ C1 '),
   ('BV-KHUNG', [(C, '.nc-bang { overflow: auto; max-height: 65vh;', '.nc-bang { overflow-x: auto;')], r'✗ C1b '),
+  # A3 phần nhìn thấy của vệt tô (soát vòng 2: B5 chỉ kiểm lớp nc-tro, xoá luật CSS vẫn xanh)
+  ('BV-TO-NEN', [(C, '.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: #eef2ff; }\n', '')], r'✗ C4 '),
+  ('VS-TO-CHI-HANG', [(C, '.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td {', '.nc-bang .nc-hang.nc-tro > td {')], r'✗ C4 '),
+  ('BV-TO-DAU-COT', [(C, '.nc-bang thead th.nc-tro { color: var(--do); }\n', '')], r'✗ C4 '),
+  ('BV-TO-TEN-DAM', [(C, '.nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }\n', '')], r'✗ C4 '),
+  ('VS-TO-DAM-MOI-HANG', [(C, '.nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }', '.nc-ten-mon { font-weight: 700; }')], r'✗ C4 '),
   ('VS-SAT-TEN-GIAN', [(C, '.nc-bang table { border-collapse: separate; border-spacing: 0; }', '.nc-bang table { border-collapse: separate; border-spacing: 0; width: 100%; }')], r'✗ C2 '),
   ('VS-TEN-KHONG-TRAN', [(C, 'min-width: 120px; max-width: 320px; }', 'min-width: 120px; }')], r'✗ C2 '),
   ('VS-390-KHONG-XUONG-DONG', [(C, '.nc-cong-cu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap;', '.nc-cong-cu { display: flex; gap: 8px; align-items: center;')], r'✗ C3b '),

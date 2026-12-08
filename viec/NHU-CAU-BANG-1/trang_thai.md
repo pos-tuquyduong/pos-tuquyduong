@@ -14,11 +14,11 @@
 - Agent phụ soát kế hoạch: không ngoài Phạm vi; gợi ý dùng lại `boDau` có sẵn (đã làm: `nhuCauBang.js` nhập từ `Kho/chung.js`, bỏ bản
   riêng trong NhuCau.jsx); phần CSS dính chỉ đo được khi có Chromium (cổng PR không có → CHƯA KIỂM); `soMon` ở danh sách trên chỉ đếm đã lưu (Phát hiện).
 
-## Chỗ vá → đột biến (viec/NHU-CAU-BANG-1/dot_bien.py — bản sau vòng soát 1)
+## Chỗ vá → đột biến (viec/NHU-CAU-BANG-1/dot_bien.py — bản sau vòng soát 2)
 | Chỗ vá | Đột biến | Bài bắt |
 |---|---|---|
 | nhuCauBang.js `theoTen` so tiếng Việt | VS-TEN-SO-THO | NHUCAUBANG1 A3 |
-| xếp Ít nhu cầu: hoà → tên; theo ĐÃ LƯU (không nhảy hàng) | VS-IT-HOA-THU-TU-MAY · VS-IT-SO-CHUA-LUU | A4 · A4b |
+| xếp Ít nhu cầu: hoà → tên; theo ĐÃ LƯU (không nhảy hàng; `|| []` phòng thủ) | VS-IT-HOA-THU-TU-MAY · VS-IT-SO-CHUA-LUU | A4 · A4b |
 | lọc "chỉ món chưa gắn" (ncCua) | VS-CHUA-GAN-DA-LUU · BV-CHUA-GAN | A7b · A7 |
 | lọc nhóm | BV-LOC-NHOM | A6 |
 | Theo nhóm: đang bán trước trong nhóm; dòng nhóm đếm sau lọc; có dòng nhóm | VS-NHOM-KHONG-DANG-BAN · VS-NHOM-DEM-TRUOC-LOC · BV-DONG-NHOM | A2 · A7 · A2 |
@@ -30,6 +30,7 @@
 | "Đang hiện x / y" đếm món, không đếm dòng nhóm | VS-DEM-HIEN-GOM-NHOM | B1b |
 | Lưu đếm / gửi cả món bị lọc | VS-DEM-LUU-CHI-MON-DANG-HIEN · VS-GUI-CHI-MON-DANG-HIEN | B4b · B4d |
 | tô hàng–cột: ô cột, chạm/bàn phím, chuột rời khung xoá, chạm nhấc tay giữ | BV-TRO-COT · VS-TRO-CHI-CHUOT · BV-ROI-KHUNG · VS-ROI-KHUNG-CA-CHAM | B5b · B5d · B5e · B5f |
+| tô hàng–cột phần NHÌN THẤY (vòng 2): nền nhạt ô cùng hàng + cùng cột, tên đậm chỉ hàng đó, đầu cột đổi màu | BV-TO-NEN · VS-TO-CHI-HANG · BV-TO-DAU-COT · BV-TO-TEN-DAM · VS-TO-DAM-MOI-HANG | C4 (Chromium) ×5 |
 | ô tick không nhãn trong ô (tên ở đầu cột dính) | VS-NHAN-TRONG-O | NHUCAU1 A3f |
 | tải nhóm: nguồn thật; hỏng thì báo trong dòng, không báo nổi | BV-NHOM-THAT · VS-LOI-NHOM-BAO-NOI | B1 · B6 |
 | index.css dính đầu cột / tên / góc | BV-DINH-DAU-COT · BV-DINH-TEN · VS-GOC-KHONG-TRAI | C1 (Chromium) |
@@ -39,16 +40,18 @@
 | thu_DTDINH1 A2f/A2g: miễn đầu cột chỉ khi .nc-bang là khung cuộn ở MỌI bề rộng (css đã build) | VS-DT-KHUNG-MEDIA-BO-CUON · VS-DT-KHUNG-LUAT-SAU · VS-DT-KHUNG-MEDIA-MAXH-NONE · BV-DT-KHUNG-HET-CUON · VS-DT-THANH-KHAC-DINH · VS-DT-MIEN-CA-NHOM | DTDINH1 A2g ×3 · A2f ×3 |
 | npm test chạy bài | BV-BO-KIEM | K1 |
 
-Tên đột biến (42): VS-TEN-SO-THO, VS-IT-HOA-THU-TU-MAY, VS-IT-SO-CHUA-LUU, VS-CHUA-GAN-DA-LUU, BV-CHUA-GAN, BV-LOC-NHOM, VS-NHOM-KHONG-DANG-BAN,
+Tên đột biến (47): VS-TEN-SO-THO, VS-IT-HOA-THU-TU-MAY, VS-IT-SO-CHUA-LUU, VS-CHUA-GAN-DA-LUU, BV-CHUA-GAN, BV-LOC-NHOM, VS-NHOM-KHONG-DANG-BAN,
 VS-NHOM-DEM-TRUOC-LOC, VS-BAN-THEO-TEN, VS-NHOM-LA-THEO-XUAT-HIEN, VS-NHOM-KHONG-MON-CON, BV-DONG-NHOM, VS-COT-DEM-DA-LUU, BV-NHOM-NHO,
 VS-NHOM-NHO-LUON-HIEN, BV-DA-AN, VS-DEM-HIEN-GOM-NHOM, VS-DEM-LUU-CHI-MON-DANG-HIEN, VS-GUI-CHI-MON-DANG-HIEN, BV-TRO-COT, VS-TRO-CHI-CHUOT,
 BV-ROI-KHUNG, VS-ROI-KHUNG-CA-CHAM, VS-NHAN-TRONG-O, VS-LOI-NHOM-BAO-NOI, BV-NHOM-THAT, BV-DINH-DAU-COT, BV-DINH-TEN, VS-GOC-KHONG-TRAI, BV-KHUNG,
+BV-TO-NEN, VS-TO-CHI-HANG, BV-TO-DAU-COT, BV-TO-TEN-DAM, VS-TO-DAM-MOI-HANG,
 VS-SAT-TEN-GIAN, VS-TEN-KHONG-TRAN, VS-390-KHONG-XUONG-DONG, VS-390-O-THAP, VS-O-DIEN-THOAI-DOI-CAO, VS-DT-KHUNG-MEDIA-BO-CUON, VS-DT-KHUNG-LUAT-SAU,
 VS-DT-KHUNG-MEDIA-MAXH-NONE, BV-DT-KHUNG-HET-CUON, VS-DT-THANH-KHAC-DINH, VS-DT-MIEN-CA-NHOM, BV-BO-KIEM
 - Lần chạy đầu (33 tên, HEAD trước vòng 1): 31 BẮT · 2 LẠC — VS-COT-DEM-DA-LUU (ca B3b chọn hai thay đổi bù nhau −1 +1 → che lỗi: K3) và
   VS-TRO-CHI-CHUOT (bài sập thay vì báo đỏ B5d). Sửa bài, chạy lại → BẮT.
 - Sau vòng 1 (42 tên): đối chứng 3 bài xanh (DTDINH1 23/0 · NHUCAU1 148/0 · NHUCAUBANG1 39/0) → 41 BẮT · 1 HỎNG (VS-IT-HOA-THU-TU-MAY neo chuỗi cũ
   sau khi đổi `it` sang đã lưu — K4 neo đột biến); sửa neo, chạy lại riêng → BẮT. Tổng 42/42 BẮT.
+- Sau vòng 2 (47 tên; neo VS-IT-HOA-THU-TU-MAY + VS-IT-SO-CHUA-LUU đổi theo `|| []` TRƯỚC khi chạy): đối chứng 3 bài xanh → tổng 47 · BẮT 47 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
 ## Vòng sửa 1 (sau soát vòng 1)
 - Lỗi 1 (A2g lỗ @media / luật sau): `laKhungCuon` đòi MỌI luật nhắm `.nc-bang` (cả @media, cả luật sau) giữ overflow auto/scroll và không max-height none
@@ -62,6 +65,16 @@ VS-DT-KHUNG-MEDIA-MAXH-NONE, BV-DT-KHUNG-HET-CUON, VS-DT-THANH-KHAC-DINH, VS-DT-
   Đây là lựa chọn của máy (phiếu không nói cách xếp) — chủ quán xác nhận khi thử tay; muốn tính chưa lưu thì đổi một dòng `nhuCauBang.js` (`it:`).
 - Nhỏ: `locXep` đếm số món nhóm bằng một Map thay vì `filter` lồng. Màu tiêu đề cột khi tô giữ `var(--do)` (đỏ thương hiệu = --primary) — thử tay.
 
+## Vòng sửa 2 (sau soát vòng 2 — chỉ lỗi nhẹ)
+- Lỗi 1: chú thích đầu khối NHU-CAU-1 `index.css` ("điện thoại: mỗi món một thẻ, hàng nút có nhãn") → trỏ xuống khối NHU-CAU-BANG-1. Build lại:
+  css đã build KHÔNG đổi (chú thích bị bỏ khi thu gọn), js đổi do `nhuCauBang.js`.
+- Lỗi 2: `ke_hoach.md` thêm khung "Đã đổi ở các vòng sửa" ở đầu + gạch 5 câu quyết định cũ (Ít nhu cầu, rời khung, nc-nhan, min-height,
+  NHUCAU1 không sửa) kèm câu thay.
+- Lỗi 3: ca C4 (Chromium, 1200 + 390 px): dựng trang ở trạng thái đang trỏ ô (món 105, cột 4) bằng `onPointerEnter` THẬT của JSX, đọc
+  getComputedStyle: nền ô cùng hàng + ô cùng cột = #eef2ff, ô khác trắng; tên món hàng đó 700, hàng khác < 700; màu đầu cột đó ≠ cột khác.
+  5 đột biến có tên (bỏ từng luật + 2 vá sai) — đều BẮT. Đỏ trên gốc 7510794 (bang_chung_do mục 1: phần C 10 hỏng, có C4).
+- Nghi ngờ đã xử lý: `nhuCauBang.js` `it:` đọc `(m.nhu_cau || [])` như các chỗ khác. Còn lại → Phát hiện.
+
 ## Phát hiện (không sửa — ngoài phiếu)
 - `NhuCau.jsx` `soMon` (danh sách nhu cầu phía trên, "N món đang gắn") chỉ đếm nhu cầu ĐÃ LƯU, còn đầu cột bảng (A4) tính cả thay đổi chưa lưu →
   khi đang tick dở hai con số trên cùng màn khác nhau. Phiếu cấm đụng phần danh sách phía trên — chủ quán quyết có cần đồng bộ không.
@@ -69,6 +82,11 @@ VS-DT-KHUNG-MEDIA-MAXH-NONE, BV-DT-KHUNG-HET-CUON, VS-DT-THANH-KHAC-DINH, VS-DT-
   danh sách ngay — muốn gắn 2 nhu cầu cho một món thì bỏ lọc. Xếp "Ít nhu cầu" theo ĐÃ LƯU (lựa chọn của máy, xem Vòng sửa 1). Máy không đọc được bản demo.
 - Bài cũ thu_NHUCAU1 A3e ("món tắt bán nằm SAU mọi món đang bán") vẫn xanh nhờ dữ liệu thử (api giả ném lỗi nhóm → nhóm theo mã, juice trước tea);
   mặc định nay là Theo nhóm (món ẩn cuối NHÓM) — tên ca rộng hơn hành vi. Chưa sửa vì bài vẫn đúng trên dữ liệu đó và xanh trên gốc (đổi cần `## Bài thử cũ sửa`).
+  Người soát vòng 2 đề nghị ghi vào `## Bài thử cũ sửa` — mục đó nằm trong PHIẾU (máy không sửa phiếu): đề xuất chủ quán thêm khi gom việc sau.
+- `NhuCau.jsx` ô tick có `onFocus` đặt vệt tô nhưng không `onBlur`: Tab ra khỏi bảng thì vệt tô còn tới lần trỏ sau. Nhẹ, phiếu không đòi —
+  không thêm để khỏi đổi hành vi chạm (B5f giữ vệt sau khi nhấc tay).
+- `thu_DTDINH1.js` `laKhungCuon` chỉ chặn đúng `max-height: none`; `initial` / `unset` / `revert` trong @media lọt A2g. Đầu cột vẫn bám khung
+  (overflow auto còn canh) nên A2f không hở; chiều cao khung (A1) ở cổng không Chromium thì chỉ còn thử tay.
 
 ## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, HEAD 1898e7c3) — nguyên văn
 KHÔNG ĐẠT
@@ -110,3 +128,81 @@ BÀI HỌC:
 - NGUYÊN TẮC (KHUON_LOI K6 / K3): không giữ phần tử ẩn hay khai báo thừa chỉ để bài cũ xanh. Hành vi đổi theo phiếu đã duyệt thì sửa bài cũ như bài sửa thường (LUAT §6.8–9) và áp nhất quán cho MỌI bài cũ của cùng việc.
 - NGUYÊN TẮC (K3): tương tác "chạm" phải thử theo chuỗi sự kiện thật (pointerup → pointerleave trên cảm ứng; Safari iOS không focus nút khi chạm). Bài gọi thẳng hàm xử lý không phủ được chuyện này → ghi CHƯA KIỂM + đưa vào thử tay.
 - NGUYÊN TẮC (K1): thứ tự xếp / lọc "tính cả thay đổi chưa lưu" là quyết định thiết kế; phiếu không nói thì ghi Câu hỏi cho chủ quán, đừng dẫn "phiếu A5/A8" làm căn cứ.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose, HEAD 8dfa8b10) — nguyên văn
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật, không ra ngoài Phạm vi)
+
+Nói ngắn: cả bốn lỗi vòng 1 đã được sửa thật, mình đọc code và chạy lại để xác nhận. Ba bài thử đều xanh: NHUCAUBANG1 39/0 (máy này có Chromium nên phần C chạy được, 10/10), NHUCAU1 148/0, DTDINH1 23/0. Mình chạy lại đủ 42 đột biến: bắt 42/42, đối chứng cả 3 bài xanh. Bản `client/dist` khớp `src`. Vẫn KHÔNG ĐẠT vì còn một chú thích trong code nói sai (khuôn K1, đúng loại đã có luật khoá), hồ sơ kế hoạch vẫn lệch với code dù vòng 1 đã nêu, và phần tô hàng–cột (A3) chưa có phép đo nào cho phần nhìn thấy. Cả ba sửa trong vài phút.
+
+LỖI TÌM ĐƯỢC:
+1. `client/src/index.css:1064`: chú thích đầu khối vẫn ghi "bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn)". Vòng sửa 1 đã bỏ hẳn kiểu thẻ có nhãn trên điện thoại. Chính chú thích mới ở dòng 1073–1075 cùng file viết ngược lại: "bỏ kiểu thẻ có nhãn trong ô". Hai câu trái nhau, cách nhau 10 dòng. Thuộc K1 (TU-CHAY-6: chú thích trong code cũng là khẳng định, sai thì sửa cùng dòng vá) và K4 (phủ định một câu tài liệu thì grep cả file). Mình tìm ra bằng Grep `nc-nhan|hàng nút có nhãn` (bỏ qua client/dist). Sửa xong nên build lại rồi chạy `--day-du`. Bản build thu gọn có lẽ đã bỏ chú thích nên tên file css không đổi, nhưng phải kiểm.
+2. `viec/NHU-CAU-BANG-1/ke_hoach.md`: vòng 1 đã chỉ ra dòng 30 sai, nhưng tới HEAD 8dfa8b10 vẫn chưa sửa, và còn thêm vài dòng lệch code:
+   - :19 ghi "`ncCua` … MỘT vị từ cho … xếp Ít nhu cầu trước". Code nay xếp theo nhu cầu ĐÃ LƯU (`nhuCauBang.js:27` `a.nhu_cau.length`).
+   - :28 ghi "chạm cũng phát pointerenter, rời khung thì xoá". Nay chỉ xoá vệt tô khi CHUỘT rời khung (`NhuCau.jsx:190`).
+   - :30–31 ghi "Giữ span nc-nhan … Giữ … min-height 40px". Cả hai đã bỏ.
+   - :45 ghi "thu_NHUCAU1.js phải còn xanh (không sửa)". Bài này đã sửa A3f và A3i3.
+   Người sau đọc kế hoạch dễ "sửa lại" về hành vi cũ. Cách gọn: thêm một dòng ở đầu file, "Đã đổi ở Vòng sửa 1, xem trang_thai.md", và gạch các câu trên. Thuộc K1 và K4.
+3. A3, phần CSS của vệt tô, không có phép kiểm hay đột biến nào. Bài B5–B5f (`thu_NHUCAUBANG1.js:196-214`) chỉ kiểm lớp `nc-tro`. Phần C (dòng 257–275) chỉ đo vị trí dính, khung cuộn và chiều cao ô. Vì vậy xoá bất kỳ luật nào sau đây thì mọi bài vẫn xanh:
+   - `index.css:1093` (nền #eef2ff cho hàng / cột),
+   - `:1094` (tiêu đề cột đổi màu),
+   - `:1095` (tên món đậm).
+   Phiếu A3 đòi đúng ba hiệu ứng đó ("tên món đậm, tiêu đề cột đổi màu"). A8 đòi "đột biến từng vế". Bảng "Chỗ vá → đột biến" trong `trang_thai.md` ghi tô hàng–cột đã phủ, nhưng thật ra mới phủ lớp, chưa phủ phần nhìn thấy. Khuôn K3. Cách gọn: ở phần C, đặt lớp `nc-tro` lên một hàng rồi đọc `getComputedStyle` (fontWeight, backgroundColor, color của th), thêm 1–2 đột biến `BV-TO-*`. Nếu không làm thì ghi rõ CHƯA KIỂM, đừng để bảng ngụ ý đã phủ.
+
+NGHI NGỜ:
+- `thu_NHUCAU1.js:557` ca A3e có tên "món tắt bán nằm SAU mọi món đang bán". Mặc định nay là "Theo nhóm", nên món ẩn chỉ nằm cuối NHÓM của nó. Ca vẫn xanh là nhờ dữ liệu thử (người làm đã ghi ở Phát hiện). Tên ca nói một đằng, máy kiểm một nẻo (K3). Theo LUAT §6.9 thì bản gốc còn xanh trên code mới, nên muốn sửa phải ghi vào mục `## Bài thử cũ sửa`. Người làm chọn chưa sửa. Mình chấp nhận được, nhưng nên ghi vào mục đó cho minh bạch.
+- `thu_DTDINH1.js:129-130` (`laKhungCuon`) chỉ chặn đúng giá trị `max-height: none`. Các giá trị như `initial`, `unset` hay `revert` trong @media vẫn lọt A2g. Với mục đích của A2f thì không nguy hiểm, vì chỉ cần overflow auto là đầu cột đã bám khung chứ không bám đỉnh màn. Nhưng A1 (khung cao vừa màn) ở cổng PR không có Chromium thì không còn gì canh.
+- `NhuCau.jsx:220`: `onFocus` đặt vệt tô nhưng không có `onBlur`. Dùng bàn phím Tab ra khỏi bảng thì vệt tô còn mãi. Nhẹ, phiếu không đòi.
+- `nhuCauBang.js:27` đọc `a.nhu_cau.length` trần, trong khi các chỗ khác trong NhuCau.jsx đều có `|| []` (dòng 60, 75, 96). Hiện không lỗi vì máy chủ luôn trả mảng (`server/utils/nhuCau.js:57` `docMang(...).filter`), chỉ lệch kiểu phòng thủ.
+- Ý định "Ít nhu cầu" xếp theo ĐÃ LƯU còn "Chỉ món chưa gắn" lọc theo trạng thái ĐANG tick là lựa chọn của máy, đã ghi để chủ quán xác nhận khi thử tay. Chưa so được với bản demo.
+
+Soát theo 8 mục:
+1. K3: Bài mới chạy trên gốc 7510794 thì ĐỎ (`bang_chung_do.txt:6-23`). Mình chạy lại `--cay-goc 7510794 cong_cu/thu_DTDINH1.js`, ra thoát 1, đỏ đúng A2g, 22/1. Bài thử đo hành vi thật (dựng màn rồi so thứ tự tính tay, đọc getComputedStyle), không dò marker, nên marker suông không làm nó xanh được. Đột biến 42/42 BẮT, trong đó các đột biến mới của vòng sửa (VS-DT-KHUNG-MEDIA-BO-CUON, LUAT-SAU, MAXH-NONE, VS-ROI-KHUNG-CA-CHAM, VS-IT-SO-CHUA-LUU, VS-NHAN-TRONG-O, VS-O-DIEN-THOAI-DOI-CAO) đều bắt. Lỗ còn lại: CSS của vệt tô (lỗi 3).
+2. K4:
+   - Lớp tên cũ: grep `nc-nhan|nc-dau-tick|nc-dau|--so-cot` trong client/src và cong_cu ra 0 chỗ. `min-height` trong khối nc- chỉ còn `.nc-tich` (`index.css:1078`, có lý do: ô tích ≥ 40 px).
+   - Câu cùng nghĩa: grep `nc-nhan|hàng nút có nhãn` ra 1 chỗ trong mã thật chưa xử lý, là `index.css:1064` (lỗi 1). Các chỗ còn lại nằm trong hồ sơ việc cũ viec/NHU-CAU-1, là lịch sử nên không tính.
+   - Đổi `it` sang đã lưu: `ncCua` vẫn là nguồn cho đếm cột (`NhuCau.jsx:198`), lọc (`nhuCauBang.js:30`) và `monDoi` (`:96`). Riêng `soMon` (`:60`) đã ghi ở Phát hiện.
+   - `onPointerLeave` chỉ chuột: chạm nhấc tay thì giữ vệt tô (B5f), chuột rời khung thì xoá (B5e).
+3. K5: không thêm điều kiện chặn nào, chỉ có lọc hiển thị. Các luồng hợp lệ vẫn đi qua:
+   - tick, Lưu, Bỏ thay đổi (các bài cũ A3d* xanh);
+   - Lưu khi đang lọc mất món đã đổi (B4d);
+   - tải nhóm hỏng (B6);
+   - món thuộc nhóm lạ (A1, A6b);
+   - món ẩn (B1f);
+   - tìm (A8, A3e4);
+   - chạm rồi nhấc tay (B5f).
+   Gây khó (đúng phiếu A8): đang bật "chỉ chưa gắn" thì muốn gắn 2 nhu cầu cho một món phải tắt lọc trước.
+4. K1: chú thích sai ở `index.css:1064` và `ke_hoach.md` (lỗi 1, 2). Các chỗ đã đúng:
+   - chú thích `thu_DTDINH1.js:122-125` nay khớp code ở dòng 126–131;
+   - `bang_chung_do.txt:24-25` ghi "10 dòng" C, khớp lần mình chạy;
+   - `nhuCauBang.js:3-4` khớp code;
+   - `products.js:297`, `database.js:171` (category NOT NULL) và `nhuCau.js:52-57` đều khớp.
+5. Đường tiền: diff không đụng `server/`. `luuBang` (`NhuCau.jsx:98-103`) không đổi. Không có trường tiền nào.
+6. P1: commit af35cb20 sửa cả src lẫn dist. Các commit sau chỉ đụng cong_cu và viec. Trong dist `index-Bx7WvN8D.js` có `pointerType==="mouse"` và `it:(C,B)=>C.nhu_cau.length-B.nhu_cau.length||…`. css dist không còn `nc-nhan`. Mình không build lại được để so (người gác chặn `npx`), nhưng sửa lỗi 1 thì phiên chính phải build và chạy `--day-du`.
+7. Nghiệm thu: xem dòng NGHIỆM THU bên dưới.
+8. Đơn giản:
+   - `nhuCauBang.js` 36 dòng, gọn. `locXep` đã đếm bằng Map như vòng 1 gợi ý.
+   - `TRONG_KHUNG` (`thu_DTDINH1.js:126`) là bảng tra cho đúng một bộ chọn, hơi tổng quát hoá sớm nhưng chấp nhận được.
+   - Không thấy phần nào lan ra ngoài phiếu.
+
+NGHIỆM THU:    7/9 mục có bằng chứng · mục thiếu: A8 (bài thử đỏ trên gốc, 42/42 đột biến và K1 npm test có chạy bài thì ĐỦ; còn thiếu kết quả `npm test`, `--day-du`, `cong.js chay` và vòng /ra-soat ĐẠT, đây là bước 10–11 của phiên chính, chưa tới) · A9 (trang_thai.md chưa có mục 1–3 thao tác thử tay cho chủ quán; cũng là bước 11. Nên thêm thao tác: chạm một ô trên iPhone, xem hàng và cột còn tô sau khi nhấc tay)
+   Từng mục:
+   - A1 ✓: C1, C1b, C1c ở 1200 và 390 px, BV-DINH-*, BV-KHUNG, VS-GOC-KHONG-TRAI. Ở cổng không có Chromium thì có A2g canh.
+   - A2 ✓: C2, VS-SAT-TEN-GIAN, VS-TEN-KHONG-TRAN.
+   - A3 ✓ một phần: B5–B5f chỉ kiểm lớp. Chưa đo hiệu ứng CSS (lỗi 3) và chạm trên iOS thật.
+   - A4 ✓: B3, B3b, B3c.
+   - A5 ✓: A1–A8, B1–B2e.
+   - A6 ✓: B4–B4d.
+   - A7 ✓: C1–C3b ở 390 px, NHUCAU1 A3i3, VS-390-*.
+   - A8, A9: thiếu như trên.
+
+CHƯA SOÁT ĐƯỢC:
+- Bản demo artifact 11f96049…: không đọc được (người gác chặn), nên không so được màu tô, cách xếp "Ít nhu cầu" và chữ "· n món".
+- Không có iPhone / Safari thật: chưa kiểm chuỗi pointer khi chạm, vệt tô sau khi nhấc tay, dải giờ / pin khi cuộn lồng nhau.
+- Không chạy `npm test` đầy đủ, `--day-du` hay `cong.js chay` (theo dặn).
+- Không build lại dist để so băm (người gác chặn `npx`). Chỉ đối chiếu chuỗi trong bundle.
+
+BÀI HỌC:
+- KHOÁ: phiếu đòi một hiệu ứng nhìn thấy được ("đậm", "đổi màu", "tô nhạt") thì phần Chromium phải đọc getComputedStyle của hiệu ứng đó và có đột biến BV- xoá luật CSS. Kiểm lớp `className` không phủ được CSS (lỗi 3).
+- NGUYÊN TẮC (K1/K4, TU-CHAY-6): bỏ hay đổi một kiểu giao diện thì grep cả file CSS và JSX tìm chú thích mô tả kiểu cũ, kể cả chú thích đầu khối của việc trước (NHU-CAU-1 ở `index.css:1064`). Chú thích mới viết ngay bên dưới không thay được việc sửa câu cũ.
+- NGUYÊN TẮC (K1): vòng sửa đổi quyết định đã ghi trong `ke_hoach.md` thì phải đánh dấu câu cũ trong kế hoạch là đã thay, hoặc gạch đi. Người soát đã chỉ ra một dòng sai thì grep cả kế hoạch tìm các câu cùng quyết định (lỗi 2: vòng 1 nêu dòng 30, còn bốn chỗ khác cùng loại).
+- NGUYÊN TẮC (K3): ca cũ có tên rộng hơn hành vi mới mà vẫn xanh nhờ dữ liệu (A3e) thì ghi vào `## Bài thử cũ sửa` ngay trong việc, không để ở Phát hiện.

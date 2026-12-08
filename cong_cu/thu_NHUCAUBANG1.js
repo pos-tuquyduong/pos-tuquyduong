@@ -6,7 +6,7 @@
  *  A  (SỐ CA) phép tính thuần client/src/pages/CaiDat/nhuCauBang.js — thứ tự mong đợi TÍNH TAY (ghi cạnh ca).
  *  B  (SỐ CA) NhuCau.jsx DỰNG THẬT (khuôn chayMan của thu_NHUCAU1.js: bộ hook tối giản + api giả ghi lại từng lần gọi).
  *  C  (ngoài SỐ CA) Chromium thật: cây B đổi ra HTML + client/src/index.css THẬT → thuộc tính TÍNH ĐƯỢC (getComputedStyle) và vị trí sau khi cuộn,
- *     1200 px và 390 px. Không có playwright / Chromium → "CHƯA KIỂM", không đỏ. Đỏ thì bài thoát 1. Số ca giống nhau có / không Chromium (cổng A16).
+ *     1200 px và 390 px; tô hàng–cột đo màu nền / độ đậm / màu đầu cột (A3). Không có playwright / Chromium → "CHƯA KIỂM", không đỏ. Đỏ thì bài thoát 1. Số ca giống nhau có / không Chromium (cổng A16).
  *  KHÔNG đo trên điện thoại thật — chủ quán thử tay A9.
  */
 const fs = require('fs');
@@ -239,7 +239,7 @@ function html(x) {
 }
 
 async function phanC(dung) {
-  console.log('\nC · Chromium thật: CSS dính / khung cuộn / 390 px (ngoài SỐ CA)');
+  console.log('\nC · Chromium thật: CSS dính / khung cuộn / 390 px / tô hàng–cột (ngoài SỐ CA)');
   let pw = null, trinh = null;
   try { pw = require('playwright'); } catch { /* không có */ }
   try { trinh = pw && await pw.chromium.launch(); } catch { /* có gói mà thiếu Chromium (cổng PR chỉ có npm ci) */ }
@@ -249,6 +249,8 @@ async function phanC(dung) {
       category: i % 2 ? 'tra' : 'nuoc_ep', is_active: 1, nhu_cau: i % 3 ? ['nc1'] : [] }));
     const BAY = ['Ngủ ngon', 'Đẹp da', 'Ấm bụng', 'Tỉnh táo', 'Bổ khí', 'Giải nhiệt', 'Thanh lọc'].map((ten, i) => ({ ma: `nc${i}`, ten, icon: 'moon', anh: null, thu_tu: i + 1, hien: 1 }));   // 7 cột như quán thật
     const M = await dung(traGia(nhieu, false, BAY));
+    const oTro = M.viec('o-tick', (e) => e.props['data-mon-id'] === 105 && e.props['data-ma'] === 'nc3')[0];
+    if (oTro && oTro.props.onPointerEnter) oTro.props.onPointerEnter({});   // A3: dựng trang ở trạng thái đang trỏ ô (món 105, cột nc3) bằng JSX thật
     const trang = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fs.readFileSync(path.join(CLIENT, 'index.css'), 'utf8')}</style></head><body><div style="padding:16px">${html(M.cay())}</div></body></html>`;
     for (const [rong, cao] of [[1200, 800], [390, 780]]) {
       const tr = await trinh.newPage({ viewport: { width: rong, height: cao } });
@@ -267,6 +269,11 @@ async function phanC(dung) {
             const rg = document.createRange(); rg.selectNodeContents(ten); return [...rg.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)); })() : []).size : 0,
           congCu: (() => { const c = document.querySelector('.nc-cong-cu'); return c ? [cs(c).flexWrap, new Set([...c.children].map((x) => Math.round(x.getBoundingClientRect().top))).size] : []; })(),
           oSatTen: o && ten ? Math.round(r(o).left - r(ten).right) : 999 };
+        const hang = (id) => khung && khung.querySelector(`tr[data-mon="${id}"]`), oCot = (id, ma) => { const b = khung && khung.querySelector(`[data-mon-id="${id}"][data-ma="${ma}"]`); return b && b.closest('td'); };
+        const dauCot = (ma) => khung && khung.querySelector(`thead th[data-cot="${ma}"]`);
+        ra.to = { tenDam: cs(hang(105) && hang(105).querySelector('.nc-ten-mon')).fontWeight, tenThuong: cs(hang(106) && hang(106).querySelector('.nc-ten-mon')).fontWeight,
+          nenHang: cs(oCot(105, 'nc0')).backgroundColor, nenCot: cs(oCot(110, 'nc3')).backgroundColor, nenThuong: cs(oCot(110, 'nc0')).backgroundColor,
+          mauDau: cs(dauCot('nc3')).color, mauDauThuong: cs(dauCot('nc0')).color };
         if (khung) { khung.scrollTop = khung.scrollHeight; khung.scrollLeft = khung.scrollWidth; }
         const t = r(khung), cuoi = [...(khung ? khung.querySelectorAll('td.nc-ten-mon') : [])].pop();
         ra.sauCuon = { dauTren: Math.round(r(dau).top - t.top - (khung ? khung.clientTop : 0)), gocTrai: Math.round(r(goc).left - t.left - (khung ? khung.clientLeft : 0)),
@@ -277,6 +284,10 @@ async function phanC(dung) {
       kC(`C1 ${nhan} ô góc dính trên + trái, đầu cột dính trên, ô tên món dính trái (getComputedStyle)`, bang(d.pGoc, ['sticky', '0px', '0px']) && bang(d.pDau, ['sticky', '0px']) && bang(d.pTen, ['sticky', '0px']), js([d.pGoc, d.pDau, d.pTen]));
       kC(`C1b ${nhan} khung cuộn riêng: cao ≤ 70% màn, có cuộn dọc trong khung`, d.tran.every((x) => x === 'auto' || x === 'scroll') && d.caoKhung > 0 && d.caoKhung <= cao * 0.7 && d.cuonDoc > 0, js(d.tran.concat([d.caoKhung, d.cuonDoc])));
       kC(`C1c ${nhan} cuộn khung xuống cuối + sang phải: đầu cột vẫn ở đỉnh khung, ô góc + tên món vẫn ở mép trái, hàng cuối thấy được`, d.sauCuon.dauTren === 0 && d.sauCuon.gocTrai === 0 && d.sauCuon.tenTrai === 0 && d.sauCuon.cuoiThay, js(d.sauCuon));
+      const to = d.to, nhat = 'rgb(238, 242, 255)';
+      kC(`C4 ${nhan} A3 trỏ ô (món 105, cột 4): ô cùng hàng + ô cùng cột nền tô nhạt, ô khác nền trắng; tên món hàng đó đậm, hàng khác không; đầu cột đó đổi màu`,
+        to.nenHang === nhat && to.nenCot === nhat && to.nenThuong === 'rgb(255, 255, 255)' && Number(to.tenDam) >= 700 && Number(to.tenThuong) < 700
+        && !!to.mauDau && !!to.mauDauThuong && to.mauDau !== to.mauDauThuong, js(to));
       kC(`C3 ${nhan} ô tick cao ≥ 40 px`, d.oCao.length > 0 && d.oCao.every((h) => h >= 40), js([...new Set(d.oCao)]));
       if (rong === 1200) {
         kC(`C2 ${nhan} ô sát tên: cột tên ≤ 330 px, tên dài xuống dòng, bảng hẹp hơn khung (không giãn đẩy ô ra mép phải), ô đầu ngay sau tên`,
