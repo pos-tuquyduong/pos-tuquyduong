@@ -82,6 +82,7 @@ Kết quả `python3 viec/TRAM-GON-1/dot_bien.py`:
   xem ở hàng chi tiết. Chủ quán muốn đếm theo tờ giấy thì nói — đổi ở `gomDonXong`.
 - "✓ Đã in" của dòng gộp xét các lệnh trong khối "Đã xong gần đây"; lệnh LỖI của cùng đơn nằm ở khối "Lệnh in lỗi" ngay trên (soát lần 2). Chủ quán muốn
   dòng gộp vàng khi đơn còn tờ lỗi thì nói.
+- Bộ kiểm có sẵn một cảnh báo không thuộc việc này: `route GET có lệnh ghi (1) — packages.js:196`.
 - Lệnh in lỗi đã In lại thành công: lệnh lỗi cũ thành "bỏ" (donHang) → dòng gộp vàng "có tờ bị bỏ" dù giấy đã ra đủ. Đúng chữ phiếu A1 ("Đã in lại / bỏ"
   → vàng); chủ quán thấy dễ hiểu nhầm thì đổi lời.
 - Lệnh học khổ đi vòng hàng đợi "thử" nên dòng gộp ghi "In thử", tóm tắt ghi "Học khổ tem"; hàng chi tiết cột 1 cũng "In thử" (thu_INTHU1 C3 khoá chữ này).
@@ -201,3 +202,96 @@ BÀI HỌC: KHOÁ — mỗi mã ca k('XN …') của cong_cu/thu_<VIỆC>.js ph�
   dòng ghi: 2 lượt cùng giá trị → 0, đổi → 1, đổi lại → 2) + đột biến BV-37 (bỏ điều kiện → ✗ H11).
 - Nghi ngờ lần 3 không sửa (vòng 4 chỉ sửa lỗi lần soát nêu): GAPDETECT 1,5 s → CHƯA KIỂM của báo cáo; chữ hai nơi / "n đơn" đếm In thử → giữ, nhẹ.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm (bước 6) — kết quả cuối
+- `npm test -- --day-du` (HEAD b7026613, sau vòng sửa 4): ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
+  CẢNH BÁO 1 = `! route GET có lệnh ghi (1) — packages.js:196` — có sẵn, file việc này không đụng (Phát hiện).
+- `node tu_chay/cong.js chay . 54fc385^ HEAD viec/TRAM-GON-1` (HEAD b7026613): ✓ CỔNG CHẠY ĐẠT, kèm `· CẢNH BÁO A16: cong_cu/thu_TRAMGON1.js chạy trên
+  gốc in 34 ca ≠ 42 ca ở head` — bài dừng sớm trên gốc (đoạn H sập ở H9: gốc không có cột ho_tro), đúng trường hợp cổng ghi "bỏ qua"; bằng chứng đỏ
+  từng ca + đột biến tất định ở bang_chung_do.txt.
+- `node cong_cu/thu_TRAMGON1.js`: 42 đạt · 0 hỏng · Chromium [D] 10/10 (ngoài dòng tổng).
+- `python3 viec/TRAM-GON-1/dot_bien.py` (lần 4): ĐỐI CHỨNG XANH 42 đạt · TỔNG 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Ngân sách: mã chạy thật +168 / −25 dòng (9 file, phiếu ~200); bài thử thu_TRAMGON1.js 572 dòng + dot_bien.py (phiếu ~300 — vượt, phần lớn là ca
+  ba lần soát đòi thêm: S4–S6, G7, V6, H9–H11, M4).
+
+## Nghiệm thu — từng mục một dòng
+- A1 gom theo đơn, tóm tắt, giờ / người mới nhất, ✓ / vàng, In thử theo lượt — G1–G4, G6, G7, V4, V6, D1 (thu_TRAMGON1.js); đột biến VS-1, VS-2, VS-4, VS-5,
+  BV-6, VS-30, VS-31, VS-35, BV-36.
+- A2 bấm mở / thu, hàng chi tiết dùng lại dong(l) có In lại, dòng gộp không nút in, mặc định thu — V2, D2, D3, D4; BV-7.
+- A3 5 đơn + "Xem tất cả (n đơn)" / "Thu gọn"; máy chủ theo 30 ĐƠN — G5, V1, V3, D4b, S1–S6; BV-3, VS-8, BV-9, VS-10, VS-11, VS-28, VS-34.
+- A4 khối lỗi / chờ / đang in giữ nguyên — D5, D5b; thu_INTHU1 / thu_TRAMINTEM1 / thu_P17 xanh trong npm test.
+- A5 390 px không tràn ngang, ô bấm ≥ 44 px — D6.
+- B1 nút "Học lại khổ tem" cạnh In thử + chữ nhỏ, cùng quyền, tối đa một lệnh chờ ("đang chờ học khổ") — H1, H6, H6b, H7, Q1, Q2, D7, D8; BV-16, VS-18.
+- B2 cùng hàng đợi tới máy TEM (2 và 3 máy), không tạo đơn / tiền, SIZE / GAP / GAPDETECT, lỗi báo không tự in lại — H2, H3, H4, H8, N1, L1, L3, M1–M4;
+  VS-17, VS-19, VS-22, VS-23, BV-25, BV-29; nguồn TSPL ở mục "Lệnh TSPL học khổ — nguồn".
+- B3 trạm báo ho_tro, POS chỉ giao cho trạm báo; trạm cũ → nút mờ + chữ "Cần cài lại trạm in…" — H0, H5, H9, H10, H11, L2, D7; VS-12, VS-13, BV-14, BV-15,
+  BV-20, BV-21, BV-24, BV-32, VS-33, BV-37, VS-27.
+- B4 hướng dẫn chủ quán cài lại trạm (7 bước) — mục "Hướng dẫn chủ quán" (chữ đối chiếu khay.ps1 "Tat tram in", cai_tram_in.cmd, index.jsx nút tải).
+- C1 bài thử đỏ trên gốc (bang_chung_do.txt 4 đạt · 29 hỏng lần đầu; ca thêm mỗi vòng có dòng đỏ / đột biến tất định), đột biến 37/37, npm test, build
+  dist, --day-du, /ra-soat 3 lần + vòng sửa 4, cổng (dòng dưới).
+- C2 thao tác thử tay — mục "Thử tay (C2)".
+
+## Bài học
+Sự cố của việc này (bước 11.1): npm test lần 1 đỏ 4 mục (3 do kho NÔNG — bài đọc lịch sử git; 1 do thu_TRAMMAC1 C4 khoá 11 nút); đột biến VS-11 SỐNG
+lần 1; 3 lần soát tìm 4 + 4 + 2 lỗi nhẹ (bảng ca kế hoạch lệch 3 vòng liền; tóm tắt hai đơn vị; `noi` thiếu chặn ip; ghi ho_tro trong câu chính rồi
+ghi mỗi nhịp; hằng cửa sổ chỉ khoá một phía; ho_tro lạ không có ca); người gác chặn ~21 lệnh (B-PHANTICH ×7, B-CD-VITRI ×6, B-CHUONGTRINH ×4,
+B-BIMAT-CHU ×2, SED-I, GIT-LENH, GIT-KEO — đều lệnh ghép / chương trình ngoài danh sách; làm lại bằng lệnh đơn); vượt ngân sách bài thử.
+
+KHOÁ (đã làm, trong Phạm vi):
+- H10 + BV-32: kho thiếu cột bước mới (DROP COLUMN) → trạm vẫn nhận lệnh thường — khoá "việc phụ không kéo đổ đường chính" cho cột ho_tro.
+- H11 + BV-37: cột ghi ở đường hỏi theo nhịp chỉ ghi khi đổi (trigger đếm dòng ghi).
+- M4 + BV-29: lệnh gửi byte ra máy in không có IP → lỗi, không nối localhost.
+- S5 + S6 (+ VS-28, VS-34): hằng cửa sổ khoá BẰNG cả hai mép.
+KHOÁ (đề xuất, NGOÀI Phạm vi — máy không tự làm):
+- `tu_chay/cong.js` (hoặc bộ kiểm): mỗi mã ca `k('XN …')` của `cong_cu/thu_<VIỆC>.js` có trong bảng "Ca thử ↔ Nghiệm thu" của `viec/<MÃ>/ke_hoach.md` và
+  ngược lại. Ca đỏ: kế hoạch TRAM-GON-1 ở commit 27947915 (thiếu V6, S6, H9, H10) phải đỏ. Lý do: lời dặn "sửa bảng sau khi đổi ca" hỏng 3 vòng liền.
+- `tu_chay/skill_lam_viec.md` bước 1 (hoặc bộ kiểm khi bài đọc git log): kho nông (`git rev-parse --is-shallow-repository` = true) → `git fetch -q
+  --unshallow origin viec/<MÃ>` luôn, không chỉ khi lệch hai phía; ca đỏ: phiên này — thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 đỏ oan "bad revision".
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi):
+- K4 — Cột của bước nâng cấp mới mà đường chính (hỏi việc, tạo đơn) GHI vào: tách câu riêng, try/catch chỉ log, đặt điều kiện "chỉ khi đổi" trong câu
+  ghi; chép khuôn có sẵn (hocDiaChi) thì chép cả điều kiện. Đã gây: TRAM-GON-1 lần 2 (bước 060–075 hỏng → /may/nhan 500) và lần 3 (~17.000 dòng ghi
+  Turso / ngày).
+- K1/K4 — Tóm tắt đếm nhiều loại phải MỘT đơn vị, ghi rõ; ví dụ trong phiếu đọc được hai nghĩa thì chọn một + ghi Phát hiện. Đã gây: TRAM-GON-1 lần 1
+  (bill đếm liên, tem đếm lệnh).
+BỎ:
+- thu_TRAMMAC1 C4 khoá cứng số nút — đúng ý bài (chặn thêm nút ngoài phiếu); phiếu thêm nút thì sửa số, một lần.
+- Hằng cửa sổ chỉ khoá một phía — K3 đã ghi "ca ngay trên + ngay dưới"; vi phạm luật có sẵn, không cần luật mới.
+- Người gác chặn lệnh ghép / chương trình ngoài danh sách — luật đúng, đã làm theo hướng dẫn; không lặp thành lỗi code.
+- Stop hook đòi commit + push lúc đang chờ npm test — không làm gì khác quy trình (commit từng file ở bước 7).
+Dọn (11.3): không đề xuất xoá lời dặn nào — chưa có phép máy mới thay lời dặn trong KHUON_LOI.md / CLAUDE.md từ việc này.
+
+## Báo cáo 7 mục
+```
+VIỆC:        TRAM-GON-1 — Trạm in: "Đã xong gần đây" gọn theo đơn + nút "Học lại khổ tem"
+ĐÃ SỬA:      server/utils/hangDoiIn.js:21 HOC_KHO (lệnh thử loại hoc_kho, không vào LOAI) · :39 SO_DON_XONG 30 / CUA_SO_XONG 200 · :111 tramHieu
+             · :114 quayGuiThu nhận hoc_kho, chặn trạm chưa hỗ trợ (409 TRAM_CHUA_HO_TRO), "đang chờ học khổ" · :171 duLieuHocKho (khổ từ Cài đặt qua
+             docBoIn) · :276 tramNhan lọc theo ho_tro của chính lượt hỏi, ghi ho_tro câu riêng chỉ khi đổi (:284) · :329 inLaiLenh cùng kiểm · :388
+             tomTat hoc_kho · :401 danhSach theo 30 ĐƠN (CTE, cửa sổ 200 lệnh) ·
+             server/nang_cap/075_ho_tro_tram.js — cột pos_tram_in.ho_tro · server/routes/in.js:60 chuyển ho_tro ·
+             tram_in/may_in.js:64 tsplHocKho (SIZE / GAP / GAPDETECT) · tram_in/tram_in.js:28 HO_TRO, :119 lệnh học khổ gửi thẳng TSPL (chặn ip trống),
+             :139 báo ho_tro · client/src/utils/tramIn.js:85 SO_DON_HIEN 5, :95 gomDonXong · client/src/pages/TramIn/DaXong.jsx (mới, 40 dòng) ·
+             client/src/pages/TramIn/index.jsx:138 nút "Học lại khổ tem" (+ chữ nhỏ, mờ khi trạm cũ), :163 dùng DaXong · client/dist build lại ·
+             kiem_tra_truoc_khi_giao.js:964 chạy thu_TRAMGON1 · cong_cu/thu_TRAMMAC1.js C4 11 → 12 nút
+BÀI THỬ:     cong_cu/thu_TRAMGON1.js trên gốc 54fc385 → ĐỎ 4 đạt · 29 hỏng (máy chủ gốc cắt đơn 9001 còn 1/4 tờ, không có gomDonXong / DaXong /
+             hoc_kho); sau vá → XANH 42 đạt · 0 hỏng + Chromium 10/10. Ca thêm ở các vòng sửa đỏ trên gốc hoặc bằng đột biến tất định (bang_chung_do.txt).
+             thu_TRAMMAC1.js bản mới trên gốc ĐỎ ở C4 (— 11); sau vá 64 · 0. Đột biến 37/37 BẮT. npm test --day-du 210 · 0.
+ĐÃ RÀ K4:    grep "HOC_KHO|tramHieu|themThu|loaiSan|mayCuaTo" hangDoiIn.js → 3 chỗ tạo / giao lệnh học khổ (quayGuiThu, inLaiLenh, tramNhan) đều kiểm hỗ trợ;
+             themThu 2 chỗ gọi đã chặn; donHang THU_QUA_HAN + donCho phủ lệnh học khổ · grep "M.noi|M.gui" tram_in/ → 2 đường gửi byte in đều chặn ip trống
+             · grep "LOAI" → hoc_kho KHÔNG vào LOAI (themDonApp / quayGuiIn không tạo được) · grep "TEN_LOAI|TEN_TO" index.jsx → dong() dùng TEN_TO cả 2 chỗ.
+CHƯA KIỂM:   - GAPDETECT không tham số trên Xprinter Q361U THẬT: máy có kéo vài tem rồi dừng không; trạm hỏi việc lại 1,5 s sau lệnh — nếu máy còn đang kéo
+               giấy dò khe, byte trạng thái có thể báo lỗi oan (lệnh học khổ thành "lỗi", thanh đỏ) hoặc tờ tem kế tiếp gửi khi máy chưa dò xong. Gặp thì
+               bấm In lại lệnh học khổ / In thử tem.
+             - Khổ cài khe 0 mm (giấy liền) mà bấm Học lại khổ tem — chưa biết máy làm gì (Phát hiện).
+             - Cài lại trạm trên Windows thật (bước hướng dẫn B4) — chưa chạy trên máy Windows.
+             - Điện thoại thật 390 px — chỉ giả lập Chromium.
+             - Ca Chromium [D] không chạy trên cổng GitHub (không có Chromium) — BV-26 / VS-27 chỉ bắt ở máy có Chromium.
+             - Kế hoạch truy vấn danhSach đo trên SQLite cục bộ, chưa đo số dòng đọc trên Turso thật.
+             - Số bước 075 trùng nhánh khác đang mở — máy chỉ thấy nhánh này.
+GIT:         b7026613 TRAM-GON-1: trạng thái — soát lần 3, vòng sửa 4, bằng chứng H11
+             0c43e7bd TRAM-GON-1: vòng sửa 4 — đột biến BV-37, bảng ca kế hoạch đủ V6 S6 H9 H10 H11
+             (+ commit ghi báo cáo này — chỉ viec/TRAM-GON-1/trang_thai.md)
+BÀI HỌC:     KHOÁ 6 (4 đã làm: H10, H11, M4, S5/S6 · 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 2 (đề xuất KHUON_LOI K4, K1/K4) · BỎ 4 — chi tiết ở ## Bài học
+```
+
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: b7026613
