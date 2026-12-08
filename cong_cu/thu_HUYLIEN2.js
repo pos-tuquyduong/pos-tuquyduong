@@ -284,6 +284,10 @@ async function main() {
       && s[0].nguoi === nguoi.owner.username, `${moTa(r)} ${J(r.hoan)} ${J(s)}`);
     k('C1b trả hàng về kho (phiếu bán → huy, một lần)', (await khoHuy(o.id)) === 1, String(await khoHuy(o.id)));
     k('C4 thân gửi so_tien / amount = 1 → bị bỏ qua, sổ = 75.000 máy chủ tính', Number(s[0]?.so_tien) === 75000, J(s));
+    // thêm MỘT khoản hoàn tiền mặt nữa: tổng tiền mặt (150.000) ≠ tổng CK (75.000) — trừ nhầm sổ thì Đối soát lệch thấy được (K3: số không che lỗi)
+    const o1b = await donGiao('moi');
+    const r1b = await huy(o1b.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: PIN }, tk.owner);
+    k('C1c khoản hoàn tiền mặt thứ hai → 200, hoan.tien_mat = 75.000', r1b.status === 200 && r1b.hoan?.tien_mat === 75000, `${moTa(r1b)} ${J(r1b.hoan)}`);
     // C2 chuyển khoản — đơn trả 50.000 tiền mặt + 25.000 CK, thẻ 'moi' (không chọn đồ)
     const o2 = await donGiao('moi', null, 'tron');
     const r2 = await huy(o2.id, { ...LY, hoan_ngoai_may: 'chuyen_khoan', pin: PIN }, tk.owner);
@@ -296,8 +300,8 @@ async function main() {
     const sau = await anh();
     for (const kieu of ['ngay', 'tuan', 'thang']) {
       const d = (f) => (sau[kieu][f] ?? NaN) - (truoc[kieu][f] ?? NaN);
-      k(`C2b Đối soát ${kieu}: hoàn tiền mặt +75.000, hoàn chuyển khoản +75.000, két tiền mặt "trả ra" +75.000, chuyển khoản "trả ra" +75.000`,
-        d('tm') === 75000 && d('ck') === 75000 && d('raTM') === 75000 && d('raCK') === 75000, `${J(truoc[kieu])} → ${J(sau[kieu])}`);
+      k(`C2b Đối soát ${kieu}: hoàn tiền mặt +150.000, hoàn chuyển khoản +75.000, két tiền mặt "trả ra" +150.000, chuyển khoản "trả ra" +75.000`,
+        d('tm') === 150000 && d('ck') === 75000 && d('raTM') === 150000 && d('raCK') === 75000, `${J(truoc[kieu])} → ${J(sau[kieu])}`);
     }
   }
   {
@@ -326,12 +330,12 @@ async function main() {
     // C3 quyền + PIN
     const o = await donGiao('moi');
     const sai0 = await sai();
-    const ql = await huy(o.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: PIN }, tk.manager);
+    const ql = await huy(o.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: '0000' }, tk.manager);   // PIN SAI: kiểm PIN trước quyền thì ra 400 + tốn lượt
     const sai1 = await sai();
     const pinSai = await huy(o.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: '0000' }, tk.owner);
     const sai2 = await sai();
     const cachSai = await huy(o.id, { ...LY, hoan_ngoai_may: 'vi', pin: PIN }, tk.owner);
-    k('C3 quản lý gửi hoan_ngoai_may → 403 PERMISSION_DENIED, KHÔNG tốn lượt PIN', ql.status === 403 && ql.code === 'PERMISSION_DENIED' && sai1 === sai0, `${moTa(ql)} sai ${sai0}→${sai1}`);
+    k('C3 quản lý gửi hoan_ngoai_may (kèm PIN sai) → 403 PERMISSION_DENIED, KHÔNG tốn lượt PIN', ql.status === 403 && ql.code === 'PERMISSION_DENIED' && sai1 === sai0, `${moTa(ql)} sai ${sai0}→${sai1}`);
     k('C3b chủ quán PIN sai → 400 PIN_CHU_QUAN_SAI (mã chung — chủ quán chốt câu 2), đếm sai +1', pinSai.status === 400 && pinSai.code === 'PIN_CHU_QUAN_SAI' && sai2 === sai1 + 1,
       `${moTa(pinSai)} sai ${sai1}→${sai2}`);
     k('C3c cách hoàn lạ ("vi") → 400 HOAN_NGOAI_MAY_SAI', cachSai.status === 400 && cachSai.code === 'HOAN_NGOAI_MAY_SAI', moTa(cachSai));
@@ -554,7 +558,7 @@ async function main() {
     k('B11b moSuCoTuHuy: dòng danh sách chưa có món → tải chi tiết (ordersApi.get), đóng hộp Huỷ, mở Xử lý sự cố CỦA đơn đó với ghi chú', J(vet.get) === '[9]'
       && vet.huy.includes(null) && c?.order_id === 9 && c?.reason_note === 'Pha nhầm món · ly đổ' && vet.mo >= 3, J({ get: vet.get, c, mo: vet.mo }));
     const the = (/<HopHuyDon[\s\S]*?\/>/.exec(cam) || [''])[0];
-    k('B11c Orders.jsx truyền giao (cach_huy) + moSuCo (chỉ khi có quyền Xử lý sự cố) vào HopHuyDon', /giao: huyDon\.giao/.test(the) && /moSuCo=\{/.test(the)
+    k('B11c Orders.jsx truyền giao (cach_huy) + moSuCo (chỉ khi có quyền Xử lý sự cố) vào HopHuyDon', /giao: huyDon\.giao/.test(the) && /moSuCo=\{coQuyenSuCo && [^}]*\? \(ghiChu\) => moSuCoTuHuy\(huyDon, ghiChu\) : null\}/.test(the)
       && /manage_orders/.test(the + (/const coQuyenSuCo = [^;]*;/.exec(cam) || [''])[0]), the.slice(0, 300));
   }
 
