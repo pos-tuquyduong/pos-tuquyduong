@@ -44,7 +44,7 @@ DOT_BIEN = [
                         "WHERE p.trang_thai IN ('da_thu', 'cho') AND IFNULL(p.luc_chot, a.tao_luc) >= ? AND a.tien_trinh_quay = ''", 1)], r'✗ N13 đơn đã bấm'),
   ('VS-CUA-SO-16', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 16,', 1)], r'✗ N17 .*15 phút 30'),
   ('VS-CUA-SO-14', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 14,', 1)], r'✗ N17 .*14 phút 30'),
-  ('BV-CUA-SO-PK', [(DL, "WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id\", [moc]);", "WHERE trang_thai = 'cho_duyet' ORDER BY id\");", 1)],
+  ('BV-CUA-SO-PK', [(DL, "WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id\";", "WHERE trang_thai = 'cho_duyet' AND (tao_luc >= ? OR 1) ORDER BY id\";", 1)],
     r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
   ('BV-CUA-SO-APP', [(DA, "AND p.luc_chot >= ? AND a.tien_trinh_quay = ''", "AND (p.luc_chot >= ? OR 1) AND a.tien_trinh_quay = ''", 1)],
     r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
