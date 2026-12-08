@@ -68,3 +68,38 @@
 | api.js sessionStorage, bỏ PIN | VS-QUAY-LUU-PIN · VS-QUAY-CHI-BO-NHO |
 | api.js không tự gửi lại | VS-QUAY-TU-GUI-LAI |
 | Orders.jsx đền bù qua api.ghiTien | BV-QUAY-DEN |
+
+## Soát độc lập /ra-soat — lần 1 (08.12.2026, agent general-purpose, diff f17fa62e..1cd318fe)
+KHÔNG ĐẠT
+
+Tóm tắt: bài thử có giá trị (đỏ trên gốc, đo bằng kho thật, không dựa vào marker) và phần máy chủ đúng. Nhưng luật giữ/bỏ mã ở quầy (`api.ghiTien`) còn hai lỗ tiền. Mình dựng được cả hai trong bản sao ở thư mục nháp bằng chính khung của `thu_CHONGTRUNG1.js`; một lỗ chạy hoàn toàn trên máy chủ thật, không giả câu trả.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/utils/api.js:281 `if (err.status >= 400 && err.status < 500) bo();` — mã bị bỏ khi có lỗi 4xx ở lần bấm LẠI, dù lần bấm trước cùng mã còn chưa rõ kết quả. Lỗi 4xx đó chỉ nói về lần gửi này, không nói gì về lần trước.
+   — Đã đo (máy chủ thật, không giả lời): điều chỉnh +5.000 → mất câu trả (máy chủ đã ghi) → chủ quán gõ sai PIN ở lần bấm lại → 400 PIN_CHU_QUAN_SAI → mã bị bỏ → gõ đúng PIN → mã MỚI → **2 dòng sổ, ví 10.000 thay vì 5.000**. Lý do: PIN kiểm TRƯỚC `motLan` (wallets.js:249–250), nên lỗi PIN không cho biết gì về mã.
+   — Đã đo (giả lời 409): lần 2 gặp 409 KHO_BAN → mã bị bỏ → lần 3 mã mới → 2 dòng, ví 20.000. Máy chủ trả 409 KHO_BAN đúng lúc lần 1 còn giữ khoá ghi: BEGIN bận thử lại 1,55 s rồi ném (database.js:1730, 1752–1768 → wallets.js loiGhi 409). Kho chậm là đúng cảnh của phiếu ("đã ghi ở giây 21–30").
+   — Đi ngược luật đã có: donApp.js:7–9 (chủ quán 31.10) ghi rõ 4xx thì bỏ khoá, TRỪ 409 KHO_BAN ("chưa rõ — gửi lại CÙNG khoá"). api.js:85 cũng xếp KHO_BAN vào nhóm gửi lại cùng mã. 401 hết phiên ở lần bấm lại cũng mắc cùng lỗ.
+   — Khuôn: K4 (chép khuôn khoa_gui mà bỏ ngoại lệ của nó) + K5. Cách sửa gọn: đánh dấu mã "đã gửi mà chưa rõ kết quả"; khi đã có dấu này thì chỉ bỏ mã khi thành công hoặc 409 KHOA_GUI_DA_DUNG. Ca Q3 "lần đầu lỗi 400 → mã mới" vẫn giữ nguyên.
+2. client/src/utils/api.js:270–284 + components/ViKhach.jsx:46–49 — mã cũ chặn lần bấm CÓ CHỦ Ý về sau (K5).
+   — Đã đo: nạp 10.000 → mất câu trả (đã ghi). Nhân viên làm đúng lời báo QUA_HAN (api.js:90 "xem lại số dư / lịch sử trước khi bấm lại"): thấy đã nạp nên không bấm lại. Mã vẫn nằm trong sessionStorage (không hạn, chỉ mất khi đóng tab). Lát sau khách nạp THÊM 10.000, cùng ghi chú → cùng vân tay → cùng mã → máy chủ trả `trung:true` → **không ghi**. Màn vẫn báo "Đã nạp 10.000đ … Số dư mới: 10.000đ" vì `xong()` bỏ qua `trung`. Khách đưa tiền mà ví không cộng. Máy chủ còn giữ mã 7 ngày nên cửa sổ rủi ro dài.
+   — Cùng lỗ với đền bù: ly thứ hai hỏng cùng món / cùng lý do / cùng số tiền.
+   — Bài thử không có ca nào cho cảnh này: Q3 chỉ phủ "lần 1 thành công".
+   — Cách sửa (cần chủ quán chọn): màn báo riêng khi `trung` ("lệnh này đã ghi từ lần bấm trước — không ghi thêm"; bấm lại sẽ là mã mới, vì đã bỏ mã sau thành công), hoặc cho mã giữ có hạn bằng một hằng có tên.
+3. client/src/utils/api.js:88 — chú thích "nạp ví không có mã chống trùng — việc CHONG-TRUNG-1" nay đã sai. Lời QUA_HAN.ghi ở dòng 90 dặn xem lịch sử trước khi bấm lại, đẩy nhân viên vào lỗ số 2. Đổi lời này có thể nằm ngoài "không đổi giao diện" của phiếu, nên cần hỏi chủ quán. Khuôn K1 (chú thích là khẳng định).
+4. viec/CHONG-TRUNG-1/ke_hoach.md:144 có hẹn đột biến `VS-GHI-SAU-COMMIT`, nhưng dot_bien.py không có (grep chỉ ra đúng một chỗ, ở ke_hoach.md) và trang_thai.md:48–50 không ghi đây là sai lệch. Mình đã tự dựng đột biến này (ghi mã sau commit, ngoài giao dịch): **bị BẮT ở X5** (39 đạt · 1 hỏng). Tính chất được khoá, chỉ thiếu hồ sơ. Khuôn K3/K4 (sót đột biến đã hẹn).
+
+NGHI NGỜ:
+- thu_CHONGTRUNG1.js:330–332 (ca Q1 Orders.jsx) kiểm chuỗi nguồn: có mặt `api.ghiTien('/damages',` và vắng đúng một dạng `fetchCoHan(... method: 'POST'`. Một chú thích chứa chuỗi đó cộng với lời gọi `api.post('/damages'` vẫn xanh (K3: marker suông). Hành vi đền bù từ quầy không được thử qua bundle.
+- `than` lưu dạng băm sha256 của JSON có SĐT, tên, số tiền. Không gian giá trị nhỏ, nên ai đọc được CSDL hoặc bản sao lưu (backup.js:125) có thể dò ngược trong 7 ngày. Câu "không SĐT" ở trang_thai.md:49 đúng chữ nhưng là giả ẩn danh. Nhẹ.
+- Ở quầy, khoá sessionStorage là nguyên JSON thân (SĐT, tên, ghi chú) chứ không phải băm. Không có PIN; còn tới khi đóng tab.
+- Số dòng trong bảng A1 (wallets.js:199/228, damages.js:148, orders.js:1586) là của nền cũ. Hiện là wallets.js:200/231, damages.js:149, orders.js:1595. Trôi do ghép main, không sai nội dung.
+- Thứ tự ở adjust: mã sai dạng chỉ bị từ chối SAU khi đã tiêu một lượt kiểm PIN (wallets.js:249 rồi chongTrung.js:43). Nhẹ.
+
+NGHIỆM THU: 2/5 mục có đủ bằng chứng (A1, A3) · mục thiếu: A2 (giữ nguyên mã khi gửi lại bị phá ở lỗi 1) · A4 (thiếu ca cho lỗi 1 và 2; /ra-soat, /soat-bao-mat, cong.js chay chưa tới bước) · A5 (thử tay chủ quán). A1 ghi chú: 8 dòng bảng chỉ "đọc", không đo (#15, 18, 19, 21, 22, 25, 26, 27).
+
+CHƯA SOÁT ĐƯỢC: Turso thật (BEGIN bận trả gì, có xếp hàng không — nhánh KHO_BAN của lỗi 1 suy từ database.js, phía quầy giả lời 409; nhánh PIN đo thật) · lần chạy --day-du của người soát chưa xong khi nộp · thử tay A5.
+
+BÀI HỌC:
+- KHOÁ: thêm vào thu_CHONGTRUNG1.js 3 ca ĐỎ trên HEAD: "mất câu trả → lần 2 sai PIN → lần 3 đúng PIN → MỘT dòng" · "mất câu trả → lần 2 409 KHO_BAN → lần 3 CÙNG mã" · "mất câu trả, không bấm lại → lát sau làm lại có chủ ý → HAI dòng, hoặc màn báo rõ đã ghi". Kèm đột biến gỡ từng ngoại lệ.
+- KHOÁ: thay ca Q1 Orders.jsx (dò chuỗi) bằng ca hành vi gọi đền bù qua bundle.
+- NGUYÊN TẮC (KHUON_LOI K4/K5): "Mã chống trùng: lỗi 4xx của lần gửi LẠI không nói gì về lần gửi trước cùng mã. Chỉ bỏ mã khi thành công hoặc KHOA_GUI_DA_DUNG; chép khuôn khoa_gui thì chép luôn ngoại lệ KHO_BAN của nó (donApp.js:7–9). Mã giữ ở quầy cần lối ra khi người dùng không bấm lại."
