@@ -179,3 +179,32 @@ Thử ~400 dòng (thu_CHONGTRUNG1.js) + dot_bien.py.
 3. Ca thiếu: A1 (đo) và A3 (quyền / số tiền giữ nguyên) chưa có ca → thêm A1a, A3a, A3b; mở rộng `do_A1.js` đo thêm #13, #14, #16, dẫn bài sẵn có cho #6–#24.
 4. Sót / sai: #8 dẫn sai cổng (đúng là khoá `tay:<phiên>` + changes) và thiếu `hoanTayHetHang` trong danh sách K4; #23 sai "không màn quầy gọi"
    (Customers.jsx:162); đền bù còn trừ điểm + ghi hàng hỏng hai lần; hàm chết api.js:431–432 → Phát hiện.
+
+## Câu 4 — cách B (chủ quán chọn 08.12.2026 09:49) — kế hoạch vòng sửa 2
+
+Đọc lượt này: `ViKhach.jsx:48–52` (`xong` báo "Đã nạp" mà không xem `trung`), `Orders.jsx:242–259` (`submitDamage` báo xanh + đóng hộp), `api.js:271–286`
+(`ghiTien` thành công — kể cả `trung` — đã `dat(null)` = BỎ mã → "quầy bỏ mã" có sẵn, chỉ cần ca khoá), `chongTrung.js:28` (trả `ket_qua` LẦN ĐẦU + `trung`:
+số dư trong đó là số dư NGAY SAU lần ghi đầu — có thể đã cũ), `damages.js` (câu trả không có số dư). `thongBaoKho.js` chỉ có xanh / đỏ và nằm NGOÀI Phạm vi.
+
+| | A (chọn) | B |
+|---|---|---|
+| Lời vàng ở đâu | ô vàng NGAY TRONG hộp đang mở (hộp không đóng — "bấm Nạp lần nữa" bấm được ngay, số đã gõ giữ nguyên) | thêm loại "vàng" vào kho thông báo `thongBaoKho.js` + `ThongBao.jsx` + CSS |
+| File | api.js + ViKhach.jsx + Orders.jsx (đều trong Phạm vi) | +3 file NGOÀI Phạm vi → phải hỏi |
+| Dòng ước | ~20 | ~35 |
+
+- MỘT câu, MỘT chỗ: `cauDaGhi(sdt, cauThem)` trong `api.js` — "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. " + câu riêng mỗi màn.
+  Số dư đọc LẠI lúc này (`walletsApi.get`) — không lấy số trong câu trả lần đầu (CLAUDE §5.8 không bịa số); đọc hỏng → bỏ vế "Số dư" (không đoán).
+  Câu riêng: nạp = nguyên văn chủ quán "Nếu khách muốn nạp THÊM, bấm Nạp lần nữa."; điều chỉnh = "Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.";
+  đền bù = "Nếu cần đền THÊM, bấm Xác nhận lần nữa." (nút thật của hộp). Đền "chỉ ghi nhận" không đụng ví → không có vế Số dư.
+- Không đổi máy chủ, không đổi `ghiTien` (đã bỏ mã khi 200).
+
+Ca mới (bài `thu_CHONGTRUNG1.js`, nhóm [V] — màn THẬT gói esbuild, React thay bằng bộ chạy hook tối giản như thu_HANCHO1, máy chủ thật):
+- V1 nạp (màn Ví): lần 1 ghi rồi mất câu trả → giữa chừng ví đổi (chỉnh −3.000) → bấm lại → ô vàng ĐÚNG câu với số dư HIỆN TẠI 7.000 (không 10.000),
+  KHÔNG báo xanh "Đã nạp", hộp vẫn mở, MỘT dòng nạp.
+- V2 nạp (K5 — bấm có chủ ý sau lời vàng): bấm Nạp lần nữa → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất.
+- V3 điều chỉnh (màn Ví + ô PIN): lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô vàng đúng câu, ô PIN đóng, không báo xanh, MỘT dòng.
+- V4 đền bù (màn Đơn hàng): lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô vàng đúng câu (số dư ví khách), hộp sự cố vẫn mở, MỘT dòng hàng hỏng; bấm
+  lần nữa → mã MỚI, ghi thêm (K5).
+- V5 (K5): lần nạp bình thường (không trùng) → báo xanh "Đã nạp …", hộp đóng, KHÔNG ô vàng.
+Đột biến: `BV-VANG-VI` (ViKhach bỏ nhánh trung), `BV-VANG-DEN` (Orders bỏ nhánh trung), `VS-VANG-SO-DU-CU` (lấy số dư câu trả lần đầu),
+`VS-VANG-DONG-HOP` (báo vàng rồi đóng hộp), `VS-VANG-GIU-MA` (ghiTien giữ mã khi trung → lần sau vẫn trung).

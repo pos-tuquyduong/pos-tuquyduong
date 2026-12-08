@@ -11,6 +11,7 @@
  *  Móc kho: `anMa` = n → n câu đọc `pos_chong_trung WHERE ma = ?` kế tiếp không thấy gì (giả kho KHÔNG xếp hàng giao dịch — Turso CHƯA KIỂM).
  *  Quầy: gói client/src/utils/api.js THẬT bằng esbuild, `fetch` giả chuyển yêu cầu tới máy chủ thử rồi (tuỳ ca) vứt câu trả; sessionStorage giả.
  *  Số đúng = SỐ TÍNH TAY: nạp 10.000 · chỉnh +5.000 · đền 20.000. So status + `code`, không dò lời báo.
+ *  [V] Câu 4 (chủ quán chọn B): màn THẬT ViKhach.jsx / Orders.jsx gói esbuild (React thay bằng bộ chạy hook tối giản — khuôn thu_HANCHO1.js) — so ĐÚNG câu ô vàng.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -368,6 +369,105 @@ async function main() {
     k("Q1 màn Đơn hàng: ĐÚNG MỘT lời api.ghiTien('/damages', …); không chỗ nào POST thẳng / api.post tới /damages", quanh.filter((x) => /api\.ghiTien\(\s*["']\/damages["']/.test(x)).length === 1
       && !quanh.some((x) => /method:\s*["']POST["']|api\.post\(/.test(x)), quanh.map((x) => x.slice(0, 70)).join(' | '));
   });
+
+  // ═══ [V] Câu 4 (chủ quán chọn B, 08.12): màn THẬT gói esbuild, máy chủ thật — máy chủ trả trùng → ô VÀNG, không báo "Đã …", quầy bỏ mã ═══
+  muc('[V] Màn thật (Câu 4: B) — máy chủ trả trùng → ô VÀNG đúng câu, hộp vẫn mở, lần bấm sau là lệnh MỚI');
+  const KM = khungManHinh();
+  const bao = (loai, viec) => globalThis.__CT1_BAO.filter((b) => b[0] === loai && (!viec || b[1] === viec));
+  const maPost = () => { const g = F.goi.find((x) => x.method === 'POST'); try { return JSON.parse(g.body).ma_gui; } catch { return undefined; } };
+  const soLoai = (sdt, loai) => dem('SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = ?', [sdt, loai]);
+  const CAU = 'Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.';
+  const tien = (n) => n.toLocaleString();
+  const go = async (m, dk, gt) => { const o = m.o('input', dk); if (o) o.props.onChange({ target: { value: gt } }); await m.doi(() => m.o('input', dk)?.props.value === gt, 1000); };
+  const nop = (m, dk) => { F.goi = []; const f = m.o('form', dk); if (f) f.props.onSubmit(KM.ev()); return !!f; };
+  const bam = (n) => { F.goi = []; if (n) n.props.onClick(KM.ev()); return !!n; };
+  const moVi = async (s) => { globalThis.__CT1_BAO = []; const m = KM.dung(await KM.nap(['components', 'ViKhach.jsx'], { khach: { phone: s, name: 'Thử V', balance: 0 }, onDoi: () => {} })); return m; };
+  const O_SO = (p) => p.placeholder === '500000' || p.placeholder === 'VD: 50000 hoặc -30000';
+  const FORM_VI = (p) => p.className !== 'hoi-pin';
+  const FORM_PIN = (p) => p.className === 'hoi-pin';
+  await chay('V', async () => {
+    // V1 / V2 — nạp ở màn Ví
+    let s = '0902000501';
+    let m = await moVi(s);
+    bam(m.nut('Nạp tay (thử)'));
+    await m.doi(() => m.o('input', O_SO));
+    await go(m, O_SO, '10000');
+    F.sau = 1; nop(m, FORM_VI);
+    await m.doi(() => bao('loiTu', 'nạp tiền').length === 1 && !m.nut('Đang xử lý...'));
+    const v1a = maPost();
+    await goi('POST', '/wallets/adjust', dc(s, { amount: -3000 }));   // ví đổi giữa hai lần bấm: số dư HIỆN TẠI 7.000, câu trả lần đầu mang 10.000
+    const cauV1 = `${CAU} Số dư: ${tien(7000)}đ. Nếu khách muốn nạp THÊM, bấm Nạp lần nữa.`;
+    nop(m, FORM_VI);
+    await m.doi(() => m.oVang() === cauV1 || bao('xong').length > 0);
+    const v1b = maPost();
+    k('V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, số dư HIỆN TẠI 7.000 (không 10.000), không báo xanh, hộp vẫn mở, MỘT dòng nạp',
+      v1a && v1b === v1a && m.oVang() === cauV1 && bao('xong').length === 0 && !!m.o('form', FORM_VI) && await soLoai(s, 'topup') === 1,
+      `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soLoai(s, 'topup')} dòng nạp`);
+    const coForm = nop(m, FORM_VI);
+    await m.doi(() => bao('xong').length > 0);
+    k('V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất',
+      coForm && maPost() && maPost() !== v1a && await soLoai(s, 'topup') === 2 && await viCon(s) === 17000 && bao('xong').length === 1
+      && /^Đã nạp /.test(bao('xong')[0][1]) && !m.oVang(), `${coForm ? 'còn hộp' : 'hộp đã đóng'} · ${v1a} / ${maPost()} · ${await soLoai(s, 'topup')} dòng · ví ${await viCon(s)}`);
+    // V3 — điều chỉnh (ô PIN)
+    s = '0902000502';
+    m = await moVi(s);
+    bam(m.nut('Điều chỉnh'));
+    await m.doi(() => m.o('input', O_SO));
+    await go(m, O_SO, '5000');
+    await go(m, (p) => String(p.placeholder || '').startsWith('VD: Sửa lỗi'), 'thử chỉnh tay');
+    const guiPin = async () => {
+      nop(m, FORM_VI);
+      await m.doi(() => m.o('input', (p) => p['aria-label'] === 'PIN chủ quán'), 1000);
+      await go(m, (p) => p['aria-label'] === 'PIN chủ quán', PIN);
+      nop(m, FORM_PIN);
+    };
+    F.sau = 1; await guiPin();
+    await m.doi(() => bao('loiTu', 'điều chỉnh số dư').length === 1 && !m.o('form', FORM_PIN));
+    const v3a = maPost();
+    await guiPin();
+    const cauV3 = `${CAU} Số dư: ${tien(5000)}đ. Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.`;
+    await m.doi(() => (m.oVang() === cauV3 && !m.o('form', FORM_PIN)) || bao('xong').length > 0);
+    k('V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng',
+      v3a && maPost() === v3a && m.oVang() === cauV3 && !m.o('form', FORM_PIN) && !!m.o('form', FORM_VI) && bao('xong').length === 0 && await soLoai(s, 'adjust') === 1,
+      `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soLoai(s, 'adjust')} dòng`);
+    // V5 (K5) — lần nạp bình thường: báo xanh, hộp đóng, không ô vàng
+    s = '0902000503';
+    m = await moVi(s);
+    bam(m.nut('Nạp tay (thử)'));
+    await m.doi(() => m.o('input', O_SO));
+    await go(m, O_SO, '10000');
+    nop(m, FORM_VI);
+    await m.doi(() => bao('xong').length > 0 || m.oVang());
+    k('V5 nạp bình thường (không trùng) → báo xanh "Đã nạp 10.000đ … Số dư mới: 10.000đ", hộp đóng, KHÔNG ô vàng', bao('xong').length === 1
+      && bao('xong')[0][1] === `Đã nạp ${tien(10000)}đ cho Thử V. Số dư mới: ${tien(10000)}đ` && !m.o('form', FORM_VI) && !m.oVang() && await soLoai(s, 'topup') === 1,
+      `${bao('xong')[0]?.[1] || ''} · ${m.oVang()}`);
+    // V4 — đền bù ở màn Đơn hàng
+    s = '0902000504';
+    const donV = await taoDon(s);
+    globalThis.__CT1_BAO = [];
+    m = KM.dung(await KM.nap(['pages', 'Orders.jsx'], {}));
+    const DS = (p) => typeof p.mo === 'function' && 'orders' in p;
+    await m.doi(() => m.o(null, DS));
+    m.o(null, DS)?.props.mo({ id: donV.id });
+    await m.doi(() => m.nut('Xử lý sự cố'));
+    bam(m.nut('Xử lý sự cố'));
+    const xacNhan = () => m.nuts('Xác nhận').pop();
+    await m.doi(() => xacNhan());
+    F.sau = 1; bam(xacNhan());
+    await m.doi(() => bao('loiTu', 'ghi nhận hàng hỏng').length === 1 && !m.nut('Đang xử lý...'));
+    const v4a = maPost();
+    bam(xacNhan());
+    const cauV4 = `${CAU} Số dư: ${tien(25000)}đ. Nếu cần đền THÊM, bấm Xác nhận lần nữa.`;
+    await m.doi(() => m.oVang() === cauV4 || bao('xong').length > 0);
+    k('V4 đền: lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô VÀNG đúng câu (số dư ví khách 25.000), hộp sự cố vẫn mở, không báo xanh, MỘT dòng hàng hỏng',
+      v4a && maPost() === v4a && m.oVang() === cauV4 && !!xacNhan() && bao('xong').length === 0 && await soHong(donV.id) === 1 && await viCon(s) === 25000,
+      `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soHong(donV.id)} hỏng · ví ${await viCon(s)}`);
+    const coNut = bam(xacNhan());
+    await m.doi(() => bao('xong').length > 0 || bao('loiTu', 'ghi nhận hàng hỏng').length > 1);
+    k('V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất',
+      coNut && maPost() && maPost() !== v4a && await soHong(donV.id) === 2 && await viCon(s) === 50000 && bao('xong').length === 1 && !m.oVang(),
+      `${coNut ? 'còn nút' : 'hộp đã đóng'} · ${await soHong(donV.id)} hỏng · ví ${await viCon(s)} · ${bao('loiTu').map((b) => b[1]).join(',')}`);
+  });
   globalThis.fetch = fetchThat;
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -385,6 +485,106 @@ async function main() {
   sv.close();
   try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
   process.exit(hong ? 1 : 0);
+}
+
+// ─── Khung chạy màn hình thật (rút gọn từ thu_HANCHO1.js khungManHinh — kho không có jsdom) ───
+// thongBaoKho giả GHI LẠI mọi lời báo vào globalThis.__CT1_BAO: ['xong', chữ] · ['loi', tiêu đề, lý do] · ['loiTu', việc, lỗi].
+// Màn Đơn hàng: các phần con không liên quan đền bù thay bằng thành phần rỗng (vẫn giữ props — bài thử gọi `mo` của danh sách đơn).
+function khungManHinh() {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const FRAG = Symbol.for('ct1.frag');
+  let hien = null, hen = () => {};
+  const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
+  const slot = (dau) => { const i = hien.i++; if (!(i in hien.s)) hien.s[i] = dau(); return hien.s[i]; };
+  const tao = (type, props, key) => ({ type, props: props || {}, key });
+  const R = { Fragment: FRAG, jsx: tao, jsxs: tao,
+    createElement: (type, cfg, ...con) => tao(type, { ...(cfg || {}), ...(con.length ? { children: con.length === 1 ? con[0] : con } : {}) }, cfg?.key),
+    useState(dau) { const s = slot(() => ({ v: typeof dau === 'function' ? dau() : dau })); s.set = s.set || ((x) => { const v = typeof x === 'function' ? x(s.v) : x; if (!Object.is(v, s.v)) { s.v = v; hen(); } }); return [s.v, s.set]; },
+    useRef: (dau) => slot(() => ({ current: dau })),
+    useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; },
+    useCallback: (fn, deps) => R.useMemo(() => fn, deps),
+    useEffect(fn, deps) { const s = slot(() => ({})); if (!s.da || khac(s.deps, deps)) { s.da = true; s.deps = deps; s.fn = fn; hien.fx.push(s); } } };
+  R.default = R;
+  globalThis.__CT1_REACT = R;
+  globalThis.__CT1_BAO = [];
+  const VO = { AuthContext: 'module.exports = { useAuth: () => ({ hasPermission: () => true, isAdmin: true, user: { role: "owner", username: "chu" } }) };',
+    'react-router-dom': 'module.exports = { useSearchParams: () => [new URLSearchParams(""), () => {}], Link: () => null, useNavigate: () => () => {} };',
+    thongBaoKho: 'const g = (l) => (...a) => { globalThis.__CT1_BAO.push([l, ...a]); }; module.exports = { baoXong: g("xong"), baoLoi: g("loi"), baoLoiTu: g("loiTu"), lyDoLoi: (e) => (e && e.message) || "" };' };
+  const CON_RONG = /(Orders\/(DanhSachDon|PhanBuoc|ThanhDonApp|NutCachPhaDon)\.jsx|components\/(useCachPha|TieuDeMan|InvoicePrint|HopHuyDon|GiftCardKhach)|utils\/logoCache)$/;
+  const tenNhap = (file, goi) => {
+    const e = goi.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), ds = new Set();
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(new RegExp(`import\\s+([^;]*?)\\s+from\\s+['"]${e}['"]`, 'g'))) {
+      const nhom = m[1].match(/\{([^}]*)\}/);
+      if (nhom) nhom[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean).forEach((x) => ds.add(x));
+    }
+    return [...ds];
+  };
+  const GOI_RONG = (ten) => 'const vo = () => null; const ham = (k) => k.startsWith("use") ? () => () => {} : vo;'
+    + ` module.exports = { __esModule: true, default: vo, ${ten.map((t) => `${JSON.stringify(t)}: ham(${JSON.stringify(t)})`).join(', ')} };`;
+  const vo = { name: 'ct1', setup(b) {
+    b.onResolve({ filter: /\.(css|png|jpe?g|svg|gif|webp)$/ }, () => ({ path: 'css', namespace: 'ct1' }));
+    b.onResolve({ filter: /^react(\/jsx-runtime|\/jsx-dev-runtime)?$/ }, () => ({ path: 'react', namespace: 'ct1' }));
+    b.onResolve({ filter: /(AuthContext|thongBaoKho(\.js)?|^react-router-dom)$/ }, (a) => ({ path: Object.keys(VO).find((x) => a.path.includes(x)), namespace: 'ct1' }));
+    b.onResolve({ filter: CON_RONG }, (a) => ({ path: 'goi:' + tenNhap(a.importer, a.path).join(','), namespace: 'ct1' }));
+    b.onResolve({ filter: /^[^./]/ }, (a) => ({ path: 'goi:' + tenNhap(a.importer, a.path).join(','), namespace: 'ct1' }));
+    b.onLoad({ filter: /.*/, namespace: 'ct1' }, (a) => ({ loader: 'js', contents: a.path === 'css' ? '' : a.path === 'react' ? 'module.exports = globalThis.__CT1_REACT;'
+      : a.path.startsWith('goi:') ? GOI_RONG(a.path.slice(4).split(',').filter(Boolean)) : VO[a.path] }));
+  } };
+  const nap = async (rel, props) => {
+    const kq = await esbuild.build({ entryPoints: [path.join(SRC, ...rel)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
+      keepNames: true, logLevel: 'silent', define: { 'import.meta.env': '{}' }, plugins: [vo] });
+    const m = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
+    const Man = m.exports.default;
+    return function Boc() { return tao(Man, props); };
+  };
+  const dung = (Goc) => {
+    const ds = new Map();
+    let cay = null, dangVe = false, lai = false;
+    const veNut = (el, duong, gap) => {
+      if (el == null || typeof el === 'boolean') return [];
+      if (Array.isArray(el)) return el.flatMap((c, i) => veNut(c, `${duong}.${c?.key ?? i}`, gap));
+      if (typeof el !== 'object') return [String(el)];
+      const { type, props: p } = el;
+      if (type === FRAG) return veNut(p.children, duong + '~', gap);
+      if (typeof type === 'function') {
+        const kh = `${duong}/${type.name}`;
+        if (!ds.has(kh)) ds.set(kh, { s: [], fx: [] });
+        const x = ds.get(kh); gap.add(kh);
+        const truoc = hien; hien = x; x.i = 0;
+        let r; try { r = type(p); } finally { hien = truoc; }
+        return [{ type, props: p, con: veNut(r, kh, gap) }];
+      }
+      return [{ type, props: p, con: veNut(p.children, `${duong}>${type}`, gap) }];
+    };
+    const ve = () => {
+      dangVe = true;
+      try {
+        for (let n = 0; n < 60; n++) {
+          lai = false;
+          const gap = new Set();
+          cay = veNut(tao(Goc, {}), '', gap)[0];
+          for (const [kh, x] of ds) {
+            const fx = x.fx; x.fx = [];
+            if (!gap.has(kh)) { ds.delete(kh); continue; }
+            for (const s of fx) { if (s.don) s.don(); const d = s.fn(); s.don = typeof d === 'function' ? d : null; }
+          }
+          if (!lai) break;
+        }
+      } finally { dangVe = false; }
+    };
+    hen = () => { lai = true; if (!dangVe) queueMicrotask(() => { if (lai && !dangVe) ve(); }); };
+    ve();
+    const tat = (n, kq = []) => { if (n && typeof n === 'object') { kq.push(n); n.con.forEach((c) => tat(c, kq)); } return kq; };
+    const chu = (n) => (typeof n === 'string' ? n : n ? n.con.map(chu).join('') : '');
+    const nuts = (ten) => tat(cay).filter((n) => n.type === 'button' && chu(n).trim() === ten);
+    return { nuts, nut: (ten) => nuts(ten)[0],
+      o: (type, dk = () => true) => tat(cay).find((n) => (type === null || n.type === type) && dk(n.props || {})),
+      // ô VÀNG = khối div role="status" nền vàng — trả chữ của nó ('' khi không có)
+      oVang: () => tat(cay).filter((n) => n.type === 'div' && n.props.role === 'status' && /vang-nhat/.test(String(n.props.style?.background || ''))).map(chu).join(' | '),
+      doi: async (dk, ms = 4000) => { const het = Date.now() + ms; while (Date.now() < het) { if (dk()) return true; await ngu(25); } return !!dk(); } };
+  };
+  return { nap, dung, ev: () => ({ preventDefault() {}, stopPropagation() {}, target: { value: '' } }) };
 }
 
 main().catch((e) => { noiLai(); console.error('✖ Bài thử sập:', e.stack || e.message); process.exit(2); });
