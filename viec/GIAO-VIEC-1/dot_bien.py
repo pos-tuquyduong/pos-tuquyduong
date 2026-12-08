@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 T, GV, R = 'server/viec/tinh.js', 'server/viec/giaoViec.js', 'server/viec/duong.js'
-KV, BK, CG = 'server/kho/viec.js', 'server/routes/backup.js', 'client/src/pages/Viec/giaoViec.js'
+KV, BK, CG = 'server/kho/viec.js', 'server/routes/backup.js', 'client/src/pages/Viec/tinhGiao.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [

@@ -8,7 +8,7 @@ import { Plus, Camera, Image as ImageIcon, Check, RotateCcw } from 'lucide-react
 import { viecApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
-import { hienNutThem, nhomViec, locViec, thamCa, TEN_AI_XEM, TEN_CA, THU } from './giaoViec';
+import { hienNutThem, nhomViec, locViec, thamCa, TEN_AI_XEM, TEN_CA, THU } from './tinhGiao';
 
 const NHAN = { tim: ['#6d28d9', '#ede9fe'], xanh: ['#0369a1', '#e0f2fe'], vang: ['#92400e', '#fef3c7'], do: ['#b91c1c', '#fee2e2'] };
 const Nhan = ({ mau, children }) => <span style={{ color: NHAN[mau][0], background: NHAN[mau][1], borderRadius: 6, padding: '1px 6px', fontSize: 12 }}>{children}</span>;

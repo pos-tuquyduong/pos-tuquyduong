@@ -8,7 +8,7 @@ import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio } from './chung';
-import { KHOA_CA } from '../Viec/giaoViec';   // GIAO-VIEC-1: cùng khoá ca với mục Việc (máy chủ nhận ca kèm ngày chọn)
+import { KHOA_CA } from '../Viec/tinhGiao';   // GIAO-VIEC-1: cùng khoá ca với mục Việc (máy chủ nhận ca kèm ngày chọn)
 
 const GIAO_1CA = { nv: 'Nhân viên', sang: 'Nhân viên · đầu ngày', toi: 'Nhân viên · cuối ngày', ql: 'Quản lý', tat_ca: 'Mọi người' };
 const GIAO_2CA = { nv: 'Nhân viên đang ca', sang: 'Ca sáng', toi: 'Ca tối', ql: 'Quản lý', tat_ca: 'Mọi người' };

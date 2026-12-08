@@ -68,7 +68,7 @@ async function main() {
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   const T = thuNap(['viec', 'tinh.js']) || {};
   const G = thuNap(['viec', 'giaoViec.js']) || {};
-  const C = await napEsm(path.join(SRC, 'pages', 'Viec', 'giaoViec.js'));
+  const C = await napEsm(path.join(SRC, 'pages', 'Viec', 'tinhGiao.js'));
   noiLai();
 
   // ── Người ─────────────────────────────────────────────────────────────────

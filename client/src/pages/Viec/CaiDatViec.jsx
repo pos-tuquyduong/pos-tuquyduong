@@ -12,7 +12,7 @@ import { keuChuong } from '../../components/DonAppNoi';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import HoiPin from '../../components/HoiPin';
 import LoiO from '../../components/LoiO';
-import { laMayChung, datMayChung } from './giaoViec';
+import { laMayChung, datMayChung } from './tinhGiao';
 
 const TIENG = [['chuong', 'Chuông'], ['ding', 'Nhẹ'], ['bip', 'Gấp (3 tiếng)']];
 const AM_KHONG_DUYET = ['don_app'];   // dòng chỉ có âm thanh (viec_moi = tiếng của loại giao_viec — GIAO-VIEC-1)

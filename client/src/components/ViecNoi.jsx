@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { diHoacHoi } from '../utils/chuaLuu';
 import { viecApi } from '../utils/api';
 import { keuViec } from './DonAppNoi';
-import { coTieng, nhacCua, laMayChung, thamCa } from '../pages/Viec/giaoViec';   // GIAO-VIEC-1 G4
+import { coTieng, nhacCua, laMayChung, thamCa } from '../pages/Viec/tinhGiao';   // GIAO-VIEC-1 G4
 
 const NHIP_MS = 20000;
 const docMay = (k) => { try { return localStorage.getItem(k); } catch { return null; } };

@@ -21,7 +21,7 @@
 | route POST /viec/giao chỉ chủ / QL (duong.js) | BV-QUYEN-TAO |
 | hạn "Trong 1 giờ" máy chủ tính (tinh.tinhHan) | VS-HAN-MOT-GIO |
 | ai xem mặc định + Quản lý (tinh.kiemGiao) | VS-AI-XEM-MAC-DINH |
-| nút (+) chỉ chủ / QL (pages/Viec/giaoViec.js hienNutThem) | BV-NUT-THEM |
+| nút (+) chỉ chủ / QL (pages/Viec/tinhGiao.js hienNutThem) | BV-NUT-THEM |
 | vị từ xem ba mức (tinh.xemDuoc) | VS-XEM-QL-LUON |
 | danh sách lọc theo quyền xem (giaoViec.danhSach) | BV-XEM-LOC |
 | ảnh chỉ người xem được (giaoViec.docAnh) | BV-ANH-QUYEN |

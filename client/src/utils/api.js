@@ -586,7 +586,7 @@ export const viecApi = {
   caiDat: () => api.get('/viec/cai-dat'),
   luuCaiDat: (caiDat, pin) => api.put('/viec/cai-dat', { cai_dat: caiDat, pin }),
   soIn: (loc) => api.get(`/viec/so-in?${new URLSearchParams(loc)}`),   // { gift_id } | { phone } | { tu, den }
-  // GIAO-VIEC-1: giao việc — `ca` = thamCa() của pages/Viec/giaoViec.js ('?ca=…&ca_ngay=…' | ''); quyền xem lọc ở máy chủ
+  // GIAO-VIEC-1: giao việc — `ca` = thamCa() của pages/Viec/tinhGiao.js ('?ca=…&ca_ngay=…' | ''); quyền xem lọc ở máy chủ
   tomTatCa: (ca = '') => api.get(`/viec/tom-tat${ca}`),
   giao: (ca = '') => api.get(`/viec/giao${ca}`),
   nguoiNhan: () => api.get('/viec/giao/nguoi'),
