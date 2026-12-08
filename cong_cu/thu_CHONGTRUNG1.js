@@ -43,6 +43,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten} chạy được (không ném lỗi)`, false, e.message); } };
 const ma = () => crypto.randomBytes(12).toString('hex');   // 24 ký tự hợp mẫu
 const PIN = '2468';
+const ngu = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 async function main() {
   imLang();
@@ -274,6 +275,7 @@ async function main() {
     F.goi.push({ u, method: o.method || 'GET', body: o.body });
     if (F.truoc > 0) { F.truoc--; throw new TypeError('Failed to fetch'); }
     const g = F.gia.shift();
+    if (g && g.treo) return new Promise(() => {});
     if (g) return new Response(JSON.stringify(g.than), { status: g.status, headers: { 'content-type': 'application/json' } });
     const r = await fetchThat(`http://127.0.0.1:${cong}${u}`, o);
     if (F.sau > 0) { F.sau--; await r.text(); throw new TypeError('Failed to fetch'); }
@@ -350,6 +352,16 @@ async function main() {
     r = await goiApi(() => W.topup(nap(s)));
     k('Q9 mã đang "chưa rõ" gặp 409 KHOA_GUI_DA_DUNG → bỏ mã, lần sau mã MỚI (không kẹt mãi)', q9a && q9b === q9a && maCua(0) && maCua(0) !== q9a && !r.loi,
       `${q9a} / ${q9b} / ${maCua(0)} · ${r.loi?.code || ''}`);
+    s = '0902000410';
+    F.goi = []; F.gia = [{ treo: true }];
+    W.topup(nap(s)).catch(() => {});   // lần 1 còn đang gửi (không bao giờ trả) thì tải lại trang
+    await ngu(50);
+    const q10a = maCua(0);
+    W = napApi().walletsApi;
+    r = await goiApi(() => { F.gia = [{ status: 400, than: { error: 'PIN sai', code: 'PIN_CHU_QUAN_SAI' } }]; return W.topup(nap(s)); });
+    const q10b = maCua(0);
+    r = await goiApi(() => W.topup(nap(s)));
+    k('Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)', q10a && q10b === q10a && maCua(0) === q10a, `${q10a} / ${q10b} / ${maCua(0)}`);
     // Q1 màn Đơn hàng: soi mã ĐÃ BIÊN DỊCH (esbuild bỏ chú thích — chú thích không làm ca xanh oan). Mỗi chỗ nhắc "/damages" xét tới dấu ; kế tiếp.
     const bd = (await esbuild.transform(fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8'), { loader: 'jsx', jsx: 'automatic' })).code;
     const quanh = [...bd.matchAll(/\/damages["'`]/g)].map((x) => bd.slice(Math.max(0, x.index - 40), bd.indexOf(';', x.index)));

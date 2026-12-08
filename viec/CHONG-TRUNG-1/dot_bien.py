@@ -41,13 +41,23 @@ DOT_BIEN = [
   ('VS-MAU-DAI', [(CT, '{8,64}$/;', '{8,65}$/;', 1)], r'✗ X8 mã 7'),
   ('VS-MAU-HEP', [(CT, '{8,64}$/;', '{9,63}$/;', 1)], r'✗ X8 mã 8 và 64'),
   ('BV-MAU', [(CT, "  if (!(typeof ma === 'string' && MAU_MA_GUI.test(ma))) return LOI_MA_SAI;\n", '', 1)], r'✗ X8 mã 7'),
+  # soát lần 1 (lỗi 4): đột biến kế hoạch đã hẹn — ghi mã SAU commit, ngoài giao dịch tiền (khuôn người soát dựng)
+  ('VS-GHI-SAU-COMMIT', [(CT, """      await tx.run('INSERT INTO pos_chong_trung (ma, duong, nguoi, than, ket_qua, tao_luc) VALUES (?, ?, ?, ?, ?, ?)',
+        [ma, duong, nguoi, theo.than, JSON.stringify(kq.body), luc]);
+      return kq;
+    });""", """      return { ...kq, _g: [ma, duong, nguoi, theo.than, JSON.stringify(kq.body), luc] };
+    }).then(async (kq) => { if (kq._g) { const g = kq._g; delete kq._g; await require('../database').run('INSERT INTO pos_chong_trung (ma, duong, nguoi, than, ket_qua, tao_luc) VALUES (?, ?, ?, ?, ?, ?)', g); } return kq; });""", 1)], r'✗ X5 nạp'),
   ('BV-070-KHOA-CHINH', [(NC, '    ma TEXT PRIMARY KEY,', '    ma TEXT,', 1)], r'✗ X5 nạp'),
   # ── quầy: api.js + màn Đơn hàng ──
   ('BV-QUAY-GAN-MA', [(API, "topup: (data) => api.ghiTien('/wallets/topup', data),", "topup: (data) => api.post('/wallets/topup', data),", 1)], r'✗ Q1 walletsApi'),
-  ('VS-QUAY-MA-MOI', [(API, '    const ma = ds[vt] || maGhiMoi();', '    const ma = maGhiMoi();', 1)], r'✗ Q2'),
-  ('VS-QUAY-GIU-SAU-THANH-CONG', [(API, '      bo();\n      return kq;', '      return kq;', 1)], r'✗ Q3 lần 1 thành công'),
-  ('VS-QUAY-GIU-SAU-400', [(API, '      if (err.status >= 400 && err.status < 500) bo();\n', '', 1)], r'✗ Q3 lần 1 lỗi 400'),
-  ('VS-QUAY-BO-KHI-MAT-MANG', [(API, '      if (err.status >= 400 && err.status < 500) bo();\n', '      bo();\n', 1)], r'✗ Q2'),
+  ('VS-QUAY-MA-MOI', [(API, '    const ma = cu?.ma || maGhiMoi();', '    const ma = maGhiMoi();', 1)], r'✗ Q2'),
+  ('VS-QUAY-GIU-SAU-THANH-CONG', [(API, '      dat(null);\n      return kq;', '      return kq;', 1)], r'✗ Q3 lần 1 thành công'),
+  ('VS-QUAY-GIU-SAU-400', [(API, " || (!cu?.chuaRo && err.status >= 400 && err.status < 500);", ";", 1)], r'✗ Q3 lần 1 lỗi 400'),
+  ('VS-QUAY-BO-KHI-MAT-MANG', [(API, "const ro = err.code === 'KHOA_GUI_DA_DUNG' ||", "const ro = true ||", 1)], r'✗ Q2'),
+  # vòng sửa 1 (soát lần 1, lỗi 1) — đưa ĐÚNG lỗi cũ trở lại: 4xx của lần bấm lại làm mất mã
+  ('VS-QUAY-BO-4XX-KHI-CHUA-RO', [(API, '(!cu?.chuaRo && err.status >= 400', '(err.status >= 400', 1)], r'✗ Q(7|8)'),
+  ('VS-QUAY-KHONG-BO-DA-DUNG', [(API, "const ro = err.code === 'KHOA_GUI_DA_DUNG' || (", "const ro = (", 1)], r'✗ Q9'),
+  ('VS-QUAY-CHUA-RO-SAU-GUI', [(API, '    dat({ ma, chuaRo: true });   //', '    dat({ ma, chuaRo: !!cu?.chuaRo });   //', 1)], r'✗ Q10'),
   ('VS-QUAY-LUU-PIN', [(API, "(k === 'pin' ? undefined : v)", '(v)', 1)], r'✗ Q4 sessionStorage'),
   ('VS-QUAY-CHI-BO-NHO', [(API, "const KHOA_MA_GHI = 'pos_ma_ghi_tien';", "const KHOA_MA_GHI = 'pos_ma_ghi_tien'; let boNho = {};", 1),
                          (API, "try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; }", "try { return boNho; }", 1),
