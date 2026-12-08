@@ -16,7 +16,7 @@
 | Ảnh nguyên liệu — đầu thẻ | Kho/TheNguyenLieu.jsx `AnhNho` (56 px) | không | bấm → hộp xem (Tải ảnh về từ data URL) |
 | Ảnh nguyên liệu — khối sửa ảnh | Kho/AnhNguyenLieu.jsx `KhoiAnh` | không | bấm → hộp xem; thêm nút Tải ảnh về (ảnh đã lưu) |
 | Ảnh nguyên liệu — danh sách Nguyên liệu / Tồn kho | Kho/NguyenLieu.jsx · TonKho.jsx `AnhNho` 36 px | — | GIỮ: bấm cả thẻ = mở thẻ nguyên liệu (xem to ở đầu thẻ). Đổi thành xem ảnh sẽ cướp cú bấm mở thẻ. |
-| Ảnh món — lưới Kho › Món | Kho/DanhSachMon.jsx `AnhMon` | — | GIỮ: bấm thẻ = mở màn sửa món (xem to ở đó). |
+| Ảnh món — lưới Kho › Món | Kho/DanhSachMon.jsx `AnhMon` | — | GIỮ: bấm thẻ = mở màn món (xem to ở đó: có quyền "Sửa món, giá" → AnhMonSua; không quyền → AnhMonXem, từ vòng sửa 4 — soát vòng 4 bắt trước đó người không quyền KHÔNG có ảnh nào trong màn món). |
 | Ảnh hoá đơn phiếu kho | Kho/XemPhieu.jsx `AnhHoaDon` | xem to riêng `.kho-anh-to` | khuôn chung + nút Tải ảnh về dưới mỗi ảnh; bỏ `.kho-anh-to` (kho.css) |
 | Ảnh chụp lúc nhận hàng | Kho/NhanHang.jsx | — | KHÔNG có ảnh hiện ra (chỉ dòng "≈ n KB", ảnh chưa gửi) → không có gì để xem |
 | Logo quán | InvoiceSettings.jsx (`.logo-preview`, data URL) | không | bấm → hộp xem; thêm nút Tải ảnh về |
@@ -26,7 +26,7 @@
 | Cột bảng tick nhu cầu | CaiDat/NhuCau.jsx `BieuTuongNhuCau` 18 px ở đầu cột | — | GIỮ: biểu tượng nhận cột, ảnh đã xem / tải ở bảng ảnh của dòng (soát vòng 1 nêu) |
 | Ảnh khác `<img>` | TheQr, Layout, InvoicePreview, ManKhach/TrangRanh, Login | — | không phải ô ảnh quản lý (QR, logo đầu trang, xem trước hoá đơn, màn khách) — A5 |
 
-## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — sau vòng sửa 3: 62 đột biến · BẮT 62 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 129 · 0)
+## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — sau vòng sửa 4: 65 đột biến · BẮT 65 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 133 · 0)
 | Chỗ vá | Đột biến |
 |---|---|
 | utils/anh.js — tải về (data URL giải mã tại chỗ, blob: không tải, cần layTep, không canvas) | VS-DATA-QUA-LAYTEP · VS-DATA-SAI-KIEU · VS-TAI-CA-BLOB · BV-TAI-KHONG-CAN-LAYTEP · VS-NEN-LAI-CANVAS |
@@ -35,6 +35,7 @@
 | BanHang/AnhMon.jsx — OAnhThe / OAnhCoDinh | BV-ANH-THE-LA-LABEL · VS-NGUOI-KHAC-DOI-ANH · VS-CHI-CHU-TAI-VE · BV-THE-KHONG-TAI · VS-CHON-ANH-LUON-DOI · BV-CODINH-KHONG-LAYTEP |
 | 5 màn truyền layTep (HangThe, GoiNap, GiftCard, Settings quà, DanhSachMon nhóm + ô Tất cả) | BV-HANG-KHONG-LAYTEP · BV-NAP-KHONG-LAYTEP · BV-GIFT-KHONG-LAYTEP · BV-QUA-KHONG-LAYTEP · BV-NHOM-KHONG-LAYTEP · BV-O-TAT-CA-KHONG-LAYTEP |
 | Kho/SanPham.jsx — ảnh món | BV-MON-KHONG-XEM · VS-MON-XEM-KHONG-LAYTEP |
+| Kho/SanPham.jsx — ảnh món cho người KHÔNG quyền sửa (vòng sửa 4: AnhMonXem) | BV-MON-CHI-XEM-KHONG-ANH · VS-MON-CHI-XEM-KHONG-XEM · VS-MON-CHI-XEM-KHONG-TAI |
 | Kho/AnhNguyenLieu.jsx + TheNguyenLieu.jsx | BV-NHO-KHONG-XEM · VS-NHO-LUON-XEM · BV-KHOI-KHONG-TAI · BV-KHOI-KHONG-XEM · BV-DAU-THE-KHONG-XEM |
 | Kho/XemPhieu.jsx + kho.css — ảnh hoá đơn | VS-HD-SAI-ANH · BV-HD-KHONG-TAI · VS-HD-CON-LOP-RIENG |
 | CaiDat/NhuCau.jsx | BV-NC-KHONG-XEM · BV-NC-KHONG-TAI · VS-NC-O-DONG-THANH-XEM |
@@ -46,13 +47,16 @@
 
 ## Phát hiện
 - `boDau` (bỏ dấu) đã có 3 bản (Kho/chung.js:6, QuanLy/menu.js:95, CaiDat/NhuCau.jsx:19); utils/anh.js thêm `khongDau` một dòng (không nhập ngược pages/Kho/chung.js từ utils — kéo Kho/chung vào mọi bài dựng AnhMon). Đề xuất việc dọn: dời `boDau` lên `client/src/utils/` một chỗ.
-- `layTep={api.taiTep}` truyền hàm rời đối tượng `api` (9 chỗ). Chạy đúng vì `taiTep` (utils/api.js:289) không dùng `this`; ai thêm `this.` vào taiTep sẽ hỏng âm thầm (bài thử dùng api giả). Đề xuất khi CHONG-TRUNG-1 xong: `anhTheApi.taiTep` hoặc bind trong api.js.
+- `layTep={api.taiTep}` truyền hàm rời đối tượng `api` (đếm lại sau vòng sửa 4: `grep -rn "layTep={api.taiTep}" client/src` = 13 chỗ + 2 chỗ `apiChung.taiTep` ở InvoiceSettings = 15; soát vòng 1 ghi 9). Chạy đúng vì `taiTep` (utils/api.js:289) không dùng `this`; ai thêm `this.` vào taiTep sẽ hỏng âm thầm (bài thử dùng api giả). Đề xuất khi CHONG-TRUNG-1 xong: `anhTheApi.taiTep` hoặc bind trong api.js.
 - SanPham.jsx `AnhMonSua` giữ nút "Tải ảnh về" viết tay của ANH-TAI-1 (trùng `NutTaiAnh`) — phiếu dặn sửa SanPham ít dòng nhất (QUAN-TT-1 cũng sửa). Dọn sau khi gộp.
 - `viec/ANH-TAI-1/dot_bien.py` neo chuỗi trong `Kho/chung.js` (tenTepAnh / luuAnhVe) — đã dời sang utils/anh.js nên bộ đột biến CŨ đó sẽ báo HỎNG nếu chạy lại (bài thu_ANHTAI1 vẫn xanh). Không sửa (ngoài Phạm vi việc).
 - `cong_cu/thu_DTDINH1.js` tên ca A2b còn nhắc `.kho-anh-to` (chỉ là chữ trong tên ca; bài đếm lớp phủ theo CSS thật, vẫn xanh). Không sửa để khỏi thành "bài cũ sửa mà xanh trên gốc".
 - Kho mây mở ở dạng nông (`git rev-parse --is-shallow-repository` = true) → npm test lần 1 đỏ 3 bài so lịch sử (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2: "git lỗi" / "không đo được"). Đã `git fetch -q --unshallow origin viec/ANH-XEM-1` rồi chạy lại.
 - (soát vòng 3) InvoiceSettings.jsx khối `<style>` có `.btn { … padding: 0.5rem 1rem … }` không giới hạn phạm vi — khi màn In hoá đơn mở nó đè
   `.btn` cả app (có từ trước; nút Tải ảnh về kiểu nhỏ thành cỡ thường ở màn đó). Đề xuất việc dọn: đặt dưới lớp gốc của màn.
+- Ngân sách phiếu "~150 dòng code + ~250 dòng thử": thực tế (`git diff --shortstat 76694d9^ -- client/src` / `-- cong_cu`) 173 + / 56 − dòng mã và
+  608 + dòng thử. Lý do vượt phần thử: 4 vòng soát thêm mục D đo thật bằng Chromium (D1 ×9, D2, D3, D4 ×2 + chuyển cây → HTML, portal, CHƯA KIỂM)
+  và ca ảnh món người chỉ xem — mỗi ca đều có đột biến bắt (62 → 65). Ghi để chủ quán biết, không cắt ca (soát vòng 4 nêu, lỗi 4).
 - (soát vòng 3) Hộp xem `role="dialog"` chưa chuyển tiêu điểm vào hộp / chưa `aria-modal`; trang phía sau vẫn cuộn khi hộp mở (giống `.kho-anh-to` cũ).
   Phiếu không đòi — để việc sau nếu chủ quán cần.
 
@@ -404,3 +408,138 @@ BÀI HỌC:
   BV-LOGO-KHONG-GAP-1280 → `✗ D4 [1280px] … [false,true,true,true]`.
 - Kiểm sau vòng sửa 3 (cây = b95fce95): `npm test -- --day-du` → `ĐẾM (không đoán): PASS 210 · FAIL 0 · CẢNH BÁO 1` (cảnh báo có từ trước:
   packages.js:196); `--so-ca 76694d9` → ANHXEM1 129 · DONHOP1 45.
+
+## Soát độc lập — vòng 4 (/ra-soat sau vòng sửa 3, agent độc lập, nguyên văn)
+```
+Tóm lại: phần mã chạy cho quầy vẫn đúng. Mình chạy lại thì bài thử ra 129 đạt · 0 hỏng, cả 62 đột biến đều bị bắt (đối chứng 129 · 0), và chạy bài thử mới trên mã cũ 90ab72d9 cũng ra đúng 121 · 8 như hồ sơ ghi. Vẫn KHÔNG ĐẠT vì còn 1 chỗ thiếu ở ảnh món và 3 lỗi hồ sơ / chú thích. Cả bốn đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ra ngoài Phạm vi, không đụng file Cấm. Đây là lần soát sau vòng sửa 3, nên theo LUAT_XAY_APP §6.5 phiên chính tự làm vòng sửa 4 rồi dừng, không gọi soát nữa.
+
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ)
+
+LỖI TÌM ĐƯỢC:
+1. Ảnh món: người không có quyền "Sửa món, giá" thấy ảnh nhỏ mà không xem to, không tải được.
+   - Chỗ: client/src/pages/Kho/SanPham.jsx:239 (cùng SanPham.jsx:146 và Kho/DanhSachMon.jsx:170).
+   - Chuyện gì:
+     - Quản lý vào được Kho › Món & công thức: `quanLy` ở Kho/index.jsx:70; tab 'sp' ở :170.
+     - Quyền sửa món tách riêng: `duocSua = hasPermission('sua_mon_gia')` ở SanPham.jsx:131. Quyền này cài theo vai trò (server/nang_cap/069_tach_quyen.js:11).
+     - Lưới món vẫn hiện ảnh 36 px cho mọi người (DanhSachMon.jsx:170). Nhưng mở món thì `{duocSua && (sp ? <AnhMonSua …/> : …)}` (SanPham.jsx:239) không vẽ ảnh nào.
+     - Hậu quả: người này không có chỗ nào để xem to hay tải ảnh món.
+   - Trái với: A2 "bấm ảnh nhỏ = xem to ở MỌI chỗ" và A4 "ai xem được ảnh đó thì tải được".
+   - Hồ sơ ghi sai cho vai trò này: trang_thai.md:19 "GIỮ: bấm thẻ = mở màn sửa món (xem to ở đó)" và ke_hoach.md:28 "(xem to ở trong thẻ)".
+   - Có từ trước (ANH-TAI-1 cũng chỉ cho người sửa), máy chủ trả ảnh công khai (products.js:492). Hiện ảnh chỉ để xem không đổi quyền sửa.
+   - Khuôn: K4 + K1. NHẸ.
+   - Cách vá gọn: khi `!duocSua && sp?.anh` thì vẽ `<BamXemAnh anh={sp.anh} … layTep={api.taiTep}><img …/></BamXemAnh><NutTaiAnh … nho />`, thêm một ca thử và một đột biến.
+   - Nếu chat coi chỗ này là ngoài phiếu: ghi Phát hiện và sửa hai câu trong bảng rà.
+2. cong_cu/thu_ANHXEM1.js:17-18 — chú thích đầu tệp đã cũ.
+   - Đầu tệp vẫn ghi "Mục D (vòng sửa 1–2) … CSS thật (index.css, kho.css, dòng .logo-* / .btn-remove-logo của InvoiceSettings)".
+   - Sau vòng sửa 3, bài nạp NGUYÊN khối `<style>` có `.logo-upload` (:479-484) và dùng cho D1 logo / D4 (:492, :536).
+   - Vòng sửa 3 sửa tiêu đề mục D (:453) mà không grep câu cùng nghĩa ở đầu tệp. Đây là ngược lại đúng lỗi 2 của soát vòng 3: lần đó đầu tệp đúng, tiêu đề sai.
+   - Khuôn: K1 (chú thích là khẳng định — TU-CHAY-6) + K4 (sửa một câu thì grep cả file). NHẸ.
+3. viec/ANH-XEM-1/trang_thai.md:49 — Phát hiện ghi "`layTep={api.taiTep}` … (9 chỗ)".
+   - grep client/src ra 11 chỗ `layTep={api.taiTep}`, cộng 2 chỗ `apiChung.taiTep` ở InvoiceSettings = 13.
+   - Số 9 là số của soát vòng 1, chưa cập nhật.
+   - Khuôn: K1. NHẸ.
+4. cong_cu/thu_ANHXEM1.js — bài thử dài 587 dòng, phiếu cho ~250 dòng thử (`git diff --shortstat … -- cong_cu` = 589 dòng thêm).
+   - Không có dòng Phát hiện / lý do nào trong trang_thai.md hay ke_hoach.md (ke_hoach.md:29 chỉ nói về ngân sách code).
+   - Khuôn: tiêu chí đơn giản / K6. NHẸ.
+
+NGHI NGỜ:
+- client/src/pages/BanHang/AnhMon.jsx:107: `aria-label={`Đổi ảnh ${ten}`}` đè chữ đang hiện. Khi nút hiện "Chọn ảnh" hay "Đang lưu…", trình đọc màn hình vẫn đọc "Đổi ảnh". Chỉ là khả năng tiếp cận.
+- client/src/utils/anh.js:62 `DUOI_ANH` chỉ có jpeg / webp / png, nên ảnh gif hay svg tải về mang đuôi .jpg (có từ ANH-TAI-1).
+  - Logo cũ lưu dạng data URL không base64: nút "Tải ảnh về" vẫn hiện (taiDuoc, :87), bấm vào thì báo lỗi "Ảnh không đọc được" (:79).
+  - Logo mới qua taiLogo luôn là base64 (utils/thuNhoAnh.js:42), nên chỉ gặp với dữ liệu cũ.
+- D2 chỉ đo hàng gói nạp. Ô ảnh quà nằm trong ô bảng (`<td>`, Settings.jsx:1586-1588) với 3 nút, `.at-o` rộng tối đa 150 px. Chưa đo bảng quà ở màn 390 px có bị tràn ngang không.
+
+TRẢ LỜI TỪNG MỤC:
+1. K3 — bài thử có giá trị không
+   - Mình chạy:
+     - HEAD: 129 · 0.
+     - Cây gốc 76694d9: sập (chưa có XemAnh.jsx / anh.js), khớp bang_chung_do.txt.
+     - Cây 90ab72d9 kèm bài hiện tại: 121 · 8 (X6, X2c, D1 844×390 ×3, D3, D4 390, D4 1280), khớp bang_chung_do.txt từng dòng.
+     - Không có Chromium: "⚠ CHƯA KIỂM" · 116 · 0.
+     - Đột biến: 62/62 BẮT, đối chứng 129 · 0 (`--liet-ke` = 62, bảng trang_thai có 62 tên).
+   - D4 [1280px] nay đỏ trên bản chưa vá, nên lỗi xanh oan của soát vòng 3 đã hết.
+   - Ngữ cảnh CSS của mục D:
+     - Hoá đơn, ô thẻ, hàng gift dựng từ cây component thật.
+     - Logo là DOM chép tay, ghi đúng ở tiêu đề :453 và :530, nhưng đầu tệp ghi sai (lỗi 2).
+     - CSS logo là nguyên khối `<style>`, đặt sau index.css (:479-484).
+   - Không tìm thêm ca xanh oan nào.
+   - BV-LOGO-KHONG-GAP-1280 (dot_bien.py:99) thay đúng y chuỗi như BV-LOGO-KHONG-GAP (:97), chỉ khác mẫu dòng đỏ — chấp nhận được.
+2. K4 — đường song song
+   - grep client/src:
+     - `<OAnhThe` / `<OAnhCoDinh`: 8 chỗ, đều có layTep.
+     - `<AnhNho`: 3 chỗ; NguyenLieu.jsx:71 và TonKho.jsx:72 cố ý không có xem.
+     - `<KhoiAnh`: 2 chỗ. `<BamXemAnh` / `<NutTaiAnh`: đủ ở NhuCau, InvoiceSettings, XemPhieu, SanPham, AnhNguyenLieu.
+     - `type="file"`: 10 chỗ, `<img`: 18 chỗ. Phần màn quản lý đã xử lý.
+     - `backgroundImage`: không có. ManKhach loại 'anh' chưa có chỗ lưu ảnh (ManKhach.jsx:13).
+   - Sót: ảnh món với người không có quyền sửa (lỗi 1).
+   - Phím Esc chỉ một chỗ nghe (XemAnh.jsx:29).
+3. K5 — chặn nhầm
+   - Không thấy luồng hợp lệ nào bị đổi oan.
+   - Bài cũ mình chạy lại: thu_ANHTHE1 187 · 0, thu_ANHTAI1 21 · 0, thu_ANHAPP1 88 · 0.
+   - HangThe không có onClick ở khối cha bọc ô ảnh (HangThe.jsx:130, :138).
+   - `api.taiTep` không gửi token (api.js:102-109, :289-294), nhưng mọi đường ảnh thẻ / nhu cầu / món đều là GET công khai (server/utils/anhThe.js:69, products.js:492, :518).
+4. K1 — khẳng định không căn cứ
+   - Sai: lỗi 2, lỗi 3, và trang_thai.md:19 / ke_hoach.md:28 (trong lỗi 1).
+   - Đối chiếu đúng:
+     - 121 · 8, 129 · 0, 116 · 0, 62 đột biến.
+     - ke_hoach.md:8 / :34 ghi z-index 9995, khớp index.css.
+     - Đếm vòng trong trang_thai đúng.
+5. Đường tiền (P3/P4)
+   - `git diff 76694d9^ HEAD -- server client/src/utils/api.js ban_mau_pos client/src/pages/BanHang/BanHangMoi.jsx app_kh HOP_DONG_API_KH.md TIEN_DO_POS.json` ra rỗng.
+   - Mọi tệp đổi đều trong Phạm vi.
+6. P1 — client/dist/
+   - Commit src cuối a876914e, commit dist sau đó ca08e9cf.
+   - Mình build ra thư mục nháp (/tmp/claude-0/s/785004259663/scratchpad/dist4): ra index-Dr4lx62p.js và index-qXKzLFqO.css, trùng đúng tên băm mà client/dist/index.html đang trỏ, nên dist khớp src.
+   - Cây làm việc sạch.
+7. Nghiệm thu: xem dòng NGHIỆM THU dưới.
+8. Đơn giản
+   - Bài thử vượt ngân sách mà không ghi lý do (lỗi 4).
+   - Hai đột biến logo dùng cùng một phép thay (dot_bien.py:97, :99): gộp được thành một đột biến đòi đủ cả hai dòng D4.
+   - Các chỗ đã ghi Phát hiện:
+     - SanPham.jsx:107-110, :121 có nút tải viết tay trùng NutTaiAnh.
+     - utils/anh.js:63 `khongDau` là bản bỏ dấu thứ 4.
+     - XemAnh.jsx:19 có `if (e)` thừa.
+
+NGHIỆM THU: 4/7 mục có bằng chứng · mục thiếu: A2, A4 (cùng một nhánh: ảnh món với người không có quyền sửa món — lỗi 1); A7 chưa làm (thử tay của chủ quán, không tính lỗi máy)
+- A1 CÓ: X1a–f, X3a–i, X4a–g, X5a–c, X6, D1 ×9, D3.
+- A2 THIẾU một nhánh (lỗi 1). Phần còn lại có: O1–O2 ×6 loại, O9, M1 ×6, M3, M6–M8, M11, M13–M14, M17, M19, N1–N3.
+- A3 CÓ: O1–O8 ×6 loại.
+- A4 THIẾU một nhánh (lỗi 1). Phần còn lại có: O5–O6, M2, M4, M9, M12, M15–M16, M20, N2, D4.
+- A5 CÓ: N4–N6, M10, M18, và diff rỗng ở mục 5.
+- A6 CÓ:
+  - Đỏ trên gốc, 62/62 đột biến, `npm test --day-du` (cây b95fce95), dist khớp src.
+  - `cong.js chay` phiên chính chạy sau cùng, theo dặn không tính.
+- A7: chưa làm.
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test --day-du` (theo dặn không chạy lại), `cong.js chay`, DONHOP1 D11 trên HEAD (cần máy chủ + Chromium).
+- Cổng GitHub Actions thật.
+- Safari / iOS: tải bằng `<a download>`, dvh, portal.
+- React thật trong trình duyệt: mình chỉ đọc mã, chạy bài thử với React giả và đo Chromium.
+- Bảng quà ở màn 390 px.
+
+BÀI HỌC:
+- KHOÁ (K1/K4): bảng rà K4 mà ghi "GIỮ … (xem / làm ở chỗ khác)" thì phải đọc điều kiện vẽ của chỗ khác đó theo TỪNG vai trò (`duocSua &&`, `laChu &&`). Một câu "xem to ở đó" phủ cho mọi vai trò mà nhánh vẽ lại có cổng quyền là đường song song bị bỏ sót.
+- NGUYÊN TẮC (K4, lặp lần 2 trong cùng việc): sửa một câu mô tả cách kiểm ở MỘT chỗ (tiêu đề mục) thì grep cả bài thử tìm câu cùng nghĩa (đầu tệp, chú thích ca), theo hai chiều. Soát vòng 3 bắt tiêu đề sai đầu tệp đúng, vòng này bắt ngược lại.
+- NGUYÊN TẮC: một con số trích trong Phát hiện ("9 chỗ") phải đo lại sau mỗi vòng sửa, như số ca và số đột biến (đã có trong Bổ sung 11.11 K1, nhưng mới áp cho số ca / đột biến).
+```
+
+## Vòng sửa 4 (LUAT_XAY_APP §6.5: hết 3 vòng sửa, lần soát cuối chỉ còn lỗi NHẸ → sửa đúng các lỗi soát vòng 4 nêu, không gọi soát nữa)
+- Lỗi 1 (ảnh món, người không quyền "Sửa món, giá"): SanPham.jsx thêm `AnhMonXem` (ảnh 72 px bọc BamXemAnh + NutTaiAnh, KHÔNG ô chọn tệp / Đổi / Xoá);
+  SuaMon: `{duocSua ? (sp ? <AnhMonSua …/> : <AnhMonMoi …/>) : sp?.anh && <AnhMonXem sp={sp} />}`. Không đổi quyền: ảnh món là GET công khai
+  (products.js — soát vòng 4 dẫn :492), lưới món đã hiện ảnh cho người này. Bài thử: M21 (có AnhMonXem — dựng thật; bản chưa có → undefined, không sập),
+  M22 (bấm → hộp đúng ảnh, không ô tệp / Đổi / Xoá), M23 (đúng một nút Tải → api.taiTep(ảnh), tra-hoa-cuc.webp), N7 (mẫu nguồn — SuaMon quá lớn để dựng:
+  nhánh quyền ở chỗ gọi). Trên src TRƯỚC vòng sửa 4 (`--cay-goc HEAD --het`, HEAD = e4fc94d7): `✗ M21 … — undefined` · `✗ N7 …` → 129 đạt · 2 hỏng.
+  Đột biến: BV-MON-CHI-XEM-KHONG-ANH (→ N7) · VS-MON-CHI-XEM-KHONG-XEM (→ M22) · VS-MON-CHI-XEM-KHONG-TAI (→ M23); VS-MON-XEM-KHONG-LAYTEP neo lại
+  (`…layTep={api.taiTep}><span` — chuỗi cũ khớp 2 lần sau khi thêm AnhMonXem, báo HỎNG) → 65 đột biến · BẮT 65, đối chứng 133 · 0.
+  Bảng rà K4 dòng "Ảnh món — lưới" và ke_hoach.md dòng 28 sửa theo.
+- Lỗi 2: đầu thu_ANHXEM1 ghi đúng cách đo mục D (logo = DOM chép, CSS logo = NGUYÊN khối <style>); grep "dòng .logo" / "CSS thật" cả tệp: tiêu đề mục D,
+  chú thích D4 và đầu tệp nay cùng một nghĩa.
+- Lỗi 3: Phát hiện `layTep` đếm lại (13 + 2 = 15 chỗ, có 2 chỗ mới của AnhMonXem).
+- Lỗi 4: ghi lý do vượt ngân sách dòng thử ở Phát hiện (608 + dòng thử; 173 + / 56 − dòng mã).
+- Không làm (nghi ngờ, không phải lỗi): aria-label "Đổi ảnh" cố định ở OAnhThe; đuôi .jpg cho gif / svg và logo cũ dạng data URL không base64 (có từ trước);
+  bảng quà ở 390 px chưa đo — thêm vào CHƯA KIỂM.
+- Sự cố: lỡ tạo tệp rỗng `viec/ANH-XEM-1/ke_hoach.md.kiem` (tệp chưa theo dõi, KHÔNG commit); người gác RM-NHAP chặn xoá ngoài nháp — làm theo,
+  không lách. Nhờ chủ quán / chat xoá tay. Cổng `cong.js` dựng cây từ commit (`git archive`) nên không ảnh hưởng.
+- Số ca sau vòng sửa 4 (`--so-ca 76694d9`): ANHXEM1 133 · DONHOP1 45 (bang_chung_do.txt).
+SOÁT LẦN CUỐI: chat soát thay
