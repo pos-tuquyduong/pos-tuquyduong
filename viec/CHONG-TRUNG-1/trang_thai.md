@@ -113,6 +113,7 @@ BÀI HỌC:
 - **Lỗi 4 (đã sửa):** thêm đột biến `VS-GHI-SAU-COMMIT` (ghi mã sau commit, ngoài giao dịch — khuôn người soát) → BẮT ở X5.
 - **Nghi ngờ Q1 (đã sửa):** ca Q1 Orders.jsx nay soi mã ĐÃ BIÊN DỊCH bằng esbuild (chú thích bị bỏ) và xét mọi chỗ nhắc `/damages` tới dấu `;` kế tiếp.
 - **Lỗi 2: CHƯA sửa — cần chủ quán chọn** (mục Câu hỏi bên dưới).
+- `npm test -- --day-du` trên HEAD 65834eff (dist đã build lại): PASS 210 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196), thoát 0.
 - Bài thử: 44 đạt · 0 hỏng; trên gốc 409597c8: 14 đạt · 26 hỏng; trên c895d886: 41 đạt · 3 hỏng (Q7, Q8, Q10). Chi tiết `bang_chung_do.txt`.
 - Đột biến: ĐỐI CHỨNG XANH 44 đạt · 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0. Thêm vào bảng "chỗ vá → đột biến":
   | api.js giữ mã khi lần trước chưa rõ (vòng 1) | VS-QUAY-BO-4XX-KHI-CHUA-RO (đưa ĐÚNG lỗi cũ trở lại) · VS-QUAY-CHUA-RO-SAU-GUI |
