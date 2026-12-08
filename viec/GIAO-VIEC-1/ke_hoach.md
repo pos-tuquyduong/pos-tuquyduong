@@ -22,7 +22,8 @@ xongViec 80–89, moLai 92–98), `server/nang_cap/033_viec_kho.js`, `067_viec_d
   có tên `GIU_ANH_NGAY`, `GIU_DONG_THANG` ở `server/viec/tinh.js`, hiện (chỉ đọc) ở Cài đặt việc. Chạy trong GET danh sách + tóm tắt (tóm tắt: một lần / ngày / máy chủ).
 - Sao lưu: kho_viec_mau, kho_viec, pos_viec_cai_dat ĐÃ có trong `BACKUP_TABLES` (cột mới tự theo vì xuất `SELECT *`); `kho_anh_viec` vào `BANG_KHONG_XUAT_EXCEL`
   (Đề xuất B: không sao lưu ảnh việc — như ảnh thẻ).
-- Nhắc trước hạn N phút: khoá `pos_settings.viec_nhac_phut` (mặc định 15, đọc phòng thủ 1–240), lưu ở Cài đặt việc như dòng âm thanh (PUT /settings).
+- Nhắc trước hạn N phút: loại MỚI `giao_viec` trong `pos_viec_cai_dat` (`tinh.LOAI`): `het_han_phut` = số phút nhắc (mặc định 15), `im_ngoai_gio` = im ngoài giờ
+  (mặc định bật), tiếng = `viec_moi` có sẵn. Lưu qua `PUT /viec/cai-dat` — CHỈ chủ quán + PIN (không qua PUT /settings mà quản lý ghi được — lý do bảng riêng ở 067).
 
 ## 2. Máy chủ — `server/viec/giaoViec.js` (đọc / ghi giao việc) + phép thuần ở `tinh.js` + route ở `duong.js`
 
@@ -79,3 +80,15 @@ có tờ giao + lọc + nhóm trong một màn; không tách nhỏ hơn được
 
 Đột biến `viec/GIAO-VIEC-1/dot_bien.py` (VS- + BV- mỗi vế): bỏ checkRole tạo, nới xemDuoc (manager luôn thấy), bỏ cổng ảnh, bỏ `xong_luc IS NULL`, kiểm lại tự duyệt, quá hạn `>=`,
 dọn ảnh `<` thay `<=`, bỏ lọc thu_lap, bỏ chặn đường Kho, coTieng bỏ cờ máy chung, nhacCua bỏ so người.
+
+## 6. Soát kế hoạch (agent chỉ đọc) — đã sửa theo
+- Nhắc phút: chuyển từ pos_settings sang loại `giao_viec` của Cài đặt việc (chỉ chủ quán + PIN) — mục 1.
+- Đường song song sót: `/kho/viec-mau` (GET / PUT / DELETE / lên / xuống — `kho/viec.js dsMau, suaMau, xoaMau, doiThuTu`) và màn CaiDatKho liệt kê mọi mẫu →
+  quản lý đọc được tên mẫu "Riêng người làm". Sửa: bốn hàm chỉ đụng mẫu `nguoi_giao IS NULL`; mẫu giao sửa / ngừng ở mục Việc (`DELETE /viec/giao/:id/lap` —
+  người giao / chủ quán). Ca: QL gọi GET /kho/viec-mau không thấy mẫu giao; PUT / DELETE mẫu giao qua Kho → 404.
+- sinhViec: bản lặp giao sinh trước không được chặn việc Kho của ngày (guard thêm `nguoi_giao IS NULL`) — ca riêng (sinh giao trước rồi mở Kho → việc Kho vẫn có).
+- Sao lưu: agent cho rằng BANG_KHONG_XUAT_EXCEL không ai dùng — SAI: `cong_cu/thu_SAOLUU2.js` D2c đọc nó (bảng mới phải ở một trong hai danh sách). Thêm
+  `kho_anh_viec` vào đó + sửa ĐÚNG dòng danh sách của 5 bài so bằng (thu_NHUCAU1, thu_KHOGON2, thu_ANHTHE1, thu_ANHAPP1, thu_ANHMON1 — LUAT §6.7, vẫn so BẰNG).
+- Khôi phục sao lưu cũ đè `co_anh` mà không có ảnh → GET ảnh trả 404 "ảnh đã xoá" (an toàn, không tiền) — ghi Phát hiện.
+- Ca thêm: hạn cuoi_ca / ngay, ai_xem mặc định 'ql', giao sang / toi / tat_ca, im_giao ngoài giờ, mốc 12 tháng ngay trước / sau, chạy lại bước nâng cấp không đổi,
+  kho_anh_viec KHÔNG trong BACKUP_TABLES; lọc màn (locViec) Tôi giao / người / ca; đột biến INSERT OR IGNORE → INSERT.
