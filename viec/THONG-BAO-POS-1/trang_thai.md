@@ -29,10 +29,11 @@
 - `cong_cu/thu_NDAPI1.js` A2 khoá ĐÚNG số dòng thêm vào `index.js` (28 → 31, móc mới thêm 3 dòng): bài sửa THƯỜNG (§6.7, §6.9) — bản gốc
   của bài đỏ trên code mới, bản mới đỏ trên gốc (bằng chứng ở `bang_chung_do.txt`).
 
-## Đột biến (`viec/THONG-BAO-POS-1/dot_bien.py` — chép server/ + client/ ra thư mục tạm, chạy bài với --may-chu / --src) — BẢN HIỆN HÀNH (sau vòng sửa 2)
+## Đột biến (`viec/THONG-BAO-POS-1/dot_bien.py` — chép server/ + client/ ra thư mục tạm, chạy bài với --may-chu / --src) — BẢN HIỆN HÀNH (sau vòng sửa 4)
 | Chỗ vá | Đột biến |
 |---|---|
 | `duLieu.gianh` — INSERT OR IGNORE + changes === 1 (một tin / sự kiện) | BV-GIANH |
+| `duong.quetThat` — giành + xếp gửi TỪNG sự kiện (lệnh giành thứ k hỏng không làm mất sự kiện đã giành) | BV-GIANH-TUNG |
 | `duong.quetThat` — mọi câu ĐỌC (sự kiện, tomTat người duyệt) TRƯỚC khi giành (lỗi mạng không mất tin) | BV-DOC-TRUOC-GIANH |
 | `tinh.nhanDuoc` — Cần duyệt chỉ người có trong tomTat (không tới người xin) | BV-NGUOI-DUYET, VS-VAI-TRO-CHU |
 | `tinh.kiemLoaiTin` / `loaiDuoc` — nhân viên không bật Cần duyệt, loại sắp có không bật | VS-NV-CAN-DUYET, BV-SAP-CO, BV-LOAI-VAI-TRO |
@@ -56,14 +57,15 @@
 | `baoDienThoaiTinh.js` — hướng dẫn iPhone / iPad, loaiHien | BV-IPHONE-STANDALONE, VS-IPAD-CHAM, BV-LOAI-HIEN |
 | `Layout.jsx` / `BaoDienThoai.jsx` — nút mở hộp, Tắt = xoá + unsubscribe | BV-HOP-LAYOUT, BV-TAT-UNSUB |
 
-Tên đột biến (55): BV-DOC-TRUOC-GIANH BV-QUETLAI BV-HEN-RESET BV-DON-HUY VS-CHI-MUC-SQL-APP BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET
+Tên đột biến (56): BV-GIANH-TUNG BV-DOC-TRUOC-GIANH BV-QUETLAI BV-HEN-RESET BV-DON-HUY VS-CHI-MUC-SQL-APP BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET
 BV-LOAI-TIN BV-NGUOI-KHOA BV-PHIEU-KHO BV-DON-DANG-LAM VS-DON-CHUA-TRA VS-CUA-SO-16 VS-CUA-SO-14 BV-CUA-SO-PK BV-CUA-SO-APP BV-CHI-MUC-PK BV-CHI-MUC-APP
 VS-NOI-DUNG-MA VS-URL-DUYET BV-GO-MAY VS-GO-MOI-LOI VS-LOG-MAY BV-CHU-XOA BV-CHU-DS BV-CHUYEN-CHU BV-KIEM-ENDPOINT VS-TEN-MAY-41 BV-SAP-CO VS-TOI-DA-11
 BV-TOI-DA BV-LOAI-VAI-TRO BV-MOC-400 VS-MOC-GET BV-NHIP-TOMTAT BV-GIAN VS-GIAN-CHI-TOMTAT BV-HEN-BU VS-GIAN-14 BV-MOC-INDEX VS-MOC-SAU-ROUTE
 BV-DOC-WEBPUSH-CHUNG BV-SW-PUSH VS-SW-GOC VS-SW-TAG BV-SW-FOCUS BV-SW-NAV-LOI VS-LOI-MUON-KH BV-IPHONE-STANDALONE VS-IPAD-CHAM BV-LOAI-HIEN BV-HOP-LAYOUT
 BV-TAT-UNSUB
 
-Kết quả hiện hành (sau vòng sửa 2, bài 486d0f88, code 33554b27): đối chứng 86/0 · **55/55 BẮT** — chạy hai lần: máy rảnh (54/55 + HỎNG neo
+Kết quả hiện hành (sau vòng sửa 4, bài 6e3e4af3, code 255b5dbb): đối chứng 87/0 · **56/56 BẮT** (máy đang chạy việc khác song song).
+Vòng sửa 2 (bài 486d0f88, code 33554b27): đối chứng 86/0 · 55/55 BẮT — chạy hai lần: máy rảnh (54/55 + HỎNG neo
 BV-CUA-SO-PK sau khi câu SQL thành hằng → sửa neo → BẮT 1/1) và lần đủ 55/55 khi máy ĐANG chạy `npm test -- --day-du` song song (soát vòng 2 lỗi 3).
 Lịch sử: lượt 1 (bài 752c0e64) 39/40 — SỐNG VS-CUA-SO-14 (ca biên 14 phút đúng biên) → sửa bài 40de8ea5, VS-CUA-SO-21 đổi thành VS-CUA-SO-16 → 40/40.
 Vòng sửa 1: 50/50 (BV-NHIP bỏ — thay bằng BV-NHIP-TOMTAT và nhóm khoảng giãn).
@@ -421,3 +423,66 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): chú thích kiểu "lỗi mạng giữa chừng → chưa giành gì" là khẳng định. Phải liệt kê mọi lệnh ghi có thể hỏng sau lần ghi đầu, rồi mới được viết.
 - NGUYÊN TẮC (K3): giá trị khởi đầu của bộ điều phối (`lanQuet = -Infinity`) là hành vi. Khoá bằng ca chạy với khoảng giãn THẬT ngay sau khi nạp module.
 - NGUYÊN TẮC (K3): ca đếm "tin tới" sau một mốc trong luồng có hàng đợi phải chờ hàng đợi rỗng trước khi đặt mốc, nếu không tin trễ làm lẫn số (đầu ra BV-HEN-RESET "2 tin").
+
+## Vòng sửa 4 (theo soát vòng 3 — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ, không đụng tiền / điểm / ví, không lộ thông tin → chat soát thay)
+Soát vòng 3 nêu MỘT lỗi: `duong.quetThat` giành CẢ LÔ trong một vòng rồi mới xếp gửi. Nếu lệnh giành thứ k ≥ 2 hỏng (mạng Turso) thì các sự kiện
+1..k−1 đã giành mà không gửi → mất tin vĩnh viễn. Chú thích cũ "lỗi mạng giữa chừng → chưa giành gì" sai (K1).
+- Bài thử trước (commit 6e3e4af3): ca N14c `cong_cu/thu_THONGBAOPOS1.js:369`. Lô hai sự kiện (yc + app); trigger SQLite `thu_gianh_hong`
+  (`RAISE(ABORT)` trên lệnh giành sự kiện app, :375) làm lệnh giành THỨ HAI hỏng một lần, gỡ ở :379 → sự kiện đã giành vẫn phải gửi, lượt sau gửi nốt.
+  - Trên GỐC 65f5790: 3 đạt · 52 hỏng (N14c: no such table nv_tb_da_gui).
+  - Trên code CHƯA sửa vòng 4 (code 33554b27): 86 đạt · 1 hỏng — `✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng … — 0 rồi 1`.
+  - Trên HEAD 255b5dbb: 87 đạt · 0 hỏng. `SỐ CA thu_THONGBAOPOS1.js: 87` (bang_chung_do.txt).
+- Sửa (commit 255b5dbb): `server/thong_bao_nv/duong.js:91–95`. Giành + xếp gửi TỪNG sự kiện trong cùng một vòng; lệnh giành thứ k hỏng chỉ dừng
+  lượt ở k (các sự kiện trước đã vào hàng đợi). Chú thích :73–76 viết lại đúng, nêu rõ giới hạn còn lại (nhiều nhất MỘT lần).
+- Đột biến mới BV-GIANH-TUNG (`dot_bien.py:29`, đưa lại đúng lỗi cũ: giành cả lô rồi mới xếp) → BẮT. Cả bộ 56/56 BẮT, đối chứng 87/0
+  (chạy khi máy đang làm việc khác song song).
+- Không đổi client/ ở vòng này (dist không cần build lại).
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Phát hiện (bổ sung vòng 4 — không sửa, ghi để chủ quán / việc sau)
+- Giới hạn "nhiều nhất một lần": lệnh giành đã ghi vào Turso mà mất câu trả lời (socket hang up SAU khi ghi) → sự kiện đó không gửi. Chủ ý chọn
+  thiếu một tin hơn báo trùng; muốn "ít nhất một lần" thì cần cột trạng thái gửi + lượt quét lại — việc riêng.
+- `lanQuet = -Infinity` (duong.js:98) chưa có đột biến riêng khoá giá trị khởi đầu (soát vòng 3 nghi ngờ; chỉ suy từ bài N20).
+- `guiSuKien`: `goMay` ném lỗi (mạng) giữa vòng máy thì các máy còn lại của sự kiện đó không được gửi (hàng đợi bắt lỗi, không sập máy chủ).
+- `viec.tomTat` hỏng kéo dài (mạng kho) → cả lượt dừng trước khi giành, kể cả sự kiện Đơn App trong cùng lượt; hết hỏng thì gửi bù (còn trong cửa sổ 15 phút).
+- `SQL_YEU_CAU` (duLieu.js:43) không lọc theo `loai`: mọi loại yêu cầu Cần duyệt đều thành sự kiện; người nhận vẫn do `tomTat` quyết (đúng
+  người duyệt). Loại Cần duyệt mới sau này (CAN-DUYET-2) tự được báo — kiểm lại khi mở việc đó.
+- Ca N20 đếm "tin tới" có lúc lẫn tin trễ của ca trước ("2 tin") — phép kiểm chỉ dựa số LƯỢT nên không sai kết luận; dọn khi chạm tới.
+- `npm test -- --day-du` vẫn đỏ ĐÚNG thu_SAOLUU2 (7 ca) vì `server/routes/backup.js` (ngoài Phạm vi) chưa có hai bảng mới — xem Câu hỏi 1.
+
+## Soát bảo mật (/soat-bao-mat — bước 8b; subagent độc lập, chỉ đọc; diff `65f57903^..HEAD`)
+Số lỗ hổng: bước 2 tìm được 0 · sau lọc (bước 3) 0 — không có lỗ hổng nên không cần subagent lọc.
+Báo cáo chép nguyên văn:
+
+```
+No vulnerabilities found. I found nothing that meets the >80% confidence bar for the THONG-BAO-POS-1 changes (`65f57903^..HEAD`). This was a read-only review: no edits, commits or git writes.
+
+**What I checked**
+- **Authentication on `/api/pos/thong-bao-nv/*`** (`server/thong_bao_nv/duong.js`): the whole router runs `router.use(authenticate)`. `authenticate` (`server/middleware/auth.js:35-67`) reloads the user from `pos_users` on every request and rejects inactive accounts. Unauthenticated calls get 401.
+- **Device ownership (IDOR):**
+  - `GET /may` lists only the caller's devices (`dsMay(req.user.id)`) and returns no endpoint or keys.
+  - `DELETE /may/:id` deletes `WHERE id = ? AND user_id = ?`, and any other device returns 404 KHONG_TIM_THAY.
+  - `POST /may` takes `user_id` from the token, not the body.
+  - When an endpoint is already registered, the upsert (`ON CONFLICT (dia_chi)`) moves it to the caller. Exploiting that needs the victim's secret push endpoint URL, which is an unguessable capability URL, so it is not practical.
+- **Who gets "Cần duyệt" (approval) notifications:** checked on the server at send time.
+  - `kiemLoaiTin` strips `can_duyet` from staff, and uses `Object.hasOwn`, so no `__proto__` tricks.
+  - `mayNhan` joins `pos_users` with `is_active = 1` and reads the role at send time.
+  - `nhanDuoc` requires the event id to be in that device owner's own `viec.tomTat(...)` (`server/viec/duLieu.js:164-178`). That function excludes the requester (`nguoi_xin <> ?`) and returns nothing for non-approver roles. So a requester never gets their own request, and staff never get approvals.
+- **SSRF:** endpoints go through the existing whitelist `docWebPush`/`endpointHopLe` (`server/routes/kh/thietBi.js:20-37`): https only, no user/password, no port, push-service hosts only. Keys must be the right length. `guiWeb` uses `redirect: 'manual'`.
+- **Data exposure:**
+  - Notification text has no phone number, customer name or amount: only the order number or the request type, plus a fixed URL and tag.
+  - Logs contain only the event id, device counts and HTTP status or `het_gio`/`mang` — no endpoint, keys or content.
+  - Errors go through `loiMayChu`, which returns a generic 500 with `code`.
+  - The VAPID public key is the only key returned.
+- **SQL:** all queries are parameterised. The `IN (...)` list builds `?` placeholders only.
+- **Service worker** (`client/public/sw.js`, `client/dist/sw.js`): `notificationclick` accepts only same-origin paths starting with a single `/` (no `//`, no `\`, no `javascript:`). Push payloads are VAPID-encrypted and the server builds them from constants. No XSS sink.
+- **Client** (`BaoDienThoai.jsx`, `baoDienThoaiTinh.js`): React rendering only, no `dangerouslySetInnerHTML`, and calls go through `utils/api.js`.
+- **`quetSau` middleware** (mounted before every `/api` route, including unauthenticated ones): it only triggers a throttled scan after the response, and it does not change the request or response. Unauthenticated callers can trigger scans, but that falls under the DoS/rate-limit exclusions and the 15-second gap still applies.
+- **Repo precedents:** no inbound webhook was added, no money, price or points input, no short guessable codes, and no keys, PINs or tokens in responses or logs.
+
+**Not reported (low impact or by design)**
+- A browser that stays subscribed after logout on a shared device keeps receiving minimal-content notifications. This is a low-sensitivity design choice, not a vulnerability.
+```
+
+SOÁT BẢO MẬT: ĐẠT
