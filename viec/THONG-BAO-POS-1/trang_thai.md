@@ -431,7 +431,7 @@ Soát vòng 3 nêu MỘT lỗi: `duong.quetThat` giành CẢ LÔ trong một vò
   (`RAISE(ABORT)` trên lệnh giành sự kiện app, :375) làm lệnh giành THỨ HAI hỏng một lần, gỡ ở :379 → sự kiện đã giành vẫn phải gửi, lượt sau gửi nốt.
   - Trên GỐC 65f5790: 3 đạt · 52 hỏng (N14c: no such table nv_tb_da_gui).
   - Trên code CHƯA sửa vòng 4 (code 33554b27): 86 đạt · 1 hỏng — `✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng … — 0 rồi 1`.
-  - Trên HEAD 255b5dbb: 87 đạt · 0 hỏng. `SỐ CA thu_THONGBAOPOS1.js: 87` (bang_chung_do.txt).
+  - Trên HEAD 255b5dbb: 87 đạt · 0 hỏng. `SỐ CA cong_cu/thu_THONGBAOPOS1.js: 87` (bang_chung_do.txt).
 - Sửa (commit 255b5dbb): `server/thong_bao_nv/duong.js:91–95`. Giành + xếp gửi TỪNG sự kiện trong cùng một vòng; lệnh giành thứ k hỏng chỉ dừng
   lượt ở k (các sự kiện trước đã vào hàng đợi). Chú thích :73–76 viết lại đúng, nêu rõ giới hạn còn lại (nhiều nhất MỘT lần).
 - Đột biến mới BV-GIANH-TUNG (`dot_bien.py:29`, đưa lại đúng lỗi cũ: giành cả lô rồi mới xếp) → BẮT. Cả bộ 56/56 BẮT, đối chứng 87/0
