@@ -1,6 +1,6 @@
 // HUY-1 — huỷ ĐƠN ĐÃ THU ở chi tiết Lịch sử đơn và thẻ đơn App: 5 lý do, "Khác" phải ghi thêm, hoàn toàn bộ, KHÔNG hoàn tác 5 giây.
 const fs=require('fs'); const _h=fs.readFileSync(require('path').join(__dirname,'..','ban_mau_pos.html'),'utf8'); const js=_h.split('<script>')[1].split('</script>')[0];
-const nut={}; const el=id=>nut[id]||(nut[id]={innerHTML:'',textContent:'',style:{},className:''});
+const nut={}; const el=id=>nut[id]||(nut[id]={innerHTML:'',textContent:'',style:{},className:'',focus(){this.conTro=true;},setSelectionRange(a,b){this.chon=[a,b];}});
 global.document={getElementById:el,addEventListener(){}};
 const hang=[]; global.setTimeout=(f,ms)=>{ if(ms===5000) hang.push(f); return 1;}; global.clearTimeout=()=>{};
 global.setInterval=()=>0; global.clearInterval=()=>{};
@@ -52,11 +52,15 @@ A.S.man='ls'; A.S.chon=c.so; A.moHuyDon(c.so); VE();
 k('chưa chọn lý do → gợi ý "Ghi lý do (gõ vào đây hoặc chọn ô trên)"', ng().includes('placeholder="Ghi lý do (gõ vào đây hoặc chọn ô trên)"'));
 go('   ');
 k('chỉ gõ khoảng trắng → không tự chọn, nút vẫn mờ', A.S.lyDoHuy===null && nutTat());
+const o=el('ghi-them-huy'); o.conTro=false; o.chon=null;
 go('đang test');
 k('gõ "đang test" (không bấm ô nào) → tự chọn "Khác", ô Khác sáng', A.S.lyDoHuy==='khac' && sangKhac());
+k('… vẽ lại xong trả con trỏ về ô, cuối chữ (gõ tiếp không mất phím)', o.conTro===true && JSON.stringify(o.chon)==='[9,9]');
 k('… nút Huỷ đơn sáng ngay', !nutTat());
 go('');
 k('xoá hết chữ → vẫn giữ "Khác", nút mờ lại', A.S.lyDoHuy==='khac' && nutTat());
+A.moHuyDon(c.so); VE(); go('ghi "abc" nhé');
+k('chữ có dấu " vẽ lại không mất phần sau dấu (thoát &quot;)', ng().includes('value="ghi &quot;abc&quot; nhé"'));
 A.moHuyDon(c.so); A.S.lyDoHuy='bam_nham'; VE(); go('khách gọi lại');
 k('đã chọn "Bấm nhầm" rồi gõ → vẫn "Bấm nhầm" (chỉ ghi thêm)', A.S.lyDoHuy==='bam_nham' && !sangKhac() && !nutTat());
 A.xacNhanHuyDon();
