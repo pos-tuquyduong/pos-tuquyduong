@@ -315,14 +315,15 @@ async function phanMayChu() {
     for (const l of ['bill', 'tem', 'pha_che']) await them(9001, l);
     await them(9001, 'bill', 'quay', 2);               // đơn 9001: 4 lệnh CŨ nhất
     for (let i = 1; i <= 29; i++) await them(9100 + i, 'bill');   // 29 đơn, mỗi đơn 1 lệnh → 33 lệnh / 30 đơn
-    await A.q("INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (9500, 'bill', 0, 1, 1, 0, 'quay', 'cho', '2026-12-08T10:00:00', 'x')");
+    const oCho = await taoDon();   // đơn CÓ THẬT — lệnh chờ của đơn không tồn tại bị bỏ (DON_DA_XOA) và thành lệnh "đã xong"
+    await A.q("INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'bill', 0, 1, 1, 0, 'quay', 'cho', '2026-12-08T10:00:00', 'x')", [oCho]);
     const ds = async () => (await A.goi('GET', IN + '/lenh', { ve: veNv })).j.lenh || [];
     const xongCua = (d) => d.filter((l) => l.trang_thai === 'da_in');
     const d1 = await ds();
     const don1 = new Set(xongCua(d1).map((l) => l.order_id));
     k('S1 33 lệnh xong / 30 đơn → trả ĐỦ 33 lệnh; đơn 9001 ở mép giới hạn có đủ 4 lệnh (không bị cắt nửa); lệnh chờ vẫn có',
-      xongCua(d1).length === 33 && don1.size === 30 && xongCua(d1).filter((l) => l.order_id === 9001).length === 4 && d1.some((l) => l.order_id === 9500 && l.trang_thai === 'cho'),
-      `${xongCua(d1).length} lệnh / ${don1.size} đơn / 9001: ${xongCua(d1).filter((l) => l.order_id === 9001).length} · ${JSON.stringify(d1.map((l) => [l.order_id, l.trang_thai]).slice(0, 40))}`);
+      xongCua(d1).length === 33 && don1.size === 30 && xongCua(d1).filter((l) => l.order_id === 9001).length === 4 && d1.some((l) => l.order_id === oCho && l.trang_thai === 'cho'),
+      `${xongCua(d1).length} lệnh / ${don1.size} đơn / 9001: ${xongCua(d1).filter((l) => l.order_id === 9001).length} · ${JSON.stringify(d1.map((l) => [l.order_id, l.trang_thai]).slice(0, 6))}`);
     await them(9200, 'bill');
     const d2 = xongCua(await ds());
     k('S2 thêm đơn thứ 31 → còn đúng 30 đơn; đơn cũ nhất (9001) rơi CẢ 4 lệnh, không còn mẩu', new Set(d2.map((l) => l.order_id)).size === 30 && d2.length === 30
@@ -432,8 +433,8 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     const trang = await br.newPage({ viewport: { width: 390, height: 900 } });
     const loiTrang = [];
     trang.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 160)));
-    await trang.addInitScript((d) => { window.__ds = d; window.__goi = []; }, ds);
     await trang.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+    await trang.evaluate((d) => { window.__ds = d; window.__goi = []; }, ds);
     await trang.addScriptTag({ content: js });
     await trang.getByText('Đã xong gần đây').waitFor({ timeout: 8000 });
     const khoi = trang.locator('div', { has: trang.locator('b', { hasText: /^Đã xong gần đây$/ }) }).last();
@@ -479,7 +480,7 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     kD('D8 trạm hỗ trợ: nút sáng, bấm → gọi inTramApi.thu("hoc_kho"); không lỗi trang', (await trang.evaluate(() => window.__goi)).some((g) => g[0] === 'thu' && g[1] === 'hoc_kho')
       && (await trang.getByText(/Cần cài lại trạm in để dùng nút này/).count()) === 0 && loiTrang.length === 0, `${JSON.stringify(await trang.evaluate(() => window.__goi))} ${loiTrang}`);
   } catch (e) {
-    kD('D — sập', false, e.message);
+    kD('D — sập', false, e.message.split('\n')[0]);
   } finally { await br.close(); }
 }
 
