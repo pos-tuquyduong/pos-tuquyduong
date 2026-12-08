@@ -246,7 +246,8 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       {duocSua ? <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} /> : <div className="kho-trang-thai">Bạn chỉ xem được — cần quyền "Sửa món, giá, nhóm món" để lưu.</div>}
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-        {duocSua ? (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />) : sp?.anh && <AnhMonXem sp={sp} />}
+        {duocSua && (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />)}
+        {!duocSua && sp?.anh && <AnhMonXem sp={sp} />}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
           <label>Nhóm (tab ở màn Bán hàng và App)
