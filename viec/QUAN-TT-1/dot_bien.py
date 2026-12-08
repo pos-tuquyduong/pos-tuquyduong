@@ -138,7 +138,7 @@ def doi_chung():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-BAI_DOI = ['cong_cu/thu_QUANTT1.js', 'cong_cu/thu_HOPDONG_KH.js', 'cong_cu/thu_ANHAPP1.js']
+BAI_DOI = ['cong_cu/thu_QUANTT1.js', 'cong_cu/thu_HOPDONG_KH.js', 'cong_cu/thu_ANHAPP1.js', 'cong_cu/thu_BAO1b.js']
 
 
 def chay_cay_goc(sha):

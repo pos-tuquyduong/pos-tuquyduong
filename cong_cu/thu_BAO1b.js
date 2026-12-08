@@ -97,7 +97,8 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
     const s = CD(t);
     k(`C4 CaiDat/${t}: dùng useThayDoi + <ThanhLuu`, /import useThayDoi from '\.\.\/\.\.\/components\/useThayDoi'/.test(s) && /useThayDoi\(/.test(s) && /<ThanhLuu\b/.test(s) && /import ThanhLuu from '\.\.\/\.\.\/components\/ThanhLuu'/.test(s));
   }
-  k('C5 Settings.doiThe hỏi lại khi coChuaLuu()', /import \{ coChuaLuu \} from '\.\.\/components\/thayDoiKho\.js'/.test(st) && /const doiThe = [\s\S]{0,400}coChuaLuu\(\)[\s\S]{0,300}window\.confirm/.test(st));
+  // QUAN-TT-1 (phiếu A5: dùng hộp hỏi có sẵn, không window.confirm): đổi thẻ khi còn chưa lưu → hộp HopHoi trong màn (lời hoiBo)
+  k('C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (lời hoiBo) thay window.confirm', /import \{ coChuaLuu \} from '\.\.\/components\/thayDoiKho\.js'/.test(st) && /const doiThe = [\s\S]{0,200}coChuaLuu\(\)\) setHoiThe\(hoiBo\(/.test(st) && /<HopHoi hoi=\{hoiThe\}/.test(st));
 
   muc('D · PIN: Lưu không mờ vì thiếu PIN, bấm Lưu thì hỏi PIN');
   let P;
