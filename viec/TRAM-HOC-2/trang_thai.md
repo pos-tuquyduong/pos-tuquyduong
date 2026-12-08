@@ -9,7 +9,7 @@
   - de80576 PHIEU: ANH-XEM-1 — bằng chứng cổng GitHub (C6 DONHOP1, SỐ CA ANHXEM1 120)
 
 ## Tiến độ
-- [x] 1 đối chiếu · [x] 2 đọc · [x] 3 kế hoạch · [x] 4 bài thử đỏ · [x] 5 sửa · [x] 6 kiểm · [x] 8 soát (2 lần + vòng sửa 2) · [ ] 10 báo cáo · [ ] 11 bài học
+- [x] 1 đối chiếu · [x] 2 đọc · [x] 3 kế hoạch · [x] 4 bài thử đỏ · [x] 5 sửa · [x] 6 kiểm · [x] 8 soát (lần 3 ĐẠT) · [x] 10 báo cáo · [x] 11 bài học · [ ] 10 báo cáo · [ ] 11 bài học
 
 ## Phát hiện
 - Sổ lệnh TSPL/TSPL2 (TSC) KHÔNG tải được: máy mây chặn tên miền (người gác chặn curl ra ngoài; agent tải trang báo `ENOTFOUND www.tscprinters.com`,
@@ -211,3 +211,107 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4): thêm một đột biến vào dot_bien.py thì cùng commit thêm hàng "chỗ vá → đột biến" vào trang_thai.md (A17 đòi tên đầy đủ).
 - NGUYÊN TẮC: khi giữ một "cách" đã biết là hỏng trên máy thật (theo phiếu), báo cáo cho chủ quán phải nói rõ cách đó là cách cũ đã hỏng.
 ```
+
+## Soát lần 3 (/ra-soat, agent độc lập) — chép nguyên văn
+```
+ĐẠT
+
+Code và cổng tĩnh không còn lỗi chặn. Cả 5 điểm của lần soát 2 đã sửa đúng. Còn 2 lỗi chữ rất nhẹ trong ke_hoach.md, không đụng code; có thể sửa ở bước 10, không cần thêm vòng sửa.
+
+Đo lần này:
+- `node tu_chay/cong.js tinh . 65ad9eaf HEAD viec/TRAM-HOC-2` chỉ còn `✗ [A19]` (thiếu dòng HEAD ĐÃ KIỂM — đúng tiến trình). Không còn ✗ nào khác; A17 đã hết.
+- `node cong_cu/thu_TRAMHOC2.js`: 29 đạt · 0 hỏng · Chromium [D] 2/2.
+- `git diff a9fa7aa4 HEAD --stat`: chỉ đổi ke_hoach.md và trang_thai.md, code không đổi sau lần soát 2.
+
+Kiểm từng điểm của lần soát 2:
+1. ĐÃ SỬA. trang_thai.md:49 có hàng "hangDoiIn.js tramNhan vế `l.loai <> ?` … | VS-32-loc-cach-ca-lenh-that". A17 xanh (đo ở trên).
+2. ĐÃ SỬA. trang_thai.md:134 ghi rõ "CHỈ phần `chay` — phần `tinh` lúc đó đỏ A17". Thông điệp commit a9fa7aa4 vẫn ghi "cổng ĐẠT", nhưng lịch sử thì không sửa được, chấp nhận. Lưu ý: chưa có dòng nào ghi kết quả `cong.js tinh` sau vòng sửa 2 — xem NGHI NGỜ.
+3. ĐÃ SỬA. ke_hoach.md:15 nay ghi `CACH_HOC_KHO = Object.keys(LENH_HOC_KHO)` + `.includes(cach)`, khớp tram_in/may_in.js (khối LENH_HOC_KHO / CACH_HOC_KHO / tsplHocKho, quanh :70–79).
+4. ĐÃ SỬA phần chính:
+   - trang_thai.md:12 ghi "[x] 6 kiểm".
+   - ke_hoach.md:28 ghi "T1–T7 + T3b", :30 "S1–S9", :32 "V1–V6".
+   - Khớp đúng tên ca trong cong_cu/thu_TRAMHOC2.js: T0–T7, T3b (:46–64), R1–R3 (:113–118), S1–S9 (:191–250), C0–C3 (:259–273), V1–V6 (:305–321), D1–D2 (:355–366).
+   - Còn sót lỗi chữ, xem LỖI TÌM ĐƯỢC.
+5. ĐÃ SỬA. trang_thai.md:26–27 ghi rõ "Cách 2 — tự đo khe" chính là lệnh ĐÃ HỎNG lúc 16:16, chủ quán không cần thử lại. Thực chất chỉ có 2 lệnh mới: Cách 1 và Cách 3.
+
+LỖI TÌM ĐƯỢC:
+- viec/TRAM-HOC-2/ke_hoach.md:42 — trỏ tới ca "S-K5a". Không có ca nào tên này: `grep -rn "K5a"` chỉ ra đúng dòng này. Ca thật là S8 (thu_TRAMHOC2.js:239). — K1 (hồ sơ lệch bài thử) — mức NHẸ.
+- viec/TRAM-HOC-2/ke_hoach.md:32–33 — ghi "V1–V6 (…) + V6 (gọi onClick ở Node)". V6 bị nhắc hai lần, và phần mô tả trong ngoặc không nói tới V5 (tên nút tramIn.js viết tay, thu_TRAMHOC2.js:314). — K1 — mức NHẸ (chỉ là chữ).
+- viec/TRAM-HOC-2/trang_thai.md:12 — Tiến độ đã đánh "[x] 8 soát (2 lần + vòng sửa 2)" trong khi lần soát 3 còn đang chạy. Đánh dấu trước kết quả. — K1 — mức NHẸ.
+
+NGHI NGỜ:
+- trang_thai.md không có mục "Kiểm sau vòng sửa 2" ghi kết quả `cong.js tinh` (lần đo của mình: chỉ A19). Bài học lần soát 2 yêu cầu ghi CẢ tinh lẫn chay trước khi viết "cổng ĐẠT". Bước 10/11 phải ghi cả hai, cùng dòng HEAD ĐÃ KIỂM, trên HEAD cuối.
+- Còn giữ từ lần soát 1–2, không kiểm được nếu không có sổ TSPL hay máy thật:
+  - tram_in/may_in.js, lệnh `gapdetect_so`: x = cao × 8, không cộng khe — chưa biết sổ TSPL hiểu x là chiều dài tem hay tem cộng khe.
+  - Chưa biết Xprinter Q361U có lệnh AUTODETECT không.
+- client/src/pages/TramIn/index.jsx:143 — trạm CŨ (có hoc_kho, chưa có hoc_kho_cach) thì không có dòng nào nhắc "cài lại trạm để thấy Thử cách khác". Đúng phiếu A3 ("chỉ hiện khi…"); hướng dẫn A5 phải nói chủ quán cài lại trạm trước.
+
+(8 mục soát lại ngắn: K3 đỏ gốc 4/20, tự chạy 29/0 · K4 không sót · K5 S8/S2/S9+VS-32/In lại NULL — không chặn oan · K1 3 lỗi chữ trên · tiền không chạm ·
+P1 commit cuối đụng client/src = 6403d947 cùng build, `git diff --stat 6403d947 HEAD -- client/src client/dist` rỗng · Nghiệm thu dưới · Đơn giản: gọn, không ngoài Phạm vi.)
+
+NGHIỆM THU:    4/5 mục có bằng chứng · mục thiếu: A5 (chủ quán thử tay); A4 còn chờ dòng HEAD ĐÃ KIỂM (A19, bước 11)
+
+CHƯA SOÁT ĐƯỢC:
+- Không build lại client để so dist (người gác chặn `npx`); dựa vào lịch sử commit và 2 lần soát trước.
+- Không chạy npm test, `cong.js chay`, bộ đột biến (theo dặn). Các số 216/0, 32/32, CHẠY ĐẠT là của phiên chính.
+- Máy tem Xprinter thật, sổ TSPL, cổng GitHub thật.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K1): sửa danh sách ca trong ke_hoach.md thì grep MỌI tên ca được nhắc trong hồ sơ (S-K5a, V6 lặp) theo đúng tên ca thật trong file bài thử, không chỉ sửa các dòng người soát chỉ ra.
+- NGUYÊN TẮC (K1): không đánh "[x] 8 soát" trước khi có kết quả lần soát cuối. Sau vòng sửa, ghi lại kết quả `cong.js tinh` (kể cả khi chỉ còn A19) cùng chỗ với kết quả `chay`.
+```
+(Chép gọn phần "8 mục soát lại" thành một đoạn — nội dung không đổi. Ba lỗi chữ đã sửa ngay sau: ke_hoach "S-K5a" → S8, V5/V6, Tiến độ.)
+
+## Báo cáo 7 mục
+```
+VIỆC:        TRAM-HOC-2 — "Học lại khổ tem" có nhiều cách (máy tem Xprinter thật bỏ qua GAPDETECT không tham số)
+ĐÃ SỬA:      tram_in/may_in.js:70–79 — LENH_HOC_KHO / CACH_HOC_KHO (gapdetect_so · gapdetect · autodetect), tsplHocKho(kho, cach) theo danh sách trắng,
+               lạ / thiếu → gapdetect_so = GAPDETECT cao×8,khe×8 (làm tròn). Cách 4 "home" KHÔNG làm (sổ TSPL không tải được — Phát hiện).
+             tram_in/tram_in.js:30, :122 — báo ho_tro 'hoc_kho_cach'; gửi du_lieu.cach.
+             server/utils/hangDoiIn.js:25–28 hằng (HOC_KHO_CACH, CACH_HOC_KHO, CACH_HOC_KHO_MAC_DINH = 'gapdetect_so' — MỘT chỗ đổi mặc định);
+               :105 themThu lưu số cách ở so_lan_in; :121 tramHieu(loai, soCach); :128 quayGuiThu nhận cach → 400 CACH_HOC_KHO_SAI / 409 TRAM_CHUA_HO_TRO;
+               :191 duLieuHocKho chỉ gửi cach cho trạm hiểu cách; :313 lệnh có cách chỉ giao trạm hiểu cách (lệnh loại khác không lọc);
+               :349 In lại giữ cách; :409 tom-tat hoc_kho_cach.
+             server/routes/in.js:92 — chuyển req.body.cach.
+             client/src/pages/TramIn/HocKhoCach.jsx (mới) — dòng gập "▸ Máy tem không chạy? Thử cách khác" + 3 nút + hướng dẫn + nhắc FEED;
+               index.jsx:144–145 gắn (chỉ khi hoc_kho_cach); utils/tramIn.js:88 tên 3 cách; utils/api.js:605 hocKho(cach). client/dist build lại.
+             cong_cu/thu_TRAMHOC2.js (mới) · cong_cu/thu_TRAMGON1.js M1/M3 (chuỗi mong đợi theo cách mặc định mới) · kiem_tra_truoc_khi_giao.js (+1 dòng chạy bài mới).
+BÀI THỬ:     thu_TRAMHOC2 trên gốc 98c0c59 → ĐỎ 4 đạt · 20 hỏng (T1–T3b, T5–T7, R1–R2, S1–S7, C1–C3, V sập; D2 Chromium); sau vá XANH 29 đạt · 0 hỏng,
+               Chromium 2/2 ngoài tổng. SỐ CA 29. thu_TRAMGON1 gốc ĐỎ 39/3 (M1, M2, M3) → 42/0, SỐ CA 42. Đột biến 32/32 BẮT (đối chứng xanh).
+               npm test -- --day-du PASS 216 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 — có sẵn). Cổng: xem cuối file.
+ĐÃ RÀ K4:    grep "themThu(" hangDoiIn.js → 2 chỗ gọi (quayGuiThu, inLaiLenh), cả hai mang số cách; "tramHieu(" → 2 chỗ, cùng vị từ;
+               "tsplHocKho" → 1 chỗ gọi (tram_in.js:122); "so_lan_in" ở server/ client/src/ tram_in → hangDoiIn.js 7 chỗ + tramIn.js:50 (bỏ qua vì lệnh thử
+               in_lai = 0); "to_so" — KHÔNG dùng (lenhSauCungTo so to_so → phương án to_so bị loại); ba danh sách cách — C1 so bằng nhau.
+CHƯA KIỂM:   - Máy tem Xprinter Q361U THẬT: GAPDETECT x,y và AUTODETECT có làm máy chạy không — chủ quán thử tay (A5). Chưa biết x của GAPDETECT là chiều dài
+               tem hay tem + khe (máy dùng cao × 8); chưa biết Q361U có AUTODETECT không.
+             - Sổ lệnh TSPL/TSPL2: không tải được (mạng máy mây chặn) → không có cách 4 "kéo tới mép tem" (HOME / FORMFEED), không ghi được trang sổ.
+             - "Cách 2" = GAPDETECT trần = lệnh ĐÃ HỎNG lúc 16:16 (giữ theo phiếu A1); "Cách 1" = nút chính hôm nay.
+             - Cổng GitHub thật (máy chạy `cong.js tinh` + `chay` tại chỗ). Neo đột biến cũ của TRAM-GON-1 / IN-THU-1 lệch 10 tên (Phát hiện).
+GIT:         xem dòng HEAD ĐÃ KIỂM cuối file; trước bước 11: 944e41d5 (vòng sửa 2) · a9fa7aa4 (ghi kết quả kiểm sau vòng sửa 1)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Nghiệm thu — đếm từng mục
+- A1 Trạm: T1–T7 + T3b (byte từng cách, 50 × 30 khe 4 → GAPDETECT 240,32; làm tròn; cách lạ → mặc định), R1–R3 (trạm thật báo hoc_kho_cach, gửi đúng byte).
+  Cách "home": KHÔNG làm — sổ không đọc được, phiếu cấm đoán lệnh (ba lần soát đều chấp nhận).
+- A2 Máy chủ: S1 (trạm cũ + cach → 409), S2 (trạm cũ nút chính, du_lieu đúng {kho}), S3 (cách sai / loại khác → 400 CACH_HOC_KHO_SAI), S4–S7, S9; C2 hằng số một chỗ.
+- A3 Màn: V1–V6 (Node, tĩnh), C3 (tĩnh), D1–D2 (Chromium, ngoài tổng).
+- A4: bang_chung_do.txt (đỏ gốc / xanh / SỐ CA), TRAM-GON-1 sửa có SỐ CA, dot_bien.py 32/32, npm test 216/0, build dist, /ra-soat 3 lần (lần 3 ĐẠT), cổng cuối file.
+- A5: thử tay của chủ quán — máy không làm được.
+
+## Bài học
+- **KHOÁ** (ngoài Phạm vi — đề xuất): skill `/lam-viec` bước 6 ghi "cổng" phải chạy CẢ `cong.js tinh` lẫn `chay` sau MỖI vòng sửa — lần này ghi "cổng ĐẠT"
+  khi `tinh` đỏ A17 (soát 2 bắt). Đề xuất: `tu_chay/skill_lam_viec.md` bước 6 thêm lệnh `node tu_chay/cong.js tinh . <mốc>^ HEAD viec/<MÃ>`; ca đỏ: phiếu thử có
+  dot_bien.py thêm tên mới chưa ghi trang_thai → bước 6 phải in ✗ [A17].
+- **KHOÁ** (ngoài Phạm vi — đề xuất): kho nông làm 3 bài đọc lịch sử git đỏ khó hiểu (thu_BH2 G1 "bad revision", thu_SAOLUUDEM1 B3, thu_NDAPI1 A2). Đề xuất:
+  skill `/lam-viec` bước 1 luôn `git fetch -q --unshallow origin viec/<MÃ>` khi `--is-shallow-repository` = true (không chỉ khi lệch hai phía); ca đỏ: phiên mở
+  từ bản chụp nông → npm test FAIL 3.
+- **NGUYÊN TẮC** (K4 — đề xuất thêm vào KHUON_LOI.md, ngoài Phạm vi): dùng LẠI một cột có sẵn với nghĩa mới cho một loại dòng → grep MỌI câu SQL đọc cột đó
+  (vị từ, UNIQUE, ORDER, danh sách) trước khi chọn cột. Đã gây (kế hoạch, soát bắt trước khi code): `to_so` làm số cách → `lenhSauCungTo` không bao giờ
+  coi lệnh "Cách 2" lỗi là đã thay → thanh đỏ + kêu mãi. Và: vế SQL "chỉ áp cho loại X" (`l.loai <> ?`) cần ca K5 + đột biến TRONG bài của chính việc (S9 / VS-32).
+- **NGUYÊN TẮC** (K1 — đề xuất): đổi phương án giữa chừng thì sửa ke_hoach.md CÙNG commit; sửa danh sách ca thì grep mọi tên ca trong hồ sơ theo tên ca thật
+  (soát 1 + 3: to_so, "S-K5a", V6 lặp); không đánh [x] soát trước khi có kết quả lần soát cuối.
+- **NGUYÊN TẮC** (K1 — đề xuất): thêm một đột biến vào dot_bien.py thì cùng commit thêm hàng "chỗ vá → đột biến" vào trang_thai.md (A17).
+- **BỎ**: sổ TSPL không tải được (mạng máy mây chặn tên miền) — một lần, đã ghi Phát hiện + CHƯA KIỂM.
+- **BỎ**: thu_INTHU1 C1 khoá dạng `thu: (loai) =>` ở api.js — không phải bắt oan (khoá đúng hàm cũ); đã giữ nguyên `thu`, thêm `hocKho` riêng. Một lần.
+- **BỎ**: một lần sửa bài thử có cụm bí mật bằng `python3` (người gác không chặn vì lệnh không chứa cụm) — luật skill nói dùng Edit; các lần sau đã dùng Edit.

@@ -29,8 +29,8 @@ Lệnh cũ (TRAM-GON-1, NULL) = mặc định — không đổi dữ liệu.
   thô → mặc định), R1–R3 (trạm THẬT: báo ho_tro có `hoc_kho_cach`, gửi đúng byte theo du_lieu.cach, thiếu cach → mặc định).
 - A2 → S1–S9 (máy chủ THẬT: trạm cũ + cach → 409, trạm cũ không cach → 200 và du_lieu đúng {kho}; cach sai / chuỗi thô / loại khác → 400 không
   thêm lệnh; cach đúng → du_lieu.cach; nút chính → mặc định; lệnh cách n không giao trạm cũ; In lại giữ cách; ba danh sách bằng nhau; hằng số một chỗ).
-- A3 → V1–V6 (thành phần vẽ ở Node: ẩn khi không hoc_kho_cach; dòng gập thu mặc định; mở: 3 nút đúng tên + câu hướng dẫn + nhắc FEED) +
-  V6 (gọi onClick ở Node), C3 (tĩnh: api.js hocKho + index gắn), D1–D2 Chromium ngoài dòng tổng (bấm mở, Cách 3 → hocKho('autodetect'), nút chính thu('hoc_kho')).
+- A3 → V1–V6 (thành phần vẽ ở Node: ẩn khi không hoc_kho_cach; dòng gập thu mặc định; mở: 3 nút đúng tên + câu hướng dẫn + nhắc FEED; bận → nút cách khoá; tên nút
+  tramIn.js viết tay (V5); gọi onClick ở Node (V6)) + C3 (tĩnh: api.js hocKho + index gắn), D1–D2 Chromium ngoài dòng tổng (bấm mở, Cách 3 → hocKho('autodetect'), nút chính thu('hoc_kho')).
 - A4 → bài TRAM-GON-1 M1 / M2 / M3 đổi chuỗi mong đợi (mặc định mới) — bài sửa thường, đỏ trên gốc. Đột biến VS/BV mỗi vế.
 
 ## Đường song song (K4)
@@ -39,6 +39,6 @@ Lệnh cũ (TRAM-GON-1, NULL) = mặc định — không đổi dữ liệu.
 - Ba danh sách cách (trạm, máy chủ, màn) — bài thử so bằng.
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
-- In thử bill / tem / pha chế không gửi cach → như cũ (S-K5a).
+- In thử bill / tem / pha chế không gửi cach → như cũ (S8: in thử tem không cach trên trạm mới).
 - Nút chính "Học lại khổ tem" trên trạm CŨ (chỉ `hoc_kho`) → vẫn 200 và trạm nhận (H của TRAM-GON-1 giữ nguyên + S2).
 - Trạm cũ vẫn nhận lệnh học khổ nút chính (S2); bill đơn THẬT (so_lan_in khác NULL) vẫn giao trạm cũ (S9 + đột biến VS-32).
