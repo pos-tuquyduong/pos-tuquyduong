@@ -1,0 +1,121 @@
+QUAN-TT-1 — bằng chứng ĐỎ trên code GỐC (cây ad36e89 = main f17fa62 + phiếu: chưa sửa server/, client/src, HOP_DONG_API_KH.md) + bài thử bản cuối ở HEAD
+Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A11: git archive cây gốc + chép đè 3 bài thử của HEAD)
+(Lần chạy tay đầu tiên trên gốc, trước khi vá — `node cong_cu/thu_QUANTT1.js` ở f2285d1d: 19 đạt · 53 hỏng. Sau đó chỉ sửa cách bài giả lập nút đồng ý
+ của HopHoi (7b163c9e: đóng hộp rồi làm, y như HopHoi.jsx) — trên gốc vẫn 19 đạt · 53 hỏng như dưới.)
+
+== CÂY GỐC ad36e89 · cong_cu/thu_QUANTT1.js (bài MỚI): thoát 1 — 19 đạt · 53 hỏng
+   ✗ A1 lưu 6 ô → 200; GET /settings đọc lại đúng 6 giá trị (cắt khoảng trắng hai đầu)  — HTTP 200 ["  Tứ Quý Đường  ", …]
+   ✗ A2 email sai (không @ / thiếu tên miền / khoảng trắng) → 400 EMAIL_SAI, không ghi khoá nào  — HTTP 200 (×3)
+   ✗ A2b email 121 ký tự → 400 EMAIL_SAI
+   ✗ A3 link chỉ đường sai (http · tên miền khác · google.com không /maps · goo.gl không /maps · userinfo · cổng · đuôi lạ · không giao thức · javascript ·
+     khoảng trắng giữa · /mapsx · tên miền con khác) → 400 BAN_DO_SAI  — HTTP 200 (×12)
+   ✗ A3c link chữ hoa → 200, lưu dạng chuẩn https://maps.app.goo.gl/AbCd  — HTTP 200
+   ✗ A4 link 501 ký tự → 400 QUA_DAI  — HTTP 200
+   ✗ A4 ten / dia_chi / dien_thoai / zalo: đúng trần → 200; trần + 1 → 400 QUA_DAI  — HTTP 200 · HTTP 200 (×4)
+   ✗ A4b ô quán không phải chữ (số / mảng) → 400, không ghi
+   ✗ A6 cờ web "2" / trường lạ / rỗng → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200 (×3)
+   ✗ B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (6 trường đúng giá trị)  — … "zalo":null,"email":null}
+   ✗ B5 đúng 7 khoá: 6 trường (gồm ban_do) + success  — ["success","ten","dia_chi","dien_thoai","zalo","email"]
+   ✗ B2 bỏ tích "Hiện trên web" ô ten / dia_chi / dien_thoai / zalo / email / ban_do (cờ '1') → null, ô khác vẫn hiện (×6)
+   ✗ B3 tích lại (cờ '0') → zalo / email / ban_do hiện (×3)
+   ✗ B4 trống / chỉ khoảng trắng / chưa có → null (dù tích hiện)
+   ✗ C: bài chạy hết mục  — Cannot read properties of null (reading 'napQuan')        (gốc chưa có client/src/utils/thongTinQuan.js)
+   ✗ D: bài chạy hết mục  — Cannot read properties of null (reading 'chuRiengHoaDon')
+   ✗ E: bài chạy hết mục  — Cannot find module '…/server/utils/thongTinQuan.js'
+   ✗ F1 mở khối → form hiện, có onDoi
+   ✗ F1c đã sửa chưa Lưu → thu gọn: hộp "Chưa lưu — bỏ thay đổi?", form VẪN mở
+   ✗ F1d [Ở lại] → hộp đóng, form còn
+   ✗ F1e [Bỏ thay đổi] → khối thu gọn, hộp đóng
+   ✗ F1f sửa rồi Lưu (form báo hết đổi) → thu gọn không hỏi
+   ✗ F2b sửa mô tả → onDoi(true) + sổ chưa lưu có mục + hộp đóng trang của trình duyệt  — [[],{}]
+   ✗ F2c Lưu xong → onDoi(false), sổ chưa lưu rỗng  — [[],{}]
+   ✗ F3 Kho › món: nút lui hỏi khi món có đổi HOẶC sổ chưa lưu có mục (form mô tả)
+   ✗ F4 nút ← khi còn thay đổi chưa lưu → hộp "Chưa lưu — bỏ thay đổi?", CHƯA đi  — ["/quan-ly"]
+   ✗ F5 Cài đặt: đổi thẻ khi chưa lưu hỏi bằng hộp trong màn (hoiBo), không window.confirm  — const doiThe = (t) => {
+   ✗ G: bài chạy hết mục  — Build failed with 1 error:                                 (gốc chưa có pages/CaiDat/ThongTinQuan.jsx)
+   (xanh trên gốc — đúng ý, ca K5 / ranh giới phía hợp lệ: A2b email 120, A2c email trống, A3b 5 link đúng, A4 link 500, A5 nhân viên 403, A5b quản lý 200,
+    A6b cờ 0/1, A7 khoá khác, B3 ten/dia_chi/dien_thoai, F1b không sửa → thu gọn ngay, F2 chưa sửa, F4b, F4c không có gì chưa lưu → đi ngay)
+
+== CÂY GỐC ad36e89 · cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v45, đỏ trên gốc): thoát 1 — 186 đạt · 1 hỏng
+   ✗ v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45  — ["ten","dia_chi","dien_thoai","zalo","email"]
+
+== CÂY GỐC ad36e89 · cong_cu/thu_ANHAPP1.js (bài SỬA — danh sách trắng khoá /quan, LUAT §6.7: thêm ban_do, vẫn so BẰNG): thoát 1 — 87 đạt · 1 hỏng
+   ✗ B4j /quan KHÔNG token → 200, đúng 6 khoá + success, lấy từ khoá store_name / store_address / store_phone  — {"success":true,"ten":"TÚ QUÝ ĐƯỜNG",…}
+== CÂY GỐC ad36e89 · cong_cu/thu_BAO1b.js (bài SỬA — LUAT §6.8: phiếu A5 đổi hộp hỏi đổi thẻ Cài đặt từ window.confirm sang HopHoi; đỏ trên gốc): thoát 1 — 128 đạt · 1 hỏng
+   ✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (lời hoiBo) thay window.confirm
+   (lộ ra khi chạy npm test -- --day-du ở HEAD 0390e726: bản C5 cũ khoá window.confirm → đỏ trên code mới; sửa ở ccf10348)
+
+Số ca trên code ĐÃ VÁ (thu_QUANTT1 ở e75b1561 sau vòng sửa 2 — vòng 1: 122, đầu tiên: 108; thu_BAO1b ở 4c74a173; hai bài kia ở a8c27868):
+SỐ CA cong_cu/thu_QUANTT1.js: 148
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
+SỐ CA cong_cu/thu_ANHAPP1.js: 88
+SỐ CA cong_cu/thu_BAO1b.js: 129
+SỐ CA cong_cu/thu_TBXEP1.js: 91
+
+== SOÁT VÒNG 1 — ca mới chạy trên code TRƯỚC vá vòng 1 (commit 5e5dbc58 = code 3c2b0b58 + bài mới): `node cong_cu/thu_QUANTT1.js` → 108 đạt · 14 hỏng
+  ✗ A4c link có dấu: gõ 134 ký tự nhưng dạng lưu 934 > 500 → 400 QUA_DAI, không lưu  — HTTP 200
+  ✗ A4e lời lỗi QUA_DAI nói đúng ô: "Địa chỉ quán tối đa 200 ký tự"  — HTTP 400 · QUA_DAI
+  ✗ A6 cờ web tên kế thừa toString → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200
+  ✗ E4 trần email: dùng hoSoKhach TOI_DA.EMAIL (một nguồn), không viết số 120
+  ✗ E5 / E5b / E5c diHoacHoi (chưa có) · ✗ E5d / E5e / E5f chanLink (chưa có)  — {"di":0,"hoi":[],"chan":0}
+  ✗ F2d bỏ tích rồi tích lại một thể chất (thứ tự mã đổi, nội dung y hệt) → hết "chưa lưu", không hỏi oan  — [[false,true],{"thong-tin-mon":true}]
+  ✗ F5 Cài đặt: đổi thẻ khác → diHoacHoi(di, setHoiThe) …  — const doiThe = (t, sau = () => {}) => {
+  ✗ F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) …  — NavLink: 2
+  ✗ F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần
+  (A4b thêm ca số 123 — xanh trước vá: phép kiểu chữ đã có từ đầu; giờ có đột biến riêng BV-QUANTT1-KIEU-CHU. A4d là ca K5 phía hợp lệ.)
+  Sau vá (c5f27710 / 0c853e8d): 122 đạt · 0 hỏng. thu_BAO1b C5 đổi theo diHoacHoi (4c74a173): 129 đạt · 0 hỏng.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 1 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD 80310fae):
+  cong_cu/thu_QUANTT1.js: thoát 1 — 19 đạt · 60 hỏng (thêm đỏ: A4b, A4c, A4d, A4e, A6 toString, F2d, F3, F5, F6, F6b; mục E sập vì gốc chưa có server/utils/thongTinQuan.js)
+  cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45)
+  cong_cu/thu_ANHAPP1.js: thoát 1 — 87 đạt · 1 hỏng (✗ B4j)
+  cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (diHoacHoi) thay window.confirm)
+
+== SOÁT VÒNG 2 — ca mới chạy trên code TRƯỚC vá vòng 2 (commit d4f6d6be = code vòng 1 + bài mới): `node cong_cu/thu_QUANTT1.js` → 129 đạt · 6 hỏng
+  ✗ E5g hoiTruoc(navigate): còn chưa lưu → hộp dùng chung của Layout, CHƯA đi  — [[],0]
+  ✗ E5h [Bỏ thay đổi] → navigate đúng MỘT lần, đúng đối số  — []
+  ✗ E5i K5 hoiTruoc: sổ rỗng → đi ngay, không hộp  — []
+  ✗ F6c K4: mọi lối rời màn trong components/*.jsx … dùng hoiTruoc(useNavigate()) …  — ThanhTramIn.jsx: 1 useNavigate() trần ‖ ThongBao.jsx: 3 useNavigate() trần ‖ ViecNoi.jsx: 1 useNavigate() trần
+  ✗ F7d K5: đang ở Kho, bấm lại "Kho" → không chặn, không hộp  — [1,[]]
+  ✗ F7f ngăn kéo: bấm Đăng xuất khi còn chưa lưu → ngăn kéo ĐÓNG + hộp hỏi, CHƯA đăng xuất  — [true,true,[]]
+  (F7a–c, F7e, F7g–i xanh trước vá vòng 2: menu đã vá ở vòng 1 — nay thử bằng hành vi thật thay dò chuỗi; F5 khoá nguyên thân doiThe — xanh, đột biến
+   VS-QUANTT1-DOI-THE-KHONG-DOI bắt.) Sau vá (6af1f1a9, c8e409e6, e75b1561): 135 đạt · 0 hỏng. `npm test -- --day-du` ở 96df127f: PASS 210 · FAIL 0 · CẢNH BÁO 1.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 2 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD e75b1561):
+   cong_cu/thu_QUANTT1.js: thoát 1 — TỔNG: 23 đạt · 66 hỏng (trên gốc một số khối dừng sớm vì thiếu modul utils/chuaLuu.js, thongTinQuan.js → ít ca hơn 135)
+   cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45 …)
+   cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng (✗ B4j /quan đúng 6 khoá)
+   cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 … HopHoi (diHoacHoi) thay window.confirm)
+
+== SOÁT VÒNG 3 — ca mới chạy trên code TRƯỚC vá vòng 3 (bài ở 691ae8aa, code ở HEAD lúc đó = sau vòng 2): `node cong_cu/thu_QUANTT1.js` → 139 đạt · 9 hỏng
+  ✗ F5 Cài đặt: đổi thẻ khác → diHoacHoi(di) (hộp chung của Layout, E5g thử hành vi) … Cài đặt + nút ← không dựng hộp riêng
+  ✗ F6c K4: … ThongBao.jsx: miễn mà không qua diHoacHoi ‖ ViecNoi.jsx: miễn mà không qua diHoacHoi
+  ✗ F8 viên thông báo khi còn chưa lưu → hộp hỏi chung, thẻ CHƯA bỏ, CHƯA đi  — [[["moThe",7]],["/giao-hang"]]
+  ✗ F8b [Ở lại] → thẻ còn nguyên (không bỏ thẻ), không đi  — [[["moThe",7]],["/giao-hang"]]
+  ✗ F8c [Bỏ thay đổi] → bỏ thẻ rồi mở đúng chỗ, mỗi việc một lần  — [[["moThe",7],["moThe",7]],["/giao-hang","/giao-hang"]]
+  ✗ F8f thẻ góc (TheGoc) + viên đi CÙNG moTheHoi; moThe chỉ được gọi trong moTheHoi
+  ✗ F8g dải "Cần duyệt" khi còn chưa lưu → hộp hỏi chung, CHƯA đánh dấu đã xem, CHƯA đi  — [[["xemMoi"]],[]]
+  ✗ F8h [Ở lại] → dải còn (không xemMoi), không đi  — [[["xemMoi"]],[]]
+  ✗ F8i [Bỏ thay đổi] → đánh dấu đã xem + mở /viec, mỗi việc một lần  — [[["xemMoi"],["xemMoi"]],["/viec"]]
+  (G2d / G2e / G2f xanh trên code trước vá: hộp Thông tin quán vốn đúng — đây là ca LẤP LỖ bài thử người soát chỉ ra (đột biến của người soát SỐNG);
+   giá trị của chúng đo bằng đột biến BV-QUANTT1-LUU-NAP-LAI → ✗ G2d, BV-QUANTT1-TICH-WEB → ✗ G2e.)
+  `node cong_cu/thu_BAO1b.js` (bài sửa C5 — hộp chung) trên code trước vá vòng 3: 128 đạt · 1 hỏng (✗ C5 … hộp hỏi chung (diHoacHoi) thay window.confirm)
+  `node cong_cu/thu_TBXEP1.js` (bài SỬA G17 — viên đi qua moTheHoi; LUAT §6.8: hành vi bấm viên đổi theo phiếu A5) trên code trước vá vòng 3:
+    90 đạt · 1 hỏng (✗ G17 dây nối viên Bán hàng … bấm viên → moThe …)
+  Sau vá (cd479eaf … 44c705c3): thu_QUANTT1 148 đạt · 0 hỏng · thu_BAO1b 129 đạt · 0 hỏng · thu_TBXEP1 91 đạt · 0 hỏng.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 3 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD, BAI_DOI 5 bài):
+   cong_cu/thu_QUANTT1.js: thoát 1 — TỔNG: 26 đạt · 73 hỏng
+   cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng
+   cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng
+   cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng
+   cong_cu/thu_TBXEP1.js: thoát 1 — 90 đạt · 1 hỏng (✗ G17 … bấm viên → moThe … — gốc gọi moThe trực tiếp)
+
+== VÒNG SỬA 4 (lần soát cuối, chat soát thay) — thu_TBXEP1.js G17 đổi lại (phép × của viên bị chú thích nuốt ở vòng 3, nay chạy lại; số ca giữ 91)
+   Đột biến BV-QUANTT1-VIEN-AN (bỏ boThe(the.id) ở nút × của viên, bài thu_TBXEP1):
+     trên bài CHƯA vá (5cb18ce7 + 032e776d): LẠC — "đỏ nhưng không khớp ✗ G17: ✗ H8 …" (G17 không bắt — đúng lỗ người soát đo)
+     sau vá (72fb7f4c): BẮT ✗ G17
+   `node cong_cu/thu_TBXEP1.js` ở 72fb7f4c: 91 đạt · 0 hỏng.  Cây gốc ad36e89 (dot_bien.py --cay-goc, 5 bài, chạy sau vòng sửa 4):
+   thu_QUANTT1 TỔNG: 26 đạt · 73 hỏng · thu_HOPDONG_KH 186 đạt · 1 hỏng · thu_ANHAPP1 TỔNG: 87 đạt · 1 hỏng · thu_BAO1b 128 đạt · 1 hỏng · thu_TBXEP1 90 đạt · 1 hỏng
+   Phép mới kiem_tra_truoc_khi_giao.js "bài thử cong_cu: chú thích cuối dòng KHÔNG nuốt phép .test(" (bước 11, KHOÁ): chạy riêng trên b7db40eb:cong_cu/thu_TBXEP1.js
+     → ["…:448"] (đỏ), trên HEAD → [] ; trong bộ kiểm: PASS 211 · FAIL 0 · CẢNH BÁO 1.

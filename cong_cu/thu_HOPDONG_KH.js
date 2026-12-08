@@ -157,6 +157,13 @@ async function main() {
   k('v43: khối máy đọc ghi anh (/hang, /goi-nap, /qua), nhom_ds[] + o_co_dinh (/menu), GET /quan token: false 5 trường; "Ghi chú v43" có NGUYÊN TẮC chủ quán; nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43',
     thieuV43.length === 0 && HD.cua.find((c) => c.duong === '/quan')?.token === false && /### Ghi chú v43 — [^\n]*\n\*\*NGUYÊN TẮC[^\n]*KHÔNG cần App sửa code/.test(md)
     && /^- v43 · [^\n]*ANH-APP-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 43, thieuV43.map((x) => x.join(' ')).join(', '));
+  // v45 (QUAN-TT-1): GET /quan thêm ban_do (khối máy đọc + dòng bảng); "Ghi chú v45" nói ban_do + tích "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45.
+  // ĐỎ trên hợp đồng gốc (v44). Cửa thật trả đủ ban_do: ca I2 "GET /quan → 200, đủ 6 trường" (tự gọi theo khối máy đọc).
+  const dongQuan = (md.split('\n').find((l) => l.startsWith('| `GET /quan`')) || '');
+  const ghiV45 = cat(md, '### Ghi chú v45 —', '\n### ');
+  k('v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45',
+    traCua('/quan').includes('ban_do') && /ban_do/.test(dongQuan) && ghiV45.includes('`ban_do`') && ghiV45.includes('Hiện trên web')
+    && /^- v45 · [^\n]*QUAN-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45, `${JSON.stringify(traCua('/quan'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
