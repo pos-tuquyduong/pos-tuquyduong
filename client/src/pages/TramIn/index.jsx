@@ -11,14 +11,14 @@ import NutLui from '../../components/NutLui';   // DT-LUI-1
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
-import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
+import { dangInLai, lenhDaIn, lyCuaLenh, TEN_NGAN } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 import { DaXong } from './DaXong';   // TRAM-GON-1
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };   // loại tờ — mỗi loại một nút In thử
-const TEN_TO = { ...TEN_LOAI, hoc_kho: 'Học khổ tem' };   // TRAM-GON-1: tên mọi loại lệnh hiện ở danh sách (học khổ không có nút In thử riêng)
+const TEN_TO = { ...TEN_LOAI, hoc_kho: TEN_NGAN.hoc_kho };   // TRAM-GON-1: tên mọi loại lệnh hiện ở danh sách (học khổ không có nút In thử riêng)
 const TEN_TT = { cho: 'Chờ in', dang_in: 'Đang in', loi: 'LỖI', da_in: 'Đã in', in_tay: 'In bằng máy quầy', bo: 'Đã in lại / bỏ' };
 const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá', THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại' };
 const TEN_MAY = { bill: 'Máy bill', tem: 'Máy tem', pc: 'Máy phiếu pha chế' };
