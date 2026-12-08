@@ -28,6 +28,8 @@
 - viec/CHONG-TRUNG-1/**
 - server/utils/**
 - server/routes/wallets.js
+- server/routes/damages.js
+- server/routes/backup.js
 - server/routes/orders.js
 - server/routes/refunds.js
 - server/routes/packages.js
@@ -57,3 +59,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tự gửi lại lệnh ghi tiền ở quầy (K7).
+
+
+## Chủ quán duyệt kế hoạch (08.12.2026 08:31, qua chat POS bàn 48)
+"ok CHONG-TRUNG-1" — theo đề xuất của máy: Câu 1 **CÓ** (vá `server/routes/damages.js`, đã thêm vào Phạm vi) · Câu 2 **CÓ** (một dòng
+`BACKUP_TABLES` trong `server/routes/backup.js`, đã thêm vào Phạm vi) · Câu 3 **ĐỂ SAU** (thu nợ một phần + `POST /orders` thẳng → ghi Phát hiện).
+Chọn khuôn A (bảng `pos_chong_trung` + `server/utils/chongTrung.js`), bước nâng cấp **070** (đã hẹn). Chat đã ghép main f17fa62e vào nhánh.
