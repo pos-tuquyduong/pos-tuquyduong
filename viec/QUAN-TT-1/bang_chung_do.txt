@@ -45,8 +45,8 @@ Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A1
    ✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (lời hoiBo) thay window.confirm
    (lộ ra khi chạy npm test -- --day-du ở HEAD 0390e726: bản C5 cũ khoá window.confirm → đỏ trên code mới; sửa ở ccf10348)
 
-Số ca trên code ĐÃ VÁ (thu_QUANTT1 ở c5f27710 sau vòng sửa 1 — trước đó 108; thu_BAO1b ở 4c74a173; hai bài kia ở a8c27868):
-SỐ CA cong_cu/thu_QUANTT1.js: 122
+Số ca trên code ĐÃ VÁ (thu_QUANTT1 ở e75b1561 sau vòng sửa 2 — vòng 1: 122, đầu tiên: 108; thu_BAO1b ở 4c74a173; hai bài kia ở a8c27868):
+SỐ CA cong_cu/thu_QUANTT1.js: 135
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
 SỐ CA cong_cu/thu_BAO1b.js: 129
@@ -69,3 +69,19 @@ SỐ CA cong_cu/thu_BAO1b.js: 129
   cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45)
   cong_cu/thu_ANHAPP1.js: thoát 1 — 87 đạt · 1 hỏng (✗ B4j)
   cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (diHoacHoi) thay window.confirm)
+
+== SOÁT VÒNG 2 — ca mới chạy trên code TRƯỚC vá vòng 2 (commit d4f6d6be = code vòng 1 + bài mới): `node cong_cu/thu_QUANTT1.js` → 129 đạt · 6 hỏng
+  ✗ E5g hoiTruoc(navigate): còn chưa lưu → hộp dùng chung của Layout, CHƯA đi  — [[],0]
+  ✗ E5h [Bỏ thay đổi] → navigate đúng MỘT lần, đúng đối số  — []
+  ✗ E5i K5 hoiTruoc: sổ rỗng → đi ngay, không hộp  — []
+  ✗ F6c K4: mọi lối rời màn trong components/*.jsx … dùng hoiTruoc(useNavigate()) …  — ThanhTramIn.jsx: 1 useNavigate() trần ‖ ThongBao.jsx: 3 useNavigate() trần ‖ ViecNoi.jsx: 1 useNavigate() trần
+  ✗ F7d K5: đang ở Kho, bấm lại "Kho" → không chặn, không hộp  — [1,[]]
+  ✗ F7f ngăn kéo: bấm Đăng xuất khi còn chưa lưu → ngăn kéo ĐÓNG + hộp hỏi, CHƯA đăng xuất  — [true,true,[]]
+  (F7a–c, F7e, F7g–i xanh trước vá vòng 2: menu đã vá ở vòng 1 — nay thử bằng hành vi thật thay dò chuỗi; F5 khoá nguyên thân doiThe — xanh, đột biến
+   VS-QUANTT1-DOI-THE-KHONG-DOI bắt.) Sau vá (6af1f1a9, c8e409e6, e75b1561): 135 đạt · 0 hỏng. `npm test -- --day-du` ở 96df127f: PASS 210 · FAIL 0 · CẢNH BÁO 1.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 2 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD e75b1561):
+   cong_cu/thu_QUANTT1.js: thoát 1 — TỔNG: 23 đạt · 66 hỏng (trên gốc một số khối dừng sớm vì thiếu modul utils/chuaLuu.js, thongTinQuan.js → ít ca hơn 135)
+   cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45 …)
+   cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng (✗ B4j /quan đúng 6 khoá)
+   cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 … HopHoi (diHoacHoi) thay window.confirm)
