@@ -263,3 +263,53 @@ Mỗi đột biến chạy riêng tên, có đối chứng (bản chưa đột b
    giới tính; thể trạng / nhu cầu thêm khi có việc trắc nghiệm thể trạng. Không bịa số liệu.
 9. **Chia PR.** **Đề xuất:** làm cả hai đợt trên nhánh này, đợt 1 commit trước. Muốn gộp đợt 1 sớm thì chat mở phiếu đợt 2 riêng sau khi đợt 1 gộp.
 10. **Ngân sách** ~610 dòng code (phiếu dự kiến ~400). **Đề xuất: giữ đủ** như mẫu đã duyệt; nếu muốn gọn thì dời "▾ Lịch sử đơn" sang việc sau (bớt ~60 dòng).
+
+---
+
+## 10. Bổ sung sau soát kế hoạch (agent chỉ đọc, 08.12) — các điểm dưới THAY / THÊM vào mục 3–9
+
+Mình đã kiểm từng điểm trong code trước khi ghi (K1).
+
+1. **Cách 1 (gợi ý Ahamove).** `giaoHang.js:263–267`: khi bật khoá gợi ý, `phanGiaiDiaChi` bắt `ma_goi_y`. Báo phí bằng `dia_chi_id` LUÔN đi đường chữ
+   (chuỗi ghép từ sổ, `can_xac_nhan` như cách 2 — QUYET 30.11 "cách 2 vĩnh viễn"), kể cả khi cách 1 bật. Ca **S53**: giả bật cách 1 + `dia_chi_id` → báo phí
+   được, không đòi `ma_goi_y`; đối chứng: bật cách 1 + gửi chữ trần vẫn `DIA_CHI_PHAI_CHON_GOI_Y` như cũ.
+2. **Bớt cửa mới.** "▾ Lịch sử đơn" dùng `GET /:phone/full` sẵn có (`customers-v2.js:234–257`, 20 đơn) — chỉ thêm `giao_ve` + tóm tắt món cho từng đơn (một câu
+   cho cả trang), thẻ lấy 3 đơn đầu. **Bỏ `GET /:phone/don-gan-day`.** "▾ Thông tin khách" dùng `GET /:phone/ho-so` sẵn có (`customers-v2.js:185`: email,
+   giới tính) + `ngay_sinh` của dòng khách (`docKhach.js:39`).
+3. **Thứ tự ô ở quầy.** Quầy không có nút lấy vị trí. Chọn chip địa chỉ CÓ vị trí → hàng đầu là dòng khoá chỉ xem "Đã xác định được vị trí giao hàng"
+   (+ "Xem vị trí trên bản đồ ›"), rồi ô Số nhà, đường, rồi Ghi chú cho shipper; ô "Phường / Xã" **ẩn**. Gõ tay / chọn địa chỉ không vị trí → không có dòng
+   vị trí, ô Phường / Xã hiện. Ca **GD1b** (có vị trí: thứ tự 3 khối, không ô Phường), **GD1c** (không vị trí: có ô Phường, đứng sau ô chữ).
+4. **Chữ ở mọi màn + tin gửi Ahamove.** Ca **GD14**: `grep` cả `client/src` không còn "Đã định vị", "Ghi chú cho tài xế", "Ghi chú tài xế"; chữ "Xem vị trí
+   trên bản đồ ›" đúng nguyên văn trên thẻ khách và khung giao. Ca **S54**: Ahamove giả bắt thân gọi xe — `remarks` = ghi chú cho shipper của đơn (ghi chú
+   đi kèm chuyến, `ahamove.js:87`); không có mã ở `remarks`.
+5. **Sao lưu trước nâng cấp.** Bước 077 không UPDATE / DELETE bảng cũ nào (chỉ tạo bảng mới, thêm 2 cột qua `themCot` — hai bảng giao tự có `_sao_luu_077_*`,
+   và INSERT vào bảng mới). Theo `chay.js:9–10` chỉ bước đổi dữ liệu mới phải chép. → **câu hỏi 11**. Ca **S57**: sau bước, `pos_customers` giống hệt trước bước
+   (so từng dòng), có `_sao_luu_077_pos_giao_chuyen` khi bảng có dòng.
+6. **Dòng địa chỉ mặc định trên thẻ.** Nghiệm thu của phiếu + tu_lieu mục 3 (chủ quán 08:21) ghi `"<tên>: <chữ>"`; bản mẫu mục 4 ghi "🏠 Nhà · Số 12…".
+   Đề xuất theo mục 3 (quyết định sau): "🏠 Nhà: Số 12 ngõ 74 Trường Chinh, Phường Kim Liên" (biểu tượng chỉ có với Nhà / Cơ quan). → **câu hỏi 12**.
+   GD10 so ĐÚNG chuỗi này.
+7. **Quầy + địa chỉ chỉ có vị trí.** Ca **S7b**: quầy chỉ sửa ghi chú trên địa chỉ có vị trí, không chữ → 200; ca **S7c**: quầy thêm địa chỉ mới có chữ → 201,
+   `co_vi_tri` false.
+8. **Plus Code trên thẻ khách.** Dữ liệu cũ có ≥ 2 mã → `chu` còn mã. `diaChiHien` bỏ MỌI mã (không chỉ khi đúng một mã), và `TheKhach` + chip địa chỉ ở
+   KhungGiao cũng hiện qua `diaChiHien`. Ca **GD15**: dựng thẻ với `chu` chứa hai mã khác nhau → HTML không có mẫu Plus Code.
+9. **Đường ghi `address` lúc tạo khách.** `khachMoi.js:17–27` (`taoKhach`) là MỘT chỗ tạo khách cho mọi đường (đăng ký App `maKhach.js:216`, quầy
+   `customers.js:352 / 537`, duyệt đăng ký `registrations.js:136`, bước 020 / 022). Đặt lệnh tạo dòng sổ "Nhà" trong `taoKhach` khi `k.address` có chữ
+   (thay cho chỗ gọi riêng ở `maKhach.js`) → mọi đường tạo khách đều đồng bộ. Bước 020 / 022 không truyền `address` → không đụng bảng chưa có trên kho mới.
+   Ca S29 giữ; thêm **S29b** gọi `taoKhach` trực tiếp kèm `address`.
+   (`registrations.js:43` chép `address` vào nhật ký đồng bộ — chỉ nhật ký, xoá TK đã thay SĐT trong `pos_sync_logs.details`; không đổi.)
+10. **Địa chỉ khách trên mẫu bill cũ.** `BanHangMoi.jsx:311` và `Orders.jsx:336` đưa `address` vào `InvoicePrint.jsx:278` → `InvoicePreview.jsx:302`: vá
+    ĐÚNG ở `InvoicePreview.jsx:302` (một chỗ vẽ, che cả hai đường). GD5 dựng InvoicePreview với địa chỉ có mã.
+11. **Quầy xoá khách "trắng"** (`registrations.js:37, 225` — xoá đăng ký nhầm kèm dòng khách chưa có giao dịch): CÙNG giao dịch xoá dòng sổ của khách đó
+    (`changes = 1` → `DELETE FROM pos_khach_dia_chi WHERE khach_id = ?`). Sổ là hồ sơ, không phải dấu vết giao dịch → KHÔNG thêm vào `DAU_VET_KHACH`
+    (không chặn xoá). Ca **S55**: khách trắng có sổ → xoá được, không còn dòng sổ mồ côi. Đột biến `BV-XOA-TRANG-SO`.
+12. **Khôi phục thiếu trang khách** (`xoaTaiKhoan.js:254–268` `thieuTrangKhach`): bảng sổ vào `BANG_RIENG` → file mang trang sổ mà thiếu trang Khách hàng (khi
+    đã có khách xoá TK) bị chặn như mọi bảng dữ liệu khách. Ca **S56** (bị chặn) + **S56b** (có trang khách đủ → khôi phục được).
+
+**Ước lượng sau bổ sung:** code ~600 dòng (bỏ một cửa, thêm vài chỗ gọi), thử ~720 dòng. Đột biến thêm: `BV-CACH1-DIA-CHI-ID`, `BV-XOA-TRANG-SO`,
+`BV-TAO-KHACH-SO`, `VS-AN-MA-MOT-MA` (`diaChiHien` chỉ bỏ khi đúng một mã).
+
+### Câu hỏi thêm
+11. **Sao lưu `pos_customers` trước bước 077?** Bước không đổi bảng này (chỉ đọc `address`). **Đề xuất: không chép** (bản chép là thêm một bản dữ liệu khách
+    phải ẩn danh khi xoá TK). Bạn muốn chắc ăn thì mình chép `_sao_luu_077_pos_customers` — xoá TK đã tự ẩn danh mọi bản `_sao_luu_`.
+12. **Dòng mặc định trên thẻ khách**: "🏠 Nhà: <chữ>" (theo "Từ dùng chung" 08:21) hay "🏠 Nhà · <chữ>" (theo bản mẫu)? **Đề xuất:** dấu hai chấm như
+    "Từ dùng chung".
