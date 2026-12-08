@@ -256,3 +256,60 @@ BÀI HỌC:
   NÔNG lại trong phiên mới → `git fetch -q --unshallow` rồi chạy lại xanh.
 - Nghi ngờ của soát lần 2 không sửa: câu nạp giữ NGUYÊN VĂN chủ quán "bấm Nạp lần nữa" (nút thật "Xác nhận nạp tiền") — báo chủ quán; hộp chi tiết đơn không
   tải lại khi `trung` (không có gì mới để tải — lệnh không ghi thêm); style ô vàng chép ở hai file (`index.css` ngoài Phạm vi — Phát hiện).
+
+## Soát độc lập /ra-soat — lần 3 (08.12.2026, agent general-purpose, HEAD fa35ec4f)
+KHÔNG ĐẠT. Còn 1 lỗi đụng tiền ví ở phía quầy và vài lỗi nhẹ. Máy chủ không ghi sai ở chỗ nào. Vì lỗi 1 đụng tiền ví nên LUAT §6.5 không cho làm "vòng sửa 4" tại chỗ: phải ghi `## Câu hỏi` cho chủ quán.
+
+Người soát tự chạy lại trên HEAD fa35ec4f: bài thử 55 đạt · 0 hỏng; trên 074376b 46 đạt · 9 hỏng; trên cây gốc 409597c8 16 đạt · 35 hỏng; đột biến đối chứng xanh 55 · 45 · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0; `node kiem_tra_truoc_khi_giao.js --day-du` PASS 210 · FAIL 0 · CẢNH BÁO 1; dựng lại client ra đúng `index-C-VSawC7.js` + `index.html`, `cmp` trùng từng byte với `client/dist`. Mọi con số trong trang_thai.md và bang_chung_do.txt khớp.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/utils/api.js:282 + server/utils/chongTrung.js:19,27 + client/src/contexts/AuthContext.jsx:46–56
+   — Lệnh ĐÃ ghi mà bị báo nhầm là "mã dùng cho thao tác khác", nhân viên làm theo lời báo thì ví bị cộng hai lần.
+   — Ở quầy, 409 KHOA_GUI_DA_DUNG chỉ xảy ra khi ĐỔI NGƯỜI ĐĂNG NHẬP trong cùng tab: vân tay = đường + toàn thân trừ pin (api.js:148), ánh xạ tất định sang `than` máy chủ; cùng vân tay thì cùng thân và cùng đường; chỉ còn `nguoi` là khác được (chongTrung.js:27). logout không xoá sessionStorage `pos_ma_ghi_tien` (AuthContext.jsx:46–56; grep "sessionStorage" client/src chỉ ra api.js:143–150).
+   — Diễn biến: A nạp 10.000 → mất câu trả (máy chủ đã ghi, mã ở trạng thái chưa rõ) → B đăng nhập cùng tab, làm lại đúng lệnh đó → cùng mã → máy chủ trả 409 "Mã lượt bấm đã dùng cho thao tác khác — bấm lại" → api.js:282 bỏ mã → B bấm lại → mã MỚI → ghi lần hai. Lẽ ra phải là ô vàng "ĐÃ ghi" của Câu 4.
+   — Bằng chứng: ghép hai ca có sẵn, cả hai đang xanh — X7 (thu_CHONGTRUNG1.js:132–135: khác nhân viên → 409) và Q9 (:349–356: chưa rõ gặp KHOA_GUI_DA_DUNG → bỏ mã, lần sau mã mới ghi được). Chưa chạy được một ca liền mạch: người gác chặn file nháp vì có chuỗi JWT_SECRET.
+   — K4: chép khuôn khoa_gui nhưng bỏ ý của nó. donApp.js:8 mời "có thể đã có đơn: xem Lịch sử đơn"; chongTrung.js:19 lại mời "bấm lại". Câu 4 (B) chỉ phủ nhánh `trung`, sót nhánh cùng thân khác người.
+   — Đụng tiền ví (đường quầy; máy chủ không tự ghi đôi) · không lộ thông tin · trong Phạm vi. Xác suất thấp (đổi tài khoản giữa lúc lệnh chưa rõ).
+   — Hai cách sửa, cần chủ quán chọn: (a) cùng đường + cùng thân mà khác người → máy chủ trả `trung`; (b) quầy coi KHOA_GUI_DA_DUNG là "có thể đã ghi" → hiện câu vàng, đổi lời 409.
+2. thu_CHONGTRUNG1.js:427 (ca "V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần") — XANH trên gốc 074376b. Tên ca nói "ô vàng → onDoi" nhưng chỉ kiểm `__CT1_DOI === 1`; trên gốc, nhánh xanh "Đã nạp" cũng gọi onDoi một lần. Vẫn bắt được VS-VANG-KHONG-TAI-LAI, nhưng tên một đằng kiểm một nẻo. Nên thêm `m.oVang() === cauV1`. — K3 · nhẹ.
+3. viec/CHONG-TRUNG-1/ke_hoach.md:98 — vẫn ghi "**màn ViKhach.jsx không đổi**", sai sau Câu 4 (ViKhach.jsx đổi 15 dòng). Vòng sửa 3 nói đã grep tài liệu nhưng sót câu này. — K1/K4 tài liệu · nhẹ.
+4. trang_thai.md (dòng cuối mục Vòng sửa 3) — "hộp chi tiết đơn không tải lại khi `trung` (không có gì mới để tải — lệnh không ghi thêm)" là khẳng định sai: màn chi tiết được nạp TRƯỚC lần ghi đầu; lần đầu đã ghi rồi mất câu trả, nên với màn này vẫn có thay đổi mới. Ảnh hưởng nhỏ (Orders.jsx:258–261). — K1 · nhẹ.
+
+NGHI NGỜ:
+- Orders.jsx:259 — với phương án "Chỉ ghi nhận" (DAMAGE_ACTIONS 'none', Orders.jsx:222), câu vàng vẫn nói "Số dư: …đ. Nếu cần đền THÊM…" dù không có khoản đền nào. Lời hơi lệch, không sai tiền.
+- chongTrung.js:37 nạp lười `require('../routes/wallets')` — utils gọi ngược vào routes, ngược bố trí LUAT §3. Chạy đúng.
+- A1: 8 dòng bảng (#15, 18, 19, 21, 22, 25, 26, 27) chỉ "đọc", không đo — đã nằm trong Phát hiện.
+- Trong sessionStorage, khoá là nguyên JSON thân (SĐT, tên, ghi chú); còn qua cả lúc đổi người đăng nhập trong cùng tab (liên quan lỗi 1).
+- Bước 070: trên nhánh số 070 còn trống (071–074 đã có từ main); không fetch được nên không biết main hiện có 070 khác chưa (phiếu hẹn chat đánh lại số lúc gộp).
+
+NGHIỆM THU: 5/7 mục có bằng chứng · mục thiếu: A4 (một phần), A5
+- A1 có · A2 có (nhưng lỗi 1 hở lời hứa "không ghi thêm" khi đổi người) · A3 có · A4 một phần (/soat-bao-mat, cong.js chay chưa tới bước) · A5 thử tay chủ quán (hướng dẫn ke_hoach.md:151–157 nay đúng code) · Câu 4 (B) có — V1–V9 + 14 đột biến VANG BẮT.
+
+CHƯA SOÁT ĐƯỢC: ca liền mạch cho lỗi 1 · Turso thật · hiển thị thật trên điện thoại + A5 · main hiện tại · /soat-bao-mat và cong.js chay.
+
+BÀI HỌC:
+- KHOÁ: ca "mất câu trả → đổi người đăng nhập cùng tab → làm lại đúng lệnh → KHÔNG ghi lần hai (ô vàng hoặc trung)", kèm đột biến đưa lại nhánh 409 → bỏ mã.
+- NGUYÊN TẮC (K4): mã chống trùng mà so thêm danh tính người gửi thì "cùng thân, khác người" cũng là ĐÃ GHI, không phải "thao tác khác"; lời báo nhánh đó không được mời "bấm lại" (khuôn donApp.js:8). Trạng thái phía quầy gắn với phiên đăng nhập phải xoá hoặc tách theo người lúc logout.
+- NGUYÊN TẮC (K3): ca khoá chống đột biến mà xanh trên gốc thì phải kiểm thêm điều kiện của chính tên ca, để ca đỏ trên gốc.
+
+Mức độ theo LUAT §6.5: lỗi 1 đụng tiền ví ở quầy (không ở máy chủ), không lộ thông tin, trong Phạm vi; lỗi 2–4 nhẹ.
+
+## Phiên chính kiểm lại lỗi 1 (08.12.2026)
+- `client/src/contexts/AuthContext.jsx:46–56` `logout`: chỉ `api.setToken(null)`, `setUser(null)`, `setPermissions({})` — KHÔNG xoá `pos_ma_ghi_tien`.
+- `server/routes/wallets.js:214`, `:252`: `nguoi = req.user.username` → vào `motLan`; `chongTrung.js:27` khác người → `LOI_MA_DA_DUNG` (409, lời "bấm lại").
+- `client/src/utils/api.js:282`: 409 KHOA_GUI_DA_DUNG → bỏ mã (kể cả khi mã đang "chưa rõ") → lần bấm sau mã MỚI → ghi.
+→ Lỗi có thật. Đã hết 3 vòng sửa (vòng 1 · vòng 2 Câu 4 · vòng 3) và lỗi đụng tiền ví → KHÔNG tự sửa, ghi Câu 5, DỪNG (skill bước 8, LUAT §6.5).
+Lỗi nhẹ 2–4 cũng chưa sửa (gom vào cùng vòng sửa sau khi chủ quán trả lời Câu 5).
+
+## Câu hỏi (sau soát lần 3 — chờ chủ quán)
+**Câu 5 — Đổi người đăng nhập giữa chừng có thể làm nạp / điều chỉnh / đền HAI lần (lỗi 1 soát lần 3, đường tiền ví ở quầy).**
+Chuyện xảy ra (hiếm): nhân viên A bấm "Xác nhận nạp tiền" 10.000đ → mạng rớt, máy chủ ĐÃ nạp nhưng quầy không biết → A đăng xuất, B đăng nhập TRÊN CÙNG
+máy, cùng tab, làm lại ĐÚNG lệnh đó → máy chủ thấy cùng mã nhưng khác người nên báo "Mã lượt bấm đã dùng cho thao tác khác — bấm lại" → B bấm lại →
+nạp lần HAI. Đáng lẽ phải hiện ô vàng "ĐÃ ghi" như Câu 4.
+- **Cách A (mình đề xuất):** máy chủ coi "cùng thao tác (cùng đường + cùng nội dung), khác người" là ĐÃ GHI → trả như lần bấm lại → quầy hiện đúng ô vàng
+  Câu 4 (có số dư). Sửa `server/utils/chongTrung.js` (bỏ so người khi nội dung trùng khớp) + ca thử + đột biến. Người B vốn có quyền xem ví khách nên không
+  lộ gì thêm. Đổi ca X7 hiện có (khác nhân viên → 409) thành "khác nhân viên → trùng, không ghi".
+- Cách B: giữ máy chủ như cũ; quầy gặp lời 409 này khi lệnh đang "chưa rõ" thì hiện ô vàng "Lệnh này CÓ THỂ đã ghi từ lần bấm trước — xem Lịch sử ví
+  trước khi bấm lại." (không có số dư chắc chắn), rồi bỏ mã. Lời 409 máy chủ đổi bỏ chữ "bấm lại".
+- Bạn chỉ cần trả lời: "Câu 5: A" (hoặc B). Sau đó máy làm một vòng sửa gồm Câu 5 + 3 lỗi nhẹ (ca onDoi đỏ trên gốc, ke_hoach.md:98, câu sai trong
+  trang_thai.md), rồi soát lại, soát bảo mật, chạy cổng.
