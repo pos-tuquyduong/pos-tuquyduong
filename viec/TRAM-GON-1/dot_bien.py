@@ -26,6 +26,9 @@ DOT_BIEN = [
   ('BV-3-bo-gioi-han-5', [(T, 'export const SO_DON_HIEN = 5;', 'export const SO_DON_HIEN = 50;', 1)], r'✗ (G5|V1) '),
   ('VS-4-in-tay-thanh-vang', [(T, "const DA_IN = ['da_in', 'in_tay'];", "const DA_IN = ['da_in'];", 1)], r'✗ G2 '),
   ('VS-5-gio-cua-lenh-cu-nhat', [(T, 'const moi = g.lenh[0];', 'const moi = g.lenh[g.lenh.length - 1];', 1)], r'✗ G1 '),
+  ('VS-30-dem-bill-theo-lien', [(T, "const dem = (loai) => g.lenh.filter((l) => l.loai === loai).length;",
+    "const dem = (loai) => g.lenh.reduce((n, l) => n + (l.loai !== loai ? 0 : loai === 'bill' ? Number(l.so_lien) || 1 : 1), 0);", 1)], r'✗ G1 '),
+  ('VS-31-khoa-thu-theo-lenh-moi', [(T, 'khoa: g.khoa || `thu-${g.lenh[g.lenh.length - 1].id}`', 'khoa: g.khoa || `thu-${g.lenh[0].id}`', 1)], r'✗ G7 '),
   ('BV-6-tom-tat-bo-in-lai', [(T, "...(g.lenh.some((l) => l.in_lai) ? ['in lại'] : [])", '', 1)], r'✗ G1 '),
   # ── thành phần DaXong ──
   ('BV-7-dong-gop-luon-mo', [(DX, '{mo.has(g.khoa) && <table', '{<table', 1)], r'✗ V2 '),
@@ -33,7 +36,8 @@ DOT_BIEN = [
   # ── danh sách máy chủ theo SỐ ĐƠN ──
   ('BV-9-danh-sach-theo-lenh', [(H, 'ORDER BY l.id DESC`, [CUA_SO_XONG, SO_DON_XONG]);', 'ORDER BY l.id DESC LIMIT 30`, [CUA_SO_XONG, SO_DON_XONG]);', 1)], r'✗ S1 '),
   ('VS-10-lenh-thu-chung-mot-khoa', [(H, 'CASE WHEN order_id = ${ID_THU} THEN -id ELSE order_id END AS k', 'order_id AS k', 1)], r'✗ S3 '),
-  ('VS-11-cua-so-qua-hep', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 30;', 1)], r'✗ S1 '),
+  ('VS-11-cua-so-qua-hep', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 30;', 1)], r'✗ S4 '),
+  ('VS-28-cua-so-qua-rong', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 1000;', 1)], r'✗ S5 '),
   # ── học khổ: máy chủ ──
   ('VS-12-giao-cho-tram-khong-ho-tro', [(H, ' && (l !== HOC_KHO || hieu.includes(HOC_KHO))', '', 1)], r'✗ H5 '),
   ('VS-13-luu-ho-tro-khong-loc', [(H, 'const hieu = HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));', 'const hieu = HO_TRO;', 1)], r'✗ H0 '),
@@ -50,6 +54,7 @@ DOT_BIEN = [
   ('VS-23-tspl-them-print', [(MI, r'mm,0 mm\r\nGAPDETECT\r\n', r'mm,0 mm\r\nGAPDETECT\r\nPRINT 1,1\r\n', 1)], r'✗ M1 '),
   ('BV-24-tram-khong-bao-ho-tro', [(TR, '{ may, dia_chi, ho_tro: HO_TRO }', '{ may, dia_chi }', 1)], r'✗ M2 '),
   ('BV-25-tram-ve-lenh-hoc-kho', [(TR, "if (lenh.loai === 'hoc_kho') {", "if (false) {", 1)], r'✗ M2 '),
+  ('BV-29-hoc-kho-khong-chan-ip', [(TR, 'if (!ip || (await M.noi(', 'if ((await M.noi(', 1)], r'✗ M4 '),
   # ── màn Trạm in (Chromium) ──
   ('BV-26-man-van-mot-lenh-mot-hang', [(IDX, '<DaXong xong={xong} dong={dong} />', '{bang(xong)}', 1)], r'✗ D1 '),
   ('VS-27-nut-hoc-kho-luon-sang', [(IDX, 'disabled={ban || !tt.hoc_kho}', 'disabled={ban}', 1)], r'✗ D7 '),
