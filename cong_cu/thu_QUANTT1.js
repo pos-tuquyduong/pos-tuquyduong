@@ -78,7 +78,7 @@ async function dungGoi(noiDung) {
 }
 
 // ── Màn dựng với bộ hook tối giản (khuôn chayMan thu_THONGTINMON1.js) — api giả ghi lại MỌI lần gọi vào __TT.goi ─────────────────────────────────────
-async function chayMan(tep, tenXuat = 'default') {
+async function chayMan(tep, tenXuat = 'default', them = {}) {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const H = { s: [], i: 0, fx: [] };
   const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
@@ -97,21 +97,25 @@ async function chayMan(tep, tenXuat = 'default') {
     export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
     export const productsApi = new Proxy({}, { get: (_, ten) => g(String(ten)) });
     export const soNoApi = new Proxy({}, { get: (_, ten) => g('soNo.' + String(ten)) });
-    export const giaoHangApi = new Proxy({}, { get: (_, ten) => g('giaoHang.' + String(ten)) });`;
+    export const giaoHangApi = new Proxy({}, { get: (_, ten) => g('giaoHang.' + String(ten)) });
+    export const viecApi = new Proxy({}, { get: (_, ten) => g('viec.' + String(ten)) });`;
   const rong = 'export default function Rong() { return null; }';
   const vo = { 'utils/api': apiGia,
     'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__TT.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__TT.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__TT.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi"; export const laManBanHang = () => false; export const baoGoc = () => null;',
     'contexts/AuthContext': 'export const useAuth = () => globalThis.__TT.auth;',
     '/ErrorBoundary': rong, '/ThanhTramIn': rong, '/ThanhLoiAhamove': rong, 'logo_TQD_bieu_tuong.png': 'export default "logo.png";',
     '/ThongBao': `${rong}; export const DaiMang = Rong; export const NutChuong = Rong; export const VienBanHang = Rong;`,
-    '/DonAppNoi': 'export const useDonApp = () => ({ soMoi: 0 });',
+    '/DonAppNoi': 'export const useDonApp = () => ({ soMoi: 0 }); export const keuViec = () => {};',
+    // chuaLuu THẬT, chỉ đăng ký sẵn hộp chung ghi ra __TT.hoiChung (thay HopHoi của Layout); Layout dựng thật thì tự đăng ký đè (F7)
+    'utils/chuaLuu': `export * from ${js(path.join(CLIENT, 'utils', 'chuaLuu.js'))}; import { dangKyHoi } from ${js(path.join(CLIENT, 'utils', 'chuaLuu.js'))};
+      dangKyHoi((h) => { globalThis.__TT.hoiChung = h; });`,
     '/ViecNoi': 'export const useViec = () => ({ so: 0, moi: 0, deBiet: [] }); export const DaiViec = () => null;',
     '/shipBao': 'export const suKienShip = () => ({ daBao: [], suKien: [] }); export const docDaBao = () => []; export const ghiDaBao = () => {};',
     'thayDoiKho.js': 'export const datChuaLuu = (id, c) => { globalThis.__TT.so[id] = !!c; }; export const coChuaLuu = () => Object.values(globalThis.__TT.so).some(Boolean);',
     'react-router-dom': 'export const useNavigate = () => (x) => globalThis.__TT.di.push(x); export const useLocation = () => ({ pathname: globalThis.__TT.duong || "/settings", search: "" }); export function NavLink() { return null; } export function Outlet() { return null; }',
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     'react-dom': 'export const createPortal = (x) => x;',
-    react: 'module.exports = globalThis.__TT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__TT.R;' };
+    react: 'module.exports = globalThis.__TT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__TT.R;', ...them };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({
     stdin: { contents: `export { ${tenXuat} as default } from ${js(tep)};`, resolveDir: GOC, loader: 'js' },
@@ -128,14 +132,15 @@ async function chayMan(tep, tenXuat = 'default') {
   const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
   return async (props, tra, so = {}) => {
     H.s = []; H.fx = [];
-    Object.assign(globalThis.__TT, { goi: [], bao: [], tra, so, di: [], su: [], confirm: 0 });
+    Object.assign(globalThis.__TT, { goi: [], bao: [], tra, so, di: [], su: [], confirm: 0, hoiChung: null });
     const ve = () => { H.i = 0; const c = C(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve();
     await cho();
     const tim = (f) => duyet(ve(), f);
     const bam = async (e, ev = { target: {}, preventDefault() {}, stopPropagation() {} }) => { await (e.props.onClick || e.props.onChange)(ev); await cho(); };
     const chu = (e) => { const ra = []; const d = (x) => { if (typeof x === 'string' || typeof x === 'number') ra.push(String(x)); else if (Array.isArray(x)) x.forEach(d); else if (x && x.props) d(x.props.children); }; d(e); return ra.join(''); };
-    const hop = () => tim((e) => typeof e.type === 'function' && /^HopHoi\d*$/.test(e.type.name))[0]?.props;   // HopHoi (props.hoi = null → không vẽ)
+    const hop = () => tim((e) => typeof e.type === 'function' && /^HopHoi\d*$/.test(e.type.name))[0]?.props   // HopHoi (props.hoi = null → không vẽ)
+      ?? (globalThis.__TT.hoiChung ? { hoi: globalThis.__TT.hoiChung, onO: () => { globalThis.__TT.hoiChung = null; } } : undefined);   // hộp chung (ngoài màn)
     const dongY = async () => { const p = hop(); p?.onO?.(); p?.hoi?.onDongY?.(); await cho(); };   // y như nút đồng ý của HopHoi: đóng hộp rồi làm
     const trong = (cay, f) => duyet(cay, f);   // tìm trong cây con đã tự dựng (vd ruột NoiDungMenu)
     return { tim, trong, bam, chu, ve, hop, dongY, goi: () => globalThis.__TT.goi, bao: () => globalThis.__TT.bao, di: () => globalThis.__TT.di };
@@ -442,7 +447,7 @@ async function main() {
     const manL = await chayMan(path.join(CLIENT, 'components', 'NutLui.jsx'));
     const l1 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), { 'thong-tin-quan': true });
     await l1.bam(l1.tim((e) => e.type === 'button')[0]);
-    k('F4 nút ← khi còn thay đổi chưa lưu → hộp "Chưa lưu — bỏ thay đổi?", CHƯA đi', l1.hop()?.hoi?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && l1.di().length === 0, js(l1.di()));
+    k('F4 nút ← khi còn thay đổi chưa lưu → hộp chung "Chưa lưu — bỏ thay đổi?", CHƯA đi', l1.hop()?.hoi?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && l1.di().length === 0, js(l1.di()));
     await l1.dongY();
     k('F4b [Bỏ thay đổi] → đi về Quản lý', bang(l1.di(), ['/quan-ly']), js(l1.di()));
     const l2 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), {});
@@ -450,9 +455,10 @@ async function main() {
     k('F4c K5: không có gì chưa lưu → đi ngay, không hộp', bang(l2.di(), ['/quan-ly']) && !l2.hop()?.hoi);
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
     const doiThe = st.slice(st.indexOf('const doiThe'), st.indexOf('const moThe'));
-    k('F5 Cài đặt: đổi thẻ khác → diHoacHoi(di, setHoiThe) (hỏi bằng hộp trong màn, E5 thử hành vi), cùng thẻ → di(); không window.confirm',
-      doiThe.length > 0 && !/confirm\(/.test(doiThe) && /^const doiThe = \(t, sau = \(\) => \{\}\) => \{\n\s*const di = \(\) => \{ setTab\(t\); sau\(\); \};\n\s*if \(t !== tab\) diHoacHoi\(di, setHoiThe\); else di\(\);\n\s*\};\n/.test(doiThe)
-      && /<HopHoi hoi=\{hoiThe\} onO=\{\(\) => setHoiThe\(null\)\} \/>/.test(st), doiThe.slice(0, 160));
+    const nutLui = doc(path.join(CLIENT, 'components', 'NutLui.jsx'));
+    k('F5 Cài đặt: đổi thẻ khác → diHoacHoi(di) (hộp chung của Layout, E5g thử hành vi), cùng thẻ → di(); không window.confirm; Cài đặt + nút ← không dựng hộp riêng',
+      doiThe.length > 0 && !/confirm\(/.test(doiThe) && /^const doiThe = \(t, sau = \(\) => \{\}\) => \{\n\s*const di = \(\) => \{ setTab\(t\); sau\(\); \};\n\s*if \(t !== tab\) diHoacHoi\(di\); else di\(\);\n\s*\};\n/.test(doiThe)
+      && !/HopHoi|hoiThe/.test(st) && !/HopHoi|useState/.test(nutLui), doiThe.slice(0, 160));
     // F6 menu chính (Layout): MỌI NavLink (thanh trái + thanh đáy) chặn qua chanLink; Màn khách + Đăng xuất qua diHoacHoi (soát vòng 1 — K4)
     const lay = doc(path.join(CLIENT, 'components', 'Layout.jsx'));
     const soNav = (lay.match(/<NavLink\b/g) || []).length;
@@ -460,17 +466,18 @@ async function main() {
       soNav === 2 && (lay.match(/onClick=\{\(e\) => \{ chon\?\.\(\); chanRoi\(e, item\.to\); \}\}/g) || []).length === 1
       && (lay.match(/onClick=\{\(e\) => chanRoi\(e, item\.to\)\}/g) || []).length === 1
       && /const chanRoi = \(e, to\) => to !== location\.pathname && chanLink\(e, \(\) => navigate\(to\), setHoiRoi\);/.test(lay), `NavLink: ${soNav}`);
-    const MIEN = { 'Layout.jsx': 'menu qua chanRoi / diHoacHoi (F7 thử hành vi)', 'NutLui.jsx': 'nút ← qua diHoacHoi (F4 thử hành vi)' };
+    // file → số useNavigate() trần được phép (đi qua diHoacHoi ngay trong file, có bài thử hành vi): Layout F7, NutLui F4, ThongBao (thẻ + viên qua moTheHoi) F8, ViecNoi (dải) F8
+    const MIEN = { 'Layout.jsx': 1, 'NutLui.jsx': 1, 'ThongBao.jsx': 2, 'ViecNoi.jsx': 1 };
     const thuMucCp = path.join(CLIENT, 'components');
     const sai = [];
     for (const f of fs.readdirSync(thuMucCp).filter((x) => x.endsWith('.jsx'))) {
       const src = doc(path.join(thuMucCp, f));
       const tran = (src.match(/useNavigate\(\)/g) || []).length - (src.match(/hoiTruoc\(useNavigate\(\)\)/g) || []).length;
-      if (tran > 0 && !MIEN[f]) sai.push(`${f}: ${tran} useNavigate() trần`);
+      if (tran > (MIEN[f] || 0)) sai.push(`${f}: ${tran} useNavigate() trần`);
       if (MIEN[f] && !/diHoacHoi\(/.test(src)) sai.push(`${f}: miễn mà không qua diHoacHoi`);
       if (/<Link\b/.test(src)) sai.push(`${f}: <Link`);
     }
-    k('F6c K4: mọi lối rời màn trong components/*.jsx (thẻ thông báo, chuông, dải Cần duyệt, Trạm in…) dùng hoiTruoc(useNavigate()); chỉ Layout / NutLui miễn (đã qua diHoacHoi)', sai.length === 0, sai.join(' ‖ '));
+    k('F6c K4: mọi lối rời màn trong components/*.jsx (chuông, Trạm in…) dùng hoiTruoc(useNavigate()); chỉ Layout / NutLui / ThongBao (thẻ, viên) / ViecNoi (dải) dùng trần, đúng số, qua diHoacHoi', sai.length === 0, sai.join(' ‖ '));
     k('F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần và đăng ký làm hộp chung (dangKyHoi)', /if \(ma === 'man-khach'\) diHoacHoi\(\(\) => navigate\('\/'/.test(lay)
       && /const dangXuat = \(\) => diHoacHoi\(handleLogout, setHoiRoi\);/.test(lay) && !/dangXuat=\{handleLogout\}/.test(lay)
       && (lay.match(/dangXuat=\{dangXuat\}/g) || []).length === (lay.match(/<NoiDungMenu\b/g) || []).length
@@ -529,11 +536,61 @@ async function main() {
     } finally { globalThis.setInterval = goc.si; globalThis.clearInterval = goc.ci; globalThis.__TT.duong = undefined; }
   });
 
+  muc('[F8] Viên thông báo + dải "Cần duyệt" — bấm thật: hỏi TRƯỚC cả bỏ thẻ / đánh dấu đã xem lẫn đi; [Ở lại] không mất gì (A5, soát vòng 3)');
+  await chay('F8', async () => {
+    const TEN_KHO = ['dangKy', 'laySnapshot', 'bo', 'layThe', 'theHien', 'boThe', 'moToi', 'laManBanHang', 'chonVien', 'coChoVien', 'ganDauVien', 'bamChuongDangHien',
+      'layDai', 'dangKyDai', 'bamMoHet', 'chonDai', 'layMang', 'datMang', 'layLichSu', 'danhDauDaXem'];
+    const khoGia = TEN_KHO.map((n) => `export const ${n} = () => null;`).join('\n')
+      + '\nexport const moThe = (t, d) => { globalThis.__TT.bao.push(["moThe", t.id]); if (t.toi) d(t.toi); };';   // như thongBaoKho.moThe: bỏ thẻ rồi mở chỗ
+    const manV = await chayMan(path.join(CLIENT, 'components', 'ThongBao.jsx'), 'Vien',
+      { 'thongBaoKho.js': khoGia, 'chuongKeo.js': 'export const docViTri = () => null; export const taoKeo = () => ({}); export const kieuNut = () => ({});' });
+    const the = { id: 7, loai: 'app', tieuDe: 'Đơn App mới', toi: '/giao-hang' };
+    const dh = (x) => globalThis.__TT.di.push(x);
+    const nutV = (m) => m.tim((e) => e.type === 'button' && e.props.className === 'vien-chu')[0];
+    const v1 = await manV({ the, them: 0, dieuHuong: dh }, async () => ({}), { 'thong-tin-quan': true });
+    await v1.bam(nutV(v1));
+    k('F8 viên thông báo khi còn chưa lưu → hộp hỏi chung, thẻ CHƯA bỏ, CHƯA đi', v1.hop()?.hoi?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && v1.bao().length === 0 && v1.di().length === 0,
+      js([v1.bao(), v1.di()]));
+    v1.hop()?.onO?.();   // [Ở lại]
+    k('F8b [Ở lại] → thẻ còn nguyên (không bỏ thẻ), không đi', v1.bao().length === 0 && v1.di().length === 0 && !v1.hop()?.hoi, js([v1.bao(), v1.di()]));
+    await v1.bam(nutV(v1));
+    await v1.dongY();
+    k('F8c [Bỏ thay đổi] → bỏ thẻ rồi mở đúng chỗ, mỗi việc một lần', bang(v1.bao(), [['moThe', 7]]) && bang(v1.di(), ['/giao-hang']), js([v1.bao(), v1.di()]));
+    const v2 = await manV({ the, them: 0, dieuHuong: dh }, async () => ({}), {});
+    await v2.bam(nutV(v2));
+    k('F8d K5: sổ rỗng → bỏ thẻ + mở ngay, không hộp', bang(v2.bao(), [['moThe', 7]]) && bang(v2.di(), ['/giao-hang']) && !v2.hop()?.hoi, js([v2.bao(), v2.di()]));
+    const v3 = await manV({ the: { id: 8, loai: 'ship', tieuDe: 'Ship xong' }, them: 0, dieuHuong: dh }, async () => ({}), { 'thong-tin-quan': true });
+    await v3.bam(nutV(v3));
+    k('F8e K5: thẻ không có chỗ mở → chỉ bỏ thẻ, không hỏi oan dù còn chưa lưu', bang(v3.bao(), [['moThe', 8]]) && v3.di().length === 0 && !v3.hop()?.hoi, js([v3.bao(), v3.di()]));
+    const tb = doc(path.join(CLIENT, 'components', 'ThongBao.jsx'));
+    k('F8f thẻ góc (TheGoc) + viên đi CÙNG moTheHoi; moThe chỉ được gọi trong moTheHoi (thử hành vi ở F8–F8e)', /const mo = \(t\) => moTheHoi\(t, navigate\);/.test(tb)
+      && /onClick=\{\(\) => moTheHoi\(the, dieuHuong\)\}/.test(tb) && (tb.match(/\bmoThe\(/g) || []).length === 2
+      && /^const moTheHoi = [^\n]*moThe\([^\n]*moThe\([^\n]*$/m.test(tb));
+    const manD = await chayMan(path.join(CLIENT, 'components', 'ViecNoi.jsx'), 'DaiViec');
+    const viec = { moi: 2, deBiet: [], xemMoi: () => globalThis.__TT.bao.push(['xemMoi']), anDeBiet: () => {} };
+    const nutD = (m) => m.tim((e) => e.type === 'button' && e.props.className === 'dai-viec-cho')[0];
+    const d1 = await manD({ viec }, async () => ({}), { 'thong-tin-quan': true });
+    await d1.bam(nutD(d1));
+    k('F8g dải "Cần duyệt" khi còn chưa lưu → hộp hỏi chung, CHƯA đánh dấu đã xem, CHƯA đi', d1.hop()?.hoi?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && d1.bao().length === 0 && d1.di().length === 0,
+      js([d1.bao(), d1.di()]));
+    d1.hop()?.onO?.();
+    k('F8h [Ở lại] → dải còn (không xemMoi), không đi', !!nutD(d1) && d1.bao().length === 0 && d1.di().length === 0, js([d1.bao(), d1.di()]));
+    await d1.bam(nutD(d1));
+    await d1.dongY();
+    k('F8i [Bỏ thay đổi] → đánh dấu đã xem + mở /viec, mỗi việc một lần', bang(d1.bao(), [['xemMoi']]) && bang(d1.di(), ['/viec']), js([d1.bao(), d1.di()]));
+    const d2 = await manD({ viec }, async () => ({}), {});
+    await d2.bam(nutD(d2));
+    k('F8j K5: sổ rỗng → đánh dấu đã xem + mở /viec ngay, không hộp', bang(d2.bao(), [['xemMoi']]) && bang(d2.di(), ['/viec']) && !d2.hop()?.hoi, js([d2.bao(), d2.di()]));
+  });
+
   muc('[G] Màn hộp "Thông tin quán" (A1–A3)');
   await chay('G', async () => {
     const S = { ...DU, store_web_an_email: '1', invoice_chu_dia_chi: 'Số 5 Ngõ Cũ' };
     const man = await chayMan(path.join(CLIENT, 'pages', 'CaiDat', 'ThongTinQuan.jsx'));
-    const tra = async (ten, url) => (ten === 'get' && url === '/settings' ? { data: S } : { success: true });
+    const tra = async (ten, url, than) => {   // máy chủ giả: PUT ghi vào S, GET trả bản đang có (như máy chủ thật)
+      if (ten === 'put' && url === '/settings') Object.assign(S, than.settings);
+      return ten === 'get' && url === '/settings' ? { data: { ...S } } : { success: true };
+    };
     const m = await man({}, tra);
     const hang = (t) => m.tim((e) => e.props['data-o'] === t)[0];
     const web = (t) => m.tim((e) => e.props['data-web'] === t)[0];
@@ -561,6 +618,9 @@ async function main() {
     await m.bam(oTen, { target: { value: 'Tứ Quý Đường 2' } });
     m.ve();
     k('G2 sửa ô → sổ chưa lưu có mục "thong-tin-quan"', globalThis.__TT.so['thong-tin-quan'] === true, js(globalThis.__TT.so));
+    await m.bam(web('zalo'));
+    m.ve();
+    k('G2e bấm tích "Hiện trên web" ở dòng Zalo → ô bỏ tích (ô khác giữ nguyên)', web('zalo')?.props.checked === false && web('ten')?.props.checked === true && web('email')?.props.checked === false);
     await m.bam(m.tim((e) => e.type === 'button' && /^Lưu/.test(m.chu(e).trim()))[0]);
     const putLuu = m.goi().filter(([t]) => t === 'put').slice(1);
     const than = putLuu[0]?.[2]?.settings || {};
@@ -568,6 +628,11 @@ async function main() {
       [...Object.values(KHOA), ...Object.keys(KHOA).map((t) => 'store_web_an_' + t), 'invoice_an_dia_chi'].sort()), js(Object.keys(than)));
     k('G2c giá trị gửi: tên mới, email ẩn web "1", ô khác "0", địa chỉ bỏ in "true"', than.store_name === 'Tứ Quý Đường 2' && than.store_web_an_email === '1'
       && than.store_web_an_ten === '0' && than.invoice_an_dia_chi === 'true', js(than));
+    k('G2f A2: Lưu gửi store_web_an_zalo "1" — do BẤM tích (dữ liệu nạp vào là hiện)', than.store_web_an_zalo === '1' && DU.store_web_an_zalo === undefined, js(than));
+    m.ve();
+    const nutLuu = m.tim((e) => e.type === 'button' && /Lưu thông tin quán/.test(m.chu(e)))[0];
+    k('G2d A5: Lưu xong (máy chủ trả bản mới) → hết "chưa lưu" (rời đi không hỏi), nút Lưu mờ', globalThis.__TT.so['thong-tin-quan'] === false && nutLuu?.props.disabled === true,
+      js([globalThis.__TT.so, nutLuu?.props.disabled]));
     const nguon = doc(path.join(CLIENT, 'pages', 'CaiDat', 'ThongTinQuan.jsx')) + doc(path.join(CLIENT, 'pages', 'Kho', 'ThongTinKhach.jsx')) + doc(path.join(CLIENT, 'components', 'NutLui.jsx'));
     k('G4 hộp mới không dùng window.confirm', nguon.length > 0 && !/confirm\(/.test(nguon) && globalThis.__TT.confirm === 0);
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
