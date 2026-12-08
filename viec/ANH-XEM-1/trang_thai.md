@@ -546,3 +546,82 @@ BÀI HỌC:
   không lách. Stop hook đòi commit tệp chưa theo dõi (nhắc 3 lần) → đã commit tệp rỗng đó (087f79bc, lời commit ghi rõ) — nhờ chủ quán / chat xoá khi gộp. Cổng `cong.js` dựng cây từ commit (`git archive`) nên không ảnh hưởng.
 - Số ca sau vòng sửa 4 (`--so-ca 76694d9`): ANHXEM1 133 · DONHOP1 45 (bang_chung_do.txt).
 SOÁT LẦN CUỐI: chat soát thay
+
+## Bài học
+Gom sự cố của việc (bước 11.1): soát độc lập KHÔNG ĐẠT 4 lần (vòng 1 ảnh hoá đơn 84 px + X2c xanh oan; vòng 2 hàng tắt opacity làm mờ hộp, thiếu
+Chromium thì đỏ cứng, nút Xoá logo đè nút Tải; vòng 3 D4 [1280px] xanh oan vì CSS logo lọc theo tên lớp; vòng 4 ảnh món của người không quyền
+sửa); npm test đỏ bất ngờ 2 lần (kho nông → `--unshallow`; QUYENRA1 T3j khi viết gộp dòng gác AnhMonSua); người gác chặn: B-PHANTICH (lệnh
+ghép / heredoc kèm lệnh khác — tách lệnh, viết script vào nháp), RM-NHAP (xoá tệp ngoài nháp — tệp rỗng lỡ tạo, để chủ quán xoá); tự sinh
+lỗi: chú thích `//` giữa dòng nuốt phần còn lại của biểu thức (bài thử sập, sửa ngay).
+
+- **KHOÁ** — đã làm trong Phạm vi:
+  - Thành phần phủ toàn màn phải đo THẬT trong Chromium, đủ BỐN cạnh, có màn thấp (844×390), có hàng cha `opacity < 1` (D1 ×9, D3); CSS
+    của màn nạp NGUYÊN khối `<style>` (D4 ×2) — mỗi bề rộng có bằng chứng đỏ riêng (bang_chung_do.txt). Đột biến BV-CONG-TAI-CHO(-HD),
+    BV-LOGO-KHONG-GAP(-1280), BV-HOP-THAP-85VH.
+  - Bài Chromium thiếu trình duyệt → "CHƯA KIỂM", không đỏ (thu_ANHXEM1 mục D, khuôn DTDINH1).
+  - Đề xuất NGOÀI Phạm vi (kiem_tra_truoc_khi_giao.js chỉ được THÊM phép — để chat soát duyệt): phép tĩnh "tệp `cong_cu/thu_*.js` có
+    `chromium.launch` thì phải có chuỗi `CHƯA KIỂM`". Ca đỏ: bản thu_ANHXEM1 ở commit 90ab72d9 (gọi `chromium.launch()` trần).
+- **NGUYÊN TẮC** — đề xuất cho KHUON_LOI.md (ngoài Phạm vi, máy không sửa):
+  - K4 · Lớp phủ `position: fixed` dùng ở nhiều màn → vẽ vào `document.body` (createPortal) ngay từ đầu. Vẽ tại chỗ thì MỌI khối cha là
+    đường song song: luật `<lớp> img`, `opacity < 1`, `transform`, `filter`, z-index của phần tử định vị (Đã gây: ANH-XEM-1 vòng 1 ảnh hoá đơn 84 px,
+    vòng 2 hàng gói nạp tắt làm hộp mờ và thanh dưới đè lên).
+  - K4 · Bảng rà ghi "GIỮ — xem / làm ở chỗ khác" thì đọc điều kiện vẽ của chỗ khác đó theo TỪNG vai trò (`duocSua &&`, `laChu &&`)
+    (Đã gây: ANH-XEM-1 vòng 4 — người không quyền "Sửa món, giá" không có ảnh món nào để xem).
+  - K1/K4 · Sửa một câu mô tả cách kiểm / một con số → grep cả bài thử (đầu tệp, tiêu đề mục, chú thích ca) và cả `viec/<MÃ>/ke_hoach.md`, hai chiều;
+    số trích trong Phát hiện đo lại mỗi vòng như số ca (Đã gây: vòng 3 tiêu đề sai — đầu tệp đúng; vòng 4 ngược lại; "9 chỗ" thành 15).
+  - K8 · Bài cũ khoá NGUYÊN VĂN một dòng gác quyền → thêm hành vi mới ở dòng RIÊNG, không viết gộp vào dòng đó (Đã gây: vòng sửa 4 đỏ
+    QUYENRA1 T3j; sửa code, không sửa phép).
+- **BỎ**:
+  - Kho mây mở nông làm 3 bài so lịch sử đỏ — skill đã có bước `--unshallow`; một lần.
+  - Chú thích `//` chèn giữa dòng nuốt biểu thức — lỗi gõ, bài sập ngay nên tự lộ.
+  - Tệp rỗng lỡ tạo bằng `open(...,'w')` trong script nháp — một lần; người gác đã chặn đúng.
+- Dọn (11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này làm thay bằng phép kiểm.
+
+## Báo cáo 7 mục
+```
+VIỆC:        ANH-XEM-1 — mọi ảnh ở màn quản lý: bấm ảnh nhỏ = xem to (một khuôn chung) + nút "Tải ảnh về"
+ĐÃ SỬA:      client/src/components/XemAnh.jsx:15 NutTaiAnh · :27 XemAnh (nền tối, ✕ / nền / Esc, vẽ vào body :43 createPortal) · :46 BamXemAnh
+             client/src/utils/anh.js:12 luuAnhVe · :32 taiDuoc · :33 taiAnhVe (tải đúng byte máy chủ; data URL giải mã tại chỗ) — Kho/chung.js:179 xuất lại
+             client/src/pages/BanHang/AnhMon.jsx:84 OAnhThe (bấm ảnh = xem to; "Đổi ảnh / Chọn ảnh" nút riêng chỉ chủ quán; Xoá; :110 Tải ảnh về)
+             5 màn truyền layTep: CaiDat/HangThe.jsx:115,126 · GoiNap.jsx:69,74 · GiftCard.jsx:83 · Settings.jsx:1589 (quà) · Kho/DanhSachMon.jsx:66,118
+             Kho/SanPham.jsx ảnh món sửa / mới bọc BamXemAnh; :130 AnhMonXem + :250 người không quyền sửa vẫn xem to + tải (vòng sửa 4)
+             Kho/AnhNguyenLieu.jsx:34,64,68 + TheNguyenLieu.jsx (đầu thẻ, khối ảnh) · Kho/XemPhieu.jsx:61 ảnh hoá đơn (bỏ .kho-anh-to; kho.css:73)
+             CaiDat/NhuCau.jsx:134-135 ảnh riêng trong bảng ảnh · InvoiceSettings.jsx:854,889 logo + :1295 gap nút Xoá logo
+             index.css:1067 .at-o · :1069 .xem-anh-nen z 9995 · :1074 ảnh ≤ 96vw × min(85vh, 100dvh − 120px)
+             cong_cu/thu_ANHXEM1.js (MỚI, 133 ca) · thu_DONHOP1.js D11 (.xem-anh-nen) · kiem_tra_truoc_khi_giao.js:911 chạy bài mới
+BÀI THỬ:     chạy trên bản CHƯA vá (cây 76694d9) → ĐỎ: thu_ANHXEM1 sập (chưa có XemAnh.jsx / anh.js), thu_DONHOP1 ✗ D11 ×3;
+             đỏ hành vi qua đột biến (BV-ANH-THE-LA-LABEL → ✗ O1, VS-HD-CON-LOP-RIENG → ✗ M17). Mỗi vòng sửa có đỏ riêng trên src trước vòng đó
+             (vòng 1 D1 84 px · D2 72 px; vòng 2 121 · 8; vòng 4 129 · 2 — bang_chung_do.txt). Sau vá → XANH 133 · 0; DONHOP1 45 · 0.
+             Đột biến 66 · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng 133 · 0. Thiếu Chromium → "CHƯA KIỂM", 116 · 0.
+             npm test -- --day-du (cây 94ef18fb) → PASS 210 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước); dist khớp src.
+ĐÃ RÀ K4:    grep `type="file"` · `<img` · `OAnhThe` · `AnhNho` · `KhoiAnh` trong client/src → bảng rà K4 (15 dòng) ở đầu trang_thai.md, mọi chỗ
+             ảnh quản lý đã xử lý hoặc GIỮ có lý do (danh sách Nguyên liệu / Tồn kho / lưới món / ô tròn nhu cầu / Bán hàng — K5);
+             grep `layTep={api.taiTep}` = 13 chỗ + 2 `apiChung.taiTep` (N1 khoá); khối cha của hộp: luật img / opacity / z-index → dứt bằng portal.
+CHƯA KIỂM:   - A7 thử tay của chủ quán trên điện thoại (chưa làm).
+             - Safari / iOS thật: tải bằng `<a download>`, `dvh`, portal — máy chỉ đo Chromium.
+             - React thật trong trình duyệt: bài thử dùng React giả + dựng HTML đo bằng Chromium, chưa bấm trên app chạy thật.
+             - Quà (Settings), nhóm (DanhSachMon), logo (InvoiceSettings), đầu thẻ nguyên liệu, chỗ gọi trong SuaMon: khoá bằng MẪU NGUỒN (N1–N3, N7) — màn quá lớn để dựng.
+             - Bảng quà ở màn 390 px (ô ảnh 3 nút trong `<td>`) chưa đo tràn ngang.
+             - Cổng GitHub Actions thật (không có Chromium → mục D thành CHƯA KIỂM ở đó).
+             - DONHOP1 D11 chỉ chạy trong npm test trên máy mây (có Chromium).
+GIT:         1fac1d08 ANH-XEM-1: ghi chuyện tệp rỗng đã commit theo stop hook
+             087f79bc ANH-XEM-1: tệp RỖNG lỡ tạo (ke_hoach.md.kiem) — người gác RM-NHAP chặn xoá ngoài nháp; xoá khi gộp
+             (+ commit ghi báo cáo này — chỉ viec/ANH-XEM-1/trang_thai.md)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm từng mục:
+- A1 CÓ — khuôn chung: X1a–f (đóng ✕ / nền / Esc), X3a–i (tải đúng byte, data URL, blob: không tải, khoá bấm đôi, báo lỗi), X4a–g, X5a–c (dời luuAnhVe / tenTepAnh lên utils/anh.js), X6 (vẽ vào body), D1 ×9 (390×844 · 1280×800 · 844×390 × hoá đơn / thẻ / logo — ảnh vừa màn, giữ tỉ lệ, không tràn 4 cạnh), D3 (hàng opacity 0.5).
+- A2 CÓ — bấm ảnh nhỏ = xem to: O1–O2 ×6 loại, O9, M1 ×6, M3, M11, M14, M19, M22; ảnh hoá đơn dùng khuôn chung, bỏ `.kho-anh-to` (M14, M17); chưa có ảnh → không mở gì (X4e, O8, M6–M7, M13); màn lớn: N1–N3, N7 (mẫu nguồn).
+- A3 CÓ — O1–O8 ×6 loại: bấm ảnh không mở chọn tệp; Đổi ảnh chỉ chủ quán (O7); Xoá; Tải; chưa có ảnh → "Chọn ảnh" (O8); D2 bố cục 390 px.
+- A4 CÓ — Tải ảnh về ở mọi chỗ còn thiếu, ai xem được thì tải được: O5–O6, M2 (manager), M4, M9, M12, M15–M16, M20, M23 (người không quyền sửa món), N2, D4 ×2.
+- A5 CÓ — không đổi Bán hàng / giỏ / tab (N5, N6), danh sách Nguyên liệu / Tồn kho (N4), ô tròn nhu cầu (M18), Kho thẻ (M10); `git diff 76694d9^ HEAD -- server client/src/utils/api.js ban_mau_pos client/src/pages/BanHang/BanHangMoi.jsx` rỗng; QUYENRA1 T3j (dòng gác AnhMonSua sau sua_mon_gia) nguyên văn — 77 · 0.
+- A6 CÓ — cong_cu/thu_ANHXEM1.js đỏ trên gốc; 66 đột biến BẮT; npm test + build + `--day-du` xanh; 4 vòng `/ra-soat` (chép nguyên văn); `cong.js chay` (dòng dưới).
+- A7 CHƯA — chủ quán thử tay: (1) Cài đặt › Gói nạp: bấm ảnh một gói → ảnh to trên nền tối, bấm "Tải ảnh về" → ảnh lưu vào máy; bấm nền / ✕ → đóng.
+  (2) Kho › Phiếu nhập có ảnh hoá đơn: bấm ảnh → xem to, xoay ngang điện thoại vẫn thấy ✕ và nút Tải. (3) Cài đặt › In hoá đơn: bấm logo → xem to; nút "Tải ảnh về" không dính nút Xoá logo.
+
+## Cổng
+`node tu_chay/cong.js chay . f17fa62e HEAD viec/ANH-XEM-1` (f17fa62e = 76694d9^, đứng ở HEAD 1fac1d08, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 1fac1d08
