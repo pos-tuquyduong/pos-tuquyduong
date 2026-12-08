@@ -66,7 +66,11 @@ DOT_BIEN = [
   ('BV-O-TAT-CA-KHONG-LAYTEP', [(DM, 'ten="Tất cả" laChu={user?.role === \'owner\'}' + L, 'ten="Tất cả" laChu={user?.role === \'owner\'} />', 1)], r'✗ N1'),
   # ── ảnh món, nguyên liệu, hoá đơn, nhu cầu, logo ──
   ('BV-MON-KHONG-XEM', [(SP, '      </span></BamXemAnh>\n', '      </span>\n', 1), (SP, '<BamXemAnh anh={anh} ten={`Ảnh món ${sp.name}`} tenTep={sp.name} layTep={api.taiTep}><span style', '<span style', 1)], r'✗ M3'),
-  ('VS-MON-XEM-KHONG-LAYTEP', [(SP, 'tenTep={sp.name} layTep={api.taiTep}>', 'tenTep={sp.name}>', 1)], r'✗ M4'),
+  # vòng sửa 4 (soát vòng 4): người không quyền sửa món vẫn xem to + tải ảnh món
+  ('BV-MON-CHI-XEM-KHONG-ANH', [(SP, ') : sp?.anh && <AnhMonXem sp={sp} />}', ')}', 1), (SP, '{duocSua ? (sp ? <AnhMonSua', '{duocSua && (sp ? <AnhMonSua', 1)], r'✗ N7'),
+  ('VS-MON-CHI-XEM-KHONG-XEM', [(SP, '<BamXemAnh anh={sp.anh}', '<BamXemAnh anh={null}', 1)], r'✗ M22'),
+  ('VS-MON-CHI-XEM-KHONG-TAI', [(SP, '      <NutTaiAnh anh={sp.anh} tenTep={sp.name} layTep={api.taiTep} />\n', '', 1)], r'✗ M23'),
+  ('VS-MON-XEM-KHONG-LAYTEP',[(SP, 'tenTep={sp.name} layTep={api.taiTep}><span', 'tenTep={sp.name}><span', 1)], r'✗ M4'),   # neo ô AnhMonSua (AnhMonXem dùng `><img`)
   ('BV-NHO-KHONG-XEM', [(NL, '  return xem ? <BamXemAnh', '  return false ? <BamXemAnh', 1)], r'✗ M8'),
   ('VS-NHO-LUON-XEM', [(NL, '  return xem ? <BamXemAnh', '  return true ? <BamXemAnh', 1)], r'✗ M10'),
   ('BV-KHOI-KHONG-TAI', [(NL, '      {id && <NutTaiAnh anh={url} tenTep={ten} />}\n', '', 1)], r'✗ M12'),
