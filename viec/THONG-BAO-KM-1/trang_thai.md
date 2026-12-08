@@ -27,6 +27,14 @@
 - 08.12 tối — kéo 6822f9b (tư liệu chủ quán 19:34). VIẾT LẠI `ke_hoach.md` bản 4: một màn theo demo bản 4 (Gợi ý hôm nay · Sắp gửi · Đã gửi + báo cáo ·
   Tự động; tấm Gửi 2 bước), đếm mở không danh tính / mỗi máy một lần / tách nền tảng, 8 luật cấu trúc (bảng loại tin, thư mục luat/, nhomKhach.js, mo.js,
   kenh/, hangSo.js, 3 bảng số liệu, trường hợp đồng tuỳ chọn). Giữ chia đợt; 12 câu hỏi. Vẫn chờ duyệt.
+- 08.12 tối — agent phụ soát bản 4; máy đọc lại `database.js:585`, `thu_HOPDONG_KH.js:427`, `thongTinQuan.js:33-44` rồi gộp vào bản 4:
+  - Q9 bỏ cách dùng `updated_at` (mọi lần Lưu đều làm mới mốc, sai dạng giờ) → nhịp ghi lúc công tắc chuyển tắt → bật, lưu trong CSDL;
+  - gửi thử chỉ chủ quán + chuẩn hoá SĐT quán;
+  - `cham` kiểm công tắc / tuổi tin, % mở chỉ tính chạm từ màn khoá;
+  - kiểm lại `mo` lúc gửi; hằng số kênh dời sang `hangSo.js` (tránh `require` vòng);
+  - màn đọc số luật / tham số nhóm từ máy chủ; khối Tự động đợt 1 chỉ một dòng;
+  - thêm `thu_HOPDONG_KH.js` vào bài cũ phải sửa; thêm 14 ca, 6 đột biến; "lặp lại" ghi vào đợt 2.
+  Vẫn chờ duyệt.
 
 ## Câu hỏi
 Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
