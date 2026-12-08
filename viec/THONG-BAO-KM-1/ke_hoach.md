@@ -244,6 +244,53 @@ Bản sửa sẽ đỏ trên code gốc, nên đây là bài sửa thường. M�
 
 ---
 
+## 7. Sửa sau soát bản 3 (agent phụ chỉ đọc) — mục này THẮNG chỗ cũ ở trên nếu lệch
+
+1. **Cửa hộp tin đặt ở `server/thong_bao/cuaKhach.js`** (trong Phạm vi), khai 2 dòng ở `kh/index.js` sau `xacThucKhach`. KHÔNG tạo file mới dưới
+   `routes/kh/` (ngoài Phạm vi).
+2. **Giữ trường `loai`** để App cũ (hợp đồng v38 `:175-176`) không nhầm tin. Tin ưu đãi / tin quán: `loai: "khuyen_mai"` + `nhom` + `id` + `mo`, tất cả
+   ngoài `aps`. Tin đơn đẩy GIỮ NGUYÊN (`loai: "don_san_sang"`, `ma_don`), App chạm tin đơn vẫn mở theo `ma_don`. Thêm `mo` / `id` vào tin đơn đẩy thì
+   đổi tin đơn — phiếu cấm, nên không làm. Trong HỘP tin thì tin đơn có `mo: "don:<ma_don>"`.
+3. **Q9 làm gọn hơn — không thêm cột, không nhịp dò:** `PUT /api/pos/settings` đã ghi `pos_settings.updated_at` mỗi lần lưu `tb_bat` (`settings.js:286-292`).
+   Tin đẩy ưu đãi chỉ gửi tới máy có `luc_dung >` `updated_at` của dòng `tb_bat`. Cách này bắt cả lần tắt / bật nhanh trong 60 giây và lúc Render đang ngủ.
+   Đổi lại: bạn lưu lại câu tin đơn (cùng nút Lưu) cũng làm mới mốc này, máy phải mở App lại mới nhận tin đẩy ưu đãi. Đây là chiều an toàn: thiếu tin,
+   không gửi bừa. Bỏ `bat_lai_luc`, `tb_bat_cu`.
+4. **Đang gửi ≠ gửi dở sau khởi động lại** (lỗ: nhịp 60 giây hoặc máy chủ thứ hai tưởng đợt đang chạy là đợt bỏ dở):
+   - tin `dang_gui` có cột `nhip_luc`; làn gửi ghi lại cột này sau MỖI khách;
+   - nhịp chỉ nhận gửi tiếp khi `nhip_luc` đã cũ hơn 2 phút, giành bằng `UPDATE … WHERE nhip_luc = <giá trị cũ>` và kiểm `changes`.
+   - Làn gửi kiểm TRƯỚC MỖI khách: đang giờ yên lặng hoặc đã sang ngày VN khác thì dừng, dòng `cho` còn lại thành `lo_gio`.
+   - Bỏ mốc "X phút" cho dòng còn lại. Mốc X phút (Q3) chỉ áp cho tin CHƯA bắt đầu.
+   - Tin chỉ chuyển `xong` khi không còn dòng `cho`. Dòng kẹt `dang` thì để nguyên, không chặn `xong`.
+5. **Lỡ giờ, phân biệt hai mức:**
+   - tin lỡ giờ khi CHƯA bắt đầu → chưa có dòng nhận → không vào hộp; bấm "Gửi lại" = tạo tin mới chép nội dung, gửi ngay;
+   - dòng lỡ giờ của tin ĐÃ bắt đầu → không đẩy, nhưng vẫn vào hộp.
+6. **Tin đơn trong hộp — điều kiện ghép:** `tb_da_gui.ma_don = pos_don_app.ma AND pos_don_app.phone = <SĐT của khách trong token>`. Ẩn danh đổi luôn
+   `pos_don_app.phone` (`xoaTaiKhoan.js:55`), nên khách mới đăng ký lại cùng số KHÔNG thấy tin đơn của chủ cũ. `tb_km_nhan.khach_id` không bao giờ dùng lại,
+   vì `pos_customers.id` là AUTOINCREMENT. Chữ tin đơn: câu đang cài, `{ma}` thay bằng số hoá đơn (`soHdCuaMa` qua `pos_orders.code`), như `donXong`.
+7. **Cỡ bảng:**
+   - chỉ mục `tb_km_nhan (khach_id, ngay)` và `(khach_id, id)` — câu đếm trần trong giao dịch ghi và cửa hộp tin không phải quét cả bảng;
+   - mỗi ngày nhịp xoá dòng `tb_km_nhan` cũ hơn 30 ngày (khớp "giữ 30 ngày"; số liệu Đã gửi đã cộng sẵn trên `tb_km_tin`; bảng này không phải sổ tiền).
+8. **Đã gửi (đợt 1) thêm** ai gửi · lúc · nhóm · tỉ lệ chạm (= chạm / khách nhận đẩy). "Nhật ký" chi tiết từng thao tác để đợt 2.
+9. **Chạm tin đơn** (`id` dạng `d…`) → 404, không đếm (đợt 1 chỉ đếm tin ưu đãi / tin quán).
+
+**Ca thêm:**
+- G6j "Gửi lại" tin lỡ giờ → tin mới, gửi được; tin cũ vẫn `lo_gio`.
+- G6k làn đang gửi (`nhip_luc` mới) thì nhịp KHÔNG giành; `nhip_luc` cũ 3 phút thì giành và gửi nốt.
+- G6l đợt gửi đang chạy tới 21:00 → dừng, dòng còn lại `lo_gio`, có trong hộp.
+- G6m dòng kẹt `dang` + hết `cho` → tin `xong`.
+- G6n tin lỡ giờ chưa bắt đầu → không có trong hộp.
+- G7l tin đơn trong hộp: chữ có số hoá đơn, `mo` = `don:<ma_don>`.
+- G7m khách xoá tài khoản rồi đăng ký lại cùng SĐT → không thấy tin đơn / tin ưu đãi của tài khoản cũ.
+- G7n chạm `d…` → 404.
+- G7o dòng nhận cũ 31 ngày bị xoá; 29 ngày còn.
+- G9a (Q9) máy báo lần cuối trước `updated_at` của `tb_bat` → không nhận đẩy; báo lại sau → nhận.
+- T11 hàm "Sao chép" trong `ThongBaoKhach/tinh.js` đổ đúng các trường sang Soạn.
+
+**Đột biến thêm:** BV-NHIP-LUC (bỏ kiểm `nhip_luc`) · BV-DUNG-GIO-YEN (làn không kiểm giờ yên lặng trước mỗi khách) · BV-SDT-HOP (tin đơn trong hộp bỏ
+điều kiện SĐT) · BV-DON-PHONE-CU (ghép tin đơn theo `khach_id` thay SĐT hiện tại) · BV-XOA-30 (bỏ xoá dòng cũ).
+
+---
+
 ## Câu hỏi cho chủ quán (mỗi câu có đề xuất — trả "đồng ý đề xuất" là đủ)
 
 **Q1 · "Gửi thử" tới máy nào?** Tài khoản nhân viên không có số điện thoại, nên máy không biết điện thoại nào là "của người soạn".
@@ -274,8 +321,8 @@ giảm giá nằm ngoài Phạm vi việc này.
 sẵn có (POS vốn đã biết gửi tin cho ai). Màn chỉ hiện TỔNG, không có danh sách ai chạm. Đợt 2 dùng dấu này để đếm "số đơn 24 giờ sau khi chạm".
 
 **Q9 · Khách tắt "Ưu đãi" đúng lúc công tắc quán đang tắt:** App không báo về được (cửa đang đóng), nên khi bạn bật lại, máy đó vẫn bị coi là đồng ý.
-→ **Đề xuất:** POS ghi lúc bạn bật lại công tắc. Tin đẩy ưu đãi chỉ gửi tới máy mà App đã báo lại sau lúc đó; App báo lại mỗi lần khách mở. Tin vẫn vào
-hộp tin.
+→ **Đề xuất:** tin đẩy ưu đãi chỉ gửi tới máy mà App đã báo lại SAU lần cuối bạn bấm Lưu ở khối "Gửi thông báo cho khách"; App báo lại mỗi lần khách mở.
+Tin vẫn vào hộp tin. Mỗi lần bạn Lưu khối đó (kể cả chỉ sửa câu tin đơn), máy phải mở App lại mới nhận tin đẩy ưu đãi. Mình coi đó là chiều an toàn (mục 7.3).
 
 **Q10 · Sao lưu:** bảng tin mới không có trong sao lưu Excel, vì `server/routes/backup.js` ngoài Phạm vi.
 → **Đề xuất:** cho `backup.js` vào Phạm vi (khoảng 3 dòng). Bảng tin vào sao lưu để xem được, và khi khôi phục thì KHÔNG ghi đè (như `tb_da_gui`) — tránh

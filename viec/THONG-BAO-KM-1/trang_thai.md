@@ -21,6 +21,9 @@
   (GET /thong-bao, POST /thong-bao/:id/cham), `mo` mở rộng, trần 2, tiêu đề 40 / nội dung 120; chia đợt 1 (trước 20:00 09.12) / đợt 2 (sau khai trương);
   11 câu hỏi có đề xuất. Lệch thư ghi rõ: mã món / chương trình của POS là chữ thường có `_` (thư ghi chỉ chữ in hoa); POS chưa có "mã giảm giá công khai".
   Vẫn chờ duyệt.
+- 08.12 tối — agent phụ soát bản 3: gộp vào `ke_hoach.md` mục 7 (cửa hộp tin trong `server/thong_bao/`, giữ `loai`, Q9 dùng `updated_at` của
+  `tb_bat`, phân biệt đang gửi / gửi dở bằng `nhip_luc`, ghép tin đơn theo SĐT hiện tại, chỉ mục + xoá dòng > 30 ngày). Máy đã đọc lại `settings.js:286-292`,
+  `xoaTaiKhoan.js:55`. Vẫn chờ duyệt.
 
 ## Câu hỏi
 Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
