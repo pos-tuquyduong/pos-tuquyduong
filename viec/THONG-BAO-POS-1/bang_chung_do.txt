@@ -3,7 +3,7 @@ Cách chạy gốc: `git archive -o <nháp>/goc.tar 65f5790`, giải nén ra <nh
   - thu_THONGBAOPOS1.js:  node cong_cu/thu_THONGBAOPOS1.js --may-chu <nháp>/goc/server --src <nháp>/goc/client
   - thu_NDAPI1.js (bản sửa): node cong_cu/thu_NDAPI1.js --goc <nháp>/goc
 
-== cong_cu/thu_THONGBAOPOS1.js (bản cuối 40de8ea5 — N17 dời ca biên về 14:30 / 15:30; chạy lại trên gốc 08.12) trên GỐC → 3 đạt · 46 hỏng
+== cong_cu/thu_THONGBAOPOS1.js — lần ghi đầu (bài 40de8ea5) trên GỐC → 3 đạt · 46 hỏng (giữ dưới đây); bản CUỐI ở mục "Soát vòng 1" cuối tệp
   Phần TĨNH (cổng GitHub không Chromium — các ca này đỏ trên gốc không cần trình duyệt):
   ✗ N9 thongBao.js có MỘT hàm gửi một máy guiMay; guiDon (tin khách) gọi nó
   ✗ N9 thong_bao_nv gọi guiMay + xep của thongBao.js, KHÔNG tự gửi (fetch / web-push / generateRequestDetails)
@@ -25,7 +25,6 @@ Cách chạy gốc: `git archive -o <nháp>/goc.tar 65f5790`, giải nén ra <nh
   ✗ N20 lần ghi trả < 400 dưới /api → quét sau khi trả lời (tin tới) · ✗ N20 (ném lỗi) — chưa có tinh.NV
   3 đạt · 46 hỏng   (3 ca xanh trên gốc là ca "KHÔNG": N2 câu trả lời không chứa endpoint, N19 giữ phần cache, N20 GET thường không quét)
   Trên HEAD (code đã vá, bài 40de8ea5): 72 đạt · 0 hỏng (71/0 hai lần trước khi thêm ca N13 tài khoản khoá; 72/0 sau; đổi N17 không đổi số ca).
-SỐ CA thu_THONGBAOPOS1.js: 72
 
 == cong_cu/thu_NDAPI1.js (bản sửa — luật §6.7: bài cũ khoá ĐÚNG số dòng thêm vào index.js, "việc sau thêm dòng thì ghi vào đây") trên GỐC → 89 đạt · 1 hỏng
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 28
@@ -33,3 +32,14 @@ SỐ CA thu_THONGBAOPOS1.js: 72
   bản cuối thêm 3 dòng → 31) — luật §6.9: đây là bài sửa THƯỜNG, không phải "## Bài thử cũ sửa".
   Trên HEAD: 90 đạt · 0 hỏng.
 SỐ CA thu_NDAPI1.js: 90
+
+== Soát vòng 1 — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 5aa4c203 (thêm: N1 chỉ mục EXPLAIN QUERY PLAN ×2 · N4 lời lỗi POS · N17b cửa sổ phiếu kho / đơn App
+   14:30 / 15:30 · N20 khoảng giãn mặc định 15 000 · N20 POST /api/pos/viec/yeu-cau THẬT · N20 khoảng giãn chung + lượt bù · N19 navigate bị từ chối;
+   bỏ ca "nhịp tom-tat dày → bỏ lượt" (hành vi đổi: không bỏ, hẹn lượt bù); N16 chờ nhật ký) trên GỐC 65f5790 → 3 đạt · 50 hỏng
+  ✗ mới trên gốc: N20 khoảng giãn mặc định … = 15 000 ms — undefined · N17b (ném lỗi) · N20 POST /api/pos/viec/yeu-cau THẬT … — HTTP 200 · 0 (route gốc vẫn 200,
+    KHÔNG tin tới) · N20 (ném lỗi) … 'mayNhan' · N1 (ném lỗi trước các ca chỉ mục: no such table nv_tb_da_gui) · N19 có push + notificationclick (dừng trước ca navigate)
+  Trên code CHƯA sửa vòng 1 (cây ở commit 6189ddde: bài mới, code server/client như be96068a): 76 đạt · 6 hỏng — ✗ N1 phiếu kho "SCAN kho_phieu" · ✗ N1 phiên đã thu
+    "SEARCH p USING INDEX idx_phien_giu (trang_thai=?)" · ✗ N4 lời lỗi "Không có chức năng này" · ✗ N20 dày trong khoảng giãn "6 lượt · 1 tin" ·
+    ✗ N20 lượt bù "6 lượt · 1 tin" · ✗ N19 (ném lỗi) "cửa sổ không do service worker điều khiển".
+  Trên HEAD (code đã vá): 82 đạt · 0 hỏng — chạy 3 lần liền: 82/0 · 82/0 · 82/0.
+SỐ CA thu_THONGBAOPOS1.js: 82
