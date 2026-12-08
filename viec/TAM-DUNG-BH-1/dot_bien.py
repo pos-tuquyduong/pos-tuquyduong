@@ -28,6 +28,7 @@ DOT_BIEN = [
   ('VS-TDBH1-IN-TIEP-DAO', [(N, "onClick={() => doi(false)}", "onClick={() => doi(true)}", 1)], r'✗ A5 ', Q),
   # ── trạm chưa bật (A3 phiếu) ──
   ('BV-TDBH1-BAT', [(N, "if (!tt?.bat) return null;", "if (!tt) return null;", 1)], r'✗ A1 ', Q),
+  ('VS-TDBH1-TRAM-TAT', [(N, "if (!tt?.bat) return null;", "if (!tt?.bat || !tt.tram_song) return null;", 1)], r'✗ A2c', Q),   # soát vòng 1 (R2)
   # ── lỗi mạng: báo lỗi chuẩn, trạng thái không đổi giả (A2 phiếu) ──
   ('BV-TDBH1-BAO-LOI', [(N, " baoLoi('Chưa làm được', lyDoLoi(e)); }", " }", 1)], r'✗ A6 ', Q),
   ('VS-TDBH1-DAT-GIA', [(N, "} catch (e) { baoLoi(", "} catch (e) { setTt((t) => ({ ...t, tam_dung_app: tamDung })); baoLoi(", 1)], r'✗ A6b', Q),
@@ -41,6 +42,8 @@ DOT_BIEN = [
   ('BV-TDBH1-GAN', [(BHM, "        <NutTamDungApp />\n", "", 1)], r'✗ B1', Q),
   ('VS-TDBH1-GAN-SAI-CHO', [(BHM, "        <NutTamDungApp />\n", "", 1),
     (BHM, "      <DaiBanKhongKiem />\n", "      <DaiBanKhongKiem />\n      <NutTamDungApp />\n", 1)], r'✗ B2', Q),
+  ('VS-TDBH1-GAN-TRONG-CAI-DAT', [(BHM, "        <NutTamDungApp />\n", "", 1),   # soát vòng 1 (R1): chỉ hiện khi mở Kiểu màn
+    (BHM, "            <b>Kiểu màn bán hàng (máy này)</b>\n", "            <b>Kiểu màn bán hàng (máy này)</b>\n            <NutTamDungApp />\n", 1)], r'✗ B2', Q),
   # ── điện thoại / ô bấm (A3 phiếu) ──
   ('BV-TDBH1-AN-DT', [(N, "<span className=\"bh-an-dt\">Đang tạm dừng", "<span>Đang tạm dừng", 1)], r'✗ C1 .*tạm dừng', Q),
   ('VS-TDBH1-CAO', [(CSS, ".bh .bh-nut-td { flex: none; height: 46px;", ".bh .bh-nut-td { flex: none; height: 48px;", 1)], r'✗ C2 .*đang in', Q),

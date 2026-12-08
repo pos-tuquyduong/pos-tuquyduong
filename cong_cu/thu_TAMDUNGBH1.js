@@ -114,6 +114,9 @@ async function phanA(D) {
   k('A2 trạm bật, đang in → nút "⏸ Tạm dừng in đơn App", chưa có chữ "Đang tạm dừng"', !!nutChu(c, '⏸ Tạm dừng in đơn App') && !chu(c).includes('Đang tạm dừng'), chu(c));
   const nhipMs = m.nhip.map((n) => n.ms);
   k('A2b hỏi lại tóm tắt trạm theo nhịp ≤ 15 s (một vòng)', m.nhip.length === 1 && nhipMs[0] > 0 && nhipMs[0] <= 15000, JSON.stringify(nhipMs));
+  T.mayChu.tram_song = false; await m.toi();   // K5: trạm đã cài mà máy trạm đang tắt — Trạm in vẫn cho tạm dừng (TramIn/index.jsx hiện nút theo bat)
+  k('A2c trạm đã cài nhưng máy trạm đang tắt (tram_song: false) → nút VẪN hiện', !!nutChu(m.xem(), '⏸ Tạm dừng in đơn App'), chu(m.xem()));
+  T.mayChu.tram_song = true; await m.toi();
 
   T.dongY = false;
   await m.bam(/^⏸ Tạm dừng in đơn App$/);
@@ -178,7 +181,8 @@ function phanB(src) {
   const bhm = boChuThichJs(doc(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'));
   const i = bhm.indexOf('className="bh-hang-quan"'), j = bhm.indexOf('{loi &&', i), g = bhm.indexOf('<NutTamDungApp');
   k('B1 BanHangMoi nhập NutTamDungApp và vẽ ĐÚNG một chỗ', /import NutTamDungApp from '\.\/NutTamDungApp'/.test(bhm) && (bhm.match(/<NutTamDungApp\b/g) || []).length === 1);
-  k('B2 … nằm TRONG hàng trên bh-hang-quan (không trong tab nhóm / cột món / cột giỏ)', i > 0 && j > i && g > i && g < j, `${i} · ${g} · ${j}`);
+  k('B2 … nằm TRONG hàng trên bh-hang-quan, là con TRỰC TIẾP ngay sau tên quán (không trong khung Kiểu màn / tab nhóm / cột món / cột giỏ)',
+    i > 0 && j > i && g > i && g < j && /<b className="bh-ten-quan">Tứ Quý Đường<\/b>\s*<NutTamDungApp \/>/.test(bhm), `${i} · ${g} · ${j}`);
   const nt = boChuThichJs(src || '');
   k('B3 nút dùng inTramApi.tomTat + inTramApi.tamDungApp nhập từ utils/api (cùng hàm Trạm in), không fetch riêng',
     /import \{[^}]*\binTramApi\b[^}]*\} from '\.\.\/\.\.\/utils\/api'/.test(nt) && /inTramApi\.tamDungApp\(/.test(nt) && /inTramApi\.tomTat\(/.test(nt) && !/\bfetch\(/.test(nt));
