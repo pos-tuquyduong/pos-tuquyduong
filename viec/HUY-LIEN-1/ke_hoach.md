@@ -38,12 +38,15 @@ A3 → `bash ban_mau_pos/chay_thu.sh` (≥ 230 · 0 hỏng). A5 → thử tay c�
 ## Đường song song (K4)
 - Client dựng HopHuyDon ĐÚNG một chỗ `client/src/pages/Orders.jsx:842`, mở từ hai đường: nút chi tiết đơn (`:732`) và "Mở Huỷ đơn" ở hộp
   Xoá hẳn (`moHuyTuHopXoa` `:185`, DON-HOP-1) — cùng component, sửa một chỗ là đủ (agent soát kế hoạch chỉ ra; "thẻ đơn App" chỉ có ở bản mẫu).
-- Cùng khuôn "Khác bắt buộc ghi" ngoài Phạm vi: `Kho/PhatSinh.jsx:92–95`, `Kho/TheNguyenLieu.jsx:212–216` → ghi Phát hiện.
+- Giống chữ nhưng KHÔNG cùng khuôn (soát lần 1 chỉ ra): `Kho/PhatSinh.jsx` chọn sự cố ở bước 1 (`:56`), ô ghi chú chỉ hiện ở bước 4 (`:92`);
+  `Kho/TheNguyenLieu.jsx` chọn sẵn `su_co: 'hong'` (`:160`, `:172`) — không có trạng thái "chưa chọn mà gõ".
 - Bản mẫu: `khungHuyDon` dùng ở 2 chỗ (`:743` thẻ App, `:875` Lịch sử) — cùng hàm.
 - Hộp "Huỷ bill" chưa thu (bản mẫu `:718–724`, không có ô ghi) và HopXinIn (lý do mặc định chọn sẵn) — không cùng khuôn, phiếu dặn không đổi.
 
 ## Luồng hợp lệ KHÔNG bị chặn (K5)
 Chọn lý do có sẵn không gõ (H7) · chọn rồi gõ ghi thêm (H3) · bấm "Khác" trước rồi gõ (H7) · máy chủ nhận đúng thân cũ `{ly_do_ma, ghi_them}`.
+Luồng MỚI mở ra (soát lần 1): tải danh sách lý do lỗi (`HopHuyDon.jsx:25`, `dsLyDo = []`) → gõ chữ vẫn chọn ngầm "khac", nút sáng, máy chủ
+nhận ("khac" + chữ là thân hợp lệ, `thu_HUY1.js` C4). Trước bản vá hộp này không huỷ được; nay huỷ được với lý do tự ghi — chấp nhận, không thêm ca.
 
 ## Ngân sách
 Code ~7 dòng (jsx 3–4, bản mẫu 4) · thử ~150 dòng (khung chạy màn ~70 dòng chép rút gọn từ HAN-CHO-1 — không có module chung để gọi) —

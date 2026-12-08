@@ -11,13 +11,15 @@ Lệnh: python3 viec/HUY-LIEN-1/dot_bien.py --cay-goc 0bd4400 --bai <bài>   (gi
    TỔNG: HUY-LIEN-1: 10 đạt · 6 hỏng
 (xanh trên gốc — đúng ý: H2a, H3a–b, H4a–c, H5c, H6, H7a–b là luồng cũ / luồng hợp lệ phải KHÔNG đổi, K5)
 
-== CÂY GỐC 0bd4400 · ban_mau_pos/thu/thu_hd.js: thoát 1   (bài bản mẫu, chạy bởi bash ban_mau_pos/chay_thu.sh — không phải bài của cổng)
+== CÂY GỐC 0bd4400 · ban_mau_pos/thu/thu_hd.js: thoát 1   (bài bản mẫu, chạy bởi bash ban_mau_pos/chay_thu.sh — không phải bài của cổng; chạy lại sau vòng sửa 1)
    [HỎNG] chưa chọn lý do → gợi ý "Ghi lý do (gõ vào đây hoặc chọn ô trên)"
    [HỎNG] gõ "đang test" (không bấm ô nào) → tự chọn "Khác", ô Khác sáng
+   [HỎNG] … vẽ lại xong trả con trỏ về ô, cuối chữ (gõ tiếp không mất phím)
    [HỎNG] … nút Huỷ đơn sáng ngay
    [HỎNG] xoá hết chữ → vẫn giữ "Khác", nút mờ lại
-   TỔNG: 16 đạt · 4 hỏng
+   [HỎNG] chữ có dấu " vẽ lại không mất phần sau dấu (thoát &quot;)
+   TỔNG: 16 đạt · 6 hỏng
 
-Sau khi vá: thu_HUYLIEN1.js 16 đạt · 0 hỏng · thu_hd.js 20 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh TỔNG 231 đạt · 0 hỏng (gốc 224).
+Sau khi vá: thu_HUYLIEN1.js 16 đạt · 0 hỏng · thu_hd.js 22 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh TỔNG 233 đạt · 0 hỏng (gốc 224).
 
 SỐ CA cong_cu/thu_HUYLIEN1.js: 16

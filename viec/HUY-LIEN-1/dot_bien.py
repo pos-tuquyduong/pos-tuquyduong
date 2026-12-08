@@ -39,6 +39,9 @@ DOT_BIEN = [
   ('VS-MAU-KHONG-CAT-TRANG', [(M, "if(!S.lyDoHuy&&v.trim())", "if(!S.lyDoHuy&&v)", 1)], r'HỎNG\] chỉ gõ khoảng trắng', MAU),
   ('VS-MAU-KHONG-VE-LAI', [(M, "S.lyDoHuy='khac'; ve(); const o", "S.lyDoHuy='khac'; const o", 1)], r'HỎNG\] gõ "đang test"', MAU),
   ('BV-MAU-NUT-TAT', [(M, "  document.getElementById('nut-huy-don').disabled=!huyDuoc(); }\n", "  }\n", 1)], r'HỎNG\] (xoá hết chữ|chỉ gõ khoảng trắng)', MAU),
+  # vòng sửa 1 (soát lần 1): nhánh trả con trỏ + thoát dấu " khi vẽ lại
+  ('BV-MAU-CON-TRO', [(M, " o.focus(); o.setSelectionRange(v.length,v.length); return; }", " return; }", 1)], r'HỎNG\] … vẽ lại xong trả con trỏ', MAU),
+  ('BV-MAU-THOAT-NGOAC', [(M, "value=\"${S.ghiThemHuy.replace(/\"/g,'&quot;')}\"", "value=\"${S.ghiThemHuy}\"", 1)], r'HỎNG\] chữ có dấu "', MAU),
   ('BV-MAU-GOI-Y', [(M, "!S.lyDoHuy?'Ghi lý do (gõ vào đây hoặc chọn ô trên)':", "", 1)], r'HỎNG\] chưa chọn lý do', MAU),
 ]
 
