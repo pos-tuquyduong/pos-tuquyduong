@@ -76,3 +76,33 @@ Lệnh: node cong_cu/thu_CHONGTRUNG1.js
 CHONG-TRUNG-1: 50 đạt · 0 hỏng · tổng 50 ca
 
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 50
+
+══ Vòng sửa 3 — theo soát lần 2 (lỗi 3: 6 nhánh ô vàng chưa khoá) — thêm V1b (onDoi), V1 số dư ≠ khả dụng, V6–V9 ══
+Bài: cong_cu/thu_CHONGTRUNG1.js bản commit 0f821cc7 (tổng 55 ca).
+
+── Trên bản TRƯỚC vòng sửa 2 (server/ + client/src/ của 074376b) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 074376b
+  ✗ V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, SỐ DƯ hiện tại 7.000 (không 10.000 của lần đầu, không 5.000 khả dụng), không báo xanh …
+  ✗ V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất  — hộp đã đóng
+  ✗ V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng  — (không ô vàng) · xanh 1
+  ✗ V6 nạp: có ô vàng → Hủy → mở lại hộp Nạp → KHÔNG còn câu vàng cũ (lệnh mới chưa gửi)  — false
+  ✗ V7 nạp: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT (chỉ còn lời lỗi của lần này)  — false · 0
+  ✗ V4 đền: lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô VÀNG đúng câu (số dư ví khách 25.000), hộp sự cố vẫn mở …
+  ✗ V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất  — hộp đã đóng
+  ✗ V8 đền: có ô vàng → Hủy → mở lại hộp sự cố → KHÔNG còn câu vàng cũ  — false
+  ✗ V9 đền: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT  — false · 0
+CHONG-TRUNG-1: 46 đạt · 9 hỏng · tổng 55 ca
+GỐC 074376b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+(V5 và "V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần" xanh trên gốc — ca K5 / ca khoá chống đột biến VS-VANG-KHONG-TAI-LAI.
+ Bản đầu của vòng này làm V5 đỏ OAN trên gốc: câu trả giả của V7 sót lại khi hộp đã đóng → sửa bài: dọn F.gia / F.sau mỗi lần mở màn.)
+
+── Trên CÂY GỐC 409597c8 ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 16 đạt · 35 hỏng · tổng 51 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 55 đạt · 0 hỏng · tổng 55 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 55

@@ -148,10 +148,13 @@ Bán hàng (Q6 + thu_KETNOI1 + thu_P3), quyền / PIN đúng (A3a).
 Ngoài ra: `npm test`, `(cd client && npm run build)` + `--day-du`, `/ra-soat`, `/soat-bao-mat` (phiếu ghi "có"), `node tu_chay/cong.js chay`. Thêm
 `chayBaiThat('cong_cu/thu_CHONGTRUNG1.js')` vào `kiem_tra_truoc_khi_giao.js` (chỉ THÊM).
 
-## A5 — Thử tay (chủ quán, sau khi gộp)
-1. Mở hồ sơ khách thử → Nạp 10.000đ, bấm Nạp rồi TẮT wifi ngay.
-2. Bật wifi, bấm Nạp lại (cùng số) → báo "Đã nạp", lịch sử tài khoản chỉ MỘT dòng 10.000đ.
-3. Bấm Nạp 10.000đ thêm lần nữa (có chủ ý) → thành hai dòng (đúng).
+## A5 — Thử tay (chủ quán, sau khi gộp) — SỬA theo Câu 4 (B), vòng sửa 3
+1. Mở hồ sơ khách thử → "Nạp tay (thử)" → gõ 10.000 → bấm "Xác nhận nạp tiền" rồi TẮT wifi ngay (màn báo lỗi mất kết nối / quá lâu).
+2. Bật wifi, bấm "Xác nhận nạp tiền" lại (cùng số) → hiện Ô VÀNG "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. Nếu khách muốn
+   nạp THÊM, bấm Nạp lần nữa."; "Lịch sử ví" chỉ MỘT dòng 10.000đ. (Nếu wifi tắt kịp TRƯỚC khi lệnh đi thì lần này báo xanh "Đã nạp" — cũng đúng,
+   vẫn chỉ một dòng.)
+3. Bấm "Xác nhận nạp tiền" thêm lần nữa (có chủ ý) → báo xanh "Đã nạp", thành HAI dòng (đúng).
+Làm tương tự với "Điều chỉnh" (gõ PIN) và "Xử lý sự cố" → "Hoàn tiền" ở màn Đơn hàng: bấm lại sau khi mất mạng → ô vàng, không ghi thêm.
 
 ## Ngân sách
 Code ~110 dòng (util ~35 · bước 070 ~12 · backup.js* 1 · wallets ~8 · damages* ~5 · giuCho ~2 · api.js ~25 · Orders.jsx* ~6) — trong ~200.
@@ -186,7 +189,7 @@ Thử ~400 dòng (thu_CHONGTRUNG1.js) + dot_bien.py.
 (`ghiTien` thành công — kể cả `trung` — đã `dat(null)` = BỎ mã → "quầy bỏ mã" có sẵn, chỉ cần ca khoá), `chongTrung.js:28` (trả `ket_qua` LẦN ĐẦU + `trung`:
 số dư trong đó là số dư NGAY SAU lần ghi đầu — có thể đã cũ), `damages.js` (câu trả không có số dư). `thongBaoKho.js` chỉ có xanh / đỏ và nằm NGOÀI Phạm vi.
 
-| | A (chọn) | B |
+| | Ô trong hộp (chọn) | Loại vàng trong kho thông báo |
 |---|---|---|
 | Lời vàng ở đâu | ô vàng NGAY TRONG hộp đang mở (hộp không đóng — "bấm Nạp lần nữa" bấm được ngay, số đã gõ giữ nguyên) | thêm loại "vàng" vào kho thông báo `thongBaoKho.js` + `ThongBao.jsx` + CSS |
 | File | api.js + ViKhach.jsx + Orders.jsx (đều trong Phạm vi) | +3 file NGOÀI Phạm vi → phải hỏi |
