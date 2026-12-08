@@ -118,7 +118,8 @@ async function chayMan(tep, tenXuat = 'default') {
     const bam = async (e, ev = { target: {}, preventDefault() {}, stopPropagation() {} }) => { await (e.props.onClick || e.props.onChange)(ev); await cho(); };
     const chu = (e) => { const ra = []; const d = (x) => { if (typeof x === 'string' || typeof x === 'number') ra.push(String(x)); else if (Array.isArray(x)) x.forEach(d); else if (x && x.props) d(x.props.children); }; d(e); return ra.join(''); };
     const hop = () => tim((e) => typeof e.type === 'function' && /^HopHoi\d*$/.test(e.type.name))[0]?.props;   // HopHoi (props.hoi = null → không vẽ)
-    return { tim, bam, chu, ve, hop, goi: () => globalThis.__TT.goi, bao: () => globalThis.__TT.bao, di: () => globalThis.__TT.di };
+    const dongY = async () => { const p = hop(); p?.onO?.(); p?.hoi?.onDongY?.(); await cho(); };   // y như nút đồng ý của HopHoi: đóng hộp rồi làm
+    return { tim, bam, chu, ve, hop, dongY, goi: () => globalThis.__TT.goi, bao: () => globalThis.__TT.bao, di: () => globalThis.__TT.di };
   };
 }
 
@@ -337,8 +338,8 @@ async function main() {
     m.hop()?.onO?.(); await cho();
     k('F1d [Ở lại] → hộp đóng, form còn', !m.hop()?.hoi && !!form());
     await m.bam(nut());
-    m.hop()?.hoi?.onDongY?.(); await cho();
-    k('F1e [Bỏ thay đổi] → khối thu gọn', !form());
+    await m.dongY();
+    k('F1e [Bỏ thay đổi] → khối thu gọn, hộp đóng', !form() && !m.hop()?.hoi);
     await m.bam(nut());
     form()?.props.onDoi?.(true); await cho(); form()?.props.onDoi?.(false); await cho();
     await m.bam(nut());
@@ -366,7 +367,7 @@ async function main() {
     const l1 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), { 'thong-tin-quan': true });
     await l1.bam(l1.tim((e) => e.type === 'button')[0]);
     k('F4 nút ← khi còn thay đổi chưa lưu → hộp "Chưa lưu — bỏ thay đổi?", CHƯA đi', l1.hop()?.hoi?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && l1.di().length === 0, js(l1.di()));
-    l1.hop()?.hoi?.onDongY?.(); await cho();
+    await l1.dongY();
     k('F4b [Bỏ thay đổi] → đi về Quản lý', bang(l1.di(), ['/quan-ly']), js(l1.di()));
     const l2 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), {});
     await l2.bam(l2.tim((e) => e.type === 'button')[0]);
