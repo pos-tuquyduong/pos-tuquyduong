@@ -130,6 +130,10 @@ async function phanThuan() {
   const sV = ve([L({ order_id: 3, code: 'ORD-3', trang_thai: 'bo', ma_loi: 'MAT_KET_NOI' }), L({ order_id: 3, code: 'ORD-3', loai: 'tem' })].reverse());
   k('V4 dòng gộp có lệnh bỏ → chữ vàng "có tờ bị bỏ"; đơn đủ → "✓ Đã in"', /có tờ bị bỏ/.test(sV) && !/Đã in</.test(sV) && /✓ Đã in/.test(s5), sV.slice(0, 300));
   k('V5 không có lệnh nào → không vẽ gì', ve([]) === '', ve([]).slice(0, 80));
+  soId = 6100;
+  const sA = ve([L({ order_id: 4, code: 'ORD-4', nguon: 'app' }), L({ order_id: 0, code: null, nguon: 'thu', loai: 'tem' }), L({ order_id: 5, code: 'ORD-5' })].reverse());
+  k('V6 dòng gộp vẽ đúng nhãn: lệnh thử → chữ "In thử" (không mã đơn); đơn App → "· App" đúng một lần (đơn quầy không có)', dem(sA, /<b[^>]*>In thử<\/b>/g) === 1
+    && dem(sA, /· App/g) === 1 && /ORD-4<\/b><b[^>]*>· App/.test(sA) && /ORD-5<\/b><span/.test(sA), sA.slice(0, 400));
 }
 
 // ═══ Máy chủ thật ═══
@@ -235,6 +239,27 @@ async function phanMayChu() {
       cu.j.lenh?.loai === 'bill' && cu.j.lenh?.du_lieu?.order?.id === o && cu2.j.lenh === null && (await hangHoc())[0]?.trang_thai === 'cho' && tCu.hoc_kho === false,
       `${JSON.stringify(cu.j.lenh?.loai)} ${JSON.stringify(cu2.j.lenh)?.slice(0, 80)} ${tCu.hoc_kho}`);
     await xong(cu.j.lenh?.id, true);
+    const hoTroLuu = async () => String((await A.q('SELECT ho_tro FROM pos_tram_in WHERE id = 1'))[0]?.ho_tro);
+    const la1 = await nhan('xhoc_kho');
+    const luu1 = await hoTroLuu();
+    const la2 = await nhan(['la', 'HOC_KHO']);
+    const luu2 = await hoTroLuu();
+    k('H9 ho_tro KHÔNG phải mảng ("xhoc_kho") hoặc mảng chữ lạ → coi như trạm cũ: không nhận lệnh học khổ đang chờ, lưu "[]", nút mờ',
+      la1.status === 200 && la1.j.lenh === null && la2.j.lenh === null && luu1 === '[]' && luu2 === '[]' && (await tomTat()).hoc_kho === false && (await hangHoc())[0]?.trang_thai === 'cho',
+      `${JSON.stringify(la1.j.lenh)?.slice(0, 60)} ${JSON.stringify(la2.j.lenh)?.slice(0, 60)} ${luu1} ${luu2}`);
+    await A.q('ALTER TABLE pos_tram_in DROP COLUMN ho_tro');   // bước 075 hỏng / chưa chạy
+    try {
+      const o2 = await taoDon();
+      await A.goi('POST', IN + '/lenh', { ve: veNv, body: { order_id: o2, loai: ['bill'] } });
+      const thieu = await nhan(null);
+      const tThieu = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+      k('H10 kho THIẾU cột ho_tro (bước 075 hỏng) → trạm vẫn nhận bill đơn thật (200, việc phụ không kéo đổ đường chính); tom-tat 200, nút mờ',
+        thieu.status === 200 && thieu.j.lenh?.loai === 'bill' && thieu.j.lenh?.du_lieu?.order?.id === o2 && tThieu.status === 200 && tThieu.j.hoc_kho === false,
+        `${moTa(thieu)} ${JSON.stringify(thieu.j.lenh?.loai)} tom-tat ${tThieu.status}`);
+      await xong(thieu.j.lenh?.id, true);
+    } finally {
+      await A.q("ALTER TABLE pos_tram_in ADD COLUMN ho_tro TEXT NOT NULL DEFAULT '[]'");
+    }
     await A.q("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('invoice_print_set', ?)", [JSON.stringify({ tem: { rong: 40, cao: 25, khe: 3 } })]);
     const n2 = await nhan(HOC);
     k('H2 trạm mới hỏi việc → nhận lệnh học khổ: loai hoc_kho, máy "tem", du_lieu.kho = khổ Cài đặt hoá đơn {rong 40, cao 25, khe 3} (đủ đúng 3 khoá)',
@@ -348,6 +373,12 @@ async function phanMayChu() {
     const [don5, lenh5] = await nhieuLenh(26, 8);
     k('S5 26 đơn × 8 lệnh (208) → đúng 25 đơn, 200 lệnh: chỉ chọn đơn trong 200 lệnh xong mới nhất (CUA_SO_XONG — giới hạn dòng Turso đọc)', don5 === 25 && lenh5 === 200,
       `${don5} đơn · ${lenh5} lệnh`);
+    await A.q('DELETE FROM pos_lenh_in');
+    await them(9400, 'bill');   // lệnh CŨ nhất = lệnh thứ 200 tính từ mới nhất, và là lệnh DUY NHẤT của đơn 9400
+    for (let d = 1; d <= 25; d++) for (let i = 1; i <= (d === 1 ? 7 : 8); i++) await them(9500 + d, 'bill', 'quay', i);   // 199 lệnh / 25 đơn
+    const d6 = xongCua(await ds());
+    k('S6 đúng 200 lệnh xong, lệnh thứ 200 là lệnh duy nhất của đơn 9400 → 26 đơn, 200 lệnh (mép dưới: cửa sổ đủ 200, không 199)',
+      new Set(d6.map((l) => l.order_id)).size === 26 && d6.length === 200 && d6.some((l) => l.order_id === 9400), `${new Set(d6.map((l) => l.order_id)).size} đơn · ${d6.length} lệnh`);
   });
 }
 
