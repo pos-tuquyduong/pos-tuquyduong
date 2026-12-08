@@ -4,11 +4,10 @@
  * Đi về đâu: nếu màn đứng ngay trước CHÍNH LÀ đích → lùi một bước lịch sử (giữ cuộn, bộ lọc của màn trước); không thì đi thẳng tới đích
  * (mở bằng đường dẫn, tải lại trang, hoặc trước đó là một thẻ khác) — nhãn "← Quản lý" luôn đúng với nơi tới.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { diHoacHoi } from '../utils/chuaLuu';
-import HopHoi from '../pages/Kho/HopHoi';
+import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → hộp hỏi chung của Layout
 
 let duongTruoc = null;   // đường dẫn + ?query của màn đứng ngay trước màn hiện tại — Layout ghi, NutLui đọc lúc bấm
 
@@ -26,15 +25,11 @@ export function useGhiDuongTruoc() {
 
 export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false }) {   // chiDienThoai: máy tính đã có lối ở thanh trái → chỉ hiện ở ≤ 768 px
   const navigate = useNavigate();
-  const [hoi, setHoi] = useState(null);   // QUAN-TT-1: còn thay đổi chưa lưu (sổ thayDoiKho) → hỏi trong màn trước khi đi
   const ve = () => navigate(quyetDinhLui(duongTruoc, den, veTruoc));   // navigate(-1) hoặc navigate('/đích')
   return (
-    <>
-    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => diHoacHoi(ve, setHoi)} aria-label={`Quay lại ${ten}`}>
+    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => diHoacHoi(ve)} aria-label={`Quay lại ${ten}`}>
       <ArrowLeft size={20} aria-hidden="true" />
       <span className="nut-lui-chu">{ten}</span>
     </button>
-    <HopHoi hoi={hoi} onO={() => setHoi(null)} />
-    </>
   );
 }
