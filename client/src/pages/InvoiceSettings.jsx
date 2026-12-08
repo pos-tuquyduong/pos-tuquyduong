@@ -1292,7 +1292,7 @@ export default function InvoiceSettings() {
         .toggle-input input:focus { outline: none; border-color: #10b981; }
         
         .logo-field { display: flex; align-items: center; justify-content: space-between; }
-        .logo-upload { display: flex; align-items: center; }
+        .logo-upload { display: flex; align-items: center; gap: 12px; }   /* ANH-XEM-1: nút Xoá logo nhô ra 6px — chừa chỗ cho nút Tải ảnh về */
         .logo-preview { position: relative; width: 40px; height: 40px; }
         .logo-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; border: 1px solid #e2e8f0; }
         .btn-remove-logo { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
