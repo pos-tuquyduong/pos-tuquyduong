@@ -279,8 +279,9 @@ async function tramNhan(may, diaChi, hoTro) {
   for (const k of Object.values(MAY_CUA)) if (TT_MAY.includes(may?.[k])) trang[k] = may[k];
   const hieu = HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));   // TRAM-GON-1: trạm cũ không gửi → []
   await run('UPDATE pos_tram_in SET may = ?, bao_luc = ? WHERE id = 1', [JSON.stringify(trang), getNow()]);
-  // TRAM-GON-1: ghi khả năng là việc PHỤ (cột bước 075) — câu riêng, lỗi chỉ ghi log như hocDiaChi; lọc lệnh dưới dùng `hieu` của CHÍNH lượt này
-  try { await run('UPDATE pos_tram_in SET ho_tro = ? WHERE id = 1', [JSON.stringify(hieu)]); } catch (e) { console.error('In TRAM-GON-1 ghi ho_tro:', e.message); }
+  // TRAM-GON-1: ghi khả năng là việc PHỤ (cột bước 075) — câu riêng, lỗi chỉ ghi log, CHỈ ghi khi đổi (như hocDiaChi: không thêm dòng ghi Turso mỗi
+  // nhịp); lọc lệnh dưới dùng `hieu` của CHÍNH lượt này
+  try { await run('UPDATE pos_tram_in SET ho_tro = ? WHERE id = 1 AND ho_tro <> ?', [JSON.stringify(hieu), JSON.stringify(hieu)]); } catch (e) { console.error('In TRAM-GON-1 ghi ho_tro:', e.message); }
   const t = await docTram();
   await donHang();
   await themDonApp(t);
