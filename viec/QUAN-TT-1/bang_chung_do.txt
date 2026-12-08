@@ -45,8 +45,27 @@ Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A1
    ✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (lời hoiBo) thay window.confirm
    (lộ ra khi chạy npm test -- --day-du ở HEAD 0390e726: bản C5 cũ khoá window.confirm → đỏ trên code mới; sửa ở ccf10348)
 
-Số ca trên code ĐÃ VÁ (HEAD a8c27868; thu_BAO1b ở ccf10348):
-SỐ CA cong_cu/thu_QUANTT1.js: 108
+Số ca trên code ĐÃ VÁ (thu_QUANTT1 ở c5f27710 sau vòng sửa 1 — trước đó 108; thu_BAO1b ở 4c74a173; hai bài kia ở a8c27868):
+SỐ CA cong_cu/thu_QUANTT1.js: 122
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
 SỐ CA cong_cu/thu_BAO1b.js: 129
+
+== SOÁT VÒNG 1 — ca mới chạy trên code TRƯỚC vá vòng 1 (commit 5e5dbc58 = code 3c2b0b58 + bài mới): `node cong_cu/thu_QUANTT1.js` → 108 đạt · 14 hỏng
+  ✗ A4c link có dấu: gõ 134 ký tự nhưng dạng lưu 934 > 500 → 400 QUA_DAI, không lưu  — HTTP 200
+  ✗ A4e lời lỗi QUA_DAI nói đúng ô: "Địa chỉ quán tối đa 200 ký tự"  — HTTP 400 · QUA_DAI
+  ✗ A6 cờ web tên kế thừa toString → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200
+  ✗ E4 trần email: dùng hoSoKhach TOI_DA.EMAIL (một nguồn), không viết số 120
+  ✗ E5 / E5b / E5c diHoacHoi (chưa có) · ✗ E5d / E5e / E5f chanLink (chưa có)  — {"di":0,"hoi":[],"chan":0}
+  ✗ F2d bỏ tích rồi tích lại một thể chất (thứ tự mã đổi, nội dung y hệt) → hết "chưa lưu", không hỏi oan  — [[false,true],{"thong-tin-mon":true}]
+  ✗ F5 Cài đặt: đổi thẻ khác → diHoacHoi(di, setHoiThe) …  — const doiThe = (t, sau = () => {}) => {
+  ✗ F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) …  — NavLink: 2
+  ✗ F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần
+  (A4b thêm ca số 123 — xanh trước vá: phép kiểu chữ đã có từ đầu; giờ có đột biến riêng BV-QUANTT1-KIEU-CHU. A4d là ca K5 phía hợp lệ.)
+  Sau vá (c5f27710 / 0c853e8d): 122 đạt · 0 hỏng. thu_BAO1b C5 đổi theo diHoacHoi (4c74a173): 129 đạt · 0 hỏng.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 1 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD 80310fae):
+  cong_cu/thu_QUANTT1.js: thoát 1 — 19 đạt · 60 hỏng (thêm đỏ: A4b, A4c, A4d, A4e, A6 toString, F2d, F3, F5, F6, F6b; mục E sập vì gốc chưa có server/utils/thongTinQuan.js)
+  cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng (✗ v45)
+  cong_cu/thu_ANHAPP1.js: thoát 1 — 87 đạt · 1 hỏng (✗ B4j)
+  cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng (✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (diHoacHoi) thay window.confirm)
