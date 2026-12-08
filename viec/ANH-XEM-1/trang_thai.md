@@ -402,3 +402,5 @@ BÀI HỌC:
 - Không làm (ghi Phát hiện): `.btn` không giới hạn phạm vi ở InvoiceSettings; hộp chưa chuyển tiêu điểm / aria-modal; trang sau vẫn cuộn khi hộp mở.
 - Đột biến sau vòng sửa 3 (`python3 viec/ANH-XEM-1/dot_bien.py`): 62 đột biến · BẮT 62 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 129 · 0;
   BV-LOGO-KHONG-GAP-1280 → `✗ D4 [1280px] … [false,true,true,true]`.
+- Kiểm sau vòng sửa 3 (cây = b95fce95): `npm test -- --day-du` → `ĐẾM (không đoán): PASS 210 · FAIL 0 · CẢNH BÁO 1` (cảnh báo có từ trước:
+  packages.js:196); `--so-ca 76694d9` → ANHXEM1 129 · DONHOP1 45.
