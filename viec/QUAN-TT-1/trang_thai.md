@@ -21,7 +21,8 @@
   Hook `useChuaLuu` (ở `components/ThanhLuu.jsx` — soát vòng 1 dời từ `HopChuaLuu.jsx`) ghi sổ `thayDoiKho` + `beforeunload`. MỘT vị từ cho mọi lối rời
   đi: `utils/chuaLuu.js diHoacHoi` (nút) / `chanLink` (Link của menu). Hỏi ở: thu gọn khối mô tả; nút lui món (`coDoi || coChuaLuu()`); đổi tab Kho
   (có sẵn, đọc sổ); nút ← `NutLui`; đổi thẻ Cài đặt (`doiThe` bỏ `window.confirm`); menu chính `Layout.jsx` (thanh trái + thanh đáy + Màn khách +
-  Đăng xuất — soát vòng 1).
+  Đăng xuất — soát vòng 1); thẻ thông báo / viên (`moTheHoi`), chuông, dải Cần duyệt, Trạm in (vòng 2–3). Từ vòng sửa 3 chỉ Layout vẽ MỘT HopHoi và đăng ký
+  làm hộp chung (`dangKyHoi`); nút ←, đổi thẻ Cài đặt, thẻ, dải, chuông, Trạm in dùng hộp chung này.
 
 ## Phát hiện (không sửa — ngoài Phạm vi / phiếu cấm / ngoài mục tiêu A5)
 - `client/src/components/InvoicePrint.jsx:563-572`: khi cửa hoá đơn lỗi, quầy in bố cục CŨ (`InvoicePreview`, ẩn địa chỉ / SĐT theo `invoice_config.show`,
@@ -33,7 +34,8 @@
 - Nút Lùi / Tới của TRÌNH DUYỆT và đổi `?the=` bằng đường dẫn (`Settings.jsx` effect `[theUrl]` gọi `setTab`) không hỏi: router hiện dùng `BrowserRouter`,
   chặn được cần `useBlocker` của data router — đổi cách dựng router, ngoài mục tiêu phiếu. Đóng / tải lại trang thì đã có hộp của trình duyệt.
 - `client/src/pages/CaiDat/HangThe.jsx:99` còn hỏi "Còn thay đổi chưa lưu" bằng `window.confirm` (có từ trước, không thuộc A5) — đổi sang `diHoacHoi` khi chạm tới.
-- `components/NutLui.jsx` / `Layout.jsx` (components/) nhập `HopHoi` từ `pages/Kho/` — ngược tầng; dời `HopHoi` sang `components/` khi chạm tới (đổi 10+ chỗ nhập).
+- `components/Layout.jsx` nhập `HopHoi` từ `pages/Kho/` — ngược tầng (từ vòng sửa 3 NutLui.jsx không còn nhập — dùng hộp chung của Layout); dời `HopHoi` sang
+  `components/` khi chạm tới (đổi 10+ chỗ nhập).
 - Link Google Maps dạng `google.com.vn/maps` bị `BAN_DO_SAI` — đúng danh sách tên miền của phiếu (A1); chủ quán muốn nhận thêm thì ghi phiếu sau.
 - `ThongTinQuan.jsx`: lưu được nhưng tải lại sau lưu lỗi mạng → hộp vẫn báo "chưa lưu" kèm lời "Chưa tải được" (an toàn: bấm Lưu lại ghi cùng giá trị).
 - Lối rời màn TRONG trang (có từ trước): `Settings.jsx` thẻ Gói — `<Link to="/reports?…">` (tên gói); `Kho/CaiDatKho.jsx` `<Link to="/settings?the=…">`;
@@ -90,7 +92,8 @@ Sau vòng sửa 3, ở HEAD có dot_bien.py vòng 3: **TỔNG 75 đột biến �
 
 - `npm test -- --day-du` ở 0390e726: PASS 209 · FAIL 1 — `✗ cong_cu/thu_BAO1b.js C5 Settings.doiThe hỏi lại khi coChuaLuu()`: bài cũ khoá
   `window.confirm`, phiếu A5 đổi sang hộp HopHoi → bài SỬA theo LUAT §6.8 (ccf10348): đỏ trên gốc (128/1), xanh trên code mới (129/0),
-  thêm `SỐ CA` + bằng chứng (81ec6611). Không nới bài: ca mới đòi đúng `setHoiThe(hoiBo(` sau `coChuaLuu()` + `<HopHoi hoi={hoiThe}`.
+  thêm `SỐ CA` + bằng chứng (81ec6611). Không nới bài. C5 hiện (sau vòng sửa 3, thu_BAO1b.js:102) đòi `import { diHoacHoi } from '../utils/chuaLuu'` +
+  thân `doiThe` có đúng `if (t !== tab) diHoacHoi(di); else di();` (hộp hỏi chung của Layout — Settings.jsx đã bỏ `hoiThe` + HopHoi riêng).
 
 ## Soát độc lập (/ra-soat) — vòng 1 (agent soát, ở HEAD 3c2b0b58; lần chạy đầu bị khởi động lại máy cắt ngang → chạy lại)
 
@@ -157,7 +160,7 @@ BÀI HỌC:
 |---|---|---|---|
 | Menu chính không hỏi (A5) | `utils/chuaLuu.js` `chanLink` / `diHoacHoi`; `Layout.jsx` 2 NavLink + Màn khách + Đăng xuất + `<HopHoi>` | E5d–E5f, F6, F6b | BV-QUANTT1-CHAN-LINK · VS-QUANTT1-CHAN-LINK-KHONG-CHAN · VS-QUANTT1-CHAN-LINK-LUON-CHAN · BV-QUANTT1-MENU-TRAI · BV-QUANTT1-MENU-DAY · BV-QUANTT1-MAN-KHACH · BV-QUANTT1-DANG-XUAT · BV-QUANTT1-HOP-MENU |
 | Phát hiện ghi sai "ngoài Phạm vi" | gạch dòng cũ, ghi lý do (K1) | — | — |
-| doiThe / lui chỉ dò chuỗi | logic hỏi dồn vào `diHoacHoi` (thử HÀNH VI ở E5–E5c); doiThe một dòng `if (t !== tab) diHoacHoi(di, setHoiThe); else di();` khoá đủ câu; F3 khoá cả câu `lui` | E5, E5b, E5c, F5, F3 | VS-QUANTT1-HOI-VAN-DI · VS-QUANTT1-DOI-THE-BO-ELSE · VS-QUANTT1-LUI-MON-DI-LUON · VS-QUANTT1-NUTLUI-DI-LUON |
+| doiThe / lui chỉ dò chuỗi | logic hỏi dồn vào `diHoacHoi` (thử HÀNH VI ở E5–E5c); doiThe một dòng `if (t !== tab) diHoacHoi(di, setHoiThe); else di();` (vòng sửa 3 đổi thành `diHoacHoi(di)` — hộp chung) khoá đủ câu; F3 khoá cả câu `lui` | E5, E5b, E5c, F5, F3 | VS-QUANTT1-HOI-VAN-DI · VS-QUANTT1-DOI-THE-BO-ELSE · VS-QUANTT1-LUI-MON-DI-LUON · VS-QUANTT1-NUTLUI-DI-LUON |
 | Trần link kiểm trên chữ gõ | chuẩn hoá trước, kiểm trần trên giá trị sẽ lưu | A4c (đỏ), A4d (K5 lưu lại) | VS-QUANTT1-TRAN-TREN-CHU-GO |
 | Lời lỗi không nêu ô | `TEN_O` → "Địa chỉ quán tối đa 200 ký tự" | A4e | BV-QUANTT1-TEN-O |
 | `in` lọt toString | `Object.hasOwn` | A6 (toString) | VS-QUANTT1-CO-WEB-IN |
