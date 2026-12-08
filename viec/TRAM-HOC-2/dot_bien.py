@@ -37,6 +37,7 @@ DOT_BIEN = [
   ('VS-11-cach-cho-moi-loai', [(H, 'loai === HOC_KHO && CACH_HOC_KHO.includes(cach) ?', 'CACH_HOC_KHO.includes(cach) ?', 1)], r'✗ S3 '),
   ('BV-12-tram-cu-nhan-cach', [(H, 'return ho.includes(HOC_KHO) && (!soCach || ho.includes(HOC_KHO_CACH));', 'return ho.includes(HOC_KHO);', 1)], r'✗ S1 '),
   ('BV-13-tram-cu-nhan-lenh-co-cach', [(H, 'AND (l.loai <> ? OR l.so_lan_in IS NULL OR ? = 1)', 'AND (l.loai <> ? OR 1 OR ? = 1)', 1)], r'✗ S6 '),
+  ('VS-32-loc-cach-ca-lenh-that', [(H, 'AND (l.loai <> ? OR l.so_lan_in IS NULL OR ? = 1)', 'AND (? IS NOT NULL AND (l.so_lan_in IS NULL OR ? = 1))', 1)], r'✗ S9 '),
   ('BV-14-tram-cu-nhan-du-lieu-cach', [(H, 'await duLieuHocKho(so(l.so_lan_in), hieu.includes(HOC_KHO_CACH))', 'await duLieuHocKho(so(l.so_lan_in), true)', 1)], r'✗ S2 '),
   ('VS-15-luon-gui-mac-dinh', [(H, 'cach: CACH_HOC_KHO[soCach - 1] || CACH_HOC_KHO_MAC_DINH', 'cach: CACH_HOC_KHO_MAC_DINH', 1)], r'✗ S4 '),
   ('BV-16-khong-luu-cach', [(H, '[ID_THU, loai, ID_THU, loai, getNow(), nguoi, soCach, ID_THU, loai]', '[ID_THU, loai, ID_THU, loai, getNow(), nguoi, null, ID_THU, loai]', 1)], r'✗ S4 '),

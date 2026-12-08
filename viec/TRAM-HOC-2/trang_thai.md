@@ -46,3 +46,70 @@
 | tramIn.js CACH_HOC_KHO | VS-28-man-thu-tu-lech |
 | index.jsx gắn + gọi hocKho | BV-29-man-khong-gan · VS-30-man-goi-nut-chinh |
 | api.js hocKho | VS-31-api-sai-loai |
+
+## Kiểm (bước 6, trước soát lần 1)
+- `npm test -- --day-du` lần 1: PASS 213 · FAIL 3 · CẢNH BÁO 1 — 3 bài đọc lịch sử git (thu_BH2 G1 "bad revision cbbb809", thu_SAOLUUDEM1 B3,
+  thu_NDAPI1 A2) đỏ vì kho NÔNG (`git rev-parse --is-shallow-repository` = true). `git fetch -q --unshallow origin viec/TRAM-HOC-2` (chỉ thêm lịch sử) →
+  ba bài chạy riêng xanh (BH-2 100/0 · 40/0 · 90/0).
+- `npm test -- --day-du` lần 2 (HEAD e3ac815): PASS 216 · FAIL 0 · CẢNH BÁO 1.
+- `python3 viec/TRAM-HOC-2/dot_bien.py`: ĐỐI CHỨNG XANH 28/0 · TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Soát lần 1 (/ra-soat, agent độc lập) — chép nguyên văn
+```
+ĐẠT / KHÔNG ĐẠT: KHÔNG ĐẠT (hồ sơ A4 chưa đủ; code chưa thấy lỗi chặn)
+
+LỖI TÌM ĐƯỢC:
+- viec/TRAM-HOC-2/trang_thai.md (Tiến độ "[ ] 6 kiểm") — chưa ghi kết quả npm test / --day-du / `node tu_chay/cong.js chay`.
+  grep "cong.js" trong viec/TRAM-HOC-2/ chỉ ra phieu.md:34. Phiếu A4 và LUAT_XAY_APP §6.3 bắt buộc "cong.js chay ĐẠT — ghi vào trang_thai.md".
+  Số "PASS 216" phiên chính báo không có trong file nào ở HEAD. — K1/K6.
+- server/utils/hangDoiIn.js:313 — câu SQL `AND (l.loai <> ? OR l.so_lan_in IS NULL OR ? = 1)` có vế `l.loai <> ?` để giữ MỌI lệnh bill / tem / pha chế thật
+  đi qua trạm chưa cài lại (mọi lệnh thật đều có so_lan_in khác NULL: hangDoiIn.js:91–94 quayGuiIn, :252 themDonApp).
+  Vế này KHÔNG có đột biến trong dot_bien.py và KHÔNG có ca trong thu_TRAMHOC2.
+  Mình tự đo: gỡ vế đó (nháp dbk5) → thu_TRAMHOC2 vẫn 28/0 (đột biến SỐNG); chỉ thu_TRAMGON1 H5 + H10 bắt (40/2).
+  ke_hoach.md mục K5 "bill thật vẫn giao như thường" không trỏ tới ca nào. Luồng nặng nhất (cả quầy ngừng in) đang được canh nhờ bài của việc khác.
+  — K5 / K3 (luật "mỗi luồng phải KHÔNG bị chặn → một ca + đột biến gỡ vế đó ra phải BẮT"). Mức nhẹ vì bộ kiểm chung vẫn bắt.
+- viec/TRAM-HOC-2/ke_hoach.md:3–9, :31–33 — còn ghi Phương án A "dùng to_so", "api.js thu(loai, cach)", "index.jsx hiện · cách n". Code thật dùng so_lan_in (hangDoiIn.js:105–108),
+  hàm riêng hocKho (api.js:605), bỏ nhãn "· cách n". trang_thai.md có ghi lý do đổi nhưng kế hoạch không sửa theo. — K1 (hồ sơ lệch code).
+- viec/TRAM-HOC-2/bang_chung_do.txt dòng "Phần TĨNH … đỏ trên gốc: T1–T7" — T4 XANH trên gốc (mình chạy lại thấy vậy). — K1, nhẹ.
+- server/nang_cap/059_tram_in.js:14 vẫn định nghĩa so_lan_in = "số lần đã in bill của đơn LÚC TẠO lệnh". Nay với lệnh thử cột này mang SỐ CÁCH (hangDoiIn.js:22–24).
+  File ngoài Phạm vi nên không sửa được — cần một dòng Phát hiện, hiện chưa có. — K4 (sửa nghĩa một câu tài liệu thì phải rà mọi câu cùng nghĩa).
+
+NGHI NGỜ:
+- tram_in/may_in.js:71 — `GAPDETECT x,y` với x = chiều dài tem (cao×8), y = khe×8. Theo trí nhớ của mình, sổ TSPL ghi x là "paper length", và mình KHÔNG chắc đó là chiều dài tem hay tem cộng khe.
+  Lệnh AUTODETECT cũng chưa đối chiếu sổ; Xprinter là máy bắt chước TSC nên có thể không có lệnh này. Chú thích ở :67 đã nói thẳng là chưa đọc được sổ. Không kiểm được nếu không có sổ / máy thật.
+- Dùng lại cột so_lan_in làm "số cách" là chọn có chủ ý vì phiếu cấm đổi DB. Hôm nay an toàn: lệnh thử luôn in_lai = 0 (hangDoiIn.js:106–107), nên client/src/utils/tramIn.js:50 bỏ qua;
+  danhSach không trả cột này (hangDoiIn.js:417). Nhưng người sau đọc so_lan_in của lệnh thử như "lần in" sẽ hiểu sai. Trạm cũng nhận `so_lan_in` = số cách trong gói lệnh (:320), hôm nay vô hại.
+
+NGHIỆM THU:    3/5 mục có đủ bằng chứng · mục thiếu: A4 (thiếu bằng chứng cong.js chay; npm test / --day-du chưa ghi vào trang_thai) · A5 là thử tay của chủ quán.
+- A1 CÓ — T1–T7 (thu_TRAMHOC2.js:50–64), R1–R3 (:113–118), may_in.js:69–78, tram_in.js:30 và :122.
+  Bỏ cách "home": CHẤP NHẬN ĐƯỢC. Phiếu A1 cấm đoán lệnh và đòi ghi trang sổ; sổ không tải được (trang_thai.md › Phát hiện); A3 cho phép 3–4 nút. Báo cáo cuối phải nói rõ cho chủ quán.
+- A2 CÓ — S1–S8 (:191–239), C2 (:260). Đọc code: hangDoiIn.js:25–28, :115, :121–136, :194, :313–318, :349–357, :409; routes/in.js:92.
+- A3 CÓ — V1–V6 (:292–308), D1–D2 Chromium (:342–354), C3 tĩnh (:257–259). Chữ trên màn khớp đúng câu phiếu (HocKhoCach.jsx:16, :23–24).
+- A4 MỘT PHẦN — đỏ trên gốc / xanh sau vá đã xác nhận; 31 đột biến (mình chạy mẫu 4/4 BẮT); TRAMGON1 sửa có ghi SỐ CA 42; dist khớp src (mình build lại, trùng tên).
+  THIẾU: bằng chứng `cong.js chay` ĐẠT, kết quả npm test / --day-du chưa ghi vào trang_thai; /ra-soat là lượt soát này.
+- A5 — máy không làm được (thử tay của chủ quán).
+
+Trả lời 8 mục soát:
+1. K3: bài mới đỏ thật trên gốc (3/20), kiểm byte thật trên máy tem giả và chủ / trạm thật — không phải chỉ dò marker. Ca tĩnh C3 neo đúng dạng lời gọi; viết marker suông vào không làm xanh được T, R, S, V.
+2. K4: hangDoiIn.js có 2 chỗ gọi themThu (:135, :357) và 2 chỗ gọi tramHieu (:133, :350), cả bốn đều đã mang số cách. duLieuHocKho chỉ có 1 chỗ gọi (:318).
+   tsplHocKho chỉ có 1 chỗ gọi (tram_in.js:122). Có 3 danh sách cách và C1 so cả ba bằng nhau. Không còn chỗ nào bỏ sót.
+3. K5: các luồng đều qua được — In thử bill / tem / pha chế (S8); nút chính trên trạm cũ (S2); In lại đơn thật (tramHieu trả true khi loai ≠ hoc_kho, :122); gift chặn từ trước (:347);
+   lệnh học khổ cũ có so_lan_in NULL (đi nhánh mặc định). Lỗ duy nhất là phần đột biến nêu ở trên.
+4. K1: xem LỖI 1, 3, 4, 5.
+5. Đường tiền: không chạm. `cach` được kiểm theo danh sách trắng ở cả máy chủ (:131) lẫn trạm (may_in.js:77).
+6. P1: commit cuối đổi client/src là 6403d947, cùng commit có build dist. Mình build lại → index-pP5TSQfS.js trùng.
+7. Nghiệm thu: như trên.
+8. Đơn giản:
+   (a) "Cách 1" trùng hẳn nút chính (cùng gapdetect_so, hangDoiIn.js:27). Gọn hơn: dòng gập chỉ liệt kê các cách KHÁC mặc định — đổi nhỏ, tuỳ chủ quán.
+   (b) Phần thêm khoảng 125 dòng so với ngân sách ~80, phần lớn là chú thích dài — chấp nhận được.
+   Không thấy phần nào lan ra ngoài Phạm vi.
+
+CHƯA SOÁT ĐƯỢC: máy tem Xprinter thật (byte GAPDETECT x,y và AUTODETECT có chạy không); nội dung sổ TSPL; cong.js chay; npm test --day-du toàn bộ (12 phút, không chạy theo dặn);
+cổng GitHub; 27 đột biến còn lại (chỉ chạy mẫu 4 tên).
+
+BÀI HỌC:
+- KHOÁ: khi một cột được dùng lại với nghĩa khác cho một loại lệnh, mọi vế SQL "chỉ áp cho loại X" (`l.loai <> ?`) phải có đột biến gỡ vế đó ra ngay trong bộ đột biến của việc,
+  và ca K5 "lệnh thật trên trạm cũ vẫn được giao" phải nằm trong bài của chính việc — không dựa vào bài việc khác (TRAMGON1 H5) chặn hộ.
+- NGUYÊN TẮC (K1): đổi phương án giữa chừng (to_so → so_lan_in) thì sửa ke_hoach.md cùng commit, và ghi Phát hiện cho mọi tài liệu ngoài Phạm vi còn định nghĩa cột theo nghĩa cũ (059_tram_in.js:14).
+- NGUYÊN TẮC (K6): trước khi gọi /ra-soat phải có dòng kết quả npm test / --day-du / cong.js chay trong trang_thai.md — người soát không có số nào để đối chiếu.
+```

@@ -237,6 +237,19 @@ async function phanMayChu() {
   const r8 = await thu({ loai: 'tem' });
   const n8 = await nhan(MOI);
   k('S8 In thử tem (không cach) trên trạm mới → 200, trạm nhận tem mẫu như cũ (K5)', r8.status === 200 && n8.j.lenh?.loai === 'tem' && n8.j.lenh?.du_lieu?.thu === true, `${moTa(r8)} ${n8.j.lenh?.loai}`);
+  await xong(n8.j.lenh?.id);
+  // K5: lệnh THẬT luôn có so_lan_in (số lần in bill, quayGuiIn) — phép "lệnh có cách chỉ cho trạm hiểu cách" chỉ áp cho học khổ, trạm CHƯA cài lại vẫn in đơn
+  const code = `ORD-20261208-${crypto.randomBytes(3).toString('hex')}`;
+  await A.q(`INSERT INTO pos_orders (code, customer_name, subtotal, total, payment_method, cash_amount, status, payment_status, created_at, created_by)
+    VALUES (?, 'Khách lẻ', 30000, 30000, 'cash', 30000, 'completed', 'paid', '2026-12-08T10:00:00', 'thu_ngan')`, [code]);
+  const don = Number((await A.q('SELECT id FROM pos_orders WHERE code = ?', [code]))[0].id);
+  await A.q("INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price) VALUES (?, 1, 'EP-CAM', 'Nước ép cam', 1, 30000, 30000)", [don]);
+  const g9 = await A.goi('POST', IN + '/lenh', { ve: A.ve, body: { order_id: don, loai: ['bill'] } });
+  const lan9 = (await A.q('SELECT so_lan_in FROM pos_lenh_in WHERE order_id = ?', [don]))[0]?.so_lan_in;
+  const n9 = await nhan(CU);
+  k('S9 trạm CŨ (chưa cài lại) vẫn nhận bill đơn THẬT (lệnh thật có so_lan_in khác NULL — phép lọc cách chỉ áp cho học khổ, K5)',
+    g9.status === 200 && lan9 !== null && lan9 !== undefined && n9.j.lenh?.loai === 'bill' && n9.j.lenh?.du_lieu?.order?.id === don,
+    `${moTa(g9)} so_lan_in ${lan9} ${JSON.stringify(n9.j.lenh)?.slice(0, 100)}`);
 }
 
 // ═══ [C] ba danh sách cách ═══
