@@ -136,6 +136,7 @@ function buildApiError(response, data) {
   err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
   err.lan = data && data.lan;
   err.ly_do = data && data.ly_do;
+  err.cach_huy = data && data.cach_huy;   // HUY-LIEN-2: huỷ đơn giao bị chặn → cách huỷ MỚI (hộp Huỷ đơn tự chuyển nhánh)
   return err;
 }
 
@@ -504,7 +505,7 @@ export const ordersApi = {
   },
   get: (id) => api.get(`/orders/${id}`),
   tinhThu: (data) => api.post('/orders/tinh-thu', data, { thuLai: 'mang' }),   // BH-2: số máy chủ sẽ tính (hạng, mã) — không ghi gì → KET-NOI-1 #5: tự gửi lại khi rớt mạng
-  cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } → { hoan: { tai_khoan, tien_mat } }
+  cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } (+ do_da_pha, HUY-LIEN-2 hoan_ngoai_may + pin) → { hoan: { tai_khoan, tien_mat, chuyen_khoan } }
   lyDoHuy: () => api.get('/orders/ly-do-huy'),
   delete: (id) => api.delete(`/orders/${id}`),
   payDebt: (id, data) => api.post(`/orders/${id}/pay-debt`, data)
