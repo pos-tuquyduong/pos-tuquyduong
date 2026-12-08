@@ -7,6 +7,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Wallet, Gift, CreditCard } from 'lucide-react';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
+import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1
 
 const MAU_NHOM = {
   tea: { nuoc: '#d68a2f', nen: '#f6e7c8' },      // hổ phách
@@ -74,12 +75,15 @@ export function NutTab({ chon, anh, onClick, children }) {
 }
 
 /**
- * Ô ảnh tròn ở màn Cài đặt (khuôn `.nc-anh-tron` của NHU-CAU-1): chủ quán bấm → chọn ảnh → `api.tai` (thu nhỏ ở máy như ảnh món rồi gửi máy chủ);
- * có ảnh thì có nút Xoá ảnh (`api.xoa`). Người khác chỉ xem. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
+ * Ô ảnh tròn ở màn Cài đặt (khuôn `.nc-anh-tron` của NHU-CAU-1). ANH-XEM-1: bấm ảnh = xem to (BamXemAnh); chủ quán đổi ảnh bằng nút riêng
+ * "Đổi ảnh" / "Chọn ảnh" → `api.tai` (thu nhỏ ở máy như ảnh món rồi gửi máy chủ); có ảnh thì "Xoá ảnh" (`api.xoa`, chủ quán) + "Tải ảnh về" (mọi người,
+ * qua `layTep` = api.taiTep màn đưa vào). Người khác xem + tải. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
  * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the). onDoi(đường dẫn mới | null).
  */
-export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi }) {
+const NHAN_LOAI = { nap: 'gói nạp', gift: 'gift card', hang: 'hạng', nhom: 'nhóm', qua: 'quà' };   // ANH-XEM-1: tên ảnh trong hộp xem + tên tệp tải về
+export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi, layTep }) {
   const [dang, setDang] = useState(false);
+  const tenTep = [NHAN_LOAI[loai], ten].filter(Boolean).join(' ');
   const hinh = anh ? <img src={anh} alt="" width={40} height={40} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     : loai === 'nhom' ? <HinhLy kich={26} /> : <BieuTuongThe loai={loai} co={22} />;
   const chon = async (e) => {
@@ -99,22 +103,23 @@ export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi }) {
   };
   return (
     <span className="at-o" data-oanh={loai}>
-      {laChu
-        ? <label className="nc-anh-tron" aria-label={`Đổi ảnh ${ten}`}>{hinh}<input type="file" accept="image/*" disabled={dang} onChange={chon} style={{ display: 'none' }} /></label>
-        : <span className="nc-anh-tron" style={{ cursor: 'default' }}>{hinh}</span>}
+      <BamXemAnh anh={anh} ten={`Ảnh ${tenTep}`} tenTep={tenTep} layTep={layTep}><span className="nc-anh-tron" style={anh ? undefined : { cursor: 'default' }}>{hinh}</span></BamXemAnh>
+      {laChu && <label className="btn btn-outline nc-nho" aria-label={`Đổi ảnh ${ten}`}>{dang ? 'Đang lưu…' : anh ? 'Đổi ảnh' : 'Chọn ảnh'}
+        <input type="file" accept="image/*" disabled={dang} onChange={chon} style={{ display: 'none' }} /></label>}
       {laChu && anh && <button type="button" className="btn btn-outline nc-nho" disabled={dang} onClick={bo}>Xoá ảnh</button>}
+      <NutTaiAnh anh={anh} tenTep={tenTep} layTep={layTep} nho />
     </span>
   );
 }
 
 /** ANH-APP-1: ảnh một ô cố định màn Bán hàng (`ma` = tat_ca | nap | the) — tự đọc ảnh hiện tại (`api.oCoDinh`), sửa qua OAnhThe loại "o". Đọc lỗi → chưa ảnh. */
-export function OAnhCoDinh({ api, ma, ten, laChu }) {
+export function OAnhCoDinh({ api, ma, ten, laChu, layTep }) {
   const [anh, setAnh] = useState(undefined);
   useEffect(() => { api.oCoDinh().then((o) => setAnh(o[ma] ?? null), () => setAnh(null)); }, [api, ma]);
   if (anh === undefined) return null;
   return (
     <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
-      Ảnh ô {ten} — hiện ở thanh nhóm màn Bán hàng và trên web <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} />
+      Ảnh ô {ten} — hiện ở thanh nhóm màn Bán hàng và trên web <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} layTep={layTep} />
     </div>
   );
 }

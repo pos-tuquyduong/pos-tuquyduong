@@ -1586,7 +1586,7 @@ export default function Settings() {
                         <td style={{ padding: '8px' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <OAnhThe api={anhTheApi} loai="qua" ma={r.id} anh={r.anh} ten={r.name} laChu={toi?.role === 'owner'}
-                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} />{r.name}
+                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} layTep={api.taiTep} />{r.name}
                           </span>
                         </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
