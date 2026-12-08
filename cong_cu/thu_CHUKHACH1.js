@@ -294,6 +294,7 @@ async function main() {
     const { taoPhien } = require(path.join(MAY_CHU, 'utils', 'giuCho.js'));
     const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
     await db.run('UPDATE pos_products SET price = 25000, ton_gan_nhat = NULL WHERE id = ?', [sp.id]);
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('ban_khong_kiem_kho', '1')");   // kho TẠM không có công thức món — công tắc bán không kiểm kho (KHO-3a)
     const tlv = (s) => { const o = {}; let i = 0; while (i + 4 <= s.length) { const n = Number(s.slice(i + 2, i + 4)); o[s.slice(i, i + 2)] = s.slice(i + 4, i + 4 + n); i += 4 + n; } return o; };
     const qrCua = async (kenh) => {
       imLang();
