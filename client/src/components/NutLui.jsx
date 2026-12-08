@@ -7,8 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { coChuaLuu } from './thayDoiKho.js';
-import { hoiBo } from '../utils/chuaLuu';
+import { diHoacHoi } from '../utils/chuaLuu';
 import HopHoi from '../pages/Kho/HopHoi';
 
 let duongTruoc = null;   // đường dẫn + ?query của màn đứng ngay trước màn hiện tại — Layout ghi, NutLui đọc lúc bấm
@@ -31,7 +30,7 @@ export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false
   const ve = () => navigate(quyetDinhLui(duongTruoc, den, veTruoc));   // navigate(-1) hoặc navigate('/đích')
   return (
     <>
-    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => (coChuaLuu() ? setHoi(hoiBo(ve)) : ve())} aria-label={`Quay lại ${ten}`}>
+    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => diHoacHoi(ve, setHoi)} aria-label={`Quay lại ${ten}`}>
       <ArrowLeft size={20} aria-hidden="true" />
       <span className="nut-lui-chu">{ten}</span>
     </button>

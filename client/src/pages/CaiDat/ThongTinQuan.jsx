@@ -1,13 +1,13 @@
 // QUAN-TT-1 — hộp "Thông tin quán" (đầu thẻ Cài đặt › Giờ mở cửa, quyền "Cài đặt quán" — máy chủ kiểm ở PUT /settings).
 // MỘT chỗ sửa tên / địa chỉ / SĐT / Zalo / email / link chỉ đường. Mỗi dòng: tích "Hiện trên web" (App đọc GET /api/kh/quan) và "In trên hoá đơn"
 // (CHUNG cờ ẩn của bill — utils/thongTinQuan.js). Bill đang in chữ riêng khác hộp → dòng vàng + nút xoá chữ riêng (bill về theo hộp).
-// Sửa mà chưa Lưu: rời đi → hộp hỏi (HopChuaLuu + HopHoi), không dùng window.confirm.
+// Sửa mà chưa Lưu: rời đi → hộp hỏi (useChuaLuu + HopHoi), không dùng window.confirm.
 import { useState, useEffect } from 'react';
 import { Save, Store } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
-import { useChuaLuu } from '../../components/HopChuaLuu';
+import { useChuaLuu } from '../../components/ThanhLuu';
 import { coThayDoi } from '../../utils/chuaLuu';
 import { KHONG_AN } from '../../utils/hoaDon';
 import { O_QUAN, napQuan, thanLuuQuan, chuRiengHoaDon } from '../../utils/thongTinQuan';

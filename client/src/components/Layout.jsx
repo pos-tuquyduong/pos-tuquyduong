@@ -26,7 +26,9 @@ import {
 import { useState, useEffect, useRef } from 'react';
 import logo from '../assets/logo_TQD_bieu_tuong.png';   // GIAO-DIEN-4: logo thương hiệu (cùng bản TheQr.jsx dùng)
 import { dungMenu, soDo } from '../pages/QuanLy/menu';
-import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
+import { useGhiDuongTruoc } from './NutLui';
+import { chanLink, diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → bấm menu / Màn khách / Đăng xuất hỏi trước
+import HopHoi from '../pages/Kho/HopHoi';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
 import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, số đỏ ở menu (thẻ đơn mới: TB-XEP-1 A2, trong DonAppNoi)
@@ -45,7 +47,7 @@ const TEN_VAI_TRO = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân
 export const tenVaiTro = (ma) => (ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '');
 
 /** GIAO-DIEN-4b E2: ruột menu (logo + khẩu hiệu · các mục · người đăng nhập + Đăng xuất) — MỘT khối cho thanh bên máy tính và menu kéo ra trên điện thoại. */
-function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHanhDong, children }) {
+function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHanhDong, chanRoi, children }) {
   return (
     <>
       <div className="sidebar-header">
@@ -70,7 +72,7 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHan
               to={item.to}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               end={item.to === '/'}
-              onClick={chon}
+              onClick={(e) => { chon?.(); chanRoi(e, item.to); }}
             >
               <item.icon size={20} />
               <span>{item.ten}</span>
@@ -177,6 +179,10 @@ export default function Layout() {
     await logout();
     navigate('/login');
   };
+  // QUAN-TT-1 A5: còn thay đổi chưa lưu (sổ thayDoiKho) mà rời màn bằng menu chính / Màn khách / Đăng xuất → hộp hỏi, [Bỏ thay đổi] mới đi
+  const [hoiRoi, setHoiRoi] = useState(null);
+  const chanRoi = (e, to) => chanLink(e, () => navigate(to), setHoiRoi);
+  const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);
 
   // BH-2: menu 6 mục (máy tính) / 5 mục (điện thoại) — danh sách và quyền ở pages/QuanLy/menu.js. Các màn cũ chuyển vào trang Quản lý.
   const bieuTuong = [
@@ -196,7 +202,7 @@ export default function Layout() {
   const navItems = mayTinh.map(gan);
   const bottomNavItems = dienThoai.map(gan);
   const themItems = them.map(gan);   // GIAO-DIEN-5 D4: ngăn kéo điện thoại chỉ chứa mục không có ở thanh dưới; thanh bên máy tính giữ navItems
-  const lamHanhDong = (ma) => { if (ma === 'man-khach') navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } }); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
+  const lamHanhDong = (ma) => { if (ma === 'man-khach') diHoacHoi(() => navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } }), setHoiRoi); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
 
   return (
     <div className={laManBanHang(location.pathname) ? 'app-layout o-ban-hang' : 'app-layout'}>   {/* o-ban-hang: điện thoại hạ nút chuông xuống dưới hàng chip nhóm (index.css) */}
@@ -206,7 +212,7 @@ export default function Layout() {
       {/* Sidebar - Desktop */}
       <aside className="sidebar">
         <NutChuong lop="chuong-trai" />
-        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={handleLogout}>
+        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} chanRoi={chanRoi}>
           {/* POS-DODNO-v1: chi hien khi CO viec ket — khong co thi khong chiem cho */}
           {(soNo.cho > 0 || soNo.canXem > 0) && (
             <div
@@ -264,6 +270,7 @@ export default function Layout() {
             to={item.to}
             className={({ isActive }) => `bottom-nav-item${item.to === '/' ? ' bottom-nav-giua' : ''}${isActive ? ' active' : ''}`}
             end={item.to === '/'}
+            onClick={(e) => chanRoi(e, item.to)}
           >
             {item.to === '/' ? <span className="tron"><item.icon size={26} /></span> : <item.icon size={20} />}
             <span>{item.ten}</span>
@@ -278,10 +285,11 @@ export default function Layout() {
             <button className="mobile-menu-dong" aria-label="Đóng menu" onClick={() => setMobileMenuOpen(false)}>
               <X size={24} />
             </button>
-            <NoiDungMenu navItems={themItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={handleLogout} chon={() => setMobileMenuOpen(false)} onHanhDong={lamHanhDong} />
+            <NoiDungMenu navItems={themItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} chanRoi={chanRoi} chon={() => setMobileMenuOpen(false)} onHanhDong={lamHanhDong} />
           </div>
         </div>
       )}
+      <HopHoi hoi={hoiRoi} onO={() => setHoiRoi(null)} />
     </div>
   );
 }
