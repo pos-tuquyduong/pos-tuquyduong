@@ -112,7 +112,7 @@ def cay_goc(sha, bai=BAI):
       if os.path.exists(nm) and not os.path.exists(os.path.join(tam, d, 'node_modules')): os.symlink(nm, os.path.join(tam, d, 'node_modules'))
     r = subprocess.run(['node', bai], cwd=tam, capture_output=True, text=True, timeout=200)
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
-    for l in (r.stdout + r.stderr).splitlines():
+    for l in re.sub(r'\x1b\[[0-9;]*m', '', r.stdout + r.stderr).splitlines():
       if re.match(r'\s*(✗|CHƯA KIỂM|SỐ CA)|.*\d+ đạt · \d+ hỏng', l): print('   ' + l.strip()[:220])
     sys.exit(0 if r.returncode == 1 else 1)
   finally:
