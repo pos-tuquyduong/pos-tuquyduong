@@ -94,7 +94,7 @@ async function main() {
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
   const tao = (than, tk = TK.ql1) => goi('POST', '/pos/viec/giao', than, tk);
-  const ds = async (tk, ca) => { const r = await goi('GET', '/pos/viec/giao' + (ca ? `?ca=${ca}` : ''), undefined, tk); return r.j.viec || []; };
+  const ds = async (tk, ca, caNgay = getNow().slice(0, 10)) => { const r = await goi('GET', '/pos/viec/giao' + (ca ? `?ca=${ca}&ca_ngay=${caNgay}` : ''), undefined, tk); return r.j.viec || []; };
   const coTen = (list, ten) => list.some((v) => v.ten === ten);
   const dong = (id) => db.queryOne('SELECT * FROM kho_viec WHERE id = ?', [id]).catch(() => null);
   const xong = (id, tk, anh, ca) => goi('POST', `/pos/viec/giao/${id}/xong${ca ? `?ca=${ca}` : ''}`, anh || {}, tk, anh ? 'image/png' : 'json');
@@ -162,6 +162,7 @@ async function main() {
     k('G2 "Cả quán": mọi người thấy', [a, b, q1, q2, c].every((l) => coTen(l, 'Quét sân')));
     k('G2 chủ quán thấy mọi việc', ['Lau kính', 'Rửa máy xay', 'Quét sân', 'Kiểm đèn', 'Đổ rác'].every((t) => coTen(c, t)));
     k('G2 ca: nhân viên đang ca tối không thấy / không là người làm việc Ca sáng "+ Quản lý"', !coTen(await ds(TK.nvA, 'toi'), 'Lau quầy sáng') && coTen(await ds(TK.nvA, 'sang'), 'Lau quầy sáng'));
+    k('G2 ca chọn từ HÔM QUA (ca_ngay cũ) không tính — như chưa chọn ca', coTen(await ds(TK.nvA, 'toi', '2020-01-01'), 'Lau quầy sáng'));
     const tc = await goi('GET', '/pos/viec/giao', undefined, TK.chu);
     k('G2 máy chủ không trả byte ảnh trong danh sách', la(tc, 200) && (tc.j.viec || []).length >= 5 && !tc.tho.includes('du_lieu') && !tc.tho.includes(PNG.toString('base64').slice(0, 20)));
     const L = '2026-12-08T12:00:00';

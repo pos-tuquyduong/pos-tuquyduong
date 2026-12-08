@@ -43,8 +43,10 @@ router.use(authenticate, (req, res, next) => {
 const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
 const ngay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const idCua = (req) => (Number.isInteger(Number(req.params.id)) && Number(req.params.id) > 0 ? Number(req.params.id) : 0);
-/** Người xem của giao việc: tên + vai trò từ phiên đăng nhập; ca = ca nhân viên chọn trên máy (chỉ để biết việc ca nào là của mình). */
-const aiXem = (req) => ({ nguoi: req.user.username, vaiTro: req.user.role, ca: CA.includes(req.query?.ca) ? req.query.ca : null });
+/** Người xem của giao việc: tên + vai trò từ phiên đăng nhập; ca = ca nhân viên chọn trên máy HÔM NAY (`ca_ngay` = ngày chọn — ca cũ của hôm qua không tính;
+ *  chỉ để biết việc ca nào là của mình). */
+const aiXem = (req) => ({ nguoi: req.user.username, vaiTro: req.user.role,
+  ca: CA.includes(req.query?.ca) && req.query?.ca_ngay === getNow().slice(0, 10) ? req.query.ca : null });
 const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, luc });
 /** Đọc (không ghi) → JSON; lỗi → loiGhi (mất kết nối kho → 503, còn lại 500 không lộ lỗi nội bộ). */
 const doc = (lay) => async (req, res) => { try { res.json({ success: true, ...(await lay(req, getNow())) }); } catch (e) { loiGhi(res, e); } };
