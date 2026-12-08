@@ -133,7 +133,7 @@ router.get("/", authenticate, async (req, res) => {
     // DON-GOP-1: "Hôm nay" không giấu đơn App / giao chưa xong từ ngày trước (client gửi cho_cu=1 khi khoảng ngày chứa hôm nay); mục "Đơn" cần nguồn + bước
     const tuNgay = date || from;
     if (cho_cu === "1" && tuNgay) orders.push(...(await donQuay.donChoTuTruoc(tuNgay)));
-    await donQuay.ganThongTinDon(orders);
+    await donQuay.ganThongTinDon(orders, req.user);   // HUY-LIEN-2: giao.cach_huy theo vai trò người xem
 
     // Stats theo cùng khoảng thời gian filter
     let statsSql = `
@@ -185,6 +185,7 @@ router.get("/:id", authenticate, async (req, res) => {
       "SELECT * FROM pos_order_items WHERE order_id = ?",
       [order.id],
     );
+    await donQuay.ganThongTinDon([order], req.user);   // HUY-LIEN-2 (B1): chi tiết mang giao (bước + cach_huy MỚI) — hộp Huỷ đơn mở từ đây
     res.json({ ...order, items });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1754,8 +1755,9 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
 // P26c: hoàn ví khi huỷ / xoá đơn còn hiệu lực — số tiền theo soTienHoan (Q4 gói, H2 = 1B toàn bộ vào ví, H4 trừ tiền đã đền),
 // ví mẹ nhận trước. Đơn không gói, không đền: đúng như P26b (phần ví con + phần ví mẹ).
 // HUY-1 (D, E — chủ quán 05.11): `huy` = { ma, chu } (chỉ route huỷ) → hoàn TOÀN BỘ đã trả: soTienHoan nhận cả tiền mặt + CK (vẫn trừ phần
-// đền, mẹ nhận trước, đơn gói như cũ); phần ngoài ví chia tiền mặt (≤ cash_amount) rồi CK. Khách lẻ (không SĐT) → MỘT khoản trả tiền mặt từ két
-// (pos_hoan_tien_mat — lối duy nhất lấy tiền mặt ra khỏi két). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat }.
+// đền, mẹ nhận trước, đơn gói như cũ); phần ngoài ví chia tiền mặt (≤ cash_amount) rồi CK. Khách lẻ (không SĐT) → MỘT khoản trong sổ
+// pos_hoan_tien_mat: tiền mặt từ két (lối duy nhất lấy tiền mặt ra khỏi két) hoặc — HUY-LIEN-2, chủ quán "đã hoàn tiền ngoài máy" đơn giao
+// (`huy.hoanNgoai`) — chuyển khoản từ tài khoản quán (cột cach). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat, chuyen_khoan }.
 async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
   const meTra = order.parent_phone ? Number(order.parent_balance_amount || 0) : 0;
   const viCon = Number(order.balance_amount || 0), tienMat = Number(order.cash_amount || 0), ck = Number(order.transfer_amount || 0);
@@ -1765,11 +1767,12 @@ async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
   const tuVi = coGoi || huy ? Math.min(con, viCon) : con;
   const ngoaiVi = con - tuVi;
   if (huy && !order.customer_phone) {
+    const cach = huy.hoanNgoai || 'tien_mat';
     if (ngoaiVi > 0) {
-      await tx.run('INSERT INTO pos_hoan_tien_mat (order_id, so_tien, ly_do_ma, ly_do, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)',
-        [order.id, ngoaiVi, huy.ma, huy.chu, nguoi, luc]);
+      await tx.run('INSERT INTO pos_hoan_tien_mat (order_id, so_tien, ly_do_ma, ly_do, nguoi, luc, cach) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [order.id, ngoaiVi, huy.ma, huy.chu, nguoi, luc, cach]);
     }
-    return { tai_khoan: 0, tien_mat: ngoaiVi };
+    return { tai_khoan: 0, tien_mat: cach === 'tien_mat' ? ngoaiVi : 0, chuyen_khoan: cach === 'chuyen_khoan' ? ngoaiVi : 0 };
   }
   const phanTienMat = huy ? Math.min(ngoaiVi, tienMat) : ngoaiVi;
   await ghiHoan(tx, order, { me, tuVi, tienMat: phanTienMat, ck: ngoaiVi - phanTienMat, huy: !!huy }, { nguoi, luc, ghiChu: `Hoàn tiền ${viec} đơn ${order.code}`,
@@ -1801,6 +1804,10 @@ router.put(
     try {
       const lyDo = docLyDoHuy(req.body);
       const now = getNow();
+      if (req.body?.hoan_ngoai_may != null) {   // HUY-LIEN-2 (B2): chủ quán + PIN, đơn đúng nhánh — TRƯỚC giao dịch (PIN ghi bộ đếm riêng)
+        const chan = await giaoHang.kiemHoanNgoaiMay(req.params.id, req.user, req.body);
+        if (chan) return res.status(chan.loi.status).json(chan.loi.body);
+      }
 
       // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn ==========
       // P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi.
@@ -1828,6 +1835,10 @@ router.put(
         if (huyGiao?.loi) {
           await tx.rollback();
           return res.status(huyGiao.loi.status).json(huyGiao.loi.body);
+        }
+        if (req.body?.hoan_ngoai_may != null && !huyGiao) {   // HUY-LIEN-2: đơn không giao không có nhánh "đã hoàn tiền ngoài máy"
+          await tx.rollback();
+          return res.status(409).json({ error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: null });
         }
         if (!lyDo) {   // HUY-1 (C): lý do bắt buộc — mã có sẵn, "khác" phải ghi thêm
           await tx.rollback();
@@ -1867,7 +1878,7 @@ router.put(
           return res.status(400).json(LOI_GOI_DA_KET_THUC);
         }
         // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
-        hoan = await hoanVi(tx, order, req.user.username, now, "hủy", lyDo);
+        hoan = await hoanVi(tx, order, req.user.username, now, "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
         await traLuotMa(tx, order);
         await truDiemDon(tx, order, req.user.username, now, "Huỷ");
 

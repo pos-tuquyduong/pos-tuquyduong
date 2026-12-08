@@ -19,9 +19,11 @@ const TRAN_DON_CHO_CU = 200;
 
 const marks = (ids) => ids.map(() => '?').join(',');
 
-/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng). Sửa tại chỗ. */
-async function ganThongTinDon(orders) {
+/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng;
+ *  HUY-LIEN-2: giao.cach_huy = giaoHang.cachHuyDon theo vai trò `user` — hộp Huỷ đơn mở đúng nhánh). Sửa tại chỗ. */
+async function ganThongTinDon(orders, user = null) {
   const { GIAO_APP, CO_TAI_XE } = require('./donApp');
+  const { cachHuyDon } = require('./giaoHang');
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id);
   const app = new Map();
@@ -39,6 +41,7 @@ async function ganThongTinDon(orders) {
       buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
+      cach_huy: cachHuyDon(o, c, user),
     } : null;
   }
   return orders;
