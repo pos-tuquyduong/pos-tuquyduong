@@ -4,11 +4,12 @@
 // tới khi bấm. Khác đơn App: KHÔNG đòi cờ "Máy ở quán" — máy nào đang mở POS bằng tài khoản duyệt được đều kêu (chủ quán chốt A7).
 // Máy / người chưa có tập (lần đầu) → chỉ ghi, không kêu dồn yêu cầu cũ. Dải "ℹ … đã duyệt" không tiếng, không nút làm — bấm ✕ là ẩn (nhớ theo máy).
 import { useState, useEffect, useCallback } from 'react';
-import { ClipboardCheck, Info, X } from 'lucide-react';
+import { ClipboardCheck, Info, X, AlarmClock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { diHoacHoi } from '../utils/chuaLuu';
 import { viecApi } from '../utils/api';
 import { keuViec } from './DonAppNoi';
+import { coTieng, nhacCua, laMayChung, thamCa } from '../pages/Viec/giaoViec';   // GIAO-VIEC-1 G4
 
 const NHIP_MS = 20000;
 const docMay = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -22,16 +23,32 @@ export const idMoi = (ids, daThay) => (daThay ? (ids || []).filter((id) => !daTh
 export function useViec(nguoi) {
   const [tom, setTom] = useState({ so: 0, deBiet: [] });
   const [moi, setMoi] = useState(0);
+  const [nhac, setNhac] = useState(null);   // GIAO-VIEC-1: { nguoi, ds } — chỉ vẽ khi nguoi = người đang đăng nhập (nhacCua)
   const kCho = `viec_da_thay:${nguoi}`, kPhieu = `viec_phieu_da_thay:${nguoi}`, kBiet = `viec_de_biet_da_xem:${nguoi}`;
+  const kKiem = `viec_kiem_da_thay:${nguoi}`, kNhac = `viec_nhac_da_thay:${nguoi}`;
   useEffect(() => {
     if (!nguoi) return undefined;
     let tat = false;
     const hoi = async () => {
       try {
-        const t = await viecApi.tomTat();
+        const t = await viecApi.tomTatCa(thamCa());
         if (tat) return;
         const daXem = docTap(kBiet) || new Set();
         setTom({ so: Number(t.so) || 0, deBiet: (t.de_biet || []).filter((d) => !daXem.has(d.id)) });
+        // GIAO-VIEC-1 G4: nhắc sắp hạn / quá hạn — thẻ im lặng luôn vẽ; tiếng chỉ máy riêng (không phải máy dùng chung ở quầy) và trong giờ.
+        // Ngoài giờ KHÔNG ghi "đã thấy" → mở cửa kêu một lần cho các nhắc gom lại.
+        const ds = t.nhac || [];
+        setNhac({ nguoi, ds });
+        const khoa = ds.map((x) => `${x.id}:${x.muc}`);
+        if (!t.im?.giao_viec) {
+          const nhacMoi = idMoi(khoa, docTap(kNhac));
+          ghiMay(kNhac, JSON.stringify(khoa));
+          if (nhacMoi.length && coTieng(laMayChung(), false)) await keuViec(t.am?.giao_viec);
+        }
+        const kiemMoi = idMoi(t.kiem_ids, docTap(kKiem));
+        ghiMay(kKiem, JSON.stringify(t.kiem_ids || []));
+        if (kiemMoi.length) setMoi((n) => n + kiemMoi.length);   // việc chờ kiểm mới → dải "Cần duyệt" (tiếng của việc được giao, như trên)
+        if (kiemMoi.length && coTieng(laMayChung(), !!t.im?.giao_viec)) await keuViec(t.am?.giao_viec);
         const choMoi = idMoi(t.cho_ids, docTap(kCho));
         const phieuMoi = idMoi(t.phieu_ids, docTap(kPhieu));
         ghiMay(kCho, JSON.stringify(t.cho_ids || []));
@@ -45,7 +62,7 @@ export function useViec(nguoi) {
     hoi();
     const h = setInterval(hoi, NHIP_MS);
     return () => { tat = true; clearInterval(h); };
-  }, [nguoi, kCho, kPhieu, kBiet]);
+  }, [nguoi, kCho, kPhieu, kBiet, kKiem, kNhac]);
 
   const xemMoi = useCallback(() => setMoi(0), []);
   const anDeBiet = useCallback((id) => {
@@ -54,7 +71,8 @@ export function useViec(nguoi) {
     ghiMay(kBiet, JSON.stringify([...daXem].slice(-200)));
     setTom((t) => ({ ...t, deBiet: t.deBiet.filter((d) => d.id !== id) }));
   }, [kBiet]);
-  return { so: tom.so, moi, deBiet: tom.deBiet, xemMoi, anDeBiet };
+  const dsNhac = nhacCua(nhac, nguoi);
+  return { so: tom.so + dsNhac.length, moi, deBiet: tom.deBiet, xemMoi, anDeBiet, nhac: dsNhac };
 }
 
 const gio = (luc) => (luc ? luc.slice(11, 16) : '');
@@ -62,12 +80,21 @@ const gio = (luc) => (luc ? luc.slice(11, 16) : '');
 /** Dải trong luồng trang (không đè nút nào): "Cần duyệt: n yêu cầu mới" đứng tới khi bấm + các dòng "để biết" của chủ quán. */
 export function DaiViec({ viec }) {
   const navigate = useNavigate();
-  if (!viec.moi && !viec.deBiet.length) return null;
+  const nhac = viec.nhac || [];
+  if (!viec.moi && !viec.deBiet.length && !nhac.length) return null;
+  const qua = nhac.filter((x) => x.muc === 'qua').length;
   return (
     <div role="status" className="dai-viec">
       {viec.moi > 0 && (
         <button type="button" className="dai-viec-cho" onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}>   {/* QUAN-TT-1: hỏi TRƯỚC cả "đã xem" lẫn đi — [Ở lại] giữ dải */}
           <ClipboardCheck size={18} /> Cần duyệt: {viec.moi} yêu cầu mới — bấm để xem
+        </button>
+      )}
+      {nhac.length > 0 && (   /* GIAO-VIEC-1 G4: một dòng nhỏ, không tiếng ở đây — tiếng (nếu có) đã kêu ở useViec */
+        <button type="button" className="dai-viec-biet" style={{ border: 0, cursor: 'pointer', textAlign: 'left' }}
+          onClick={() => diHoacHoi(() => navigate('/viec?tab=giao'))}>
+          <AlarmClock size={16} /> {nhac.length - qua > 0 && `${nhac.length - qua} việc sắp tới hạn`}{nhac.length - qua > 0 && qua > 0 && ' · '}
+          {qua > 0 && `${qua} việc quá hạn`}: {nhac.slice(0, 2).map((x) => `${x.ten} (${gio(x.han_luc)})`).join(', ')}{nhac.length > 2 && '…'}
         </button>
       )}
       {viec.deBiet.map((d) => (

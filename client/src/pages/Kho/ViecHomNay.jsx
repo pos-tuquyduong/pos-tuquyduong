@@ -8,12 +8,12 @@ import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio } from './chung';
+import { KHOA_CA } from '../Viec/giaoViec';   // GIAO-VIEC-1: cùng khoá ca với mục Việc (máy chủ nhận ca kèm ngày chọn)
 
 const GIAO_1CA = { nv: 'Nhân viên', sang: 'Nhân viên · đầu ngày', toi: 'Nhân viên · cuối ngày', ql: 'Quản lý', tat_ca: 'Mọi người' };
 const GIAO_2CA = { nv: 'Nhân viên đang ca', sang: 'Ca sáng', toi: 'Ca tối', ql: 'Quản lý', tat_ca: 'Mọi người' };
 const LAM = { bangiao: 'bg', phache: 'pc', kiemke: 'kk' };
 const GOI_Y = ['Hết đá — gọi đá', 'Gọi thêm đường', 'Máy xay kêu — báo sửa', 'Khách đặt nhiều — pha thêm'];
-const KHOA_CA = 'kho_ca_hom_nay';
 const docCa = (ngay) => { try { const x = JSON.parse(localStorage.getItem(KHOA_CA) || 'null'); return x?.ngay === ngay ? x.ca : null; } catch { return null; } };
 const nhoCa = (ngay, ca) => { try { localStorage.setItem(KHOA_CA, JSON.stringify({ ngay, ca })); } catch { /* không nhớ được: lần sau chọn lại */ } };
 

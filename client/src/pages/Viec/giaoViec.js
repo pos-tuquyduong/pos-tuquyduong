@@ -29,5 +29,10 @@ export const coTieng = (mayChung, im) => !mayChung && !im;
 /** Thẻ nhắc chỉ vẽ cho ĐÚNG người đang đăng nhập — đổi người / đăng xuất → không còn thẻ của người trước. */
 export const nhacCua = (tt, nguoi) => (tt && nguoi && tt.nguoi === nguoi ? tt.ds || [] : []);
 
+export const KHOA_CA = 'kho_ca_hom_nay';   // ca nhân viên chọn trên máy { ngay, ca } — MỘT khoá, Kho/ViecHomNay.jsx dùng chung
+/** Tham số ca cho máy chủ: `?ca=…&ca_ngay=…` (máy chủ chỉ nhận ca của đúng hôm nay); chưa chọn → ''. */
+export const thamCa = () => {
+  try { const x = JSON.parse(localStorage.getItem(KHOA_CA) || 'null'); return x?.ca ? `?ca=${encodeURIComponent(x.ca)}&ca_ngay=${encodeURIComponent(x.ngay)}` : ''; } catch { return ''; }
+};
 export const laMayChung = () => { try { return localStorage.getItem(KHOA_MAY_CHUNG) === '1'; } catch { return false; } };
 export const datMayChung = (bat) => { try { if (bat) localStorage.setItem(KHOA_MAY_CHUNG, '1'); else localStorage.removeItem(KHOA_MAY_CHUNG); } catch { /* trình duyệt chặn lưu */ } };
