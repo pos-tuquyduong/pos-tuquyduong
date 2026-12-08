@@ -12,6 +12,10 @@
 - 08.12 — bước 2 (đọc) xong; bước 3: viết `ke_hoach.md`, agent phụ soát kế hoạch. Phiếu "CHỜ DUYỆT KẾ HOẠCH" → commit, push, DỪNG.
 - Máy KHÔNG mở được demo (người gác chặn công cụ đọc artifact) — kế hoạch dựa theo mô tả B7 của phiếu.
 
+- 08.12 — agent phụ chỉ đọc soát kế hoạch (4 câu): bắt 1 lỗi lời (Q8a trái B7), 7 ca thiếu, 8 lỗ thiết kế / đường song song (settings.js ghi mọi
+  khoá với manage_settings; khách bị xoá hẳn; công tắc tắt nuốt lời rút đồng ý; hàng đợi 200 việc; gửi tiếp sau khởi động lại vượt giờ im lặng / ngày).
+  Máy đã kiểm lại bằng code và gộp hết vào `ke_hoach.md` mục 7 + Q9. Chờ chủ quán duyệt.
+
 ## Câu hỏi
 Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
 

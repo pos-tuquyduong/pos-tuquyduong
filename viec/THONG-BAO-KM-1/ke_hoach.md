@@ -7,7 +7,7 @@ trên khung màn khoá, bấm "Gửi thử cho tôi" để nhận trên điện 
 đã gửi (gửi tới bao nhiêu máy, bao nhiêu lỗi). Máy chủ tự giữ các luật: chỉ gửi cho khách đã đồng ý nhận tin ưu đãi, mỗi khách tối đa 1 tin / ngày,
 không gửi trong giờ im lặng 21:00–08:00, mỗi tin chỉ gửi một lần.
 
-**Bạn cần làm gì:** đọc mục **"Câu hỏi cho chủ quán"** ở cuối (8 câu, câu nào cũng có đề xuất của mình). Đồng ý hết thì chỉ cần trả **"duyệt kế hoạch,
+**Bạn cần làm gì:** đọc mục **"Câu hỏi cho chủ quán"** ở cuối (9 câu, câu nào cũng có đề xuất của mình). Đồng ý hết thì chỉ cần trả **"duyệt kế hoạch,
 đồng ý đề xuất"**; muốn khác câu nào thì ghi số câu + ý bạn. Có một điều cần biết trước: việc này **lớn hơn ngân sách phiếu** (khoảng 830 dòng code
 so với 450) — lý do và cách cắt ở câu Q8.
 
@@ -73,7 +73,9 @@ Máy KHÔNG mở được demo (người gác chặn công cụ đọc artifact)
   trang_thai (`hen` · `dang_gui` · `xong` · `huy` · `lo_gio`), tao_boi, tao_luc, sua_boi, sua_luc, bat_dau_luc, xong_luc, so_khach, so_bo_qua.
 - `tb_km_nhan`: id, tin_id, khach_id, ngay (ngày VN), trang_thai (`cho` · `dang` · `xong`), so_may, so_thanh_cong, loi; UNIQUE (tin_id, khach_id).
   Vừa là danh sách người nhận, vừa là sổ đếm trần / ngày, vừa là khoá chống gửi hai lần.
-- Cài đặt (`toi_da_ngay`, giờ im lặng, SĐT nhận thử) để trong `pos_settings` khoá `tb_km_*` (bảng có sẵn) — không cần bảng riêng.
+- `tb_km_cai_dat` (một dòng id = 1): toi_da_ngay, gio_im_tu, gio_im_den, sdt_thu, bat_lai_luc, sua_boi, sua_luc. **KHÔNG để trong `pos_settings`**: cửa
+  `PUT /api/pos/settings` (`server/routes/settings.js:144`) ghi được MỌI khoá chỉ với quyền `manage_settings` → quản lý sẽ nới được trần / giờ im lặng
+  (soát kế hoạch bắt).
 
 **Luồng gửi — mỗi tin chỉ gửi MỘT lần (B6):**
 1. **Giành tin:** `UPDATE tb_km_tin SET trang_thai = 'dang_gui', bat_dau_luc = ? WHERE id = ? AND trang_thai = 'hen' AND hen_luc <= ?` → chỉ đi tiếp khi
@@ -108,7 +110,7 @@ Edge. Màn hiện: "App iPhone · Web trên iPhone/Mac · Web Chrome/Android · 
   không đếm được trần / ngày một cách nguyên tử. Không đạt B5, B6.
 
 ### P4 · Quyền (B8) — `danhSachQuyen.js` + bước 076
-- Thêm MỘT dòng `q('gui_thong_bao_khach', 'App khách hàng', 'Gửi thông báo cho khách', 'Quản lý › Gửi thông báo khách: soạn, gửi thử, gửi / hẹn, huỷ', 0, 0)`.
+- Thêm MỘT dòng `q('gui_thong_bao_khach', 'App khách hàng', 'Gửi tin khuyến mãi cho khách', 'Quản lý › Gửi thông báo khách: soạn, gửi thử, gửi / hẹn, huỷ', 0, 0)`.
 - Bước 076: `INSERT OR IGNORE pos_permissions` owner 1 · manager 0 · staff 0 (khuôn bước 013) — không đè cấu hình chủ quán đã chỉnh.
 - Màn "Ai được làm gì" tự hiện ô mới (vẽ theo danh sách — không sửa `Settings.jsx`).
 
@@ -192,6 +194,44 @@ BV-GIANH-NGUOI (bỏ giành dòng `cho`) · BV-LO-GIO (bỏ mốc X phút) · BV
 
 ---
 
+## 7. Sửa sau soát kế hoạch (agent phụ chỉ đọc, 08.12) — mục này THẮNG chỗ cũ ở trên nếu lệch
+
+Đã kiểm lại bằng code: `settings.js:144` (PUT ghi mọi khoá với `manage_settings`), `registrations.js:37` (xoá hẳn dòng khách), `thietBi.js:73` (công tắc
+tắt → POST /thiet-bi 404), `thongBao.js:18, 48-58, 132-134` (hàng 200 việc, tuần tự, đầy thì bỏ tin đơn).
+
+1. **Một đường gửi, không hai.** "Gửi ngay" = tạo tin với `hen_luc = bây giờ` rồi gọi cùng `chayNhip` → cùng câu giành tin. **Giành tin + lập danh sách
+   người nhận trong MỘT giao dịch** (`trongGiaoDich`): không còn trạng thái "đang gửi mà không có người nhận" khi máy chủ tắt giữa hai câu.
+2. **Hàng đợi:** làn quảng cáo RIÊNG, không tính vào trần 200 của tin đơn; mỗi việc = MỘT khách, gửi xong khách đó mới xếp khách kế (lấy dòng `cho` kế
+   tiếp từ CSDL). `chayHang` luôn lấy tin đơn trước → tin đơn chen vào giữa hai khách, không bao giờ bị bỏ vì quảng cáo làm đầy hàng.
+3. **Người nhận:** `JOIN pos_customers` (khách bị xoá hẳn bởi dọn thử / huỷ đăng ký không còn dòng → không nhận) **và** `phone NOT LIKE 'XOA-%'` (dùng
+   `TIEN_TO` của xoaTaiKhoan.js). Gửi theo hạng: tính hạng bằng `hangNhieuKhach` + `isTierUsable` trong JS, đưa danh sách SĐT vào câu ghi bằng MỘT tham
+   số `json_each(?)` (không vướng trần số biến của SQLite); câu đếm trần vẫn nguyên tử.
+4. **Gửi tiếp sau khởi động lại:** dòng `cho` còn lại chỉ gửi khi (a) ngoài giờ im lặng — trong giờ im lặng thì chờ tới giờ kết thúc; (b) còn cùng ngày VN
+   với `ngay` của dòng và chưa quá X phút (Q3) tính từ lúc tin bắt đầu gửi — quá thì dòng thành `lo_gio`, không gửi (không lấn trần ngày hôm sau).
+5. **Nơi mở (Q2):** không dùng thẳng `DICH` của quang-cao.js (có `tracnghiem`, thiếu `vi`) — danh sách trắng riêng trong `thong_bao/tinh.js`, cùng TÊN với
+   banner cho phần trùng.
+6. **Rút lại đồng ý khi công tắc tắt (thêm Q9):** công tắc tắt thì App không gửi được `khuyen_mai: false` (cửa 404) → lúc bật lại, máy cũ vẫn mang `1`.
+   Cách làm (không đụng settings.js ngoài Phạm vi): mỗi nhịp đọc `tb_bat`; thấy chuyển tắt → bật thì ghi `bat_lai_luc` vào `tb_km_cai_dat`; câu chọn
+   người nhận chỉ lấy máy `luc_dung > bat_lai_luc` (lệch tối đa một nhịp 60 giây). Cột `luc_dung` có sẵn, `ghiMay` ghi mỗi lần App báo.
+7. **Tên quyền** đổi thành "Gửi tin khuyến mãi cho khách" — tránh trùng tên với công tắc "Gửi thông báo cho khách" (CaiDat/ThongBaoKhach.jsx). B10 (1)
+   "bật Gửi thông báo cho khách" = công tắc có sẵn ở Cài đặt › App khách hàng.
+
+**Ca thử thêm (vào bảng mục 3):**
+- B3/B9: G3g `gui_toi` hạng không có / thiếu `hang_id` → 400; `so_ngay` 0 / 366 → 400, 1 / 365 qua; kiểu lạ → 400.
+- B5: G5i giờ im lặng tự đặt 22:00–07:00: 21:59 ngoài · 22:00 trong · 06:59 trong · 07:00 ngoài; giờ sai dạng / từ = đến → 400 · G5j quản lý CÓ quyền gửi
+  mà `PUT /cai-dat` → 403 (Q5) · G5k nhịp thức dậy 21:10 với tin hẹn 20:55 → không gửi, lùi 08:00 · G5l dòng `cho` còn lại lúc 23:00 → không gửi tới 08:00;
+  sang ngày mới / quá X phút → `lo_gio`, không đếm trần hôm sau.
+- B6/B7: G6g sửa tin hẹn thành công → nội dung MỚI là thứ máy giả nhận · G6h sửa giờ vào giờ im lặng → lưu giờ kết thúc · G6i không có dòng tin `dang_gui`
+  nào thiếu người nhận sau khi giao dịch giành + lập danh sách bị ném lỗi giữa chừng (rollback → tin còn `hen`).
+- B1: G1b một tin quảng cáo tới 300 khách giả đang chạy, bấm "Xong" một đơn → tin đơn tới máy giả TRƯỚC khi quảng cáo xong, không có `hang_doi_day`
+  (giết đột biến VS-UU-TIEN, thêm BV-LAN-RIENG: xếp quảng cáo vào hàng 200).
+- B4: G4f khách bị xoá hẳn dòng `pos_customers` còn máy trong `tb_thiet_bi` → không nhận (đột biến BV-JOIN-KHACH).
+- Q9: G9a máy `khuyen_mai = 1` báo lần cuối TRƯỚC lúc bật lại công tắc → không nhận; App báo lại sau lúc bật → nhận.
+- B7 tĩnh: T8 `App.jsx` route `/thong-bao-khach` bọc `CanQuyen quyen="gui_thong_bao_khach"` · T9 CSS màn có `max-width: 100%` / không bề rộng cố
+  định > 390 px (chỉ tĩnh — "không tràn" thật trên 390 px và khung xem trước màn khoá: **CHƯA KIỂM** bằng máy ở cổng không Chromium, chủ quán thử tay B10).
+
+---
+
 ## Câu hỏi cho chủ quán (mỗi câu có đề xuất — trả "đồng ý đề xuất" là đủ)
 
 **Q1 · "Gửi thử cho tôi" gửi tới máy nào?** Tài khoản nhân viên trong POS không có số điện thoại, nên máy không biết điện thoại nào là "của bạn".
@@ -222,8 +262,13 @@ khôi phục (như `tb_da_gui`). Không đồng ý thì máy để nguyên, ghi 
 
 **Q8 · Vượt ngân sách (~830 dòng code so với 450).** Phần máy chủ (~400) gần như không cắt được nếu giữ đủ luật trần / giờ im lặng / không mất tin. Màn
 quầy 4 thẻ là ~430.
-→ **Đề xuất:** giữ đủ 4 thẻ như demo (chấp nhận ~830). Nếu bạn muốn gọn: (a) bỏ "sửa tin hẹn" — chỉ huỷ rồi soạn lại (bớt ~40); (b) gộp Đã hẹn + Đã gửi
-thành một thẻ "Tin" có lọc (bớt ~30). Cả hai cách vẫn đạt mọi mục nghiệm thu khác ngoài phần bị bỏ.
+→ **Đề xuất:** giữ đủ 4 thẻ như demo (chấp nhận ~830). Nếu bạn muốn gọn: (a) bỏ "sửa tin hẹn" — chỉ huỷ rồi soạn lại (bớt ~40) — **trái B7 "sửa / huỷ trước giờ"**, cần bạn đổi phiếu; (b) gộp Đã hẹn + Đã gửi
+thành một thẻ "Tin" có lọc (bớt ~30) — cũng đổi bố cục 4 thẻ của B7. Mình KHÔNG khuyên cắt.
+
+**Q9 · Khách tắt nhận ưu đãi đúng lúc công tắc "Gửi thông báo cho khách" đang TẮT** — App không báo được về POS (cửa đang đóng), nên khi bạn bật lại,
+máy đó vẫn bị coi là "đồng ý".
+→ **Đề xuất:** POS ghi lúc bạn bật lại công tắc; tin khuyến mãi chỉ gửi tới máy mà App đã báo lại SAU lúc đó (App báo lại mỗi lần khách mở App). Tin
+"đơn sẵn sàng" không đổi.
 
 Ngoài ra (không cần trả lời, máy làm theo nếu bạn không nói khác): "khách lâu chưa mua N ngày" tính cả khách **chưa từng mua** mà tài khoản đã tạo ≥ N ngày;
 N từ 1 đến 365, mặc định 30. Gửi theo hạng: chọn MỘT hạng / tin, chỉ khách có hạng HIỆN TẠI (còn hạn) là hạng đó — dùng lại `hangNhieuKhach` + `isTierUsable` có sẵn.
