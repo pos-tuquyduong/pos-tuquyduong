@@ -403,9 +403,10 @@ async function phanTram() {
   let M = {};
   try { M = require(path.join(GOC, 'tram_in', 'may_in.js')); } catch (e) { k('M0 nạp may_in.js', false, e.message); }
   muc('[M] Trạm thật: báo hỗ trợ, gửi máy tem đúng chuỗi TSPL học khe, lỗi không tự làm lại');
-  const CHUOI = 'SIZE 40 mm,25 mm\r\nGAP 3 mm,0 mm\r\nGAPDETECT\r\n';
+  // TRAM-HOC-2: lệnh không mang `cach` → cách mặc định gapdetect_so = GAPDETECT kèm số ước lượng (cao × 8, khe × 8 điểm)
+  const CHUOI = 'SIZE 40 mm,25 mm\r\nGAP 3 mm,0 mm\r\nGAPDETECT 200,24\r\n';
   const s1 = typeof M.tsplHocKho === 'function' ? M.tsplHocKho({ rong: 40, cao: 25, khe: 3 }) : null;
-  k('M1 tsplHocKho({40, 25, 3}) = "SIZE 40 mm,25 mm · GAP 3 mm,0 mm · GAPDETECT" (khổ đang cài rồi lệnh học khe; không CLS / PRINT)', Buffer.isBuffer(s1) && s1.toString('ascii') === CHUOI,
+  k('M1 tsplHocKho({40, 25, 3}) = "SIZE 40 mm,25 mm · GAP 3 mm,0 mm · GAPDETECT 200,24" (khổ đang cài rồi lệnh học khe; không CLS / PRINT)', Buffer.isBuffer(s1) && s1.toString('ascii') === CHUOI,
     s1 && JSON.stringify(s1.toString('ascii')));
   let ttTem = 0;
   const nhanMay = [];
@@ -459,7 +460,7 @@ async function phanTram() {
     clearInterval(henNap);
     await ngu(2500);
     k('M3 máy tem mở nắp sau khi nhận → báo lệnh LỖI nap_mo; KHÔNG tự gửi lại (máy nhận đúng 2 lệnh tổng)', xong[1]?.id === 72 && xong[1]?.ok === false && xong[1]?.ma_loi === 'nap_mo'
-      && nhanMay.length === 2 && nhanMay[1].toString('ascii') === 'SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nGAPDETECT\r\n', `${JSON.stringify(xong[1])} · ${nhanMay.length} lệnh`);
+      && nhanMay.length === 2 && nhanMay[1].toString('ascii') === 'SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nGAPDETECT 240,16\r\n', `${JSON.stringify(xong[1])} · ${nhanMay.length} lệnh`);
     ttTem = 0;
     ipTem = '';   // cấu hình mới (cùng lượt trả lệnh) không còn IP máy tem — trạm không được gửi đi đâu khác (host trống = localhost)
     hang.push({ ...hang[0] || {}, id: 73, loai: 'hoc_kho', may: 'tem', du_lieu: { kho: { rong: 40, cao: 25, khe: 3 } } });

@@ -602,6 +602,7 @@ export const inTramApi = {
   ds: () => api.get('/in/lenh'),
   gui: (body) => api.post('/in/lenh', body),   // { order_id, loai[], so_lien, tem[], in_lai }
   thu: (loai) => api.post('/in/thu', { loai }),   // IN-THU-1: in thử một loại tờ — không tạo đơn
+  hocKho: (cach) => api.post('/in/thu', { loai: 'hoc_kho', cach }),   // TRAM-HOC-2: học khổ tem theo MỘT cách (danh sách trắng ở máy chủ)
   inLai: (id) => api.post(`/in/lenh/${id}/in-lai`, {}),
   inTay: (orderId, lenhIds) => api.post('/in/in-tay', { order_id: orderId, lenh_ids: lenhIds }),   // đúng các lệnh đã in bằng máy này
   tamDungApp: (tamDung) => api.post('/in/tam-dung-app', { tam_dung: tamDung }),
