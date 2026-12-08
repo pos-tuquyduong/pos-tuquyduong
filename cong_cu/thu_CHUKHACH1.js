@@ -49,7 +49,7 @@ const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`$
 /** Bỏ chú thích (// … và /* … *\/) để phép tĩnh chỉ soi MÃ. */
 const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 /** Thân một hàm theo tên (từ "function ten" tới hàm cấp đỉnh kế tiếp). */
-const thanHam = (s, ten) => { const i = s.indexOf(`function ${ten}`); if (i < 0) return ''; const j = s.slice(i + 1).search(/\n(export |async |)function |\nconst [A-Za-z]+ = /); return s.slice(i, j < 0 ? undefined : i + 1 + j); };
+const thanHam = (s, ten) => { const i = s.indexOf(`function ${ten}`); if (i < 0) return ''; const j = s.slice(i + 1).search(/\n(export |async |)(function |const [A-Za-z_]+ = )/); return s.slice(i, j < 0 ? undefined : i + 1 + j); };
 
 /** Dựng nhiều tệp .js THẬT của quầy trong một gói (esbuild) → module. */
 async function dungGoi(noiDung) {
