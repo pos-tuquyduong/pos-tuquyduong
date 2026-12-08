@@ -195,6 +195,11 @@ async function main() {
   const bocDong = (truong, nhan) => new RegExp(`phiGiao\\.${truong} > 0 && \\(\\s*<div[^>]*>\\s*<span>${nhan}</span>`).test(cam);
   k('C5e mỗi điều kiện "> 0" bọc đúng dòng của nó: goc → "Phí giao:" · giamAha → "Mã Ahamove:" · giamShip → "Giảm phí giao:"', bocDong('goc', 'Phí giao:') && bocDong('giamAha', 'Mã Ahamove:') && bocDong('giamShip', 'Giảm phí giao:'), `goc: ${bocDong('goc', 'Phí giao:')} · giamAha: ${bocDong('giamAha', 'Mã Ahamove:')} · giamShip: ${bocDong('giamShip', 'Giảm phí giao:')}`);
 
+  // ANH-XEM-1 (chat POS bàn 49): phần D đo lớp phủ ảnh to .xem-anh-nen — cổng GitHub không có Chromium nên phần D "CHƯA KIỂM"; ca tĩnh này giữ cùng phép
+  // ở mọi máy: lớp phủ ảnh to là .xem-anh-nen (một hộp chung XemAnh), lớp cũ .kho-anh-to đã bỏ hẳn khỏi index.css
+  const cssC6 = DOC('client', 'src', 'index.css');
+  k('C6 lớp phủ xem ảnh to: index.css có .xem-anh-nen { … } và không còn .kho-anh-to (phần D đo đúng lớp này trên Chromium)', /\.xem-anh-nen\s*\{/.test(cssC6) && !/\.kho-anh-to\b/.test(cssC6), `xem-anh-nen: ${/\.xem-anh-nen\s*\{/.test(cssC6)} · kho-anh-to còn: ${/\.kho-anh-to\b/.test(cssC6)}`);
+
   muc('E · bộ kiểm chạy bài này');
   k('E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat(\'cong_cu/thu_DONHOP1.js\', MT_SACH) — bài không chạy thì không canh gì', /^chayBaiThat\('cong_cu\/thu_DONHOP1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')), '');
   console.log(`\nSỐ CA: ${dat + hong}`);
