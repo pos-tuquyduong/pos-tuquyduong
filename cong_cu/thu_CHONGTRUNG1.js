@@ -223,10 +223,12 @@ async function main() {
     const d9 = await goi('POST', '/damages', den(don, { ma_gui: m3 })), d10 = await goi('POST', '/damages', den(don, { ma_gui: m3, refund_amount: 15000 }));
     k('X6 đền: cùng mã, KHÁC số tiền → 409 KHOA_GUI_DA_DUNG, không thêm dòng', d9.status === 200 && d10.status === 409 && d10.j.code === 'KHOA_GUI_DA_DUNG'
       && await soHong(don.id) === 1 && await viCon(s) === 20000, moTa(d9, d10));
-    const d11 = await goi('POST', '/damages', den(don, { ma_gui: ma(), refund_amount: 999999 }));
-    const d12 = await goi('POST', '/damages', den(don, { refund_amount: 999999 }));
-    k('A3b đền: trần tiền giữ nguyên — có mã hay không đều 400 VUOT_GIA, không ghi', d11.status === 400 && d11.j.code === 'VUOT_GIA' && d12.j.code === 'VUOT_GIA'
-      && await soHong(don.id) === 1, moTa(d11, d12));
+    s = '0902000206'; don = await taoDon(s);
+    const d11 = await goi('POST', '/damages', den(don, { ma_gui: ma(), refund_amount: 25001 }));
+    const d12 = await goi('POST', '/damages', den(don, { refund_amount: 25001 }));
+    const d13 = await goi('POST', '/damages', den(don, { ma_gui: ma(), refund_amount: 25000 }));
+    k('A3b đền: trần tiền giữ nguyên — 25.001 (trên trần một ly 25.000) có mã hay không đều 400 VUOT_GIA; 25.000 (đúng trần) có mã → 200', d11.status === 400
+      && d11.j.code === 'VUOT_GIA' && d12.j.code === 'VUOT_GIA' && d13.status === 200 && await soHong(don.id) === 1 && await viCon(s) === 25000, moTa(d11, d12, d13));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
