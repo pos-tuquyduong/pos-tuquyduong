@@ -384,3 +384,8 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài 
   sập ở "B: bài chạy hết mục", bang_chung_do mục 1), đúng trường hợp cổng ghi "bỏ qua".
 
 HEAD ĐÃ KIỂM: 38390d95
+
+## Chat POS bàn 49 — ghép main 65ad9eaf + gộp
+Xung đột ngoài dist (index.css, NhuCau.jsx, kiem_tra_truoc_khi_giao.js) — giữ cả hai phía; chạy lại trên bản ghép: NHUCAUBANG1 40/0 (phần C không ✗), NHUCAU1 148/0, ANHXEM1 133/0 (máy có Chromium), DTDINH1 23/0.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: e50e1ed5
