@@ -10,6 +10,7 @@
  *  [C] Chromium thật, CSS thật (index.css + banHang.css): hàng trên 360 / 390 px không tràn, vẫn MỘT hàng cao 46 px (chuông nổi điện thoại
  *      canh theo chiều cao này — index.css .o-ban-hang --chuong-top), ô bấm ≥ 40 px, có / không có viên thông báo. Ba nút Giao · Màn khách ·
  *      Kiểu màn + tên quán là bản dựng tay đúng lớp (KHÔNG dựng cả BanHangMoi). Không có playwright / Chromium → in "CHƯA KIỂM", không tính phép.
+ *      Phép [C] đếm RIÊNG, ngoài dòng tổng (số ca dòng tổng như nhau dù có Chromium hay không); [C] hỏng → bài vẫn thoát 1.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -21,6 +22,12 @@ const TEP = path.join(CLIENT, 'pages', 'BanHang', 'NutTamDungApp.jsx');
 const CAU = 'Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp';
 
 let dat = 0, hong = 0;
+// [C] cần Chromium — KHÔNG nằm trong dòng tổng (máy cổng PR chỉ có `npm ci`: số ca phải như nhau ở mọi máy — khuôn thu_KHODONVI1, vụ PR #174);
+// hỏng thì bài vẫn thoát 1.
+let datC = 0, hongC = 0;
+const kC = (ten, dung, them = '') => {
+  if (dung) { datC++; console.log(`  ✓ ${ten}`); } else { hongC++; console.log(`  ✗ ${ten}${them !== '' ? '  — ' + them : ''}`); }
+};
 const k = (ten, dung, them = '') => {
   if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them !== '' ? '  — ' + them : ''}`); }
 };
@@ -209,9 +216,9 @@ async function phanC(D, may) {
             return { tran: document.documentElement.scrollWidth - window.innerWidth, hTran: h.scrollWidth - h.clientWidth, cao: r.height, phai: r.right, cua, nutBd: [...h.querySelectorAll('.bh-nut-bd')].map((e) => Math.round(e.getBoundingClientRect().width)) };
           });
           const ten2 = `${rong} px · ${ten}${coVien ? ' · có viên thông báo' : ''}`;
-          k(`C1 ${ten2}: không tràn ngang (trang + hàng), nút của việc này nằm trọn trong màn`, d.cua.length > 0 && d.tran <= 0 && d.hTran <= 0 && d.cua.every((e) => e.p <= rong - 8 + 0.5), JSON.stringify(d));
-          k(`C2 ${ten2}: vẫn MỘT hàng cao 46 px, ba nút biểu tượng giữ 58 px`, Math.round(d.cao) === 46 && d.nutBd.every((w) => w === 58), JSON.stringify(d));
-          k(`C3 ${ten2}: ô bấm ≥ 40 px`, d.cua.length > 0 && d.cua.every((e) => e.h >= 40), JSON.stringify(d.cua));
+          kC(`C1 ${ten2}: không tràn ngang (trang + hàng), nút của việc này nằm trọn trong màn`, d.cua.length > 0 && d.tran <= 0 && d.hTran <= 0 && d.cua.every((e) => e.p <= rong - 8 + 0.5), JSON.stringify(d));
+          kC(`C2 ${ten2}: vẫn MỘT hàng cao 46 px, ba nút biểu tượng giữ 58 px`, Math.round(d.cao) === 46 && d.nutBd.every((w) => w === 58), JSON.stringify(d));
+          kC(`C3 ${ten2}: ô bấm ≥ 40 px`, d.cua.length > 0 && d.cua.every((e) => e.h >= 40), JSON.stringify(d.cua));
         }
       }
       await tr.close();
@@ -220,7 +227,7 @@ async function phanC(D, may) {
     for (const [ten, giua, can] of [['đang in', trangThai[0][1], 'Tạm dừng in đơn App'], ['đang tạm dừng', trangThai[1][1], 'Đang tạm dừng in đơn App · 12 đơn chờ']]) {
       await may1280.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0;padding:0 8px">${hang(giua, false)}</body></html>`);
       const t = await may1280.evaluate(() => [...document.querySelectorAll('.bh-nut-td, .bh-tam-dung')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
-      k(`C4 máy tính 1280 px · ${ten}: hiện đủ chữ "${can}"`, t.includes(can), t);
+      kC(`C4 máy tính 1280 px · ${ten}: hiện đủ chữ "${can}"`, t.includes(can), t);
     }
     await may1280.close();
   } finally { await br.close(); }
@@ -233,5 +240,6 @@ async function phanC(D, may) {
   try { phanB(doc(TEP)); } catch (e) { k('[B] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
   try { await phanC(D, may); } catch (e) { k('[C] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
   console.log(`\n  ${dat} đạt · ${hong} hỏng`);
-  process.exit(hong ? 1 : 0);
+  if (datC + hongC) console.log(`  [C] Chromium (ngoài dòng tổng): ${datC}/${datC + hongC} phép qua${hongC ? ' — CÓ HỎNG → bài thoát 1' : ''}`);
+  process.exit(hong || hongC ? 1 : 0);
 })();
