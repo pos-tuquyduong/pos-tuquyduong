@@ -704,6 +704,25 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   chac('chú thích cuối dòng KHÔNG nuốt mã (phép tự kiểm bắt cả 2 lỗi thật KHO-THE-1)', tu.length === 2 && ds.length === 0,
     tu.length !== 2 ? `phép dò hỏng: chỉ bắt ${tu.length}/2 ca đỏ` : `chú thích cuối dòng chứa mã ở: ${ds.join(', ')} — đưa chú thích lên dòng riêng`);
 }
+// QUAN-TT-1 (soát vòng 4): cùng khuôn ở BÀI THỬ — chú thích chèn giữa chuỗi `&&` của một ca nuốt mất phép `.test(` sau nó: phép chết mà bài vẫn
+// xanh (thu_TBXEP1 G17 mất phép nút × của viên). Quét cong_cu/*.js: dòng có mã rồi ` // ` mà phần sau còn `.test(` → đỏ.
+function quetChuThichNuotPhep(docFile, tenFile) { // → ['file:dòng']
+  const ra = [];
+  for (const f of tenFile) String(docFile(f)).split('\n').forEach((d, i) => {
+    const j = d.search(/\s\/\/\s/);
+    if (j > 0 && /\S/.test(d.slice(0, j)) && /\.test\(/.test(d.slice(j))) ra.push(`${f}:${i + 1}`);
+  });
+  return ra;
+}
+{
+  const MAU = { 'cong_cu/do.js': "    && /onClick=\\{moChuong\\}/.test(tb)   // QUAN-TT-1: viên đi qua moTheHoi (hỏi khi còn chưa lưu) && /onClick=\\{\\(\\) => boThe\\(the\\.id\\)\\}>×/.test(tb)",
+    'cong_cu/xanh.js': "  k('C5 …', /a/.test(st));   // chú thích sau dấu đóng — không nuốt gì\n  k('A3c', la(r, 200) && x === 'https://maps.app.goo.gl/AbCd', mt(r));\n    // ghi chú dòng riêng" };
+  const tu = quetChuThichNuotPhep((f) => MAU[f] || '', Object.keys(MAU));
+  const ds = quetChuThichNuotPhep(doc, liet('cong_cu', ['.js']));
+  chac('bài thử cong_cu: chú thích cuối dòng KHÔNG nuốt phép .test( (phép tự kiểm bắt đúng dòng lỗi thật QUAN-TT-1 vòng 3, tha 3 dòng sạch)',
+    tu.length === 1 && tu[0] === 'cong_cu/do.js:1' && ds.length === 0,
+    tu.length !== 1 || tu[0] !== 'cong_cu/do.js:1' ? `phép dò hỏng: bắt ${JSON.stringify(tu)}` : `phép bị chú thích nuốt ở: ${ds.join(', ')} — đưa chú thích lên dòng riêng`);
+}
 
 // E10 — POS-P21-v1: đối soát ví (/:phone/reconcile, /reconcile-all) chỉ cộng các loại dòng làm đổi số dư ví.
 // Hai route này chưa có nút trên màn hình — chỉ gọi thẳng API với quyền adjust_balance.
