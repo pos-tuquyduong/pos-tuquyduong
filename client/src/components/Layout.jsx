@@ -26,9 +26,9 @@ import {
 import { useState, useEffect, useRef } from 'react';
 import logo from '../assets/logo_TQD_bieu_tuong.png';   // GIAO-DIEN-4: logo thương hiệu (cùng bản TheQr.jsx dùng)
 import { dungMenu, soDo } from '../pages/QuanLy/menu';
-import { useGhiDuongTruoc } from './NutLui';
-import { chanLink, diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → bấm menu / Màn khách / Đăng xuất hỏi trước
-import HopHoi from '../pages/Kho/HopHoi';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
+import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
+import { chanLink, diHoacHoi, dangKyHoi } from '../utils/chuaLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → bấm menu / Màn khách / Đăng xuất / thẻ thông báo hỏi trước
+import HopHoi from '../pages/Kho/HopHoi';
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
 import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, số đỏ ở menu (thẻ đơn mới: TB-XEP-1 A2, trong DonAppNoi)
@@ -87,7 +87,7 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHan
           {user?.display_name || user?.username}
           <small>{tenVaiTro(user?.role)}</small>
         </div>
-        <button onClick={dangXuat} className="btn btn-outline sidebar-thoat">
+        <button onClick={() => { chon?.(); dangXuat(); }} className="btn btn-outline sidebar-thoat">   {/* đóng ngăn kéo trước: hộp hỏi không bị ngăn kéo che */}
           <LogOut size={16} />
           Đăng xuất
         </button>
@@ -181,7 +181,8 @@ export default function Layout() {
   };
   // QUAN-TT-1 A5: còn thay đổi chưa lưu (sổ thayDoiKho) mà rời màn bằng menu chính / Màn khách / Đăng xuất → hộp hỏi, [Bỏ thay đổi] mới đi
   const [hoiRoi, setHoiRoi] = useState(null);
-  const chanRoi = (e, to) => chanLink(e, () => navigate(to), setHoiRoi);
+  useEffect(() => { dangKyHoi(setHoiRoi); return () => dangKyHoi(null); }, []);   // hộp chung cho thẻ thông báo / dải / Trạm in (hoiTruoc)
+  const chanRoi = (e, to) => to !== location.pathname && chanLink(e, () => navigate(to), setHoiRoi);   // mục của màn đang đứng: Link không dựng lại màn → không hỏi
   const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);
 
   // BH-2: menu 6 mục (máy tính) / 5 mục (điện thoại) — danh sách và quyền ở pages/QuanLy/menu.js. Các màn cũ chuyển vào trang Quản lý.

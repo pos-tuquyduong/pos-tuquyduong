@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ClipboardCheck, Info, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { hoiTruoc } from '../utils/chuaLuu';
 import { viecApi } from '../utils/api';
 import { keuViec } from './DonAppNoi';
 
@@ -60,7 +61,7 @@ const gio = (luc) => (luc ? luc.slice(11, 16) : '');
 
 /** Dải trong luồng trang (không đè nút nào): "Cần duyệt: n yêu cầu mới" đứng tới khi bấm + các dòng "để biết" của chủ quán. */
 export function DaiViec({ viec }) {
-  const navigate = useNavigate();
+  const navigate = hoiTruoc(useNavigate());   // QUAN-TT-1: còn thay đổi chưa lưu → hộp hỏi chung của Layout
   if (!viec.moi && !viec.deBiet.length) return null;
   return (
     <div role="status" className="dai-viec">
