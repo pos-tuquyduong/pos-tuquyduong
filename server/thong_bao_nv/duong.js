@@ -71,7 +71,9 @@ async function guiSuKien(c, s, ds) {
 }
 
 /** Một lượt quét (bài thử gọi thẳng để thử hai lượt đua). Chưa cài khoá Web Push / chưa máy nào bật → không đọc, không giành gì.
- *  Mọi câu ĐỌC có thể hỏng (sự kiện, tóm tắt người duyệt) chạy TRƯỚC khi giành: lỗi mạng giữa chừng → chưa giành gì, lượt sau làm lại. */
+ *  Mọi câu ĐỌC có thể hỏng (sự kiện, tóm tắt người duyệt) chạy TRƯỚC khi giành; rồi giành + xếp gửi TỪNG sự kiện — lệnh giành thứ k hỏng chỉ dừng
+ *  lượt ở sự kiện k (các sự kiện trước đã vào hàng đợi; k và sau chưa giành → lượt sau làm lại). Giới hạn còn lại: lệnh giành đã ghi mà mất câu
+ *  trả lời → sự kiện đó không gửi (nhiều nhất MỘT lần — thà thiếu một tin hơn báo trùng). */
 async function quetThat() {
   const c = khoaWeb();
   if (!c) return;
@@ -86,8 +88,8 @@ async function quetThat() {
       if (!tt.has(m.user_id) && tinh.laNguoiDuyet(m.role)) tt.set(m.user_id, await viec.tomTat(csdl, { nguoi: m.username, vaiTro: m.role, luc }));
     }
   }
-  const moi = await duLieu.gianh(chua, luc);
-  for (const s of moi) {
+  for (const s of chua) {
+    if (!(await duLieu.gianh(s.ma, luc))) continue;   // lượt khác đã giành
     const ds = may.filter((m) => tinh.nhanDuoc(s, m.loai_tin, tt.get(m.user_id)));
     if (ds.length && !xep(() => guiSuKien(c, s, ds))) console.warn(`Thông báo NV ${s.ma}: hàng đợi đầy — bỏ tin`);
   }

@@ -62,14 +62,8 @@ async function chuaGui(ds) {
   return ds.filter((s) => !da.has(s.ma));
 }
 
-/** Giành sự kiện (INSERT OR IGNORE quyết khi hai lượt đua). → sự kiện lượt này được gửi. Gọi SAU mọi câu đọc của lượt (duong.quetThat). */
-async function gianh(ds, luc) {
-  const moi = [];
-  for (const s of ds) {
-    if ((await run('INSERT OR IGNORE INTO nv_tb_da_gui (su_kien, luc) VALUES (?, ?)', [s.ma, luc])).changes === 1) moi.push(s);
-  }
-  return moi;
-}
+/** Giành MỘT sự kiện (INSERT OR IGNORE quyết khi hai lượt đua) → true nếu lượt này giành được. duong.quetThat giành + xếp gửi từng sự kiện. */
+const gianh = async (ma, luc) => (await run('INSERT OR IGNORE INTO nv_tb_da_gui (su_kien, luc) VALUES (?, ?)', [ma, luc])).changes === 1;
 
 const goMay = (id, diaChi) => run('DELETE FROM nv_tb_may WHERE id = ? AND dia_chi = ?', [id, diaChi]);
 const ghiKetQua = (ma, so, thanhCong, loi) => run('UPDATE nv_tb_da_gui SET so_may = ?, so_thanh_cong = ?, loi = ? WHERE su_kien = ?', [so, thanhCong, loi, ma]);
