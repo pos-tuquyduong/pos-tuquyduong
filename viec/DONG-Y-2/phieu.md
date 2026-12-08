@@ -1,0 +1,44 @@
+# DONG-Y-2 — Bật BẮT BUỘC đồng ý Chính sách riêng tư (mã `CHUA_DONG_Y` đã hẹn ở hợp đồng v39)
+
+<!-- Phiếu do chat POS bàn 49 soạn 08.12.2026 14:30 (main f17fa62e). Đổi cửa `/api/kh` + dữ liệu khách → **CHỜ DUYỆT KẾ HOẠCH**.
+     Nguồn: HOP_DONG_API_KH.md "Ghi chú v39" (DONG-Y-1) + mục "Đã hẹn — DONG-Y-1 (CHƯA bật)": "khi bật, khách chưa đồng ý bản bắt buộc nhận mã `CHUA_DONG_Y` (App mở màn
+     đồng ý rồi gọi `POST /toi/dong-y`). Cửa nào trả, mã trạng thái, số bản bắt buộc lấy từ đâu: chốt ở phiếu bật sau." App KH đã có ô đồng ý khi đăng ký (07.12, KH-IOS-WEB-2).
+     Chủ quán 02.12 (NĐ 356/2025): làm ô đồng ý lúc đăng ký, chính sách viết đúng. Server: server/utils/dongY.js, server/routes/kh/index.js, server/nang_cap/048_dong_y_chinh_sach.js. -->
+
+**CHỜ DUYỆT KẾ HOẠCH** — máy đọc code + hợp đồng, viết `ke_hoach.md` (trả lời ba câu "cửa nào trả / mã trạng thái / số bản bắt buộc lấy từ đâu" bằng đề xuất ĐƠN GIẢN NHẤT,
+kèm cách không làm App cũ / App iPhone đang trên TestFlight bị khoá ngoài), push, DỪNG.
+
+## Nghiệm thu (định hướng — kế hoạch chốt)
+- Số bản bắt buộc do chủ quán đặt (gợi ý: ô số trong Cài đặt › App khách hàng, mặc định 0 = TẮT — bật xong mới có hiệu lực); không viết số cứng.
+- Khách MỚI đăng ký mà không gửi / gửi bản nhỏ hơn bản bắt buộc → `CHUA_DONG_Y`, chưa tạo khách. Khách CŨ chưa đồng ý: KHÔNG chặn đăng nhập / xem; chặn đúng các cửa
+  kế hoạch chọn (đề xuất: đặt đơn) bằng `CHUA_DONG_Y` để App mở màn đồng ý → `POST /toi/dong-y` → làm tiếp.
+- Hợp đồng `/api/kh` số kế tiếp lúc gộp (chuyển `CHUA_DONG_Y` từ "Đã hẹn" lên bảng mã lỗi) + thư App KH. Bài thử đỏ trên gốc + đột biến; ca K5: khách đã đồng ý bản ≥ bắt buộc,
+  công tắc tắt (0) → không chặn gì.
+
+## Phạm vi
+- viec/DONG-Y-2/**
+- server/utils/dongY.js
+- server/routes/kh/**
+- server/routes/settings.js
+- server/nang_cap/07*_*.js
+- server/nang_cap/chay.js
+- client/src/pages/CaiDat/**
+- client/dist/**
+- HOP_DONG_API_KH.md
+- cong_cu/thu_*.js
+- kiem_tra_truoc_khi_giao.js
+
+## Ngân sách
+Kế hoạch tự ước lượng.
+
+## Đổi cấu trúc DB
+có thể (chỉ THÊM)
+
+## Thư viện mới
+không
+
+## Soát bảo mật
+có
+
+## Cấm
+- KHÔNG gộp, KHÔNG đụng main.
