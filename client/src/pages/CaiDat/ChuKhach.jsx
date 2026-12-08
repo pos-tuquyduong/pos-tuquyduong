@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Save, RotateCcw } from 'lucide-react';
 import { api } from '../../utils/api';
-import { CHU_KHACH, NHOM_CHU_KHACH, TIEN_TO_CHU_KHACH, kiemChuKhach } from '../../utils/chuKhach.js';
+import { CHU_KHACH, NHOM_CHU_KHACH, TIEN_TO_CHU_KHACH, kiemChuKhach, daiCk } from '../../utils/chuKhach.js';
 import { dungHoaDon } from '../../utils/hoaDon.js';
 import { dungTem } from '../../utils/inPhieu.js';
 import { HoaDonTo } from '../../components/InvoicePreview';
@@ -25,7 +25,8 @@ const HD_MAU = {
 };
 const DON_TEM = { code: 'ORD-20260101-HD0016', created_at: '2026-01-01T09:30:00', customer_name: '', customer_phone: '', items: [{ product_id: 1, product_name: 'Trà dưỡng nhan', quantity: 1 }] };
 const MAY_CHU = ['Chuyển khoản', 'Màn khách'];   // nhóm do máy chủ dựng → xem trước qua máy chủ
-const dem = (s) => [...String(s ?? '').trim()].length;
+// Ô CK đếm SAU khi điền mã dài nhất (trần 25 là của chuỗi trong QR, không phải của mẫu); ô khác đếm ký tự gõ
+const dem = (m, s) => (m.khoa === 'ck' ? daiCk(String(s ?? '').trim() || m.mac_dinh) : [...String(s ?? '').trim()].length);
 
 export default function ChuKhach() {
   const [caiDat, setCaiDat] = useState(null);
@@ -95,7 +96,7 @@ export default function ChuKhach() {
                 <label style={{ flex: '1 1 220px', fontSize: 13 }}>{m.nhan}{m.the.length ? ` · thẻ: ${m.the.map((x) => `{${x}}`).join(' ')}` : ''}</label>
                 <input className="form-input" style={{ flex: '2 1 240px' }} value={chu[m.khoa] ?? ''} placeholder={m.mac_dinh} aria-label={m.nhan}
                   onChange={(e) => setChu((c) => ({ ...c, [m.khoa]: e.target.value }))} />
-                <small style={{ color: dem(chu[m.khoa]) > m.tran ? 'var(--do)' : 'var(--phu)' }}>{dem(chu[m.khoa])}/{m.tran}</small>
+                <small style={{ color: dem(m, chu[m.khoa]) > m.tran ? 'var(--do)' : 'var(--phu)' }}>{dem(m, chu[m.khoa])}/{m.tran}</small>
                 <button type="button" className="btn btn-outline" disabled={!chu[m.khoa]} onClick={() => setChu((c) => ({ ...c, [m.khoa]: '' }))}>
                   <RotateCcw size={14} /> Về chữ mặc định
                 </button>

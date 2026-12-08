@@ -9,7 +9,7 @@
  */
 
 import { chuTem } from './hoaDon.js';
-import { chuDien } from './chuKhach.js';
+import { chuDien, TEN_KHACH_LE_LUU } from './chuKhach.js';
 
 export const KHOA_BO_IN = 'invoice_print_set';
 export const LOAI_IN = ['bill', 'tem', 'pha_che'];
@@ -50,7 +50,7 @@ export const KHO_PHIEU = ['80mm', '58mm'];
 export const SO_BAN_TOI_DA = 3;
 export const TEM_TOI_DA_KY_TU = 40;   // DAC_TA mục 4: ước lượng, chưa in thử tem thật
 const DON_KHONG_PHA = ['cancelled', 'refunded'];   // pos_orders.status đã huỷ (orders.js) / đã hoàn tiền (refunds.js)
-const KHACH_LE = 'Khách lẻ';          // chuỗi máy chủ gán khi đơn không có tên (orders.js)
+const KHACH_LE = TEN_KHACH_LE_LUU;   // chuỗi máy chủ gán khi đơn không có tên (orders.js) — MỘT mốc ở utils/chuKhach.js
 
 export const MAC_DINH_BO_IN = {
   bill: { bat: true, ban: 1, kho: '80mm' },   // khổ bill thiếu cài đặt → invoice_default_size (nếu hợp lệ) → khổ này

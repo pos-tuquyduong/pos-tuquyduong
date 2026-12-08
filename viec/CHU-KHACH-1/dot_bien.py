@@ -66,6 +66,13 @@ DOT_BIEN = [
   ('VS-QUYEN-QL-MAC-DINH-BAT', [(Q, "(CHU-KHACH-1)', 0, 0),", "(CHU-KHACH-1)', 1, 0),")], r'✗ A8 '),
   ('BV-THE-MAN', [(T, "chuKhach: 'sua_chu_khach',", '')], r'✗ A9 '),
   ('BV-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_CHUKHACH1.js');", '')], r'✗ A10 '),
+  # soát vòng 1: đường thật màn khách + QR (4 đột biến người soát cài thì SỐNG) · trần CK theo mã dài nhất · ô đếm CK trên màn
+  ('BV-MK-HANG-THE', [(MK, "await ten('mk_hang', { hang: ct.customer_tier })", "await ten('mk_hang', {})")], r'✗ D1 '),
+  ('BV-MK-VOUCHER-MUC', [(MK, "'mk_voucher', { muc }, chu)", "'mk_voucher', {}, chu)")], r'✗ D1 '),
+  ('BV-MK-BO-CAI-DAT', [(MK, 'const chu = await chuKhach.docCaiDatChu();', 'const chu = {};')], r'✗ D2 '),
+  ('BV-QR-BO-MAU', [(G, 'await noiDungQr(phien.noi_dung)', 'await noiDungQr(phien.noi_dung, {})')], r'✗ D3 '),
+  ('VS-CK-MA-HD-15', [(C, 'const DAI_MA_CK = 16;', 'const DAI_MA_CK = 15;')], r'✗ B10 '),
+  ('BV-MAN-DEM-CK', [('client/src/pages/CaiDat/ChuKhach.jsx', "(m.khoa === 'ck' ? daiCk(String(s ?? '').trim() || m.mac_dinh) : [...String(s ?? '').trim()].length)", "([...String(s ?? '').trim()].length)")], r'✗ A9b '),
 ]
 
 

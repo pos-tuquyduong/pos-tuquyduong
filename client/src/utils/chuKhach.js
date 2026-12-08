@@ -55,12 +55,15 @@ export function chuKhach(settings, khoa) {
 export const dienThe = (mau, bien = {}) => String(mau ?? '').replace(THE, (_, x) => String(bien[x] ?? '')).trim();
 export const chuDien = (settings, khoa, bien) => dienThe(chuKhach(settings, khoa), bien);
 
-// Nội dung CK: chuỗi chuẩn TQD<MMM><DD> <HD|APP><4 số> dài 15 (máy chủ helpers.noiDungCk) — webhook đọc ngược bằng sepay.docNoiDung.
-const DAI_MA_CK = 15;
+// Nội dung CK: chuỗi chuẩn TQD<MMM><DD> <HD|APP><4 số> (máy chủ helpers.noiDungCk) — quầy HD dài 15, App APP dài 16; webhook đọc ngược bằng sepay.docNoiDung.
+// Trần tính theo mã DÀI NHẤT (App) — tính theo HD thì QR đơn App vượt trần 1 ký tự (soát vòng 1).
+const DAI_MA_CK = 16;
+/** Độ dài nội dung CK SAU khi điền mã dài nhất — luật trần và ô đếm trên màn dùng chung. */
+export const daiCk = (mau) => dienThe(mau, { ma: 'X'.repeat(DAI_MA_CK) }).length;
 /** LUẬT NGÂN HÀNG của mẫu CK: ngoài thẻ {ma} chỉ A–Z 0–9 dấu cách (không dấu, không ký tự lạ); dài ≤ trần SAU khi điền mã (VietQR 62/08).
  *  Luật ĐỐI SOÁT (webhook đọc ngược ra đúng mã — vd chữ số dính sau {ma}) nằm ở máy chủ: server/utils/chuKhach.js docNguocDung. */
 export const dungLuatCk = (mau) => /^[A-Z0-9 ]*$/.test(String(mau).replace(/\{ma\}/g, ''))
-  && dienThe(mau, { ma: 'X'.repeat(DAI_MA_CK) }).length <= MUC.ck.tran;
+  && daiCk(mau) <= MUC.ck.tran;
 
 /** Kiểm thân sửa { khoá: chữ }: null = hợp lệ; không thì { code, error } (lời cho người dùng). Ô trống = về mặc định (hợp lệ). */
 export function kiemChuKhach(chu) {

@@ -8,7 +8,7 @@
  */
 const express = require('express');
 const router = express.Router();
-const { run } = require('../database');
+const { beginTransaction } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const chuKhach = require('../utils/chuKhach');
@@ -22,14 +22,18 @@ router.put('/', authenticate, checkPermission('sua_chu_khach'), async (req, res)
     if (sai) return loi(res, 400, sai);
     const { mucChu, TIEN_TO_CHU_KHACH } = await chuKhach.danhMuc();
     const luc = getNow();
-    for (const [khoa, v] of Object.entries(chu)) {
-      const t = v.trim();
-      if (!t || t === mucChu(khoa).mac_dinh) await run('DELETE FROM pos_settings WHERE key = ?', [TIEN_TO_CHU_KHACH + khoa]);
-      else {
-        await run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [TIEN_TO_CHU_KHACH + khoa, t, luc]);
+    const tx = await beginTransaction();   // một lần Lưu = một giao dịch: lỗi giữa chừng thì không ô nào đổi
+    try {
+      for (const [khoa, v] of Object.entries(chu)) {
+        const t = v.trim();
+        if (!t || t === mucChu(khoa).mac_dinh) await tx.run('DELETE FROM pos_settings WHERE key = ?', [TIEN_TO_CHU_KHACH + khoa]);
+        else {
+          await tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [TIEN_TO_CHU_KHACH + khoa, t, luc]);
+        }
       }
-    }
+      await tx.commit();
+    } catch (e) { await tx.rollback(); throw e; }
     res.json({ success: true });
   } catch (e) {
     console.error('PUT chu-khach:', e.message);

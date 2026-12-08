@@ -24,8 +24,8 @@
 | giao_hang | hoaDon.js:259 | `GIAO HÀNG: {dia_chi}` | đầu bill đơn giao |
 | tem_lan | client/src/utils/inPhieu.js:161 | `LẦN {lan}` (sau "IN LẠI · ") | tem in lại |
 | ck | server/utils/helpers.js:36 + giuCho.js:130/144 | `{ma}` (= `TQDDEC08 HD0016`) | nội dung chuyển khoản trong QR (SePay / Tingee) |
-| mk_gio_vang | server/utils/manKhach.js:169 | `Giờ vàng` | dòng giảm màn khách |
-| mk_hang / mk_hang_chung | manKhach.js:169 | `Hạng {hang}` / `Hạng thành viên` | dòng giảm màn khách |
+| mk_gio_vang | server/utils/manKhach.js:170 | `Giờ vàng` | dòng giảm màn khách |
+| mk_hang / mk_hang_chung | manKhach.js:170 | `Hạng {hang}` / `Hạng thành viên` | dòng giảm màn khách |
 | mk_uu_dai / mk_ma | manKhach.js:169 | `Ưu đãi` / `Mã {ma}` | dòng giảm màn khách |
 | mk_voucher / mk_voucher_ship | manKhach.js:135 | `Voucher giảm {muc}` / `Voucher giảm phí giao {muc}` | dòng voucher màn khách |
 
@@ -50,8 +50,8 @@
 - Bill/tem: thêm vào CHU_MAC_DINH của In bill (khoá `invoice_chu_*`) → B, bỏ: bài cũ thu_HD1 G80 khoá danh sách chữ + màn In bill ngoài Phạm vi.
 
 ## Đường đi
-- Máy chủ `server/routes/settings.js`: `GET /settings/chu-khach` (danh mục + giá trị), `PUT /settings/chu-khach` (ô rỗng / bằng mặc định = xoá khoá → về mặc định),
-  `POST /settings/chu-khach/xem-truoc` (kiểm + dựng mẫu bằng hàm thật, không ghi). Ba cửa `checkPermission('sua_chu_khach')`, đặt TRƯỚC `GET /:key`.
+- Máy chủ `server/routes/chu-khach.js` (gắn trong `settings.js` TRƯỚC `GET /:key`): `PUT /settings/chu-khach` (ô rỗng / bằng mặc định = xoá khoá → về mặc định;
+  một giao dịch), `POST /settings/chu-khach/xem-truoc` (kiểm + dựng mẫu bằng hàm thật, không ghi). Hai cửa `checkPermission('sua_chu_khach')`. Đọc qua `GET /settings`.
   `PUT /settings` có khoá `chu_khach_*` → 400 `DUNG_MAN_CHU_KHACH` (đường song song, K4). Lỗi: `THE_LA`, `THIEU_THE`, `QUA_DAI`, `CK_SAI_LUAT`, `KHOA_LA` (400).
   Nhật ký đổi: NHATKY-CAIDAT-1 chưa gộp (TIEN_DO "dang_mo") → chú thích hẹn tại cửa PUT.
 - Quyền `sua_chu_khach` (danhSachQuyen.js, nhóm "Nhân viên & cài đặt", mặc định quản lý 0 · nhân viên 0 — không gieo dòng nào); chủ quán luôn qua.
@@ -60,7 +60,7 @@
   (QR = mẫu đã điền; `noi_dung` LƯU vẫn là chuỗi chuẩn → đối soát webhook `WHERE noi_dung = ?` không đổi; payOS giữ `TQD<id>`).
 - Luật CK — HAI lớp, mỗi lớp một chỗ (không trùng, đột biến từng lớp đều bị bắt):
   (1) LUẬT NGÂN HÀNG (`dungLuatCk` trong danh mục, quầy + máy chủ cùng chạy): bắt buộc `{ma}`; ngoài `{ma}` chỉ `A–Z 0–9` và dấu cách; dài ≤ 25 sau khi
-  điền mã 15 ký tự (hai `{ma}` → 31 > 25 tự bị chặn). (2) LUẬT ĐỐI SOÁT (máy chủ `server/utils/chuKhach.js` `docNguocDung`): `docNoiDung(chuỗi điền)` —
+  điền mã DÀI NHẤT 16 ký tự (App `APP<4 số>`; quầy HD 15 — soát vòng 1) (hai `{ma}` → 33 > 25 tự bị chặn). (2) LUẬT ĐỐI SOÁT (máy chủ `server/utils/chuKhach.js` `docNguocDung`): `docNoiDung(chuỗi điền)` —
   bản nguyên, bản bỏ dấu cách, bản chữ thường — phải ra ĐÚNG chuỗi chuẩn (bắt mẫu làm webhook đọc ra mã KHÁC — vd chữ số dính sau `{ma}`; chữ `TQD` đứng riêng thì
   `docNoiDung` vẫn đọc đúng mã nên không bị chặn — đã chạy thử 08.12). Lúc DÙNG (`noiDungQr`) kiểm lại cả hai:
   mẫu trong kho sai (ghi lách cửa) → QR mang chuỗi chuẩn.
