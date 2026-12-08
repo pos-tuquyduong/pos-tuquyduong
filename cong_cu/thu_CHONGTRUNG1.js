@@ -292,7 +292,7 @@ async function main() {
     const m1 = maCua(0);
     r = await goiApi(() => W.adjust(dc(s)));
     const m2 = maCua(0);
-    k('Q1 walletsApi.topup / adjust gửi ma_gui hợp mẫu, hai thao tác hai mã', MAU.test(String(m1)) && MAU.test(String(m2)) && m1 !== m2 && !r.loi, `${m1} · ${m2} · ${r.loi?.code || ''}`);
+    k('Q1 walletsApi.topup / adjust gửi ma_gui hợp mẫu, hai thao tác hai mã', [m1, m2].every((x) => typeof x === 'string' && MAU.test(x)) && m1 !== m2 && !r.loi, `${m1} · ${m2} · ${r.loi?.code || ''}`);
     s = '0902000402';
     r = await goiApi(() => { F.sau = 1; return W.topup(nap(s)); });
     const q2a = maCua(0), loi2 = r.loi?.code;

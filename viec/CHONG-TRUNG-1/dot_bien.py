@@ -32,7 +32,7 @@ DOT_BIEN = [
   ('VS-KHONG-SO-THAN', [(CT, ' || d.than !== than', '', 1)], r'✗ X6 (nạp|chỉnh|đền)'),
   ('VS-KHONG-SO-NGUOI', [(CT, ' || d.nguoi !== nguoi', '', 1)], r'✗ X7 nạp'),
   ('VS-KHONG-SO-DUONG', [(CT, 'd.duong !== duong || ', '', 1)], r'✗ X6b'),
-  ('VS-LUU-LOI', [(CT, '      if (kq.huy) return kq;\n', '      if (kq.huy) return { ...kq, huy: false };\n', 1)], r'✗ X9 chỉnh: lần 1 thiếu'),
+  ('VS-LUU-LOI', [(CT, '      if (kq.huy) return kq;\n', '', 1), (CT, '      return kq;\n    });', '      return { ...kq, huy: false };\n    });', 1)], r'✗ X9 chỉnh: lần 1 thiếu'),
   ('VS-THAN-THO', [(CT, 'than: bam(than) }', 'than: JSON.stringify(than) }', 1)], r'✗ X12'),
   ('BV-DON-MA', [(CT, '      await donMaCu(tx, luc);\n', '', 1)], r'✗ X10 ghi tiền'),
   ('VS-HAN-NGUONG', [(CT, 'WHERE tao_luc < strftime', 'WHERE tao_luc <= strftime', 1)], r'✗ X10 dọn'),
