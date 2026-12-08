@@ -61,6 +61,71 @@ VS-XONG-NGUOI-XEM, BV-ANH-THAT, BV-XONG-DUA, BV-KIEM-CHO, VS-HOP-MOI-VIEC, BV-KI
 BV-KHO-MO-LAI, BV-KHO-MAU-LO, BV-KHO-MAU-SUA, BV-KHO-DOC-VIEC, BV-KHO-SINH-CHAN, VS-QUA-HAN-BANG, BV-NHAC-PHUT, VS-NHAC-MAC-DINH, VS-NHAC-NGUOI-KHAC,
 VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON, VS-DON-DONG-BANG, BV-DON-DONG-KHO, BV-SAO-LUU-ANH
 
+## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
+KHÔNG ĐẠT
+
+Tóm tắt: phần quyền xem chính đứng vững. Mình không tìm ra đường nào cho nhân viên A đọc được việc hay ảnh "Riêng người làm" của B. Tất cả 37/37 đột biến bị bắt. Nhưng còn 2 lỗi logic thật, 1 lỗ bài thử (đột biến sống), và mục G6 thiếu bằng chứng.
+
+LỖI TÌM ĐƯỢC:
+1. server/viec/tinh.js:109 + server/viec/giaoViec.js:28 — Việc LẶP LẠI chọn "Cuối ca" bị quá hạn ngay từ lúc tạo nếu quán đóng cửa lúc 00:00 hoặc sau nửa đêm.
+   - tinhHan lấy `gio_han = dong.slice(11,16)` từ giờ đóng của NGÀY HÔM SAU. Ví dụ đóng 00:30 thì ra '00:30'.
+   - sinh dựng `han_luc = <hôm nay>T00:30:00`, tức sáng sớm cùng ngày, nên việc báo quá hạn suốt ngày, mỗi ngày.
+   - Đã chạy thật: `kiemGiao({han:{kieu:'cuoi_ca'},lap:{kieu:'ngay'}}, '2026-12-08T15:00:00', '2026-12-09T00:30:00')` ra gio_han "00:30".
+   - Ngoài ra "Cuối ca" lặp lại đóng cứng giờ đóng của NGÀY TẠO, không theo lịch từng thứ.
+   - Bài thử chỉ có ca "chưa cài giờ hoạt động → 23:59" (thu_GIAOVIEC1.js:130).
+   - Khuôn: K3 (không có ca mốc qua nửa đêm) + K1.
+2. server/viec/giaoViec.js:48-49 (docHien) và :117 (kiem Làm lại) — Bấm Làm lại một bản lặp của NGÀY TRƯỚC làm việc biến mất khỏi mọi danh sách.
+   - Ví dụ: sáng nay người giao kiểm việc lặp hôm qua và bấm Làm lại.
+   - Làm lại đặt `xong_luc = NULL`, nhưng docHien chỉ hiện bản lặp chưa xong khi `ngay = hôm nay`. nhac (:141) cũng lọc như vậy.
+   - Hậu quả: người làm không bao giờ thấy lý do làm lại, việc mất im lặng.
+   - Hai vị từ lệch nhau, không có ca thử. Khuôn: K4 (một vị từ cho "hiện" và "mở lại").
+3. server/viec/giaoViec.js:15 (docMot `AND nguoi_giao IS NOT NULL`) — Chỗ chặn chiều ngược của đường song song chưa có bài thử nào khoá.
+   - Mình đã đột biến tay trong thư mục nháp, bỏ vế này: thu_GIAOVIEC1 vẫn 73 đạt · 0 hỏng, tức đột biến SỐNG.
+   - Nếu vế này mất, nhân viên gọi `POST /viec/giao/<id việc Kho>/xong` là đánh dấu xong được việc Kho đặc biệt (bàn giao / pha sẵn / kiểm kê). Đường này lách cổng VIEC_TU_XONG ở kho/viec.js:92.
+   - Code hiện tại vẫn đúng, nhưng không có KHOÁ. Khuôn: K3 + K4.
+4. server/viec/giaoViec.js:125-131 + duong.js:160 — `DELETE /viec/giao/:id/lap` (ngừng lặp) có cổng quyền laNguoiKiem nhưng KHÔNG có ca thử, cũng không có đột biến. Grep "/lap|ngungLap" trong thu_GIAOVIEC1.js ra 0 chỗ. Khuôn: K3.
+5. Đột biến gộp nhiều vế, trái luật VI-ME-1 "đột biến cho TỪNG vế":
+   - BV-XONG-DUA (dot_bien.py:36-37) gỡ cả câu kiểm trước (giaoViec.js:86) lẫn khoá trong câu ghi `xong_luc IS NULL` (:89). Mình gỡ RIÊNG khoá trong câu ghi thì bài vẫn 73/73 xanh.
+   - Vậy dòng "hai người bấm xong một lần ghi (xong_luc IS NULL)" ở trang_thai.md:33 không được kiểm như lời ghi. Nó bị bắt qua ca "báo xong lần hai", không qua cuộc đua.
+   - BV-TU-DUYET (:42-43) cũng gộp 3 vế.
+   - BV-KHO-MAU-SUA chỉ đột biến suaMau. Vế lọc của xoaMau (kho/viec.js:200) không có đột biến riêng, dù ca L244-246 có kiểm.
+   - Khuôn: K3.
+6. G4 "máy quầy không tiếng" và "đổi người mất thẻ" chỉ thử trên hàm thuần coTieng / nhacCua (thu_GIAOVIEC1.js:284, 286).
+   - Chỗ nối thật ở ViecNoi.jsx không bị khoá: lệnh kêu trong useViec (`if (nhacMoi.length && coTieng(laMayChung(), false))`), dòng trả `nhac: nhacCua(nhac, nguoi)`, và nhánh vẽ DaiViec.
+   - Đột biến cho ViecNoi luôn kêu sẽ sống.
+   - Trái bổ sung 11.11 ("khoá nhánh vẽ, không chỉ dò hàm"). Khuôn: K3.
+7. server/viec/giaoViec.js:19 ghi "màn không tự tính lại", nhưng client/src/pages/Viec/tinhGiao.js:15 (nhomViec) tự tính lại `qua` bằng công thức riêng, trong khi nhãn ở GiaoViec.jsx:151/156 dùng `v.qua_han` của máy chủ.
+   - Hai biểu thức cho cùng một vị từ, và chú thích sai với code.
+   - Cách gọn hơn: nhomViec dùng `v.qua_han`.
+   - Khuôn: K1 + K4.
+
+NGHI NGỜ:
+- Tham số ?ca=:
+  - Truyền ca chỉ THU HẸP (tinh.js:88-89), không mở rộng. Nhân viên không thấy việc ca khác nhờ truyền ca.
+  - Nhưng KHÔNG truyền ca (hoặc ca_ngay cũ) thì nhân viên là "người làm" của CẢ việc ca sáng lẫn ca tối: thấy được, báo xong được, kể cả mức "Riêng người làm".
+  - Kho làm ngược lại: kho/tinh.js:240, hai ca + chưa chọn ca thì không thấy việc ca.
+  - laNguoiLam bỏ qua so_ca. Ca lại lưu theo MÁY (KHOA_CA, tinhGiao.js:33), nên người đăng nhập sau ở máy quầy thừa hưởng ca của người trước (lỗi có sẵn của Kho, nay lan sang).
+  - ke_hoach.md:41 có ghi đây là thiết kế. Chủ quán nên xác nhận.
+- Quản lý không phải "người làm" của việc giao Ca sáng / Ca tối (tinh.js:89 chỉ tính staff), nên quản lý đứng ca không báo xong được. Kho thì cho quản lý làm mọi việc (kho/tinh.js:238). Có thể là chặn nhầm (K5).
+- giaoViec.js:36 dọn dòng theo `ngay` (ngày tạo). Việc một lần CHƯA XONG tạo từ hơn 12 tháng trước bị xoá im lặng, trái trang_thai.md:16 "hiện tới khi xong". tinhHan 'ngay' cũng không có trần ngày (tinh.js:111).
+- Hạn "Trước HH:MM" đã qua trong ngày bị quá hạn ngay khi tạo. Bản lặp tạo sau giờ hạn cũng quá hạn ngay (giaoViec.js:72). Có thể đúng ý, chưa có câu chốt.
+- Nhóm "XONG HÔM NAY" (GiaoViec.jsx:186) gồm cả việc xong từ hôm trước đang chờ kiểm (docHien `kiem_tt='cho'`). Nhãn sai nhẹ.
+- Sau khi bấm "Ngừng lặp", bản hôm nay vẫn còn `mau_id`, nên nút "Ngừng lặp" và nhãn "lặp lại" vẫn hiện. Bấm lại thì báo thành công mà không làm gì (giaoViec.js:21, 129).
+- Gọn hơn:
+  - api.js: viecApi.tomTat (dòng 585) nay là code chết, đã thay bằng tomTatCa. Nên cho tomTat nhận tham số `ca = ''` (LUAT §3 không để code chết).
+  - laNguoiKiem (giaoViec.js:16) là phép thuần, nên nằm ở tinh.js.
+  - Tên `aiXem(req)` (duong.js:48) dễ nhầm với trường `ai_xem` / `tinh.AI_XEM`.
+
+Đã kiểm, không thấy lỗi: (bảo mật / quyền đủ các đường đọc / ghi; mọi đường Kho lọc `nguoi_giao IS NULL` — kho/viec.js:41, 91, 103, 160, 183, 200; K5 VIECDUYET1 94/94, KHOGON1 145/145, SAOLUU2 40/40; không trường tiền; tên + giờ xong do máy chủ ghi; P1 hợp lệ; bài thử 73/0, gốc 4/69; dot_bien.py đối chứng xanh, 37/37 BẮT.)
+
+NGHIỆM THU: 4/6 mục có đủ bằng chứng · mục thiếu: G4 (một phần — chỗ nối ViecNoi), G6 (chưa ghi npm test / --day-du / cong.js chay, chưa có thao tác thử tay, thiếu ca "Cuối ca" qua nửa đêm).
+
+CHƯA SOÁT ĐƯỢC: --day-du chưa xong khi nộp; npm test và cong.js chay chưa chạy; không xem được origin/main (bước 075 còn trống lúc gộp); giờ hoạt động thật của quán; hành vi thật trên điện thoại (camera, tiếng); đua thật trên Turso (trongGiaoDich có xếp hàng không).
+
+BÀI HỌC:
+- KHOÁ: ca "route giao gọi trên id việc Kho → 404" (khoá docMot) + ca ngừng lặp (QL khác 403, người giao 200); dot_bien.py tách mỗi vế một đột biến (XONG-DUA câu ghi riêng, TU-DUYET từng vế, xoaMau riêng); ca "Cuối ca" lặp với giờ đóng 00:00 / 00:30; ca "Làm lại bản lặp ngày trước vẫn hiện cho người làm"; bài khoá nhánh nối trong ViecNoi.
+- NGUYÊN TẮC (KHUON_LOI): K3 hạn / giờ qua nửa đêm phải có ca mốc 00:00 và sau 00:00 — HH:mm cắt từ giờ đầy đủ mất phần ngày; K4 thêm đường "mở lại / trả về" thì rà lại vị từ "còn hiện" của danh sách; K3 đường song song khoá CẢ HAI chiều (Kho→Giao và Giao→Kho).
+
 ## Câu hỏi
 
 ## Phát hiện

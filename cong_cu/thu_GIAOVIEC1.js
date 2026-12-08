@@ -47,6 +47,54 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /** Cộng giây vào giờ VN dạng 'YYYY-MM-DDTHH:mm:ss' (phép UTC thuần trên chuỗi — cùng cách tinh.congPhut). */
 const congGiay = (luc, giay) => new Date(Date.parse(luc + 'Z') + giay * 1000).toISOString().slice(0, 19);
 
+/**
+ * Dựng components/ViecNoi.jsx THẬT bằng esbuild (vòng soát 1 — khoá chỗ NỐI, không chỉ hàm thuần): react giả (hook theo ô), api / tiếng / điều hướng giả ghi vào
+ * globalThis.__GV; pages/Viec/tinhGiao.js và localStorage giả là thật-trên-bộ-nhớ. Trả { useViec, DaiViec, chay(nguoi) } | {} khi không dựng được (gốc → ca đỏ).
+ */
+async function dungViecNoi() {
+  try {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const H = { s: [], i: 0, fx: [] };
+    const o = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
+    const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }), useCallback: (fn) => fn,
+      useState(d) { const s = o(() => ({ v: d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; },
+      useEffect(fn, deps) { const s = o(() => ({})); if (!s.deps || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.deps = deps; H.fx.push(() => { s.cl?.(); s.cl = fn(); }); } } };
+    R.jsxs = R.jsx;
+    globalThis.__GV = { R, keu: [], tom: {} };
+    const vo = { react: 'module.exports = globalThis.__GV.R;', 'react/jsx-runtime': 'module.exports = globalThis.__GV.R;',
+      'utils/api': 'export const viecApi = { tomTat: async () => globalThis.__GV.tom };',
+      '/DonAppNoi': 'export const keuViec = async (am) => { globalThis.__GV.keu.push(am); };',
+      'utils/chuaLuu': 'export const diHoacHoi = (f) => f();',
+      'react-router-dom': 'export const useNavigate = () => () => {};',
+      'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });' };
+    const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
+    const kq = await esbuild.build({ stdin: { contents: `export { useViec, DaiViec } from ${JSON.stringify(path.join(SRC, 'components', 'ViecNoi.jsx'))};`, resolveDir: GOC, loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+      plugins: [{ name: 'vo', setup(b) {
+        b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+        b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+      } }] });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    const { useViec, DaiViec } = mo.exports;
+    if (typeof useViec !== 'function') return {};
+    /** Một máy mới (ô hook trống): vẽ cho `nguoi`, chạy hiệu ứng (một lượt hỏi), dừng nhịp; trả hàm vẽ lại cho người bất kỳ (KHÔNG chạy hiệu ứng). */
+    const chay = async (nguoi) => {
+      H.s = []; H.fx = [];
+      const ve = (ng) => { H.i = 0; return useViec(ng); };
+      ve(nguoi);
+      const fx = H.fx.splice(0);
+      fx.forEach((f) => f());
+      await new Promise((r) => setTimeout(r, 30));
+      H.s.forEach((s) => { if (typeof s?.cl === 'function') s.cl(); });
+      return (ng) => { const r = ve(ng); H.fx = []; return r; };
+    };
+    return { useViec, DaiViec, chay };
+  } catch { return {}; }
+}
+
+const chuTrong = (x) => (x == null || typeof x === 'boolean' ? '' : typeof x !== 'object' ? String(x) : Array.isArray(x) ? x.map(chuTrong).join('') : chuTrong(x.props?.children));
+
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -128,6 +176,13 @@ async function main() {
     const sang = await tao({ ten: 'Lau quầy sáng', giao: 'sang', han: { kieu: 'cuoi_ca' } });
     const ds1 = await dong(idCua(sang));
     k('G1 giao Ca sáng + "Cuối ca" (chưa cài giờ hoạt động → 23:59 hôm nay)', la(sang, 200) && ds1?.giao === 'sang' && ds1?.han_luc === `${NGAY}T23:59:00`, moTa(sang) + ' ' + ds1?.han_luc);
+    // vòng soát 1: quán đóng QUA NỬA ĐÊM — giờ HH:mm cắt từ giờ đóng hôm sau mất phần ngày (mốc 00:00 và 00:30)
+    const kg = (lap, dongCua) => (T.kiemGiao ? T.kiemGiao({ ten: 'x', giao: 'tat_ca', han: { kieu: 'cuoi_ca' }, lap }, '2026-12-08T15:00:00', dongCua) : {});
+    const [l30, m00, l00, cung] = [kg({ kieu: 'ngay' }, '2026-12-09T00:30:00'), kg(undefined, '2026-12-09T00:00:00'), kg({ kieu: 'ngay' }, '2026-12-09T00:00:00'),
+      kg({ kieu: 'ngay' }, '2026-12-08T22:00:00')];
+    k('G1 "Cuối ca" đóng qua nửa đêm (00:30 / 00:00): việc một lần hạn đúng giờ đóng hôm sau; việc LẶP giờ hạn 23:59 (không quá hạn từ sáng); đóng 22:00 cùng ngày → 22:00',
+      l30.gio_han === '23:59' && l30.han_luc === '2026-12-09T00:30:00' && m00.han_luc === '2026-12-09T00:00:00' && l00.gio_han === '23:59' && cung.gio_han === '22:00'
+      && cung.han_luc === '2026-12-08T22:00:00', JSON.stringify([l30.gio_han, m00.han_luc, l00.gio_han, cung.gio_han]));
     const mai = congGiay(NGAY + 'T00:00:00', 86400).slice(0, 10);
     const ngay = await tao({ ten: 'Đặt hàng tuần', giao: 'toi', han: { kieu: 'ngay', ngay: mai, gio: '10:00' } });
     k('G1 giao Ca tối + "Chọn ngày" → hạn đúng ngày giờ chọn', la(ngay, 200) && (await dong(idCua(ngay)))?.han_luc === `${mai}T10:00:00`, moTa(ngay));
@@ -165,12 +220,16 @@ async function main() {
     k('G2 ca chọn từ HÔM QUA (ca_ngay cũ) không tính — như chưa chọn ca', coTen(await ds(TK.nvA, 'toi', '2020-01-01'), 'Lau quầy sáng'));
     const tc = await goi('GET', '/pos/viec/giao', undefined, TK.chu);
     k('G2 máy chủ không trả byte ảnh trong danh sách', la(tc, 200) && (tc.j.viec || []).length >= 5 && !tc.tho.includes('du_lieu') && !tc.tho.includes(PNG.toString('base64').slice(0, 20)));
-    const L = '2026-12-08T12:00:00';
-    const mau = [{ id: 1, ten: 'q', han_luc: '2026-12-08T11:00:00', xong_luc: null }, { id: 2, ten: 'c', han_luc: '2026-12-08T13:00:00', xong_luc: null },
-      { id: 3, ten: 'x', xong_luc: '2026-12-08T09:00:00' }, { id: 4, ten: 'c2', han_luc: null, xong_luc: null }];
-    const n = C.nhomViec ? C.nhomViec(mau, L) : {};
-    k('G2 nhóm QUÁ HẠN · ĐANG CHỜ LÀM (mới trên cùng) · XONG', JSON.stringify((n.qua || []).map((v) => v.id)) === '[1]' && JSON.stringify((n.cho || []).map((v) => v.id)) === '[4,2]'
+    // nhóm theo cờ qua_han MÁY CHỦ tính (vòng soát 1: màn không tự tính lại — id 2 hạn đã qua theo đồng hồ máy nhưng máy chủ nói chưa quá → ĐANG CHỜ)
+    const mau = [{ id: 1, ten: 'q', han_luc: '2026-12-08T11:00:00', xong_luc: null, qua_han: true }, { id: 2, ten: 'c', han_luc: '2020-01-01T00:00:00', xong_luc: null, qua_han: false },
+      { id: 3, ten: 'x', xong_luc: '2026-12-08T09:00:00', qua_han: false }, { id: 4, ten: 'c2', han_luc: null, xong_luc: null, qua_han: false }];
+    const n = C.nhomViec ? C.nhomViec(mau) : {};
+    k('G2 nhóm QUÁ HẠN (cờ máy chủ) · ĐANG CHỜ LÀM (mới trên cùng) · XONG', JSON.stringify((n.qua || []).map((v) => v.id)) === '[1]' && JSON.stringify((n.cho || []).map((v) => v.id)) === '[4,2]'
       && JSON.stringify((n.xong || []).map((v) => v.id)) === '[3]', JSON.stringify(n));
+    const qBan = (await ds(TK.chu)).find((v) => v.ten === 'Lau quầy sáng');
+    k('G2 danh sách máy chủ có cờ qua_han (màn dùng cờ này)', qBan?.qua_han === false && (await ds(TK.chu)).every((v) => typeof v.qua_han === 'boolean'), JSON.stringify(qBan?.qua_han));
+    const qlCa = await ds(TK.ql2, 'sang');
+    k('[K5] G2 quản lý đứng ca là người làm việc Ca sáng (như Kho — quản lý làm mọi việc)', qlCa.find((v) => v.ten === 'Lau quầy sáng')?.la_nguoi_lam === true);
     const loc = [{ id: 1, nguoi_giao: 'ql1', nguoi_nhan: 'a', giao: 'nv' }, { id: 2, nguoi_giao: 'chu', nguoi_nhan: null, giao: 'sang' }, { id: 3, nguoi_giao: 'ql1', nguoi_nhan: 'b', giao: 'nv' }];
     const ids = (x) => (C.locViec ? C.locViec(loc, x, 'ql1') : []).map((v) => v.id).join(',');
     k('G2 lọc Tất cả / Tôi giao / theo người / theo ca', ids({ kieu: 'tat_ca' }) === '1,2,3' && ids({ kieu: 'toi_giao' }) === '1,3' && ids({ kieu: 'nguoi', gia_tri: 'b' }) === '3'
@@ -194,7 +253,7 @@ async function main() {
       && d?.xong_luc >= truoc && d?.xong_luc <= getNow() && Number(d?.co_anh) === 1, moTa(ok) + ` ${d?.nguoi_xong} ${d?.xong_luc}`);
     k('G3 việc cần kiểm lại → kiem_tt = cho', d?.kiem_tt === 'cho', d?.kiem_tt);
     const lan2 = await xong(RUA, TK.nvA, PNG);
-    k('G3 báo xong lần hai → 409', la(lan2, 409), moTa(lan2));
+    k('G3 báo xong lần hai → 409 nói rõ ai đã xong lúc mấy giờ (kiểm TRƯỚC câu ghi)', la(lan2, 409, 'VIEC_DA_XONG') && /^nva_gv đã báo xong lúc \d\d:\d\d$/.test(lan2.j.error || ''), moTa(lan2));
     const anhChu = await goi('GET', `/pos/viec/giao/${RUA}/anh`, undefined, TK.chu);
     k('G3 người xem được đọc ảnh (data URL đúng byte đã gửi)', la(anhChu, 200) && anhChu.j.anh === 'data:image/png;base64,' + PNG.toString('base64'), moTa(anhChu));
     const hopChu = await goi('GET', '/pos/viec/hop', undefined, TK.chu), hopQl = await goi('GET', '/pos/viec/hop', undefined, TK.ql1);
@@ -224,6 +283,37 @@ async function main() {
     const dq = await dong(QUET);
     k('G3 hai người cùng bấm xong → một lần ghi (một 200, một 409)', [x1.status, x2.status].sort().join(',') === '200,409', `${moTa(x1)} / ${moTa(x2)}`);
     k('[K5] G3 việc không cần ảnh, không kiểm lại: báo xong là xong (không vào Cần duyệt)', !!dq?.xong_luc && dq?.kiem_tt == null && Number(dq?.co_anh) === 0);
+    // vòng soát 1 — khoá TRONG câu ghi, thử TẤT ĐỊNH: giao dịch đọc bản CŨ (như hai người cùng đọc trước khi ai ghi) → câu ghi vẫn phải chặn
+    const cuKhi = (row) => { let lan = 0; return { query: (s, p) => db.query(s, p), run: (s, p) => db.run(s, p), queryOne: (s, p) => (lan++ === 0 ? Promise.resolve({ ...row }) : db.queryOne(s, p)) }; };
+    const thua = dq?.nguoi_xong === 'nva_gv' ? 'nvb_gv' : 'nva_gv';
+    const dua = G.xong ? await G.xong(cuKhi({ ...dq, xong_luc: null, nguoi_xong: null }), QUET, { nguoi: thua, vaiTro: 'staff', ca: null }, null, getNow()) : {};
+    k('G3 đua: bản đọc cũ "chưa xong" → câu ghi (xong_luc IS NULL) chặn 409, người xong giữ nguyên', dua.loi?.[0] === 409 && (await dong(QUET))?.nguoi_xong === dq?.nguoi_xong,
+      JSON.stringify(dua.loi || dua.viec?.nguoi_xong));
+    const quat = idCua(await tao({ ten: 'Kiểm quạt', giao: 'tat_ca', can_kiem: true, ai_xem: 'tat_ca' }));
+    await xong(quat, TK.ql1);
+    const rq = await dong(quat), ql1 = { nguoi: 'ql1_gv', vaiTro: 'manager', ca: null };
+    const tuDat = G.kiem ? await G.kiem(cuKhi({ ...rq, nguoi_xong: 'nva_gv' }), quat, ql1, true, null, getNow()) : {};
+    const tuLai = G.kiem ? await G.kiem(cuKhi({ ...rq, nguoi_xong: 'nva_gv' }), quat, ql1, false, 'x', getNow()) : {};
+    const rq2 = await dong(quat);
+    k('G3 tự duyệt qua bản đọc cũ (người xong là người khác) → câu ghi Đạt / Làm lại (nguoi_xong <> người kiểm) chặn 409, việc vẫn chờ kiểm',
+      rq?.nguoi_xong === 'ql1_gv' && tuDat.loi?.[0] === 409 && tuLai.loi?.[0] === 409 && rq2?.kiem_tt === 'cho' && !!rq2?.xong_luc, JSON.stringify([tuDat.loi, tuLai.loi, rq2?.kiem_tt]));
+    await kiem(quat, { dat: true });
+    const chuAi = { nguoi: chu.username, vaiTro: 'owner', ca: null };
+    const duaDat = G.kiem ? await G.kiem(cuKhi({ ...rq, kiem_tt: 'cho' }), quat, chuAi, true, null, getNow()) : {};
+    const duaLai = G.kiem ? await G.kiem(cuKhi({ ...rq, kiem_tt: 'cho' }), quat, chuAi, false, 'x', getNow()) : {};
+    const rq3 = await dong(quat);
+    k('G3 đua kiểm: bản đọc cũ "chờ kiểm" sau khi đã Đạt → câu ghi (kiem_tt = cho) chặn 409, không mở lại', duaDat.loi?.[0] === 409 && duaLai.loi?.[0] === 409
+      && rq3?.kiem_tt === 'dat' && !!rq3?.xong_luc, JSON.stringify([duaDat.loi, duaLai.loi, rq3?.kiem_tt]));
+    // vòng soát 1 — Làm lại bản LẶP của hôm trước: người làm vẫn thấy + được nhắc (một vị từ "còn phải làm" cho danh sách và nhắc)
+    const mauDo = (await db.queryOne("SELECT id FROM kho_viec_mau WHERE ten = 'Đổ rác'").catch(() => null))?.id;
+    const homQua = congGiay(NGAY + 'T00:00:00', -86400).slice(0, 10);
+    const cuLap = Number((await db.run(`INSERT INTO kho_viec (ngay, mau_id, ten, giao, loai, thu_tu, tao_luc, nguoi_giao, nguoi_nhan, ai_xem, can_kiem, han_luc, nguoi_xong, xong_luc, kiem_tt)
+      VALUES (?, ?, 'Lặp hôm qua', 'nv', 'thuong', 0, ?, 'ql1_gv', 'nvb_gv', 'rieng', 1, ?, 'nvb_gv', ?, 'cho')`, [homQua, mauDo, homQua + 'T08:00:00', homQua + 'T21:00:00', homQua + 'T20:00:00'])
+      .catch(() => ({ lastInsertRowid: 0 }))).lastInsertRowid);
+    const laiCu = await kiem(cuLap, { dat: false, ly_do: 'làm lại cho kỹ' }, TK.ql1);
+    const voiB = (await ds(TK.nvB)).find((v) => v.id === cuLap);
+    k('G3 Làm lại bản lặp HÔM QUA → người làm vẫn thấy (kèm lý do) và được nhắc quá hạn', la(laiCu, 200) && voiB?.ly_do_lam_lai === 'làm lại cho kỹ'
+      && ((await tomTat(TK.nvB)).nhac || []).some((x) => x.id === cuLap && x.muc === 'qua'), moTa(laiCu) + ' ' + !!voiB);
     const kho = await goi('POST', '/pos/kho/viec/hom-nay', {}, TK.nvA);
     k('G3 "Việc của tôi" gộp việc Kho hôm nay (Kho vẫn trả việc mẫu); Kho KHÔNG lặp lại việc giao', la(kho, 200) && (kho.j.viec || []).some((v) => v.loai === 'bangiao')
       && !(kho.j.viec || []).some((v) => v.nguoi_giao), moTa(kho));
@@ -244,6 +334,13 @@ async function main() {
     const xoa = await goi('DELETE', `/pos/kho/viec-mau/${mId}`, undefined, TK.ql2);
     k('K4 sửa / xoá mẫu giao qua đường Mẫu việc Kho → 404 (mẫu còn nguyên)', la(sua, 404) && la(xoa, 404)
       && (await db.queryOne('SELECT ten FROM kho_viec_mau WHERE id = ?', [mId]).catch(() => null))?.ten === 'Đổ rác', moTa(sua) + ' / ' + moTa(xoa));
+    // vòng soát 1 — chiều ngược: đường giao việc gọi trên id việc KHO (bàn giao — Kho cấm tự Xong) → 404, việc Kho không đổi
+    const bg = await db.queryOne("SELECT id FROM kho_viec WHERE loai = 'bangiao' AND nguoi_giao IS NULL AND xong_luc IS NULL ORDER BY id DESC LIMIT 1").catch(() => null);
+    const bgId = Number(bg?.id) || 0;
+    const [gx, ga, gk, gl] = [await xong(bgId, TK.nvA), await goi('GET', `/pos/viec/giao/${bgId}/anh`, undefined, TK.chu), await kiem(bgId, { dat: true }),
+      await goi('DELETE', `/pos/viec/giao/${bgId}/lap`, undefined, TK.chu)];
+    k('K4 /viec/giao/:id (xong · ảnh · kiểm · ngừng lặp) trên id việc Kho → 404, việc Kho vẫn chưa xong', bgId > 0 && [gx, ga, gk, gl].every((r) => la(r, 404))
+      && !(await dong(bgId))?.xong_luc, [gx, ga, gk, gl].map(moTa).join(' / '));
     const cu = await goi('POST', '/pos/kho/viec', { ten: 'Phát sinh Kho', giao: 'nv' }, TK.nvA);
     const xongCu = await goi('POST', `/pos/kho/viec/${cu.j.viec?.id}/xong`, {}, TK.nvA);
     k('[K5] K4 việc phát sinh Kho cũ: thêm + Xong vẫn 200', la(cu, 200) && la(xongCu, 200), moTa(cu) + ' / ' + moTa(xongCu));
@@ -286,6 +383,26 @@ async function main() {
     k('G4 đổi người / đăng xuất → thẻ nhắc của người trước KHÔNG vẽ', (C.nhacCua?.(tn, 'nva_gv') || ['X']).length === 0 && (C.nhacCua?.(tn, 'nvb_gv') || []).length === 1
       && (C.nhacCua?.(tn, undefined) || ['X']).length === 0);
     k('G4 cờ "Máy dùng chung ở quầy" lưu trên máy (localStorage, khoá có tên)', typeof C.KHOA_MAY_CHUNG === 'string' && C.KHOA_MAY_CHUNG.length > 0);
+    // vòng soát 1 — chỗ NỐI thật ở components/ViecNoi.jsx (useViec + DaiViec), không chỉ hàm thuần
+    const bo = new Map();
+    globalThis.localStorage = { getItem: (x) => (bo.has(x) ? bo.get(x) : null), setItem: (x, y) => bo.set(x, String(y)), removeItem: (x) => bo.delete(x) };
+    const VN = await dungViecNoi();
+    const nhacMot = [{ id: 7, ten: 'Lau kính', muc: 'sap', han_luc: '2026-12-08T10:00:00' }];
+    const mot = async (mayChung) => {   // máy đã từng hỏi (tập "đã thấy" rỗng) → nhắc mới
+      bo.clear(); bo.set('viec_nhac_da_thay:nvb_gv', '[]');
+      if (mayChung) bo.set(C.KHOA_MAY_CHUNG || 'x', '1');
+      Object.assign(globalThis.__GV || {}, { keu: [], tom: { so: 0, nhac: nhacMot, im: { giao_viec: false }, am: { giao_viec: 'viec_moi' } } });
+      const ve = VN.chay ? await VN.chay('nvb_gv') : () => ({});
+      return { keu: (globalThis.__GV?.keu || []).length, cua: ve('nvb_gv'), khac: ve('nva_gv') };
+    };
+    const [chung, rieng] = [await mot(true), await mot(false)];
+    k('G4 ViecNoi thật: máy dùng chung có nhắc mới → KHÔNG kêu; máy riêng → kêu đúng một lần', !!VN.chay && chung.keu === 0 && rieng.keu === 1, `chung ${chung.keu} · riêng ${rieng.keu}`);
+    k('G4 ViecNoi thật: thẻ nhắc của nvb vẽ cho nvb (đếm vào số), đổi sang nva → KHÔNG còn thẻ', (rieng.cua.nhac || []).length === 1 && rieng.cua.so === 1
+      && (rieng.khac.nhac || ['X']).length === 0 && rieng.khac.so === 0, JSON.stringify([rieng.cua.so, rieng.khac.so]));
+    const dai = (nh) => (VN.DaiViec ? VN.DaiViec({ viec: { moi: 0, deBiet: [], nhac: nh, xemMoi() {}, anDeBiet() {} } }) : 'X');
+    const coDai = dai([{ id: 7, ten: 'Lau kính', muc: 'qua', han_luc: '2026-12-08T10:00:00' }]);
+    k('G4 dải nhắc: có nhắc → một dòng "việc quá hạn" kèm tên + giờ; không nhắc → không vẽ', !!coDai && coDai !== 'X' && /1 việc quá hạn: Lau kính \(10:00\)/.test(chuTrong(coDai))
+      && dai([]) === null, chuTrong(coDai));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -313,6 +430,19 @@ async function main() {
     await vien.homNay(db, { vaiTro: 'owner', ca: null, luc: ngayMoi }).catch(() => null);
     const vk2 = await db.query("SELECT 1 FROM kho_viec WHERE ngay = ? AND loai = 'bangiao'", [ngayMoi.slice(0, 10)]).catch(() => []);
     k('[K5] G5 bản lặp giao sinh trước → mở Kho cùng ngày vẫn sinh việc Kho (bàn giao…)', khoSinh.length > 0 && !vk.length && vk2.length === 1, `${khoSinh.length}/${vk2.length}`);
+    // vòng soát 1 — Ngừng lặp: chỉ người giao / chủ quán; xong thì ngày sau không sinh, nút + nhãn lặp tắt, bấm lại → 404
+    const banLap = await db.queryOne('SELECT id FROM kho_viec WHERE ten = ? AND ngay = ?', ['Lặp hằng ngày', NGAY]).catch(() => null);
+    const lapId = Number(banLap?.id) || 0;
+    const truocNg = (await ds(TK.ql1)).find((v) => v.id === lapId);
+    const [ngQl2, ngNv] = [await goi('DELETE', `/pos/viec/giao/${lapId}/lap`, undefined, TK.ql2), await goi('DELETE', `/pos/viec/giao/${lapId}/lap`, undefined, TK.nvA)];
+    const ngOk = await goi('DELETE', `/pos/viec/giao/${lapId}/lap`, undefined, TK.ql1), ngLai = await goi('DELETE', `/pos/viec/giao/${lapId}/lap`, undefined, TK.ql1);
+    const sauNg = (await ds(TK.ql1)).find((v) => v.id === lapId);
+    const ngayKia = congGiay(NGAY + 'T08:00:00', 5 * 86400);
+    if (G.sinh) await G.sinh(db, ngayKia);
+    const sinhSau = Number((await db.queryOne('SELECT COUNT(*) AS n FROM kho_viec WHERE ten = ? AND ngay = ?', ['Lặp hằng ngày', ngayKia.slice(0, 10)]).catch(() => ({ n: -1 }))).n);
+    k('G5 Ngừng lặp: quản lý khác / nhân viên → 403; người giao → 200; bấm lại → 404; ngày sau không sinh; nút + nhãn "lặp lại" tắt (bản hôm nay giữ)',
+      truocNg?.duoc_ngung_lap === true && truocNg?.lap === true && la(ngQl2, 403) && la(ngNv, 403) && la(ngOk, 200) && la(ngLai, 404) && sinhSau === 0
+      && !!sauNg && sauNg.duoc_ngung_lap === false && sauNg.lap === false, [ngQl2, ngNv, ngOk, ngLai].map(moTa).join(' / ') + ` · sinh ${sinhSau}`);
     // dọn ảnh: đúng 30 ngày xoá, 30 ngày − 1 giây giữ (so bằng)
     const A = '2026-11-01T10:00:00';
     await db.run('INSERT OR REPLACE INTO kho_anh_viec (viec_id, kieu, du_lieu, co, luc) VALUES (?, ?, ?, ?, ?)', [LAU, 'image/png', PNG.toString('base64'), PNG.length, A]).catch(() => null);

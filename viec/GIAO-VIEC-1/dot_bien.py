@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 T, GV, R = 'server/viec/tinh.js', 'server/viec/giaoViec.js', 'server/viec/duong.js'
 KV, BK, CG = 'server/kho/viec.js', 'server/routes/backup.js', 'client/src/pages/Viec/tinhGiao.js'
+VN = 'client/src/components/ViecNoi.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -27,20 +28,32 @@ DOT_BIEN = [
   ('BV-XEM-LOC', [(GV, '.filter((v) => tinh.xemDuoc(v, ai)).map(', '.map(', 1)], r'✗ G2 nhân viên A KHÔNG thấy'),
   ('BV-ANH-QUYEN', [(GV, "  if (!tinh.xemDuoc(v, ai)) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không xem được việc này');\n", '', 1)], r'✗ G2 nhân viên A đọc ảnh'),
   ('BV-CA-NGAY', [(R, "&& req.query?.ca_ngay === getNow().slice(0, 10) ? req.query.ca", '? req.query.ca', 1)], r'✗ G2 ca chọn từ HÔM QUA'),
-  ('BV-NHOM-QUA', [(CG, 'const qua = (v) => !v.xong_luc && !!v.han_luc && luc > v.han_luc;', 'const qua = (v) => false;', 1)], r'✗ G2 nhóm'),
+  ('BV-NHOM-QUA', [(CG, 'const qua = (v) => !v.xong_luc && !!v.qua_han;', 'const qua = (v) => false;', 1)], r'✗ G2 nhóm'),
+  ('VS-NHOM-TU-TINH', [(CG, 'const qua = (v) => !v.xong_luc && !!v.qua_han;', "const qua = (v) => !v.xong_luc && !!v.han_luc && '2026-12-08T12:00:00' > v.han_luc;", 1)], r'✗ G2 nhóm'),
+  ('VS-CA-CHI-NV', [(T, "((vaiTro === 'staff' || vaiTro === 'manager') && (v.giao === 'sang'", "(vaiTro === 'staff' && (v.giao === 'sang'", 1)], r'✗ \[K5\] G2 quản lý đứng ca'),
+  ('BV-CO-QUA-HAN', [(GV, 'qua_han: tinh.quaHan(v, luc), ', '', 1)], r'✗ G2 danh sách máy chủ có cờ qua_han'),
   # ── G3 báo xong, kiểm lại ──
   ('BV-CAN-ANH', [(GV, 'if (Number(v.can_anh) === 1 && !anh)', 'if (false && !anh)', 1)], r'✗ G3 việc cần ảnh'),
   ('VS-XONG-NGUOI-XEM', [(GV, "if (!tinh.laNguoiLam(v, ai)) return loi(403, 'VIEC_KHONG_CUA_BAN'", "if (!tinh.xemDuoc(v, ai)) return loi(403, 'VIEC_KHONG_CUA_BAN'", 1)],
    r'✗ G3 người không phải người làm'),
   ('BV-ANH-THAT', [(R, "if (!kieu) return traLoi(res, [400, 'ANH_KHONG_HOP_LE'", "if (false) return traLoi(res, [400, 'ANH_KHONG_HOP_LE'", 1)], r'✗ G3 thân không phải ảnh thật'),
-  ('BV-XONG-DUA', [(GV, "  if (v.xong_luc) return loi(409, 'VIEC_DA_XONG', `${v.nguoi_xong} đã báo xong lúc ${v.xong_luc.slice(11, 16)}`);\n", '', 1),
-                   (GV, 'WHERE id = ? AND xong_luc IS NULL`, [ai.nguoi, luc', 'WHERE id = ?`, [ai.nguoi, luc', 1)], r'✗ G3 (hai người cùng bấm|báo xong lần hai)'),
+  ('BV-XONG-DUA-KIEM', [(GV, "  if (v.xong_luc) return loi(409, 'VIEC_DA_XONG', `${v.nguoi_xong} đã báo xong lúc ${v.xong_luc.slice(11, 16)}`);\n", '', 1)],
+   r'✗ G3 báo xong lần hai'),
+  ('BV-XONG-DUA-GHI', [(GV, 'WHERE id = ? AND xong_luc IS NULL`, [ai.nguoi, luc', 'WHERE id = ?`, [ai.nguoi, luc', 1)], r'✗ G3 đua: bản đọc cũ'),
   ('BV-KIEM-CHO', [(GV, "kiem_tt = CASE WHEN can_kiem = 1 THEN 'cho' ELSE NULL END", 'kiem_tt = NULL', 1)], r'✗ G3 việc cần kiểm lại'),
   ('VS-HOP-MOI-VIEC', [(GV, 'return ds.filter((v) => laNguoiKiem(v, ai)).map(', 'return ds.map(', 1)], r'✗ G3 vào hộp Cần duyệt'),
   ('BV-KIEM-QUYEN', [(GV, "if (!laNguoiKiem(v, ai)) return loi(403, 'KHONG_CO_QUYEN', 'Chỉ người giao hoặc chủ quán kiểm", "if (false) return loi(403, 'KHONG_CO_QUYEN', 'Chỉ người giao hoặc chủ quán kiểm", 1)],
    r'✗ G3 nhân viên / quản lý không phải người giao'),
-  ('BV-TU-DUYET', [(GV, "  if (v.nguoi_xong === ai.nguoi) return loi(403, 'TU_DUYET'", "  if (false) return loi(403, 'TU_DUYET'", 1),
-                   (GV, "AND kiem_tt = 'cho' AND nguoi_xong <> ?", "AND kiem_tt = 'cho' AND ? IS NOT NULL", 2)], r'✗ G3 người giao tự làm'),
+  ('BV-TU-DUYET-KIEM', [(GV, "  if (v.nguoi_xong === ai.nguoi) return loi(403, 'TU_DUYET'", "  if (false) return loi(403, 'TU_DUYET'", 1)], r'✗ G3 người giao tự làm'),
+  ('BV-TU-DUYET-DAT', [(GV, "AND kiem_tt = 'cho' AND nguoi_xong <> ?\", [ai.nguoi, luc, id, ai.nguoi])", "AND kiem_tt = 'cho' AND ? IS NOT NULL\", [ai.nguoi, luc, id, ai.nguoi])", 1)],
+   r'✗ G3 tự duyệt qua bản đọc cũ'),
+  ('BV-TU-DUYET-LAM-LAI', [(GV, "AND kiem_tt = 'cho' AND nguoi_xong <> ?`, [ai.nguoi, luc, lyDo", "AND kiem_tt = 'cho' AND ? IS NOT NULL`, [ai.nguoi, luc, lyDo", 1)],
+   r'✗ G3 tự duyệt qua bản đọc cũ'),
+  ('BV-KIEM-DUA-DAT', [(GV, "WHERE id = ? AND kiem_tt = 'cho' AND nguoi_xong <> ?\", [ai.nguoi, luc, id", "WHERE id = ? AND nguoi_xong <> ?\", [ai.nguoi, luc, id", 1)],
+   r'✗ G3 đua kiểm'),
+  ('BV-KIEM-DUA-LAM-LAI', [(GV, "WHERE id = ? AND kiem_tt = 'cho' AND nguoi_xong <> ?`, [ai.nguoi, luc, lyDo", "WHERE id = ? AND nguoi_xong <> ?`, [ai.nguoi, luc, lyDo", 1)],
+   r'✗ G3 đua kiểm'),
+  ('VS-LAM-LAI-AN', [(GV, "(mau_id IS NULL OR ngay = ? OR kiem_tt = 'lam_lai')", '(mau_id IS NULL OR ngay = ?)', 1)], r'✗ G3 Làm lại bản lặp HÔM QUA'),
   ('BV-LAM-LAI-LY-DO', [(R, 'if (!dat && (!lyDo ||', 'if (!dat && (false ||', 1)], r'✗ G3 Làm lại không lý do'),
   ('VS-LAM-LAI-GIU-ANH', [(GV, "  if (!dat) await tx.run('DELETE FROM kho_anh_viec WHERE viec_id = ?', [id]);\n", '', 1)], r'✗ G3 Làm lại → việc mở lại'),
   # ── K4 đường song song của Kho ──
@@ -48,6 +61,8 @@ DOT_BIEN = [
   ('BV-KHO-MO-LAI', [(KV, '  if (v?.nguoi_giao) return loiViecGiao();\n', '', 1)], r'✗ K4 POST /kho/viec/:id/mo-lai'),
   ('BV-KHO-MAU-LO', [(KV, 'FROM kho_viec_mau WHERE nguoi_giao IS NULL ORDER BY thu_tu, id', 'FROM kho_viec_mau ORDER BY thu_tu, id', 1)], r'✗ K4 quản lý mở Mẫu'),
   ('BV-KHO-MAU-SUA', [(KV, "WHERE id = ? AND nguoi_giao IS NULL', [t.ten", "WHERE id = ?', [t.ten", 1)], r'✗ K4 sửa / xoá mẫu giao'),
+  ('BV-KHO-MAU-XOA', [(KV, "'SELECT loai FROM kho_viec_mau WHERE id = ? AND nguoi_giao IS NULL', [id]", "'SELECT loai FROM kho_viec_mau WHERE id = ?', [id]", 1)], r'✗ K4 sửa / xoá mẫu giao'),
+  ('BV-GIAO-DOC-KHO', [(GV, 'FROM kho_viec WHERE id = ? AND nguoi_giao IS NOT NULL`, [id]);', 'FROM kho_viec WHERE id = ?`, [id]);', 1)], r'✗ K4 /viec/giao/:id'),
   ('BV-KHO-DOC-VIEC', [(KV, 'WHERE ngay = ? AND nguoi_giao IS NULL ORDER BY mau_id', 'WHERE ngay = ? ORDER BY mau_id', 1)], r'✗ G3 "Việc của tôi"'),
   ('BV-KHO-SINH-CHAN', [(KV, 'AND mau_id IS NOT NULL AND nguoi_giao IS NULL)`', 'AND mau_id IS NOT NULL)`', 1)], r'✗ \[K5\] G5 bản lặp giao sinh trước'),
   # ── G4 nhắc ──
@@ -58,6 +73,13 @@ DOT_BIEN = [
   ('VS-NHAC-NGUOI-KHAC', [(GV, "laNguoiKiem(v, ai) && tinh.quaHan(v, luc) ? 'qua'", "tinh.quaHan(v, luc) ? 'qua'", 1)], r'✗ G4 người khác'),
   ('VS-MAY-CHUNG-KEU', [(CG, '(mayChung, im) => !mayChung && !im;', '(mayChung, im) => !im;', 1)], r'✗ G4 máy dùng chung'),
   ('BV-NHAC-CUA', [(CG, 'tt.nguoi === nguoi ? tt.ds', 'true ? tt.ds', 1)], r'✗ G4 đổi người'),
+  ('VS-NOI-KEU-MAY-CHUNG', [(VN, 'if (nhacMoi.length && coTieng(laMayChung(), false))', 'if (nhacMoi.length)', 1)], r'✗ G4 ViecNoi thật: máy dùng chung'),
+  ('BV-NOI-NHAC-NGUOI', [(VN, 'const dsNhac = nhacCua(nhac, nguoi);', 'const dsNhac = nhac?.ds || [];', 1)], r'✗ G4 ViecNoi thật: thẻ nhắc'),
+  ('BV-DAI-NHAC', [(VN, '{nhac.length > 0 && (', '{false && (', 1)], r'✗ G4 dải nhắc'),
+  ('VS-CUOI-CA-QUA-DEM', [(T, "gio_han: c.slice(0, 10) === ngay ? c.slice(11, 16) : '23:59'", 'gio_han: c.slice(11, 16)', 1)], r'✗ G1 "Cuối ca" đóng qua nửa đêm'),
+  ('BV-NGUNG-LAP-QUYEN', [(GV, "if (!laNguoiKiem(v, ai)) return loi(403, 'KHONG_CO_QUYEN', 'Chỉ người giao hoặc chủ quán ngừng", "if (false) return loi(403, 'KHONG_CO_QUYEN', 'Chỉ người giao hoặc chủ quán ngừng", 1)],
+   r'✗ G5 Ngừng lặp'),
+  ('VS-NGUNG-LAP-CON', [(GV, 'duoc_ngung_lap: Number(v.con_lap) === 1 && laNguoiKiem(v, ai)', 'duoc_ngung_lap: v.mau_id != null && laNguoiKiem(v, ai)', 1)], r'✗ G5 Ngừng lặp'),
   # ── G5 dữ liệu ──
   ('VS-SINH-KHONG-MAU', [(GV, "SELECT ?, id, ten, giao, gio_han, CASE", "SELECT ?, NULL, ten, giao, gio_han, CASE", 1)], r'✗ G5 mở danh sách hai lần'),
   ('BV-THU-LAP', [(GV, 'nguoi_giao IS NOT NULL AND ${DUNG_THU}`', 'nguoi_giao IS NOT NULL AND (? IS NOT NULL)`', 1)], r'✗ G5 mẫu lặp thứ khác'),
