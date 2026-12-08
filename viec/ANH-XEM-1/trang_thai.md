@@ -26,10 +26,11 @@
 | Cột bảng tick nhu cầu | CaiDat/NhuCau.jsx `BieuTuongNhuCau` 18 px ở đầu cột | — | GIỮ: biểu tượng nhận cột, ảnh đã xem / tải ở bảng ảnh của dòng (soát vòng 1 nêu) |
 | Ảnh khác `<img>` | TheQr, Layout, InvoicePreview, ManKhach/TrangRanh, Login | — | không phải ô ảnh quản lý (QR, logo đầu trang, xem trước hoá đơn, màn khách) — A5 |
 
-## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — 56 đột biến · BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 121 · 0)
+## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — sau vòng sửa 2: 61 đột biến · BẮT 61 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 129 · 0)
 | Chỗ vá | Đột biến |
 |---|---|
 | utils/anh.js — tải về (data URL giải mã tại chỗ, blob: không tải, cần layTep, không canvas) | VS-DATA-QUA-LAYTEP · VS-DATA-SAI-KIEU · VS-TAI-CA-BLOB · BV-TAI-KHONG-CAN-LAYTEP · VS-NEN-LAI-CANVAS |
+| components/XemAnh.jsx — hộp vẽ vào document.body (vòng sửa 2: createPortal) | BV-CONG-TAI-CHO · BV-CONG-TAI-CHO-HD · VS-CONG-SAI-DICH |
 | components/XemAnh.jsx — hộp (Esc, ✕, nền, không nổi bọt, đúng ảnh, nút tải, khoá bấm đôi, báo lỗi) | BV-ESC-MOI-PHIM · BV-ESC-KHONG-NGHE · BV-KHONG-GO-PHIM · VS-HOP-KHONG-CHAN · BV-NEN-KHONG-DONG · BV-KHONG-NUT-DONG · VS-DONG-NOI-BOT · VS-NUT-XEM-NOI-BOT · VS-NUT-XEM-KHI-KHONG-ANH · BV-HOP-KHONG-NUT-TAI · VS-HOP-SAI-ANH · BV-KHONG-KHOA-TAI · BV-LOI-IM-LANG |
 | BanHang/AnhMon.jsx — OAnhThe / OAnhCoDinh | BV-ANH-THE-LA-LABEL · VS-NGUOI-KHAC-DOI-ANH · VS-CHI-CHU-TAI-VE · BV-THE-KHONG-TAI · VS-CHON-ANH-LUON-DOI · BV-CODINH-KHONG-LAYTEP |
 | 5 màn truyền layTep (HangThe, GoiNap, GiftCard, Settings quà, DanhSachMon nhóm + ô Tất cả) | BV-HANG-KHONG-LAYTEP · BV-NAP-KHONG-LAYTEP · BV-GIFT-KHONG-LAYTEP · BV-QUA-KHONG-LAYTEP · BV-NHOM-KHONG-LAYTEP · BV-O-TAT-CA-KHONG-LAYTEP |
@@ -37,8 +38,9 @@
 | Kho/AnhNguyenLieu.jsx + TheNguyenLieu.jsx | BV-NHO-KHONG-XEM · VS-NHO-LUON-XEM · BV-KHOI-KHONG-TAI · BV-KHOI-KHONG-XEM · BV-DAU-THE-KHONG-XEM |
 | Kho/XemPhieu.jsx + kho.css — ảnh hoá đơn | VS-HD-SAI-ANH · BV-HD-KHONG-TAI · VS-HD-CON-LOP-RIENG |
 | CaiDat/NhuCau.jsx | BV-NC-KHONG-XEM · BV-NC-KHONG-TAI · VS-NC-O-DONG-THANH-XEM |
-| InvoiceSettings.jsx — logo | BV-LOGO-KHONG-TAI · BV-LOGO-KHONG-XEM |
-| index.css — lớp hộp (z-index, cỡ ảnh, vòng sửa 1: luật ảnh trong hộp thắng luật img của khối cha) | VS-Z-DUOI-HOP-THOAI · VS-Z-DUOI-CHUONG · VS-Z-TREN-THONG-BAO · VS-ANH-TRAN-MAN · BV-ANH-HOP-DE-CHA · VS-ANH-HOP-KHONG-DAT-CO · VS-ANH-HOP-UU-TIEN-THAP · VS-ANH-HOP-MEO-TI-LE |
+| InvoiceSettings.jsx — logo (vòng sửa 2: `.logo-upload` gap 12px — nút Xoá logo không đè nút Tải) | BV-LOGO-KHONG-TAI · BV-LOGO-KHONG-XEM · BV-LOGO-KHONG-GAP |
+| index.css — lớp hộp (z-index, cỡ ảnh; vòng sửa 2: ảnh cao ≤ min(85vh, 100dvh − 120px) cho màn thấp) | VS-Z-DUOI-HOP-THOAI · VS-Z-DUOI-CHUONG · VS-Z-TREN-THONG-BAO · VS-ANH-TRAN-MAN · VS-ANH-HOP-MEO-TI-LE · BV-HOP-THAP-85VH · VS-HOP-CHUA-IT |
+| index.css — `.at-o` ô ảnh thẻ 3 nút xuống dòng (vòng sửa 1) | BV-AT-O-KHONG-GOI · VS-AT-O-RONG-QUA |
 | Kho/chung.js — một chỗ (xuất lại từ utils/anh.js) | VS-CHUNG-BAN-RIENG |
 | K5 — màn Bán hàng / thẻ món không thành nút xem | VS-BAN-HANG-DUNG-XEM · VS-THE-MON-THANH-XEM |
 
@@ -151,3 +153,125 @@ Tệp đo của mình (ngoài kho):
 - Nghi ngờ chuông: z-index hộp 9200 → 9995 (trên `.chuong-noi` 9990, dưới thông báo 10000); X2b đọc z-index chuông từ index.css. Chú thích index.css sửa theo.
 - Bảng rà K4 thêm ToppingMon và cột bảng tick nhu cầu (GIỮ).
 - Đột biến thêm: VS-Z-DUOI-CHUONG · VS-Z-TREN-THONG-BAO · BV-ANH-HOP-DE-CHA · VS-ANH-HOP-KHONG-DAT-CO · VS-ANH-HOP-UU-TIEN-THAP · VS-ANH-HOP-MEO-TI-LE (bỏ VS-Z-TREN-PIN) → 56/56 BẮT.
+- (bổ sung, soát vòng 2 nêu thiếu) Soát vòng 1 cũng hỏi bố cục ô ảnh thẻ 3 nút: thêm ca D2 (hàng gói nạp 390 px, đỏ `{"chu":72}` trên src a9b0e3a2) + `.at-o` ở index.css (commit 6d31e2a3 / efabb29c);
+  đột biến BV-AT-O-KHONG-GOI · VS-AT-O-RONG-QUA → 58/58 BẮT, đối chứng 122 · 0. Logo trong D1 là DOM CHÉP TAY theo `.logo-preview` (InvoiceSettings quá lớn để dựng), CSS thật chỉ các dòng `.logo-preview` / `.logo-upload`.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent độc lập, nguyên văn)
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 1 đã vá đúng lỗi ảnh hoá đơn 84 px. Mình chạy lại thì D1/D2 bắt đúng lỗi cũ, và 4 đột biến của vòng sửa đều BẮT. Nhưng còn 3 lỗi NHẸ thật, cả 3 đã đo bằng Chromium hoặc chạy lại:
+- Hộp xem ảnh của gói nạp, gift card và quà đang tắt bị mờ một nửa, còn thanh dưới thì đè lên hộp.
+- Bài thử đỏ khi máy không có Chromium, mà cổng PR trên GitHub có lẽ không có Chromium.
+- Nút "Xoá logo" đè lên góc nút "Tải ảnh về".
+Không lỗi nào đụng tiền, bảo mật hay ngoài Phạm vi.
+
+LỖI TÌM ĐƯỢC:
+1. Hộp xem ảnh của hàng đang tắt bị mờ 50%, thanh dưới và chuông đè lên hộp.
+   - Chỗ: client/src/pages/CaiDat/GoiNap.jsx:73, client/src/pages/CaiDat/GiftCard.jsx:82, client/src/pages/Settings.jsx:1585. Cả 3 hàng có `opacity: is_active ? 1 : 0.5`. Hộp xem được vẽ tại chỗ (XemAnh.jsx:54, BamXemAnh), nên nằm bên trong các hàng này.
+   - Hậu quả 1: `opacity < 1` làm mờ cả nền tối lẫn ảnh, chữ của trang hiện xuyên qua hộp.
+   - Hậu quả 2: `opacity < 1` tạo một lớp xếp chồng riêng (stacking context), nên z-index 9995 chỉ có tác dụng bên trong hàng. Thanh dưới (.bottom-nav z 45, index.css:812), nút chuông 9990 và thanh lưu 9000 vẽ ĐÈ lên hộp.
+   - Đo bằng Chromium (index.css thật, 390×844):
+     - opacity 1: điểm (195, 820) thuộc `xem-anh-nen`.
+     - opacity 0.5: điểm (195, 820) thuộc `bottom-nav`.
+     - Ảnh chụp: /tmp/claude-0/s/785004259663/scratchpad/v2/op_0.5.png (tệp đo: /tmp/claude-0/s/785004259663/scratchpad/v2/do_mo.js).
+   - Chú thích index.css:1064 và ca X2b ("trên … nút chuông nổi") là khẳng định sai cho các hàng này. D1 và D2 không dựng hàng có opacity.
+   - Khuôn: K4 (khối cha tạo lớp xếp chồng là đường song song của lỗi "luật CSS khối cha ăn vào") và K3. NHẸ.
+   - Cách gọn: vẽ XemAnh ra ngoài bằng `createPortal(…, document.body)`. Cách này dứt cả lớp lỗi khối cha (img, opacity, z-index). Lý do "bài cũ không có react-dom" yếu: bản giả RONG trả `() => null`, mà bài cũ không bao giờ mở hộp. Nếu không dùng portal thì chuyển opacity từ hàng sang riêng khối chữ.
+
+2. Bài thử đỏ cứng khi máy không có Chromium.
+   - Chỗ: cong_cu/thu_ANHXEM1.js:470-494 (D1/D2) gọi `chromium.launch()` trần. Lỗi rơi vào `chay`, thành ✗, bài thoát 1.
+   - Chạy lại với `PLAYWRIGHT_BROWSERS_PATH=<thư mục rỗng>` thì ra `✗ do-that: bài chạy hết mục — Executable doesn't exist …`, tổng 115 đạt · 1 hỏng.
+   - Mọi bài Chromium khác đều in "CHƯA KIỂM" khi thiếu trình duyệt: DONHOP1 (dòng 14 và 361), DTDINH1:139-143, INCHU1, KHODONVI1, CHUONGKEO1, INTHU1.
+   - .github/workflows/cong.yml và tu_chay/ không cài trình duyệt (grep "playwright" ra rỗng). node_modules/playwright/package.json không có script cài trình duyệt. Vì vậy cổng PR trên GitHub gần như chắc sẽ ĐỎ ở npm test.
+   - Ở máy mây thì xanh vì có /opt/pw-browsers, nên `cong.js chay` chạy ở đây sẽ báo ĐẠT oan so với cổng thật.
+   - Khuôn: K6 (trái khuôn có sẵn của dự án) và K7 (giao nhận). NHẸ, nhưng chặn được Merge.
+   - Cách sửa: theo khuôn DTDINH1 — không mở được Chromium thì in "CHƯA KIỂM", không tính là phép.
+
+3. Nút "Xoá logo" đè lên nút "Tải ảnh về".
+   - Chỗ: InvoiceSettings.jsx:889, `<NutTaiAnh … nho />` đặt sát `.logo-preview`. `.logo-upload` (InvoiceSettings.jsx:1288) không có gap, và `.btn-remove-logo` nằm ở `right:-6px; top:-6px` (InvoiceSettings.jsx:1291).
+   - Đo bằng Chromium với CSS thật của InvoiceSettings, ở cả 390 và 1280 px: góc trái trên của nút "Tải ảnh về" thuộc `btn-remove-logo` (390 px: nút xoá x 241–259 / y 21–39; nút tải x 253–357 / y 25–69). Tệp đo: /tmp/claude-0/s/785004259663/scratchpad/v2/do_logo.js.
+   - Chạm góc nút Tải sẽ ra hỏi xoá logo; có `confirm()` chặn nên không mất dữ liệu.
+   - Khuôn: K5 (vùng chạm của luồng cũ bị luồng mới lấn) và K4. NHẸ.
+   - Cách sửa: `style={{ marginLeft: 10 }}` cho nút, hoặc thêm gap cho `.logo-upload`.
+
+4. Chú thích và hồ sơ sai hoặc cũ (K1, khoá TU-CHAY-6 "chú thích cũng là khẳng định"). NHẸ.
+   - cong_cu/thu_DONHOP1.js:336 vẫn ghi `.xem-anh-nen 9200`; số thật là 9995 (index.css:1069).
+   - cong_cu/thu_ANHXEM1.js:16 vẫn ghi "KHÔNG đo bằng trình duyệt thật … khoá bằng luật CSS", trong khi D1/D2 đã đo bằng Chromium.
+   - trang_thai.md còn ghi "56 đột biến · BẮT 56 … đối chứng XANH 121 · 0" và "56/56 BẮT". Thật là 58 đột biến (`--liet-ke | wc -l` = 58) và 122 ca (mình chạy: 122 · 0).
+   - Bảng đột biến trong trang_thai.md thiếu BV-AT-O-KHONG-GOI và VS-AT-O-RONG-QUA. Mục "Vòng sửa 1" không nhắc D2 / `.at-o` (commit efabb29c).
+   - trang_thai.md ghi "D1: DOM dựng TỪ cây component thật … logo trong `.logo-preview`". Riêng logo thì DOM là bản chép tay (thu_ANHXEM1.js:466), không dựng từ InvoiceSettings, và chỉ nạp các dòng CSS `.logo-preview` / `.logo-upload` (dòng 469).
+
+NGHI NGỜ:
+- Màn thấp thì hộp tràn trên và dưới. index.css:1074 đặt `max-height: 85vh` cho ảnh, không trừ phần tiêu đề và nút (~84 px), và `.xem-anh-nen` không có overflow:auto. Chromium 844×390 (điện thoại xoay ngang): nút ✕ top = −11, đáy nút "Tải ảnh về" = 401 > 390, với mọi tỉ lệ ảnh. Màn dọc 390×844, 375×667 và 390×600 thì vừa. Trên iPhone Safari, vh lớn hơn vùng thấy được (index.css:586 đã ghi chuyện này với 90dvh), nên ảnh hoá đơn dài có thể cắt ✕ / nút Tải. Theo đúng số phiếu ghi ("~85vh") nhưng nên dùng dvh và trừ phần đầu / chân. D1 chỉ kiểm trái / phải, không kiểm trên / dưới.
+- Hộp kế thừa cỡ chữ của khối cha (`.kho-nho` ở OAnhCoDinh, DanhSachMon nhóm), nên tiêu đề hộp nhỏ đi. Chỉ là hình thức, chưa đo.
+- Safari / iOS: tải bằng `<a download>` và hộp xem chưa ai đo (A7).
+
+NGHIỆM THU: 4/7 mục có bằng chứng · mục thiếu: A1, A6, A7
+- A1 THIẾU một nhánh: hộp ở hàng gói nạp / gift / quà đang tắt bị mờ và thanh dưới đè lên (lỗi 1). Phần còn lại có: X1a–f, X3a–i, X4a–g, D1 ×6 (390/1280 × hoá đơn / thẻ / logo).
+- A2 CÓ: O2 ×6 loại, O9, M1 ×6, M3, M6–M8, M11, M13–M14, M17, M19. Quà / nhóm / logo chỉ có ca dò mẫu nguồn N1 / N2.
+- A3 CÓ: O1–O8 ×6 loại.
+- A4 CÓ: O5–O6, M2, M4, M9, M12, M15–M16, M20, N2.
+- A5 CÓ: N5, N6, M10, M18. `git diff 76694d9^ HEAD -- server client/src/utils/api.js ban_mau_pos BanHangMoi.jsx` ra rỗng.
+- A6 THIẾU:
+  - Có: bài đỏ trên gốc (bang_chung_do.txt); đột biến 58 (mình chạy lại 4 đột biến vòng sửa: BẮT 4/4, đối chứng 122 · 0).
+  - Thiếu: trang_thai.md chưa ghi kết quả npm test / --day-du / cong.js chay. Thêm nữa, D1 đỏ cứng khi không có Chromium (lỗi 2), nên cổng GitHub dễ đỏ.
+- A7: thử tay của chủ quán, chưa làm (không tính là thiếu do máy).
+
+CHƯA SOÁT ĐƯỢC:
+- `--day-du` / so băm dist: không chạy được (`npx` bị người gác chặn). Chỉ xác nhận được:
+  - `git log -1 -- client/src` = `git log -1 -- client/dist` = efabb29c.
+  - dist/index.html trỏ index-Bc997imT.css / index-EQGGiS2t.js.
+  - CSS dist có `.xem-anh-nen .xem-anh-hop img{width:auto;height:auto…}`, `.at-o{…max-width:150px…}` và `z-index:9995`.
+- npm test và `cong.js chay`: không chạy lại, theo dặn.
+- Cổng GitHub Actions thật: chưa chạy. Kết luận "sẽ đỏ" ở lỗi 2 suy từ việc workflow và cong.js không cài trình duyệt, chưa thấy tận mắt.
+- Hộp xem trên Safari / iOS thật; trường hợp logo không phải data URL base64.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K4, nên thêm vào KHUON_LOI.md): đưa một lớp phủ `position:fixed` vào nhiều màn mà vẽ tại chỗ → rà mọi khối cha, không chỉ luật `<lớp> img`. Phải rà cả thuộc tính tạo lớp xếp chồng (stacking context) hoặc khối chứa: opacity < 1, transform, filter, backdrop-filter, z-index trên phần tử đã định vị. Grep cả style viết thẳng trong .jsx (`opacity: is_active ? 1 : 0.5`). Gọn nhất là dùng portal.
+- KHOÁ (K6): bài thử nào mở Chromium phải đi qua MỘT hàm dùng chung: thiếu trình duyệt → "CHƯA KIỂM", không đỏ (khuôn DTDINH1 / DONHOP1). Nên thêm phép tĩnh vào bộ kiểm: tệp `cong_cu/thu_*.js` có `chromium.launch` thì phải có chuỗi "CHƯA KIỂM".
+- K3: ca đo bố cục bằng Chromium phải đo đủ 4 cạnh (cả trên / dưới) và có một màn thấp (xoay ngang), không chỉ hai bề rộng.
+
+Trả lời từng mục soát:
+1. K3:
+   - Bài đỏ trên gốc kiểu sập (bang_chung_do.txt). Đỏ đúng hành vi có qua đột biến BV-ANH-THE-LA-LABEL (O1).
+   - D1 đỏ đúng lỗi cũ: BV-ANH-HOP-DE-CHA và VS-ANH-HOP-UU-TIEN-THAP → `{"w":84,"h":84}`. D2: BV-AT-O-KHONG-GOI → `{"chu":72}` (mình chạy lại, BẮT).
+   - D1 không dựng hàng opacity (lỗi 1), DOM logo chép tay (lỗi 4), không đo trên / dưới (nghi ngờ).
+   - X2b xanh oan với các hàng có opacity.
+2. K4:
+   - Grep mọi tệp .css (index, kho, inPhieuKho, banHang, manKhach, giaoHang) và các khối `<style>` (InvoiceSettings 743 / 1238, Settings 1946): không còn luật img / button / b nào ăn vào hộp, ngoài những luật đã bị (0,2,1) đè.
+   - transform khi :hover chỉ có ở .btn-primary / .stat-card / .product-card / .login-btn; không chỗ nào chứa hộp.
+   - backdrop-filter ở .modal-overlay; không chỗ nào chứa hộp.
+   - Lọt: opacity ở GoiNap:73, GiftCard:82, Settings:1585 (lỗi 1).
+3. K5: không luồng cũ nào bị chặn. Phím Esc chỉ có một chỗ nghe (XemAnh.jsx:26). Có đè vùng chạm ở logo (lỗi 3).
+4. K1: xem lỗi 4.
+5. Đường tiền: không đụng. Diff server rỗng; api.js và BanHangMoi không đổi.
+6. P1: dist build cùng commit src cuối (efabb29c).
+7. Nghiệm thu: xem dòng NGHIỆM THU ở trên.
+8. Đơn giản:
+   - Gốc của cả lỗi 1 lẫn lỗi vòng 1 là vẽ tại chỗ. `createPortal` ở XemAnh.jsx:54 gọn hơn việc đè độ ưu tiên + width/height/border ở index.css:1074.
+   - SanPham.jsx còn nút tải viết tay trùng NutTaiAnh (đã ghi Phát hiện).
+   - utils/anh.js:8 `khongDau` là bản bỏ dấu thứ 4 (đã ghi Phát hiện).
+   - XemAnh.jsx:31-35 gắn lại lắng nghe phím mỗi lần vẽ, vì `onDong` là hàm mới mỗi lần. Vô hại.
+```
+
+## Vòng sửa 2 (sau soát vòng 2 — mọi lỗi NHẸ, không tiền / bảo mật / ngoài Phạm vi)
+- Lỗi 1 (hàng đang tắt `opacity 0.5` làm mờ hộp, thanh dưới + chuông đè) và gốc của lỗi vòng 1: hộp vẽ thẳng vào `document.body` bằng
+  `createPortal` (components/XemAnh.jsx). Luật ảnh trong hộp về lại dạng gọn `.xem-anh-hop img` (bỏ độ ưu tiên (0,2,1) + width/height/border
+  của vòng sửa 1 — không còn khối cha nào chạm tới). Bấm trong hộp vẫn nổi bọt theo cây React: nền / hộp / ✕ / nút Tải đều chặn (X1c, X4g).
+  Bài thử: react-dom giả `createPortal` → nút '#cong' giữ chỗ trong cây + ghi đích; ca X6 (đích = document.body); mục D dời '#cong' ra cuối body;
+  ca D3 (hàng gift opacity 0.5 + `.bottom-nav` + `.chuong-noi` thật, 390 px): độ đục hộp = 1, tâm thanh dưới và tâm nút chuông thuộc hộp.
+- Lỗi 2: mục D không mở được Chromium → in `⚠ CHƯA KIỂM … KHÔNG tính là phép` (khuôn thu_DTDINH1). Chạy với PLAYWRIGHT_BROWSERS_PATH rỗng:
+  `⚠ CHƯA KIỂM: không khởi động được Chromium — mục D bị bỏ` · `116 đạt · 0 hỏng` (129 − 13 ca mục D).
+- Lỗi 3: InvoiceSettings `.logo-upload` thêm `gap: 12px` (nút Xoá logo nhô 6 px). Ca D4 (390 / 1280 px): bốn góc (lùi 4 px — nút bo 8 px) của
+  nút "Tải ảnh về" đều trúng nút đó. DOM chép theo khối `.logo-upload` (màn quá lớn để dựng), CSS thật (index.css + dòng `.logo-*` / `.btn-remove-logo`).
+- Nghi ngờ màn thấp: ảnh `max-height: min(85vh, calc(100dvh - 120px))` (dòng `85vh` trước làm dự phòng cho trình duyệt cũ). D1 thêm màn 844×390
+  và kiểm đủ bốn cạnh hộp (trên ≥ 0, dưới ≤ cao màn).
+- Lỗi 4: chú thích thu_DONHOP1 (9200 → 9995, vẽ vào body), đầu thu_ANHXEM1 (cách đo mục D, CHƯA KIỂM), trang_thai (số đột biến, bảng, D2 / `.at-o`,
+  logo là DOM chép tay).
+- Đỏ trên src TRƯỚC vòng sửa 2 (`dot_bien.py --cay-goc HEAD` khi HEAD = 90ab72d9): ✗ X6 · ✗ D1 [844×390] ×3 (`"tren":-11`) · ✗ D3 `{"mo":0.5,"nav":false,"chuong":false}` ·
+  ✗ D4 [390px] `[false,true,true,true]` → 123 đạt · 6 hỏng. Sau vá: 129 đạt · 0 hỏng.
+- Đột biến: bỏ BV-ANH-HOP-DE-CHA · VS-ANH-HOP-KHONG-DAT-CO · VS-ANH-HOP-UU-TIEN-THAP (luật (0,2,1) đã gỡ); thêm BV-CONG-TAI-CHO (→ D3) ·
+  BV-CONG-TAI-CHO-HD (cùng đột biến → D1 ảnh hoá đơn 84 px, đúng lỗi vòng 1) · VS-CONG-SAI-DICH (→ X6) · BV-HOP-THAP-85VH · VS-HOP-CHUA-IT (→ D1 844×390) ·
+  BV-LOGO-KHONG-GAP (→ D4); VS-ANH-TRAN-MAN / VS-ANH-HOP-MEO-TI-LE neo lại chuỗi mới → 61 đột biến · BẮT 61, đối chứng XANH 129 · 0.
+- Không làm: tiêu đề hộp kế thừa cỡ chữ khối cha (nghi ngờ hình thức) — nay hộp ở body nên tự hết.
