@@ -32,14 +32,20 @@ DOT_BIEN = [
   ('BV-6-tom-tat-bo-in-lai', [(T, "...(g.lenh.some((l) => l.in_lai) ? ['in lại'] : [])", '', 1)], r'✗ G1 '),
   # ── thành phần DaXong ──
   ('BV-7-dong-gop-luon-mo', [(DX, '{mo.has(g.khoa) && <table', '{<table', 1)], r'✗ V2 '),
+  ('VS-35-thu-hien-ma-don', [(DX, "{g.thu ? 'In thử' : g.code}", '{g.code}', 1)], r'✗ V6 '),
+  ('BV-36-bo-nhan-app', [(DX, "{g.app && <b style={{ color: '#7c3aed' }}>· App</b>}", '', 1)], r'✗ V6 '),
   ('VS-8-nut-xem-tat-ca-luon-hien', [(DX, '{nhom.length > SO_DON_HIEN && (', '{nhom.length > 0 && (', 1)], r'✗ V3 '),
   # ── danh sách máy chủ theo SỐ ĐƠN ──
   ('BV-9-danh-sach-theo-lenh', [(H, 'ORDER BY l.id DESC`, [CUA_SO_XONG, SO_DON_XONG]);', 'ORDER BY l.id DESC LIMIT 30`, [CUA_SO_XONG, SO_DON_XONG]);', 1)], r'✗ S1 '),
   ('VS-10-lenh-thu-chung-mot-khoa', [(H, 'CASE WHEN order_id = ${ID_THU} THEN -id ELSE order_id END AS k', 'order_id AS k', 1)], r'✗ S3 '),
   ('VS-11-cua-so-qua-hep', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 30;', 1)], r'✗ S4 '),
   ('VS-28-cua-so-qua-rong', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 1000;', 1)], r'✗ S5 '),
+  ('VS-34-cua-so-199', [(H, 'const CUA_SO_XONG = 200;', 'const CUA_SO_XONG = 199;', 1)], r'✗ S6 '),
   # ── học khổ: máy chủ ──
   ('VS-12-giao-cho-tram-khong-ho-tro', [(H, ' && (l !== HOC_KHO || hieu.includes(HOC_KHO))', '', 1)], r'✗ H5 '),
+  ('BV-32-ho-tro-ghi-chung-cau-chinh', [(H, "  await run('UPDATE pos_tram_in SET may = ?, bao_luc = ? WHERE id = 1', [JSON.stringify(trang), getNow()]);",
+    "  await run('UPDATE pos_tram_in SET may = ?, bao_luc = ?, ho_tro = ? WHERE id = 1', [JSON.stringify(trang), getNow(), JSON.stringify(hieu)]);", 1)], r'✗ H10 '),
+  ('VS-33-ho-tro-khong-kiem-mang', [(H, 'HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));', 'HO_TRO.filter((x) => !!hoTro && hoTro.includes(x));', 1)], r'✗ H9 '),
   ('VS-13-luu-ho-tro-khong-loc', [(H, 'const hieu = HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));', 'const hieu = HO_TRO;', 1)], r'✗ H0 '),
   ('BV-14-nut-khong-kiem-ho-tro', [(H, '  if (!(await tramHieu(loai))) return { loi: CHUA_HO_TRO };\n', '', 1)], r'✗ H0 '),
   ('BV-15-in-lai-khong-kiem-ho-tro', [(H, '  if (!(await tramHieu(l.loai))) return { loi: CHUA_HO_TRO };', '', 1)], r'✗ L2 '),

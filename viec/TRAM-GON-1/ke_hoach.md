@@ -25,7 +25,7 @@ Chọn A: nhiều hơn một tệp nhưng thử được ở Node (cổng GitHub
 
 - Gom: lệnh đơn thật theo `order_id`; lệnh `nguon === 'thu'` (In thử, Học khổ) gom theo LƯỢT = các lệnh thử liền nhau trong danh sách (id giảm dần)
   không xen lệnh đơn thật. Thứ tự dòng = lệnh mới nhất của nhóm.
-- Tóm tắt: theo thứ tự bill · tem · pha chế · học khổ; số tờ n = tổng (bill: so_lien, khác: 1); n > 1 → "×n"; có in_lai → "· in lại".
+- Tóm tắt: theo thứ tự bill · tem · pha chế · học khổ; n = số LỆNH của loại đó (vòng sửa 1 — một đơn vị cho mọi loại; liên / ly xem ở hàng chi tiết); n > 1 → "×n"; có in_lai → "· in lại".
 - Trạng thái gộp: mọi lệnh `da_in` / `in_tay` → "✓ Đã in" xanh; còn lại (bo, …) → vàng "⚠ có tờ bị bỏ".
 - Giờ + người của lệnh MỚI nhất (id lớn nhất) — cùng cách `dong` lấy giờ.
 - `SO_DON_HIEN = 5` (client/src/utils/tramIn.js, DaXong dùng). Còn hơn → nút "Xem tất cả (n đơn)" / "Thu gọn". Bấm dòng → ▾ + bảng `dong(l)` (có In lại), bấm lại thu; mặc định thu.
