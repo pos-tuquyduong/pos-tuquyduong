@@ -28,3 +28,47 @@
   và đổi nhãn ở việc sau (file ngoài Phạm vi).
 - `server/utils/hangDoiIn.js:146` gửi mọi khoá `store_%` cho trạm in → khoá mới (Zalo / email / link / cờ web) cũng tới trạm; đều là thông tin công khai của quán.
 - Menu chính (`Layout.jsx`) đổi màn không hỏi khi còn thay đổi chưa lưu (cả trước việc này) — chỉ nút ←, tab Kho, thẻ Cài đặt, đóng trang hỏi.
+
+## Chỗ vá → đột biến (dot_bien.py — 41 đột biến)
+
+Lệnh: `python3 viec/QUAN-TT-1/dot_bien.py` (đối chứng: bản sao chưa đột biến xanh cả 3 bài; mỗi đột biến chạy được từng tên).
+Kết quả ở HEAD a8c27868: **TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+
+| Chỗ vá | Đột biến |
+|---|---|
+| server/utils/thongTinQuan.js — kiểm email (A1) | BV-QUANTT1-EMAIL · VS-QUANTT1-EMAIL-BO-TRAN |
+| server/utils/thongTinQuan.js — trần độ dài có tên (A1) | BV-QUANTT1-TRAN · VS-QUANTT1-TRAN-LECH-MOT |
+| server/utils/thongTinQuan.js — chuanBanDo (A1, link Google Maps) | BV-QUANTT1-BAN-DO · VS-QUANTT1-BAN-DO-HTTP · VS-QUANTT1-BAN-DO-DUOI · VS-QUANTT1-BAN-DO-MAPSX · VS-QUANTT1-BAN-DO-USER |
+| server/utils/thongTinQuan.js — cờ store_web_an_* hợp lệ (A2) | BV-QUANTT1-CO-WEB · VS-QUANTT1-CO-WEB-TRUONG-LA |
+| server/routes/settings.js — gọi kiemCaiDat + ghi bản đã chuẩn (A1) | BV-QUANTT1-GOI-KIEM · BV-QUANTT1-SACH |
+| server/utils/thongTinQuan.js — choWeb ẩn theo tích (A2) | BV-QUANTT1-AN-WEB · VS-QUANTT1-AN-WEB-MAC-DINH |
+| server/utils/thongTinQuan.js — KHOA_QUAN một nguồn, có ban_do (A4) | BV-QUANTT1-KHOA-BAN-DO |
+| server/routes/kh/index.js — /quan dùng choWeb (A2, A4) | VS-QUANTT1-QUAN-ROUTE |
+| server/routes/settings.js — null xoá chữ riêng, chỉ 2 khoá (A3) | BV-QUANTT1-XOA-NULL · VS-QUANTT1-XOA-MOI-NULL |
+| client/src/utils/thongTinQuan.js — tích hoá đơn = cờ bill (A2) | VS-QUANTT1-HD-CO-TEN · VS-QUANTT1-HD-CO-THU-HAI |
+| client/src/utils/thongTinQuan.js — chuRiengHoaDon theo docChu (A3) | BV-QUANTT1-CHU-RIENG-DOCCHU · VS-QUANTT1-CHU-RIENG-THO |
+| client/src/utils/thongTinQuan.js — napQuan đọc tích web (A2) | VS-QUANTT1-WEB-DAO |
+| client/src/utils/chuaLuu.js — coThayDoi chưa có gốc (A5) | BV-QUANTT1-COTHAYDOI-GOC |
+| client/src/pages/Kho/ThongTinKhach.jsx — thu gọn hỏi (A5) | BV-QUANTT1-THU-GON · VS-QUANTT1-THU-GON-KHONG-DONG |
+| client/src/components/ThongTinMon.jsx — form ghi sổ chưa lưu, gốc sau Lưu (A5) | BV-QUANTT1-FORM-SO · VS-QUANTT1-FORM-GOC-SAU-LUU |
+| client/src/components/HopChuaLuu.jsx — beforeunload (A5 rời trang) | BV-QUANTT1-BEFOREUNLOAD |
+| client/src/pages/Kho/SanPham.jsx — nút lui món đọc sổ (A5 chuyển món) | BV-QUANTT1-LUI-MON |
+| client/src/components/NutLui.jsx — nút ← hỏi (A5 rời trang) | BV-QUANTT1-NUTLUI · VS-QUANTT1-NUTLUI-DI-LUON |
+| client/src/pages/Settings.jsx — đổi thẻ hỏi bằng HopHoi (A5 hộp mới) | BV-QUANTT1-DOI-THE |
+| client/src/pages/Settings.jsx — hộp nằm ở thẻ Giờ mở cửa (A1) | BV-QUANTT1-HOP-O-WEB-CAI-DAT |
+| client/src/pages/CaiDat/ThongTinQuan.jsx — tên luôn in, nút "Dùng theo", sổ chưa lưu (A1–A3, A5) | BV-QUANTT1-TEN-LUON-IN · VS-QUANTT1-DUNG-THEO-RONG · BV-QUANTT1-SO-THONG-TIN-QUAN |
+| HOP_DONG_API_KH.md — v45 (A4) | BV-QUANTT1-HD-MAY-DOC · BV-QUANTT1-HD-PHIEN-BAN · BV-QUANTT1-HD-GHI-CHU |
+
+Đủ 41 tên: BV-QUANTT1-EMAIL, VS-QUANTT1-EMAIL-BO-TRAN, BV-QUANTT1-TRAN, VS-QUANTT1-TRAN-LECH-MOT, BV-QUANTT1-BAN-DO, VS-QUANTT1-BAN-DO-HTTP,
+VS-QUANTT1-BAN-DO-DUOI, VS-QUANTT1-BAN-DO-MAPSX, VS-QUANTT1-BAN-DO-USER, BV-QUANTT1-CO-WEB, VS-QUANTT1-CO-WEB-TRUONG-LA, BV-QUANTT1-GOI-KIEM,
+BV-QUANTT1-SACH, BV-QUANTT1-AN-WEB, VS-QUANTT1-AN-WEB-MAC-DINH, BV-QUANTT1-KHOA-BAN-DO, VS-QUANTT1-QUAN-ROUTE, BV-QUANTT1-XOA-NULL,
+VS-QUANTT1-XOA-MOI-NULL, VS-QUANTT1-HD-CO-TEN, VS-QUANTT1-HD-CO-THU-HAI, BV-QUANTT1-CHU-RIENG-DOCCHU, VS-QUANTT1-CHU-RIENG-THO, VS-QUANTT1-WEB-DAO,
+BV-QUANTT1-COTHAYDOI-GOC, BV-QUANTT1-THU-GON, VS-QUANTT1-THU-GON-KHONG-DONG, BV-QUANTT1-FORM-SO, VS-QUANTT1-FORM-GOC-SAU-LUU, BV-QUANTT1-BEFOREUNLOAD,
+BV-QUANTT1-LUI-MON, BV-QUANTT1-NUTLUI, VS-QUANTT1-NUTLUI-DI-LUON, BV-QUANTT1-DOI-THE, BV-QUANTT1-TEN-LUON-IN, VS-QUANTT1-DUNG-THEO-RONG,
+BV-QUANTT1-SO-THONG-TIN-QUAN, BV-QUANTT1-HOP-O-WEB-CAI-DAT, BV-QUANTT1-HD-MAY-DOC, BV-QUANTT1-HD-PHIEN-BAN, BV-QUANTT1-HD-GHI-CHU.
+
+## Kiểm (bước 6)
+
+- `npm test -- --day-du` ở 0390e726: PASS 209 · FAIL 1 — `✗ cong_cu/thu_BAO1b.js C5 Settings.doiThe hỏi lại khi coChuaLuu()`: bài cũ khoá
+  `window.confirm`, phiếu A5 đổi sang hộp HopHoi → bài SỬA theo LUAT §6.8 (ccf10348): đỏ trên gốc (128/1), xanh trên code mới (129/0),
+  thêm `SỐ CA` + bằng chứng (81ec6611). Không nới bài: ca mới đòi đúng `setHoiThe(hoiBo(` sau `coChuaLuu()` + `<HopHoi hoi={hoiThe}`.
