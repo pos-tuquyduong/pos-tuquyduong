@@ -103,3 +103,10 @@ SỐ CA cong_cu/thu_TBXEP1.js: 91
   `node cong_cu/thu_TBXEP1.js` (bài SỬA G17 — viên đi qua moTheHoi; LUAT §6.8: hành vi bấm viên đổi theo phiếu A5) trên code trước vá vòng 3:
     90 đạt · 1 hỏng (✗ G17 dây nối viên Bán hàng … bấm viên → moThe …)
   Sau vá (cd479eaf … 44c705c3): thu_QUANTT1 148 đạt · 0 hỏng · thu_BAO1b 129 đạt · 0 hỏng · thu_TBXEP1 91 đạt · 0 hỏng.
+
+== CHẠY LẠI CÂY GỐC ad36e89 sau vòng sửa 3 (`python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89`, bài thử của HEAD, BAI_DOI 5 bài):
+   cong_cu/thu_QUANTT1.js: thoát 1 — TỔNG: 26 đạt · 73 hỏng
+   cong_cu/thu_HOPDONG_KH.js: thoát 1 — 186 đạt · 1 hỏng
+   cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng
+   cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng
+   cong_cu/thu_TBXEP1.js: thoát 1 — 90 đạt · 1 hỏng (✗ G17 … bấm viên → moThe … — gốc gọi moThe trực tiếp)
