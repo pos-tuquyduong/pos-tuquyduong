@@ -57,6 +57,11 @@ function tsplTem(anh) {
   ]);
 }
 const tsplLenh = (dsAnh) => Buffer.concat(dsAnh.map(tsplTem));
+/**
+ * TRAM-GON-1 — "Học lại khổ tem": đặt khổ đang cài (SIZE / GAP, mm) rồi GAPDETECT — máy kéo giấy qua cảm biến khe, tự đo chiều dài tem và khe
+ * (TSPL/TSPL2 Programming Manual của TSC, lệnh GAPDETECT [x, y]: bỏ x, y thì máy tự đo; Xprinter Q361U dùng bộ lệnh TSPL). Không CLS / PRINT.
+ */
+const tsplHocKho = (kho) => Buffer.from(`SIZE ${kho.rong} mm,${kho.cao} mm\r\nGAP ${kho.khe} mm,0 mm\r\nGAPDETECT\r\n`, 'ascii');
 const TSPL_HOI = Buffer.from([0x1b, 0x21, 0x3f]);              // ESC !?
 function tsplTrangThai(b) {
   if (!b || b.length < 1) return 'mat_ket_noi';
@@ -98,5 +103,5 @@ async function gui(may, ip, dsAnh, cong = CONG) {
   return (await noi(ip, du, 0, cong)) !== null;
 }
 
-module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplTrangThai, TSPL_HOI,
+module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplHocKho, tsplTrangThai, TSPL_HOI,
   hoiTrangThai, gui, noi };

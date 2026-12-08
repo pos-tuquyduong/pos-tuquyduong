@@ -20,6 +20,7 @@ import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
+import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
@@ -186,7 +187,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
-  const lui = () => (coDoi
+  const lui = () => ((coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
     ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
     : dong());
 

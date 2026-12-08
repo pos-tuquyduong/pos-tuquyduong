@@ -7,6 +7,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { hoiTruoc, diHoacHoi } from '../utils/chuaLuu';
 import { Bell, WifiOff } from 'lucide-react';
 import {
   dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, laManBanHang, chonVien, coChoVien, ganDauVien, bamChuongDangHien, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
@@ -14,6 +15,9 @@ import {
 import { docViTri, taoKeo, kieuNut } from './chuongKeo.js';
 
 const BIEU_TUONG = { app: '🔔', ship: '🛵', viec: '✅', duyet: '🟠' };
+
+/** QUAN-TT-1: bấm thẻ / viên có chỗ mở mà còn thay đổi chưa lưu → hỏi TRƯỚC cả bỏ thẻ lẫn đi ([Ở lại] giữ thẻ); thẻ không chỗ mở → chỉ bỏ thẻ, không hỏi. */
+const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));
 
 function HopGiua() {
   const ds = useSyncExternalStore(dangKy, laySnapshot, laySnapshot);
@@ -37,11 +41,11 @@ function HopGiua() {
 }
 
 function TheGoc() {
-  const navigate = useNavigate();
+  const navigate = useNavigate();   // hỏi trước khi đi: moTheHoi
   const { pathname } = useLocation();
   const the = useSyncExternalStore(dangKy, layThe, layThe);
   const { hien, them } = theHien(the);
-  const mo = (t) => moThe(t, navigate);
+  const mo = (t) => moTheHoi(t, navigate);
   return the.length && !laManBanHang(pathname) ? (   // Bán hàng: không thẻ nổi — thông báo vào viên ở thanh tiêu đề (VienBanHang)
     <div className="thong-bao-khung">
       {hien.map((t) => (
@@ -63,7 +67,7 @@ export default function ThongBao() {
 export function Vien({ the, them, dieuHuong, moChuong }) {
   return the ? (
     <span className={`vien-tb vien-tb-${the.loai}`} role="status">
-      <button type="button" className="vien-chu" title={the.tieuDe} onClick={() => moThe(the, dieuHuong)}>{BIEU_TUONG[the.loai]} <span>{the.tieuDe}</span></button>
+      <button type="button" className="vien-chu" title={the.tieuDe} onClick={() => moTheHoi(the, dieuHuong)}>{BIEU_TUONG[the.loai]} <span>{the.tieuDe}</span></button>
       {them > 0 && <button type="button" className="vien-so" aria-label={`Còn ${them} thông báo khác — mở sổ hôm nay`} onClick={moChuong}>+{them}</button>}
       <button type="button" className="vien-dong" aria-label="Ẩn thẻ" onClick={() => boThe(the.id)}>×</button>
     </span>
@@ -75,7 +79,7 @@ const moSoChuong = () => bamChuongDangHien(document.querySelectorAll('.chuong-nu
 /** Gắn viên vào hàng tiêu đề của Bán hàng (`.bh-hang-quan`, do BanHangMoi.jsx vẽ — ngoài Phạm vi nên không sửa file đó): portal vào đúng hàng, CSS xếp chỗ bằng `order`;
  *  hàng có viên mang `data-co-vien` để điện thoại nhường chỗ chữ tiêu đề. Chỉ Layout gắn khi đang ở Bán hàng. */
 export function VienBanHang() {
-  const navigate = useNavigate();
+  const navigate = useNavigate();   // hỏi trước khi đi: Vien → moTheHoi
   const the = useSyncExternalStore(dangKy, layThe, layThe);
   const [hang, setHang] = useState(null);
   useEffect(() => {
@@ -126,7 +130,7 @@ export function DaiMang() {
 /** 🔔: số = thông báo hôm nay chưa xem; bấm mở danh sách (cả cái đã tự ẩn), bấm một dòng → mở đúng chỗ. Đóng danh sách = đã xem hết.
  *  keoDuoc (CHUONG-KEO-1, chỉ nút nổi điện thoại): chạm giữ rồi kéo, thả hít mép, nhớ chỗ trên máy; chạm nhẹ vẫn mở sổ (chuongKeo.js). */
 export function NutChuong({ lop = '', moBanDau = false, keoDuoc = false }) {
-  const navigate = useNavigate();
+  const navigate = hoiTruoc(useNavigate());   // QUAN-TT-1: còn thay đổi chưa lưu → hộp hỏi chung của Layout
   const [mo, setMo] = useState(moBanDau);
   const [vt, setVt] = useState(() => (keoDuoc ? docViTri() : null));
   const [dangKeo, setDangKeo] = useState(null);

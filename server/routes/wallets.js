@@ -9,6 +9,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, quaKhiTru } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { motLan } = require('../utils/chongTrung');   // CHONG-TRUNG-1: mã lượt bấm — bấm lại không ghi hai lần
 
 const router = express.Router();
 
@@ -210,11 +211,13 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
       return res.status(400).json({ error: 'Số tiền không hợp lệ' });
     }
 
-    const kq = await trongGiaoDich((tx) => ghiVi(tx, { phone: normalizedPhone, ten: customer_name || null, loai: 'topup',
-      soTien: topupAmount, cachTra: payment_method || 'cash', ghiChu: notes || null, nguoi: req.user.username,
-      cot: 'total_topup', soCot: topupAmount }));
-
-    res.json({ success: true, balance: kq.sau, amount: topupAmount });
+    const nguoi = req.user.username;
+    const ghi = { phone: normalizedPhone, ten: customer_name || null, soTien: topupAmount, cachTra: payment_method || 'cash', ghiChu: notes || null };
+    const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/topup', nguoi, than: ghi }, async (tx) => {
+      const r = await ghiVi(tx, { ...ghi, loai: 'topup', nguoi, cot: 'total_topup', soCot: topupAmount });
+      return { status: 200, body: { success: true, balance: r.sau, amount: topupAmount } };
+    });
+    res.status(kq.status).json(kq.body);
   } catch (err) {
     loiGhi(res, err);
   }
@@ -246,17 +249,17 @@ router.post("/adjust", authenticate, checkPermission("adjust_balance"), async (r
     const pin = await kiemPinChuQuan(req.body?.pin);
     if (pin.loi) return res.status(pin.loi[0]).json({ code: pin.loi[1], error: pin.loi[2] });
 
-    const kq = await trongGiaoDich(async (tx) => {
-      const r = await ghiVi(tx, { phone: normalizedPhone, ten: customer_name || null, loai: 'adjust', soTien: adjustAmount,
-        ghiChu: reason, nguoi: req.user.username, cot: adjustAmount > 0 ? 'total_topup' : 'total_spent',
+    const nguoi = req.user.username;
+    const ghi = { phone: normalizedPhone, ten: customer_name || null, soTien: adjustAmount, ghiChu: reason };
+    const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/adjust', nguoi, than: ghi }, async (tx) => {
+      const r = await ghiVi(tx, { ...ghi, loai: 'adjust', nguoi, cot: adjustAmount > 0 ? 'total_topup' : 'total_spent',
         soCot: Math.abs(adjustAmount), khongAm: adjustAmount < 0 });   // P3: điều chỉnh CỘNG không bị phần đang giữ chặn
-      return r.thieu ? { ...r, huy: true } : r;
+      if (r.thieu) {
+        return { huy: true, status: 400, body: { error: `Không thể giảm. Số dư khả dụng: ${r.khaDung.toLocaleString()}đ`, code: 'SO_DU_KHONG_DU' } };
+      }
+      return { status: 200, body: { success: true, balance: r.sau, adjusted: adjustAmount } };
     });
-    if (kq.thieu) {
-      return res.status(400).json({ error: `Không thể giảm. Số dư khả dụng: ${kq.khaDung.toLocaleString()}đ`, code: 'SO_DU_KHONG_DU' });
-    }
-
-    res.json({ success: true, balance: kq.sau, adjusted: adjustAmount });
+    res.status(kq.status).json(kq.body);
   } catch (err) {
     loiGhi(res, err);
   }

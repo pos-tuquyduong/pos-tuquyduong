@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ClipboardCheck, Info, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { diHoacHoi } from '../utils/chuaLuu';
 import { viecApi } from '../utils/api';
 import { keuViec } from './DonAppNoi';
 
@@ -65,7 +66,7 @@ export function DaiViec({ viec }) {
   return (
     <div role="status" className="dai-viec">
       {viec.moi > 0 && (
-        <button type="button" className="dai-viec-cho" onClick={() => { viec.xemMoi(); navigate('/viec'); }}>
+        <button type="button" className="dai-viec-cho" onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}>   {/* QUAN-TT-1: hỏi TRƯỚC cả "đã xem" lẫn đi — [Ở lại] giữ dải */}
           <ClipboardCheck size={18} /> Cần duyệt: {viec.moi} yêu cầu mới — bấm để xem
         </button>
       )}

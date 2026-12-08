@@ -10,7 +10,8 @@ const router = express.Router();
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { query, queryOne } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
-const { ghiVi, loiGhi, trongGiaoDich } = require('./wallets');
+const { ghiVi, loiGhi } = require('./wallets');
+const { motLan } = require('../utils/chongTrung');   // CHONG-TRUNG-1: mã lượt bấm — bấm lại không đền hai lần
 const { tienDaTraTheoDong } = require('../utils/tienDaTra');
 const { laDonNap } = require('../utils/viKhach');   // QUAY-UI-1 D: MỘT vị từ "đơn nạp" (cùng dải product_id với NAP-1)
 const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (3)): đền vào tài khoản trừ điểm như duyệt hoàn
@@ -176,7 +177,8 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
     // cộng dồn ≤ tổng số đã trả các dòng (P26c Q2; món lấy từ gói giá 0 → không đền tiền). P26c Q3: "Hoàn tiền" phải > 0;
     // H3: chỉ đơn đã thu đủ. Đọc + ghi ví + sổ + log trong CÙNG một giao dịch ghi.
     const loi = (status, error, code) => ({ huy: true, status, body: { error, code } });
-    const kq = await trongGiaoDich(async (tx) => {
+    const than = { order_id, product_code, soLuong, reason, reason_note: reason_note || null, action, soGui };
+    const kq = await motLan({ ma: req.body.ma_gui, duong: 'damages', nguoi: req.user.username, than }, async (tx) => {
       const order = await tx.queryOne(`SELECT * FROM pos_orders WHERE id = ?`, [order_id]);
       if (!order) return loi(404, 'Không tìm thấy đơn hàng');
       // QUAY-UI-1 D: đơn có dòng nạp (product_id ≤ ID_NAP_TU) không xử lý sự cố — MỌI hành động (kể cả "chỉ ghi nhận" / hoàn kho)
@@ -225,17 +227,10 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
           nguoi: req.user.display_name || req.user.username });
         await truDiemHoan(tx, order, req.user.username, getNow(), `Đền bù đơn ${order.code}`);
       }
-      return { finalRefund };
+      return { status: 200, body: { success: true,
+        message: action === 'refund' ? `Đã hoàn ${finalRefund.toLocaleString()}đ vào số dư khách` : 'Đã ghi nhận sự cố' } };
     });
-    if (kq.huy) return res.status(kq.status).json(kq.body);
-    const { finalRefund } = kq;
-
-    res.json({ 
-      success: true, 
-      message: action === 'refund' 
-        ? `Đã hoàn ${finalRefund.toLocaleString()}đ vào số dư khách`
-        : 'Đã ghi nhận sự cố'
-    });
+    res.status(kq.status).json(kq.body);
   } catch (err) {
     loiGhi(res, err);
   }

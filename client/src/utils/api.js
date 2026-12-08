@@ -85,7 +85,7 @@ const MA_GUI_LAI = ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'];      // lỗi mạng: GET
 const MA_GUI_LAI_CO_MA = ['DANG_XU_LY', 'KHO_BAN'];         // thêm cho lời gọi mang mã lượt bấm (máy chủ chưa ghi / trả đúng bản đã ghi)
 const loiMatKetNoi = () => Object.assign(new Error(LOI_MAT_KET_NOI), { status: 0, code: 'MAT_KET_NOI' });
 // GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo đặt ở LOI_QUA_HAN ngay dưới.
-// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (nạp ví không có mã chống trùng — việc CHONG-TRUNG-1)
+// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (lời ghi tiền qua ghiTien mang mã lượt bấm từ CHONG-TRUNG-1)
 // → KHÔNG mời "thử lại", nói rõ chưa biết đã ghi. GET quá hạn giữ lời cũ.
 const LOI_QUA_HAN = { doc: 'Máy chủ trả lời quá lâu — thử lại sau', ghi: 'Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại' };
 const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';
@@ -138,6 +138,17 @@ function buildApiError(response, data) {
   err.ly_do = data && data.ly_do;
   return err;
 }
+
+// ── CHONG-TRUNG-1: mã lượt bấm cho lời GHI TIỀN (nạp / điều chỉnh ví, đền bù) — máy chủ server/utils/chongTrung.js ──
+// Mã giữ theo "vân tay" thao tác (đường + thân, BỎ pin) trong sessionStorage — còn sau F5 cùng tab, không lưu PIN. Thành công → bỏ mã, lần bấm sau mã MỚI.
+// Lần gửi ĐẦU của mã bị từ chối 4xx (máy chủ báo rõ chưa ghi) → bỏ mã. Mất mạng / quá hạn / 5xx (chưa biết đã ghi chưa) → GIỮ mã, đánh dấu `chuaRo`:
+// từ đó lỗi 4xx của lần bấm LẠI (PIN sai, KHO_BAN, hết phiên) chỉ nói về lần này, không nói gì về lần trước → vẫn GIỮ (soát lần 1, khuôn donApp.js khoa_gui);
+// chỉ bỏ khi thành công hoặc 409 KHOA_GUI_DA_DUNG. KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
+const KHOA_MA_GHI = 'pos_ma_ghi_tien';
+const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' ? undefined : v));
+const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
+const luuMaGhi = (ds) => { try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); } catch { /* không lưu được: mã chỉ sống trong lần bấm này */ } };
+const maGhiMoi = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);   // như pages/Kho/chung.js maGuiMoi
 
 const HAN_TAI_BYTE_MS = 10000;   // AM-THANH-1: tải byte tiếng báo quá hạn này thì bỏ (mạng treo)
 
@@ -256,6 +267,24 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
+  /** CHONG-TRUNG-1: POST ghi tiền kèm `ma_gui` — bấm lại cùng thao tác sau mất mạng gửi ĐÚNG mã cũ (máy chủ trả kết quả lần đầu, không ghi thêm). */
+  async ghiTien(endpoint, data) {
+    const vt = vanTay(endpoint, data);
+    const cu = docMaGhi()[vt];
+    const ma = cu?.ma || maGhiMoi();
+    const dat = (moi) => { const { [vt]: _, ...con } = docMaGhi(); luuMaGhi(moi ? { ...con, [vt]: moi } : con); };
+    dat({ ma, chuaRo: true });   // đang gửi = chưa rõ (tab đóng / F5 giữa chừng); lỗi bên dưới xét theo trạng thái TRƯỚC lần gửi này (cu)
+    try {
+      const kq = await this.post(endpoint, { ...data, ma_gui: ma });
+      dat(null);
+      return kq;
+    } catch (err) {
+      const ro = err.code === 'KHOA_GUI_DA_DUNG' || (!cu?.chuaRo && err.status >= 400 && err.status < 500);
+      dat(ro ? null : { ma, chuaRo: true });
+      throw err;
+    }
+  }
+
   /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). HAN-CHO-1: không truyền = HAN_QUAY.DAI_MS (syncApi.import). */
   async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
@@ -339,13 +368,20 @@ export const walletsApi = {
     return api.get(`/wallets${query ? '?' + query : ''}`);
   },
   get: (phone) => api.get(`/wallets/${phone}`),
-  topup: (data) => api.post('/wallets/topup', data),
-  adjust: (data) => api.post('/wallets/adjust', data),
+  topup: (data) => api.ghiTien('/wallets/topup', data),   // CHONG-TRUNG-1: mã lượt bấm
+  adjust: (data) => api.ghiTien('/wallets/adjust', data),
   transactions: (phone, params = {}) => {
     const query = new URLSearchParams(params).toString();
     return api.get(`/wallets/${phone}/transactions${query ? '?' + query : ''}`);
   }
 };
+
+// CHONG-TRUNG-1 Câu 4 (chủ quán chọn B, 08.12): máy chủ trả `trung` = lệnh ĐÃ ghi từ lần bấm trước, không ghi thêm; ghiTien đã BỎ mã (200) → lần bấm sau
+// là lệnh MỚI. Màn hiện câu VÀNG này thay cho "Đã …" và để hộp mở. Số dư đọc LẠI lúc này (số trong câu trả lần đầu có thể đã cũ); đọc hỏng → bỏ vế số dư.
+export async function cauDaGhi(phone, cauThem) {
+  const soDu = phone ? await walletsApi.get(phone).then((w) => w.balance, () => null) : null;
+  return `Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.${soDu == null ? '' : ` Số dư: ${Number(soDu).toLocaleString()}đ.`} ${cauThem}`;
+}
 
 // Registrations API — GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ; chỉ còn "Thêm khách" ở màn Khách hàng (máy chủ tạo khách thật trong POS)
 export const registrationsApi = {

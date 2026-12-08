@@ -45,6 +45,7 @@ const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY'
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
+const thongTinQuan = require('../../utils/thongTinQuan');   // QUAN-TT-1: danh sách ô quán (KHOA_QUAN) + tích hiện web — MỘT nguồn
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -200,15 +201,12 @@ async function dsNhomAnh() {
   return ds.map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
 }
 
-// ANH-APP-1: thông tin quán (khoá store_* — chưa có ô sửa trên màn POS; chữ ở In bill & tem là bản riêng của tờ in). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
-const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone' };
+// ANH-APP-1 · QUAN-TT-1: thông tin quán (Cài đặt › Thông tin quán). Không token; chung trần lượt / IP với /menu. Trường lấy từ KHOA_QUAN
+// (utils/thongTinQuan.js — thêm ô ở đó là App tự có); trống hoặc chủ quán bỏ tích "Hiện trên web" → null.
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const khoa = Object.values(KHOA_QUAN);   // MỘT nguồn danh sách khoá (thêm Zalo / email ở việc sau chỉ sửa KHOA_QUAN)
-    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${khoa.map(() => '?').join(', ')})`, khoa))
-      .map((r) => [r.key, String(r.value ?? '').trim() || null]));
-    res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
+    res.json({ success: true, ...(await thongTinQuan.choWeb(query)) });
   } catch (err) {
     loiMayChu(res, err, 'kh quan');
   }
