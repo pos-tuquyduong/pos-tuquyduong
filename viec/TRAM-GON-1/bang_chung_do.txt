@@ -59,7 +59,7 @@ Trên code ĐÃ VÁ (HEAD sau vòng sửa 1): 37 đạt · 0 hỏng · Chromium 
 (sau vòng sửa 1: 37 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 2)
 
 thu_TRAMMAC1.js vòng sửa 1: chỉ đổi TÊN ca C4 (phép kiểm giữ nguyên === 12). Trên gốc vẫn ✗ C4 — 11 · 63 đạt · 1 hỏng; trên code đã vá 64 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_TRAMMAC1.js: 64
+SỐ CA cong_cu/thu_TRAMMAC1.js: 53
 
 == Vòng sửa 2 (sau /ra-soat lần 2): thu_TRAMGON1.js thêm V6, H9, H10, S6 ==
 Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
@@ -82,3 +82,7 @@ Trên cây gốc 54fc385 (bản bài vòng 4, đo lại): đoạn H sập ở H9
   tính một hỏng).
 Trên code ĐÃ VÁ (HEAD sau vòng sửa 4): 42 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
 SỐ CA cong_cu/thu_TRAMGON1.js: 42
+
+== Chat POS bàn 49 (08.12 15:25) — số ca thu_TRAMMAC1 ở cổng GitHub ==
+Cổng cong-chay trên GitHub KHÔNG có /opt/pw-browsers/chromium → nhóm E (11 ca giao diện) in "CHƯA KIỂM [E]" và bỏ qua → 53 ca (2 lần chạy, đều 53;
+cùng số TRAM-MAC-1 đã ghi). Máy có Chromium: 64 đạt · 0 hỏng (chat chạy lại 3 lần trên head b5942e66, đều 64). Dòng SỐ CA ghi theo cổng GitHub = 53.
