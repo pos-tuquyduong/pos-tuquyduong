@@ -605,3 +605,17 @@ BỎ (2):
 2. Đối chứng đột biến đỏ oan khi thêm thu_TBXEP1 vào bộ chạy (G16 đọc kiem_tra_truoc_khi_giao.js ngoài bản chép) — sửa dot_bien.py chép thêm file; khung
    đột biến là của riêng việc này, khung tu_chay đang đóng băng.
 Dọn: không đề xuất xoá lời dặn nào (phép mới chỉ phủ bài thử, lời dặn K3 về "phép chết im lặng" vẫn cần cho chỗ khác).
+
+## Cổng (bước 11.4)
+
+`node tu_chay/cong.js chay . ad36e898^ HEAD viec/QUAN-TT-1` ở HEAD 5ddd666b, cây sạch:
+· CẢNH BÁO A16: `cong_cu/thu_QUANTT1.js` chạy trên gốc in 99 ca ≠ 148 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+(Cảnh báo A16 đúng trường hợp "dừng sớm trên gốc": trên ad36e89 chưa có utils/chuaLuu.js, utils/thongTinQuan.js, CaiDat/ThongTinQuan.jsx → các khối [E]–[G]
+dựng màn ném lỗi, mỗi khối tính 1 ca "bài chạy hết mục" — ghi ở bang_chung_do.txt.)
+
+GIT (git log --oneline -2 trước commit ghi dòng này):
+5ddd666b QUAN-TT-1: trang_thai — soát vòng 4 nguyên văn, vòng sửa 4 (chat soát thay), soát bảo mật ĐẠT, báo cáo 7 mục, bài học
+f6532fa1 QUAN-TT-1: bằng chứng vòng sửa 4 (VIEN-AN LẠC → BẮT, cây gốc 5 bài, phép mới)
+
+HEAD ĐÃ KIỂM: 5ddd666b
