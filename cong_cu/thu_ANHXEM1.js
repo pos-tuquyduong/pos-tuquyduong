@@ -13,7 +13,10 @@
  *   utils/api · AuthContext · thongBaoKho · vài khung trang (LoiO, ThanhLuu, HoiPin…) là bản giả ghi lại lời gọi. document / URL / phím giả.
  *   Settings.jsx (quà, ~2000 dòng), DanhSachMon.jsx (nhóm), InvoiceSettings.jsx (logo), TheNguyenLieu.jsx (đầu thẻ), BanHangMoi.jsx: quá lớn để
  *   dựng — khoá chỗ gọi bằng MẪU NGUỒN (ghi "(mẫu nguồn)" ở tên ca); hành vi của ô ảnh mà chúng gọi đã dựng thật ở các ca khác.
- *   KHÔNG đo bằng trình duyệt thật (bố cục 390 px, ảnh vừa màn): khoá bằng luật CSS đọc từ index.css; chủ quán thử tay A7.
+ *   react-dom giả: createPortal(x, đích) → nút '#cong' giữ NGUYÊN chỗ trong cây (bấm vẫn nổi bọt theo cây React như thật) + ghi đích.
+ *   Mục D (vòng sửa 1–2): đo cỡ / vị trí THẬT bằng Chromium — cây đã dựng đổi ra HTML (nút '#cong' dời ra cuối body như portal), CSS thật
+ *   (index.css, kho.css, dòng .logo-* / .btn-remove-logo của InvoiceSettings). Máy không có Chromium → in "CHƯA KIỂM", không tính là phép
+ *   (khuôn thu_DTDINH1); chủ quán thử tay A7 (Safari / iOS chưa ai đo).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 process.env.TZ = 'UTC';
@@ -173,6 +176,7 @@ export { default as NhuCau } from ${p('pages', 'CaiDat', 'NhuCau.jsx')};`;
   });
   const mo = { exports: {} };
   const nap = (ten) => (ten === 'react' ? R : ten === 'react/jsx-runtime' || ten === 'react/jsx-dev-runtime' ? R : ten === 'lucide-react' ? LUCIDE
+    : ten === 'react-dom' ? { createPortal: (x, dich) => R.jsx('#cong', { children: x, dich }) }
     : ten.startsWith('vo:') ? VO[ten.slice(3)] : RONG);
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, nap);
   return mo.exports;
@@ -199,6 +203,9 @@ async function main() {
     const x = m.tim((n) => n.type === 'button' && (n.props['aria-label'] === 'Đóng' || chu(n).trim() === '✕'))[0];
     if (x) await bam(x);
     k('X1b bấm ✕ → đóng (onDong đúng MỘT lần)', dong.length === 1, js(dong));
+    const cong = hop(m)[0] && hop(m)[0].cha;
+    k('X6 hộp vẽ thẳng vào document.body (createPortal) — khối cha (luật img, opacity, z-index) không chạm tới hộp',
+      !!cong && cong.type === '#cong' && cong.props.dich === globalThis.document.body, cong ? `${cong.type} · đích ${cong.props.dich === globalThis.document.body ? 'body' : js(cong.props.dich)}` : hop(m)[0] ? 'hộp vẽ tại chỗ (không qua createPortal)' : 'không có hộp');
     dong.length = 0;
     await bam(img);
     k('X1c bấm vào ẢNH trong hộp → KHÔNG đóng', dong.length === 0, js(dong));
@@ -448,8 +455,10 @@ async function main() {
     const ANH_TO = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#c33"/></svg>').toString('base64')}`;
     const kebab = (s) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
     const PX = /^(width|height|gap|padding|margin|borderRadius|fontSize)/;
+    let CONG = [];   // nội dung createPortal(…, document.body): dời ra cuối body như React thật
     const html = (n) => {
       if (typeof n === 'string') return n.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      if (n.type === '#cong') { CONG.push(n.kids.map(html).join('')); return ''; }
       const tt = [];
       if (n.props.className) tt.push(`class="${n.props.className}"`);
       if (n.props.style) tt.push(`style="${Object.entries(n.props.style).map(([a, v]) => `${kebab(a)}:${typeof v === 'number' && PX.test(a) ? v + 'px' : v}`).join(';')}"`);
@@ -457,7 +466,8 @@ async function main() {
       for (const a of ['width', 'height']) if (n.type === 'img' && n.props[a] != null) tt.push(`${a}="${n.props[a]}"`);
       return n.type === 'img' ? `<img ${tt.join(' ')}>` : `<${n.type} ${tt.join(' ')}>${n.kids.map(html).join('')}</${n.type}>`;
     };
-    const moHop = async (m) => { await bam(nutXem(m)[0]); return m.cay.map(html).join(''); };
+    const veThan = (m) => { CONG = []; const t = m.cay.map(html).join(''); return t + CONG.join(''); };
+    const moHop = async (m) => { await bam(nutXem(m)[0]); return veThan(m); };
     datMoi();
     G.tra = (t, duong) => (t === 'get' ? { kieu: 'image/webp', du_lieu: Buffer.from(`HD-${duong.split('/').pop()}`).toString('base64') } : {});
     const hd = dung(M.AnhHoaDon, { p: { id: 3, so_phieu: 'PN-0007' }, anh: [{ id: 1 }], duocGan: false, daDoi() {} });
@@ -466,19 +476,21 @@ async function main() {
     const logo = veCay(() => R.jsx('div', { className: 'logo-preview', children: R.jsx(XA.BamXemAnh, { anh: ANH_TO, ten: 'Logo quán', style: { width: '100%', height: '100%' }, children: R.jsx('img', { src: ANH_TO }) }) }));
     const CHO = { 'ảnh hoá đơn phiếu kho': await moHop(hd), 'ô ảnh thẻ (hạng)': await moHop(the), 'logo quán': await moHop(logo) };
     const inv = doc('pages', 'InvoiceSettings.jsx');
-    const css = [doc('index.css'), doc('pages', 'Kho', 'kho.css'), inv.split('\n').filter((d) => /^\s*\.logo-(preview|upload)\b/.test(d)).join('\n')].join('\n');
-    const { chromium } = require('playwright');
-    const trinh = await chromium.launch();
+    const css = [doc('index.css'), doc('pages', 'Kho', 'kho.css'), inv.split('\n').filter((d) => /^\s*\.(logo-(preview|upload)|btn-remove-logo)\b/.test(d)).join('\n')].join('\n');
+    let trinh = null;
+    try { trinh = await require('playwright').chromium.launch(); } catch (e) { /* không có gói / không có Chromium (cổng PR chỉ `npm ci`) */ }
+    if (!trinh) { console.log('  ⚠ CHƯA KIỂM: không khởi động được Chromium — mục D bị bỏ, KHÔNG tính là phép; chủ quán thử tay A7'); return; }
     try {
-      for (const [w, h] of [[390, 844], [1280, 800]]) {
+      for (const [w, h] of [[390, 844], [1280, 800], [844, 390]]) {   // 844 × 390: điện thoại xoay ngang (màn thấp)
         const tr = await trinh.newPage({ viewport: { width: w, height: h } });
         for (const [ten, than] of Object.entries(CHO)) {
           await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${than}</body></html>`);
           const r = await tr.evaluate(() => { const i = document.querySelector('.xem-anh-hop img'); const hop = document.querySelector('.xem-anh-hop'); if (!i) return null;
-            const b = i.getBoundingClientRect(), c = hop.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), fit: getComputedStyle(i).objectFit, phai: Math.round(c.right), trai: Math.round(c.left) }; });
-          const muonW = Math.min(0.96 * w, 0.85 * h * 1.5);   // ảnh 1200 × 800, trần 96vw × 85vh, giữ tỉ lệ 3 : 2
-          k(`D1 [${w}px] ${ten}: ảnh trong hộp to vừa màn (rộng ≈ ${Math.round(muonW)} px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn`,
-            !!r && Math.abs(r.w - muonW) <= 2 && Math.abs(r.w / r.h - 1.5) < 0.02 && r.h <= 0.85 * h + 1 && r.trai >= 0 && r.phai <= w, js(r));
+            const b = i.getBoundingClientRect(), c = hop.getBoundingClientRect();
+            return { w: Math.round(b.width), h: Math.round(b.height), fit: getComputedStyle(i).objectFit, phai: Math.round(c.right), trai: Math.round(c.left), tren: Math.round(c.top), duoi: Math.round(c.bottom) }; });
+          const muonW = Math.min(0.96 * w, Math.min(0.85 * h, h - 120) * 1.5);   // ảnh 1200 × 800, trần 96vw × min(85vh, 100dvh − 120 px), giữ tỉ lệ 3 : 2
+          k(`D1 [${w}×${h}] ${ten}: ảnh trong hộp to vừa màn (rộng ≈ ${Math.round(muonW)} px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp (tên + ✕ + ảnh + nút Tải) không tràn bốn cạnh`,
+            !!r && Math.abs(r.w - muonW) <= 2 && Math.abs(r.w / r.h - 1.5) < 0.02 && r.h <= 0.85 * h + 1 && r.trai >= 0 && r.phai <= w && r.tren >= 0 && r.duoi <= h, js(r));
         }
         await tr.close();
       }
@@ -491,6 +503,36 @@ async function main() {
         + '<div id="chu" style="flex:1"><b>Nạp 500.000</b><div>Khách trả 500.000 · vào tài khoản 550.000</div></div><button class="btn btn-outline">Sửa</button></div></body></html>');
       const r = await tr.evaluate(() => ({ chu: Math.round(document.getElementById('chu').getBoundingClientRect().width), rong: document.documentElement.scrollWidth }));
       k('D2 [390px] hàng gói nạp có ô ảnh chủ quán (ảnh + Đổi · Xoá · Tải ảnh về): cột chữ tên gói còn ≥ 150 px, trang không tràn ngang', r.chu >= 150 && r.rong <= 390, js(r));
+      // D3 (vòng sửa 2 — soát nêu): hàng gói nạp / gift / quà ĐANG TẮT có `opacity: 0.5` (GoiNap.jsx · GiftCard.jsx · Settings.jsx) — hộp mở từ hàng
+      // đó không được mờ, và phải nằm TRÊN thanh dưới (.bottom-nav) + nút chuông nổi (.chuong-noi) của trang thật
+      datMoi();
+      const t = dung(AM.OAnhThe, { api: API.anhTheApi, loai: 'gift', ma: 7, anh: URL_HANG, ten: 'Gift 200.000', laChu: true, layTep: taiTep, onDoi() {} });
+      await bam(nutXem(t)[0]);
+      CONG = [];
+      const hang = `<div style="display:flex;align-items:center;gap:8px;opacity:0.5">${t.cay.map(html).join('')}<div style="flex:1"><b>Gift 200.000</b></div></div>`;
+      await tr.setViewportSize({ width: 390, height: 844 });
+      await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${hang}<nav class="bottom-nav"><a>Bán hàng</a><a>Đơn</a></nav>`
+        + `<div class="chuong-noi" style="--chuong-top:12px"><button class="chuong-nut">🔔</button></div>${CONG.join('')}</body></html>`);
+      const r3 = await tr.evaluate(() => {
+        const nen = document.querySelector('.xem-anh-nen'); if (!nen) return null;
+        const trong = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && nen.contains(e); };
+        let mo = 1; for (let e = nen; e; e = e.parentElement) mo *= Number(getComputedStyle(e).opacity);
+        const nav = document.querySelector('.bottom-nav').getBoundingClientRect(), ch = document.querySelector('.chuong-noi').getBoundingClientRect();
+        return { mo, nav: nav.height > 0 && trong(nav.left + nav.width / 2, nav.top + nav.height / 2), chuong: ch.height > 0 && trong(ch.left + ch.width / 2, ch.top + ch.height / 2) };
+      });
+      k('D3 [390px] hàng gift ĐANG TẮT (opacity 0.5): hộp xem không mờ (độ đục 1) và phủ TRÊN thanh dưới + nút chuông nổi', !!r3 && r3.mo === 1 && r3.nav && r3.chuong, js(r3));
+      // D4 (vòng sửa 2 — soát nêu): khối logo In hoá đơn — nút Xoá logo (nhô ra 6 px) không đè lên nút "Tải ảnh về" cạnh nó.
+      // DOM chép theo khối `.logo-upload` của InvoiceSettings.jsx (màn quá lớn để dựng) — N2 khoá thứ tự trong nguồn; CSS thật
+      const lg = veCay(() => R.jsx('div', { className: 'logo-upload', children: [
+        R.jsx('div', { className: 'logo-preview', children: [R.jsx(XA.BamXemAnh, { anh: ANH_TO, ten: 'Logo quán', style: { width: '100%', height: '100%' }, children: R.jsx('img', { src: ANH_TO }) }), R.jsx('button', { className: 'btn-remove-logo', children: 'x' })] }, 'a'),
+        R.jsx(XA.NutTaiAnh, { anh: ANH_TO, tenTep: 'logo', nho: true }, 'b')] }));
+      for (const w of [390, 1280]) {
+        await tr.setViewportSize({ width: w, height: 800 });
+        await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body><div style="padding:24px">${veThan(lg)}</div></body></html>`);
+        const r4 = await tr.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Tải ảnh về'); if (!b) return null; const c = b.getBoundingClientRect();
+          return [[c.left + 4, c.top + 4], [c.right - 4, c.top + 4], [c.left + 4, c.bottom - 4], [c.right - 4, c.bottom - 4]]/* lùi 4 px: nút bo góc 8 px; nút Xoá nhô 6 px */.map(([x, y]) => document.elementFromPoint(x, y)?.closest('button') === b); });
+        k(`D4 [${w}px] khối logo: bốn góc nút "Tải ảnh về" đều bấm trúng nút đó (nút Xoá logo không đè)`, !!r4 && r4.every(Boolean), js(r4));
+      }
     } finally { await trinh.close(); }
   });
 
