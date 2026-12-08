@@ -704,6 +704,25 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   chac('chú thích cuối dòng KHÔNG nuốt mã (phép tự kiểm bắt cả 2 lỗi thật KHO-THE-1)', tu.length === 2 && ds.length === 0,
     tu.length !== 2 ? `phép dò hỏng: chỉ bắt ${tu.length}/2 ca đỏ` : `chú thích cuối dòng chứa mã ở: ${ds.join(', ')} — đưa chú thích lên dòng riêng`);
 }
+// QUAN-TT-1 (soát vòng 4): cùng khuôn ở BÀI THỬ — chú thích chèn giữa chuỗi `&&` của một ca nuốt mất phép `.test(` sau nó: phép chết mà bài vẫn
+// xanh (thu_TBXEP1 G17 mất phép nút × của viên). Quét cong_cu/*.js: dòng có mã rồi ` // ` mà phần sau còn `.test(` → đỏ.
+function quetChuThichNuotPhep(docFile, tenFile) { // → ['file:dòng']
+  const ra = [];
+  for (const f of tenFile) String(docFile(f)).split('\n').forEach((d, i) => {
+    const j = d.search(/\s\/\/\s/);
+    if (j > 0 && /\S/.test(d.slice(0, j)) && /\.test\(/.test(d.slice(j))) ra.push(`${f}:${i + 1}`);
+  });
+  return ra;
+}
+{
+  const MAU = { 'cong_cu/do.js': "    && /onClick=\\{moChuong\\}/.test(tb)   // QUAN-TT-1: viên đi qua moTheHoi (hỏi khi còn chưa lưu) && /onClick=\\{\\(\\) => boThe\\(the\\.id\\)\\}>×/.test(tb)",
+    'cong_cu/xanh.js': "  k('C5 …', /a/.test(st));   // chú thích sau dấu đóng — không nuốt gì\n  k('A3c', la(r, 200) && x === 'https://maps.app.goo.gl/AbCd', mt(r));\n    // ghi chú dòng riêng" };
+  const tu = quetChuThichNuotPhep((f) => MAU[f] || '', Object.keys(MAU));
+  const ds = quetChuThichNuotPhep(doc, liet('cong_cu', ['.js']));
+  chac('bài thử cong_cu: chú thích cuối dòng KHÔNG nuốt phép .test( (phép tự kiểm bắt đúng dòng lỗi thật QUAN-TT-1 vòng 3, tha 3 dòng sạch)',
+    tu.length === 1 && tu[0] === 'cong_cu/do.js:1' && ds.length === 0,
+    tu.length !== 1 || tu[0] !== 'cong_cu/do.js:1' ? `phép dò hỏng: bắt ${JSON.stringify(tu)}` : `phép bị chú thích nuốt ở: ${ds.join(', ')} — đưa chú thích lên dòng riêng`);
+}
 
 // E10 — POS-P21-v1: đối soát ví (/:phone/reconcile, /reconcile-all) chỉ cộng các loại dòng làm đổi số dư ví.
 // Hai route này chưa có nút trên màn hình — chỉ gọi thẳng API với quyền adjust_balance.
@@ -964,6 +983,7 @@ chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ l
 chayBaiThat('cong_cu/thu_TRAMGON1.js');   // TRAM-GON-1: Trạm in "Đã xong gần đây" một đơn một dòng (gom theo đơn, 5 đơn + Xem tất cả, máy chủ trả theo 30 đơn) + nút Học lại khổ tem (lệnh thử hoc_kho, chỉ trạm báo ho_tro, TSPL GAPDETECT); màn thật Chromium ngoài dòng tổng
 chayBaiThat('cong_cu/thu_INTHU1.js');   // IN-THU-1: nút In thử từng loại tờ (lệnh order 0 / nguon thu — không đơn, không tiền, không số HD; tối đa 1 lệnh chờ / loại, hạn 300 s; thử xếp sau lệnh thật) + In thử A5 / A4 phiếu kho; vẽ thật bằng Chromium
 chayBaiThat('cong_cu/thu_THONGTINMON1.js');   // THONG-TIN-MON-1: giới thiệu dài + link YouTube (073, PUT /thong-tin, GET /:id/thong-tin, /api/kh/menu v42), khối Kho, trang Giá bán gỡ form
+chayBaiThat('cong_cu/thu_QUANTT1.js');   // QUAN-TT-1: hộp Thông tin quán (6 ô, email / link Google Maps / trần, tích web → /api/kh/quan v45, tích hoá đơn = cờ ẩn bill, chữ riêng bill), hộp hỏi chưa lưu
 chayBaiThat('cong_cu/thu_NHANRO1.js');   // NHAN-RO-1: chữ trên màn nói rõ mục đích — "Mô tả hiển thị trên web" + gợi ý từng ô, bảng chữ rà soát Kho / Cài đặt, không đụng màn bản mẫu đã chốt
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
