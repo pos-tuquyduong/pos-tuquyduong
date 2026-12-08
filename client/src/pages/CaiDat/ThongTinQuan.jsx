@@ -56,7 +56,7 @@ export default function ThongTinQuan() {
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Store className="ic" size="1em" /> Thông tin quán</div>
       <p style={{ ...phu, fontSize: 13, margin: '0 0 0.5rem' }}>Một chỗ sửa cho web / App (tuquyduong.com) và hoá đơn. Bỏ tích "Hiện trên web" thì khách không thấy ô đó.</p>
       {chuRiengHoaDon({ ...cai, ...thanLuuQuan(v) }).map((r) => (
-        <div key={r.khoa} data-chu-rieng={r.khoa} style={{ background: '#fef9c3', border: '1px solid #fde047', borderRadius: 8, padding: '0.4rem 0.6rem', margin: '0.25rem 0', fontSize: 13 }}>
+        <div key={r.khoa} data-chu-rieng={r.khoa} style={{ background: 'var(--vang-nhat)', border: '1px solid var(--vang)', borderRadius: 8, padding: '0.4rem 0.6rem', margin: '0.25rem 0', fontSize: 13 }}>
           Hoá đơn đang in chữ riêng: «{r.chu}» · <button type="button" className="btn btn-sm btn-outline" onClick={() => dungTheoQuan(r.khoa)}>Dùng theo Thông tin quán</button>
         </div>
       ))}

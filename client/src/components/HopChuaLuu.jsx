@@ -10,7 +10,8 @@ export function useChuaLuu(id, coDoi) {
   useEffect(() => {
     datChuaLuu(id, coDoi);
     const chan = (e) => { e.preventDefault(); e.returnValue = ''; };
-    if (coDoi) window.addEventListener('beforeunload', chan);
-    return () => { datChuaLuu(id, false); window.removeEventListener('beforeunload', chan); };
+    const coTrang = coDoi && typeof window !== 'undefined';   // ngoài trình duyệt (bài thử dựng màn bằng node) không có window
+    if (coTrang) window.addEventListener('beforeunload', chan);
+    return () => { datChuaLuu(id, false); if (coTrang) window.removeEventListener('beforeunload', chan); };
   }, [id, coDoi]);
 }
