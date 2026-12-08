@@ -1,342 +1,317 @@
-# THONG-BAO-KM-1 — Kế hoạch: bảng điều khiển thông báo cho khách (bản 3 — theo thư App KH 08.12e, chủ quán duyệt 19:02)
+# THONG-BAO-KM-1 — Kế hoạch bản 4: thông báo cho khách (theo tư liệu chủ quán 19:34 + thư App KH 08.12e)
 
-> Bản này VIẾT LẠI kế hoạch theo `tu_lieu_appkh_08122026e.md`: hai công tắc, hộp tin trong App, nơi mở mở rộng, trần **2** tin / ngày, tiêu đề ≤ 40,
-> nội dung ≤ 120, lặp lại, Giờ vàng tự báo, theo dõi chạm. Mọi chỗ của bản 1–2 mâu thuẫn với thư đã bị THAY (một công tắc, `khuyen_mai`, trần 1, 50 / 150,
-> câu Q2 về tên `dich`). Những điều bản 1–2 đã sửa sau soát (mục 7, 8 cũ) được giữ, gộp vào đúng chỗ bên dưới.
+> **Thứ tự ưu tiên khi lệch nhau:** `tu_lieu_chu_quan_1934.md` > `tu_lieu_appkh_08122026e.md` > phiếu. Bản 4 VIẾT LẠI toàn bộ: giao diện 7 mục / 4 thẻ
+> của bản 2–3 bị BỎ, thay bằng MỘT màn theo demo bản 4. Đếm chạm làm KHÔNG danh tính, mỗi máy một lần. Thêm 8 luật cấu trúc để sau này mở rộng dễ. Các
+> chỗ sửa sau hai lần soát của bản 1–3 mà còn đúng thì được mang sang, ghi ngay tại chỗ.
 
 ## Nói ngắn cho chủ quán
 
-**Việc này là gì:** một bảng "Thông báo" trong Quản lý để bạn soạn tin ưu đãi / tin quán, chọn gửi cho nhóm khách nào, xem trước, gửi thử, gửi ngay
-hoặc hẹn giờ, rồi xem gửi được bao nhiêu máy và bao nhiêu người chạm mở. Khách có HAI công tắc trên App: "Đơn hàng" và "Ưu đãi & tin mới". Tắt ưu đãi
-thì vẫn nhận tin đơn. Mọi tin còn nằm trong **hộp tin** của App 30 ngày, kể cả khi khách tắt thông báo.
+**Việc này là gì:** một màn "Thông báo" trong Quản lý, làm cho điện thoại trước. Từ trên xuống có bốn khối:
+- **Gợi ý hôm nay:** máy tự thấy món mới chưa báo, hoặc có khách lâu chưa ghé, rồi soạn sẵn tin để bạn bấm Xem → Gửi.
+- **Sắp gửi:** tin đã hẹn, có nút Huỷ.
+- **Đã gửi:** mỗi dòng có số khách mở. Bấm vào ra báo cáo: gửi tới bao nhiêu máy, bao nhiêu % khách mở, tách iPhone / Android / trình duyệt, máy đã gỡ,
+  nút "Gửi lại tin này".
+- **Tự động:** các công tắc tự gửi.
 
-**Đề xuất chia hai đợt:**
-- **Đợt 1, gộp trước 20:00 ngày 09.12:** hai công tắc · soạn / gửi ngay / hẹn giờ (sửa, huỷ) · gửi cho 5 nhóm khách · giờ yên lặng · trần 2 tin / ngày ·
-  hộp tin trong App · đếm chạm · gửi thử. Màn có 4 thẻ: Soạn tin · Lịch gửi · Đã gửi · Cài đặt.
-- **Đợt 2, sau khai trương:** lặp lại theo ngày / tuần · Giờ vàng tự báo · thẻ Tổng quan · Mẫu tin tự lưu · số đơn 24 giờ sau khi chạm · mở tới một mã
-  giảm giá (POS chưa có khái niệm "mã công khai") · tin "đơn bị huỷ".
+Nút đáy "+ Gửi tin cho khách" mở tấm hai bước:
+1. **Muốn báo gì:** máy tự điền chữ, chỗ mở trong App và nhóm khách.
+2. **Xem trước màn khoá:** chạm thẳng vào chữ để sửa, chọn gửi cho ai và khi nào, rồi Gửi.
 
-**Bạn cần làm gì:** đọc 11 câu hỏi ở cuối file. Câu nào cũng có sẵn đề xuất của mình. Đồng ý hết thì trả **"duyệt kế hoạch, đồng ý đề xuất"**; muốn khác
-câu nào thì ghi số câu và ý bạn.
+Luật giữ ngầm: giờ yên lặng 21:00–08:00, tối đa 2 tin / khách / ngày, không đẩy cho máy đã tắt "Ưu đãi".
 
-Máy KHÔNG mở được demo bản 2 (người gác chặn công cụ đọc artifact), nên kế hoạch bám theo mô tả trong thư và phiếu. Tên các thẻ lấy từ thư.
+**Đề xuất chia đợt:**
+- **Đợt 1, gộp trước 20:00 ngày 09.12:**
+  - hai công tắc trên App, hộp tin trong App, đếm khách mở;
+  - màn một trang với Gợi ý hôm nay (2 gợi ý), Sắp gửi, Đã gửi + báo cáo tin, tấm Gửi 2 bước;
+  - gửi ngay / 10:00 sáng mai / chọn giờ, gửi thử, huỷ;
+  - khung "luật" và "loại tin là dữ liệu" để thêm về sau không phải sửa code.
+- **Đợt 2, sau khai trương:**
+  - ba tin tự động: Giờ vàng bắt đầu · Chúc mừng sinh nhật · Mời khách lâu chưa ghé;
+  - "giờ khách hay mở nhất" tính từ số liệu; đơn và tiền trong 24 giờ sau tin;
+  - loại "Mã săn sale"; sửa loại tin ở Cài đặt; ô chỉnh trần và giờ yên lặng ở Cài đặt chung.
+
+**Bạn cần làm gì:** đọc 12 câu hỏi ở cuối file. Câu nào cũng có đề xuất của mình. Đồng ý hết thì trả **"duyệt kế hoạch, đồng ý đề xuất"**.
+
+Máy KHÔNG mở được demo bản 4 (người gác chặn công cụ đọc artifact). Kế hoạch bám theo lời trong `tu_lieu_chu_quan_1934.md`.
 
 ---
 
-## 1. Code thật đã đọc (lượt này + lượt trước)
+## 1. Code thật đã đọc
 
 | Chỗ | Điều đọc được |
 |---|---|
-| `server/utils/thongBao.js:36-59` | hàng đợi trong bộ nhớ: tối đa 200 việc (`:18`), chạy TUẦN TỰ; hàng đầy thì tin đơn bị bỏ với lỗi `hang_doi_day` (`:132-134`) |
-| `server/utils/thongBao.js:63-119` | `guiApns`, `guiWeb`, `canGo` (gỡ máy hỏng), `guiDon` (đọc máy `cho_phep = 1`, gửi từng máy, ghi `tb_da_gui`); thân APNs `:101`, Web `:102` |
-| `server/routes/kh/thietBi.js:31-48, 51-68, 71-78` | `docMay`: `cho_phep` phải là `{ don_san_sang: boolean }`; `ghiMay` dùng `ON CONFLICT … DO UPDATE` (App mở là ghi lại); công tắc `tb_bat` tắt thì cả ba cửa trả 404 |
-| `server/routes/kh/index.js:136, 260, 554-556` | cửa đọc chung đứng TRƯỚC `router.use(xacThucKhach)` (dòng 260); ba cửa `/thiet-bi` khai sau đó |
-| `server/nang_cap/047_thong_bao.js` | bảng `tb_thiet_bi` (cột `cho_phep` = tin đơn), `tb_da_gui` (một dòng / đơn, không lưu chữ tin); bước cao nhất hiện là `075` |
-| `server/routes/settings.js:144` | `PUT /api/pos/settings` ghi MỌI khoá chỉ với quyền `manage_settings` → cài đặt của việc này KHÔNG để trong `pos_settings` |
-| `server/routes/registrations.js:37`, `server/utils/xoaTaiKhoan.js:150, 281` | khách có thể bị xoá hẳn dòng hoặc ẩn danh (`phone = 'XOA-<id>'`, xuất `TIEN_TO`); máy trong `tb_thiet_bi` không bị gỡ theo |
-| `server/routes/quang-cao.js:26-28, 185` | `demKyTu` (đếm ký tự nhìn thấy, đã xuất ra) — dùng lại |
-| `server/utils/membershipStatus.js:84-96, 115` | `hangNhieuKhach` + `isTierUsable` — hạng hiện tại của mọi khách |
-| `server/utils/flashState.js:13-20, 66` | Giờ vàng: `readFlashState`, `computeIsFlashNow` (đợt 2 dùng để tự báo) |
-| `server/routes/chuong-trinh.js:166-171, 213` | `dsCongKhai` = chương trình đang chạy (có `ket_thuc`); mã chương trình dạng `ct_` + 8 chữ hex THƯỜNG |
-| `server/routes/products.js` + `kh/index.js:63` | mã món của App = `unique_id` (chữ thường, có `_`) |
-| `server/utils/donApp.js:75` | mã đơn App = `A` + 8 ký tự |
-| `server/nang_cap/017_chuong_trinh.js:4` | `pos_customers.ngay_sinh` dạng `YYYY-MM-DD` hoặc NULL — dùng cho nhóm "sinh nhật trong tháng" |
-| `server/database.js:72-81` | `pos_users` không có cột SĐT → không biết điện thoại nào là "của người đang đăng nhập" (Q1) |
-| `server/utils/danhSachQuyen.js:14-45`, `client/src/pages/QuanLy/menu.js:56-83` | một nguồn danh sách quyền; lưới Quản lý |
-| `cong_cu/thu_THONGBAO1.js` | khuôn thử có sẵn: APNs GIẢ + Web Push GIẢ trên 127.0.0.1, không gọi Apple / Google thật |
+| `server/utils/thongBao.js:18, 36-59, 132-134` | hàng đợi trong bộ nhớ: tối đa 200 việc, chạy tuần tự; hàng đầy thì tin đơn bị bỏ với `hang_doi_day` |
+| `server/utils/thongBao.js:63-95, 98-119` | `guiApns`, `guiWeb`, `canGo`, `guiDon`; thân APNs `:101`, Web `:102` |
+| `server/routes/kh/thietBi.js:31-48, 51-68, 71-78` | `docMay` / `ghiMay` (`ON CONFLICT … DO UPDATE`); công tắc `tb_bat` tắt thì ba cửa trả 404 |
+| `server/routes/kh/index.js:136, 184, 208, 260, 554-556` | cửa đọc chung đứng trước `xacThucKhach` (dòng 260), giới hạn lượt / IP `giuLuotMenu`; ba cửa `/thiet-bi` |
+| `server/nang_cap/047_thong_bao.js`; bước cao nhất `075` | bảng `tb_thiet_bi`, `tb_da_gui` |
+| `server/routes/settings.js:144, 286-292` | `PUT /settings` ghi MỌI khoá với `manage_settings`; mỗi lần lưu thì ghi `updated_at` |
+| `server/utils/xoaTaiKhoan.js:55, 150, 281`; `server/routes/registrations.js:37` | ẩn danh đổi `phone` ở `pos_customers` VÀ `pos_don_app`; có đường xoá hẳn dòng khách; máy trong `tb_thiet_bi` không bị gỡ |
+| `server/utils/nhuCau.js:17, 163-176` | `laMoi(created_at)` = nhãn "Mới" của món (Cài đặt `so_ngay_mon_moi`) — dùng lại cho gợi ý "món mới" |
+| `server/utils/thongTinQuan.js:9` | SĐT quán `store_phone` — dùng cho gửi thử (Q1) |
+| `server/routes/quang-cao.js:26-28, 185` | `demKyTu` (đã xuất ra) — dùng lại |
+| `server/utils/membershipStatus.js:84-96, 115` | `hangNhieuKhach`, `isTierUsable` |
+| `server/routes/chuong-trinh.js:166-171, 213` | chương trình đang chạy; mã `ct_` + hex chữ THƯỜNG |
+| `server/utils/flashState.js:13-20, 66` | Giờ vàng (đợt 2, luật tự động) |
+| `server/database.js:72-81, 763` | `pos_users` không có SĐT; `pos_orders.discount_code` có sẵn (đợt 2: đơn 24 giờ theo mã) |
+| `cong_cu/thu_THONGBAO1.js` | khuôn thử APNs giả + Web Push giả trên 127.0.0.1 |
 
 ---
 
-## 2. Thiết kế — đợt 1
+## 2. Tám luật cấu trúc (tư liệu 19:34 mục 3) → bố trí file
 
-### P1 · Gửi dùng chung + làn riêng (`server/utils/thongBao.js`)
-- **A (chọn):** tách từ `guiDon` hàm `guiCacMay(dsMay, apns, web)` → `{ so, thanhCong, loi[] }` (gửi từng máy, giãn cách, gỡ máy hỏng). `guiDon` gọi
-  hàm này; hành vi tin đơn không đổi. Thêm **làn ưu đãi riêng**, không tính vào trần 200 của tin đơn: mỗi việc trong làn này là MỘT khách; gửi xong khách
-  đó mới lấy khách kế từ CSDL. `chayHang` luôn lấy tin đơn trước, nên tin đơn chen được vào giữa hai khách và không bao giờ bị bỏ vì tin ưu đãi.
-- **B:** mục mới tự viết vòng gửi riêng → chép lại luật gỡ máy, trái luật "một quy tắc một hàm". Loại.
+Mọi file dưới `server/thong_bao/` (Phạm vi `server/thong_bao/**`). Mỗi luật có bài thử khoá (cột cuối).
 
-### P2 · Hai công tắc (B2 — thay `khuyen_mai`)
-- Bước `076_thong_bao_km.js` thêm cột `tb_thiet_bi.uu_dai INTEGER NOT NULL DEFAULT 0` (qua `themCot`). Cột `cho_phep` có sẵn giữ nghĩa "Đơn hàng".
-- `POST /thiet-bi` nhận `cho_phep: { don_hang: bool, uu_dai: bool }`. Vẫn nhận dạng cũ `{ don_san_sang }`, coi là `don_hang`, khi đó `uu_dai = 0`.
-  Gửi cả `don_hang` lẫn `don_san_sang` thì `don_hang` thắng. Không gửi `uu_dai` thì `uu_dai = 0`, tức máy cũ KHÔNG nhận tin đẩy ưu đãi. Giá trị không
-  phải true / false → 400.
-- Câu xin phép App dùng (theo thư chat POS 08.12): "Nhận thông báo khi đơn sẵn sàng, ưu đãi, quà tặng và món mới của Tứ Quý Đường. Tắt lúc nào cũng
-  được." Giờ có hai công tắc, App tự chia câu theo hai công tắc; hợp đồng ghi lại câu App báo dùng.
-- **Rút lại đồng ý khi công tắc quán đang tắt (Q9):** mỗi nhịp đọc `tb_bat`; thấy chuyển tắt → bật thì ghi `bat_lai_luc`. Tin đẩy ưu đãi chỉ gửi tới máy
-  có `luc_dung > bat_lai_luc`, tức App đã báo lại sau lúc bật.
+| # | Luật | Làm thế nào | Khoá bằng |
+|---|---|---|---|
+| 1 | Loại tin = DỮ LIỆU | bảng `tb_km_loai`: ma, ten, bieu_tuong, tieu_de_mau, noi_dung_mau (có thẻ `{ten_mon}`, `{phan_tram}`, `{ket_thuc}`…), mo_mac_dinh, nhom_khach_mac_dinh, nhom (`uu_dai` / `tin_quan`), thu_tu, bat. Bước 076 gieo 6 loại: Món mới · Mã săn sale (tắt tới đợt 2) · Giờ vàng · Mời quay lại · Sự kiện · Tin quán. Màn đọc danh sách từ máy chủ. Sửa loại tin ở Cài đặt = đợt 2 | ca: thêm một dòng loại trong CSDL → màn / máy chủ có ngay, không đổi code |
+| 2 | Gợi ý + Tự động = danh sách luật, mỗi luật một file | `thong_bao/luat/<ten>.js` cùng khuôn `{ ma, ten, loai: 'goi_y' \| 'tu_dong', timKhach(csdl, luc), dungTin(csdl, luc), moiBaoLau }`; `luat/index.js` đăng ký. Đợt 1: `monMoi.js`, `lauChuaGhe.js` (gợi ý). Đợt 2: `gioVang.js`, `sinhNhat.js`, `moiQuayLai.js` (tự động) | MỘT bộ kiểm chạy MỌI luật đã đăng ký (đủ trường, `dungTin` qua cùng phép kiểm tin như tin soạn tay); ca: luật giả thêm trong bài thử tự có mặt ở `GET /goi-y` |
+| 3 | Nhóm khách = danh sách hàm đặt tên, một chỗ | `thong_bao/nhomKhach.js`: `tat_ca` · `hang:<id>` · `moi_30` · `lau_chua_ghe:<n>` · `sinh_nhat_thang`. Mỗi nhóm trả điều kiện SQL + tham số. Câu đếm số khách và câu lập danh sách gửi dùng CHUNG một hàm. `GET /nhom-khach` trả danh sách nhãn cho màn | ca: thêm một nhóm giả → màn nhận được, không sửa màn |
+| 4 | `mo` = danh sách một chỗ | `thong_bao/mo.js`: `trang_chu` · `menu` · `vi` · `uu_dai` · `gio_vang` · `mon:<mã>` · `ct:<mã>` · `don:<mã>` (chỉ tin đơn trong hộp). Mã chỉ gồm `A–Z a–z 0–9 _ -` và phải có thật lúc gửi. Hợp đồng ghi: **App gặp `mo` lạ thì mở Trang chủ** | ca: `mo` lạ → 400 ở máy chủ; T: hợp đồng có câu "mo lạ → Trang chủ" |
+| 5 | Kênh gửi = một giao diện | `thong_bao/kenh/apns.js`, `kenh/webPush.js`: mỗi kênh có `gui(may, tin)` trả `{ ok, ma, go }`. `kenh/index.js` chọn kênh theo `may.loai`. `guiApns` / `guiWeb` / `canGo` DỜI từ `utils/thongBao.js` sang đây (dời, không chép). Tin đơn (`guiDon`) gọi qua cùng `kenh` | T: `utils/thongBao.js` không còn `http2.connect` / `generateRequestDetails`; ca tin đơn y như cũ |
+| 6 | Mọi con số luật một chỗ | `thong_bao/hangSo.js`: TRAN_NGAY 2 · GIO_YEN 21:00–08:00 · GIU_HOP_NGAY 30 · NHIP_MS 60.000 · GUI_BU_PHUT 30 · GIO_HAY_MO '10:00' · NGUONG_LUOT_MO 200 · TIEU_DE 40 · NOI_DUNG 120 · NHIP_CU_PHUT 2 | T: không số cứng của các luật này ở file khác của `thong_bao/` (dò mẫu) |
+| 7 | Số liệu tách 3 bảng | `tb_km_tin` (tin) · `tb_km_gui` (lượt gửi THEO MÁY: tin_id, nhan_id, nen_tang, ket_qua `ok` / `loi` / `go`, luc) · `tb_km_mo` (lượt mở: tin_id, nen_tang, luc — KHÔNG khách, KHÔNG máy). Báo cáo TÍNH từ 3 bảng, không lưu số cộng sẵn. Thêm: `tb_km_nhan` = hộp tin + sổ đếm trần + khoá chống gửi đôi (theo khách, giữ 30 ngày) — đây không phải số liệu báo cáo | ca: báo cáo khớp số máy giả nhận / số lượt mở đã gọi |
+| 8 | Hợp đồng: trường mới đều tuỳ chọn | `cho_phep.don_hang` / `uu_dai`, `nen_tang` (của máy) đều tuỳ chọn; App cũ không gửi vẫn 200 | ca App cũ (dưới) |
 
-### P3 · Mục nghiệp vụ `server/thong_bao/`
-| File | Việc | Ước lượng |
-|---|---|---|
-| `tinh.js` | phép tính THUẦN: kiểm tin (tiêu đề ≤ 40, nội dung ≤ 120 bằng `demKyTu`, không ký tự điều khiển, `nhom` ∈ uu_dai / tin_quan), kiểm `mo`, kiểm "gửi cho", hạn tin, giờ yên lặng (qua nửa đêm, dời sang giờ kết thúc), nền tảng máy, kiểm cài đặt | ~100 |
-| `duLieu.js` | cài đặt; tạo / sửa / huỷ tin; đếm trước khi gửi; giành tin + lập danh sách (một giao dịch); giành từng khách; ghi kết quả; Lịch gửi / Đã gửi; hộp tin; đếm chạm | ~190 |
-| `duong.js` | route quầy `/api/pos/thong-bao` + `chayNhip(luc)` + `batNhip()` | ~110 |
-| `thong_bao/cuaKhach.js` (handler; trong Phạm vi `server/thong_bao/**` — `routes/kh/thongBao.js` thì NGOÀI Phạm vi) + 2 dòng khai ở `kh/index.js` sau `xacThucKhach` | `GET /thong-bao`, `POST /thong-bao/:id/cham` | ~40 |
-| `nang_cap/076_thong_bao_km.js` | bảng, cột, quyền (dưới) | ~55 |
+---
 
-**Bảng mới (chỉ THÊM, tiền tố `tb_` như bước 047 — ngoại lệ §2 đã duyệt 01.12):**
-- `tb_km_tin`: id, nhom, tieu_de, noi_dung, mo, het_han, gui_cho (JSON), hen_luc, trang_thai (`hen` · `dang_gui` · `xong` · `huy` · `lo_gio`), tao_boi,
-  tao_luc, sua_boi, sua_luc, bat_dau_luc, xong_luc, so_khach, so_day, so_bo_qua_tran, so_cham.
-- `tb_km_nhan`: id, tin_id, khach_id, ngay (ngày VN), trang_thai (`hop` = chỉ vào hộp tin · `cho` · `dang` · `xong` · `lo_gio`), so_may, so_thanh_cong, loi;
-  UNIQUE (tin_id, khach_id). Bảng này vừa là hộp tin, vừa là danh sách đẩy, vừa là sổ đếm trần / ngày, vừa là khoá chống gửi đôi.
-- `tb_km_cai_dat` (một dòng): toi_da_ngay (mặc định 2, cài 1–3), gio_yen_tu (21:00), gio_yen_den (08:00), sdt_thu, bat_lai_luc, tb_bat_cu, sua_boi, sua_luc.
+## 3. Thiết kế đợt 1
 
-**Gửi cho (B4 + thư 1.2):** `tat_ca` · `hang` (một `hang_id` có thật) · `khach_moi` (tài khoản tạo ≤ 30 ngày) · `lau_chua_ghe` (`so_ngay` 1–365; đơn cuối
-không huỷ cách ≥ N ngày, hoặc chưa từng mua mà tài khoản tạo ≥ N ngày) · `sinh_nhat_thang` (ngày sinh rơi vào tháng hiện tại). Sai kiểu, hạng không có,
-số ngày ngoài 1–365 → 400. Luôn `JOIN pos_customers` và bỏ khách `XOA-`. Hạng tính trong JS bằng `hangNhieuKhach` + `isTierUsable`, đưa danh sách SĐT vào câu
-ghi bằng MỘT tham số `json_each(?)`.
+### Hai công tắc + nền tảng máy (`thietBi.js`, bước 076)
+- Thêm cột `tb_thiet_bi.uu_dai INTEGER NOT NULL DEFAULT 0` và `tb_thiet_bi.nen_tang TEXT` (qua `themCot`).
+- `POST /thiet-bi` nhận thêm, đều tuỳ chọn:
+  - `cho_phep: { don_hang, uu_dai }`. Dạng cũ `{ don_san_sang }` = `don_hang`; gửi cả hai thì `don_hang` thắng. Không có `uu_dai` thì `uu_dai = 0`, tức
+    máy cũ KHÔNG nhận tin đẩy ưu đãi.
+  - `nen_tang` ∈ `ios` / `android` / `web`.
+  - Sai kiểu → 400. Cột `cho_phep` có sẵn giữ nghĩa "Đơn hàng".
+- **Tách nền tảng khi gửi:** máy báo `nen_tang` thì dùng luôn. Máy cũ chưa báo thì suy ra: `apns` → iPhone; Web Push thì theo tên dịch vụ đẩy — Apple → iPhone,
+  Chrome → "trình duyệt (chưa rõ Android hay máy tính)". Báo cáo ghi rõ phần "chưa rõ".
+- **Rút lại đồng ý khi công tắc quán tắt (Q9):** tin đẩy ưu đãi chỉ gửi tới máy có `luc_dung` sau mốc `updated_at` của dòng `tb_bat` (`settings.js:286-292`).
+  Không thêm cột, không thêm nhịp dò.
 
-**Nơi mở `mo` (thư mục 2):** `trang_chu` · `menu` · `vi` · `uu_dai` · `gio_vang` · `mon:<mã>` (món đang bán) · `ct:<mã>` (chương trình đang chạy) ·
-`don:<mã>` (chỉ tin đơn do máy gửi). `ma:<MÃ>` để đợt 2 (Q4). Mã chỉ gồm `A–Z a–z 0–9 _ -` và phải CÓ THẬT lúc gửi. **Lệch với thư:** thư ghi "mã chỉ chữ
-số + chữ in hoa", nhưng mã món và mã chương trình của POS là chữ THƯỜNG có `_` (`ct_1a2b3c4d`). POS giữ nguyên mã; hợp đồng ghi rõ để App không đổi hoa.
+### Tin, gửi, lịch (`duLieu.js`, `duong.js`)
+- **Tin:** loại (từ `tb_km_loai`), nhóm (`uu_dai` / `tin_quan`), tiêu đề ≤ 40, nội dung ≤ 120 (`demKyTu`), `mo`, `het_han`, gửi cho, khi nào.
+  - Thẻ `{…}` được thay MỘT lần cho cả tin, lúc soạn (tên món, %, giờ kết thúc), KHÔNG bao giờ thay theo từng khách.
+  - Máy chủ gửi nguyên chữ, giống hệt cho mọi người nhận.
+  - **Cảnh báo chữ nhạy cảm:** `tinh.canhBaoChu(chu)` dò dạng SĐT (9–11 chữ số), số tiền kèm "số dư", chữ "mật khẩu" / "mã OTP". Trả `canh_bao[]` trong
+    câu trả lời xem trước; màn hiện cảnh báo. Đây là cảnh báo, không chặn — luật một chỗ ở máy chủ.
+- **Khi nào:** Ngay · "10:00 sáng mai — giờ khách hay mở nhất" (`GIO_HAY_MO`; đợt 2 tính từ số liệu) · Chọn giờ khác.
+- **Sắp gửi:** chỉ Huỷ (demo bản 4). Muốn sửa thì Huỷ rồi "Gửi lại tin này" — tấm Gửi mở với chữ cũ đã điền sẵn (Q12).
+- **Một đường gửi:** "Gửi ngay" = tạo tin với `hen_luc = bây giờ`, rồi đi đúng đường của tin hẹn.
+- **Bước 1 — giành tin và lập danh sách, trong MỘT giao dịch:**
+  - giành tin: `UPDATE … SET trang_thai = 'dang_gui', nhip_luc = ? WHERE id = ? AND trang_thai = 'hen' AND hen_luc <= ?`, đi tiếp khi `changes === 1`;
+  - một câu `INSERT … SELECT` đưa MỌI khách trong nhóm vào `tb_km_nhan`:
+    - khách có máy `uu_dai = 1` và hôm nay còn dưới trần → `cho`;
+    - còn lại → `hop` (chỉ vào hộp tin).
+  - Điều kiện lọc: luôn `JOIN pos_customers` và bỏ khách `XOA-`; nhóm theo hạng thì đưa danh sách SĐT vào bằng `json_each(?)`.
+  - Lỗi giữa chừng → huỷ cả giao dịch, tin vẫn `hen`.
+- **Bước 2 — gửi từng khách, làn riêng:**
+  - làn ưu đãi riêng, không tính vào trần 200 của tin đơn; mỗi việc là MỘT khách, tin đơn luôn được lấy trước;
+  - giành dòng `cho` (`… WHERE trang_thai = 'cho'`, kiểm `changes`);
+  - đọc máy `uu_dai = 1` NGAY LÚC GỬI; mỗi máy một dòng `tb_km_gui`;
+  - ghi `nhip_luc` sau mỗi khách.
+  - TRƯỚC mỗi khách kiểm: đang giờ yên lặng hoặc đã sang ngày VN khác → dừng, các dòng `cho` còn lại thành `lo_gio` (không đẩy, vẫn có trong hộp).
+  - Hết `cho` → tin `xong`. Dòng kẹt `dang` không chặn `xong`.
+- **Nhịp:** `batNhip()` gọi từ `index.js` SAU `initDatabase` — chạy ngay khi khởi động, rồi mỗi 60 giây. Mỗi nhịp:
+  - tin `hen` tới giờ → giành và gửi;
+  - tin chưa bắt đầu mà quá giờ hơn `GUI_BU_PHUT` → `lo_gio`, chưa vào hộp;
+  - tin tới giờ trong giờ yên lặng → dời 08:00;
+  - công tắc quán tắt → `lo_gio` (Q5);
+  - tin `dang_gui` có `nhip_luc` cũ hơn 2 phút → giành lại bằng `UPDATE … WHERE nhip_luc = <cũ>` (kiểm `changes`) rồi gửi nốt; làn đang chạy thì không bị
+    đụng tới;
+  - mỗi ngày xoá dòng `tb_km_nhan` cũ hơn 30 ngày.
+- **Render free ngủ → hẹn giờ ĐÚNG giờ cần Render Starter** (bạn nâng 10.12).
+- **Gửi ngay trong giờ yên lặng:** máy chủ trả 409 `GIO_YEN_LANG` kèm giờ gợi ý 08:00 → màn hỏi "Hẹn sang 08:00?". Tin hẹn đặt vào giờ yên lặng → máy chủ tự
+  dời rồi báo lại giờ mới.
+- **Trần:** 2 tin đẩy / khách / ngày; tin ưu đãi và tin quán cùng tính (Q6). Vượt trần thì tin chỉ vào hộp. Tin đơn không tính, không bị giờ yên lặng chặn.
+- **Dạng tin đẩy:**
+  - APNs: `{ aps: { alert: { title, body }, sound: "default" }, loai: "khuyen_mai", id, nhom, mo }`. Không `badge`, không `content-available`; các trường riêng
+    nằm ngoài `aps`.
+  - Web Push: `{ tieu_de, noi_dung, loai: "khuyen_mai", id, nhom, mo }`.
+  - Tin đơn đẩy GIỮ NGUYÊN (phiếu cấm đổi).
+- **Gửi thử (Q1):** tới máy `uu_dai = 1` của tài khoản App có SĐT = SĐT quán (`store_phone`). Không ghi `tb_km_nhan`, không tính trần. Chưa có máy → 409
+  `CHUA_CO_MAY_THU`, màn chỉ cách đăng ký.
 
-**Hạn tin (`het_han`):** bạn chọn được, có thể để trống. Mặc định theo nơi mở: `ct:` lấy ngày kết thúc của chương trình (nếu có); `gio_vang` lấy giờ kết
-thúc Giờ vàng hôm nay; nơi khác để trống. Hộp tin trả `het_han`, App tự làm mờ tin đã hết hạn.
+### Gợi ý hôm nay (luật đợt 1)
+- `monMoi`: món có `laMoi()` (nhãn "Mới" của App) mà chưa có tin nào đã gửi với `mo = mon:<mã>` → tin soạn sẵn từ loại "Món mới", nhóm `tat_ca`.
+- `lauChuaGhe`: N khách ≥ 30 ngày chưa ghé (N > 0) → tin soạn sẵn từ loại "Mời quay lại", nhóm `lau_chua_ghe:30`.
+- `GET /goi-y` chạy mọi luật `goi_y` đã đăng ký và trả `[{ ma, ten, tin, gui_cho, so_khach }]`. Bấm Xem mở tấm Gửi ở bước 2, đã điền sẵn.
 
-**Luồng gửi — mỗi tin chỉ gửi MỘT lần (B6):**
-1. "Gửi ngay" = tạo tin với `hen_luc = bây giờ` rồi đi đúng đường của tin hẹn. Chỉ có MỘT đường gửi.
-2. **Trong MỘT giao dịch:** giành tin (`UPDATE … SET trang_thai = 'dang_gui' WHERE id = ? AND trang_thai = 'hen' AND hen_luc <= ?`, đi tiếp khi
-   `changes === 1`), rồi một câu `INSERT … SELECT` đưa MỌI khách trong nhóm vào `tb_km_nhan`. Khách có máy bật "Ưu đãi" và hôm nay còn dưới trần →
-   `cho`; còn lại → `hop` (chỉ vào hộp tin). Đếm trần nằm ngay trong câu này nên hai tin chạy cùng lúc không vượt trần. Lỗi giữa chừng thì cả giao dịch
-   huỷ, tin vẫn ở `hen`.
-3. Làn ưu đãi lấy dòng `cho` kế tiếp, giành dòng đó (`… SET trang_thai = 'dang' WHERE id = ? AND trang_thai = 'cho'`), đọc máy `uu_dai = 1` của khách
-   NGAY LÚC GỬI, gửi qua `guiCacMay`, rồi ghi kết quả. Hết dòng `cho` thì tin chuyển `xong`.
-4. **Máy chủ khởi động lại giữa chừng:** dòng `cho` còn lại chỉ được gửi tiếp khi ngoài giờ yên lặng (trong giờ yên lặng thì chờ tới giờ kết thúc), còn cùng
-   ngày VN và chưa quá X phút kể từ lúc bắt đầu (Q3). Không thỏa thì dòng thành `lo_gio`, không đẩy, nhưng vẫn có trong hộp tin. Dòng `dang` (đang gửi dở
-   đúng lúc tắt) KHÔNG gửi lại: thà thiếu một tin còn hơn gửi đôi.
+### Hộp tin + đếm mở (cửa App, `thong_bao/cuaKhach.js`, khai ở `kh/index.js`)
+- `GET /thong-bao` (cần token, sau `xacThucKhach`):
+  - tin ưu đãi / tin quán từ `tb_km_nhan` của chính khách (trừ tin huỷ);
+  - tin đơn từ `tb_da_gui` ghép `pos_don_app.ma = ma_don AND pos_don_app.phone = <SĐT khách trong token>`. Chữ là câu đang cài, `{ma}` thay bằng số hoá đơn;
+    `mo: don:<ma_don>`; `id` có tiền tố `d`;
+  - chỉ 30 ngày, mới trước, tối đa 50. Mỗi tin `{ id, nhom, tieu_de, noi_dung, luc, het_han, mo }`.
+  - Công tắc quán tắt → 404. Chưa đăng nhập: không có cửa (Q7).
+- `POST /thong-bao/:id/cham` — **KHÔNG token, KHÔNG danh tính** (tư liệu 19:34 mục 2):
+  - đứng TRƯỚC `xacThucKhach`, dùng chung giới hạn lượt / IP `giuLuotMenu`;
+  - thân `{ nen_tang: 'ios' | 'android' | 'web' }`;
+  - tin phải có thật và đã gửi (`dang_gui` / `xong`), không thì 404; id `d…` → 404;
+  - ghi một dòng `tb_km_mo (tin_id, nen_tang, luc)`.
+  - "Mỗi máy một lần" do App nhớ trên máy; máy chủ không khử trùng được vì không biết máy nào. **Giới hạn ghi rõ:** người cố ý gọi cửa này nhiều lần thì số
+    tăng, chỉ bị chặn bởi trần lượt / IP.
 
-**Nhịp:** `batNhip()` gọi từ `index.js` SAU `initDatabase`: chạy `chayNhip(getNow())` ngay khi khởi động, rồi mỗi 60 giây. Mỗi nhịp:
-- tin tới giờ → giành và gửi;
-- tin quá giờ hơn X phút → `lo_gio`;
-- tin tới giờ mà đang giờ yên lặng → dời sang giờ kết thúc;
-- công tắc quán tắt lúc tin tới giờ → `lo_gio` (Q5).
+### Báo cáo tin (`GET /tin/:id/bao-cao`, tính từ 3 bảng)
+- Gửi tới N máy (`tb_km_gui`), tới được (`ok`), lỗi, máy đã gỡ (`go`).
+- Khách đã mở N (% trên máy tới được), tách iPhone / Android / trình duyệt (từ `tb_km_mo.nen_tang`).
+- Số khách nhận đẩy / chỉ vào hộp (`tb_km_nhan`, còn trong 30 ngày).
+- Ai gửi, lúc, nhóm.
+- "Đơn 24 giờ + tiền": đợt 1 hiện "—"; đợt 2 đếm `pos_orders.discount_code` / chương trình gắn tin.
 
-Bài thử gọi thẳng `chayNhip(luc)` với giờ giả. **Render free ngủ khi vắng → muốn hẹn giờ đúng giờ cần Render Starter** (bạn nâng 10.12).
+### Quyền
+- Một dòng `gui_thong_bao_khach`, nhóm "App khách hàng", tên "Bảng thông báo (soạn, gửi tin cho khách)" (tránh trùng tên công tắc có sẵn). Mặc định quản lý 0,
+  nhân viên 0.
+- Bước 076 thêm quyền bằng `INSERT OR IGNORE`. Mọi route quầy có `authenticate` + `checkPermission`.
+- Đợt 1 không có ô cài đặt nào trên màn; trần và giờ yên lặng là hằng số (Q2).
 
-**Gửi ngay trong giờ yên lặng:** máy chủ trả 409 `GIO_YEN_LANG` kèm giờ gợi ý (08:00); màn hỏi "Hẹn sang 08:00?". Tin hẹn đặt vào giờ yên lặng → máy chủ
-tự dời và báo lại giờ mới.
-
-**Trần (thư 1.3):** tối đa 2 tin ĐẨY / khách / ngày. Tin ưu đãi và tin quán đều tính (Q6). Vượt trần thì tin chỉ vào hộp tin. Màn báo trước "N khách
-đã đủ 2 tin hôm nay — chỉ vào hộp tin". Tin đơn KHÔNG tính trần và không bị giờ yên lặng chặn (đường `donXong` không đổi).
-
-**Dạng tin đẩy (chat POS 08.12):**
-- APNs: `{ aps: { alert: { title, body }, sound: "default" }, id, nhom, mo }`. **Không** `content-available`, **không** `badge`. `id`, `nhom`, `mo` nằm
-  NGOÀI `aps`; `id` là số tin, để App gọi đếm chạm và mở đúng tin trong hộp.
-- Web Push: `{ tieu_de, noi_dung, id, nhom, mo }`.
-- Gửi nguyên chữ chủ quán soạn, giống hệt cho mọi người nhận. KHÔNG chèn tên / SĐT / số dư / điểm của từng khách. Màn Soạn có dòng nhắc "Không ghi số
-  dư, số điện thoại, mật khẩu".
-
-**Hộp tin (thư mục 3):**
-- `GET /api/kh/thong-bao` (cần token khách, đứng sau `xacThucKhach`) trả:
-  - tin ưu đãi / tin quán: các dòng `tb_km_nhan` của chính khách, trừ dòng tin bị huỷ;
-  - tin đơn: `tb_da_gui` của các đơn App của chính khách. Chữ lấy theo câu tin đơn đang cài, vì `tb_da_gui` không lưu chữ.
-  - Chỉ trong 30 ngày, mới trước, tối đa 50. Mỗi tin `{ id, nhom, tieu_de, noi_dung, luc, het_han, mo }`. Tin đơn có `id` riêng (tiền tố `d`) để không
-    trùng số tin ưu đãi.
-- Chưa đăng nhập: không có cửa, App ẩn hộp (Q7).
-- Công tắc quán tắt → 404 như ba cửa `/thiet-bi`.
-
-**Đếm chạm (thư 1.5):** `POST /api/kh/thong-bao/:id/cham` cần token khách. POS chỉ tăng `so_cham` của tin, MỘT lần / khách / tin (đánh dấu trên dòng
-`tb_km_nhan` của chính khách). Tin không gửi tới khách đó → 404. Câu trả lời không chứa gì ngoài `{ success: true }`. Màn Đã gửi chỉ hiện TỔNG (Q8).
-
-**Nền tảng máy (đo được gì):**
-- `apns` = **App iPhone**.
-- Web Push theo tên dịch vụ đẩy:
-  - `web.push.apple.com` = **Web trên iPhone / Mac** (không tách được hai loại);
-  - `fcm.googleapis.com` = **Web Chrome**: Android hay máy tính thì KHÔNG tách được — demo tách "Web Android / máy tính", máy chủ không đo được;
-  - Firefox / Edge = **máy tính / khác**.
-
-### P4 · Quyền (B8)
-- Thêm MỘT dòng `gui_thong_bao_khach`, nhóm "App khách hàng". Mặc định: quản lý 0, nhân viên 0.
-- Tên hiện trên màn: "Bảng thông báo (soạn, gửi tin cho khách)". Không dùng tên thư đề xuất "Gửi thông báo cho khách", vì trùng tên công tắc có sẵn ở Cài
-  đặt › App khách hàng.
-- Bước 076 thêm quyền bằng `INSERT OR IGNORE`: chủ quán 1 · quản lý 0 · nhân viên 0.
-- Thẻ Cài đặt của bảng: chỉ chủ quán sửa (Q2).
-
-### P5 · Màn quầy (đợt 1) — `client/src/pages/ThongBaoKhach/`
-- Nút "Thông báo" trong Quản lý, nhóm Khuyến mãi, đòi quyền `gui_thong_bao_khach` (`menu.js`). Route `/thong-bao-khach` bọc quyền (`App.jsx`). Gọi máy
-  chủ qua `utils/api.js`.
-- 4 thẻ:
-  - **Soạn tin:** nhóm, tiêu đề / nội dung có đếm ký tự, "Mở tới" chọn từ danh sách có sẵn (món, chương trình), hạn, gửi cho + số khách / số máy theo nền
-    tảng / số chỉ vào hộp, xem trước màn khoá iPhone + hộp tin App, dòng nhắc chữ cấm, vài mẫu nhanh cố định, Gửi thử, Gửi ngay / Hẹn giờ.
-  - **Lịch gửi:** tin hẹn; sửa (đổ lại vào Soạn) / huỷ; tin lỡ giờ có nút "Gửi lại".
-  - **Đã gửi:** số khách · số máy gửi được / lỗi / bị gỡ · số chạm; nút "Sao chép" sang Soạn.
-  - **Cài đặt:** trần / ngày, giờ yên lặng, SĐT nhận thử. Chỉ chủ quán.
-- Hàm thuần đặt ở `ThongBaoKhach/tinh.js` (đếm ký tự, mẫu nhanh, chữ nền tảng) — bài thử gọi bằng node, không cần Chromium. CSS không tràn ở 390 px.
-  Build `client/dist`.
-- **B (loại):** đặt trong `Settings.jsx` (2.040 dòng) — làm file to thêm, trái "Vào từ Quản lý (một chỗ)".
+### Màn quầy (`client/src/pages/ThongBaoKhach/`)
+- `index.jsx`: một màn, 4 khối — Gợi ý hôm nay · Sắp gửi · Đã gửi · Tự động.
+- `GuiTin.jsx`: tấm 2 bước. Bước 1 "Muốn báo gì" đọc loại tin từ máy chủ. Bước 2:
+  - xem trước màn khoá, chạm vào chữ để sửa ngay tại chỗ (ô chữ phủ lên khung xem trước);
+  - Gửi cho (danh sách nhóm từ máy chủ + số khách); Khi nào; cảnh báo chữ; Gửi thử; Gửi.
+- `BaoCaoTin.jsx`: báo cáo một tin.
+- `tinh.js`: hàm thuần — đếm ký tự, điền thẻ `{…}` của loại tin, chữ nền tảng, "10:00 kế tiếp".
+- CSS không tràn ở 390 px.
+- Nút "Thông báo" trong Quản lý (`menu.js`); route bọc quyền (`App.jsx`); gọi máy chủ qua `api.js`; build `client/dist`.
+- **Khối Tự động ở đợt 1 (Q8):** dòng "Đơn đã sẵn sàng" hiện theo công tắc có sẵn, bấm thì mở Cài đặt › App khách hàng. Ba dòng tự động khác hiện "Có ở bản
+  sau", vẽ từ danh sách luật `tu_dong` đã đăng ký — đợt 2 thêm file luật là công tắc tự hiện.
 
 ### Ước lượng dòng
 | Phần | Đợt 1 code | Đợt 1 thử | Đợt 2 (ước) |
 |---|---|---|---|
-| máy chủ (P1–P4, `index.js`, `thietBi.js`, `kh/index.js`) | ~520 | | ~200 (lặp lại, Giờ vàng tự báo, đơn 24 giờ, `ma:`) |
-| màn quầy (P5, `api.js`, `App.jsx`, `menu.js`) | ~470 | | ~250 (Tổng quan, Mẫu tin, Tin tự động) |
-| `cong_cu/thu_THONGBAOKM1.js` + sửa danh sách trắng ở hai bài cũ | | ~700 | ~300 |
+| máy chủ (`thong_bao/**` ~13 file nhỏ, bước 076, `thietBi.js`, `kh/index.js`, `index.js`, `utils/thongBao.js` dời kênh) | ~700 | | ~250 |
+| màn quầy | ~520 | | ~150 |
+| `cong_cu/thu_THONGBAOKM1.js` + sửa danh sách trắng ở bài cũ | | ~800 | ~300 |
 
-**Đợt 1 vượt ngân sách phiếu** (~990 dòng code so với 450; ~700 dòng thử so với 600), vì thư thêm hộp tin, hai công tắc, đếm chạm, 5 nhóm khách. Kịp
-20:00 09.12 là sát. Phương án lùi ở Q11.
+**Đợt 1 vượt xa ngân sách phiếu** (~1.220 dòng code so với 450). Lý do: hộp tin, hai công tắc, đếm mở, gợi ý, tám luật cấu trúc. Chính 8 luật này làm số file
+tăng nhưng mỗi file nhỏ và một việc. Kịp 20:00 ngày 09.12 là RẤT sát — xem Q11.
 
 ---
 
-## 3. Bài thử đợt 1 — ánh xạ với Nghiệm thu (+ thư)
+## 4. Bài thử đợt 1 — ánh xạ với Nghiệm thu + tư liệu
 
 Bài mới `cong_cu/thu_THONGBAOKM1.js`, chạy qua `kiem_tra_truoc_khi_giao.js`. Khuôn giống `thu_THONGBAO1.js`: CSDL thật trên file tạm, APNs giả + Web Push
-giả, không gọi Apple / Google thật. Mọi ca đều TẤT ĐỊNH (giờ truyền vào, không dùng đồng hồ thật) nên đếm được vào `SỐ CA`. Ca [T] là phần tĩnh: đọc file
-hoặc gọi hàm thuần. Chúng đỏ trên code gốc vì file chưa có — đáp ứng cổng GitHub không có Chromium.
+giả, không gọi Apple / Google thật. Mọi ca TẤT ĐỊNH (giờ truyền vào) nên đếm được vào `SỐ CA`. Ca [T] là phần tĩnh hoặc hàm thuần; chúng đỏ trên gốc vì file
+chưa có — đáp ứng cổng GitHub không có Chromium.
 
 | Mục | Ca |
 |---|---|
-| B1 | T1 có `server/thong_bao/{duong,tinh,duLieu}.js`, mount `/api/pos/thong-bao` · T2 mục mới không có vòng gửi riêng (`http2.connect` / `generateRequestDetails` / `canGo`) · G1 tin đơn: thân APNs / Web đúng như cũ, một dòng `tb_da_gui`; `thu_THONGBAO1.js` vẫn xanh · G1b tin ưu đãi tới 300 khách đang chạy, bấm "Xong" một đơn → tin đơn tới TRƯỚC khi đợt ưu đãi xong, không có `hang_doi_day` |
-| B2 hai công tắc | G2a `{ don_hang: true, uu_dai: true }` → nhận cả hai · G2b `uu_dai: false` → vẫn nhận tin đơn, không nhận tin đẩy ưu đãi, VẪN thấy tin trong hộp · G2c dạng cũ `{ don_san_sang: true }` → 200, `uu_dai = 0` · G2d không gửi `cho_phep` → tin đơn có, ưu đãi không · G2e đang `uu_dai = 1`, App gửi lại không có `uu_dai` → về 0 · G2f giá trị lạ → 400 · G2g gửi cả `don_hang: false` và `don_san_sang: true` → `don_hang` thắng · T3 hợp đồng có `don_hang` / `uu_dai` / `GET /thong-bao` / `cham`; `thu_HOPDONG_KH.js` xanh |
-| B3 tin | G3a tiêu đề 40 / 41 ký tự · G3b nội dung 120 / 121 · G3c chữ có xuống dòng / ký tự điều khiển → 400 · G3d `mo` lạ → 400; `mon:` món không có / ngừng bán → 400; `ct:` chương trình không chạy → 400; `don:` ở tin soạn tay → 400; `ma:` → 400 (đợt 2) · G3e `nhom` lạ → 400 · G3f khoá `aps` so BẰNG `{alert, sound}` (không `badge`, không `content-available`); `id, nhom, mo` ở cấp ngoài; thân Web so BẰNG bộ khoá · G3g hai khách nhận thân GIỐNG HỆT nhau; chữ `{ten}` gửi nguyên chữ · G3h `het_han` mặc định theo `ct:` / `gio_vang` |
-| B4 gửi cho | G4a tất cả · G4b theo hạng (chỉ hạng hiện tại còn hạn; hạng hết hạn → không; thêm hạng thứ ba trong dữ liệu → tự có) · G4c khách mới 30 / 31 ngày · G4d lâu chưa ghé N / N−1 ngày, kể cả chưa từng mua · G4e sinh nhật trong tháng / tháng khác / chưa có ngày sinh · G4f khách `XOA-` và khách bị xoá hẳn dòng mà còn máy → không nhận · G4g `hang_id` không có / thiếu, `so_ngay` 0 / 366 → 400; 1 / 365 → qua · G4h số trên màn trước khi gửi (khách / máy / nền tảng / chỉ vào hộp) khớp số máy giả nhận |
-| B5 trần, giờ yên lặng | G5a trần 2: tin thứ 2 cùng ngày được đẩy, tin thứ 3 chỉ vào hộp (ngay ngưỡng + trên ngưỡng) · G5b cài trần 1 → tin thứ 2 chỉ vào hộp · G5c sang ngày VN mới → đẩy lại được · G5d cài 0 / 4 → 400 · Tg (hàm thuần) giờ yên lặng 21:00–08:00: 20:59 ngoài · 21:00 trong · 07:59 trong · 08:00 ngoài; tự đặt 22:00–07:00: 21:59 / 22:00 / 06:59 / 07:00; giờ sai dạng, hoặc từ = đến → 400 · G5e gửi ngay lúc 21:30 → 409 `GIO_YEN_LANG`, gợi ý 08:00 hôm sau · G5f hẹn 22:00 → lưu 08:00 · G5g tin đơn lúc 22:00 vẫn gửi, không tính trần · G5h quản lý CÓ quyền bảng mà `PUT /cai-dat` → 403 · G5i nhịp thức dậy 21:10, tin hẹn 20:55 → không gửi, dời 08:00 |
-| B6 hẹn giờ | G6a hai `chayNhip` cùng lúc → mỗi máy nhận ĐÚNG 1 tin · G6b khởi động: quá giờ ≤ X phút → gửi bù; > X phút → `lo_gio` · G6c tắt giữa chừng: dòng `cho` gửi nốt, dòng `dang` không gửi lại; lúc 23:00 chờ 08:00; sang ngày mới → `lo_gio`, không ăn vào trần hôm sau · G6d huỷ trước giờ → không gửi · G6e sửa / huỷ tin đã bắt đầu → 409 · G6f hẹn vào quá khứ → 400 · G6g sửa thành công → máy giả nhận nội dung MỚI · G6h giao dịch giành + lập danh sách ném lỗi → tin vẫn `hen`, không có dòng nhận nào · G6i công tắc quán tắt lúc tới giờ → `lo_gio` · T4 `index.js` gọi `batNhip` sau `initDatabase` |
-| Hộp tin + chạm | G7a khách A thấy tin của nhóm mình + tin đơn của mình; KHÔNG thấy tin đơn / tin riêng nhóm của khách B · G7b tin quá 30 ngày không có; tối đa 50; mới trước · G7c tin bị huỷ không có · G7d khách tắt ưu đãi vẫn thấy tin · G7e không token → 401 · G7f chạm hai lần → `so_cham` tăng 1 · G7g khách B chạm tin không gửi tới B → 404 · G7h công tắc quán tắt → 404 |
-| B7 màn | T5 4 thẻ đúng tên; gọi máy chủ chỉ qua `api.js` (bánh cóc fetch không tăng) · T6 `menu.js` có nút "Thông báo", quyền đúng (gọi `luoiQuanLy` thật) · T7 hàm thuần `ThongBaoKhach/tinh.js` đếm ký tự khớp máy chủ (chữ Việt tổ hợp + biểu tượng) · T8 `App.jsx` route bọc quyền · T9 CSS không có bề rộng cố định > 390 px · T10 màn Soạn có câu nhắc chữ cấm · G7i gửi thử: tới máy của SĐT nhận thử, không ghi `tb_km_nhan`, không tính trần · G7j chưa có máy thử → 409 `CHUA_CO_MAY_THU` · G7k Đã gửi trả đúng số máy / lỗi / chạm · `--day-du` (băm `dist` khớp `src`) |
-| B8 quyền | G8a nhân viên → 403 `gui_thong_bao_khach` trên MỌI route của bảng · G8b quản lý mặc định 403; chủ quán bật ô → 200 · G8c chủ quán luôn 200 · G8d kho mới đúng giá trị mặc định; chạy lại 076 không đè · `thu_QUYENRA1.js` (KHOA_CHOT thêm khoá) xanh |
-| Q9 | G9a máy `uu_dai = 1` báo lần cuối TRƯỚC lúc bật lại công tắc → không nhận đẩy (vẫn có trong hộp); App báo lại sau lúc bật → nhận |
-| B10 | thử tay của chủ quán — máy ghi 3 thao tác trong báo cáo; điện thoại thật là **CHƯA KIỂM** |
+| B1 + luật 5 | T1 có các file `server/thong_bao/` chính, mount `/api/pos/thong-bao` · T2 `utils/thongBao.js` không còn vòng gửi riêng · G1 tin đơn: thân cũ đúng, một dòng `tb_da_gui`; `thu_THONGBAO1.js` vẫn xanh · G1b đang gửi tin ưu đãi cho 300 khách, bấm "Xong" một đơn → tin đơn tới trước, không `hang_doi_day` |
+| B2 hai công tắc + luật 8 | G2a `{ don_hang, uu_dai }` cả hai bật · G2b `uu_dai: false` → vẫn nhận tin đơn, không nhận đẩy ưu đãi, VẪN thấy trong hộp · G2c dạng cũ `{ don_san_sang }` → 200, `uu_dai = 0` · G2d không gửi `cho_phep` · G2e App gửi lại không có `uu_dai` → về 0 · G2f giá trị lạ / `nen_tang` lạ → 400 · G2g `don_hang` thắng `don_san_sang` · T3 hợp đồng có trường mới, ghi "tuỳ chọn", có câu "mo lạ → Trang chủ"; `thu_HOPDONG_KH.js` xanh |
+| B3 tin + luật 1, 4 | G3a tiêu đề 40 / 41 · G3b nội dung 120 / 121 · G3c xuống dòng / ký tự điều khiển → 400 · G3d `mo` lạ, món không có, chương trình không chạy, `don:` ở tin soạn tay → 400 · G3e loại tin bị tắt / không có → 400 · G3f thêm một loại tin bằng CSDL → `GET /loai` có, gửi được · G3g khoá `aps` so BẰNG `{alert, sound}`; `loai, id, nhom, mo` ở ngoài; thân Web so BẰNG · G3h hai khách nhận thân GIỐNG HỆT nhau; chữ `{ten}` còn sót thì gửi nguyên · G3i cảnh báo: "0912345678" / "số dư 500.000" / "mật khẩu" → có `canh_bao`; chữ thường → không (vẫn gửi được) |
+| B4 nhóm khách + luật 3 | G4a–e năm nhóm, mỗi nhóm có ca biên (hạng hết hạn; 30 / 31 ngày; N / N−1 ngày, chưa từng mua; sinh nhật tháng này / tháng khác / chưa có) · G4f khách `XOA-` và khách bị xoá hẳn dòng mà còn máy → không nhận · G4g tham số sai → 400 · G4h số khách đếm trước khi gửi = số dòng thật được lập · G4i thêm một nhóm giả vào danh sách → `GET /nhom-khach` có |
+| B5 trần, giờ yên lặng + luật 6 | G5a trần 2: tin thứ 2 được đẩy, tin thứ 3 chỉ vào hộp · G5b sang ngày VN mới đẩy lại được · Tg (hàm thuần) 20:59 / 21:00 / 07:59 / 08:00 · G5c gửi ngay lúc 21:30 → 409 + gợi ý 08:00 hôm sau · G5d hẹn 22:00 → lưu 08:00 · G5e tin đơn lúc 22:00 vẫn gửi, không tính trần · G5f nhịp thức dậy 21:10, tin hẹn 20:55 → dời 08:00 · T4 các số luật chỉ có trong `hangSo.js` |
+| B6 hẹn giờ | G6a hai `chayNhip` cùng lúc → mỗi máy đúng 1 tin · G6b gửi bù ≤ 30 phút / > 30 phút → `lo_gio`, không vào hộp · G6c đang gửi lúc 21:00 → dừng, dòng còn lại `lo_gio`, có trong hộp · G6d làn đang chạy (`nhip_luc` mới) → nhịp không giành; `nhip_luc` cũ 3 phút → giành và gửi nốt; dòng `dang` không gửi lại · G6e dòng kẹt `dang` + hết `cho` → `xong` · G6f huỷ trước giờ → không gửi; huỷ tin đã bắt đầu → 409 · G6g hẹn vào quá khứ → 400 · G6h giao dịch giành ném lỗi → tin vẫn `hen`, không có dòng nhận · G6i công tắc quán tắt lúc tới giờ → `lo_gio` · G6j "Gửi lại tin này" → tin mới, gửi được · T5 `index.js` gọi `batNhip` sau `initDatabase` |
+| Gợi ý + luật 2 | G7a món mới chưa báo → có gợi ý; đã gửi tin `mon:<mã>` → hết · G7b có khách ≥ 30 ngày → có gợi ý với đúng số khách; 0 khách → không · G7c MỌI luật đã đăng ký qua cùng bộ kiểm (đủ trường; tin dựng được qua cùng phép kiểm tin) · G7d đăng ký một luật giả trong bài thử → tự có trong `GET /goi-y` |
+| Hộp tin + mở + luật 7 | G8a khách A thấy tin nhóm mình + tin đơn của mình; KHÔNG thấy của B · G8b 30 ngày / tối đa 50 / mới trước · G8c tin huỷ không có · G8d xoá tài khoản rồi đăng ký lại cùng SĐT → không thấy tin cũ · G8e tin đơn: chữ có số hoá đơn, `mo = don:<ma>` · G8f `GET` không token → 401 · G8g `cham` không token → 200, ghi `tb_km_mo` KHÔNG cột khách / máy (so BẰNG danh sách cột) · G8h `cham` tin không có / chưa gửi / `d…` → 404; `nen_tang` lạ → 400 · G8i quá trần lượt / IP → 429 · G8j báo cáo: số máy / ok / gỡ / mở / % / tách nền tảng khớp số máy giả nhận và số lần gọi `cham` · G8k xoá dòng nhận 31 ngày, giữ 29 ngày; báo cáo tin cũ vẫn đúng số máy / mở (tính từ `tb_km_gui`, `tb_km_mo`) |
+| B7 màn | T6 màn có 4 khối + tấm 2 bước đúng tên; chỉ gọi máy chủ qua `api.js` · T7 `menu.js` có nút "Thông báo", quyền đúng · T8 hàm thuần `tinh.js`: đếm ký tự khớp máy chủ; điền thẻ `{ten_mon}` / `{phan_tram}`; "10:00 kế tiếp" (09:59 → hôm nay, 10:00 → mai) · T9 `App.jsx` route bọc quyền · T10 CSS không có bề rộng cố định > 390 px · G9a gửi thử tới máy của SĐT quán, không ghi nhận, không tính trần · G9b chưa có máy → 409 `CHUA_CO_MAY_THU` · `--day-du` |
+| B8 quyền | G10a nhân viên → 403 trên MỌI route của bảng · G10b quản lý mặc định 403; bật ô → 200 · G10c chủ quán luôn 200 · G10d kho mới đúng mặc định; chạy lại 076 không đè · `thu_QUYENRA1.js` xanh |
+| Q9 | G11a máy báo lần cuối trước `updated_at` của `tb_bat` → không đẩy (vẫn vào hộp); báo lại sau → đẩy |
+| B10 | thử tay của chủ quán; điện thoại thật là **CHƯA KIỂM** |
 
 **Đột biến** (`dot_bien.py`, mỗi đột biến một dòng, có đối chứng):
-- VS-DEM-CHU · BV-UU-DAI (bỏ điều kiện `uu_dai = 1`) · VS-UU-DAI-MAC-DINH (thiếu `uu_dai` thì coi là 1) · VS-DON-SAN-SANG (dạng cũ đặt `uu_dai = 1`)
-- BV-TRAN-NGAY · VS-TRAN-LE (`<=` thay `<`) · VS-GIO-YEN-BIEN
-- BV-GIANH-TIN · BV-CHANGES · BV-GIANH-NGUOI · BV-GIAO-DICH (tách hai câu ra khỏi giao dịch) · BV-LO-GIO · BV-TIEP-GIO-YEN · BV-HUY
-- BV-XOA-TK · BV-JOIN-KHACH · BV-QUYEN · BV-CAI-DAT-CHU
-- VS-UU-TIEN · BV-LAN-RIENG (xếp ưu đãi vào hàng 200)
-- BV-MO (bỏ danh sách trắng) · VS-APS-BADGE · VS-TRUONG-TRONG-APS · VS-CHEN-TEN
-- BV-HOP-KHACH (hộp tin bỏ lọc khách) · BV-CHAM-MOT-LAN · BV-BAT-LAI
+- Đếm chữ, đồng ý, công tắc: VS-DEM-CHU · BV-UU-DAI · VS-UU-DAI-MAC-DINH · VS-DON-SAN-SANG · BV-BAT-LAI
+- Trần, giờ yên lặng: BV-TRAN-NGAY · VS-TRAN-LE · VS-GIO-YEN-BIEN · BV-DUNG-GIO-YEN
+- Giành, nhịp, lỡ giờ, huỷ: BV-GIANH-TIN · BV-CHANGES · BV-GIANH-NGUOI · BV-GIAO-DICH · BV-NHIP-LUC · BV-LO-GIO · BV-HUY
+- Lọc khách, quyền: BV-XOA-TK · BV-JOIN-KHACH · BV-QUYEN
+- Hàng đợi: VS-UU-TIEN · BV-LAN-RIENG
+- Nơi mở, thân tin: BV-MO · VS-APS-BADGE · VS-TRUONG-TRONG-APS · VS-CHEN-TEN
+- Hộp tin, đếm mở: BV-HOP-KHACH · BV-SDT-HOP · BV-CHAM-DA-GUI (đếm cả tin chưa gửi) · VS-MO-CO-KHACH (ghi khách vào `tb_km_mo`) · BV-XOA-30
+- Nhóm khách: VS-NHOM-HAI-CAU (câu đếm và câu lập danh sách lệch nhau)
+- Cảnh báo, gợi ý: BV-CANH-BAO · BV-GOI-Y-DA-GUI
 
 **Bài cũ phải sửa danh sách trắng (LUAT §6.7):**
-- `thu_QUYENRA1.js` T1c / G1a: thêm khoá vào KHOA_CHOT.
-- `thu_GIAODIEN2.js` A1c: thêm nút vào BANG.
-- `thu_THONGBAO1.js`, nếu ca nào khoá cứng bộ cột của `tb_thiet_bi`.
+- `thu_QUYENRA1.js` (KHOA_CHOT);
+- `thu_GIAODIEN2.js` (BANG nút Quản lý);
+- `thu_THONGBAO1.js`, nếu ca nào khoá bộ cột của `tb_thiet_bi`, hoặc nếu ca nào tìm `guiApns` trong `utils/thongBao.js` (vì kênh đã dời).
 
-Bản sửa sẽ đỏ trên code gốc, nên đây là bài sửa thường. Máy sẽ chạy bản GỐC của từng bài trên code mới (§6.9) để chắc chắn trước khi ghi.
+Bản sửa đỏ trên gốc nên là bài sửa thường. Máy chạy bản GỐC của từng bài trên code mới (§6.9) trước khi ghi.
 
 ---
 
-## 4. Đường song song phải canh (K4)
-1. Tin đơn (`donXong` → `guiDon`) đi qua hàm gửi vừa tách: G1, G1b, bài cũ.
-2. Ghi `tb_thiet_bi`: chỉ `ghiMay`. Cột `uu_dai` được ghi cùng câu `ON CONFLICT`.
-3. Mọi đường tới "đẩy một tin ưu đãi" đều qua `guiCacMay` và đọc máy `uu_dai = 1` NGAY LÚC GỬI:
-   - gửi ngay và hẹn giờ (cùng một đường),
-   - khởi động thì gửi bù,
-   - gửi tiếp sau khởi động lại,
-   - gửi thử.
-4. Mọi đường đổi trạng thái tin đều kèm điều kiện trạng thái cũ trong câu ghi và kiểm `changes`: huỷ · sửa · giành · lỡ giờ · xong.
-5. Mọi đường đọc "khách thuộc nhóm": lúc đếm trước khi gửi và lúc lập danh sách dùng CHUNG MỘT hàm dựng điều kiện (K4 "một vị từ").
-6. Mọi cửa mới đều có cổng ở đầu: quầy `authenticate` + `checkPermission`; App `xacThucKhach` + khách lấy từ token.
-7. Ghi cài đặt: chỉ `PUT /api/pos/thong-bao/cai-dat`. Không để trong `pos_settings` (`settings.js:144`).
+## 5. Đường song song phải canh (K4)
+1. Tin đơn đi qua `kenh` vừa dời: G1, G1b, bài cũ.
+2. Ghi `tb_thiet_bi`: chỉ `ghiMay`. Cột `uu_dai`, `nen_tang` ghi cùng câu `ON CONFLICT`.
+3. Mọi đường "đẩy tin ưu đãi" — gửi ngay / hẹn, gửi bù, giành lại khi nhịp cũ, gửi thử, (đợt 2) luật tự động — đều:
+   - qua `kenh` và đọc máy `uu_dai = 1` lúc gửi;
+   - (trừ gửi thử) qua cùng câu lập danh sách: trần, lọc khách, Q9.
+4. Đổi trạng thái tin / dòng: huỷ · giành · lỡ giờ · xong · giành lại — đều có điều kiện trạng thái cũ trong câu ghi và kiểm `changes`.
+5. Câu đếm số khách (Gửi cho, Gợi ý) và câu lập danh sách: cùng hàm của `nhomKhach.js` (đột biến VS-NHOM-HAI-CAU).
+6. Cửa mới: quầy `authenticate` + `checkPermission`; App `GET /thong-bao` sau `xacThucKhach`; `cham` trước `xacThucKhach`, có giới hạn lượt / IP.
+7. Không ghi gì vào `pos_settings` (`settings.js:144` mở cho `manage_settings`).
 
-## 5. Luồng hợp lệ phải KHÔNG bị chặn (K5)
-- App cũ gửi `{ don_san_sang }` hoặc không gửi `cho_phep` → 200, vẫn nhận tin đơn.
-- Khách tắt ưu đãi vẫn nhận tin đơn và vẫn thấy tin ưu đãi trong hộp.
-- Tin đơn trong giờ yên lặng và khi khách đã đủ trần.
-- Quản lý được chủ quán bật ô làm được mọi việc của bảng, trừ thẻ Cài đặt.
-- Hai tin cùng ngày với trần 2 → khách nhận cả hai.
-- Tin hẹn đúng 08:00 → gửi.
-- Khách có máy nhưng chưa từng mua, thuộc nhóm "lâu chưa ghé" → nhận.
+## 6. Luồng hợp lệ phải KHÔNG bị chặn (K5)
+- App cũ gửi `{ don_san_sang }`, hoặc không gửi `cho_phep` / `nen_tang` → 200, vẫn nhận tin đơn.
+- Khách tắt ưu đãi: vẫn nhận tin đơn, vẫn thấy tin ưu đãi trong hộp.
+- Tin đơn trong giờ yên lặng / khi khách đã đủ trần.
+- Chữ có cảnh báo nhạy cảm vẫn gửi được (chỉ cảnh báo).
+- Quản lý được bật ô → làm được mọi việc của màn.
+- Hai tin cùng ngày → khách nhận cả hai. Tin hẹn đúng 08:00 → gửi.
+- Khách chưa đăng nhập chạm tin trên màn khoá → `cham` vẫn đếm.
 
-## 6. Ngoài Phạm vi / Phát hiện
+## 7. Ngoài Phạm vi / Phát hiện
 - `xoaTaiKhoan.js`: xoá tài khoản không gỡ máy nhận tin. Việc này tự lọc ở câu chọn người nhận; nên gỡ máy tận gốc ở một việc sau.
-- `backup.js`: bảng mới không có trong sao lưu — xem Q10.
-- Thư trả App KH + App iPhone: chat soạn. Hợp đồng sẽ ghi đủ dạng tin, hai công tắc, hai cửa hộp tin.
-
----
-
-## 7. Sửa sau soát bản 3 (agent phụ chỉ đọc) — mục này THẮNG chỗ cũ ở trên nếu lệch
-
-1. **Cửa hộp tin đặt ở `server/thong_bao/cuaKhach.js`** (trong Phạm vi), khai 2 dòng ở `kh/index.js` sau `xacThucKhach`. KHÔNG tạo file mới dưới
-   `routes/kh/` (ngoài Phạm vi).
-2. **Giữ trường `loai`** để App cũ (hợp đồng v38 `:175-176`) không nhầm tin. Tin ưu đãi / tin quán: `loai: "khuyen_mai"` + `nhom` + `id` + `mo`, tất cả
-   ngoài `aps`. Tin đơn đẩy GIỮ NGUYÊN (`loai: "don_san_sang"`, `ma_don`), App chạm tin đơn vẫn mở theo `ma_don`. Thêm `mo` / `id` vào tin đơn đẩy thì
-   đổi tin đơn — phiếu cấm, nên không làm. Trong HỘP tin thì tin đơn có `mo: "don:<ma_don>"`.
-3. **Q9 làm gọn hơn — không thêm cột, không nhịp dò:** `PUT /api/pos/settings` đã ghi `pos_settings.updated_at` mỗi lần lưu `tb_bat` (`settings.js:286-292`).
-   Tin đẩy ưu đãi chỉ gửi tới máy có `luc_dung >` `updated_at` của dòng `tb_bat`. Cách này bắt cả lần tắt / bật nhanh trong 60 giây và lúc Render đang ngủ.
-   Đổi lại: bạn lưu lại câu tin đơn (cùng nút Lưu) cũng làm mới mốc này, máy phải mở App lại mới nhận tin đẩy ưu đãi. Đây là chiều an toàn: thiếu tin,
-   không gửi bừa. Bỏ `bat_lai_luc`, `tb_bat_cu`.
-4. **Đang gửi ≠ gửi dở sau khởi động lại** (lỗ: nhịp 60 giây hoặc máy chủ thứ hai tưởng đợt đang chạy là đợt bỏ dở):
-   - tin `dang_gui` có cột `nhip_luc`; làn gửi ghi lại cột này sau MỖI khách;
-   - nhịp chỉ nhận gửi tiếp khi `nhip_luc` đã cũ hơn 2 phút, giành bằng `UPDATE … WHERE nhip_luc = <giá trị cũ>` và kiểm `changes`.
-   - Làn gửi kiểm TRƯỚC MỖI khách: đang giờ yên lặng hoặc đã sang ngày VN khác thì dừng, dòng `cho` còn lại thành `lo_gio`.
-   - Bỏ mốc "X phút" cho dòng còn lại. Mốc X phút (Q3) chỉ áp cho tin CHƯA bắt đầu.
-   - Tin chỉ chuyển `xong` khi không còn dòng `cho`. Dòng kẹt `dang` thì để nguyên, không chặn `xong`.
-5. **Lỡ giờ, phân biệt hai mức:**
-   - tin lỡ giờ khi CHƯA bắt đầu → chưa có dòng nhận → không vào hộp; bấm "Gửi lại" = tạo tin mới chép nội dung, gửi ngay;
-   - dòng lỡ giờ của tin ĐÃ bắt đầu → không đẩy, nhưng vẫn vào hộp.
-6. **Tin đơn trong hộp — điều kiện ghép:** `tb_da_gui.ma_don = pos_don_app.ma AND pos_don_app.phone = <SĐT của khách trong token>`. Ẩn danh đổi luôn
-   `pos_don_app.phone` (`xoaTaiKhoan.js:55`), nên khách mới đăng ký lại cùng số KHÔNG thấy tin đơn của chủ cũ. `tb_km_nhan.khach_id` không bao giờ dùng lại,
-   vì `pos_customers.id` là AUTOINCREMENT. Chữ tin đơn: câu đang cài, `{ma}` thay bằng số hoá đơn (`soHdCuaMa` qua `pos_orders.code`), như `donXong`.
-7. **Cỡ bảng:**
-   - chỉ mục `tb_km_nhan (khach_id, ngay)` và `(khach_id, id)` — câu đếm trần trong giao dịch ghi và cửa hộp tin không phải quét cả bảng;
-   - mỗi ngày nhịp xoá dòng `tb_km_nhan` cũ hơn 30 ngày (khớp "giữ 30 ngày"; số liệu Đã gửi đã cộng sẵn trên `tb_km_tin`; bảng này không phải sổ tiền).
-8. **Đã gửi (đợt 1) thêm** ai gửi · lúc · nhóm · tỉ lệ chạm (= chạm / khách nhận đẩy). "Nhật ký" chi tiết từng thao tác để đợt 2.
-9. **Chạm tin đơn** (`id` dạng `d…`) → 404, không đếm (đợt 1 chỉ đếm tin ưu đãi / tin quán).
-
-**Ca thêm:**
-- G6j "Gửi lại" tin lỡ giờ → tin mới, gửi được; tin cũ vẫn `lo_gio`.
-- G6k làn đang gửi (`nhip_luc` mới) thì nhịp KHÔNG giành; `nhip_luc` cũ 3 phút thì giành và gửi nốt.
-- G6l đợt gửi đang chạy tới 21:00 → dừng, dòng còn lại `lo_gio`, có trong hộp.
-- G6m dòng kẹt `dang` + hết `cho` → tin `xong`.
-- G6n tin lỡ giờ chưa bắt đầu → không có trong hộp.
-- G7l tin đơn trong hộp: chữ có số hoá đơn, `mo` = `don:<ma_don>`.
-- G7m khách xoá tài khoản rồi đăng ký lại cùng SĐT → không thấy tin đơn / tin ưu đãi của tài khoản cũ.
-- G7n chạm `d…` → 404.
-- G7o dòng nhận cũ 31 ngày bị xoá; 29 ngày còn.
-- G9a (Q9) máy báo lần cuối trước `updated_at` của `tb_bat` → không nhận đẩy; báo lại sau → nhận.
-- T11 hàm "Sao chép" trong `ThongBaoKhach/tinh.js` đổ đúng các trường sang Soạn.
-
-**Đột biến thêm:** BV-NHIP-LUC (bỏ kiểm `nhip_luc`) · BV-DUNG-GIO-YEN (làn không kiểm giờ yên lặng trước mỗi khách) · BV-SDT-HOP (tin đơn trong hộp bỏ
-điều kiện SĐT) · BV-DON-PHONE-CU (ghép tin đơn theo `khach_id` thay SĐT hiện tại) · BV-XOA-30 (bỏ xoá dòng cũ).
+- `backup.js`: xem Q10.
+- `client/src/pages/CaiDat/ThongBaoKhach.jsx` (ô chỉnh trần / giờ yên lặng ở "Cài đặt chung"): ngoài Phạm vi — xem Q2.
+- `cham` và các cửa đọc chung dùng `req.ip` (`kh/index.js:184`). Sau Cloudflare, đó có thể là IP chung của nhiều khách (KHUON_LOI K1, DANG-NHAP-2), nên trần /
+  IP có thể chặn oan khi đông. Đây là việc chung của mọi cửa đọc chung, không riêng cửa này.
+- Thư trả App KH + App iPhone: chat soạn. Hợp đồng sẽ ghi:
+  - hai công tắc, `nen_tang` của máy;
+  - `GET /thong-bao`, `POST /thong-bao/:id/cham`;
+  - dạng tin, danh sách `mo`, câu "mo lạ → Trang chủ";
+  - mã món / chương trình là chữ THƯỜNG có `_` (thư App ghi "chỉ in hoa").
 
 ---
 
 ## Câu hỏi cho chủ quán (mỗi câu có đề xuất — trả "đồng ý đề xuất" là đủ)
 
-**Q1 · "Gửi thử" tới máy nào?** Tài khoản nhân viên không có số điện thoại, nên máy không biết điện thoại nào là "của người soạn".
-→ **Đề xuất:** thẻ Cài đặt có ô **"SĐT nhận tin thử"** (tối đa 3 số). Bạn đăng nhập App bằng số đó và bật thông báo. Chưa có máy thì màn chỉ cách đăng ký.
+**Q1 · Gửi thử tới máy nào?** Tài khoản nhân viên không có số điện thoại.
+→ **Đề xuất:** gửi tới máy của tài khoản App có số = **SĐT quán** (Cài đặt › Thông tin quán, đã có). Bạn đăng nhập App bằng số quán và bật "Ưu đãi" một lần.
+Không cần ô cài đặt mới.
 
-**Q2 · Ai sửa thẻ Cài đặt (trần / ngày, giờ yên lặng, SĐT thử)?**
-→ **Đề xuất:** chỉ chủ quán, không cần PIN. Quản lý được bật quyền vẫn soạn / gửi được, nhưng không nới được trần.
+**Q2 · Chỉnh trần (2) và giờ yên lặng (21–8) ở "Cài đặt chung":** khối đó nằm trong `CaiDat/ThongBaoKhach.jsx`, ngoài Phạm vi.
+→ **Đề xuất:** đợt 1 dùng hằng số có tên (2 tin, 21:00–08:00) — đúng mặc định bạn chốt. Ô chỉnh làm ở đợt 2, khi đó thêm file trên vào Phạm vi; chỉ chủ quán
+sửa.
 
-**Q3 · Máy chủ thức dậy muộn: tin hẹn còn được gửi bù trong bao lâu?**
-→ **Đề xuất: 30 phút.** Trễ hơn thì tin thành "Lỡ giờ — không gửi" ở Lịch gửi, có nút "Gửi lại". Tin lỡ giờ chưa gửi thì cũng
-chưa vào hộp tin của khách; bấm "Gửi lại" thì mới vào.
+**Q3 · Máy chủ thức dậy muộn: tin hẹn còn gửi bù trong bao lâu?**
+→ **Đề xuất: 30 phút.** Trễ hơn thì "Lỡ giờ — không gửi", bấm "Gửi lại tin này".
 
-**Q4 · "Mở tới một mã giảm giá công khai" (`ma:`):** POS hiện KHÔNG có khái niệm mã "công khai" (mã giảm giá không có cờ hiện trên App), và màn mã
-giảm giá nằm ngoài Phạm vi việc này.
-→ **Đề xuất:** để đợt 2, kèm thêm cờ "Hiện trên App" cho mã giảm giá. Đợt 1 dùng "Ưu đãi" (`uu_dai`) thay.
+**Q4 · "Mã săn sale":** POS chưa có khái niệm "mã công khai" (mã giảm giá không có cờ hiện trên App), và màn mã giảm giá ngoài Phạm vi.
+→ **Đề xuất:** loại này có sẵn trong danh sách nhưng TẮT tới đợt 2. Đợt 2 làm kèm cờ "Hiện trên App" và đếm đơn 24 giờ theo mã.
 
-**Q5 · Tin hẹn tới giờ đúng lúc công tắc quán "Gửi thông báo cho khách" đang TẮT?**
-→ **Đề xuất:** không gửi, đánh dấu "Lỡ giờ — công tắc đang tắt". Bật lại cũng không tự gửi; bạn bấm "Gửi lại" nếu cần.
+**Q5 · Tin hẹn tới giờ mà công tắc quán "Gửi thông báo cho khách" đang TẮT?**
+→ **Đề xuất:** không gửi, "Lỡ giờ — công tắc đang tắt"; bật lại không tự gửi.
 
-**Q6 · "Tin quán" (món mới, nghỉ lễ…) có tính vào trần 2 tin / ngày không?** Thư chỉ ghi "trần 2 tin ưu đãi".
-→ **Đề xuất: có** — cả tin ưu đãi và tin quán đều làm điện thoại khách kêu, nên chung một trần. Tin đơn không tính.
+**Q6 · "Tin quán" có tính vào trần 2 tin / ngày?**
+→ **Đề xuất: có** — tin nào cũng làm điện thoại khách kêu. Tin đơn không tính.
 
 **Q7 · Hộp tin khi khách chưa đăng nhập App?**
-→ **Đề xuất:** không có cửa cho người chưa đăng nhập; App ẩn chuông. Lý do: tin gửi theo nhóm khách, chưa đăng nhập thì không biết khách thuộc nhóm nào.
+→ **Đề xuất:** không có; App ẩn chuông. Chưa đăng nhập thì không biết khách thuộc nhóm nào.
 
-**Q8 · Đếm chạm "không kèm danh tính":** nếu cửa đếm không cần đăng nhập thì ai cũng gọi được để tăng số giả.
-→ **Đề xuất:** cửa cần token khách (App đang đăng nhập mới nhận được tin). Mỗi khách đếm một lần cho mỗi tin. POS chỉ đánh dấu "đã chạm" trên dòng nhận
-sẵn có (POS vốn đã biết gửi tin cho ai). Màn chỉ hiện TỔNG, không có danh sách ai chạm. Đợt 2 dùng dấu này để đếm "số đơn 24 giờ sau khi chạm".
+**Q8 · Công tắc "Đơn đã sẵn sàng" trong khối Tự động:** hôm nay nó CHÍNH LÀ công tắc "Gửi thông báo cho khách" ở Cài đặt › App khách hàng. Công tắc đó còn
+đóng / mở cửa đăng ký máy của App. Tách riêng thì phải đổi đường tin đơn, mà phiếu cấm đổi.
+→ **Đề xuất:** đợt 1 dòng này hiện đúng trạng thái công tắc có sẵn, bấm thì mở Cài đặt › App khách hàng. Tách thành công tắc riêng để đợt 2 nếu bạn cần.
 
-**Q9 · Khách tắt "Ưu đãi" đúng lúc công tắc quán đang tắt:** App không báo về được (cửa đang đóng), nên khi bạn bật lại, máy đó vẫn bị coi là đồng ý.
-→ **Đề xuất:** tin đẩy ưu đãi chỉ gửi tới máy mà App đã báo lại SAU lần cuối bạn bấm Lưu ở khối "Gửi thông báo cho khách"; App báo lại mỗi lần khách mở.
-Tin vẫn vào hộp tin. Mỗi lần bạn Lưu khối đó (kể cả chỉ sửa câu tin đơn), máy phải mở App lại mới nhận tin đẩy ưu đãi. Mình coi đó là chiều an toàn (mục 7.3).
+**Q9 · Khách tắt "Ưu đãi" đúng lúc công tắc quán đang tắt:** App không báo về được, nên khi bạn bật lại thì máy đó vẫn bị coi là đồng ý.
+→ **Đề xuất:** tin đẩy ưu đãi chỉ tới máy mà App đã báo lại SAU lần cuối bạn bấm Lưu ở khối "Gửi thông báo cho khách"; App báo lại mỗi lần khách mở. Tin vẫn
+vào hộp. Đây là chiều an toàn: có thể thiếu tin, không gửi bừa.
 
-**Q10 · Sao lưu:** bảng tin mới không có trong sao lưu Excel, vì `server/routes/backup.js` ngoài Phạm vi.
-→ **Đề xuất:** cho `backup.js` vào Phạm vi (khoảng 3 dòng). Bảng tin vào sao lưu để xem được, và khi khôi phục thì KHÔNG ghi đè (như `tb_da_gui`) — tránh
-làm "sống lại" tin hẹn đã gửi. Không đồng ý thì máy để nguyên và ghi Phát hiện.
+**Q10 · Sao lưu:** bảng tin mới không có trong sao lưu Excel (`server/routes/backup.js` ngoài Phạm vi).
+→ **Đề xuất:** cho `backup.js` vào Phạm vi (khoảng 4 dòng). Các bảng tin vào sao lưu để xem được, và KHÔNG ghi đè khi khôi phục (như `tb_da_gui`).
 
-**Q11 · Đợt 1 lớn (~990 dòng code so với ngân sách 450) và hạn gộp là 20:00 09.12.**
-→ **Đề xuất:** làm ĐỦ đợt 1 như mục 2, theo thứ tự này:
-1. máy chủ + hợp đồng (hai công tắc, hộp tin, đếm chạm, gửi / hẹn) — phần App KH đang chờ;
-2. màn Soạn tin + Lịch gửi;
-3. Đã gửi + Cài đặt.
+**Q11 · Đợt 1 rất lớn (~1.220 dòng code) so với hạn 20:00 ngày 09.12.**
+→ **Đề xuất:** làm theo thứ tự này, mỗi bước xanh bài thử rồi mới sang bước sau:
+1. máy chủ + hợp đồng — hai công tắc, hộp tin, đếm mở, gửi / hẹn / huỷ, kênh, nhóm, `mo`; phần App KH đang chờ;
+2. tấm Gửi 2 bước + Sắp gửi + Đã gửi;
+3. báo cáo tin + Gợi ý hôm nay + khối Tự động.
 
-Tới 18:00 ngày 09.12 mà chưa xong (3), mình báo lại để bạn chọn: gộp phần đã xong và ẩn thẻ chưa xong, hay lùi cả đợt 1 sang sau khai trương.
-**Phương án gọn hơn (nếu bạn muốn chắc kịp):** đợt 1 chỉ có nhóm "Tất cả" và "Theo hạng", để ba nhóm còn lại sang đợt 2 — bớt khoảng 60 dòng.
+Tới 18:00 ngày 09.12 mà chưa xong (3), mình báo để bạn chọn: gộp phần đã xong và ẩn khối chưa xong, hay lùi cả đợt 1.
+
+**Q12 · Sửa tin đã hẹn:** phiếu B7 ghi "sửa / huỷ", demo bản 4 chỉ có Huỷ.
+→ **Đề xuất:** theo demo — chỉ Huỷ. Muốn sửa thì Huỷ rồi "Gửi lại tin này" (tấm Gửi mở với chữ cũ). Bớt một đường ghi, bớt lỗi.
 
 Không cần trả lời (máy làm theo nếu bạn không nói khác):
-- Mẫu nhanh đợt 1 là 4 mẫu cố định trong màn: Món mới · Ưu đãi · Nghỉ lễ · Giờ vàng. "Mẫu tin tự lưu" để đợt 2.
-- Nhóm "khách mới" = tài khoản tạo trong 30 ngày.
+- "Giờ khách hay mở nhất" đợt 1 = 10:00 cố định.
+- Đợt 2 có ≥ 200 lượt mở thì tính: giờ (theo giờ gửi) có tỉ lệ mở / máy tới được cao nhất trong 14 ngày gần nhất.
+- Tin "Chúc mừng sinh nhật" (đợt 2) không chèn tên khách — vẫn giữ luật "không chèn dữ liệu riêng khách".
