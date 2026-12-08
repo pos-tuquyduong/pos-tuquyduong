@@ -117,7 +117,7 @@ async function inLenh(lenh) {
   const ip = cauHinh.ip?.[lenh.may];
   try {
     if (lenh.loai === 'hoc_kho') {   // TRAM-GON-1: lệnh TSPL học khe cho máy tem — không vẽ, không mở trình duyệt
-      if (!(await M.noi(ip, M.tsplHocKho(lenh.du_lieu.kho), 0, CONG_MAY))) return { ok: false, ma_loi: 'mat_ket_noi' };
+      if (!ip || (await M.noi(ip, M.tsplHocKho(lenh.du_lieu.kho), 0, CONG_MAY)) === null) return { ok: false, ma_loi: 'mat_ket_noi' };
     } else {
       if (!trinhDuyet || !trinhDuyet.song()) trinhDuyet = await V.moTrinhDuyet(pos, thuMuc, TUY_EDGE);
       const dsAnh = await trinhDuyet.ve(lenh);
