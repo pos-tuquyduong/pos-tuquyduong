@@ -106,6 +106,14 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Bấm dòng → ngăn phải: từng bước kèm GIỜ, bước đang ở tô cam; đơn giao có thẻ **🛵 Theo dõi giao** (chưa gọi xe / đang tìm tài xế / tên · biển số · SĐT · 📞 Gọi `tel:`); App lấy ở Đang làm có nút "→ Xong".
 - `[CHẮC]` Luật 3 giữ: dòng "Chưa thu" chỉ có "Mở ở Bán hàng", KHÔNG nút thu. Dòng tổng dưới bảng: "N đơn · tiền (không tính đơn huỷ)"; máy thật không cộng đơn mang từ hôm trước (ghi riêng "+ k đơn từ hôm trước").
 
+**Tạm dừng in đơn App ngay ở Bán hàng (TAM-DUNG-BH-1, chủ quán "ok tạm dừng" 08.12 14:42)** — `thu/thu_td.js`
+- `[CHẮC]` Thanh trên màn Bán hàng (không chen tab nhóm, không che giỏ): đang in → nút nhỏ viền vàng **"⏸ Tạm dừng in đơn App"**; đang tạm dừng → dải vàng
+  **"Đang tạm dừng in đơn App · n đơn chờ"** + nút xanh **"In tiếp"**. CÙNG trạng thái với Trạm in (bấm một nơi, nơi kia đổi theo ở lần làm mới kế tiếp).
+  Bấm Tạm dừng → hỏi lại một câu "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp"; bấm In tiếp không hỏi. Trạm in chưa bật → không có nút.
+  Đang tạm dừng: đơn App mới không tự in (nằm chờ), nút Nhận ở 📦 Đơn chỉ "Nhận"; In tiếp → in các đơn chờ.
+  Điện thoại: hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp"; số đơn chờ đọc ở dải vàng trạm in đầu trang
+  ("n đơn App chờ in (đang tạm dừng)").
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -120,7 +128,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 224 đạt · 0 hỏng (DON-GOP-1: 190 → 224)
+bash chay_thu.sh          # phải: TỔNG: 243 đạt · 0 hỏng (DON-GOP-1: 190 → 224 · TAM-DUNG-BH-1: 224 → 243)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.
