@@ -5,7 +5,7 @@
     python3 viec/CHONG-TRUNG-1/dot_bien.py --goc <sha> [--bai <file>] (bằng chứng ĐỎ: bài HIỆN TẠI trên server/ + client/src/ của commit sha)
     python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc <sha> --bai <file> (như cổng A11: cả cây gốc không .git + bài hiện tại)
 
-Khuôn viec/KET-NOI-1/dot_bien.py: chép server/ và client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi
+Khuôn viec/KET-NOI-1/dot_bien.py: chép server/, client/src/ và cong_cu/gia_lap/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi
 phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_CHONGTRUNG1.js --may-chu <bản sao>/server`.
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập (thoát 2) hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 Không đụng server/ thật, data/, Turso.
@@ -62,6 +62,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_chongtrung1_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'))   # doiSoat.js nạp lười bat_bien.js
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
@@ -114,7 +115,7 @@ def chay_goc(sha, bai):
   import io, tarfile
   tmp = tempfile.mkdtemp(prefix='dotbien_chongtrung1_goc_')
   try:
-    tar = subprocess.run(['git', 'archive', sha, 'server', 'client/src'], cwd=GOC, capture_output=True, check=True).stdout
+    tar = subprocess.run(['git', 'archive', sha, 'server', 'client/src', 'cong_cu/gia_lap'], cwd=GOC, capture_output=True, check=True).stdout
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
     os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
     r = subprocess.run(lenh(tmp, bai), cwd=GOC, capture_output=True, text=True, timeout=300)
