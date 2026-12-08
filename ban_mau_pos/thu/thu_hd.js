@@ -7,7 +7,7 @@ global.setInterval=()=>0; global.clearInterval=()=>{};
 global.window={AudioContext:function(){ this.currentTime=0; this.destination={};
   this.createOscillator=()=>({frequency:{},connect(){},start(){},stop(){}});
   this.createGain=()=>({gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}); }};
-eval(js+';global.VE=ve;global.A={S,them,xemTruoc,inVaGhi,donApp,moHuyDon,xacNhanHuyDon,huyDuoc};');
+eval(js+';global.VE=ve;global.A={S,them,xemTruoc,inVaGhi,donApp,moHuyDon,xacNhanHuyDon,huyDuoc};global.GO=function(s,v){return (function(){return eval(s)}).call({value:v})};');
 const app=()=>nut['app'].innerHTML, ng=()=>nut['ngan'].innerHTML;
 let d=0,x=0; const k=(t,c)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${t}`); c?d++:x++;};
 
@@ -40,5 +40,26 @@ A.moHuyDon(ap.so); A.S.lyDoHuy='het_nguyen_lieu'; VE();
 k('đơn có tài khoản: báo "hoàn … vào tài khoản Chị Lan (app)"', app().includes('vào tài khoản Chị Lan (app)'));
 A.xacNhanHuyDon();
 k('mã có sẵn, không ghi thêm → lý do = nhãn, đóng thẻ', ap.tt==='huy' && ap.lyDo==='Hết nguyên liệu' && ap.giao===true);
+
+console.log('\n── HUY-LIEN-1: gõ lý do khi CHƯA chọn ô nào → tự chọn "Khác", nút Huỷ đơn sáng ──');
+// gõ = chạy ĐÚNG chuỗi oninput của ô #ghi-them-huy đang vẽ ra (khoá cả dây nối), KHÔNG tự vẽ lại: ô "Khác" sáng phải do chính
+// oninput vẽ lại; nút bật / tắt không vẽ lại thì đọc thuộc tính disabled oninput vừa gán (xoá trước mỗi lần gõ — phần tử mới)
+const go=v=>{ const m=ng().match(/id="ghi-them-huy"[^>]*oninput="([^"]*)"/); delete document.getElementById('nut-huy-don').disabled; GO(m[1],v); };
+const sangKhac=()=>/background:#fee2e2;border-color:#dc2626" onclick="S.lyDoHuy='khac';ve\(\)">Khác</.test(ng());
+const nutTat=()=>{ const e=document.getElementById('nut-huy-don'); return 'disabled' in e ? !!e.disabled : /id="nut-huy-don"[^>]*disabled/.test(ng()); };
+A.S.man='ban'; A.them('CF01'); A.xemTruoc('cash',20000); A.inVaGhi(); const c=A.S.don[0];
+A.S.man='ls'; A.S.chon=c.so; A.moHuyDon(c.so); VE();
+k('chưa chọn lý do → gợi ý "Ghi lý do (gõ vào đây hoặc chọn ô trên)"', ng().includes('placeholder="Ghi lý do (gõ vào đây hoặc chọn ô trên)"'));
+go('   ');
+k('chỉ gõ khoảng trắng → không tự chọn, nút vẫn mờ', A.S.lyDoHuy===null && nutTat());
+go('đang test');
+k('gõ "đang test" (không bấm ô nào) → tự chọn "Khác", ô Khác sáng', A.S.lyDoHuy==='khac' && sangKhac());
+k('… nút Huỷ đơn sáng ngay', !nutTat());
+go('');
+k('xoá hết chữ → vẫn giữ "Khác", nút mờ lại', A.S.lyDoHuy==='khac' && nutTat());
+A.moHuyDon(c.so); A.S.lyDoHuy='bam_nham'; VE(); go('khách gọi lại');
+k('đã chọn "Bấm nhầm" rồi gõ → vẫn "Bấm nhầm" (chỉ ghi thêm)', A.S.lyDoHuy==='bam_nham' && !sangKhac() && !nutTat());
+A.xacNhanHuyDon();
+k('huỷ → lý do "Bấm nhầm · khách gọi lại"', c.tt==='huy' && c.lyDo==='Bấm nhầm · khách gọi lại');
 
 console.log(`\n  ${d} đạt · ${x} hỏng`); process.exit(x?1:0);

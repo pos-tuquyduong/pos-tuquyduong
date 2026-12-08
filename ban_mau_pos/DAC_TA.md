@@ -59,6 +59,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Nút **✕ Huỷ đơn** ở chi tiết đơn đã thu (Lịch sử đơn) và ở thẻ đơn App. Huỷ **cả đơn**, không huỷ từng món.
 - `[CHẮC]` Năm lý do: *Pha nhầm món · Bấm nhầm · Hết nguyên liệu · Khách đổi ý · Khác*, kèm ô ghi thêm — **bắt buộc khi "Khác"** (toàn dấu cách
   không tính). Nút Huỷ đơn khoá cho tới khi đủ.
+- `[CHẮC]` (HUY-LIEN-1, chủ quán 08.12) Gõ vào ô lý do khi CHƯA chọn ô nào → tự chọn **"Khác"**, nút Huỷ đơn sáng ngay; đã chọn ô khác thì chữ
+  chỉ là ghi thêm; xoá hết chữ vẫn giữ "Khác" (nút mờ lại). Gợi ý khi chưa chọn: "Ghi lý do (gõ vào đây hoặc chọn ô trên)".
 - `[CHẮC]` Hộp báo trước: khách có tài khoản "hoàn X vào tài khoản …"; khách lẻ "trả khách X tiền mặt từ két". Huỷ ngay, **không hoàn tác 5 giây**.
   (`thu/thu_hd.js`)
 
