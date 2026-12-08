@@ -386,6 +386,7 @@ async function main() {
   const FORM_VI = (p) => p.className !== 'hoi-pin';
   const FORM_PIN = (p) => p.className === 'hoi-pin';
   await chay('V', async () => {
+    imLang();   // màn thật in lỗi tải (404 các đường không gắn) — k() vẫn in bằng logGoc
     // V1 / V2 — nạp ở màn Ví
     let s = '0902000501';
     let m = await moVi(s);
@@ -467,6 +468,7 @@ async function main() {
     k('V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất',
       coNut && maPost() && maPost() !== v4a && await soHong(donV.id) === 2 && await viCon(s) === 50000 && bao('xong').length === 1 && !m.oVang(),
       `${coNut ? 'còn nút' : 'hộp đã đóng'} · ${await soHong(donV.id)} hỏng · ví ${await viCon(s)} · ${bao('loiTu').map((b) => b[1]).join(',')}`);
+    noiLai();
   });
   globalThis.fetch = fetchThat;
 
