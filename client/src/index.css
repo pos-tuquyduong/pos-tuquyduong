@@ -1061,14 +1061,16 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .dg-tac .btn { min-height: 44px; }
 }
 
-/* ANH-XEM-1 — xem ảnh to (components/XemAnh.jsx): z-index 9200 — trên hộp thoại (≤ 2000) và thanh lưu (9000), dưới hỏi PIN (9500) và thông báo (10000) */
+/* ANH-XEM-1 — xem ảnh to (components/XemAnh.jsx): z-index 9995 — trên hộp thoại (≤ 2000), thanh lưu (9000), hỏi PIN (9500), nút chuông nổi (9990);
+   dưới thông báo (10000) và sổ chuông (10001+). Hộp vẽ TẠI CHỖ trong khối cha → luật ảnh trong hộp có độ ưu tiên (0,2,1) và tự đặt cỡ / viền,
+   để luật `<lớp cha> img` của khối chứa (vd `.kho-anh-hd img` 84 px, `.logo-preview img`) không ăn vào (vòng sửa 1). */
 .xem-anh-nut { padding: 0; border: 0; background: none; cursor: zoom-in; display: inline-flex; line-height: 0; border-radius: inherit; }
-.xem-anh-nen { position: fixed; inset: 0; z-index: 9200; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 8px; }
+.xem-anh-nen { position: fixed; inset: 0; z-index: 9995; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 8px; }
 .xem-anh-hop { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 96vw; color: #fff; }
 .xem-anh-dau { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: space-between; min-width: 0; }
 .xem-anh-dau b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .xem-anh-dong { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; padding: 4px 8px; cursor: pointer; flex: none; }
-.xem-anh-hop img { max-width: 96vw; max-height: 85vh; object-fit: contain; border-radius: 8px; background: #fff; }
+.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; max-width: 96vw; max-height: 85vh; object-fit: contain; border: 0; border-radius: 8px; background: #fff; cursor: default; }
 
 /* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn) */
 .nc-dong { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--vien); flex-wrap: wrap; }
