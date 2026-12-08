@@ -18,7 +18,9 @@
    - trong danh sách KHÔNG khôi phục (cạnh `'tb_thiet_bi', 'tb_da_gui',`): `'nv_tb_may', 'nv_tb_da_gui',` (tệp không mang khoá máy → khôi phục là máy vô dụng;
      khôi phục tin đã báo làm lệch khoá chống trùng).
    Đề xuất: chủ quán thêm `- server/routes/backup.js` vào Phạm vi phiếu; máy chạy `/lam-viec THONG-BAO-POS-1 tiep` thêm đúng hai dòng này + ca thử.
-   Mọi phần khác của phiếu máy đã làm trong phiên này (xem dưới); lúc dừng `npm test` chỉ đỏ ở D2c của thu_SAOLUU2.
+   Mọi phần khác của phiếu máy đã làm trong phiên này (xem dưới); lúc dừng `npm test` chỉ đỏ ở MỘT bài `cong_cu/thu_SAOLUU2.js` — 7 ca, cùng một gốc
+   (thiếu nv_tb_may / nv_tb_da_gui trong BACKUP_TABLES): ✗ D2c · ✗ D2f · ✗ D2g · ✗ D2h · ✗ D2a · ✗ D2b · ✗ D2d (sáu ca sau là phép tự-kiểm của D2c,
+   chạy trên bản sao backup.js đang thiếu hai bảng nên không còn "thiếu ĐÚNG một bảng"). Thêm hai dòng trên thì cả 7 ca hết đỏ.
 
 ## Tiến độ (08.12.2026)
 - Bước 1: kho nông làm hỏng BH2 / SAOLUUDEM1 ("bad revision") → `git fetch -q --unshallow origin viec/THONG-BAO-POS-1` (chỉ tải thêm lịch sử).
@@ -162,3 +164,32 @@ BÀI HỌC:
      — dùng `{ error, code }` riêng của POS.
    · index.js:64–66: chú thích ND-API-1 nay nằm cách xa dòng code của nó → đặt hai dòng mới lên trên chú thích đó.
 ```
+
+## Vòng sửa 1 (theo soát vòng 1)
+- Lỗi 1 (K1 — hồ sơ ghi "chỉ D2c"): Câu hỏi 1 sửa, chép đủ 7 ca ✗ của thu_SAOLUU2.
+- Lỗi 2 (K3/K4 — cửa sổ chỉ khoá cho yc:): ca N17b (phiếu kho + đơn App, 15:30 ngoài / 14:30 trong) + đột biến BV-CUA-SO-PK, BV-CUA-SO-APP (đều BẮT).
+- Lỗi 3 (K5 — quét sau MỌI lần ghi, trạm in nhịp 5 s): `duong.quet()` giữ hai lượt cách nhau ≥ `NV.QUET_NHIP_MS` (15 s) DÙ AI GỌI; gọi giữa khoảng →
+  hẹn MỘT lượt bù cuối khoảng (`setTimeout(...).unref()`); `quetSau` bỏ phép nhịp riêng của tom-tat. Chỉ mục: `idx_kho_phieu_cho` kho_phieu(trang_thai,
+  tao_luc) ở bước 076; `idx_phien_chot` pos_phien_thanh_toan(trang_thai, luc_chot) ở `database.js` cạnh `idx_phien_giu` (lần đầu đặt ở 076 làm đỏ
+  thu_KHAPI3 C4b / thu_KHO2a E6b — kho trần chưa có bảng pos_phien_thanh_toan, bảng đó do database.js tạo; dời về đúng chỗ tạo bảng, fd8b8674).
+  Ca: N20 khoảng giãn mặc định = 15 000 · N20 dày trong khoảng giãn → 1 lượt · N20 lượt bù đúng 1 · N1 EXPLAIN QUERY PLAN ×2.
+  Đột biến: BV-GIAN, VS-GIAN-CHI-TOMTAT, BV-HEN-BU, VS-GIAN-14, BV-NHIP-TOMTAT (thay BV-NHIP), BV-CHI-MUC-PK, BV-CHI-MUC-APP.
+  Số lượt / ngày sau sửa: tối đa 86 400 / 15 = 5 760 lượt (trước: theo nhịp trạm in 5 s ≈ 17 280 / trạm), mỗi lượt đọc qua chỉ mục. CHƯA ĐO trên Turso.
+- Lỗi 4 (K1 — ke_hoach): sửa tên `baoDienThoaiTinh.js`, ghi rõ N10 dựng trong CSDL; thêm ca N20 POST `/api/pos/viec/yeu-cau` THẬT (route Việc
+  thật gắn sau móc trong bài) → 200 + tin; ghi mã ca N20 / N20b / N22.
+- Nghi ngờ đã xử lý: `dangMo: true` bỏ (nhiễu); sw.js `navigate` bị từ chối → `openWindow` (ca N19, đột biến BV-SW-NAV-LOI). Đơn giản: `truPhut` bỏ,
+  dùng `helpers.truGiay`; lời lỗi của cửa là lời POS riêng (`SAI` / `KHONG_CO` trong duong.js — không mượn `bao` của App KH; ca N4, đột biến VS-LOI-MUON-KH);
+  `index.js` hai dòng móc dời lên TRÊN chú thích ND-API-1 (chú thích về sát dòng của nó; thu_NDAPI1 vẫn 90/0, vẫn thêm 31).
+- Bài thử ổn định: N16 đọc nhật ký sớm dưới tải (`npm test` chạy song song) → null (K3 thất thường, lỗi của bài) → chờ `so_may` có số (5aa4c203).
+- Kết quả: bài gốc 3/50 · HEAD 82/0 ×3 · đột biến **50/50 BẮT** (đối chứng 82/0) · `npm test -- --day-du`: PASS 216 · FAIL 1 (thu_SAOLUU2 — Câu hỏi 1) ·
+  CẢNH BÁO 1 (packages.js:196, có từ trước, ngoài việc này) · dist khớp src.
+
+## Phát hiện (không sửa — ngoài mục tiêu / chờ chủ quán)
+- Tin đẩy KHÔNG theo cài đặt "im lặng ngoài giờ" của Việc (viec/tinh.js `imLang` — chỉ cho tiếng chuông trong máy đang mở). Phiếu chưa nói; tin đẩy do
+  từng người tự bật trên máy mình và điện thoại có chế độ Không làm phiền. Đề xuất: giữ như hiện tại; muốn im ban đêm thì làm phiếu sau (gửi `silent`).
+- Đăng xuất không gỡ máy: chủ quán đăng nhập trên máy người khác và bấm Bật thì máy đó nhận tin Cần duyệt của chủ quán tới khi bấm Tắt / người khác đăng
+  nhập rồi Bật (máy chuyển chủ). Tin không có SĐT / tên / tiền. Đề xuất: phiếu sau gỡ máy khi bấm Đăng xuất (Layout — cần thêm một lời gọi).
+- Lượt quét chạy trong bối cảnh đo `doDo` (database.js) của yêu cầu vừa xong: câu kho của lượt quét có thể cộng vào dòng [CHAM] của yêu cầu đó. Chỉ
+  ảnh hưởng số đo, không hành vi. CHƯA ĐO.
+- Lần ghi thành công mà route trả ≥ 400 (vd lỗi mạng sau khi chốt) không gọi quét; lần ghi sau hoặc nhịp tom-tat trong 15 phút vớt lại. POS đóng và
+  không có lần ghi nào trong 15 phút → mất tin đó.
