@@ -156,6 +156,8 @@ Ngoài ra: `npm test`, `(cd client && npm run build)` + `--day-du`, `/ra-soat`, 
    vẫn chỉ một dòng.)
 3. Bấm "Xác nhận nạp tiền" thêm lần nữa (có chủ ý) → báo xanh "Đã nạp", thành HAI dòng (đúng).
 Làm tương tự với "Điều chỉnh" (gõ PIN) và "Xử lý sự cố" → "Hoàn tiền" ở màn Đơn hàng: bấm lại sau khi mất mạng → ô vàng, không ghi thêm.
+4. (Câu 5: A, vòng sửa 4) Nhân viên A nạp 10.000đ, TẮT wifi lúc bấm như bước 1 → bật wifi, A đăng xuất, nhân viên B đăng nhập TRÊN CÙNG tab → B mở
+   đúng khách đó, nạp 10.000đ cùng ghi chú, bấm "Xác nhận nạp tiền" → hiện Ô VÀNG "Lệnh này ĐÃ ghi…"; "Lịch sử ví" chỉ MỘT dòng 10.000đ.
 
 ## Ngân sách
 Code ~110 dòng (util ~35 · bước 070 ~12 · backup.js* 1 · wallets ~8 · damages* ~5 · giuCho ~2 · api.js ~25 · Orders.jsx* ~6) — trong ~200.

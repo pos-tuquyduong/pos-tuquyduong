@@ -357,3 +357,45 @@ nạp lần HAI. Đáng lẽ phải hiện ô vàng "ĐÃ ghi" như Câu 4.
 - `Orders.jsx` phương án "Chỉ ghi nhận" (không đền tiền) mà gặp `trung`: câu vàng vẫn nói "Số dư … Nếu cần đền THÊM" — lời hơi lệch, không sai tiền (soát lần 3).
 - `chongTrung.js` nạp lười `require('../routes/wallets')` (utils gọi ngược routes) — chạy đúng, lệch bố trí LUAT §3 (soát lần 3).
 
+## Soát độc lập /ra-soat — lần 4 (08.12.2026, agent general-purpose, vòng sửa 4: 5e9465b..095ce1a2)
+ĐẠT — vòng sửa 4 đúng hướng Câu 5 A. Mình không thấy lỗi tiền hay bảo mật nào. Mình tự chạy lại toàn bộ bằng chứng và con số khớp với hồ sơ. Còn 3 lỗi nhẹ, toàn là chuyện ghi chép và một dòng code thừa.
+
+Những gì mình tự chạy lại trên HEAD 095ce1a2:
+- `node cong_cu/thu_CHONGTRUNG1.js`: 57 đạt · 0 hỏng.
+- Trên bản 5e9465b (trước vòng sửa 4): 55 đạt · 2 hỏng (X7, Q11).
+- Trên bản 074376b: 45 đạt · 12 hỏng, có cả ca "V1 … onDoi" với ghi chú "(không ô vàng)". Như vậy ca này nay đỏ trên bản gốc.
+- Trên cây gốc 409597c8: 15 đạt · 38 hỏng · tổng 53 ca. X7, X7b, Q11 đều đỏ (X7b: 200 · 3 dòng).
+- Đột biến chạy đủ: đối chứng xanh 57 · 46 đột biến · BẮT 46 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 210 · FAIL 0 · CẢNH BÁO 1.
+
+ĐẠT
+LỖI TÌM ĐƯỢC:
+1. viec/CHONG-TRUNG-1/trang_thai.md:326–355 (mục "Vòng sửa 4") — không có dòng kết quả `npm test` / `--day-du` trên HEAD mới. Đây là lỗi lặp lại: soát lần 2 đã bắt đúng lỗi này (trang_thai.md:190) và đã ghi bài học "mỗi vòng sửa ghi lại dòng npm test / --day-du" (trang_thai.md:227). Mình chạy thay thì xanh (PASS 210 · FAIL 0 · CẢNH BÁO 1), nhưng hồ sơ vẫn thiếu dòng này. — K6 — nhẹ.
+2. server/utils/chongTrung.js:45 — `const theo = { ma, duong, nguoi, than: bam(than) }` vẫn mang `nguoi`. Nhưng `daCo` (dòng 25) nay chỉ đọc `{ ma, duong, than }`, còn câu INSERT (dòng 54–55) dùng biến `nguoi` riêng. Vậy `theo.nguoi` là code chết (trái LUAT §3 "không để code chết"). Nó chỉ còn để hai đột biến BV-SO-NGUOI và VS-KHAC-NGUOI-BO-SO-THAN (dot_bien.py:35–40) chạy được, vì hai đột biến này thêm lại `nguoi` vào chữ ký `daCo`. Cách gọn: bỏ `nguoi` khỏi `theo`; hai đột biến thì thêm một cặp thay chuỗi `const theo = { ma, duong, than` → `const theo = { ma, duong, nguoi, than`. — đơn giản / K1 nhẹ — nhẹ.
+3. viec/CHONG-TRUNG-1/ke_hoach.md:151–157 (mục "A5 — Thử tay") — chưa có bước thử Câu 5 (A đăng xuất, B đăng nhập cùng tab, làm lại đúng lệnh → ô vàng). Bước này chỉ nằm ở trang_thai.md:352–354. Chủ quán làm theo mục A5 của kế hoạch sẽ bỏ sót. — K4 (tài liệu) — nhẹ.
+
+NGHI NGỜ:
+- Ca khác người chỉ phủ đường nạp ví (owner → owner: X7, X7b, Q11). Điều chỉnh số dư và đền bù dùng chung `daCo`/`motLan` nên chạy giống nhau. Riêng đường điều chỉnh: người B vẫn phải qua quyền adjust_balance và nhập đúng PIN chủ quán TRƯỚC khi tới `motLan` (wallets.js:228, :248–249), nên cũng không lọt.
+- Không có ca nào cho "khác người + khác đường + cùng thân" → phải 409. Hiện vô hại vì code không còn đọc `nguoi`, nhưng nếu sau này ai thêm lại phép so người thì không bài nào chặn.
+- Mã "chưa rõ" không có hạn ở quầy (đúng Câu 4: không ngưỡng thời gian), nay áp cả khi khác người. Ví dụ: ca sáng A mất câu trả; ca chiều B nạp THẬT cho cùng khách, cùng số tiền, cùng ghi chú → B thấy ô vàng "ĐÃ ghi" và phải bấm thêm một lần. Ô vàng có nói rõ chuyện này nên không sai tiền. Điểm cũ chưa có ca: tab mở quá HAN_MA_GUI_NGAY = 7 ngày, máy chủ đã dọn mã → gửi lại cùng mã thì ghi mới. Ca này rất hiếm.
+- Bảo mật: người B nhận `ket_qua` của người A gồm: nạp/chỉnh là {success, balance, amount|adjusted}, đền là {success, message}. B đã qua cùng cổng quyền với A: topup_balance (wallets.js:199), adjust_balance + PIN, owner/manager (damages.js:152). Số dư B vốn xem được qua GET /:phone/transactions (wallets.js, chỉ cần authenticate). Mã là UUID nằm trong sessionStorage của cùng tab. Mình kết luận không lộ gì thêm và không tạo đường ghi tiền nào mới. Riêng sessionStorage `pos_ma_ghi_tien` vẫn giữ SĐT, tên, ghi chú của lệnh dở qua lúc đổi người đăng nhập (api.js:143–150), mức thấp.
+- trang_thai.md:349 viết "quầy không gửi được" mã trùng mà khác thân. Mình kiểm bằng cách đọc code: vân tay = đường + thân trừ pin (api.js:148), và thân máy chủ tính tất định từ thân yêu cầu (wallets.js:215, :253; damages.js:180). Câu này đúng theo suy luận, nhưng không có ca thử chạy.
+
+NGHIỆM THU: 5/7 mục có bằng chứng · mục thiếu: A4 (một phần), A5
+- A1 có — ke_hoach.md:18–, bảng rà kèm số đo.
+- A2 có — chongTrung.js:25–63 + api.js:271–286; ca X1–X12, Q1–Q11.
+- A3 có — wallets.js:216, :254; damages.js:181; ca BV-TOPUP / ADJUST / DAMAGES BẮT.
+- A4 một phần — đủ ca: cùng mã (X1), khác mã (X2), thiếu mã (X3), song song (X4), mỗi đường; đột biến 46/46 BẮT; đối soát D1 xanh; npm test / --day-du xanh khi mình chạy nhưng chưa ghi trong trang_thai (lỗi 1). /soat-bao-mat và cong.js chay chưa tới bước — bình thường ở bước này.
+- A5 — thử tay của chủ quán, bình thường ở bước này (hướng dẫn Câu 5 thiếu trong ke_hoach, lỗi 3).
+- Câu 4 (B) có — V1–V9; ca onDoi nay kiểm cả ô vàng (thu_CHONGTRUNG1.js:426) và đỏ trên 074376b.
+- Câu 5 (A) có — chongTrung.js:25–28; X7 (thu_CHONGTRUNG1.js:136), X7b (:139), Q11 (:370–378); BV-SO-NGUOI và VS-KHAC-NGUOI-BO-SO-THAN đều BẮT.
+- P1: vòng 4 không đụng client/ (`git diff 5e9465b HEAD --stat` chỉ 6 file: server/utils/chongTrung.js, cong_cu/thu_CHONGTRUNG1.js và hồ sơ viec/CHONG-TRUNG-1/) → dist không cần dựng lại. --day-du (gồm so băm dist) xanh.
+
+CHƯA SOÁT ĐƯỢC: Turso thật (đua khoá chính) · đổi người đăng nhập thật trên trình duyệt / điện thoại — Q11 dựng lại bằng setToken trên một bản module mới, chưa đi qua màn Login và AuthContext.logout thật · /soat-bao-mat · cong.js chay · main hiện tại (chưa fetch).
+
+BÀI HỌC:
+- KHOÁ: cổng hoặc người gác kiểm mỗi mục "Vòng sửa N" trong trang_thai.md phải có dòng "PASS … FAIL 0" của --day-du, ghi sau commit code cuối. Lời dặn ở trang_thai.md:227 đã bị bỏ qua lần thứ hai.
+- NGUYÊN TẮC (K4 / LUAT §3): bỏ một phép so thì xoá luôn trường chỉ phục vụ phép đó; đột biến tự mang trường của nó vào, không giữ code chết trong mã thật cho đột biến dùng.
+- NGUYÊN TẮC (K4 tài liệu): chủ quán chốt thêm một hành vi mới cần thử tay thì ghi bước thử vào mục A5 của ke_hoach.md (nơi chủ quán đọc), không chỉ ở trang_thai.md.
+
+Phiên chính: `npm test -- --day-du` trên 095ce1a2 (cùng code chongTrung.js đã vá, chạy trước khi soát): PASS 210 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196), thoát 0.

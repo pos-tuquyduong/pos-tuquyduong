@@ -42,7 +42,7 @@ async function motLan({ ma, duong, nguoi, than }, lam) {
   const { trongGiaoDich } = require('../routes/wallets');   // nạp lười: wallets.js nạp file này
   if (ma === undefined || ma === null) return trongGiaoDich(lam);
   if (!(typeof ma === 'string' && MAU_MA_GUI.test(ma))) return LOI_MA_SAI;
-  const theo = { ma, duong, nguoi, than: bam(than) };
+  const theo = { ma, duong, than: bam(than) };
   try {
     return await trongGiaoDich(async (tx) => {
       const cu = await daCo(tx, theo);
