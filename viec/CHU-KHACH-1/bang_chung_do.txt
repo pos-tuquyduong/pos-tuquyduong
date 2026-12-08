@@ -1,4 +1,4 @@
-CHU-KHACH-1 — bằng chứng ĐỎ trên code GỐC (cây c26f944 = commit PHIEU, bài thử BẢN CUỐI của nhánh), 08.12.2026
+CHU-KHACH-1 — bằng chứng ĐỎ trên code GỐC (cây c26f944 = commit PHIEU, bài thử BẢN CUỐI của nhánh — sau vòng sửa 1), 08.12.2026
 Lệnh: python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc c26f944 [--bai <bài>]   (git archive cây gốc + chép bài thử hiện tại, chạy node <bài>)
 
 == 1. bài MỚI cong_cu/thu_CHUKHACH1.js
@@ -12,17 +12,19 @@ Lệnh: python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc c26f944 [--bai <bài>]   
    ✗ A7 settings.js gắn /chu-khach TRƯỚC GET /:key; routes/chu-khach.js: PUT / + POST /xem-truoc đều có cổng sua_chu_khach  — [-1,6292,false,false]
    ✗ A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)
    ✗ A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn
-   ✗ A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm  — thiếu: <HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem | dungTem(DON_TEM,
+   ✗ A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm, ô CK đếm sau khi điền mã  — thiếu: <HoaDonTo to={dungHoaDon(HD_MAU, cai
    ✗ A10 bộ kiểm (npm test) chạy bài này
    ✗ B: bài chạy hết mục  — Build failed with 1 error:
    ✗ C1 quản lý KHÔNG quyền → 403 PERMISSION_DENIED; nhân viên → 403; quản lý CÓ quyền → 200 + ghi kho  — HTTP 404 / HTTP 404 / HTTP 404
    ✗ C2 chủ quán luôn được (không cần dòng quyền) → 200, ghi chu_khach_<khoá>  — HTTP 404
    ✗ C3 "Về chữ mặc định": ô trống / bằng mặc định → XOÁ khoá (theo mặc định danh mục)  — HTTP 404
-   ✗ C4 máy chủ chặn 8 ca sai → 400 + code; sai MỘT ô thì không ghi ô nào  — thẻ lạ: HTTP 404 · thiếu thẻ: HTTP 404 · khoá lạ: HTTP 404 · quá dài: HTTP 404 · CK có dấu: HTTP 404 · CK dài 26: HTTP 404 · không phải chữ: HTTP
+   ✗ C4 máy chủ chặn 8 ca sai → 400 + code; sai MỘT ô thì không ghi ô nào  — thẻ lạ: HTTP 404 · thiếu thẻ: HTTP 404 · khoá lạ: HTTP 404 · quá dài: HTTP 404 · CK có dấu: HTTP 404 · CK dài 26 (mã App): HTTP 404 · không phải c
    ✗ C5 đường song song: PUT /settings có khoá chu_khach_* → 400 DUNG_MAN_CHU_KHACH (không lách luật); khoá khác (In bill) vẫn 200  — HTTP 200 / HTTP 200
    ✗ C4b lớp ĐỐI SOÁT máy chủ: "{ma}1" / "{ma} 9A" / "{ma}0" → 400 CK_SAI_LUAT (không ghi); "{ma} A9" (chữ đứng đầu) → 200  — {ma}1: HTTP 404 · {ma} 9A: HTTP 404 · {ma}0: HTTP 404 / HTTP 404
    ✗ C: bài chạy hết mục  — Cannot find module '/tmp/chukhach1_goc_…/server/utils/chuKhach.js'
-   TỔNG: 0 đạt · 19 hỏng
+   ✗ D2 màn khách (baoPhien thật) đọc chữ cài đặt + điền thẻ: Giờ hạnh phúc · Thẻ Vàng · Code KM10 · Phiếu 10% · Ship 5%  — ["Giờ vàng","Hạng Vàng","Mã KM10","Voucher giảm 10%","Voucher giảm phí giao 5%"]
+   ✗ D3 QR thật (taoPhien SePay) mang mẫu quán; noi_dung LƯU vẫn chuỗi chuẩn (webhook so BẰNG); kênh APP (mã 16) đúng 25 ký tự, đọc ngược ra đúng mã  — [{"st":200,"nd":"TQDDEC08 HD0001","q":"TQDDEC08 HD0001"},{"st":200,"nd"
+   TỔNG: 1 đạt · 21 hỏng   (ca xanh duy nhất: D1 màn khách MẶC ĐỊNH = chữ cũ — ca giữ nguyên, đúng phải xanh trên gốc)
 Phần tĩnh (A1–A10) đỏ trên gốc — cổng GitHub không có Chromium vẫn thấy đỏ (lời dặn của phiếu).
 
 == 2. bài SỬA cong_cu/thu_QUYENRA1.js (danh sách quyền chốt thêm sua_chu_khach — phiếu K4; luật xây app §6.7/§6.8: bài sửa thường, đỏ trên gốc)
@@ -31,6 +33,6 @@ Phần tĩnh (A1–A10) đỏ trên gốc — cổng GitHub không có Chromium 
    ✗ G1a 200; ô (không kể dòng chữ) so BẰNG danh sách chốt, đúng thứ tự nhóm  — ["cancel_order",…,"manage_permissions","manage_settings"]
    TỔNG: 75 đạt · 2 hỏng
 
-== Trên code ĐÃ VÁ (HEAD của nhánh): node cong_cu/thu_CHUKHACH1.js → TỔNG: 36 đạt · 0 hỏng · node cong_cu/thu_QUYENRA1.js → TỔNG: 77 đạt · 0 hỏng
-SỐ CA thu_CHUKHACH1.js: 36
+== Trên code ĐÃ VÁ (HEAD của nhánh): node cong_cu/thu_CHUKHACH1.js → TỔNG: 40 đạt · 0 hỏng · node cong_cu/thu_QUYENRA1.js → TỔNG: 77 đạt · 0 hỏng
+SỐ CA thu_CHUKHACH1.js: 40
 SỐ CA thu_QUYENRA1.js: 77
