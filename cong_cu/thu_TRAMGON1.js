@@ -45,7 +45,7 @@ const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
 const bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Đóng gói tệp quầy bằng esbuild. node → module CommonJS; browser → iife. `gia` = { tên tệp bị nhập: nội dung thay } (chỉ khi người nhập là index.jsx). */
-function dongGoi(noi, nenTang, gia = {}) {
+async function dongGoi(noi, nenTang, gia = {}) {
   const esbuild = require(path.join(REPO, 'client', 'node_modules', 'esbuild'));
   const thayThe = { name: 'gia', setup(b) {
     b.onResolve({ filter: /.*/ }, (a) => {
@@ -55,7 +55,7 @@ function dongGoi(noi, nenTang, gia = {}) {
     });
     b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ contents: gia[a.path], loader: 'js', resolveDir: path.join(CS, 'pages', 'TramIn') }));
   } };
-  const kq = esbuild.buildSync({ stdin: { contents: noi, resolveDir: path.join(REPO, 'client'), loader: 'js' }, bundle: true, write: false,
+  const kq = await esbuild.build({ stdin: { contents: noi, resolveDir: path.join(REPO, 'client'), loader: 'js' }, bundle: true, write: false,
     format: nenTang === 'node' ? 'cjs' : 'iife', platform: nenTang === 'node' ? 'node' : 'browser', jsx: 'automatic', plugins: [thayThe],
     loader: { '.css': 'empty', '.png': 'dataurl', '.svg': 'dataurl', '.jpg': 'dataurl' },
     nodePaths: [path.join(REPO, 'client', 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent' });
@@ -99,7 +99,7 @@ async function phanThuan() {
     && g3[3].tomTat === 'Tem · Học khổ tem',
     JSON.stringify(g3 && g3.map((g) => [g.thu, g.code, g.lenh.length, g.tomTat])));
   const g4 = gom([...c].reverse());
-  k('G4 đầu vào KHÔNG xếp sẵn (id tăng dần) → cùng kết quả như id giảm dần', bang(g4?.map((g) => g.lenh.map((l) => l.id)), g3?.map((g) => g.lenh.map((l) => l.id))),
+  k('G4 đầu vào KHÔNG xếp sẵn (id tăng dần) → cùng kết quả như id giảm dần', !!g4 && bang(g4.map((g) => g.lenh.map((l) => l.id)), g3?.map((g) => g.lenh.map((l) => l.id))),
     JSON.stringify(g4 && g4.map((g) => g.lenh.map((l) => l.id))));
   k('G5 hằng SO_DON_HIEN = 5 (một chỗ, có tên — so BẰNG)', T.SO_DON_HIEN === 5, T.SO_DON_HIEN);
   k('G6 danh sách rỗng → []', bang(gom([]), []), JSON.stringify(gom([])));
@@ -108,7 +108,7 @@ async function phanThuan() {
   let B = null;
   try {
     const co = fs.existsSync(path.join(CS, 'pages', 'TramIn', 'DaXong.jsx'));
-    B = dongGoi((co ? `import * as D from ${JSON.stringify(path.join(CS, 'pages', 'TramIn', 'DaXong.jsx'))};` : 'const D = {};')
+    B = await dongGoi((co ? `import * as D from ${JSON.stringify(path.join(CS, 'pages', 'TramIn', 'DaXong.jsx'))};` : 'const D = {};')
       + "import { renderToStaticMarkup } from 'react-dom/server'; import { createElement as h } from 'react'; export { D, renderToStaticMarkup, h };", 'node');
   } catch (e) { k('V0 đóng gói DaXong.jsx', false, e.message); return; }
   const dong = (l) => B.h('tr', { key: l.id }, B.h('td', null, `HANG-${l.id}`), B.h('td', null, B.h('button', null, 'In lại')));
@@ -413,7 +413,7 @@ async function phanManHinh() {
   if (!br) { chuaKiem++; console.log('  ⚠ CHƯA KIỂM [D]: không có Chromium — chủ quán thử tay C2'); return; }
   try {
     const apiThat = JSON.stringify(path.join(CS, 'utils', 'api.js'));
-    const js = dongGoi(`import TramIn from ${JSON.stringify(path.join(CS, 'pages', 'TramIn', 'index.jsx'))};
+    const js = await dongGoi(`import TramIn from ${JSON.stringify(path.join(CS, 'pages', 'TramIn', 'index.jsx'))};
 import { createRoot } from 'react-dom/client'; import { createElement as h } from 'react'; import { MemoryRouter } from 'react-router-dom';
 const d = document.createElement('div'); document.body.appendChild(d);
 createRoot(d).render(h(MemoryRouter, { initialEntries: ['/tram-in'] }, h(TramIn)));`, 'browser', {
@@ -427,7 +427,8 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     for (let i = 1; i <= 6; i++) lenh.push(L({ order_id: i, code: `ORD-${i}` }), L({ order_id: i, code: `ORD-${i}`, loai: 'tem', to_so: 0 }));
     lenh.push(L({ order_id: 6, code: 'ORD-6', loai: 'pha_che', in_lai: true, lan: 2 }));
     const loiLenh = L({ order_id: 9, code: 'ORD-9', trang_thai: 'loi', ma_loi: 'het_giay' });
-    const ds = { lenh: [loiLenh, ...lenh.reverse()], tom_tat: { bat: true, tram_song: true, may: { bill: 'san_sang', tem: 'san_sang' }, hoc_kho: false } };
+    const choLenh = L({ order_id: 10, code: 'ORD-10', trang_thai: 'cho', xong_luc: null });
+    const ds = { lenh: [choLenh, loiLenh, ...lenh.reverse()], tom_tat: { bat: true, tram_song: true, may: { bill: 'san_sang', tem: 'san_sang' }, hoc_kho: false } };
     const trang = await br.newPage({ viewport: { width: 390, height: 900 } });
     const loiTrang = [];
     trang.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 160)));
@@ -457,10 +458,15 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     const khoiLoi = trang.locator('div', { has: trang.locator('b', { hasText: /^Lệnh in lỗi/ }) }).last();
     kD('D5 khối "Lệnh in lỗi" giữ nguyên: mỗi lệnh một hàng, có nút In lại (A4)', (await khoiLoi.locator('tr').count()) === 1 && (await khoiLoi.getByRole('button', { name: 'In lại' }).count()) === 1,
       await khoiLoi.locator('tr').count());
+    const khoiCho = trang.locator('div', { has: trang.locator('b', { hasText: /^Đang chờ \/ đang in$/ }) }).last();
+    const khoiDon = trang.locator('div', { has: trang.locator('b', { hasText: /^Đơn đang chờ in$/ }) }).last();
+    kD('D5b khối "Đơn đang chờ in" (In bằng máy này theo đơn: ORD-10, ORD-9) + "Đang chờ / đang in" (một hàng lệnh) giữ nguyên (A4)',
+      (await khoiDon.getByRole('button', { name: 'In bằng máy này' }).count()) === 2 && (await khoiCho.locator('tr').count()) === 1 && /ORD-10/.test(await khoiCho.innerText()),
+      `${await khoiDon.getByRole('button', { name: 'In bằng máy này' }).count()} ${await khoiCho.locator('tr').count()}`);
     await dongGop.first().click();
     const rong = await trang.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     const cao = await dongGop.evaluateAll((ds2) => ds2.map((e) => e.getBoundingClientRect().height));
-    kD('D6 390 px: không tràn ngang (scrollWidth ≤ clientWidth); mỗi dòng gộp cao ≥ 40 px', rong[0] <= rong[1] && cao.every((h) => h >= 40), `${rong} ${cao}`);
+    kD('D6 390 px: không tràn ngang (scrollWidth ≤ clientWidth); mỗi dòng gộp cao ≥ 44 px', rong[0] <= rong[1] && cao.every((h) => h >= 44), `${rong} ${cao}`);
     const nutHoc = trang.getByRole('button', { name: 'Học lại khổ tem' });
     const chuMo = await trang.getByText(/Cần cài lại trạm in để dùng nút này/).count();
     const chuNho = await trang.getByText(/Dùng khi thay cuộn tem, hoặc tem in lệch \/ chạy thừa tem trắng\. Máy sẽ chạy ra vài tem trắng — xé bỏ\./).count();
