@@ -162,7 +162,8 @@ async function main() {
     k('G2 "Cả quán": mọi người thấy', [a, b, q1, q2, c].every((l) => coTen(l, 'Quét sân')));
     k('G2 chủ quán thấy mọi việc', ['Lau kính', 'Rửa máy xay', 'Quét sân', 'Kiểm đèn', 'Đổ rác'].every((t) => coTen(c, t)));
     k('G2 ca: nhân viên đang ca tối không thấy / không là người làm việc Ca sáng "+ Quản lý"', !coTen(await ds(TK.nvA, 'toi'), 'Lau quầy sáng') && coTen(await ds(TK.nvA, 'sang'), 'Lau quầy sáng'));
-    k('G2 máy chủ không trả byte ảnh trong danh sách', !(await goi('GET', '/pos/viec/giao', undefined, TK.chu)).tho.includes('du_lieu'));
+    const tc = await goi('GET', '/pos/viec/giao', undefined, TK.chu);
+    k('G2 máy chủ không trả byte ảnh trong danh sách', la(tc, 200) && (tc.j.viec || []).length >= 5 && !tc.tho.includes('du_lieu') && !tc.tho.includes(PNG.toString('base64').slice(0, 20)));
     const L = '2026-12-08T12:00:00';
     const mau = [{ id: 1, ten: 'q', han_luc: '2026-12-08T11:00:00', xong_luc: null }, { id: 2, ten: 'c', han_luc: '2026-12-08T13:00:00', xong_luc: null },
       { id: 3, ten: 'x', xong_luc: '2026-12-08T09:00:00' }, { id: 4, ten: 'c2', han_luc: null, xong_luc: null }];
@@ -234,7 +235,8 @@ async function main() {
     const moLai = await goi('POST', `/pos/kho/viec/${QUET}/mo-lai`, {}, TK.chu);
     k('K4 POST /kho/viec/:id/mo-lai với việc giao → 409 VIEC_GIAO', la(moLai, 409, 'VIEC_GIAO') && !!(await dong(QUET))?.xong_luc, moTa(moLai));
     const mau = await goi('GET', '/pos/kho/viec-mau', undefined, TK.ql2);
-    k('K4 quản lý mở Mẫu việc Kho KHÔNG thấy mẫu giao việc', la(mau, 200) && (mau.j.mau || []).length >= 3 && !(mau.j.mau || []).some((m) => m.ten === 'Đổ rác'), moTa(mau));
+    const coMau = !!(await db.queryOne("SELECT 1 AS c FROM kho_viec_mau WHERE ten = 'Đổ rác'").catch(() => null));
+    k('K4 quản lý mở Mẫu việc Kho KHÔNG thấy mẫu giao việc (mẫu có trong bảng)', coMau && la(mau, 200) && (mau.j.mau || []).length >= 3 && !(mau.j.mau || []).some((m) => m.ten === 'Đổ rác'), moTa(mau));
     const mId = (await db.queryOne("SELECT id FROM kho_viec_mau WHERE ten = 'Đổ rác'").catch(() => null))?.id;
     const sua = await goi('PUT', `/pos/kho/viec-mau/${mId}`, { ten: 'Bị sửa', giao: 'nv' }, TK.ql2);
     const xoa = await goi('DELETE', `/pos/kho/viec-mau/${mId}`, undefined, TK.ql2);
@@ -267,7 +269,7 @@ async function main() {
     k('G4 người làm nhận cả "sắp hạn" và "quá hạn"', b.includes('Quá hạn của B:qua') && b.includes('Sắp hạn của B:sap'), b.join(', '));
     k('G4 quá hạn báo người giao + chủ quán (không báo họ "sắp hạn" của người khác)', q1.includes('Quá hạn của B:qua') && c.includes('Quá hạn của B:qua')
       && !q1.includes('Sắp hạn của B:sap') && !c.includes('Sắp hạn của B:sap'), q1.join(', ') + ' | ' + c.join(', '));
-    k('G4 người khác (nhân viên A, quản lý không phải người giao) KHÔNG nhận nhắc việc riêng của B', !a.some((x) => /của B/.test(x)) && !q2.some((x) => /của B/.test(x)), a.join(', ') + ' | ' + q2.join(', '));
+    k('G4 người khác (nhân viên A, quản lý không phải người giao) KHÔNG nhận nhắc việc riêng của B', b.length >= 2 && !a.some((x) => /của B/.test(x)) && !q2.some((x) => /của B/.test(x)), a.join(', ') + ' | ' + q2.join(', '));
     const luuCd = await goi('PUT', '/pos/viec/cai-dat', { cai_dat: { giao_viec: { het_han_phut: 5 } }, pin: PIN }, TK.chu);
     const b5 = await nh(TK.nvB);
     k('G4 chủ quán đổi nhắc 5 phút (PIN) → việc còn 10 phút KHÔNG còn "sắp"', la(luuCd, 200) && !b5.includes('Sắp hạn của B:sap') && b5.includes('Quá hạn của B:qua'), moTa(luuCd) + ' ' + b5.join(', '));
@@ -293,7 +295,8 @@ async function main() {
     await ds(TK.chu); await ds(TK.nvA);
     const dem = async (ten) => Number((await db.queryOne('SELECT COUNT(*) AS n FROM kho_viec WHERE ten = ? AND ngay = ?', [ten, NGAY]).catch(() => ({ n: -1 }))).n);
     k('G5 mở danh sách hai lần → việc lặp hằng ngày đúng MỘT bản hôm nay', await dem('Lặp hằng ngày') === 1, String(await dem('Lặp hằng ngày')));
-    k('G5 mẫu lặp thứ khác → hôm nay không sinh', await dem('Lặp thứ khác') === 0);
+    k('G5 mẫu lặp thứ khác → hôm nay không sinh (mẫu có trong bảng)', await dem('Lặp thứ khác') === 0
+      && !!(await db.queryOne("SELECT 1 AS c FROM kho_viec_mau WHERE ten = 'Lặp thứ khác'").catch(() => null)));
     if (G.sinh) { await G.sinh(db, getNow()); await G.sinh(db, getNow()); }
     k('G5 gọi sinh trực tiếp thêm hai lần → vẫn một bản', await dem('Lặp hằng ngày') === 1);
     const mai = congGiay(NGAY + 'T08:00:00', 86400);
