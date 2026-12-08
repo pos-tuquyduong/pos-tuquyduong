@@ -225,3 +225,34 @@ BÀI HỌC:
 - KHOÁ: bài thử thành phần có câu báo tạm (ô vàng / lỗi) phải có ca "đóng rồi mở lại hộp → không còn câu cũ" và "lần bấm sau → câu cũ mất", kèm đột biến gỡ từng dòng xoá trạng thái (khuôn BAO-1a).
 - NGUYÊN TẮC (K4): vòng sửa đổi hành vi giao diện → grep `ke_hoach.md` / `trang_thai.md` tìm mọi câu tả hành vi cũ, nhất là hướng dẫn thử tay A5.
 - NGUYÊN TẮC (K6): mỗi vòng sửa ghi lại dòng `npm test` / `--day-du` trên HEAD mới.
+
+## Vòng sửa 3 (08.12.2026) — theo soát lần 2 (chỉ lỗi nhẹ, không đụng máy chủ)
+- **Lỗi 1 (đã sửa):** `ke_hoach.md` mục "A5 — Thử tay" viết lại theo Câu 4 (B): bấm lại sau mất mạng → ô VÀNG, không "Đã nạp"; tên nút thật
+  "Xác nhận nạp tiền"; thêm thử tay cho Điều chỉnh và Đền bù. Nhãn bảng phương án đổi "A/B" → "Ô trong hộp (chọn) / Loại vàng trong kho thông báo"
+  (tránh lẫn với "cách B" của chủ quán). grep "Đã nạp" trong ke_hoach.md / trang_thai.md: các câu còn lại tả đúng (lịch sử lỗi hoặc hành vi vẫn đúng).
+- **Lỗi 2 (đã sửa):** kết quả bộ kiểm vòng 2 + 3 ghi dưới đây.
+- **Lỗi 3 (đã sửa):** bài thử khoá 6 nhánh ô vàng (S1–S6 người soát dựng) — ca mới V6 (Hủy → mở lại hộp Nạp → không câu vàng cũ), V7 (bấm lần sau lỗi → câu
+  vàng mất), V8 / V9 (như V6 / V7 ở hộp sự cố), "V1 … onDoi ĐÚNG một lần", V1 số dư phải là SỐ DƯ 7.000 khi khả dụng 5.000 (phiên giữ 2.000). Đột biến
+  mới: VS-VANG-CON-KHI-MO-LAI · VS-VANG-CON-KHI-GUI · VS-VANG-DEN-CON-KHI-MO-LAI · VS-VANG-DEN-CON-KHI-GUI · VS-VANG-KHONG-TAI-LAI · VS-VANG-KHA-DUNG.
+  Code `client/src/` KHÔNG đổi ở vòng này (6 nhánh vốn đúng, chỉ thiếu khoá).
+- Sự cố bài thử: bản đầu V6/V7 làm V5 (ca K5) đỏ OAN trên gốc 074376b — câu trả giả của V7 sót lại khi hộp đã đóng, lọt sang V5. Sửa: dọn F.gia / F.sau
+  mỗi lần mở màn (K3: ca "phải KHÔNG bị chặn" phải xanh trên gốc).
+- Bài thử: 55 đạt · 0 hỏng; trên 074376b: 46 đạt · 9 hỏng; trên cây gốc 409597c8: 16 đạt · 35 hỏng (`bang_chung_do.txt`).
+- Đột biến: ĐỐI CHỨNG XANH 55 đạt · 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Bảng "chỗ vá → đột biến" thêm:
+  | ViKhach.jsx `mo` / `gui` xoá câu vàng | VS-VANG-CON-KHI-MO-LAI · VS-VANG-CON-KHI-GUI |
+  | Orders.jsx `openDamageModal` / `submitDamage` xoá câu vàng | VS-VANG-DEN-CON-KHI-MO-LAI · VS-VANG-DEN-CON-KHI-GUI |
+  | ViKhach.jsx nhánh `trung` gọi `onDoi` | VS-VANG-KHONG-TAI-LAI |
+  | api.js `cauDaGhi` dùng `balance` (không `kha_dung`) | VS-VANG-KHA-DUNG |
+- Toàn bộ tên đột biến (45): BV-TOPUP · BV-ADJUST · BV-DAMAGES · BV-TRA-TRONG-GD · BV-KHI-TRUNG · VS-KHONG-SO-THAN · VS-KHONG-SO-NGUOI ·
+  VS-KHONG-SO-DUONG · VS-LUU-LOI · VS-THAN-THO · BV-DON-MA · VS-HAN-NGUONG · VS-HAN-SO · VS-MAU-RONG · VS-MAU-DAI · VS-MAU-HEP · BV-MAU ·
+  VS-GHI-SAU-COMMIT · BV-070-KHOA-CHINH · BV-QUAY-GAN-MA · VS-QUAY-MA-MOI · VS-QUAY-GIU-SAU-THANH-CONG · VS-QUAY-GIU-SAU-400 ·
+  VS-QUAY-BO-KHI-MAT-MANG · VS-QUAY-BO-4XX-KHI-CHUA-RO · VS-QUAY-KHONG-BO-DA-DUNG · VS-QUAY-CHUA-RO-SAU-GUI · VS-QUAY-LUU-PIN ·
+  VS-QUAY-CHI-BO-NHO · VS-QUAY-TU-GUI-LAI · BV-QUAY-DEN · BV-VANG-VI · BV-VANG-DEN · VS-VANG-SO-DU-CU · VS-VANG-DONG-HOP ·
+  VS-VANG-DEN-DONG-HOP · VS-VANG-DEN-KHONG-SDT · VS-VANG-BO-SO-DU · VS-VANG-GIU-MA · VS-VANG-CON-KHI-MO-LAI · VS-VANG-CON-KHI-GUI ·
+  VS-VANG-DEN-CON-KHI-MO-LAI · VS-VANG-DEN-CON-KHI-GUI · VS-VANG-KHONG-TAI-LAI · VS-VANG-KHA-DUNG
+- Bộ kiểm: `npm test -- --day-du` trên cadd2d05 (code vòng 2, kho đã bỏ nông): PASS 210 · FAIL 0 · CẢNH BÁO 1; trên 0f821cc7 (vòng 3): PASS 210 · FAIL 0 ·
+  CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196). Lần chạy đầu vòng 2 FAIL 3 = ba bài đọc lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) vì kho
+  NÔNG lại trong phiên mới → `git fetch -q --unshallow` rồi chạy lại xanh.
+- Nghi ngờ của soát lần 2 không sửa: câu nạp giữ NGUYÊN VĂN chủ quán "bấm Nạp lần nữa" (nút thật "Xác nhận nạp tiền") — báo chủ quán; hộp chi tiết đơn không
+  tải lại khi `trung` (không có gì mới để tải — lệnh không ghi thêm); style ô vàng chép ở hai file (`index.css` ngoài Phạm vi — Phát hiện).
