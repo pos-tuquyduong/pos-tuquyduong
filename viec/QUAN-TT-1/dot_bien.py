@@ -98,6 +98,7 @@ DOT_BIEN = [
   ('BV-QUANTT1-THE-HOI', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => moThe(t, navigate);", 1)], r'✗ F8 ', Q),
   ('VS-QUANTT1-THE-HOI-SAU', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => moThe(t, (x) => diHoacHoi(() => navigate(x)));", 1)], r'✗ F8 ', Q),
   ('VS-QUANTT1-THE-HOI-KHONG-TOI', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => diHoacHoi(() => moThe(t, navigate));", 1)], r'✗ F8e', Q),
+  ('BV-QUANTT1-VIEN-AN', [(TB, 'className="vien-dong" aria-label="Ẩn thẻ" onClick={() => boThe(the.id)}', 'className="vien-dong" aria-label="Ẩn thẻ" onClick={() => {}}', 1)], r'✗ G17', 'thu_TBXEP1.js'),   # vòng sửa 4: phép × của viên trong G17 (bài cũ đổi) còn chạy
   ('BV-QUANTT1-THE-GOC', [(TB, "const mo = (t) => moTheHoi(t, navigate);", "const mo = (t) => moThe(t, navigate);", 1)], r'✗ F8f', Q),
   ('BV-QUANTT1-DAI-VIEC', [(VN, "onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}", "onClick={() => { viec.xemMoi(); navigate('/viec'); }}", 1)], r'✗ F8g', Q),
   ('VS-QUANTT1-DAI-VIEC-XEM-TRUOC', [(VN, "onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}", "onClick={() => { viec.xemMoi(); diHoacHoi(() => navigate('/viec')); }}", 1)], r'✗ F8g', Q),
