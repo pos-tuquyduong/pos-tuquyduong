@@ -366,6 +366,23 @@ async function main() {
     k('N14 đọc người duyệt hỏng một lần (mạng kho) → lượt đó chưa giành gì; lượt sau gửi đúng 1 tin', nem === 0 && lan1 === 0 && co && toi(O).length - truoc === 1,
       `${lan1} rồi ${toi(O).length - truoc}`);
   });
+  await ca('N14c', async () => {
+    // Lô HAI sự kiện (yc trước, app sau); lệnh giành THỨ HAI hỏng một lần (trigger giả lỗi mạng) → sự kiện đầu đã giành vẫn phải gửi; lượt sau gửi nốt
+    const truoc = toi(O).length;
+    await yeuCau('ql2');
+    const d = await donApp();
+    const appId = Number((await db.queryOne('SELECT id FROM pos_don_app WHERE ma = ?', [d.ma])).id);
+    await db.run(`CREATE TRIGGER thu_gianh_hong BEFORE INSERT ON nv_tb_da_gui WHEN NEW.su_kien = 'app:${appId}' BEGIN SELECT RAISE(ABORT, 'giả lỗi mạng khi giành'); END`);
+    await quet();
+    await ngu(400);
+    const lan1 = toi(O).length - truoc;
+    await db.run('DROP TRIGGER thu_gianh_hong');
+    await quet();
+    const du = await cho(() => toi(O).length - truoc >= 2);
+    await ngu(300);
+    k('N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng (mạng kho) → sự kiện đã giành vẫn gửi; lượt sau gửi nốt → máy chủ quán đủ 2 tin',
+      lan1 === 1 && du && toi(O).length - truoc === 2, `${lan1} rồi ${toi(O).length - truoc}`);
+  });
   await ca('N14', async () => {
     const truoc = toi(O).length;
     await yeuCau('ql2');
