@@ -1,4 +1,4 @@
-NHU-CAU-BANG-1 — bằng chứng bài thử ĐỎ trên code gốc (08.12.2026, sau vòng soát 2 — thêm C4 đo màu tô hàng–cột)
+NHU-CAU-BANG-1 — bằng chứng bài thử ĐỎ trên code gốc (08.12.2026, vòng sửa 4 — thêm M1 chặn mã màu cứng; vòng 2 thêm C4 đo màu tô)
 Gốc = cây commit PHIEU 7510794 (main f17fa62e + phiếu). Lệnh cây gốc: python3 viec/NHU-CAU-BANG-1/dot_bien.py --cay-goc 7510794 [bài]
 (git archive cây gốc, chép bài thử BẢN CUỐI vào, chạy `node <bài>`).
 
@@ -22,10 +22,11 @@ Gốc = cây commit PHIEU 7510794 (main f17fa62e + phiếu). Lệnh cây gốc: 
    ✗ C4 [390px] A3 trỏ ô (món 105, cột 4): ô cùng hàng + ô cùng cột nền tô nhạt, ô khác nền trắng; tên món hàng đó đậm, hàng khác không; đầu cột đó đổi màu  — {}
    ✗ C3b [390px] bảng cuộn ngang trong khung, dòng công cụ xuống dòng  — [0,[]]
    ✗ K1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này
-   THỬ NHU-CAU-BANG-1: 1 đạt · 8 hỏng · phần C 10 hỏng
-Trên code ĐÃ VÁ (vòng sửa 2): THỬ NHU-CAU-BANG-1: 39 đạt · 0 hỏng; phần C (Chromium, ngoài SỐ CA) 12 dòng ✓ (C1, C1b, C1c, C4, C3, C2 ở 1200 px +
-C1, C1b, C1c, C4, C3, C3b ở 390 px). Máy không có Chromium → C in "CHƯA KIỂM", số ca vẫn 39.
-SỐ CA cong_cu/thu_NHUCAUBANG1.js: 39
+   ✗ M1 khối CSS NHU-CAU-BANG-1 có mặt và không rải mã màu (dùng biến bảng màu)  — []
+   THỬ NHU-CAU-BANG-1: 1 đạt · 9 hỏng · phần C 10 hỏng
+Trên code ĐÃ VÁ (vòng sửa 4): THỬ NHU-CAU-BANG-1: 40 đạt · 0 hỏng; phần C (Chromium, ngoài SỐ CA) 12 dòng ✓ (C1, C1b, C1c, C4, C3, C2 ở 1200 px +
+C1, C1b, C1c, C4, C3, C3b ở 390 px). Máy không có Chromium → C in "CHƯA KIỂM", số ca vẫn 40.
+SỐ CA cong_cu/thu_NHUCAUBANG1.js: 40
 
 ════════ 2. cong_cu/thu_DTDINH1.js (bài CŨ — sửa thường, LUAT_XAY_APP §6 mục 8–9) ════════
 Hành vi `position: sticky; top: 0` cho đầu cột do phiếu A1 (chủ quán duyệt) đòi. A2f miễn ĐÚNG bộ chọn `.nc-bang thead th` khi khung `.nc-bang` là khung

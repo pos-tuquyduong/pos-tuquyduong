@@ -56,8 +56,12 @@ DOT_BIEN = [
   ('VS-GOC-KHONG-TRAI', [(C, '.nc-bang thead th:first-child { left: 0; z-index: 3;', '.nc-bang thead th:first-child { z-index: 3;')], r'✗ C1 '),
   ('BV-KHUNG', [(C, '.nc-bang { overflow: auto; max-height: 65vh;', '.nc-bang { overflow-x: auto;')], r'✗ C1b '),
   # A3 phần nhìn thấy của vệt tô (soát vòng 2: B5 chỉ kiểm lớp nc-tro, xoá luật CSS vẫn xanh)
-  ('BV-TO-NEN', [(C, '.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: #eef2ff; }\n', '')], r'✗ C4 '),
+  ('BV-TO-NEN', [(C, '.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: var(--lam-nhat); }\n', '')], r'✗ C4 '),
   ('VS-TO-CHI-HANG', [(C, '.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td {', '.nc-bang .nc-hang.nc-tro > td {')], r'✗ C4 '),
+  # GIAO-DIEN-4 (soát vòng 3): màu của việc lấy từ biến bảng màu — mã màu cứng CÙNG màu thì Chromium vẫn xanh, chỉ M1 bắt
+  ('VS-MAU-CUNG-TO', [(C, '.nc-hang.nc-tro > td { background: var(--lam-nhat); }', '.nc-hang.nc-tro > td { background: #dde4f1; }')], r'✗ M1 '),
+  ('VS-MAU-CUNG-NHOM', [(C, 'font-weight: 600; background: var(--kem); }', 'font-weight: 600; background: #f8fafc; }')], r'✗ M1 '),
+  ('VS-MAU-CUNG-RGB', [(C, 'border-radius: 6px; background: var(--trang);', 'border-radius: 6px; background: rgb(255, 255, 255);')], r'✗ M1 '),
   ('BV-TO-DAU-COT', [(C, '.nc-bang thead th.nc-tro { color: var(--do); }\n', '')], r'✗ C4 '),
   ('BV-TO-TEN-DAM', [(C, '.nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }\n', '')], r'✗ C4 '),
   ('VS-TO-DAM-MOI-HANG', [(C, '.nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }', '.nc-ten-mon { font-weight: 700; }')], r'✗ C4 '),

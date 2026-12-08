@@ -3,6 +3,7 @@
 > **Đã đổi ở các vòng sửa (xem `trang_thai.md`)** — câu gạch ngang bên dưới là quyết định CŨ, đừng làm lại theo nó:
 > xếp "Ít nhu cầu" theo nhu cầu ĐÃ LƯU; chỉ CHUỘT rời khung mới xoá vệt tô; bỏ `nc-nhan` và `min-height` của ô; đã sửa bài cũ
 > `thu_NHUCAU1.js` (A3f, A3i3) và `thu_DTDINH1.js` (A2g); A3 đo thêm màu tô bằng Chromium (C4).
+> Vòng sửa 4: màu của bảng dùng biến bảng màu (`--lam-nhat`, `--kem`, `--trang` — GIAO-DIEN-4), ca M1 chặn mã màu cứng; bỏ lớp `nc-chon`.
 
 Bản demo (artifact 11f96049…) KHÔNG đọc được: người gác chặn công cụ artifact (`[CC-LA]`). Kế hoạch chép hành vi theo mục Nghiệm thu
 của phiếu (đủ chi tiết: cột, xếp, lọc, dòng nhóm, dính) — ghi ở CHƯA KIỂM để chủ quán so tay với bản demo.
@@ -17,8 +18,8 @@ của phiếu (đủ chi tiết: cột, xếp, lọc, dòng nhóm, dính) — gh
   (`.nc-nhan`); A3i3 đúng 2 khối `.nc-o {` (height 40px / min-height 40px); A3d7 `bao` có `loi` khi Lưu hỏng; api `get` giả ném 404.
 
 ## Phần 1 — lọc / xếp (A4, A5, A6)
-- A: viết thẳng trong NhuCau.jsx (~35 dòng). B: tách phép tính thuần `client/src/pages/CaiDat/nhuCauBang.js` (`boDau`, `KIEU_XEP`, `dsNhom`,
-  `locXep`, ~35 dòng) + NhuCau.jsx gọi. **Chọn B**: cùng số dòng, bài thử gọi thẳng hàm thuần (thứ tự xếp, ca hoà, ca món ẩn) — đúng luật mục
+- A: viết thẳng trong NhuCau.jsx (~35 dòng). B: tách phép tính thuần `client/src/pages/CaiDat/nhuCauBang.js` (~~`boDau`,~~ `KIEU_XEP`, `dsNhom`,
+  `locXep`, ~35 dòng; `boDau` NHẬP từ `Kho/chung.js`, không chép) + NhuCau.jsx gọi. **Chọn B**: cùng số dòng, bài thử gọi thẳng hàm thuần (thứ tự xếp, ca hoà, ca món ẩn) — đúng luật mục
   nghiệp vụ "tinh.js có bài thử"; màn chỉ vẽ.
 - `ncCua(m)` (tính cả thay đổi chưa lưu) là MỘT vị từ cho: lọc "chỉ món chưa gắn", ~~xếp "Ít nhu cầu trước"~~, số món mỗi cột (K4 — BAN-HANG-1).
   Vòng sửa 1: xếp "Ít nhu cầu trước" theo ĐÃ LƯU (`m.nhu_cau`) — bấm ô thì hàng không nhảy dưới ngón tay.

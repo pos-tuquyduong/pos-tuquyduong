@@ -274,6 +274,8 @@ async function phanC(dung) {
         ra.to = { tenDam: cs(hang(105) && hang(105).querySelector('.nc-ten-mon')).fontWeight, tenThuong: cs(hang(106) && hang(106).querySelector('.nc-ten-mon')).fontWeight,
           nenHang: cs(oCot(105, 'nc0')).backgroundColor, nenCot: cs(oCot(110, 'nc3')).backgroundColor, nenThuong: cs(oCot(110, 'nc0')).backgroundColor,
           mauDau: cs(dauCot('nc3')).color, mauDauThuong: cs(dauCot('nc0')).color };
+        const mauBien = (bien) => { const e = document.createElement('i'); e.style.background = `var(${bien})`; document.body.appendChild(e); const g = getComputedStyle(e).backgroundColor; e.remove(); return g; };
+        ra.bien = { nhat: mauBien('--lam-nhat'), trang: mauBien('--trang') };   // màu tô / nền lấy từ bảng màu chung (GIAO-DIEN-4), không viết cứng
         if (khung) { khung.scrollTop = khung.scrollHeight; khung.scrollLeft = khung.scrollWidth; }
         const t = r(khung), cuoi = [...(khung ? khung.querySelectorAll('td.nc-ten-mon') : [])].pop();
         ra.sauCuon = { dauTren: Math.round(r(dau).top - t.top - (khung ? khung.clientTop : 0)), gocTrai: Math.round(r(goc).left - t.left - (khung ? khung.clientLeft : 0)),
@@ -284,9 +286,9 @@ async function phanC(dung) {
       kC(`C1 ${nhan} ô góc dính trên + trái, đầu cột dính trên, ô tên món dính trái (getComputedStyle)`, bang(d.pGoc, ['sticky', '0px', '0px']) && bang(d.pDau, ['sticky', '0px']) && bang(d.pTen, ['sticky', '0px']), js([d.pGoc, d.pDau, d.pTen]));
       kC(`C1b ${nhan} khung cuộn riêng: cao ≤ 70% màn, có cuộn dọc trong khung`, d.tran.every((x) => x === 'auto' || x === 'scroll') && d.caoKhung > 0 && d.caoKhung <= cao * 0.7 && d.cuonDoc > 0, js(d.tran.concat([d.caoKhung, d.cuonDoc])));
       kC(`C1c ${nhan} cuộn khung xuống cuối + sang phải: đầu cột vẫn ở đỉnh khung, ô góc + tên món vẫn ở mép trái, hàng cuối thấy được`, d.sauCuon.dauTren === 0 && d.sauCuon.gocTrai === 0 && d.sauCuon.tenTrai === 0 && d.sauCuon.cuoiThay, js(d.sauCuon));
-      const to = d.to, nhat = 'rgb(238, 242, 255)';
+      const to = d.to, { nhat, trang: trangBien } = d.bien;
       kC(`C4 ${nhan} A3 trỏ ô (món 105, cột 4): ô cùng hàng + ô cùng cột nền tô nhạt, ô khác nền trắng; tên món hàng đó đậm, hàng khác không; đầu cột đó đổi màu`,
-        to.nenHang === nhat && to.nenCot === nhat && to.nenThuong === 'rgb(255, 255, 255)' && Number(to.tenDam) >= 700 && Number(to.tenThuong) < 700
+        to.nenHang === nhat && to.nenCot === nhat && to.nenThuong === trangBien && nhat !== trangBien && Number(to.tenDam) >= 700 && Number(to.tenThuong) < 700
         && !!to.mauDau && !!to.mauDauThuong && to.mauDau !== to.mauDauThuong, js(to));
       kC(`C3 ${nhan} ô tick cao ≥ 40 px`, d.oCao.length > 0 && d.oCao.every((h) => h >= 40), js([...new Set(d.oCao)]));
       if (rong === 1200) {
@@ -309,6 +311,11 @@ async function main() {
   if (dung) await phanC(dung).catch((e) => kC('C sập', false, e.message));
   const kt = (() => { try { return fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8'); } catch { return ''; } })();
   k('K1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này', /^chayBaiThat\('cong_cu\/thu_NHUCAUBANG1\.js'\);/m.test(kt));
+  // GIAO-DIEN-4: bảng màu MỘT chỗ (:root) — luật CSS của việc này chỉ dùng biến. `.nc-o.bat` là dòng cũ NHU-CAU-1 (Phát hiện), không xét.
+  const css = (() => { try { return fs.readFileSync(path.join(CLIENT, 'index.css'), 'utf8'); } catch { return ''; } })();
+  const khoi = (css.split('/* NHU-CAU-BANG-1:')[1] || '').split('/* DT-LUI-1')[0].replace(/\/\*[\s\S]*?\*\//g, '');
+  const maMau = khoi.split('\n').filter((d) => /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(d) && !d.startsWith('.nc-o.bat '));
+  k('M1 khối CSS NHU-CAU-BANG-1 có mặt và không rải mã màu (dùng biến bảng màu)', /\.nc-bang \{/.test(khoi) && maMau.length === 0, js(maMau));
   console.log(`\nTHỬ NHU-CAU-BANG-1: ${dat} đạt · ${hong} hỏng${hongC ? ` · phần C ${hongC} hỏng` : ''}`);
   process.exit(hong || hongC ? 1 : 0);
 }

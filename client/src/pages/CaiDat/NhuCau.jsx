@@ -170,11 +170,11 @@ export default function NhuCau() {
       <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>
       <div className="nc-cong-cu">
         <input className="form-input" style={{ maxWidth: 220 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
-        <select className="form-input nc-chon" data-viec="loc-nhom" value={locNhom} aria-label="Nhóm" onChange={(e) => setLocNhom(e.target.value)}>
+        <select className="form-input" data-viec="loc-nhom" value={locNhom} aria-label="Nhóm" onChange={(e) => setLocNhom(e.target.value)}>
           <option value="">Tất cả nhóm</option>
           {nhomDs.map((g) => <option key={g.ma} value={g.ma}>{g.ten}</option>)}
         </select>
-        <select className="form-input nc-chon" data-viec="xep" value={xep} aria-label="Xếp" onChange={(e) => setXep(e.target.value)}>
+        <select className="form-input" data-viec="xep" value={xep} aria-label="Xếp" onChange={(e) => setXep(e.target.value)}>
           {KIEU_XEP.map(([v, ten]) => <option key={v} value={v}>Xếp: {ten}</option>)}
         </select>
         <label className="nc-tich"><input type="checkbox" data-viec="chi-chua-gan" checked={chiChuaGan} onChange={(e) => setChiChuaGan(e.target.checked)} />Chỉ món chưa gắn nhu cầu</label>

@@ -1074,27 +1074,26 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
    ngay sau tên. Điện thoại cũng là bảng cuộn ngang (phiếu A7) — bỏ kiểu thẻ có nhãn trong ô vì đầu cột dính luôn thấy. Ô dính cần nền đặc: món ẩn / cột
    ẩn mờ phần NỘI DUNG, không mờ cả ô (mờ cả ô thì chữ cuộn bên dưới lộ qua). */
 .nc-cong-cu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.nc-chon { width: auto; }
 .nc-tich { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
 .nc-bang { overflow: auto; max-height: 65vh; border: 1px solid var(--vien); border-radius: 8px; }
 .nc-bang table { border-collapse: separate; border-spacing: 0; }
-.nc-bang th, .nc-bang td { padding: 4px; border-bottom: 1px solid var(--vien); background: #fff; }
+.nc-bang th, .nc-bang td { padding: 4px; border-bottom: 1px solid var(--vien); background: var(--trang); }
 .nc-bang thead th { position: sticky; top: 0; z-index: 2; font-size: 12px; font-weight: 400; color: var(--phu); vertical-align: bottom; }
 .nc-bang thead th:first-child { left: 0; z-index: 3; text-align: left; }
 .nc-bang thead th[data-cot] > span { display: block; text-align: center; }
 .nc-bang thead th.nc-an > * { opacity: 0.5; }
 .nc-so-cot { font-size: 11px; }
-.nc-nhom th { text-align: left; font-weight: 600; background: #f8fafc; }
+.nc-nhom th { text-align: left; font-weight: 600; background: var(--kem); }
 .nc-nhom th > span { position: sticky; left: 8px; }
 .nc-ten-mon { position: sticky; left: 0; z-index: 1; }
 .nc-ten-mon > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 120px; max-width: 320px; }
 .nc-hang.mo > td > * { opacity: 0.5; }
 .nc-nhom-nho { font-size: 12px; color: var(--phu); }
-.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: #eef2ff; }
+.nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: var(--lam-nhat); }
 .nc-bang thead th.nc-tro { color: var(--do); }
 .nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }
 .nc-cham { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--vang); flex: none; }
-.nc-o { height: 40px; width: 60px; border: 1px solid var(--vien); border-radius: 6px; background: #fff; cursor: pointer; }
+.nc-o { height: 40px; width: 60px; border: 1px solid var(--vien); border-radius: 6px; background: var(--trang); cursor: pointer; }
 .nc-o.bat { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 700; }
 @media (max-width: 640px) {
   .nc-ten-mon > div { min-width: 96px; max-width: 140px; }
