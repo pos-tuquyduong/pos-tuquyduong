@@ -110,3 +110,12 @@ SỐ CA cong_cu/thu_TBXEP1.js: 91
    cong_cu/thu_ANHAPP1.js: thoát 1 — TỔNG: 87 đạt · 1 hỏng
    cong_cu/thu_BAO1b.js: thoát 1 — 128 đạt · 1 hỏng
    cong_cu/thu_TBXEP1.js: thoát 1 — 90 đạt · 1 hỏng (✗ G17 … bấm viên → moThe … — gốc gọi moThe trực tiếp)
+
+== VÒNG SỬA 4 (lần soát cuối, chat soát thay) — thu_TBXEP1.js G17 đổi lại (phép × của viên bị chú thích nuốt ở vòng 3, nay chạy lại; số ca giữ 91)
+   Đột biến BV-QUANTT1-VIEN-AN (bỏ boThe(the.id) ở nút × của viên, bài thu_TBXEP1):
+     trên bài CHƯA vá (5cb18ce7 + 032e776d): LẠC — "đỏ nhưng không khớp ✗ G17: ✗ H8 …" (G17 không bắt — đúng lỗ người soát đo)
+     sau vá (72fb7f4c): BẮT ✗ G17
+   `node cong_cu/thu_TBXEP1.js` ở 72fb7f4c: 91 đạt · 0 hỏng.  Cây gốc ad36e89 (dot_bien.py --cay-goc, 5 bài, chạy sau vòng sửa 4):
+   thu_QUANTT1 TỔNG: 26 đạt · 73 hỏng · thu_HOPDONG_KH 186 đạt · 1 hỏng · thu_ANHAPP1 TỔNG: 87 đạt · 1 hỏng · thu_BAO1b 128 đạt · 1 hỏng · thu_TBXEP1 90 đạt · 1 hỏng
+   Phép mới kiem_tra_truoc_khi_giao.js "bài thử cong_cu: chú thích cuối dòng KHÔNG nuốt phép .test(" (bước 11, KHOÁ): chạy riêng trên b7db40eb:cong_cu/thu_TBXEP1.js
+     → ["…:448"] (đỏ), trên HEAD → [] ; trong bộ kiểm: PASS 211 · FAIL 0 · CẢNH BÁO 1.
