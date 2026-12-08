@@ -34,6 +34,7 @@ import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, số đỏ ở menu (thẻ đơn mới: TB-XEP-1 A2, trong DonAppNoi)
 import { useViec, DaiViec } from './ViecNoi';   // VIEC-DUYET-1 A7: số vàng ở mục Việc + tiếng theo loại + dải Cần duyệt
 import { suKienShip, docDaBao, ghiDaBao } from '../utils/shipBao';   // TB-XEP-1 A3: thẻ 🛵 khi chuyến giao đổi trạng thái
+import BaoDienThoai from './BaoDienThoai';   // THONG-BAO-POS-1: hộp "Báo về điện thoại này" (mở từ khối tên người)
 import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
 import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
 const NHIP_CANH_BAO_AHA_MS = 30000;
@@ -47,7 +48,7 @@ const TEN_VAI_TRO = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân
 export const tenVaiTro = (ma) => (ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '');
 
 /** GIAO-DIEN-4b E2: ruột menu (logo + khẩu hiệu · các mục · người đăng nhập + Đăng xuất) — MỘT khối cho thanh bên máy tính và menu kéo ra trên điện thoại. */
-function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHanhDong, chanRoi, children }) {
+function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, moBao, chon, onHanhDong, chanRoi, children }) {
   return (
     <>
       <div className="sidebar-header">
@@ -87,6 +88,10 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, chon, onHan
           {user?.display_name || user?.username}
           <small>{tenVaiTro(user?.role)}</small>
         </div>
+        <button type="button" onClick={() => { chon?.(); moBao(); }} className="btn btn-outline sidebar-thoat">   {/* THONG-BAO-POS-1 */}
+          <Bell size={16} />
+          Báo về điện thoại này
+        </button>
         <button onClick={() => { chon?.(); dangXuat(); }} className="btn btn-outline sidebar-thoat">   {/* đóng ngăn kéo trước: hộp hỏi không bị ngăn kéo che */}
           <LogOut size={16} />
           Đăng xuất
@@ -184,6 +189,7 @@ export default function Layout() {
   useEffect(() => { dangKyHoi(setHoiRoi); return () => dangKyHoi(null); }, []);   // hộp chung cho thẻ thông báo / dải / Trạm in (hoiTruoc)
   const chanRoi = (e, to) => to !== location.pathname && chanLink(e, () => navigate(to), setHoiRoi);   // mục của màn đang đứng: Link không dựng lại màn → không hỏi
   const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);
+  const [baoMo, setBaoMo] = useState(false);   // THONG-BAO-POS-1: hộp "Báo về điện thoại này"
 
   // BH-2: menu 6 mục (máy tính) / 5 mục (điện thoại) — danh sách và quyền ở pages/QuanLy/menu.js. Các màn cũ chuyển vào trang Quản lý.
   const bieuTuong = [
@@ -213,7 +219,7 @@ export default function Layout() {
       {/* Sidebar - Desktop */}
       <aside className="sidebar">
         <NutChuong lop="chuong-trai" />
-        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} chanRoi={chanRoi}>
+        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} moBao={() => setBaoMo(true)} chanRoi={chanRoi}>
           {/* POS-DODNO-v1: chi hien khi CO viec ket — khong co thi khong chiem cho */}
           {(soNo.cho > 0 || soNo.canXem > 0) && (
             <div
@@ -286,11 +292,12 @@ export default function Layout() {
             <button className="mobile-menu-dong" aria-label="Đóng menu" onClick={() => setMobileMenuOpen(false)}>
               <X size={24} />
             </button>
-            <NoiDungMenu navItems={themItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} chanRoi={chanRoi} chon={() => setMobileMenuOpen(false)} onHanhDong={lamHanhDong} />
+            <NoiDungMenu navItems={themItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={dangXuat} moBao={() => setBaoMo(true)} chanRoi={chanRoi} chon={() => setMobileMenuOpen(false)} onHanhDong={lamHanhDong} />
           </div>
         </div>
       )}
       <HopHoi hoi={hoiRoi} onO={() => setHoiRoi(null)} />
+      {baoMo && <BaoDienThoai dong={() => setBaoMo(false)} />}
     </div>
   );
 }
