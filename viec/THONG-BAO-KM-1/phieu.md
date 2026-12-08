@@ -55,7 +55,7 @@
 - server/nang_cap/chay.js
 - HOP_DONG_API_KH.md
 - client/src/pages/ThongBaoKhach/**
-- client/src/pages/QuanLy.jsx
+- client/src/pages/QuanLy/**
 - client/src/pages/Settings.jsx
 - client/src/App.jsx
 - client/src/utils/api.js
