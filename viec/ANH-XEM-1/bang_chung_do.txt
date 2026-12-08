@@ -1,5 +1,5 @@
 ANH-XEM-1 — bằng chứng ĐỎ trên gốc (cây commit 76694d9 = PHIEU, chưa vá) + bài thử hiện tại
-Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026, sau commit 8e02537; ANHXEM1 chạy lại sau vòng sửa 1 — commit 6d31e2a3, cùng kết quả)
+Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026, sau commit 8e02537; chạy lại sau vòng sửa 1 — commit 6d31e2a3 — và sau vòng sửa 2 — commit be7b7938: ANHXEM1 + DONHOP1, cùng kết quả)
 
 == CÂY GỐC 76694d9 · cong_cu/thu_ANHXEM1.js: thoát 1
    0 đạt · 1 hỏng
@@ -21,7 +21,17 @@ Vòng sửa 1 (soát vòng 1 bắt ảnh hoá đơn 84 px — K3 xanh oan): ca m
    ✗ D1 [1280px] ảnh hoá đơn phiếu kho: ảnh trong hộp to vừa màn (rộng ≈ 1020 px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn  — {"w":84,"h":84,"fit":"cover","phai":761,"trai":519}
    ✗ D2 [390px] hàng gói nạp có ô ảnh chủ quán (ảnh + Đổi · Xoá · Tải ảnh về): cột chữ tên gói còn ≥ 150 px, trang không tràn ngang  — {"chu":72,"rong":390}
    (đưa lại đúng lỗi cũ trên code đã vá: BV-ANH-HOP-DE-CHA / VS-ANH-HOP-KHONG-DAT-CO / VS-ANH-HOP-UU-TIEN-THAP → ✗ D1 ảnh hoá đơn; BV-AT-O-KHONG-GOI → ✗ D2)
+   (vòng sửa 2 gỡ luật (0,2,1) và ba đột biến đó; lỗi vẽ tại chỗ nay đưa lại bằng BV-CONG-TAI-CHO-HD → ✗ D1 [390×844] ảnh hoá đơn)
 
-Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD efabb29c):
-SỐ CA cong_cu/thu_ANHXEM1.js: 122
+Vòng sửa 2 (soát vòng 2: hàng tắt opacity 0.5 làm mờ hộp + thanh dưới đè; màn xoay ngang tràn; nút Xoá logo đè nút Tải) — bài mới chạy trên src TRƯỚC vòng sửa 2
+(python3 viec/ANH-XEM-1/dot_bien.py --cay-goc HEAD --bai cong_cu/thu_ANHXEM1.js, HEAD = 90ab72d9) → ĐỎ, 123 đạt · 6 hỏng:
+   ✗ X6 hộp vẽ thẳng vào document.body (createPortal) — khối cha (luật img, opacity, z-index) không chạm tới hộp
+   ✗ D1 [844×390] ảnh hoá đơn phiếu kho / ô ảnh thẻ (hạng) / logo quán … hộp không tràn bốn cạnh  — {"w":497,"h":332,"fit":"contain","phai":671,"trai":173,"tren":-11,…}
+   ✗ D3 [390px] hàng gift ĐANG TẮT (opacity 0.5): hộp xem không mờ (độ đục 1) và phủ TRÊN thanh dưới + nút chuông nổi  — {"mo":0.5,"nav":false,"chuong":false}
+   ✗ D4 [390px] khối logo: bốn góc nút "Tải ảnh về" đều bấm trúng nút đó (nút Xoá logo không đè)  — [false,true,true,true]
+   (đưa lại đúng lỗi cũ: BV-CONG-TAI-CHO → ✗ D3; BV-HOP-THAP-85VH → ✗ D1 [844×390]; BV-LOGO-KHONG-GAP → ✗ D4)
+   Không có Chromium (PLAYWRIGHT_BROWSERS_PATH rỗng): "⚠ CHƯA KIỂM: không khởi động được Chromium — mục D bị bỏ" · 116 đạt · 0 hỏng (không tính là phép).
+
+Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD be7b7938 — sau vòng sửa 2):
+SỐ CA cong_cu/thu_ANHXEM1.js: 129
 SỐ CA cong_cu/thu_DONHOP1.js: 45
