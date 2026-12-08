@@ -14,9 +14,11 @@ import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
+import { DaXong } from './DaXong';   // TRAM-GON-1
 
 const NHIP_MS = 5000;
-const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
+const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };   // loại tờ — mỗi loại một nút In thử
+const TEN_TO = { ...TEN_LOAI, hoc_kho: 'Học khổ tem' };   // TRAM-GON-1: tên mọi loại lệnh hiện ở danh sách (học khổ không có nút In thử riêng)
 const TEN_TT = { cho: 'Chờ in', dang_in: 'Đang in', loi: 'LỖI', da_in: 'Đã in', in_tay: 'In bằng máy quầy', bo: 'Đã in lại / bỏ' };
 const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá', THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại' };
 const TEN_MAY = { bill: 'Máy bill', tem: 'Máy tem', pc: 'Máy phiếu pha chế' };
@@ -80,13 +82,13 @@ export default function TramIn() {
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
       <td>{l.nguon === 'thu' ? <b style={{ color: '#0f766e' }}>In thử</b> : (l.code || `#${l.order_id}`)}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
-      <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
+      <td>{TEN_TO[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
       <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{dangInLai(l) ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
       <td style={{ textAlign: 'right' }}>
         {tt?.bat && ['loi', 'da_in', 'in_tay'].includes(l.trang_thai) && !dangInLai(l) && (
           <button style={nut(l.trang_thai === 'loi' ? '#dc2626' : '#64748b')} disabled={ban}
-            onClick={() => lam(() => inTramApi.inLai(l.id), `Đã gửi in lại ${TEN_LOAI[l.loai].toLowerCase()} ${l.code || ''}`)}>In lại</button>
+            onClick={() => lam(() => inTramApi.inLai(l.id), `Đã gửi in lại ${TEN_TO[l.loai].toLowerCase()} ${l.code || ''}`)}>In lại</button>
         )}
       </td>
     </tr>
@@ -130,6 +132,13 @@ export default function TramIn() {
                 onClick={() => lam(() => inTramApi.thu(loai), `Đã gửi in thử ${TEN_LOAI[loai].toLowerCase()}`)}>In thử {TEN_LOAI[loai].toLowerCase()}</button>
             ))}
           </div>
+          {/* TRAM-GON-1: học khe máy tem — chỉ khi người bấm; trạm cũ (chưa báo hỗ trợ) → nút mờ */}
+          <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button style={{ ...nut('#0f766e'), opacity: tt.hoc_kho ? 1 : 0.5 }} disabled={ban || !tt.hoc_kho}
+              onClick={() => lam(() => inTramApi.thu('hoc_kho'), 'Đã gửi lệnh học khổ tem — máy tem sẽ chạy vài tem trắng')}>Học lại khổ tem</button>
+            <span style={{ fontSize: 13, color: '#64748b', flex: '1 1 220px' }}>Dùng khi thay cuộn tem, hoặc tem in lệch / chạy thừa tem trắng. Máy sẽ chạy ra vài tem trắng — xé bỏ.</span>
+          </div>
+          {!tt.hoc_kho && <div style={{ fontSize: 13, color: '#ca8a04', marginTop: 4 }}>Cần cài lại trạm in để dùng nút này (Trạm in › Cài đặt trạm in › tải bộ cài)</div>}
         </div>
       )}
 
@@ -151,7 +160,7 @@ export default function TramIn() {
       )}
 
       {dangMo.length > 0 && <div style={o}><b>Đang chờ / đang in</b>{bang(dangMo)}</div>}
-      {xong.length > 0 && <div style={o}><b>Đã xong gần đây</b>{bang(xong)}</div>}
+      {xong.length > 0 && <div style={o}><b>Đã xong gần đây</b><DaXong xong={xong} dong={dong} /></div>}
       {tt?.bat && !ds.length && <div style={o}>Chưa có lệnh in nào.</div>}
 
       {chuQuan && <CaiTram tai={tai} />}
