@@ -56,7 +56,18 @@ Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1), các ca m�
   (mọi ca cũ đỏ như trên; xanh trên gốc: H8, Q1, S2, S3)
 4 đạt · 33 hỏng
 Trên code ĐÃ VÁ (HEAD sau vòng sửa 1): 37 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
-SỐ CA cong_cu/thu_TRAMGON1.js: 37
+(sau vòng sửa 1: 37 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 2)
 
 thu_TRAMMAC1.js vòng sửa 1: chỉ đổi TÊN ca C4 (phép kiểm giữ nguyên === 12). Trên gốc vẫn ✗ C4 — 11 · 63 đạt · 1 hỏng; trên code đã vá 64 đạt · 0 hỏng.
 SỐ CA cong_cu/thu_TRAMMAC1.js: 64
+
+== Vòng sửa 2 (sau /ra-soat lần 2): thu_TRAMGON1.js thêm V6, H9, H10, S6 ==
+Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
+  ✗ V6 dòng gộp vẽ đúng nhãn: lệnh thử → chữ "In thử" (không mã đơn); đơn App → "· App" đúng một lần (đơn quầy không có)  — NÉM Element type is invalid: … got: undefined.
+  ✗ H — sập  — LibsqlError: SQLITE_ERROR: no such column: ho_tro   (gốc không có cột ho_tro — đoạn H dừng sau H0, H1, H8, H5 đều đỏ / H8 xanh; H9, H10 không tới)
+  ✗ S6 đúng 200 lệnh xong, lệnh thứ 200 là lệnh duy nhất của đơn 9400 → 26 đơn, 200 lệnh (mép dưới: cửa sổ đủ 200, không 199)  — 4 đơn · 30 lệnh
+4 đạt · 30 hỏng
+H9 / H10 đỏ được chứng bằng đột biến TẤT ĐỊNH trên code vòng 1: VS-33-ho-tro-khong-kiem-mang (✗ H9), BV-32-ho-tro-ghi-chung-cau-chinh (✗ H10 —
+câu UPDATE chung của vòng 1 → 500 khi thiếu cột).
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 2): 41 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMGON1.js: 41

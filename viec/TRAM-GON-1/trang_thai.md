@@ -46,11 +46,13 @@ f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
 | tramIn.js tóm tắt "in lại" | BV-6-tom-tat-bo-in-lai |
 | tramIn.js tóm tắt đếm LỆNH (một đơn vị — vòng sửa 1) | VS-30-dem-bill-theo-lien |
 | tramIn.js khoá lượt thử theo lệnh cũ nhất (vòng sửa 1) | VS-31-khoa-thu-theo-lenh-moi |
+| DaXong.jsx nhãn "In thử" / "· App" (vòng sửa 2) | VS-35-thu-hien-ma-don, BV-36-bo-nhan-app |
 | DaXong.jsx mặc định thu | BV-7-dong-gop-luon-mo |
 | DaXong.jsx nút Xem tất cả chỉ khi > 5 | VS-8-nut-xem-tat-ca-luon-hien |
-| hangDoiIn.js danhSach theo đơn | BV-9-danh-sach-theo-lenh, VS-10-lenh-thu-chung-mot-khoa, VS-11-cua-so-qua-hep, VS-28-cua-so-qua-rong |
+| hangDoiIn.js danhSach theo đơn | BV-9-danh-sach-theo-lenh, VS-10-lenh-thu-chung-mot-khoa, VS-11-cua-so-qua-hep, VS-28-cua-so-qua-rong, VS-34-cua-so-199 |
 | hangDoiIn.js tramNhan lọc theo ho_tro của lượt hỏi | VS-12-giao-cho-tram-khong-ho-tro |
-| hangDoiIn.js tramNhan lưu ho_tro đã lọc | VS-13-luu-ho-tro-khong-loc |
+| hangDoiIn.js tramNhan lưu ho_tro đã lọc | VS-13-luu-ho-tro-khong-loc, VS-33-ho-tro-khong-kiem-mang |
+| hangDoiIn.js tramNhan ghi ho_tro câu riêng, lỗi chỉ log (vòng sửa 2) | BV-32-ho-tro-ghi-chung-cau-chinh |
 | hangDoiIn.js quayGuiThu kiểm hỗ trợ | BV-14-nut-khong-kiem-ho-tro |
 | hangDoiIn.js inLaiLenh kiểm hỗ trợ (đường song song) | BV-15-in-lai-khong-kiem-ho-tro |
 | hangDoiIn.js themThu giới hạn một lệnh chờ (dùng lại) | BV-16-bo-gioi-han-cho |
@@ -76,6 +78,8 @@ Kết quả `python3 viec/TRAM-GON-1/dot_bien.py`:
 - Tóm tắt dòng gộp đếm số LỆNH mỗi loại (vòng sửa 1, người soát chỉ ra bill đếm liên còn tem đếm lệnh — hai đơn vị). Ví dụ phiếu "Tem 2" đọc được hai
   nghĩa (2 tem / tem ly 2); số tem của lệnh tem CẢ ĐƠN không có trong dữ liệu danh sách (cần đọc thêm món) → chọn một đơn vị là lần in; số liên / ly
   xem ở hàng chi tiết. Chủ quán muốn đếm theo tờ giấy thì nói — đổi ở `gomDonXong`.
+- "✓ Đã in" của dòng gộp xét các lệnh trong khối "Đã xong gần đây"; lệnh LỖI của cùng đơn nằm ở khối "Lệnh in lỗi" ngay trên (soát lần 2). Chủ quán muốn
+  dòng gộp vàng khi đơn còn tờ lỗi thì nói.
 - Lệnh in lỗi đã In lại thành công: lệnh lỗi cũ thành "bỏ" (donHang) → dòng gộp vàng "có tờ bị bỏ" dù giấy đã ra đủ. Đúng chữ phiếu A1 ("Đã in lại / bỏ"
   → vàng); chủ quán thấy dễ hiểu nhầm thì đổi lời.
 - Lệnh học khổ đi vòng hàng đợi "thử" nên dòng gộp ghi "In thử", tóm tắt ghi "Học khổ tem"; hàng chi tiết cột 1 cũng "In thử" (thu_INTHU1 C3 khoá chữ này).
@@ -132,3 +136,40 @@ trường tiền, P1 dist build sau src.)
    "In lại"; bấm lại → thu vào. Có hơn 5 đơn thì cuối khối có nút "Xem tất cả (n đơn)".
 2. Sau khi cài lại trạm (mục "Hướng dẫn chủ quán" ở trên): khung "In thử" có nút "Học lại khổ tem" sáng; bấm → máy tem chạy vài tem trắng; bấm "In thử tem" → 1 tem
    đúng chỗ.
+
+## Soát độc lập — lần 2 (/ra-soat, HEAD 27947915)
+```
+KHÔNG ĐẠT (chỉ lỗi NHẸ)
+Đối chiếu lần 1: lỗi 1, 3, 4 và nghi ngờ khoá lượt thử ĐÃ SỬA; lỗi 2 sửa chưa đủ (lỗi 1 dưới).
+LỖI TÌM ĐƯỢC:
+1. viec/TRAM-GON-1/ke_hoach.md:28 — còn câu "số tờ n = tổng (bill: so_lien, khác: 1)" — cách đếm cũ vòng sửa 1 đã bỏ. — K4 hồ sơ + K1 — NHẸ
+2. server/utils/hangDoiIn.js:281 — câu UPDATE chính của tramNhan ghi thêm cột ho_tro (bước 075): bước 060–075 hỏng → mọi /may/nhan 500, trạm ngừng
+   in. TRAM-MAC-1 đã cách ly cột 072 (hocDiaChi try/catch). Cách gọn: tách câu ghi ho_tro, try/catch chỉ log. — K4 — NHẸ
+3. cong_cu/thu_TRAMGON1.js S4/S5 — CUA_SO_XONG = 200 chỉ khoá phía trên; 193–199 vẫn xanh. Thiếu ca lệnh thứ 200 là lệnh duy nhất của đơn. — K3 — NHẸ
+4. server/utils/hangDoiIn.js:280 — ho_tro không phải mảng / chữ lạ chưa có ca; đột biến bỏ Array.isArray ('xhoc_kho'.includes → true) sống. — K3 — NHẸ
+NGHI NGỜ: "✓ Đã in" chỉ xét lệnh trong khối Đã xong (đơn có tem LỖI ở khối trên vẫn xanh) — chủ quán chốt cách hiểu; đếm LỆNH làm mất "Bill ×2" ví dụ
+  phiếu (đã ghi Phát hiện); nhãn "In thử" / "· App" của DaXong chưa có ca vẽ; hàng chi tiết lệnh học khổ còn nút In lại khi trạm cũ (máy chủ chặn 409
+  — L2); khoá lượt thử đổi khi lệnh cũ nhất rơi khỏi danh sách (hiếm).
+NGHIỆM THU: 11/11 · thiếu: không
+CHƯA SOÁT ĐƯỢC: GAPDETECT trên Xprinter thật (kể cả trạng thái 1,5 s sau lệnh); bộ đột biến không chạy lại (chỉ đếm neo: 32 neo khớp 1 lần);
+  cài lại trạm trên Windows; ca [D] trên cổng GitHub; truy vấn trên Turso thật.
+BÀI HỌC: KHOÁ — câu mô tả quy tắc trong ke_hoach.md khớp đột biến; KHOÁ — bài thử tramNhan trên kho thiếu cột bước mới nhất; NGUYÊN TẮC (K4) — cột
+  bước NNN mà đường chính ghi vào thì tách câu + try/catch; NGUYÊN TẮC (K3) — hằng cửa sổ: ca mép dưới có phần tử thứ N là duy nhất của nhóm;
+  NGUYÊN TẮC — mọi NGHI NGỜ của lần soát trước có dòng nhận / không nhận + lý do.
+```
+
+### Vòng sửa 2
+- Lỗi 1 → ke_hoach.md câu tóm tắt đổi sang "n = số LỆNH"; grep `so_lien|số tờ` cả file: 0 chỗ còn lại.
+- Lỗi 2 → tramNhan: UPDATE chính chỉ `may, bao_luc`; ghi `ho_tro` câu riêng trong try/catch chỉ log (khuôn hocDiaChi). Lọc lệnh vẫn theo `hieu` của chính
+  lượt hỏi. Ca H10 (DROP COLUMN ho_tro → trạm cũ vẫn nhận bill 200, tom-tat 200) + đột biến BV-32 (đưa lại câu chung → 500).
+- Lỗi 3 → ca S6 (lệnh thứ 200 là lệnh duy nhất của đơn → 26 đơn) + đột biến VS-34 (cửa sổ 199).
+- Lỗi 4 → ca H9 (ho_tro chuỗi "xhoc_kho" / mảng chữ lạ → không nhận lệnh học khổ, lưu "[]") + đột biến VS-33 (bỏ Array.isArray).
+- Nghi ngờ "✓ Đã in" xét theo khối → KHÔNG đổi: phiếu A1 tả dòng gộp của khối "Đã xong gần đây"; lệnh lỗi có khối riêng ngay trên (A4 giữ nguyên) — ghi
+  Phát hiện dưới đây để chủ quán chốt.
+- Nghi ngờ đếm LỆNH → đã ghi Phát hiện (vòng 1), không đổi thêm.
+- Nghi ngờ nhãn "In thử" / "· App" → NHẬN: ca V6 + đột biến VS-35, BV-36.
+- Nghi ngờ nút In lại hàng học khổ khi trạm cũ → KHÔNG đổi: hàng chi tiết dùng lại `dong(l)` nguyên khuôn (A2 cấm chép khuôn), máy chủ trả 409 kèm lời
+  "Cần cài lại trạm in" (L2) — an toàn, lời rõ.
+- Nghi ngờ khoá lượt thử khi lệnh cũ nhất rơi khỏi danh sách → KHÔNG đổi: chỉ làm dòng đang mở tự thu, hiếm, không mất dữ liệu.
+- Gọn (ba bảng tên, khoá gán hai bước) → KHÔNG đổi: TEN_LOAI là nhãn nút In thử ("Phiếu pha chế"), TEN_NGAN là nhãn ngắn tóm tắt — hai nghĩa; đã bỏ
+  chữ lặp "Học khổ tem" ở vòng 1. Bài thử vượt ngân sách (~300 dòng): phần lớn là ca soát thêm; mã chính trong ngân sách.
