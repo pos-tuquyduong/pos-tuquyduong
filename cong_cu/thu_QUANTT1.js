@@ -122,7 +122,7 @@ async function chayMan(tep, tenXuat = 'default', them = {}) {
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
-      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js', resolveDir: GOC }));   // resolveDir: vỏ chuaLuu nạp file thật theo đường tuyệt đối
     } }],
   });
   const mo = { exports: {} };
