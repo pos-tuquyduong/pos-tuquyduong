@@ -31,7 +31,7 @@ Cách chạy gốc: `git archive -o <nháp>/goc.tar 65f5790`, giải nén ra <nh
   Bản GỐC của bài (đòi 28) chạy trên code MỚI → đỏ (npm test lượt đầu, lúc index.js thêm 4 dòng: "✗ A2 … cũ 224 khớp 224 · nd 67 · cors 73 · thêm 32";
   bản cuối thêm 3 dòng → 31) — luật §6.9: đây là bài sửa THƯỜNG, không phải "## Bài thử cũ sửa".
   Trên HEAD: 90 đạt · 0 hỏng.
-SỐ CA thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 == Soát vòng 1 — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 5aa4c203 (thêm: N1 chỉ mục EXPLAIN QUERY PLAN ×2 · N4 lời lỗi POS · N17b cửa sổ phiếu kho / đơn App
    14:30 / 15:30 · N20 khoảng giãn mặc định 15 000 · N20 POST /api/pos/viec/yeu-cau THẬT · N20 khoảng giãn chung + lượt bù · N19 navigate bị từ chối;
@@ -62,4 +62,4 @@ SỐ CA thu_NDAPI1.js: 90
   Trên code CHƯA sửa vòng 4 (cây ở commit 6e3e4af3: bài mới, code = 33554b27): 86 đạt · 1 hỏng
     ✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng (mạng kho) → sự kiện đã giành vẫn gửi; lượt sau gửi nốt → máy chủ quán đủ 2 tin — 0 rồi 1
   Trên HEAD (255b5dbb): 87 đạt · 0 hỏng.
-SỐ CA thu_THONGBAOPOS1.js: 87
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 87
