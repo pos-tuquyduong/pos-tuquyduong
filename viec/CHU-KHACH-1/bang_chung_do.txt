@@ -36,5 +36,6 @@ Phần tĩnh (A1–A10) đỏ trên gốc — cổng GitHub không có Chromium 
    TỔNG: 75 đạt · 2 hỏng
 
 == Trên code ĐÃ VÁ (HEAD của nhánh): node cong_cu/thu_CHUKHACH1.js → TỔNG: 42 đạt · 0 hỏng · node cong_cu/thu_QUYENRA1.js → TỔNG: 77 đạt · 0 hỏng
-SỐ CA thu_CHUKHACH1.js: 42
-SỐ CA thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_CHUKHACH1.js: 42
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+(Trên gốc bài CHUKHACH1 in 24 ca thay vì 42: phần B và C dừng sớm — B không build được vì chưa có chuKhach.js, C không nạp được server/utils/chuKhach.js.)
