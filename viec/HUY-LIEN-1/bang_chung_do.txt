@@ -1,25 +1,27 @@
 HUY-LIEN-1 (đợt A) — bằng chứng ĐỎ trên code gốc (cây commit 0bd4400 = PHIEU trên main f17fa62e) + bài thử hiện tại.
 Lệnh: python3 viec/HUY-LIEN-1/dot_bien.py --cay-goc 0bd4400 --bai <bài>   (git archive cây gốc, chép đè bài thử mới, chạy)
+Chạy lại sau vòng sửa 2 (nhãn H5a đổi, thu_hd thêm phép) — kết quả dưới là lần chạy mới nhất.
 
 == CÂY GỐC 0bd4400 · cong_cu/thu_HUYLIEN1.js: thoát 1
    ✗ H1 chưa chọn lý do → chữ gợi ý "Ghi lý do (gõ vào đây hoặc chọn ô trên)"  — "Ghi thêm (không bắt buộc)"
    ✗ H2b gõ "đang test" (không bấm ô nào) → đúng ô "Khác" sáng  — []
    ✗ H2c … và nút Huỷ đơn sáng ngay  — nút tắt=true
    ✗ H2d bấm Huỷ đơn → gửi { ly_do_ma: "khac", ghi_them: "đang test" }  — []
-   ✗ H5a tự chọn "Khác" rồi xoá hết chữ → vẫn giữ "Khác"  — []
+   ✗ H5a gõ đúng 1 ký tự (ngưỡng ≥ 1) → tự chọn "Khác"; rồi xoá hết chữ → vẫn giữ "Khác"  — []
    ✗ H5b … nút Huỷ đơn mờ lại (Khác bắt buộc ghi) + gợi ý "Ghi rõ lý do (bắt buộc)"  — tắt=true "Ghi thêm (không bắt buộc)"
    TỔNG: HUY-LIEN-1: 10 đạt · 6 hỏng
 (xanh trên gốc — đúng ý: H2a, H3a–b, H4a–c, H5c, H6, H7a–b là luồng cũ / luồng hợp lệ phải KHÔNG đổi, K5)
 
-== CÂY GỐC 0bd4400 · ban_mau_pos/thu/thu_hd.js: thoát 1   (bài bản mẫu, chạy bởi bash ban_mau_pos/chay_thu.sh — không phải bài của cổng; chạy lại sau vòng sửa 1)
+== CÂY GỐC 0bd4400 · ban_mau_pos/thu/thu_hd.js: thoát 1   (bài bản mẫu, chạy bởi bash ban_mau_pos/chay_thu.sh — không phải bài của cổng)
    [HỎNG] chưa chọn lý do → gợi ý "Ghi lý do (gõ vào đây hoặc chọn ô trên)"
    [HỎNG] gõ "đang test" (không bấm ô nào) → tự chọn "Khác", ô Khác sáng
    [HỎNG] … vẽ lại xong trả con trỏ về ô, cuối chữ (gõ tiếp không mất phím)
    [HỎNG] … nút Huỷ đơn sáng ngay
    [HỎNG] xoá hết chữ → vẫn giữ "Khác", nút mờ lại
+   [HỎNG] gõ đúng 1 ký tự (ngưỡng ≥ 1 sau khi bỏ khoảng trắng) → đã tự chọn "Khác", nút sáng
    [HỎNG] chữ có dấu " vẽ lại không mất phần sau dấu (thoát &quot;)
-   TỔNG: 16 đạt · 6 hỏng
+   TỔNG: 16 đạt · 7 hỏng
 
-Sau khi vá: thu_HUYLIEN1.js 16 đạt · 0 hỏng · thu_hd.js 22 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh TỔNG 233 đạt · 0 hỏng (gốc 224).
+Sau khi vá: thu_HUYLIEN1.js 16 đạt · 0 hỏng · thu_hd.js 23 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh TỔNG 234 đạt · 0 hỏng (đầu phiên 224).
 
 SỐ CA cong_cu/thu_HUYLIEN1.js: 16

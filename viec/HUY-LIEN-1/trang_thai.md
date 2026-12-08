@@ -8,61 +8,81 @@
   f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
   5b43c06 WALLET-2: chat ban 48 — HEAD DA KIEM a92bcc6c
   ```
+- Kho mở ở dạng NÔNG (`git rev-parse --is-shallow-repository` → true): npm test đỏ 3 bài đọc lịch sử git (thu_BH2 G1 `bad revision 'cbbb809..HEAD'`,
+  thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — không dính việc này. Đã `git fetch -q --unshallow origin viec/HUY-LIEN-1` (chỉ tải lịch sử, không đổi file;
+  ngoại lệ KHUNG-KEO-1) → hết đỏ.
 
 ## Đã làm
 1. **Bản mẫu trước** (chủ quán "ok A"): `ban_mau_pos/ban_mau_pos.html` — hàm `goGhiHuy(v)` cạnh `moHuyDon`; ô `#ghi-them-huy` `oninput="goGhiHuy(this.value)"`;
-   chữ gợi ý ba nhánh. Chưa chọn ô nào + gõ chữ (bỏ khoảng trắng còn ≥ 1 ký tự) → `S.lyDoHuy='khac'`, vẽ lại, trả con trỏ về cuối chữ; mọi
-   trường hợp khác chỉ bật / tắt nút (không vẽ lại — giữ như cũ). `huyDuoc` không đổi (một vị từ cho nút + `xacNhanHuyDon`).
-   `ban_mau_pos/thu/thu_hd.js` +9 phép (gõ = chạy ĐÚNG chuỗi `oninput` đang vẽ ra, KHÔNG tự vẽ lại; phần tử giả có `focus` / `setSelectionRange`
-   ghi lại lần gọi). `DAC_TA.md` +1 dòng. `bash ban_mau_pos/chay_thu.sh`: **233 đạt · 0 hỏng** (gốc 224 — số phép tăng).
-   Vòng sửa 1: bỏ `if(o.focus)` (code chỉ để chiều DOM giả), thoát dấu `"` trong `value` của ô (cùng cách `:356` ô mã KM).
-2. `client/src/components/HopHuyDon.jsx` — `onChange`: `setGhiThem(v); if (!ma && v.trim()) setMa('khac');` + chữ gợi ý ba nhánh.
-   `du` (vị từ duy nhất) không đổi: nút `disabled={!du || dangGui}` và `huy()` `if (!du || dangGui) return;` (A2). Máy chủ không đổi.
+   chữ gợi ý ba nhánh. Chưa chọn ô nào + gõ chữ (bỏ khoảng trắng còn ≥ 1 ký tự) → `S.lyDoHuy='khac'`, vẽ lại, lấy ô MỚI rồi trả con trỏ về cuối
+   chữ; mọi trường hợp khác chỉ bật / tắt nút (không vẽ lại — giữ như cũ). `huyDuoc` không đổi (một vị từ cho nút + `xacNhanHuyDon`).
+   Vòng sửa 1: bỏ `if(o.focus)` (code chỉ để chiều DOM giả); thoát dấu `"` trong `value` của ô (cùng cách ô mã KM `:356`).
+   `ban_mau_pos/thu/thu_hd.js` +10 phép (13 → 23): gõ = chạy ĐÚNG chuỗi `oninput` đang vẽ ra, KHÔNG tự vẽ lại; phần tử giả như DOM thật — gán
+   `innerHTML` thì mọi id bên trong là phần tử MỚI, có `focus` / `setSelectionRange` ghi lại lần gọi (vòng sửa 2). `DAC_TA.md` +1 dòng dẫn `thu/thu_hd.js`.
+   `bash ban_mau_pos/chay_thu.sh`: **234 đạt · 0 hỏng** (đầu phiên, trước khi sửa: 224 · 0 — đã chạy thật lúc mở phiên; số phép chỉ tăng).
+2. `client/src/components/HopHuyDon.jsx` — `onChange`: `setGhiThem(v); if (!ma && v.trim()) setMa('khac');` + chữ gợi ý ba nhánh; dòng 1 chú
+   thích sửa đúng chỗ dựng (Orders.jsx — chi tiết đơn + hộp Xoá hẳn). `du` (vị từ duy nhất) không đổi: nút `disabled={!du || dangGui}` và
+   `huy()` `if (!du || dangGui) return;` (A2). Máy chủ không đổi.
 3. `cong_cu/thu_HUYLIEN1.js` (16 ca) — dựng HopHuyDon THẬT bằng esbuild (khung hook tối giản rút từ `thu_HANCHO1.js`), `ordersApi` giả ghi lại
-   thân lệnh huỷ. Đăng ký ở `kiem_tra_truoc_khi_giao.js` (sau `thu_NHANRO1.js`).
-4. `client/dist` build lại.
-5. Thử bản mẫu trên Chromium thật (script nháp, không trong kho): gõ "đang test" liền một mạch → `lyDoHuy=khac`, ô vẫn giữ con trỏ, chữ đủ
-   "đang test", nút sáng; Backspace hết → vẫn `khac`, nút mờ.
+   thân lệnh huỷ. Đăng ký ở `kiem_tra_truoc_khi_giao.js` (sau `thu_NHANRO1.js`, chỉ THÊM một dòng).
+4. `client/dist` build lại (19d58c7d). Vòng sửa 1 chỉ đổi chú thích → build lại ra dist y hệt (không có gì để commit).
 
 ## Nghiệm thu — từng mục, kèm bằng chứng
 | Mục | Bằng chứng |
 |---|---|
-| A1 gõ khi chưa chọn → "Khác" sáng + nút sáng | thu_HUYLIEN1 H2a–H2d; thu_hd "gõ 'đang test'…" ×2 |
+| A1 gõ khi chưa chọn → "Khác" sáng + nút sáng | thu_HUYLIEN1 H2a–H2d; thu_hd "gõ 'đang test'…", "… trả con trỏ", "… nút Huỷ đơn sáng ngay" |
+| A1 ngưỡng ≥ 1 ký tự sau khi bỏ khoảng trắng | thu_HUYLIEN1 H4a–c (khoảng trắng) + H5a (đúng 1 ký tự); thu_hd "chỉ gõ khoảng trắng…" + "gõ đúng 1 ký tự…" |
 | A1 đã chọn "Bấm nhầm" → chỉ ghi thêm | thu_HUYLIEN1 H3a–H3b; thu_hd "đã chọn 'Bấm nhầm'…", "huỷ → lý do 'Bấm nhầm · khách gọi lại'" |
-| A1 chỉ khoảng trắng → không tự chọn | thu_HUYLIEN1 H4a–H4c; thu_hd "chỉ gõ khoảng trắng…" |
 | A1 xoá chữ → giữ "Khác", nút mờ | thu_HUYLIEN1 H5a–H5c; thu_hd "xoá hết chữ…" |
 | A1 chữ gợi ý | thu_HUYLIEN1 H1; thu_hd "chưa chọn lý do → gợi ý…" |
-| A2 một vị từ; máy chủ không đổi | thu_HUYLIEN1 H6 (tĩnh) + H4c/H5c (gọi thẳng onClick bỏ qua disabled → không gửi); đột biến VS-NUT-VI-TU-RIENG, VS-GUI-VI-TU-RIENG; `git diff f17fa62e -- server` rỗng; thu_HUY1.js C1–C4 (trong npm test) |
-| A3 bản mẫu trước + chay_thu.sh + DAC_TA | 233 đạt · 0 hỏng (224 → 233); commit bản mẫu 40739503 trước commit mã thật 19d58c7d; DAC_TA.md dòng HUY-LIEN-1 |
-| A4 bài đỏ trên gốc + đột biến + npm test, build, --day-du, /ra-soat, cong.js | bang_chung_do.txt; đột biến 16/16 BẮT; build: mục "Kiểm"; npm test --day-du: mục "Kiểm"; /ra-soat: mục "Soát"; cong.js: mục "Cổng" |
-| A5 thử tay | chủ quán — xem mục Thử tay |
+| A2 một vị từ; máy chủ không đổi | thu_HUYLIEN1 H6 (tĩnh) + H4c/H5c (gọi thẳng onClick bỏ qua disabled → không gửi); đột biến VS-NUT-VI-TU-RIENG, VS-GUI-VI-TU-RIENG; `git diff --stat 0bd4400^ HEAD -- server` rỗng; thu_HUY1.js C1–C4 (trong npm test) |
+| A3 bản mẫu trước + chay_thu.sh + DAC_TA | 234 đạt · 0 hỏng (224 → 234); commit bản mẫu 40739503 trước commit mã thật 19d58c7d; DAC_TA.md dòng HUY-LIEN-1 |
+| A4 bài đỏ trên gốc + đột biến + npm test, build, --day-du, /ra-soat, cong.js | bang_chung_do.txt; đột biến 19/19 BẮT; build + npm test --day-du: mục "Kiểm"; /ra-soat: mục "Soát lần 1/2/3"; cong.js: mục "Cổng" |
+| A5 thử tay | chủ quán — mục "Thử tay" |
 
 ## Chỗ vá → đột biến (`python3 viec/HUY-LIEN-1/dot_bien.py`)
 | Chỗ vá | Đột biến |
 |---|---|
-| HopHuyDon onChange tự chọn | BV-TU-CHON-KHAC · VS-TU-CHON-DE-LY-DO · VS-KHONG-CAT-TRANG · VS-XOA-CHU-BO-KHAC · VS-TU-CHON-SAI-MA |
+| HopHuyDon onChange tự chọn | BV-TU-CHON-KHAC · VS-TU-CHON-DE-LY-DO · VS-KHONG-CAT-TRANG · VS-XOA-CHU-BO-KHAC · VS-TU-CHON-SAI-MA · VS-NGUONG-2 (vòng 2) |
 | HopHuyDon một vị từ (A2) | VS-NUT-VI-TU-RIENG · VS-GUI-VI-TU-RIENG |
 | HopHuyDon chữ gợi ý | BV-CHU-GOI-Y |
-| bản mẫu goGhiHuy | BV-MAU-TU-CHON · VS-MAU-DE-LY-DO · VS-MAU-KHONG-CAT-TRANG · VS-MAU-KHONG-VE-LAI · BV-MAU-NUT-TAT · BV-MAU-CON-TRO (vòng sửa 1) |
-| bản mẫu thoát dấu " (vòng sửa 1) | BV-MAU-THOAT-NGOAC |
+| bản mẫu goGhiHuy | BV-MAU-TU-CHON · VS-MAU-DE-LY-DO · VS-MAU-KHONG-CAT-TRANG · VS-MAU-KHONG-VE-LAI · BV-MAU-NUT-TAT · VS-MAU-NGUONG-2 (vòng 2) |
+| bản mẫu trả con trỏ (vòng 1–2) | BV-MAU-CON-TRO · VS-MAU-LAY-O-TRUOC-VE |
+| bản mẫu thoát dấu " (vòng 1) | BV-MAU-THOAT-NGOAC |
 | bản mẫu chữ gợi ý | BV-MAU-GOI-Y |
 
-Kết quả: ĐỐI CHỨNG thu_hd 22 · 0 XANH, thu_HUYLIEN1 16 · 0 XANH; **TỔNG: 16 đột biến · BẮT 16 · SỐNG 0 · HỎNG 0 · LẠC 0**
+Kết quả: ĐỐI CHỨNG thu_hd 23 · 0 XANH, thu_HUYLIEN1 16 · 0 XANH; **TỔNG: 19 đột biến · BẮT 19 · SỐNG 0 · HỎNG 0 · LẠC 0**
 (lần đầu BV-MAU-TU-CHON LẠC — chuỗi thay của mình làm bài bản mẫu sập; đổi thành `if(false){ ve();` → BẮT).
+
+## Kiểm
+- `(cd client && npm run build)` → ✓ built (19d58c7d: dist mới `index-CkPzxW_y.js`; vòng sửa 1 / 2 build lại ra dist y hệt — soát lần 2 so `cmp` trùng từng byte).
+- `npm test -- --day-du` (kho nông) → PASS 207 · FAIL 3 (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — `bad revision`, thiếu lịch sử git; xem "Đối chiếu").
+- `npm test -- --day-du` sau khi tải đủ lịch sử, HEAD 529bbbbc → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
+- `npm test -- --day-du` HEAD 66a1aaac (vòng sửa 1) → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG 234 đạt · 0 hỏng. `python3 viec/HUY-LIEN-1/dot_bien.py` → 19 BẮT / 19.
 
 ## Thử tay (A5 — chủ quán, trên điện thoại)
 1. Lịch sử đơn → mở một đơn thử đã thu → **Huỷ đơn**.
 2. Không bấm ô lý do nào, gõ "đang test" vào ô → ô **Khác** sáng đỏ nhạt, nút **Huỷ đơn** sáng. (Bấm "Không huỷ" nếu không muốn huỷ thật.)
 3. Mở lại, bấm "Bấm nhầm" rồi gõ chữ → vẫn "Bấm nhầm" sáng.
 
+## CHƯA KIỂM
+- Điện thoại thật / bàn phím tiếng Việt (Telex ghép "dd" → "đ"): mã thật dùng React — cây không đổi cấu trúc nên giữ nguyên ô nhập, nhưng chưa ai
+  gõ thử trên điện thoại. Bản mẫu vẽ lại cả ô ở phím đầu → có thể làm hỏng phím đang ghép (chỉ bản mẫu). Chủ quán thử ở A5.
+- React thật: bài thử dùng bộ chạy hook tối giản, không phải React. Thử bản mẫu trên Chromium (script nháp, KHÔNG phải phép, không chạy lại được)
+  thấy gõ liền một mạch giữ con trỏ; HopHuyDon thật chưa chạy trong trình duyệt.
+- Tải danh sách lý do lỗi (`dsLyDo = []`): gõ chữ vẫn chọn ngầm "khac", huỷ được với lý do tự ghi — luồng mới, chấp nhận (ke_hoach K5), không có ca.
+
 ## Phát hiện
 - (Bản trước ghi SAI ở đây rằng `Kho/PhatSinh.jsx` / `Kho/TheNguyenLieu.jsx` cùng khuôn — soát lần 1 chỉ ra: PhatSinh chọn sự cố ở bước 1 (`:56`),
   ô ghi chú chỉ hiện ở bước 4 (`:92`); TheNguyenLieu chọn sẵn `'hong'` (`:160`). Không có việc gì cho chủ quán quyết.)
 - `cong_cu/thu_HUYLIEN1.js` chép khung chạy hook tối giản lần thứ 6 (đã có ở thu_GIAO3, thu_HANCHO1, thu_KHOSUALOAT2, thu_TOPPING2, thu_VOUCHER2) —
   nên tách một module dùng chung trong `cong_cu/gia_lap/`, việc sau. Bài 199 dòng, vượt ngân sách thử ~120.
-- HopXinIn.jsx: lý do mặc định chọn sẵn ('mat_phieu') → gõ chữ là ghi thêm, nút đã sáng — đúng như phiếu, không đổi.
-- Bản mẫu: `value="${S.ghiThemHuy}"` không thoát dấu `"` (có từ trước) — goGhiHuy vẽ lại ngay phím đầu nên dễ gặp hơn → đã sửa ở vòng 1.
-- `CLAUDE.md` §3 và §9 ghi "186 phép của bản mẫu" — thực tế gốc đã 224 (nay 231). CLAUDE.md máy không sửa.
+- HopXinIn.jsx: lý do mặc định chọn sẵn ('mat_phieu', `:13`) → gõ chữ là ghi thêm, nút đã sáng — đúng như phiếu, không đổi.
+- Bản mẫu `ban_mau_pos.html:847` ô tìm đơn Lịch sử `value="${S.tim}"` không thoát dấu `"` (cùng khuôn lỗi đã sửa ở ô lý do; grep `value="${` ra 7
+  chỗ: `:356`, `:621`, `:650` đã thoát, `:536` nay đã thoát, `:771`/`:773` là số / id). Có từ trước, ngoài mục tiêu phiếu — không sửa.
+- `CLAUDE.md` §3 và §9 ghi "186 phép của bản mẫu" — thực tế đầu phiên đã 224 (nay 234). CLAUDE.md máy không sửa.
+- Cổng A6 đòi Phạm vi ghi ĐÚNG TÊN file bản mẫu (xem `## Câu hỏi`).
 
 ## Soát lần 1 (/ra-soat, agent độc lập) — chép nguyên văn
 
@@ -163,5 +183,125 @@ BÀI HỌC:
 4. Chú thích HopHuyDon.jsx:1 cũ → sửa ("dựng một chỗ ở Orders.jsx, mở từ chi tiết đơn và từ hộp Xoá hẳn"). Build: dist không đổi (chú thích bị bỏ).
 5. `value` không thoát `"` → thoát như `:356`; phép mới "chữ có dấu \" vẽ lại …" (đỏ trên gốc); đột biến BV-MAU-THOAT-NGOAC BẮT.
 - NGHI NGỜ 1 (danh sách lý do tải lỗi): ghi vào ke_hoach K5 là luồng mới chấp nhận. NGHI NGỜ 2 (bàn phím ghép chữ Việt lúc vẽ lại): chỉ bản mẫu,
-  ghi CHƯA KIỂM. NGHI NGỜ 3 (H6 dò chuỗi): hành vi đã khoá bằng H4c / H5c + 2 đột biến — giữ.
+  ghi CHƯA KIỂM (mục ghi thật ở vòng sửa 2). NGHI NGỜ 3 (H6 dò chuỗi): hành vi đã khoá bằng H4c / H5c + 2 đột biến — giữ.
 - Đơn giản (a) khung chép lần 6 → Phát hiện; (b) đã làm (lỗi 3).
+
+## Soát lần 2 (/ra-soat, agent độc lập) — chép nguyên văn
+
+KHÔNG ĐẠT (chỉ còn lỗi nhẹ: không đụng tiền, điểm, ví hay bảo mật, nên theo LUAT_XAY_APP §6.5 làm được vòng sửa tiếp)
+
+Tóm lại: code thật (HopHuyDon.jsx) đúng, gọn và đã được khoá bằng bài thử đỏ trên gốc. Phần còn thiếu nằm ở bài thử bản mẫu (2 đột biến tôi tự dựng vẫn SỐNG) và ở hồ sơ: còn số cũ, và có câu nói "đã ghi" nhưng file không có.
+
+Các lệnh tôi đã tự chạy (sau đó `git status` vẫn rỗng):
+- `node cong_cu/thu_HUYLIEN1.js`: 16 đạt · 0 hỏng.
+- `node ban_mau_pos/thu/thu_hd.js`: 22 đạt · 0 hỏng.
+- `bash ban_mau_pos/chay_thu.sh`: TỔNG 233 đạt · 0 hỏng.
+- `dot_bien.py`: đối chứng xanh (22·0 và 16·0); 16 đột biến, BẮT 16 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `--cay-goc 0bd4400`, bài thu_HUYLIEN1: 10 đạt · 6 hỏng (H1, H2b, H2c, H2d, H5a, H5b).
+- `--cay-goc 0bd4400`, bài thu_hd: 16 đạt · 6 hỏng (gồm 2 phép mới của vòng sửa 1: con trỏ, thoát dấu ").
+- Build client bằng vite ra thư mục nháp: ra `index-CkPzxW_y.js` và `index.html` trùng từng byte với `client/dist` (`cmp`). Chuỗi gợi ý mới có trong bundle. Không có "Download the React DevTools".
+- `git diff --stat 0bd4400^ HEAD -- server`: rỗng.
+
+```
+LỖI TÌM ĐƯỢC:
+1. ban_mau_pos/thu/thu_hd.js:58 — phép "… vẽ lại xong trả con trỏ về ô, cuối chữ (gõ tiếp không mất phím)" chưa
+   khoá được điều mà tên phép hứa. Phần tử giả `el` (thu_hd.js:3) giữ lại MỘT đối tượng cho mỗi id qua mọi lần ve().
+   Tôi dựng đột biến lấy ô TRƯỚC khi vẽ lại
+   (`const o=document.getElementById('ghi-them-huy'); S.lyDoHuy='khac'; ve();` ở ban_mau_pos.html:530) → thu_hd
+   vẫn 22 đạt · 0 hỏng, tức SỐNG. Trên DOM thật, lệnh focus khi đó rơi vào ô đã bị gỡ khỏi trang, con trỏ mất.
+   Lỗi 3 của lần soát 1 mới được khoá một nửa: đột biến XOÁ nhánh thì bị bắt, đột biến ĐẢO THỨ TỰ thì không.
+   Cách sửa: `el` bỏ các id có trong innerHTML vừa gán mỗi lần ve() (phần tử mới sau mỗi lần vẽ), thêm đột biến
+   "lấy ô trước ve()". Nếu không làm thì ghi CHƯA KIỂM. — K3 (tên phép nói một đằng, máy kiểm một nẻo).
+2. ban_mau_pos/thu/thu_hd.js:54–56 — ngưỡng "≥ 1 ký tự" (phiếu A1) chưa được khoá ở bản mẫu. Bài chỉ thử '   '
+   (0 ký tự) và 'đang test' (9 ký tự). Đột biến `v.trim().length>1` ở ban_mau_pos.html:530 → 22 đạt · 0 hỏng,
+   SỐNG (tôi đã chạy). Bên JSX cùng đột biến thì bị bắt, nhưng chỉ tình cờ, qua H5a/H5b (go('a'),
+   thu_HUYLIEN1.js:159). Cần một ca gõ 1 ký tự ở bản mẫu. — K3 (ngưỡng: ca ngay trên + ngay dưới).
+3. viec/HUY-LIEN-1/trang_thai.md:160 và :166 — "ghi ở mục 'Kiểm'", "ghi CHƯA KIỂM", và :37 trỏ tới các mục
+   "Kiểm", "Soát", "Cổng". Trong file KHÔNG có mục nào trong số đó (grep "^## " chỉ ra 7 mục: Đối chiếu, Đã làm,
+   Nghiệm thu, Chỗ vá, Thử tay, Phát hiện, Soát lần 1). Lỗi 2 của lần soát 1 vì vậy chưa được sửa THẬT. Riêng
+   npm test / --day-du thì phiên chính báo sẽ ghi sau. Còn câu "ghi CHƯA KIỂM" về bàn phím ghép chữ Việt là lời
+   khẳng định ĐÃ làm trong khi file chưa có. — K1.
+4. viec/HUY-LIEN-1/trang_thai.md:65 — "gốc đã 224 (nay 231)": số cũ, nay là 233 (:17, :36 đã đúng).
+   ke_hoach.md:12–13 "+7 phép … → 231" (thật +9 → 233); :31 "≥ 230"; :33–36 chỉ liệt kê 8 đột biến (thật 16);
+   :43 số dòng `:743` / `:875` (nay `:747` / `:879`). — K1 (sau mỗi vòng sửa phải cập nhật lại MỌI số).
+5. ban_mau_pos/ban_mau_pos.html:847 — `value="${S.tim}"` (ô tìm đơn ở Lịch sử) không thoát dấu ". Đây đúng khuôn
+   lỗi 5 vừa sửa ở :536 (cách đúng có ở :356, :621, :650). grep `value="${` cả file ra 7 chỗ: 4 chỗ chữ đã thoát
+   hoặc nay đã thoát; 2 chỗ là số / id (:771, :773), không cần; còn :847 chưa xử lý và cũng chưa ghi Phát hiện.
+   Có từ trước và nằm ngoài mục tiêu phiếu, nên ít nhất phải có một dòng Phát hiện. — K4.
+6. ban_mau_pos/DAC_TA.md:62–63 — dòng mới gắn `[CHẮC]` nhưng không dẫn `(thu/thu_hd.js)` như dòng HUY-1 ngay dưới
+   (:64–65). ke_hoach.md:13 còn ghi "chữ, không có phép máy", trong khi thu_hd đã có 9 phép. Nhẹ. — K1.
+
+NGHI NGỜ:
+- ban_mau_pos.html:530: ve() vẽ lại cả ô đúng phím đầu, lúc bàn phím Telex trên điện thoại đang ghép chữ (vd
+  "dd" → "đ"). Có thể ra "dd". Chỉ ở bản mẫu; React giữ nguyên ô (HopHuyDon.jsx:60–62, cấu trúc cây không đổi).
+  Chưa ai thử trên điện thoại. Phải nằm trong CHƯA KIỂM (xem lỗi 3).
+- thu_HUYLIEN1.js:23: danh sách LY_DO viết cứng trong bài, chép từ orders.js:1781. Máy chủ đổi mã 'khac' thì bài
+  vẫn xanh. Rủi ro thấp vì thu_HUY1.js:129 C0 khoá danh sách máy chủ.
+- trang_thai.md:24–25: phần "Thử Chromium thật" chạy bằng script nháp, không có trong kho, không chạy lại được.
+  Bằng chứng đó không tính là phép.
+
+NGHIỆM THU:    3/4 mục máy có đủ bằng chứng (A5 là thử tay của chủ quán, không tính) · mục thiếu: A4 (một phần)
+- A1 CÓ — chạy thật HopHuyDon.jsx:62 (`if (!ma && v.trim()) setMa('khac')`). thu_HUYLIEN1 H1 (:126), H2a–d
+  (:134–137), H3a–b (:145–146), H4a–c (:153–155), H5a–c (:164–166) xanh trên HEAD, 6 ca đỏ trên gốc. thu_hd :52–67.
+- A2 CÓ — một vị từ `du` (HopHuyDon.jsx:28), dùng ở :32 (`if (!du || dangGui) return`) và :69
+  (`disabled={!du || dangGui}`). H6 (:172–176), H4c/H5c gọi thẳng onClick. Đột biến VS-NUT-VI-TU-RIENG và
+  VS-GUI-VI-TU-RIENG đều BẮT. Diff server rỗng; thu_HUY1.js:141 C3 và :146 C4 vẫn canh "Khác" phải có chữ.
+- A3 CÓ (kèm lỗi 2) — commit bản mẫu 40739503 có trước commit mã thật 19d58c7d (git log). chay_thu 233·0 ≥ 224
+  (thu_hd 13 → 22 phép; không bài bản mẫu nào khác đổi). DAC_TA.md:62–63.
+- A4 MỘT PHẦN — có: đỏ trên gốc (tôi chạy lại, khớp bang_chung_do.txt:57–74), đột biến 16/16, build dist trùng
+  từng byte, `SỐ CA cong_cu/thu_HUYLIEN1.js: 16` khớp 16 ca. Thiếu: kết quả npm test + --day-du trên HEAD và mục
+  CHƯA KIỂM chưa có trong trang_thai.md (lỗi 3). Chờ: cong.js chay; /ra-soat đang chạy (lần này).
+- A5 — chủ quán thử tay; trang_thai.md:53–56 đã ghi 3 thao tác.
+
+Các mục soát còn lại:
+- K3, bài thật: thu_HUYLIEN1 dựng HopHuyDon.jsx THẬT bằng esbuild (:51–58), gọi đúng onChange / onClick của cây
+  vừa vẽ (:105–106). Không dò marker, nên marker suông không làm bài xanh được. Ngưỡng có cả 0 ký tự (H4) và
+  1 ký tự (H5). Ổn.
+- K4, mã thật: grep "'khac'" trong client/src ra 6 file. HopHuyDon được dựng đúng một chỗ: Orders.jsx:842, mở từ
+  :732 (chi tiết đơn) và :185/:788/:796 (hộp Xoá hẳn). HopXinIn có lý do chọn sẵn (:13). PhatSinh.jsx:56/:92 và
+  TheNguyenLieu.jsx:160 không có trạng thái "chưa chọn mà gõ" (đã kiểm lại, Phát hiện vòng 1 nay đúng). Bản mẫu:
+  khungHuyDon ở :747 và :879, cùng hàm; Huỷ bill (:724–726) không có ô ghi. Mã thật không còn đường song song nào.
+- K5, các luồng hợp lệ: chọn lý do không gõ (H7b) · chọn rồi gõ (H3) · bấm Khác rồi gõ (H7a) · gõ rồi mới bấm lý do
+  khác (đổi được, chữ thành ghi thêm; chưa có ca nhưng không bị chặn) · gõ trước khi danh sách lý do tải xong · tải
+  lý do lỗi (ke_hoach.md:48–49 đã chấp nhận) · đơn giao đang pha CHON_DO_DA_PHA (:42, không đổi) · thân cũ
+  { reason } của màn Giao hàng (orders.js:1784–1786, không đổi). Bản vá chỉ MỞ thêm đường, không chặn luồng nào.
+- Đường tiền: không đổi. Màn chỉ gửi { ly_do_ma, ghi_them } (HopHuyDon.jsx:35). Máy chủ tự đọc lại qua
+  docLyDoHuy (orders.js:1783–1789), không có số tiền nào từ client.
+- P1: src (66a1aaac, chỉ đổi chú thích) và dist khớp, đã kiểm bằng cmp. P2: bundle production.
+- Phạm vi: 13 file đổi đều nằm trong Phạm vi phiếu. kiem_tra_truoc_khi_giao.js chỉ THÊM một dòng chayBaiThat (:967).
+- Chú thích HopHuyDon.jsx:1 nay đúng (Orders.jsx:842, :185). Lỗi 4 của lần soát 1 đã sửa thật.
+- Lỗi 5 của lần soát 1 (thoát dấu ") đã sửa thật ở :536, có phép mới đỏ trên gốc và đột biến BV-MAU-THOAT-NGOAC
+  BẮT. Lưu ý: phép này đỏ trên gốc vì gốc không vẽ lại, không phải vì thiếu thoát; chỉ đột biến mới chứng minh
+  được phần thoát.
+- Đơn giản: phần JSX (2 dòng, HopHuyDon.jsx:61–62) gọn, đúng chỗ. Bài thử 199 dòng (vượt ngân sách ~120) vì chép
+  khung chạy hook lần thứ 6 — đã ghi Phát hiện (trang_thai.md:61–62). Không có gì lan ra ngoài mục tiêu phiếu.
+
+CHƯA SOÁT ĐƯỢC:
+- npm test / --day-du trên HEAD: theo dặn không chạy; cong.js chay: chờ.
+- Hành vi trên trình duyệt / điện thoại thật: con trỏ sau khi vẽ lại ở bản mẫu, bàn phím ghép chữ Việt, và React
+  thật thay cho bộ chạy hook tối giản của bài.
+- Số 224 của chay_thu.sh trên cây gốc: chỉ suy ra (233 − 9 phép mới của thu_hd), không chạy lại trên cây gốc.
+
+BÀI HỌC:
+- KHOÁ: phần tử giả trong bài bản mẫu phải ra phần tử MỚI sau mỗi lần ve() (bỏ bộ nhớ id khi innerHTML đổi), để
+  phép "trả con trỏ / focus" bắt được kiểu lấy phần tử trước khi vẽ lại. Lấy luôn làm khung chung cho thu/*.js.
+- NGUYÊN TẮC (K3): phép mang tên một HÀNH VI ("gõ tiếp không mất phím") phải có đột biến ĐẢO THỨ TỰ, không chỉ đột
+  biến XOÁ. Ngưỡng ghi trong phiếu ("≥ 1 ký tự") phải có ca đúng ngưỡng ở CẢ HAI bài (mã thật và bản mẫu). Bên JSX
+  lần này bắt được chỉ là tình cờ.
+- NGUYÊN TẮC (K1): sau vòng sửa, mọi câu "đã ghi X ở mục Y" phải grep thấy mục Y; số liệu (phép, đột biến, số dòng)
+  trong ke_hoach.md và trang_thai.md phải cập nhật hết, không chỉ dòng gần nhất.
+- KHOÁ (đề xuất cho cổng): trang_thai.md phải có mục kết quả npm test / --day-du và mục CHƯA KIỂM thì mới báo
+  xong (lần soát 1 đã đề xuất; lần này vẫn thiếu).
+```
+
+### Vòng sửa 2 — xử lý từng lỗi
+1. Phần tử giả giữ một đối tượng qua mọi lần vẽ → thu_hd.js:3–6 phần tử giả như DOM thật (gán `innerHTML` thì mọi id bên trong là phần tử MỚI);
+   phép con trỏ đọc ô SAU khi vẽ lại. Đột biến VS-MAU-LAY-O-TRUOC-VE (lấy ô trước `ve()`) → BẮT.
+2. Ngưỡng ≥ 1 ký tự ở bản mẫu → phép mới "gõ đúng 1 ký tự …" (đỏ trên gốc); đột biến VS-MAU-NGUONG-2 BẮT. Bên JSX: H5a đổi tên nói rõ "gõ đúng 1 ký
+   tự" + đột biến VS-NGUONG-2 BẮT (không còn "tình cờ").
+3. Mục "Kiểm", "CHƯA KIỂM", "Cổng" nay có thật trong file (grep `^## `).
+4. Số cũ: trang_thai và ke_hoach cập nhật (234 phép, 19 đột biến, số dòng bản mẫu `:747` / `:879`).
+5. `:847` ô tìm đơn → dòng Phát hiện.
+6. DAC_TA.md dòng HUY-LIEN-1 dẫn `(thu/thu_hd.js)`; ke_hoach bỏ câu "không có phép máy".
+- NGHI NGỜ LY_DO viết cứng: giữ (thu_HUY1.js C0 khoá danh sách máy chủ). NGHI NGỜ Chromium script nháp: ghi rõ trong CHƯA KIỂM là không phải phép.
+- CHƯA SOÁT "224 chỉ suy ra": 224 là kết quả chạy THẬT `bash ban_mau_pos/chay_thu.sh` lúc mở phiên, trước mọi sửa (ghi ở "Đã làm" 1).

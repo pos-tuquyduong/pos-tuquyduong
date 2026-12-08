@@ -42,6 +42,11 @@ DOT_BIEN = [
   # vòng sửa 1 (soát lần 1): nhánh trả con trỏ + thoát dấu " khi vẽ lại
   ('BV-MAU-CON-TRO', [(M, " o.focus(); o.setSelectionRange(v.length,v.length); return; }", " return; }", 1)], r'HỎNG\] … vẽ lại xong trả con trỏ', MAU),
   ('BV-MAU-THOAT-NGOAC', [(M, "value=\"${S.ghiThemHuy.replace(/\"/g,'&quot;')}\"", "value=\"${S.ghiThemHuy}\"", 1)], r'HỎNG\] chữ có dấu "', MAU),
+  # vòng sửa 2 (soát lần 2): lấy ô TRƯỚC khi vẽ lại (con trỏ rơi vào ô đã gỡ) · ngưỡng ≥ 1 ký tự ở cả hai bài
+  ('VS-MAU-LAY-O-TRUOC-VE', [(M, "S.lyDoHuy='khac'; ve(); const o=document.getElementById('ghi-them-huy');",
+                             "const o=document.getElementById('ghi-them-huy'); S.lyDoHuy='khac'; ve();", 1)], r'HỎNG\] … vẽ lại xong trả con trỏ', MAU),
+  ('VS-MAU-NGUONG-2', [(M, "if(!S.lyDoHuy&&v.trim())", "if(!S.lyDoHuy&&v.trim().length>1)", 1)], r'HỎNG\] gõ đúng 1 ký tự', MAU),
+  ('VS-NGUONG-2', [(J, "if (!ma && v.trim())", "if (!ma && v.trim().length > 1)", 1)], r'✗ H5a'),
   ('BV-MAU-GOI-Y', [(M, "!S.lyDoHuy?'Ghi lý do (gõ vào đây hoặc chọn ô trên)':", "", 1)], r'HỎNG\] chưa chọn lý do', MAU),
 ]
 
