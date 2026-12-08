@@ -252,6 +252,11 @@ async function phanDanhSach() {
   k('C1 trạm (may_in.js) = máy chủ (hangDoiIn.js) = màn (tramIn.js) = ["gapdetect_so", "gapdetect", "autodetect"] (thứ tự = Cách 1, 2, 3)',
     bang(M.CACH_HOC_KHO, CACH) && bang(may, CACH) && bang(man, CACH), `${JSON.stringify(M.CACH_HOC_KHO)} ${JSON.stringify(may)} ${JSON.stringify(man)}`);
   const md = nguon.match(/CACH_HOC_KHO_MAC_DINH = '[^']*'/g) || [];
+  const api = fs.readFileSync(path.join(CS, 'utils', 'api.js'), 'utf8');
+  const idx = fs.readFileSync(path.join(CS, 'pages', 'TramIn', 'index.jsx'), 'utf8');
+  k('C3 (tĩnh — cổng không có Chromium) api.js inTramApi.hocKho(cach) → POST /in/thu { loai: "hoc_kho", cach }; màn gắn HocKhoCach hien = hoc_kho_cach, nút → hocKho(c.cach)',
+    /\bhocKho: \(cach\) => api\.post\('\/in\/thu', \{ loai: 'hoc_kho', cach \}\)/.test(api) && /<HocKhoCach hien=\{tt\.hoc_kho_cach\}/.test(idx)
+    && (idx.match(/inTramApi\.hocKho\(c\.cach\)/g) || []).length === 1, '');
   k('C2 máy chủ: đúng MỘT dòng CACH_HOC_KHO_MAC_DINH = \'gapdetect_so\' (đổi cách mặc định không phải cài lại trạm)', bang(md, ["CACH_HOC_KHO_MAC_DINH = 'gapdetect_so'"]), JSON.stringify(md));
 }
 
@@ -319,6 +324,7 @@ const d = document.createElement('div'); document.body.appendChild(d);
 createRoot(d).render(h(MemoryRouter, { initialEntries: ['/tram-in'] }, h(TramIn)));`, 'browser', {
       'utils/api': `export * from ${JSON.stringify(path.join(CS, 'utils', 'api.js'))};
 export const inTramApi = { ds: async () => window.__ds, inLai: async () => ({}), thu: async (...a) => { window.__goi.push(['thu', ...a]); return {}; },
+  hocKho: async (...a) => { window.__goi.push(['hocKho', ...a]); return {}; },
   tamDungApp: async () => ({}), tram: async () => ({ data: { che_do: 2, ip: {}, mac: {} } }), inTay: async () => ({ so_lenh: 0 }) };`,
       'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "staff" } });',
     });
@@ -344,8 +350,8 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async () => ({}),
     await trang.getByRole('button', { name: 'Học lại khổ tem' }).click({ timeout: 2000 }).catch(() => {});
     await ngu(300);
     const goi = await trang.evaluate(() => window.__goi);
-    kD('D2 trạm báo hoc_kho_cach → dòng gập hiện, thu sẵn (0 nút cách); bấm → 3 nút; bấm "Cách 3" → thu("hoc_kho", "autodetect"); nút chính → thu("hoc_kho") không cach; không lỗi trang',
-      truoc === 0 && sau === 3 && bang(goi, [['thu', 'hoc_kho', 'autodetect'], ['thu', 'hoc_kho']]) && loiTrang.length === 0, `${truoc} → ${sau} ${JSON.stringify(goi)} ${loiTrang}`);
+    kD('D2 trạm báo hoc_kho_cach → dòng gập hiện, thu sẵn (0 nút cách); bấm → 3 nút; bấm "Cách 3" → hocKho("autodetect"); nút chính → thu("hoc_kho") không cach; không lỗi trang',
+      truoc === 0 && sau === 3 && bang(goi, [['hocKho', 'autodetect'], ['thu', 'hoc_kho']]) && loiTrang.length === 0, `${truoc} → ${sau} ${JSON.stringify(goi)} ${loiTrang}`);
   } catch (e) {
     kD('D — sập', false, e.message.split('\n')[0]);
   } finally { await br.close(); }
