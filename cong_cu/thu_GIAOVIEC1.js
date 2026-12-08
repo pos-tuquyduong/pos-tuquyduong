@@ -182,8 +182,9 @@ async function main() {
   await chay('G3', async () => {
     const khongAnh = await xong(RUA, TK.nvA);
     k('G3 việc cần ảnh: báo xong KHÔNG ảnh → 400 CAN_ANH', la(khongAnh, 400, 'CAN_ANH') && !(await dong(RUA))?.xong_luc, moTa(khongAnh));
-    const nguoiKhac = await xong(RUA, TK.nvB, PNG);
-    k('G3 người không phải người làm báo xong → 403', la(nguoiKhac, 403) && !(await dong(RUA))?.xong_luc, moTa(nguoiKhac));
+    const nguoiKhac = await xong(RUA, TK.nvB, PNG), qlXem = await xong(RUA, TK.ql2, PNG);
+    k('G3 người không phải người làm báo xong → 403 (cả quản lý XEM được việc)', la(nguoiKhac, 403) && la(qlXem, 403) && !(await dong(RUA))?.xong_luc,
+      moTa(nguoiKhac) + ' / ' + moTa(qlXem));
     const sai = await xong(RUA, TK.nvA, Buffer.from('khong phai anh that'));
     k('G3 thân không phải ảnh thật → 400 ANH_KHONG_HOP_LE', la(sai, 400, 'ANH_KHONG_HOP_LE'), moTa(sai));
     const truoc = getNow();
