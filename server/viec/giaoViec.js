@@ -55,7 +55,7 @@ async function danhSach(csdl, ai, luc) {
   await sinh(csdl, luc);
   await don(csdl, luc);
   const phut = await phutNhac(csdl);
-  return { bay_gio: luc, nhac_phut: phut, viec: (await docHien(csdl, luc)).filter((v) => tinh.xemDuoc(v, ai)).map((v) => choMan(v, ai, luc, phut)) };
+  return { viec: (await docHien(csdl, luc)).filter((v) => tinh.xemDuoc(v, ai)).map((v) => choMan(v, ai, luc, phut)) };
 }
 
 const nguoiNhan = async (csdl) => ({ nguoi: await csdl.query('SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 ORDER BY role, display_name, username') });

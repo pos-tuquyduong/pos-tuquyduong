@@ -84,6 +84,9 @@ VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON
 VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CHI-NV, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
 BV-NOI-NHAC-NGUOI, BV-DAI-NHAC, VS-CUOI-CA-QUA-DEM, BV-NGUNG-LAP-QUYEN, VS-NGUNG-LAP-CON
 
+Kết quả `python3 viec/GIAO-VIEC-1/dot_bien.py` (sau vòng sửa 1, HEAD 5884b69): ĐỐI CHỨNG xanh — 85 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 54/54 bị bắt.
+(Trước vòng 1: 37/37 — người soát chạy lại xác nhận; vòng 1 tách BV-XONG-DUA, BV-TU-DUYET thành từng vế và thêm 17 đột biến.)
+
 ## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
 KHÔNG ĐẠT
 
