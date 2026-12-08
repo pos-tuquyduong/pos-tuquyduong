@@ -161,7 +161,7 @@ async function main() {
     const sang = h.sang(), tat = h.nutHuyTat();
     const ph = h.o()?.props.placeholder;
     await h.bam('Huỷ đơn');
-    k('H5a tự chọn "Khác" rồi xoá hết chữ → vẫn giữ "Khác"', JSON.stringify(sang) === '["khac"]', JSON.stringify(sang));
+    k('H5a gõ đúng 1 ký tự (ngưỡng ≥ 1) → tự chọn "Khác"; rồi xoá hết chữ → vẫn giữ "Khác"', JSON.stringify(sang) === '["khac"]', JSON.stringify(sang));
     k('H5b … nút Huỷ đơn mờ lại (Khác bắt buộc ghi) + gợi ý "Ghi rõ lý do (bắt buộc)"', tat && ph === 'Ghi rõ lý do (bắt buộc)', `tắt=${tat} "${ph}"`);
     k('H5c … bấm thẳng (bỏ qua disabled) → KHÔNG gửi', gui() === '[]', gui());
   }
