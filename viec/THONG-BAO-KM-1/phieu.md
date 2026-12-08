@@ -1,0 +1,80 @@
+# THONG-BAO-KM-1 — Bảng gửi thông báo cho khách (khuyến mãi, món mới, nhắc voucher, ngày lễ): soạn · xem trước · gửi thử · gửi ngay / hẹn giờ · lịch sử
+
+<!-- Phiếu do chat POS bàn 49 soạn 08.12.2026 17:55 (main sau PR #200). Việc có DỮ LIỆU KHÁCH + gửi tin ra ngoài → **CHỜ DUYỆT KẾ HOẠCH**.
+     Chủ quán 16:12 hỏi gửi tin khuyến mãi / món mới, hẹn giờ; 16:18 xem demo https://claude.ai/artifact/LCnfuh8qDFsxWmobK2eERV (slug 9b82f62f-82b1-44e9-bbd3-c8d753286bf8) —
+     "nên làm thành 1 bảng điều khiển"; 16:28 "quan trọng vì cần quản lý tin gửi đến máy khách cho cả trình duyệt, Android và iOS"; 17:47 lùi khai trương sang 10.12 để
+     "chạy nốt các việc còn dở" → gộp 09.12 nếu kịp (ngừng gộp 20:00 09.12), không kịp thì gộp ngoài giờ bán sau khai trương.
+     a/b/c theo đề xuất chat: tối đa 1 tin quảng cáo / khách / ngày (chủ quán đổi được) · giờ im lặng 21:00–08:00 (tin hẹn rơi vào thì lùi sang giờ kết thúc) ·
+     chỉ chủ quán gửi (quyền mới cho quản lý, mặc định TẮT, bật ở "Ai được làm gì").
+     CHAT ĐÃ ĐỌC (main): server/utils/thongBao.js (141 dòng — hàng đợi trong bộ nhớ xep/chayHang, guiApns, guiWeb, canGo gỡ máy hỏng, guiDon theo khach_id, donXong; bảng tb_thiet_bi
+     cột cho_phep), server/utils/khoaThongBao.js (khoá APNs / VAPID từ biến môi trường — đã cài trên Render 08.12), server/routes/kh/thietBi.js (POST /thiet-bi: cho_phep.don_san_sang
+     → cột cho_phep 0/1), server/utils/danhSachQuyen.js (MỘT nguồn quyền "Ai được làm gì"), server/viec/ (khuôn mục nghiệp vụ: duong/tinh/duLieu), server/index.js:137 (mount /api/pos/viec),
+     client/src/App.jsx:19, 98. -->
+
+**CHỜ DUYỆT KẾ HOẠCH** — máy đọc code, viết `viec/THONG-BAO-KM-1/ke_hoach.md` (lời thường + câu hỏi có đề xuất), rồi DỪNG.
+
+## Nghiệm thu
+- B1 **Mục nghiệp vụ mới** `server/thong_bao/` (duong.js · tinh.js · duLieu.js — khuôn LUAT_XAY_APP §3), mount `/api/pos/thong-bao`. Gửi qua ĐÚNG đường gửi có sẵn trong
+  `server/utils/thongBao.js` (guiApns / guiWeb / canGo / hàng đợi) — tách phần dùng chung thành hàm, KHÔNG chép (một quy tắc — một hàm). Tin "Đơn đã sẵn sàng" giữ nguyên hành vi.
+- B2 **Đồng ý nhận tin quảng cáo (Apple 4.5.4 + luật quảng cáo VN):** tin khuyến mãi CHỈ gửi tới máy đã đồng ý SAU khi App hiện câu xin phép có chữ "ưu đãi, món mới".
+  Đề xuất (máy xác nhận / phản biện trong kế hoạch): `POST /thiet-bi` nhận thêm `cho_phep.khuyen_mai` (true/false); App bật MỘT công tắc chung → gửi cả `don_san_sang` và `khuyen_mai`
+  (chủ quán 08.12: một công tắc); máy đăng ký trước khi App có câu mới → `khuyen_mai` chưa có = KHÔNG nhận tin quảng cáo. Hợp đồng /api/kh tăng PHIEN_BAN (số lấy lúc gộp),
+  ghi nhật ký; bài thử hợp đồng xanh. Thư cho App KH + App iPhone (chat soạn).
+- B3 **Tin:** tiêu đề ≤ 50, nội dung ≤ 150 (đếm ký tự; máy chủ kiểm lại), `mo` ∈ { trang_chu, menu, mon:<mã món có thật>, vi, uu_dai } (danh sách trắng; App mở đúng chỗ — hợp đồng ghi
+  `loai: "khuyen_mai"`, `mo`). Không ảnh, không link ngoài (đợt này).
+- B4 **Gửi tới:** tất cả khách đã đồng ý · theo hạng thẻ (hạng có trong dữ liệu, không viết cứng) · khách chưa có đơn ≥ N ngày. Màn hiện số khách / số máy trước khi gửi
+  (tách trình duyệt / Android / iPhone nếu phân biệt được từ dữ liệu máy — kế hoạch nói rõ đo được gì).
+- B5 **Giới hạn:** mỗi khách tối đa `toi_da_ngay` tin quảng cáo / ngày (mặc định 1, cài 1–3) — khách đã đủ thì bỏ qua, màn báo trước số bị bỏ qua. Giờ im lặng (mặc định 21:00–08:00,
+  giờ VN qua `getNow`) — gửi ngay trong giờ im lặng → hỏi "Hẹn sang 08:00?"; tin hẹn rơi vào → lùi sang giờ kết thúc. Tin "đơn sẵn sàng" KHÔNG tính / không bị giờ im lặng chặn.
+- B6 **Hẹn giờ không mất tin:** tin hẹn lưu CSDL (bước nâng cấp mới, chỉ THÊM). Máy chủ kiểm tin tới giờ theo nhịp (setInterval) + lúc khởi động (gửi bù tin quá giờ ≤ X phút,
+  quá lâu thì đánh dấu "lỡ giờ — không gửi", chủ quán gửi lại tay). Mỗi tin chỉ gửi MỘT lần dù hai nhịp / hai máy chủ chạy đua (điều kiện trong câu ghi + kiểm `changes`).
+  Render free ngủ → kế hoạch ghi rõ: hẹn giờ đúng giờ cần Render Starter (chủ quán nâng 10.12).
+- B7 **Màn POS "Gửi thông báo khách"** (đúng demo): Soạn (mẫu nhanh, xem trước màn khoá, gửi thử cho tôi — gửi tới máy của CHÍNH người đang đăng nhập nếu đã đăng ký; không có máy → nói
+  rõ cách đăng ký), Đã hẹn (sửa / huỷ trước giờ), Đã gửi (số máy đã gửi, lỗi / đã gỡ, lượt mở nếu App báo được — kế hoạch nói rõ có làm đợt này không), Cài đặt (toi_da_ngay,
+  giờ im lặng). Vào từ Quản lý (một chỗ). Mọi chữ tiếng Việt, điện thoại 390 px không tràn.
+- B8 **Quyền:** chủ quán luôn được; quyền mới `gui_thong_bao_khach` (nhóm "App khách hàng") trong danh sách quyền, quản lý mặc định TẮT. Route kiểm `checkPermission`; nhân viên 403.
+- B9 **Bài thử ĐỎ trên gốc** (phần TĨNH đỏ trên gốc — cổng GitHub KHÔNG có Chromium; `SỐ CA` chỉ đếm ca tất định): kiểm dài / mo sai / hạng sai → 400; không quyền → 403;
+  chỉ máy `khuyen_mai` = 1 nhận; giới hạn ngày (ca đúng ngưỡng + trên ngưỡng); giờ im lặng (20:59 / 21:00 / 07:59 / 08:00); tin hẹn gửi đúng một lần khi hai nhịp đua; khởi động gửi bù /
+  lỡ giờ; huỷ trước giờ → không gửi; tin "đơn sẵn sàng" không đổi. Đột biến VS- / BV- từng vế, có đối chứng. `npm test`, build, `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay` ĐẠT.
+- B10 Thử tay (chủ quán): (1) bật "Gửi thông báo cho khách"; đăng ký nhận tin trên điện thoại của bạn ở App web → (2) Quản lý › Gửi thông báo khách → mẫu "Món mới" → Gửi thử cho tôi
+  → thấy tin trên màn khoá, bấm vào mở đúng món → (3) hẹn một tin sau 5 phút → tới giờ nhận được; huỷ một tin hẹn khác → không nhận.
+
+## KHÔNG làm
+- Không gửi qua SMS / Zalo / email. Không ảnh trong tin. Không đổi tin "đơn sẵn sàng". Không gửi tới khách chưa đồng ý quảng cáo. Không phần App KH / App iPhone (chat soạn thư).
+
+## Phạm vi
+- viec/THONG-BAO-KM-1/**
+- server/thong_bao/**
+- server/utils/thongBao.js
+- server/utils/danhSachQuyen.js
+- server/routes/kh/thietBi.js
+- server/routes/kh/index.js
+- server/index.js
+- server/database.js
+- server/nang_cap/07*_*.js
+- server/nang_cap/chay.js
+- HOP_DONG_API_KH.md
+- client/src/pages/ThongBaoKhach/**
+- client/src/pages/QuanLy.jsx
+- client/src/pages/Settings.jsx
+- client/src/App.jsx
+- client/src/utils/api.js
+- client/dist/**
+- cong_cu/thu_*.js
+- cong_cu/gia_lap/**
+- kiem_tra_truoc_khi_giao.js
+
+## Ngân sách
+~450 dòng code + ~600 dòng thử (một mục mới; tách theo việc nếu file sắp vượt ~500 dòng).
+
+## Đổi cấu trúc DB
+có — chỉ THÊM (bảng tin + lần gửi; cột `khuyen_mai` ở tb_thiet_bi); số bước lấy kế tiếp lúc gộp; ghi lý do.
+
+## Thư viện mới
+không
+
+## Soát bảo mật
+có
+
+## Cấm
+- KHÔNG gộp, KHÔNG đụng main. Không tự gửi tin thật tới khách trong lúc thử (chỉ máy giả / APNs giả).
