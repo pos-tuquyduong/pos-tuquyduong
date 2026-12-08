@@ -9,7 +9,7 @@
 
 ## Tiến độ
 - [x] 1 đối chiếu · [x] 2 đọc · [x] 3 kế hoạch (ke_hoach.md)
-- [x] 4 bài thử đỏ (bang_chung_do.txt) · [x] 5 sửa · [ ] 6 kiểm · [ ] 8 soát · [ ] 8b soát bảo mật · [ ] 10 báo cáo · [ ] 11 bài học
+- [x] 4 bài thử đỏ (bang_chung_do.txt) · [x] 5 sửa · [x] 6 kiểm · [x] 8 soát (3 vòng + vòng sửa 4) · [x] 8b soát bảo mật · [ ] 10 báo cáo · [ ] 11 bài học
 
 ## Mặc định máy tự chọn (chủ quán đổi → chat sửa phiếu)
 - "Cuối ca" = giờ đóng cửa hôm nay theo Giờ hoạt động; chưa cài lịch → 23:59.
@@ -96,7 +96,8 @@ VS-NOI-KIEM-KEU, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU
 BV-NOI-NHAC-NGUOI, BV-DAI-NHAC, VS-CUOI-CA-QUA-DEM, BV-NGUNG-LAP-QUYEN, VS-NGUNG-LAP-CON
 
 Kết quả `python3 viec/GIAO-VIEC-1/dot_bien.py` (sau vòng sửa 1, HEAD 5884b69): ĐỐI CHỨNG xanh — 85 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 54/54 bị bắt.
-Sau vòng sửa 2 (HEAD a85f8a0): ĐỐI CHỨNG xanh — 89 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 59/59 bị bắt. (Vòng 4: xem dưới mục vòng 3.)
+Sau vòng sửa 2 (HEAD a85f8a0): ĐỐI CHỨNG xanh — 89 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 59/59 bị bắt.
+Sau vòng sửa 4 (HEAD f52d5b7): ĐỐI CHỨNG xanh — 91 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 63/63 bị bắt.
 (Trước vòng 1: 37/37 — người soát chạy lại xác nhận; vòng 1 tách BV-XONG-DUA, BV-TU-DUYET thành từng vế và thêm 17 đột biến.)
 
 ## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
@@ -257,6 +258,75 @@ CHƯA SOÁT ĐƯỢC: --day-du chưa xong khi nộp; chưa chạy npm test và c
 BÀI HỌC:
 - KHOÁ: ca ViecNoi có `kiem_ids` (máy chung không kêu, ngoài giờ không kêu, máy riêng kêu một lần, dải +n) + đột biến cho :50 và :51; ca chủ quán tự làm việc mình giao có "Cần kiểm lại" → không kẹt.
 - NGUYÊN TẮC (KHUON_LOI): K4 — khoá chỗ nối cho một nhánh của một hook thì grep mọi nhánh khác dùng cùng cờ trong hook đó (nhắc → kiểm). K5 — cổng "không tự duyệt" phải liệt kê ai còn lại để duyệt; tập người duyệt rỗng (chủ quán là người kiểm duy nhất) thì việc kẹt — cần ca thử cho tập rỗng.
+
+SOÁT LẦN CUỐI: chat soát thay (vòng 3 chỉ còn lỗi NHẸ → vòng sửa 4 làm ngay trong phiếu theo LUAT §6.5: chủ quán tự làm việc mình giao không kẹt chờ
+kiểm, khoá chỗ nối việc chờ kiểm của ViecNoi, sửa hồ sơ K1, bỏ trường nhac thừa; bài 91/0, gốc 4/87, trước vòng 4 90/1, đột biến 63/63).
+
+## Soát bảo mật
+/soat-bao-mat (subagent độc lập, chỉ đọc; HEAD f52d5b7 — sau vòng sửa 4). Lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3).
+Báo cáo chép nguyên văn:
+
+> ## Kết quả soát bảo mật nhánh viec/GIAO-VIEC-1 (3180f538^..HEAD, chỉ đọc)
+>
+> **Không có lỗ hổng** đạt ngưỡng tin cậy trên 80%. Không có phát hiện mức HIGH hay MEDIUM.
+>
+> ### Các đường đã soát
+>
+> **Xác thực và cách gắn route**
+> - `server/index.js:137` gắn `/api/pos/viec`. Toàn bộ router đi qua `authenticate` ở `server/viec/duong.js:37`.
+> - `authenticate` (`server/middleware/auth.js:35-96`) kiểm JWT, đọc lại người dùng mỗi lần, kiểm `is_active` và `phien_so`. Tên và vai trò lấy từ `req.user`, không lấy từ thân yêu cầu hay tham số.
+> - `aiXem` (`duong.js:48-49`): chỉ `ca` lấy từ query, và chỉ nhận giá trị trong danh sách `CA` cộng điều kiện `ca_ngay` bằng hôm nay. `ca` chỉ chọn "việc ca nào là của mình". Nhân viên không chọn ca vốn đã thấy cả hai ca (`tinh.js` `laNguoiLam`), nên khai `ca` không mở thêm quyền nào.
+>
+> **Từng route GIAO-VIEC-1 (`duong.js:224-250`)**
+> - `GET /giao/nguoi`: có `QUAN_LY`. Chỉ trả username, tên hiển thị, vai trò; không trả mật khẩu.
+> - `GET /giao`: lọc bằng `tinh.xemDuoc` ở máy chủ (`giaoViec.js` `danhSach`).
+> - `POST /giao`: có `QUAN_LY`.
+>   - `kiemGiao` chặn các trường `giao`, `ai_xem`, `lap`, `thu` theo danh sách cho phép, và giới hạn độ dài tên / ghi chú.
+>   - `nguoi_nhan` phải là người dùng đang hoạt động.
+>   - Hạn do máy chủ tự tính theo `getNow`.
+> - `POST /giao/:id/xong`:
+>   - Cổng `laNguoiLam` trả 403 cho người không phải người làm.
+>   - Kiểu ảnh xét theo byte đầu (`loaiAnh`), không tin `Content-Type`; cỡ chặn bằng `express.raw` với `GIOI_HAN_ANH`.
+>   - Câu ghi khoá `xong_luc IS NULL`, nên hai người bấm cùng lúc chỉ ghi một lần.
+> - `GET /giao/:id/anh`: kiểm `xemDuoc` trước khi trả ảnh. Kiểu trong data URL là giá trị cố định do `loaiAnh` trả, nên không chèn được nội dung lạ.
+> - `POST /giao/:id/kiem`:
+>   - Có `QUAN_LY`, cộng `laNguoiKiem` (chủ quán hoặc người giao).
+>   - Chặn tự kiểm bằng `TU_DUYET`, và lặp lại điều kiện `nguoi_xong <> ?` ngay trong câu UPDATE.
+>   - Câu ghi khoá `kiem_tt = 'cho'`.
+> - `DELETE /giao/:id/lap`: có `QUAN_LY` cộng `laNguoiKiem`; chỉ xoá mẫu có `nguoi_giao IS NOT NULL`.
+> - `GET /hop` (thêm `viec_kiem`) và `GET /tom-tat` (thêm `nhac`, `kiem_ids`):
+>   - `choKiem` chỉ lọc theo `laNguoiKiem`.
+>   - `nhac` chỉ trả việc khi người hỏi là người làm hoặc người kiểm, cả hai đều nằm trong `xemDuoc`. Không lộ việc "Riêng người làm" cho người khác.
+>
+> **Đường Kho có thể lách**
+> - Đã grep `kho_viec`, `kho_viec_mau`, `kho_anh_viec` trên toàn `server/`. Mọi chỗ đọc hoặc ghi việc giao qua đường Kho đều đã chặn hay lọc theo `nguoi_giao`:
+>   - Đọc danh sách: `docViec` (`kho/viec.js:41`) và `dsMau` (`:160`).
+>   - Báo xong / mở lại: `xongViec` (`:91`) và `moLai` (`:103`) trả 409 `VIEC_GIAO`.
+>   - Sửa / xoá / đổi chỗ mẫu: `suaMau` (`:183`), `xoaMau` (`:200`), `doiThuTu` (`:189`, đi qua `dsMau`).
+> - `tuXong` (`:111-119`) chỉ chạm việc có `loai` đặc biệt hoặc có `nguyen_lieu_id`. Việc giao luôn là `loai = 'thuong'` và không có `nguyen_lieu_id`, nên không bị chạm.
+>
+> **Chèn mã**
+> - Mọi câu SQL mới đều dùng tham số `?`.
+> - `DUNG_THU` là chuỗi cố định; giá trị thứ truyền vào bằng tham số.
+> - `CON_LAM` và `COT` là hằng số, không ghép dữ liệu người dùng.
+>
+> **Phía màn hình (client)**
+> - Grep `dangerouslySetInnerHTML`, `innerHTML`, `window.open`, `href={` trong `ViecNoi.jsx`, `pages/Viec/*`, `ViecHomNay.jsx`, `anh.js`: 0 chỗ.
+> - Mọi lệnh gọi mới đi qua `client/src/utils/api.js`.
+>
+> **Lộ dữ liệu**
+> - Lỗi 500 đi qua `loiGhi`, không lộ lỗi nội bộ.
+> - Lỗi 409 `VIEC_DA_XONG` có tên người đã báo xong. Người nhận lỗi này phải qua được cổng `laNguoiLam` trước, nên họ vốn xem được việc đó.
+> - Không trả ra khoá, PIN hay mật khẩu nào.
+>
+> ### Ghi chú ngoài phạm vi (không phải lỗ hổng do nhánh này tạo)
+> - `server/routes/backup.js:351` (`/export-all`) và `:413` (`/export/:table`) chỉ có `authenticate`, chưa thấy kiểm quyền trong dòng khai báo route. Mình chưa đọc thân hai hàm này. Hai route có từ trước nhánh này; nhánh này không đổi chúng.
+> - Việc nhánh này thêm vào: bảng `kho_viec` giờ chứa cả việc giao "Riêng người làm", và bảng đó có trong `BACKUP_TABLES`.
+> - Nếu hai route trên thật sự không kiểm quyền trong thân hàm, mọi nhân viên đã đăng nhập xuất được bảng này. Đây là lỗ cũ, không phải lỗ do nhánh này mở ra. Nên soát riêng nếu cần.
+
+Phiên chính đối chiếu ghi chú ngoài phạm vi: thân hai route có kiểm `req.user.role !== 'owner'` → 403 (`server/routes/backup.js:354`, `:415`) — chỉ chủ quán xuất được, không phải lỗ.
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Câu hỏi
 
