@@ -38,6 +38,31 @@
   `npm test`, build dist, `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay` ĐẠT.
 - B5 Thử tay (chủ quán): mở Huỷ đơn HD0001 → hộp nói ngay "Tài xế đã lấy hàng" + nút Xử lý sự cố (không phải điền xong mới báo).
 
+## Chủ quán trả lời kế hoạch (08.12 15:14, qua chat POS bàn 49 — "đồng ý với đề xuất")
+- **Câu 1: OK** — thêm `client/src/components/DoiSoat.jsx` vào Phạm vi (đã thêm dưới).
+- **Câu 2: OK** — PIN sai giữ mã chung **400 PIN_CHU_QUAN_SAI** (khoá 423); quản lý / nhân viên 403.
+- **Câu 3: OK theo demo** (https://claude.ai/artifact/NbHtZKwqWFutiEfU1Jp7HR tab A): lý do + 2 nút đồ đã pha TRƯỚC, MỘT nút "Huỷ chuyến Ahamove + huỷ đơn";
+  rớt mạng sau khi huỷ chuyến → "Chuyến đã huỷ — bấm Huỷ đơn", bấm lại chỉ gọi bước 2. Tab B: nút "Xử lý sự cố →" mang lý do sang.
+- **Câu 4: OK có mở rộng** — chủ quán đang ở quầy: "Huỷ — đã hoàn ngoài máy" + PIN như kế hoạch. Chủ quán VẮNG: thêm **B6** dưới (xin duyệt qua mục Cần duyệt).
+  Chat ghi ngoại lệ này vào `QUYET_DINH_CHU_QUAN.md` (SO-QUYET-DINH-5).
+- Ba việc PIN khác (chỉnh ví tay, cấp / thu hồi Kim Cương, huỷ gift card) đưa vào Cần duyệt **SAU khai trương** — việc riêng, KHÔNG làm ở đây.
+
+- B6 **Xin chủ quán duyệt huỷ đơn giao khách chưa tài khoản** (demo tab C, D) — dùng MÁY CÓ SẴN của VIEC-DUYET-1 (`server/viec/`, bảng `pos_yeu_cau`,
+  `pos_viec_cai_dat`), KHÔNG dựng hệ duyệt mới:
+  - Thêm loại `huy_hoan_ngoai_may` vào `LOAI` (`server/viec/tinh.js`): tên "Huỷ đơn giao khách chưa tài khoản", mặc định `ai_duyet: 'chu'`, `de_biet: 1`,
+    `het_han_phut: 30`, `im_ngoai_gio: 0`. Chủ quán đổi được sang "Quản lý hoặc chủ quán" ở Cài đặt Cần duyệt (màn có sẵn).
+  - Nhánh `hoan_ngoai_may` với NGƯỜI XEM không được tự huỷ (nhân viên; quản lý khi cài đặt là "Chỉ chủ quán"): hộp Huỷ đơn có lý do + chọn đồ đã pha (nếu
+    đang pha) + "Tiền mặt (từ két)" / "Chuyển khoản" + nút **"Gửi chủ quán duyệt"** → một `pos_yeu_cau` (đối tượng = đơn; mỗi đơn tối đa MỘT yêu cầu đang
+    chờ — cùng khuôn chống trùng của in_gift). Hộp hiện "Đã gửi, chờ duyệt (còn n phút)".
+  - Người duyệt bấm Duyệt (xác nhận lại như in_gift: chủ quán PIN, quản lý mật khẩu) → máy chủ huỷ đơn trong CÙNG đường `PUT /orders/:id/cancel`
+    (gọi chung hàm huỷ, không chép — luật §5 "đơn đi đúng đường"), `hoan_ngoai_may` = cách hoàn đã xin, ghi người xin + người duyệt; kiểm lại
+    `cachHuyDon` LÚC DUYỆT (đơn đã đổi trạng thái / chuyến đã đi → từ chối duyệt, báo lý do, yêu cầu về "het_hieu_luc" / tương đương). Từ chối → đơn giữ nguyên.
+  - Máy quầy (người xin) thấy kết quả qua thông báo có sẵn của mục Việc: duyệt → "Đã duyệt — hoàn <cách> <số tiền> cho khách"; từ chối → lời nhắn.
+  - Người được tự huỷ (chủ quán; quản lý khi cài "Quản lý hoặc chủ quán") vẫn làm thẳng tại quầy như kế hoạch (chủ quán PIN; quản lý mật khẩu như Cần duyệt).
+  - Bài thử: nhân viên xin → chủ quán duyệt → đơn huỷ đúng một lần, `pos_hoan_tien_mat` đúng cách; xin hai lần cùng đơn → một yêu cầu; duyệt hai lần → một
+    lần huỷ; duyệt sau khi đơn đổi trạng thái → từ chối; quản lý duyệt khi cài "Chỉ chủ quán" → 403; nhân viên tự gửi `hoan_ngoai_may` thẳng vào cancel → 403.
+    Đột biến từng vế. Kế hoạch bổ sung phần B6 rồi DỪNG chờ duyệt lại phần B6 (việc tiền) — phần B1–B5 đã duyệt, làm luôn.
+
 ## KHÔNG làm
 - Không đổi luật hoàn tiền của đơn có tài khoản (vào ví), luật khách lẻ tại quầy, danh sách lý do, đợt A (HUY-LIEN-1), nút "Đánh dấu đơn thử" (DON-THU-2, sau khai trương).
 
@@ -50,6 +75,10 @@
 - server/nang_cap/07*_*.js
 - server/nang_cap/chay.js
 - client/src/components/HopHuyDon.jsx
+- client/src/components/DoiSoat.jsx
+- client/src/components/ViecNoi.jsx
+- client/src/pages/Viec/**
+- server/viec/**
 - client/src/pages/Orders.jsx
 - client/src/pages/Orders/**
 - client/src/pages/GiaoHang/**
