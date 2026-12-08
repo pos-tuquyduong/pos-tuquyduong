@@ -40,6 +40,7 @@
 - server/database.js
 - client/src/utils/api.js
 - client/src/pages/**
+- client/src/components/ViKhach.jsx
 - client/dist/**
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
@@ -65,3 +66,8 @@ có
 "ok CHONG-TRUNG-1" — theo đề xuất của máy: Câu 1 **CÓ** (vá `server/routes/damages.js`, đã thêm vào Phạm vi) · Câu 2 **CÓ** (một dòng
 `BACKUP_TABLES` trong `server/routes/backup.js`, đã thêm vào Phạm vi) · Câu 3 **ĐỂ SAU** (thu nợ một phần + `POST /orders` thẳng → ghi Phát hiện).
 Chọn khuôn A (bảng `pos_chong_trung` + `server/utils/chongTrung.js`), bước nâng cấp **070** (đã hẹn). Chat đã ghép main f17fa62e vào nhánh.
+
+## Chủ quán trả lời Câu 4 (08.12.2026 09:49, qua chat POS bàn 49)
+"Câu 4: B" — khi máy chủ trả "trùng", màn hiện lời VÀNG: "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. Nếu khách muốn nạp
+THÊM, bấm Nạp lần nữa." và quầy bỏ mã (lần bấm sau là lệnh mới). Áp cho mọi chỗ ghi tiền của việc này (nạp ví, điều chỉnh số dư, đền bù).
+Không ngưỡng thời gian. Đã thêm `client/src/components/ViKhach.jsx` vào Phạm vi. Lời báo hết hạn chờ (HAN-CHO-1) giữ nguyên.
