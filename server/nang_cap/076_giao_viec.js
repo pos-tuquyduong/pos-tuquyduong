@@ -1,5 +1,5 @@
 /**
- * Bước 075 (GIAO-VIEC-1): giao việc cho nhân viên — MỞ RỘNG hai bảng việc của Kho (bước 033) + MỘT bảng ảnh. Chỉ THÊM; cột qua themCot (tự sao lưu
+ * Bước 076 (GIAO-VIEC-1 — chat đánh lại số lúc ghép: 075 đã là TRAM-GON-1): giao việc cho nhân viên — MỞ RỘNG hai bảng việc của Kho (bước 033) + MỘT bảng ảnh. Chỉ THÊM; cột qua themCot (tự sao lưu
  * bảng có dòng); chạy lại không đổi gì.
  * - kho_viec_mau (mẫu lặp — gộp với mẫu Kho, một chỗ sửa): nguoi_giao ≠ NULL = mẫu giao việc · nguoi_nhan (giao một người; giao = 'nv') ·
  *   thu_lap '2,4,6' (2–7 = Thứ Hai–Thứ Bảy, 8 = Chủ nhật, cùng utils/gioHoatDong.thuCua; NULL = hằng ngày) · can_anh · can_kiem · ai_xem · ghi_chu.
