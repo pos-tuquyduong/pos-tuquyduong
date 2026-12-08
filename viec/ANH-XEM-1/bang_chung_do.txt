@@ -1,5 +1,5 @@
 ANH-XEM-1 — bằng chứng ĐỎ trên gốc (cây commit 76694d9 = PHIEU, chưa vá) + bài thử hiện tại
-Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026, sau commit 8e02537)
+Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026, sau commit 8e02537; ANHXEM1 chạy lại sau vòng sửa 1 — commit 6d31e2a3, cùng kết quả)
 
 == CÂY GỐC 76694d9 · cong_cu/thu_ANHXEM1.js: thoát 1
    0 đạt · 1 hỏng
@@ -15,3 +15,13 @@ Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026
   đột biến trên code đã vá: BV-ANH-THE-LA-LABEL đưa lại đúng ô ảnh thẻ của gốc (bấm ảnh = mở chọn tệp) → ✗ O1; VS-HD-CON-LOP-RIENG đưa lại
   .kho-anh-to → ✗ M17 (bảng đột biến ở trang_thai.md).
 - thu_DONHOP1 (bài cũ sửa — D11 đo lớp phủ ảnh to mới .xem-anh-nen thay .kho-anh-to đã bỏ): đỏ trên gốc vì dist gốc chưa có .xem-anh-nen.
+
+Vòng sửa 1 (soát vòng 1 bắt ảnh hoá đơn 84 px — K3 xanh oan): ca mới D1 / D2 chạy trên code TRƯỚC vòng sửa (HEAD 3660c2fe + bài mới) → ĐỎ:
+   ✗ D1 [390px] ảnh hoá đơn phiếu kho: ảnh trong hộp to vừa màn (rộng ≈ 374 px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn  — {"w":84,"h":84,"fit":"cover","phai":316,"trai":74}
+   ✗ D1 [1280px] ảnh hoá đơn phiếu kho: ảnh trong hộp to vừa màn (rộng ≈ 1020 px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn  — {"w":84,"h":84,"fit":"cover","phai":761,"trai":519}
+   ✗ D2 [390px] hàng gói nạp có ô ảnh chủ quán (ảnh + Đổi · Xoá · Tải ảnh về): cột chữ tên gói còn ≥ 150 px, trang không tràn ngang  — {"chu":72,"rong":390}
+   (đưa lại đúng lỗi cũ trên code đã vá: BV-ANH-HOP-DE-CHA / VS-ANH-HOP-KHONG-DAT-CO / VS-ANH-HOP-UU-TIEN-THAP → ✗ D1 ảnh hoá đơn; BV-AT-O-KHONG-GOI → ✗ D2)
+
+Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD efabb29c):
+SỐ CA cong_cu/thu_ANHXEM1.js: 122
+SỐ CA cong_cu/thu_DONHOP1.js: 45
