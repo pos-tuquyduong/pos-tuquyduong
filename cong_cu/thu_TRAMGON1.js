@@ -444,13 +444,13 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     const khoi = trang.locator('div', { has: trang.locator('b', { hasText: /^Đã xong gần đây$/ }) }).last();
     const dongGop = khoi.locator('[aria-expanded]');
     kD('D1 màn thật: 5 dòng gộp, mặc định thu, khối "Đã xong" không có nút In lại; có "Xem tất cả (6 đơn)"', (await dongGop.count()) === 5
-      && (await khoi.getByRole('button', { name: 'In lại' }).count()) === 0 && (await khoi.getByRole('button', { name: /Xem tất cả \(6 đơn\)/ }).count()) === 1, `${await dongGop.count()} ${loiTrang}`);
+      && (await khoi.getByRole('button', { name: 'In lại', exact: true }).count()) === 0 && (await khoi.getByRole('button', { name: /Xem tất cả \(6 đơn\)/ }).count()) === 1, `${await dongGop.count()} ${loiTrang}`);
     await dongGop.first().click();
-    const nutIn = khoi.getByRole('button', { name: 'In lại' });
+    const nutIn = khoi.getByRole('button', { name: 'In lại', exact: true });
     kD('D2 bấm dòng ORD-6 → ▾, mở ra đủ 3 hàng chi tiết (bill · tem · phiếu pha chế in lại) mỗi hàng một nút In lại', (await dongGop.first().getAttribute('aria-expanded')) === 'true'
       && (await nutIn.count()) === 3 && /▾/.test(await dongGop.first().innerText()), `${await nutIn.count()} ${await dongGop.first().innerText()}`);
     const idPha = lenh.find((l) => l.loai === 'pha_che').id;
-    await khoi.locator('tr', { hasText: 'Phiếu pha chế' }).getByRole('button', { name: 'In lại' }).click();
+    await khoi.locator('tr', { hasText: 'Phiếu pha chế' }).getByRole('button', { name: 'In lại', exact: true }).click();
     await ngu(300);
     const goi = await trang.evaluate(() => window.__goi);
     kD('D3 bấm In lại ở hàng phiếu pha chế → gọi inTramApi.inLai ĐÚNG id lệnh đó (một lần)', bang(goi.filter((g) => g[0] === 'inLai'), [['inLai', idPha]]), JSON.stringify(goi));
@@ -461,7 +461,7 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     await khoi.getByRole('button', { name: 'Thu gọn' }).click();
     kD('D4b "Xem tất cả" → 6 dòng; "Thu gọn" → 5', hetSau === 6 && (await dongGop.count()) === 5, `${hetSau} → ${await dongGop.count()}`);
     const khoiLoi = trang.locator('div', { has: trang.locator('b', { hasText: /^Lệnh in lỗi/ }) }).last();
-    kD('D5 khối "Lệnh in lỗi" giữ nguyên: mỗi lệnh một hàng, có nút In lại (A4)', (await khoiLoi.locator('tr').count()) === 1 && (await khoiLoi.getByRole('button', { name: 'In lại' }).count()) === 1,
+    kD('D5 khối "Lệnh in lỗi" giữ nguyên: mỗi lệnh một hàng, có nút In lại (A4)', (await khoiLoi.locator('tr').count()) === 1 && (await khoiLoi.getByRole('button', { name: 'In lại', exact: true }).count()) === 1,
       await khoiLoi.locator('tr').count());
     const khoiCho = trang.locator('div', { has: trang.locator('b', { hasText: /^Đang chờ \/ đang in$/ }) }).last();
     const khoiDon = trang.locator('div', { has: trang.locator('b', { hasText: /^Đơn đang chờ in$/ }) }).last();
