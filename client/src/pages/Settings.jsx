@@ -11,8 +11,7 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
 import ThongTinQuan from './CaiDat/ThongTinQuan';   // QUAN-TT-1: hộp Thông tin quán — đầu thẻ Giờ mở cửa
-import HopHoi from './Kho/HopHoi';   // QUAN-TT-1: hỏi trong màn khi đổi thẻ lúc còn thay đổi chưa lưu (không window.confirm)
-import { diHoacHoi } from '../utils/chuaLuu';
+import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: đổi thẻ lúc còn thay đổi chưa lưu → hộp hỏi chung của Layout (không window.confirm)
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
 import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
@@ -242,11 +241,10 @@ export default function Settings() {
 
   // Đổi thẻ LÀ tải lại dữ liệu từ máy chủ (useEffect [tab]) — phần giá vừa gõ mà chưa lưu sẽ bị ghi đè và MẤT, không cảnh báo gì.
   // BAO-1b: thẻ nào có thanh "Có thay đổi chưa lưu" (ThanhLuu) tự ghi vào thayDoiKho → diHoacHoi (utils/chuaLuu.js) đọc coChuaLuu() và hỏi lại ở đây.
-  // QUAN-TT-1: hỏi bằng hộp trong màn (HopHoi) — [Bỏ thay đổi] mới đổi thẻ.
-  const [hoiThe, setHoiThe] = useState(null);
+  // QUAN-TT-1: hỏi bằng hộp chung của Layout — [Bỏ thay đổi] mới đổi thẻ.
   const doiThe = (t, sau = () => {}) => {
     const di = () => { setTab(t); sau(); };
-    if (t !== tab) diHoacHoi(di, setHoiThe); else di();
+    if (t !== tab) diHoacHoi(di); else di();
   };
   // GIAO-DIEN-2: đổi thẻ ngay trong màn "thẻ riêng" (liên kết Điểm & quà → Kho quà / Quà khách mới): hỏi như doiThe rồi ghi ?the= vào đường dẫn
   const moThe = (t) => doiThe(t, () => datTimKiem({ the: t }, { replace: true }));
@@ -2037,7 +2035,6 @@ export default function Settings() {
           min-height: 60px;
         }
       `}</style>
-      <HopHoi hoi={hoiThe} onO={() => setHoiThe(null)} />
     </>
   );
 }
