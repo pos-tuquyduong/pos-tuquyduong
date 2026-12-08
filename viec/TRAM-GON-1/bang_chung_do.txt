@@ -1,0 +1,48 @@
+TRAM-GON-1 — bằng chứng đỏ trên code GỐC (54fc385 = main f17fa62e + phiếu)
+Cách chạy: cây gốc lấy bằng `git archive 54fc385 server client/src client/dist tram_in cong_cu/gia_lap` vào nháp (+ nối node_modules), rồi
+  node cong_cu/thu_TRAMGON1.js --goc <nháp>/goc1
+Kết quả: thoát 1 · dòng tổng "4 đạt · 29 hỏng" · Chromium [D] 0/2 đạt (sập — màn gốc không có dòng gộp)
+
+Các dòng ✗ (rút gọn phần đuôi):
+  ✗ G1 đơn có 4 lệnh … → MỘT dòng; tóm tắt "Bill ×3 · Tem · Pha chế · in lại" …  — null   (gốc không có gomDonXong)
+  ✗ G2 hai đơn khác nhau cùng không có mã … — null
+  ✗ G3 lệnh thử gom THEO LƯỢT … — null
+  ✗ G4 đầu vào KHÔNG xếp sẵn … — null
+  ✗ G5 hằng SO_DON_HIEN = 5
+  ✗ G6 danh sách rỗng → [] — null
+  ✗ V1 6 đơn (12 lệnh) → đúng 5 dòng gộp … — NÉM Element type is invalid … got: undefined   (gốc không có DaXong.jsx)
+  ✗ V2 mặc định THU … — NÉM …
+  ✗ V3 đúng 5 đơn → 5 dòng, KHÔNG có nút Xem tất cả — NÉM …
+  ✗ V4 dòng gộp có lệnh bỏ → chữ vàng … — NÉM …
+  ✗ V5 không có lệnh nào → không vẽ gì — NÉM …
+  ✗ H0 trạm chưa báo hỗ trợ → … 409 TRAM_CHUA_HO_TRO — undefined HTTP 400 · LOAI_TO_SAI
+  ✗ H1 trạm báo ho_tro ["hoc_kho"] → … — HTTP 400 · LOAI_TO_SAI
+  ✗ H5 trạm CŨ … KHÔNG BAO GIỜ nhận lệnh học khổ …; tom-tat quay về hoc_kho = false — "bill" null undefined
+  ✗ H2 trạm mới hỏi việc → nhận lệnh học khổ … — null
+  ✗ H6 lệnh đã giao trạm (đang in) vẫn tính là đang chờ → 409 — HTTP 400 · LOAI_TO_SAI
+  ✗ H6b lệnh đó xong → bấm lại được 200 — HTTP 400 · LOAI_TO_SAI
+  ✗ H4 chế độ 3 máy → vẫn máy "tem" … — null
+  ✗ H7 hai người bấm CÙNG LÚC → đúng một lệnh chờ — HTTP 400 · LOAI_TO_SAI ×2 cho=0
+  ✗ H3 danh sách lệnh có các dòng học khổ
+  ✗ L1 máy tem mở nắp → lệnh học khổ "loi" nap_mo …
+  ✗ L2 In lại lệnh học khổ khi trạm KHÔNG hỗ trợ → 409 TRAM_CHUA_HO_TRO — HTTP 404 · KHONG_THAY_LENH
+  ✗ L3 trạm hỗ trợ → In lại 200 … — HTTP 404 · KHONG_THAY_LENH
+  ✗ N1 học khổ in xong (200) … — HTTP 409 · LENH_KHONG_DANG_IN
+  ✗ Q2 nhân viên · quản lý · chủ quán → đều 200 — HTTP 400 · LOAI_TO_SAI ×3
+  ✗ S1 33 lệnh xong / 30 đơn → trả ĐỦ 33 lệnh; đơn 9001 ở mép giới hạn có đủ 4 lệnh — 30 lệnh / 30 đơn / 9001: 1   ← gốc cắt đơn 9001 còn 1/4 tờ
+  ✗ M1 tsplHocKho({40, 25, 3}) = "SIZE 40 mm,25 mm · GAP 3 mm,0 mm · GAPDETECT" — null
+  ✗ M2 trạm báo ho_tro … máy tem nhận ĐÚNG một lần ĐÚNG chuỗi, KHÔNG mở trình duyệt — {"may":…,"dia_chi":{}} (không ho_tro) · trạm gốc mở trình duyệt → spawn … ENOENT
+  ✗ M3 máy tem mở nắp sau khi nhận → báo lệnh LỖI nap_mo … — undefined · 0 lệnh
+  ✗ D1 màn thật: 5 dòng gộp … — 0
+  ✗ D — sập — locator.click: Timeout 30000ms exceeded.
+Xanh trên gốc (không phải ca chứng minh vá): H8, Q1, S2, S3 — ca chặn / giới hạn đúng ở cả hai bản (S3 canh đột biến "lệnh thử dồn chung một khoá").
+
+Trên code ĐÃ VÁ: 33 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMGON1.js: 33
+
+== cong_cu/thu_TRAMMAC1.js (bài cũ SỬA THƯỜNG — LUAT_XAY_APP §6.8/6.9: bản GỐC chạy trên code mới ĐỎ ở C4 "— 12" vì phiếu thêm nút "Học lại khổ tem") ==
+Bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
+  ✗ C4 không thêm nút mới (12 <button: 11 như main sau IN-THU-1 — chat bàn 48 ghép main — + "Học lại khổ tem" của TRAM-GON-1)  — 11
+63 đạt · 1 hỏng
+Bản mới trên code ĐÃ VÁ: 64 đạt · 0 hỏng
+SỐ CA cong_cu/thu_TRAMMAC1.js: 64
