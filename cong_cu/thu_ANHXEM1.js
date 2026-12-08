@@ -400,8 +400,8 @@ async function main() {
         && G.neo.length === 1 && G.neo[0].download === 'tra-hoa-cuc.webp', js([nt.length, G.api, G.neo]));
     }
     const suaMon = boChu(doc('pages', 'Kho', 'SanPham.jsx'));
-    k('N7 (mẫu nguồn — SuaMon quá lớn để dựng) có quyền sửa → AnhMonSua / AnhMonMoi; KHÔNG quyền → AnhMonXem khi món có ảnh',
-      /\{duocSua \? \(sp \? <AnhMonSua sp=\{sp\} onDoi=\{tai\} \/> : <AnhMonMoi onGiu=\{setAnhMoi\} \/>\) : sp\?\.anh && <AnhMonXem sp=\{sp\} \/>\}/.test(suaMon), '');
+    k('N7 (mẫu nguồn — SuaMon quá lớn để dựng) có quyền sửa → AnhMonSua / AnhMonMoi (dòng gác cũ giữ nguyên — QUYENRA1 T3j); KHÔNG quyền → AnhMonXem khi món có ảnh',
+      /\{duocSua && \(sp \? <AnhMonSua sp=\{sp\} onDoi=\{tai\} \/> : <AnhMonMoi onGiu=\{setAnhMoi\} \/>\)\}\n\s*\{!duocSua && sp\?\.anh && <AnhMonXem sp=\{sp\} \/>\}/.test(suaMon), '');
   });
 
   await chay('man-NguyenLieu', async () => {
