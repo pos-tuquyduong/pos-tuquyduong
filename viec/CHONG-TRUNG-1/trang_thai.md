@@ -255,7 +255,7 @@ BÀI HỌC:
   CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196). Lần chạy đầu vòng 2 FAIL 3 = ba bài đọc lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) vì kho
   NÔNG lại trong phiên mới → `git fetch -q --unshallow` rồi chạy lại xanh.
 - Nghi ngờ của soát lần 2 không sửa: câu nạp giữ NGUYÊN VĂN chủ quán "bấm Nạp lần nữa" (nút thật "Xác nhận nạp tiền") — báo chủ quán; hộp chi tiết đơn không
-  tải lại khi `trung` (không có gì mới để tải — lệnh không ghi thêm); style ô vàng chép ở hai file (`index.css` ngoài Phạm vi — Phát hiện).
+  tải lại khi `trung` — [sửa ở vòng sửa 4 theo soát lần 3: câu cũ "không có gì mới để tải" là SAI — màn chi tiết nạp TRƯỚC lần ghi đầu, lần đầu đã ghi rồi mất câu trả nên màn có thể đang cũ; nhẹ, không đụng tiền — ghi Phát hiện, không sửa code]; style ô vàng chép ở hai file (`index.css` ngoài Phạm vi — Phát hiện).
 
 ## Soát độc lập /ra-soat — lần 3 (08.12.2026, agent general-purpose, HEAD fa35ec4f)
 KHÔNG ĐẠT. Còn 1 lỗi đụng tiền ví ở phía quầy và vài lỗi nhẹ. Máy chủ không ghi sai ở chỗ nào. Vì lỗi 1 đụng tiền ví nên LUAT §6.5 không cho làm "vòng sửa 4" tại chỗ: phải ghi `## Câu hỏi` cho chủ quán.
@@ -313,3 +313,47 @@ nạp lần HAI. Đáng lẽ phải hiện ô vàng "ĐÃ ghi" như Câu 4.
   trước khi bấm lại." (không có số dư chắc chắn), rồi bỏ mã. Lời 409 máy chủ đổi bỏ chữ "bấm lại".
 - Bạn chỉ cần trả lời: "Câu 5: A" (hoặc B). Sau đó máy làm một vòng sửa gồm Câu 5 + 3 lỗi nhẹ (ca onDoi đỏ trên gốc, ke_hoach.md:98, câu sai trong
   trang_thai.md), rồi soát lại, soát bảo mật, chạy cổng.
+
+## Làm tiếp sau Câu 5 — bước 1 đối chiếu bản chụp (08.12.2026)
+- Nhánh: viec/CHONG-TRUNG-1 · cây sạch · kho nông → đã `git fetch -q --unshallow` (chỉ tải lịch sử)
+- HEAD 5e9465b · FETCH_HEAD 5e9465b → bằng nhau, không kéo
+- git log --oneline -3:
+  - 5e9465b PHIEU: CHONG-TRUNG-1 — chủ quán chọn Câu 5: A (cùng nội dung khác người = đã ghi)
+  - 7357ce8 CHONG-TRUNG-1: soat lan 3 (bao cao) + Cau hoi 5 (doi nguoi dang nhap giua chung) — dung cho chu quan
+  - fa35ec4 CHONG-TRUNG-1: trang thai vong sua 3
+- Câu 5: đã trả lời (A).
+
+## Vòng sửa 4 (08.12.2026) — Câu 5 cách A + 3 lỗi nhẹ của soát lần 3
+- **Lỗi 1 / Câu 5 (đã sửa):** `server/utils/chongTrung.js` `daCo` — bỏ so người: cùng đường + cùng thân (băm) → 200 `trung` + kết quả lần đầu, DÙ khác người
+  (đổi người đăng nhập cùng tab). Khác đường / thân → vẫn 409 KHOA_GUI_DA_DUNG. Cột `nguoi` vẫn ghi (người ghi lần đầu), chỉ không dùng để so. Chú thích
+  đầu file sửa theo. Quầy KHÔNG đổi: nhánh `trung` đã hiện ô vàng (Câu 4) và bỏ mã → `client/src/`, `client/dist/` không đổi ở vòng này.
+- **Lỗi 2 (đã sửa):** ca "V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần" kiểm thêm `m.oVang() === cauV1` → ĐỎ trên 074376b.
+- **Lỗi 3 (đã sửa):** `ke_hoach.md` câu "màn ViKhach.jsx không đổi" → ghi rõ sau Câu 4 có đổi. K4 grep cùng nghĩa: thêm 3 câu tả so người (dòng tra mã
+  "cùng đường + người + thân", bảng ca X7, đột biến VS-KHONG-SO-NGUOI) — sửa theo Câu 5.
+- **Lỗi 4 (đã sửa):** câu sai "không có gì mới để tải" ở mục Vòng sửa 3 → sửa tại chỗ, ghi rõ sửa theo soát lần 3; hộp chi tiết đơn không tải lại khi
+  `trung` (Orders.jsx) → Phát hiện (nhẹ, không đụng tiền).
+- Bài thử: X7 đổi (khác nhân viên → 200 trung, MỘT dòng, ví 10.000), X7b mới (khác nhân viên + khác số tiền → 409), Q11 mới (quầy: `api.js` THẬT, người A ghi
+  rồi mất câu trả → `setToken` người B cùng tab, sessionStorage giữ mã → làm lại đúng lệnh → CÙNG mã, trung, MỘT dòng). Trên 5e9465b: 55 đạt · 2 hỏng
+  (X7, Q11); trên 074376b: 45 đạt · 12 hỏng (thêm ca onDoi); trên cây gốc 409597c8: 15 đạt · 38 hỏng; sau vá 57 đạt · 0 hỏng (`bang_chung_do.txt`).
+- Đột biến: ĐỐI CHỨNG XANH 57 đạt · 46 đột biến · BẮT 46 · SỐNG 0 · HỎNG 0 · LẠC 0. `VS-KHONG-SO-NGUOI` BỎ (nay chính là bản vá). Bảng "chỗ vá → đột biến" thêm:
+  | chongTrung.js không so người (Câu 5 A) | BV-SO-NGUOI (đưa ĐÚNG lỗi cũ trở lại — X7, Q11) |
+  | chongTrung.js khác người vẫn so đường + thân | VS-KHAC-NGUOI-BO-SO-THAN (X7b) |
+- Toàn bộ tên đột biến (46): BV-TOPUP · BV-ADJUST · BV-DAMAGES · BV-TRA-TRONG-GD · BV-KHI-TRUNG · VS-KHONG-SO-THAN · BV-SO-NGUOI ·
+  VS-KHAC-NGUOI-BO-SO-THAN · VS-KHONG-SO-DUONG · VS-LUU-LOI · VS-THAN-THO · BV-DON-MA · VS-HAN-NGUONG · VS-HAN-SO · VS-MAU-RONG · VS-MAU-DAI ·
+  VS-MAU-HEP · BV-MAU · VS-GHI-SAU-COMMIT · BV-070-KHOA-CHINH · BV-QUAY-GAN-MA · VS-QUAY-MA-MOI · VS-QUAY-GIU-SAU-THANH-CONG · VS-QUAY-GIU-SAU-400 ·
+  VS-QUAY-BO-KHI-MAT-MANG · VS-QUAY-BO-4XX-KHI-CHUA-RO · VS-QUAY-KHONG-BO-DA-DUNG · VS-QUAY-CHUA-RO-SAU-GUI · VS-QUAY-LUU-PIN · VS-QUAY-CHI-BO-NHO ·
+  VS-QUAY-TU-GUI-LAI · BV-QUAY-DEN · BV-VANG-VI · BV-VANG-DEN · VS-VANG-SO-DU-CU · VS-VANG-DONG-HOP · VS-VANG-DEN-DONG-HOP · VS-VANG-DEN-KHONG-SDT ·
+  VS-VANG-BO-SO-DU · VS-VANG-GIU-MA · VS-VANG-CON-KHI-MO-LAI · VS-VANG-CON-KHI-GUI · VS-VANG-DEN-CON-KHI-MO-LAI · VS-VANG-DEN-CON-KHI-GUI ·
+  VS-VANG-KHONG-TAI-LAI · VS-VANG-KHA-DUNG
+- K4: `grep -n "nguoi" server/utils/chongTrung.js` → so người chỉ ở `daCo` (đã bỏ); ba đường gọi `motLan` (wallets.js topup / adjust, damages.js) dùng chung
+  hàm → cả ba cùng theo Câu 5. Lời 409 "bấm lại" giữ: nay chỉ còn cho mã trùng mà KHÁC nội dung / đường — quầy không gửi được (mã theo vân tay đường + thân).
+- K5 (luồng hợp lệ không bị chặn): khác mã → hai dòng (X2) · không mã → như cũ (X3) · cùng người bấm lại → trung (X1) · khác người khác nội dung → 409,
+  không ghi (X7b) · sau ô vàng bấm có chủ ý → mã mới (V2).
+- Thử tay thêm cho chủ quán (A5, Câu 5): (1) nhân viên A bấm "Xác nhận nạp tiền" 10.000đ, tắt mạng lúc bấm; (2) bật mạng, A đăng xuất, B đăng nhập
+  TRÊN CÙNG tab; (3) B mở lại đúng khách, nạp 10.000đ cùng ghi chú → phải hiện ô VÀNG "Lệnh này ĐÃ ghi…", Lịch sử ví chỉ MỘT dòng nạp.
+
+## Phát hiện (thêm, vòng sửa 4 — không sửa)
+- `Orders.jsx` nhánh `trung` của đền bù: hộp chi tiết đơn bên dưới không tải lại (màn nạp trước lần ghi đầu → có thể đang cũ). Nhẹ, không đụng tiền.
+- `Orders.jsx` phương án "Chỉ ghi nhận" (không đền tiền) mà gặp `trung`: câu vàng vẫn nói "Số dư … Nếu cần đền THÊM" — lời hơi lệch, không sai tiền (soát lần 3).
+- `chongTrung.js` nạp lười `require('../routes/wallets')` (utils gọi ngược routes) — chạy đúng, lệch bố trí LUAT §3 (soát lần 3).
+

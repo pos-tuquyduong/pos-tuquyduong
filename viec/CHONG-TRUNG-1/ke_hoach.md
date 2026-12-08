@@ -71,7 +71,8 @@ Chọn **A**. `server/utils/chongTrung.js`:
 - `motLan({ b, duong, nguoi, than }, lam)` → `{ status, body }`. Một lời gọi mỗi route, thay cho `trongGiaoDich(lam)` hiện có:
   - `b.ma_gui` không có → chạy `trongGiaoDich(lam)` y như hôm nay (K5: màn / dữ liệu cũ không đổi gì).
   - sai dạng → 400 `KHOA_GUI_SAI` (mã lỗi đang dùng ở giuCho.js:68).
-  - trong giao dịch, câu ĐẦU: tra mã — có, cùng đường + người + thân → 200 `{ ...kết quả lần đầu, trung: true }`, không ghi gì; khác → 409
+  - trong giao dịch, câu ĐẦU: tra mã — có, cùng đường + thân → 200 `{ ...kết quả lần đầu, trung: true }`, không ghi gì (khác người cũng vậy — Câu 5: A,
+    vòng sửa 4; bản đầu so cả người); khác → 409
     `KHOA_GUI_DA_DUNG` (cùng mã lỗi giuCho.js:54 / donApp).
   - chưa có → `lam(tx)`; thành công → câu CUỐI cùng giao dịch: `INSERT` mã (khoá chính) + kết quả, dọn mã cũ hơn `HAN_MA_GUI_NGAY`. Lỗi (PIN sai,
     thiếu số dư…) → rollback như hôm nay, KHÔNG lưu mã → bấm lại cùng mã được xử lý như mới.
@@ -95,7 +96,7 @@ Chọn **A**. `server/utils/chongTrung.js`:
 Chọn **B** (+4 dòng): A5 của phiếu chỉ thử tắt / bật wifi, nhưng F5 là phản xạ thường gặp khi mất mạng — đó đúng là lúc cần mã. Luật giữ / bỏ mã:
 thành công hoặc lỗi 4xx (máy chủ trả lời rõ: chưa ghi) → bỏ mã, lần sau mã MỚI; mất mạng / quá hạn / 5xx (chưa biết đã ghi chưa) → GIỮ mã.
 **Không tự gửi lại** (Cấm K7): `ghiTien` không đặt `thuLai`. Mã sinh bằng `crypto.randomUUID` (cùng cách `maGuiMoi` của pages/Kho/chung.js:17 — api.js
-không nhập từ `pages/`, chép một dòng). `walletsApi.topup`, `walletsApi.adjust` gọi `api.ghiTien` → **màn ViKhach.jsx không đổi**. Đền bù*: Orders.jsx:301
+không nhập từ `pages/`, chép một dòng). `walletsApi.topup`, `walletsApi.adjust` gọi `api.ghiTien` (lúc lập kế hoạch: ViKhach.jsx không đổi; **sau Câu 4 (B) ViKhach.jsx có đổi** — ô vàng khi `trung`, mục "Câu 4 — cách B"). Đền bù*: Orders.jsx:301
 đang `fetch` trần → `api.ghiTien` (bánh cóc `NGUONG_FETCH` giảm 1, hạ ngưỡng).
 
 ## A3 — Áp cho đường nào
@@ -119,7 +120,7 @@ X ∈ {topup, adjust, damages*}. Số đúng = SỐ TÍNH TAY (nạp 10.000 · c
 | X4 | cùng mã 2 yêu cầu SONG SONG (`Promise.all`) → 1 dòng | A4 (hai người cùng bấm) |
 | X5 | kho không xếp hàng (ẩn câu tra mã như B1f2 của thu_KETNOI1) → lần 2 đụng khoá chính → 200 `trung`, 1 dòng | A2 (cùng giao dịch, khoá duy nhất) |
 | X6 | cùng mã, khác số tiền / khác SĐT → 409 `KHOA_GUI_DA_DUNG`, không thêm dòng | A2 |
-| X7 | cùng mã, khác nhân viên → 409, không thêm dòng | A2 / bảo mật |
+| X7 | cùng mã, khác nhân viên → (Câu 5: A, vòng sửa 4) 200 trung, không thêm dòng; X7b khác nhân viên + khác số tiền → 409 | A2 / bảo mật |
 | X8 | mã 7 ký tự · 65 ký tự · ký tự lạ → 400 `KHOA_GUI_SAI`; 8 và 64 ký tự → nhận (ngay trên / dưới ngưỡng) | A2 |
 | X9 | lần 1 lỗi (adjust PIN sai; adjust âm thiếu số dư) → không lưu mã; lần 2 cùng mã đúng PIN / đủ số dư → 1 dòng | K5 |
 | X10 | dọn mã: `tao_luc` cũ hơn hạn 1 giây → bị dọn ở lần ghi sau; trẻ hơn hạn 1 giây → còn | A2 (hằng có tên) |
@@ -141,7 +142,7 @@ A5 (thử tay) không máy nào làm thay — ghi ở báo cáo mục CHƯA KI�
 Bán hàng (Q6 + thu_KETNOI1 + thu_P3), quyền / PIN đúng (A3a).
 
 Đột biến `viec/CHONG-TRUNG-1/dot_bien.py` (mỗi cái một dòng, có đối chứng): `BV-TOPUP` · `BV-ADJUST` · `BV-DAMAGES`* (route bỏ `motLan`) ·
-`VS-GHI-SAU-COMMIT` (ghi mã ngoài giao dịch → X4/X5) · `VS-KHONG-SO-THAN` (X6) · `VS-KHONG-SO-NGUOI` (X7) · `BV-KHI-TRUNG` (X5 → 500) ·
+`VS-GHI-SAU-COMMIT` (ghi mã ngoài giao dịch → X4/X5) · `VS-KHONG-SO-THAN` (X6) · `VS-KHONG-SO-NGUOI` (X7 — vòng sửa 4 thay bằng `BV-SO-NGUOI` · `VS-KHAC-NGUOI-BO-SO-THAN`) · `BV-KHI-TRUNG` (X5 → 500) ·
 `VS-HAN-NGUONG` (`<` → `<=`, X10) · `VS-MAU-RONG` (`{8,64}` → `{1,64}`, X8) · `VS-LUU-LOI` (lưu mã cả khi lỗi → X9) · `VS-QUAY-MA-MOI` (Q2) ·
 `VS-QUAY-GIU-SAU-THANH-CONG` (Q3) · `VS-QUAY-LUU-PIN` (Q4) · `VS-QUAY-TU-GUI-LAI` (`thuLai: 'co_ma'` → Q5) · `BV-QUAY-GAN-MA` (Q1).
 
