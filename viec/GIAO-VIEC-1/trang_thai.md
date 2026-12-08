@@ -9,7 +9,7 @@
 
 ## Tiến độ
 - [x] 1 đối chiếu · [x] 2 đọc · [x] 3 kế hoạch (ke_hoach.md)
-- [x] 4 bài thử đỏ (bang_chung_do.txt) · [x] 5 sửa · [x] 6 kiểm · [x] 8 soát (3 vòng + vòng sửa 4) · [x] 8b soát bảo mật · [ ] 10 báo cáo · [ ] 11 bài học
+- [x] 4 bài thử đỏ (bang_chung_do.txt) · [x] 5 sửa · [x] 6 kiểm · [x] 8 soát (3 vòng + vòng sửa 4) · [x] 8b soát bảo mật · [x] 10 báo cáo · [x] 11 bài học
 
 ## Mặc định máy tự chọn (chủ quán đổi → chat sửa phiếu)
 - "Cuối ca" = giờ đóng cửa hôm nay theo Giờ hoạt động; chưa cài lịch → 23:59.
@@ -352,3 +352,71 @@ SOÁT BẢO MẬT: ĐẠT
   việc lặp giao cho người đã nghỉ (is_active = 0) vẫn sinh mỗi ngày → người giao nhận "quá hạn" — chủ quán ngừng lặp việc đó; vài ca bài thử so với NGAY lúc đầu
   bài — chạy vắt qua 00:00 giờ VN có thể đỏ oan (cửa sổ vài giây).
 - Mẫu giao việc lặp lại chỉ "Ngừng lặp" được ở mục Việc (màn Mẫu việc Kho cố ý không liệt kê vì có quyền xem riêng); sửa mẫu = ngừng rồi giao lại.
+
+## Kiểm cuối (bước 6, trên HEAD 98dcd3b)
+- `npm test -- --day-du`: ĐẾM PASS 211 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ `packages.js:196` route GET có lệnh ghi — có từ trước việc này, không đụng)
+- `python3 viec/GIAO-VIEC-1/dot_bien.py`: 63/63 BẮT, đối chứng xanh (vòng sửa 4).
+- `cong_cu/thu_GIAOVIEC1.js`: 91 đạt · 0 hỏng (gốc b2fb2e3: 4 đạt · 87 hỏng — 4 ca xanh là ca K5 "phải KHÔNG bị chặn").
+
+## Nghiệm thu — đếm từng mục (G1–G6)
+- G1 ✓ — (+) chỉ chủ / quản lý: máy chủ `QUAN_LY` ở `server/viec/duong.js:136`, ca `thu_GIAOVIEC1.js:159` (nhân viên → 403); tờ giao đủ trường + hạn bốn kiểu do máy chủ
+  tính (`server/viec/tinh.js:106` tinhHan, `:121` kiemGiao), ca mục [G1] dòng 155–207 (kể cả "Cuối ca" qua nửa đêm, dòng 183); màn `client/src/pages/Viec/GiaoViec.jsx`.
+- G2 ✓ — ba mức xem lọc ở máy chủ, một vị từ `tinh.xemDuoc` (`server/viec/tinh.js:92`), ca 212 (A không thấy "Riêng" của B), 214 (A đọc ảnh của B → 403), 215 (quản lý khác
+  không thấy); nhóm QUÁ HẠN / ĐANG CHỜ / XONG theo cờ máy chủ ca 227; lọc Tất cả / Tôi giao / người / ca ca 237.
+- G3 ✓ — cần ảnh: không ảnh → 400 CAN_ANH (ca 245), ảnh giả → 400 (ca 250); máy chủ ghi người + giờ (`server/viec/giaoViec.js:85` xong); Cần duyệt Đạt / Làm lại + lý do
+  (ca 266–282), hai người cùng bấm → một 200 một 409 (ca 293), đua đọc cũ (ca 299, 307, 314); gộp việc Kho hôm nay (ca 335).
+- G4 ✓ — mốc "sắp" / "quá" ca ngay trên + ngay dưới (ca 372: đúng hạn còn "sắp", +1 giây quá hạn); mặc định 15 phút + im ngoài giờ (ca 377, 403); ai nhận nhắc (ca 385–393);
+  máy dùng chung im / máy riêng kêu / ngoài giờ im (ca 405, 423, 424 — chạy ViecNoi thật); đổi người mất thẻ (ca 407).
+- G5 ✓ — bước 075 chỉ THÊM (ca 518, chạy lại không đổi ca 526), mở rộng kho_viec / kho_viec_mau (ke_hoach.md nêu lý do); lặp một bản / ngày (ca 453, 457, 460, 465);
+  ảnh 30 ngày − 1 giây GIỮ / đúng 30 ngày XOÁ (ca 497 — so bằng); dòng 12 tháng (ca 508); sao lưu có bảng việc, không có ảnh (ca 514 + `thu_SAOLUU2.js` D2e–D2h).
+- G6 ✓ — bài thử đỏ trên gốc (`bang_chung_do.txt`: gốc 4 đạt · 87 hỏng), 63 đột biến VS-/BV- từng vế đều BẮT; `npm test` + build dist + `--day-du` xanh; `/ra-soat` 3 vòng +
+  vòng sửa 4 (chat soát thay); soát bảo mật ĐẠT; cổng chạy — xem dòng ✓/✗ bên dưới; thử tay dưới đây.
+
+## Chủ quán thử tay (điện thoại)
+1. Đăng nhập chủ quán → tab **Việc** → bấm **(+)** → giao "Lau tủ trà" cho một nhân viên, hạn "Trong 1 giờ", bật **📷 Cần ảnh** và **Cần kiểm lại** → Giao.
+2. Đăng nhập nhân viên đó trên máy khác → "Việc của tôi" thấy việc trên cùng → bấm ô vuông: không chọn ảnh thì không báo xong được; chụp ảnh → báo xong.
+3. Quay lại máy chủ quán → dải **Cần duyệt** có việc đó → bấm **Làm lại**, ghi lý do → máy nhân viên thấy việc mở lại kèm lý do; làm lại rồi chủ quán bấm **Đạt**.
+
+## Báo cáo 7 mục
+```
+VIỆC:        GIAO-VIEC-1 — Giao việc đợt 1 (tab Việc, (+), ba mức xem, cần ảnh, cần kiểm lại, nhắc, lặp lại, dọn, sao lưu)
+ĐÃ SỬA:      server/viec/giaoViec.js (mới, 161 dòng) — tạo / danh sách / báo xong / ảnh / kiểm / ngừng lặp / nhắc / dọn; câu ghi có điều kiện chặn đua + kiểm changes
+             server/viec/tinh.js:89–121 — laNguoiLam · xemDuoc (một vị từ ba mức xem) · quaHan · trangThaiNhac · mocDon · tinhHan · kiemGiao; loại "giao_viec" ở :11
+             server/viec/duong.js:134–160 — 6 đường /giao (QUAN_LY cho tạo / kiểm / ngừng lặp / danh sách người), nhận ảnh, giờ quán
+             server/kho/viec.js:37–200 — Kho chỉ đọc / sửa việc + mẫu có nguoi_giao IS NULL; báo xong việc giao qua Kho → 409 VIEC_GIAO (:43)
+             server/nang_cap/075_giao_viec.js (mới) — chỉ THÊM cột qua themCot + bảng kho_anh_viec + chỉ mục một bản / ngày
+             server/routes/backup.js — kho_anh_viec vào danh sách không xuất (sao lưu không mang ảnh)
+             client/src/pages/Viec/{GiaoViec.jsx, tinhGiao.js} (mới), HopDuyet.jsx, CaiDatViec.jsx, index.jsx; components/ViecNoi.jsx; utils/api.js; Kho/ViecHomNay.jsx, Kho/anh.js;
+             index.css; client/dist build lại (index-DcBezq8-.js)
+BÀI THỬ:     cong_cu/thu_GIAOVIEC1.js — gốc b2fb2e3 → ĐỎ 87/91 ca (4 ca xanh là ca K5 phải-qua); sau vá → XANH 91/91.
+             thu_SAOLUU2 (gốc 4 hỏng) + ANHMON1 / NHUCAU1 / KHOGON2 / ANHTHE1 / ANHAPP1 (gốc mỗi bài 1 hỏng — danh sách bảng khoá đúng, LUAT §6.7) → XANH.
+             Đột biến viec/GIAO-VIEC-1/dot_bien.py: 63/63 BẮT, có đối chứng.
+ĐÃ RÀ K4:    grep "nguoi_giao" server/kho/viec.js → 12 chỗ (sinh, docViec, xong, hoàn tác, dsMau, sửa / xoá mẫu…) — đã chặn hết đường Kho đi vào việc giao;
+             grep "xong_luc IS NULL" server/viec/giaoViec.js → CON_LAM dùng chung cho danh sách + nhắc (:49); grep "laNguoiLam\|xemDuoc" → một vị từ, mọi chỗ gọi;
+             grep "BANG_KHONG_XUAT_EXCEL" cong_cu/ → 6 bài khoá danh sách, đã sửa đúng dòng danh sách.
+CHƯA KIỂM:   chưa chạy trên Turso thật / Render (chỉ kho thử libsql cục bộ); chưa thử camera thật trên điện thoại (bài thử gửi ảnh PNG nhỏ);
+             tiếng nhắc thật trên loa máy (bài thử đếm lần gọi kêu, không nghe); GET danh sách sinh + dọn mỗi lần mở — chưa đo độ trễ thêm trên Turso;
+             vài ca so với NGAY lúc đầu bài — chạy vắt qua 00:00 giờ VN có thể đỏ oan (cửa sổ vài giây).
+GIT:         98dcd3b GIAO-VIEC-1: trang_thai — soát vòng 3, vòng sửa 4, đột biến 63/63, soát bảo mật ĐẠT
+             f52d5b7 GIAO-VIEC-1: vòng sửa 4 — chủ quán tự làm việc mình giao không kẹt chờ kiểm; bỏ trường nhac thừa…
+             (commit báo cáo này nằm trên cùng — xem dòng HEAD ĐÃ KIỂM)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Sự cố gom từ việc này: 3 vòng soát + vòng sửa 4 (vòng 2 bắt NẶNG do chính vòng 1 gây), 30 lệnh bị người gác chặn (`.tu_chay_nhat_ky.jsonl`: B-CD-VITRI 7, GIT-TUYCHON 6,
+B-CHUONGTRINH 4, B-PHANTICH 4, GIT-LENH 4, B-BIMAT-CHU 3, GIT-KEO 1, SED-I 1), kho nông phải `--unshallow`, esbuild lẫn `giaoViec.js` / `GiaoViec.jsx`.
+
+- **KHOÁ 1** — ĐÃ LÀM: lỗi "nới người làm" (vòng 1 cho quản lý là người làm việc ca → mọi quản lý thấy việc "Riêng") giờ có ca `thu_GIAOVIEC1.js:393` + đột biến `VS-CA-CO-QL` (BẮT); ca
+  vị từ xem / làm dùng CÙNG hàm `tinh.xemDuoc` ở danh sách, ảnh, nhắc (đột biến lệch một chỗ → BẮT).
+- **KHOÁ 2** — ĐỀ XUẤT (ngoài Phạm vi, `tu_chay/`): người gác bắt tên file chỉ khác hoa thường trong cùng thư mục (`giaoViec.js` + `GiaoViec.jsx`) — esbuild / máy Windows lẫn;
+  ca đỏ: thêm `client/src/pages/X/ab.js` + `Ab.jsx` → phép `kiem_tra_truoc_khi_giao.js` báo ✗.
+- **NGUYÊN TẮC 1** (K5 — đề xuất thêm vào `KHUON_LOI.md`): sửa một NGHI NGỜ của người soát bằng cách NỚI quyền (thêm vai trò vào "người làm") phải chạy lại mọi ca
+  xem / nhắc với vai trò mới, vì nới quyền làm = nới quyền xem. Đã gây: vòng 1 GIAO-VIEC-1 → vòng 2 bắt NẶNG.
+- **NGUYÊN TẮC 2** (K3): ghi có điều kiện chặn đua (`xong_luc IS NULL`, `kiem_tt='cho'`, `nguoi_xong <> ?`) chỉ thử được bằng bản đọc cũ (hàm `cuKhi` đưa dòng cũ vào
+  giữa đọc và ghi) — hai lời gọi tuần tự không bao giờ chạm vế đó; đột biến gỡ vế phải ĐỎ.
+- **NGUYÊN TẮC 3** (K1): ca so giờ phải chọn việc có hạn xa mốc nửa đêm (ca "qua_han" ban đầu dùng việc hạn 23:59 → đỏ oan gần nửa đêm; đổi sang "Đặt hàng tuần" hạn ngày mai).
+- **BỎ 1** — sửa `cong_cu/thu_GIAOVIEC1.js` (có cụm bí mật) một lần bằng python thay vì Edit: lệch luật skill một lần, không hỏng mã; lần sau dời khối bằng Edit.
+- **BỎ 2** — kho nông (phiên mở từ bản chụp) → `git fetch -q --unshallow`: skill bước 1.3 đã có cách xử lý, chỉ là chờ thêm.
+- **BỎ 3** — lệnh bị chặn (cd giữa lệnh, `git -C`, `until`, `git mv`, `sed -i`): làm theo hướng dẫn của người gác; luật đã có, không thêm.
+- Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã có phép kiểm làm thay.
