@@ -16,7 +16,9 @@
 - Việc lặp lại bỏ lỡ hôm qua không kéo sang hôm nay (chỉ bản hôm nay hiện) — trừ bản bị "Làm lại" (hiện tới khi làm xong); việc giao một lần chưa xong thì hiện
   tới khi xong (tối đa 12 tháng — dòng giao cũ hơn bị dọn theo ngày giao).
 - "Cuối ca" của việc LẶP khi quán đóng qua nửa đêm → giờ hạn hằng ngày 23:59 (việc một lần vẫn hạn đúng giờ đóng hôm sau).
-- Việc giao Ca sáng / Ca tối: nhân viên VÀ quản lý đứng ca là người làm (cùng Kho — quản lý làm mọi việc); chưa chọn ca → người làm của cả hai ca.
+- Việc giao Ca sáng / Ca tối: người làm là NHÂN VIÊN (chưa chọn ca → cả hai ca). Quản lý KHÔNG là người làm việc ca (màn không cho quản lý chọn ca) — vòng 1
+  đã đổi rồi vòng soát 2 bắt là nới quyền xem "Riêng" cho mọi quản lý → trả về như kế hoạch; chủ quán muốn khác thì chốt (xem Phát hiện).
+- "Cuối ca" của việc LẶP = giờ đóng của NGÀY TẠO, cố định mỗi ngày (lịch đóng khác theo thứ → chọn "Trước HH:MM").
 
 ## Chỗ vá → đột biến (viec/GIAO-VIEC-1/dot_bien.py — cổng A17 / A18)
 | Chỗ vá | Đột biến |
@@ -60,7 +62,12 @@
 | ảnh việc không vào sao lưu Excel | BV-SAO-LUU-ANH |
 | vòng sửa 1: nhóm quá hạn theo cờ máy chủ (nhomViec) | VS-NHOM-TU-TINH |
 | vòng sửa 1: danh sách trả cờ qua_han | BV-CO-QUA-HAN |
-| vòng sửa 1: quản lý đứng ca là người làm (laNguoiLam) | VS-CA-CHI-NV |
+| vòng sửa 2: việc ca — chỉ nhân viên là người làm (trả lại vòng 1) | VS-CA-CO-QL |
+| vòng sửa 2: mức xem "Cả quán" (vế ai_xem = tat_ca của xemDuoc) | VS-XEM-TAT-CA-BO |
+| vòng sửa 2: ViecNoi — ngoài giờ không kêu (chỗ nối) | BV-NOI-IM |
+| vòng sửa 2: CON_LAM vế việc một lần | VS-CONLAM-MOT-LAN |
+| vòng sửa 2: docHien vế đang chờ kiểm | BV-DOCHIEN-CHO |
+| vòng sửa 2: nhịp tóm tắt sinh bản lặp (moiNgay) | BV-MOINGAY-BO |
 | vòng sửa 1: báo xong lần hai — kiểm trước câu ghi (lời nói ai xong) | BV-XONG-DUA-KIEM |
 | vòng sửa 1: câu ghi xong khoá xong_luc IS NULL (đọc cũ) | BV-XONG-DUA-GHI |
 | vòng sửa 1: tự duyệt — kiểm trước | BV-TU-DUYET-KIEM |
@@ -81,7 +88,7 @@ VS-XONG-NGUOI-XEM, BV-ANH-THAT, BV-XONG-DUA-KIEM, BV-XONG-DUA-GHI, BV-KIEM-CHO, 
 BV-LAM-LAI-LY-DO, VS-LAM-LAI-GIU-ANH, BV-KHO-XONG-LACH,
 BV-KHO-MO-LAI, BV-KHO-MAU-LO, BV-KHO-MAU-SUA, BV-KHO-DOC-VIEC, BV-KHO-SINH-CHAN, VS-QUA-HAN-BANG, BV-NHAC-PHUT, VS-NHAC-MAC-DINH, VS-NHAC-NGUOI-KHAC,
 VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON, VS-DON-DONG-BANG, BV-DON-DONG-KHO, BV-SAO-LUU-ANH,
-VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CHI-NV, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
+VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CO-QL, VS-XEM-TAT-CA-BO, BV-NOI-IM, VS-CONLAM-MOT-LAN, BV-DOCHIEN-CHO, BV-MOINGAY-BO, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
 BV-NOI-NHAC-NGUOI, BV-DAI-NHAC, VS-CUOI-CA-QUA-DEM, BV-NGUNG-LAP-QUYEN, VS-NGUNG-LAP-CON
 
 Kết quả `python3 viec/GIAO-VIEC-1/dot_bien.py` (sau vòng sửa 1, HEAD 5884b69): ĐỐI CHỨNG xanh — 85 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 54/54 bị bắt.
@@ -152,6 +159,61 @@ BÀI HỌC:
 - KHOÁ: ca "route giao gọi trên id việc Kho → 404" (khoá docMot) + ca ngừng lặp (QL khác 403, người giao 200); dot_bien.py tách mỗi vế một đột biến (XONG-DUA câu ghi riêng, TU-DUYET từng vế, xoaMau riêng); ca "Cuối ca" lặp với giờ đóng 00:00 / 00:30; ca "Làm lại bản lặp ngày trước vẫn hiện cho người làm"; bài khoá nhánh nối trong ViecNoi.
 - NGUYÊN TẮC (KHUON_LOI): K3 hạn / giờ qua nửa đêm phải có ca mốc 00:00 và sau 00:00 — HH:mm cắt từ giờ đầy đủ mất phần ngày; K4 thêm đường "mở lại / trả về" thì rà lại vị từ "còn hiện" của danh sách; K3 đường song song khoá CẢ HAI chiều (Kho→Giao và Giao→Kho).
 
+## Soát độc lập (/ra-soat) — vòng 2 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
+KHÔNG ĐẠT
+
+Tóm tắt: các lỗi vòng 1 đã được sửa thật. Ca đọc cũ / đua, ViecNoi dựng thật, Làm lại bản lặp cũ, ngừng lặp, Cuối ca qua nửa đêm và chiều ngược docMot đều có bài bắt; mình đã đọc từng ca. Mình không tìm ra đường nào cho nhân viên A đọc được việc hay ảnh "Riêng người làm" của nhân viên B. Nhưng bản sửa "quản lý đứng ca" lại đổi quyền xem theo hướng rộng hơn lời ghi: mọi quản lý giờ đều là "người làm" của mọi việc Ca sáng / Ca tối. Ngoài ra còn 4 vế đúng mà chưa có bài khoá (đột biến tay SỐNG) và vài câu K1 lệch code.
+
+LỖI TÌM ĐƯỢC:
+1. server/viec/tinh.js:89-90 (laNguoiLam thêm `vaiTro === 'manager'`) + client/src/pages/Kho/ViecHomNay.jsx:45 (`canChonCa = … && !quanLy`) + client/src/pages/Viec/tinhGiao.js:34-35 (thamCa đọc khoá ca chung của máy) — **NẶNG (quyền xem / lộ thông tin, quyết thay chủ quán)**. Khuôn K5 + K1 + K3.
+   - Quản lý KHÔNG BAO GIỜ chọn ca (màn ca chỉ cho nhân viên), nên `ca` của quản lý luôn là null. Thành ra "quản lý đứng ca" trong code thật là **mọi quản lý, cả hai ca**.
+   - Đã chạy thật (/tmp/claude-0/s/734231497878/scratchpad/kiem_ql.js): việc giao "Ca sáng" mức "Riêng người làm", quản lý ql2 không phải người giao, không chọn ca → laNguoiLam=true, xemDuoc=true, lúc 09:50 với hạn 10:00 nhận nhắc 'sap'. Việc "Ca tối" mức "Riêng" cũng xemDuoc=true.
+   - Hậu quả 1: mức "Riêng người làm" của mọi việc ca thành ra giống "+ Quản lý". Mọi quản lý đọc được việc và ảnh (docAnh, giaoViec.js:106 dùng xemDuoc).
+   - Hậu quả 2: mọi quản lý nhận nhắc "sắp hạn" và "quá hạn" của mọi việc ca, với vai 'lam'. Có tiếng trên điện thoại riêng (giaoViec.js:147-148). Trái Đề xuất A của phiếu (phieu.md:25: quá hạn chỉ báo người giao + chủ quán).
+   - Hậu quả 3: quản lý đăng nhập ở máy quầy mà nhân viên đã chọn ca thì thừa hưởng ca đó và mất vai người làm của ca kia. Cùng một người, kết quả khác nhau theo máy.
+   - Ca [K5] ở thu_GIAOVIEC1.js:231-232 gửi `ca=sang` cho quản lý, điều mà màn thật không bao giờ gửi. Tên ca nói "đứng ca", còn code là "mọi quản lý" (K3: tên một đằng, máy kiểm một nẻo).
+   - Không có ca nào cho "Riêng + Ca sáng" với quản lý không phải người giao. Ca G2:215 chỉ thử giao một người.
+   - Vòng 1 chỉ ghi chỗ này là NGHI NGỜ "có thể chặn nhầm". Máy tự quyết, đổi luôn quyền xem.
+   - Đề xuất: trả laNguoiLam về chỉ nhân viên (bỏ đổi của vòng 1), rồi ghi "## Câu hỏi" cho chủ quán: quản lý có là người làm việc ca không, và nếu có thì có được xem mức "Riêng" không.
+2. server/viec/tinh.js:92-93 vế `|| v.ai_xem === 'tat_ca'` — mức xem thứ ba "Cả quán" không có bài khoá. **NHẸ.** K3.
+   - Đột biến tay S-XEM-TAT-CA (xoá vế): SỐNG, bài xanh trọn.
+   - Lý do: mọi ca "Cả quán" (thu_GIAOVIEC1.js:171, 174, 292) đều giao `tat_ca`, nên ai cũng là người làm qua laNguoiLam. Chưa có ca "giao một người + ai_xem tat_ca → người khác thấy".
+   - Phiếu G2 và G6 đòi "ba mức xem".
+3. client/src/components/ViecNoi.jsx:43 cổng `if (!t.im?.giao_viec)` — "ngoài giờ im lặng" ở chỗ nối chưa có bài khoá. **NHẸ.** K3, bổ sung 11.11 (khoá chỗ nối, không chỉ hàm thuần).
+   - Đột biến S-NOI-IM-BO (`if (true)`): SỐNG.
+   - Bài ViecNoi (thu_GIAOVIEC1.js:394) chỉ chạy với `im:{giao_viec:false}`.
+4. server/viec/giaoViec.js:49 vị từ CON_LAM vế `mau_id IS NULL` — "việc giao một lần chưa xong hiện tới khi xong" (trang_thai.md:16-17) chưa có bài khoá. **NHẸ.** K3.
+   - Đột biến S-CONLAM-MOT-LAN: SỐNG.
+   - Hậu quả nếu mất vế: việc "Chọn ngày" hạn ngày mai biến mất đúng ngày hạn. Mọi việc một lần trong bài đều có ngày = hôm nay.
+   - Hai vế khác cũng SỐNG khi đột biến:
+     - docHien vế `kiem_tt = 'cho'` (giaoViec.js:52): S-DOCHIEN-CHO.
+     - tomTat gọi `moiNgay` (giaoViec.js:156; không sinh bản lặp thì không có nhắc nếu không ai mở tab Việc): S-MOINGAY-BO.
+5. server/viec/tinh.js:111 + giaoViec.js:28-29 — "Cuối ca" của việc LẶP đóng cứng giờ đóng của NGÀY TẠO, không theo lịch từng thứ. **NHẸ.** K4.
+   - Ví dụ: T2–T6 đóng 22:00, T7 đóng 23:00 → bản T7 quá hạn từ 22:01 khi quán còn mở.
+   - Đây là vế thứ hai của LỖI 1 vòng 1 ("Ngoài ra …"). Vòng sửa chỉ xử lý vế qua nửa đêm. Vế này không sửa, cũng không ghi ở "Mặc định máy tự chọn" hay "Phát hiện" (trang_thai.md:14-19, 157-171).
+6. K1 — chú thích và hồ sơ lệch code. **NHẸ.**
+   - tinh.js:87-88 ghi "nhân viên + quản lý đứng ca (cùng Kho viecHienCho…)". Sai hai chỗ: quản lý không đứng ca nào (xem lỗi 1). Kho với 2 ca mà chưa chọn ca thì nhân viên KHÔNG thấy việc ca (kho/tinh.js:240), còn giao việc thì thấy cả hai.
+   - trang_thai.md:19 "quản lý đứng ca" — sai cùng lý do.
+   - ke_hoach.md:41 còn "sang/toi → nhân viên" (cũ sau vòng 1).
+   - bang_chung_do.txt:17 ghi "5 ca mới xanh trên 7c1d24f". Thực tế 6: còn "G2 danh sách máy chủ có cờ qua_han" (thu_GIAOVIEC1.js:230 — có sẵn qua choMan trên 7c1d24f).
+
+NGHI NGỜ:
+- thu_GIAOVIEC1.js:166 và :230 dùng hạn theo giờ thật (23:58, 23:59 hôm nay). Ca :230 `qua_han === false` sẽ ĐỎ oan nếu chạy trong 23:59:01–23:59:59 giờ VN. Bài chạy qua nửa đêm thì NGAY lệch. Ca thời gian phụ thuộc đồng hồ (K3).
+- ViecNoi.jsx:51: tiếng "việc chờ kiểm" của người giao bị tắt trên máy dùng chung. Phiếu A (phieu.md:24) nói tiếng máy quầy "giữ cho đơn App / Cần duyệt như hôm nay". Kiểm việc là loại mới nên có thể chấp nhận, nhưng chưa có câu chốt.
+- GiaoViec.jsx:117-119: nhân viên chọn ca ở ViecHomNay (cùng màn, bên dưới) thì danh sách giao việc phía trên không tải lại theo ca mới. Phải mở lại màn mới đúng.
+- Khoá ca theo MÁY, không theo người (tinhGiao.js:32): người sau ở máy quầy thừa hưởng ca người trước, nay ảnh hưởng cả nhắc. Đã ghi Phát hiện, chờ chủ quán.
+- Đua thật trên Turso: trongGiaoDich có xếp hàng hay không thì chưa đo được. Bài đua dùng bản đọc cũ tất định, đúng cách.
+
+Đã kiểm, không thấy lỗi: quyền xem mọi đường đọc / ghi (GET /viec/giao, ảnh, nhắc, hộp Cần duyệt; đường Kho lọc `nguoi_giao IS NULL` ở kho/viec.js:38, 41, 91, 103, 160, 183, 200; sao lưu chỉ chủ quán; `?ca=` chỉ thu hẹp); tên + giờ xong do máy chủ ghi; không trường tiền; mọi sửa vòng 1 có ca đỏ trên 7c1d24f hoặc đột biến bắt; P1 khớp (5884b69 kèm build dist).
+
+NGHIỆM THU: 3/6 mục có đủ bằng chứng · thiếu: G2 một phần (mức "Cả quán", quyền "Riêng" việc ca bị nới), G4 một phần (ngoài giờ ở chỗ nối ViecNoi; ai nhận nhắc việc ca lệch phiếu A), G6 (thiếu khoá lỗi 2, 3, 4; npm test / --day-du / cổng / thao tác thử tay ghi SAU bước soát).
+
+CHƯA SOÁT ĐƯỢC: kết quả npm test, --day-du, cong.js chay; đua thật trên Turso; camera, tiếng, localStorage trên điện thoại thật; giờ hoạt động thật (lịch từng thứ — lỗi 5); origin/main còn trống số bước 075 không.
+
+BÀI HỌC:
+- KHOÁ: ca "quản lý KHÔNG chọn ca (ca null) + việc Ca sáng mức Riêng → không thấy, không nhắc"; ca "giao một người + ai_xem tat_ca → người khác thấy"; ca ViecNoi với im=true → không kêu; ca việc một lần ngày khác vẫn hiện; ca docHien việc xong hôm qua đang chờ kiểm; ca tom-tat sinh bản lặp khi không ai mở danh sách.
+- NGUYÊN TẮC (KHUON_LOI): K5/K1 trước khi sửa vị từ theo một thuộc tính phiên (ca, máy), grep màn xem vai trò đó CÓ đặt được thuộc tính ấy không — ca thử phải gửi đúng thứ màn thật gửi; K4 mở rộng "người làm" là mở rộng cả "người xem" và "người được nhắc" (một vị từ gọi ở 4 chỗ); LUAT §8.3 NGHI NGỜ của người soát về quyền xem là câu hỏi cho chủ quán, máy không tự quyết; K3 vị từ nhiều vế (CON_LAM, xemDuoc) mỗi vế một đột biến.
+
 ## Câu hỏi
 
 ## Phát hiện
@@ -160,7 +222,9 @@ BÀI HỌC:
 - Vòng sửa 1 — NGHI NGỜ của soát đã xử lý / để lại:
   - ?ca= chưa chọn → nhân viên là người làm của cả hai ca (khác Kho: hai ca + chưa chọn → không thấy việc ca). Giữ theo kế hoạch (bỏ sót việc nguy hơn thấy thừa);
     ca lưu theo MÁY (khoá chung với Kho) — người sau ở máy quầy thừa hưởng ca người trước: lỗi có sẵn của Kho, ghi lại cho chủ quán xem.
-  - Quản lý đứng ca: ĐÃ SỬA (là người làm việc ca, như Kho).
+  - Quản lý đứng ca: vòng 1 đã đổi (quản lý là người làm việc ca) → vòng soát 2 bắt: quản lý không chọn được ca nên thành MỌI quản lý thấy việc ca mức
+    "Riêng" + nhận nhắc → vòng 2 TRẢ VỀ như kế hoạch (chỉ nhân viên). Đề xuất cho chủ quán (không chặn việc): nếu quản lý cũng đứng ca thì cho quản lý chọn ca
+    như nhân viên rồi mới tính là người làm — làm ở đợt 2.
   - Việc một lần chưa xong quá 12 tháng bị dọn theo ngày giao: giữ (phiếu "dòng 12 tháng"); "Chọn ngày" không có trần ngày — để chủ quán quyết nếu cần.
   - "Trước HH:MM" đã qua trong ngày / bản lặp sinh sau giờ hạn → quá hạn ngay: đúng nghĩa hạn, không đổi.
   - Nhóm "XONG" ở màn gồm cả việc xong hôm trước đang chờ kiểm (tiêu đề nhóm ghi "XONG HÔM NAY") — nhãn lệch nhẹ, không đổi.
@@ -168,4 +232,6 @@ BÀI HỌC:
   - laNguoiKiem để ở giaoViec.js (chỉ file đó dùng), tên aiXem(req) ở duong.js: giữ (đổi tên không thêm đúng).
   - "Cuối ca" lặp tạo khi đang trong ca qua nửa đêm (vd 00:10, đóng 00:30 cùng ngày) → giờ hạn 00:30 mỗi ngày (quá hạn từ sáng) — hiếm; muốn chặn thì
     cần giờ MỞ của ca, để đợt 2.
+- Vòng sửa 2 — NGHI NGỜ còn lại: tiếng "việc chờ kiểm" của người giao cũng im ở máy dùng chung (loại mới, cùng cờ với nhắc); nhân viên đổi ca ở khối Kho bên
+  dưới thì danh sách giao việc bên trên chỉ đổi theo ca khi mở lại màn (hoặc nhịp tóm tắt 20 giây cho nhắc) — nhẹ, để đợt 2.
 - Mẫu giao việc lặp lại chỉ "Ngừng lặp" được ở mục Việc (màn Mẫu việc Kho cố ý không liệt kê vì có quyền xem riêng); sửa mẫu = ngừng rồi giao lại.

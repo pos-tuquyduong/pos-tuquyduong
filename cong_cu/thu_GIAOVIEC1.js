@@ -226,10 +226,12 @@ async function main() {
     const n = C.nhomViec ? C.nhomViec(mau) : {};
     k('G2 nhóm QUÁ HẠN (cờ máy chủ) · ĐANG CHỜ LÀM (mới trên cùng) · XONG', JSON.stringify((n.qua || []).map((v) => v.id)) === '[1]' && JSON.stringify((n.cho || []).map((v) => v.id)) === '[4,2]'
       && JSON.stringify((n.xong || []).map((v) => v.id)) === '[3]', JSON.stringify(n));
-    const qBan = (await ds(TK.chu)).find((v) => v.ten === 'Lau quầy sáng');
+    const qBan = (await ds(TK.chu)).find((v) => v.ten === 'Đặt hàng tuần');   // hạn NGÀY MAI 10:00 — không phụ thuộc giờ chạy bài (vòng soát 2)
     k('G2 danh sách máy chủ có cờ qua_han (màn dùng cờ này)', qBan?.qua_han === false && (await ds(TK.chu)).every((v) => typeof v.qua_han === 'boolean'), JSON.stringify(qBan?.qua_han));
-    const qlCa = await ds(TK.ql2, 'sang');
-    k('[K5] G2 quản lý đứng ca là người làm việc Ca sáng (như Kho — quản lý làm mọi việc)', qlCa.find((v) => v.ten === 'Lau quầy sáng')?.la_nguoi_lam === true);
+    // vòng soát 2 — mức "Cả quán" với việc giao MỘT người: người khác (không phải người làm) vẫn thấy
+    const ket = await tao({ ten: 'Đếm két', giao: 'nguoi', nguoi_nhan: 'nva_gv', ai_xem: 'tat_ca' });
+    k('G2 "Cả quán" + giao một người: nhân viên khác và quản lý khác thấy (không là người làm)', la(ket, 200) && coTen(await ds(TK.nvB), 'Đếm két') && coTen(await ds(TK.ql2), 'Đếm két')
+      && (await ds(TK.nvB)).find((v) => v.ten === 'Đếm két')?.la_nguoi_lam === false, moTa(ket));
     const loc = [{ id: 1, nguoi_giao: 'ql1', nguoi_nhan: 'a', giao: 'nv' }, { id: 2, nguoi_giao: 'chu', nguoi_nhan: null, giao: 'sang' }, { id: 3, nguoi_giao: 'ql1', nguoi_nhan: 'b', giao: 'nv' }];
     const ids = (x) => (C.locViec ? C.locViec(loc, x, 'ql1') : []).map((v) => v.id).join(',');
     k('G2 lọc Tất cả / Tôi giao / theo người / theo ca', ids({ kieu: 'tat_ca' }) === '1,2,3' && ids({ kieu: 'toi_giao' }) === '1,3' && ids({ kieu: 'nguoi', gia_tri: 'b' }) === '3'
@@ -310,6 +312,14 @@ async function main() {
     const cuLap = Number((await db.run(`INSERT INTO kho_viec (ngay, mau_id, ten, giao, loai, thu_tu, tao_luc, nguoi_giao, nguoi_nhan, ai_xem, can_kiem, han_luc, nguoi_xong, xong_luc, kiem_tt)
       VALUES (?, ?, 'Lặp hôm qua', 'nv', 'thuong', 0, ?, 'ql1_gv', 'nvb_gv', 'rieng', 1, ?, 'nvb_gv', ?, 'cho')`, [homQua, mauDo, homQua + 'T08:00:00', homQua + 'T21:00:00', homQua + 'T20:00:00'])
       .catch(() => ({ lastInsertRowid: 0 }))).lastInsertRowid);
+    // vòng soát 2 — từng vế của vị từ "còn hiện": việc MỘT LẦN giao hôm qua chưa xong vẫn hiện; việc xong hôm qua đang CHỜ KIỂM vẫn hiện
+    const chenCu = (ten, xongLuc, kiemTt) => db.run(`INSERT INTO kho_viec (ngay, ten, giao, loai, thu_tu, tao_luc, nguoi_giao, nguoi_nhan, ai_xem, can_kiem, nguoi_xong, xong_luc, kiem_tt)
+      VALUES (?, ?, 'nv', 'thuong', 0, ?, 'ql1_gv', 'nvb_gv', 'rieng', 1, ?, ?, ?)`, [homQua, ten, homQua + 'T08:00:00', xongLuc ? 'nvb_gv' : null, xongLuc, kiemTt]).catch(() => null);
+    await chenCu('Một lần hôm qua', null, null);
+    await chenCu('Chờ kiểm từ hôm qua', homQua + 'T20:00:00', 'cho');
+    const [cuB, cuChu] = [await ds(TK.nvB), await ds(TK.chu)];
+    k('G3 việc MỘT LẦN giao hôm qua chưa xong vẫn hiện cho người làm; việc xong hôm qua đang chờ kiểm vẫn hiện cho chủ quán', coTen(cuB, 'Một lần hôm qua')
+      && coTen(cuChu, 'Chờ kiểm từ hôm qua') && cuChu.find((v) => v.ten === 'Chờ kiểm từ hôm qua')?.duoc_kiem === true, `${coTen(cuB, 'Một lần hôm qua')}/${coTen(cuChu, 'Chờ kiểm từ hôm qua')}`);
     const laiCu = await kiem(cuLap, { dat: false, ly_do: 'làm lại cho kỹ' }, TK.ql1);
     const voiB = (await ds(TK.nvB)).find((v) => v.id === cuLap);
     k('G3 Làm lại bản lặp HÔM QUA → người làm vẫn thấy (kèm lý do) và được nhắc quá hạn', la(laiCu, 200) && voiB?.ly_do_lam_lai === 'làm lại cho kỹ'
@@ -369,6 +379,13 @@ async function main() {
     k('G4 quá hạn báo người giao + chủ quán (không báo họ "sắp hạn" của người khác)', q1.includes('Quá hạn của B:qua') && c.includes('Quá hạn của B:qua')
       && !q1.includes('Sắp hạn của B:sap') && !c.includes('Sắp hạn của B:sap'), q1.join(', ') + ' | ' + c.join(', '));
     k('G4 người khác (nhân viên A, quản lý không phải người giao) KHÔNG nhận nhắc việc riêng của B', b.length >= 2 && !a.some((x) => /của B/.test(x)) && !q2.some((x) => /của B/.test(x)), a.join(', ') + ' | ' + q2.join(', '));
+    // vòng soát 2 — việc Ca sáng mức "Riêng người làm": quản lý không phải người giao (màn KHÔNG cho quản lý chọn ca → gửi không ca, đúng như màn thật)
+    await db.run(`INSERT INTO kho_viec (ngay, ten, giao, loai, thu_tu, tao_luc, nguoi_giao, ai_xem, han_luc) VALUES (?, 'Riêng ca sáng', 'sang', 'thuong', 0, ?, 'ql1_gv', 'rieng', ?)`,
+      [NGAY, L, congGiay(L, 600)]).catch(() => null);
+    const [ql2Ds, nvADs, ql2Nh, nvANh] = [await ds(TK.ql2), await ds(TK.nvA), await nh(TK.ql2), await nh(TK.nvA)];
+    k('G4 việc Ca sáng "Riêng": quản lý không phải người giao (không ca) KHÔNG thấy, KHÔNG nhận nhắc; nhân viên (chưa chọn ca) thấy + nhận "sắp hạn"',
+      !coTen(ql2Ds, 'Riêng ca sáng') && !ql2Nh.includes('Riêng ca sáng:sap') && coTen(nvADs, 'Riêng ca sáng') && nvANh.includes('Riêng ca sáng:sap'),
+      `${coTen(ql2Ds, 'Riêng ca sáng')} · ${ql2Nh.join(', ')} · ${nvANh.join(', ')}`);
     const luuCd = await goi('PUT', '/pos/viec/cai-dat', { cai_dat: { giao_viec: { het_han_phut: 5 } }, pin: PIN }, TK.chu);
     const b5 = await nh(TK.nvB);
     k('G4 chủ quán đổi nhắc 5 phút (PIN) → việc còn 10 phút KHÔNG còn "sắp"', la(luuCd, 200) && !b5.includes('Sắp hạn của B:sap') && b5.includes('Quá hạn của B:qua'), moTa(luuCd) + ' ' + b5.join(', '));
@@ -388,15 +405,17 @@ async function main() {
     globalThis.localStorage = { getItem: (x) => (bo.has(x) ? bo.get(x) : null), setItem: (x, y) => bo.set(x, String(y)), removeItem: (x) => bo.delete(x) };
     const VN = await dungViecNoi();
     const nhacMot = [{ id: 7, ten: 'Lau kính', muc: 'sap', han_luc: '2026-12-08T10:00:00' }];
-    const mot = async (mayChung) => {   // máy đã từng hỏi (tập "đã thấy" rỗng) → nhắc mới
+    const mot = async (mayChung, im = false) => {   // máy đã từng hỏi (tập "đã thấy" rỗng) → nhắc mới
       bo.clear(); bo.set('viec_nhac_da_thay:nvb_gv', '[]');
       if (mayChung) bo.set(C.KHOA_MAY_CHUNG || 'x', '1');
-      Object.assign(globalThis.__GV || {}, { keu: [], tom: { so: 0, nhac: nhacMot, im: { giao_viec: false }, am: { giao_viec: 'viec_moi' } } });
+      Object.assign(globalThis.__GV || {}, { keu: [], tom: { so: 0, nhac: nhacMot, im: { giao_viec: im }, am: { giao_viec: 'viec_moi' } } });
       const ve = VN.chay ? await VN.chay('nvb_gv') : () => ({});
       return { keu: (globalThis.__GV?.keu || []).length, cua: ve('nvb_gv'), khac: ve('nva_gv') };
     };
-    const [chung, rieng] = [await mot(true), await mot(false)];
+    const [chung, rieng, ngoaiGio] = [await mot(true), await mot(false), await mot(false, true)];
     k('G4 ViecNoi thật: máy dùng chung có nhắc mới → KHÔNG kêu; máy riêng → kêu đúng một lần', !!VN.chay && chung.keu === 0 && rieng.keu === 1, `chung ${chung.keu} · riêng ${rieng.keu}`);
+    k('G4 ViecNoi thật: ngoài giờ (im) máy riêng có nhắc mới → KHÔNG kêu, thẻ vẫn vẽ', !!VN.chay && rieng.keu === 1 && ngoaiGio.keu === 0 && (ngoaiGio.cua.nhac || []).length === 1,
+      `ngoài giờ ${ngoaiGio.keu}`);
     k('G4 ViecNoi thật: thẻ nhắc của nvb vẽ cho nvb (đếm vào số), đổi sang nva → KHÔNG còn thẻ', (rieng.cua.nhac || []).length === 1 && rieng.cua.so === 1
       && (rieng.khac.nhac || ['X']).length === 0 && rieng.khac.so === 0, JSON.stringify([rieng.cua.so, rieng.khac.so]));
     const dai = (nh) => (VN.DaiViec ? VN.DaiViec({ viec: { moi: 0, deBiet: [], nhac: nh, xemMoi() {}, anDeBiet() {} } }) : 'X');
@@ -421,6 +440,11 @@ async function main() {
     const mai = congGiay(NGAY + 'T08:00:00', 86400);
     if (G.sinh) await G.sinh(db, mai);
     k('G5 ngày mai → sinh bản mới của ngày mai (mỗi ngày một bản)', Number((await db.queryOne('SELECT COUNT(*) AS n FROM kho_viec WHERE ten = ? AND ngay = ?', ['Lặp hằng ngày', mai.slice(0, 10)]).catch(() => ({ n: -1 }))).n) === 1);
+    // vòng soát 2 — nhịp tóm tắt (mọi máy, 20 giây) tự sinh bản lặp của ngày mới, dù không ai mở danh sách giao việc
+    const ngay8 = congGiay(NGAY + 'T08:00:00', 8 * 86400);
+    if (G.tomTat) await G.tomTat(db, { nguoi: chu.username, vaiTro: 'owner', ca: null }, ngay8);
+    const sinhTT = Number((await db.queryOne('SELECT COUNT(*) AS n FROM kho_viec WHERE ten = ? AND ngay = ?', ['Lặp thứ khác', ngay8.slice(0, 10)]).catch(() => ({ n: -1 }))).n);
+    k('G5 tóm tắt (nhịp hỏi) ngày mới → sinh bản lặp hôm đó (không cần mở danh sách)', sinhTT === 1, String(sinhTT));
     // sinh giao trước khi ai mở Kho một ngày mới → việc Kho của ngày đó vẫn sinh
     const ngayMoi = congGiay(NGAY + 'T08:00:00', 3 * 86400);
     if (G.sinh) await G.sinh(db, ngayMoi);
