@@ -56,9 +56,9 @@ async function main() {
     [require(path.join(GOC, 'node_modules', 'bcryptjs')).hashSync(PIN, 4)]);
 
   // ── Móc kho: che câu tra mã (giả kho không xếp hàng giao dịch) ──
-  const M = { anMa: 0 };
+  const M = { anMa: 0, ghiSo: 0 };   // ghiSo: số câu INSERT sổ ví đã chạy (kể cả bị rollback)
   const traSql = (st) => (typeof st === 'string' ? st : st.sql);
-  const che = (st) => { if (M.anMa > 0 && /FROM pos_chong_trung WHERE ma = \?/.test(traSql(st))) { M.anMa--; return { sql: traSql(st), args: ['__ct1_khong_co__'] }; } return st; };
+  const che = (st) => { if (/INSERT INTO pos_balance_transactions/.test(traSql(st))) M.ghiSo++; if (M.anMa > 0 && /FROM pos_chong_trung WHERE ma = \?/.test(traSql(st))) { M.anMa--; return { sql: traSql(st), args: ['__ct1_khong_co__'] }; } return st; };
   const moc = () => {
     const c = D.getDb();
     if (c.__ct1) return;
@@ -98,7 +98,10 @@ async function main() {
   const nap = (phone, them = {}) => ({ phone, amount: 10000, customer_name: 'Thử', notes: 'thử', payment_method: 'cash', ...them });
   await chay('T', async () => {
     let s = '0902000001', m = ma();
-    const t1 = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m })), t2 = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m }));
+    const t1 = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m }));
+    const so1 = M.ghiSo;
+    const t2 = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m }));
+    k('X1 nạp: lần gửi lại tra mã ĐẦU giao dịch → không chạy câu ghi sổ nào (kể cả bị huỷ)', M.ghiSo === so1, `${M.ghiSo - so1} câu ghi sổ`);
     k('X1 nạp: cùng mã gửi 2 lần → MỘT dòng sổ, ví 10.000 (tính tay), lần 2 = 200 trung + thân lần 1', t1.status === 200 && t2.status === 200 && t2.j.trung === true
       && !t1.j.trung && boTrung(t2.j) === boTrung(t1.j) && await soVi(s) === 1 && await viCon(s) === 10000, `${moTa(t1, t2)} · ${await soVi(s)} dòng · ví ${await viCon(s)}`);
     s = '0902000002';
@@ -238,6 +241,10 @@ async function main() {
     const tho = JSON.stringify(ds);
     k('X12 bảng mã có dòng; không chứa SĐT khách, PIN, chữ "pin"', ds.length > 0 && !/090200/.test(tho) && !tho.includes(PIN) && !/"pin"/.test(tho), `${ds.length} dòng · ${tho.slice(0, 120)}`);
     const CT = require(path.join(MAY_CHU, 'utils', 'chongTrung.js'));
+    const mx = ma(), lamThu = async () => ({ status: 200, body: { ok: 1 } });
+    const u1 = await CT.motLan({ ma: mx, duong: 'thu_a', nguoi: 'thu', than: { a: 1 } }, lamThu);
+    const u2 = await CT.motLan({ ma: mx, duong: 'thu_b', nguoi: 'thu', than: { a: 1 } }, lamThu);
+    k('X6b cùng mã, CÙNG thân + người nhưng KHÁC đường → 409 KHOA_GUI_DA_DUNG', u1.status === 200 && u2.status === 409 && u2.body.code === 'KHOA_GUI_DA_DUNG', `${u1.status} · ${u2.status}`);
     k('X10 hạn dọn mã là hằng có tên HAN_MA_GUI_NGAY = 7 (so bằng)', CT.HAN_MA_GUI_NGAY === 7, String(CT.HAN_MA_GUI_NGAY));
     const luc = '2026-12-08T10:00:00';
     for (const [m, t] of [['ct1_cu_hon_han1', '2026-12-01T09:59:59'], ['ct1_dung_moc_han', '2026-12-01T10:00:00'], ['ct1_tre_hon_han1', '2026-12-01T10:00:01']]) {
