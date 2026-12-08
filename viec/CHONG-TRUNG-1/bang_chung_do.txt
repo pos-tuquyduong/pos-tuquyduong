@@ -1,0 +1,141 @@
+CHONG-TRUNG-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá
+
+Bài: cong_cu/thu_CHONGTRUNG1.js (bản ở commit 1fa3dee8 — sau vòng sửa 1: thêm Q7, Q8, Q9, Q10; Q1 Orders.jsx soi mã đã biên dịch)
+Gốc: cây `git archive 409597c8` (PHIEU duyệt + ghép main f17fa62e, chưa vá), chép đè bài thử hiện tại, node_modules nối tới kho (chỉ đọc).
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+
+── Trên GỐC 409597c8 ──
+  ✗ X1 nạp: lần gửi lại tra mã ĐẦU giao dịch → không chạy câu ghi sổ nào (kể cả bị huỷ)  — 1 câu ghi sổ
+  ✗ X1 nạp: cùng mã gửi 2 lần → MỘT dòng sổ, ví 10.000 (tính tay), lần 2 = 200 trung + thân lần 1  — 200 · 200 · 2 dòng · ví 20000
+  ✗ X4 nạp: cùng mã, HAI yêu cầu SONG SONG → MỘT dòng, ví 10.000, một lần trung  — 200 · 200 · 2 dòng
+  ✗ X5 nạp: câu tra mã trong giao dịch bị che (kho không xếp hàng) → đụng khoá chính → 200 trung, MỘT dòng (không 500)  — 200 · 200 · che còn 1 · 2 dòng
+  ✗ X6 nạp: cùng mã, KHÁC số tiền / KHÁC SĐT → 409 KHOA_GUI_DA_DUNG, không thêm dòng  — 200 · 200 · 200 · 2 dòng
+  ✗ X7 nạp: cùng mã, KHÁC nhân viên → 409 KHOA_GUI_DA_DUNG, không thêm dòng  — 200 · 200 · 2 dòng
+  ✗ X8 mã 7 ký tự · 65 ký tự · ký tự lạ · số · rỗng → 400 KHOA_GUI_SAI, không ghi  — 200 · 200 · 200 · 200 · 200 · 5 dòng
+  ✗ X8 mã 8 và 64 ký tự (ngay trong ngưỡng) → nhận (200); gửi lại mã 8 ký tự → trung, tổng HAI dòng  — 200 · 200 · 200 · 8 dòng
+  ✗ X1 chỉnh: cùng mã gửi 2 lần → MỘT dòng, ví 5.000 (tính tay), lần 2 = 200 trung + thân lần 1  — 200 · 200 · 2 dòng · ví 10000
+  ✗ X4 chỉnh: cùng mã SONG SONG → MỘT dòng, ví 5.000  — 200 · 200 · 2 dòng
+  ✗ X6 chỉnh: cùng mã, KHÁC lý do → 409; cùng mã dùng cho NẠP (khác đường) → 409; không thêm dòng  — 200 · 200 · 200 · 3 dòng
+  ✗ X11 đền: cùng mã gửi 2 lần → MỘT dòng ví (+20.000), MỘT dòng hàng hỏng, điểm trừ MỘT lần, lần 2 = 200 trung + thân lần 1  — 200 · 200 · ví 40000 · 2 hỏng · điểm 2,3 → 3,1
+  ✗ X4 đền: cùng mã SONG SONG → MỘT dòng hàng hỏng, ví 20.000  — 200 · 200 · 2 hỏng
+  ✗ X6 đền: cùng mã, KHÁC số tiền → 409 KHOA_GUI_DA_DUNG, không thêm dòng  — 200 · 200
+  ✗ S chạy được (không ném lỗi)  — SQLITE_ERROR: no such table: pos_chong_trung
+  ✗ Q1 walletsApi.topup / adjust gửi ma_gui hợp mẫu, hai thao tác hai mã  — undefined · undefined ·
+  ✗ Q2 lần 1 máy chủ GHI rồi mất câu trả (MAT_KET_NOI) → bấm lại cùng thân → CÙNG mã → 200 trung, MỘT dòng, ví 10.000  — MAT_KET_NOI · undefined / undefined ·  · 2 dòng
+  ✗ Q3 lần 1 thành công → bấm lại cùng thân (có chủ ý) → mã MỚI, HAI dòng  — undefined / undefined · 2
+  ✗ Q3 lần 1 lỗi 400 (máy chủ báo rõ chưa ghi) → bấm lại → mã MỚI  — 400 · undefined / undefined
+  ✗ Q4 mất mạng rồi tải lại trang (F5) → bấm lại cùng thân → CÙNG mã, MỘT dòng  — undefined / undefined · 2
+  ✗ Q4 sessionStorage có mã đang giữ nhưng KHÔNG chứa PIN / chữ "pin"  — []
+  ✗ Q7 chỉnh: lần 1 ghi rồi mất câu trả → lần 2 PIN SAI (4xx) → lần 3 đúng PIN → CÙNG mã, trung, MỘT dòng, ví 5.000  — undefined / undefined / undefined · 400 · 2 dòng · ví 10000
+  ✗ Q8 nạp: lần 1 ghi rồi mất câu trả → lần 2 gặp 409 KHO_BAN → lần 3 CÙNG mã, trung, MỘT dòng, ví 10.000  — undefined / undefined · KHO_BAN · 2 dòng
+  ✗ Q9 mã đang "chưa rõ" gặp 409 KHOA_GUI_DA_DUNG → bỏ mã, lần sau mã MỚI (không kẹt mãi)  — undefined / undefined / undefined ·
+  ✗ Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)  — undefined / undefined / undefined
+  ✗ Q1 màn Đơn hàng: ĐÚNG MỘT lời api.ghiTien('/damages', …); không chỗ nào POST thẳng / api.post tới /damages  —   const res = await fetchCoHan("/api/pos/damages", { headers: { "Autho |   const res = await fetchCoHan("/api/pos/damages", {
+CHONG-TRUNG-1: 14 đạt · 26 hỏng · tổng 40 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+(Các ca xanh cả trên gốc là ca K5 "phải KHÔNG bị chặn": X2 / X3 khác mã / không mã ghi hai lần, X9, A3a quyền, Q5 / Q6 không tự gửi lại, D1 đối soát.
+ Nhóm [S] trên gốc ném lỗi ở ca đầu → một dòng ✗ thay cho cả nhóm, nên tổng ca trên gốc 40 < 44.)
+
+── Vòng sửa 1: cùng bài trên bản TRƯỚC vòng sửa (server/ + client/src/ của c895d886) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc c895d886
+  ✗ Q7 chỉnh: lần 1 ghi rồi mất câu trả → lần 2 PIN SAI (4xx) → lần 3 đúng PIN → CÙNG mã, trung, MỘT dòng, ví 5.000  — … · 400 · 2 dòng · ví 10000
+  ✗ Q8 nạp: lần 1 ghi rồi mất câu trả → lần 2 gặp 409 KHO_BAN → lần 3 CÙNG mã, trung, MỘT dòng, ví 10.000  — … · KHO_BAN · 2 dòng
+  ✗ Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)  — mã lần 3 khác mã lần 1
+CHONG-TRUNG-1: 41 đạt · 3 hỏng · tổng 44 ca
+GỐC c895d886 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (HEAD 65834eff, cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 44 đạt · 0 hỏng · tổng 44 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 44
+
+══ Vòng sửa 2 — Câu 4 (chủ quán chọn B, 08.12.2026): nhóm [V] màn THẬT (ViKhach.jsx · Orders.jsx gói esbuild, máy chủ thật) ══
+Bài: cong_cu/thu_CHONGTRUNG1.js bản commit 4a6a2e3 (thêm V1–V5, tổng 50 ca).
+
+── Trên bản TRƯỚC vòng sửa 2 (server/ + client/src/ của 074376b) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 074376b
+  ✗ V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, số dư HIỆN TẠI 7.000 (không 10.000), không báo xanh, hộp vẫn mở, MỘT dòng nạp  — (không ô vàng) · xanh 1 · 1 dòng nạp
+  ✗ V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất  — hộp đã đóng · … / undefined · 1 dòng · ví 7000
+  ✗ V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng  — (không ô vàng) · xanh 1 · 1 dòng
+  ✗ V4 đền: lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô VÀNG đúng câu (số dư ví khách 25.000), hộp sự cố vẫn mở, không báo xanh, MỘT dòng hàng hỏng  — (không ô vàng) · xanh 1 · 1 hỏng · ví 25000
+  ✗ V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất  — hộp đã đóng · 1 hỏng · ví 25000
+CHONG-TRUNG-1: 45 đạt · 5 hỏng · tổng 50 ca
+GỐC 074376b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+(V1 "xanh 1": máy chủ trả trùng mà màn vẫn báo "Đã nạp" — đúng lỗi Câu 4. V5 là ca K5, xanh cả trên gốc.)
+
+── Trên CÂY GỐC 409597c8 (như cổng A11) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+  (26 dòng ✗ như trên + 5 dòng ✗ V1 · V2 · V3 · V4 · V4)
+CHONG-TRUNG-1: 15 đạt · 31 hỏng · tổng 46 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 50 đạt · 0 hỏng · tổng 50 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 50
+
+══ Vòng sửa 3 — theo soát lần 2 (lỗi 3: 6 nhánh ô vàng chưa khoá) — thêm V1b (onDoi), V1 số dư ≠ khả dụng, V6–V9 ══
+Bài: cong_cu/thu_CHONGTRUNG1.js bản commit 0f821cc7 (tổng 55 ca).
+
+── Trên bản TRƯỚC vòng sửa 2 (server/ + client/src/ của 074376b) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 074376b
+  ✗ V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, SỐ DƯ hiện tại 7.000 (không 10.000 của lần đầu, không 5.000 khả dụng), không báo xanh …
+  ✗ V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất  — hộp đã đóng
+  ✗ V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng  — (không ô vàng) · xanh 1
+  ✗ V6 nạp: có ô vàng → Hủy → mở lại hộp Nạp → KHÔNG còn câu vàng cũ (lệnh mới chưa gửi)  — false
+  ✗ V7 nạp: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT (chỉ còn lời lỗi của lần này)  — false · 0
+  ✗ V4 đền: lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô VÀNG đúng câu (số dư ví khách 25.000), hộp sự cố vẫn mở …
+  ✗ V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất  — hộp đã đóng
+  ✗ V8 đền: có ô vàng → Hủy → mở lại hộp sự cố → KHÔNG còn câu vàng cũ  — false
+  ✗ V9 đền: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT  — false · 0
+CHONG-TRUNG-1: 46 đạt · 9 hỏng · tổng 55 ca
+GỐC 074376b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+(V5 và "V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần" xanh trên gốc — ca K5 / ca khoá chống đột biến VS-VANG-KHONG-TAI-LAI.
+ Bản đầu của vòng này làm V5 đỏ OAN trên gốc: câu trả giả của V7 sót lại khi hộp đã đóng → sửa bài: dọn F.gia / F.sau mỗi lần mở màn.)
+
+── Trên CÂY GỐC 409597c8 ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 16 đạt · 35 hỏng · tổng 51 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 55 đạt · 0 hỏng · tổng 55 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 55
+
+══ Vòng sửa 4 — Câu 5 (chủ quán chọn A: cùng nội dung, khác người = đã ghi) + soát lần 3 lỗi 2 (ca onDoi kiểm cả ô vàng) ══
+Bài: cong_cu/thu_CHONGTRUNG1.js bản commit 7e859cd9 (tổng 57 ca): X7 đổi (khác nhân viên → 200 trung), thêm X7b (khác nhân viên + khác số tiền → 409),
+thêm Q11 (quầy: đổi người đăng nhập cùng tab → làm lại đúng lệnh → trung, MỘT dòng), "V1 … onDoi ĐÚNG một lần" kiểm thêm ô vàng.
+
+── Trên bản TRƯỚC vòng sửa 4 (server/ + client/src/ của 5e9465b) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 5e9465b
+  ✗ X7 nạp: cùng mã + cùng nội dung, KHÁC nhân viên → 200 trung + thân lần 1, MỘT dòng, ví 10.000  — 200 · 409 KHOA_GUI_DA_DUNG · 1 dòng · ví 10000
+  ✗ Q11 nạp: người A ghi rồi mất câu trả → đổi người đăng nhập cùng tab → người B làm lại đúng lệnh → CÙNG mã, 200 trung, MỘT dòng, ví 10.000  — <mã> / <cùng mã> · KHOA_GUI_DA_DUNG · 1 dòng · ví 10000
+CHONG-TRUNG-1: 55 đạt · 2 hỏng · tổng 57 ca
+GỐC 5e9465b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+(X7b xanh trên 5e9465b — ca chặn "khác người không được bỏ so nội dung", khoá bằng đột biến VS-KHAC-NGUOI-BO-SO-THAN; đỏ trên cây gốc 409597c8.)
+
+── Trên bản TRƯỚC vòng sửa 2 (server/ + client/src/ của 074376b) — ca onDoi nay ĐỎ trên gốc ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 074376b
+  ✗ X7 nạp: … — 200 · 409 KHOA_GUI_DA_DUNG · 1 dòng · ví 10000
+  ✗ Q11 nạp: … — KHOA_GUI_DA_DUNG · 1 dòng · ví 10000
+  ✗ V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu … — (không ô vàng) · xanh 1 · 1 dòng nạp
+  ✗ V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần  — (không ô vàng) · onDoi 1
+  ✗ V2 · V3 · V6 · V7 · V4 (2 ca) · V8 · V9 (như vòng 3)
+CHONG-TRUNG-1: 45 đạt · 12 hỏng · tổng 57 ca
+GỐC 074376b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Trên CÂY GỐC 409597c8 ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 15 đạt · 38 hỏng · tổng 53 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 57 đạt · 0 hỏng · tổng 57 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
