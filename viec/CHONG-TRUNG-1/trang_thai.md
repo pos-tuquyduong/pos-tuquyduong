@@ -179,3 +179,49 @@ cộng. Đền bù cũng vậy (ly thứ hai hỏng cùng món, cùng lý do, c�
   VS-VANG-DEN-DONG-HOP · VS-VANG-DEN-KHONG-SDT · VS-VANG-BO-SO-DU · VS-VANG-GIU-MA
 - K4: `grep -rn "walletsApi\.\(topup\|adjust\)\|ghiTien(" client/src` → 3 chỗ gọi ghi tiền (ViKhach nạp, ViKhach điều chỉnh, Orders đền) — đủ cả 3.
 - Câu 4: đã trả lời (B) — xong.
+
+## Soát độc lập /ra-soat — lần 2 (08.12.2026, agent general-purpose, trọng tâm vòng sửa 2: 2961c18^..1b9b57a4)
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ
+
+Nói gọn: phần code của vòng sửa 2 đúng. Ô vàng hiện ra đúng lúc, số dư được đọc lại mới, quầy bỏ mã sau khi máy chủ trả `trung`, và `dist` khớp `src`. Bài thử đỏ trên bản gốc, xanh 50/50 sau vá; mình chạy lặp 18 lần đều xanh, kể cả lúc máy đang chạy `npm test` song song. 39/39 đột biến bị bắt. Hai chỗ chưa đạt: (1) hướng dẫn thử tay A5 trong `ke_hoach.md` còn tả hành vi cũ, và vòng sửa 2 chưa ghi kết quả `npm test` / `--day-du`; (2) bài thử chưa khoá 6 nhánh của ô vàng — mình gỡ từng nhánh ra mà bài vẫn xanh. Không lỗi nào đụng đường tiền ở máy chủ. Theo LUAT §6.5 máy làm luôn vòng sửa, không cần hỏi chủ quán.
+
+LỖI TÌM ĐƯỢC:
+1. `viec/CHONG-TRUNG-1/ke_hoach.md:151–154` (mục "A5 — Thử tay") — bước 2 vẫn ghi "bấm Nạp lại (cùng số) → báo 'Đã nạp'". Sau Câu 4 (B), nếu lần 1 đã ghi thì lần bấm lại hiện Ô VÀNG "Lệnh này ĐÃ ghi…", không hiện "Đã nạp" (`ViKhach.jsx:50`). Nút trong hộp cũng tên là "Xác nhận nạp tiền" (`ViKhach.jsx:92`), không phải "Nạp". Chủ quán làm A5 theo hướng dẫn này sẽ tưởng ô vàng là lỗi. Mục "Vòng sửa 2" trong `trang_thai.md` cũng chưa có 1–3 thao tác thử tay cho ô vàng ở cả ba nơi: nạp, điều chỉnh, đền (LUAT §6.4). — K4: đổi hành vi mà không grep tài liệu tìm câu cùng nghĩa.
+2. `viec/CHONG-TRUNG-1/trang_thai.md`, mục "Vòng sửa 2" — không có dòng kết quả `npm test` / `--day-du` trên HEAD. Lần ghi cuối là ở vòng 1, trên 65834eff (dòng 116); LUAT §6.3 bắt buộc ghi. Mình đã tự chạy `npm test` trên 1b9b57a4: PASS 206 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn ở packages.js:196). Mình cũng tự dựng lại client vào thư mục nháp: ra đúng `index-C-VSawC7.js`, khớp `dist`. Nhưng `--day-du` đầy đủ chưa ai chạy cho vòng này. — K6.
+3. `cong_cu/thu_CHONGTRUNG1.js` (nhóm [V], dòng 373–479) — 6 đột biến mình tự dựng đều SỐNG (chạy hai lần, cùng kết quả). Script ở `/tmp/claude-0/s/029565176328/scratchpad/dot_them.py`, dùng lại `ban_sao` / `chay` của `dot_bien.py`:
+   - S1: bỏ `setDaGhi('')` trong `mo` (`ViKhach.jsx:42`).
+   - S4: bỏ `setDaGhiDen('')` trong `openDamageModal` (`Orders.jsx:240`).
+   - S1 và S4 là hai chỗ đáng lo nhất. Mất dòng xoá thì mở lại hộp Nạp / Đền sẽ còn câu vàng cũ "ĐÃ ghi — không ghi thêm" cho một lệnh MỚI. Nhân viên có thể tin là đã nạp rồi và không nạp, trong khi khách đã đưa tiền.
+   - S5: bỏ dòng xoá ô vàng khi bấm gửi trong `gui` (`ViKhach.jsx:62`).
+   - S6: bỏ dòng xoá ô vàng khi bấm gửi trong `submitDamage` (`Orders.jsx:249`). S5 và S6 làm câu vàng cũ nằm cạnh lời báo lỗi của lần bấm sau.
+   - S2: bỏ `onDoi?.()` ở nhánh `trung` (`ViKhach.jsx:50`) — bài thử truyền `onDoi: () => {}` (dòng 387) nên không thấy.
+   - S3: dùng `w.kha_dung` thay `w.balance` (`api.js:382`) — trong kho thử hai số bằng nhau.
+   Code hiện tại đúng ở cả 6 chỗ; chỉ là chưa có khoá. Cách sửa: thêm ca "Hủy → mở lại hộp → KHÔNG có ô vàng" (nạp + đền), ca "ô vàng rồi lần bấm sau lỗi → ô vàng mất", và `onDoi` đếm số lần gọi. — K3 (nhánh vẽ chưa khoá, Bổ sung 11.11 BAO-1a).
+
+NGHI NGỜ:
+- Câu nạp: chủ quán chốt nguyên văn "bấm Nạp lần nữa", nhưng nút thật là "Xác nhận nạp tiền". Hai câu kia (điều chỉnh, đền) máy lại dùng tên nút thật — ba màn không đồng nhất. Máy giữ đúng lời chủ quán là đúng luật; chỉ nên báo để chủ quán biết.
+- `ke_hoach.md:189–193`: bảng ghi "A (chọn) / B" ngay dưới tiêu đề "Câu 4 — cách B". Hai chữ A/B mang hai nghĩa khác nhau, dễ đọc nhầm là máy chọn ngược ý chủ quán.
+- `Orders.jsx:258–261`: khi `trung`, hộp chi tiết đơn bên dưới không tải lại, nên vẫn hiện trạng thái trước lần đền đầu. ViKhach thì có gọi `onDoi`. Nhẹ.
+- Ô vàng chép cùng một khối style ở hai nơi (`ViKhach.jsx:75`, `Orders.jsx:923`). `index.css:1030` (`.dg-vi`) gần như cùng kiểu, nhưng `index.css` nằm ngoài Phạm vi.
+- Chú thích cũ còn nguyên: `chongTrung.js:9`, `070_chong_trung.js:3`, `backup.js:125` ghi "không SĐT", trong khi băm sha256 không muối của JSON có SĐT + số tiền dò ngược được. Đã có trong Phát hiện, để `/soat-bao-mat` xét.
+
+Trả lời 8 mục:
+1. K3: CÓ GIÁ TRỊ, trừ 6 nhánh ở lỗi 3. Trên gốc 074376b: 45 đạt · 5 hỏng (V1–V4b đỏ đúng câu kết luận, V5 là ca K5 xanh trên gốc). Trên cây gốc 409597c8: 15 đạt · 31 hỏng — khớp `bang_chung_do.txt`. Bài không dò marker: dựng màn thật bằng esbuild, `api.js` thật (chỉ bare import bị thay, plugin dòng 528–530), máy chủ + kho thật. Khung chạy hook không xanh oan được: oVang khớp `role=status` + `vang-nhat` + đúng câu; `bao('xong')` ghi lại qua `thongBaoKho` giả. 39/39 đột biến BẮT. Bài chạy lặp 18 lần đều 50/50.
+2. K4: `grep "walletsApi\.(topup|adjust)|ghiTien("` → 3 chỗ gọi (`ViKhach.jsx:57`, `ViKhach.jsx:67`, `Orders.jsx:251`), cả 3 đọc `trung` (`ViKhach.jsx:50`, `Orders.jsx:258`). `api.js:497–498` là hàm chết, đã có trong Phát hiện. Chỗ chưa xử lý duy nhất là tài liệu A5 (lỗi 1).
+3. K5 — không luồng nào bị chặn oan: nạp bình thường V5; bấm có chủ ý sau ô vàng → mã mới V2, V4b; sau thành công Q3; đơn khách lẻ không SĐT → bỏ vế số dư (`api.js:382`); đọc số dư hỏng → bỏ vế số dư; adjust có PIN: HoiPin đóng ô PIN (`HoiPin.jsx:20`), V3.
+4. K1: số dòng trích đều đúng; con số trong `trang_thai.md` (45/5, 15/31, 50/0, 39 đột biến) khớp lần chạy lại. Câu sai là `ke_hoach.md:153` (lỗi 1) và chú thích "không SĐT".
+5. Đường tiền: vòng 2 không đụng máy chủ. Máy chủ không tin trường tiền mới nào; trần đền giữ nguyên (`damages.js:208–214`, ca A3b). Số dư ô vàng đọc LẠI từ `GET /wallets/:phone` (`wallets.js:39–52`, trường `balance`). Đọc hỏng thì bỏ vế số dư — không bịa số (§5.8).
+6. P1: `index.html` trỏ `index-C-VSawC7.js`; file chứa "Lệnh này ĐÃ ghi" và "Nếu cần đền THÊM…"; dựng lại từ `src` ra đúng tên băm → dist KHỚP.
+8. Đơn giản: `cauDaGhi` một câu cho ba màn — tốt. Có thể gọn hơn: tách ô vàng thành thành phần dùng chung; `xong` (`ViKhach.jsx:49–54`) gọi `onDoi` ở cả hai nhánh, có thể gom.
+
+NGHIỆM THU: 4/6 mục có bằng chứng · mục thiếu: A4 (một phần), A5.
+- A1: bảng rà + `do_A1.js`. A2: `motLan` + `ghiTien`; X1–X12, Q1–Q10. A3: 3 đường; A3a/A3b. Câu 4 (B): V1–V5, 8 đột biến VANG BẮT.
+- A4 thiếu một phần: vòng 2 chưa ghi `npm test` / `--day-du` (lỗi 2); 6 nhánh chưa khoá (lỗi 3); `/soat-bao-mat` và `cong.js chay` chưa tới bước.
+- A5: thử tay của chủ quán, hướng dẫn đang sai (lỗi 1).
+
+CHƯA SOÁT ĐƯỢC: `--day-du` đầy đủ · Turso thật · hiển thị thật trên điện thoại · Customers.jsx với `onDoi` thật (đọc code: `Customers.jsx:363` chỉ thay danh sách, ViKhach không bị gỡ — chưa chạy thử).
+
+BÀI HỌC:
+- KHOÁ: bài thử thành phần có câu báo tạm (ô vàng / lỗi) phải có ca "đóng rồi mở lại hộp → không còn câu cũ" và "lần bấm sau → câu cũ mất", kèm đột biến gỡ từng dòng xoá trạng thái (khuôn BAO-1a).
+- NGUYÊN TẮC (K4): vòng sửa đổi hành vi giao diện → grep `ke_hoach.md` / `trang_thai.md` tìm mọi câu tả hành vi cũ, nhất là hướng dẫn thử tay A5.
+- NGUYÊN TẮC (K6): mỗi vòng sửa ghi lại dòng `npm test` / `--day-du` trên HEAD mới.

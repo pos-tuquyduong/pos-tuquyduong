@@ -381,7 +381,10 @@ async function main() {
   const go = async (m, dk, gt) => { const o = m.o('input', dk); if (o) o.props.onChange({ target: { value: gt } }); await m.doi(() => m.o('input', dk)?.props.value === gt, 1000); };
   const nop = (m, dk) => { F.goi = []; const f = m.o('form', dk); if (f) f.props.onSubmit(KM.ev()); return !!f; };
   const bam = (n) => { F.goi = []; if (n) n.props.onClick(KM.ev()); return !!n; };
-  const moVi = async (s) => { globalThis.__CT1_BAO = []; const m = KM.dung(await KM.nap(['components', 'ViKhach.jsx'], { khach: { phone: s, name: 'Thử V', balance: 0 }, onDoi: () => {} })); return m; };
+  const moVi = async (s) => { globalThis.__CT1_BAO = []; globalThis.__CT1_DOI = 0;
+  return KM.dung(await KM.nap(['components', 'ViKhach.jsx'], { khach: { phone: s, name: 'Thử V', balance: 0 }, onDoi: () => { globalThis.__CT1_DOI++; } })); };
+const TRUNG_GIA = (than) => ({ status: 200, than: { success: true, ...than, trung: true } });   // máy chủ trả trùng (giả) — chỉ cho ca nhánh vẽ V6–V9
+const LOI_GIA = { status: 400, than: { error: 'Số tiền không hợp lệ', code: 'THU_LOI' } };
   const O_SO = (p) => p.placeholder === '500000' || p.placeholder === 'VD: 50000 hoặc -30000';
   const FORM_VI = (p) => p.className !== 'hoi-pin';
   const FORM_PIN = (p) => p.className === 'hoi-pin';
@@ -397,13 +400,17 @@ async function main() {
     await m.doi(() => bao('loiTu', 'nạp tiền').length === 1 && !m.nut('Đang xử lý...'));
     const v1a = maPost();
     await goi('POST', '/wallets/adjust', dc(s, { amount: -3000 }));   // ví đổi giữa hai lần bấm: số dư HIỆN TẠI 7.000, câu trả lần đầu mang 10.000
+    const giu = Number((await D.run("INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, con_lai, cach, het_han, nguoi_tao, tao_luc) VALUES ('{}', 2000, ?, 2000, 0, 'vi', '2099-01-01T00:00:00', 'thu', ?)",
+      [s, getNow()])).lastInsertRowid);   // phiên đang giữ 2.000 → kha_dung 5.000 ≠ số dư 7.000 (câu vàng nói SỐ DƯ, như câu "Số dư mới")
     const cauV1 = `${CAU} Số dư: ${tien(7000)}đ. Nếu khách muốn nạp THÊM, bấm Nạp lần nữa.`;
     nop(m, FORM_VI);
     await m.doi(() => m.oVang() === cauV1 || bao('xong').length > 0);
     const v1b = maPost();
-    k('V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, số dư HIỆN TẠI 7.000 (không 10.000), không báo xanh, hộp vẫn mở, MỘT dòng nạp',
+    k('V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, SỐ DƯ hiện tại 7.000 (không 10.000 của lần đầu, không 5.000 khả dụng), không báo xanh, hộp vẫn mở, MỘT dòng nạp',
       v1a && v1b === v1a && m.oVang() === cauV1 && bao('xong').length === 0 && !!m.o('form', FORM_VI) && await soLoai(s, 'topup') === 1,
       `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soLoai(s, 'topup')} dòng nạp`);
+    await D.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [giu]);
+    k('V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần', globalThis.__CT1_DOI === 1, String(globalThis.__CT1_DOI));
     const coForm = nop(m, FORM_VI);
     await m.doi(() => bao('xong').length > 0);
     k('V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất',
@@ -431,6 +438,28 @@ async function main() {
     k('V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng',
       v3a && maPost() === v3a && m.oVang() === cauV3 && !m.o('form', FORM_PIN) && !!m.o('form', FORM_VI) && bao('xong').length === 0 && await soLoai(s, 'adjust') === 1,
       `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soLoai(s, 'adjust')} dòng`);
+    // V6 / V7 (soát lần 2) — câu vàng cũ KHÔNG đi theo lệnh MỚI: Hủy rồi mở lại hộp · lần bấm sau lỗi
+    s = '0902000505';
+    m = await moVi(s);
+    bam(m.nut('Nạp tay (thử)'));
+    await m.doi(() => m.o('input', O_SO));
+    await go(m, O_SO, '10000');
+    F.gia = [TRUNG_GIA({ balance: 10000, amount: 10000 })]; nop(m, FORM_VI);
+    await m.doi(() => m.oVang().startsWith(CAU));
+    const coVang6 = m.oVang().startsWith(CAU);
+    bam(m.nut('Hủy'));
+    await m.doi(() => !m.o('form', FORM_VI));
+    bam(m.nut('Nạp tay (thử)'));
+    await m.doi(() => m.o('input', O_SO));
+    k('V6 nạp: có ô vàng → Hủy → mở lại hộp Nạp → KHÔNG còn câu vàng cũ (lệnh mới chưa gửi)', coVang6 && !!m.o('form', FORM_VI) && m.oVang() === '', `${coVang6} · ${m.oVang()}`);
+    await go(m, O_SO, '10000');
+    F.gia = [TRUNG_GIA({ balance: 10000, amount: 10000 })]; nop(m, FORM_VI);
+    await m.doi(() => m.oVang().startsWith(CAU));
+    const coVang7 = m.oVang().startsWith(CAU);
+    F.gia = [LOI_GIA]; nop(m, FORM_VI);
+    await m.doi(() => bao('loiTu', 'nạp tiền').length === 1 && !m.nut('Đang xử lý...'));
+    k('V7 nạp: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT (chỉ còn lời lỗi của lần này)', coVang7 && bao('loiTu', 'nạp tiền').length === 1 && m.oVang() === '',
+      `${coVang7} · ${bao('loiTu', 'nạp tiền').length} · ${m.oVang()}`);
     // V5 (K5) — lần nạp bình thường: báo xanh, hộp đóng, không ô vàng
     s = '0902000503';
     m = await moVi(s);
@@ -468,6 +497,26 @@ async function main() {
     k('V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất',
       coNut && maPost() && maPost() !== v4a && await soHong(donV.id) === 2 && await viCon(s) === 50000 && bao('xong').length === 1 && !m.oVang(),
       `${coNut ? 'còn nút' : 'hộp đã đóng'} · ${await soHong(donV.id)} hỏng · ví ${await viCon(s)} · ${bao('loiTu').map((b) => b[1]).join(',')}`);
+    // V8 / V9 (soát lần 2) — hộp sự cố: câu vàng cũ KHÔNG đi theo lệnh MỚI
+    const moSuCo = async () => {
+      if (!m.nut('Xử lý sự cố')) { m.o(null, DS)?.props.mo({ id: donV.id }); await m.doi(() => m.nut('Xử lý sự cố')); }
+      bam(m.nut('Xử lý sự cố')); await m.doi(() => xacNhan());
+    };
+    await moSuCo();
+    F.gia = [TRUNG_GIA({ message: 'thử' })]; bam(xacNhan());
+    await m.doi(() => m.oVang().startsWith(CAU));
+    const coVang8 = m.oVang().startsWith(CAU);
+    bam(m.nuts('Hủy').pop());
+    await m.doi(() => !m.oVang());
+    await moSuCo();
+    k('V8 đền: có ô vàng → Hủy → mở lại hộp sự cố → KHÔNG còn câu vàng cũ', coVang8 && !!xacNhan() && m.oVang() === '', `${coVang8} · ${m.oVang()}`);
+    F.gia = [TRUNG_GIA({ message: 'thử' })]; bam(xacNhan());
+    await m.doi(() => m.oVang().startsWith(CAU));
+    const coVang9 = m.oVang().startsWith(CAU), loi9 = bao('loiTu', 'ghi nhận hàng hỏng').length;
+    F.gia = [LOI_GIA]; bam(xacNhan());
+    await m.doi(() => bao('loiTu', 'ghi nhận hàng hỏng').length === loi9 + 1 && !m.nut('Đang xử lý...'));
+    k('V9 đền: có ô vàng → bấm lần sau bị lỗi → câu vàng cũ MẤT', coVang9 && bao('loiTu', 'ghi nhận hàng hỏng').length === loi9 + 1 && m.oVang() === '',
+      `${coVang9} · ${bao('loiTu', 'ghi nhận hàng hỏng').length - loi9} · ${m.oVang()}`);
     noiLai();
   });
   globalThis.fetch = fetchThat;
