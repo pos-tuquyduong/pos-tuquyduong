@@ -23,6 +23,7 @@
 - P6 Thử tay (chủ quán): điện thoại Android / iPhone (đã thêm POS ra màn hình chính) → "Báo về điện thoại này" → Bật → đóng POS → nhân viên tạo một yêu cầu Cần duyệt → điện thoại chủ quán
   nhận tin → chạm → mở Cần duyệt.
 
+<!-- Chat bàn 49 09.12 06:50: Câu hỏi 1 của máy — ĐỒNG Ý thêm server/routes/backup.js (đúng 2 dòng BACKUP_TABLES + 2 dòng danh sách không khôi phục, như máy đề xuất). -->
 ## KHÔNG làm
 - Không đổi tin gửi KHÁCH, không đổi bảng máy khách. Không SMS / Zalo. Không báo việc giao (chờ GIAO-VIEC-1 gộp — chỉ để sẵn loại tin).
 
@@ -31,6 +32,7 @@
 - server/thong_bao_nv/**
 - server/utils/thongBao.js
 - server/utils/khoaThongBao.js
+- server/routes/backup.js
 - server/routes/kh/thietBi.js
 - server/viec/**
 - server/utils/donApp.js
