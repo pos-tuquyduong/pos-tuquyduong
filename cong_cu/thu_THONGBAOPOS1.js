@@ -173,8 +173,14 @@ async function main() {
     try { await db.run("INSERT INTO nv_tb_da_gui (su_kien, luc) VALUES ('thu:1', ?)", [getNow()]); } catch { trung = true; }
     k('N1 nv_tb_da_gui khoá su_kien (một sự kiện một dòng)', trung);
     // Soi ĐÚNG câu hàm chạy (hằng xuất ra từ duLieu.js / donApp.js) — không chép tay câu SQL (K3: trọng tài chép công thức)
-    const keHoach = async (sql) => (typeof sql !== 'string' ? 'không có câu SQL xuất ra'
-      : (await db.query('EXPLAIN QUERY PLAN ' + sql, ['2026-01-01T00:00:00'])).map((r) => r.detail).join(' | '));
+    // EXPLAIN chạy trên kết nối RIÊNG rồi đóng: qua kết nối chung, khi thư viện xlsx đã nạp (route sao lưu — N23), kho tệp bị khoá cho mọi lần ghi
+    // sau (SQLITE_BUSY — đo 09.12 bằng bản nháp: xlsx + EXPLAIN → khoá; một trong hai → không). Máy chủ không chạy EXPLAIN (grep server/: 0 câu).
+    const keHoach = async (sql) => {
+      if (typeof sql !== 'string') return 'không có câu SQL xuất ra';
+      const knRieng = require(path.join(GOC, 'node_modules', '@libsql', 'client')).createClient({ url: 'file:' + FILE_KHO });
+      try { return (await knRieng.execute({ sql: 'EXPLAIN QUERY PLAN ' + sql, args: ['2026-01-01T00:00:00'] })).rows.map((r) => r.detail).join(' | '); }
+      finally { knRieng.close(); }
+    };
     const kpk = await keHoach(thuNap(['thong_bao_nv', 'duLieu.js'])?.SQL_PHIEU_CHO);
     k('N1 lượt quét đọc phiếu kho chờ qua chỉ mục (trang_thai, tao_luc) — không quét cả bảng kho_phieu (mỗi đơn bán một phiếu PS)',
       /USING (COVERING )?INDEX \w+ \(trang_thai=\? AND tao_luc>\?\)/.test(kpk), kpk);
