@@ -84,6 +84,12 @@ export function thanGuiTram({ orderId, loai, soLien, soLy, lyBo, inLai }) {
 /** TRAM-GON-1: màn Trạm in › "Đã xong gần đây" hiện chừng này đơn, còn lại sau nút "Xem tất cả". */
 export const SO_DON_HIEN = 5;
 export const TEN_NGAN = { bill: 'Bill', tem: 'Tem', pha_che: 'Pha chế', hoc_kho: 'Học khổ tem' };
+/** TRAM-HOC-2: các cách học khổ tem — `cach` CÙNG danh sách + thứ tự với tram_in/may_in.js và server/utils/hangDoiIn.js (máy chủ chặn tên lạ). */
+export const CACH_HOC_KHO = [
+  { cach: 'gapdetect_so', ten: 'Cách 1 — đo theo khổ đã cài' },
+  { cach: 'gapdetect', ten: 'Cách 2 — tự đo khe' },
+  { cach: 'autodetect', ten: 'Cách 3 — tự dò giấy' },
+];
 const DA_IN = ['da_in', 'in_tay'];   // in ra giấy (trạm / máy quầy) — lệnh khác (bỏ…) là tờ không ra
 
 /**

@@ -19,7 +19,13 @@ const LOAI = ['bill', 'tem', 'pha_che'];   // tờ QUẦY gửi được (quayGu
 // trong LOAI (themDonApp / quayGuiIn chỉ tạo tờ thật). Trạm chỉ nhận khi CHÍNH lượt hỏi đó báo ho_tro có HOC_KHO — trạm cũ chưa cài lại không bao giờ
 // nhận lệnh nó không hiểu. Cột pos_tram_in.ho_tro (bước 075) giữ lần báo gần nhất để màn Trạm in biết làm mờ nút.
 const HOC_KHO = 'hoc_kho';
-const HO_TRO = [HOC_KHO];                 // khả năng trạm được báo (chữ lạ bỏ qua)
+// TRAM-HOC-2: lệnh học khổ có CÁCH (máy tem thật bỏ qua GAPDETECT không tham số) — trạm dựng byte theo tên cách (tram_in/may_in.js, CÙNG danh sách
+// + thứ tự = "Cách 1, 2, 3" của client/src/utils/tramIn.js). Lệnh lưu SỐ cách ở cột so_lan_in (lệnh thử không có lần in bill; NULL = nút chính = cách
+// mặc định LÚC trạm nhận — đổi CACH_HOC_KHO_MAC_DINH là đổi cách của nút chính, không cài lại trạm). Chỉ trạm báo HOC_KHO_CACH mới nhận cách / lệnh có cách.
+const HOC_KHO_CACH = 'hoc_kho_cach';
+const CACH_HOC_KHO = ['gapdetect_so', 'gapdetect', 'autodetect'];
+const CACH_HOC_KHO_MAC_DINH = 'gapdetect_so';
+const HO_TRO = [HOC_KHO, HOC_KHO_CACH];   // khả năng trạm được báo (chữ lạ bỏ qua)
 const LOAI_TRAM = [...LOAI, 'gift', HOC_KHO];
 const KHONG_GIFT = "loai <> 'gift'";
 const MAY_CUA = { bill: 'bill', tem: 'tem', pha_che: 'pc' };   // loại tờ → máy in (chế độ 3 máy: phiếu pha chế ra máy bill thứ hai ở chỗ pha)
@@ -96,26 +102,37 @@ async function quayGuiIn(orderId, { loai, soLien, tem, inLai }, nguoi) {
  * IN-THU-1: thêm MỘT lệnh thử cho `loai`. Tối đa một lệnh chờ / đang in mỗi loại — điều kiện nằm TRONG câu ghi (hai người bấm cùng lúc chỉ một lệnh vào);
  * `lan` tính trong chính câu (UNIQUE chặn lượt đua còn lại). Trả id hoặc null (đang chờ). Không đơn, không "in lại", không đếm lần in.
  */
-async function themThu(loai, nguoi) {
-  const r = await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi)
-    SELECT ?, ?, 0, 1, (SELECT COALESCE(MAX(lan), 0) + 1 FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND to_so = 0), 0, 'thu', ?, ?
+async function themThu(loai, nguoi, soCach = null) {
+  const r = await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in)
+    SELECT ?, ?, 0, 1, (SELECT COALESCE(MAX(lan), 0) + 1 FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND to_so = 0), 0, 'thu', ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND trang_thai IN ('cho', 'dang_in'))`,
-  [ID_THU, loai, ID_THU, loai, getNow(), nguoi, ID_THU, loai]);
+  [ID_THU, loai, ID_THU, loai, getNow(), nguoi, soCach, ID_THU, loai]);
   return r.changes === 1 ? Number(r.lastInsertRowid) : null;
 }
 const DANG_CHO_THU = [409, 'DANG_CHO_IN_THU', 'Đang chờ in thử loại này — đợi tờ ra rồi bấm lại'];
 const DANG_CHO_HOC = [409, 'DANG_CHO_HOC_KHO', 'Đang chờ học khổ tem — đợi máy tem chạy xong rồi bấm lại'];
 const CHUA_HO_TRO = [409, 'TRAM_CHUA_HO_TRO', 'Cần cài lại trạm in để dùng nút này (Trạm in › Cài đặt trạm in › tải bộ cài)'];
+const CACH_SAI = [400, 'CACH_HOC_KHO_SAI', 'Cách học khổ tem không có trong danh sách'];
 const dangChoThu = (loai) => (loai === HOC_KHO ? DANG_CHO_HOC : DANG_CHO_THU);
-/** TRAM-GON-1: MỘT vị từ cho nút "Học lại khổ tem" và "In lại" lệnh học khổ — trạm (lần báo gần nhất) có hiểu loại lệnh thử này không. */
-const tramHieu = async (loai) => loai !== HOC_KHO || (await docTram()).ho_tro.includes(HOC_KHO);
+/**
+ * TRAM-GON-1: MỘT vị từ cho nút "Học lại khổ tem" và "In lại" lệnh học khổ — trạm (lần báo gần nhất) có hiểu loại lệnh thử này không.
+ * TRAM-HOC-2: lệnh có cách (soCach ≥ 1) còn cần trạm hiểu cách.
+ */
+async function tramHieu(loai, soCach = null) {
+  if (loai !== HOC_KHO) return true;
+  const { ho_tro: ho } = await docTram();
+  return ho.includes(HOC_KHO) && (!soCach || ho.includes(HOC_KHO_CACH));
+}
 
 /** IN-THU-1: quầy bấm "In thử <loại>" (TRAM-GON-1: hoặc "Học lại khổ tem" = loại HOC_KHO). Chưa bật trạm → như POST /lenh (route kiểm). Trả { loi } hoặc { ids }. */
-async function quayGuiThu(loai, nguoi) {
+async function quayGuiThu(loai, nguoi, cach) {
   if (!LOAI.includes(loai) && loai !== HOC_KHO) return { loi: [400, 'LOAI_TO_SAI', 'Chọn một loại tờ: bill, tem hoặc phiếu pha chế'] };
-  if (!(await tramHieu(loai))) return { loi: CHUA_HO_TRO };
+  // TRAM-HOC-2: `cach` tuỳ chọn, CHỈ cho học khổ, CHỈ tên trong danh sách trắng → số cách 1..n (không gửi = nút chính, NULL)
+  const soCach = cach === undefined ? null : loai === HOC_KHO && CACH_HOC_KHO.includes(cach) ? CACH_HOC_KHO.indexOf(cach) + 1 : 0;
+  if (soCach === 0) return { loi: CACH_SAI };
+  if (!(await tramHieu(loai, soCach))) return { loi: CHUA_HO_TRO };
   await donHang();   // lệnh thử chờ quá hạn phải được bỏ TRƯỚC khi đếm "đang chờ"
-  const id = await themThu(loai, nguoi);
+  const id = await themThu(loai, nguoi, soCach);
   return id ? { ids: [id] } : { loi: dangChoThu(loai) };
 }
 
@@ -168,11 +185,14 @@ async function docCaiDatIn() {
 
 const FILE_IN_PHIEU = path.join(__dirname, '..', '..', 'client', 'src', 'utils', 'inPhieu.js');
 let napInPhieu = null;
-/** TRAM-GON-1: dữ liệu lệnh học khổ = khổ tem đang cài — docBoIn của quầy (một nguồn với đường in tem; nạp bằng import() như utils/dongHoaDon.js). */
-async function duLieuHocKho() {
+/**
+ * TRAM-GON-1: dữ liệu lệnh học khổ = khổ tem đang cài — docBoIn của quầy (một nguồn với đường in tem; nạp bằng import() như utils/dongHoaDon.js).
+ * TRAM-HOC-2: trạm hiểu cách (`guiCach`) → thêm `cach` (số cách của lệnh, NULL = mặc định); trạm cũ nhận đúng dạng cũ { kho }.
+ */
+async function duLieuHocKho(soCach, guiCach) {
   const { docBoIn } = await (napInPhieu ||= import(pathToFileURL(FILE_IN_PHIEU).href).catch((e) => { napInPhieu = null; throw e; }));
   const { rong, cao, khe } = docBoIn(await docCaiDatIn()).tem;
-  return { kho: { rong, cao, khe } };
+  return { kho: { rong, cao, khe }, ...(guiCach ? { cach: CACH_HOC_KHO[soCach - 1] || CACH_HOC_KHO_MAC_DINH } : {}) };
 }
 
 /**
@@ -291,12 +311,12 @@ async function tramNhan(may, diaChi, hoTro) {
   const loaiSan = LOAI_TRAM.filter((l) => trang[mayCuaTo(l, t.che_do)] === 'san_sang' && (l !== HOC_KHO || hieu.includes(HOC_KHO)));
   for (let lan = 0; lan < 3 && loaiSan.length; lan++) {
     const l = await queryOne(`SELECT l.* FROM pos_lenh_in l WHERE l.trang_thai = 'cho' AND l.loai IN (${loaiSan.map(() => '?').join(',')})
-        AND (? = 0 OR l.nguon <> 'app')
+        AND (? = 0 OR l.nguon <> 'app') AND (l.loai <> ? OR l.so_lan_in IS NULL OR ? = 1)
       ORDER BY (l.nguon = 'thu') ASC, EXISTS (SELECT 1 FROM pos_lenh_in x WHERE x.order_id = l.order_id AND x.id <> l.id AND x.trang_thai IN ('da_in', 'dang_in')) DESC,
-        (l.nguon = 'app') ASC, l.id ASC LIMIT 1`, [...loaiSan, t.tam_dung_app ? 1 : 0]);
+        (l.nguon = 'app') ASC, l.id ASC LIMIT 1`, [...loaiSan, t.tam_dung_app ? 1 : 0, HOC_KHO, hieu.includes(HOC_KHO_CACH) ? 1 : 0]);   // TRAM-HOC-2: lệnh có cách chỉ cho trạm hiểu cách
     if (!l) break;
     if ((await run("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = ? WHERE id = ? AND trang_thai = 'cho'", [getNow(), l.id])).changes !== 1) continue;
-    const du = l.loai === 'gift' ? await duLieuGift(so(l.to_so), so(l.lan)) : l.loai === HOC_KHO ? await duLieuHocKho() : await duLieuVe(l.order_id);
+    const du = l.loai === 'gift' ? await duLieuGift(so(l.to_so), so(l.lan)) : l.loai === HOC_KHO ? await duLieuHocKho(so(l.so_lan_in), hieu.includes(HOC_KHO_CACH)) : await duLieuVe(l.order_id);
     return { cau_hinh: cauHinh, lenh: { id: l.id, loai: l.loai, may: mayCuaTo(l.loai, t.che_do), to_so: so(l.to_so), so_lien: so(l.so_lien), lan: so(l.lan),
       in_lai: so(l.in_lai) === 1, so_lan_in: l.so_lan_in === null || l.so_lan_in === undefined ? null : so(l.so_lan_in), du_lieu: du } };
   }
@@ -327,14 +347,15 @@ async function inLaiLenh(id, nguoi) {
   if (!l) return { loi: [404, 'KHONG_THAY_LENH', 'Không tìm thấy lệnh in'] };
   if (l.loai === 'gift') return { loi: [409, 'CAN_XIN_LAI', 'Phiếu gift card in lại phải xin duyệt lại (mục Việc › Cần duyệt)'] };
   if (l.trang_thai === 'bo') return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
-  if (!(await tramHieu(l.loai))) return { loi: CHUA_HO_TRO };   // TRAM-GON-1: In lại lệnh học khổ = bấm lại nút — cùng kiểm
+  const soCach = l.nguon === 'thu' ? so(l.so_lan_in) || null : null;   // TRAM-HOC-2: In lại lệnh học khổ giữ cách
+  if (!(await tramHieu(l.loai, soCach))) return { loi: CHUA_HO_TRO };   // TRAM-GON-1: In lại lệnh học khổ = bấm lại nút — cùng kiểm
   const laLoi = l.trang_thai === 'loi';
   if (laLoi) {
     const r = await run(`UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ? AND trang_thai = ? AND xu_ly_boi IS NULL
       AND NOT ${lenhSauCungTo('pos_lenh_in')}`, [nguoi, id, 'loi']);
     if (r.changes !== 1) return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   } else if (!['da_in', 'in_tay'].includes(l.trang_thai)) return { loi: [409, 'DANG_CHO_IN', 'Lệnh đang chờ / đang in — chưa in lại được'] };
-  const moi = l.nguon === 'thu' ? await themThu(l.loai, nguoi)   // IN-THU-1: in lại lệnh thử = lệnh thử mới (không đơn, không "IN LẠI")
+  const moi = l.nguon === 'thu' ? await themThu(l.loai, nguoi, soCach)   // IN-THU-1: in lại lệnh thử = lệnh thử mới (không đơn, không "IN LẠI")
     : await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
   if (!moi && laLoi) await run('UPDATE pos_lenh_in SET xu_ly_boi = NULL WHERE id = ? AND trang_thai = ?', [id, 'loi']);
   if (!moi && l.nguon === 'thu') return { loi: dangChoThu(l.loai) };   // IN-THU-1: đã có lệnh thử chờ cùng loại — cùng câu trả lời với nút In thử
@@ -386,7 +407,7 @@ async function tomTat() {
     }
   }
   return { bat: true, tram_song: song, bao_luc: t.bao_luc, may: t.may, che_do: t.che_do, tam_dung_app: t.tam_dung_app, ...soDem, may_chan,
-    hoc_kho: t.ho_tro.includes(HOC_KHO) };   // TRAM-GON-1: false → nút "Học lại khổ tem" mờ
+    hoc_kho: t.ho_tro.includes(HOC_KHO), hoc_kho_cach: t.ho_tro.includes(HOC_KHO_CACH) };   // TRAM-GON-1: false → nút "Học lại khổ tem" mờ · TRAM-HOC-2: dòng "Thử cách khác"
 }
 
 /**

@@ -8,6 +8,14 @@
  *   GET  /tom-tat                 mọi nhân viên — nhịp hỏi của máy (số, id để kêu, tiếng, im lặng, ℹ để biết)
  *   GET  /cai-dat · PUT /cai-dat  đọc: chủ / quản lý · sửa: CHỈ chủ quán + PIN
  *   GET  /so-in                   chủ / quản lý — sổ in theo thẻ (?gift_id) · khách (?phone) · kỳ (?tu&den)
+ * GIAO-VIEC-1 — giao việc (giaoViec.js; quyền xem lọc ở máy chủ, `?ca=` = ca nhân viên chọn trên máy):
+ *   GET  /giao/nguoi              chủ / quản lý — người nhận việc
+ *   GET  /giao                    mọi nhân viên — việc mình xem được (sinh bản lặp hôm nay + dọn)
+ *   POST /giao                    CHỈ chủ / quản lý — giao việc (nút +)
+ *   POST /giao/:id/xong           người làm — thân = byte ảnh (image/*) hoặc rỗng; cần ảnh mà không ảnh → 400 CAN_ANH
+ *   GET  /giao/:id/anh            ai xem được việc — ảnh (data URL)
+ *   POST /giao/:id/kiem           người giao / chủ quán — { dat: true } | { dat: false, ly_do }
+ *   DELETE /giao/:id/lap          người giao / chủ quán — ngừng lặp (xoá mẫu)
  */
 const express = require('express');
 const csdl = require('../database');
@@ -19,6 +27,9 @@ const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const giaoViec = require('./giaoViec');
+const { GIOI_HAN_ANH, loaiAnh } = require('../utils/anhMon');
+const { CA } = require('../kho/tinh');
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -32,6 +43,10 @@ router.use(authenticate, (req, res, next) => {
 const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
 const ngay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const idCua = (req) => (Number.isInteger(Number(req.params.id)) && Number(req.params.id) > 0 ? Number(req.params.id) : 0);
+/** Người xem của giao việc: tên + vai trò từ phiên đăng nhập; ca = ca nhân viên chọn trên máy HÔM NAY (`ca_ngay` = ngày chọn — ca cũ của hôm qua không tính;
+ *  chỉ để biết việc ca nào là của mình). */
+const aiXem = (req) => ({ nguoi: req.user.username, vaiTro: req.user.role,
+  ca: CA.includes(req.query?.ca) && req.query?.ca_ngay === getNow().slice(0, 10) ? req.query.ca : null });
 const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, luc });
 /** Đọc (không ghi) → JSON; lỗi → loiGhi (mất kết nối kho → 503, còn lại 500 không lộ lỗi nội bộ). */
 const doc = (lay) => async (req, res) => { try { res.json({ success: true, ...(await lay(req, getNow())) }); } catch (e) { loiGhi(res, e); } };
@@ -55,7 +70,8 @@ router.post('/yeu-cau', (req, res) => {
   return ghi(res, (tx) => duLieu.xinIn(tx, { theId, lyDoMa: req.body?.ly_do_ma, lyDo: req.body?.ly_do, nguoi: req.user.username, luc: getNow() }));
 });
 
-router.get('/hop', QUAN_LY, doc((req, luc) => duLieu.hop(csdl, { nguoi: req.user.username, vaiTro: req.user.role, luc })));
+router.get('/hop', QUAN_LY, doc(async (req, luc) => ({ ...await duLieu.hop(csdl, { nguoi: req.user.username, vaiTro: req.user.role, luc }),
+  viec_kiem: await giaoViec.choKiem(csdl, aiXem(req)) })));
 
 router.post('/yeu-cau/:id/duyet', QUAN_LY, async (req, res) => {
   try {
@@ -73,13 +89,21 @@ router.post('/yeu-cau/:id/tu-choi', QUAN_LY, (req, res) => {
   return ghi(res, (tx) => duLieu.tuChoi(tx, ai(req, getNow()), lyDo));
 });
 
-router.get('/tom-tat', doc(async (req, luc) => {
+/** Giờ hoạt động lúc `luc` (utils/gioHoatDong — một nguồn): dang_mo, hom_nay.dong (giờ đóng thật — "Cuối ca"). */
+const gioQuan = async (luc) => {
   const gio = await csdl.query("SELECT key, value FROM pos_settings WHERE key LIKE 'gio_hd_%'");
-  const dangMo = gioHoatDong.dangMo(luc, gioHoatDong.docCaiDat(Object.fromEntries(gio.map((r) => [r.key, r.value])))).dang_mo;
-  return duLieu.tomTat(csdl, { nguoi: req.user.username, vaiTro: req.user.role, luc, dangMo });
+  return gioHoatDong.dangMo(luc, gioHoatDong.docCaiDat(Object.fromEntries(gio.map((r) => [r.key, r.value]))));
+};
+
+router.get('/tom-tat', doc(async (req, luc) => {
+  const dangMo = (await gioQuan(luc)).dang_mo;
+  const a = await duLieu.tomTat(csdl, { nguoi: req.user.username, vaiTro: req.user.role, luc, dangMo });
+  const g = await giaoViec.tomTat(csdl, aiXem(req), luc);
+  return { ...a, ...g, so: a.so + g.kiem_ids.length };   // so = việc chờ NGƯỜI NÀY quyết (Cần duyệt); nhắc đếm riêng ở máy
 }));
 
-router.get('/cai-dat', QUAN_LY, doc(async () => ({ cai_dat: await duLieu.docCaiDat(csdl), loai: tinh.LOAI, gioi_han: tinh.HET_HAN_PHUT })));
+router.get('/cai-dat', QUAN_LY, doc(async () => ({ cai_dat: await duLieu.docCaiDat(csdl), loai: tinh.LOAI, gioi_han: tinh.HET_HAN_PHUT,
+  giu: { anh_ngay: tinh.GIU_ANH_NGAY, dong_thang: tinh.GIU_DONG_THANG } })));
 
 router.put('/cai-dat', checkRole('owner'), async (req, res) => {
   const k = tinh.kiemCaiDat(req.body?.cai_dat);
@@ -98,5 +122,41 @@ router.get('/so-in', QUAN_LY, async (req, res) => {
   if (!loc) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn thẻ, khách hoặc kỳ (từ ngày – đến ngày)']);
   return doc(async (r, luc) => ({ data: await duLieu.soIn(csdl, { ...loc, luc }) }))(req, res);
 });
+
+// ── GIAO-VIEC-1: giao việc ──
+const nhanAnh = (req, res, next) => express.raw({ type: 'image/*', limit: GIOI_HAN_ANH })(req, res, (e) => {
+  if (!e) return next();
+  return traLoi(res, e.type === 'entity.too.large' ? [413, 'ANH_QUA_LON', `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH / 1024} KB) — chọn ảnh khác`]
+    : [400, 'ANH_KHONG_HOP_LE', 'Không đọc được ảnh']);
+});
+const traKq = (res, kq) => (kq.loi ? traLoi(res, kq.loi) : res.json({ success: true, ...kq }));
+
+router.get('/giao/nguoi', QUAN_LY, doc(() => giaoViec.nguoiNhan(csdl)));
+router.get('/giao', doc((req, luc) => giaoViec.danhSach(csdl, aiXem(req), luc)));
+router.post('/giao', QUAN_LY, async (req, res) => {
+  const luc = getNow();
+  let dong;
+  try { dong = (await gioQuan(luc)).hom_nay?.dong || null; } catch (e) { return loiGhi(res, e); }
+  return ghi(res, (tx) => giaoViec.tao(tx, req.body, aiXem(req), luc, dong));
+});
+router.post('/giao/:id/xong', nhanAnh, (req, res) => {
+  let anh = null;
+  if (Buffer.isBuffer(req.body)) {
+    const kieu = loaiAnh(req.body);   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khai
+    if (!kieu) return traLoi(res, [400, 'ANH_KHONG_HOP_LE', 'Ảnh phải là JPEG, PNG hoặc WebP thật']);
+    anh = { kieu, buf: req.body };
+  }
+  return ghi(res, (tx) => giaoViec.xong(tx, idCua(req), aiXem(req), anh, getNow()));
+});
+router.get('/giao/:id/anh', async (req, res) => {
+  try { return traKq(res, await giaoViec.docAnh(csdl, idCua(req), aiXem(req))); } catch (e) { return loiGhi(res, e); }
+});
+router.post('/giao/:id/kiem', QUAN_LY, (req, res) => {
+  const dat = req.body?.dat === true;
+  const lyDo = typeof req.body?.ly_do === 'string' ? req.body.ly_do.trim() : '';
+  if (!dat && (!lyDo || lyDo.length > tinh.LY_DO_TOI_DA)) return traLoi(res, [400, 'CAN_LY_DO', `Làm lại: ghi lý do (tối đa ${tinh.LY_DO_TOI_DA} ký tự)`]);
+  return ghi(res, (tx) => giaoViec.kiem(tx, idCua(req), aiXem(req), dat, lyDo, getNow()));
+});
+router.delete('/giao/:id/lap', QUAN_LY, (req, res) => ghi(res, (tx) => giaoViec.ngungLap(tx, idCua(req), aiXem(req))));
 
 module.exports = router;

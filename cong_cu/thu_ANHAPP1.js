@@ -224,7 +224,7 @@ async function main() {
     const cu = await db.queryOne("SELECT sql FROM sqlite_master WHERE name = 'pos_anh_the'");
     k('B1d bảng cũ pos_anh_the giữ nguyên (CHECK 4 loại — không dựng lại)', /CHECK \(loai IN \('nap', 'gift', 'hang', 'nhom'\)\)/.test(cu?.sql || ''), cu?.sql);
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (thêm pos_anh_the_them) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'\];/.test(bk));
+    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng (thêm pos_anh_the_them; GIAO-VIEC-1 thêm kho_anh_viec) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
     k('B1f lý do ghi cạnh (dòng chú thích nhắc pos_anh_the_them + Excel)', /\/\/[^\n]*pos_anh_the_them[^\n]*Excel/.test(bk));
   });
 
