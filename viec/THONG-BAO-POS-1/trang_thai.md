@@ -21,6 +21,8 @@
    Mọi phần khác của phiếu máy đã làm trong phiên này (xem dưới); lúc dừng `npm test` chỉ đỏ ở MỘT bài `cong_cu/thu_SAOLUU2.js` — 7 ca, cùng một gốc
    (thiếu nv_tb_may / nv_tb_da_gui trong BACKUP_TABLES): ✗ D2c · ✗ D2f · ✗ D2g · ✗ D2h · ✗ D2a · ✗ D2b · ✗ D2d (sáu ca sau là phép tự-kiểm của D2c,
    chạy trên bản sao backup.js đang thiếu hai bảng nên không còn "thiếu ĐÚNG một bảng"). Thêm hai dòng trên thì cả 7 ca hết đỏ.
+   **ĐÃ TRẢ LỜI 09.12: chủ quán ĐỒNG Ý** — phiếu 5f5bbdad thêm `server/routes/backup.js` vào Phạm vi; làm ở mục "Làm tiếp 09.12" cuối tệp.
+   Nhãn đề xuất "POS - Máy nhân viên nhận thông báo" dài 34 ký tự > 31 (tên trang Excel bị cắt → khôi phục không nhận ra trang) → dùng nhãn ngắn.
 
 ## Tiến độ (08.12.2026)
 - Bước 1: kho nông làm hỏng BH2 / SAOLUUDEM1 ("bad revision") → `git fetch -q --unshallow origin viec/THONG-BAO-POS-1` (chỉ tải thêm lịch sử).
@@ -56,15 +58,17 @@
 | `sw.js` — push + notificationclick, chỉ mở url cùng gốc, tag, focus cửa sổ, navigate bị từ chối → mở cửa sổ mới | BV-SW-PUSH, VS-SW-GOC, VS-SW-TAG, BV-SW-FOCUS, BV-SW-NAV-LOI |
 | `baoDienThoaiTinh.js` — hướng dẫn iPhone / iPad, loaiHien | BV-IPHONE-STANDALONE, VS-IPAD-CHAM, BV-LOAI-HIEN |
 | `Layout.jsx` / `BaoDienThoai.jsx` — nút mở hộp, Tắt = xoá + unsubscribe | BV-HOP-LAYOUT, BV-TAT-UNSUB |
+| `backup.js` — hai bảng trong BACKUP_TABLES (nv_tb_may bỏ cột endpoint / khoá, nhãn ≤ 31 ký tự) + cả hai trong BANG_KHONG_KHOI_PHUC (Câu hỏi 1) | BV-SAOLUU-BANG, BV-SAOLUU-BOCOT, VS-SAOLUU-NHAN-DAI, BV-SAOLUU-KHONG-KP, VS-SAOLUU-THIEU-TIN |
 
-Tên đột biến (56): BV-GIANH-TUNG BV-DOC-TRUOC-GIANH BV-QUETLAI BV-HEN-RESET BV-DON-HUY VS-CHI-MUC-SQL-APP BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET
+Tên đột biến (61): BV-SAOLUU-BANG BV-SAOLUU-BOCOT VS-SAOLUU-NHAN-DAI BV-SAOLUU-KHONG-KP VS-SAOLUU-THIEU-TIN BV-GIANH-TUNG BV-DOC-TRUOC-GIANH BV-QUETLAI BV-HEN-RESET BV-DON-HUY VS-CHI-MUC-SQL-APP BV-GIANH BV-NGUOI-DUYET VS-VAI-TRO-CHU VS-NV-CAN-DUYET
 BV-LOAI-TIN BV-NGUOI-KHOA BV-PHIEU-KHO BV-DON-DANG-LAM VS-DON-CHUA-TRA VS-CUA-SO-16 VS-CUA-SO-14 BV-CUA-SO-PK BV-CUA-SO-APP BV-CHI-MUC-PK BV-CHI-MUC-APP
 VS-NOI-DUNG-MA VS-URL-DUYET BV-GO-MAY VS-GO-MOI-LOI VS-LOG-MAY BV-CHU-XOA BV-CHU-DS BV-CHUYEN-CHU BV-KIEM-ENDPOINT VS-TEN-MAY-41 BV-SAP-CO VS-TOI-DA-11
 BV-TOI-DA BV-LOAI-VAI-TRO BV-MOC-400 VS-MOC-GET BV-NHIP-TOMTAT BV-GIAN VS-GIAN-CHI-TOMTAT BV-HEN-BU VS-GIAN-14 BV-MOC-INDEX VS-MOC-SAU-ROUTE
 BV-DOC-WEBPUSH-CHUNG BV-SW-PUSH VS-SW-GOC VS-SW-TAG BV-SW-FOCUS BV-SW-NAV-LOI VS-LOI-MUON-KH BV-IPHONE-STANDALONE VS-IPAD-CHAM BV-LOAI-HIEN BV-HOP-LAYOUT
 BV-TAT-UNSUB
 
-Kết quả hiện hành (sau vòng sửa 4, bài 6e3e4af3, code 255b5dbb): đối chứng 87/0 · **56/56 BẮT** (máy đang chạy việc khác song song).
+Kết quả hiện hành (làm tiếp 09.12, bài 49067594, code 6f209ea0, dot_bien 9bd8eb40): đối chứng 92/0 · **61/61 BẮT**.
+Vòng sửa 4 (bài 6e3e4af3, code 255b5dbb): đối chứng 87/0 · 56/56 BẮT (máy đang chạy việc khác song song).
 Vòng sửa 2 (bài 486d0f88, code 33554b27): đối chứng 86/0 · 55/55 BẮT — chạy hai lần: máy rảnh (54/55 + HỎNG neo
 BV-CUA-SO-PK sau khi câu SQL thành hằng → sửa neo → BẮT 1/1) và lần đủ 55/55 khi máy ĐANG chạy `npm test -- --day-du` song song (soát vòng 2 lỗi 3).
 Lịch sử: lượt 1 (bài 752c0e64) 39/40 — SỐNG VS-CUA-SO-14 (ca biên 14 phút đúng biên) → sửa bài 40de8ea5, VS-CUA-SO-21 đổi thành VS-CUA-SO-16 → 40/40.
@@ -572,3 +576,59 @@ Nghiệm thu — đếm từng mục:
 Kết luận: 4/6 mục đủ bằng chứng máy; P5 thiếu đúng phần chờ Câu hỏi 1; P6 là thử tay. Việc DỪNG chờ chủ quán trả lời Câu hỏi 1.
 
 HEAD ĐÃ KIỂM: 35b01875
+
+## Làm tiếp 09.12 (`/lam-viec THONG-BAO-POS-1 tiep` — Câu hỏi 1 chủ quán ĐỒNG Ý, phiếu 5f5bbdad)
+Bước 1: phiên mở đã kéo nhánh (hook mở phiên: ede799c0 → 5f5bbdad); `git fetch` + so: HEAD = FETCH_HEAD = 5f5bbdad; cây sạch.
+- Bài thử trước (f7b4edee): ca N23 `cong_cu/thu_THONGBAOPOS1.js` — sao lưu Excel qua cửa THẬT `/api/pos/backup`: xuất nv_tb_may đủ dòng, không cột /
+  không ô nào chứa endpoint / khoá thật (so với giá trị trong kho); xuất nv_tb_da_gui; khôi phục bằng tệp mang ĐÚNG tên trang máy xuất → 400
+  KHOI_PHUC_TRANG_TIEN_BI_CHAN, không đổi gì. Gốc 3/53 · code chưa sửa 87/5 (đúng 5 ca N23) · HEAD 92/0 (bang_chung_do.txt).
+- K2 trên đường: lần chạy đầu đỏ cả N3–N20 "database is locked". Truy nguyên bằng bản nháp (không đoán): N1 chạy EXPLAIN qua kết nối CHUNG khi thư
+  viện xlsx đã nạp → kho tệp khoá mọi lần ghi sau; xlsx riêng / EXPLAIN riêng → không. Máy chủ không chạy EXPLAIN (grep server/: 0 câu) → lỗi của
+  bài: N1 soi trên kết nối riêng rồi đóng (49067594). Không đổi mã.
+- Sửa (6f209ea0) `server/routes/backup.js`: BACKUP_TABLES thêm `nv_tb_may` (boCot dia_chi / p256dh / auth — cùng khuôn tb_thiet_bi) + `nv_tb_da_gui`
+  (key su_kien); BANG_KHONG_KHOI_PHUC thêm cả hai. Nhãn "POS - Máy NV nhận thông báo" (27) / "POS - Tin đã báo nhân viên" (26) — ≤ 31 ký tự vì tên
+  trang Excel bị cắt ở 31 (`label.substring(0, 31)`), mà khôi phục so trang với NGUYÊN nhãn → nhãn dài thì trang không được nhận ra (đột biến
+  VS-SAOLUU-NHAN-DAI = nhãn đề xuất ở Câu hỏi 1, 34 ký tự → BẮT).
+- Đột biến mới (9bd8eb40): BV-SAOLUU-BANG, BV-SAOLUU-BOCOT, VS-SAOLUU-NHAN-DAI, BV-SAOLUU-KHONG-KP, VS-SAOLUU-THIEU-TIN. Cả bộ **61/61 BẮT**, đối chứng 92/0.
+- `cong_cu/thu_SAOLUU2.js`: 40 đạt · 0 hỏng (trước đỏ D2c… — Câu hỏi 1).
+
+## Phát hiện (bổ sung 09.12 — không sửa)
+- `backup.js:142–143` hai nhãn có từ trước dài hơn 31 ký tự ("Giao hàng - Kho mã giảm phí Ahamove" 35, "Giao hàng - Lượt dùng mã Ahamove" 32): tên trang
+  xuất bị cắt → khôi phục / xem trước không nhận ra trang (bỏ qua "không nhận ra", không ghi gì — không phải lỗ, nhưng tệp sao lưu của hai bảng đó
+  không khôi phục được và phép chặn trang tiền không hiện tên). Đề xuất: một phép trong thu_SAOLUU2 "mọi nhãn ≤ 31 ký tự" + rút gọn hai nhãn — việc sau.
+
+## Soát bảo mật lần 2 (09.12 — backup.js là mã ngoài viec/ đổi SAU lần soát 1; subagent độc lập, chỉ đọc; cả nhánh `65f57903^..HEAD`, trọng tâm backup.js)
+Số lỗ hổng: bước 2 tìm được 0 · sau lọc 0 — không cần subagent lọc. Báo cáo chép nguyên văn:
+
+```
+No vulnerabilities found. I made no edits, ran no git write commands, and only read the code.
+
+**What I checked, starting with the new backup.js change:**
+
+- **Every export path drops the device secrets.** `/export-all`, `/export/:table` and the automatic `/tu-dong` route all read tables through `docBang` → `readTablePaged(t.name, t.key, t.boCot)` (server/routes/backup.js:33-52). That function deletes `dia_chi`, `p256dh` and `auth` from each row before it goes into the sheet. `/tu-dong` uses the same `dungTepSaoLuu()` builder as `/export-all` (lines 312-343, 373-394), so there is no second build path that could skip the drop.
+  - `query()` returns plain copies of each row (`{...row}`, server/database.js:1658).
+  - libsql defines the numeric index properties of a row as non-enumerable (node_modules/@libsql/client/lib-cjs/sqlite3.js:247-259 and hrana-client result.js:38-50). So the secret values cannot reappear under columns named "0", "1", "2".
+- **Other backup outputs don't carry the secrets either.**
+  - The "Nội dung App (JSON)" sheet comes from `nd/duLieu.xuat()` (server/nd/duLieu.js:107+), which reads only `nd_*` tables.
+  - `/info` returns row counts only.
+  - Preview-restore returns plan metadata and counts; it drops `dong`/`cot` (line 459).
+- **Restore cannot write the two new tables.** `chanTrangTien` (lines 241-250) and `lapKeHoach` (server/utils/khoiPhuc.js:35) both match a sheet to a table by the exact full label.
+  - The new labels, 'POS - Máy NV nhận thông báo' (27 chars) and 'POS - Tin đã báo nhân viên' (26 chars), are in NFC form and 31 characters or fewer. So the exported sheet name (`label.substring(0,31)`) equals the label, and the block triggers. Both functions decide "has rows" with the same `docTrang`.
+  - A sheet given any other name is not recognised and is skipped (`BANG_LA`), so it cannot write to the tables.
+  - Preview-restore and restore are owner-only, and both call `chanTrangTien` before any write.
+  - Two older labels are longer than 31 characters ('Giao hàng - Kho mã giảm phí Ahamove', 'Giao hàng - Lượt dùng mã Ahamove'). This predates the branch, and those sheets are skipped as unrecognised, not written, so it is not a bypass.
+- **Nothing else outside the feature reads the secrets.** A grep of `server/` (excluding the nang_cap migrations) finds the secret columns only in thong_bao_nv/duLieu.js (`ghiMay`, `mayNhan`, `goMay`) and in the send call in duong.js. `dsMay` returns only id, ten_may, loai_tin, luc_tao and luc_dung.
+- **`nv_tb_da_gui` holds no secrets.** Its columns are su_kien, luc, so_may, so_thanh_cong and loi, and loi only holds status codes or 'het_gio'/'mang'. Exporting it is fine.
+
+**The rest of the branch diff, which I re-skimmed:**
+
+- **Routes:** `/api/pos/thong-bao-nv` requires login (`router.use(authenticate)`). Listing and deleting devices are scoped to `req.user.id` (`DELETE ... WHERE id = ? AND user_id = ?`).
+- **Registration input:** the subscription is checked by the shared `docWebPush`, with the push-service allowlist and key-length checks. `kiemLoaiTin` validates notification types against the role.
+- **SQL:** all queries use parameters. The only built string is the `IN (?,?,...)` placeholder list.
+- **Who gets "Cần duyệt" alerts:** filtered per device owner through `viec.tomTat`.
+- **Notification text:** contains no customer phone numbers, names or amounts.
+- **Logs:** record only the event code, device counts and result codes, never endpoints or keys.
+- **Scan hook:** runs after the response is sent (`res.on('finish')`) and cannot change the response.
+```
+
+SOÁT BẢO MẬT: ĐẠT
