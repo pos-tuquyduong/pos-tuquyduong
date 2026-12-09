@@ -17,6 +17,7 @@ DL, DG, TI = 'server/thong_bao_nv/duLieu.js', 'server/thong_bao_nv/duong.js', 's
 DA, IX, TBI = 'server/utils/donApp.js', 'server/index.js', 'server/routes/kh/thietBi.js'
 SW, HOP, TT, LAY = 'client/public/sw.js', 'client/src/components/BaoDienThoai.jsx', 'client/src/components/baoDienThoaiTinh.js', 'client/src/components/Layout.jsx'
 NC = 'server/nang_cap/076_thong_bao_nv.js'
+BK = 'server/routes/backup.js'
 MOC = "app.use('/api', require('./thong_bao_nv/duong').quetSau);\n"
 VIEC = "app.use('/api/pos/viec', require('./viec/duong'));"
 
@@ -99,6 +100,19 @@ DOT_BIEN = [
   ('BV-LOAI-HIEN', [(TT, ".filter((l) => l.duoc || l.sap_co)", ".filter(() => true)", 1)], r'✗ N21 loaiHien'),
   ('BV-HOP-LAYOUT', [(LAY, "      {baoMo && <BaoDienThoai dong={() => setBaoMo(false)} />}\n", "", 1)], r'✗ N20 menu'),
   ('BV-TAT-UNSUB', [(HOP, "    if (sub) await sub.unsubscribe();\n", "", 1)], r'✗ N20 Tắt'),
+  # ── sao lưu Excel (backup.js) ──
+  ('BV-SAOLUU-BANG', [(BK, "  { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },\n", "", 1),
+    (BK, "  { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }\n", "", 1),
+    (BK, "  { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' },\n", "  { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' }\n", 1)],
+    r'✗ N23 sao lưu Excel xuất được bảng máy nhân viên'),
+  ('BV-SAOLUU-BOCOT', [(BK, "label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] }", "label: 'POS - Máy NV nhận thông báo', key: 'id' }", 1)],
+    r'✗ N23 tệp sao lưu KHÔNG mang endpoint'),
+  ('VS-SAOLUU-NHAN-DAI', [(BK, "label: 'POS - Máy NV nhận thông báo'", "label: 'POS - Máy nhân viên nhận thông báo'", 1)],
+    r'✗ N23 khôi phục bằng tệp trang máy nhân viên'),
+  ('BV-SAOLUU-KHONG-KP', [(BK, "  'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1", "  // THONG-BAO-POS-1", 1)],
+    r'✗ N23 khôi phục bằng tệp trang máy nhân viên'),
+  ('VS-SAOLUU-THIEU-TIN', [(BK, "  'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1", "  'nv_tb_may',   // THONG-BAO-POS-1", 1)],
+    r'✗ N23 khôi phục bằng tệp trang tin đã báo'),
 ]
 BAI = 'thu_THONGBAOPOS1.js'
 
