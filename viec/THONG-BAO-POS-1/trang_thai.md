@@ -632,3 +632,64 @@ No vulnerabilities found. I made no edits, ran no git write commands, and only r
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm 09.12 (HEAD 47b9d709, cây sạch)
+- `npm test -- --day-du` (chạy riêng, máy rảnh): `PASS 217 · FAIL 0 · CẢNH BÁO 1` (packages.js:196 — có từ trước, không thuộc nhánh) ·
+  "✓ dist đã commit KHỚP với src hiện tại". thu_SAOLUU2 40/0 (hết đỏ Câu hỏi 1). thu_THONGBAOPOS1 92/0 (19,2 s).
+- Cổng `node tu_chay/cong.js chay . 8a1b696f HEAD viec/THONG-BAO-POS-1` — chạy HAI lần (lần 2 khi máy rảnh, tải 1,8 / 4 nhân), cả hai nguyên văn:
+```
+· CẢNH BÁO A16: `cong_cu/thu_THONGBAOPOS1.js` chạy trên gốc in 56 ca ≠ 92 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+  Truy nguyên (K2 — không kết luận "bộ kiểm sai" khi chưa đo): A13 chạy mỗi lệnh với `timeout: 900000` (`tu_chay/cong.js:322`), coi mọi mã thoát ≠ 0
+  — kể cả bị cắt giờ — là đỏ; `kiem_tra_truoc_khi_giao.js` in TOÀN BỘ kết quả ở cuối (`:1143` `console.log(dong.join('\n'))`) → bị cắt giờ thì
+  phần đuôi in ra RỖNG, đúng như hai lần trên. Tổng thời gian các bài chạy thật trong lần `--day-du` riêng: 925,1 s (149 bài) > 900 s — không tính
+  phần soi tĩnh. Bài của phiếu này 19,2 s; bỏ nó ra vẫn ~906 s > 900 s → cắt giờ không do nhánh này gây ra. Lần chạy riêng cùng lệnh XANH (217 / 0).
+  Lần cổng 08.12 (35b01875) `--day-du` còn chạy xong trong hạn (in được "PASS 216 · FAIL 1") — đang sát ngưỡng.
+  CẢNH BÁO A16: trên gốc bài in 56 ca (3 đạt · 53 hỏng) vì nhiều ca ném lỗi sớm ("no such table") gộp thành một dòng — đúng dạng "bài dừng sớm trên gốc".
+- KHÔNG sửa `tu_chay/` (ngoài Phạm vi, khung đóng băng tới khai trương — LUAT §7) và KHÔNG sửa bộ kiểm (K8) → ghi Phát hiện dưới.
+
+## Phát hiện (bổ sung 09.12 — khung tự chạy)
+- Cổng A13 cắt `--day-du` ở 900 s; trên máy mây hôm nay bộ kiểm cần ~925 s → cổng ĐỎ oan dù mọi phép xanh, và báo đỏ KHÔNG kèm dòng nào (vì
+  kiem_tra in hết ở cuối). Đề xuất (việc khung sau khai trương, chủ quán duyệt): (1) A13 phân biệt "quá giờ" (status null) với "đỏ" và in rõ
+  "quá giờ 900 s"; (2) nâng hạn hoặc chạy `--day-du` song song theo nhóm; (3) kiem_tra in từng dòng khi chạy xong phép (bị cắt vẫn thấy tới đâu).
+  Cổng PR trên GitHub chạy trên máy khác — kết quả ở đó là căn cứ Merge.
+
+## Báo cáo (7 mục) — làm tiếp 09.12
+```
+VIỆC:        THONG-BAO-POS-1 — Câu hỏi 1: đưa hai bảng mới vào sao lưu Excel (chủ quán đồng ý 09.12)
+ĐÃ SỬA:      server/routes/backup.js:189–191 (chú thích + 2 dòng) — BACKUP_TABLES thêm nv_tb_may (boCot dia_chi / p256dh / auth, nhãn 27 ký tự) + nv_tb_da_gui (key su_kien);
+             :227 — BANG_KHONG_KHOI_PHUC thêm 'nv_tb_may', 'nv_tb_da_gui'
+             cong_cu/thu_THONGBAOPOS1.js — ca N23 (sao lưu qua cửa thật) + N1 soi EXPLAIN trên kết nối riêng
+             viec/THONG-BAO-POS-1/dot_bien.py — 5 đột biến sao lưu (61 tổng)
+BÀI THỬ:     thu_THONGBAOPOS1.js: gốc 3 đạt · 53 hỏng; code chưa sửa backup.js 87 đạt · 5 hỏng (đúng 5 ca N23); HEAD 92 đạt · 0 hỏng.
+             thu_SAOLUU2.js 40/0. Đột biến 61/61 BẮT, đối chứng 92/0. npm test -- --day-du: PASS 217 · FAIL 0 · dist khớp.
+ĐÃ RÀ K4:    grep "tb_thiet_bi" backup.js → 2 chỗ (BACKUP_TABLES, BANG_KHONG_KHOI_PHUC) — bảng mới thêm ĐỦ cả 2 chỗ cùng khuôn;
+             grep "boCot" backup.js → readTablePaged là đường đọc DUY NHẤT của export-all / export/:table / tu-dong (soát bảo mật lần 2 xác nhận);
+             grep "label.substring(0, 31)" → nhãn > 31 làm hỏng so trang khi khôi phục → nhãn mới 27 / 26 ký tự; 2 nhãn cũ > 31 ghi Phát hiện.
+CHƯA KIỂM:   - Cổng chạy trên máy này ĐỎ vì A13 cắt --day-du ở 900 s (bộ kiểm cần ~925 s, in hết ở cuối nên đỏ không kèm dòng) — không do nhánh;
+               cổng PR trên GitHub là căn cứ (Phát hiện 09.12).
+             - Sao lưu / khôi phục trên Turso thật và tệp Excel mở bằng Excel thật (bài dùng thư viện xlsx đọc lại).
+             - Mọi mục CHƯA KIỂM của báo cáo 08.12 vẫn giữ (Web Push thật trên điện thoại = P6; số bước 076 sẽ đánh lại khi ghép — main đã có 075, 076).
+GIT:         47b9d709 THONG-BAO-POS-1: trang_thai — làm tiếp 09.12 (Câu hỏi 1), đột biến 61, phát hiện nhãn dài, soát bảo mật lần 2 ĐẠT
+             48c26f68 THONG-BAO-POS-1: bằng chứng N23 — gốc 3/53, chưa sửa 87/5, HEAD 92/0; SỐ CA 92
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học (bổ sung 09.12)
+```
+Nghiệm thu (đếm lại): P1–P4 như 08.12 (đủ bằng chứng). P5: bài đỏ trên gốc + 61/61 đột biến · build + --day-du XANH (217/0, dist khớp) · npm test
+XANH · /ra-soat 3 vòng + vòng 4 chat soát thay · /soat-bao-mat ĐẠT (2 lần) · cong.js chay: ĐỎ duy nhất A13 vì cắt giờ 900 s (không phải phép đỏ —
+truy nguyên ở trên). P6: thử tay chủ quán.
+
+## Bài học (bổ sung 09.12)
+KHOÁ:
+1. Tên trang Excel ≤ 31 ký tự — khoá trong Phạm vi bằng N23 (khôi phục dùng ĐÚNG tên trang máy xuất) + VS-SAOLUU-NHAN-DAI. Đề xuất ngoài Phạm vi:
+   thu_SAOLUU2 thêm phép "mọi nhãn BACKUP_TABLES ≤ 31 ký tự" (hiện 2 nhãn cũ vi phạm — Phát hiện).
+NGUYÊN TẮC (đề xuất KHUON_LOI.md):
+1. K1 — đề xuất của chính mình trong `## Câu hỏi` cũng là khẳng định chưa kiểm: nhãn 34 ký tự đề xuất hôm qua sẽ làm phép chặn khôi phục không chạy.
+   Trước khi đề xuất dòng code cho chủ quán duyệt, chạy thử nó (hoặc soi giới hạn của chỗ dùng: `substring(0, 31)`).
+2. K2 / K5 — bài thử dựng nhiều route thật trong một tiến trình: thêm một route (kéo thêm thư viện) có thể đổi hành vi kho thử dùng chung (xlsx +
+   EXPLAIN → kho tệp khoá). Đỏ hàng loạt sau khi chỉ THÊM một route → truy nguyên bằng bản nháp chia đôi (bisect) trước khi sửa mã.
+3. (khung) Phép có hạn giờ phải báo "quá giờ" khác "đỏ" — đề xuất ở Phát hiện, không làm (khung đóng băng).
+
+HEAD ĐÃ KIỂM: 47b9d709
