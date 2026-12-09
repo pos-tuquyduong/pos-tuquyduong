@@ -422,3 +422,7 @@ GIT:         ce6c8922 CHU-KHACH-1: bằng chứng đỏ — dòng SỐ CA đủ 
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 5 — chi tiết ở ## Bài học trên
 
 HEAD ĐÃ KIỂM: ce6c8922
+
+## Chat POS bàn 49 — ghép main 57c0a7d5 + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 448e20ca
