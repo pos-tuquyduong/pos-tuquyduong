@@ -89,6 +89,7 @@ async function main() {
   if (nv) app.use('/api', nv.quetSau);
   if (nv) app.use('/api/pos/thong-bao-nv', nv.router);
   app.use('/api/pos/viec', require(path.join(MAY_CHU, 'viec', 'duong.js')));   // route Việc THẬT sau móc (như index.js) — N20 tạo yêu cầu qua cửa thật
+  app.use('/api/pos/backup', require(path.join(MAY_CHU, 'routes', 'backup.js')));   // sao lưu THẬT — N23 xuất / khôi phục hai bảng mới
   app.post('/api/thu/ghi', (req, res) => res.json({ ok: 1 }));
   app.post('/api/thu/loi', (req, res) => res.status(400).json({ error: 'x', code: 'X' }));
   app.get('/api/thu/doc', (req, res) => res.json({ ok: 1 }));
@@ -581,6 +582,49 @@ async function main() {
     k('N20 gọi máy chủ qua api chung (khoa-web, may) — không fetch trần; phép thuần ở tệp tên KHÁC hẳn (không trùng khác hoa / thường)',
       /api\.get\('\/thong-bao-nv\/khoa-web'\)/.test(hop) && /api\.get\('\/thong-bao-nv\/may'\)/.test(hop) && !/fetch\(/.test(hop)
       && /from '\.\/baoDienThoaiTinh'/.test(hop) && !fs.existsSync(path.join(CLIENT, 'src', 'components', 'baoDienThoai.js')));
+  });
+  await ca('N23', async () => {
+    // Sao lưu Excel (backup.js): hai bảng mới XUẤT được, máy KHÔNG mang endpoint / khoá; khôi phục bằng tệp bị CHẶN (tệp không mang khoá máy →
+    // khôi phục = máy vô dụng; tin đã báo là khoá chống trùng). Đi qua cửa THẬT, nhãn trang lấy từ chính tệp máy xuất (nhãn > 31 ký tự bị Excel cắt
+    // → khôi phục không nhận ra trang → không chặn).
+    const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+    const xuat = async (bang) => {
+      const r = await fetch(`${goc}/pos/backup/export/${bang}`, { headers: { Authorization: 'Bearer ' + chu.tk } });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (r.status !== 200) return { status: r.status, tho: buf.toString('utf8').slice(0, 120) };
+      const wb = XLSX.read(buf, { type: 'buffer' });
+      const trang = wb.SheetNames.find((s) => s !== '_Metadata');
+      const o = XLSX.utils.sheet_to_json(wb.Sheets[trang], { header: 1, defval: '' }).flat().map(String);   // MỌI ô, kể cả hàng tiêu đề
+      return { status: 200, o, trang, dong: XLSX.utils.sheet_to_json(wb.Sheets[trang]) };
+    };
+    const khoiPhuc = async (trang, dong) => {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dong), trang);
+      const fd = new FormData();
+      fd.append('file', new Blob([XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })]), 'sao_luu.xlsx');
+      const r = await fetch(`${goc}/pos/backup/restore`, { method: 'POST', headers: { Authorization: 'Bearer ' + chu.tk }, body: fd });
+      let j = {}; try { j = await r.json(); } catch { /* không JSON */ }
+      return { status: r.status, j };
+    };
+    const soMayDb = Number((await db.queryOne('SELECT COUNT(*) AS n FROM nv_tb_may')).n);
+    const may = await xuat('nv_tb_may');
+    const cot = may.dong ? Object.keys(may.dong[0] || {}) : [];
+    k('N23 sao lưu Excel xuất được bảng máy nhân viên (đủ dòng)', may.status === 200 && soMayDb > 0 && may.dong.length === soMayDb,
+      may.status === 200 ? `${may.dong.length}/${soMayDb} dòng` : `HTTP ${may.status} ${may.tho}`);
+    const biMat = (await db.query('SELECT dia_chi, p256dh, auth FROM nv_tb_may')).flatMap((m) => [m.dia_chi, m.p256dh, m.auth]).map(String);
+    k('N23 tệp sao lưu KHÔNG mang endpoint / khoá máy (dia_chi, p256dh, auth) — không cột, không ô nào chứa giá trị thật',
+      may.status === 200 && cot.includes('ten_may') && !cot.some((c) => ['dia_chi', 'p256dh', 'auth'].includes(c))
+      && biMat.length > 0 && !may.o.some((x) => biMat.some((b) => x.includes(b))), cot.join(','));
+    const tin = await xuat('nv_tb_da_gui');
+    k('N23 sao lưu Excel xuất được bảng tin đã báo', tin.status === 200 && tin.dong.length > 0 && 'su_kien' in tin.dong[0],
+      tin.status === 200 ? `${tin.dong.length} dòng` : `HTTP ${tin.status}`);
+    for (const [ten, x] of [['máy nhân viên', may], ['tin đã báo', tin]]) {
+      const soTruoc = Number((await db.queryOne('SELECT COUNT(*) AS n FROM nv_tb_may')).n);
+      const r = x.status === 200 ? await khoiPhuc(x.trang, x.dong) : { status: 0, j: {} };
+      const soSau = Number((await db.queryOne('SELECT COUNT(*) AS n FROM nv_tb_may')).n);
+      k(`N23 khôi phục bằng tệp trang ${ten} (đúng tên trang máy xuất) → BỊ CHẶN 400, không đổi gì`,
+        r.status === 400 && r.j.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && soSau === soTruoc, `${moTa(r)} · trang "${x.trang}"`);
+    }
   });
   await ca('N22', async () => {
     const dist = path.join(CLIENT, 'dist');
