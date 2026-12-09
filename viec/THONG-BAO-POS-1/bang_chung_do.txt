@@ -62,4 +62,19 @@ SỐ CA cong_cu/thu_NDAPI1.js: 90
   Trên code CHƯA sửa vòng 4 (cây ở commit 6e3e4af3: bài mới, code = 33554b27): 86 đạt · 1 hỏng
     ✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng (mạng kho) → sự kiện đã giành vẫn gửi; lượt sau gửi nốt → máy chủ quán đủ 2 tin — 0 rồi 1
   Trên HEAD (255b5dbb): 87 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_THONGBAOPOS1.js: 87
+
+== Câu hỏi 1 (chủ quán ĐỒNG Ý 09.12, phiếu 5f5bbdad thêm server/routes/backup.js) — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 49067594 (thêm N23:
+   sao lưu Excel QUA CỬA THẬT /api/pos/backup — xuất nv_tb_may đủ dòng, không cột / không ô nào chứa endpoint / khoá thật; xuất nv_tb_da_gui;
+   khôi phục bằng tệp trang mang ĐÚNG tên trang máy xuất → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, không đổi gì)
+  Trên GỐC 65f5790 → 3 đạt · 53 hỏng   (✗ N23 (ném lỗi) — SQLITE_ERROR: no such table: nv_tb_may)
+  Trên code CHƯA sửa backup.js (cây ở commit 49067594): 87 đạt · 5 hỏng
+    ✗ N23 sao lưu Excel xuất được bảng máy nhân viên (đủ dòng)  — HTTP 400 {"error":"Bảng không hợp lệ"}
+    ✗ N23 tệp sao lưu KHÔNG mang endpoint / khoá máy (dia_chi, p256dh, auth) — không cột, không ô nào chứa giá trị thật
+    ✗ N23 sao lưu Excel xuất được bảng tin đã báo  — HTTP 400
+    ✗ N23 khôi phục bằng tệp trang máy nhân viên (đúng tên trang máy xuất) → BỊ CHẶN 400, không đổi gì  — HTTP 0 · trang "undefined"
+    ✗ N23 khôi phục bằng tệp trang tin đã báo (đúng tên trang máy xuất) → BỊ CHẶN 400, không đổi gì  — HTTP 0 · trang "undefined"
+  Trên HEAD (backup.js 6f209ea0): 92 đạt · 0 hỏng. cong_cu/thu_SAOLUU2.js: 40 đạt · 0 hỏng (trước đó đỏ D2c… — Câu hỏi 1).
+  Ghi chú K2: lần chạy đầu (bài f7b4edee) đỏ cả N3–N20 "SQLITE_BUSY: database is locked" — truy nguyên bằng bản nháp: N1 chạy EXPLAIN QUERY PLAN qua
+  kết nối CHUNG khi thư viện xlsx đã nạp (route sao lưu) → kho tệp khoá mọi lần ghi sau; xlsx hoặc EXPLAIN riêng lẻ → không. Máy chủ không chạy
+  EXPLAIN (grep server/: 0 câu) → lỗi của bài, không phải của mã: N1 soi EXPLAIN trên kết nối riêng rồi đóng (49067594).
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92
