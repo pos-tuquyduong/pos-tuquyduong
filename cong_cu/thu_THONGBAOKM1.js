@@ -300,6 +300,12 @@ async function main() {
     const moDung = ['trang_chu', 'menu', 'vi', 'uu_dai', 'gio_vang', 'mon:tea_9301', 'ct:ct_km1'];
     const kqDung = []; for (const m of moDung) kqDung.push(await tl({ mo: m }));
     k('G3d′ mo hợp lệ (7 dạng) → được', kqDung.every((x) => x === 200), kqDung.join(','));
+    await db.run(`INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id, la_topping, gia_ban_rieng) VALUES
+      ('KM_TOP', 'Topping thử', 'tea', 5000, 1, 'tea', 9302, 1, NULL), ('KM_TOP2', 'Topping bán riêng', 'tea', 5000, 1, 'tea', 9303, 1, 8000),
+      ('KM_KGIA', 'Món chưa giá', 'tea', 0, 1, 'tea', 9304, 0, NULL)`);
+    const kqApp = []; for (const m of ['mon:tea_9302', 'mon:tea_9304', 'mon:tea_9303']) kqApp.push(await tl({ mo: m }));
+    k('G3f món App KHÔNG thấy (topping không bán riêng, món chưa giá) → 400; topping CÓ giá bán riêng (App thấy như một món) → được — cùng vị từ với /api/kh/menu',
+      kqApp.join(',') === '400,400,200', kqApp.join(','));
     k('G3e loại không có / loại đang tắt (ma_san_sale) → 400', (await tl({ loai: 'khong_co' })) === 400 && (await tl({ loai: 'ma_san_sale' })) === 400);
     await db.run("INSERT INTO tb_km_loai (ma, ten, bieu_tuong, tieu_de_mau, noi_dung_mau, mo_mac_dinh, gui_cho_mac_dinh, nhom, thu_tu, bat) VALUES ('khai_truong', 'Khai trương', '🎉', 'Khai trương', 'Mời bạn ghé', 'trang_chu', 'tat_ca', 'tin_quan', 99, 1)");
     const kt = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkChu);
@@ -468,6 +474,19 @@ async function main() {
     const lap = await db.query('SELECT nhan_id, COUNT(*) AS n FROM tb_km_gui WHERE tin_id = ? GROUP BY nhan_id HAVING COUNT(*) > 1', [sx.tin.id]);
     k('G6l hai vòng gửi cùng một tin song song → không khách nào bị đẩy hai lần; dòng cho còn lại đều gửi xong', conCho >= 2 && lap.length === 0
       && !(await nhanTin(sx.tin.id)).some((x) => x.trang_thai === 'cho'), `còn cho ${conCho} · lặp ${JSON.stringify(lap)}`);
+    await xoaTin();
+    // MỘT tin gửi nốt ném lỗi (kho lỗi giữa chừng) → các tin gửi nốt SAU nó trong cùng nhịp vẫn gửi (mỗi tin một try, như bước bắt đầu)
+    const e1 = await tao({ hen_luc: L('10:00') }), e2 = await tao({ hen_luc: L('10:00'), tieu_de: 'Tin hai' });
+    for (const [e, kh] of [[e1, A], [e2, B]]) {
+      await db.run("UPDATE tb_km_tin SET trang_thai = 'dang_gui', nhip_luc = ?, bat_dau_luc = ? WHERE id = ?", [L('10:00:00'), L('10:00:00'), e.tin.id]);
+      await db.run("INSERT INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) VALUES (?, ?, ?, 'cho')", [e.tin.id, kh.id, L('10:00')]);
+    }
+    const nkM = require(path.join(MAY_CHU, 'thong_bao', 'nhomKhach.js')), gocDaDay = nkM.daDay;
+    nkM.daDay = async (c, kid, ...r) => { if (Number(kid) === Number(A.id)) throw new Error('kho lỗi giả'); return gocDaDay(c, kid, ...r); };
+    try { await gui.chayNhip(gioCo('10:05')); } finally { nkM.daDay = gocDaDay; }
+    const m2 = await nhanTin(e2.tin.id);
+    k('G6m MỘT tin gửi nốt ném lỗi → tin gửi nốt sau nó trong cùng nhịp vẫn gửi xong (mỗi tin một try)', m2.length === 1 && m2[0].trang_thai === 'da'
+      && (await tin(e2.tin.id)).trang_thai === 'xong', `${m2.map((x) => x.trang_thai).join(',')} · ${(await tin(e2.tin.id)).trang_thai}`);
     await xoaTin();
     // làn đang chạy (nhịp mới) không bị giành; nhịp cũ 3 phút → giành và gửi nốt
     const r1 = await tao({ hen_luc: L('10:00') });
@@ -922,6 +941,52 @@ async function main() {
     k('G17h tin dời giờ sau lúc nhịp đọc → nhịp (giờ yên lặng) KHÔNG kéo giờ hẹn mới về 08:00 sáng mai', !hs1.loi && ha.trang_thai === 'hen' && ha.hen_luc === '2030-04-05T10:00:00',
       `${JSON.stringify(hs1.loi || '')} · ${ha.trang_thai} · ${ha.hen_luc}`);
     await xoaTin();
+
+    // G17k–l: Sửa bằng ĐÚNG thân màn gửi (tuTin → thanTin của client) qua cửa thật — hạn MẶC ĐỊNH (máy chủ suy từ mo) không bị gửi lại như hạn tự đặt
+    const TT = await import(pathToFileURL(path.join(SRC, 'pages', 'ThongBaoKhach', 'tinh.js')).href).catch((e) => ({ loiNap: e.message }));
+    const tuTinM = typeof TT.tuTin === 'function' ? TT.tuTin : () => ({}), thanTinM = typeof TT.thanTin === 'function' ? TT.thanTin : () => ({});
+    await caiDat('tbkm_bo_gio_yen', '1'); await caiDat('flash_enabled', 'true'); await caiDat('flash_start', '14:00'); await caiDat('flash_end', '16:00');
+    const N5 = '2099-05-02', N5b = '2099-05-03';
+    const sapGui = async (idS) => ((await goi('GET', '/pos/thong-bao/tin', undefined, tkChu)).j.sap_gui || []).find((x) => x.id === idS) || {};
+    const gv = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Giờ vàng', noi_dung: 'Ghé nhé', mo: 'gio_vang', gui_cho: 'tat_ca', hen_luc: `${N5}T14:30` }, tkChu);
+    const idGv = gv.j.tin && gv.j.tin.id;
+    const fGv = tuTinM(await sapGui(idGv), true);
+    const suaGv = await goi('PUT', `/pos/thong-bao/tin/${idGv}`, thanTinM(fGv, `${N5b}T14:30`), tkChu);
+    const sGv = idGv ? await tin(idGv) : {};
+    k('G17k (Q12) Sửa tin Giờ vàng dời sang ngày khác bằng đúng thân màn gửi → 200, hạn = giờ vàng kết thúc NGÀY MỚI (hạn mặc định không gửi lại như hạn tự đặt)',
+      gv.status === 200 && suaGv.status === 200 && sGv.hen_luc === `${N5b}T14:30:00` && sGv.het_han === `${N5b}T16:00:00`,
+      `${moTa(gv)} · ${moTa(suaGv)} · hẹn ${sGv.hen_luc} · hạn ${sGv.het_han}${TT.loiNap ? ' · ' + TT.loiNap : ''}`);
+    const td = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Hạn tự đặt', noi_dung: 'Ghé nhé', mo: 'menu', gui_cho: 'tat_ca', hen_luc: `${N5}T10:00`, het_han: `${N5}T20:00` }, tkChu);
+    const idTd = td.j.tin && td.j.tin.id;
+    const fTd = tuTinM(await sapGui(idTd), true);
+    const suaTd = await goi('PUT', `/pos/thong-bao/tin/${idTd}`, thanTinM({ ...fTd, tieu_de: 'Đổi chữ' }, `${N5}T11:00`), tkChu);
+    const sTd = idTd ? await tin(idTd) : {};
+    k('G17l hạn TỰ ĐẶT: ô hạn của tấm Sửa điền sẵn, Sửa đổi chữ → 200, hạn giữ nguyên; hạn MẶC ĐỊNH thì ô hạn trống',
+      td.status === 200 && fTd.het_han === `${N5}T20:00` && fGv.het_han === '' && suaTd.status === 200 && sTd.het_han === `${N5}T20:00:00` && sTd.tieu_de === 'Đổi chữ',
+      `${moTa(suaTd)} · ô ${JSON.stringify(fTd.het_han)} / ${JSON.stringify(fGv.het_han)} · hạn ${sTd.het_han}`);
+    for (const kk of ['flash_enabled', 'flash_start', 'flash_end', 'tbkm_bo_gio_yen']) await caiDat(kk, null);
+    await xoaTin();
+  });
+
+  // ═══ Bước 077 (soát lần 2, lỗi 2) — kho đã chạy bản 076 cũ ═══════════════
+  muc('[Q12] bước 077: kho đã chạy 076 bản cũ (không so_sua / han_tu_dat) → khởi động thêm cột; chạy lại không đổi gì');
+  await ca('G19', async () => {
+    await xoaTin();
+    const chay = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
+    const cot = async () => (await db.query('PRAGMA table_info(tb_km_tin)')).map((c) => c.name);
+    for (const c of ['so_sua', 'han_tu_dat']) if ((await cot()).includes(c)) await db.run(`ALTER TABLE tb_km_tin DROP COLUMN ${c}`);
+    await db.run('DELETE FROM pos_nang_cap WHERE so = 77');
+    const nc = { beginTransaction: db.beginTransaction, query: db.query };
+    const r1 = await chay.chayNangCap(nc, path.join(MAY_CHU, 'nang_cap'));
+    const c1 = await cot();
+    const r2 = await chay.chayNangCap(nc, path.join(MAY_CHU, 'nang_cap'));
+    const ghi = await db.queryOne('SELECT ten FROM pos_nang_cap WHERE so = 77');
+    k('G19 kho 076 cũ: khởi động → bước 077 thêm so_sua + han_tu_dat; chạy lại không hỏng', !r1.hong && !r2.hong && c1.includes('so_sua') && c1.includes('han_tu_dat')
+      && !!ghi && /^077_/.test(ghi.ten), `${r1.hong || ''} ${r2.hong || ''} · ${c1.filter((c) => /so_sua|han_tu_dat/.test(c)).join(',')} · ${ghi && ghi.ten}`);
+    const t = await tao({ hen_luc: L('10:00') });
+    await gui.chayNhip(gioCo('10:01'));
+    k('G19′ sau nâng cấp nhịp gửi được tin (câu CAS đọc so_sua)', !!t.tin && (await tin(t.tin.id)).trang_thai === 'xong', t.tin ? (await tin(t.tin.id)).trang_thai : JSON.stringify(t.loi));
+    await xoaTin();
   });
 
   // ═══ Bước 2 · màn quầy (TĨNH + hàm thuần — cổng GitHub không có Chromium) ═════════
@@ -959,9 +1024,10 @@ async function main() {
       String(tho(() => f('conLai')(viet.normalize('NFD'), 40))));
     k('U3c theConTrong: còn {ten_mon} / {ma} → kể ra (mỗi thẻ một lần); hết thẻ → []',
       dung(() => JSON.stringify(f('theConTrong')('Món mới: {ten_mon}', 'Quán có {ten_mon}, mã {ma}')) === '["{ten_mon}","{ma}"]' && f('theConTrong')('Trà sen', 'Ghé nhé').length === 0));
-    const tinHen = { loai: 'mon_moi', tieu_de: 'A', noi_dung: 'B', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2030-01-10T10:00:00', het_han: '2030-01-10T12:00:00' };
-    k('U3d tuTin: Sửa giữ giờ hẹn + hạn (dạng ô 16 ký tự); "Gửi lại tin này" bỏ giờ hẹn + hạn cũ',
-      dung(() => { const s = f('tuTin')(tinHen, true), g = f('tuTin')(tinHen, false); return s.hen === '2030-01-10T10:00' && s.het_han === '2030-01-10T12:00' && g.hen === '' && g.het_han === '' && g.tieu_de === 'A'; }));
+    const tinHen = { loai: 'mon_moi', tieu_de: 'A', noi_dung: 'B', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2030-01-10T10:00:00', het_han: '2030-01-10T12:00:00', han_tu_dat: 1 };
+    k('U3d tuTin: Sửa giữ giờ hẹn + hạn TỰ ĐẶT (dạng ô 16 ký tự), hạn MẶC ĐỊNH (han_tu_dat 0) → ô trống để máy chủ tính lại; "Gửi lại tin này" bỏ giờ hẹn + hạn cũ',
+      dung(() => { const s = f('tuTin')(tinHen, true), g = f('tuTin')(tinHen, false), m = f('tuTin')({ ...tinHen, han_tu_dat: 0 }, true);
+        return s.hen === '2030-01-10T10:00' && s.het_han === '2030-01-10T12:00' && m.het_han === '' && m.hen === '2030-01-10T10:00' && g.hen === '' && g.het_han === '' && g.tieu_de === 'A'; }));
     k('U3e thanTin: gửi ngay KHÔNG có hen_luc (máy chủ lấy bây giờ); hẹn → hen_luc đủ giây; hạn trống → không gửi het_han',
       dung(() => { const ngay = f('thanTin')({ ...tinHen, het_han: '' }, ''), hen = f('thanTin')({ ...tinHen, het_han: '2030-01-10T12:00' }, '2030-01-10T10:30');
         return !('hen_luc' in ngay) && !('het_han' in ngay) && hen.hen_luc === '2030-01-10T10:30:00' && hen.het_han === '2030-01-10T12:00:00'
