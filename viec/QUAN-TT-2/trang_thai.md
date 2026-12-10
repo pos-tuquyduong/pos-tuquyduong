@@ -91,3 +91,57 @@ BÀI HỌC:
 **Xử lý (sửa nhẹ, không đổi hành vi):** settings.js:36, thu_QUANTT1.js:4 + tiêu đề `[A]`, ke_hoach.md dòng K1 trần, DOC_TU_CODE hợp đồng thêm QUAN-TT-2.
 Hai đề xuất "Đơn giản" (gộp H4 vào A4, bỏ E6) KHÔNG làm: đổi bài đã có bằng chứng chỉ để gọn, không thêm phủ cho ô mới (A4 + H4 đã phủ đủ 5 ô mới) —
 ghi vào Bài học làm đề xuất.
+
+## Nghiệm thu — đếm từng mục
+- K1 (6 ô, cùng hộp / Lưu / tích web, trần, MST, ô trống, tiêu đề nhỏ) — CÓ: thu_QUANTT1 G1 · G1b · G1c · G1e · G6 · G2b (màn); H1 (lưu / đọc 6 ô, cắt khoảng trắng);
+  A4 ×5 ô mới (đúng trần 200, trần + 1 QUA_DAI); H4 ×5 (lời lỗi đúng ô); H2 ×4 (MST 10 / 12 / chi nhánh / khoảng trắng hai đầu nhận); H3 ×9 (MST sai → 400
+  MST_SAI, không ghi khoá nào); E6 (hằng có tên, không MAU_MST khách); H5 (ô trống lưu được).
+- K2 (/quan +6 trường, luật null, một nguồn, quầy khớp) — CÓ: B1 · B2/B3 ×12 · B4b · B5 (13 khoá) · H6/H6b (PUT thật cờ web MST) · E0 (12 khoá viết tay) ·
+  H1-quầy (O_QUAN = KHOA_QUAN) · thu_ANHAPP1 B4j (§6.7).
+- K3 (hợp đồng) — CÓ: thu_HOPDONG_KH ca v46 + I2 gọi /quan thật; 188/0. PHIEN_BAN 46 (TẠM).
+- K4 (bài thử, đột biến, npm test, build + --day-du, cổng) — CÓ: bang_chung_do.txt (đỏ gốc 54 / 1 / 1, xanh 191 / 188 / 88); dot_bien.py 22/22 BẮT, gồm
+  ba loại phiếu đòi (BV-QUANTT2-KHOA-NGUOI-DAI-DIEN · VS-QUANTT2-MST-NOI · BV-QUANTT2-AN-WEB-MOI); `npm test -- --day-du` PASS 218 · FAIL 0 ở aefd871a;
+  build d5e707a; ca đối chứng 6 ô cũ: A1–A7, B1–B4, C, D xanh; `cong.js chay` — dòng CỔNG cuối file.
+- K5 (thử tay) — ghi ở báo cáo dưới (CHƯA KIỂM: máy không bấm được trên quầy thật).
+
+## Báo cáo
+```
+VIỆC:        QUAN-TT-2 — thông tin pháp lý hộ kinh doanh trong "Thông tin quán" (chân trang web)
+ĐÃ SỬA:      server/utils/thongTinQuan.js:9-18 — KHOA_QUAN / TRAN_QUAN / TEN_O thêm 6 ô pháp lý; hằng MAU_MST_QUAN
+             server/utils/thongTinQuan.js:45-46 — nhánh ma_so_thue trong kiemCaiDat → 400 MST_SAI (ô trống được)
+             client/src/utils/thongTinQuan.js:16-22 — O_QUAN thêm 6 ô (cờ phapLy)
+             client/src/pages/CaiDat/ThongTinQuan.jsx — hàm dong(o) chung; ô thường → tiêu đề nhỏ "Thông tin pháp lý (hiện ở chân trang web)" → 6 ô pháp lý
+             server/routes/settings.js:36 — chú thích (không đổi hành vi) · client/dist build lại
+             HOP_DONG_API_KH.md — PHIEN_BAN 46 (TẠM), dòng bảng + khối máy đọc GET /quan, "Ghi chú v46", nhật ký v46
+             Code: server + client/src 33 thêm / 13 bớt (ngân sách ~80) · thử: cong_cu 85 thêm / 18 bớt (ngân sách ~150)
+BÀI THỬ:     chạy trên bản chưa vá (cây c234571) → ĐỎ: thu_QUANTT1 137 đạt · 54 hỏng (A4 ô mới, B1/B2/B3/B4b/B5, H1–H7, C3, E0, E6, G1/G1b/G1c/G1e/G6/G2b);
+             thu_HOPDONG_KH 187/1 (v46); thu_ANHAPP1 87/1 (B4j). Sau khi vá → XANH: 191/0 · 188/0 · 88/0. Đột biến 22/22 BẮT.
+             npm test -- --day-du PASS 218 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "KHOA_QUAN|O_QUAN|TIEN_TO_AN_WEB|choWeb|kiemCaiDat" (server, client/src, cong_cu) → 2 nguồn danh sách, cả hai đã thêm 6 ô; đường đọc / ghi
+             (kiemCaiDat, cờ web, choWeb, napQuan, thanLuuQuan) đều vòng theo danh sách → không đường thứ hai.
+             grep "store_" server + client/src → hoá đơn chỉ đọc store_name/address/phone (không đụng — phiếu KHÔNG in MST); store_tax_id chỉ gieo → Phát hiện.
+             grep danh sách khoá /quan trong cong_cu → 3 bài (thu_QUANTT1 B5, thu_ANHAPP1 B4j, thu_HOPDONG_KH) → đã sửa cả 3 (§6.7).
+CHƯA KIỂM:   - Màn thật trên điện thoại (ô "Số GCN đăng ký hộ kinh doanh" xuống dòng ra sao) — bài thử chỉ dựng cây React, không vẽ thật.
+             - Production: khoá cũ store_tax_id có giá trị không (nếu có, không tự sang ô MST mới).
+             - App KH vẽ chân trang (kho khác, chat gửi thư App KH).
+             - Nội dung dòng "CẢNH BÁO 1" của --day-du (lệnh chỉ giữ dòng ĐẾM; số cảnh báo bằng nhau ở mọi lần chạy trong việc này).
+             - Thử tay cho chủ quán (K5): Cài đặt › Thông tin quán · Giờ mở cửa → kéo xuống nhóm "Thông tin pháp lý (hiện ở chân trang web)" → nhập 6 ô
+               (MST thử cả số sai 9 số để thấy báo lỗi) → Lưu thông tin quán → mở https://www.pos-tuquyduong.io.vn/api/kh/quan thấy đủ 6 trường mới.
+GIT:         aefd871a QUAN-TT-2: bang chung chay lai sau soat vong 1
+             51cfbc4c QUAN-TT-2: soat vong 1 DAT — sua chu thich '6 o' cu, DOC_TU_CODE, bao cao soat
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 1 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Sự cố gom được: (a) agent soát kế hoạch bắt sót bài cũ thu_ANHAPP1 B4j khoá đúng danh sách /quan; (b) soát vòng 1 bắt 4 chú thích còn "6 ô"; (c) 2 ca đỏ oan
+sau vá (H3 so với DU sau khi H1 đổi dữ liệu; E6 khớp chữ trong chú thích); (d) người gác chặn `for` / `until`, chạy bài chưa commit có cụm bí mật, heredoc
+ghi hồ sơ có cụm đó; (e) `--day-du` lần đầu FAIL 3 vì kho nông.
+- **NGUYÊN TẮC** (a + b — K4, ngoài Phạm vi → đề xuất thêm vào `KHUON_LOI.md` K4): "Nới một danh sách N → M phần tử: grep (1) MỌI bài thử khoá danh sách đó
+  (`grep -rn "'<trường cuối cũ>'" cong_cu/` — lần này `'ban_do'`), (2) MỌI con số cũ ("6 ô", "7 khoá", "13 khoá") trong file đã đụng + file gọi. Đã gây:
+  QUAN-TT-2 sót thu_ANHAPP1 B4j (agent soát kế hoạch bắt) và 4 chú thích (soát vòng 1)."
+- **KHOÁ** (đề xuất, ngoài mục tiêu phiếu — gom vào việc sau / HOC-n): `cong_cu/thu_QUANTT1.js` vòng A4 kiểm luôn lời lỗi `${TEN_O} tối đa ${n} ký tự` cho
+  MỌI ô (thay A4e + vòng H4) → ô thêm sau tự được phủ lời lỗi; ca đỏ: đột biến BV-QUANTT2-TEN-O / BV-QUANTT1-TEN-O phải bị A4 bắt.
+- **BỎ** (c-H3): ca dùng dữ liệu mẫu chung sau khi ca trước đổi dữ liệu — một lần, đã tự đặt lại DU. **BỎ** (c-E6): dò chữ khớp chú thích — một lần, phép
+  hành vi H2 + đột biến VS-QUANTT2-MST-MAU-KHACH đã phủ. **BỎ** (d, e): người gác làm đúng luật đã ghi trong skill (commit trước rồi chạy; ghi hồ sơ bằng Edit);
+  kho nông → đã có hướng dẫn `--unshallow` ở bước 1.3 — chỉ cần chạy sớm hơn khi bộ kiểm cần lịch sử (đã ghi ở mục Kiểm).
+- Dọn (11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md có phép mới làm thay ở việc này.
