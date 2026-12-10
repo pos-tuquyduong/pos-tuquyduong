@@ -1795,6 +1795,16 @@ function docLyDoHuy(body) {
   return { ma, chu: ma === 'khac' ? them : them ? `${LY_DO_HUY[ma]} · ${them}` : LY_DO_HUY[ma] };
 }
 
+const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
+
+/** Vai trò có quyền "Huỷ đơn" (cancel_order — cùng phép checkPermission của route; chủ quán luôn có). MỘT vị từ cho hàm huỷ và mục Việc
+ *  (nút Duyệt, chuông, kiểm trước mật khẩu — server/viec/duLieu.js). */
+async function coQuyenHuy(csdl, role) {
+  if (role === "owner") return true;
+  const q = await csdl.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [role]);
+  return !!q?.allowed;
+}
+
 /**
  * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
  * hàm này trong giao dịch của nó — server/viec/duLieu.js). Nơi gọi mở / chốt giao dịch; kiểm trước giao dịch (PIN, quyền hoàn ngoài máy) là việc của nơi gọi.
@@ -1803,16 +1813,6 @@ function docLyDoHuy(body) {
  * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
-/** Vai trò có quyền "Huỷ đơn" (cancel_order — cùng phép checkPermission của route; chủ quán luôn có). MỘT vị từ cho hàm huỷ và mục Việc
- *  (nút Duyệt, chuông, kiểm trước mật khẩu — server/viec/duLieu.js). */
-const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
-
-async function coQuyenHuy(csdl, role) {
-  if (role === "owner") return true;
-  const q = await csdl.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [role]);
-  return !!q?.allowed;
-}
-
 async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
   // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
   if (!(await coQuyenHuy(tx, user.role))) {
@@ -2118,5 +2118,5 @@ module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
 module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
 module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
-module.exports.chiaHoan = chiaHoan;
-module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
+module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
+module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn

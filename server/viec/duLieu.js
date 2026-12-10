@@ -77,7 +77,8 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
 
 /**
  * Kiểm một yêu cầu trước khi duyệt / từ chối (đọc NGOÀI giao dịch để khỏi tốn lượt PIN, và lại TRONG giao dịch): không có → 404; đã xử lý → 409 DA_XU_LY
- * (kèm ai, lúc nào); quá hạn → 409 YEU_CAU_HET_HAN; chính người xin → 403 TU_DUYET; vai trò không được duyệt loại này theo cài đặt → 403.
+ * (kèm ai, lúc nào); quá hạn → 409 YEU_CAU_HET_HAN; chính người xin → 403 TU_DUYET; vai trò không được duyệt loại này theo cài đặt → 403;
+ * loại huỷ đơn mà người duyệt không có quyền "Huỷ đơn" → 403 PERMISSION_DENIED (coQuyenLoai — trước PIN / mật khẩu; chặn cả Từ chối, như nút ẩn).
  */
 async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
   const y = await docYeuCau(csdl, id, luc);

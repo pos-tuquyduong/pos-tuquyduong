@@ -468,9 +468,9 @@ async function kiemHuyDonGiao(tx, order, user, body) {
   if (k.chon_do && !['dung_lai', 'bo_di'].includes(body?.do_da_pha)) return chan(400, 'CHON_DO_DA_PHA', 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"');
   return { c, doDaPha: k.chon_do ? body.do_da_pha : null, hoanNgoaiMay: k.cach === 'hoan_ngoai_may' ? hoan : null };
 }
-/** HUY-LIEN-2 (B2): route huỷ, TRƯỚC giao dịch (xác nhận ghi bộ đếm ngoài giao dịch), khi thân có hoan_ngoai_may: vai trò tự huỷ được (B6: theo Cài đặt
- *  việc, mặc định chỉ chủ quán) → cách hợp lệ → đơn đúng nhánh (đọc ngoài giao dịch — đơn không thuộc nhánh không tốn lượt) → chủ quán PIN / quản lý mật
- *  khẩu (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
+/** HUY-LIEN-2 (B2): route huỷ, TRƯỚC giao dịch (xác nhận ghi bộ đếm ngoài giao dịch), khi thân có hoan_ngoai_may: đọc đơn + cachHuyDon trước (lỗi kèm
+ *  cach_huy để hộp tự sang nhánh) → vai trò tự huỷ được (B6: theo Cài đặt việc, mặc định chỉ chủ quán) → cách hợp lệ → đơn đúng nhánh (ngoài giao dịch —
+ *  đơn không thuộc nhánh không tốn lượt) → chủ quán PIN / quản lý mật khẩu (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
 async function kiemHoanNgoaiMay(orderId, user, body) {
   const cd = await docCaiDatHuy({ query });
   const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
