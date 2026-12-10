@@ -804,17 +804,36 @@ async function main() {
       !!t4.tin && cho3.length > 0 && quaTran.length === 0 && cho3.every((id) => s3.find((x) => x.id === id)?.trang_thai === 'hop'),
       `chờ ${cho3.length} · quá trần: ${JSON.stringify(quaTran)} · T3 ${s3.map((x) => x.trang_thai).join(',')}`);
     await xoaTin();
+    // chiều ngược: T5 dừng 21:00 hôm trước, sáng ra T5 gửi nốt TRƯỚC; T6 soạn sau → khách vừa nhận T5 sáng nay KHÔNG bị đẩy T6 (dòng T5 mang giờ đẩy)
+    await caiDat('tbkm_toi_da_ngay', '1');
+    const t5 = await tao({ hen_luc: L('20:59', N6) }, L('20:00', N6));
+    await gui.chayNhip(dungLuc(N6));
+    const cho5 = (await nhanTin(t5.tin.id)).filter((x) => x.trang_thai === 'cho').map((x) => x.id);
+    await gui.chayNhip(gioCo('08:01', N7));
+    const t6 = await tao({ hen_luc: L('08:35', N7), tieu_de: 'Sáng nay' }, L('08:30', N7));
+    await gui.chayNhip(gioCo('08:36', N7));
+    await caiDat('tbkm_toi_da_ngay', null);
+    const quaTran5 = await db.query(`SELECT n.khach_id, COUNT(DISTINCT g.tin_id) AS n FROM tb_km_gui g JOIN tb_km_nhan n ON n.id = g.nhan_id
+      WHERE g.luc >= ? AND g.luc < ? GROUP BY n.khach_id HAVING COUNT(DISTINCT g.tin_id) > 1`, [L('00:00', N7), L('00:00', '2030-05-03')]);
+    const s5 = await nhanTin(t5.tin.id), s6 = t6.tin ? await nhanTin(t6.tin.id) : [];
+    k('G18e trần 1 tin / ngày, chiều ngược: tin hôm trước gửi nốt sáng nay TRƯỚC, tin mới soạn SAU → khách vừa nhận tin cũ không bị đẩy tin mới (vào hộp tin)',
+      !!t6.tin && cho5.length > 0 && cho5.every((id) => s5.find((x) => x.id === id)?.trang_thai === 'da') && quaTran5.length === 0 && s6.some((x) => x.trang_thai === 'hop'),
+      `chờ ${cho5.length} · quá trần: ${JSON.stringify(quaTran5)} · T5 ${s5.map((x) => x.trang_thai).join(',')} · T6 ${s6.map((x) => x.trang_thai).join(',')}`);
+    await xoaTin();
     // hạn mặc định của tin Giờ vàng tính theo giờ GỬI (soạn hôm nay, hẹn ngày mai; giờ vàng qua nửa đêm)
     await caiDat('tbkm_bo_gio_yen', '1');   // hẹn 22:30 không bị dời tới 08:00 (giờ yên lặng có ca riêng)
     await caiDat('flash_enabled', 'true'); await caiDat('flash_start', '14:00'); await caiDat('flash_end', '16:00');
     const gv1 = await tao({ mo: 'gio_vang', hen_luc: L('14:30', N7) }, L('17:00', N6));
+    const gv4 = await tao({ mo: 'gio_vang', hen_luc: L('10:00', N7) }, L('15:00', N6));
     await caiDat('flash_start', '22:00'); await caiDat('flash_end', '02:00');
     const gv2 = await tao({ mo: 'gio_vang', hen_luc: L('22:30', N6) }, L('22:00', N6));
     const gv3 = await tao({ mo: 'gio_vang' }, L('15:00', N6));
     for (const kk of ['flash_enabled', 'flash_start', 'flash_end', 'tbkm_bo_gio_yen']) await caiDat(kk, null);
     const h1 = gv1.tin && (await tin(gv1.tin.id)).het_han, h2 = gv2.tin && (await tin(gv2.tin.id)).het_han, h3 = gv3.tin && (await tin(gv3.tin.id)).het_han;
-    k('G18d tin Giờ vàng: hẹn ngày mai lúc soạn đã qua giờ vàng hôm nay → 200, hạn = 16:00 NGÀY MAI; giờ vàng 22:00–02:00 hẹn 22:30 → hạn 02:00 hôm sau; gửi ngay 15:00 (giờ vàng 22–02) → hạn 02:00 hôm sau',
-      h1 === L('16:00', N7) && h2 === L('02:00', N7) && h3 === L('02:00', N7), `${JSON.stringify(gv1.loi || h1)} · ${JSON.stringify(gv2.loi || h2)} · ${JSON.stringify(gv3.loi || h3)}`);
+    const h4 = gv4.tin && (await tin(gv4.tin.id)).het_han;
+    k('G18d tin Giờ vàng: hẹn ngày mai lúc soạn đã qua giờ vàng hôm nay → 200, hạn = 16:00 NGÀY MAI; soạn 15:00 (giờ vàng hôm nay chưa hết) hẹn 10:00 mai → hạn 16:00 NGÀY MAI; giờ vàng 22:00–02:00 hẹn 22:30 → hạn 02:00 hôm sau; gửi ngay 15:00 (giờ vàng 22–02) → hạn 02:00 hôm sau',
+      h1 === L('16:00', N7) && h4 === L('16:00', N7) && h2 === L('02:00', N7) && h3 === L('02:00', N7),
+      `${JSON.stringify(gv1.loi || h1)} · ${JSON.stringify(gv4.loi || h4)} · ${JSON.stringify(gv2.loi || h2)} · ${JSON.stringify(gv3.loi || h3)}`);
     await xoaTin();
   });
 
