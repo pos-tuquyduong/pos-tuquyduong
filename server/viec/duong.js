@@ -4,7 +4,7 @@
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
  *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
  *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch;
- *                                 `ma_gui` chống gửi trùng như /wallets/adjust — CHONG-TRUNG-1)
+ *                                 `ma_gui` BẮT BUỘC — gửi lại cùng mã trả kết quả lần đầu, tra trước mọi phép kiểm — CHONG-TRUNG-1)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
  *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → việc của loại
  *                                 (in gift: lệnh trạm in · ví / hạng / huỷ gift: hàm ghi của route cũ)
@@ -20,7 +20,7 @@ const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
-const { motLan } = require('../utils/chongTrung');
+const { motLan, daGhi, MAU_MA_GUI } = require('../utils/chongTrung');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
@@ -59,20 +59,24 @@ router.post('/yeu-cau', async (req, res) => {
   if (loai !== 'in_gift') {
     if (!tinh.LOAI_LAM.includes(loai)) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có']);
     const tuLam = req.body?.mat_khau !== undefined;
-    if (tuLam) {   // quản lý làm thẳng: quyền + dữ liệu trước (không tốn lượt mật khẩu), rồi mật khẩu đăng nhập
+    if (tuLam) {   // quản lý làm thẳng — ghi tiền / thẻ NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu
+      const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;
+      if (!(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
+      const theo = { ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
       try {
-        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {
+        // gửi lại sau khi đã ghi (mất mạng): trả kết quả lần đầu TRƯỚC mọi phép kiểm theo trạng thái — số dư / thẻ / cài đặt có thể đã đổi vì chính lần đầu
+        const daLam = await daGhi(csdl, theo);
+        if (daLam) return res.status(daLam.status).json(daLam.body);
+        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {   // quyền trước mật khẩu: không tốn lượt gõ
           return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
         }
-        const k = await duLieu.kiemViec(csdl, loai, req.body, getNow());
-        if (k.loi) return traLoi(res, k.loi);
         const saiMk = await xacNhan(req);
         if (saiMk) return traLoi(res, saiMk);
-        // ghi tiền / thẻ ngay → mã lượt bấm: gửi lại cùng thao tác (mất mạng sau khi ghi) trả kết quả lần đầu, không ghi thêm. Thân băm: không mật khẩu.
-        const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;
-        const kq = await motLan({ ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than }, async (tx) => {
+        const kq = await motLan(theo, async (tx) => {   // dữ liệu + trạng thái kiểm TRONG giao dịch (xinViec); lỗi → rollback, không lưu mã
           const r = await duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam });
-          return r.loi ? { huy: true, status: r.loi[0], body: { error: r.loi[2], code: r.loi[1] } } : { status: 200, body: { success: true, ...r } };
+          if (r.loi) return { huy: true, status: r.loi[0], body: { error: r.loi[2], code: r.loi[1] } };
+          // kết quả này được lưu vào pos_chong_trung (và bản sao lưu) → chỉ mã + trạng thái, KHÔNG SĐT / tên / số dư của khách
+          return { status: 200, body: { success: true, yeu_cau: { id: r.yeu_cau.id, loai, trang_thai: r.yeu_cau.trang_thai } } };
         });
         return res.status(kq.status).json(kq.body);
       } catch (e) { return loiGhi(res, e); }

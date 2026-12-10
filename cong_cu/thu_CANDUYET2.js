@@ -51,7 +51,8 @@ async function main() {
   const hd = docSrc('pages', 'Viec', 'HopDuyet.jsx'), cdv = docSrc('pages', 'Viec', 'CaiDatViec.jsx'), vn = docSrc('components', 'ViecNoi.jsx');
   k('T1 api.js: viecApi.xin(loai, du) gửi POST /viec/yeu-cau kèm loai', /xin: \(loai, du\) => api\.post\('\/viec\/yeu-cau', \{ loai, \.\.\.du \}\)/.test(api));
   k('T2 xinDuyet.js: useCachLam đọc cach_lam của /viec/tom-tat; guiXin gọi viecApi.xin', /export function useCachLam/.test(xd) && /cach_lam/.test(xd)
-    && /export async function guiXin\(loai, du\)[\s\S]{0,80}viecApi\.xin\(loai, du\)/.test(xd));
+    && /export async function guiXin\(loai, du\)[\s\S]{0,80}viecApi\.xin\(loai, du\)/.test(xd)
+    && /if \(!docChung \|\| docChung\.tk !== tk \|\| Date\.now\(\) - docChung\.luc > GIU_MS\)/.test(xd));   // soát vòng 2: đọc chung theo NGƯỜI đăng nhập
   k('T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi chủ quán duyệt" gọi guiXin(\'chinh_vi\'',
     /useCachLam\('chinh_vi'\)/.test(vk) && /Gửi chủ quán duyệt/.test(vk) && /guiXin\('chinh_vi'/.test(vk)
     && /\(hasPermission\('adjust_balance'\) \|\| cach === 'xin' \|\| cach === 'mat_khau'\) && <button[^>]*onClick=\{\(\) => mo\('chinh'\)\}>Điều chỉnh/.test(vk));
@@ -71,6 +72,11 @@ async function main() {
   k('T10 api.js: lamThang qua api.ghiTien; vanTay bỏ cả pin lẫn mat_khau; xinDuyet.lamBangMatKhau gọi viecApi.lamThang',
     /lamThang: \(loai, du\) => api\.ghiTien\('\/viec\/yeu-cau', \{ loai, \.\.\.du \}\)/.test(api)
     && /const vanTay = [^\n]*k === 'pin' \|\| k === 'mat_khau' \? undefined/.test(api) && /viecApi\.lamThang\(loai, \{ \.\.\.du, mat_khau: matKhau \}\)/.test(xd));
+  // soát vòng 2: máy chủ trả `trung` ở đường mật khẩu → ViKhach theo CHONG-TRUNG-1 Câu 4 (đi qua xong: câu VÀNG, hộp vẫn mở) như đường PIN; huỷ gift báo "đã huỷ từ lần trước"
+  k('T11 ViKhach.jsx: chinhMatKhau đi qua xong(...) (r.trung → câu vàng cauDaGhi, hộp mở); GiftCardKhach báo trung của huỷ bằng mật khẩu',
+    /const chinhMatKhau = async \(matKhau\) => \{[\s\S]{0,200}await xong\(await lamBangMatKhau\('chinh_vi'/.test(vk)
+    && /if \(r\.trung\) \{ setDaGhi\(await cauDaGhi\(/.test(vk)
+    && /const r = await lamBangMatKhau\('huy_gift', du, mk\);\s*baoXong\(r\.trung \?/.test(gk));
 
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -115,7 +121,9 @@ async function main() {
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
   const so = async (sql, p = []) => Number((await db.queryOne(sql, p).catch(() => null))?.n ?? -1);
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
-  const xin = (loai, du, tk = tkNv1) => goi('POST', '/pos/viec/yeu-cau', { loai, ...du }, tk);
+  // làm thẳng (có mat_khau) mà ca không tự đặt ma_gui → mã lượt bấm mới như quầy (api.ghiTien); ca muốn THIẾU mã thì đặt ma_gui: undefined
+  const xin = (loai, du, tk = tkNv1) => goi('POST', '/pos/viec/yeu-cau',
+    { loai, ...(du?.mat_khau !== undefined && !('ma_gui' in du) ? { ma_gui: 'cd2-' + ngauNhien().slice(0, 12) } : {}), ...du }, tk);
   const duyet = (id, tk = tkChu, xac = { pin: PIN }) => goi('POST', `/pos/viec/yeu-cau/${id}/duyet`, xac, tk);
   const tuChoi = (id, tk = tkChu) => goi('POST', `/pos/viec/yeu-cau/${id}/tu-choi`, { ly_do: 'không cần' }, tk);
   const datCaiDat = (caiDat) => goi('PUT', '/pos/viec/cai-dat', { pin: PIN, cai_dat: caiDat }, tkChu);
@@ -266,35 +274,66 @@ async function main() {
     const saiMk = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: 'sai-mat-khau' }, tkQl);
     k('C3 mật khẩu sai → 400 MAT_KHAU_SAI, không ghi gì', la(saiMk, 400, 'MAT_KHAU_SAI') && await soDu(K) === 30000
       && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [K]) === 0, moTa(saiMk));
+    const thieuMa = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: undefined }, tkQl);
+    k('C3 làm thẳng KHÔNG mã lượt bấm → 400 KHOA_GUI_SAI, không ghi (đường mới bắt buộc mã)', la(thieuMa, 400, 'KHOA_GUI_SAI') && await soDu(K) === 30000
+      && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [K]) === 0, moTa(thieuMa));
     const MA_GUI = 'cd2-lam-thang-' + ngauNhien().slice(0, 8);
     const ok = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: MA_GUI }, tkQl);
     const dong = await db.query("SELECT * FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'adjust'", [K]);
+    const ycOk = await yc(Number(ok.j.yeu_cau?.id));
     k('C3 quản lý (ql) + mật khẩu đúng → làm ngay: ví +5.000 một dòng, sổ ghi quản lý; hộp có dòng "duyet" người xin = người duyệt', la(ok, 200)
-      && ok.j.yeu_cau?.trang_thai === 'duyet' && ok.j.yeu_cau?.nguoi_xin === 'ql_cd2' && ok.j.yeu_cau?.nguoi_xu_ly === 'ql_cd2' && await soDu(K) === 35000
+      && ok.j.yeu_cau?.trang_thai === 'duyet' && ycOk?.nguoi_xin === 'ql_cd2' && ycOk?.nguoi_xu_ly === 'ql_cd2' && await soDu(K) === 35000
       && dong.length === 1 && dong[0].created_by === 'ql_cd2', moTa(ok));
-    // soát vòng 1 (K7): mất mạng sau khi ghi → quầy bấm lại ĐÚNG mã lượt bấm cũ → kết quả lần đầu, KHÔNG ghi thêm
-    const lai = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: MA_GUI }, tkQl);
+    // soát vòng 2: kết quả làm thẳng được lưu vào pos_chong_trung (đi cả vào bản sao lưu) → danh sách trắng, KHÔNG SĐT / tên / số dư khách
+    const luu = await db.queryOne('SELECT ket_qua FROM pos_chong_trung WHERE ma = ?', [MA_GUI]);
+    k('C3 trả lời + kết quả lưu chống trùng chỉ { success, yeu_cau: { id, loai, trang_thai } } — không SĐT / tên khách', la(ok, 200)
+      && JSON.stringify(Object.keys(ok.j).sort()) === '["success","yeu_cau"]' && JSON.stringify(Object.keys(ok.j.yeu_cau || {}).sort()) === '["id","loai","trang_thai"]'
+      && typeof luu?.ket_qua === 'string' && !luu.ket_qua.includes(K) && !luu.ket_qua.includes('Khách thử'), JSON.stringify(ok.j) + ' · ' + luu?.ket_qua);
+    // soát vòng 1 (K7): mất mạng sau khi ghi → quầy bấm lại ĐÚNG mã lượt bấm cũ → kết quả lần đầu, KHÔNG ghi thêm.
+    // soát vòng 2: lần gửi lại gõ mật khẩu KHÁC — mật khẩu không thuộc thân băm, vẫn là "cùng lệnh"
+    const lai = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: 'go-lai-mat-khau-khac', ma_gui: MA_GUI }, tkQl);
     k('C3 gửi lại lệnh làm thẳng cùng ma_gui → 200 trung, ví vẫn +5.000 một lần, một dòng sổ, một dòng yêu cầu', la(lai, 200) && lai.j.trung === true
       && lai.j.yeu_cau?.id === ok.j.yeu_cau?.id && await soDu(K) === 35000
       && await so("SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'adjust'", [K]) === 1
       && await so("SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ? AND trang_thai = 'duyet'", [K]) === 1, moTa(lai) + ' trung=' + lai.j.trung);
+    // soát vòng 2 (K4): khoản TRỪ đúng bằng số dư — sau lần đầu khả dụng = 0; gửi lại phải nhận "đã làm", KHÔNG bị phép số dư chặn bằng lỗi
+    const Kt = (await khach()).sdt;
+    await nap(Kt, 7000);
+    const MA_TRU = 'cd2-tru-' + ngauNhien().slice(0, 8);
+    const tru1 = await xin('chinh_vi', { ...vi(Kt, -7000), mat_khau: MK_QL, ma_gui: MA_TRU }, tkQl);
+    const tru2 = await xin('chinh_vi', { ...vi(Kt, -7000), mat_khau: MK_QL, ma_gui: MA_TRU }, tkQl);
+    k('C3 trừ đúng bằng số dư rồi gửi lại cùng ma_gui → lần 2 200 trung (không 400 SO_DU_KHONG_DU), số dư 0, một dòng sổ', la(tru1, 200) && la(tru2, 200)
+      && tru2.j.trung === true && await soDu(Kt) === 0
+      && await so("SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'adjust'", [Kt]) === 1, `${moTa(tru1)} / ${moTa(tru2)}`);
     const deBiet = (await goi('GET', '/pos/viec/tom-tat', undefined, tkChu)).j.de_biet || [];
     k('C4 (K4) chủ quán nhận "để biết" của lượt quản lý tự làm (loại chinh_vi, có mo_ta)', deBiet.some((d) => d.id === ok.j.yeu_cau?.id && d.loai === 'chinh_vi'
       && /5\.000/.test(d.mo_ta || '')), JSON.stringify(deBiet));
     const rNv = await xin('chinh_vi', vi(K, 2000));
-    const dangCho = await xin('chinh_vi', { ...vi(K, 9000), mat_khau: MK_QL }, tkQl);
+    const MA_CHO = 'cd2-dang-cho-' + ngauNhien().slice(0, 8);
+    const dangCho = await xin('chinh_vi', { ...vi(K, 9000), mat_khau: MK_QL, ma_gui: MA_CHO }, tkQl);
     k('C3 quản lý làm thẳng khi khách đang có yêu cầu chờ → 409 DANG_CHO_DUYET, không ghi', la(dangCho, 409, 'DANG_CHO_DUYET') && await soDu(K) === 35000, moTa(dangCho));
     const tuD = await duyet(rNv.j.yeu_cau?.id, tkNv1);
     const [q1, q2] = await Promise.all([duyet(rNv.j.yeu_cau?.id, tkQl, { mat_khau: MK_QL }), duyet(rNv.j.yeu_cau?.id, tkChu)]);
     k('C3 cài ql: quản lý + chủ quán cùng duyệt → một 200; ví +2.000 đúng một lần', tuD.status === 403 && [q1.status, q2.status].sort().join() === '200,409'
       && await soDu(K) === 37000, `${moTa(q1)} / ${moTa(q2)}`);
+    // soát vòng 2: lần làm thẳng LỖI trong giao dịch (409 DANG_CHO_DUYET) → rollback, KHÔNG lưu mã → hết chờ rồi bấm lại cùng mã = lệnh mới, làm được
+    const choLai = await xin('chinh_vi', { ...vi(K, 9000), mat_khau: MK_QL, ma_gui: MA_CHO }, tkQl);
+    k('C3 lỗi trong giao dịch không lưu mã: hết yêu cầu chờ, gửi lại cùng ma_gui → 200 làm thật (không trung), ví +9.000', la(choLai, 200) && choLai.j.trung !== true
+      && await soDu(K) === 46000 && await so("SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'adjust'", [K]) === 3, moTa(choLai));
     const rQl = await xin('chinh_vi', vi(K, 1000), tkNv2);
     await datCaiDat({ chinh_vi: { ai_duyet: 'chu' }, huy_gift: { ai_duyet: 'chu' } });   // trả về mặc định cho các nhóm sau
     const Kr = (await khach()).sdt;   // khách riêng: không yêu cầu chờ nào — phép DUY NHẤT có thể chặn là cổng "cài ql" (K3)
     await nap(Kr, 30000);
     const mkChu = await xin('chinh_vi', { ...vi(Kr, 3000), mat_khau: MK_QL }, tkQl);
-    k('C3 cài lại "Chỉ chủ quán": quản lý gửi kèm mật khẩu → 403, không ghi', la(mkChu, 403) && await soDu(Kr) === 30000 && await soDu(K) === 37000
+    k('C3 cài lại "Chỉ chủ quán": quản lý gửi kèm mật khẩu → 403, không ghi', la(mkChu, 403) && await soDu(Kr) === 30000 && await soDu(K) === 46000
       && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [Kr]) === 0, moTa(mkChu));
+    // soát vòng 2: quyền kiểm TRƯỚC mật khẩu — người không làm thẳng được gõ sai mật khẩu vẫn nhận 403, không tốn lượt gõ
+    const mkSai = await xin('chinh_vi', { ...vi(Kr, 3000), mat_khau: 'sai-mat-khau' }, tkQl);
+    k('C3 cài "Chỉ chủ quán": quản lý gõ SAI mật khẩu → 403 KHONG_CO_QUYEN (không phải 400 MAT_KHAU_SAI)', la(mkSai, 403, 'KHONG_CO_QUYEN'), moTa(mkSai));
+    // soát vòng 2: lần đầu đã làm khi còn "ql", chủ quán vừa đổi về "Chỉ chủ quán" → bấm lại cùng mã vẫn là "đã làm", không 403
+    const laiSauDoi = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: MA_GUI }, tkQl);
+    k('C3 gửi lại cùng ma_gui sau khi cài đặt đổi về "Chỉ chủ quán" → 200 trung, ví không đổi', la(laiSauDoi, 200) && laiSauDoi.j.trung === true
+      && await soDu(K) === 46000, moTa(laiSauDoi));
     const cu = await goi('POST', '/pos/wallets/adjust', { ...vi(K, 1000), pin: PIN }, tkQl);
     k('[K5] route cũ /wallets/adjust giữ nguyên cổng: quản lý không quyền → 403', cu.status === 403, moTa(cu));
     await tuChoi(rQl.j.yeu_cau?.id);
@@ -391,9 +430,14 @@ async function main() {
     k('C4 gửi thẳng /gift-card/:id/huy: nhân viên → 403; chủ quán thiếu PIN → 400; thẻ không huỷ', cu[0].status === 403 && cu[1].status === 400 && !(await daHuy(G4.id)),
       cu.map(moTa).join(' / '));
     await datCaiDat({ huy_gift: { ai_duyet: 'ql' } });
-    const mk = await xin('huy_gift', huy(G4.id, { mat_khau: MK_QL }), tkQl);
+    const MA_HUY = 'cd2-huy-' + ngauNhien().slice(0, 8);
+    const mk = await xin('huy_gift', huy(G4.id, { mat_khau: MK_QL, ma_gui: MA_HUY }), tkQl);
     k('C3 cài ql: quản lý huỷ thẳng bằng mật khẩu → thẻ huỷ, huy_boi = quản lý', la(mk, 200) && mk.j.yeu_cau?.trang_thai === 'duyet' && await daHuy(G4.id)
       && (await db.queryOne('SELECT huy_boi FROM pos_gift_card WHERE id = ?', [G4.id]))?.huy_boi === 'ql_cd2', moTa(mk));
+    // soát vòng 2 (K4): thẻ đã huỷ bởi chính lần đầu — gửi lại cùng mã phải nhận "đã làm", không 409 GIFT_DA_HUY
+    const mkLai = await xin('huy_gift', huy(G4.id, { mat_khau: MK_QL, ma_gui: MA_HUY }), tkQl);
+    k('C3 huỷ gift làm thẳng rồi gửi lại cùng ma_gui → 200 trung (không 409 GIFT_DA_HUY), một dòng yêu cầu', la(mkLai, 200) && mkLai.j.trung === true
+      && await so("SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE loai = 'huy_gift' AND doi_tuong_id = ?", [G4.id]) === 1, moTa(mkLai));
     await datCaiDat({ huy_gift: { ai_duyet: 'chu' } });
     const chuCu = await goi('POST', `/pos/gift-card/${G5.id}/huy`, { ly_do: 'x', pin: PIN }, tkChu);
     k('[K5] chủ quán huỷ thẳng bằng PIN như cũ → 200', la(chuCu, 200) && await daHuy(G5.id), moTa(chuCu));

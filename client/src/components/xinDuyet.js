@@ -38,9 +38,7 @@ export async function guiXin(loai, du) {
 }
 
 /** Quản lý làm thẳng bằng mật khẩu đăng nhập (loại cài "Quản lý hoặc chủ quán") — qua ghiTien: bấm lại sau mất mạng không ghi hai lần.
- *  Lỗi ném cho ô mật khẩu (HoiPin matKhau). */
-export async function lamBangMatKhau(loai, du, matKhau) {
-  const r = await viecApi.lamThang(loai, { ...du, mat_khau: matKhau });
-  baoXong(r.trung ? `Lệnh này đã làm từ lần bấm trước — không làm thêm: ${r.yeu_cau?.mo_ta || ''}` : `Đã làm: ${r.yeu_cau?.mo_ta || ''}`);
-  return r;
+ *  Trả kết quả máy chủ (`trung` = lệnh đã làm từ lần bấm trước) — nơi gọi báo theo luật CHONG-TRUNG-1 Câu 4. Lỗi ném cho ô mật khẩu (HoiPin matKhau). */
+export function lamBangMatKhau(loai, du, matKhau) {
+  return viecApi.lamThang(loai, { ...du, mat_khau: matKhau });
 }

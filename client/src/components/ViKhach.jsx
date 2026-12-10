@@ -52,7 +52,7 @@ export default function ViKhach({ khach, onDoi }) {
   };
   const xong = async (r, viec, so, cauThem) => {
     if (r.trung) { setDaGhi(await cauDaGhi(khach.phone, cauThem)); onDoi?.(); return; }   // Câu 4 (B): không báo "Đã …", hộp vẫn mở — bấm lần nữa là lệnh MỚI
-    baoXong(`${viec} ${so.toLocaleString()}đ cho ${ten}. Số dư mới: ${r.balance.toLocaleString()}đ`);
+    baoXong(`${viec} ${so.toLocaleString()}đ cho ${ten}.${r.balance == null ? '' : ` Số dư mới: ${r.balance.toLocaleString()}đ`}`);
     setCua(null);
     onDoi?.();
   };
@@ -62,7 +62,11 @@ export default function ViKhach({ khach, onDoi }) {
     await xong(r, 'Đã điều chỉnh', r.adjusted, 'Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.');
   };
   const duVi = () => ({ phone: khach.phone, amount: parseInt(nhap.amount), customer_name: khach.name, reason: nhap.text });
-  const chinhMatKhau = async (matKhau) => { await lamBangMatKhau('chinh_vi', duVi(), matKhau); setCua(null); onDoi?.(); };
+  const chinhMatKhau = async (matKhau) => {   // máy chủ không trả số dư ở đường này (kết quả được lưu chống trùng) — onDoi đọc lại
+    const so = parseInt(nhap.amount);
+    await xong(await lamBangMatKhau('chinh_vi', duVi(), matKhau), 'Đã điều chỉnh', so,
+      'Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.');
+  };
   const xinVi = async () => {
     setDang(true);
     try { await guiXin('chinh_vi', duVi()); setCua(null); } catch (err) { baoLoiTu('gửi chủ quán duyệt', err); } finally { setDang(false); }

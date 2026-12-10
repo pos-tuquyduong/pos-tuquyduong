@@ -81,7 +81,11 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
     if (!laChu && cachHuy === 'xin') { guiXin('huy_gift', du).then(tai, (e) => baoLoiTu('gửi chủ quán duyệt', e)); return; }
     if (!laChu) {   // cachHuy === 'mat_khau'
       setHoiPin({ matKhau: true, tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ mật khẩu đăng nhập của bạn`,
-        viec: async (mk) => { await lamBangMatKhau('huy_gift', du, mk); await tai(); } });
+        viec: async (mk) => {
+          const r = await lamBangMatKhau('huy_gift', du, mk);
+          baoXong(r.trung ? `Mã ${t.ma_the} đã huỷ từ lần bấm trước — không làm thêm` : `Đã huỷ mã ${t.ma_the}`);
+          await tai();
+        } });
       return;
     }
     setHoiPin({ tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ PIN chủ quán`,
