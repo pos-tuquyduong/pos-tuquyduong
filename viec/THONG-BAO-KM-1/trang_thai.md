@@ -651,4 +651,3 @@ c5209d70 THONG-BAO-KM-1 vòng sửa 4: soát bảo mật, kiểm, báo cáo 7 m�
 Bài học thêm (NGUYÊN TẮC K7, đề xuất): dòng `SỐ CA` chép ĐÚNG đường dẫn bài như cổng đọc (`cong_cu/thu_X.js`) — tự chạy `cong.js tinh` ngay sau lần ghi đầu.
 
 HEAD ĐÃ KIỂM: ceb35780
-
