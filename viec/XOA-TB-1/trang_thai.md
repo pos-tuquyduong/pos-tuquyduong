@@ -210,3 +210,31 @@ lệnh ghép, sửa bằng lệnh đơn; (f) `npm test` đỏ 3 bài vì kho nô
 - BỎ: người gác chặn lệnh ghép — luật đã rõ trong skill (lệnh chạy script đứng một mình), lỗi thao tác, không cần luật mới.
 - Dọn: không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md có phép kiểm làm thay mới trong việc này. KHUON_LOI.md 119/120 dòng — hai NGUYÊN TẮC trên phải
   GỘP vào K3 / K1 sẵn có (không thêm dòng).
+- Dòng CẢNH BÁO 1 của npm test: `! route GET có lệnh ghi (1) — packages.js:196` — file không thuộc việc này (có sẵn trước, việc này không đụng packages.js).
+
+## Cổng (bước 11.4) — HEAD af8c9f67, cây sạch
+`node tu_chay/cong.js chay . 4e47147^ HEAD viec/XOA-TB-1`
+✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo (CLAUDE.md §7)
+```
+VIỆC:        XOA-TB-1 — xoá tài khoản xoá luôn máy nhận thông báo + báo trước "quà đổi điểm chờ nhận"
+ĐÃ SỬA:      server/utils/xoaTaiKhoan.js xoaTaiKhoan — sau anDanh (sau câu chặn, trong giao dịch) DELETE tb_thiet_bi + mọi bản chép
+               _sao_luu_<NNN>_tb_thiet_bi theo khach_id; hàm bangChepCua (anDanh dùng lại); hằng DK_QUA_CHO_NHAN — một vị từ cho đếm (tinhTrang.quaCho)
+               và câu huỷ (boGiaTri)
+             server/routes/kh/index.js GET /toi/truoc-khi-xoa — tinhTrang gọi SAU layDiemKhach (phiếu quá hạn đã hoàn khi đọc), trả qua_hien_vat_cho_nhan
+             HOP_DONG_API_KH.md — PHIEN_BAN 46 (TẠM), bảng + khối máy đọc, Ghi chú v46, câu Ghi chú v38, nhật ký v46
+             cong_cu/thu_XOATB1.js (mới, 18 ca) · thu_HOPDONG_KH.js (ca v46) · thu_XOATK1.js (X1a danh sách trắng 9 trường)
+BÀI THỬ:     chạy trên bản chưa vá → ĐỎ ở thu_XOATB1 B1b, B3a, B2d, B4, Q1, Q2, Q3, Q5 (10/8); thu_HOPDONG_KH v46 (187/1); thu_XOATK1 X1a (110/1)
+             sau khi vá → XANH 18/0, 188/0, 111/0; thu_THONGBAO1 138/0; đột biến 12/12 BẮT; npm test 214/0, --day-du 218/0; cổng ĐẠT
+ĐÃ RÀ K4:    grep "tb_thiet_bi" trong server/ → 7 dòng / 5 file (thietBi.js đăng ký + gỡ, thongBao.js gửi + gỡ máy hỏng, backup.js sao lưu + không
+             khôi phục, 047 tạo bảng, xoaTaiKhoan.js chỗ vá) — chỉ đường xoá tài khoản thiếu, đã vá; grep "chua_nhan" xoaTaiKhoan.js → 2 chỗ (hằng + khoá
+             chống đua theo id); grep "DELETE FROM pos_customers" → registrations.js:37 (ngoài Phạm vi → Phát hiện)
+CHƯA KIỂM:   Turso thật trên Render (chỉ thử libsql file); đua POST /thiet-bi đã qua xác thực trước khi lệnh xoá commit → máy mồ côi (thietBi.js Cấm sửa,
+             không dựng được ca tất định); đua quầy trao quà giữa lúc xem trước và lúc xoá (bản chất màn xem trước); App KH chưa hiện dòng mới
+             (việc của chat App KH); hợp đồng v46 là số TẠM
+GIT:         af8c9f67 XOA-TB-1: kiem, nghiem thu, bai hoc
+             43dc7c3e XOA-TB-1: ghi soat lan 3 + vong sua 3 (chat soat thay)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học của trang_thai.md (bước 11 /lam-viec)
+```
+HEAD ĐÃ KIỂM: af8c9f67
