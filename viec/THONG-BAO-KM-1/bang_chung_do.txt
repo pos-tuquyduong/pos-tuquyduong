@@ -183,3 +183,11 @@ Cây gốc (bản bài mới, commit eb3e7829 chép vào cây gốc): node cong_
   VS-SUA-HAN-TU-DAT-0 (suaTin luôn ghi 0)            → ✗ G17m
 HEAD (eb3e7829): 176 đạt · 0 hỏng
 SỐ CA thu_THONGBAOKM1.js: 176
+
+══ Siết U10 (commit 37908b37): thiếu tệp màn → đỏ, không xanh rỗng (K3) ══
+Cây gốc (bản bài 37908b37): 3 đạt · 52 hỏng
+  ✗ G17 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)  — index.jsx: KHÔNG CÓ TỆP (phép rỗng không được xanh) | SoanTin.jsx: KHÔNG CÓ TỆP … | ThongBaoKhach.jsx: KHÔNG CÓ TỆP …
+Đột biến VS-UI-RONG-CUNG chạy lại → ✗ U10 (BẮT).
+HEAD (37908b37): 176 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 176
