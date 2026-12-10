@@ -204,7 +204,7 @@ const BACKUP_TABLES = [
 const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'];
 const TRANG_ND = 'Nội dung App (JSON)';
 // THONG-BAO-KM-1 (chủ quán 10.12 câu 10): tệp cũ làm sống lại tin hẹn (gửi lại cho khách) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm.
-// Bỏ qua TRANG (không chặn cả tệp như BANG_KHONG_KHOI_PHUC): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
+// Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
 const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
