@@ -16,6 +16,8 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 N = 'client/src/pages/BanHang/NutTamDungApp.jsx'
 BHM = 'client/src/pages/BanHang/BanHangMoi.jsx'
 CSS = 'client/src/pages/BanHang/banHang.css'
+TTI = 'client/src/components/ThanhTramIn.jsx'
+TI = 'client/src/utils/tramIn.js'
 HTML = 'ban_mau_pos/ban_mau_pos.html'
 Q = 'cong_cu/thu_TAMDUNGBH1.js'
 TD = 'ban_mau_pos/thu/thu_td.js'
@@ -32,12 +34,22 @@ DOT_BIEN = [
   # ── lỗi mạng: báo lỗi chuẩn, trạng thái không đổi giả (A2 phiếu) ──
   ('BV-TDBH1-BAO-LOI', [(N, " baoLoi('Chưa làm được', lyDoLoi(e)); }", " }", 1)], r'✗ A6 ', Q),
   ('VS-TDBH1-DAT-GIA', [(N, "} catch (e) { baoLoi(", "} catch (e) { setTt((t) => ({ ...t, tam_dung_app: tamDung })); baoLoi(", 1)], r'✗ A6b', Q),
-  ('VS-TDBH1-MAT-MANG-XOA', [(N, ".then(setTt).catch(() => {})", ".then(setTt).catch(() => setTt(null))", 1)], r'✗ A6d', Q),
+  ('VS-TDBH1-MAT-MANG-XOA', [(TTI, "      } catch (e) { if (!tat && e?.code", "      } catch (e) { ganTomTat(null); if (!tat && e?.code", 1)], r'✗ A6d', Q),
   ('BV-TDBH1-KHOA', [(N, "<button disabled={ban} onClick={() => doi(false)}>", "<button onClick={() => doi(false)}>", 1)], r'✗ A8 ', Q),
-  # ── cùng nguồn với Trạm in: đọc lại máy chủ, nhịp, số đơn App chờ (A2 phiếu) ──
-  ('BV-TDBH1-DOC-LAI', [(N, "      await tai();\n", "      setTt((t) => ({ ...t, tam_dung_app: tamDung }));\n", 1)], r'✗ A4c', Q),
-  ('BV-TDBH1-NHIP', [(N, "    const h = setInterval(tai, NHIP_MS);\n", "    const h = 0;\n", 1)], r'✗ A2b', Q),
-  ('VS-TDBH1-SO-CHO', [(N, "{tt.so_app_cho || 0} đơn chờ", "{tt.so_cho || 0} đơn chờ", 1)], r'✗ A4c', Q),
+  # ── cùng nguồn với Trạm in: đọc lại máy chủ, số đơn App chờ (A2 phiếu) ──
+  ('BV-TDBH1-DOC-LAI', [(N, "      await inTramApi.tomTat().then(ganTomTat, () => {});", "      setTt((t) => ({ ...t, tam_dung_app: tamDung }));", 1)], r'✗ A4c', Q),
+  ('VS-TDBH1-SO-CHO', [(N, "const n = tt.so_app_cho || 0;", "const n = tt.so_cho || 0;", 1)], r'✗ A4c', Q),
+  # ── MỘT vòng hỏi: thanh trạm in gán tóm tắt dùng chung, nút chỉ nghe (chủ quán đồng ý 10.12 — Q1) ──
+  ('BV-TDBH1-THANH-GHI', [(TTI, "        ganTomTat(r);\n", "", 1)], r'✗ A2 ', Q),
+  ('VS-TDBH1-VONG-RIENG', [(N, "  useEffect(() => ngheTomTat(setTt), []);",
+    "  useEffect(() => { const h = setInterval(() => inTramApi.tomTat().then(ganTomTat, () => {}), 10000); const bo = ngheTomTat(setTt); return () => { clearInterval(h); bo(); }; }, []);", 1)], r'✗ A2b', Q),
+  ('VS-TDBH1-NGHE-TRE', [(TI, "nguoiNghe.add(f); f(tomTatChung); return", "nguoiNghe.add(f); return", 1)], r'✗ A2d', Q),
+  # ── chấm số đơn chờ trên In tiếp — chỉ điện thoại (Q2) ──
+  ('BV-TDBH1-CHAM', [(N, "{n > 0 && <i className=\"bh-nut-bd-so bh-so-td\">{n}</i>}", "", 1)], r'✗ A4d', Q),
+  ('VS-TDBH1-CHAM-0', [(N, "{n > 0 && <i className", "{n >= 0 && <i className", 1)], r'✗ A4e', Q),
+  ('VS-TDBH1-CHAM-MAY-TINH', [(CSS, ".bh-tam-dung .bh-so-td { display: none; top: -3px;", ".bh-tam-dung .bh-so-td { top: -3px;", 1)], r'✗ C4 ', Q),
+  ('BV-TDBH1-CHAM-DT', [(CSS, "  .bh-tam-dung .bh-so-td { display: block; }\n", "", 1)], r'✗ C5 ', Q),
+  ('VS-TDBH1-CHAM-NHO-RA', [(CSS, "display: none; top: -3px; right: -2px; }", "display: none; top: -8px; right: -2px; }", 1)], r'✗ C5 ', Q),
   # ── gắn ở hàng trên màn Bán hàng ──
   ('BV-TDBH1-GAN', [(BHM, "        <NutTamDungApp />\n", "", 1)], r'✗ B1', Q),
   ('VS-TDBH1-GAN-SAI-CHO', [(BHM, "        <NutTamDungApp />\n", "", 1),
@@ -47,7 +59,7 @@ DOT_BIEN = [
   # ── điện thoại / ô bấm (A3 phiếu) ──
   ('BV-TDBH1-AN-DT', [(N, "<span className=\"bh-an-dt\">Đang tạm dừng", "<span>Đang tạm dừng", 1)], r'✗ C1 .*tạm dừng', Q),
   ('VS-TDBH1-CAO', [(CSS, ".bh .bh-nut-td { flex: none; height: 46px;", ".bh .bh-nut-td { flex: none; height: 48px;", 1)], r'✗ C2 .*đang in', Q),
-  ('VS-TDBH1-O-BAM', [(CSS, ".bh .bh-tam-dung button { height: 40px;", ".bh .bh-tam-dung button { height: 34px;", 1)], r'✗ C3 .*tạm dừng', Q),
+  ('VS-TDBH1-O-BAM', [(CSS, ".bh .bh-tam-dung button { position: relative; height: 40px;", ".bh .bh-tam-dung button { position: relative; height: 34px;", 1)], r'✗ C3 .*tạm dừng', Q),
   ('VS-TDBH1-AN-CA-MAY-TINH', [(N, "<span className=\"bh-an-dt\"> in đơn App</span>", "", 1)], r'✗ A2 ', Q),
   # ── bản mẫu (A1 phiếu) ──
   ('BV-TD-BAN-MAU-HOI', [(HTML, "onclick=\"S.hoiTD=true;ve()\"", "onclick=\"tamDungApp()\"", 1)], r'\[HỎNG\] T2b', TD),
@@ -56,6 +68,12 @@ DOT_BIEN = [
   ('BV-TD-BAN-MAU-IN-TIEP', [(HTML, "ghi(d,'c','In tiếp đơn App · '+(inDonApp(d)?", "ghi(d,'c','In tiếp đơn App · '+(true?", 1)], r'\[HỎNG\] T6c', TD),
   ('VS-TD-BAN-MAU-QUAY-GIAO', [(HTML, "  if(!app&&S.giuApp.includes(d.so)){", "  if(false){", 1)], r'\[HỎNG\] T10', TD),
   ('BV-TD-BAN-MAU-LAM-LAI', [(HTML, "Object.assign(S,{tamDungApp:false,giuApp:[],hoiTD:false,", "Object.assign(S,{", 1)], r'\[HỎNG\] T9', TD),
+  # ── bản mẫu: điện thoại — chữ gọn + chấm số (Q2) ──
+  ('BV-TD-BAN-MAU-CHAM', [(HTML, "In tiếp${S.giuApp.length?`<i class=\"so-td\">${S.giuApp.length}</i>`:''}</button>", "In tiếp</button>", 1)], r'\[HỎNG\] T11 ', TD),
+  ('VS-TD-BAN-MAU-CHAM-0', [(HTML, "In tiếp${S.giuApp.length?`<i", "In tiếp${true?`<i", 1)], r'\[HỎNG\] T4c', TD),
+  ('VS-TD-BAN-MAU-AN-MAY-TINH', [(HTML, "  .so-td{display:none;position:absolute", "  .so-td{position:absolute", 1)], r'\[HỎNG\] T11c', TD),
+  ('BV-TD-BAN-MAU-AN-DT', [(HTML, "<span class=\"an-dt\">Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ</span>", "Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ", 1)], r'\[HỎNG\] T11b', TD),
+  ('BV-TD-BAN-MAU-NUT-GON', [(HTML, "⏸ Tạm dừng<span class=\"an-dt\"> in đơn App</span>", "⏸ Tạm dừng in đơn App", 1)], r'\[HỎNG\] T11d', TD),
 ]
 
 
