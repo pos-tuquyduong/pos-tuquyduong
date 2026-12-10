@@ -1,0 +1,30 @@
+# NHAN-MON-1 — trạng thái
+
+## Đối chiếu bản chụp (bước 1)
+- HEAD 43f7023 · FETCH_HEAD 43f7023 (bằng nhau — không kéo)
+```
+43f7023 PHIEU: NHAN-MON-1
+194b4f3 Merge pull request #205 from pos-tuquyduong/viec/QUAN-TT-2
+1609ca1 QUAN-TT-2: SO CA thu_HOPDONG_KH 188 -> 189 (A16) sau ghep XOA-TB-1
+```
+
+## Tiến độ
+- Bước 2 (đọc) xong · bước 3 (kế hoạch `ke_hoach.md`, agent phụ soát 4 câu) xong · bước 4: bài thử `cong_cu/thu_NHANMON1.js` viết xong, ĐỎ trên gốc
+  (5 đạt · 52 hỏng — `bang_chung_do.txt`, bản nháp). Chưa sửa dòng code nào. **DỪNG vì câu hỏi Phạm vi dưới đây.**
+
+## Câu hỏi
+**Q1 (Phạm vi — cần trước khi viết code).** Phiếu A đòi BẢNG mới `pos_nhan_mon` (bước 077). Sổ `QUYET_DINH_CHU_QUAN.md` dòng 482 (31.10): "bảng mới
+nào cũng phải nằm trong sao lưu", và `npm test` khoá luật đó: `cong_cu/thu_SAOLUU2.js` phép D2c (dòng 87–111, gọi từ
+`kiem_tra_truoc_khi_giao.js:535`) quét mọi `CREATE TABLE IF NOT EXISTS` của `server/nang_cap/**` → bảng nào thiếu trong `BACKUP_TABLES` của
+`server/routes/backup.js` là ĐỎ. `server/routes/backup.js` KHÔNG có trong `## Phạm vi` (NHU-CAU-1 có — `viec/NHU-CAU-1/phieu.md:49`).
+Hai cách:
+- **(a) — đề xuất:** chat thêm `server/routes/backup.js` vào `## Phạm vi`. Máy thêm ĐÚNG một dòng `{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' }`
+  cạnh dòng `pos_nhu_cau` (backup.js:88) + ca thử "pos_nhan_mon trong BACKUP_TABLES". Mọi thứ khác giữ như kế hoạch.
+- (b) bỏ bảng, lưu danh sách nhãn trong một khoá `pos_settings` (phiếu mục Ngân sách cho máy chọn) — nhưng nghiệm thu A ghi rõ "tạo bảng
+  `pos_nhan_mon`", và cách này phải tự cấp id / tự gỡ khi xoá → máy KHÔNG tự chọn, cần chủ quán / chat xác nhận A đổi.
+Bạn chỉ cần trả lời "a" (hoặc "b"); máy làm tiếp `/lam-viec NHAN-MON-1 tiep`.
+
+## Phát hiện
+- Màn khách (màn hình quay về phía khách, `server/.../manKhach.js` — agent soát chỉ ra: menu riêng chỉ lấy vài trường) sẽ KHÔNG có chip nhãn; phiếu
+  nói "hiện ở TẤT CẢ (màn Bán hàng ở quầy, App, web)" — màn khách không nằm trong danh sách đó và không trong Phạm vi → không làm, chat quyết có cần.
+- Màn xem trước App `GET /products/nhom/xem-truoc` không có nhãn — tương tự, không làm.

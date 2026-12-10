@@ -69,3 +69,10 @@ Lưu thông tin món không gửi `nhan` (App cũ, màn cũ) · món NULL · nh�
 ## Đột biến (dot_bien.py)
 VS-BO-CHAN-2 (bỏ chặn > 2) · BV-LOC-AN (bỏ lọc nhãn ẩn) · VS-MOI-BO-DIEU-KIEN (Mới tự động bỏ "chưa đủ 2") · BV-NHAN-KHACH (bỏ `nhan` khỏi monKhach)
 · BV-NHAN-SAI (bỏ kiểm id) · VS-GHI-TRUOC-KIEM · BV-GO-KHI-XOA · BV-CHI-CHU · BV-MOI-AN (Mới tự thêm dù ẩn) · BV-CHIP (ChipNhan trả null).
+
+## Sau soát kế hoạch (agent phụ, 10.12)
+- **Chặn:** bảng mới phải vào `BACKUP_TABLES` (`thu_SAOLUU2.js` D2c) — `backup.js` ngoài Phạm vi → `## Câu hỏi` Q1 của `trang_thai.md`, DỪNG.
+- Rút ngắn nhận: kiểm `nhan` ngay trong `chuanThongTin(b, maNhuCau, idNhan)` (đã theo luật "có khoá mới ghi" → K5 tự đạt), `TOI_DA_NHAN_MON` đặt ở
+  `thongTinMon.js` (thuần) — không nhánh riêng trong route. Giữ `mau_chu` (nền kem cần chữ tối — App không phải tự tra bảng màu); ghi hợp đồng.
+- Ca thêm khi làm tiếp: A "bản _sao_luu_077_pos_products có trước ALTER" · D "nhãn Mới bị XOÁ → không tự thêm" · G/H ghi ở báo cáo (H là thao tác tay).
+- Đã soát: topping bán riêng đi qua `monKhach` → tự có `nhan`; PUT /thong-tin nhánh INSERT tạo món mới created_at = lúc lưu → tự có "Mới" (đúng nghĩa).

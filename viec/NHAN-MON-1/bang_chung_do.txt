@@ -1,0 +1,30 @@
+NHAN-MON-1 — bằng chứng ĐỎ trên code gốc (BẢN NHÁP) · 10.12.2026
+Code gốc = 43f7023 (PHIEU: NHAN-MON-1), chưa vá dòng nào. Bài: cong_cu/thu_NHANMON1.js bản ae7775f.
+  node cong_cu/thu_NHANMON1.js
+
+════════ cong_cu/thu_NHANMON1.js trên GỐC 43f7023 → ĐỎ: 5 đạt · 52 hỏng (mục B, K5, D, C5 sập giữa chừng vì chưa có bảng / cột / màn) ════════
+  ✗ A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện  — []
+  ✗ A1b chỉ "Mới" có ma_he_thong "moi"; ba nhãn kia NULL  — []
+  ✗ A1c màu gieo nằm trong bộ đỏ / vàng / kem (không đen)  — []
+  ✗ A2 pos_products có cột nhan TEXT; món cũ NULL
+  ✗ A3b kho chưa có bảng → gieo lại đúng 4 dòng; chạy thêm lần nữa vân tay giữ nguyên (không gieo đôi)  — 0
+  ✗ B1 GET trả danh sách theo thứ tự + bảng màu có tên + toi_da = 2  — {}
+  ✗ B2 thêm nhãn tên 20 ký tự → 200, dòng thứ 5  — HTTP 404 undefined
+  ✗ B3 tên 21 ký tự → 400 TEN_KHONG_HOP_LE  — HTTP 404
+  ✗ B4 nhân viên ghi danh sách / xoá nhãn → 403 cả hai, không đổi  — HTTP 404 HTTP 404
+  ✗ C1 lưu 2 nhãn → 200, cột nhan = [0,0], trả nhan[]  — HTTP 400 · YEU_CAU_KHONG_HOP_LE null undefined
+  ✗ C2 3 nhãn → 400 QUA_NHIEU_NHAN, KHÔNG ghi gì cả lượt (cả mô tả gửi kèm)  — HTTP 200
+  ✗ C3 id lạ → 400 NHAN_SAI, không ghi gì  — HTTP 200
+  ✗ K1 lưu thông tin món KHÔNG gửi nhan (màn cũ / App cũ) → 200, nhãn giữ nguyên  — HTTP 200 null
+  ✗ D1 món MỚI chưa tích → [Mới] (tự động)  — "không có nhan_hien"
+  ✗ D2 món MỚI đã tích Hot + Bán chạy → đúng 2 nhãn tích, KHÔNG thêm Mới; thứ tự theo danh sách (Hot trước)  — "không có nhan_hien"
+  ✗ F1 món có nhãn → nhan = [{ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 3 khoá (không id nội bộ)
+  ✗ F2 món không nhãn → nhan [] (khoá có mặt)
+  ✗ E0 có client/src/pages/BanHang/ChipNhan.jsx
+  ✗ B6a có client/src/pages/CaiDat/NhanMon.jsx
+  ✗ C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)  — []
+  (xanh trên gốc — ca đối chứng / ca "không ghi": A3 ×2 vân tay khi chưa có bảng, B3b, C4 403, F3 moi cũ)
+  TỔNG: 5 đạt · 52 hỏng
+
+CHƯA XONG: bài sẽ còn đổi (thêm ca theo góp ý soát kế hoạch) → chạy lại trên gốc + ghi dòng SỐ CA khi có code đã vá. Bài cũ khoá
+danh sách trường /menu (thu_ANHMON1, thu_KH1, thu_KHAPI2, thu_KHSP1, thu_THONGTINMON1) + thu_HOPDONG_KH chưa sửa.
