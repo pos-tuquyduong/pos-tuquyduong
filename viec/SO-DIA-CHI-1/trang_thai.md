@@ -536,3 +536,106 @@ Mình chỉ đọc code, không sửa file nào và không chạy lệnh git nà
 - Không có khoá, token hay PIN nào trong câu trả lời hoặc nhật ký. Dòng log ở bước 077 chỉ in số đếm.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm cuối (sau vòng sửa 4)
+- `npm test -- --day-du` (HEAD 4bdc77dc — code giống ac00210e, commit sau chỉ đổi trang_thai.md): ĐẾM (không đoán):  PASS 211  ·  FAIL 0  ·  CẢNH BÁO 1 (cảnh báo có sẵn từ lúc lập kế hoạch; thu_P20 H3l lần này xanh)
+- `bash ban_mau_pos/chay_thu.sh`: 223 đạt · 1 hỏng — chờ Phạm vi ghi đúng tên `ban_mau_pos/thu/thu_sdc.js`, `ban_mau_pos/thu/thu_dd.js` (Câu hỏi lần 3).
+- Đột biến: 93/93 BẮT (đối chứng 103/0 · 52/0).
+- Cổng `node tu_chay/cong.js chay . b97b9699^ HEAD viec/SO-DIA-CHI-1` (HEAD ac00210e, cây sạch):
+  ✓ CỔNG CHẠY ĐẠT
+
+## Nghiệm thu — đếm từng mục (phiếu `## Nghiệm thu`)
+| # | Mục | Bằng chứng |
+|---|---|---|
+| 1 | Đợt 1: chữ "Từ dùng chung" ở khung giao Bán hàng | GD1b · GD1c · GD3 · GD6 · GD14 · GD16 (dist) |
+| 2 | Đợt 1: chữ ở 📦 Đơn / Giao hàng / bill / thẻ | GD2 · GD5 · GD7 · GD7c · GD12 |
+| 3 | Đợt 1: thứ tự ô Vị trí → Số nhà, đường → (Phường chỉ khi không vị trí) → Ghi chú | GD1c · GD13c |
+| 4 | Đợt 1: KHÔNG hiện Plus Code ở mọi màn quầy | S1 · S1c (cửa quầy không trả mã) · GD4b · GD5b · GD6 · GD7 · GD7c · GD15 |
+| 5 | Đợt 1: mã vẫn lưu, vẫn gửi Ahamove ở đầu địa chỉ | S2 · S37 · S6 · thu_GIAOMADAU1 (59/0) — remarks gửi Ahamove (S54): **CHƯA KIỂM** riêng (đường không đổi) |
+| 6 | Đợt 1: sửa bản mẫu trước, `chay_thu.sh` số phép không giảm | bản mẫu ĐÃ sửa (ban_mau_pos.html, DAC_TA.md); `chay_thu.sh` **223 · 1 — THIẾU** (chờ Phạm vi) |
+| 7 | Đợt 2: ≤ 5 địa chỉ (ca 5 và 6, App + quầy, hai lượt cùng lúc) | S3a · S3b · S3c · S3d · S4 · S49 |
+| 8 | Tên Nhà / Cơ quan / Khác / tự gõ ≤ 30 | S5 |
+| 9 | Ghi chú cho shipper ≤ 200 | S13 |
+| 10 | Có vị trí → chữ không bắt buộc; không vị trí → chữ bắt buộc; MỘT hàm cho App + quầy | S6 · S7 · S7c · S10 · S10b · S11 · S12 · S12b · S21 |
+| 11 | Một mặc định | S16 · S17 · S18 · S19 · S19b · S20 · S16f |
+| 12 | Không tự điền chữ từ vị trí, không gọi bản đồ ngoài | S21 · S22 |
+| 13 | Nâng cấp: chuỗi cũ → "Nhà" mặc định, một lần, chỉ THÊM, sao lưu trước | S23 · S23b · S23c · S24 · S25 · S26 · S26b · S26c · S26d · S50 · S57 |
+| 14 | `khach.dia_chi` = mặc định (App cũ / bill / quầy chạy nguyên) | S16b · S27 · S28 · S28b–S28j · S10d · S10e |
+| 15 | Cửa App: `GET /toi` thêm `dia_chi_ds[]`; thêm / sửa / xoá / đặt mặc định theo token | S17b · S27 · S35 · S48 · thu_HOPDONG_KH (196/0) |
+| 16 | Khách A sửa của B → 403/404 | S30 · S30b · S31 · S32 · S32b · S32c · S33 |
+| 17 | Quá 5 → mã riêng | S3b · S3c (409 QUA_SO_DIA_CHI) |
+| 18 | Cửa nhận ghi chú App giữ tạm gửi lên một lần | S35 |
+| 19 | Đơn giao ghi địa chỉ đã chọn → bill "Giao về: <tên>" + ghi chú | S36 · S36b · S37 · S39 · GD7 · GD7b · GD7c |
+| 20 | Chọn địa chỉ → ghi chú tự điền, sửa được cho riêng đơn | S40 · S41 · GD8 · GD22 · GD22b · GD22c |
+| 21 | Ghi chú theo đơn cũ (`pos_giao_chuyen.ghi_chu`) giữ nguyên | S40 · S41 |
+| 22 | Quầy: xem + chọn địa chỉ khi tạo đơn giao | GD1b · GD8 · GD8b · S2 · GD17 · GD17b · GD18 · GD18b · GD23 |
+| 23 | Quầy: thêm / sửa CHỮ + ghi chú; KHÔNG lấy / sửa vị trí | S7 · S7b · S14 · S43 · GD13 · GD13b · GD13c |
+| 24 | Không tạo khách ở quầy | S42 · S1d · GD10e |
+| 25 | Thẻ gọn dùng chung ở Bán hàng · 📦 Đơn · Khách hàng | GD9 · GD9b |
+| 26 | Thẻ luôn hiện tên · xưng hô · hạng · SĐT che · ví · điểm | GD10 · GD10c · GD10d · GD19 · GD19b · GD19c · GD21 |
+| 27 | Dòng mặc định "<tên>: <chữ>" / "<tên>: Đã xác định được vị trí giao hàng" | GD10b · GD12 |
+| 28 | "▾ Địa chỉ (n)" · "▾ Thông tin khách" · "▾ Lịch sử đơn" đóng sẵn | GD11 · GD11b · GD11c · GD11d · GD20 · S36c · S36f |
+| 29 | Bảo mật: khách chỉ thấy / sửa của mình (token) | S30–S33 · soát bảo mật ĐẠT |
+| 30 | Có giới hạn lượt | S34 · S34b |
+| 31 | Xoá tài khoản xoá / ẩn danh sổ | S44 · S44b · S45 · S55 |
+| 32 | Sao lưu mang bảng mới | S47 · S56 · S56b |
+| 33 | Bài thử ĐỎ trên gốc + đột biến từng vế | bang_chung_do.txt (gốc 1/14 · 1/18; SỐ CA 103 / 52) · dot_bien.py 93/93 |
+| 34 | `/soat-bao-mat` | mục `## Soát bảo mật` — ĐẠT (0 lỗ hổng) |
+| — | Thư App KH v46 | việc của chat (hợp đồng v46 đã ghi trong HOP_DONG_API_KH.md) |
+
+**33/34 có bằng chứng · thiếu: mục 6 (bản mẫu `chay_thu.sh` 223 · 1 — chờ Phạm vi ghi đúng tên hai bài thử bản mẫu).**
+
+## Báo cáo 7 mục
+```
+VIỆC:        SO-DIA-CHI-1 — Sổ địa chỉ giao hàng của khách (≤ 5, ghi chú cho shipper, một mặc định) + thẻ khách gọn dùng chung + chữ "Từ dùng chung", không lộ Plus Code
+ĐÃ SỬA:      server/nang_cap/077_so_dia_chi.js — bảng pos_khach_dia_chi (CHECK vị trí-hoặc-chữ ≥ 5, một mặc định), chép address cũ → "Nhà" (làm sạch, chỉ THÊM, sao lưu)
+             server/utils/soDiaChi.js — MỘT hàm kiểm + thêm / sửa / xoá / đặt mặc định / đường cũ / lúc tạo khách; server/utils/maViTri.js lamSachChu (một luật làm sạch)
+             server/routes/kh/diaChi.js + kh/index.js + kh/giao.js + kh/loi.js — cửa App POST|PUT|DELETE /toi/dia-chi, dia_chi_ds, báo phí theo dia_chi_id (khách từ token)
+             server/routes/customers-v2.js — cửa quầy GET|POST|PUT /:phone/dia-chi (không mã), /full co_giao + giao_ve; giaoHang.js / donQuay.js giao_ve
+             server/utils/xoaTaiKhoan.js, routes/backup.js, routes/registrations.js, utils/khachMoi.js — xoá TK / sao lưu / xoá đăng ký / tạo khách mang sổ
+             client/src/components/TheKhach.jsx (+ theKhach.css) — thẻ gọn dùng chung; client/src/utils/diaChi.js — diaChiHien, SO_TOI_DA, baoSoDoi / ngheSoDoi
+             client/src/pages/BanHang/KhungGiao.jsx — chọn địa chỉ từ sổ, giữ chữ / ghi chú nhân viên đã sửa; ThanhKhach, Customers, Orders, PhanBuoc, GiaoHang, hoaDon, InvoicePreview — chữ + "Giao về"
+             client/dist — build (index-Cgspu3bB.js); HOP_DONG_API_KH.md v46; ban_mau_pos.html + DAC_TA.md (thẻ gọn, khung giao, tờ in)
+BÀI THỬ:     cong_cu/thu_SODIACHI1.js (103 ca) + thu_SODIACHI1_GD.js (52 ca): gốc b97b9699^ → ĐỎ 1/14 và 1/18 (sập ở bước 077 / module chưa có);
+             trước vòng sửa 4 (608b9e21) → ĐỎ 99/4 và 49/3; sau vá → XANH 103/0 và 52/0. Bài cũ sửa: thu_DONGOP1 C9 (gốc 79/1 → 80/0),
+             các bài danh sách trắng khác ghi SỐ CA ở bang_chung_do.txt. Đột biến 93/93 BẮT, đối chứng xanh.
+ĐÃ RÀ K4:    grep "pos_khach_dia_chi" server/ → mọi đường ghi (them / sua / xoa / datMacDinh / datTuChuoiCu / themKhiTaoKhach / 077 / xoaTaiKhoan / backup / registrations) — đều qua soDiaChi hoặc đã có ca;
+             grep "address" đường ghi khách (PUT /toi, PUT /:phone/address, taoKhach, đăng ký) → 4 đường, đều qua sổ (S28*, S29, S29b, S10d, S10e);
+             grep "giao_ve" đường đọc đơn → 4 chỗ (bill, /full, Giao hàng, 📦 Đơn) — S36b–S36e; grep "Đã định vị|Ghi chú cho tài xế" client/src → 0 (GD14)
+CHƯA KIỂM:   bản mẫu chay_thu.sh 223 · 1 (thu_dd.js ca 3 dò chữ thẻ cũ; thu_sdc.js chưa viết) — chờ Phạm vi; remarks gửi Ahamove (S54) không ca riêng;
+             dữ liệu Turso thật (số address > 300 ký tự, ký tự điều khiển, NUL) — máy không đọc được Turso; App KH có gửi mac_dinh false / null không — chưa xem kho App;
+             chưa thử tay trên điện thoại; PUT /:phone/address (hệ SX có gọi không); thu_P20 H3l đỏ thất thường (ngoài việc, Phát hiện)
+GIT:         ac00210e SO-DIA-CHI-1: trang thai — bao cao soat lan 3 nguyen van, vong sua 4 (chat soat thay, 93/93), soat bao mat lan 1 DAT (0 lo hong)
+             4bdc77dc SO-DIA-CHI-1: bang chung vong sua 4 (SO CA 103 / 52) + neo VS-NANG-CAP-MA-CUOI theo lamSachChu (93/93 bat)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 4 — chi tiết ở ## Bài học
+```
+
+Thử tay trên điện thoại (chủ quán, 3 thao tác):
+1. Bán hàng → chọn một khách có địa chỉ → bật Giao: chip "🏠 Nhà" tự chọn, ô chữ và ô "Ghi chú cho shipper" tự điền; không thấy mã dạng 7PG7….
+2. Sửa ô ghi chú cho riêng đơn → bấm ▾ Địa chỉ trên thẻ khách, sửa ghi chú địa chỉ đó → ô ghi chú của đơn KHÔNG đổi.
+3. 📦 Đơn → bấm một đơn của khách: thẻ gọn có chip hạng, Ví, Điểm, dòng địa chỉ mặc định; in bill giao → có dòng "Giao về: Nhà".
+
+## Bài học
+- **KHOÁ 1** — bộ dựng React giả phải đổi props được (soát 3 lỗi 3: effect đặt lại theo [khách, bật] chưa bao giờ chạy). Đã làm: `dung().doi(p)` trong
+  thu_SODIACHI1_GD.js + GD23, đột biến BV-RESET-DAGO BẮT.
+- **KHOÁ 2** — làm sạch chữ một luật cho mọi đường ghi một bảng (soát 3 lỗi 4: 3 đường lưu ký tự điều khiển). Đã làm: `lamSachChu` + S10c/d/e, S26d,
+  đột biến BV-CU-LAM-SACH · BV-077-LAM-SACH · VS-LAM-SACH-C0-THOI. Đề xuất thêm (ngoài việc): phép tĩnh trong kiem_tra_truoc_khi_giao.js —
+  mọi `INSERT INTO pos_khach_dia_chi` / `UPDATE pos_khach_dia_chi SET` chỉ nằm trong soDiaChi.js và 077 (ca đỏ: thêm một INSERT ở route).
+- **KHOÁ 3 (đề xuất, ngoài Phạm vi — khung đóng băng)** — cổng `tu_chay/cong.js` chạy `bash ban_mau_pos/chay_thu.sh` khi nhánh đổi `ban_mau_pos/`
+  (việc này: bản mẫu đỏ 223 · 1 mà cổng không thấy). Kèm: chat soạn phiếu ghi ĐÚNG TÊN file `ban_mau_pos/thu/*.js` cần sửa (G-LUAT không nhận glob — mất
+  một lượt hỏi).
+- **NGUYÊN TẮC 1 (K4)** — làm sạch đầu vào của MỘT bảng nằm ở MỘT hàm; mọi đường ghi (mới, cũ, tạo khách, bước nâng cấp) đều gọi. Ví dụ: SO-DIA-CHI-1
+  vòng 2 vá NUL bằng `.split('\u0000')` riêng cho đường cũ, App mới 200 còn App cũ 400 cùng một chuỗi.
+- **NGUYÊN TẮC 2 (K3)** — bảng "lỗi → sửa → ca → đột biến" liệt kê từng NHÁNH code mới, không chỉ lỗi người soát nêu; nhánh không ca thì không ghi hành
+  vi của nó là đã có. Ví dụ: vòng 2 ghi "sổ đổi địa chỉ đang chọn → điền lại" mà không ca nào chạy tới.
+- **NGUYÊN TẮC 3 (K5)** — thêm cờ "nhân viên đã sửa" thì MỌI đường tự điền sau đó (sổ về muộn, sổ đổi, đổi khách) đều xét cờ, kể cả từng ô riêng.
+  Ví dụ: `daGo` chặn sổ về muộn nhưng sổ đổi vẫn ghi đè ghi chú riêng đơn (GD22).
+- **NGUYÊN TẮC 4 (K1)** — libsql cắt chuỗi ở NUL khi ĐỌC, SQLite `length()` dừng ở NUL: phép đếm JS và CHECK CSDL phải đo cùng đơn vị — đặt phép xét
+  vào chính câu SQL (077 `INSERT … WHERE length(trim(?)) >= 5`). Ví dụ: S26c đỏ sau vá vòng 2 vì so với giá trị JS chưa qua CSDL.
+- **BỎ 1** — neo đột biến lạc sau khi sửa dòng (BV-NANG-CAP-LAP vòng 2, VS-NANG-CAP-MA-CUOI vòng 4): khung đã báo HỎNG đúng, K4 đã có luật kiểm neo.
+- **BỎ 2** — trùng tên ca S12 / S12b giữa hai vòng: một lần, đổi thành S13b / S13c.
+- **BỎ 3** — người gác chặn `sed -i`, lệnh bash có chữ TOKEN, lệnh nối `; ls`: người gác làm đúng việc, đã theo hướng dẫn (Edit / Grep / tách lệnh).
+- **BỎ 4** — thu_DONGOP1 C9 đỏ vì danh sách trắng thiếu `giao_ve`: LUAT §6.7 đã có cách xử lý, làm theo.
+- Dọn: không đề xuất xoá lời dặn nào trong lượt này.
+
+HEAD ĐÃ KIỂM: ac00210e
