@@ -12,13 +12,13 @@ export default function ChipVoucher({ vi, chon, loi, xet = {}, toiDa, onLat }) {
         const mo = !dangChon && !!x && !x.dung_duoc;
         const lyDo = mo ? x.ly_do : loi[v.code];
         return (
-          <button key={v.code} className={`bh-chip bh-chip-voucher${dangChon ? ' bh-chon' : ''}`} disabled={!dangChon && (mo || chon.length >= toiDa)}
+          <button key={v.code} className={`bh-chip bh-chip-voucher${dangChon ? ' bh-chon' : ''}`} disabled={!dangChon && (mo || (toiDa > 0 && chon.length >= toiDa))}
             onClick={() => onLat(v.code)} style={mo ? { opacity: 0.5 } : loi[v.code] ? { border: '2px solid var(--bh-do)' } : undefined}>
             🎟 {v.mo_ta}{lyDo && <small style={{ display: 'block', color: mo ? undefined : 'var(--bh-do)' }}>{lyDo}</small>}
           </button>
         );
       })}
-      <span className="bh-ghi-chu-ngu">{chon.length}/{toiDa} voucher</span>
+      <span className="bh-ghi-chu-ngu">{toiDa > 0 ? `${chon.length}/${toiDa}` : chon.length} voucher</span>
     </div>
   );
 }
