@@ -43,6 +43,11 @@ DOT_BIEN = [
   ('BV-V3-CAU-0D', [(O, 'const hetMon = !!v.dong && !v.ship && !(coSo > 0);', 'const hetMon = true;', 1)], r'✗ V3-6a '),
   ('BV-V3-HET-MON-CON', [(U, 'co_so[i] = v.dong ? v.dong.reduce((s, d) => s + conDong[d], 0) : con;', 'co_so[i] = v.dong ? Math.min(con, v.dong.reduce((s, d) => s + conDong[d], 0)) : con;', 1)], r'✗ V3-6h '),
   ('VS-V3-0D-TRUOC-AHA', [(O, '      const loiAha = boVoucher0d(finalShippingFee - giamAha);', '      const loiAha = null;', 1)], r'✗ V3-6e mã Ahamove'),
+  # ── vòng soát 2: tạo phiên 0đ → 400; ngưỡng 0đ / 1đ (K5); voucher ĐÃ chọn mà lỗi trong vouchers_xet ──
+  ('VS-V3-TAO-PHIEN-MEM', [(O, '        else if (!phien || phien.chiTinh) return l;\n', '        else if (!phien) return l;\n', 1)], r'✗ V3-7a '),
+  ('VS-V3-NGUONG-1D', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 1))', 1)], r'✗ V3-7c '),
+  ('VS-V3-XET-NGUONG-1D', [(O, 'const l = u.giam_voucher[i] > 0 ? null', 'const l = u.giam_voucher[i] > 1 ? null', 1)], r'✗ V3-7b '),
+  ('VS-V3-XET-BO-DA-CHON-LOI', [(O, '  for (const l of kv.loi) ra.set(String(l.ma).toUpperCase(), { ma: l.ma, dung_duoc: false, ly_do: l.ly_do, code: l.code });\n', '', 1)], r'✗ V3-7d '),
   ('VS-V3-CHOT-PHIEN-CUNG', [(O, '        else if (!phien || phien.chiTinh) return l;\n', '        else return l;\n', 1)], r'✗ V3-6g '),
   # ── mờ + lý do: máy chủ (tinh-thu / App / màn khách) ──
   ('BV-V3-XET-TINH-THU', [(O, 'voucher_loi: kv.loi, vouchers_xet: vouchersXet,', 'voucher_loi: kv.loi,', 1)], r'✗ V3-X1 '),
