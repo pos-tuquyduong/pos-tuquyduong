@@ -34,7 +34,14 @@
 .bh .bh-nut-td { flex: none; height: 46px; padding: 0 10px; border: 1px solid var(--vang); border-radius: 10px; background: var(--giay); color: #92400e; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .bh-tam-dung { flex: none; height: 46px; display: inline-flex; align-items: center; gap: 6px; padding: 0 3px 0 10px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .bh .bh-tam-dung button { position: relative; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--bh-xanh); color: #fff; font-weight: 700; cursor: pointer; }
-.bh-tam-dung .bh-so-td { display: none; top: -3px; right: -2px; }   /* chấm số đơn chờ (khuôn .bh-nut-bd-so): chỉ điện thoại — máy tính đã có chữ; nằm trọn trong hàng 46 px */
+.bh-tam-dung .bh-so-td { display: none; top: -3px; right: -2px; }   /* chấm số so_app_cho (khuôn .bh-nut-bd-so): chỉ ở dạng gọn — máy tính đã có chữ; nằm trọn trong hàng 46 px */
+/* Máy tính bảng (≤ 1024 px, có menu trái): chữ đầy đủ làm hàng tràn tới 156 px khi có viên thông báo, và co tên quán còn 2 px khi không có
+   (soát vòng 3) → dải tạm dừng dùng dạng gọn như điện thoại (chỉ In tiếp + chấm số); màn rộng hơn vẫn đủ chữ. Gồm luôn điện thoại. */
+@media (max-width: 1024px) {
+  .bh-tam-dung { padding-left: 3px; }
+  .bh-tam-dung .bh-an-dt { display: none; }
+  .bh-tam-dung .bh-so-td { display: block; }
+}
 .bh-nut-nho { border: 1px solid var(--bh-vien); background: #fff; border-radius: 8px; padding: 0.4rem 0.7rem; cursor: pointer; min-height: 40px; }
 
 .bh-luoi { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; align-content: start; padding-bottom: 0.5rem; }
@@ -125,8 +132,6 @@
   /* GIAO-DIEN-5 D6: chừa thanh điều hướng đáy MỘT lần, bằng biến --chua-duoi (index.css). .main-content cộng đúng phần chừa đó ở dưới → tổng = 100dvh, không còn dải trống cứng (trước: 160 px trừ HAI lần). Thanh giờ + thanh Home iPhone: GIAO-DIEN-4b E1. */
   .bh { height: calc(100dvh - var(--chua-duoi)); height: calc(100dvh - var(--chua-duoi) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .bh { padding: 0 10px; }   /* GIAO-DIEN-5 B2: tên quán và thẻ món không dính mép màn */
-  .bh-tam-dung { padding-left: 3px; }   /* TAM-DUNG-BH-1: chữ đã ẩn — chỉ còn nút In tiếp trên nền vàng, mang chấm số đơn chờ */
-  .bh-tam-dung .bh-so-td { display: block; }
   .bh-an-dt { display: none; }   /* GIAO-DIEN-5 D3: nút quét thẻ chỉ còn biểu tượng máy ảnh */
   .bh-nut-nho { min-height: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px (Thêm món, Xoá hết, Thử lại, Đóng, Xác nhận tay…) */
   .bh-khach-o .bh-nut-nho { min-width: 44px; min-height: 44px; }

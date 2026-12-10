@@ -1,7 +1,8 @@
 // TAM-DUNG-BH-1 — tạm dừng / in tiếp đơn App NGAY ở hàng trên màn Bán hàng (bản mẫu ban_mau_pos: thu/thu_td.js). CÙNG cửa, cùng chữ với Trạm in
 // (POST /in/tam-dung-app). Trạng thái (tam_dung_app, so_app_cho) đọc ở tóm tắt dùng chung utils/tramIn.js do thanh trạm in hỏi theo nhịp — nút
 // KHÔNG hỏi riêng; bấm xong đọc lại máy chủ một lần, không tự đặt. Trạm in chưa bật → không vẽ. Điện thoại: chữ ẩn (bh-an-dt) — còn "⏸ Tạm dừng" /
-// nút xanh "In tiếp" mang chấm số đơn chờ (bh-so-td, chỉ hiện ở điện thoại); hàng trên vẫn một hàng 46 px. Bài thử: cong_cu/thu_TAMDUNGBH1.js.
+// nút xanh "In tiếp" mang chấm số so_app_cho (bh-so-td — máy chủ đếm LỆNH in App chờ, xem Q3 ở viec/TAM-DUNG-BH-1; chỉ hiện ở dạng gọn: màn
+// ≤ 1024 px — điện thoại, máy tính bảng); hàng trên vẫn một hàng 46 px. Bài thử: cong_cu/thu_TAMDUNGBH1.js.
 import { useEffect, useState } from 'react';
 import { inTramApi } from '../../utils/api';
 import { ganTomTat, ngheTomTat } from '../../utils/tramIn';
