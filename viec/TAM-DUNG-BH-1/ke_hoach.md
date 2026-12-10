@@ -1,5 +1,8 @@
 # TAM-DUNG-BH-1 — kế hoạch
 
+> **Phần 1–2 dưới là cách làm LƯỢT 1** (nút tự hỏi 10 s, ThanhTramIn ngoài Phạm vi, số đơn chờ đọc ở dải vàng). Chủ quán đồng ý Q1 + Q2
+> ngày 10.12 → cách làm đã ĐỔI: xem mục "Lượt 2" ở cuối tệp — mục đó thắng các dòng cũ.
+
 Việc THƯỜNG (giao diện) — phiếu ghi "Không chờ duyệt": chạy thẳng.
 
 ## Đã đọc (lượt này)
@@ -68,3 +71,15 @@ Việc THƯỜNG (giao diện) — phiếu ghi "Không chờ duyệt": chạy th
 
 ## Ngân sách
 Code ~45 dòng (bản mẫu ~25, NutTamDungApp ~35, BanHangMoi +2, CSS +4 — vượt ~60 một chút vì phần bản mẫu mô phỏng giữ lệnh) · thử ~70 + ~200.
+
+## Lượt 2 (10.12 — chủ quán đồng ý Q1 + Q2, phiếu 486f1dec) — cách làm hiện tại
+- **Một nguồn tóm tắt trạm** (`client/src/utils/tramIn.js` `ganTomTat` / `ngheTomTat`): thanh trạm in (`components/ThanhTramIn.jsx`, Phạm vi thêm 10.12)
+  là nơi DUY NHẤT hỏi `GET /in/tom-tat` theo nhịp 10 s và gán vào nguồn chung; CẢ thanh lẫn nút Bán hàng đều vẽ từ nguồn đó (soát vòng 2: thanh không giữ
+  bản riêng). Nút bấm xong đọc lại máy chủ một lần và gán vào nguồn chung → nút + dải đầu trang đổi cùng lúc. Gỡ Layout (đăng xuất) → xoá nguồn.
+  Phương án B (nút đọc qua props / context từ Layout) bị loại: phải sửa Layout.jsx (ngoài Phạm vi) và đi xuyên BanHangMoi — nhiều dòng hơn.
+- **Điện thoại** (bản mẫu sửa trước): chữ gọn "⏸ Tạm dừng" / nút xanh "In tiếp" mang chấm số (`bh-nut-bd-so bh-so-td`, chỉ hiện ở ≤ 768 px, 0 thì không chấm);
+  máy tính đủ chữ, không chấm.
+- Ca mới: A2b (một vòng), A2d (hiện ngay khi thanh đã có tóm tắt), A4d/A4e/A4g (chấm 5 / không chấm 0 / chấm 1), A4f (dải đầu trang đổi cùng lúc),
+  A6e/A6f (POST được, đọc lại hỏng), A8c (khoá nút Tạm dừng), A9 (thôi nghe), A10 (gỡ Layout xoá nguồn), [C] C5 (chấm trong màn, trong hàng 46 px), C4 (chấm ẩn
+  ở máy tính); bản mẫu T4c, T11–T11d.
+- Đường song song (K4): `inTramApi.tomTat` còn ở `Orders.jsx:105–107` (vòng 60 s, ngoài Phạm vi — Phát hiện) và `InvoicePrint.jsx:205` (một lần khi mở hộp in).

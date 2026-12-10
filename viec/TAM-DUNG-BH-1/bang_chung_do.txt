@@ -73,4 +73,23 @@ Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc c5297fc5   (cây lượ
 Sau khi vá (HEAD 28f0199e): thu_TAMDUNGBH1.js 28 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
                             thu_td.js 25 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 249 đạt · 0 hỏng (trước việc: 224)
 
-SỐ CA cong_cu/thu_TAMDUNGBH1.js: 28
+══ SOÁT VÒNG 2 (10.12): bài thử đổi → chạy lại trên gốc VÀ trên cây trước vòng sửa 2 ══
+Thêm ca: A4f (dải trạm in đổi cùng lúc với nút — một nguồn), A4g (chấm "1", ngưỡng ngay trên 0), A6e/A6f (POST được, đọc lại hỏng → chỉ báo xong),
+A8c (nút Tạm dừng khoá khi gửi), A9 (dỡ nút → thôi nghe), A10 (gỡ Layout → xoá tóm tắt chung). Tên ca A4c sửa cho đúng thứ máy chủ đếm.
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc c841c51e   (cây trước vòng sửa 2 — bài thử của HEAD fc5074be)
+== CÂY GỐC c841c51e · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A4f bấm ở Bán hàng → dải trạm in đầu trang đổi CÙNG lúc (một nguồn tóm tắt), không chờ nhịp kế
+   ✗ A10 gỡ thanh trạm in (đăng xuất) → xoá tóm tắt chung: lần sau KHÔNG hiện trạng thái cũ trước khi hỏi máy chủ  — true · Đang tạm dừng in đơn App · 3 đơn chờ…
+   33 đạt · 2 hỏng
+   (A4g, A6e, A6f, A8c, A9 xanh trên cây này — code đã đúng, chỉ thiếu ca; khoá bằng đột biến VS-TDBH1-CHAM-1, VS-TDBH1-DOC-LAI-NEM, BV-TDBH1-KHOA-TD,
+    BV-TDBH1-THOI-NGHE — chính là R1, R6, R3, R2 người soát vòng 2 dựng, nay đều BẮT.)
+== CÂY GỐC c841c51e · ban_mau_pos/thu/thu_td.js: thoát 0 · 25 đạt · 0 hỏng (bản mẫu không đổi ở vòng 2)
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc b2fb2e33
+== CÂY GỐC b2fb2e33 · cong_cu/thu_TAMDUNGBH1.js: thoát 1 · ✗ A0 · ✗ B1 · ✗ B2 · ✗ B3 · ✗ B5 · 1 đạt · 5 hỏng (phần A dừng ở A0 — chưa có tệp)
+== CÂY GỐC b2fb2e33 · ban_mau_pos/thu/thu_td.js: thoát 1 · 6 đạt · 19 hỏng
+
+Sau khi vá (HEAD fc5074be): thu_TAMDUNGBH1.js 35 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua · thu_td.js 25 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_TAMDUNGBH1.js: 35
