@@ -306,4 +306,9 @@ Mỗi lỗi người soát nêu → cách sửa → ca / đột biến:
 - NGHI NGỜ còn lại (giá loạt giữ khoá lâu, `kq.loi` không `huy`, gom kiểu nối hàm phụ) → Phát hiện 4–6, không sửa (đụng cửa đang chạy đúng).
 Bài thử mới: gốc 11 đạt · 44 hỏng → HEAD 74 · 0.
 Đột biến (HEAD 02c3bdca): đối chứng xanh 74/74; 58/58 BẮT (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`, chạy hết một lượt).
+- `--day-du` lần 4 ĐỎ 1: HUONGDANPHA1 A3e — `server/utils/` không được nhắc tên cột cách pha (để cách pha không lọt ra bill / tem / App
+  khách); TEN_COT vòng 2 có khoá đó. Sửa ở a08b3a0b (không nới bài): `kho/mon.js` chụp cột với bí danh `huong_dan_pha`, TEN_COT đặt tên
+  cho bí danh. HUONGDANPHA1 80/80, bài mới 74/74.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD a08b3a0b, gồm npm test + so băm dist): PASS 216 · FAIL 0 · CẢNH BÁO 1 — cảnh báo cũ
+  "route GET có lệnh ghi (1) — packages.js:201" (gốc đã có ở packages.js:196).
 
