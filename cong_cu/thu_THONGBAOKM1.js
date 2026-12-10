@@ -513,13 +513,24 @@ async function main() {
       VALUES ('{}', 30000, ?, 30000, 'payos', 'da_thu', ?, ?, ?, 'app_kh', ?)`, [A.sdt, getNow(), oid, getNow(), getNow()])).lastInsertRowid);
     const did = Number((await db.run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, tien_trinh_quay, tao_luc) VALUES ('APPKM0001', ?, 'k1', 'b', '{}', ?, 'xong', ?)`,
       [A.sdt, pid, getNow()])).lastInsertRowid);
+    // tin đơn dùng giờ thật: giờ yên lặng ưu đãi đặt QUANH giờ thật, trần 1, máy A tắt ưu đãi — tin đơn không được chịu luật nào của tin ưu đãi
+    const gioNay = Number(getNow().slice(11, 13));
+    const hh = (d) => `${String((gioNay + d + 24) % 24).padStart(2, '0')}:00`;
+    await caiDat('tbkm_gio_yen_tu', hh(-1)); await caiDat('tbkm_gio_yen_den', hh(2)); await caiDat('tbkm_toi_da_ngay', '1');
+    await db.run('UPDATE tb_thiet_bi SET uu_dai = 0 WHERE khach_id = ?', [A.id]);
+    const nhan0 = Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_nhan')).n);
+    const dangYen = tinh.trongGioYen(getNow(), await duLieu.docCaiDatKm(db));
     const a0 = nhanCua(mA).length;
     await thongBao.donXong(did);
     await cho(async () => nhanCua(mA).length > a0);
     const t = nhanCua(mA).at(-1);
+    const nhan1 = Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_nhan')).n);
+    await db.run('UPDATE tb_thiet_bi SET uu_dai = 1 WHERE khach_id = ?', [A.id]);
+    for (const kk of ['tbkm_gio_yen_tu', 'tbkm_gio_yen_den', 'tbkm_toi_da_ngay']) await caiDat(kk, null);
     k('G1 tin đơn: thân cũ (loai don_san_sang, ma_don; aps alert + sound), đúng 1 tin', nhanCua(mA).length === a0 + 1 && t.loai === 'don_san_sang' && t.ma_don === 'APPKM0001'
       && JSON.stringify(Object.keys(t).sort()) === '["aps","loai","ma_don"]', JSON.stringify(t));
-    k('G1′ tin đơn tới cả máy tắt ưu đãi (C không có đơn — kiểm qua A); không tính trần', true);
+    k('G1′ tin đơn tới máy TẮT ưu đãi, đang giờ yên lặng ưu đãi, trần 1 → vẫn tới; không thêm dòng tb_km_nhan (không tính trần)',
+      dangYen && nhanCua(mA).length === a0 + 1 && nhan1 === nhan0, `yên lặng ${dangYen} · tới ${nhanCua(mA).length - a0} · tb_km_nhan ${nhan0} → ${nhan1}`);
     // hộp tin có tin đơn của A
     const hop = await goi('GET', '/kh/thong-bao', undefined, A.tk);
     const td = (hop.j.data || []).find((x) => x.nhom === 'don_hang');
@@ -619,22 +630,38 @@ async function main() {
     let r = { status: 0 };
     for (let i = 0; i < 400 && r.status !== 429; i++) r = await goi('GET', '/kh/thong-bao/chung', undefined, undefined, { 'cf-connecting-ip': '10.9.9.9' });
     k('G8i/G12f cửa chung chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN', r.status === 429 && r.j.code === 'QUA_NHIEU_LAN', moTa(r));
+    const c429 = await goi('POST', '/kh/thong-bao/1/cham', { nen_tang: 'ios', tu: 'hop' }, undefined, { 'cf-connecting-ip': '10.9.9.9' });
+    const c200 = await goi('POST', '/kh/thong-bao/999999/cham', { nen_tang: 'ios', tu: 'hop' }, undefined, { 'cf-connecting-ip': '10.9.9.8' });
+    k('G8i′ cửa chạm (KHÔNG token, có ghi) chung trần lượt / IP: IP đã hết lượt → 429; IP khác vẫn qua (404 tin không có)', c429.status === 429 && c429.j.code === 'QUA_NHIEU_LAN'
+      && c200.status === 404, `${moTa(c429)} · ${moTa(c200)}`);
   });
 
   // ═══ Gửi thử (Q1) ═════════════════════════════════════════════════════════
   muc('[Q1] gửi thử — chỉ chủ quán');
   await ca('G9', async () => {
+    await caiDat('tbkm_bo_gio_yen', '1');   // cửa gửi thử dùng giờ thật → bỏ giờ yên lặng để ca tất định (ca giờ yên lặng riêng: G9e)
     const q0 = soNhan(mQ), a0 = soNhan(mA);
     const g1 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu' }, tkChu);
     await cho(async () => soNhan(mQ) > q0, 3000);
-    const yenNgay = g1.status === 409 && g1.j.code === 'GIO_YEN_LANG';
-    k('G9a chủ quán gửi thử, thiếu sdt → máy của SĐT quán (lưu "0912 345 678") nhận; không ghi tb_km_nhan', yenNgay || (g1.status === 200 && soNhan(mQ) === q0 + 1
-      && !(await db.queryOne('SELECT 1 AS c FROM tb_km_nhan'))), moTa(g1));
+    k('G9a chủ quán gửi thử, thiếu sdt → máy của SĐT quán (lưu "0912 345 678") nhận; không ghi tb_km_nhan', g1.status === 200 && soNhan(mQ) === q0 + 1
+      && !(await db.queryOne('SELECT 1 AS c FROM tb_km_nhan')), moTa(g1));
     const g2 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu', sdt: A.sdt.replace(/^0/, '+84') }, tkChu);
     await cho(async () => soNhan(mA) > a0, 3000);
-    k('G9a′ chủ quán sửa sdt sang số khác (+84…) → máy số đó nhận', yenNgay || (g2.status === 200 && soNhan(mA) === a0 + 1), moTa(g2));
+    k('G9a′ chủ quán sửa sdt sang số khác (+84…) → máy số đó nhận', g2.status === 200 && soNhan(mA) === a0 + 1, moTa(g2));
     const g3 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu', sdt: D.sdt }, tkChu);
-    k('G9b số không có máy ưu đãi → 409 CHUA_CO_MAY_THU', yenNgay || (g3.status === 409 && g3.j.code === 'CHUA_CO_MAY_THU'), moTa(g3));
+    k('G9b số không có máy ưu đãi → 409 CHUA_CO_MAY_THU', g3.status === 409 && g3.j.code === 'CHUA_CO_MAY_THU', moTa(g3));
+    const gioNay = Number(getNow().slice(11, 13));
+    const hh = (d) => `${String((gioNay + d + 24) % 24).padStart(2, '0')}:00`;
+    await caiDat('tbkm_bo_gio_yen', '0'); await caiDat('tbkm_gio_yen_tu', hh(-1)); await caiDat('tbkm_gio_yen_den', hh(2));
+    const q1 = soNhan(mQ);
+    const g5 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu' }, tkChu);
+    k('G9e gửi thử đang giờ yên lặng (đặt quanh giờ thật) → 409 GIO_YEN_LANG, không máy nào nhận', g5.status === 409 && g5.j.code === 'GIO_YEN_LANG' && soNhan(mQ) === q1, moTa(g5));
+    await caiDat('tbkm_bo_gio_yen', '1'); await caiDat('tb_bat', '0');
+    const g6 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu' }, tkChu);
+    await new Promise((ok) => setTimeout(ok, 300));
+    k('G9f công tắc quán TẮT → gửi thử 409 CONG_TAC_TAT, không máy nào nhận (khách lúc đó không gỡ được máy)', g6.status === 409 && g6.j.code === 'CONG_TAC_TAT' && soNhan(mQ) === q1, moTa(g6));
+    await caiDat('tb_bat', '1');
+    for (const kk of ['tbkm_bo_gio_yen', 'tbkm_gio_yen_tu', 'tbkm_gio_yen_den']) await caiDat(kk, null);
     await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'gui_thong_bao_khach', 1)");
     const g4 = await goi('POST', '/pos/thong-bao/gui-thu', { loai: 'mon_moi', tieu_de: 'Thử', noi_dung: 'Tin thử', mo: 'menu' }, tkQl);
     k('G9c quản lý CÓ quyền bảng mà gửi thử → 403 CHI_CHU_QUAN', g4.status === 403 && g4.j.code === 'CHI_CHU_QUAN', moTa(g4));
@@ -689,6 +716,12 @@ async function main() {
     k('G13c tách nền tảng BẰNG số đếm tay: android 1 (B), web gồm O chưa báo + A máy 2, ios gồm H / N chưa báo',
       r.j.android === 1 && r.j.web === ky.web && r.j.ios === ky.ios && ky.ios >= 3 && ky.web >= 2, `${JSON.stringify(r.j)} · tay ${JSON.stringify(ky)}`);
     k('G13d tắt ưu đãi trong 30 ngày: thêm C (còn tắt) → +1; D (dòng cũ 2000) không tính', r.j.tat_uu_dai_30 === tat0 + 1, `${tat0} → ${r.j.tat_uu_dai_30}`);
+    const mC2 = await themMay(Cc.id, { uu_dai: 1, luc: '2000-01-01T00:00:00' });   // C có thêm máy bật ưu đãi nhưng báo TRƯỚC mốc bật lại → không được đẩy
+    await caiDat('tbkm_bat_lai_luc', getNow());
+    const r2 = await goi('GET', '/pos/thong-bao/nguoi-nhan', undefined, tkChu);
+    await caiDat('tbkm_bat_lai_luc', null);
+    await db.run('DELETE FROM tb_thiet_bi WHERE dia_chi = ?', [mC2.token]);
+    k('G13e (Q9) C có máy ưu đãi báo trước mốc bật lại → vẫn tính "tắt ưu đãi" (cùng vị từ máy với câu chọn người nhận)', r2.j.tat_uu_dai_30 === tat0 + 1, `${tat0} → ${r2.j.tat_uu_dai_30}`);
   });
 
   // ═══ Q9 rút đồng ý khi công tắc quán bật lại ════════════════════════════
@@ -706,6 +739,9 @@ async function main() {
     await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
     const qlCai = await goi('PUT', '/pos/settings', { settings: { tbkm_toi_da_ngay: '3' } }, tkQl);
     k('G16a quản lý (có manage_settings) đổi tbkm_* → 403 CHI_CHU_QUAN', qlCai.status === 403 && qlCai.j.code === 'CHI_CHU_QUAN', moTa(qlCai));
+    const qlKhac = await goi('PUT', '/pos/settings', { settings: { tb_tieu_de: 'Đơn của bạn xong rồi' } }, tkQl);
+    k('G16a′ (K5) quản lý có manage_settings lưu khoá KHÁC (tb_tieu_de) → 200, cổng tbkm_ không chặn oan', qlKhac.status === 200
+      && (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'tb_tieu_de'"))?.value === 'Đơn của bạn xong rồi', moTa(qlKhac));
     const sai = [{ tbkm_toi_da_ngay: '6' }, { tbkm_toi_da_ngay: '0' }, { tbkm_gio_yen_tu: '25:00' }, { tbkm_gio_yen_den: '8h' }, { tbkm_bo_gio_yen: 'co' }];
     const kqs = []; for (const t of sai) kqs.push((await goi('PUT', '/pos/settings', { settings: t }, tkChu)).status);
     k('G16b chủ quán lưu giá trị ngoài khoảng (6, 0, 25:00, 8h, co) → 400', kqs.every((x) => x === 400), kqs.join(','));
@@ -722,6 +758,63 @@ async function main() {
     k('G11d máy A báo trước mốc → không đẩy (vẫn vào hộp); máy B báo sau mốc → đẩy', soNhan(mA) === a0 && soNhan(mB) === b0 + 1
       && ds.find((x) => x.khach_id === A.id)?.trang_thai === 'hop', ds.map((x) => `${x.khach_id}:${x.trang_thai}`).join(' '));
     await caiDat('tbkm_bat_lai_luc', null);
+    await xoaTin();
+  });
+
+  // ═══ Vòng sửa 1 (soát độc lập): mọi đường đẩy kiểm công tắc / chỗ mở / trần theo ngày ĐẨY; hạn Giờ vàng theo giờ gửi ═══
+  muc('[soát 1] gửi nốt sau giờ yên lặng: công tắc, chỗ mở, trần ngày mới · hạn tin Giờ vàng');
+  await ca('G18', async () => {
+    await xoaTin();
+    const N6 = '2030-05-01', N7 = '2030-05-02';
+    const dungLuc = (tin1) => { let lan = 0; return () => (lan++ < 2 ? L('20:59:30', tin1) : L('21:00:10', tin1)); };   // khuôn G6c: dừng sau khách đầu
+    const t1 = await tao({ hen_luc: L('20:59', N6) }, L('20:00', N6));
+    await gui.chayNhip(dungLuc(N6));
+    const con1 = (await nhanTin(t1.tin.id)).filter((x) => x.trang_thai === 'cho').length;
+    await caiDat('tb_bat', '0');
+    const day0 = apnsNhan.length + webNhan.length;
+    await gui.chayNhip(gioCo('08:05', N7));
+    await caiDat('tb_bat', '1');
+    const s1 = await nhanTin(t1.tin.id), tt1 = await tin(t1.tin.id);
+    k('G18a (Q5) công tắc quán TẮT lúc tin chờ hết giờ yên lặng → sáng ra KHÔNG đẩy thêm, dòng còn lại lo_gio, tin xong · ly_do cong_tac_tat',
+      con1 > 0 && apnsNhan.length + webNhan.length === day0 && !s1.some((x) => x.trang_thai === 'cho') && s1.filter((x) => x.trang_thai === 'lo_gio').length === con1
+      && tt1.trang_thai === 'xong' && tt1.ly_do === 'cong_tac_tat', `còn ${con1} · đẩy thêm ${apnsNhan.length + webNhan.length - day0} · ${tt1.trang_thai}/${tt1.ly_do}`);
+    await xoaTin();
+    const t2 = await tao({ hen_luc: L('20:59', N6), mo: 'mon:tea_9301' }, L('20:00', N6));
+    await gui.chayNhip(dungLuc(N6));
+    await db.run("UPDATE pos_products SET is_active = 0 WHERE code = 'KM_MON'");
+    const day1 = apnsNhan.length + webNhan.length;
+    await gui.chayNhip(gioCo('08:05', N7));
+    await db.run("UPDATE pos_products SET is_active = 1 WHERE code = 'KM_MON'");
+    const tt2 = await tin(t2.tin.id);
+    k('G18b món ngừng bán lúc tin chờ hết giờ yên lặng → sáng ra KHÔNG đẩy thêm, tin xong · ly_do cho_mo_khong_con', !!t2.tin && apnsNhan.length + webNhan.length === day1
+      && tt2.trang_thai === 'xong' && tt2.ly_do === 'cho_mo_khong_con' && !(await nhanTin(t2.tin.id)).some((x) => x.trang_thai === 'cho'), `${JSON.stringify(t2.loi || '')} ${tt2?.trang_thai}/${tt2?.ly_do}`);
+    await xoaTin();
+    // trần 1 tin / ngày: tin T3 dừng 21:00 hôm trước; sáng hôm sau tin mới T4 đẩy trước → T3 gửi nốt KHÔNG được đẩy thêm cho cùng khách trong ngày mới
+    await caiDat('tbkm_toi_da_ngay', '1');
+    const t3 = await tao({ hen_luc: L('20:59', N6) }, L('20:00', N6));
+    await gui.chayNhip(dungLuc(N6));
+    const cho3 = (await nhanTin(t3.tin.id)).filter((x) => x.trang_thai === 'cho').map((x) => x.id);
+    const t4 = await tao({ hen_luc: L('08:05', N7), tieu_de: 'Sáng nay' }, L('08:00', N7));
+    await gui.chayNhip(gioCo('08:06', N7));
+    await caiDat('tbkm_toi_da_ngay', null);
+    // đếm theo lượt ĐẨY thật (tb_km_gui.luc = giờ đẩy), không theo cột của bản vá
+    const quaTran = await db.query(`SELECT n.khach_id, COUNT(DISTINCT g.tin_id) AS n FROM tb_km_gui g JOIN tb_km_nhan n ON n.id = g.nhan_id
+      WHERE g.luc >= ? AND g.luc < ? GROUP BY n.khach_id HAVING COUNT(DISTINCT g.tin_id) > 1`, [L('00:00', N7), L('00:00', '2030-05-03')]);
+    const s3 = await nhanTin(t3.tin.id);
+    k('G18c trần 1 tin / ngày tính theo ngày ĐẨY: gửi nốt sang ngày mới không đẩy thêm cho khách đã nhận tin sáng nay (dòng chờ → hop, vào hộp tin)',
+      !!t4.tin && cho3.length > 0 && quaTran.length === 0 && cho3.every((id) => s3.find((x) => x.id === id)?.trang_thai === 'hop'),
+      `chờ ${cho3.length} · quá trần: ${JSON.stringify(quaTran)} · T3 ${s3.map((x) => x.trang_thai).join(',')}`);
+    await xoaTin();
+    // hạn mặc định của tin Giờ vàng tính theo giờ GỬI (soạn hôm nay, hẹn ngày mai; giờ vàng qua nửa đêm)
+    await caiDat('flash_enabled', 'true'); await caiDat('flash_start', '14:00'); await caiDat('flash_end', '16:00');
+    const gv1 = await tao({ mo: 'gio_vang', hen_luc: L('14:30', N7) }, L('17:00', N6));
+    await caiDat('flash_start', '22:00'); await caiDat('flash_end', '02:00');
+    const gv2 = await tao({ mo: 'gio_vang', hen_luc: L('22:30', N6) }, L('22:00', N6));
+    const gv3 = await tao({ mo: 'gio_vang' }, L('15:00', N6));
+    for (const kk of ['flash_enabled', 'flash_start', 'flash_end']) await caiDat(kk, null);
+    const h1 = gv1.tin && (await tin(gv1.tin.id)).het_han, h2 = gv2.tin && (await tin(gv2.tin.id)).het_han, h3 = gv3.tin && (await tin(gv3.tin.id)).het_han;
+    k('G18d tin Giờ vàng: hẹn ngày mai lúc soạn đã qua giờ vàng hôm nay → 200, hạn = 16:00 NGÀY MAI; giờ vàng 22:00–02:00 hẹn 22:30 → hạn 02:00 hôm sau; gửi ngay 15:00 (giờ vàng 22–02) → hạn 02:00 hôm sau',
+      h1 === L('16:00', N7) && h2 === L('02:00', N7) && h3 === L('02:00', N7), `${JSON.stringify(gv1.loi || h1)} · ${JSON.stringify(gv2.loi || h2)} · ${JSON.stringify(gv3.loi || h3)}`);
     await xoaTin();
   });
 
