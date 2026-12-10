@@ -6,7 +6,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (23ee633: chưa có server/thong_bao/, chưa có cột uu_dai, chưa có cửa /thong-bao). Xanh ngay = vô giá trị (K3).
  *
- *  Chạy ở GỐC kho POS:   node cong_cu/thu_THONGBAOKM1.js     (--may-chu <thư mục server>: chạy trên bản sao — viec/THONG-BAO-KM-1/dot_bien.py)
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_THONGBAOKM1.js     (--may-chu <thư mục server> / --src <thư mục client/src>: chạy trên bản sao —
+ *                        viec/THONG-BAO-KM-1/dot_bien.py)
  *
  *  Khuôn thu_THONGBAO1.js: database.js thật + libsql thật trên file kho TẠM; APNs GIẢ (h2c) + Web Push GIẢ trên 127.0.0.1 — không gọi Apple / Google.
  *  Mọi ca TẤT ĐỊNH: giờ truyền vào (gio = () => '2030-01-10T…'), cửa quầy dùng giờ thật nhưng giờ yên lặng đặt QUANH giờ thật.
@@ -24,6 +25,9 @@ const crypto = require('crypto');
 const GOC = path.join(__dirname, '..');
 const iMC = process.argv.indexOf('--may-chu');
 const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const iSrc = process.argv.indexOf('--src');   // bước 2: màn quầy đọc từ đây (bản sao đột biến) — mặc định client/src
+const SRC = path.resolve(iSrc > 0 ? process.argv[iSrc + 1] : path.join(GOC, 'client', 'src'));
+const { pathToFileURL } = require('url');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_thongbaokm1_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
 const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
@@ -770,6 +774,11 @@ async function main() {
     k('G17i /khoi-tao: duoc_sua — chủ quán true, quản lý true, nhân viên có quyền bảng false; tran_ngay { min 1, max 5 } (màn Cài đặt không viết cứng)',
       ktChu.j.duoc_sua === true && ktQl.j.duoc_sua === true && ktNv.j.duoc_sua === false && ktChu.j.tran_ngay?.min === 1 && ktChu.j.tran_ngay?.max === 5,
       `${ktChu.j.duoc_sua}/${ktQl.j.duoc_sua}/${ktNv.j.duoc_sua} · ${JSON.stringify(ktChu.j.tran_ngay)}`);
+    await caiDat('tb_bat', '0');
+    const ktTat = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkChu);
+    await caiDat('tb_bat', '1');
+    k('G17j /khoi-tao cai_dat.bat theo công tắc quán (màn báo "đang TẮT — tin tới giờ sẽ không gửi"): bật true, tắt false',
+      ktChu.j.cai_dat?.bat === true && ktTat.j.cai_dat?.bat === false, `${ktChu.j.cai_dat?.bat}/${ktTat.j.cai_dat?.bat}`);
     await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'gui_thong_bao_khach'");
     await xoaTin();
 
@@ -801,6 +810,72 @@ async function main() {
     k('G17h tin dời giờ sau lúc nhịp đọc → nhịp (giờ yên lặng) KHÔNG kéo giờ hẹn mới về 08:00 sáng mai', !hs1.loi && ha.trang_thai === 'hen' && ha.hen_luc === '2030-04-05T10:00:00',
       `${JSON.stringify(hs1.loi || '')} · ${ha.trang_thai} · ${ha.hen_luc}`);
     await xoaTin();
+  });
+
+  // ═══ Bước 2 · màn quầy (TĨNH + hàm thuần — cổng GitHub không có Chromium) ═════════
+  muc('[B7 bước 2] màn Thông báo cho khách · Sửa · ô cài đặt "Thông báo ưu đãi"');
+  await ca('U', async () => {
+    const tep = (...p) => docTep(path.join(SRC, ...p));
+    const boCm = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    const napEs = async (...p) => { try { return await import(pathToFileURL(path.join(SRC, ...p)).href); } catch (e) { return { loiNap: e.message }; } };
+    const M = await napEs('pages', 'QuanLy', 'menu.js');
+    const luoi = (q) => (M.luoiQuanLy ? M.luoiQuanLy(q) : []);
+    const nut = (q) => luoi(q).flatMap((g) => g.nut.map((n) => ({ ...n, nhom: g.ten })));
+    const n1 = nut(() => true).find((n) => n.ten === 'Thông báo cho khách');
+    k('U1 Quản lý › Khuyến mãi có nút "Thông báo cho khách" → /thong-bao, quyền gui_thong_bao_khach; không quyền thì ẩn, chỉ quyền đó thì hiện',
+      !!n1 && n1.nhom === 'Khuyến mãi' && n1.to === '/thong-bao' && n1.quyen === 'gui_thong_bao_khach' && !nut((q) => q === 'manage_settings').some((n) => n.to === '/thong-bao')
+      && nut((q) => q === 'gui_thong_bao_khach').some((n) => n.to === '/thong-bao'), JSON.stringify(n1) + (M.loiNap || ''));
+    const app = boCm(tep('App.jsx'));
+    k('U2 App.jsx: đường "thong-bao" bọc CanQuyen gui_thong_bao_khach (gõ thẳng địa chỉ cũng gác quyền)',
+      /<Route path="thong-bao" element=\{<CanQuyen quyen="gui_thong_bao_khach"><ThongBaoKhach \/><\/CanQuyen>\} \/>/.test(app) && /import ThongBaoKhach from '\.\/pages\/ThongBaoKhach'/.test(app));
+    const T = await napEs('pages', 'ThongBaoKhach', 'tinh.js');
+    const f = (ten) => (typeof T[ten] === 'function' ? T[ten] : () => { throw new Error('thiếu ' + ten + (T.loiNap ? ' — ' + T.loiNap : '')); });
+    const nhomHang = { ma: 'hang', ten: 'Theo hạng thẻ', tham_so: { kieu: 'hang', lua_chon: [{ id: 7, ten: 'Vàng' }, { id: 9, ten: 'Kim Cương' }] } };
+    const nhomNgay = { ma: 'lau_chua_ghe', ten: 'Lâu chưa ghé', tham_so: { kieu: 'so_ngay', min: 1, max: 365, mac_dinh: 30 } };
+    const dsN = [{ ma: 'tat_ca', ten: 'Tất cả khách', tham_so: null }, nhomHang, nhomNgay];
+    const tho = (fn) => { try { return fn(); } catch (e) { return 'LỖI ' + e.message; } };
+    k('U3a nhóm: ghepNhom tat_ca / hang:9 / lau_chua_ghe:45; thiếu hoặc sai số → "" (chưa chọn xong); soMacDinh hạng đầu / mac_dinh máy chủ; tenNhom đọc được',
+      tho(() => f('ghepNhom')(dsN[0], '') === 'tat_ca' && f('ghepNhom')(nhomHang, '9') === 'hang:9' && f('ghepNhom')(nhomNgay, ' 45 ') === 'lau_chua_ghe:45'
+        && f('ghepNhom')(nhomNgay, '') === '' && f('ghepNhom')(nhomNgay, '4a') === '' && f('ghepNhom')(null, '1') === ''
+        && f('soMacDinh')(nhomHang) === '7' && f('soMacDinh')(nhomNgay) === '30' && f('soMacDinh')(dsN[0]) === ''
+        && f('tenNhom')('hang:9', dsN) === 'Hạng Kim Cương' && f('tenNhom')('lau_chua_ghe:45', dsN) === 'Lâu chưa ghé ≥ 45 ngày' && f('tenNhom')('tat_ca', dsN) === 'Tất cả khách'),
+      String(tho(() => [f('ghepNhom')(nhomNgay, ''), f('tenNhom')('hang:9', dsN)].join('|'))));
+    const viet = 'Trà sen vàng';   // chữ Việt tổ hợp (NFD) vẫn đếm như chữ dựng sẵn
+    k('U3b conLai đếm ký tự NHÌN THẤY (chữ Việt tổ hợp = 1, bỏ khoảng trắng hai đầu); âm khi quá',
+      tho(() => f('conLai')(viet.normalize('NFD'), 40) === 40 - viet.length && f('conLai')(`  ${viet}  `, 40) === 40 - viet.length && f('conLai')('x'.repeat(41), 40) === -1),
+      String(tho(() => f('conLai')(viet.normalize('NFD'), 40))));
+    k('U3c theConTrong: còn {ten_mon} / {ma} → kể ra (mỗi thẻ một lần); hết thẻ → []',
+      tho(() => JSON.stringify(f('theConTrong')('Món mới: {ten_mon}', 'Quán có {ten_mon}, mã {ma}')) === '["{ten_mon}","{ma}"]' && f('theConTrong')('Trà sen', 'Ghé nhé').length === 0));
+    const tinHen = { loai: 'mon_moi', tieu_de: 'A', noi_dung: 'B', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2030-01-10T10:00:00', het_han: '2030-01-10T12:00:00' };
+    k('U3d tuTin: Sửa giữ giờ hẹn + hạn (dạng ô 16 ký tự); "Gửi lại tin này" bỏ giờ hẹn + hạn cũ',
+      tho(() => { const s = f('tuTin')(tinHen, true), g = f('tuTin')(tinHen, false); return s.hen === '2030-01-10T10:00' && s.het_han === '2030-01-10T12:00' && g.hen === '' && g.het_han === '' && g.tieu_de === 'A'; }));
+    k('U3e thanTin: gửi ngay KHÔNG có hen_luc (máy chủ lấy bây giờ); hẹn → hen_luc đủ giây; hạn trống → không gửi het_han',
+      tho(() => { const ngay = f('thanTin')({ ...tinHen, het_han: '' }, ''), hen = f('thanTin')({ ...tinHen, het_han: '2030-01-10T12:00' }, '2030-01-10T10:30');
+        return !('hen_luc' in ngay) && !('het_han' in ngay) && hen.hen_luc === '2030-01-10T10:30:00' && hen.het_han === '2030-01-10T12:00:00'
+          && JSON.stringify(Object.keys(ngay).sort()) === '["gui_cho","loai","mo","noi_dung","tieu_de"]'; }));
+    const man = boCm(tep('pages', 'ThongBaoKhach', 'index.jsx')), soan = boCm(tep('pages', 'ThongBaoKhach', 'SoanTin.jsx'));
+    const nutSua = man.match(/[^\n]*data-viec="sua"[^\n]*/g) || [];
+    k('U4 nút Sửa CHỈ vẽ khi kt.duoc_sua (máy chủ tính theo vai trò) và mở tấm soạn với suaId; tấm soạn có suaId thì gọi PUT /thong-bao/tin/:id',
+      nutSua.length === 1 && /\{kt\?\.duoc_sua && <button[^\n]*data-viec="sua"[^\n]*suaId: t\.id/.test(nutSua[0])
+      && /suaId \? api\.put\(`\/thong-bao\/tin\/\$\{suaId\}`/.test(soan) && /api\.post\('\/thong-bao\/tin'/.test(soan), nutSua.join(' | ').slice(0, 200));
+    k('U5 Gửi thử: nút + ô SĐT mờ khi KHÔNG phải chủ quán, kèm dòng "Chỉ chủ quán gửi thử được"; ô SĐT điền sẵn sdt_quan; thân có sdt',
+      /data-viec="gui-thu" disabled=\{!kt\.la_chu_quan \|\|/.test(soan) && /value=\{sdtThu\}[^\n]*disabled=\{!kt\.la_chu_quan\}/.test(soan)
+      && /\{!kt\.la_chu_quan && <span[^>]*>Chỉ chủ quán gửi thử được<\/span>\}/.test(soan) && /useState\(kt\.sdt_quan \|\| ''\)/.test(soan)
+      && /api\.post\('\/thong-bao\/gui-thu', \{[^}]*sdt: sdtThu\.trim\(\)/.test(soan));
+    const api = boCm(tep('utils', 'api.js'));
+    k('U6 giờ yên lặng: api.js mang goi_y của lỗi; tấm soạn gặp 409 GIO_YEN_LANG có goi_y → hỏi rồi gửi lại với giờ gợi ý (không tự gửi khi chưa hỏi)',
+      /err\.goi_y = data && data\.goi_y;/.test(api) && /e\.code === 'GIO_YEN_LANG' && e\.goi_y && window\.confirm\([^\n]*\)\) return gui\(e\.goi_y\);/.test(soan));
+    const soCungUi = ['index.jsx', 'SoanTin.jsx', 'tinh.js'].filter((x) => /\b(40|120)\b|'(21|08):00'/.test(boCm(tep('pages', 'ThongBaoKhach', x))));
+    k('U7 màn không viết cứng số luật (40, 120, 21:00, 08:00): giới hạn chữ từ kt.gioi_han, giờ yên lặng từ kt.cai_dat', soCungUi.length === 0
+      && /conLai\(f\.tieu_de, kt\.gioi_han\.tieu_de\)/.test(soan) && /kt\.cai_dat\.gio_yen_tu/.test(soan), soCungUi.join(','));
+    const cdTb = boCm(tep('pages', 'CaiDat', 'ThongBaoKhach.jsx'));
+    k('U8 Cài đặt › App khách hàng › "Thông báo ưu đãi": số tin trong khoảng máy chủ trả (tran_ngay), hai ô giờ mờ khi tích "Bỏ giới hạn giờ gửi", lưu đủ 4 khoá tbkm_*',
+      /api\.get\('\/thong-bao\/khoi-tao'\)/.test(cdTb) && /min=\{tran\.min\} max=\{tran\.max\}/.test(cdTb) && (cdTb.match(/disabled=\{cd\.bo_gio_yen\}/g) || []).length === 2
+      && /Bỏ giới hạn giờ gửi/.test(cdTb) && /tbkm_toi_da_ngay: cd\.toi_da_ngay\.trim\(\), tbkm_gio_yen_tu: cd\.gio_yen_tu, tbkm_gio_yen_den: cd\.gio_yen_den, tbkm_bo_gio_yen: cd\.bo_gio_yen \? '1' : '0'/.test(cdTb)
+      && /<UuDai \/>/.test(cdTb));
+    const dist = path.join(GOC, 'client', 'dist', 'assets');
+    const coDist = (() => { try { return fs.readdirSync(dist).filter((x) => x.endsWith('.js')).some((x) => docTep(path.join(dist, x)).includes('/thong-bao/khoi-tao')); } catch { return false; } })();
+    k('U9 client/dist đã build màn mới (quầy chạy dist — P1)', coDist);
   });
 
   // ═══ Sao lưu (Q10) ═══════════════════════════════════════════════════════
