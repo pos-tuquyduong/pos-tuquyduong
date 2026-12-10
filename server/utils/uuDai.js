@@ -21,7 +21,7 @@ const inTien = (n) => `${Math.round(n).toLocaleString('vi-VN')}đ`;
  * @param {Array<{loai:'percent'|'fixed', gia_tri:number, tran:number, ship:boolean, dong:number[]|null}>} [p.vouchers]
  * @param {number} [p.phiGiao]
  * @returns {{ giam_hang:number, gia_hang:Array<number|null>, giam_ma:number, cach:'ca_hai'|'hang'|'ma'|'khong', loi_hon:number, cau_ghi:string,
- *   giam_voucher:number[], giam_ship:number }}  giam_voucher[i] = tiền voucher thứ i giảm (cùng thứ tự `vouchers`)
+ *   giam_voucher:number[], co_so:number[], giam_ship:number }}  giam_voucher[i] = tiền voucher thứ i giảm (cùng thứ tự `vouchers`); co_so: xem tinhVoucher
  */
 function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = '', vouchers = [], phiGiao = 0 }) {
   const tamTinh = dong.reduce((s, d) => s + (d.khong_giam ? 0 : d.unit_price * d.quantity), 0);
@@ -62,40 +62,53 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
   } else if (ma && cach === 'hang') {
     cau_ghi = `Dùng giá hạng ${tenHang} (giảm ${inTien(giamHang)}), không dùng mã ${tenMa} — lợi hơn ${inTien(loiHon)}`;
   }
-  const { giam_voucher, giam_ship } = tinhVoucher(dong, vouchers, Math.max(0, tamTinh - truTruoc - giam_hang - giam_ma), phiGiao,
+  const { giam_voucher, co_so, giam_ship } = tinhVoucher(dong, vouchers, Math.max(0, tamTinh - truTruoc - giam_hang - giam_ma), phiGiao,
     (i) => (dong[i].flash ?? (giam_hang > 0 && giaHangDong[i] != null ? giaHangDong[i] : dong[i].unit_price)) * dong[i].quantity);
-  return { giam_hang, gia_hang: giam_hang > 0 ? giaHangDong : dong.map(() => null), giam_ma, cach, loi_hon: loiHon, cau_ghi, giam_voucher, giam_ship };
+  return { giam_hang, gia_hang: giam_hang > 0 ? giaHangDong : dong.map(() => null), giam_ma, cach, loi_hon: loiHon, cau_ghi, giam_voucher, co_so, giam_ship };
 }
 
-/** Phần voucher của tinhUuDai (thứ tự: tiền → % → ship). con = tiền món thường còn lại sau Flash / hạng / mã; giaDong(i) = tiền dòng i sau Flash / hạng. */
+/**
+ * Phần voucher của tinhUuDai (thứ tự: tiền → % → ship). con = tiền món thường còn lại sau Flash / hạng / mã; giaDong(i) = tiền dòng i sau Flash / hạng.
+ * co_so[i] = phần voucher i được tính trên lúc tới lượt nó (0 → không còn gì để giảm; người gọi báo VOUCHER_HET_MON / VOUCHER_KHONG_GIAM — VOUCHER-3).
+ */
 function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   const giam_voucher = vouchers.map(() => 0);
-  // Q24 (chủ quán 14.11): conDong[i] = tiền dòng i CÒN LẠI sau các voucher theo món đã áp — voucher theo món sau chỉ giảm trên phần này
-  // (trừ dần theo thứ tự dòng trong v.dong). Voucher cả đơn chỉ trừ `con`, không đụng conDong (giữ như trước Q24).
+  const co_so = vouchers.map(() => 0);
+  // Q24 (chủ quán 14.11): conDong[i] = tiền dòng i CÒN LẠI sau các voucher theo món đã áp — voucher theo món sau chỉ giảm trên phần này.
+  // Voucher cả đơn chỉ trừ `con`, không đụng conDong (giữ như trước Q24).
   const conDong = dong.map((d, i) => (d.khong_giam ? 0 : giaDong(i)));
   const coSo = (v) => (v.dong ? Math.min(con, v.dong.reduce((s, i) => s + conDong[i], 0)) : con);
-  for (const loai of ['fixed', 'percent']) {
-    vouchers.forEach((v, i) => {
-      if (v.ship || v.loai !== loai) return;
-      let g = loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(coSo(v) * v.gia_tri / 100);
-      if (loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
-      g = Math.min(g, coSo(v));
-      giam_voucher[i] = g;
-      con -= g;
-      let tru = g;
-      for (const j of v.dong || []) { const t = Math.min(tru, conDong[j]); conDong[j] -= t; tru -= t; }
-    });
-  }
+  // VOUCHER-3 (5): thứ tự TÍNH (tiền rồi %, giữ thứ tự gửi trong mỗi loại); voucher theo món trừ TRƯỚC ở dòng ít voucher theo món SAU nó phủ nhất
+  // (cùng số → theo danh sách voucher phủ) — kết quả không phụ thuộc thứ tự món trong giỏ.
+  const thuTu = vouchers.map((v, i) => i).filter((i) => !vouchers[i].ship).sort((a, b) => (vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1));
+  thuTu.forEach((i, k) => {
+    const v = vouchers[i];
+    co_so[i] = coSo(v);
+    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(co_so[i] * v.gia_tri / 100);
+    if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
+    g = Math.min(g, co_so[i]);
+    giam_voucher[i] = g;
+    con -= g;
+    if (!v.dong) return;
+    const sau = thuTu.slice(k + 1).filter((j) => vouchers[j].dong);
+    const phu = (d) => sau.filter((j) => vouchers[j].dong.includes(d)).join(',');
+    const soPhu = (d) => (phu(d) ? phu(d).split(',').length : 0);
+    let tru = g;
+    for (const j of [...v.dong].sort((a, b) => soPhu(a) - soPhu(b) || (phu(a) < phu(b) ? -1 : phu(a) > phu(b) ? 1 : 0))) {
+      const t = Math.min(tru, conDong[j]); conDong[j] -= t; tru -= t;
+    }
+  });
   let phi = Math.max(0, Number(phiGiao) || 0);
   vouchers.forEach((v, i) => {
     if (!v.ship) return;
+    co_so[i] = phi;
     let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(phiGiao * v.gia_tri / 100);
     if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
     g = Math.min(g, phi);
     giam_voucher[i] = g;
     phi -= g;
   });
-  return { giam_voucher, giam_ship: Math.max(0, Number(phiGiao) || 0) - phi };
+  return { giam_voucher, co_so, giam_ship: Math.max(0, Number(phiGiao) || 0) - phi };
 }
 
 module.exports = { tinhUuDai };
