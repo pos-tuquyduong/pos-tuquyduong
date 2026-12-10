@@ -624,6 +624,38 @@ async function main() {
         && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)}`);
     }
   }
+  // E9h ViecNoi.jsx THẬT: yêu cầu mới loại huỷ → kêu tiếng của LOẠI đó (cho_loai); kết quả của người xin vào dải báo, bấm ✕ ẩn (nhớ theo máy)
+  {
+    let vn = null;
+    const kho = new Map();
+    globalThis.localStorage = { getItem: (k) => (kho.has(k) ? kho.get(k) : null), setItem: (k, v) => kho.set(k, String(v)) };
+    try {
+      vn = await dungHop(path.join(CLIENT, 'components', 'ViecNoi.jsx'), {
+        'react-router-dom': 'export const useNavigate = () => () => {};',
+        'lucide-react': 'export const ClipboardCheck = () => null; export const Info = () => null; export const X = () => null;',
+        DonAppNoi: 'export const keuViec = async (am) => { globalThis.__HL.goi.push(["keu", am]); };',
+        'utils/api': 'export const viecApi = { tomTat: async () => globalThis.__HL.tom };',
+      });
+    } catch (e) { k('E9h dựng ViecNoi.jsx', false, e.message.slice(0, 200)); }
+    if (vn) {
+      const { T: T3, lam: lam3, mo: mo3 } = vn;
+      kho.set('viec_da_thay:nv1', '[1]');
+      kho.set('viec_phieu_da_thay:nv1', '[]');
+      T3.tom = { so: 2, cho_ids: [1, 2], cho_loai: { 1: 'in_gift', 2: 'huy_hoan_ngoai_may' }, phieu_ids: [], de_biet: [], im: {}, am: { in_gift: 'duyet_gift', huy_hoan_ngoai_may: 'duyet_huy' },
+        ket_qua: [{ id: 3, ma_cuoi: 'ORD-9', trang_thai: 'tu_choi', nguoi_xu_ly: 'chu', ly_do_tu_choi: 'chưa nhận tiền' }] };
+      const h = await lam3({ nguoi: 'nv1' }, (p) => ({ type: 'x', props: { v: mo3.useViec(p.nguoi) } }));
+      const v = h.xem().cay.props.v;
+      k('E9h yêu cầu mới loại huỷ đơn → kêu tiếng duyet_huy (theo cho_loai, không tiếng gift card); ket_qua của người xin vào dải', J(T3.goi) === '[["keu","duyet_huy"]]'
+        && v.ketQua?.length === 1 && v.ketQua[0].id === 3, `${J(T3.goi)} ${J(v.ketQua)}`);
+      const dai = await lam3({ viec: { moi: 0, deBiet: [], ketQua: v.ketQua, anKetQua: v.anKetQua, xemMoi: () => {}, anDeBiet: () => {} } }, mo3.DaiViec);
+      const x = dai.xem();
+      const nutAn = x.nut.find((n) => n.props['aria-label'] === 'Ẩn');
+      if (nutAn) await nutAn.props.onClick();
+      const v2 = h.xem().cay.props.v;
+      k('E9i dải báo hiện "Đơn ORD-9: chu từ chối huỷ — chưa nhận tiền" (cả khi không có yêu cầu mới); bấm ✕ → ẩn, nhớ theo máy', /Đơn ORD-9: chu từ chối huỷ — chưa nhận tiền/.test(x.chu)
+        && v2.ketQua?.length === 0 && /\b3\b/.test(kho.get('viec_ket_qua_da_xem:nv1') || ''), `${x.chu.slice(0, 200)} · ${J(v2.ketQua)} · ${kho.get('viec_ket_qua_da_xem:nv1')}`);
+    }
+  }
   // B7b lỗi máy chủ đi qua buildApiError THẬT phải mang cach_huy (không thì B7 chỉ xanh trên API giả)
   {
     const nguon = doc(path.join(CLIENT, 'utils', 'api.js'));
