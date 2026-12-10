@@ -3,7 +3,7 @@ Gốc = git archive b97b9699^ (cây gốc + bài thử của HEAD chép đè, no
 
 1) cong_cu/thu_SODIACHI1.js (MỚI) — chạy với --may-chu <gốc>/server
    GỐC:  SO-DIA-CHI-1 (máy chủ): 1 đạt · 13 hỏng   (no such table: pos_khach_dia_chi; "S23 có bước nâng cấp 077_so_dia_chi.js" ✗)
-   HEAD: SO-DIA-CHI-1 (máy chủ): 83 đạt · 0 hỏng
+   HEAD: SO-DIA-CHI-1 (máy chủ): 84 đạt · 0 hỏng   (thêm S47 sao lưu — chạy lại gốc sau khi thêm: vẫn 1 đạt · 13 hỏng)
 
 2) cong_cu/thu_KH1.js (SỬA — danh sách trắng /toi thêm dia_chi_ds, LUAT §6.7)
    GỐC:  ✗ E1 GET /toi → 200, đúng 18 trường … — 156 đạt · 1 hỏng
@@ -17,15 +17,25 @@ Gốc = git archive b97b9699^ (cây gốc + bài thử của HEAD chép đè, no
    GỐC:  ✗ T7 … ✗ T8 khoá khach = ĐÚNG 18 khoá cũ + the_vi — 33 đạt · 2 hỏng
    HEAD: 35 đạt · 0 hỏng
 
-5) cong_cu/thu_QUYENRA1.js (SỬA — T2c sua_khach 6 → 8 chỗ: POST / PUT sổ địa chỉ ở quầy, LUAT §6.7)
-   GỐC:  ✗ T2c sua_khach: đúng 8 chỗ … — TỔNG: 76 đạt · 1 hỏng
+5) cong_cu/thu_QUYENRA1.js (SỬA — T2c sua_khach 6 → 8 chỗ: POST / PUT sổ địa chỉ ở quầy; T3b CHO_MAN thêm components/TheKhach.jsx sua_khach 1, LUAT §6.7)
+   GỐC:  ✗ T2c sua_khach: đúng 8 chỗ … ✗ T3b … components/TheKhach.jsx — TỔNG: 75 đạt · 2 hỏng
    HEAD: TỔNG: 77 đạt · 0 hỏng
 
 6) cong_cu/thu_HOPDONG_KH.js (SỬA — thân mẫu + id cho 3 cửa sổ địa chỉ; ca giá trị v46, LUAT §6.9: bản mới vẫn xanh trên gốc vì gốc đọc hợp đồng v45 → thêm ca đỏ thật)
    GỐC:  ✗ v46 GET /toi: khach.dia_chi_ds có "Nhà" mặc định … — null — 186 đạt · 1 hỏng
    HEAD: 196 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_SODIACHI1.js: 83
+SỐ CA cong_cu/thu_SODIACHI1.js: 84
+7) cong_cu/thu_SODIACHI1_GD.js (MỚI — màn quầy: khung giao, thẻ khách, bill, chi tiết đơn; dựng thật bằng esbuild)
+   GỐC:  SO-DIA-CHI-1 (màn quầy): 1 đạt · 17 hỏng   (chưa có client/src/utils/diaChi.js, components/TheKhach.jsx; khung giao chưa có chip sổ)
+   HEAD: SO-DIA-CHI-1 (màn quầy): 35 đạt · 0 hỏng
+
+8) cong_cu/thu_GIAOMADAU1.js (SỬA — M1–M4: bỏ dòng gợi ý dán mã, ô chữ giữ chữ đã gõ sau Tính phí; hành vi chủ quán duyệt đổi, LUAT §6.8)
+   GỐC:  ✗ M1 ✗ M2 ✗ M4a ✗ M4b ✗ M4c ✗ M3 — GIAO-MA-DAU-1: 53 đạt · 6 hỏng
+   HEAD: GIAO-MA-DAU-1: 59 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_SODIACHI1_GD.js: 35
+SỐ CA cong_cu/thu_GIAOMADAU1.js: 59
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 SỐ CA cong_cu/thu_WALLET2.js: 35
