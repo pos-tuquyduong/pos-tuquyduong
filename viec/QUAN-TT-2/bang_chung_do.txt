@@ -34,6 +34,9 @@ Lệnh: python3 viec/QUAN-TT-2/dot_bien.py --cay-goc c234571   (khuôn cổng A1
 == CÂY GỐC c234571 · cong_cu/thu_ANHAPP1.js: thoát 1 — 87 đạt · 1 hỏng   (bài cũ khoá ĐÚNG danh sách khoá /quan — sửa dòng danh sách, LUAT §6.7)
    ✗ B4j /quan KHÔNG token → 200, đúng 12 khoá + success
 
+== Chạy lại sau soát vòng 1 (51cfbc4c — thu_QUANTT1.js chỉ đổi chữ đầu file + tiêu đề mục [A]):
+   CÂY GỐC c234571: thu_QUANTT1 137 đạt · 54 hỏng · thu_HOPDONG_KH 187 đạt · 1 hỏng · thu_ANHAPP1 87 đạt · 1 hỏng (cùng các dòng ✗ như trên)
+   HEAD 51cfbc4c: thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng
 == Sau khi vá (HEAD fcf1fb8 + đối chứng dot_bien.py): thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng · thu_ANHAPP1 88 đạt · 0 hỏng
 SỐ CA cong_cu/thu_QUANTT1.js: 191
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 188
