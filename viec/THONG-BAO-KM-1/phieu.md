@@ -86,6 +86,8 @@
 - server/routes/settings.js
 - client/src/pages/CaiDat/ThongBaoKhach.jsx
 - client/src/pages/CaiDat/AppKhachHang.jsx
+- server/routes/discount-codes.js
+- client/src/pages/DiscountCodes.jsx
 
 ## Ngân sách
 ~450 dòng code + ~600 dòng thử (một mục mới; tách theo việc nếu file sắp vượt ~500 dòng).
@@ -121,3 +123,14 @@ có
 - Phạm vi thêm: `server/routes/backup.js` (câu 10), `server/routes/settings.js`, `client/src/pages/CaiDat/ThongBaoKhach.jsx`, `client/src/pages/CaiDat/AppKhachHang.jsx` (câu 2).
 - **Ghép main trước khi làm tiếp:** XOA-TB-1 (v46) + QUAN-TT-2 (v47) đã gộp (main 194b4f39) — B11 sửa CÙNG `server/utils/xoaTaiKhoan.js`; hợp đồng lấy số kế tiếp (tạm), chat đánh lại lúc gộp.
 - Hạn: cổng ĐẠT trước 18:00 11.12.
+
+## Chủ quán bổ sung (10.12.2026 16:26, qua chat POS bàn 50)
+- **Câu 4 Mã săn sale: LÀM LUÔN** (đổi so với đề xuất), là **BƯỚC 4** (cuối — 18:00 11.12 chưa xong thì để sau khai trương, không chặn bước 1–3):
+  - Mã giảm giá (màn Mã giảm giá có sẵn, `pos_discount_codes`) thêm ô tích **"Hiện trên App (mã săn sale)"** — cột mới, bước nâng cấp chỉ THÊM.
+  - `GET /api/kh/ma-san-sale` (không token, chung trần với `/menu`): mã đang bật + hiện App + còn hạn + còn lượt → `{ ma, mo_ta, het_han, con_luot }`
+    (`mo_ta` dùng hàm mô tả sẵn có `moTaVoucher`; `con_luot` = usage_limit − used_count, `null` khi không giới hạn). Hết lượt / hết hạn → tự biến mất.
+  - Loại tin "Mã săn sale" trong bảng gửi: chọn MỘT mã đang "Hiện trên App"; chạm tin mở App ở mục mã đó. Khách dùng mã qua ô `ma_giam` sẵn có của
+    `/gio/bao-gia` và `/don` — KHÔNG đường tiền mới, mọi điều kiện + đếm lượt giữ ở máy chủ như hôm nay.
+  - Phạm vi thêm: `server/routes/discount-codes.js`, `client/src/pages/DiscountCodes.jsx`. Hợp đồng ghi cửa mới; chat gửi thư App KH vẽ.
+- **Câu 11 cách lập kế hoạch (chủ quán):** khoa học, cẩn thận nhưng thông minh và đơn giản để xong nhanh nhất — dùng lại máy có sẵn tối đa, mỗi bước gộp
+  được riêng, không dựng thứ chưa cần cho khai trương.
