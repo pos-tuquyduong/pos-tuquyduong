@@ -29,6 +29,21 @@
   A2b một vòng, +A2d/A4d/A4e/C5 (cây c5297fc5: 25 đạt · 3 hỏng) — bang_chung_do.txt "LƯỢT 2"
 - [x] lượt 2 · 5 sửa: bản mẫu trước (c15bc6ed, 249 đạt · 0 hỏng), rồi tramIn.js + ThanhTramIn.jsx + NutTamDungApp.jsx + banHang.css + dist (28f0199e)
 - [x] lượt 2 · đột biến 37/37 BẮT (2215187b)
+- [x] lượt 2 · 8 /ra-soat vòng 2 (HEAD c841c51e) → KHÔNG ĐẠT, 8 lỗi nhẹ → sửa vòng 2 (a864d32a · 83f9b6d8 · fc5074be, đột biến 44/44; kết quả 256d64ae)
+- [x] lượt 2 · 8 /ra-soat vòng 3 (HEAD 256d64ae) → KHÔNG ĐẠT, 5 lỗi nhẹ → **vòng sửa 4** theo LUAT §6.5 (1df38f88 bài thử · 0f3bcf66 CSS + chú thích + dist ·
+  3e0ad16e đột biến 47/47) — không gọi agent soát nữa, `SOÁT LẦN CUỐI: chat soát thay`
+- [x] 10 báo cáo 7 mục · [x] 11 bài học + cổng — cuối tệp
+
+## Kết quả kiểm — sau vòng sửa 4 (code ở 0f3bcf66 · đột biến 3e0ad16e)
+- `node cong_cu/thu_TAMDUNGBH1.js` → 37 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 48/48 phép qua (thêm C6/C6b máy tính bảng 769 · 820 · 1024 px)
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG: 249 đạt · 0 hỏng (bản mẫu không đổi ở vòng 4)
+- `python3 viec/TAM-DUNG-BH-1/dot_bien.py` → ĐỐI CHỨNG XANH · TỔNG 47 đột biến · BẮT 47 · SỐNG 0 · HỎNG 0 · LẠC 0
+- `--cay-goc 256d64ae` (cây trước vòng 4, bài HEAD) → thoát 1: C6 ✗ ×4 (tràn 156 / 105 px, tên quán co còn 2 / 53 px); A11, A12 xanh (code đúng,
+  thiếu ca — khoá bằng đột biến). `--cay-goc b2fb2e33` → thu_TAMDUNGBH1 1 đạt · 5 hỏng, thu_td 6 đạt · 19 hỏng (bang_chung_do.txt "VÒNG SỬA 4")
+- Đột biến riêng của người soát vòng 3 (`db_soat3.py`, chạy lại sau vá): S1 · S2 · S3 · S6 · S7 · S9 · S10 BẮT; S4 · S5 SỐNG (tiếng kêu — có từ trước,
+  Phát hiện); S8 tương đương hành vi
+- `npm test -- --day-du` (chạy trên 3e0ad16e) → ✓ dist đã commit KHỚP với src hiện tại · ĐẾM: PASS 211 · FAIL 0 · CẢNH BÁO 1 (có sẵn: packages.js:196)
+- `node tu_chay/cong.js chay` → cuối tệp
 
 ## Kết quả kiểm — sau sửa vòng 2 (code ở 83f9b6d8 · đột biến fc5074be)
 - `node cong_cu/thu_TAMDUNGBH1.js` → 35 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
@@ -52,7 +67,7 @@
 - `npm test -- --day-du` → PASS 211 · FAIL 0 (chạy trên ad621c78; sửa vòng 1 chỉ đổi bài thử + DAC_TA + hồ sơ, chưa chạy lại)
 - `node tu_chay/cong.js chay` → CHƯA chạy (dừng hỏi trước bước 11)
 
-## Chỗ vá → đột biến (viec/TAM-DUNG-BH-1/dot_bien.py — 44 đột biến, chạy được từng tên, có ĐỐI CHỨNG)
+## Chỗ vá → đột biến (viec/TAM-DUNG-BH-1/dot_bien.py — 47 đột biến, chạy được từng tên, có ĐỐI CHỨNG)
 | Chỗ vá | Đột biến |
 |---|---|
 | NutTamDungApp.jsx — hỏi lại CHỈ khi Tạm dừng | BV-TDBH1-HOI · VS-TDBH1-HOI-CA-HAI · VS-TDBH1-IN-TIEP-DAO |
@@ -63,6 +78,8 @@
 | ThanhTramIn.jsx + tramIn.js + NutTamDungApp.jsx — MỘT vòng hỏi, nút nghe tóm tắt chung (Q1) | BV-TDBH1-THANH-GHI · VS-TDBH1-VONG-RIENG · VS-TDBH1-NGHE-TRE |
 | ThanhTramIn.jsx + tramIn.js — một NGUỒN (thanh cũng nghe), thôi nghe, gỡ Layout xoá tóm tắt (soát vòng 2) | BV-TDBH1-THANH-NGHE · VS-TDBH1-HAI-NGUON · BV-TDBH1-THOI-NGHE · BV-TDBH1-GO-XOA |
 | NutTamDungApp.jsx + banHang.css — chấm số đơn chờ trên In tiếp, chỉ điện thoại (Q2) | BV-TDBH1-CHAM · VS-TDBH1-CHAM-0 · VS-TDBH1-CHAM-1 · VS-TDBH1-CHAM-MAY-TINH · BV-TDBH1-CHAM-DT · VS-TDBH1-CHAM-NHO-RA |
+| ThanhTramIn.jsx — thanh thôi nghe khi gỡ; lần hỏi đang bay lúc gỡ không gán lại (soát vòng 3) | BV-TDBH1-THANH-THOI-NGHE · VS-TDBH1-GAN-SAU-GO |
+| banHang.css — dạng gọn (ẩn chữ, hiện chấm) tới 1024 px: máy tính bảng không tràn (soát vòng 3) | VS-TDBH1-BANG-MOC |
 | BanHangMoi.jsx — gắn trong hàng trên | BV-TDBH1-GAN · VS-TDBH1-GAN-SAI-CHO · VS-TDBH1-GAN-TRONG-CAI-DAT |
 | NutTamDungApp.jsx + banHang.css — điện thoại / ô bấm / chữ máy tính | BV-TDBH1-AN-DT · VS-TDBH1-CAO · VS-TDBH1-O-BAM · VS-TDBH1-AN-CA-MAY-TINH |
 | ban_mau_pos.html — hỏi lại, giữ đơn App, In tiếp, quầy giao, làm lại | BV-TD-BAN-MAU-HOI · VS-TD-BAN-MAU-HOI-IN-TIEP · BV-TD-BAN-MAU-GIU · BV-TD-BAN-MAU-IN-TIEP · VS-TD-BAN-MAU-QUAY-GIAO · BV-TD-BAN-MAU-LAM-LAI |
@@ -73,6 +90,8 @@
 2. Mở Trạm in → thấy "In tiếp đơn App" + "n đơn App chờ in" (tức đang tạm dừng).
 3. Quay lại Bán hàng → bấm "In tiếp" (không có câu hỏi) → về nút "⏸ Tạm dừng…"; đơn App đang chờ ra giấy.
    Trên điện thoại (lượt 2): lúc đang tạm dừng mà có đơn App chờ, nút xanh "In tiếp" có chấm đỏ ghi số đơn chờ; máy tính không có chấm (đã có chữ).
+   Trên máy tính bảng / iPad (màn ≤ 1024 px, vòng 4): giống điện thoại — nút gọn "⏸ Tạm dừng", "In tiếp" có chấm số; hàng trên vẫn một hàng,
+   tên quán không bị che, kể cả khi đang có viên thông báo "Đơn App … chờ nhận".
 
 ## Soát độc lập — vòng 1 (agent general-purpose, chép nguyên văn)
 ```
@@ -264,10 +283,139 @@ BÀI HỌC:
   tự lành ở nhịp kế (≤ 10 s). Ghi CHƯA KIỂM.
 - Chạy lại 6 đột biến riêng của người soát (`db_soat2.py`): R1 · R2 · R3 · R4 · R6 BẮT, R5 SỐNG (như trên).
 
+## Soát độc lập — vòng 3 (agent general-purpose, HEAD 256d64ae, chép nguyên văn)
+KHÔNG ĐẠT (mọi lỗi đều NHẸ: không đụng tiền, điểm hay ví, không lộ thông tin, không ra ngoài Phạm vi, không chạm file Cấm. Theo LUAT §6.5 máy tự làm vòng sửa 4, không cần hỏi chủ quán.)
+
+Tóm tắt: các lỗi vòng 2 đã sửa thật. Mình chạy lại và đều xanh:
+- `thu_TAMDUNGBH1` 35 đạt · 0 hỏng, phần [C] 30/30.
+- `chay_thu.sh` TỔNG 249 đạt · 0 hỏng.
+- `dot_bien.py` 44/44 BẮT, có ĐỐI CHỨNG.
+- `--day-du` PASS 211 · FAIL 0 · CẢNH BÁO 1, có dòng "dist đã commit KHỚP với src hiện tại".
+- `--cay-goc c841c51e`: đỏ đúng ở A4f và A10.
+- 6 đột biến R1–R6 của người soát vòng 2: R5 vẫn SỐNG như hồ sơ ghi, 5 cái còn lại BẮT.
+- Các bài cũ đọc thanh trạm in: thu_P17 108 · thu_QUANTT1 148 · thu_TBXEP1 91 · thu_TRAMINTEM1 70, tất cả 0 hỏng.
+
+Lỗi MỚI tìm được có hai loại: một chỗ hàng trên bị tràn khi màn rộng cỡ máy tính bảng (đo bằng Chromium, có số liệu), và hai đột biến của mình SỐNG.
+
+LỖI TÌM ĐƯỢC:
+
+1. client/src/pages/BanHang/banHang.css:35–37, 121–129 cùng NutTamDungApp.jsx:34 — hàng trên TRÀN NGANG ở bề rộng 769–~950 px, tức máy tính bảng có thanh menu trái 240 px (index.css:108, 170). Lỗi lộ ra khi đang tạm dừng VÀ có viên thông báo, ví dụ "Đơn App #… chờ nhận". Đây là lúc rất hay gặp: đã tạm dừng thì đơn App cứ nằm chờ.
+   - Lý do: ở > 768 px dải hiện đủ chữ "Đang tạm dừng in đơn App · 12 đơn chờ" + nút In tiếp, mà khi có viên thì tên quán bị đặt `flex: 0 0 auto` (index.css:936), không co lại được.
+   - Số đo: dựng hàng giống bài [C] nhưng bọc trong `.app-layout > .sidebar + .main-content > .bh` với CSS thật, có `data-co-vien`. Kết quả tràn (hTran = tràn trang): 769 px → 156 px · 800 → 125 · 820 (iPad Air dọc) → 105 · 900 → 25 · từ 1024 trở lên → 0.
+   - Đối chứng: cùng hàng đó nhưng KHÔNG có nút của việc này thì tràn 0 ở mọi bề rộng. Vậy lỗi do việc này đưa vào.
+   - Không có viên mà màn 769 px: chữ "Tứ Quý Đường" co còn 2 px, tức biến mất.
+   - Bài [C] chỉ đo 360 / 390 px (luật điện thoại) và 1280 px (chỉ soát chữ, không soát tràn), nên lọt.
+   - Script đo: /tmp/claude-0/s/184996252144/scratchpad/do3/do_rong.js
+   - Cách vá gọn, đều trong Phạm vi: khi hàng có viên thì dùng dạng gọn. Cụ thể `.bh-hang-quan[data-co-vien] .bh-tam-dung .bh-an-dt{display:none}` và hiện `.bh-so-td`, hoặc nới mốc dạng gọn của riêng `.bh-tam-dung` lên ≤ 1024 px. Kèm thêm ca [C] ở 769 / 820 px có thanh menu và viên. Bản mẫu không vẽ màn máy tính bảng có thanh menu (chỉ có mốc 760 px), nên đây là mở rộng luật điện thoại đã duyệt ở Q2 chứ không phải thiết kế mới. Nếu máy thấy đó là đổi bản vẽ thì ghi Phát hiện.
+   - Khuôn: K5/K3 (bài đo chưa phủ luồng hợp lệ "máy tính bảng + viên"). NHẸ.
+
+2. client/src/components/ThanhTramIn.jsx:23 `useEffect(() => ngheTomTat(setTt), [])` — đột biến S1 `useEffect(() => { ngheTomTat(setTt); }, [])` (thanh không trả hàm thôi nghe) SỐNG.
+   - Đây là đường song song của lỗi 3 vòng 2. A9 chỉ khoá chỗ gọi ở NutTamDungApp; còn BV-TDBH1-THOI-NGHE đột biến tramIn.js nên A9 bắt nhờ nút, chứ không phải nhờ thanh.
+   - Chỗ gọi mới ở thanh (thêm ở vòng 2) không có ca nào khoá. Hậu quả nếu lỗi xảy ra: mỗi lần đăng xuất / đăng nhập lại để sót một người nghe.
+   - Khuôn: K4 ("gom về hàm chung thì mỗi CHỖ GỌI là chỗ vá riêng") + K3. NHẸ.
+   - Cách vá: ca "goThanh() rồi ganTomTat(x) → xemThanh() không đổi", kèm đột biến tương ứng.
+
+3. ThanhTramIn.jsx:29–31 — thứ tự `if (tat) return;` đứng TRƯỚC `ganTomTat(r)` chưa được khoá. Đột biến S3 (gán trước rồi mới kiểm `tat`) SỐNG.
+   - A10 chỉ thử trường hợp gỡ thanh khi không còn lần hỏi nào đang chạy.
+   - Ca thật: đăng xuất đúng lúc một lần hỏi đang bay. Lần hỏi đó về sau phần dọn dẹp và gán lại tóm tắt cũ, phá đúng điều A10 hứa.
+   - Code hiện tại đúng; chỉ thiếu ca: treo `tomTat`, gỡ thanh, rồi nhả.
+   - Khuôn: K3. NHẸ.
+
+4. Chú thích và tên ca còn gọi con số này là "đơn" sau khi hồ sơ đã xác nhận nó là số LỆNH in (Q3). Vòng 2 chỉ sửa tên ca A4c. Còn sót:
+   - NutTamDungApp.jsx:4 "chấm số đơn chờ"
+   - banHang.css:37 "chấm số đơn chờ"
+   - banHang.css:128 "mang chấm số đơn chờ"
+   - thu_TAMDUNGBH1.js:159 A4d "chấm số đơn App chờ"
+   - :161 A4e "0 đơn chờ"
+   Chữ HIỆN trên màn ("n đơn chờ") là bản vẽ đã chốt nên giữ được; nhưng chú thích là một khẳng định về code (K1, TU-CHAY-6). Khuôn: K1/K4 ("phủ định một câu thì grep CẢ FILE tìm câu cùng nghĩa"). NHẸ.
+
+5. viec/TAM-DUNG-BH-1/trang_thai.md:21–31 — mục "Tiến độ" dừng ở "lượt 2 · đột biến 37/37". Không có dòng nào cho soát vòng 2, sửa vòng 2 (44 đột biến) hay soát vòng 3. Kết quả có ghi đúng ở :33–38, chỉ bảng tiến độ là lệch. Khuôn: K1 (hồ sơ). NHẸ.
+
+NGHI NGỜ:
+- Cùng loại với lỗi 8 vòng 2 nhưng nằm ở màn Trạm in (ngoài Phạm vi). TramIn/index.jsx:32 và :41 giữ tóm tắt riêng (`setTt(r.tom_tat)`); bấm Tạm dừng ở đó (:117–118, `lam` gọi `tai()`) thì nội dung màn đổi ngay, còn dải trạm in đầu trang trên CÙNG màn ấy chậm tới 10 s. Phát hiện ở trang_thai.md:299–300 chỉ nói "hỏi song song", chưa nói hai chỗ trên một màn lệch nhau. Đề xuất thêm một câu vào Phát hiện: việc sau cho `tai()` gọi thêm `ganTomTat(r.tom_tat)`.
+- Nút đọc lại tóm tắt thành công (NutTamDungApp.jsx:24) nhưng không xoá cờ `datMang('loi_hoi', true)` do thanh đặt. Vừa có mạng lại mà dải "mất kết nối" (nặng 4) vẫn che dải trạm in thêm ≤ 10 s. Vô hại, tự lành.
+- Kiểm hành vi tiếng kêu "máy in lỗi" (ThanhTramIn.jsx:32–34): đột biến S4 (bỏ tiếng kêu) và S5 (bỏ `loiTruoc.current = soLoi`, kêu mỗi nhịp) đều SỐNG. Chỗ hở này có từ trước: thu_P17 chỉ thử hàm thuần `canKeu` / `soBao`, bài TAMDUNGBH1 thay `keuViec` bằng hàm rỗng. Đọc code thì hành vi không đổi: trước và sau đều tính từ `r` của chính lần hỏi. Lần đọc lại của nút không kêu, nhịp kế mới kêu (chậm ≤ 10 s, không kêu sai). Nên ghi Phát hiện, không phải lỗi của việc này.
+- R5 (bỏ `await` ở lần đọc lại) vẫn SỐNG. Mình đồng ý là gần như vô hại.
+
+Trả lời theo từng mục soát:
+
+- K3:
+  - Bài thử dựng thành phần THẬT bằng esbuild (thu_TAMDUNGBH1.js:64–70) và kiểm hành vi, nên dấu suông không làm xanh được. Riêng [B] là dò chuỗi.
+  - Đỏ trên c841c51e đúng ở A4f và A10, khớp bang_chung_do.txt. Hồ sơ ghi đỏ trên gốc b2fb2e33 (A0, B1–B5); mình không chạy lại gốc này.
+  - Mình dựng thêm 10 đột biến (/tmp/claude-0/s/184996252144/scratchpad/db_soat3.py):
+    - BẮT 5: S2 nút không thôi nghe, S6 không mở khoá, S7 gửi đảo, S9 chữ dùng so_cho, S10 coi là tạm dừng theo số.
+    - SỐNG 5:
+      - S1, S3: lỗi 2 và 3 ở trên.
+      - S4, S5: hở từ trước (xem NGHI NGỜ).
+      - S8 (`ganTomTat({})`): tương đương hành vi, không tính.
+- K4:
+  - `grep ngheTomTat|ganTomTat` ra 2 chỗ nghe (ThanhTramIn:23, NutTamDungApp:15) và 3 chỗ gán (ThanhTramIn:31, :39 và NutTamDungApp:24). Chỗ nghe ở thanh chưa có ca (lỗi 2).
+  - `grep inTramApi.tomTat|tom_tat` ra thêm Orders.jsx:105 (đã ghi Phát hiện), InvoicePrint.jsx:205 (gọi một lần) và TramIn/index.jsx:41 (NGHI NGỜ 1).
+  - `grep "đơn chờ"`: 4 chỗ sót (lỗi 4).
+- K5, các luồng qua điều kiện mới:
+  - Thanh vẽ từ tóm tắt chung:
+    - Thanh đỏ/vàng chỉ bị xoá khi Layout gỡ (Layout.jsx:247 gắn vô điều kiện, App.jsx:80–84).
+    - Đọc lại hỏng thì giữ giá trị cũ (A6e/A6f).
+    - Mất mạng thì giữ giá trị và dải mất kết nối vẫn đặt / xoá đúng (ThanhTramIn.jsx:30, 35, 39).
+    - Tiếng kêu không kêu sai, chỉ có thể chậm ≤ 10 s.
+  - Nút ẩn khi `!tt?.bat`: có ca A1, A1b, A2c.
+  - Ngưỡng chấm số: ca 0 / 1 / 5.
+  - Luồng hợp lệ CHƯA phủ: máy tính bảng 769–950 px khi có viên (lỗi 1).
+- K1: các số dòng trích của máy chủ trong hồ sơ đều đúng: hangDoiIn.js:13, :121, :336–342 và routes/in.js:76–79. Sai là phần chú thích (lỗi 4) và mục Tiến độ (lỗi 5).
+- Đường tiền (P3/P4): không đụng. `git diff --stat bbd7d6fb^ HEAD -- server` rỗng. Mọi tệp đổi đều nằm trong Phạm vi.
+- P1: src và dist đổi chung commit 83f9b6d8. index.html trỏ index-s6m6vYM3.js, bundle có ThanhTramIn mới (`xb(o)` nghe, `tm(p)` gán). `--day-du` báo "dist đã commit KHỚP với src hiện tại".
+- Q3 (đếm lệnh in thay vì đếm đơn):
+  - Cách ghi ĐÚNG và ĐỦ. Câu SQL đếm (hangDoiIn.js:341) tính SUM trên `pos_lenh_in`, và mỗi loại tờ đang bật là một lệnh (:121, LOAI ở :13, mặc định bật cả 3), nên 1 đơn hiện thành "3 đơn chờ".
+  - Q3 nói rõ lỗi có từ trước, nêu chỗ sửa (một dòng ở :340–341) và đề xuất sẵn để chủ quán chỉ cần trả lời "ok Q3 việc riêng". Lời lẽ dễ hiểu, đúng LUAT §8.1.
+  - `## Câu hỏi` không chặn cổng: tu_chay không đọc mục này.
+  - Góp ý nhỏ: nên thêm một câu rằng chấm số trên điện thoại là chỗ MỚI hiện con số này (không chỉ chép từ Trạm in).
+
+NGHIỆM THU:    5/5 mục có bằng chứng · mục thiếu: không có
+- A1: CÓ. thu_td.js 25 ca, chay_thu 249/0 (tăng từ 224), DAC_TA.md:109–115 có dòng [CHẮC].
+- A2: CÓ. Có các ca A2b, A2d, A4c, A4f, A6–A6f, A7/A7b, B3–B5; một nguồn tóm tắt (ThanhTramIn.jsx:23, 31).
+- A3: CÓ cho điện thoại 390 px: phần [C] 360/390 px chạy 30/30, kèm ca A1/A1b/A2c. Ngoài chữ phiếu thì hở dải máy tính bảng (lỗi 1).
+- A4: CÓ.
+  - Bài thử đỏ: c841c51e mình chạy lại; b2fb2e33 theo hồ sơ.
+  - Đột biến 44/44, dist đã build.
+  - `--day-du` đã ghi ở trang_thai.md:37; mình chạy lại ra PASS 211 · FAIL 0.
+  - `cong.js chay` hồ sơ ghi rõ chạy ở bước 11.4 (:38), theo dặn thì không tính là thiếu.
+- A5: CÓ. trang_thai.md:71–75 ghi ba thao tác thử tay, kèm ghi chú cho điện thoại.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `node tu_chay/cong.js chay` (để bước 11.4).
+- Không tự build client vào thư mục nháp; P1 dựa vào phép so băm của `--day-du` và việc so tên tệp.
+- Phép đo máy tính bảng dùng hàng dựng tay (đúng lớp CSS, thanh menu giả 240 px), font của Chromium trong máy ảo, chưa thử trên iPad thật. Độ tràn 100+ px thì đủ lớn để không phải do font.
+- Chưa dựng ca tất định cho đua "lần hỏi theo nhịp về sau lần đọc lại" (có từ lượt 1, tự lành ≤ 10 s).
+- Không thử window.confirm trong PWA iOS thật.
+- Không chạy lại `--cay-goc b2fb2e33`.
+
+BÀI HỌC:
+- KHOÁ: bài [C] cho mọi phần tử thêm vào hàng `.bh-hang-quan` phải đo cả bề rộng ngay trên mốc điện thoại (769 px, kèm thanh menu 240 px) VÀ trạng thái có viên (`data-co-vien`), không chỉ 360 / 390 / 1280 px. Giữa hai mốc luật CSS là chỗ dễ tràn nhất.
+- KHOÁ (K4): mỗi CHỖ GỌI `ngheTomTat` / hàm nghe chung phải có một ca "gỡ rồi phát → không nhận". Đột biến ở hàm chung bị bắt nhờ một chỗ gọi không chứng minh được các chỗ gọi khác.
+- NGUYÊN TẮC (K3): phép "gỡ thì xoá" phải có ca có lần hỏi ĐANG BAY lúc gỡ, vì thứ tự giữa `if (tat) return` và lệnh gán mới là thứ giữ lời hứa.
+- NGUYÊN TẮC (K1/K4): khi hồ sơ xác nhận một con số mang nghĩa khác chữ trên màn (lệnh ≠ đơn), grep mọi chú thích và tên ca nói về con số đó trong cùng lượt sửa, không chỉ sửa ca người soát chỉ ra.
+
+## Sửa vòng 4 (LUAT §6.5 — chỉ đúng các lỗi soát vòng 3 nêu · 1df38f88 bài thử · 0f3bcf66 code + dist · 3e0ad16e đột biến · commit hồ sơ này)
+- Lỗi 1 (tràn ở máy tính bảng 769–~950 px): chọn cách thứ hai người soát nêu — nới mốc dạng gọn của riêng `.bh-tam-dung` lên ≤ 1024 px
+  (`banHang.css`, khối `@media (max-width: 1024px)`: ẩn `.bh-an-dt`, hiện `.bh-so-td`, bỏ hai dòng tương ứng ở khối ≤ 768). Một luật thay vì
+  hai (theo bề rộng + theo viên): ở 769 px KHÔNG có viên tên quán cũng co mất (2 px) nên luật theo viên không đủ. Ca [C] C6 (769 · 820 · 1024 px,
+  menu trái 240 px, ± viên: không tràn, một hàng, tên quán ≥ 100 px) + C6b (chữ đủ ⇔ không chấm) — ĐỎ trên 256d64ae (tràn 156 / 105, tên 2 / 53 px),
+  XANH sau vá; C4 1280 px vẫn chữ đủ. Đột biến VS-TDBH1-BANG-MOC (đưa mốc về 768) — BẮT. Bản mẫu chỉ có mốc 760 px, không vẽ máy tính bảng có menu
+  → KHÔNG sửa bản mẫu, ghi Phát hiện (DAC_TA chưa ghi mốc 1024).
+- Lỗi 2 (thanh không thôi nghe = S1): ca A11 (gỡ thanh rồi `ganTomTat(x)` → thanh đã gỡ không nhận) + đột biến BV-TDBH1-THANH-THOI-NGHE (= S1) — BẮT.
+- Lỗi 3 (gán sau khi gỡ = S3): ca A12 (treo `tomTat`, gỡ thanh, nhả → nguồn chung vẫn null) + đột biến VS-TDBH1-GAN-SAU-GO (= S3) — BẮT.
+- Lỗi 4 (chú thích gọi là "đơn"): NutTamDungApp.jsx:1–4, banHang.css (hai chú thích), tên ca A4d/A4e nay nói `so_app_cho` (máy chủ đếm LỆNH in,
+  Q3). `grep "đơn chờ"` còn lại chỉ là chữ HIỆN trên màn (bản vẽ chốt) và chữ các ca kiểm đúng chữ đó.
+- Lỗi 5 (mục Tiến độ lệch): cập nhật đủ soát vòng 2, sửa vòng 2, soát vòng 3, vòng sửa 4.
+- NGHI NGỜ 1 (Trạm in giữ tóm tắt riêng), NGHI NGỜ 3 (tiếng kêu S4/S5): ngoài Phạm vi / có từ trước → Phát hiện. NGHI NGỜ 2 (cờ mất mạng chưa xoá
+  khi nút đọc lại được), R5: vô hại, tự lành ≤ 10 s — không sửa, ghi CHƯA KIỂM. Góp ý Q3 (chấm số là chỗ MỚI hiện con số) → thêm vào Q3.
+
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Câu hỏi
 **Q3 — con số "n đơn chờ" thật ra đếm LỆNH in, không phải ĐƠN (không chặn gộp việc này).**
 Chuyện là gì: máy chủ đếm số tờ còn chờ in của đơn App, không đếm số đơn. Một đơn App in đủ 3 loại tờ (bill, tem, phiếu pha chế) nên 1 đơn hiện thành
-"3 đơn chờ". Lỗi này CÓ TỪ TRƯỚC ở màn Trạm in ("n đơn App chờ in") và dải vàng đầu trang; việc này chỉ đưa cùng con số ra màn Bán hàng. Sửa đúng thì
+"3 đơn chờ". Lỗi này CÓ TỪ TRƯỚC ở màn Trạm in ("n đơn App chờ in") và dải vàng đầu trang; việc này chỉ đưa cùng con số ra màn Bán hàng — và chấm số đỏ trên nút "In tiếp" (điện thoại, máy tính bảng) là chỗ MỚI hiện con số này. Sửa đúng thì
 phải đổi một dòng đếm ở máy chủ (`server/utils/hangDoiIn.js:340–341`: đếm số đơn khác nhau thay vì số lệnh) — phiếu dặn "KHÔNG đổi máy chủ".
 **Đề xuất của mình:** gộp việc này như hiện tại (con số giống hệt Trạm in đang hiện), và mở một việc nhỏ riêng sửa dòng đếm ở máy chủ — một lần đúng cho
 cả 3 chỗ (Bán hàng, Trạm in, dải đầu trang). Đồng ý thì bạn trả lời **"ok Q3 việc riêng"**. Muốn sửa luôn trong việc này thì trả lời **"Q3 sửa luôn"**
@@ -302,4 +450,55 @@ làm: máy tính hiện đủ chữ như phiếu; điện thoại chỉ "⏸ T�
   lệnh in cùng một đơn App hai lần. Chưa đo — nên có việc riêng (khoá trong câu ghi + kiểm `changes`, LUAT §5).
 - `CLAUDE.md` §3 và §9 còn ghi "186 phép" cho bản mẫu — thực tế trước việc này đã 224, nay 249 (DAC_TA.md mục 7 đã cập nhật). CLAUDE.md máy không sửa.
 - Bản mẫu chưa mô phỏng "Trạm in chưa bật" (không có khái niệm trạm) — ca "trạm chưa bật → không có nút" chỉ khoá ở màn thật (A1).
+- Màn Trạm in giữ tóm tắt riêng (`pages/TramIn/index.jsx:32`, `:41` `setTt(r.tom_tat)`): bấm Tạm dừng ở đó thì nội dung màn đổi ngay, còn dải trạm in
+  đầu trang trên CÙNG màn chậm tới 10 s. Việc sau: `tai()` gọi thêm `ganTomTat(r.tom_tat)` (utils/tramIn.js) — soát vòng 3 nêu.
+- Tiếng kêu "máy in lỗi" (`ThanhTramIn.jsx`, `keuViec` + `loiTruoc.current`) chưa có bài thử HÀNH VI: thu_P17 chỉ thử hàm thuần `canKeu` / `soBao`,
+  bài này thay `keuViec` bằng hàm rỗng — đột biến S4 (bỏ tiếng kêu), S5 (kêu mỗi nhịp) SỐNG. Có từ trước việc này; nên có ca riêng ở việc sau.
+- Dải tạm dừng dùng dạng gọn ở mọi màn ≤ 1024 px (máy tính bảng / iPad), không chỉ điện thoại — mở rộng luật điện thoại chủ quán duyệt ở Q2 để
+  hàng trên không tràn khi có menu trái. Bản mẫu (mốc 760 px) và DAC_TA chưa ghi mốc 1024 — báo chủ quán; muốn ghi vào bản vẽ thì sửa ở việc sau.
 - Trên điện thoại thật nút "In tiếp" (không class) bị `index.css:738` nâng lên 44 px — vẫn trong hàng 46 px; bài [C] đo không có `.main-content` (soát nêu).
+
+## Báo cáo 7 mục (sau vòng sửa 4)
+```
+VIỆC:        TAM-DUNG-BH-1 — nút "⏸ Tạm dừng in đơn App" / "In tiếp" ở hàng trên màn Bán hàng
+ĐÃ SỬA:      ban_mau_pos/ban_mau_pos.html — bản mẫu TRƯỚC: nút + dải tạm dừng, giữ đơn App, In tiếp; điện thoại chữ gọn + chấm số (Q2)
+             ban_mau_pos/DAC_TA.md — dòng [CHẮC] tạm dừng ở Bán hàng + điện thoại; mục 7 TỔNG 249 · ban_mau_pos/thu/thu_td.js — 25 phép mới
+             client/src/utils/tramIn.js:85–93 — tóm tắt trạm dùng chung (ganTomTat / ngheTomTat), không vòng hỏi mới (Q1)
+             client/src/components/ThanhTramIn.jsx:23, :31, :39 — thanh nghe + gán nguồn chung; gỡ Layout → ganTomTat(null), lần hỏi về sau khi gỡ thì bỏ
+             client/src/pages/BanHang/NutTamDungApp.jsx (mới, 39 dòng) — nút / dải, hỏi lại chỉ khi Tạm dừng, lỗi báo chuẩn, khoá khi gửi, đọc lại 1 lần
+             client/src/pages/BanHang/BanHangMoi.jsx:21, :597 — gắn nút trong hàng trên
+             client/src/pages/BanHang/banHang.css:33–44 — cao 46 px, ô bấm 40 px, dạng gọn + chấm số ở ≤ 1024 px (vòng 4) · client/dist build lại
+BÀI THỬ:     cong_cu/thu_TAMDUNGBH1.js — gốc b2fb2e33: 1 đạt · 5 hỏng (A0 · B1 · B2 · B3 · B5); c5297fc5: A2b · A2d · A4d + C5; c841c51e: A4f · A10;
+             256d64ae: C6 ✗ ×4 (tràn 156 / 105 px) → sau vá 37 đạt · 0 hỏng · [C] 48/48
+             ban_mau_pos/thu/thu_td.js — gốc 6 đạt · 19 hỏng; c5297fc5 21 · 4 → sau vá 25 · 0; chay_thu.sh 249 đạt · 0 hỏng (224 → 249)
+             Đột biến 47/47 BẮT, ĐỐI CHỨNG XANH; bài cũ thu_P17 108 · thu_QUANTT1 148 · thu_TBXEP1 91 — 0 hỏng
+             npm test -- --day-du: xem "Kết quả kiểm — sau vòng sửa 4"
+ĐÃ RÀ K4:    grep "ngheTomTat|ganTomTat" client/src → 2 chỗ nghe (ThanhTramIn:23, NutTamDungApp:16 — ca A9, A11) + 3 chỗ gán (ThanhTramIn:31, :39,
+             NutTamDungApp:25 — A4f, A10, A12) — đã khoá hết
+             grep "inTramApi.tomTat|tom_tat" → còn Orders.jsx:105–107 (hỏi 60 s) và TramIn/index.jsx:32, :41 (tóm tắt riêng) — ngoài Phạm vi, Phát hiện
+             grep "đơn chờ" → chú thích / tên ca đã nói so_app_cho; còn lại là chữ hiện trên màn (bản vẽ chốt)
+CHƯA KIỂM:   Chưa thử trên điện thoại / iPad thật (đo bằng Chromium với hàng dựng tay, font máy ảo) và window.confirm trong PWA iOS — chờ thử tay A5.
+             Con số "n đơn chờ" thật ra là số LỆNH in (Q3, có từ trước, cần đổi máy chủ — phiếu cấm).
+             Đua "lần hỏi theo nhịp về sau lần đọc lại" (có từ lượt 1, tự lành ≤ 10 s) không dựng được ca tất định.
+             Cờ "mất kết nối" không xoá khi nút đọc lại được (tự lành ≤ 10 s); R5 (bỏ await lần đọc lại) SỐNG — vô hại.
+             Tiếng kêu "máy in lỗi" chưa có bài thử hành vi (S4 / S5 SỐNG — có từ trước, Phát hiện). Không đụng máy chủ, tiền, quyền.
+GIT:         xem cuối tệp (HEAD ĐÃ KIỂM) — nhánh viec/TAM-DUNG-BH-1 đã push
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học (bước 11)
+- KHOÁ (đã làm, trong Phạm vi): bài [C] đo hàng trên ở bề rộng máy tính bảng 769 · 820 · 1024 px có menu trái 240 px, có và không có viên
+  (C6/C6b) — ĐỎ trên 256d64ae (tràn 156 px). Lý do: giữa hai mốc luật CSS (768 điện thoại / máy tính) là chỗ dễ tràn nhất, bài cũ chỉ đo 360 / 390 / 1280.
+- KHOÁ (đã làm, trong Phạm vi): mỗi CHỖ GỌI hàm nghe chung có ca "gỡ rồi phát → không nhận" riêng (A9 nút, A11 thanh) + ca lần hỏi ĐANG BAY lúc gỡ
+  (A12). Lý do: đột biến ở hàm chung bị bắt nhờ MỘT chỗ gọi không chứng minh các chỗ gọi khác (S1, S3 sống ở vòng 3).
+- KHOÁ (đề xuất, ngoài mục tiêu phiếu): bài thử hành vi tiếng kêu "máy in lỗi" của ThanhTramIn — ca "hai nhịp liền cùng số lỗi → kêu MỘT lần" và
+  "số lỗi tăng → kêu", đỏ khi bỏ `loiTruoc.current = soLoi` (S5) hoặc bỏ `keuViec` (S4). Đặt ở `cong_cu/thu_P17.js` hoặc bài riêng, việc sau.
+- NGUYÊN TẮC (K4, đề xuất `KHUON_LOI.md`): gom về một nguồn dùng chung thì người PHÁT cũng đọc từ nguồn đó — đã gây: vòng 2, thanh trạm in giữ bản
+  riêng nên bấm ở Bán hàng mà dải đầu trang chậm 10 s (lỗi 8).
+- NGUYÊN TẮC (K3, đề xuất `KHUON_LOI.md`): phép "gỡ thì xoá / thôi nghe" phải có ca có lần hỏi ĐANG BAY lúc gỡ — thứ tự `if (tat) return` trước
+  lệnh gán mới là thứ giữ lời hứa (S3 sống ở vòng 3).
+- NGUYÊN TẮC (K1/K4, đề xuất `KHUON_LOI.md`): hồ sơ xác nhận một con số mang nghĩa khác chữ trên màn (LỆNH ≠ ĐƠN) → grep MỌI chú thích + tên ca nói
+  về con số đó trong cùng lượt sửa — đã gây: vòng 2 chỉ sửa tên ca A4c, sót 5 chỗ (lỗi 4 vòng 3).
+- BỎ: lệnh bị người gác chặn — B-CD-VITRI (`cat …; cd …`), B-PHANTICH (`python3 … && sed … && git diff`), B-CHUONGTRINH (Monitor `while` / `until`,
+  `pgrep`, vòng `for`), B-BIMAT-CHU (`ps -eo args`). Luật người gác và lời dặn trong skill đã có; lỗi là của mình, khoá đang chạy đúng.
+- BỎ: VS-TDBH1-O-BAM HỎNG vì neo đúng dòng CSS vừa sửa (thêm `position: relative`) — một lần, dot_bien.py báo HỎNG rõ, neo lại là xong.
