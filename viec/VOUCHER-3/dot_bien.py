@@ -51,6 +51,17 @@ DOT_BIEN = [
   # ── mờ + lý do: màn Bán hàng ──
   ('BV-V3-CHIP-MO', [(CV, 'disabled={!dangChon && (mo || chon.length >= toiDa)}', 'disabled={!dangChon && chon.length >= toiDa}', 1)], r'✗ V3-X5 chip voucher'),
   ('VS-V3-CHIP-MO-VAN-CHON', [(BM, '    if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;', '    if (false) return;', 1)], r'✗ V3-X5 ngay sau bấm chip mờ'),
+  # ── NEO LẠI 10 đột biến của viec/VOUCHER-2/dot_bien.py mà VOUCHER-3 làm lạc (chuỗi neo đã đổi; viec/VOUCHER-2 ngoài Phạm vi) — cùng phép, cùng ca bắt ──
+  ('VS-V3-N-NOI', [(O, 'dem.so >= dem.toiDa ?', 'dem.so > dem.toiDa ?', 1)], r'✗ C2 '),
+  ('VS-V3-PHAN-TRAM-HAI', [(O, 'dem.phanTram >= 1 ?', 'dem.phanTram >= 2 ?', 1)], r'✗ C8 '),
+  ('VS-V3-SHIP-LA-PHAN-TRAM', [(O, 'if (!x.v.ship && x.v.loai === "percent") dem.phanTram++;', 'if (x.v.loai === "percent") dem.phanTram++;', 1)], r'✗ E6 '),
+  ('VS-V3-PHAN-TRAM-TRUOC', [(U, "(vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1)", "(vouchers[a].loai === 'fixed' ? 1 : 0) - (vouchers[b].loai === 'fixed' ? 1 : 0)", 1)], r'✗ C1 '),
+  ('BV-V3-Q24-CON-DONG', [(U, '      const t = Math.min(tru, conDong[j]); conDong[j] -= t; tru -= t;\n', '', 1)], r'✗ Q24a '),
+  ('VS-V3-Q24-CA-DON-TRU', [(U, '    if (!v.dong) return;\n', '', 1), (U, 'for (const j of [...v.dong].sort(', 'for (const j of [...(v.dong || dong.map((_, n) => n))].sort(', 1)], r'✗ Q24e '),
+  ('BV-V3-Q24-BAO', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex(() => false)', 1)], r'✗ Q24a '),
+  ('VS-V3-Q24-NGUONG', [(O, '!(uuDai.giam_voucher[j] > 0))', '!(uuDai.giam_voucher[j] > 10000))', 1)], r'✗ Q24d '),
+  ('VS-V3-Q24-TINH-THU-CUNG', [(O, '        else if (phien?.tinhThu) kv.loi.push(l);\n', '', 1)], r'✗ Q24c '),
+  ('VS-V3-GIU-CA-CHINH-NO', [(O, 'boPhienId: phien?.id || null };', 'boPhienId: null };', 1)], r'✗ Q16a CHÍNH'),
 ]
 
 BAI = 'thu_VOUCHER2.js'
