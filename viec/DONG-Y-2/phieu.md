@@ -27,6 +27,7 @@ kèm cách không làm App cũ / App iPhone đang trên TestFlight bị khoá ng
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- server/utils/maKhach.js
 
 ## Ngân sách
 Kế hoạch tự ước lượng.
@@ -42,3 +43,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Cho máy sửa thêm chỗ "nhập mã 6 số khi đăng ký":** ĐỒNG Ý đề xuất: Đồng ý.
+- **Câu 2 — Khách cũ chưa tích đồng ý:** ĐỒNG Ý đề xuất: Chỉ chặn nút Đặt đơn; đăng nhập, xem menu, điểm, ví, nhận điểm, đổi quà vẫn được.
+- Phạm vi thêm `server/utils/maKhach.js` (câu 1, G1 — chặn ở chỗ nhập mã 6 số khi đăng ký).
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
