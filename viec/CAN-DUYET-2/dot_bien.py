@@ -54,7 +54,7 @@ DOT_BIEN = [
   ('BV-HUY-GIFT-LAM', [(D, "  if (y.loai === 'huy_gift') return G.huyThe(", "  if (y.loai === 'huy_gift') return {}; if (0) G.huyThe(", 1)],
    r'✗ C(2 chủ quán duyệt hai lần CÙNG LÚC → một 200; thẻ|3 cài ql: quản lý huỷ)'),
   ('VS-LOAI-LA-LAM-HUY-GIFT', [(D, "  if (y.loai === 'huy_gift') return G.huyThe(", '  return G.huyThe(', 1)], r'✗ C4 \(K4\) duyệt yêu cầu loại lạ'),
-  ('VS-LOAI-LA-KIEM-HUY-GIFT', [(D, "  if (loai !== 'huy_gift') return loi(400, 'YEU_CAU_KHONG_HOP_LE'", "  if (false) return loi(400, 'YEU_CAU_KHONG_HOP_LE'", 1)], r'✗ C4 loại lạ'),
+  ('VS-LOAI-LA-KIEM-HUY-GIFT', [(D, "  if (loai !== 'huy_gift') return loi(400, 'YEU_CAU_KHONG_HOP_LE'", "  if (false) return loi(400, 'YEU_CAU_KHONG_HOP_LE'", 1)], r'✗ C4 \(K4\) kiemViec gọi thẳng với loại lạ'),
   ('BV-XOA-TK-TU-CHOI', [(X, "WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong')`", "WHERE 0 AND khach_sdt = ? AND trang_thai = 'cho'`", 1)],
    r'✗ C2 khách xoá tài khoản'),
   # ── đường song song (K4): nhịp hỏi, để biết, cách làm cho nhân viên, hộp ──
