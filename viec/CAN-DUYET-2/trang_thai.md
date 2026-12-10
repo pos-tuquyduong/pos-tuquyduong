@@ -28,7 +28,14 @@
 - Quy tắc dùng ≥ 2 chỗ nằm trong file route (`kiemChinhVi`, `chinhVi` ở routes/wallets.js; `kiemHang` ở routes/membership.js) được viec/duLieu.js require —
   LUAT §3 muốn ở `server/utils/`. Dời là việc riêng (đụng thêm neo đột biến TIEN-KHOA-2 / HANG-1).
 - `server/viec/tinh.js` hàm `tien` là hàm định dạng tiền thứ tư (doiSoat.js, giftCard.js, nhatKyDon.js) — gom một hàm là việc riêng.
-- `server/utils/doiSoat.js` chú thích phép DC ghi "điều chỉnh ví (PIN chủ quán…)" — nay còn đường duyệt / quản lý mật khẩu; ngoài Phạm vi, chỉ là chữ.
+- `server/utils/doiSoat.js` chú thích phép DC ghi "điều chỉnh ví (PIN chủ quán…)" — nay còn đường duyệt / quản lý mật khẩu. (Sửa lời cũ: dòng này
+  trước ghi "ngoài Phạm vi" là SAI — Phạm vi có `server/utils/**`; vòng sửa 4 đã sửa chú thích.)
+- Đối soát đường mới (chờ chủ quán xác nhận khi xem, không chặn giao việc — LUAT §5): duyệt chỉnh ví và quản lý gõ mật khẩu đều ghi dòng sổ ví
+  'adjust' như /adjust → vào phép DC "luôn CẦN XEM" có sẵn của màn Đối soát, ghi chú sổ có "xin: <tên>, yêu cầu #n"; huỷ gift vào số liệu gift card
+  có sẵn. Việc này KHÔNG thêm quy tắc đối soát riêng.
+- Soát bảo mật (điểm lọc 4/10, đã bỏ — xem `## Soát bảo mật`): tên khách trong yêu cầu chỉnh ví là chữ quầy gửi (`customer_name`, như /adjust cũ),
+  đứng TRƯỚC số tiền trong dòng mô tả của thẻ duyệt → nhân viên gõ tên kiểu "Lan): +50.000đ" làm thẻ đọc lẫn số giả trước số thật (số thật vẫn hiện,
+  máy chủ ghi đúng số đã lưu). Làm cứng rẻ, việc sau: đặt số tiền lên ĐẦU mô tả, hoặc tra tên theo SĐT ở máy chủ, hoặc cắt tên ~60 ký tự.
 - `viec/VIEC-DUYET-1/dot_bien.py` (ngoài Phạm vi): neo `VS-DE-BIET-LUON` (`vaiTro === 'owner' && cd.in_gift.de_biet === 1`) không còn khớp — `tomTat` nay
   đọc "để biết" của MỌI loại (`biet = … loaiYc.filter((ma) => cd[ma].de_biet === 1)`). Bài `thu_VIECDUYET1.js` vẫn xanh 94/94; chỉ bộ đột biến cũ cần neo mới.
 - `xoaTaiKhoan` (Q9) đổi yêu cầu chờ sang "Từ chối"; cột `pos_yeu_cau.khach_sdt` của yêu cầu ĐÃ XỬ LÝ vẫn giữ SĐT cũ (bảng không nằm trong
@@ -52,7 +59,7 @@
 - Bài tự soát mình bắt: bài C3 để `huy_gift` ở "ql" làm nhóm gift sau đỏ oan (43e3c7a); đột biến `VS-HOP-DOC-THE-MOI-LOAI` SỐNG → C4 hộp cho số đối
   tượng của yêu cầu ví TRÙNG id thẻ gift có thật (6eaaf9ea); T6 / T7 dò chuỗi lỏng → khoá đúng nhánh vẽ (9b68ab2f).
 
-## Đột biến (`python3 viec/CAN-DUYET-2/dot_bien.py` — sau vòng sửa 2: đối chứng 88/88 xanh, 51/51 BẮT; vòng 1: 80/80 · 41/41; đầu: 76/76 · 34/34)
+## Đột biến (`python3 viec/CAN-DUYET-2/dot_bien.py` — sau vòng sửa 4: đối chứng 90/90 xanh, 53/53 BẮT; vòng 2: 88/88 · 51/51; vòng 1: 80/80 · 41/41; đầu: 76/76 · 34/34)
 | Chỗ vá | Đột biến |
 |---|---|
 | tinh.gopCaiDat — Kim Cương đọc luôn "chu" | BV-KHOA-KIM-CUONG-DOC |
@@ -90,6 +97,8 @@
 | api.js — lamThang qua ghiTien · vanTay bỏ mat_khau | BV-LAM-THANG-GHI-TIEN · BV-VAN-TAY-MAT-KHAU |
 | xinDuyet — đọc chung tom-tat theo người đăng nhập | VS-CACHE-BO-NGUOI |
 | ViKhach / GiftCardKhach — đường mật khẩu báo trung theo CHONG-TRUNG-1 Câu 4 | VS-VI-MAT-KHAU-DONG-HOP · BV-GIFT-BAO-TRUNG |
+| duLieu.xinViec — chốt quyền kiểm lại TRONG giao dịch (riêng) | VS-TX-BO-KIEM-QUYEN |
+| duong — kiểm thân không trạng thái (kiemThan) TRƯỚC mật khẩu | BV-KIEM-THAN-TRUOC-MAT-KHAU |
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, 10.12) — chép nguyên văn
 
@@ -301,3 +310,204 @@ Nghi ngờ: đường làm thẳng không mã → nay BẮT BUỘC `ma_gui` (400
 "Chủ quán gửi kèm mat_khau → câu sai người": chỉ gọi tay, màn không gửi — để nguyên. Cache tom-tat: giữ — useViec (Layout.jsx gọi cho mọi người đăng nhập) giữ kết quả trong state của
 Layout, không có context; dùng lại phải dựng context mới qua Layout, nhiều dòng hơn bộ đọc chung ~10 dòng ở xinDuyet.js; đối soát: dòng 'adjust' của đường mới vẫn vào phép DC "luôn CẦN XEM" (doiSoat.js — câu đọc
 `type = 'adjust'`), ghi chú sổ có "xin: <tên>, yêu cầu #n" — không thêm quy tắc mới, ghi rõ là quyết định của việc này.
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent độc lập, 10.12 — vòng soát CUỐI) — chép nguyên văn
+
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không lỗi nào đụng tiền, điểm, ví hay bảo mật trong code; đủ điều kiện làm vòng sửa 4 theo LUAT §6.5)
+
+Tóm lại: cả 5 lỗi của vòng 2 đã được sửa trong code thật. Gửi lại khoản trừ ví hoặc lệnh huỷ gift nay nhận "đã làm" (200 trung). Kết quả lưu chống trùng không còn SĐT hay tên khách. Đường mật khẩu ở ViKhach nay báo trùng như đường PIN. Mình không tìm ra cửa nào ghi tiền hai lần, cũng không thấy lộ dữ liệu. Còn lại 4 lỗi nhẹ: một chốt quyền trong giao dịch chưa có bài thử khoá, kiểm dữ liệu nay chạy sau mật khẩu, và hai câu trong trang_thai sai với thực tế.
+
+LỖI TÌM ĐƯỢC:
+1. server/viec/duLieu.js:140 — Đường làm thẳng có hai chốt quyền: chốt ở route (duong.js:70) và chốt kiểm lại trong giao dịch ở xinViec (`if (tuLam && cach !== 'mat_khau') return 403`). Chốt thứ hai đỡ trường hợp chủ quán đổi cài đặt về "Chỉ chủ quán" đúng lúc lệnh đang đi giữa route và giao dịch, nhưng không ca nào khoá nó. Mình đặt đột biến riêng S3-TX-BO-KIEM-QUYEN (thay dòng này bằng `if (false) return`), chạy bằng /tmp/claude-0/s/704172583543/scratchpad/dot_bien_soat3.py: SỐNG, bài vẫn xanh trọn. Đột biến BV-QL-MAT-KHAU-QUYEN có tắt dòng này nhưng tắt chung với chốt route, nên không đo được riêng chốt này. Cách khoá: thêm một ca gọi thẳng `duLieu.xinViec(tx, { tuLam: true, vaiTro: 'manager' … })` khi loại đang cài "chu" → mong 403 KHONG_CO_QUYEN, không ghi gì (cùng khuôn ca "kiemViec gọi thẳng", thu_CANDUYET2.js:471). Khuôn K3. Mức NHẸ (code đúng, chỉ thiếu khoá).
+2. server/viec/duong.js:59–75 — Vòng sửa 2 bỏ hẳn phép `kiemViec` đứng trước motLan. Bỏ như vậy là đúng với phần kiểm theo trạng thái (số dư, thẻ), nhưng bỏ luôn cả phần kiểm thân không trạng thái (SĐT, số tiền, lý do, việc cấp/thu hồi, lý do huỷ). Nay thân sai chỉ bị báo sau khi đã kiểm mật khẩu, nên gõ sai mật khẩu kèm thân sai vẫn tính một lần sai vào bộ đếm. Cách này lệch khuôn của /adjust (wallets.js:236–238: kiểm dữ liệu trước, PIN sau, "gõ sai không tốn lượt"). Cách gọn: gọi phần kiểm thân không trạng thái (kiemChinhVi, kiemLyDoHuy, kiểm `viec`) trước xacNhan. Phần trạng thái vẫn để trong xinViec như hiện nay. Khuôn K4. Mức NHẸ.
+3. viec/CAN-DUYET-2/trang_thai.md:299 — Ghi "mục '## Kiểm' dưới" nhưng file không có mục đó (grep "## Kiểm" chỉ ra đúng dòng 299, file hết ở dòng 304). Câu này sai lần thứ hai, giống lỗi 5 vòng 2. Khuôn K1. Mức NHẸ; phần ghi kết quả là việc chờ phiên chính.
+4. viec/CAN-DUYET-2/trang_thai.md:32 — Mục Phát hiện ghi chú thích ở doiSoat.js là "ngoài Phạm vi, chỉ là chữ". Sai: phiếu có `server/utils/**` trong Phạm vi. Chú thích ở server/utils/doiSoat.js:395 "điều chỉnh ví (PIN chủ quán, sổ ví 'adjust')" vẫn sai, vì nay còn đường duyệt và đường quản lý gõ mật khẩu. Cùng loại với lỗi 5 vòng 1 (chú thích sai sau vá), nay lại kèm một lý do không đúng để bỏ qua. Khuôn K1. Mức NHẸ.
+
+NGHI NGỜ:
+- Trả "trung" trước khi kiểm quyền và mật khẩu (duong.js:68–69). Mình thấy không lộ gì đáng kể và không cho ai ghi được gì:
+  - Câu trả lời chỉ có { success, yeu_cau: { id, loai, trang_thai }, trung }.
+  - Muốn nhận được phải có đúng mã (UUID ngẫu nhiên, nằm trong sessionStorage của chính tab đó) và đúng thân.
+  - Đường này không bao giờ ghi.
+  - Mọi người đã đăng nhập (kể cả nhân viên) đều nhận được nếu có đủ hai thứ trên. Điều này đúng với Câu 5 A của CHONG-TRUNG-1 ("khác người vẫn là đã ghi").
+  - Câu 409 KHOA_GUI_DA_DUNG (cho biết một mã đã có) đòi đoán được UUID.
+  - Lần gửi lại gõ sai mật khẩu vẫn nhận 200 "đã làm". Đây là chủ ý, có ca khoá ở thu_CANDUYET2.js:295.
+- Cửa đua giữa daGhi (ngoài giao dịch) và motLan (tra lại trong giao dịch): không thấy cửa nào ghi hai lần.
+  - daGhi chỉ là lối tắt chỉ đọc. Nếu nó tra trúng thì kết quả đó đã được ghi chắc chắn.
+  - Nếu tra trượt vì lần đầu chưa ghi xong thì lệnh đi tiếp. Tới motLan, câu đầu giao dịch tra lại mã (chongTrung.js:54); kho không xếp hàng giao dịch thì lệnh đụng khoá chính và cả giao dịch rollback (:65).
+  - Trường hợp xấu nhất: chủ quán đổi cài đặt đúng vào khe hẹp đó, lần gửi lại nhận 403 thay vì trung. Tiền không đổi, quầy vẫn giữ mã.
+  - Turso thật chưa kiểm (đã ghi CHƯA KIỂM ở chongTrung.js:9).
+- GiftCardKhach.jsx:77: lý do huỷ hỏi lại bằng `window.prompt` trống mỗi lần bấm. Bấm lại sau mất mạng mà gõ lý do khác đi thì sinh mã mới, máy chủ trả 409 GIFT_DA_HUY "Mã này đã bị huỷ" (giftCard.js:25) thay vì "đã huỷ từ lần bấm trước". Câu báo vẫn đúng sự thật, không đụng tiền. Ca :439 chỉ phủ trường hợp thân giống hệt.
+- Hành vi màn ở đường mật khẩu (ViKhach: báo trùng mà hộp vẫn mở; GiftCardKhach: báo trùng) chỉ được khoá bằng dò chuỗi (T11). Bài thu_CHONGTRUNG1.js đã dựng màn ViKhach thật bằng esbuild, không cần Chromium, nhưng chỉ cho đường PIN. Có thể mở rộng sang đường mật khẩu.
+- Đối soát: không có quy tắc mới cho đường quản lý tự làm. Dòng 'adjust' vẫn vào phép DC "luôn CẦN XEM" (doiSoat.js:398 đọc mọi `type = 'adjust'`), huỷ gift nằm trong giftCard.soLieu. trang_thai:303–304 ghi đây là quyết định của việc, nhưng chưa có chủ quán xác nhận (LUAT §5).
+
+Từng mục soát:
+(1) K3 — bài thử:
+- Mình chạy lại trên HEAD: 88/0. Trên bản gốc main 8a1b696f: 6 đạt · 82 hỏng; 6 ca xanh trên gốc đều là ca route cũ giữ nguyên, đúng ra phải xanh.
+- Bài kiểm hành vi thật (số dư, số dòng sổ, `trung === true`, danh sách trắng khoá của câu trả lời và của pos_chong_trung.ket_qua ở :289), không dò marker; gắn marker suông không làm xanh được.
+- Đột biến mình chạy: VS-KIEM-TRANG-THAI-TRUOC-TRA-MA, BV-KET-QUA-GON, BV-LOI-LAM-THANG-KHONG-HUY đều BẮT, có đối chứng 88/88 xanh. Bộ có 51 tên (--liet-ke).
+- Đột biến riêng của mình: S3-DA-GHI-SAU-QUYEN BẮT (bị ca :335 bắt), S3-DA-GHI-THAN-RONG BẮT (bị ca :295 bắt), S3-TX-BO-KIEM-QUYEN SỐNG (lỗi 1).
+(2) K4 — đường song song:
+- motLan có 4 chỗ gọi: damages.js:181, wallets.js:216, wallets.js:241, duong.js:75.
+- Chỉ đường viec làm thẳng phải tra mã trước phép kiểm theo trạng thái; ba đường cũ trước motLan chỉ kiểm thân.
+- Kết quả lưu của cả 4 đường không có SĐT hay tên: topup {success, balance, amount}, adjust {success, balance, adjusted}, damages {success, message}, viec gọn.
+- Vòng sửa 2 chỉ THÊM daGhi và chú thích vào chongTrung.js, motLan không đổi. Thân băm của /adjust giữ đúng khoá và thứ tự cũ (wallets.js:241). thu_CHONGTRUNG1 mình chạy trên HEAD: 57/0.
+- /topup và damages không bị nhánh này đụng.
+- Có 2 chỗ gọi lamBangMatKhau (ViKhach.jsx:67, GiftCardKhach.jsx:85), cả hai đã tự báo khi trùng. CapHang chỉ gọi guiXin vì Kim Cương bị khoá "chu".
+(3) K5 — luồng hợp lệ qua cổng "bắt buộc mã":
+- Màn chỉ đi tới đường làm thẳng qua viecApi.lamThang, và lamThang luôn đi qua api.ghiTien (api.js:619, :271–285).
+- Mã là randomUUID, hoặc chuỗi dự phòng Date.now()-base36 khoảng 25 ký tự; cả hai khớp MAU_MA_GUI.
+- guiXin, xin in (HopXinIn) và duyệt không gửi mat_khau, nên không chịu cổng này.
+- Không thấy luồng nào bị chặn oan. Riêng gọi tay thiếu mã thì nhận 400 KHOA_GUI_SAI thay vì 403.
+(4) K1: lỗi 3 và 4. Các câu còn lại của "Vòng sửa 2" khớp code:
+- Thứ tự loại → mã → tra mã → quyền → mật khẩu → motLan: duong.js:60, :64, :68, :70, :73, :75.
+- Kết quả gọn: duong.js:79.
+- daGhi: chongTrung.js:36.
+- useViec nằm trong state của Layout: Layout.jsx:103.
+(5) Đường tiền:
+- Số dư lúc xin đọc từ CSDL (duLieu.js:89); lúc duyệt đọc lại số dư (:117), hạng (:122) và thẻ (huyThe), trong cùng giao dịch.
+- Số tiền điều chỉnh là số người nhập (giống /adjust), không phải giá. Không trường tiền nào được tin theo client.
+(6) P1:
+- Commit cuối chạm client/src là 2f32d888; f1547351 build lại dist sau đó.
+- Bundle index-CuMlpf_8.js có chuỗi mới "đã huỷ từ lần bấm trước" (1 lần), không còn chuỗi cũ "Lệnh này đã làm từ lần bấm trước".
+- So băm dist với src: chờ --day-du của phiên chính.
+(8) Đơn giản:
+- duong.js:57–89: một handler gánh ba nhánh (xin in, xin, làm thẳng). Tách nhánh làm thẳng thành hàm có tên sẽ dễ đọc hơn.
+- daGhi chỉ có ích khi lần gửi lại gõ khác mật khẩu, hoặc cài đặt đã đổi giữa hai lần gửi; phần kiểm trạng thái motLan đã tự lo. Đáng giữ (3 dòng).
+- Đối soát: xem NGHI NGỜ.
+
+NGHIỆM THU: 22/24 mục có bằng chứng · mục thiếu: C4-cổng (npm test / build / --day-du / /ra-soat / /soat-bao-mat / cong.js chay — chờ phiên chính) · C5 thử tay (việc của chủ quán).
+Có bằng chứng (số dòng của thu_CANDUYET2.js):
+- C1: ba loại :147; chinh_vi mặc định chu, đổi được :150/:154; Kim Cương khoá, máy chủ từ chối đổi :158/:161/:162; màn khoá T8; huy_gift :150/:154.
+- C2:
+  - nút cũ + "Gửi chủ quán duyệt": T3–T5 (chỉ tĩnh);
+  - một yêu cầu chờ mỗi đối tượng: :181/:184/:359/:414;
+  - duyệt có xác nhận lại: :202/:317;
+  - chạy đúng hàm cũ: chinhVi, kiemHang + ghiDongThe, huyThe;
+  - ghi người xin + người duyệt: :204/:207/:366/:420;
+  - kiểm lại lúc duyệt: :217/:229/:375/:381/:387/:425;
+  - duyệt hai lần → một lần ghi: :202/:317/:366/:420.
+- C3: chủ quán PIN như cũ :241/:395/:443; quản lý cài ql gõ mật khẩu :284/:435.
+- C4:
+  - đỏ trên gốc: 6/82, mình chạy lại;
+  - mỗi loại xin → duyệt → ghi một lần: :212/:366/:420;
+  - từ chối không đổi gì: :221/:389/:428;
+  - quản lý duyệt khi "chu" → 403: :197/:361/:417;
+  - Kim Cương không đổi sang ql: :158;
+  - route cũ không quyền → 403 / PIN: :238/:392/:430;
+  - đột biến 51 + đối chứng: mình chạy 3 tên + 3 riêng;
+  - ca K5: :187/:241/:245/:338/:395/:443.
+
+CHƯA SOÁT ĐƯỢC:
+- Chạy trọn 51 đột biến (chỉ chạy 3 tên trong bộ + 3 đột biến riêng).
+- So băm dist bằng --day-du (phiên chính).
+- Turso thật / giao dịch mở lười, và mất mạng thật giữa lúc ghi và lúc trả lời.
+- Bấm thật trên điện thoại (C5).
+- Gộp với HUY-LIEN-2.
+- Hành vi màn của đường mật khẩu khi chạy thật (chỉ có dò chuỗi).
+
+BÀI HỌC:
+- KHOÁ: mỗi chốt quyền kiểm lại trong giao dịch (chống chuyện đổi cài đặt giữa chừng) cần một ca gọi thẳng hàm và một đột biến chỉ tắt riêng chốt đó; đột biến gộp hai vế không chứng minh từng vế.
+- NGUYÊN TẮC (K4): dời phép kiểm ra sau lần tra mã thì chỉ dời phần đọc TRẠNG THÁI. Phần kiểm thân không trạng thái giữ trước mật khẩu/PIN như khuôn /adjust, không bỏ cả khối.
+- NGUYÊN TẮC (K1): ghi "ngoài Phạm vi" phải đối chiếu danh sách Phạm vi của phiếu; trang_thai hứa "mục X dưới" thì mục đó phải có trong cùng commit.
+
+## Vòng sửa 4 (10.12 — LUAT §6.5: hết 3 vòng soát, lần soát cuối chỉ còn lỗi NHẸ → sửa đúng các lỗi lần soát nêu, không gọi agent soát nữa)
+1. **chốt quyền trong giao dịch chưa khoá** → ca mới "C3 (K4) xinViec gọi thẳng: quản lý làm thẳng khi đang Chỉ chủ quán → loi 403 KHONG_CO_QUYEN, không ghi";
+   đột biến chỉ tắt riêng chốt đó: VS-TX-BO-KIEM-QUYEN.
+2. **thân sai báo sau mật khẩu** → `duLieu.kiemThan(loai, b)` (mới, chỉ gọi lại kiemChinhVi / kiemLyDoHuy — không đọc CSDL) chạy ở route SAU quyền,
+   TRƯỚC mật khẩu (khuôn /adjust); phần trạng thái vẫn trong xinViec sau lần tra mã. Kim Cương không làm thẳng được nên không có nhánh. Ca mới "C3 cài ql:
+   thân sai (lý do 2 ký tự) + mật khẩu sai → 400 CAN_LY_DO". Đột biến: BV-KIEM-THAN-TRUOC-MAT-KHAU.
+3. **mục "## Kiểm" hứa mà không có** → có ở cuối file (cùng commit với báo cáo).
+4. **chú thích doiSoat.js** → Phạm vi có `server/utils/**` (lời Phát hiện cũ "ngoài Phạm vi" sai) → sửa chú thích phép DC: điều chỉnh ví gồm /adjust (PIN),
+   duyệt yêu cầu và quản lý gõ mật khẩu, ghi chú sổ có "xin: <tên>, yêu cầu #n".
+Nghi ngờ vòng 3 không sửa (không phải lỗi; ghi để chủ quán biết): trả "đã làm" trước mật khẩu là chủ ý (cần đúng mã ngẫu nhiên của tab + đúng thân, không
+ghi gì); GiftCardKhach hỏi lại lý do bằng window.prompt — gõ lý do khác là lệnh khác, máy chủ báo đúng "Mã này đã bị huỷ"; đối soát đường mới: dùng phép DC
+có sẵn — ghi ở Phát hiện để chủ quán xác nhận khi xem (không chặn giao việc).
+SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm (trên code cuối — cb47fe60, vòng sửa 4)
+- `node cong_cu/thu_CANDUYET2.js`: 90 đạt · 0 hỏng · tổng 90 ca. Trên gốc 8a1b696f: 6 đạt · 84 hỏng (`bang_chung_do.txt` lần 5; 6 ca xanh là route cũ giữ nguyên).
+- `python3 viec/CAN-DUYET-2/dot_bien.py`: đối chứng 90/90 xanh, 53/53 BẮT.
+- `npm test -- --day-du`: PASS 217 · FAIL 0 · CẢNH BÁO 1 — gồm "dist đã commit KHỚP với src hiện tại" và thu_CANDUYET2 xanh. Cảnh báo duy nhất:
+  "route GET có lệnh ghi (1) — packages.js:196" — file việc này không đụng (có sẵn trên gốc).
+- Bài cũ liên quan, chạy trên code cuối: VIEC-DUYET-1 94/0 · XOA-TK-1 111/0; trong bộ kiểm: TIENKHOA2, HANG1, CHONGTRUNG1, AMTHANH1, BAO1b xanh.
+- Vòng sửa 4 không đụng `client/src/` → dist giữ bản f1547351 (`index-CuMlpf_8.js`), --day-du so băm khớp.
+
+## Soát bảo mật (`/soat-bao-mat`, 10.12 — agent tìm độc lập + agent lọc riêng)
+Số lỗi: 1 trước lọc · 0 sau lọc (agent lọc chấm Vuln 1 = 4/10 < 8 → bỏ: số thật luôn hiện ở cuối chuỗi, thẻ không cắt chữ (index.css flex-wrap,
+không overflow), máy chủ ghi đúng số đã lưu và kiểm số dư lúc duyệt, người xin hiện tên trên thẻ và trong sổ ví; ô lý do tự do cũng gây hiểu lầm được
+ở mọi hệ duyệt — là làm cứng, không phải lỗ cụ thể). Ghi làm cứng ở `## Phát hiện`.
+
+Báo cáo bước tìm (chép nguyên văn, trước lọc):
+
+````markdown
+# Soát bảo mật nhánh `viec/CAN-DUYET-2` (mốc `4d9c40b^`..HEAD)
+
+Mình tìm thấy một chỗ yếu đáng nêu, mức Trung bình, độ tin cậy 6/10, tức là dưới ngưỡng 8/10 mà lời nhắc yêu cầu. Bước lọc nên quyết có giữ nó hay không. Ngoài chỗ đó, mình không thấy lỗ hổng nào đạt chuẩn: không có lối vượt quyền, không lộ PIN hay mật khẩu, không có SQL injection.
+
+---
+
+# Vuln 1: Thẻ duyệt chỉnh ví hiện sai số tiền vì tên khách do nhân viên tự gõ (giả mạo nội dung trên màn duyệt): `server/viec/tinh.js:642` (nguồn ở `server/routes/wallets.js:192`, hiển thị ở `client/src/pages/Viec/HopDuyet.jsx:97`)
+
+* **Mức:** Trung bình · **Độ tin cậy:** 6/10 (0.65)
+* **Mô tả:**
+  - `kiemChinhVi` lấy `ten: b.customer_name || null` thẳng từ thân yêu cầu (`wallets.js:192`). Máy chủ không tra lại tên từ dữ liệu khách và không giới hạn độ dài.
+  - Mọi nhân viên đã đăng nhập đều xin được `chinh_vi` qua `POST /api/pos/viec/yeu-cau` (`duong.js:57-86`). Giá trị đó lưu vào `pos_yeu_cau.du_lieu.ten` (`duLieu.js:387`).
+  - `tinh.moTa` dựng chuỗi `Chỉnh ví ${sdt} (${d.ten}): ${+/-}${tien(so_tien)}` (`tinh.js:642`).
+  - Thẻ trong hộp Cần duyệt chỉ hiện số tiền qua đúng chuỗi `mo_ta` này (`HopDuyet.jsx:97`). Không có ô số tiền riêng.
+  - Vì vậy người xin chèn được một "số tiền giả" nằm ngay chỗ người duyệt đọc số tiền. Khi chủ quán gõ PIN, máy chủ ghi `d.so_tien` thật vào ví (`duLieu.js:416`, gọi `V.chinhVi`).
+  - Dòng thông báo "để biết" gửi chủ quán cũng dùng chuỗi `mo_ta` này (`duLieu.js:521`, `ViecNoi.jsx:77`).
+* **Kịch bản khai thác:**
+  1. Nhân viên (không có `adjust_balance`, không biết PIN) gửi `POST /api/pos/viec/yeu-cau` kèm `{loai:'chinh_vi', phone:'<SĐT người quen>', amount: 5000000, customer_name:'Lan): +50.000đ', reason:'khách nạp nhầm, hoàn lại'}`.
+  2. Thẻ duyệt hiện: **"Chỉnh ví 09xx (Lan): +50.000đ): +5.000.000đ"**. Với tên dài hơn (đệm ký tự), số thật bị đẩy xuống cuối hoặc xuống dòng.
+  3. Chủ quán đọc "+50.000đ", gõ PIN, và ví được cộng 5.000.000đ.
+  - Đây đúng là loại gian lận nội bộ mà luật "chỉnh ví luôn cần PIN chủ quán" (TIEN-KHOA-2) muốn chặn.
+  - Lý do độ tin cậy chỉ 6/10: số thật vẫn nằm trong chuỗi, nên cần người duyệt đọc lướt mới thành công.
+* **Khuyến nghị:**
+  - Máy chủ không lưu `customer_name` client gửi vào `du_lieu`. Tra tên từ `pos_customers` hoặc `pos_wallets` theo SĐT đã chuẩn hoá, hoặc bỏ tên khỏi `mo_ta`.
+  - Nếu vẫn giữ tên thì cắt độ dài và đặt ở cuối chuỗi.
+  - Trả `so_tien` thành trường riêng để thẻ duyệt và ô xác nhận PIN hiện số tiền ở chỗ cố định, tách khỏi chữ người xin gõ.
+
+---
+
+## Những gì đã soát, không thấy lỗ hổng đạt chuẩn
+
+**Quyền làm thẳng và quyền duyệt**
+- `duong.js:57-86`:
+  - `tuLam` chỉ đi tiếp khi `cachLam(role, cd) === 'mat_khau'` (quản lý và loại đang cài `ql`). Phép này kiểm trước khi hỏi mật khẩu, và `xinViec` kiểm lại trong giao dịch (`duLieu.js:435-440`).
+  - Nhân viên hoặc chủ quán gửi kèm `mat_khau` → 403. Chủ quán hoặc quản lý (khi loại cài `ql`) gửi xin thường → 409 `TU_LAM_DUOC`.
+- `tinh.js:606, 618, 626`: Kim Cương có `khoaAiDuyet:'chu'`. Cả `gopCaiDat` (đọc dòng cũ trong CSDL) lẫn `kiemCaiDat` (`PUT /cai-dat`) đều không mở được cho quản lý. Mặc định của `chinh_vi` và `huy_gift` là `chu`, và chỉ chủ quán đổi được, phải có PIN (`duong.js:119-127`).
+- `duLieu.js` (hàm `kiemDuyet`, `chot`, `duyet`):
+  - Chặn tự duyệt: `nguoi_xin === nguoi` → 403, câu chốt có thêm `nguoi_xin <> ?`.
+  - `duocDuyet` được kiểm cả ngoài lẫn trong giao dịch.
+  - Bước duyệt chạy `lamViec` trong cùng giao dịch với câu chốt.
+
+**Dữ liệu dùng khi duyệt**
+- `lamViec` (`duLieu.js:410-427`) dùng `du_lieu` máy chủ đã kiểm lúc xin, không dùng thân yêu cầu lúc duyệt:
+  - Kiểm lại số dư (`SO_DU_DA_DOI`) và hạn hạng (`HANG_DA_DOI`).
+  - `huyThe` kiểm lại trạng thái thẻ.
+  - Loại lạ thì không làm gì.
+- `kiemViec` (`duLieu.js:379-404`) dùng chung các hàm kiểm của route cũ: `kiemChinhVi`, `kiemHang` (bắt hạng `chi_cap`), `kiemLyDoHuy`.
+- Các route cũ vẫn giữ quyền + PIN:
+  - `/wallets/adjust`: `wallets.js:142-183`.
+  - `/membership/cap` và `/membership/thu-hoi`: `membership.js:102-124`.
+  - `/gift-card/:id/huy`: `gift-card.js:141` (chiChuQuan + PIN).
+
+**Bí mật, chống gửi trùng, đoán mã**
+- `chongTrung.js`, hàm `daGhi`, `motLan`:
+  - Phần băm thân yêu cầu bỏ `mat_khau` và `ma_gui` (`duong.js:63`).
+  - Kết quả lưu chỉ có `{id, loai, trang_thai}`.
+  - `daGhi` chạy trước bước kiểm quyền, nhưng chỉ trả lại kết quả cũ, không ghi gì, nên không lộ dữ liệu.
+- Phía quầy:
+  - `api.js` (hàm `vanTay`) bỏ `pin` và `mat_khau` khỏi khoá lưu sessionStorage.
+  - Diff `client/src` không có `dangerouslySetInnerHTML`.
+- Lượt đoán PIN và mật khẩu đi qua bộ đếm có sẵn (`kiemPinChuQuan`, `soMatKhauNhanVien`, `duong.js:52-55`).
+
+**Truy vấn SQL**
+- `duLieu.js:505-516` (`tomTat`): danh sách `IN (...)` chỉ ghép dấu `?` sinh từ khoá hằng của `tinh.LOAI`.
+- Nâng cấp `076_yeu_cau_du_lieu.js` và `xoaTaiKhoan.js:235-237` dùng tham số.
+- `hop` (`duLieu.js:251-260`) không trả mã gift card đầy đủ, chỉ `ma_cuoi`.
+````
+
+Báo cáo sau lọc: không còn lỗ hổng nào (0).
+
+SOÁT BẢO MẬT: ĐẠT
