@@ -280,7 +280,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     const timestamp = getNow();
 
     // NHATKY-CAIDAT-1: mọi khoá ghi trong MỘT giao dịch + nhật ký (trước đây ghi rời từng khoá — hỏng giữa chừng thì ghi dở)
-    await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings)) }, async (tx) => {
+    await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings), true) }, async (tx) => {
       for (const [key, value] of Object.entries(settings)) {
         // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
         if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
