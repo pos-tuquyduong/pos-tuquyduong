@@ -99,6 +99,7 @@ export default function HopDuyet({ vaiTro }) {
           </div>
           <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút{y.khach_sdt ? ` · khách ${y.khach_sdt}` : ' · khách lẻ'}</div>
           {y.ly_do && <div>Lý do: {y.ly_do}</div>}
+          {y.loai === 'huy_gift' && <div className="viec-phu">Tiền KHÔNG tự hoàn: duyệt xong thì hoàn tay cho khách và ghi Đối soát.</div>}
           {y.duoc_duyet
             ? <div className="viec-the-nut">
                 <button className="btn btn-primary" disabled={dang} onClick={() => setHoi(y)}><Check size={16} /> Duyệt</button>

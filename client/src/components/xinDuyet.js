@@ -2,15 +2,27 @@
 // 'pin' (chủ quán, PIN như cũ) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc chủ quán" — mật khẩu đăng nhập) · 'xin' (gửi chủ quán duyệt).
 // Máy chủ tính bằng CÙNG hàm với chỗ nó kiểm (server/viec/tinh.js cachLam) — màn chỉ hiển thị, máy chủ vẫn chặn.
 import { useState, useEffect } from 'react';
-import { viecApi } from '../utils/api';
+import { api, viecApi } from '../utils/api';
 import { baoXong } from './thongBaoKho.js';
+
+const GIU_MS = 30000;   // một lần đọc tom-tat dùng chung cho mọi nút trong 30 giây (mở một khách có 3 nút — không gọi 3 lần)
+let docChung = null;   // { luc, tk, hua } — tk: người đăng nhập (đổi người trong 30 giây thì đọc lại)
+const docCachLam = () => {
+  const tk = api.getToken();
+  if (!docChung || docChung.tk !== tk || Date.now() - docChung.luc > GIU_MS) {
+    const hua = viecApi.tomTat().then((t) => t.cach_lam || {});
+    hua.catch(() => { if (docChung?.hua === hua) docChung = null; });   // lỗi: không giữ — lần mở sau đọc lại
+    docChung = { luc: Date.now(), tk, hua };
+  }
+  return docChung.hua;
+};
 
 /** Cách làm của người đang đăng nhập cho `loai` (null khi chưa đọc được — nút cũ theo quyền như trước). */
 export function useCachLam(loai) {
   const [cach, setCach] = useState(null);
   useEffect(() => {
     let song = true;
-    viecApi.tomTat().then((t) => { if (song) setCach(t.cach_lam?.[loai] || null); })
+    docCachLam().then((c) => { if (song) setCach(c[loai] || null); })
       .catch(() => { /* không đọc được: giữ null — nút cũ hiện theo quyền như trước, máy chủ vẫn kiểm */ });
     return () => { song = false; };
   }, [loai]);
@@ -25,9 +37,10 @@ export async function guiXin(loai, du) {
   return r;
 }
 
-/** Quản lý làm thẳng bằng mật khẩu đăng nhập (loại cài "Quản lý hoặc chủ quán"). Lỗi ném cho ô mật khẩu (HoiPin matKhau). */
+/** Quản lý làm thẳng bằng mật khẩu đăng nhập (loại cài "Quản lý hoặc chủ quán") — qua ghiTien: bấm lại sau mất mạng không ghi hai lần.
+ *  Lỗi ném cho ô mật khẩu (HoiPin matKhau). */
 export async function lamBangMatKhau(loai, du, matKhau) {
-  const r = await viecApi.xin(loai, { ...du, mat_khau: matKhau });
-  baoXong(`Đã làm: ${r.yeu_cau?.mo_ta || ''}`);
+  const r = await viecApi.lamThang(loai, { ...du, mat_khau: matKhau });
+  baoXong(r.trung ? `Lệnh này đã làm từ lần bấm trước — không làm thêm: ${r.yeu_cau?.mo_ta || ''}` : `Đã làm: ${r.yeu_cau?.mo_ta || ''}`);
   return r;
 }

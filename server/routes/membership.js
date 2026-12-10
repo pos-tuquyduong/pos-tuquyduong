@@ -4,7 +4,8 @@
  *
  * Việc MUA thẻ đi qua đúng luồng bán hàng thường (POST /api/pos/orders với membership_buy { tier_id, so_thang } — xem orders.js),
  * không có endpoint mua riêng ở đây (tránh 2 luồng thanh toán song song). CẤP không thu tiền, không qua đơn: chỉ quyền cap_hang
- * (mặc định chỉ owner) + PIN chủ quán (utils/pinChuQuan.js); mỗi lần cấp / thu hồi là MỘT dòng mới trong sổ (chỉ thêm).
+ * (mặc định chỉ owner) + PIN chủ quán (utils/pinChuQuan.js); mỗi lần cấp / thu hồi là MỘT dòng mới trong sổ (chỉ thêm). CAN-DUYET-2: người khác xin
+ * qua Việc › Cần duyệt (Kim Cương: luôn chỉ chủ quán duyệt) — duyệt chạy cùng kiemHang + ghiDongThe.
  *
  * Logic tra hạng dùng chung qua utils/membershipStatus.js — MỘT NGUỒN duy nhất.
  */

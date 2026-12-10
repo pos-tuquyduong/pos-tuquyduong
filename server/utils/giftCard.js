@@ -179,7 +179,8 @@ function kiemLyDoHuy(b) {
   return !lyDo || lyDo.length > 200 ? { loi: [400, 'GIFT_CAN_LY_DO', 'Ghi lý do huỷ (tối đa 200 ký tự)'] } : { lyDo };
 }
 
-/** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán, đã qua PIN ở route. Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
+/** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán qua PIN ở route; CAN-DUYET-2: hoặc người duyệt / quản lý làm thẳng (server/viec, quyền đã kiểm ở đó).
+ *  Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
 async function huyThe(tx, { id, lyDo, nguoi, luc = getNow() }) {
   const t = await tx.queryOne(`SELECT ${sqlTrangThai} AS tt FROM pos_gift_card WHERE id = ?`, [luc, id]);
   if (!t) return loi('GIFT_KHONG_CO');

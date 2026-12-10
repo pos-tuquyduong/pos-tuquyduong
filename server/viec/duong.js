@@ -3,9 +3,11 @@
  * Route chỉ nhận yêu cầu, kiểm quyền / PIN, gọi duLieu.js. Mọi route đã đăng nhập; quyền DUYỆT kiểm theo cài đặt của loại MỖI lần (trong duLieu.kiemDuyet).
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
  *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
- *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch)
+ *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch;
+ *                                 `ma_gui` chống gửi trùng như /wallets/adjust — CHONG-TRUNG-1)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
- *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → lệnh trạm in
+ *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → việc của loại
+ *                                 (in gift: lệnh trạm in · ví / hạng / huỷ gift: hàm ghi của route cũ)
  *   POST /yeu-cau/:id/tu-choi     chủ / quản lý được duyệt loại đó, `ly_do` bắt buộc
  *   GET  /tom-tat                 mọi nhân viên — nhịp hỏi của máy (số, id để kêu, tiếng, im lặng, ℹ để biết)
  *   GET  /cai-dat · PUT /cai-dat  đọc: chủ / quản lý · sửa: CHỈ chủ quán + PIN
@@ -18,6 +20,7 @@ const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
+const { motLan } = require('../utils/chongTrung');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
@@ -63,8 +66,15 @@ router.post('/yeu-cau', async (req, res) => {
         }
         const k = await duLieu.kiemViec(csdl, loai, req.body, getNow());
         if (k.loi) return traLoi(res, k.loi);
-        const sai = await xacNhan(req);
-        if (sai) return traLoi(res, sai);
+        const saiMk = await xacNhan(req);
+        if (saiMk) return traLoi(res, saiMk);
+        // ghi tiền / thẻ ngay → mã lượt bấm: gửi lại cùng thao tác (mất mạng sau khi ghi) trả kết quả lần đầu, không ghi thêm. Thân băm: không mật khẩu.
+        const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;
+        const kq = await motLan({ ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than }, async (tx) => {
+          const r = await duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam });
+          return r.loi ? { huy: true, status: r.loi[0], body: { error: r.loi[2], code: r.loi[1] } } : { status: 200, body: { success: true, ...r } };
+        });
+        return res.status(kq.status).json(kq.body);
       } catch (e) { return loiGhi(res, e); }
     }
     return ghi(res, (tx) => duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam }));

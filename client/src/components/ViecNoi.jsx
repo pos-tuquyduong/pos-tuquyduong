@@ -38,8 +38,9 @@ export function useViec(nguoi) {
         ghiMay(kPhieu, JSON.stringify(t.phieu_ids || []));
         if (!choMoi.length && !phieuMoi.length) return;
         setMoi((n) => n + choMoi.length + phieuMoi.length);
-        const loaiMoi = t.cho_loai?.[choMoi[0]] || 'in_gift';   // CAN-DUYET-2: kêu tiếng + im lặng của LOẠI yêu cầu mới (ví / hạng / huỷ gift → duyet_tien)
-        if (choMoi.length && !t.im?.[loaiMoi]) await keuViec(t.am?.[loaiMoi]);
+        // CAN-DUYET-2: kêu tiếng của LOẠI yêu cầu mới (ví / hạng / huỷ gift → duyet_tien) — loại đầu tiên KHÔNG im lặng trong đợt mới
+        const loaiMoi = choMoi.map((id) => t.cho_loai?.[id] || 'in_gift').find((l) => !t.im?.[l]);
+        if (loaiMoi) await keuViec(t.am?.[loaiMoi]);
         else if (phieuMoi.length && !t.im?.phieu_kho) await keuViec(t.am?.phieu_kho);
       } catch { /* im lặng: nhịp hỏi hỏng không được làm hỏng màn hình — lần sau thử lại */ }
     };

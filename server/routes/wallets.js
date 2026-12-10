@@ -225,7 +225,8 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
 
 /**
  * POST /api/pos/wallets/adjust
- * Điều chỉnh số dư — quyền adjust_balance + PIN chủ quán (TIEN-KHOA-2; chủ quán 11.11: trừ / sửa tiền tài khoản luôn cần PIN).
+ * Điều chỉnh số dư — quyền adjust_balance + PIN chủ quán (TIEN-KHOA-2; chủ quán 11.11: trừ / sửa tiền tài khoản luôn cần PIN). CAN-DUYET-2: người khác
+ * xin qua Việc › Cần duyệt; quản lý làm thẳng bằng mật khẩu khi "Chỉnh ví" cài "Quản lý hoặc chủ quán" (server/viec — cùng hàm chinhVi).
  * Dòng sổ 'adjust' (người, lý do, giờ) hiện CẦN XEM ở Đối soát (utils/doiSoat.js, phép DC). Lối trừ tay /deduct đã bỏ (không màn nào dùng).
  */
 router.post("/adjust", authenticate, checkPermission("adjust_balance"), async (req, res) => {

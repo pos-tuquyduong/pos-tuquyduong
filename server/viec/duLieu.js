@@ -1,5 +1,6 @@
 /**
- * VIEC-DUYET-1 — đọc / ghi CSDL của mục Việc: yêu cầu xin quyết (pos_yeu_cau — hôm nay loại in_gift), cài đặt việc (pos_viec_cai_dat), sổ in của thẻ.
+ * VIEC-DUYET-1 — đọc / ghi CSDL của mục Việc: yêu cầu xin quyết (pos_yeu_cau — in_gift; CAN-DUYET-2 thêm chinh_vi · kim_cuong · huy_gift), cài đặt việc
+ * (pos_viec_cai_dat), sổ in của thẻ.
  * Hàm nhận `csdl` = module database hoặc giao dịch (cùng query / queryOne / run). Luật gift card (trạng thái thẻ, ghi lần in) GỌI utils/giftCard.js; lệnh in
  * GỌI utils/hangDoiIn.js; phiếu kho chờ duyệt ĐỌC qua kho/duLieu.js — không chép luật.
  * Mã gift đầy đủ không bao giờ ra khỏi đây: yêu cầu chỉ mang ma_cuoi (4 ký tự cuối).
@@ -95,6 +96,7 @@ async function kiemViec(q, loai, b, luc) {
     if (k.loi) return k;
     return { sdt: k.phone, lyDoMa: viec, lyDo: null, duLieu: { viec, tier_id: Number(k.hang.id), ten_hang: k.hang.name, so_thang: k.soThang, han: k.han } };
   }
+  if (loai !== 'huy_gift') return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có');   // loại lạ: chặn, không rơi vào nhánh nào
   const ld = G.kiemLyDoHuy(b);
   if (ld.loi) return ld;
   const t = await G.docTheXin(q, Number(b?.gift_id) || 0, null, luc);
@@ -123,7 +125,8 @@ async function lamViec(tx, y, nguoi, luc) {
     await M.ghiDongThe(tx, k.phone, k.hang, d.viec, k.soThang, nguoi, luc);
     return {};
   }
-  return G.huyThe(tx, { id: Number(y.doi_tuong_id), lyDo: y.ly_do + kem, nguoi, luc });
+  if (y.loai === 'huy_gift') return G.huyThe(tx, { id: Number(y.doi_tuong_id), lyDo: y.ly_do + kem, nguoi, luc });
+  return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có — không làm gì');   // loại lạ (dòng cũ / việc khác chưa gộp): KHÔNG có nhánh mặc định làm việc thật
 }
 
 /**
@@ -186,7 +189,7 @@ async function chot(tx, { id, nguoi, vaiTro, luc }, dat, them = []) {
 }
 
 /**
- * Duyệt xin in gift card — MỘT giao dịch: kiểm lại → chốt yêu cầu → ghiLanIn (luật thẻ của giftCard: chưa nhập · chưa huỷ · còn hạn; quyền đã kiểm ở đây
+ * Duyệt — MỘT giao dịch: kiểm lại → chốt yêu cầu → việc của loại. CAN-DUYET-2: loại khác in_gift chạy lamViec (hàm ghi của route cũ). Xin in gift card: ghiLanIn (luật thẻ của giftCard: chưa nhập · chưa huỷ · còn hạn; quyền đã kiểm ở đây
  * nên đi nhánh có PIN chủ quán) → lệnh trạm in. Bất kỳ bước nào hỏng → rollback cả ba. Không trả mã.
  */
 async function duyet(tx, ai) {
