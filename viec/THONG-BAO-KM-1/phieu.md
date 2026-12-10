@@ -82,6 +82,10 @@
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- server/routes/backup.js
+- server/routes/settings.js
+- client/src/pages/CaiDat/ThongBaoKhach.jsx
+- client/src/pages/CaiDat/AppKhachHang.jsx
 
 ## Ngân sách
 ~450 dòng code + ~600 dòng thử (một mục mới; tách theo việc nếu file sắp vượt ~500 dòng).
@@ -97,3 +101,23 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tự gửi tin thật tới khách trong lúc thử (chỉ máy giả / APNs giả).
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10 trang duyệt 09.12 + 16:18 demo https://claude.ai/artifact/R9RQQnhsvWcx1NzNt7cnNj — qua chat POS bàn 50)
+- **Câu 1 Gửi thử:** CHỈ CHỦ QUÁN bấm "Gửi thử" (quản lý / nhân viên: nút mờ + dòng "Chỉ chủ quán gửi thử được"). Ô "Gửi thử tới SĐT" điền sẵn SĐT quán,
+  chủ quán sửa thành số khác được (máy nhận phải đã đăng nhập App bằng số đó và bật thông báo). Máy chủ kiểm quyền, không tin màn.
+- **Câu 2 Số tin + giờ yên lặng: LÀM Ô CHỈNH NGAY ĐỢT NÀY** (đổi so với đề xuất), ở Cài đặt › App khách hàng › Thông báo ưu đãi:
+  "Mỗi khách nhận tối đa [n] tin / ngày" (1–5, mặc định 2; ngoài khoảng → 400) · "Không gửi từ [21:00] đến [08:00]" (mặc định như hôm nay) ·
+  **ô tích "Bỏ giới hạn giờ gửi"** (tích = gửi được mọi giờ, hai ô giờ mờ đi; mặc định KHÔNG tích). Chỉ chủ quán sửa (cùng quyền ô cài đặt quan trọng).
+  Tin hẹn rơi vào giờ yên lặng → tự chờ tới hết giờ yên lặng. Hằng số mặc định đặt một chỗ có tên; ghi nhật ký cài đặt nếu NHATKY-CAIDAT-1 đã gộp.
+- **Câu 3 Lỡ giờ hẹn (máy chủ ngủ quên): GỬI BÙ dù trễ bao lâu**, TRỪ tin có giờ kết thúc (vd Giờ vàng) mà giờ kết thúc đã qua → không gửi, ghi
+  "Lỡ giờ — ưu đãi đã hết". Lúc gửi bù rơi vào giờ yên lặng (khi chưa tích "Bỏ giới hạn giờ gửi") → chờ tới hết giờ yên lặng.
+- **Câu 4 Mã săn sale:** ĐỒNG Ý đề xuất (có trong danh sách nhưng tắt, làm ở đợt 2 cùng ô "Hiện trên App" cho mã).
+- **Câu 5–9:** ĐỒNG Ý đề xuất (không gửi khi công tắc tắt, ghi "Lỡ giờ — công tắc đang tắt" · Tin quán CÓ tính vào giới hạn · khách chưa đăng nhập:
+  theo B12 đã bổ sung (hộp tin chung, chỉ tin "Tất cả khách") · công tắc "Đơn đã sẵn sàng" dùng chung · chỉ gửi tới máy App đã báo lại sau khi bật lại).
+- **Câu 10 Sao lưu:** ĐỒNG Ý đề xuất (vào file sao lưu để xem; khôi phục KHÔNG ghi đè).
+- **Câu 11 Chia bước:** ĐỒNG Ý 3 bước; ô cài đặt (câu 2) + nút Sửa (câu 12) vào BƯỚC 2. 18:00 11.12 chưa xong bước 3 → gộp phần đã xong, ẩn phần chưa xong.
+- **Câu 12 Sửa tin đã hẹn giờ: CÓ NÚT SỬA** (đổi so với đề xuất) cho QUẢN LÝ TRỞ LÊN: sửa chữ, giờ gửi, nhóm khách — tới trước lúc bắt đầu gửi (đã bắt đầu gửi
+  → không còn nút Sửa, máy chủ chặn). Ghi lại ai sửa, lúc nào. Nút Huỷ + "Gửi lại tin này" giữ như kế hoạch.
+- Phạm vi thêm: `server/routes/backup.js` (câu 10), `server/routes/settings.js`, `client/src/pages/CaiDat/ThongBaoKhach.jsx`, `client/src/pages/CaiDat/AppKhachHang.jsx` (câu 2).
+- **Ghép main trước khi làm tiếp:** XOA-TB-1 (v46) + QUAN-TT-2 (v47) đã gộp (main 194b4f39) — B11 sửa CÙNG `server/utils/xoaTaiKhoan.js`; hợp đồng lấy số kế tiếp (tạm), chat đánh lại lúc gộp.
+- Hạn: cổng ĐẠT trước 18:00 11.12.
