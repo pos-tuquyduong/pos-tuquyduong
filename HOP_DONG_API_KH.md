@@ -75,7 +75,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 ### Ghi chú v46 — xoá tài khoản xoá máy nhận thông báo + báo trước quà đổi điểm chờ nhận (XOA-TB-1, chủ quán duyệt 10.12 08:47)
 - `GET /toi/truoc-khi-xoa` thêm `qua_hien_vat_cho_nhan` (số nguyên ≥ 0) = số phiếu quà hiện vật đổi bằng điểm mà khách CHƯA nhận và sẽ bị HUỶ khi xoá
   (không hoàn điểm). Đếm bằng ĐÚNG điều kiện câu huỷ lúc xoá; phiếu đã nhận / đã hoàn điểm / quà loại voucher (đã nằm trong `voucher_chua_dung`) không
-  tính; phiếu quá hạn thường được hoàn điểm ngay lúc đọc nên không tính (bước hoàn lỗi thì phiếu đó vẫn tính và vẫn bị huỷ — số luôn bằng số bị huỷ). App hiện dòng "Quà đổi điểm chờ nhận: n" khi n > 0. Trường mới — App cũ bỏ qua được.
+  tính; phiếu quá hạn thường được hoàn điểm ngay lúc đọc nên không tính (bước hoàn lỗi thì phiếu đó vẫn tính và vẫn bị huỷ). Số là ảnh TẠI LÚC ĐỌC = số sẽ bị huỷ nếu xoá ngay lúc đó (quầy trao quà / khách đổi quà sau đó thì số đổi). App hiện dòng "Quà đổi điểm chờ nhận: n" khi n > 0. Trường mới — App cũ bỏ qua được.
 - `POST /toi/xoa-tai-khoan`: xoá tài khoản xoá luôn MỌI máy nhận thông báo của khách (iPhone lẫn trình duyệt) trong cùng lần xoá — không còn tin nào gửi
   tới máy đó. Xoá bị chặn (`CON_DON_DANG_LAM`, `TK_GIA_DINH`) → không xoá gì, máy giữ nguyên.
 - Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên.

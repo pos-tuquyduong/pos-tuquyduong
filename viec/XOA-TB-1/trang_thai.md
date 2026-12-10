@@ -20,10 +20,11 @@
 - `thu_XOATK1.js` X1a (danh sách trắng ĐÚNG 8 trường) thêm `qua_hien_vat_cho_nhan` — LUAT §6.7; bản mới đỏ trên gốc (dựng `server/` của 4e47147 trong nháp, 110/1).
 - Bằng chứng: `viec/XOA-TB-1/bang_chung_do.txt`.
 
-## Chỗ vá → đột biến (`viec/XOA-TB-1/dot_bien.py`, 11/11 BẮT — cập nhật sau vòng sửa 2)
+## Chỗ vá → đột biến (`viec/XOA-TB-1/dot_bien.py`, 12/12 BẮT — cập nhật sau vòng sửa 3)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | `xoaTaiKhoan` DELETE tb_thiet_bi theo khach_id | BV-XOA-MAY · VS-XOA-MAY-TAT-CA | B1b · B1c |
+| xoá máy KHÔNG chặn khách không có máy (K5, vòng sửa 3) | VS-CHAN-KHI-KHONG-MAY | K5a (cả Q3) |
 | DELETE sau câu chặn, trong giao dịch | VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN · VS-XOA-MAY-SAU-COMMIT (vòng sửa 2) | B2c · B4 |
 | bản chép `_sao_luu_<NNN>_tb_thiet_bi` (`bangChepCua`) | BV-BAN-CHEP-MAY | B3a |
 | trường `qua_hien_vat_cho_nhan` | BV-TRUONG-MOI | Q1 |
@@ -32,11 +33,11 @@
 | đếm SAU `layDiemKhach` (hoàn phiếu quá hạn khi đọc) | VS-DEM-TRUOC-HOAN | Q2 |
 | câu huỷ cùng vị từ (số huỷ = số đếm) | VS-HUY-KHAC-VI-TU | Q3 |
 
-Tên đột biến (11): BV-XOA-MAY, VS-XOA-MAY-TAT-CA, VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN, VS-XOA-MAY-SAU-COMMIT, BV-BAN-CHEP-MAY, BV-TRUONG-MOI,
+Tên đột biến (12): BV-XOA-MAY, VS-XOA-MAY-TAT-CA, VS-CHAN-KHI-KHONG-MAY, VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN, VS-XOA-MAY-SAU-COMMIT, BV-BAN-CHEP-MAY, BV-TRUONG-MOI,
 VS-DEM-BO-HOAN, VS-DEM-KHACH-KHAC, VS-DEM-BO-LOAI, VS-DEM-TRUOC-HOAN, VS-HUY-KHAC-VI-TU.
 
 ## Phát hiện (ngoài Phạm vi — không sửa)
-- `server/routes/registrations.js:37` `CAU_XOA_KHACH_TRANG` xoá hẳn dòng `pos_customers` (khách đăng ký nhầm, chưa giao dịch); `DAU_VET_KHACH` (`:22-35`)
+- `server/routes/registrations.js:37` `CAU_XOA_KHACH_TRANG` xoá hẳn dòng `pos_customers` (khách đăng ký nhầm, chưa giao dịch); `DAU_VET_KHACH` (`:23-36`)
   không có `tb_thiet_bi` → khách đó từng đăng ký máy thì máy mồ côi (khach_id trỏ dòng đã xoá; id AUTOINCREMENT không cấp lại nên không gửi nhầm người).
   Đề xuất: thêm `['tb_thiet_bi', …]` theo id hoặc xoá máy cùng câu — việc sau.
 - Đua hiếm: `POST /thiet-bi` đã qua xác thực TRƯỚC khi lệnh xoá tài khoản commit có thể ghi máy SAU đó (token 401 từ lần gọi kế). `thietBi.js` Cấm sửa →

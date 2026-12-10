@@ -4,7 +4,7 @@
 riêng tư), trong cùng một lần ghi với việc xoá. Màn "Trước khi xoá" của App được thêm một con số: bao nhiêu phiếu quà đổi điểm (quà hiện vật)
 khách chưa nhận sẽ bị huỷ.
 
-## 0. Code đã đọc (lượt này)
+## 0. Code đã đọc (lượt này — số dòng theo GỐC 4e47147; sau vá xoaTaiKhoan dời xuống ~7 dòng, xem diff)
 - `server/utils/xoaTaiKhoan.js:222-245` `xoaTaiKhoan`: câu đầu đổi `pos_customers` mang chặn B1 (`:226-229`), `changes !== 1` → rollback (`:230-234`);
   rồi `anDanh` (`:235`), `boGiaTri` (`:236`), nhật ký (`:237`), commit. KHÔNG có câu nào đụng `tb_thiet_bi` (grep `tb_thiet_bi` server/ → chỉ
   047, thongBao.js, thietBi.js, backup.js).
@@ -55,7 +55,8 @@ Không đăng ký vào `npm test` (thu_XOATK1 / thu_THONGBAO1 cũng không) — 
 
 ## 3. Đột biến (viec/XOA-TB-1/dot_bien.py — danh sách THẬT, khớp file; sửa sau soát kế hoạch + soát lần 1)
 BV-XOA-MAY (bỏ DELETE) · VS-XOA-MAY-TAT-CA (bỏ `WHERE khach_id`) · VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN (DELETE qua kết nối chung, trước `beginTransaction`) ·
-VS-XOA-MAY-SAU-COMMIT (DELETE qua kết nối chung sau `tx.commit()` — vòng sửa 2) ·
+VS-XOA-MAY-SAU-COMMIT (DELETE qua kết nối chung sau `tx.commit()` — vòng sửa 2) · VS-CHAN-KHI-KHONG-MAY (ném lỗi khi khách không có máy nào —
+luồng K5 "không bị chặn", vòng sửa 3) ·
 BV-BAN-CHEP-MAY (bỏ bản chép) · BV-TRUONG-MOI (bỏ trường) · VS-DEM-BO-HOAN (đếm bỏ `hoan_luc IS NULL`) · VS-DEM-KHACH-KHAC (đếm mọi khách) ·
 VS-DEM-BO-LOAI (đếm bỏ `loai`) · VS-DEM-TRUOC-HOAN (tinhTrang trước soDuVi / layDiemKhach) · VS-HUY-KHAC-VI-TU (câu huỷ bỏ điều kiện — số huỷ ≠ số đếm).
 
@@ -66,5 +67,5 @@ VS-DEM-BO-LOAI (đếm bỏ `loai`) · VS-DEM-TRUOC-HOAN (tinhTrang trước soD
 - Vị từ phiếu: `doiQua.js` (giao quà / hoàn) dùng vị từ của chính nó cho việc khác — không đổi.
 
 ## 5. Luồng hợp lệ KHÔNG bị chặn (K5)
-Khách không máy, không phiếu (K5a) · khách có máy mà không phiếu (B1) · khôi phục file không mang trang máy (thu_XOATK1 X16) · App đăng xuất bình thường
+Khách không máy, không phiếu (K5a — đột biến VS-CHAN-KHI-KHONG-MAY, vòng sửa 3) · khách có máy mà không phiếu (B1) · khôi phục file không mang trang máy (thu_XOATK1 X16) · App đăng xuất bình thường
 `DELETE /thiet-bi/:id` (không đổi).

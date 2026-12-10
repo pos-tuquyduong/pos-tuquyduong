@@ -31,6 +31,8 @@ DOT_BIEN = [
                             (XT, '    await tx.commit();\n    return { daXoa: true };',
                              "    await tx.commit();\n    await require('../database').run('DELETE FROM tb_thiet_bi WHERE khach_id = ?', [id]);\n    return { daXoa: true };", 1)],
    r'✗ B4 '),
+  ('VS-CHAN-KHI-KHONG-MAY', [(XT, XOA_MAY, "      if (!(await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id])).changes && ten === 'tb_thiet_bi') throw new Error('khong may');\n", 1)],
+   r'✗ K5a '),   # vòng sửa 3 (soát lần 3, lỗi 3): luồng K5 "khách không máy" phải KHÔNG bị chặn
   ('BV-BAN-CHEP-MAY', [(XT, "['tb_thiet_bi', ...(await bangChepCua(tx)).filter(([, goc]) => goc === 'tb_thiet_bi').map(([ten]) => ten)]", "['tb_thiet_bi']", 1)],
    r'✗ B3a '),
   # ── K2: đếm phiếu quà chờ nhận ──
