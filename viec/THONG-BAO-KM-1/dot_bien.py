@@ -45,7 +45,7 @@ DOT_BIEN = [
   ('BV-CONG-TAC-NHIP', [(GUI, "  if (!cd.bat) return loGio(t.id, 'cong_tac_tat');\n", '', 1)], r'✗ G6i '),
   ('BV-KIEM-MO-NHIP', [(GUI, "  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t.id, 'cho_mo_khong_con');\n", '', 1)], r'✗ G3k '),
   # ── chống gửi đôi / làn chết ──
-  ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes < 0) continue;", 1)], r'✗ G6a '),
+  ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes < 0) continue;", 1)], r'✗ G6l '),
   ('BV-NHIP-CU', [(GUI, 'nhip_luc <= ?", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)]', 'nhip_luc <= ?", [luc]', 1)], r'✗ G6d nhịp_luc mới'),
   ('BV-XOA-HOP-30', [(GUI, "    await csdl.run('DELETE FROM tb_km_nhan WHERE luc < ?', [tinh.congNgay(luc, -H.GIU_HOP_NGAY)]);\n", '', 1)], r'✗ G8k '),
   ('BV-NHIP-INDEX', [(IDX, "    require('./thong_bao/gui').batNhip();", '    // nhịp tắt', 1)], r'✗ T5 '),
