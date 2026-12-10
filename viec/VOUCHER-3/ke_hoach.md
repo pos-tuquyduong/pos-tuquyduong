@@ -167,3 +167,47 @@ Soát bảo mật (phiếu: có): chạy `/soat-bao-mat` cho cả nhánh; đổi
   lên số kế tiếp + thư cho App KH. Đồng ý câu chữ?
 - **Q4 (ý 5):** luật trừ dần "dòng ít voucher xử lý sau dùng tới thì trừ trước; hoà theo chữ ký dòng" (phương án A §6) — đồng ý? Và bài thử: thêm mục
   vào `thu_VOUCHER2.js` (đề xuất) hay file riêng `thu_VOUCHER3.js`?
+
+---
+
+## 10. SỬA KẾ HOẠCH theo chủ quán trả lời 10.12 (phiếu `6b8c04c` — Q2, Q4 đồng ý; Q1 + Q3 ĐỔI) — làm luôn, không chờ duyệt lại
+
+**Q1 + Q3 mới — voucher không dùng được thì MỜ, KHÔNG CHO CHỌN, lý do ngay dưới** (thay §6 "(6) A" và Q1/Q3 cũ):
+- **MỘT hàm xét một voucher** `xetMotVoucher(ma, ctx, dem)` tách từ khối `sai` của `kiemVoucherDon` (`orders.js:1537-1574`) — `kiemVoucherDon` chỉ còn
+  vòng gọi nó (K4: không viết điều kiện thứ hai). Lý do = câu SẴN CÓ của từng điều kiện (đã có trong bản mẫu đã chốt `ban_mau_pos/thu/thu_voucher.js`:
+  "Voucher giao hàng chỉ dùng cho đơn giao", "Đơn chưa đủ tối thiểu …", "Mỗi đơn chỉ dùng một voucher giảm %", "Mỗi đơn dùng tối đa N voucher"…) — không
+  đổi chữ cũ; thêm lý do **0đ**: `VOUCHER_KHONG_GIAM` "Không giảm được trên đơn này (0đ)"; theo món đã bị voucher trước giảm hết giữ `VOUCHER_HET_MON`.
+- **Xét mọi voucher của khách** (chỉ chế độ tinh-thu — quầy `POST /tinh-thu`, App `bao-gia`, màn khách đều đi `taoDon` tinhThu): sau lần tính cuối
+  (sau tính lại phí Ahamove), `vouchers_xet = [{ ma, dung_duoc, ly_do }]` cho mọi dòng ví `available` của SĐT (bỏ dòng `xetVoucherConDung` từ chối — ví
+  không hiện): voucher đang chọn → kết quả thật (giảm > 0 / lỗi của nó); voucher chưa chọn → `xetMotVoucher` với số đã nhận + số voucher % hiện có
+  (lý do "đủ N", "một voucher %"…), qua thì tính thử `tinhUuDai` với danh sách đang nhận + voucher đó (hàm thuần, không đọc DB thêm) → 0đ là
+  `VOUCHER_KHONG_GIAM` / `VOUCHER_HET_MON`. `uuDai.tinhVoucher` trả thêm `co_so[]` để tách hai mã 0đ.
+- **Máy chủ chốt chặn** (một phép 0đ thay vòng Q24 `orders.js:905-917`, đặt SAU tính lại GIAO-MA-1): voucher 0đ không bao giờ bị tiêu. POST quầy / tạo
+  phiên → 400 `{ error: "Voucher <MÃ>: <lý do>", code, ma }` (như mọi lỗi voucher); tinh-thu / báo giá MỀM (`voucher_loi`); ô mã cũ MỀM (`ma_loi`);
+  **chốt phiên** (khách có thể đã chuyển tiền) → mọi voucher lỗi (kể cả 0đ) MỀM: bỏ khỏi đơn, không tiêu, đơn vẫn ghi nếu tổng khớp (bỏ voucher 0đ không đổi
+  tổng; voucher còn tiền mà lỗi thì tổng lệch → phép đối chiếu tiền sẵn có chặn như hôm nay).
+- **Quầy** `ChipVoucher.jsx`: nhận `xet` (từ `mayChu.vouchers_xet` của tinh-thu sẵn có — không gọi thêm); chip chưa chọn mà `dung_duoc === false` →
+  mờ + `disabled` + lý do nhỏ ngay dưới; `BanHangMoi.jsx` `latVoucher` chặn luôn (không lật voucher mờ — chặn ở hàm, không chỉ ở nút). Giỏ đổi → tinh-thu
+  chạy lại → xét lại.
+- **Màn khách** (đường song song, `manKhach.js`): `dungLai` giữ `S.xet` từ `vouchers_xet`; `lat` từ chối chọn voucher `dung_duoc === false` (409, code của
+  điều kiện, câu lý do) ở cả nhân viên chạm lẫn khách chạm; `ly_do` trả cho màn khách có thêm lý do của voucher mờ (màn khách client ngoài Phạm vi — đã
+  hiện `ly_do` dưới thẻ, lớp `mk-vc-loi`).
+- **App**: `POST /gio/bao-gia` trả thêm `vouchers_xet[] { ma, dung_duoc, ly_do }`; bỏ lọc `so_tien > 0` (`donApp.js:283`) vì voucher 0đ không còn trong
+  `vouchers`. Hợp đồng: số kế tiếp (TẠM, chat đánh lại lúc gộp) + nhật ký + `VOUCHER_KHONG_GIAM`; thư App KH `viec/VOUCHER-3/THU_APPKH.md`.
+- **Q4 (5):** phương án A §6 — chữ ký dòng theo thứ tự XỬ LÝ. **Q2:** giữ quyền — không sửa code.
+- **Bài thử:** máy chọn — thêm mục `[V3]` vào `thu_VOUCHER2.js` (dùng lại khung); I20 bộ tay vào `thu_gia_lap.js`.
+
+**Ca thêm cho phần đổi** (ánh xạ phiếu "K5 … ca phải KHÔNG mờ cho từng loại; đột biến bỏ lý do 0đ · chip mờ mà vẫn chọn được"):
+- V3-X1 tinh-thu có `vouchers_xet` cho MỌI voucher ví (đã chọn + chưa chọn) với `dung_duoc` / `ly_do` đúng từng điều kiện: ship ở đơn tại quán · chưa đủ
+  tối thiểu · % thứ hai · % lúc Flash · đủ N · nhóm không có món · 0đ (ship phí 0, % làm tròn 0, cả đơn hết tiền) — so ĐÚNG câu.
+- V3-X2 K5 "phải KHÔNG mờ": mỗi loại hợp lệ (tiền cả đơn · % cả đơn · theo món · nhóm có món · ship đơn giao · voucher đang chọn) → `dung_duoc: true`.
+- V3-X3 App `bao-gia` có `vouchers_xet` cùng giá trị quầy (cùng hàm).
+- V3-X4 màn khách: chạm voucher mờ → 409 + lý do, `chon` không đổi; voucher dùng được vẫn chạm được.
+- V3-X5 quầy (khung màn hình thật): chip mờ `disabled` + lý do dưới; bấm (gọi `onLat`) không thêm vào chọn; chip dùng được bấm được.
+- V3-X6 chốt phiên có voucher thành 0đ → đơn ghi, voucher còn `available`, lượt 0.
+- Đột biến thêm: `BV-V3-LY-DO-0D` (bỏ lý do 0đ trong xét) · `VS-V3-CHIP-MO-VAN-CHON` (chip mờ mà vẫn gọi lật) · `BV-V3-MAN-KHACH-CHAN` ·
+  `VS-V3-XET-KHONG-DEM` (xét voucher chưa chọn không tính số đã nhận).
+
+**Phát hiện (ngoài Phạm vi):** bản mẫu `ban_mau_pos/` còn vẽ "chọn rồi viền đỏ" — cần chủ quán cập nhật bản vẽ theo luật mới; client màn khách
+(`client/src/pages/ManKhach*`) chưa vẽ mờ (máy chủ đã chặn chạm).
+**Hạn:** cổng ĐẠT trước 18:00 11.12; không kịp phần App thì gộp quầy + máy chủ trước, báo chat.

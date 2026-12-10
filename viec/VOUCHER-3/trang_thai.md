@@ -30,3 +30,12 @@ Xem `ke_hoach.md` §9 — bốn câu (Q1–Q4), mỗi câu có đề xuất củ
   ĐÃ THÊM; chốt phiên báo 400 sau khi khách đã chuyển tiền — đổi thành MỀM, đưa vào Q1.
 
 ## Dừng (08.12) — chờ chủ quán duyệt kế hoạch + trả lời Q1–Q4 (`ke_hoach.md` §9)
+
+## Phiên 10.12 (tiep) — bước 1
+- Hook mở phiên kéo `89b96f8 → 6b8c04c`. Nhánh `viec/VOUCHER-3`, cây sạch. HEAD `6b8c04c` · FETCH_HEAD `6b8c04c` — bằng nhau.
+  ```
+  6b8c04c PHIEU: VOUCHER-3 — chủ quán trả lời bổ sung 10.12 16:26
+  89b96f8 VOUCHER-3: ke hoach sau soat (chu ky dong, 0d o chot phien MEM, so hop dong ke tiep) - DUNG cho duyet
+  df9ff9d VOUCHER-3: ke hoach + trang thai buoc 1-3 (cho soat ke hoach, cho chu quan duyet)
+  ```
+- Chủ quán trả lời (phiếu cuối): Q2, Q4 đồng ý; Q1 + Q3 đổi (mờ, không cho chọn, lý do ngay dưới). Kế hoạch sửa ở `ke_hoach.md` §10, làm luôn.
