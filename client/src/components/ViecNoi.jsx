@@ -89,7 +89,9 @@ export function DaiViec({ viec }) {
       )}
       {viec.deBiet.map((d) => (
         <div key={d.id} className="dai-viec-biet">
-          <Info size={16} /> {d.nguoi_xu_ly} đã duyệt in lại gift card ••••{d.ma_cuoi}{d.lan_in ? ` (lần ${d.lan_in})` : ''} lúc {gio(d.xu_ly_luc)}
+          <Info size={16} /> {d.loai === 'huy_hoan_ngoai_may'
+            ? `${d.nguoi_xu_ly} đã duyệt huỷ đơn ${d.ma_cuoi} — hoàn ${CACH_HOAN[d.cach_hoan] || ''} ${Number(d.so_tien || 0).toLocaleString('vi-VN')}đ lúc ${gio(d.xu_ly_luc)}`
+            : `${d.nguoi_xu_ly} đã duyệt in lại gift card ••••${d.ma_cuoi}${d.lan_in ? ` (lần ${d.lan_in})` : ''} lúc ${gio(d.xu_ly_luc)}`}
           <button type="button" aria-label="Ẩn" onClick={() => viec.anDeBiet(d.id)}><X size={14} /></button>
         </div>
       ))}

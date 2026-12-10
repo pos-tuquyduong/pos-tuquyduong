@@ -1804,6 +1804,13 @@ function docLyDoHuy(body) {
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
 async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
+  // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
+  if (user.role !== "owner") {
+    const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [user.role]);
+    if (!q?.allowed) {
+      return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
+    }
+  }
   const lyDo = docLyDoHuy(body);
   let order, huyGiao, hoan;
   order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
@@ -2101,5 +2108,5 @@ module.exports.taoDon = taoDon;   // P3: chốt phiên thanh toán (utils/giuCho
 module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
 module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
-module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;
-module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
+module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
+module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi

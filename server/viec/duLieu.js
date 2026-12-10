@@ -132,8 +132,9 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
   if (!order) return loi(404, 'KHONG_THAY', 'Không thấy đơn');
   const cd = (await docCaiDat(tx))[HUY];
   const k = order.status === 'completed' ? gh.cachHuyDon(order, await tx.queryOne('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [order.id]), user, cd) : null;
-  if (k?.cach !== 'hoan_ngoai_may') return loi(409, 'KHONG_HOAN_NGOAI_MAY', 'Đơn này không xin huỷ "đã hoàn tiền ngoài máy" được — đóng hộp, mở lại Huỷ đơn');
-  if (k.duoc) return loi(409, 'TU_HUY_DUOC', 'Bạn tự huỷ được đơn này — bấm "Huỷ — đã hoàn tiền ngoài máy"');
+  // lỗi kèm cach_huy hiện tại (cùng thân lỗi route huỷ) → hộp Huỷ đơn tự sang nhánh đúng, chữ đã gõ giữ nguyên
+  if (k?.cach !== 'hoan_ngoai_may') return { loi: [409, 'KHONG_HOAN_NGOAI_MAY', 'Đơn này không còn xin huỷ "đã hoàn tiền ngoài máy" — làm theo hộp', { cach_huy: k }] };
+  if (k.duoc) return { loi: [409, 'TU_HUY_DUOC', 'Bạn tự huỷ được đơn này — bấm "Huỷ — đã hoàn tiền ngoài máy"', { cach_huy: k }] };
   const lyDo = body?.ly_do_ma != null ? docLyDoHuy(body) : null;
   if (!lyDo) return loi(400, 'LY_DO_BAT_BUOC', 'Chọn lý do huỷ (chọn "Khác" thì ghi thêm)');
   if (!gh.CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
@@ -151,7 +152,7 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
  *  Hàm huỷ kiểm lại cachHuyDon LÚC DUYỆT; đơn đã đổi → { loi, het_hieu_luc } (nơi gọi rollback rồi ghiHetHieuLuc). */
 async function duyetHuy(tx, ai, y) {
   const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, now: ai.luc,
-    body: { ...thanHuy(y), ghi_them: [y.ly_do, `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // lý do đơn: "<lý do> · xin: <người xin>"
+    body: { ...thanHuy(y), ghi_them: [String(y.ly_do || '').slice(0, 240), `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // 240: docLyDoHuy cắt 300 — giữ dấu người xin   // lý do đơn: "<lý do> · xin: <người xin>"
   if (kq.loi) {
     const { status, body } = kq.loi;
     if (status === 404 || DON_DA_DOI.includes(body?.code)) return { ...loi(409, 'HET_HIEU_LUC', `Đơn đã đổi — không huỷ được: ${body?.error}`), het_hieu_luc: body?.error || 'đơn đã đổi' };
@@ -237,12 +238,16 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
     AND het_han > ? AND nguoi_xin <> ? ORDER BY id`, [...loaiDuyet, luc, nguoi]) : [];
   const cho = dsCho.map((r) => Number(r.id));
   const phieu = (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc })).filter((p) => p.duoc_duyet).map((p) => Number(p.id));
-  const deBiet = vaiTro === 'owner' && cd.in_gift.de_biet === 1
-    ? await csdl.query(`SELECT id, ma_cuoi, nguoi_xu_ly, xu_ly_luc, lan_in FROM pos_yeu_cau WHERE loai = 'in_gift' AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang'
-      AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`, [nguoi, luc.slice(0, 10) + 'T00:00:00'])
+  // "để biết" theo TỪNG loại bật ô đó (HUY-LIEN-2 B6: quản lý duyệt huỷ — tiền đã ra két / tài khoản quán — chủ quán vẫn được báo, kèm số ở sổ hoàn)
+  const loaiBiet = vaiTro === 'owner' ? ['in_gift', HUY].filter((l) => cd[l].de_biet === 1) : [];
+  const deBiet = loaiBiet.length
+    ? await csdl.query(`SELECT id, loai, ma_cuoi, nguoi_xu_ly, xu_ly_luc, lan_in, cach_hoan,
+        (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE pos_yeu_cau.loai = '${HUY}' AND h.order_id = pos_yeu_cau.doi_tuong_id) AS so_tien
+      FROM pos_yeu_cau WHERE loai IN (${loaiBiet.map(() => '?').join(',')}) AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang'
+      AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`, [...loaiBiet, nguoi, luc.slice(0, 10) + 'T00:00:00'])
     : [];
   return { so: cho.length + phieu.length, cho_ids: cho, cho_loai: Object.fromEntries(dsCho.map((r) => [Number(r.id), r.loai])), phieu_ids: phieu,
-    de_biet: deBiet.map((d) => ({ ...d, id: Number(d.id) })), ket_qua: ketQua, am, im };
+    de_biet: deBiet.map((d) => ({ ...d, id: Number(d.id), so_tien: d.so_tien == null ? null : Number(d.so_tien) })), ket_qua: ketQua, am, im };
 }
 
 /** Sổ in: theo thẻ (`theId`), theo khách (`sdt`) hoặc theo kỳ [tu, den] (YYYY-MM-DD). Không mã đầy đủ. */

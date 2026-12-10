@@ -31,7 +31,7 @@ router.use(authenticate, (req, res, next) => {
   return next();
 });
 
-const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
+const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1], ...(l[3] || {}) });   // l[3]: trường thêm (vd cach_huy của lỗi xin huỷ)
 const ngay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const idCua = (req) => (Number.isInteger(Number(req.params.id)) && Number(req.params.id) > 0 ? Number(req.params.id) : 0);
 const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, user: req.user, luc });

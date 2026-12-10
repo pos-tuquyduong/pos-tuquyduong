@@ -86,7 +86,7 @@ export default function CaiDatViec({ laChu }) {
               </select>
             </label>
             <div>Âm thanh {oTieng(l.am)}</div>
-            {ma === 'in_gift' && (
+            {['in_gift', 'huy_hoan_ngoai_may'].includes(ma) && (   // loại có thẻ "để biết" ở dải báo (viec/duLieu tomTat)
               <label><input type="checkbox" disabled={!laChu} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
                 {' '}Quản lý duyệt xong thì chủ quán vẫn nhận thông báo để biết</label>
             )}
