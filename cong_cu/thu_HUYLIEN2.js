@@ -613,15 +613,18 @@ async function main() {
         && /Hết hiệu lựchuỷ đơn ORD-70 · nv1 xin · chu 09:00 10\/12 · Tài xế đã lấy hàng/.test(x.chu) && !/gift card/.test(x.chu), x.chu.slice(0, 400));
       await h.bam(/^\s*Duyệt$/);
       const hoi = tim(h.xem().cay, (e) => typeof e.type === 'function' && e.type.name === 'HoiXacNhan')[0];
+      let nem = '';
       if (hoi) {
-        const o = await lam2(hoi.props, hoi.type);
-        await o.go('4826');
-        const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
-        await form?.props.onSubmit({ preventDefault() {} });
-        await new Promise((r) => setImmediate(r));
+        try {   // bản cũ ném ở đây (tiêu đề đọc ten_loai) — ghi thành ca đỏ, không để bài sập trước mục E máy chủ (K3)
+          const o = await lam2(hoi.props, hoi.type);
+          await o.go('4826');
+          const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
+          await form?.props.onSubmit({ preventDefault() {} });
+          await new Promise((r) => setImmediate(r));
+        } catch (e) { nem = e.message; }
       }
       k('E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"', !!hoi && J(T2.goi.find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin":"4826"}]'
-        && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)}`);
+        && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)} ${nem}`);
     }
   }
   // E9h ViecNoi.jsx THẬT: yêu cầu mới loại huỷ → kêu tiếng của LOẠI đó (cho_loai); kết quả của người xin vào dải báo, bấm ✕ ẩn (nhớ theo máy)
