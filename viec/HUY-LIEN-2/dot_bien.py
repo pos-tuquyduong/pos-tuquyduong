@@ -22,7 +22,7 @@ BAI = 'thu_HUYLIEN2.js'
 # B6 (gửi chủ quán duyệt huỷ — mục Việc)
 VD, VR, VT = 'server/viec/duLieu.js', 'server/viec/duong.js', 'server/viec/tinh.js'
 XN, NC6, NC67 = 'server/utils/xacNhanDuyet.js', 'server/nang_cap/076_yeu_cau_huy.js', 'server/nang_cap/067_viec_duyet.js'
-VN, HD = 'client/src/components/ViecNoi.jsx', 'client/src/pages/Viec/HopDuyet.jsx'
+VN, HD, CDV = 'client/src/components/ViecNoi.jsx', 'client/src/pages/Viec/HopDuyet.jsx', 'client/src/pages/Viec/CaiDatViec.jsx'
 
 KIEM_QUYEN = "  if (!viecTinh.duocDuyet(user?.role, cd)) return loi(403, 'PERMISSION_DENIED', 'Chỉ chủ quán xác nhận \"đã hoàn tiền ngoài máy\" — nhân viên bấm \"Gửi chủ quán duyệt\"');\n"
 KIEM_PIN = "  const sai = await xacNhanNguoiDuyet(user, body);\n  return sai ? loi(sai[0], sai[1], sai[2]) : null;\n"
@@ -119,6 +119,20 @@ DOT_BIEN = [
   ('BV-DAI-KET-QUA', [(VN, "if (!viec.moi && !viec.deBiet.length && !viec.ketQua?.length) return null;", "if (!viec.moi && !viec.deBiet.length) return null;", 1)], r'✗ E9i'),
   ('BV-HOP-DUYET-THE-HUY', [(HD, "{y.loai === HUY ? <>", "{false ? <>", 1)], r'✗ E9f'),
   ('VS-HOP-DUYET-SO-HOAN', [(HD, "tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))", "tien(r.hoan?.tien_mat || 0)", 1)], r'✗ E9g'),
+  # ── soát vòng 1 ──
+  ('BV-DUYET-QUYEN-HUY', [(O, "  if (user.role !== \"owner\") {\n    const q = await tx.queryOne(\"SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'\"", "  if (false) {\n    const q = await tx.queryOne(\"SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'\"", 1)], r'✗ E5e'),
+  ('BV-XIN-CACH-HUY-LOI', [(VD, "làm theo hộp', { cach_huy: k }] };", "làm theo hộp'] };", 1)], r'✗ E7d'),
+  ('BV-TRA-LOI-THEM', [(VR, "code: l[1], ...(l[3] || {}) });", "code: l[1] });", 1)], r'✗ E7d'),
+  ('BV-DE-BIET-HUY', [(VD, "['in_gift', HUY].filter((l) => cd[l].de_biet === 1)", "['in_gift'].filter((l) => cd[l].de_biet === 1)", 1)], r'✗ E9l'),
+  ('VS-DE-BIET-BO-CAI-DAT', [(VD, "['in_gift', HUY].filter((l) => cd[l].de_biet === 1)", "['in_gift', HUY]", 1)], r'✗ E9l'),
+  ('BV-DAI-BIET-HUY', [(VN, "{d.loai === 'huy_hoan_ngoai_may'", "{false", 1)], r'✗ E9j'),
+  ('BV-CAI-DAT-BIET-HUY', [(CDV, "{['in_gift', 'huy_hoan_ngoai_may'].includes(ma) && (", "{ma === 'in_gift' && (", 1)], r'✗ E9k'),
+  ('VS-HET-HIEU-LUC-BO-404', [(VD, "if (status === 404 || DON_DA_DOI.includes(body?.code))", "if (DON_DA_DOI.includes(body?.code))", 1)], r'✗ E4 đơn đã bị xoá'),
+  ('VS-DON-DOI-BO-DANG-GIAO', [(VD, "const DON_DA_DOI = ['DANG_GIAO_KHONG_HUY', ", "const DON_DA_DOI = [", 1)], r'✗ E4 tài xế'),
+  ('VS-DON-DOI-BO-HUY-CHUYEN', [(VD, "'HUY_CHUYEN_TRUOC', 'CHON_DO_DA_PHA'", "'CHON_DO_DA_PHA'", 1)], r'✗ E4 chuyến đã gọi xe'),
+  ('VS-DON-DOI-BO-CHON-DO', [(VD, "'CHON_DO_DA_PHA', 'DON_KHONG_HUY_DUOC'", "'DON_KHONG_HUY_DUOC'", 1)], r'✗ E4 đơn vừa sang đang pha'),
+  ('VS-DON-DOI-BO-DA-HUY', [(VD, "'DON_KHONG_HUY_DUOC', 'KHONG_HOAN_NGOAI_MAY'", "'KHONG_HOAN_NGOAI_MAY'", 1)], r'✗ E4 đơn đã huỷ'),
+  ('VS-DON-DOI-BO-KHONG-HOAN', [(VD, "'DON_KHONG_HUY_DUOC', 'KHONG_HOAN_NGOAI_MAY'];", "'DON_KHONG_HUY_DUOC'];", 1)], r'✗ E4 đơn đã gắn tài khoản'),
 ]
 
 
