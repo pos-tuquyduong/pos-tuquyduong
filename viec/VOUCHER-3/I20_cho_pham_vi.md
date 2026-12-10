@@ -23,7 +23,8 @@ Bài thử đã có:
         SUM(CASE WHEN g.so_tien_giam < 0 OR g.so_tien_giam <> ROUND(g.so_tien_giam) THEN 1 ELSE 0 END) AS n_sai,
         SUM(CASE WHEN UPPER(g.code) = UPPER(COALESCE(o.discount_code, '')) THEN 1 ELSE 0 END) AS o_ma
       FROM pos_orders o LEFT JOIN pos_voucher_grants g ON g.used_order_id = o.id LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
-      WHERE o.status <> 'cancelled' GROUP BY o.id`);
+      WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY o.id`);   // soát vòng 2: duyệt hoàn (refunds.js đổi 'refunded' + traLuotMa) gỡ used_order_id
+                                                                          // của voucher (tienDaTra.js) mà giữ giam_ship → xét đơn 'refunded' là báo lệch oan
     return ds.flatMap((r) => {
       if (!so(r.n)) return so(r.giam_ship) > 0 ? [`đơn ${r.code}: giảm phí giao ${tien(r.giam_ship)} không có voucher ship`] : [];
       if (so(r.n_null)) return [];
@@ -62,4 +63,7 @@ Bài thử đã có:
 - `BV-V3-I20-SHIP` (bỏ vế so voucher ship) → `✗ I20 voucher ship` (bài `thu_gia_lap.js`).
 - `BV-V3-I20-MON` (bỏ vế không mã chung) → `✗ I20 không mã chung: tổng giảm 30.001`.
 - `VS-V3-I20-NOI-BANG` (không mã chung so `≥` thay vì BẰNG) → `✗ I20 không mã chung: tổng giảm 29.999` / `30.001`.
+- `VS-V3-I20-HOAN` (`NOT IN ('cancelled', 'refunded')` → `<> 'cancelled'`) → ca MỚI cần thêm vào `cong_cu/thu_gia_lap.js` (cùng chỗ 9 ca I20,
+  dữ liệu tay): đơn giao 'refunded' còn `giam_ship` 8.000 mà voucher ship đã gỡ `used_order_id = NULL` → I20 KHÔNG báo (soát vòng 2 — dữ liệu tay
+  hiện chỉ có đơn 'cancelled'). Ca này phải đỏ trên bản I20 cũ (`<> 'cancelled'`).
 - `dot_bien.py` hôm nay chỉ chạy `thu_VOUCHER2.js` — thêm đường chạy `thu_gia_lap.js` (khuôn `viec/HOC-2b/dot_bien.py`).
