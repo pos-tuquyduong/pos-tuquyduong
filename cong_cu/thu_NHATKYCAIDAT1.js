@@ -90,17 +90,62 @@ const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 
   'routes/gift-card.js PUT /menh-gia/:id': 'menh_gia', 'routes/rewards.js PUT /mau/:id': 'mau_voucher', 'routes/users.js PUT /permissions/:role': 'quyen',
   'routes/products.js PUT /batch/prices': 'gia_loat', 'kho/duong.js PUT /mon/:id': 'mon' };
 // hàm phụ đứng thay thân route (câu route chỉ có tên hàm) → thân hàm phải gọi nk.ghi
-const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', /const luuMenhGia = async[\s\S]{0,900}?nk\.ghi\(req, nkMenhGia\(/],
-  luuMon: ['kho/duong.js', /const luuMon = \(taoMoi\) =>[\s\S]{0,600}?nk\.ghi\(req, mon\.nkMon\(/] };
+const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', 'const luuMenhGia = '], luuMon: ['kho/duong.js', 'const luuMon = '] };
+// Thân hàm phụ = từ dòng khai báo tới ngoặc nhọn đóng cân bằng của khối { … } đầu tiên (không cửa sổ ký tự — K3); không thấy → '' (T1b đỏ).
+const thanHam = (tep, khai) => {
+  const src = boChuThich(doc(...tep.split('/')));
+  const i = src.indexOf(khai), mo = i < 0 ? -1 : src.indexOf('{', i);
+  const het = mo < 0 ? -1 : dongNgoac(src, mo);
+  return het < 0 ? '' : src.slice(i, het + 1);
+};
 // Dấu = LỜI GỌI ghi nhật ký (không tính chỗ chỉ ĐỊNH NGHĨA bộ chụp — K3: định nghĩa còn mà lời gọi mất vẫn phải đỏ): nk.ghi( · nk.boc( · ghiNk(
 // · bộ chụp truyền làm đối số cuối cho ghiKho / ghiVaTra (`}, { cua: '…` · `), NK_…))` — `ghiNk(req, NK_…))` chỉ đếm một lần · `() => nkBang(null)))` — câu route cắt ở ngoặc đóng, không kèm `;`).
 const DAU_NK = /\bnk\.(ghi|boc)\(|\bghiNk\(|\}, \{ cua: '|\), NK_[A-Z_]+\)\)|, \(\) => nkBang\(null\)\)\)/;
-// chú thích: khối /* */ chỉ khi đứng đầu dòng (chuỗi 'image/*' không mở chú thích), // chỉ sau khoảng trắng / đầu dòng (không cắt 'http://')
-const boChuThich = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+// Làm sạch mã bằng MỘT bộ đọc (không dò chuỗi): bỏ MỌI chú thích /* */ và // (ở đâu cũng vậy — K3: dấu trong chú thích giữa dòng không tính);
+// `chuoi` = true thì xoá luôn NỘI DUNG chuỗi '…' "…" và phần chữ của template (giữ dấu nháy, giữ mã trong ${…}) — dấu nhật ký nằm trong chuỗi không
+// tính. Biểu thức chính quy /…/ giữ nguyên. Độ dài giữ nguyên (thay bằng khoảng trắng) để vị trí không lệch.
+const TRUOC_RE = new Set('(,=:[!&|?{};+-*%<>~^'.split(''));
+const laRe = (src, i) => {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(src[j])) j--;
+  return j < 0 || TRUOC_RE.has(src[j]) || /\breturn$/.test(src.slice(Math.max(0, j - 5), j + 1));
+};
+function lamSach(src, chuoi = false) {
+  const ra = src.split('');
+  const xoa = (a, b) => { for (let k = a; k < b; k++) if (ra[k] !== '\n') ra[k] = ' '; };
+  const quaCode = (i, dungNgoac) => {   // đọc mã từ i; dungNgoac: dừng ở '}' cân bằng (thân ${…}) → trả vị trí '}'
+    let sau = 0;
+    for (; i < src.length; i++) {
+      const c = src[i], d = src[i + 1];
+      if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2); const het = e < 0 ? src.length : e + 2; xoa(i, het); i = het - 1; continue; }
+      if (c === '/' && d === '/') { let e = src.indexOf('\n', i); if (e < 0) e = src.length; xoa(i, e); i = e - 1; continue; }
+      if (c === "'" || c === '"') { let j = i + 1; for (; j < src.length && src[j] !== c && src[j] !== '\n'; j++) if (src[j] === '\\') j++; if (chuoi) xoa(i + 1, j); i = j; continue; }
+      if (c === '`') { i = quaTemplate(i); continue; }
+      if (c === '/' && laRe(src, i)) {
+        let lop = false, j = i + 1;
+        for (; j < src.length && (src[j] !== '/' || lop) && src[j] !== '\n'; j++) { if (src[j] === '\\') j++; else if (src[j] === '[') lop = true; else if (src[j] === ']') lop = false; }
+        i = j; continue;
+      }
+      if (dungNgoac) { if (c === '{') sau++; else if (c === '}' && sau-- === 0) return i; }
+    }
+    return i;
+  };
+  const quaTemplate = (i) => {
+    let j = i + 1, dau = j;
+    for (; j < src.length && src[j] !== '`'; j++) {
+      if (src[j] === '\\') { j++; continue; }
+      if (src[j] === '$' && src[j + 1] === '{') { if (chuoi) xoa(dau, j); j = quaCode(j + 2, true); dau = j + 1; }
+    }
+    if (chuoi) xoa(dau, j);
+    return j;
+  };
+  quaCode(0, false);
+  return ra.join('');
+}
+const boChuThich = (s) => lamSach(s, false);
 
 // Cắt câu route ở NGOẶC ĐÓNG cân bằng của router.xxx( … ) — không nuốt hàm phụ định nghĩa giữa hai route (K3: dấu của hàm khác không tính).
 // Bỏ qua ngoặc trong chuỗi '…' "…", template `…${…}…` và biểu thức chính quy /…/. Không cân bằng → -1 (T1k đỏ, không lùi về cách cắt cũ).
-const TRUOC_RE = new Set('(,=:[!&|?{};+-*%<>~^'.split(''));
 function dongNgoac(src, i0) {
   const mo = '([{', dong = ')]}';
   let sau = 0;
@@ -115,9 +160,7 @@ function dongNgoac(src, i0) {
       continue;
     }
     if (c === '/') {
-      let j = i - 1;
-      while (j >= 0 && /\s/.test(src[j])) j--;
-      if (j < 0 || TRUOC_RE.has(src[j]) || /\breturn$/.test(src.slice(Math.max(0, j - 5), j + 1))) {
+      if (laRe(src, i)) {
         let lop = false;
         for (i++; i < src.length && (src[i] !== '/' || lop) && src[i] !== '\n'; i++) {
           if (src[i] === '\\') i++; else if (src[i] === '[') lop = true; else if (src[i] === ']') lop = false;
@@ -143,12 +186,46 @@ function quetNguon(nguon) {
 const quetCua = (tep) => quetNguon(doc(...tep.split('/')));
 // Số LỜI GỌI ghi nhật ký của từng cửa nhiều nhánh (mỗi nhánh ghi một lời gọi — gỡ một nhánh phải đỏ, K4). Cửa không có ở đây = đúng 1.
 const SO_DAU = { 'routes/packages.js DELETE /:id': 2 };
-const demDau = (cau) => (cau.match(new RegExp(DAU_NK.source, 'g')) || []).length;
+const demDau = (cau) => (lamSach(cau, true).match(new RegExp(DAU_NK.source, 'g')) || []).length;
+// Cột mà các bộ chụp (nk.chupDong) đọc: mỗi SELECT (cả UNION ALL) → các mục ở độ sâu ngoặc 0 trước FROM; tên = bí danh AS hoặc tên cột cuối.
+// Bỏ _id / _ten, mục ${…} (danh sách cột viết thành hằng — T15 đọc riêng), '*', và chữ trong chú thích.
+function cotChup(nguon) {
+  const src = boChuThich(nguon), ra = [];
+  for (const m of src.matchAll(/\bchupDong\(/g)) {
+    const het = dongNgoac(src, m.index + m[0].length - 1);
+    const cau = het < 0 ? '' : src.slice(m.index, het);
+    for (const mm of cau.matchAll(/\bSELECT\b/gi)) {
+      if (/\(\s*$/.test(cau.slice(0, mm.index)) && !/chupDong\(\s*\w+,\s*[`'"]\s*$/.test(cau.slice(0, mm.index))) continue;   // SELECT con trong ( … ): không phải mục chụp
+      let sau = 0, dau = mm.index + mm[0].length, i = dau;
+      const muc = [];
+      for (; i < cau.length; i++) {
+        const c = cau[i];
+        if (c === '(') sau++;
+        else if (c === ')') { if (--sau < 0) break; }
+        else if (sau === 0 && c === ',') { muc.push(cau.slice(dau, i)); dau = i + 1; }
+        else if (sau === 0 && /^FROM\b/i.test(cau.slice(i, i + 5)) && /\s/.test(cau[i - 1])) break;
+      }
+      muc.push(cau.slice(dau, i));
+      const viTri = muc.some((x) => /\bAS\s+_id\s*$/i.test(x.trim())) ? 0 : 2;   // nhánh UNION ALL: cột theo VỊ TRÍ — hai mục đầu là _id, _ten
+      for (let x of muc.slice(viTri)) {
+        x = x.trim();
+        if (!x || x.includes('${') || x === '*' || x === '?') continue;
+        const as = x.match(/\bAS\s+(\w+)$/i);
+        const t = as ? as[1] : (x.match(/(?:^|\.)(\w+)$/) || [])[1];
+        if (t && !t.startsWith('_') && !/^\d/.test(t) && !ra.includes(t)) ra.push(t);
+      }
+    }
+  }
+  return ra;
+}
+// Câu ghi SQL viết thẳng trong câu route của cửa GHI phải đi qua tx (giao dịch có nhật ký) — `run(…)` / `x.run(…)` / `require(…).run(…)` khác tx → lọt
+// nhật ký (K4). GIỚI HẠN: chỉ câu SQL viết thẳng là chuỗi; câu SQL trong biến / hàm phụ không theo (xem đầu bài).
+const ghiNgoaiTx = (cau) => [...cau.matchAll(/(\S{0,3})\b(run|query|queryOne)\(\s*[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE)\b/gi)].filter((m) => !/(^|[^\w])tx\.$/.test(m[1])).length;
 
 async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T1] TĨNH — mọi cửa ghi Cài đặt gọi hàm nhật ký (quét câu route, KHÔNG theo hàm phụ — xem đầu bài)');
-  const lac = [], thieu = [], khongCo = [], khongCat = [], lechSo = [];
+  const lac = [], thieu = [], khongCo = [], khongCat = [], lechSo = [], ngoaiTx = [];
   for (const [tep, { ghi = [], L = [] }] of Object.entries(CUA)) {
     const ds = quetCua(tep);
     for (const { ma, cau } of ds) {
@@ -156,9 +233,10 @@ async function main() {
       if (L.includes(ma)) continue;
       if (!ghi.includes(ma)) { lac.push(`${tep} ${ma}`); continue; }
       const phu = Object.keys(HAM_PHU).find((h) => new RegExp(`\\b${h}\\b`).test(cau));
-      const so = demDau(cau) + (phu && HAM_PHU[phu][1].test(boChuThich(doc(...HAM_PHU[phu][0].split('/')))) ? 1 : 0);
+      const so = demDau(cau) + (phu && demDau(thanHam(...HAM_PHU[phu])) === 1 ? 1 : 0);
       if (!so) thieu.push(`${tep} ${ma}`);
       else if (so !== (SO_DAU[`${tep} ${ma}`] ?? 1)) lechSo.push(`${tep} ${ma}: ${so}`);
+      if (ghiNgoaiTx(cau) + (phu ? ghiNgoaiTx(thanHam(...HAM_PHU[phu])) : 0)) ngoaiTx.push(`${tep} ${ma}`);
     }
     for (const ma of [...ghi, ...L]) if (!ds.some((d) => d.ma === ma)) khongCo.push(`${tep} ${ma}`);
   }
@@ -176,10 +254,14 @@ async function main() {
   const mau = quetNguon(`router.put('/a', async (req, res) => { const s = \`)\${f(')')}\`; const r = /[)(]\\)/; x(s, r, ')'); });
 const phu = () => nk.ghi(req, nkX, lam);
 router.put('/b', async (req, res) => nk.ghi(req, nkB, (tx) => tx.run('x')));
+router.put('/d', async (req, res) => trongGiaoDich(/* nk.ghi( */ (tx) => tx.run('nk.ghi(req'), "ghiNk(", \`\${x} nk.ghi(\`));
 router.post('/c', (req, res) => { if (a) {`);
-  k('T1l tự kiểm phép cắt: dấu trong hàm phụ GIỮA hai route không thuộc route trước · ngoặc trong chuỗi / template / regex không làm lệch · thiếu ngoặc đóng → null',
-    mau.length === 3 && demDau(mau[0].cau) === 0 && mau[0].cau.endsWith("')'); })") && demDau(mau[1].cau) === 1 && mau[1].cau.endsWith("tx.run('x')))")
-    && mau[2].cau === null, js(mau));
+  k('T1l tự kiểm phép cắt: dấu trong hàm phụ GIỮA hai route không thuộc route trước · ngoặc trong chuỗi / template / regex không làm lệch · dấu trong chú thích giữa dòng / chuỗi / template không tính · thiếu ngoặc đóng → null',
+    mau.length === 4 && demDau(mau[0].cau) === 0 && mau[0].cau.endsWith("')'); })") && demDau(mau[1].cau) === 1 && mau[1].cau.endsWith("tx.run('x')))")
+    && demDau(mau[2].cau) === 0 && mau[3].cau === null, js(mau));
+  k('T1n cửa GHI: câu SQL ghi viết thẳng trong câu route / hàm phụ đều qua tx (không run / require(…).run / q.run ngoài giao dịch)', ngoaiTx.length === 0
+    && ghiNgoaiTx("await run('UPDATE a SET b = 1')") === 1 && ghiNgoaiTx("require('../database').run(`INSERT INTO x`)") === 1 && ghiNgoaiTx("await tx.run('DELETE FROM x')") === 0
+    && ghiNgoaiTx("ctx.run('UPDATE a')") === 1, ngoaiTx.join(' · '));
   const kSai = Object.entries(CUA_K).filter(([cua, ma]) => {
     const [tep, ...r] = cua.split(' ');
     const c = quetCua(tep).find((d) => d.ma === r.join(' '));
@@ -280,6 +362,8 @@ router.post('/c', (req, res) => { if (a) {`);
     const kh = nk ? nk.khac({ x: { ten: 'X', cot: { a: '{"p":1,"q":2}', price: 5 } } }, { x: { ten: 'X', cot: { a: '{"q":2,"p":1}', price: 6 } } }, 'M') : [];
     k('T3d khac(): chỉ mục THẬT đổi (price 5 → 6), mục JSON đổi thứ tự không ra dòng', kh.length === 1 && kh[0].khoa === 'price' && kh[0].cu === '5' && kh[0].moi === '6' && kh[0].ten_muc === 'X · giá',
       js(kh));
+    const kt = nk ? nk.khac({ g: { ten: 'G', cot: { vao_tk: 100000, khach_tra: 90000 } } }, { g: { ten: 'G', cot: { vao_tk: 115000, khach_tra: 100000 } } }, 'M') : [];
+    k('T3e tiền nạp: vào tài khoản / khách trả → kiểu tien (màn định dạng 115.000)', kt.length === 2 && kt.every((x) => x.kieu === 'tien'), js(kt));
   });
 
   muc('[T4] bí mật (mật khẩu, PIN, khoá trạm in) — chỉ "đã đổi", KHÔNG giá trị / băm');
@@ -319,6 +403,12 @@ router.post('/c', (req, res) => { if (a) {`);
       [f, g, h].every((x) => x.status === 200) && js(ds2.map((x) => `${x.cua}:${x.khoa}:${x.cu}:${x.moi}:${x.kieu}`)) === js(['tram_in:ma_bam:null:đã xoá:bi_mat',
         'khoa_sao_luu:khoa_sao_luu_pos:null:đã đổi:bi_mat', 'khoa_sao_luu:khoa_sao_luu_pos:null:đã xoá:bi_mat'])
       && !chu2.includes(g.j.khoa || '§') && !/\$2[aby]\$/.test(chu2), `${moTa(f, g, h)} · ${chu2.slice(0, 260)}`);
+    const t4 = await maxId();
+    const z = await goi('PUT', '/settings', { settings: { zalo_access_token: 'zalo_tok_bi_mat_9137', email_smtp_pass: 'smtp_mk_bi_mat_4471' } });
+    const ds4 = await sauId(t4);
+    k('T4f khoá bí mật có sẵn trong Cài đặt (zalo_access_token, email_smtp_pass) → mỗi khoá MỘT dòng "đã đổi" kiểu bi_mat, KHÔNG giá trị', z.status === 200
+      && js(ds4.map((x) => `${x.khoa}:${x.cu}:${x.moi}:${x.kieu}`).sort()) === js(['email_smtp_pass:null:đã đổi:bi_mat', 'zalo_access_token:null:đã đổi:bi_mat'])
+      && !/zalo_tok_bi_mat_9137|smtp_mk_bi_mat_4471/.test(js(await dong())), `${moTa(z)} · ${js(ds4)}`);
   });
 
   muc('[T5] CÙNG giao dịch — câu ghi nhật ký hỏng → cả lượt huỷ, giá KHÔNG đổi');
@@ -357,8 +447,9 @@ router.post('/c', (req, res) => { if (a) {`);
     const truoc = await maxId();
     const r = await goi('PUT', '/settings', { settings: { flash_percent: '40', store_name: 'Quán thử NK' } });
     const ds = await sauId(truoc);
-    k('T7b PUT /settings 2 khoá đổi → 2 dòng, mỗi dòng đúng màn của khoá (Giờ vàng · Thông tin quán), cửa cai_dat', r.status === 200
-      && js(ds.map((x) => `${x.khoa}|${x.man}|${x.cua}|${x.cu}|${x.moi}`).sort()) === js(['flash_percent|Giờ vàng|cai_dat|50|40', `store_name|Thông tin quán|cai_dat|${ds.find((x) => x.khoa === 'store_name')?.cu}|Quán thử NK`].sort()),
+    k('T7b PUT /settings 2 khoá đổi → 2 dòng, mỗi dòng đúng màn của khoá (Giờ vàng · Thông tin quán), cửa cai_dat, mục đời thường (% giảm Giờ vàng · tên quán)', r.status === 200
+      && js(ds.map((x) => `${x.khoa}|${x.man}|${x.cua}|${x.cu}|${x.moi}|${x.ten_muc}`).sort()) === js(['flash_percent|Giờ vàng|cai_dat|50|40|% giảm Giờ vàng',
+        `store_name|Thông tin quán|cai_dat|${ds.find((x) => x.khoa === 'store_name')?.cu}|Quán thử NK|tên quán`].sort()),
     `${moTa(r)} · ${js(ds.map((x) => `${x.khoa}|${x.man}`))}`);
   });
 
@@ -390,6 +481,11 @@ router.post('/c', (req, res) => { if (a) {`);
     const ln = await goi('GET', '/nhat-ky-cai-dat?ai=ngay&tu=2026-03-10&den=2026-03-10', null, TK.chu);
     k('T8g lọc ngày 10/03 → đúng 2 dòng 00:00:00 và 23:59:59 (ngay trước / ngay sau mốc không lọt)', js((ln.j.data || []).map((d) => d.doi_tuong).sort()) === js(['cuoi', 'dau']), js(ln.j.data?.map((d) => d.doi_tuong)));
     await D.run("DELETE FROM pos_nhat_ky_cai_dat WHERE cua IN ('ngay')");
+    const tat = (await goi('GET', '/nhat-ky-cai-dat', null, TK.chu)).j.data || [];
+    const moc = tat[1]?.id;
+    const tr = await goi('GET', `/nhat-ky-cai-dat?truoc_id=${moc}`, null, TK.chu);
+    k('T8i "Xem thêm": truoc_id=<id dòng thứ 2> → chỉ dòng id NHỎ HƠN (không lặp dòng mốc), mới trước', moc > 0 && tr.j.data?.length > 0
+      && tr.j.data.every((d) => d.id < moc) && tr.j.data[0].id === tat[2]?.id, `${moc} · ${js(tr.j.data?.slice(0, 2).map((d) => d.id))}`);
     const kp = await goi('GET', `/nhat-ky-cai-dat/${dongGia?.id}/khoi-phuc`, null, TK.ql);
     k('T8h quản lý (có quyền xem) xin yêu cầu khôi phục → 403 CHI_CHU_QUAN', kp.status === 403 && kp.j.code === 'CHI_CHU_QUAN', moTa(kp));
   });
@@ -498,6 +594,9 @@ router.post('/c', (req, res) => { if (a) {`);
       && ((await D.queryOne("SELECT value FROM pos_settings WHERE key = 'gio_hd_thu2'"))?.value ?? null) === dangGio
       && (await D.queryOne('SELECT name FROM pos_products WHERE id = ?', [mon.id])).name === mon.name, `${moTa(...xin2)} | ${moTa(...gui2)}`);
     await D.run(`DELETE FROM pos_nhat_ky_cai_dat WHERE id IN (${ngoai.map(() => '?').join(', ')})`, ngoai.map(([id]) => id));
+    // T11h: giá trị cũ trả về đúng KIỂU của cửa — tên gói "2024" vẫn là chữ (cửa đòi tên là chuỗi), tiền là số
+    const yc = nk ? await Promise.all([{ khoa: 'ten', cu: '2024' }, { khoa: 'vao_tk', cu: '115000' }].map((x) => nk.yeuCauKhoiPhuc({ cua: 'goi_nap', doi_tuong: '1', ...x }, D))) : [];
+    k('T11h yêu cầu khôi phục gói nạp: tên "2024" → chữ "2024" · vào tài khoản "115000" → số 115000', yc[0]?.body?.ten === '2024' && yc[1]?.body?.vao_tk === 115000, js(yc));
   });
 
   muc('[T12] 8 cửa Khôi phục — yêu cầu máy chủ dựng đi qua CHÍNH cửa đó, giá trị về đúng "cũ", thêm một dòng');
@@ -553,6 +652,15 @@ router.post('/c', (req, res) => { if (a) {`);
     k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), màn Kho › Thiết lập',
       dv.status === 200 && ds.some((x) => x.doi_tuong === `mon:${mon.id}` && x.khoa === 'unit' && x.moi === 'hũ nk')
       && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Thiết lập' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.moi}`))}`);
+    // T13d: sắp lại thứ tự món một nhóm → mỗi món đổi chỗ có dòng sort_order (bộ chụp chỉ đọc món của nhóm đó — vòng sửa 1)
+    const nhom = (await D.queryOne('SELECT category FROM pos_products WHERE id = ?', [mon.id])).category;
+    const trongNhom = (await D.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0 ORDER BY sort_order, id', [nhom])).map((r) => Number(r.id));
+    const t5 = await maxId();
+    const tt = await goi('PUT', `/products/nhom/${encodeURIComponent(nhom)}/thu-tu-mon`, { id: [...trongNhom].reverse() });
+    const ds5 = await sauId(t5);
+    k('T13d sắp ngược thứ tự món một nhóm (≥ 2 món) → 200 + có dòng sort_order, mọi dòng là món của nhóm đó, cửa thu_tu_mon', trongNhom.length >= 2 && tt.status === 200
+      && ds5.length >= 1 && ds5.every((x) => x.cua === 'thu_tu_mon' && x.khoa === 'sort_order' && trongNhom.includes(Number(String(x.doi_tuong).split(':')[1]))),
+    `${moTa(tt)} · ${trongNhom.length} món · ${js(ds5.map((x) => `${x.doi_tuong}|${x.khoa}`))}`);
   });
 
   muc('[T14] màn quầy — chữ một dòng "Ai · lúc · Màn › Mục: cũ → mới" (hàm thuần dong.js)');
@@ -565,6 +673,32 @@ router.post('/c', (req, res) => { if (a) {`);
     k('T14b dòng bí mật: "(trống) → đã đổi"', b.endsWith('nv · mật khẩu: (trống) → đã đổi'), b);
     const app = fs.existsSync(path.join(SRC, 'App.jsx')) ? fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8') : '';
     k('T14c route /nhat-ky-cai-dat gác đúng quyền máy chủ (CanQuyen xem_nhat_ky_cai_dat)', /path="nhat-ky-cai-dat" element=\{<CanQuyen quyen="xem_nhat_ky_cai_dat">/.test(app));
+  });
+
+  muc('[T15] tên đời thường PHỦ MỌI CỘT bộ chụp đọc (theo đối tượng: dò mọi chupDong + danh sách cột viết thành hằng + mọi dòng sinh ra trong bài)');
+  await chay('T15', async () => {
+    const ten = nk?.TEN_COT || {};
+    const tep = [];
+    const di = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) { if (f !== 'node_modules') di(p); } else if (p.endsWith('.js')) tep.push(p); } };
+    di(MAY_CHU);
+    const cot = new Set();
+    for (const p of tep) for (const c of cotChup(fs.readFileSync(p, 'utf8'))) cot.add(c);
+    // cột viết thành hằng rồi nối vào câu (${…}) + pos_nhom_mon (SELECT *)
+    for (const [f, re] of [['routes/chuong-trinh.js', /const CAC_COT = \[([^\]]*)\]/], ['routes/rewards.js', /const COT_MAU = \[([^\]]*)\]/],
+      ['utils/thongTinMon.js', /const COT_THONG_TIN = \[([^\]]*)\]/], ['kho/duong.js', /for \(const \[duong, bang, cot\] of (\[[\s\S]*?\]\]\]\))/]]) {
+      const m = doc(...f.split('/')).match(re);
+      if (!m) { cot.add(`<không thấy ${f}>`); continue; }
+      for (const q of m[1].matchAll(/'(\w+)'/g)) if (!/^(nhom|nha-cung-cap|kho_nhom_nguyen_lieu|kho_nha_cung_cap)$/.test(q[1])) cot.add(q[1]);
+    }
+    for (const r of await D.query("SELECT name FROM pragma_table_info('pos_nhom_mon')")) cot.add(r.name);
+    for (const d of await dong()) if (d.cua !== 'cai_dat' && !String(d.khoa).startsWith('_') && d.cua !== 'ngay') cot.add(d.khoa);
+    const thieuTen = [...cot].filter((c) => !ten[c]).sort();
+    k('T15a mọi cột bộ chụp đọc (≥ 100 cột, có price · cach_co · display_name · tong_luot) đều có tên đời thường trong TEN_COT — cột mới thiếu tên → đỏ',
+      cot.size >= 100 && ['price', 'cach_co', 'display_name', 'tong_luot', 'mien_so_mon', 'nhu_cau', 'hien_app', 'sdt'].every((c) => cot.has(c)) && thieuTen.length === 0,
+      `${cot.size} cột · thiếu: ${thieuTen.join(', ')}`);
+    const mau = cotChup("x = nk.chupDong(tx, `SELECT 'a:' || t.id AS _id, t.ten AS _ten, t.gia, COALESCE(x, 0) AS so_ma, (SELECT 1 FROM b) AS con, ${c.join(', ')} FROM t\n"
+      + "  UNION ALL SELECT 'b:' || id, ten, han FROM u`, [1]); // nk.chupDong(tx, 'SELECT chu_thich FROM v')");
+    k('T15b tự kiểm phép dò cột: t.gia · AS so_ma · (SELECT … FROM) AS con · nhánh UNION ALL; bỏ _id/_ten, ${…}, chú thích', js(mau) === js(['gia', 'so_ma', 'con', 'han']), js(mau));
   });
 
   sv.close();

@@ -16,7 +16,7 @@ const { kiemPinChuQuan } = require('./pinChuQuan');
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
-const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos']);
+const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
 const ANH = new Set(['phien_ban', 'store_logo', 'am_thanh']);
 const TIEN = new Set(['price', 'gia_ban_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
   'kho_han_muc_noi_bo']);
@@ -59,14 +59,34 @@ async function chupDong(tx, sql, thamSo = []) {
   return Object.fromEntries((await tx.query(sql, thamSo)).map(({ _id, _ten, ...cot }) => [String(_id), { ten: _ten == null ? String(_id) : String(_ten), cot }]));
 }
 
-// Tên đời thường của cột / khoá cho dòng "Màn › Mục: cũ → mới" (N2/N5: "Hồng Tân Sinh · giá: 25.000 → 27.000"); khoá vắng → giữ tên máy.
+// Tên đời thường của cột / khoá cho dòng "Màn › Mục: cũ → mới" (N2/N5: "Hồng Tân Sinh · giá: 25.000 → 27.000"). PHỦ MỌI CỘT các bộ chụp đọc
+// (bài thử T7c dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
 const TEN_COT = {
-  price: 'giá', gia_ban_rieng: 'giá bán riêng', khach_tra: 'khách trả', vao_tk: 'vào tài khoản', is_active: 'đang bật', bat: 'bật', allowed: 'cho phép',
-  name: 'tên', ten: 'tên', thu_tu: 'thứ tự', sort_order: 'thứ tự', unit: 'bán theo', category: 'nhóm', discount_percent: '% giảm',
-  special_discount_percent: '% giảm nhóm đặc biệt', discount_value: 'mức giảm', discount_type: 'kiểu giảm', max_discount: 'giảm tối đa', min_order: 'đơn tối thiểu',
-  don_toi_thieu: 'đơn tối thiểu', tran: 'trần', gia_tri: 'giá trị', han_ngay: 'hạn (ngày)', goi: 'gói thời hạn', quyen_loi: 'quyền lợi', password: 'mật khẩu',
-  pin_bam: 'PIN', ma_bam: 'khoá trạm in', is_special_group: 'nhóm đặc biệt', flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu',
-  flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
+  ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
+  can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', cach_pha: 'cách pha', category: 'nhóm', che_do: 'chế độ',
+  chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',
+  cong_dung: 'công dụng', cong_thuc: 'công thức', dang_bat: 'đang bật', dang_dung: 'đang dùng', de_biet: 'để biết', den_gio: 'đến giờ', den_ngay: 'đến ngày',
+  description: 'mô tả', dich: 'đích đến', dinh_muc: 'định mức', discount_percent: '% giảm', discount_type: 'kiểu giảm', discount_value: 'mức giảm',
+  display_name: 'tên hiển thị', don_toi_thieu: 'đơn tối thiểu', don_vi: 'đơn vị', du_lieu: 'dữ liệu', gia_ban_rieng: 'giá bán riêng', gia_tri: 'giá trị',
+  ghi_chu: 'ghi chú', ghi_chu_nhanh: 'ghi chú nhanh', giam_ca_don_pt: '% giảm cả đơn', giam_con_lai_pt: '% giảm phần còn lại', giao: 'giao cho',
+  gio_han: 'giờ hạn', gioi_han_ky: 'giới hạn theo kỳ', gioi_han_so: 'số lần tối đa', gioi_thieu: 'giới thiệu', goi: 'gói thời hạn', han_ngay: 'hạn (ngày)',
+  han_thang: 'hạn (tháng)', hao_hut_cho_phep: 'hao hụt cho phép', het_han_phut: 'hết hạn (phút)', hien_app: 'hiện trên App', hien_quay: 'hiện ở quầy',
+  id: 'mã số', im_ngoai_gio: 'im ngoài giờ', ip: 'địa chỉ máy in', is_active: 'đang bật', is_special_group: 'nhóm đặc biệt', ket_thuc: 'kết thúc',
+  khach_tra: 'khách trả', kiem_hang_ngay: 'kiểm hằng ngày', kieu: 'kiểu', kieu_ngay: 'kiểu ngày', km_toi_da_thang: 'khuyến mãi tối đa / tháng',
+  lech_cho_phep: '% lệch cho phép', loai: 'loại', ma: 'mã', ma_bam: 'khoá trạm in', ma_mon: 'món', max_discount: 'giảm tối đa', me_ghi: 'ghi chú mẻ',
+  me_ra: 'mẻ ra', mien_gia_toi_da: 'giá miễn tối đa', mien_so_mon: 'số món miễn', min_order: 'đơn tối thiểu', mo_ta: 'mô tả', name: 'tên',
+  nguyen_lieu_id: 'nguyên liệu', nhom_id: 'nhóm', nhu_cau: 'nhu cầu', notes: 'ghi chú', package_items: 'món trong gói', password: 'mật khẩu',
+  phien_ban: 'ảnh / tệp', phu: 'chữ phụ', pin_bam: 'PIN', points_cost: 'điểm đổi', price: 'giá', quyen_loi: 'quyền lợi', role: 'vai trò',
+  sdt: 'số điện thoại', so_luu: 'số lưu', so_ma: 'số mã', sort_order: 'thứ tự', special_discount_percent: '% giảm nhóm đặc biệt', tao_luc: 'tạo lúc',
+  ten: 'tên', thanh_phan: 'thành phần', thanh_phan_id: 'thành phần', thanh_vien: 'món trong nhóm', the_chat: 'thể chất', thu_tu: 'thứ tự',
+  tich_diem: 'tích điểm', tieu_de: 'tiêu đề', tong_luot: 'tổng lượt', topping_cho_mon: 'topping cho món', total_qty: 'tổng số lượng', tran: 'trần',
+  trang_thai: 'trạng thái', tu_gio: 'từ giờ', tu_ngay: 'từ ngày', unit: 'bán theo', usage_limit: 'số lần dùng tối đa', uu_tien: 'ưu tiên',
+  valid_days: 'hạn (ngày)', valid_from: 'hiệu lực từ', valid_to: 'hiệu lực đến', vao_tk: 'vào tài khoản', youtube: 'video YouTube',
+  // khoá pos_settings hay sửa
+  flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
+  store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
+  tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
+  zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);
@@ -179,4 +199,4 @@ async function yeuCauKhoiPhuc(d, csdl) {
   }
 }
 
-module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, choKhoiPhuc };
+module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, choKhoiPhuc };

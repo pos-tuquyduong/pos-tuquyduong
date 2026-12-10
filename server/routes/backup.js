@@ -534,7 +534,7 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
       await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: async (tx, bang) => {
         await chayLaiAnDanh(tx, bang);
-        // CUỐI giao dịch: sau khi trang "Nhật ký Cài đặt" của tệp (nếu có) đã chép vào. Không trang nào được chép → không đổi gì, không ghi.
+        // CUỐI giao dịch, cùng giao dịch khôi phục (sổ nhật ký không nằm trong tệp — BANG_KHONG_XUAT_EXCEL). Không trang nào được chép → không ghi.
         if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));
       } });
     } catch (err) {
