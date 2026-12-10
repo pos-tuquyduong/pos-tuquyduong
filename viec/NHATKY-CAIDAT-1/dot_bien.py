@@ -25,7 +25,7 @@ DOT_BIEN = [
   # ── N1: cửa gọi hàm nhật ký, cùng giao dịch ──
   ('BV-boc-gia-loat', [(PR, "await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán', null, mon.locKhoaSx(products.filter((p) => p && typeof p === 'object'), req.khoiPhuc?.doi_tuong)), async (tx) => {",
                        "await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b|2a) '),
-  ('BV-boc-cai-dat', [(ST, "await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings)) }, async (tx) => {",
+  ('BV-boc-cai-dat', [(ST, "await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings), true) }, async (tx) => {",
                        "await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b|7b) '),
   ('VS-bo-cua', [(QC, 'const kq = await nk.ghi(req, NK, async (tx) => {', "const kq = await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T1b .*quang-cao'),
   ('VS-ngoai-giao-dich', [(NK, '    await tx.run(`INSERT INTO ${BANG} (luc,', "    await require('../database').run(`INSERT INTO ${BANG} (luc,", 1)], r'✗ T(1i|5a) '),
@@ -39,8 +39,7 @@ DOT_BIEN = [
   ('VS-man-chung', [(NK, "[/^flash_/, 'Giờ vàng'], ", '', 1)], r'✗ T7[ab] '),
   ('BV-tram-left-join', [(IN, 't.che_do, t.ip, t.ma_bam FROM (SELECT 1) LEFT JOIN pos_tram_in t ON t.id = 1', 'che_do, ip, ma_bam FROM pos_tram_in WHERE id = 1', 1)], r'✗ T4[ab] '),
   ('BV-quyen-chua-co-dong', [(US, '  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: key, cot: { allowed: 0 } };\n', '', 1)], r'✗ T8c '),
-  ('VS-dong-gon-lo', [(NK, "const dongGon = (cot) => gon(Object.fromEntries(Object.entries(cot).filter(([k]) => !kieuCua(k) || kieuCua(k) === 'tien')));",
-                      'const dongGon = (cot) => gon(cot);', 1)], r'✗ T4d '),
+  ('VS-dong-gon-lo', [(NK, "filter(([k, v]) => (!kieuCua(k) || kieuCua(k) === 'tien') && v !== null && v !== '')", "filter(([k, v]) => v !== null && v !== '')", 1)], r'✗ T4[dg] '),
   ('BV-sao-luu-nhat-ky', [(BK, ", 'pos_anh_the_them', 'pos_nhat_ky_cai_dat'];", ", 'pos_anh_the_them'];", 1),
                           (BK, "const BACKUP_TABLES = [\n", "const BACKUP_TABLES = [\n  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },\n", 1)], r'✗ T1m '),
   ('VS-sao-luu-ca-hai', [(BK, "const BACKUP_TABLES = [\n", "const BACKUP_TABLES = [\n  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },\n", 1)], r'✗ T1m '),
@@ -94,6 +93,18 @@ DOT_BIEN = [
   ('BV-ten-khoa-cai-dat', [(NK, "  store_name: 'tên quán', ", '  ', 1)], r'✗ T7b '),
   ('VS-truoc-id', [(XEM, "dk.push('id < ?')", "dk.push('id <= ?')", 1)], r'✗ T8i '),
   ('BV-vao-tk-tien', [(NK, "'khach_tra', 'vao_tk', ", "'khach_tra', ", 1)], r'✗ T3e '),
+  # ── vòng sửa 4 (sau /ra-soat lần 3) ──
+  ('BV-man-cua-thang', [(NK, "...(manTheoKhoa ? { man: manCuaKhoa(k) } : {}),", 'man: manCuaKhoa(k),', 1)], r'✗ T(4h|13c|16a) '),
+  ('VS-man-settings-mat', [(ST, 'nk.chupKhoa(tx, Object.keys(settings), true)', 'nk.chupKhoa(tx, Object.keys(settings))', 1)], r'✗ T7b '),
+  ('VS-xoa-lo-bi-mat', [(NK, "cu: a ? dongChu(a.cot) : null,", 'cu: a ? gon(a.cot) : null,', 1)], r'✗ T4g '),
+  ('VS-xoa-mat-cu', [(NK, "cu: a ? dongChu(a.cot) : null,", 'cu: null,', 1)], r'✗ T4g '),
+  ('BV-dong-chu', [(NK, "`${TEN_COT[k] || k}: ${gon(v)}`", "`${k}: ${gon(v)}`", 1)], r'✗ T4[dg] '),
+  ('VS-kp-tiers-tier', [(NK, "tiers: (k) => !k.startsWith('tier_') && k !== 'is_active',", "tiers: (k) => k !== 'is_active',", 1)], r'✗ T11g '),
+  ('BV-cot-chu-quyen-loi', [(NK, "const COT_CHU = new Set(['ten', 'name', 'quyen_loi']);", "const COT_CHU = new Set(['ten', 'name']);", 1)], r'✗ T11h '),
+  ('BV-khoi-phuc-sao-luu', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));\n", '', 1)], r'✗ T16c '),
+  ('VS-khoi-phuc-sao-luu-rong', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC,", '        if (true) await nk.boc(tx, req, NK_KHOI_PHUC,', 1)], r'✗ T16d '),
+  ('VS-076-chi-muc-sai', [('server/nang_cap/076_nhat_ky_cai_dat.js', 'ON pos_nhat_ky_cai_dat (luc)', 'ON pos_nhat_ky_cai_dat (khong_co_cot)', 1)], r'✗ T16b '),
+  ('VS-hai-nguoi-cung-qua', [(NK, "  if (dangCo !== d.moi) throw loiNk(409, 'DA_DOI_SAU',", "  if (false) throw loiNk(409, 'DA_DOI_SAU',", 1)], r'✗ T(9d|10a) '),
 ]
 
 BAI = 'thu_NHATKYCAIDAT1.js'
