@@ -57,7 +57,7 @@ DOT_BIEN = [
   ('VS-V3-SHIP-LA-PHAN-TRAM', [(O, 'if (!x.v.ship && x.v.loai === "percent") dem.phanTram++;', 'if (x.v.loai === "percent") dem.phanTram++;', 1)], r'✗ E6 '),
   ('VS-V3-PHAN-TRAM-TRUOC', [(U, "(vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1)", "(vouchers[a].loai === 'fixed' ? 1 : 0) - (vouchers[b].loai === 'fixed' ? 1 : 0)", 1)], r'✗ C1 '),
   ('BV-V3-Q24-CON-DONG', [(U, '      const t = Math.min(tru, conDong[j]); conDong[j] -= t; tru -= t;\n', '', 1)], r'✗ Q24a '),
-  ('VS-V3-Q24-CA-DON-TRU', [(U, '    if (!v.dong) return;\n', '', 1), (U, 'for (const j of [...v.dong].sort(', 'for (const j of [...(v.dong || dong.map((_, n) => n))].sort(', 1)], r'✗ Q24e '),
+  ('VS-V3-Q24-CA-DON-TRU', [(U, '    if (!v.dong) return;\n', '', 1), (U, 'for (const j of [...v.dong].sort(', 'for (const j of [...(v.dong || dong.map((_, n) => n))].sort(', 1)], r'✗ V3-5e '),
   ('BV-V3-Q24-BAO', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex(() => false)', 1)], r'✗ Q24a '),
   ('VS-V3-Q24-NGUONG', [(O, '!(uuDai.giam_voucher[j] > 0))', '!(uuDai.giam_voucher[j] > 10000))', 1)], r'✗ Q24d '),
   ('VS-V3-Q24-TINH-THU-CUNG', [(O, '        else if (phien?.tinhThu) kv.loi.push(l);\n', '', 1)], r'✗ Q24c '),
