@@ -27,6 +27,10 @@ DOT_BIEN = [
                                      (XT, '  const tx = await beginTransaction();\n',
                                       "  await require('../database').run('DELETE FROM tb_thiet_bi WHERE khach_id = ?', [id]);\n  const tx = await beginTransaction();\n", 1)],
    r'✗ B2[ce] '),
+  ('VS-XOA-MAY-SAU-COMMIT', [(XT, XOA_MAY, '', 1),   # vòng sửa 2 (soát lần 2, nghi ngờ 1)
+                            (XT, '    await tx.commit();\n    return { daXoa: true };',
+                             "    await tx.commit();\n    await require('../database').run('DELETE FROM tb_thiet_bi WHERE khach_id = ?', [id]);\n    return { daXoa: true };", 1)],
+   r'✗ B4 '),
   ('BV-BAN-CHEP-MAY', [(XT, "['tb_thiet_bi', ...(await bangChepCua(tx)).filter(([, goc]) => goc === 'tb_thiet_bi').map(([ten]) => ten)]", "['tb_thiet_bi']", 1)],
    r'✗ B3a '),
   # ── K2: đếm phiếu quà chờ nhận ──

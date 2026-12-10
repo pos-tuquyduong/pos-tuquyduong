@@ -157,6 +157,26 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
+  muc('[B4] xoá máy nằm TRONG giao dịch xoá: câu xoá máy hỏng → CẢ lần xoá rollback (khách chưa ẩn danh, không nhật ký, máy còn)');
+  await chay('B4', async () => {
+    const H = await khachMK('Khách Máy Hỏng Xoá');
+    await themMay(H.id, 'apns');
+    await db.run(`INSERT INTO ${CHEP} SELECT * FROM tb_thiet_bi WHERE khach_id = ?`, [H.id]);
+    const truocH = JSON.stringify([await mayCua(H.id), await mayCua(H.id, CHEP)]);
+    // vòng sửa 2 (soát lần 2, nghi ngờ 1): trigger làm câu DELETE máy ném lỗi — đột biến tất định cho vế "cùng giao dịch" (xoá máy sau commit → khách đã
+    // ẩn danh mà máy còn)
+    await db.run("CREATE TRIGGER thu_xtb_chan_xoa_may BEFORE DELETE ON tb_thiet_bi BEGIN SELECT RAISE(ABORT, 'thu chan xoa may'); END");
+    let nem = false;
+    try { imLang(); await xoaTK.xoaTaiKhoan(await db.queryOne('SELECT * FROM pos_customers WHERE id = ?', [H.id])); } catch { nem = true; } finally { noiLai(); }
+    await db.run('DROP TRIGGER thu_xtb_chan_xoa_may');
+    const kh = await db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [H.id]);
+    const nk = await db.queryOne('SELECT COUNT(*) AS n FROM pos_xoa_tai_khoan WHERE khach_id = ?', [H.id]);
+    k('B4 câu xoá máy ném lỗi → xoaTaiKhoan ném, khách GIỮ SĐT (chưa ẩn danh), không dòng nhật ký xoá, máy (bảng thật + bản chép) còn nguyên',
+      nem && kh?.phone === H.sdt && Number(nk.n) === 0 && JSON.stringify([await mayCua(H.id), await mayCua(H.id, CHEP)]) === truocH,
+      JSON.stringify({ nem, phone: kh?.phone, nk: nk.n }));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
   muc('[Q] GET /toi/truoc-khi-xoa · qua_hien_vat_cho_nhan = số phiếu quà hiện vật SẼ huỷ (cùng vị từ câu huỷ)');
   await chay('Q', async () => {
     const qua = Number((await db.run(`INSERT INTO pos_reward_catalog (name, points_cost, discount_value, loai, con, created_at)
