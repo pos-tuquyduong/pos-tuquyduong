@@ -166,6 +166,9 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
    mất dòng. Không sai dữ liệu, không lộ — việc sau: chụp bằng mã băm ngắn.
 9. (soát lần 3) Trường đi đôi (áp dụng ↔ món áp dụng, kiểu ↔ giá trị của mẫu voucher / mệnh giá): khôi phục MỘT mục bị cửa từ chối 400 khi cửa
    đòi đủ đôi → nút Khôi phục ở các dòng đó không dùng được (không sai dữ liệu). Việc sau: khôi phục theo nhóm trường đi đôi.
+10. (soát bảo mật, lỗi CÓ SẴN trước việc này — cây gốc server/routes/settings.js:91–94) `GET /api/pos/settings` trả `zalo_access_token` và
+   `email_smtp_pass` cho MỌI nhân viên đăng nhập (chỉ loại store_logo + khoá sao lưu). Ngoài Phạm vi, không sửa. Đề xuất việc sau: loại cả hai
+   khoá bí mật khỏi cửa đọc (dùng chung danh sách BI_MAT).
 
 ## Soát độc lập /ra-soat — lần 1 (10.12.2026) — nguyên văn
 KHÔNG ĐẠT
@@ -454,3 +457,58 @@ logo (Phát hiện 8); trường đi đôi (Phát hiện 9); `kq.loi` (Phát hi�
 Bài thử mới: gốc 11 đạt · 50 hỏng (61 ca) → HEAD 80 · 0 (bang_chung_do.txt).
 Đột biến (HEAD 77af0b6c): đối chứng xanh 80/80; 69/69 BẮT (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`, chạy hết một lượt).
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat 10.12.2026 (subagent độc lập, chỉ đọc, HEAD 77af0b6c). Lỗ hổng trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nào nên không chạy bước lọc báo nhầm).
+Báo cáo nguyên văn:
+
+# Soát bảo mật nhánh `viec/NHATKY-CAIDAT-1` (từ `ccccf53c^` tới HEAD `77af0b6c`)
+
+**Kết quả: Không tìm thấy lỗ hổng nào đủ độ tin cậy (≥ 7/10).**
+
+Mình đã đọc toàn bộ diff của `server/` và `client/src/` (46 file, +779 / −235). Không có lỗ hổng mới nào đủ chắc để báo. Chỉ đọc code, không chạy bài thử, không sửa file nào.
+
+## Các vùng đã soát và lý do kết luận an toàn
+
+**1. Cửa xem sổ: `server/routes/nhat-ky-cai-dat.js`**
+- `GET /` (dòng 15–41) có đủ ba lớp chặn: `authenticate`, rồi `checkPermission('xem_nhat_ky_cai_dat')`, rồi chặn thêm vai trò ngoài `owner` và `manager`, kể cả khi bảng quyền bị sửa tay.
+- Nhân viên bị chặn vĩnh viễn: `server/kho/quyenKho.js:12` (`KHONG_BAO_GIO.staff`). Quyền mặc định tắt: `server/utils/danhSachQuyen.js:41`.
+- Các bộ lọc `man`, `ai`, `tu`, `den`, `truoc_id` đều truyền qua tham số `?`. `LIMIT` là hằng số. Không có SQL injection.
+- `GET /:id/khoi-phuc` (dòng 44–56) kiểm `role === 'owner'` trước khi đọc dòng. Id được kiểm bằng `/^\d+$/`.
+- Cửa được mount ở `server/index.js` (dòng mới sau giao-hang).
+
+**2. Khôi phục: `choKhoiPhuc` và `boc` trong `server/utils/nhatKyCaiDat.js`**
+- `choKhoiPhuc` cần đủ bốn điều kiện: chủ quán, đúng PIN qua `kiemPinChuQuan`, dòng thuộc ĐÚNG cửa đang gọi, và `khoiPhucDuoc` cho phép.
+  - `kiemPinChuQuan` có giới hạn 5 lần sai rồi khoá 15 phút; câu ghi đếm lượt chạy trước khi so (`server/utils/pinChuQuan.js`, hàm `kiemPinChuQuan`). Vì vậy không đoán được PIN qua cửa khôi phục.
+- Middleware này luôn đứng SAU `authenticate` và quyền sẵn có của từng cửa. Đã kiểm cả 8 cửa: settings, tiers, goi-nap, menh-gia, rewards/mau, users/permissions, products/batch/prices, kho/mon/:id. Không cửa nào bị bỏ hay nới phân quyền; đã grep mọi dòng `-`/`+` có `authenticate|checkPermission|chiChuQuan|QUAN_LY|role`.
+- Khôi phục vẫn chạy toàn bộ phần kiểm dữ liệu của cửa gốc. Bên trong giao dịch, `kiemKhoiPhuc` chỉ cho đổi đúng một mục về đúng giá trị cũ (lỗi `DA_DOI_SAU` / `KHOI_PHUC_SAI`). Nên khôi phục không mở thêm quyền nào; nó chỉ cho chủ quán làm việc mà chủ quán vốn đã làm được.
+- Các cửa không gắn `choKhoiPhuc` thì bỏ qua `khoi_phuc_tu`. Gửi `khoi_phuc_tu` cũng không leo quyền được.
+
+**3. Lộ bí mật trong sổ (quản lý có quyền xem được sổ)**
+- Mật khẩu (băm), PIN chủ quán (băm), băm khoá trạm in, khoá sao lưu, token Zalo, mật khẩu email: tất cả nằm trong `BI_MAT`. Sổ chỉ ghi "đã đổi" / "đã xoá" (`giauGiaTri`). Dòng thêm / xoá cả đối tượng cũng lọc bỏ bí mật (`dongChu`).
+- Mã Ahamove (dùng được như tiền) chỉ ghi số lượng mã và tổng lượt, không ghi chữ mã (`server/routes/giao-hang.js`, `NK_MA`).
+- `PUT /settings` chụp đúng các khoá trong thân yêu cầu. Mọi khoá này `GET /settings` đã trả cho mọi nhân viên đăng nhập, trừ `khoa_sao_luu_pos` và `store_logo`, mà hai khoá này đều bị che trong sổ. Vậy sổ không lộ thêm gì so với trước.
+- Logo chỉ chụp dấu (độ dài và giờ sửa), không chụp nội dung.
+- Sổ không nằm trong tệp sao lưu (`BANG_KHONG_XUAT_EXCEL` ở `server/routes/backup.js`).
+
+**4. SQL ghép chuỗi mới**
+Các chỗ ghép chuỗi vào câu SQL đều lấy từ hằng số hoặc danh sách trắng, không lấy từ người dùng:
+- `${duong}`, `${bang}`, `${cot}` trong `server/kho/duong.js`: từ mảng cố định.
+- `${loai}` và `${bang}` trong `server/routes/loyalty.js:144`: chặn bằng `Object.hasOwn(BANG_TICH_DIEM, loai)`.
+- `nkQuyCach` trong `server/kho/duongQuyCach.js`: chuỗi SQL viết cứng.
+- `locKhoaSx` trong `server/kho/mon.js` và `chupKhoa`: chỉ ghép dấu `?`.
+
+**5. Giao dịch và bộ đếm sai**
+- `datPinChuQuan`, `soMatKhauNhanVien`, `kiemPinChuQuan` vẫn ghi bộ đếm sai NGOÀI giao dịch nhật ký: route chỉ bọc câu ghi cuối (`server/routes/membership.js:67`, `server/routes/auth.js` PUT /password). Bộ đếm không bị hoàn tác, nên không mở đường dò mật khẩu hay PIN.
+- `trongGiaoDich` hoàn tác khi `kq.huy` (`server/routes/wallets.js:184–193`). Cửa tiers đổi từ `rollback` tay sang `{huy:true}` vẫn hoàn tác như cũ.
+
+**6. Giao diện quầy (`client/src/pages/NhatKyCaiDat/*`, `client/src/utils/api.js`)**
+- Không có `dangerouslySetInnerHTML` hay `innerHTML`; React tự thoát chữ.
+- Đường dẫn khôi phục do máy chủ dựng, chỉ cho phương thức `PUT`, và cửa đích kiểm lại toàn bộ.
+
+## Ghi chú ngoài phạm vi (lỗi có sẵn, không do nhánh này)
+`GET /api/pos/settings` trả `zalo_access_token` và `email_smtp_pass` cho mọi nhân viên đăng nhập (`server/routes/settings.js:95–98`). Lỗi này có từ trước nhánh; nhánh này không làm nặng thêm vì sổ đã che hai khoá đó. Mình chỉ nêu để biết, không tính là phát hiện của PR này.
+
+(Ghi chú phiên chính: lỗi có sẵn ở trên ghi ở Phát hiện 10 — ngoài Phạm vi việc này, không sửa.)
+
+SOÁT BẢO MẬT: ĐẠT
