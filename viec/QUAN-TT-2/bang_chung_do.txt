@@ -39,5 +39,6 @@ Lệnh: python3 viec/QUAN-TT-2/dot_bien.py --cay-goc c234571   (khuôn cổng A1
    HEAD 51cfbc4c: thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng
 == Sau khi vá (HEAD fcf1fb8 + đối chứng dot_bien.py): thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng · thu_ANHAPP1 88 đạt · 0 hỏng
 SỐ CA cong_cu/thu_QUANTT1.js: 191
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 188
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
+(Chat bàn 50, 10.12: các số 188 ở trên là trước khi ghép main. XOA-TB-1 gộp trước thêm 1 ca v46 vào cùng bài, QUAN-TT-2 đánh lại v47 → bài in 189 ca ở head; số 189 do cổng GitHub đếm trên head a9c4b383, máy chat không chạy được bài tại chỗ.)

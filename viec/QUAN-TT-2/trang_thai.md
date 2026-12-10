@@ -157,3 +157,7 @@ Xung đột ngoài dist đã giải tay: HOP_DONG_API_KH.md (3 khối), cong_cu/
 CHƯA KIỂM tại máy chat: npm test / cong chạy cục bộ (npm ci bị chặn cdn.sheetjs.com) — cổng GitHub là bằng chứng.
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 27f2f949
+
+## Chat POS bàn 50 — sửa A16 sau cổng đỏ lần 1
+Cổng cong-chay đỏ 1 lý do: bang_chung_do.txt ghi SỐ CA thu_HOPDONG_KH.js 188, head có 189 (XOA-TB-1 thêm 1 ca v46). Đã đổi thành 189.
+HEAD ĐÃ KIỂM: a9c4b383 (đã sửa số ca ở commit sau, code không đổi)
