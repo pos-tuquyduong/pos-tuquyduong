@@ -152,7 +152,7 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
  *  Hàm huỷ kiểm lại cachHuyDon LÚC DUYỆT; đơn đã đổi → { loi, het_hieu_luc } (nơi gọi rollback rồi ghiHetHieuLuc). */
 async function duyetHuy(tx, ai, y) {
   const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, now: ai.luc,
-    body: { ...thanHuy(y), ghi_them: [String(y.ly_do || '').slice(0, 240), `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // 240: docLyDoHuy cắt 300 — giữ dấu người xin   // lý do đơn: "<lý do> · xin: <người xin>"
+    body: { ...thanHuy(y), ghi_them: [String(y.ly_do || '').slice(0, 240), `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // lý do đơn "<lý do> · xin: <người xin>"; cắt 240 vì docLyDoHuy cắt 300 — giữ dấu người xin
   if (kq.loi) {
     const { status, body } = kq.loi;
     if (status === 404 || DON_DA_DOI.includes(body?.code)) return { ...loi(409, 'HET_HIEU_LUC', `Đơn đã đổi — không huỷ được: ${body?.error}`), het_hieu_luc: body?.error || 'đơn đã đổi' };
