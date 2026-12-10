@@ -696,7 +696,7 @@ router.post('/c', (req, res) => { if (a) {`);
       for (const q of m[1].matchAll(/'(\w+)'/g)) if (!/^(nhom|nha-cung-cap|kho_nhom_nguyen_lieu|kho_nha_cung_cap)$/.test(q[1])) cot.add(q[1]);
     }
     for (const r of await D.query("SELECT name FROM pragma_table_info('pos_nhom_mon')")) cot.add(r.name);
-    for (const d of await dong()) if (d.cua !== 'cai_dat' && !String(d.khoa).startsWith('_') && d.cua !== 'ngay') cot.add(d.khoa);
+    for (const d of await dong()) if (!['cai_dat', 'ngay', 'cu'].includes(d.cua) && !String(d.khoa).startsWith('_')) cot.add(d.khoa);   // 'ngay' / 'cu': dòng giả của T6 / T8g
     const thieuTen = [...cot].filter((c) => !ten[c]).sort();
     k('T15a mọi cột bộ chụp đọc (≥ 100 cột, có price · cach_co · display_name · tong_luot) đều có tên đời thường trong TEN_COT — cột mới thiếu tên → đỏ',
       cot.size >= 100 && ['price', 'cach_co', 'display_name', 'tong_luot', 'mien_so_mon', 'nhu_cau', 'hien_app', 'sdt'].every((c) => cot.has(c)) && thieuTen.length === 0,
