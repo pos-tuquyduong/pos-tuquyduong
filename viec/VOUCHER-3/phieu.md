@@ -41,3 +41,20 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10 + 16:26, qua chat POS bàn 50)
+- **Q2, Q4:** ĐỒNG Ý đề xuất (Q2 giữ quyền "Cài đặt quán"; Q4 phương án A — chat đã đối chiếu: điều kiện voucher trong Cài đặt (kiểu, giá trị, trần,
+  đơn tối thiểu, áp dụng tất cả / nhóm / món, hạn, chính chủ, tối đa N / đơn, một voucher % / đơn, không % khi Flash — `orders.js` khối `sai` ~1562)
+  xét TỪNG voucher; lỗi (5) là chia tiền giữa HAI voucher đều hợp lệ → điều kiện không che được, vẫn cần A). Bài thử: máy tự chọn.
+- **Q1 + Q3 — ĐỔI theo chủ quán: voucher không dùng được thì MỜ, KHÔNG CHO CHỌN, ghi lý do NGAY DƯỚI** (thay cho "chọn rồi mới báo bỏ ra"):
+  - MỘT hàm xét (tách từ khối `sai` sẵn có — KHÔNG viết điều kiện thứ hai, K4) trả cho MỖI voucher của khách `{ dung_duoc, ly_do }` theo giỏ hiện tại;
+    thêm lý do **giảm 0đ** (vd phí ship đang 0đ, % làm tròn ra 0đ) vào cùng hàm. `ly_do` là câu lời thường theo điều kiện cài trong Mẫu voucher, vd
+    "Áp dụng cho đơn từ 100.000đ", "Chỉ dùng cho đơn giao", "Chỉ áp cho nhóm Trà", "Mỗi đơn chỉ một voucher %", "Đang Flash sale — chỉ voucher giảm tiền",
+    "Đơn này đã đủ N voucher", "Không giảm được trên đơn này (0đ)".
+  - Quầy: `ChipVoucher` vẽ chip mờ + lý do dưới chip, bấm không chọn được; số lấy từ kết quả `tinh-thu` sẵn có (không gọi thêm). Giỏ đổi → xét lại.
+  - App: `POST /gio/bao-gia` trả thêm `vouchers_xet[] { ma, dung_duoc, ly_do }` cho MỌI voucher đang có của khách (hợp đồng tăng số kế tiếp, TẠM — chat đánh
+    lại lúc gộp; chat gửi thư App KH vẽ mờ + lý do).
+  - Máy chủ vẫn là chốt chặn: voucher gửi lên mà không dùng được (kể cả 0đ) → KHÔNG bị tiêu; chưa thu tiền → 400 kèm `ly_do` cùng câu; phiên chuyển khoản đã
+    nhận tiền → tự bỏ voucher đó, đơn vẫn ghi, voucher còn nguyên (đề xuất Q1 cũ). Mã lỗi giữ mã sẵn có của từng điều kiện; 0đ dùng `VOUCHER_KHONG_GIAM`.
+  - K5: voucher dùng được phải vẫn chọn được ở mọi giỏ hợp lệ (ca "phải KHÔNG mờ" cho từng loại); đột biến: bỏ lý do 0đ · chip mờ mà vẫn chọn được.
+- Hạn: cổng ĐẠT trước 18:00 11.12; không kịp phần App (`vouchers_xet`) thì gộp phần quầy + máy chủ trước, báo chat.
