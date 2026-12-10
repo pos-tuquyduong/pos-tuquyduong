@@ -101,8 +101,11 @@ máy chạy bản GỐC từng bài trên code mới trước khi ghi (§6.9).
 ### Ghi chú khi làm bước 2 + vòng sửa 1 (10.12 — máy ghi)
 - **Sửa tin (Q12):** `PUT /tin/:id` dùng CHUNG phép kiểm với tạo tin (`kiemTin`); chỉ sửa được tin `hen` (409 `DA_BAT_DAU_GUI`); vai trò ở `H.VAI_SUA_TIN`.
   Chống đua với nhịp bằng cột `so_sua` (CAS): nhịp đọc tin → mọi câu ghi của nhịp kèm `so_sua = <đã đọc>`; sửa xen giữa thì nhịp không giành được.
-- **Bước 076 sửa tại chỗ** (thêm `so_sua` vào CREATE TABLE, không mở bước 077): 076 chưa rời nhánh việc — chưa gộp main, chưa chạy trên Turso / Replit. Nếu
-  chat thấy có kho đã chạy 076 cũ thì cần bước 077 `ALTER TABLE … ADD COLUMN so_sua` — máy chưa làm.
+- **Cột `so_sua` + `han_tu_dat` ở bước MỚI 077** (themCot, lặp lại được). Lần đầu máy sửa 076 tại chỗ — SAI: kho thử trên máy (`data/pos_thu.db`) đã chạy 076
+  bản cũ (soát lần 2). 076 đã trả về đúng bản đầu.
+- **Hạn tự đặt / mặc định** (soát lần 2): `han_tu_dat` = 1 khi người soạn gõ hạn. Tấm Sửa chỉ điền ô hạn khi hạn tự đặt; hạn mặc định để trống → máy chủ tính
+  lại theo giờ gửi mới (dời ngày tin Giờ vàng, đổi `mo`).
+- **Món trên App một vị từ** (soát lần 2): `hienTrenApp` ở `routes/kh/index.js` — /menu và tin `mon:<mã>` dùng chung.
 - **Trần tin / ngày đếm theo giờ ĐẨY** (vòng sửa 1, lỗi 6): giành dòng thì dời `luc` sang giờ đẩy; trước khi đẩy kiểm lại `nhomKhach.daDay` (dòng đã đẩy
   trong ngày VN). Câu lập danh sách vẫn đếm như cũ — dòng gửi nốt / hai tin đua bị bắt ở lúc đẩy (dòng → `hop`, vẫn vào hộp tin).
 - **Gửi nốt kiểm lại đủ** (lỗi 1): công tắc quán + hạn mỗi lượt đẩy; chỗ mở (`mo`) một lần đầu mỗi vòng (không gọi thêm đồng hồ mỗi khách).

@@ -136,3 +136,34 @@ Gốc: node cong_cu/thu_GIAODIEN2.js --goc <cây gốc>
   110 đạt · 3 hỏng
 HEAD: 113 đạt · 0 hỏng
 SỐ CA thu_GIAODIEN2.js: 113
+
+══ Vòng sửa 2 (10.12) ══
+cong_cu/thu_THONGBAOKM1.js — trên code CHƯA vá vòng 2 (bài mới đã commit f8aef9f1): 164 đạt · 9 hỏng
+  ✗ G3f món App KHÔNG thấy (topping không bán riêng, món chưa giá) → 400; topping CÓ giá bán riêng (App thấy như một món) → được — cùng vị từ với /api/kh/menu  — 200,200,200
+  ✗ G6m MỘT tin gửi nốt ném lỗi → tin gửi nốt sau nó trong cùng nhịp vẫn gửi xong (mỗi tin một try)  — cho · dang_gui
+  ✗ G17k (Q12) Sửa tin Giờ vàng dời sang ngày khác bằng đúng thân màn gửi → 200, hạn = giờ vàng kết thúc NGÀY MỚI (hạn mặc định không gửi lại như hạn tự đặt)  — HTTP 200 · HTTP 400 · TIN_KHONG_HOP_LE · Hạn của tin phải sau giờ gửi · hẹn 2099-05-02T14:30:00 · hạn 2099-05-02T16:00:00
+  ✗ G17l hạn TỰ ĐẶT: ô hạn của tấm Sửa điền sẵn, Sửa đổi chữ → 200, hạn giữ nguyên; hạn MẶC ĐỊNH thì ô hạn trống  — HTTP 200 · ô "2099-05-02T20:00" / "2099-05-02T16:00" · hạn 2099-05-02T20:00:00
+  ✗ G19 kho 076 cũ: khởi động → bước 077 thêm so_sua + han_tu_dat; chạy lại không hỏng  —   ·  · null
+  ✗ G19′ sau nâng cấp nhịp gửi được tin (câu CAS đọc so_sua)  — hen
+  ✗ U3d tuTin: Sửa giữ giờ hẹn + hạn TỰ ĐẶT (dạng ô 16 ký tự), hạn MẶC ĐỊNH (han_tu_dat 0) → ô trống để máy chủ tính lại; "Gửi lại tin này" bỏ giờ hẹn + hạn cũ
+  ✗ G15a / G15b (kéo theo G19: cột so_sua bị gỡ, chưa có 077 → nhịp hỏng, sao lưu thiếu dòng)
+Cây gốc (bản bài cuối): node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server --src <cây gốc>/client/src → 5 đạt · 49 hỏng (như bảng trên + ✗ G19 (ném lỗi) — no such table: tb_km_gui)
+HEAD (code đã vá): 173 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 173
+
+══ Ba bài cũ danh sách trắng (LUAT §6.7 — thêm đúng nút / đường mới, vẫn so BẰNG) — chạy bản bài mới trong cây gốc ══
+cong_cu/thu_GONMENU1.js — gốc:
+  ✗ A3d "Khuyến mãi" 5 nút (THONG-BAO-KM-1: + Thông báo cho khách) · "Nhân viên" 2 nút
+  78 đạt · 1 hỏng
+HEAD: 79 đạt · 0 hỏng
+SỐ CA thu_GONMENU1.js: 79
+cong_cu/thu_GONMENU2.js — gốc:
+  ✗ B2c số nút giữ: Khách & thẻ 3 · Khuyến mãi 5 (+ Thông báo cho khách THONG-BAO-KM-1) · Nhân viên 2 · Cài đặt quán 9 (K5 — không bớt oan; 7 + Âm thanh AM-THANH-1 + Đánh giá Google DANH-GIA-1)  — [3,4,2,9]
+  62 đạt · 1 hỏng
+HEAD: 63 đạt · 0 hỏng
+SỐ CA thu_GONMENU2.js: 63
+cong_cu/thu_DTLUI1.js — gốc:
+  ✗ A1d 7 màn đích cố định (6 màn GIAO-DIEN-5 + Thông báo cho khách THONG-BAO-KM-1) có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)
+  49 đạt · 1 hỏng
+HEAD: 50 đạt · 0 hỏng
+SỐ CA thu_DTLUI1.js: 50

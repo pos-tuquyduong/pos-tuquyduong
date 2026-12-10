@@ -16,7 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GUI, NK, TI, DL = 'server/thong_bao/gui.js', 'server/thong_bao/nhomKhach.js', 'server/thong_bao/tinh.js', 'server/thong_bao/duLieu.js'
 DG, CK, HS = 'server/thong_bao/duong.js', 'server/thong_bao/cuaKhach.js', 'server/thong_bao/hangSo.js'
 TB, TBI, ST, BK, IDX = 'server/utils/thongBao.js', 'server/routes/kh/thietBi.js', 'server/routes/settings.js', 'server/routes/backup.js', 'server/index.js'
-MO = 'server/thong_bao/mo.js'
+MO, N077 = 'server/thong_bao/mo.js', 'server/nang_cap/077_tin_sua_han.js'
 UMN, UAPP, UAPI = 'client/src/pages/QuanLy/menu.js', 'client/src/App.jsx', 'client/src/utils/api.js'
 UTI, UIX, USO = 'client/src/pages/ThongBaoKhach/tinh.js', 'client/src/pages/ThongBaoKhach/index.jsx', 'client/src/pages/ThongBaoKhach/SoanTin.jsx'
 
@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('BV-KIEM-MO-NHIP', [(GUI, "  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');\n", '', 1)], r'✗ G3k '),
   # ── chống gửi đôi / làn chết ──
   ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [bay, n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [bay, n.id])).changes < 0) continue;", 1)], r'✗ G6l '),
-  ('BV-NHIP-CU', [(GUI, 'nhip_luc <= ?", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)]', 'nhip_luc <= ?", [luc]', 1)], r'✗ G6d nhịp_luc mới'),
+  ('BV-NHIP-CU', [(GUI, 'nhip_luc <= ? ORDER BY id", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)]', 'nhip_luc <= ? ORDER BY id", [luc]', 1)], r'✗ G6d nhịp_luc mới'),
   ('BV-XOA-HOP-30', [(GUI, "    await csdl.run('DELETE FROM tb_km_nhan WHERE luc < ?', [tinh.congNgay(luc, -H.GIU_HOP_NGAY)]);\n", '', 1)], r'✗ G8k '),
   ('BV-NHIP-INDEX', [(IDX, "    require('./thong_bao/gui').batNhip();", '    // nhịp tắt', 1)], r'✗ T5 '),
   # ── thân tin (Apple 4.5.4, luật chữ giống hệt) ──
@@ -118,6 +118,13 @@ DOT_BIEN = [
   ('BV-UI-SUA-QUYEN', [(UIX, '{kt?.duoc_sua && <button type="button" className="btn btn-outline" data-viec="sua"', '{true && <button type="button" className="btn btn-outline" data-viec="sua"', 1)], r'✗ U4 '),
   ('BV-UI-THU-CHU', [(USO, 'data-viec="gui-thu" disabled={!kt.la_chu_quan || dang', 'data-viec="gui-thu" disabled={dang', 1)], r'✗ U5 '),
   ('BV-UI-GOI-Y', [(UAPI, '  err.goi_y = data && data.goi_y;', '', 1)], r'✗ U6 '),
+  # ── vòng sửa 2 (soát độc lập lần 2) ──
+  ('BV-077-SO-SUA', [(N077, "  await themCot('tb_km_tin', 'so_sua INTEGER NOT NULL DEFAULT 0');\n", '', 1)], r'✗ G19 '),
+  ('BV-HAN-TU-DAT-UI', [(UTI, 'giuGio && Number(t.han_tu_dat) === 1 ? raO(t.het_han)', 'giuGio ? raO(t.het_han)', 1)], r'✗ (G17k|U3d) '),
+  ('VS-HAN-TU-DAT-LUON', [(DL, "b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định", "b.het_han !== '' ? 1 : 1;   // 0 = hạn mặc định", 1)], r'✗ G17[kl] '),
+  ('BV-DS-HAN-TU-DAT', [(DL, 't.het_han, t.han_tu_dat, t.gui_cho,', 't.het_han, t.gui_cho,', 1)], r'✗ G17l '),
+  ('BV-MON-APP', [(MO, 'p.unique_id === ma && hienTrenApp(p)', 'p.unique_id === ma', 1)], r'✗ G3f '),
+  ('BV-TRY-GUI-NOT', [(GUI, "} catch (e) { console.error(`Thông báo ưu đãi: lỗi gửi nốt tin ${t.id} —`, e && e.message); }", '} catch (e) { throw e; }', 1)], r'✗ G6m '),
 ]
 BAI = 'thu_THONGBAOKM1.js'
 
