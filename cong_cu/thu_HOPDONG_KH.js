@@ -164,6 +164,14 @@ async function main() {
   k('v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45',
     traCua('/quan').includes('ban_do') && /ban_do/.test(dongQuan) && ghiV45.includes('`ban_do`') && ghiV45.includes('Hiện trên web')
     && /^- v45 · [^\n]*QUAN-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45, `${JSON.stringify(traCua('/quan'))} · v${HD.phien_ban}`);
+  // v46 (QUAN-TT-2): GET /quan thêm 6 ô pháp lý (khối máy đọc + dòng bảng); "Ghi chú v46" nhắc từng trường + null; nhật ký v46 QUAN-TT-2; PHIEN_BAN ≥ 46.
+  // ĐỎ trên hợp đồng gốc (v45). Cửa thật trả đủ: I2 tự gọi /quan theo khối máy đọc.
+  const PHAP_LY_V46 = ['ten_ho_kd', 'so_dkhkd', 'ngay_cap_dkhkd', 'noi_cap_dkhkd', 'ma_so_thue', 'nguoi_dai_dien'];
+  const ghiV46 = cat(md, '### Ghi chú v46 —', '\n### ');
+  const thieuV46 = PHAP_LY_V46.filter((f) => !traCua('/quan').includes(f) || !dongQuan.includes(f) || !ghiV46.includes('`' + f + '`'));
+  k('v46: khối máy đọc + dòng bảng GET /quan + "Ghi chú v46" có đủ 6 ô pháp lý; ghi chú nói null; nhật ký v46 QUAN-TT-2; PHIEN_BAN ≥ 46',
+    thieuV46.length === 0 && ghiV46.includes('`null`') && /^- v46 · [^\n]*QUAN-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 46,
+    `thiếu: ${thieuV46.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
