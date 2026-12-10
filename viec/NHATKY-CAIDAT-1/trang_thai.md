@@ -206,3 +206,50 @@ NGHI NGỜ đã xử lý:
 - Kế hoạch 1b (cửa G nhận khoi_phuc_tu → 400) vs code (bỏ qua trường) — hỏi chủ quán ở ## Câu hỏi (vòng 1).
 - T13 "mỗi cửa G mới bọc giao dịch một ca lưu hợp lệ": bài mới có PUT /settings, quyền, /kho/mon/:id (giá + đơn vị mới), /goi-nap/:id, giá loạt,
   giá một món, mật khẩu, PIN, khoá trạm / sao lưu, tạo nhân viên; các cửa G còn lại chỉ do bài cũ trong npm test phủ — CHƯA lập bảng cửa → bài cũ.
+
+## Soát độc lập /ra-soat — lần 2 (10.12.2026) — nguyên văn
+KHÔNG ĐẠT
+
+Nói ngắn: các lỗi lần 1 phần lớn đã được sửa thật. Mình chạy lại 3 đột biến của người làm (BV-loc-doi-tuong, VS-kiem-sau-some, BV-don-vi-ban) và cả 3 đều bị bắt. Bài mới đỏ trên gốc (10 đạt · 39 hỏng) và xanh trên HEAD (66 · 0). Nhưng mình dựng thêm 7 đột biến tay, và 6 cái vẫn cho 66/66 xanh. Trong đó có 2 chỗ mới thêm ở vòng sửa 1 mà chưa có ca nào khoá. trang_thai còn ghi "đã hỏi chủ quán" nhưng mục Câu hỏi không có câu đó. Không có lỗi nào làm sai tiền thật. Đây là lỗi nhẹ: bài thử còn lỗ và hồ sơ ghi sai.
+
+LỖI TÌM ĐƯỢC:
+- server/routes/products.js:380 — giới hạn chụp của cửa "thứ tự món một nhóm" (`nkMon(…, { dk: 'category = ?', ts: [req.params.ma] })`) không có ca nào chạy qua. Mình đổi `ts` thành `['__khong_co__']`, tức là mọi lần đổi thứ tự món mất nhật ký. Bài vẫn 66/66 xanh. Đây là chỗ vá của vòng sửa 1 nhưng thiếu đột biến (LUAT §6.2). — K3
+- server/utils/nhatKyCaiDat.js:143–145 — chỗ sửa COT_CHU (tên gói "2024" vẫn là chữ) không có ca nào. Mình bỏ `|| COT_CHU.has(d.khoa)` thì bài vẫn 66/66 xanh. trang_thai:203 ghi mục này là "NGHI NGỜ đã xử lý" mà không có khoá. — K3
+- cong_cu/thu_NHATKYCAIDAT1.js:102 (`boChuThich`) — chỉ bỏ khối /* */ khi khối đứng ĐẦU dòng. Vì vậy dấu nhật ký nằm trong chú thích giữa dòng vẫn được tính. Mình thay ở chuong-trinh.js PUT /:id: `nk.ghi(req, nkCt(dong.id), …` → `require('./wallets').trongGiaoDich(/* nk.ghi( */ …`. Cửa đó hết ghi nhật ký mà T1b, T1j, T1k vẫn xanh (66/66). Dấu nằm trong chuỗi '…' cũng bị tính như vậy. Phép quét chỉ kiểm marker có mặt, không kiểm marker là lời gọi thật. — K3 (marker suông)
+- cong_cu/thu_NHATKYCAIDAT1.js T1b/T1j — phép quét không kiểm "trong cửa GHI không còn câu ghi ngoài tx". Mình giữ nguyên `nk.ghi` ở chuong-trinh.js PUT /khoang-tuoi nhưng cho vòng ghi chạy qua `require('../database').run` (ngoài giao dịch). Bài vẫn 66/66 xanh. Khoá rẻ có sẵn: mình quét mẫu `(^|[^.\w])(run|query|queryOne)\(\s*[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE)` trên mọi câu cửa GHI ở HEAD thì ra 0 chỗ, nên thêm phép "phải 0" sẽ không bắt oan. — K3
+- viec/NHATKY-CAIDAT-1/trang_thai.md:206 — ghi "Kế hoạch 1b … hỏi chủ quán ở ## Câu hỏi (vòng 1)". Nhưng mục ## Câu hỏi (dòng 17–22) chỉ có câu cũ đã trả lời, không có câu 1b. Kế hoạch đã duyệt §3.3 mục 1b (ke_hoach.md:181) và T11 (:231) nói cửa G nhận `khoi_phuc_tu` phải trả 400. Code vẫn bỏ qua trường này (nhatKyCaiDat.js:11, products.js:156 qua T11c). Tức là vẫn lệch kế hoạch đã duyệt mà chưa hỏi, dù hồ sơ ghi là đã hỏi. — K1
+- viec/NHATKY-CAIDAT-1/trang_thai.md — còn 3 câu sai hoặc cũ. Dòng 119 (Phát hiện 2) ghi "đã sửa … (BANG_KHONG_KHOI_PHUC, T1m)", nhưng thật ra đã sửa bằng BANG_KHONG_XUAT_EXCEL (backup.js:200). Dòng 110–111 ghi "câu route cuối file đọc tới hết file", nhưng giờ phép quét cắt ở ngoặc đóng (dongNgoac). Dòng 44 ghi "47/47 BẮT (46/46 + 2/2)": 46 + 2 ≠ 47, còn bảng và dot_bien.py có 46 tên. — K1
+- server/routes/backup.js:537 — chú thích "sau khi trang 'Nhật ký Cài đặt' của tệp (nếu có) đã chép vào" đã cũ. Sổ không còn nằm trong tệp sao lưu (backup.js:126–129 không có, :200 miễn xuất). — K1 (chú thích là khẳng định)
+- server/utils/nhatKyCaiDat.js:55 + :63–71 — lỗi lần 1 "tên mục là tên cột máy" mới sửa một nửa. Dòng của PUT /settings (cửa dùng nhiều nhất) lấy `ten = key`, mà TEN_COT chỉ có flash_*. Nên vẫn ra "Thông tin quán › store_name: … → …", "Giờ mở cửa › gio_hd_thu2", "invoice_an_*"… Các cột khác cũng chưa có tên đời thường: cach_co, loai, kiem_hang_ngay, display_name, role, so_ma, tong_luot. T7b không so ten_muc. — K4 (sửa nửa vời), nhẹ
+
+NGHI NGỜ:
+- server/utils/nhatKyCaiDat.js:19 BI_MAT thiếu hai khoá bí mật có sẵn trong pos_settings: `zalo_access_token` (database.js:1257) và `email_smtp_pass` (:1264). PUT /settings ghi được mọi khoá (chỉ chặn khoá sao lưu ở settings.js:163). Ai ghi hai khoá này thì nhật ký lưu nguyên giá trị, và quản lý có quyền xem đọc được. Hôm nay chưa màn nào gửi hai khoá này (grep client/src = 0). Phiếu N1 có nêu "token".
+- products.js:209–235: vòng giá loạt vẫn chạy SELECT + UPDATE cho từng món trong MỘT giao dịch ghi. Vòng sửa 1 chỉ thu hẹp phần chụp, chưa thu hẹp vòng lặp. Màn gửi CẢ danh sách (NhomGiaBan.jsx:57). Trên Turso nghĩa là khoảng 2N lượt mạng trong lúc giữ khoá ghi. Chưa đo, nên chưa biết đơn bán cùng lúc chờ bao lâu.
+- nhat-ky-cai-dat.js:29 (phân trang `truoc_id`) và việc bỏ `vao_tk` khỏi TIEN (nhatKyCaiDat.js:21) không có ca: đột biến `id <= ?` và đột biến bỏ vao_tk đều sống. Cả hai chỉ ảnh hưởng hiển thị.
+- HAM_PHU (bài thử, khoảng dòng 97–98) tìm `nk.ghi` trong một cửa sổ 600–900 ký tự, không giới hạn trong thân hàm. Hôm nay không có lời gọi nào lẫn vào cửa sổ này, nhưng là lỗ cùng loại với `quetCua` cũ.
+- Vế `kq.loi` không kèm `huy` ở nhatKyCaiDat.js:107 làm giao dịch được chốt mà không ghi nhật ký (wallets.js:188 chỉ huỷ khi có `huy`). Mình rà mọi lời gọi trong cửa GHI thì không thấy cái nào trả `{loi}` sau khi đã ghi: ghiKho / ghiVaTra (duong.js:75, :399) tự gắn `huy`; mon.js dùng `huy()`. Nên hôm nay an toàn, nhưng chưa có phép nào khoá điều này.
+
+NGHIỆM THU: 3/5 mục có bằng chứng · mục thiếu: N4 (một phần) · N5 chờ chủ quán
+- N1 — có: một hàm cùng giao dịch (T1i, T5a/b); ai, vai trò, lúc (T2b/c); chỉ ghi khi đổi (T3a–d); bí mật (T4a–e, gồm dòng _tao không có mật khẩu); bước 076 chỉ thêm (T1h); giữ 12 tháng (T6a). Còn lỗ khoá token (xem NGHI NGỜ).
+- N2 — có: T8a–h, T14a–c. Tên mục của Cài đặt chung vẫn là tên máy (lỗi nhẹ ở trên).
+- N3 — có: chủ quán + PIN (T9b); đi chính cửa cũ ở cả 8 cửa (T12); đúng mục, mục được phép (T11a–g); 409 khi đã đổi sau (T9d, T10a).
+- N4 — THIẾU một phần. Đã có: đỏ trên gốc (mình chạy: 10 · 39), --day-du 216 · 0 (trang_thai:196), 46 đột biến. Còn thiếu: phép tĩnh có 2 lỗ (chú thích giữa dòng, câu ghi ngoài tx), và 2 chỗ vá vòng 1 chưa có đột biến (thu-tu-mon loc, COT_CHU). /soat-bao-mat và `cong.js chay` là bước sau /ra-soat nên chưa tính thiếu.
+- N5 — chờ chủ quán. Máy đã có ca tương ứng: T2a/b (25.000 → 27.000, "<món> · giá"), T9c (khôi phục, thêm một dòng), T14a.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy --day-du, npm test, cong.js (theo dặn). Không chạy hết dot_bien.py. Chỉ chạy 3 tên đã nêu: 3/3 bắt, đối chứng xanh 66/66.
+- 7 đột biến tay của mình dựng ở /tmp/claude-0/s/802123014737/scratchpad/r2/a, script /tmp/claude-0/s/802123014737/scratchpad/r2/dot.py; bản sao đã trả về như HEAD:
+  - Lượt 1 cài 5 cái cùng lúc (thu-tu-loc, cot-chu, tuoi-tran, trang-tiep, tien-kieu): 66/66 xanh. Vì xanh trọn nên từng cái đều sống.
+  - Lượt 2 chỉ có dau-chu-thich: 66/66 xanh.
+  - Đối chứng gia-mon-loc-rong: bị T11c bắt (65 · 1), nên khung thử của mình hoạt động.
+- Không đo khoá ghi trên Turso thật, không mở màn trên trình duyệt. P1: không có commit nào sau 2441c1c7 chạm client/src hay client/dist (git log rỗng). index.html trỏ index-BUIX_-3K.js, bundle có 2 chỗ "nhat-ky-cai-dat". Còn so băm thì dựa vào kết quả --day-du của người làm.
+- Đường tiền: không thấy chỗ nào tin số quầy gửi. Yêu cầu khôi phục do máy chủ dựng từ CSDL (nhatKyCaiDat.js:152–180). Cửa cũ tự kiểm lại trước / sau trong giao dịch (:97–101). Giá loạt vẫn ghi theo thân gửi như gốc (products.js:213–235), không đổi luật giá.
+- K5 (đã đọc): (a) lưu Giá bán cả danh sách: chụp theo khoá SX của thân, có món mới thì ra dòng _tao. (b) khôi phục giá loạt: luôn chụp món đang khôi phục (mon.js locKhoaSx; T11e/f). (c) PUT /products/price (T11c). (d) thứ tự món theo `category = ?`, đúng với câu ghi ở products.js:381–383 nhưng chưa có ca. (e) lưu món có đơn vị mới (T13c). (f) khôi phục tệp sao lưu cũ: sổ không nằm trong tệp, nên chanTrangTien (backup.js:240–241) không chặn và sổ không bị ghi đè. Lần khôi phục ghi một dòng (backup.js:536–538). (g) quản lý lưu Giờ vàng không cần PIN (T13b). Không thấy luồng hợp lệ nào bị chặn oan.
+
+BÀI HỌC:
+- KHOÁ: phép quét dấu nhật ký phải bỏ MỌI khối /* */ và mọi chuỗi trước khi đếm. Thêm ca tự kiểm vào T1l: một câu route chỉ có `/* nk.ghi( */` thì phải đếm 0.
+- KHOÁ: trong câu của cửa GHI phải có "0 câu ghi SQL trần" (run/query với INSERT/UPDATE/DELETE không qua tx). Hôm nay đếm ra 0, nên thêm vào không bắt oan.
+- KHOÁ: mỗi chỗ ghi ở "NGHI NGỜ đã xử lý" phải có ca và đột biến như chỗ vá thường: loc của thu-tu-mon (gọi PUT /products/nhom/:ma/thu-tu-mon rồi kiểm có dòng sort_order), và COT_CHU (khôi phục `ten` = "2024" của gói nạp).
+- NGUYÊN TẮC (K1): câu "đã hỏi chủ quán ở ## Câu hỏi" chỉ được ghi sau khi câu hỏi đã nằm trong mục đó. Trước khi push, grep hồ sơ tìm mọi câu nói tới thứ vừa đổi tên hay đổi cách làm (BANG_KHONG_KHOI_PHUC → BANG_KHONG_XUAT_EXCEL, "đọc tới hết file").
+- NGUYÊN TẮC (K4): sửa "tên máy → tên đời thường" phải phủ theo ĐỐI TƯỢNG lỗi hứa (mọi dòng chủ quán đọc), không chỉ theo các ví dụ người soát nêu.
+- Đơn giản: ba kiểu nối nhật ký vào hàm phụ vẫn còn (`q = tx`; `{ run: (sql, p) => nk.ghi(...) }` ở membership.js:67, giao-hang.js:34, man-khach.js:50; callback `nhatKy(tx, lam)` ở giaoHang.danMa). Gom về một kiểu `nk.ghi(req, NK, (tx) => ham(..., tx))`, để hàm phụ thêm câu ghi thứ hai không âm thầm tách thành hai giao dịch.
