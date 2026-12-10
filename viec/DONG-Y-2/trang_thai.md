@@ -222,3 +222,99 @@ BÀI HỌC:
   PHIEN_BAN_TOI_DA (dongY.js) — hiện bằng nhau; nên dựng từ hằng ở việc sau (soát vòng 2).
 - Chú thích "Luật 4xx" đầu `server/utils/donApp.js` (ngoài Phạm vi) chưa nhắc 403 CHUA_DONG_Y trả ở tầng route trước datDon.
 - Lời dưới ô Cài đặt chỉ nói "Đặt đơn" — có thể ghi rõ "mọi đơn App (đồ uống, thẻ, nạp, gift card)" ở lần sửa màn sau.
+
+## Soát bảo mật
+/soat-bao-mat (10.12.2026): MỘT subagent general-purpose chỉ đọc, lời nhắc security-review nguyên văn + "Tiền lệ của kho này". Trước lọc: 0 lỗ hổng ·
+sau lọc: 0 (không có lỗ hổng nào → không cần bước 3 lọc báo nhầm). Báo cáo NGUYÊN VĂN:
+
+```
+No vulnerabilities found
+
+Phạm vi đã đọc: `git diff bd037d10^ HEAD -- server client/src`, `server/utils/maKhach.js` hàm xacMinhMa (dòng 165–245), `server/routes/kh/index.js`
+(dòng 100–130 xac-minh, dòng 262 `router.use(xacThucKhach)`, dòng 463–468 POST /don), `server/routes/settings.js` PUT / (dòng 144–197), `server/utils/dongY.js`.
+
+Các hướng tấn công đã xét và lý do loại:
+1. Dò mã OTP qua câu trả lời CHUA_DONG_Y (maKhach.js, cổng mới nằm sau CAN_TEN và trước `giu`). Cổng chỉ chạy trong nhánh `if (dung && !khach)`,
+   tức là chỉ khi mã đã đúng. Mã sai không vào nhánh này: nó đi tiếp tới `giu`, bị trừ một lượt thử rồi trả MA_SAI. Vì vậy CHUA_DONG_Y không cho kẻ
+   tấn công cách dò mã mà không tốn lượt. Lối này cũng không lộ thêm gì so với CAN_TEN đã có sẵn: cả hai cùng cho người đã cầm mã đúng biết SĐT chưa
+   là khách.
+2. Lách cổng khi đăng ký: gửi dong_y_chinh_sach sai dạng (0, "5", 1.5, {}) thì chuanPhienBan trả YEU_CAU_KHONG_HOP_LE trước khi tới cổng; không gửi
+   trường này thì `dy ?? null` thành null, và `!(null >= N)` là true, nên bị chặn; số đồng ý là lời khách tự khai theo đúng thiết kế đã có từ
+   DONG-Y-1 — không phải lỗ phân quyền; khách cũ không đi qua bước này, và không có đường tạo tài khoản App nào khác ngoài xacMinhMa.
+3. POST /api/kh/don: route nằm sau `router.use(xacThucKhach)`, khachId lấy từ `req.khach.id` của token, không từ thân yêu cầu → không ai đọc / ghi
+   được sổ đồng ý của khách khác. Cổng chạy trước datDon nên không ghi gì. Grep: datDon chỉ được gọi ở một chỗ này.
+4. Ghi Cài đặt dong_y_bat_buoc: chỉ qua PUT /settings (authenticate + checkPermission('manage_settings') + `role !== 'owner'` → 403); giá trị kiểm
+   bằng /^\d{1,4}$/; mọi câu SQL dùng tham số `?` — không SQL injection; đường đọc (canDongY) cùng vị từ chuanBatBuoc, giá trị hỏng coi là 0 (tắt)
+   — mặc định "mở" nhưng chỉ chủ quán ghi được nên không phải lỗ bảo mật.
+5. Lộ dữ liệu: mã lỗi mới chỉ trả {error, code} cố định trong loi.js. Màn quầy AppKhachHang.jsx chỉ là ô nhập số, không dangerouslySetInnerHTML
+   → không XSS.
+Kết luận: không có phát hiện nào đạt độ tin cậy ≥ 0.7.
+```
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục (phiếu `## Nghiệm thu`)
+1. Số bản do chủ quán đặt, ô Cài đặt › App khách hàng, mặc định 0 = TẮT, không số cứng → thu_DONGY2 S1 (chủ quán lưu), S2 (quản lý 403), S3 (sai 400, biên
+   0 / 9999), D9 / C5 / C7 (vắng / 0 = tắt); thu_NHUCAU1 U1–U4 (ô, lưu đúng khoá, nút khoá khi sai, lỗi tải không hiện 0); đột biến VS-SO-CUNG,
+   VS-MAC-DINH-BAT, BV-QUYEN-CHU, BV-KIEM-SO, BV-O-SO, VS-SAI-KHOA, VS-NUT-KHONG-KHOA, VS-LOI-LA-0.
+2. Khách MỚI không gửi / gửi bản nhỏ hơn → CHUA_DONG_Y, chưa tạo khách → D1 (403, không khách, mã chưa dùng, 0 lượt, không quà / giới thiệu), D2 (bản 1 < 2);
+   đột biến BV-CHAN-DANG-KY, VS-CHAN-SAU-LUOT, VS-CHAN-TRUOC-MA, VS-DONG-Y-TRUOC-TEN, VS-NULL-LA-DU, VS-MA-400.
+3. Khách CŨ chưa đồng ý KHÔNG bị chặn đăng nhập / xem → C1 (mã, đặt mật khẩu, mật khẩu, /toi, /diem, /don, /vi, báo giá), C9 (xoá TK); VS-CHAN-KHACH-CU.
+4. Chặn cửa kế hoạch chọn (POST /don, chủ quán duyệt 10.12) → POST /toi/dong-y → làm tiếp → C2 (403, 0 đơn, ví không đổi), C3 (bản 1 < 2), C4 (đồng ý → 200 + 1 đơn),
+   C8 (gửi lại khoá cũ: 403 rồi đồng ý → đúng đơn cũ, ví trừ một lần); BV-CHAN-DAT-DON.
+5. Hợp đồng số kế tiếp (v45), CHUA_DONG_Y từ "Đã hẹn" lên bảng mã lỗi → thu_HOPDONG_KH ca v45 + ca v45 Luật 4xx (188·0; gốc 186·2).
+6. Thư App KH → `viec/DONG-Y-2/BAO_APPKH.md` (đọc tay; chủ quán chuyển).
+7. Bài thử đỏ trên gốc + đột biến → `bang_chung_do.txt` (14·12 / 186·2 / 148·1); đột biến 19/19 BẮT (17 lượt 1 + 2 sau sửa bản đột biến).
+8. Ca K5: đã đồng ý bản ≥ bắt buộc → D3 (= biên), D4 (>), C4, C4b; công tắc 0 → không chặn gì → D9, C5, C7, C8 lần đầu; VS-BANG-LA-THIEU, VS-TAT-VAN-CHAN.
+→ 8/8 mục có bằng chứng.
+
+## Bài học
+Sự cố của việc này: (a) kho mây NÔNG → 3 bài đọc lịch sử (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) đỏ oan ở hook dừng, `--day-du` chạy nền bị cắt ở giới hạn
+thời gian; (b) 2 đột biến hỏng (VS-SO-CUNG sai cú pháp `||` trộn `??` → LẠC; VS-TAT-VAN-CHAN tương đương vì `null >= 0` → SỐNG); (c) soát vòng 1 bắt
+hợp đồng "Luật 4xx" thiếu 403 CHUA_DONG_Y (cổng đứng trước chỗ tra khoa_gui) + 2 lỗi chữ; (d) người gác chặn: B-CHUONGTRINH (`until`, `pgrep`,
+`xargs`, `fold`), GIT-LENH (`rev-list`), B-BIMAT-CHU (chạy thu_HOPDONG_KH.js có cụm bí mật khi chưa commit), B-PHANTICH (python + git status nối nhau).
+- KHOÁ (đã làm, trong Phạm vi): ca thu_HOPDONG_KH "Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ; Ghi chú v45 trỏ Luật 4xx; v39 hết TUỲ CHỌN trần" — đỏ trên
+  gốc (186·2) và trên HEAD trước sửa chữ (187·1).
+- KHOÁ (đề xuất, chưa làm — cần phân tích route): thu_HOPDONG_KH phép tổng quát "mọi mã `bao(res, X)` trong POST /don đứng TRƯỚC datDon phải có tên trong vế
+  TRỪ của Luật 4xx" — ca đỏ: gỡ `403 \`CHUA_DONG_Y\`` khỏi vế TRỪ (soát vòng 2).
+- KHOÁ (đề xuất, ngoài việc này): phép kiểm "vị từ có hằng tên (PHIEN_BAN_TOI_DA) thì regex / lời lỗi / max của ô không viết số tay" — dongY.js chuanBatBuoc
+  `\d{1,4}`, settings.js lời lỗi 9999, AppKhachHang.jsx max + regex (soát vòng 2; Phát hiện).
+- NGUYÊN TẮC (đề xuất KHUON_LOI.md K4, ngoài Phạm vi): "Đặt cổng TRƯỚC đoạn trả lại kết quả cũ theo khoá chống trùng = đổi lời hứa idempotent → grep hợp
+  đồng mọi câu '4xx = chưa tạo' / 'gửi lại cùng khoá' và sửa cùng PR; cửa gom nhiều loại (POST /don = món, thẻ, nạp, gift) thì kể đủ loại bị chặn." Đã gây:
+  DONG-Y-2 soát vòng 1–2.
+- NGUYÊN TẮC (đề xuất KHUON_LOI.md K3, ngoài Phạm vi): "Đột biến 'nới phép' có thể TƯƠNG ĐƯƠNG do ép kiểu JS (`null >= 0` đúng) — SỐNG thì truy xem có
+  đầu vào nào phân biệt được không; không có thì ghi 'vế này không ca nào giữ' và chọn đột biến khác ĐÚNG tên." Đã gây: VS-TAT-VAN-CHAN.
+- NGUYÊN TẮC (đề xuất cho skill /lam-viec bước 1 hoặc K2, ngoài Phạm vi): kho mây nông làm bài đọc lịch sử đỏ oan dù FETCH_HEAD = HEAD (bước 1.3 chỉ
+  `--unshallow` khi lệch hai phía) → khi `git rev-parse --is-shallow-repository` in true thì `git fetch -q --unshallow origin viec/<MÃ>` TRƯỚC `npm test`.
+- BỎ: VS-SO-CUNG sai cú pháp — công cụ đột biến đã tự báo LẠC (đúng thiết kế), sửa một lần.
+- BỎ: các lệnh bị người gác chặn — luật đã có (lệnh đứng một mình, commit trước khi chạy file có cụm bí mật); đổi cách viết là qua.
+
+## Báo cáo 7 mục
+VIỆC:        DONG-Y-2 — bắt buộc đồng ý Chính sách riêng tư (`CHUA_DONG_Y`, hợp đồng v45)
+ĐÃ SỬA:      server/utils/dongY.js:13,19,21–25 — KHOA_BAT_BUOC `dong_y_bat_buoc`, chuanBatBuoc (0–9999), canDongY (MỘT vị từ "chặn": bắt buộc > 0 và số đã đồng ý < bắt buộc;
+             đọc Cài đặt mỗi lần; vắng / hỏng = 0 = tắt)
+             server/utils/maKhach.js:204 — khách MỚI (mã đúng, SĐT chưa là khách) thiếu / bản nhỏ → CHUA_DONG_Y, SAU CAN_TEN, TRƯỚC giữ lượt (chưa tạo khách, chưa tiêu mã)
+             server/routes/kh/index.js:467 — POST /don: khách chưa đồng ý đủ → 403 CHUA_DONG_Y trước datDon (không ghi gì)
+             server/routes/kh/loi.js:24 — CHUA_DONG_Y 403
+             server/routes/settings.js:191–197 (khối if 192) — dong_y_bat_buoc chỉ chủ quán (403 CHI_CHU_QUAN), số sai → 400 CAI_DAT_KHONG_HOP_LE, trước khi ghi
+             client/src/pages/CaiDat/AppKhachHang.jsx — ô số "Bắt buộc đồng ý… từ bản số" + nút Lưu riêng; client/dist build lại (index-BvOpOqed.js)
+             HOP_DONG_API_KH.md — v45: ma_loi + bảng mã + dòng bảng xac-minh / POST /don + Ghi chú v45 + Luật 4xx (403 là ngoại lệ) + "Đã hẹn" + nhật ký
+             kiem_tra_truoc_khi_giao.js — thêm chayBaiThat('cong_cu/thu_DONGY2.js') (chỉ THÊM phép)
+BÀI THỬ:     chạy trên bản chưa vá (9490226) → ĐỎ: thu_DONGY2 14 đạt · 12 hỏng (S2, S3, D1×3, D2, D5, C2, C3, C4, C7, C8); thu_HOPDONG_KH 186 · 2 (ca v45, v45 Luật 4xx);
+             thu_NHUCAU1 148 · 1 (U1). Sau khi vá → XANH: 26 · 0, 188 · 0, 152 · 0. Đột biến 19/19 BẮT (đối chứng xanh). npm test -- --day-du: PASS 210 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    canDongY → 2 chỗ gọi (maKhach.js:204, routes/kh/index.js:467); tạo khách App chỉ maKhach.js (taoKhach khác là route nhân viên); tạo đơn App chỉ
+             datDon ← POST /don; ghi pos_settings khoá này chỉ PUT /settings; grep hợp đồng "4xx|chưa tạo đơn|xử lý như lần đầu|TUỲ CHỌN" → 376, 465, 573, 581
+             đã khớp, 791 / 809 nhật ký giữ; "TUỲ CHỌN" hoa còn 0. Chưa xử lý (ngoài Phạm vi): chú thích Luật 4xx đầu donApp.js → Phát hiện.
+CHƯA KIỂM:   - Chưa thử với App KH thật / iPhone: App hiện tại chưa xử lý 403 CHUA_DONG_Y → chủ quán CHỈ gõ số SAU khi App KH báo lại (BAO_APPKH.md).
+             - Chưa thử trên Turso / Render thật (bài thử chạy CSDL libsql tạm).
+             - Màn Cài đặt chỉ thử bằng khung esbuild + api giả (thu_NHUCAU1), chưa bấm tay trên điện thoại.
+             - Dòng "CẢNH BÁO 1" của bộ kiểm: chưa đọc nội dung (lọc đầu ra chỉ giữ dòng ĐẾM) — không đổi PASS / FAIL.
+             - Vế `batBuoc > 0` trong canDongY không ca nào giữ riêng (đột biến bỏ vế là tương đương do `null >= 0`).
+             - 4 cửa "CHỜ CHỦ QUÁN CHỌN" (nhận điểm, nhận mã bill, đổi quà, nhập gift card) KHÔNG làm — đúng phiếu.
+GIT:         (ghi sau khi chạy cổng — xem dưới)
+BÀI HỌC:     KHOÁ 3 (1 đã làm, 2 đề xuất) · NGUYÊN TẮC 3 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
+
+## Thử tay cho chủ quán (điện thoại, sau khi gộp)
+1. Đăng nhập POS bằng tài khoản CHỦ QUÁN → Cài đặt › App khách hàng: thấy ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" hiện 0. ĐỪNG đổi số lúc này.
+2. Gõ "abc" hoặc để trống → nút Lưu xám (bấm không được). Gõ lại 0 → Lưu → báo "Đã tắt bắt buộc đồng ý chính sách".
+3. Chỉ khi App KH báo "đã xử lý CHUA_DONG_Y, bản chính sách là số N" mới gõ N → Lưu.
