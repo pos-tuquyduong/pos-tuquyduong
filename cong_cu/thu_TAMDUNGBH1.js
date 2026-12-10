@@ -51,7 +51,7 @@ async function dung() {
   const T = globalThis.__TD = { R, mayChu: null, goiDoi: [], soTomTat: 0, loiTomTat: false, loiDoi: false, treo: null, bao: [], hoi: [], dongY: true };
   const vo = { react: 'module.exports = globalThis.__TD.R;', 'react/jsx-runtime': 'module.exports = globalThis.__TD.R;',
     'utils/api': `const T = globalThis.__TD; export const inTramApi = {
-      tomTat: async () => { T.soTomTat++; if (T.loiTomTat || !T.mayChu) { const e = new Error('Mất kết nối (thử)'); e.code = 'MAT_KET_NOI'; throw e; } return { ...T.mayChu }; },
+      tomTat: async () => { T.soTomTat++; if (T.treoHoi) await T.treoHoi; if (T.loiTomTat || !T.mayChu) { const e = new Error('Mất kết nối (thử)'); e.code = 'MAT_KET_NOI'; throw e; } return { ...T.mayChu }; },
       tamDungApp: async (v) => { T.goiDoi.push(v); if (T.treo) await T.treo; if (T.loiDoi) { const e = new Error('máy chủ hỏng (thử)'); e.code = 'LOI_THU'; throw e; }
         T.mayChu.tam_dung_app = v; T.mayChu.so_app_cho = v ? 5 : 0; return { success: true, tam_dung_app: v }; } };`,
     'thongBaoKho.js': `export const baoXong = (m) => globalThis.__TD.bao.push(['xong', m]); export const baoLoi = (t, l) => globalThis.__TD.bao.push(['loi', t, l]);
@@ -97,7 +97,7 @@ const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : typeof x === 'strin
 const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
 const nut = (cay) => duyet(cay, (e) => e.type === 'button');
 const nutChu = (cay, t) => nut(cay).find((e) => chu(e) === t);
-const nutIT = (cay) => nut(cay).find((e) => /^In tiếp\d*$/.test(chu(e)));   // "In tiếp" + chấm số đơn chờ (điện thoại)
+const nutIT = (cay) => nut(cay).find((e) => /^In tiếp\d*$/.test(chu(e)));   // "In tiếp" + chấm số so_app_cho (dạng gọn)
 const chamSo = (n) => (n ? duyet(n.props.children, (e) => /\bbh-so-td\b/.test(e.props.className || '')) : []);
 /** Cây giả → HTML (cho [C]): thẻ chuỗi, className → class, bỏ hàm. */
 const html = (x) => {
@@ -156,9 +156,9 @@ async function phanA(D) {
   k('A4f bấm ở Bán hàng → dải trạm in đầu trang đổi CÙNG lúc (một nguồn tóm tắt), không chờ nhịp kế',
     chu(m.xemThanh()).includes('5 đơn App chờ in (đang tạm dừng)'), chu(m.xemThanh()));
   const ch = chamSo(nutIT(c));
-  k('A4d nút In tiếp mang chấm số đơn App chờ "5" (bh-so-td — điện thoại thấy số khi chữ ẩn, Q2)', ch.length === 1 && chu(ch[0]) === '5', JSON.stringify(ch.map(chu)));
+  k('A4d nút In tiếp mang chấm số so_app_cho "5" (bh-so-td — điện thoại thấy số khi chữ ẩn, Q2; máy chủ đếm lệnh in App chờ, xem Q3)', ch.length === 1 && chu(ch[0]) === '5', JSON.stringify(ch.map(chu)));
   T.mayChu.so_app_cho = 0; await m.toi();
-  k('A4e đang tạm dừng · 0 đơn chờ → KHÔNG có chấm số, nút đọc "In tiếp"', !!nutIT(m.xem()) && chamSo(nutIT(m.xem())).length === 0 && chu(nutIT(m.xem())) === 'In tiếp', chu(m.xem()));
+  k('A4e đang tạm dừng · so_app_cho 0 → KHÔNG có chấm số, nút đọc "In tiếp"', !!nutIT(m.xem()) && chamSo(nutIT(m.xem())).length === 0 && chu(nutIT(m.xem())) === 'In tiếp', chu(m.xem()));
   T.mayChu.so_app_cho = 1; await m.toi();
   k('A4g đang tạm dừng · 1 → CÓ chấm số "1" (ngưỡng ngay trên 0)', chamSo(nutIT(m.xem())).map(chu).join() === '1', chu(m.xem()));
   T.mayChu.so_app_cho = 5; await m.toi();
@@ -228,6 +228,20 @@ async function phanA(D) {
   m4.goThanh();   // đăng xuất: Layout gỡ
   const m5 = await D.lam({ tabMoi: false, coThanh: false });   // trong lúc chờ lần hỏi đầu sau khi đăng nhập lại
   k('A10 gỡ thanh trạm in (đăng xuất) → xoá tóm tắt chung: lần sau KHÔNG hiện trạng thái cũ trước khi hỏi máy chủ', coTruoc && m5.xem() === null, `${coTruoc} · ${chu(m5.xem())}`);
+  const m6 = await D.lam();
+  const thanhTruoc = chu(m6.xemThanh());
+  m6.goThanh();
+  D.TI.ganTomTat({ ...may(), tam_dung_app: false, so_loi: 2, so_loi_chua: 2 });
+  k('A11 gỡ thanh trạm in rồi có tóm tắt mới → thanh đã gỡ KHÔNG nhận (thanh cũng thôi nghe — chỗ gọi thứ hai của ngheTomTat)',
+    thanhTruoc !== '' && chu(m6.xemThanh()) === thanhTruoc, `${thanhTruoc} → ${chu(m6.xemThanh())}`);
+  const m7 = await D.lam();
+  let nhaHoi; T.treoHoi = new Promise((r) => { nhaHoi = r; });
+  const dangBay = m7.nhip[0].fn();   // lần hỏi theo nhịp ĐANG BAY
+  m7.goThanh();                      // đăng xuất đúng lúc đó
+  nhaHoi(); await dangBay; T.treoHoi = null;
+  await new Promise((r) => setImmediate(r));
+  const m8 = await D.lam({ tabMoi: false, coThanh: false });
+  k('A12 gỡ thanh lúc một lần hỏi đang bay → lần hỏi về SAU dọn dẹp KHÔNG gán lại tóm tắt cũ', m8.xem() === null, chu(m8.xem()));
   return { may };
 }
 
@@ -281,6 +295,26 @@ async function phanC(D, may) {
           kC(`C2 ${ten2}: vẫn MỘT hàng cao 46 px, ba nút biểu tượng giữ 58 px`, Math.round(d.cao) === 46 && d.nutBd.every((w) => w === 58), JSON.stringify(d));
           kC(`C3 ${ten2}: ô bấm ≥ 40 px`, d.cua.length > 0 && d.cua.every((e) => e.h >= 40), JSON.stringify(d.cua));
           if (ten.includes('tạm dừng')) kC(`C5 ${ten2}: chấm số "12" HIỆN trên nút In tiếp, nằm trọn trong màn và trong hàng 46 px (Q2)`, !!d.cham && d.cham.hien && d.cham.chu === '12' && d.cham.phai <= rong - 8 + 0.5 && d.cham.tren >= -0.5 && d.cham.duoi >= -0.5, JSON.stringify(d.cham));
+        }
+      }
+      await tr.close();
+    }
+    // C6 (soát vòng 3): máy tính bảng — trên mốc điện thoại (≥ 769 px) có thanh menu trái (index.css .sidebar) VÀ viên thông báo: hàng không tràn
+    const trongApp = (giua, coVien) => `<div class="app-layout o-ban-hang"><aside class="sidebar"></aside><main class="main-content">${hang(giua, coVien)}</main></div>`;
+    for (const rong of [769, 820, 1024]) {
+      const tr = await br.newPage({ viewport: { width: rong, height: 900 } });
+      for (const coVien of [false, true]) {
+        for (const [ten, giua] of trangThai) {
+          await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0">${trongApp(giua, coVien)}</body></html>`);
+          const d = await tr.evaluate(() => { const h = document.querySelector('.bh-hang-quan'), so = h.querySelector('.bh-so-td');
+            return { tran: document.documentElement.scrollWidth - window.innerWidth, hTran: h.scrollWidth - h.clientWidth, cao: Math.round(h.getBoundingClientRect().height),
+              ten: Math.round(h.querySelector('.bh-ten-quan').getBoundingClientRect().width),
+              chu: [...h.querySelectorAll('.bh-nut-td, .bh-tam-dung')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '),
+              cham: so ? getComputedStyle(so).display !== 'none' : null }; });
+          const ten2 = `${rong} px + menu trái · ${ten}${coVien ? ' · có viên thông báo' : ''}`;
+          kC(`C6 ${ten2}: không tràn ngang, một hàng 46 px, tên quán không bị co mất (≥ 100 px)`, d.tran <= 0 && d.hTran <= 0 && d.cao === 46 && d.chu !== '' && d.ten >= 100, JSON.stringify(d));
+          if (ten.includes('tạm dừng')) kC(`C6b ${ten2}: chữ đủ thì không chấm, chữ gọn thì có chấm số (luôn thấy số)`,
+            d.chu.includes('12 đơn chờ') ? d.cham === false : d.cham === true, JSON.stringify(d));
         }
       }
       await tr.close();
