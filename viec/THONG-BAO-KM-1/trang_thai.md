@@ -58,6 +58,31 @@
 - Người gác: `B-BIMAT-CHU` (chạy bài có chữ khoá trước khi commit) · `B-PHANTICH` (lệnh chạy script phải đứng riêng) · `GIT-ADD` (thư mục) · `B-DICHCHU` (đích
   ghi là biến) · `GIT-LENH` (worktree) · `SED-I` — đều làm lại đúng hướng dẫn.
 
+
+## Đột biến bước 1 (`python3 viec/THONG-BAO-KM-1/dot_bien.py` — đối chứng xanh 131 đạt · 0 hỏng; 45/45 BẮT, 10.12)
+Lần chạy đầu 42/44: SỐNG BV-GIANH-NHAN (không ca nào chạy hai vòng gửi song song → thêm G6l, xuất `guiTin`) và VS-NEN-TANG (ca G8j tên nói "iPhone chưa báo" mà
+dữ liệu không kiểm khách đó — K3; và luật nền tảng viết hai chỗ JS / SQL — K4 → gom về `H.NEN_TANG_CHUA_BAO` + `tinh.NEN_TANG_SQL`, thêm VS-NEN-TANG-RIENG).
+
+| Chỗ vá | Đột biến |
+|---|---|
+| trần tin / ngày `nhomKhach.js` TRANG_THAI_NHAN, cauKhach (chặn trên ngày) | BV-TRAN-NGAY · VS-TRAN-KHONG-CHAN-TREN |
+| vị từ máy ưu đãi + mốc bật lại `nhomKhach.js` mayUuDai | BV-MAY-UU-DAI · BV-BAT-LAI |
+| bỏ khách XOA- · nhóm lâu chưa ghé | BV-XOA-KHACH · BV-LAU-DON-CUOI |
+| giờ yên lặng lúc tạo `duLieu.js` taoTin | BV-GIO-YEN-GUI-NGAY · BV-DOI-HEN · BV-HEN-QUA-KHU |
+| giờ yên lặng lúc gửi `gui.js` | BV-YEN-TRONG-VONG · BV-YEN-BAT-DAU |
+| giờ yên lặng `tinh.js` trongGioYen · cài đặt kiemCaiDatKm | VS-YEN-BIEN · BV-BO-GIO-YEN · VS-TOI-DA-6 |
+| lỡ giờ / công tắc / chỗ mở lúc tới giờ `gui.js` | BV-LO-GIO-VONG · BV-LO-GIO-BAT-DAU · BV-CONG-TAC-NHIP · BV-KIEM-MO-NHIP |
+| chống gửi đôi / làn chết / dọn hộp `gui.js` | BV-GIANH-NHAN · BV-NHIP-CU · BV-XOA-HOP-30 |
+| nhịp chạy sau initDatabase `index.js` | BV-NHIP-INDEX |
+| thân tin APNs · giới hạn chữ · nền tảng | VS-APNS-BADGE · VS-TIEU-DE-41 · VS-NEN-TANG · VS-NEN-TANG-RIENG |
+| quyền bảng · gửi thử chỉ chủ quán `duong.js` | BV-QUYEN-BANG · BV-THU-CHU-QUAN |
+| hộp tin của mình · tin đơn theo SĐT `duLieu.js` | BV-HOP-CUA-MINH · BV-HOP-DON-SDT |
+| cửa chung (B12) `duLieu.js` hopChung · `cuaKhach.js` | BV-CHUNG-TAT-CA · BV-CHUNG-HET-HAN · BV-CHUNG-GIOI-HAN · BV-CONG-TAC-HOP |
+| chạm tin quá 30 ngày `duLieu.js` ghiCham | BV-CHAM-30 |
+| sổ đồng ý `utils/thongBao.js` goMay · `routes/kh/thietBi.js` | BV-SO-GO-MAY · BV-SO-DOI · VS-SO-DOI-LUON · VS-UU-DAI-MAC-DINH |
+| cài đặt `routes/settings.js` (Q9, câu 2) | BV-KHOA-RIENG · BV-TBKM-CHU · BV-TBKM-HOP-LE · BV-MOC-BAT-LAI |
+| sao lưu `routes/backup.js` (câu 10) | BV-KHOI-PHUC-BO-QUA · VS-KHOI-PHUC-CHAN |
+
 ## Câu hỏi
 - **C1 (10.12) — nhờ chat ghép main vào nhánh.** Máy không được ghép (người gác `GIT-LENH` / `GIT-KEO`). Việc cần: ghép main 194b4f39
   (XOA-TB-1 v46 + QUAN-TT-2 v47) vào `viec/THONG-BAO-KM-1` rồi push. Máy push sau MỖI commit nên chat ghép lên trên HEAD đã push; máy kéo về bằng
