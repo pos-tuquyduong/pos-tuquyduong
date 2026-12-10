@@ -273,9 +273,9 @@ async function main() {
     const k10 = await dangKy();
     const m1 = await them(k10, { ten: 'Nhà', chu: 'Số 1 Phố Mẫu', mac_dinh: false }), m2 = await them(k10, { ten: 'Khác', chu: 'Số 2 Phố Mẫu', mac_dinh: false });
     const dm = await so(k10.id);
-    const m3 = await sua(k10, dm[0].id, { mac_dinh: false });
+    const m3 = await sua(k10, dm[1].id, { ten: 'Khác 2', mac_dinh: false });   // kèm trường khác: thân không rỗng — chỉ mac_dinh: false làm 400
     k('S16f POST mac_dinh: false → 200 (địa chỉ đầu vẫn tự mặc định, địa chỉ sau không); PUT mac_dinh: false vẫn 400 như hợp đồng', la(m1, 200) && la(m2, 200)
-      && dm.length === 2 && Number(dm[0].mac_dinh) === 1 && dm[0].ten === 'Nhà' && Number(dm[1].mac_dinh) === 0 && la(m3, 400, 'YEU_CAU_KHONG_HOP_LE'),
+      && dm.length === 2 && Number(dm[0].mac_dinh) === 1 && dm[0].ten === 'Nhà' && Number(dm[1].mac_dinh) === 0 && la(m3, 400, 'YEU_CAU_KHONG_HOP_LE') && (await so(k10.id))[1].ten === 'Khác',
       `${moTa(m1)} ${moTa(m2)} ${moTa(m3)}`);
   });
 

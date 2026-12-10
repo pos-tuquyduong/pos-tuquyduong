@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('BV-QUYEN-SUA-QUAY', 'S', [(CV, 'router.post("/:phone/dia-chi", authenticate, checkPermission(\'sua_khach\'), async', 'router.post("/:phone/dia-chi", authenticate, async', 1)], r'✗ S43 '),
   # ── nâng cấp 077 ──
   ('BV-NANG-CAP-LAP', 'S', [(NC, '\n      AND NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi d WHERE d.khach_id = pos_customers.id) ORDER BY id', ' ORDER BY id', 1),
-                            (NC, "'nang_cap_077' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)`", "'nang_cap_077' WHERE ? IS NOT NULL`", 1)], r'✗ S24 |✗ S23: bài chạy hết mục'),
+                            (NC, "'nang_cap_077' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)", "'nang_cap_077' WHERE ? IS NOT NULL", 1)], r'✗ S24 |✗ S23: bài chạy hết mục'),
   ('VS-NANG-CAP-MA-CUOI', 'S', [(NC, 'const { ma, chu } = tachMaViTri(k.address);', 'const { ma } = tachMaViTri(k.address); const chu = k.address;', 1)], r'✗ S23b? '),
   # ── address đồng bộ + đường cũ ──
   ('BV-DONG-BO-ADDRESS', 'S', [(SD, '    if (k.macDinh) await datMacDinh(tx, khachId, cu.id);\n    await dongBoAddress(tx, khachId);\n', '    if (k.macDinh) await datMacDinh(tx, khachId, cu.id);\n', 1)], r'✗ S17b? '),
