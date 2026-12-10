@@ -630,10 +630,9 @@ async function main() {
     let r = { status: 0 };
     for (let i = 0; i < 400 && r.status !== 429; i++) r = await goi('GET', '/kh/thong-bao/chung', undefined, undefined, { 'cf-connecting-ip': '10.9.9.9' });
     k('G8i/G12f cửa chung chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN', r.status === 429 && r.j.code === 'QUA_NHIEU_LAN', moTa(r));
-    const c429 = await goi('POST', '/kh/thong-bao/1/cham', { nen_tang: 'ios', tu: 'hop' }, undefined, { 'cf-connecting-ip': '10.9.9.9' });
-    const c200 = await goi('POST', '/kh/thong-bao/999999/cham', { nen_tang: 'ios', tu: 'hop' }, undefined, { 'cf-connecting-ip': '10.9.9.8' });
-    k('G8i′ cửa chạm (KHÔNG token, có ghi) chung trần lượt / IP: IP đã hết lượt → 429; IP khác vẫn qua (404 tin không có)', c429.status === 429 && c429.j.code === 'QUA_NHIEU_LAN'
-      && c200.status === 404, `${moTa(c429)} · ${moTa(c200)}`);
+    // app thử không đặt trust proxy → req.ip luôn 127.0.0.1 (header IP bị bỏ qua): vòng trên đã tiêu hết lượt của IP thử
+    const c429 = await goi('POST', '/kh/thong-bao/1/cham', { nen_tang: 'ios', tu: 'hop' });
+    k('G8i′ cửa chạm (KHÔNG token, có ghi) chung trần lượt / IP với /menu: IP đã hết lượt → 429 QUA_NHIEU_LAN', c429.status === 429 && c429.j.code === 'QUA_NHIEU_LAN', moTa(c429));
   });
 
   // ═══ Gửi thử (Q1) ═════════════════════════════════════════════════════════
