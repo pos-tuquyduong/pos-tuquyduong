@@ -173,6 +173,12 @@ async function nhapCoGioiHan({ noi, sdt, ma, nguoi }) {
   return kq;
 }
 
+/** CAN-DUYET-2 — lý do huỷ (1–200 ký tự): MỘT chỗ cho POST /gift-card/:id/huy và xin huỷ qua Cần duyệt. → { lyDo } | { loi } */
+function kiemLyDoHuy(b) {
+  const lyDo = typeof b?.ly_do === 'string' ? b.ly_do.trim() : '';
+  return !lyDo || lyDo.length > 200 ? { loi: [400, 'GIFT_CAN_LY_DO', 'Ghi lý do huỷ (tối đa 200 ký tự)'] } : { lyDo };
+}
+
 /** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán, đã qua PIN ở route. Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
 async function huyThe(tx, { id, lyDo, nguoi, luc = getNow() }) {
   const t = await tx.queryOne(`SELECT ${sqlTrangThai} AS tt FROM pos_gift_card WHERE id = ?`, [luc, id]);
@@ -271,4 +277,4 @@ async function soLieu(tu, den, doc = query) {
 }
 
 module.exports = { ID_GIFT_TU, SO_THE_TOI_DA, BANG_THE, LINK_NHAN, MAC_DINH, LOI, sinhMa, chuanMa, hienMa, tenDong, sqlTrangThai, docCaiDat, menhGiaBat, menhGiaBan, docMenhGia, tatCaMenhGia, kiemMenhGia,
-  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu, docTheXin, theChoTram };
+  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, kiemLyDoHuy, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu, docTheXin, theChoTram };
