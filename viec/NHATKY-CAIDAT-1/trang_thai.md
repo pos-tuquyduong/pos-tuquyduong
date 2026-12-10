@@ -187,6 +187,7 @@ Mỗi lỗi người soát nêu → cách sửa → ca / đột biến khoá (đ
   lần → mẫu NK_ đòi `), NK_…))`.
 - sổ nhật ký vào sao lưu mà không chặn khôi phục → làm đúng kế hoạch §3.1: KHÔNG vào tệp sao lưu (BANG_KHONG_XUAT_EXCEL; thử BANG_KHONG_KHOI_PHUC
   trước thì chặn MỌI lần khôi phục tệp — KHO1 / KHO2b đỏ) — T1m; BV-sao-luu-nhat-ky, VS-sao-luu-ca-hai; SAOLUU2 sửa danh sách.
+  Danh sách miễn được 5 bài cũ khoá BẰNG: SAOLUU2, KHOGON2, ANHMON1, ANHTHE1, NHUCAU1 — sửa đúng dòng danh sách (§6.7), mỗi bài đỏ trên gốc (bang_chung_do.txt).
 - tên mục là tên cột máy → `TEN_COT` + `tenMuc` ("Hồng Tân Sinh · giá"), quyền "Quản lý · Xem nhật ký Cài đặt · cho phép" (users.js TEN_VAI +
   tên quyền) — T2b / T3d / T8c / T14a; VS-ten-cot-may, BV-ten-quyen.
 - chú thích NAP-1 về đúng dòng `truDiemHoan` (packages.js:13).
