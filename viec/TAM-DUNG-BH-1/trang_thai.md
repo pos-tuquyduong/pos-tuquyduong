@@ -10,13 +10,33 @@
 - Kho mở ở dạng NÔNG (shallow) — `--day-du` lần đầu đỏ 3 bài vì thiếu lịch sử (`bad revision cbbb809`: thu_BH2 G1, thu_SAOLUUDEM1 B3,
   thu_NDAPI1 A2). Đã `git fetch -q --unshallow origin viec/TAM-DUNG-BH-1` (chỉ tải thêm lịch sử) → ba bài xanh (100 · 40 · 90 đạt).
 
+## Đối chiếu bản chụp — lượt 2 (`/lam-viec TAM-DUNG-BH-1 tiep`, 10.12)
+- Nhánh: viec/TAM-DUNG-BH-1 · cây sạch · hook mở phiên đã kéo c5297fc5 → 486f1dec · `git fetch`: HEAD 486f1dec = FETCH_HEAD 486f1dec (đã đủ)
+- git log --oneline -3:
+  - 486f1dec PHIEU: TAM-DUNG-BH-1 — chủ quán duyệt kế hoạch 10.12 (đồng ý tất cả đề xuất)
+  - c5297fc5 TAM-DUNG-BH-1: soát vòng 1 (KHÔNG ĐẠT) chép nguyên văn, sửa vòng 1, Câu hỏi Q1 (vòng hỏi trùng — cần ThanhTramIn vào Phạm vi) + Q2 (chữ điện thoại)
+  - 010bd917 TAM-DUNG-BH-1: soát vòng 1 — B2 khoá nút là con trực tiếp sau tên quán, ca A2c trạm tắt vẫn hiện nút, số bản mẫu 244
+- Phiếu 486f1dec: Q1 + Q2 ĐỒNG Ý; Phạm vi thêm `client/src/components/ThanhTramIn.jsx`; bản mẫu sửa trước; hạn cổng ĐẠT trước 18:00 11.12.
+
 ## Tiến độ
 - [x] 1 đối chiếu · [x] 2 đọc · [x] 3 kế hoạch (ke_hoach.md + soát bằng agent phụ chỉ đọc — đổi cách làm, xem "Sau soát kế hoạch")
 - [x] 4 bài thử trước: `ban_mau_pos/thu/thu_td.js` (gốc 5 đạt · 14 hỏng), `cong_cu/thu_TAMDUNGBH1.js` (gốc 9 đạt · 23 hỏng) — bang_chung_do.txt
 - [x] 5 sửa: bản mẫu trước (244 đạt · 0 hỏng — số 243 ghi lúc đầu là trước ca T10, soát vòng 1 bắt), rồi màn thật; build client/dist
 - [x] 6 kiểm: `npm test -- --day-du` trên ad621c78 → PASS 211 · FAIL 0 · CẢNH BÁO 1 (có sẵn: `packages.js:196` route GET có lệnh ghi — không thuộc việc này)
 - [x] 7 commit · [x] 8 /ra-soat vòng 1 → KHÔNG ĐẠT (báo cáo nguyên văn ở dưới) → sửa vòng 1 → **DỪNG ở `## Câu hỏi`** (ngoài Phạm vi + thiết kế điện thoại)
-- [ ] 9–11 chờ chủ quán trả lời
+- [x] chủ quán trả lời 10.12 (phiếu 486f1dec): Q1 + Q2 đồng ý → lượt 2 (dưới)
+- [x] lượt 2 · 4 bài thử trước: thu_td.js +T4c/T11/T11b/T11c/T11d (cây c5297fc5: 21 đạt · 4 hỏng); thu_TAMDUNGBH1.js dựng thanh + nút cùng gói,
+  A2b một vòng, +A2d/A4d/A4e/C5 (cây c5297fc5: 25 đạt · 3 hỏng) — bang_chung_do.txt "LƯỢT 2"
+- [x] lượt 2 · 5 sửa: bản mẫu trước (c15bc6ed, 249 đạt · 0 hỏng), rồi tramIn.js + ThanhTramIn.jsx + NutTamDungApp.jsx + banHang.css + dist (28f0199e)
+- [x] lượt 2 · đột biến 37/37 BẮT (2215187b)
+
+## Kết quả kiểm — lượt 2 (HEAD 2215187b)
+- `node cong_cu/thu_TAMDUNGBH1.js` → 28 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG: 249 đạt · 0 hỏng (thu_td 25 đạt; trước việc 224)
+- `python3 viec/TAM-DUNG-BH-1/dot_bien.py` → ĐỐI CHỨNG XANH · TỔNG 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0
+  (lần chạy đủ: 36 BẮT + 1 HỎNG — VS-TDBH1-O-BAM neo dòng CSS vừa thêm `position: relative`; neo lại, chạy riêng → BẮT)
+- Bài cũ đọc thanh trạm in / tramIn.js: thu_P17 108 đạt · thu_QUANTT1 148 đạt · thu_TBXEP1 91 đạt — 0 hỏng
+- `npm test -- --day-du` → (điền dưới, mục "Kiểm lượt 2")
 
 ## Kết quả kiểm (HEAD 010bd917, sau sửa vòng 1)
 - `node cong_cu/thu_TAMDUNGBH1.js` → 25 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 26/26 phép qua
@@ -25,21 +45,26 @@
 - `npm test -- --day-du` → PASS 211 · FAIL 0 (chạy trên ad621c78; sửa vòng 1 chỉ đổi bài thử + DAC_TA + hồ sơ, chưa chạy lại)
 - `node tu_chay/cong.js chay` → CHƯA chạy (dừng hỏi trước bước 11)
 
-## Chỗ vá → đột biến (viec/TAM-DUNG-BH-1/dot_bien.py — 25 đột biến, chạy được từng tên, có ĐỐI CHỨNG)
+## Chỗ vá → đột biến (viec/TAM-DUNG-BH-1/dot_bien.py — 37 đột biến, chạy được từng tên, có ĐỐI CHỨNG)
 | Chỗ vá | Đột biến |
 |---|---|
 | NutTamDungApp.jsx — hỏi lại CHỈ khi Tạm dừng | BV-TDBH1-HOI · VS-TDBH1-HOI-CA-HAI · VS-TDBH1-IN-TIEP-DAO |
 | NutTamDungApp.jsx — trạm chưa bật → không vẽ; trạm tắt vẫn vẽ | BV-TDBH1-BAT · VS-TDBH1-TRAM-TAT |
-| NutTamDungApp.jsx — lỗi: báo chuẩn, không đổi giả, khoá khi gửi | BV-TDBH1-BAO-LOI · VS-TDBH1-DAT-GIA · VS-TDBH1-MAT-MANG-XOA · BV-TDBH1-KHOA |
-| NutTamDungApp.jsx — đọc lại máy chủ, nhịp, số đơn App chờ | BV-TDBH1-DOC-LAI · BV-TDBH1-NHIP · VS-TDBH1-SO-CHO |
+| NutTamDungApp.jsx — lỗi: báo chuẩn, không đổi giả, khoá khi gửi | BV-TDBH1-BAO-LOI · VS-TDBH1-DAT-GIA · BV-TDBH1-KHOA |
+| ThanhTramIn.jsx — mất mạng: giữ tóm tắt đã biết | VS-TDBH1-MAT-MANG-XOA |
+| NutTamDungApp.jsx — bấm xong đọc lại máy chủ, số đơn App chờ | BV-TDBH1-DOC-LAI · VS-TDBH1-SO-CHO |
+| ThanhTramIn.jsx + tramIn.js + NutTamDungApp.jsx — MỘT vòng hỏi, nút nghe tóm tắt chung (Q1) | BV-TDBH1-THANH-GHI · VS-TDBH1-VONG-RIENG · VS-TDBH1-NGHE-TRE |
+| NutTamDungApp.jsx + banHang.css — chấm số đơn chờ trên In tiếp, chỉ điện thoại (Q2) | BV-TDBH1-CHAM · VS-TDBH1-CHAM-0 · VS-TDBH1-CHAM-MAY-TINH · BV-TDBH1-CHAM-DT · VS-TDBH1-CHAM-NHO-RA |
 | BanHangMoi.jsx — gắn trong hàng trên | BV-TDBH1-GAN · VS-TDBH1-GAN-SAI-CHO · VS-TDBH1-GAN-TRONG-CAI-DAT |
 | NutTamDungApp.jsx + banHang.css — điện thoại / ô bấm / chữ máy tính | BV-TDBH1-AN-DT · VS-TDBH1-CAO · VS-TDBH1-O-BAM · VS-TDBH1-AN-CA-MAY-TINH |
 | ban_mau_pos.html — hỏi lại, giữ đơn App, In tiếp, quầy giao, làm lại | BV-TD-BAN-MAU-HOI · VS-TD-BAN-MAU-HOI-IN-TIEP · BV-TD-BAN-MAU-GIU · BV-TD-BAN-MAU-IN-TIEP · VS-TD-BAN-MAU-QUAY-GIAO · BV-TD-BAN-MAU-LAM-LAI |
+| ban_mau_pos.html — điện thoại: chữ gọn + chấm số (Q2) | BV-TD-BAN-MAU-CHAM · VS-TD-BAN-MAU-CHAM-0 · VS-TD-BAN-MAU-AN-MAY-TINH · BV-TD-BAN-MAU-AN-DT · BV-TD-BAN-MAU-NUT-GON |
 
 ## Thử tay (A5 — chủ quán, trên điện thoại / máy quầy, trạm in đã bật)
 1. Bán hàng → hàng trên bấm "⏸ Tạm dừng in đơn App" (điện thoại: "⏸ Tạm dừng") → hiện câu hỏi → OK → thấy dải vàng + nút xanh "In tiếp".
 2. Mở Trạm in → thấy "In tiếp đơn App" + "n đơn App chờ in" (tức đang tạm dừng).
 3. Quay lại Bán hàng → bấm "In tiếp" (không có câu hỏi) → về nút "⏸ Tạm dừng…"; đơn App đang chờ ra giấy.
+   Trên điện thoại (lượt 2): lúc đang tạm dừng mà có đơn App chờ, nút xanh "In tiếp" có chấm đỏ ghi số đơn chờ; máy tính không có chấm (đã có chữ).
 
 ## Soát độc lập — vòng 1 (agent general-purpose, chép nguyên văn)
 ```
@@ -102,7 +127,7 @@ BÀI HỌC:
 - Ghi kết quả kiểm + 3 thao tác thử tay A5 (ở trên). `cong.js chay` chưa chạy vì dừng hỏi.
 - CHƯA làm (chờ câu hỏi): vòng hỏi thứ hai; luật điện thoại trong bản mẫu; chú thích NutTamDungApp.jsx:3–4 + dòng DAC_TA "số đơn chờ đọc ở dải vàng" (đúng CÓ ĐIỀU KIỆN — soát nêu: dải đỏ / mất kết nối che dải vàng) — sửa cùng lúc theo câu trả lời Q2.
 
-## Câu hỏi
+## Câu hỏi (ĐÃ TRẢ LỜI 10.12 — phiếu 486f1dec: Q1 + Q2 đồng ý; làm ở lượt 2)
 **Q1 — nút ở Bán hàng hỏi máy chủ thêm một vòng (cần thêm một tệp vào Phạm vi).**
 Chuyện là gì: để biết "đang tạm dừng hay không", nút mới tự hỏi máy chủ mỗi 10 giây. Nhưng thanh trạm in (dải vàng / đỏ đầu trang, có ở mọi màn) ĐÃ hỏi
 đúng câu đó mỗi 10 giây rồi. Phiếu dặn "không thêm vòng hỏi nếu Bán hàng đã có" — nhưng muốn dùng chung thì phải sửa tệp của thanh trạm in
@@ -121,9 +146,12 @@ làm: máy tính hiện đủ chữ như phiếu; điện thoại chỉ "⏸ T�
 để luôn thấy số đơn chờ; mình sửa bản mẫu trước (thêm luật điện thoại + phép trong thu_td.js), rồi mới sửa màn thật.
 
 ## Phát hiện (không sửa — ngoài Phạm vi)
-- Vòng hỏi trùng `GET /in/tom-tat` (xem Q1) — cửa GET này GHI: `server/routes/in.js:76–78` (`// GET-ghi`), `server/utils/hangDoiIn.js:336–339`.
+- Vòng hỏi trùng `GET /in/tom-tat` ở Bán hàng: ĐÃ BỎ ở lượt 2 (Q1). Cửa GET này GHI: `server/routes/in.js:76–78` (`// GET-ghi`), `server/utils/hangDoiIn.js:336–339`.
+  Còn MỘT vòng riêng ngoài Phạm vi, cùng khuôn: `client/src/pages/Orders.jsx:105–107` (Lịch sử đơn tự hỏi `inTramApi.tomTat` mỗi 60 s) — mở màn đó thì
+  tab hỏi hai vòng. Có thể đổi sang `ngheTomTat` (utils/tramIn.js) ở việc sau. (Màn Trạm in hỏi `GET /in/lenh` mỗi 5 s — cửa này CŨNG chạy `H.tomTat()` ở máy chủ, `server/routes/in.js:79`,
+  nhưng màn đó cần danh sách lệnh nên không gộp được bằng tóm tắt chung; thanh trạm in vẫn hỏi song song khi đang mở màn Trạm in.)
 - Đua có sẵn từ trước ở `themDonApp` (`hangDoiIn.js:116–121`): nhiều người gọi `tomTat` cùng lúc (mọi máy quầy, Trạm in mỗi 5 s, trạm) có thể xếp
   lệnh in cùng một đơn App hai lần. Chưa đo — nên có việc riêng (khoá trong câu ghi + kiểm `changes`, LUAT §5).
-- `CLAUDE.md` §3 và §9 còn ghi "186 phép" cho bản mẫu — thực tế trước việc này đã 224, nay 244 (DAC_TA.md mục 7 đã cập nhật). CLAUDE.md máy không sửa.
+- `CLAUDE.md` §3 và §9 còn ghi "186 phép" cho bản mẫu — thực tế trước việc này đã 224, nay 249 (DAC_TA.md mục 7 đã cập nhật). CLAUDE.md máy không sửa.
 - Bản mẫu chưa mô phỏng "Trạm in chưa bật" (không có khái niệm trạm) — ca "trạm chưa bật → không có nút" chỉ khoá ở màn thật (A1).
 - Trên điện thoại thật nút "In tiếp" (không class) bị `index.css:738` nâng lên 44 px — vẫn trong hàng 46 px; bài [C] đo không có `.main-content` (soát nêu).
