@@ -37,6 +37,11 @@ const kemSoIn = async (ds) => {
   const m = await V.choThe(csdl, ds.map((t) => Number(t.id)), getNow());
   return ds.map((t) => ({ ...t, ...(m.get(Number(t.id)) || { so_in: [], yeu_cau: null }) }));
 };
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
+const nkMenhGia = (id) => ({ cua: 'menh_gia', man: 'Gói nạp › Gift card', chup: (tx, kq) => ((id ?? kq?.id) == null ? {}
+  : nk.chupDong(tx, 'SELECT id AS _id, ten AS _ten, ten, khach_tra, vao_tk, is_active, thu_tu FROM pos_gift_card_menh_gia WHERE id = ?', [Number(id ?? kq.id)])) });
+const NK_CAI_DAT = { cua: 'gift_cai_dat', man: 'Gói nạp › Gift card', chup: (tx) => nk.chupDong(tx,
+  "SELECT 'cai_dat' AS _id, 'Cài đặt gift card' AS _ten, km_toi_da_thang, han_thang FROM pos_gift_card_cai_dat WHERE id = 1") };
 const bat = (x, cu) => (x === undefined ? cu : (x === 1 || x === true ? 1 : 0));   // chỉ 1 / true là bật — "0", chuỗi lạ → tắt (an toàn)
 
 router.get('/menh-gia', authenticate, async (req, res) => {
@@ -57,13 +62,15 @@ const luuMenhGia = async (req, res) => {
     const sai = G.kiemMenhGia(g);
     if (sai) return res.status(400).json({ error: sai, code: 'GIFT_MENH_GIA_KHONG_HOP_LE' });
     if (!(await quaPin(req, res))) return undefined;
-    return res.json({ success: true, data: await G.luuMenhGia(cu, g, bat(b.is_active, cu ? cu.is_active : 1), req.user.username) });
+    const kq = await nk.ghi(req, nkMenhGia(cu?.id), (tx) => G.luuMenhGia(cu, g, bat(b.is_active, cu ? cu.is_active : 1), req.user.username, tx));
+    return res.json({ success: true, data: await G.docMenhGia(kq.id) });
   } catch (err) {
+    if (nk.traLoi(res, err)) return undefined;
     return loiGhi(res, err);
   }
 };
 router.post('/menh-gia', authenticate, chiChuQuan, luuMenhGia);
-router.put('/menh-gia/:id', authenticate, chiChuQuan, luuMenhGia);
+router.put('/menh-gia/:id', authenticate, chiChuQuan, nk.choKhoiPhuc('menh_gia'), luuMenhGia);
 
 router.get('/cai-dat', authenticate, async (req, res) => {
   try { res.json({ success: true, ...(await G.docCaiDat()) }); } catch (err) { loiGhi(res, err); }
@@ -76,7 +83,7 @@ router.put('/cai-dat', authenticate, chiChuQuan, async (req, res) => {
       return res.status(400).json({ error: 'Hạn nhận mã 1–120 tháng; số thẻ khuyến mãi / khách / tháng 0–100', code: 'GIFT_CAI_DAT_KHONG_HOP_LE' });
     }
     if (!(await quaPin(req, res))) return undefined;
-    await G.luuCaiDat({ han_thang: han, km_toi_da_thang: km }, req.user.username);
+    await nk.ghi(req, NK_CAI_DAT, (tx) => G.luuCaiDat({ han_thang: han, km_toi_da_thang: km }, req.user.username, tx));
     return res.json({ success: true, ...(await G.docCaiDat()) });
   } catch (err) {
     return loiGhi(res, err);

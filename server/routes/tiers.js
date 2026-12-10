@@ -11,13 +11,18 @@
  */
 
 const express = require('express');
-const { query, queryOne, run, beginTransaction } = require('../database');
+const { query, queryOne, run } = require('../database');
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh hạng — luật MỘT chỗ
 const { loiGhi } = require('./wallets');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { docGoi, soKhachGiuHang } = require('../utils/membershipStatus');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
+const HANG = { cua: 'tiers', man: 'Hạng thành viên', chup: async (tx) => ({
+  ...await nk.chupDong(tx, `SELECT id AS _id, name AS _ten, name, discount_percent, special_discount_percent, sort_order, is_active, cach_co, goi, quyen_loi
+    FROM pos_membership_tiers`),
+  ...await nk.chupKhoa(tx, ['tier_round_to', 'tier_round_mode']) }) };
 
 const router = express.Router();
 
@@ -94,7 +99,7 @@ function kiemHang(t) {
 }
 
 // PUT /api/pos/tiers — lưu các hạng (có id → sửa, không id → THÊM) + cấu hình làm tròn. Kiểm HẾT trước, ghi trong MỘT giao dịch.
-router.put('/', authenticate, checkPermission('manage_promotions'), async (req, res) => {
+router.put('/', authenticate, checkPermission('manage_promotions'), nk.choKhoiPhuc('tiers'), async (req, res) => {
   const sai = (error) => res.status(400).json({ error, code: 'HANG_KHONG_HOP_LE' });
   try {
     const { tiers, round_to, round_mode } = req.body || {};
@@ -114,8 +119,7 @@ router.put('/', authenticate, checkPermission('manage_promotions'), async (req, 
     if (pin.loi) return baoPin(res, pin.loi);
 
     const now = getNow();
-    const tx = await beginTransaction();
-    try {
+    const kq = await nk.ghi(req, HANG, async (tx) => {
       for (const h of ds) {
         const goi = JSON.stringify(h.goi);
         if (h.id === null) {
@@ -127,18 +131,17 @@ router.put('/', authenticate, checkPermission('manage_promotions'), async (req, 
         const r = await tx.run(`UPDATE pos_membership_tiers SET name=?, discount_percent=?, special_discount_percent=?, sort_order=?, cach_co=?, goi=?,
           quyen_loi=COALESCE(?, quyen_loi), updated_at=? WHERE id=? AND is_active = 1`,
         [h.name, h.discount_percent, h.special_discount_percent, h.sort_order, h.cach_co, goi, h.quyen_loi, now, h.id]);
-        if (r.changes !== 1) { await tx.rollback(); return sai(`Hạng ${h.name} không còn (đã xoá) — tải lại trang`); }
+        if (r.changes !== 1) return { huy: true, loi: `Hạng ${h.name} không còn (đã xoá) — tải lại trang` };
       }
       const rt = ROUND_ALLOWED.includes(parseInt(round_to, 10)) ? String(parseInt(round_to, 10)) : '500';
       await tx.run(...caiDat('tier_round_to', rt, now));
       await tx.run(...caiDat('tier_round_mode', round_mode === 'down' ? 'down' : 'nearest', now));
-      await tx.commit();
-    } catch (e) {
-      await tx.rollback();
-      throw e;
-    }
+      return {};
+    });
+    if (kq.huy) return sai(kq.loi);
     res.json({ success: true, message: 'Đã lưu hạng thành viên' });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     res.status(500).json({ error: err.message });
   }
 });
@@ -155,7 +158,7 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
     if (dangGiu > 0) {
       return res.status(409).json({ error: `Còn ${dangGiu} khách đang giữ hạng này còn hạn — chưa xoá được`, code: 'HANG_CON_KHACH' });
     }
-    await run('UPDATE pos_membership_tiers SET is_active=0, updated_at=? WHERE id=?', [getNow(), id]);
+    await nk.ghi(req, HANG, (tx) => tx.run('UPDATE pos_membership_tiers SET is_active=0, updated_at=? WHERE id=?', [getNow(), id]));
     res.json({ success: true, message: 'Đã xóa hạng' });
   } catch (err) {
     res.status(500).json({ error: err.message });

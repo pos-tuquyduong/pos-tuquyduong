@@ -15,6 +15,10 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { normalizePhone, getNow } = require('../utils/helpers');
 const { getMembershipStatus, hanCacHang, hanSauDong, HAN_VO_HAN } = require('../utils/membershipStatus');
 const { coPinChuQuan, datPinChuQuan, kiemPinChuQuan } = require('../utils/pinChuQuan');
+const nk = require('../utils/nhatKyCaiDat');
+// Nhật ký Cài đặt: PIN chủ quán là bí mật — chỉ "đã đổi".
+const NK_PIN = { cua: 'pin_chu_quan', man: 'Hạng thành viên › PIN chủ quán',
+  chup: (tx) => nk.chupDong(tx, "SELECT 'pin' AS _id, 'PIN chủ quán' AS _ten, pin_bam FROM pos_pin_chu_quan WHERE id = 1") };
 
 const router = express.Router();
 
@@ -60,7 +64,7 @@ router.get('/pin-chu-quan', authenticate, async (req, res) => {
 router.post('/pin-chu-quan', authenticate, async (req, res) => {
   try {
     const b = req.body || {};
-    const kq = await datPinChuQuan(req.user, b.mat_khau, b.pin, b.pin_lai, b.pin_cu);
+    const kq = await datPinChuQuan(req.user, b.mat_khau, b.pin, b.pin_lai, b.pin_cu, { run: (sql, p) => nk.ghi(req, NK_PIN, (tx) => tx.run(sql, p)) });
     if (kq.loi) return bao(res, kq.loi);
     res.json({ success: true, message: 'Đã đặt PIN chủ quán' });
   } catch (err) {

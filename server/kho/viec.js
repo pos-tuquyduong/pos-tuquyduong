@@ -233,5 +233,5 @@ async function daXem(tx, nguoi, denId) {
   return {};
 }
 
-module.exports = { docCaiDat, luuCaiDat, ghiDienBien, homNay, themViec, xongViec, moLai, tuXong, sauTaoPhieu, canhBaoSauChot, dsMau, themMau, suaMau, doiThuTu, xoaMau,
+module.exports = { KHOA_SO_CA, docCaiDat, luuCaiDat, ghiDienBien, homNay, themViec, xongViec, moLai, tuXong, sauTaoPhieu, canhBaoSauChot, dsMau, themMau, suaMau, doiThuTu, xoaMau,
   soChuaXem, dienBien, daXem, monCanChuY, ghiSuaPhieu };

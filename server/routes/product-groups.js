@@ -14,6 +14,10 @@ const express = require('express');
 const { query, queryOne, run, beginTransaction } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: danh sách thành viên của nhóm = MỘT mục (mảng xếp sẵn)
+const nkNhom = (code) => ({ cua: 'nhom_sp', man: 'Kho › Giá bán', chup: async (tx) => ({ [code]: { ten: `Nhóm ${code}`, cot: { thanh_vien: JSON.stringify(
+  (await tx.query(`SELECT m.sx_product_type || ':' || m.sx_product_id AS k FROM pos_product_group_members m JOIN pos_product_groups g ON g.id = m.group_id
+    WHERE g.code = ? ORDER BY k`, [code])).map((d) => d.k)) } } }) });
 
 const router = express.Router();
 
@@ -65,20 +69,22 @@ router.put('/:code/members', authenticate, checkPermission('manage_settings'), a
       return res.status(404).json({ success: false, error: `Không tìm thấy nhóm sản phẩm "${req.params.code}"` });
     }
 
-    await tx.run('DELETE FROM pos_product_group_members WHERE group_id = ?', [group.id]);
-
-    // Loại trùng lặp trong payload gửi lên (vd client lỡ gửi 2 lần cùng 1 sản phẩm) —
-    // tránh vi phạm UNIQUE(group_id, sx_product_type, sx_product_id) giữa chừng transaction.
     const seen = new Set();
-    for (const m of members) {
-      const key = `${m.sx_product_type}::${m.sx_product_id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      await tx.run(
-        'INSERT INTO pos_product_group_members (group_id, sx_product_type, sx_product_id, created_at) VALUES (?, ?, ?, ?)',
-        [group.id, m.sx_product_type, m.sx_product_id, getNow()]
-      );
-    }
+    await nk.boc(tx, req, nkNhom(req.params.code), async () => {
+      await tx.run('DELETE FROM pos_product_group_members WHERE group_id = ?', [group.id]);
+
+      // Loại trùng lặp trong payload gửi lên (vd client lỡ gửi 2 lần cùng 1 sản phẩm) —
+      // tránh vi phạm UNIQUE(group_id, sx_product_type, sx_product_id) giữa chừng transaction.
+      for (const m of members) {
+        const key = `${m.sx_product_type}::${m.sx_product_id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        await tx.run(
+          'INSERT INTO pos_product_group_members (group_id, sx_product_type, sx_product_id, created_at) VALUES (?, ?, ?, ?)',
+          [group.id, m.sx_product_type, m.sx_product_id, getNow()]
+        );
+      }
+    });
 
     await tx.commit();
     res.json({ success: true, data: { count: seen.size } });

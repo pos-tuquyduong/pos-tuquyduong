@@ -15,6 +15,7 @@ const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
 const { thieuTrangKhach, chayLaiAnDanh } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: ẩn danh lại khách đã xoá sau khôi phục
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
+const nk = require('../utils/nhatKyCaiDat');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
@@ -125,6 +126,7 @@ const BACKUP_TABLES = [
   { name: 'pos_chong_trung', label: 'Mã lượt bấm ghi tiền', key: 'ma' },   // CHONG-TRUNG-1 (bước 070): băm thân, không SĐT / PIN
   { name: 'pos_payos_su_kien', label: 'Báo tiền về payOS', key: 'id' },     // P3
   { name: 'pos_nhat_ky_pin', label: 'Nhật ký PIN khách', key: 'id' },       // P3
+  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },     // NHATKY-CAIDAT-1 (bước 076): ai đổi cài đặt gì, cũ → mới (không bí mật)
   { name: 'pos_danh_gia_moi', label: 'Đánh giá Google - Lời mời', key: 'id' },   // DANH-GIA-1: bảng của bước 063
   { name: 'pos_don_app', label: 'Đơn từ App KH', key: 'id' },               // SAOLUU-2: bảng của KH-MUA-1 (bước 006) — chưa có thì bangDangCo bỏ qua
   { name: 'pos_so_hoa_don', label: 'Sổ số hoá đơn', key: 'id' },            // CK-NOIDUNG-1 (bước 019): số hoá đơn đã cấp theo ngày
@@ -389,6 +391,10 @@ const chuQuanLam = (fn) => [authenticate, async (req, res) => {
     return await fn(req, res);
   } catch (err) { return loiGhi(res, err); }
 }];
+// Nhật ký Cài đặt: khoá sao lưu là bí mật ("đã đổi" / "đã xoá"); khôi phục từ tệp ghi MỘT dòng, không kê từng khoá, không tên tệp.
+const NK_KHOA = { cua: 'khoa_sao_luu', man: 'Sao lưu', chup: (tx) => nk.chupKhoa(tx, [khoaTuDong.KHOA_CAI_DAT]) };
+const NK_KHOI_PHUC = { cua: 'khoi_phuc_sao_luu', man: 'Sao lưu',
+  chup: async (tx, kq) => ({ sao_luu: { ten: 'Khôi phục sao lưu', cot: { du_lieu: kq ? 'đã thay toàn bộ bằng tệp sao lưu' : 'dữ liệu trước khi khôi phục' } } }) };
 async function quaPin(req, res) {
   const p = await kiemPinChuQuan(req.body?.pin);
   if (!p.loi) return true;
@@ -398,11 +404,11 @@ async function quaPin(req, res) {
 router.get('/khoa-tu-dong', ...chuQuanLam(async (req, res) => res.json({ success: true, data: await khoaTuDong.trangThai() })));
 router.post('/khoa-tu-dong', ...chuQuanLam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  return res.json({ success: true, khoa: await khoaTuDong.taoKhoa(req.user.username) });   // khoá hiện ĐÚNG MỘT lần ở đây
+  return res.json({ success: true, khoa: await nk.ghi(req, NK_KHOA, (tx) => khoaTuDong.taoKhoa(req.user.username, tx)) });   // khoá hiện ĐÚNG MỘT lần ở đây
 }));
 router.post('/khoa-tu-dong/thu-hoi', ...chuQuanLam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  if (!(await khoaTuDong.thuHoiKhoa())) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
+  if (!(await nk.ghi(req, NK_KHOA, (tx) => khoaTuDong.thuHoiKhoa(tx)))) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
   return res.json({ success: true });
 }));
 
@@ -525,7 +531,11 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     }
     try {
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
-      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: chayLaiAnDanh });
+      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: async (tx, bang) => {
+        await chayLaiAnDanh(tx, bang);
+        // CUỐI giao dịch: sau khi trang "Nhật ký Cài đặt" của tệp (nếu có) đã chép vào. Không trang nào được chép → không đổi gì, không ghi.
+        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));
+      } });
     } catch (err) {
       if (!err.loiDong) return loiGhi(res, err);
       const { bang, trang, dong, ly_do } = err.loiDong;

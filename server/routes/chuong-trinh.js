@@ -11,7 +11,7 @@
  */
 const crypto = require('crypto');
 const express = require('express');
-const { query, queryOne, run, beginTransaction } = require('../database');
+const { query, queryOne, beginTransaction } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 
@@ -174,6 +174,9 @@ const CAC_COT = ['ten', 'mo_ta', 'loai', 'mien_so_mon', 'mien_gia_toi_da', 'giam
 
 const router = express.Router();
 const quyen = [authenticate, checkPermission('manage_promotions')];
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
+const nkCt = (id) => ({ cua: 'chuong_trinh', man: 'Chương trình', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, ten AS _ten, ${CAC_COT.join(', ')} FROM pos_chuong_trinh WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const bao = (fn) => async (req, res) => {
   try {
     await fn(req, res);
@@ -193,16 +196,11 @@ router.get('/', ...quyen, bao(async (req, res) => {
 router.put('/khoang-tuoi', ...quyen, bao(async (req, res) => {
   const { toi_thieu: toiThieu, toi_da: toiDa } = req.body || {};
   if (!so(toiThieu, 0, GIOI_HAN.TUOI_TRAN) || !so(toiDa, 0, GIOI_HAN.TUOI_TRAN) || toiThieu > toiDa) return traLoi(res, thanLoi('CHUONG_TRINH_SAI', 'Khoảng tuổi không hợp lệ (số nguyên 0–150, tối thiểu ≤ tối đa)'));
-  const tx = await beginTransaction();
-  try {
+  await nk.ghi(req, { cua: 'khoang_tuoi', man: 'Chương trình', chup: (tx) => nk.chupKhoa(tx, [KHOA_TUOI.toi_thieu, KHOA_TUOI.toi_da]) }, async (tx) => {
     for (const [khoa, v] of [[KHOA_TUOI.toi_thieu, toiThieu], [KHOA_TUOI.toi_da, toiDa]]) {
       await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', [khoa, String(v), getNow()]);
     }
-    await tx.commit();
-  } catch (err) {
-    await tx.rollback();
-    throw err;
-  }
+  });
   res.json({ success: true, khoang_tuoi: { toi_thieu: toiThieu, toi_da: toiDa } });
 }));
 
@@ -211,8 +209,8 @@ router.post('/', ...quyen, bao(async (req, res) => {
   if (kq.loi) return traLoi(res, kq.loi);
   const g = kq.gt;
   const ma = 'ct_' + crypto.randomBytes(4).toString('hex');
-  const ghi = await run(`INSERT INTO pos_chuong_trinh (ma, ${CAC_COT.join(', ')}, tao_luc, sua_boi) VALUES (?, ${CAC_COT.map(() => '?').join(', ')}, ?, ?)`,
-    [ma, ...CAC_COT.map((c) => g[c]), getNow(), req.user.username]);
+  const ghi = await nk.ghi(req, nkCt(), (tx) => tx.run(`INSERT INTO pos_chuong_trinh (ma, ${CAC_COT.join(', ')}, tao_luc, sua_boi) VALUES (?, ${CAC_COT.map(() => '?').join(', ')}, ?, ?)`,
+    [ma, ...CAC_COT.map((c) => g[c]), getNow(), req.user.username]));
   res.json({ success: true, chuong_trinh: dangApi(await queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [ghi.lastInsertRowid])) });
 }));
 
@@ -222,15 +220,15 @@ router.put('/:id', ...quyen, bao(async (req, res) => {
   const kq = kiemChuongTrinh(dangApi(dong), req.body);
   if (kq.loi) return traLoi(res, kq.loi);
   const g = kq.gt;
-  await run(`UPDATE pos_chuong_trinh SET ${CAC_COT.map((c) => `${c} = ?`).join(', ')}, sua_luc = ?, sua_boi = ? WHERE id = ?`,
-    [...CAC_COT.map((c) => g[c]), getNow(), req.user.username, dong.id]);
+  await nk.ghi(req, nkCt(dong.id), (tx) => tx.run(`UPDATE pos_chuong_trinh SET ${CAC_COT.map((c) => `${c} = ?`).join(', ')}, sua_luc = ?, sua_boi = ? WHERE id = ?`,
+    [...CAC_COT.map((c) => g[c]), getNow(), req.user.username, dong.id]));
   res.json({ success: true, chuong_trinh: dangApi(await queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [dong.id])) });
 }));
 
 router.delete('/:id', ...quyen, bao(async (req, res) => {
   const dong = await docDong(req.params.id);
   if (!dong) return traLoi(res, thanLoi('CHUONG_TRINH_KHONG_CO'));
-  const xoa = await run('DELETE FROM pos_chuong_trinh WHERE id = ?', [dong.id]);
+  const xoa = await nk.ghi(req, nkCt(dong.id), (tx) => tx.run('DELETE FROM pos_chuong_trinh WHERE id = ?', [dong.id]));
   if (!xoa.changes) return traLoi(res, thanLoi('CHUONG_TRINH_KHONG_CO'));
   res.json({ success: true });
 }));

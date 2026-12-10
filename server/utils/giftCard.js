@@ -68,19 +68,19 @@ function kiemMenhGia(g) {
   return null;
 }
 /** Thêm (cu = null) / sửa một mệnh giá đã kiểm. → dòng mới đọc lại. */
-async function luuMenhGia(cu, g, bat, nguoi) {
+async function luuMenhGia(cu, g, bat, nguoi, q = { run }) {   // NHATKY-CAIDAT-1: q = tx của cửa (ghi cùng nhật ký); route đọc lại dòng sau khi chốt
   const now = getNow();
   if (cu) {
-    await run(`UPDATE pos_gift_card_menh_gia SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+    await q.run(`UPDATE pos_gift_card_menh_gia SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
       [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, nguoi, cu.id]);
-    return docMenhGia(cu.id);
+    return { id: Number(cu.id) };
   }
-  const r = await run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
+  const r = await q.run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, now, nguoi]);
-  return docMenhGia(Number(r.lastInsertRowid));
+  return { id: Number(r.lastInsertRowid) };
 }
 /** Cài đặt gift card (đã kiểm ở route): hạn nhận ≥ 1 tháng, trần thẻ KM ≥ 0. */
-const luuCaiDat = (cd, nguoi) => run(`INSERT INTO pos_gift_card_cai_dat (id, km_toi_da_thang, han_thang, updated_at, updated_by) VALUES (1, ?, ?, ?, ?)
+const luuCaiDat = (cd, nguoi, q = { run }) => q.run(`INSERT INTO pos_gift_card_cai_dat (id, km_toi_da_thang, han_thang, updated_at, updated_by) VALUES (1, ?, ?, ?, ?)
   ON CONFLICT(id) DO UPDATE SET km_toi_da_thang = excluded.km_toi_da_thang, han_thang = excluded.han_thang, updated_at = excluded.updated_at,
   updated_by = excluded.updated_by`, [cd.km_toi_da_thang, cd.han_thang, getNow(), nguoi]);
 

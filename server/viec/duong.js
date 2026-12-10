@@ -19,6 +19,9 @@ const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
+const NK_VIEC = { cua: 'cai_dat_viec_duyet', man: 'Việc › Cài đặt việc', chup: (tx) => nk.chupDong(tx,
+  "SELECT 'viec:' || loai AS _id, loai AS _ten, ai_duyet, de_biet, het_han_phut, im_ngoai_gio FROM pos_viec_cai_dat") };
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -88,7 +91,7 @@ router.put('/cai-dat', checkRole('owner'), async (req, res) => {
     const pin = await kiemPinChuQuan(req.body?.pin);
     if (pin.loi) return traLoi(res, pin.loi);
   } catch (e) { return loiGhi(res, e); }
-  return ghi(res, async (tx) => { await duLieu.luuCaiDat(tx, k.thay, req.user.username, getNow()); return { cai_dat: await duLieu.docCaiDat(tx) }; });
+  return ghi(res, (tx) => nk.boc(tx, req, NK_VIEC, async () => { await duLieu.luuCaiDat(tx, k.thay, req.user.username, getNow()); return { cai_dat: await duLieu.docCaiDat(tx) }; }));
 });
 
 router.get('/so-in', QUAN_LY, async (req, res) => {

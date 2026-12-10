@@ -10,6 +10,10 @@ const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, getToday } = require('../utils/helpers');
 const { findEligibleItemForGroup, computeItemDiscountAmount } = require('../utils/itemScopeDiscount');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: id có sẵn (sửa / xoá) hoặc id vừa thêm
+const nkMa = (id) => ({ cua: 'ma_giam', man: 'Mã giảm giá', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, code AS _ten, code, discount_type, discount_value, min_order, max_discount, usage_limit, valid_from, valid_to,
+    is_active, notes FROM pos_discount_codes WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const { kiemDonCuaMa, maBillCuaVoucher } = require('./signup-codes'); // MA-GIAM-1: /validate dùng CÙNG phép kiểm đơn gốc với POST /orders
 
 const router = express.Router();
@@ -205,7 +209,7 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       return res.status(400).json({ error: 'Mã chiết khấu đã tồn tại' });
     }
 
-    const result = await run(`
+    const result = await nk.ghi(req, nkMa(), (tx) => tx.run(`
       INSERT INTO pos_discount_codes (
         code, discount_type, discount_value, min_order, max_discount,
         usage_limit, valid_from, valid_to, notes, created_by, created_at
@@ -222,7 +226,7 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       notes || null,
       req.user.username,
       getNow()
-    ]);
+    ]));
 
     res.json({
       success: true,
@@ -278,7 +282,7 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       }
     }
 
-    await run(`
+    await nk.ghi(req, nkMa(id), (tx) => tx.run(`
       UPDATE pos_discount_codes SET
         code = ?,
         discount_type = ?,
@@ -305,7 +309,7 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       notes !== undefined ? notes : existing.notes,
       getNow(),
       id
-    ]);
+    ]));
 
     res.json({
       success: true,
@@ -326,9 +330,11 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
 
     // MA-GIAM-1 (A1): "đã dùng hay chưa" chốt trong CÙNG câu xoá — phép kiểm tách rời để lọt đơn dùng mã chen giữa (mã đã dùng bị xoá
     // cứng). NULL tính như 0, như /reset (signup-codes.js). Không xoá được → chỉ vô hiệu hoá; không có dòng nào → 404.
-    const xoa = await run('DELETE FROM pos_discount_codes WHERE id = ? AND COALESCE(used_count, 0) = 0', [id]);
+    const { xoa, tat } = await nk.ghi(req, nkMa(id), async (tx) => {
+      const x = await tx.run('DELETE FROM pos_discount_codes WHERE id = ? AND COALESCE(used_count, 0) = 0', [id]);
+      return { xoa: x, tat: x.changes === 0 ? await tx.run('UPDATE pos_discount_codes SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]) : null };
+    });
     if (xoa.changes === 0) {
-      const tat = await run('UPDATE pos_discount_codes SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]);
       if (tat.changes === 0) {
         return res.status(404).json({ error: 'Không tìm thấy mã chiết khấu' });
       }

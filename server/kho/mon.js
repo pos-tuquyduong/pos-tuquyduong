@@ -12,6 +12,7 @@ const { docDs, docGhiChuNhanh, MA_NHOM_TOPPING, laToppingTheoNhom } = require('.
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
+const nk = require('../utils/nhatKyCaiDat');
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -378,5 +379,18 @@ async function khoiPhucMon(tx, id, ai) {
   return {};
 }
 
-module.exports = { trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
+/** NHATKY-CAIDAT-1: ảnh chụp các cột cài đặt của MỌI món (mỗi món một đối tượng 'mon:<id>') — mọi cửa ghi món dùng chung; món mới / mất tự thành _tao / _xoa.
+ *  Cả bảng (vài trăm dòng) vì một lần lưu có thể chạm nhiều món (thứ tự, topping được thêm, chép nhóm). */
+const chupMon = (tx) => nk.chupDong(tx, `SELECT 'mon:' || id AS _id, name AS _ten, name, category, unit, sort_order,
+  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon FROM pos_products`);
+/** Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
+const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 'cong_thuc:' || sp.pos_product_id AS _id,
+  'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha,
+  (SELECT json_group_array(json_array(c.nguyen_lieu_id, c.thanh_phan_id, c.luong)) FROM (SELECT * FROM kho_cong_thuc WHERE san_pham_id = ?
+    ORDER BY nguyen_lieu_id, thanh_phan_id) c) AS cong_thuc
+  FROM kho_san_pham sp LEFT JOIN pos_products p ON p.id = sp.pos_product_id WHERE sp.pos_product_id = ?`, [Number(spId), Number(spId)]));
+/** spId (hoặc kq.id của món vừa tạo): kèm công thức của món đó (đường gộp /kho/mon lưu cả hai trong một lượt). */
+const nkMon = (cua, man = 'Kho › Món', spId = null) => ({ cua, man, chup: async (tx, kq) => ({ ...await chupMon(tx), ...await chupCongThuc(tx, spId ?? kq?.id) }) });
+
+module.exports = { nkMon, chupCongThuc, trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
   ghiGia, docDong, kiemCongThuc, ghiCongThuc, kiemVong, donViBan, docDonViBan, kiemLuuMon, ghiLuuMon, xoaMon, khoiPhucMon };

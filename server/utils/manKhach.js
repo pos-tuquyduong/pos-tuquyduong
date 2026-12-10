@@ -107,8 +107,8 @@ async function xacThucKhoa(khoa) {
 }
 
 const danhSachMay = () => query('SELECT id, quay_id, ten, tao_luc FROM pos_man_khach_may WHERE thu_hoi_luc IS NULL ORDER BY id');
-async function thuHoiMay(id, nguoi) {
-  const r = await run('UPDATE pos_man_khach_may SET thu_hoi_luc = ?, thu_hoi_boi = ? WHERE id = ? AND thu_hoi_luc IS NULL', [getNow(), nguoi, id]);
+async function thuHoiMay(id, nguoi, q = { run }) {
+  const r = await q.run('UPDATE pos_man_khach_may SET thu_hoi_luc = ?, thu_hoi_boi = ? WHERE id = ? AND thu_hoi_luc IS NULL', [getNow(), nguoi, id]);
   if (!r.changes && !await queryOne('SELECT id FROM pos_man_khach_may WHERE id = ?', [id])) return loi(404, 'KHONG_THAY_MAY', 'Không tìm thấy màn khách này');
   return { ok: true };
 }

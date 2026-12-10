@@ -10,7 +10,12 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { dieuKienLayTuGoi, daLayTheoLoai, gomTheoKhach, LOC_KHACH } = require('../utils/goiKhach');
 const { loiGhi, trongGiaoDich, ghiHoan } = require('./wallets');   // GOI-2: kết thúc gói có hoàn ghi ví qua cùng một hàm với huỷ đơn
 const { soTienHoanGoi } = require('../utils/tienDaTra');
-const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (3)): kết thúc gói có hoàn trừ điểm như duyệt hoàn
+const { truDiemHoan } = require('../utils/diemThat');
+const nk = require('../utils/nhatKyCaiDat');
+// Nhật ký Cài đặt: mẫu gói sản phẩm (thẻ tạm ngưng — chỉ ghi, không khôi phục).
+const nkGoi = (id) => ({ cua: 'goi_san_pham', man: 'Gói sản phẩm', chup: (tx, kq) => (id ?? kq?.lastInsertRowid) == null ? {} : nk.chupDong(tx,
+  `SELECT 'goi:' || id AS _id, name AS _ten, code, name, description, price, unit, total_qty, package_items, is_active, sort_order FROM pos_packages WHERE id = ?`,
+  [Number(id ?? kq.lastInsertRowid)]) });   // NAP-1 (chủ quán 06.11 (3)): kết thúc gói có hoàn trừ điểm như duyệt hoàn
 
 // Helper: đếm KH đang dùng gói
 const countActiveUsers = async (packageId) => {
@@ -60,13 +65,13 @@ router.post('/', authenticate, checkPermission('sua_khach'), async (req, res) =>
     const dup = await queryOne('SELECT id FROM pos_packages WHERE code = ?', [code.trim().toUpperCase()]);
     if (dup) return res.status(400).json({ success: false, error: `Mã "${code}" đã tồn tại` });
     const now = getNow();
-    const result = await run(
+    const result = await nk.ghi(req, nkGoi(), (tx) => tx.run(
       `INSERT INTO pos_packages (code, name, description, price, unit, total_qty, package_items, is_active, sort_order, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [code.trim().toUpperCase(), name.trim(), description || '', price || 0, unit || 'túi',
        total_qty || 0, package_items ? JSON.stringify(package_items) : null,
        is_active !== undefined ? (is_active ? 1 : 0) : 1, sort_order || 0, now, now]
-    );
+    ));
     const pkg = await queryOne('SELECT * FROM pos_packages WHERE id = ?', [result.lastInsertRowid]);
     res.json({ success: true, data: pkg, message: 'Đã thêm gói' });
   } catch (err) { res.status(500).json({ success: false, error: err.message }); }
@@ -110,7 +115,7 @@ router.put('/:id', authenticate, checkPermission('sua_khach'), async (req, res) 
     }
 
     const itemsJson = package_items !== undefined ? JSON.stringify(package_items) : existing.package_items;
-    await run(
+    await nk.ghi(req, nkGoi(id), (tx) => tx.run(
       `UPDATE pos_packages SET code=?, name=?, description=?, price=?, unit=?, total_qty=?, package_items=?, is_active=?, sort_order=?, updated_at=? WHERE id=?`,
       [(code || existing.code).trim().toUpperCase(), (name || existing.name).trim(),
        description !== undefined ? description : existing.description,
@@ -118,7 +123,7 @@ router.put('/:id', authenticate, checkPermission('sua_khach'), async (req, res) 
        total_qty !== undefined ? total_qty : existing.total_qty, itemsJson,
        is_active !== undefined ? (is_active ? 1 : 0) : existing.is_active,
        sort_order !== undefined ? sort_order : existing.sort_order, getNow(), id]
-    );
+    ));
     const updated = await queryOne('SELECT * FROM pos_packages WHERE id = ?', [id]);
     res.json({ success: true, data: updated, message: 'Đã cập nhật gói' });
   } catch (err) { res.status(500).json({ success: false, error: err.message }); }
@@ -135,10 +140,10 @@ router.delete('/:id', authenticate, checkPermission('sua_khach'), async (req, re
     }
     const everUsed = await queryOne('SELECT COUNT(*) as c FROM pos_customer_packages WHERE package_id = ?', [id]);
     if (everUsed?.c > 0) {
-      await run('UPDATE pos_packages SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]);
+      await nk.ghi(req, nkGoi(id), (tx) => tx.run('UPDATE pos_packages SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]));
       return res.json({ success: true, message: 'Gói đã có lịch sử → chuyển ngừng bán' });
     }
-    await run('DELETE FROM pos_packages WHERE id = ?', [id]);
+    await nk.ghi(req, nkGoi(id), (tx) => tx.run('DELETE FROM pos_packages WHERE id = ?', [id]));
     res.json({ success: true, message: 'Đã xóa gói' });
   } catch (err) { res.status(500).json({ success: false, error: err.message }); }
 });

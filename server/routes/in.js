@@ -16,6 +16,7 @@ const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { ipKhach } = require('../utils/ipKhach');
 const H = require('../utils/hangDoiIn');
 const K = require('../utils/khoaTramIn');
+const nk = require('../utils/nhatKyCaiDat');
 
 const router = express.Router();
 const THU_MUC_TRAM = path.join(__dirname, '..', '..', 'tram_in');
@@ -32,6 +33,9 @@ const lam = (fn) => async (req, res) => {
 };
 const nguoi = (req) => String(req.user.display_name || req.user.username || '').slice(0, 60);
 const soId = (v) => (/^[1-9]\d{0,14}$/.test(String(v)) && Number.isSafeInteger(Number(v)) ? Number(v) : null);
+// Nhật ký Cài đặt: chế độ + địa chỉ máy; băm khoá trạm là bí mật (chỉ "đã đổi" / "đã xoá"). MAC máy trạm tự học — không theo dõi.
+const NK_TRAM = { cua: 'tram_in', man: 'In bill & tem › Trạm in',
+  chup: (tx) => nk.chupDong(tx, "SELECT 'tram' AS _id, 'Trạm in' AS _ten, che_do, ip, ma_bam FROM pos_tram_in WHERE id = 1") };
 const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
   : res.status(403).json({ error: 'Chỉ chủ quán cài đặt trạm in', code: 'CHI_CHU_QUAN' }));
 async function quaPin(req, res) {
@@ -127,16 +131,16 @@ router.put('/tram', authenticate, chiChuQuan, lam(async (req, res) => {
     if (v && !net.isIPv4(v)) return res.status(400).json({ error: `Địa chỉ máy in "${v}" không đúng dạng (ví dụ 192.168.1.87)`, code: 'IP_SAI' });
     if (v) sach[k] = v;
   }
-  await H.luuCauHinh(cheDo, sach);
+  await nk.ghi(req, NK_TRAM, (tx) => H.luuCauHinh(cheDo, sach, tx));
   return res.json({ success: true });
 }));
 router.post('/tram/khoa', authenticate, chiChuQuan, lam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  return res.json({ success: true, khoa: await K.taoKhoa(req.user.username) });   // khoá hiện ĐÚNG MỘT lần ở đây
+  return res.json({ success: true, khoa: await nk.ghi(req, NK_TRAM, (tx) => K.taoKhoa(req.user.username, tx)) });   // khoá hiện ĐÚNG MỘT lần ở đây
 }));
 router.post('/tram/khoa/thu-hoi', authenticate, chiChuQuan, lam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  if (!(await K.thuHoiKhoa())) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
+  if (!(await nk.ghi(req, NK_TRAM, (tx) => K.thuHoiKhoa(tx)))) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
   return res.json({ success: true });
 }));
 router.get('/bo-cai', authenticate, chiChuQuan, (req, res) => {
