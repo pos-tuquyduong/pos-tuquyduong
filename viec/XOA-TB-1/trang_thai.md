@@ -142,3 +142,32 @@ BÀI HỌC:
 - `xoaTaiKhoan.js` câu xoá máy trên bản chép không kiểm cột (`cotCua`) — hôm nay mọi bản chép tb_thiet_bi (nếu có) đều có `khach_id` (047 NOT NULL).
 - Khách có SĐT không hợp lệ (file cũ chỉnh tay): `anDanh` return sớm → phiếu không đổi sang K → `boGiaTri` không huỷ, nhưng xem trước vẫn đếm (số báo ≠
   số huỷ). Máy vẫn bị xoá (DELETE theo id, nằm ở xoaTaiKhoan — chưa có ca khoá vị trí này).
+
+## Soát độc lập — vòng 3 (agent /ra-soat, HEAD b020dbb0, trích nguyên các mục chính)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: hồ sơ và bộ đột biến. Code vá và bài thử đúng, không lỗi nào đụng tiền, điểm, ví hay bảo mật. Theo LUAT §6.5, đây là lần
+soát cuối chỉ còn lỗi NHẸ, nên phiên chính làm luôn vòng sửa 4.)
+LỖI TÌM ĐƯỢC:
+1. viec/XOA-TB-1/ke_hoach.md:8-16 — §0 trích số dòng của hai file đang sửa theo bản GỐC 4e47147 nhưng không ghi là gốc, và chưa kiểm lại ở commit
+   cuối — K1 (TU-CHAY-6) — NHẸ.
+2. viec/XOA-TB-1/trang_thai.md:39 — ghi "DAU_VET_KHACH (:22-35)", thực tế registrations.js:23-36 — K1 — NHẸ.
+3. viec/XOA-TB-1/dot_bien.py:22-46 và ke_hoach.md §5 — luồng "không bị chặn" (K5a, B1) chưa có đột biến nào (K3 TU-CHAY-5). Đã dựng thử "ném lỗi khi
+   DELETE tb_thiet_bi không xoá dòng nào" → BẮT ✗ Q3, ✗ K5a. Chỉ thiếu đăng ký vào dot_bien.py (VS-CHAN-KHI-KHONG-MAY) — K3/K5 — NHẸ.
+NGHI NGỜ: câu hợp đồng v46 "số luôn bằng số bị huỷ" chỉ đúng tại lúc đọc; bang_chung_do.txt:76 npm test không ghi HEAD và cảnh báo là gì; DELETE bản
+chép không kiểm cột (đã Phát hiện); đua POST /thiet-bi (đã Phát hiện).
+NGHIỆM THU: 5/5 mục có bằng chứng · mục thiếu: không. (chưa tới bước: --day-du, cong.js chay)
+CHƯA SOÁT ĐƯỢC: npm test / --day-du / cong.js chay; Turso thật trên Render; đua với POST /thiet-bi và giaoQua ở quầy; nội dung dòng CẢNH BÁO npm test.
+BÀI HỌC:
+- KHOÁ: dot_bien.py phải có ít nhất một đột biến cho mỗi luồng "không bị chặn" ở §5 của ke_hoach.md; có thể thêm phép cổng: mỗi ca K5 trong kế
+  hoạch phải xuất hiện làm mẫu trong DOT_BIEN.
+- NGUYÊN TẮC (K1): mục "Code đã đọc" của kế hoạch ghi rõ mã commit gốc của số dòng, hoặc cập nhật ở commit cuối.
+- NGUYÊN TẮC (K1): câu hợp đồng về một số đếm xem trước nói rõ "tại lúc đọc", không viết "luôn".
+```
+
+## Vòng sửa 3 — chat soát thay (LUAT_XAY_APP §6.5: hết 3 lần soát, lần cuối chỉ còn lỗi NHẸ) — commit 94d8f8a6
+- Lỗi 1: tiêu đề §0 `ke_hoach.md` ghi "số dòng theo GỐC 4e47147".
+- Lỗi 2: `registrations.js:23-36`.
+- Lỗi 3: đột biến VS-CHAN-KHI-KHONG-MAY (BẮT ✗ K5a, HTTP 500) — bộ đột biến 12/12; bảng + danh sách tên cập nhật.
+- Nghi ngờ (hợp đồng): câu v46 nay ghi "ảnh TẠI LÚC ĐỌC = số sẽ bị huỷ nếu xoá ngay lúc đó"; `thu_HOPDONG_KH.js` 188/0.
+- Không gọi agent soát nữa.
+SOÁT LẦN CUỐI: chat soát thay
