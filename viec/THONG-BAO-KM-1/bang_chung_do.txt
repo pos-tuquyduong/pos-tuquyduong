@@ -191,3 +191,14 @@ Cây gốc (bản bài 37908b37): 3 đạt · 52 hỏng
 Đột biến VS-UI-RONG-CUNG chạy lại → ✗ U10 (BẮT).
 HEAD (37908b37): 176 đạt · 0 hỏng
 SỐ CA thu_THONGBAOKM1.js: 176
+
+══ SỐ CA đủ đường dẫn (cổng A16 đọc dạng `SỐ CA cong_cu/<bài>: <N>` — các dòng trên ghi thiếu `cong_cu/`; chạy lại ở HEAD c5209d70, 10.12) ══
+Bằng chứng đỏ trên gốc của từng bài: các khối trên (không đổi). Số ca ở HEAD vừa chạy lại:
+SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 197
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DTLUI1.js: 50
