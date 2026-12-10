@@ -275,7 +275,7 @@ async function main() {
     k('C3 cài ql: quản lý + chủ quán cùng duyệt → một 200; ví +2.000 đúng một lần', tuD.status === 403 && [q1.status, q2.status].sort().join() === '200,409'
       && await soDu(K) === 37000, `${moTa(q1)} / ${moTa(q2)}`);
     const rQl = await xin('chinh_vi', vi(K, 1000), tkNv2);
-    await datCaiDat({ chinh_vi: { ai_duyet: 'chu' } });
+    await datCaiDat({ chinh_vi: { ai_duyet: 'chu' }, huy_gift: { ai_duyet: 'chu' } });   // trả về mặc định cho các nhóm sau
     const mkChu = await xin('chinh_vi', { ...vi(K, 3000), mat_khau: MK_QL }, tkQl);
     k('C3 cài lại "Chỉ chủ quán": quản lý gửi kèm mật khẩu → 403, không ghi', la(mkChu, 403) && await soDu(K) === 37000, moTa(mkChu));
     const cu = await goi('POST', '/pos/wallets/adjust', { ...vi(K, 1000), pin: PIN }, tkQl);
