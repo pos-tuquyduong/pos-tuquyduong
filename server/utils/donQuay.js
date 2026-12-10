@@ -7,6 +7,7 @@
  * - Chữ trạng thái thẻ giao dùng chung GIAO_APP của donApp.js (cùng tiếng với App KH). Nạp lười (require trong hàm): donApp.js nạp orders.js, orders.js nạp file này.
  */
 const { query } = require('../database');
+const { getNow } = require('./helpers');
 const { sqlDonNap } = require('./viKhach');
 
 /** Cột "là đơn nạp / gift" (không là doanh thu) — cùng vị từ sqlDonNap với thống kê của GET /orders. `bi` = bí danh bảng pos_orders. */
@@ -19,11 +20,14 @@ const TRAN_DON_CHO_CU = 200;
 
 const marks = (ids) => ids.map(() => '?').join(',');
 
+const { conPhut } = require('../viec/tinh');
+/** Cách huỷ nhánh hoan_ngoai_may + yêu cầu đang chờ (id, còn n phút) — chỉ nhánh đó mới có lối "Gửi chủ quán duyệt". */
+const denYeuCau = (k, y) => (k?.cach === 'hoan_ngoai_may' && y ? { ...k, yeu_cau: y } : k);
 /** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng;
  *  HUY-LIEN-2: giao.cach_huy = giaoHang.cachHuyDon theo vai trò `user` — hộp Huỷ đơn mở đúng nhánh). Sửa tại chỗ. */
 async function ganThongTinDon(orders, user = null) {
   const { GIAO_APP, CO_TAI_XE } = require('./donApp');
-  const { cachHuyDon } = require('./giaoHang');
+  const { cachHuyDon, docCaiDatHuy } = require('./giaoHang');
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id);
   const app = new Map();
@@ -32,6 +36,14 @@ async function ganThongTinDon(orders, user = null) {
   const giao = new Map();
   for (const c of await query(`SELECT order_id, trang_thai, dia_chi, ten_nhan, sdt_nhan, tai_xe_ten, tai_xe_sdt, tai_xe_bien_so, nhan_luc, goi_luc, co_xe_luc,
       lay_hang_luc, xong_luc, huy_luc, loi FROM pos_giao_chuyen WHERE order_id IN (${marks(ids)})`, ids)) giao.set(c.order_id, c);
+  // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản (Cài đặt việc) + yêu cầu "Gửi chủ quán duyệt" đang chờ của đơn → hộp hiện "Đã gửi, chờ duyệt"
+  const cd = giao.size ? await docCaiDatHuy({ query }) : null;
+  const luc = getNow();
+  const cho = new Map();
+  if (giao.size) {
+    for (const y of await query(`SELECT id, doi_tuong_id, het_han FROM pos_yeu_cau WHERE loai = 'huy_hoan_ngoai_may' AND trang_thai = 'cho' AND het_han > ?
+      AND doi_tuong_id IN (${marks(ids)})`, [luc, ...ids])) cho.set(Number(y.doi_tuong_id), { id: Number(y.id), con_phut: conPhut(y.het_han, luc) });
+  }
   for (const o of orders) {
     const a = app.get(o.id), c = giao.get(o.id);
     o.nguon = a ? 'app' : 'quay';
@@ -41,7 +53,7 @@ async function ganThongTinDon(orders, user = null) {
       buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
-      cach_huy: cachHuyDon(o, c, user),
+      cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), cho.get(Number(o.id))),
     } : null;
   }
   return orders;

@@ -7,6 +7,8 @@
 const LOAI = {
   in_gift: { ten: 'In lại gift card', am: 'duyet_gift', macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: null, im_ngoai_gio: 0 } },
+  // HUY-LIEN-2 B6 (chủ quán 08.12): ai tự huỷ đơn giao khách chưa tài khoản "đã hoàn tiền ngoài máy" = ai duyệt loại này (utils/giaoHang.js cachHuyDon)
+  huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
 };
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
@@ -69,8 +71,10 @@ const tenLyDo = (y) => (y.ly_do_ma === 'khac' ? y.ly_do || 'Khác' : LY_DO[y.ly_
 const congPhut = (luc, phut) => new Date(Date.parse(luc + 'Z') + phut * 60000).toISOString().slice(0, 19);
 /** Còn hạn khi mốc hết hạn LỚN HƠN lúc xét (đúng mốc = hết — cùng quy ước gift card). */
 const conHan = (hetHan, luc) => hetHan > luc;
+/** Số phút còn lại tới mốc hết hạn (làm tròn lên, không âm) — "Đã gửi, chờ duyệt (còn n phút)". */
+const conPhut = (hetHan, luc) => Math.max(0, Math.ceil((Date.parse(hetHan + 'Z') - Date.parse(luc + 'Z')) / 60000));
 const choPhut = (xinLuc, luc) => Math.max(0, Math.floor((Date.parse(luc + 'Z') - Date.parse(xinLuc + 'Z')) / 60000));
 /** Im lặng (chỉ hiện số) khi loại bật "im lặng ngoài giờ" và quán đang đóng. */
 const imLang = (cd, dangMo) => Number(cd?.im_ngoai_gio) === 1 && !dangMo;
 
-module.exports = { LOAI, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang };
+module.exports = { LOAI, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang };

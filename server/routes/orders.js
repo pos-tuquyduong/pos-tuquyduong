@@ -1758,14 +1758,18 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
 // đền, mẹ nhận trước, đơn gói như cũ); phần ngoài ví chia tiền mặt (≤ cash_amount) rồi CK. Khách lẻ (không SĐT) → MỘT khoản trong sổ
 // pos_hoan_tien_mat: tiền mặt từ két (lối duy nhất lấy tiền mặt ra khỏi két) hoặc — HUY-LIEN-2, chủ quán "đã hoàn tiền ngoài máy" đơn giao
 // (`huy.hoanNgoai`) — chuyển khoản từ tài khoản quán (cột cach). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat, chuyen_khoan }.
-async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
+/** Phép chia khoản hoàn của huỷ (`huy` khác null) / xoá đơn — CHỈ ĐỌC. hoanVi ghi theo nó; HUY-LIEN-2 B6: hộp Cần duyệt hiện số hoàn ngoài máy (`ngoaiVi`). */
+async function chiaHoan(tx, order, huy = null) {
   const meTra = order.parent_phone ? Number(order.parent_balance_amount || 0) : 0;
   const viCon = Number(order.balance_amount || 0), tienMat = Number(order.cash_amount || 0), ck = Number(order.transfer_amount || 0);
   const { me, con, coGoi } = await soTienHoan(tx, order, viCon + meTra + (huy ? tienMat + ck : 0));
   // Đơn mua gói: phần vượt số khách trả bằng ví (= phần tiền mặt / CK, H2) ghi dòng riêng cách 'hoan_goi', KHÔNG giảm total_spent
   // (nó chưa từng là tiền chi từ ví — soát vòng 1 lỗi 4). Đối soát: I11 canh phần ví, I19 canh cả đơn.
   const tuVi = coGoi || huy ? Math.min(con, viCon) : con;
-  const ngoaiVi = con - tuVi;
+  return { me, con, tuVi, ngoaiVi: con - tuVi, tienMat };
+}
+async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
+  const { me, con, tuVi, ngoaiVi, tienMat } = await chiaHoan(tx, order, huy);
   if (huy && !order.customer_phone) {
     const cach = huy.hoanNgoai || 'tien_mat';
     if (ngoaiVi > 0) {
@@ -1792,6 +1796,135 @@ function docLyDoHuy(body) {
 }
 
 /**
+ * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
+ * hàm này trong giao dịch của nó — server/viec/duLieu.js). Nơi gọi mở / chốt giao dịch; kiểm trước giao dịch (PIN, quyền hoàn ngoài máy) là việc của nơi gọi.
+ * body = thân huỷ ({ ly_do_ma, ghi_them, do_da_pha, hoan_ngoai_may }), `nguoiXin` = người xin (lý do đơn ghi thêm "· xin: …").
+ * → { loi: { status, body } } (nơi gọi rollback) | { order, hoan }.
+ * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
+ * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
+ */
+async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, nguoiXin = null }) {
+  const lyDo = docLyDoHuy(body);
+  let order, huyGiao, hoan;
+  order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
+  if (!order) {
+    return { loi: { status: 404, body: { error: "Không tìm thấy đơn hàng" } } };
+  }
+  if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
+    return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
+  }
+  // HUY-1 (B): quản lý huỷ đơn TRONG NGÀY (giờ VN, cùng quy ước getNow với created_at); đơn ngày trước chỉ chủ quán.
+  if (user.role !== "owner" && String(order.created_at || "").slice(0, 10) < now.slice(0, 10)) {
+    return { loi: { status: 403, body: { error: "Đơn của ngày trước — chỉ chủ quán huỷ được", code: "HUY_DON_NGAY_TRUOC" } } };
+  }
+  // GIAO-1 (J): đơn giao — quản lý / chủ quán + lý do, huỷ theo bước chuyến; đơn không giao trả null, đường cũ y nguyên.
+  // HUY-1: nhận lý do đã ghép (mã + ghi thêm); thiếu lý do thì cổng giao báo trước (≥ 3 ký tự), đơn thường báo ngay dưới — cùng mã lỗi.
+  huyGiao = await giaoHang.kiemHuyDonGiao(tx, order, user, { ...body, reason: lyDo?.chu });
+  if (huyGiao?.loi) return { loi: huyGiao.loi };
+  if (body?.hoan_ngoai_may != null && !huyGiao) {   // HUY-LIEN-2: đơn không giao không có nhánh "đã hoàn tiền ngoài máy"
+    return { loi: { status: 409, body: { error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: null } } };
+  }
+  if (!lyDo) {   // HUY-1 (C): lý do bắt buộc — mã có sẵn, "khác" phải ghi thêm
+    return { loi: { status: 400, body: { error: "Chọn lý do huỷ (chọn \"Khác\" thì ghi thêm)", code: "LY_DO_BAT_BUOC" } } };
+  }
+  // P26c (Q4): đơn MUA gói — chỉ owner hoặc vai trò có quyền refund_package (mặc định chỉ owner, H9).
+  const cancelBuyPkgs = await tx.query("SELECT id, delivered_qty FROM pos_customer_packages WHERE order_id = ?", [order.id]);
+  if (cancelBuyPkgs.length && user.role !== "owner") {
+    const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'refund_package'", [user.role]);
+    if (!q?.allowed) {
+      return { loi: { status: 403, body: { error: "Huỷ đơn mua gói cần quyền hoàn gói trả trước", code: "PERMISSION_DENIED",
+        required_permission: "refund_package" } } };
+    }
+  }
+  const doi = await tx.run(
+    `UPDATE pos_orders
+    SET status = 'cancelled', cancelled_reason = ?, huy_ly_do_ma = ?, cancelled_by = ?, cancelled_at = ?
+    WHERE id = ? AND status = 'completed'`,
+    [nguoiXin ? `${lyDo.chu} · xin: ${nguoiXin}` : lyDo.chu, lyDo.ma, user.username, now, order.id],
+  );
+  if (doi.changes !== 1) {
+    return { loi: { status: 400, body: {
+      error: order.status === "cancelled" ? "Đơn hàng đã được hủy trước đó"
+        : `Đơn đang ở trạng thái "${order.status}" — không huỷ được`,
+      code: "DON_KHONG_HUY_DUOC",
+    } } };
+  }
+  if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
+  // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
+  await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
+
+  // GOI-2 (A4): gói của đơn đã kết thúc ở Báo cáo → Gói SP → tiền đã chốt theo gói, không huỷ (= không hoàn lần hai).
+  if (cancelBuyPkgs.length && await goiDaKetThuc(tx, order.id)) {
+    return { loi: { status: 400, body: LOI_GOI_DA_KET_THUC } };
+  }
+  // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
+  hoan = await hoanVi(tx, order, user.username, now, "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
+  await traLuotMa(tx, order);
+  await truDiemDon(tx, order, user.username, now, "Huỷ");
+
+  // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
+  // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
+  if (cancelBuyPkgs.length > 0) {
+    for (const cp of cancelBuyPkgs) {
+      if (cp.delivered_qty > 0) {
+        await tx.run(
+          `UPDATE pos_customer_packages SET status = 'cancelled', 
+           notes = ?, updated_at = ? WHERE id = ?`,
+          [`Hủy gói - đơn mua ${order.code} bị hủy (đã giao ${cp.delivered_qty})`, now, cp.id]
+        );
+      } else {
+        await tx.run("DELETE FROM pos_customer_packages WHERE id = ?", [cp.id]);
+        await tx.run("UPDATE pos_orders SET customer_package_id = NULL WHERE customer_package_id = ? AND id != ?", [cp.id, order.id]);
+      }
+    }
+    console.log(`📦 Hủy đơn mua gói: ${cancelBuyPkgs.length} packages`);
+  }
+
+  // ══ TIER-1c: Hủy đơn có mua thẻ hội viên → xóa dòng đã ghi (khách không còn được giữ hạng
+  // từ đơn đã hoàn tiền). Không vi phạm nguyên tắc "chỉ thêm dòng" — đây là sửa lỗi/hoàn tiền,
+  // giống hệt cách gói SP đã xử lý ở trên. Không ảnh hưởng hạng hiện tại nếu khách đã mua thẻ
+  // MỚI HƠN sau đó (dòng mới hơn vẫn còn nguyên, "mới nhất còn hạn" vẫn đúng).
+  const cancelledMembership = await tx.queryOne(
+    "SELECT id, tier_name FROM pos_membership_purchases WHERE order_id = ?", [order.id]
+  );
+  if (cancelledMembership) {
+    await tx.run("DELETE FROM pos_membership_purchases WHERE id = ?", [cancelledMembership.id]);
+    console.log(`🎟️ Hủy đơn mua thẻ ${cancelledMembership.tier_name} (đơn ${order.code})`);
+  }
+
+  // Case 2: Đơn này là đơn "giao từ gói" → trừ delivered_qty
+  const cancelBuyPkgIds = cancelBuyPkgs.map(b => b.id);
+  if (order.customer_package_id && !cancelBuyPkgIds.includes(order.customer_package_id)) {
+    const cancelItems = await tx.query(
+      `SELECT product_id, quantity, unit_price FROM pos_order_items WHERE order_id = ?`, [order.id]
+    );
+    const deliveredQty = (cancelItems || [])
+      .filter(i => i.product_id > 0 && (i.unit_price === 0 || i.unit_price === null))
+      .reduce((s, i) => s + i.quantity, 0);
+    if (deliveredQty > 0) {   // GOI-2 (Q-C): gói đã kết thúc (cancelled) KHÔNG nhận lại túi — tiền đã chốt lúc kết thúc
+      await tx.run(
+        `UPDATE pos_customer_packages 
+         SET delivered_qty = MAX(0, delivered_qty - ?),
+             status = CASE WHEN status = 'completed' THEN 'active' ELSE status END,
+             updated_at = ?
+         WHERE id = ? AND status != 'cancelled'`,
+        [deliveredQty, now, order.customer_package_id]
+      );
+      console.log(`📦 Hủy đơn giao: hoàn lại -${deliveredQty} SP cho package #${order.customer_package_id}`);
+    }
+  }
+
+  // A4 (P26b): yêu cầu hoàn đang chờ của đơn → từ chối, CÙNG giao dịch — đơn đã huỷ không còn duyệt hoàn được.
+  await tx.run(
+    `UPDATE pos_refund_requests SET status = 'rejected', rejection_reason = 'Đơn đã huỷ', processed_by = ?, processed_at = ?
+    WHERE order_id = ? AND status = 'pending'`,
+    [user.username, now, order.id],
+  );
+
+  return { order, hoan };
+}
+
+/**
  * PUT /api/pos/orders/:id/cancel
  * Hủy đơn hàng - hoàn tiền vào pos_wallets + trả kho POS (KHO-3a)
  * ATOMIC: Hoàn ví + cập nhật trạng thái trong 1 transaction
@@ -1802,145 +1935,22 @@ router.put(
   checkPermission("cancel_order"),
   async (req, res) => {
     try {
-      const lyDo = docLyDoHuy(req.body);
       const now = getNow();
       if (req.body?.hoan_ngoai_may != null) {   // HUY-LIEN-2 (B2): chủ quán + PIN, đơn đúng nhánh — TRƯỚC giao dịch (PIN ghi bộ đếm riêng)
         const chan = await giaoHang.kiemHoanNgoaiMay(req.params.id, req.user, req.body);
         if (chan) return res.status(chan.loi.status).json(chan.loi.body);
       }
 
-      // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn ==========
-      // P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi.
-      // Đơn đã hoàn / đã huỷ / hai người bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
+      // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn (huyDonTrongGiaoDich) ==========
       const tx = await beginTransaction();
-      let order, huyGiao, hoan;
+      let order, hoan;
       try {
-        order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [req.params.id]);
-        if (!order) {
+        const kq = await huyDonTrongGiaoDich(tx, { orderId: req.params.id, user: req.user, body: req.body, now });
+        if (kq.loi) {
           await tx.rollback();
-          return res.status(404).json({ error: "Không tìm thấy đơn hàng" });
+          return res.status(kq.loi.status).json(kq.loi.body);
         }
-        if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
-          await tx.rollback();
-          return res.status(400).json(LOI_NAP_KHONG_HOAN);
-        }
-        // HUY-1 (B): quản lý huỷ đơn TRONG NGÀY (giờ VN, cùng quy ước getNow với created_at); đơn ngày trước chỉ chủ quán.
-        if (req.user.role !== "owner" && String(order.created_at || "").slice(0, 10) < now.slice(0, 10)) {
-          await tx.rollback();
-          return res.status(403).json({ error: "Đơn của ngày trước — chỉ chủ quán huỷ được", code: "HUY_DON_NGAY_TRUOC" });
-        }
-        // GIAO-1 (J): đơn giao — quản lý / chủ quán + lý do, huỷ theo bước chuyến; đơn không giao trả null, đường cũ y nguyên.
-        // HUY-1: nhận lý do đã ghép (mã + ghi thêm); thiếu lý do thì cổng giao báo trước (≥ 3 ký tự), đơn thường báo ngay dưới — cùng mã lỗi.
-        huyGiao = await giaoHang.kiemHuyDonGiao(tx, order, req.user, { ...req.body, reason: lyDo?.chu });
-        if (huyGiao?.loi) {
-          await tx.rollback();
-          return res.status(huyGiao.loi.status).json(huyGiao.loi.body);
-        }
-        if (req.body?.hoan_ngoai_may != null && !huyGiao) {   // HUY-LIEN-2: đơn không giao không có nhánh "đã hoàn tiền ngoài máy"
-          await tx.rollback();
-          return res.status(409).json({ error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: null });
-        }
-        if (!lyDo) {   // HUY-1 (C): lý do bắt buộc — mã có sẵn, "khác" phải ghi thêm
-          await tx.rollback();
-          return res.status(400).json({ error: "Chọn lý do huỷ (chọn \"Khác\" thì ghi thêm)", code: "LY_DO_BAT_BUOC" });
-        }
-        // P26c (Q4): đơn MUA gói — chỉ owner hoặc vai trò có quyền refund_package (mặc định chỉ owner, H9).
-        const cancelBuyPkgs = await tx.query("SELECT id, delivered_qty FROM pos_customer_packages WHERE order_id = ?", [order.id]);
-        if (cancelBuyPkgs.length && req.user.role !== "owner") {
-          const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'refund_package'", [req.user.role]);
-          if (!q?.allowed) {
-            await tx.rollback();
-            return res.status(403).json({ error: "Huỷ đơn mua gói cần quyền hoàn gói trả trước", code: "PERMISSION_DENIED",
-              required_permission: "refund_package" });
-          }
-        }
-        const doi = await tx.run(
-          `UPDATE pos_orders
-          SET status = 'cancelled', cancelled_reason = ?, huy_ly_do_ma = ?, cancelled_by = ?, cancelled_at = ?
-          WHERE id = ? AND status = 'completed'`,
-          [lyDo.chu, lyDo.ma, req.user.username, now, order.id],
-        );
-        if (doi.changes !== 1) {
-          await tx.rollback();
-          return res.status(400).json({
-            error: order.status === "cancelled" ? "Đơn hàng đã được hủy trước đó"
-              : `Đơn đang ở trạng thái "${order.status}" — không huỷ được`,
-            code: "DON_KHONG_HUY_DUOC",
-          });
-        }
-        if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, req.user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
-        // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
-        await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: req.user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
-
-        // GOI-2 (A4): gói của đơn đã kết thúc ở Báo cáo → Gói SP → tiền đã chốt theo gói, không huỷ (= không hoàn lần hai).
-        if (cancelBuyPkgs.length && await goiDaKetThuc(tx, order.id)) {
-          await tx.rollback();
-          return res.status(400).json(LOI_GOI_DA_KET_THUC);
-        }
-        // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
-        hoan = await hoanVi(tx, order, req.user.username, now, "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
-        await traLuotMa(tx, order);
-        await truDiemDon(tx, order, req.user.username, now, "Huỷ");
-
-        // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
-        // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
-        if (cancelBuyPkgs.length > 0) {
-          for (const cp of cancelBuyPkgs) {
-            if (cp.delivered_qty > 0) {
-              await tx.run(
-                `UPDATE pos_customer_packages SET status = 'cancelled', 
-                 notes = ?, updated_at = ? WHERE id = ?`,
-                [`Hủy gói - đơn mua ${order.code} bị hủy (đã giao ${cp.delivered_qty})`, now, cp.id]
-              );
-            } else {
-              await tx.run("DELETE FROM pos_customer_packages WHERE id = ?", [cp.id]);
-              await tx.run("UPDATE pos_orders SET customer_package_id = NULL WHERE customer_package_id = ? AND id != ?", [cp.id, order.id]);
-            }
-          }
-          console.log(`📦 Hủy đơn mua gói: ${cancelBuyPkgs.length} packages`);
-        }
-
-        // ══ TIER-1c: Hủy đơn có mua thẻ hội viên → xóa dòng đã ghi (khách không còn được giữ hạng
-        // từ đơn đã hoàn tiền). Không vi phạm nguyên tắc "chỉ thêm dòng" — đây là sửa lỗi/hoàn tiền,
-        // giống hệt cách gói SP đã xử lý ở trên. Không ảnh hưởng hạng hiện tại nếu khách đã mua thẻ
-        // MỚI HƠN sau đó (dòng mới hơn vẫn còn nguyên, "mới nhất còn hạn" vẫn đúng).
-        const cancelledMembership = await tx.queryOne(
-          "SELECT id, tier_name FROM pos_membership_purchases WHERE order_id = ?", [order.id]
-        );
-        if (cancelledMembership) {
-          await tx.run("DELETE FROM pos_membership_purchases WHERE id = ?", [cancelledMembership.id]);
-          console.log(`🎟️ Hủy đơn mua thẻ ${cancelledMembership.tier_name} (đơn ${order.code})`);
-        }
-
-        // Case 2: Đơn này là đơn "giao từ gói" → trừ delivered_qty
-        const cancelBuyPkgIds = cancelBuyPkgs.map(b => b.id);
-        if (order.customer_package_id && !cancelBuyPkgIds.includes(order.customer_package_id)) {
-          const cancelItems = await tx.query(
-            `SELECT product_id, quantity, unit_price FROM pos_order_items WHERE order_id = ?`, [order.id]
-          );
-          const deliveredQty = (cancelItems || [])
-            .filter(i => i.product_id > 0 && (i.unit_price === 0 || i.unit_price === null))
-            .reduce((s, i) => s + i.quantity, 0);
-          if (deliveredQty > 0) {   // GOI-2 (Q-C): gói đã kết thúc (cancelled) KHÔNG nhận lại túi — tiền đã chốt lúc kết thúc
-            await tx.run(
-              `UPDATE pos_customer_packages 
-               SET delivered_qty = MAX(0, delivered_qty - ?),
-                   status = CASE WHEN status = 'completed' THEN 'active' ELSE status END,
-                   updated_at = ?
-               WHERE id = ? AND status != 'cancelled'`,
-              [deliveredQty, now, order.customer_package_id]
-            );
-            console.log(`📦 Hủy đơn giao: hoàn lại -${deliveredQty} SP cho package #${order.customer_package_id}`);
-          }
-        }
-
-        // A4 (P26b): yêu cầu hoàn đang chờ của đơn → từ chối, CÙNG giao dịch — đơn đã huỷ không còn duyệt hoàn được.
-        await tx.run(
-          `UPDATE pos_refund_requests SET status = 'rejected', rejection_reason = 'Đơn đã huỷ', processed_by = ?, processed_at = ?
-          WHERE order_id = ? AND status = 'pending'`,
-          [req.user.username, now, order.id],
-        );
-
+        ({ order, hoan } = kq);
         await tx.commit();
         console.log(`✅ Hủy đơn ${order.code} - Transaction committed`);
       } catch (txErr) {
@@ -2089,3 +2099,6 @@ module.exports = router;
 module.exports.taoDon = taoDon;   // P3: chốt phiên thanh toán (utils/giuCho.js)
 module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
+module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
+module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;
+module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này

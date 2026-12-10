@@ -2,6 +2,8 @@
  * VIEC-DUYET-1 — mục "Việc" (/api/pos/viec): hộp Cần duyệt (xin in lại gift card từ xa · phiếu kho chờ duyệt), Cài đặt việc, sổ in, tóm tắt theo nhịp.
  * Route chỉ nhận yêu cầu, kiểm quyền / PIN, gọi duLieu.js. Mọi route đã đăng nhập; quyền DUYỆT kiểm theo cài đặt của loại MỖI lần (trong duLieu.kiemDuyet).
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
+ *                                 HUY-LIEN-2 B6: { loai: 'huy_hoan_ngoai_may', order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } — người có quyền
+ *                                 Huỷ đơn (cancel_order) xin chủ quán duyệt huỷ đơn giao khách chưa tài khoản (duyệt = huỷ bằng hàm huỷ của quầy)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
  *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → lệnh trạm in
  *   POST /yeu-cau/:id/tu-choi     chủ / quản lý được duyệt loại đó, `ly_do` bắt buộc
@@ -11,11 +13,11 @@
  */
 const express = require('express');
 const csdl = require('../database');
-const { authenticate, checkRole } = require('../middleware/auth');
+const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
-const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
+const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
@@ -32,7 +34,7 @@ router.use(authenticate, (req, res, next) => {
 const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
 const ngay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const idCua = (req) => (Number.isInteger(Number(req.params.id)) && Number(req.params.id) > 0 ? Number(req.params.id) : 0);
-const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, luc });
+const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, user: req.user, luc });
 /** Đọc (không ghi) → JSON; lỗi → loiGhi (mất kết nối kho → 503, còn lại 500 không lộ lỗi nội bộ). */
 const doc = (lay) => async (req, res) => { try { res.json({ success: true, ...(await lay(req, getNow())) }); } catch (e) { loiGhi(res, e); } };
 /** Ghi một giao dịch: kết quả { loi } → rollback + trả lỗi. */
@@ -43,11 +45,18 @@ const ghi = async (res, lam) => {
     return res.json({ success: true, ...kq });
   } catch (e) { return loiGhi(res, e); }
 };
-/** Người duyệt xác nhận lại: chủ quán PIN chủ quán; quản lý mật khẩu đăng nhập (bộ đếm sai có sẵn của từng loại). → lỗi | null. */
-async function xacNhan(req) {
-  if (req.user.role === 'owner') return (await kiemPinChuQuan(req.body?.pin)).loi || null;
-  return (await soMatKhauNhanVien(req.user.id, String(req.body?.mat_khau ?? ''))).loi || null;
-}
+/** Người duyệt xác nhận lại: chủ quán PIN chủ quán; quản lý mật khẩu đăng nhập — hàm chung với quầy (utils/xacNhanDuyet.js). → lỗi | null. */
+const xacNhan = (req) => xacNhanNguoiDuyet(req.user, req.body);
+
+const QUYEN_HUY = checkPermission('cancel_order');   // B6: cùng quyền nút Huỷ đơn ở quầy (chủ quán chốt 10.12 câu 1)
+router.post('/yeu-cau', (req, res, next) => {
+  if (req.body?.loai !== 'huy_hoan_ngoai_may') return next();
+  return QUYEN_HUY(req, res, () => {
+    const orderId = Number(req.body?.order_id);
+    if (!Number.isInteger(orderId) || orderId <= 0) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']);
+    return ghi(res, (tx) => duLieu.xinHuy(tx, { orderId, body: req.body, user: req.user, luc: getNow() }));
+  });
+});
 
 router.post('/yeu-cau', (req, res) => {
   const theId = Number(req.body?.gift_id);
@@ -63,8 +72,13 @@ router.post('/yeu-cau/:id/duyet', QUAN_LY, async (req, res) => {
     if (truoc.loi) return traLoi(res, truoc.loi);
     const sai = await xacNhan(req);
     if (sai) return traLoi(res, sai);
+    // một giao dịch: chốt yêu cầu + việc (lệnh in / huỷ đơn); HUY-LIEN-2 B6: đơn đã đổi → rollback rồi ghi yêu cầu "hết hiệu lực" (đơn giữ nguyên)
+    const a = ai(req, getNow());
+    const kq = await trongGiaoDich(async (tx) => { const r = await duLieu.duyet(tx, a); return r.loi ? { ...r, huy: true } : r; });
+    if (kq.het_hieu_luc) await duLieu.ghiHetHieuLuc(csdl, a, kq.het_hieu_luc);
+    if (kq.loi) return traLoi(res, kq.loi);
+    return res.json({ success: true, yeu_cau: kq.yeu_cau, ...(kq.hoan ? { hoan: kq.hoan } : {}) });
   } catch (e) { return loiGhi(res, e); }
-  return ghi(res, (tx) => duLieu.duyet(tx, ai(req, getNow())));
 });
 
 router.post('/yeu-cau/:id/tu-choi', QUAN_LY, (req, res) => {
