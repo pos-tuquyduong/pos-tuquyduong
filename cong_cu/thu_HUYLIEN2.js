@@ -772,9 +772,11 @@ async function main() {
       && [a2, b2, c2].every((r) => r.status === 200 && r.yeu_cau?.id === Number(ds2[0].id)) && [a2, b2, c2].filter((r) => r.moi === true).length === 1
       && ds2[0].cach_hoan === 'tien_mat', `${[a2, b2, c2].map(moTa).join(' | ')} ${J(ds2.map((y) => y.id))}`);
     const [p3, q3] = await Promise.all([duyetYC(ds2[0]?.id, { pin: PIN }), duyetYC(ds2[0]?.id, { pin: PIN })]);
+    const r3 = await duyetYC(ds2[0]?.id, { pin: PIN });
     const s3 = await so_(o2.id);
-    k('E3 chủ quán bấm Duyệt hai lần cùng lúc → MỘT 200, một 409 DA_XU_LY; sổ hoàn 1 dòng, trả kho 1 lần', [p3, q3].filter((r) => r.status === 200).length === 1
-      && [p3, q3].some((r) => r.status === 409 && r.code === 'DA_XU_LY') && s3.length === 1 && (await khoHuy(o2.id)) === 1, `${moTa(p3)} | ${moTa(q3)} ${J(s3)}`);
+    k('E3 chủ quán bấm Duyệt hai lần cùng lúc + lần ba sau đó → MỘT 200, còn lại 409 DA_XU_LY; sổ hoàn 1 dòng, trả kho 1 lần', [p3, q3].filter((r) => r.status === 200).length === 1
+      && [p3, q3, r3].filter((r) => r.status === 409 && r.code === 'DA_XU_LY').length === 2 && s3.length === 1 && (await khoHuy(o2.id)) === 1,
+    `${moTa(p3)} | ${moTa(q3)} | ${moTa(r3)} ${J(s3)}`);
 
     // E4 đơn đổi giữa lúc xin và lúc duyệt → hết hiệu lực, đơn giữ nguyên (chủ quán chốt câu 2)
     let yHet = null;
