@@ -10,12 +10,12 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { dieuKienLayTuGoi, daLayTheoLoai, gomTheoKhach, LOC_KHACH } = require('../utils/goiKhach');
 const { loiGhi, trongGiaoDich, ghiHoan } = require('./wallets');   // GOI-2: kết thúc gói có hoàn ghi ví qua cùng một hàm với huỷ đơn
 const { soTienHoanGoi } = require('../utils/tienDaTra');
-const { truDiemHoan } = require('../utils/diemThat');
+const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (3)): kết thúc gói có hoàn trừ điểm như duyệt hoàn
 const nk = require('../utils/nhatKyCaiDat');
 // Nhật ký Cài đặt: mẫu gói sản phẩm (thẻ tạm ngưng — chỉ ghi, không khôi phục).
 const nkGoi = (id) => ({ cua: 'goi_san_pham', man: 'Gói sản phẩm', chup: (tx, kq) => (id ?? kq?.lastInsertRowid) == null ? {} : nk.chupDong(tx,
   `SELECT 'goi:' || id AS _id, name AS _ten, code, name, description, price, unit, total_qty, package_items, is_active, sort_order FROM pos_packages WHERE id = ?`,
-  [Number(id ?? kq.lastInsertRowid)]) });   // NAP-1 (chủ quán 06.11 (3)): kết thúc gói có hoàn trừ điểm như duyệt hoàn
+  [Number(id ?? kq.lastInsertRowid)]) });
 
 // Helper: đếm KH đang dùng gói
 const countActiveUsers = async (packageId) => {

@@ -216,6 +216,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_lenh_in', 'pos_tram_in',   // P17: file cũ làm sống lại lệnh 'cho' → trạm in lại tờ đã in (trái luật 5); khoá trạm không đi qua file
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm — ghi đè bằng file cũ làm mất dấu ai đã sửa
   'pos_kh_dong_y',   // DONG-Y-1: sổ đồng ý Chính sách riêng tư chỉ-thêm — file cũ không được xoá / ghi đè bằng chứng
+  'pos_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1: sổ thay đổi Cài đặt chỉ-thêm — file cũ không được xoá / ghi đè / chèn dòng khôi phục giả
   'pos_giao_bao_phi', 'pos_giao_chuyen', 'pos_giao_tin',   // GIAO-1: phí ship / phí Ahamove / chống xử lý tin lặp — sổ tiền
   'pos_ma_ahamove', 'pos_ma_ahamove_dung',   // GIAO-MA-1: file cũ làm sống lại mã đã dùng hết / đã hỏng — không ghi đè
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)

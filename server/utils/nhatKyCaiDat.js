@@ -59,7 +59,16 @@ async function chupDong(tx, sql, thamSo = []) {
   return Object.fromEntries((await tx.query(sql, thamSo)).map(({ _id, _ten, ...cot }) => [String(_id), { ten: _ten == null ? String(_id) : String(_ten), cot }]));
 }
 
-const tenMuc = (ten, khoa) => (ten === khoa ? ten : `${ten} · ${khoa}`);
+// Tên đời thường của cột / khoá cho dòng "Màn › Mục: cũ → mới" (N2/N5: "Hồng Tân Sinh · giá: 25.000 → 27.000"); khoá vắng → giữ tên máy.
+const TEN_COT = {
+  price: 'giá', gia_ban_rieng: 'giá bán riêng', khach_tra: 'khách trả', vao_tk: 'vào tài khoản', is_active: 'đang bật', bat: 'bật', allowed: 'cho phép',
+  name: 'tên', ten: 'tên', thu_tu: 'thứ tự', sort_order: 'thứ tự', unit: 'bán theo', category: 'nhóm', discount_percent: '% giảm',
+  special_discount_percent: '% giảm nhóm đặc biệt', discount_value: 'mức giảm', discount_type: 'kiểu giảm', max_discount: 'giảm tối đa', min_order: 'đơn tối thiểu',
+  don_toi_thieu: 'đơn tối thiểu', tran: 'trần', gia_tri: 'giá trị', han_ngay: 'hạn (ngày)', goi: 'gói thời hạn', quyen_loi: 'quyền lợi', password: 'mật khẩu',
+  pin_bam: 'PIN', ma_bam: 'khoá trạm in', is_special_group: 'nhóm đặc biệt', flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu',
+  flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
+};
+const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);
 const dongGon = (cot) => gon(Object.fromEntries(Object.entries(cot).filter(([k]) => !kieuCua(k) || kieuCua(k) === 'tien')));
 
@@ -131,8 +140,9 @@ const choKhoiPhuc = (cua) => async (req, res, next) => {
 };
 
 /** Giá trị cũ của dòng ở dạng thân yêu cầu: Cài đặt chung giữ chữ (pos_settings là chữ); cửa khác: số → số, JSON → đối tượng. */
+const COT_CHU = new Set(['ten', 'name', 'tieu_de']);
 function giaTriCu(d) {
-  if (d.cua === 'cai_dat') return d.cu;
+  if (d.cua === 'cai_dat' || COT_CHU.has(d.khoa)) return d.cu;   // tên gói "2024" vẫn là chữ
   if (/^-?\d+(\.\d+)?$/.test(d.cu)) return Number(d.cu);
   if (/^[[{]/.test(d.cu)) { try { return JSON.parse(d.cu); } catch (e) { return d.cu; } }
   return d.cu;

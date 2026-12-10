@@ -23,9 +23,12 @@ const KHONG_TIM_THAY = [404, 'KHONG_TIM_THAY', 'Không tìm thấy nhân viên']
 const nkNv = (id) => ({ cua: 'nhan_vien', man: 'Tài khoản nhân viên', chup: (tx, kq) => (id ?? kq?.lastInsertRowid) == null ? {} : nk.chupDong(tx,
   "SELECT 'nv:' || id AS _id, username AS _ten, display_name, role, is_active, password FROM pos_users WHERE id = ?", [Number(id ?? kq.lastInsertRowid)]) });
 // Quyền chưa có dòng = TẮT (checkPermission đọc thiếu dòng là không cho) → chụp đủ danh sách QUYEN với allowed 0: bật lần đầu ghi "0 → 1" (khôi phục được), không "thêm mới".
+const TEN_VAI = { manager: 'Quản lý', staff: 'Nhân viên', owner: 'Chủ quán' };
 const nkQuyen = (role) => ({ cua: 'quyen', man: 'Ai được làm gì', chup: async (tx) => {
-  const co = await nk.chupDong(tx, "SELECT role || '.' || permission AS _id, role || ' · ' || permission AS _ten, allowed FROM pos_permissions WHERE role = ?", [role]);
-  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: `${role} · ${key}`, cot: { allowed: 0 } };
+  const co = await nk.chupDong(tx, "SELECT role || '.' || permission AS _id, permission AS _ten, allowed FROM pos_permissions WHERE role = ?", [role]);
+  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: key, cot: { allowed: 0 } };
+  const tenQuyen = Object.fromEntries(QUYEN.map((q) => [q.key, q.ten]));
+  for (const o of Object.values(co)) o.ten = `${TEN_VAI[role] || role} · ${tenQuyen[o.ten] || o.ten}`;   // "Quản lý · Xem nhật ký Cài đặt"
   return co;
 } });
 

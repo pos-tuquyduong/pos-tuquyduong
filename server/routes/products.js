@@ -169,7 +169,7 @@ router.put('/price', authenticate, checkPermission('sua_mon_gia'), async (req, r
       [sx_product_type, sx_product_id]
     );
 
-    await nk.ghi(req, mon.nkMon('gia_mon', 'Kho › Giá bán'), (tx) => (existing
+    await nk.ghi(req, mon.nkMon('gia_mon', 'Kho › Giá bán', null, mon.locKhoaSx([{ sx_product_type, sx_product_id }])), (tx) => (existing
       ? mon.ghiGia(tx, { sx_product_type, sx_product_id }, price)   // KHO-MON-1: hàm giá dùng chung với đường gộp /kho/mon
       // Insert mới
       : tx.run(
@@ -206,7 +206,7 @@ router.put('/batch/prices', authenticate, checkPermission('sua_mon_gia'), nk.cho
     }
 
     let updated = 0;   // NHATKY-CAIDAT-1: cả lượt MỘT giao dịch cùng nhật ký (cửa K 'gia_loat' — khôi phục giá từng món)
-    await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán'), async (tx) => { for (const p of products) {
+    await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán', null, mon.locKhoaSx(products.filter((p) => p && typeof p === 'object'))), async (tx) => { for (const p of products) {
       if (p.sx_product_type && p.sx_product_id !== undefined && p.price !== undefined) {
         const existing = await tx.queryOne(
           'SELECT id FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?',
@@ -377,7 +377,7 @@ router.put('/nhom/:ma/thu-tu-mon', authenticate, checkPermission('sua_mon_gia'),
   const id = (req.body || {}).id;
   if (!Array.isArray(id) || id.some((x) => !Number.isInteger(x))) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Danh sách món không hợp lệ');
   try {
-    const kq = await nk.ghi(req, mon.nkMon('thu_tu_mon'), async (tx) => {
+    const kq = await nk.ghi(req, mon.nkMon('thu_tu_mon', undefined, null, { dk: 'category = ?', ts: [req.params.ma] }), async (tx) => {
       const co = (await tx.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [req.params.ma])).map((r) => Number(r.id));
       if (new Set(id).size !== id.length || id.length !== co.length || !id.every((x) => co.includes(x))) return { huy: true, sai: true };
       for (let i = 0; i < id.length; i++) await tx.run('UPDATE pos_products SET sort_order = ?, updated_at = ? WHERE id = ?', [i + 1, getNow(), id[i]]);
