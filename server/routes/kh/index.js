@@ -41,7 +41,7 @@ const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh gi
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
 const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xoá tài khoản (ẩn danh hoá)
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
-const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
+const { chuanPhienBan, docDongY, ghiDongY, canDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1 · DONG-Y-2 canDongY
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
@@ -460,8 +460,11 @@ router.post('/gio/bao-gia', async (req, res) => {
   }
 });
 
+// DONG-Y-2: Cài đặt bắt buộc đồng ý bật mà khách chưa đồng ý đủ bản → 403 CHUA_DONG_Y TRƯỚC mọi bước đặt đơn (không ghi gì). App mở màn đồng ý →
+// POST /toi/dong-y → gửi lại (cùng khoa_gui thì nhận đúng đơn cũ). CHỈ cửa này chặn khách cũ (chủ quán duyệt 10.12) — xem / đăng nhập không chặn.
 router.post('/don', async (req, res) => {
   try {
+    if (await canDongY({ queryOne }, await docDongY({ queryOne }, req.khach.id))) return bao(res, 'CHUA_DONG_Y');
     tra(res, await donApp.datDon(req.khach, req.body || {}));
   } catch (err) {
     loiMayChu(res, err, 'kh dat don');

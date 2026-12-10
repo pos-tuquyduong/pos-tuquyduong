@@ -32,6 +32,7 @@ const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá 
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
+const { KHOA_BAT_BUOC: KHOA_DONG_Y, chuanBatBuoc } = require('../utils/dongY');   // DONG-Y-2: số bản bắt buộc đồng ý — cùng vị từ với đường đọc (canDongY)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -185,6 +186,13 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
       if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {
         return res.status(400).json({ success: false, error: 'Số ngày nhãn "Mới" là số nguyên từ 0 đến 365 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
+      }
+    }
+    // DONG-Y-2: "Bắt buộc đồng ý Chính sách riêng tư từ bản số" — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–9999 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
+    if (KHOA_DONG_Y in settings) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi bắt buộc đồng ý chính sách', code: 'CHI_CHU_QUAN' });
+      if (chuanBatBuoc(settings[KHOA_DONG_Y]) === null) {
+        return res.status(400).json({ success: false, error: 'Số bản bắt buộc là số nguyên từ 0 đến 9999 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
       }
     }
 
