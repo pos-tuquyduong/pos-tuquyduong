@@ -51,7 +51,7 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   - quyền chưa có dòng trong pos_permissions (thiếu dòng = TẮT — middleware/auth.js:112–118) bật lần đầu → "thêm mới", KHÔNG khôi phục được →
     `nkQuyen` chụp đủ danh sách QUYEN, thiếu dòng = 0 (users.js).
 
-### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1: 47 tên (46 lượt đầu chạy 46/46 BẮT; VS-sao-luu-ca-hai thêm sau + BV-sao-luu-nhat-ky viết lại → chạy lại 2/2 BẮT). Vòng sửa 2: 58 tên — xem mục Vòng sửa 2 (lượt đầu 31/31 với bài 56 ca)
+### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1: 47 tên (46 lượt đầu chạy 46/46 BẮT; VS-sao-luu-ca-hai thêm sau + BV-sao-luu-nhat-ky viết lại → chạy lại 2/2 BẮT). Vòng sửa 2: 58 tên — xem mục Vòng sửa 2 (lượt đầu 31/31 với bài 56 ca). Vòng sửa 4: 69 tên — xem mục Vòng sửa 4
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | cửa giá loạt gọi nk.ghi (N1) | BV-boc-gia-loat | T1b |
@@ -107,6 +107,17 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
 | khoá Cài đặt hay sửa có tên | BV-ten-khoa-cai-dat | T7b |
 | phân trang truoc_id (id <) | VS-truoc-id | T8i |
 | vào tài khoản là tiền | BV-vao-tk-tien | T3e |
+| màn của cửa thắng, chỉ PUT /settings suy màn theo khoá (vòng 4) | BV-man-cua-thang | T4h / T13c / T16a |
+| PUT /settings giữ màn theo khoá (vòng 4) | VS-man-settings-mat | T7b |
+| dòng xoá bỏ bí mật (vòng 4) | VS-xoa-lo-bi-mat | T4g |
+| dòng xoá mang cả dòng cũ (vòng 4) | VS-xoa-mat-cu | T4g |
+| dòng thêm / xoá ghi tên đời thường (vòng 4) | BV-dong-chu | T4d / T4g |
+| hạng: tier_round_* không khôi phục (vòng 4) | VS-kp-tiers-tier | T11g |
+| quyền lợi hạng giữ chữ (vòng 4) | BV-cot-chu-quyen-loi | T11h |
+| khôi phục sao lưu ghi một dòng (vòng 4) | BV-khoi-phuc-sao-luu | T16c |
+| khôi phục sao lưu không trang → không dòng (vòng 4) | VS-khoi-phuc-sao-luu-rong | T16d |
+| bước 076 chạy thật qua chay.js (vòng 4) | VS-076-chi-muc-sai | T16b |
+| hai người cùng khôi phục → 409 DA_DOI_SAU (vòng 4) | VS-hai-nguoi-cung-qua | T9d / T10a |
 | dòng đúng cửa | VS-khoi-phuc-cua-khac | T11a |
 | cũ trống không khôi phục | VS-khoi-phuc-cu-trong | T11d |
 | dòng bí mật không khôi phục | VS-khoi-phuc-bi-mat | T11d |
@@ -132,8 +143,9 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   đóng cân bằng (vòng sửa 1); dấu nhật ký đếm sau khi bỏ mọi chú thích + nội dung chuỗi (vòng sửa 2).
 
 ### Ngân sách
-- Code (server + client/src): +735 / −235 (ròng ~500) — chủ quán duyệt ~470, vượt ~30 (bộ chụp LEFT JOIN, nkQuyen đủ danh sách, dựng yêu cầu khôi
-  phục ở máy chủ). Bài thử: mới ~480 + sửa 12 bài cũ ~60 (ngân sách ~450).
+- Đo lại sau vòng sửa 4 (`git diff --shortstat ccccf53c^ HEAD`): code (server + client/src) 46 file +779 / −235 (ròng ~544) — chủ quán duyệt
+  ~470, vượt ~74 (bộ chụp LEFT JOIN, nkQuyen đủ danh sách, dựng yêu cầu khôi phục ở máy chủ, TEN_COT 137 tên ở vòng 2). Bài thử: mới 777 dòng
+  (`wc -l`) + sửa 16 bài cũ +101 / −39 (ngân sách ~450 — vượt vì phép quét tĩnh T1 tự viết bộ đọc JS và các ca soát lần 1–3 thêm).
 
 ## Phát hiện
 1. `server/nd/khoaSaoLuu.js` (khoá sao lưu ND) ghi cấu hình không qua nhật ký — ngoài bảng kê đã duyệt, chưa nối.
@@ -146,6 +158,14 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
    chưa có phép khoá.
 6. Ba kiểu nối nhật ký vào hàm phụ (`q = tx`, `{ run: … nk.ghi }` ở membership / giao-hang / man-khach, callback `nhatKy(tx, lam)`) — gom về một kiểu
    ở việc sau (đụng cửa đang chạy đúng, không làm sát khai trương).
+7. (soát lần 3, nghi ngờ K8) Cột cách pha: vòng sửa 2 đặt tên cột vào TEN_COT (utils) → HUONGDANPHA1 A3e đỏ (utils không được nhắc tên cột, để
+   cách pha không lọt ra bill / tem / App khách). Sửa ở a08b3a0b bằng bí danh `huong_dan_pha` trong `kho/mon.js` — đây là ĐỔI TÊN, không đổi
+   đường đi: nội dung cách pha (khi đổi công thức) VẪN vào sổ nhật ký, chỉ chủ quán và quản lý được bật quyền xem (màn nội bộ, không bill / tem /
+   App). Nếu bạn muốn cách pha KHÔNG vào sổ → bỏ cột khỏi bộ chụp (dòng sổ chỉ ghi "đổi công thức"), một dòng sửa ở việc sau.
+8. (soát lần 3) Logo chụp bằng `độ dài:giờ lưu`: tải lại đúng ảnh cũ vẫn có dòng "đã đổi"; hai ảnh khác nhau cùng độ dài lưu trong cùng giây thì
+   mất dòng. Không sai dữ liệu, không lộ — việc sau: chụp bằng mã băm ngắn.
+9. (soát lần 3) Trường đi đôi (áp dụng ↔ món áp dụng, kiểu ↔ giá trị của mẫu voucher / mệnh giá): khôi phục MỘT mục bị cửa từ chối 400 khi cửa
+   đòi đủ đôi → nút Khôi phục ở các dòng đó không dùng được (không sai dữ liệu). Việc sau: khôi phục theo nhóm trường đi đôi.
 
 ## Soát độc lập /ra-soat — lần 1 (10.12.2026) — nguyên văn
 KHÔNG ĐẠT
@@ -409,3 +429,28 @@ BÀI HỌC:
   - gom ba kiểu nối nhật ký vào một hàm phụ (Phát hiện 6);
   - giá loạt chỉ ghi những món thật sự đổi;
   - bộ đọc JS tự viết trong bài thử T1 khá dài, nên cân nhắc thu gọn.
+
+## Vòng sửa 4 (10.12.2026, sau /ra-soat lần 3 — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ) — commit 8f2c6ac2 · cd8cc7ff · a6457e6e · f2bd316b · 77af0b6c
+Chỉ đúng các lỗi lần soát 3 nêu; mỗi lỗi → cách sửa → ca / đột biến:
+1. Màn bị chụp khoá đè (cửa Sao lưu ghi "Cài đặt chung", % hao hụt ghi "Kho › Thiết lập") → `chupKhoa(tx, khoa, manTheoKhoa = false)`: CHỈ PUT
+   /settings (một cửa ~20 màn) truyền `true`; cửa khác giữ màn của cửa (đơn vị bán thêm từ màn món nay ghi "Kho › Món & công thức"). Ca T4h
+   (khoá sao lưu màn "Sao lưu"), T16a (% hao hụt màn "Kho › % hao hụt"), T13c đổi sang màn của cửa; T7b giữ màn theo khoá cho PUT /settings.
+   Đột biến BV-man-cua-thang, VS-man-settings-mat.
+2. Nhánh xoá (`_xoa`) không có ca → T4g: xoá nhân viên → MỘT dòng "xoá", cũ = cả dòng đời thường, không chuỗi băm / mật khẩu. VS-xoa-lo-bi-mat
+   (đúng bản tay người soát), VS-xoa-mat-cu.
+3. Vế `!k.startsWith('tier_')` không có đột biến → T11g thêm dòng làm tròn hạng (tier_round_to) phải bị từ chối; VS-kp-tiers-tier.
+4. Dòng thêm / xoá còn JSON tên máy → `dongChu`: "tên đời thường: giá trị · …", bỏ bí mật / ảnh / ô trống (thay dongGon). T4d so
+   "vai trò: staff", "tên hiển thị: NV ba", không còn `"role"` / display_name. BV-dong-chu; VS-dong-gon-lo neo lại vào bộ lọc mới (bắt T4d / T4g).
+5. COT_CHU thiếu `quyen_loi`, thừa `tieu_de` → {ten, name, quyen_loi} (PUT /tiers đòi quyền lợi là chữ — tiers.js kiemQuyenLoi). T11h thêm
+   quyền lợi "2024" → chữ "2024"; BV-cot-chu-quyen-loi.
+6. Chú thích "T7c" → "T15a" (nhatKyCaiDat.js, chỗ TEN_COT).
+7. Ngân sách đo lại (mục Ngân sách ở trên).
+8. Ca kế hoạch đã hứa mà thiếu / bị nới → T16b bước 076 chạy THẬT qua chay.js trên kho cũ (sổ nâng cấp tới 075), lần hai không đổi gì
+   (VS-076-chi-muc-sai); T10a lại so ĐÚNG 409 DA_DOI_SAU cho người thứ hai (chạy 3 lần trong bài + đột biến: xanh); VS-hai-nguoi-cung-qua (bỏ
+   kiểm "trước = mới" → T9d bắt); T16c–d khôi phục sao lưu qua POST /backup/restore thật: một dòng "Sao lưu", tệp không trang → không dòng
+   (BV-khoi-phuc-sao-luu, VS-khoi-phuc-sao-luu-rong). Kế hoạch T15 (bước 076) nay là T16b — số T15 trong bài là ca tên đời thường (vòng 2).
+NGHI NGỜ của lần soát 3: giá loạt giữ khoá (Phát hiện 4, không đổi); bí danh cách pha (Phát hiện 7 — nói rõ, chủ quán quyết); Câu hỏi 2 vẫn chờ;
+logo (Phát hiện 8); trường đi đôi (Phát hiện 9); `kq.loi` (Phát hiện 5). Không sửa — ngoài đúng các lỗi lần soát nêu.
+Bài thử mới: gốc 11 đạt · 50 hỏng (61 ca) → HEAD 80 · 0 (bang_chung_do.txt).
+Đột biến (HEAD 77af0b6c): đối chứng xanh 80/80; 69/69 BẮT (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`, chạy hết một lượt).
+SOÁT LẦN CUỐI: chat soát thay
