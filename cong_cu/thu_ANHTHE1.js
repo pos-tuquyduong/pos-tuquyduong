@@ -150,8 +150,15 @@ async function main() {
       return g(sql, ...a);
     };
   }
-  const chayG = db.run;   // câu GHI ảnh cũng giả lỗi kho được (đường PUT / DELETE → loiGhi)
-  db.run = (sql, ...a) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(dieu.chung ? new Error('chi tiết nội bộ bí mật') : Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...a));
+  // câu GHI ảnh cũng giả lỗi kho được (đường PUT / DELETE → loiGhi). NHATKY-CAIDAT-1: câu ghi ảnh đi trong GIAO DỊCH cùng nhật ký Cài đặt
+  // (utils/nhatKyCaiDat.js ghi → wallets.trongGiaoDich → beginTransaction) — giả lỗi ở tx.run của giao dịch, đúng đường ghi thật.
+  const moTx = db.beginTransaction;
+  db.beginTransaction = async (...a) => {
+    const tx = await moTx(...a);
+    const chayG = tx.run.bind(tx);
+    tx.run = (sql, ...b) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(dieu.chung ? new Error('chi tiết nội bộ bí mật') : Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...b));
+    return tx;
+  };
   const R = (f) => path.join(MAY_CHU, 'routes', f);
   const app = express();
   app.use(express.json({ limit: '5mb' }));

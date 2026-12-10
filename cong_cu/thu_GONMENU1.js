@@ -76,8 +76,8 @@ async function phanClient() {
       js(tenNut(luoi).find(([t]) => t === 'Khách & thẻ')?.[1]) === js(['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền']), js(tenNut(luoi)));
     k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google)',
       js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng', 'Đánh giá Google']));
-    k('A3d "Khuyến mãi" 4 nút · "Nhân viên" 2 nút',
-      js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 2]));
+    k('A3d "Khuyến mãi" 4 nút · "Nhân viên" 3 nút (+ Nhật ký Cài đặt — NHATKY-CAIDAT-1)',
+      js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 3]));
     const goiNap = luoi.flatMap((g) => g.nut).find((n) => n.ten === 'Gói nạp tiền');
     k('A1b "Gói nạp tiền" mở /settings?the=goiNap, quyền manage_products giữ nguyên', goiNap?.to === '/settings?the=goiNap' && goiNap?.quyen === 'manage_products', js(goiNap));
     const ten = luoi.flatMap((g) => g.nut.map((n) => n.ten));
