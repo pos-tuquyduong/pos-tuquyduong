@@ -861,7 +861,8 @@ async function main() {
         && ys?.nguoi_xu_ly === nguoi.owner.username && !!ys?.ly_do_tu_choi && !(tt.cho_ids || []).includes(Number(y?.id)), `${moTa(r)} ${J(ys && { tt: ys.trang_thai, ai: ys.nguoi_xu_ly, ld: ys.ly_do_tu_choi })}`);
     }
     // E4f ghi "hết hiệu lực" chỉ đè dòng còn chờ — dòng đã duyệt (E1b) giữ nguyên
-    const ghiHHL = await require(path.join(MAY_CHU, 'viec', 'duLieu.js')).ghiHetHieuLuc(db, { id: Number(y1?.id), nguoi: 'hl2_thu', luc: getNow() }, 'thử đè');
+    const fHHL = require(path.join(MAY_CHU, 'viec', 'duLieu.js')).ghiHetHieuLuc;   // gốc chưa có hàm → ca đỏ, bài chạy tiếp
+    const ghiHHL = typeof fHHL === 'function' ? await fHHL(db, { id: Number(y1?.id), nguoi: 'hl2_thu', luc: getNow() }, 'thử đè').catch(() => null) : null;
     const y1sau = (await yc(o1.id))[0];
     k('E4f ghiHetHieuLuc trên yêu cầu ĐÃ duyệt → 0 dòng đổi, vẫn duyet, người xử lý giữ', Number(ghiHHL?.changes) === 0 && y1sau?.trang_thai === 'duyet'
       && y1sau?.nguoi_xu_ly === nguoi.owner.username, `${J(ghiHHL?.changes)} ${J(y1sau && { tt: y1sau.trang_thai, ai: y1sau.nguoi_xu_ly })}`);
@@ -983,7 +984,8 @@ async function main() {
     const q5eDung = await duyetYC(y5e?.id, { mat_khau: MK }, tk.manager);
     // E5f cổng quyền đi THEO hàm huỷ chung (lớp đáy — nơi gọi mới không qua middleware / kiemDuyet vẫn bị chặn)
     const tx5f = await db.beginTransaction();
-    const kq5f = await require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich(tx5f, { orderId: o5e.id, user: { ...nguoi.manager, role: 'manager' },
+    const fHuy = require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich || (async () => ({ nem: 'chưa có huyDonTrongGiaoDich' }));   // gốc: ca đỏ, bài chạy tiếp
+    const kq5f = await fHuy(tx5f, { orderId: o5e.id, user: { ...nguoi.manager, role: 'manager' },
       body: { ...LY, hoan_ngoai_may: 'tien_mat' }, now: getNow() }).catch((e) => ({ nem: e.message }));
     await tx5f.rollback();
     k('E5f gọi thẳng huyDonTrongGiaoDich với quản lý KHÔNG có quyền Huỷ đơn → 403 PERMISSION_DENIED (required_permission cancel_order); đơn completed',
