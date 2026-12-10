@@ -375,3 +375,164 @@ Phát hiện (dữ liệu cũ, LUAT §6.6 — hiện đúng như dữ liệu, kh
 sửa neo; SỐNG VS-MAC-DINH-FALSE-CA-SUA: ca PUT `{ mac_dinh: false }` thân rỗng nên 400 vì lý do khác — ca sửa kèm `ten` + kiểm tên không đổi). Chạy lại 3 tên
 → 3/3 BẮT ⇒ **84/84 BẮT** (đối chứng: máy chủ 101/0, màn quầy 47/0). `VS-DEM-UTF16-077` bỏ (phép đếm JS ở 077 không còn — thay bằng BV-077-XET-CSDL ·
 VS-077-NGUONG-LECH); `VS-DEM-UTF16` neo theo dòng mới.
+
+## Soát độc lập — lần 3 (`/ra-soat`, 10.12, HEAD 0f35f6e4) — báo cáo chép nguyên văn
+
+Tóm lại: vòng sửa 2 sửa đúng chỗ cả 10 lỗi lần soát 2 nêu. Bài thử đỏ trên bản chưa vá, dist đã build lại, không có lỗi NẶNG nào (tiền, điểm, ví, lộ thông tin). Vẫn KHÔNG ĐẠT vì hai lẽ. Một là vòng 2 đưa vào 4 lỗi NHẸ mới, chủ yếu ở khung giao và ở chỗ đường cũ không làm sạch ký tự điều khiển. Hai là còn 3 mục nghiệm thu thiếu: bản mẫu đỏ, chưa chạy `/soat-bao-mat`, chưa ghi kết quả cổng sau vòng 2. Mọi lỗi đều NHẸ, nên theo LUAT §6.5 chat làm luôn vòng sửa 4, không cần hỏi chủ quán.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/BanHang/KhungGiao.jsx:56 + :80 — Nhân viên đang chọn một địa chỉ và đã sửa "Ghi chú cho shipper" cho riêng đơn (:128 chỉ đặt daGo, không bỏ dc). Thẻ khách sửa CHÍNH địa chỉ đó → chonSo(dang, false) ghi đè ghi chú của đơn bằng ghi chú trong sổ (cả chữ / phường), không báo gì. Phiếu hứa "ghi chú sửa được cho riêng đơn"; chú thích :44-45 không nói tới việc mất ghi chú. Lần 2 hỏi đúng loại rủi ro này ("sổ về sau không ghi đè chữ đã gõ"), vòng 2 chỉ chặn cho nhánh "chưa chọn". — K4/K5 — NHẸ
+2. KhungGiao.jsx:56 — nhánh "đang chọn mà sổ đổi chính địa chỉ đó → điền lại, bỏ phí" KHÔNG có ca, KHÔNG có đột biến (dot_bien.py:123-124 chỉ có BV-KG-KHONG-DE, VS-KG-GO-KHONG-DANH-DAU). GD18 thêm một địa chỉ KHÁC, với giao = null. Hai đột biến sau đều sống:
+   (a) bỏ phép so JSON, luôn chonSo(dang) → bỏ phí oan mỗi lần thẻ lưu;
+   (b) không bao giờ điền lại.
+   Bảng vòng 2 (trang_thai.md:350, dòng lỗi 5) ghi hành vi này như đã có ca. — K3 — NHẸ
+3. KhungGiao.jsx:46 (reset daGo / dcRef khi đổi khách hoặc tắt / bật giao) — không ca nào chạy tới. Bộ dựng giả thu_SODIACHI1_GD.js:59-89 giữ props cố định, không đổi props, không gỡ thành phần. Bỏ `daGo.current = false` thì đổi sang khách B sẽ không tự chọn mặc định của B. Luồng hợp lệ này không được khoá. Cùng loại: chipHang nhánh 'expired' ("· hết hạn", TheKhach.jsx:91) không có ca (GD19 chỉ có 'active'). — K3/K5 — NHẸ
+4. server/utils/soDiaChi.js:29 chú thích "sổ không lưu ký tự điều khiển" — SAI cho 3 đường ghi:
+   - đường cũ: chuoiCuHopLe :159-160 trả t.chu thô (chuanDiaChi maKhach.js:74 chỉ NFC + trim), datTuChuoiCu ghi ở :177-178;
+   - themKhiTaoKhach :189-192;
+   - bước 077 :42-48 (ghi `chu` thô).
+   Ví dụ: PUT /toi "a\u0001bcdef" → sổ lưu \u0001. Cùng chữ "a\u0000bcdef": App mới → 200 "a bcdef"; App cũ → 400 DIA_CHI_CAN_CHU. Một đầu vào, hai luật. Thêm nữa, `.split('\u0000')` ở :34 chỉ là chỗ chữa riêng cho đường cũ. — K4 + K1 — NHẸ
+
+NGHI NGỜ:
+- BanHangMoi.jsx:131 — đổi khách KHÔNG xoá `giao`. KhungGiao.jsx:46 xoá dc nhưng không xoá chu / phuong / ghiChu / chon, cũng không gọi boPhi. Khách B không có địa chỉ mặc định → phí + địa chỉ + tên / SĐT người nhận của khách A vẫn gắn vào đơn của B. Có từ GIAO-1, không do vòng 2 → nên ghi Phát hiện.
+- Tắt rồi bật lại giao: daGo về false trong khi ô chữ còn chữ đã gõ → địa chỉ mặc định ghi đè chữ đó. Có vẻ cố ý (mở lại là làm mới) nhưng trái chú thích :37.
+- `chuan` không đổi ký tự điều khiển dải C1 (\u0080–\u009f; \u0085 không thuộc \s). Không làm sập vì SQLite đếm như JS.
+- Hợp đồng v46 không ghi việc ký tự điều khiển trong chữ bị đổi thành khoảng trắng (App gửi một chuỗi, nhận lại chuỗi khác).
+
+Đã kiểm, ĐÚNG:
+- (a) ngheSoDoi: hàm dọn trả hàm, gỡ người nghe khi đổi khách / gỡ thành phần. StrictMode (main.jsx:11) chạy hai lần vẫn chỉ còn một người nghe. Không vòng lặp: chỉ thẻ khách báo, khung giao không báo lại.
+- (b) dcRef / daGo luôn khớp dc: mọi chỗ setDc là chonSo, goTayLai, reset.
+- (c) Phép so JSON: cả hai vế cùng hàm choQuay (soDiaChi.js:201) dựng nên cùng thứ tự khoá → không tự chọn lại oan.
+- (d) `chuan` không đổi xuống dòng: \s+ đã gộp \n \t từ trước.
+- (e) 077: 10 dấu ? khớp 10 tham số, đúng thứ tự (k.id, ten, ma, chu, now, now, k.id, ma, chu, chu); WHERE trùng đúng biểu thức CHECK ở :31.
+- (f) co_giao: /full chỉ cho nhân viên, chỉ thêm giá trị 0/1; order_id UNIQUE (021:26) nên có chỉ mục, không chậm.
+- (g) status ∈ {none, active, expiring_soon, expired} (membershipStatus.js:59-72): đủ nhánh; expiring_soon hiện tên hạng không ghi chú — chấp nhận được.
+
+NGHIỆM THU: 31/34 mục có bằng chứng · mục thiếu:
+- (1) Bản mẫu sửa trước, `chay_thu.sh` 0 hỏng — vẫn 223 · 1. Coi là THIẾU: CLAUDE.md §9 bắt buộc. Lý do treo có thật: người gác đòi ghi đúng tên file trong Phạm vi, xem trang_thai.md:33-40.
+- (2) `/soat-bao-mat` chưa chạy — THIẾU, dù đúng thứ tự quy trình (bước sau).
+- (3) Kết quả npm test / --day-du / `cong.js chay` sau vòng 2 chưa ghi (trang_thai.md:338 mới tới 42eb35f9; `cong.js chay` chưa ghi lần nào) — THIẾU theo LUAT §6.3, chờ bộ kiểm đang chạy nền.
+- Chấp nhận: S54 (đường remarks gửi Ahamove không đổi). Bản `_sao_luu_077` dùng chung themCot, thêm câu 11 đã chốt.
+- Ghi thêm: mục "ghi chú sửa được cho riêng đơn" có bằng chứng nhưng còn yếu (lỗi 1).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, --day-du (so băm dist), dot_bien.py (84/84 là số máy tự báo), thu_SODIACHI1(_GD), cong.js, chay_thu.sh.
+- Hai đột biến sống ở lỗi 2 và đột biến reset ở lỗi 3 là suy từ code + bộ dựng giả, chưa chạy thật.
+- Chưa thử tay trên điện thoại; chưa đo dữ liệu Turso (NUL, ký tự điều khiển, địa chỉ > 300); chưa xem được kho App KH (App có gửi mac_dinh: false / null không).
+- P1: bundle client/dist/assets/index-BWl6tfjg.js có đủ "Chưa tải được ví / điểm", "🛵 giao", "vẫn gõ tay được", " · hết hạn"; src và dist cùng commit e05a7b06. Chưa so băm.
+- Đường tiền: vòng 2 không đụng trường tiền nào; báo phí vẫn chỉ gửi ma_bao_phi / dia_chi_id, máy chủ tự tra.
+
+ĐƠN GIẢN:
+- customers-v2.js:299-300: hai câu con trên cùng bảng → một `LEFT JOIN pos_giao_chuyen c ON c.order_id = o.id` với `c.giao_ve, c.id IS NOT NULL AS co_giao` (order_id UNIQUE nên không nhân dòng).
+- soDiaChi.js:34 + :159: cho đường cũ đi qua cùng `chuan` (đổi ký tự điều khiển rồi trim) → bỏ được `.split('\u0000')`, App cũ và App mới ra cùng kết quả, sửa luôn lỗi 4.
+- soDiaChi.js:155 `chuanCu` chép lại phép chuẩn của chuanDiaChi. Nên tách một hàm dùng chung ở maKhach.js để hai bên không lệch nhau về sau.
+- KhungGiao.jsx:55-57: khi sổ đổi chính địa chỉ đang chọn, chỉ cập nhật dc (chip, vị trí); chỉ điền lại chữ / ghi chú khi nhân viên chưa sửa. Gọn hơn và hết lỗi 1.
+
+BÀI HỌC:
+- KHOÁ: bộ dựng React giả trong bài thử màn phải đổi props được và gỡ thành phần được, để mọi effect theo [khách, bật] có ca. Thiếu thì effect đặt lại trạng thái không bao giờ được thử (lỗi 3).
+- NGUYÊN TẮC (K4): làm sạch đầu vào cho MỘT bảng nằm ở MỘT hàm, mọi đường ghi vào bảng đó đều gọi (mới, cũ, tạo khách, bước nâng cấp). Không mỗi đường một cách (lỗi 4).
+- NGUYÊN TẮC (K3): bảng "lỗi → sửa → ca → đột biến" liệt kê từng NHÁNH code mới thêm, không chỉ lỗi người soát nêu. Nhánh mới không có ca thì không ghi hành vi của nó vào trạng thái (lỗi 2).
+- NGUYÊN TẮC (K5): thêm cờ "nhân viên đã sửa" thì mọi đường tự điền sau đó (sổ về muộn, sổ đổi, đổi khách) đều phải xét cờ — kể cả ô ghi chú "sửa cho riêng đơn" (lỗi 1).
+```
+
+## Vòng sửa 4 (sau soát lần 3 — chat soát thay, LUAT §6.5)
+Soát lần 3 chỉ còn lỗi NHẸ (không đụng tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi) → làm vòng sửa 4 ngay trong phiếu, chỉ đúng
+4 lỗi lần soát nêu + ca thử + đột biến; KHÔNG gọi agent soát nữa.
+
+Bài thử đỏ TRƯỚC khi vá (commit 608b9e21, code chưa vá): máy chủ 99 đạt · 4 hỏng (S10c ký tự \u0085 còn trong chữ · S10d / S10e đường cũ lưu ký tự
+điều khiển · S26d bước 077 lưu \u0001); màn quầy 49 đạt · 3 hỏng (GD22 · GD22b · GD22c). Sau vá (f868cd41): 103/0 và 52/0. Chạy lại trên gốc
+b97b9699^: 1/14 và 1/18. GD23 và GD19c xanh cả trước vá: đó là ca KHOÁ hành vi đúng sẵn có (lỗi 3 = thiếu ca, không phải hành vi sai) — giá trị
+của chúng đo bằng đột biến BV-RESET-DAGO / BV-HANG-HET-HAN (đều BẮT).
+
+| Lỗi soát lần 3 | Sửa | Ca | Đột biến |
+|---|---|---|---|
+| 1 sổ đổi chính địa chỉ đang chọn → ghi đè ghi chú nhân viên sửa cho riêng đơn | KhungGiao: cờ `suaGc` (ô ghi chú đặt); sổ đổi → `capNhatDc(d)`: chỉ cập nhật dc; chữ / phường điền lại + bỏ phí CHỈ khi chỗ (chu, phuong) đổi; ghi chú chỉ theo sổ khi `suaGc` chưa đặt | GD22 (đã sửa ghi chú → giữ, phí giữ) · GD22c (chưa sửa → theo sổ, phí giữ) | BV-GC-RIENG-DON · BV-GC-CO-SUA |
+| 2 nhánh "sổ đổi địa chỉ đang chọn" không ca, không đột biến | ca + đột biến cho đủ hai vế (điền lại / bỏ phí khi chỗ đổi; không bỏ phí oan khi chỗ không đổi) | GD22b · GD22c | BV-SO-DOI-KHONG-DIEN · VS-SO-DOI-KHONG-BO-PHI · VS-SO-DOI-LUON-CHON |
+| 3 reset khi đổi khách không ca; chip hạng "hết hạn" không ca | bộ dựng giả thu_SODIACHI1_GD.js: `dung()` có `doi(props)` (đổi props, chạy lại effect theo deps) | GD23 (gõ tay ở khách A → đổi khách B → B tự chọn mặc định) · GD19c ("Vàng · hết hạn") | BV-RESET-DAGO · BV-HANG-HET-HAN |
+| 4 ba đường ghi sổ không làm sạch ký tự điều khiển (đường cũ, tạo khách, bước 077); `.split('\u0000')` chữa riêng | MỘT luật `lamSachChu` ở `server/utils/maViTri.js` (NFC, C0 + DEL + C1 → khoảng trắng, gộp, trim); `soDiaChi.chuan` = `lamSachChu`; `chuoiCuHopLe` đi qua `chuan` (bỏ `.split`); `themKhiTaoKhach` qua cùng đường; 077 `tachMaViTri(lamSachChu(k.address))`. Hợp đồng v46 ghi việc làm sạch (cả PUT /toi) | S10c (App NUL / \u0085, quầy \u0001) · S10d (PUT /toi "a␀bcdef" → 200 "a bcdef") · S10e (quầy PUT /:phone/address) · S26d (077) | BV-CU-LAM-SACH · VS-LAM-SACH-C0-THOI · BV-077-LAM-SACH |
+| nghi ngờ: C1 (\u0080–\u009f) không đổi | gộp vào lỗi 4 (`lamSachChu` gồm \u007f-\u009f) | S10c | VS-LAM-SACH-C0-THOI |
+| nghi ngờ: hợp đồng chưa ghi việc đổi ký tự điều khiển | HOP_DONG_API_KH.md v46: thêm gạch đầu dòng (App đọc lại `dia_chi_ds`) | thu_HOPDONG_KH (196/0) | — |
+
+Không sửa (lý do):
+- Nghi ngờ "tắt rồi bật lại giao → mặc định ghi đè chữ đã gõ": CỐ Ý (bật lại = làm mới). Chú thích KhungGiao.jsx:45 đã ghi rõ "Bật giao lại / đổi khách =
+  làm mới (cờ đặt lại)".
+- Gợi ý đơn giản LEFT JOIN thay hai câu con ở `/full` (customers-v2.js): đúng nhưng chỉ đổi cách viết, kết quả như nhau (order_id UNIQUE) — không đổi trong
+  vòng sửa cuối để không mở đường lỗi mới; S36 / S36f khoá kết quả.
+- Gợi ý tách `chuanCu` thành hàm chung ở maKhach.js: maKhach.js là đường của KH-API-3 (ngoài trọng tâm việc này); `chuanCu` chỉ còn dùng để so "gửi lại
+  nguyên" — S28i / S28j khoá. Ghi Phát hiện, làm khi chạm tới.
+
+Phát hiện (vòng 4):
+- BanHangMoi.jsx (có từ GIAO-1, không do việc này): đổi khách KHÔNG xoá `giao`; KhungGiao chỉ đặt lại dc / cờ, không xoá chữ / phường / ghi chú / phí.
+  Khách B không có địa chỉ mặc định → phí + địa chỉ + tên / SĐT người nhận của khách A còn trên đơn của B (nhân viên thấy trên màn, sửa tay được).
+  Đề xuất việc riêng sau khai trương: đổi khách → xoá khối giao.
+- `cong_cu/thu_P20.js` ca H3l ("mã voucher khác hoa thường mã bill") đỏ thất thường: mã bill ngẫu nhiên toàn chữ số thì `LOWER()` không đổi gì → ca
+  không thử được điều nó nói. Đã gặp 1 lần ở `--day-du` (0f35f6e4); chạy riêng lại 179 đạt · 0 hỏng. Không do việc này (không đụng thu_P20 / voucher).
+- `chuanCu` (soDiaChi.js) chép phép chuẩn NFC + trim của `chuanDiaChi` (maKhach.js) — hai chỗ một quy tắc; tách hàm chung khi chạm tới maKhach.js.
+
+Đột biến sau vòng 4: `python3 viec/SO-DIA-CHI-1/dot_bien.py` → 92/93 lần đầu (HỎNG VS-NANG-CAP-MA-CUOI: neo cũ `tachMaViTri(k.address)` — dòng 077 nay
+`tachMaViTri(lamSachChu(k.address))`; sửa neo, commit 4bdc77dc). Chạy lại tên đó → BẮT ⇒ **93/93 BẮT** (đối chứng: máy chủ 103/0, màn quầy 52/0).
+Tên mới vòng 4: BV-CU-LAM-SACH · VS-LAM-SACH-C0-THOI · BV-077-LAM-SACH · BV-GC-RIENG-DON · BV-GC-CO-SUA · VS-SO-DOI-LUON-CHON · BV-SO-DOI-KHONG-DIEN ·
+VS-SO-DOI-KHONG-BO-PHI · BV-RESET-DAGO · BV-HANG-HET-HAN.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (`/soat-bao-mat`, lần 1 — 10.12, HEAD 4bdc77dc, mốc b97b9699^) — báo cáo chép nguyên văn
+
+Bước 2 (một subagent độc lập, chỉ đọc; nhận danh sách 50 file đổi, 242 dòng log commit, toàn bộ diff 4257 dòng — bỏ `client/dist` vì là bản dựng của
+`client/src`): **0 lỗ hổng**. Bước 3 (lọc báo nhầm) không cần chạy. Số lỗi trước lọc: 0 · sau lọc: 0.
+
+# Soát bảo mật nhánh viec/SO-DIA-CHI-1 (b97b9699^..HEAD)
+
+**Kết luận: không tìm thấy lỗ hổng nào.** Không có phát hiện nào đạt mức tin cậy để báo (≥ 8/10), kể cả theo các tiền lệ riêng của kho.
+
+Mình chỉ đọc code, không sửa file nào và không chạy lệnh git nào làm đổi trạng thái. Dưới đây là những gì đã kiểm, kèm file:dòng đọc trong lượt này.
+
+## Phân quyền ở cửa App KH (`/api/kh`)
+- **Route nằm sau cổng token khách:** `server/routes/kh/index.js:275-277` (POST/PUT/DELETE `/toi/dia-chi`) đứng sau `router.use(xacThucKhach)` ở dòng 264.
+- **Mã khách lấy từ token:** `server/routes/kh/diaChi.js:173-176` luôn truyền `req.khach.id`, không lấy từ tham số hay thân yêu cầu. `:id` chỉ là mã địa chỉ (`/^\d{1,9}$/`).
+- **Khách A không chạm được địa chỉ của khách B:**
+  - `soDiaChi.sua` đọc `WHERE id = ? AND khach_id = ?` (`server/utils/soDiaChi.js:466`), rồi mới UPDATE theo `cu.id`.
+  - `soDiaChi.xoa` đọc cùng điều kiện (`:480`), rồi mới DELETE.
+  - `datMacDinh` lọc theo `khach_id` (`:424-425`).
+  - Đoán trúng mã địa chỉ của người khác chỉ nhận về 404 `DIA_CHI_KHONG_CO`.
+- **Báo phí từ sổ địa chỉ:** `server/routes/kh/giao.js:58` gửi `dia_chi_id` kèm `khachId: req.khach.id`. Hàm `docChoBaoPhi` thêm `AND khach_id = ?` khi có khachId (`soDiaChi.js:546-548`), và `giaoHang.js:325-327` trả 404 nếu không phải của mình. Vì vậy khách không đọc được địa chỉ người khác qua đường báo phí.
+- **Tên "Giao về" trên đơn:** `ghiChuyenDon` (`giaoHang.js:421-422`) chỉ lấy tên địa chỉ khi địa chỉ thuộc đúng khách của đơn (JOIN qua `pos_customers` và `pos_orders`).
+- **Đường cũ PUT `/toi`:** `kh/index.js:349-375` dùng `req.khach.id` và `req.khach.address`.
+
+## Phân quyền ở cửa quầy
+- `server/routes/customers-v2.js`:
+  - GET `/:phone/dia-chi` (dòng 227) cần `authenticate`. Giống các route xem khách sẵn có như GET `/:phone` và `/:phone/full`; nhân viên vốn đã xem được cột address.
+  - POST `/:phone/dia-chi` (236), PUT `/:phone/dia-chi/:id` (245) và PUT `/:phone/address` (92) cần `authenticate` + `checkPermission('sua_khach')`.
+- **Quầy không sửa được vị trí hay mặc định:** `kiemDiaChi` từ chối `ma_vi_tri` và `mac_dinh` khi không có `choViTri` (`soDiaChi.js:381`).
+- **Báo phí ở quầy đọc được sổ của mọi khách:** `server/routes/giao-hang.js:33` cần `authenticate`. Đây là thiết kế cho nhân viên, không phải lỗ.
+- **Xoá đăng ký:** `server/routes/registrations.js:227` chỉ thêm việc xoá sổ địa chỉ bên trong luồng đã giới hạn vai trò (`VAI_XOA_KHACH`).
+
+## Chèn SQL
+- Mọi giá trị đều đi qua tham số `?`.
+- UPDATE động trong `soDiaChi.sua` (`:469`) chỉ ghép tên cột lấy từ khoá của `k.cot`. `kiemDiaChi` chỉ đặt 5 tên cố định (ten, ma_vi_tri, chu, phuong, ghi_chu), nên người dùng không điều khiển được tên cột.
+- `${SO_TOI_DA}` trong `CAU_THEM` là hằng số.
+- `xoaTaiKhoan.js` (khối `DELETE FROM ${ten}`): tên bảng lấy từ `sqlite_master` theo mẫu LIKE có ESCAPE trên tên bảng do hệ thống tạo, không phải dữ liệu người dùng.
+- Bước nâng cấp `077_so_dia_chi.js` dùng tham số; `${CHU_TOI_THIEU}` là hằng số.
+
+## Dữ liệu trả ra
+- **App:** `choApp` là danh sách trường cố định (`soDiaChi.js:536`), chỉ chứa sổ của chính khách. `GET /toi` thêm `dia_chi_ds` của `req.khach.id`.
+- **Quầy:** `choQuay` bỏ `ma_vi_tri`. Đường dẫn `ban_do` do máy chủ dựng từ tiền tố Google Maps cố định cộng `encodeURIComponent(ma_vi_tri)`, mà `ma_vi_tri` đã được kiểm bằng `MA_DAY_DU` (mẫu neo đầu và cuối).
+- **Lỗi:** chỉ trả `error` + `code`; lỗi 500 đi qua `loiMayChu` / `loiGhi`, không lộ lỗi nội bộ.
+
+## XSS và tờ in
+- `client/src/pages/GiaoHang/index.jsx:41-45` (tem túi dựng HTML bằng chuỗi): `dong()` thoát mọi giá trị qua `thoat()` (dòng 23), gồm cả `giao_ve` và `ghi_chu` mới.
+- `InvoicePreview.jsx`, `hoaDon.js` (`giao_ve`, `giao_gc`), `TheKhach.jsx`, `KhungGiao.jsx`, `PhanBuoc.jsx`, `Orders.jsx`: đều vẽ bằng ô chữ của React. Bản in lấy `innerHTML` của nút React đã vẽ, nên chữ đã được thoát.
+- Không có `dangerouslySetInnerHTML` mới. Cái có sẵn ở `TheQr.jsx` và `InvoicePreview.jsx:682` là ảnh QR, không đổi trong nhánh này.
+
+## Xoá tài khoản và sao lưu
+- `xoaTaiKhoan.js`: thêm `pos_khach_dia_chi` vào `BANG_RIENG`; xoá sổ ở bảng thật và mọi bản `_sao_luu_` theo `khach_id`; xoá trắng `giao_ve` ở `pos_giao_chuyen`; chạy lại việc xoá sau khi khôi phục bản sao lưu (`chayLaiAnDanh`). Dữ liệu cá nhân không còn sót.
+- `backup.js`: chỉ thêm bảng vào danh sách sao lưu, quyền dùng route giữ nguyên như cũ.
+
+## Không thuộc loại trừ
+- Không có webhook mới, không có mã ngắn hay OTP mới, không có số tiền nào lấy từ máy khách. Phí vẫn do máy chủ tính qua Ahamove.
+- Không có khoá, token hay PIN nào trong câu trả lời hoặc nhật ký. Dòng log ở bước 077 chỉ in số đếm.
+
+SOÁT BẢO MẬT: ĐẠT
