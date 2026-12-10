@@ -387,8 +387,10 @@ async function main() {
     let lan5 = 0;
     await gui.chayNhip(() => (lan5++ < 1 ? L('20:59:30') : L('21:00:10')));
     const n5 = await nhanTin(d5.tin.id);
-    k('G5k trần xếp ngay lúc lập danh sách: tin dừng vì giờ yên lặng trước lượt đẩy đầu → khách đã nhận 2 tin hôm nay là hop, khách khác còn cho',
-      (await tt(d5)) === 'hop' && n5.some((x) => x.trang_thai === 'cho'), n5.map((x) => `${x.khach_id}:${x.trang_thai}`).join(','));
+    const gui5 = Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_gui WHERE tin_id = ?', [d5.tin.id])).n);
+    k('G5k trần xếp ngay lúc lập danh sách: tin dừng vì giờ yên lặng TRƯỚC lượt đẩy đầu (chưa máy nào được đẩy) → A (có máy, đã nhận 2 tin hôm nay) đã là hop',
+      !!d5.tin && (await tt(d5)) === 'hop' && gui5 === 0 && !n5.some((x) => x.trang_thai === 'dang' || x.trang_thai === 'da'),
+      `gửi ${gui5} · ${n5.map((x) => `${x.khach_id}:${x.trang_thai}`).join(',')}`);
     await db.run('DELETE FROM tb_km_nhan WHERE tin_id = ?', [d5.tin.id]);
     await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [d5.tin.id]);
     const d = await tao({ hen_luc: L('09:00', '2030-01-11') }, L('09:00'));
