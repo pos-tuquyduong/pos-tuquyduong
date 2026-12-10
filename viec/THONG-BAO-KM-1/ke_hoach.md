@@ -98,6 +98,18 @@ máy chạy bản GỐC từng bài trên code mới trước khi ghi (§6.9).
 - **Đột biến:** tên thật ở `viec/THONG-BAO-KM-1/dot_bien.py` (đổi tên so với danh sách trên cho khớp chỗ vá: BV-UU-DAI-HET → BV-LO-GIO-BAT-DAU / BV-LO-GIO-VONG,
   BV-CHUNG-NHOM → BV-CHUNG-TAT-CA, BV-SO-DONG-Y → BV-SO-DOI, BV-SO-GO → BV-SO-GO-MAY, BV-BAT-LAI-THAN → BV-KHOA-RIENG). Bảng "chỗ vá → đột biến" ở `trang_thai.md`.
 
+### Ghi chú khi làm bước 2 + vòng sửa 1 (10.12 — máy ghi)
+- **Sửa tin (Q12):** `PUT /tin/:id` dùng CHUNG phép kiểm với tạo tin (`kiemTin`); chỉ sửa được tin `hen` (409 `DA_BAT_DAU_GUI`); vai trò ở `H.VAI_SUA_TIN`.
+  Chống đua với nhịp bằng cột `so_sua` (CAS): nhịp đọc tin → mọi câu ghi của nhịp kèm `so_sua = <đã đọc>`; sửa xen giữa thì nhịp không giành được.
+- **Bước 076 sửa tại chỗ** (thêm `so_sua` vào CREATE TABLE, không mở bước 077): 076 chưa rời nhánh việc — chưa gộp main, chưa chạy trên Turso / Replit. Nếu
+  chat thấy có kho đã chạy 076 cũ thì cần bước 077 `ALTER TABLE … ADD COLUMN so_sua` — máy chưa làm.
+- **Trần tin / ngày đếm theo giờ ĐẨY** (vòng sửa 1, lỗi 6): giành dòng thì dời `luc` sang giờ đẩy; trước khi đẩy kiểm lại `nhomKhach.daDay` (dòng đã đẩy
+  trong ngày VN). Câu lập danh sách vẫn đếm như cũ — dòng gửi nốt / hai tin đua bị bắt ở lúc đẩy (dòng → `hop`, vẫn vào hộp tin).
+- **Gửi nốt kiểm lại đủ** (lỗi 1): công tắc quán + hạn mỗi lượt đẩy; chỗ mở (`mo`) một lần đầu mỗi vòng (không gọi thêm đồng hồ mỗi khách).
+- **Hạn mặc định của tin Giờ vàng tính theo giờ GỬI** (lỗi 5): tin hẹn tính lại theo giờ hẹn; giờ kết thúc đã qua trong ngày → hôm sau.
+- **Màn quầy:** chép hành vi demo bản 4 phần đợt 1 (Soạn 2 bước · Sắp gửi + Sửa / Huỷ · Đã gửi + "Gửi lại tin này" · một dòng Tự động). Báo cáo từng tin,
+  Gợi ý hôm nay, Giờ vàng tự động là bước 3.
+
 ---
 
 # Bản 4 (giữ để tra cứu — bản 5 ở trên thắng chỗ lệch)
