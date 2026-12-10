@@ -205,8 +205,8 @@ async function main() {
   k('T1 đủ tệp server/thong_bao/' + tepTB.join(','), tepTB.every((f) => fs.existsSync(TBK(f))), tepTB.filter((f) => !fs.existsSync(TBK(f))).join(','));
   const idx = docTep(path.join(MAY_CHU, 'index.js'));
   k("T1 index.js mount '/api/pos/thong-bao' → thong_bao/duong", /app\.use\(\s*'\/api\/pos\/thong-bao'\s*,\s*require\('\.\/thong_bao\/duong'\)/.test(idx));
-  const iInit = idx.indexOf('await initDatabase()'), iNhip = idx.indexOf('batNhip(');
-  k('T5 index.js gọi batNhip() SAU await initDatabase()', iInit > 0 && iNhip > iInit, `init ${iInit} · nhịp ${iNhip}`);
+  const iInit = idx.indexOf('await initDatabase('), iNhip = idx.indexOf('batNhip(');
+  k('T5 index.js gọi batNhip() SAU await initDatabase(…)', iInit > 0 && iNhip > iInit, `init ${iInit} · nhịp ${iNhip}`);
   const tbJs = docTep(path.join(MAY_CHU, 'utils', 'thongBao.js'));
   const thanGuiDon = (tbJs.match(/async function guiDon[\s\S]*?\n}\n/) || [''])[0];
   k('T2 utils/thongBao.js xuất guiMay; guiDon gửi qua guiMay (không gọi guiApns / guiWeb trực tiếp)',
