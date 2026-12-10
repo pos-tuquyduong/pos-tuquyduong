@@ -503,3 +503,48 @@ B-CD-VITRI ×1; `--day-du` lần đầu B6 đỏ 2 phép (C20 ≤ 2 truy vấn, 
   chung (thay chuỗi phải gồm cả dòng) đã có ở F8/F9 CHECKLIST.
 - **BỎ**: B-CHUONGTRINH (`paste`) / B-PHANTICH — luật người gác đã rõ trong skill; chỉ là thói quen gõ lệnh gộp, không cần phép mới.
 - Dọn: không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này làm thay bằng phép kiểm.
+
+## Cổng
+- `node tu_chay/cong.js chay . f17fa62e HEAD viec/HUY-LIEN-2` trên a95e3952 (cây sạch): ✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo (7 mục)
+VIỆC:        HUY-LIEN-2 (đợt B) — hộp Huỷ đơn biết trước cách huỷ đơn giao + chủ quán "Huỷ — đã hoàn tiền ngoài máy" + B6 xin chủ quán duyệt huỷ
+ĐÃ SỬA:      server/utils/giaoHang.js — `cachHuyDon` một hàm (kiemHuyDonGiao gọi nó), `kiemHoanNgoaiMay` (lỗi kèm cach_huy), chữ "Xử lý sự cố"
+             server/routes/orders.js — `huyDonTrongGiaoDich` (chỗ duy nhất huỷ đơn; cổng `coQuyenHuy` trong hàm; đóng yêu cầu chờ), `chiaHoan`, route xoá đóng yêu cầu
+             server/utils/{donQuay,doiSoat,donThu,xacNhanDuyet,amThanh}.js — cach_huy theo người xem (≤ 2 truy vấn), Đối soát / két tách tiền mặt · chuyển khoản
+             server/viec/{tinh,duLieu,duong}.js — loại `huy_hoan_ngoai_may`, xin / duyệt / hết hiệu lực / để biết / một vị từ quyền duyệt
+             server/nang_cap/075, 076 — cột `cach` sổ hoàn, cột yêu cầu huỷ
+             client/src: HopHuyDon.jsx, Orders.jsx, DoiSoat.jsx, ViecNoi.jsx, Viec/HopDuyet.jsx, Viec/CaiDatViec.jsx, utils/api.js + client/dist build lại
+             (mã: 19 file, +697 / −252 so với f17fa62e — vượt ngân sách, chủ quán đã đồng ý câu 3 B6)
+BÀI THỬ:     cong_cu/thu_HUYLIEN2.js 151 ca (+ sửa DONGOP1 C9, QUYENRA1 T3g, AMTHANH1 E2). Trên gốc 53c24762 → ĐỎ 143/147 ca in (+ C9, T3g, E2);
+             gốc 300d6b61 (trước B6) → ĐỎ 67 ca B6; sau vá → XANH 151 · 80 · 77 · 152. Đột biến 99/99 BẮT (đối chứng 151 xanh). --day-du PASS 210 · FAIL 0.
+ĐÃ RÀ K4:    grep `pos_yeu_cau` (duLieu, donQuay, backup — lọc theo loại đủ), lời gọi `huyDonTrongGiaoDich` 2 chỗ (route + duyệt) đều qua cổng quyền trong hàm,
+             mã lỗi "đơn đã đổi" ở lối xin 3/3 + kiemHoanNgoaiMay 2/2 kèm cach_huy, vị từ duyệt 4 chỗ cùng hàm, đóng yêu cầu chờ ở huỷ + xoá (refunds.js ghi Phát hiện)
+CHƯA KIỂM:   đua thật trên Turso (câu chốt `chot` — đột biến SỐNG trên libsql cục bộ tuần tự); hộp / thẻ Cần duyệt trên điện thoại thật với sự kiện DOM thật
+             (bài dựng bằng bộ hook tối giản); số bước 075 / 076 có trùng main lúc gộp không (máy không xem được origin/main); cổng in-transaction `!huyGiao`
+             của route huỷ khi thẻ giao bị xoá giữa hai bước; quyền "Huỷ đơn" của nhân viên mặc định TẮT → "Gửi chủ quán duyệt" mặc định chỉ quản lý gửi được
+GIT:         a95e3952 HUY-LIEN-2: Bài học (bước 11)
+             992f6c9e HUY-LIEN-2: bằng chứng đỏ bản cuối (151 ca), số đột biến 99/99, soát bảo mật ĐẠT
+BÀI HỌC:     KHOÁ 4 (2 đã làm, 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 5 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
+
+Nghiệm thu — đếm từng mục:
+- B1 một hàm cachHuyDon, kiemHuyDonGiao gọi nó, cach_huy ở danh sách / chi tiết theo người xem — A0–A1z, A12–A16c, BV-KIEM-CHEP-DIEU-KIEN ✓
+- B2 nhánh huy — C7, C7b ✓ · huy_chuyen_truoc (chuỗi, không gọi lại bước 1) — B1–B3, B2h, VS-CHUOI-* ✓ · chon_do_da_pha — B4, B6b, C9 ✓
+  · xu_ly_su_co (không nút Huỷ, mang lý do) — B5, B11–B11c ✓ · hoan_ngoai_may (chủ quán PIN, máy chủ tính số, một khoản) — C1–C7c, C10 ✓
+  · đơn đổi bước → hộp tự chuyển nhánh, giữ chữ — B7, B7b, A13, E7d, E7e, E10c, E10f ✓
+- B3 "Xử lý sự cố" mọi chỗ — D1, A15, BV-CHU-BAO-SU-CO ✓
+- B4 đỏ trên gốc — bang_chung_do.txt hai gốc ✓ · đột biến từng vế — 99/99 ✓ · npm test + build + --day-du — PASS 210 ✓ · /ra-soat 3 vòng + vòng sửa 4
+  (chat soát thay), /soat-bao-mat ĐẠT, cong.js chay ĐẠT ✓
+- B5 thử tay — CHƯA (việc của chủ quán, 3 thao tác dưới)
+- B6 loại mới + Cài đặt — E5a, E6a, E9b, E9k ✓ · hộp gửi duyệt, một yêu cầu / đơn, "Đã gửi, chờ duyệt" — E1, E1c, E2, E10–E10d ✓ · duyệt = hàm huỷ chung,
+  ghi người xin + duyệt, kiểm lại lúc duyệt → hết hiệu lực, từ chối giữ đơn — E1b, E3, E4 ×8, E4d, E4e, E8 ✓ · người xin thấy kết quả — E9c, E9d, E9e, E9i ✓
+  · người tự huỷ được làm thẳng — E6c, E6d, E10e ✓ · sáu ca bắt buộc — E1b, E2, E3, E4, E5a, E6b ✓ · đột biến từng vế ✓
+→ 20/21 mục có bằng chứng; thiếu B5 (thử tay — chủ quán).
+
+Thử tay cho chủ quán (điện thoại, quầy thật sau khi gộp):
+1. Mở Huỷ đơn một đơn giao mà tài xế đã lấy hàng → hộp nói ngay "Tài xế đã lấy hàng" + nút "Xử lý sự cố →" (không phải điền xong mới báo).
+2. Đơn giao khách chưa tài khoản đã trả tiền: đăng nhập chủ quán → hộp có "Tiền mặt (từ két)" / "Chuyển khoản" + "Huỷ — đã hoàn tiền ngoài máy" → PIN → báo số
+   máy tính; Đối soát hôm nay có dòng hoàn đúng cách.
+3. (Bật quyền "Huỷ đơn" cho nhân viên nếu muốn thử bằng nhân viên, hoặc dùng quản lý) gửi "Gửi chủ quán duyệt" → máy chủ quán kêu, mục Cần duyệt có thẻ huỷ
+   đơn với số tiền → Duyệt bằng PIN → máy người xin hiện "đã duyệt huỷ — hoàn …".
+HEAD ĐÃ KIỂM: a95e3952
