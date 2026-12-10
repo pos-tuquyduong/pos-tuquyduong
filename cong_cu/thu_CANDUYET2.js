@@ -393,6 +393,8 @@ async function main() {
     const id = r.j.yeu_cau?.id;
     k('C4 (K4) tom-tat chủ quán có id yêu cầu ví + cho_loai = chinh_vi; quản lý (Chỉ chủ quán) không có', (tChu.cho_ids || []).includes(id)
       && tChu.cho_loai?.[id] === 'chinh_vi' && !(tQl.cho_ids || []).includes(id), JSON.stringify({ c: tChu.cho_ids, l: tChu.cho_loai }));
+    // số đối tượng của yêu cầu theo SĐT là số thứ tự — cho TRÙNG id một thẻ gift có thật để hộp đọc nhầm thẻ thì lộ ra
+    await db.run('UPDATE pos_yeu_cau SET doi_tuong_id = (SELECT MIN(id) FROM pos_gift_card) WHERE id = ?', [id]);
     const hop = await goi('GET', '/pos/viec/hop', undefined, tkChu);
     const the = (hop.j.cho || []).find((y) => y.id === id);
     k('C4 (K4) hộp Cần duyệt 200, thẻ ví có mo_ta + du_lieu, không đọc nhầm thẻ gift', la(hop, 200) && /4\.000/.test(the?.mo_ta || '') && the?.the_trang_thai == null
