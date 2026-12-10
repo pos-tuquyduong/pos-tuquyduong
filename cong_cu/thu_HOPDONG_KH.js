@@ -345,7 +345,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null;
+  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idTinKm = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -365,6 +365,7 @@ async function main() {
     'POST /qua/:id/doi': () => ({ ma_bam: 'hop-dong-' + Date.now() }),   // v31 (DOI-DIEM-1)
     'POST /gift-card/nhap': () => ({ ma: maGift }),   // v33 (QUA-TANG-1): mã thẻ khách mẫu đã mua (chuanBi)
     'POST /thiet-bi': () => ({ loai: 'apns', token: 'ab'.repeat(32), ten_may: 'iPhone mẫu' }),   // v37 (THONG-BAO-1)
+    'POST /thong-bao/:id/cham': () => ({ nen_tang: 'ios', tu: 'hop' }),   // v48 (THONG-BAO-KM-1)
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
@@ -419,12 +420,20 @@ async function main() {
     // QUA-TANG-1 vòng sửa 4: kết quả đơn không còn mã (chỉ so_gift_card) — mã đọc ở bảng thẻ
     if (donGift?.id) maGift = (await db.queryOne('SELECT ma FROM pos_gift_card WHERE order_id = ?', [donGift.id]).catch(() => null))?.ma || null;
     await db.run('UPDATE pos_orders SET created_at = ? WHERE code = ?', [new Date(Date.parse(getNow() + 'Z') - 3 * 3600000).toISOString().slice(0, 19), maDon]);
+    // v48 (THONG-BAO-KM-1): một tin "Tất cả khách" đã gửi + khách mẫu có trong danh sách nhận → GET /thong-bao, /thong-bao/chung đủ trường; cham đúng tin đó.
+    // Kho gốc chưa có bảng → bỏ qua (cửa không có thì ca đủ trường tự đỏ).
+    const tinKm = await db.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, gui_cho, hen_luc, trang_thai, bat_dau_luc, xong_luc, tao_boi, tao_luc)
+      VALUES ('mon_moi', 'uu_dai', 'Món mới', 'Trà mẫu đã có', 'menu', 'tat_ca', ?, 'xong', ?, ?, 'thu', ?)`, [getNow(), getNow(), getNow(), getNow()]).catch(() => null);
+    if (tinKm) {
+      idTinKm = Number(tinKm.lastInsertRowid);
+      await db.run("INSERT INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, id, ?, 'hop' FROM pos_customers WHERE phone = ?", [idTinKm, getNow(), SDT]);
+    }
   };
 
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
   for (const c of HD.cua) {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
-    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : idQua || 0));
+    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : c.duong.startsWith('/thong-bao/') ? idTinKm || 0 : idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
     const r = await goi(c.pt, url, than, c.token ? tkCua : null);
