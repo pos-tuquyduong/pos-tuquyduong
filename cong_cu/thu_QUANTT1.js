@@ -309,7 +309,7 @@ async function main() {
       const r = await put({ store_ma_so_thue: mst });
       k(`H2 MST ${ten} → 200, lưu "${luu}"`, la(r, 200) && (await caiDat()).store_ma_so_thue === luu, mt(r));
     }
-    await put({ store_ma_so_thue: '0123456789' });
+    await put(DU);   // H1 đã đổi người đại diện — về DU để H3 so "giữ nguyên" với DU
     for (const [ten, mst] of [['9 số', '012345678'], ['11 số', '01234567890'], ['13 số liền', '0123456789001'], ['chữ', 'abcdefghij'], ['10 số lẫn chữ', '01234567a9'],
       ['chi nhánh 2 số', '0123456789-01'], ['chi nhánh 4 số', '0123456789-0011'], ['12 số + chi nhánh', '012345678901-001'], ['khoảng trắng giữa', '0123 456 789']]) {
       const r = await put({ store_name: 'Tên MỚI', store_nguoi_dai_dien: 'Người MỚI', store_ma_so_thue: mst });
