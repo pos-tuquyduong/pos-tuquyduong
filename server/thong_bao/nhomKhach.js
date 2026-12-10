@@ -64,7 +64,9 @@ function cauKhach(dk, cd, luc) {
   };
 }
 /** Số tin ưu đãi ĐÃ / ĐANG đẩy tới khách trong NGÀY VN của luc, trừ dòng boId — kiểm lại lúc ĐẨY (gui.js): gửi nốt sang ngày mới, hai tin đua.
- *  Chỉ đếm dòng đã giành ('dang', 'da' — luc = giờ đẩy): hai tin đua thì tin sau thấy tin trước, không bao giờ đẩy quá trần. */
+ *  Chỉ đếm dòng đã giành ('dang', 'da' — luc = giờ đẩy; gui.js giành TRƯỚC rồi mới kiểm): tin sau thấy tin trước nên không đẩy quá trần.
+ *  Rủi ro chiều ngược: hai tin cùng giành dòng của một khách rồi mới kiểm → mỗi tin thấy dòng của tin kia → cả hai dòng thành 'hop',
+ *  khách không nhận đẩy tin nào trong hai tin đó (chỉ thiếu, không bao giờ thừa; tin vẫn nằm trong hộp tin). */
 async function daDay(csdl, khachId, luc, boId) {
   const r = await csdl.queryOne("SELECT COUNT(*) AS n FROM tb_km_nhan WHERE khach_id = ? AND id <> ? AND luc >= ? AND luc < ? AND trang_thai IN ('dang', 'da')",
     [khachId, boId, tinh.dauNgay(luc), tinh.congNgay(tinh.dauNgay(luc), 1)]);

@@ -46,7 +46,8 @@ async function demNhom(csdl, guiCho, luc) {
 }
 
 /** Phép kiểm CHUNG của tạo và sửa tin (một quy tắc — một hàm). b = { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? (thiếu = gửi ngay) }.
- *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng. → { nd, hen, hetHan } | { loi } */
+ *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng.
+ *  → { nd, hen, hetHan, hanTuDat (1 = chủ quán tự đặt hạn, 0 = hạn mặc định) } | { loi } */
 async function kiemTin(csdl, b, luc) {
   b = b || {};
   const nd = await kiemNoiDung(csdl, b, luc);

@@ -125,6 +125,11 @@ DOT_BIEN = [
   ('BV-DS-HAN-TU-DAT', [(DL, 't.het_han, t.han_tu_dat, t.gui_cho,', 't.het_han, t.gui_cho,', 1)], r'✗ G17l '),
   ('BV-MON-APP', [(MO, 'p.unique_id === ma && hienTrenApp(p)', 'p.unique_id === ma', 1)], r'✗ G3f '),
   ('BV-TRY-GUI-NOT', [(GUI, "} catch (e) { console.error(`Thông báo ưu đãi: lỗi gửi nốt tin ${t.id} —`, e && e.message); }", '} catch (e) { throw e; }', 1)], r'✗ G6m '),
+  # ── vòng sửa 4 (soát độc lập lần 3 — chat soát thay) ──
+  ('BV-SUA-HAN-TU-DAT', [(DL, 'het_han = ?, han_tu_dat = ?, gui_cho = ?', 'het_han = ?, gui_cho = ?', 1),
+                         (DL, 'k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, id]);', 'k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc, id]);', 1)], r'✗ G17m '),
+  ('VS-SUA-HAN-TU-DAT-0', [(DL, 'k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, id]);', 'k.hetHan, 0, b.gui_cho, k.hen, ai.nguoi, luc, id]);', 1)], r'✗ G17m '),
+  ('VS-UI-RONG-CUNG', [(USO, "style={{ width: 150 }} value={sdtThu}", "style={{ width: 420 }} value={sdtThu}", 1)], r'✗ U10 '),
 ]
 BAI = 'thu_THONGBAOKM1.js'
 

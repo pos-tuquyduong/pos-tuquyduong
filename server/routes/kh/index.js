@@ -71,12 +71,13 @@ const monKhach = (p, dsHang, nc) => ({
   ghi_chu_nhanh: p.ghi_chu_nhanh || [],   // TOPPING-1 (layMenuQuay đã trả [] cho topping)
   moi: nc.laMoi(p.created_at),
 });
+/** Món khách THẤY trên App: bán được; topping chỉ khi có giá bán riêng. /menu và tin `mon:<mã>` (thong_bao/mo.js) gọi chung hàm này;
+ *  utils/donApp.js và utils/manKhach.js vẫn chép quy tắc dạng phủ định (ngoài Phạm vi THONG-BAO-KM-1 — ghi Phát hiện). */
+const hienTrenApp = (p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
 /**
  * TOPPING-1 — menu App: món thường thêm topping[] (đúng danh sách cài cho món, topping đang bán) + ghi_chu_nhanh[]; topping KHÔNG hiện như món,
  * trừ topping có giá bán riêng: hiện như một món nhóm 'topping', giá = giá bán riêng (đơn App đặt riêng đi đúng đường bán riêng của quầy).
  */
-/** Món khách THẤY trên App (MỘT vị từ — /menu dùng, tin `mon:<mã>` của thong_bao/mo.js dùng): bán được; topping chỉ khi có giá bán riêng. */
-const hienTrenApp = (p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
 function menuKhach(mon, dsHang, nc) {
   const theoId = new Map(mon.map((p) => [Number(p.id), p]));
   const tp = (t) => ({ ma: t.unique_id, ten: t.name, gia: t.price, gia_hang: giaCacHang(t.price, t.is_special_group, dsHang),
