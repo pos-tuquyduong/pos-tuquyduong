@@ -231,8 +231,8 @@ async function main() {
     const b = await db.queryOne("SELECT ten FROM pos_nang_cap WHERE so = 71");
     k('A1e bước 071 đã chạy, tên 071_anh_the', b && b.ten === '071_anh_the', js(b));
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (ảnh món, ảnh phiếu, âm thanh, ảnh thẻ, ảnh thẻ thêm — ANH-APP-1) — so BẰNG',
-      /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'\];/.test(bk));
+    k('A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng (ảnh món, ảnh phiếu, âm thanh, ảnh thẻ, ảnh thẻ thêm — ANH-APP-1; sổ nhật ký Cài đặt — NHATKY-CAIDAT-1, LUAT §6.7) — so BẰNG',
+      /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'pos_nhat_ky_cai_dat'\];/.test(bk));
     k('A1g pos_anh_the KHÔNG nằm trong BACKUP_TABLES (ảnh 200 KB vượt ô Excel 32.767 ký tự)', !/name:\s*'pos_anh_the'/.test(bk));
     k('A1h lý do ghi cạnh danh sách (dòng chú thích nhắc pos_anh_the + ô Excel)', /\/\/[^\n]*pos_anh_the[^\n]*Excel/.test(bk));
   });
