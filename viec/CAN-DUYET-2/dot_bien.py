@@ -19,6 +19,7 @@ NC, AM = 'server/nang_cap/076_yeu_cau_du_lieu.js', 'server/utils/amThanh.js'
 API, VK, CH = 'client/src/utils/api.js', 'client/src/components/ViKhach.jsx', 'client/src/components/CapHang.jsx'
 GK, HP, VN = 'client/src/components/GiftCardKhach.jsx', 'client/src/components/HoiPin.jsx', 'client/src/components/ViecNoi.jsx'
 HD, CD = 'client/src/pages/Viec/HopDuyet.jsx', 'client/src/pages/Viec/CaiDatViec.jsx'
+XD = 'client/src/components/xinDuyet.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -38,8 +39,19 @@ DOT_BIEN = [
   # ── quản lý làm thẳng bằng mật khẩu (loại cài ql) ──
   ('BV-QL-MAT-KHAU-QUYEN', [(R, "        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {", '        if (false) {', 1),
                             (D, "  if (tuLam && cach !== 'mat_khau') return", '  if (false) return', 1)], r'✗ C(3 cài lại|4 quản lý làm thẳng Kim Cương)'),
+  ('VS-QUYEN-SAU-MAT-KHAU', [(R, "        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {", '        if (false) {', 1)],
+   r'✗ C3 cài "Chỉ chủ quán": quản lý gõ SAI mật khẩu'),
   ('BV-MAT-KHAU-XIN', [(R, '        const saiMk = await xacNhan(req);', '        const saiMk = null;', 1)], r'✗ C3 mật khẩu sai'),
-  ('BV-MOT-LAN-LAM-THANG', [(R, 'const kq = await motLan({ ma: maGui,', 'const kq = await motLan({ ma: undefined,', 1)], r'✗ C3 gửi lại lệnh làm thẳng'),
+  ('BV-MOT-LAN-LAM-THANG', [(R, "const theo = { ma: maGui, duong: 'viec/yeu-cau'", "const theo = { ma: undefined, duong: 'viec/yeu-cau'", 1)], r'✗ C3 gửi lại lệnh làm thẳng'),
+  ('BV-BAT-BUOC-MA-GUI', [(R, "      if (!(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return", '      if (false) return', 1)], r'✗ C3 làm thẳng KHÔNG mã'),
+  ('BV-TRA-MA-TRUOC-KIEM', [(R, '        const daLam = await daGhi(csdl, theo);', '        const daLam = null;', 1)], r'✗ C3 (gửi lại lệnh làm thẳng|gửi lại cùng ma_gui sau khi cài đặt)'),
+  ('VS-KIEM-TRANG-THAI-TRUOC-TRA-MA', [(R, '        const daLam = await daGhi(csdl, theo);',
+     '        const kv = await duLieu.kiemViec(csdl, loai, req.body, getNow()); if (kv.loi) return traLoi(res, kv.loi);\n        const daLam = await daGhi(csdl, theo);', 1)],
+   r'✗ C3 (trừ đúng bằng số dư|huỷ gift làm thẳng rồi gửi lại)'),
+  ('BV-KET-QUA-GON', [(R, "body: { success: true, yeu_cau: { id: r.yeu_cau.id, loai, trang_thai: r.yeu_cau.trang_thai } } };", 'body: { success: true, ...r } };', 1)],
+   r'✗ C3 trả lời \+ kết quả lưu'),
+  ('BV-LOI-LAM-THANG-KHONG-HUY', [(R, '          if (r.loi) return { huy: true, status: r.loi[0],', '          if (r.loi) return { status: r.loi[0],', 1)], r'✗ C3 lỗi trong giao dịch không lưu mã'),
+  ('VS-THAN-CO-MAT-KHAU', [(R, '      const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;', '      const { ma_gui: maGui, ...than } = req.body;', 1)], r'✗ C3 gửi lại lệnh làm thẳng'),
   ('BV-DANG-CHO-DUYET', [(D, '  if (tuLam && await tx.queryOne(', '  if (false && await tx.queryOne(', 1)], r'✗ C3 quản lý làm thẳng khi khách đang có'),
   # ── duyệt: việc thật trong CÙNG giao dịch, kiểm lại dữ liệu lúc duyệt, người ghi sổ = người duyệt ──
   ('BV-LAM-VIEC-KHI-DUYET', [(D, '    const v = await lamViec(tx, k.y, ai.nguoi, ai.luc);', '    const v = {};', 1)], r'✗ C(2 chủ quán bấm Duyệt hai lần|4/C5)'),
@@ -73,6 +85,11 @@ DOT_BIEN = [
   ('BV-HOP-MO-TA', [(HD, "            {y.loai === 'in_gift' ? <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b> : <b>{y.mo_ta}</b>}",
                      "            <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b>", 1)], r'✗ T7'),
   ('BV-CAI-DAT-KHOA', [(CD, 'disabled={!laChu || !!l.khoaAiDuyet}', 'disabled={!laChu}', 1)], r'✗ T8'),
+  ('VS-CACHE-BO-NGUOI', [(XD, 'if (!docChung || docChung.tk !== tk || Date.now()', 'if (!docChung || Date.now()', 1)], r'✗ T2'),
+  ('VS-VI-MAT-KHAU-DONG-HOP', [(VK, "    await xong(await lamBangMatKhau('chinh_vi', duVi(), matKhau), 'Đã điều chỉnh', so,",
+     "    await lamBangMatKhau('chinh_vi', duVi(), matKhau); setCua(null); void ('Đã điều chỉnh', so,", 1)], r'✗ T11'),
+  ('BV-GIFT-BAO-TRUNG', [(GK, '          baoXong(r.trung ? `Mã ${t.ma_the} đã huỷ từ lần bấm trước — không làm thêm` : `Đã huỷ mã ${t.ma_the}`);',
+     '          baoXong(`Đã huỷ mã ${t.ma_the}`);', 1)], r'✗ T11'),
   ('VS-VIEC-NOI-KEU-GIFT', [(VN, "choMoi.map((id) => t.cho_loai?.[id] || 'in_gift')", "choMoi.map(() => 'in_gift')", 1)], r'✗ T9'),
   ('VS-VIEC-NOI-CHI-ID-DAU', [(VN, "choMoi.map((id) => t.cho_loai?.[id] || 'in_gift').find((l) => !t.im?.[l]);", "[t.cho_loai?.[choMoi[0]] || 'in_gift'].find((l) => !t.im?.[l]);", 1)], r'✗ T9'),
   ('BV-HOP-CANH-BAO-HOAN-TAY', [(HD, 'Tiền KHÔNG tự hoàn: duyệt xong thì hoàn tay cho khách và ghi Đối soát.', '', 1)], r'✗ T7'),
