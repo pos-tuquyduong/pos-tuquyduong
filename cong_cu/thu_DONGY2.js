@@ -251,8 +251,9 @@ async function main() {
   await thu('C5', async () => {
     if (!c2) { k('C5 cần C2', false); return; }
     await datCaiDat(KHOA, '0');
+    const truoc = await soDon(c2.sdt);
     const r = await datDon(c2);
-    k('C5 đối chứng C2: công tắc 0, CÙNG khách, thân hợp lệ → 200 + 1 đơn App', la(r, 200) && (await soDon(c2.sdt)) === 1, `${moTa(r)} · đơn ${await soDon(c2.sdt)}`);
+    k('C5 đối chứng C2: công tắc 0, CÙNG khách, thân hợp lệ → 200 + thêm 1 đơn App', la(r, 200) && (await soDon(c2.sdt)) === truoc + 1, `${moTa(r)} · đơn ${truoc}→${await soDon(c2.sdt)}`);
     await datCaiDat(KHOA, '2');
   });
   await thu('C3', async () => {
