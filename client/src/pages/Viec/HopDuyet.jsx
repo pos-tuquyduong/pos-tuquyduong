@@ -3,6 +3,8 @@
  * (đọc qua máy chủ; nút "Duyệt" đi ĐÚNG đường duyệt phiếu kho có sẵn POST /kho/phieu/:id/duyet — không chép luật). "Đã xử lý hôm nay" bên dưới.
  * Duyệt gift: chủ quán gõ PIN chủ quán, quản lý gõ lại mật khẩu đăng nhập (chủ quán chốt Q1) → máy chủ tạo lệnh cho TRẠM IN ở quầy; mã đầy đủ không về máy này.
  * Ai bấm trước thắng: người sau nhận lời máy chủ ("Hà đã duyệt lúc …") và hộp tải lại. Nút chỉ hiện theo cờ duoc_duyet máy chủ trả (máy chủ kiểm lại MỖI lần).
+ * HUY-LIEN-2 B6: loại huy_hoan_ngoai_may — "Huỷ đơn ORD-… · khách · hoàn <cách> <số máy chủ tính>"; Duyệt = máy chủ huỷ đơn bằng hàm huỷ của quầy. Đơn đã
+ * đổi bước → yêu cầu "Hết hiệu lực" (lời máy chủ), đơn giữ nguyên.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +16,12 @@ import LoiO from '../../components/LoiO';
 const NHIP_MS = 20000;
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
 const TEN_PHIEU = { DH: 'Đơn đặt hàng', PN: 'Phiếu nhận hàng', PS: 'Phiếu xử lý phát sinh', KK: 'Phiếu kiểm kê' };   // cùng tên XemPhieu.jsx
-const KET_QUA = { duyet: ['Đã duyệt', '#15803d'], tu_choi: ['Từ chối', '#b91c1c'], het_han: ['Hết hạn', '#92400e'] };
+const KET_QUA = { duyet: ['Đã duyệt', '#15803d'], tu_choi: ['Từ chối', '#b91c1c'], het_han: ['Hết hạn', '#92400e'], het_hieu_luc: ['Hết hiệu lực', '#92400e'] };
+const HUY = 'huy_hoan_ngoai_may';
+const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+const CACH_HOAN = { tien_mat: 'tiền mặt (từ két)', chuyen_khoan: 'chuyển khoản (từ tài khoản quán)' };
+/** Tên đối tượng của yêu cầu: đơn (huỷ) hoặc phiếu gift card. */
+const tenDoiTuong = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : `gift card ••••${y.ma_cuoi}`);
 // Lỗi của ô xác nhận (PIN chủ quán / mật khẩu quản lý): báo ngay dưới ô, ô vẫn mở — lỗi khác thì đóng ô, hộp tải lại.
 const laLoiXacNhan = (e) => /^(PIN_CHU_QUAN_|CHUA_CO_PIN_|MAT_KHAU_SAI|QUA_NHIEU_LAN)/.test((e && e.code) || '');
 
@@ -27,8 +34,9 @@ function HoiXacNhan({ y, laChu, xong, dong }) {
     if (!gt) { setLoi(laChu ? 'Gõ PIN chủ quán' : 'Gõ mật khẩu đăng nhập của bạn'); return; }
     setDang(true); setLoi('');
     try {
-      await viecApi.duyet(y.id, laChu ? { pin: gt } : { mat_khau: gt });
-      baoXong(`Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}`);
+      const r = await viecApi.duyet(y.id, laChu ? { pin: gt } : { mat_khau: gt });
+      baoXong(y.loai === HUY ? `Đã huỷ đơn ${y.ma_cuoi} — ghi hoàn ${tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))} ${CACH_HOAN[y.cach_hoan] || ''}`
+        : `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}`);
       dong(); xong();
     } catch (e) {
       if (laLoiXacNhan(e)) setLoi(lyDoLoi(e)); else { dong(); baoLoiTu('duyệt', e); xong(); }
@@ -37,7 +45,7 @@ function HoiXacNhan({ y, laChu, xong, dong }) {
   return (
     <div className="hoi-pin-nen" role="dialog" aria-modal="true" aria-label="Xác nhận duyệt">
       <form className="hoi-pin" onSubmit={gui}>
-        <div style={{ fontWeight: 700, marginBottom: 8 }}>Duyệt {y.ten_loai.toLowerCase()} ••••{y.ma_cuoi} — {laChu ? 'gõ PIN chủ quán' : 'gõ lại mật khẩu đăng nhập'}</div>
+        <div style={{ fontWeight: 700, marginBottom: 8 }}>Duyệt {y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : `${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}`} — {laChu ? 'gõ PIN chủ quán' : 'gõ lại mật khẩu đăng nhập'}</div>
         <input className="input" type="password" autoFocus style={{ width: '100%' }} autoComplete={laChu ? 'off' : 'current-password'}
           inputMode={laChu ? 'numeric' : undefined} maxLength={laChu ? 6 : 200} placeholder={laChu ? 'PIN chủ quán' : 'Mật khẩu'}
           aria-label={laChu ? 'PIN chủ quán' : 'Mật khẩu'} value={gt} onChange={(e) => setGt(laChu ? e.target.value.replace(/\D/g, '') : e.target.value)} />
@@ -76,7 +84,7 @@ export default function HopDuyet({ vaiTro }) {
     try { await viec(); baoXong(chu); } catch (e) { baoLoiTu(ten, e); } finally { setDang(false); tai(); }
   };
   const tuChoi = (y) => {
-    const lyDo = (window.prompt(`Lý do từ chối ${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}?`) || '').trim();
+    const lyDo = (window.prompt(`Lý do từ chối ${tenDoiTuong(y)}?`) || '').trim();
     if (lyDo) lam(() => viecApi.tuChoi(y.id, lyDo), 'Đã từ chối', 'từ chối');
   };
   const duyetPhieu = (p) => lam(() => api.post(`/kho/phieu/${p.id}/duyet`), `Đã duyệt phiếu ${p.so_phieu}`, 'duyệt phiếu');
@@ -89,11 +97,17 @@ export default function HopDuyet({ vaiTro }) {
       {trong && <div className="viec-phu">Không có yêu cầu nào đang chờ.</div>}
       {hop.cho.map((y) => (
         <div key={'y' + y.id} className="viec-the">
-          <div className="viec-the-dau">
-            <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b>
-            {y.the_lan_in > 0 && <span className="viec-phu">lần {y.the_lan_in + 1}</span>}
-          </div>
-          <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút{y.khach_sdt ? ` · khách ${y.khach_sdt}` : ' · khách lẻ'}</div>
+          {y.loai === HUY ? <>
+            <div className="viec-the-dau"><b>Huỷ đơn {y.ma_cuoi}</b><span className="viec-phu">{y.ten_khach || 'khách'} · chưa có tài khoản</span></div>
+            <div>Đã hoàn cho khách: <b>{tien(y.so_tien)}</b> {CACH_HOAN[y.cach_hoan] || ''}{y.do_da_pha ? ` · đồ đã pha: ${y.do_da_pha === 'bo_di' ? 'bỏ đi' : 'dùng cho đơn khác'}` : ''}</div>
+            <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút · còn {y.con_phut} phút</div>
+          </> : <>
+            <div className="viec-the-dau">
+              <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b>
+              {y.the_lan_in > 0 && <span className="viec-phu">lần {y.the_lan_in + 1}</span>}
+            </div>
+            <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút{y.khach_sdt ? ` · khách ${y.khach_sdt}` : ' · khách lẻ'}</div>
+          </>}
           <div>Lý do: {y.ly_do}</div>
           {y.duoc_duyet
             ? <div className="viec-the-nut">
@@ -119,7 +133,7 @@ export default function HopDuyet({ vaiTro }) {
         return (
           <div key={'x' + y.id} className="viec-phu" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ color: mau, fontWeight: 600 }}>{nhan}</span>
-            <span>gift card ••••{y.ma_cuoi}{y.lan_in ? ` · lần ${y.lan_in}` : ''} · {y.nguoi_xin} xin · {y.nguoi_xu_ly || 'hết giờ chờ'} {gio(y.xu_ly_luc)}{y.ly_do_tu_choi ? ` · ${y.ly_do_tu_choi}` : ''}</span>
+            <span>{tenDoiTuong(y)}{y.lan_in ? ` · lần ${y.lan_in}` : ''} · {y.nguoi_xin} xin · {y.nguoi_xu_ly || 'hết giờ chờ'} {gio(y.xu_ly_luc)}{y.ly_do_tu_choi ? ` · ${y.ly_do_tu_choi}` : ''}</span>
             {y.lenh && <span style={{ color: y.lenh === 'loi' ? '#b91c1c' : '#475569', fontWeight: y.lenh === 'loi' ? 600 : 400 }}>{LENH[y.lenh]}</span>}
           </div>
         );

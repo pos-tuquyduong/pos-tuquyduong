@@ -580,6 +580,8 @@ export const inTramApi = {
 // VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
 export const viecApi = {
   xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  // HUY-LIEN-2 B6: than = { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } → { yeu_cau (con_phut), moi }
+  xinHuy: (than) => api.post('/viec/yeu-cau', { loai: 'huy_hoan_ngoai_may', ...than }),
   hop: () => api.get('/viec/hop'),
   duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
   tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),

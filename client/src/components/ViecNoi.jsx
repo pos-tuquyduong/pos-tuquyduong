@@ -3,6 +3,8 @@
 // các lượt quản lý đã duyệt "để biết". Id mới (chưa có trong tập đã thấy của máy + người này) → kêu tiếng của loại (trừ khi im lặng) + dải "Cần duyệt" đứng
 // tới khi bấm. Khác đơn App: KHÔNG đòi cờ "Máy ở quán" — máy nào đang mở POS bằng tài khoản duyệt được đều kêu (chủ quán chốt A7).
 // Máy / người chưa có tập (lần đầu) → chỉ ghi, không kêu dồn yêu cầu cũ. Dải "ℹ … đã duyệt" không tiếng, không nút làm — bấm ✕ là ẩn (nhớ theo máy).
+// HUY-LIEN-2 B6: kêu theo LOẠI của yêu cầu mới (cho_loai); người xin huỷ đơn thấy kết quả hôm nay (ket_qua — máy chủ chỉ trả yêu cầu của chính người
+// đăng nhập): "Đã duyệt — hoàn <cách> <số> cho khách" / từ chối / hết hiệu lực / hết hạn; bấm ✕ là ẩn (nhớ theo máy).
 import { useState, useEffect, useCallback } from 'react';
 import { ClipboardCheck, Info, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -19,9 +21,9 @@ export const idMoi = (ids, daThay) => (daThay ? (ids || []).filter((id) => !daTh
 
 /** Hỏi tóm tắt theo nhịp + kêu; trả { so, moi, deBiet, xemMoi, anDeBiet } cho Layout (số vàng ở menu + dải báo). */
 export function useViec(nguoi) {
-  const [tom, setTom] = useState({ so: 0, deBiet: [] });
+  const [tom, setTom] = useState({ so: 0, deBiet: [], ketQua: [] });
   const [moi, setMoi] = useState(0);
-  const kCho = `viec_da_thay:${nguoi}`, kPhieu = `viec_phieu_da_thay:${nguoi}`, kBiet = `viec_de_biet_da_xem:${nguoi}`;
+  const kCho = `viec_da_thay:${nguoi}`, kPhieu = `viec_phieu_da_thay:${nguoi}`, kBiet = `viec_de_biet_da_xem:${nguoi}`, kKetQua = `viec_ket_qua_da_xem:${nguoi}`;
   useEffect(() => {
     if (!nguoi) return undefined;
     let tat = false;
@@ -30,21 +32,23 @@ export function useViec(nguoi) {
         const t = await viecApi.tomTat();
         if (tat) return;
         const daXem = docTap(kBiet) || new Set();
-        setTom({ so: Number(t.so) || 0, deBiet: (t.de_biet || []).filter((d) => !daXem.has(d.id)) });
+        const daXemKq = docTap(kKetQua) || new Set();
+        setTom({ so: Number(t.so) || 0, deBiet: (t.de_biet || []).filter((d) => !daXem.has(d.id)), ketQua: (t.ket_qua || []).filter((d) => !daXemKq.has(d.id)) });
         const choMoi = idMoi(t.cho_ids, docTap(kCho));
         const phieuMoi = idMoi(t.phieu_ids, docTap(kPhieu));
         ghiMay(kCho, JSON.stringify(t.cho_ids || []));
         ghiMay(kPhieu, JSON.stringify(t.phieu_ids || []));
         if (!choMoi.length && !phieuMoi.length) return;
         setMoi((n) => n + choMoi.length + phieuMoi.length);
-        if (choMoi.length && !t.im?.in_gift) await keuViec(t.am?.in_gift);
+        const loaiMoi = t.cho_loai?.[choMoi[0]] || 'in_gift';   // tiếng theo loại của yêu cầu mới (B6)
+        if (choMoi.length && !t.im?.[loaiMoi]) await keuViec(t.am?.[loaiMoi]);
         else if (phieuMoi.length && !t.im?.phieu_kho) await keuViec(t.am?.phieu_kho);
       } catch { /* im lặng: nhịp hỏi hỏng không được làm hỏng màn hình — lần sau thử lại */ }
     };
     hoi();
     const h = setInterval(hoi, NHIP_MS);
     return () => { tat = true; clearInterval(h); };
-  }, [nguoi, kCho, kPhieu, kBiet]);
+  }, [nguoi, kCho, kPhieu, kBiet, kKetQua]);
 
   const xemMoi = useCallback(() => setMoi(0), []);
   const anDeBiet = useCallback((id) => {
@@ -53,15 +57,29 @@ export function useViec(nguoi) {
     ghiMay(kBiet, JSON.stringify([...daXem].slice(-200)));
     setTom((t) => ({ ...t, deBiet: t.deBiet.filter((d) => d.id !== id) }));
   }, [kBiet]);
-  return { so: tom.so, moi, deBiet: tom.deBiet, xemMoi, anDeBiet };
+  const anKetQua = useCallback((id) => {
+    const daXem = docTap(kKetQua) || new Set();
+    daXem.add(id);
+    ghiMay(kKetQua, JSON.stringify([...daXem].slice(-200)));
+    setTom((t) => ({ ...t, ketQua: t.ketQua.filter((d) => d.id !== id) }));
+  }, [kKetQua]);
+  return { so: tom.so, moi, deBiet: tom.deBiet, ketQua: tom.ketQua, xemMoi, anDeBiet, anKetQua };
 }
 
 const gio = (luc) => (luc ? luc.slice(11, 16) : '');
+const CACH_HOAN = { tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' };
+/** Lời kết quả yêu cầu huỷ của người xin (B6). Thuần — bài thử gọi thẳng. */
+export const loiKetQua = (d) => {
+  if (d.trang_thai === 'duyet') return `Đơn ${d.ma_cuoi}: ${d.nguoi_xu_ly} đã duyệt huỷ — hoàn ${CACH_HOAN[d.cach_hoan] || ''} ${Number(d.so_tien || 0).toLocaleString('vi-VN')}đ cho khách`;
+  if (d.trang_thai === 'tu_choi') return `Đơn ${d.ma_cuoi}: ${d.nguoi_xu_ly} từ chối huỷ — ${d.ly_do_tu_choi || ''}`;
+  if (d.trang_thai === 'het_hieu_luc') return `Đơn ${d.ma_cuoi}: yêu cầu huỷ hết hiệu lực — ${d.ly_do_tu_choi || 'đơn đã đổi'}`;
+  return `Đơn ${d.ma_cuoi}: yêu cầu huỷ hết hạn, chưa ai duyệt — đơn giữ nguyên`;
+};
 
 /** Dải trong luồng trang (không đè nút nào): "Cần duyệt: n yêu cầu mới" đứng tới khi bấm + các dòng "để biết" của chủ quán. */
 export function DaiViec({ viec }) {
   const navigate = useNavigate();
-  if (!viec.moi && !viec.deBiet.length) return null;
+  if (!viec.moi && !viec.deBiet.length && !viec.ketQua?.length) return null;
   return (
     <div role="status" className="dai-viec">
       {viec.moi > 0 && (
@@ -73,6 +91,12 @@ export function DaiViec({ viec }) {
         <div key={d.id} className="dai-viec-biet">
           <Info size={16} /> {d.nguoi_xu_ly} đã duyệt in lại gift card ••••{d.ma_cuoi}{d.lan_in ? ` (lần ${d.lan_in})` : ''} lúc {gio(d.xu_ly_luc)}
           <button type="button" aria-label="Ẩn" onClick={() => viec.anDeBiet(d.id)}><X size={14} /></button>
+        </div>
+      ))}
+      {(viec.ketQua || []).map((d) => (
+        <div key={'k' + d.id} className="dai-viec-biet">
+          <Info size={16} /> {loiKetQua(d)}
+          <button type="button" aria-label="Ẩn" onClick={() => viec.anKetQua(d.id)}><X size={14} /></button>
         </div>
       ))}
     </div>
