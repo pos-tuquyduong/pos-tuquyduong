@@ -11,6 +11,10 @@ Bài MỚI
   Vòng sửa 2 (sau /ra-soat lần 2 — phép quét bỏ MỌI chú thích + nội dung chuỗi, T1n câu ghi ngoài tx, T3e, T4f, T7b tên mục, T8i, T11h, T13d,
   T15 tên đời thường mọi cột), chạy lại trên gốc 10.12 21:40: "NHATKY-CAIDAT-1: 11 đạt · 44 hỏng · tổng 55 ca" (thoát 1) — đỏ đúng câu T1n
   (gốc: cửa ghi bằng run trần), T3e, T4f, T7b, T13d, T15a; T8 / T11 sập nhóm như trước. Code đã vá (HEAD 2dc0872a): 74 đạt · 0 hỏng.
+  Vòng sửa 4 (sau /ra-soat lần 3 — T4d dòng thêm mới đời thường, T4g xoá nhân viên, T4h / T13c / T16a màn của cửa, T10a 409 DA_DOI_SAU,
+  T11g làm tròn hạng, T11h quyền lợi hạng, T16b bước 076 trên kho cũ qua chay.js, T16c–d khôi phục sao lưu thật), chạy lại trên gốc 10.12:
+  "NHATKY-CAIDAT-1: 11 đạt · 50 hỏng · tổng 61 ca" (thoát 1) — đỏ đúng câu T4d / T4g / T4h / T16a (không dòng), T16b (không có tệp 076 → không
+  bảng), T16c–d (không bảng); T6 / T10 / T11 / T12 sập nhóm như trước. Code đã vá (HEAD f2bd316b): 80 đạt · 0 hỏng.
 
 Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰNG — §6.8/6.9: móc lỗi dời sang đường giao dịch, thêm ca đỏ trên gốc)
 - thu_QUYENRA1.js — gốc: 75 đạt · 2 hỏng. T1c / G1a: danh sách chốt 27 ô (thêm xem_nhat_ky_cai_dat) ≠ 26 ô của gốc.
@@ -39,8 +43,8 @@ Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰN
 - thu_ANHTHE1.js — chạy lại sau khi sửa thêm A1f (6 bảng): gốc 184 đạt · 3 hỏng (A1f + B5 / B5b như trên). HEAD 187.
 - thu_NHUCAU1.js (vòng sửa 1, §6.7) — gốc: 147 đạt · 1 hỏng (SL2 danh sách 6 bảng). HEAD 148.
 
-SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD 2dc0872a; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
-SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 74
+SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD f2bd316b; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 80
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_GIAODIEN2.js: 113
 SỐ CA cong_cu/thu_GONMENU1.js: 79
