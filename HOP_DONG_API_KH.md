@@ -80,6 +80,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   tạo. Mỗi dòng: `id` (số), `ten` (1–30 ký tự: "Nhà", "Cơ quan", "Khác" hoặc khách tự gõ), `dia_chi` (chuỗi GHÉP: mã vị trí ĐẦU, rồi chữ, rồi phường — đúng
   dạng App đang gửi báo phí), `chu` ("Số nhà, ngõ / ngách, tên đường" — không chứa mã, có thể `null`), `phuong` (`null` được), `ma_vi_tri` (Plus Code đầy đủ IN
   HOA, ví dụ `7PH7VJ5Q+XY`, hoặc `null`), `ghi_chu` ("Ghi chú cho shipper", ≤ 200, `null` được), `mac_dinh` (true đúng một dòng khi sổ không trống).
+- Chữ máy chủ LƯU đã làm sạch (mọi cửa ghi sổ, cả `PUT /toi { dia_chi }`): ký tự điều khiển → khoảng trắng, gộp khoảng trắng, bỏ khoảng trắng hai đầu — App đọc
+  lại `dia_chi_ds` thay vì giữ chuỗi đã gửi.
 - `khach.dia_chi` GIỮ nguyên nghĩa: cột địa chỉ dùng chung với quầy (in trên hoá đơn). Mỗi lần sổ đổi (App hoặc quầy), máy chủ ghi lại cột này = `dia_chi`
   của địa chỉ mặc định (sổ trống → `null`). Riêng khách CHƯA đổi sổ lần nào từ dữ liệu cũ: `dia_chi` là chuỗi cũ NGUYÊN VĂN (mã vị trí có thể ở cuối;
   chuỗi cũ ngắn hơn 5 ký tự, không mã thì sổ trống mà `dia_chi` vẫn có) — App lấy địa chỉ mặc định từ `dia_chi_ds`. `PUT /toi` gửi lại NGUYÊN

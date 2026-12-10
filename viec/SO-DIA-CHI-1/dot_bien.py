@@ -20,7 +20,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SD, NC, DR = 'server/utils/soDiaChi.js', 'server/nang_cap/077_so_dia_chi.js', 'server/routes/kh/diaChi.js'
 GH, XT, BK = 'server/utils/giaoHang.js', 'server/utils/xoaTaiKhoan.js', 'server/routes/backup.js'
 KM, CV, IX = 'server/utils/khachMoi.js', 'server/routes/customers-v2.js', 'server/routes/kh/index.js'
-RG, DQ = 'server/routes/registrations.js', 'server/utils/donQuay.js'
+RG, DQ, MV = 'server/routes/registrations.js', 'server/utils/donQuay.js', 'server/utils/maViTri.js'
 CD, HD, TK = 'client/src/utils/diaChi.js', 'client/src/utils/hoaDon.js', 'client/src/components/TheKhach.jsx'
 KG, PB, IP = 'client/src/pages/BanHang/KhungGiao.jsx', 'client/src/pages/Orders/PhanBuoc.jsx', 'client/src/components/InvoicePreview.jsx'
 
@@ -103,15 +103,14 @@ DOT_BIEN = [
   ('BV-GIU-NGUYEN-CU', 'S', [(SD, '  if (hienTai !== undefined && chuanCu(chuoi) === chuanCu(hienTai)) return { giu: true };', '  if (false) return { giu: true };', 1)], r'✗ S28[fgij] '),
   ('VS-GIU-APP-KHONG-TRUYEN', 'S', [(IX, 'soDiaChi.chuoiCuHopLe(dcCu, req.khach.address)', 'soDiaChi.chuoiCuHopLe(dcCu)', 1)], r'✗ S28f '),
   ('VS-GIU-QUAY-KHONG-TRUYEN', 'S', [(CV, 'soDiaChi.chuoiCuHopLe(address, cu ? cu.address : undefined)', 'soDiaChi.chuoiCuHopLe(address)', 1)], r'✗ S28g '),
-  ('VS-DEM-UTF16', 'S', [(SD, "dai(d.chu.trim().split('\\u0000')[0]) >= GIOI.CHU_TOI_THIEU", "d.chu.trim().split('\\u0000')[0].length >= GIOI.CHU_TOI_THIEU", 1)], r'✗ S10b '),
+  ('VS-DEM-UTF16', 'S', [(SD, "dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU", "d.chu.trim().length >= GIOI.CHU_TOI_THIEU", 1)], r'✗ S10b '),
   ('BV-CHU-BO-MA', 'S', [(SD, '    cot.chu = boMa || null;\n', '    cot.chu = c;\n', 1)], r'✗ S6b '),
   ('BV-VI-GACH', 'G', [(TK, "const vnd = (n) => (n == null ? '—' : (Number(n) || 0).toLocaleString('vi-VN') + 'đ');", "const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';", 1)], r'✗ GD10d '),
   ('BV-SO-404', 'G', [(TK, "if (e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'setLoi(', 1)], r'✗ GD10e '),
   ('VS-SO-404-NUOT-HET', 'G', [(TK, "if (e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'if (false) setLoi(', 1)], r'✗ GD10f '),
   # ── vòng sửa 2 (soát lần 2): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
   ('VS-GIU-CHI-TRIM', 'S', [(SD, "v.normalize('NFC').trim() || null : null);   // CÙNG", "v.trim() || null : null);   // CÙNG", 1)], r'✗ S28j '),
-  ('BV-CHUAN-DIEU-KHIEN', 'S', [(SD, ".replace(/[\\u0000-\\u001f\\u007f]/g, ' ')", '', 1)], r'✗ S10c '),
-  ('VS-NUL-KHONG-CAT', 'S', [(SD, "dai(d.chu.trim().split('\\u0000')[0])", 'dai(d.chu.trim())', 1)], r'✗ S10d '),
+  ('BV-CHUAN-DIEU-KHIEN', 'S', [(MV, ".replace(/[\\u0000-\\u001f\\u007f-\\u009f]/g, ' ')", '', 1)], r'✗ S10c '),
   ('BV-077-XET-CSDL', 'S', [(NC, "\n        AND (? IS NOT NULL OR (? IS NOT NULL AND length(trim(?)) >= ${CHU_TOI_THIEU}))`,", '`,', 1),
                             (NC, 'k.id, ma, chu, chu]);', 'k.id]);', 1)], r'✗ S23: bài chạy hết mục'),
   ('VS-077-NGUONG-LECH', 'S', [(NC, 'length(trim(?)) >= ${CHU_TOI_THIEU}))`,', 'length(trim(?)) >= 4))`,', 1)], r'✗ S23: bài chạy hết mục'),
@@ -131,6 +130,17 @@ DOT_BIEN = [
   ('VS-LOI-VI-404', 'G', [(TK, 'if (e?.status !== 404) setLoi(', 'setLoi(', 1)], r'✗ GD21 '),
   ('BV-LOI-SO-KG', 'G', [(KG, "if (con && e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'if (false) setLoi(', 1)], r'✗ GD21b '),
   ('VS-LOI-SO-KG-404', 'G', [(KG, "if (con && e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'if (con) setLoi(', 1)], r'✗ GD21b '),
+  # ── vòng sửa 4 (soát lần 3, chat soát thay — LUAT §6.5): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
+  ('BV-CU-LAM-SACH', 'S', [(SD, 'const t = tachMaViTri(chuan(chuoi));', 'const t = tachMaViTri(chuoi);', 1)], r'✗ S10[de] '),
+  ('VS-LAM-SACH-C0-THOI', 'S', [(MV, "\\u007f-\\u009f]/g, ' ')", "\\u007f]/g, ' ')", 1)], r'✗ S10c '),
+  ('BV-077-LAM-SACH', 'S', [(NC, 'tachMaViTri(lamSachChu(k.address))', 'tachMaViTri(k.address)', 1)], r'✗ S26d '),
+  ('BV-GC-RIENG-DON', 'G', [(KG, "    if (!suaGc.current) setGhiChu(d.ghi_chu || '');", "    setGhiChu(d.ghi_chu || '');", 1)], r'✗ GD22 '),
+  ('BV-GC-CO-SUA', 'G', [(KG, 'daGo.current = true; suaGc.current = true; setGhiChu(', 'daGo.current = true; setGhiChu(', 1)], r'✗ GD22 '),
+  ('VS-SO-DOI-LUON-CHON', 'G', [(KG, '      if (dang) capNhatDc(dang);', '      if (dang) chonSo(dang, false);', 1)], r'✗ GD22c? '),
+  ('BV-SO-DOI-KHONG-DIEN', 'G', [(KG, "    if (doiCho) { setChu(diaChiHien(d.chu)); setPhuong(d.phuong || ''); boPhi(); }\n", '', 1)], r'✗ GD22b '),
+  ('VS-SO-DOI-KHONG-BO-PHI', 'G', [(KG, "setPhuong(d.phuong || ''); boPhi(); }", "setPhuong(d.phuong || ''); }", 1)], r'✗ GD22b '),
+  ('BV-RESET-DAGO', 'G', [(KG, 'useEffect(() => { daGo.current = false; suaGc.current = false;', 'useEffect(() => { suaGc.current = false;', 1)], r'✗ GD23 '),
+  ('BV-HANG-HET-HAN', 'G', [(TK, "${m.status === 'expired' ? ' · hết hạn' : ''}", '', 1)], r'✗ GD19c '),
 ]
 BAI = {'S': 'thu_SODIACHI1.js', 'G': 'thu_SODIACHI1_GD.js'}
 

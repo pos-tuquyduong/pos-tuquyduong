@@ -31,6 +31,10 @@ function boMaViTri(chu) {
   return chu.replace(QUANH_MA, (m) => (m.includes(',') ? ', ' : ' ')).replace(/^[\s,]+|[\s,]+$/g, '');
 }
 
+/** SO-DIA-CHI-1 (soát lần 3): MỘT luật làm sạch chữ cho MỌI đường ghi sổ địa chỉ (App, quầy, đường cũ một ô, tạo khách, bước 077): NFC, ký tự điều khiển
+ *  (C0, DEL, C1 — NUL làm length() của SQLite dừng sớm) → khoảng trắng, gộp khoảng trắng, trim. Không phải chuỗi → ''. */
+const lamSachChu = (v) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
+
 const MA_DAY_DU = new RegExp(`^${KY_TU}{8}\\+${KY_TU}{2,3}$`, 'u');
 /** SO-DIA-CHI-1: chuỗi địa chỉ cũ (một ô) → { ma, chu } cho sổ địa chỉ. Đúng MỘT mã ĐẦY ĐỦ (có thể lặp) → ma IN HOA + chữ còn lại (rỗng → null);
  *  không mã, mã rút gọn, ≥ 2 mã khác nhau, dài quá → ma null, chu = nguyên chuỗi đã trim (rỗng → null). Dùng ở bước 077, đường ghi chuỗi cũ. */
@@ -42,4 +46,4 @@ function tachMaViTri(chuoi) {
   return { ma, chu: boMaViTri(s) || null };
 }
 
-module.exports = { maViTriLenDau, boMaViTri, tachMaViTri, MA_DAY_DU };
+module.exports = { maViTriLenDau, boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU };

@@ -8,7 +8,7 @@
  *   bảng cũ nào (address giữ nguyên) → chỉ hai themCot tự sao lưu. Chạy lại không nhân đôi (NOT EXISTS trong câu ghi).
  */
 const { getNow } = require('../utils/helpers');
-const { tachMaViTri } = require('../utils/maViTri');
+const { tachMaViTri, lamSachChu } = require('../utils/maViTri');
 
 const TEN_MAC_DINH = 'Nhà';
 const CHU_TOI_THIEU = 5;
@@ -39,7 +39,7 @@ module.exports.chay = async (tx, { themCot }) => {
   let chep = 0, boQua = 0;
   for (const k of await tx.query(`SELECT id, address FROM pos_customers WHERE address IS NOT NULL AND trim(address) <> '' AND phone NOT LIKE 'XOA-%'
       AND NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi d WHERE d.khach_id = pos_customers.id) ORDER BY id`)) {
-    const { ma, chu } = tachMaViTri(k.address);
+    const { ma, chu } = tachMaViTri(lamSachChu(k.address));   // cùng luật làm sạch với mọi đường ghi sổ (soát lần 3)
     // "vị trí hoặc chữ ≥ 5" xét bằng CHÍNH biểu thức CHECK trong câu ghi (soát lần 2): JS đếm lệch SQLite (emoji, NUL) không làm bước sập
     const kq = await tx.run(`INSERT INTO pos_khach_dia_chi (khach_id, ten, ma_vi_tri, chu, mac_dinh, tao_luc, sua_luc, sua_boi)
       SELECT ?, ?, ?, ?, 1, ?, ?, 'nang_cap_077' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)

@@ -10,7 +10,7 @@
  */
 const { query, queryOne, beginTransaction } = require('../database');
 const { getNow } = require('./helpers');
-const { boMaViTri, tachMaViTri, MA_DAY_DU } = require('./maViTri');
+const { boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU } = require('./maViTri');
 
 const SO_TOI_DA = 5;
 const TEN_NHA = 'Nhà';   // tên địa chỉ tạo từ chuỗi cũ (bước 077, đường cũ, tạo khách)
@@ -26,12 +26,10 @@ const LOI_DIA_CHI = {
 const CHU_QUA_DAI = { CHU: `Số nhà, ngõ / ngách, tên đường tối đa ${GIOI.CHU} ký tự`, PHUONG: `Phường / Xã tối đa ${GIOI.PHUONG} ký tự` };
 const loi = (code, error) => ({ loi: { code, ...(error ? { error } : {}) } });
 
-// ký tự điều khiển (NUL…) → khoảng trắng: sổ không lưu ký tự điều khiển (soát lần 2)
-const chuan = (v) => v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/g, ' ');
+const chuan = lamSachChu;   // MỘT luật làm sạch cho mọi đường ghi sổ (maViTri.js — cả đường cũ, tạo khách, bước 077): sổ không lưu ký tự điều khiển
 const dai = (s) => [...s].length;
-// đếm KÝ TỰ như length(trim(chu)) của CHECK ở CSDL: theo ký tự, không đơn vị UTF-16 ("Nhà😀" = 4 — soát lần 1), và DỪNG ở NUL đầu tiên như
-// SQLite ("a␀bcdef" = 1 — soát lần 2; chuỗi cũ đi đường cũ không qua `chuan`)
-const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim().split('\u0000')[0]) >= GIOI.CHU_TOI_THIEU);
+// đếm KÝ TỰ như length(trim(chu)) của CHECK ở CSDL — không đơn vị UTF-16 ("Nhà😀" = 4, soát lần 1); chữ đã qua `chuan` nên không còn NUL
+const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU);
 /** Chuỗi gửi Ahamove / cột address: mã ĐẦU, rồi chữ, rồi phường — bỏ phần rỗng, nối ", ". */
 const ghepDiaChi = (d) => [d.ma_vi_tri, d.chu, d.phuong].filter(Boolean).join(', ');
 
@@ -156,7 +154,7 @@ const chuanCu = (v) => (typeof v === 'string' ? v.normalize('NFC').trim() || nul
 function chuoiCuHopLe(chuoi, hienTai) {
   if (hienTai !== undefined && chuanCu(chuoi) === chuanCu(hienTai)) return { giu: true };   // address cũ ghi THÔ (khoảng trắng thừa, NFD) — soát lần 2
   if (chuoi == null) return { xoa: true };
-  const t = tachMaViTri(chuoi);
+  const t = tachMaViTri(chuan(chuoi));   // cùng luật làm sạch với App mới (soát lần 3: một đầu vào, một kết quả)
   return coViTriHoacChu({ ma_vi_tri: t.ma, chu: t.chu }) ? { ma: t.ma, chu: t.chu } : loi('DIA_CHI_CAN_CHU');
 }
 /** Có chữ → sửa địa chỉ mặc định (sổ trống → tạo "Nhà" mặc định); null → xoá địa chỉ mặc định (câu 5). → { address } | { loi }. */

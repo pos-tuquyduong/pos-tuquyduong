@@ -36,14 +36,15 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
   const [lanTai, setLanTai] = useState(0);              // thẻ khách sửa sổ → tải lại
   const daGo = useRef(false);                            // nhân viên đã chọn chip / gõ → sổ về sau KHÔNG tự chọn đè (soát lần 2)
   const dcRef = useRef(null);                            // địa chỉ đang chọn, đọc được trong lời hứa tải sổ
+  const suaGc = useRef(false);                           // nhân viên sửa ghi chú cho RIÊNG đơn → sổ đổi không ghi đè (soát lần 3)
 
   useEffect(() => {
     if (bat && !ahamove) giaoHangApi.caiDat().then((r) => setAhamove(r.ahamove)).catch((e) => setLoi(e.message || 'Không tải được cài đặt giao'));
   }, [bat, ahamove]);
   useEffect(() => { if (bat && khach) { setTen((t) => t || khach.name || ''); setSdt((s) => s || khach.phone || ''); } }, [bat, khach]);
-  // Sổ địa chỉ của khách: tải khi bật giao + mỗi lần thẻ khách (cùng khách) sửa sổ. Địa chỉ mặc định chỉ tự chọn khi nhân viên CHƯA chọn / gõ gì;
-  // đang chọn một địa chỉ mà sổ đổi chính địa chỉ đó → điền lại (phí cũ bỏ).
-  useEffect(() => { daGo.current = false; dcRef.current = null; setSo([]); setDc(null); }, [bat, khach?.phone]);
+  // Sổ địa chỉ của khách: tải khi bật giao + mỗi lần thẻ khách (cùng khách) sửa sổ. Bật giao lại / đổi khách = làm mới (cờ đặt lại). Địa chỉ mặc định
+  // chỉ tự chọn khi nhân viên CHƯA chọn / gõ gì; đang chọn một địa chỉ mà sổ đổi chính địa chỉ đó → capNhatDc.
+  useEffect(() => { daGo.current = false; suaGc.current = false; dcRef.current = null; setSo([]); setDc(null); }, [bat, khach?.phone]);
   useEffect(() => ngheSoDoi((s) => { if (s === khach?.phone) setLanTai((n) => n + 1); }), [khach?.phone]);
   useEffect(() => {
     if (!bat || !khach?.phone) return undefined;
@@ -53,7 +54,7 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
       const ds = r.data || [];
       setSo(ds);
       const dang = dcRef.current && ds.find((d) => d.id === dcRef.current.id);
-      if (dang) { if (JSON.stringify(dang) !== JSON.stringify(dcRef.current)) chonSo(dang, false); }
+      if (dang) capNhatDc(dang);
       else if (!daGo.current) { const md = ds.find((d) => d.mac_dinh); if (md) chonSo(md, false); }
     }).catch((e) => { if (con && e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(`Chưa tải được sổ địa chỉ — vẫn gõ tay được (${e.message || 'lỗi mạng'})`); });
     return () => { con = false; };
@@ -77,7 +78,16 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
   const boPhi = () => { setCho(null); if (giao) onGiao(null); };
   function chonSo(d, tay = true) {
     if (tay) daGo.current = true;
+    suaGc.current = false;
     dcRef.current = d; setDc(d); setChu(d ? diaChiHien(d.chu) : ''); setPhuong(d?.phuong || ''); setGhiChu(d?.ghi_chu || ''); setChon(null); boPhi();
+  }
+  // Sổ đổi CHÍNH địa chỉ đang chọn (thẻ khách sửa): chữ / phường đổi → điền lại + bỏ phí (phí tính theo chuỗi cũ); ghi chú chỉ theo sổ khi nhân viên
+  // chưa sửa cho riêng đơn; chỉ đổi ghi chú / tên → phí giữ.
+  function capNhatDc(d) {
+    const doiCho = d.chu !== dcRef.current.chu || d.phuong !== dcRef.current.phuong;
+    dcRef.current = d; setDc(d);
+    if (doiCho) { setChu(diaChiHien(d.chu)); setPhuong(d.phuong || ''); boPhi(); }
+    if (!suaGc.current) setGhiChu(d.ghi_chu || '');
   }
   const goTayLai = () => { daGo.current = true; dcRef.current = null; setDc(null); };
   const doiChu = (v) => { setChu(v); goTayLai(); setChon(null); boPhi(); };          // sửa chữ của địa chỉ đã chọn = gõ tay
@@ -125,7 +135,7 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
           {!dc?.co_vi_tri && !ahamove?.goi_y && (
             <input value={phuong} onChange={(e) => doiPhuong(e.target.value.slice(0, 60))} aria-label="Phường / Xã" placeholder="Phường / Xã" />
           )}
-          <input value={ghiChu} onChange={(e) => { daGo.current = true; setGhiChu(e.target.value.slice(0, 300)); }} aria-label="Ghi chú cho shipper" placeholder="Ghi chú cho shipper — VD: Toà B tầng 5, gọi trước khi tới" />
+          <input value={ghiChu} onChange={(e) => { daGo.current = true; suaGc.current = true; setGhiChu(e.target.value.slice(0, 300)); }} aria-label="Ghi chú cho shipper" placeholder="Ghi chú cho shipper — VD: Toà B tầng 5, gọi trước khi tới" />
           {loi && <div className="bh-loi-nho">{loi}</div>}
           {cho && (
             <div className="bh-bao bh-thieu">
