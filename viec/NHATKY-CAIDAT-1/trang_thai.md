@@ -446,7 +446,7 @@ Chỉ đúng các lỗi lần soát 3 nêu; mỗi lỗi → cách sửa → ca /
 6. Chú thích "T7c" → "T15a" (nhatKyCaiDat.js, chỗ TEN_COT).
 7. Ngân sách đo lại (mục Ngân sách ở trên).
 8. Ca kế hoạch đã hứa mà thiếu / bị nới → T16b bước 076 chạy THẬT qua chay.js trên kho cũ (sổ nâng cấp tới 075), lần hai không đổi gì
-   (VS-076-chi-muc-sai); T10a lại so ĐÚNG 409 DA_DOI_SAU cho người thứ hai (chạy 3 lần trong bài + đột biến: xanh); VS-hai-nguoi-cung-qua (bỏ
+   (VS-076-chi-muc-sai); T10a lại so ĐÚNG 409 DA_DOI_SAU cho người thứ hai (xanh ở 3 lần chạy riêng: HEAD f2bd316b + hai lượt đối chứng của dot_bien.py); VS-hai-nguoi-cung-qua (bỏ
    kiểm "trước = mới" → T9d bắt); T16c–d khôi phục sao lưu qua POST /backup/restore thật: một dòng "Sao lưu", tệp không trang → không dòng
    (BV-khoi-phuc-sao-luu, VS-khoi-phuc-sao-luu-rong). Kế hoạch T15 (bước 076) nay là T16b — số T15 trong bài là ca tên đời thường (vòng 2).
 NGHI NGỜ của lần soát 3: giá loạt giữ khoá (Phát hiện 4, không đổi); bí danh cách pha (Phát hiện 7 — nói rõ, chủ quán quyết); Câu hỏi 2 vẫn chờ;
