@@ -834,23 +834,24 @@ async function main() {
     const nhomNgay = { ma: 'lau_chua_ghe', ten: 'Lâu chưa ghé', tham_so: { kieu: 'so_ngay', min: 1, max: 365, mac_dinh: 30 } };
     const dsN = [{ ma: 'tat_ca', ten: 'Tất cả khách', tham_so: null }, nhomHang, nhomNgay];
     const tho = (fn) => { try { return fn(); } catch (e) { return 'LỖI ' + e.message; } };
+    const dung = (fn) => tho(fn) === true;   // chỉ true thật mới đạt — chuỗi "LỖI …" (hàm thiếu) là SAI
     k('U3a nhóm: ghepNhom tat_ca / hang:9 / lau_chua_ghe:45; thiếu hoặc sai số → "" (chưa chọn xong); soMacDinh hạng đầu / mac_dinh máy chủ; tenNhom đọc được',
-      tho(() => f('ghepNhom')(dsN[0], '') === 'tat_ca' && f('ghepNhom')(nhomHang, '9') === 'hang:9' && f('ghepNhom')(nhomNgay, ' 45 ') === 'lau_chua_ghe:45'
+      dung(() => f('ghepNhom')(dsN[0], '') === 'tat_ca' && f('ghepNhom')(nhomHang, '9') === 'hang:9' && f('ghepNhom')(nhomNgay, ' 45 ') === 'lau_chua_ghe:45'
         && f('ghepNhom')(nhomNgay, '') === '' && f('ghepNhom')(nhomNgay, '4a') === '' && f('ghepNhom')(null, '1') === ''
         && f('soMacDinh')(nhomHang) === '7' && f('soMacDinh')(nhomNgay) === '30' && f('soMacDinh')(dsN[0]) === ''
         && f('tenNhom')('hang:9', dsN) === 'Hạng Kim Cương' && f('tenNhom')('lau_chua_ghe:45', dsN) === 'Lâu chưa ghé ≥ 45 ngày' && f('tenNhom')('tat_ca', dsN) === 'Tất cả khách'),
       String(tho(() => [f('ghepNhom')(nhomNgay, ''), f('tenNhom')('hang:9', dsN)].join('|'))));
     const viet = 'Trà sen vàng';   // chữ Việt tổ hợp (NFD) vẫn đếm như chữ dựng sẵn
     k('U3b conLai đếm ký tự NHÌN THẤY (chữ Việt tổ hợp = 1, bỏ khoảng trắng hai đầu); âm khi quá',
-      tho(() => f('conLai')(viet.normalize('NFD'), 40) === 40 - viet.length && f('conLai')(`  ${viet}  `, 40) === 40 - viet.length && f('conLai')('x'.repeat(41), 40) === -1),
+      dung(() => f('conLai')(viet.normalize('NFD'), 40) === 40 - viet.length && f('conLai')(`  ${viet}  `, 40) === 40 - viet.length && f('conLai')('x'.repeat(41), 40) === -1),
       String(tho(() => f('conLai')(viet.normalize('NFD'), 40))));
     k('U3c theConTrong: còn {ten_mon} / {ma} → kể ra (mỗi thẻ một lần); hết thẻ → []',
-      tho(() => JSON.stringify(f('theConTrong')('Món mới: {ten_mon}', 'Quán có {ten_mon}, mã {ma}')) === '["{ten_mon}","{ma}"]' && f('theConTrong')('Trà sen', 'Ghé nhé').length === 0));
+      dung(() => JSON.stringify(f('theConTrong')('Món mới: {ten_mon}', 'Quán có {ten_mon}, mã {ma}')) === '["{ten_mon}","{ma}"]' && f('theConTrong')('Trà sen', 'Ghé nhé').length === 0));
     const tinHen = { loai: 'mon_moi', tieu_de: 'A', noi_dung: 'B', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2030-01-10T10:00:00', het_han: '2030-01-10T12:00:00' };
     k('U3d tuTin: Sửa giữ giờ hẹn + hạn (dạng ô 16 ký tự); "Gửi lại tin này" bỏ giờ hẹn + hạn cũ',
-      tho(() => { const s = f('tuTin')(tinHen, true), g = f('tuTin')(tinHen, false); return s.hen === '2030-01-10T10:00' && s.het_han === '2030-01-10T12:00' && g.hen === '' && g.het_han === '' && g.tieu_de === 'A'; }));
+      dung(() => { const s = f('tuTin')(tinHen, true), g = f('tuTin')(tinHen, false); return s.hen === '2030-01-10T10:00' && s.het_han === '2030-01-10T12:00' && g.hen === '' && g.het_han === '' && g.tieu_de === 'A'; }));
     k('U3e thanTin: gửi ngay KHÔNG có hen_luc (máy chủ lấy bây giờ); hẹn → hen_luc đủ giây; hạn trống → không gửi het_han',
-      tho(() => { const ngay = f('thanTin')({ ...tinHen, het_han: '' }, ''), hen = f('thanTin')({ ...tinHen, het_han: '2030-01-10T12:00' }, '2030-01-10T10:30');
+      dung(() => { const ngay = f('thanTin')({ ...tinHen, het_han: '' }, ''), hen = f('thanTin')({ ...tinHen, het_han: '2030-01-10T12:00' }, '2030-01-10T10:30');
         return !('hen_luc' in ngay) && !('het_han' in ngay) && hen.hen_luc === '2030-01-10T10:30:00' && hen.het_han === '2030-01-10T12:00:00'
           && JSON.stringify(Object.keys(ngay).sort()) === '["gui_cho","loai","mo","noi_dung","tieu_de"]'; }));
     const man = boCm(tep('pages', 'ThongBaoKhach', 'index.jsx')), soan = boCm(tep('pages', 'ThongBaoKhach', 'SoanTin.jsx'));
