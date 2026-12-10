@@ -191,11 +191,16 @@ const demDau = (cau) => (lamSach(cau, true).match(new RegExp(DAU_NK.source, 'g')
 // Bỏ _id / _ten, mục ${…} (danh sách cột viết thành hằng — T15 đọc riêng), '*', và chữ trong chú thích.
 function cotChup(nguon) {
   const src = boChuThich(nguon), ra = [];
-  for (const m of src.matchAll(/\bchupDong\(/g)) {
-    const het = dongNgoac(src, m.index + m[0].length - 1);
-    const cau = het < 0 ? '' : src.slice(m.index, het);
+  for (const m of src.matchAll(/\bchupDong\(\s*\w+,\s*([`'"])/g)) {   // đối số câu SQL viết thẳng (chuỗi / template); câu trong biến: bỏ qua
+    const q = m[1], dau0 = m.index + m[0].length;
+    let i0 = dau0;
+    for (; i0 < src.length && src[i0] !== q; i0++) {
+      if (src[i0] === '\\') i0++;
+      else if (q === '`' && src[i0] === '$' && src[i0 + 1] === '{') { i0 = dongNgoac(src, i0 + 1); if (i0 < 0) break; }
+    }
+    const cau = i0 < 0 ? '' : src.slice(dau0, i0);
     for (const mm of cau.matchAll(/\bSELECT\b/gi)) {
-      if (/\(\s*$/.test(cau.slice(0, mm.index)) && !/chupDong\(\s*\w+,\s*[`'"]\s*$/.test(cau.slice(0, mm.index))) continue;   // SELECT con trong ( … ): không phải mục chụp
+      if (/\(\s*$/.test(cau.slice(0, mm.index))) continue;   // SELECT con trong ( … ): không phải mục chụp
       let sau = 0, dau = mm.index + mm[0].length, i = dau;
       const muc = [];
       for (; i < cau.length; i++) {
@@ -220,7 +225,7 @@ function cotChup(nguon) {
 }
 // Câu ghi SQL viết thẳng trong câu route của cửa GHI phải đi qua tx (giao dịch có nhật ký) — `run(…)` / `x.run(…)` / `require(…).run(…)` khác tx → lọt
 // nhật ký (K4). GIỚI HẠN: chỉ câu SQL viết thẳng là chuỗi; câu SQL trong biến / hàm phụ không theo (xem đầu bài).
-const ghiNgoaiTx = (cau) => [...cau.matchAll(/(\S{0,3})\b(run|query|queryOne)\(\s*[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE)\b/gi)].filter((m) => !/(^|[^\w])tx\.$/.test(m[1])).length;
+const ghiNgoaiTx = (cau) => [...cau.matchAll(/(\S{0,4})\b(run|query|queryOne)\(\s*[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE)\b/gi)].filter((m) => !/(^|[^\w])tx\.$/.test(m[1])).length;
 
 async function main() {
   // ═════════════════════════════════════════════════════════════════════════
