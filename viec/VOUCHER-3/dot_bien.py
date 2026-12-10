@@ -48,6 +48,10 @@ DOT_BIEN = [
   ('VS-V3-NGUONG-1D', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 1))', 1)], r'✗ V3-7c '),
   ('VS-V3-XET-NGUONG-1D', [(O, 'const l = u.giam_voucher[i] > 0 ? null', 'const l = u.giam_voucher[i] > 1 ? null', 1)], r'✗ V3-7b '),
   ('VS-V3-XET-BO-DA-CHON-LOI', [(O, '  for (const l of kv.loi) ra.set(String(l.ma).toUpperCase(), { ma: l.ma, dung_duoc: false, ly_do: l.ly_do, code: l.code });\n', '', 1)], r'✗ V3-7d '),
+  # ── vòng sửa 4 (soát vòng 3): vòng bỏ 0đ bỏ HẾT; tính lại theo phí đã trừ mã Ahamove; ô mã cũ 0đ MỀM ──
+  ('VS-V3-BO-0D-MOT-LAN', [(O, '        dsVoucher.splice(i, 1);\n        uuDai = uuDaiVoiPhi(phi);\n', '        dsVoucher.splice(i, 1);\n        uuDai = uuDaiVoiPhi(phi);\n        break;\n', 1)], r'✗ V3-7f '),
+  ('VS-V3-PHI-BO-0D', [(O, '        dsVoucher.splice(i, 1);\n        uuDai = uuDaiVoiPhi(phi);\n', '        dsVoucher.splice(i, 1);\n        uuDai = uuDaiVoiPhi(finalShippingFee);\n', 1)], r'✗ V3-6i '),
+  ('VS-V3-OMA-0D-CUNG', [(O, '        if (v.code.toUpperCase() === voucherOMa) { maLoi = { error: l.error, code: l.code }; voucherOMa = null; }\n        else if (phien?.tinhThu)', '        if (phien?.tinhThu)', 1)], r'✗ V3-7h '),
   ('VS-V3-CHOT-PHIEN-CUNG', [(O, '        else if (!phien || phien.chiTinh) return l;\n', '        else return l;\n', 1)], r'✗ V3-6g '),
   # ── mờ + lý do: máy chủ (tinh-thu / App / màn khách) ──
   ('BV-V3-XET-TINH-THU', [(O, 'voucher_loi: kv.loi, vouchers_xet: vouchersXet,', 'voucher_loi: kv.loi,', 1)], r'✗ V3-X1 '),
@@ -55,7 +59,8 @@ DOT_BIEN = [
   ('VS-V3-XET-KHONG-DEM', [(O, 'const dem = { so: dsVoucher.length, phanTram:', 'const dem = { so: 0, phanTram:', 1)], r'✗ V3-X1 đủ N'),
   ('BV-V3-XET-APP', [(D, '      vouchers_xet: (ct.vouchers_xet || []).map(', '      vouchers_xet_bo: (ct.vouchers_xet || []).map(', 1)], r'✗ V3-X3 '),
   ('BV-V3-MAN-KHACH-CHAN', [(MK, 'else if (mo) return loi(409, mo.code, mo.ly_do);', 'else if (false) return null;', 1)], r'✗ V3-X4 màn khách: lật'),
-  ('BV-V3-MAN-KHACH-LY-DO', [(MK, '...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ', '', 1)], r'✗ V3-X4 màn khách: ly_do'),
+  ('BV-V3-MAN-KHACH-LY-DO', [(MK, '...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ', '', 1)], r'✗ V3-X4 quầy hỏi chọn'),
+  ('BV-V3-MAN-KHACH-THE-LY-DO', [(MK, 'loi: S.loi[v.code] || S.mo?.[maIn(v.code)]?.ly_do || null', 'loi: S.loi[v.code] || null', 1)], r'✗ V3-X4 màn khách \(trangThai\)'),
   # ── mờ + lý do: màn Bán hàng ──
   ('BV-V3-CHIP-MO', [(CV, 'disabled={!dangChon && (mo || (toiDa > 0 && chon.length >= toiDa))}', 'disabled={!dangChon && toiDa > 0 && chon.length >= toiDa}', 1)], r'✗ V3-X5 chip voucher'),
   # ── vòng soát 1: tải Cài đặt hỏng (N chưa biết = 0) → quầy KHÔNG chặn ──
