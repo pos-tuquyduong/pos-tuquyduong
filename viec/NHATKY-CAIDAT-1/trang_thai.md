@@ -96,6 +96,17 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
 | tên mục đời thường ("giá") | VS-ten-cot-may | T2b |
 | tên quyền đời thường ("Quản lý · Xem nhật ký Cài đặt") | BV-ten-quyen | T8c |
 | đơn vị bán quán thêm (kho_don_vi_ban) chụp cùng món | BV-don-vi-ban | T13c |
+| thứ tự món một nhóm chụp đúng nhóm (vòng 2) | VS-thu-tu-loc-rong | T13d |
+| giá trị cũ cột chữ giữ chữ (COT_CHU) | BV-cot-chu | T11h |
+| dấu trong chú thích giữa dòng không tính | VS-dau-chu-thich | T1b |
+| dấu trong chuỗi không tính | VS-dau-trong-chuoi | T1b |
+| câu ghi SQL trong cửa GHI qua tx | VS-ghi-ngoai-tx | T1n |
+| hàm phụ: thân hàm cân bằng, đúng 1 lời gọi | VS-ham-phu-bo-ghi | T1b |
+| khoá bí mật Zalo / email | BV-bi-mat-zalo | T4f |
+| mọi cột có tên đời thường | VS-ten-cot-thieu | T15a |
+| khoá Cài đặt hay sửa có tên | BV-ten-khoa-cai-dat | T7b |
+| phân trang truoc_id (id <) | VS-truoc-id | T8i |
+| vào tài khoản là tiền | BV-vao-tk-tien | T3e |
 | dòng đúng cửa | VS-khoi-phuc-cua-khac | T11a |
 | cũ trống không khôi phục | VS-khoi-phuc-cu-trong | T11d |
 | dòng bí mật không khôi phục | VS-khoi-phuc-bi-mat | T11d |
@@ -294,4 +305,5 @@ Mỗi lỗi người soát nêu → cách sửa → ca / đột biến:
   cuối file đọc tới hết file" sửa; số đột biến 46/47 ghi rõ; chú thích backup.js (nhật ký khôi phục sao lưu) sửa.
 - NGHI NGỜ còn lại (giá loạt giữ khoá lâu, `kq.loi` không `huy`, gom kiểu nối hàm phụ) → Phát hiện 4–6, không sửa (đụng cửa đang chạy đúng).
 Bài thử mới: gốc 11 đạt · 44 hỏng → HEAD 74 · 0.
+Đột biến (HEAD 02c3bdca): đối chứng xanh 74/74; 58/58 BẮT (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`, chạy hết một lượt).
 
