@@ -51,7 +51,7 @@ Vòng sửa 4 — trên cây NGAY TRƯỚC vòng 4 (b6e033df, git archive vào n
   ✗ V3-X4 màn khách (trangThai): thẻ voucher mờ có loi = "Voucher giao hàng chỉ dùng cho đơn giao"; thẻ đã chọn dùng được không có loi
   (V3-7a bộ số mới, V3-7f, V3-7h, V3-6i xanh ở đó: ca canh code đã đúng — chứng minh bằng đột biến VS-V3-TAO-PHIEN-MEM, VS-V3-BO-0D-MOT-LAN,
   VS-V3-OMA-0D-CUNG, VS-V3-PHI-BO-0D: BẮT)
-SỐ CA thu_VOUCHER2.js: 194
+SỐ CA cong_cu/thu_VOUCHER2.js: 194
 
 ## cong_cu/thu_gia_lap.js (I20 — CHỜ Phạm vi: bat_bien.js / thu_gia_lap.js là file luật, phải ghi đúng tên — xem ## Câu hỏi trong trang_thai.md)
 Lệnh: node cong_cu/thu_gia_lap.js trên cây làm việc lúc bài thử mới commit (25748ff), code GỐC (chưa có I20).
@@ -71,4 +71,4 @@ Lệnh: node cong_cu/thu_gia_lap.js trên cây làm việc lúc bài thử mới
 177 đạt · 12 hỏng
 
 Trên HEAD: vẫn 177 đạt · 12 hỏng — bat_bien.js CHƯA có I20 (người gác chặn sửa: G-LUAT). Chưa xanh, chưa tính là bài xong.
-SỐ CA thu_gia_lap.js: 189
+SỐ CA cong_cu/thu_gia_lap.js: 189
