@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""VOUCHER-3 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+    python3 viec/VOUCHER-3/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/VOUCHER-3/dot_bien.py --liet-ke      (chỉ in danh sách)
+    python3 viec/VOUCHER-3/dot_bien.py --help
+
+Khuôn viec/VOUCHER-2/dot_bien.py: chép server/ + client/src/ + cong_cu/gia_lap/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink),
+thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_VOUCHER2.js với `--may-chu <bản sao>/server`.
+BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng server/ thật.
+"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+O, U, V = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/utils/voucherCode.js'
+D, ST, G = 'server/utils/donApp.js', 'server/routes/settings.js', 'server/utils/giuCho.js'
+MK = 'server/utils/manKhach.js'
+CV, BM, MV = 'client/src/pages/BanHang/ChipVoucher.jsx', 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/CaiDat/MauVoucher.jsx'
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+DOT_BIEN = [
+  # ── (1) MỘT nguồn số voucher / đơn ──
+  ('BV-V3-TRAN-ORDERS', [(O, 'vouchers.length <= VOUCHER_TOI_DA.tran && vouchers.every(', 'vouchers.length <= 20 && vouchers.every(', 1)], r'✗ V3-1a '),
+  ('BV-V3-TRAN-DONAPP', [(D, 'b.vouchers.length <= VOUCHER_TOI_DA.tran', 'b.vouchers.length <= 10', 1)], r'✗ V3-1a '),
+  ('BV-V3-TRAN-CAIDAT', [(ST, '&& Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran)', '&& Number(settings.voucher_toi_da) <= 10)', 1)], r'✗ V3-1a '),
+  ('VS-V3-TRAN-CONG-MOT', [(ST, '&& Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran)', '&& Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran + 1)', 1)], r'✗ V3-1d '),
+  ('BV-V3-MACDINH-MAY-CHU', [(V, '? n : VOUCHER_TOI_DA.mac_dinh;', '? n : 3;', 1)], r'✗ V3-1b '),
+  ('BV-V3-GET-N', [(ST, '    settingsObj.voucher_toi_da = String(await layToiDaVoucher());\n', '', 1)], r'✗ V3-1b '),
+  ('BV-V3-TRAN-MAUVOUCHER', [(MV, 'max={tran}', 'max="10"', 1)], r'✗ V3-1c '),
+  ('BV-V3-N-QUAY-MAY-CHU', [(BM, 'Number(caiDatHoaDon.voucher_toi_da) || 0;', 'Number(caiDatHoaDon.voucher_toi_da_cu) || 3;', 1)], r'✗ V3-X5 N mặc định'),
+  # ── (3) phiên CK xét lượt của mã trong giao dịch ──
+  ('BV-V3-GIU-LUOT', [(G, 'const daTieu = vc.find(voucherDaDung);', "const daTieu = vc.find((g) => g.trang_thai !== 'available');", 1)], r'✗ V3-3a '),
+  ('VS-V3-GIU-LUOT-LON-HON', [(V, 'Number(v.used_count) >= Number(v.usage_limit));', 'Number(v.used_count) > Number(v.usage_limit));', 1)], r'✗ V3-3'),
+  # ── (5) voucher theo món không phụ thuộc thứ tự giỏ ──
+  ('BV-V3-THU-TU', [(U, '[...v.dong].sort((a, b) => soPhu(a) - soPhu(b) || (phu(a) < phu(b) ? -1 : phu(a) > phu(b) ? 1 : 0))', 'v.dong', 1)], r'✗ V3-5a '),
+  ('VS-V3-SAU-THEO-GUI', [(U, 'const sau = thuTu.slice(k + 1).filter((j) => vouchers[j].dong);', 'const sau = vouchers.map((x, j) => j).slice(i + 1).filter((j) => vouchers[j].dong);', 1)], r'✗ V3-5c '),
+  # ── (6) voucher 0đ không bao giờ bị tiêu ──
+  ('BV-V3-0D-TAO-DON', [(O, '    const loi0d = boVoucher0d(finalShippingFee);\n    if (loi0d) return res.status(400).json(loi0d);\n', '', 1)], r'✗ V3-6'),
+  ('BV-V3-KHONG-GIAM-CA-DON', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => v.dong && !v.ship && !(uuDai.giam_voucher[j] > 0))', 1)], r'✗ V3-6b '),
+  ('BV-V3-KHONG-GIAM-SHIP', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => !v.ship && !(uuDai.giam_voucher[j] > 0))', 1)], r'✗ V3-6c '),
+  ('BV-V3-CAU-0D', [(O, 'const hetMon = !!v.dong && !v.ship && !(coSo > 0);', 'const hetMon = true;', 1)], r'✗ V3-6a '),
+  ('VS-V3-CHOT-PHIEN-CUNG', [(O, '        else if (!phien || phien.chiTinh) return l;\n', '        else return l;\n', 1)], r'✗ V3-6g '),
+  # ── mờ + lý do: máy chủ (tinh-thu / App / màn khách) ──
+  ('BV-V3-XET-TINH-THU', [(O, 'voucher_loi: kv.loi, vouchers_xet: vouchersXet,', 'voucher_loi: kv.loi,', 1)], r'✗ V3-X1 '),
+  ('BV-V3-LY-DO-0D', [(O, 'const l = u.giam_voucher[i] > 0 ? null : loiVoucher0d(x.v, u.co_so[i]);', 'const l = null;', 1)], r'✗ V3-X1 0đ'),
+  ('VS-V3-XET-KHONG-DEM', [(O, 'const dem = { so: dsVoucher.length, phanTram:', 'const dem = { so: 0, phanTram:', 1)], r'✗ V3-X1 đủ N'),
+  ('BV-V3-XET-APP', [(D, '      vouchers_xet: (ct.vouchers_xet || []).map(', '      vouchers_xet_bo: (ct.vouchers_xet || []).map(', 1)], r'✗ V3-X3 '),
+  ('BV-V3-MAN-KHACH-CHAN', [(MK, 'else if (mo) return loi(409, mo.code, mo.ly_do);', 'else if (false) return null;', 1)], r'✗ V3-X4 màn khách: lật'),
+  ('BV-V3-MAN-KHACH-LY-DO', [(MK, '...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ', '', 1)], r'✗ V3-X4 màn khách: ly_do'),
+  # ── mờ + lý do: màn Bán hàng ──
+  ('BV-V3-CHIP-MO', [(CV, 'disabled={!dangChon && (mo || chon.length >= toiDa)}', 'disabled={!dangChon && chon.length >= toiDa}', 1)], r'✗ V3-X5 chip voucher'),
+  ('VS-V3-CHIP-MO-VAN-CHON', [(BM, '    if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;', '    if (false) return;', 1)], r'✗ V3-X5 ngay sau bấm chip mờ'),
+]
+
+BAI = 'thu_VOUCHER2.js'
+
+
+def ban_sao(thay):
+  """Chép server/ + client/src/ + cong_cu/gia_lap/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_voucher3_')
+  shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'))   # Đối soát (doiSoat.js) nạp bat_bien.js tương đối
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def chay_bai(tmp):
+  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=600)
+  return r, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
+
+
+TONG = r'\d+ đạt · \d+ hỏng'
+
+
+def chay(ten, thay, mau):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    r, ra = chay_bai(tmp)
+    hong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    if not re.search(TONG, ra):
+      return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
+    if r.returncode == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', 'quá hạn 600 s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def doi_chung():
+  tmp, _ = ban_sao([])
+  try:
+    r, ra = chay_bai(tmp)
+    m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
+    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__); sys.exit(0)
+  if '--liet-ke' in sys.argv:
+    for d in DOT_BIEN: print(f'{d[0]:28} → {BAI} · mẫu {d[2]}')
+    sys.exit(0)
+  ten = [a for a in sys.argv[1:] if not a.startswith('--')]
+  lam = [d for d in DOT_BIEN if not ten or d[0] in ten]
+  if ten and len(lam) != len(set(ten)):
+    print('✗ tên lạ: ' + ', '.join(sorted(set(ten) - {d[0] for d in lam}))); sys.exit(2)
+  ok, tom = doi_chung()
+  print(f'ĐỐI CHỨNG {BAI} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
+  if not ok:
+    print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
+  with ThreadPoolExecutor(max_workers=4) as ex:
+    kq = list(ex.map(lambda d: chay(*d), lam))
+  for t, tt, ly in kq: print(f'  {tt:5} {t:28} {ly}')
+  bat = sum(1 for _, tt, _ in kq if tt == 'BẮT')
+  print(f'\nĐỘT BIẾN VOUCHER-3: {bat}/{len(kq)} bị bắt')
+  sys.exit(0 if bat == len(kq) else 1)
