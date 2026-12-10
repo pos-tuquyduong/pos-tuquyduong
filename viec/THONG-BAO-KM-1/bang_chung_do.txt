@@ -167,3 +167,8 @@ cong_cu/thu_DTLUI1.js — gốc:
   49 đạt · 1 hỏng
 HEAD: 50 đạt · 0 hỏng
 SỐ CA thu_DTLUI1.js: 50
+
+══ Thêm G5k sau đột biến SỐNG BV-TRAN-NGAY (10.12) ══
+G5k đỏ với BV-TRAN-NGAY (đột biến = gỡ trần lúc lập danh sách); cây gốc: mục G5 ném lỗi (no such table) như trên.
+HEAD: 174 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 174

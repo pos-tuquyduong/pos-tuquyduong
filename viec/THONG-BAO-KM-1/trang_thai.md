@@ -324,6 +324,11 @@ lỗi 3 đúng mà dữ liệu thử sai (K5: dữ liệu thử phải là luồ
 | 5 Phát hiện trần ngày đã cũ | sửa dòng Phát hiện (nay ghi rủi ro ngược chiều: hai tin đua → cả hai `hop`) | — | — |
 | (npm test) ba bài cũ danh sách trắng | `thu_GONMENU1.js` A3d, `thu_GONMENU2.js` B2c (Khuyến mãi 4 → 5 nút), `thu_DTLUI1.js` (đường `thong-bao` xếp loại `lui`, thêm vào danh sách màn đích cố định); màn `ThongBaoKhach/index.jsx` nút ← như Mã giảm giá: cố định về Quản lý, hiện MỌI cỡ (trước `chiDienThoai` — máy tính không có lối về vì `/thong-bao` không ở thanh trái) | A3d, B2c, A1a, A1d, A1e | (bài cũ — LUAT §6.7) |
 
+Đột biến chạy đủ lần đầu (82): 79/82 — SỐNG BV-TRAN-NGAY (từ vòng sửa 1 lúc đẩy kiểm lại `daDay`, nên trần lúc LẬP danh sách không còn ca nào
+phân biệt: G5a vẫn xanh) → thêm G5k (tin dừng vì giờ yên lặng trước lượt đẩy đầu → khách đủ trần đã `hop` ngay lúc lập — vào hộp tin qua đêm, khớp số
+/dem); HỎNG BV-SUA-AI (neo lệch vì câu UPDATE thêm `han_tu_dat`) → neo lại; LẠC VS-HAN-TU-DAT-LUON (đột biến cài sai: mọi tin không hạn → 400) → đổi thành
+"tạo tin luôn ghi han_tu_dat = 1". Chạy lại ba tên: 3/3 BẮT (BV-TRAN-NGAY khớp G5k). Bài: 174 đạt · 0 hỏng.
+
 Nghi ngờ của soát lần 2 — xử lý: U9 chỉ dò chuỗi → phép thật là D5 của `--day-du` (chạy ở bước kiểm); ngày 2030 trong G8 / G12, hộp tin còn hiện tin đã
 dừng, sửa chỉ giữ người sửa cuối, hai biểu thức trần → ghi Phát hiện. Gợi ý gọn "kiemMo một lần trước vòng for" — giữ cờ `dau`: kiểm trước vòng thì phải gọi
 thêm đồng hồ (ca G6c dùng đồng hồ đếm lượt), không gọn hơn.

@@ -26,7 +26,7 @@ LAU_CUOI = "\n        AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.custome
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── trần tin / ngày (B5, chủ quán câu 2) ──
-  ('BV-TRAN-NGAY', [(NK, "CASE WHEN co_may AND da_day < ? THEN 'cho'", "CASE WHEN co_may AND ? > 0 THEN 'cho'", 1)], r'✗ G5a '),
+  ('BV-TRAN-NGAY', [(NK, "CASE WHEN co_may AND da_day < ? THEN 'cho'", "CASE WHEN co_may AND ? > 0 THEN 'cho'", 1)], r'✗ G5k '),   # từ vòng sửa 1 lúc đẩy kiểm lại daDay → G5a không phân biệt; G5k bắt (trần xếp lúc lập)
   ('VS-TRAN-KHONG-CHAN-TREN', [(NK, 'n2.luc >= ? AND n2.luc < ? AND', "n2.luc >= ? AND ? <> '' AND", 1)], r'✗ G5g cài'),
   # ── chọn máy / khách (luật 3 — một vị từ) ──
   ('BV-MAY-UU-DAI', [(NK, "m.uu_dai = 1 AND (? = '' OR m.luc_dung > ?)", "1 = 1 AND (? = '' OR m.luc_dung > ?)", 1)], r'✗ (G4a|G1a) '),
