@@ -68,6 +68,7 @@ const NHOM_QUAN_LY = [
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'lam', nut: [
     { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },
     { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'manage_permissions', tuKhoa: ['phan quyen', 'quyen han'] },
+    { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
     { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua'] },

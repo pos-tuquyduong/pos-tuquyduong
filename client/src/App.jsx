@@ -22,6 +22,7 @@ import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
 import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
 import DonThu from './pages/DonThu';
+import NhatKyCaiDat from './pages/NhatKyCaiDat';   // NHATKY-CAIDAT-1
 import ManKhach from './pages/ManKhach';   // MANKHACH-1
 import GiaoHang from './pages/GiaoHang';   // GIAO-1
 import TramIn from './pages/TramIn';   // P17
@@ -98,6 +99,7 @@ function AppRoutes() {
         <Route path="viec" element={<Viec />} />   {/* VIEC-DUYET-1: Cần duyệt · Việc hôm nay · Cài đặt việc */}
         <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
+        <Route path="nhat-ky-cai-dat" element={<CanQuyen quyen="xem_nhat_ky_cai_dat"><NhatKyCaiDat /></CanQuyen>} />   {/* NHATKY-CAIDAT-1: chủ quán / quản lý có quyền (máy chủ cùng kiểm) */}
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-app" element={<Navigate to="/orders?loc=app" replace />} />   {/* DON-GOP-1: màn Đơn App gộp vào 📦 Đơn; dấu trang / thông báo cũ vẫn mở được */}
         <Route path="tram-in" element={<TramIn />} />   {/* P17 */}
