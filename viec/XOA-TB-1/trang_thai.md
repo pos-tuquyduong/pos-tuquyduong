@@ -171,3 +171,42 @@ BÀI HỌC:
 - Nghi ngờ (hợp đồng): câu v46 nay ghi "ảnh TẠI LÚC ĐỌC = số sẽ bị huỷ nếu xoá ngay lúc đó"; `thu_HOPDONG_KH.js` 188/0.
 - Không gọi agent soát nữa.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Bước 6 — kiểm
+- `npm test` (kho đã `git fetch --unshallow`): PASS 214 · FAIL 0 · CẢNH BÁO 1 (HEAD efb21cce). Lần đầu trên kho NÔNG: 3–4 bài đọc lịch sử git cũ (thu_BH2 G1
+  "bad revision cbbb809", thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) đỏ "không đo được" — không do việc này; tải đủ lịch sử thì xanh.
+- `npm test -- --day-du`: PASS 218 · FAIL 0 · CẢNH BÁO 1 (chạy trong khoảng HEAD b020dbb0 → 94d8f8a6; sau đó chỉ đổi viec/ + câu chữ hợp đồng, thu_HOPDONG_KH 188/0).
+- Không đụng `client/src/` → không build.
+- Tự rà: code thêm ~21 dòng server (ngân sách ~40); không code chết; `bangChepCua` dùng 2 chỗ; `DK_QUA_CHO_NHAN` dùng 2 chỗ.
+
+## Nghiệm thu — đếm từng mục
+- K1 xoá MỌI máy, cùng giao dịch, sau câu chặn, cả bản chép; chặn → máy còn: B1a/B1b/B1c, B3a/B3b, B2a/B2b (qua cửa), B2c/B2e (câu ghi có chặn, gọi thẳng),
+  B2d, B4 (câu xoá máy hỏng → cả lần xoá rollback) — `cong_cu/thu_XOATB1.js`; đột biến BV-XOA-MAY, VS-XOA-MAY-TAT-CA, VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN,
+  VS-XOA-MAY-SAU-COMMIT, BV-BAN-CHEP-MAY. `chayLaiAnDanh`: tb_thiet_bi trong BANG_KHONG_KHOI_PHUC (`backup.js:224`), đã khoá ở `thu_THONGBAO1.js` T30 (138/0).
+- K2 `qua_hien_vat_cho_nhan` số nguyên, một vị từ, so bằng số huỷ: Q1 (0), Q2 (2 — loại trừ đã nhận / đã hoàn / voucher / quá hạn hoàn khi đọc), Q3 (số huỷ
+  = trường, so_voucher 2), Q4 (trường cũ còn), Q5 (phiếu khách khác) — đột biến BV-TRUONG-MOI, VS-DEM-BO-HOAN, VS-DEM-KHACH-KHAC, VS-DEM-BO-LOAI,
+  VS-DEM-TRUOC-HOAN, VS-HUY-KHAC-VI-TU. `thu_XOATK1.js` X1a danh sách trắng 9 trường (111/0).
+- K3 hợp đồng: PHIEN_BAN 46 (TẠM), dòng bảng + khối máy đọc, "Ghi chú v46" (trường + máy nhận thông báo), câu Ghi chú v38, nhật ký v46 — ca v46 của
+  `thu_HOPDONG_KH.js` đỏ trên gốc (187/1), xanh HEAD (188/0).
+- K4 bài thử đỏ trên gốc (10/8), đột biến 12/12, `npm test` + `--day-du` xanh, /ra-soat 3 lần (lần cuối chỉ lỗi NHẸ → chat soát thay), /soat-bao-mat
+  ĐẠT, `cong.js chay` — dòng dưới.
+- K5 không chặn oan: K5a (khách không máy, không phiếu → 200) + đột biến VS-CHAN-KHI-KHONG-MAY; B1a (có máy, không phiếu → 200).
+
+## Bài học (bước 11)
+Sự cố của việc này: (a) kế hoạch ghi "chưa bài nào khoá tb_thiet_bi không khôi phục" — sai, T30 đã có (grep chỉ tên hằng); (b) soát 1: số đếm thiếu ca
+"dữ liệu của khách khác" (đột biến đếm-mọi-khách sống); (c) soát 2: hồ sơ lệch số đột biến sau vòng sửa; "cùng giao dịch" chỉ khoá vế trước câu chặn;
+(d) soát 3: luồng K5 chưa có đột biến; số dòng kế hoạch theo gốc không ghi rõ; (e) người gác chặn 9 lệnh (B-PHANTICH ×4: chạy script kèm `| sed`, `;`, hai
+lệnh nối; B-BIMAT-CHU ×2: chạy bài có cụm bí mật trước khi commit, và một lệnh ghi hồ sơ có chữ đó; SED-I; B-CD-VITRI; GIT-TUYCHON `git -C`) — đều do viết
+lệnh ghép, sửa bằng lệnh đơn; (f) `npm test` đỏ 3 bài vì kho nông.
+- KHOÁ (ngoài Phạm vi — đề xuất): `tu_chay/cong.js` thêm phép: số tên trong `DOT_BIEN` của `viec/<MÃ>/dot_bien.py` = số tên liệt kê ở `trang_thai.md`
+  ("Tên đột biến (N)") — ca đỏ: trang_thai ghi 9 tên khi dot_bien có 10 (soát 2 của việc này). Lý do: hai lần soát liền bắt hồ sơ lệch số.
+- KHOÁ (ngoài Phạm vi — đề xuất): `kiem_tra_truoc_khi_giao.js` / `tu_chay/cong.js` thấy kho nông (`git rev-parse --is-shallow-repository` = true) thì báo
+  rõ "kho nông — chạy git fetch --unshallow" thay vì để 3 bài báo "bad revision" — ca đỏ: kho nông của phiên này.
+- NGUYÊN TẮC (KHUON_LOI K3, ngoài Phạm vi — đề xuất GỘP vào dòng K3 sẵn có): "Số đếm / danh sách theo khách: ca phải có dữ liệu CÙNG LOẠI của khách KHÁC
+  gieo TRƯỚC lúc đọc + đột biến bỏ vế khách (XOA-TB-1 Q5). 'Trong cùng giao dịch' có hai vế: trước câu chặn (ca chặn → rollback) và sau (trigger RAISE làm
+  bước sau ném → không mất gì) (XOA-TB-1 B4)."
+- NGUYÊN TẮC (K1, ngoài Phạm vi — đề xuất gộp vào dòng TU-CHAY-6 sẵn có): "Agent soát kế hoạch chỉ ra câu sai → sửa NGAY trong ke_hoach.md; số dòng trong
+  'Code đã đọc' ghi rõ mã commit gốc."
+- BỎ: người gác chặn lệnh ghép — luật đã rõ trong skill (lệnh chạy script đứng một mình), lỗi thao tác, không cần luật mới.
+- Dọn: không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md có phép kiểm làm thay mới trong việc này. KHUON_LOI.md 119/120 dòng — hai NGUYÊN TẮC trên phải
+  GỘP vào K3 / K1 sẵn có (không thêm dòng).
