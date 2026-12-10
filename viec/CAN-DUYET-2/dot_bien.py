@@ -38,7 +38,8 @@ DOT_BIEN = [
   # ── quản lý làm thẳng bằng mật khẩu (loại cài ql) ──
   ('BV-QL-MAT-KHAU-QUYEN', [(R, "        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {", '        if (false) {', 1),
                             (D, "  if (tuLam && cach !== 'mat_khau') return", '  if (false) return', 1)], r'✗ C(3 cài lại|4 quản lý làm thẳng Kim Cương)'),
-  ('BV-MAT-KHAU-XIN', [(R, '        const sai = await xacNhan(req);', '        const sai = null;', 1)], r'✗ C3 mật khẩu sai'),
+  ('BV-MAT-KHAU-XIN', [(R, '        const saiMk = await xacNhan(req);', '        const saiMk = null;', 1)], r'✗ C3 mật khẩu sai'),
+  ('BV-MOT-LAN-LAM-THANG', [(R, 'const kq = await motLan({ ma: maGui,', 'const kq = await motLan({ ma: undefined,', 1)], r'✗ C3 gửi lại lệnh làm thẳng'),
   ('BV-DANG-CHO-DUYET', [(D, '  if (tuLam && await tx.queryOne(', '  if (false && await tx.queryOne(', 1)], r'✗ C3 quản lý làm thẳng khi khách đang có'),
   # ── duyệt: việc thật trong CÙNG giao dịch, kiểm lại dữ liệu lúc duyệt, người ghi sổ = người duyệt ──
   ('BV-LAM-VIEC-KHI-DUYET', [(D, '    const v = await lamViec(tx, k.y, ai.nguoi, ai.luc);', '    const v = {};', 1)], r'✗ C(2 chủ quán bấm Duyệt hai lần|4/C5)'),
@@ -50,8 +51,10 @@ DOT_BIEN = [
   ('VS-GHI-CHU-THIEU-NGUOI-XIN', [(D, '  const kem = ` · xin: ${y.nguoi_xin}, yêu cầu #${y.id}`;', "  const kem = '';", 1)], r'✗ C2 (dòng sổ ví|chủ quán duyệt hai lần CÙNG LÚC → một 200; thẻ)'),
   ('BV-HANG-DA-DOI', [(D, '    if (k.han !== d.han) return', '    if (false) return', 1)], r'✗ C2 khách đã được cấp sau'),
   ('BV-HANG-KIEM-LAI', [(D, '    if (k.loi) return k;\n    if (k.han !== d.han)', '    if (false) return k;\n    if (k.han !== d.han)', 1)], r'✗ C2 (khách đã bị thu hồi|hạng thôi)'),
-  ('BV-HUY-GIFT-LAM', [(D, '  return G.huyThe(tx, { id: Number(y.doi_tuong_id), lyDo: y.ly_do + kem, nguoi, luc });', '  return {};', 1)],
+  ('BV-HUY-GIFT-LAM', [(D, "  if (y.loai === 'huy_gift') return G.huyThe(", "  if (y.loai === 'huy_gift') return {}; if (0) G.huyThe(", 1)],
    r'✗ C(2 chủ quán duyệt hai lần CÙNG LÚC → một 200; thẻ|3 cài ql: quản lý huỷ)'),
+  ('VS-LOAI-LA-LAM-HUY-GIFT', [(D, "  if (y.loai === 'huy_gift') return G.huyThe(", '  return G.huyThe(', 1)], r'✗ C4 \(K4\) duyệt yêu cầu loại lạ'),
+  ('VS-LOAI-LA-KIEM-HUY-GIFT', [(D, "  if (loai !== 'huy_gift') return loi(400, 'YEU_CAU_KHONG_HOP_LE'", "  if (false) return loi(400, 'YEU_CAU_KHONG_HOP_LE'", 1)], r'✗ C4 loại lạ'),
   ('BV-XOA-TK-TU-CHOI', [(X, "WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong')`", "WHERE 0 AND khach_sdt = ? AND trang_thai = 'cho'`", 1)],
    r'✗ C2 khách xoá tài khoản'),
   # ── đường song song (K4): nhịp hỏi, để biết, cách làm cho nhân viên, hộp ──
@@ -70,7 +73,11 @@ DOT_BIEN = [
   ('BV-HOP-MO-TA', [(HD, "            {y.loai === 'in_gift' ? <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b> : <b>{y.mo_ta}</b>}",
                      "            <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b>", 1)], r'✗ T7'),
   ('BV-CAI-DAT-KHOA', [(CD, 'disabled={!laChu || !!l.khoaAiDuyet}', 'disabled={!laChu}', 1)], r'✗ T8'),
-  ('VS-VIEC-NOI-KEU-GIFT', [(VN, "        const loaiMoi = t.cho_loai?.[choMoi[0]] || 'in_gift';", "        const loaiMoi = 'in_gift';", 1)], r'✗ T9'),
+  ('VS-VIEC-NOI-KEU-GIFT', [(VN, "choMoi.map((id) => t.cho_loai?.[id] || 'in_gift')", "choMoi.map(() => 'in_gift')", 1)], r'✗ T9'),
+  ('VS-VIEC-NOI-CHI-ID-DAU', [(VN, "choMoi.map((id) => t.cho_loai?.[id] || 'in_gift').find((l) => !t.im?.[l]);", "[t.cho_loai?.[choMoi[0]] || 'in_gift'].find((l) => !t.im?.[l]);", 1)], r'✗ T9'),
+  ('BV-HOP-CANH-BAO-HOAN-TAY', [(HD, 'Tiền KHÔNG tự hoàn: duyệt xong thì hoàn tay cho khách và ghi Đối soát.', '', 1)], r'✗ T7'),
+  ('BV-LAM-THANG-GHI-TIEN', [(API, "  lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau',", "  lamThang: (loai, du) => api.post('/viec/yeu-cau',", 1)], r'✗ T10'),
+  ('BV-VAN-TAY-MAT-KHAU', [(API, "(k === 'pin' || k === 'mat_khau' ? undefined : v)", "(k === 'pin' ? undefined : v)", 1)], r'✗ T10'),
 ]
 
 BAI = 'thu_CANDUYET2.js'
