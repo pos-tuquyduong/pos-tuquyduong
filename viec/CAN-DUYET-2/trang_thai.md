@@ -511,3 +511,63 @@ Mình tìm thấy một chỗ yếu đáng nêu, mức Trung bình, độ tin c�
 Báo cáo sau lọc: không còn lỗ hổng nào (0).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng (`node tu_chay/cong.js chay . 4d9c40b^ HEAD viec/CAN-DUYET-2`, cây sạch, HEAD ed45a98d)
+✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo (CLAUDE.md §7)
+```
+VIỆC:        CAN-DUYET-2 — đưa 3 việc khoá PIN (chỉnh ví tay · cấp/thu hồi Kim Cương · huỷ gift card) vào Cần duyệt (pos_yeu_cau)
+ĐÃ SỬA:      server/viec/tinh.js — LOAI thêm chinh_vi / kim_cuong (khoaAiDuyet 'chu') / huy_gift; gopCaiDat + kiemCaiDat khoá Kim Cương; cachLam (quản lý mat_khau khi cài ql); moTa
+             server/viec/duLieu.js — kiemThan / kiemViec / xinViec (làm thẳng: kiểm quyền lại TRONG giao dịch) / lamViec (gọi chinhVi · kiemHang+ghiDongThe · huyThe) / duyet / tomTat / hop
+             server/viec/duong.js — POST /yeu-cau nhánh làm thẳng: loại → ma_gui bắt buộc → daGhi → quyền → kiemThan → mật khẩu → motLan(xinViec), kết quả gọn
+             server/routes/wallets.js — tách kiemChinhVi / chinhVi (route /adjust giữ PIN như cũ); membership.js — tách kiemHang; gift-card.js + utils/giftCard.js — kiemLyDoHuy / huyThe dùng chung
+             server/utils/chongTrung.js — daGhi (chỉ đọc); amThanh.js — tiếng duyet_tien; xoaTaiKhoan.js — tự từ chối yêu cầu chờ (Q9); doiSoat.js — chú thích DC
+             server/nang_cap/076_yeu_cau_du_lieu.js — cột du_lieu + ux_yeu_cau_cho_sdt (một yêu cầu chờ / khách)
+             client/src: xinDuyet.js (mới), ViKhach · CapHang · GiftCardKhach (nút "Gửi chủ quán duyệt" / mật khẩu quản lý), HoiPin, HopDuyet (cảnh báo hoàn tay huỷ gift),
+             CaiDatViec (Kim Cương khoá), ViecNoi (một tiếng), utils/api.js (lamThang qua ghiTien, vanTay bỏ mat_khau); dist build lại (f1547351)
+BÀI THỬ:     cong_cu/thu_CANDUYET2.js 90 ca — gốc 8a1b696f: 6 đạt · 84 hỏng (6 ca route cũ giữ nguyên); HEAD: 90/0. Bài cũ đổi vì hành vi chủ quán duyệt đổi:
+             thu_AMTHANH1 (152) · thu_BAO1b (130, ca D2c2 đỏ trên gốc). Đột biến 53/53 BẮT, đối chứng 90/90.
+ĐÃ RÀ K4:    grep "pos_yeu_cau" ngoài viec/ → 076, xoaTaiKhoan.js, backup.js (nhãn — Phát hiện); grep "motLan(" → 4 chỗ gọi (damages, wallets ×2, duong) — chỉ đường viec
+             cần tra mã trước kiểm trạng thái, kết quả lưu cả 4 không SĐT/tên; grep "lamBangMatKhau" → 2 chỗ (ViKhach, GiftCardKhach) đều báo trùng; mỗi chỗ gọi
+             chinhVi / kiemHang / huyThe (route cũ + duyệt + làm thẳng) có ca riêng.
+CHƯA KIỂM:   Turso thật (giao dịch mở lười, mất mạng giữa ghi và trả lời — bài chạy libsql file); bấm thật trên điện thoại (C5 — chủ quán thử tay; máy không có
+             Chromium, hành vi màn đường mật khẩu chỉ khoá bằng dò chuỗi T11); gộp với HUY-LIEN-2; neo đột biến 6 tên của việc cũ đã chết (Phát hiện, ngoài Phạm vi);
+             đối soát đường mới dùng phép DC có sẵn — chờ chủ quán xác nhận.
+GIT:         ed45a98d CAN-DUYET-2: soát vòng 3 + vòng sửa 4, mục Kiểm, soát bảo mật (1 trước lọc / 0 sau lọc — ĐẠT) vào trang_thai
+             0fe99beb CAN-DUYET-2: bằng chứng đỏ lần 5 (90 ca)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Nghiệm thu — đếm từng mục
+- C1 ba loại + mặc định + Kim Cương khoá (máy chủ + màn): thu_CANDUYET2 nhóm C1 + T8; đột biến BV-KHOA-KIM-CUONG-DOC / -LUU. CÓ.
+- C2 nút cũ + "Gửi chủ quán duyệt" · một yêu cầu chờ / đối tượng · duyệt chạy đúng hàm cũ · ghi người xin + người duyệt · kiểm lại lúc duyệt · duyệt hai lần → một lần ghi:
+  nhóm C2 + T3–T5; đột biến BV-UNIQUE-SDT, BV-LAM-VIEC-KHI-DUYET, BV-SO-DU-DA-DOI, BV-HANG-DA-DOI, BV-HUY-GIFT-LAM, VS-SO-VI-NGUOI-XIN. CÓ.
+- C3 chủ quán PIN như cũ · quản lý cài ql gõ mật khẩu: nhóm C3 (route cũ + làm thẳng, chống gửi trùng, kiemThan trước mật khẩu, chốt quyền trong giao dịch). CÓ.
+- C4 đỏ trên gốc (6/84) · mỗi loại xin → duyệt → ghi một lần · từ chối · quản lý duyệt khi "chu" → 403 · Kim Cương không đổi sang ql · route cũ không quyền → 403/PIN ·
+  đột biến 53/53 + đối chứng · ca K5 · npm test / build / --day-du · /ra-soat (3 vòng + vòng sửa 4 chat soát thay) · /soat-bao-mat ĐẠT · cong.js chay: ✓ CỔNG CHẠY ĐẠT (HEAD ed45a98d).
+- C5 thử tay: việc của chủ quán (3 thao tác dưới).
+=> 4/5 mục máy có bằng chứng; C5 chờ chủ quán.
+
+Thử tay cho chủ quán (điện thoại):
+1. Đăng nhập tài khoản quản lý → mở một khách thử → Ví → điều chỉnh +10.000đ, lý do bất kỳ → bấm "Gửi chủ quán duyệt".
+2. Đăng nhập chủ quán → Việc › Cần duyệt → thấy thẻ "Chỉnh ví … +10.000đ" (có tiếng báo) → Duyệt, gõ PIN.
+3. Mở lại ví khách thử: số dư +10.000đ, lịch sử ví có MỘT dòng điều chỉnh ghi "xin: <tên quản lý>".
+
+## Bài học
+- KHOÁ (đã làm, trong Phạm vi): chốt quyền kiểm lại TRONG giao dịch có ca gọi thẳng `xinViec` + đột biến chỉ tắt riêng chốt đó (VS-TX-BO-KIEM-QUYEN) —
+  vòng 3 bắt đột biến gộp hai vế (BV-QL-MAT-KHAU-QUYEN) không chứng minh từng vế.
+- KHOÁ (đề xuất, ngoài Phạm vi): `viec/<MÃ>/dot_bien.py` của việc cũ chết neo im lặng khi việc sau dời code (6 neo ở đây). Đề xuất cho bộ khung (sau
+  khai trương — khung đóng băng): cổng chạy `kiem_neo` của MỌI việc cũ có file đụng tới, ✗ khi một neo khớp 0 lần trên HEAD mà khớp 1 lần trên gốc.
+- NGUYÊN TẮC (K4 — đề xuất thêm vào KHUON_LOI.md): dời phép kiểm ra sau lần tra mã chống trùng thì chỉ dời phần đọc TRẠNG THÁI; phần kiểm thân không trạng
+  thái giữ TRƯỚC mật khẩu / PIN như khuôn /adjust (vòng 2 bỏ cả khối → vòng 3 bắt "gõ sai mật khẩu kèm thân sai tốn một lượt").
+- NGUYÊN TẮC (K4/K7 — đề xuất): đường ghi tiền MỚI dùng chống trùng thì "gửi lại" phải trả "đã làm" cho MỌI loại (cộng, trừ đúng bằng số dư, huỷ) — ca thử
+  gửi lại cho khoản làm thay đổi điều kiện của chính nó (vòng 2: trừ hết số dư rồi gửi lại báo lỗi thay vì trung); kết quả lưu chống trùng không chứa dữ liệu khách.
+- NGUYÊN TẮC (K1 — đề xuất): ghi "ngoài Phạm vi" phải đối chiếu danh sách Phạm vi của phiếu; hồ sơ hứa "mục X dưới" thì mục đó phải có trong CÙNG commit
+  (sai 2 lần ở việc này: doiSoat.js, mục "## Kiểm").
+- BỎ: bài C3 để huy_gift ở "ql" làm nhóm sau đỏ oan — thứ tự ca trong một bài, tự bắt ngay, một lần.
+- BỎ: kho mây mở nông làm 3 bài đọc lịch sử git đỏ "bad revision" — `--unshallow` đã có trong skill bước 1.3, một lần.
+- Người gác chặn trong việc này: B-PHANTICH (python heredoc → viết file nháp rồi chạy), B-CHUONGTRINH (Monitor `until` → chờ thông báo), B-CD-VITRI (cd giữa lệnh),
+  B-MANOI (script nháp nhắc đường dẫn được bảo vệ → dùng grep đọc), CC-LA (SendMessage không trong danh sách) — đều làm theo hướng dẫn, không lách.
+
+HEAD ĐÃ KIỂM: ed45a98d
