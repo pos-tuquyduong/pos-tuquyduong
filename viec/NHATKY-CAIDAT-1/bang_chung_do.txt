@@ -4,6 +4,9 @@ Bài MỚI
 - cong_cu/thu_NHATKYCAIDAT1.js — gốc: "NHATKY-CAIDAT-1: 7 đạt · 35 hỏng · tổng 42 ca" (thoát 1). Đỏ đúng câu: T0 không gắn được cửa xem / không có
   bảng pos_nhat_ky_cai_dat; T1b ~80 cửa không có dấu nhật ký; T1d không cửa nào có choKhoiPhuc; T2a 0 dòng; T9 404 (không có cửa khôi phục);
   T14 không có màn. Code đã vá: 56 đạt · 0 hỏng (sau khi thêm T11d, gốc chạy lại: vẫn 7 đạt · 35 hỏng — T11 sập nhóm trên gốc).
+  Vòng sửa 1 (sau /ra-soat lần 1 — thêm T1j–T1m, T4d–e, T11e–g, T13c; tên mục "· giá"; phép cắt câu route ở ngoặc đóng), chạy lại trên
+  gốc 10.12 19:20: "NHATKY-CAIDAT-1: 10 đạt · 39 hỏng · tổng 49 ca" (thoát 1) — đỏ thêm đúng câu T1m (sổ chưa trong BANG_KHONG_KHOI_PHUC),
+  T4d / T4e (không dòng bí mật), T13c (không dòng đơn vị); T11 sập nhóm như trước. Code đã vá (HEAD 4f9cc2dd): 66 đạt · 0 hỏng.
 
 Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰNG — §6.8/6.9: móc lỗi dời sang đường giao dịch, thêm ca đỏ trên gốc)
 - thu_QUYENRA1.js — gốc: 75 đạt · 2 hỏng. T1c / G1a: danh sách chốt 27 ô (thêm xem_nhat_ky_cai_dat) ≠ 26 ô của gốc.
@@ -25,8 +28,8 @@ Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰN
 - thu_P26a.js — gốc: 15 đạt · 2 hỏng. M1: móc chen đơn giữa phép kiểm và câu xoá mã dời sang tx.run (DELETE nằm trong nk.ghi); gốc xoá
   ngoài giao dịch → móc không chạy.
 
-SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD e871f0b9)
-SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 56
+SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD 4f9cc2dd; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 66
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_GIAODIEN2.js: 113
 SỐ CA cong_cu/thu_GONMENU1.js: 79

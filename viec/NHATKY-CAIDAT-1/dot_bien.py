@@ -17,11 +17,13 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 NK, XEM, PR = 'server/utils/nhatKyCaiDat.js', 'server/routes/nhat-ky-cai-dat.js', 'server/routes/products.js'
 ST, US, QC = 'server/routes/settings.js', 'server/routes/users.js', 'server/routes/quang-cao.js'
 IN, DONG = 'server/routes/in.js', 'client/src/pages/NhatKyCaiDat/dong.js'
+BK, PK, KD, MON = 'server/routes/backup.js', 'server/routes/packages.js', 'server/kho/duong.js', 'server/kho/mon.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── N1: cửa gọi hàm nhật ký, cùng giao dịch ──
-  ('BV-boc-gia-loat', [(PR, "await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán'), async (tx) => {", "await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b|2a) '),
+  ('BV-boc-gia-loat', [(PR, "await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán', null, mon.locKhoaSx(products.filter((p) => p && typeof p === 'object'), req.khoiPhuc?.doi_tuong)), async (tx) => {",
+                       "await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b|2a) '),
   ('BV-boc-cai-dat', [(ST, "await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings)) }, async (tx) => {",
                        "await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b|7b) '),
   ('VS-bo-cua', [(QC, 'const kq = await nk.ghi(req, NK, async (tx) => {', "const kq = await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T1b .*quang-cao'),
@@ -35,7 +37,17 @@ DOT_BIEN = [
   ('VS-don-12-ngay', [(NK, "WHERE luc < strftime('%Y-%m-%dT%H:%M:%S', ?, ?)`", "WHERE luc < strftime('%Y-%m-%dT%H:%M:%S', ?, ?, '+2 days')`", 1)], r'✗ T6a '),
   ('VS-man-chung', [(NK, "[/^flash_/, 'Giờ vàng'], ", '', 1)], r'✗ T7[ab] '),
   ('BV-tram-left-join', [(IN, 't.che_do, t.ip, t.ma_bam FROM (SELECT 1) LEFT JOIN pos_tram_in t ON t.id = 1', 'che_do, ip, ma_bam FROM pos_tram_in WHERE id = 1', 1)], r'✗ T4[ab] '),
-  ('BV-quyen-chua-co-dong', [(US, '  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: `${role} · ${key}`, cot: { allowed: 0 } };\n', '', 1)], r'✗ T8c '),
+  ('BV-quyen-chua-co-dong', [(US, '  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: key, cot: { allowed: 0 } };\n', '', 1)], r'✗ T8c '),
+  ('VS-dong-gon-lo', [(NK, "const dongGon = (cot) => gon(Object.fromEntries(Object.entries(cot).filter(([k]) => !kieuCua(k) || kieuCua(k) === 'tien')));",
+                      'const dongGon = (cot) => gon(cot);', 1)], r'✗ T4d '),
+  ('BV-sao-luu-nhat-ky', [(BK, "  'pos_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1:", '  // NHATKY-CAIDAT-1:', 1)], r'✗ T1m '),
+  ('VS-quet-ham-phu', [(KD, "const kq = await nk.ghi(req, { cua: 'cong_thuc', man: 'Kho › Công thức', chup: (tx) => mon.chupCongThuc(tx, id) }, (tx) =>",
+                        'const kq = await trongGiaoDich((tx) =>', 1)], r'✗ T1b .*PUT /san-pham/:id'),
+  ('VS-mot-nhanh', [(PK, "    await nk.ghi(req, nkGoi(id), (tx) => tx.run('DELETE FROM pos_packages WHERE id = ?', [id]));",
+                     "    await require('./wallets').trongGiaoDich((tx) => tx.run('DELETE FROM pos_packages WHERE id = ?', [id]));", 1)], r'✗ T1j .*packages'),
+  ('VS-ten-cot-may', [(NK, 'const t = TEN_COT[khoa] || khoa;', 'const t = khoa;', 1)], r'✗ T(2b|3d) '),
+  ('BV-ten-quyen', [(US, '  for (const o of Object.values(co)) o.ten = `${TEN_VAI[role] || role} · ${tenQuyen[o.ten] || o.ten}`;', '', 1)], r'✗ T8c '),
+  ('BV-don-vi-ban', [(MON, '...await nk.chupKhoa(tx, [KHOA_DON_VI_BAN])', '', 1)], r'✗ T13c '),
   # ── N2: xem ──
   ('VS-xem-bo-quyen', [(XEM, "router.get('/', authenticate, checkPermission('xem_nhat_ky_cai_dat'), async", "router.get('/', authenticate, async", 1)], r'✗ T8a '),
   ('VS-xem-nhan-vien', [(XEM, "const VAI_XEM = ['owner', 'manager'];", "const VAI_XEM = ['owner', 'manager', 'staff'];", 1)], r'✗ T8b '),
@@ -49,7 +61,17 @@ DOT_BIEN = [
   ('VS-khoi-phuc-khong-pin', [(NK, '    const pin = await kiemPinChuQuan(req.body?.pin);\n', '    const pin = {};\n', 1)], r'✗ T9b '),
   ('VS-khoi-phuc-quan-ly', [(NK, "    if (req.user?.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });\n    const pin", '    const pin', 1)], r'✗ T9b '),
   ('VS-bo-kiem-truoc', [(NK, '  if (dangCo !== d.moi) throw', '  if (false) throw', 1)], r'✗ T9d '),
-  ('VS-bo-kiem-sau', [(NK, '  if (dong.length !== 1 || ma(dong[0]) !== ma(d) || dong[0].moi !== d.cu) throw', '  if (false) throw', 1)], r'✗ T11b '),
+  ('VS-kiem-sau-them-muc', [(NK, '  if (dong.length !== 1 || ma(dong[0]) !== ma(d) ||', '  if (ma(dong[0]) !== ma(d) ||', 1)], r'✗ T11e '),
+  ('VS-kiem-sau-some', [(NK, '  if (dong.length !== 1 || ma(dong[0]) !== ma(d) || dong[0].moi !== d.cu) throw',
+                         '  if (!dong.some((x) => ma(x) === ma(d) && x.moi === d.cu)) throw', 1)], r'✗ T11e '),
+  ('VS-kiem-sau-muc-khac', [(NK, '  if (dong.length !== 1 || ma(dong[0]) !== ma(d) || dong[0].moi', '  if (dong.length !== 1 || dong[0].moi', 1)], r'✗ T11f '),
+  ('VS-kiem-sau-gia-tri', [(NK, ' || ma(dong[0]) !== ma(d) || dong[0].moi !== d.cu) throw', ' || ma(dong[0]) !== ma(d)) throw', 1)], r'✗ T11b '),
+  ('BV-loc-doi-tuong', [(MON, " OR 'mon:' || id = ?)`,", ')`,', 1), (MON, '`${p.sx_product_type}:${p.sx_product_id}`), doiTuong] });', '`${p.sx_product_type}:${p.sx_product_id}`)] });', 1)],
+   r'✗ T11f '),
+  ('VS-kp-duoc-cai-dat', [(NK, "cai_dat: (k) => k.startsWith('flash_'),", 'cai_dat: () => true,', 1)], r'✗ T11g '),
+  ('VS-kp-duoc-tiers', [(NK, "tiers: (k) => !k.startsWith('tier_') && k !== 'is_active',", "tiers: (k) => !k.startsWith('tier_'),", 1)], r'✗ T11g '),
+  ('VS-kp-duoc-gia-loat', [(NK, "gia_loat: (k) => k === 'price',", 'gia_loat: () => true,', 1)], r'✗ T11g '),
+  ('VS-kp-duoc-mon', [(NK, "mon: (k) => k === 'price' || k === 'gia_ban_rieng',", 'mon: () => true,', 1)], r'✗ T11g '),
   ('VS-khoi-phuc-cua-khac', [(NK, "if (!d || d.cua !== cua || !khoiPhucDuoc(d))", 'if (!d || !khoiPhucDuoc(d))', 1)], r'✗ T11a '),
   ('VS-khoi-phuc-cu-trong', [(NK, "&& d.cu !== null && !d.kieu?.match(", '&& !d.kieu?.match(', 1)], r'✗ T11d '),
   ('VS-khoi-phuc-bi-mat', [(NK, "!d.kieu?.match(/^(bi_mat|anh)$/)", '!d.kieu?.match(/^(anh)$/)', 1)], r'✗ T11d '),
