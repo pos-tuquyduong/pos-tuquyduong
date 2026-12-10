@@ -977,6 +977,21 @@ async function main() {
     k('G17l hạn TỰ ĐẶT: ô hạn của tấm Sửa điền sẵn, Sửa đổi chữ → 200, hạn giữ nguyên; hạn MẶC ĐỊNH thì ô hạn trống',
       td.status === 200 && fTd.het_han === `${N5}T20:00` && fGv.het_han === '' && suaTd.status === 200 && sTd.het_han === `${N5}T20:00:00` && sTd.tieu_de === 'Đổi chữ',
       `${moTa(suaTd)} · ô ${JSON.stringify(fTd.het_han)} / ${JSON.stringify(fGv.het_han)} · hạn ${sTd.het_han}`);
+    // G17m: đổi LOẠI hạn qua Sửa rồi Sửa lần hai bằng đúng thân màn gửi — Sửa ghi han_tu_dat (không chỉ lúc tạo)
+    const m0 = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Không hạn', noi_dung: 'Ghé nhé', mo: 'menu', gui_cho: 'tat_ca', hen_luc: `${N5}T10:00` }, tkChu);
+    const idM = m0.j.tin && m0.j.tin.id;
+    const m1 = await goi('PUT', `/pos/thong-bao/tin/${idM}`, thanTinM({ ...tuTinM(await sapGui(idM), true), het_han: `${N5}T20:00` }, `${N5}T10:00`), tkChu);
+    const fM = tuTinM(await sapGui(idM), true);
+    const m2 = await goi('PUT', `/pos/thong-bao/tin/${idM}`, thanTinM({ ...fM, tieu_de: 'Sửa lần hai' }, `${N5}T11:00`), tkChu);
+    const sM = idM ? await tin(idM) : {};
+    const x0 = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Hạn tay', noi_dung: 'Ghé nhé', mo: 'menu', gui_cho: 'tat_ca', hen_luc: `${N5}T10:00`, het_han: `${N5}T20:00` }, tkChu);
+    const idX = x0.j.tin && x0.j.tin.id;
+    const x1 = await goi('PUT', `/pos/thong-bao/tin/${idX}`, thanTinM({ ...tuTinM(await sapGui(idX), true), het_han: '' }, `${N5}T10:00`), tkChu);
+    const sX = idX ? await tin(idX) : {};
+    k('G17m Sửa đổi LOẠI hạn: không hạn → Sửa đặt hạn tay → ô hạn của lần Sửa sau điền sẵn, Sửa lần hai giữ hạn; hạn tay → Sửa xoá hạn → han_tu_dat 0, không hạn',
+      [m0, m1, m2, x0, x1].every((r) => r.status === 200) && fM.het_han === `${N5}T20:00` && sM.het_han === `${N5}T20:00:00` && Number(sM.han_tu_dat) === 1
+      && sX.het_han === null && Number(sX.han_tu_dat) === 0,
+      `${[m0, m1, m2, x0, x1].map((r) => r.status).join(',')} · ô ${JSON.stringify(fM.het_han)} · ${sM.het_han}/${sM.han_tu_dat} · ${sX.het_han}/${sX.han_tu_dat}`);
     for (const kk of ['flash_enabled', 'flash_start', 'flash_end', 'tbkm_bo_gio_yen']) await caiDat(kk, null);
     await xoaTin();
   });
@@ -1065,6 +1080,9 @@ async function main() {
       /api\.get\('\/thong-bao\/khoi-tao'\)/.test(cdTb) && /min=\{tran\.min\} max=\{tran\.max\}/.test(cdTb) && (cdTb.match(/disabled=\{cd\.bo_gio_yen\}/g) || []).length === 2
       && /Bỏ giới hạn giờ gửi/.test(cdTb) && /tbkm_toi_da_ngay: cd\.toi_da_ngay\.trim\(\), tbkm_gio_yen_tu: cd\.gio_yen_tu, tbkm_gio_yen_den: cd\.gio_yen_den, tbkm_bo_gio_yen: cd\.bo_gio_yen \? '1' : '0'/.test(cdTb)
       && /<UuDai \/>/.test(cdTb));
+    const rongCung = [['pages', 'ThongBaoKhach', 'index.jsx'], ['pages', 'ThongBaoKhach', 'SoanTin.jsx'], ['pages', 'CaiDat', 'ThongBaoKhach.jsx']]
+      .flatMap((f) => [...boCm(tep(...f)).matchAll(/\b(?:min[wW]idth|width):\s*['"]?(\d+)(?:px)?['"]?/g)].filter((m) => Number(m[1]) > 390).map((m) => `${f[f.length - 1]}: ${m[0]}`));
+    k('U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)', rongCung.length === 0, rongCung.join(' | '));
     const dist = path.join(GOC, 'client', 'dist', 'assets');
     const coDist = (() => { try { return fs.readdirSync(dist).filter((x) => x.endsWith('.js')).some((x) => docTep(path.join(dist, x)).includes('/thong-bao/khoi-tao')); } catch { return false; } })();
     k('U9 client/dist đã build màn mới (quầy chạy dist — P1)', coDist);
