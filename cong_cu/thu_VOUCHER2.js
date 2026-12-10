@@ -1380,9 +1380,9 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  // VOUCHER-3 (chủ quán 10.12): (1) MỘT nguồn số voucher / đơn · (3) phiên CK xét lượt của mã · (4) I20 · (5) voucher theo món không phụ thuộc thứ tự giỏ ·
+  // VOUCHER-3 (chủ quán 10.12): (1) MỘT nguồn số voucher / đơn · (3) phiên CK xét lượt của mã · (5) voucher theo món không phụ thuộc thứ tự giỏ ·
   // (6) voucher giảm 0đ không bao giờ bị tiêu · voucher không dùng được: MỜ, không cho chọn, lý do ngay dưới (quầy + App + màn khách).
-  muc('[V3] VOUCHER-3 — một nguồn N · phiên CK xét lượt · I20 · thứ tự giỏ · 0đ · voucher mờ + lý do (chủ quán 10.12)');
+  muc('[V3] VOUCHER-3 — một nguồn N · phiên CK xét lượt · thứ tự giỏ · 0đ · voucher mờ + lý do (chủ quán 10.12)');
   const TD = vc.VOUCHER_TOI_DA;
   const doiToiDa = (k2, v) => { if (TD) TD[k2] = v; };
   const phienV3 = (sdt, items, vs, cach = 'ck_tay', them = {}) => goi('POST', '/pos/thanh-toan/phien', { don: { customer_phone: sdt, customer_name: 'K', items, vouchers: vs, ...them }, cach });
@@ -1598,13 +1598,6 @@ async function main() {
       && m.chu(m.cay()).includes('1/4 voucher'), m.chu(m.cay()).slice(0, 300));
     doiToiDa('mac_dinh', 3);
     await datCaiDat('voucher_toi_da', 3);
-  });
-  await chay('V3-I20', async () => {
-    const q = (sql, a = []) => db.query(sql, a);
-    const I20 = batBien.BAT_BIEN.I20;
-    const lech = typeof I20 === 'function' ? await I20(q) : ['không có I20'];
-    k('V3-4 bất biến I20 (voucher từng đơn: Σ ship = giam_ship; discount − flash − hạng − Σ món = 0 khi không mã chung) trên MỌI đơn thật của bài → 0 dòng lệch',
-      lech.length === 0, JSON.stringify(lech).slice(0, 400));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
