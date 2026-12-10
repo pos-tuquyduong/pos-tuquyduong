@@ -15,6 +15,16 @@
 - Phiếu ghi CHỜ DUYỆT KẾ HOẠCH → DỪNG ở đây, chưa viết bài thử, chưa sửa code.
 
 ## Câu hỏi
+Câu hỏi MỚI (10.12 tối — chờ chủ quán; máy làm tiếp phần không phụ thuộc, dừng trước cổng cuối):
+1. Phạm vi phiếu thêm ĐÚNG TÊN `cong_cu/thu_P26a.js`? Cổng báo (node tu_chay/cong.js tinh . ccccf53^ HEAD viec/NHATKY-CAIDAT-1):
+   `✗ [A6] file luật cong_cu/thu_P26a.js phải ghi ĐÚNG TÊN trong Phạm vi`. Lý do sửa bài này: lệnh xoá mã giảm giá giờ chạy trong giao dịch có
+   nhật ký, nên móc "chen đơn giữa lúc kiểm và lúc xoá" của bài phải dời sang tx.run (bài vẫn đỏ trên gốc 15 · 2, xanh 17). ĐỀ XUẤT: đồng ý.
+2. Kế hoạch đã duyệt §3.3 mục 1b + T11: cửa KHÔNG có nút Khôi phục nhận `khoi_phuc_tu` thì trả 400. Code đang làm: bỏ qua trường đó, lưu như
+   thường, dòng nhật ký KHÔNG ghi là khôi phục (T11c khoá). Lý do: không ai gửi trường này vào cửa thường (màn chỉ gửi qua 8 cửa K); làm 400 phải
+   sửa ~80 cửa. ĐỀ XUẤT: giữ "bỏ qua" (an toàn — không khôi phục được gì qua cửa thường). Nếu bạn muốn 400 như kế hoạch, mình làm ở việc sau.
+3. Tên đời thường của khoá Cài đặt chung: mọi CỘT của các màn có tên (T15 khoá); riêng khoá pos_settings (hàng trăm khoá — In bill, Zalo, Email,
+   Giờ mở cửa…) chỉ đặt tên cho khoá hay sửa (Giờ vàng, Thông tin quán, làm tròn hạng…), còn lại hiện tên máy kèm tên màn ("In bill & tem ›
+   invoice_show_logo"). ĐỀ XUẤT: chấp nhận cho khai trương; bảng tên đủ mọi khoá làm việc sau (mình ghi Phát hiện 3).
 (ĐÃ TRẢ LỜI 10.12 — chủ quán đồng ý tất cả đề xuất, xem "Phiên tiếp". Còn lại để đối chiếu:)
 Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đã có đề xuất):
 - Q1 Phạm vi / ngân sách: (a) đề xuất — ghi mọi cửa ở bảng kê (~480 dòng code, vượt ngân sách ~130); (b) chỉ cửa tiền + quyền + PUT /settings (~350).
@@ -41,7 +51,7 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   - quyền chưa có dòng trong pos_permissions (thiếu dòng = TẮT — middleware/auth.js:112–118) bật lần đầu → "thêm mới", KHÔNG khôi phục được →
     `nkQuyen` chụp đủ danh sách QUYEN, thiếu dòng = 0 (users.js).
 
-### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1 (HEAD 4f9cc2dd + 1ad51ac8): đối chứng xanh 66/66; 47/47 BẮT (46/46 + 2/2 hai đột biến sao lưu chạy lại) (lượt đầu 31/31 với bài 56 ca)
+### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1: 47 tên (46 lượt đầu chạy 46/46 BẮT; VS-sao-luu-ca-hai thêm sau + BV-sao-luu-nhat-ky viết lại → chạy lại 2/2 BẮT). Vòng sửa 2: 58 tên — xem mục Vòng sửa 2 (lượt đầu 31/31 với bài 56 ca)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | cửa giá loạt gọi nk.ghi (N1) | BV-boc-gia-loat | T1b |
@@ -107,8 +117,8 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   có dòng — sổ có dòng sau mọi lần lưu Cài đặt → mọi lần khôi phục bị chặn. Làm đúng kế hoạch: bỏ khỏi BACKUP_TABLES, thêm vào
   BANG_KHONG_XUAT_EXCEL (danh sách miễn của phép chốt SAOLUU2 D2c — "thêm phải hỏi chủ quán": chủ quán đã duyệt §3.1); SAOLUU2 sửa đúng các
   dòng danh sách (đỏ gốc 36·4, xanh 40); T1m + BV-sao-luu-nhat-ky / VS-sao-luu-ca-hai.
-- Phép quét tĩnh T1 KHÔNG theo hàm phụ (K4 TU-CHAY-6) — hàm phụ ghi qua `q.run` / tx truyền vào liệt kê ở đầu bài thử; câu route cuối file đọc
-  tới hết file.
+- Phép quét tĩnh T1 KHÔNG theo hàm phụ (K4 TU-CHAY-6) — hàm phụ ghi qua `q.run` / tx truyền vào liệt kê ở đầu bài thử. Câu route cắt ở ngoặc
+  đóng cân bằng (vòng sửa 1); dấu nhật ký đếm sau khi bỏ mọi chú thích + nội dung chuỗi (vòng sửa 2).
 
 ### Ngân sách
 - Code (server + client/src): +735 / −235 (ròng ~500) — chủ quán duyệt ~470, vượt ~30 (bộ chụp LEFT JOIN, nkQuyen đủ danh sách, dựng yêu cầu khôi
@@ -116,8 +126,15 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
 
 ## Phát hiện
 1. `server/nd/khoaSaoLuu.js` (khoá sao lưu ND) ghi cấu hình không qua nhật ký — ngoài bảng kê đã duyệt, chưa nối.
-2. ~~Khôi phục sao lưu thay CẢ bảng `pos_nhat_ky_cai_dat`~~ — đã sửa ở vòng sửa 1 (BANG_KHONG_KHOI_PHUC, T1m): đây là lỗi của bản vá (trái kế hoạch
-   đã duyệt), không phải câu hỏi.
+2. ~~Khôi phục sao lưu thay CẢ bảng `pos_nhat_ky_cai_dat`~~ — đã sửa ở vòng sửa 1: sổ KHÔNG vào tệp sao lưu (BANG_KHONG_XUAT_EXCEL, đúng kế hoạch
+   §3.1; T1m). Đây là lỗi của bản vá, không phải câu hỏi.
+3. Tên đời thường cho MỌI khoá pos_settings (hàng trăm khoá) — chưa có; dòng Cài đặt chung hiện tên máy trừ khoá hay sửa (Câu hỏi 3).
+4. Giá loạt (PUT /products/batch/prices) chạy SELECT + UPDATE từng món trong MỘT giao dịch ghi (đã duyệt "tất cả hoặc không"): trên Turso ~2N
+   lượt mạng trong lúc giữ khoá ghi; chưa đo. Nếu quầy thấy chậm lúc lưu Giá bán cả danh sách → việc sau: gom câu ghi.
+5. `boc` bỏ qua nhật ký khi `kq.loi` mà không `huy` (giao dịch vẫn chốt). Hôm nay không cửa GHI nào trả {loi} sau khi đã ghi (người soát lần 2 rà);
+   chưa có phép khoá.
+6. Ba kiểu nối nhật ký vào hàm phụ (`q = tx`, `{ run: … nk.ghi }` ở membership / giao-hang / man-khach, callback `nhatKy(tx, lam)`) — gom về một kiểu
+   ở việc sau (đụng cửa đang chạy đúng, không làm sát khai trương).
 
 ## Soát độc lập /ra-soat — lần 1 (10.12.2026) — nguyên văn
 KHÔNG ĐẠT
@@ -253,3 +270,28 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): câu "đã hỏi chủ quán ở ## Câu hỏi" chỉ được ghi sau khi câu hỏi đã nằm trong mục đó. Trước khi push, grep hồ sơ tìm mọi câu nói tới thứ vừa đổi tên hay đổi cách làm (BANG_KHONG_KHOI_PHUC → BANG_KHONG_XUAT_EXCEL, "đọc tới hết file").
 - NGUYÊN TẮC (K4): sửa "tên máy → tên đời thường" phải phủ theo ĐỐI TƯỢNG lỗi hứa (mọi dòng chủ quán đọc), không chỉ theo các ví dụ người soát nêu.
 - Đơn giản: ba kiểu nối nhật ký vào hàm phụ vẫn còn (`q = tx`; `{ run: (sql, p) => nk.ghi(...) }` ở membership.js:67, giao-hang.js:34, man-khach.js:50; callback `nhatKy(tx, lam)` ở giaoHang.danMa). Gom về một kiểu `nk.ghi(req, NK, (tx) => ham(..., tx))`, để hàm phụ thêm câu ghi thứ hai không âm thầm tách thành hai giao dịch.
+
+## Vòng sửa 2 (10.12.2026, sau /ra-soat lần 2) — commit b5237a2a · 4777bca3 · 2dc0872a · 02c3bdca
+Mỗi lỗi người soát nêu → cách sửa → ca / đột biến:
+- Thứ tự món một nhóm (loc `category = ?`) không có ca → T13d (sắp ngược ≥ 2 món → có dòng sort_order, mọi dòng thuộc nhóm); VS-thu-tu-loc-rong
+  (đúng bản tay người soát).
+- COT_CHU không có ca → T11h (yêu cầu khôi phục gói nạp: tên "2024" giữ chữ, vào tài khoản "115000" là số); BV-cot-chu.
+- Dấu nhật ký trong chú thích giữa dòng / trong chuỗi vẫn được tính → `lamSach` (MỘT bộ đọc: bỏ mọi /* */ và //, xoá nội dung chuỗi và phần chữ của
+  template, giữ mã trong ${…}, giữ regex) thay `boChuThich` dò chuỗi; T1l thêm câu route chỉ có dấu trong chú thích / chuỗi / template → đếm 0;
+  VS-dau-chu-thich (đúng bản tay người soát), VS-dau-trong-chuoi.
+- Câu ghi ngoài tx trong cửa GHI → T1n: mọi câu SQL ghi viết thẳng (run / query / queryOne + INSERT|UPDATE|DELETE|REPLACE) trong câu route và
+  thân hàm phụ phải đi qua `tx.` (tự kiểm: run trần · require(…).run · ctx.run → bắt; tx.run → qua); VS-ghi-ngoai-tx (đúng bản tay người soát).
+  GIỚI HẠN: câu SQL nằm trong biến / hàm phụ ngoài bảng HAM_PHU không theo.
+- HAM_PHU cửa sổ 600–900 ký tự → thân hàm cắt ở ngoặc nhọn đóng cân bằng (`thanHam`), đếm ĐÚNG 1 lời gọi; VS-ham-phu-bo-ghi.
+- Tên mục máy (Cài đặt chung, các cột khác) → TEN_COT phủ MỌI cột bộ chụp đọc (137 tên) + khoá Cài đặt hay sửa; T15a dò mọi `chupDong` (câu SQL
+  viết thẳng, cả nhánh UNION ALL) + danh sách cột viết thành hằng (CAC_COT, COT_MAU, COT_THONG_TIN, cột kho) + cột pos_nhom_mon + mọi dòng sinh ra
+  trong bài → thiếu tên là đỏ; T15b tự kiểm phép dò; T7b so ten_muc ("% giảm Giờ vàng", "tên quán"); VS-ten-cot-thieu, BV-ten-khoa-cai-dat.
+  Khoá pos_settings còn lại: Câu hỏi 3 / Phát hiện 3.
+- NGHI NGỜ BI_MAT thiếu `zalo_access_token`, `email_smtp_pass` → thêm vào BI_MAT; T4f; BV-bi-mat-zalo.
+- NGHI NGỜ phân trang / vao_tk không có ca → T8i (truoc_id: chỉ id nhỏ hơn, không lặp mốc), T3e (vào tài khoản / khách trả kiểu tien);
+  VS-truoc-id, BV-vao-tk-tien.
+- Hồ sơ: Câu hỏi 1–3 đã GHI vào ## Câu hỏi (trước đây ghi "đã hỏi" mà chưa có); Phát hiện 2 đúng cách sửa (BANG_KHONG_XUAT_EXCEL); dòng "câu route
+  cuối file đọc tới hết file" sửa; số đột biến 46/47 ghi rõ; chú thích backup.js (nhật ký khôi phục sao lưu) sửa.
+- NGHI NGỜ còn lại (giá loạt giữ khoá lâu, `kq.loi` không `huy`, gom kiểu nối hàm phụ) → Phát hiện 4–6, không sửa (đụng cửa đang chạy đúng).
+Bài thử mới: gốc 11 đạt · 44 hỏng → HEAD 74 · 0.
+
