@@ -20,19 +20,20 @@
 - `thu_XOATK1.js` X1a (danh sách trắng ĐÚNG 8 trường) thêm `qua_hien_vat_cho_nhan` — LUAT §6.7; bản mới đỏ trên gốc (dựng `server/` của 4e47147 trong nháp, 110/1).
 - Bằng chứng: `viec/XOA-TB-1/bang_chung_do.txt`.
 
-## Chỗ vá → đột biến (`viec/XOA-TB-1/dot_bien.py`, 9/9 BẮT)
+## Chỗ vá → đột biến (`viec/XOA-TB-1/dot_bien.py`, 11/11 BẮT — cập nhật sau vòng sửa 2)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | `xoaTaiKhoan` DELETE tb_thiet_bi theo khach_id | BV-XOA-MAY · VS-XOA-MAY-TAT-CA | B1b · B1c |
-| DELETE sau câu chặn, trong giao dịch | VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN | B2c |
+| DELETE sau câu chặn, trong giao dịch | VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN · VS-XOA-MAY-SAU-COMMIT (vòng sửa 2) | B2c · B4 |
 | bản chép `_sao_luu_<NNN>_tb_thiet_bi` (`bangChepCua`) | BV-BAN-CHEP-MAY | B3a |
 | trường `qua_hien_vat_cho_nhan` | BV-TRUONG-MOI | Q1 |
 | MỘT vị từ `DK_QUA_CHO_NHAN` (đếm) | VS-DEM-BO-HOAN · VS-DEM-BO-LOAI | Q2 |
+| vị từ đếm theo ĐÚNG khách (vòng sửa 1) | VS-DEM-KHACH-KHAC | Q2 (Q5 khoá phiếu khách khác không bị huỷ) |
 | đếm SAU `layDiemKhach` (hoàn phiếu quá hạn khi đọc) | VS-DEM-TRUOC-HOAN | Q2 |
 | câu huỷ cùng vị từ (số huỷ = số đếm) | VS-HUY-KHAC-VI-TU | Q3 |
 
-Tên đột biến: BV-XOA-MAY, VS-XOA-MAY-TAT-CA, VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN, BV-BAN-CHEP-MAY, BV-TRUONG-MOI, VS-DEM-BO-HOAN, VS-DEM-BO-LOAI,
-VS-DEM-TRUOC-HOAN, VS-HUY-KHAC-VI-TU.
+Tên đột biến (11): BV-XOA-MAY, VS-XOA-MAY-TAT-CA, VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN, VS-XOA-MAY-SAU-COMMIT, BV-BAN-CHEP-MAY, BV-TRUONG-MOI,
+VS-DEM-BO-HOAN, VS-DEM-KHACH-KHAC, VS-DEM-BO-LOAI, VS-DEM-TRUOC-HOAN, VS-HUY-KHAC-VI-TU.
 
 ## Phát hiện (ngoài Phạm vi — không sửa)
 - `server/routes/registrations.js:37` `CAU_XOA_KHACH_TRANG` xoá hẳn dòng `pos_customers` (khách đăng ký nhầm, chưa giao dịch); `DAU_VET_KHACH` (`:22-35`)
@@ -66,8 +67,7 @@ BÀI HỌC:
   Q5 đỏ trên gốc; bài 17/0 trên HEAD; đột biến 10/10.
 - Lỗi 2: `ke_hoach.md` §0, §2 (B2, B4, Q), §3 sửa khớp thật.
 - Lỗi 3: chú thích `server/routes/kh/index.js` nhắc phiếu quà chờ nhận.
-- Nghi ngờ 1 → CHƯA KIỂM (báo cáo): xoá máy NGOÀI giao dịch SAU commit không ca nào phân biệt (khác ở chỗ không nguyên khối khi máy chủ sập giữa
-  chừng); không có ca "bước sau DELETE ném lỗi → rollback → máy còn".
+- Nghi ngờ 1: lúc vòng sửa 1 ghi CHƯA KIỂM — soát lần 2 chỉ ra dựng được đột biến tất định → vòng sửa 2 đã khoá bằng ca B4 + VS-XOA-MAY-SAU-COMMIT.
 - Nghi ngờ 2 (câu hợp đồng v46 "phiếu quá hạn được hoàn ngay lúc đọc"): đúng khi bước hoàn chạy được; hoàn hỏng (chỉ ghi log) thì phiếu đó vẫn được
   đếm VÀ vẫn bị huỷ → số đếm vẫn bằng số huỷ. Sửa câu hợp đồng cho khỏi tuyệt đối (dưới).
 - Nghi ngờ 3 (voucher_chua_dung đọc song song với hoàn): trường cũ, ngoài phiếu → Phát hiện, không sửa.
@@ -105,3 +105,39 @@ Không có trường hợp nào thuộc các tiền lệ của kho:
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — vòng 2 (agent /ra-soat, HEAD efb21cce, trích nguyên các mục chính)
+```
+KHÔNG ĐẠT (chỉ lỗi NHẸ, hồ sơ — code + bài thử đúng)
+LỖI TÌM ĐƯỢC:
+- viec/XOA-TB-1/trang_thai.md:23-35 — NHẸ — K1/K3 (luật bổ sung 11.11: "sau mỗi vòng sửa cập nhật lại MỌI số trong báo cáo"). Tiêu đề bảng vẫn ghi
+  "9/9 BẮT", bảng "Chỗ vá → đột biến" chưa có dòng VS-DEM-KHACH-KHAC → Q2/Q5, danh sách "Tên đột biến" (:34-35) vẫn 9 tên.
+NGHI NGỜ:
+1. Vế "SAU câu chặn" của K1 đã khoá; vế "trong CÙNG giao dịch" thì chưa. Đột biến "DELETE bằng kết nối chung SAU tx.commit()" sẽ SỐNG. ... K3 chỉ cho
+   ghi CHƯA KIỂM khi không dựng được đột biến đỏ tất định, mà đột biến này dựng được (trigger RAISE).
+2. xoaTaiKhoan.js:244-246 — DELETE trên bản chép _sao_luu_*_tb_thiet_bi không kiểm cột có thật hay không, khác khuôn cotCua của anDanh. Hôm nay an toàn
+   (047 tạo khach_id NOT NULL; chưa bước nào chép tb_thiet_bi). Rủi ro thấp.
+3. Khách có SĐT không hợp lệ (dữ liệu cũ chỉnh tay): anDanh return sớm → boGiaTri không huỷ phiếu nào, nhưng tinhTrang vẫn đếm → số báo trước ≠ số huỷ.
+   Không ca nào khoá lý do đưa DELETE ra ngoài anDanh. Rất hiếm — chỉ ghi Phát hiện.
+4. Đua POST /thiet-bi (đã ghi Phát hiện). 5. Neo viec/XOA-TK-1/dot_bien.py VS-PHIEU-DA-NHAN / VS-PHIEU-DA-HOAN khớp 0 lần (đã ghi Phát hiện).
+NGHIỆM THU: 5/5 mục có bằng chứng · mục thiếu: không. (npm test, --day-du, cong.js chay: chưa tới bước)
+CHƯA SOÁT ĐƯỢC: npm test, --day-du, cong.js chay; Turso thật / Render; thu_HOPDONG_KH.js trên v45 gốc; đua POST /thiet-bi; đua giao quà ở quầy giữa
+lúc xem trước và lúc xoá (bản chất màn xem trước).
+BÀI HỌC:
+- KHOÁ: bộ đột biến tự in bảng "chỗ vá → đột biến → ca" từ DOT_BIEN, và có phép kiểm so số tên đột biến trong trang_thai với dot_bien.py.
+- NGUYÊN TẮC (K3): "trong CÙNG giao dịch" có hai vế — trước câu chặn (ca chặn → rollback) và sau (ca "bước sau ném lỗi → rollback", trigger RAISE).
+- NGUYÊN TẮC (K1): lý do kiến trúc ghi trong kế hoạch cũng là khẳng định — cần một ca khoá, hoặc ghi rõ là chưa khoá.
+```
+
+## Vòng sửa 2 (theo soát vòng 2) — commit 8e225ff1 + hồ sơ
+- Lỗi (hồ sơ): bảng "Chỗ vá → đột biến", tiêu đề, danh sách tên cập nhật đủ 11; `ke_hoach.md` thêm B4 + VS-XOA-MAY-SAU-COMMIT.
+- Nghi ngờ 1: ca B4 (trigger `BEFORE DELETE ON tb_thiet_bi` RAISE → xoaTaiKhoan ném; khách GIỮ SĐT, không nhật ký, máy còn) — đỏ trên gốc (gốc xoá thành
+  công: phone XOA-6, nhật ký 1); đột biến VS-XOA-MAY-SAU-COMMIT BẮT ✗ B4. Bài 18/0, đột biến 11/11.
+- Nghi ngờ 2, 3 → Phát hiện (dưới), không sửa: chỉ đụng dữ liệu không có trên production hôm nay.
+
+## Phát hiện (bổ sung sau soát vòng 1–2)
+- `GET /toi/truoc-khi-xoa`: `voucher_chua_dung` (`layVoucherKhach`) vẫn đọc SONG SONG với `layDiemKhach` (bên hoàn voucher-quà quá hạn) — cùng khuôn đua đã
+  sửa cho `qua_hien_vat_cho_nhan`; trường cũ, ngoài phiếu, chưa đọc `xetVoucherConDung` để biết có đua thật không.
+- `xoaTaiKhoan.js` câu xoá máy trên bản chép không kiểm cột (`cotCua`) — hôm nay mọi bản chép tb_thiet_bi (nếu có) đều có `khach_id` (047 NOT NULL).
+- Khách có SĐT không hợp lệ (file cũ chỉnh tay): `anDanh` return sớm → phiếu không đổi sang K → `boGiaTri` không huỷ, nhưng xem trước vẫn đếm (số báo ≠
+  số huỷ). Máy vẫn bị xoá (DELETE theo id, nằm ở xoaTaiKhoan — chưa có ca khoá vị trí này).

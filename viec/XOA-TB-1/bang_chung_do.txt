@@ -62,3 +62,15 @@ node cong_cu/thu_XOATB1.js (HEAD 80b6d32) → XOA-TB-1: 17 đạt · 0 hỏng ·
 SỐ CA cong_cu/thu_XOATB1.js: 17
 
 python3 viec/XOA-TB-1/dot_bien.py → ĐỐI CHỨNG xanh 17/0 · thêm VS-DEM-KHACH-KHAC BẮT (✗ Q2, đếm 3) · ĐỘT BIẾN XOA-TB-1: 10/10 bị bắt
+
+════════ Vòng sửa 2 (soát lần 2, nghi ngờ 1): thêm ca B4 — bài commit 8e225ff1 ════════
+node cong_cu/thu_XOATB1.js --may-chu <bản gốc 4e47147 server/ trong nháp> → ĐỎ
+  ✗ B1b · ✗ B3a · ✗ B2d · ✗ Q1 · ✗ Q2 · ✗ Q3 · ✗ Q5 (như trên)
+  ✗ B4 câu xoá máy ném lỗi → xoaTaiKhoan ném, khách GIỮ SĐT (chưa ẩn danh), không dòng nhật ký xoá, máy (bảng thật + bản chép) còn nguyên  — {"nem":false,"phone":"XOA-6","nk":1}
+XOA-TB-1: 10 đạt · 8 hỏng · tổng 18 ca
+node cong_cu/thu_XOATB1.js (HEAD 8e225ff1) → XOA-TB-1: 18 đạt · 0 hỏng · tổng 18 ca
+
+SỐ CA cong_cu/thu_XOATB1.js: 18
+
+python3 viec/XOA-TB-1/dot_bien.py → ĐỐI CHỨNG xanh 18/0 · thêm VS-XOA-MAY-SAU-COMMIT BẮT (✗ B4) · ĐỘT BIẾN XOA-TB-1: 11/11 bị bắt
+npm test (sau `git fetch --unshallow` — lần chạy đầu trên kho nông: 3–4 bài đọc lịch sử git cũ báo "bad revision"/"không đo được"): PASS 214 · FAIL 0 · CẢNH BÁO 1

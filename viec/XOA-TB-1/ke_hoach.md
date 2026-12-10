@@ -46,6 +46,7 @@ Không đăng ký vào `npm test` (thu_XOATK1 / thu_THONGBAO1 cũng không) — 
 | K1 xoá mọi máy của khách, máy khách khác còn | B1: A có 2 máy (apns + webpush), C có 1 máy → xoá A 200 → A 0 dòng, C còn đúng 1 (so bằng dòng) |
 | K1 chặn → rollback → máy còn | B2a: có phiên thanh toán 'cho' → 409 CON_DON_DANG_LAM, 2 máy còn nguyên · B2b: chủ ví gia đình → 409 TK_GIA_DINH, máy còn · B2d: hết việc → 200, máy hết |
 | K1 xoá trong CÙNG giao dịch, sau câu chặn | B2c (CON_DON_DANG_LAM) + B2e (TK_GIA_DINH): gọi THẲNG xoaTaiKhoan (bỏ qua kiểm trước của route) → `{ loi }`, máy còn. Đột biến xoá NGOÀI giao dịch, trước câu chặn phải bắt (xoá trước chặn TRONG giao dịch là đột biến tương đương — rollback trả lại) |
+| K1 câu xoá máy ném lỗi → CẢ lần xoá rollback (vòng sửa 2) | B4: trigger chặn DELETE tb_thiet_bi → xoaTaiKhoan ném, khách giữ SĐT, không nhật ký, máy còn |
 | K1 bản `_sao_luu_<NNN>_tb_thiet_bi` | B3: bản chép có máy của A + của C → sau xoá A: bản chép 0 dòng A, dòng C còn |
 | K1 tb_thiet_bi không khôi phục bằng file | đã có: `thu_THONGBAO1.js` T30 (`:654-665`) — không lặp |
 | K2 trường mới + so bằng số huỷ | Q1: khách 0 phiếu → `qua_hien_vat_cho_nhan` = 0 (số nguyên) · Q2: 2 phiếu chưa nhận + 1 đã nhận + 1 đã hoàn + 1 voucher-quà + 1 phiếu quá hạn chưa hoàn → trường = 2 (phiếu quá hạn được hoàn khi đọc điểm của chính màn này) · Q3: xoá → số phiếu 'huy' của K = trường (so bằng), nhật ký so_voucher khớp · Q4: trường cũ còn đủ · Q5 (vòng sửa 1): phiếu chờ nhận của khách KHÁC không đếm, không huỷ |
@@ -54,6 +55,7 @@ Không đăng ký vào `npm test` (thu_XOATK1 / thu_THONGBAO1 cũng không) — 
 
 ## 3. Đột biến (viec/XOA-TB-1/dot_bien.py — danh sách THẬT, khớp file; sửa sau soát kế hoạch + soát lần 1)
 BV-XOA-MAY (bỏ DELETE) · VS-XOA-MAY-TAT-CA (bỏ `WHERE khach_id`) · VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN (DELETE qua kết nối chung, trước `beginTransaction`) ·
+VS-XOA-MAY-SAU-COMMIT (DELETE qua kết nối chung sau `tx.commit()` — vòng sửa 2) ·
 BV-BAN-CHEP-MAY (bỏ bản chép) · BV-TRUONG-MOI (bỏ trường) · VS-DEM-BO-HOAN (đếm bỏ `hoan_luc IS NULL`) · VS-DEM-KHACH-KHAC (đếm mọi khách) ·
 VS-DEM-BO-LOAI (đếm bỏ `loai`) · VS-DEM-TRUOC-HOAN (tinhTrang trước soDuVi / layDiemKhach) · VS-HUY-KHAC-VI-TU (câu huỷ bỏ điều kiện — số huỷ ≠ số đếm).
 
