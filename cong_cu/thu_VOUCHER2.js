@@ -1469,6 +1469,12 @@ async function main() {
       { loai: 'fixed', gia_tri: 40000, tran: 0, ship: false, dong: [1] }] }).giam_voucher;
     k('V3-5e cả đơn 50.000 + theo món X 40.000 + theo món Y 40.000 trên X 40.000 + Y 40.000 → 50.000 + 30.000 + 0 (tính tay: cả đơn không trừ phần riêng của món)',
       JSON.stringify(s4) === '[50000,30000,0]', JSON.stringify(s4));
+    // Nhánh HOÀ của thứ tự trừ: M0 và M1 cùng có MỘT voucher theo món đứng sau (B cho M0, C cho M1) → xếp theo danh sách voucher phủ, không theo vị trí trong giỏ.
+    const hoa = [['M0 trước', [D(50000), D(33333)], 0, 1], ['M1 trước', [D(33333), D(50000)], 1, 0]].map(([ten, dong, i0, i1]) => [ten, f({ dong, ma: null, dungChung: true,
+      vouchers: [{ loai: 'fixed', gia_tri: 40000, tran: 0, ship: false, dong: [0, 1] }, { loai: 'fixed', gia_tri: 30000, tran: 0, ship: false, dong: [i0] },
+        { loai: 'fixed', gia_tri: 30000, tran: 0, ship: false, dong: [i1] }] }).giam_voucher]);
+    k('V3-5f hoà (M0 có B đứng sau, M1 có C đứng sau) → MỌI thứ tự giỏ: A trừ M0 trước (B đứng trước C) → A 40.000 + B 10.000 + C 30.000 (tính tay)',
+      hoa.every(([, g]) => JSON.stringify(g) === '[40000,10000,30000]'), JSON.stringify(hoa));
     await datCaiDat('voucher_toi_da', 3);
     const a = await khach();
     const kq = [];
@@ -1513,6 +1519,30 @@ async function main() {
     const r4 = await ban({ customer_phone: a.sdt, items: [mon(2), mon(2, 1, { note: 'b' })], vouchers: u }, 10000);
     k('V3-6f K5: ba voucher cả đơn trên đơn 40.000 (10.000 × 3, còn tiền) → 200, tổng 10.000, cả ba used', r4.status === 200 && (await tongDon(r4)) === 10000
       && (await Promise.all(u.map(grant))).every((g) => g.status === 'used'), moTa(r4));
+    // V3-6h: món của voucher theo món CÒN tiền, chỉ phần chung của đơn đã giảm hết → câu "Không giảm được (0đ)", KHÔNG phải "không còn món" (tính tay: đơn 50.000 + 33.333;
+    // W cả đơn 50.000 → còn 33.333; X 40.000 cho M1 → 33.333, đơn còn 0; Y 10.000 cho M0 — M0 vẫn còn nguyên 50.000 → Y 0đ).
+    const W = await phat(a.sdt, 'tien', 50000), X = await phat(a.sdt, 'tien', 40000, { ap_dung: 'mon', ids: JSON.stringify([sp[1].id]) });
+    const Y = await phat(a.sdt, 'tien', 10000, { ap_dung: 'mon', ids: JSON.stringify([sp[0].id]) });
+    const h = await tinhThu({ customer_phone: a.sdt, items: [mon(0), mon(1)], vouchers: [W, X, Y] });
+    k('V3-6h món còn tiền, đơn đã giảm hết → voucher_loi đúng Y, VOUCHER_KHONG_GIAM "Không giảm được trên đơn này (0đ)" (không phải VOUCHER_HET_MON); tổng 0',
+      h.status === 200 && h.total === 0 && h.voucher_loi?.length === 1 && h.voucher_loi[0].ma === Y && h.voucher_loi[0].code === 'VOUCHER_KHONG_GIAM'
+      && h.voucher_loi[0].ly_do === 'Không giảm được trên đơn này (0đ)', JSON.stringify(h).slice(0, 300));
+    // V3-6e: mã Ahamove "cho khách" trừ phí giao TRƯỚC → ở lần tính lại voucher ship thứ hai thành 0đ (tính tay: phí 25.000 − mã 8.000 = 17.000; S1 17.000, S2 0).
+    for (const [kk, vv] of Object.entries({ giao_ma_bat: '1', giao_ma_nguong: '0', giao_ma_che_do: 'cho_khach' })) await datCaiDat(kk, vv);
+    const maA = 'AHV3' + ngauNhien();
+    await db.run("INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, tran, luot_tong, han, tao_luc) VALUES (?, 'nhieu_luot', 'dong', 8000, NULL, 5, NULL, ?)", [maA, getNow()]);
+    const idA = (await mot('SELECT id FROM pos_ma_ahamove WHERE ma = ?', [maA]))?.id;
+    const bpAha = async () => { const bp = await baoPhi(25000); await db.run('UPDATE pos_giao_bao_phi SET ma_aha_id = ?, giam_aha = 8000 WHERE ma = ?', [idA, bp.ma_bao_phi]); return bp; };
+    const sa = [await phat(a.sdt, 'ship_tien', 17000), await phat(a.sdt, 'ship_tien', 5000)];
+    tr = await soDon();
+    const r5 = await ban({ customer_phone: a.sdt, items: [mon(0)], vouchers: sa, giao: await bpAha() }, 50000);
+    k('V3-6e mã Ahamove cho khách làm voucher ship thứ hai còn 0đ → 400 VOUCHER_KHONG_GIAM đúng voucher đó; không đơn; cả hai còn nguyên',
+      r5.status === 400 && r5.code === 'VOUCHER_KHONG_GIAM' && r5.ma === sa[1] && (await soDon()) === tr
+      && (await Promise.all(sa.map(grant))).every((g) => g.status === 'available'), moTa(r5));
+    const r6 = await ban({ customer_phone: a.sdt, items: [mon(0)], vouchers: [sa[0]], giao: await bpAha() }, 50000);
+    k('V3-6e K5: chỉ voucher ship 17.000 + mã Ahamove → 200, tổng 50.000 (phí 25.000 − 8.000 − 17.000 = 0), voucher used', r6.status === 200 && (await tongDon(r6)) === 50000
+      && (await grant(sa[0])).status === 'used', moTa(r6));
+    await datCaiDat('giao_ma_bat', '0');
     // Chốt phiên (khách có thể đã trả tiền): voucher thành 0đ lúc chốt → bỏ ra, đơn vẫn ghi, voucher còn nguyên.
     const b = await khach();
     const P = await phat(b.sdt, 'tien', 10000), Q = await phat(b.sdt, 'tien', 10000);
@@ -1606,6 +1636,31 @@ async function main() {
       && m.chu(m.cay()).includes('1/4 voucher'), m.chu(m.cay()).slice(0, 300));
     doiToiDa('mac_dinh', 3);
     await datCaiDat('voucher_toi_da', 3);
+  });
+  await chay('V3-X6', async () => {   // K5 + CLAUDE.md §5.3: GET /settings hỏng (mạng, Render ↔ Turso) → quầy KHÔNG chặn voucher; máy chủ vẫn là chốt N
+    const c = await khach();
+    const vt = await phat(c.sdt, 'tien', 10000);
+    const f0 = globalThis.fetch;
+    globalThis.fetch = (u, o) => (/\/api\/pos\/settings(\?|$)/.test(String(u)) ? Promise.reject(new Error('socket hang up')) : f0(u, o));
+    try {
+      const BH = await man.nap(path.join(MAY_CHU, '..', 'client', 'src'), ['pages', 'BanHang', 'BanHangMoi.jsx'], theCua.chu);
+      const m = man.dung(BH, { kieu: 'tudong', onDoiKieu() {} }, ['BanHangMoi', 'ChipVoucher']);
+      const nut = (dk) => m.tim((n) => n.type === 'button' && dk(n));
+      const conTen = (ten) => m.tim((n) => typeof n.type === 'function' && n.type.name === ten)[0];
+      const chip = () => nut((n) => /bh-chip-voucher/.test(n.props.className || '') && m.chu(n).includes('Giảm 10.000đ'))[0];
+      await m.doi(() => nut((n) => n.props.className === 'bh-mon' && m.chu(n).includes(sp[0].name)).length > 0);
+      nut((n) => n.props.className === 'bh-mon' && m.chu(n).includes(sp[0].name))[0]?.props.onClick();
+      await m.doi(() => !!conTen('KhungChonMon'));
+      conTen('KhungChonMon')?.props.onLuu({ note: '', quantity: 1 });
+      await m.doi(() => !!conTen('ThanhKhach'));
+      conTen('ThanhKhach')?.props.onChon({ phone: c.sdt, name: 'Khách ' + c.sdt, balance: 0 });
+      await m.doi(() => !!chip() && !!m.tim((n) => n.props?.className === 'bh-ghi-chu-ngu').length, 6000);
+      k('V3-X6 tải Cài đặt hỏng → chip voucher dùng được KHÔNG mờ (quầy không tự chặn khi chưa biết N)', chip()?.props.disabled === false, `${chip()?.props.disabled} · ${m.chu(m.cay()).slice(0, 160)}`);
+      chip()?.props.onClick();
+      await m.doi(() => m.chu(m.cay()).includes(`Voucher ${vt}`), 6000);
+      k('V3-X6 bấm chip → chọn, máy chủ tính "Voucher <MÃ> −10.000đ"', /bh-chon/.test(chip()?.props.className || '') && m.chu(m.cay()).includes(`Voucher ${vt}−10.000đ`),
+        m.chu(m.cay()).slice(0, 300));
+    } finally { globalThis.fetch = f0; }
   });
 
   // ═════════════════════════════════════════════════════════════════════════
