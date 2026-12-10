@@ -172,3 +172,14 @@ SỐ CA thu_DTLUI1.js: 50
 G5k đỏ với BV-TRAN-NGAY (đột biến = gỡ trần lúc lập danh sách); cây gốc: mục G5 ném lỗi (no such table) như trên.
 HEAD: 174 đạt · 0 hỏng
 SỐ CA thu_THONGBAOKM1.js: 174
+
+══ Vòng sửa cuối (sau soát lần 3, 10.12) — thêm G17m (Sửa đổi LOẠI hạn) + U10 (kế hoạch T10: bề rộng ≤ 390 px) ══
+Cây gốc (bản bài mới, commit eb3e7829 chép vào cây gốc): node cong_cu/thu_THONGBAOKM1.js → 4 đạt · 51 hỏng
+  ✗ G17 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui   (G17m nằm trong khối G17 — gốc chưa có bảng thông báo)
+  ✓ U10 trên gốc: gốc CHƯA có ba tệp màn → không có gì để soi; bằng chứng đỏ của U10 là đột biến VS-UI-RONG-CUNG (ô SĐT gửi thử 150 → 420 px):
+  ✗ U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)  — SoanTin.jsx: width: 420
+Đột biến của người soát lần 3 (code hiện tại + đột biến, bài mới):
+  BV-SUA-HAN-TU-DAT (bỏ han_tu_dat khỏi UPDATE suaTin) → ✗ G17m
+  VS-SUA-HAN-TU-DAT-0 (suaTin luôn ghi 0)            → ✗ G17m
+HEAD (eb3e7829): 176 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 176

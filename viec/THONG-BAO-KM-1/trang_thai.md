@@ -333,6 +333,121 @@ Nghi ngờ của soát lần 2 — xử lý: U9 chỉ dò chuỗi → phép th�
 dừng, sửa chỉ giữ người sửa cuối, hai biểu thức trần → ghi Phát hiện. Gợi ý gọn "kiemMo một lần trước vòng for" — giữ cờ `dau`: kiểm trước vòng thì phải gọi
 thêm đồng hồ (ca G6c dùng đồng hồ đếm lượt), không gọn hơn.
 
+## Soát độc lập lần 3 (`/ra-soat`, agent độc lập — nguyên văn; soát tới HEAD 73dbb900)
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không lỗi nào đụng tiền, điểm, ví hay bảo mật, không lỗi nào ngoài Phạm vi, không chặn oan luồng hợp lệ nào. Theo LUAT §6.5, máy làm luôn vòng sửa 4.)
+
+Nói ngắn: cả 5 lỗi của lần soát 2 đã vá đúng, và mỗi chỗ vá có ca thử đỏ trên bản chưa vá. Bài chạy lại ở HEAD 73dbb900 được 174 đạt · 0 hỏng. Còn một lỗ kiểm thật: máy chủ ghi cột `han_tu_dat` lúc **Sửa** mà không ca nào canh. Mình tự dựng 2 đột biến cho chỗ này, cả 2 đều SỐNG. Ngoài ra có vài chú thích sai hoặc thiếu, và 2 mục nghiệm thu cũ (B7, B9) vẫn chưa có bằng chứng.
+
+Lệnh đã chạy (chỉ đọc, kho sạch: `git status --short` rỗng):
+- `node cong_cu/thu_THONGBAOKM1.js` → 174/0
+- `thu_HOPDONG_KH.js` 197/0 · `thu_GONMENU1.js` 79/0 · `thu_GONMENU2.js` 63/0 · `thu_DTLUI1.js` 50/0 · `thu_GIAODIEN2.js` 113/0
+- Build client ra thư mục nháp bằng `node node_modules/vite/bin/vite.js build --outDir …/soat3/dist`: `index.html` và `index-D1RPXaRb.js` TRÙNG từng byte với `client/dist`
+- Đọc một bản sao của `data/pos_thu.db`: có dòng `077_tin_sua_han` (19:00:50), bảng `tb_km_tin` đã có `so_sua` và `han_tu_dat`
+- Đột biến tự dựng trên bản sao ở `/tmp/claude-0/s/250596729288/scratchpad/soat3/m1`, script `/tmp/claude-0/s/250596729288/scratchpad/soat3/dot.py`, bài chạy với `--may-chu` / `--src`
+
+LỖI TÌM ĐƯỢC:
+1. **[NHẸ · K3]** server/thong_bao/duLieu.js:96-98 — suaTin ghi `han_tu_dat` mà không ca hay đột biến nào canh.
+   - Hai đột biến mình dựng đều SỐNG (174 đạt · 0 hỏng):
+     - (a) bỏ `han_tu_dat = ?` cùng tham số `k.hanTuDat` khỏi câu UPDATE của suaTin;
+     - (b) suaTin luôn ghi `0`.
+   - Đối chứng: đột biến "bỏ try gửi nốt" trên cùng bản sao bị G6m bắt (173 · 1), vậy bản sao đúng là bản đang chạy.
+   - G17k chỉ thử tin tạo với hạn mặc định rồi Sửa, giữ mặc định. G17l chỉ thử tin tạo với hạn tự đặt rồi Sửa, giữ tự đặt. Không ca nào đổi LOẠI hạn trong lúc Sửa rồi Sửa lần hai.
+   - Nếu lùi về lỗi: tin hạn tự đặt, sau một lần Sửa bị coi là hạn mặc định. Lần Sửa sau ô hạn trống, máy chủ thay bằng hạn mặc định (với `mo=menu` là MẤT hạn), nên tin vẫn gửi sau khi ưu đãi đã hết (trái Q3).
+   - Cách sửa: thêm ca G17m. Tạo tin hạn mặc định → Sửa đặt hạn tay → dsTin trả `han_tu_dat=1` → Sửa lần hai bằng `thanTin(tuTin(t,true))` vẫn giữ hạn. Chiều ngược: tạo hạn tự đặt → Sửa xoá hạn → `han_tu_dat=0`. Thêm hai đột biến (a) và (b) vào `dot_bien.py`.
+2. **[NHẸ · K4 + K1]** Lời "MỘT vị từ món trên App" chưa đúng hết.
+   - server/routes/kh/index.js:78 ghi "MỘT vị từ".
+   - Nhưng server/utils/donApp.js:213 (đơn App) vẫn chép cùng luật dưới dạng phủ định: `!p.sellable || (p.la_topping && !(p.gia_ban_rieng > 0))`.
+   - server/utils/manKhach.js:123 cũng chép lại (dùng cho màn khách ở quầy).
+   - Hai file đó ngoài Phạm vi. Cần ghi Phát hiện (mục Phát hiện hiện chỉ nhắc products.js) và sửa chú thích dòng 78.
+3. **[NHẸ · K1]** Chú thích sai hoặc thiếu:
+   - duLieu.js:49 ghi kiemTin trả `{ nd, hen, hetHan }`, thực tế trả thêm `hanTuDat` (dòng 72).
+   - routes/kh/index.js:74-77: khối JSDoc TOPPING-1 của menuKhach nay treo trước hienTrenApp, hai khối /** */ liền nhau.
+   - nhomKhach.js:66-67 vẫn chỉ ghi "không bao giờ đẩy quá trần". Chưa nói rủi ro ngược chiều (hai tin đua thì cả hai dòng thành `hop`) mà lỗi 5 lần soát 2 nêu; vòng sửa 2 chỉ sửa mục Phát hiện.
+4. **[NHẸ · quy trình, LUAT §6.3–6.4]** Hai mục lần 2 đã nêu mà vòng sửa 2 không xử lý, cũng không ghi lý do:
+   - B7: kế hoạch hứa ca T10 "CSS không bề rộng cố định > 390 px" (ke_hoach.md:349, :311), nhưng bài không có ca T10 (grep `k('T` chỉ ra T1–T6, T11, T13). Thao tác thử tay bước 2 cũng chưa ghi trong trang_thai.md.
+   - B9: kết quả `npm test`, `--day-du`, `cong.js chay`, `/soat-bao-mat` sau vòng 2 chưa ghi.
+5. **[NHẸ · Đơn giản / sai chỗ, LUAT §3]**
+   - `hienTrenApp` nằm trong file route. server/thong_bao/mo.js:16 lại `require('../routes/kh')`, tức mục nghiệp vụ nạp ngược vào file route 570 dòng. Quy tắc dùng ở ≥ 2 chỗ nên ở `utils/`, hoặc đặt cạnh `menuApp` trong products.js. Gom vào đó thì donApp, manKhach và products.js dùng chung được.
+   - kiemTin gọi kiemMo hai lần (duLieu.js:32 và :65). Tin `mon:` vì vậy tính `menuApp()` (cả tồn kho) hai lần mỗi lần tạo hoặc sửa tin.
+
+NGHI NGỜ:
+- gui.js:92-93: khi nhịp dời tin vì giờ yên lặng, hạn mặc định không tính lại; còn kiemTin (duLieu.js:60, 65) thì tính hạn SAU khi dời. Cách nhịp làm khớp câu 3 của chủ quán (Giờ vàng đã hết thì lỡ giờ), nên mình không xếp vào lỗi. Hai đường lệch nhau thì nên có một câu ghi rõ.
+- mo.js:29: Giờ vàng đang tắt thì `ketThucGioVang` trả null. Sửa một tin `gio_vang` có hạn mặc định đúng lúc đó → hạn biến mất im lặng, tin gửi không còn hạn.
+- Tấm Sửa để ô hạn trống khi hạn là mặc định (SoanTin.jsx:151-152), không có dòng nhắc nào, trong khi danh sách Sắp gửi vẫn hiện "hết hạn …" (index.jsx:71). Chủ quán có thể tưởng hạn đã bị xoá.
+- thu_THONGBAOKM1.js:197 bật `ban_khong_kiem_kho` cho CẢ bài, nên nhánh `chua_cong_thuc` của `sellable` (products.js:65) không còn đi qua trong bài này (đó là phần của menuApp).
+- G19 chỉ thử kho thiếu CẢ hai cột. Kho đã có `so_sua` mà thiếu `han_tu_dat` (đã chạy 076 bản 9247f1be) không có ca; themCot (chay.js:27) bỏ qua cột đã có, theo cách chung.
+- Cửa `PUT /tin/:id` không có khoá chống ghi đè khi hai quản lý cùng Sửa một tin (người lưu sau thắng) — ngoài lỗi vòng này.
+
+NGHIỆM THU: 20/22 mục của bước 1–2 có bằng chứng · thiếu: B7 (không có ca T10 390 px như kế hoạch hứa, không ghi thử tay), B9 (chưa ghi npm test / --day-du / cong.js / soat-bao-mat sau vòng 2). Không tính B10 gốc (chủ quán thử tay), B10 Giờ vàng (bước 3), B11 (chờ ghép main), Q4 (bước 4), Q11.
+- B1 có: T1, T2, G1.
+- B2 có: G2a–g, T3.
+- B3 có: G3a–k, thêm G3f mới.
+- B4 có: G4a–c, G4g, G4h, G13.
+- B5 có: G5a–d, f–k, G1′, G18c, G18e.
+- B6 có: G6a–m, G18a, G19′.
+- B8 quyền có: G10a–f, T6, U1, U2.
+- B8 bổ sung có: G13a–e.
+- B9 bổ sung có: G14a–h, T13.
+- B12 có: G12a–g, G8i, G8l.
+- Q1 có: G9a–f, U5.
+- Q2 có: G16a–c, G16a′, G5g, U8.
+- Q3 có: G6b, G6b′, G5f, G6c‴.
+- Q5 có: G6i, G18a, G9f, G17j.
+- Q6 có: G5h.
+- Q7 có: qua B12.
+- Q8 có: G8l.
+- Q9 có: G11a–d, G13e.
+- Q10 có: G15a–c.
+- Q12 có: G17a–l, U3d, U4 — nhưng còn lỗ kiểm ở lỗi 1.
+- Tên ca đều tra thấy bằng grep `k('G…` trong bài.
+- K3: các ca mới G3f, G5k, G6m, G17k, G17l, G19, G19′, U3d có dòng đỏ trên bản chưa vá trong bang_chung_do.txt (164 · 9). Các ca này không phụ thuộc giờ thật: dùng `tao` với giờ cố định L('09:00'), `gioCo`, năm 2099 và `tbkm_bo_gio_yen=1`.
+- K5: các luồng hợp lệ đều không bị chặn oan:
+  - Sửa tin hạn mặc định (G17k) và hạn tự đặt (G17l); Gửi lại bỏ hạn (U3d).
+  - Topping có giá bán riêng → 200 (G3f).
+  - Món khi bật "Bán không kiểm kho": `tonMenu` cho `chua_cong_thuc:false` (kho/banHang.js:146-147).
+  - Kho mới chạy 076+077 (bài dựng kho từ đầu); kho chạy 076 cũ (G19, và kho thật `data/pos_thu.db`).
+- Đường tiền (P3/P4): không file tiền nào bị đụng. Mọi file đổi trên nhánh đều nằm trong Phạm vi. Ở routes/kh/index.js, /menu chỉ tách vị từ ra hàm riêng, kết quả trả không đổi (thu_HOPDONG_KH 197/0).
+- P1: build nháp trùng từng byte với `client/dist`.
+- 076 đúng là bản đầu: `git diff 959e9b13 6c932228` chỉ khác chú thích, `git diff 6c932228 HEAD` rỗng.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test`, `--day-du`, `cong.js chay`, `dot_bien.py` (bị cấm, phiên chính đang chạy).
+- Không kiểm giao diện thật ở 390 px trên điện thoại.
+- Không biết kho Replit hay Turso đã chạy 076 chưa; chỉ thấy kho thử trên máy này đã chạy cả 077.
+- Không thử hai nhịp đua thật trên Turso.
+- Đột biến (a) và (b) chỉ chạy một lần mỗi cái (bài tất định).
+
+BÀI HỌC:
+- **KHOÁ (bài thử):**
+  - Cột "loại" đi kèm một giá trị (`han_tu_dat` đi với `het_han`) phải có ca đổi LOẠI qua đường Sửa rồi đọc lại bằng đường Sửa thứ hai. Đột biến cho từng câu ghi cột đó: INSERT, UPDATE, SELECT; vòng này mới phủ INSERT và SELECT.
+  - Mọi ca kế hoạch hứa (T10) phải có trong bài, hoặc ghi rõ lý do bỏ. Nên có phép đối chiếu mã ca trong bảng nghiệm thu của ke_hoach.md với mã `k('…` trong bài.
+- **KHOÁ (người gác / cổng):** từ 1af8df42 tới 546de998, ba bài GONMENU1, GONMENU2, DTLUI1 đỏ qua nhiều commit (bước 2 thêm nút) mà soát lần 2 không bắt. Máy mây không có hook nên cần chặn push khi `npm test` đỏ (K6).
+- **NGUYÊN TẮC (K4):** gom "một vị từ" thì grep dạng PHỦ ĐỊNH của nó nữa (`!p.sellable || (p.la_topping && !(…))`), không chỉ dạng khẳng định. Chỗ chép ngoài Phạm vi phải vào Phát hiện ngay trong vòng sửa đó.
+- **NGUYÊN TẮC (K1):** lời soát đã nêu mà vòng sửa quyết không làm (B7/T10, chú thích nhomKhach.js) phải có một dòng "không làm vì …" trong bảng vòng sửa, đừng bỏ im lặng.
+
+## Vòng sửa cuối (10.12 — sau soát lần 3, LUAT §6.5: chỉ còn lỗi NHẸ → sửa trong phiếu, KHÔNG gọi agent soát nữa; commit ghi "vòng sửa 4" theo lời soát)
+Bài thử viết trước (commit eb3e7829), chạy trên code ĐANG có với từng đột biến của người soát: (a) bỏ `han_tu_dat` khỏi UPDATE → ✗ G17m; (b) suaTin
+luôn ghi 0 → ✗ G17m. Bài trên code hiện tại 176 đạt · 0 hỏng (G17m, U10 xanh — hành vi máy chủ đã đúng từ vòng 2, chỉ thiếu ca canh).
+
+| Lỗi soát | Chỗ vá | Ca | Đột biến |
+|---|---|---|---|
+| 1 suaTin ghi `han_tu_dat` không ca canh | không đổi code — thêm ca đổi LOẠI hạn qua Sửa rồi Sửa lần hai bằng đúng `tuTin`/`thanTin` của màn | G17m | BV-SUA-HAN-TU-DAT (= đột biến a) · VS-SUA-HAN-TU-DAT-0 (= đột biến b) |
+| 2 "MỘT vị từ" chưa đúng hết | sửa chú thích `routes/kh/index.js` (hai chỗ gọi chung + donApp.js / manKhach.js còn chép, ngoài Phạm vi) + Phát hiện | — (chú thích) | — |
+| 3 chú thích sai / thiếu | `duLieu.js` kiemTin trả `{ nd, hen, hetHan, hanTuDat }`; `routes/kh/index.js` khối TOPPING-1 về lại ngay trên menuKhach, hienTrenApp đứng trước; `nhomKhach.js` daDay ghi rủi ro ngược chiều (giành trước rồi mới kiểm → hai tin cùng giành thì cả hai `hop`, chỉ thiếu không thừa — đọc `gui.js` giành dòng rồi mới gọi daDay) | — (chú thích) | — |
+| 4a B7: ca T10 390 px + thử tay | ca U10 (mã T10 kế hoạch): `ThongBaoKhach/index.jsx`, `SoanTin.jsx`, `CaiDat/ThongBaoKhach.jsx` không có `width` / `minWidth` cố định > 390 (`maxWidth` không tính — không gây tràn ngang); mục "Thử tay" dưới | U10 | VS-UI-RONG-CUNG (ô SĐT gửi thử 150 → 420 px) |
+| 4b B9: kết quả kiểm chưa ghi | ghi ở mục "Kiểm sau vòng sửa cuối" dưới | — | — |
+| 5a hienTrenApp nằm trong file route | KHÔNG làm vì: chỗ đúng (cạnh `menuApp` trong `routes/products.js`, hoặc một file `utils/` mới dùng chung với donApp / manKhach) đều ngoài Phạm vi; `utils/thongBao.js` có trong Phạm vi nhưng là file đẩy thông báo — đặt quy tắc menu vào đó còn khó tìm hơn. Ghi Phát hiện để việc sau gom một lần cả bốn chỗ | — | — |
+| 5b kiemTin gọi kiemMo hai lần | KHÔNG làm vì: lần gọi thứ hai chỉ chạy khi tin HẸN giờ (`hen === luc` thì dùng lại kết quả lần một, duLieu.js:65); tạo / sửa tin là thao tác tay hiếm của quản lý; chưa đo thấy chậm (LUAT §1.3 — không tối ưu sớm). Ghi Phát hiện | — | — |
+
+Nghi ngờ của soát lần 3 — xử lý (đều ghi Phát hiện, không sửa trong vòng cuối vì không phải lỗi soát nêu — LUAT §6.5 "chỉ đúng các lỗi lần soát nêu"):
+gui.js dời tin vì giờ yên lặng không tính lại hạn mặc định (khớp câu 3 chủ quán — ghi rõ); Giờ vàng tắt lúc Sửa → hạn mặc định mất; ô hạn trống không nhắc;
+`ban_khong_kiem_kho` bật cho cả bài; G19 không có kho thiếu riêng `han_tu_dat`; hai quản lý cùng Sửa → người lưu sau thắng.
+
+## Thử tay cho chủ quán (bước 2 — trên điện thoại, LUAT §6.4)
+1. Quản lý › Khuyến mãi › **Thông báo cho khách**: màn không bị tràn ngang, có nút ← về Quản lý.
+2. Soạn một tin "Món mới", **hẹn giờ ngày mai**, bấm Lưu → tin hiện ở "Sắp gửi". Bấm **Sửa**, đổi tiêu đề, Lưu → dòng tin ghi "sửa bởi <tên> lúc <giờ>".
+3. Bấm **Gửi thử** (chỉ chủ quán thấy nút này, ô SĐT điền sẵn số quán) → điện thoại cài App của quán nhận được tin. Xong bấm Huỷ tin hẹn ở bước 2.
+
 ## Câu hỏi
 - **C1 (10.12) — nhờ chat ghép main vào nhánh.** Máy không được ghép (người gác `GIT-LENH` / `GIT-KEO`). Việc cần: ghép main 194b4f39
   (XOA-TB-1 v46 + QUAN-TT-2 v47) vào `viec/THONG-BAO-KM-1` rồi push. Máy push sau MỖI commit nên chat ghép lên trên HEAD đã push; máy kéo về bằng
@@ -370,4 +485,17 @@ thêm đồng hồ (ca G6c dùng đồng hồ đếm lượt), không gọn hơn
   nhịp trước gửi lâu hơn 1 phút) có thể đẩy quá trần MỘT tin cho một khách — `da_day` đếm lúc lập danh sách. Trong MỘT nhịp các tin chạy tuần tự
   (`gui.js` chayNhip). Không đụng tiền; nếu cần chặn hẳn: xếp các nhịp nối đuôi nhau trong `gui.js`.
 - (10.12) `/api/kh/hang`, `/gio-vang`, `/gio-hoat-dong` không token mà không qua `giuLuotMenu` (khác `/menu`, `/chuong-trinh`, `/thong-bao/chung`). Ngoài việc này.
-
+- (10.12, soát lần 3) Quy tắc "món khách thấy trên App" còn CHÉP ở `server/utils/donApp.js:213` (dạng phủ định `!p.sellable || (p.la_topping && !(p.gia_ban_rieng > 0))`,
+  đơn App) và `server/utils/manKhach.js:123` (màn khách ở quầy) — ngoài Phạm vi. Cùng `routes/products.js` (xem trước) và `hienTrenApp` (đang ở
+  `routes/kh/index.js`, `thong_bao/mo.js` nạp ngược vào file route): nên gom MỘT hàm vào `server/utils/` (hoặc cạnh `menuApp`) rồi bốn chỗ cùng gọi.
+- (10.12, soát lần 3) `duLieu.js` kiemTin gọi `kiemMo` hai lần khi tin hẹn giờ (tin `mon:` tính `menuApp()` hai lần) — chưa đo chậm, để đó; gom khi đo thấy cần.
+- (10.12, soát lần 3) Nhịp dời tin vì giờ yên lặng (`gui.js`) KHÔNG tính lại hạn mặc định, còn kiemTin lúc tạo / sửa thì tính theo giờ đã dời — chủ ý: khớp câu 3
+  của chủ quán (Giờ vàng hết thì tin lỡ giờ, không gửi).
+- (10.12, soát lần 3) Sửa một tin `gio_vang` hạn mặc định đúng lúc Giờ vàng đang TẮT → `ketThucGioVang` trả null → tin mất hạn, gửi không hạn. Hiếm (Sửa
+  tin Giờ vàng khi đã tắt Giờ vàng); nên chặn 400 hoặc giữ hạn cũ — cần chủ quán chọn, việc sau.
+- (10.12, soát lần 3) Tấm Sửa để ô hạn TRỐNG khi hạn là mặc định, không có dòng nhắc "để trống = hạn tự tính", trong khi "Sắp gửi" vẫn hiện "hết hạn …".
+  Nên thêm một dòng nhắc nhỏ dưới ô hạn — việc giao diện sau.
+- (10.12, soát lần 3) Bài `thu_THONGBAOKM1.js` bật `ban_khong_kiem_kho` cho cả bài → nhánh `chua_cong_thuc` của menuApp không đi qua trong bài này (bài kho
+  riêng canh); G19 chỉ thử kho thiếu CẢ hai cột 077 (kho thiếu riêng `han_tu_dat` đi cùng đường `themCot` bỏ qua cột đã có).
+- (10.12, soát lần 3) `PUT /pos/thong-bao/tin/:id`: hai quản lý cùng Sửa một tin → người lưu sau thắng (không khoá phiên bản). Không đụng tiền; nếu cần:
+  thêm `so_sua` vào điều kiện UPDATE (cột đã có) và trả 409.
