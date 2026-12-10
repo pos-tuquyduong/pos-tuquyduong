@@ -5,6 +5,7 @@
  *   GET  /dem?gui_cho=    số khách nhóm / sẽ được đẩy / đã đủ trần hôm nay
  *   GET  /tin             Sắp gửi + Đã gửi
  *   POST /tin             tạo tin { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? } — thiếu hen_luc = gửi ngay
+ *   PUT  /tin/:id         sửa tin chưa bắt đầu gửi (thân như POST /tin) — CHỈ quản lý trở lên (chủ quán 10.12 câu 12); ghi sua_boi, sua_luc
  *   POST /tin/:id/huy     huỷ tin chưa bắt đầu gửi
  *   POST /gui-thu         CHỈ chủ quán (chủ quán 10.12 câu 1): { loai, tieu_de, noi_dung, mo, sdt? } — sdt thiếu = SĐT quán
  */
@@ -35,7 +36,8 @@ router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   const cd = await duLieu.docCaiDatKm(csdl);
   res.json({ success: true, gioi_han: H.GIOI_HAN,
     cai_dat: { toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
-    loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl), la_chu_quan: req.user.role === 'owner', sdt_quan: await sdtQuan() });
+    tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
+    la_chu_quan: req.user.role === 'owner', duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan() });
 }));
 
 router.get('/nguoi-nhan', boc('nguoi-nhan', async (req, res) => res.json({ success: true, ...(await duLieu.nguoiNhan(csdl, getNow())) })));
@@ -53,6 +55,15 @@ router.post('/tin', boc('tao', async (req, res) => {
   const kq = await duLieu.taoTin(csdl, req.body, { nguoi: req.user.username }, luc);
   if (kq.loi) return traLoi(res, kq, kq.goi_y ? { goi_y: kq.goi_y } : {});
   if (kq.tin.hen_luc <= luc) gui.chayNhip();   // gửi ngay: không chờ (nhịp tự bắt lỗi)
+  return res.json({ success: true, ...kq });
+}));
+
+router.put('/tin/:id', boc('sua', async (req, res) => {
+  if (!H.VAI_SUA_TIN.includes(req.user.role)) return res.status(403).json({ error: 'Sửa tin hẹn cần quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' });
+  const luc = getNow();
+  const kq = await duLieu.suaTin(csdl, idCua(req), req.body, { nguoi: req.user.username }, luc);
+  if (kq.loi) return traLoi(res, kq, kq.goi_y ? { goi_y: kq.goi_y } : {});
+  if (kq.tin.hen_luc <= luc) gui.chayNhip();   // sửa thành gửi ngay
   return res.json({ success: true, ...kq });
 }));
 

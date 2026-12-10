@@ -35,15 +35,15 @@ DOT_BIEN = [
   ('BV-DOI-HEN', [(DL, '    if (tinh.trongGioYen(hen, cd)) hen = tinh.hetGioYen(hen, cd);\n', '', 1)], r'✗ G5d '),
   ('BV-HEN-QUA-KHU', [(DL, 'hen < tinh.congGiay(luc, -H.HEN_QUA_KHU_GIAY)', "hen < '0'", 1)], r'✗ G6g '),
   ('BV-YEN-TRONG-VONG', [(GUI, '    if (tinh.trongGioYen(bay, cd)) return;', '    if (false) return;', 1)], r'✗ G6c đang gửi'),
-  ('BV-YEN-BAT-DAU', [(GUI, '  if (tinh.trongGioYen(luc, cd)) {\n    return csdl.run("UPDATE tb_km_tin SET hen_luc', '  if (false) {\n    return csdl.run("UPDATE tb_km_tin SET hen_luc', 1)], r'✗ G5f '),
+  ('BV-YEN-BAT-DAU', [(GUI, '  if (tinh.trongGioYen(luc, cd)) {\n    return csdl.run(`UPDATE tb_km_tin SET hen_luc', '  if (false) {\n    return csdl.run(`UPDATE tb_km_tin SET hen_luc', 1)], r'✗ G5f '),
   ('VS-YEN-BIEN', [(TI, 't >= tu || t < den;', 't > tu || t < den;', 1)], r'✗ Tg giờ'),
   ('BV-BO-GIO-YEN', [(TI, '  if (cd.bo_gio_yen) return false;\n', '', 1)], r'✗ G5g(″| bo_gio_yen)'),
   ('VS-TOI-DA-6', [(TI, 'Number(s) <= H.TOI_DA_NGAY.max', 'Number(s) <= H.TOI_DA_NGAY.max + 1', 1)], r'✗ G16b '),
   # ── lỡ giờ / công tắc / chỗ mở lúc tới giờ (câu 3, Q5) ──
   ('BV-LO-GIO-VONG', [(GUI, '    if (t.het_han && t.het_han <= bay) {', '    if (false) {', 1)], r'✗ G6c‴ '),
-  ('BV-LO-GIO-BAT-DAU', [(GUI, "  if (t.het_han && t.het_han <= luc) return loGio(t.id, 'uu_dai_het');\n", '', 1)], r'✗ G6b′ '),
-  ('BV-CONG-TAC-NHIP', [(GUI, "  if (!cd.bat) return loGio(t.id, 'cong_tac_tat');\n", '', 1)], r'✗ G6i '),
-  ('BV-KIEM-MO-NHIP', [(GUI, "  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t.id, 'cho_mo_khong_con');\n", '', 1)], r'✗ G3k '),
+  ('BV-LO-GIO-BAT-DAU', [(GUI, "  if (t.het_han && t.het_han <= luc) return loGio(t, 'uu_dai_het');\n", '', 1)], r'✗ G6b′ '),
+  ('BV-CONG-TAC-NHIP', [(GUI, "  if (!cd.bat) return loGio(t, 'cong_tac_tat');\n", '', 1)], r'✗ G6i '),
+  ('BV-KIEM-MO-NHIP', [(GUI, "  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');\n", '', 1)], r'✗ G3k '),
   # ── chống gửi đôi / làn chết ──
   ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes < 0) continue;", 1)], r'✗ G6l '),
   ('BV-NHIP-CU', [(GUI, 'nhip_luc <= ?", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)]', 'nhip_luc <= ?", [luc]', 1)], r'✗ G6d nhịp_luc mới'),
@@ -79,6 +79,21 @@ DOT_BIEN = [
   ('BV-KHOI-PHUC-BO-QUA', [(BK, "    if (BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", '    if (false) {', 1)], r'✗ G15b '),
   ('VS-KHOI-PHUC-CHAN', [(BK, "  'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1:",
                            "  'tb_thiet_bi', 'tb_da_gui', 'tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y',   // THONG-BAO-1:", 1)], r'✗ G15b '),
+  # ── bước 2: Sửa tin hẹn (chủ quán câu 12) + nhịp không ghi theo bản đã đọc ──
+  ('BV-SUA-VAI', [(DG, '  if (!H.VAI_SUA_TIN.includes(req.user.role)) return res.status(403)', '  if (false) return res.status(403)', 1)], r'✗ G17b '),
+  ('VS-SUA-VAI-NV', [(HS, "VAI_SUA_TIN: ['owner', 'manager'],", "VAI_SUA_TIN: ['owner', 'manager', 'staff'],", 1)], r'✗ G17[bi] '),
+  ('BV-SUA-KIEM', [(DL, "async function suaTin(csdl, id, b, ai, luc) {\n  const k = await kiemTin(csdl, b, luc);\n  if (k.loi) return k;",
+                    "async function suaTin(csdl, id, b, ai, luc) {\n  const k = await kiemTin(csdl, b, luc);\n  if (k.loi && 0) return k;", 1)], r'✗ G17c '),
+  ('BV-SUA-HEN', [(DL, "so_sua = so_sua + 1 WHERE id = ? AND trang_thai = 'hen'`", 'so_sua = so_sua + 1 WHERE id = ?`', 1)], r'✗ G17d '),
+  ('BV-SUA-AI', [(DL, 'k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc, id]', 'k.hetHan, b.gui_cho, k.hen, null, luc, id]', 1)], r'✗ G17a '),
+  ('BV-SO-SUA', [(DL, 'so_sua = so_sua + 1 WHERE', 'so_sua = so_sua WHERE', 1)], r'✗ G17[fgh] '),
+  ('VS-KHONG-CON-HEN-THU', [(DL, "const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne(\"SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'\"",
+                             "const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne(\"SELECT 1 AS c FROM tb_km_tin WHERE id = ?\"", 1)], r'✗ G17e '),
+  ('BV-CAS-GIANH', [(GUI, "bat_dau_luc = ? WHERE ${CON_BAN_DOC} AND hen_luc <= ?`", "bat_dau_luc = ? WHERE id = ? AND trang_thai = 'hen' AND ? >= 0 AND hen_luc <= ?`", 1)], r'✗ G17f '),
+  ('BV-CAS-LO-GIO', [(GUI, "ly_do = ? WHERE ${CON_BAN_DOC}`, [lyDo, t.id, t.so_sua]", "ly_do = ? WHERE id = ? AND trang_thai = 'hen' AND ? >= 0`, [lyDo, t.id, t.so_sua]", 1)], r'✗ G17g '),
+  ('BV-CAS-DOI-GIO', [(GUI, "SET hen_luc = ? WHERE ${CON_BAN_DOC}`", "SET hen_luc = ? WHERE id = ? AND trang_thai = 'hen' AND ? >= 0`", 1)], r'✗ G17h '),
+  ('BV-DUOC-SUA', [(DG, 'duoc_sua: H.VAI_SUA_TIN.includes(req.user.role)', 'duoc_sua: true', 1)], r'✗ G17i '),
+  ('BV-TRAN-NGAY-KT', [(DG, '    tran_ngay: H.TOI_DA_NGAY, ', '    ', 1)], r'✗ G17i '),
 ]
 BAI = 'thu_THONGBAOKM1.js'
 

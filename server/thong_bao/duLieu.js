@@ -45,9 +45,9 @@ async function demNhom(csdl, guiCho, luc) {
   return { so_khach: Number(r.n) || 0, so_day: Number(r.day) || 0, so_du_tran: Number(r.du) || 0 };
 }
 
-/** Tạo tin (soạn tay). b = { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? (thiếu = gửi ngay) }; ai = { nguoi }.
- *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng. */
-async function taoTin(csdl, b, ai, luc) {
+/** Phép kiểm CHUNG của tạo và sửa tin (một quy tắc — một hàm). b = { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? (thiếu = gửi ngay) }.
+ *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng. → { nd, hen, hetHan } | { loi } */
+async function kiemTin(csdl, b, luc) {
   b = b || {};
   const nd = await kiemNoiDung(csdl, b, luc);
   if (nd.loi) return nd;
@@ -67,17 +67,40 @@ async function taoTin(csdl, b, ai, luc) {
     if (!hetHan) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin không hợp lệ');
   }
   if (hetHan && hetHan <= hen) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin phải sau giờ gửi');
-  const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ?)`, [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, hetHan, b.gui_cho, hen, ai.nguoi, luc]);
-  return { tin: { id: Number(r.lastInsertRowid), hen_luc: hen, trang_thai: 'hen' }, canh_bao: tinh.canhBaoChu(`${nd.tieu_de} ${nd.noi_dung}`) };
+  return { nd, hen, hetHan };
 }
 
-/** Huỷ tin CHƯA bắt đầu gửi (điều kiện trong câu ghi). Đã bắt đầu → 409; không có → 404. */
+const raTin = (id, k) => ({ tin: { id, hen_luc: k.hen, trang_thai: 'hen' }, canh_bao: tinh.canhBaoChu(`${k.nd.tieu_de} ${k.nd.noi_dung}`) });
+
+/** Tạo tin (soạn tay); ai = { nguoi }. */
+async function taoTin(csdl, b, ai, luc) {
+  const k = await kiemTin(csdl, b, luc);
+  if (k.loi) return k;
+  const nd = k.nd;
+  const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ?)`, [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc]);
+  return raTin(Number(r.lastInsertRowid), k);
+}
+
+/** Câu ghi lên tin CHƯA bắt đầu gửi không đổi dòng nào: tin đã bắt đầu gửi / xong / huỷ / lỡ giờ → 409; không có (hoặc tin gửi thử) → 404. */
+const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne("SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'", [id]))
+  ? loi(409, 'DA_BAT_DAU_GUI', `Tin đã bắt đầu gửi, đã xong hoặc đã huỷ — không ${viec} được`) : loi(404, 'KHONG_TIM_THAY', 'Không có tin này'));
+
+/** Sửa tin CHƯA bắt đầu gửi (chủ quán câu 12): cùng phép kiểm lúc tạo; điều kiện trạng thái trong câu ghi; so_sua + 1 (nhịp không ghi theo bản cũ). */
+async function suaTin(csdl, id, b, ai, luc) {
+  const k = await kiemTin(csdl, b, luc);
+  if (k.loi) return k;
+  const nd = k.nd;
+  const r = await csdl.run(`UPDATE tb_km_tin SET loai = ?, nhom = ?, tieu_de = ?, noi_dung = ?, mo = ?, het_han = ?, gui_cho = ?, hen_luc = ?,
+    sua_boi = ?, sua_luc = ?, so_sua = so_sua + 1 WHERE id = ? AND trang_thai = 'hen'`,
+  [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc, id]);
+  return r.changes === 1 ? raTin(id, k) : khongConHen(csdl, id, 'sửa');
+}
+
+/** Huỷ tin CHƯA bắt đầu gửi (điều kiện trong câu ghi). */
 async function huyTin(csdl, id, ai, luc) {
   const r = await csdl.run("UPDATE tb_km_tin SET trang_thai = 'huy', huy_boi = ?, huy_luc = ? WHERE id = ? AND trang_thai = 'hen'", [ai.nguoi, luc, id]);
-  if (r.changes === 1) return {};
-  return (await csdl.queryOne("SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'", [id]))
-    ? loi(409, 'DA_BAT_DAU_GUI', 'Tin đã bắt đầu gửi hoặc đã xong — không huỷ được') : loi(404, 'KHONG_TIM_THAY', 'Không có tin này');
+  return r.changes === 1 ? {} : khongConHen(csdl, id, 'huỷ');
 }
 
 /** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). */
@@ -141,4 +164,4 @@ async function ghiCham(csdl, id, nenTang, tu, luc) {
   return true;
 }
 
-module.exports = { docCaiDatKm, dsLoai, kiemNoiDung, demNhom, taoTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };
+module.exports = { docCaiDatKm, dsLoai, kiemNoiDung, demNhom, taoTin, suaTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };

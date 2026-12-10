@@ -44,7 +44,9 @@ async function guiCacMay(t, dsMay, nhanId, luc) {
   return { so_may: dsMay.length, so_ok: ok };
 }
 
-const loGio = (id, lyDo) => csdl.run("UPDATE tb_km_tin SET trang_thai = 'lo_gio', ly_do = ? WHERE id = ? AND trang_thai = 'hen'", [lyDo, id]);
+/** Câu ghi lên tin hẹn t (bản nhịp đã đọc): chỉ khi tin còn hẹn VÀ chưa bị Sửa từ lúc đọc (so_sua) — tin sửa giữa chừng để nhịp sau đọc lại. */
+const CON_BAN_DOC = "id = ? AND trang_thai = 'hen' AND so_sua = ?";
+const loGio = (t, lyDo) => csdl.run(`UPDATE tb_km_tin SET trang_thai = 'lo_gio', ly_do = ? WHERE ${CON_BAN_DOC}`, [lyDo, t.id, t.so_sua]);
 
 /** Vòng gửi của một tin đã giành. gio() = đồng hồ (gọi MỘT lần mỗi khách). */
 async function guiTin(id, gio) {
@@ -72,19 +74,19 @@ async function guiTin(id, gio) {
 
 /** Tin hẹn tới giờ: kiểm, giành + lập danh sách (một giao dịch), gửi. */
 async function batDau(t, cd, luc, gio) {
-  if (!cd.bat) return loGio(t.id, 'cong_tac_tat');
-  if (t.het_han && t.het_han <= luc) return loGio(t.id, 'uu_dai_het');
+  if (!cd.bat) return loGio(t, 'cong_tac_tat');
+  if (t.het_han && t.het_han <= luc) return loGio(t, 'uu_dai_het');
   if (tinh.trongGioYen(luc, cd)) {
-    return csdl.run("UPDATE tb_km_tin SET hen_luc = ? WHERE id = ? AND trang_thai = 'hen'", [tinh.hetGioYen(luc, cd), t.id]);
+    return csdl.run(`UPDATE tb_km_tin SET hen_luc = ? WHERE ${CON_BAN_DOC}`, [tinh.hetGioYen(luc, cd), t.id, t.so_sua]);
   }
-  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t.id, 'cho_mo_khong_con');
+  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');
   const dk = await nhom.dieuKienNhom(csdl, t.gui_cho, luc);
-  if (!dk) return loGio(t.id, 'nhom_khong_con');
+  if (!dk) return loGio(t, 'nhom_khong_con');
   const c = nhom.cauKhach(dk, cd, luc);
   const tx = await csdl.beginTransaction();
   try {
-    const r = await tx.run("UPDATE tb_km_tin SET trang_thai = 'dang_gui', nhip_luc = ?, bat_dau_luc = ? WHERE id = ? AND trang_thai = 'hen' AND hen_luc <= ?",
-      [luc, luc, t.id, luc]);
+    const r = await tx.run(`UPDATE tb_km_tin SET trang_thai = 'dang_gui', nhip_luc = ?, bat_dau_luc = ? WHERE ${CON_BAN_DOC} AND hen_luc <= ?`,
+      [luc, luc, t.id, t.so_sua, luc]);
     if (r.changes !== 1) { await tx.rollback(); return undefined; }
     await tx.run(`INSERT OR IGNORE INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, khach_id, ?, ${nhom.TRANG_THAI_NHAN} FROM (${c.sql})`,
       [t.id, luc, cd.toi_da_ngay, ...c.ts]);
@@ -123,4 +125,4 @@ function batNhip() {
   henNhip = setInterval(() => { chayNhip(); }, H.NHIP_MS);
 }
 
-module.exports = { chayNhip, batNhip, guiTin, thanTin, mayCua, guiCacMay };
+module.exports = { chayNhip, batNhip, batDau, guiTin, thanTin, mayCua, guiCacMay };

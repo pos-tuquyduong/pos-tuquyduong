@@ -20,4 +20,5 @@ module.exports = {
   NEN_TANG: ['ios', 'android', 'web'],
   NEN_TANG_CHUA_BAO: { apns: 'ios', webpush: 'web' },   // máy cũ App chưa báo nen_tang → đoán theo kênh (Web Push = trình duyệt)
   TU_CHAM: ['day', 'hop'],   // chạm từ màn khoá (đẩy) / từ hộp tin
+  VAI_SUA_TIN: ['owner', 'manager'],   // nút Sửa tin hẹn: quản lý trở lên (chủ quán 10.12 câu 12) — cùng quyền bảng gui_thong_bao_khach
 };
