@@ -705,13 +705,31 @@ async function main() {
   muc('[Q10] sao lưu: bảng mới xuất được, KHÔNG khôi phục');
   await ca('G15', async () => {
     const r = await goi('GET', '/pos/backup/export-all', undefined, tkChu);
-    let trang = [];
-    try { trang = XLSX.read(r.tho, { type: 'buffer' }).SheetNames; } catch { /* không phải xlsx */ }
+    let wb = null;
+    try { wb = XLSX.read(r.tho, { type: 'buffer' }); } catch { /* không phải xlsx */ }
     const bk = docTep(path.join(MAY_CHU, 'routes', 'backup.js'));
     const bang = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
-    k('G15a sao lưu có trang cho 6 bảng mới', r.status === 200 && bang.every((b) => new RegExp(`name: '${b}'`).test(bk)) && trang.length > 0, `${moTa(r)} · ${trang.filter((s) => /Thông báo|ưu đãi/i.test(s)).join('|')}`);
-    const kk = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[[\s\S]*?\];/) || [''])[0];
-    k('G15b 6 bảng mới nằm trong BANG_KHONG_KHOI_PHUC', bang.every((b) => kk.includes(`'${b}'`)), bang.filter((b) => !kk.includes(`'${b}'`)).join(','));
+    const nhan = Object.fromEntries([...bk.matchAll(/name: '(tb_km_\w+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]));   // bảng → tên trang
+    const coDong = (b) => !!wb && !!wb.Sheets[nhan[b]] && XLSX.utils.sheet_to_json(wb.Sheets[nhan[b]]).length > 0;
+    k('G15a sao lưu toàn bộ có trang CÓ DÒNG cho cả 6 bảng mới', r.status === 200 && bang.every(coDong), `${moTa(r)} · thiếu: ${bang.filter((b) => !coDong(b)).join(',')}`);
+    // G15b (chủ quán câu 10 "khôi phục không ghi đè"): tệp mang 6 trang đó → xem trước + khôi phục KHÔNG bị chặn cả tệp (200), cả 6 trang BỎ QUA
+    // với mã TIN_KM_KHONG_KHOI_PHUC, bảng không đổi một dòng (tb_km_loai luôn có dòng mẫu — chặn thì mọi tệp toàn bộ hết khôi phục được).
+    const wb2 = XLSX.utils.book_new();
+    for (const s of wb ? wb.SheetNames : []) if (s === '_Metadata' || Object.values(nhan).includes(s)) XLSX.utils.book_append_sheet(wb2, wb.Sheets[s], s);
+    const tep = XLSX.write(wb2, { type: 'buffer', bookType: 'xlsx' });
+    const guiTep = async (duong) => {
+      const f = new FormData(); f.append('file', new Blob([tep]), 'sl.xlsx');
+      const x = await fetch(goc + '/pos/backup/' + duong, { method: 'POST', headers: { Authorization: 'Bearer ' + tkChu }, body: f });
+      let j = {}; try { j = await x.json(); } catch { /* không phải JSON */ }
+      return { status: x.status, j };
+    };
+    const anh = async () => JSON.stringify(await Promise.all(bang.map((b) => db.query(`SELECT * FROM ${b} ORDER BY 1`))));
+    const truoc = await anh();
+    const xt = await guiTep('preview-restore');
+    const boQua = (ds) => bang.every((b) => (ds || []).some((m) => m.table === b && m.status === 'skipped' && m.code === 'TIN_KM_KHONG_KHOI_PHUC'));
+    k('G15b xem trước 200, cả 6 trang bỏ qua (TIN_KM_KHONG_KHOI_PHUC)', xt.status === 200 && boQua(xt.j.preview), `HTTP ${xt.status} ${xt.j.code || ''} ${JSON.stringify((xt.j.preview || []).map((m) => m.table + ':' + (m.code || m.status)))}`);
+    const kp = await guiTep('restore');
+    k('G15c khôi phục 200, 6 bảng tin ưu đãi không đổi một dòng', kp.status === 200 && (await anh()) === truoc, `HTTP ${kp.status} ${kp.j.code || ''} ${kp.j.error || ''}`);
   });
 
   sv.close(); apns.close(); webSv.close();
