@@ -312,3 +312,100 @@ Bài thử mới: gốc 11 đạt · 44 hỏng → HEAD 74 · 0.
 - `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD a08b3a0b, gồm npm test + so băm dist): PASS 216 · FAIL 0 · CẢNH BÁO 1 — cảnh báo cũ
   "route GET có lệnh ghi (1) — packages.js:201" (gốc đã có ở packages.js:196).
 
+## Soát độc lập /ra-soat — lần 3, lần cuối (10.12.2026) — nguyên văn
+
+Mình đã soát lần 3 (lần cuối) nhánh `viec/NHATKY-CAIDAT-1`, so với mốc `ccccf53c^`. Kết luận: KHÔNG ĐẠT, nhưng cả 8 lỗi đều NHẸ. Không lỗi nào đụng tiền, điểm hay ví, không lộ thông tin thật, không ra ngoài Phạm vi, không đụng file Cấm. Theo LUAT_XAY_APP §6.5, bạn làm luôn vòng sửa 4 ngay trong phiếu (đúng các lỗi dưới đây, kèm ca thử và đột biến) rồi ghi "SOÁT LẦN CUỐI: chat soát thay".
+
+Mình đã chạy những gì:
+- Bài thử `cong_cu/thu_NHATKYCAIDAT1.js` trên HEAD: 74 đạt · 0 hỏng. Trên bản gốc: 11 đạt · 44 hỏng (55 ca), đỏ đúng câu ở các ca T0, T1b/d/e/f/h/i/m/n, T2, T4, T5, T7, T8, T9, T13b–d, T14, T15a. T6, T10, T11, T12 sập cả nhóm trên gốc — đó là đỏ hợp lệ vì cửa chưa có.
+- Kiểm neo bằng `kiem_neo.py`: 58 đột biến, 0 neo lệch.
+- Chạy lại 8/58 đột biến của người làm: BV-don-vi-ban, VS-ten-cot-thieu, VS-dong-gon-lo, VS-khoi-phuc-quan-ly, VS-kiem-sau-some, VS-ghi-ngoai-tx, VS-dau-trong-chuoi, BV-bi-mat-zalo. Đối chứng xanh 74/0; bắt được cả 8/8.
+- Tự dựng 5 đột biến (bản sao trong /tmp): 4 SỐNG, 1 BẮT (đối chứng khung). Chi tiết ở lỗi 1–3.
+
+---
+
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. `server/routes/backup.js:396` (cửa khoá sao lưu, `man: 'Sao lưu'`) và `server/routes/kho/duongHaoHut.js:15` (cửa % hao hụt) — sổ ghi sai "màn".
+   - Nguyên nhân: `chupKhoa` (`server/utils/nhatKyCaiDat.js:55`) luôn tự gắn màn theo tên khoá. Sau đó `khac()` (dòng 101, `man: o.man || man`) để màn đó đè lên màn của cửa.
+   - Đã đo bằng `node -e`: khoá `khoa_sao_luu_pos` với `man` 'Sao lưu' ra "Cài đặt chung". `kho_hao_hut_mac_dinh` ra "Kho › Thiết lập", trong khi các dòng khác cùng cửa ghi "Kho › % hao hụt".
+   - Hậu quả: lọc theo màn "Sao lưu" ở màn Nhật ký thiếu dòng. Ca T4e không so `man` nên không bắt được.
+   - K4 + K3 — NHẸ.
+2. `server/utils/nhatKyCaiDat.js:102` — nhánh `_xoa` (xoá một dòng) không có ca nào khoá.
+   - Đột biến TAY-xoa-lo-bi-mat (nhánh `_xoa` dùng `gon` thay `dongGon`) SỐNG 74/74. Nếu nó xảy ra thật, DELETE `/users/:id` sẽ ghi chuỗi băm mật khẩu `$2…` vào sổ.
+   - Đột biến TAY-xoa-mat-cu (`cu: null` khi xoá) cũng SỐNG.
+   - Code hiện tại đúng, nhưng chỗ giấu bí mật khi xoá không có khoá.
+   - K3 — NHẸ (chưa lộ, chỉ thiếu khoá).
+3. `server/utils/nhatKyCaiDat.js:26` — vế `!k.startsWith('tier_')` trong KHOI_PHUC_DUOC.tiers không có đột biến.
+   - TAY-kp-tiers-tier SỐNG.
+   - Hậu quả nếu mất vế này: nút Khôi phục hiện cho dòng `tier_round_*`. Lỗi an toàn (bấm vào sẽ bị từ chối) nhưng gây rối.
+   - K3 — NHẸ.
+4. `client/src/pages/NhatKyCaiDat/dong.js:19` (cùng `server/utils/nhatKyCaiDat.js:93/102`) — dòng "thêm mới" và "xoá" vẫn hiện JSON thô với tên cột máy, ví dụ `{"display_name":…,"role":"staff"}`. Ca T4d còn khoá đúng chuỗi `"role":"staff"`. Lỗi lần 2 ("tên đời thường theo đối tượng") mới sửa cho dòng sửa, chưa phủ dòng `_tao`/`_xoa`.
+   - K4 — NHẸ.
+5. `server/utils/nhatKyCaiDat.js:163` — COT_CHU = {ten, name, tieu_de} thiếu `quyen_loi`, là cột chữ khôi phục được của hạng thẻ.
+   - Hậu quả: một quyền lợi toàn chữ số sẽ bị đổi thành số, khôi phục ra 400.
+   - `tieu_de` thì thừa: cột này thuộc quảng cáo, không phải cửa khôi phục nào.
+   - K4 (cùng khuôn chỗ đã sửa COT_CHU ở vòng 2) — NHẸ.
+6. `server/utils/nhatKyCaiDat.js:62–63` — chú thích ghi "bài thử T7c dò mọi chupDong", nhưng không có ca T7c; ca thật là T15a.
+   - K1 — NHẸ.
+7. `viec/NHATKY-CAIDAT-1/trang_thai.md:135–136` — mục Ngân sách còn số cũ, chưa cập nhật sau vòng 2.
+   - Hồ sơ ghi "+735 / −235", bài mới "~480", sửa "12 bài cũ".
+   - Đo thật bằng `git diff --shortstat`: code +777/−235 (46 file), bài mới 714 dòng, 16 bài cũ bị sửa.
+   - K1 — NHẸ.
+8. Ca kế hoạch đã hứa nhưng bài thử không có, hoặc làm yếu đi:
+   - `ke_hoach.md:234` T15 hứa chạy bước 076 qua chay.js trên kho cũ và chạy lại lần hai. Bài chỉ còn T1h (tĩnh) + T0.
+   - `ke_hoach.md:230` T10 hứa 409 DA_DOI_SAU. Bài nới thành "cái kia không 200".
+   - Khôi phục sao lưu (`server/routes/backup.js:538`) không có ca chạy thật.
+   - K1/K3 — NHẸ.
+
+NGHI NGỜ:
+- Giá bán loạt (`server/routes/products.js:200` trở đi): màn gửi CẢ danh sách giá (NhomGiaBan.jsx:57). Máy chủ chạy SELECT + UPDATE từng món trong một giao dịch BEGIN IMMEDIATE nên giữ khoá ghi suốt khoảng 2N câu trên Turso.
+  - Nếu kéo dài quá 1,55 giây, đơn bán đang chờ sẽ nhận 409 KHO_BAN.
+  - Kế hoạch §7 ghi "Turso: không đổi gì"; mình chưa đo được (Phát hiện 4).
+  - Gợi ý: chỉ ghi những món thật sự đổi giá, dựa trên ảnh chụp trước.
+- `server/routes/kho/mon.js` (chupCongThuc) dùng bí danh `sp.cach_pha AS huong_dan_pha`, nên phép A3e HUONGDANPHA1 không báo.
+  - Nội dung cách pha nay đi tới màn Nhật ký của quản lý. Đây là nội bộ, không ra khách hay bill.
+  - Nhưng đó là kiểu đổi tên để phép kiểm im (K8). Nên ghi rõ trong trang_thai hoặc hỏi chủ quán.
+- Câu hỏi 1–3 trong trang_thai vẫn chờ chủ quán. Riêng 1b ("cửa G bỏ qua khoi_phuc_tu") lệch kế hoạch đã duyệt (§3.3 1b, ca T11) mà chưa được chấp nhận.
+- Logo được chụp bằng `length:updated_at`:
+  - tải lại cùng một ảnh vẫn sinh dòng nhật ký;
+  - hai ảnh khác nhau nhưng cùng độ dài, lưu trong cùng giây thì mất dòng.
+- Khôi phục từng mục cho trường đi đôi (ap_dung ↔ ap_dung_ids, kieu ↔ gia_tri) bị từ chối 400. Không sai dữ liệu, nhưng nút Khôi phục vô dụng ở các dòng đó.
+- `kq.loi` không kèm `huy` vẫn ghi sổ (Phát hiện 5): đột biến TAY-kq-loi-qua SỐNG.
+- Đã kiểm: `khoi_phuc_tu` chỉ được gửi từ `client/src/utils/api.js:740` (yêu cầu do máy chủ dựng) và chỉ được hiện ở `dong.js:20`. `routes/kh` không đụng.
+
+Các mục soát khác:
+- Đường tiền: không chỗ nào tin số quầy gửi. Yêu cầu khôi phục do máy chủ dựng (`nhatKyCaiDat.js:172–200`). Cửa tự kiểm trước/sau trong cùng giao dịch (117–122). Mọi câu ghi `pos_settings` và giá ở 8 cửa khôi phục được đều đi qua `nk.boc`/`nk.ghi`. Không phải giao dịch tiền nên không cần quy tắc đối soát.
+- K5 (chặn nhầm): các luồng hợp lệ không bị chặn — lưu thường không có khoi_phuc_tu ở 8 cửa, quản lý lưu Giờ vàng, Giá bán gửi cả danh sách, đơn vị mới, thứ tự món (T13a–d). Rủi ro còn lại chỉ là khoá ghi dài (nghi ngờ đầu tiên).
+- P1: `client/src` và `client/dist` đổi cùng commit 2441c1c7. `dist/index.html` trỏ `index-BUIX_-3K.js`, có 2 chỗ "nhat-ky-cai-dat". So băm thì dựa vào `--day-du` của người làm.
+- Phạm vi: mọi file đổi đều nằm trong Phạm vi. Không đụng `routes/kh`, `TIEN_DO_POS.json`, `kiem_tra_truoc_khi_giao.js`. Cây sạch.
+
+NGHIỆM THU: 3/5 mục có bằng chứng · mục thiếu:
+- N1 có bằng chứng (T1h, T1i, T2b/c, T3, T4a–f, T5, T6a), nhưng nhánh xoá không có ca (lỗi 2).
+- N2 có bằng chứng (T8a–i, T14), nhưng dòng thêm/xoá còn tên cột máy và màn Sao lưu ghi sai (lỗi 1, 4).
+- N3 đủ (T9, T10, T11a–h, T12 ×8).
+- N4 THIẾU một phần: còn đột biến sống, thiếu ca T15 và ca khôi phục sao lưu. `/soat-bao-mat` và `cong.js chay` là "chờ bước sau".
+- N5 chờ chủ quán thử tay.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `--day-du`, `npm test`, `cong.js chay` (theo dặn).
+- Chỉ chạy lại 8/58 đột biến của người làm.
+- Không đo thời gian giữ khoá ghi trên Turso.
+- Không mở màn Nhật ký trên trình duyệt hay điện thoại.
+- Không chạy lại 16 bài cũ đã sửa.
+
+BÀI HỌC:
+- KHOÁ:
+  - (a) ca DELETE `/users/:id` kiểm dòng `_xoa` không chứa `$2`/password, kèm đột biến riêng cho nhánh `_xoa`;
+  - (b) ca so `man` cho mọi cửa dùng chupKhoa — hoặc đổi quy tắc: màn của cửa thắng, chỉ PUT /settings suy màn theo khoá;
+  - (c) đột biến cho từng vế của KHOI_PHUC_DUOC.
+- NGUYÊN TẮC:
+  - (a) giá trị mặc định do hàm dùng chung tự gắn không được đè tham số người gọi truyền vào, nếu không có ca khoá;
+  - (b) trước khi báo xong, đối chiếu từng ca kế hoạch đã hứa với bài thật, ca nào bị nới hay bỏ thì ghi rõ;
+  - (c) sau mỗi vòng sửa, cập nhật lại mọi con số trong hồ sơ (ngân sách, số bài cũ, tên ca trong chú thích);
+  - (d) không dùng bí danh để né phép kiểm mà không ghi rõ hay hỏi (K8).
+- BỎ / ĐƠN GIẢN:
+  - gom ba kiểu nối nhật ký vào một hàm phụ (Phát hiện 6);
+  - giá loạt chỉ ghi những món thật sự đổi;
+  - bộ đọc JS tự viết trong bài thử T1 khá dài, nên cân nhắc thu gọn.
