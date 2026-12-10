@@ -59,8 +59,10 @@ async function main() {
     && /const hien = coQuyen \|\| cach === 'xin'/.test(ch) && /guiXin\('kim_cuong'/.test(ch) && /Gửi chủ quán duyệt/.test(ch));
   k('T5 GiftCardKhach.jsx: nút Huỷ mã cho chủ quán, người xin được, quản lý mật khẩu; xin qua guiXin(\'huy_gift\'', /useCachLam\('huy_gift'\)/.test(gk)
     && /t\.trang_thai === 'chua_nhap' && \(laChu \|\| cachHuy === 'xin' \|\| cachHuy === 'mat_khau'\) && <button/.test(gk) && /guiXin\('huy_gift'/.test(gk));
-  k('T6 HoiPin.jsx: kiểu mật khẩu (matKhau) — ô chữ, lỗi MAT_KHAU_SAI / QUA_NHIEU_LAN báo dưới ô', /matKhau/.test(hp) && /MAT_KHAU_SAI\|QUA_NHIEU_LAN/.test(hp));
-  k('T7 HopDuyet.jsx: thẻ chờ + dòng "Đã xử lý" của loại khác in_gift vẽ mo_ta', (hd.match(/y\.loai === 'in_gift'/g) || []).length >= 2 && /y\.mo_ta/.test(hd));
+  k('T6 HoiPin.jsx: kiểu mật khẩu (matKhau) — ô chữ, lỗi MAT_KHAU_SAI / QUA_NHIEU_LAN báo dưới ô', /matKhau/.test(hp) && /MAT_KHAU_SAI\|QUA_NHIEU_LAN/.test(hp)
+    && /if \(matKhau \? laLoiMatKhau\(e\) : laLoiPin\(e\)\) \{\s*setLoi\(/.test(hp));
+  k('T7 HopDuyet.jsx: thẻ chờ + dòng "Đã xử lý" của loại khác in_gift vẽ mo_ta', /\{y\.loai === 'in_gift' \? <b>[^\n]*: <b>\{y\.mo_ta\}<\/b>\}/.test(hd)
+    && /\{y\.loai === 'in_gift' \? `gift card [^\n]*: y\.mo_ta\}/.test(hd));
   k('T8 CaiDatViec.jsx: ô "Ai duyệt" khoá theo khoaAiDuyet; ô "để biết" không còn chỉ in_gift', /disabled=\{!laChu \|\| !!l\.khoaAiDuyet\}/.test(cdv)
     && !/ma === 'in_gift' &&/.test(cdv) && /ma !== 'phieu_kho' && !l\.khoaAiDuyet/.test(cdv));
   k('T9 ViecNoi.jsx: kêu theo loại của id mới (cho_loai), dải "để biết" vẽ mo_ta', /t\.cho_loai\?\.\[choMoi\[0\]\]/.test(vn) && /d\.mo_ta/.test(vn)
