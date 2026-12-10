@@ -693,3 +693,9 @@ NGUYÊN TẮC (đề xuất KHUON_LOI.md):
 3. (khung) Phép có hạn giờ phải báo "quá giờ" khác "đỏ" — đề xuất ở Phát hiện, không làm (khung đóng băng).
 
 HEAD ĐÃ KIỂM: 47b9d709
+
+## Chat POS bàn 50 — ghép main 194b4f39 + gộp (10.12 19:10)
+Xung đột ngoài dist giải tay: kiem_tra_truoc_khi_giao.js (giữ cả dòng thu_TRAMHOC2 của main và thu_THONGBAOPOS1). Bước nâng cấp đánh lại 076_thong_bao_nv → 077_thong_bao_nv (main đã có 076_giao_viec; bài N1 nhận 07x). client/dist build lại.
+CHƯA KIỂM tại máy chat: npm test / --day-du (npm ci gốc bị chặn cdn.sheetjs.com) — cổng GitHub là căn cứ.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 2df7c846
