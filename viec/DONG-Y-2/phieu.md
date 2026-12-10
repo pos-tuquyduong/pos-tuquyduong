@@ -50,8 +50,8 @@ có
 - Phạm vi thêm `server/utils/maKhach.js` (câu 1, G1 — chặn ở chỗ nhập mã 6 số khi đăng ký).
 - Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
 
-## CHỜ CHỦ QUÁN CHỌN — MÁY KHÔNG LÀM PHẦN NÀY (chat POS bàn 50 đề xuất 10.12 16:40; chủ quán chưa quyết)
-Máy làm đúng 2 câu đã duyệt ở mục trên (chỉ chặn `POST /don`). Mục dưới là ĐỀ XUẤT của chat, chỉ làm khi phiếu có dòng "Chủ quán duyệt" cho mục này.
+## Chủ quán duyệt 10.12.2026 18:52 (qua chat POS bàn 50) — LÀM phần chặn thêm 4 cửa dưới đây
+Chủ quán chọn (A) "chặn luôn, và khi khách thao tác thì giải thích cần đồng ý với chính sách để tiếp tục". Làm tiếp TRÊN nhánh này (phần /don đã xong).
 
 ### Đề xuất — chặn thêm để khớp Chính sách bản 3 Điều 3
 Chính sách ghi khách chưa đồng ý thì "vẫn xem Menu, nhưng chưa thể đặt món, sử dụng ví và tích điểm bằng tài khoản". Chủ quán giữ câu này → máy làm cho ĐÚNG câu:
@@ -60,3 +60,7 @@ Chính sách ghi khách chưa đồng ý thì "vẫn xem Menu, nhưng chưa th�
   vẫn được. Quầy KHÔNG đổi (mua tại quầy theo Điều 2.2).
 - Hợp đồng: bảng `ma_loi` của 4 cửa thêm `CHUA_DONG_Y` + ghi chú; App xử lý giống `POST /don` (mở màn đồng ý). Ca thử mỗi cửa: chưa đồng ý → 403/400 `CHUA_DONG_Y`
   khi đã bật; công tắc ngày bật = 0 → KHÔNG chặn (K5); đã đồng ý → qua.
+- **Lời giải thích khi khách bấm** (chủ quán 18:52): mọi cửa trả `CHUA_DONG_Y` dùng CÙNG một câu, đổi câu trong `loi.js` thành lời giải thích rõ, vd
+  "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán. Bấm để xem và đồng ý." (máy chốt câu ngắn gọn, không thuật ngữ). Hợp đồng ghi: App nhận `CHUA_DONG_Y`
+  ở BẤT KỲ cửa nào → hiện câu này + mở màn đồng ý; đồng ý xong (`POST /toi/dong-y`) thì làm lại đúng thao tác khách vừa bấm. Chat gửi thư App KH sau khi gộp.
+- Bài thử theo mục trên (mỗi cửa: chặn khi bật + chưa đồng ý · KHÔNG chặn khi ngày bật = 0 · KHÔNG chặn khi đã đồng ý); đột biến gỡ chặn từng cửa.
