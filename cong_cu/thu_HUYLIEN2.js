@@ -44,13 +44,12 @@ const doc = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return '
 const PIN = '4826';
 
 // ── Hộp Huỷ đơn THẬT, dựng bằng esbuild, chạy với bộ hook tối giản (khuôn thu_BANTHU1.js) ──
-async function dungHop() {
-  const tep = path.join(CLIENT, 'components', 'HopHuyDon.jsx');
+async function dungHop(tep = path.join(CLIENT, 'components', 'HopHuyDon.jsx'), them = {}) {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const H = { s: [], i: 0, fx: [] };
   const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
   const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
-  Object.assign(R, { jsxs: R.jsx,
+  Object.assign(R, { jsxs: R.jsx, useCallback: (fn) => fn,
     useEffect(fn, deps) { const s = slot(() => ({})); if (!('deps' in s) || deps === undefined || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.deps = deps; H.fx.push(fn); } },
     useState(d) { const s = slot(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; } });
   const T = globalThis.__HL = { R, goi: [], bao: [], loiHuy: [], loiChuyen: [], chiTiet: null, kqHuy: { success: true, hoan: { tai_khoan: 0, tien_mat: 0 } } };
@@ -67,6 +66,7 @@ async function dungHop() {
       export const baoLoiTu = (a, e) => T.bao.push(['loi', a + ' ' + (e && e.message)]); export const lyDoLoi = (e) => (e && e.message) || '';`,
     'ngayVN': 'export const ngayVN = () => "2026-12-08";',
     'HoiPin': 'export default function HoiPin() { return null; }',
+    ...them,
   };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || p.endsWith('/' + kk) || p.endsWith('/' + kk + '.js') || p.endsWith('/' + kk + '.jsx'));
   const kq = await esbuild.build({ entryPoints: [tep], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
@@ -79,9 +79,9 @@ async function dungHop() {
   const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : typeof x === 'string' || typeof x === 'number' ? String(x) : x && typeof x === 'object' && x.props ? chu(x.props.children) : '');
   const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
   const doi = () => new Promise((r) => setImmediate(r));
-  const lam = async (props) => {
+  const lam = async (props, comp = null) => {
     const khe = [];
-    const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = mo.exports.default(props); for (const fn of H.fx.splice(0)) fn(); return c; };
+    const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = (comp || mo.exports.default)(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve(); await doi(); await doi();
     const xem = () => { const c = ve(); return { cay: c, chu: chu(c), nut: duyet(c, (e) => e.type === 'button'), o: duyet(c, (e) => e.type === 'input'),
       pin: duyet(c, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null,
@@ -90,7 +90,7 @@ async function dungHop() {
     const go = async (v) => { const o = xem().o[0]; if (!o) return false; o.props.onChange({ target: { value: v } }); await doi(); return true; };
     return { xem, bam, go };
   };
-  return { T, mo: mo.exports, lam };
+  return { T, mo: mo.exports, lam, duyet };
 }
 
 async function main() {
@@ -579,6 +579,50 @@ async function main() {
       k('E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô MẬT KHẨU (không ô PIN) → gửi { hoan_ngoai_may, mat_khau } không pin; xong() chạy', !!hoiMk && !x.pin?.props?.mo
         && than.mat_khau === 'mk-quan-ly' && !('pin' in than) && than.hoan_ngoai_may === 'tien_mat' && xong === 1 && xinGoi().length === 0, J({ than, mk: !!hoiMk }));
     }
+    moi();
+    {
+      const h = await lam({ don: don(cach('huy', false, false)), dong: () => {}, xong: () => {} });
+      const x = h.xem();
+      k('B6c nhánh huỷ thường mà người xem không được (nhân viên) → "Huỷ đơn giao cần quản lý hoặc chủ quán.", không nút Huỷ đơn / Gửi duyệt',
+        /Huỷ đơn giao cần quản lý hoặc chủ quán/.test(x.chu) && !x.nut.some((n) => /Huỷ đơn|Gửi chủ quán duyệt/.test(J(n.props.children))), x.chu.slice(0, 200));
+    }
+  }
+  // E9f hộp Cần duyệt (HopDuyet.jsx THẬT): thẻ huỷ đơn + Duyệt bằng PIN → lời "Đã huỷ đơn … ghi hoàn <số máy chủ trả>"; dòng "Hết hiệu lực"
+  {
+    let hd = null;
+    try {
+      hd = await dungHop(path.join(CLIENT, 'pages', 'Viec', 'HopDuyet.jsx'), {
+        'react-router-dom': 'export const useNavigate = () => () => {};',
+        'lucide-react': 'export const Check = () => null; export const X = () => null; export const FileText = () => null;',
+        LoiO: 'export default function LoiO() { return null; }',
+        'utils/api': `const T = globalThis.__HL; export const api = { post: async () => ({}) };
+          export const viecApi = { hop: async () => T.hop, duyet: async (id, xn) => { T.goi.push(['duyet', id, xn]); return T.kqDuyet; }, tuChoi: async () => ({}) };`,
+      });
+    } catch (e) { k('E9f dựng HopDuyet.jsx', false, e.message.slice(0, 200)); }
+    if (hd) {
+      const { T: T2, lam: lam2, duyet: tim } = hd;
+      T2.hop = { cho: [{ id: 5, loai: 'huy_hoan_ngoai_may', ma_cuoi: 'ORD-77', ten_khach: 'Chị B', so_tien: 75000, cach_hoan: 'chuyen_khoan', do_da_pha: 'bo_di',
+        nguoi_xin: 'nv1', xin_luc: '2026-12-10T10:00:00', cho_phut: 3, con_phut: 27, ly_do: 'Khách đổi ý', duoc_duyet: true }], phieu_kho: [],
+      da_xu_ly: [{ id: 4, loai: 'huy_hoan_ngoai_may', ma_cuoi: 'ORD-70', trang_thai: 'het_hieu_luc', nguoi_xin: 'nv1', nguoi_xu_ly: 'chu', xu_ly_luc: '2026-12-10T09:00:00',
+        ly_do_tu_choi: 'Tài xế đã lấy hàng' }] };
+      T2.kqDuyet = { success: true, hoan: { tai_khoan: 0, tien_mat: 0, chuyen_khoan: 75000 } };
+      const h = await lam2({ vaiTro: 'owner' });
+      const x = h.xem();
+      k('E9f thẻ huỷ đơn: "Huỷ đơn ORD-77", khách, "75.000đ chuyển khoản (từ tài khoản quán)", đồ đã pha bỏ đi, còn 27 phút; đã xử lý "Hết hiệu lực · huỷ đơn ORD-70 … Tài xế đã lấy hàng"',
+        /Huỷ đơn ORD-77/.test(x.chu) && /Chị B/.test(x.chu) && /75\.000đ chuyển khoản \(từ tài khoản quán\)/.test(x.chu) && /đồ đã pha: bỏ đi/.test(x.chu) && /còn 27 phút/.test(x.chu)
+        && /Hết hiệu lựchuỷ đơn ORD-70 · nv1 xin · chu 09:00 10\/12 · Tài xế đã lấy hàng/.test(x.chu) && !/gift card/.test(x.chu), x.chu.slice(0, 400));
+      await h.bam(/^\s*Duyệt$/);
+      const hoi = tim(h.xem().cay, (e) => typeof e.type === 'function' && e.type.name === 'HoiXacNhan')[0];
+      if (hoi) {
+        const o = await lam2(hoi.props, hoi.type);
+        await o.go('4826');
+        const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
+        await form?.props.onSubmit({ preventDefault() {} });
+        await new Promise((r) => setImmediate(r));
+      }
+      k('E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"', !!hoi && J(T2.goi.find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin":"4826"}]'
+        && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)}`);
+    }
   }
   // B7b lỗi máy chủ đi qua buildApiError THẬT phải mang cach_huy (không thì B7 chỉ xanh trên API giả)
   {
@@ -793,7 +837,7 @@ async function main() {
     k('E6d quản lý (Cài đặt ql) + mật khẩu ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý', mkDung.status === 200 && s5.length === 1 && s5[0].cach === 'chuyen_khoan'
       && Number(s5[0].so_tien) === 75000 && s5[0].nguoi === 'hl2_manager', `${moTa(mkDung)} ${J(s5)}`);
     const o5b = await donGiao('moi');
-    await xin(o5b);
+    await xin(o5b, { hoan_ngoai_may: 'chuyen_khoan' });
     const y5b = (await yc(o5b.id))[0];
     const ttQ2 = await goi('GET', '/viec/tom-tat', null, tk.manager);
     const mk5 = await duyetYC(y5b?.id, { mat_khau: 'sai-roi' }, tk.manager);
@@ -801,7 +845,17 @@ async function main() {
     const d5b = await duyetYC(y5b?.id, { mat_khau: MK }, tk.manager);
     k('E5b Cài đặt ql: quản lý thấy id trong tóm tắt; mật khẩu sai → 400 MAT_KHAU_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng',
       (ttQ2.cho_ids || []).includes(Number(y5b?.id)) && mk5.status === 400 && mk5.code === 'MAT_KHAU_SAI' && sauSai === 'completed' && d5b.status === 200
-      && (await don(o5b.id)).status === 'cancelled' && (await don(o5b.id)).cancelled_by === 'hl2_manager' && (await so_(o5b.id)).length === 1, `${moTa(mk5)} ${moTa(d5b)}`);
+      && (await don(o5b.id)).status === 'cancelled' && (await don(o5b.id)).cancelled_by === 'hl2_manager' && (await so_(o5b.id)).length === 1
+      && (await so_(o5b.id))[0]?.cach === 'chuyen_khoan' && d5b.hoan?.chuyen_khoan === 75000, `${moTa(mk5)} ${moTa(d5b)} ${J(await so_(o5b.id))}`);
+    // E5d lỗi lúc duyệt KHÔNG phải do đơn đổi (quản lý duyệt đơn ngày trước — chỉ chủ quán huỷ được) → lỗi đó, yêu cầu VẪN CHỜ (chủ quán duyệt được)
+    const o5d = await donGiao('moi');
+    await xin(o5d);
+    await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [addDaysToDateString(homNay, -1) + 'T10:00:00', o5d.id]);
+    const y5d = (await yc(o5d.id))[0];
+    const q5d = await duyetYC(y5d?.id, { mat_khau: MK }, tk.manager);
+    const c5d = await duyetYC(y5d?.id, { pin: PIN });
+    k('E5d quản lý duyệt đơn NGÀY TRƯỚC → 403 HUY_DON_NGAY_TRUOC, yêu cầu vẫn chờ (không "hết hiệu lực"); chủ quán duyệt sau → 200', q5d.status === 403 && q5d.code === 'HUY_DON_NGAY_TRUOC'
+      && c5d.status === 200 && (await don(o5d.id)).status === 'cancelled', `${moTa(q5d)} ${moTa(c5d)}`);
     await datAi('chu');
     const o5c = await donGiao('moi');
     const x5c = await xin(o5c, {}, tk.manager);
