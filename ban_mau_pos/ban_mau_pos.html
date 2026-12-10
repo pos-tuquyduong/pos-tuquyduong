@@ -195,7 +195,9 @@
   .tp-in{padding-left:8px}.tp-tem{font-size:.62rem;font-weight:700}
   .nut-td{border:1px solid #ca8a04;color:#92400e;background:#fff;border-radius:8px;padding:6px 10px;min-height:40px;font-weight:700;cursor:pointer}
   .dai-td{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fef3c7;color:#92400e;border-radius:8px;padding:4px 4px 4px 10px;font-weight:700;font-size:.82rem}
-  .dai-td .nv{min-height:40px}.dai-td #in-tiep{background:#15803d;border-color:#15803d;color:#fff}
+  .dai-td .nv{min-height:40px}.dai-td #in-tiep{position:relative;background:#15803d;border-color:#15803d;color:#fff}
+  .so-td{display:none;position:absolute;top:-6px;right:-4px;min-width:16px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-style:normal;line-height:16px}
+  @media (max-width:760px){ .an-dt{display:none} .so-td{display:inline-block} }   /* điện thoại: chữ gọn, chấm số đơn chờ trên In tiếp (chủ quán 10.12) */
 </style>
 </head>
 <body>
@@ -489,8 +491,8 @@ function inDonApp(d){
 const CAU_TD='Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp';
 function nutTD(){
   if(S.hoiTD) return `<div class="dai-td" id="hoi-td">${CAU_TD}. <button class="nv" id="td-dong-y" onclick="tamDungApp()">Tạm dừng</button><button class="nv" id="td-thoi" onclick="S.hoiTD=false;ve()">Thôi</button></div>`;
-  return S.tamDungApp?`<div class="dai-td" id="dai-td">Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ <button class="nv" id="in-tiep" onclick="inTiepApp()">In tiếp</button></div>`
-    :`<button class="nut-td" id="nut-td" onclick="S.hoiTD=true;ve()">⏸ Tạm dừng in đơn App</button>`;
+  return S.tamDungApp?`<div class="dai-td" id="dai-td"><span class="an-dt">Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ</span> <button class="nv" id="in-tiep" onclick="inTiepApp()">In tiếp${S.giuApp.length?`<i class="so-td">${S.giuApp.length}</i>`:''}</button></div>`
+    :`<button class="nut-td" id="nut-td" onclick="S.hoiTD=true;ve()">⏸ Tạm dừng<span class="an-dt"> in đơn App</span></button>`;
 }
 function tamDungApp(){ S.hoiTD=false; S.tamDungApp=true; thongBao('Đã tạm dừng in đơn App'); }
 function inTiepApp(){ const ds=S.giuApp.splice(0); S.tamDungApp=false; S.ra={}; S.den={};

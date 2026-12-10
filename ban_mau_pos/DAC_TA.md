@@ -111,8 +111,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   **"Đang tạm dừng in đơn App · n đơn chờ"** + nút xanh **"In tiếp"**. CÙNG trạng thái với Trạm in (bấm một nơi, nơi kia đổi theo ở lần làm mới kế tiếp).
   Bấm Tạm dừng → hỏi lại một câu "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp"; bấm In tiếp không hỏi. Trạm in chưa bật → không có nút.
   Đang tạm dừng: đơn App mới không tự in (nằm chờ), nút Nhận ở 📦 Đơn chỉ "Nhận"; In tiếp → in các đơn chờ.
-  Điện thoại: hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp"; số đơn chờ đọc ở dải vàng trạm in đầu trang
-  ("n đơn App chờ in (đang tạm dừng)").
+- `[CHẮC]` Điện thoại (chủ quán đồng ý 10.12): hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp" mang **chấm số đỏ = số đơn
+  chờ** (0 đơn thì không có chấm); máy tính hiện đủ chữ, không chấm. Nút đọc CHUNG kết quả với thanh trạm in đầu trang — không hỏi máy chủ thêm vòng nào.
 
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
@@ -128,7 +128,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 244 đạt · 0 hỏng (DON-GOP-1: 190 → 224 · TAM-DUNG-BH-1: 224 → 244)
+bash chay_thu.sh          # phải: TỔNG: 249 đạt · 0 hỏng (DON-GOP-1: 190 → 224 · TAM-DUNG-BH-1: 224 → 249)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.
