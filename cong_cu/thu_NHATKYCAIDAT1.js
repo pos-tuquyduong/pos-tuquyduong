@@ -79,7 +79,7 @@ const CUA = {
   'kho/duong.js': { ghi: ['POST /${duong}', 'PUT /${duong}/:id', 'PUT /san-pham/:id', 'POST /mon', 'PUT /mon/:id', 'PUT /dinh-muc', 'POST /viec-mau', 'PUT /viec-mau/:id',
     'POST /viec-mau/:id/len', 'POST /viec-mau/:id/xuong', 'DELETE /viec-mau/:id', 'PUT /cai-dat-viec', 'PUT /nguong'],
   L: ['POST /nguyen-lieu', 'PUT /nguyen-lieu', 'PUT /nguyen-lieu/:id', 'DELETE /nguyen-lieu/:id', 'PUT /nha-cung-cap/:id', 'DELETE /nha-cung-cap/:id', 'POST /san-pham/:id/trien-khai',
-    'POST /phieu-xuat', 'POST /phieu/:id/in', 'POST /phieu/:id/duyet', 'POST /phieu/:id/tu-choi', 'POST /phieu/:id/ket-qua', 'POST /phieu/:id/huy', 'POST /phieu/:id/sua',
+    'POST /${duong}#2', 'POST /phieu-xuat', 'POST /phieu/:id/in', 'POST /phieu/:id/duyet', 'POST /phieu/:id/tu-choi', 'POST /phieu/:id/ket-qua', 'POST /phieu/:id/huy', 'POST /phieu/:id/sua',
     'POST /phieu/:id/anh', 'POST /viec/hom-nay', 'POST /viec', 'POST /viec/:id/xong', 'POST /viec/:id/mo-lai', 'POST /kiem-ke', 'POST /chinh-tay', 'POST /dien-bien/da-xem'] },
   'kho/duongHaoHut.js': { ghi: ['PUT /hao-hut'] },
   'kho/duongQuyCach.js': { ghi: ['POST /quy-cach', 'PUT /quy-cach/:id'] },
@@ -99,7 +99,12 @@ const boChuThich = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s
 function quetCua(tep) {
   const src = boChuThich(doc(...tep.split('/')));
   const m = [...src.matchAll(/\brouter\.(put|post|delete|patch)\(\s*(['`])([^'`]*)\2/g)];
-  return m.map((x, i) => ({ ma: `${x[1].toUpperCase()} ${x[3]}`, cau: src.slice(x.index, i + 1 < m.length ? m[i + 1].index : undefined) }));
+  const dem = {};   // cùng 'M /đường' lặp lại trong file (vòng lặp kho/duong.js: nhóm / NCC và phiếu) → lần 2 mang hậu tố #2
+  return m.map((x, i) => {
+    const ma = `${x[1].toUpperCase()} ${x[3]}`;
+    dem[ma] = (dem[ma] || 0) + 1;
+    return { ma: dem[ma] > 1 ? `${ma}#${dem[ma]}` : ma, cau: src.slice(x.index, i + 1 < m.length ? m[i + 1].index : undefined) };
+  });
 }
 
 async function main() {
@@ -381,6 +386,7 @@ async function main() {
     await D.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Thẻ 200k', 200000, 220000, 1, 0, ?, ?)", [luc, luc]);
     await D.run("INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay, chinh_chu, bat, tao_luc) VALUES ('Giảm 10k', 'tien', 10000, 0, 50000, 'tat_ca', 30, 0, 1, ?)", [luc]);
     await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'view_reports', 1)");
+    await D.run('UPDATE pos_products SET gia_ban_rieng = 2000 WHERE id = ?', [mon.id]);   // có giá trị đang dùng (dòng "cũ = trống" không khôi phục được — T11)
     const lay = async (sql) => String((await D.queryOne(sql))?.v);
     // [cửa, đối tượng, khoá, cũ (khôi phục về), câu đọc giá trị thật]
     const CA = [
