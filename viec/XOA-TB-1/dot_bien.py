@@ -32,6 +32,8 @@ DOT_BIEN = [
   # ── K2: đếm phiếu quà chờ nhận ──
   ('BV-TRUONG-MOI', [(IX, ',\n      qua_hien_vat_cho_nhan: tt.quaCho });', ' });', 1)], r'✗ Q1 '),
   ('VS-DEM-BO-HOAN', [(XT, VI_TU_DEM, "(SELECT COUNT(*) FROM pos_doi_qua WHERE customer_phone = ? AND loai = 'hien_vat' AND trang_thai = 'chua_nhan')", 1)], r'✗ Q2 '),
+  ('VS-DEM-KHACH-KHAC', [(XT, VI_TU_DEM, "(SELECT COUNT(*) FROM pos_doi_qua WHERE (customer_phone = ? OR 1) AND loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL)", 1)],
+   r'✗ Q[25] '),   # vòng sửa 1 (soát lần 1, lỗi 1)
   ('VS-DEM-BO-LOAI', [(XT, VI_TU_DEM, "(SELECT COUNT(*) FROM pos_doi_qua WHERE customer_phone = ? AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL)", 1)], r'✗ Q2 '),
   ('VS-DEM-TRUOC-HOAN', [(IX, '    const soDu = await soDuVi(phone);', '    const tt = await xoaTK.tinhTrang(req.khach);\n    const soDu = await soDuVi(phone);', 1),
                          (IX, '    const tt = await xoaTK.tinhTrang(req.khach);   // XOA-TB-1', '    // XOA-TB-1', 1)], r'✗ Q2 '),

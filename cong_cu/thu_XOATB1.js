@@ -173,6 +173,8 @@ async function main() {
     await phieu(Q.sdt, 'QA-XTB4', { hoan: t });                                       // đã hoàn điểm
     await phieu(Q.sdt, 'QA-XTB5', { loai: 'voucher' });                               // loại không phải hien_vat
     await phieu(Q.sdt, 'QA-XTB6', { hh: '2000-01-01' });                              // quá hạn chưa hoàn → hoàn KHI ĐỌC điểm (màn này đọc điểm)
+    const SDT_KHAC = '0911999888';                                                     // vòng sửa 1: phiếu chờ nhận của khách KHÁC — không đếm, không huỷ
+    await phieu(SDT_KHAC, 'QA-XTB7');
     const x = await truoc(Q);
     k('Q2 2 phiếu chưa nhận còn hạn (+ đã nhận, đã hoàn, voucher, quá hạn được hoàn khi đọc) → qua_hien_vat_cho_nhan = 2',
       la(x, 200) && x.j.qua_hien_vat_cho_nhan === 2, `${moTa(x)} · ${x.j.qua_hien_vat_cho_nhan}`);
@@ -185,6 +187,9 @@ async function main() {
     k('Q3 xoá → 200; số phiếu thực huỷ = qua_hien_vat_cho_nhan (so bằng: QA-XTB1, QA-XTB2), nhật ký so_voucher = 2',
       la(r, 200) && huy.length === x.j.qua_hien_vat_cho_nhan && huy.map((h) => h.ma).join() === 'QA-XTB1,QA-XTB2' && Number(nk?.so_voucher) === 2,
       `${moTa(r)} · ${JSON.stringify(huy)} · ${JSON.stringify(nk)}`);
+    const khac = await db.queryOne("SELECT customer_phone, trang_thai FROM pos_doi_qua WHERE ma = 'QA-XTB7'");
+    k('Q5 phiếu chờ nhận của khách KHÁC: không vào số đếm của Q (Q2 = 2), sau khi xoá Q vẫn chua_nhan, SĐT giữ nguyên',
+      khac?.trang_thai === 'chua_nhan' && khac.customer_phone === SDT_KHAC && x.j.qua_hien_vat_cho_nhan === 2, JSON.stringify(khac));
     const rz = await xoa(Z);
     k('K5a khách không máy, không phiếu → xoá 200 như cũ', la(rz, 200) && rz.j.da_xoa === true, moTa(rz));
   });

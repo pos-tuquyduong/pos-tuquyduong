@@ -15,7 +15,8 @@ khách chưa nhận sẽ bị huỷ.
   `layDiemKhach` (`diemKhach.js:18`) gọi `hoanTruocKhiDoc` → phiếu QUÁ HẠN chưa hoàn được hoàn điểm (đặt `hoan_luc`, `doiQua.js:37-64`) ngay lúc đọc.
   → đếm phải chạy SAU `layDiemKhach` (không song song), nếu không có thể đếm cả phiếu vừa được hoàn (số đếm ≠ số bị huỷ).
 - `backup.js:224` `tb_thiet_bi`, `tb_da_gui` nằm trong `BANG_KHONG_KHOI_PHUC` → `chayLaiAnDanh` không bao giờ gặp tb_thiet_bi (file mang trang
-  "App - Máy nhận thông báo" có dòng → 400 `KHOI_PHUC_TRANG_TIEN_BI_CHAN`, `backup.js:238-246`). Chưa bài nào khoá điều này (grep cong_cu) → thêm ca.
+  "App - Máy nhận thông báo" có dòng → 400 `KHOI_PHUC_TRANG_TIEN_BI_CHAN`, `backup.js:238-246`). ĐÃ khoá ở `thu_THONGBAO1.js:654-665` (T30) — sửa sau soát
+  kế hoạch (bản đầu ghi "chưa bài nào khoá" là SAI: grep chỉ tìm tên hằng) → không thêm ca.
 
 ## 1. Các phần — phương án A / B
 
@@ -43,19 +44,18 @@ Không đăng ký vào `npm test` (thu_XOATK1 / thu_THONGBAO1 cũng không) — 
 | Nghiệm thu | Ca |
 |---|---|
 | K1 xoá mọi máy của khách, máy khách khác còn | B1: A có 2 máy (apns + webpush), C có 1 máy → xoá A 200 → A 0 dòng, C còn đúng 1 (so bằng dòng) |
-| K1 chặn → rollback → máy còn | B2a: A2 có phiên thanh toán 'cho' → 409 CON_DON_DANG_LAM, 2 máy còn nguyên · B2b: A3 là chủ ví gia đình → 409 TK_GIA_DINH, máy còn |
-| K1 xoá trong CÙNG giao dịch, sau câu chặn | B2c: chặn bằng câu ghi (đường xoaTaiKhoan gọi THẲNG, bỏ qua kiểm trước của route — điều kiện chặn có sau tinhTrang) → `{ loi }`, máy còn. Đột biến DELETE-TRƯỚC-CHẶN phải bắt |
+| K1 chặn → rollback → máy còn | B2a: có phiên thanh toán 'cho' → 409 CON_DON_DANG_LAM, 2 máy còn nguyên · B2b: chủ ví gia đình → 409 TK_GIA_DINH, máy còn · B2d: hết việc → 200, máy hết |
+| K1 xoá trong CÙNG giao dịch, sau câu chặn | B2c (CON_DON_DANG_LAM) + B2e (TK_GIA_DINH): gọi THẲNG xoaTaiKhoan (bỏ qua kiểm trước của route) → `{ loi }`, máy còn. Đột biến xoá NGOÀI giao dịch, trước câu chặn phải bắt (xoá trước chặn TRONG giao dịch là đột biến tương đương — rollback trả lại) |
 | K1 bản `_sao_luu_<NNN>_tb_thiet_bi` | B3: bản chép có máy của A + của C → sau xoá A: bản chép 0 dòng A, dòng C còn |
-| K1 tb_thiet_bi không khôi phục bằng file | B4: file mang trang "App - Máy nhận thông báo" có dòng → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, bảng không đổi (khoá điều đã đúng — xanh trên gốc, ghi rõ) |
-| K2 trường mới + so bằng số huỷ | Q1: khách 0 phiếu → `qua_hien_vat_cho_nhan` = 0 (số nguyên) · Q2: 2 phiếu chưa nhận + 1 đã nhận + 1 đã hoàn + 1 voucher-quà + 1 phiếu quá hạn chưa hoàn → trường = 2 (phiếu quá hạn được hoàn khi đọc điểm của chính màn này) · Q3: xoá → số phiếu 'huy' của K = trường (so bằng), nhật ký so_voucher khớp · Q4: trường cũ còn đủ |
+| K1 tb_thiet_bi không khôi phục bằng file | đã có: `thu_THONGBAO1.js` T30 (`:654-665`) — không lặp |
+| K2 trường mới + so bằng số huỷ | Q1: khách 0 phiếu → `qua_hien_vat_cho_nhan` = 0 (số nguyên) · Q2: 2 phiếu chưa nhận + 1 đã nhận + 1 đã hoàn + 1 voucher-quà + 1 phiếu quá hạn chưa hoàn → trường = 2 (phiếu quá hạn được hoàn khi đọc điểm của chính màn này) · Q3: xoá → số phiếu 'huy' của K = trường (so bằng), nhật ký so_voucher khớp · Q4: trường cũ còn đủ · Q5 (vòng sửa 1): phiếu chờ nhận của khách KHÁC không đếm, không huỷ |
 | K3 hợp đồng | ca v46 trong thu_HOPDONG_KH.js + ca tự gọi cửa của bài đó (đủ `tra`) |
 | K5 không chặn oan | K5a: khách không máy, không phiếu → xoá 200, `qua_hien_vat_cho_nhan` 0 |
 
-## 3. Đột biến (viec/XOA-TB-1/dot_bien.py)
-BV-XOA-MAY (bỏ DELETE) · VS-XOA-MAY-TRUOC-CHAN (DELETE trước câu chặn) · VS-XOA-MAY-NGOAI-GD (DELETE qua kết nối chung, ngoài giao dịch) ·
-BV-BAN-CHEP-MAY (bỏ bản chép) · VS-XOA-MAY-TAT-CA (bỏ `WHERE khach_id`) · VS-DEM-KHAC-VI-TU (đếm bỏ `hoan_luc IS NULL`) · VS-DEM-TRUOC-HOAN (tinhTrang trước
-layDiemKhach) · BV-TRUONG-MOI (bỏ trường) · VS-HUY-KHAC-VI-TU (câu huỷ bỏ `trang_thai` — số huỷ ≠ số đếm) · BV-KHONG-KHOI-PHUC-MAY (gỡ tb_thiet_bi khỏi
-BANG_KHONG_KHOI_PHUC — chỉ dùng trong bản sao, backup.js không sửa).
+## 3. Đột biến (viec/XOA-TB-1/dot_bien.py — danh sách THẬT, khớp file; sửa sau soát kế hoạch + soát lần 1)
+BV-XOA-MAY (bỏ DELETE) · VS-XOA-MAY-TAT-CA (bỏ `WHERE khach_id`) · VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN (DELETE qua kết nối chung, trước `beginTransaction`) ·
+BV-BAN-CHEP-MAY (bỏ bản chép) · BV-TRUONG-MOI (bỏ trường) · VS-DEM-BO-HOAN (đếm bỏ `hoan_luc IS NULL`) · VS-DEM-KHACH-KHAC (đếm mọi khách) ·
+VS-DEM-BO-LOAI (đếm bỏ `loai`) · VS-DEM-TRUOC-HOAN (tinhTrang trước soDuVi / layDiemKhach) · VS-HUY-KHAC-VI-TU (câu huỷ bỏ điều kiện — số huỷ ≠ số đếm).
 
 ## 4. Đường song song (K4)
 - Mọi chỗ ghi `tb_thiet_bi`: `thietBi.js:55-60` (đăng ký — token đã 401 sau xoá vì phien_so tăng), `thietBi.js:90` (gỡ), `thongBao.js:115` (gỡ máy hỏng). Chỉ

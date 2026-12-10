@@ -495,7 +495,7 @@ router.put('/pin', matKhau.doiPin);
 router.put('/mat-khau', matKhau.doiMatKhau);
 
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
-// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + phiếu quà chờ nhận (XOA-TB-1) + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
 router.get('/toi/truoc-khi-xoa', async (req, res) => {
   try {
     if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
