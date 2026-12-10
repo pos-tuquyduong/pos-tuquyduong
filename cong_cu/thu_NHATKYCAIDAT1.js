@@ -93,8 +93,8 @@ const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 
 const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', /const luuMenhGia = async[\s\S]{0,900}?nk\.ghi\(req, nkMenhGia\(/],
   luuMon: ['kho/duong.js', /const luuMon = \(taoMoi\) =>[\s\S]{0,600}?nk\.ghi\(req, mon\.nkMon\(/] };
 // Dấu = LỜI GỌI ghi nhật ký (không tính chỗ chỉ ĐỊNH NGHĨA bộ chụp — K3: định nghĩa còn mà lời gọi mất vẫn phải đỏ): nk.ghi( · nk.boc( · ghiNk(
-// · bộ chụp truyền làm đối số cuối cho ghiKho / ghiVaTra (`}, { cua: '…` · `, NK_…))` · `() => nkBang(null)))`).
-const DAU_NK = /\bnk\.(ghi|boc)\(|\bghiNk\(|\}, \{ cua: '|, NK_[A-Z_]+\)\);|, \(\) => nkBang\(null\)\)\);/;
+// · bộ chụp truyền làm đối số cuối cho ghiKho / ghiVaTra (`}, { cua: '…` · `, NK_…))` · `() => nkBang(null)))` — câu route cắt ở ngoặc đóng, không kèm `;`).
+const DAU_NK = /\bnk\.(ghi|boc)\(|\bghiNk\(|\}, \{ cua: '|, NK_[A-Z_]+\)\)|, \(\) => nkBang\(null\)\)\)/;
 // chú thích: khối /* */ chỉ khi đứng đầu dòng (chuỗi 'image/*' không mở chú thích), // chỉ sau khoảng trắng / đầu dòng (không cắt 'http://')
 const boChuThich = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
@@ -305,8 +305,8 @@ router.post('/c', (req, res) => { if (a) {`);
     const e = await goi('POST', '/users', { username: 'nv3_nk1', password: MK_MOI, display_name: 'NV ba', role: 'staff' });
     const tao = (await sauId(t2)).filter((x) => x.cua === 'nhan_vien');
     const chuTao = js(tao);
-    k('T4d tạo nhân viên → 200 + MỘT dòng "thêm mới" (_tao) có tên đăng nhập, KHÔNG mật khẩu / chuỗi băm $2 / cột password', e.status === 200 && tao.length === 1
-      && tao[0].khoa === '_tao' && tao[0].moi?.includes('nv3_nk1') && !chuTao.includes(MK_MOI) && !/\$2[aby]\$/.test(chuTao) && !/password/.test(tao[0].moi || ''), `${moTa(e)} · ${chuTao.slice(0, 260)}`);
+    k('T4d tạo nhân viên → 201 + MỘT dòng "thêm mới" (_tao) mục = tên đăng nhập, vai staff, KHÔNG mật khẩu / chuỗi băm $2 / cột password', e.status === 201 && tao.length === 1
+      && tao[0].khoa === '_tao' && tao[0].ten_muc === 'nv3_nk1' && tao[0].moi?.includes('"role":"staff"') && !chuTao.includes(MK_MOI) && !/\$2[aby]\$/.test(chuTao) && !/password/.test(tao[0].moi || ''), `${moTa(e)} · ${chuTao.slice(0, 260)}`);
     const t3 = await maxId();
     const f = await goi('POST', '/in/tram/khoa/thu-hoi', { pin: PIN });
     const g = await goi('POST', '/backup/khoa-tu-dong', { pin: PIN });

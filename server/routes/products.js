@@ -206,7 +206,7 @@ router.put('/batch/prices', authenticate, checkPermission('sua_mon_gia'), nk.cho
     }
 
     let updated = 0;   // NHATKY-CAIDAT-1: cả lượt MỘT giao dịch cùng nhật ký (cửa K 'gia_loat' — khôi phục giá từng món)
-    await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán', null, mon.locKhoaSx(products.filter((p) => p && typeof p === 'object'))), async (tx) => { for (const p of products) {
+    await nk.ghi(req, mon.nkMon('gia_loat', 'Kho › Giá bán', null, mon.locKhoaSx(products.filter((p) => p && typeof p === 'object'), req.khoiPhuc?.doi_tuong)), async (tx) => { for (const p of products) {
       if (p.sx_product_type && p.sx_product_id !== undefined && p.price !== undefined) {
         const existing = await tx.queryOne(
           'SELECT id FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?',

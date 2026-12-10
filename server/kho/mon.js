@@ -394,8 +394,11 @@ const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 
  *  (themDonViBan ghi trong cùng lượt lưu món). */
 const nkMon = (cua, man = 'Kho › Món', spId = null, loc = null) => ({ cua, man, chup: async (tx, kq) => ({ ...await chupMon(tx, loc),
   ...await chupCongThuc(tx, spId ?? kq?.id), ...await nk.chupKhoa(tx, [KHOA_DON_VI_BAN]) }) });
-/** Lọc chupMon theo khoá SX (sx_product_type:sx_product_id) — cửa giá dùng khoá này thay id. */
-const locKhoaSx = (ds) => ({ dk: `sx_product_type || ':' || sx_product_id IN (${ds.map(() => '?').join(', ') || 'NULL'})`, ts: ds.map((p) => `${p.sx_product_type}:${p.sx_product_id}`) });
+/** Lọc chupMon theo khoá SX (sx_product_type:sx_product_id) — cửa giá dùng khoá này thay id. `doiTuong` ('mon:<id>' của dòng đang khôi phục):
+ *  luôn chụp món đó, để thân gửi món khác bị bắt là KHOI_PHUC_SAI chứ không lẫn thành DA_DOI_SAU. */
+const locKhoaSx = (ds, doiTuong = null) => ({
+  dk: `(sx_product_type || ':' || sx_product_id IN (${ds.map(() => '?').join(', ') || 'NULL'}) OR 'mon:' || id = ?)`,
+  ts: [...ds.map((p) => `${p.sx_product_type}:${p.sx_product_id}`), doiTuong] });
 
 module.exports = { nkMon, locKhoaSx, chupCongThuc, trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
   ghiGia, docDong, kiemCongThuc, ghiCongThuc, kiemVong, donViBan, docDonViBan, kiemLuuMon, ghiLuuMon, xoaMon, khoiPhucMon };
