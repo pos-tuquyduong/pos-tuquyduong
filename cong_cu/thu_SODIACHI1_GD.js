@@ -91,10 +91,10 @@ function dung(C0, props) {
 
 // ─── utils/api GIẢ — ghi lời gọi; dữ liệu đặt trước mỗi ca ───
 const goi = [];
-const D = { so: [], soLoi: null, khachLoi: null, full: { customer: {}, orders: [] }, hoSo: {}, khach: null, baoPhi: null };
+const D = { so: [], soCho: null, soLoi: null, khachLoi: null, full: { customer: {}, orders: [] }, hoSo: {}, khach: null, baoPhi: null };
 globalThis.__SDC_API = {
   soDiaChiApi: {
-    ds: async (p) => { goi.push(['ds', p]); if (D.soLoi) throw D.soLoi; return { data: D.so }; },
+    ds: async (p) => { goi.push(['ds', p]); if (D.soCho) await D.soCho; if (D.soLoi) throw D.soLoi; return { data: D.so }; },
     them: async (p, b) => { goi.push(['them', p, b]); return { data: [...D.so, { id: 99, ...b, mac_dinh: false, co_vi_tri: false }] }; },
     sua: async (p, id, b) => { goi.push(['sua', p, id, b]); return { data: D.so }; },
   },
@@ -112,7 +112,7 @@ globalThis.__SDC_API = {
 let quyen = false;
 globalThis.__SDC_AUTH = () => ({ hasPermission: (q) => quyen && q === 'sua_khach' });
 
-async function napGia(rel) {
+async function napGia(rel, chung) {   // chung = nhiều thành phần trong MỘT gói (chung một bản utils/diaChi.js như trên quầy thật)
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const vo = { name: 'sdc', setup(b) {
     b.onResolve({ filter: /\.css$/ }, () => ({ path: 'css', namespace: 'sdc' }));
@@ -125,11 +125,12 @@ async function napGia(rel) {
       auth: 'module.exports = { useAuth: () => globalThis.__SDC_AUTH() };',
       bao: 'module.exports = { baoXong: () => {}, baoLoi: () => {}, baoLoiTu: () => {}, lyDoLoi: (e) => (e && e.message) || "" };' }[a.path] }));
   } };
-  const kq = await esbuild.build({ entryPoints: [CL(...rel)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
+  const vao = chung ? { stdin: { contents: chung, resolveDir: CL(), loader: 'js' } } : { entryPoints: [CL(...rel)] };
+  const kq = await esbuild.build({ ...vao, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
     keepNames: true, logLevel: 'silent', define: { 'import.meta.env': '{}' }, plugins: [vo] });
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
-  return mo.exports.default;
+  return chung ? mo.exports : mo.exports.default;
 }
 async function napThat(contents) {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
@@ -282,6 +283,79 @@ async function main() {
     m6.ve(); await m6.yen();
     k('GD10f đối chứng: sổ lỗi mạng → VẪN báo "Chưa tải được sổ địa chỉ"', m6.chu().includes('Chưa tải được sổ địa chỉ'), m6.chu().slice(0, 200));
     D.soLoi = null;
+  });
+
+  // ═══ V2 · soát lần 2 (lỗi 3–7) ═══
+  muc('[GD17–GD21] Soát lần 2: sổ về muộn không ghi đè · thẻ sửa → khung giao tải lại · hạng ở 📦 Đơn · "giao" trong lịch sử · lỗi không nuốt im');
+  await chay('V2', async () => {
+    const { KG, TK } = await napGia(null, "export { default as KG } from './pages/BanHang/KhungGiao.jsx'; export { default as TK } from './components/TheKhach.jsx';");
+    const pG = (phone) => ({ bat: true, onBat: () => {}, giao: null, onGiao: () => {}, khach: { phone, name: 'Chị Lan' } });
+    // lỗi 6: sổ về MUỘN sau khi nhân viên đã gõ → KHÔNG ghi đè chữ đã gõ
+    quyen = false; D.so = SO(); goi.length = 0;
+    let mo; D.soCho = new Promise((r) => { mo = r; });
+    const g1 = dung(KG, pG('0912000111'));
+    g1.ve(); await g1.yen();
+    await g1.go(g1.o('Số nhà, ngõ / ngách, tên đường'), 'Số 5 Phố Lạ');
+    D.soCho = null; mo(); await new Promise((r) => setTimeout(r, 0)); g1.ve(); await g1.yen();
+    k('GD17 sổ về MUỘN sau khi đã gõ → ô chữ GIỮ "Số 5 Phố Lạ", chip "＋ Địa chỉ khác" đang chọn (không tự chọn mặc định)', g1.o('Số nhà, ngõ / ngách, tên đường')?.props.value === 'Số 5 Phố Lạ'
+      && g1.nut('＋ Địa chỉ khác')[0]?.props.className.includes('on') && !g1.nut('🏢 Cơ quan')[0]?.props.className.includes('on'), J(g1.o('Số nhà, ngõ / ngách, tên đường')?.props.value));
+    const g1b = dung(KG, pG('0912000112'));
+    g1b.ve(); await g1b.yen();
+    k('GD17b đối chứng: chưa gõ gì → mặc định (Cơ quan) vẫn tự chọn', g1b.nut('🏢 Cơ quan')[0]?.props.className.includes('on') && g1b.o('Số nhà, ngõ / ngách, tên đường')?.props.value === 'Toà B tầng 5');
+    // lỗi 5: thêm địa chỉ ở THẺ khách → khung giao CÙNG khách tải lại sổ (chip mới hiện); khách khác không tải lại
+    quyen = true; D.so = SO(); goi.length = 0;
+    const g2 = dung(KG, pG('0912000222')), gKhac = dung(KG, pG('0912000333'));
+    g2.ve(); await g2.yen(); gKhac.ve(); await gKhac.yen();
+    const t2 = dung(TK, { khach: { phone: '0912000222', name: 'Lan', balance: 0, points: 0 } });
+    t2.ve(); await t2.yen();
+    await t2.bam(t2.nut('▸ Địa chỉ (2)')[0]);
+    await t2.bam(t2.nut('Thêm địa chỉ')[0]);
+    await t2.go(t2.o('Số nhà, ngõ / ngách, tên đường'), 'Số 9 Phố Huế');
+    const dem = (p) => goi.filter((g) => g[0] === 'ds' && g[1] === p).length;
+    const truoc2 = dem('0912000222'), truocKhac = dem('0912000333');
+    await t2.bam(t2.nut('Lưu')[0]);
+    D.so = [...SO(), { id: 99, ten: 'Khác', chu: 'Số 9 Phố Huế', phuong: null, ghi_chu: null, mac_dinh: false, co_vi_tri: false, ban_do: null }];
+    g2.ve(); await g2.yen(); gKhac.ve(); await gKhac.yen();
+    k('GD18 thẻ khách thêm địa chỉ → khung giao cùng khách tải lại sổ, chip "📍 Khác" hiện; mặc định đang chọn giữ nguyên', dem('0912000222') === truoc2 + 1
+      && g2.nut('📍 Khác').length === 1 && g2.nut('🏢 Cơ quan')[0]?.props.className.includes('on'), J({ ds: dem('0912000222') - truoc2, chip: g2.lop('chip').map((x) => g2.chu(x)) }));
+    k('GD18b khung giao của khách KHÁC không tải lại', dem('0912000333') === truocKhac, J(dem('0912000333') - truocKhac));
+    // lỗi 7: 📦 Đơn (không truyền hang) → chip hạng lấy từ membership của câu trả lời khách
+    quyen = false; D.so = []; goi.length = 0;
+    D.khach = { phone: '0912000444', balance: 1000, points: 1, membership: { tier_name: 'Kim Cương', status: 'active' } };
+    const t3 = dung(TK, { khach: { phone: '0912000444', name: 'Hà' } });
+    t3.ve(); await t3.yen();
+    k('GD19 thẻ ở 📦 Đơn (chỉ tên + SĐT) → chip hạng "Kim Cương" từ membership', t3.lop('chip-hang').map((x) => t3.chu(x)).join() === 'Kim Cương', J(t3.lop('chip-hang').map((x) => t3.chu(x))));
+    D.khach = { phone: '0912000445', balance: 1000, points: 1, membership: null };
+    const t3b = dung(TK, { khach: { phone: '0912000445', name: 'Hà' } });
+    t3b.ve(); await t3b.yen();
+    const t3c = dung(TK, { khach: { phone: '0912000446', name: 'Hà', balance: 0, points: 0, membership: { tier_name: 'Vàng', status: 'active' } }, hang: null });
+    t3c.ve(); await t3c.yen();
+    k('GD19b đối chứng: không hạng → không chip; màn truyền hang = null (Bán hàng: hạng không dùng được) → không chip', t3b.lop('chip-hang').length === 0 && t3c.lop('chip-hang').length === 0);
+    // lỗi 3: đơn có chuyến giao mà không tên địa chỉ (gõ tay / đơn cũ) → "🛵 giao", không "tại quầy"
+    D.full = { customer: {}, orders: [{ id: 8, code: 'ORD-8', created_at: '2026-12-09T10:00:00', mon_tom_tat: 'Trà ×1', giao_ve: null, co_giao: 1 },
+      { id: 7, code: 'ORD-7', created_at: '2026-12-08T10:00:00', mon_tom_tat: 'Bánh ×1', giao_ve: null, co_giao: 0 }] };
+    await t3.bam(t3.nut('▸ Lịch sử đơn')[0]);
+    const tl = t3.chu();
+    k('GD20 lịch sử đơn: đơn giao gõ tay → "ORD-8 · Trà ×1 · 🛵 giao"; đơn không chuyến → "· tại quầy"', tl.includes('ORD-8 · Trà ×1 · 🛵 giao') && tl.includes('ORD-7 · Bánh ×1 · tại quầy'), tl.slice(-200));
+    // lỗi 4: lỗi tải KHÔNG nuốt im lặng (thẻ: ví / điểm; khung giao: sổ); 404 khách chưa có = không báo
+    D.khach = null; D.khachLoi = Object.assign(new Error('mất mạng'), { status: 0 });
+    const t4 = dung(TK, { khach: { phone: '0912000555', name: 'Tú' } });
+    t4.ve(); await t4.yen();
+    D.khachLoi = Object.assign(new Error('Không tìm thấy'), { status: 404 });
+    const t4b = dung(TK, { khach: { phone: '0912000556', name: 'Tú' } });
+    t4b.ve(); await t4b.yen();
+    D.khachLoi = null;
+    k('GD21 thẻ: tải ví / điểm lỗi mạng → dòng "Chưa tải được ví / điểm"; 404 (SĐT chưa là khách) → không dòng đó', t4.chu().includes('Chưa tải được ví / điểm')
+      && !t4b.chu().includes('Chưa tải được'), J([t4.chu().slice(0, 150), t4b.chu().slice(0, 150)]));
+    D.soLoi = Object.assign(new Error('mất mạng'), { status: 0 });
+    const g5 = dung(KG, pG('0912000666'));
+    g5.ve(); await g5.yen();
+    D.soLoi = Object.assign(new Error('Không tìm thấy khách hàng'), { status: 404, code: 'KHACH_KHONG_TON_TAI' });
+    const g5b = dung(KG, pG('0912000667'));
+    g5b.ve(); await g5b.yen();
+    D.soLoi = null;
+    k('GD21b khung giao: tải sổ lỗi mạng → báo "Chưa tải được sổ địa chỉ" (vẫn gõ tay được); 404 KHACH_KHONG_TON_TAI → không báo', g5.chu().includes('Chưa tải được sổ địa chỉ')
+      && !!g5.o('Số nhà, ngõ / ngách, tên đường') && !g5b.chu().includes('Chưa tải được'), J([g5.chu().slice(0, 200), g5b.chu().slice(0, 120)]));
   });
 
   // ═══ B · bill + chi tiết đơn (React thật) ═══

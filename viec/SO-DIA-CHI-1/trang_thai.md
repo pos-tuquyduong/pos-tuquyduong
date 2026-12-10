@@ -226,3 +226,113 @@ Không sửa (ghi rõ lý do):
    Ahamove, bill không có dòng "Giao về" (dòng vị trí biến mất nên nhân viên thấy). Kế hoạch chỉ chốt "ghi chú sửa được cho riêng đơn".
    **Đề xuất:** giữ như hiện nay cho ngày khai trương (chi tiết thêm của riêng đơn ghi vào ô "Ghi chú cho shipper" — vẫn đi kèm vị trí);
    muốn đổi chữ lâu dài thì sửa ở thẻ khách → sổ. Nếu bạn muốn khoá ô chữ khi đã có vị trí, mình làm ở việc sau.
+
+## Soát độc lập — lần 2 (`/ra-soat`, 10.12, HEAD 5e8d3385) — báo cáo chép nguyên văn
+
+KHÔNG ĐẠT
+
+Tóm lại: cả 6 lỗi của lần soát 1 đã được sửa đúng chỗ, có ca thử đỏ trên bản chưa vá và có đột biến đi kèm. Không tìm thấy lỗi NẶNG nào về tiền, điểm, ví hay lộ thông tin. Vẫn KHÔNG ĐẠT vì 3 lý do:
+- Bộ thử bản mẫu đang ĐỎ trên HEAD. Mình chạy `bash ban_mau_pos/chay_thu.sh` → 223 đạt · 1 hỏng.
+- `/soat-bao-mat` chưa chạy.
+- Thẻ khách ở màn 📦 Đơn không hiện hạng, dù nghiệm thu ghi "luôn hiện".
+
+Ngoài ra còn 10 lỗi NHẸ (danh sách dưới).
+
+Đã chạy trong lượt này (đều chỉ đọc):
+- `chay_thu.sh`.
+- Một phép thử libsql trong bộ nhớ, ở thư mục nháp, không đụng kho.
+
+Không chạy: npm test, `--day-du`, `dot_bien.py`, `cong.js`.
+
+**Kiểm lại 6 lỗi đã sửa**
+
+1. **"Giao về".** Đủ ở `giaoHang.js:822` (danhSach), `donQuay.js:31` và `:39`, `giaoTrenHoaDon` `:873`, `/full` `customers-v2.js:298`.
+   - Đã grep mọi SELECT trên `pos_giao_chuyen`. `donApp.js:500` là danh sách trắng của App, không cần trường này.
+   - S36d và S36e dựng qua hàm máy chủ thật; S36c canh `/full`. Đột biến BV-GIAO-VE-DANH-SACH / DON-QUAY / ANH-XA neo đúng dòng.
+2. **`khach.dia_chi` của dữ liệu cũ.** Hợp đồng Ghi chú v46 đã nói đúng ngoại lệ. Đạt.
+3. **Gửi lại nguyên địa chỉ cũ ngắn.** `soDiaChi.js:153` đứng trước phép kiểm; App `kh/index.js:356` và quầy `customers-v2.js:101` đều truyền địa chỉ đang có. Còn một lỗ nhỏ, xem lỗi 1 bên dưới.
+4. **Thẻ khách.** `TheKhach.jsx:15` hiện "—" khi chưa biết số ví; `:44` không báo lỗi với 404 KHACH_KHONG_TON_TAI. Đạt, nhưng có `.catch(() => {})` mới, xem lỗi 4.
+5. **Đếm ký tự.** `soDiaChi.js:30-32` và `077:43` đã đếm theo ký tự, phủ được emoji. Còn lệch với ký tự NUL, xem lỗi 2.
+6. **S47 sao lưu.** `thu_SODIACHI1.js:524-537` đi vòng thật: xuất → xoá → khôi phục → so từng dòng. Đạt.
+
+LỖI TÌM ĐƯỢC:
+1. `server/utils/soDiaChi.js:153` (cùng ở `kh/index.js:356`, `customers-v2.js:99-101`) — NHẸ — K4/K5.
+   - Phép "gửi lại nguyên" so chuỗi đã chuẩn hoá (`chuanDiaChi`: NFC + trim, `maKhach.js:74`) với địa chỉ thô trong CSDL.
+   - Quầy cũ ghi địa chỉ thô, không trim, không giới hạn độ dài (`ke_hoach.md:19`; dòng `fetchCoHan(... body: { address: detailForm.address })` đã xoá ở `Customers.jsx`).
+   - Hệ quả: địa chỉ cũ ngắn có khoảng trắng thừa ở hai đầu hoặc dạng NFD (vd "Huế ") → App cũ gửi lại → không bằng nhau → 400 DIA_CHI_CAN_CHU → khách không sửa được tên. Lỗi 3 lần 1 còn sống qua đường này.
+   - Sửa: so với `chuanDiaChi(hienTai)`. Thêm ca có khoảng trắng thừa ở cuối.
+2. `soDiaChi.js:29-32` và `server/nang_cap/077_so_dia_chi.js:43` — NHẸ (nặng nếu dữ liệu thật có) — K4, cùng khuôn lỗi 5 lần 1.
+   - SQLite `length()` dừng ở ký tự NUL đầu tiên. Đã thử bằng libsql trong bộ nhớ: `'a\u0000bcdef'` → JS đếm 7, SQLite đếm 1, CHECK từ chối.
+   - App hoặc quầy gửi chữ có `\u0000` → 500 thay vì 400. Địa chỉ cũ có NUL (quầy cũ ghi thô) → bước 077 sập → thiếu bảng sổ và cột `giao_ve`.
+   - Sửa: `chuan` bỏ ký tự điều khiển. Bước 077 để câu SQL tự xét điều kiện "vị trí hoặc chữ ≥ 5" trong `INSERT … WHERE`.
+3. `client/src/components/TheKhach.jsx:140` + `customers-v2.js:298` — NHẸ — K1 (hiện sai sự thật).
+   - "▾ Lịch sử đơn" ghi "tại quầy" cho MỌI đơn có `giao_ve` rỗng: đơn giao gõ tay, đơn giao trước việc này, đơn App báo phí không có `dia_chi_id`.
+   - `/full` chỉ trả `giao_ve`, không cho biết đơn có giao hay không. Sửa: trả thêm `co_giao` (EXISTS chuyến) và hiện "🛵 giao" khi không có tên địa chỉ.
+4. `TheKhach.jsx:38` và `client/src/pages/BanHang/KhungGiao.jsx:52` — NHẸ — K4 (bổ sung 12–14.11): hai `.catch(() => {})` mới, nuốt lỗi im lặng.
+5. `TheKhach.jsx:69-70` và `KhungGiao.jsx:42-54` — NHẸ — K4.
+   - Cùng màn Bán hàng có hai nơi tải sổ riêng, không báo nhau. Nhân viên thêm hoặc sửa địa chỉ ở thẻ → chip ở khung giao không có địa chỉ mới, chữ cũ vẫn hiện, cho tới khi tắt / bật giao hoặc đổi khách.
+   - Đây đúng là luồng "khách đọc địa chỉ mới qua điện thoại". Sửa: dùng chung một nguồn sổ (nâng state lên `BanHangMoi`) hoặc báo khung giao tải lại.
+6. `KhungGiao.jsx:41` so với `:51` — NHẸ — K1: chú thích nói "chọn sẵn mặc định (chưa gõ gì)". Code thì luôn gọi `chonSo(md)`, nên khi sổ về muộn sẽ ghi đè chữ đã gõ và bỏ phí đã gắn (`boPhi`).
+7. `client/src/pages/Orders.jsx:525` + `trang_thai.md:56` — NHẸ — K1 + thiếu nghiệm thu.
+   - Nghiệm thu ghi thẻ "luôn hiện … hạng". Ở 📦 Đơn thẻ không có chip hạng.
+   - Lý do trong trạng thái ("màn không có dữ liệu hạng — không gọi thêm API hạng") sai: thẻ đã gọi `customersV2Api.get` (`TheKhach.jsx:38`), và câu trả lời có sẵn `membership` (`server/utils/docKhach.js:32`). Máy tự quyết lệch, không hỏi.
+8. `trang_thai.md:219` — NHẸ — K1.
+   - Câu "address tối đa 300 (`chuanDiaChi`) … không gặp" trái với `ke_hoach.md:19` (quầy cũ không kiểm độ dài).
+   - Địa chỉ cũ dài hơn 300 thì: `tachMaViTri` không tách mã; `boMaViTri` / `diaChiHien` trả nguyên chuỗi (`server/utils/maViTri.js:30`, `client/src/utils/diaChi.js:19`) → mã Plus Code hiện ra ở quầy.
+   - Báo phí từ sổ thì bị chặn ở `giaoHang.js:272` (trần 300 đếm theo UTF-16, còn sổ đếm theo ký tự) → DIA_CHI_TRONG ngay trên địa chỉ được chọn sẵn.
+9. `soDiaChi.js:72` + `HOP_DONG_API_KH.md` dòng `POST /toi/dia-chi` — NHẸ — K5/K1: POST kèm `mac_dinh: false` (form App gửi nguyên công tắc đang tắt) → 400 YEU_CAU_KHONG_HOP_LE. Hợp đồng chỉ ghi điều này cho PUT, không ghi cho POST.
+10. Thiếu ca ngưỡng (K3): chữ > 200 (`soDiaChi.js:57`) và phường > 60 (`:63`) không có ca ngay trên / ngay dưới, không có đột biến. Chỉ ghi chú (S13) và tên (S5) có.
+
+NGHI NGỜ:
+- `KhungGiao.jsx:73`: sửa chữ của một địa chỉ có vị trí → mất mã vị trí gửi Ahamove. Đã đưa vào câu hỏi chủ quán, mình chấp nhận chờ.
+- Quầy dán mã vào ô chữ của sổ → mã bị bỏ im lặng (`soDiaChi.js:56`), nhân viên không được báo.
+- `PUT /:phone/address` (`customers-v2.js:92-110`) không còn màn nào gọi, chỉ nuôi 4 bài cũ. Nếu SX không gọi thì đây là code chết (LUAT §3).
+- PUT /toi ghi ngày sinh, rồi sổ, rồi các cột khác bằng ba lần ghi riêng (`kh/index.js:365-378`). Chú thích "bị từ chối thì KHÔNG cột nào được sửa" không còn đúng tuyệt đối. Thực tế khó xảy ra vì QUA_SO_DIA_CHI gần như không thể có khi chưa có mặc định.
+
+**Trả lời 8 mục soát theo yêu cầu**
+
+1. **K3 — bài thử.** Hai bài mới đỏ trên gốc (`bang_chung_do.txt`: 1/13, 1/17). Bản vòng 1 chưa vá đỏ đúng 6 + 2 ca. Phần lớn là bài hành vi trên máy chủ thật, marker suông không làm xanh được. Còn dò chuỗi nguồn: GD2, GD9, GD9b, GD14.
+2. **K4 — đường song song.**
+   - SELECT trên `pos_giao_chuyen`: 15 chỗ, đủ.
+   - Chỗ ghi address: 2 (`soDiaChi.js:79`, `khachMoi.js:25`).
+   - Chỗ gọi `chuoiCuHopLe` / `datTuChuoiCu`: 4, đủ.
+   - `.catch(() => {})` mới: 2, chưa xử lý (lỗi 4).
+   - Phép so "gửi lại nguyên" chưa chuẩn hoá cả hai vế (lỗi 1). Đếm ký tự còn lệch NUL (lỗi 2).
+3. **K5 — chặn nhầm.** Luồng hợp lệ có thể bị chặn oan: địa chỉ cũ có khoảng trắng thừa (lỗi 1), POST `mac_dinh: false` (lỗi 9), địa chỉ cũ dài hơn 300 (lỗi 8).
+4. **K1.** Các câu không đứng được: `trang_thai.md:56`, `:219`; chú thích `KhungGiao.jsx:41`.
+5. **Đường tiền.** Không có trường tiền nào tin số màn hình gửi.
+   - `dia_chi_id`: App lọc theo khách của token (`giaoHang.js` taoBaoPhi → `docChoBaoPhi`, `soDiaChi.js:203-205`). Phí do Ahamove trả.
+   - `giao_ve` chụp trong `ghiChuyenDon` có JOIN với khách của đơn.
+6. **P1.** Commit 6c8bdd1b sửa src và build lại dist cùng lúc. Bundle `index-DcJ0aM_B.js` có chuỗi `KHACH_KHONG_TON_TAI` của bản sửa. Chưa so băm (không chạy `--day-du`).
+7. **Nghiệm thu.** Xem dòng NGHIỆM THU bên dưới.
+8. **Đơn giản.**
+   - `TheKhach.jsx:116`: `so.length < 5` viết số cứng; lấy từ máy chủ hoặc một hằng.
+   - `PUT /:phone/address` nên bỏ rồi sửa 4 bài cũ.
+   - Hai lần tải sổ trên cùng màn (lỗi 5).
+   - Kiểm `chuoiCuHopLe` hai lần cho một yêu cầu, ở route và trong `datTuChuoiCu`. Chấp nhận được.
+
+NGHIỆM THU: 30/33 mục có bằng chứng.
+- Mục thiếu:
+  - (a) Bản mẫu sửa trước, `chay_thu.sh` 0 hỏng: hiện đỏ 223 · 1 (`ban_mau_pos/thu/thu_dd.js:19`). Thẻ gọn / khung giao / tờ in trong bản mẫu chưa có bài thử trong kho (`thu_sdc.js` còn ở nháp). Mình coi là THIẾU: luật CLAUDE.md §9 nói phải 0 hỏng, lỗi không do máy nhưng nhánh không gộp được khi đang đỏ.
+  - (b) Thẻ "luôn hiện hạng" ở 📦 Đơn (lỗi 7).
+  - (c) `/soat-bao-mat` chưa chạy. Thiếu, theo thứ tự quy trình thì chưa tới bước.
+- Chấp nhận được: S54 (tin gửi Ahamove). Mình đọc `ahamove.js:87-88` + `giaoHang.js:522`: `remarks` lấy nguyên văn ghi chú đơn, đường này không đổi.
+- Chưa có ca: bản `_sao_luu_077_pos_giao_chuyen`. Tự sao lưu bằng `themCot`, dùng chung qua `chay.js:23-29`.
+- Ngoài ra `trang_thai.md` vẫn chưa ghi kết quả `npm test`, `--day-du`, `cong.js chay` sau vòng 1 (LUAT §6.3).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, `--day-du` (băm dist), `dot_bien.py` 64/64, `tu_chay/cong.js chay`.
+- Không xem được kho App KH: App cũ có gửi lại `dia_chi` không, App mới có gửi `mac_dinh: false` không.
+- Không đo dữ liệu Turso: địa chỉ cũ có khoảng trắng thừa, NUL, dài hơn 300.
+- Hệ SX có gọi `PUT /:phone/address` không.
+- Chưa thử tay trên điện thoại.
+
+BÀI HỌC:
+- KHOÁ: bước nâng cấp có CHECK thì để câu INSERT tự xét điều kiện bằng SQL (`INSERT … SELECT … WHERE <cùng biểu thức CHECK>`), không xét bằng JS. Đột biến: chuỗi có `\u0000` và emoji.
+- KHOÁ: bộ kiểm hoặc cổng chạy `ban_mau_pos/chay_thu.sh`. Hiện nhánh có thể gộp khi bản mẫu đang đỏ, vì cổng không chạy nó (`tu_chay/thu_nguoi_gac.js` chỉ cho phép lệnh).
+- NGUYÊN TẮC (K4/K5): lối tắt "gửi lại nguyên giá trị đang có" phải so hai vế sau CÙNG một hàm chuẩn hoá. Phải có ca dữ liệu cũ ghi thô (khoảng trắng thừa, NFD).
+- NGUYÊN TẮC (K4): hai thành phần cùng màn đọc cùng một dữ liệu sửa được → một nguồn state, hoặc bài thử "sửa ở A → B thấy".
+- NGUYÊN TẮC (K1): lý do "không có dữ liệu" để bỏ một mục nghiệm thu phải dẫn file:dòng của câu trả lời API đang gọi. Lệch nghiệm thu thì hỏi, không tự quyết.
+
+Kiểm trước soát lần 2 (HEAD 42eb35f9): `npm test -- --day-du` → ĐẾM PASS 211 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước việc này).
+Lần chạy trên 6c8bdd1b đỏ 1 phép (`thu_DONGOP1` C9 — danh sách trắng khối giao của 📦 Đơn chưa có `giao_ve`) → sửa bài theo LUAT §6.7 (5e8d3385).

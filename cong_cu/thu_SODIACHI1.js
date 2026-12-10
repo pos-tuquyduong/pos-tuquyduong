@@ -251,6 +251,32 @@ async function main() {
     const s6b = await them(k6, { ten: 'Khác', ma_vi_tri: MA, chu: `Toà C tầng 2, ${MA2}` });
     const d6b = (await so(k6.id))[0];
     k('S6b App gửi chữ CÓ mã → lưu chữ đã bỏ mã, ma_vi_tri giữ đúng mã gửi riêng', la(s6b, 200) && d6b?.chu === 'Toà C tầng 2' && d6b?.ma_vi_tri === MA, J(d6b));
+    // soát lần 2 lỗi 2: ký tự NUL — length() của SQLite dừng ở NUL đầu tiên → JS phải đếm như vậy (không 500), sổ không lưu ký tự điều khiển
+    const k7 = await dangKy();
+    const n1 = await them(k7, { ten: 'Khác', chu: 'a\u0000bcdef' }), n1q = await quayThem(k7.sdt, { ten: 'Khác', chu: 'a\u0001bcdef' });
+    const dn = await so(k7.id);
+    k('S10c chữ có ký tự điều khiển (NUL, \\u0001) → App và quầy 200, chữ lưu KHÔNG còn ký tự điều khiển ("a bcdef")', la(n1, 200) && la(n1q, 201)
+      && dn.length === 2 && dn.every((d) => d.chu === 'a bcdef'), `${moTa(n1)} ${moTa(n1q)} ${J(dn.map((d) => d.chu))}`);
+    const k8 = await dangKy();
+    const n2 = await goi('PUT', '/kh/toi', { dia_chi: 'a\u0000bcdef' }, k8.tk, k8.ip);
+    k('S10d đường cũ PUT /toi chữ "a␀bcdef" (CSDL đếm 1 ký tự) → 400 DIA_CHI_CAN_CHU, không 500, sổ trống', la(n2, 400, 'DIA_CHI_CAN_CHU')
+      && (await so(k8.id)).length === 0, moTa(n2));
+    // soát lần 2 lỗi 10: ngưỡng chữ 200 / phường 60 — ca ngay dưới + ngay trên
+    const k9 = await dangKy();
+    const c200 = await them(k9, { ten: 'C200', chu: 'c'.repeat(200) }), c201 = await them(k9, { ten: 'C201', chu: 'c'.repeat(201) });
+    const p60 = await them(k9, { ten: 'P60', chu: 'Số 1 Phố Mẫu', phuong: 'p'.repeat(60) }), p61 = await them(k9, { ten: 'P61', chu: 'Số 1 Phố Mẫu', phuong: 'p'.repeat(61) });
+    const c201q = await quayThem(k9.sdt, { ten: 'C201', chu: 'c'.repeat(201) });
+    k('S12 chữ 200 ký tự → 200; 201 → 400 DIA_CHI_QUA_DAI (App và quầy)', la(c200, 200) && la(c201, 400, 'DIA_CHI_QUA_DAI') && la(c201q, 400, 'DIA_CHI_QUA_DAI'),
+      `${moTa(c200)} ${moTa(c201)} ${moTa(c201q)}`);
+    k('S12b phường 60 ký tự → 200; 61 → 400 DIA_CHI_QUA_DAI', la(p60, 200) && la(p61, 400, 'DIA_CHI_QUA_DAI'), `${moTa(p60)} ${moTa(p61)}`);
+    // soát lần 2 lỗi 9: form App gửi nguyên công tắc đang tắt (POST mac_dinh: false) → thêm bình thường, không 400
+    const k10 = await dangKy();
+    const m1 = await them(k10, { ten: 'Nhà', chu: 'Số 1 Phố Mẫu', mac_dinh: false }), m2 = await them(k10, { ten: 'Khác', chu: 'Số 2 Phố Mẫu', mac_dinh: false });
+    const dm = await so(k10.id);
+    const m3 = await sua(k10, dm[0].id, { mac_dinh: false });
+    k('S16f POST mac_dinh: false → 200 (địa chỉ đầu vẫn tự mặc định, địa chỉ sau không); PUT mac_dinh: false vẫn 400 như hợp đồng', la(m1, 200) && la(m2, 200)
+      && dm.length === 2 && Number(dm[0].mac_dinh) === 1 && dm[0].ten === 'Nhà' && Number(dm[1].mac_dinh) === 0 && la(m3, 400, 'YEU_CAU_KHONG_HOP_LE'),
+      `${moTa(m1)} ${moTa(m2)} ${moTa(m3)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -326,6 +352,20 @@ async function main() {
     const ds7 = await so(k3.id);
     k('S28h quầy đường cũ PUT /:phone/address có mã → "Nhà" mặc định, mã tách; address = mã ĐẦU', la(q7, 200) && ds7.length === 1 && ds7[0].ma_vi_tri === MA
       && ds7[0].chu === 'Số 7 Phố Mới' && (await address(k3.id)) === `${MA}, Số 7 Phố Mới` && q7.j.address === `${MA}, Số 7 Phố Mới`, `${moTa(q7)} ${J(ds7)}`);
+    // soát lần 2 lỗi 1: so "gửi lại nguyên" sau CÙNG phép chuẩn hoá — address cũ ghi THÔ (quầy cũ không trim): khoảng trắng thừa, dạng NFD
+    const k4 = await dangKy();
+    await db.run('UPDATE pos_customers SET address = ? WHERE id = ?', ['Số ', k4.id]);
+    const p8 = await goi('PUT', '/kh/toi', { ten: 'Tên Thô Một', dia_chi: 'Số ' }, k4.tk, k4.ip);
+    const q8 = await goi('PUT', `/pos/v2/customers/${k4.sdt}/address`, { address: 'Số' }, tkQl);
+    k('S28i address cũ thô "Số " → App gửi lại nguyên kèm sửa tên → 200; quầy gửi "Số" → 200; address giữ nguyên văn, sổ trống', la(p8, 200) && la(q8, 200)
+      && (await db.queryOne('SELECT name FROM pos_customers WHERE id = ?', [k4.id])).name === 'Tên Thô Một' && (await address(k4.id)) === 'Số '
+      && (await so(k4.id)).length === 0, `${moTa(p8)} ${moTa(q8)}`);
+    const nfd = 'Huế'.normalize('NFD');
+    const k5 = await dangKy();
+    await db.run('UPDATE pos_customers SET address = ? WHERE id = ?', [nfd, k5.id]);
+    const p9 = await goi('PUT', '/kh/toi', { ten: 'Tên Thô Hai', dia_chi: nfd }, k5.tk, k5.ip);
+    k('S28j address cũ dạng NFD "Huế" (3 ký tự) → App gửi lại nguyên → 200, address giữ nguyên văn', la(p9, 200) && (await address(k5.id)) === nfd
+      && (await so(k5.id)).length === 0, moTa(p9));
     const sdt = sdtMoi();
     imLang();
     const t29 = await taoKhach({ phone: sdt, name: 'Khách Tạo Thẳng', address: `Số 2 Phố Tạo, ${MA}`, created_by: 'thu' });
@@ -477,7 +517,11 @@ async function main() {
     const sai = await goi('POST', '/kh/giao/bao-phi', { dia_chi_id: 'abc' }, kh.tk, kh.ip);
     k('S32c dia_chi_id không phải số → 404 DIA_CHI_KHONG_CO', la(sai, 404, 'DIA_CHI_KHONG_CO'), moTa(sai));
     await db.run("INSERT INTO pos_order_items (order_id, product_name, quantity) VALUES (?, 'Trà gừng', 2)", [o36]).catch(() => null);
+    const oQuay = await donThang(kh.sdt);   // đơn tại quầy (không chuyến)
     const full = await goi('GET', `/pos/v2/customers/${kh.sdt}/full`, undefined, tkNv);
+    const f41 = (full.j.orders || []).find((o) => o.id === o41), fQ = (full.j.orders || []).find((o) => o.id === oQuay);
+    k('S36f soát lần 2 lỗi 3: /full có co_giao — đơn giao gõ tay (giao_ve null) co_giao = 1; đơn tại quầy co_giao = 0', f41 && f41.giao_ve === null
+      && Number(f41.co_giao) === 1 && fQ && Number(fQ.co_giao) === 0, J({ f41: f41 && f41.co_giao, fQ: fQ && fQ.co_giao }));
     const d36 = (full.j.orders || []).find((o) => o.id === o36);
     k('S36c GET /:phone/full (▾ Lịch sử đơn): đơn có giao_ve + mon_tom_tat', la(full, 200) && d36?.giao_ve === 'Cơ quan' && d36?.mon_tom_tat === 'Trà gừng ×2', J(d36 && { gv: d36.giao_ve, m: d36.mon_tom_tat }));
   });
@@ -497,6 +541,7 @@ async function main() {
     const i6 = Number(await chen(sdtMoi(), dai));
     const i7 = Number(await chen(sdtMoi(), `${MA} Số 8, ${MA2}`));
     const i8 = Number(await chen(sdtMoi(), 'Nhà😀'));   // soát lần 1 lỗi 5: 4 ký tự (JS .length = 5) — CHECK sẽ từ chối, bước phải BỎ QUA chứ không sập
+    const i9 = Number(await chen(sdtMoi(), 'ab\u0000cdefgh'));   // soát lần 2 lỗi 2: CSDL đếm 2 ký tự (dừng ở NUL), JS .length 11 — bước phải BỎ QUA chứ không sập
     const khachTruoc = J(await db.query('SELECT * FROM pos_customers ORDER BY id'));
     const chayBuoc = async () => {
       const tx = await db.beginTransaction();
@@ -512,6 +557,7 @@ async function main() {
     k('S25 khách XOA- / address toàn khoảng trắng → không dòng', (await so(i3)).length === 0 && (await so(i4)).length === 0);
     k('S26 chuỗi cũ 3 ký tự không mã → bỏ qua, address giữ nguyên', (await so(i5)).length === 0 && (await address(i5)) === 'Số');
     k('S26b chuỗi cũ "Nhà😀" (4 ký tự, JS đếm 5) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i8)).length === 0 && (await address(i8)) === 'Nhà😀');
+    k('S26c chuỗi cũ "ab␀cdefgh" (CSDL đếm 2) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i9)).length === 0 && (await address(i9)) === 'ab\u0000cdefgh');
     const d6 = await so(i6);
     k('S50 address cũ 260 ký tự → chép nguyên vào chữ', d6.length === 1 && d6[0].chu === dai, J(d6.map((d) => d.chu?.length)));
     const d7 = await so(i7);
