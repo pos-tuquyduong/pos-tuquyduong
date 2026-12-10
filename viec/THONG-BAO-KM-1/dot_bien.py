@@ -88,7 +88,7 @@ DOT_BIEN = [
   ('BV-SUA-KIEM', [(DL, "async function suaTin(csdl, id, b, ai, luc) {\n  const k = await kiemTin(csdl, b, luc);\n  if (k.loi) return k;",
                     "async function suaTin(csdl, id, b, ai, luc) {\n  const k = await kiemTin(csdl, b, luc);\n  if (k.loi && 0) return k;", 1)], r'✗ G17c '),
   ('BV-SUA-HEN', [(DL, "so_sua = so_sua + 1 WHERE id = ? AND trang_thai = 'hen'`", 'so_sua = so_sua + 1 WHERE id = ?`', 1)], r'✗ G17d '),
-  ('BV-SUA-AI', [(DL, 'k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc, id]', 'k.hetHan, b.gui_cho, k.hen, null, luc, id]', 1)], r'✗ G17a '),
+  ('BV-SUA-AI', [(DL, 'k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, id]', 'k.hetHan, k.hanTuDat, b.gui_cho, k.hen, null, luc, id]', 1)], r'✗ G17a '),
   ('BV-SO-SUA', [(DL, 'so_sua = so_sua + 1 WHERE', 'so_sua = so_sua WHERE', 1)], r'✗ G17[fgh] '),
   ('VS-KHONG-CON-HEN-THU', [(DL, "const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne(\"SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'\"",
                              "const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne(\"SELECT 1 AS c FROM tb_km_tin WHERE id = ?\"", 1)], r'✗ G17e '),
@@ -121,7 +121,7 @@ DOT_BIEN = [
   # ── vòng sửa 2 (soát độc lập lần 2) ──
   ('BV-077-SO-SUA', [(N077, "  await themCot('tb_km_tin', 'so_sua INTEGER NOT NULL DEFAULT 0');\n", '', 1)], r'✗ G19 '),
   ('BV-HAN-TU-DAT-UI', [(UTI, 'giuGio && Number(t.han_tu_dat) === 1 ? raO(t.het_han)', 'giuGio ? raO(t.het_han)', 1)], r'✗ (G17k|U3d) '),
-  ('VS-HAN-TU-DAT-LUON', [(DL, "b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định", "b.het_han !== '' ? 1 : 1;   // 0 = hạn mặc định", 1)], r'✗ G17[kl] '),
+  ('VS-HAN-TU-DAT-LUON', [(DL, 'k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc]);', 'k.hetHan, 1, b.gui_cho, k.hen, ai.nguoi, luc]);', 1)], r'✗ G17[kl] '),
   ('BV-DS-HAN-TU-DAT', [(DL, 't.het_han, t.han_tu_dat, t.gui_cho,', 't.het_han, t.gui_cho,', 1)], r'✗ G17l '),
   ('BV-MON-APP', [(MO, 'p.unique_id === ma && hienTrenApp(p)', 'p.unique_id === ma', 1)], r'✗ G3f '),
   ('BV-TRY-GUI-NOT', [(GUI, "} catch (e) { console.error(`Thông báo ưu đãi: lỗi gửi nốt tin ${t.id} —`, e && e.message); }", '} catch (e) { throw e; }', 1)], r'✗ G6m '),

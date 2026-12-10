@@ -382,6 +382,15 @@ async function main() {
     const tt = async (x) => (await nhanTin(x.tin.id)).find((r) => r.khach_id === A.id)?.trang_thai;
     k('G5a trần mặc định 2: tin 1, 2 đẩy; tin 3 chỉ vào hộp', (await tt(a)) === 'da' && (await tt(b)) === 'da' && (await tt(c)) === 'hop' && soNhan(mA) === truoc + 2,
       `${await tt(a)} ${await tt(b)} ${await tt(c)}`);
+    // trần xếp NGAY lúc lập danh sách (cùng hàm với /dem): tin dừng vì giờ yên lặng ngay sau khi lập → khách đã đủ trần là 'hop' (vào hộp tin qua đêm), không 'cho'
+    const d5 = await tao({ hen_luc: L('20:59') });
+    let lan5 = 0;
+    await gui.chayNhip(() => (lan5++ < 1 ? L('20:59:30') : L('21:00:10')));
+    const n5 = await nhanTin(d5.tin.id);
+    k('G5k trần xếp ngay lúc lập danh sách: tin dừng vì giờ yên lặng trước lượt đẩy đầu → khách đã nhận 2 tin hôm nay là hop, khách khác còn cho',
+      (await tt(d5)) === 'hop' && n5.some((x) => x.trang_thai === 'cho'), n5.map((x) => `${x.khach_id}:${x.trang_thai}`).join(','));
+    await db.run('DELETE FROM tb_km_nhan WHERE tin_id = ?', [d5.tin.id]);
+    await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [d5.tin.id]);
     const d = await tao({ hen_luc: L('09:00', '2030-01-11') }, L('09:00'));
     await gui.chayNhip(gioCo('09:00', '2030-01-11'));
     k('G5b sang ngày VN mới → đẩy lại được', (await tt(d)) === 'da');
