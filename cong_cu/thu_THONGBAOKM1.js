@@ -706,7 +706,7 @@ async function main() {
   await ca('G15', async () => {
     const t15 = await tao({ hen_luc: L('10:00', '2030-03-01') });   // ngày mới (chưa chạm trần): có dòng ở cả 6 bảng
     await gui.chayNhip(gioCo('10:00', '2030-03-01'));
-    await goi('POST', `/kh/thong-bao/${t15.tin && t15.tin.id}/cham`, { nen_tang: 'ios' });
+    const c15 = await goi('POST', `/kh/thong-bao/${t15.tin && t15.tin.id}/cham`, { nen_tang: 'ios' });
     const r = await goi('GET', '/pos/backup/export-all', undefined, tkChu);
     let wb = null;
     try { wb = XLSX.read(r.tho, { type: 'buffer' }); } catch { /* không phải xlsx */ }
@@ -714,7 +714,7 @@ async function main() {
     const bang = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
     const nhan = Object.fromEntries([...bk.matchAll(/name: '(tb_km_\w+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]));   // bảng → tên trang
     const coDong = (b) => !!wb && !!wb.Sheets[nhan[b]] && XLSX.utils.sheet_to_json(wb.Sheets[nhan[b]]).length > 0;
-    k('G15a sao lưu toàn bộ có trang CÓ DÒNG cho cả 6 bảng mới', r.status === 200 && bang.every(coDong), `${moTa(r)} · thiếu: ${bang.filter((b) => !coDong(b)).join(',')}`);
+    k('G15a sao lưu toàn bộ có trang CÓ DÒNG cho cả 6 bảng mới', r.status === 200 && bang.every(coDong), `${moTa(r)} · chạm ${moTa(c15)} · thiếu: ${bang.filter((b) => !coDong(b)).join(',')}`);
     // G15b (chủ quán câu 10 "khôi phục không ghi đè"): tệp mang 6 trang đó → xem trước + khôi phục KHÔNG bị chặn cả tệp (200), cả 6 trang BỎ QUA
     // với mã TIN_KM_KHONG_KHOI_PHUC, bảng không đổi một dòng (tb_km_loai luôn có dòng mẫu — chặn thì mọi tệp toàn bộ hết khôi phục được).
     const wb2 = XLSX.utils.book_new();
