@@ -8,7 +8,9 @@
 #   (Lần 3 ít "đạt" hơn lần 2 vì "C2 dữ liệu sai" và "C4 loại lạ" nay so cả mã lỗi — trên gốc chúng xanh oan, người soát vòng 1 bắt.)
 # Lần 4 (10.12, vòng sửa 2 — bài ở 2f32d888: thêm T11 + 7 ca làm thẳng gửi lại / thiếu mã / kết quả lưu / quyền trước mật khẩu; T2 khoá đọc chung theo
 #   người — A16): cùng cách chạy trên bản sao main 8a1b696f → 6 đạt · 82 hỏng · tổng 88 ca, mã thoát 1. Phần [T] tĩnh đỏ 11/11.
-# Các dòng ✗ của lần 4 = 74 dòng của lần 3 dưới đây + 8 ca mới ở cuối danh sách (bỏ phần chi tiết sau tên ca):
+# Lần 5 (10.12, vòng sửa 4 — chat soát thay — bài ở cb47fe60: thêm 2 ca theo soát vòng 3 — A16): cùng cách chạy trên bản sao main 8a1b696f
+#   → 6 đạt · 84 hỏng · tổng 90 ca, mã thoát 1. Phần [T] tĩnh đỏ 11/11.
+# Các dòng ✗ của lần 5 = 74 dòng của lần 3 dưới đây + 8 ca của lần 4 + 2 ca của lần 5 ở cuối danh sách (bỏ phần chi tiết sau tên ca):
   ✗ T1 api.js: viecApi.xin(loai, du) gửi POST /viec/yeu-cau kèm loai
   ✗ T2 xinDuyet.js: useCachLam đọc cach_lam của /viec/tom-tat; guiXin gọi viecApi.xin
   ✗ T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi chủ quán duyệt" gọi guiXin('chinh_vi'
@@ -91,6 +93,8 @@
   ✗ C3 cài "Chỉ chủ quán": quản lý gõ SAI mật khẩu → 403 KHONG_CO_QUYEN (không phải 400 MAT_KHAU_SAI)
   ✗ C3 gửi lại cùng ma_gui sau khi cài đặt đổi về "Chỉ chủ quán" → 200 trung, ví không đổi
   ✗ C3 huỷ gift làm thẳng rồi gửi lại cùng ma_gui → 200 trung (không 409 GIFT_DA_HUY), một dòng yêu cầu
+  ✗ C3 cài ql: thân sai (lý do 2 ký tự) + mật khẩu sai → 400 CAN_LY_DO trước mật khẩu (không MAT_KHAU_SAI), không ghi
+  ✗ C3 (K4) xinViec gọi thẳng: quản lý làm thẳng khi đang "Chỉ chủ quán" → loi 403 KHONG_CO_QUYEN, không ghi (chốt trong giao dịch)
 
 # Bài thử cũ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6 mục 7–9) — bản ở HEAD chạy trên bản sao main 8a1b696f:
 # cong_cu/thu_AMTHANH1.js --may-chu <nháp>/server → 151 đạt · 1 hỏng (danh sách trắng việc âm thanh — mục 7):
@@ -100,6 +104,6 @@
   ✗ D2c2 HoiPin kiểu mật khẩu (CAN-DUYET-2): chỉ MAT_KHAU_SAI / QUA_NHIEU_LAN là lỗi của ô — giữ ô mở
 
 # Số ca trên code ĐÃ VÁ (HEAD):
-SỐ CA cong_cu/thu_CANDUYET2.js: 88
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_BAO1b.js: 130
