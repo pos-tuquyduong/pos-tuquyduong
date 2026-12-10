@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""THONG-BAO-KM-1 bước 1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+"""THONG-BAO-KM-1 bước 1–2 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/THONG-BAO-KM-1/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/THONG-BAO-KM-1/dot_bien.py --liet-ke      (chỉ in danh sách)
 
-Khuôn viec/THONG-BAO-1/dot_bien.py: chép server/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink; đích ghi kiểm realpath nằm trong
+Khuôn viec/THONG-BAO-1/dot_bien.py: chép server/ (+ client/src, client/package.json — bước 2) ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink; đích ghi kiểm realpath nằm trong
 thư mục tạm, K5), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_THONGBAOKM1.js
-`--may-chu <bản sao>/server`. BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập / đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
+`--may-chu <bản sao>/server --src <bản sao>/client/src`. BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập / đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 Không đụng server/ thật.
 """
 import os, re, shutil, subprocess, sys, tempfile
@@ -16,6 +16,9 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GUI, NK, TI, DL = 'server/thong_bao/gui.js', 'server/thong_bao/nhomKhach.js', 'server/thong_bao/tinh.js', 'server/thong_bao/duLieu.js'
 DG, CK, HS = 'server/thong_bao/duong.js', 'server/thong_bao/cuaKhach.js', 'server/thong_bao/hangSo.js'
 TB, TBI, ST, BK, IDX = 'server/utils/thongBao.js', 'server/routes/kh/thietBi.js', 'server/routes/settings.js', 'server/routes/backup.js', 'server/index.js'
+MO = 'server/thong_bao/mo.js'
+UMN, UAPP, UAPI = 'client/src/pages/QuanLy/menu.js', 'client/src/App.jsx', 'client/src/utils/api.js'
+UTI, UIX, USO = 'client/src/pages/ThongBaoKhach/tinh.js', 'client/src/pages/ThongBaoKhach/index.jsx', 'client/src/pages/ThongBaoKhach/SoanTin.jsx'
 
 SO_DOI = "    else if (Number(cu.cho_phep) !== m.cho_phep || Number(cu.uu_dai) !== m.uu_dai) await ghiSo(tx, moi, 'doi_cong_tac', now);\n"
 LAU_CUOI = "\n        AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.customer_phone = c.phone AND o.status <> 'cancelled' AND o.created_at > ?)`"
@@ -40,12 +43,12 @@ DOT_BIEN = [
   ('BV-BO-GIO-YEN', [(TI, '  if (cd.bo_gio_yen) return false;\n', '', 1)], r'✗ G5g(″| bo_gio_yen)'),
   ('VS-TOI-DA-6', [(TI, 'Number(s) <= H.TOI_DA_NGAY.max', 'Number(s) <= H.TOI_DA_NGAY.max + 1', 1)], r'✗ G16b '),
   # ── lỡ giờ / công tắc / chỗ mở lúc tới giờ (câu 3, Q5) ──
-  ('BV-LO-GIO-VONG', [(GUI, '    if (t.het_han && t.het_han <= bay) {', '    if (false) {', 1)], r'✗ G6c‴ '),
+  ('BV-LO-GIO-VONG', [(GUI, "t.het_han && t.het_han <= bay ? 'uu_dai_het'", "false ? 'uu_dai_het'", 1)], r'✗ G6c‴ '),
   ('BV-LO-GIO-BAT-DAU', [(GUI, "  if (t.het_han && t.het_han <= luc) return loGio(t, 'uu_dai_het');\n", '', 1)], r'✗ G6b′ '),
   ('BV-CONG-TAC-NHIP', [(GUI, "  if (!cd.bat) return loGio(t, 'cong_tac_tat');\n", '', 1)], r'✗ G6i '),
   ('BV-KIEM-MO-NHIP', [(GUI, "  if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');\n", '', 1)], r'✗ G3k '),
   # ── chống gửi đôi / làn chết ──
-  ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [n.id])).changes < 0) continue;", 1)], r'✗ G6l '),
+  ('BV-GIANH-NHAN', [(GUI, "WHERE id = ? AND trang_thai = 'cho'\", [bay, n.id])).changes !== 1) continue;", "WHERE id = ? AND trang_thai = 'cho'\", [bay, n.id])).changes < 0) continue;", 1)], r'✗ G6l '),
   ('BV-NHIP-CU', [(GUI, 'nhip_luc <= ?", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)]', 'nhip_luc <= ?", [luc]', 1)], r'✗ G6d nhịp_luc mới'),
   ('BV-XOA-HOP-30', [(GUI, "    await csdl.run('DELETE FROM tb_km_nhan WHERE luc < ?', [tinh.congNgay(luc, -H.GIU_HOP_NGAY)]);\n", '', 1)], r'✗ G8k '),
   ('BV-NHIP-INDEX', [(IDX, "    require('./thong_bao/gui').batNhip();", '    // nhịp tắt', 1)], r'✗ T5 '),
@@ -94,6 +97,27 @@ DOT_BIEN = [
   ('BV-CAS-DOI-GIO', [(GUI, "SET hen_luc = ? WHERE ${CON_BAN_DOC}`", "SET hen_luc = ? WHERE id = ? AND trang_thai = 'hen' AND ? >= 0`", 1)], r'✗ G17h '),
   ('BV-DUOC-SUA', [(DG, 'duoc_sua: H.VAI_SUA_TIN.includes(req.user.role)', 'duoc_sua: true', 1)], r'✗ G17i '),
   ('BV-TRAN-NGAY-KT', [(DG, '    tran_ngay: H.TOI_DA_NGAY, ', '    ', 1)], r'✗ G17i '),
+  # ── vòng sửa 1 (soát độc lập lần 1) ──
+  ('BV-DUNG-CONG-TAC', [(GUI, "(!cd.bat ? 'cong_tac_tat' :", "(false ? 'cong_tac_tat' :", 1)], r'✗ G18a '),
+  ('BV-MO-GUI-NOT', [(GUI, '(dau && !(await kiemMo(csdl, t.mo, bay))', '(false && !(await kiemMo(csdl, t.mo, bay))', 1)], r'✗ G18b '),
+  ('BV-DA-DAY', [(GUI, 'if ((await nhom.daDay(csdl, n.khach_id, bay, n.id)) >= cd.toi_da_ngay) {', 'if (false) {', 1)], r'✗ G18c '),
+  ('VS-DA-DAY-NGAY-TAO', [(GUI, "SET trang_thai = 'dang', luc = ? WHERE id = ? AND trang_thai = 'cho'\", [bay, n.id]", "SET trang_thai = 'dang' WHERE id = ? AND trang_thai = 'cho'\", [n.id]", 1)], r'✗ G18e '),
+  ('BV-THU-CONG-TAC', [(DG, "  if (!cd.bat) return res.status(409).json({ error: 'Công tắc", "  if (false) return res.status(409).json({ error: 'Công tắc", 1)], r'✗ G9f '),
+  ('BV-HAN-GIO-GUI', [(DL, 'let hetHan = hen === luc ? nd.hanMo : ((await kiemMo(csdl, nd.mo, hen)) || { het_han: nd.hanMo }).het_han;', 'let hetHan = nd.hanMo;', 1)], r'✗ G18d '),
+  ('VS-GIO-VANG-QUA-DEM', [(MO, '  return kt > luc ? kt : tinh.congNgay(kt, 1);', '  return kt;', 1)], r'✗ G18d '),
+  ('VS-TAT-30-VI-TU', [(DL, 'AND ${m.sql})`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY), ...m.ts]', 'AND m.uu_dai = 1)`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY)]', 1)], r'✗ G13e '),
+  ('VS-DON-UU-DAI', [(TB, "WHERE khach_id = ? AND cho_phep = 1 ORDER BY id', [khachId]", "WHERE khach_id = ? AND cho_phep = 1 AND uu_dai = 1 ORDER BY id', [khachId]", 1)], r'✗ G1′ '),
+  ('VS-DEM-MAY', [(DL, 'COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN', 'COUNT(*) AS n FROM tb_thiet_bi m JOIN', 1)], r'✗ G13a '),
+  ('BV-THU-SDT', [(DG, '? normalizePhone(String(b.sdt)) :', '? String(b.sdt) :', 1)], r'✗ G9a′ '),
+  ('BV-CHAM-GIOI-HAN', [(CK, '  return res.json({ success: true });\n}, { gioiHan: true });', '  return res.json({ success: true });\n}, { gioiHan: false });', 1)], r'✗ G8i′ '),
+  ('BV-KT-BAT', [(DG, 'cai_dat: { bat: cd.bat, ', 'cai_dat: { ', 1)], r'✗ G17j '),
+  # ── màn quầy bước 2 (bản sao client/src, bài chạy --src) ──
+  ('BV-UI-MENU-QUYEN', [(UMN, "to: '/thong-bao', quyen: 'gui_thong_bao_khach',", "to: '/thong-bao', quyen: 'manage_settings',", 1)], r'✗ U1 '),
+  ('BV-UI-ROUTE', [(UAPP, '<CanQuyen quyen="gui_thong_bao_khach"><ThongBaoKhach /></CanQuyen>', '<ThongBaoKhach />', 1)], r'✗ U2 '),
+  ('VS-UI-NHOM-SO', [(UTI, "  return /^\\d+$/.test(s) ? `${nhom.ma}:${s}` : '';", "  return `${nhom.ma}:${s}`;", 1)], r'✗ U3a '),
+  ('BV-UI-SUA-QUYEN', [(UIX, '{kt?.duoc_sua && <button type="button" className="btn btn-outline" data-viec="sua"', '{true && <button type="button" className="btn btn-outline" data-viec="sua"', 1)], r'✗ U4 '),
+  ('BV-UI-THU-CHU', [(USO, 'data-viec="gui-thu" disabled={!kt.la_chu_quan || dang', 'data-viec="gui-thu" disabled={dang', 1)], r'✗ U5 '),
+  ('BV-UI-GOI-Y', [(UAPI, '  err.goi_y = data && data.goi_y;', '', 1)], r'✗ U6 '),
 ]
 BAI = 'thu_THONGBAOKM1.js'
 
@@ -103,6 +127,8 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_thongbaokm1_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))   # bước 2: màn quầy (hàm thuần + mã tĩnh)
+  shutil.copy(os.path.join(GOC, 'client', 'package.json'), os.path.join(tmp, 'client', 'package.json'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
@@ -115,7 +141,7 @@ def ban_sao(thay):
 
 
 def chay_bai(tmp):
-  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=400)
+  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server'), '--src', os.path.join(tmp, 'client', 'src')], cwd=GOC, capture_output=True, text=True, timeout=400)
   return r, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
 
 
