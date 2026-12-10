@@ -36,8 +36,21 @@
   - thêm `thu_HOPDONG_KH.js` vào bài cũ phải sửa; thêm 14 ca, 6 đột biến; "lặp lại" ghi vào đợt 2.
   Vẫn chờ duyệt.
 
+## Phiên 10.12 (làm tiếp sau khi chủ quán duyệt kế hoạch)
+- Bước 1.1–1.4: nhánh viec/THONG-BAO-KM-1 · cây sạch · HEAD 23ee633 = FETCH_HEAD 23ee633 (không kéo).
+- `git log --oneline -3`:
+  - 23ee633 PHIEU: THONG-BAO-KM-1 — chủ quán trả lời bổ sung 10.12 16:26
+  - cd10160 PHIEU: THONG-BAO-KM-1 — chủ quán duyệt kế hoạch 10.12 (câu 2 làm ô chỉnh + bỏ giới hạn giờ, câu 3 gửi bù trừ ưu đãi đã hết, câu 12 có nút Sửa)
+  - 5f039d2 PHIEU: THONG-BAO-KM-1 — B12 ưu đãi chung cho khách chưa đăng nhập (chủ quán 10.12 14:34)
+- Ghép main: KHÔNG làm được — `git fetch origin main` bị người gác chặn `[GIT-KEO]`, luật `GIT-LENH` ghi "gộp là việc của chủ quán". Xem Câu hỏi C1.
+- Kế hoạch bản 5 (đầu `ke_hoach.md`): gộp trả lời chủ quán 16:10 + bổ sung 16:26 + B8–B12. Làm tiếp bước 1 (máy chủ + hợp đồng), không chờ duyệt lại.
+
 ## Câu hỏi
-Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
+- **C1 (10.12) — nhờ chat ghép main vào nhánh.** Máy không được ghép (người gác `GIT-LENH` / `GIT-KEO`). Việc cần: ghép main 194b4f39
+  (XOA-TB-1 v46 + QUAN-TT-2 v47) vào `viec/THONG-BAO-KM-1` rồi push. Máy push sau MỖI commit nên chat ghép lên trên HEAD đã push; máy kéo về bằng
+  `git pull --no-rebase --ff-only`. Sau khi ghép máy làm B11 (xoá hộp tin trong đúng chỗ XOA-TB-1 xoá `tb_thiet_bi`) và đánh lại số bước / PHIEN_BAN nếu trùng
+  (máy tạm dùng bước 076, hợp đồng v48).
+- (cũ, đã được trả lời 10.12)Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
 
 ## Phát hiện
 - `server/utils/xoaTaiKhoan.js` (ngoài Phạm vi): khách tự xoá tài khoản thì dòng khách được ẩn danh (`phone = 'XOA-<id>'`, dòng 150) nhưng máy nhận

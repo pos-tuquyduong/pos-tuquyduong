@@ -1,3 +1,88 @@
+# THONG-BAO-KM-1 — Kế hoạch bản 5 (10.12, sau khi chủ quán duyệt bản 4 + trả lời 16:10 / 16:26)
+
+> **Bản 5 thắng bản 4 ở mọi chỗ lệch.** Phần "Bản 4" bên dưới giữ để tra cứu (bảng code đã đọc, 8 luật cấu trúc, danh sách ca). Thứ tự ưu tiên:
+> phiếu mục "Chủ quán trả lời kế hoạch" + "Chủ quán bổ sung" > bản 5 > bản 4 > tư liệu.
+
+## Nói ngắn cho chủ quán
+
+**Việc này là gì:** bảng gửi tin cho khách (khuyến mãi, món mới…) trong Quản lý, chia **4 bước, mỗi bước gộp được riêng**:
+1. **Máy chủ + hợp đồng App** — hai công tắc trên App, hộp tin (cả khách chưa đăng nhập), đếm khách mở, gửi / hẹn / huỷ / gửi thử, nhịp hẹn giờ,
+   giờ yên lặng + trần đọc từ Cài đặt, sổ đồng ý nhận ưu đãi, ô "Người nhận", quyền mới, sao lưu.
+2. **Màn quầy** — màn Thông báo (Sắp gửi · Đã gửi · tấm Gửi 2 bước), nút **Sửa** tin hẹn, ô chỉnh ở Cài đặt › App khách hàng.
+3. Báo cáo tin + Gợi ý hôm nay + khối Tự động (Giờ vàng tự báo — phương án A).
+4. Mã săn sale (ô "Hiện trên App" ở Mã giảm giá + cửa App + loại tin).
+
+**Bạn cần làm gì bây giờ:** máy KHÔNG ghép được main — người gác chặn (`GIT-LENH`: "gộp là việc của chủ quán"). Nhờ chat ghép main (XOA-TB-1 + QUAN-TT-2)
+vào nhánh `viec/THONG-BAO-KM-1` — xem `trang_thai.md` mục Câu hỏi. Trong lúc chờ, máy làm bước 1 (push sau MỖI commit để chat ghép lên trên được).
+Hai chỗ chờ ghép: **B11** (xoá hộp tin khi xoá tài khoản — phải viết vào ĐÚNG chỗ XOA-TB-1 đã thêm) và **số PHIEN_BAN** hợp đồng (tạm ghi v48).
+
+## Đổi so với bản 4 (theo trả lời chủ quán)
+
+| Chỗ | Bản 4 | Bản 5 |
+|---|---|---|
+| Q1 gửi thử | tới SĐT quán | ô "Gửi thử tới SĐT" điền sẵn SĐT quán, chủ quán sửa được. `POST /gui-thu { sdt? }` — thiếu `sdt` thì lấy `store_phone`; chuẩn hoá `normalizePhone`. CHỈ chủ quán (máy chủ kiểm `role`), quản lý / nhân viên 403 `CHI_CHU_QUAN`. Máy nhận = máy `uu_dai = 1` của khách có SĐT đó; không có → 409 `CHUA_CO_MAY_THU` |
+| Q2 trần + giờ yên lặng | hằng số | Cài đặt `pos_settings`: `tbkm_toi_da_ngay` (1–5, mặc định 2) · `tbkm_gio_yen_tu` (21:00) · `tbkm_gio_yen_den` (08:00) · `tbkm_bo_gio_yen` ('1' = gửi mọi giờ, mặc định '0'). Mặc định ở MỘT chỗ (`thong_bao/hangSo.js`). Bước 1: máy chủ ĐỌC (thiếu dòng = mặc định). Bước 2: `settings.js` kiểm (ngoài khoảng / sai giờ → 400) + chỉ chủ quán (`tbkm_` như `danh_gia_`) + ô trên màn |
+| Q3 lỡ giờ | gửi bù ≤ 30 phút | **gửi bù dù trễ bao lâu**; trừ tin có `het_han` đã qua → `lo_gio` lý do `uu_dai_het` ("Lỡ giờ — ưu đãi đã hết"). Tới giờ mà đang giờ yên lặng → dời `hen_luc` tới hết giờ yên lặng (chờ). Bỏ hằng số `GUI_BU_PHUT` |
+| Q5 công tắc tắt | — | giữ: `lo_gio` lý do `cong_tac_tat` |
+| Q7 chưa đăng nhập | không hộp tin | **B12**: `GET /api/kh/thong-bao/chung` không token, chung trần `giuLuotMenu`; chỉ tin `gui_cho = 'tat_ca'`, đã bắt đầu gửi, chưa hết hạn, 30 ngày, tối đa 50, mới trước; công tắc tắt → 404 |
+| Q9 rút đồng ý | nhịp so `tb_bat_cu` (hở < 60 giây) | `settings.js` (đã vào Phạm vi): lúc lưu `tb_bat` từ khác '1' sang '1' thì ghi luôn `tbkm_bat_lai_luc = getNow()` trong cùng lần ghi; khoá này KHÔNG nhận từ thân yêu cầu (400). Không còn bảng `tb_km_cai_dat`, không hở 60 giây. Còn hở (ghi rõ): khôi phục sao lưu làm đổi `tb_bat` không ghi mốc |
+| Q10 sao lưu | — | bảng mới vào `BACKUP_TABLES` + `BANG_KHONG_KHOI_PHUC` |
+| Q12 sửa tin hẹn | chỉ Huỷ | **nút Sửa** (bước 2): `PUT /tin/:id` sửa chữ / giờ / nhóm khi `trang_thai = 'hen'` (điều kiện trong câu ghi, `changes`); đã bắt đầu gửi → 409. Ghi `sua_boi`, `sua_luc` |
+| Luật 5 kênh | dời `guiApns/guiWeb/canGo` sang `thong_bao/kenh/` | **giữ chỗ cũ** trong `utils/thongBao.js`, thêm MỘT hàm `guiMay(may, than)` → `{ ok, go, ma }` (chọn kênh theo `may.loai` từ một bảng `KENH`) — tin đơn và tin ưu đãi cùng gọi. Thêm kênh = thêm một dòng `KENH`. Ít dòng đổi, không đụng đường tin đơn |
+| Làn gửi | làn riêng trong hàng đợi | vòng gửi ưu đãi chạy trong nhịp (`thong_bao/gui.js`), độc lập hàng đợi tin đơn → tin đơn không chờ, không `hang_doi_day`; dùng chung `choLuot` (giãn cách) |
+| Nền tảng máy | đoán theo host Web Push | App báo `nen_tang`; máy cũ chưa báo: `apns` → iPhone, `webpush` → "trình duyệt". Bỏ ca Tn |
+| Nhóm khách (bước 1) | 5 nhóm | `tat_ca` · `hang:<id>` (hạng hiện tại còn dùng được — `hangNhieuKhach` + `isTierUsable`) · `lau_chua_ghe:<n>` (đã có ≥ 1 đơn không huỷ, đơn cuối ≥ n ngày; khách chưa từng mua KHÔNG tính — "mời quay lại"). `moi_30`, `sinh_nhat_thang` thêm ở bước 3 (một dòng mỗi nhóm) |
+| B8 ô Người nhận | — | `GET /nguoi-nhan` (bước 1): số khách bật Đơn hàng · bật Ưu đãi (cùng vị từ máy với câu chọn người nhận, gồm Q9) · tách iPhone / Android / trình duyệt (khách có ≥ 1 máy loại đó) · số khách tắt ưu đãi trong 30 ngày (có dòng sổ `doi_cong_tac` + `uu_dai = 0` trong 30 ngày VÀ hiện không còn máy ưu đãi). Đếm khách, bỏ `XOA-` |
+| B9 sổ đồng ý | — | bảng `tb_km_dong_y` (khach_id, loai, nen_tang, don_hang, uu_dai, luc, nguon) — chỉ INSERT, một hàm `ghiSo` (`thong_bao/soDongY.js`). Ghi khi: đăng ký máy mới (`dang_ky_may`) · máy cũ đổi cờ (`doi_cong_tac`) · máy chuyển sang khách khác (`go_may` cho chủ cũ) · `DELETE /thiet-bi` · APNs / Web Push báo gỡ (`canGo`) · máy thứ 11 bị gỡ (`go_may`). Không token / SĐT / tên. Bài thử quét `server/`: không `UPDATE` / `DELETE` nào chạm `tb_km_dong_y` |
+| B10 Giờ vàng A | đợt 2 | bước 3 (luật `luat/gioVang.js`) |
+| B11 xoá tài khoản | — | chờ ghép main; xoá `tb_km_nhan` của khách trong cùng giao dịch, đúng chỗ XOA-TB-1 xoá `tb_thiet_bi` |
+| Hạn | 20:00 09.12 | cổng ĐẠT trước 18:00 11.12; bước 4 chưa xong thì để sau khai trương |
+
+## Bước 1 — thiết kế chốt
+
+**Bảng (bước `076_thong_bao_km.js`, chỉ THÊM; chat đánh lại số nếu main đã có 076):**
+- `tb_thiet_bi` + `uu_dai INTEGER NOT NULL DEFAULT 0`, `nen_tang TEXT` (qua `themCot`).
+- `tb_km_loai` (ma, ten, bieu_tuong, tieu_de_mau, noi_dung_mau, mo_mac_dinh, gui_cho_mac_dinh, nhom, thu_tu, bat) — gieo 6 loại; `ma_san_sale` tắt tới bước 4.
+- `tb_km_tin` (id, loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai `hen|dang_gui|xong|huy|lo_gio|thu`, ly_do, nhip_luc,
+  bat_dau_luc, xong_luc, tao_boi, tao_luc, sua_boi, sua_luc, huy_boi, huy_luc).
+- `tb_km_nhan` (id, tin_id, khach_id, luc, trang_thai `cho|dang|da|hop|lo_gio`, UNIQUE(tin_id, khach_id)) — hộp tin + sổ trần + khoá chống gửi đôi; xoá dòng > 30 ngày.
+- `tb_km_gui` (id, tin_id, nhan_id, nen_tang, ket_qua `ok|loi|go`, luc) · `tb_km_mo` (id, tin_id, nen_tang, tu, luc — KHÔNG khách, KHÔNG máy) · `tb_km_dong_y`.
+
+**File:** `server/thong_bao/` — `hangSo.js` · `tinh.js` (hàm thuần: kiểm tin, giờ yên lặng, ngày VN, cảnh báo chữ, nền tảng) · `mo.js` · `nhomKhach.js` ·
+`soDongY.js` · `duLieu.js` (đọc / ghi CSDL) · `gui.js` (nhịp + vòng gửi) · `duong.js` (quầy `/api/pos/thong-bao`) · `cuaKhach.js` (App: hộp tin, chung, chạm).
+Sửa: `utils/thongBao.js` (`guiMay`, `chuDon`, sổ khi gỡ máy) · `routes/kh/thietBi.js` (hai công tắc, `nen_tang`, sổ) · `routes/kh/index.js` (4 cửa) ·
+`index.js` (mount + `batNhip` sau `initDatabase`) · `danhSachQuyen.js` · `settings.js` (Q9) · `backup.js` · `HOP_DONG_API_KH.md`.
+
+**Cửa quầy bước 1** (`authenticate` + `checkPermission('gui_thong_bao_khach')`): `GET /khoi-tao` (giới hạn chữ, cài đặt đang dùng, loại tin, nhóm khách,
+`la_chu_quan`, `sdt_quan`) · `GET /nguoi-nhan` · `GET /dem?gui_cho=` (số khách / số khách được đẩy) · `POST /tin` · `GET /tin` (sắp gửi + đã gửi, kèm số máy /
+số mở) · `POST /tin/:id/huy` · `POST /gui-thu`.
+
+**Ca thử bước 1** (`cong_cu/thu_THONGBAOKM1.js`, khuôn `thu_THONGBAO1.js`; mọi ca tất định, giờ truyền vào): giữ danh sách ca bản 4 mục 4 cho các phần B1–B6,
+B8 quyền, hộp tin / chạm (G1, G1b, G2a–g, G3a–i, G3j–k, G4a/b/c/f/g/h, G5a–f, G6a–k, G8a–n, G9a–d, G10a–d, G11a–c, T1–T5, T11) với các đổi:
+- G6b (Q3): tin quá giờ 3 ngày vẫn gửi; tin có `het_han` đã qua → `lo_gio`/`uu_dai_het`, không ai nhận, không vào hộp; tới giờ lúc 22:00 → `hen_luc` dời 08:00.
+- G5g ô cài đặt: `tbkm_toi_da_ngay = 3` → tin thứ 3 được đẩy, thứ 4 vào hộp; `tbkm_bo_gio_yen = '1'` → gửi ngay 22:00 được; giờ yên lặng 22:00–07:00 → 21:30 gửi được, 06:59 thì không.
+- G9 (Q1): chủ quán gửi thử tới `sdt` khác → máy số đó nhận; thiếu `sdt` → SĐT quán; quản lý có quyền bảng → 403.
+- G11 (Q9): lưu `tb_bat` 0 → 1 qua `PUT /settings` → có `tbkm_bat_lai_luc`; máy báo trước mốc không được đẩy (vẫn vào hộp), báo lại sau → đẩy; lưu lại `tb_bat = '1'` khi đã '1' → mốc không đổi; thân gửi `tbkm_bat_lai_luc` → 400.
+- G12 (B12): `GET /thong-bao/chung` không token → 200, có tin `tat_ca`; KHÔNG có tin `hang:` / `lau_chua_ghe:`; tin hết hạn / huỷ / hẹn chưa tới không có; công tắc tắt → 404; quá trần lượt → 429.
+- G13 (B8): ô Người nhận đếm KHÁCH (khách 2 máy = 1), bỏ `XOA-`, tách nền tảng, khách tắt ưu đãi 30 ngày; số "bật Ưu đãi" = số khách được đẩy của `GET /dem?gui_cho=tat_ca`.
+- G14 (B9): đăng ký → 1 dòng `dang_ky_may`; gửi lại cùng cờ → không dòng mới; đổi cờ → `doi_cong_tac`; DELETE → `go_may`; APNs 410 → `go_may`; máy chuyển chủ → `go_may` cho chủ cũ;
+  máy thứ 11 → `go_may`; bộ cột sổ so BẰNG danh sách (không token / SĐT); T13 quét `server/**/*.js` không câu `UPDATE` / `DELETE` nào có `tb_km_dong_y`.
+- G15 (Q10): xuất sao lưu có các trang bảng mới; khôi phục trang đó → 400 / bỏ qua như `tb_da_gui`.
+- Bỏ: Tn (đoán host), G4d/e (moi_30, sinh nhật — bước 3), G7 (gợi ý — bước 3), G8j/G8n báo cáo % (bước 3; bước 1 chỉ đếm số mở / số máy trong `GET /tin`).
+
+**Đột biến bước 1:** danh sách bản 4 trừ phần bước 3 (BV-GOI-Y-DA-GUI, VS-PHAN-TRAM-HOP), đổi BV-LO-GIO thành BV-UU-DAI-HET (bỏ kiểm `het_han`), bỏ VS-BAT-LAI-UPDATED-AT,
+thêm: BV-CHUNG-NHOM (cửa chung trả cả tin nhóm riêng) · BV-CHUNG-HET-HAN · VS-TRAN-CAI-DAT (bỏ qua cài đặt, dùng hằng 2) · BV-BO-GIO-YEN · BV-SO-DONG-Y (không ghi sổ khi đổi cờ) ·
+BV-SO-GO (không ghi sổ khi gỡ máy) · VS-DEM-MAY (đếm máy thay vì khách) · BV-THU-SDT (bỏ chuẩn hoá) · BV-BAT-LAI-THAN (nhận `tbkm_bat_lai_luc` từ thân).
+
+**Bài cũ phải sửa (danh sách trắng):** `thu_QUYENRA1.js` (quyền mới) · `thu_HOPDONG_KH.js` (cửa mới) · `thu_SAOLUU*.js` nếu khoá danh sách bảng —
+máy chạy bản GỐC từng bài trên code mới trước khi ghi (§6.9).
+
+**Ngân sách:** bước 1 ước ~650 dòng máy chủ + ~700 dòng thử (phiếu ghi ~450 + ~600 cho cả việc — đã nêu ở bản 4, chủ quán duyệt chia bước).
+
+---
+
+# Bản 4 (giữ để tra cứu — bản 5 ở trên thắng chỗ lệch)
+
 # THONG-BAO-KM-1 — Kế hoạch bản 4: thông báo cho khách (theo tư liệu chủ quán 19:34 + thư App KH 08.12e)
 
 > **Thứ tự ưu tiên khi lệch nhau:** `tu_lieu_chu_quan_1934.md` > `tu_lieu_appkh_08122026e.md` > phiếu. Bản 4 VIẾT LẠI toàn bộ: giao diện 7 mục / 4 thẻ
