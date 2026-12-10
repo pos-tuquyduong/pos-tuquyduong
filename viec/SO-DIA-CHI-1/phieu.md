@@ -50,3 +50,19 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. KHÔNG gọi dịch vụ bản đồ ngoài.
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Sửa bản mẫu giao diện:** ĐỒNG Ý đề xuất: Đồng ý thêm vào bản mẫu: thẻ khách gọn, khung giao rút gọn (chọn địa chỉ → ghi chú cho tài xế), tờ in đơn giao.
+- **Câu 2 — Bill / tem túi có in mã vị trí không?:** ĐỒNG Ý đề xuất: Không in (tài xế đã có trong app Ahamove).
+- **Câu 3 — Dòng gợi ý "dán mã vị trí" ở ô địa chỉ quầy:** ĐỒNG Ý đề xuất: Bỏ dòng gợi ý; nhân viên dán vẫn được.
+- **Câu 4 — Khách xoá địa chỉ mặc định:** ĐỒNG Ý đề xuất: Địa chỉ cũ nhất còn lại tự thành mặc định.
+- **Câu 5 — App bản cũ gửi địa chỉ một ô:** ĐỒNG Ý đề xuất: Có chữ thì sửa địa chỉ mặc định (chưa có thì tạo "Nhà"); gửi rỗng thì xoá địa chỉ mặc định.
+- **Câu 6 — Phường / Xã có bắt buộc không?:** ĐỒNG Ý đề xuất: Máy chủ không bắt buộc (chỉ cần số nhà, đường từ 5 ký tự); App tự nhắc.
+- **Câu 7 — Ở quầy có xoá / đổi địa chỉ mặc định không?:** ĐỒNG Ý đề xuất: Không; quầy chỉ thêm, sửa chữ, ghi chú. Khách tự làm trên App.
+- **Câu 8 — Mục "▾ Thông tin khách":** ĐỒNG Ý đề xuất: Hiện ngày sinh, email, giới tính; thể trạng thêm khi có dữ liệu thật. Không bịa số.
+- **Câu 9 — Chia đợt:** ĐỒNG Ý đề xuất: Làm cả hai đợt trên một nhánh, đợt 1 xong trước.
+- **Câu 10 — Dài hơn dự tính (khoảng 610 dòng, dự kiến 400):** ĐỒNG Ý đề xuất: Giữ đủ như mẫu đã duyệt.
+- **Câu 11 — Sao lưu bảng khách trước khi nâng cấp:** ĐỒNG Ý đề xuất: Không cần chép.
+- **Câu 12 — Dòng địa chỉ trên thẻ khách:** ĐỒNG Ý đề xuất: "🏠 Nhà: <địa chỉ>" (dấu hai chấm).
+- Câu 1 đụng bản mẫu: chủ quán ĐỒNG Ý sửa bản mẫu trước (`chay_thu.sh` không giảm phép).
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
