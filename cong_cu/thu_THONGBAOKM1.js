@@ -338,10 +338,11 @@ async function main() {
     const g = await db.query('SELECT nen_tang, ket_qua FROM tb_km_gui WHERE tin_id = ? ORDER BY id', [t.tin.id]);
     k('G8j tb_km_gui: một dòng / máy được đẩy, nen_tang tách ios / android / iPhone cũ chưa báo = ios', g.length >= 2 && g.every((x) => x.ket_qua === 'ok') && g.some((x) => x.nen_tang === 'android') && g.some((x) => x.nen_tang === 'ios'), JSON.stringify(g));
     await xoaTin();
+    const h0 = soNhan(mH);
     const th = await tao({ gui_cho: `hang:${vang.id}`, hen_luc: L('10:00') });
     await gui.chayNhip(gioCo('10:01'));
     const dh = await nhanTin(th.tin.id);
-    k('G4b nhóm hạng Vàng: chỉ khách H', dh.length === 1 && dh[0].khach_id === H.id && soNhan(mH) === 1, JSON.stringify(dh));
+    k('G4b nhóm hạng Vàng: chỉ khách H', dh.length === 1 && dh[0].khach_id === H.id && soNhan(mH) === h0 + 1, JSON.stringify(dh));
     const tl = await tao({ gui_cho: 'lau_chua_ghe:30', hen_luc: L('10:00') });
     await gui.chayNhip(gioCo('10:02'));
     const dl = await nhanTin(tl.tin.id);
@@ -652,6 +653,7 @@ async function main() {
   muc('[B8 bổ sung] ô Người nhận');
   await ca('G13', async () => {
     await themMay(A.id, { loai: 'webpush', nen_tang: 'web' });   // A có 2 máy
+    const tat0 = (await goi('GET', '/pos/thong-bao/nguoi-nhan', undefined, tkChu)).j.tat_uu_dai_30;
     await db.run("INSERT INTO tb_km_dong_y (khach_id, loai, nen_tang, don_hang, uu_dai, luc, nguon) VALUES (?, 'apns', 'ios', 1, 0, ?, 'doi_cong_tac')", [Cc.id, getNow()]);
     await db.run("INSERT INTO tb_km_dong_y (khach_id, loai, nen_tang, don_hang, uu_dai, luc, nguon) VALUES (?, 'apns', 'ios', 1, 0, '2000-01-01T00:00:00', 'doi_cong_tac')", [D.id]);
     const r = await goi('GET', '/pos/thong-bao/nguoi-nhan', undefined, tkChu);
@@ -662,7 +664,7 @@ async function main() {
     const soDon = Number((await db.queryOne("SELECT COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN pos_customers c ON c.id = m.khach_id WHERE c.phone NOT LIKE 'XOA-%' AND m.cho_phep = 1")).n);
     k('G13b "bật Đơn hàng" đếm khách', r.j.don_hang === soDon, `${r.j.don_hang} / ${soDon}`);
     k('G13c tách nền tảng: android 1 (B), web ≥ 2 (O chưa báo + A máy 2), ios gồm A', r.j.android === 1 && r.j.web >= 2 && r.j.ios >= 1, JSON.stringify(r.j));
-    k('G13d tắt ưu đãi trong 30 ngày: C có (còn tắt), D không (dòng cũ 2000)', r.j.tat_uu_dai_30 === 1, String(r.j.tat_uu_dai_30));
+    k('G13d tắt ưu đãi trong 30 ngày: thêm C (còn tắt) → +1; D (dòng cũ 2000) không tính', r.j.tat_uu_dai_30 === tat0 + 1, `${tat0} → ${r.j.tat_uu_dai_30}`);
   });
 
   // ═══ Q9 rút đồng ý khi công tắc quán bật lại ════════════════════════════
