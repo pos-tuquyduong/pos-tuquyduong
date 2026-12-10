@@ -499,3 +499,140 @@ gui.js dời tin vì giờ yên lặng không tính lại hạn mặc định (k
   riêng canh); G19 chỉ thử kho thiếu CẢ hai cột 077 (kho thiếu riêng `han_tu_dat` đi cùng đường `themCot` bỏ qua cột đã có).
 - (10.12, soát lần 3) `PUT /pos/thong-bao/tin/:id`: hai quản lý cùng Sửa một tin → người lưu sau thắng (không khoá phiên bản). Không đụng tiền; nếu cần:
   thêm `so_sua` vào điều kiện UPDATE (cột đã có) và trả 409.
+
+## Đột biến vòng sửa cuối (`python3 viec/THONG-BAO-KM-1/dot_bien.py` — đủ bộ, 10.12)
+ĐỐI CHỨNG thu_THONGBAOKM1.js (bản sao chưa đột biến): xanh — 176 đạt · 0 hỏng · **ĐỘT BIẾN THONG-BAO-KM-1: 85/85 bị bắt** (82 cũ + BV-SUA-HAN-TU-DAT,
+VS-SUA-HAN-TU-DAT-0, VS-UI-RONG-CUNG). Sau khi siết U10 (37908b37) chạy lại VS-UI-RONG-CUNG + BV-UI-ROUTE: 2/2 BẮT.
+
+## Kiểm sau vòng sửa cuối (B9 — LUAT §6.3)
+- `node cong_cu/thu_THONGBAOKM1.js`: 176 đạt · 0 hỏng (HEAD 37908b37); cây gốc 3 đạt · 52 hỏng.
+- `npm test` (0f070fb7 — sau đó chỉ đổi bài thử và hồ sơ): ĐẾM PASS 212 · FAIL 0 · CẢNH BÁO 1.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: ĐẾM PASS 216 · FAIL 0 · CẢNH BÁO 1 (HEAD ad5f8c5e; lần chạy đầu bị dừng vì giới hạn 10 phút của lệnh nền, chạy lại xong).
+- Bài cũ (vòng 2, không đổi từ đó): thu_HOPDONG_KH 197/0 · thu_GONMENU1 79/0 · thu_GONMENU2 63/0 · thu_DTLUI1 50/0 · thu_GIAODIEN2 113/0 (người soát lần 3 chạy lại ở 73dbb900).
+- `/soat-bao-mat`: mục dưới — 0 lỗ hổng trước lọc, 0 sau lọc.
+- `node tu_chay/cong.js chay . 01c85316^ HEAD viec/THONG-BAO-KM-1`: dòng kết quả ở cuối file.
+
+## Soát bảo mật
+(`/soat-bao-mat` — subagent độc lập chỉ đọc, nguyên văn; lỗ hổng trước lọc: 0 · sau lọc: 0 — bước lọc không cần chạy.)
+
+# Kết quả soát bảo mật — nhánh viec/THONG-BAO-KM-1 (01c85316^..HEAD)
+
+**Không có lỗ hổng nào** đạt ngưỡng tin cậy ≥ 0.8 (HIGH/MEDIUM). Mình đã đọc hết phần diff code: server/** (26 file đổi, ~1.300 dòng) và client/src. Phần build client/dist, bài thử cong_cu/thu_*.js và hồ sơ viec/** không soát, đúng như phạm vi được giao.
+
+## Các vùng đã soát và căn cứ
+
+1. **Phân quyền các route quầy mới — `server/thong_bao/duong.js`**
+   - Dòng 25 (`router.use(authenticate, checkPermission('gui_thong_bao_khach'))`) chặn mọi cửa dưới `/api/pos/thong-bao` (mount ở server/index.js:138).
+   - `checkPermission` (server/middleware/auth.js:101-126) cho chủ quán qua, các vai khác phải có dòng trong `pos_permissions`.
+   - PUT `/tin/:id` kiểm thêm vai `VAI_SUA_TIN` (owner, manager). POST `/gui-thu` kiểm thêm `role === 'owner'`.
+   - Huỷ và sửa đều có điều kiện `trang_thai = 'hen'` ngay trong câu ghi, và kiểm `changes`.
+   - Mã tin `idCua` lọc bằng `^\d{1,12}$`.
+
+2. **Khách A đọc hoặc sửa hộp tin của khách B — `server/thong_bao/cuaKhach.js` và `duLieu.hopKhach`**
+   - GET `/thong-bao` nằm sau `xacThucKhach` (kh/index.js, đường khai sau `router.use(xacThucKhach)`).
+   - `req.khach` đọc lại từ CSDL theo id trong token (khachAuth.js:41-44), không lấy từ tham số hay thân yêu cầu.
+   - Tin ưu đãi lọc bằng `n.khach_id = khach.id`.
+   - Tin đơn lọc bằng `a.phone = khach.phone`. Cách này cùng khuôn với các đường đơn App đang có (utils/donApp.js:444, 577).
+   - Không có cửa nào cho khách sửa hộp tin.
+   - Hai cửa không cần token:
+     - `/thong-bao/chung` chỉ trả tin có `gui_cho = 'tat_ca'`. Tin gửi thử (`gui_cho = 'thu'`) và tin gửi theo nhóm không lọt ra.
+     - `/thong-bao/:id/cham` chỉ thêm một dòng đếm, không mang danh tính, không trả dữ liệu.
+   - `thietBi.go` (gỡ máy) vẫn lọc `khach_id = req.khach.id` trước khi gọi `goMay`.
+
+3. **SQL ghép chuỗi — `server/thong_bao/nhomKhach.js`, `tinh.js`, `duLieu.js`**
+   - Mọi giá trị đi qua tham số `?`.
+   - Nhóm "Theo hạng thẻ" truyền danh sách SĐT qua `json_each(?)`. Nhóm "Lâu chưa ghé" truyền mốc ngày qua tham số.
+   - Phần chữ được ghép vào SQL chỉ dựng từ hằng số trong code (`NEN_TANG_SQL`, `TRANG_THAI_NHAN`, `mayUuDai`, các dấu `?` trong `docCaiDatKm`).
+   - `gui_cho` đi qua `dieuKienNhom`: phải là chuỗi, mã nhóm nằm trong danh sách trắng `NHOM`, số dạng `^\d{1,4}$`. Gửi `gui_cho` dạng mảng qua query thì bị từ chối (null).
+
+4. **Chỗ mở trong App — `server/thong_bao/mo.js`**
+   - Chỉ nhận các giá trị cố định trong `CO_DINH`, hoặc `mon:` / `ct:` kèm mã khớp `^[A-Za-z0-9_-]{1,64}$`.
+   - Mã món phải đang hiện trên App, mã chương trình phải đang chạy.
+   - `don:` không soạn tay được. Chỉ máy chủ tự dựng cho tin đơn, và chỉ dùng mã đơn của chính khách.
+
+5. **Gửi thử**
+   - Chỉ chủ quán (duong.js:631).
+   - Gửi tới SĐT bất kỳ là đặc quyền chủ quán có chủ ý, và chỉ tới máy đã bật Ưu đãi (`mayCua`, dùng vị từ `mayUuDai`).
+   - Tin thử mang `trang_thai = 'thu'`, nên không vào hộp tin chung và không đếm lượt mở được.
+
+6. **Sao lưu — `server/routes/backup.js`**
+   - Các bảng `tb_km_*` mới không chứa token, endpoint hay khoá. Sổ đồng ý chỉ có `khach_id`.
+   - `tb_thiet_bi` vẫn bỏ cột `dia_chi`, `p256dh`, `auth` khi xuất.
+   - Khôi phục bỏ qua các trang tin ưu đãi trong `lapKeHoachBoKhoa`. Hàm này được dùng chung cho cả `/preview-restore` lẫn `/restore` (dòng 481, 512).
+
+7. **Cài đặt — `server/routes/settings.js:164-177`**
+   - Khoá `tbkm_bat_lai_luc` bị chặn 403 (nó cũng mang tiền tố `tbkm_`).
+   - Các khoá `tbkm_*` chỉ chủ quán đổi được, và phải qua `kiemCaiDatKm`.
+   - Ngoài PUT `/` thì không có đường ghi `pos_settings` nào khác nhận khoá tuỳ ý (đã grep `INTO pos_settings`).
+
+8. **Máy nhận thông báo — `routes/kh/thietBi.js`, `utils/thongBao.js`**
+   - Công tắc `cho_phep` và `nen_tang` được kiểm kiểu và đối chiếu danh sách trắng.
+   - Ghi máy và ghi sổ đồng ý nằm trong một giao dịch.
+   - Log không chứa token, endpoint hay khoá. Thân tin đẩy chỉ có tiêu đề, nội dung, mã tin, nhóm và chỗ mở.
+   - Việc chuyển máy sang khách khác theo token APNs / Web Push là hành vi đã có từ THONG-BAO-1, không phải do PR này thêm.
+
+9. **Màn quầy — client/src**
+   - Không dùng `dangerouslySetInnerHTML` hay `innerHTML`.
+   - Mọi lời gọi máy chủ đi qua `utils/api.js`.
+
+## Ghi chú (không phải lỗ hổng, không báo)
+
+`/thong-bao/chung` và `/cham` giới hạn số lượt theo `req.ip`, mà sau Cloudflare thì `req.ip` là IP chung (KHUON_LOI K1). Khi đó kẻ phá có thể đếm khống lượt mở hoặc làm cạn chung trần lượt với `/menu`. Chuyện này thuộc nhóm giới hạn lượt / từ chối dịch vụ, nằm trong danh sách loại trừ nên mình không xếp thành lỗ hổng.
+
+SOÁT BẢO MẬT: ĐẠT
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Báo cáo (bước 1–2 + ba vòng sửa)
+```
+VIỆC:        THONG-BAO-KM-1 — Bảng gửi thông báo cho khách (bước 1 máy chủ + hợp đồng v48; bước 2 màn quầy, ô cài đặt, nút Sửa)
+ĐÃ SỬA:      server/thong_bao/{duong,duLieu,gui,tinh,nhomKhach,mo,cuaKhach,soDongY,hangSo}.js — mục nghiệp vụ mới (soạn/hẹn/sửa/huỷ/gửi tin,
+             hộp tin khách, trần ngày, giờ yên lặng, sổ đồng ý); server/utils/thongBao.js — tách hàm gửi dùng chung; server/routes/kh/{index,thietBi}.js
+             — cờ khuyen_mai, hộp tin, /thong-bao/chung, hienTrenApp; server/nang_cap/076_thong_bao_km.js + 077_tin_sua_han.js; routes/settings.js
+             (khoá tbkm_*), routes/backup.js; utils/danhSachQuyen.js (gui_thong_bao_khach); HOP_DONG_API_KH.md v48;
+             client/src/pages/ThongBaoKhach/{index.jsx,SoanTin.jsx,tinh.js}, CaiDat/ThongBaoKhach.jsx, QuanLy/menu.js, App.jsx, utils/api.js; client/dist.
+             Vòng cuối: duLieu.js:48-50 chú thích kiemTin; routes/kh/index.js:74-80 thứ tự JSDoc + lời "một vị từ"; nhomKhach.js:66-69 rủi ro ngược của daDay.
+BÀI THỬ:     cong_cu/thu_THONGBAOKM1.js — cây gốc 3 đạt · 52 hỏng (no such table tb_km_gui, U1/U10 không có tệp…); HEAD 176 đạt · 0 hỏng.
+             Ca vòng cuối: G17m đỏ với BV-SUA-HAN-TU-DAT / VS-SUA-HAN-TU-DAT-0; U10 đỏ trên gốc + với VS-UI-RONG-CUNG.
+             Đột biến 85/85 BẮT, đối chứng xanh. Bài cũ danh sách trắng GONMENU1/GONMENU2/DTLUI1/GIAODIEN2 đỏ trên gốc, xanh ở HEAD.
+ĐÃ RÀ K4:    grep "han_tu_dat|hanTuDat" server/ client/src → INSERT (taoTin), UPDATE (suaTin), SELECT (dsTin), tuTin — 4 chỗ, mỗi chỗ một đột biến;
+             grep "sellable" server/ → routes/kh/index.js (hienTrenApp, 2 chỗ gọi), utils/donApp.js:213, utils/manKhach.js:123, routes/products.js —
+             3 chỗ ngoài Phạm vi → Phát hiện; grep "width|minWidth" 3 tệp màn → không chỗ nào > 390 (U10 canh).
+CHƯA KIỂM:   - Thử tay trên điện thoại thật (390 px, nhận tin trên màn khoá, bấm mở đúng món) — chủ quán làm 3 bước ở mục "Thử tay".
+             - APNs / Web Push thật: bài dùng máy giả, không gửi tin thật tới khách (phiếu Cấm).
+             - Hai nhịp đua thật trên Turso (bài đua trên libsql cục bộ).
+             - Kho Turso / Replit đã chạy bước 076 chưa — chỉ biết kho thử máy này đã chạy cả 077.
+             - B11 (xoá hộp tin khi xoá tài khoản) chờ chat ghép main (câu hỏi C1); bước 3–4 chưa làm.
+             - Giờ vàng tắt lúc Sửa tin gio_vang → mất hạn (Phát hiện, chưa có ca).
+GIT:         (dòng git log --oneline -2 ở commit hồ sơ cuối — xem dưới)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Gom: soát lần 1–3 (lỗi bắt được), đột biến SỐNG / LẠC / HỎNG (BV-TRAN-NGAY, VS-HAN-TU-DAT-LUON, BV-SUA-AI), ba bài cũ đỏ qua nhiều commit,
+dữ liệu thử sai (món không công thức), lệnh bị người gác chặn (B-PHANTICH, B-CHUONGTRINH, B-MANOI, B-CD-VITRI, GIT-TUYCHON, G0-NGOAI, B-BIMAT-CHU),
+báo cáo soát lần 3 suýt mất sau khi phiên nén bộ nhớ, U10 xanh rỗng trên gốc.
+
+**KHOÁ**
+1. (Phạm vi — ĐÃ LÀM) Cột "loại" đi kèm giá trị (`han_tu_dat` ↔ `het_han`): ca đổi LOẠI qua Sửa rồi Sửa lần hai (G17m) + đột biến cho từng câu INSERT /
+   UPDATE / SELECT / màn (VS-HAN-TU-DAT-LUON, BV-SUA-HAN-TU-DAT, VS-SUA-HAN-TU-DAT-0, BV-DS-HAN-TU-DAT, BV-HAN-TU-DAT-UI). Phép tĩnh trên tệp
+   (U10) đỏ khi thiếu tệp — không xanh rỗng.
+2. (Ngoài Phạm vi — đề xuất `tu_chay/nguoi_gac` / `cong.js`, sau khai trương vì khung đóng băng) Chặn `git push` khi `npm test` của HEAD đỏ: ca đỏ =
+   phiên TB-KM-1 từ 1af8df42 tới 546de998 (GONMENU1 A3d, GONMENU2 B2c, DTLUI1 A1a đỏ qua nhiều commit, máy mây không có hook pre-commit).
+3. (Ngoài Phạm vi — đề xuất `cong.js`) Phép đối chiếu mã ca trong bảng nghiệm thu `ke_hoach.md` với mã `k('…` trong bài thử của việc: ca đỏ = T10 kế hoạch
+   hứa mà bài không có (soát lần 2 và 3 phải nêu hai lần).
+
+**NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` — ngoài Phạm vi)
+1. K4 · Gom "một vị từ" thì grep cả dạng PHỦ ĐỊNH (`!p.sellable || (p.la_topping && !(…))`); chỗ chép ngoài Phạm vi vào Phát hiện ngay vòng đó
+   (vòng 2 ghi "MỘT vị từ" trong khi donApp.js / manKhach.js còn chép).
+2. K1 · Lời soát nêu mà vòng sửa không làm → một dòng "không làm vì …" trong bảng vòng sửa (B7/T10, chú thích nhomKhach.js bị bỏ im lặng ở vòng 2).
+3. K5 · Dữ liệu thử phải là luồng hợp lệ THẬT: món thử không công thức thì App thật không thấy — bản vá đúng mà bài đỏ (vòng 2, 167 · 3).
+4. K7 · Báo cáo soát / soát bảo mật chép vào `trang_thai.md` và commit NGAY khi nhận, trước mọi việc khác — phiên nén bộ nhớ làm mất nguyên văn,
+   lấy lại từ nhật ký tốn nhiều lượt (người gác chặn script đọc nhật ký — đúng luật).
+
+**BỎ**
+1. G5k bản đầu sai điều kiện (mọi khách đã đủ trần) — đã có K3 "ca phải KHÔNG X đủ mọi điều kiện kích hoạt X"; chỉ một lần.
+2. Lệnh bị người gác chặn (nối lệnh sau script, `until`/`while`, `git -C`, `cd` giữa lệnh): luật gác đúng, đổi lệnh là qua — không thành lỗi code.
+3. Neo đột biến HỎNG sau khi câu UPDATE thêm cột (BV-SUA-AI) — bộ đột biến đã báo HỎNG rõ ràng, phép có sẵn làm việc đúng.
+Dọn: không lời dặn nào trong KHUON_LOI / CLAUDE.md có phép máy làm thay mới ở việc này.
+
