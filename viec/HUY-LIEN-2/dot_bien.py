@@ -147,6 +147,9 @@ DOT_BIEN = [
   ('BV-GHI-HHL-DIEU-KIEN', [(VD, "  WHERE id = ? AND trang_thai = 'cho'`, [String(lyDo).slice(0, 200), ai.nguoi, ai.luc, ai.id]);", "  WHERE id = ?`, [String(lyDo).slice(0, 200), ai.nguoi, ai.luc, ai.id]);", 1)], r'✗ E4f'),
   ('VS-LY-DO-CAT-300', [(VD, "const LY_DO_TOI_DA = 240;", "const LY_DO_TOI_DA = 300;", 1)], r'✗ E7f'),
   ('BV-MA-DON-RIENG', [(VR, "[400, 'DON_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']", "[400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']", 1)], r'✗ E7 xin: mã đơn'),
+  # ── vòng sửa 4 (/ra-soat vòng 3): từng vế khoá đối tượng của dongYeuCauHuy
+  ('VS-DONG-YEU-CAU-MOI-DON', [(VD, "WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`", "WHERE loai = ? AND ? > 0 AND trang_thai = 'cho' AND het_han > ?`", 1)], r'✗ E4e'),
+  ('VS-DONG-YEU-CAU-MOI-LOAI', [(VD, "WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`", "WHERE ? <> '' AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`", 1)], r'✗ E4e'),
 ]
 
 

@@ -852,13 +852,24 @@ async function main() {
       ['chủ quán xoá đơn', (o) => goi('DELETE', `/orders/${o.id}`, null, tk.owner)],
     ]) {
       const o = await donGiao('moi');
+      const oKhac = await donGiao('moi');   // đơn KHÁC có yêu cầu chờ — phải giữ nguyên (câu ghi khoá theo đơn)
       await xin(o);
+      await xin(oKhac);
       const y = (await yc(o.id))[0];
+      // yêu cầu in gift card CÙNG số đối tượng với đơn — phải giữ nguyên (câu ghi khoá theo loại)
+      await db.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, nguoi_xin, xin_luc, het_han) VALUES ('in_gift', ?, 'HL2G', 'mat_phieu', 'hl2_staff', ?, ?)`,
+        [o.id, getNow(), addDaysToDateString(homNay, 1) + 'T00:00:00']);
       const r = await lam_(o);
       const ys = (await yc(o.id))[0];
+      const ysKhac = (await yc(oKhac.id))[0];
+      const gift = await mot("SELECT trang_thai FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ? AND ma_cuoi = 'HL2G'", [o.id]);
+      await db.run("DELETE FROM pos_yeu_cau WHERE loai = 'in_gift' AND ma_cuoi = 'HL2G'");
       const tt = await goi('GET', '/viec/tom-tat', null, tk.owner);
-      k(`E4e ${ten} → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id`, r.status === 200 && ys?.trang_thai === 'het_hieu_luc'
-        && ys?.nguoi_xu_ly === nguoi.owner.username && !!ys?.ly_do_tu_choi && !(tt.cho_ids || []).includes(Number(y?.id)), `${moTa(r)} ${J(ys && { tt: ys.trang_thai, ai: ys.nguoi_xu_ly, ld: ys.ly_do_tu_choi })}`);
+      k(`E4e ${ten} → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id; yêu cầu của đơn KHÁC và yêu cầu in gift cùng số vẫn chờ`,
+        r.status === 200 && ys?.trang_thai === 'het_hieu_luc' && ys?.nguoi_xu_ly === nguoi.owner.username && !!ys?.ly_do_tu_choi && !(tt.cho_ids || []).includes(Number(y?.id))
+        && ysKhac?.trang_thai === 'cho' && gift?.trang_thai === 'cho',
+      `${moTa(r)} ${J(ys && { tt: ys.trang_thai, ai: ys.nguoi_xu_ly, ld: ys.ly_do_tu_choi })} khác=${ysKhac?.trang_thai} gift=${gift?.trang_thai}`);
+      await db.run("UPDATE pos_yeu_cau SET trang_thai = 'tu_choi', ly_do_tu_choi = 'dọn thử', nguoi_xu_ly = 'thu', xu_ly_luc = ? WHERE id = ?", [getNow(), ysKhac?.id]);   // dọn: đơn khác khỏi treo ở hộp các ca sau
     }
     // E4f ghi "hết hiệu lực" chỉ đè dòng còn chờ — dòng đã duyệt (E1b) giữ nguyên
     const fHHL = require(path.join(MAY_CHU, 'viec', 'duLieu.js')).ghiHetHieuLuc;   // gốc chưa có hàm → ca đỏ, bài chạy tiếp
