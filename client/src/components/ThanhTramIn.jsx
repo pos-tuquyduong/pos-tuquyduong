@@ -2,12 +2,13 @@
 // chờ (+ tiếng "Máy in báo lỗi" ở máy bật "Máy ở quán"); VÀNG khi trạm in tắt / đang tạm dừng đơn App / khoá đã thu hồi mà còn lệnh chưa in.
 // Chưa bật trạm và không còn lệnh nào → không hiện gì (quầy in qua trình duyệt như cũ).
 // Hỏi GET /api/pos/in/tom-tat theo nhịp (khuôn DonAppNoi.jsx — Render ngủ khi không ai mở, không websocket). Chữ + màu: utils/tramIn.js.
+// TAM-DUNG-BH-1: mỗi lần hỏi được thì gán vào tóm tắt dùng chung (utils/tramIn.js ganTomTat) — nút Tạm dừng ở Bán hàng đọc ở đó, không hỏi riêng.
 import { useEffect, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { hoiTruoc } from '../utils/chuaLuu';
 import { inTramApi } from '../utils/api';
-import { thanhTram, canKeu, soBao } from '../utils/tramIn';
+import { thanhTram, canKeu, soBao, ganTomTat } from '../utils/tramIn';
 import { keuViec, mayOQuan } from './DonAppNoi';
 import { DaiTren } from './ThongBao';   // TB-XEP-1 A1.1: chỉ thanh nặng nhất hiện ở đầu trang, còn lại "(+n lỗi khác)"
 import { datMang } from './thongBaoKho.js';   // TB-XEP-1: lần hỏi rớt mạng = một nguồn của dải "mất kết nối"
@@ -26,6 +27,7 @@ export default function ThanhTramIn() {
         if (tat) return;
         datMang('loi_hoi', false);
         setTt(r);
+        ganTomTat(r);
         const soLoi = soBao(r);
         if (canKeu(loiTruoc.current, soLoi) && mayOQuan()) keuViec('in_loi');
         loiTruoc.current = soLoi;
