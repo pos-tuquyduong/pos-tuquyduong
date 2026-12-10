@@ -53,7 +53,7 @@ router.post('/yeu-cau', (req, res, next) => {
   if (req.body?.loai !== 'huy_hoan_ngoai_may') return next();
   return QUYEN_HUY(req, res, () => {
     const orderId = Number(req.body?.order_id);
-    if (!Number.isInteger(orderId) || orderId <= 0) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']);
+    if (!Number.isInteger(orderId) || orderId <= 0) return traLoi(res, [400, 'DON_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']);
     return ghi(res, (tx) => duLieu.xinHuy(tx, { orderId, body: req.body, user: req.user, luc: getNow() }));
   });
 });

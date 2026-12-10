@@ -1803,13 +1803,20 @@ function docLyDoHuy(body) {
  * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
+/** Vai trò có quyền "Huỷ đơn" (cancel_order — cùng phép checkPermission của route; chủ quán luôn có). MỘT vị từ cho hàm huỷ và mục Việc
+ *  (nút Duyệt, chuông, kiểm trước mật khẩu — server/viec/duLieu.js). */
+const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
+
+async function coQuyenHuy(csdl, role) {
+  if (role === "owner") return true;
+  const q = await csdl.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [role]);
+  return !!q?.allowed;
+}
+
 async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
   // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
-  if (user.role !== "owner") {
-    const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [user.role]);
-    if (!q?.allowed) {
-      return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
-    }
+  if (!(await coQuyenHuy(tx, user.role))) {
+    return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
   }
   const lyDo = docLyDoHuy(body);
   let order, huyGiao, hoan;
@@ -1928,6 +1935,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
     WHERE order_id = ? AND status = 'pending'`,
     [user.username, now, order.id],
   );
+  await dongYeuCauHuy(tx, order.id, user.username, now, "Đơn đã huỷ ở quầy");   // HUY-LIEN-2: cùng khuôn A4 cho yêu cầu "xin chủ quán duyệt huỷ"
 
   return { order, hoan };
 }
@@ -2081,6 +2089,7 @@ router.delete("/:id", authenticate, async (req, res) => {
       // Xóa records liên quan (tất cả bảng có FK → pos_orders)
       await tx.run("DELETE FROM pos_order_items WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_refund_requests WHERE order_id = ?", [order.id]);
+      await dongYeuCauHuy(tx, order.id, req.user.username, now, "Đơn đã bị xoá");   // HUY-LIEN-2: yêu cầu huỷ chờ → hết hiệu lực (không treo ở Cần duyệt)
       await tx.run("DELETE FROM pos_damage_logs WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_promotion_usage WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_invoice_logs WHERE order_id = ?", [order.id]);
@@ -2109,4 +2118,5 @@ module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
 module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
 module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
-module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
+module.exports.chiaHoan = chiaHoan;
+module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi

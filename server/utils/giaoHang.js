@@ -473,11 +473,14 @@ async function kiemHuyDonGiao(tx, order, user, body) {
  *  khẩu (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
 async function kiemHoanNgoaiMay(orderId, user, body) {
   const cd = await docCaiDatHuy({ query });
-  if (!viecTinh.duocDuyet(user?.role, cd)) return loi(403, 'PERMISSION_DENIED', 'Chỉ chủ quán xác nhận "đã hoàn tiền ngoài máy" — nhân viên bấm "Gửi chủ quán duyệt"');
-  if (!CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
   const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
+  const k = order ? cachHuyDon(order, await docChuyenDon(order.id), user, cd) : null;
+  // lỗi kèm cach_huy hiện tại (Cài đặt việc / đơn vừa đổi) → hộp Huỷ đơn tự sang nhánh đúng (vd. sang "Gửi chủ quán duyệt")
+  if (!viecTinh.duocDuyet(user?.role, cd)) {
+    return { loi: { status: 403, body: { error: 'Chỉ chủ quán xác nhận "đã hoàn tiền ngoài máy" — nhân viên bấm "Gửi chủ quán duyệt"', code: 'PERMISSION_DENIED', cach_huy: k } } };
+  }
+  if (!CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
   if (!order) return null;   // giao dịch trả 404
-  const k = cachHuyDon(order, await docChuyenDon(order.id), user, cd);
   if (k?.cach !== 'hoan_ngoai_may') {
     return { loi: { status: 409, body: { error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: k } } };
   }
