@@ -63,3 +63,15 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tự gửi lại lệnh ghi tiền (K7).
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Ai được bấm "Gửi chủ quán duyệt"?:** ĐỒNG Ý đề xuất: Mọi nhân viên đã đăng nhập (riêng ví: người xem được ví khách). Người bạn đã cấp quyền vẫn làm thẳng bằng PIN như hôm nay.
+- **Câu 2 — Số dư ví đổi giữa lúc xin và lúc duyệt:** ĐỒNG Ý đề xuất: Máy báo "Số dư lúc xin 50.000đ, nay 20.000đ — xin lại"; bạn bấm Từ chối.
+- **Câu 3 — Yêu cầu tự hết hạn sau bao lâu?:** ĐỒNG Ý đề xuất: 4 giờ (240 phút), đổi được 5–240 phút ở Cài đặt việc. In lại gift card vẫn 30 phút.
+- **Câu 4 — Báo "để biết" khi quản lý đã duyệt thay bạn:** ĐỒNG Ý đề xuất: Bật cho chỉnh ví và huỷ gift card. Kim Cương chỉ bạn duyệt nên không cần.
+- **Câu 5 — Lúc duyệt mà dữ liệu đã đổi:** ĐỒNG Ý đề xuất: Yêu cầu vẫn chờ, máy báo lý do, bạn bấm Từ chối.
+- **Câu 6 — Sổ ví / sổ thẻ ghi tên ai?:** ĐỒNG Ý đề xuất: Người duyệt, kèm ghi chú "xin: <tên nhân viên>". Hộp Cần duyệt giữ cả hai tên.
+- **Câu 7 — Tên việc và tiếng báo:** ĐỒNG Ý đề xuất: Tên "Cấp / thu hồi hạng chỉ cấp (Kim Cương)"; một tiếng chung "Cần duyệt: ví, hạng, huỷ gift card".
+- **Câu 8 — Quản lý được bạn cho duyệt thay:** ĐỒNG Ý đề xuất: Quản lý gõ mật khẩu đăng nhập của mình là xong, không cần PIN của bạn; hộp Cần duyệt vẫn ghi ai duyệt, lúc nào.
+- **Câu 9 — Khách tự xoá tài khoản khi còn yêu cầu đang chờ:** ĐỒNG Ý đề xuất: Máy tự ghi "Từ chối — khách đã xoá tài khoản".
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
