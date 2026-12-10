@@ -193,6 +193,8 @@ async function main() {
   await donCu(O, L('10:00', '2029-11-20'));   // 51 ngày trước NGAY
   await donCu(N, L('10:00', '2030-01-05'));
   await db.run("INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id) VALUES ('KM_MON', 'Trà thử KM', 'tea', 25000, 1, 'tea', 9301)");
+  // món thử chưa công thức kho → bật công tắc có sẵn "Bán không kiểm kho" (BAN-THU-1) để App THẤY món có giá — tin mon:<mã> kiểm đúng vị từ App (G3f)
+  await caiDat('ban_khong_kiem_kho', '1');
   await db.run(`INSERT INTO pos_chuong_trinh (ma, ten, mo_ta, loai, mien_so_mon, mien_gia_toi_da, giam_ca_don_pt, giam_con_lai_pt, chi_tai_quan, can_xem_giay_to,
     gioi_han_ky, gioi_han_so, bat_dau, ket_thuc, dang_bat, tao_luc) VALUES ('ct_km1', 'CT thử', 'mô tả', 'khac', 1, 30000, 25, 40, 1, 1, 'ngay', 1, NULL, '2099-01-31', 1, ?)`, [getNow()]);
 
