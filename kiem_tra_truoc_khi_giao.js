@@ -1088,6 +1088,7 @@ const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /
 chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
 chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);   // DON-HOP-1: iPhone — hộp nổi nằm TRÊN thanh dưới (.bottom-nav z-index 45: dưới mọi lớp phủ, trên nội dung · dvh) · nút Mở Huỷ đơn ở hộp Xoá hẳn (một vị từ huyDuoc) · dòng Phí giao ở chi tiết đơn (cùng hàm phiGiaoCuaHoaDon với tờ in); phần đo Chromium chạy khi có trình duyệt
 chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);   // IN-CHU-1: màn Cài đặt hoá đơn — 7 tiêu đề khối "… — in trên bill" (hết HEADER / FOOTER), đuôi không gãy dòng ở 390 px; Chromium đo khi có trình duyệt
+chayBaiThat('cong_cu/thu_CANDUYET2.js', MT_SACH);   // CAN-DUYET-2: chỉnh ví · cấp / thu hồi Kim Cương · huỷ gift card qua Cần duyệt (một yêu cầu chờ, duyệt một lần, kiểm lại lúc duyệt, quản lý mật khẩu khi cài ql)
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

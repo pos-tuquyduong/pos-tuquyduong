@@ -113,7 +113,12 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
   const hp = SX('components', 'HoiPin.jsx');
   k('D2a HoiPin: ô PIN password 4–6 số, nút xác nhận khoá khi đang xử lý', /type="password"/.test(hp) && /maxLength=\{6\}/.test(hp) && /disabled=\{dang\}/.test(hp) && /Đang lưu…|Đang xử lý…/.test(hp));
   k('D2b HoiPin báo lỗi PIN NGAY DƯỚI ô (LoiO) + thông báo nổi', /<LoiO\b/.test(hp) && /laLoiPin\(/.test(hp) && /baoLoi\(/.test(hp));
-  k('D2c HoiPin: PIN sai thì KHÔNG tự đóng (giữ dữ liệu đã gõ), lỗi khác mới trả cho nơi gọi', /if \(laLoiPin\(e\)\) \{\s*setLoi\([\s\S]{0,200}?\}\s*else \{\s*dong\(\);\s*loiKhac\(e\)/.test(hp) && !/if \(laLoiPin\(e\)\) \{\s*dong\(\)/.test(hp));
+  // CAN-DUYET-2: ô cũng hỏi MẬT KHẨU ĐĂNG NHẬP (matKhau) — lỗi của ô là laLoiMatKhau ở kiểu đó, laLoiPin ở kiểu PIN; cùng luật giữ ô mở.
+  const xetLoiO = String.raw`(?:matKhau \? laLoiMatKhau\(e\) : )?laLoiPin\(e\)`;
+  k('D2c HoiPin: PIN sai thì KHÔNG tự đóng (giữ dữ liệu đã gõ), lỗi khác mới trả cho nơi gọi', new RegExp(String.raw`if \(${xetLoiO}\) \{\s*setLoi\([\s\S]{0,200}?\}\s*else \{\s*dong\(\);\s*loiKhac\(e\)`).test(hp)
+    && !new RegExp(String.raw`if \(${xetLoiO}\) \{\s*dong\(\)`).test(hp));
+  k('D2c2 HoiPin kiểu mật khẩu (CAN-DUYET-2): chỉ MAT_KHAU_SAI / QUA_NHIEU_LAN là lỗi của ô — giữ ô mở', /if \(matKhau \? laLoiMatKhau\(e\) : laLoiPin\(e\)\) \{/.test(hp)
+    && /const laLoiMatKhau = \(e\) => \/\^\(MAT_KHAU_SAI\|QUA_NHIEU_LAN\)\$\/\.test/.test(hp));
   k('D2d HoiPin: đóng được bằng nút Huỷ, xoá PIN đã gõ khi mở lại', /onClick=\{dong\}/.test(hp) && /useEffect\(\(\) => \{ if \(mo\) \{ setPin\(''\)/.test(hp));
   k('D2e CSS ô nổi hỏi PIN nằm TRÊN thanh lưu, DƯỚI thông báo nổi', /\.hoi-pin-nen\s*\{[^}]*position:\s*fixed/.test(css));
   const ht = CD('HangThe'), gn = CD('GoiNap');
