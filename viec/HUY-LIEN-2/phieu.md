@@ -104,3 +104,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tự gửi lại lệnh ghi tiền (K7).
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Ai được bấm "Gửi chủ quán duyệt"?:** ĐỒNG Ý đề xuất: Người có quyền Huỷ đơn (cùng người thấy nút Huỷ ở quầy).
+- **Câu 2 — Lúc bạn duyệt mà đơn đã thay đổi:** ĐỒNG Ý đề xuất: Yêu cầu chuyển "Hết hiệu lực", đơn giữ nguyên, nhân viên thấy lời báo.
+- **Câu 3 — Phần này dài hơn dự tính (khoảng 220 dòng code):** ĐỒNG Ý đề xuất: Đồng ý làm đủ.
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
