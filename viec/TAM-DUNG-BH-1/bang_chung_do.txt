@@ -92,4 +92,21 @@ Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc b2fb2e33
 
 Sau khi vá (HEAD fc5074be): thu_TAMDUNGBH1.js 35 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua · thu_td.js 25 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_TAMDUNGBH1.js: 35
+══ VÒNG SỬA 4 (soát vòng 3 — lỗi nhẹ, LUAT §6.5): bài thử đổi → chạy lại trên cây trước vòng 4 ══
+Thêm ca: A11 (gỡ thanh → thanh thôi nghe), A12 (gỡ thanh lúc lần hỏi đang bay → không gán lại), [C] C6/C6b (769 · 820 · 1024 px có menu trái 240 px,
+± viên thông báo: không tràn, một hàng 46 px, tên quán ≥ 100 px; chữ đủ ⇔ không chấm). Tên ca A4d/A4e nói so_app_cho.
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc 256d64ae   (cây trước vòng 4 — bài thử của HEAD 3e0ad16e)
+== CÂY GỐC 256d64ae · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   (phần C, ngoài dòng tổng) ✗ C6 769 px + menu trái · đang tạm dừng · 12 đơn chờ — "ten":2 (tên quán co mất)
+   (phần C, ngoài dòng tổng) ✗ C6 769 px + menu trái · đang tạm dừng · 12 đơn chờ · có viên thông báo — "tran":156
+   (phần C, ngoài dòng tổng) ✗ C6 820 px + menu trái · đang tạm dừng · 12 đơn chờ — "ten":53
+   (phần C, ngoài dòng tổng) ✗ C6 820 px + menu trái · đang tạm dừng · 12 đơn chờ · có viên thông báo — "tran":105
+   37 đạt · 0 hỏng   (A11, A12 xanh trên cây này: code đã đúng, chỉ thiếu ca — khoá bằng BV-TDBH1-THANH-THOI-NGHE (= S1), VS-TDBH1-GAN-SAU-GO (= S3), BẮT)
+== CÂY GỐC 256d64ae · ban_mau_pos/thu/thu_td.js: thoát 0 · 25 đạt · 0 hỏng (bản mẫu không đổi ở vòng 4)
+Cây gốc b2fb2e33 với bài HEAD: như vòng 2 — thu_TAMDUNGBH1 1 đạt · 5 hỏng (✗ A0 · B1 · B2 · B3 · B5), thu_td 6 đạt · 19 hỏng (phần A dừng ở A0 nên
+ca mới không đổi số trên gốc).
+
+Sau khi vá (HEAD 3e0ad16e): thu_TAMDUNGBH1.js 37 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 48/48 phép qua · thu_td.js 25 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_TAMDUNGBH1.js: 37
