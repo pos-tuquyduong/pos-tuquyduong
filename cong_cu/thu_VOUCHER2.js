@@ -1591,6 +1591,8 @@ async function main() {
     k('V3-X5 N mặc định lấy từ máy chủ (thiếu dòng Cài đặt, mac_dinh = 4) → "0/4 voucher"', m.chu(m.cay()).includes('0/4 voucher'), m.chu(m.cay()).slice(0, 200));
     cs?.props.onClick();   // gọi thẳng như con thật — nút mờ cũng không được lật
     await m.yen(10);
+    k('V3-X5 ngay sau bấm chip mờ (trước lượt tính kế tiếp của máy chủ) → chip vẫn CHƯA chọn, đếm 0/4 (màn tự chặn, không chờ máy chủ bỏ ra)',
+      !/bh-chon/.test(chip(vs)?.props.className || '') && m.chu(m.cay()).includes('0/4 voucher'), `${chip(vs)?.props.className} · ${m.chu(m.cay()).includes('0/4 voucher')}`);
     chip(vt)?.props.onClick();
     await m.doi(() => m.chu(m.cay()).includes(`Voucher ${vt}`), 6000);
     k('V3-X5 bấm chip mờ (gọi thẳng onClick) → KHÔNG chọn; bấm chip dùng được → chọn, máy chủ tính "Voucher <MÃ> −10.000đ", đếm 1/4',
