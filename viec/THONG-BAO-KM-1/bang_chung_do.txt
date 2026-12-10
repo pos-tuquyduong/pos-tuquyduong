@@ -1,0 +1,70 @@
+THONG-BAO-KM-1 bước 1 — bằng chứng ĐỎ trên code gốc (10.12.2026)
+
+Cây gốc = git archive 9223ff1 (= 01c8531^ + chỉ hồ sơ viec/THONG-BAO-KM-1/, không dòng mã nào) chép ra nháp, node_modules + client/node_modules
+nối symlink, bài thử bản HEAD chép đè vào cong_cu/ — cùng cách cổng `tu_chay/cong.js` dựng cây gốc (A11).
+
+══ cong_cu/thu_THONGBAOKM1.js (MỚI) ══
+Gốc: node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server
+  ✗ chuẩn bị máy (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ T1 đủ tệp server/thong_bao/hangSo.js,tinh.js,mo.js,nhomKhach.js,soDongY.js,duLieu.js,gui.js,duong.js,cuaKhach.js
+  ✗ T1 index.js mount '/api/pos/thong-bao' → thong_bao/duong
+  ✗ T5 index.js gọi batNhip() SAU await initDatabase(…)  — init 11712 · nhịp -1
+  ✗ T2 utils/thongBao.js xuất guiMay; guiDon gửi qua guiMay (không gọi guiApns / guiWeb trực tiếp)
+  ✗ T4 số luật (40, 120, 21:00, 08:00, 60000) chỉ có trong hangSo.js
+  ✗ T13 sổ đồng ý chỉ-thêm: có INSERT tb_km_dong_y, không UPDATE / DELETE nào trong server/
+  ✗ T6 quyền gui_thong_bao_khach nhóm "App khách hàng", mặc định quản lý 0 / nhân viên 0
+  ✗ G2a { don_hang, uu_dai } cả hai bật → cho_phep 1, uu_dai 1, nen_tang ios  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+  ✗ G2 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_dong_y
+  ✗ G3 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G4 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G5 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G6 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G1 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G8 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G8i/G12f cửa chung chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN  — HTTP 401 · KH_TOKEN_SAI
+  ✗ G9 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G10a nhân viên → 403 trên MỌI cửa của bảng  — 404,404,404,404,404,404,404
+  ✗ G10b quản lý mặc định (không dòng quyền) → 403  — HTTP 404 · CHUA_CO
+  ✗ G10b′ bật ô cho quản lý → 200  — HTTP 404 · CHUA_CO
+  ✗ G10c chủ quán luôn 200
+  ✗ G10e quản lý có quyền tạo tin hẹn qua cửa quầy → 200, tao_boi = tên đăng nhập  — HTTP 404 · CHUA_CO
+  ✗ G10f huỷ qua cửa quầy → 200, ghi huy_boi  — HTTP 404 · CHUA_CO
+  ✗ G10 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ G13 (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ G11a lưu tb_bat 0 → 1 qua PUT /settings → có tbkm_bat_lai_luc (giờ VN)  — HTTP 200 undefined
+  ✗ G11b lưu lại khi tb_bat đã 1 → mốc KHÔNG đổi
+  ✗ G11c thân yêu cầu gửi tbkm_bat_lai_luc → 403 KHOA_RIENG  — HTTP 200
+  ✗ G16a quản lý (có manage_settings) đổi tbkm_* → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ G16b chủ quán lưu giá trị ngoài khoảng (6, 0, 25:00, 8h, co) → 400  — 200,200,200,200,200
+  ✗ G11 (ném lỗi)  — duLieu.docCaiDatKm is not a function
+  ✗ G15 (ném lỗi)  — duLieu.taoTin is not a function
+  3 đạt · 33 hỏng
+HEAD (code đã vá): 130 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 130
+
+══ cong_cu/thu_HOPDONG_KH.js (SỬA — bài sửa thường, LUAT §6.8–6.9) ══
+Bản GỐC của bài chạy trên code MỚI: ĐỎ (✗ PHIEN_BAN … / ✗ mọi route dưới /api/kh có trong hợp đồng — trước khi hợp đồng v48 ghi ba cửa; và cửa hộp tin
+trả data rỗng khi chưa gieo tin) → không phải "Bài thử cũ sửa". Bản mới thêm ca v48 để ĐỎ trên gốc:
+Gốc (cây gốc, hợp đồng v45):
+  ✗ v48: ba cửa hộp tin đúng token + `tra`; "Ghi chú v48" đủ ý (hai công tắc, khuyen_mai ngoài aps, mo lạ → Trang chủ, 404, trần /menu); nhật ký v48 THONG-BAO-KM-1; PHIEN_BAN ≥ 48  — /thong-bao, /thong-bao/chung, /thong-bao/:id/cham, uu_dai, don_hang, nen_tang, "khuyen_mai", NGOÀI `aps`, mở Trang chủ, KHONG_TIM_THAY, QUA_NHIEU_LAN, `/menu` · v45
+  187 đạt · 1 hỏng
+HEAD: 197 đạt · 0 hỏng
+SỐ CA thu_HOPDONG_KH.js: 197
+
+══ cong_cu/thu_QUYENRA1.js (SỬA — danh sách chốt thêm ô gui_thong_bao_khach, LUAT §6.7) ══
+Gốc:
+  ✗ T1c khoá ô so BẰNG danh sách chốt (27, đúng thứ tự nhóm): có 5 ô A3, không ô chết A4  — [… "nd_xuat_nhap","view_reports" … — thiếu gui_thong_bao_khach]
+  ✗ G1a 200; ô (không kể dòng chữ) so BẰNG danh sách chốt, đúng thứ tự nhóm
+  TỔNG: 75 đạt · 2 hỏng
+HEAD: TỔNG: 77 đạt · 0 hỏng
+SỐ CA thu_QUYENRA1.js: 77
+
+══ cong_cu/thu_NDAPI1.js (SỬA — số dòng index.js thêm so với mốc ND-API-1: 28 → 30) ══
+Gốc (cây gốc không có .git nên `git show <mốc>:server/index.js` không đọc được — đỏ ở cùng ca A2 nhưng vì "cũ 0"; nói thẳng: đây KHÔNG phải bằng chứng cho số 30):
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 0 khớp 0 · nd 64 · cors 70 · thêm 252
+  89 đạt · 1 hỏng
+Bằng chứng thật cho số 30: bản GỐC của bài (28) chạy trên code MỚI trong kho thật (có lịch sử) → ĐỎ:
+  ✗ A2 … — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 30
+  (code gốc thêm 28 dòng — bản mới đòi 30 nên đỏ trên gốc theo cấu trúc.)
+HEAD: 90 đạt · 0 hỏng
+SỐ CA thu_NDAPI1.js: 90
