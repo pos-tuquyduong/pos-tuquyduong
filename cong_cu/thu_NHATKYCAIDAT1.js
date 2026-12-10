@@ -168,8 +168,10 @@ async function main() {
   k('T1j cửa nhiều nhánh: số lời gọi nhật ký BẰNG bảng SO_DAU (packages DELETE /:id = 2 nhánh xoá cứng / ngừng bán); cửa khác đúng 1', lechSo.length === 0
     && Object.keys(SO_DAU).every((c) => { const [t, ...r] = c.split(' '); return quetCua(t).some((d) => d.ma === r.join(' ')); }), lechSo.join(' · '));
   const bk = boChuThich(doc('routes', 'backup.js'));
-  const khongKP = (bk.split('const BANG_KHONG_KHOI_PHUC = [')[1] || '').split('];')[0];
-  k('T1m sổ chỉ-thêm pos_nhat_ky_cai_dat trong BANG_KHONG_KHOI_PHUC (tệp sao lưu cũ không xoá / ghi đè / chèn dòng khôi phục giả)', /'pos_nhat_ky_cai_dat'/.test(khongKP));
+  const dsSaoLuu = (bk.split('const BACKUP_TABLES = [')[1] || '').split('];')[0];
+  const mienExcel = (bk.match(/const BANG_KHONG_XUAT_EXCEL = \[([^\]]*)\]/) || [])[1] || '';
+  k('T1m sổ chỉ-thêm pos_nhat_ky_cai_dat KHÔNG vào tệp sao lưu (kế hoạch §3.1: không trong BACKUP_TABLES, có trong BANG_KHONG_XUAT_EXCEL) — tệp không ghi đè / chèn dòng',
+    dsSaoLuu.length > 0 && !/pos_nhat_ky_cai_dat/.test(dsSaoLuu) && /'pos_nhat_ky_cai_dat'/.test(mienExcel), `sao lưu ${/pos_nhat_ky_cai_dat/.test(dsSaoLuu)} · miễn ${mienExcel}`);
   k('T1k mọi câu route cắt được ở ngoặc đóng cân bằng (không lùi về cắt tới route kế)', khongCat.length === 0, khongCat.join(' · '));
   const mau = quetNguon(`router.put('/a', async (req, res) => { const s = \`)\${f(')')}\`; const r = /[)(]\\)/; x(s, r, ')'); });
 const phu = () => nk.ghi(req, nkX, lam);

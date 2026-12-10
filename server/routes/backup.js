@@ -126,7 +126,6 @@ const BACKUP_TABLES = [
   { name: 'pos_chong_trung', label: 'Mã lượt bấm ghi tiền', key: 'ma' },   // CHONG-TRUNG-1 (bước 070): băm thân, không SĐT / PIN
   { name: 'pos_payos_su_kien', label: 'Báo tiền về payOS', key: 'id' },     // P3
   { name: 'pos_nhat_ky_pin', label: 'Nhật ký PIN khách', key: 'id' },       // P3
-  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },     // NHATKY-CAIDAT-1 (bước 076): ai đổi cài đặt gì, cũ → mới (không bí mật)
   { name: 'pos_danh_gia_moi', label: 'Đánh giá Google - Lời mời', key: 'id' },   // DANH-GIA-1: bảng của bước 063
   { name: 'pos_don_app', label: 'Đơn từ App KH', key: 'id' },               // SAOLUU-2: bảng của KH-MUA-1 (bước 006) — chưa có thì bangDangCo bỏ qua
   { name: 'pos_so_hoa_don', label: 'Sổ số hoá đơn', key: 'id' },            // CK-NOIDUNG-1 (bước 019): số hoá đơn đã cấp theo ngày
@@ -196,7 +195,9 @@ const BACKUP_TABLES = [
 // pos_am_thanh (AM-THANH-1, phiếu 02.12 A5): tiếng báo ≤ 100 KB base64 — vượt ô Excel. Đã đọc backup.js: không có đường gửi tệp nhị phân, nên cùng khuôn ảnh món; mất thì tải lại.
 // pos_anh_the (ANH-THE-1, chủ quán duyệt 07.12 cách 1): ảnh gói nạp / gift / hạng / nhóm ≤ 200 KB base64 — vượt ô Excel, cùng lý do pos_anh_mon; mất thì tải lại.
 // pos_anh_the_them (ANH-APP-1, bước 074): CÙNG ảnh của pos_anh_the (ô cố định Bán hàng, quà) ≤ 200 KB base64 — vượt ô Excel; bảng tách chỉ vì CHECK 071 đóng loại.
-const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'];
+// pos_nhat_ky_cai_dat (NHATKY-CAIDAT-1, chủ quán duyệt kế hoạch 10.12 §3.1): sổ thay đổi Cài đặt chỉ-thêm — KHÔNG vào tệp sao lưu, nên tệp không xoá /
+//   ghi đè / chèn dòng khôi phục giả, và khôi phục tệp không bị chặn vì "trang không khôi phục" (sổ có dòng sau mọi lần lưu Cài đặt).
+const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'pos_nhat_ky_cai_dat'];
 const TRANG_ND = 'Nội dung App (JSON)';
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
@@ -216,7 +217,6 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_lenh_in', 'pos_tram_in',   // P17: file cũ làm sống lại lệnh 'cho' → trạm in lại tờ đã in (trái luật 5); khoá trạm không đi qua file
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm — ghi đè bằng file cũ làm mất dấu ai đã sửa
   'pos_kh_dong_y',   // DONG-Y-1: sổ đồng ý Chính sách riêng tư chỉ-thêm — file cũ không được xoá / ghi đè bằng chứng
-  'pos_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1: sổ thay đổi Cài đặt chỉ-thêm — file cũ không được xoá / ghi đè / chèn dòng khôi phục giả
   'pos_giao_bao_phi', 'pos_giao_chuyen', 'pos_giao_tin',   // GIAO-1: phí ship / phí Ahamove / chống xử lý tin lặp — sổ tiền
   'pos_ma_ahamove', 'pos_ma_ahamove_dung',   // GIAO-MA-1: file cũ làm sống lại mã đã dùng hết / đã hỏng — không ghi đè
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
