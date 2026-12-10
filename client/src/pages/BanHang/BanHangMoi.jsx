@@ -152,12 +152,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   // QUET-2: chọn lại CÙNG khách thì khoá giỏ không đổi → phải tự báo lại giỏ, không thì màn khách còn voucher cũ mà quầy đã xoá
   const boVoucher = () => { luotVc.current++; setViVoucher([]); setVcChon([]); setVcLoi({}); setLanBaoGio((n) => n + 1); };   // voucher gắn khách: đổi / bỏ khách, đơn mới → bỏ hết
-  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 0;   // VOUCHER-3 (1): số máy chủ (GET /settings trả N đang dùng) — quầy không giữ số riêng
+  // VOUCHER-3 (1): số máy chủ (GET /settings trả N đang dùng) — quầy không giữ số riêng. Tải hỏng → 0 = chưa biết: quầy KHÔNG chặn (máy chủ vẫn là chốt N).
+  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 0;
   // VOUCHER-3 (chủ quán 10.12): voucher máy chủ xét không dùng được cho giỏ (tinh-thu gần nhất) → mờ, không chọn được, lý do dưới chip.
   const xetVc = Object.fromEntries((mayChu?.vouchers_xet || []).map((x) => [x.ma, x]));
   const latTaiCho = (code) => {
     setVcLoi((l) => { const n = { ...l }; delete n[code]; return n; });
-    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : c.length >= toiDaVoucher ? c : [...c, code]));
+    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : toiDaVoucher > 0 && c.length >= toiDaVoucher ? c : [...c, code]));
   };
   // QUET-2: có màn khách đã ghép → danh sách chọn là của MÁY CHỦ (khách chạm hay nhân viên chạm đều lật ở đó); quầy chép lại bản mới nhất.
   const coManKhach = (manKhach.q?.may?.length || 0) > 0;
