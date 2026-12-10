@@ -3,8 +3,7 @@
  * Cùng ngoại lệ LUAT §2 của bước 047 (tiền tố tb_, không khoá ngoại sang bảng POS — chỉ khach_id số).
  * - tb_thiet_bi + uu_dai (công tắc "Ưu đãi & tin mới" của máy; 0 = máy cũ / khách tắt → KHÔNG đẩy tin ưu đãi) + nen_tang (ios | android | web — App báo).
  * - tb_km_loai: loại tin = DỮ LIỆU (luật 1) — thêm loại không sửa code. ma_san_sale tắt tới bước 4.
- * - tb_km_tin: một tin (soạn tay / gửi thử). trang_thai hen → dang_gui → xong | huy | lo_gio (ly_do) | thu (gửi thử). so_sua: mỗi lần Sửa +1 — nhịp chỉ ghi
- *   lên tin khi so_sua còn bằng bản nó đã đọc (tin sửa giữa chừng không bị gửi / lỡ giờ / dời giờ theo bản cũ).
+ * - tb_km_tin: một tin (soạn tay / gửi thử). trang_thai hen → dang_gui → xong | huy | lo_gio (ly_do) | thu (gửi thử).
  * - tb_km_nhan: một dòng / (tin, khách) = hộp tin + sổ trần ngày + khoá chống gửi đôi (cho → dang → da | hop | lo_gio); xoá dòng > 30 ngày.
  * - tb_km_gui (lượt gửi theo máy) · tb_km_mo (lượt mở: KHÔNG khách, KHÔNG máy) — báo cáo TÍNH từ ba bảng (luật 7).
  * - tb_km_dong_y: sổ đồng ý nhận tin CHỈ THÊM (cùng khuôn sổ đồng ý chính sách, bước 048) — không token / SĐT / tên; xoá tài khoản GIỮ sổ.
@@ -35,7 +34,7 @@ module.exports.chay = async (tx, { themCot }) => {
     het_han TEXT, gui_cho TEXT NOT NULL, hen_luc TEXT NOT NULL,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('hen', 'dang_gui', 'xong', 'huy', 'lo_gio', 'thu')), ly_do TEXT,
     nhip_luc TEXT, bat_dau_luc TEXT, xong_luc TEXT, tao_boi TEXT NOT NULL, tao_luc TEXT NOT NULL,
-    sua_boi TEXT, sua_luc TEXT, huy_boi TEXT, huy_luc TEXT, so_sua INTEGER NOT NULL DEFAULT 0
+    sua_boi TEXT, sua_luc TEXT, huy_boi TEXT, huy_luc TEXT
   )`);
   await tx.run('CREATE INDEX IF NOT EXISTS idx_tb_km_tin_tt ON tb_km_tin(trang_thai, hen_luc)');
   await tx.run(`CREATE TABLE IF NOT EXISTS tb_km_nhan (

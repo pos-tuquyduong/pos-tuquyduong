@@ -120,10 +120,12 @@ async function chayNhip(gio = getNow) {
     for (const t of await csdl.query("SELECT * FROM tb_km_tin WHERE trang_thai = 'hen' AND hen_luc <= ? ORDER BY hen_luc, id", [luc])) {
       try { await batDau(t, cd, luc, gio); } catch (e) { console.error(`Thông báo ưu đãi: lỗi tin ${t.id} —`, e && e.message); }
     }
-    for (const t of await csdl.query("SELECT id, nhip_luc FROM tb_km_tin WHERE trang_thai = 'dang_gui' AND nhip_luc <= ?", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)])) {
-      if ((await csdl.run("UPDATE tb_km_tin SET nhip_luc = ? WHERE id = ? AND trang_thai = 'dang_gui' AND nhip_luc = ?", [luc, t.id, t.nhip_luc])).changes === 1) {
-        await guiTin(t.id, gio);
-      }
+    for (const t of await csdl.query("SELECT id, nhip_luc FROM tb_km_tin WHERE trang_thai = 'dang_gui' AND nhip_luc <= ? ORDER BY id", [tinh.congGiay(luc, -H.NHIP_CU_GIAY)])) {
+      try {   // mỗi tin một try (như bước bắt đầu) — một tin lỗi không chặn các tin gửi nốt sau nó
+        if ((await csdl.run("UPDATE tb_km_tin SET nhip_luc = ? WHERE id = ? AND trang_thai = 'dang_gui' AND nhip_luc = ?", [luc, t.id, t.nhip_luc])).changes === 1) {
+          await guiTin(t.id, gio);
+        }
+      } catch (e) { console.error(`Thông báo ưu đãi: lỗi gửi nốt tin ${t.id} —`, e && e.message); }
     }
   } catch (e) {
     console.error('Thông báo ưu đãi: lỗi nhịp —', e && e.message);

@@ -63,12 +63,13 @@ async function kiemTin(csdl, b, luc) {
   }
   // hạn mặc định suy từ `mo` (gio_vang: giờ kết thúc) tính theo giờ GỬI, không theo giờ soạn (hẹn tin Giờ vàng cho ngày mai)
   let hetHan = hen === luc ? nd.hanMo : ((await kiemMo(csdl, nd.mo, hen)) || { het_han: nd.hanMo }).het_han;
-  if (b.het_han !== undefined && b.het_han !== null && b.het_han !== '') {
+  const hanTuDat = b.het_han !== undefined && b.het_han !== null && b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định — tấm Sửa không gửi lại (bước 077)
+  if (hanTuDat) {
     hetHan = tinh.chuanLuc(b.het_han);
     if (!hetHan) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin không hợp lệ');
   }
   if (hetHan && hetHan <= hen) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin phải sau giờ gửi');
-  return { nd, hen, hetHan };
+  return { nd, hen, hetHan, hanTuDat };
 }
 
 const raTin = (id, k) => ({ tin: { id, hen_luc: k.hen, trang_thai: 'hen' }, canh_bao: tinh.canhBaoChu(`${k.nd.tieu_de} ${k.nd.noi_dung}`) });
@@ -78,8 +79,8 @@ async function taoTin(csdl, b, ai, luc) {
   const k = await kiemTin(csdl, b, luc);
   if (k.loi) return k;
   const nd = k.nd;
-  const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ?)`, [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc]);
+  const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, han_tu_dat, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ?)`, [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc]);
   return raTin(Number(r.lastInsertRowid), k);
 }
 
@@ -92,9 +93,9 @@ async function suaTin(csdl, id, b, ai, luc) {
   const k = await kiemTin(csdl, b, luc);
   if (k.loi) return k;
   const nd = k.nd;
-  const r = await csdl.run(`UPDATE tb_km_tin SET loai = ?, nhom = ?, tieu_de = ?, noi_dung = ?, mo = ?, het_han = ?, gui_cho = ?, hen_luc = ?,
+  const r = await csdl.run(`UPDATE tb_km_tin SET loai = ?, nhom = ?, tieu_de = ?, noi_dung = ?, mo = ?, het_han = ?, han_tu_dat = ?, gui_cho = ?, hen_luc = ?,
     sua_boi = ?, sua_luc = ?, so_sua = so_sua + 1 WHERE id = ? AND trang_thai = 'hen'`,
-  [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, b.gui_cho, k.hen, ai.nguoi, luc, id]);
+  [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, id]);
   return r.changes === 1 ? raTin(id, k) : khongConHen(csdl, id, 'sửa');
 }
 
@@ -106,7 +107,7 @@ async function huyTin(csdl, id, ai, luc) {
 
 /** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). */
 async function dsTin(csdl) {
-  const cot = `t.id, t.loai, t.nhom, t.tieu_de, t.noi_dung, t.mo, t.het_han, t.gui_cho, t.hen_luc, t.trang_thai, t.ly_do, t.bat_dau_luc, t.tao_boi, t.sua_boi, t.sua_luc`;
+  const cot = `t.id, t.loai, t.nhom, t.tieu_de, t.noi_dung, t.mo, t.het_han, t.han_tu_dat, t.gui_cho, t.hen_luc, t.trang_thai, t.ly_do, t.bat_dau_luc, t.tao_boi, t.sua_boi, t.sua_luc`;
   const sap = await csdl.query(`SELECT ${cot} FROM tb_km_tin t WHERE t.trang_thai = 'hen' ORDER BY t.hen_luc, t.id`);
   const da = await csdl.query(`SELECT ${cot},
       (SELECT COUNT(*) FROM tb_km_gui g WHERE g.tin_id = t.id) AS so_may,

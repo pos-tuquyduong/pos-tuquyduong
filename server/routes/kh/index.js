@@ -75,11 +75,13 @@ const monKhach = (p, dsHang, nc) => ({
  * TOPPING-1 — menu App: món thường thêm topping[] (đúng danh sách cài cho món, topping đang bán) + ghi_chu_nhanh[]; topping KHÔNG hiện như món,
  * trừ topping có giá bán riêng: hiện như một món nhóm 'topping', giá = giá bán riêng (đơn App đặt riêng đi đúng đường bán riêng của quầy).
  */
+/** Món khách THẤY trên App (MỘT vị từ — /menu dùng, tin `mon:<mã>` của thong_bao/mo.js dùng): bán được; topping chỉ khi có giá bán riêng. */
+const hienTrenApp = (p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
 function menuKhach(mon, dsHang, nc) {
   const theoId = new Map(mon.map((p) => [Number(p.id), p]));
   const tp = (t) => ({ ma: t.unique_id, ten: t.name, gia: t.price, gia_hang: giaCacHang(t.price, t.is_special_group, dsHang),
     con_hang: t.khong_quan_kho ? true : typeof t.stock_quantity === 'number' ? t.stock_quantity > 0 : null });
-  return mon.filter((p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0)).map((p) => (p.la_topping
+  return mon.filter(hienTrenApp).map((p) => (p.la_topping
     ? { ...monKhach({ ...p, price: p.gia_ban_rieng }, dsHang, nc), nhom: 'topping', topping: [] }
     : { ...monKhach(p, dsHang, nc), topping: p.topping.map((id) => theoId.get(id)).filter((t) => t && t.sellable).map(tp) }));
 }
@@ -566,3 +568,4 @@ router.get('/thong-bao', hopTin.hop);
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
 
 module.exports = router;
+module.exports.hienTrenApp = hienTrenApp;   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ

@@ -65,7 +65,8 @@ export const tuO = (o) => (o ? (o.length === 16 ? `${o}:00` : o) : '');
 export const tuLoai = (l) => ({ loai: l.ma, tieu_de: l.tieu_de_mau, noi_dung: l.noi_dung_mau, mo: l.mo_mac_dinh, gui_cho: l.gui_cho_mac_dinh, het_han: '', hen: '' });
 /** Mẫu soạn từ một tin có sẵn: Sửa (giữ giờ hẹn + hạn) hoặc "Gửi lại tin này" (bỏ giờ hẹn, bỏ hạn cũ). */
 export const tuTin = (t, giuGio) => ({ loai: t.loai, tieu_de: t.tieu_de, noi_dung: t.noi_dung, mo: t.mo, gui_cho: t.gui_cho,
-  het_han: giuGio ? raO(t.het_han) : '', hen: giuGio ? raO(t.hen_luc) : '' });
+  // hạn MẶC ĐỊNH (máy chủ suy từ mo — han_tu_dat 0) không đưa vào ô: gửi lại sẽ thành hạn tự đặt, dời ngày bị 400 / đổi mo dính hạn cũ
+  het_han: giuGio && Number(t.han_tu_dat) === 1 ? raO(t.het_han) : '', hen: giuGio ? raO(t.hen_luc) : '' });
 /** Thân gửi máy chủ (POST /tin, PUT /tin/:id). henLuc: giờ hẹn ('' / thiếu = gửi ngay). */
 export const thanTin = (f, henLuc) => ({ loai: f.loai, tieu_de: f.tieu_de, noi_dung: f.noi_dung, mo: f.mo, gui_cho: f.gui_cho,
   ...(f.het_han ? { het_han: tuO(f.het_han) } : {}), ...(henLuc ? { hen_luc: tuO(henLuc) } : {}) });

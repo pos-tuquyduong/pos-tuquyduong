@@ -10,10 +10,11 @@ const tinh = require('./tinh');
 const CO_DINH = ['trang_chu', 'menu', 'vi', 'uu_dai', 'gio_vang'];
 const MAU_MA = new RegExp(`^[A-Za-z0-9_-]{1,${H.MA_MO_TOI_DA}}$`);
 
-/** Mã món còn trên menu App (cùng hàm menuApp với /api/kh/menu). */
+/** Mã món khách THẤY trên App (cùng menuApp + cùng vị từ hienTrenApp với /api/kh/menu). */
 async function coMon(ma) {
   const { menuApp } = require('../routes/products');
-  return (await menuApp()).some((p) => p.unique_id === ma);
+  const { hienTrenApp } = require('../routes/kh');
+  return (await menuApp()).some((p) => p.unique_id === ma && hienTrenApp(p));
 }
 /** Chương trình đang chạy (cùng hàm dsCongKhai với /api/kh/chuong-trinh) → ngày kết thúc | undefined khi không chạy. */
 async function ctDangChay(csdl, ma) {
