@@ -80,3 +80,118 @@ Xem `ke_hoach.md` mục 9 (câu hỏi cho chủ quán, mỗi câu kèm đề xu�
 | bill "Giao về" | BV-GIAO-VE-TO-IN |
 | khung giao chọn từ sổ | BV-CHIP-SO · BV-DIA-CHI-ID · VS-PHUONG-KHI-VI-TRI |
 | thẻ khách | BV-THE-NULL · VS-THE-MO-SAN · VS-THE-QUYEN-MO |
+
+## Soát độc lập — lần 1 (`/ra-soat`, 10.12, HEAD b518603e) — báo cáo chép nguyên văn
+
+**KHÔNG ĐẠT**
+
+Phần máy chủ (sổ địa chỉ, trần 5, một mặc định, khách chỉ chạm được sổ của mình, xoá tài khoản, báo phí theo sổ) làm chắc, có đột biến đi kèm. Lý do không đạt:
+- **Lỗi 1:** dòng "Giao về" ở tem túi, chi tiết giao và 📦 Đơn không bao giờ hiện, vì máy chủ không gửi trường đó cho các màn này. Bài thử vẫn xanh vì tự bịa dữ liệu.
+- **Lỗi 2:** "khach.dia_chi = địa chỉ mặc định" sai với dữ liệu cũ.
+- **Lỗi 3:** khách có địa chỉ cũ ngắn có thể không sửa được hồ sơ trên App cũ.
+- **Nghiệm thu:** còn 3 mục chưa có bằng chứng.
+
+**Đã chạy:** `node kiem_tra_truoc_khi_giao.js --day-du` trên HEAD b518603e → PASS 211 · FAIL 0 · CẢNH BÁO 1, nên P1 (dist khớp src) đạt. Không chạy lại `dot_bien.py`.
+
+---
+
+**LỖI TÌM ĐƯỢC:**
+
+1. **"Giao về" không bao giờ tới tem túi, chi tiết giao, 📦 Đơn** — K4 + K3 + K1 (CHECKLIST C9).
+   - Phía màn hình đã vẽ: `client/src/pages/GiaoHang/index.jsx:45` (tem túi, `c.giao_ve`), `:172` (chi tiết, `ct.giao_ve`), `client/src/pages/Orders/PhanBuoc.jsx:58` (`d.giao.giao_ve`).
+   - Máy chủ không gửi trường này:
+     - `server/utils/giaoHang.js:820-825` (`danhSach`, nguồn của `ds` ở GiaoHang `:147` và `inTemTui` `:86,100`) chỉ dựng danh sách trường cố định, không có `giao_ve`.
+     - `server/utils/donQuay.js:31-32` SELECT liệt kê cột, không có `giao_ve`; `:38-42` dựng `o.giao` cũng không có.
+   - Chỉ bill (`giaoTrenHoaDon` `giaoHang.js:873-874`) và `/full` là có.
+   - Bài thử xanh oan: `cong_cu/thu_SODIACHI1_GD.js:284` tự đưa `giao_ve: 'Nhà'` vào dữ liệu giả cho KhungBuoc; GD2 (`:301`) chỉ dò chuỗi nguồn. Không đột biến nào phủ chỗ này.
+   - `trang_thai.md:48` ghi "bill / tem / chi tiết đơn 'Giao về:'" là khẳng định sai.
+   - Sửa: thêm `giao_ve` vào `donQuay.js:31` + `:39` và `giaoHang.js:821`. Bài thử phải dựng qua `ganThongTinDon` / `danhSach` thật.
+
+2. **Dữ liệu cũ: `khach.dia_chi` khác `dia_chi_ds[mặc định].dia_chi`** — K1 (hợp đồng nói sai) / K4.
+   - Bước 077 cố ý không ghi lại `address` (`server/nang_cap/077_so_dia_chi.js:7-8`; S57 khoá điều này).
+   - `hoSo` đọc thẳng `kh.address` (`server/routes/kh/index.js:56`), còn `dia_chi_ds` là chuỗi ghép mã ĐẦU (`soDiaChi.js:33,190`).
+   - Ví dụ S23b: address cũ "Số 4 ngõ 5 Láng Hạ, <MÃ>" sẽ khác ds "<MÃ>, Số 4 ngõ 5 Láng Hạ".
+   - `HOP_DONG_API_KH.md` mục Ghi chú v46 hứa "`khach.dia_chi` = `dia_chi` của địa chỉ mặc định". Câu này sai cho mọi khách được chép từ dữ liệu cũ cho tới lần sửa đầu.
+   - S27 chỉ thử khách mới.
+   - Sửa (chọn một): bước 077 gọi đồng bộ address sau khi chép (đổi dữ liệu → phải sao lưu `pos_customers`, trái với câu 11 chủ quán đã chốt), hoặc hợp đồng ghi rõ ngoại lệ dữ liệu cũ.
+
+3. **Khách có địa chỉ cũ ngắn (< 5 ký tự, không mã) bị chặn khi App cũ gửi lại nguyên địa chỉ** — K5, dữ liệu cũ + dữ liệu mới.
+   - `server/routes/kh/index.js:356-357` gọi `chuoiCuHopLe` TRƯỚC lối tắt "gửi lại nguyên địa chỉ" ở `soDiaChi.js:162`. Lối tắt đó lại cần `md`, mà khách này không có `md`, vì 077 bỏ qua chuỗi ngắn (`077_so_dia_chi.js:43`) và `themKhiTaoKhach` cũng bỏ qua (`soDiaChi.js:183`).
+   - Hệ quả: App cũ sửa tên kèm `dia_chi` cũ → 400 `DIA_CHI_CAN_CHU`, không lưu được tên.
+   - Chú thích `soDiaChi.js:162` khẳng định App cũ gửi lại địa chỉ khi sửa tên / xưng hô. S28e chỉ thử chuỗi ngắn MỚI.
+   - Áp cả cho khách đăng ký App kèm địa chỉ ngắn (`maKhach.js:216` → `themKhiTaoKhach` không tạo dòng).
+   - Sửa: `dcCu === req.khach.address` → bỏ qua kiểm + không ghi. Thêm ca "phải KHÔNG bị chặn".
+
+4. **Thẻ khách bịa số "Ví 0đ"** (CLAUDE.md §5.8) — K1/K5.
+   - `client/src/components/TheKhach.jsx:15,97`: `vnd(undefined)` → "0đ".
+   - Ở 📦 Đơn (`Orders.jsx:525` chỉ truyền phone + name), ví hiện "0đ" trong lúc tải. Nếu `customersV2Api.get` lỗi (`:38` `.catch(() => {})`) thì "0đ" ở lại mãi.
+   - Ô Điểm cạnh đó lại hiện "—" (`:98`), hai ô không cùng luật.
+
+5. **Lệch đếm ký tự giữa JS và SQLite** — K4.
+   - `coViTriHoacChu` (`soDiaChi.js:31`) và bước 077 (`077_so_dia_chi.js:43`) đếm `.trim().length` (đơn vị UTF-16).
+   - CHECK (`:32`) dùng `length(trim(chu))` của SQLite, đếm theo ký tự.
+   - Chuỗi có emoji (vd "Nhà😀": JS đếm 5, SQLite đếm 4) qua được kiểm JS nhưng CHECK ném lỗi:
+     - lúc chạy thường → 500;
+     - lúc chạy bước 077 trên dữ liệu thật → bước hỏng, dừng (`chay.js:7`). Khi đó thiếu bảng sổ và thiếu cột `giao_ve` → `GET /toi` lỗi và mọi đơn giao lỗi (INSERT có cột `giao_ve`, `giaoHang.js:424`).
+   - Rất hiếm, nhưng hậu quả nặng. Sửa: đếm bằng `[...s].length` sau trim, hoặc để câu SQL tự xét.
+
+6. **S47 thử yếu hơn kế hoạch** — K3.
+   - Kế hoạch `ke_hoach.md:197` hứa "xuất → khôi phục: sổ về đúng".
+   - Bài thật (`thu_SODIACHI1.js:518`) chỉ so regex chuỗi nguồn `backup.js` — kiểm sự có mặt, không chạy vòng sao lưu / khôi phục. `trang_thai.md` không ghi rằng đã hạ mức.
+
+**NGHI NGỜ:**
+- `KhungGiao.jsx:76` (`doiChu`): chọn địa chỉ CÓ vị trí rồi sửa chữ cho riêng đơn (vd thêm tầng) thì `dc` về null. Đơn mất `dia_chi_id`, Ahamove chỉ nhận chữ, không còn mã vị trí, bill mất "Giao về". Nhân viên vẫn thấy (dòng khoá biến mất), nhưng đây là luồng hợp lệ dễ gặp. Kế hoạch mục 10.3 không nói tới — cần chủ quán xác nhận.
+- TheKhach với SĐT không có hồ sơ khách (khách lẻ chỉ có ví, đơn của khách đã xoá TK mang `XOA-`): `GET /:phone/dia-chi` → 404 (`customers-v2.js:228`), thẻ hiện dòng đỏ "Chưa tải được sổ địa chỉ" (`TheKhach.jsx:44`) trên luồng hợp lệ.
+- `PUT /:phone/address` được GIỮ (lệch kế hoạch) nhưng siết hơn (chuỗi < 5 → 400). Còn 4 bài cũ dùng; chưa rà hệ khác (SX) có gọi không. Đường này không có ca nào trong `thu_SODIACHI1.js`.
+- `boMaViTri` / `diaChiHien` trả nguyên chuỗi khi dài > 300 (`maViTri.js:30`, `diaChi.js:17`). GD4 khoá luôn hành vi lộ mã này. Address cũ tối đa 300 nên gần như không gặp.
+- Không có ca thử App gửi `chu` chứa mã thì mã bị bỏ (`soDiaChi.js:55`), và không có đột biến cho dòng đó.
+
+**K3 · bài thử:**
+- Hai bài mới ĐỎ trên gốc: máy chủ 1/13, màn quầy 1/17 (`bang_chung_do.txt:5,30`). Phần lớn là bài hành vi (máy chủ thật + CSDL tạm), marker suông không làm xanh được.
+- Ngoại lệ chỉ kiểm sự có mặt / dò chuỗi nguồn: S47, GD2, GD9, GD9b, GD16 — và GD5 (bịa dữ liệu, xem lỗi 1).
+
+**K4 · đường song song:**
+- Đường ghi `address`: grep `pos_customers SET|INTO pos_customers` → 12 chỗ; chỉ `soDiaChi.js:78` và `khachMoi.js:25` ghi address. Đủ.
+- Người gọi `taoKhach`: 8 chỗ, chỉ `maKhach.js:216` truyền address. Đủ.
+- Chỗ hiện địa chỉ ở quầy: grep `dia_chi|address` trong `client/src` → mọi chỗ hiện địa chỉ khách đã qua `diaChiHien`.
+- Chỗ đọc `giao_ve`: 3 đường thiếu (lỗi 1).
+
+**Đường tiền:** không có trường tiền mới; phí giao vẫn do máy chủ hỏi Ahamove. `dia_chi_id` ở quầy đọc được sổ mọi khách — kế hoạch đã duyệt. Không cần quy tắc đối soát mới.
+
+**P1:** `--day-du` xanh, dist khớp src.
+
+**Đơn giản:**
+- `PUT /:phone/address` còn sống chỉ để nuôi 4 bài cũ — một đường ghi song song (K4). Gọn hơn: bỏ route, sửa 4 bài.
+- `CHU_TOI_THIEU = 5` chép ba chỗ (`soDiaChi.js:17`, `077:13`, `KhungGiao.jsx:20`) và `TEN_NHA` / `TEN_MAC_DINH` chép hai chỗ. Bước nâng cấp đứng riêng thì chấp nhận được; còn KhungGiao nên đọc từ một hằng.
+- `Customers.jsx` dòng import HoSoKhach / TheKhach: chú thích bị dồn sai dòng.
+
+---
+
+**NGHIỆM THU:** 28/31 mục có bằng chứng.
+
+Mục thiếu:
+- (a) "Tin gửi Ahamove" dùng Từ dùng chung — S54 ghi CHƯA KIỂM (`trang_thai.md:61`).
+- (b) Bản mẫu sửa trước, `chay_thu.sh` số phép không giảm — hiện 223 đạt · 1 hỏng (đã biết, chờ Phạm vi).
+- (c) `/soat-bao-mat` chưa chạy.
+
+Có bằng chứng nhưng sai hoặc yếu:
+- "Giữ khach.dia_chi = mặc định" (lỗi 2).
+- "Bill / màn quầy Giao về" — chỉ bill đúng (lỗi 1).
+- "Sao lưu mang bảng mới" — chỉ dò chuỗi (lỗi 6).
+
+Ngoài ra `trang_thai.md` chưa ghi kết quả `npm test` / `--day-du` / `node tu_chay/cong.js chay` sau khi làm (LUAT §6.3).
+
+**CHƯA SOÁT ĐƯỢC:**
+- Không chạy lại `dot_bien.py` 52/52, `tu_chay/cong.js chay`, `chay_thu.sh`.
+- Không xem được kho App KH: App cũ có gửi `dia_chi` mỗi lần `PUT /toi` không — điều kiện của lỗi 3.
+- Không đo được dữ liệu thật trên Turso: số khách có địa chỉ ngắn / có emoji / mã không ở đầu.
+- Chưa thử tay trên điện thoại.
+- Hệ SX có gọi `PUT /:phone/address` không.
+
+**BÀI HỌC:**
+- **KHOÁ:** bài thử giao diện cho một trường MÁY CHỦ MỚI phải dựng dữ liệu qua hàm máy chủ thật (`ganThongTinDon`, `danhSach`), không bịa trong dữ liệu giả. Thêm đột biến "bỏ trường khỏi SELECT / ánh xạ" cho từng đường đọc.
+- **KHOÁ:** E8 quét thêm `server/nang_cap/*.js` — máy đã tự đề xuất.
+- **NGUYÊN TẮC (K4/C9):** thêm cột → grep MỌI câu SELECT liệt kê cột + mọi hàm ánh xạ danh sách trắng của bảng đó, không chỉ `SELECT *`.
+- **NGUYÊN TẮC (K5):** phép kiểm mới trên đường cũ — lối tắt "gửi lại nguyên giá trị đang có" phải đứng TRƯỚC phép kiểm, kèm ca dữ liệu cũ không qua được luật mới.
+- **NGUYÊN TẮC (K4):** kiểm JS và CHECK ở CSDL phải đếm cùng đơn vị (ký tự, không UTF-16).
+- **NGUYÊN TẮC (K1):** câu hợp đồng "giữ nguyên nghĩa" phải đúng cả cho dữ liệu đã chép bằng bước nâng cấp.

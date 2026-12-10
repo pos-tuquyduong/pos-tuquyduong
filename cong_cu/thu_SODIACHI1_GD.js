@@ -91,10 +91,10 @@ function dung(C0, props) {
 
 // ─── utils/api GIẢ — ghi lời gọi; dữ liệu đặt trước mỗi ca ───
 const goi = [];
-const D = { so: [], full: { customer: {}, orders: [] }, hoSo: {}, khach: null, baoPhi: null };
+const D = { so: [], soLoi: null, khachLoi: null, full: { customer: {}, orders: [] }, hoSo: {}, khach: null, baoPhi: null };
 globalThis.__SDC_API = {
   soDiaChiApi: {
-    ds: async (p) => { goi.push(['ds', p]); return { data: D.so }; },
+    ds: async (p) => { goi.push(['ds', p]); if (D.soLoi) throw D.soLoi; return { data: D.so }; },
     them: async (p, b) => { goi.push(['them', p, b]); return { data: [...D.so, { id: 99, ...b, mac_dinh: false, co_vi_tri: false }] }; },
     sua: async (p, id, b) => { goi.push(['sua', p, id, b]); return { data: D.so }; },
   },
@@ -104,7 +104,7 @@ globalThis.__SDC_API = {
     baoPhi: async (b) => { goi.push(['baoPhi', b]); return D.baoPhi; },
   },
   customersV2Api: {
-    get: async (p) => { goi.push(['get', p]); return D.khach; },
+    get: async (p) => { goi.push(['get', p]); if (D.khachLoi) throw D.khachLoi; return D.khach; },
     getFull: async (p) => { goi.push(['getFull', p]); return D.full; },
   },
   api: { get: async (u) => { goi.push(['api.get', u]); return D.hoSo; } },
@@ -263,6 +263,25 @@ async function main() {
     k('GD13b có quyền: Thêm địa chỉ → POST đúng { ten, chu, phuong, ghi_chu } (không ma_vi_tri)', th && J(th[2]) === J({ ten: 'Khác', chu: 'Số 9 Phố Huế', phuong: null, ghi_chu: 'Cổng xanh' }), J(th));
     await m3.bam(m3.nut('Sửa')[0]);
     k('GD13c sửa địa chỉ CÓ vị trí → form không có ô Phường / Xã', !m3.o('Phường / Xã') && !!m3.o('Ghi chú cho shipper'));
+    // soát lần 1 lỗi 4 (CLAUDE.md §5.8 không bịa số): chưa biết ví / điểm → "—", KHÔNG "0đ"; tải lỗi thì vẫn "—"
+    quyen = false; D.so = []; D.khachLoi = Object.assign(new Error('mất mạng'), { status: 0 });
+    const m4 = dung(TK, { khach: { phone: '0933444555', name: 'Tú' } });
+    m4.ve(); await m4.yen();
+    const t4 = m4.chu();
+    k('GD10d màn chỉ có tên + SĐT, tải ví lỗi → Ví "—" · Điểm "—" (không bịa "0đ")', t4.includes('Ví—') && t4.includes('Điểm—') && !t4.includes('0đ'), t4.slice(0, 120));
+    D.khachLoi = null;
+    // soát lần 1 nghi ngờ: SĐT chưa là khách (khách lẻ chỉ có ví, đơn của khách đã xoá TK) → sổ 404 KHACH_KHONG_TON_TAI = "không có sổ", không báo lỗi đỏ
+    D.soLoi = Object.assign(new Error('Không tìm thấy khách hàng'), { status: 404, code: 'KHACH_KHONG_TON_TAI' });
+    const m5 = dung(TK, { khach: { phone: '0944555666', name: 'Lẻ', balance: 0, points: 0 } });
+    m5.ve(); await m5.yen();
+    const t5 = m5.chu();
+    k('GD10e SĐT chưa là khách (sổ 404 KHACH_KHONG_TON_TAI) → "Chưa có địa chỉ giao", KHÔNG dòng "Chưa tải được sổ địa chỉ"', t5.includes('Chưa có địa chỉ giao')
+      && !t5.includes('Chưa tải được'), t5.slice(0, 200));
+    D.soLoi = Object.assign(new Error('mất mạng'), { status: 0 });
+    const m6 = dung(TK, { khach: { phone: '0955666777', name: 'Mạng', balance: 0, points: 0 } });
+    m6.ve(); await m6.yen();
+    k('GD10f đối chứng: sổ lỗi mạng → VẪN báo "Chưa tải được sổ địa chỉ"', m6.chu().includes('Chưa tải được sổ địa chỉ'), m6.chu().slice(0, 200));
+    D.soLoi = null;
   });
 
   // ═══ B · bill + chi tiết đơn (React thật) ═══

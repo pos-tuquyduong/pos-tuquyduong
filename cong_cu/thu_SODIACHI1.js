@@ -90,7 +90,8 @@ async function main() {
   app.use('/api/pos/registrations', require(R('registrations.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
-  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  app.use('/api/pos/backup', require(R('backup.js')));   // S47: vòng sao lưu → khôi phục thật (soát lần 1 lỗi 6)
+  const sv =await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   const gh = require(path.join(SV, 'utils', 'giaoHang.js'));
   const xtk = require(path.join(SV, 'utils', 'xoaTaiKhoan.js'));
@@ -240,6 +241,16 @@ async function main() {
     const s15 = await them(kh, { ten: 'Sai mã', ma_vi_tri: 'PG7XRXQ+RC' });
     const s15b = await them(kh, { ten: 'Sai mã', ma_vi_tri: 'XRXQ+RC' });
     k('S15 mã vị trí sai mẫu / mã rút gọn → 400 MA_VI_TRI_SAI', la(s15, 400, 'MA_VI_TRI_SAI') && la(s15b, 400, 'MA_VI_TRI_SAI'), `${moTa(s15)} ${moTa(s15b)}`);
+    // soát lần 1 lỗi 5: đếm KÝ TỰ như CHECK của CSDL (length của SQLite), không đơn vị UTF-16 — "Nhà😀" = 4 ký tự (JS .length = 5)
+    const e4 = await them(kh, { ten: 'Khác', chu: 'Nhà😀' }), e4q = await quayThem(kh.sdt, { ten: 'Khác', chu: 'Nhà😀' });
+    const e5 = await them(kh, { ten: 'Khác', chu: 'Nhà😀😀' });
+    k('S10b chữ có biểu tượng: "Nhà😀" (4 ký tự) → App và quầy 400 DIA_CHI_CAN_CHU (không 500); "Nhà😀😀" (5) → 200', la(e4, 400, 'DIA_CHI_CAN_CHU')
+      && la(e4q, 400, 'DIA_CHI_CAN_CHU') && la(e5, 200), `${moTa(e4)} ${moTa(e4q)} ${moTa(e5)}`);
+    // soát lần 1 nghi ngờ: App gửi chữ có mã → mã bị bỏ khỏi chữ (vị trí chỉ đi qua ma_vi_tri)
+    const k6 = await dangKy();
+    const s6b = await them(k6, { ten: 'Khác', ma_vi_tri: MA, chu: `Toà C tầng 2, ${MA2}` });
+    const d6b = (await so(k6.id))[0];
+    k('S6b App gửi chữ CÓ mã → lưu chữ đã bỏ mã, ma_vi_tri giữ đúng mã gửi riêng', la(s6b, 200) && d6b?.chu === 'Toà C tầng 2' && d6b?.ma_vi_tri === MA, J(d6b));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -302,6 +313,19 @@ async function main() {
     const p5 = await goi('PUT', '/kh/toi', { ten: 'Tên Mới Hợp Lệ', dia_chi: 'Số' }, k2.tk, k2.ip);
     k('S28e PUT /toi địa chỉ 3 ký tự không mã → 400 DIA_CHI_CAN_CHU, KHÔNG ghi gì (tên giữ nguyên)', la(p5, 400, 'DIA_CHI_CAN_CHU')
       && (await db.queryOne('SELECT name FROM pos_customers WHERE id = ?', [k2.id])).name === 'Khách Sổ', moTa(p5));
+    // soát lần 1 lỗi 3 (K5): địa chỉ cũ NGẮN (bước 077 / lúc tạo khách bỏ qua — không có dòng sổ); App cũ / quầy gửi lại NGUYÊN địa chỉ đang có → không chặn
+    const k3 = await dangKy('Số');
+    const p6 = await goi('PUT', '/kh/toi', { ten: 'Tên Đổi Được', dia_chi: 'Số' }, k3.tk, k3.ip);
+    k('S28f địa chỉ cũ ngắn, không dòng sổ + App cũ gửi lại nguyên kèm sửa tên → 200, tên đổi, address giữ, sổ trống', la(p6, 200)
+      && (await db.queryOne('SELECT name FROM pos_customers WHERE id = ?', [k3.id])).name === 'Tên Đổi Được' && (await address(k3.id)) === 'Số'
+      && (await so(k3.id)).length === 0 && p6.j.khach?.dia_chi === 'Số', moTa(p6));
+    const q6 = await goi('PUT', `/pos/v2/customers/${k3.sdt}/address`, { address: 'Số' }, tkQl);
+    k('S28g quầy đường cũ PUT /:phone/address gửi lại nguyên địa chỉ ngắn → 200, không đổi gì', la(q6, 200) && (await address(k3.id)) === 'Số'
+      && (await so(k3.id)).length === 0, moTa(q6));
+    const q7 = await goi('PUT', `/pos/v2/customers/${k3.sdt}/address`, { address: `Số 7 Phố Mới, ${MA}` }, tkQl);
+    const ds7 = await so(k3.id);
+    k('S28h quầy đường cũ PUT /:phone/address có mã → "Nhà" mặc định, mã tách; address = mã ĐẦU', la(q7, 200) && ds7.length === 1 && ds7[0].ma_vi_tri === MA
+      && ds7[0].chu === 'Số 7 Phố Mới' && (await address(k3.id)) === `${MA}, Số 7 Phố Mới` && q7.j.address === `${MA}, Số 7 Phố Mới`, `${moTa(q7)} ${J(ds7)}`);
     const sdt = sdtMoi();
     imLang();
     const t29 = await taoKhach({ phone: sdt, name: 'Khách Tạo Thẳng', address: `Số 2 Phố Tạo, ${MA}`, created_by: 'thu' });
@@ -425,6 +449,16 @@ async function main() {
     const c41 = await chuyen(o41);
     k('S41 đơn gõ tay (không sổ) → giao_ve NULL, ghi chú lưu như cũ (300 ký tự)', c41?.giao_ve === null && c41.ghi_chu?.length === 300
       && (await db.queryOne('SELECT dia_chi_id FROM pos_giao_bao_phi WHERE ma = ?', [b41.ma_bao_phi])).dia_chi_id === null, J({ gv: c41?.giao_ve, n: c41?.ghi_chu?.length }));
+    // soát lần 1 lỗi 1: "Giao về" phải tới MỌI màn đọc chuyến — dựng qua hàm máy chủ THẬT (không bịa dữ liệu ở bài màn quầy)
+    imLang();
+    const dsG = await gh.danhSach().finally(noiLai);
+    const t36 = dsG.find((c) => c.order_id === o36), t41 = dsG.find((c) => c.order_id === o41);
+    k('S36d màn Giao hàng (danhSach → tem túi, chi tiết): thẻ đơn sổ giao_ve = "Cơ quan", đơn gõ tay giao_ve = null', t36?.giao_ve === 'Cơ quan' && t41 && t41.giao_ve === null,
+      J({ t36: t36 && t36.giao_ve, t41: t41 && t41.giao_ve }));
+    const dq = require(path.join(SV, 'utils', 'donQuay.js'));
+    const [q36, q41] = await dq.ganThongTinDon([{ id: o36 }, { id: o41 }]);
+    k('S36e 📦 Đơn (ganThongTinDon → 🛵 Theo dõi giao): giao.giao_ve = "Cơ quan"; đơn gõ tay null', q36?.giao?.giao_ve === 'Cơ quan' && q41?.giao && q41.giao.giao_ve === null,
+      J({ q36: q36?.giao?.giao_ve, q41: q41?.giao?.giao_ve }));
     const ap = await goi('POST', '/kh/giao/bao-phi', { dia_chi_id: ds[0].id }, kh.tk, kh.ip);
     const oAp = await donThang(kh.sdt);
     await ghiChuyen(oAp, ap.j.ma_bao_phi, '');
@@ -462,6 +496,7 @@ async function main() {
     const dai = 'Số 1 Phố Dài '.padEnd(260, 'y');
     const i6 = Number(await chen(sdtMoi(), dai));
     const i7 = Number(await chen(sdtMoi(), `${MA} Số 8, ${MA2}`));
+    const i8 = Number(await chen(sdtMoi(), 'Nhà😀'));   // soát lần 1 lỗi 5: 4 ký tự (JS .length = 5) — CHECK sẽ từ chối, bước phải BỎ QUA chứ không sập
     const khachTruoc = J(await db.query('SELECT * FROM pos_customers ORDER BY id'));
     const chayBuoc = async () => {
       const tx = await db.beginTransaction();
@@ -476,6 +511,7 @@ async function main() {
     k('S24 chạy bước HAI lần → mỗi khách vẫn 1 dòng', d1.length === 1 && d2.length === 1);
     k('S25 khách XOA- / address toàn khoảng trắng → không dòng', (await so(i3)).length === 0 && (await so(i4)).length === 0);
     k('S26 chuỗi cũ 3 ký tự không mã → bỏ qua, address giữ nguyên', (await so(i5)).length === 0 && (await address(i5)) === 'Số');
+    k('S26b chuỗi cũ "Nhà😀" (4 ký tự, JS đếm 5) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i8)).length === 0 && (await address(i8)) === 'Nhà😀');
     const d6 = await so(i6);
     k('S50 address cũ 260 ký tự → chép nguyên vào chữ', d6.length === 1 && d6[0].chu === dai, J(d6.map((d) => d.chu?.length)));
     const d7 = await so(i7);
@@ -484,6 +520,23 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
+  muc('[S47] Sao lưu → khôi phục mang sổ địa chỉ (chạy TRƯỚC khi có khách xoá TK — khi đó tệp chỉ trang sổ bị chặn đúng theo S56)');
+  await chay('S47', async () => {
+    const tkChu = await nhanVien('chu_sdc', 'owner');
+    const docSo = () => db.query('SELECT * FROM pos_khach_dia_chi ORDER BY id');
+    const truoc = await docSo();
+    const x = await goi('GET', '/pos/backup/export/pos_khach_dia_chi', undefined, tkChu);
+    await db.run('DELETE FROM pos_khach_dia_chi');
+    const fd = new FormData();
+    fd.append('file', new Blob([x.buf]), 'so_dia_chi.xlsx');
+    imLang();
+    const r = await fetch(goc + '/pos/backup/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + tkChu, 'cf-connecting-ip': '10.9.0.1' }, body: fd })
+      .finally(noiLai);
+    const sau = await docSo();
+    k('S47 xuất trang sổ địa chỉ → xoá sổ → khôi phục tệp đó → sổ về ĐÚNG từng dòng (mã, chữ NULL, mặc định, ghi chú)', x.status === 200 && r.status === 200
+      && truoc.length > 5 && J(sau) === J(truoc), `xuất ${x.status} · khôi phục ${r.status} · ${truoc.length} → ${sau.length} dòng`);
+  });
+
   muc('[S44–S45 · S55–S56] Xoá tài khoản / xoá khách trắng / khôi phục mang sổ');
   await chay('S44', async () => {
     const kh = await dangKy();
@@ -512,10 +565,6 @@ async function main() {
     const chan = await xtk.thieuTrangKhach(['pos_khach_dia_chi'], new Set());
     k('S56 file mang trang sổ mà THIẾU trang Khách hàng (đã có khách xoá TK) → bị chặn', !!chan && chan.bang.includes('pos_khach_dia_chi'), J(chan));
     const ids = new Set((await db.query('SELECT id FROM pos_customers')).map((r) => Number(r.id)));
-    // S47: sổ địa chỉ có trong danh sách sao lưu (E8 của bộ kiểm chỉ quét bảng của database.js — bảng của bước nâng cấp phải tự canh)
-    const bk = fs.readFileSync(path.join(SV, 'routes', 'backup.js'), 'utf8');
-    const dsSL = bk.slice(bk.indexOf('BACKUP_TABLES'), bk.indexOf('];', bk.indexOf('BACKUP_TABLES')));
-    k('S47 sao lưu / khôi phục: BACKUP_TABLES có pos_khach_dia_chi (khoá id)', /\{ name: 'pos_khach_dia_chi', label: '[^']+', key: 'id' \}/.test(dsSL));
     const qua = await xtk.thieuTrangKhach(['pos_customers', 'pos_khach_dia_chi'], ids);
     k('S56b có trang Khách hàng đủ → không chặn', qua === null, J(qua));
     // S55: quầy xoá đăng ký nhầm kèm khách "trắng" có sổ → xoá được, không dòng sổ mồ côi
