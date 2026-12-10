@@ -830,7 +830,7 @@ async function main() {
       ['đơn đã gắn tài khoản khách (hoàn vào tài khoản, không ngoài máy)', (o) => db.run('UPDATE pos_orders SET customer_phone = ? WHERE id = ?', [sdtMoi(), o.id])],
       ['đơn đã bị xoá', (o) => goi('DELETE', `/orders/${o.id}`, null, tk.owner)],
       ['đơn đổi trạng thái ngoài đường huỷ (refunded)', (o) => db.run("UPDATE pos_orders SET status = 'refunded' WHERE id = ?", [o.id])],
-      ['đơn mất khỏi CSDL (không qua đường xoá đơn)', (o) => db.run('DELETE FROM pos_orders WHERE id = ?', [o.id])],
+      ['đơn mất khỏi CSDL (không qua đường xoá đơn)', async (o) => { await db.run('PRAGMA foreign_keys = OFF'); await db.run('DELETE FROM pos_orders WHERE id = ?', [o.id]); await db.run('PRAGMA foreign_keys = ON'); }],
     ]) {
       const o = await donGiao('moi');
       await xin(o);
