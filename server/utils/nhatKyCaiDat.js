@@ -47,12 +47,12 @@ const xep = (o) => (Array.isArray(o) ? o.map(xep) : o && typeof o === 'object'
   ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, xep(o[k])])) : o);
 const kieuCua = (k) => (BI_MAT.has(k) ? 'bi_mat' : ANH.has(k) ? 'anh' : TIEN.has(k) ? 'tien' : null);
 
-/** Ảnh chụp các khoá pos_settings (khoá vắng = null). */
-async function chupKhoa(tx, khoa) {
+/** Ảnh chụp các khoá pos_settings (khoá vắng = null). `manTheoKhoa` CHỈ cho PUT /settings (một cửa ~20 màn): màn suy theo tên khoá; cửa khác giữ màn của cửa. */
+async function chupKhoa(tx, khoa, manTheoKhoa = false) {
   const ds = [...new Set(khoa)];
   if (!ds.length) return {};
   const co = new Map((await tx.query(`SELECT key, value FROM pos_settings WHERE key IN (${ds.map(() => '?').join(', ')})`, ds)).map((r) => [r.key, r.value]));
-  return Object.fromEntries(ds.map((k) => [k, { ten: k, man: manCuaKhoa(k), cot: { [k]: co.has(k) ? co.get(k) : null } }]));
+  return Object.fromEntries(ds.map((k) => [k, { ten: k, ...(manTheoKhoa ? { man: manCuaKhoa(k) } : {}), cot: { [k]: co.has(k) ? co.get(k) : null } }]));
 }
 /** Ảnh chụp dòng cấu hình: câu SELECT trả `_id` (đối tượng), `_ten` (tên hiển thị) + các cột cần theo dõi. */
 async function chupDong(tx, sql, thamSo = []) {
@@ -60,7 +60,7 @@ async function chupDong(tx, sql, thamSo = []) {
 }
 
 // Tên đời thường của cột / khoá cho dòng "Màn › Mục: cũ → mới" (N2/N5: "Hồng Tân Sinh · giá: 25.000 → 27.000"). PHỦ MỌI CỘT các bộ chụp đọc
-// (bài thử T7c dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
+// (bài thử T15a dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
 const TEN_COT = {
   ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
   can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', category: 'nhóm', che_do: 'chế độ',
@@ -90,7 +90,9 @@ const TEN_COT = {
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);
-const dongGon = (cot) => gon(Object.fromEntries(Object.entries(cot).filter(([k]) => !kieuCua(k) || kieuCua(k) === 'tien')));
+/** Cả dòng của mục thêm mới / xoá: "tên đời thường: giá trị · …" — bỏ bí mật / ảnh và ô trống. */
+const dongChu = (cot) => Object.entries(cot).filter(([k, v]) => (!kieuCua(k) || kieuCua(k) === 'tien') && v !== null && v !== '')
+  .map(([k, v]) => `${TEN_COT[k] || k}: ${gon(v)}`).join(' · ') || null;
 
 /** Hai ảnh chụp → các mục thật đổi. Đối tượng mới / mất → MỘT mục `_tao` / `_xoa` (giá trị = cả dòng, bỏ bí mật / ảnh). */
 function khac(truoc, sau, man) {
@@ -99,7 +101,7 @@ function khac(truoc, sau, man) {
     const a = truoc[id], b = sau[id];
     const o = b || a;
     const chung = { doi_tuong: id, man: o.man || man };
-    if (!a || !b) { ra.push({ ...chung, khoa: a ? '_xoa' : '_tao', ten_muc: o.ten, cu: a ? dongGon(a.cot) : null, moi: b ? dongGon(b.cot) : null, kieu: null }); continue; }
+    if (!a || !b) { ra.push({ ...chung, khoa: a ? '_xoa' : '_tao', ten_muc: o.ten, cu: a ? dongChu(a.cot) : null, moi: b ? dongChu(b.cot) : null, kieu: null }); continue; }
     for (const k of new Set([...Object.keys(a.cot), ...Object.keys(b.cot)])) {
       const cu = gon(a.cot[k]), moi = gon(b.cot[k]);
       if (cu === moi) continue;
@@ -160,9 +162,9 @@ const choKhoiPhuc = (cua) => async (req, res, next) => {
 };
 
 /** Giá trị cũ của dòng ở dạng thân yêu cầu: Cài đặt chung giữ chữ (pos_settings là chữ); cửa khác: số → số, JSON → đối tượng. */
-const COT_CHU = new Set(['ten', 'name', 'tieu_de']);
+const COT_CHU = new Set(['ten', 'name', 'quyen_loi']);   // cột chữ của cửa K (gói nạp / mệnh giá / mẫu voucher: ten · món: name · hạng: name, quyen_loi)
 function giaTriCu(d) {
-  if (d.cua === 'cai_dat' || COT_CHU.has(d.khoa)) return d.cu;   // tên gói "2024" vẫn là chữ
+  if (d.cua === 'cai_dat' || COT_CHU.has(d.khoa)) return d.cu;   // tên gói / quyền lợi "2024" vẫn là chữ
   if (/^-?\d+(\.\d+)?$/.test(d.cu)) return Number(d.cu);
   if (/^[[{]/.test(d.cu)) { try { return JSON.parse(d.cu); } catch (e) { return d.cu; } }
   return d.cu;
