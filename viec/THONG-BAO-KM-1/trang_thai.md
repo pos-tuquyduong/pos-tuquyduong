@@ -636,3 +636,19 @@ báo cáo soát lần 3 suýt mất sau khi phiên nén bộ nhớ, U10 xanh r�
 3. Neo đột biến HỎNG sau khi câu UPDATE thêm cột (BV-SUA-AI) — bộ đột biến đã báo HỎNG rõ ràng, phép có sẵn làm việc đúng.
 Dọn: không lời dặn nào trong KHUON_LOI / CLAUDE.md có phép máy làm thay mới ở việc này.
 
+## Cổng (`node tu_chay/cong.js chay . 01c85316^ HEAD viec/THONG-BAO-KM-1`, HEAD ceb35780)
+Lần đầu (c5209d70) ĐỎ 8 lý do A16: dòng `SỐ CA` ghi thiếu `cong_cu/` (dạng `SỐ CA thu_X.js`) — K2 truy nguyên: cổng đọc đúng đường dẫn bài. Chạy lại 8 bài ở HEAD,
+ghi thêm khối `SỐ CA cong_cu/…` (ceb35780). Lần hai:
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 188 ca ≠ 197 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_THONGBAOKM1.js` chạy trên gốc in 55 ca ≠ 176 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+(Hai cảnh báo: THONGBAOKM1 trên gốc ném lỗi ở khối máy chủ vì chưa có bảng `tb_km_*` nên dừng sớm; HOPDONG_KH trên gốc thiếu các khối hợp đồng v48
+mới nên in ít ca hơn — bằng chứng đỏ đã ghi ở các khối trên.)
+
+GIT (báo cáo 7 mục): `git log --oneline -2` →
+ceb35780 THONG-BAO-KM-1 vòng sửa 4: SỐ CA đủ đường dẫn cho cổng A16
+c5209d70 THONG-BAO-KM-1 vòng sửa 4: soát bảo mật, kiểm, báo cáo 7 mục, bài học
+Bài học thêm (NGUYÊN TẮC K7, đề xuất): dòng `SỐ CA` chép ĐÚNG đường dẫn bài như cổng đọc (`cong_cu/thu_X.js`) — tự chạy `cong.js tinh` ngay sau lần ghi đầu.
+
+HEAD ĐÃ KIỂM: ceb35780
+
