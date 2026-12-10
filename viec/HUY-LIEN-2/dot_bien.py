@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('BV-KIEM-KHAC-NHANH', [(G, KHAC_NHANH, "", 1)], r'✗ A16 '),
   ('VS-KIEM-QUAN-LY-HOAN', [(G, "!(k.duoc && CACH_HOAN_NGOAI_MAY.includes(hoan))", "!CACH_HOAN_NGOAI_MAY.includes(hoan)", 1)], r'✗ A16b'),
   ('VS-KIEM-HOAN-LA', [(G, "!(k.duoc && CACH_HOAN_NGOAI_MAY.includes(hoan))", "!(k.duoc && hoan)", 1)], r'✗ A16b'),
-  ('BV-CACH-HUY-DANH-SACH', [(DQ, "      cach_huy: cachHuyDon(o, c, user),", "      cach_huy: null,", 1)], r'✗ A12'),
+  ('BV-CACH-HUY-DANH-SACH', [(DQ, "      cach_huy: denYeuCau(cachHuyDon(o, c, user, cd),", "      cach_huy: null && denYeuCau(cachHuyDon(o, c, user, cd),", 1)], r'✗ A12'),
   ('VS-CACH-HUY-KHONG-VAI-TRO', [(O, "await donQuay.ganThongTinDon([order], req.user);", "await donQuay.ganThongTinDon([order]);", 1)], r'✗ A12[bc]'),
   ('BV-HUY-CHUYEN-DA-DONG', [(G, "if (c && DA_LAY_HANG.includes(c.trang_thai)) return loi(409, 'DANG_GIAO_KHONG_HUY'",
                               "if (c && ['dang_giao', 'xong', 'giao_loi'].includes(c.trang_thai)) return loi(409, 'DANG_GIAO_KHONG_HUY'", 1)], r'✗ A15'),
