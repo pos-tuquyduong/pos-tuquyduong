@@ -147,6 +147,78 @@ BÀI HỌC:
 - Nghi ngờ 3 (ca "4 cửa KHÔNG bị chặn"): không thêm — 4 cửa đó đang CHỜ CHỦ QUÁN CHỌN chặn hay không; khoá "không chặn" bây giờ thì việc sau phải đổi bài.
 - Nghi ngờ 4 (quản lý thấy ô, Lưu → 403): cùng khuôn ô `so_ngay_mon_moi` đã có; giữ đồng bộ, ghi Phát hiện.
 
+- Kiểm sau vòng sửa 1 (277723ec): `npm test -- --day-du` → ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose mới, 10.12.2026) — báo cáo NGUYÊN VĂN
+```
+ĐẠT (vòng soát 2, không có LỖI bắt buộc sửa. Còn mấy chỗ chữ chưa rõ / góp ý, xếp ở mục NGHI NGỜ. Riêng các bước quy trình LUAT §6 chưa làm thì xem CHƯA SOÁT ĐƯỢC)
+Nói ngắn: Ba lỗi vòng 1 đã sửa đúng. Chạy lại bài thử trên cả code gốc lẫn HEAD: trên gốc đỏ, trên HEAD xanh. Tự chạy 3 đột biến, cả 3 bị bắt.
+Mã chạy thật (~40 dòng) đặt đúng chỗ. Cổng nằm trước mọi bước ghi tiền / tạo khách. Không luồng hợp lệ nào bị chặn oan.
+LỖI TÌM ĐƯỢC:  không có.
+Kết quả từng mục:
+1. K3 — có giá trị: cây gốc 9490226 (bài trùng byte với HEAD, so bằng cmp): thu_DONGY2 14·12 (đỏ vì hành vi sai: HTTP 200, có đơn, ví
+   200000→175000, mã bị tiêu, có quà, có dòng giới thiệu); thu_HOPDONG_KH 186·2; thu_NHUCAU1 148·1. HEAD: 26·0, 188·0, 152·0. Kiểm VẮNG hành vi
+   nguy hiểm (0 đơn, ví không đổi, dung_luc null, so_lan_thu 0). Ca hợp đồng mới (khối thieuV45b): regex /TRỪ[^.]*403 `CHUA_DONG_Y`/ neo chữ "TRỪ"
+   hoa ("trừ ví" thường không khớp), không vượt dấu chấm; trên gốc đỏ đủ 3 vế; chỉ xanh oan nếu cố ý viết 403 vào vế TRỪ mà không thật là ngoại
+   lệ — chấp nhận được. Đột biến tự chạy: VS-CHAN-SAU-LUOT, VS-NULL-LA-DU, VS-MA-400 → 3/3 BẮT, đối chứng 26·0.
+2. K4: tạo khách App chỉ maKhach.js:219 (taoKhach khác ở customers.js, customers-v2.js, registrations.js là route nhân viên); tạo đơn App chỉ
+   donApp.js:386 ← datDon ← index.js:468; các POST khác của routes/kh (gia-han, nhan-diem, qua/:id/doi, gift-card/nhap…) không tạo đơn; canDongY 2
+   chỗ gọi (maKhach.js:204, index.js:467); chuanBatBuoc dùng chung ghi (settings.js:194) và đọc (dongY.js:23); mọi PUT /settings ở client/src chỉ
+   gửi khoá của màn (InPhieu, AmThanh, GiaoHang, CaiDatViec, Settings.jsx:571); ghi pos_settings khác (chuong-trinh.js:199, quang-cao.js:170,
+   tiers.js:33) khoá cố định. Hợp đồng: "TUỲ CHỌN" hoa còn 0; "4xx = chưa tạo" 376, 465, 573, 581 đã khớp, 791 / 809 nhật ký; "Đã hẹn" hết
+   CHUA_DONG_Y. Chưa xử lý: donApp.js:7–10 (chú thích Luật 4xx của datDon, ngoài Phạm vi).
+3. K5 không chặn oan: vắng công tắc D9, C7; '0' C5, C8 lần đầu; đồng ý ≥ D3, D4; cùng mã D5; mã sai D6; thiếu tên D7; chuỗi "2" D8; khách cũ
+   mã / mật khẩu + /toi, /diem, /don, /vi, báo giá C1; xoá TK C9; đồng ý xong đặt C4, C4b; biên 0 / 9999 S3; quản lý khoá khác S2 đối chứng; khách
+   quầy tạo trùng lúc đăng ký → laMoi = false (maKhach.js:221), cổng đã chạy trước khi SĐT có khách.
+4. K1 khớp: maKhach.js:204 trước :207, sau CAN_TEN :198–202; loi.js:24 403; index.js:467 trước datDon (KHOA_GUI_SAI, 429); dongY.js:23–24;
+   "Vòng sửa 1" khớp diff 5835342d..HEAD (maKhach.js chỉ chú thích :175).
+5. Đường tiền: không trường tiền mới; cổng index.js:467 trước datDon; C2 0 đơn ví không đổi; đăng ký: cổng trước giữ lượt và trước giao dịch
+   tạo khách / phatQua / ghiKhiDangKy (D1). Không phải tính năng tiền → không cần đối soát.
+6. P1: src + dist cùng 14a3871e, sau đó không commit đụng client/src / dist; index.html trỏ index-BvOpOqed.js; bundle có dong_y_bat_buoc ×2,
+   dong-y-bat-buoc, luu-dong-y, "Bắt buộc đồng ý". So băm --day-du chưa tự xác nhận.
+8. Đơn giản: ~40 dòng, dùng lại khuôn so_ngay_mon_moi, một vị từ cho hai cửa.
+NGHI NGỜ (góp ý, không bắt buộc sửa):
+- HOP_DONG_API_KH.md:84 "(trước khi bật)" — cũng xảy ra khi chủ quán NÂNG số (2→3) → ghi "trước khi bật / nâng số". K1 nhẹ.
+- HOP_DONG_API_KH.md:86 và BAO_APPKH.md:24 "Không đổi" kể "ví … gift card" — nhưng MUA gift card, nạp ví, mua thẻ trên App đều là POST /don nên vẫn
+  bị chặn; đúng theo nghĩa "cửa" nhưng App KH dễ đọc nhầm; lời dưới ô Cài đặt (AppKhachHang.jsx:142) chỉ nói "Đặt đơn"; kế hoạch §1 có "mọi loại
+  đơn App" nhưng câu hỏi §8 không. Nên thêm một câu. K1 / §8 nhẹ.
+- HOP_DONG_API_KH.md:579–580 (10 lần / 10 phút): 403 CHUA_DONG_Y không tính lượt (cổng trước giuLuotDat, donApp.js:355) nhưng không được kể
+  vào danh sách "không tính lượt"; đường 403 không bị giới hạn lượt, mỗi lần 2 lượt đọc CSDL. Nhẹ.
+- donApp.js:7–10 chú thích "Luật 4xx" của datDon chưa nhắc 403 ở tầng route. Ngoài Phạm vi → Phát hiện.
+- "Công tắc 0 → không chặn" ở xac-minh chỉ thử KHÔNG có dòng (D9), chưa thử '0' viết rõ. Rủi ro thấp (chung canDongY, có C5).
+- Trần 9999 ở 4 chỗ: dongY.js:19 (\d{1,4}), lời lỗi settings.js:195, AppKhachHang.jsx:135 (max) và :138 (regex), trong khi đã có
+  PHIEN_BAN_TOI_DA (dongY.js:10); chú thích :18 hứa "0…PHIEN_BAN_TOI_DA" mà mã không dùng hằng. Nên dựng vị từ từ hằng (LUAT §3).
+- index.js:467 đọc 2 lượt CSDL mỗi đơn App, cả khi công tắc 0 — đã ghi Phát hiện; "chưa đo" chấp nhận được.
+- C8 khoá luôn "403 cả khi khoá đã có đơn" — chủ ý, hợp đồng đã ghi; dời cổng xuống sau tra khoá thì phải sửa bài.
+NGHIỆM THU: 11/11 mục có bằng chứng · mục thiếu: không có
+  1. số do chủ quán đặt, ô Cài đặt › App KH: S1, S2, U1–U4. 2. mặc định 0 = TẮT: D9, C5, C7, S3 biên '0'. 3. không số cứng: dongY.js:23;
+  VS-SO-CUNG. 4. khách mới thiếu / bản nhỏ → CHUA_DONG_Y, chưa tạo khách: D1, D2. 5. khách cũ không bị chặn đăng nhập / xem: C1, C9. 6. chặn
+  POST /don → POST /toi/dong-y → tiếp: C2, C3, C4, C8. 7. hợp đồng v45, CHUA_DONG_Y lên bảng mã: ca v45 (188·0, gốc đỏ). 8. thư App KH:
+  BAO_APPKH.md. 9. bài đỏ trên gốc: 14·12 / 186·2 / 148·1. 10. đột biến: 19 tên; tự chạy 3/3, còn lại tin 19/19. 11. ca K5: D3, D4, C4, C4b, C5, C7.
+CHƯA SOÁT ĐƯỢC: không chạy npm test / --day-du (theo dặn); 16/19 đột biến chưa tự chạy; chưa thử App KH thật / iPhone với 403; LUAT §6 chưa có
+  trong trang_thai: cong.js chay ĐẠT, /soat-bao-mat, 1–3 thao tác thử tay ô Cài đặt, báo cáo 7 mục; không đọc xoaTaiKhoan.js lượt này.
+BÀI HỌC:
+- KHOÁ: thu_HOPDONG_KH phép tổng quát: mọi mã route POST /don trả TRƯỚC datDon (trước tra khoa_gui) phải có tên trong vế TRỪ của "Luật 4xx"
+  (ca v45b chỉ khoá CHUA_DONG_Y).
+- KHOÁ: phép kiểm trần số cứng — vị từ có hằng tên (PHIEN_BAN_TOI_DA) thì regex / lời lỗi / max của ô không viết số tay.
+- NGUYÊN TẮC (K4): thêm cổng trước một cửa "gom nhiều loại" (POST /don = món, thẻ, nạp, gift) → hợp đồng, thư App, lời trên màn kể đủ loại bị
+  chặn; câu "X không đổi" phân biệt cửa với tính năng.
+- NGUYÊN TẮC (K1): câu hợp đồng tả điều kiện kích hoạt ("trước khi bật") phải phủ mọi cách công tắc đổi trạng thái (bật VÀ nâng số).
+```
+
+### Sau vòng 2 (ĐẠT) — sửa chữ theo góp ý (không đổi mã chạy)
+- `HOP_DONG_API_KH.md` Ghi chú v45: "(trước khi chủ quán bật / NÂNG số)"; thêm dòng "Chặn theo CỬA `POST /don` = MỌI loại đơn App: đồ uống, mua thẻ,
+  nạp ví, mua gift card. 403 trả trước bước đếm lượt → KHÔNG tính vào 10 lần / 10 phút"; dòng "Mọi cửa khác" ghi rõ "xem điểm / số dư ví / đơn",
+  "nhập gift card". Căn cứ: donApp.js:79–81 (dòng `the` / `nap` / `gift` trong giỏ POST /don), giuLuotDat gọi ở donApp.js:355 trong datDon,
+  cổng ở routes/kh/index.js trước datDon. thu_HOPDONG_KH 188·0.
+- `BAO_APPKH.md`: cùng hai ý (mọi loại đơn, không tính lượt) + "bật công tắc hoặc NÂNG số".
+- KHÔNG làm: trần 9999 dựng từ PHIEN_BAN_TOI_DA (đổi mã + màn + build + neo đột biến; giá trị đang bằng nhau) → Phát hiện; ca '0' viết rõ ở
+  xac-minh (chung canDongY, C5 đã khoá '0' ở POST /don); lời dưới ô Cài đặt (đổi client = build lại; câu "Đặt đơn" vẫn đúng) → Phát hiện.
+
 ## Phát hiện
 - POST /don đọc thêm 2 lượt CSDL (Cài đặt + sổ đồng ý) mỗi đơn App, cả khi công tắc 0 (soát vòng 1). Chưa đo; nếu chậm thì đọc công tắc trước.
 - Màn Cài đặt › App khách hàng hiện ô "bắt buộc đồng ý" cho cả quản lý, Lưu → 403 CHI_CHU_QUAN (cùng khuôn ô số ngày món mới). Có thể ẩn ô với quản lý ở việc sau.
+- Trần số bản 9999 viết tay ở 4 chỗ (dongY.js chuanBatBuoc `\d{1,4}`, lời lỗi settings.js, AppKhachHang.jsx max + regex) trong khi đã có
+  PHIEN_BAN_TOI_DA (dongY.js) — hiện bằng nhau; nên dựng từ hằng ở việc sau (soát vòng 2).
+- Chú thích "Luật 4xx" đầu `server/utils/donApp.js` (ngoài Phạm vi) chưa nhắc 403 CHUA_DONG_Y trả ở tầng route trước datDon.
+- Lời dưới ô Cài đặt chỉ nói "Đặt đơn" — có thể ghi rõ "mọi đơn App (đồ uống, thẻ, nạp, gift card)" ở lần sửa màn sau.

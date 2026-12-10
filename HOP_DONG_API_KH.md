@@ -81,9 +81,10 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   Mã KHÔNG được kéo dài (khác `CAN_TEN`) — App hỏi đồng ý ngay trên form đăng ký. Mã sai → vẫn `MA_SAI` (không lộ SĐT có là khách). Khách cũ đăng nhập
   (mã, mật khẩu) KHÔNG bao giờ bị chặn.
 - `POST /don` — khách chưa đồng ý đủ N → `CHUA_DONG_Y` trước mọi kiểm khác, không ghi gì. App mở màn đồng ý → `POST /toi/dong-y` `{ phien_ban }` → gửi lại đơn;
-  `CHUA_DONG_Y` trả TRƯỚC khi xét `khoa_gui` → gửi lại khoá của một đơn ĐÃ tạo (trước khi bật) cũng nhận 403 — nằm trong ngoại lệ "Luật 4xx" (có thể
+  `CHUA_DONG_Y` trả TRƯỚC khi xét `khoa_gui` → gửi lại khoá của một đơn ĐÃ tạo (trước khi chủ quán bật / NÂNG số) cũng nhận 403 — nằm trong ngoại lệ "Luật 4xx" (có thể
   đã có đơn); khách đồng ý xong gửi lại CÙNG khoá → nhận đúng đơn cũ (không đơn thứ hai, không trừ ví hai lần).
-- Mọi cửa khác (xem menu, `/toi`, điểm, ví, đơn, báo giá, nhận điểm, đổi quà, gift card, xoá tài khoản…) KHÔNG đổi. Quầy không đổi.
+- Chặn theo CỬA `POST /don` = MỌI loại đơn App: đồ uống, mua thẻ, nạp ví, mua gift card. 403 này trả trước bước đếm lượt → KHÔNG tính vào 10 lần / 10 phút.
+- Mọi cửa khác (xem menu, `/toi`, xem điểm / số dư ví / đơn, báo giá, nhận điểm, nhận mã bill, đổi quà, nhập gift card, xoá tài khoản…) KHÔNG đổi. Quầy không đổi.
 - Không cửa mới, không xoá / đổi tên trường. Mã lỗi mới: `CHUA_DONG_Y`.
 
 ### Ghi chú v44 — `khach.the_vi`: thẻ Ví Apple dùng được chưa (WALLET-2, thư App KH 07.12g; chủ quán 07.12 21:50 đưa thẻ Ví vào bản App iPhone đầu tiên; đứng sau v43 ANH-APP-1)
