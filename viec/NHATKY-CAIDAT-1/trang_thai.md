@@ -576,3 +576,10 @@ BỎ (3):
 2. Người gác chặn lệnh (B-PHANTICH chạy script sau `&&`, B-CD-VITRI `cd` giữa lệnh, B-CHUONGTRINH `git stash` / `xargs`, B-BIMAT-CHU chạy bài có
    cụm bí mật chưa commit, B-MANOI lệnh viết thẳng nhắc file được bảo vệ) — luật đã ghi trong skill, mỗi lần sửa lệnh là qua; không cần luật mới.
 3. --day-du đỏ vì bài cũ khoá danh sách miễn sao lưu (KHOGON2, ANHMON1, ANHTHE1, NHUCAU1) — LUAT §6.7 đã có cách xử lý, đã làm theo.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . ccccf53c^ HEAD viec/NHATKY-CAIDAT-1` ở HEAD 6b7ed197, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+Cảnh báo (không chặn): A16 — bài mới in 61 ca trên gốc ≠ 80 ca ở HEAD: trên gốc các nhóm T6 / T10 / T11 / T12 sập nhóm vì cửa chưa có (bài
+dừng sớm nhóm đó — xem bang_chung_do.txt). Cổng chạy không báo A6 → Câu hỏi 1 không còn chặn cổng; vẫn giữ để chủ quán xác nhận Phạm vi.
+HEAD ĐÃ KIỂM: 6b7ed197
