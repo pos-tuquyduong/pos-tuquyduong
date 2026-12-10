@@ -71,3 +71,37 @@ BÀI HỌC:
 - Nghi ngờ 2 (câu hợp đồng v46 "phiếu quá hạn được hoàn ngay lúc đọc"): đúng khi bước hoàn chạy được; hoàn hỏng (chỉ ghi log) thì phiếu đó vẫn được
   đếm VÀ vẫn bị huỷ → số đếm vẫn bằng số huỷ. Sửa câu hợp đồng cho khỏi tuyệt đối (dưới).
 - Nghi ngờ 3 (voucher_chua_dung đọc song song với hoàn): trường cũ, ngoài phiếu → Phát hiện, không sửa.
+
+## Soát bảo mật
+Agent độc lập chỉ đọc (lời nhắc /security-review + Tiền lệ của kho), diff `4e47147^..HEAD -- server`, HEAD 81b061ce. Lỗ trước lọc: 0 · sau lọc: 0
+(không có lỗ nào → không cần bước lọc). Báo cáo nguyên văn:
+
+```
+Không tìm thấy lỗ hổng nào.
+
+Phạm vi đã đọc: `git diff 4e47147^ HEAD -- server` (server/routes/kh/index.js, server/utils/xoaTaiKhoan.js) và các chỗ dùng `tb_thiet_bi` (grep trong
+server/). Các file khác (HOP_DONG_API_KH.md, cong_cu/thu_*.js, viec/XOA-TB-1/*) là tài liệu hoặc bài thử, nên không thuộc diện soát.
+
+Từng thay đổi đã xét:
+- server/routes/kh/index.js:499-508, GET /toi/truoc-khi-xoa: trường mới qua_hien_vat_cho_nhan lấy từ xoaTK.tinhTrang(req.khach), tức là SĐT và id đều
+  lấy từ token khách, không lấy từ tham số hay thân yêu cầu. Trường này chỉ là số phiếu quà của chính khách đó, không lộ dữ liệu khách khác. Lỗi vẫn đi
+  qua loiMayChu. Việc gọi tinhTrang sau layDiemKhach thay vì chạy song song chỉ đổi thứ tự đọc, không ảnh hưởng bảo mật.
+- server/utils/xoaTaiKhoan.js, hằng DK_QUA_CHO_NHAN: điều kiện chỉ dùng tham số ? và được dùng chung cho câu đếm (tinhTrang) và câu huỷ (boGiaTri).
+  Tham số truyền vào là kh.phone (lấy từ token) hoặc k như trước. Không có chỗ chèn SQL.
+- server/utils/xoaTaiKhoan.js:243-246, DELETE FROM ${ten} WHERE khach_id = ?:
+  - Tên bảng ghép thẳng vào câu SQL nhưng chỉ có thể là hằng 'tb_thiet_bi' hoặc tên đọc từ sqlite_master (bản chép _sao_luu_NNN_tb_thiet_bi do bước
+    nâng cấp tạo), nên người dùng không điều khiển được.
+  - khach_id lấy từ kh.id của token.
+  - Lệnh xoá nằm sau câu chặn (changes !== 1 thì rollback và trả về sớm) và trong cùng giao dịch. Vì vậy không có đường xoá máy nhận thông báo của
+    khách khác, và không xoá khi bị chặn.
+- bangChepCua: đây chỉ là việc tách đoạn đọc danh sách bản chép thành hàm riêng, câu SQL và cách lọc giữ nguyên như bản cũ trong anDanh.
+
+Không có trường hợp nào thuộc các tiền lệ của kho:
+- không có webhook mới;
+- không nhận số tiền hay điểm từ máy khách;
+- không có cửa mới đọc hoặc sửa dữ liệu của người khác qua tham số;
+- không có mã ngắn mới;
+- không lộ khoá hay token: câu trả lời không chứa dia_chi, p256dh hay auth.
+```
+
+SOÁT BẢO MẬT: ĐẠT
