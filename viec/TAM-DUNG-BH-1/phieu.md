@@ -35,6 +35,7 @@
 - client/dist/**
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/components/ThanhTramIn.jsx
 
 ## Ngân sách
 ~60 dòng code + ~150 dòng thử.
@@ -50,3 +51,9 @@ không
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Dùng chung kết quả với thanh trạm in:** ĐỒNG Ý đề xuất: Cho máy sửa thêm thanh trạm in để hai bên dùng chung, không hỏi hai lần.
+- **Câu 2 — Trên điện thoại hiện chữ gì?:** ĐỒNG Ý đề xuất: Điện thoại: nút gọn "⏸ Tạm dừng" / "In tiếp" có chấm số đơn chờ; máy tính hiện đủ chữ. Sửa bản mẫu giao diện trước (cần bạn đồng ý).
+- Phạm vi thêm `client/src/components/ThanhTramIn.jsx` (câu 1). Câu 2 đụng bản mẫu: chủ quán ĐỒNG Ý sửa bản mẫu trước (`chay_thu.sh` không giảm phép).
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
