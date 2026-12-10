@@ -192,6 +192,11 @@ Mỗi lỗi người soát nêu → cách sửa → ca / đột biến khoá (đ
   tên quyền) — T2b / T3d / T8c / T14a; VS-ten-cot-may, BV-ten-quyen.
 - chú thích NAP-1 về đúng dòng `truDiemHoan` (packages.js:13).
 - trang_thai: số 55 → 56 (lượt đầu) / 66 (vòng 1); bảng đột biến đủ 46 tên; dòng npm test / --day-du ở dưới.
+Kiểm sau vòng sửa 1 (HEAD dbc3557a):
+- `node kiem_tra_truoc_khi_giao.js --day-du` (gồm npm test + so băm dist): PASS 216 · FAIL 0 · CẢNH BÁO 1 — "route GET có lệnh ghi (1) — packages.js:201",
+  có từ gốc (8a1b696f: cùng câu UPDATE ở packages.js:196), không do việc này. Hai lượt trước đỏ: v1 KHO1 + KHO2b (BANG_KHONG_KHOI_PHUC chặn khôi
+  phục), v2 KHOGON2 / ANHMON1 / ANHTHE1 / NHUCAU1 (danh sách miễn khoá BẰNG) — đã sửa như trên.
+- client/src vòng này không đổi (dist giữ bản 2441c1c7; --day-du so băm khớp).
 NGHI NGỜ đã xử lý:
 - Giữ khoá ghi lâu trên Turso: giá loạt / giá một món / thứ tự món một nhóm giờ chỉ chụp các món cửa chạm (`nkMon(…, loc)`: theo khoá SX của thân +
   món đang khôi phục; theo nhóm). Tạo / sửa / chép món VẪN chụp cả bảng — `ghiMon` / `ghiLuuMon` sửa `topping_cho_mon` của món KHÁC (mon.js:103, :288).
