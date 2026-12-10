@@ -1463,6 +1463,12 @@ async function main() {
     k('V3-5a bộ số lẻ: B = 15 % cho M1 → 33.333 × 15 % = 4.999,95 → 5.000 ở MỌI thứ tự giỏ', s2.every(([, g]) => JSON.stringify(g) === '[40000,5000]'), JSON.stringify(s2));
     const s3 = thu({ loai: 'percent', gia_tri: 15, tran: 0 }, 'B_truoc');
     k('V3-5c gửi B % TRƯỚC A tiền (A vẫn tính trước — tiền rồi mới %) → mọi thứ tự giỏ: B 5.000, A 40.000', s3.every(([, g]) => JSON.stringify(g) === '[5000,40000]'), JSON.stringify(s3));
+    // Q24 giữ: voucher CẢ ĐƠN chỉ trừ phần chung của đơn, không trừ vào phần riêng của món (đột biến "cả đơn trừ theo dòng" chỉ lộ khi HAI món đều có voucher theo món).
+    const W = { loai: 'fixed', gia_tri: 50000, tran: 0, ship: false, dong: null };
+    const s4 = f({ dong: [D(40000), D(40000)], ma: null, dungChung: true, vouchers: [W, { loai: 'fixed', gia_tri: 40000, tran: 0, ship: false, dong: [0] },
+      { loai: 'fixed', gia_tri: 40000, tran: 0, ship: false, dong: [1] }] }).giam_voucher;
+    k('V3-5e cả đơn 50.000 + theo món X 40.000 + theo món Y 40.000 trên X 40.000 + Y 40.000 → 50.000 + 30.000 + 0 (tính tay: cả đơn không trừ phần riêng của món)',
+      JSON.stringify(s4) === '[50000,30000,0]', JSON.stringify(s4));
     await datCaiDat('voucher_toi_da', 3);
     const a = await khach();
     const kq = [];
