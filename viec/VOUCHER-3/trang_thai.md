@@ -60,9 +60,16 @@ Q1–Q4 (`ke_hoach.md` §9): chủ quán đã trả lời 10.12 (cuối phiếu)
      lệch kết quả. Gọn hơn: một hàm thuần `chuanToiDa(value)` dùng chung (cả GET đỡ đọc lại CSDL).
    - (vòng 2) Tải Cài đặt hỏng (quầy không chặn) mà khách có ≥ 11 voucher và nhân viên chọn cả 11 → `tinh-thu` 400 cứng `VOUCHER_SAI_DANG` (trần
      10), không báo mềm từng mã; bỏ bớt là hết. Gọn: `tinh-thu` trả kèm N đang dùng.
+   - (vòng 3) `xetVoucherVi` chỉ tính thử voucher chưa chọn khi thêm vào CUỐI danh sách: một voucher tiền thêm vào có thể làm voucher % đã chọn
+     thành 0đ mà vẫn hiện "dùng được" — tinh-thu kế tiếp bỏ voucher % (khách được giảm nhiều hơn), không mất tiền.
+   - (vòng 3) `S.mo` / `xetVc` khớp mã IN HOA; dữ liệu cũ có mã chữ thường (mã sinh ra luôn chữ hoa — `voucherCode.js:11`) sẽ không mờ.
+   - (vòng 3) Client màn khách (`client/src/pages/ManKhach/ManChonVoucher.jsx`, ngoài Phạm vi) đã vẽ `t.loi` dưới thẻ; chưa vẽ thẻ MỜ.
    - (vòng 2) `uuDai.js` `phu()` nối chuỗi chỉ số rồi so kiểu chữ ("10" < "2") — vẫn tất định, không phụ thuộc thứ tự giỏ; gọn hơn: so mảng số.
 8. Q-C ở trên: cách chia theo món của ý (5) là "tham" (trừ theo thứ tự), không tìm cách chia cho khách được giảm nhiều nhất. Ý (5) chỉ đòi "không
    phụ thuộc thứ tự món trong giỏ", và điều đó đã đạt.
+9. (soát bảo mật) `manKhach.js` `trangThaiChon().ly_do` khoá theo MÃ voucher, trả cho thiết bị màn khách qua `latTuMan` (`POST /api/pos/man-khach/voucher`).
+   VOUCHER-3 thêm khoá của voucher MỜ (`S.mo`). Kiểu này đã có trước nhánh (`chon` là mã, khoá `S.loi`), và đó là ví của chính khách đứng trước màn.
+   Nếu muốn giữ chặt lời "không mã nào ra màn khách": đổi khoá sang `id` thẻ (cần sửa cả client màn khách, ngoài Phạm vi).
 
 ## Soát kế hoạch (agent phụ chỉ đọc, 08.12)
 - Câu 1 (ngoài Phạm vi): ĐẠT — mọi file kế hoạch sửa nằm trong Phạm vi; ý (8) đã loại.
@@ -104,7 +111,7 @@ Q1–Q4 (`ke_hoach.md` §9): chủ quán đã trả lời 10.12 (cuối phiếu)
   Ba đột biến kế hoạch KHÔNG dựng: `VS-V3-CHIP-KHONG-MO` (chip chỉ mờ khi đủ N — SỐNG vì máy chủ cũng xét "đủ N" là mờ, hành vi đúng như nhau),
   `VS-V3-GHI-SO-TIEN` (phụ thuộc I20). `VS-V3-0D-TRUOC-AHA` và `VS-V3-HOA-THEO-VI-TRI` đã dựng ở vòng soát 1.
 
-### Chỗ vá → đột biến (`viec/VOUCHER-3/dot_bien.py`, 44 tên)
+### Chỗ vá → đột biến (`viec/VOUCHER-3/dot_bien.py`, 48 tên)
 | Chỗ vá | Đột biến |
 |---|---|
 | (1) trần MỘT nguồn `VOUCHER_TOI_DA.tran` (orders / donApp / settings) | BV-V3-TRAN-ORDERS · BV-V3-TRAN-DONAPP · BV-V3-TRAN-CAIDAT · VS-V3-TRAN-CONG-MOT |
@@ -112,9 +119,9 @@ Q1–Q4 (`ke_hoach.md` §9): chủ quán đã trả lời 10.12 (cuối phiếu)
 | (1) vòng soát 1: N chưa biết (tải Cài đặt hỏng) → quầy không chặn | BV-V3-N-CHUA-BIET-CHIP · BV-V3-N-CHUA-BIET-LAT |
 | (3) phiên CK xét `used_count` / `usage_limit` (`voucherDaDung`) | BV-V3-GIU-LUOT · VS-V3-GIU-LUOT-LON-HON |
 | (5) thứ tự trừ dòng theo món (số voucher sau phủ, hoà theo danh sách phủ, chỉ voucher theo món tính SAU) | BV-V3-THU-TU · VS-V3-HOA-THEO-VI-TRI · VS-V3-SAU-THEO-GUI |
-| (6) voucher 0đ không bao giờ bị tiêu (cả đơn, ship, %, sau mã Ahamove, chốt phiên) | BV-V3-0D-TAO-DON · BV-V3-KHONG-GIAM-CA-DON · BV-V3-KHONG-GIAM-SHIP · VS-V3-0D-TRUOC-AHA · VS-V3-CHOT-PHIEN-CUNG · VS-V3-TAO-PHIEN-MEM · VS-V3-NGUONG-1D |
+| (6) voucher 0đ không bao giờ bị tiêu (cả đơn, ship, %, sau mã Ahamove, chốt phiên) | BV-V3-0D-TAO-DON · BV-V3-KHONG-GIAM-CA-DON · BV-V3-KHONG-GIAM-SHIP · VS-V3-0D-TRUOC-AHA · VS-V3-CHOT-PHIEN-CUNG · VS-V3-TAO-PHIEN-MEM · VS-V3-NGUONG-1D · VS-V3-BO-0D-MOT-LAN · VS-V3-PHI-BO-0D · VS-V3-OMA-0D-CUNG |
 | (6) câu lý do 0đ (`loiVoucher0d`, `co_so` theo món = tiền món còn) | BV-V3-CAU-0D · BV-V3-HET-MON-CON |
-| mờ + lý do: tinh-thu / App / màn khách | BV-V3-XET-TINH-THU · BV-V3-LY-DO-0D · VS-V3-XET-KHONG-DEM · BV-V3-XET-APP · BV-V3-MAN-KHACH-CHAN · BV-V3-MAN-KHACH-LY-DO · VS-V3-XET-NGUONG-1D · VS-V3-XET-BO-DA-CHON-LOI |
+| mờ + lý do: tinh-thu / App / màn khách | BV-V3-XET-TINH-THU · BV-V3-LY-DO-0D · VS-V3-XET-KHONG-DEM · BV-V3-XET-APP · BV-V3-MAN-KHACH-CHAN · BV-V3-MAN-KHACH-LY-DO · BV-V3-MAN-KHACH-THE-LY-DO · VS-V3-XET-NGUONG-1D · VS-V3-XET-BO-DA-CHON-LOI |
 | mờ + lý do: màn Bán hàng | BV-V3-CHIP-MO · VS-V3-CHIP-MO-VAN-CHON |
 | neo lại đột biến VOUCHER-2 bị lạc | VS-V3-N-NOI · VS-V3-PHAN-TRAM-HAI · VS-V3-SHIP-LA-PHAN-TRAM · VS-V3-PHAN-TRAM-TRUOC · BV-V3-Q24-CON-DONG · VS-V3-Q24-CA-DON-TRU · BV-V3-Q24-BAO · VS-V3-Q24-NGUONG · VS-V3-Q24-TINH-THU-CUNG · VS-V3-GIU-CA-CHINH-NO |
 
@@ -328,4 +335,190 @@ BÀI HỌC:
 | Câu lý do nhóm lệch lời chủ quán | đưa vào `## Câu hỏi` Q-D | — | — |
 | Số dòng Q-B | `giuCho.js:199-202` | — | — |
 - Nghi ngờ khác của vòng 2 (xét Aha / ngoaiVi chỉ ảnh hưởng hiển thị; hai vị từ N; ≥ 11 voucher khi N chưa biết; `phu()` so chuỗi) → `## Phát hiện` mục 7.
-- Soát bảo mật: chạy ở bước 8b (dưới).
+- Soát bảo mật: chạy ở bước 8b — mục `## Soát bảo mật` ở cuối file.
+
+## Soát độc lập (/ra-soat) — vòng 3 (báo cáo nguyên văn của agent soát)
+```
+KHÔNG ĐẠT
+
+Nói ngắn: mình không tìm ra lỗi nào làm sai tiền ở code chạy thật. Các sửa vòng 2 đúng và đủ: 4 đột biến vòng 2 đều bị bắt, `thu_VOUCHER2.js` ở HEAD được 190 đạt · 0 hỏng, `thu_HOPDONG_KH.js` 186 · 0, `client/dist` khớp src. Mình kiểm lại số Q-C bằng `tinhUuDai` thật và ra đúng như ghi.
+
+Vẫn KHÔNG ĐẠT vì ba lẽ:
+- **Màn khách không hiện lý do voucher mờ.** Đây là lỗi mới hai vòng trước bỏ sót. Kế hoạch, Phát hiện và ca V3-X4 đều nói khách thấy lý do, nhưng ca thử đọc ở cửa của quầy chứ không phải cửa màn khách đọc.
+- **Ba nhánh trên đường "voucher 0đ không bao giờ bị tiêu" không ca nào canh.** Mình dựng đột biến và cả ba SỐNG.
+- **Cổng chưa thể ĐẠT** vì I20 còn chờ Q-A.
+
+Mọi lỗi tìm được là NHẸ: code tiền đang đúng, chỉ cần thêm ca thử, sửa một dòng hiển thị trong `server/` và sửa hồ sơ.
+
+**LỖI TÌM ĐƯỢC:**
+
+1. **Màn khách không hiện lý do voucher mờ.** `server/utils/manKhach.js:213` (`trangThai`): `the[].loi = S.loi[v.code] || null`, còn lý do voucher mờ nằm trong `S.mo` (:237) thì không có ở đây.
+   - Màn khách đọc `GET /man-khach/trang-thai` (`server/routes/man-khach.js:53` → `trangThai`) và vẽ `t.loi` dưới thẻ (`client/src/pages/ManKhach/ManChonVoucher.jsx:22`).
+   - `S.mo` chỉ đi vào `trangThaiChon().ly_do` (:226). Hàm đó trả qua `hoiChon` ở `GET /quay/voucher` — cửa của nhân viên quầy (`man-khach.js:43`).
+   - Hệ quả: khách thấy voucher mờ như voucher thường, không có lý do. Chạm vào chỉ hiện thông báo thoáng qua do 409 (`ManChay.jsx:35`). Trái lời chủ quán "lý do NGAY DƯỚI".
+   - `ke_hoach.md:193` ghi "`ly_do` trả cho màn khách… đã hiện `ly_do` dưới thẻ" — câu này SAI.
+   - Ca `thu_VOUCHER2.js:1636` tên "V3-X4 màn khách: ly_do… (khách thấy ngay dưới thẻ)" nhưng lại kiểm `mk.hoiChon(quay)` — tên ca nói một đằng, máy kiểm một nẻo.
+   - Sửa trong Phạm vi, một dòng: `loi: S.loi[v.code] || S.mo?.[v.code]?.ly_do || null`, kèm ca kiểm `mk.trangThai(quay).chon_voucher.the[...].loi` và một đột biến. Vẽ mờ trên màn khách là phần client ngoài Phạm vi → ghi Phát hiện.
+   - Khuôn: K3 + K1. NHẸ (máy chủ vẫn chặn chạm).
+
+2. **Vòng lặp bỏ voucher 0đ chưa ca nào canh.** `server/routes/orders.js:912-921` (`boVoucher0d`).
+   - Đột biến S3-BO-0D-MOT-LAN (thêm `break;` sau `uuDai = uuDaiVoiPhi(phi);` ở :919, tức chỉ bỏ MỘT voucher 0đ) → SỐNG, 190/0.
+   - Mọi ca chỉ có đúng một voucher 0đ.
+   - Nếu lỗi này quay lại: ở chốt phiên, voucher 0đ thứ hai bị TIÊU với 0đ. Ở tinh-thu / báo giá App, voucher 0đ thứ hai còn trong `vouchers`, nên App gửi nó đi khi đặt đơn.
+   - Cần ca: tinh-thu bốn voucher cả đơn 10.000 trên đơn 20.000 → `voucher_loi` 2 mục, `vouchers` 2. Thêm ca chốt phiên có hai voucher thành 0đ.
+   - Khuôn: K3. NHẸ (code đúng, thiếu ca trên đường tiêu voucher).
+
+3. **Tính lại sau mã Ahamove chưa ca nào canh đúng phí.** `server/routes/orders.js:919` + `:960`.
+   - Đột biến S3-PHI-BO-0D (`uuDaiVoiPhi(phi)` → `uuDaiVoiPhi(finalShippingFee)`) → SỐNG.
+   - Ca V3-6e chỉ chạy POST (trả 400 trước khi tính lại có tác dụng), và voucher S1 = 17.000 bằng đúng phí sau mã nên không lộ.
+   - Mình tính bằng `tinhUuDai` thật: phí 25.000, mã Ahamove 8.000, S1 20.000, S2 5.000. Đúng: S1 17.000, bỏ S2. Đột biến: S1 20.000 → phí khách trả −3.000, tinh-thu tổng thấp hơn 3.000đ.
+   - Cần ca tinh-thu (và chốt phiên) với S1 > phí còn lại.
+   - Khuôn: K3. NHẸ.
+
+4. **Voucher ở ô mã cũ giảm 0đ chưa ca nào canh.** `server/routes/orders.js:915`.
+   - Đột biến S3-OMA-0D-CUNG (bỏ nhánh này, để ô mã cũ 0đ cũng trả 400 như voucher khác) → SỐNG.
+   - Kế hoạch §10 hứa "ô mã cũ MỀM (`ma_loi`)", và §8 liệt kê "voucher ở ô mã cũ" là luồng phải KHÔNG bị chặn. Hiện chưa có ca ô mã cũ giảm 0đ.
+   - Khuôn: K5 + K3. NHẸ.
+
+5. **Ca V3-7a đỏ nhưng kịch bản không tạo được phiên.** `cong_cu/thu_VOUCHER2.js:1564`.
+   - Đơn 20.000 với 10.000 + 10.000 + 0 → tổng 0. Nên trên gốc và cả khi đột biến VS-V3-TAO-PHIEN-MEM, ca đều đỏ vì `CACH_KHONG_KHOP` ("Tài khoản đã trả đủ"). Mình chạy đột biến, dòng ✗ in đúng `HTTP 400 · CACH_KHONG_KHOP · … · ly_do undefined`.
+   - Vế "không thêm phiên chờ" luôn đúng sẵn: tổng 0 thì kiểu gì cũng không tạo được phiên. Ca vẫn bắt được đột biến nhờ so `code`, nhưng không dựng được mối nguy thật: phiên tạo ra, tổng > 0, đang giữ voucher 0đ.
+   - Nên đổi bộ số sang tổng > 0, ví dụ bộ V3-6a: M1 33.333, A 33.300, B 1 %.
+   - Khuôn: K3 (ca "phải X" thiếu điều kiện kích hoạt). NHẸ.
+
+6. **Câu soát bảo mật trỏ tới mục không có.** `viec/VOUCHER-3/trang_thai.md:331` ghi "Soát bảo mật: chạy ở bước 8b (dưới)" nhưng không có mục bước 8b nào. Phiếu ghi "Soát bảo mật: có"; vòng 2 đã nêu mà vẫn chưa có bằng chứng.
+   - Khuôn: K1 / K6. NHẸ.
+
+7. **Giá trị `co_so` của voucher ship không ai đọc.** `server/utils/uuDai.js:105` (`co_so[i] = phi;`): `loiVoucher0d` (`orders.js`) chỉ dùng `coSo` khi `!v.ship`. Đột biến S3-SHIP-COSO xoá dòng này → SỐNG, đúng như dự đoán vì không ai đọc.
+   - Chú thích `uuDai.js` ("ship = phí còn lại") hứa một giá trị không ai dùng. Bỏ dòng và bỏ vế ship trong chú thích.
+   - Khuôn: đơn giản. NHẸ.
+
+**NGHI NGỜ:**
+- `trang_thai.md:121` ghi lần chạy trọn đột biến cuối là "40/40" ở 07db9aba, trong khi danh sách nay có 44 tên (mình đếm `--liet-ke` = 44). 4 tên vòng 2 mới chạy riêng. Mình chạy lại 3 tên (NGUONG-1D, XET-NGUONG-1D, XET-BO-DA-CHON-LOI): 3/3 BẮT; tên thứ tư (TAO-PHIEN-MEM) mình chạy qua script riêng: đỏ đúng ở V3-7a. Theo bổ sung K1 11.11 ("sau mỗi vòng sửa cập nhật lại MỌI số"), cần số trọn 44/44 ở HEAD. Phiên chính nói đang chạy trọn bộ ở nền.
+- `xetVoucherVi` chỉ tính thử khi thêm voucher chưa chọn vào cuối danh sách. Một voucher tiền thêm vào có thể làm voucher % ĐÃ chọn thành 0đ (tiền tính trước %), mà voucher tiền vẫn hiện "dùng được". Không mất tiền: tinh-thu kế tiếp bỏ voucher % ra, khách được giảm nhiều hơn. Chỉ là hiển thị.
+- `S.mo` / `xetVc` khớp theo mã IN HOA, còn `v.code` của ví giữ nguyên chữ. Chỉ lệch với dữ liệu cũ có mã chữ thường (`voucherCode.js:11` luôn sinh chữ hoa).
+
+**NGHIỆM THU:** 15/22 mục có bằng chứng · mục thiếu: (6) 0đ phủ chưa đủ — thiếu ca, LỖI 2, 3, 4 · chưa thu tiền → 400 — có ca, nhưng V3-7a yếu (LỖI 5) · màn khách lý do dưới thẻ · (4) I20 · chốt phiên voucher lỗi khác 0đ · hạn cổng ĐẠT · soát bảo mật. Từng mục, mỗi mục một dòng:
+- (1) Một nguồn N: CÓ — V3-1, 1a, 1b, 1c, 1d, V3-X5 "0/4", V3-X6.
+- (2) Quyền lưu N: CÓ — Q2 chủ quán đồng ý giữ, không sửa code.
+- (3) Phiên chuyển khoản xét lượt của mã: CÓ — V3-3a/b/c, BV-V3-GIU-LUOT. Đột biến riêng S3-GIU-JOIN-BO bị bắt ở V3-3a.
+- (4) I20: CHỜ CHỦ QUÁN (Q-A). Chấp nhận được. Code viết sẵn đã lọc 'refunded'. Mình rà các chỗ gọi `traLuotMa` (`refunds.js:181`, `orders.js:1925`, `:2067`, `donThu.js:313`): đều là huỷ / hoàn / xoá cả đơn → bộ lọc `NOT IN ('cancelled','refunded')` đủ. Không thấy lỗi mới.
+- (5) Thứ tự giỏ: CÓ — V3-5a/b/c/d/f.
+- (6) Voucher 0đ: THIẾU MỘT PHẦN — V3-6a…h, V3-7a/b/c có; thiếu ca cho vòng lặp nhiều voucher 0đ, cho phí sau mã Ahamove ở nhánh mềm, cho ô mã cũ 0đ.
+- (7) Bài thử chập chờn: CÓ — ghi CHƯA KIỂM có lý do, chấp nhận.
+- (8) Gốc cổng = main: CÓ — đã ghi Phát hiện.
+- Số tiền là số nguyên, so số tính tay, có phân số lẻ: CÓ.
+- Quầy và App cùng một hàm: CÓ — V3-5d, V3-X3.
+- Hợp đồng v45 + thư App KH: CÓ — `thu_HOPDONG_KH` 186/0, `THU_APPKH_nhap.md`.
+- MỘT hàm xét (`xetMotVoucher`): CÓ.
+- Lý do 0đ trong cùng hàm xét: CÓ — V3-X1 0đ, BV-V3-LY-DO-0D.
+- Quầy vẽ chip mờ, không chọn được, lý do dưới chip: CÓ — V3-X5.
+- App `vouchers_xet`: CÓ — V3-X3, V3-7d.
+- Chưa thu tiền → 400 kèm `ly_do`, voucher không bị tiêu: CÓ — V3-6a/b/c/e. V3-7a yếu (LỖI 5).
+- Mã lỗi giữ mã sẵn có, 0đ dùng `VOUCHER_KHONG_GIAM`: CÓ.
+- Ca "phải KHÔNG mờ" cho từng loại: CÓ — V3-X2, V3-7b.
+- Hai đột biến phiếu đòi (bỏ lý do 0đ · chip mờ mà vẫn chọn được): CÓ.
+- Màn khách — lý do ngay dưới thẻ: THIẾU (LỖI 1).
+- Chốt phiên đã nhận tiền → tự bỏ voucher lỗi: CHỜ CHỦ QUÁN (Q-B) cho voucher lỗi khác 0đ. Chấp nhận được: lập luận đúng, số dòng `giuCho.js:176` và `:199-202`, `orders.js:1079` đã đọc lại, khớp.
+- Câu lý do nhóm / món: CHỜ CHỦ QUÁN (Q-D) — chấp nhận.
+- Hạn cổng ĐẠT trước 18:00 11.12: KHÔNG thể đạt khi Q-A chưa trả lời (`thu_gia_lap.js` đỏ 12 ca).
+- Soát bảo mật: THIẾU bằng chứng (LỖI 6).
+- Q-C (bỏ voucher 0đ có thể đổi tổng): CHỜ CHỦ QUÁN. Số kiểm lại bằng `tinhUuDai` thật: có Q [40000, 49967, 10000, 0], bỏ Q [40000, 10000, 30000] — đúng.
+
+**Đối chiếu từng mục được hỏi:**
+- **K3:** bài thử là bài hành vi, không dò marker. Bằng chứng gốc 154 · 36, HEAD 190 · 0; mình chạy lại HEAD được 190 · 0. V3-7b/d/e đỏ trên gốc vì gốc chưa có `vouchers_xet`; V3-7c là ca K5, xanh trên gốc là được. Lỗ còn lại: LỖI 1, 2, 3, 4, 5.
+- **K4:** chỗ tiêu voucher có 2 (`orders.js:1313` phòng thủ, `:1329`). Chỗ gọi `boVoucher0d` 2/2. `traLuotMa` 4 chỗ gọi. grep `voucher_toi_da` — mọi chỗ đọc N đi qua `layToiDaVoucher` hoặc GET `/settings`. Đường song song CHƯA xử lý: màn khách `trangThai` (LỖI 1).
+- **K5:** luồng hợp lệ có ca: voucher 1đ, ba voucher còn tiền, Aha + voucher ship 17.000, mã nhiều lượt còn lượt, N = 10, Q24d/e, ô mã cũ còn tiền (`thu_VOUCHER2.js:706`, `:750`, `:912`). Thiếu ca ô mã cũ 0đ (LỖI 4). Phép mới `voucherDaDung` ở `giuCho.js` không chặn oan thêm dữ liệu cũ: tạo phiên đã chạy `xetVoucherConDung` với cùng điều kiện trước giao dịch.
+- **Đường tiền:** không có trường tiền nào máy chủ tin từ client. `vouchers_xet` chỉ để hiển thị. N đọc CSDL. Ở App, `phone` lấy từ token (`donApp.js:247`).
+- **P1:** build lại ra `index-CSzk4TXe.js`, trùng `client/dist/assets`. Không có commit `client/src` nào sau 499a6d9d.
+
+**CHƯA SOÁT ĐƯỢC:**
+- `npm test`: mình lỡ chạy bộ kiểm nhanh `kiem_tra_truoc_khi_giao.js` qua một lệnh có `| head`; lúc nộp vẫn chưa ra kết quả. Mình không có số. Vòng 2 báo PASS 205 · FAIL 0, và từ đó chỉ đổi bài thử + hồ sơ.
+- Chưa chạy `--day-du`, `node tu_chay/cong.js chay`, `thu_gia_lap.js` (đã biết đỏ 12 ca), trọn 44 đột biến.
+- Chưa chạy `/soat-bao-mat`.
+- Độ trễ `xetVoucherVi` trên Turso thật.
+- Client App KH và cách màn khách vẽ — ngoài Phạm vi.
+- Script đột biến riêng của mình nằm ở `/tmp/claude-0/s/842574891099/scratchpad/soat3/dot_bien_soat3.py`, script kiểm số Q-C / Aha ở `/tmp/claude-0/s/842574891099/scratchpad/soat3/qc.js`. Kết quả: S3-TAO-PHIEN-MEM đỏ (CACH_KHONG_KHOP); S3-BO-0D-MOT-LAN, S3-PHI-BO-0D, S3-OMA-0D-CUNG, S3-SHIP-COSO SỐNG; S3-GIU-JOIN-BO và S3-XET-PT-0 đỏ; S3-MO-GOM-DA-CHON SỐNG, mình đánh giá là đột biến tương đương nên không tính.
+
+**BÀI HỌC:**
+- KHOÁ: ca có chữ "màn khách / khách thấy" phải đọc đúng cửa màn khách đọc (`/man-khach/trang-thai` → `trangThai`), không đọc cửa của quầy (`hoiChon`). Một phép soi tên ca "màn khách" mà thân ca gọi `hoiChon` sẽ bắt được LỖI 1.
+- NGUYÊN TẮC (K3): hàm "lặp tới khi hết X" (vòng `boVoucher0d`) phải có ca với ≥ 2 phần tử X, kèm đột biến `break` sau lần đầu. Tham số truyền vào lần tính lại (`phi`) phải có ca mà giá trị khác giá trị mặc định làm đổi số.
+- NGUYÊN TẮC (K3 / K5): ca "phải 400 và không tạo X" phải dựng được bối cảnh mà X tạo được nếu bỏ phép chặn (tổng > 0). Đỏ vì một lỗi khác (`CACH_KHONG_KHOP`) không chứng minh được phép đang thử.
+- NGUYÊN TẮC (K1): câu kế hoạch "client đã hiện …" phải dẫn file:dòng của client VÀ đường dữ liệu tới đó. Câu §10 về màn khách là sai.
+```
+
+### Vòng sửa 4 — hết 3 vòng soát, lần soát cuối chỉ còn lỗi NHẸ (LUAT_XAY_APP §6.5): phiên chính sửa đúng các lỗi vòng 3 nêu, không gọi agent soát nữa
+Bài thử commit 73ce5efa. Chạy trên cây trước vòng 4 (b6e033df, `git archive` vào nháp): 193 đạt · 1 hỏng — đỏ đúng V3-X4 màn khách (trangThai); bốn ca
+khác (V3-7a bộ số mới, V3-7f, V3-7h, V3-6i) là ca canh code đã đúng → chứng minh bằng đột biến. Sau sửa: 194 đạt · 0 hỏng.
+| Lỗi vòng 3 | Sửa | Ca | Đột biến (đối chứng 194 · 0: BẮT) |
+|---|---|---|---|
+| 1 màn khách không có lý do dưới thẻ | `manKhach.js` `trangThai`: `loi: S.loi[…] \|\| S.mo?.[maIn(v.code)]?.ly_do \|\| null`; ca cũ đổi tên đúng cửa nó đọc ("quầy hỏi chọn") | V3-X4 màn khách (trangThai) | BV-V3-MAN-KHACH-THE-LY-DO (+ BV-V3-MAN-KHACH-LY-DO neo theo tên mới) |
+| 2 vòng bỏ 0đ chỉ có ca một voucher | thêm ca bốn voucher cả đơn 10.000 trên đơn 20.000 | V3-7f | VS-V3-BO-0D-MOT-LAN |
+| 3 tính lại sau mã Ahamove chưa ca đúng phí | thêm ca tinh-thu S1 20.000 > phí còn 17.000 (tổng 50.000 tính tay) | V3-6i | VS-V3-PHI-BO-0D |
+| 4 ô mã cũ 0đ chưa ca | thêm ca K5: voucher 10 % ở ô mã thành 0đ → 200, voucher ô mã còn available | V3-7h | VS-V3-OMA-0D-CUNG |
+| 5 V3-7a không tạo được phiên (tổng 0) | đổi bộ số tổng 33 > 0 (bộ V3-6a) | V3-7a | VS-V3-TAO-PHIEN-MEM (BẮT ở đúng V3-7a, không còn CACH_KHONG_KHOP) |
+| 6 câu soát bảo mật trỏ mục không có | thêm mục `## Soát bảo mật` (dưới) | — | — |
+| 7 `co_so` ship không ai đọc | `uuDai.js` bỏ dòng + sửa chú thích | (không đổi hành vi — 194 · 0) | — |
+- Ca "chốt phiên có hai voucher thành 0đ" (lỗi 2 gợi ý thêm): KHÔNG thêm — đường chốt phiên dùng CÙNG vòng `boVoucher0d` (nhánh bỏ mềm khi `phien` có id); V3-6g canh nhánh đó, V3-7f canh vòng bỏ hết. Ghi CHƯA KIỂM riêng ca ghép.
+- Nghi ngờ vòng 3 (`xetVoucherVi` chỉ thử thêm vào cuối; mã chữ thường dữ liệu cũ) → hiển thị, không tiền — `## Phát hiện` mục 7.
+- `ke_hoach.md` §10 câu "màn khách đã hiện ly_do dưới thẻ" (sai khi viết) — nay đúng sau sửa lỗi 1; kế hoạch giữ nguyên làm hồ sơ.
+- Chạy trọn `python3 viec/VOUCHER-3/dot_bien.py` sau vòng sửa 4 (HEAD b9c81bd7): ĐỐI CHỨNG xanh 194 đạt · 0 hỏng → **ĐỘT BIẾN VOUCHER-3: 48/48 bị bắt**.
+  (Lần chạy trọn trước: 44/44 ở 8891c98d sau vòng 2; 40/40 ở 07db9aba sau vòng 1.)
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b) ở HEAD b9c81bd7, mốc 415b290f^. Bước 2 (subagent tìm lỗ hổng, chỉ đọc): **0 lỗ hổng** → không có lỗ hổng nào cần bước 3
+(lọc báo nhầm). Số lỗi trước lọc: 0 · sau lọc: 0. Báo cáo nguyên văn:
+
+```
+Không tìm thấy lỗ hổng nào đạt ngưỡng tin cậy ≥ 0.8 trong nhánh `viec/VOUCHER-3` (HEAD b9c81bd7, so với 415b290f^). Mình chỉ đọc, không sửa hay ghi file nào.
+
+## Những gì đã soi (kèm file:dòng đọc trong lượt này)
+
+**1. `vouchers_xet` ở quầy — `POST /api/pos/orders/tinh-thu`** (`server/routes/orders.js` ~1637–1641, `xetVoucherVi` ~1617–1630)
+- `phone` lấy từ thân yêu cầu `customer_phone`. Cửa này là của nhân viên (`authenticate`), nên lấy phone từ thân là đúng thiết kế.
+- Không lộ thêm gì: nhân viên vốn đã đọc được ví voucher (kèm mã) của bất kỳ SĐT nào qua `GET /api/pos/loyalty/vouchers/:phone` (`server/routes/loyalty.js:53`, `authenticateServiceOrUser`).
+- Câu SQL dùng tham số `?`, không bị chèn SQL.
+
+**2. `vouchers_xet` ở App — `POST /api/kh/gio/bao-gia`** (`server/routes/kh/index.js:455`, `server/utils/donApp.js:247–256` và `:314`)
+- `customer_phone: khach.phone` lấy từ token. `thanDon` không ghép thêm trường nào từ thân yêu cầu, nên khách không đổi được SĐT.
+- `xetVoucherVi` chỉ đọc `pos_voucher_grants WHERE customer_phone = ?` theo đúng SĐT đó. Đầu ra chỉ gồm `{ma, dung_duoc, ly_do}`.
+- Mã lạ (của người khác) mà khách tự gõ vào `vouchers` hay `ma_giam` chỉ được trả lại kèm lý do. Thông tin này `voucher_loi` đã trả từ trước, không phải lộ mới.
+- `ly_do` chỉ là lời cố định (`sai[1]` trong `xetMotVoucher`, `loiVoucher0d`, các câu của `xetVoucherConDung` / `kiemDonCuaMa`). Không chứa SĐT hay mã đơn.
+
+**3. Màn khách** (`server/utils/manKhach.js`)
+- `trangThai` → `the`: chỉ có `id`, `mo_ta`, `chon` và `loi`. `loi` lấy từ `S.loi` hoặc `S.mo[].ly_do`, đều là lời không chứa mã. Mã và SĐT không ra `GET /trang-thai`.
+- `lat` với voucher mờ trả `loi(409, mo.code, mo.ly_do)`: chỉ mã lỗi và lời, không có mã voucher.
+- Ghi chú (không báo thành lỗi):
+  - `trangThaiChon` giờ đưa thêm các khoá `S.mo` vào `ly_do`. Khoá chính là mã voucher.
+  - Hàm này được trả cho thiết bị màn khách qua `POST /api/pos/man-khach/voucher` (`latTuMan`, `server/routes/man-khach.js:55`).
+  - Nhưng kiểu này đã có từ trước nhánh: bản gốc vẫn trả `chon` (mã) và khoá `S.loi`. Ai giữ khoá màn vốn đã gom được mọi mã của khách đang đứng ở quầy bằng cách lật từng thẻ. Đó cũng là ví của chính khách đang đứng trước màn.
+  - Nhánh này không mở thêm khả năng nào mới, nên không báo. Nếu muốn giữ chặt lời "không mã nào ra màn khách" thì có thể đổi khoá của `ly_do` sang `id` thẻ. Việc này nằm ngoài phạm vi soát.
+
+**4. Cài đặt** (`server/routes/settings.js`)
+- `GET` chỉ trả thêm `voucher_toi_da` (số N) và `voucher_toi_da_tran` (hằng số 10). Không phải bí mật.
+- `PUT` vẫn qua `checkPermission('manage_settings')`. Phép kiểm `/^\d+$/` cộng 1 ≤ N ≤ `VOUCHER_TOI_DA.tran` đúng.
+- `layToiDaVoucher` (`server/utils/voucherCode.js`) tự chặn giá trị sai trong CSDL về mặc định.
+
+**5. Tiền — máy chủ có tin số máy khách gửi không**
+- Đường tiền không đọc số tiền nào từ máy khách.
+- `tinhVoucher` (`server/utils/uuDai.js`): số giảm luôn ≤ `min(con, co_so)`, và `con` / `conDong` trừ đơn điệu. Thứ tự trừ mới theo món không làm tổng giảm vượt trần.
+- `boVoucher0d` (`orders.js` ~916–931): ở `POST /` và lúc tạo phiên thì trả 400. Ở `tinhThu` chỉ báo mềm. Lúc chốt phiên thì bỏ voucher 0đ ra, không ghi tiêu.
+- `xetVoucherVi` chỉ đọc, không có lệnh ghi nào.
+
+**6. Giữ phiên chuyển khoản** (`server/utils/giuCho.js` ~111–116)
+- Câu SQL dùng tham số. `voucherDaDung` đọc đúng tên cột đã đặt (`g.status AS trang_thai`, `usage_limit`, `used_count`).
+- Thay đổi này chặn chặt hơn trước (mã hết lượt thì không giữ), không nới.
+
+**7. Phần giao diện** (`BanHangMoi.jsx`, `ChipVoucher.jsx`, `MauVoucher.jsx`)
+- Không có `dangerouslySetInnerHTML` hay `innerHTML`, không thêm `fetch` trần.
+
+**8. `server/nang_cap/026_voucher.js` và `server/utils/donApp.js`**
+- Bước nâng cấp 026 chỉ thêm một dòng chú thích. Ở `docGio`, trần độ dài danh sách `vouchers` giờ lấy từ một nguồn chung, vẫn bằng 10.
+
+**CHƯA KIỂM:**
+- Mình không chạy bài thử nào; theo yêu cầu, chỉ đọc code.
+- Chưa soi client màn khách (`ManChonVoucher`) xem có hiện khoá `ly_do` lên màn không. Theo ghi chú ở mục 3, phần này không đổi về bản chất so với trước nhánh.
+```
+- Ghi chú mục 3 (khoá `ly_do` của `trangThaiChon` là mã voucher, trả cho thiết bị màn khách qua `latTuMan`) → `## Phát hiện` mục 9.
+SOÁT BẢO MẬT: ĐẠT
