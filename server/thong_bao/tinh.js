@@ -29,7 +29,7 @@ function chuanLuc(s) {
 }
 const phut = (hm) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
-/** Đang trong giờ yên lặng? cd = { gio_yen_tu, gio_yen_den, bo_gio_yen }. Khung qua nửa đêm (21:00–08:00) hoặc trong ngày; tu = den → không có. */
+/** Đang trong giờ yên lặng? cd = { gio_yen_tu, gio_yen_den, bo_gio_yen }. Khung qua nửa đêm (21 giờ tới 8 giờ sáng) hoặc trong ngày; tu = den → không có. */
 function trongGioYen(luc, cd) {
   if (cd.bo_gio_yen) return false;
   const t = phut(luc.slice(11, 16)), tu = phut(cd.gio_yen_tu), den = phut(cd.gio_yen_den);
