@@ -397,7 +397,17 @@ router.post('/c', (req, res) => { if (a) {`);
     const tao = (await sauId(t2)).filter((x) => x.cua === 'nhan_vien');
     const chuTao = js(tao);
     k('T4d tạo nhân viên → 201 + MỘT dòng "thêm mới" (_tao) mục = tên đăng nhập, vai staff, KHÔNG mật khẩu / chuỗi băm $2 / cột password', e.status === 201 && tao.length === 1
-      && tao[0].khoa === '_tao' && tao[0].ten_muc === 'nv3_nk1' && tao[0].moi?.includes('"role":"staff"') && !chuTao.includes(MK_MOI) && !/\$2[aby]\$/.test(chuTao) && !/password/.test(tao[0].moi || ''), `${moTa(e)} · ${chuTao.slice(0, 260)}`);
+      && tao[0].khoa === '_tao' && tao[0].ten_muc === 'nv3_nk1' && tao[0].moi?.includes('vai trò: staff') && tao[0].moi?.includes('tên hiển thị: NV ba') && !/"role"|display_name/.test(tao[0].moi)
+      && !chuTao.includes(MK_MOI) && !/\$2[aby]\$/.test(chuTao) && !/password|mật khẩu/.test(tao[0].moi || ''), `${moTa(e)} · ${chuTao.slice(0, 260)}`);
+    // T4g: XOÁ nhân viên → MỘT dòng "xoá" (_xoa) mang cả dòng cũ ĐỜI THƯỜNG, bỏ cột mật khẩu (chuỗi băm $2 không bao giờ vào sổ)
+    const t2b = await maxId();
+    const nv3 = await D.queryOne("SELECT id FROM pos_users WHERE username = 'nv3_nk1'");
+    const xoa = await goi('DELETE', `/users/${nv3?.id}`);
+    const dsXoa = (await sauId(t2b)).filter((x) => x.cua === 'nhan_vien');
+    const chuXoa = js(dsXoa);
+    k('T4g xoá nhân viên → 200 + MỘT dòng "xoá" (_xoa): cũ = cả dòng đời thường (vai trò: staff), mới trống; KHÔNG chuỗi băm $2 / mật khẩu', xoa.status === 200
+      && dsXoa.length === 1 && dsXoa[0].khoa === '_xoa' && dsXoa[0].ten_muc === 'nv3_nk1' && dsXoa[0].moi === null && /vai trò: staff/.test(dsXoa[0].cu || '')
+      && !/\$2[aby]\$/.test(chuXoa) && !/password|mật khẩu/.test(chuXoa) && !chuXoa.includes(MK_MOI), `${moTa(xoa)} · ${chuXoa.slice(0, 260)}`);
     const t3 = await maxId();
     const f = await goi('POST', '/in/tram/khoa/thu-hoi', { pin: PIN });
     const g = await goi('POST', '/backup/khoa-tu-dong', { pin: PIN });
@@ -408,6 +418,8 @@ router.post('/c', (req, res) => { if (a) {`);
       [f, g, h].every((x) => x.status === 200) && js(ds2.map((x) => `${x.cua}:${x.khoa}:${x.cu}:${x.moi}:${x.kieu}`)) === js(['tram_in:ma_bam:null:đã xoá:bi_mat',
         'khoa_sao_luu:khoa_sao_luu_pos:null:đã đổi:bi_mat', 'khoa_sao_luu:khoa_sao_luu_pos:null:đã xoá:bi_mat'])
       && !chu2.includes(g.j.khoa || '§') && !/\$2[aby]\$/.test(chu2), `${moTa(f, g, h)} · ${chu2.slice(0, 260)}`);
+    k('T4h dòng khoá sao lưu mang MÀN CỦA CỬA "Sao lưu" (không phải màn suy theo tên khoá "Cài đặt chung")',
+      ds2.filter((x) => x.cua === 'khoa_sao_luu').length === 2 && ds2.filter((x) => x.cua === 'khoa_sao_luu').every((x) => x.man === 'Sao lưu'), js(ds2.map((x) => `${x.cua}|${x.man}`)));
     const t4 = await maxId();
     const z = await goi('PUT', '/settings', { settings: { zalo_access_token: 'zalo_tok_bi_mat_9137', email_smtp_pass: 'smtp_mk_bi_mat_4471' } });
     const ds4 = await sauId(t4);
@@ -531,7 +543,8 @@ router.post('/c', (req, res) => { if (a) {`);
     const gui = () => goi(y.j.method, y.j.url, { ...y.j.body, pin: PIN, khoi_phuc_tu: id });
     const kq = await Promise.all([gui(), gui()]);
     const kp = (await sauId(id)).filter((d) => d.khoi_phuc_tu === id);
-    k('T10a hai yêu cầu song song → đúng MỘT 200, cái kia không 200; MỘT dòng khôi phục; giá 25.000', kq.filter((x) => x.status === 200).length === 1 && kp.length === 1
+    k('T10a hai yêu cầu song song → đúng MỘT 200, cái kia 409 DA_DOI_SAU; MỘT dòng khôi phục; giá 25.000', kq.filter((x) => x.status === 200).length === 1
+      && kq.filter((x) => x.status === 409 && x.j.code === 'DA_DOI_SAU').length === 1 && kp.length === 1
       && await giaMon() === 25000, `${moTa(...kq)} · ${kp.length} dòng`);
   });
 
@@ -589,19 +602,22 @@ router.post('/c', (req, res) => { if (a) {`);
         { products: [{ ...mon, id: undefined, name: undefined, price: 27000, is_special_group: 1 }] }],
       [await chen2('mon', `mon:${mon.id}`, 'name', 'Tên cũ NK', mon.name), 'PUT', `/kho/mon/${mon.id}`, { name: 'Tên cũ NK' }],
       [await chen2('tiers', `tier:${tier?.id}`, 'is_active', '0', '1'), 'PUT', '/tiers', { tiers: [] }],
+      [await chen2('tiers', 'tier_round_to', 'tier_round_to', '1000', '500'), 'PUT', '/tiers', { tiers: [] }],
     ];
     const n4 = await soDong();
     const xin2 = await Promise.all(ngoai.map(([id]) => goi('GET', `/nhat-ky-cai-dat/${id}/khoi-phuc`)));
     const gui2 = [];
     for (const [id, m, u, b] of ngoai) gui2.push(await goi(m, u, { ...b, pin: PIN, khoi_phuc_tu: id }));
-    k('T11g mục ngoài danh sách khôi phục: Giờ mở cửa (gio_hd_*) · nhóm đặc biệt (giá loạt) · tên món · hạng is_active → xin 400 và gửi vào cửa 400 KHONG_KHOI_PHUC_DUOC, không đổi',
+    k('T11g mục ngoài danh sách khôi phục: Giờ mở cửa (gio_hd_*) · nhóm đặc biệt (giá loạt) · tên món · hạng is_active · làm tròn hạng (tier_round_to) → xin 400 và gửi vào cửa 400 KHONG_KHOI_PHUC_DUOC, không đổi',
       xin2.every((x) => x.status === 400) && gui2.every((x) => x.status === 400 && x.j.code === 'KHONG_KHOI_PHUC_DUOC') && await soDong() === n4
       && ((await D.queryOne("SELECT value FROM pos_settings WHERE key = 'gio_hd_thu2'"))?.value ?? null) === dangGio
       && (await D.queryOne('SELECT name FROM pos_products WHERE id = ?', [mon.id])).name === mon.name, `${moTa(...xin2)} | ${moTa(...gui2)}`);
     await D.run(`DELETE FROM pos_nhat_ky_cai_dat WHERE id IN (${ngoai.map(() => '?').join(', ')})`, ngoai.map(([id]) => id));
     // T11h: giá trị cũ trả về đúng KIỂU của cửa — tên gói "2024" vẫn là chữ (cửa đòi tên là chuỗi), tiền là số
     const yc = nk ? await Promise.all([{ khoa: 'ten', cu: '2024' }, { khoa: 'vao_tk', cu: '115000' }].map((x) => nk.yeuCauKhoiPhuc({ cua: 'goi_nap', doi_tuong: '1', ...x }, D))) : [];
-    k('T11h yêu cầu khôi phục gói nạp: tên "2024" → chữ "2024" · vào tài khoản "115000" → số 115000', yc[0]?.body?.ten === '2024' && yc[1]?.body?.vao_tk === 115000, js(yc));
+    const ycHang = nk ? await nk.yeuCauKhoiPhuc({ cua: 'tiers', doi_tuong: String(tier?.id), khoa: 'quyen_loi', cu: '2024' }, D) : null;
+    k('T11h yêu cầu khôi phục gói nạp: tên "2024" → chữ "2024" · vào tài khoản "115000" → số 115000 · quyền lợi hạng "2024" → chữ "2024"', yc[0]?.body?.ten === '2024'
+      && yc[1]?.body?.vao_tk === 115000 && ycHang?.body?.tiers?.[0]?.quyen_loi === '2024', `${js(yc)} · ${js(ycHang)}`);
   });
 
   muc('[T12] 8 cửa Khôi phục — yêu cầu máy chủ dựng đi qua CHÍNH cửa đó, giá trị về đúng "cũ", thêm một dòng');
@@ -654,9 +670,9 @@ router.post('/c', (req, res) => { if (a) {`);
     const t = await maxId();
     const dv = await goi('PUT', `/kho/mon/${mon.id}`, { unit: 'hũ nk' });
     const ds = await sauId(t);
-    k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), màn Kho › Thiết lập',
+    k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), MÀN CỦA CỬA Kho › Món',
       dv.status === 200 && ds.some((x) => x.doi_tuong === `mon:${mon.id}` && x.khoa === 'unit' && x.moi === 'hũ nk')
-      && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Thiết lập' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.moi}`))}`);
+      && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Món' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.moi}`))}`);
     // T13d: sắp lại thứ tự món một nhóm → mỗi món đổi chỗ có dòng sort_order (bộ chụp chỉ đọc món của nhóm đó — vòng sửa 1)
     const nhom = (await D.queryOne('SELECT category FROM pos_products WHERE id = ?', [mon.id])).category;
     const trongNhom = (await D.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0 ORDER BY sort_order, id', [nhom])).map((r) => Number(r.id));
@@ -704,6 +720,53 @@ router.post('/c', (req, res) => { if (a) {`);
     const mau = cotChup("x = nk.chupDong(tx, `SELECT 'a:' || t.id AS _id, t.ten AS _ten, t.gia, COALESCE(x, 0) AS so_ma, (SELECT 1 FROM b) AS con, ${c.join(', ')} FROM t\n"
       + "  UNION ALL SELECT 'b:' || id, ten, han FROM u`, [1]); // nk.chupDong(tx, 'SELECT chu_thich FROM v')");
     k('T15b tự kiểm phép dò cột: t.gia · AS so_ma · (SELECT … FROM) AS con · nhánh UNION ALL; bỏ _id/_ten, ${…}, chú thích', js(mau) === js(['gia', 'so_ma', 'con', 'han']), js(mau));
+  });
+
+  muc('[T16] màn của cửa · bước 076 trên kho cũ · khôi phục sao lưu thật (vòng sửa 4)');
+  await chay('T16', async () => {
+    // T16a: cửa % hao hụt chụp khoá pos_settings → dòng mang màn CỦA CỬA, không màn suy theo tên khoá (Kho › Thiết lập)
+    const t = await maxId();
+    const hh = await goi('PUT', '/kho/hao-hut', { mac_dinh: 7 });
+    const ds = await sauId(t);
+    k('T16a % hao hụt mặc định → 200 + dòng kho_hao_hut_mac_dinh màn "Kho › % hao hụt" (màn của cửa)', hh.status === 200
+      && ds.length >= 1 && ds.some((x) => x.khoa === 'kho_hao_hut_mac_dinh') && ds.every((x) => x.man === 'Kho › % hao hụt'), `${moTa(hh)} · ${js(ds.map((x) => `${x.khoa}|${x.man}`))}`);
+    // T16b: bước 076 qua bộ chạy thật (chay.js) trên KHO CŨ (chưa có bảng, sổ nâng cấp tới 075) → tạo bảng; chạy LẦN HAI không đổi gì, dữ liệu giữ nguyên
+    const { createClient } = require(path.join(GOC, 'node_modules', '@libsql', 'client'));
+    const cu = createClient({ url: 'file:' + path.join(THU_MUC, 'kho_cu.db') });
+    const q = async (sql, p = []) => (await cu.execute({ sql, args: p })).rows;
+    const bt = async () => { const t2 = await cu.transaction('write'); return { run: (sql, p = []) => t2.execute({ sql, args: p }), commit: () => t2.commit(), rollback: () => t2.rollback() }; };
+    await q('CREATE TABLE pos_nang_cap (so INTEGER PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL)');
+    await q("INSERT INTO pos_nang_cap (so, ten, luc) VALUES (75, '075_cu', '2026-12-01T08:00:00')");
+    const thuMucBuoc = path.join(THU_MUC, 'buoc076'); fs.mkdirSync(thuMucBuoc, { recursive: true });
+    const tep = path.join(MAY_CHU, 'nang_cap', '076_nhat_ky_cai_dat.js');
+    if (fs.existsSync(tep)) fs.copyFileSync(tep, path.join(thuMucBuoc, '076_nhat_ky_cai_dat.js'));
+    const chayBuoc = () => require(path.join(MAY_CHU, 'nang_cap', 'chay.js')).chayNangCap({ beginTransaction: bt, query: q }, thuMucBuoc).catch((e) => ({ hong: e.message }));
+    imLang(); const l1 = await chayBuoc(); noiLai();
+    const coBangCu = (await q("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'pos_nhat_ky_cai_dat'")).length === 1;
+    if (coBangCu) await q("INSERT INTO pos_nhat_ky_cai_dat (luc, man, cua, doi_tuong, khoa) VALUES ('2026-12-10T10:00:00', 'Giờ vàng', 'cai_dat', 'flash_percent', 'flash_percent')");
+    imLang(); const l2 = await chayBuoc(); noiLai();
+    const so = (await q('SELECT so FROM pos_nang_cap ORDER BY so')).map((r) => Number(r.so));
+    const giu = coBangCu ? Number((await q('SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat'))[0].n) : -1;
+    k('T16b bước 076 trên kho cũ: lần một tạo bảng + ghi sổ số 76 · lần hai không hỏng, không đổi gì (dòng đã có còn nguyên)', !l1.hong && !l2.hong && coBangCu
+      && js(so) === js([75, 76]) && giu === 1, `${js(l1)} · ${js(l2)} · ${js(so)} · ${giu}`);
+    cu.close();
+    // T16c–d: khôi phục sao lưu qua cửa thật (POST /backup/restore) → MỘT dòng "Sao lưu"; tệp không trang nào được chép → không dòng
+    const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+    const tep2 = (coTrang) => { const wb = XLSX.utils.book_new();
+      if (coTrang) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ id: 990101, phone: '0938000101', name: 'ĐK NK1', status: 'pending', created_at: '2026-12-01T08:00:00' }]), 'Đăng ký mới');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ backup_date: '2026-12-01T08:00:00', system: 'POS Tứ Quý Đường' }]), '_Metadata');
+      return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }); };
+    const khoiPhucTep = async (buf) => { const f = new FormData(); f.append('file', new Blob([buf]), 'sl.xlsx'); imLang();
+      try { const r = await fetch(goc + '/backup/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + TK.chu }, body: f }); return { status: r.status, j: await r.json().catch(() => ({})) }; } finally { noiLai(); } };
+    const n0 = await soDong();
+    const t3 = await maxId();
+    const r1 = await khoiPhucTep(tep2(true));
+    const ds3 = await sauId(t3);
+    k('T16c khôi phục sao lưu (trang Đăng ký mới) → 200 + MỘT dòng cửa khoi_phuc_sao_luu màn "Sao lưu", người chu_nk1; sổ cũ còn nguyên (không nằm trong tệp)', r1.status === 200
+      && ds3.length === 1 && ds3[0].cua === 'khoi_phuc_sao_luu' && ds3[0].man === 'Sao lưu' && ds3[0].ai === 'chu_nk1' && ds3[0].moi === 'đã thay toàn bộ bằng tệp sao lưu'
+      && await soDong() === n0 + 1, `${moTa(r1)} · ${js(ds3)}`);
+    const r2 = await khoiPhucTep(tep2(false));
+    k('T16d tệp không có trang nào được chép → 200, KHÔNG dòng nhật ký', r2.status === 200 && await soDong() === n0 + 1, `${moTa(r2)} · ${await soDong()} / ${n0 + 1}`);
   });
 
   sv.close();
