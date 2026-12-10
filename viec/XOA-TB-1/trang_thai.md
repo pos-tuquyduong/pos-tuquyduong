@@ -238,3 +238,7 @@ GIT:         af8c9f67 XOA-TB-1: kiem, nghiem thu, bai hoc
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học của trang_thai.md (bước 11 /lam-viec)
 ```
 HEAD ĐÃ KIỂM: af8c9f67
+
+## Chat POS bàn 50 — ghép main af67ebd7 + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 5cf54ff2
