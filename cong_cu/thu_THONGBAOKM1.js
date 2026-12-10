@@ -704,6 +704,9 @@ async function main() {
   // ═══ Sao lưu (Q10) ═══════════════════════════════════════════════════════
   muc('[Q10] sao lưu: bảng mới xuất được, KHÔNG khôi phục');
   await ca('G15', async () => {
+    const t15 = await tao({ hen_luc: L('10:00', '2030-03-01') });   // ngày mới (chưa chạm trần): có dòng ở cả 6 bảng
+    await gui.chayNhip(gioCo('10:00', '2030-03-01'));
+    await goi('POST', `/kh/thong-bao/${t15.tin && t15.tin.id}/cham`, { nen_tang: 'ios' });
     const r = await goi('GET', '/pos/backup/export-all', undefined, tkChu);
     let wb = null;
     try { wb = XLSX.read(r.tho, { type: 'buffer' }); } catch { /* không phải xlsx */ }
