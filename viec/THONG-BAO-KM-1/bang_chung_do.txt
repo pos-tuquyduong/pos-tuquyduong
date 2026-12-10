@@ -39,8 +39,8 @@ Gốc: node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server
   ✗ G11 (ném lỗi)  — duLieu.docCaiDatKm is not a function
   ✗ G15 (ném lỗi)  — duLieu.taoTin is not a function
   3 đạt · 33 hỏng
-HEAD (code đã vá): 130 đạt · 0 hỏng
-SỐ CA thu_THONGBAOKM1.js: 130
+HEAD (code đã vá): 131 đạt · 0 hỏng (chạy lại sau khi thêm G6l, siết G8j / G13c — gốc vẫn 3 đạt · 33 hỏng)
+SỐ CA thu_THONGBAOKM1.js: 131
 
 ══ cong_cu/thu_HOPDONG_KH.js (SỬA — bài sửa thường, LUAT §6.8–6.9) ══
 Bản GỐC của bài chạy trên code MỚI: ĐỎ (✗ PHIEN_BAN … / ✗ mọi route dưới /api/kh có trong hợp đồng — trước khi hợp đồng v48 ghi ba cửa; và cửa hộp tin
