@@ -12,7 +12,7 @@
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { authenticate, checkPermission } = require("../middleware/auth");
-const { generateVoucherCode, xetVoucherConDung, voucherDangGiu } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
+const { generateVoucherCode, xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
 const {
   generateOrderCode,
@@ -708,7 +708,7 @@ async function taoDonGoc(req, res, phien = null) {
     const tienMonThuong = orderItems.reduce((s, it) => s + (khongGiam(it) ? 0 : it.total_price), 0);
     // VOUCHER-2: mã có dòng ví voucher (pos_voucher_grants) là VOUCHER — kể cả App / quầy cũ gửi ở ô mã (tương thích ngược: đơn vẫn ghi
     // discount_code như trước, nên hoàn lượt / bất biến I13 / hoá đơn đọc như cũ). Còn lại = mã khuyến mãi chung.
-    if (vouchers != null && !(Array.isArray(vouchers) && vouchers.length <= 20 && vouchers.every((v) => typeof v === "string" && v.trim() && v.length <= 32))) {
+    if (vouchers != null && !(Array.isArray(vouchers) && vouchers.length <= VOUCHER_TOI_DA.tran && vouchers.every((v) => typeof v === "string" && v.trim() && v.length <= 32))) {
       return res.status(400).json({ error: "Danh sách voucher không hợp lệ", code: "VOUCHER_SAI_DANG" });
     }
     const maVoucher = [...new Set((vouchers || []).map((v) => v.trim().toUpperCase()))];
@@ -857,8 +857,9 @@ async function taoDonGoc(req, res, phien = null) {
     const finalShippingFee = baoPhiGiao ? baoPhiGiao.phi : Math.max(0, Number(shipping_fee) || 0);   // GIAO-1: đơn giao bỏ qua số màn hình gửi
     // Q16: chốt từ phiên → xét hạn voucher theo NGÀY TẠO PHIÊN (giá phiên đã tính có voucher; hết hạn trong lúc giữ vẫn dùng được) + không tính phần
     // chính phiên này đang giữ. Đơn quầy / tạo phiên / tinh-thu: hôm nay, mọi phiên đang giữ đều chặn.
-    const kv = await kiemVoucherDon(maVoucher, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao: !!baoPhiGiao && finalShippingFee > 0,
-      homNay: phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday(), boPhienId: phien?.id || null });
+    const ctxVoucher = { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao: !!baoPhiGiao && finalShippingFee > 0,
+      homNay: phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday(), boPhienId: phien?.id || null };
+    const kv = await kiemVoucherDon(maVoucher, ctxVoucher);
     const dsVoucher = kv.ds;
     if (voucherOMa && !dsVoucher.some((v) => v.code.toUpperCase() === voucherOMa)) {   // ô mã cũ: MỀM ở mọi đường, báo ở ma_loi như mọi mã gõ vào (P26c D3)
       const l = kv.loi.find((x) => x.ma === voucherOMa);
@@ -901,20 +902,25 @@ async function taoDonGoc(req, res, phien = null) {
       dungChung, truTruoc: flashDiscountAmount, tenHang: appliedTierName || "", tenMa: finalDiscountCode || "",
       vouchers: dsVoucher, phiGiao: finalShippingFee,
     };
-    const uuDaiVoiPhi = (phiGiao) => tinhUuDai({ ...doiSoUuDai, phiGiao });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
+    const uuDaiVoiPhi = (phiGiao, vouchers = dsVoucher) => tinhUuDai({ ...doiSoUuDai, phiGiao, vouchers });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
     let uuDai = uuDaiVoiPhi(finalShippingFee);
-    // Q24 (chủ quán 14.11): voucher theo món mà các món đó đã được voucher theo món trước giảm hết → báo rõ, đơn không lưu (cùng khuôn lỗi voucher
-    // ở trên: ô mã cũ MỀM mọi đường, tinh-thu MỀM). Bỏ ra không đổi số voucher khác (nó giảm 0).
-    for (let i = dsVoucher.length - 1; i >= 0; i--) {
-      const v = dsVoucher[i];
-      if (!v.dong || v.ship || uuDai.giam_voucher[i] > 0) continue;
-      const l = { error: `Voucher ${v.code} không còn món để giảm`, code: "VOUCHER_HET_MON", ma: v.code };
-      if (v.code.toUpperCase() === voucherOMa) { maLoi = { error: l.error, code: l.code }; voucherOMa = null; }
-      else if (!phien?.tinhThu) return res.status(400).json(l);
-      else kv.loi.push(l);
-      dsVoucher.splice(i, 1);
-      uuDai.giam_voucher.splice(i, 1);
-    }
+    // VOUCHER-3 (6) (chủ quán 10.12): voucher giảm 0đ KHÔNG BAO GIỜ bị tiêu — theo món mà các món đã được giảm hết (Q24: VOUCHER_HET_MON) hoặc 0đ vì
+    // % làm tròn / đơn hay phí giao đã giảm hết (VOUCHER_KHONG_GIAM). Ô mã cũ MỀM mọi đường, tinh-thu MỀM; chốt phiên (khách có thể đã trả) bỏ voucher
+    // ra, đơn vẫn ghi, voucher còn nguyên; POST / tạo phiên → 400. Bỏ một voucher thì tính lại (phần chia theo món tính theo các voucher sau nó).
+    const boVoucher0d = (phi) => {
+      for (let i; (i = dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))) >= 0;) {
+        const v = dsVoucher[i];
+        const l = loiVoucher0d(v, uuDai.co_so[i]);
+        if (v.code.toUpperCase() === voucherOMa) { maLoi = { error: l.error, code: l.code }; voucherOMa = null; }
+        else if (phien?.tinhThu) kv.loi.push(l);
+        else if (!phien || phien.chiTinh) return l;
+        dsVoucher.splice(i, 1);
+        uuDai = uuDaiVoiPhi(phi);
+      }
+      return null;
+    };
+    const loi0d = boVoucher0d(finalShippingFee);
+    if (loi0d) return res.status(400).json(loi0d);
     const giamVoucher = dsVoucher.reduce((t, v, i) => t + (v.ship ? 0 : uuDai.giam_voucher[i]), 0);
     let giamShip = uuDai.giam_ship;
     let phiKhachTra = finalShippingFee - giamShip;   // VOUCHER-2: cột shipping_fee = phần khách trả; phần quán bù = cột giam_ship
@@ -950,6 +956,8 @@ async function taoDonGoc(req, res, phien = null) {
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
       uuDai = uuDaiVoiPhi(finalShippingFee - giamAha);   // cả giam_ship LẪN giam_voucher[] của voucher ship đổi theo phí mới — sổ voucher / App / báo cáo đọc số này
+      const loiAha = boVoucher0d(finalShippingFee - giamAha);   // VOUCHER-3 (6): voucher ship thành 0đ sau mã Ahamove — cùng luật (voucher món không đổi)
+      if (loiAha) return res.status(400).json(loiAha);
       giamShip = uuDai.giam_ship;
       phiKhachTra = finalShippingFee - giamAha - giamShip;
     }
@@ -1043,11 +1051,14 @@ async function taoDonGoc(req, res, phien = null) {
 
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
+      // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
+      const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
+        (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
-        vouchers: dongVoucher, voucher_loi: kv.loi,
+        vouchers: dongVoucher, voucher_loi: kv.loi, vouchers_xet: vouchersXet,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
           tier_unit_price: it.tier_unit_price ?? null, flash_unit_price: it.flash_unit_price ?? null,
           cha: it.cha ?? null, so_phan: it.so_phan ?? null })) } };   // TOPPING-1: dòng topping → chỉ số dòng cha (quầy / App ghép dòng)
@@ -1529,50 +1540,91 @@ async function taoDonGoc(req, res, phien = null) {
 router.post("/", authenticate, (req, res) => taoDon(req, res));
 
 /**
- * VOUCHER-2 — kiểm danh sách voucher của MỘT đơn → { ds: [{ id, grant_id, code, loai, gia_tri, tran, ship, dong }], loi: [{ ma, code, error }] }.
+ * VOUCHER-2 — kiểm danh sách voucher của MỘT đơn → { ds: [{ id, grant_id, code, loai, gia_tri, tran, ship, dong }], loi: [{ ma, code, error, ly_do }], toiDa }.
  * Thứ tự phép: có / bật → chính chủ (Q1) → đã dùng → hạn → tối đa N → ship cần đơn giao → món thường (luật 10.11) → tối thiểu (tiền món thường)
  * → % lúc Flash (F2) → một voucher % (Q4; voucher ship không tính — Q10) → nhóm / món chọn có trong giỏ (Q3). Chỉ đọc; tiêu ở giao dịch taoDon.
  */
 const LOI_KHONG_MON_THUONG = "Mã / voucher chỉ áp cho món thường — không áp lên thẻ hạng, gói trả trước, nạp tiền";
-async function kiemVoucherDon(maVoucher, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao, homNay, boPhienId }) {
+async function kiemVoucherDon(maVoucher, ctx) {
   const ds = [], loi = [];
   if (!maVoucher.length) return { ds, loi };
-  const toiDa = Number((await queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value) || 3;
-  const mon = orderItems.map((it, i) => (khongGiam(it) ? -1 : i)).filter((i) => i >= 0);
-  let soPhanTram = 0;
+  const dem = { so: 0, phanTram: 0, toiDa: await layToiDaVoucher() };   // VOUCHER-3 (1): N một nguồn (voucherCode.VOUCHER_TOI_DA)
   for (const ma of maVoucher) {
-    const v = await queryOne(`SELECT d.*, g.id AS grant_id, g.customer_phone AS chu, g.status AS trang_thai FROM pos_voucher_grants g
-      JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code) WHERE UPPER(g.code) = ? ORDER BY g.id LIMIT 1`, [ma]);
-    // Q17: có / bật · đơn gốc P20b · chính chủ · đã dùng · hạn · đang bị phiên khác giữ (Q16) — MỘT hàm với ví voucher (diemKhach.layVoucherKhach).
-    const conDung = await xetVoucherConDung(v, { phone, homNay, boPhienId });
-    const ship = !!Number(v?.giam_ship), phanTram = v?.discount_type === "percent";
-    let dong = null;
-    if (v && v.ap_dung && v.ap_dung !== "tat_ca") {
-      let ids = [];
-      try { ids = JSON.parse(v.ap_dung_ids || "[]").map(Number).filter(Number.isInteger); } catch { ids = []; }
-      let khop = (it) => ids.includes(Number(it.product_id));
-      if (v.ap_dung === "nhom") {
-        const tv = ids.length ? await query(`SELECT sx_product_type, sx_product_id FROM pos_product_group_members WHERE group_id IN (${ids.map(() => "?").join(",")})`, ids) : [];
-        const bo = new Set(tv.map((x) => `${x.sx_product_type}_${x.sx_product_id}`));
-        khop = (it) => bo.has(`${it.sx_product_type}_${it.sx_product_id}`);
-      }
-      // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
-      dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
-    }
-    const sai = conDung
-      || (ds.length >= toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${toiDa} voucher`]
-        : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
-          : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
-            : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
-              : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
-                : !ship && phanTram && soPhanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
-                  : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
-    if (sai) { loi.push({ error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma }); continue; }
-    if (!ship && phanTram) soPhanTram++;
-    ds.push({ id: v.id, grant_id: v.grant_id, code: v.code, loai: phanTram ? "percent" : "fixed", gia_tri: Number(v.discount_value) || 0,
-      tran: Number(v.max_discount) || 0, ship, dong });
+    const x = await xetMotVoucher(ma, ctx, dem);
+    if (x.loi) { loi.push(x.loi); continue; }
+    dem.so++;
+    if (!x.v.ship && x.v.loai === "percent") dem.phanTram++;
+    ds.push(x.v);
   }
-  return { ds, loi };
+  return { ds, loi, toiDa: dem.toiDa };
+}
+
+/**
+ * VOUCHER-3 (chủ quán 10.12) — MỘT hàm xét MỘT voucher trên giỏ (tách từ vòng kiemVoucherDon): dùng cho voucher gửi lên VÀ cho voucher ví chưa chọn
+ * (vouchers_xet — quầy / App vẽ mờ + lý do). dem = { so, phanTram, toiDa } của các voucher ĐÃ nhận. → { v } | { loi: { error, code, ma, ly_do }, ngoaiVi }
+ * (ngoaiVi: voucher không còn dùng được ở ví — ví đã ẩn).
+ */
+async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao, homNay, boPhienId }, dem) {
+  const mon = orderItems.map((it, i) => (khongGiam(it) ? -1 : i)).filter((i) => i >= 0);
+  const v = await queryOne(`SELECT d.*, g.id AS grant_id, g.customer_phone AS chu, g.status AS trang_thai FROM pos_voucher_grants g
+    JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code) WHERE UPPER(g.code) = ? ORDER BY g.id LIMIT 1`, [ma]);
+  // Q17: có / bật · đơn gốc P20b · chính chủ · đã dùng · hạn · đang bị phiên khác giữ (Q16) — MỘT hàm với ví voucher (diemKhach.layVoucherKhach).
+  const conDung = await xetVoucherConDung(v, { phone, homNay, boPhienId });
+  const ship = !!Number(v?.giam_ship), phanTram = v?.discount_type === "percent";
+  let dong = null;
+  if (v && v.ap_dung && v.ap_dung !== "tat_ca") {
+    let ids = [];
+    try { ids = JSON.parse(v.ap_dung_ids || "[]").map(Number).filter(Number.isInteger); } catch { ids = []; }
+    let khop = (it) => ids.includes(Number(it.product_id));
+    if (v.ap_dung === "nhom") {
+      const tv = ids.length ? await query(`SELECT sx_product_type, sx_product_id FROM pos_product_group_members WHERE group_id IN (${ids.map(() => "?").join(",")})`, ids) : [];
+      const bo = new Set(tv.map((x) => `${x.sx_product_type}_${x.sx_product_id}`));
+      khop = (it) => bo.has(`${it.sx_product_type}_${it.sx_product_id}`);
+    }
+    // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
+    dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
+  }
+  const sai = conDung
+    || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
+      : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
+        : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
+          : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
+            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
+              : !ship && phanTram && dem.phanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
+                : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
+  if (sai) return { loi: { error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma, ly_do: sai[1] }, ngoaiVi: !!conDung };
+  return { v: { id: v.id, grant_id: v.grant_id, code: v.code, loai: phanTram ? "percent" : "fixed", gia_tri: Number(v.discount_value) || 0,
+    tran: Number(v.max_discount) || 0, ship, dong } };
+}
+
+/** VOUCHER-3 (6): lời cho voucher giảm 0đ. coSo = phần nó được tính trên (tinhUuDai.co_so) — theo món mà món đã giảm hết giữ câu Q24 cũ. */
+function loiVoucher0d(v, coSo) {
+  const hetMon = !!v.dong && !v.ship && !(coSo > 0);
+  const ly_do = hetMon ? "Không còn món để giảm" : "Không giảm được trên đơn này (0đ)";
+  return { error: hetMon ? `Voucher ${v.code} không còn món để giảm` : `Voucher ${v.code}: ${ly_do}`, code: hetMon ? "VOUCHER_HET_MON" : "VOUCHER_KHONG_GIAM",
+    ma: v.code, ly_do };
+}
+
+/**
+ * VOUCHER-3 (chủ quán 10.12): mọi voucher đang có ở ví khách → [{ ma, dung_duoc, ly_do, code }]. Đã chọn: theo kết quả xét của đơn. Chưa chọn: CÙNG
+ * xetMotVoucher với các voucher đã nhận, rồi tính thử (thu(v) = tinhUuDai thêm v) — giảm 0đ cũng mờ. Voucher ví không còn dùng được → bỏ (ví ẩn).
+ */
+async function xetVoucherVi(phone, ctx, kv, dsVoucher, thu) {
+  const ra = new Map();
+  for (const v of dsVoucher) ra.set(v.code.toUpperCase(), { ma: v.code, dung_duoc: true, ly_do: null, code: null });
+  for (const l of kv.loi) ra.set(String(l.ma).toUpperCase(), { ma: l.ma, dung_duoc: false, ly_do: l.ly_do, code: l.code });
+  const dem = { so: dsVoucher.length, phanTram: dsVoucher.filter((v) => !v.ship && v.loai === "percent").length, toiDa: kv.toiDa ?? await layToiDaVoucher() };
+  const vi = await query("SELECT UPPER(code) AS code FROM pos_voucher_grants WHERE customer_phone = ? AND status = 'available' ORDER BY id DESC", [phone]);
+  for (const { code } of vi) {
+    if (ra.has(code)) continue;
+    const x = await xetMotVoucher(code, ctx, dem);
+    if (x.ngoaiVi) continue;
+    if (x.loi) { ra.set(code, { ma: code, dung_duoc: false, ly_do: x.loi.ly_do, code: x.loi.code }); continue; }
+    const u = thu(x.v), i = dsVoucher.length;
+    const l = u.giam_voucher[i] > 0 ? null : loiVoucher0d(x.v, u.co_so[i]);
+    ra.set(code, { ma: code, dung_duoc: !l, ly_do: l?.ly_do || null, code: l?.code || null });
+  }
+  return [...ra.values()];
 }
 
 /**
