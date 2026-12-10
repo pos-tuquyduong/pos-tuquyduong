@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ QUAN-TT-1 — hộp "Thông tin quán" (Cài đặt): 6 ô, tích web / hoá đơn, chữ riêng bill, GET /api/kh/quan (hợp đồng v45), hộp hỏi chưa lưu
+ *  THỬ QUAN-TT-1 — hộp "Thông tin quán" (Cài đặt): 6 ô (+ 6 ô pháp lý QUAN-TT-2, mục [H]), tích web / hoá đơn, chữ riêng bill, GET /api/kh/quan (hợp đồng v45/v46), hộp hỏi chưa lưu
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa kiểm ô quán, /quan chưa ẩn theo tích, chưa có ban_do, chưa có hộp, chưa hỏi khi thu gọn).
  *
@@ -207,7 +207,7 @@ async function main() {
   try { tq = await dungModul(path.join(CLIENT, 'utils', 'thongTinQuan.js')); } catch { /* code gốc chưa có → các ca dưới tự đỏ */ }
   try { cl = await dungModul(path.join(CLIENT, 'utils', 'chuaLuu.js')); } catch { /* như trên */ }
 
-  muc('[A] PUT /api/pos/settings — 6 ô Thông tin quán (A1)');
+  muc('[A] PUT /api/pos/settings — 12 ô Thông tin quán (A1; QUAN-TT-2 K1)');
   await chay('A', async () => {
     await xoaQuan();
     const r1 = await put({ ...DU, store_name: '  Tứ Quý Đường  ' });

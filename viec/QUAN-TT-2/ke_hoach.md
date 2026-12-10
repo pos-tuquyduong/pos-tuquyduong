@@ -42,7 +42,7 @@ Việc THƯỜNG (không tiền) → chạy thẳng, không chờ duyệt.
 | Nghiệm thu | Ca (thu_QUANTT1 trừ khi ghi khác) |
 |---|---|
 | K1 6 ô, cùng hộp / Lưu / tích web | G1 (12 dòng đúng thứ tự) · G1b nhãn · G1c tích web mỗi dòng · G6 tiêu đề nhỏ nằm GIỮA Link chỉ đường và Tên hộ KD · G2b Lưu gửi 25 khoá (12 store + 12 web + invoice_an_dia_chi) · H1 PUT lưu / đọc đủ 6 ô (cắt khoảng trắng) |
-| K1 trần từng ô | H4 mỗi ô: đúng trần → 200, trần + 1 → 400 `QUA_DAI` + lời nêu ĐÚNG tên ô |
+| K1 trần từng ô | A4 (vòng TRAN thêm 5 ô mới): đúng trần → 200, trần + 1 → 400 `QUA_DAI` · H4 mỗi ô: trần + 1 → lời nêu ĐÚNG tên ô |
 | K1 MST | H2 nhận 10 số · 12 số · 0123456789-001 (+ khoảng trắng hai đầu) · H3 từ chối 9 · 11 · 13 số liền · chữ · 0123456789-01 · 0123456789-0011 · 012345678901-001 → 400 `MST_SAI`, KHÔNG ghi khoá nào (tên quán + ô pháp lý khác gửi kèm giữ nguyên) · E6 mẫu là hằng có tên, không dùng `MAU_MST` / hoSoKhach |
 | K1 ô trống = xoá | H5 lưu '' cho 6 ô (cả MST) → 200, GET /settings đọc '' |
 | K2 /quan +6 trường | B1/B2/B3 (vòng theo KHOA → tự phủ 12 trường: hiện, bỏ tích → null, tích lại → hiện) · B5 đúng 13 khoá · B4b chưa nhập → null · H6 PUT thật `store_web_an_ma_so_thue: '1'` → `/quan` ma_so_thue null · E0 KHOA_QUAN 12 trường viết tay · H1(E) quầy O_QUAN = máy chủ |
