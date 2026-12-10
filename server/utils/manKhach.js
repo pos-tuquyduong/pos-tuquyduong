@@ -210,7 +210,8 @@ async function trangThai(quayId) {
   const choCham = !S.khoa && await choKhachCham();
   return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, phi_giao: S.hien.phi_giao || 0, tong: S.hien.tong, giam: S.hien.giam,
     ten_khach: (await hienTenKhach()) ? S.hien.ten_khach_goc : null,
-    the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code), loi: S.loi[v.code] || null })),
+    the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code),
+      loi: S.loi[v.code] || S.mo?.[maIn(v.code)]?.ly_do || null })),   // VOUCHER-3: thẻ mờ — lý do NGAY DƯỚI thẻ (màn khách vẽ t.loi)
     so_chon: S.chon.length, toi_da: await layToiDaVoucher(), cho_cham: choCham } };
 }
 
