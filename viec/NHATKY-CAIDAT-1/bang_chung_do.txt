@@ -30,6 +30,11 @@ Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰN
   ngoài giao dịch → móc không chạy.
 - thu_SAOLUU2.js (vòng sửa 1, LUAT §6.7 — danh sách miễn xuất Excel thêm pos_nhat_ky_cai_dat, vẫn so BẰNG) — gốc: 36 đạt · 4 hỏng. D2e danh
   sách miễn 6 bảng (gốc 5); D2f / D2g chuỗi thay khớp danh sách mới (gốc không khớp → không bắt); D2h 6 bảng miễn.
+- thu_KHOGON2.js (vòng sửa 1, §6.7 — cùng danh sách miễn, so BẰNG) — gốc (--may-chu cây gốc): 94 đạt · 1 hỏng (B5a danh sách 6 bảng). HEAD 95.
+- thu_ANHMON1.js (vòng sửa 1, §6.7) — bài đọc backup.js theo GỐC kho (không theo --may-chu) nên chạy TRONG cây archive gốc (bản bài của HEAD
+  chép vào): 80 đạt · 1 hỏng (G5 danh sách 6 bảng). HEAD 81.
+- thu_ANHTHE1.js — chạy lại sau khi sửa thêm A1f (6 bảng): gốc 184 đạt · 3 hỏng (A1f + B5 / B5b như trên). HEAD 187.
+- thu_NHUCAU1.js (vòng sửa 1, §6.7) — gốc: 147 đạt · 1 hỏng (SL2 danh sách 6 bảng). HEAD 148.
 
 SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD 4f9cc2dd; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
 SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 66
@@ -46,3 +51,6 @@ SỐ CA cong_cu/thu_BAOMATPOS3.js: 43
 SỐ CA cong_cu/thu_KHOCHAM1.js: 37
 SỐ CA cong_cu/thu_P26a.js: 17
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_NHUCAU1.js: 148
