@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 44
+PHIEN_BAN: 45
 NGAY: 2026-12-07
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -50,7 +50,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /vi` | có | `?trang=N` (20 dòng / trang) | `trang`, `con_nua`, `qua_chao_mung`, `data[] { ngay, loai, so_tien, thuong, ma_don, ghi_chu }` — lịch sử tài khoản của chính khách; xem "Ghi chú v17", "Ghi chú v32" |
 | `GET /don` | có | `?trang=N` (20 đơn / trang) | `trang`, `con_nua`, `data[] { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao }` — `giao` (v23): "Ghi chú v23"; gồm cả đơn App chưa trả (v5); `kenh` … `giam` (v12): xem "Ghi chú v12"; `cach_tra` / `giu_vi` / `con_lai` (v6): xem "Ghi chú v6"; `so_hd`, `tien_ve_da_cong_vi`, `thong_bao_tien_ve` (v10): xem "Ghi chú v10"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): xem "Ghi chú v14" |
 | `GET /don/:ma` | có | — (`ma` = mã đơn App hoặc mã bill) | `don { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, mon[] { ma, ten, so_luong, don_gia, thanh_tien, ghi_chu, loai? }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao, tra_qua_chao_mung, hoa_don[] { loai, trai, phai, dam, gach, ghi_chu } }` — `tra_qua_chao_mung` (v34): "Ghi chú v34"; `giao` (v23): "Ghi chú v23"; trường v6: xem "Ghi chú v6"; v10: "Ghi chú v10"; v12: "Ghi chú v12"; dòng thẻ (v13): "Ghi chú v13"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): "Ghi chú v14" |
-| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? } \| { loai: "gift", ma_menh_gia, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17", dòng gift: "Ghi chú v35" | `dong[] { ma, so_luong, don_gia, thanh_tien, topping? }` (`topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17; dòng gift thêm `loai, ma_menh_gia`, `ma` null — v35), `tam_tinh, giam[] { loai, so_tien, ma? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }, qua_chao_mung_dung_duoc` (v34 — "Ghi chú v34") |
+| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? } \| { loai: "gift", ma_menh_gia, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17", dòng gift: "Ghi chú v35" | `dong[] { ma, so_luong, don_gia, thanh_tien, topping? }` (`topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17; dòng gift thêm `loai, ma_menh_gia`, `ma` null — v35), `tam_tinh, giam[] { loai, so_tien, ma? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }, qua_chao_mung_dung_duoc` (v34 — "Ghi chú v34"), `vouchers_xet[] { ma, dung_duoc, ly_do }` (v45 — "Ghi chú v45") |
 | `POST /don` | có | thân báo giá + `cach_tra`, `pin?`, `khoa_gui`, `tong_da_xem` — xem "Đặt đơn" | `ma_don, so_hd, tong, giu_vi, con_lai, tien_trinh, qr { chuoi, het_han } \| null, trung, tra_qua_chao_mung` (v34 — "Ghi chú v34") |
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
@@ -71,6 +71,20 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
 | `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
 
+
+### Ghi chú v45 — voucher không dùng được: MỜ + lý do, không cho chọn (VOUCHER-3, chủ quán 10.12; số v45 TẠM — chat đánh lại lúc gộp)
+- `POST /gio/bao-gia` thêm `vouchers_xet[] { ma, dung_duoc, ly_do }` — LUÔN có (mảng, có thể rỗng): MỌI voucher đang có trong ví của khách (như `GET /voucher`)
+  cùng các voucher App gửi ở `vouchers`, xét theo ĐÚNG giỏ này bằng CÙNG hàm của quầy. `dung_duoc: true` → chọn được (`ly_do` null); `false` → App vẽ voucher
+  đó MỜ, KHÔNG cho chọn, hiện `ly_do` NGAY DƯỚI voucher (câu lời thường, máy chủ dựng — App hiện nguyên, không tự dựng), vd "Voucher giao hàng chỉ dùng cho đơn
+  giao", "Đơn chưa đủ tối thiểu 100.000đ (tính trên món thường)", "Mỗi đơn chỉ dùng một voucher giảm %", "Mỗi đơn dùng tối đa 3 voucher", "Đơn chưa có món được
+  áp voucher này", "Không giảm được trên đơn này (0đ)". Voucher ĐÃ chọn mà không dùng được → `dung_duoc: false` + cùng lý do như `voucher_loi[]`. Giỏ đổi → gọi
+  báo giá lại (App vẫn làm thế) → danh sách xét lại. Đủ N voucher → mọi voucher chưa chọn mờ với lý do "Mỗi đơn dùng tối đa N voucher".
+- **Voucher giảm 0đ KHÔNG bao giờ bị tiêu** (chủ quán 10.12): voucher gửi lên mà tính ra 0đ (vd % làm tròn ra 0, đơn / phí giao đã được voucher khác giảm hết)
+  → báo giá bỏ ra, báo ở `voucher_loi[]` mã MỚI `VOUCHER_KHONG_GIAM` (lời "Voucher <MÃ>: Không giảm được trên đơn này (0đ)"); voucher theo món mà các món
+  đã được giảm hết vẫn là `VOUCHER_HET_MON` như v15. Trước v45 báo giá vẫn nhận voucher 0đ (dòng `giam[]` 0đ bị ẩn) và đặt đơn TIÊU nó — nay không.
+- Máy chủ vẫn là chốt chặn: voucher không dùng được App gửi lên thì không tính, không tiêu (như v15). Số voucher tối đa N + trần dạng `vouchers` nay lấy từ một
+  nguồn của POS (trần hôm nay vẫn 10 — `vouchers` > 10 phần tử → 400 `YEU_CAU_KHONG_HOP_LE` như cũ).
+- Không xoá / đổi tên trường cũ, không cửa mới — App cũ bỏ qua `vouchers_xet` và chạy như trước (chỉ khác: voucher 0đ không còn bị tiêu).
 
 ### Ghi chú v44 — `khach.the_vi`: thẻ Ví Apple dùng được chưa (WALLET-2, thư App KH 07.12g; chủ quán 07.12 21:50 đưa thẻ Ví vào bản App iPhone đầu tiên; đứng sau v43 ANH-APP-1)
 - `GET /toi` thêm `khach.the_vi` (LUÔN có, `true` | `false`): `true` khi và chỉ khi công tắc "Thẻ hội viên trong Ví Apple" (Cài đặt › App khách hàng) BẬT **và** quán
@@ -648,7 +662,7 @@ Thẻ Ví Apple (v41): `THE_VI_CHUA_CAI` 503 · `KHONG_TIM_THAY` 404 (công tắ
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
 `VOUCHER_SHIP_CAN_GIAO` · `MA_KHONG_AP_MON_THUONG` · `VOUCHER_CHUA_DU_DON` · `VOUCHER_PHAN_TRAM_FLASH` · `VOUCHER_PHAN_TRAM_HAI` · `VOUCHER_KHONG_CO_MON` ·
-`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE`.
+`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE` · `VOUCHER_KHONG_GIAM` (v45).
 `nhan-ma-bill` / `nhan-diem` dùng hàm quầy, thêm các mã: `THIEU_MA` 400 · `MA_KHONG_TON_TAI` 404 · `MA_DA_DUNG` 409 · `UU_DAI_DANG_TAT` 400 ·
 `SDT_DA_NHAN` 400 · `DON_FLASH_KHONG_DIEM` 400 · `CAU_HINH_DIEM_SAI` 400 · `CHUA_CAU_HINH_NHOM` 500 · `MA_KHONG_GAN_DON` 400 · `KHONG_THAY_DON` 404 ·
 `DON_DA_HUY` 400 · `DON_DA_HOAN` 400 · `DON_KHONG_HOP_LE` 400 · `BILL_CHUA_THANH_TOAN` 400 · `BILL_SDT_KHAC` 400 · `NHANDIEM_DANG_TAT` 400 ·
@@ -679,7 +693,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 44,
+  "phien_ban": 45,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -710,7 +724,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "POST", "duong": "/nhan-ma-bill", "token": true, "tra": [] },
     { "pt": "POST", "duong": "/nhan-diem", "token": true, "tra": [] },
     { "pt": "PUT", "duong": "/pin", "token": true, "tra": [] },
-    { "pt": "POST", "duong": "/gio/bao-gia", "token": true, "tra": ["dong[].ma", "dong[].so_luong", "dong[].don_gia", "dong[].thanh_tien", "tam_tinh", "giam[].loai", "giam[].so_tien", "phi_giao", "tong", "ma_giam_loi", "voucher_loi", "qua_chao_mung_dung_duoc"] },
+    { "pt": "POST", "duong": "/gio/bao-gia", "token": true, "tra": ["dong[].ma", "dong[].so_luong", "dong[].don_gia", "dong[].thanh_tien", "tam_tinh", "giam[].loai", "giam[].so_tien", "phi_giao", "tong", "ma_giam_loi", "voucher_loi", "qua_chao_mung_dung_duoc", "vouchers_xet"] },
     { "pt": "POST", "duong": "/don", "token": true, "tra": ["ma_don", "so_hd", "tong", "giu_vi", "con_lai", "tien_trinh", "qr.chuoi", "qr.het_han", "trung", "tra_qua_chao_mung"] },
     { "pt": "POST", "duong": "/don/:ma/huy", "token": true, "tra": ["ma_don", "tien_trinh"] },
     { "pt": "GET", "duong": "/giao/cai-dat", "token": false, "tra": ["mo", "dang_nhan", "gio_nhan", "km_toi_da", "goi_y", "chu_khong_hoan"] },
@@ -739,7 +753,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "MA_KHONG_AP_DUNG", "MA_KHONG_CO_MON", "MA_KHONG_LOI_HON", "NGAY_SINH_SAI", "NGAY_SINH_DA_CO",
     "NHIEU_THE", "HANG_CHI_CAP", "GOI_HANG_KHONG_BAN", "DA_CO_HANG_CAO_HON",
     "VOUCHER_KHONG_TON_TAI", "VOUCHER_CHINH_CHU", "VOUCHER_DA_DUNG", "VOUCHER_HET_HAN", "VUOT_SO_VOUCHER", "VOUCHER_SHIP_CAN_GIAO", "MA_KHONG_AP_MON_THUONG",
-    "VOUCHER_CHUA_DU_DON", "VOUCHER_PHAN_TRAM_FLASH", "VOUCHER_PHAN_TRAM_HAI", "VOUCHER_KHONG_CO_MON", "VOUCHER_HET_MON", "VOUCHER_DANG_GIU", "MA_DON_GOC_KHONG_HOP_LE",
+    "VOUCHER_CHUA_DU_DON", "VOUCHER_PHAN_TRAM_FLASH", "VOUCHER_PHAN_TRAM_HAI", "VOUCHER_KHONG_CO_MON", "VOUCHER_HET_MON", "VOUCHER_DANG_GIU", "MA_DON_GOC_KHONG_HOP_LE", "VOUCHER_KHONG_GIAM",
     "CAN_TAO_TAI_KHOAN", "KHACH_DA_CO_TAI_KHOAN", "UU_DAI_CHUA_CO_MAU",
     "THE_KHONG_TRA_VI", "NAP_KHONG_GOP", "NAP_CHI_TIEN_MAT_QR", "GOI_NAP_KHONG_CO",
     "TOPPING_KHONG_CHO_MON", "TOPPING_SO_PHAN", "TOPPING_KHONG_BAN_RIENG",
@@ -887,3 +901,6 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v44 · 07.12.2026 · WALLET-2 (chat POS bàn 48; đứng sau v43 ANH-APP-1 đang chờ gộp): `GET /toi` thêm `khach.the_vi` (true | false — true khi công tắc thẻ Ví Apple
   bật VÀ chứng chỉ dùng được, cùng hàm quyết 404 / 503 của `GET /the-vi`); đọc `/toi` không tốn lượt tải thẻ. Không đổi cửa `/the-vi`, không mã lỗi mới,
   không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v44".
+- v45 · 10.12.2026 · VOUCHER-3 (chủ quán 10.12; số TẠM — chat đánh lại lúc gộp): `POST /gio/bao-gia` thêm `vouchers_xet[] { ma, dung_duoc, ly_do }` cho MỌI voucher
+  đang có của khách (App vẽ voucher không dùng được MỜ + lý do, không cho chọn); voucher giảm 0đ không bao giờ bị tiêu — mã lỗi mới `VOUCHER_KHONG_GIAM` trong
+  `voucher_loi[]`. Không xoá / đổi tên trường, không cửa mới — App cũ chạy nguyên. Xem "Ghi chú v45".
