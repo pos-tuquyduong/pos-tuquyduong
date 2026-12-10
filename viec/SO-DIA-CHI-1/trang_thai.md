@@ -53,7 +53,8 @@ Xem `ke_hoach.md` mục 9 (câu hỏi cho chủ quán, mỗi câu kèm đề xu�
 - `POST /toi/dia-chi` trả 200 (không 201) — hợp đồng v46 ghi "địa chỉ vừa thêm = `id` lớn nhất trong `dia_chi_ds`" (bài hợp đồng đọc mã 200 cho mọi cửa ghi).
 - Chữ dùng "shipper" ở mọi màn quầy ("Ghi chú cho shipper") theo "Từ dùng chung"; "Ghi chú tài xế" ở màn Giao hàng đổi theo.
 - Thẻ khách: nút Sửa / Thêm theo `useAuth().hasPermission('sua_khach')`; dựng ngoài AuthProvider (bài thử màn Bán hàng) → chỉ xem. Máy chủ vẫn kiểm quyền thật.
-- 📦 Đơn: thẻ tự tải ví / điểm / xưng hô (màn chỉ có tên + SĐT); không có chip hạng ở màn này (màn không có dữ liệu hạng — không gọi thêm API hạng).
+- 📦 Đơn: thẻ tự tải ví / điểm / xưng hô (màn chỉ có tên + SĐT). ~~không có chip hạng ở màn này (màn không có dữ liệu hạng)~~ — SAI (soát lần 2 lỗi 7):
+  câu trả lời `customersV2Api.get` có `membership` (`server/utils/docKhach.js`) → vòng sửa 2 thẻ hiện chip hạng từ đó.
 - Khung giao bỏ dòng gợi ý "dán mã vị trí…" và không hiện lại chuỗi máy chủ sau Tính phí (chuỗi có mã ĐẦU) — sửa `thu_GIAOMADAU1` M1–M4 theo hành vi đã duyệt (LUAT §6.8).
 - Thẻ khách: ba ngăn ▾ đóng sẵn nằm ở MỘT hằng `DONG` (lúc dựng + mỗi lần đổi khách) — đột biến VS-THE-MO-SAN lần đầu SỐNG vì có hai chỗ ghi cùng điều.
 - `kiem_tra_truoc_khi_giao.js` E8 chỉ quét bảng tạo trong `database.js` — bảng của bước nâng cấp (`server/nang_cap/`) không được canh có trong
@@ -216,7 +217,7 @@ S23 sập vì CHECK với "Nhà😀"); màn quầy 36 đạt · 2 hỏng (GD10d 
 Không sửa (ghi rõ lý do):
 - `PUT /:phone/address` GIỮ: bỏ phải sửa 4 bài cũ ngoài việc này; đường này nay ghi QUA sổ (cùng hàm App cũ) và có ca S28g / S28h — không còn là đường ghi song song.
   Hệ SX có gọi đường này không: CHƯA KIỂM (kho SX không có ở đây).
-- `boMaViTri` / `diaChiHien` để nguyên chuỗi dài > 300 (cùng trần máy chủ, chống biểu thức chạy lâu) — address tối đa 300 (`chuanDiaChi`), sổ ghép tối đa 11 + 2 + 200 + 2 + 60 < 300: không gặp trên dữ liệu đúng luật. Phát hiện, không sửa.
+- `boMaViTri` / `diaChiHien` để nguyên chuỗi dài > 300 (cùng trần máy chủ, chống biểu thức chạy lâu) — ~~address tối đa 300 (`chuanDiaChi`) … không gặp~~ SAI (soát lần 2 lỗi 8): quầy cũ ghi address thô, không trần → xem Phát hiện ở Vòng sửa 2.
 - `trang_thai.md` dòng "bill / tem / chi tiết đơn Giao về" (lần 3): nay đúng sau lỗi 1.
 
 Đột biến sau vòng 1: `python3 viec/SO-DIA-CHI-1/dot_bien.py` → 64/64 BẮT (đối chứng: máy chủ 92/0, màn quầy 38/0).
@@ -336,3 +337,41 @@ BÀI HỌC:
 
 Kiểm trước soát lần 2 (HEAD 42eb35f9): `npm test -- --day-du` → ĐẾM PASS 211 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước việc này).
 Lần chạy trên 6c8bdd1b đỏ 1 phép (`thu_DONGOP1` C9 — danh sách trắng khối giao của 📦 Đơn chưa có `giao_ve`) → sửa bài theo LUAT §6.7 (5e8d3385).
+
+## Vòng sửa 2 (sau soát lần 2)
+Bài thử đỏ TRƯỚC khi vá (commit 0e1515d8, code chưa vá): máy chủ 94 đạt · 7 hỏng (S10c / S10d HTTP 500 · S5 sập vì POST `mac_dinh: false` → 400 ·
+S28i / S28j 400 DIA_CHI_CAN_CHU · S36f thiếu `co_giao` · S26c); màn quầy 41 đạt · 6 hỏng (GD17 · GD18 · GD19 · GD20 · GD21 · GD21b). Sau vá (b194983c):
+101/0 và 47/0. Chạy lại trên gốc b97b9699^: 1/14 và 1/18.
+
+| Lỗi soát | Sửa | Ca | Đột biến (đưa lỗi cũ trở lại) |
+|---|---|---|---|
+| 1 lối tắt "gửi lại nguyên" so chuỗi chuẩn với address THÔ | `chuoiCuHopLe`: `chuanCu` (NFC + trim, cùng phép `chuanDiaChi`) cho CẢ HAI vế | S28i ("Số " khoảng trắng cuối — App + quầy) · S28j (NFD "Huế") | BV-GIU-NGUYEN-CU (mẫu S28[fgij]) · VS-GIU-CHI-TRIM |
+| 2 NUL: SQLite `length()` dừng ở NUL | `chuan` (sổ) đổi ký tự điều khiển thành khoảng trắng; `coViTriHoacChu` đếm tới NUL đầu tiên (đường cũ); bước 077 xét "vị trí hoặc chữ ≥ 5" bằng CHÍNH biểu thức CHECK trong `INSERT … WHERE` (bỏ phép đếm JS) | S10c (App NUL + quầy \u0001 → 200, chữ sạch) · S10d (PUT /toi "a␀bcdef" → 400, không 500) · S26c · S26b · S26 | BV-CHUAN-DIEU-KHIEN · VS-NUL-KHONG-CAT · VS-DEM-UTF16 · BV-077-XET-CSDL · VS-077-NGUONG-LECH |
+| 3 lịch sử đơn "tại quầy" cho đơn giao không tên địa chỉ | `/full` thêm `co_giao` (EXISTS chuyến); thẻ: `giao_ve` → "🛵 <tên>", `co_giao` → "🛵 giao", còn lại "tại quầy" | S36f (máy chủ) · GD20 (màn) | BV-CO-GIAO · BV-CO-GIAO-HIEN |
+| 4 hai `.catch(() => {})` mới | thẻ: tải ví / điểm lỗi → "Chưa tải được ví / điểm: …" (404 = SĐT chưa là khách → không báo); khung giao: tải sổ lỗi → "Chưa tải được sổ địa chỉ — vẫn gõ tay được" (404 KHACH_KHONG_TON_TAI → không báo) | GD21 · GD21b | BV-LOI-VI-DIEM · VS-LOI-VI-404 · BV-LOI-SO-KG · VS-LOI-SO-KG-404 |
+| 5 hai nơi đọc sổ trên màn Bán hàng không báo nhau | `utils/diaChi.js` `baoSoDoi(sdt)` / `ngheSoDoi(fn)`: thẻ lưu xong báo; khung giao CÙNG khách tải lại sổ (đang chọn địa chỉ nào mà địa chỉ đó đổi → điền lại, bỏ phí cũ) | GD18 (chip mới hiện, mặc định đang chọn giữ) · GD18b (khách khác không tải lại) | BV-BAO-SO-DOI · VS-NGHE-MOI-KHACH |
+| 6 sổ về muộn ghi đè chữ đã gõ | `daGo` (đã chọn chip / gõ chữ / phường / ghi chú) → sổ về sau KHÔNG tự chọn mặc định; chú thích sửa theo | GD17 · GD17b (đối chứng: chưa gõ → vẫn tự chọn) | BV-KG-KHONG-DE · VS-KG-GO-KHONG-DANH-DAU |
+| 7 📦 Đơn không chip hạng (nghiệm thu "luôn hiện") | thẻ: màn không truyền `hang` → lấy `membership` của `customersV2Api.get` (docKhach.js); màn truyền `null` (Bán hàng: hạng không dùng được) → không chip. Câu cũ ở "Lệch kế hoạch" ("không có dữ liệu hạng") SAI — đã sửa | GD19 · GD19b | BV-HANG-MEMBERSHIP · VS-HANG-BO-NULL |
+| 8 câu "address tối đa 300 … không gặp" sai | sửa câu (quầy cũ ghi thô, không trần) — hành vi dữ liệu cũ > 300 ghi Phát hiện bên dưới (LUAT §6.6: hiện đúng như dữ liệu) | — | — |
+| 9 POST `mac_dinh: false` → 400 | thêm: `false` = như không gửi; sửa: `false` vẫn 400 (bỏ mặc định = đặt mặc định cho địa chỉ khác). Hợp đồng v46 ghi rõ ở dòng POST | S16f | BV-MAC-DINH-FALSE-POST · VS-MAC-DINH-FALSE-CA-SUA |
+| 10 thiếu ca ngưỡng chữ 200 / phường 60 | ca ngay dưới + ngay trên (App + quầy) | S13b · S13c | VS-TRAN-CHU-201 · VS-TRAN-PHUONG-59 |
+| đơn giản: `so.length < 5` | hằng `SO_TOI_DA` ở `client/src/utils/diaChi.js` (máy chủ chặn thật) | — | — |
+| bài cũ: thu_DONGOP1 C9 đỏ sau vòng 1 | danh sách trắng khối giao 📦 Đơn thêm `giao_ve` (LUAT §6.7) — gốc 79/1, HEAD 80/0 | C9 | BV-GIAO-VE-DON-QUAY-ANH-XA |
+
+Không sửa (ghi rõ lý do):
+- Bản mẫu (`chay_thu.sh` 223 · 1) — chờ chat thêm `ban_mau_pos/thu/thu_sdc.js`, `ban_mau_pos/thu/thu_dd.js` vào `## Phạm vi` (câu hỏi lần 3). Máy không tự sửa file ngoài Phạm vi.
+- `/soat-bao-mat` — bước 8b, chạy sau vòng sửa này.
+- Nghi ngờ "quầy dán mã vào ô chữ → mã bị bỏ im lặng": đúng thiết kế (câu 7 — quầy không lấy / sửa vị trí; vị trí chỉ App lấy). Không đổi.
+- Nghi ngờ `PUT /:phone/address` không màn nào gọi: GIỮ như vòng 1 (4 bài cũ; ghi qua sổ). Hệ SX có gọi không: CHƯA KIỂM.
+- Nghi ngờ PUT /toi ba lần ghi riêng: lần ghi sổ chỉ từ chối được bằng `QUA_SO_DIA_CHI`, mà nhánh tạo "Nhà" chỉ chạy khi KHÔNG có mặc định — sổ đủ 5 luôn có
+  mặc định (chỉ mục duy nhất + xoá mặc định tự chuyển) → không xảy ra trên dữ liệu đúng luật. Không đổi.
+
+Phát hiện (dữ liệu cũ, LUAT §6.6 — hiện đúng như dữ liệu, không hứa gì):
+- Address cũ dài > 300 ký tự (quầy cũ không trần): `boMaViTri` / `diaChiHien` không chạy biểu thức (chống chạy lâu) → nếu chuỗi có mã thì mã hiện ở quầy;
+  báo phí từ sổ (chữ dài) → 400 DIA_CHI_TRONG (trần 300 của `phanGiaiDiaChi`); App gửi lại nguyên chuỗi > 300 → 400 DIA_CHI_QUA_DAI (`chuanDiaChi`, có từ KH-API-3).
+  Cần đo trên Turso (`SELECT COUNT(*) FROM pos_customers WHERE length(address) > 300`) — máy không có quyền đọc Turso.
+
+Đột biến sau vòng 2: `python3 viec/SO-DIA-CHI-1/dot_bien.py` → 82/84 lần đầu (HỎNG BV-NANG-CAP-LAP: neo cũ có dấu ` sau NOT EXISTS, nay câu nối dòng AND —
+sửa neo; SỐNG VS-MAC-DINH-FALSE-CA-SUA: ca PUT `{ mac_dinh: false }` thân rỗng nên 400 vì lý do khác — ca sửa kèm `ten` + kiểm tên không đổi). Chạy lại 3 tên
+→ 3/3 BẮT ⇒ **84/84 BẮT** (đối chứng: máy chủ 101/0, màn quầy 47/0). `VS-DEM-UTF16-077` bỏ (phép đếm JS ở 077 không còn — thay bằng BV-077-XET-CSDL ·
+VS-077-NGUONG-LECH); `VS-DEM-UTF16` neo theo dòng mới.
