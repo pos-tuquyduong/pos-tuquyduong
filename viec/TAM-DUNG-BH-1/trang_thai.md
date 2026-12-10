@@ -30,6 +30,13 @@
 - [x] lượt 2 · 5 sửa: bản mẫu trước (c15bc6ed, 249 đạt · 0 hỏng), rồi tramIn.js + ThanhTramIn.jsx + NutTamDungApp.jsx + banHang.css + dist (28f0199e)
 - [x] lượt 2 · đột biến 37/37 BẮT (2215187b)
 
+## Kết quả kiểm — sau sửa vòng 2 (code ở 83f9b6d8 · đột biến fc5074be)
+- `node cong_cu/thu_TAMDUNGBH1.js` → 35 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG: 249 đạt · 0 hỏng (bản mẫu không đổi ở vòng 2)
+- `python3 viec/TAM-DUNG-BH-1/dot_bien.py` → ĐỐI CHỨNG XANH · TỔNG 44 đột biến · BẮT 44 · SỐNG 0 · HỎNG 0 · LẠC 0
+- `npm test -- --day-du` (chạy trên fc5074be) → `✓ dist đã commit KHỚP với src hiện tại` · ĐẾM: PASS 211 · FAIL 0 · CẢNH BÁO 1 (có sẵn: `packages.js:196`)
+- `node tu_chay/cong.js chay` → chạy ở bước 11.4, sau lần soát cuối (ghi ở cuối tệp)
+
 ## Kết quả kiểm — lượt 2 (HEAD 2215187b)
 - `node cong_cu/thu_TAMDUNGBH1.js` → 28 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
 - `bash ban_mau_pos/chay_thu.sh` → TỔNG: 249 đạt · 0 hỏng (thu_td 25 đạt; trước việc 224)
