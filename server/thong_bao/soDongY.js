@@ -1,5 +1,5 @@
 /**
- * THONG-BAO-KM-1 B9 — sổ đồng ý nhận tin `tb_km_dong_y`: CHỈ THÊM dòng (khuôn pos_kh_dong_y bước 048). Không có câu sửa / xoá nào trong server/
+ * THONG-BAO-KM-1 B9 — sổ đồng ý nhận tin `tb_km_dong_y`: CHỈ THÊM dòng (cùng khuôn sổ đồng ý chính sách, bước 048). Không có câu sửa / xoá nào trong server/
  * (bài thử T13 quét). Một dòng mỗi lần trạng thái nhận tin của một máy của khách đổi:
  *   dang_ky_may (máy mới / máy chuyển sang khách này) · doi_cong_tac (đổi Đơn hàng / Ưu đãi) · go_may (khách gỡ, APNs / Web Push báo hỏng, máy thứ 11,
  *   máy chuyển sang khách khác — dòng của chủ cũ). Không token / SĐT / tên — chỉ khach_id. Xoá tài khoản GIỮ sổ.

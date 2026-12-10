@@ -6,7 +6,7 @@
  * - tb_km_tin: một tin (soạn tay / gửi thử). trang_thai hen → dang_gui → xong | huy | lo_gio (ly_do) | thu (gửi thử).
  * - tb_km_nhan: một dòng / (tin, khách) = hộp tin + sổ trần ngày + khoá chống gửi đôi (cho → dang → da | hop | lo_gio); xoá dòng > 30 ngày.
  * - tb_km_gui (lượt gửi theo máy) · tb_km_mo (lượt mở: KHÔNG khách, KHÔNG máy) — báo cáo TÍNH từ ba bảng (luật 7).
- * - tb_km_dong_y: sổ đồng ý nhận tin CHỈ THÊM (khuôn pos_kh_dong_y 048) — không token / SĐT / tên; xoá tài khoản GIỮ sổ.
+ * - tb_km_dong_y: sổ đồng ý nhận tin CHỈ THÊM (cùng khuôn sổ đồng ý chính sách, bước 048) — không token / SĐT / tên; xoá tài khoản GIỮ sổ.
  */
 const LOAI = [
   ['mon_moi', 'Món mới', '🆕', 'Món mới: {ten_mon}', 'Quán vừa có {ten_mon} — ghé thử nhé!', 'menu', 'tat_ca', 'uu_dai', 1, 1],
