@@ -164,6 +164,16 @@ async function main() {
   k('v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45',
     traCua('/quan').includes('ban_do') && /ban_do/.test(dongQuan) && ghiV45.includes('`ban_do`') && ghiV45.includes('Hiện trên web')
     && /^- v45 · [^\n]*QUAN-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45, `${JSON.stringify(traCua('/quan'))} · v${HD.phien_ban}`);
+  // v46 (XOA-TB-1, số TẠM): GET /toi/truoc-khi-xoa thêm qua_hien_vat_cho_nhan (khối máy đọc + dòng bảng); "Ghi chú v46" nói trường + xoá tài khoản xoá mọi máy
+  // nhận thông báo; câu DELETE /thiet-bi của "Ghi chú v38" nhắc điều đó; nhật ký v46 XOA-TB-1; PHIEN_BAN ≥ 46. ĐỎ trên hợp đồng gốc (v45). Cửa thật trả đủ trường:
+  // ca tự gọi theo khối máy đọc (mục I).
+  const dongTruocXoa = (md.split('\n').find((l) => l.startsWith('| `GET /toi/truoc-khi-xoa`')) || '');
+  const ghiV46 = cat(md, '### Ghi chú v46 —', '\n### ');
+  k('v46: khối máy đọc + dòng bảng /toi/truoc-khi-xoa có qua_hien_vat_cho_nhan; "Ghi chú v46" nói trường + "máy nhận thông báo"; Ghi chú v38 nhắc xoá tài khoản;'
+    + ' nhật ký v46 XOA-TB-1; PHIEN_BAN ≥ 46',
+  traCua('/toi/truoc-khi-xoa').includes('qua_hien_vat_cho_nhan') && dongTruocXoa.includes('qua_hien_vat_cho_nhan') && ghiV46.includes('`qua_hien_vat_cho_nhan`')
+    && ghiV46.includes('máy nhận thông báo') && /xoá tài khoản/.test(cat(md, '### Ghi chú v38', '\n### ')) && /^- v46 · [^\n]*XOA-TB-1/m.test(cat(md, '## Nhật ký'))
+    && HD.phien_ban >= 46, `${JSON.stringify(traCua('/toi/truoc-khi-xoa'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
