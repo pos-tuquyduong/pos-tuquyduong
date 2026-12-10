@@ -420,6 +420,12 @@ async function main() {
     const loaiLa = await xin('in_gift_gia', vi(K, 1));
     k('C4 loại lạ → 400 "Loại yêu cầu không có", không ghi', la(loaiLa, 400, 'YEU_CAU_KHONG_HOP_LE') && /Loại yêu cầu/.test(loaiLa.j.error || '')
       && await soCho('in_gift_gia', K) === 0, moTa(loaiLa));
+    // chốt thứ hai (K4): route đã chặn loại lạ, nhưng kiemViec gọi thẳng với loại lạ + thân huỷ gift HỢP LỆ cũng phải trả lỗi, không rơi vào nhánh gift
+    const DL = require(path.join(MAY_CHU, 'viec', 'duLieu.js'));
+    const theKv = await db.queryOne('SELECT id FROM pos_gift_card WHERE nhap_luc IS NULL AND huy_luc IS NULL ORDER BY id DESC LIMIT 1');
+    const kv = typeof DL.kiemViec === 'function' ? await DL.kiemViec(db, 'loai_la', { gift_id: theKv.id, ly_do: 'khách đổi ý' }, getNow()) : null;
+    k('C4 (K4) kiemViec gọi thẳng với loại lạ + thân huỷ gift hợp lệ → loi 400 YEU_CAU_KHONG_HOP_LE', kv?.loi?.[0] === 400 && kv.loi[1] === 'YEU_CAU_KHONG_HOP_LE',
+      JSON.stringify(kv));
     // soát vòng 1 (K4): dòng yêu cầu loại LẠ (dòng cũ / việc khác chưa gộp — vd huy_hoan_ngoai_may) trỏ vào một thẻ gift → duyệt KHÔNG được huỷ / in thẻ đó
     const theLa = await db.queryOne('SELECT id, lan_in FROM pos_gift_card WHERE nhap_luc IS NULL AND huy_luc IS NULL ORDER BY id DESC LIMIT 1');
     const lucLa = getNow();
