@@ -18,6 +18,7 @@ NK, XEM, PR = 'server/utils/nhatKyCaiDat.js', 'server/routes/nhat-ky-cai-dat.js'
 ST, US, QC = 'server/routes/settings.js', 'server/routes/users.js', 'server/routes/quang-cao.js'
 IN, DONG = 'server/routes/in.js', 'client/src/pages/NhatKyCaiDat/dong.js'
 BK, PK, KD, MON = 'server/routes/backup.js', 'server/routes/packages.js', 'server/kho/duong.js', 'server/kho/mon.js'
+CT, QCA = 'server/routes/chuong-trinh.js', 'server/routes/quang-cao.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -79,7 +80,22 @@ DOT_BIEN = [
   ('VS-khoi-phuc-bi-mat', [(NK, "!d.kieu?.match(/^(bi_mat|anh)$/)", '!d.kieu?.match(/^(anh)$/)', 1)], r'✗ T11d '),
   ('VS-khoi-phuc-anh', [(NK, "!d.kieu?.match(/^(bi_mat|anh)$/)", '!d.kieu?.match(/^(bi_mat)$/)', 1)], r'✗ T11d '),
   ('BV-yeu-cau-gia-loat', [(NK, "      return p && put('/products/batch/prices', { products: [{ ...p, price: v }] });", '      return null;', 1)], r'✗ T(9a|9c|12 gia_loat) '),
+  # ── vòng sửa 2 (sau /ra-soat lần 2): mỗi chỗ vá + đúng các đột biến tay người soát dựng ──
+  ('VS-thu-tu-loc-rong', [(PR, "{ dk: 'category = ?', ts: [req.params.ma] }", "{ dk: 'category = ?', ts: ['__khong_co__'] }", 1)], r'✗ T13d '),
+  ('BV-cot-chu', [(NK, "if (d.cua === 'cai_dat' || COT_CHU.has(d.khoa)) return d.cu;", "if (d.cua === 'cai_dat') return d.cu;", 1)], r'✗ T11h '),
+  ('VS-dau-chu-thich', [(CT, "  await nk.ghi(req, nkCt(dong.id), (tx) => tx.run(`UPDATE pos_chuong_trinh", "  await require('./wallets').trongGiaoDich(/* nk.ghi( */ (tx) => tx.run(`UPDATE pos_chuong_trinh", 1)],
+   r'✗ T1b .*chuong-trinh.js PUT /:id'),
+  ('VS-dau-trong-chuoi', [(QCA, "const kq = await nk.ghi(req, NK, async (tx) => {", "const kq = await require('./wallets').trongGiaoDich('nk.ghi(' && async (tx) => {", 1)], r'✗ T1b .*quang-cao'),
+  ('VS-ghi-ngoai-tx', [(CT, "      await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key)", "      await require('../database').run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key)", 1)],
+   r'✗ T1n '),
+  ('VS-ham-phu-bo-ghi', [(KD, "const kq = await nk.ghi(req, mon.nkMon('mon', 'Kho › Món & công thức', id), (tx) =>", 'const kq = await trongGiaoDich((tx) =>', 1)], r'✗ T1b .*mon'),
+  ('BV-bi-mat-zalo', [(NK, "'khoa_sao_luu_pos', 'zalo_access_token', 'email_smtp_pass']);", "'khoa_sao_luu_pos']);", 1)], r'✗ T4f '),
+  ('VS-ten-cot-thieu', [(NK, "cach_co: 'cách có hạng', ", '', 1)], r'✗ T15a '),
+  ('BV-ten-khoa-cai-dat', [(NK, "  store_name: 'tên quán', ", '  ', 1)], r'✗ T7b '),
+  ('VS-truoc-id', [(XEM, "dk.push('id < ?')", "dk.push('id <= ?')", 1)], r'✗ T8i '),
+  ('BV-vao-tk-tien', [(NK, "'khach_tra', 'vao_tk', ", "'khach_tra', ", 1)], r'✗ T3e '),
 ]
+
 BAI = 'thu_NHATKYCAIDAT1.js'
 
 
