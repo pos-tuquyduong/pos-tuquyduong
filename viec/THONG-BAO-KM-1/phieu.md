@@ -50,6 +50,11 @@
   một file trong `server/thong_bao/luat/`).
 - B11 Xoá tài khoản: xoá dòng hộp tin `tb_km_nhan` của khách trong cùng giao dịch xoá (gọi từ `xoaTaiKhoan.js` — việc XOA-TB-1 thêm xoá `tb_thiet_bi`,
   gộp trước; ghép main rồi thêm vào ĐÚNG chỗ đó, không viết đường xoá thứ hai). Thêm `server/utils/xoaTaiKhoan.js` vào Phạm vi.
+- B12 (chủ quán 10.12 14:34 "đồng ý") **Ưu đãi chung cho khách CHƯA đăng nhập**: cửa `GET /api/kh/thong-bao/chung` KHÔNG cần token, giới hạn lượt / IP
+  dùng chung trần với `/menu` (≤ 300 / phút, 429 `QUA_NHIEU_LAN`). Trả tin nhóm **"Tất cả khách"** còn hạn, chưa huỷ, đã tới giờ gửi (tối đa 50, mới trước) —
+  KHÔNG tin nhắm nhóm (hạng, lâu chưa ghé, sinh nhật…), KHÔNG tin đơn, KHÔNG dữ liệu khách. Cùng dạng phần tử với `GET /thong-bao` (bỏ trường riêng của khách:
+  đã đọc…). Công tắc quán tắt → 404 như G8l. Bài thử: tin nhóm riêng không lộ (BV), tin hết hạn / huỷ / hẹn chưa tới không có, không token vẫn 200.
+  Hợp đồng ghi cửa mới. Q7 đổi: khách chưa đăng nhập VẪN có chuông (App gọi cửa này). Chính sách bản 3 mục 2.6 đã ghi.
 - Hạn mới: gộp trước 20:00 11.12 (khai trương 12.12); bước 3 chưa xong thì gộp phần đã xong, ẩn phần chưa xong (Q11).
 
 ## KHÔNG làm
