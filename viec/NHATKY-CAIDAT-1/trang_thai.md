@@ -41,7 +41,7 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   - quyền chưa có dòng trong pos_permissions (thiếu dòng = TẮT — middleware/auth.js:112–118) bật lần đầu → "thêm mới", KHÔNG khôi phục được →
     `nkQuyen` chụp đủ danh sách QUYEN, thiếu dòng = 0 (users.js).
 
-### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1 (HEAD 4f9cc2dd): đối chứng xanh 66/66; 46/46 BẮT (lượt đầu 31/31 với bài 56 ca)
+### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — vòng sửa 1 (HEAD 4f9cc2dd + 1ad51ac8): đối chứng xanh 66/66; 47/47 BẮT (46/46 + 2/2 hai đột biến sao lưu chạy lại) (lượt đầu 31/31 với bài 56 ca)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | cửa giá loạt gọi nk.ghi (N1) | BV-boc-gia-loat | T1b |
@@ -79,7 +79,8 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
 | mục khôi phục được — giá loạt chỉ price | VS-kp-duoc-gia-loat | T11g |
 | mục khôi phục được — món chỉ giá / giá bán riêng | VS-kp-duoc-mon | T11g |
 | dòng thêm mới / xoá bỏ cột bí mật (dongGon) | VS-dong-gon-lo | T4d |
-| sổ nhật ký trong BANG_KHONG_KHOI_PHUC | BV-sao-luu-nhat-ky | T1m |
+| sổ nhật ký không vào tệp sao lưu (miễn xuất Excel) | BV-sao-luu-nhat-ky | T1m |
+| sổ không được ở CẢ HAI danh sách | VS-sao-luu-ca-hai | T1m |
 | phép quét cắt câu route ở ngoặc đóng (không nuốt hàm phụ) | VS-quet-ham-phu | T1b |
 | cửa nhiều nhánh: mỗi nhánh một lời gọi | VS-mot-nhanh | T1j |
 | tên mục đời thường ("giá") | VS-ten-cot-may | T2b |
@@ -101,10 +102,11 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   nk.ghi); BAOMATPOS1 / BAOMATPOS3 thêm ca lỗi ở câu ghi nhật ký (đỏ trên gốc).
 - Logo: bộ chụp KHÔNG đọc cột value (ảnh lớn — LOGO-TAI-1) mà đọc `length(value) || ':' || updated_at` → giới hạn: hai lần tải cùng độ dài trong cùng
   một giây chỉ ra một dòng.
-- Kế hoạch §3.1 ghi "bảng KHÔNG vào sao lưu Excel (chỉ-thêm như `pos_ngay_sinh_sua`)". Bài cũ `thu_SAOLUU2.js` D2c bắt MỌI bảng của nang_cap/
-  nằm trong BACKUP_TABLES (miễn chỉ bảng ảnh ở BANG_KHONG_XUAT_EXCEL — "thêm phải hỏi chủ quán"), nên làm ĐÚNG như `pos_ngay_sinh_sua`: có trong
-  tệp sao lưu (xem lại được) + trong BANG_KHONG_KHOI_PHUC (tệp cũ không xoá / ghi đè / chèn dòng). Vòng sửa 1 thêm vế thứ hai (lượt đầu thiếu —
-  người soát bắt) + T1m + đột biến BV-sao-luu-nhat-ky. Hỏi chủ quán ở ## Câu hỏi (vòng 1).
+- (đã bỏ lệch) Lượt đầu đưa `pos_nhat_ky_cai_dat` vào BACKUP_TABLES — trái kế hoạch §3.1 đã duyệt ("bảng KHÔNG vào sao lưu Excel"). Vòng sửa 1
+  thử thêm BANG_KHONG_KHOI_PHUC → `--day-du` đỏ KHO1 J3/J5–J7 + KHO2b H4: `chanTrangTien` (backup.js) từ chối CẢ tệp có trang không-khôi-phục
+  có dòng — sổ có dòng sau mọi lần lưu Cài đặt → mọi lần khôi phục bị chặn. Làm đúng kế hoạch: bỏ khỏi BACKUP_TABLES, thêm vào
+  BANG_KHONG_XUAT_EXCEL (danh sách miễn của phép chốt SAOLUU2 D2c — "thêm phải hỏi chủ quán": chủ quán đã duyệt §3.1); SAOLUU2 sửa đúng các
+  dòng danh sách (đỏ gốc 36·4, xanh 40); T1m + BV-sao-luu-nhat-ky / VS-sao-luu-ca-hai.
 - Phép quét tĩnh T1 KHÔNG theo hàm phụ (K4 TU-CHAY-6) — hàm phụ ghi qua `q.run` / tx truyền vào liệt kê ở đầu bài thử; câu route cuối file đọc
   tới hết file.
 
@@ -183,7 +185,8 @@ Mỗi lỗi người soát nêu → cách sửa → ca / đột biến khoá (đ
   cũ) + T1l tự kiểm phép cắt; VS-quet-ham-phu (đúng ví dụ người soát: PUT /san-pham/:id).
 - cửa nhiều nhánh → bảng SO_DAU so BẰNG (packages DELETE /:id = 2; cửa khác đúng 1) — T1j; VS-mot-nhanh. Đếm lộ `ghiNk(req, NK_…))` bị tính hai
   lần → mẫu NK_ đòi `), NK_…))`.
-- sổ nhật ký vào sao lưu mà không chặn khôi phục → BANG_KHONG_KHOI_PHUC (backup.js) — T1m; BV-sao-luu-nhat-ky.
+- sổ nhật ký vào sao lưu mà không chặn khôi phục → làm đúng kế hoạch §3.1: KHÔNG vào tệp sao lưu (BANG_KHONG_XUAT_EXCEL; thử BANG_KHONG_KHOI_PHUC
+  trước thì chặn MỌI lần khôi phục tệp — KHO1 / KHO2b đỏ) — T1m; BV-sao-luu-nhat-ky, VS-sao-luu-ca-hai; SAOLUU2 sửa danh sách.
 - tên mục là tên cột máy → `TEN_COT` + `tenMuc` ("Hồng Tân Sinh · giá"), quyền "Quản lý · Xem nhật ký Cài đặt · cho phép" (users.js TEN_VAI +
   tên quyền) — T2b / T3d / T8c / T14a; VS-ten-cot-may, BV-ten-quyen.
 - chú thích NAP-1 về đúng dòng `truDiemHoan` (packages.js:13).

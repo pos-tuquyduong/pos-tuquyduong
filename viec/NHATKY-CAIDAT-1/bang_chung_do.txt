@@ -7,6 +7,7 @@ Bài MỚI
   Vòng sửa 1 (sau /ra-soat lần 1 — thêm T1j–T1m, T4d–e, T11e–g, T13c; tên mục "· giá"; phép cắt câu route ở ngoặc đóng), chạy lại trên
   gốc 10.12 19:20: "NHATKY-CAIDAT-1: 10 đạt · 39 hỏng · tổng 49 ca" (thoát 1) — đỏ thêm đúng câu T1m (sổ chưa trong BANG_KHONG_KHOI_PHUC),
   T4d / T4e (không dòng bí mật), T13c (không dòng đơn vị); T11 sập nhóm như trước. Code đã vá (HEAD 4f9cc2dd): 66 đạt · 0 hỏng.
+  T1m đổi ở 1ad51ac8 (sổ KHÔNG vào tệp sao lưu — kế hoạch §3.1): gốc vẫn đỏ T1m (gốc không có bảng trong danh sách miễn); HEAD 66 đạt · 0 hỏng.
 
 Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰNG — §6.8/6.9: móc lỗi dời sang đường giao dịch, thêm ca đỏ trên gốc)
 - thu_QUYENRA1.js — gốc: 75 đạt · 2 hỏng. T1c / G1a: danh sách chốt 27 ô (thêm xem_nhat_ky_cai_dat) ≠ 26 ô của gốc.
@@ -27,6 +28,8 @@ Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰN
   ghi ngoài giao dịch, móc treo tx không bắt → 200).
 - thu_P26a.js — gốc: 15 đạt · 2 hỏng. M1: móc chen đơn giữa phép kiểm và câu xoá mã dời sang tx.run (DELETE nằm trong nk.ghi); gốc xoá
   ngoài giao dịch → móc không chạy.
+- thu_SAOLUU2.js (vòng sửa 1, LUAT §6.7 — danh sách miễn xuất Excel thêm pos_nhat_ky_cai_dat, vẫn so BẰNG) — gốc: 36 đạt · 4 hỏng. D2e danh
+  sách miễn 6 bảng (gốc 5); D2f / D2g chuỗi thay khớp danh sách mới (gốc không khớp → không bắt); D2h 6 bảng miễn.
 
 SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD 4f9cc2dd; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
 SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 66
@@ -42,3 +45,4 @@ SỐ CA cong_cu/thu_BAOMATPOS1.js: 71
 SỐ CA cong_cu/thu_BAOMATPOS3.js: 43
 SỐ CA cong_cu/thu_KHOCHAM1.js: 37
 SỐ CA cong_cu/thu_P26a.js: 17
+SỐ CA cong_cu/thu_SAOLUU2.js: 40
