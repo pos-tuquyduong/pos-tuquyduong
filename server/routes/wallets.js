@@ -230,40 +230,41 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
  */
 router.post("/adjust", authenticate, checkPermission("adjust_balance"), async (req, res) => {
   try {
-    const { phone, amount, customer_name, reason } = req.body;
-
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedPhone) {
-      return res.status(400).json({ error: "SĐT không hợp lệ" });
-    }
-
-    const adjustAmount = parseInt(amount);
-    if (!adjustAmount || adjustAmount === 0) {
-      return res.status(400).json({ error: "Số tiền điều chỉnh không hợp lệ" });
-    }
-
-    if (!reason || reason.trim().length < 3) {
-      return res.status(400).json({ error: "Vui lòng nhập lý do (tối thiểu 3 ký tự)" });
-    }
+    const k = kiemChinhVi(req.body);
+    if (k.loi) return res.status(k.loi[0]).json({ code: k.loi[1], error: k.loi[2] });
     // PIN kiểm SAU phần kiểm dữ liệu (gõ sai số / lý do không tốn lượt) và NGOÀI giao dịch ghi (kiemPinChuQuan tự ghi bộ đếm sai / khoá).
     const pin = await kiemPinChuQuan(req.body?.pin);
     if (pin.loi) return res.status(pin.loi[0]).json({ code: pin.loi[1], error: pin.loi[2] });
 
     const nguoi = req.user.username;
-    const ghi = { phone: normalizedPhone, ten: customer_name || null, soTien: adjustAmount, ghiChu: reason };
-    const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/adjust', nguoi, than: ghi }, async (tx) => {
-      const r = await ghiVi(tx, { ...ghi, loai: 'adjust', nguoi, cot: adjustAmount > 0 ? 'total_topup' : 'total_spent',
-        soCot: Math.abs(adjustAmount), khongAm: adjustAmount < 0 });   // P3: điều chỉnh CỘNG không bị phần đang giữ chặn
-      if (r.thieu) {
-        return { huy: true, status: 400, body: { error: `Không thể giảm. Số dư khả dụng: ${r.khaDung.toLocaleString()}đ`, code: 'SO_DU_KHONG_DU' } };
-      }
-      return { status: 200, body: { success: true, balance: r.sau, adjusted: adjustAmount } };
+    const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/adjust', nguoi, than: { phone: k.phone, ten: k.ten, soTien: k.soTien, ghiChu: k.lyDo } }, async (tx) => {
+      const r = await chinhVi(tx, { ...k, nguoi });
+      if (r.loi) return { huy: true, status: r.loi[0], body: { error: r.loi[2], code: r.loi[1] } };
+      return { status: 200, body: { success: true, balance: r.sau, adjusted: k.soTien } };
     });
     res.status(kq.status).json(kq.body);
   } catch (err) {
     loiGhi(res, err);
   }
 });
+
+/** CAN-DUYET-2 — kiểm thân điều chỉnh số dư: MỘT chỗ cho POST /adjust và xin / duyệt yêu cầu chinh_vi (server/viec). → { phone, ten, soTien, lyDo } | { loi } */
+function kiemChinhVi(b) {
+  const phone = typeof b?.phone === 'string' ? normalizePhone(b.phone) : null;
+  if (!phone) return { loi: [400, 'SDT_KHONG_HOP_LE', 'SĐT không hợp lệ'] };
+  const soTien = parseInt(b.amount);
+  if (!soTien) return { loi: [400, 'SO_TIEN_KHONG_HOP_LE', 'Số tiền điều chỉnh không hợp lệ'] };
+  if (typeof b.reason !== 'string' || b.reason.trim().length < 3) return { loi: [400, 'CAN_LY_DO', 'Vui lòng nhập lý do (tối thiểu 3 ký tự)'] };
+  return { phone, ten: b.customer_name || null, soTien, lyDo: b.reason };
+}
+
+/** CAN-DUYET-2 — ghi MỘT khoản điều chỉnh tay trong `tx` (chỗ duy nhất cho POST /adjust và duyệt chinh_vi). Trừ: không vào phần đang giữ / quà (khongAm).
+ *  → { sau } | { loi } — có loi thì chỗ gọi rollback. */
+async function chinhVi(tx, { phone, ten, soTien, lyDo, nguoi }) {
+  const r = await ghiVi(tx, { phone, ten, soTien, ghiChu: lyDo, loai: 'adjust', nguoi, cot: soTien > 0 ? 'total_topup' : 'total_spent',
+    soCot: Math.abs(soTien), khongAm: soTien < 0 });   // P3: điều chỉnh CỘNG không bị phần đang giữ chặn
+  return r.thieu ? { loi: [400, 'SO_DU_KHONG_DU', `Không thể giảm. Số dư khả dụng: ${r.khaDung.toLocaleString()}đ`] } : { sau: r.sau };
+}
 
 /**
  * GET /api/pos/wallets/:phone/transactions
@@ -386,6 +387,8 @@ module.exports.trongGiaoDich = trongGiaoDich;
 module.exports.ghiHoan = ghiHoan;
 module.exports.dangGiu = dangGiu;
 module.exports.khaDungVi = khaDungVi;
+module.exports.kiemChinhVi = kiemChinhVi;   // CAN-DUYET-2: xin / duyệt chỉnh ví ở server/viec
+module.exports.chinhVi = chinhVi;
 module.exports.chotQuaHetHanVi = chotQuaHetHanVi;
 module.exports.chotQuaHetHan = chotQuaHetHan;   // XOA-TK-1: chốt quà hết hạn trong giao dịch xoá tài khoản TRƯỚC khi đọc số dư bỏ
 module.exports.LOAI_TINH_VAO_VI = LOAI_TINH_VAO_VI;   // NAP-1: sổ sách "quán đang giữ hộ" (doiSoat.js soSach) cộng đúng danh sách này
