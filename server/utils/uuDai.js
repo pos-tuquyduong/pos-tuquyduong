@@ -70,7 +70,7 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
 /**
  * Phần voucher của tinhUuDai (thứ tự: tiền → % → ship). con = tiền món thường còn lại sau Flash / hạng / mã; giaDong(i) = tiền dòng i sau Flash / hạng.
  * co_so[i] lúc tới lượt voucher i (VOUCHER-3, để người gọi chọn câu cho voucher 0đ): theo món = tiền CÁC MÓN của nó còn lại (0 → VOUCHER_HET_MON); cả đơn = phần
- * đơn còn lại; ship = phí còn lại. Số giảm tính trên min(phần đơn còn, co_so).
+ * đơn còn lại; ship không ghi (loiVoucher0d không đọc). Số giảm tính trên min(phần đơn còn, co_so).
  */
 function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   const giam_voucher = vouchers.map(() => 0);
@@ -102,7 +102,6 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   let phi = Math.max(0, Number(phiGiao) || 0);
   vouchers.forEach((v, i) => {
     if (!v.ship) return;
-    co_so[i] = phi;
     let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(phiGiao * v.gia_tri / 100);
     if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
     g = Math.min(g, phi);
