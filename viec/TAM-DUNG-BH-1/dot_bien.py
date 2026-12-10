@@ -44,7 +44,16 @@ DOT_BIEN = [
   ('VS-TDBH1-VONG-RIENG', [(N, "  useEffect(() => ngheTomTat(setTt), []);",
     "  useEffect(() => { const h = setInterval(() => inTramApi.tomTat().then(ganTomTat, () => {}), 10000); const bo = ngheTomTat(setTt); return () => { clearInterval(h); bo(); }; }, []);", 1)], r'✗ A2b', Q),
   ('VS-TDBH1-NGHE-TRE', [(TI, "nguoiNghe.add(f); f(tomTatChung); return", "nguoiNghe.add(f); return", 1)], r'✗ A2d', Q),
+  # ── soát vòng 2: một nguồn cho cả thanh lẫn nút, thôi nghe, xoá khi gỡ Layout, khoá nút Tạm dừng, đọc lại hỏng ──
+  ('BV-TDBH1-THANH-NGHE', [(TTI, "  useEffect(() => ngheTomTat(setTt), []);\n", "", 1)], r'✗ A4f', Q),
+  ('VS-TDBH1-HAI-NGUON', [(TTI, "  useEffect(() => ngheTomTat(setTt), []);\n", "", 1),
+    (TTI, "        ganTomTat(r);\n", "        setTt(r);\n        ganTomTat(r);\n", 1)], r'✗ A4f', Q),   # đưa đúng lỗi vòng 2 trở lại
+  ('BV-TDBH1-THOI-NGHE', [(TI, "return () => { nguoiNghe.delete(f); };", "return () => {};", 1)], r'✗ A9 ', Q),
+  ('BV-TDBH1-GO-XOA', [(TTI, " ganTomTat(null); };   // gỡ Layout", " };   // gỡ Layout", 1)], r'✗ A10', Q),
+  ('BV-TDBH1-KHOA-TD', [(N, "<button className=\"bh-nut-td\" disabled={ban} onClick", "<button className=\"bh-nut-td\" onClick", 1)], r'✗ A8c', Q),
+  ('VS-TDBH1-DOC-LAI-NEM', [(N, ".then(ganTomTat, () => {});", ".then(ganTomTat);", 1)], r'✗ A6e', Q),
   # ── chấm số đơn chờ trên In tiếp — chỉ điện thoại (Q2) ──
+  ('VS-TDBH1-CHAM-1', [(N, "{n > 0 && <i className", "{n > 1 && <i className", 1)], r'✗ A4g', Q),   # soát vòng 2: ngưỡng ngay trên 0
   ('BV-TDBH1-CHAM', [(N, "{n > 0 && <i className=\"bh-nut-bd-so bh-so-td\">{n}</i>}", "", 1)], r'✗ A4d', Q),
   ('VS-TDBH1-CHAM-0', [(N, "{n > 0 && <i className", "{n >= 0 && <i className", 1)], r'✗ A4e', Q),
   ('VS-TDBH1-CHAM-MAY-TINH', [(CSS, ".bh-tam-dung .bh-so-td { display: none; top: -3px;", ".bh-tam-dung .bh-so-td { top: -3px;", 1)], r'✗ C4 ', Q),
