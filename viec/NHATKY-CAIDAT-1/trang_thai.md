@@ -512,3 +512,67 @@ Các chỗ ghép chuỗi vào câu SQL đều lấy từ hằng số hoặc danh
 (Ghi chú phiên chính: lỗi có sẵn ở trên ghi ở Phát hiện 10 — ngoài Phạm vi việc này, không sửa.)
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm sau vòng sửa 4
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy ở HEAD 77af0b6c; các commit sau chỉ đổi viec/NHATKY-CAIDAT-1/; gồm npm test + so băm dist): PASS 216 · FAIL 0 · CẢNH BÁO 1 — cảnh báo cũ
+  "route GET có lệnh ghi (1) — packages.js:201" (gốc đã có ở packages.js:196). client/src không đổi từ 2441c1c7 (so băm dist khớp).
+
+## Báo cáo 7 mục
+```
+VIỆC:        NHATKY-CAIDAT-1 — Nhật ký Cài đặt (ai · lúc · màn › mục: cũ → mới) + Khôi phục giá trị cũ ở 8 cửa (chủ quán + PIN)
+ĐÃ SỬA:      server/utils/nhatKyCaiDat.js — MỘT hàm ghi (boc / ghi) cùng giao dịch, giấu bí mật, chỉ mục thật đổi, dọn 12 tháng; choKhoiPhuc +
+             kiemKhoiPhuc + yeuCauKhoiPhuc (khôi phục đi CHÍNH cửa cũ); TEN_COT tên đời thường; màn của cửa thắng (vòng 4)
+             server/nang_cap/076_nhat_ky_cai_dat.js — bảng pos_nhat_ky_cai_dat, chỉ THÊM
+             server/routes/nhat-ky-cai-dat.js — GET / (lọc màn / người / ngày, phân trang) + GET /:id/khoi-phuc; server/index.js gắn cửa
+             ~80 cửa ghi cài đặt trong server/routes/** và server/kho/** gọi nk.ghi / nk.boc (bảng kê ke_hoach.md); 8 cửa K có nk.choKhoiPhuc
+             server/routes/backup.js — sổ không vào tệp sao lưu (BANG_KHONG_XUAT_EXCEL), khôi phục sao lưu ghi một dòng "Sao lưu"
+             server/utils/danhSachQuyen.js — quyền xem_nhat_ky_cai_dat (mặc định tắt)
+             client/src/pages/NhatKyCaiDat/* + QuanLy + App.jsx + utils/api.js — màn xem, nút Khôi phục; client/dist build 2441c1c7
+BÀI THỬ:     cong_cu/thu_NHATKYCAIDAT1.js — gốc 11 đạt · 50 hỏng (61 ca, đỏ đúng câu; T6/T10/T11/T12 sập nhóm vì cửa chưa có) → HEAD 80 · 0.
+             16 bài cũ sửa theo §6.7 / §6.8 (mỗi bài đỏ trên gốc, SỐ CA trong bang_chung_do.txt). Đột biến 69/69 BẮT, đối chứng 80/80.
+             --day-du PASS 216 · FAIL 0. /ra-soat 3 lần + vòng sửa 4 (chat soát thay). /soat-bao-mat ĐẠT (0 lỗ hổng).
+ĐÃ RÀ K4:    phép tĩnh T1b quét MỌI cửa GHI trong server/routes + server/kho (bảng CUA_GHI) → mọi cửa có dấu nhật ký, 0 thiếu; T1n mọi câu
+             SQL ghi trong cửa GHI đi qua tx; hàm phụ ghi: HAM_PHU (luuMenhGia, luuMon) + danh sách ở đầu bài (GIỚI HẠN: không theo hàm phụ
+             ngoài danh sách — ghi trong bài); grep "chupKhoa(" → 10 chỗ, chỉ PUT /settings suy màn theo khoá; nhánh _tao / _xoa cả hai có ca.
+CHƯA KIỂM:   - N5 thử tay của chủ quán trên điện thoại (đổi giá → thấy dòng 25.000 → 27.000 → Khôi phục).
+             - Thời gian giữ khoá ghi của "Giá bán cả danh sách" trên Turso thật (Phát hiện 4) — kho thử là file.
+             - Màn Nhật ký chưa mở trên trình duyệt / điện thoại (bài T14 chỉ thử hàm chữ dòng dong.js).
+             - Khôi phục từng mục cho trường đi đôi bị cửa từ chối 400 (Phát hiện 9) — an toàn, nhưng nút vô dụng ở các dòng đó.
+             - Cổng `cong.js chay` chưa ĐẠT tới khi chủ quán trả lời Câu hỏi 1 (A6 — thu_P26a.js trong Phạm vi).
+GIT:         xem dòng log ngay dưới khối này (ghi lúc commit báo cáo)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+GIT (lúc ghi báo cáo): 351eef0b NHATKY-CAIDAT-1: trang_thai — soát bảo mật nguyên văn (ĐẠT, 0 lỗ hổng), Phát hiện 10
+GIT (lúc ghi báo cáo): 1a2cc009 NHATKY-CAIDAT-1: trang_thai — ghi đúng số lần chạy T10a
+
+### Nghiệm thu — đếm đủ 5 mục
+- N1 — CÓ: T1b / T1i / T1n (mọi cửa GHI gọi hàm nhật ký, ghi bằng tx), T2a–c (đủ trường, getNow), T3c–e (chỉ mục thật đổi, JSON gọn, tiền),
+  T4a–h (bí mật "đã đổi", dòng thêm / xoá không bí mật), T5a–b (lỗi → rollback cả lượt), T6a (12 tháng), T1h + T16b (bước 076 chỉ THÊM, chạy lại được).
+- N2 — CÓ: T8a–i (quản lý mặc định 403, nhân viên 403, bật quyền → xem, lọc màn / người / ngày, phân trang), T14a–c (dòng "Ai · lúc · Màn › Mục:
+  cũ → mới", gác quyền ở màn), dist build (--day-du so băm).
+- N3 — CÓ: T1d / T1e (đúng 8 cửa có Khôi phục), T9a–d (PIN, chủ quán, cửa cũ, lần hai 409), T10a (hai người cùng bấm), T11a–h (sai chỗ / sai
+  giá trị / bí mật / ảnh / mục ngoài danh sách), T12 ×8 (mỗi cửa K khôi phục thật qua chính cửa).
+- N4 — CÓ trừ cổng: đỏ trên gốc 11 · 50; đột biến 69/69; npm test + --day-du 216 · 0; build; /ra-soat (3 lần + vòng 4, chat soát thay);
+  /soat-bao-mat ĐẠT; `cong.js chay` — kết quả ở dưới (chờ Câu hỏi 1).
+- N5 — CHƯA: thử tay của chủ quán.
+
+## Bài học
+KHOÁ (3 — đã làm trong Phạm vi, đều có ca đỏ trên gốc + đột biến):
+1. Nhánh `_xoa` của hàm dùng chung không có ca (soát lần 3) → T4g + VS-xoa-lo-bi-mat / VS-xoa-mat-cu. Lý do khoá: lộ chuỗi băm mật khẩu chỉ
+   cần một chữ đổi.
+2. Màn do hàm chụp khoá tự gắn đè màn của cửa → T4h / T16a / T13c + BV-man-cua-thang.
+3. Ca kế hoạch hứa mà bài bỏ / nới (T15 bước 076, T10 409, khôi phục sao lưu) → T16b / T10a / T16c–d + đột biến.
+   Đề xuất NGOÀI Phạm vi (bộ khung tự chạy đóng băng tới khai trương — việc sau): cổng đọc mã ca trong ke_hoach.md (dạng `T<n>`) và đòi mỗi
+   mã có trong tên ca của bài thử mới, hoặc một dòng "bỏ / đổi ca" trong trang_thai — ca đỏ: kế hoạch có T15, bài không có, trang_thai không nhắc.
+NGUYÊN TẮC (3 — sổ tám khuôn lỗi ngoài Phạm vi → đề xuất, chat soát duyệt):
+1. K4 — "Người gọi thắng": hàm dùng chung tự gắn một giá trị (màn theo tên khoá) không được đè tham số người gọi truyền vào; có ca so trường
+   đó ở ít nhất một cửa KHÁC cửa chính. Đã gây: cửa Sao lưu / % hao hụt ghi sai màn, lọc màn thiếu dòng (soát lần 3).
+2. K8 — Đổi tên / bí danh làm một phép kiểm im là đổi CHỮ, không đổi ĐƯỜNG ĐI: ghi ngay vào trang_thai điều gì vẫn đi qua (cách pha vẫn vào
+   sổ nội bộ) và để chủ quán quyết. Đã gây: a08b3a0b (HUONGDANPHA1 A3e) — người soát lần 3 phải nêu ra.
+3. K1 — Trước khi báo xong, đối chiếu TỪNG ca kế hoạch đã hứa với bài thật; ca bị nới (T10 "không 200" thay "409") hay dời số (T15) ghi rõ.
+   Đã gây: 2 vòng soát không thấy, lần 3 mới thấy.
+BỎ (3):
+1. "Sau mỗi vòng sửa cập nhật lại mọi số trong hồ sơ" — sổ tám khuôn lỗi đã có (Bổ sung 11.11, K1); lần này lặp lại ở mục Ngân sách → không thêm luật.
+2. Người gác chặn lệnh (B-PHANTICH chạy script sau `&&`, B-CD-VITRI `cd` giữa lệnh, B-CHUONGTRINH `git stash` / `xargs`, B-BIMAT-CHU chạy bài có
+   cụm bí mật chưa commit, B-MANOI lệnh viết thẳng nhắc file được bảo vệ) — luật đã ghi trong skill, mỗi lần sửa lệnh là qua; không cần luật mới.
+3. --day-du đỏ vì bài cũ khoá danh sách miễn sao lưu (KHOGON2, ANHMON1, ANHTHE1, NHUCAU1) — LUAT §6.7 đã có cách xử lý, đã làm theo.
