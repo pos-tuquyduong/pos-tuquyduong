@@ -1,0 +1,41 @@
+NHATKY-CAIDAT-1 — bằng chứng đỏ trên code GỐC (git archive 8a1b696f + bài thử của HEAD, node_modules nối như cổng A11), 10.12.2026
+
+Bài MỚI
+- cong_cu/thu_NHATKYCAIDAT1.js — gốc: "NHATKY-CAIDAT-1: 7 đạt · 35 hỏng · tổng 42 ca" (thoát 1). Đỏ đúng câu: T0 không gắn được cửa xem / không có
+  bảng pos_nhat_ky_cai_dat; T1b ~80 cửa không có dấu nhật ký; T1d không cửa nào có choKhoiPhuc; T2a 0 dòng; T9 404 (không có cửa khôi phục);
+  T14 không có màn. Code đã vá: 55 đạt · 0 hỏng.
+
+Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰNG — §6.8/6.9: móc lỗi dời sang đường giao dịch, thêm ca đỏ trên gốc)
+- thu_QUYENRA1.js — gốc: 75 đạt · 2 hỏng. T1c / G1a: danh sách chốt 27 ô (thêm xem_nhat_ky_cai_dat) ≠ 26 ô của gốc.
+- thu_GIAODIEN2.js — gốc: 110 đạt · 3 hỏng. A1c + B1 nút "Nhật ký Cài đặt" → /nhat-ky-cai-dat · quyền xem_nhat_ky_cai_dat; route có trong App.jsx.
+- thu_GONMENU1.js — gốc: 78 đạt · 1 hỏng. A3d "Nhân viên" 3 nút (gốc 2).
+- thu_GONMENU2.js — gốc: 62 đạt · 1 hỏng. B2c [3,4,3,9] (gốc [3,4,2,9]).
+- thu_DTLUI1.js — gốc: 49 đạt · 1 hỏng. A1d màn Nhật ký Cài đặt có NutLui (gốc không có màn).
+- thu_NDAPI1.js — gốc: 89 đạt · 1 hỏng. A2 index.js so với mốc: HEAD thêm 29 dòng (28 cũ + dòng gắn /api/pos/nhat-ky-cai-dat). Trên cây
+  archive không có .git nên ca này đỏ ở "cũ 0 khớp 0"; trên cây có git, gốc thêm 28 ≠ 29 → vẫn đỏ đúng câu.
+- thu_ANHTHE1.js — gốc: 185 đạt · 2 hỏng. Móc "ghi hỏng" dời sang tx.run của giao dịch (cửa ảnh giờ ghi trong nk.ghi); gốc ghi ngoài
+  giao dịch → móc không bắt → 2 ca lỗi ghi trả 200.
+- thu_LOGOTAI1.js — gốc: 85 đạt · 4 hỏng. Móc nuốt / lệch / ném câu INSERT store_logo dời sang client.transaction; gốc ghi ngoài giao
+  dịch → 4 ca A3 trả 200 "Đã upload".
+- thu_BAOMATPOS1.js — gốc: 69 đạt · 2 hỏng. Ca MỚI A1.6t: lỗi ở câu ghi nhật ký → 500 LOI_MAY_CHU, mật khẩu KHÔNG đổi (gốc: 200, đổi mật
+  khẩu — không có câu ghi nhật ký); A1.6c đỏ theo (vé cũ hết hạn vì mật khẩu đã đổi ở A1.6t).
+- thu_BAOMATPOS3.js — gốc: 42 đạt · 1 hỏng. Ca MỚI T3.11: PUT /users/permissions/:role, lỗi ở câu ghi nhật ký → 500 LOI_MAY_CHU (gốc 200).
+- thu_KHOCHAM1.js — gốc: 36 đạt · 1 hỏng. T14: câu UPDATE pos_products trong giao dịch treo → 503 KHO_MAT_KET_NOI, gửi 1 lần (gốc: câu
+  ghi ngoài giao dịch, móc treo tx không bắt → 200).
+- thu_P26a.js — gốc: 15 đạt · 2 hỏng. M1: móc chen đơn giữa phép kiểm và câu xoá mã dời sang tx.run (DELETE nằm trong nk.ghi); gốc xoá
+  ngoài giao dịch → móc không chạy.
+
+SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD 031be2b8)
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 55
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_ANHTHE1.js: 187
+SỐ CA cong_cu/thu_LOGOTAI1.js: 89
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 71
+SỐ CA cong_cu/thu_BAOMATPOS3.js: 43
+SỐ CA cong_cu/thu_KHOCHAM1.js: 37
+SỐ CA cong_cu/thu_P26a.js: 17
