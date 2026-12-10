@@ -1554,6 +1554,40 @@ async function main() {
       && ch.status === 200 && Math.round(don?.total) === 100000 && (await grant(P)).status === 'used' && (await grant(Q)).status === 'available' && (await luot(Q)) === 0,
     `${moTa(ph)} ${ph.phien?.tong} / ${moTa(ch)} / ${don?.total}`);
   });
+  await chay('V3-7', async () => {   // vòng soát 2: tạo phiên 0đ → 400 · biên 1đ (K5) · voucher ĐÃ chọn mà lỗi → dung_duoc false · lý do Flash
+    await datCaiDat('voucher_toi_da', 3);
+    const a = await khach();
+    const t = [await phat(a.sdt, 'tien', 10000), await phat(a.sdt, 'tien', 10000), await phat(a.sdt, 'tien', 10000)];
+    const dem = () => so("SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE trang_thai = 'cho'");
+    const cho = await dem();
+    const p = await phienV3(a.sdt, [mon(2)], t);
+    k('V3-7a tạo phiên (chưa thu tiền) ba voucher cả đơn 10.000 trên đơn 20.000 → 400 VOUCHER_KHONG_GIAM kèm ly_do (voucher thứ ba 0đ); không thêm phiên chờ; cả ba còn nguyên',
+      p.status === 400 && p.code === 'VOUCHER_KHONG_GIAM' && p.ly_do === 'Không giảm được trên đơn này (0đ)' && (await dem()) === cho
+      && (await Promise.all(t.map(grant))).every((g) => g.status === 'available'), `${moTa(p)} · ly_do ${p.ly_do}`);
+    // Biên 1đ (tính tay): M1 33.333 − A 33.233 = 100đ; B 1 % cho M1 = 1đ đúng (không làm tròn).
+    const A = await phat(a.sdt, 'tien', 33233, { ap_dung: 'mon', ids: JSON.stringify([sp[1].id]) });
+    const B = await phat(a.sdt, 'phan_tram', 1, { ap_dung: 'mon', ids: JSON.stringify([sp[1].id]) });
+    const x = await tinhThu({ customer_phone: a.sdt, items: [mon(1)], vouchers: [A] });
+    k('V3-7b K5 xét: đã chọn A, B (1 % trên 100đ còn lại = 1đ) chưa chọn → B KHÔNG mờ', xetCua(x, B)?.dung_duoc === true, JSON.stringify(xetCua(x, B)));
+    const r = await ban({ customer_phone: a.sdt, items: [mon(1)], vouchers: [A, B] }, 99);
+    k('V3-7c K5 biên 1đ: A + B → 200, tổng 99 (33.333 − 33.233 − 1), B used — voucher giảm 1đ vẫn qua và bị tiêu', r.status === 200 && (await tongDon(r)) === 99
+      && (await grant(B)).status === 'used', moTa(r));
+    // Voucher ĐÃ chọn mà không dùng được, ví không còn nó (đã dùng) → vẫn có trong vouchers_xet: dung_duoc false + CÙNG lý do voucher_loi (hợp đồng v45).
+    const tt = await phat(a.sdt, 'tien', 5000);
+    const y = await tinhThu({ customer_phone: a.sdt, items: [mon(0)], vouchers: [tt, B] });
+    const lB = y.voucher_loi?.find((l) => l.ma === B);
+    k('V3-7d voucher ĐÃ chọn mà lỗi (B đã dùng) → vouchers_xet dung_duoc false + đúng lý do của voucher_loi; voucher đã chọn dùng được → true',
+      !!lB?.ly_do && xetCua(y, B)?.dung_duoc === false && xetCua(y, B)?.ly_do === lB.ly_do && xetCua(y, tt)?.dung_duoc === true,
+      `${JSON.stringify(lB)} · ${JSON.stringify(y.vouchers_xet)}`);
+    await gioFlash(async () => {
+      const f = await khach();
+      const vt = await phat(f.sdt, 'tien', 10000), vp = await phat(f.sdt, 'phan_tram', 10);
+      const z = await tinhThu({ customer_phone: f.sdt, items: [mon(0)], vouchers: [vt] });
+      k('V3-7e giờ flash: voucher % chưa chọn → mờ "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"; voucher tiền đã chọn dùng được',
+        xetCua(z, vp)?.dung_duoc === false && xetCua(z, vp)?.ly_do === 'Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %'
+        && xetCua(z, vt)?.dung_duoc === true, JSON.stringify(z.vouchers_xet));
+    });
+  });
   await chay('V3-X', async () => {
     await datCaiDat('voucher_toi_da', 5);
     const a = await khach();
