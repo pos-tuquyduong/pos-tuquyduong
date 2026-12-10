@@ -51,7 +51,9 @@ DOT_BIEN = [
   ('VS-bo-kiem-truoc', [(NK, '  if (dangCo !== d.moi) throw', '  if (false) throw', 1)], r'✗ T9d '),
   ('VS-bo-kiem-sau', [(NK, '  if (dong.length !== 1 || ma(dong[0]) !== ma(d) || dong[0].moi !== d.cu) throw', '  if (false) throw', 1)], r'✗ T11b '),
   ('VS-khoi-phuc-cua-khac', [(NK, "if (!d || d.cua !== cua || !khoiPhucDuoc(d))", 'if (!d || !khoiPhucDuoc(d))', 1)], r'✗ T11a '),
-  ('VS-khoi-phuc-bi-mat', [(NK, "&& d.cu !== null && !d.kieu?.match(/^(bi_mat|anh)$/)", '&& !d.kieu?.match(/^(anh)$/)', 1)], r'✗ T11a '),
+  ('VS-khoi-phuc-cu-trong', [(NK, "&& d.cu !== null && !d.kieu?.match(", '&& !d.kieu?.match(', 1)], r'✗ T11d '),
+  ('VS-khoi-phuc-bi-mat', [(NK, "!d.kieu?.match(/^(bi_mat|anh)$/)", '!d.kieu?.match(/^(anh)$/)', 1)], r'✗ T11d '),
+  ('VS-khoi-phuc-anh', [(NK, "!d.kieu?.match(/^(bi_mat|anh)$/)", '!d.kieu?.match(/^(bi_mat)$/)', 1)], r'✗ T11d '),
   ('BV-yeu-cau-gia-loat', [(NK, "      return p && put('/products/batch/prices', { products: [{ ...p, price: v }] });", '      return null;', 1)], r'✗ T(9a|9c|12 gia_loat) '),
 ]
 BAI = 'thu_NHATKYCAIDAT1.js'

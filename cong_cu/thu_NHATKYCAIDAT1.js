@@ -379,6 +379,17 @@ async function main() {
     const dp = (await sauId(id)).filter((d) => d.cua === 'gia_mon');
     k('T11c cửa KHÔNG có Khôi phục (PUT /products/price) nhận khoi_phuc_tu → lưu như thường, dòng KHÔNG ghi là khôi phục', p.status === 200 && await giaMon() === 26000
       && dp.length === 1 && dp[0].khoi_phuc_tu === null, `${moTa(p)} · ${js(dp)}`);
+    // T11d: dòng của ĐÚNG cửa K (cai_dat, khoá flash_ khôi phục được) — mỗi dòng vi phạm MỘT vế: cũ trống · kiểu bí mật · kiểu ảnh
+    const dangFlash = String((await D.queryOne("SELECT value FROM pos_settings WHERE key = 'flash_percent'")).value);
+    const chen = async (cu, kieu) => Number((await D.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi, kieu)
+      VALUES (?, 'ql_nk1', 'manager', 'Giờ vàng', 'cai_dat', 'flash_percent', 'flash_percent', 'flash_percent', ?, ?, ?)`, [getNow(), cu, dangFlash, kieu])).lastInsertRowid);
+    const tu = [await chen(null, null), await chen('30', 'bi_mat'), await chen('30', 'anh')];
+    const xin = await Promise.all(tu.map((id) => goi('GET', `/nhat-ky-cai-dat/${id}/khoi-phuc`)));
+    const gui = await Promise.all(tu.map((id) => goi('PUT', '/settings', { settings: { flash_percent: '30' }, pin: PIN, khoi_phuc_tu: id })));
+    k('T11d cửa cai_dat: dòng cũ trống · dòng kiểu bi_mat · dòng kiểu anh → xin yêu cầu 400 và gửi thẳng vào cửa 400 KHONG_KHOI_PHUC_DUOC; Giờ vàng không đổi',
+      xin.every((x) => x.status === 400) && gui.every((x) => x.status === 400 && x.j.code === 'KHONG_KHOI_PHUC_DUOC')
+      && String((await D.queryOne("SELECT value FROM pos_settings WHERE key = 'flash_percent'")).value) === dangFlash, `${moTa(...xin)} | ${moTa(...gui)}`);
+    await D.run('DELETE FROM pos_nhat_ky_cai_dat WHERE id IN (?, ?, ?)', tu);
   });
 
   muc('[T12] 8 cửa Khôi phục — yêu cầu máy chủ dựng đi qua CHÍNH cửa đó, giá trị về đúng "cũ", thêm một dòng');
