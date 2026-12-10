@@ -50,7 +50,10 @@ có
 - Phạm vi thêm `server/utils/maKhach.js` (câu 1, G1 — chặn ở chỗ nhập mã 6 số khi đăng ký).
 - Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
 
-## Chủ quán bổ sung (10.12.2026 16:26, qua chat POS bàn 50) — giữ đúng câu Chính sách bản 3 Điều 3
+## CHỜ CHỦ QUÁN CHỌN — MÁY KHÔNG LÀM PHẦN NÀY (chat POS bàn 50 đề xuất 10.12 16:40; chủ quán chưa quyết)
+Máy làm đúng 2 câu đã duyệt ở mục trên (chỉ chặn `POST /don`). Mục dưới là ĐỀ XUẤT của chat, chỉ làm khi phiếu có dòng "Chủ quán duyệt" cho mục này.
+
+### Đề xuất — chặn thêm để khớp Chính sách bản 3 Điều 3
 Chính sách ghi khách chưa đồng ý thì "vẫn xem Menu, nhưng chưa thể đặt món, sử dụng ví và tích điểm bằng tài khoản". Chủ quán giữ câu này → máy làm cho ĐÚNG câu:
 - `CHUA_DONG_Y` (cùng MỘT vị từ `canDongY`, K4) chặn thêm 4 cửa App ngoài `POST /don`: `POST /nhan-diem` (nhận điểm theo mã bill), `POST /nhan-ma-bill`
   (nhận ưu đãi khách mới), `POST /qua/:id/doi` (đổi điểm lấy quà), `POST /gift-card/nhap` (nạp gift card vào ví). Đăng nhập, xem menu / điểm / ví / đơn
