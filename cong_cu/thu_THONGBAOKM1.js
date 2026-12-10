@@ -721,6 +721,88 @@ async function main() {
     await xoaTin();
   });
 
+  // ═══ Sửa tin hẹn (bước 2 — chủ quán câu 12) ═══════════════════════════════
+  muc('[Q12] PUT /tin/:id — sửa tin hẹn: quản lý trở lên, trước lúc bắt đầu gửi; nhịp không gửi bản cũ');
+  await ca('G17', async () => {
+    await xoaTin();
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'gui_thong_bao_khach', 1)");
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'gui_thong_bao_khach', 1)");
+    const tenChu = (await db.queryOne('SELECT username FROM pos_users WHERE id = ?', [uChu.id])).username;
+    const moi = (b = {}) => ({ loai: 'mon_moi', tieu_de: 'Tin đã sửa', noi_dung: 'Chữ mới', mo: 'menu', gui_cho: `hang:${vang.id}`, hen_luc: '2099-02-02T09:30', ...b });
+    const t0 = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Gốc', noi_dung: 'Chữ gốc', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2099-01-01T10:00' }, tkNv);
+    k('G17a′ nhân viên CÓ quyền bảng vẫn TẠO tin được (luật Sửa không chặn Tạo) → 200', t0.status === 200, moTa(t0));
+    const id = t0.j.tin && t0.j.tin.id;
+    const anhTin = async () => JSON.stringify(await tin(id));
+    const goc = await anhTin();
+    const nv = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi(), tkNv);
+    k('G17b nhân viên CÓ quyền bảng mà sửa → 403 PERMISSION_DENIED, tin không đổi', nv.status === 403 && nv.j.code === 'PERMISSION_DENIED' && (await anhTin()) === goc, moTa(nv));
+    const dai = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi({ tieu_de: 'x'.repeat(41) }), tkQl);
+    const moSai = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi({ mo: 'mon:KHONG_CO' }), tkQl);
+    const nhomSai = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi({ gui_cho: 'hang:999999' }), tkQl);
+    k('G17c sửa tiêu đề 41 ký tự / mo không có / nhóm không có → 400 TIN_KHONG_HOP_LE (cùng phép kiểm lúc tạo), tin không đổi',
+      [dai, moSai, nhomSai].every((r) => r.status === 400 && r.j.code === 'TIN_KHONG_HOP_LE') && (await anhTin()) === goc, [dai, moSai, nhomSai].map(moTa).join(' | '));
+    const ql = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi(), tkQl);
+    const s1 = await tin(id);
+    k('G17a quản lý (có quyền bảng) sửa tin hẹn → 200: chữ, nhóm, giờ mới; sua_boi = tên đăng nhập, sua_luc giờ VN; vẫn hẹn, người tạo giữ nguyên',
+      ql.status === 200 && s1.tieu_de === 'Tin đã sửa' && s1.noi_dung === 'Chữ mới' && s1.gui_cho === `hang:${vang.id}` && s1.hen_luc === '2099-02-02T09:30:00'
+      && s1.trang_thai === 'hen' && s1.sua_boi === 'tbkm_ql' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(s1.sua_luc || '') && s1.tao_boi === 'tbkm_nv', moTa(ql) + ' ' + JSON.stringify(s1));
+    const chu = await goi('PUT', `/pos/thong-bao/tin/${id}`, moi({ tieu_de: 'Chủ quán sửa', hen_luc: '2099-03-03T09:00' }), tkChu);
+    const s2 = await tin(id);
+    k('G17a″ chủ quán sửa → 200, sua_boi = người sửa cuối', chu.status === 200 && s2.tieu_de === 'Chủ quán sửa' && s2.sua_boi === tenChu && s2.hen_luc === '2099-03-03T09:00:00', moTa(chu));
+    await xoaTin();
+    const t1 = await goi('POST', '/pos/thong-bao/tin', { loai: 'mon_moi', tieu_de: 'Gốc', noi_dung: 'Chữ gốc', mo: 'menu', gui_cho: 'tat_ca', hen_luc: '2099-01-01T10:00' }, tkQl);
+    const id1 = t1.j.tin && t1.j.tin.id;
+    const kq409 = [];
+    for (const tt of ['dang_gui', 'xong', 'huy', 'lo_gio']) {
+      await db.run('UPDATE tb_km_tin SET trang_thai = ? WHERE id = ?', [tt, id1]);
+      const truoc = JSON.stringify(await tin(id1));
+      const r = await goi('PUT', `/pos/thong-bao/tin/${id1}`, moi(), tkChu);
+      kq409.push([tt, r.status, r.j.code, JSON.stringify(await tin(id1)) === truoc]);
+    }
+    k('G17d tin đã bắt đầu gửi / xong / huỷ / lỡ giờ → 409 DA_BAT_DAU_GUI, không đổi một chữ', kq409.every(([, st, c, y]) => st === 409 && c === 'DA_BAT_DAU_GUI' && y), JSON.stringify(kq409));
+    const idThu = Number((await db.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
+      VALUES ('mon_moi', 'uu_dai', 'T', 'N', 'menu', 'thu', ?, 'thu', 'chu', ?)`, [getNow(), getNow()])).lastInsertRowid);
+    const k404 = [];
+    for (const u of ['999999', 'abc', String(idThu)]) { const r = await goi('PUT', `/pos/thong-bao/tin/${u}`, moi(), tkChu); k404.push([u, r.status, r.j.code]); }
+    k('G17e không có tin / id rác / tin gửi thử → 404 KHONG_TIM_THAY', k404.every(([, st, c]) => st === 404 && c === 'KHONG_TIM_THAY'), JSON.stringify(k404));
+    const ktQl = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkQl), ktNv = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkNv);
+    const ktChu = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkChu);
+    k('G17i /khoi-tao: duoc_sua — chủ quán true, quản lý true, nhân viên có quyền bảng false; tran_ngay { min 1, max 5 } (màn Cài đặt không viết cứng)',
+      ktChu.j.duoc_sua === true && ktQl.j.duoc_sua === true && ktNv.j.duoc_sua === false && ktChu.j.tran_ngay?.min === 1 && ktChu.j.tran_ngay?.max === 5,
+      `${ktChu.j.duoc_sua}/${ktQl.j.duoc_sua}/${ktNv.j.duoc_sua} · ${JSON.stringify(ktChu.j.tran_ngay)}`);
+    await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'gui_thong_bao_khach'");
+    await xoaTin();
+
+    // G17f–h: nhịp đọc danh sách tin tới giờ MỘT lần rồi gửi lần lượt (có thể vài phút) — tin bị sửa giữa lúc đọc và lúc ghi thì nhịp KHÔNG được
+    // ghi theo bản đã đọc (giành / lỡ giờ / dời giờ). Gọi thẳng gui.batDau với bản đã đọc TRƯỚC khi sửa: tất định.
+    const N4 = '2030-04-01';
+    const cdT = { ...(await duLieu.docCaiDatKm(db)), bat: true, bo_gio_yen: false, gio_yen_tu: '21:00', gio_yen_den: '08:00', toi_da_ngay: 5 };
+    const banDoc = async (b, luc) => tin((await tao(b, luc)).tin.id);
+    const sua = (idS, b, luc) => duLieu.suaTin(db, idS, { loai: 'mon_moi', tieu_de: 'Món mới', noi_dung: 'Mời bạn thử', mo: 'menu', gui_cho: 'tat_ca', ...b }, { nguoi: 'ql' }, luc);
+    const f0 = await banDoc({ hen_luc: L('11:00', N4) }, L('10:00', N4));
+    const fs1 = await sua(f0.id, { gui_cho: `hang:${vang.id}`, hen_luc: L('11:00', N4) }, L('10:59', N4));
+    await gui.batDau(f0, cdT, L('11:00', N4), gioCo('11:00', N4));
+    const fa = await tin(f0.id), fn = await nhanTin(f0.id);
+    k('G17f tin đổi nhóm sau lúc nhịp đọc → nhịp KHÔNG giành theo bản cũ (vẫn hẹn, chưa ai trong danh sách nhận)', !fs1.loi && fa.trang_thai === 'hen' && fn.length === 0,
+      `${JSON.stringify(fs1.loi || '')} · ${fa.trang_thai} · nhận ${fn.length}`);
+    await gui.chayNhip(gioCo('11:01', N4));
+    const fn2 = await nhanTin(f0.id);
+    k('G17f′ nhịp sau gửi theo nhóm MỚI: chỉ khách hạng Vàng trong danh sách nhận', fn2.length === 1 && fn2[0].khach_id === H.id, fn2.map((x) => x.khach_id).join(','));
+    const g0 = await banDoc({ hen_luc: L('12:00', N4), het_han: L('12:30', N4) }, L('11:30', N4));
+    const gs1 = await sua(g0.id, { hen_luc: L('12:44', N4), het_han: L('14:00', N4) }, L('12:44', N4));
+    await gui.batDau(g0, cdT, L('12:45', N4), gioCo('12:45', N4));
+    const ga = await tin(g0.id);
+    k('G17g tin gia hạn sau lúc nhịp đọc → KHÔNG bị đánh "lỡ giờ — ưu đãi đã hết" theo hạn cũ', !gs1.loi && ga.trang_thai === 'hen' && ga.het_han === L('14:00', N4),
+      `${JSON.stringify(gs1.loi || '')} · ${ga.trang_thai} ${ga.ly_do || ''} · hạn ${ga.het_han}`);
+    const h0 = await banDoc({ hen_luc: L('20:50', N4) }, L('20:00', N4));
+    const hs1 = await sua(h0.id, { hen_luc: '2030-04-05T10:00' }, L('20:55', N4));
+    await gui.batDau(h0, cdT, L('21:10', N4), gioCo('21:10', N4));
+    const ha = await tin(h0.id);
+    k('G17h tin dời giờ sau lúc nhịp đọc → nhịp (giờ yên lặng) KHÔNG kéo giờ hẹn mới về 08:00 sáng mai', !hs1.loi && ha.trang_thai === 'hen' && ha.hen_luc === '2030-04-05T10:00:00',
+      `${JSON.stringify(hs1.loi || '')} · ${ha.trang_thai} · ${ha.hen_luc}`);
+    await xoaTin();
+  });
+
   // ═══ Sao lưu (Q10) ═══════════════════════════════════════════════════════
   muc('[Q10] sao lưu: bảng mới xuất được, KHÔNG khôi phục');
   await ca('G15', async () => {
