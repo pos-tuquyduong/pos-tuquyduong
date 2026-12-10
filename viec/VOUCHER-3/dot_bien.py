@@ -34,12 +34,15 @@ DOT_BIEN = [
   ('VS-V3-GIU-LUOT-LON-HON', [(V, 'Number(v.used_count) >= Number(v.usage_limit));', 'Number(v.used_count) > Number(v.usage_limit));', 1)], r'✗ V3-3'),
   # ── (5) voucher theo món không phụ thuộc thứ tự giỏ ──
   ('BV-V3-THU-TU', [(U, '[...v.dong].sort((a, b) => soPhu(a) - soPhu(b) || (phu(a) < phu(b) ? -1 : phu(a) > phu(b) ? 1 : 0))', 'v.dong', 1)], r'✗ V3-5a '),
+  ('VS-V3-HOA-THEO-VI-TRI', [(U, '|| (phu(a) < phu(b) ? -1 : phu(a) > phu(b) ? 1 : 0))', '|| a - b)', 1)], r'✗ V3-5f '),
   ('VS-V3-SAU-THEO-GUI', [(U, 'const sau = thuTu.slice(k + 1).filter((j) => vouchers[j].dong);', 'const sau = vouchers.map((x, j) => j).slice(i + 1).filter((j) => vouchers[j].dong);', 1)], r'✗ V3-5c '),
   # ── (6) voucher 0đ không bao giờ bị tiêu ──
   ('BV-V3-0D-TAO-DON', [(O, '    const loi0d = boVoucher0d(finalShippingFee);\n    if (loi0d) return res.status(400).json(loi0d);\n', '', 1)], r'✗ V3-6'),
   ('BV-V3-KHONG-GIAM-CA-DON', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => v.dong && !v.ship && !(uuDai.giam_voucher[j] > 0))', 1)], r'✗ V3-6b '),
   ('BV-V3-KHONG-GIAM-SHIP', [(O, 'dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))', 'dsVoucher.findIndex((v, j) => !v.ship && !(uuDai.giam_voucher[j] > 0))', 1)], r'✗ V3-6c '),
   ('BV-V3-CAU-0D', [(O, 'const hetMon = !!v.dong && !v.ship && !(coSo > 0);', 'const hetMon = true;', 1)], r'✗ V3-6a '),
+  ('BV-V3-HET-MON-CON', [(U, 'co_so[i] = v.dong ? v.dong.reduce((s, d) => s + conDong[d], 0) : con;', 'co_so[i] = v.dong ? Math.min(con, v.dong.reduce((s, d) => s + conDong[d], 0)) : con;', 1)], r'✗ V3-6h '),
+  ('VS-V3-0D-TRUOC-AHA', [(O, '      const loiAha = boVoucher0d(finalShippingFee - giamAha);', '      const loiAha = null;', 1)], r'✗ V3-6e mã Ahamove'),
   ('VS-V3-CHOT-PHIEN-CUNG', [(O, '        else if (!phien || phien.chiTinh) return l;\n', '        else return l;\n', 1)], r'✗ V3-6g '),
   # ── mờ + lý do: máy chủ (tinh-thu / App / màn khách) ──
   ('BV-V3-XET-TINH-THU', [(O, 'voucher_loi: kv.loi, vouchers_xet: vouchersXet,', 'voucher_loi: kv.loi,', 1)], r'✗ V3-X1 '),
@@ -49,7 +52,10 @@ DOT_BIEN = [
   ('BV-V3-MAN-KHACH-CHAN', [(MK, 'else if (mo) return loi(409, mo.code, mo.ly_do);', 'else if (false) return null;', 1)], r'✗ V3-X4 màn khách: lật'),
   ('BV-V3-MAN-KHACH-LY-DO', [(MK, '...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ', '', 1)], r'✗ V3-X4 màn khách: ly_do'),
   # ── mờ + lý do: màn Bán hàng ──
-  ('BV-V3-CHIP-MO', [(CV, 'disabled={!dangChon && (mo || chon.length >= toiDa)}', 'disabled={!dangChon && chon.length >= toiDa}', 1)], r'✗ V3-X5 chip voucher'),
+  ('BV-V3-CHIP-MO', [(CV, 'disabled={!dangChon && (mo || (toiDa > 0 && chon.length >= toiDa))}', 'disabled={!dangChon && toiDa > 0 && chon.length >= toiDa}', 1)], r'✗ V3-X5 chip voucher'),
+  # ── vòng soát 1: tải Cài đặt hỏng (N chưa biết = 0) → quầy KHÔNG chặn ──
+  ('BV-V3-N-CHUA-BIET-CHIP', [(CV, '(toiDa > 0 && chon.length >= toiDa)', 'chon.length >= toiDa', 1)], r'✗ V3-X6 tải Cài đặt hỏng'),
+  ('BV-V3-N-CHUA-BIET-LAT', [(BM, 'toiDaVoucher > 0 && c.length >= toiDaVoucher ? c', 'c.length >= toiDaVoucher ? c', 1)], r'✗ V3-X6 bấm chip'),
   ('VS-V3-CHIP-MO-VAN-CHON', [(BM, '    if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;', '    if (false) return;', 1)], r'✗ V3-X5 ngay sau bấm chip mờ'),
   # ── NEO LẠI 10 đột biến của viec/VOUCHER-2/dot_bien.py mà VOUCHER-3 làm lạc (chuỗi neo đã đổi; viec/VOUCHER-2 ngoài Phạm vi) — cùng phép, cùng ca bắt ──
   ('VS-V3-N-NOI', [(O, 'dem.so >= dem.toiDa ?', 'dem.so > dem.toiDa ?', 1)], r'✗ C2 '),
