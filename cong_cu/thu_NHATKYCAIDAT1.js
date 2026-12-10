@@ -92,7 +92,9 @@ const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 
 // hàm phụ đứng thay thân route (câu route chỉ có tên hàm) → thân hàm phải gọi nk.ghi
 const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', /const luuMenhGia = async[\s\S]{0,900}?nk\.ghi\(req, nkMenhGia\(/],
   luuMon: ['kho/duong.js', /const luuMon = \(taoMoi\) =>[\s\S]{0,600}?nk\.ghi\(req, mon\.nkMon\(/] };
-const DAU_NK = /\bnk\.(ghi|boc|chupKhoa|chupDong)\(|\bNK_[A-Z_]+\b|\bnk[A-Z]\w*\(|\bghiNk\(|\bnkBang\(/;
+// Dấu = LỜI GỌI ghi nhật ký (không tính chỗ chỉ ĐỊNH NGHĨA bộ chụp — K3: định nghĩa còn mà lời gọi mất vẫn phải đỏ): nk.ghi( · nk.boc( · ghiNk(
+// · bộ chụp truyền làm đối số cuối cho ghiKho / ghiVaTra (`}, { cua: '…` · `, NK_…))` · `() => nkBang(null)))`).
+const DAU_NK = /\bnk\.(ghi|boc)\(|\bghiNk\(|\}, \{ cua: '|, NK_[A-Z_]+\)\);|, \(\) => nkBang\(null\)\)\);/;
 // chú thích: khối /* */ chỉ khi đứng đầu dòng (chuỗi 'image/*' không mở chú thích), // chỉ sau khoảng trắng / đầu dòng (không cắt 'http://')
 const boChuThich = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
