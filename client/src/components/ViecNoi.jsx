@@ -38,7 +38,8 @@ export function useViec(nguoi) {
         ghiMay(kPhieu, JSON.stringify(t.phieu_ids || []));
         if (!choMoi.length && !phieuMoi.length) return;
         setMoi((n) => n + choMoi.length + phieuMoi.length);
-        if (choMoi.length && !t.im?.in_gift) await keuViec(t.am?.in_gift);
+        const loaiMoi = t.cho_loai?.[choMoi[0]] || 'in_gift';   // CAN-DUYET-2: kêu tiếng + im lặng của LOẠI yêu cầu mới (ví / hạng / huỷ gift → duyet_tien)
+        if (choMoi.length && !t.im?.[loaiMoi]) await keuViec(t.am?.[loaiMoi]);
         else if (phieuMoi.length && !t.im?.phieu_kho) await keuViec(t.am?.phieu_kho);
       } catch { /* im lặng: nhịp hỏi hỏng không được làm hỏng màn hình — lần sau thử lại */ }
     };
@@ -72,7 +73,7 @@ export function DaiViec({ viec }) {
       )}
       {viec.deBiet.map((d) => (
         <div key={d.id} className="dai-viec-biet">
-          <Info size={16} /> {d.nguoi_xu_ly} đã duyệt in lại gift card ••••{d.ma_cuoi}{d.lan_in ? ` (lần ${d.lan_in})` : ''} lúc {gio(d.xu_ly_luc)}
+          <Info size={16} /> {d.nguoi_xu_ly} đã duyệt {d.loai === 'in_gift' || !d.mo_ta ? `in lại gift card ••••${d.ma_cuoi}${d.lan_in ? ` (lần ${d.lan_in})` : ''}` : d.mo_ta} lúc {gio(d.xu_ly_luc)}
           <button type="button" aria-label="Ẩn" onClick={() => viec.anDeBiet(d.id)}><X size={14} /></button>
         </div>
       ))}

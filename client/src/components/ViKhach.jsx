@@ -2,6 +2,7 @@
  * ViKhach — khu "Ví" trong ô chi tiết một khách (GIAO-DIEN-1 C), thay màn Số dư cũ: số dư · Lịch sử ví · Điều chỉnh · Nạp tay (thử).
  * Quyền như cũ: xem số dư = view_customer_balance, Điều chỉnh = adjust_balance + PIN chủ quán (TIEN-KHOA-2, ô HoiPin); "Nạp tay (thử)" CHỈ chủ quán.
  * Máy chủ vẫn là bên kiểm quyền thật (POST /wallets/topup + /adjust). `onDoi` = tải lại danh sách khách sau khi ví đổi.
+ * CAN-DUYET-2: người không có quyền / không có PIN → "Gửi chủ quán duyệt" (Việc › Cần duyệt); quản lý khi "Chỉnh ví" cài "Quản lý hoặc chủ quán" → mật khẩu.
  */
 import { useState } from 'react';
 import { walletsApi, cauDaGhi } from '../utils/api';
@@ -10,6 +11,7 @@ import { hienNgayGio } from '../utils/ngayVN';
 import { X, Wallet, Scale, ScrollText } from 'lucide-react';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import HoiPin from './HoiPin';
+import { useCachLam, guiXin, lamBangMatKhau } from './xinDuyet';
 
 const tien = (n) => (n || 0).toLocaleString() + 'đ';
 const ngayGio = (d) => (d ? hienNgayGio(d, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-');
@@ -34,10 +36,12 @@ export default function ViKhach({ khach, onDoi }) {
   const [nhap, setNhap] = useState({ amount: '', text: '' });
   const [dang, setDang] = useState(false);
   const [gd, setGd] = useState({ dang: false, ds: [] });
-  const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán rồi mới gửi
+  const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán / mật khẩu đăng nhập (theo tuLam) rồi mới gửi
+  const cach = useCachLam('chinh_vi');   // CAN-DUYET-2: 'pin' | 'mat_khau' | 'xin' | null (chưa đọc được)
   const [daGhi, setDaGhi] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
 
   if (!hasPermission('view_customer_balance') || !khach?.phone) return null;
+  const tuLam = cach === 'mat_khau' ? 'mat_khau' : hasPermission('adjust_balance') ? 'pin' : null;   // làm thẳng bằng gì; null = chỉ xin được
   const ten = khach.name || khach.phone;
   const mo = (c) => { setCua(c); setNhap({ amount: '', text: '' }); setHoiPin(false); setDaGhi(''); };
 
@@ -57,9 +61,16 @@ export default function ViKhach({ khach, onDoi }) {
     const r = await walletsApi.adjust({ phone: khach.phone, amount: parseInt(nhap.amount), customer_name: khach.name, reason: nhap.text, pin });
     await xong(r, 'Đã điều chỉnh', r.adjusted, 'Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.');
   };
+  const duVi = () => ({ phone: khach.phone, amount: parseInt(nhap.amount), customer_name: khach.name, reason: nhap.text });
+  const chinhMatKhau = async (matKhau) => { await lamBangMatKhau('chinh_vi', duVi(), matKhau); setCua(null); onDoi?.(); };
+  const xinVi = async () => {
+    setDang(true);
+    try { await guiXin('chinh_vi', duVi()); setCua(null); } catch (err) { baoLoiTu('gửi chủ quán duyệt', err); } finally { setDang(false); }
+  };
   const gui = async (e, nap) => {
     e.preventDefault();
     setDaGhi('');
+    if (!nap && !tuLam) { await xinVi(); return; }
     if (!nap) { setHoiPin(true); return; }
     setDang(true);
     try {
@@ -88,8 +99,11 @@ export default function ViKhach({ khach, onDoi }) {
       </div>
       <div className="modal-footer">
         <button type="button" className="btn btn-outline" onClick={() => setCua(null)}>Hủy</button>
+        {!nap && tuLam && cach === 'xin' && (
+          <button type="button" className="btn btn-outline" disabled={dang} onClick={(e) => e.currentTarget.form.reportValidity() && xinVi()}>Gửi chủ quán duyệt</button>
+        )}
         <button type="submit" className={`btn ${nap ? 'btn-success' : 'btn-warning'}`} disabled={dang}>
-          {dang ? 'Đang xử lý...' : nap ? 'Xác nhận nạp tiền' : 'Xác nhận điều chỉnh'}
+          {dang ? 'Đang xử lý...' : nap ? 'Xác nhận nạp tiền' : tuLam ? 'Xác nhận điều chỉnh' : 'Gửi chủ quán duyệt'}
         </button>
       </div>
     </form>
@@ -101,15 +115,16 @@ export default function ViKhach({ khach, onDoi }) {
         <div style={{ fontWeight: 600 }}><Wallet className="ic" size="1em" /> Ví: <span style={{ color: khach.balance > 0 ? 'var(--luc)' : 'var(--phu)' }}>{tien(khach.balance)}</span></div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button className="btn btn-outline" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={moLichSu}>Lịch sử ví</button>
-          {hasPermission('adjust_balance') && <button className="btn btn-warning" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => mo('chinh')}>Điều chỉnh</button>}
+          {(hasPermission('adjust_balance') || cach === 'xin' || cach === 'mat_khau') && <button className="btn btn-warning" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => mo('chinh')}>Điều chỉnh</button>}
           {user?.role === 'owner' && <button className="btn btn-primary" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => mo('nap')}>Nạp tay (thử)</button>}
         </div>
       </div>
 
       {cua === 'nap' && <KhungModal tieuDe={<><Wallet className="ic" size="1em" /> Nạp tay (thử)</>} dong={() => setCua(null)}>{bieuMau(true)}</KhungModal>}
       {cua === 'chinh' && <KhungModal tieuDe={<><Scale className="ic" size="1em" /> Điều chỉnh số dư</>} dong={() => setCua(null)}>{bieuMau(false)}</KhungModal>}
-      <HoiPin mo={hoiPin && cua === 'chinh'} tieuDe="Điều chỉnh số dư — gõ PIN chủ quán" ten="điều chỉnh số dư" chay={chinhCoPin}
-        loiKhac={(err) => baoLoiTu('điều chỉnh số dư', err)} dong={() => setHoiPin(false)} />
+      <HoiPin mo={hoiPin && cua === 'chinh'} matKhau={tuLam === 'mat_khau'} ten="điều chỉnh số dư"
+        tieuDe={tuLam === 'mat_khau' ? 'Điều chỉnh số dư — gõ mật khẩu đăng nhập của bạn' : 'Điều chỉnh số dư — gõ PIN chủ quán'}
+        chay={tuLam === 'mat_khau' ? chinhMatKhau : chinhCoPin} loiKhac={(err) => baoLoiTu('điều chỉnh số dư', err)} dong={() => setHoiPin(false)} />
       {cua === 'lichsu' && (
         <KhungModal tieuDe={<><ScrollText className="ic" size="1em" /> Lịch sử ví - {ten}</>} dong={() => setCua(null)} rong>
           <div className="modal-body">
