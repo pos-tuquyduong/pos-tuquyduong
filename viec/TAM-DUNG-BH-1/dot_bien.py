@@ -52,6 +52,11 @@ DOT_BIEN = [
   ('BV-TDBH1-GO-XOA', [(TTI, " ganTomTat(null); };   // gỡ Layout", " };   // gỡ Layout", 1)], r'✗ A10', Q),
   ('BV-TDBH1-KHOA-TD', [(N, "<button className=\"bh-nut-td\" disabled={ban} onClick", "<button className=\"bh-nut-td\" onClick", 1)], r'✗ A8c', Q),
   ('VS-TDBH1-DOC-LAI-NEM', [(N, ".then(ganTomTat, () => {});", ".then(ganTomTat);", 1)], r'✗ A6e', Q),
+  # ── vòng sửa 4 (soát vòng 3): thanh cũng thôi nghe, lần hỏi đang bay lúc gỡ, dạng gọn ở máy tính bảng ≤ 1024 px ──
+  ('BV-TDBH1-THANH-THOI-NGHE', [(TTI, "  useEffect(() => ngheTomTat(setTt), []);", "  useEffect(() => { ngheTomTat(setTt); }, []);", 1)], r'✗ A11', Q),   # = S1
+  ('VS-TDBH1-GAN-SAU-GO', [(TTI, "        if (tat) return;\n        datMang('loi_hoi', false);\n        ganTomTat(r);\n",
+    "        ganTomTat(r);\n        if (tat) return;\n        datMang('loi_hoi', false);\n", 1)], r'✗ A12', Q),   # = S3
+  ('VS-TDBH1-BANG-MOC', [(CSS, "@media (max-width: 1024px) {", "@media (max-width: 768px) {", 1)], r'✗ C6 (769|820)', Q),
   # ── chấm số đơn chờ trên In tiếp — chỉ điện thoại (Q2) ──
   ('VS-TDBH1-CHAM-1', [(N, "{n > 0 && <i className", "{n > 1 && <i className", 1)], r'✗ A4g', Q),   # soát vòng 2: ngưỡng ngay trên 0
   ('BV-TDBH1-CHAM', [(N, "{n > 0 && <i className=\"bh-nut-bd-so bh-so-td\">{n}</i>}", "", 1)], r'✗ A4d', Q),
