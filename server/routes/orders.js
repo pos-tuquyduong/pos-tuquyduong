@@ -906,7 +906,8 @@ async function taoDonGoc(req, res, phien = null) {
     let uuDai = uuDaiVoiPhi(finalShippingFee);
     // VOUCHER-3 (6) (chủ quán 10.12): voucher giảm 0đ KHÔNG BAO GIỜ bị tiêu — theo món mà các món đã được giảm hết (Q24: VOUCHER_HET_MON) hoặc 0đ vì
     // % làm tròn / đơn hay phí giao đã giảm hết (VOUCHER_KHONG_GIAM). Ô mã cũ MỀM mọi đường, tinh-thu MỀM; chốt phiên (khách có thể đã trả) bỏ voucher
-    // ra, đơn vẫn ghi, voucher còn nguyên; POST / tạo phiên → 400. Bỏ một voucher thì tính lại (phần chia theo món tính theo các voucher sau nó).
+    // ra, đơn vẫn ghi, voucher còn nguyên; POST / tạo phiên → 400. Bỏ một voucher thì tính lại: phần chia theo món của voucher TRƯỚC nó có thể đổi (thứ tự
+    // trừ dòng xét các voucher theo món đứng sau) nên tổng giảm có thể đổi — ở chốt phiên khi đó phép đối chiếu tiền trả 400 (xem trang_thai VOUCHER-3, Câu hỏi).
     const boVoucher0d = (phi) => {
       for (let i; (i = dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))) >= 0;) {
         const v = dsVoucher[i];
@@ -1597,7 +1598,8 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
     tran: Number(v.max_discount) || 0, ship, dong } };
 }
 
-/** VOUCHER-3 (6): lời cho voucher giảm 0đ. coSo = phần nó được tính trên (tinhUuDai.co_so) — theo món mà món đã giảm hết giữ câu Q24 cũ. */
+/** VOUCHER-3 (6): lời cho voucher giảm 0đ. coSo = tinhUuDai.co_so — theo món mà CÁC MÓN của nó đã giảm hết giữ câu Q24 cũ; món còn tiền mà phần đơn đã
+ *  giảm hết, hay % làm tròn ra 0 → "Không giảm được". */
 function loiVoucher0d(v, coSo) {
   const hetMon = !!v.dong && !v.ship && !(coSo > 0);
   const ly_do = hetMon ? "Không còn món để giảm" : "Không giảm được trên đơn này (0đ)";
