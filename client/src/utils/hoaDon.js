@@ -6,6 +6,8 @@
  * Chữ: mỗi chữ một khoá `invoice_chu_<khoá>`, ẩn = `invoice_an_<khoá>`; thiếu khoá → chữ cũ (store_*, invoice_thank_you…) → mặc định ở đây.
  */
 
+import { diaChiHien } from './diaChi.js';   // SO-DIA-CHI-1 (đuôi .js: bài thử nạp thẳng file bằng import của Node)
+
 export const GIOI_HAN_CHU = 42;   // giấy 58 mm
 export const GIOI_HAN_TEM = 40;   // khớp TEM_TOI_DA_KY_TU của inPhieu.js
 export const SO_TO_MAC_DINH = 2;
@@ -256,7 +258,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
       nhan_khach: hien('nhan_khach') ? d('nhan_khach') : '', nhan_nv: hien('nhan_nv') ? d('nhan_nv') : '',
       qr: duongQr(settings?.[KHOA_DIA_CHI_KH], maDung), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
       gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: khach.la_khach_le === false ? khach.ten : (khach.ten || 'Khách lẻ'),
-      giao: hd?.giao?.dia_chi ? `GIAO HÀNG: ${hd.giao.dia_chi}` : '',   // GIAO-1: đơn giao Ahamove
+      giao: hd?.giao?.dia_chi ? `GIAO HÀNG: ${diaChiHien(hd.giao.dia_chi)}` : '',   // GIAO-1: đơn giao Ahamove — SO-DIA-CHI-1: không in mã vị trí
+      giao_ve: hd?.giao?.giao_ve ? `Giao về: ${hd.giao.giao_ve}` : '',   // SO-DIA-CHI-1: tên địa chỉ chụp lúc tạo đơn
+      giao_gc: hd?.giao?.ghi_chu ? `Ghi chú cho shipper: ${hd.giao.ghi_chu}` : '',
     },
     // TOPPING-1: dòng topping (topping_cua) in "+ <tên> x<phần>" ngay dưới ly, không "sl x" — giá theo cùng cách giá hạng của món.
     mon: (hd?.mon || []).map((x) => ({
