@@ -1,0 +1,22 @@
+/**
+ * THONG-BAO-KM-1 — MỌI con số luật của mục thông báo ở MỘT chỗ (luật cấu trúc 6). File khác của server/thong_bao/ không viết số cứng của các luật này
+ * (bài thử T4 canh). Trần tin / giờ yên lặng chủ quán chỉnh ở Cài đặt (khoá CAI_DAT); thiếu khoá hoặc giá trị lạ → mặc định ở đây.
+ */
+module.exports = {
+  // Chữ tin (tư liệu App KH 08.12e, chủ quán duyệt 19:02 — thay 50 / 150 của phiếu B3): đếm ký tự nhìn thấy, máy chủ kiểm lại.
+  GIOI_HAN: { tieu_de: 40, noi_dung: 120 },
+  // Khoá pos_settings → giá trị mặc định (chủ quán 10.12 câu 2). Chỉ chủ quán sửa (settings.js); trong khoảng TOI_DA_NGAY.
+  CAI_DAT: { tbkm_toi_da_ngay: '2', tbkm_gio_yen_tu: '21:00', tbkm_gio_yen_den: '08:00', tbkm_bo_gio_yen: '0' },
+  TOI_DA_NGAY: { min: 1, max: 5 },
+  // Mốc công tắc "Gửi thông báo cho khách" chuyển tắt → bật (Q9): máy chủ ghi ở settings.js, thân yêu cầu KHÔNG ghi được.
+  KHOA_BAT_LAI: 'tbkm_bat_lai_luc',
+  GIU_HOP_NGAY: 30,          // hộp tin + dòng tb_km_nhan giữ 30 ngày
+  HOP_TOI_DA: 50,            // phần tử tối đa / lần đọc hộp tin
+  NHIP_MS: 60000,            // nhịp kiểm tin hẹn (setInterval) — Render free ngủ thì nhịp dừng, thức dậy gửi bù
+  NHIP_CU_GIAY: 120,         // tin đang gửi mà nhịp_luc cũ hơn → làn đó đã chết (máy chủ khởi động lại) → giành lại, gửi nốt
+  HEN_QUA_KHU_GIAY: 60,      // hẹn giờ sớm hơn bây giờ quá chừng này → 400
+  LAU_CHUA_GHE: { min: 1, max: 365, mac_dinh: 30 },
+  MA_MO_TOI_DA: 64,          // ký tự của <mã> trong mo
+  NEN_TANG: ['ios', 'android', 'web'],
+  TU_CHAM: ['day', 'hop'],   // chạm từ màn khoá (đẩy) / từ hộp tin
+};
