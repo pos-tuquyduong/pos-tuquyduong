@@ -69,7 +69,8 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
 
 /**
  * Phần voucher của tinhUuDai (thứ tự: tiền → % → ship). con = tiền món thường còn lại sau Flash / hạng / mã; giaDong(i) = tiền dòng i sau Flash / hạng.
- * co_so[i] = phần voucher i được tính trên lúc tới lượt nó (0 → không còn gì để giảm; người gọi báo VOUCHER_HET_MON / VOUCHER_KHONG_GIAM — VOUCHER-3).
+ * co_so[i] lúc tới lượt voucher i (VOUCHER-3, để người gọi chọn câu cho voucher 0đ): theo món = tiền CÁC MÓN của nó còn lại (0 → VOUCHER_HET_MON); cả đơn = phần
+ * đơn còn lại; ship = phí còn lại. Số giảm tính trên min(phần đơn còn, co_so).
  */
 function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   const giam_voucher = vouchers.map(() => 0);
@@ -77,16 +78,16 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   // Q24 (chủ quán 14.11): conDong[i] = tiền dòng i CÒN LẠI sau các voucher theo món đã áp — voucher theo món sau chỉ giảm trên phần này.
   // Voucher cả đơn chỉ trừ `con`, không đụng conDong (giữ như trước Q24).
   const conDong = dong.map((d, i) => (d.khong_giam ? 0 : giaDong(i)));
-  const coSo = (v) => (v.dong ? Math.min(con, v.dong.reduce((s, i) => s + conDong[i], 0)) : con);
   // VOUCHER-3 (5): thứ tự TÍNH (tiền rồi %, giữ thứ tự gửi trong mỗi loại); voucher theo món trừ TRƯỚC ở dòng ít voucher theo món SAU nó phủ nhất
   // (cùng số → theo danh sách voucher phủ) — kết quả không phụ thuộc thứ tự món trong giỏ.
   const thuTu = vouchers.map((v, i) => i).filter((i) => !vouchers[i].ship).sort((a, b) => (vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1));
   thuTu.forEach((i, k) => {
     const v = vouchers[i];
-    co_so[i] = coSo(v);
-    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(co_so[i] * v.gia_tri / 100);
+    co_so[i] = v.dong ? v.dong.reduce((s, d) => s + conDong[d], 0) : con;
+    const tren = Math.min(con, co_so[i]);
+    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(tren * v.gia_tri / 100);
     if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
-    g = Math.min(g, co_so[i]);
+    g = Math.min(g, tren);
     giam_voucher[i] = g;
     con -= g;
     if (!v.dong) return;
