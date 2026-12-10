@@ -335,8 +335,12 @@ async function main() {
     k('G3h hai khách nhận chữ GIỐNG HỆT nhau', tA.aps.alert.title === tB.tieu_de && tA.aps.alert.body === tB.noi_dung);
     const gt = await tin(t.tin.id);
     k('G6 tin xong: trang_thai xong, có bat_dau_luc / xong_luc', gt.trang_thai === 'xong' && gt.bat_dau_luc === L('10:00:30') && !!gt.xong_luc, JSON.stringify(gt));
-    const g = await db.query('SELECT nen_tang, ket_qua FROM tb_km_gui WHERE tin_id = ? ORDER BY id', [t.tin.id]);
-    k('G8j tb_km_gui: một dòng / máy được đẩy, nen_tang tách ios / android / iPhone cũ chưa báo = ios', g.length >= 2 && g.every((x) => x.ket_qua === 'ok') && g.some((x) => x.nen_tang === 'android') && g.some((x) => x.nen_tang === 'ios'), JSON.stringify(g));
+    const g = await db.query('SELECT g.nen_tang, g.ket_qua, n.khach_id FROM tb_km_gui g JOIN tb_km_nhan n ON n.id = g.nhan_id WHERE g.tin_id = ? ORDER BY g.id', [t.tin.id]);
+    const ntCua = (kh) => g.filter((x) => Number(x.khach_id) === kh.id).map((x) => x.nen_tang).join(',');
+    // A báo ios · B báo android · H (APNs, App chưa báo) → ios · O (Web Push, chưa báo) → web
+    k('G8j tb_km_gui: một dòng / máy được đẩy, nen_tang tách ios / android / iPhone cũ chưa báo = ios / trình duyệt chưa báo = web',
+      g.length >= 4 && g.every((x) => x.ket_qua === 'ok') && ntCua(A) === 'ios' && ntCua(B) === 'android' && ntCua(H) === 'ios' && ntCua(O) === 'web',
+      `A ${ntCua(A)} · B ${ntCua(B)} · H ${ntCua(H)} · O ${ntCua(O)}`);
     await xoaTin();
     const h0 = soNhan(mH);
     const th = await tao({ gui_cho: `hang:${vang.id}`, hen_luc: L('10:00') });
@@ -450,6 +454,16 @@ async function main() {
     const dh = await nhanTin(yh.tin.id);
     k('G6c‴ dừng vì giờ yên lặng mà sáng ra ưu đãi đã hết → dòng còn lại lo_gio, tin xong', dh.some((x) => x.trang_thai === 'lo_gio') && !dh.some((x) => x.trang_thai === 'cho')
       && (await tin(yh.tin.id)).trang_thai === 'xong', dh.map((x) => x.trang_thai).join(','));
+    await xoaTin();
+    // hai vòng gửi CÙNG một tin chạy song song (vòng cũ còn sống lúc nhịp giành lại — gửi chậm quá NHIP_CU_GIAY): mỗi dòng 'cho' chỉ một vòng giành được
+    const sx = await tao({ hen_luc: L('20:59') });
+    lan = 0;
+    await gui.chayNhip(() => (lan++ < 2 ? L('20:59:30') : L('21:00:10')));
+    const conCho = (await nhanTin(sx.tin.id)).filter((x) => x.trang_thai === 'cho').length;
+    await Promise.all([gui.guiTin(sx.tin.id, gioCo('08:05', '2030-01-11')), gui.guiTin(sx.tin.id, gioCo('08:05', '2030-01-11'))]);
+    const lap = await db.query('SELECT nhan_id, COUNT(*) AS n FROM tb_km_gui WHERE tin_id = ? GROUP BY nhan_id HAVING COUNT(*) > 1', [sx.tin.id]);
+    k('G6l hai vòng gửi cùng một tin song song → không khách nào bị đẩy hai lần; dòng cho còn lại đều gửi xong', conCho >= 2 && lap.length === 0
+      && !(await nhanTin(sx.tin.id)).some((x) => x.trang_thai === 'cho'), `còn cho ${conCho} · lặp ${JSON.stringify(lap)}`);
     await xoaTin();
     // làn đang chạy (nhịp mới) không bị giành; nhịp cũ 3 phút → giành và gửi nốt
     const r1 = await tao({ hen_luc: L('10:00') });
@@ -663,7 +677,13 @@ async function main() {
       `${moTa(r)} ${r.j.uu_dai} / ${soKhachMay} / ${dem.j.so_day}`);
     const soDon = Number((await db.queryOne("SELECT COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN pos_customers c ON c.id = m.khach_id WHERE c.phone NOT LIKE 'XOA-%' AND m.cho_phep = 1")).n);
     k('G13b "bật Đơn hàng" đếm khách', r.j.don_hang === soDon, `${r.j.don_hang} / ${soDon}`);
-    k('G13c tách nền tảng: android 1 (B), web ≥ 2 (O chưa báo + A máy 2), ios gồm A', r.j.android === 1 && r.j.web >= 2 && r.j.ios >= 1, JSON.stringify(r.j));
+    // số đếm độc lập (viết tay, không đọc luật của máy chủ): APNs chưa báo = iPhone, Web Push chưa báo = trình duyệt
+    const demNen = async (dk) => Number((await db.queryOne(`SELECT COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN pos_customers c ON c.id = m.khach_id
+      WHERE c.phone NOT LIKE 'XOA-%' AND (${dk})`)).n);
+    const ky = { ios: await demNen("m.nen_tang = 'ios' OR (m.nen_tang IS NULL AND m.loai = 'apns')"), android: await demNen("m.nen_tang = 'android'"),
+      web: await demNen("m.nen_tang = 'web' OR (m.nen_tang IS NULL AND m.loai = 'webpush')") };
+    k('G13c tách nền tảng BẰNG số đếm tay: android 1 (B), web gồm O chưa báo + A máy 2, ios gồm H / N chưa báo',
+      r.j.android === 1 && r.j.web === ky.web && r.j.ios === ky.ios && ky.ios >= 3 && ky.web >= 2, `${JSON.stringify(r.j)} · tay ${JSON.stringify(ky)}`);
     k('G13d tắt ưu đãi trong 30 ngày: thêm C (còn tắt) → +1; D (dòng cũ 2000) không tính', r.j.tat_uu_dai_30 === tat0 + 1, `${tat0} → ${r.j.tat_uu_dai_30}`);
   });
 
