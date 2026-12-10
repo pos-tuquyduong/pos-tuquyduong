@@ -79,6 +79,25 @@ máy chạy bản GỐC từng bài trên code mới trước khi ghi (§6.9).
 
 **Ngân sách:** bước 1 ước ~650 dòng máy chủ + ~700 dòng thử (phiếu ghi ~450 + ~600 cho cả việc — đã nêu ở bản 4, chủ quán duyệt chia bước).
 
+
+### Ghi chú khi làm bước 1 (10.12 — máy ghi, chỗ lệch với thiết kế trên)
+- **Q10 sao lưu: BỎ QUA trang, không chặn cả tệp.** Thiết kế trên ghi "vào `BANG_KHONG_KHOI_PHUC`" — làm vậy thì `tb_km_loai` (luôn có 6 dòng mẫu) chặn MỌI tệp
+  sao lưu toàn bộ (`npm test` bắt: thu_SAOLUU2 F1, thu_KHO1 J3/J5, thu_KHO2b H4 đỏ `KHOI_PHUC_TRANG_TIEN_BI_CHAN`). Sửa: danh sách riêng `BANG_TIN_KM` trong
+  `backup.js`, `lapKeHoachBoKhoa` đánh dấu trang đó `skipped` mã `TIN_KM_KHONG_KHOI_PHUC` (cùng khuôn trang Tài khoản nhân viên) — đúng lời chủ quán "khôi phục
+  không ghi đè". Ca G15b/G15c là ca HÀNH VI (xem trước + khôi phục thật), thay ca dò chữ cũ.
+- **Q9:** thân yêu cầu gửi `tbkm_bat_lai_luc` → **403 `KHOA_RIENG`** (thiết kế ghi 400 — 403 đúng nghĩa "không được sửa khoá này"); khoá `tbkm_*` của người
+  không phải chủ quán → 403 `CHI_CHU_QUAN`; giá trị sai → 400 `CAI_DAT_KHONG_HOP_LE`.
+- **Câu 2–3, đang gửi thì tới giờ yên lặng (G6c):** vòng gửi DỪNG, dòng còn lại vẫn `cho`; nhịp sau (nhip_luc cũ) giành lại và gửi nốt khi hết giờ yên lặng;
+  nếu lúc đó `het_han` đã qua → dòng còn lại `lo_gio`, tin `xong` (G6c‴).
+- **Giới hạn chữ 40 / 120** (phiếu B3 ghi 50 / 150): theo tư liệu App KH 08.12e mà chủ quán duyệt 19:02 (thứ tự ưu tiên ở đầu bản 4) — bản 4 đã ghi, chủ
+  quán duyệt kế hoạch 10.12. Số nằm MỘT chỗ ở `hangSo.js`.
+- **Hợp đồng v48:** phần máy đọc có ba cửa mới; `thu_HOPDONG_KH.js` thêm ca v48 (đỏ trên hợp đồng v45) + gieo một tin đã gửi để gọi thật từng cửa.
+- **Bài cũ phải sửa thực tế:** `thu_QUYENRA1.js` (danh sách chốt 27 ô), `thu_HOPDONG_KH.js`, `thu_NDAPI1.js` (index.js thêm 30 dòng so với mốc ND-API-1 —
+  2 dòng của việc này). `thu_SAOLUU*.js` KHÔNG phải sửa (xanh sau khi đổi sang bỏ qua trang). `thu_DONGY1.js` không sửa — chú thích của việc này thôi nhắc
+  tên bảng sổ đồng ý chính sách.
+- **Đột biến:** tên thật ở `viec/THONG-BAO-KM-1/dot_bien.py` (đổi tên so với danh sách trên cho khớp chỗ vá: BV-UU-DAI-HET → BV-LO-GIO-BAT-DAU / BV-LO-GIO-VONG,
+  BV-CHUNG-NHOM → BV-CHUNG-TAT-CA, BV-SO-DONG-Y → BV-SO-DOI, BV-SO-GO → BV-SO-GO-MAY, BV-BAT-LAI-THAN → BV-KHOA-RIENG). Bảng "chỗ vá → đột biến" ở `trang_thai.md`.
+
 ---
 
 # Bản 4 (giữ để tra cứu — bản 5 ở trên thắng chỗ lệch)

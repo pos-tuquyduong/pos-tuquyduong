@@ -45,6 +45,19 @@
 - Ghép main: KHÔNG làm được — `git fetch origin main` bị người gác chặn `[GIT-KEO]`, luật `GIT-LENH` ghi "gộp là việc của chủ quán". Xem Câu hỏi C1.
 - Kế hoạch bản 5 (đầu `ke_hoach.md`): gộp trả lời chủ quán 16:10 + bổ sung 16:26 + B8–B12. Làm tiếp bước 1 (máy chủ + hợp đồng), không chờ duyệt lại.
 
+- Bước 1 (máy chủ + hợp đồng) — làm 10.12:
+  - Bài thử mới `cong_cu/thu_THONGBAOKM1.js` viết TRƯỚC, đỏ trên gốc (3 đạt · 33 hỏng — `bang_chung_do.txt`), xanh trên code đã vá 130 đạt · 0 hỏng.
+  - Code: bước `076_thong_bao_km.js`; mục `server/thong_bao/` (9 tệp); sửa `utils/thongBao.js`, `routes/kh/thietBi.js`, `routes/kh/index.js`, `index.js`,
+    `danhSachQuyen.js`, `settings.js`, `backup.js`; hợp đồng v48 (số tạm).
+  - `npm test` lần đầu đỏ 9 bài — 3 bài do kho nông (đã `git fetch --unshallow`), còn lại lỗi THẬT của mình: (1) đưa 6 bảng vào danh sách chặn khôi phục →
+    `tb_km_loai` luôn có dòng mẫu nên MỌI tệp sao lưu bị chặn (SAOLUU2, KHO1, KHO2b) → đổi sang bỏ qua trang; (2) chép chèn dòng làm dời chú thích
+    VIEC-DUYET-1 trong `index.js` (NDAPI1) — rà toàn diff, chỉ chỗ đó; (3) chú thích nhắc tên bảng sổ đồng ý chính sách (DONGY1 T1b); (4) chú thích tên danh sách
+    trang tiền đứng trước chỗ khai báo (P17 C1b); (5) chú thích "21:00–08:00" giống số dòng cứng (E15). Danh sách trắng QUYENRA1 + số dòng NDAPI1 sửa theo
+    LUAT §6.7. Sau sửa: `npm test` PASS 211 · FAIL 0 · CẢNH BÁO 2 (cũ: packages.js GET-ghi; số dòng cứng 6 → về 5 sau khi sửa chú thích).
+  - Bài cũ sửa: `thu_HOPDONG_KH.js` (bản mới xanh trên gốc → thêm ca v48 đỏ trên gốc, §6.9), `thu_QUYENRA1.js`, `thu_NDAPI1.js` — đều đỏ trên gốc, xanh trên mới.
+- Người gác: `B-BIMAT-CHU` (chạy bài có chữ khoá trước khi commit) · `B-PHANTICH` (lệnh chạy script phải đứng riêng) · `GIT-ADD` (thư mục) · `B-DICHCHU` (đích
+  ghi là biến) · `GIT-LENH` (worktree) · `SED-I` — đều làm lại đúng hướng dẫn.
+
 ## Câu hỏi
 - **C1 (10.12) — nhờ chat ghép main vào nhánh.** Máy không được ghép (người gác `GIT-LENH` / `GIT-KEO`). Việc cần: ghép main 194b4f39
   (XOA-TB-1 v46 + QUAN-TT-2 v47) vào `viec/THONG-BAO-KM-1` rồi push. Máy push sau MỖI commit nên chat ghép lên trên HEAD đã push; máy kéo về bằng
@@ -57,3 +70,13 @@
   thông báo trong `tb_thiet_bi` KHÔNG bị gỡ (grep `tb_thiet_bi` chỉ ra 047_thong_bao.js, thongBao.js, backup.js, thietBi.js). Việc này tự chặn ở câu chọn
   người nhận (bỏ khách `XOA-`), nhưng nên gỡ máy ngay lúc xoá ở một việc sau.
 - `server/routes/backup.js` (ngoài Phạm vi): bảng mới của việc này nằm ở bước nâng cấp, không ở `database.js` → phép E8 không đòi; xem câu hỏi Q7.
+- (10.12, bước 1) `viec/THONG-BAO-1/dot_bien.py`: sau khi gom đường gửi vào `guiMay` (B1 "một quy tắc — một hàm"), vài neo cũ không còn khớp (vd VS-LOG-MAY
+  `loi.push(\`${may.loai}:${kq.loi || kq.ma}\`)` → nay `${kq.ma}`). Bài `thu_THONGBAO1.js` vẫn 138 đạt · 0 hỏng; bộ đột biến của việc cũ không thuộc việc này —
+  `kiem_neo.py` (HOC-2b) chưa quét bộ THONG-BAO-1.
+- (10.12) Khôi phục sao lưu ghi đè cả trang Cài đặt (`pos_settings`) — tệp cũ có thể đặt lại `tbkm_*` / `tb_bat` / `tbkm_bat_lai_luc` mà không qua cổng "chỉ chủ
+  quán" của `PUT /settings`. Chỉ chủ quán khôi phục được (`/restore` owner-only) nên không lộ quyền; mốc bật lại cũ có thể làm máy chưa báo lại vẫn được đẩy.
+- (10.12) Trần tin / ngày: hai tin KHÁC nhau được lập danh sách cùng lúc (hai nhịp chồng nhau — "Gửi ngay" gọi nhịp đúng lúc nhịp phút đang chạy, hoặc
+  nhịp trước gửi lâu hơn 1 phút) có thể đẩy quá trần MỘT tin cho một khách — `da_day` đếm lúc lập danh sách. Trong MỘT nhịp các tin chạy tuần tự
+  (`gui.js` chayNhip). Không đụng tiền; nếu cần chặn hẳn: xếp các nhịp nối đuôi nhau trong `gui.js`.
+- (10.12) `/api/kh/hang`, `/gio-vang`, `/gio-hoat-dong` không token mà không qua `giuLuotMenu` (khác `/menu`, `/chuong-trinh`, `/thong-bao/chung`). Ngoài việc này.
+
