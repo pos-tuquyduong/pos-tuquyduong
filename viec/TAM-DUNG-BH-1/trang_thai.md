@@ -502,3 +502,10 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
 - BỎ: lệnh bị người gác chặn — B-CD-VITRI (`cat …; cd …`), B-PHANTICH (`python3 … && sed … && git diff`), B-CHUONGTRINH (Monitor `while` / `until`,
   `pgrep`, vòng `for`), B-BIMAT-CHU (`ps -eo args`). Luật người gác và lời dặn trong skill đã có; lỗi là của mình, khoá đang chạy đúng.
 - BỎ: VS-TDBH1-O-BAM HỎNG vì neo đúng dòng CSS vừa sửa (thêm `position: relative`) — một lần, dot_bien.py báo HỎNG rõ, neo lại là xong.
+
+## Cổng (bước 11.4 — `node tu_chay/cong.js chay . bbd7d6fb^ HEAD viec/TAM-DUNG-BH-1`, cây sạch ở f6566b41)
+✓ CỔNG CHẠY ĐẠT
+- Kèm một CẢNH BÁO (không phải ✗): `A16: cong_cu/thu_TAMDUNGBH1.js chạy trên gốc in 6 ca ≠ 37 ca ở head — bài dừng sớm trên gốc thì bỏ qua`.
+  Đúng trường hợp bỏ qua: trên gốc b2fb2e33 bài dừng ở A0 (chưa có NutTamDungApp.jsx để gói) nên chỉ in 1 đạt · 5 hỏng (bang_chung_do.txt).
+
+HEAD ĐÃ KIỂM: f6566b41
