@@ -1,5 +1,5 @@
 /**
- * Bước 076 (THONG-BAO-POS-1): máy NHÂN VIÊN nhận tin báo (Web Push) + nhật ký sự kiện đã báo. Chỉ THÊM; chạy lại không đổi gì.
+ * Bước 077 (THONG-BAO-POS-1; đánh lại từ 076 lúc gộp — 076 là GIAO-VIEC-1): máy NHÂN VIÊN nhận tin báo (Web Push) + nhật ký sự kiện đã báo. Chỉ THÊM; chạy lại không đổi gì.
  * Tách hẳn máy KHÁCH (tb_thiet_bi, bước 047) — không khoá ngoại, chỉ user_id số của pos_users.
  * - nv_tb_may: một máy trình duyệt (endpoint Web Push + khoá p256dh / auth). dia_chi UNIQUE = gộp trùng + chuyển chủ khi người khác đăng nhập cùng máy.
  *   dia_chi / p256dh / auth là BÍ MẬT: không trả ra cửa nào, không vào sao lưu Excel. loai_tin = JSON mảng mã loại tin (server/thong_bao_nv/tinh.js LOAI_TIN).

@@ -25,7 +25,9 @@ const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại m
 const BAO_XONG_SO_LAN = 3;
 const BAO_XONG_CHO_MS = 2000;
 const DOC_ARP_MS = 60000;              // máy in đang trả lời: đọc ARP (học MAC / phát hiện máy khác ở IP đó) không dày hơn
-const HO_TRO = ['hoc_kho'];            // TRAM-GON-1: loại lệnh mới trạm này hiểu — báo mỗi lượt hỏi việc; POS chỉ giao lệnh học khổ khi thấy chữ này
+// TRAM-GON-1: loại lệnh mới trạm này hiểu — báo mỗi lượt hỏi việc; POS chỉ giao lệnh học khổ khi thấy chữ này.
+// TRAM-HOC-2: 'hoc_kho_cach' = hiểu du_lieu.cach của lệnh học khổ (may_in.js CACH_HOC_KHO) — POS chỉ gửi cách cho trạm báo chữ này.
+const HO_TRO = ['hoc_kho', 'hoc_kho_cach'];
 
 const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
 const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);
@@ -117,7 +119,7 @@ async function inLenh(lenh) {
   const ip = cauHinh.ip?.[lenh.may];
   try {
     if (lenh.loai === 'hoc_kho') {   // TRAM-GON-1: lệnh TSPL học khe cho máy tem — không vẽ, không mở trình duyệt
-      if (!ip || (await M.noi(ip, M.tsplHocKho(lenh.du_lieu.kho), 0, CONG_MAY)) === null) return { ok: false, ma_loi: 'mat_ket_noi' };
+      if (!ip || (await M.noi(ip, M.tsplHocKho(lenh.du_lieu.kho, lenh.du_lieu.cach), 0, CONG_MAY)) === null) return { ok: false, ma_loi: 'mat_ket_noi' };
     } else {
       if (!trinhDuyet || !trinhDuyet.song()) trinhDuyet = await V.moTrinhDuyet(pos, thuMuc, TUY_EDGE);
       const dsAnh = await trinhDuyet.ve(lenh);

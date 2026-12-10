@@ -5,6 +5,7 @@
  * Không chạm DOM, mạng, đồng hồ. Phần vẽ nằm ở components/InvoicePreview.jsx (HoaDonTo). Bài thử: cong_cu/thu_HD1.js.
  * Chữ: mỗi chữ một khoá `invoice_chu_<khoá>`, ẩn = `invoice_an_<khoá>`; thiếu khoá → chữ cũ (store_*, invoice_thank_you…) → mặc định ở đây.
  */
+import { chuKhach, chuDien, TEN_KHACH_LE_LUU } from './chuKhach.js';   // CHU-KHACH-1: chữ khách đọc ngoài bộ invoice_chu_* (Cài đặt › Chữ gửi khách)
 
 export const GIOI_HAN_CHU = 42;   // giấy 58 mm
 export const GIOI_HAN_TEM = 40;   // khớp TEM_TOI_DA_KY_TU của inPhieu.js
@@ -183,7 +184,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const khach = hd?.khach || {};
   const lan = soLanInLai(hd);
   const mau = {
-    ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : 'quý khách',
+    ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : chuKhach(settings, 'quy_khach'),
     hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24, lan,
   };
   const hien = (k) => !an[k] && String(chu[k] ?? '').trim().length > 0;
@@ -196,16 +197,16 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
   if (tien.giam_flash > 0 && hien('giam_flash')) dongTien.push(dong('giam_flash', '−' + dinhDangTien(tien.giam_flash)));
   // VOUCHER-2 (chủ quán Q14 12.11): máy chủ giữ giam_ma GỒM voucher và phi_giao = phần khách trả (nghĩa cũ); tờ tách mỗi voucher thành dòng
-  // "Voucher <MÃ>" ngay dưới dòng giảm mã, phí giao in giá GỐC + dòng "Giảm phí giao". Đơn không voucher: y bố cục cũ. Nhãn cố định (như Mã GD).
+  // "Voucher <MÃ>" ngay dưới dòng giảm mã, phí giao in giá GỐC + dòng "Giảm phí giao". Đơn không voucher: y bố cục cũ. Nhãn: chu_khach_* (CHU-KHACH-1).
   const vc = (Array.isArray(tien.vouchers) ? tien.vouchers : []).filter((v) => v.so_tien > 0);
   const { goc: phiGoc, giamAha, giamShip } = phiGiaoCuaHoaDon(hd);
   const giamMa = (tien.giam_ma || 0) - vc.reduce((s, v) => s + v.so_tien, 0);
   if (giamMa > 0 && hien('giam_ma')) dongTien.push(dong('giam_ma', '−' + dinhDangTien(giamMa)));
-  if (hien('giam_ma')) vc.forEach((v) => dongTien.push({ khoa: 'voucher', ten: `Voucher ${v.ma}`, tien: '−' + dinhDangTien(v.so_tien), dam: false }));
+  if (hien('giam_ma')) vc.forEach((v) => dongTien.push({ khoa: 'voucher', ten: chuDien(settings, 'voucher', { ma: v.ma }), tien: '−' + dinhDangTien(v.so_tien), dam: false }));
   // GIAO-MA-1 (chủ quán 05.12): mã giảm phí Ahamove (chế độ "cho khách") — phí giao in giá GỐC, dòng "Mã Ahamove −X", rồi "Giảm phí giao" của voucher ship (tính sau mã).
   if (phiGoc > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien(phiGoc)));
-  if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: 'Mã Ahamove', tien: '−' + dinhDangTien(giamAha), dam: false });
-  if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: 'Giảm phí giao', tien: '−' + dinhDangTien(giamShip), dam: false });
+  if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: chuKhach(settings, 'ma_ahamove'), tien: '−' + dinhDangTien(giamAha), dam: false });
+  if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: chuKhach(settings, 'giam_ship'), tien: '−' + dinhDangTien(giamShip), dam: false });
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
 
   const tt = [];
@@ -215,8 +216,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     if (k && hien(k)) tt.push(dong(k, dinhDangTien(t.so_tien)));
   }
   if (hd?.khach_dua > 0 && hien('dua_tra')) tt.push(dong('dua_tra', `${dinhDangTien(hd.khach_dua)} / ${dinhDangTien(hd.tra_lai)}`));
-  // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn cố định — không thêm khoá chữ invoice_chu_* (khoá chữ seed ở database.js).
-  if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: 'Mã GD', tien: String(hd.don.ma_gd), dam: false });
+  // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn ở chu_khach_ma_gd (CHU-KHACH-1) — không thêm khoá invoice_chu_* (khoá chữ seed ở database.js).
+  if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: chuKhach(settings, 'ma_gd'), tien: String(hd.don.ma_gd), dam: false });
   if (tt.length) tt.unshift(dong('tieu_de_tt', ''));   // không dòng nào (đơn 0đ lấy hết từ gói) → không in tiêu đề trơ trọi
 
   const dg = [];
@@ -255,8 +256,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
       ten_quan: d('ten_quan'), dia_chi: hien('dia_chi') ? d('dia_chi') : '', chu_so_bill: d('so_bill'), so_bill: hd?.don?.so_bill ?? '',
       nhan_khach: hien('nhan_khach') ? d('nhan_khach') : '', nhan_nv: hien('nhan_nv') ? d('nhan_nv') : '',
       qr: duongQr(settings?.[KHOA_DIA_CHI_KH], maDung), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
-      gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: khach.la_khach_le === false ? khach.ten : (khach.ten || 'Khách lẻ'),
-      giao: hd?.giao?.dia_chi ? `GIAO HÀNG: ${hd.giao.dia_chi}` : '',   // GIAO-1: đơn giao Ahamove
+      gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: khach.la_khach_le === false ? khach.ten
+        : (khach.ten && khach.ten !== TEN_KHACH_LE_LUU ? khach.ten : chuKhach(settings, 'khach_le')),   // tên gõ tay giữ; đơn không tên → chữ cài đặt
+      giao: hd?.giao?.dia_chi ? chuDien(settings, 'giao_hang', { dia_chi: hd.giao.dia_chi }) : '',   // GIAO-1: đơn giao Ahamove
     },
     // TOPPING-1: dòng topping (topping_cua) in "+ <tên> x<phần>" ngay dưới ly, không "sl x" — giá theo cùng cách giá hạng của món.
     mon: (hd?.mon || []).map((x) => ({
@@ -281,7 +283,7 @@ export function danhSachTo(hd, settings, { inLai = false, soTo } = {}) {
 export function chuTem(settings, khoa, tenKhach) {
   const { chu, an } = docChu(settings);
   if (an[khoa]) return '';
-  return cat(dienChu(chu[khoa], { ten_khach: tenKhach || 'quý khách' }));
+  return cat(dienChu(chu[khoa], { ten_khach: tenKhach || chuKhach(settings, 'quy_khach') }));
 }
 
 // Hoá đơn mẫu cho nút Xem trước ở Cài đặt (số giả, đúng hình dạng GET /hoa-don/:id)

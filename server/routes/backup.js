@@ -197,7 +197,8 @@ const BACKUP_TABLES = [
 // pos_am_thanh (AM-THANH-1, phiếu 02.12 A5): tiếng báo ≤ 100 KB base64 — vượt ô Excel. Đã đọc backup.js: không có đường gửi tệp nhị phân, nên cùng khuôn ảnh món; mất thì tải lại.
 // pos_anh_the (ANH-THE-1, chủ quán duyệt 07.12 cách 1): ảnh gói nạp / gift / hạng / nhóm ≤ 200 KB base64 — vượt ô Excel, cùng lý do pos_anh_mon; mất thì tải lại.
 // pos_anh_the_them (ANH-APP-1, bước 074): CÙNG ảnh của pos_anh_the (ô cố định Bán hàng, quà) ≤ 200 KB base64 — vượt ô Excel; bảng tách chỉ vì CHECK 071 đóng loại.
-const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'];
+// kho_anh_viec (GIAO-VIEC-1, phiếu Đề xuất B chủ quán xem 08.12): ảnh khi xong việc ≤ 200 KB base64 — vượt ô Excel; giữ 30 ngày rồi dọn; mất ảnh không mất tiền.
+const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'];
 const TRANG_ND = 'Nội dung App (JSON)';
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
