@@ -79,6 +79,14 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
  * CAN-DUYET-2 — kiểm dữ liệu một yêu cầu loại mới bằng CHÍNH hàm kiểm của route cũ (wallets.kiemChinhVi · membership.kiemHang · giftCard.kiemLyDoHuy)
  * + trạng thái lúc này. `q` = database hoặc tx. → { doiTuong?, sdt, maCuoi?, lyDoMa, lyDo, duLieu } | { loi }.
  */
+/** Phần kiểm THÂN không đọc CSDL của đường làm thẳng — chạy TRƯỚC mật khẩu (khuôn /adjust: thân sai không tốn lượt gõ). → loi | null.
+ *  Phần theo trạng thái (số dư, thẻ, hạng) vẫn kiểm trong xinViec (sau lần tra mã lượt bấm). Kim Cương không làm thẳng được (khoá "chu"). */
+function kiemThan(loai, b) {
+  if (loai === 'chinh_vi') return V.kiemChinhVi(b).loi || null;
+  if (loai === 'huy_gift') return G.kiemLyDoHuy(b).loi || null;
+  return null;
+}
+
 async function kiemViec(q, loai, b, luc) {
   if (loai === 'chinh_vi') {
     const k = V.kiemChinhVi(b);
@@ -303,4 +311,4 @@ async function choThe(csdl, ids, luc) {
   return kq;
 }
 
-module.exports = { docCaiDat, luuCaiDat, xinIn, kiemViec, xinViec, kiemDuyet, duyet, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
+module.exports = { docCaiDat, luuCaiDat, xinIn, kiemThan, kiemViec, xinViec, kiemDuyet, duyet, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };

@@ -274,6 +274,10 @@ async function main() {
     const saiMk = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: 'sai-mat-khau' }, tkQl);
     k('C3 mật khẩu sai → 400 MAT_KHAU_SAI, không ghi gì', la(saiMk, 400, 'MAT_KHAU_SAI') && await soDu(K) === 30000
       && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [K]) === 0, moTa(saiMk));
+    // soát vòng 3: thân sai (không đọc CSDL) báo TRƯỚC mật khẩu như /adjust — gõ sai mật khẩu kèm thân sai không tốn lượt, không ghi
+    const thanSai = await xin('chinh_vi', { ...vi(K, 5000, 'ab'), mat_khau: 'sai-mat-khau' }, tkQl);
+    k('C3 cài ql: thân sai (lý do 2 ký tự) + mật khẩu sai → 400 CAN_LY_DO trước mật khẩu (không MAT_KHAU_SAI), không ghi', la(thanSai, 400, 'CAN_LY_DO')
+      && await soDu(K) === 30000 && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [K]) === 0, moTa(thanSai));
     const thieuMa = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: undefined }, tkQl);
     k('C3 làm thẳng KHÔNG mã lượt bấm → 400 KHOA_GUI_SAI, không ghi (đường mới bắt buộc mã)', la(thieuMa, 400, 'KHOA_GUI_SAI') && await soDu(K) === 30000
       && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [K]) === 0, moTa(thieuMa));
@@ -330,6 +334,13 @@ async function main() {
     // soát vòng 2: quyền kiểm TRƯỚC mật khẩu — người không làm thẳng được gõ sai mật khẩu vẫn nhận 403, không tốn lượt gõ
     const mkSai = await xin('chinh_vi', { ...vi(Kr, 3000), mat_khau: 'sai-mat-khau' }, tkQl);
     k('C3 cài "Chỉ chủ quán": quản lý gõ SAI mật khẩu → 403 KHONG_CO_QUYEN (không phải 400 MAT_KHAU_SAI)', la(mkSai, 403, 'KHONG_CO_QUYEN'), moTa(mkSai));
+    // soát vòng 3 (K3): chốt quyền THỨ HAI trong giao dịch (xinViec) — đỡ trường hợp cài đặt đổi giữa route và giao dịch; route đã chặn trước nên gọi thẳng hàm
+    const DLx = require(path.join(MAY_CHU, 'viec', 'duLieu.js'));
+    const kx = typeof DLx.xinViec === 'function'
+      ? await DLx.xinViec(db, { loai: 'chinh_vi', b: vi(Kr, 3000), nguoi: 'ql_cd2', vaiTro: 'manager', luc: getNow(), tuLam: true }) : null;
+    k('C3 (K4) xinViec gọi thẳng: quản lý làm thẳng khi đang "Chỉ chủ quán" → loi 403 KHONG_CO_QUYEN, không ghi (chốt trong giao dịch)',
+      kx?.loi?.[0] === 403 && kx.loi[1] === 'KHONG_CO_QUYEN' && await soDu(Kr) === 30000
+      && await so('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE khach_sdt = ?', [Kr]) === 0, JSON.stringify(kx));
     // soát vòng 2: lần đầu đã làm khi còn "ql", chủ quán vừa đổi về "Chỉ chủ quán" → bấm lại cùng mã vẫn là "đã làm", không 403
     const laiSauDoi = await xin('chinh_vi', { ...vi(K, 5000), mat_khau: MK_QL, ma_gui: MA_GUI }, tkQl);
     k('C3 gửi lại cùng ma_gui sau khi cài đặt đổi về "Chỉ chủ quán" → 200 trung, ví không đổi', la(laiSauDoi, 200) && laiSauDoi.j.trung === true

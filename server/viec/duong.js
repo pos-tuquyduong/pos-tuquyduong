@@ -70,6 +70,8 @@ router.post('/yeu-cau', async (req, res) => {
         if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {   // quyền trước mật khẩu: không tốn lượt gõ
           return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
         }
+        const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước mật khẩu — không tốn lượt gõ
+        if (saiThan) return traLoi(res, saiThan);
         const saiMk = await xacNhan(req);
         if (saiMk) return traLoi(res, saiMk);
         const kq = await motLan(theo, async (tx) => {   // dữ liệu + trạng thái kiểm TRONG giao dịch (xinViec); lỗi → rollback, không lưu mã
