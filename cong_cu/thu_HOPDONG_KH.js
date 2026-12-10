@@ -244,6 +244,16 @@ async function main() {
     ...(/^- v45 · [^\n]*DONG-Y-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45 ? [] : ['nhật ký / PHIEN_BAN v45'])];
   k('v45: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v45" (dong_y_bat_buoc, 403, hai cửa, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v45',
     thieuV45.length === 0, thieuV45.join(', '));
+  // DONG-Y-2 soát vòng 1: cổng CHUA_DONG_Y đứng TRƯỚC chỗ tìm đơn cũ theo khoa_gui → gửi lại khoá của đơn ĐÃ tạo vẫn 403 → "Luật 4xx" phải kể 403
+  // CHUA_DONG_Y trong ngoại lệ ("4xx = chưa tạo đơn" sai cho ca này), Ghi chú v45 trỏ Luật 4xx; dòng v39 dong_y_chinh_sach không còn "TUỲ CHỌN" trần.
+  const luat4xx = md.split('\n').find((l) => l.startsWith('- **Luật 4xx:**')) || '';
+  const dongDyV39 = cat(md, '### Ghi chú v39', '### Ghi chú v38').split('\n').find((l) => l.includes('nhận thêm `dong_y_chinh_sach`')) || '';
+  const thieuV45b = [
+    ...(/TRỪ[^.]*403 `CHUA_DONG_Y`/.test(luat4xx) ? [] : ['Luật 4xx thiếu 403 CHUA_DONG_Y']),
+    ...(ghiV45.includes('Luật 4xx') ? [] : ['Ghi chú v45 không trỏ Luật 4xx']),
+    ...(dongDyV39 && !dongDyV39.includes('(TUỲ CHỌN,') ? [] : ['v39 dong_y_chinh_sach còn "TUỲ CHỌN" trần'])];
+  k('v45: Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ (có thể đã có đơn); Ghi chú v45 trỏ Luật 4xx; v39 dong_y_chinh_sach hết "TUỲ CHỌN" trần',
+    thieuV45b.length === 0, thieuV45b.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
