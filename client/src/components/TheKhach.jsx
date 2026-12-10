@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api, soDiaChiApi, customersV2Api } from '../utils/api';
-import { BIEU_TUONG, XEM_BAN_DO, chuCuaSo, dongDiaChi } from '../utils/diaChi';
+import { BIEU_TUONG, SO_TOI_DA, XEM_BAN_DO, baoSoDoi, chuCuaSo, dongDiaChi } from '../utils/diaChi';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import './theKhach.css';
 
@@ -35,7 +35,10 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
   const khach = vao && { ...them, ...Object.fromEntries(Object.entries(vao).filter(([, v]) => v != null)) };
   useEffect(() => {
     setThem(null);
-    if (sdt && vao.balance == null) customersV2Api.get(sdt).then((c) => setThem(c || null)).catch(() => {});
+    if (sdt && vao.balance == null) {
+      customersV2Api.get(sdt).then((c) => setThem(c || null))
+        .catch((e) => { if (e?.status !== 404) setLoi(`Chưa tải được ví / điểm: ${lyDoLoi(e)}`); });   // 404 = SĐT chưa là khách → không báo
+    }
   }, [sdt]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ theo khách
   useEffect(() => {
     setSo(null); setTt(null); setLs(null); setSua(null); setLoi(''); setMo(DONG);
@@ -67,7 +70,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
     setLoi('');
     try {
       const r = sua.id ? await soDiaChiApi.sua(sdt, sua.id, than) : await soDiaChiApi.them(sdt, than);
-      setSo(r.data || []); setSua(null); baoXong('Đã lưu địa chỉ');
+      setSo(r.data || []); setSua(null); baoXong('Đã lưu địa chỉ'); baoSoDoi(sdt);
     } catch (e) { setLoi(lyDoLoi(e)); }
   };
 
@@ -83,12 +86,15 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
     <label className="the-o-nhap">{nhan}<input className="input" value={sua[k] || ''} onChange={(e) => setSua({ ...sua, [k]: e.target.value })} aria-label={nhan} placeholder={nhan} {...thuocTinh} /></label>
   );
   const xh = XUNG_HO[khach.xung_ho];
+  // màn không truyền hạng (📦 Đơn) → lấy membership của câu trả lời khách (docKhach); màn truyền null = không hiện (Bán hàng: hạng không dùng được)
+  const m = khach.membership;
+  const chipHang = hang !== undefined ? hang : m?.tier_name && m.status !== 'none' ? `${m.tier_name}${m.status === 'expired' ? ' · hết hạn' : ''}` : null;
 
   return (
     <div className="the-kh">
       <div className="the-dau">
         <b>{xh ? `${xh} ` : ''}{khach.name || 'Khách'}</b>
-        {hang && <span className="chip-hang">{hang}</span>}
+        {chipHang && <span className="chip-hang">{chipHang}</span>}
         <span className="the-sdt">{sdtChe(sdt)}</span>
         {onDoi && <button type="button" className="bh-nut-nho" style={{ marginLeft: 'auto' }} onClick={onDoi}>Đổi</button>}
       </div>
@@ -113,7 +119,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
             </div>
           ))}
           {so && !so.length && <div className="the-phu">Chưa có địa chỉ.</div>}
-          {coQuyenSua && !sua && so && so.length < 5 && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ten: so.length ? 'Khác' : 'Nhà' })}>＋ Thêm địa chỉ</button>}
+          {coQuyenSua && !sua && so && so.length < SO_TOI_DA && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ten: so.length ? 'Khác' : 'Nhà' })}>＋ Thêm địa chỉ</button>}
           {sua && (
             <div className="dc-form">
               {o('ten', 'Tên địa chỉ', { maxLength: 30, list: 'the-kh-ten' })}
@@ -137,7 +143,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
         </>
       ))}
       {nut('ls', 'Lịch sử đơn', ls == null ? 'Đang tải…' : ls.length ? ls.map((d) => (
-        <div key={d.id}>{ngayVn(d.created_at)} · {d.code}{d.mon_tom_tat ? ` · ${d.mon_tom_tat}` : ''} · {d.giao_ve ? `🛵 ${d.giao_ve}` : 'tại quầy'}</div>
+        <div key={d.id}>{ngayVn(d.created_at)} · {d.code}{d.mon_tom_tat ? ` · ${d.mon_tom_tat}` : ''} · {d.giao_ve ? `🛵 ${d.giao_ve}` : Number(d.co_giao) ? '🛵 giao' : 'tại quầy'}</div>
       )) : 'Chưa có đơn.')}
     </div>
   );

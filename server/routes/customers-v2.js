@@ -293,9 +293,11 @@ router.get("/:phone/full", authenticate, async (req, res) => {
       "SELECT * FROM pos_balance_transactions WHERE customer_phone = ? ORDER BY created_at DESC LIMIT 20",
       [phone],
     );
-    // SO-DIA-CHI-1: "▾ Lịch sử đơn" của thẻ khách — thêm giao_ve (tên địa chỉ đã giao về) + mon_tom_tat (một câu cho cả trang, không N+1).
+    // SO-DIA-CHI-1: "▾ Lịch sử đơn" của thẻ khách — thêm giao_ve (tên địa chỉ đã giao về), co_giao (đơn có chuyến giao — gõ tay / đơn cũ không có
+    // giao_ve vẫn là đơn giao, soát lần 2) + mon_tom_tat (một câu cho cả trang, không N+1).
     const orders = await query(
       `SELECT o.*, (SELECT c.giao_ve FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS giao_ve,
+        EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS co_giao,
         (SELECT group_concat(i.product_name || ' ×' || i.quantity, ', ') FROM pos_order_items i WHERE i.order_id = o.id) AS mon_tom_tat
        FROM pos_orders o WHERE o.customer_phone = ? ORDER BY o.created_at DESC LIMIT 20`,
       [phone],

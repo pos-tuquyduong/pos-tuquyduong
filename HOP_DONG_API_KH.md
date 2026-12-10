@@ -87,7 +87,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **Ba cửa ghi** (khách lấy từ token; ≤ 30 lượt ghi / khách / giờ và ≤ 120 / IP / giờ → 429 `QUA_NHIEU_LAN`). Thành công trả `dia_chi_ds` (cả sổ sau khi ghi)
   + `dia_chi` (chuỗi ghép của mặc định | `null`):
   - `POST /toi/dia-chi` `{ ten, chu?, phuong?, ma_vi_tri?, ghi_chu?, mac_dinh? }` → 200 (địa chỉ vừa thêm = `id` lớn nhất trong `dia_chi_ds`). Sổ đã đủ 5 → 409 `QUA_SO_DIA_CHI`. Địa chỉ ĐẦU TIÊN tự thành mặc định;
-    `mac_dinh: true` → địa chỉ mới thành mặc định.
+    `mac_dinh: true` → địa chỉ mới thành mặc định; `mac_dinh: false` (công tắc tắt) = như không gửi; giá trị khác → 400 `YEU_CAU_KHONG_HOP_LE`.
   - `PUT /toi/dia-chi/:id` — sửa TỪNG PHẦN (chỉ khoá có trong thân); `{ mac_dinh: true }` = đặt mặc định (bỏ mặc định cũ cùng lúc). `mac_dinh: false` → 400
     `YEU_CAU_KHONG_HOP_LE` (bỏ mặc định = đặt mặc định cho địa chỉ khác). `ma_vi_tri: null` = bỏ vị trí. Ghi chú App đang giữ tạm (`kh_ghi_chu_giao`) gửi lên
     MỘT lần bằng `PUT /toi/dia-chi/<id mặc định> { ghi_chu }`.

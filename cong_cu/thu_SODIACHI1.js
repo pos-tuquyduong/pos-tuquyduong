@@ -541,7 +541,8 @@ async function main() {
     const i6 = Number(await chen(sdtMoi(), dai));
     const i7 = Number(await chen(sdtMoi(), `${MA} Số 8, ${MA2}`));
     const i8 = Number(await chen(sdtMoi(), 'Nhà😀'));   // soát lần 1 lỗi 5: 4 ký tự (JS .length = 5) — CHECK sẽ từ chối, bước phải BỎ QUA chứ không sập
-    const i9 = Number(await chen(sdtMoi(), 'ab\u0000cdefgh'));   // soát lần 2 lỗi 2: CSDL đếm 2 ký tự (dừng ở NUL), JS .length 11 — bước phải BỎ QUA chứ không sập
+    const i9 = Number(await chen(sdtMoi(), 'ab\u0000cdefgh'));   // soát lần 2 lỗi 2: CSDL đếm 2 ký tự (dừng ở NUL) — bước phải BỎ QUA chứ không sập
+    const a9 = await address(i9);   // libsql đọc ra đã cắt ở NUL ("ab") — so với chính giá trị đọc trước bước
     const khachTruoc = J(await db.query('SELECT * FROM pos_customers ORDER BY id'));
     const chayBuoc = async () => {
       const tx = await db.beginTransaction();
@@ -557,7 +558,7 @@ async function main() {
     k('S25 khách XOA- / address toàn khoảng trắng → không dòng', (await so(i3)).length === 0 && (await so(i4)).length === 0);
     k('S26 chuỗi cũ 3 ký tự không mã → bỏ qua, address giữ nguyên', (await so(i5)).length === 0 && (await address(i5)) === 'Số');
     k('S26b chuỗi cũ "Nhà😀" (4 ký tự, JS đếm 5) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i8)).length === 0 && (await address(i8)) === 'Nhà😀');
-    k('S26c chuỗi cũ "ab␀cdefgh" (CSDL đếm 2) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i9)).length === 0 && (await address(i9)) === 'ab\u0000cdefgh');
+    k('S26c chuỗi cũ "ab␀cdefgh" (CSDL đếm 2) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i9)).length === 0 && (await address(i9)) === a9, J(a9));
     const d6 = await so(i6);
     k('S50 address cũ 260 ký tự → chép nguyên vào chữ', d6.length === 1 && d6[0].chu === dai, J(d6.map((d) => d.chu?.length)));
     const d7 = await so(i7);

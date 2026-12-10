@@ -8,6 +8,13 @@ const QUANH_MA = new RegExp(`[\\s,]*(?:${MA}[\\s,]*)+`, 'giu');
 const CHU_TOI_DA = 300;   // dài hơn → không chạy biểu thức (cùng trần máy chủ)
 /** Không vị trí → chữ ≥ 5 ký tự (cùng luật máy chủ, server/utils/soDiaChi.js GIOI.CHU_TOI_THIEU — máy chủ là nơi chặn thật). */
 export const CHU_TOI_THIEU = 5;
+/** Tối đa địa chỉ / khách (server/utils/soDiaChi.js SO_TOI_DA — máy chủ chặn thật; ở đây chỉ để ẩn nút Thêm). */
+export const SO_TOI_DA = 5;
+
+// Sổ sửa ở thẻ khách → khung giao CÙNG khách trên cùng màn tải lại sổ (soát lần 2: hai nơi đọc sổ phải báo nhau).
+const nguoiNghe = new Set();
+export const baoSoDoi = (sdt) => nguoiNghe.forEach((f) => f(sdt));
+export const ngheSoDoi = (f) => { nguoiNghe.add(f); return () => { nguoiNghe.delete(f); }; };
 
 export const VI_TRI_CHU = 'Đã xác định được vị trí giao hàng';
 export const XEM_BAN_DO = 'Xem vị trí trên bản đồ ›';

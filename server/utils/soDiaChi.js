@@ -26,10 +26,12 @@ const LOI_DIA_CHI = {
 const CHU_QUA_DAI = { CHU: `Số nhà, ngõ / ngách, tên đường tối đa ${GIOI.CHU} ký tự`, PHUONG: `Phường / Xã tối đa ${GIOI.PHUONG} ký tự` };
 const loi = (code, error) => ({ loi: { code, ...(error ? { error } : {}) } });
 
-const chuan = (v) => v.normalize('NFC').trim().replace(/\s+/g, ' ');
+// ký tự điều khiển (NUL…) → khoảng trắng: sổ không lưu ký tự điều khiển (soát lần 2)
+const chuan = (v) => v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/g, ' ');
 const dai = (s) => [...s].length;
-// đếm KÝ TỰ (dai) như length() của CHECK ở CSDL — không đơn vị UTF-16 ("Nhà😀" = 4, soát lần 1)
-const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU);
+// đếm KÝ TỰ như length(trim(chu)) của CHECK ở CSDL: theo ký tự, không đơn vị UTF-16 ("Nhà😀" = 4 — soát lần 1), và DỪNG ở NUL đầu tiên như
+// SQLite ("a␀bcdef" = 1 — soát lần 2; chuỗi cũ đi đường cũ không qua `chuan`)
+const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim().split('\u0000')[0]) >= GIOI.CHU_TOI_THIEU);
 /** Chuỗi gửi Ahamove / cột address: mã ĐẦU, rồi chữ, rồi phường — bỏ phần rỗng, nối ", ". */
 const ghepDiaChi = (d) => [d.ma_vi_tri, d.chu, d.phuong].filter(Boolean).join(', ');
 
@@ -69,7 +71,8 @@ function kiemDiaChi(b, { choViTri = false, them = false } = {}) {
     if (g && dai(g) > GIOI.GHI_CHU) return loi('GHI_CHU_QUA_DAI');
     cot.ghi_chu = g;
   }
-  if ('mac_dinh' in b && b.mac_dinh !== true) return loi('YEU_CAU_KHONG_HOP_LE');   // bỏ mặc định = đặt mặc định cho địa chỉ khác
+  // sửa: bỏ mặc định = đặt mặc định cho địa chỉ khác (false → 400); thêm: false = không đặt mặc định (form App gửi nguyên công tắc tắt — soát lần 2)
+  if ('mac_dinh' in b && b.mac_dinh !== true && !(them && b.mac_dinh === false)) return loi('YEU_CAU_KHONG_HOP_LE');
   return { cot, macDinh: b.mac_dinh === true };
 }
 
@@ -149,8 +152,9 @@ async function xoa(khachId, id) {
 /** Đường CŨ ghi một ô địa chỉ (App cũ PUT /toi dia_chi, quầy PUT /:phone/address): `chuoi` đã qua chuanDiaChi (chuỗi | null).
  *  Kiểm TRƯỚC khi ghi gì (route gọi chuoiCuHopLe trước, kèm `hienTai` = address đang có): bằng address đang có → { giu } (gửi lại nguyên — App cũ
  *  sửa tên / xưng hô gửi kèm; không kiểm, không ghi: địa chỉ cũ ngắn không có dòng sổ vẫn sửa được hồ sơ — soát lần 1); có chữ → { ma, chu }; null → xoá. */
+const chuanCu = (v) => (typeof v === 'string' ? v.normalize('NFC').trim() || null : null);   // CÙNG phép chuẩn với chuanDiaChi (maKhach.js) cho cả hai vế
 function chuoiCuHopLe(chuoi, hienTai) {
-  if (hienTai !== undefined && chuoi === (hienTai ?? null)) return { giu: true };
+  if (hienTai !== undefined && chuanCu(chuoi) === chuanCu(hienTai)) return { giu: true };   // address cũ ghi THÔ (khoảng trắng thừa, NFD) — soát lần 2
   if (chuoi == null) return { xoa: true };
   const t = tachMaViTri(chuoi);
   return coViTriHoacChu({ ma_vi_tri: t.ma, chu: t.chu }) ? { ma: t.ma, chu: t.chu } : loi('DIA_CHI_CAN_CHU');
