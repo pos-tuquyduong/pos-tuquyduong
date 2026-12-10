@@ -150,3 +150,10 @@ ghi hồ sơ có cụm đó; (e) `--day-du` lần đầu FAIL 3 vì kho nông.
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: aeb0f643
+
+## Chat POS bàn 50 — ghép main 2defe08e + gộp
+Đánh lại hợp đồng: XOA-TB-1 đã gộp trước giữ v46; QUAN-TT-2 thành v47 (PHIEN_BAN 47, "Ghi chú v47", nhật ký v47, ca v47 trong thu_HOPDONG_KH.js, chú thích thu_ANHAPP1.js). Ba chỗ "v46 (TẠM)" ở ke_hoach / trang_thai phía trên là hồ sơ lịch sử, đọc là v47.
+Xung đột ngoài dist đã giải tay: HOP_DONG_API_KH.md (3 khối), cong_cu/thu_HOPDONG_KH.js (1 khối). client/dist không xung đột (main không đổi client).
+CHƯA KIỂM tại máy chat: npm test / cong chạy cục bộ (npm ci bị chặn cdn.sheetjs.com) — cổng GitHub là bằng chứng.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 27f2f949
