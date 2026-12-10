@@ -670,9 +670,9 @@ router.post('/c', (req, res) => { if (a) {`);
     const t = await maxId();
     const dv = await goi('PUT', `/kho/mon/${mon.id}`, { unit: 'hũ nk' });
     const ds = await sauId(t);
-    k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), MÀN CỦA CỬA Kho › Món',
+    k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), MÀN CỦA CỬA Kho › Món & công thức',
       dv.status === 200 && ds.some((x) => x.doi_tuong === `mon:${mon.id}` && x.khoa === 'unit' && x.moi === 'hũ nk')
-      && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Món' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.moi}`))}`);
+      && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Món & công thức' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.man}|${x.moi}`))}`);
     // T13d: sắp lại thứ tự món một nhóm → mỗi món đổi chỗ có dòng sort_order (bộ chụp chỉ đọc món của nhóm đó — vòng sửa 1)
     const nhom = (await D.queryOne('SELECT category FROM pos_products WHERE id = ?', [mon.id])).category;
     const trongNhom = (await D.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0 ORDER BY sort_order, id', [nhom])).map((r) => Number(r.id));
