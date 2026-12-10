@@ -224,6 +224,8 @@ router.delete('/:id', authenticate, async (req, res) => {
       if (!kh) return { xoaKhach: false };
       const x = await tx.run(CAU_XOA_KHACH_TRANG, [dk.phone, dk.created_by, dk.created_at, dk.phone, ...DAU_VET_KHACH.map(() => dk.phone)]);
       if (x.changes !== 1) return { xoaKhach: false };
+      // SO-DIA-CHI-1: sổ địa chỉ là hồ sơ (không phải dấu vết giao dịch — không chặn xoá) → xoá cùng giao dịch, không để dòng sổ mồ côi
+      await tx.run('DELETE FROM pos_khach_dia_chi WHERE khach_id = ?', [kh.id]);
       await tx.run(`INSERT INTO pos_sync_logs (type, record_count, details, status, created_by, created_at) VALUES ('xoa_khach', 1, ?, 'success', ?, ?)`,
         [JSON.stringify({ phone: kh.phone, name: kh.name, ly_do: lyDo, registration_id: dk.id,
           khach: Object.fromEntries(COT_NHAT_KY_KHACH.map((c) => [c, kh[c] ?? null])) }), req.user.username, getNow()]);

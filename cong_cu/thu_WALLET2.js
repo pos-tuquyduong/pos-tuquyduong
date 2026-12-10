@@ -58,8 +58,8 @@ function dungChungChiGia(forge) {
   return { p12: forge.util.encode64(der), matKhau, wwdrPem: forge.pki.certificateToPem(cCa) };
 }
 const BIEN = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', 'PASS_TYPE_ID', 'PASS_TEAM_ID', 'PASS_WWDR_PEM'];
-// 16 khoá `khach` của /toi TRƯỚC WALLET-2 (thu_KH1.js E1, công tắc hoá đơn tắt) — WALLET-2 thêm ĐÚNG một: the_vi
-const KHOA_CU = ['co_mat_khau', 'co_pin', 'dia_chi', 'dong_y_phien_ban', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt',
+// 16 khoá `khach` của /toi TRƯỚC WALLET-2 (thu_KH1.js E1, công tắc hoá đơn tắt) — WALLET-2 thêm ĐÚNG một: the_vi. SO-DIA-CHI-1 (LUAT §6.7): + dia_chi_ds
+const KHOA_CU = ['co_mat_khau', 'co_pin', 'dia_chi', 'dia_chi_ds', 'dong_y_phien_ban', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt',
   'so_du_vi', 'ten', 'xung_ho'];
 
 async function main() {

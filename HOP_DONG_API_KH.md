@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 44
-NGAY: 2026-12-07
+PHIEN_BAN: 46
+NGAY: 2026-12-10
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/077_so_dia_chi.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -37,9 +37,12 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /gift-card` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `menh_gia[] { ma, ten, khach_tra, vao_tk }` — mệnh giá gift card đang bán, thứ tự quầy; xem "Ghi chú v35" |
 | `GET /gift-card/da-mua` | có | — (SĐT từ token; tham số khác bị bỏ qua) | `data[] { ma_the, menh_gia, mua_luc, trang_thai, het_han_nhap }` — gift card CHÍNH khách đã mua; xem "Ghi chú v35" |
 | `POST /gift-card/nhap` | có | `{ ma }` (mã 12 ký tự — gõ thường / có gạch / khoảng trắng đều nhận — hoặc nguyên link QR `https://tuquyduong.com/nhanqua?ma=<mã>`; chuỗi ≤ 200 ký tự) | `vao_tk, so_du_vi, da_nhap_truoc` — xem "Ghi chú v35" |
-| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, qr, hang, so_du_vi, qua_chao_mung, co_mat_khau, co_pin, gioi_thieu, hoa_don?, dong_y_phien_ban, the_vi }` (`co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25"; `email`, `gioi_tinh`, `hoa_don` v30 — xem "Ghi chú v30"; `qua_chao_mung` v32 — xem "Ghi chú v32"; `gioi_thieu` v36 — xem "Ghi chú v36"; `dong_y_phien_ban` v39 — xem "Ghi chú v39"; `the_vi` v44 — xem "Ghi chú v44") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
+| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, qr, hang, so_du_vi, qua_chao_mung, co_mat_khau, co_pin, gioi_thieu, hoa_don?, dong_y_phien_ban, the_vi, dia_chi_ds[] }` (`dia_chi_ds[] { id, ten, dia_chi, chu, phuong, ma_vi_tri, ghi_chu, mac_dinh }` v46 — xem "Ghi chú v46"; `co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25"; `email`, `gioi_tinh`, `hoa_don` v30 — xem "Ghi chú v30"; `qua_chao_mung` v32 — xem "Ghi chú v32"; `gioi_thieu` v36 — xem "Ghi chú v36"; `dong_y_phien_ban` v39 — xem "Ghi chú v39"; `the_vi` v44 — xem "Ghi chú v44") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh?, email?, gioi_tinh?, hoa_don? }` — ít nhất một khoá; xem "Hồ sơ", "Ghi chú v9", "Ghi chú v30" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, hoa_don? }` |
 | `POST /toi/dong-y` | có | `{ phien_ban }` (số nguyên 1–9999) — xem "Ghi chú v39" | `dong_y_phien_ban` |
+| `POST /toi/dia-chi` | có | `{ ten, chu?, phuong?, ma_vi_tri?, ghi_chu?, mac_dinh? }` — xem "Ghi chú v46" | `dia_chi_ds[]`, `dia_chi` (địa chỉ vừa thêm = `id` lớn nhất) |
+| `PUT /toi/dia-chi/:id` | có | khoá cần sửa trong `{ ten, chu, phuong, ma_vi_tri, ghi_chu, mac_dinh: true }` — xem "Ghi chú v46" | `dia_chi_ds[]`, `dia_chi` |
+| `DELETE /toi/dia-chi/:id` | có | — (`id` = `dia_chi_ds[].id`) — xem "Ghi chú v46" | `dia_chi_ds[]`, `dia_chi` |
 | `POST /gia-han` | có | — | `token`, `het_han` — xem "Tự gia hạn" |
 | `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi, gioi_thieu, youtube }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19; `gioi_thieu`, `youtube` v42: xem "Ghi chú v42"; cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` + `o_co_dinh { tat_ca, nap, the }` (v43): xem "Ghi chú v43" |
 | `GET /diem` | có | — | `points`, `history` |
@@ -55,7 +58,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
 | `GET /giao/dia-chi` | có | `?q=<chữ khách gõ>` (≥ 2 ký tự mới có gợi ý) | `goi_y` (true = có gợi ý Ahamove), `data[] { ma, dia_chi }` — xem "Ghi chú v23" |
-| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do, giam_ma_ahamove` — xem "Ghi chú v23", "Ghi chú v26", đoạn **Tiền** của mục Giao (v33) |
+| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) hoặc `{ dia_chi_id }` (địa chỉ trong sổ — v46, xem "Ghi chú v46") | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do, giam_ma_ahamove` — xem "Ghi chú v23", "Ghi chú v26", đoạn **Tiền** của mục Giao (v33) |
 | `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
@@ -71,6 +74,45 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
 | `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
 
+
+### Ghi chú v46 — sổ địa chỉ: tối đa 5 địa chỉ có tên, ghi chú cho shipper, một mặc định (SO-DIA-CHI-1, chủ quán duyệt 10.12; thư App KH 08.12d)
+- **Sổ địa chỉ** của khách nằm ở máy chủ POS (bảng `pos_khach_dia_chi`). `GET /toi` thêm `khach.dia_chi_ds[]` — địa chỉ MẶC ĐỊNH đứng đầu, rồi theo thứ tự
+  tạo. Mỗi dòng: `id` (số), `ten` (1–30 ký tự: "Nhà", "Cơ quan", "Khác" hoặc khách tự gõ), `dia_chi` (chuỗi GHÉP: mã vị trí ĐẦU, rồi chữ, rồi phường — đúng
+  dạng App đang gửi báo phí), `chu` ("Số nhà, ngõ / ngách, tên đường" — không chứa mã, có thể `null`), `phuong` (`null` được), `ma_vi_tri` (Plus Code đầy đủ IN
+  HOA, ví dụ `7PH7VJ5Q+XY`, hoặc `null`), `ghi_chu` ("Ghi chú cho shipper", ≤ 200, `null` được), `mac_dinh` (true đúng một dòng khi sổ không trống).
+- `khach.dia_chi` GIỮ nguyên nghĩa: = `dia_chi` của địa chỉ mặc định (sổ trống → `null`). App cũ chạy nguyên.
+- **Ba cửa ghi** (khách lấy từ token; ≤ 30 lượt ghi / khách / giờ và ≤ 120 / IP / giờ → 429 `QUA_NHIEU_LAN`). Thành công trả `dia_chi_ds` (cả sổ sau khi ghi)
+  + `dia_chi` (chuỗi ghép của mặc định | `null`):
+  - `POST /toi/dia-chi` `{ ten, chu?, phuong?, ma_vi_tri?, ghi_chu?, mac_dinh? }` → 200 (địa chỉ vừa thêm = `id` lớn nhất trong `dia_chi_ds`). Sổ đã đủ 5 → 409 `QUA_SO_DIA_CHI`. Địa chỉ ĐẦU TIÊN tự thành mặc định;
+    `mac_dinh: true` → địa chỉ mới thành mặc định.
+  - `PUT /toi/dia-chi/:id` — sửa TỪNG PHẦN (chỉ khoá có trong thân); `{ mac_dinh: true }` = đặt mặc định (bỏ mặc định cũ cùng lúc). `mac_dinh: false` → 400
+    `YEU_CAU_KHONG_HOP_LE` (bỏ mặc định = đặt mặc định cho địa chỉ khác). `ma_vi_tri: null` = bỏ vị trí. Ghi chú App đang giữ tạm (`kh_ghi_chu_giao`) gửi lên
+    MỘT lần bằng `PUT /toi/dia-chi/<id mặc định> { ghi_chu }`.
+  - `DELETE /toi/dia-chi/:id` — xoá trúng địa chỉ mặc định → địa chỉ còn lại tạo SỚM NHẤT tự thành mặc định.
+  - `id` không phải của khách (hoặc không có) → 404 `DIA_CHI_KHONG_CO` (không lộ có hay không).
+- **Có vị trí, không chữ — máy chủ NHẬN từ v46:** có `ma_vi_tri` thì `chu` không bắt buộc (0–200). KHÔNG có vị trí thì `chu` bắt buộc ≥ 5 ký tự → thiếu: 400
+  `DIA_CHI_CAN_CHU` (App bỏ chặn "chữ quá ngắn" khi đã có vị trí). Máy chủ KHÔNG tự sinh chữ từ vị trí, không gọi dịch vụ bản đồ nào. `chu` lỡ chứa mã Plus Code
+  → máy chủ bỏ mã khỏi chữ (vị trí chỉ đi qua `ma_vi_tri`). Mã sai mẫu (không phải Plus Code đầy đủ 8 + 2–3 ký tự) → 400 `MA_VI_TRI_SAI`. Tên rỗng / > 30 →
+  400 `TEN_DIA_CHI_SAI`. `chu` > 200 hoặc `phuong` > 60 → 400 `DIA_CHI_QUA_DAI` (lời ghi rõ ô nào). `ghi_chu` > 200 → 400 `GHI_CHU_QUA_DAI`.
+- **Báo phí từ sổ:** `POST /giao/bao-phi` nhận thêm `{ dia_chi_id }` — máy chủ đọc địa chỉ CỦA khách token (của khách khác → 404 `DIA_CHI_KHONG_CO`), ghép chuỗi
+  (mã đầu) và báo phí bằng đường chữ (`can_xac_nhan: true`) kể cả khi `goi_y` đang bật. Không cần gửi `dia_chi_id` lúc đặt đơn — báo phí mang theo; đơn ghi
+  tên địa chỉ ("Giao về: <tên>" trên bill quầy). Ghi chú cho shipper của đơn vẫn là `giao.ghi_chu` (≤ 300) — chọn địa chỉ thì App tự điền ghi chú của địa chỉ
+  vào ô này (khách sửa được cho riêng đơn, sổ không đổi).
+- **App cũ** (chưa biết sổ) `PUT /toi { dia_chi }`: có chữ → sửa địa chỉ MẶC ĐỊNH (sổ trống → tạo "Nhà"); `""` / `null` → xoá địa chỉ mặc định. Chuỗi
+  không vị trí mà < 5 ký tự → 400 `DIA_CHI_CAN_CHU`. Đăng ký kèm `dia_chi` → sổ có "Nhà" mặc định. Dữ liệu cũ: mỗi khách có địa chỉ một ô được chép MỘT lần
+  thành "Nhà" mặc định (mã vị trí tách ra `ma_vi_tri`).
+- **Từ dùng chung** (chủ quán 08:21 — App và quầy cùng chữ):
+
+| Chỗ | Chữ |
+|---|---|
+| Trạng thái khi có vị trí | "Đã xác định được vị trí giao hàng" — KHÔNG "Đã định vị", KHÔNG hiện mã Plus Code cho ai (khách lẫn nhân viên) |
+| Liên kết bản đồ | "Xem vị trí trên bản đồ ›" |
+| Ô ghi chú | "Ghi chú cho shipper" (KHÔNG "Ghi chú cho tài xế"); chữ mờ "VD: Toà B tầng 5, gọi trước khi tới" |
+| Ô chữ địa chỉ | "Số nhà, ngõ / ngách, tên đường" |
+| Ô Phường | "Phường / Xã" |
+| Bill | "Giao về: <tên địa chỉ>" + dòng ghi chú cho shipper |
+
+  Thứ tự ô: Vị trí (khoá, chỉ xem) → Số nhà, đường → (Phường / Xã chỉ khi KHÔNG có vị trí) → Ghi chú cho shipper.
 
 ### Ghi chú v44 — `khach.the_vi`: thẻ Ví Apple dùng được chưa (WALLET-2, thư App KH 07.12g; chủ quán 07.12 21:50 đưa thẻ Ví vào bản App iPhone đầu tiên; đứng sau v43 ANH-APP-1)
 - `GET /toi` thêm `khach.the_vi` (LUÔN có, `true` | `false`): `true` khi và chỉ khi công tắc "Thẻ hội viên trong Ví Apple" (Cài đặt › App khách hàng) BẬT **và** quán
@@ -645,6 +687,8 @@ Giao (v23): `BAO_PHI_KHONG_HOP_LE` 400 · `BAO_PHI_DA_DUNG` 400 · `BAO_PHI_HET_
 `CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v28) · `MA_AHA_DA_HET` 409 (v33).
 `CHUA_GIAO` (v5) không còn trả từ v23.
 Thẻ Ví Apple (v41): `THE_VI_CHUA_CAI` 503 · `KHONG_TIM_THAY` 404 (công tắc tắt) · `QUA_NHIEU_LAN` 429.
+Sổ địa chỉ (v46): `QUA_SO_DIA_CHI` 409 · `DIA_CHI_KHONG_CO` 404 (cả ở `POST /giao/bao-phi` với `dia_chi_id`) · `DIA_CHI_CAN_CHU` 400 · `TEN_DIA_CHI_SAI` 400 · `MA_VI_TRI_SAI` 400 ·
+`GHI_CHU_QUA_DAI` 400 (cùng `DIA_CHI_QUA_DAI`, `YEU_CAU_KHONG_HOP_LE`, `QUA_NHIEU_LAN`).
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
 `VOUCHER_SHIP_CAN_GIAO` · `MA_KHONG_AP_MON_THUONG` · `VOUCHER_CHUA_DU_DON` · `VOUCHER_PHAN_TRAM_FLASH` · `VOUCHER_PHAN_TRAM_HAI` · `VOUCHER_KHONG_CO_MON` ·
@@ -679,7 +723,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 44,
+  "phien_ban": 46,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -690,8 +734,11 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi", "bao_nghi"] },
     { "pt": "GET", "duong": "/chuong-trinh", "token": false, "tra": ["data[].ma", "data[].ten", "data[].mo_ta", "data[].loai", "data[].dang_bat"] },
     { "pt": "GET", "duong": "/quang-cao", "token": false, "tra": ["bay_gio", "data[].id", "data[].chu_dai", "data[].tieu_de", "data[].phu", "data[].chu_nut", "data[].dich", "data[].ma_mon", "data[].tu_gio", "data[].den_gio", "data[].uu_tien"] },
-    { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.qua_chao_mung.so_tien", "khach.qua_chao_mung.het_han", "khach.co_mat_khau", "khach.co_pin", "khach.gioi_thieu.ma", "khach.gioi_thieu.da_moi", "khach.gioi_thieu.da_thuong_thang", "khach.gioi_thieu.tran_thang", "khach.gioi_thieu.bat", "khach.dong_y_phien_ban", "khach.the_vi"] },
+    { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.qua_chao_mung.so_tien", "khach.qua_chao_mung.het_han", "khach.co_mat_khau", "khach.co_pin", "khach.gioi_thieu.ma", "khach.gioi_thieu.da_moi", "khach.gioi_thieu.da_thuong_thang", "khach.gioi_thieu.tran_thang", "khach.gioi_thieu.bat", "khach.dong_y_phien_ban", "khach.the_vi", "khach.dia_chi_ds[].id", "khach.dia_chi_ds[].ten", "khach.dia_chi_ds[].dia_chi", "khach.dia_chi_ds[].chu", "khach.dia_chi_ds[].phuong", "khach.dia_chi_ds[].ma_vi_tri", "khach.dia_chi_ds[].ghi_chu", "khach.dia_chi_ds[].mac_dinh"] },
     { "pt": "POST", "duong": "/toi/dong-y", "token": true, "tra": ["dong_y_phien_ban"] },
+    { "pt": "POST", "duong": "/toi/dia-chi", "token": true, "tra": ["dia_chi_ds[].id", "dia_chi_ds[].ten", "dia_chi_ds[].dia_chi", "dia_chi_ds[].chu", "dia_chi_ds[].phuong", "dia_chi_ds[].ma_vi_tri", "dia_chi_ds[].ghi_chu", "dia_chi_ds[].mac_dinh", "dia_chi"] },
+    { "pt": "PUT", "duong": "/toi/dia-chi/:id", "token": true, "tra": ["dia_chi_ds[].id", "dia_chi_ds[].ten", "dia_chi_ds[].dia_chi", "dia_chi_ds[].chu", "dia_chi_ds[].phuong", "dia_chi_ds[].ma_vi_tri", "dia_chi_ds[].ghi_chu", "dia_chi_ds[].mac_dinh", "dia_chi"] },
+    { "pt": "DELETE", "duong": "/toi/dia-chi/:id", "token": true, "tra": ["dia_chi_ds[].id", "dia_chi_ds[].ten", "dia_chi_ds[].dia_chi", "dia_chi_ds[].chu", "dia_chi_ds[].phuong", "dia_chi_ds[].ma_vi_tri", "dia_chi_ds[].ghi_chu", "dia_chi_ds[].mac_dinh", "dia_chi"] },
     { "pt": "PUT", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] },
     { "pt": "POST", "duong": "/gia-han", "token": true, "tra": ["token", "het_han"] },
     { "pt": "GET", "duong": "/menu", "token": "tuy_chon", "tra": ["data[].ma", "data[].ten", "data[].nhom", "data[].nhom_ten", "data[].nhom_thu_tu", "data[].gia", "data[].con_hang", "data[].ton_cu", "data[].ton_luc", "data[].gia_hang[].hang_id", "data[].gia_hang[].gia", "data[].nhu_cau", "data[].the_chat", "data[].mo_ta", "data[].cong_dung", "data[].thanh_phan", "data[].anh", "data[].ghi_chu_nhanh", "data[].topping", "data[].moi", "data[].gioi_thieu", "data[].youtube", "nhu_cau_ds[].id", "nhu_cau_ds[].ten", "nhu_cau_ds[].anh", "nhu_cau_ds[].icon", "nhu_cau_ds[].thu_tu", "nhom_ds[].ma", "nhom_ds[].ten", "nhom_ds[].anh", "nhom_ds[].thu_tu", "o_co_dinh.tat_ca", "o_co_dinh.nap", "o_co_dinh.the"] },
@@ -748,7 +795,8 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "MAT_KHAU_SAI", "MAT_KHAU_YEU", "MAT_KHAU_TRUNG_SDT", "CAN_MAT_KHAU_CU", "CAN_PIN_CU",
     "QUA_KHONG_CO", "QUA_DOI_O_QUAY", "KHONG_DU_DIEM", "HET_QUA", "DA_DOI_ROI",
     "GIFT_KHONG_GOP", "GIFT_KHONG_BAN", "GIFT_TRA_TIEN_THAT", "GIFT_KM_HET_LUOT", "GIFT_KHONG_CO", "GIFT_DA_NHAP", "GIFT_DA_HUY", "GIFT_HET_HAN",
-    "XAC_NHAN_SAI", "CON_DON_DANG_LAM", "TK_GIA_DINH", "THE_VI_CHUA_CAI"]
+    "XAC_NHAN_SAI", "CON_DON_DANG_LAM", "TK_GIA_DINH", "THE_VI_CHUA_CAI",
+    "QUA_SO_DIA_CHI", "DIA_CHI_KHONG_CO", "DIA_CHI_CAN_CHU", "TEN_DIA_CHI_SAI", "MA_VI_TRI_SAI", "GHI_CHU_QUA_DAI"]
 }
 ```
 <!-- HET HOP_DONG_MAY_DOC -->
@@ -887,3 +935,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v44 · 07.12.2026 · WALLET-2 (chat POS bàn 48; đứng sau v43 ANH-APP-1 đang chờ gộp): `GET /toi` thêm `khach.the_vi` (true | false — true khi công tắc thẻ Ví Apple
   bật VÀ chứng chỉ dùng được, cùng hàm quyết 404 / 503 của `GET /the-vi`); đọc `/toi` không tốn lượt tải thẻ. Không đổi cửa `/the-vi`, không mã lỗi mới,
   không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v44".
+- v46 · 10.12.2026 · SO-DIA-CHI-1 (chủ quán duyệt 10.12; số v45 dành cho QUAN-TT-1 đang gộp — chat ghép main đánh lại số nếu cần): sổ địa chỉ — `GET /toi` thêm
+  `khach.dia_chi_ds[]`; ba cửa mới `POST /toi/dia-chi`, `PUT /toi/dia-chi/:id`, `DELETE /toi/dia-chi/:id`; `POST /giao/bao-phi` nhận thêm `dia_chi_id`; sáu mã lỗi
+  mới (`QUA_SO_DIA_CHI`, `DIA_CHI_KHONG_CO`, `DIA_CHI_CAN_CHU`, `TEN_DIA_CHI_SAI`, `MA_VI_TRI_SAI`, `GHI_CHU_QUA_DAI`); máy chủ nhận "có vị trí, không chữ";
+  bảng "Từ dùng chung". `khach.dia_chi` giữ nghĩa (= địa chỉ mặc định); `PUT /toi { dia_chi }` của App cũ sửa địa chỉ mặc định. Không xoá / đổi tên trường. Xem "Ghi chú v46".

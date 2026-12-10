@@ -69,7 +69,8 @@ const CHU_TU_DO = {
   pos_gift_card: ['huy_ly_do'],
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
-const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don'];
+const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
+  'pos_khach_dia_chi'];   // SO-DIA-CHI-1: sổ địa chỉ (theo khach_id)
 const BANG_CO_KHACH = new Set([...BANG_AN_DANH.map((b) => b.bang), ...Object.keys(CHU_TU_DO), ...BANG_RIENG]);
 
 // ── B1: MỘT vị từ "còn việc đang làm" + MỘT vị từ "ví gia đình" cho xem trước, chặn trước và câu ghi (đếm; 0 = không chặn) ──
@@ -150,6 +151,12 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     await tx.run(`UPDATE pos_customers SET phone = ?, name = ?, ${COT_XOA_KHACH.map((c) => `${c} = NULL`).join(', ')}, pin_sai = 0,
       phien_so = MAX(COALESCE(phien_so, 0) + 1, ?), updated_at = ? WHERE id = ?`, [k, t, phienSo, now, id]);
   }
+  // SO-DIA-CHI-1: sổ địa chỉ là hồ sơ theo khach_id (không theo SĐT — chạy cả khi SĐT hỏng) → xoá hẳn ở bảng thật + mọi bản _sao_luu_ của nó.
+  if (co('pos_khach_dia_chi')) {
+    const saoLuu = chiBang ? [] : (await tx.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '\\_sao\\_luu\\_%\\_pos\\_khach\\_dia\\_chi' ESCAPE '\\'"))
+      .map((r) => r.name);
+    for (const ten of ['pos_khach_dia_chi', ...saoLuu]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
+  }
   if (!isValidPhone(String(p ?? ''))) return;   // SĐT rỗng / ' ' / '0' (file cũ chỉnh tay): chỉ đổi dòng khách theo id — câu theo SĐT sẽ khớp nhầm hàng loạt
   const bangChep = chiBang ? [] : (await tx.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '\\_sao\\_luu\\_%' ESCAPE '\\'"))
     .map((r) => [r.name, r.name.replace(/^_sao_luu_\d+_/, '')]);
@@ -166,7 +173,7 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     }
   };
   // Giao hàng: người nhận / địa chỉ / toạ độ của đơn khách (giữ phí, km, trạng thái, tài xế) + chuyến mà P là người nhận đơn của khách khác.
-  await xoaTrang('pos_giao_chuyen', { ten_nhan: "''", sdt_nhan: "''", dia_chi: "''", lat: 'NULL', lng: 'NULL', ghi_chu: 'NULL' },
+  await xoaTrang('pos_giao_chuyen', { ten_nhan: "''", sdt_nhan: "''", dia_chi: "''", lat: 'NULL', lng: 'NULL', ghi_chu: 'NULL', giao_ve: 'NULL' },
     'order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?) OR sdt_nhan = ?', [k, p]);
   await xoaTrang('pos_giao_bao_phi', { dia_chi: "''", lat: 'NULL', lng: 'NULL' }, 'khach_id = ? OR order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?)', [id, k]);
   await xoaTrang('pos_man_khach_quay', { hien: 'NULL' }, 'hien IS NOT NULL AND phien_id IN (SELECT id FROM pos_phien_thanh_toan WHERE phone = ? OR phone_me = ?)', [k, k]);
@@ -273,6 +280,8 @@ async function chayLaiAnDanh(tx, bangKhoiPhuc) {
   const chiBang = new Set(bangKhoiPhuc);
   if (![...chiBang].some((b) => BANG_CO_KHACH.has(b))) return;
   for (const { khach_id: id, phien_so: phienSo } of await tx.query('SELECT khach_id, phien_so FROM pos_xoa_tai_khoan ORDER BY id')) {
+    // SO-DIA-CHI-1: file mang sổ địa chỉ → xoá lại sổ của MỌI khách đã xoá TK, kể cả khi dòng khách đã là XOA- (anDanh dưới không chạy cho dòng đó)
+    if (chiBang.has('pos_khach_dia_chi')) await tx.run('DELETE FROM pos_khach_dia_chi WHERE khach_id = ?', [id]);
     const kh = await tx.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [id]);
     if (kh && !String(kh.phone ?? '').startsWith(TIEN_TO)) await anDanh(tx, id, kh.phone, { chiBang, datKhach: true, phienSo: Number(phienSo) + 1 });
   }

@@ -23,4 +23,23 @@ function maViTriLenDau(chu) {
   return conLai ? `${ma}, ${conLai}` : ma;
 }
 
-module.exports = { maViTriLenDau };
+/** SO-DIA-CHI-1: bỏ MỌI mã (kể cả mã rút gọn, mã lặp, hai mã khác nhau) khỏi chữ — màn quầy không bao giờ hiện mã làm chữ. Bản phía màn hình:
+ *  client/src/utils/diaChi.js (bài thử so hai bản trên cùng bộ chuỗi). Không phải chuỗi → ''; dài quá CHU_TOI_DA → trả nguyên. */
+function boMaViTri(chu) {
+  if (typeof chu !== 'string') return '';
+  if (chu.length > CHU_TOI_DA) return chu;
+  return chu.replace(QUANH_MA, (m) => (m.includes(',') ? ', ' : ' ')).replace(/^[\s,]+|[\s,]+$/g, '');
+}
+
+const MA_DAY_DU = new RegExp(`^${KY_TU}{8}\\+${KY_TU}{2,3}$`, 'u');
+/** SO-DIA-CHI-1: chuỗi địa chỉ cũ (một ô) → { ma, chu } cho sổ địa chỉ. Đúng MỘT mã ĐẦY ĐỦ (có thể lặp) → ma IN HOA + chữ còn lại (rỗng → null);
+ *  không mã, mã rút gọn, ≥ 2 mã khác nhau, dài quá → ma null, chu = nguyên chuỗi đã trim (rỗng → null). Dùng ở bước 077, đường ghi chuỗi cũ. */
+function tachMaViTri(chuoi) {
+  const s = typeof chuoi === 'string' ? chuoi.trim() : '';
+  const cacMa = s.length > CHU_TOI_DA ? new Set() : new Set([...s.matchAll(MAU_MA)].map((m) => m[0].toUpperCase()));
+  const [ma] = cacMa;
+  if (cacMa.size !== 1 || !MA_DAY_DU.test(ma)) return { ma: null, chu: s || null };
+  return { ma, chu: boMaViTri(s) || null };
+}
+
+module.exports = { maViTriLenDau, boMaViTri, tachMaViTri, MA_DAY_DU };
