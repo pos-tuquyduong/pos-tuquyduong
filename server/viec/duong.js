@@ -2,6 +2,8 @@
  * VIEC-DUYET-1 — mục "Việc" (/api/pos/viec): hộp Cần duyệt (xin in lại gift card từ xa · phiếu kho chờ duyệt), Cài đặt việc, sổ in, tóm tắt theo nhịp.
  * Route chỉ nhận yêu cầu, kiểm quyền / PIN, gọi duLieu.js. Mọi route đã đăng nhập; quyền DUYỆT kiểm theo cài đặt của loại MỖI lần (trong duLieu.kiemDuyet).
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
+ *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
+ *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
  *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → lệnh trạm in
  *   POST /yeu-cau/:id/tu-choi     chủ / quản lý được duyệt loại đó, `ly_do` bắt buộc
@@ -49,7 +51,24 @@ async function xacNhan(req) {
   return (await soMatKhauNhanVien(req.user.id, String(req.body?.mat_khau ?? ''))).loi || null;
 }
 
-router.post('/yeu-cau', (req, res) => {
+router.post('/yeu-cau', async (req, res) => {
+  const loai = req.body?.loai ?? 'in_gift';
+  if (loai !== 'in_gift') {
+    if (!tinh.LOAI_LAM.includes(loai)) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có']);
+    const tuLam = req.body?.mat_khau !== undefined;
+    if (tuLam) {   // quản lý làm thẳng: quyền + dữ liệu trước (không tốn lượt mật khẩu), rồi mật khẩu đăng nhập
+      try {
+        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {
+          return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
+        }
+        const k = await duLieu.kiemViec(csdl, loai, req.body, getNow());
+        if (k.loi) return traLoi(res, k.loi);
+        const sai = await xacNhan(req);
+        if (sai) return traLoi(res, sai);
+      } catch (e) { return loiGhi(res, e); }
+    }
+    return ghi(res, (tx) => duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam }));
+  }
   const theId = Number(req.body?.gift_id);
   if (!Number.isInteger(theId) || theId <= 0) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn thẻ gift card để xin in']);
   return ghi(res, (tx) => duLieu.xinIn(tx, { theId, lyDoMa: req.body?.ly_do_ma, lyDo: req.body?.ly_do, nguoi: req.user.username, luc: getNow() }));
