@@ -25,6 +25,6 @@ Hai cách:
 Bạn chỉ cần trả lời "a" (hoặc "b"); máy làm tiếp `/lam-viec NHAN-MON-1 tiep`.
 
 ## Phát hiện
-- Màn khách (màn hình quay về phía khách, `server/.../manKhach.js` — agent soát chỉ ra: menu riêng chỉ lấy vài trường) sẽ KHÔNG có chip nhãn; phiếu
+- Màn khách (màn hình quay về phía khách, `server/utils/manKhach.js` dòng 118–127 `layMenu`: chỉ chép key, ten, gia, nhom, anh, het, la_topping, hang) sẽ KHÔNG có chip nhãn; phiếu
   nói "hiện ở TẤT CẢ (màn Bán hàng ở quầy, App, web)" — màn khách không nằm trong danh sách đó và không trong Phạm vi → không làm, chat quyết có cần.
 - Màn xem trước App `GET /products/nhom/xem-truoc` không có nhãn — tương tự, không làm.
