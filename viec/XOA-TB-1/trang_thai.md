@@ -42,3 +42,32 @@ VS-DEM-TRUOC-HOAN, VS-HUY-KHAC-VI-TU.
   ghi CHƯA KIỂM. Cách bịt (việc sau): câu INSERT của thietBi.js kèm điều kiện `EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone NOT LIKE 'XOA-%')`.
 - `viec/XOA-TK-1/dot_bien.py` VS-PHIEU-DA-NHAN / VS-PHIEU-DA-HOAN neo đúng chuỗi câu chọn phiếu cũ — nay là hằng `DK_QUA_CHO_NHAN` → hai neo đó hết
   khớp (bộ của việc đã gộp; `viec/HOC-2b/kiem_neo.py` chỉ quét 6 bộ, không có XOA-TK-1). Đột biến cùng nghĩa nay ở bộ XOA-TB-1 (VS-DEM-*, VS-HUY-KHAC-VI-TU).
+
+## Soát độc lập — vòng 1 (agent /ra-soat, HEAD 85e06d7, nguyên văn phần kết luận)
+```
+KHÔNG ĐẠT. Code vá đúng, nhưng bài thử còn một lỗ (K3) cần một vòng sửa nhẹ. Không có lỗi tiền, điểm, ví hay bảo mật trong code.
+LỖI TÌM ĐƯỢC (tóm tắt):
+- cong_cu/thu_XOATB1.js:167-178 — không có ca "phiếu khách khác không đếm"; đột biến đếm-mọi-khách SỐNG (đã chạy, 16/0) — K3.
+- viec/XOA-TB-1/ke_hoach.md §0 / §2 dòng B4 / §3 — câu "chưa bài nào khoá" sai, ca B4 và 4 tên đột biến không tồn tại, chưa sửa theo trang_thai — K1/K4.
+- server/routes/kh/index.js:497-498 — chú thích chưa nhắc phiếu quà chờ nhận — K1 (nhẹ).
+NGHI NGỜ: nguyên khối giao dịch chỉ khoá phía "trước chặn"; câu hợp đồng v46 về phiếu quá hạn hơi tuyệt đối; voucher_chua_dung có thể đua với bước hoàn
+(ngoài phiếu, chưa đọc xetVoucherConDung).
+NGHIỆM THU: 5/5 mục có bằng chứng phần bài thử · mục thiếu: không. Riêng K2 có bằng chứng nhưng còn lỗ K3 (lỗi 1). Phần còn lại của K4 là npm test,
+--day-du, /ra-soat, /soat-bao-mat, cong.js chay: chưa tới bước.
+CHƯA SOÁT ĐƯỢC: thu_HOPDONG_KH.js trên hợp đồng v45 gốc; npm test, --day-du, cong.js; Turso thật; xetVoucherConDung; đua POST /thiet-bi cùng lúc xoá.
+BÀI HỌC:
+- KHOÁ: mọi trường "đếm của khách" mới phải có ca "dữ liệu cùng loại của khách KHÁC có mặt trong kho" và đột biến bỏ vế customer_phone.
+- NGUYÊN TẮC (KHUON_LOI K3): ca số đếm mà đọc TRƯỚC khi gieo dữ liệu thì không bắt được lỗi lọc — đọc sau khi đã có dữ liệu nhiễu.
+- NGUYÊN TẮC (K1/K4): agent soát kế hoạch chỉ ra câu sai thì sửa luôn trong ke_hoach.md, không chỉ ghi ở trang_thai.
+```
+
+## Vòng sửa 1 (theo soát vòng 1) — commit 80b6d32
+- Lỗi 1: ca Q5 (phiếu chờ nhận của SĐT khác gieo TRƯỚC khi đọc xem trước của Q; không đếm, không huỷ) + đột biến VS-DEM-KHACH-KHAC (BẮT ✗ Q2, đếm 3).
+  Q5 đỏ trên gốc; bài 17/0 trên HEAD; đột biến 10/10.
+- Lỗi 2: `ke_hoach.md` §0, §2 (B2, B4, Q), §3 sửa khớp thật.
+- Lỗi 3: chú thích `server/routes/kh/index.js` nhắc phiếu quà chờ nhận.
+- Nghi ngờ 1 → CHƯA KIỂM (báo cáo): xoá máy NGOÀI giao dịch SAU commit không ca nào phân biệt (khác ở chỗ không nguyên khối khi máy chủ sập giữa
+  chừng); không có ca "bước sau DELETE ném lỗi → rollback → máy còn".
+- Nghi ngờ 2 (câu hợp đồng v46 "phiếu quá hạn được hoàn ngay lúc đọc"): đúng khi bước hoàn chạy được; hoàn hỏng (chỉ ghi log) thì phiếu đó vẫn được
+  đếm VÀ vẫn bị huỷ → số đếm vẫn bằng số huỷ. Sửa câu hợp đồng cho khỏi tuyệt đối (dưới).
+- Nghi ngờ 3 (voucher_chua_dung đọc song song với hoàn): trường cũ, ngoài phiếu → Phát hiện, không sửa.

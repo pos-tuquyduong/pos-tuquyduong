@@ -51,3 +51,14 @@ SỐ CA cong_cu/thu_XOATK1.js: 111
   BẮT   VS-DEM-TRUOC-HOAN                ✗ Q2 (đếm 3)
   BẮT   VS-HUY-KHAC-VI-TU                ✗ Q3
 ĐỘT BIẾN XOA-TB-1: 9/9 bị bắt
+
+════════ Vòng sửa 1 (soát lần 1, lỗi 1): thêm ca Q5 — bài commit 80b6d32 ════════
+node cong_cu/thu_XOATB1.js --may-chu <bản gốc 4e47147 server/ trong nháp> → ĐỎ
+  ✗ B1b · ✗ B3a · ✗ B2d · ✗ Q1 · ✗ Q2 · ✗ Q3 (như trên)
+  ✗ Q5 phiếu chờ nhận của khách KHÁC: không vào số đếm của Q (Q2 = 2), sau khi xoá Q vẫn chua_nhan, SĐT giữ nguyên  — {"customer_phone":"0911999888","trang_thai":"chua_nhan"}
+XOA-TB-1: 10 đạt · 7 hỏng · tổng 17 ca
+node cong_cu/thu_XOATB1.js (HEAD 80b6d32) → XOA-TB-1: 17 đạt · 0 hỏng · tổng 17 ca
+
+SỐ CA cong_cu/thu_XOATB1.js: 17
+
+python3 viec/XOA-TB-1/dot_bien.py → ĐỐI CHỨNG xanh 17/0 · thêm VS-DEM-KHACH-KHAC BẮT (✗ Q2, đếm 3) · ĐỘT BIẾN XOA-TB-1: 10/10 bị bắt
