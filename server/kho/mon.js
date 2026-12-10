@@ -384,9 +384,9 @@ async function khoiPhucMon(tx, id, ai) {
  *  tạo / sửa / chép món còn sửa topping_cho_mon của món KHÁC (ghiMon, ghiLuuMon). */
 const chupMon = (tx, loc) => nk.chupDong(tx, `SELECT 'mon:' || id AS _id, name AS _ten, name, category, unit, sort_order,
   is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
-/** Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
+/** (bí danh huong_dan_pha: utils/ không nhắc tên cột cách pha — HUONG-DAN-PHA-1 A3e.) Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
 const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 'cong_thuc:' || sp.pos_product_id AS _id,
-  'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha,
+  'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha AS huong_dan_pha,
   (SELECT json_group_array(json_array(c.nguyen_lieu_id, c.thanh_phan_id, c.luong)) FROM (SELECT * FROM kho_cong_thuc WHERE san_pham_id = ?
     ORDER BY nguyen_lieu_id, thanh_phan_id) c) AS cong_thuc
   FROM kho_san_pham sp LEFT JOIN pos_products p ON p.id = sp.pos_product_id WHERE sp.pos_product_id = ?`, [Number(spId), Number(spId)]));

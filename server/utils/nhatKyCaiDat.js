@@ -63,14 +63,14 @@ async function chupDong(tx, sql, thamSo = []) {
 // (bài thử T7c dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
 const TEN_COT = {
   ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
-  can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', cach_pha: 'cách pha', category: 'nhóm', che_do: 'chế độ',
+  can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', category: 'nhóm', che_do: 'chế độ',
   chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',
   cong_dung: 'công dụng', cong_thuc: 'công thức', dang_bat: 'đang bật', dang_dung: 'đang dùng', de_biet: 'để biết', den_gio: 'đến giờ', den_ngay: 'đến ngày',
   description: 'mô tả', dich: 'đích đến', dinh_muc: 'định mức', discount_percent: '% giảm', discount_type: 'kiểu giảm', discount_value: 'mức giảm',
   display_name: 'tên hiển thị', don_toi_thieu: 'đơn tối thiểu', don_vi: 'đơn vị', du_lieu: 'dữ liệu', gia_ban_rieng: 'giá bán riêng', gia_tri: 'giá trị',
   ghi_chu: 'ghi chú', ghi_chu_nhanh: 'ghi chú nhanh', giam_ca_don_pt: '% giảm cả đơn', giam_con_lai_pt: '% giảm phần còn lại', giao: 'giao cho',
   gio_han: 'giờ hạn', gioi_han_ky: 'giới hạn theo kỳ', gioi_han_so: 'số lần tối đa', gioi_thieu: 'giới thiệu', goi: 'gói thời hạn', han_ngay: 'hạn (ngày)',
-  han_thang: 'hạn (tháng)', hao_hut_cho_phep: 'hao hụt cho phép', het_han_phut: 'hết hạn (phút)', hien_app: 'hiện trên App', hien_quay: 'hiện ở quầy',
+  han_thang: 'hạn (tháng)', hao_hut_cho_phep: 'hao hụt cho phép', het_han_phut: 'hết hạn (phút)', huong_dan_pha: 'cách pha', hien_app: 'hiện trên App', hien_quay: 'hiện ở quầy',
   id: 'mã số', im_ngoai_gio: 'im ngoài giờ', ip: 'địa chỉ máy in', is_active: 'đang bật', is_special_group: 'nhóm đặc biệt', ket_thuc: 'kết thúc',
   khach_tra: 'khách trả', kiem_hang_ngay: 'kiểm hằng ngày', kieu: 'kiểu', kieu_ngay: 'kiểu ngày', km_toi_da_thang: 'khuyến mãi tối đa / tháng',
   lech_cho_phep: '% lệch cho phép', loai: 'loại', ma: 'mã', ma_bam: 'khoá trạm in', ma_mon: 'món', max_discount: 'giảm tối đa', me_ghi: 'ghi chú mẻ',
