@@ -14,7 +14,6 @@ const LOAI = {
   huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift'];   // loại có nút cũ làm thẳng (route cũ) — xin qua POST /viec/yeu-cau { loai }
-const THEO_SDT = ['chinh_vi', 'kim_cuong'];               // đối tượng = SĐT khách (một yêu cầu chờ / khách — chỉ mục ux_yeu_cau_cho_sdt, bước 076)
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
 const LY_DO = { mat_phieu: 'Khách yêu cầu in lại (mất phiếu)', may_in_loi: 'Máy in lỗi, phiếu không ra', khac: 'Khác', chu_in_thang: 'Chủ quán in thẳng ở quầy' };
@@ -99,4 +98,4 @@ const choPhut = (xinLuc, luc) => Math.max(0, Math.floor((Date.parse(luc + 'Z') -
 /** Im lặng (chỉ hiện số) khi loại bật "im lặng ngoài giờ" và quán đang đóng. */
 const imLang = (cd, dangMo) => Number(cd?.im_ngoai_gio) === 1 && !dangMo;
 
-module.exports = { LOAI, LOAI_LAM, THEO_SDT, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang };
+module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang };
