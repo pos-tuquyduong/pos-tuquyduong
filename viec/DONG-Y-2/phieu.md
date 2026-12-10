@@ -49,3 +49,11 @@ có
 - **Câu 2 — Khách cũ chưa tích đồng ý:** ĐỒNG Ý đề xuất: Chỉ chặn nút Đặt đơn; đăng nhập, xem menu, điểm, ví, nhận điểm, đổi quà vẫn được.
 - Phạm vi thêm `server/utils/maKhach.js` (câu 1, G1 — chặn ở chỗ nhập mã 6 số khi đăng ký).
 - Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
+
+## Chủ quán bổ sung (10.12.2026 16:26, qua chat POS bàn 50) — giữ đúng câu Chính sách bản 3 Điều 3
+Chính sách ghi khách chưa đồng ý thì "vẫn xem Menu, nhưng chưa thể đặt món, sử dụng ví và tích điểm bằng tài khoản". Chủ quán giữ câu này → máy làm cho ĐÚNG câu:
+- `CHUA_DONG_Y` (cùng MỘT vị từ `canDongY`, K4) chặn thêm 4 cửa App ngoài `POST /don`: `POST /nhan-diem` (nhận điểm theo mã bill), `POST /nhan-ma-bill`
+  (nhận ưu đãi khách mới), `POST /qua/:id/doi` (đổi điểm lấy quà), `POST /gift-card/nhap` (nạp gift card vào ví). Đăng nhập, xem menu / điểm / ví / đơn
+  vẫn được. Quầy KHÔNG đổi (mua tại quầy theo Điều 2.2).
+- Hợp đồng: bảng `ma_loi` của 4 cửa thêm `CHUA_DONG_Y` + ghi chú; App xử lý giống `POST /don` (mở màn đồng ý). Ca thử mỗi cửa: chưa đồng ý → 403/400 `CHUA_DONG_Y`
+  khi đã bật; công tắc ngày bật = 0 → KHÔNG chặn (K5); đã đồng ý → qua.
