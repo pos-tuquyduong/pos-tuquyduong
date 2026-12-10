@@ -41,6 +41,41 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
   - quyền chưa có dòng trong pos_permissions (thiếu dòng = TẮT — middleware/auth.js:112–118) bật lần đầu → "thêm mới", KHÔNG khôi phục được →
     `nkQuyen` chụp đủ danh sách QUYEN, thiếu dòng = 0 (users.js).
 
+### Đột biến (`python3 viec/NHATKY-CAIDAT-1/dot_bien.py`) — đối chứng xanh 56/56; 31/31 BẮT (28/29 lượt đầu + 3/3 sau khi tách VS-khoi-phuc-bi-mat)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| cửa giá loạt gọi nk.ghi (N1) | BV-boc-gia-loat | T1b |
+| PUT /settings gọi nk.ghi | BV-boc-cai-dat | T1b |
+| cửa G (Quảng cáo) gọi nk.ghi | VS-bo-cua | T1b |
+| ghi nhật ký bằng tx (cùng giao dịch) | VS-ngoai-giao-dich | T1i |
+| chỉ ghi mục thật đổi | VS-ghi-khi-khong-doi | T2a |
+| JSON gọn (xếp khoá) | VS-json-khong-gon | T3c |
+| bí mật chỉ "đã đổi" | VS-lo-bi-mat | T4b |
+| cũ / mới đúng chiều | VS-cu-moi-dao | T2b |
+| vai trò người đổi | VS-thieu-vai-tro | T2b |
+| giờ VN getNow | VS-ghi-luc-utc | T2c |
+| giữ 12 tháng | VS-don-12-ngay | T6a |
+| màn theo khoá | VS-man-chung | T7a |
+| khoá trạm in lần đầu (LEFT JOIN) | BV-tram-left-join | T4a |
+| quyền thiếu dòng = 0 | BV-quyen-chua-co-dong | T8c |
+| cổng xem checkPermission | VS-xem-bo-quyen | T8a |
+| nhân viên không bao giờ xem | VS-xem-nhan-vien | T8b |
+| lọc ngày tới 23:59:59 | VS-loc-ngay | T8g |
+| nút Khôi phục chỉ chủ quán | VS-khoi-phuc-cho-quan-ly | T8d |
+| màn quầy: tiền 25.000 | BV-man-quay-tien | T14a |
+| 8 cửa K có choKhoiPhuc | BV-choKhoiPhuc | T1d |
+| cửa G không nhận khôi phục | VS-cua-g-nhan-co | T1e |
+| ghi khoi_phuc_tu | BV-khoi-phuc-tu | T9c |
+| khôi phục đòi PIN | VS-khoi-phuc-khong-pin | T9b |
+| khôi phục chỉ chủ quán | VS-khoi-phuc-quan-ly | T9b |
+| giá trị trước = "mới" của dòng (409) | VS-bo-kiem-truoc | T9d |
+| sau khi ghi: đúng mục về "cũ" | VS-bo-kiem-sau | T11b |
+| dòng đúng cửa | VS-khoi-phuc-cua-khac | T11a |
+| cũ trống không khôi phục | VS-khoi-phuc-cu-trong | T11d |
+| dòng bí mật không khôi phục | VS-khoi-phuc-bi-mat | T11d |
+| dòng ảnh không khôi phục | VS-khoi-phuc-anh | T11d |
+| máy chủ dựng yêu cầu cửa cũ | BV-yeu-cau-gia-loat | T9a |
+
 ### Lệch kế hoạch (ghi lại, không đổi hành vi đã duyệt)
 - Yêu cầu khôi phục do MÁY CHỦ dựng (`GET /nhat-ky-cai-dat/:id/khoi-phuc` → { method, url, body } của chính cửa cũ; `nk.yeuCauKhoiPhuc`) thay cho
   `khoiPhuc.js` thuần ở quầy: cửa hạng thẻ / giá loạt cần dữ liệu đang có (cả hạng, khoá SX) — dựng ở máy chủ đọc đúng dữ liệu, quầy chỉ gửi lại
