@@ -1,0 +1,38 @@
+DONG-Y-2 — bằng chứng ĐỎ trên code gốc (gốc = 9490226, commit phiếu cuối trước code; bài thử bản 3ab4447 = bản ở HEAD) · 10.12.2026
+Cách chạy gốc: `git archive 9490226` ra thư mục nháp `cay_goc/` (nối node_modules + client/node_modules), chép bản MỚI của 3 bài
+(`git show 3ab4447:cong_cu/<bài>`), rồi `cd <nháp>/cay_goc && node cong_cu/<bài> 2>&1 | grep -E "✗|TỔNG|đạt ·" | cut -c1-…`
+(chạy 10.12 ~10:05 UTC, bỏ mã màu). Bản mới chạy trên code ĐÃ VÁ ở gốc kho (14a3871): cả 3 bài xanh.
+
+== cong_cu/thu_DONGY2.js (bài MỚI) trên kho GỐC → 14 đạt · 12 hỏng
+  ✗ S2 quản lý (CÓ manage_settings — đối chứng khoá khác 200) đổi dong_y_bat_buoc → 403 CHI_CHU_QUAN, CSDL vẫn '2'  — HTTP 200 · HTTP 200 · 5
+  ✗ S3 sai ('-1', '1.5', 'abc', '10000', '', null, ' 3x', true) → 400 CAI_DAT_KHONG_HOP_LE, CSDL vẫn '2'  — "-1"→HTTP 200, "1.5"→HTTP 200, "abc"→HTTP 200, "10000"→HTTP 200, ""→HTTP 200, null→HTTP 200, " 3x"→HTTP 200, true→HTTP 200
+  ✗ D1 bắt buộc 2, SĐT mới + tên + xưng hô, KHÔNG gửi dong_y_chinh_sach → 403 CHUA_DONG_Y  — HTTP 200
+  ✗ D1 chưa tạo khách · mã CHƯA dùng (dung_luc null) · so_lan_thu 0 (chưa tốn lượt thử)  — {"so_lan_thu":1,"dung_luc":"2026-12-10T17:04:23"}
+  ✗ D1 không phát quà chào mừng (pos_qua_da_nhan không thêm) · không ghi quan hệ giới thiệu  — quà 2→3 · giới thiệu 1 · mã GT QB3DHHNX
+  ✗ D2 gửi bản 1 (< 2) → 403 CHUA_DONG_Y, chưa tạo khách  — HTTP 200
+  ✗ D5 sau CHUA_DONG_Y ở D1, gửi lại CÙNG mã kèm bản 2 → 200, tạo khách (mã không bị tiêu)  — HTTP 400 · MA_HET_HAN
+  ✗ C2 bắt buộc 2, khách chưa đồng ý, thân đơn HỢP LỆ → 403 CHUA_DONG_Y; 0 đơn App; ví không đổi  — HTTP 200 · đơn 1 · ví 200000→175000
+  ✗ C3 khách đã đồng ý bản 1 (< 2) → POST /don 403 CHUA_DONG_Y, 0 đơn  — HTTP 200 · HTTP 200
+  ✗ C4 chưa đồng ý → CHUA_DONG_Y; POST /toi/dong-y 2 → CÙNG kiểu thân → 200 + 1 đơn  — HTTP 200 · HTTP 200 · HTTP 200 · đơn 2
+  ✗ C7 bắt buộc 2 → CHUA_DONG_Y; xoá dòng cài đặt (vắng = tắt) → CÙNG khách đặt 200 ngay (đọc mỗi lần, không nhớ đệm)  — HTTP 200 · HTTP 200
+  ✗ C8 đơn tạo khi tắt → bật 2 → gửi lại CÙNG khoa_gui → 403 CHUA_DONG_Y; đồng ý 2 → gửi lại → ĐÚNG đơn cũ, vẫn 1 đơn, ví trừ MỘT lần  — HTTP 200 AY7CMV4SU · HTTP 200 · HTTP 200 AY7CMV4SU · đơn 1 · (cut)
+TỔNG: 14 đạt · 12 hỏng · SỐ CA 26
+  (14 ca xanh trên gốc là ca K5 / đối chứng: S1 chủ quán lưu được, D3/D4/D6–D9 luồng hợp lệ, C1/C5/C9 tắt hoặc đã đồng ý.)
+
+== cong_cu/thu_HOPDONG_KH.js (bài SỬA: ca v39 nới + ca v45 mới) trên kho GỐC → 186 đạt · 1 hỏng
+  ✗ v45: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v45" (dong_y_bat_buoc, 403, hai cửa, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v45  — ma_loi CHUA_DONG_Y, dòng bảng xac-minh / POST /don, Ghi chú v45, Đã hẹn còn CHUA_DONG_Y, nhật ký / PHIEN_BAN v45
+  186 đạt · 1 hỏng
+
+== cong_cu/thu_NHUCAU1.js (bài SỬA: thêm khối "ô bắt buộc đồng ý" U1–U4) trên kho GỐC → 148 đạt · 1 hỏng
+  ✗ U1 có ô dong-y-bat-buoc, hiện 0 khi chưa cài (GET /settings/dong_y_bat_buoc 404)  — không có ô
+TỔNG: 148 đạt · 1 hỏng
+  (U2–U4 dừng sau U1 hỏng vì không có ô để thao tác — nên tổng gốc 149 < 152.)
+
+== Trên code ĐÃ VÁ (gốc kho, HEAD d3aba69):
+  thu_DONGY2.js     TỔNG: 26 đạt · 0 hỏng · SỐ CA 26
+  thu_HOPDONG_KH.js 187 đạt · 0 hỏng
+  thu_NHUCAU1.js    TỔNG: 152 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_DONGY2.js: 26
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
+SỐ CA cong_cu/thu_NHUCAU1.js: 152
