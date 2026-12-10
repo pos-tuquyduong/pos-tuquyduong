@@ -39,10 +39,24 @@
 - B10 Thử tay (chủ quán): (1) bật "Gửi thông báo cho khách"; đăng ký nhận tin trên điện thoại của bạn ở App web → (2) Quản lý › Gửi thông báo khách → mẫu "Món mới" → Gửi thử cho tôi
   → thấy tin trên màn khoá, bấm vào mở đúng món → (3) hẹn một tin sau 5 phút → tới giờ nhận được; huỷ một tin hẹn khác → không nhận.
 
+## Bổ sung chủ quán 10.12 (08:02 Giờ vàng A — thư App KH 10.12; 08:47 "Đồng ý 2")
+- B8 **Ô "Người nhận"** đầu bảng Thông báo: số khách đang bật tin Đơn hàng · số khách đang bật Ưu đãi & tin mới · tách iPhone / Android / trình duyệt ·
+  số khách TẮT ưu đãi trong 30 ngày qua. Đếm KHÁCH (không đếm máy), khách `XOA-` không tính. Câu đếm dùng chung hàm với câu chọn người nhận (luật 3).
+- B9 **Sổ đồng ý nhận ưu đãi** `tb_km_dong_y` — CHỈ THÊM dòng (khuôn `pos_kh_dong_y` bước 048): khach_id, loai máy, don_hang 0/1, uu_dai 0/1, luc, nguon
+  (`dang_ky_may` · `doi_cong_tac` · `go_may`). Ghi MỖI lần trạng thái của khách đổi (POST /thiet-bi đổi cờ, DELETE máy, Apple báo gỡ máy). Không SĐT / tên /
+  token. Không câu sửa / xoá nào trong server/ (bài thử quét như thu_DONGY1 T1b). Xoá tài khoản GIỮ sổ (bằng chứng, chỉ id). Sao lưu: có; khôi phục: KHÔNG.
+- B10 **Giờ vàng = phương án A**: POS tự gửi khi một Giờ vàng BẮT ĐẦU; nhóm "Ưu đãi & tin mới"; `mo = gio_vang`; tính vào trần 2 tin/ngày; giờ yên lặng
+  21:00–08:00 → chỉ vào hộp tin. Bảng có dòng bật / tắt "Tự báo khi Giờ vàng bắt đầu" (mặc định BẬT) + sửa mẫu chữ. Đây là một LUẬT tự động (luật 2 —
+  một file trong `server/thong_bao/luat/`).
+- B11 Xoá tài khoản: xoá dòng hộp tin `tb_km_nhan` của khách trong cùng giao dịch xoá (gọi từ `xoaTaiKhoan.js` — việc XOA-TB-1 thêm xoá `tb_thiet_bi`,
+  gộp trước; ghép main rồi thêm vào ĐÚNG chỗ đó, không viết đường xoá thứ hai). Thêm `server/utils/xoaTaiKhoan.js` vào Phạm vi.
+- Hạn mới: gộp trước 20:00 11.12 (khai trương 12.12); bước 3 chưa xong thì gộp phần đã xong, ẩn phần chưa xong (Q11).
+
 ## KHÔNG làm
 - Không gửi qua SMS / Zalo / email. Không ảnh trong tin. Không đổi tin "đơn sẵn sàng". Không gửi tới khách chưa đồng ý quảng cáo. Không phần App KH / App iPhone (chat soạn thư).
 
 ## Phạm vi
+- server/utils/xoaTaiKhoan.js
 - viec/THONG-BAO-KM-1/**
 - server/thong_bao/**
 - server/utils/thongBao.js
