@@ -477,3 +477,29 @@ SOÁT BẢO MẬT: ĐẠT
   het_hieu_luc (ca E4 refunded).
 - Quản lý (Cài đặt "ql") tự huỷ tại quầy không tạo dòng `pos_yeu_cau` nên KHÔNG có "để biết" cho chủ quán — vẫn thấy ở sổ hoàn / Đối soát (người huỷ, cách).
 - `server/routes/backup.js:147` nhãn bảng "Hoàn tiền mặt khách lẻ" và chú thích `server/nang_cap/025_huy_don.js:3` sẽ nói thiếu khi sổ có khoản chuyển khoản — ngoài Phạm vi, không sửa.
+
+## Bài học
+Sự cố của việc: soát độc lập KHÔNG ĐẠT 3 vòng (8 + 8 + 3 lỗi, không lỗi tiền / bảo mật); đột biến lạc neo 4 lần sau khi đổi thân lỗi / dời code (HỎNG, không phải SỐNG);
+1 đột biến SỐNG khi thêm cổng ở lớp trên (BV-DUYET-QUYEN-HUY); bài thử sập trên gốc 2 lần (E9g, E4f) làm mất ca phía sau; người gác chặn phiên 10.12: B-PHANTICH ×7
+(gộp commit + chạy script / `cd … && grep … ; node …`), B-CHUONGTRINH ×3 (`paste`), B-BIMAT-CHU ×1, G-LUAT ×1 (sửa `thu_gia_lap.js` ngoài Phạm vi), GIT-LENH ×1,
+B-CD-VITRI ×1; `--day-du` lần đầu B6 đỏ 2 phép (C20 ≤ 2 truy vấn, neo M11).
+
+- **KHOÁ** (đã làm, trong Phạm vi): ca "đối tượng KHÁC giữ nguyên" cho câu ghi theo đối tượng (E4e: đơn khác + yêu cầu in gift cùng số) + đột biến TỪNG vế khoá
+  đối tượng (VS-DONG-YEU-CAU-MOI-DON / -MOI-LOAI). Lý do: một ca một đối tượng không bắt được câu ghi lan sang đối tượng khác (soát vòng 3 lỗi 1).
+- **KHOÁ** (đã làm): bài thử gặp hàm chưa có trên gốc thì ca ĐỎ rồi chạy tiếp (E4f, E5f, E9g) — bài sập trên gốc che các ca sau, bằng chứng đỏ thiếu ca.
+- **KHOÁ** (đề xuất, ngoài Phạm vi — `tu_chay/cong.js`): đưa phép A16 (SỐ CA trong bang_chung_do = số ca bài in trên HEAD) vào chế độ `tinh`, ca đỏ: sửa bài thêm 1 ca
+  mà không chép lại SỐ CA → `tinh` đỏ. Lý do: vòng sửa 2 thêm 10 ca, hồ sơ vẫn ghi 141 tới khi người soát bắt.
+- **KHOÁ** (đề xuất, ngoài Phạm vi — `tu_chay/` hoặc `dot_bien` chung): bộ đột biến báo HỎNG (lạc neo) thì in kèm dòng gần nhất chứa phần đầu neo, để neo lại
+  không phải dò tay. Lý do: 4 lần lạc neo trong việc này, mỗi lần một vòng chạy dài.
+- **NGUYÊN TẮC** (đề xuất KHUON_LOI.md K4, ngoài Phạm vi): sửa "lỗi kèm trạng thái mới để màn tự chuyển nhánh" → liệt kê MỌI mã lỗi "đơn đã đổi" của đường đó,
+  đối chiếu đường song song, mỗi mã một ca máy chủ thật. Đã gây: vòng 1 sửa 2/3 mã của lối xin, CHON_DO_DA_PHA sót (soát vòng 2 lỗi 1).
+- **NGUYÊN TẮC** (đề xuất K4 — mở rộng "MỘT vị từ" BAN-HANG-1): thêm cổng quyền vào hàm "làm" thì cùng vị từ vào mọi chỗ "có gì để làm" (nút, chuông, kiểm trước
+  PIN / mật khẩu); cổng ở lớp đáy vẫn giữ nhưng phải có ca gọi THẲNG lớp đáy (E5f) — nếu không, cổng lớp trên che nó và đột biến gỡ cổng đáy SỐNG.
+- **NGUYÊN TẮC** (đề xuất K1): chỉ ghi "Chưa kiểm — không dựng được ca tất định" sau khi đã thử gọi thẳng hàm ở đáy (vòng 2 lỗi 6: `ghiHetHieuLuc` thử được ngay).
+- **NGUYÊN TẮC** (đề xuất K3/E12): sửa ca "xanh trên gốc" bằng `code` lỗi riêng, không dò chữ trong lời mình viết (vòng 2 lỗi 7).
+- **NGUYÊN TẮC** (đề xuất K1): câu hỏi xin chủ quán quyết về quyền phải nêu giá trị MẶC ĐỊNH hiện tại của quyền đó (câu 1 B6 không nói nhân viên mặc định tắt
+  "Huỷ đơn" → kịch bản "nhân viên xin duyệt" mặc định không chạy).
+- **BỎ**: chú thích lạc chỗ khi chèn hàm bằng thay chuỗi theo tiền tố (`module.exports.chiaHoan = chiaHoan;` khớp cả dòng có chú thích) — một lần; bài học
+  chung (thay chuỗi phải gồm cả dòng) đã có ở F8/F9 CHECKLIST.
+- **BỎ**: B-CHUONGTRINH (`paste`) / B-PHANTICH — luật người gác đã rõ trong skill; chỉ là thói quen gõ lệnh gộp, không cần phép mới.
+- Dọn: không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này làm thay bằng phép kiểm.
