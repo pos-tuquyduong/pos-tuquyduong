@@ -44,3 +44,11 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi màn Dọn dữ liệu thử (KH-SDT-1).
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Tiền mặt / chuyển khoản tay của đơn thử:** ĐỒNG Ý đề xuất: Coi như chưa từng bán: bỏ khỏi két và sổ chuyển khoản của ngày tạo đơn, không đưa tiền vào ví khách. Nếu khách thật đã trả tiền thật thì dùng Huỷ đơn.
+- **Câu 2 — Trên App khách thấy gì?:** ĐỒNG Ý đề xuất: "Đã huỷ" như đơn huỷ thường (không sửa App).
+- **Câu 3 — Thứ tự làm với việc HUY-LIEN-2:** ĐỒNG Ý đề xuất: Đợi HUY-LIEN-2 gộp xong rồi làm.
+- **Câu 4 — Đơn thử là đơn đầu của khách được giới thiệu:** ĐỒNG Ý đề xuất: Giữ như huỷ thường, không xử lý ở việc này (rất hiếm).
+- Câu 3: chờ HUY-LIEN-2 gộp vào main rồi mới làm (ghép main trước khi sửa chỗ huỷ đơn).
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
