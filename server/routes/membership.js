@@ -18,7 +18,7 @@ const { coPinChuQuan, datPinChuQuan, kiemPinChuQuan } = require('../utils/pinChu
 const nk = require('../utils/nhatKyCaiDat');
 // Nhật ký Cài đặt: PIN chủ quán là bí mật — chỉ "đã đổi".
 const NK_PIN = { cua: 'pin_chu_quan', man: 'Hạng thành viên › PIN chủ quán',
-  chup: (tx) => nk.chupDong(tx, "SELECT 'pin' AS _id, 'PIN chủ quán' AS _ten, pin_bam FROM pos_pin_chu_quan WHERE id = 1") };
+  chup: (tx) => nk.chupDong(tx, "SELECT 'pin' AS _id, 'PIN chủ quán' AS _ten, p.pin_bam FROM (SELECT 1) LEFT JOIN pos_pin_chu_quan p ON p.id = 1") };   // LEFT JOIN: đặt PIN lần đầu vẫn ra mục pin_bam "đã đổi"
 
 const router = express.Router();
 

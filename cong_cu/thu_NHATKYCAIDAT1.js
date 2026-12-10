@@ -92,13 +92,14 @@ const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 
 // hàm phụ đứng thay thân route (câu route chỉ có tên hàm) → thân hàm phải gọi nk.ghi
 const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', /const luuMenhGia = async[\s\S]{0,900}?nk\.ghi\(req, nkMenhGia\(/],
   luuMon: ['kho/duong.js', /const luuMon = \(taoMoi\) =>[\s\S]{0,600}?nk\.ghi\(req, mon\.nkMon\(/] };
-const DAU_NK = /\bnk\.(ghi|boc)\(|\bNK_[A-Z_]+\b|\bnk[A-Z]\w*\(|\bghiNk\(|\bnkBang\(/;
-const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+const DAU_NK = /\bnk\.(ghi|boc|chupKhoa|chupDong)\(|\bNK_[A-Z_]+\b|\bnk[A-Z]\w*\(|\bghiNk\(|\bnkBang\(/;
+// chú thích: khối /* */ chỉ khi đứng đầu dòng (chuỗi 'image/*' không mở chú thích), // chỉ sau khoảng trắng / đầu dòng (không cắt 'http://')
+const boChuThich = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
 function quetCua(tep) {
   const src = boChuThich(doc(...tep.split('/')));
   const m = [...src.matchAll(/\brouter\.(put|post|delete|patch)\(\s*(['`])([^'`]*)\2/g)];
-  return m.map((x, i) => ({ ma: `${x[1].toUpperCase()} ${x[3]}`, cau: src.slice(x.index, i + 1 < m.length ? m[i + 1].index : x.index + 1500) }));
+  return m.map((x, i) => ({ ma: `${x[1].toUpperCase()} ${x[3]}`, cau: src.slice(x.index, i + 1 < m.length ? m[i + 1].index : undefined) }));
 }
 
 async function main() {
@@ -324,6 +325,7 @@ async function main() {
       && y.j.body?.products?.[0]?.sx_product_id === mon.sx_product_id && y.j.body.products[0].price === 25000, js(y.j));
     const n = await soDong();
     const k1 = await khoiPhuc(id, undefined), k2 = await khoiPhuc(id, '0000');
+    await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");   // qua được cổng cửa → chỉ choKhoiPhuc chặn (K3: một phép)
     const k3 = await khoiPhuc(id, PIN, TK.ql);
     k('T9b không PIN → từ chối · PIN sai → PIN_CHU_QUAN_SAI · quản lý → 403 CHI_CHU_QUAN; giá vẫn 27.000, không dòng', k1.r.status >= 400 && k2.r.j.code === 'PIN_CHU_QUAN_SAI'
       && k3.r.status === 403 && k3.r.j.code === 'CHI_CHU_QUAN' && await giaMon() === 27000 && await soDong() === n, `${moTa(k1.r, k2.r, k3.r)} · ${await giaMon()}`);
@@ -377,7 +379,7 @@ async function main() {
     const luc = getNow();
     await D.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Nạp 100k', 100000, 110000, 1, 0, ?, ?)", [luc, luc]);
     await D.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Thẻ 200k', 200000, 220000, 1, 0, ?, ?)", [luc, luc]);
-    await D.run("INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay, chinh_chu, bat) VALUES ('Giảm 10k', 'tien', 10000, 0, 50000, 'tat_ca', 30, 0, 1)");
+    await D.run("INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay, chinh_chu, bat, tao_luc) VALUES ('Giảm 10k', 'tien', 10000, 0, 50000, 'tat_ca', 30, 0, 1, ?)", [luc]);
     await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'view_reports', 1)");
     const lay = async (sql) => String((await D.queryOne(sql))?.v);
     // [cửa, đối tượng, khoá, cũ (khôi phục về), câu đọc giá trị thật]

@@ -22,8 +22,12 @@ const KHONG_TIM_THAY = [404, 'KHONG_TIM_THAY', 'Không tìm thấy nhân viên']
 // Nhật ký Cài đặt: tài khoản (mật khẩu chỉ "đã đổi"); quyền của một vai trò (cửa K 'quyen' — khôi phục từng quyền).
 const nkNv = (id) => ({ cua: 'nhan_vien', man: 'Tài khoản nhân viên', chup: (tx, kq) => (id ?? kq?.lastInsertRowid) == null ? {} : nk.chupDong(tx,
   "SELECT 'nv:' || id AS _id, username AS _ten, display_name, role, is_active, password FROM pos_users WHERE id = ?", [Number(id ?? kq.lastInsertRowid)]) });
-const nkQuyen = (role) => ({ cua: 'quyen', man: 'Ai được làm gì', chup: (tx) => nk.chupDong(tx,
-  "SELECT role || '.' || permission AS _id, role || ' · ' || permission AS _ten, allowed FROM pos_permissions WHERE role = ?", [role]) });
+// Quyền chưa có dòng = TẮT (checkPermission đọc thiếu dòng là không cho) → chụp đủ danh sách QUYEN với allowed 0: bật lần đầu ghi "0 → 1" (khôi phục được), không "thêm mới".
+const nkQuyen = (role) => ({ cua: 'quyen', man: 'Ai được làm gì', chup: async (tx) => {
+  const co = await nk.chupDong(tx, "SELECT role || '.' || permission AS _id, role || ' · ' || permission AS _ten, allowed FROM pos_permissions WHERE role = ?", [role]);
+  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: `${role} · ${key}`, cot: { allowed: 0 } };
+  return co;
+} });
 
 /** BAO-MAT-POS-1 — tài khoản chủ quán chỉ chủ quán chạm: người gọi KHÔNG phải owner mà người bị chạm là owner, hoặc vai trò mới là owner
  *  → 403 CHI_CHU_QUAN (quyền manage_users chủ quán cấp được cho quản lý — không được thành lối tự nâng lên chủ quán). Trả true khi đã trả lời. */

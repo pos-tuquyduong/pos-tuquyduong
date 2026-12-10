@@ -35,7 +35,7 @@ const nguoi = (req) => String(req.user.display_name || req.user.username || '').
 const soId = (v) => (/^[1-9]\d{0,14}$/.test(String(v)) && Number.isSafeInteger(Number(v)) ? Number(v) : null);
 // Nhật ký Cài đặt: chế độ + địa chỉ máy; băm khoá trạm là bí mật (chỉ "đã đổi" / "đã xoá"). MAC máy trạm tự học — không theo dõi.
 const NK_TRAM = { cua: 'tram_in', man: 'In bill & tem › Trạm in',
-  chup: (tx) => nk.chupDong(tx, "SELECT 'tram' AS _id, 'Trạm in' AS _ten, che_do, ip, ma_bam FROM pos_tram_in WHERE id = 1") };
+  chup: (tx) => nk.chupDong(tx, "SELECT 'tram' AS _id, 'Trạm in' AS _ten, t.che_do, t.ip, t.ma_bam FROM (SELECT 1) LEFT JOIN pos_tram_in t ON t.id = 1") };   // LEFT JOIN: tạo khoá lần đầu (chưa có dòng) vẫn ra mục ma_bam "đã đổi", không thành "thêm mới" mất mục bí mật
 const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
   : res.status(403).json({ error: 'Chỉ chủ quán cài đặt trạm in', code: 'CHI_CHU_QUAN' }));
 async function quaPin(req, res) {
