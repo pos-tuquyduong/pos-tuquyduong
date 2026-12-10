@@ -1,0 +1,439 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ NHATKY-CAIDAT-1 — nhật ký Cài đặt: ai · lúc · màn › mục: cũ → mới, CÙNG giao dịch; xem có quyền; khôi phục qua CHÍNH cửa cũ
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có utils/nhatKyCaiDat.js, bảng, cửa xem). Xanh ngay từ đầu = vô giá trị (K3).
+ *
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_NHATKYCAIDAT1.js   [--may-chu <bản sao server/>]  (đột biến viec/NHATKY-CAIDAT-1/dot_bien.py)
+ *
+ *  Khuôn thu_CHONGTRUNG1.js: database.js + libsql thật trên kho TẠM (thay ketNoiKho — P8), Express riêng mount các cửa Cài đặt.
+ *  [T1] TĨNH — bảng cửa: MỌI router.put/post/delete trong các file cửa Cài đặt phải xếp loại (GHI nhật ký / L không cần — có lý do).
+ *       Cửa GHI: câu route có dấu nhật ký (nk.ghi / nk.boc / NK_… / nkXxx( / ghiNk( / hàm phụ trong bảng HAM_PHU).
+ *       GIỚI HẠN: phép quét KHÔNG theo hàm phụ (K4 TU-CHAY-6) — hàm phụ ghi qua `q.run` / tx truyền vào (ca động phủ một phần):
+ *       luuMon / ghiKho / ghiVaTra / quaGiaoDich (kho/duong.js) · anhThe.gan · giaoHang.datDiemLay / danMa / nhieuLuotMa · pinChuQuan.datPinChuQuan
+ *       · khoaTramIn.taoKhoa / thuHoiKhoa · khoaSaoLuuPos.taoKhoa / thuHoiKhoa · hangDoiIn.luuCauHinh · manKhach.thuHoiMay · giftCard.luuMenhGia / luuCaiDat.
+ *  Số đúng = SỐ TÍNH TAY: giá 25.000 → 27.000 → khôi phục 25.000.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const SRC = path.join(MAY_CHU, '..', 'client', 'src');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_nhatkycaidat1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO } };
+process.env.JWT_SECRET = 'thu_nk1_' + crypto.randomBytes(12).toString('hex');
+
+const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; logGoc(`  ${C.xanh}✓${C.het} ${ten}`); }
+  else { hong++; logGoc(`  ${C.do}✗ ${ten}${them ? '  — ' + String(them).slice(0, 260) : ''}${C.het}`); }
+};
+const muc = (t) => logGoc(`\n${C.dam}${t}${C.het}`);
+const imLang = () => { console.log = console.error = console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten} chạy được (không ném lỗi)`, false, e.message); } };
+const doc = (...p) => { try { return fs.readFileSync(path.join(MAY_CHU, ...p), 'utf8'); } catch { return ''; } };
+const js = JSON.stringify;
+const PIN = '2468';
+const MK_CHU = 'ChuQuanThu#2468';
+
+// ── [T1] bảng cửa: 'M /đường' → loại. GHI = phải có dấu nhật ký; L = không ghi nhật ký (lý do ở kế hoạch, bảng kê) ──
+const CUA = {
+  'routes/settings.js': { ghi: ['PUT /', 'POST /logo', 'DELETE /logo'], L: ['POST /invoice/log', 'DELETE /invoice/logs/:id', 'DELETE /invoice/logs'] },
+  'routes/tiers.js': { ghi: ['PUT /', 'DELETE /:id'] },
+  'routes/goi-nap.js': { ghi: ['POST /', 'PUT /:id'] },
+  'routes/gift-card.js': { ghi: ['POST /menh-gia', 'PUT /menh-gia/:id', 'PUT /cai-dat'], L: ['POST /nhap', 'POST /in', 'POST /:id/huy'] },
+  'routes/rewards.js': { ghi: ['POST /mau', 'PUT /mau/:id', 'POST /', 'PUT /:id', 'DELETE /:id'], L: ['POST /mau/mo-ta'] },
+  'routes/loyalty.js': { ghi: ['PUT /tich-diem'], L: ['POST /redeem', 'POST /doi-qua', 'POST /qua-da-doi/:id/giao'] },
+  'routes/chuong-trinh.js': { ghi: ['PUT /khoang-tuoi', 'POST /', 'PUT /:id', 'DELETE /:id'] },
+  'routes/discount-codes.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['POST /validate', 'POST /:id/increment-usage'] },
+  'routes/product-groups.js': { ghi: ['PUT /:code/members'] },
+  'routes/quang-cao.js': { ghi: ['PUT /'] },
+  'routes/am-thanh.js': { ghi: ['POST /', 'DELETE /:id'] },
+  'routes/in.js': { ghi: ['PUT /tram', 'POST /tram/khoa', 'POST /tram/khoa/thu-hoi'],
+    L: ['POST /may/nhan', 'POST /may/xong/:id', 'POST /lenh', 'POST /thu', 'POST /lenh/:id/in-lai', 'POST /in-tay', 'POST /tam-dung-app'] },
+  'routes/giao-hang.js': { ghi: ['POST /diem-lay', 'POST /ma-aha/dan', 'POST /ma-aha/nhieu-luot'],
+    L: ['POST /bao-phi', 'POST /:id/nhan', 'POST /:id/goi-xe', 'POST /:id/huy-chuyen', 'POST /:id/dong-the', 'POST /:id/in-tem'] },
+  'routes/man-khach.js': { ghi: ['POST /may/:id/thu-hoi'],
+    L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher'] },
+  'routes/backup.js': { ghi: ['POST /khoa-tu-dong', 'POST /khoa-tu-dong/thu-hoi', 'POST /restore'], L: ['POST /preview-restore'] },
+  'routes/membership.js': { ghi: ['POST /pin-chu-quan'], L: ['POST /cap', 'POST /thu-hoi'] },
+  'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'] },
+  'routes/auth.js': { ghi: ['PUT /password'], L: ['POST /login', 'POST /logout'] },
+  'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
+  'routes/products.js': { ghi: ['POST /', 'PUT /:id', 'POST /:id/chep-nhom', 'PUT /price', 'PUT /batch/prices', 'PUT /thong-tin', 'POST /nhom', 'PUT /nhom-thu-tu',
+    'PUT /nhom/:ma/thu-tu-mon', 'PUT /nhom/:ma', 'DELETE /nhom/:ma', 'PUT /:id/anh', 'DELETE /:id/anh'],
+  L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh'] },
+  'kho/duong.js': { ghi: ['POST /${duong}', 'PUT /${duong}/:id', 'PUT /san-pham/:id', 'POST /mon', 'PUT /mon/:id', 'PUT /dinh-muc', 'POST /viec-mau', 'PUT /viec-mau/:id',
+    'POST /viec-mau/:id/len', 'POST /viec-mau/:id/xuong', 'DELETE /viec-mau/:id', 'PUT /cai-dat-viec', 'PUT /nguong'],
+  L: ['POST /nguyen-lieu', 'PUT /nguyen-lieu', 'PUT /nguyen-lieu/:id', 'DELETE /nguyen-lieu/:id', 'PUT /nha-cung-cap/:id', 'DELETE /nha-cung-cap/:id', 'POST /san-pham/:id/trien-khai',
+    'POST /phieu-xuat', 'POST /phieu/:id/in', 'POST /phieu/:id/duyet', 'POST /phieu/:id/tu-choi', 'POST /phieu/:id/ket-qua', 'POST /phieu/:id/huy', 'POST /phieu/:id/sua',
+    'POST /phieu/:id/anh', 'POST /viec/hom-nay', 'POST /viec', 'POST /viec/:id/xong', 'POST /viec/:id/mo-lai', 'POST /kiem-ke', 'POST /chinh-tay', 'POST /dien-bien/da-xem'] },
+  'kho/duongHaoHut.js': { ghi: ['PUT /hao-hut'] },
+  'kho/duongQuyCach.js': { ghi: ['POST /quy-cach', 'PUT /quy-cach/:id'] },
+  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi'] },
+};
+// 8 cửa "Khôi phục" (chủ quán duyệt 10.12, Q2): cửa → mã cửa của choKhoiPhuc
+const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 'tiers', 'routes/goi-nap.js PUT /:id': 'goi_nap',
+  'routes/gift-card.js PUT /menh-gia/:id': 'menh_gia', 'routes/rewards.js PUT /mau/:id': 'mau_voucher', 'routes/users.js PUT /permissions/:role': 'quyen',
+  'routes/products.js PUT /batch/prices': 'gia_loat', 'kho/duong.js PUT /mon/:id': 'mon' };
+// hàm phụ đứng thay thân route (câu route chỉ có tên hàm) → thân hàm phải gọi nk.ghi
+const HAM_PHU = { luuMenhGia: ['routes/gift-card.js', /const luuMenhGia = async[\s\S]{0,900}?nk\.ghi\(req, nkMenhGia\(/],
+  luuMon: ['kho/duong.js', /const luuMon = \(taoMoi\) =>[\s\S]{0,600}?nk\.ghi\(req, mon\.nkMon\(/] };
+const DAU_NK = /\bnk\.(ghi|boc)\(|\bNK_[A-Z_]+\b|\bnk[A-Z]\w*\(|\bghiNk\(|\bnkBang\(/;
+const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+
+function quetCua(tep) {
+  const src = boChuThich(doc(...tep.split('/')));
+  const m = [...src.matchAll(/\brouter\.(put|post|delete|patch)\(\s*(['`])([^'`]*)\2/g)];
+  return m.map((x, i) => ({ ma: `${x[1].toUpperCase()} ${x[3]}`, cau: src.slice(x.index, i + 1 < m.length ? m[i + 1].index : x.index + 1500) }));
+}
+
+async function main() {
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[T1] TĨNH — mọi cửa ghi Cài đặt gọi hàm nhật ký (quét câu route, KHÔNG theo hàm phụ — xem đầu bài)');
+  const lac = [], thieu = [], khongCo = [];
+  for (const [tep, { ghi = [], L = [] }] of Object.entries(CUA)) {
+    const ds = quetCua(tep);
+    for (const { ma, cau } of ds) {
+      if (L.includes(ma)) continue;
+      if (!ghi.includes(ma)) { lac.push(`${tep} ${ma}`); continue; }
+      const phu = Object.keys(HAM_PHU).find((h) => new RegExp(`\\b${h}\\b`).test(cau));
+      if (!(DAU_NK.test(cau) || (phu && HAM_PHU[phu][1].test(boChuThich(doc(...HAM_PHU[phu][0].split('/'))))))) thieu.push(`${tep} ${ma}`);
+    }
+    for (const ma of [...ghi, ...L]) if (!ds.some((d) => d.ma === ma)) khongCo.push(`${tep} ${ma}`);
+  }
+  k('T1a mọi router.put/post/delete trong 24 file cửa Cài đặt đã xếp loại (cửa mới chưa xếp → đỏ)', lac.length === 0, lac.join(' · '));
+  k('T1b mọi cửa GHI (~80) có dấu nhật ký trong câu route hoặc hàm phụ ghi qua nk.ghi', thieu.length === 0, `${thieu.length} thiếu: ${thieu.join(' · ')}`);
+  k('T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)', khongCo.length === 0, khongCo.join(' · '));
+  const kSai = Object.entries(CUA_K).filter(([cua, ma]) => {
+    const [tep, ...r] = cua.split(' ');
+    const c = quetCua(tep).find((d) => d.ma === r.join(' '));
+    return !c || !c.cau.includes(`nk.choKhoiPhuc('${ma}')`);
+  }).map(([c]) => c);
+  k('T1d đúng 8 cửa Khôi phục có nk.choKhoiPhuc(<mã cửa>) trong chuỗi route', kSai.length === 0, kSai.join(' · '));
+  const nkTep = doc('utils', 'nhatKyCaiDat.js');
+  const soChoK = Object.keys(CUA).map((t) => (boChuThich(doc(...t.split('/'))).match(/nk\.choKhoiPhuc\(/g) || []).length).reduce((a, b) => a + b, 0);
+  k('T1e KHÔNG cửa nào khác có choKhoiPhuc (chỉ 8 cửa chủ quán duyệt)', soChoK === 8, `${soChoK}`);
+  k('T1f anhThe.gan: PUT và DELETE ảnh đều qua nk.ghi(req, nkAnh(…))', (boChuThich(doc('utils', 'anhThe.js')).match(/nk\.ghi\(req, nkAnh\(/g) || []).length === 2);
+  k('T1g cửa L "đã có sổ kho" vẫn ghi kho_nhat_ky_sua (xoá / khôi phục món, nhu cầu)', /kho_nhat_ky_sua/.test(doc('kho', 'mon.js')) && /kho_nhat_ky_sua/.test(doc('utils', 'nhuCau.js')));
+  k('T1h bước 076 chỉ THÊM: CREATE … IF NOT EXISTS, không DROP / ALTER / DELETE / UPDATE', /CREATE TABLE IF NOT EXISTS pos_nhat_ky_cai_dat/.test(doc('nang_cap', '076_nhat_ky_cai_dat.js'))
+    && !/\b(DROP|ALTER|DELETE|UPDATE)\b/i.test(boChuThich(doc('nang_cap', '076_nhat_ky_cai_dat.js'))));
+  k('T1i ghi nhật ký TRONG giao dịch của cửa (boc nhận tx, ghi bằng tx.run) — không câu ghi ngoài tx', /async function boc\(tx,/.test(nkTep) && /await tx\.run\(`INSERT INTO \$\{BANG\}/.test(nkTep)
+    && !/\b(?<!tx\.)run\(`INSERT INTO \$\{BANG\}/.test(nkTep.replace(/tx\.run/g, '')));
+
+  // ── máy chủ thử ──
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const D = require(path.join(MAY_CHU, 'database.js'));
+  const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
+  await D.initDatabase();
+  await require('./gia_lap/monThu').dungMonThu(D);
+  await D.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN, 4)]);
+  // móc lỗi câu ghi TRONG giao dịch (các cửa nạp beginTransaction lúc require → móc TRƯỚC khi nạp route)
+  const M = { hong: null };
+  const btGoc = D.beginTransaction;
+  D.beginTransaction = (...a) => {
+    const tx = btGoc(...a);
+    const moc = (t) => { const r = t.run.bind(t); t.run = async (sql, p) => { if (M.hong && M.hong.test(sql)) throw new Error('nk1_hong_thu'); return r(sql, p); }; return t; };
+    return tx && typeof tx.then === 'function' ? tx.then(moc) : moc(tx);
+  };
+  const app = express();
+  app.use(express.json({ limit: '2mb' }));
+  const daGan = [];
+  for (const [u, f] of [['settings', 'routes/settings'], ['products', 'routes/products'], ['kho', 'kho/duong'], ['users', 'routes/users'], ['auth', 'routes/auth'],
+    ['tiers', 'routes/tiers'], ['goi-nap', 'routes/goi-nap'], ['gift-card', 'routes/gift-card'], ['rewards', 'routes/rewards'], ['membership', 'routes/membership'],
+    ['in', 'routes/in'], ['nhat-ky-cai-dat', 'routes/nhat-ky-cai-dat']]) {
+    try { app.use('/api/pos/' + u, require(path.join(MAY_CHU, ...f.split('/')))); daGan.push(u); } catch (e) { /* bản gốc thiếu cửa → ca dưới đỏ */ }
+  }
+  const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api/pos`;
+  const taoNguoi = async (ten, vaiTro, mk = 'x') => Number((await D.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)",
+    [ten, mk === 'x' ? 'x' : bcrypt.hashSync(mk, 4), ten, vaiTro])).lastInsertRowid);
+  const ID = { chu: await taoNguoi('chu_nk1', 'owner', MK_CHU), ql: await taoNguoi('ql_nk1', 'manager'), nv: await taoNguoi('nv_nk1', 'staff'), nv2: await taoNguoi('nv2_nk1', 'staff') };
+  const ky = async (id) => jwt.sign({ userId: id, pv: Number((await D.queryOne('SELECT phien_so FROM pos_users WHERE id = ?', [id]))?.phien_so || 0) },
+    process.env.JWT_SECRET, { expiresIn: '1h' });
+  const TK = { chu: await ky(ID.chu), ql: await ky(ID.ql), nv: await ky(ID.nv) };
+  const goi = async (method, url, body, tk = TK.chu) => {
+    const r = await fetch(goc + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: body ? js(body) : undefined });
+    return { status: r.status, j: await r.json().catch(() => ({})) };
+  };
+  const moTa = (...r) => r.map((x) => `${x.status}${x.j?.code ? ' ' + x.j.code : ''}`).join(' · ');
+  const nk = (() => { try { return require(path.join(MAY_CHU, 'utils', 'nhatKyCaiDat.js')); } catch { return null; } })();
+  const coBang = !!(await D.queryOne("SELECT 1 AS co FROM sqlite_master WHERE type = 'table' AND name = 'pos_nhat_ky_cai_dat'"));
+  const dong = async (them = '', p = []) => (coBang ? D.query(`SELECT * FROM pos_nhat_ky_cai_dat ${them} ORDER BY id`, p) : []);
+  const soDong = async () => (coBang ? Number((await D.queryOne('SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat')).n) : -1);
+  const sauId = async (id) => dong('WHERE id > ?', [id]);
+  const maxId = async () => (coBang ? Number((await D.queryOne('SELECT COALESCE(MAX(id), 0) AS n FROM pos_nhat_ky_cai_dat')).n) : 0);
+  const mon = await D.queryOne("SELECT id, sx_product_type, sx_product_id, is_special_group FROM pos_products ORDER BY id LIMIT 1");
+  const giaMon = async () => Number((await D.queryOne('SELECT price FROM pos_products WHERE id = ?', [mon.id])).price);
+  await D.run('UPDATE pos_products SET price = 25000 WHERE id = ?', [mon.id]);
+  const datGia = (price, them = {}, tk) => goi('PUT', '/products/batch/prices', { products: [{ ...mon, id: undefined, price }], ...them }, tk);
+  noiLai();
+  k('T0 máy chủ thử: gắn được cửa xem nhật ký + bảng pos_nhat_ky_cai_dat có (bước 076)', daGan.includes('nhat-ky-cai-dat') && coBang && !!nk, `gắn: ${daGan.join(',')} · bảng ${coBang}`);
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[T2] N1 + N5 — đổi giá món 25.000 → 27.000: đúng MỘT dòng, đủ trường');
+  let dongGia = null;
+  await chay('T2', async () => {
+    const truoc = await maxId();
+    const r = await datGia(27000);
+    const ds = await sauId(truoc);
+    dongGia = ds[0];
+    k('T2a 200, giá 27.000 (tính tay), đúng MỘT dòng nhật ký', r.status === 200 && await giaMon() === 27000 && ds.length === 1, `${moTa(r)} · ${ds.length} dòng`);
+    const d = ds[0] || {};
+    k('T2b dòng: ai chu_nk1 · vai owner · màn "Kho › Giá bán" · cửa gia_loat · đối tượng mon:<id> · khoá price · cũ 25000 → mới 27000 · kiểu tien · không khôi phục',
+      d.ai === 'chu_nk1' && d.vai_tro === 'owner' && d.man === 'Kho › Giá bán' && d.cua === 'gia_loat' && d.doi_tuong === `mon:${mon.id}` && d.khoa === 'price'
+      && d.cu === '25000' && d.moi === '27000' && d.kieu === 'tien' && d.khoi_phuc_tu === null, js(d));
+    k('T2c lúc = giờ VN getNow, dạng YYYY-MM-DDTHH:mm:ss không hậu tố (cùng phút với getNow)', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(d.luc || '')
+      && String(d.luc).slice(0, 15) === getNow().slice(0, 15), d.luc);
+  });
+
+  muc('[T3] không đổi gì → KHÔNG dòng; JSON khác thứ tự khoá / khoảng trắng = không đổi');
+  await chay('T3', async () => {
+    const n = await soDong();
+    const r = await datGia(27000);
+    k('T3a lưu lại đúng giá đang có → 200, KHÔNG thêm dòng', r.status === 200 && await soDong() === n, `${moTa(r)} · ${await soDong() - n}`);
+    const s = await goi('PUT', '/settings', { settings: { flash_percent: '50', flash_enabled: 'false' } });
+    k('T3b PUT /settings lưu lại đúng giá trị cũ (cả màn Giờ vàng) → KHÔNG thêm dòng', s.status === 200 && await soDong() === n, `${moTa(s)} · ${await soDong() - n}`);
+    k('T3c gon(): JSON khác thứ tự khoá + khoảng trắng → cùng chữ gọn; khác giá trị → khác', nk && nk.gon('{"b":1, "a":[2,{"d":1,"c":2}]}') === nk.gon({ a: [2, { c: 2, d: 1 }], b: 1 })
+      && nk.gon('{"a":1}') !== nk.gon('{"a":2}') && nk.gon(null) === null && nk.gon(25000) === '25000');
+    const kh = nk ? nk.khac({ x: { ten: 'X', cot: { a: '{"p":1,"q":2}', price: 5 } } }, { x: { ten: 'X', cot: { a: '{"q":2,"p":1}', price: 6 } } }, 'M') : [];
+    k('T3d khac(): chỉ mục THẬT đổi (price 5 → 6), mục JSON đổi thứ tự không ra dòng', kh.length === 1 && kh[0].khoa === 'price' && kh[0].cu === '5' && kh[0].moi === '6' && kh[0].ten_muc === 'X · price',
+      js(kh));
+  });
+
+  muc('[T4] bí mật (mật khẩu, PIN, khoá trạm in) — chỉ "đã đổi", KHÔNG giá trị / băm');
+  await chay('T4', async () => {
+    const truoc = await maxId();
+    const MK_NV = 'MatKhauNvMoi#135';
+    const a = await goi('PUT', `/users/${ID.nv2}/password`, { new_password: MK_NV });
+    const b = await goi('PUT', '/auth/password', { current_password: MK_CHU, new_password: MK_CHU + 'x' });
+    TK.chu = await ky(ID.chu);
+    const c = await goi('POST', '/membership/pin-chu-quan', { mat_khau: MK_CHU + 'x', pin: '1357', pin_lai: '1357', pin_cu: PIN });
+    const pinMoi = c.status === 200 ? '1357' : PIN;
+    const d = await goi('POST', '/in/tram/khoa', { pin: pinMoi });
+    const ds = await sauId(truoc);
+    const chu = js(ds);
+    const bimat = ds.filter((x) => ['password', 'pin_bam', 'ma_bam'].includes(x.khoa));
+    k('T4a bốn cửa bí mật 200 và mỗi cửa MỘT dòng bí mật: password (nv2) · password (của mình) · pin_bam · ma_bam', [a, b, c, d].every((x) => x.status === 200)
+      && js(bimat.map((x) => `${x.cua}:${x.khoa}`).sort()) === js(['mat_khau_cua_minh:password', 'nhan_vien:password', 'pin_chu_quan:pin_bam', 'tram_in:ma_bam'].sort()),
+    `${moTa(a, b, c, d)} · ${js(bimat.map((x) => `${x.cua}:${x.khoa}`))}`);
+    k('T4b dòng bí mật: cũ = NULL, mới = "đã đổi", kiểu bi_mat', bimat.length === 4 && bimat.every((x) => x.cu === null && x.moi === 'đã đổi' && x.kieu === 'bi_mat'), js(bimat));
+    k('T4c KHÔNG dòng nào chứa mật khẩu / PIN / khoá trạm / chuỗi băm $2', ![MK_NV, MK_CHU, '1357', d.j.khoa || '§'].some((s) => chu.includes(s)) && !/\$2[aby]\$/.test(chu), chu.slice(0, 200));
+    if (c.status === 200) await D.run('UPDATE pos_pin_chu_quan SET pin_bam = ? WHERE id = 1', [bcrypt.hashSync(PIN, 4)]);
+  });
+
+  muc('[T5] CÙNG giao dịch — câu ghi nhật ký hỏng → cả lượt huỷ, giá KHÔNG đổi');
+  await chay('T5', async () => {
+    const n = await soDong();
+    M.hong = /INSERT INTO pos_nhat_ky_cai_dat/;
+    const r = await datGia(31000);
+    M.hong = null;
+    k('T5a lỗi ở câu ghi nhật ký → 5xx, giá vẫn 27.000, không dòng nào', r.status >= 500 && await giaMon() === 27000 && await soDong() === n, `${moTa(r)} · giá ${await giaMon()}`);
+    M.hong = /^UPDATE pos_products SET price/;
+    const r2 = await datGia(31000);
+    M.hong = null;
+    k('T5b lỗi ở câu ghi giá → 5xx, KHÔNG dòng nhật ký mồ côi', r2.status >= 500 && await soDong() === n && await giaMon() === 27000, `${moTa(r2)}`);
+  });
+
+  muc('[T6] giữ 12 tháng — ca ngay trên / ngay dưới mốc (một ngày)');
+  await chay('T6', async () => {
+    const now = getNow();
+    const moc = async (lech) => (await D.queryOne(`SELECT strftime('%Y-%m-%dT%H:%M:%S', ?, '-12 months', ?) AS t`, [now, lech])).t;
+    const chen = async (luc, ten) => D.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi) VALUES (?, 'cu', 'owner', 'Cũ', 'cu', ?, 'x', 'x', '1', '2')`, [luc, ten]);
+    await chen(await moc('-1 day'), 'qua_han');
+    await chen(await moc('+1 day'), 'con_han');
+    const n = await soDong();
+    await datGia(28000);
+    const con = (await dong("WHERE cua = 'cu'")).map((x) => x.doi_tuong);
+    k('T6a ghi một dòng mới → dòng cũ hơn 12 tháng + 1 ngày bị xoá, dòng 12 tháng − 1 ngày còn', js(con) === js(['con_han']) && await soDong() === n, `${js(con)} · ${await soDong() - n}`);
+    k('T6b GIU_THANG = 12 (hằng số có tên, không rải số)', nk && nk.GIU_THANG === 12);
+    await datGia(27000);
+  });
+
+  muc('[T7] màn theo khoá Cài đặt — PUT /settings dùng chung nhiều màn');
+  await chay('T7', async () => {
+    const f = nk ? nk.manCuaKhoa : () => '';
+    k('T7a flash_* → Giờ vàng · store_name → Thông tin quán · store_logo → In bill & tem · gio_hd_* → Giờ mở cửa · khoá lạ → Cài đặt chung',
+      f('flash_percent') === 'Giờ vàng' && f('store_name') === 'Thông tin quán' && f('store_logo') === 'In bill & tem' && f('gio_hd_thu2') === 'Giờ mở cửa' && f('zz_la') === 'Cài đặt chung');
+    const truoc = await maxId();
+    const r = await goi('PUT', '/settings', { settings: { flash_percent: '40', store_name: 'Quán thử NK' } });
+    const ds = await sauId(truoc);
+    k('T7b PUT /settings 2 khoá đổi → 2 dòng, mỗi dòng đúng màn của khoá (Giờ vàng · Thông tin quán), cửa cai_dat', r.status === 200
+      && js(ds.map((x) => `${x.khoa}|${x.man}|${x.cua}|${x.cu}|${x.moi}`).sort()) === js(['flash_percent|Giờ vàng|cai_dat|50|40', `store_name|Thông tin quán|cai_dat|${ds.find((x) => x.khoa === 'store_name')?.cu}|Quán thử NK`].sort()),
+    `${moTa(r)} · ${js(ds.map((x) => `${x.khoa}|${x.man}`))}`);
+  });
+
+  muc('[T8] xem nhật ký — chủ quán; quản lý chỉ khi có quyền (mặc định TẮT); nhân viên không bao giờ; lọc màn / người / ngày');
+  await chay('T8', async () => {
+    const q0 = await goi('GET', '/nhat-ky-cai-dat', null, TK.ql);
+    k('T8a quản lý mặc định (chưa bật xem_nhat_ky_cai_dat) → 403', q0.status === 403, moTa(q0));
+    await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'xem_nhat_ky_cai_dat', 1)");
+    const nv = await goi('GET', '/nhat-ky-cai-dat', null, TK.nv);
+    k('T8b nhân viên → 403 KỂ CẢ khi bảng quyền bị sửa tay bật', nv.status === 403, moTa(nv));
+    const truoc = await maxId();
+    const bat = await goi('PUT', '/users/permissions/manager', { permissions: { xem_nhat_ky_cai_dat: true } });
+    const dq = (await sauId(truoc)).find((x) => x.cua === 'quyen') || {};
+    k('T8c chủ quán bật quyền cho quản lý → 200 + dòng "quyen": manager.xem_nhat_ky_cai_dat 0 → 1, màn "Ai được làm gì"', bat.status === 200 && dq.doi_tuong === 'manager.xem_nhat_ky_cai_dat'
+      && dq.khoa === 'allowed' && dq.cu === '0' && dq.moi === '1' && dq.man === 'Ai được làm gì', `${moTa(bat)} · ${js(dq)}`);
+    const ql = await goi('GET', '/nhat-ky-cai-dat', null, TK.ql);
+    const ch = await goi('GET', '/nhat-ky-cai-dat', null, TK.chu);
+    const cg = (x) => (x.j.data || []).find((d) => d.id === dongGia?.id);
+    k('T8d quản lý có quyền → 200 nhưng KHÔNG dòng nào khôi phục được; chủ quán → dòng giá khôi phục được', ql.status === 200 && ql.j.data.length > 0
+      && ql.j.data.every((d) => d.khoi_phuc_duoc === false) && ch.status === 200 && cg(ch)?.khoi_phuc_duoc === true, `${moTa(ql, ch)} · ${js(cg(ch))}`);
+    k('T8e mới trước (id giảm dần) + danh sách màn / người cho ô lọc', ch.j.data.every((d, i, a) => !i || a[i - 1].id > d.id) && ch.j.man.includes('Kho › Giá bán') && ch.j.ai.includes('chu_nk1'));
+    const lm = await goi('GET', `/nhat-ky-cai-dat?man=${encodeURIComponent('Giờ vàng')}`, null, TK.chu);
+    const la = await goi('GET', '/nhat-ky-cai-dat?ai=ql_nk1', null, TK.chu);
+    k('T8f lọc màn "Giờ vàng" → chỉ dòng Giờ vàng (≥ 1) · lọc người ql_nk1 (chưa đổi gì) → 0 dòng', lm.j.data?.length >= 1 && lm.j.data.every((d) => d.man === 'Giờ vàng') && la.j.data?.length === 0,
+      `${lm.j.data?.length} · ${la.j.data?.length}`);
+    for (const [luc, ten] of [['2026-03-09T23:59:59', 'truoc'], ['2026-03-10T00:00:00', 'dau'], ['2026-03-10T23:59:59', 'cuoi'], ['2026-03-11T00:00:00', 'sau']]) {
+      await D.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi) VALUES (?, 'ngay', 'owner', 'Ngày', 'ngay', ?, 'x', 'x', '1', '2')`, [luc, ten]);
+    }
+    const ln = await goi('GET', '/nhat-ky-cai-dat?ai=ngay&tu=2026-03-10&den=2026-03-10', null, TK.chu);
+    k('T8g lọc ngày 10/03 → đúng 2 dòng 00:00:00 và 23:59:59 (ngay trước / ngay sau mốc không lọt)', js((ln.j.data || []).map((d) => d.doi_tuong).sort()) === js(['cuoi', 'dau']), js(ln.j.data?.map((d) => d.doi_tuong)));
+    await D.run("DELETE FROM pos_nhat_ky_cai_dat WHERE cua IN ('ngay')");
+    const kp = await goi('GET', `/nhat-ky-cai-dat/${dongGia?.id}/khoi-phuc`, null, TK.ql);
+    k('T8h quản lý (có quyền xem) xin yêu cầu khôi phục → 403 CHI_CHU_QUAN', kp.status === 403 && kp.j.code === 'CHI_CHU_QUAN', moTa(kp));
+  });
+
+  muc('[T9] N3 + N5 — khôi phục giá 27.000 → 25.000: chủ quán + PIN, qua CHÍNH cửa cũ, thêm một dòng');
+  const khoiPhuc = async (id, pin, tk = TK.chu, sua = (b) => b) => {
+    const y = await goi('GET', `/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    if (y.status !== 200) return { y, r: y };
+    return { y, r: await goi(y.j.method, y.j.url, sua({ ...y.j.body, pin, khoi_phuc_tu: id }), tk) };
+  };
+  await chay('T9', async () => {
+    const id = dongGia?.id;
+    const y = await goi('GET', `/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    k('T9a máy chủ dựng yêu cầu của CHÍNH cửa cũ: PUT /products/batch/prices, món đó, price 25000', y.status === 200 && y.j.method === 'PUT' && y.j.url === '/products/batch/prices'
+      && y.j.body?.products?.[0]?.sx_product_id === mon.sx_product_id && y.j.body.products[0].price === 25000, js(y.j));
+    const n = await soDong();
+    const k1 = await khoiPhuc(id, undefined), k2 = await khoiPhuc(id, '0000');
+    const k3 = await khoiPhuc(id, PIN, TK.ql);
+    k('T9b không PIN → từ chối · PIN sai → PIN_CHU_QUAN_SAI · quản lý → 403 CHI_CHU_QUAN; giá vẫn 27.000, không dòng', k1.r.status >= 400 && k2.r.j.code === 'PIN_CHU_QUAN_SAI'
+      && k3.r.status === 403 && k3.r.j.code === 'CHI_CHU_QUAN' && await giaMon() === 27000 && await soDong() === n, `${moTa(k1.r, k2.r, k3.r)} · ${await giaMon()}`);
+    await D.run('UPDATE pos_pin_chu_quan SET sai = 0, khoa_den = NULL WHERE id = 1');
+    const ok = await khoiPhuc(id, PIN);
+    const moi = (await sauId(id)).filter((d) => d.khoi_phuc_tu !== null);
+    k('T9c chủ quán + PIN → 200, giá về 25.000 (tính tay), MỘT dòng mới khoi_phuc_tu = dòng gốc, 27000 → 25000', ok.r.status === 200 && await giaMon() === 25000 && moi.length === 1
+      && moi[0].khoi_phuc_tu === id && moi[0].cu === '27000' && moi[0].moi === '25000' && moi[0].cua === 'gia_loat', `${moTa(ok.r)} · ${js(moi)}`);
+    const lai = await khoiPhuc(id, PIN);
+    k('T9d khôi phục LẦN HAI cùng dòng (giá đã là 25.000, khác "mới" 27.000) → 409 DA_DOI_SAU, không dòng', lai.r.status === 409 && lai.r.j.code === 'DA_DOI_SAU' && await soDong() === n + 1,
+      moTa(lai.r));
+  });
+
+  muc('[T10] hai người cùng bấm Khôi phục — chỉ MỘT lần được ghi');
+  await chay('T10', async () => {
+    const truoc = await maxId();
+    await datGia(27000);
+    const id = (await sauId(truoc))[0]?.id;
+    const y = await goi('GET', `/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    const gui = () => goi(y.j.method, y.j.url, { ...y.j.body, pin: PIN, khoi_phuc_tu: id });
+    const kq = await Promise.all([gui(), gui()]);
+    const kp = (await sauId(id)).filter((d) => d.khoi_phuc_tu === id);
+    k('T10a hai yêu cầu song song → đúng MỘT 200, cái kia không 200; MỘT dòng khôi phục; giá 25.000', kq.filter((x) => x.status === 200).length === 1 && kp.length === 1
+      && await giaMon() === 25000, `${moTa(...kq)} · ${kp.length} dòng`);
+  });
+
+  muc('[T11] khôi phục sai chỗ / sai giá trị / dòng bí mật → từ chối; cửa không có Khôi phục bỏ qua trường');
+  await chay('T11', async () => {
+    const n = await soDong();
+    const gia = (await dong("WHERE cua = 'gia_loat' AND khoi_phuc_tu IS NULL"))[0];
+    const mk = (await dong("WHERE khoa = 'password'"))[0];
+    const a = await goi('PUT', '/settings', { settings: { flash_percent: '40' }, pin: PIN, khoi_phuc_tu: gia.id });
+    const b = await goi('PUT', '/users/permissions/manager', { permissions: { view_reports: true }, pin: PIN, khoi_phuc_tu: mk.id });
+    const c = await goi('GET', `/nhat-ky-cai-dat/${mk.id}/khoi-phuc`);
+    k('T11a dòng của cửa khác gửi vào PUT /settings · dòng mật khẩu gửi vào cửa quyền → 400 KHONG_KHOI_PHUC_DUOC; xin yêu cầu cho dòng mật khẩu → 400',
+      a.status === 400 && a.j.code === 'KHONG_KHOI_PHUC_DUOC' && b.status === 400 && b.j.code === 'KHONG_KHOI_PHUC_DUOC' && c.status === 400 && await soDong() === n, moTa(a, b, c));
+    await datGia(27000);
+    const id = (await dong("WHERE cua = 'gia_loat'")).pop()?.id;
+    const n2 = await soDong();
+    const sai = await khoiPhuc(id, PIN, TK.chu, (b2) => ({ ...b2, products: [{ ...b2.products[0], price: 30000 }] }));
+    k('T11b khôi phục gửi GIÁ KHÁC giá cũ (30.000) → 400 KHOI_PHUC_SAI, giá vẫn 27.000, không dòng', sai.r.status === 400 && sai.r.j.code === 'KHOI_PHUC_SAI' && await giaMon() === 27000
+      && await soDong() === n2, `${moTa(sai.r)} · ${await giaMon()}`);
+    const p = await goi('PUT', '/products/price', { sx_product_type: mon.sx_product_type, sx_product_id: mon.sx_product_id, price: 26000, khoi_phuc_tu: id });
+    const dp = (await sauId(id)).filter((d) => d.cua === 'gia_mon');
+    k('T11c cửa KHÔNG có Khôi phục (PUT /products/price) nhận khoi_phuc_tu → lưu như thường, dòng KHÔNG ghi là khôi phục', p.status === 200 && await giaMon() === 26000
+      && dp.length === 1 && dp[0].khoi_phuc_tu === null, `${moTa(p)} · ${js(dp)}`);
+  });
+
+  muc('[T12] 8 cửa Khôi phục — yêu cầu máy chủ dựng đi qua CHÍNH cửa đó, giá trị về đúng "cũ", thêm một dòng');
+  await chay('T12', async () => {
+    const luc = getNow();
+    await D.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Nạp 100k', 100000, 110000, 1, 0, ?, ?)", [luc, luc]);
+    await D.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Thẻ 200k', 200000, 220000, 1, 0, ?, ?)", [luc, luc]);
+    await D.run("INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay, chinh_chu, bat) VALUES ('Giảm 10k', 'tien', 10000, 0, 50000, 'tat_ca', 30, 0, 1)");
+    await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'view_reports', 1)");
+    const lay = async (sql) => String((await D.queryOne(sql))?.v);
+    // [cửa, đối tượng, khoá, cũ (khôi phục về), câu đọc giá trị thật]
+    const CA = [
+      ['cai_dat', 'flash_percent', 'flash_percent', '35', "SELECT value AS v FROM pos_settings WHERE key = 'flash_percent'"],
+      ['tiers', '1', 'discount_percent', '7', 'SELECT discount_percent AS v FROM pos_membership_tiers WHERE id = 1'],
+      ['goi_nap', '1', 'vao_tk', '105000', 'SELECT vao_tk AS v FROM pos_goi_nap WHERE id = 1'],
+      ['menh_gia', '1', 'vao_tk', '210000', 'SELECT vao_tk AS v FROM pos_gift_card_menh_gia WHERE id = 1'],
+      ['mau_voucher', '1', 'don_toi_thieu', '40000', 'SELECT don_toi_thieu AS v FROM pos_mau_voucher WHERE id = 1'],
+      ['quyen', 'manager.view_reports', 'allowed', '0', "SELECT allowed AS v FROM pos_permissions WHERE role = 'manager' AND permission = 'view_reports'"],
+      ['gia_loat', `mon:${mon.id}`, 'price', '24000', `SELECT price AS v FROM pos_products WHERE id = ${mon.id}`],
+      ['mon', `mon:${mon.id}`, 'gia_ban_rieng', '3000', `SELECT gia_ban_rieng AS v FROM pos_products WHERE id = ${mon.id}`],
+    ];
+    const ket = [];
+    for (const [cua, dt, khoa, cu, sql] of CA) {
+      const dang = await lay(sql);
+      const id = Number((await D.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi, kieu) VALUES (?, 'ql_nk1', 'manager', 'Thử', ?, ?, ?, ?, ?, ?, NULL)`,
+        [getNow(), cua, dt, khoa, khoa, cu, dang])).lastInsertRowid);
+      const r = await khoiPhuc(id, PIN);
+      const them = (await sauId(id)).filter((d) => d.khoi_phuc_tu === id);
+      ket.push(`${cua}: ${moTa(r.r)} ${dang}→${await lay(sql)} ${them.length}d`);
+      k(`T12 ${cua}: ${r.y.j?.method} ${r.y.j?.url} → 200, ${khoa} ${dang} → ${cu}, MỘT dòng khoi_phuc_tu (cùng cửa ${cua})`, r.r.status === 200 && await lay(sql) === cu && them.length === 1
+        && them[0].cua === cua && them[0].moi === cu, ket[ket.length - 1]);
+    }
+  });
+
+  muc('[T13] luồng hợp lệ KHÔNG bị chặn (K5) — màn cũ gửi như trước, không khoi_phuc_tu');
+  await chay('T13', async () => {
+    const a = await goi('PUT', '/settings', { settings: { flash_percent: '45' } });
+    const b = await goi('PUT', '/users/permissions/manager', { permissions: { view_reports: true } });
+    const c = await goi('PUT', `/kho/mon/${mon.id}`, { price: 25000 });
+    const d = await goi('PUT', '/goi-nap/1', { vao_tk: 115000, pin: PIN });
+    k('T13a PUT /settings · quyền · /kho/mon/:id · /goi-nap/:id (có PIN như màn) KHÔNG có khoi_phuc_tu → 200 như trước (không đòi PIN mới)', [a, b, c, d].every((x) => x.status === 200), moTa(a, b, c, d));
+    await D.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
+    const n = await soDong();
+    const ql = await goi('PUT', '/settings', { settings: { flash_percent: '46' } }, TK.ql);
+    const dq = (await dong()).pop() || {};
+    k('T13b quản lý có manage_settings lưu Giờ vàng như trước (không đòi chủ quán / PIN) → 200 + MỘT dòng ai ql_nk1 vai manager', ql.status === 200 && await soDong() === n + 1
+      && dq.ai === 'ql_nk1' && dq.vai_tro === 'manager' && dq.cu === '45' && dq.moi === '46', `${moTa(ql)} · ${js(dq)}`);
+  });
+
+  muc('[T14] màn quầy — chữ một dòng "Ai · lúc · Màn › Mục: cũ → mới" (hàm thuần dong.js)');
+  await chay('T14', async () => {
+    const f = path.join(SRC, 'pages', 'NhatKyCaiDat', 'dong.js');
+    const m = fs.existsSync(f) ? await import(pathToFileURL(f).href) : {};
+    const s = m.chuDong ? m.chuDong({ ai: 'chu_nk1', luc: '2026-12-10T16:05:09', man: 'Kho › Giá bán', ten_muc: 'Hồng Tân Sinh · price', khoa: 'price', cu: '25000', moi: '27000', kieu: 'tien' }) : '';
+    k('T14a "chu_nk1 · 10/12 16:05 · Kho › Giá bán › Hồng Tân Sinh · price: 25.000 → 27.000"', s === 'chu_nk1 · 10/12 16:05 · Kho › Giá bán › Hồng Tân Sinh · price: 25.000 → 27.000', s);
+    const b = m.chuDong ? m.chuDong({ ai: 'chu_nk1', luc: '2026-12-10T16:05:09', man: 'Tài khoản', ten_muc: 'nv · password', khoa: 'password', cu: null, moi: 'đã đổi', kieu: 'bi_mat', khoi_phuc_tu: null }) : '';
+    k('T14b dòng bí mật: "(trống) → đã đổi"', b.endsWith('nv · password: (trống) → đã đổi'), b);
+    const app = fs.existsSync(path.join(SRC, 'App.jsx')) ? fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8') : '';
+    k('T14c route /nhat-ky-cai-dat gác đúng quyền máy chủ (CanQuyen xem_nhat_ky_cai_dat)', /path="nhat-ky-cai-dat" element=\{<CanQuyen quyen="xem_nhat_ky_cai_dat">/.test(app));
+  });
+
+  sv.close();
+  logGoc(`\n${hong ? C.do : C.xanh}${C.dam}NHATKY-CAIDAT-1: ${dat} đạt · ${hong} hỏng · tổng ${dat + hong} ca${C.het}`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(hong ? 1 : 0);
+}
+main().catch((e) => { noiLai(); logGoc(`${C.do}SẬP: ${e.stack}${C.het}`); process.exit(2); });
