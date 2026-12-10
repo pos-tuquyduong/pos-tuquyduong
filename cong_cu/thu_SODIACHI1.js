@@ -266,9 +266,9 @@ async function main() {
     const c200 = await them(k9, { ten: 'C200', chu: 'c'.repeat(200) }), c201 = await them(k9, { ten: 'C201', chu: 'c'.repeat(201) });
     const p60 = await them(k9, { ten: 'P60', chu: 'Số 1 Phố Mẫu', phuong: 'p'.repeat(60) }), p61 = await them(k9, { ten: 'P61', chu: 'Số 1 Phố Mẫu', phuong: 'p'.repeat(61) });
     const c201q = await quayThem(k9.sdt, { ten: 'C201', chu: 'c'.repeat(201) });
-    k('S12 chữ 200 ký tự → 200; 201 → 400 DIA_CHI_QUA_DAI (App và quầy)', la(c200, 200) && la(c201, 400, 'DIA_CHI_QUA_DAI') && la(c201q, 400, 'DIA_CHI_QUA_DAI'),
+    k('S13b chữ 200 ký tự → 200; 201 → 400 DIA_CHI_QUA_DAI (App và quầy)', la(c200, 200) && la(c201, 400, 'DIA_CHI_QUA_DAI') && la(c201q, 400, 'DIA_CHI_QUA_DAI'),
       `${moTa(c200)} ${moTa(c201)} ${moTa(c201q)}`);
-    k('S12b phường 60 ký tự → 200; 61 → 400 DIA_CHI_QUA_DAI', la(p60, 200) && la(p61, 400, 'DIA_CHI_QUA_DAI'), `${moTa(p60)} ${moTa(p61)}`);
+    k('S13c phường 60 ký tự → 200; 61 → 400 DIA_CHI_QUA_DAI', la(p60, 200) && la(p61, 400, 'DIA_CHI_QUA_DAI'), `${moTa(p60)} ${moTa(p61)}`);
     // soát lần 2 lỗi 9: form App gửi nguyên công tắc đang tắt (POST mac_dinh: false) → thêm bình thường, không 400
     const k10 = await dangKy();
     const m1 = await them(k10, { ten: 'Nhà', chu: 'Số 1 Phố Mẫu', mac_dinh: false }), m2 = await them(k10, { ten: 'Khác', chu: 'Số 2 Phố Mẫu', mac_dinh: false });
