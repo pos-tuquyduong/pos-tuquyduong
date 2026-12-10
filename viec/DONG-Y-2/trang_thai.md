@@ -63,3 +63,12 @@ c638462 PHIEU: DONG-Y-2 — chủ quán trả lời bổ sung 10.12 16:26
 
 Tên đột biến: BV-CHAN-DANG-KY, VS-CHAN-SAU-LUOT, VS-CHAN-TRUOC-MA, VS-CHAN-KHACH-CU, VS-DONG-Y-TRUOC-TEN, BV-CHAN-DAT-DON, VS-BANG-LA-THIEU, VS-TAT-VAN-CHAN,
 VS-NULL-LA-DU, VS-SO-CUNG, VS-MAC-DINH-BAT, VS-NHAN-SO-AM, VS-MA-400, BV-QUYEN-CHU, BV-KIEM-SO, BV-O-SO, VS-SAI-KHOA, VS-NUT-KHONG-KHOA, VS-LOI-LA-0.
+
+### Kết quả kiểm (10.12.2026)
+- Kho mây là kho NÔNG → 3 bài đọc lịch sử cũ đỏ oan (thu_BH2 G1 "bad revision cbbb809", thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — K2, không do mã việc này).
+  Đã `git fetch -q --unshallow origin viec/DONG-Y-2` (chỉ tải lịch sử) → thu_BH2 100 · 0.
+- `npm test -- --day-du`: ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
+- Đột biến lượt 1 (cả bộ): 17/19 — VS-SO-CUNG LẠC (chuỗi thay `2 || chuanBatBuoc(...) ?? 0` sai cú pháp JS → bài sập), VS-TAT-VAN-CHAN SỐNG
+  (`batBuoc >= 0` là đột biến TƯƠNG ĐƯƠNG: `null >= 0` đúng trong JS nên công tắc 0 vẫn không chặn ai). Sửa bản đột biến (không sửa bài, không sửa mã):
+  VS-SO-CUNG → `const batBuoc = 2; void chuanBatBuoc(`; VS-TAT-VAN-CHAN → `batBuoc >= 0 && !(so >= Math.max(batBuoc, 1))` (0 hiểu nhầm thành "tối thiểu bản 1").
+  Chạy lại 2 tên: 2/2 BẮT (D9), đối chứng xanh 26 · 0. Tổng 19/19.

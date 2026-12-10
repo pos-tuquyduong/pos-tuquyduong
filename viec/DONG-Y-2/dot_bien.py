@@ -40,9 +40,10 @@ DOT_BIEN = [
   ('BV-CHAN-DAT-DON', [(IX, DON, '', 1)], r'✗ C2 ', S2),
   # ── một hàm quyết "chặn" (dongY.js canDongY / chuanBatBuoc) ──
   ('VS-BANG-LA-THIEU', [(DY, SO, 'return batBuoc > 0 && !(so > batBuoc);', 1)], r'✗ (D3|C4) ', S2),
-  ('VS-TAT-VAN-CHAN', [(DY, SO, 'return batBuoc >= 0 && !(so >= batBuoc);', 1)], r'✗ (D9|C5|C7) ', S2),
+  # 0 hiểu nhầm thành 'bắt buộc tối thiểu bản 1' (bản `>= 0` thuần là đột biến TƯƠNG ĐƯƠNG: null >= 0 đúng trong JS — không dùng)
+  ('VS-TAT-VAN-CHAN', [(DY, SO, 'return batBuoc >= 0 && !(so >= Math.max(batBuoc, 1));', 1)], r'✗ (D9|C5|C7) ', S2),
   ('VS-NULL-LA-DU', [(DY, SO, 'return batBuoc > 0 && !((so ?? Infinity) >= batBuoc);', 1)], r'✗ (C2|D1) ', S2),
-  ('VS-SO-CUNG', [(DY, 'const batBuoc = chuanBatBuoc(', 'const batBuoc = 2 || chuanBatBuoc(', 1)], r'✗ (D9|C5|C7) ', S2),
+  ('VS-SO-CUNG', [(DY, 'const batBuoc = chuanBatBuoc(', 'const batBuoc = 2; void chuanBatBuoc(', 1)], r'✗ (D9|C5|C7) ', S2),   # vẫn đọc CSDL, bỏ số
   ('VS-MAC-DINH-BAT', [(DY, "?.value) ?? 0;", "?.value) ?? 1;", 1)], r'✗ D9 ', S2),
   ('VS-NHAN-SO-AM', [(DY, "/^\\d{1,4}$/.test(String(v).trim())", "/^-?\\d{1,4}$/.test(String(v).trim())", 1)], r'✗ S3 sai', S2),
   # ── mã lỗi (loi.js) ──
