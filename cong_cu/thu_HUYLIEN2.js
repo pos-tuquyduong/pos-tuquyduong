@@ -981,6 +981,14 @@ async function main() {
     const hop5e = ((await goi('GET', '/viec/hop', null, tk.manager)).cho || []).find((y) => y.id === Number(y5e?.id));
     const q5e = await duyetYC(y5e?.id, { mat_khau: 'sai-roi' }, tk.manager);
     const q5eDung = await duyetYC(y5e?.id, { mat_khau: MK }, tk.manager);
+    // E5f cổng quyền đi THEO hàm huỷ chung (lớp đáy — nơi gọi mới không qua middleware / kiemDuyet vẫn bị chặn)
+    const tx5f = await db.beginTransaction();
+    const kq5f = await require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich(tx5f, { orderId: o5e.id, user: { ...nguoi.manager, role: 'manager' },
+      body: { ...LY, hoan_ngoai_may: 'tien_mat' }, now: getNow() }).catch((e) => ({ nem: e.message }));
+    await tx5f.rollback();
+    k('E5f gọi thẳng huyDonTrongGiaoDich với quản lý KHÔNG có quyền Huỷ đơn → 403 PERMISSION_DENIED (required_permission cancel_order); đơn completed',
+      kq5f.loi?.status === 403 && kq5f.loi?.body?.code === 'PERMISSION_DENIED' && kq5f.loi?.body?.required_permission === 'cancel_order'
+      && (await don(o5e.id)).status === 'completed', J(kq5f.loi || kq5f));
     await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'cancel_order'");
     k('E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn: tóm tắt KHÔNG có id (không kêu), thẻ duoc_duyet = false; Duyệt (mật khẩu sai hay đúng) → 403 PERMISSION_DENIED TRƯỚC mật khẩu; đơn completed, sổ 0, yêu cầu còn chờ',
       !(tt5e.cho_ids || []).includes(Number(y5e?.id)) && hop5e?.duoc_duyet === false && q5e.status === 403 && q5e.code === 'PERMISSION_DENIED'
