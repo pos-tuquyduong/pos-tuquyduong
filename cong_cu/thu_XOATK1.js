@@ -259,9 +259,9 @@ async function main() {
     const [x, toi, diem, vc] = await Promise.all([truoc(A), goi('GET', '/kh/toi', undefined, { tk: A.tk }), goi('GET', '/kh/diem', undefined, { tk: A.tk }),
       goi('GET', '/kh/voucher', undefined, { tk: A.tk })]);
     const j = x.j;
-    k('X1a 200, đủ 8 trường hợp đồng (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan)', la(x, 200)
+    k('X1a 200, đủ 9 trường hợp đồng (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan, qua_hien_vat_cho_nhan — XOA-TB-1)', la(x, 200)
       && JSON.stringify(Object.keys(j).filter((f) => f !== 'success').sort()) === JSON.stringify(['chan', 'diem', 'don_dang_lam', 'goi_tra_truoc_con', 'qua_chao_mung',
-        'so_du_vi', 'the', 'voucher_chua_dung']), moTa(x) + ' ' + JSON.stringify(j).slice(0, 200));
+        'qua_hien_vat_cho_nhan', 'so_du_vi', 'the', 'voucher_chua_dung']), moTa(x) + ' ' + JSON.stringify(j).slice(0, 200));
     k('X1b so_du_vi = /toi.so_du_vi = 60.000 (gồm thưởng nạp)', j.so_du_vi === toi.j.khach?.so_du_vi && j.so_du_vi === 60000, `${j.so_du_vi} / ${toi.j.khach?.so_du_vi}`);
     k('X1c diem = /diem.points = 25 (điểm hết hạn không tính)', j.diem === diem.j.points && j.diem === 25, `${j.diem} / ${diem.j.points}`);
     k('X1d voucher_chua_dung = số voucher /voucher (≥ 1)', j.voucher_chua_dung === (vc.j.data || []).length && j.voucher_chua_dung >= 1, `${j.voucher_chua_dung} / ${(vc.j.data || []).length}`);
