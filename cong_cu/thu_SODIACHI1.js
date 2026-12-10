@@ -106,8 +106,10 @@ async function main() {
   };
   const tkNv = await nhanVien('nv_sdc', 'staff');
   const tkQl = await nhanVien('ql_sdc', 'manager');
-  await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('staff', 'sua_khach', 0, ?)
-    ON CONFLICT(role, permission) DO UPDATE SET allowed = 0`, [getNow()]);
+  const choQuyen = (vai, duoc) => db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, 'sua_khach', ?, ?)
+    ON CONFLICT(role, permission) DO UPDATE SET allowed = excluded.allowed`, [vai, duoc, getNow()]);
+  await choQuyen('staff', 0);
+  await choQuyen('manager', 1);
 
   let soSdt = 0;
   const sdtMoi = () => '09' + String(51000000 + (++soSdt)).padStart(8, '0');
@@ -492,6 +494,7 @@ async function main() {
     noiLai();
     const o = await donThang(kh.sdt);
     await ghiChuyen(o, bp.ma_bao_phi, 'Gọi trước');
+    await db.run("UPDATE pos_giao_chuyen SET trang_thai = 'xong' WHERE order_id = ?", [o]);   // chuyến đã giao xong — xoá TK không bị chặn CON_DON_DANG_LAM
     await db.run('CREATE TABLE IF NOT EXISTS _sao_luu_990_pos_khach_dia_chi AS SELECT * FROM pos_khach_dia_chi WHERE 0');
     await db.run('INSERT INTO _sao_luu_990_pos_khach_dia_chi SELECT * FROM pos_khach_dia_chi WHERE khach_id = ?', [kh.id]);
     imLang();
