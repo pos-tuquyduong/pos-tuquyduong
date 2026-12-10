@@ -61,7 +61,8 @@ async function dungHop() {
         cancel: async (id, than) => { T.goi.push(['huy', id, than]); const e = T.loiHuy.shift(); if (e) throw e; return T.kqHuy; },
         get: async (id) => { T.goi.push(['chi_tiet', id]); return T.chiTiet; },
       };
-      export const giaoHangApi = { huyChuyen: async (id, lyDo) => { T.goi.push(['chuyen', id, lyDo]); const e = T.loiChuyen.shift(); if (e) throw e; return { ok: true }; } };`,
+      export const giaoHangApi = { huyChuyen: async (id, lyDo) => { T.goi.push(['chuyen', id, lyDo]); const e = T.loiChuyen.shift(); if (e) throw e; return { ok: true }; } };
+      export const viecApi = { xinHuy: async (than) => { T.goi.push(['xin', than]); const e = (T.loiXin || []).shift(); if (e) throw e; return T.kqXin || { yeu_cau: { id: 41, con_phut: 30 }, moi: true }; } };`,
     'thongBaoKho.js': `const T = globalThis.__HL; export const baoXong = (m) => T.bao.push(['xong', m]); export const baoLoi = (a, b) => T.bao.push(['loi', a + ' ' + (b || '')]);
       export const baoLoiTu = (a, e) => T.bao.push(['loi', a + ' ' + (e && e.message)]); export const lyDoLoi = (e) => (e && e.message) || '';`,
     'ngayVN': 'export const ngayVN = () => "2026-12-08";',
@@ -83,7 +84,8 @@ async function dungHop() {
     const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = mo.exports.default(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve(); await doi(); await doi();
     const xem = () => { const c = ve(); return { cay: c, chu: chu(c), nut: duyet(c, (e) => e.type === 'button'), o: duyet(c, (e) => e.type === 'input'),
-      pin: duyet(c, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null }; };
+      pin: duyet(c, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null,
+      mk: duyet(c, (e) => typeof e.type === 'function' && /^HoiMatKhau/.test(e.type.name))[0] || null }; };
     const bam = async (re) => { const n = xem().nut.find((e) => re.test(chu(e.props.children))); if (!n || n.props.disabled) return false; await n.props.onClick(); await doi(); await doi(); return true; };
     const go = async (v) => { const o = xem().o[0]; if (!o) return false; o.props.onChange({ target: { value: v } }); await doi(); return true; };
     return { xem, bam, go };
@@ -108,6 +110,7 @@ async function main() {
   const app = express();
   app.use(express.json());
   for (const r of ['orders', 'wallets', 'damages']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
+  app.use('/api/pos/viec', require(path.join(MAY_CHU, 'viec', 'duong.js')));   // B6: mục Việc (xin / duyệt huỷ)
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api/pos`;
   const gh = require(path.join(MAY_CHU, 'utils', 'giaoHang.js'));
@@ -248,7 +251,7 @@ async function main() {
   }
   // A16 · cổng TRONG giao dịch (kiemHuyDonGiao) tự chặn lệnh "đã hoàn ngoài máy" — đơn có thể đổi giữa bước kiểm trước giao dịch và giao dịch
   {
-    const txGia = { queryOne: (sql, a) => db.queryOne(sql, a) };
+    const txGia = { queryOne: (sql, a) => db.queryOne(sql, a), query: (sql, a) => db.query(sql, a) };   // B6: cổng đọc Cài đặt việc bằng query
     const coTK = await donGiao('moi', sdtMoi()), khongTK = await donGiao('moi');
     const goiK = (o, u, hoan) => gh.kiemHuyDonGiao(txGia, o, u, { reason: 'Khách đổi ý', hoan_ngoai_may: hoan });
     const r1 = await goiK(await don(coTK.id), nguoi.owner, 'tien_mat');
@@ -500,8 +503,9 @@ async function main() {
     {
       const h = await lam({ don: don(cach('hoan_ngoai_may', false, false)), dong: () => {}, xong: () => {} });
       const x = h.xem();
-      k('B6 nhân viên / quản lý: "Đơn giao khách chưa có tài khoản — báo chủ quán", không nút huỷ / hoàn', /báo chủ quán/.test(x.chu)
-        && !x.nut.some((n) => /Huỷ đơn|hoàn tiền ngoài máy/.test(J(n.props.children))), x.chu.slice(0, 200));
+      // B6 (chủ quán duyệt 10.12): người không tự huỷ được → "Gửi chủ quán duyệt" (mục Việc), KHÔNG có nút huỷ / hoàn trực tiếp
+      k('B6 người không tự huỷ được: lời "chủ quán duyệt huỷ" + nút "Gửi chủ quán duyệt"; không nút "Huỷ đơn" / "Huỷ — đã hoàn tiền ngoài máy"', /chủ quán duyệt huỷ/.test(x.chu)
+        && x.nut.some((n) => /^"?Gửi chủ quán duyệt"?$/.test(J(n.props.children))) && !x.nut.some((n) => /Huỷ đơn|hoàn tiền ngoài máy/.test(J(n.props.children))), x.chu.slice(0, 200));
     }
     moi();
     {
@@ -522,6 +526,58 @@ async function main() {
         && than.ly_do_ma === 'khach_doi_y' && than.hoan_ngoai_may === 'chuyen_khoan' && than.pin === '1234' && !('so_tien' in than), J(than));
       k('B10 báo xong đọc hoan.chuyen_khoan: "75.000" + "chuyển khoản"; xong() chạy', xong === 1 && T.bao.some(([l, m]) => l === 'xong' && /75\.000/.test(m) && /chuyển khoản/i.test(m)),
         J(T.bao));
+    }
+    // ═══ E10 · B6 hộp Huỷ đơn: Gửi chủ quán duyệt · Đã gửi, chờ duyệt · quản lý xác nhận bằng mật khẩu ═══
+    const xinGoi = () => T.goi.filter((g) => g[0] === 'xin');
+    const nutGui = (x) => x.nut.find((n) => /^"?Gửi chủ quán duyệt"?$/.test(J(n.props.children)));
+    moi(); T.loiXin = []; T.kqXin = { yeu_cau: { id: 41, con_phut: 29 }, moi: true };
+    {
+      const h = await lam({ don: don(cach('hoan_ngoai_may', false, true)), dong: () => {}, xong: () => {} });
+      await h.bam(/^Khách đổi ý$/);
+      await h.go(' hẹn mai ');
+      await h.bam(/^Tiền mặt \(từ két\)$/);
+      const chuaChonDo = await h.bam(/^Gửi chủ quán duyệt$/);
+      await h.bam(/^Dùng đồ đã pha cho đơn khác$/);
+      await h.bam(/^Gửi chủ quán duyệt$/);
+      const x = h.xem();
+      k('E10 chưa chọn đồ đã pha → "Gửi chủ quán duyệt" chưa bấm được; đủ → gửi ĐÚNG MỘT lần { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha } (không số tiền, không PIN)',
+        chuaChonDo === false && xinGoi().length === 1 && J(xinGoi()[0][1]) === J({ order_id: 7, ly_do_ma: 'khach_doi_y', ghi_them: 'hẹn mai', hoan_ngoai_may: 'tien_mat', do_da_pha: 'dung_lai' })
+        && huyGoi().length === 0, J(T.goi));
+      k('E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi biến mất; báo "Đã gửi chủ quán duyệt"', /Đã gửi, chờ duyệt \(còn 29 phút\)/.test(x.chu) && !nutGui(x)
+        && T.bao.some(([l, m]) => l === 'xong' && /Đã gửi chủ quán duyệt/.test(m)), `${x.chu.slice(-120)} · ${J(T.bao)}`);
+    }
+    moi(); T.loiXin = [loi('KHONG_HOAN_NGOAI_MAY', cach('xu_ly_su_co'), 'Tài xế đã lấy hàng')]; T.kqXin = null;
+    {
+      const h = await lam({ don: don(cach('hoan_ngoai_may', false, false)), dong: () => {}, xong: () => {}, moSuCo: () => {} });
+      const truocChon = !!nutGui(h.xem()) && nutGui(h.xem()).props.disabled === true;
+      await h.bam(/^Khách đổi ý$/);
+      await h.bam(/^Chuyển khoản/);
+      await h.bam(/^Gửi chủ quán duyệt$/);
+      const x = h.xem();
+      k('E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"', truocChon
+        && xinGoi().length === 1 && /Tài xế đã lấy hàng/.test(x.chu) && x.nut.some((n) => /Xử lý sự cố/.test(J(n.props.children))) && !/Đã gửi, chờ duyệt/.test(x.chu), x.chu.slice(0, 200));
+    }
+    moi();
+    {
+      const h = await lam({ don: { ...don(null), giao: { cach_huy: { ...cach('hoan_ngoai_may', false, false), yeu_cau: { id: 9, con_phut: 12 } } } }, dong: () => {}, xong: () => {} });
+      const x = h.xem();
+      k('E10d mở lại hộp của đơn ĐÃ có yêu cầu chờ (máy chủ gắn cach_huy.yeu_cau) → "Đã gửi, chờ duyệt (còn 12 phút)", không nút gửi', /Đã gửi, chờ duyệt \(còn 12 phút\)/.test(x.chu)
+        && !nutGui(x), x.chu.slice(-160));
+    }
+    moi();
+    {
+      let xong = 0;
+      const h = await lam({ don: don({ ...cach('hoan_ngoai_may', true, false), xac_nhan: 'mat_khau' }), dong: () => {}, xong: () => { xong++; } });
+      await h.bam(/^Khách đổi ý$/);
+      await h.bam(/^Tiền mặt \(từ két\)$/);
+      await h.bam(/Huỷ — đã hoàn tiền ngoài máy/);
+      const x = h.xem();
+      const hoiMk = x.mk;
+      T.kqHuy = { success: true, hoan: { tai_khoan: 0, tien_mat: 75000 } };
+      if (hoiMk) { await hoiMk.props.chay('mk-quan-ly'); await new Promise((r) => setImmediate(r)); }
+      const than = huyGoi()[0]?.[2] || {};
+      k('E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô MẬT KHẨU (không ô PIN) → gửi { hoan_ngoai_may, mat_khau } không pin; xong() chạy', !!hoiMk && !x.pin?.props?.mo
+        && than.mat_khau === 'mk-quan-ly' && !('pin' in than) && than.hoan_ngoai_may === 'tien_mat' && xong === 1 && xinGoi().length === 0, J({ than, mk: !!hoiMk }));
     }
   }
   // B7b lỗi máy chủ đi qua buildApiError THẬT phải mang cach_huy (không thì B7 chỉ xanh trên API giả)
@@ -575,6 +631,208 @@ async function main() {
     const khung = (/\{\(t\?\.huy_don\?\.hoan_tai_khoan[^\n]*\n[\s\S]*?\n          \)\}/.exec(ds2) || [''])[0];
     k('D2 DoiSoat.jsx: khung Huỷ đơn hiện cả khi CHỈ có hoàn chuyển khoản, có dòng hoàn chuyển khoản', /hoan_chuyen_khoan > 0/.test(khung.split('\n')[0])
       && /t\.huy_don\.hoan_chuyen_khoan/.test(khung), khung.slice(0, 200));
+  }
+
+  // ═══ E · B6 — "Gửi chủ quán duyệt" huỷ đơn giao khách chưa tài khoản (mục Việc, chủ quán duyệt 10.12) ═══
+  muc('[E] B6 — xin duyệt huỷ; duyệt = hàm huỷ của quầy (một lần); đơn đổi → hết hiệu lực; Cài đặt việc trao quyền cho quản lý (mật khẩu)');
+  {
+    const HUY = 'huy_hoan_ngoai_may';
+    const xin = (o, them = {}, the = tk.staff) => goi('POST', '/viec/yeu-cau', { loai: HUY, order_id: o.id, ...LY, hoan_ngoai_may: 'tien_mat', ...them }, the);
+    const duyetYC = (id, xn, the = tk.owner) => goi('POST', `/viec/yeu-cau/${id}/duyet`, xn, the);
+    const yc = (orderId) => db.query('SELECT * FROM pos_yeu_cau WHERE loai = ? AND doi_tuong_id = ? ORDER BY id', [HUY, orderId]).catch(() => []);
+    const datAi = (aiDuyet) => db.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, ?, 1, 30, 0, 'thu', ?)
+      ON CONFLICT(loai) DO UPDATE SET ai_duyet = excluded.ai_duyet`, [HUY, aiDuyet, getNow()]);
+    const quyenNV = (bat) => db.run("UPDATE pos_permissions SET allowed = ? WHERE role = 'staff' AND permission = 'cancel_order'", [bat ? 1 : 0]);
+    const MK = 'mk-ql-dung-1';
+    await db.run('UPDATE pos_users SET password = ? WHERE id = ?', [await bcrypt.hash(MK, 4), nguoi.manager.id]);
+
+    // E7a quyền: người có quyền Huỷ đơn mới gửi (chủ quán chốt câu 1); đường xin in gift card cũ KHÔNG bị cổng này chặn (K5)
+    await quyenNV(false);
+    const o0 = await donGiao('moi');
+    const r0 = await xin(o0);
+    const g0 = await goi('POST', '/viec/yeu-cau', { gift_id: 999999, ly_do_ma: 'mat_phieu' }, tk.staff);
+    k('E7a nhân viên KHÔNG có quyền Huỷ đơn → 403 PERMISSION_DENIED, không dòng yêu cầu; xin in gift card (không loai) vẫn đi đường cũ → 404 GIFT_KHONG_CO', r0.status === 403
+      && r0.code === 'PERMISSION_DENIED' && (await yc(o0.id)).length === 0 && g0.status === 404 && g0.code === 'GIFT_KHONG_CO', `${moTa(r0)} | ${moTa(g0)}`);
+    await quyenNV(true);
+
+    // E1 gửi → chủ quán duyệt bằng PIN
+    const o1 = await donGiao('moi');
+    const x1 = await xin(o1, { ghi_them: ' khách hẹn mai ', so_tien: 1, amount: 1 });
+    const y1 = (await yc(o1.id))[0];
+    k('E1 nhân viên (có quyền Huỷ đơn) gửi → 200, MỘT dòng chờ: người xin, cách hoàn, mã đơn, còn 30 phút; đơn vẫn completed, sổ hoàn 0 dòng', x1.status === 200
+      && x1.yeu_cau?.trang_thai === 'cho' && x1.yeu_cau?.con_phut === 30 && y1?.nguoi_xin === 'hl2_staff' && y1?.cach_hoan === 'tien_mat' && y1?.ma_cuoi === o1.code
+      && (await don(o1.id)).status === 'completed' && (await so_(o1.id)).length === 0, `${moTa(x1)} ${J(y1)}`);
+    const ct1 = await goi('GET', `/orders/${o1.id}`, null, tk.staff);
+    k('E1c chi tiết đơn (nhân viên): cach_huy.duoc = false + yeu_cau = { id, con_phut } của yêu cầu chờ (mở lại hộp thấy "Đã gửi")', ct1.giao?.cach_huy?.duoc === false
+      && ct1.giao.cach_huy.yeu_cau?.id === Number(y1?.id) && ct1.giao.cach_huy.yeu_cau.con_phut > 0, J(ct1.giao?.cach_huy));
+    const hopC = await goi('GET', '/viec/hop', null, tk.owner);
+    const the1 = (hopC.cho || []).find((y) => y.id === Number(y1?.id));
+    k('E9a hộp Cần duyệt (chủ quán): thẻ huỷ đơn — mã đơn, tên khách, số hoàn 75.000 MÁY CHỦ tính (không theo thân gửi), cách, lý do ghép, duoc_duyet', the1?.loai === HUY
+      && the1.ma_cuoi === o1.code && the1.ten_khach === 'Khách HL2' && the1.so_tien === 75000 && the1.cach_hoan === 'tien_mat' && the1.ly_do === 'Khách đổi ý · khách hẹn mai'
+      && the1.duoc_duyet === true, J(the1));
+    const ttC = await goi('GET', '/viec/tom-tat', null, tk.owner);
+    const ttQ = await goi('GET', '/viec/tom-tat', null, tk.manager);
+    k('E9b tóm tắt: chủ quán có id + cho_loai = huy_hoan_ngoai_may + tiếng duyet_huy; quản lý (Chỉ chủ quán) KHÔNG có id', (ttC.cho_ids || []).includes(Number(y1?.id))
+      && ttC.cho_loai?.[y1?.id] === HUY && ttC.am?.[HUY] === 'duyet_huy' && !(ttQ.cho_ids || []).includes(Number(y1?.id)), J({ c: ttC.cho_loai, am: ttC.am?.[HUY], q: ttQ.cho_ids }));
+    const q5 = await duyetYC(y1?.id, { mat_khau: MK }, tk.manager);
+    k('E5a quản lý duyệt khi Cài đặt "Chỉ chủ quán" → 403 CAN_CHU_QUAN; đơn completed, yêu cầu còn chờ', q5.status === 403 && q5.code === 'CAN_CHU_QUAN'
+      && (await don(o1.id)).status === 'completed' && (await yc(o1.id))[0]?.trang_thai === 'cho', moTa(q5));
+    const pinSai = await duyetYC(y1?.id, { pin: '0000' });
+    k('E1d chủ quán duyệt với PIN SAI → 400 PIN_CHU_QUAN_SAI; đơn completed, yêu cầu còn chờ', pinSai.status === 400 && /^PIN_CHU_QUAN_SAI/.test(pinSai.code || '')
+      && (await don(o1.id)).status === 'completed' && (await yc(o1.id))[0]?.trang_thai === 'cho', moTa(pinSai));
+    const d1 = await duyetYC(y1?.id, { pin: PIN, so_tien: 1 });
+    const o1s = await don(o1.id), s1 = await so_(o1.id), y1s = (await yc(o1.id))[0];
+    k('E1b chủ quán duyệt (PIN) → đơn cancelled, người huỷ = chủ quán, lý do "· xin: hl2_staff"; sổ hoàn 1 dòng 75.000 tiền mặt người = chủ quán; trả kho 1 lần; yêu cầu duyet',
+      d1.status === 200 && d1.hoan?.tien_mat === 75000 && o1s.status === 'cancelled' && o1s.cancelled_by === nguoi.owner.username && /· xin: hl2_staff$/.test(o1s.cancelled_reason || '')
+      && s1.length === 1 && Number(s1[0].so_tien) === 75000 && s1[0].cach === 'tien_mat' && s1[0].nguoi === nguoi.owner.username && (await khoHuy(o1.id)) === 1
+      && y1s?.trang_thai === 'duyet' && y1s?.nguoi_xu_ly === nguoi.owner.username, `${moTa(d1)} ${J(d1.hoan)} ${o1s.status} ${o1s.cancelled_by} ${o1s.cancelled_reason} ${J(s1)}`);
+
+    // E2 gửi trùng · E3 duyệt trùng
+    const o2 = await donGiao('moi');
+    const [a2, b2] = await Promise.all([xin(o2), xin(o2)]);
+    const c2 = await xin(o2, { hoan_ngoai_may: 'chuyen_khoan' });
+    const ds2 = await yc(o2.id);
+    k('E2 gửi hai lần cùng lúc + lần ba → MỘT dòng chờ (một đơn một yêu cầu), cả ba trả CÙNG yêu cầu, đúng một "moi"', ds2.length === 1
+      && [a2, b2, c2].every((r) => r.status === 200 && r.yeu_cau?.id === Number(ds2[0].id)) && [a2, b2, c2].filter((r) => r.moi === true).length === 1
+      && ds2[0].cach_hoan === 'tien_mat', `${[a2, b2, c2].map(moTa).join(' | ')} ${J(ds2.map((y) => y.id))}`);
+    const [p3, q3] = await Promise.all([duyetYC(ds2[0]?.id, { pin: PIN }), duyetYC(ds2[0]?.id, { pin: PIN })]);
+    const s3 = await so_(o2.id);
+    k('E3 chủ quán bấm Duyệt hai lần cùng lúc → MỘT 200, một 409 DA_XU_LY; sổ hoàn 1 dòng, trả kho 1 lần', [p3, q3].filter((r) => r.status === 200).length === 1
+      && [p3, q3].some((r) => r.status === 409 && r.code === 'DA_XU_LY') && s3.length === 1 && (await khoHuy(o2.id)) === 1, `${moTa(p3)} | ${moTa(q3)} ${J(s3)}`);
+
+    // E4 đơn đổi giữa lúc xin và lúc duyệt → hết hiệu lực, đơn giữ nguyên (chủ quán chốt câu 2)
+    let yHet = null;
+    for (const [ten, doi] of [
+      ['tài xế đã lấy hàng (dang_giao)', (o) => db.run("UPDATE pos_giao_chuyen SET trang_thai = 'dang_giao', ma_ahamove = 'AHAHL2X' WHERE order_id = ?", [o.id])],
+      ['đơn vừa sang đang pha (yêu cầu chưa chọn đồ đã pha)', (o) => db.run("UPDATE pos_giao_chuyen SET trang_thai = 'dang_pha' WHERE order_id = ?", [o.id])],
+      ['đơn đã huỷ ở quầy', (o) => huy(o.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: PIN }, tk.owner)],
+    ]) {
+      const o = await donGiao('moi');
+      await xin(o);
+      const y = (await yc(o.id))[0];
+      await doi(o);
+      const trangTruoc = (await don(o.id)).status, soTruoc = (await so_(o.id)).length, khoTruoc = await khoHuy(o.id);
+      const r = await duyetYC(y?.id, { pin: PIN });
+      const ys = (await yc(o.id))[0];
+      yHet = ys;
+      k(`E4 ${ten} → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (${trangTruoc}), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do`, r.status === 409 && r.code === 'HET_HIEU_LUC'
+        && (await don(o.id)).status === trangTruoc && (await so_(o.id)).length === soTruoc && (await khoHuy(o.id)) === khoTruoc && ys?.trang_thai === 'het_hieu_luc'
+        && !!ys?.ly_do_tu_choi && ys?.nguoi_xu_ly === nguoi.owner.username, `${moTa(r)} ${J(ys && { tt: ys.trang_thai, ld: ys.ly_do_tu_choi })}`);
+    }
+    const lai = await duyetYC(yHet?.id, { pin: PIN });
+    k('E4d duyệt lại yêu cầu đã hết hiệu lực → 409 HET_HIEU_LUC (không huỷ)', lai.status === 409 && lai.code === 'HET_HIEU_LUC', moTa(lai));
+
+    // E7 kiểm khi xin — không dòng yêu cầu nào được ghi
+    {
+      const oCQ = await donGiao('moi');
+      const oTK = await donGiao('moi', sdtMoi());
+      const oThuong = await ban(null);
+      const oDG = await donGiao('dang_giao');
+      const oPha = await donGiao('dang_pha');
+      const oHuy = await donGiao('moi');
+      await huy(oHuy.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: PIN }, tk.owner);
+      const ca = [
+        ['chủ quán xin (tự huỷ được)', await xin(oCQ, {}, tk.owner), 409, 'TU_HUY_DUOC', oCQ],
+        ['đơn có tài khoản', await xin(oTK), 409, 'KHONG_HOAN_NGOAI_MAY', oTK],
+        ['đơn không giao', await xin(oThuong), 409, 'KHONG_HOAN_NGOAI_MAY', oThuong],
+        ['đơn tài xế đã lấy hàng', await xin(oDG), 409, 'KHONG_HOAN_NGOAI_MAY', oDG],
+        ['đơn đã huỷ', await xin(oHuy), 409, 'KHONG_HOAN_NGOAI_MAY', oHuy],
+        ['thiếu lý do', await xin(oCQ, { ly_do_ma: null }), 400, 'LY_DO_BAT_BUOC', oCQ],
+        ['"Khác" không ghi thêm', await xin(oCQ, { ly_do_ma: 'khac', ghi_them: '  ' }), 400, 'LY_DO_BAT_BUOC', oCQ],
+        ['cách hoàn lạ', await xin(oCQ, { hoan_ngoai_may: 'vi' }), 400, 'HOAN_NGOAI_MAY_SAI', oCQ],
+        ['đang pha, chưa chọn đồ đã pha', await xin(oPha), 400, 'CHON_DO_DA_PHA', oPha],
+        ['mã đơn không phải số', await goi('POST', '/viec/yeu-cau', { loai: HUY, order_id: 'abc', ...LY, hoan_ngoai_may: 'tien_mat' }, tk.staff), 400, 'YEU_CAU_KHONG_HOP_LE', null],
+        ['đơn không có', await goi('POST', '/viec/yeu-cau', { loai: HUY, order_id: 98765432, ...LY, hoan_ngoai_may: 'tien_mat' }, tk.staff), 404, 'KHONG_THAY', null],
+      ];
+      for (const [ten, r, st, code, o] of ca) {
+        k(`E7 xin: ${ten} → ${st} ${code}, không dòng yêu cầu`, r.status === st && r.code === code && (!o || (await yc(o.id)).length === 0), moTa(r));
+      }
+      const xPha = await xin(oPha, { do_da_pha: 'bo_di' });
+      const dPha = await duyetYC((await yc(oPha.id))[0]?.id, { pin: PIN });
+      const cPha = await mot('SELECT trang_thai, do_da_pha FROM pos_giao_chuyen WHERE order_id = ?', [oPha.id]);
+      k('E7b đang pha + "Bỏ đi" → gửi được; duyệt → đơn cancelled, chuyến huy với do_da_pha = bo_di (cách đã xin đi trọn vào hàm huỷ)', xPha.status === 200 && dPha.status === 200
+        && (await don(oPha.id)).status === 'cancelled' && cPha?.trang_thai === 'huy' && cPha?.do_da_pha === 'bo_di', `${moTa(xPha)} ${moTa(dPha)} ${J(cPha)}`);
+      const o6 = await donGiao('moi');
+      const r6 = await huy(o6.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin: PIN }, tk.staff);
+      k('E6b nhân viên (có quyền Huỷ đơn) gửi THẲNG hoan_ngoai_may + PIN đúng tới route huỷ → 403; đơn completed, sổ 0', r6.status === 403 && (await don(o6.id)).status === 'completed'
+        && (await so_(o6.id)).length === 0, moTa(r6));
+    }
+
+    // E8 từ chối · hết hạn
+    const o8 = await donGiao('moi');
+    await xin(o8);
+    const y8 = (await yc(o8.id))[0];
+    const t8 = await goi('POST', `/viec/yeu-cau/${y8?.id}/tu-choi`, { ly_do: 'khách chưa nhận tiền' }, tk.owner);
+    k('E8 chủ quán từ chối → 200, yêu cầu tu_choi + lý do; đơn completed, sổ 0 dòng', t8.status === 200 && (await yc(o8.id))[0]?.trang_thai === 'tu_choi'
+      && (await don(o8.id)).status === 'completed' && (await so_(o8.id)).length === 0, moTa(t8));
+    const o8b = await donGiao('moi');
+    await xin(o8b);
+    const y8b = (await yc(o8b.id))[0];
+    await db.run('UPDATE pos_yeu_cau SET het_han = ? WHERE id = ?', [getNow(), y8b?.id]);
+    const d8b = await duyetYC(y8b?.id, { pin: PIN });
+    k('E8b quá hạn → duyệt 409 YEU_CAU_HET_HAN; đơn completed, sổ 0 dòng', d8b.status === 409 && d8b.code === 'YEU_CAU_HET_HAN' && (await don(o8b.id)).status === 'completed'
+      && (await so_(o8b.id)).length === 0, moTa(d8b));
+    const ttNV = await goi('GET', '/viec/tom-tat', null, tk.staff);
+    const kq = (id) => (ttNV.ket_qua || []).find((d) => d.id === Number(id));
+    const x8c = await xin(o8b);
+    k('E8c sau khi hết hạn gửi lại được (yêu cầu mới)', x8c.status === 200 && x8c.moi === true && (await yc(o8b.id)).length === 2, moTa(x8c));
+
+    // E5 Cài đặt "Quản lý hoặc chủ quán": quản lý tự huỷ ở quầy bằng mật khẩu, duyệt được yêu cầu của nhân viên, không tự duyệt của mình
+    await datAi('ql');
+    const o5 = await donGiao('moi');
+    const tq = await xin(o5, {}, tk.manager);
+    k('E7c quản lý gửi khi Cài đặt ql → 409 TU_HUY_DUOC (tự huỷ ở quầy), không dòng', tq.status === 409 && tq.code === 'TU_HUY_DUOC' && (await yc(o5.id)).length === 0, moTa(tq));
+    const ctQ = await goi('GET', `/orders/${o5.id}`, null, tk.manager);
+    k('E6a chi tiết đơn (quản lý, Cài đặt ql): cach_huy duoc = true, xac_nhan = mat_khau', ctQ.giao?.cach_huy?.duoc === true && ctQ.giao.cach_huy.xac_nhan === 'mat_khau',
+      J(ctQ.giao?.cach_huy));
+    const mkSai = await huy(o5.id, { ...LY, hoan_ngoai_may: 'tien_mat', mat_khau: 'sai-roi' }, tk.manager);
+    k('E6c quản lý (Cài đặt ql) + mật khẩu SAI → 400 MAT_KHAU_SAI; đơn completed, sổ 0', mkSai.status === 400 && mkSai.code === 'MAT_KHAU_SAI'
+      && (await don(o5.id)).status === 'completed' && (await so_(o5.id)).length === 0, moTa(mkSai));
+    const mkDung = await huy(o5.id, { ...LY, hoan_ngoai_may: 'chuyen_khoan', mat_khau: MK, pin: '0000' }, tk.manager);
+    const s5 = await so_(o5.id);
+    k('E6d quản lý (Cài đặt ql) + mật khẩu ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý', mkDung.status === 200 && s5.length === 1 && s5[0].cach === 'chuyen_khoan'
+      && Number(s5[0].so_tien) === 75000 && s5[0].nguoi === 'hl2_manager', `${moTa(mkDung)} ${J(s5)}`);
+    const o5b = await donGiao('moi');
+    await xin(o5b);
+    const y5b = (await yc(o5b.id))[0];
+    const ttQ2 = await goi('GET', '/viec/tom-tat', null, tk.manager);
+    const mk5 = await duyetYC(y5b?.id, { mat_khau: 'sai-roi' }, tk.manager);
+    const sauSai = (await don(o5b.id)).status;
+    const d5b = await duyetYC(y5b?.id, { mat_khau: MK }, tk.manager);
+    k('E5b Cài đặt ql: quản lý thấy id trong tóm tắt; mật khẩu sai → 400 MAT_KHAU_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng',
+      (ttQ2.cho_ids || []).includes(Number(y5b?.id)) && mk5.status === 400 && mk5.code === 'MAT_KHAU_SAI' && sauSai === 'completed' && d5b.status === 200
+      && (await don(o5b.id)).status === 'cancelled' && (await don(o5b.id)).cancelled_by === 'hl2_manager' && (await so_(o5b.id)).length === 1, `${moTa(mk5)} ${moTa(d5b)}`);
+    await datAi('chu');
+    const o5c = await donGiao('moi');
+    const x5c = await xin(o5c, {}, tk.manager);
+    await datAi('ql');
+    const d5c = await duyetYC((await yc(o5c.id))[0]?.id, { mat_khau: MK }, tk.manager);
+    k('E5c quản lý gửi (Chỉ chủ quán) rồi Cài đặt đổi ql: quản lý duyệt yêu cầu CỦA MÌNH → 403 TU_DUYET; đơn completed', x5c.status === 200 && d5c.status === 403
+      && d5c.code === 'TU_DUYET' && (await don(o5c.id)).status === 'completed', `${moTa(x5c)} ${moTa(d5c)}`);
+    await datAi('chu');
+
+    // E9c kết quả cho người xin: chỉ yêu cầu CỦA MÌNH, số hoàn đọc ở sổ
+    const ttQ3 = await goi('GET', '/viec/tom-tat', null, tk.manager);
+    k('E9c tóm tắt nhân viên: ket_qua có yêu cầu của mình — đã duyệt (75.000, tiền mặt, người duyệt), từ chối (lý do), hết hạn, hết hiệu lực', kq(y1?.id)?.trang_thai === 'duyet'
+      && kq(y1?.id)?.so_tien === 75000 && kq(y1?.id)?.cach_hoan === 'tien_mat' && kq(y1?.id)?.nguoi_xu_ly === nguoi.owner.username && kq(y8?.id)?.trang_thai === 'tu_choi'
+      && kq(y8?.id)?.ly_do_tu_choi === 'khách chưa nhận tiền' && kq(y8b?.id)?.trang_thai === 'het_han' && kq(yHet?.id)?.trang_thai === 'het_hieu_luc', J(ttNV.ket_qua));
+    k('E9d tóm tắt quản lý: ket_qua KHÔNG có yêu cầu của nhân viên (chỉ của mình — yêu cầu E5c)', !(ttQ3.ket_qua || []).some((d) => [y1?.id, y8?.id, y8b?.id].map(Number).includes(d.id))
+      && Array.isArray(ttQ3.ket_qua), J(ttQ3.ket_qua));
+    await quyenNV(false);
+  }
+
+  // E9e lời kết quả ở dải báo (ViecNoi.jsx loiKetQua — hàm thuần, chép ra chạy)
+  {
+    const nguon = doc(path.join(CLIENT, 'components', 'ViecNoi.jsx'));
+    const ham = (/export const loiKetQua = \(d\) => \{[\s\S]*?\n\};/.exec(nguon) || [''])[0].replace('export ', '');
+    const cachHoan = (/const CACH_HOAN = \{[^\n]*\};/.exec(nguon) || [''])[0];
+    let f = null;
+    try { f = new Function(`${cachHoan}\n${ham}\nreturn loiKetQua;`)(); } catch (e) { f = null; }
+    const a = f?.({ trang_thai: 'duyet', ma_cuoi: 'ORD-1', nguoi_xu_ly: 'chu', cach_hoan: 'chuyen_khoan', so_tien: 75000 }) || '';
+    const b = f?.({ trang_thai: 'het_hieu_luc', ma_cuoi: 'ORD-2', ly_do_tu_choi: 'Tài xế đã lấy hàng' }) || '';
+    const c = f?.({ trang_thai: 'het_han', ma_cuoi: 'ORD-3' }) || '';
+    k('E9e dải báo người xin: duyệt → "chu đã duyệt huỷ — hoàn chuyển khoản 75.000đ"; hết hiệu lực → lý do; hết hạn → "đơn giữ nguyên"', /chu đã duyệt huỷ — hoàn chuyển khoản 75\.000đ/.test(a)
+      && /hết hiệu lực — Tài xế đã lấy hàng/.test(b) && /hết hạn.*đơn giữ nguyên/.test(c), `${a} | ${b} | ${c}`);
   }
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);
