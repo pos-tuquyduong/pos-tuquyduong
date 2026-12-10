@@ -1,0 +1,418 @@
+#!/usr/bin/env node
+/**
+ * ════════════════════════════════════════════════════════════════════════
+ *  THỬ NHAN-MON-1 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) là DỮ LIỆU (pos_nhan_mon, bước 077): sửa ở Cài đặt › App khách hàng › Nhãn món
+ *  (CHỈ chủ quán), tích ở trang món (PUT /products/thong-tin, tối đa 2), MỘT hàm quyết nhãn (server/utils/nhanMon.js) cho quầy (nhan_hien) và
+ *  App (/api/kh/menu nhan[]), chip ở màn Bán hàng.
+ * ════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:
+ *      node cong_cu/thu_NHANMON1.js [--may-chu <thư mục server>]
+ *  Khuôn thu_NHUCAU1.js: database.js thật + libsql trên kho TẠM (chỉ thay ketNoiKho), route thật products / kh qua app.listen(0), JWT theo vai trò.
+ *  Màn hình: khuôn chayMan (bộ hook tối giản + api giả ghi lại từng lần gọi) cho NhanMon.jsx, AppKhachHang.jsx, FormThongTinMon, ChipNhan.
+ *  Số mong đợi viết TAY theo phiếu (không đọc từ code đang thử).
+ * ════════════════════════════════════════════════════════════════════════
+ */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const CLIENT = path.join(MAY_CHU, '..', 'client', 'src');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_nhanmon1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+process.env.JWT_SECRET = 'thu_nhanmon1_nv_' + Date.now();
+process.env.KH_JWT_SECRET = 'thu_nhanmon1_kh_' + Date.now();
+process.env.POS_SERVICE_API_KEY = 'khoa_dich_vu_thu_nhanmon1';
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const doc = (duong) => { try { return fs.readFileSync(duong, 'utf8'); } catch { return ''; } };
+const js = (x) => JSON.stringify(x);
+const bang = (a, b) => js(a) === js(b);
+const cho = (ms = 30) => new Promise((ok) => setTimeout(ok, ms));
+const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
+
+// Số mong đợi viết TAY (phiếu A): 4 nhãn theo thứ tự, màu trong đỏ / vàng / kem, chỉ "Mới" có mã hệ thống.
+const GIEO_TEN = ['Mới', 'Hot', 'Bán chạy', 'Đặc biệt'];
+const MAU_GIEO_DUOC = ['do', 'vang', 'kem'];
+
+// ── Màn dựng với bộ hook tối giản (khuôn chayMan thu_NHUCAU1.js) — api giả ghi lại MỌI lần gọi vào __NM.goi ─────────────────────────────────────────
+async function chayMan(tep, tenXuat = 'default') {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const H = { s: [], i: 0, fx: [] };
+  const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
+  const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
+  const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
+  Object.assign(R, { jsxs: R.jsx, useRef: (d) => slot(() => ({ current: d })), useId: () => 'id',
+    useEffect(fn, deps) { const s = slot(() => ({})); if (!('deps' in s) || deps === undefined || khac(s.deps, deps)) { s.deps = deps; H.fx.push(() => { s.cl?.(); const r = fn(); s.cl = typeof r === 'function' ? r : null; }); } },
+    useState(d) { const s = slot(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; },
+    useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
+  globalThis.__NM = globalThis.__NM || {};
+  Object.assign(globalThis.__NM, { R });
+  const apiGia = `const g = (ten) => (...a) => { globalThis.__NM.goi.push([ten, ...a]); return globalThis.__NM.tra(ten, ...a); };
+    export const api = { get: g('get'), put: g('put'), post: g('post'), delete: g('delete'), request: g('request'), taiTep: g('taiTep') };
+    export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
+    export const nhanMonApi = new Proxy({}, { get: (_, ten) => g('nhanMon.' + String(ten)) });
+    export const productsApi = { updateThongTin: g('updateThongTin') };
+    export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };
+    export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };`;
+  const vo = { 'utils/api': apiGia,
+    'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__NM.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__NM.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__NM.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi";',
+    '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_NGUYEN_LIEU = {};',
+    'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
+    'react-dom': 'export const createPortal = (x) => x;',
+    '/components/ThongTinMon': 'export const quenNhuCau = () => { globalThis.__NM.goi.push(["quenNhuCau"]); };',
+    react: 'module.exports = globalThis.__NM.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NM.R;' };
+  const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
+  const kq = await esbuild.build({
+    stdin: { contents: `${tenXuat === 'default' ? `export { default } from ${js(tep)};` : `export { ${tenXuat} as default } from ${js(tep)};`} export * from ${js(tep)};`, resolveDir: GOC, loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+    plugins: [{ name: 'vo', setup(b) {
+      b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+    } }],
+  });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  const C = mo.exports.default;
+  const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
+  return Object.assign(async (props, tra) => {
+    H.s = []; H.fx = [];
+    Object.assign(globalThis.__NM, { goi: [], bao: [], tra });
+    const ve = () => { H.i = 0; const c = C(props); for (const fn of H.fx.splice(0)) fn(); return c; };
+    ve();
+    await cho();
+    const tim = (f) => duyet(ve(), f);
+    const goc = () => ve();
+    const viec = (v, them = () => true) => tim((e) => e.props['data-viec'] === v && them(e));
+    const bam = async (e, ev = { target: {}, preventDefault() {}, stopPropagation() {} }) => { await (e.props.onClick || e.props.onChange)(ev); await cho(); };
+    const chu = (e) => { const ra = []; const d = (x) => { if (typeof x === 'string' || typeof x === 'number') ra.push(String(x)); else if (Array.isArray(x)) x.forEach(d); else if (x && x.props) d(x.props.children); }; d(e); return ra.join(''); };
+    return { tim, goc, viec, bam, chu, goi: () => globalThis.__NM.goi, bao: () => globalThis.__NM.bao };
+  }, { xuat: mo.exports });
+}
+
+async function main() {
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  await db.initDatabase();
+  const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
+  const app = express();
+  app.use(express.json());
+  app.use('/api/pos/products', require(path.join(MAY_CHU, 'routes', 'products.js')));
+  app.use('/api/kh', require(path.join(MAY_CHU, 'routes', 'kh')));
+  app.use('/api/kh', require(path.join(MAY_CHU, 'routes', 'kh', 'loi.js')).loiTangKh);
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api`;
+  noiLai();
+
+  const mot = (sql, a = []) => db.queryOne(sql, a).catch(() => null);
+  const nhieu = (sql, a = []) => db.query(sql, a).catch(() => []);
+  const ghiDb = (sql, a = []) => db.run(sql, a);
+  const chuQuan = await mot("SELECT id, username FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
+  const nguoi = { chu: chuQuan.id };
+  for (const [ai, ten, vaiTro] of [['ql', 'ql_nm1', 'manager'], ['nv', 'nv_nm1', 'staff']]) {
+    nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
+  }
+  for (const [vt, q, v] of [['manager', 'manage_settings', 1], ['manager', 'sua_mon_gia', 1], ['staff', 'manage_settings', 0], ['staff', 'sua_mon_gia', 0]]) {
+    await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', [vt, q, v]);
+  }
+  const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' })]));
+  const goi = async (ai, method, url, body) => {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (ai) headers.Authorization = 'Bearer ' + the[ai];
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      let j = {}; try { j = await r.json(); } catch { /* không JSON */ }
+      return { status: r.status, j };
+    } finally { noiLai(); }
+  };
+  const mt = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
+  const la = (r, s, code) => r.status === s && (code === undefined || r.j.code === code);
+
+  // Món: 801 CŨ (tạo 01.01) · 802 CŨ · 803 MỚI (tạo hôm nay) · 804 MỚI · 805 CŨ không nhãn (đối chứng)
+  const MON = {};
+  const homNay = getNow();
+  for (const [ten, ma, tao] of [['Trà cũ một', 801, '2026-01-01T08:00:00'], ['Trà cũ hai', 802, '2026-01-01T08:00:00'], ['Trà mới ba', 803, homNay],
+    ['Trà mới bốn', 804, homNay], ['Trà cũ năm', 805, '2026-01-01T08:00:00']]) {
+    MON[ma] = Number((await ghiDb('INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id, created_at) VALUES (?, ?, ?, 30000, 1, ?, ?, ?)',
+      [`NM1_${ma}`, ten, 'tea', 'tea', ma, tao])).lastInsertRowid);
+  }
+  imLang(); await require('./gia_lap/monThu').dungMonThu(db); noiLai();
+  const nhanCot = async (id) => (await mot('SELECT nhan FROM pos_products WHERE id = ?', [id]))?.nhan ?? null;
+  const dsCsdl = () => nhieu('SELECT id, ten, mau, thu_tu, hien, ma_he_thong FROM pos_nhan_mon ORDER BY thu_tu, id');
+  const idTen = async (ten) => Number((await dsCsdl()).find((r) => r.ten === ten)?.id || 0);
+  const docCaiDat = async () => (await goi('chu', 'GET', '/pos/products/nhan-mon')).j;
+  const dsGui = async () => ((await docCaiDat()).nhan || []).map(({ id, ten, mau, hien }) => ({ id, ten, mau, hien }));
+  const luuDs = (ai, ds) => goi(ai, 'PUT', '/pos/products/nhan-mon', { ds });
+  const ghiTT = (ai, ma, them) => goi(ai, 'PUT', '/pos/products/thong-tin', { sx_product_type: 'tea', sx_product_id: ma, ...them });
+  const menuQuay = async () => (await goi('chu', 'GET', '/pos/products')).j;
+  const quay = async (ma) => (Array.isArray(await menuQuay()) ? await menuQuay() : []).find((p) => Number(p.sx_product_id) === ma);
+  const tenQuay = async (ma) => ((await quay(ma))?.nhan_hien ?? 'không có nhan_hien');
+  const appMon = async (ma) => ((await goi(null, 'GET', '/kh/menu')).j.data || []).find((m) => m.ma === `tea_${ma}`);
+  const tenCua = (ds) => (Array.isArray(ds) ? ds.map((x) => x.ten) : ds);
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[A] Bước 077 — bảng pos_nhan_mon, gieo 4 nhãn, cột pos_products.nhan');
+  await chay('A', async () => {
+    const ds = await dsCsdl();
+    k('A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện', bang(ds.map((r) => [r.ten, Number(r.thu_tu), Number(r.hien)]), GIEO_TEN.map((t, i) => [t, i + 1, 1])), js(ds));
+    k('A1b chỉ "Mới" có ma_he_thong "moi"; ba nhãn kia NULL', bang(ds.map((r) => r.ma_he_thong ?? null), ['moi', null, null, null]), js(ds.map((r) => r.ma_he_thong)));
+    k('A1c màu gieo nằm trong bộ đỏ / vàng / kem (không đen)', ds.length === 4 && ds.every((r) => MAU_GIEO_DUOC.includes(r.mau)), js(ds.map((r) => r.mau)));
+    const cot = (await nhieu('PRAGMA table_info(pos_products)')).find((c) => c.name === 'nhan');
+    k('A2 pos_products có cột nhan TEXT; món cũ NULL', cot?.type === 'TEXT' && (await nhanCot(MON[801])) === null, js(cot));
+    const cotBang = (await nhieu('PRAGMA table_info(pos_nhan_mon)')).map((c) => c.name).sort();
+    k('A2b pos_nhan_mon đủ cột id, ten, mau, thu_tu, hien, ma_he_thong', ['hien', 'id', 'ma_he_thong', 'mau', 'ten', 'thu_tu'].every((c) => cotBang.includes(c)), js(cotBang));
+    const { chayNangCap } = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
+    const vanTay = async () => js({ bang: await nhieu('SELECT * FROM pos_nhan_mon ORDER BY id'), cot: (await nhieu('PRAGMA table_info(pos_products)')).map((c) => c.name),
+      sl: (await nhieu("SELECT name FROM sqlite_master WHERE name LIKE '_sao_luu_077_%'")).map((r) => r.name) });
+    const v0 = await vanTay();
+    for (const lan of [1, 2]) {
+      await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
+      imLang(); const kq = await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+      k(`A3 chạy lại bước 077 lần ${lan}: không hỏng, vân tay (bảng nhãn + cột món + bản sao lưu) KHÔNG đổi`, kq.hong === null && (await vanTay()) === v0, js(kq));
+    }
+    // Từ kho chưa có bảng: gieo đúng 4 dòng, chạy lần hai không thêm dòng.
+    await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
+    await ghiDb('DROP TABLE IF EXISTS pos_nhan_mon');
+    imLang(); await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+    const v1 = await vanTay();
+    await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
+    imLang(); await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+    k('A3b kho chưa có bảng → gieo lại đúng 4 dòng; chạy thêm lần nữa vân tay giữ nguyên (không gieo đôi)', (await dsCsdl()).length === 4 && (await vanTay()) === v1, String((await dsCsdl()).length));
+  });
+
+  muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
+  await chay('B', async () => {
+    const d = await docCaiDat();
+    k('B1 GET trả danh sách theo thứ tự + bảng màu có tên + toi_da = 2', bang((d.nhan || []).map((x) => x.ten), GIEO_TEN) && Array.isArray(d.mau) && d.mau.length >= 3
+      && d.mau.every((m) => m.ma && m.ten && /^#[0-9a-f]{6}$/i.test(m.nen) && /^#[0-9a-f]{6}$/i.test(m.chu)) && d.toi_da === 2, js(d));
+    const g = await dsGui();
+    const rThem = await luuDs('chu', [...g, { ten: 'Ă'.repeat(20), mau: 'kem', hien: 1 }]);
+    const sau = await dsCsdl();
+    k('B2 thêm nhãn tên 20 ký tự → 200, dòng thứ 5', la(rThem, 200) && sau.length === 5 && sau[4].ten === 'Ă'.repeat(20) && Number(sau[4].thu_tu) === 5, `${mt(rThem)} ${js(sau[4])}`);
+    const truoc = js(await dsCsdl());
+    const g5 = await dsGui();
+    const ca = [['tên 21 ký tự', [...g5, { ten: 'Ă'.repeat(21), mau: 'do', hien: 1 }], 'TEN_KHONG_HOP_LE'], ['tên rỗng', [...g5, { ten: '  ', mau: 'do', hien: 1 }], 'TEN_KHONG_HOP_LE'],
+      ['màu lạ (den)', [...g5, { ten: 'X', mau: 'den', hien: 1 }], 'YEU_CAU_KHONG_HOP_LE'], ['ẩn/hiện lạ', [...g5, { ten: 'X', mau: 'do', hien: 7 }], 'YEU_CAU_KHONG_HOP_LE'],
+      ['thiếu một nhãn cũ', g5.slice(1), 'MA_KHONG_HOP_LE'], ['id lạ', [...g5, { id: 99999, ten: 'X', mau: 'do', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE']];
+    for (const [ten, than, code] of ca) {
+      const r = await luuDs('chu', than);
+      k(`B3 ${ten} → 400 ${code}`, la(r, 400, code), mt(r));
+    }
+    k('B3b mọi lần bị từ chối KHÔNG ghi gì', js(await dsCsdl()) === truoc);
+    // Đổi tên Hot → "Hot 🔥" (5 ký tự), đổi màu, đảo thứ tự 2 dòng đầu, ẩn Đặc biệt
+    const h = await dsGui();
+    const doi = h.map((x) => (x.ten === 'Hot' ? { ...x, ten: 'Hot 🔥', mau: 'lam' } : x.ten === 'Đặc biệt' ? { ...x, hien: 0 } : x));
+    const r2 = await luuDs('chu', [doi[1], doi[0], ...doi.slice(2)]);
+    const ds2 = await dsCsdl();
+    k('B2b đổi tên "Hot" → "Hot 🔥" + màu lam, đảo thứ tự, ẩn "Đặc biệt" → 200, id giữ nguyên', la(r2, 200) && ds2[0].ten === 'Hot 🔥' && ds2[0].mau === 'lam'
+      && Number(ds2[0].id) === h[1].id && ds2[1].ten === 'Mới' && Number(ds2.find((x) => x.ten === 'Đặc biệt')?.hien) === 0, `${mt(r2)} ${js(ds2)}`);
+    const nk = await nhieu("SELECT * FROM kho_nhat_ky_sua WHERE doi_tuong = 'nhan_mon' ORDER BY id");
+    k('B2c nhật ký: dòng đổi tên Hot → Hot 🔥, người = chủ quán', nk.some((x) => x.truong === 'ten' && x.cu === 'Hot' && x.moi === 'Hot 🔥' && x.nguoi === chuQuan.username), js(nk.slice(-3)));
+    // trả lại thứ tự / màu gốc cho các mục sau (Hot đỏ, đứng thứ 2), vẫn ẩn Đặc biệt, bỏ dòng 5
+    const h3 = await dsGui();
+    const rTra = await luuDs('chu', [h3[1], { ...h3[0], ten: 'Hot', mau: 'do' }, ...h3.slice(2)]);
+    k('B2d trả lại thứ tự Mới · Hot → 200', la(rTra, 200) && bang((await dsCsdl()).slice(0, 2).map((x) => x.ten), ['Mới', 'Hot']), mt(rTra));
+    for (const ai of ['ql', 'nv']) {
+      const r = await luuDs(ai, await dsGui());
+      const rx = await goi(ai, 'DELETE', `/pos/products/nhan-mon/${await idTen('Bán chạy')}`);
+      k(`B4 ${ai === 'ql' ? 'quản lý (có manage_settings + sua_mon_gia)' : 'nhân viên'} ghi danh sách / xoá nhãn → 403 cả hai, không đổi`, r.status === 403 && rx.status === 403 && (await dsCsdl()).length === 5, `${mt(r)} ${mt(rx)}`);
+    }
+    const rKhong = await goi('chu', 'DELETE', '/pos/products/nhan-mon/99999');
+    k('B5a xoá id không có → 404 KHONG_THAY', la(rKhong, 404, 'KHONG_THAY'), mt(rKhong));
+    // xoá nhãn 5 (gắn 1 món) → gỡ khỏi món
+    const id5 = Number((await dsCsdl())[4].id);
+    await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([id5]), MON[805]]);
+    const rX = await goi('chu', 'DELETE', `/pos/products/nhan-mon/${id5}`);
+    k('B5 xoá nhãn đang gắn 1 món → 200 so_mon 1, món không còn id đó, bảng còn 4', la(rX, 200) && rX.j.so_mon === 1 && (await nhanCot(MON[805])) === null && (await dsCsdl()).length === 4,
+      `${mt(rX)} ${js(rX.j)} ${await nhanCot(MON[805])}`);
+    const d2 = await docCaiDat();
+    k('B1b GET kèm so_mon mỗi nhãn (số món đang gắn)', (d2.nhan || []).every((x) => Number.isInteger(x.so_mon)), js(d2.nhan));
+  });
+
+  muc('[C] Tích ở trang món — PUT /pos/products/thong-tin nhận nhan[] (tối đa 2, id trong bảng)');
+  const ID = {};
+  await chay('C', async () => {
+    for (const t of GIEO_TEN) ID[t] = await idTen(t);
+    k('C0 có đủ id 4 nhãn', Object.values(ID).every((x) => x > 0), js(ID));
+    for (const [ten, nh] of [['0 nhãn ([])', []], ['1 nhãn', [ID.Hot]], ['2 nhãn', [ID.Hot, ID['Bán chạy']]]]) {
+      const r = await ghiTT('ql', 802, { nhan: nh });
+      const luu = await nhanCot(MON[802]);
+      k(`C1 lưu ${ten} → 200, cột nhan = ${nh.length ? js(nh) : 'NULL'}, trả nhan[]`, la(r, 200) && luu === (nh.length ? js(nh) : null) && bang(r.j.nhan, nh), `${mt(r)} ${luu} ${js(r.j.nhan)}`);
+    }
+    const truoc = await mot('SELECT nhan, mo_ta FROM pos_products WHERE id = ?', [MON[802]]);
+    const r3 = await ghiTT('ql', 802, { nhan: [ID.Hot, ID['Bán chạy'], ID['Đặc biệt']], mo_ta: 'Không được ghi' });
+    k('C2 3 nhãn → 400 QUA_NHIEU_NHAN, KHÔNG ghi gì cả lượt (cả mô tả gửi kèm)', la(r3, 400, 'QUA_NHIEU_NHAN') && bang(await mot('SELECT nhan, mo_ta FROM pos_products WHERE id = ?', [MON[802]]), truoc), mt(r3));
+    for (const [ten, nh] of [['id lạ', [99999]], ['id chữ', ['Hot']], ['trùng id', [ID.Hot, ID.Hot]], ['không phải mảng', 'Hot']]) {
+      const r = await ghiTT('ql', 802, { nhan: nh, mo_ta: 'Không được ghi' });
+      k(`C3 ${ten} → 400 NHAN_SAI, không ghi gì`, la(r, 400, 'NHAN_SAI') && bang(await mot('SELECT nhan, mo_ta FROM pos_products WHERE id = ?', [MON[802]]), truoc), mt(r));
+    }
+    const rAn = await ghiTT('ql', 801, { nhan: [ID['Đặc biệt']] });
+    k('C1b nhãn ĐANG ẨN vẫn tích được (giữ tích, như nhu cầu ẩn)', la(rAn, 200) && (await nhanCot(MON[801])) === js([ID['Đặc biệt']]), mt(rAn));
+    const r403 = await ghiTT('nv', 802, { nhan: [ID.Hot] });
+    k('C4 nhân viên không sua_mon_gia → 403, không ghi', r403.status === 403 && bang(await mot('SELECT nhan, mo_ta FROM pos_products WHERE id = ?', [MON[802]]), truoc), mt(r403));
+    const g = await goi('chu', 'GET', `/pos/products/${MON[802]}/thong-tin`);
+    k('C5 GET /:id/thong-tin (form Kho) trả nhan[] id đã tích', la(g, 200) && bang(g.j.nhan, [ID.Hot, ID['Bán chạy']]), js(g.j.nhan));
+  });
+
+  muc('[K5] Luồng hợp lệ KHÔNG bị chặn');
+  await chay('K5', async () => {
+    const r = await ghiTT('ql', 802, { mo_ta: 'Trà thơm' });
+    k('K1 lưu thông tin món KHÔNG gửi nhan (màn cũ / App cũ) → 200, nhãn giữ nguyên', la(r, 200) && (await nhanCot(MON[802])) === js([ID.Hot, ID['Bán chạy']]), `${mt(r)} ${await nhanCot(MON[802])}`);
+    const g = await goi('chu', 'GET', `/pos/products/${MON[805]}/thong-tin`);
+    k('K2 món NULL đọc ra nhan [] (không lỗi)', la(g, 200) && bang(g.j.nhan, []), js(g.j.nhan));
+    await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', ['hỏng{', MON[805]]);
+    const q = await quay(805);
+    k('K3 cột nhan hỏng / id sót → menu quầy vẫn trả món, nhan_hien []', !!q && bang(q.nhan_hien, []), js(q && q.nhan_hien));
+    await ghiDb('UPDATE pos_products SET nhan = NULL WHERE id = ?', [MON[805]]);
+    const r2 = await ghiTT('ql', 803, { nhan: null });
+    k('K4 nhan null = bỏ hết → 200, cột NULL', la(r2, 200) && (await nhanCot(MON[803])) === null, mt(r2));
+  });
+
+  muc('[D] MỘT hàm quyết nhãn (server/utils/nhanMon.js) — quầy nhan_hien');
+  await chay('D', async () => {
+    // Đặc biệt đang ẩn (B2b). 801 cũ tích [Đặc biệt (ẩn)] · 802 cũ tích [Hot, Bán chạy] · 803 mới chưa tích · 804 mới tích [Bán chạy, Hot] (đảo thứ tự)
+    await ghiTT('ql', 804, { nhan: [ID['Bán chạy'], ID.Hot] });
+    k('D1 món MỚI chưa tích → [Mới] (tự động)', bang(tenCua(await tenQuay(803)), ['Mới']), js(await tenQuay(803)));
+    k('D2 món MỚI đã tích Hot + Bán chạy → đúng 2 nhãn tích, KHÔNG thêm Mới; thứ tự theo danh sách (Hot trước)', bang(tenCua(await tenQuay(804)), ['Hot', 'Bán chạy']), js(await tenQuay(804)));
+    k('D4 nhãn ĐANG ẨN không ra (món cũ chỉ tích Đặc biệt ẩn → [])', bang(tenCua(await tenQuay(801)), []), js(await tenQuay(801)));
+    const h = (await quay(802))?.nhan_hien || [];
+    k('D7 mỗi nhãn có id, ten, mau (#hex nền), mau_chu (#hex chữ)', h.length === 2 && h.every((x) => Number.isInteger(x.id) && x.ten && /^#[0-9a-f]{6}$/i.test(x.mau) && /^#[0-9a-f]{6}$/i.test(x.mau_chu)), js(h));
+    await ghiTT('ql', 801, { nhan: [ID['Mới']] });
+    k('D3 món CŨ tích tay Mới → có [Mới]', bang(tenCua(await tenQuay(801)), ['Mới']), js(await tenQuay(801)));
+    await ghiTT('ql', 803, { nhan: [ID['Bán chạy']] });
+    k('D8 món MỚI tích 1 nhãn (Bán chạy) → [Mới, Bán chạy] (Mới tự thêm khi chưa đủ 2, theo thứ tự danh sách)', bang(tenCua(await tenQuay(803)), ['Mới', 'Bán chạy']), js(await tenQuay(803)));
+    await ghiDb("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('so_ngay_mon_moi', '0')");
+    k('D6 so_ngay_mon_moi = 0 → không tự thêm Mới (món mới tích Bán chạy → [Bán chạy]); món tích tay Mới vẫn có', bang(tenCua(await tenQuay(803)), ['Bán chạy'])
+      && bang(tenCua(await tenQuay(801)), ['Mới']), js([await tenQuay(803), await tenQuay(801)]));
+    await ghiDb("DELETE FROM pos_settings WHERE key = 'so_ngay_mon_moi'");
+    const g = await dsGui();
+    await luuDs('chu', g.map((x) => (x.ten === 'Mới' ? { ...x, hien: 0 } : x)));
+    k('D5 nhãn Mới bị ẨN → không tự thêm (món mới tích Bán chạy → [Bán chạy]), món tích tay Mới cũng không hiện', bang(tenCua(await tenQuay(803)), ['Bán chạy'])
+      && bang(tenCua(await tenQuay(801)), []), js([await tenQuay(803), await tenQuay(801)]));
+    await luuDs('chu', g);
+    // thuần: tối đa 2 dù dữ liệu cũ có 3 (khôi phục sao lưu, ghi tay)
+    await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([ID['Bán chạy'], ID.Hot, ID['Mới']]), MON[805]]);
+    k('D9 dữ liệu cũ tích 3 nhãn → quầy chỉ hiện 2 đầu theo thứ tự danh sách [Mới, Hot]', bang(tenCua(await tenQuay(805)), ['Mới', 'Hot']), js(await tenQuay(805)));
+    await ghiDb('UPDATE pos_products SET nhan = NULL WHERE id = ?', [MON[805]]);
+  });
+
+  muc('[F] App / web — /api/kh/menu mỗi món thêm nhan[] { ten, mau, mau_chu }');
+  await chay('F', async () => {
+    const m = await appMon(802);
+    k('F1 món có nhãn → nhan = [{ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 3 khoá (không id nội bộ)', !!m && bang(tenCua(m.nhan), ['Hot', 'Bán chạy'])
+      && m.nhan.every((x) => bang(Object.keys(x).sort(), ['mau', 'mau_chu', 'ten'])), js(m && m.nhan));
+    const q = (await quay(802))?.nhan_hien || [];
+    k('F1b App và quầy CÙNG một hàm: ten / mau / mau_chu khớp từng nhãn', !!m && bang(m.nhan, q.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))), js([m && m.nhan, q]));
+    const m5 = await appMon(805);
+    k('F2 món không nhãn → nhan [] (khoá có mặt)', !!m5 && bang(m5.nhan, []), js(m5 && m5.nhan));
+    const m3 = await appMon(803), m2 = await appMon(802);
+    k('F3 đối chứng: moi cũ không đổi (món mới → true, món cũ → false)', !!m3 && m3.moi === true && !!m2 && m2.moi === false, js([m3 && m3.moi, m2 && m2.moi]));
+  });
+
+  muc('[E] Màn Bán hàng — chip nhãn trong ô món');
+  await chay('E', async () => {
+    const tep = path.join(CLIENT, 'pages', 'BanHang', 'ChipNhan.jsx');
+    k('E0 có client/src/pages/BanHang/ChipNhan.jsx', fs.existsSync(tep));
+    if (!fs.existsSync(tep)) return;
+    const C = await chayMan(tep);
+    const M = await C({ ds: [{ id: 1, ten: 'Hot', mau: '#b91c1c', mau_chu: '#ffffff' }, { id: 2, ten: 'Bán chạy', mau: '#fef3c7', mau_chu: '#92400e' }] }, async () => ({}));
+    const chip = M.tim((e) => e.props['data-nhan'] !== undefined);
+    k('E1 ChipNhan vẽ 2 chip đúng chữ + nền + màu chữ', chip.length === 2 && M.chu(chip[0]) === 'Hot' && chip[0].props.style?.background === '#b91c1c' && chip[0].props.style?.color === '#ffffff'
+      && M.chu(chip[1]) === 'Bán chạy', js(chip.map((c) => [M.chu(c), c.props.style])));
+    const R = await C({ ds: [] }, async () => ({}));
+    k('E1b ds rỗng → không vẽ gì', R.goc() === null || R.goc() === undefined || R.goc() === false, js(R.goc()));
+    k('E1c chip KHÔNG có onClick riêng (chạm chip = chạm món)', chip.every((c) => !c.props.onClick), '');
+    const bh = doc(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'));
+    const i = bh.indexOf('<button className="bh-mon" disabled={het || chuaCT');
+    const khoi = i < 0 ? '' : bh.slice(i, bh.indexOf('</button>', i));
+    k('E2 BanHangMoi: <ChipNhan ds={s.nhan_hien} /> nằm BÊN TRONG nút món (bh-mon), sau tên món', /<span className="bh-mon-ten">\{s\.name\}<\/span>[\s\S]*<ChipNhan ds=\{s\.nhan_hien\} \/>/.test(khoi), khoi.slice(0, 200));
+    const css = doc(path.join(CLIENT, 'pages', 'BanHang', 'banHang.css'));
+    k('E3 CSS hàng chip xuống dòng được (flex-wrap: wrap)', /\.bh-nhan-mon\s*\{[^}]*flex-wrap:\s*wrap/.test(css));
+  });
+
+  muc('[B6] Màn Cài đặt › App khách hàng › Nhãn món (NhanMon.jsx)');
+  const DS_MAN = [{ id: 1, ten: 'Mới', mau: 'vang', thu_tu: 1, hien: 1, ma_he_thong: 'moi', so_mon: 0 }, { id: 2, ten: 'Hot', mau: 'do', thu_tu: 2, hien: 1, ma_he_thong: null, so_mon: 3 },
+    { id: 3, ten: 'Bán chạy', mau: 'kem', thu_tu: 3, hien: 1, ma_he_thong: null, so_mon: 0 }, { id: 4, ten: 'Đặc biệt', mau: 'do', thu_tu: 4, hien: 0, ma_he_thong: null, so_mon: 1 }];
+  const MAU_MAN = [{ ma: 'do', ten: 'Đỏ', nen: '#b91c1c', chu: '#ffffff' }, { ma: 'vang', ten: 'Vàng', nen: '#f59e0b', chu: '#7f1d1d' }, { ma: 'kem', ten: 'Kem', nen: '#fef3c7', chu: '#92400e' }];
+  const traMan = async (ten, ...a) => {
+    if (ten === 'nhanMon.doc') return { nhan: DS_MAN, mau: MAU_MAN, toi_da: 2 };
+    if (ten === 'nhanMon.luu') return { nhan: a[0].map((x, i) => ({ ...x, id: x.id ?? 9, thu_tu: i + 1, so_mon: 0 })) };
+    if (ten === 'nhanMon.xoa') return { so_mon: 3 };
+    if (ten === 'nhuCau.doc') return { nhu_cau: [], mon: [] };
+    if (ten === 'updateThongTin') return { nhu_cau: [], the_chat: [], nhan: [] };
+    return {};
+  };
+  await chay('B6', async () => {
+    const tep = path.join(CLIENT, 'pages', 'CaiDat', 'NhanMon.jsx');
+    k('B6a có client/src/pages/CaiDat/NhanMon.jsx', fs.existsSync(tep));
+    if (!fs.existsSync(tep)) return;
+    const M = await (await chayMan(tep))({}, traMan);
+    k('B6b tiêu đề nói rõ nơi hiện: "Nhãn món (hiện ở màn Bán hàng, App và web)"', M.chu(M.goc()).includes('Nhãn món (hiện ở màn Bán hàng, App và web)'));
+    const dong = M.tim((e) => e.props['data-dong-nhan'] !== undefined);
+    k('B6c 4 dòng theo thứ tự đọc từ máy chủ', dong.length === 4, String(dong.length));
+    await M.bam(M.viec('xoa')[1]);
+    const hoi = M.viec('hoi-xoa')[0];
+    k('B6d Xoá "Hot" → hỏi NGAY trong màn, nói "3 món" sẽ bị gỡ, gợi ý Ẩn', !!hoi && /3 món/.test(M.chu(hoi)) && M.viec('an-thay-xoa').length === 1, hoi && M.chu(hoi));
+    k('B6d2 chưa xác nhận → CHƯA gọi xoá', !M.goi().some((g) => g[0] === 'nhanMon.xoa'));
+    await M.bam(M.viec('xac-nhan-xoa')[0]);
+    k('B6e xác nhận → gọi nhanMon.xoa(2), dòng biến mất', M.goi().some((g) => g[0] === 'nhanMon.xoa' && g[1] === 2) && M.tim((e) => e.props['data-dong-nhan'] !== undefined).length === 3, js(M.goi()));
+    await M.bam(M.viec('ten')[0], { target: { value: 'Mới về' } });
+    await M.bam(M.viec('mau')[1], { target: { value: 'vang' } });
+    await M.bam(M.viec('len')[2]);
+    await M.bam(M.viec('them')[0]);
+    await M.bam(M.viec('ten')[3], { target: { value: 'Mùa đông' } });
+    await M.bam(M.viec('luu-ds')[0]);
+    const g = M.goi().find((x) => x[0] === 'nhanMon.luu');
+    k('B6f Lưu danh sách → MỘT lần nhanMon.luu: đổi tên, màu, thứ tự, dòng mới id null', !!g && bang(g[1], [{ id: 1, ten: 'Mới về', mau: 'vang', hien: 1 }, { id: 4, ten: 'Đặc biệt', mau: 'do', hien: 0 },
+      { id: 3, ten: 'Bán chạy', mau: 'vang', hien: 1 }, { id: null, ten: 'Mùa đông', mau: 'do', hien: 1 }]), js(g && g[1]));
+    const A = await (await chayMan(path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx')))({}, traMan);
+    k('B6g thẻ App khách hàng có màn Nhãn món', A.tim((e) => typeof e.type === 'function' && /^NhanMon/.test(e.type.name)).length === 1);
+  });
+
+  muc('[C5] Form "Mô tả hiển thị trên web" — hàng ô tích Nhãn món, tối đa 2');
+  await chay('C5', async () => {
+    const F = await chayMan(path.join(CLIENT, 'components', 'ThongTinMon.jsx'), 'FormThongTinMon');
+    const M = await F({ mon: { sx_product_type: 'tea', sx_product_id: 1, name: 'Trà', nhu_cau: [], the_chat: [], nhan: [2, 77] } }, traMan);
+    const nut = () => M.tim((e) => e.type === 'button' && e.props['data-nhan'] !== undefined);
+    k('C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)', nut().length === 4, js(nut().map((e) => M.chu(e))));
+    await M.bam(nut().find((e) => e.props['data-nhan'] === 3));
+    k('C5b tích thứ 2 (Bán chạy) được, chưa có dòng nhắc', !M.chu(M.goc()).includes('Tối đa 2 nhãn'));
+    await M.bam(nut().find((e) => e.props['data-nhan'] === 1));
+    k('C5c tích thứ 3 → KHÔNG thêm + dòng nhắc "Tối đa 2 nhãn"', M.chu(M.goc()).includes('Tối đa 2 nhãn'), '');
+    await M.bam(M.tim((e) => e.type === 'button' && M.chu(e) === 'Lưu thông tin món')[0]);
+    const g = M.goi().find((x) => x[0] === 'updateThongTin');
+    k('C5d Lưu chung nút Lưu: gửi nhan [2, 3] (bỏ id không còn trong bảng, không có nhãn thứ 3)', !!g && bang(g[1].nhan, [2, 3]), js(g && g[1].nhan));
+    const H = await F({ mon: { sx_product_type: 'tea', sx_product_id: 1, name: 'Trà', nhu_cau: [], the_chat: [], nhan: [2] } }, async (ten, ...a) => {
+      if (ten === 'nhanMon.doc') throw new Error('mất mạng');
+      return traMan(ten, ...a);
+    });
+    await H.bam(H.tim((e) => e.type === 'button' && H.chu(e) === 'Lưu thông tin món')[0]);
+    const g2 = H.goi().find((x) => x[0] === 'updateThongTin');
+    k('C5e chưa tải được danh sách nhãn → lưu KHÔNG gửi nhan (giữ tích cũ)', !!g2 && !('nhan' in g2[1]), js(g2 && Object.keys(g2[1])));
+  });
+
+  sv.close();
+  console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => { noiLai(); console.error('BÀI SẬP:', e); console.log(`\nTỔNG: ${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });
