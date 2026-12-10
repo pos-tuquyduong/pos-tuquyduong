@@ -98,12 +98,11 @@ async function nguoiNhan(csdl, luc) {
   const m = nhom.mayUuDai(cd.bat_lai_luc);
   const dem = async (dk, ts = []) => Number((await csdl.queryOne(`SELECT COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN pos_customers c ON c.id = m.khach_id
     WHERE c.phone NOT LIKE 'XOA-%' AND ${dk}`, ts)).n) || 0;
-  const nen = (t) => (t === 'ios' ? "(m.nen_tang = 'ios' OR (m.nen_tang IS NULL AND m.loai = 'apns'))"
-    : t === 'web' ? "(m.nen_tang = 'web' OR (m.nen_tang IS NULL AND m.loai = 'webpush'))" : "m.nen_tang = 'android'");
+  const nen = (t) => dem(`${tinh.NEN_TANG_SQL} = ?`, [t]);   // cùng luật nền tảng với sổ gửi (tinh.nenTang)
   return {
     don_hang: await dem('m.cho_phep = 1'),
     uu_dai: await dem(m.sql, m.ts),
-    ios: await dem(nen('ios')), android: await dem(nen('android')), web: await dem(nen('web')),
+    ios: await nen('ios'), android: await nen('android'), web: await nen('web'),
     tat_uu_dai_30: Number((await csdl.queryOne(`SELECT COUNT(DISTINCT s.khach_id) AS n FROM tb_km_dong_y s JOIN pos_customers c ON c.id = s.khach_id
       WHERE c.phone NOT LIKE 'XOA-%' AND s.nguon = 'doi_cong_tac' AND s.uu_dai = 0 AND s.luc >= ?
         AND NOT EXISTS (SELECT 1 FROM tb_thiet_bi m WHERE m.khach_id = s.khach_id AND m.uu_dai = 1)`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY)])).n) || 0,

@@ -52,7 +52,8 @@ DOT_BIEN = [
   # ── thân tin (Apple 4.5.4, luật chữ giống hệt) ──
   ('VS-APNS-BADGE', [(GUI, "sound: 'default' }, ...rieng }", "sound: 'default', badge: 1 }, ...rieng }", 1)], r'✗ G3g APNs'),
   ('VS-TIEU-DE-41', [(HS, 'tieu_de: 40,', 'tieu_de: 41,', 1)], r'✗ G3a '),
-  ('VS-NEN-TANG', [(TI, "may.loai === 'apns' ? 'ios' : 'web'", "may.loai === 'apns' ? 'web' : 'web'", 1)], r'✗ (G8j|G13c) '),
+  ('VS-NEN-TANG', [(HS, "NEN_TANG_CHUA_BAO: { apns: 'ios', webpush: 'web' }", "NEN_TANG_CHUA_BAO: { apns: 'web', webpush: 'web' }", 1)], r'✗ (G8j|G13c) '),
+  ('VS-NEN-TANG-RIENG', [(DL, 'const nen = (t) => dem(`${tinh.NEN_TANG_SQL} = ?`, [t]);', 'const nen = (t) => dem(\'m.nen_tang = ?\', [t]);', 1)], r'✗ G13c '),
   # ── quyền ──
   ('BV-QUYEN-BANG', [(DG, "router.use(authenticate, checkPermission('gui_thong_bao_khach'));", 'router.use(authenticate);', 1)], r'✗ G10a '),
   ('BV-THU-CHU-QUAN', [(DG, "  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán gửi thử được'", "  if (false) return res.status(403).json({ error: 'Chỉ chủ quán gửi thử được'", 1)], r'✗ G9c '),

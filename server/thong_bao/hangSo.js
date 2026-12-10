@@ -18,5 +18,6 @@ module.exports = {
   LAU_CHUA_GHE: { min: 1, max: 365, mac_dinh: 30 },
   MA_MO_TOI_DA: 64,          // ký tự của <mã> trong mo
   NEN_TANG: ['ios', 'android', 'web'],
+  NEN_TANG_CHUA_BAO: { apns: 'ios', webpush: 'web' },   // máy cũ App chưa báo nen_tang → đoán theo kênh (Web Push = trình duyệt)
   TU_CHAM: ['day', 'hop'],   // chạm từ màn khoá (đẩy) / từ hộp tin
 };

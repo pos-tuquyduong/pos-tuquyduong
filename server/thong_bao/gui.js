@@ -123,4 +123,4 @@ function batNhip() {
   henNhip = setInterval(() => { chayNhip(); }, H.NHIP_MS);
 }
 
-module.exports = { chayNhip, batNhip, thanTin, mayCua, guiCacMay };
+module.exports = { chayNhip, batNhip, guiTin, thanTin, mayCua, guiCacMay };

@@ -68,7 +68,10 @@ function canhBaoChu(chu) {
   return CANH_BAO.filter(([, mau]) => mau.test(s)).map(([ma, , loi]) => ({ ma, chu: loi }));
 }
 
-/** Nền tảng của máy: App báo thì dùng; máy cũ chưa báo: apns → ios, Web Push → web (trình duyệt). */
-const nenTang = (may) => (H.NEN_TANG.includes(may.nen_tang) ? may.nen_tang : may.loai === 'apns' ? 'ios' : 'web');
+/** Nền tảng của máy: App báo thì dùng; máy cũ chưa báo → theo kênh (H.NEN_TANG_CHUA_BAO). MỘT luật, hai dạng: hàm JS (sổ gửi, sổ đồng ý) và
+ *  biểu thức SQL trên bí danh `m` của tb_thiet_bi (ô Người nhận) — cả hai dựng từ cùng hằng số. */
+const nenTang = (may) => (H.NEN_TANG.includes(may.nen_tang) ? may.nen_tang : H.NEN_TANG_CHUA_BAO[may.loai]);
+const NEN_TANG_SQL = `(CASE WHEN m.nen_tang IN (${H.NEN_TANG.map((n) => `'${n}'`).join(', ')}) THEN m.nen_tang `
+  + `${Object.entries(H.NEN_TANG_CHUA_BAO).map(([loai, n]) => `WHEN m.loai = '${loai}' THEN '${n}'`).join(' ')} END)`;
 
-module.exports = { kiemChu, congGiay, congNgay, dauNgay, chuanLuc, trongGioYen, hetGioYen, kiemCaiDatKm, caiDatTuDong, canhBaoChu, nenTang };
+module.exports = { kiemChu, congGiay, congNgay, dauNgay, chuanLuc, trongGioYen, hetGioYen, kiemCaiDatKm, caiDatTuDong, canhBaoChu, nenTang, NEN_TANG_SQL };
