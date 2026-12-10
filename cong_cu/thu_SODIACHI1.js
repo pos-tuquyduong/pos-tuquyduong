@@ -254,13 +254,21 @@ async function main() {
     // soát lần 2 lỗi 2: ký tự NUL — length() của SQLite dừng ở NUL đầu tiên → JS phải đếm như vậy (không 500), sổ không lưu ký tự điều khiển
     const k7 = await dangKy();
     const n1 = await them(k7, { ten: 'Khác', chu: 'a\u0000bcdef' }), n1q = await quayThem(k7.sdt, { ten: 'Khác', chu: 'a\u0001bcdef' });
+    const n1c = await them(k7, { ten: 'Khác', chu: 'a\u0085bcdef' });   // soát lần 3 nghi ngờ: dải C1 (\u0085 không thuộc \s)
     const dn = await so(k7.id);
-    k('S10c chữ có ký tự điều khiển (NUL, \\u0001) → App và quầy 200, chữ lưu KHÔNG còn ký tự điều khiển ("a bcdef")', la(n1, 200) && la(n1q, 201)
-      && dn.length === 2 && dn.every((d) => d.chu === 'a bcdef'), `${moTa(n1)} ${moTa(n1q)} ${J(dn.map((d) => d.chu))}`);
+    k('S10c chữ có ký tự điều khiển (NUL, \\u0001, \\u0085) → App và quầy 200, chữ lưu KHÔNG còn ký tự điều khiển ("a bcdef")', la(n1, 200) && la(n1q, 201) && la(n1c, 200)
+      && dn.length === 3 && dn.every((d) => d.chu === 'a bcdef'), `${moTa(n1)} ${moTa(n1q)} ${moTa(n1c)} ${J(dn.map((d) => d.chu))}`);
+    // soát lần 3 lỗi 4: MỘT luật làm sạch cho mọi đường ghi sổ — đường cũ (PUT /toi) ra CÙNG kết quả với đường mới
     const k8 = await dangKy();
     const n2 = await goi('PUT', '/kh/toi', { dia_chi: 'a\u0000bcdef' }, k8.tk, k8.ip);
-    k('S10d đường cũ PUT /toi chữ "a␀bcdef" (CSDL đếm 1 ký tự) → 400 DIA_CHI_CAN_CHU, không 500, sổ trống', la(n2, 400, 'DIA_CHI_CAN_CHU')
-      && (await so(k8.id)).length === 0, moTa(n2));
+    const d8 = await so(k8.id);
+    k('S10d đường cũ PUT /toi "a␀bcdef" → 200 như App mới: "Nhà" mặc định chữ "a bcdef", address "a bcdef" (không 500, không 400)', la(n2, 200)
+      && d8.length === 1 && d8[0].chu === 'a bcdef' && (await address(k8.id)) === 'a bcdef', `${moTa(n2)} ${J(d8.map((d) => d.chu))}`);
+    const k8b = await dangKy();
+    const n2b = await goi('PUT', `/pos/v2/customers/${k8b.sdt}/address`, { address: 'Số 1\u0001 Phố Cũ' }, tkQl);
+    const d8b = await so(k8b.id);
+    k('S10e quầy đường cũ PUT /:phone/address "Số 1\\u0001 Phố Cũ" → chữ lưu "Số 1 Phố Cũ"', la(n2b, 200) && d8b.length === 1 && d8b[0].chu === 'Số 1 Phố Cũ',
+      `${moTa(n2b)} ${J(d8b.map((d) => d.chu))}`);
     // soát lần 2 lỗi 10: ngưỡng chữ 200 / phường 60 — ca ngay dưới + ngay trên
     const k9 = await dangKy();
     const c200 = await them(k9, { ten: 'C200', chu: 'c'.repeat(200) }), c201 = await them(k9, { ten: 'C201', chu: 'c'.repeat(201) });
@@ -543,6 +551,7 @@ async function main() {
     const i8 = Number(await chen(sdtMoi(), 'Nhà😀'));   // soát lần 1 lỗi 5: 4 ký tự (JS .length = 5) — CHECK sẽ từ chối, bước phải BỎ QUA chứ không sập
     const i9 = Number(await chen(sdtMoi(), 'ab\u0000cdefgh'));   // soát lần 2 lỗi 2: CSDL đếm 2 ký tự (dừng ở NUL) — bước phải BỎ QUA chứ không sập
     const a9 = await address(i9);   // libsql đọc ra đã cắt ở NUL ("ab") — so với chính giá trị đọc trước bước
+    const i10 = Number(await chen(sdtMoi(), 'Số 1\u0001 Phố  Cũ'));   // soát lần 3 lỗi 4: bước 077 làm sạch CÙNG luật với đường ghi sổ
     const khachTruoc = J(await db.query('SELECT * FROM pos_customers ORDER BY id'));
     const chayBuoc = async () => {
       const tx = await db.beginTransaction();
@@ -559,6 +568,9 @@ async function main() {
     k('S26 chuỗi cũ 3 ký tự không mã → bỏ qua, address giữ nguyên', (await so(i5)).length === 0 && (await address(i5)) === 'Số');
     k('S26b chuỗi cũ "Nhà😀" (4 ký tự, JS đếm 5) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i8)).length === 0 && (await address(i8)) === 'Nhà😀');
     k('S26c chuỗi cũ "ab␀cdefgh" (CSDL đếm 2) → bỏ qua, bước KHÔNG sập, address giữ nguyên', (await so(i9)).length === 0 && (await address(i9)) === a9, J(a9));
+    const d10 = await so(i10);
+    k('S26d chuỗi cũ "Số 1\\u0001 Phố  Cũ" → chữ sổ "Số 1 Phố Cũ" (ký tự điều khiển → khoảng trắng, gộp khoảng trắng), address giữ nguyên', d10.length === 1
+      && d10[0].chu === 'Số 1 Phố Cũ' && (await address(i10)) === 'Số 1\u0001 Phố  Cũ', J(d10.map((d) => d.chu)));
     const d6 = await so(i6);
     k('S50 address cũ 260 ký tự → chép nguyên vào chữ', d6.length === 1 && d6[0].chu === dai, J(d6.map((d) => d.chu?.length)));
     const d7 = await so(i7);

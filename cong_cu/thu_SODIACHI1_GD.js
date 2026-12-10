@@ -82,6 +82,7 @@ function dung(C0, props) {
     tat: () => phang(cay).filter((x) => typeof x === 'object'),
     nut: (dk) => m.tat().filter((x) => x.type === 'button' && (typeof dk === 'string' ? chu(x).includes(dk) : dk(x))),
     o: (nhan) => m.tat().find((x) => x.type === 'input' && (x.props['aria-label'] === nhan || x.props.placeholder === nhan)),
+    doi: async (p) => { props = { ...props, ...p }; ve(); await yen(); },   // đổi props (đổi khách, bật / tắt) — effect theo props chạy lại
     bam: async (n) => { if (!n) throw new Error('không có nút'); await n.props.onClick?.({ stopPropagation() {} }); ve(); await yen(); },
     go: async (o, v) => { if (!o) throw new Error('không có ô'); o.props.onChange({ target: { value: v } }); ve(); await yen(); },
     lop: (lop) => m.tat().filter((x) => String(x.props.className || '').split(' ').includes(lop)),
@@ -288,7 +289,7 @@ async function main() {
   // ═══ V2 · soát lần 2 (lỗi 3–7) ═══
   muc('[GD17–GD21] Soát lần 2: sổ về muộn không ghi đè · thẻ sửa → khung giao tải lại · hạng ở 📦 Đơn · "giao" trong lịch sử · lỗi không nuốt im');
   await chay('V2', async () => {
-    const { KG, TK } = await napGia(null, "export { default as KG } from './pages/BanHang/KhungGiao.jsx'; export { default as TK } from './components/TheKhach.jsx';");
+    const { KG, TK, baoSoDoi } = await napGia(null, "export { default as KG } from './pages/BanHang/KhungGiao.jsx'; export { default as TK } from './components/TheKhach.jsx'; export { baoSoDoi } from './utils/diaChi.js';");
     const pG = (phone) => ({ bat: true, onBat: () => {}, giao: null, onGiao: () => {}, khach: { phone, name: 'Chị Lan' } });
     // lỗi 6: sổ về MUỘN sau khi nhân viên đã gõ → KHÔNG ghi đè chữ đã gõ
     quyen = false; D.so = SO(); goi.length = 0;
@@ -356,6 +357,47 @@ async function main() {
     D.soLoi = null;
     k('GD21b khung giao: tải sổ lỗi mạng → báo "Chưa tải được sổ địa chỉ" (vẫn gõ tay được); 404 KHACH_KHONG_TON_TAI → không báo', g5.chu().includes('Chưa tải được sổ địa chỉ')
       && !!g5.o('Số nhà, ngõ / ngách, tên đường') && !g5b.chu().includes('Chưa tải được'), J([g5.chu().slice(0, 200), g5b.chu().slice(0, 120)]));
+
+    // ── soát lần 3 (vòng sửa 4) ──
+    // lỗi 1–2: sổ đổi CHÍNH địa chỉ đang chọn (thẻ khách sửa) — ghi chú đã sửa cho riêng đơn GIỮ; chỉ đổi ghi chú → phí GIỮ; đổi chữ → điền lại + bỏ phí
+    quyen = false; D.so = SO(); goi.length = 0;
+    const phiCu = { ma_bao_phi: 'bpX', phi: 21000, km: 3, dia_chi: 'x', ten: 'Chị Lan', sdt: '0912000777', ghi_chu: '' };
+    const raG = [];
+    const pPhi = (phone) => ({ ...pG(phone), giao: phiCu, onGiao: (g) => raG.push(g) });
+    const g6 = dung(KG, pPhi('0912000777'));
+    g6.ve(); await g6.yen();
+    await g6.go(g6.o('Ghi chú cho shipper'), 'Riêng đơn: gọi trước');
+    raG.length = 0;
+    D.so = SO().map((d) => (d.id === 2 ? { ...d, ghi_chu: 'Lễ tân tầng 1' } : d));
+    baoSoDoi('0912000777'); g6.ve(); await g6.yen();
+    const bo = () => raG.filter((g) => g === null).length;
+    k('GD22 sổ đổi ghi chú của địa chỉ ĐANG chọn mà nhân viên đã sửa ghi chú cho riêng đơn → ghi chú GIỮ, phí GIỮ, chip Cơ quan vẫn chọn', g6.o('Ghi chú cho shipper')?.props.value === 'Riêng đơn: gọi trước'
+      && bo() === 0 && g6.nut('🏢 Cơ quan')[0]?.props.className.includes('on'), J({ gc: g6.o('Ghi chú cho shipper')?.props.value, bo: bo() }));
+    D.so = SO().map((d) => (d.id === 2 ? { ...d, chu: 'Toà C tầng 2', ghi_chu: 'Lễ tân tầng 1' } : d));
+    baoSoDoi('0912000777'); g6.ve(); await g6.yen();
+    k('GD22b sổ đổi CHỮ của địa chỉ đang chọn → ô chữ điền lại "Toà C tầng 2", phí bỏ (gọi onGiao(null)), ghi chú riêng đơn vẫn giữ', g6.o('Số nhà, ngõ / ngách, tên đường')?.props.value === 'Toà C tầng 2'
+      && bo() >= 1 && g6.o('Ghi chú cho shipper')?.props.value === 'Riêng đơn: gọi trước', J({ chu: g6.o('Số nhà, ngõ / ngách, tên đường')?.props.value, bo: bo() }));
+    D.so = SO(); raG.length = 0;
+    const g7 = dung(KG, pPhi('0912000888'));
+    g7.ve(); await g7.yen();
+    raG.length = 0;
+    D.so = SO().map((d) => (d.id === 2 ? { ...d, ghi_chu: 'Lễ tân tầng 1' } : d));
+    baoSoDoi('0912000888'); g7.ve(); await g7.yen();
+    k('GD22c nhân viên CHƯA sửa ghi chú → sổ đổi ghi chú thì ô ghi chú theo sổ; phí giữ', g7.o('Ghi chú cho shipper')?.props.value === 'Lễ tân tầng 1' && bo() === 0,
+      J({ gc: g7.o('Ghi chú cho shipper')?.props.value, bo: bo() }));
+    // lỗi 3: đổi khách → cờ "đã gõ" đặt lại: khách mới tự chọn địa chỉ mặc định của mình
+    D.so = SO();
+    const g8 = dung(KG, pG('0912000991'));
+    g8.ve(); await g8.yen();
+    await g8.go(g8.o('Số nhà, ngõ / ngách, tên đường'), 'Số 5 Phố Lạ');
+    await g8.doi({ khach: { phone: '0912000992', name: 'Anh Bình' } });
+    k('GD23 đã gõ tay cho khách A rồi đổi sang khách B → B tự chọn mặc định (Cơ quan), ô chữ = chữ của sổ B', g8.nut('🏢 Cơ quan')[0]?.props.className.includes('on')
+      && g8.o('Số nhà, ngõ / ngách, tên đường')?.props.value === 'Toà B tầng 5', J(g8.o('Số nhà, ngõ / ngách, tên đường')?.props.value));
+    // lỗi 3 (cùng loại): hạng hết hạn
+    D.so = []; D.khach = { phone: '0912000993', balance: 0, points: 0, membership: { tier_name: 'Vàng', status: 'expired' } };
+    const t9 = dung(TK, { khach: { phone: '0912000993', name: 'Hà' } });
+    t9.ve(); await t9.yen();
+    k('GD19c hạng hết hạn → chip "Vàng · hết hạn"', t9.lop('chip-hang').map((x) => t9.chu(x)).join() === 'Vàng · hết hạn', J(t9.lop('chip-hang').map((x) => t9.chu(x))));
   });
 
   // ═══ B · bill + chi tiết đơn (React thật) ═══
