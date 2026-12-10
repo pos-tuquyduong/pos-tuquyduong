@@ -20,30 +20,30 @@ const TRAN_DON_CHO_CU = 200;
 
 const marks = (ids) => ids.map(() => '?').join(',');
 
-const { conPhut } = require('../viec/tinh');
+const { conPhut, gopCaiDat } = require('../viec/tinh');
 /** Cách huỷ nhánh hoan_ngoai_may + yêu cầu đang chờ (id, còn n phút) — chỉ nhánh đó mới có lối "Gửi chủ quán duyệt". */
 const denYeuCau = (k, y) => (k?.cach === 'hoan_ngoai_may' && y ? { ...k, yeu_cau: y } : k);
 /** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng;
  *  HUY-LIEN-2: giao.cach_huy = giaoHang.cachHuyDon theo vai trò `user` — hộp Huỷ đơn mở đúng nhánh). Sửa tại chỗ. */
 async function ganThongTinDon(orders, user = null) {
   const { GIAO_APP, CO_TAI_XE } = require('./donApp');
-  const { cachHuyDon, docCaiDatHuy } = require('./giaoHang');
+  const { cachHuyDon } = require('./giaoHang');
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id);
   const app = new Map();
   for (const a of await query(`SELECT p.order_id, a.id AS app_id, a.ma AS ma_app, a.tien_trinh_quay, a.nguoi_lam, a.luc_lam, a.nguoi_xong, a.luc_xong
       FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.trang_thai = 'da_thu' AND p.order_id IN (${marks(ids)})`, ids)) app.set(a.order_id, a);
-  const giao = new Map();
-  for (const c of await query(`SELECT order_id, trang_thai, dia_chi, ten_nhan, sdt_nhan, tai_xe_ten, tai_xe_sdt, tai_xe_bien_so, nhan_luc, goi_luc, co_xe_luc,
-      lay_hang_luc, xong_luc, huy_luc, loi FROM pos_giao_chuyen WHERE order_id IN (${marks(ids)})`, ids)) giao.set(c.order_id, c);
-  // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản (Cài đặt việc) + yêu cầu "Gửi chủ quán duyệt" đang chờ của đơn → hộp hiện "Đã gửi, chờ duyệt"
-  const cd = giao.size ? await docCaiDatHuy({ query }) : null;
+  // HUY-LIEN-2 B6 — CÙNG câu đọc thẻ giao (cả trang ≤ 2 truy vấn): ai tự huỷ đơn giao khách chưa tài khoản (Cài đặt việc) + yêu cầu "Gửi chủ quán duyệt"
+  // đang chờ của đơn (khoá ux_yeu_cau_cho: tối đa một dòng chờ mỗi đơn — LEFT JOIN không nhân dòng) → hộp hiện "Đã gửi, chờ duyệt"
   const luc = getNow();
-  const cho = new Map();
-  if (giao.size) {
-    for (const y of await query(`SELECT id, doi_tuong_id, het_han FROM pos_yeu_cau WHERE loai = 'huy_hoan_ngoai_may' AND trang_thai = 'cho' AND het_han > ?
-      AND doi_tuong_id IN (${marks(ids)})`, [luc, ...ids])) cho.set(Number(y.doi_tuong_id), { id: Number(y.id), con_phut: conPhut(y.het_han, luc) });
-  }
+  const giao = new Map();
+  let aiDuyet = null;
+  for (const c of await query(`SELECT g.order_id, g.trang_thai, g.dia_chi, g.ten_nhan, g.sdt_nhan, g.tai_xe_ten, g.tai_xe_sdt, g.tai_xe_bien_so, g.nhan_luc, g.goi_luc,
+      g.co_xe_luc, g.lay_hang_luc, g.xong_luc, g.huy_luc, g.loi, y.id AS yc_id, y.het_han AS yc_het_han,
+      (SELECT ai_duyet FROM pos_viec_cai_dat WHERE loai = 'huy_hoan_ngoai_may') AS huy_ai_duyet
+    FROM pos_giao_chuyen g LEFT JOIN pos_yeu_cau y ON y.loai = 'huy_hoan_ngoai_may' AND y.doi_tuong_id = g.order_id AND y.trang_thai = 'cho' AND y.het_han > ?
+    WHERE g.order_id IN (${marks(ids)})`, [luc, ...ids])) { giao.set(c.order_id, c); aiDuyet = c.huy_ai_duyet; }
+  const cd = gopCaiDat([{ loai: 'huy_hoan_ngoai_may', ai_duyet: aiDuyet }]).huy_hoan_ngoai_may;
   for (const o of orders) {
     const a = app.get(o.id), c = giao.get(o.id);
     o.nguon = a ? 'app' : 'quay';
@@ -53,7 +53,7 @@ async function ganThongTinDon(orders, user = null) {
       buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
-      cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), cho.get(Number(o.id))),
+      cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), c.yc_id == null ? null : { id: Number(c.yc_id), con_phut: conPhut(c.yc_het_han, luc) }),
     } : null;
   }
   return orders;

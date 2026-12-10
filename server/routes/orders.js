@@ -1798,12 +1798,12 @@ function docLyDoHuy(body) {
 /**
  * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
  * hàm này trong giao dịch của nó — server/viec/duLieu.js). Nơi gọi mở / chốt giao dịch; kiểm trước giao dịch (PIN, quyền hoàn ngoài máy) là việc của nơi gọi.
- * body = thân huỷ ({ ly_do_ma, ghi_them, do_da_pha, hoan_ngoai_may }), `nguoiXin` = người xin (lý do đơn ghi thêm "· xin: …").
+ * body = thân huỷ ({ ly_do_ma, ghi_them, do_da_pha, hoan_ngoai_may }) — mục Việc ghép "xin: <người xin>" vào ghi_them.
  * → { loi: { status, body } } (nơi gọi rollback) | { order, hoan }.
  * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
-async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, nguoiXin = null }) {
+async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
   const lyDo = docLyDoHuy(body);
   let order, huyGiao, hoan;
   order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
@@ -1836,11 +1836,12 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, nguoiXin = nu
         required_permission: "refund_package" } } };
     }
   }
+  // thụt lề hai dòng cuối câu giữ như bản route cũ: neo đột biến M11 của cong_cu/thu_gia_lap.js (file luật) khớp nguyên chuỗi
   const doi = await tx.run(
     `UPDATE pos_orders
     SET status = 'cancelled', cancelled_reason = ?, huy_ly_do_ma = ?, cancelled_by = ?, cancelled_at = ?
-    WHERE id = ? AND status = 'completed'`,
-    [nguoiXin ? `${lyDo.chu} · xin: ${nguoiXin}` : lyDo.chu, lyDo.ma, user.username, now, order.id],
+          WHERE id = ? AND status = 'completed'`,
+          [lyDo.chu, lyDo.ma, user.username, now, order.id],
   );
   if (doi.changes !== 1) {
     return { loi: { status: 400, body: {

@@ -150,7 +150,8 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
 /** Duyệt xin huỷ — trong giao dịch của duyet (đã chốt yêu cầu): huỷ bằng CHÍNH hàm huỷ của quầy, người huỷ = người duyệt, cách hoàn = cách đã xin.
  *  Hàm huỷ kiểm lại cachHuyDon LÚC DUYỆT; đơn đã đổi → { loi, het_hieu_luc } (nơi gọi rollback rồi ghiHetHieuLuc). */
 async function duyetHuy(tx, ai, y) {
-  const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, body: thanHuy(y), now: ai.luc, nguoiXin: y.nguoi_xin });
+  const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, now: ai.luc,
+    body: { ...thanHuy(y), ghi_them: [y.ly_do, `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // lý do đơn: "<lý do> · xin: <người xin>"
   if (kq.loi) {
     const { status, body } = kq.loi;
     if (status === 404 || DON_DA_DOI.includes(body?.code)) return { ...loi(409, 'HET_HIEU_LUC', `Đơn đã đổi — không huỷ được: ${body?.error}`), het_hieu_luc: body?.error || 'đơn đã đổi' };

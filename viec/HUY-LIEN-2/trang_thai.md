@@ -7,6 +7,11 @@
   - 6483142 PHIEU: HUY-LIEN-2 đợt B — hộp Huỷ đơn biết trước cách huỷ đơn giao + Huỷ đã hoàn tiền ngoài máy (chờ duyệt kế hoạch)
   - f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
   - 5b43c06 WALLET-2: chat ban 48 — HEAD DA KIEM a92bcc6c
+- Phiên `tiep` 10.12 (B6): mở với HEAD 300d6b61; hook mở phiên kéo tới 048d215c. Bước 1: nhánh viec/HUY-LIEN-2, cây sạch, HEAD 048d215c · FETCH_HEAD 048d215c
+  (bằng nhau — không kéo thêm). git log --oneline -3:
+  - 048d215c PHIEU: HUY-LIEN-2 — chủ quán duyệt kế hoạch 10.12 (đồng ý tất cả đề xuất)
+  - 300d6b61 HUY-LIEN-2: trạng thái — kết quả --day-du và cổng tĩnh
+  - bd5476c2 HUY-LIEN-2: bằng chứng đỏ, trạng thái B1–B5, kế hoạch phần B6 (chờ chủ quán duyệt)
 
 ## Tiến độ
 - Bước 2: đọc phiếu, CLAUDE.md, KHUON_LOI.md, code giaoHang.js / orders.js (huỷ, hoanVi, GET /:id) / donQuay.js / doiSoat.js / donThu.js / pinChuQuan.js /

@@ -19,10 +19,14 @@ DS, DT, NC = 'server/utils/doiSoat.js', 'server/utils/donThu.js', 'server/nang_c
 HH, API = 'client/src/components/HopHuyDon.jsx', 'client/src/utils/api.js'
 OJ, DJ = 'client/src/pages/Orders.jsx', 'client/src/components/DoiSoat.jsx'
 BAI = 'thu_HUYLIEN2.js'
+# B6 (gửi chủ quán duyệt huỷ — mục Việc)
+VD, VR, VT = 'server/viec/duLieu.js', 'server/viec/duong.js', 'server/viec/tinh.js'
+XN, NC6, NC67 = 'server/utils/xacNhanDuyet.js', 'server/nang_cap/076_yeu_cau_huy.js', 'server/nang_cap/067_viec_duyet.js'
+VN, HD = 'client/src/components/ViecNoi.jsx', 'client/src/pages/Viec/HopDuyet.jsx'
 
-KIEM_QUYEN = "  if (user?.role !== 'owner') return loi(403, 'PERMISSION_DENIED', 'Chỉ chủ quán xác nhận \"đã hoàn tiền ngoài máy\"');\n"
-KIEM_PIN = "  const pin = await kiemPinChuQuan(body.pin);\n  return pin.loi ? loi(pin.loi[0], pin.loi[1], pin.loi[2]) : null;\n"
-PIN_SOM = "  { const p = await kiemPinChuQuan(body.pin); if (p.loi) return loi(p.loi[0], p.loi[1], p.loi[2]); }\n"
+KIEM_QUYEN = "  if (!viecTinh.duocDuyet(user?.role, cd)) return loi(403, 'PERMISSION_DENIED', 'Chỉ chủ quán xác nhận \"đã hoàn tiền ngoài máy\" — nhân viên bấm \"Gửi chủ quán duyệt\"');\n"
+KIEM_PIN = "  const sai = await xacNhanNguoiDuyet(user, body);\n  return sai ? loi(sai[0], sai[1], sai[2]) : null;\n"
+PIN_SOM = "  { const p = await xacNhanNguoiDuyet(user, body); if (p) return loi(p[0], p[1], p[2]); }\n"
 DOC_DON = "  const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);\n"
 KIEM_TRUOC = """      if (req.body?.hoan_ngoai_may != null) {   // HUY-LIEN-2 (B2): chủ quán + PIN, đơn đúng nhánh — TRƯỚC giao dịch (PIN ghi bộ đếm riêng)
         const chan = await giaoHang.kiemHoanNgoaiMay(req.params.id, req.user, req.body);
@@ -38,7 +42,7 @@ DOT_BIEN = [
   # ── B1: một hàm cachHuyDon (giaoHang.js) ──
   ('VS-CACH-BO-DOI-TAI-XE', [(G, "const CHUYEN_DANG_GOI = ['dang_goi', 'tim_xe', 'doi_tai_xe'];", "const CHUYEN_DANG_GOI = ['dang_goi', 'tim_xe'];", 1)], r'✗ A1 doi_tai_xe'),
   ('VS-CACH-DA-DONG-CON-HUY', [(G, "const DA_LAY_HANG = ['dang_giao', 'xong', 'giao_loi', 'da_dong'];", "const DA_LAY_HANG = ['dang_giao', 'xong', 'giao_loi'];", 1)], r'✗ (A1 da_dong|A13 da_dong|A15)'),
-  ('VS-DUOC-QUAN-LY', [(G, "duoc: user?.role === 'owner', chon_do: chonDo", "duoc: quanLy, chon_do: chonDo", 1)], r'✗ A1'),
+  ('VS-DUOC-QUAN-LY', [(G, "    const duoc = viecTinh.duocDuyet(user?.role, cd);", "    const duoc = quanLy;", 1)], r'✗ A1'),
   ('BV-KIEM-CHEP-DIEU-KIEN', [(G, HUY_CHUYEN, "  if (['dang_goi', 'tim_xe', 'doi_tai_xe'].includes(c.trang_thai)) return chan(409, 'HUY_CHUYEN_TRUOC',", 1)], r'✗ A14'),
   ('BV-KIEM-HUY-CHUYEN', [(G, HUY_CHUYEN, "  if (false) return chan(409, 'HUY_CHUYEN_TRUOC',", 1)], r'✗ A13 (dang_goi|tim_xe|doi_tai_xe)'),
   ('BV-CACH-HUY-THAN-LOI', [(G, "body: { error, code, cach_huy: k } }", "body: { error, code } }", 1)], r'✗ A13'),
@@ -72,12 +76,49 @@ DOT_BIEN = [
   ('BV-SU-CO-CON-NUT-HUY', [(HH, "{!khongDuoc && nhanh === 'huy' && (", "{!khongDuoc && (nhanh === 'huy' || nhanh === 'xu_ly_su_co') && (", 1)], r'✗ B5'),
   ('VS-DOI-NHANH-XOA-CHU', [(HH, NHAN_LOI, "    if (e?.cach_huy) { setCach(e.cach_huy); setGhiThem(''); }\n", 1)], r'✗ B7 '),
   ('BV-DOI-NHANH', [(HH, NHAN_LOI, "", 1)], r'✗ B7 '),
-  ('BV-HOP-KHONG-DUOC', [(HH, "const khongDuoc = cach && !cach.duoc && nhanh !== 'xu_ly_su_co';", "const khongDuoc = false;", 1)], r'✗ B6 '),
-  ('VS-HOP-PIN-LUON-TIEN-MAT', [(HH, "thanHuy({ hoan_ngoai_may: cachHoan, pin,", "thanHuy({ hoan_ngoai_may: 'tien_mat', pin,", 1)], r'✗ B9'),
+  ('BV-HOP-KHONG-DUOC', [(HH, "const khongDuoc = cach && !cach.duoc && !['xu_ly_su_co', 'hoan_ngoai_may'].includes(nhanh);", "const khongDuoc = false;", 1)], r'✗ B6c'),
+  ('VS-HOP-PIN-LUON-TIEN-MAT', [(HH, "thanHuy({ hoan_ngoai_may: cachHoan,", "thanHuy({ hoan_ngoai_may: 'tien_mat',", 1)], r'✗ B9'),
   ('BV-API-CACH-HUY', [(API, "  err.cach_huy = data && data.cach_huy;", "", 1)], r'✗ B7b'),
   ('BV-NUT-SU-CO', [(OJ, "moSuCo={coQuyenSuCo && !laDonNap(huyDon) ? (ghiChu) => moSuCoTuHuy(huyDon, ghiChu) : null}", "moSuCo={null}", 1)], r'✗ B11c'),
   ('VS-SU-CO-MAT-GHI-CHU', [(OJ, "reason_note: ghiChu,", "reason_note: '',", 1)], r'✗ B11 '),
   ('BV-CHU-BAO-SU-CO', [(G, "không huỷ được, dùng \"Xử lý sự cố\"');", "không huỷ được, dùng \"Báo sự cố\"');", 1)], r'✗ (D1|A15)'),
+  # ── B6: xin chủ quán duyệt huỷ (mục Việc) — máy chủ ──
+  ('BV-DUYET-HUY', [(VD, "  if (k.y.loai === HUY) return duyetHuy(tx, ai, k.y);\n", "", 1)], r'✗ E1b'),
+  ('BV-DUYET-ROLLBACK', [(VR, "const r = await duLieu.duyet(tx, a); return r.loi ? { ...r, huy: true } : r;", "const r = await duLieu.duyet(tx, a); return r;", 1)], r'✗ E4 '),
+  ('BV-GHI-HET-HIEU-LUC', [(VR, "    if (kq.het_hieu_luc) await duLieu.ghiHetHieuLuc(csdl, a, kq.het_hieu_luc);\n", "", 1)], r'✗ E4 '),
+  ('VS-HET-HIEU-LUC-MOI-LOI', [(VD, "if (status === 404 || DON_DA_DOI.includes(body?.code))", "if (true)", 1)], r'✗ E5d'),
+  ('BV-KHOA-TRUNG', [(NC67, "CREATE UNIQUE INDEX IF NOT EXISTS ux_yeu_cau_cho", "CREATE INDEX IF NOT EXISTS ux_yeu_cau_cho", 1)], r'✗ E2 '),
+  ('VS-DUOC-BO-CAI-DAT', [(G, "    const duoc = viecTinh.duocDuyet(user?.role, cd);", "    const duoc = user?.role === 'owner';", 1)], r'✗ E6a'),
+  ('VS-KIEM-GIAO-MAC-DINH', [(G, "cachHuyDon(order, c, user, await docCaiDatHuy(tx));", "cachHuyDon(order, c, user);", 1)], r'✗ (E6d|E5b)'),
+  ('VS-KIEM-HOAN-MAC-DINH', [(G, "  const cd = await docCaiDatHuy({ query });", "  const cd = CD_HUY_MAC_DINH;", 1)], r'✗ E6[cd]'),
+  ('VS-QL-KHONG-MAT-KHAU', [(XN, "  return (await soMatKhauNhanVien(user?.id, String(body?.mat_khau ?? ''))).loi || null;", "  return null;", 1)], r'✗ (E6c|E5b)'),
+  ('VS-XAC-NHAN-PIN-CHO-QL', [(XN, "if (user?.role === 'owner') return", "if (user?.role) return", 1)], r'✗ (E6[cd]|E5b)'),
+  ('BV-XIN-CAN-QUYEN', [(VR, "  return QUYEN_HUY(req, res, () => {", "  return ((a, b, n) => n())(req, res, () => {", 1)], r'✗ E7a'),
+  ('BV-XIN-TU-HUY-DUOC', [(VD, "  if (k.duoc) return loi(409, 'TU_HUY_DUOC',", "  if (false) return loi(409, 'TU_HUY_DUOC',", 1)], r'✗ (E7 xin: chủ quán|E7c)'),
+  ('BV-XIN-NHANH', [(VD, "  if (k?.cach !== 'hoan_ngoai_may') return loi(409, 'KHONG_HOAN_NGOAI_MAY',", "  if (!k) return loi(409, 'KHONG_HOAN_NGOAI_MAY',", 1)], r'✗ E7 xin: đơn'),
+  ('BV-XIN-CHON-DO', [(VD, "  if (k.chon_do && !['dung_lai', 'bo_di'].includes(body.do_da_pha)) return loi(400, 'CHON_DO_DA_PHA',", "  if (false) return loi(400, 'CHON_DO_DA_PHA',", 1)], r'✗ E7 xin: đang pha'),
+  ('VS-XIN-LUON-TIEN-MAT', [(VD, "body.hoan_ngoai_may, k.chon_do ? body.do_da_pha : null]);", "'tien_mat', k.chon_do ? body.do_da_pha : null]);", 1)], r'✗ E5b'),
+  ('VS-THAN-HUY-MAT-DO', [(VD, ", ...(y.do_da_pha ? { do_da_pha: y.do_da_pha } : {}) });", " });", 1)], r'✗ E7b'),
+  ('BV-KET-QUA', [(VD, "de_biet: [], ket_qua: ketQua, am, im };", "de_biet: [], ket_qua: [], am, im };", 1)], r'✗ E9c'),
+  ('VS-KET-QUA-NGUOI-KHAC', [(VD, "WHERE loai = ? AND nguoi_xin = ? AND ${TT} IN", "WHERE loai = ? AND ? IS NOT NULL AND ${TT} IN", 1)], r'✗ E9d'),
+  ('BV-CHO-LOAI', [(VD, "const loaiDuyet = ['in_gift', HUY].filter", "const loaiDuyet = ['in_gift'].filter", 1)], r'✗ E9b'),
+  ('VS-AM-LOAI', [(VT, "am: 'duyet_huy'", "am: 'duyet_gift'", 1)], r'✗ E9b'),
+  ('VS-MAC-DINH-QL', [(VT, "am: 'duyet_huy', macDinh: { ai_duyet: 'chu'", "am: 'duyet_huy', macDinh: { ai_duyet: 'ql'", 1)], r'✗ (E5a|E9b)'),
+  ('BV-HOP-SO-TIEN', [(VD, "...(await donHuy(csdl, y.doi_tuong_id)), ", "", 1)], r'✗ E9a'),
+  ('BV-GAN-YEU-CAU', [(DQ, "cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), c.yc_id == null ? null :", "cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), true ? null :", 1)], r'✗ E1c'),
+  ('VS-GAN-CAI-DAT-MAC-DINH', [(DQ, "gopCaiDat([{ loai: 'huy_hoan_ngoai_may', ai_duyet: aiDuyet }])", "gopCaiDat([])", 1)], r'✗ E6a'),
+  ('BV-COT-DO-DA-PHA', [(NC6, "  await themCot('pos_yeu_cau', 'do_da_pha TEXT');\n", "", 1)], r'✗ E1'),
+  # ── B6 — màn ──
+  ('BV-HOP-GUI-DUYET', [(HH, "const xinDuyet = nhanh === 'hoan_ngoai_may' && !cach?.duoc;", "const xinDuyet = false;", 1)], r'✗ (B6 |E10)'),
+  ('BV-HOP-DA-GUI', [(HH, "      setYeuCau(r.yeu_cau || null);\n", "", 1)], r'✗ E10b'),
+  ('VS-HOP-YEU-CAU-CU', [(HH, "useState(don.giao?.cach_huy?.yeu_cau || null)", "useState(null)", 1)], r'✗ E10d'),
+  ('VS-HOP-MAT-KHAU-PIN', [(HH, "(cach.xac_nhan === 'mat_khau' ? setHoiMatKhau(true) : setHoiPin(true))", "setHoiPin(true)", 1)], r'✗ E10e'),
+  ('VS-HOP-GUI-THIEU-DO', [(HH, "const duHoan = du && !!cachHoan && !(cach?.chon_do && !doDaPha);", "const duHoan = du && !!cachHoan;", 1)], r'✗ E10 '),
+  ('VS-KET-QUA-LOI', [(VN, "  if (d.trang_thai === 'het_hieu_luc') return", "  if (false) return", 1)], r'✗ E9e'),
+  ('VS-KEU-LOAI-GIFT', [(VN, "const loaiMoi = t.cho_loai?.[choMoi[0]] || 'in_gift';", "const loaiMoi = 'in_gift';", 1)], r'✗ E9h'),
+  ('BV-DAI-KET-QUA', [(VN, "if (!viec.moi && !viec.deBiet.length && !viec.ketQua?.length) return null;", "if (!viec.moi && !viec.deBiet.length) return null;", 1)], r'✗ E9i'),
+  ('BV-HOP-DUYET-THE-HUY', [(HD, "{y.loai === HUY ? <>", "{false ? <>", 1)], r'✗ E9f'),
+  ('VS-HOP-DUYET-SO-HOAN', [(HD, "tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))", "tien(r.hoan?.tien_mat || 0)", 1)], r'✗ E9g'),
 ]
 
 
@@ -133,7 +174,7 @@ def doi_chung():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-BAI_DOI = ['cong_cu/thu_HUYLIEN2.js', 'cong_cu/thu_DONGOP1.js', 'cong_cu/thu_QUYENRA1.js']
+BAI_DOI = ['cong_cu/thu_HUYLIEN2.js', 'cong_cu/thu_DONGOP1.js', 'cong_cu/thu_QUYENRA1.js', 'cong_cu/thu_AMTHANH1.js']
 
 
 def chay_cay_goc(sha):
