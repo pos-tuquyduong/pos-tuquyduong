@@ -145,3 +145,8 @@ ghi hồ sơ có cụm đó; (e) `--day-du` lần đầu FAIL 3 vì kho nông.
   hành vi H2 + đột biến VS-QUANTT2-MST-MAU-KHACH đã phủ. **BỎ** (d, e): người gác làm đúng luật đã ghi trong skill (commit trước rồi chạy; ghi hồ sơ bằng Edit);
   kho nông → đã có hướng dẫn `--unshallow` ở bước 1.3 — chỉ cần chạy sớm hơn khi bộ kiểm cần lịch sử (đã ghi ở mục Kiểm).
 - Dọn (11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md có phép mới làm thay ở việc này.
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . c234571^ HEAD viec/QUAN-TT-2` ở HEAD aeb0f643, cây sạch
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: aeb0f643
