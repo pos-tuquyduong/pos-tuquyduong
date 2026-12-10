@@ -12,12 +12,11 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { giaoHangApi, soDiaChiApi } from '../../utils/api';
-import { BIEU_TUONG, VI_TRI_CHU, XEM_BAN_DO, diaChiHien } from '../../utils/diaChi';
+import { BIEU_TUONG, CHU_TOI_THIEU, VI_TRI_CHU, XEM_BAN_DO, diaChiHien } from '../../utils/diaChi';
 import '../../components/theKhach.css';   // .dc-chips / .dc-khoa dùng chung với thẻ khách
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const DO_TRE_GOI_Y_MS = 350;
-const CHU_TOI_THIEU = 5;   // không vị trí → chữ ≥ 5 ký tự (cùng luật máy chủ DIA_CHI_CAN_CHU)
 
 export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
   const [ahamove, setAhamove] = useState(null);           // { da_cai, goi_y }

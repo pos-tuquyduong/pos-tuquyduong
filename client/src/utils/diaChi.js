@@ -6,6 +6,8 @@ const KY_TU = '[23456789CFGHJMPQRVWX]';   // bộ chữ Plus Code
 const MA = `(?<![\\p{L}\\p{M}\\p{N}+])(?:${KY_TU}{8}|${KY_TU}{4,6})\\+${KY_TU}{2,3}(?![\\p{L}\\p{M}\\p{N}+])`;
 const QUANH_MA = new RegExp(`[\\s,]*(?:${MA}[\\s,]*)+`, 'giu');
 const CHU_TOI_DA = 300;   // dài hơn → không chạy biểu thức (cùng trần máy chủ)
+/** Không vị trí → chữ ≥ 5 ký tự (cùng luật máy chủ, server/utils/soDiaChi.js GIOI.CHU_TOI_THIEU — máy chủ là nơi chặn thật). */
+export const CHU_TOI_THIEU = 5;
 
 export const VI_TRI_CHU = 'Đã xác định được vị trí giao hàng';
 export const XEM_BAN_DO = 'Xem vị trí trên bản đồ ›';

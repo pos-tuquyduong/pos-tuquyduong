@@ -15,8 +15,8 @@ import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
-import HoSoKhach from '../components/HoSoKhach';
-import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn + sổ địa chỉ (thay ô địa chỉ một dòng)   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
+import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn + sổ địa chỉ (thay ô địa chỉ một dòng)
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua

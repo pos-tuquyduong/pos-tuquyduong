@@ -20,7 +20,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SD, NC, DR = 'server/utils/soDiaChi.js', 'server/nang_cap/077_so_dia_chi.js', 'server/routes/kh/diaChi.js'
 GH, XT, BK = 'server/utils/giaoHang.js', 'server/utils/xoaTaiKhoan.js', 'server/routes/backup.js'
 KM, CV, IX = 'server/utils/khachMoi.js', 'server/routes/customers-v2.js', 'server/routes/kh/index.js'
-RG = 'server/routes/registrations.js'
+RG, DQ = 'server/routes/registrations.js', 'server/utils/donQuay.js'
 CD, HD, TK = 'client/src/utils/diaChi.js', 'client/src/utils/hoaDon.js', 'client/src/components/TheKhach.jsx'
 KG, PB, IP = 'client/src/pages/BanHang/KhungGiao.jsx', 'client/src/pages/Orders/PhanBuoc.jsx', 'client/src/components/InvoicePreview.jsx'
 
@@ -96,6 +96,19 @@ DOT_BIEN = [
   ('BV-THE-NULL', 'G', [(TK, '\n  return (\n', '\n  return null;\n  return (\n', 1)], r'✗ GD10 '),
   ('VS-THE-MO-SAN', 'G', [(TK, 'const DONG = { dc: false, tt: false, ls: false };', 'const DONG = { dc: true, tt: false, ls: false };', 1)], r'✗ GD11 '),
   ('VS-THE-QUYEN-MO', 'G', [(TK, "coQuyenSua = !!useAuth().hasPermission('sua_khach');", 'coQuyenSua = true;', 1)], r'✗ GD13 '),
+  # ── vòng sửa 1 (soát lần 1): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
+  ('BV-GIAO-VE-DANH-SACH', 'S', [(GH, "giao_ve: c.giao_ve || null, ghi_chu: c.ghi_chu || '', km: c.km,", "ghi_chu: c.ghi_chu || '', km: c.km,", 1)], r'✗ S36d '),
+  ('BV-GIAO-VE-DON-QUAY', 'S', [(DQ, 'SELECT order_id, trang_thai, dia_chi, giao_ve, ten_nhan,', 'SELECT order_id, trang_thai, dia_chi, ten_nhan,', 1)], r'✗ S36e '),
+  ('BV-GIAO-VE-DON-QUAY-ANH-XA', 'S', [(DQ, 'dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ten_nhan:', 'dia_chi: c.dia_chi, ten_nhan:', 1)], r'✗ S36e '),
+  ('BV-GIU-NGUYEN-CU', 'S', [(SD, '  if (hienTai !== undefined && chuoi === (hienTai ?? null)) return { giu: true };\n', '', 1)], r'✗ S28[fg] '),
+  ('VS-GIU-APP-KHONG-TRUYEN', 'S', [(IX, 'soDiaChi.chuoiCuHopLe(dcCu, req.khach.address)', 'soDiaChi.chuoiCuHopLe(dcCu)', 1)], r'✗ S28f '),
+  ('VS-GIU-QUAY-KHONG-TRUYEN', 'S', [(CV, 'soDiaChi.chuoiCuHopLe(address, cu ? cu.address : undefined)', 'soDiaChi.chuoiCuHopLe(address)', 1)], r'✗ S28g '),
+  ('VS-DEM-UTF16', 'S', [(SD, "dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU", "d.chu.trim().length >= GIOI.CHU_TOI_THIEU", 1)], r'✗ S10b '),
+  ('VS-DEM-UTF16-077', 'S', [(NC, '[...chu.trim()].length < CHU_TOI_THIEU', 'chu.trim().length < CHU_TOI_THIEU', 1)], r'✗ S26b |✗ S23: bài chạy hết mục'),
+  ('BV-CHU-BO-MA', 'S', [(SD, '    cot.chu = boMa || null;\n', '    cot.chu = c;\n', 1)], r'✗ S6b '),
+  ('BV-VI-GACH', 'G', [(TK, "const vnd = (n) => (n == null ? '—' : (Number(n) || 0).toLocaleString('vi-VN') + 'đ');", "const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';", 1)], r'✗ GD10d '),
+  ('BV-SO-404', 'G', [(TK, "if (e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'setLoi(', 1)], r'✗ GD10e '),
+  ('VS-SO-404-NUOT-HET', 'G', [(TK, "if (e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(", 'if (false) setLoi(', 1)], r'✗ GD10f '),
 ]
 BAI = {'S': 'thu_SODIACHI1.js', 'G': 'thu_SODIACHI1_GD.js'}
 

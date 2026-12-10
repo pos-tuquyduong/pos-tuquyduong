@@ -97,8 +97,10 @@ router.put("/:phone/address", authenticate, checkPermission('sua_khach'), async 
     }
 
     const address = chuanDiaChi((req.body || {}).address === "" ? null : (req.body || {}).address);
-    const kt = address && address.loi ? { loi: { code: address.loi } } : soDiaChi.chuoiCuHopLe(address);
+    const cu = await queryOne("SELECT address FROM pos_customers WHERE phone = ?", [phone]);
+    const kt = address && address.loi ? { loi: { code: address.loi } } : soDiaChi.chuoiCuHopLe(address, cu ? cu.address : undefined);
     if (kt.loi) { const t = thanLoiKh(kt.loi.code); return res.status(t.status).json(t.body); }
+    if (kt.giu) return res.json({ success: true, phone, address: cu.address });   // gửi lại nguyên địa chỉ đang có → không đổi gì (soát lần 1)
     if (await chacCoKhach(phone, req.user.username)) return res.status(400).json({ error: "SĐT không hợp lệ", code: "SDT_KHONG_HOP_LE" });
     const kh = await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [phone]);
     const kq = await soDiaChi.datTuChuoiCu(kh.id, address, req.user.username);

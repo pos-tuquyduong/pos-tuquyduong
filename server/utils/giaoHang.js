@@ -819,7 +819,7 @@ async function danhSach(docLaiNgay = false) {
     if (c.trang_thai === 'dang_pha' && c.nhan_luc) { monTruoc += soMon; goiLuc = gioGoiTaiXe(c.nhan_luc, monTruoc, cd); }
     return {
       id: c.id, order_id: c.order_id, code: c.code, trang_thai: c.trang_thai, cot: COT[c.trang_thai] || 'dang_pha', ten: c.ten_nhan, sdt: c.sdt_nhan,
-      dia_chi: c.dia_chi, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
+      dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
       phi_khach: c.phi_khach, phi_that: c.phi_that, chenh: c.phi_that == null ? c.chenh : chenhRieng(c), phi_huy: c.phi_huy, loi: c.loi,
       giam_aha: Number(c.giam_aha) || 0, che_do_aha: c.che_do_aha || null, ma_hong: !!c.ma_hong,   // GIAO-MA-1: thẻ hiện "mã −X" / "quán giữ −X" / "mã hỏng — quán bù" 
       tai_xe: { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so }, nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, goi_luc_goi_y: goiLuc,

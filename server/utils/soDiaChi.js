@@ -28,7 +28,8 @@ const loi = (code, error) => ({ loi: { code, ...(error ? { error } : {}) } });
 
 const chuan = (v) => v.normalize('NFC').trim().replace(/\s+/g, ' ');
 const dai = (s) => [...s].length;
-const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && d.chu.trim().length >= GIOI.CHU_TOI_THIEU);
+// đếm KÝ TỰ (dai) như length() của CHECK ở CSDL — không đơn vị UTF-16 ("Nhà😀" = 4, soát lần 1)
+const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU);
 /** Chuỗi gửi Ahamove / cột address: mã ĐẦU, rồi chữ, rồi phường — bỏ phần rỗng, nối ", ". */
 const ghepDiaChi = (d) => [d.ma_vi_tri, d.chu, d.phuong].filter(Boolean).join(', ');
 
@@ -146,20 +147,22 @@ async function xoa(khachId, id) {
 }
 
 /** Đường CŨ ghi một ô địa chỉ (App cũ PUT /toi dia_chi, quầy PUT /:phone/address): `chuoi` đã qua chuanDiaChi (chuỗi | null).
- *  Kiểm TRƯỚC khi ghi gì (route gọi chuoiCuHopLe trước): có chữ → { ma, chu }; null → xoá. */
-function chuoiCuHopLe(chuoi) {
+ *  Kiểm TRƯỚC khi ghi gì (route gọi chuoiCuHopLe trước, kèm `hienTai` = address đang có): bằng address đang có → { giu } (gửi lại nguyên — App cũ
+ *  sửa tên / xưng hô gửi kèm; không kiểm, không ghi: địa chỉ cũ ngắn không có dòng sổ vẫn sửa được hồ sơ — soát lần 1); có chữ → { ma, chu }; null → xoá. */
+function chuoiCuHopLe(chuoi, hienTai) {
+  if (hienTai !== undefined && chuoi === (hienTai ?? null)) return { giu: true };
   if (chuoi == null) return { xoa: true };
   const t = tachMaViTri(chuoi);
   return coViTriHoacChu({ ma_vi_tri: t.ma, chu: t.chu }) ? { ma: t.ma, chu: t.chu } : loi('DIA_CHI_CAN_CHU');
 }
 /** Có chữ → sửa địa chỉ mặc định (sổ trống → tạo "Nhà" mặc định); null → xoá địa chỉ mặc định (câu 5). → { address } | { loi }. */
 async function datTuChuoiCu(khachId, chuoi, nguoi) {
-  const t = chuoiCuHopLe(chuoi);
-  if (t.loi) return t;
   return trongGiaoDich(async (tx) => {
-    const md = await tx.queryOne('SELECT id FROM pos_khach_dia_chi WHERE khach_id = ? AND mac_dinh = 1', [khachId]);
     const hienTai = (await tx.queryOne('SELECT address FROM pos_customers WHERE id = ?', [khachId]))?.address ?? null;
-    if (md && hienTai === chuoi) return { address: hienTai };   // App cũ gửi lại nguyên địa chỉ đang có (sửa tên / xưng hô) → không đụng sổ
+    const t = chuoiCuHopLe(chuoi, hienTai);
+    if (t.loi) return t;
+    if (t.giu) return { address: hienTai };   // gửi lại nguyên địa chỉ đang có → không đụng sổ
+    const md = await tx.queryOne('SELECT id FROM pos_khach_dia_chi WHERE khach_id = ? AND mac_dinh = 1', [khachId]);
     const now = getNow();
     if (t.xoa) {
       if (md) {

@@ -301,7 +301,7 @@ router.get('/toi', async (req, res) => {
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
       co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone),   // v36 GIOI-THIEU-1
       dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id),   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
-      dia_chi_ds: await soDiaChi.dsChoApp(req.khach.id),   // v46 SO-DIA-CHI-1: sổ địa chỉ (dia_chi = địa chỉ mặc định, như cũ)
+      dia_chi_ds: await soDiaChi.dsChoApp(req.khach.id),   // v46 SO-DIA-CHI-1: sổ địa chỉ (khach.dia_chi vẫn là cột address — hợp đồng "Ghi chú v46")
       the_vi: await coTheVi() }, phone) });   // v44 WALLET-2
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
@@ -349,19 +349,20 @@ router.put('/toi', async (req, res) => {
     const doi = {};
     if ('ten' in b) { doi.name = chuanTen(b.ten); if (!doi.name) return bao(res, 'TEN_KHONG_HOP_LE'); }
     if ('xung_ho' in b) { doi.xung_ho = chuanXungHo(b.xung_ho); if (!doi.xung_ho || doi.xung_ho.loi) return bao(res, 'XUNG_HO_SAI'); }
-    let dcCu;
+    let dcCu, dcGiu = false;
     if ('dia_chi' in b) {
       dcCu = chuanDiaChi(b.dia_chi);
       if (dcCu && dcCu.loi) return bao(res, dcCu.loi);
-      const kt = soDiaChi.chuoiCuHopLe(dcCu);
+      const kt = soDiaChi.chuoiCuHopLe(dcCu, req.khach.address);
       if (kt.loi) return bao(res, kt.loi.code);
+      if (kt.giu) { dcGiu = true; dcCu = undefined; }   // gửi lại NGUYÊN địa chỉ đang có → không kiểm, không đụng sổ (địa chỉ cũ ngắn — soát lần 1)
     }
     const hs = await hoSoKhach.docThanHoSo(b);
     if (hs.loi) return bao(res, hs.loi);
     Object.assign(doi, hs.cot);
     const cot = Object.keys(doi);
     const coNgaySinh = 'ngay_sinh' in b;
-    if (!cot.length && !coNgaySinh && hs.hoaDon === undefined && dcCu === undefined) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    if (!cot.length && !coNgaySinh && hs.hoaDon === undefined && dcCu === undefined && !dcGiu) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
     if (coNgaySinh) {
       const kq = await chuongTrinh.datNgaySinh({ phone: req.khach.phone, ngaySinh: b.ngay_sinh, nguoi: 'app_kh', choPhepSua: false });
       if (kq.loi) return res.status(kq.loi.status).json({ error: kq.loi.error, code: kq.loi.code });

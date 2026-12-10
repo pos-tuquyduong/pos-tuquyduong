@@ -3,7 +3,8 @@ Gốc = git archive b97b9699^ (cây gốc + bài thử của HEAD chép đè, no
 
 1) cong_cu/thu_SODIACHI1.js (MỚI) — chạy với --may-chu <gốc>/server
    GỐC:  SO-DIA-CHI-1 (máy chủ): 1 đạt · 13 hỏng   (no such table: pos_khach_dia_chi; "S23 có bước nâng cấp 077_so_dia_chi.js" ✗)
-   HEAD: SO-DIA-CHI-1 (máy chủ): 84 đạt · 0 hỏng   (thêm S47 sao lưu — chạy lại gốc sau khi thêm: vẫn 1 đạt · 13 hỏng)
+   HEAD: SO-DIA-CHI-1 (máy chủ): 92 đạt · 0 hỏng   (vòng sửa 1: S6b S10b S26b S28f–h S36d S36e S47 vòng sao lưu thật — chạy lại gốc: 1 đạt · 14 hỏng)
+   CODE CHƯA VÁ VÒNG 1 (b4cdb01a): 78 đạt · 6 hỏng — ✗ S10b ✗ S28f ✗ S28g ✗ S36d ✗ S36e ✗ S23: bài chạy hết mục (CHECK với "Nhà😀")
 
 2) cong_cu/thu_KH1.js (SỬA — danh sách trắng /toi thêm dia_chi_ds, LUAT §6.7)
    GỐC:  ✗ E1 GET /toi → 200, đúng 18 trường … — 156 đạt · 1 hỏng
@@ -25,16 +26,17 @@ Gốc = git archive b97b9699^ (cây gốc + bài thử của HEAD chép đè, no
    GỐC:  ✗ v46 GET /toi: khach.dia_chi_ds có "Nhà" mặc định … — null — 186 đạt · 1 hỏng
    HEAD: 196 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_SODIACHI1.js: 84
+SỐ CA cong_cu/thu_SODIACHI1.js: 92
 7) cong_cu/thu_SODIACHI1_GD.js (MỚI — màn quầy: khung giao, thẻ khách, bill, chi tiết đơn; dựng thật bằng esbuild)
    GỐC:  SO-DIA-CHI-1 (màn quầy): 1 đạt · 17 hỏng   (chưa có client/src/utils/diaChi.js, components/TheKhach.jsx; khung giao chưa có chip sổ)
-   HEAD: SO-DIA-CHI-1 (màn quầy): 35 đạt · 0 hỏng
+   CODE CHƯA VÁ VÒNG 1 (b4cdb01a): 36 đạt · 2 hỏng — ✗ GD10d "Ví 0đ" ✗ GD10e dòng đỏ khi SĐT chưa là khách
+   HEAD: SO-DIA-CHI-1 (màn quầy): 38 đạt · 0 hỏng
 
 8) cong_cu/thu_GIAOMADAU1.js (SỬA — M1–M4: bỏ dòng gợi ý dán mã, ô chữ giữ chữ đã gõ sau Tính phí; hành vi chủ quán duyệt đổi, LUAT §6.8)
    GỐC:  ✗ M1 ✗ M2 ✗ M4a ✗ M4b ✗ M4c ✗ M3 — GIAO-MA-DAU-1: 53 đạt · 6 hỏng
    HEAD: GIAO-MA-DAU-1: 59 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_SODIACHI1_GD.js: 35
+SỐ CA cong_cu/thu_SODIACHI1_GD.js: 38
 SỐ CA cong_cu/thu_GIAOMADAU1.js: 59
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26

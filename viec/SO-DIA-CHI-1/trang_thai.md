@@ -195,3 +195,34 @@ Ngoài ra `trang_thai.md` chưa ghi kết quả `npm test` / `--day-du` / `node 
 - **NGUYÊN TẮC (K5):** phép kiểm mới trên đường cũ — lối tắt "gửi lại nguyên giá trị đang có" phải đứng TRƯỚC phép kiểm, kèm ca dữ liệu cũ không qua được luật mới.
 - **NGUYÊN TẮC (K4):** kiểm JS và CHECK ở CSDL phải đếm cùng đơn vị (ký tự, không UTF-16).
 - **NGUYÊN TẮC (K1):** câu hợp đồng "giữ nguyên nghĩa" phải đúng cả cho dữ liệu đã chép bằng bước nâng cấp.
+
+## Vòng sửa 1 (sau soát lần 1)
+Bài thử đỏ TRƯỚC khi vá (commit b4cdb01a, code chưa vá): máy chủ 78 đạt · 6 hỏng (S10b 500 · S28f / S28g 400 DIA_CHI_CAN_CHU · S36d / S36e thiếu giao_ve ·
+S23 sập vì CHECK với "Nhà😀"); màn quầy 36 đạt · 2 hỏng (GD10d "Ví 0đ" · GD10e dòng đỏ "Chưa tải được sổ địa chỉ"). Sau vá: 92/0 và 38/0.
+
+| Lỗi soát | Sửa | Ca | Đột biến (đưa lỗi cũ trở lại) |
+|---|---|---|---|
+| 1 Giao về không tới tem / chi tiết / 📦 Đơn | `giaoHang.js` danhSach trả `giao_ve`; `donQuay.js` SELECT + `o.giao.giao_ve` | S36d (danhSach thật) · S36e (ganThongTinDon thật) | BV-GIAO-VE-DANH-SACH · BV-GIAO-VE-DON-QUAY · BV-GIAO-VE-DON-QUAY-ANH-XA |
+| 2 `khach.dia_chi` ≠ mặc định với dữ liệu cũ | Chọn cách KHÔNG đổi dữ liệu (câu 11 đã chốt: 077 không UPDATE bảng cũ): hợp đồng v46 ghi đúng — `dia_chi` = cột address; sổ đổi thì ghi lại = mặc định; khách chưa đổi sổ từ dữ liệu cũ: chuỗi cũ nguyên văn; App lấy mặc định từ `dia_chi_ds`. Chú thích `kh/index.js` sửa theo. | S28f khoá `dia_chi` = chuỗi cũ | (chỉ chữ hợp đồng) |
+| 3 Địa chỉ cũ ngắn chặn sửa hồ sơ | `chuoiCuHopLe(chuoi, hienTai)`: bằng address đang có → `{ giu }` (đứng TRƯỚC phép kiểm); App PUT /toi + quầy PUT /:phone/address truyền address đang có; `datTuChuoiCu` đọc address trước rồi mới kiểm (bỏ điều kiện "có dòng mặc định") | S28f (App) · S28g (quầy) · S28h quầy đường cũ có mã (nghi ngờ "không có ca") | BV-GIU-NGUYEN-CU · VS-GIU-APP-KHONG-TRUYEN · VS-GIU-QUAY-KHONG-TRUYEN |
+| 4 Thẻ khách "Ví 0đ" | `vnd(null)` → "—" | GD10d | BV-VI-GACH |
+| 5 Đếm UTF-16 ≠ CHECK | `coViTriHoacChu` và bước 077 đếm ký tự (`[...s].length`) | S10b (App + quầy) · S26b (077 không sập) | VS-DEM-UTF16 · VS-DEM-UTF16-077 |
+| 6 S47 chỉ dò chuỗi | S47 chạy vòng THẬT: xuất trang sổ → xoá → khôi phục → so từng dòng | S47 | BV-SAO-LUU-SO |
+| nghi ngờ: SĐT chưa là khách → dòng đỏ | sổ 404 `KHACH_KHONG_TON_TAI` = không có sổ, không báo lỗi; lỗi khác vẫn báo | GD10e · GD10f (đối chứng) | BV-SO-404 · VS-SO-404-NUOT-HET |
+| nghi ngờ: chữ App có mã | đã đúng, thêm ca + đột biến | S6b | BV-CHU-BO-MA |
+| đơn giản: hằng 5 chép ở KhungGiao | `CHU_TOI_THIEU` xuất từ `client/src/utils/diaChi.js` (một chỗ cho màn quầy) | — | — |
+| đơn giản: chú thích Customers.jsx dồn dòng | tách đúng dòng | — | — |
+
+Không sửa (ghi rõ lý do):
+- `PUT /:phone/address` GIỮ: bỏ phải sửa 4 bài cũ ngoài việc này; đường này nay ghi QUA sổ (cùng hàm App cũ) và có ca S28g / S28h — không còn là đường ghi song song.
+  Hệ SX có gọi đường này không: CHƯA KIỂM (kho SX không có ở đây).
+- `boMaViTri` / `diaChiHien` để nguyên chuỗi dài > 300 (cùng trần máy chủ, chống biểu thức chạy lâu) — address tối đa 300 (`chuanDiaChi`), sổ ghép tối đa 11 + 2 + 200 + 2 + 60 < 300: không gặp trên dữ liệu đúng luật. Phát hiện, không sửa.
+- `trang_thai.md` dòng "bill / tem / chi tiết đơn Giao về" (lần 3): nay đúng sau lỗi 1.
+
+Đột biến sau vòng 1: `python3 viec/SO-DIA-CHI-1/dot_bien.py` → 64/64 BẮT (đối chứng: máy chủ 92/0, màn quầy 38/0).
+
+## Câu hỏi (vòng sửa 1 — không chặn việc, chờ chủ quán khi tiện)
+1. **Khung giao: chọn địa chỉ CÓ vị trí rồi sửa chữ cho riêng đơn** (vd thêm "tầng 3") → hiện nay coi là gõ tay: đơn không còn mã vị trí gửi
+   Ahamove, bill không có dòng "Giao về" (dòng vị trí biến mất nên nhân viên thấy). Kế hoạch chỉ chốt "ghi chú sửa được cho riêng đơn".
+   **Đề xuất:** giữ như hiện nay cho ngày khai trương (chi tiết thêm của riêng đơn ghi vào ô "Ghi chú cho shipper" — vẫn đi kèm vị trí);
+   muốn đổi chữ lâu dài thì sửa ở thẻ khách → sổ. Nếu bạn muốn khoá ô chữ khi đã có vị trí, mình làm ở việc sau.

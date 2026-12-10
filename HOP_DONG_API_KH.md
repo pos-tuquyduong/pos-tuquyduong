@@ -80,7 +80,10 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   tạo. Mỗi dòng: `id` (số), `ten` (1–30 ký tự: "Nhà", "Cơ quan", "Khác" hoặc khách tự gõ), `dia_chi` (chuỗi GHÉP: mã vị trí ĐẦU, rồi chữ, rồi phường — đúng
   dạng App đang gửi báo phí), `chu` ("Số nhà, ngõ / ngách, tên đường" — không chứa mã, có thể `null`), `phuong` (`null` được), `ma_vi_tri` (Plus Code đầy đủ IN
   HOA, ví dụ `7PH7VJ5Q+XY`, hoặc `null`), `ghi_chu` ("Ghi chú cho shipper", ≤ 200, `null` được), `mac_dinh` (true đúng một dòng khi sổ không trống).
-- `khach.dia_chi` GIỮ nguyên nghĩa: = `dia_chi` của địa chỉ mặc định (sổ trống → `null`). App cũ chạy nguyên.
+- `khach.dia_chi` GIỮ nguyên nghĩa: cột địa chỉ dùng chung với quầy (in trên hoá đơn). Mỗi lần sổ đổi (App hoặc quầy), máy chủ ghi lại cột này = `dia_chi`
+  của địa chỉ mặc định (sổ trống → `null`). Riêng khách CHƯA đổi sổ lần nào từ dữ liệu cũ: `dia_chi` là chuỗi cũ NGUYÊN VĂN (mã vị trí có thể ở cuối;
+  chuỗi cũ ngắn hơn 5 ký tự, không mã thì sổ trống mà `dia_chi` vẫn có) — App lấy địa chỉ mặc định từ `dia_chi_ds`. `PUT /toi` gửi lại NGUYÊN
+  `dia_chi` đang có → không kiểm, không đổi sổ. App cũ chạy nguyên.
 - **Ba cửa ghi** (khách lấy từ token; ≤ 30 lượt ghi / khách / giờ và ≤ 120 / IP / giờ → 429 `QUA_NHIEU_LAN`). Thành công trả `dia_chi_ds` (cả sổ sau khi ghi)
   + `dia_chi` (chuỗi ghép của mặc định | `null`):
   - `POST /toi/dia-chi` `{ ten, chu?, phuong?, ma_vi_tri?, ghi_chu?, mac_dinh? }` → 200 (địa chỉ vừa thêm = `id` lớn nhất trong `dia_chi_ds`). Sổ đã đủ 5 → 409 `QUA_SO_DIA_CHI`. Địa chỉ ĐẦU TIÊN tự thành mặc định;
@@ -938,4 +941,5 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v46 · 10.12.2026 · SO-DIA-CHI-1 (chủ quán duyệt 10.12; số v45 dành cho QUAN-TT-1 đang gộp — chat ghép main đánh lại số nếu cần): sổ địa chỉ — `GET /toi` thêm
   `khach.dia_chi_ds[]`; ba cửa mới `POST /toi/dia-chi`, `PUT /toi/dia-chi/:id`, `DELETE /toi/dia-chi/:id`; `POST /giao/bao-phi` nhận thêm `dia_chi_id`; sáu mã lỗi
   mới (`QUA_SO_DIA_CHI`, `DIA_CHI_KHONG_CO`, `DIA_CHI_CAN_CHU`, `TEN_DIA_CHI_SAI`, `MA_VI_TRI_SAI`, `GHI_CHU_QUA_DAI`); máy chủ nhận "có vị trí, không chữ";
-  bảng "Từ dùng chung". `khach.dia_chi` giữ nghĩa (= địa chỉ mặc định); `PUT /toi { dia_chi }` của App cũ sửa địa chỉ mặc định. Không xoá / đổi tên trường. Xem "Ghi chú v46".
+  bảng "Từ dùng chung". `khach.dia_chi` giữ nghĩa (= địa chỉ mặc định; khách chưa đổi sổ từ dữ liệu cũ: chuỗi cũ nguyên văn); `PUT /toi { dia_chi }` của App cũ sửa địa chỉ
+  mặc định (gửi lại nguyên địa chỉ đang có → không đổi). Không xoá / đổi tên trường. Xem "Ghi chú v46".

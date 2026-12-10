@@ -12,7 +12,7 @@ import { BIEU_TUONG, XEM_BAN_DO, chuCuaSo, dongDiaChi } from '../utils/diaChi';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import './theKhach.css';
 
-const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+const vnd = (n) => (n == null ? '—' : (Number(n) || 0).toLocaleString('vi-VN') + 'đ');   // chưa biết → "—", không bịa 0đ (CLAUDE.md §5.8)
 const XUNG_HO = { anh: 'Anh', chi: 'Chị', co: 'Cô', chu: 'Chú', bac: 'Bác', em: 'Em', ban: 'Bạn' };
 const GIOI_TINH = { nu: 'Nữ', nam: 'Nam', khac: 'Khác', khong_noi: 'Không muốn nói' };
 export const sdtChe = (p) => { const s = String(p || ''); return s.length >= 8 ? `${s.slice(0, 3)}•••${s.slice(-4)}` : s; };
@@ -41,7 +41,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
     setSo(null); setTt(null); setLs(null); setSua(null); setLoi(''); setMo(DONG);
     if (!sdt) return undefined;
     let con = true;
-    soDiaChiApi.ds(sdt).then((r) => { if (con) setSo(r.data || []); }).catch((e) => { if (con) { setSo([]); setLoi(`Chưa tải được sổ địa chỉ: ${lyDoLoi(e)}`); } });
+    soDiaChiApi.ds(sdt).then((r) => { if (con) setSo(r.data || []); }).catch((e) => { if (con) { setSo([]); if (e?.code !== 'KHACH_KHONG_TON_TAI') setLoi(`Chưa tải được sổ địa chỉ: ${lyDoLoi(e)}`); } });   // SĐT chưa là khách = không có sổ
     return () => { con = false; };
   }, [sdt]);
 
