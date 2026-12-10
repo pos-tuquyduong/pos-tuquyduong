@@ -1,6 +1,7 @@
 /**
  * THONG-BAO-KM-1 — mục Thông báo của quầy (/api/pos/thong-bao). Mọi cửa: đăng nhập + quyền gui_thong_bao_khach (chủ quán luôn qua; quản lý mặc định TẮT).
- *   GET  /khoi-tao        giới hạn chữ, cài đặt đang dùng, loại tin, nhóm khách, la_chu_quan, sdt_quan (màn không viết cứng số luật)
+ *   GET  /khoi-tao        giới hạn chữ, cài đặt đang dùng (+ công tắc quán `bat`), tran_ngay, loại tin, nhóm khách, la_chu_quan, duoc_sua, sdt_quan
+ *                         (màn không viết cứng số luật)
  *   GET  /nguoi-nhan      ô Người nhận (đếm khách)
  *   GET  /dem?gui_cho=    số khách nhóm / sẽ được đẩy / đã đủ trần hôm nay
  *   GET  /tin             Sắp gửi + Đã gửi
@@ -35,7 +36,7 @@ const sdtQuan = async () => normalizePhone((await csdl.queryOne("SELECT value FR
 router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   const cd = await duLieu.docCaiDatKm(csdl);
   res.json({ success: true, gioi_han: H.GIOI_HAN,
-    cai_dat: { toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
+    cai_dat: { bat: cd.bat, toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
     tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
     la_chu_quan: req.user.role === 'owner', duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan() });
 }));
@@ -79,6 +80,7 @@ router.post('/gui-thu', boc('gui-thu', async (req, res) => {
   const nd = await duLieu.kiemNoiDung(csdl, b, luc);
   if (nd.loi) return traLoi(res, nd);
   const cd = await duLieu.docCaiDatKm(csdl);
+  if (!cd.bat) return res.status(409).json({ error: 'Công tắc "Gửi thông báo cho khách" đang tắt — bật ở Cài đặt › App khách hàng rồi thử lại', code: 'CONG_TAC_TAT' });
   if (tinh.trongGioYen(luc, cd)) return res.status(409).json({ error: `Đang giờ yên lặng (${cd.gio_yen_tu}–${cd.gio_yen_den})`, code: 'GIO_YEN_LANG' });
   const sdt = b.sdt !== undefined && b.sdt !== null && b.sdt !== '' ? normalizePhone(String(b.sdt)) : await sdtQuan();
   const khach = sdt ? await csdl.queryOne("SELECT id FROM pos_customers WHERE phone = ? AND phone NOT LIKE 'XOA-%'", [sdt]) : null;

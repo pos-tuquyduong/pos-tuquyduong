@@ -48,22 +48,35 @@ async function guiCacMay(t, dsMay, nhanId, luc) {
 const CON_BAN_DOC = "id = ? AND trang_thai = 'hen' AND so_sua = ?";
 const loGio = (t, lyDo) => csdl.run(`UPDATE tb_km_tin SET trang_thai = 'lo_gio', ly_do = ? WHERE ${CON_BAN_DOC}`, [lyDo, t.id, t.so_sua]);
 
-/** Vòng gửi của một tin đã giành. gio() = đồng hồ (gọi MỘT lần mỗi khách). */
+/** Lý do DỪNG HẲN tin đang gửi (dòng còn lại lo_gio): công tắc quán tắt (Q5) · ưu đãi hết hạn (Q3). Kiểm trước MỖI khách — cả lúc gửi nốt. */
+const lyDoDung = (t, cd, bay) => (!cd.bat ? 'cong_tac_tat' : t.het_han && t.het_han <= bay ? 'uu_dai_het' : null);
+
+/** Vòng gửi của một tin đã giành. gio() = đồng hồ (gọi MỘT lần mỗi khách). Cài đặt đọc lại mỗi khách (chủ quán tắt công tắc giữa chừng → dừng ngay). */
 async function guiTin(id, gio) {
-  const cd = await docCaiDatKm(csdl);
   const t = await csdl.queryOne('SELECT * FROM tb_km_tin WHERE id = ?', [id]);
   let cuoi = t.nhip_luc;
+  let dau = true;
   for (;;) {
     const bay = gio();
     cuoi = bay;
-    if (t.het_han && t.het_han <= bay) {
+    const cd = await docCaiDatKm(csdl);
+    // gửi nốt sau giờ yên lặng / làn chết: món ngừng bán, chương trình hết giữa chừng → không gửi tiếp (cùng kiemMo lúc bắt đầu)
+    const lyDo = lyDoDung(t, cd, bay) || (dau && !(await kiemMo(csdl, t.mo, bay)) ? 'cho_mo_khong_con' : null);
+    dau = false;
+    if (lyDo) {
       await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'lo_gio' WHERE tin_id = ? AND trang_thai = 'cho'", [id]);
+      await csdl.run("UPDATE tb_km_tin SET ly_do = ? WHERE id = ? AND trang_thai = 'dang_gui'", [lyDo, id]);
       break;
     }
     if (tinh.trongGioYen(bay, cd)) return;   // chờ — nhịp sau (nhip_luc cũ) giành lại
     const n = await csdl.queryOne("SELECT id, khach_id FROM tb_km_nhan WHERE tin_id = ? AND trang_thai = 'cho' ORDER BY id LIMIT 1", [id]);
     if (!n) break;
-    if ((await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'dang' WHERE id = ? AND trang_thai = 'cho'", [n.id])).changes !== 1) continue;
+    // giành dòng + dời luc sang giờ ĐẨY (trần ngày đếm theo ngày đẩy thật — gửi nốt sang ngày mới)
+    if ((await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'dang', luc = ? WHERE id = ? AND trang_thai = 'cho'", [bay, n.id])).changes !== 1) continue;
+    if ((await nhom.daDay(csdl, n.khach_id, bay, n.id)) >= cd.toi_da_ngay) {   // hôm nay khách đã đủ trần (gửi nốt / hai tin đua) → chỉ vào hộp tin
+      await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'hop' WHERE id = ?", [n.id]);
+      continue;
+    }
     await guiCacMay(t, await mayCua(n.khach_id, cd), n.id, bay);
     await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'da' WHERE id = ?", [n.id]);
     await csdl.run("UPDATE tb_km_tin SET nhip_luc = ? WHERE id = ? AND trang_thai = 'dang_gui'", [bay, id]);

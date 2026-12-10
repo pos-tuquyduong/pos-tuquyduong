@@ -61,7 +61,8 @@ async function kiemTin(csdl, b, luc) {
   } else if (tinh.trongGioYen(luc, cd)) {
     return { ...loi(409, 'GIO_YEN_LANG', `Đang giờ yên lặng (${cd.gio_yen_tu}–${cd.gio_yen_den}) — hẹn sang lúc hết giờ yên lặng?`), goi_y: tinh.hetGioYen(luc, cd) };
   }
-  let hetHan = nd.hanMo;
+  // hạn mặc định suy từ `mo` (gio_vang: giờ kết thúc) tính theo giờ GỬI, không theo giờ soạn (hẹn tin Giờ vàng cho ngày mai)
+  let hetHan = hen === luc ? nd.hanMo : ((await kiemMo(csdl, nd.mo, hen)) || { het_han: nd.hanMo }).het_han;
   if (b.het_han !== undefined && b.het_han !== null && b.het_han !== '') {
     hetHan = tinh.chuanLuc(b.het_han);
     if (!hetHan) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin không hợp lệ');
@@ -128,7 +129,7 @@ async function nguoiNhan(csdl, luc) {
     ios: await nen('ios'), android: await nen('android'), web: await nen('web'),
     tat_uu_dai_30: Number((await csdl.queryOne(`SELECT COUNT(DISTINCT s.khach_id) AS n FROM tb_km_dong_y s JOIN pos_customers c ON c.id = s.khach_id
       WHERE c.phone NOT LIKE 'XOA-%' AND s.nguon = 'doi_cong_tac' AND s.uu_dai = 0 AND s.luc >= ?
-        AND NOT EXISTS (SELECT 1 FROM tb_thiet_bi m WHERE m.khach_id = s.khach_id AND m.uu_dai = 1)`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY)])).n) || 0,
+        AND NOT EXISTS (SELECT 1 FROM tb_thiet_bi m WHERE m.khach_id = s.khach_id AND ${m.sql})`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY), ...m.ts])).n) || 0,
   };
 }
 

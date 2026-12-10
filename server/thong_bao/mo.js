@@ -5,6 +5,7 @@
  * kiemMo kiểm lúc soạn VÀ lại lúc tới giờ gửi (món ngừng bán / chương trình hết giữa chừng → không gửi).
  */
 const H = require('./hangSo');
+const tinh = require('./tinh');
 
 const CO_DINH = ['trang_chu', 'menu', 'vi', 'uu_dai', 'gio_vang'];
 const MAU_MA = new RegExp(`^[A-Za-z0-9_-]{1,${H.MA_MO_TOI_DA}}$`);
@@ -24,7 +25,9 @@ async function ctDangChay(csdl, ma) {
 async function ketThucGioVang(csdl, luc) {
   const { readFlashState } = require('../utils/flashState');
   const f = await readFlashState(csdl.query, () => luc);
-  return f.enabled && /^\d\d:\d\d$/.test(f.end || '') ? `${luc.slice(0, 10)}T${f.end}:00` : null;
+  if (!f.enabled || !/^\d\d:\d\d$/.test(f.end || '')) return null;
+  const kt = `${luc.slice(0, 10)}T${f.end}:00`;   // luc = giờ tính hạn (giờ gửi); kết thúc đã qua trong ngày (hẹn sau giờ vàng hôm nay, giờ vàng qua nửa đêm) → hôm sau
+  return kt > luc ? kt : tinh.congNgay(kt, 1);
 }
 
 /** → { het_han: <hạn mặc định | null> } nếu `mo` hợp lệ; null nếu không. */

@@ -63,7 +63,14 @@ function cauKhach(dk, cd, luc) {
     ts: [...m.ts, tinh.dauNgay(luc), tinh.congNgay(tinh.dauNgay(luc), 1), ...dk.ts],
   };
 }
+/** Số tin ưu đãi ĐÃ / ĐANG đẩy tới khách trong NGÀY VN của luc, trừ dòng boId — kiểm lại lúc ĐẨY (gui.js): gửi nốt sang ngày mới, hai tin đua.
+ *  Chỉ đếm dòng đã giành ('dang', 'da' — luc = giờ đẩy): hai tin đua thì tin sau thấy tin trước, không bao giờ đẩy quá trần. */
+async function daDay(csdl, khachId, luc, boId) {
+  const r = await csdl.queryOne("SELECT COUNT(*) AS n FROM tb_km_nhan WHERE khach_id = ? AND id <> ? AND luc >= ? AND luc < ? AND trang_thai IN ('dang', 'da')",
+    [khachId, boId, tinh.dauNgay(luc), tinh.congNgay(tinh.dauNgay(luc), 1)]);
+  return Number(r.n) || 0;
+}
 /** Trạng thái dòng nhận theo trần ngày: có máy + còn dưới trần → 'cho' (đẩy), còn lại → 'hop' (chỉ hộp tin). */
 const TRANG_THAI_NHAN = "CASE WHEN co_may AND da_day < ? THEN 'cho' ELSE 'hop' END";
 
-module.exports = { dsNhom, dieuKienNhom, mayUuDai, cauKhach, TRANG_THAI_NHAN };
+module.exports = { dsNhom, dieuKienNhom, mayUuDai, cauKhach, daDay, TRANG_THAI_NHAN };
