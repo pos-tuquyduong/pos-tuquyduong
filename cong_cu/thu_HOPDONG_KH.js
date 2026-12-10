@@ -164,6 +164,15 @@ async function main() {
   k('v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45',
     traCua('/quan').includes('ban_do') && /ban_do/.test(dongQuan) && ghiV45.includes('`ban_do`') && ghiV45.includes('Hiện trên web')
     && /^- v45 · [^\n]*QUAN-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45, `${JSON.stringify(traCua('/quan'))} · v${HD.phien_ban}`);
+  // v48 (THONG-BAO-KM-1 bước 1, số tạm): ba cửa hộp tin đúng token (/thong-bao có, /chung + /:id/cham không) + `tra` chốt; "Ghi chú v48" đủ ý (hai công tắc,
+  // khuyen_mai ngoài aps, mo lạ → Trang chủ, 404 khi công tắc quán tắt, chung trần /menu); nhật ký v48 THONG-BAO-KM-1; PHIEN_BAN ≥ 48. ĐỎ trên hợp đồng gốc (v45).
+  const cuaHop = { '/thong-bao': ['GET', true, 'data[].mo'], '/thong-bao/chung': ['GET', false, 'data[].mo'], '/thong-bao/:id/cham': ['POST', false, null] };
+  const thieuHop = Object.entries(cuaHop).filter(([d, [pt, tk, f]]) => { const c = HD.cua.find((x) => x.duong === d && x.pt === pt); return !c || c.token !== tk || (f && !c.tra?.includes(f)); }).map(([d]) => d);
+  const ghiV48 = cat(md, '### Ghi chú v48 —', '\n### ');
+  const thieuChuV48 = ['uu_dai', 'don_hang', 'nen_tang', '"khuyen_mai"', 'NGOÀI `aps`', 'mở Trang chủ', 'KHONG_TIM_THAY', 'QUA_NHIEU_LAN', '`/menu`'].filter((f) => !ghiV48.includes(f));
+  k('v48: ba cửa hộp tin đúng token + `tra`; "Ghi chú v48" đủ ý (hai công tắc, khuyen_mai ngoài aps, mo lạ → Trang chủ, 404, trần /menu); nhật ký v48 THONG-BAO-KM-1; PHIEN_BAN ≥ 48',
+    thieuHop.length === 0 && thieuChuV48.length === 0 && /^- v48 · [^\n]*THONG-BAO-KM-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 48,
+    `${[...thieuHop, ...thieuChuV48].join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
