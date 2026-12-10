@@ -164,7 +164,7 @@ async function main() {
   k('v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45',
     traCua('/quan').includes('ban_do') && /ban_do/.test(dongQuan) && ghiV45.includes('`ban_do`') && ghiV45.includes('Hiện trên web')
     && /^- v45 · [^\n]*QUAN-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45, `${JSON.stringify(traCua('/quan'))} · v${HD.phien_ban}`);
-  // v46 (XOA-TB-1, số TẠM): GET /toi/truoc-khi-xoa thêm qua_hien_vat_cho_nhan (khối máy đọc + dòng bảng); "Ghi chú v46" nói trường + xoá tài khoản xoá mọi máy
+  // v46 (XOA-TB-1): GET /toi/truoc-khi-xoa thêm qua_hien_vat_cho_nhan (khối máy đọc + dòng bảng); "Ghi chú v46" nói trường + xoá tài khoản xoá mọi máy
   // nhận thông báo; câu DELETE /thiet-bi của "Ghi chú v38" nhắc điều đó; nhật ký v46 XOA-TB-1; PHIEN_BAN ≥ 46. ĐỎ trên hợp đồng gốc (v45). Cửa thật trả đủ trường:
   // ca tự gọi theo khối máy đọc (mục I).
   const dongTruocXoa = (md.split('\n').find((l) => l.startsWith('| `GET /toi/truoc-khi-xoa`')) || '');
@@ -174,6 +174,14 @@ async function main() {
   traCua('/toi/truoc-khi-xoa').includes('qua_hien_vat_cho_nhan') && dongTruocXoa.includes('qua_hien_vat_cho_nhan') && ghiV46.includes('`qua_hien_vat_cho_nhan`')
     && ghiV46.includes('máy nhận thông báo') && /xoá tài khoản/.test(cat(md, '### Ghi chú v38', '\n### ')) && /^- v46 · [^\n]*XOA-TB-1/m.test(cat(md, '## Nhật ký'))
     && HD.phien_ban >= 46, `${JSON.stringify(traCua('/toi/truoc-khi-xoa'))} · v${HD.phien_ban}`);
+  // v47 (QUAN-TT-2; đánh lại từ v46 lúc gộp, sau XOA-TB-1): GET /quan thêm 6 ô pháp lý (khối máy đọc + dòng bảng); "Ghi chú v47" nhắc từng trường + null; nhật ký v47 QUAN-TT-2; PHIEN_BAN ≥ 47.
+  // ĐỎ trên hợp đồng gốc (v46). Cửa thật trả đủ: I2 tự gọi /quan theo khối máy đọc.
+  const PHAP_LY_V47 = ['ten_ho_kd', 'so_dkhkd', 'ngay_cap_dkhkd', 'noi_cap_dkhkd', 'ma_so_thue', 'nguoi_dai_dien'];
+  const ghiV47 = cat(md, '### Ghi chú v47 —', '\n### ');
+  const thieuV47 = PHAP_LY_V47.filter((f) => !traCua('/quan').includes(f) || !dongQuan.includes(f) || !ghiV47.includes('`' + f + '`'));
+  k('v47: khối máy đọc + dòng bảng GET /quan + "Ghi chú v47" có đủ 6 ô pháp lý; ghi chú nói null; nhật ký v47 QUAN-TT-2; PHIEN_BAN ≥ 47',
+    thieuV47.length === 0 && ghiV47.includes('`null`') && /^- v47 · [^\n]*QUAN-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 47,
+    `thiếu: ${thieuV47.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
