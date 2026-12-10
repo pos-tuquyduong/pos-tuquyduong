@@ -185,7 +185,14 @@ const BACKUP_TABLES = [
   { name: 'nd_lan_sai', label: 'Nội dung App - Lần sai', key: 'khoa', nd: true },
   // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
-  { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' }
+  { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' },
+  // THONG-BAO-KM-1 (bước 076, chủ quán 10.12 câu 10): tin ưu đãi — xuất để xem, KHÔNG khôi phục (BANG_KHONG_KHOI_PHUC)
+  { name: 'tb_km_loai', label: 'App - Loại tin ưu đãi', key: 'ma' },
+  { name: 'tb_km_tin', label: 'App - Tin ưu đãi', key: 'id' },
+  { name: 'tb_km_nhan', label: 'App - Hộp tin khách', key: 'id' },
+  { name: 'tb_km_gui', label: 'App - Lượt gửi tin ưu đãi', key: 'id' },
+  { name: 'tb_km_mo', label: 'App - Lượt mở tin', key: 'id' },
+  { name: 'tb_km_dong_y', label: 'App - Sổ đồng ý nhận tin', key: 'id' }
 ];
 // ANH-MON-1 (chủ quán 27.11): bảng CỐ Ý không xuất Excel — ảnh món là base64 ~160.000 ký tự / ảnh, một ô Excel chứa tối đa 32.767 ký tự (xuất sẽ cắt cụt).
 // Phép chốt "đủ bảng" (cong_cu/thu_SAOLUU2.js D2c) miễn ĐÚNG các bảng ở đây; thêm bảng vào danh sách này phải có lý do ghi cạnh và hỏi chủ quán.
@@ -220,7 +227,8 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
-  'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
+  'tb_thiet_bi', 'tb_da_gui',
+  'tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y',   // THONG-BAO-KM-1: khôi phục tin cũ làm sống lại tin hẹn (gửi lại) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
   'pos_yeu_cau', 'pos_viec_cai_dat'];   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN

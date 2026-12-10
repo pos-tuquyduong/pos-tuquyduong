@@ -134,7 +134,8 @@ app.use('/api/pos/man-khach', require('./routes/man-khach'));   // MANKHACH-1: m
 app.use('/api/pos/chuong-trinh', require('./routes/chuong-trinh'));   // CT-1a: thẻ Cài đặt Chương trình (chỉ lưu cấu hình; áp tại quầy là CT-1b)
 app.use('/api/pos/goi-nap', require('./routes/goi-nap'));   // NAP-1: gói nạp tiền (Cài đặt sản phẩm; bán qua POST /orders goi_nap_id)
 app.use('/api/pos/gift-card', require('./routes/gift-card'));   // QUA-TANG-1: gift card (mệnh giá, nhập mã, huỷ, in; bán qua POST /orders gift_card)
-app.use('/api/pos/viec', require('./viec/duong'));   // VIEC-DUYET-1: mục Việc — hộp Cần duyệt, Cài đặt việc, sổ in
+app.use('/api/pos/viec', require('./viec/duong'));
+app.use('/api/pos/thong-bao', require('./thong_bao/duong'));   // THONG-BAO-KM-1: bảng gửi tin ưu đãi / tin quán cho khách   // VIEC-DUYET-1: mục Việc — hộp Cần duyệt, Cài đặt việc, sổ in
 app.use('/api/pos/quang-cao', require('./routes/quang-cao'));   // QC-APP-1: Cài đặt "Quảng cáo trên App" (manage_settings + PIN chủ quán)
 app.use('/api/pos/kh', require('./routes/kh/quay'));   // KH-API-1: nhân viên cấp mã đăng nhập App cho khách
 app.use('/api/pos/don-thu', require('./routes/don-thu'));   // KH-SDT-1: dọn dữ liệu thử trước khai trương (chỉ chủ quán)
@@ -229,6 +230,7 @@ async function startServer() {
     const dbPath = process.env.DB_PATH || './data/pos.db';
     await initDatabase(dbPath);
     console.log('✅ Database initialized');
+    require('./thong_bao/gui').batNhip();   // THONG-BAO-KM-1: nhịp tin hẹn — chạy ngay (gửi bù sau khi ngủ) rồi mỗi phút
 
     app.listen(PORT, () => {
       console.log('══════════════════════════════════════════════════');

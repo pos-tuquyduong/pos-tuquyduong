@@ -43,6 +43,7 @@ const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xo�
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
 const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
+const hopTin = require('../../thong_bao/cuaKhach');   // THONG-BAO-KM-1: hộp tin + đếm chạm (handler ở thong_bao/cuaKhach.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
 const thongTinQuan = require('../../utils/thongTinQuan');   // QUAN-TT-1: danh sách ô quán (KHOA_QUAN) + tích hiện web — MỘT nguồn
@@ -255,6 +256,10 @@ router.get('/quang-cao', async (req, res) => {
 router.get('/giao/cai-dat', giao.caiDat);
 // QUA-TANG-1: mệnh giá gift card (không token, chung trần lượt / IP với /menu)
 router.get('/gift-card', giftCard.menhGia);
+
+// THONG-BAO-KM-1: hộp tin chung cho khách CHƯA đăng nhập (chỉ tin "Tất cả khách") + đếm chạm KHÔNG danh tính — không token, chung trần lượt / IP với /menu
+router.get('/thong-bao/chung', hopTin.chung);
+router.post('/thong-bao/:id/cham', hopTin.cham);
 
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
@@ -554,6 +559,8 @@ router.post('/danh-gia/da-danh-gia', ghiDanhGia(danhGia.ghiDaDanhGia, () => ({})
 router.get('/thiet-bi/khoa-web', thietBi.khoaWeb);
 router.post('/thiet-bi', thietBi.dangKy);
 router.delete('/thiet-bi/:id', thietBi.go);
+// THONG-BAO-KM-1: hộp tin của chính khách (tin ưu đãi / tin quán của nhóm có khách + tin đơn của khách), công tắc tắt → 404
+router.get('/thong-bao', hopTin.hop);
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
