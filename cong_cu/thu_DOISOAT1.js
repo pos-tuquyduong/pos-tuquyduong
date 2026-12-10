@@ -232,7 +232,7 @@ async function main() {
     const goc = Object.keys(BAT_BIEN).sort();
     const chay = (r.bat_bien || []).filter((b) => /^I\d+$/.test(b.ten) && b.trang_thai !== 'bo').length;
     const bo = (r.bat_bien || []).filter((b) => b.trang_thai === 'bo').map((b) => b.ten + ':' + (b.ly_do ? 'có lý do' : 'THIẾU lý do'));
-    k('A1 danh sách = Object.keys(BAT_BIEN) (18); chạy 17, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 18 && chay === 17 && bo.join() === 'I7:có lý do',
+    k('A1 danh sách = Object.keys(BAT_BIEN) (19 — VOUCHER-3 thêm I20); chạy 18, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 19 && chay === 18 && bo.join() === 'I7:có lý do',
       `${ten.length}/${goc.length} · chạy ${chay} · bỏ ${bo.join()}`);
     const truoc = await bam();
     ghi.bat = true; ghi.sql = []; ghi.dong = 0;
@@ -331,6 +331,8 @@ async function main() {
       ['I18', [`UPDATE pos_wallets SET total_topup = total_topup + 9 WHERE phone = '${sBal}'`], [`UPDATE pos_wallets SET total_topup = total_topup - 9 WHERE phone = '${sBal}'`], new RegExp(`ví ${sBal}: tổng nạp`), 'do', L, true],
       ['I19', [`INSERT INTO pos_wallets (phone, balance) VALUES ('0900000003', 99999)`, `INSERT INTO pos_balance_transactions (customer_phone, type, amount, order_id, created_at, notes) VALUES ('0900000003', 'compensation', 99999, ${f.tm}, '2026-11-04T10:00:00', 'DS_I19')`],
         ["DELETE FROM pos_balance_transactions WHERE notes = 'DS_I19'", "DELETE FROM pos_wallets WHERE phone = '0900000003'"], new RegExp(`đơn ${maTm}: khách nhận lại`), 'do', K, true],
+      // VOUCHER-3 I20: đơn 04.11 (trước mốc 15.11 của I20 — VOUCHER-2 gộp) giảm phí giao mà không voucher ship → nhóm "cũ", có ngày, lọc theo kỳ.
+      ['I20', [`UPDATE pos_orders SET giam_ship = 7 WHERE id = ${f.tm}`], [`UPDATE pos_orders SET giam_ship = 0 WHERE id = ${f.tm}`], new RegExp(`đơn ${maTm}: giảm phí giao 7đ không có voucher ship`), 'cu', K, true],
       ['D1', ["INSERT INTO pos_signup_codes (code, issued_at, claimed_at, claimed_phone) VALUES ('DS_D1A', '2026-11-04T10:00:00', '2026-11-04T10:00:00', '0911111111')", "INSERT INTO pos_signup_codes (code, issued_at, claimed_at, claimed_phone) VALUES ('DS_D1B', '2026-11-04T10:00:00', '2026-11-04T10:00:00', '0911111111')"],
         ["DELETE FROM pos_signup_codes WHERE code LIKE 'DS_D1%'"], /0911111111: 2 dòng claimed_phone/, 'do', K, true],
     ];
