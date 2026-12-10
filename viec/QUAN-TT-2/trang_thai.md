@@ -19,6 +19,25 @@
   (PUT vốn ghi mọi khoá lạ) — giữ làm ca K5 "phải KHÔNG bị chặn", ca đỏ là H1 (cắt khoảng trắng), H3, H4, H6, B4b, B5, G; E6 chỉ cấm `MAU_MST` (không cấm
   hoSoKhach — đã dùng cho email); (4) SÓT `cong_cu/thu_ANHAPP1.js` B4j khoá đúng 7 khoá `/quan` → đã sửa dòng danh sách (§6.7).
 
+## Kiểm (bước 6)
+- `npm test -- --day-du` ở d5e707a: lần 1 FAIL 3 (thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 — "git lỗi: bad revision" vì kho NÔNG); `git fetch --unshallow`
+  (chỉ tải lịch sử) rồi chạy lại: **PASS 218 · FAIL 0 · CẢNH BÁO 1**.
+- Build client: `(cd client && npm run build)` → dist mới commit d5e707a; `--day-du` so băm dist ↔ src đạt.
+
+## Chỗ vá → đột biến (dot_bien.py — 22 đột biến)
+Lệnh: `python3 viec/QUAN-TT-2/dot_bien.py` ở HEAD fcf1fb8 (code = d5e707a). ĐỐI CHỨNG: XANH (thu_ANHAPP1 88/0 · thu_HOPDONG_KH 188/0 · thu_QUANTT1 191/0).
+**TỔNG 22 đột biến · BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+
+| Chỗ vá | Đột biến |
+|---|---|
+| server/utils/thongTinQuan.js — KHOA_QUAN thêm 6 khoá (K2) | BV-QUANTT2-KHOA-NGUOI-DAI-DIEN · BV-QUANTT2-KHOA-NGUOI-DAI-DIEN-ANHAPP1 |
+| server/utils/thongTinQuan.js — MAU_MST_QUAN + MST_SAI (K1) | BV-QUANTT2-MST · VS-QUANTT2-MST-NOI · VS-QUANTT2-MST-CHI-NHANH-NOI · VS-QUANTT2-MST-BO-NEO · VS-QUANTT2-MST-KHONG-RONG · VS-QUANTT2-MST-CHU-GO · VS-QUANTT2-MST-MAU-KHACH |
+| server/utils/thongTinQuan.js — TRAN_QUAN / TEN_O ô mới (K1) | BV-QUANTT2-TRAN-NOI-CAP · VS-QUANTT2-TRAN-LECH · BV-QUANTT2-TEN-O |
+| server/utils/thongTinQuan.js — tích web trường mới (choWeb + kiểm cờ, K2) | BV-QUANTT2-AN-WEB-MOI · VS-QUANTT2-CO-WEB-MOI-TU-CHOI |
+| client/src/utils/thongTinQuan.js — O_QUAN 6 ô (K1, K2) | BV-QUANTT2-QUAY-O · VS-QUANTT2-QUAY-KHOA-SAI |
+| client/src/pages/CaiDat/ThongTinQuan.jsx — tích web + tiêu đề nhỏ (K1) | BV-QUANTT2-TICH-WEB-MOI · BV-QUANTT2-TIEU-DE · VS-QUANTT2-TIEU-DE-SAI-CHO |
+| HOP_DONG_API_KH.md — v46 (K3) | BV-QUANTT2-HD-MAY-DOC · BV-QUANTT2-HD-PHIEN-BAN · BV-QUANTT2-HD-GHI-CHU |
+
 ## Sự cố trong lúc làm
 - Người gác chặn `for` / `until` trong bash (B-CHUONGTRINH), chạy bài thử chưa commit có cụm bí mật của bài (B-BIMAT-CHU), và heredoc Python ghi
   `trang_thai.md` có chữ đó (B-BIMAT-CHU) → chạy từng bài một, commit bài thử trước khi chạy, ghi hồ sơ bằng công cụ Edit.
