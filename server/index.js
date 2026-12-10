@@ -148,6 +148,7 @@ app.use('/api/payos/webhook', require('./routes/thanh-toan').webhook);
 app.use('/api/sepay/webhook', require('./routes/thanh-toan').webhookSepay);   // SEPAY-1
 // GIAO-1: giao hàng Ahamove (JWT quầy) + Ahamove báo về (công khai, chỉ tin header apikey = AHAMOVE_KHOA_BAO)
 app.use('/api/pos/giao-hang', require('./routes/giao-hang'));
+app.use('/api/pos/nhat-ky-cai-dat', require('./routes/nhat-ky-cai-dat'));   // NHATKY-CAIDAT-1: xem sổ thay đổi Cài đặt
 app.use('/api/giao-hang/ahamove-bao', require('./routes/giao-hang').webhook);
 app.use('/api/tingee/webhook', require('./routes/thanh-toan').webhookTingee);   // TINGEE-1
 
