@@ -544,6 +544,13 @@ router.post('/c', (req, res) => { if (a) {`);
     const dq = (await dong()).pop() || {};
     k('T13b quản lý có manage_settings lưu Giờ vàng như trước (không đòi chủ quán / PIN) → 200 + MỘT dòng ai ql_nk1 vai manager', ql.status === 200 && await soDong() === n + 1
       && dq.ai === 'ql_nk1' && dq.vai_tro === 'manager' && dq.cu === '45' && dq.moi === '46', `${moTa(ql)} · ${js(dq)}`);
+    // T13c: lưu món với "bán theo" đơn vị MỚI → món đổi unit + danh sách đơn vị quán thêm (pos_settings kho_don_vi_ban) cùng ghi — cả hai có dòng
+    const t = await maxId();
+    const dv = await goi('PUT', `/kho/mon/${mon.id}`, { unit: 'hũ nk' });
+    const ds = await sauId(t);
+    k('T13c lưu món bán theo "hũ nk" (đơn vị mới) → 200 + dòng "bán theo" của món + dòng danh sách đơn vị quán thêm (kho_don_vi_ban), màn Kho › Thiết lập',
+      dv.status === 200 && ds.some((x) => x.doi_tuong === `mon:${mon.id}` && x.khoa === 'unit' && x.moi === 'hũ nk')
+      && ds.some((x) => x.doi_tuong === 'kho_don_vi_ban' && x.man === 'Kho › Thiết lập' && String(x.moi).includes('hũ nk')), `${moTa(dv)} · ${js(ds.map((x) => `${x.doi_tuong}|${x.khoa}|${x.moi}`))}`);
   });
 
   muc('[T14] màn quầy — chữ một dòng "Ai · lúc · Màn › Mục: cũ → mới" (hàm thuần dong.js)');
