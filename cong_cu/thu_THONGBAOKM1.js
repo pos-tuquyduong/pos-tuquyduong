@@ -1081,7 +1081,7 @@ async function main() {
       && /Bỏ giới hạn giờ gửi/.test(cdTb) && /tbkm_toi_da_ngay: cd\.toi_da_ngay\.trim\(\), tbkm_gio_yen_tu: cd\.gio_yen_tu, tbkm_gio_yen_den: cd\.gio_yen_den, tbkm_bo_gio_yen: cd\.bo_gio_yen \? '1' : '0'/.test(cdTb)
       && /<UuDai \/>/.test(cdTb));
     const rongCung = [['pages', 'ThongBaoKhach', 'index.jsx'], ['pages', 'ThongBaoKhach', 'SoanTin.jsx'], ['pages', 'CaiDat', 'ThongBaoKhach.jsx']]
-      .flatMap((f) => [...boCm(tep(...f)).matchAll(/\b(?:min[wW]idth|width):\s*['"]?(\d+)(?:px)?['"]?/g)].filter((m) => Number(m[1]) > 390).map((m) => `${f[f.length - 1]}: ${m[0]}`));
+      .flatMap((f) => (!tep(...f).trim() ? [`${f[f.length - 1]}: KHÔNG CÓ TỆP (phép rỗng không được xanh)`] : [...boCm(tep(...f)).matchAll(/\b(?:min[wW]idth|width):\s*['"]?(\d+)(?:px)?['"]?/g)].filter((m) => Number(m[1]) > 390).map((m) => `${f[f.length - 1]}: ${m[0]}`)));
     k('U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)', rongCung.length === 0, rongCung.join(' | '));
     const dist = path.join(GOC, 'client', 'dist', 'assets');
     const coDist = (() => { try { return fs.readdirSync(dist).filter((x) => x.endsWith('.js')).some((x) => docTep(path.join(dist, x)).includes('/thong-bao/khoi-tao')); } catch { return false; } })();
