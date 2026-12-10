@@ -53,6 +53,7 @@ const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };
 // Chỗ màn dùng 5 khoá theo dõi: file → { khoá: số lần } (so BẰNG — một nút quên đổi / đổi nhầm hiện ngay)
 const CHO_MAN = {
   'App.jsx': { manage_settings: 1, sua_khach: 1 },
+  'components/TheKhach.jsx': { sua_khach: 1 },   // SO-DIA-CHI-1: thẻ khách gọn — nút Sửa / Thêm địa chỉ
   'pages/CaiDat/MauVoucher.jsx': { manage_promotions: 1, manage_settings: 1 },
   'pages/CaiDat/NhomGiaBan.jsx': { manage_settings: 1 },
   'pages/CaiDat/TichDiem.jsx': { manage_promotions: 1 },

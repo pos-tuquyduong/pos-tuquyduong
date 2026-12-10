@@ -38,3 +38,45 @@ Xem `ke_hoach.md` mục 9 (câu hỏi cho chủ quán, mỗi câu kèm đề xu�
    chip `Bạc` + ô `Ví 120.000đ` + ô `Điểm 45` + SĐT che `091•••5678` — số phép giữ nguyên; bản mới đỏ trên gốc vì gốc chưa có thẻ → bài sửa thường,
    LUAT §6.8, không cần `## Bài thử cũ sửa`). Trong lúc chờ, máy làm tiếp phần máy chủ + quầy (trong Phạm vi).
    (Ghi thật: trước khi thấy lệnh chặn, máy đã sửa `thu_dd.js` bằng script Python — lách người gác ngoài ý muốn; đã trả file về đúng bản HEAD, chưa commit.)
+
+## Lần 3 — làm (10.12, sau khi chủ quán duyệt)
+- Máy chủ (0a764cb3): bước 077 `pos_khach_dia_chi` (CHECK vị trí-hoặc-chữ ≥ 5, chỉ mục UNIQUE một mặc định, chép address cũ → "Nhà"); `server/utils/soDiaChi.js`
+  (MỘT hàm kiểm + thêm / sửa / xoá / đường cũ / lúc tạo khách); cửa App `POST|PUT|DELETE /toi/dia-chi` + `dia_chi_ds` trong `GET /toi`; cửa quầy
+  `GET|POST|PUT /v2/customers/:phone/dia-chi` (không mã vị trí); báo phí theo `dia_chi_id`; `pos_giao_chuyen.giao_ve`; xoá TK / khôi phục / sao lưu / xoá
+  đăng ký nhầm mang sổ; hợp đồng v46.
+- Quầy: `client/src/utils/diaChi.js` (diaChiHien — không hiện mã), `components/TheKhach.jsx` (thẻ gọn dùng chung ở Bán hàng · 📦 Đơn · Khách hàng),
+  KhungGiao chọn địa chỉ từ sổ (chip, dòng vị trí khoá, thứ tự ô theo tu_lieu), bill / tem / chi tiết đơn "Giao về:" + "Ghi chú cho shipper:".
+
+## Lệch kế hoạch / Phát hiện (lần 3)
+- `PUT /v2/customers/:phone/address` GIỮ (kế hoạch định bỏ): 4 bài cũ còn dùng; nay ghi QUA sổ (`datTuChuoiCu`, cùng hàm PUT /toi của App cũ). Màn Khách hàng
+  không gọi nữa (bỏ ô địa chỉ một dòng + một `fetch` trần).
+- `POST /toi/dia-chi` trả 200 (không 201) — hợp đồng v46 ghi "địa chỉ vừa thêm = `id` lớn nhất trong `dia_chi_ds`" (bài hợp đồng đọc mã 200 cho mọi cửa ghi).
+- Chữ dùng "shipper" ở mọi màn quầy ("Ghi chú cho shipper") theo "Từ dùng chung"; "Ghi chú tài xế" ở màn Giao hàng đổi theo.
+- Thẻ khách: nút Sửa / Thêm theo `useAuth().hasPermission('sua_khach')`; dựng ngoài AuthProvider (bài thử màn Bán hàng) → chỉ xem. Máy chủ vẫn kiểm quyền thật.
+- 📦 Đơn: thẻ tự tải ví / điểm / xưng hô (màn chỉ có tên + SĐT); không có chip hạng ở màn này (màn không có dữ liệu hạng — không gọi thêm API hạng).
+- Khung giao bỏ dòng gợi ý "dán mã vị trí…" và không hiện lại chuỗi máy chủ sau Tính phí (chuỗi có mã ĐẦU) — sửa `thu_GIAOMADAU1` M1–M4 theo hành vi đã duyệt (LUAT §6.8).
+- Thẻ khách: ba ngăn ▾ đóng sẵn nằm ở MỘT hằng `DONG` (lúc dựng + mỗi lần đổi khách) — đột biến VS-THE-MO-SAN lần đầu SỐNG vì có hai chỗ ghi cùng điều.
+- `kiem_tra_truoc_khi_giao.js` E8 chỉ quét bảng tạo trong `database.js` — bảng của bước nâng cấp (`server/nang_cap/`) không được canh có trong
+  BACKUP_TABLES. Việc này canh riêng bằng ca S47 của `thu_SODIACHI1.js`; đề xuất (ngoài việc này): E8 quét thêm `server/nang_cap/*.js`.
+- CHƯA KIỂM: S54 (ghi chú gửi Ahamove lúc gọi xe — đường không đổi); bản `_sao_luu_077_pos_giao_chuyen` (bảng trống trên kho thử mới).
+- Bản mẫu: `ban_mau_pos/thu/thu_sdc.js` (bản nháp ở nháp máy) + `thu_dd.js` ca 3 chờ chat thêm đúng tên vào `## Phạm vi` (câu hỏi lần 3) — `chay_thu.sh`
+  hiện 223 đạt · 1 hỏng vì bản mẫu đã đổi sang thẻ gọn mà `thu_dd.js` ca 3 còn dò chuỗi cũ.
+
+## Đột biến — chỗ vá → đột biến (`python3 viec/SO-DIA-CHI-1/dot_bien.py`, 52/52 BẮT, đối chứng xanh cả hai bài)
+| Chỗ vá | Đột biến |
+|---|---|
+| trần 5 trong câu ghi | BV-TRAN-5 · VS-TRAN-4 |
+| chữ bắt buộc khi không vị trí (hàm + CHECK) | BV-CHU-BAT-BUOC · VS-CHU-LUON-BUOC · BV-CHECK-CSDL · VS-NGUONG-CHU-4 · VS-NGUONG-CSDL-4 |
+| một mặc định | BV-BO-MAC-DINH-CU · BV-CHI-SO-MAC-DINH |
+| theo khách của token | BV-SUA-THEO-KHACH · BV-XOA-THEO-KHACH · BV-BAO-PHI-THEO-KHACH · BV-DS-APP-TOI |
+| quầy không vị trí / không mã / có quyền | BV-QUAY-VI-TRI · BV-MA-CUA-QUAY · BV-QUYEN-SUA-QUAY |
+| nâng cấp 077 | BV-NANG-CAP-LAP · VS-NANG-CAP-MA-CUOI |
+| address đồng bộ + đường cũ + tạo khách | BV-DONG-BO-ADDRESS · BV-PUT-TOI-CU · BV-TAO-KHACH-SO |
+| ghép mã ĐẦU | VS-GHEP-MA-CUOI |
+| báo phí từ sổ + giao về | BV-SO-BAO-PHI · BV-CACH1-DIA-CHI-ID · BV-DIA-CHI-ID-LUU · BV-GIAO-VE · VS-GIAO-VE-KHONG-KIEM-CHU · BV-GIAO-VE-BILL · BV-FULL-GIAO-VE |
+| xoá TK / khôi phục / sao lưu / xoá đăng ký nhầm | BV-XOA-TK-SO · VS-XOA-TK-SO-BO-BAN-SAO · BV-XOA-TRANG-GIAO-VE · BV-KHOI-PHUC-SO · BV-TRANG-RIENG-SO · BV-SAO-LUU-SO · BV-XOA-DANG-KY-SO |
+| giới hạn lượt ghi | BV-LUOT-DIA-CHI · VS-LUOT-31 · VS-LUOT-THEO-IP |
+| màn quầy không hiện mã | BV-AN-MA · VS-AN-MA-MOT-MA · BV-AN-MA-BILL · BV-AN-MA-CHI-TIET-DON · BV-AN-MA-MAU-BILL · BV-SET-CHU-SAU-TINH-PHI |
+| bill "Giao về" | BV-GIAO-VE-TO-IN |
+| khung giao chọn từ sổ | BV-CHIP-SO · BV-DIA-CHI-ID · VS-PHUONG-KHI-VI-TRI |
+| thẻ khách | BV-THE-NULL · VS-THE-MO-SAN · VS-THE-QUYEN-MO |

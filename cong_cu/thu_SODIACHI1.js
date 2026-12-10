@@ -512,6 +512,10 @@ async function main() {
     const chan = await xtk.thieuTrangKhach(['pos_khach_dia_chi'], new Set());
     k('S56 file mang trang sổ mà THIẾU trang Khách hàng (đã có khách xoá TK) → bị chặn', !!chan && chan.bang.includes('pos_khach_dia_chi'), J(chan));
     const ids = new Set((await db.query('SELECT id FROM pos_customers')).map((r) => Number(r.id)));
+    // S47: sổ địa chỉ có trong danh sách sao lưu (E8 của bộ kiểm chỉ quét bảng của database.js — bảng của bước nâng cấp phải tự canh)
+    const bk = fs.readFileSync(path.join(SV, 'routes', 'backup.js'), 'utf8');
+    const dsSL = bk.slice(bk.indexOf('BACKUP_TABLES'), bk.indexOf('];', bk.indexOf('BACKUP_TABLES')));
+    k('S47 sao lưu / khôi phục: BACKUP_TABLES có pos_khach_dia_chi (khoá id)', /\{ name: 'pos_khach_dia_chi', label: '[^']+', key: 'id' \}/.test(dsSL));
     const qua = await xtk.thieuTrangKhach(['pos_customers', 'pos_khach_dia_chi'], ids);
     k('S56b có trang Khách hàng đủ → không chặn', qua === null, J(qua));
     // S55: quầy xoá đăng ký nhầm kèm khách "trắng" có sổ → xoá được, không dòng sổ mồ côi
