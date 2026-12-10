@@ -4,8 +4,9 @@
  *  THỬ TAM-DUNG-BH-1 — nút "⏸ Tạm dừng in đơn App" ngay ở màn Bán hàng (bản mẫu: ban_mau_pos/thu/thu_td.js)
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:  node cong_cu/thu_TAMDUNGBH1.js   (bài tự lấy cây chứa nó — chạy được trong bản sao đột biến)
- *  [A] dựng THẬT client/src/pages/BanHang/NutTamDungApp.jsx bằng esbuild, React giả tối thiểu (khuôn thu_BANTHU1.js). `utils/api` giả có một
- *      "máy chủ" giữ cờ tam_dung_app như POST /in/tam-dung-app thật (server/routes/in.js) — Trạm in đổi cờ = đổi thẳng ở máy chủ giả.
+ *  [A] dựng THẬT client/src/pages/BanHang/NutTamDungApp.jsx + components/ThanhTramIn.jsx (thanh trạm in ở MỌI màn — Layout) trong MỘT gói esbuild,
+ *      cùng utils/tramIn.js thật (tóm tắt trạm dùng chung — chủ quán đồng ý 10.12, Q1), React giả tối thiểu (khuôn thu_BANTHU1.js). `utils/api` giả
+ *      có một "máy chủ" giữ cờ tam_dung_app như POST /in/tam-dung-app thật (server/routes/in.js) — Trạm in đổi cờ = đổi thẳng ở máy chủ giả.
  *  [B] đọc nguồn (đã bỏ chú thích): BanHangMoi gắn nút trong hàng trên `bh-hang-quan`; cùng cửa inTramApi với Trạm in; cùng chữ.
  *  [C] Chromium thật, CSS thật (index.css + banHang.css): hàng trên 360 / 390 px không tràn, vẫn MỘT hàng cao 46 px (chuông nổi điện thoại
  *      canh theo chiều cao này — index.css .o-ban-hang --chuong-top), ô bấm ≥ 40 px, có / không có viên thông báo. Ba nút Giao · Màn khách ·
@@ -45,6 +46,7 @@ async function dung() {
   Object.assign(R, { jsxs: R.jsx,
     useEffect(fn, deps) { const s = slot(() => ({})); if (!('deps' in s) || deps === undefined || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.deps = deps; H.fx.push(fn); } },
     useCallback(fn, deps) { const s = slot(() => ({})); if (!s.f || deps === undefined || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.f = fn; s.deps = deps; } return s.f; },
+    useRef(d) { return slot(() => ({ current: d })); },
     useState(d) { const s = slot(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; } });
   const T = globalThis.__TD = { R, mayChu: null, goiDoi: [], soTomTat: 0, loiTomTat: false, loiDoi: false, treo: null, bao: [], hoi: [], dongY: true };
   const vo = { react: 'module.exports = globalThis.__TD.R;', 'react/jsx-runtime': 'module.exports = globalThis.__TD.R;',
@@ -53,9 +55,15 @@ async function dung() {
       tamDungApp: async (v) => { T.goiDoi.push(v); if (T.treo) await T.treo; if (T.loiDoi) { const e = new Error('máy chủ hỏng (thử)'); e.code = 'LOI_THU'; throw e; }
         T.mayChu.tam_dung_app = v; T.mayChu.so_app_cho = v ? 5 : 0; return { success: true, tam_dung_app: v }; } };`,
     'thongBaoKho.js': `export const baoXong = (m) => globalThis.__TD.bao.push(['xong', m]); export const baoLoi = (t, l) => globalThis.__TD.bao.push(['loi', t, l]);
-      export const lyDoLoi = (e) => 'lý do: ' + (e && e.message);` };
+      export const lyDoLoi = (e) => 'lý do: ' + (e && e.message); export const datMang = () => {};`,
+    // phụ thuộc của thanh trạm in — không thuộc việc này: vẽ / điều hướng / tiếng kêu tắt hết
+    'lucide-react': 'export const Printer = () => null;', 'react-router-dom': 'export const useNavigate = () => () => {};',
+    'utils/chuaLuu': 'export const hoiTruoc = (n) => n;', '/DonAppNoi': 'export const keuViec = () => {}; export const mayOQuan = () => false;',
+    '/ThongBao': 'export const DaiTren = (p) => p.children;' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
-  const kq = await esbuild.build({ entryPoints: [TEP], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+  const vao = "export { default } from './pages/BanHang/NutTamDungApp.jsx';\nexport { default as ThanhTramIn } from './components/ThanhTramIn.jsx';\n"
+    + "export * as TI from './utils/tramIn.js';";   // MỘT gói: thanh và nút dùng CÙNG bản utils/tramIn (như trong client thật)
+  const kq = await esbuild.build({ stdin: { contents: vao, resolveDir: CLIENT, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
       b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
@@ -63,12 +71,14 @@ async function dung() {
   globalThis.window = { confirm: (m) => { T.hoi.push(m); return T.dongY; } };
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
-  const Comp = mo.exports.default;
+  const Comp = mo.exports.default, Thanh = mo.exports.ThanhTramIn, TI = mo.exports.TI;
   const doi = () => new Promise((r) => setImmediate(r));
-  /** Dựng một lần: khe hook riêng, setInterval GIẢ (nhip), vẽ → effect → chờ → vẽ lại. */
-  const lam = async () => {
-    const khe = [], nhip = [];
-    const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = Comp({}); const goc = globalThis.setInterval;
+  /** Dựng một lần như Layout + Bán hàng: thanh trạm in rồi nút, mỗi cái khe hook riêng; setInterval GIẢ (nhip), vẽ → effect → chờ → vẽ lại.
+   *  { tabMoi: false, coThanh: false } = chỉ dựng lại nút trong tab đang mở (quầy chuyển từ màn khác sang Bán hàng — thanh vẫn chạy ở Layout). */
+  const lam = async ({ tabMoi = true, coThanh = true } = {}) => {
+    if (tabMoi && TI.ganTomTat) TI.ganTomTat(null);   // tóm tắt chung sống theo tab — tab mới bắt đầu từ chưa biết
+    const khe = [], kheThanh = [], nhip = [];
+    const ve = () => { H.fx = []; H.s = kheThanh; H.i = 0; if (coThanh) Thanh({}); H.s = khe; H.i = 0; const c = Comp({}); const goc = globalThis.setInterval;
       globalThis.setInterval = (fn, ms) => { nhip.push({ fn, ms }); return nhip.length; };
       try { for (const fn of H.fx.splice(0)) fn(); } finally { globalThis.setInterval = goc; } return c; };
     ve(); await doi(); await doi();
@@ -83,6 +93,8 @@ const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : typeof x === 'strin
 const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
 const nut = (cay) => duyet(cay, (e) => e.type === 'button');
 const nutChu = (cay, t) => nut(cay).find((e) => chu(e) === t);
+const nutIT = (cay) => nut(cay).find((e) => /^In tiếp\d*$/.test(chu(e)));   // "In tiếp" + chấm số đơn chờ (điện thoại)
+const chamSo = (n) => (n ? duyet(n.props.children, (e) => /\bbh-so-td\b/.test(e.props.className || '')) : []);
 /** Cây giả → HTML (cho [C]): thẻ chuỗi, className → class, bỏ hàm. */
 const html = (x) => {
   if (Array.isArray(x)) return x.map(html).join('');
@@ -112,11 +124,16 @@ async function phanA(D) {
   m = await D.lam();
   let c = m.xem();
   k('A2 trạm bật, đang in → nút "⏸ Tạm dừng in đơn App", chưa có chữ "Đang tạm dừng"', !!nutChu(c, '⏸ Tạm dừng in đơn App') && !chu(c).includes('Đang tạm dừng'), chu(c));
-  const nhipMs = m.nhip.map((n) => n.ms);
-  k('A2b hỏi lại tóm tắt trạm theo nhịp ≤ 15 s (một vòng)', m.nhip.length === 1 && nhipMs[0] > 0 && nhipMs[0] <= 15000, JSON.stringify(nhipMs));
+  const nhipMs = m.nhip.map((n) => n.ms), t0 = T.soTomTat;
+  await m.toi();
+  k('A2b thanh trạm in + nút Bán hàng: đúng MỘT vòng hỏi (nhịp ≤ 15 s), mỗi nhịp gọi GET /in/tom-tat đúng MỘT lần — nút không hỏi riêng (Q1)',
+    m.nhip.length === 1 && nhipMs[0] > 0 && nhipMs[0] <= 15000 && T.soTomTat - t0 === 1, `${JSON.stringify(nhipMs)} · ${T.soTomTat - t0} lần/nhịp`);
   T.mayChu.tram_song = false; await m.toi();   // K5: trạm đã cài mà máy trạm đang tắt — Trạm in vẫn cho tạm dừng (TramIn/index.jsx hiện nút theo bat)
   k('A2c trạm đã cài nhưng máy trạm đang tắt (tram_song: false) → nút VẪN hiện', !!nutChu(m.xem(), '⏸ Tạm dừng in đơn App'), chu(m.xem()));
   T.mayChu.tram_song = true; await m.toi();
+  const m2 = await D.lam({ tabMoi: false, coThanh: false });
+  k('A2d sang màn Bán hàng khi thanh trạm in ĐÃ có tóm tắt → nút hiện NGAY, không chờ nhịp kế, không tự mở vòng hỏi',
+    !!nutChu(m2.xem(), '⏸ Tạm dừng in đơn App') && m2.nhip.length === 0, `${chu(m2.xem())} · ${m2.nhip.length} vòng`);
 
   T.dongY = false;
   await m.bam(/^⏸ Tạm dừng in đơn App$/);
@@ -131,10 +148,15 @@ async function phanA(D) {
   k('A4 đồng ý → gọi inTramApi.tamDungApp(true) đúng một lần', JSON.stringify(T.goiDoi) === '[true]', JSON.stringify(T.goiDoi));
   k('A4b báo xong "Đã tạm dừng in đơn App" (cùng chữ Trạm in)', T.bao.some((b) => b[0] === 'xong' && b[1] === 'Đã tạm dừng in đơn App'), JSON.stringify(T.bao));
   k('A4c đọc lại tóm tắt từ máy chủ → dải "Đang tạm dừng in đơn App · 5 đơn chờ" (số đơn App chờ in, không phải mọi lệnh chờ) + nút "In tiếp"',
-    T.soTomTat > truoc && chu(c).includes('Đang tạm dừng in đơn App · 5 đơn chờ') && !!nutChu(c, 'In tiếp') && !nutChu(c, '⏸ Tạm dừng in đơn App'), chu(c));
+    T.soTomTat > truoc && chu(c).includes('Đang tạm dừng in đơn App · 5 đơn chờ') && !!nutIT(c) && !nutChu(c, '⏸ Tạm dừng in đơn App'), chu(c));
+  const ch = chamSo(nutIT(c));
+  k('A4d nút In tiếp mang chấm số đơn App chờ "5" (bh-so-td — điện thoại thấy số khi chữ ẩn, Q2)', ch.length === 1 && chu(ch[0]) === '5', JSON.stringify(ch.map(chu)));
+  T.mayChu.so_app_cho = 0; await m.toi();
+  k('A4e đang tạm dừng · 0 đơn chờ → KHÔNG có chấm số, nút đọc "In tiếp"', !!nutIT(m.xem()) && chamSo(nutIT(m.xem())).length === 0 && chu(nutIT(m.xem())) === 'In tiếp', chu(m.xem()));
+  T.mayChu.so_app_cho = 5; await m.toi();
 
   T.hoi = []; T.goiDoi = []; T.bao = [];
-  await m.bam(/^In tiếp$/);
+  await m.bam(/^In tiếp\d*$/);
   c = m.xem();
   k('A5 bấm In tiếp → KHÔNG hỏi lại, gọi inTramApi.tamDungApp(false)', T.hoi.length === 0 && JSON.stringify(T.goiDoi) === '[false]', `${JSON.stringify(T.hoi)} · ${JSON.stringify(T.goiDoi)}`);
   k('A5b báo "Đã in tiếp đơn App", về nút "⏸ Tạm dừng in đơn App"', T.bao.some((b) => b[0] === 'xong' && b[1] === 'Đã in tiếp đơn App') && !!nutChu(c, '⏸ Tạm dừng in đơn App') && !chu(c).includes('Đang tạm dừng'), chu(c));
@@ -148,9 +170,9 @@ async function phanA(D) {
   T.loiDoi = false; T.mayChu.tam_dung_app = true; T.mayChu.so_app_cho = 2;
   await m.toi();
   T.bao = []; T.loiDoi = true;
-  await m.bam(/^In tiếp$/);
+  await m.bam(/^In tiếp\d*$/);
   c = m.xem();
-  k('A6c in tiếp hỏng → báo lỗi, dải "Đang tạm dừng in đơn App · 2 đơn chờ" + In tiếp GIỮ nguyên', T.bao.some((b) => b[0] === 'loi' && b[1] === 'Chưa làm được') && chu(c).includes('Đang tạm dừng in đơn App · 2 đơn chờ') && !!nutChu(c, 'In tiếp'), chu(c));
+  k('A6c in tiếp hỏng → báo lỗi, dải "Đang tạm dừng in đơn App · 2 đơn chờ" + In tiếp GIỮ nguyên', T.bao.some((b) => b[0] === 'loi' && b[1] === 'Chưa làm được') && chu(c).includes('Đang tạm dừng in đơn App · 2 đơn chờ') && !!nutIT(c), chu(c));
   T.loiDoi = false; T.loiTomTat = true; T.bao = [];
   await m.toi();
   c = m.xem();
@@ -165,10 +187,10 @@ async function phanA(D) {
   await m.toi();
   k('A7b … và ngược lại (Trạm in tạm dừng → dải "· 4 đơn chờ")', chu(m.xem()).includes('Đang tạm dừng in đơn App · 4 đơn chờ'), chu(m.xem()));
   let mo; T.treo = new Promise((r) => { mo = r; }); T.goiDoi = [];
-  const n1 = nutChu(m.xem(), 'In tiếp');
+  const n1 = nutIT(m.xem());
   const p = n1.props.onClick();
   await new Promise((r) => setImmediate(r));
-  const dangGui = nutChu(m.xem(), 'In tiếp');
+  const dangGui = nutIT(m.xem());
   k('A8 đang gửi → nút In tiếp bị khoá (disabled), không bấm được lần hai', !!dangGui && dangGui.props.disabled === true, JSON.stringify(dangGui?.props.disabled));
   mo(); await p; T.treo = null;
   await new Promise((r) => setImmediate(r));
@@ -217,12 +239,15 @@ async function phanC(D, may) {
           const d = await tr.evaluate(() => {
             const h = document.querySelector('.bh-hang-quan'), r = h.getBoundingClientRect();
             const cua = [...h.querySelectorAll('.bh-nut-td, .bh-tam-dung, .bh-tam-dung button')].map((e) => ({ c: e.className || e.tagName, h: e.getBoundingClientRect().height, p: e.getBoundingClientRect().right }));
-            return { tran: document.documentElement.scrollWidth - window.innerWidth, hTran: h.scrollWidth - h.clientWidth, cao: r.height, phai: r.right, cua, nutBd: [...h.querySelectorAll('.bh-nut-bd')].map((e) => Math.round(e.getBoundingClientRect().width)) };
+            const so = h.querySelector('.bh-so-td'), rs = so && so.getBoundingClientRect();
+            const cham = so ? { hien: getComputedStyle(so).display !== 'none', chu: so.textContent, phai: rs.right, tren: rs.top - r.top, duoi: r.bottom - rs.bottom } : null;
+            return { cham, tran: document.documentElement.scrollWidth - window.innerWidth, hTran: h.scrollWidth - h.clientWidth, cao: r.height, phai: r.right, cua, nutBd: [...h.querySelectorAll('.bh-nut-bd')].map((e) => Math.round(e.getBoundingClientRect().width)) };
           });
           const ten2 = `${rong} px · ${ten}${coVien ? ' · có viên thông báo' : ''}`;
           kC(`C1 ${ten2}: không tràn ngang (trang + hàng), nút của việc này nằm trọn trong màn`, d.cua.length > 0 && d.tran <= 0 && d.hTran <= 0 && d.cua.every((e) => e.p <= rong - 8 + 0.5), JSON.stringify(d));
           kC(`C2 ${ten2}: vẫn MỘT hàng cao 46 px, ba nút biểu tượng giữ 58 px`, Math.round(d.cao) === 46 && d.nutBd.every((w) => w === 58), JSON.stringify(d));
           kC(`C3 ${ten2}: ô bấm ≥ 40 px`, d.cua.length > 0 && d.cua.every((e) => e.h >= 40), JSON.stringify(d.cua));
+          if (ten.includes('tạm dừng')) kC(`C5 ${ten2}: chấm số "12" HIỆN trên nút In tiếp, nằm trọn trong màn và trong hàng 46 px (Q2)`, !!d.cham && d.cham.hien && d.cham.chu === '12' && d.cham.phai <= rong - 8 + 0.5 && d.cham.tren >= -0.5 && d.cham.duoi >= -0.5, JSON.stringify(d.cham));
         }
       }
       await tr.close();
@@ -231,7 +256,8 @@ async function phanC(D, may) {
     for (const [ten, giua, can] of [['đang in', trangThai[0][1], 'Tạm dừng in đơn App'], ['đang tạm dừng', trangThai[1][1], 'Đang tạm dừng in đơn App · 12 đơn chờ']]) {
       await may1280.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0;padding:0 8px">${hang(giua, false)}</body></html>`);
       const t = await may1280.evaluate(() => [...document.querySelectorAll('.bh-nut-td, .bh-tam-dung')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
-      kC(`C4 máy tính 1280 px · ${ten}: hiện đủ chữ "${can}"`, t.includes(can), t);
+      const anCham = await may1280.evaluate(() => [...document.querySelectorAll('.bh-so-td')].every((e) => getComputedStyle(e).display === 'none'));
+      kC(`C4 máy tính 1280 px · ${ten}: hiện đủ chữ "${can}", chấm số ẩn (đã có trong chữ)`, t.includes(can) && anCham, `${t} · chấm ẩn: ${anCham}`);
     }
     await may1280.close();
   } finally { await br.close(); }
