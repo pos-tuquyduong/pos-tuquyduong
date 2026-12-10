@@ -24,7 +24,7 @@
   việc tiền: bổ sung kế hoạch rồi dừng chờ duyệt lại.
 - B1–B5 XONG (mã + bài thử + đột biến) — chi tiết dưới. B6: kế hoạch ở cuối `ke_hoach.md` ("## Phần B6"), dừng chờ duyệt.
 - 10.12 16:10 chủ quán DUYỆT phần B6 (phiếu commit 048d215c, đồng ý cả 3 đề xuất; hạn cổng ĐẠT trước 18:00 11.12). Phiên `tiep` làm B6 — XONG (mục "## B6").
-- /ra-soat vòng 1: KHÔNG ĐẠT (8 lỗi) → vòng sửa 1 (mục "## Soát"). Tiếp: soát vòng 2, soát bảo mật, cổng `chay`.
+- /ra-soat vòng 1: KHÔNG ĐẠT (8 lỗi) → vòng sửa 1. Vòng 2: KHÔNG ĐẠT, 8 lỗi đều NHẸ → vòng sửa 2 (mục "## Soát"). Tiếp: soát vòng 3, soát bảo mật, cổng `chay`.
 
 ## B1–B5 — đã làm
 | Nghiệm thu | Chỗ vá | Ca thử | Đột biến |
@@ -57,6 +57,7 @@
 | Duyệt (chủ quán PIN, quản lý mật khẩu) → huỷ bằng CHÍNH hàm huỷ của quầy, cách = cách đã xin, ghi người xin + duyệt; kiểm lại lúc duyệt → "Hết hiệu lực"; hai lần duyệt = một lần huỷ | `orders.js huyDonTrongGiaoDich` (hàm chung route + duyệt; cổng `cancel_order` trong hàm) · `duLieu.duyetHuy` / `ghiHetHieuLuc` / `DON_DA_DOI` · `duong.js` duyệt rollback rồi ghi hết hiệu lực · `utils/xacNhanDuyet.js` | E1b, E1d, E3, E4 ×6, E4d, E5a, E5b, E5d, E5e, E5c, E6b, E8, E8b, E8c | BV-DUYET-HUY · BV-DUYET-ROLLBACK · BV-GHI-HET-HIEU-LUC · VS-HET-HIEU-LUC-MOI-LOI · BV-KHOA-TRUNG · BV-DUYET-QUYEN-HUY · VS-HET-HIEU-LUC-BO-404 · VS-DON-DOI-BO-DANG-GIAO · VS-DON-DOI-BO-HUY-CHUYEN · VS-DON-DOI-BO-CHON-DO · VS-DON-DOI-BO-DA-HUY · VS-DON-DOI-BO-KHONG-HOAN |
 | Người tự huỷ được (chủ quán PIN; quản lý mật khẩu khi Cài đặt "ql") làm thẳng tại quầy; nhân viên gửi thẳng vào route huỷ → 403 | `giaoHang.cachHuyDon` (`duoc` theo cài đặt, `xac_nhan`) · `kiemHoanNgoaiMay` (đọc cài đặt, `xacNhanNguoiDuyet`) · `HopHuyDon.jsx` ô mật khẩu / PIN | E6a, E6b, E6c, E6d, E10e | VS-DUOC-BO-CAI-DAT · VS-KIEM-GIAO-MAC-DINH · VS-KIEM-HOAN-MAC-DINH · VS-QL-KHONG-MAT-KHAU · VS-XAC-NHAN-PIN-CHO-QL · VS-HOP-MAT-KHAU-PIN |
 | Màn Cần duyệt: thẻ huỷ (mã đơn, khách, số hoàn MÁY CHỦ tính, cách, đồ đã pha, còn n phút) | `duLieu.hop` / `donHuy` (số qua `chiaHoan`) · `HopDuyet.jsx` | E9a, E9f, E9g | BV-HOP-SO-TIEN · BV-HOP-DUYET-THE-HUY · VS-HOP-DUYET-SO-HOAN |
+| Vòng sửa 2: lỗi xin / quyền kèm `cach_huy` (hộp tự sang nhánh) · MỘT vị từ duyệt huỷ (Cài đặt việc + quyền Huỷ đơn) cho thẻ, chuông, kiểm trước mật khẩu và hàm huỷ · huỷ / xoá đơn ở quầy đóng yêu cầu chờ · lý do cắt 240 lúc xin · mã `DON_KHONG_HOP_LE` | `duLieu.xinHuy` / `kiemDuyet` / `coQuyenLoai` / `duocDuyetLoai` / `hop` / `tomTat` / `dongYeuCauHuy` / `LY_DO_TOI_DA` · `orders.js coQuyenHuy` + gọi `dongYeuCauHuy` ở hàm huỷ và route xoá · `giaoHang.kiemHoanNgoaiMay` · `duong.js` | E7e, E10f, E6e, E5e, E4e ×2, E4f, E7f, E7 mã đơn, E10c, E4 refunded / đơn mất | VS-XIN-CHON-DO-KHONG-CACH · BV-HOAN-QUYEN-CACH · BV-MOT-VI-TU-KIEM · BV-MOT-VI-TU-HOP · BV-MOT-VI-TU-TOM-TAT · VS-QUYEN-LOAI-BO-HUY · BV-HUY-DONG-YEU-CAU · BV-XOA-DONG-YEU-CAU · VS-DONG-YEU-CAU-DE-DA-DUYET · BV-GHI-HHL-DIEU-KIEN · VS-LY-DO-CAT-300 · BV-MA-DON-RIENG |
 | Máy quầy thấy kết quả (duyệt / từ chối / hết hiệu lực / hết hạn); tiếng theo loại; chủ quán "để biết" khi quản lý duyệt | `duLieu.tomTat` (ket_qua của chính mình, cho_loai, để biết theo loại) · `ViecNoi.jsx` (`loiKetQua`, dải, dòng để biết) · `CaiDatViec.jsx` ô để biết | E9c, E9d, E9e, E9h, E9i, E9j, E9k, E9l | BV-KET-QUA · VS-KET-QUA-NGUOI-KHAC · VS-KET-QUA-LOI · VS-KEU-LOAI-GIFT · BV-DAI-KET-QUA · BV-DE-BIET-HUY · VS-DE-BIET-BO-CAI-DAT · BV-DAI-BIET-HUY · BV-CAI-DAT-BIET-HUY |
 
 - Bằng chứng đỏ (`bang_chung_do.txt`, bài bản cuối): gốc 53c24762 → thu_HUYLIEN2 4 đạt · 133 hỏng (137 ca in — 4 ca B1/B2/B3/B1b cần huyTheoChuoi), DONGOP1 C9,
@@ -169,6 +170,129 @@ BÀI HỌC:
 "xin: …". Lỗi 8 → thêm ca E4 tim_xe / gắn tài khoản / đơn bị xoá + đột biến từng vế DON_DA_DOI và vế 404; BV-CHOT-DIEU-KIEN SỐNG (xem Chưa kiểm) — không đưa vào bộ;
 BV-HUY-CHUNG-CHEP / BV-KIEM-LAI-LUC-DUYET không dựng (duyệt gọi đúng hàm chung — BV-DUYET-HUY; kiểm lại lúc duyệt = các vế DON_DA_DOI). Nghi ngờ: ghi Phát hiện.
 
+### Vòng 2 (10.12, cả nhánh 6483142b^..a0466c0f) — báo cáo nguyên văn
+KHÔNG ĐẠT (lỗi còn lại đều [NHẸ] — không lỗi tiền / điểm / ví / bảo mật; theo LUAT §6.5 làm được vòng sửa 2 ngay trong phiếu)
+
+Tóm tắt: 8 lỗi vòng 1 đã sửa thật. Mình tự chạy lại trên HEAD a0466c0f và tất cả đều xanh:
+- thu_HUYLIEN2: 141 đạt · 0 hỏng.
+- Đột biến chạy đủ bộ trên HEAD: ĐỐI CHỨNG XANH · TỔNG 85 · BẮT 85 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `--day-du`: PASS 210 · FAIL 0 · CẢNH BÁO 1, có dòng "dist đã commit KHỚP với src hiện tại".
+- `cong.js tinh`: chỉ còn đỏ A19 và A20, đều là bước cuối phiếu.
+
+Đường tiền đứng vững. Còn KHÔNG ĐẠT vì lỗi 3 của vòng 1 chỉ được sửa nửa: lối "Gửi chủ quán duyệt" vẫn không tự chuyển nhánh ở tình huống hay gặp nhất (đơn vừa sang "đang pha"). Ngoài ra có vài lỗi nhẹ về K4 / K3.
+
+LỖI TÌM ĐƯỢC:
+1. [NHẸ] server/viec/duLieu.js:141 — K4 (sửa nửa vời lỗi 3 vòng 1).
+   - Dòng này: `return loi(400, 'CHON_DO_DA_PHA', …)` không kèm `cach_huy`. Hai dòng 136–137 (KHONG_HOAN_NGOAI_MAY, TU_HUY_DUOC) thì đã kèm.
+   - Đường song song là route huỷ: mọi lỗi `chan()` ở giaoHang.js (kiemHuyDonGiao) đều kèm `cach_huy`, kể cả CHON_DO_DA_PHA.
+   - Hậu quả: nhân viên mở hộp lúc thẻ còn "moi", bếp bắt đầu pha (thẻ sang dang_pha), nhân viên bấm "Gửi chủ quán duyệt". Máy chủ trả 400 "Chọn đồ đã pha…" nhưng hộp không đổi `cach`. Hai nút đồ đã pha chỉ hiện khi `cach.chon_do` (HopHuyDon.jsx:145), nên nhân viên kẹt: lời bảo chọn mà không có nút để chọn, phải đóng hộp mở lại.
+   - Nghiệm thu B2 "Đơn vừa đổi bước … hộp tự chuyển sang nhánh đúng, GIỮ chữ đã gõ" chưa đúng ở lối xin.
+   - Không có ca E nào cho moi → dang_pha ở lối xin. E10c chỉ thử xu_ly_su_co.
+   - Cách sửa: thêm `{ cach_huy: k }` vào lỗi đó (dùng dạng `{ loi: [..., { cach_huy: k }] }`), kèm ca máy chủ thật, ca hộp, và đột biến.
+2. [NHẸ] server/giaoHang.js (kiemHoanNgoaiMay, dòng `if (!viecTinh.duocDuyet(...)) return loi(403, 'PERMISSION_DENIED', …)`) — cùng khuôn với lỗi 1.
+   - Lỗi 403 này không kèm `cach_huy`.
+   - Tình huống: quản lý đang mở hộp với nút "Huỷ — đã hoàn ngoài máy" (Cài đặt "ql"), chủ quán đổi Cài đặt sang "chu". Hộp báo "nhân viên bấm 'Gửi chủ quán duyệt'" nhưng không đổi sang nút đó. Hiếm gặp.
+3. [NHẸ] server/viec/duLieu.js:208 (hop `duoc_duyet`), :236 (tomTat `loaiDuyet`) và duong.js:71 (kiemDuyet trước mật khẩu) — K4 "một vị từ cho cả 'có gì để làm' và 'làm'" (BAN-HANG-1).
+   - Cổng mới `cancel_order` nằm trong huyDonTrongGiaoDich (orders.js:1807–1813), nhưng ba chỗ trên vẫn chỉ xét `duocDuyet`.
+   - Hậu quả: quản lý bị tắt quyền Huỷ đơn vẫn nghe chuông (cho_ids), vẫn thấy nút Duyệt, gõ mật khẩu xong mới nhận 403 (E5e). Không mất tiền, nhưng vẫn tốn một lượt mật khẩu.
+4. [NHẸ] server/routes/orders.js:1925–1929 (huyDonTrongGiaoDich) — K4 khuôn A4.
+   - Huỷ đơn đã đóng `pos_refund_requests` đang chờ trong cùng giao dịch, nhưng không đóng `pos_yeu_cau` loại huỷ đang chờ của đơn đó.
+   - Chủ quán huỷ thẳng ở quầy (hoặc xoá đơn) thì yêu cầu vẫn ở hộp Cần duyệt, vẫn kêu chuông, vẫn hiện "Đã hoàn cho khách …" tới lúc có người bấm Duyệt mới thành het_hieu_luc. Không mất tiền nhờ E4 "đơn đã huỷ".
+5. [NHẸ] Sửa lỗi 7 vòng 1 (duLieu.js:155, cắt 240 ký tự) không có ca, không có đột biến — K3 (TACH-GL: phải có đột biến đưa đúng lỗi cũ trở lại).
+   - trang_thai "Chưa kiểm" ghi lý do là máy không kiểm được. Sai: một lý do 300 ký tự là ca tất định — K1.
+   - Ngoài ra lúc xin vẫn lưu 300 ký tự (duLieu.js:143), lúc duyệt cắt 240. Người duyệt đọc lý do dài hơn chữ ghi vào đơn và sổ. Gọn hơn: cắt 240 ngay lúc xin.
+6. [NHẸ] trang_thai "Chưa kiểm" ghi `AND trang_thai = 'cho'` của ghiHetHieuLuc (duLieu.js:165–166, mã MỚI của nhánh) "không có ca tất định" — K1/K3.
+   - Thực ra gọi thẳng `duLieu.ghiHetHieuLuc` trên một dòng đã 'duyet' là ca tất định, và đột biến gỡ điều kiện sẽ bị bắt.
+   - BV-CHOT-DIEU-KIEN (`chot`) là mã cũ VIEC-DUYET-1, không bắt buộc ở việc này.
+7. [NHẸ] cong_cu/thu_HUYLIEN2.js:853 — sửa lỗi 4 bằng cách dò chữ `/Chọn đơn/` trong lời mình viết (E12 CHECKLIST_CODE.md:214).
+   - Bài học vòng 1 đã ghi nguyên tắc: nhánh mới trên cửa vào dùng chung phải có `code` KHÁC. Hai nhánh hiện vẫn cùng YEU_CAU_KHONG_HOP_LE (duong.js:56 và :63).
+   - Gọn và đúng hơn: đổi code nhánh huỷ, ví dụ `DON_KHONG_HOP_LE`, rồi so code.
+8. [NHẸ] cong_cu/thu_HUYLIEN2.js:557 (E10c) — tên ca nói "lời máy chủ trong hộp", nhưng regex `/Tài xế đã lấy hàng/` khớp luôn câu cố định của nhánh xu_ly_su_co (HopHuyDon.jsx:173). Ca vẫn xanh nếu lời lỗi không hiện — K3 (tên ca một đằng, máy kiểm một nẻo).
+
+NGHI NGỜ (cần chủ quán biết, không phải lỗi mã):
+- K5 / đúng mục tiêu B6: quyền `cancel_order` của nhân viên mặc định = 0 (server/database.js:1092; bước 025).
+  - Vì vậy mặc định NHÂN VIÊN không thấy nút Huỷ (HopHuyDon.jsx:21 hienNutHuy) và không gửi được yêu cầu (duong.js:51–54).
+  - Kịch bản phiếu B6 "chủ quán vắng, nhân viên xin duyệt" chỉ chạy khi bật quyền đó, mà bật thì nhân viên cũng tự huỷ được đơn quầy thường (trả tiền mặt từ két).
+  - Máy đã ghi ở Phát hiện. Nên đưa vào báo cáo cho chủ quán thật rõ, trước bước B5 thử tay.
+- Đối soát (LUAT §5, mục 8): yêu cầu bị từ chối / hết hạn / hết hiệu lực sau khi nhân viên ĐÃ trả tiền mặt cho khách thì két hụt mà không có dòng sổ nào. Sổ hoàn ghi theo giờ DUYỆT, có thể khác ngày tiền rời két. Chưa có quy tắc đối soát cho nhánh này; máy đã ghi Phát hiện, đề xuất phiếu sau.
+- duLieu.js:144–148 (xinHuy ON CONFLICT): người thứ hai gửi cùng đơn với `hoan_ngoai_may` KHÁC vẫn nhận 200 "Đã gửi chủ quán duyệt", nhưng cách hoàn được giữ là của người gửi trước. Trả `moi: false` mà màn không đọc. Chỉ xảy ra khi hai người cùng hoàn cho một khách nên rất hiếm. Nếu cách khác nhau thì nên trả 409.
+- Đơn giản: orders.js:1807–1813 chép lại thân `checkPermission` (auth.js:101–131) thay vì một hàm "có quyền" dùng chung. Cùng kiểu chép tay đã có cho `refund_package` ngay dưới, chấp nhận được.
+- Đơn giản: danh sách loại có "để biết" viết cứng ở hai nơi, `['in_gift', HUY]` (duLieu.js:242) và `['in_gift','huy_hoan_ngoai_may']` (CaiDatViec.jsx:89). Gọn hơn: một cờ trong `LOAI` (tinh.js).
+- Bố trí: vòng require lười routes/orders ↔ viec/duLieu ↔ utils/giaoHang, và thụt lề giữ để khớp neo M11. Đã ở Phát hiện.
+
+TRẢ LỜI 8 MỤC:
+1. K3:
+   - Bằng chứng đỏ hai gốc có ghi (bang_chung_do.txt:141 "4 đạt · 133 hỏng" trên 53c24762; :216 "84 đạt · 57 hỏng" trên 300d6b61). Ca B6 duy nhất xanh trên gốc trước B6 là E6b: nó khoá cổng B2 đã có, như dự tính.
+   - Ca B6 chạy máy chủ thật, nên marker suông không làm xanh được.
+   - Bản giả lập lối xin (E10c) nay khớp thân lỗi máy chủ thật nhờ E7d (máy chủ thật trả cach_huy) và B7b (buildApiError thật chép cach_huy).
+   - Lỗ còn lại: lỗi 5, 6, 7, 8 ở trên.
+   - 13 đột biến mới của vòng 1 đều BẮT, chạy riêng và cả trong bộ 85.
+2. K4:
+   - Hàm huỷ có 2 nơi gọi, orders.js:1956 (route) và duLieu.js:154 (duyệt). Cả hai nay đều qua cổng `cancel_order` ở orders.js:1807, đã xử lý.
+   - Lỗi xin có 5 mã: KHONG_HOAN_NGOAI_MAY và TU_HUY_DUOC đã kèm cach_huy. CHON_DO_DA_PHA thì chưa (lỗi 1). LY_DO_BAT_BUOC và HOAN_NGOAI_MAY_SAI không do đơn đổi, không cần.
+   - kiemHoanNgoaiMay có 3 lối trả lỗi: KHONG_HOAN_NGOAI_MAY có cach_huy; PERMISSION_DENIED chưa có (lỗi 2); HOAN_NGOAI_MAY_SAI không cần.
+   - Vị từ duyệt có 4 chỗ (hop, tomTat, kiemDuyet, hàm huỷ): 3 chỗ chưa xét cancel_order (lỗi 3).
+   - Đóng yêu cầu chờ khi huỷ đơn: refund_requests có, pos_yeu_cau không (lỗi 4).
+   - deBiet theo loại: đã sửa ở cả 3 lớp (duLieu.js:242, ViecNoi.jsx:92, CaiDatViec.jsx:89).
+3. K5 — luồng hợp lệ đi qua các điều kiện mới:
+   - Cổng `cancel_order` trong hàm huỷ:
+     - route: chủ quán bỏ qua; quản lý / nhân viên có quyền — cùng phép middleware đã chạy trước (auth.js:112), không chặn thêm ai;
+     - duyệt: chủ quán bỏ qua (E1b); quản lý "ql" có quyền huỷ (mặc định database.js:1106 = 1) qua được (E5b).
+   - POST /yeu-cau theo `loai`: thân gift không có `loai` hoặc khác loại huỷ thì next() sang đường gift y nguyên (duong.js:53, E7a); loại huỷ thì QUYEN_HUY.
+   - Các luồng khác: huỷ thường / đơn có tài khoản (C7, C7b); chủ quán PIN (C1, C2); quản lý mật khẩu (E6d); đơn ngày trước để chủ quán duyệt (E5d).
+   - Không thấy chặn oan trong mã. Điểm K5 về mục tiêu là quyền nhân viên mặc định (NGHI NGỜ).
+4. K1: lỗi 5, 6 ở trên. Câu "85/85 BẮT" trong trang_thai là ghép từ hai lần chạy, nhưng mình chạy lại trọn trên HEAD được 85/85, nên số đúng. Chú thích HopHuyDon.jsx:6 và duLieu.js:135 hứa "hộp tự sang nhánh", chưa đúng với CHON_DO_DA_PHA ở lối xin (lỗi 1).
+5. Đường tiền — không thấy trường tiền nào lấy từ màn:
+   - Số hoàn tính bằng `chiaHoan`/`soTienHoan` lúc duyệt (orders.js:1762–1770, :1883).
+   - Thân yêu cầu dựng lại từ DB (`thanHuy(y)`, duLieu.js:22); thân của người duyệt chỉ dùng pin / mat_khau.
+   - Duyệt nằm trong MỘT giao dịch (duong.js:77): chot có điều kiện + kiểm changes (duLieu.js:99–101), rồi UPDATE đơn `AND status='completed'` + changes (orders.js:1858–1868), sổ hoàn UNIQUE order_id, kho, ví, điểm. Hỏng thì rollback rồi mới ghi het_hieu_luc có điều kiện.
+6. P1: commit cuối đổi client/src (bcc9e176) cũng là commit cuối đổi client/dist. `--day-du` có "dist đã commit KHỚP với src hiện tại".
+7. Nghiệm thu — bảng dưới.
+8. Đơn giản: xem NGHI NGỜ (chép checkPermission, danh sách "để biết" hai nơi, vòng require) và lỗi 5 (cắt lý do ở hai mốc). Tính năng tiền B6 chưa có quy tắc đối soát cho yêu cầu không được duyệt sau khi tiền đã ra két.
+
+NGHIỆM THU: 17/20 mục có bằng chứng · mục thiếu: B2 "đơn vừa đổi bước → hộp tự chuyển nhánh" ở lối "Gửi chủ quán duyệt" khi thẻ sang dang_pha (lỗi 1) · chưa tới (không tính lỗi mã): B4 "/ra-soat, /soat-bao-mat, cong.js chay" và B5 thử tay
+- B1 cachHuyDon một hàm, kiemHuyDonGiao gọi nó, cach_huy ở danh sách / chi tiết: A0–A1z, A12–A16c, đột biến BV-KIEM-CHEP-DIEU-KIEN (A14) — có.
+- B2 huy: C7, C7b — có.
+- B2 huy_chuyen_truoc (chuỗi, bước 2 lỗi không gọi lại bước 1): B1–B3, VS-CHUOI-GOI-LAI, VS-CHUOI-QUEN-BUOC-1 — có.
+- B2 chon_do_da_pha: B4, B6b — có.
+- B2 xu_ly_su_co (không nút Huỷ, Xử lý sự cố mang lý do): B5, B11–B11c — có.
+- B2 hoan_ngoai_may (chủ quán PIN, máy chủ tính số, một giao dịch, bấm hai lần ra một khoản): C1–C7c, C9, C10 — có.
+- B2 đơn đổi bước → hộp chuyển nhánh: lối huỷ B7 / B7b / A13 / E7d / E10c có; lối xin khi sang dang_pha THIẾU.
+- B3 chữ "Xử lý sự cố": D1, A15, BV-CHU-BAO-SU-CO — có.
+- B4 bài thử đỏ trên gốc: bang_chung_do.txt hai gốc — có.
+- B4 đột biến VS- / BV- từng vế: 85/85 BẮT trên HEAD — có.
+- B4 npm test + build dist + `--day-du`: PASS 210 · FAIL 0, dist khớp — có.
+- B4 /ra-soat · /soat-bao-mat · cong.js chay: chưa tới.
+- B5 thử tay: chưa tới.
+- B6 loại mới trong LOAI (mặc định chu · de_biet 1 · 30 phút · không im ngoài giờ), đổi được ở Cài đặt: E5a, E9b, E9k, VS-MAC-DINH-QL — có. Đường PUT /cai-dat cho loại mới chỉ dựa vào kiemCaiDat chung, bài thử đặt cài đặt bằng câu SQL trực tiếp.
+- B6 hộp gửi duyệt + một yêu cầu mỗi đơn + "Đã gửi, chờ duyệt (còn n phút)": E1, E1c, E2, E10–E10d — có.
+- B6 duyệt = cùng hàm huỷ, ghi người xin + duyệt, kiểm lại lúc duyệt → hết hiệu lực, từ chối thì đơn giữ: E1b, E3, E4 ×6, E4d, E8 — có.
+- B6 người xin thấy kết quả: E9c, E9d, E9e, E9i — có.
+- B6 người tự huỷ được làm thẳng (chủ quán PIN, quản lý "ql" mật khẩu): E6a, E6c, E6d, E10e — có.
+- B6 sáu ca bắt buộc: E1b, E2, E3, E4, E5a, E6b — có.
+- B6 đột biến từng vế: có (BV-CHOT-DIEU-KIEN là mã cũ, máy ghi Chưa kiểm).
+
+CHƯA SOÁT ĐƯỢC:
+- Đua thật trên Turso (bài chạy kho SQLite / libsql cục bộ, tuần tự hoá).
+- Hộp và thẻ Cần duyệt với sự kiện DOM thật trên điện thoại (bài dựng bằng bộ hook tối giản).
+- Số bước 075 / 076 có trùng main lúc gộp không (không xem được origin/main).
+- `node tu_chay/cong.js chay` và soát bảo mật (A20): bước sau vòng này.
+- Mình không chạy `npm test` toàn bộ riêng, chỉ `--day-du` (đã gồm bộ kiểm: PASS 210).
+
+BÀI HỌC:
+- NGUYÊN TẮC (K4, KHUON_LOI): sửa kiểu "lỗi phải kèm trạng thái mới để màn tự chuyển" thì liệt kê MỌI mã lỗi "đơn đã đổi" của đường đó, đối chiếu với đường song song (kiemHuyDonGiao `chan()` kèm cả 4 mã; xinHuy mới kèm 2), mỗi mã một ca máy chủ thật.
+- KHOÁ (bài thử): danh sách mã "đơn đã đổi" là MỘT hằng dùng chung — hiện là DON_DA_DOI (duLieu.js:21). Bài thử lặp qua hằng đó và đòi mỗi mã, ở cả route huỷ lẫn lối xin, đều kèm cach_huy.
+- NGUYÊN TẮC (K4, BAN-HANG-1 mở rộng): thêm cổng quyền vào hàm làm ("làm") thì thêm cùng vị từ vào mọi chỗ "có gì để làm" (nút, chuông, kiểm trước PIN).
+- NGUYÊN TẮC (K1): chỉ ghi "Chưa kiểm — không dựng được ca tất định" sau khi đã thử gọi thẳng hàm dưới đáy. Câu ghi có điều kiện gần như luôn thử được bằng cách gọi trên một dòng đã đổi trạng thái.
+- NGUYÊN TẮC (K3/E12): sửa ca "xanh trên gốc" bằng `code` khác, đừng bằng dò chữ trong lời mình viết.
+
+**Vòng sửa 2 (máy, LUAT §6.5 — lỗi đều nhẹ):** lỗi 1 → lỗi xin CHON_DO_DA_PHA kèm `cach_huy` (E7e máy chủ thật, E10f hộp). Lỗi 2 → 403 của `kiemHoanNgoaiMay` kèm
+`cach_huy` (đọc đơn trước, E6e). Lỗi 3 → `duocDuyetLoai` = Cài đặt việc + `coQuyenLoai` (loại huỷ: `orders.coQuyenHuy`, CÙNG hàm cổng trong `huyDonTrongGiaoDich`)
+dùng ở `hop`, `tomTat`, `kiemDuyet` (403 trước mật khẩu — E5e gửi mật khẩu sai vẫn 403 PERMISSION_DENIED). Lỗi 4 → `dongYeuCauHuy` trong hàm huỷ và route xoá đơn
+(E4e ×2); hai vế DON_DA_DOI / 404 giữ đột biến nhờ hai ca E4 mới (đơn refunded, đơn mất khỏi CSDL). Lỗi 5 → `LY_DO_TOI_DA = 240` cắt lúc xin, bỏ cắt lúc duyệt (E7f).
+Lỗi 6 → E4f gọi thẳng `ghiHetHieuLuc` trên dòng đã duyệt. Lỗi 7 → mã `DON_KHONG_HOP_LE` (cùng mã "đơn không hợp lệ" có sẵn ở orders.js / kh), ca so mã.
+Lỗi 8 → E10c dùng lời máy chủ riêng. Nghi ngờ → Phát hiện (quyền nhân viên mặc định, đối soát, ON CONFLICT khác cách, danh sách "để biết" hai nơi).
+
 ## Câu hỏi
 - 4 câu của kế hoạch B1–B5: chủ quán đã trả lời (OK cả 4).
 - 3 câu B6: chủ quán đã trả lời 10.12 16:10 (đồng ý cả 3 đề xuất). Không còn câu hỏi mở.
@@ -178,10 +302,9 @@ BV-HUY-CHUNG-CHEP / BV-KIEM-LAI-LUC-DUYET không dựng (duyệt gọi đúng h�
   trước giao dịch và giao dịch (đua) — chưa dựng được ca tất định, không có đột biến. Vế cùng loại của `kiemHuyDonGiao` (đơn đổi nhánh) có ca A16–A16c.
 - Ô PIN nằm trong khung hộp (bấm ô PIN không đóng hộp): bài dựng hộp bằng bộ hook tối giản, không có sự kiện DOM lan ra lớp nền — cần thử tay.
 - Giao diện trên điện thoại thật (3 thao tác cho chủ quán thử, mục báo cáo).
-- B6 đua thật: điều kiện `trang_thai = 'cho'` trong câu chốt yêu cầu (duyệt hai máy cùng lúc) — libsql cục bộ tuần tự hoá, E3 chỉ chứng hành vi (một 200), đột biến
-  gỡ điều kiện SỐNG; điều kiện `AND trang_thai = 'cho'` của `ghiHetHieuLuc` cũng không có ca tất định. Chưa thử trên Turso thật.
+- B6 đua thật: điều kiện `trang_thai = 'cho'` trong câu chốt yêu cầu (`chot`, mã cũ VIEC-DUYET-1; duyệt hai máy cùng lúc) — libsql cục bộ tuần tự hoá, E3 chỉ
+  chứng hành vi (một 200), đột biến gỡ điều kiện SỐNG. Chưa thử trên Turso thật. (Điều kiện của `ghiHetHieuLuc` nay có ca E4f + BV-GHI-HHL-DIEU-KIEN — vòng 2.)
 - B6 ô mật khẩu / PIN của hộp Huỷ đơn và thẻ Cần duyệt với sự kiện DOM thật (bài dựng bằng bộ hook tối giản).
-- Cắt lý do 240 ký tự trước khi nối "xin: <người>" — không có ca (lý do > 240 ký tự).
 
 ## Phát hiện
 - **Chủ quán nên biết:** quyền "Huỷ đơn" (`cancel_order`) của NHÂN VIÊN mặc định TẮT (`server/database.js:1092`; bước 025 đặt 0). Vì vậy mặc định nhân viên
@@ -194,5 +317,8 @@ BV-HUY-CHUNG-CHEP / BV-KIEM-LAI-LUC-DUYET không dựng (duyệt gọi đúng h�
   vòng route ↔ utils ↔ viec. Đề xuất sau khai trương: dời ba hàm huỷ vào `server/utils/huyDon.js`.
 - `server/routes/orders.js` thân `huyDonTrongGiaoDich` giữ thụt lề lệch chỉ để neo M11 của `cong_cu/thu_gia_lap.js` còn khớp — đề xuất phiếu sau đưa
   `thu_gia_lap.js` vào Phạm vi để neo lại rồi sửa thụt lề.
+- Hai người cùng gửi xin huỷ MỘT đơn với cách hoàn KHÁC nhau: người sau vẫn nhận "Đã gửi" (`moi: false`, màn không đọc) mà cách giữ là của người trước
+  (`xinHuy` ON CONFLICT). Rất hiếm (hai người cùng hoàn cho một khách); đề xuất phiếu sau: cách khác → 409.
+- Danh sách loại có ô "để biết" viết ở hai nơi (`duLieu.tomTat` và `CaiDatViec.jsx`) — gọn hơn: một cờ trong `LOAI` (tinh.js). Sau khai trương.
 - Quản lý (Cài đặt "ql") tự huỷ tại quầy không tạo dòng `pos_yeu_cau` nên KHÔNG có "để biết" cho chủ quán — vẫn thấy ở sổ hoàn / Đối soát (người huỷ, cách).
 - `server/routes/backup.js:147` nhãn bảng "Hoàn tiền mặt khách lẻ" và chú thích `server/nang_cap/025_huy_don.js:3` sẽ nói thiếu khi sổ có khoản chuyển khoản — ngoài Phạm vi, không sửa.
