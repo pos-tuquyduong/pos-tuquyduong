@@ -53,3 +53,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa `server/routes/kh/**` (cửa App) ngoài việc gọi hàm nhật ký nếu có cửa cài đặt ở đó.
+
+## Chủ quán trả lời kế hoạch (10.12.2026 16:10, trang duyệt 09.12 qua chat POS bàn 50) — ĐỒNG Ý TẤT CẢ ĐỀ XUẤT
+- **Câu 1 — Ghi nhật ký những chỗ nào?:** ĐỒNG Ý đề xuất: Mọi chỗ cài đặt trong bảng kê (khoảng 470 dòng code).
+- **Câu 2 — Chỗ nào có nút "Khôi phục"?:** ĐỒNG Ý đề xuất: 8 chỗ: giá món (2 nơi sửa), Giờ vàng, hạng thẻ, gói nạp tiền, mệnh giá gift card, mẫu voucher, phân quyền.
+- **Câu 3 — Khôi phục Giờ vàng:** ĐỒNG Ý đề xuất: Khôi phục từng mục, đúng mục trong dòng nhật ký.
+- Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
