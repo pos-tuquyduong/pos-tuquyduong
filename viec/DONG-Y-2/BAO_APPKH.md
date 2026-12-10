@@ -15,8 +15,10 @@ Gửi chat App KH (qua chủ quán). POS 10.12.2026, nhánh `viec/DONG-Y-2` (ch�
    - Mã sai vẫn `MA_SAI`. Khách CŨ đăng nhập (mã hay mật khẩu) KHÔNG bao giờ nhận `CHUA_DONG_Y`.
 2. `POST /don` — khách đã đăng nhập mà bản lớn nhất đã đồng ý (`/toi` → `khach.dong_y_phien_ban`) < N hoặc `null`.
    - Trả 403 `CHUA_DONG_Y` trước mọi kiểm khác, không ghi gì (không đơn, không giữ ví).
-   - App: mở màn đồng ý bản App đang hiện → `POST /toi/dong-y { phien_ban }` → gửi lại đơn. Gửi lại CÙNG `khoa_gui` vẫn đúng như cũ (đơn đã tạo
-     trước đó thì nhận lại đúng đơn đó, không đơn thứ hai).
+   - App: mở màn đồng ý bản App đang hiện → `POST /toi/dong-y { phien_ban }` → gửi lại đơn với CÙNG `khoa_gui`.
+   - LƯU Ý: `CHUA_DONG_Y` trả TRƯỚC khi POS xét `khoa_gui`. Nếu đây là lần GỬI LẠI của một đơn đã tạo (vd mạng chập chờn đúng lúc chủ quán bật
+     công tắc), đơn đó CÓ THỂ đã có và ví đã trừ — App ĐỪNG báo "đơn chưa tạo". Hợp đồng v45 đã thêm 403 `CHUA_DONG_Y` vào ngoại lệ của
+     "Luật 4xx". Đồng ý xong gửi lại CÙNG khoá → nhận đúng đơn cũ (không đơn thứ hai, không trừ ví hai lần); khách bỏ ngang thì mời xem Lịch sử đơn.
    - Gợi ý: khi mở App, nếu `dong_y_phien_ban` < bản App đang hiện thì hỏi luôn — khách không bị bất ngờ lúc bấm Đặt đơn.
 
 ## Không đổi

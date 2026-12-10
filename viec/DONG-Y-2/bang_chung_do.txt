@@ -34,5 +34,12 @@ TỔNG: 148 đạt · 1 hỏng
   thu_NHUCAU1.js    TỔNG: 152 đạt · 0 hỏng
 
 SỐ CA cong_cu/thu_DONGY2.js: 26
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 188
 SỐ CA cong_cu/thu_NHUCAU1.js: 152
+
+== Soát vòng 1 (10.12.2026): thêm ca "Luật 4xx kể 403 CHUA_DONG_Y" vào cong_cu/thu_HOPDONG_KH.js (bản 3d14aa66, A16) — chạy lại:
+   trên kho GỐC (cay_goc 9490226 + bài bản 3d14aa66) → 186 đạt · 2 hỏng
+  ✗ v45: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v45" (dong_y_bat_buoc, 403, hai cửa, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v45  — ma_loi CHUA_DONG_Y, dòng bảng xac-minh / POST /don, Ghi chú v45, Đã hẹn còn CHUA_DONG_Y, nhật ký / PHIEN_BAN v45
+  ✗ v45: Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ (có thể đã có đơn); Ghi chú v45 trỏ Luật 4xx; v39 dong_y_chinh_sach hết "TUỲ CHỌN" trần  — Luật 4xx thiếu 403 CHUA_DONG_Y, Ghi chú v45 không trỏ Luật 4xx, v39 dong_y_chinh_sach còn "TUỲ CHỌN" trần
+  186 đạt · 2 hỏng
+   trên HEAD TRƯỚC khi sửa chữ hợp đồng (3d14aa66) → 187 đạt · 1 hỏng (đúng ca mới, cả ba vế); sau khi sửa → 188 đạt · 0 hỏng.

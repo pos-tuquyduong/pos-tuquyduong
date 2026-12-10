@@ -72,3 +72,81 @@ VS-NULL-LA-DU, VS-SO-CUNG, VS-MAC-DINH-BAT, VS-NHAN-SO-AM, VS-MA-400, BV-QUYEN-C
   (`batBuoc >= 0` là đột biến TƯƠNG ĐƯƠNG: `null >= 0` đúng trong JS nên công tắc 0 vẫn không chặn ai). Sửa bản đột biến (không sửa bài, không sửa mã):
   VS-SO-CUNG → `const batBuoc = 2; void chuanBatBuoc(`; VS-TAT-VAN-CHAN → `batBuoc >= 0 && !(so >= Math.max(batBuoc, 1))` (0 hiểu nhầm thành "tối thiểu bản 1").
   Chạy lại 2 tên: 2/2 BẮT (D9), đối chứng xanh 26 · 0. Tổng 19/19.
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, 10.12.2026) — báo cáo NGUYÊN VĂN
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. HOP_DONG_API_KH.md:580 ("Luật 4xx") — câu này hứa "trả lời 4xx của POST /don = chưa tạo đơn, chưa giữ / trừ ví", ngoại lệ chỉ
+   có 401, 409 KHO_BAN, 409 KHOA_GUI_DA_DUNG. Nhưng bản vá đặt cổng ở server/routes/kh/index.js:467 TRƯỚC donApp.datDon (chỗ tìm đơn
+   cũ theo khoa_gui). Nên gửi lại đúng khoa_gui của một đơn ĐÃ tạo + ĐÃ trừ ví vẫn nhận 403 CHUA_DONG_Y (chính ca C8 của
+   cong_cu/thu_DONGY2.js; kế hoạch P3 cũng ghi là "hệ quả biết trước"). 403 không nằm trong danh sách ngoại lệ → App làm đúng hợp
+   đồng sẽ báo khách "đơn chưa tạo" trong khi đơn có thật và ví đã trừ (nếu khách bỏ ngang không đồng ý). Hiếm (chỉ khi chủ quán bật
+   công tắc giữa lần gửi đầu và lần gửi lại). Sửa gọn nhất: thêm 403 CHUA_DONG_Y vào ngoại lệ ở :580 ("có thể đã có đơn — đồng ý xong
+   gửi lại cùng khoá") + nói trong BAO_APPKH.md. (Cách khác — chỉ chặn khi khoa_gui chưa có đơn — phải sửa donApp.js, ngoài Phạm vi.)
+   — K4 (sửa tài liệu không rà câu cùng nghĩa) + K1 (đường tiền).
+2. HOP_DONG_API_KH.md:83–84 (Ghi chú v45) và viec/DONG-Y-2/BAO_APPKH.md mục 2 gạch "Gửi lại CÙNG khoa_gui vẫn đúng như cũ" — đọc như thể
+   gửi lại cùng khoa_gui LUÔN nhận lại đơn cũ; thật ra chỉ sau khi đã đồng ý, trước đó là 403 (C8). Viết lại cho rõ cùng lỗi 1. — K1 nhẹ.
+3. HOP_DONG_API_KH.md:143 và server/utils/maKhach.js:175 vẫn ghi dong_y_chinh_sach "TUỲ CHỌN" không kèm "khi bắt buộc tắt"; kế hoạch P1
+   hứa sửa chú thích maKhach.js:175–177 ('TUỲ CHỌN') và P5 hứa grep "TUỲ CHỌN" trong hợp đồng — máy chỉ thêm đoạn DONG-Y-2 bên dưới, không
+   sửa câu cũ. — K4 nhẹ.
+NGHI NGỜ:
+- server/utils/dongY.js:24 vế `batBuoc > 0 &&` không bị bài thử nào khoá riêng: bỏ nó hành vi y nguyên (JS: null >= 0 là true; số đã
+  đồng ý luôn ≥ 1) → đột biến `>= 0` sống (trang_thai đã ghi thật). Máy đổi VS-TAT-VAN-CHAN thành `Math.max(batBuoc, 1)` — thử một lỗi
+  khác tên gọi. Không phải lỗi hành vi; nên ghi rõ "vế này chỉ để đọc, không có ca giữ".
+- server/routes/kh/index.js:467 — mỗi lần đặt đơn App thêm 2 lượt hỏi Turso (Cài đặt + sổ đồng ý) kể cả khi công tắc 0 (trạng thái thật
+  trên quầy tới khi chủ quán bật), vì docDongY chạy làm đối số trước khi canDongY đọc công tắc. Gọn hơn: canDongY nhận id khách, đọc công
+  tắc trước, 0 thì trả luôn.
+- Các luồng chủ quán duyệt "vẫn được" (POST /nhan-diem, /nhan-ma-bill, /qua/:id/doi, /gift-card/nhap, PUT /toi) không có ca "phải KHÔNG
+  bị chặn" — hiện chỉ /don có cổng nên an toàn, nhưng lỡ gắn thêm thì không bài nào bắt.
+- Màn Cài đặt › App khách hàng vẫn hiện ô số cho quản lý; Lưu → 403 CHI_CHU_QUAN (cùng khuôn so_ngay_mon_moi / hoa_don_hien) — trải
+  nghiệm hơi khó hiểu.
+Trả lời từng mục: 1. K3 có giá trị (gốc 14·12, đỏ vì hành vi sai — HTTP 200, có đơn, ví 200000→175000, mã bị tiêu; 14 ca xanh trên gốc là
+K5 / đối chứng; HEAD 26·0; NHUCAU1 152·0; HOPDONG_KH 187·0; kiểm VẮNG hành vi nguy hiểm — marker suông không làm xanh; tự chạy 4 đột biến
+VS-TAT-VAN-CHAN, BV-CHAN-DAT-DON, VS-CHAN-KHACH-CU, VS-SO-CUNG → 4/4 BẮT, đối chứng 26·0). 2. K4: tạo khách từ App chỉ maKhach.js:219
+(taoKhach khác ở customers.js, customers-v2.js, registrations.js — route nhân viên có authenticate); tạo đơn App chỉ donApp.js:386 ←
+datDon ← index.js:468; canDongY 2 chỗ gọi (maKhach.js:204, index.js:467); ghi pos_settings chỉ PUT /settings (settings.js:144), cổng
+:192–197; mọi PUT /settings ở client/src gửi đúng khoá của màn → quản lý lưu khoá khác không vướng. Chưa xử lý: lỗi 1 và 3. 3. K5 không
+chặn oan: D3, D4 (đồng ý ≥ N), D5 (gửi lại cùng mã), D6 (MA_SAI), D7 (CAN_TEN), C1 (khách cũ đăng nhập mã / mật khẩu, /toi, /diem, /don,
+/vi, báo giá), C9 (xoá TK), C4, C4b, D9, C5, C7, S3 (0 / 9999), S2 đối chứng; khách đã xoá TK đăng ký lại đi đường khách mới
+(xoaTaiKhoan.js:150). 4. K1: lỗi 1–3; còn lại khớp code (maKhach.js:204 trước :207; :197; loi.js:24). 5. Đường tiền: không trường tiền
+mới; cổng index.js:467 trước datDon; C2 0 đơn, ví không đổi; hở duy nhất là lỗi 1. 6. P1: dist build cùng 14a3871e, index.html trỏ
+index-BvOpOqed.js, bundle có "dong_y_bat_buoc", "luu-dong-y", "tải số bản bắt buộc đồng ý"; so băm --day-du chưa tự xác nhận. 8. Đơn
+giản: ~40 dòng mã thật, đúng chỗ, dùng lại khuôn so_ngay_mon_moi; gọn hơn được ở 2 lượt Turso thừa. Không phải tính năng tiền → không
+cần đối soát.
+NGHIỆM THU: 9/9 mục có bằng chứng · mục thiếu: không có
+  1. số do chủ quán đặt, mặc định 0, không số cứng → S1–S3, U1–U4, D9; VS-SO-CUNG, VS-MAC-DINH-BAT. 2. khách mới thiếu / bản nhỏ → D1, D2.
+  3. khách cũ không bị chặn đăng nhập / xem → C1, C9. 4. chặn POST /don → đồng ý → làm tiếp → C2, C3, C4, C8. 5. hợp đồng số kế tiếp,
+  CHUA_DONG_Y lên bảng mã lỗi → ca v45 thu_HOPDONG_KH. 6. thư App KH → BAO_APPKH.md (câu khoa_gui cần sửa — lỗi 2). 7. bài đỏ trên gốc →
+  tự chạy 14·12. 8. đột biến → trang_thai 19/19; tự chạy 4/4. 9. ca K5 → C4, C4b, D3, D4, C5, C7, D9.
+  Ghi chú: LUAT §6 còn cong.js chay và báo cáo 7 mục — việc bước sau.
+CHƯA SOÁT ĐƯỢC: --day-du bị dừng ở giới hạn 10 phút (~bài 25/122, hook chạy song song) → không tự xác nhận "ĐẾM PASS 210" và so băm
+dist; 15/19 đột biến chưa tự chạy (tin trang_thai); không thử App KH thật / iPhone với 403; cong.js chưa chạy.
+BÀI HỌC:
+- KHOÁ: thu_HOPDONG_KH nên có phép: mọi mã 4xx POST /don có thể trả cho một khoa_gui ĐÃ có đơn phải nằm trong ngoại lệ "Luật 4xx" (C8
+  chứng minh hành vi, hợp đồng không bị kiểm theo).
+- NGUYÊN TẮC (K4): thêm cổng đứng TRƯỚC đoạn "trả lại đơn cũ theo khoá chống trùng" = đổi lời hứa idempotent → grep hợp đồng mọi câu
+  "4xx = chưa tạo" / "gửi lại cùng khoá" và sửa cùng PR.
+- NGUYÊN TẮC (K3): đột biến "nới phép" sống vì tương đương → ghi rõ vế đó không ca nào giữ; đừng đổi đột biến sang lỗi khác giữ tên cũ.
+- NGUYÊN TẮC (tối ưu): cổng đọc Cài đặt trên đường nóng nên đọc công tắc TRƯỚC, tắt thì không hỏi thêm CSDL.
+```
+
+### Vòng sửa 1 (10.12.2026)
+- Bài thử TRƯỚC (3d14aa66): thêm ca vào `cong_cu/thu_HOPDONG_KH.js` — "Luật 4xx" có `403 \`CHUA_DONG_Y\`` trong vế TRỪ; "Ghi chú v45" trỏ Luật 4xx;
+  dòng v39 `dong_y_chinh_sach` hết "(TUỲ CHỌN," trần. HEAD trước sửa chữ: 187·1 (đỏ cả ba vế); gốc: 186·2; sau sửa: 188·0 (bang_chung_do.txt, SỐ CA 188).
+- Lỗi 1: `HOP_DONG_API_KH.md` Luật 4xx "TRỪ bốn trường hợp" + 403 `CHUA_DONG_Y` (trả trước khi xét khoá, có thể đã có đơn, đồng ý xong gửi lại cùng khoá).
+  K4: grep "4xx|chưa tạo đơn|xử lý như lần đầu" → thêm dòng Nạp ("Mọi 4xx = chưa tạo gì") sửa thành "theo Luật 4xx — kể cả các ngoại lệ"; dòng thẻ (465) chỉ
+  trỏ "luật 4xx" → tự đúng; 791 / 809 là nhật ký lịch sử → giữ.
+- Lỗi 2: Ghi chú v45 dòng POST /don + BAO_APPKH.md viết lại: 403 trả trước khi xét khoa_gui, App đừng báo "đơn chưa tạo", đồng ý xong gửi lại cùng khoá.
+- Lỗi 3: hợp đồng v39 + chú thích `server/utils/maKhach.js` (DONG-Y-1 docblock): "tuỳ chọn KHI bắt buộc tắt". Chỉ chữ chú thích — không đổi mã chạy.
+- Nghi ngờ 1 (vế `batBuoc > 0`): đúng — đó là vế để ĐỌC RÕ, không ca nào giữ được riêng (JS `null >= 0` đúng, số đồng ý ≥ 1 → bỏ vế hành vi như cũ;
+  đột biến `>= 0` là TƯƠNG ĐƯƠNG). Giữ vế (rõ nghĩa "0 = tắt" hơn dựa vào ép kiểu null). VS-TAT-VAN-CHAN hiện thử lỗi "tắt (0) vẫn chặn" đúng tên gọi
+  (0 hiểu nhầm thành tối thiểu bản 1), không còn là bản "bỏ vế".
+- Nghi ngờ 2 (2 lượt Turso khi công tắc 0): không đổi — LUAT §1.3 "không tối ưu sớm khi chưa đo"; Đặt đơn App không phải đường nóng của quầy, đổi chữ ký
+  `canDongY` để nhận hàm đọc sẽ phức tạp hơn cho cả hai chỗ gọi. Ghi Phát hiện để chủ quán quyết nếu đo thấy chậm.
+- Nghi ngờ 3 (ca "4 cửa KHÔNG bị chặn"): không thêm — 4 cửa đó đang CHỜ CHỦ QUÁN CHỌN chặn hay không; khoá "không chặn" bây giờ thì việc sau phải đổi bài.
+- Nghi ngờ 4 (quản lý thấy ô, Lưu → 403): cùng khuôn ô `so_ngay_mon_moi` đã có; giữ đồng bộ, ghi Phát hiện.
+
+## Phát hiện
+- POST /don đọc thêm 2 lượt CSDL (Cài đặt + sổ đồng ý) mỗi đơn App, cả khi công tắc 0 (soát vòng 1). Chưa đo; nếu chậm thì đọc công tắc trước.
+- Màn Cài đặt › App khách hàng hiện ô "bắt buộc đồng ý" cho cả quản lý, Lưu → 403 CHI_CHU_QUAN (cùng khuôn ô số ngày món mới). Có thể ẩn ô với quản lý ở việc sau.

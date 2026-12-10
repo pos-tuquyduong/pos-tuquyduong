@@ -81,7 +81,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   Mã KHÔNG được kéo dài (khác `CAN_TEN`) — App hỏi đồng ý ngay trên form đăng ký. Mã sai → vẫn `MA_SAI` (không lộ SĐT có là khách). Khách cũ đăng nhập
   (mã, mật khẩu) KHÔNG bao giờ bị chặn.
 - `POST /don` — khách chưa đồng ý đủ N → `CHUA_DONG_Y` trước mọi kiểm khác, không ghi gì. App mở màn đồng ý → `POST /toi/dong-y` `{ phien_ban }` → gửi lại đơn;
-  gửi lại CÙNG `khoa_gui` của một đơn đã tạo trước khi bật → nhận đúng đơn cũ (không đơn thứ hai, không trừ ví hai lần).
+  `CHUA_DONG_Y` trả TRƯỚC khi xét `khoa_gui` → gửi lại khoá của một đơn ĐÃ tạo (trước khi bật) cũng nhận 403 — nằm trong ngoại lệ "Luật 4xx" (có thể
+  đã có đơn); khách đồng ý xong gửi lại CÙNG khoá → nhận đúng đơn cũ (không đơn thứ hai, không trừ ví hai lần).
 - Mọi cửa khác (xem menu, `/toi`, điểm, ví, đơn, báo giá, nhận điểm, đổi quà, gift card, xoá tài khoản…) KHÔNG đổi. Quầy không đổi.
 - Không cửa mới, không xoá / đổi tên trường. Mã lỗi mới: `CHUA_DONG_Y`.
 
@@ -140,7 +141,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
 ### Ghi chú v39 — khách đồng ý Chính sách riêng tư (DONG-Y-1, NĐ 356/2025, chủ quán 02.12; viết v27, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39)
 - POS chỉ lưu SỐ BẢN chính sách khách đã đồng ý + lúc nào (sổ chỉ thêm dòng, chỉ id khách). Nguyên văn chính sách, số bản hiện hành: App KH giữ. Bản nào bắt buộc:
   Cài đặt POS từ v45 (xem "Ghi chú v45").
-- `POST /dang-nhap/xac-minh` nhận thêm `dong_y_chinh_sach` (TUỲ CHỌN, số nguyên 1–9999) = bản khách vừa tích đồng ý.
+- `POST /dang-nhap/xac-minh` nhận thêm `dong_y_chinh_sach` (tuỳ chọn KHI bắt buộc tắt — v45: Cài đặt bật số N thì khách mới thiếu / < N bị `CHUA_DONG_Y`; số nguyên 1–9999) = bản khách vừa tích đồng ý.
   - SĐT chưa là khách + mã đúng + giá trị sai (chuỗi `"1"`, 0, 10000, 1.5, âm, `null`, `{}`, `[]`, `true`) → 400 `YEU_CAU_KHONG_HOP_LE` — chưa tạo khách, chưa tốn
     lượt thử mã (kiểm cùng chỗ `XUNG_HO_SAI`). Đúng → ghi `dang_ky` cùng lúc tạo khách.
   - Khách cũ: đúng VÀ lớn hơn số đang lưu → ghi `dang_nhap`; sai → bỏ qua, đăng nhập như thường. Không gửi trường → không ghi gì (App cũ chạy nguyên khi bắt buộc
@@ -372,7 +373,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
   App dùng lại màn Thanh toán / Theo dõi đơn như đơn đồ uống / thẻ (`khoa_gui`, `tong_da_xem`, QR, `GET /don/:ma`).
 - **Đơn riêng, chỉ tiền thật:** đơn có dòng nạp chỉ có ĐÚNG một dòng nạp — thêm món / thẻ / dòng nạp thứ hai → 400 `NAP_KHONG_GOP`; gói không có / đang tắt →
   400 `GOI_NAP_KHONG_CO`; `cach_tra` `vi` / `vi_qr` → 400 `NAP_CHI_TIEN_MAT_QR` (chỉ `qr`). Thứ tự xét như đơn khác: giỏ nạp + đồ uống ngoài giờ ra
-  `NGOAI_GIO` trước. Mọi 4xx = chưa tạo gì (luật 4xx hiện có).
+  `NGOAI_GIO` trước. Các 4xx kiểm giỏ trên = chưa tạo gì (theo "Luật 4xx" — kể cả các ngoại lệ của nó).
 - **Mã / voucher:** giỏ nạp gửi kèm `ma_giam` / `vouchers` → báo giá 200, mã không tính, báo ở `ma_giam_loi` / `voucher_loi[]` mã `MA_KHONG_AP_MON_THUONG`
   (luật v15 cho dòng không giảm); đặt đơn tạo đơn nạp KHÔNG mã, không giữ voucher.
 - **Báo giá:** dòng nạp trong `dong[]` = `{ loai: "nap", ma_goi, ma: null, so_luong: 1, don_gia, thanh_tien }`; `giam[]` rỗng; `tong` = "khách trả".
@@ -577,7 +578,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
     mã; hết hạn sau 10 phút — `het_han` giờ VN). Đơn CHỈ thành đơn thật (về quầy, kêu chuông) khi tiền về đủ.
   - Mỗi khách ≤ 10 lần / 10 phút (đếm trong bộ nhớ máy chủ) → 429 `QUA_NHIEU_LAN` kèm `thu_lai_sau_giay`. Gửi lại cùng `khoa_gui` mà nhận đơn cũ
     (200 `trung`), 409 `KHOA_GUI_DA_DUNG` hay 503 `DANG_XU_LY` thì không tính lượt; sau một trả lời 4xx khoá được xử lý như lần đầu nên CÓ tính lượt.
-- **Luật 4xx:** trả lời 4xx của `POST /don` = chưa tạo đơn, chưa giữ / trừ ví. Trả lời 4xx của POST /don không giữ khoá gửi — gửi lại cùng khoa_gui được xử lý như lần đầu. TRỪ ba trường hợp (v10 sửa chữ cho khớp code, hành vi không đổi): 401 (token hỏng / hết hạn — đăng nhập lại), 409 `KHO_BAN` (chưa rõ — gửi lại CÙNG khoá), 409 `KHOA_GUI_DA_DUNG` (khoá đã dùng — có thể đã có đơn: mời khách xem Lịch sử đơn).
+- **Luật 4xx:** trả lời 4xx của `POST /don` = chưa tạo đơn, chưa giữ / trừ ví. Trả lời 4xx của POST /don không giữ khoá gửi — gửi lại cùng khoa_gui được xử lý như lần đầu. TRỪ bốn trường hợp (v10 sửa chữ cho khớp code, hành vi không đổi; v45 thêm `CHUA_DONG_Y`): 401 (token hỏng / hết hạn — đăng nhập lại), 409 `KHO_BAN` (chưa rõ — gửi lại CÙNG khoá), 409 `KHOA_GUI_DA_DUNG` (khoá đã dùng — có thể đã có đơn: mời khách xem Lịch sử đơn), 403 `CHUA_DONG_Y` (v45 — trả TRƯỚC khi xét khoá: có thể đã có đơn từ lần gửi trước; khách đồng ý xong gửi lại CÙNG khoá → nhận đúng đơn đó hoặc tạo đơn mới).
 - **`khoa_gui`** (BẮT BUỘC): 16–64 ký tự `A-Z a-z 0-9 -`; mỗi lần khách bấm Đặt một khoá mới, gửi lại (mạng chập chờn, 5xx) dùng ĐÚNG khoá đó.
   Sai / thiếu → 400 `KHOA_GUI_SAI`. Cùng khoá + cùng giỏ (món, SL, ghi chú, mã, cách nhận, cách trả — `pin`, `tong_da_xem` không tính) trong 24 giờ
   → 200 đơn cũ, `trung: true` (không giữ ví lần hai); cùng khoá mà giỏ khác, hoặc quá 24 giờ → 409 `KHOA_GUI_DA_DUNG` (khoá nhớ theo khách).

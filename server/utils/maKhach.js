@@ -172,7 +172,7 @@ const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AN
  *  4. giữ một lượt thử bằng câu có điều kiện (100 lần đoán song song cũng chỉ 5 lượt) → sai → MA_SAI;
  *  5. giao dịch: chiếm mã `AND dung_luc IS NULL` + kiểm changes → tạo khách nếu chưa có bằng taoKhach (khachMoi.js — cùng hàm quầy:
  *     khách lẻ, không xuất SX), lưu tên + xưng hô + địa chỉ trong CÙNG giao dịch; hồ sơ tạo mới → phatQua (VI-QUA-1, quaChaoMung.js) + ghiKhiDangKy (GIOI-THIEU-1, gioiThieu.js).
- * DONG-Y-1: `dongY` (= dong_y_chinh_sach, TUỲ CHỌN; undefined = không gửi) — SĐT chưa là khách gửi sai → YEU_CAU_KHONG_HOP_LE ở bước 3 cùng chỗ
+ * DONG-Y-1: `dongY` (= dong_y_chinh_sach, tuỳ chọn KHI bắt buộc tắt — xem DONG-Y-2; undefined = không gửi) — SĐT chưa là khách gửi sai → YEU_CAU_KHONG_HOP_LE ở bước 3 cùng chỗ
  *  XUNG_HO_SAI; khách cũ gửi sai → bỏ qua. Đúng → ghi sổ đồng ý (dongY.js, chỉ khi lớn hơn số đang lưu) TRONG giao dịch bước 5.
  * DONG-Y-2: Cài đặt "bắt buộc đồng ý" bật (canDongY) mà SĐT chưa là khách gửi thiếu / bản nhỏ hơn → CHUA_DONG_Y ở bước 3, SAU CAN_TEN, TRƯỚC giữ lượt:
  *  chưa tạo khách, chưa tiêu mã, chưa tốn lượt (gửi lại cùng mã kèm số đúng là qua). Khách cũ không đi qua bước 3 → không bao giờ bị chặn ở đây.
