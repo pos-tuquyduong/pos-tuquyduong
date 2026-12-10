@@ -522,3 +522,126 @@ Không tìm thấy lỗ hổng nào đạt ngưỡng tin cậy ≥ 0.8 trong nh�
 ```
 - Ghi chú mục 3 (khoá `ly_do` của `trangThaiChon` là mã voucher, trả cho thiết bị màn khách qua `latTuMan`) → `## Phát hiện` mục 9.
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . 415b290f^ HEAD viec/VOUCHER-3`
+
+- Lần 1, ở HEAD ce81451c: 4 lý do. Ba lý do đầu giống lần 2. Lý do thứ tư là hai dòng `✗ [A16] … thiếu dòng "SỐ CA cong_cu/…"`, vì dòng SỐ CA ghi tên file mà thiếu thư mục `cong_cu/`. Đã sửa ở cb934bc1.
+- Lần 2, ở HEAD cb934bc1, cây sạch. Kết quả chép nguyên văn bên dưới. Các dòng dài bị cắt ở 400 ký tự vì lệnh có `| cut -c1-400`.
+
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ✗ bài chạy thật cong_cu/thu_gia_lap.js xanh (79.4 s)  → ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 19 bất biến · ĐẠT"  — thoát 0 · Giả lập: 33 kịch bản · 18 bất biến · ĐẠT | ✗ T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 19 bất biến · ĐẠ
+  ✗ CÓ LỖI — sửa xong rồi commit. Đọc CHECKLIST_CODE.md.
+✗ [A11] bài thử `cong_cu/thu_gia_lap.js` ĐỎ trên code PR (thoát 1) — bài thử phải xanh sau khi vá:
+  ✗ I20 ô mã cũ là voucher của đơn → so BẰNG (7.001 lệch) — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I20 giảm phí giao không có voucher ship — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I20 số voucher âm (tổng không đổi: −5 và +5) — SẬP: BAT_BIEN[bb] is not a function  — null
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+
+- Cả hai lý do đều do bất biến I20, đang chờ **Q-A**. Bài `thu_gia_lap.js` đã thêm ba ca I20 và đòi 19 bất biến, nhưng `cong_cu/gia_lap/bat_bien.js` mới có 18. Người gác chặn sửa file luật này (G-LUAT): Phạm vi chưa ghi đúng tên file.
+- Chủ quán thêm `cong_cu/gia_lap/bat_bien.js` và `cong_cu/thu_gia_lap.js` vào Phạm vi thì làm tiếp được theo nháp `I20_cho_pham_vi.md`.
+- Phần quầy, máy chủ và App xanh: thu_VOUCHER2 194/0, đột biến 48/48, thu_HOPDONG_KH 186/0.
+
+## Báo cáo 7 mục (10.12, sau vòng sửa 4 — chat soát thay)
+
+```
+VIỆC:        VOUCHER-3 — dọn voucher (1)–(8) + voucher không dùng được thì MỜ, không cho chọn, lý do ngay dưới (chủ quán 10.12)
+ĐÃ SỬA:      server/utils/voucherCode.js:106 — MỘT nguồn VOUCHER_TOI_DA {mac_dinh 3, tran 10}; :108 layToiDaVoucher; :113 voucherDaDung (một vị từ "đã dùng" — trạng thái + lượt mã)
+             server/routes/orders.js:711 — trần mảng vouchers = VOUCHER_TOI_DA.tran (bỏ 20 cứng); :911 boVoucher0d (voucher 0đ: POST / tạo phiên → 400 VOUCHER_KHONG_GIAM, tinh-thu / ô mã cũ mềm, chốt phiên bỏ voucher vẫn ghi đơn, chạy lại sau giảm Ahamove); :1062 vouchers_xet; :1568 xetMotVoucher, :1603 loiVoucher0d, :1614 xetVoucherVi (MỘT hàm quyết dùng được / lý do)
+             server/utils/uuDai.js:83–86 — tinhVoucher: cố định trước %, theo món trừ dòng ít voucher sau phủ nhất trước (hoà → chuỗi phu), co_so = tiền còn của món / con; ship không ghi co_so
+             server/utils/donApp.js:134 — trần vouchers App = VOUCHER_TOI_DA.tran; :307 vouchers_xet[] { ma, dung_duoc, ly_do } cho App
+             server/utils/giuCho.js:111–116 — phiên CK xét cả lượt mã (voucherDaDung)
+             server/utils/manKhach.js:214 — thẻ màn khách có loi = lý do mờ; :238 S.mo; :290 chọn thẻ mờ → 409 (máy chủ là chốt chặn)
+             server/routes/settings.js:102–103, 260–261 — GET trả voucher_toi_da + tran; PUT kiểm 1 ≤ N ≤ tran
+             server/nang_cap/026_voucher.js — chú thích '3' = VOUCHER_TOI_DA.mac_dinh
+             client/src/pages/BanHang/ChipVoucher.jsx:15,21 — chip mờ (disabled), N = 0 (chưa tải Cài đặt) không chặn; BanHangMoi.jsx:161,173 — bấm chip mờ không chọn; lý do vẽ ngay dưới chip
+             client/src/pages/CaiDat/MauVoucher.jsx:90 — max={tran} lấy từ máy chủ; client/dist build lại (index-CSzk4TXe.js)
+             HOP_DONG_API_KH.md — PHIEN_BAN 45 (TẠM), ghi chú v45 + nhật ký v45; viec/VOUCHER-3/THU_APPKH_nhap.md — thư nháp cho App KH
+BÀI THỬ:     cong_cu/thu_VOUCHER2.js — gốc (8f3219f) 155 đạt · 39 hỏng (ĐỎ ở V3-1…V3-7, V3-X2…X6); cây trước vòng 4 (b6e033df) 193 · 1 (V3-X4 màn khách); HEAD 194 · 0. SỐ CA 194.
+             Đột biến viec/VOUCHER-3/dot_bien.py: 48/48 BẮT, đối chứng 194/0 (b9c81bd7). thu_HOPDONG_KH 186 · 0.
+             npm test -- --day-du: PASS 208 · FAIL 1 (thu_gia_lap 18 bất biến — I20 chờ Q-A) · CẢNH BÁO 1 (packages.js:196, có từ trước nhánh).
+ĐÃ RÀ K4:    grep "VOUCHER_TOI_DA\|voucher_toi_da\|20\b" trong orders.js / donApp.js / settings.js / MauVoucher.jsx → 4 chỗ dùng hằng, không còn số cứng; grep "voucherDaDung" → voucherCode.js + giuCho.js (đường bán + giữ phiên cùng một vị từ); grep "boVoucher0d(" → 2 lần gọi (phí gốc + sau giảm Ahamove), đã có ca V3-6e/6i; grep "ly_do" màn khách → quầy hỏi chọn (hoiChon) + thẻ màn khách (trangThai) đều có ca V3-X4.
+CHƯA KIỂM:   (4) bất biến I20 — chưa làm: bat_bien.js / thu_gia_lap.js là file luật, người gác chặn (G-LUAT) → Q-A; bản nháp ở viec/VOUCHER-3/I20_*.
+             (7) thu_gia_lap thất thường — không đo được khi bài đang đỏ vì I20.
+             Tốc độ xetVoucherVi trên Turso thật (mỗi voucher ví một lần tính thử) — chỉ đo trên SQLite.
+             Client màn khách (ManChonVoucher) chưa vẽ trạng thái mờ — máy chủ đã trả loi + chặn 409 (Phát hiện 2).
+             Chốt phiên khi voucher lỗi KHÁC 0đ vẫn 400 (Q-B); bỏ voucher 0đ có thể đổi tổng (Q-C).
+             Phía App KH (vẽ vouchers_xet) — chưa làm, chờ App KH đọc thư; số hợp đồng v45 TẠM.
+             Chưa thử tay trên điện thoại. Thao tác cho chủ quán: (1) giỏ 20.000đ, chọn voucher 10.000đ ×2 rồi xem voucher thứ ba mờ có chữ lý do dưới; (2) bấm chip mờ — không được chọn; (3) Cài đặt → Mẫu voucher đổi N = 2, quay lại Bán hàng thấy "x/2 voucher".
+GIT:         cb934bc1 VOUCHER-3: bằng chứng — dòng SỐ CA ghi đủ đường dẫn cong_cu/ (cổng A16)
+             ce81451c VOUCHER-3: trạng thái — báo cáo soát vòng 3 nguyên văn, vòng sửa 4, đột biến 48/48, soát bảo mật ĐẠT
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Nghiệm thu — đếm từng mục
+| Mục | Bằng chứng |
+|---|---|
+| (1) một nguồn số voucher / đơn | V3-1, V3-1a–d, V3-X5, V3-X6; đột biến BV-V3-N-CHUA-BIET-CHIP / -LAT |
+| (2) quyền lưu N | Q2 chủ quán đồng ý (manage_settings như cũ) — không đổi code; settings.js:260 kiểm khoảng |
+| (3) phiên CK xét lượt mã | V3-3a/b/c |
+| (4) bất biến I20 | CHƯA — chờ Q-A (file luật); nháp viec/VOUCHER-3/I20_cho_pham_vi.md + .patch |
+| (5) theo món không phụ thuộc thứ tự giỏ | V3-5a–f (số tính tay, mọi thứ tự giỏ); VS-V3-HOA-THEO-VI-TRI |
+| (6) % ra 0đ | V3-6a–i, V3-7a/c/f/h; VOUCHER_KHONG_GIAM; VS-V3-BO-0D-MOT-LAN, VS-V3-PHI-BO-0D, VS-V3-OMA-0D-CUNG |
+| (7) gia_lap thất thường | CHƯA KIỂM (bài đỏ vì I20) |
+| (8) | Phát hiện mục 5 |
+| Tiền nguyên, số tính tay, phân số lẻ | V3-5f (40000/10000/30000), V3-7b/c (ngưỡng 1đ: 33233 + 1% → 99) |
+| Quầy = App cùng hàm | V3-5d, V3-X3 (vouchers_xet App = quầy) |
+| Mờ + không chọn + lý do ngay dưới | V3-X1, V3-X5 (chip), V3-X6, V3-7d, V3-7e (Flash), V3-X4 (quầy hỏi chọn + màn khách thẻ) |
+| Máy chủ chốt chặn | V3-6h/e (400 VOUCHER_KHONG_GIAM), V3-7a (tạo phiên 400), phiên đã nhận tiền → bỏ voucher vẫn ghi đơn (V3-6g) |
+| K5 — luồng hợp lệ không bị chặn | V3-X2, V3-7b (1đ vẫn dùng), V3-6e K5 (ship 17000 một mình → 200), V3-7h (ô mã cũ mềm) |
+| Hợp đồng số kế tiếp + thư App KH | HOP_DONG_API_KH.md PHIEN_BAN 45, thu_HOPDONG_KH 186/0; THU_APPKH_nhap.md |
+
+## Bài học
+
+Sự cố của việc này:
+- Lần soát 1 KHÔNG ĐẠT:
+  - nhánh hoà và nhánh Ahamove 0đ chưa có ca;
+  - `|| 0` chặn hết voucher khi Cài đặt tải hỏng;
+  - chú thích nói sai về tổng tiền.
+- Lần soát 2 KHÔNG ĐẠT (nhẹ):
+  - thiếu ca tạo phiên 0đ, biên 1đ, voucher đã chọn mà lỗi, Flash;
+  - bản nháp I20 báo nhầm 'refunded'.
+- Lần soát 3 KHÔNG ĐẠT (nhẹ):
+  - ca "màn khách" thật ra đọc cửa quầy;
+  - V3-7a đỏ vì CACH_KHONG_KHOP chứ không vì 0đ;
+  - vòng lặp bỏ 0đ chưa có ca ≥ 2 voucher.
+- Người gác chặn:
+  - G-LUAT khi sửa `cong_cu/gia_lap/bat_bien.js`, vì Phạm vi chỉ ghi `cong_cu/gia_lap/**` mà không ghi đích danh file → Q-A;
+  - SED-I và B-PHANTICH khi chạy lệnh ghép → tách lệnh;
+  - B-CHUONGTRINH chặn `until` trong Monitor → chờ thông báo nền.
+- Cổng lần 1 đỏ A16: dòng `SỐ CA` ghi tên file thiếu `cong_cu/` → sửa trong `bang_chung_do.txt`.
+
+**KHOÁ (2)** — đều ngoài Phạm vi, chỉ là đề xuất, máy không tự làm:
+1. Đột biến hứa trong `ke_hoach.md` phải có trong `dot_bien.py`.
+   - Đề xuất `tu_chay/cong.js`: phép mới, mỗi tên `VS-…`/`BV-…` trong ke_hoach.md phải có đúng một dòng `('<tên>'` trong dot_bien.py.
+   - Ca đỏ: kế hoạch ghi `VS-X` mà dot_bien.py không có.
+   - Lý do: soát vòng 1 bắt thiếu đột biến nhánh hoà.
+2. A16 báo sớm hơn khi dòng `SỐ CA` sai đường dẫn.
+   - Đề xuất `tu_chay/cong.js` lệnh `tinh` (bước 4 chạy được) đã đọc `SỐ CA` thì báo ngay `SỐ CA thu_X.js` thiếu thư mục.
+   - Ca đỏ: dòng `SỐ CA thu_VOUCHER2.js: 194`.
+   - Lý do: chỉ lộ ra ở cổng cuối, phải chạy cổng thêm một lần.
+
+**NGUYÊN TẮC (4)** — đề xuất thêm vào `KHUON_LOI.md` (ngoài Phạm vi):
+1. **K3 · nhánh hoà / vòng "tới khi hết".**
+   - Đã gây: VOUCHER-3 vòng 1 chưa có ca cho nhánh hoà; vòng 3 chỉ có ca 1 voucher cho vòng lặp bỏ 0đ.
+   - Chặn:
+     - thứ tự có nhánh hoà → một ca hoà, chạy với mọi thứ tự giỏ;
+     - vòng lặp bỏ tới khi hết → ca ≥ 2 phần tử, kèm đột biến "chỉ chạy một lần".
+2. **K3 · ca "phải 400, không tạo X".**
+   - Đã gây: V3-7a đỏ vì lý do khác (CACH_KHONG_KHOP), nên xanh mà không chứng minh gì.
+   - Chặn: dựng ngữ cảnh mà X CÓ THỂ được tạo, rồi so đúng `code` của phép đang thử.
+3. **K5 · số cấu hình tải từ máy chủ.**
+   - Đã gây: `toiDa || 0` chặn hết voucher khi GET /settings hỏng (vòng 1).
+   - Chặn: tải hỏng = "chưa biết" = không chặn; máy chủ là chốt chặn. Ca bắt buộc: fetch bị từ chối.
+4. **K1 · tên ca phải đúng cửa nó đọc.**
+   - Đã gây: ca "V3-X4 màn khách" thật ra đọc `GET /quay/voucher`.
+   - Chặn: ca mang tên một màn → đọc đúng endpoint màn đó. Ngưỡng 0đ / 1đ là đường tiền: viết ca biên ngay trên và ngay dưới.
+
+**BỎ (2):**
+1. B-CHUONGTRINH chặn `until` trong Monitor — một lần, đã có thông báo nền thay thế.
+2. Script nháp ghi sai tiêu đề "vòng soát 1" — lỗi chép tay một lần, đã sửa bằng Edit.
+
+Dọn: không đề xuất xoá lời dặn nào — chưa phép nào mới làm thay một lời dặn có sẵn.
+
+HEAD ĐÃ KIỂM: cb934bc1
