@@ -501,10 +501,11 @@ router.get('/toi/truoc-khi-xoa', async (req, res) => {
     if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
     const phone = req.khach.phone;
     const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
-    const [qua, diem, vouchers, the, tt] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone),
-      xoaTK.tinhTrang(req.khach)]);
+    const [qua, diem, vouchers, the] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone)]);
+    const tt = await xoaTK.tinhTrang(req.khach);   // XOA-TB-1: SAU /diem — phiếu quà quá hạn đã hoàn khi đọc điểm, đếm đúng phiếu xoá sẽ huỷ
     res.json({ success: true, so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
-      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan });
+      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan,
+      qua_hien_vat_cho_nhan: tt.quaCho });
   } catch (err) {
     loiMayChu(res, err, 'kh truoc-khi-xoa');
   }
