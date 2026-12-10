@@ -1,10 +1,10 @@
 VOUCHER-3 — bằng chứng bài thử ĐỎ trên code GỐC (10.12.2026)
 
 ## cong_cu/thu_VOUCHER2.js
-Lệnh: node cong_cu/thu_VOUCHER2.js --may-chu <cây gốc 8f3219f>/server   (bài thử ở HEAD 719fec4c; server/ + client/src/ lấy nguyên
+Lệnh: node cong_cu/thu_VOUCHER2.js --may-chu <cây gốc 8f3219f>/server   (bài thử ở HEAD df3401c6 — chạy lại sau vòng soát 1; server/ + client/src/ lấy nguyên
 từ commit 8f3219f — trước mọi sửa code của VOUCHER-3 — bằng git archive vào thư mục nháp, node_modules nối symlink).
 
-  ✗ Q14c voucher không dùng được (ship ở đơn tại quầy) → chip MỜ (disabled) + đúng lý do máy chủ dưới chip, bấm không chọn; voucher khác giữ  — 🎟 Giảm 8.000đ phí giao · HSD 09/01/2027Voucher UDB683: Voucher giao hàng chỉ dùng cho đơn giao
+  ✗ Q14c voucher không dùng được (ship ở đơn tại quầy) → chip MỜ (disabled) + đúng lý do máy chủ dưới chip, bấm không chọn; voucher khác giữ  — 🎟 Giảm 8.000đ phí giao · HSD 09/01/2027Voucher 9FGPTD: Voucher giao hàng chỉ
   ✗ V3-1 voucherCode.VOUCHER_TOI_DA = { mac_dinh: 3, tran: 10 } — MỘT nguồn
   ✗ V3-1a đổi trần trong tiến trình (tran = 2) → quầy 3 mã 400 VOUCHER_SAI_DANG · App 3 mã 400 YEU_CAU_KHONG_HOP_LE · Cài đặt N=3 → 400, N=2 → 200  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
   ✗ V3-1b thiếu dòng Cài đặt → N = mac_dinh (đổi trong tiến trình = 2): GET /settings voucher_toi_da 2 + voucher_toi_da_tran 10; tinh-thu 3 mã → mã thứ ba VUOT_SO_VOUCHER "tối đa 2"  — {} · []
@@ -13,29 +13,33 @@ từ commit 8f3219f — trước mọi sửa code của VOUCHER-3 — bằng git
   ✗ V3-5a hai voucher tiền chồng một phần (A {M0,M1} 40.000, B {M1} 30.000) → MỌI thứ tự giỏ: A 40.000 + B 30.000 (tính tay)  — [["M1 trước",[40000,0]],["M0 trước",[40000,30000]]]
   ✗ V3-5a bộ số lẻ: B = 15 % cho M1 → 33.333 × 15 % = 4.999,95 → 5.000 ở MỌI thứ tự giỏ  — [["M1 trước",[40000,0]],["M0 trước",[40000,5000]]]
   ✗ V3-5c gửi B % TRƯỚC A tiền (A vẫn tính trước — tiền rồi mới %) → mọi thứ tự giỏ: B 5.000, A 40.000  — [["M1 trước",[0,40000]],["M0 trước",[5000,40000]]]
-  ✗ V3-5b quầy POST hai thứ tự giỏ → cùng 200, tổng 13.333 (83.333 − 70.000)  — [{"quay":"HTTP 400 · VOUCHER_HET_MON · Voucher 897K2F không còn món để giảm","app":43333},{"quay":13333,"app":13333}]
-  ✗ V3-5d App báo giá hai thứ tự giỏ → cùng tong 13.333 (cùng hàm với quầy)  — [{"quay":"HTTP 400 · VOUCHER_HET_MON · Voucher 897K2F không còn món để giảm","app":43333},{"quay":13333,"app":13333}]
-  ✗ V3-6a % theo món làm tròn ra 0đ (33.333 − 33.300 = 33đ × 1 % = 0,33) → 400 VOUCHER_KHONG_GIAM, không đơn, A không tiêu  — HTTP 400 · VOUCHER_HET_MON · Voucher 6MZP4N không còn món để giảm · đơn 76→76
-  ✗ V3-6a lời đúng "Voucher <MÃ>: Không giảm được trên đơn này (0đ)" (không còn câu "không còn món")  — Voucher 6MZP4N không còn món để giảm
+  ✗ V3-5f hoà (M0 có B đứng sau, M1 có C đứng sau) → MỌI thứ tự giỏ: A trừ M0 trước (B đứng trước C) → A 40.000 + B 10.000 + C 30.000 (tính tay)  — [["M0 trước",[40000,10000,30000]],["M1 trước",[40000,30000,0]]]
+  ✗ V3-5b quầy POST hai thứ tự giỏ → cùng 200, tổng 13.333 (83.333 − 70.000)  — [{"quay":"HTTP 400 · VOUCHER_HET_MON · Voucher AWA344 không còn món để giảm","app":43333},{"quay":13333,"app":13333}]
+  ✗ V3-5d App báo giá hai thứ tự giỏ → cùng tong 13.333 (cùng hàm với quầy)  — [{"quay":"HTTP 400 · VOUCHER_HET_MON · Voucher AWA344 không còn món để giảm","app":43333},{"quay":13333,"app":13333}]
+  ✗ V3-6a % theo món làm tròn ra 0đ (33.333 − 33.300 = 33đ × 1 % = 0,33) → 400 VOUCHER_KHONG_GIAM, không đơn, A không tiêu  — HTTP 400 · VOUCHER_HET_MON · Voucher C25K4B không còn món để giảm · đơn 76→76
+  ✗ V3-6a lời đúng "Voucher <MÃ>: Không giảm được trên đơn này (0đ)" (không còn câu "không còn món")  — Voucher C25K4B không còn món để giảm
   ✗ V3-6b ba voucher cả đơn 10.000 trên đơn 20.000 (10.000 + 10.000 + 0) → 400 VOUCHER_KHONG_GIAM ở voucher thứ ba; không đơn; cả ba còn nguyên  — HTTP 200
-  ✗ V3-6d tinh-thu cùng giỏ → MỀM 200: tổng 0, voucher_loi đúng voucher thứ ba VOUCHER_KHONG_GIAM, vouchers chỉ còn 2  — {"success":true,"subtotal":20000,"flash_discount":0,"tier_discount":0,"discount_amount":0,"shipping_fee":0,"giam_ship":0,"giam_aha":0,"ma_aha_id":null,"che_do_aha":null,"giam_voucher":0,"total":20000,"customer_tier":null,"discount_code":null,"cach":"khong","cau_ghi":"","ma_loi":null,"ma_loi_code":nu
+  ✗ V3-6d tinh-thu cùng giỏ → MỀM 200: tổng 0, voucher_loi đúng voucher thứ ba VOUCHER_KHONG_GIAM, vouchers chỉ còn 2  — {"success":true,"subtotal":20000,"flash_discount":0,"tier_discount":0,"discount_amount":0,"shipping
   ✗ V3-6c ba voucher ship 20.000 trên phí 30.000 (20.000 + 10.000 + 0) → 400 VOUCHER_KHONG_GIAM ở voucher thứ ba; cả ba còn nguyên  — HTTP 200
+  ✗ V3-6h món còn tiền, đơn đã giảm hết → voucher_loi đúng Y, VOUCHER_KHONG_GIAM "Không giảm được trên đơn này (0đ)" (không phải VOUCHER_HET_MON); tổng 0  — {"success":true,"subtotal":83333,"flash_discount":0,"tier_disco
+  ✗ V3-6e mã Ahamove cho khách làm voucher ship thứ hai còn 0đ → 400 VOUCHER_KHONG_GIAM đúng voucher đó; không đơn; cả hai còn nguyên  — HTTP 200
+  ✗ V3-6e K5: chỉ voucher ship 17.000 + mã Ahamove → 200, tổng 50.000 (phí 25.000 − 8.000 − 17.000 = 0), voucher used  — HTTP 400 · VOUCHER_DA_DUNG · Voucher VYCT6N: Voucher đã được dùng
   ✗ V3-6g chốt phiên có voucher thành 0đ → 200, đơn 100.000 ghi, P used, Q còn available (lượt 0) — không tiêu voucher 0đ  — HTTP 200 100000 / HTTP 200 / 100000
-  ✗ V3-X1 tinh-thu trả vouchers_xet cho MỌI voucher ví (2 đã chọn + 7 chưa chọn) — lý do đúng câu từng điều kiện (% thứ hai · ship đơn tại quán · tối thiểu · món không có)  — HTTP 200 · D79H9J: THIẾU | RRXEGQ: THIẾU | 79XHNR: THIẾU | 7BYCYS: THIẾU | QKA6BY: THIẾU | WTKVKR: THIẾU | 33D2M3: THIẾU | Q6TSP2: THIẾU | 5TTXGG: THIẾU
+  ✗ V3-X1 tinh-thu trả vouchers_xet cho MỌI voucher ví (2 đã chọn + 7 chưa chọn) — lý do đúng câu từng điều kiện (% thứ hai · ship đơn tại quán · tối thiểu · món không có)  — HTTP 200 · B2C7FK: THIẾU | VEJZ79: THIẾU | Z2
   ✗ V3-X2 K5 "phải KHÔNG mờ": đã chọn (tiền, %), tiền cả đơn, nhóm có món, theo món có món → dung_duoc true  — THIẾU | THIẾU | THIẾU | THIẾU | THIẾU
   ✗ V3-X2 K5: đơn giao → voucher ship KHÔNG mờ
   ✗ V3-X1 đủ N (= 2) → mọi voucher chưa chọn mờ "Mỗi đơn dùng tối đa 2 voucher"; hai voucher đã chọn vẫn dùng được
   ✗ V3-X1 0đ: đơn 20.000 đã có 2 voucher 10.000 → voucher 5.000 chưa chọn mờ "Không giảm được trên đơn này (0đ)"
   ✗ V3-X3 App bao-gia trả vouchers_xet { ma, dung_duoc, ly_do } BẰNG quầy (cùng hàm)  — HTTP 200 · []
-  ✗ V3-X4 màn khách: lật voucher mờ (ship ở đơn tại quán) → từ chối VOUCHER_SHIP_CAN_GIAO + đúng lý do, không vào danh sách chọn; voucher dùng được lật được  — {"chon":[],"ly_do":{"33D2M3":"Voucher giao hàng chỉ dùng cho đơn giao"},"lan":1796899690403} / {"chon":["79XHNR"],"ly_do":{"33D2M3":"Voucher giao hàng chỉ dùng cho đơn giao"},"lan":1796899690404}
+  ✗ V3-X4 màn khách: lật voucher mờ (ship ở đơn tại quán) → từ chối VOUCHER_SHIP_CAN_GIAO + đúng lý do, không vào danh sách chọn; voucher dùng được lật được  — {"chon":[],"ly_do":{"XNFPJ6":"Voucher giao hàng chỉ dùng cho
   ✗ V3-X5 chip voucher không dùng được (ship ở đơn tại quán) → MỜ (disabled) + lý do ngay dưới chip, chưa chọn; chip dùng được không mờ  — 🎟 Giảm 8.000đ phí giao · HSD 09/01/2027 · false / false
-  ✗ V3-X5 N mặc định lấy từ máy chủ (thiếu dòng Cài đặt, mac_dinh = 4) → "0/4 voucher"  — Tứ Quý ĐườngGiaoKiểu mànTất cảNước épCòn 99948CT1Hồng Tân Sinh50.000đCòn 99991CT2Lục Tân Khí33.333đCòn 99965CT3Cam Tân Dưỡng20.000đCòn 100000CT4Công thức 4Chưa có giáCòn 100000CT5Thanh Tân DưỡngChưa c
+  ✗ V3-X5 N mặc định lấy từ máy chủ (thiếu dòng Cài đặt, mac_dinh = 4) → "0/4 voucher"  — Tứ Quý ĐườngGiaoKiểu mànTất cảNước épCòn 99947CT1Hồng Tân Sinh50.000đCòn 99991CT2Lục Tân Khí33.333đCòn 99965CT3Cam Tân Dưỡng20.000
   ✗ V3-X5 ngay sau bấm chip mờ (trước lượt tính kế tiếp của máy chủ) → chip vẫn CHƯA chọn, đếm 0/4 (màn tự chặn, không chờ máy chủ bỏ ra)  — bh-chip bh-chip-voucher bh-chon · false
-  ✗ V3-X5 bấm chip mờ (gọi thẳng onClick) → KHÔNG chọn; bấm chip dùng được → chọn, máy chủ tính "Voucher <MÃ> −10.000đ", đếm 1/4  — Tứ Quý ĐườngGiaoKiểu mànTất cảNước épCòn 99948CT1Hồng Tân Sinh50.000đCòn 99991CT2Lục Tân Khí33.333đCòn 99965CT3Cam Tân Dưỡng20.000đCòn 100000CT4Công thức 4Chưa có giáCòn 100000CT5Thanh Tân DưỡngChưa có giáCòn 100000CT6Tĩnh Nguyên ThủyChưa có giáCòn 100000CT7Ôn Dương LộChưa có giáCòn 100000CT8Tâm Vệ
-VOUCHER-2: 151 đạt · 28 hỏng
+  ✗ V3-X5 bấm chip mờ (gọi thẳng onClick) → KHÔNG chọn; bấm chip dùng được → chọn, máy chủ tính "Voucher <MÃ> −10.000đ", đếm 1/4  — Tứ Quý ĐườngGiaoKiểu mànTất cảNước épCòn 99947CT1Hồng Tân Sinh50.000đCòn 99991CT2Lục Tân
+VOUCHER-2: 153 đạt · 32 hỏng
 
-Trên code ĐÃ VÁ (HEAD): VOUCHER-2: 179 đạt · 0 hỏng
-SỐ CA thu_VOUCHER2.js: 179
+Trên code ĐÃ VÁ (HEAD df3401c6 + sửa vòng soát 1): VOUCHER-2: 185 đạt · 0 hỏng
+SỐ CA thu_VOUCHER2.js: 185
 
 ## cong_cu/thu_gia_lap.js (I20 — CHỜ Phạm vi: bat_bien.js / thu_gia_lap.js là file luật, phải ghi đúng tên — xem ## Câu hỏi trong trang_thai.md)
 Lệnh: node cong_cu/thu_gia_lap.js trên cây làm việc lúc bài thử mới commit (25748ff), code GỐC (chưa có I20).
