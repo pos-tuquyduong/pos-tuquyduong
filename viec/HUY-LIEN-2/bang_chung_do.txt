@@ -1,7 +1,9 @@
-HUY-LIEN-2 — bằng chứng ĐỎ trên gốc (khuôn cổng A11). Bài thử của HEAD (bản cuối, sau vòng sửa 1 của /ra-soat) chạy trên hai cây gốc:
+HUY-LIEN-2 — bằng chứng ĐỎ trên gốc (khuôn cổng A11). Bài thử của HEAD (bản cuối, sau vòng sửa 4) chạy trên hai cây gốc:
 (1) cả cây commit 53c24762 (phiếu + chủ quán trả lời kế hoạch, mã CHƯA vá — giống f17fa62e ở server/ + client/src/) — gốc của cả việc;
 (2) cả cây commit 300d6b61 (B1–B5 đã vá, B6 CHƯA làm) — bằng chứng riêng cho phần B6.
 Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 300d6b61
+(Ca của từng vòng sửa đỏ đúng trên code trước vòng đó: vòng 2 — người soát vòng 3 chạy --cay-goc a0466c0f: 144 đạt · 7 hỏng, bảy ca E4e ×2, E7f, E7 mã đơn,
+E7e, E6e, E5e; vòng 4 — đột biến VS-DONG-YEU-CAU-MOI-DON / -MOI-LOAI đưa đúng lỗi cũ trở lại → E4e đỏ.)
 
 ### (1) Gốc 53c24762
 == CÂY GỐC 53c24762 · cong_cu/thu_HUYLIEN2.js: thoát 1
@@ -79,6 +81,7 @@ Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 vi
    ✗ E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi biến mất; báo "Đã gửi chủ quán duyệt"  — ách đổi ýKhácHuỷ cả đơn: trả khách số đã trả bằng tiền mặt từ két; trả hàng về kho. Không hoàn tác 
    ✗ E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýK
    ✗ E10d mở lại hộp của đơn ĐÃ có yêu cầu chờ (máy chủ gắn cach_huy.yeu_cau) → "Đã gửi, chờ duyệt (còn 12 phút)", không nút gửi  — ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHuỷ cả đơn: trả kh
+   ✗ E10f gửi duyệt lúc thẻ vừa sang đang pha: máy chủ 400 CHON_DO_DA_PHA kèm cach_huy → hộp hiện hai nút đồ đã pha, chữ đã gõ giữ; chọn rồi gửi lại → đủ { do_da_pha, ghi_them }  — []
    ✗ E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô MẬT KHẨU (không ô PIN) → gửi { hoan_ngoai_may, mat_khau } không pin; xong() chạy  — {"than":{},"mk":false}
    ✗ B6c nhánh huỷ thường mà người xem không được (nhân viên) → "Huỷ đơn giao cần quản lý hoặc chủ quán.", không nút Huỷ đơn / Gửi duyệt  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácHu
    ✗ E9f thẻ huỷ đơn: "Huỷ đơn ORD-77", khách, "75.000đ chuyển khoản (từ tài khoản quán)", đồ đã pha bỏ đi, còn 27 phút; đã xử lý "Hết hiệu lực · huỷ đơn ORD-70 … Tài xế đã lấy hàng"  — In phiếu gift car
@@ -109,7 +112,13 @@ Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 vi
    ✗ E4 chuyến đã gọi xe (tim_xe — phải huỷ chuyến trước) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (completed), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu 
    ✗ E4 đơn đã gắn tài khoản khách (hoàn vào tài khoản, không ngoài máy) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (completed), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · 
    ✗ E4 đơn đã bị xoá → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (undefined), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu undefined
+   ✗ E4 đơn đổi trạng thái ngoài đường huỷ (refunded) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (refunded), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu u
+   ✗ E4 đơn mất khỏi CSDL (không qua đường xoá đơn) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (undefined), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu un
    ✗ E4d duyệt lại yêu cầu đã hết hiệu lực → 409 HET_HIEU_LUC (không huỷ)  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+   ✗ E4e chủ quán huỷ thẳng ở quầy → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id; yêu cầu của đơn KHÁC và yêu cầu in gift cùng số vẫn chờ  — HTTP 409
+   ✗ E4e chủ quán xoá đơn → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id; yêu cầu của đơn KHÁC và yêu cầu in gift cùng số vẫn chờ  — HTTP 200 undefine
+   ✗ E4f ghiHetHieuLuc trên yêu cầu ĐÃ duyệt → 0 dòng đổi, vẫn duyet, người xử lý giữ  — undefined undefined
+   ✗ E7f lý do 300 ký tự → yêu cầu lưu 240; duyệt → lý do đơn chứa đủ 240 ký tự đó + "· xin: hl2_staff"  — 0 HTTP 404 · KHONG_THAY · Không thấy yêu cầu …
    ✗ E7 xin: chủ quán xin (tự huỷ được) → 409 TU_HUY_DUOC, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn có tài khoản → 409 KHONG_HOAN_NGOAI_MAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn không giao → 409 KHONG_HOAN_NGOAI_MAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
@@ -119,9 +128,11 @@ Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 vi
    ✗ E7 xin: "Khác" không ghi thêm → 400 LY_DO_BAT_BUOC, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: cách hoàn lạ → 400 HOAN_NGOAI_MAY_SAI, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đang pha, chưa chọn đồ đã pha → 400 CHON_DO_DA_PHA, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
-   ✗ E7 xin: mã đơn không phải số (lời "Chọn đơn", không phải lời xin in gift) → 400 YEU_CAU_KHONG_HOP_LE, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
+   ✗ E7 xin: mã đơn không phải số (mã lỗi riêng của nhánh huỷ, không phải mã xin in gift) → 400 DON_KHONG_HOP_LE, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn không có → 404 KHONG_THAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7d lỗi xin mang cach_huy HIỆN TẠI (cùng thân lỗi route huỷ — hộp tự sang nhánh): tài xế đã lấy hàng → xu_ly_su_co; chủ quán xin → hoan_ngoai_may duoc = true  — [null,null]
+   ✗ E7e xin lúc đơn đang pha mà chưa chọn đồ đã pha → 400 CHON_DO_DA_PHA KÈM cach_huy (hoan_ngoai_may, chọn đồ, không tự huỷ) — hộp hiện hai nút đồ đã pha  — undefined
+   ✗ E6e quản lý bấm "Huỷ — đã hoàn ngoài máy" khi Cài đặt "Chỉ chủ quán" → 403 PERMISSION_DENIED KÈM cach_huy (duoc = false → hộp sang "Gửi chủ quán duyệt"); đơn completed  — HTTP 409 · GIAO_KHONG_TAI_K
    ✗ E7b đang pha + "Bỏ đi" → gửi được; duyệt → đơn cancelled, chuyến huy với do_da_pha = bo_di (cách đã xin đi trọn vào hàm huỷ)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in HTTP 40
    ✗ E8 chủ quán từ chối → 200, yêu cầu tu_choi + lý do; đơn completed, sổ 0 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
    ✗ E8b quá hạn → duyệt 409 YEU_CAU_HET_HAN; đơn completed, sổ 0 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
@@ -132,13 +143,14 @@ Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 vi
    ✗ E6d quản lý (Cài đặt ql) + mật khẩu ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quá
    ✗ E5b Cài đặt ql: quản lý thấy id trong tóm tắt; mật khẩu sai → 400 MAT_KHAU_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu HTTP 404 · KH
    ✗ E9l quản lý duyệt huỷ → tóm tắt chủ quán có dòng "để biết" (loại huỷ, mã đơn, 75.000 chuyển khoản, người duyệt); tắt ô "để biết" của loại này → không có  — {"tat":[]}
-   ✗ E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn duyệt → 403 PERMISSION_DENIED; đơn completed, sổ 0, yêu cầu còn chờ  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+   ✗ E5f gọi thẳng huyDonTrongGiaoDich với quản lý KHÔNG có quyền Huỷ đơn → 403 PERMISSION_DENIED (required_permission cancel_order); đơn completed  — {"nem":"chưa có huyDonTrongGiaoDich"}
+   ✗ E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn: tóm tắt KHÔNG có id (không kêu), thẻ duoc_duyet = false; Duyệt (mật khẩu sai hay đúng) → 403 PERMISSION_DENIED TRƯỚC mật khẩu; đơn completed, sổ 0, y
    ✗ E5d quản lý duyệt đơn NGÀY TRƯỚC → 403 HUY_DON_NGAY_TRUOC, yêu cầu vẫn chờ (không "hết hiệu lực"); chủ quán duyệt sau → 200  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu HTTP 404 · KHONG_THAY · Khôn
    ✗ E5c quản lý gửi (Chỉ chủ quán) rồi Cài đặt đổi ql: quản lý duyệt yêu cầu CỦA MÌNH → 403 TU_DUYET; đơn completed  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in HTTP 404 · KHONG_THA
    ✗ E9c tóm tắt nhân viên: ket_qua có yêu cầu của mình — đã duyệt (75.000, tiền mặt, người duyệt), từ chối (lý do), hết hạn, hết hiệu lực  — undefined
    ✗ E9d tóm tắt quản lý: ket_qua KHÔNG có yêu cầu của nhân viên (chỉ của mình — yêu cầu E5c)  — undefined
    ✗ E9e dải báo người xin: duyệt → "chu đã duyệt huỷ — hoàn chuyển khoản 75.000đ"; hết hiệu lực → lý do; hết hạn → "đơn giữ nguyên"  —  |  |
-   4 đạt · 133 hỏng
+   4 đạt · 143 hỏng
 == CÂY GỐC 53c24762 · cong_cu/thu_DONGOP1.js: thoát 1
    ✗ C9 khối giao CHỈ có danh sách trắng (buoc · cach_huy (HUY-LIEN-2) · dia_chi · dong · loi · moc · sdt_nhan · tai_xe · ten_nhan; tài xế: ten · sdt · bien_so; mốc: 6 giờ) — không id chuyến, không toạ đ
    ✗ 79 đạt · 1 hỏng
@@ -149,8 +161,8 @@ Lệnh: python3 viec/HUY-LIEN-2/dot_bien.py --cay-goc 53c24762   ·   python3 vi
    ✗ E2 có đúng 7 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi"; duyet_gift, duyet_kho, viec_moi — VIEC-DUYET-1; duyet_huy — HUY-LIEN-2 B6) và 3 tiếng có sẵn (ding, chuong, bip)  — ["don_app",
    151 đạt · 1 hỏng
 
-Ghi chú (1): thu_HUYLIEN2.js trên gốc in 137 ca (4 đạt · 133 hỏng) thay vì 141 — 4 ca B1 · B2 · B3 · B1b chỉ chạy khi hộp xuất hàm huyTheoChuoi (gốc chưa có;
-`if (chuoi)` ngay sau ca B0) — ca "B0 … xuất huyTheoChuoi và chuLyDo" đỏ thay chúng.
+Ghi chú (1): thu_HUYLIEN2.js trên gốc in 147 ca (4 đạt · 143 hỏng) thay vì 151 — 4 ca B1 · B2 · B3 · B1b chỉ chạy khi hộp xuất hàm huyTheoChuoi (gốc chưa có;
+`if (chuoi)` ngay sau ca B0) — ca "B0 … xuất huyTheoChuoi và chuLyDo" đỏ thay chúng. E4f / E5f / E9g gặp hàm chưa có thì ca đỏ, bài chạy tiếp (không sập).
 DONGOP1 C9 (danh sách trắng thêm cach_huy — LUAT mục 6.7), QUYENRA1 T3g (soi biến coQuyenSuCo) và AMTHANH1 E2 (danh sách trắng việc thêm duyet_huy — LUAT 6.7)
 là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
 
@@ -161,6 +173,7 @@ là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
    ✗ E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi biến mất; báo "Đã gửi chủ quán duyệt"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Đơn giao khách chưa có tài khoản — báo chủ quán.Đóng · []
    ✗ E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Đơn giao khách chưa có t
    ✗ E10d mở lại hộp của đơn ĐÃ có yêu cầu chờ (máy chủ gắn cach_huy.yeu_cau) → "Đã gửi, chờ duyệt (còn 12 phút)", không nút gửi  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Đơn giao khách chưa có tài khoản — bá
+   ✗ E10f gửi duyệt lúc thẻ vừa sang đang pha: máy chủ 400 CHON_DO_DA_PHA kèm cach_huy → hộp hiện hai nút đồ đã pha, chữ đã gõ giữ; chọn rồi gửi lại → đủ { do_da_pha, ghi_them }  — []
    ✗ E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô MẬT KHẨU (không ô PIN) → gửi { hoan_ngoai_may, mat_khau } không pin; xong() chạy  — {"than":{},"mk":false}
    ✗ E9f thẻ huỷ đơn: "Huỷ đơn ORD-77", khách, "75.000đ chuyển khoản (từ tài khoản quán)", đồ đã pha bỏ đi, còn 27 phút; đã xử lý "Hết hiệu lực · huỷ đơn ORD-70 … Tài xế đã lấy hàng"  — In phiếu gift car
    ✗ E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"  — [] [] Cannot read properties of undefined (reading 'toLowerCase')
@@ -184,7 +197,13 @@ là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
    ✗ E4 chuyến đã gọi xe (tim_xe — phải huỷ chuyến trước) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (completed), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu 
    ✗ E4 đơn đã gắn tài khoản khách (hoàn vào tài khoản, không ngoài máy) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (completed), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · 
    ✗ E4 đơn đã bị xoá → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (undefined), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu undefined
+   ✗ E4 đơn đổi trạng thái ngoài đường huỷ (refunded) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (refunded), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu u
+   ✗ E4 đơn mất khỏi CSDL (không qua đường xoá đơn) → duyệt 409 HET_HIEU_LUC; đơn giữ nguyên (undefined), sổ / kho không đổi; yêu cầu het_hieu_luc + lý do  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu un
    ✗ E4d duyệt lại yêu cầu đã hết hiệu lực → 409 HET_HIEU_LUC (không huỷ)  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+   ✗ E4e chủ quán huỷ thẳng ở quầy → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id; yêu cầu của đơn KHÁC và yêu cầu in gift cùng số vẫn chờ  — HTTP 200
+   ✗ E4e chủ quán xoá đơn → yêu cầu chờ của đơn thành het_hieu_luc ngay (người = chủ quán, có lý do); tóm tắt chủ quán hết id; yêu cầu của đơn KHÁC và yêu cầu in gift cùng số vẫn chờ  — HTTP 200 undefine
+   ✗ E4f ghiHetHieuLuc trên yêu cầu ĐÃ duyệt → 0 dòng đổi, vẫn duyet, người xử lý giữ  — undefined undefined
+   ✗ E7f lý do 300 ký tự → yêu cầu lưu 240; duyệt → lý do đơn chứa đủ 240 ký tự đó + "· xin: hl2_staff"  — 0 HTTP 404 · KHONG_THAY · Không thấy yêu cầu …
    ✗ E7 xin: chủ quán xin (tự huỷ được) → 409 TU_HUY_DUOC, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn có tài khoản → 409 KHONG_HOAN_NGOAI_MAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn không giao → 409 KHONG_HOAN_NGOAI_MAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
@@ -194,9 +213,11 @@ là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
    ✗ E7 xin: "Khác" không ghi thêm → 400 LY_DO_BAT_BUOC, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: cách hoàn lạ → 400 HOAN_NGOAI_MAY_SAI, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đang pha, chưa chọn đồ đã pha → 400 CHON_DO_DA_PHA, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
-   ✗ E7 xin: mã đơn không phải số (lời "Chọn đơn", không phải lời xin in gift) → 400 YEU_CAU_KHONG_HOP_LE, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
+   ✗ E7 xin: mã đơn không phải số (mã lỗi riêng của nhánh huỷ, không phải mã xin in gift) → 400 DON_KHONG_HOP_LE, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7 xin: đơn không có → 404 KHONG_THAY, không dòng yêu cầu  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in
    ✗ E7d lỗi xin mang cach_huy HIỆN TẠI (cùng thân lỗi route huỷ — hộp tự sang nhánh): tài xế đã lấy hàng → xu_ly_su_co; chủ quán xin → hoan_ngoai_may duoc = true  — [null,null]
+   ✗ E7e xin lúc đơn đang pha mà chưa chọn đồ đã pha → 400 CHON_DO_DA_PHA KÈM cach_huy (hoan_ngoai_may, chọn đồ, không tự huỷ) — hộp hiện hai nút đồ đã pha  — undefined
+   ✗ E6e quản lý bấm "Huỷ — đã hoàn ngoài máy" khi Cài đặt "Chỉ chủ quán" → 403 PERMISSION_DENIED KÈM cach_huy (duoc = false → hộp sang "Gửi chủ quán duyệt"); đơn completed  — HTTP 403 · PERMISSION_DENIE
    ✗ E7b đang pha + "Bỏ đi" → gửi được; duyệt → đơn cancelled, chuyến huy với do_da_pha = bo_di (cách đã xin đi trọn vào hàm huỷ)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in HTTP 40
    ✗ E8 chủ quán từ chối → 200, yêu cầu tu_choi + lý do; đơn completed, sổ 0 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
    ✗ E8b quá hạn → duyệt 409 YEU_CAU_HET_HAN; đơn completed, sổ 0 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
@@ -207,13 +228,14 @@ là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
    ✗ E6d quản lý (Cài đặt ql) + mật khẩu ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý  — HTTP 403 · PERMISSION_DENIED · Chỉ chủ quán xác nhận "đã hoàn tiền ngoài máy" []
    ✗ E5b Cài đặt ql: quản lý thấy id trong tóm tắt; mật khẩu sai → 400 MAT_KHAU_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu HTTP 404 · KH
    ✗ E9l quản lý duyệt huỷ → tóm tắt chủ quán có dòng "để biết" (loại huỷ, mã đơn, 75.000 chuyển khoản, người duyệt); tắt ô "để biết" của loại này → không có  — {"tat":[]}
-   ✗ E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn duyệt → 403 PERMISSION_DENIED; đơn completed, sổ 0, yêu cầu còn chờ  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+   ✗ E5f gọi thẳng huyDonTrongGiaoDich với quản lý KHÔNG có quyền Huỷ đơn → 403 PERMISSION_DENIED (required_permission cancel_order); đơn completed  — {"nem":"chưa có huyDonTrongGiaoDich"}
+   ✗ E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn: tóm tắt KHÔNG có id (không kêu), thẻ duoc_duyet = false; Duyệt (mật khẩu sai hay đúng) → 403 PERMISSION_DENIED TRƯỚC mật khẩu; đơn completed, sổ 0, y
    ✗ E5d quản lý duyệt đơn NGÀY TRƯỚC → 403 HUY_DON_NGAY_TRUOC, yêu cầu vẫn chờ (không "hết hiệu lực"); chủ quán duyệt sau → 200  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu HTTP 404 · KHONG_THAY · Khôn
    ✗ E5c quản lý gửi (Chỉ chủ quán) rồi Cài đặt đổi ql: quản lý duyệt yêu cầu CỦA MÌNH → 403 TU_DUYET; đơn completed  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Chọn thẻ gift card để xin in HTTP 404 · KHONG_THA
    ✗ E9c tóm tắt nhân viên: ket_qua có yêu cầu của mình — đã duyệt (75.000, tiền mặt, người duyệt), từ chối (lý do), hết hạn, hết hiệu lực  — undefined
    ✗ E9d tóm tắt quản lý: ket_qua KHÔNG có yêu cầu của nhân viên (chỉ của mình — yêu cầu E5c)  — undefined
    ✗ E9e dải báo người xin: duyệt → "chu đã duyệt huỷ — hoàn chuyển khoản 75.000đ"; hết hiệu lực → lý do; hết hạn → "đơn giữ nguyên"  —  |  |
-   84 đạt · 57 hỏng
+   84 đạt · 67 hỏng
 == CÂY GỐC 300d6b61 · cong_cu/thu_DONGOP1.js: thoát 0
    ✓ 80 đạt · 0 hỏng
 == CÂY GỐC 300d6b61 · cong_cu/thu_QUYENRA1.js: thoát 0
@@ -222,12 +244,12 @@ là bài sửa thường: ĐỎ trên gốc, XANH sau vá.
    ✗ E2 có đúng 7 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi"; duyet_gift, duyet_kho, viec_moi — VIEC-DUYET-1; duyet_huy — HUY-LIEN-2 B6) và 3 tiếng có sẵn (ding, chuong, bip)  — ["don_app",
    151 đạt · 1 hỏng
 
-Ghi chú (2): 57 ca đỏ là ca B6 (E…, B6, B6c — hộp xin duyệt, máy chủ xin / duyệt / hết hiệu lực / để biết, màn Cần duyệt, dải báo, Cài đặt việc).
-DONGOP1 / QUYENRA1 xanh ở đây là đúng (B6 không đổi chúng). E9g bọc try trong bài để HopDuyet cũ (ten_loai.toLowerCase) không làm sập cả bài trên gốc.
+Ghi chú (2): 67 ca đỏ là ca B6 (E…, B6, B6c — hộp xin duyệt, máy chủ xin / duyệt / hết hiệu lực / để biết / một vị từ quyền, màn Cần duyệt, dải báo, Cài đặt
+việc). DONGOP1 / QUYENRA1 xanh ở đây là đúng (B6 không đổi chúng).
 
-Sau vá (HEAD): thu_HUYLIEN2.js 141 đạt · 0 hỏng · thu_DONGOP1.js 80 đạt · 0 hỏng · thu_QUYENRA1.js 77 đạt · 0 hỏng · thu_AMTHANH1.js 152 đạt · 0 hỏng
+Sau vá (HEAD): thu_HUYLIEN2.js 151 đạt · 0 hỏng · thu_DONGOP1.js 80 đạt · 0 hỏng · thu_QUYENRA1.js 77 đạt · 0 hỏng · thu_AMTHANH1.js 152 đạt · 0 hỏng
 thu_gia_lap.js KHÔNG đổi (file luật, ngoài Phạm vi) — mã huỷ giữ nguyên thụt lề để neo M11 của nó vẫn khớp.
-SỐ CA cong_cu/thu_HUYLIEN2.js: 141
+SỐ CA cong_cu/thu_HUYLIEN2.js: 151
 SỐ CA cong_cu/thu_DONGOP1.js: 80
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_AMTHANH1.js: 152

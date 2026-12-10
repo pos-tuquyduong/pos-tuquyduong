@@ -35,7 +35,7 @@
 | B2 hộp Huỷ đơn theo cách huỷ (chuỗi huỷ chuyến + huỷ đơn, chọn đồ đã pha, đổi nhánh giữ chữ) | `HopHuyDon.jsx` (viết lại) · `api.js` `buildApiError` chép `cach_huy` · `Orders.jsx` truyền `giao` + `moSuCo` | B0–B10, B2h, B3b, B7b | VS-CHUOI-GOI-LAI · VS-CHUOI-QUEN-BUOC-1 · VS-DOI-NHANH-XOA-CHU · BV-DOI-NHANH · BV-HOP-KHONG-DUOC · VS-HOP-PIN-LUON-TIEN-MAT · BV-API-CACH-HUY |
 | B3 chữ "Xử lý sự cố" (hết "Báo sự cố") + nút "Xử lý sự cố →" mang lý do | `giaoHang.js` hai câu lỗi · `HopHuyDon.jsx` nhánh xu_ly_su_co · `Orders.jsx` `moSuCoTuHuy`, `openDamageModal(order, ghiChu)`, biến `coQuyenSuCo` | B5, B11–B11c, D1, A15 | BV-SU-CO-CON-NUT-HUY · BV-NUT-SU-CO · VS-SU-CO-MAT-GHI-CHU · BV-CHU-BAO-SU-CO |
 | B4 Đối soát + két tách theo cách | `doiSoat.js` (`tienTheoSo` trừ đúng sổ, `tongHop` thêm `hoan_chuyen_khoan`) · `donThu.js` (két chỉ tính `cach = 'tien_mat'`) · `DoiSoat.jsx` dòng hoàn CK | C2b (ngày / tuần / tháng — tiền mặt 150.000 ≠ CK 75.000), C2c, D2 | VS-DOISOAT-CK-KHONG-TRU · BV-DOISOAT-LOC-CACH · BV-DOISOAT-CK · BV-DONTHU-LOC-CACH · BV-DOISOAT-MAN |
-| B5 bài thử + đột biến | `cong_cu/thu_HUYLIEN2.js` (83 ca lúc B5; nay 141 gồm B6, trong bộ kiểm) · `viec/HUY-LIEN-2/dot_bien.py` (37 đột biến lúc B5; nay 85, có đối chứng, `--cay-goc`) | — | — |
+| B5 bài thử + đột biến | `cong_cu/thu_HUYLIEN2.js` (83 ca lúc B5; nay 151 gồm B6 + các vòng sửa, trong bộ kiểm) · `viec/HUY-LIEN-2/dot_bien.py` (37 đột biến lúc B5; nay 99, có đối chứng, `--cay-goc`) | — | — |
 
 - (Lúc xong B5 — số mới nhất ở mục B6.) Bằng chứng đỏ lúc đó: gốc 53c24762, thu_HUYLIEN2 3 đạt · 76 hỏng; DONGOP1 C9 đỏ; QUYENRA1 T3g đỏ. Sau vá: 83 · 80 · 77 đạt.
 - Đột biến lúc đó: ĐỐI CHỨNG XANH (83 đạt) · TỔNG 37 · BẮT 37.
@@ -62,11 +62,13 @@
 | Vòng sửa 4: câu đóng yêu cầu khoá theo ĐƠN và theo LOẠI | `duLieu.dongYeuCauHuy` | E4e ×2 (đơn khác + yêu cầu in gift cùng số giữ `cho`) | VS-DONG-YEU-CAU-MOI-DON · VS-DONG-YEU-CAU-MOI-LOAI |
 | Máy quầy thấy kết quả (duyệt / từ chối / hết hiệu lực / hết hạn); tiếng theo loại; chủ quán "để biết" khi quản lý duyệt | `duLieu.tomTat` (ket_qua của chính mình, cho_loai, để biết theo loại) · `ViecNoi.jsx` (`loiKetQua`, dải, dòng để biết) · `CaiDatViec.jsx` ô để biết | E9c, E9d, E9e, E9h, E9i, E9j, E9k, E9l | BV-KET-QUA · VS-KET-QUA-NGUOI-KHAC · VS-KET-QUA-LOI · VS-KEU-LOAI-GIFT · BV-DAI-KET-QUA · BV-DE-BIET-HUY · VS-DE-BIET-BO-CAI-DAT · BV-DAI-BIET-HUY · BV-CAI-DAT-BIET-HUY |
 
-- Bằng chứng đỏ (`bang_chung_do.txt`, bài bản cuối): gốc 53c24762 → thu_HUYLIEN2 4 đạt · 133 hỏng (137 ca in — 4 ca B1/B2/B3/B1b cần huyTheoChuoi), DONGOP1 C9,
-  QUYENRA1 T3g, AMTHANH1 E2 đỏ; gốc 300d6b61 (trước B6) → thu_HUYLIEN2 84 đạt · 57 hỏng, AMTHANH1 E2 đỏ. Sau vá: 141 · 80 · 77 · 152 đạt, 0 hỏng.
-- Đột biến: `python3 viec/HUY-LIEN-2/dot_bien.py` → ĐỐI CHỨNG XANH (141 đạt · 0 hỏng) · TỔNG 85 · BẮT 83 · HỎNG 2 (BV-XIN-TU-HUY-DUOC, BV-XIN-NHANH lạc neo sau
-  vòng sửa 1 đổi thân lỗi xin) → neo lại (d1fcba88), chạy riêng 2 cái: BẮT 2. Tổng: 85/85 BẮT.
+- Bằng chứng đỏ (`bang_chung_do.txt`, bài BẢN CUỐI sau vòng sửa 4): gốc 53c24762 → thu_HUYLIEN2 4 đạt · 143 hỏng (147 ca in — 4 ca B1/B2/B3/B1b cần
+  huyTheoChuoi), DONGOP1 C9, QUYENRA1 T3g, AMTHANH1 E2 đỏ; gốc 300d6b61 (trước B6) → thu_HUYLIEN2 84 đạt · 67 hỏng, AMTHANH1 E2 đỏ.
+  Sau vá: 151 · 80 · 77 · 152 đạt, 0 hỏng.
+- Đột biến (bản cuối, chạy trọn một lần trên mã sau vòng sửa 4): ĐỐI CHỨNG XANH (151 đạt · 0 hỏng) · TỔNG 99 · BẮT 99 · SỐNG 0 · HỎNG 0 · LẠC 0.
+  Lịch sử: lần đầu sau vòng sửa 1 — 83/85 (2 lạc neo, neo lại d1fcba88); sau vòng sửa 2 — 94/97 (2 lạc neo + 1 SỐNG, xem mục Soát); vòng sửa 4 thêm 2.
   Bỏ khỏi bộ: BV-CHOT-DIEU-KIEN (gỡ `AND trang_thai='cho'` của câu chốt) SỐNG — libsql cục bộ tuần tự hoá, không dựng được đua tất định → Chưa kiểm.
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên mã cuối (5c873447; sau đó chỉ đổi viec/): PASS 210 · FAIL 0 · CẢNH BÁO 1 (packages.js cũ), dist KHỚP src.
 - Bài thử cũ sửa (bài sửa thường, ĐỎ trên gốc): `thu_AMTHANH1.js` E2 danh sách trắng việc thêm `duyet_huy` (LUAT 6.7).
 - Lệch kế hoạch B6: (1) ca B6 viết thêm vào `thu_HUYLIEN2.js` (không tách bài mới — dùng chung khung dựng hộp / máy chủ); (2) `docLyDoHuy` KHÔNG dời sang utils/
   (duLieu require lười routes/orders — Phát hiện); (3) thân `huyDonTrongGiaoDich` giữ thụt lề + `[lyDo.chu,` cũ để neo M11 của `thu_gia_lap.js` (file luật, ngoài
@@ -409,6 +411,34 @@ với bài bản cuối, chép số mới vào bang_chung_do.txt + trang_thai (E
 trên `huyDonTrongGiaoDich`, chú thích `coQuyenHuy` về trên hàm của nó, mỗi dòng export một chú thích; cùng loại (nghi ngờ "docstring chưa theo kịp"): docstring
 `kiemDuyet`, `kiemHoanNgoaiMay` viết lại theo thứ tự kiểm mới. Các nghi ngờ còn lại → Phát hiện.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat 10.12 trên cả nhánh 6483142b^..5c873447 (mã cuối). Bước 2 (subagent tìm lỗ hổng) — số lỗi trước lọc: 0 · sau lọc: 0 (không có gì để chạy bước 3 lọc).
+Báo cáo nguyên văn:
+
+No vulnerabilities found.
+
+This was a read-only review. I edited no files and made no commits. I read the code diff from `6483142b^` to HEAD for `server/` and `client/src/`. Below is what I checked and why I am not reporting anything.
+
+- **Cancel route `PUT /api/pos/orders/:id/cancel` (`server/routes/orders.js` ~1951–1975):**
+  - Any request with `hoan_ngoai_may` that is not null or undefined goes through `giaoHang.kiemHoanNgoaiMay` before the transaction. That check enforces `viecTinh.duocDuyet(role, Cài đặt việc)`, the cash/transfer whitelist and the correct order branch, then asks for the owner PIN or the manager's password via `xacNhanNguoiDuyet`.
+  - Inside the transaction, `kiemHuyDonGiao` (`server/utils/giaoHang.js` ~454–470) checks the branch again. It refuses the `hoan_ngoai_may` branch unless `k.duoc` is true and the value is `tien_mat` or `chuyen_khoan`.
+  - The outer check tests `!= null` and the inner one uses `?? null`. These treat values the same way, so skipping the PIN by leaving the field out or sending a bad value is not possible.
+  - The PIN lockout counter (`server/utils/pinChuQuan.js:57–68`) and the password counter are the existing ones.
+- **Shared cancel function `huyDonTrongGiaoDich` (orders.js ~1816):** the `cancel_order` permission check now lives inside the function (`coQuyenHuy`). That covers both the route and the approval path. The amount is still computed by the server (`chiaHoan`/`hoanVi`); nothing comes from the client. The "already cancelled" guard (`UPDATE … AND status='completed'` plus a changes check) is unchanged.
+- **Approval `POST /api/pos/viec/yeu-cau/:id/duyet` (`server/viec/duong.js`):**
+  - Before the PIN or password, `QUAN_LY` and `kiemDuyet` (`server/viec/duLieu.js` ~83–98) block requests that are expired or already handled, block self-approval (also `nguoi_xin <> ?` in `chot`), and check the role setting and `cancel_order`.
+  - The cancel then runs with the approver as the user, inside one transaction. `kiemHuyDonGiao` checks the branch again and reads the refund method from the stored request.
+  - The "order changed" rollback plus `ghiHetHieuLuc` only updates rows still in `'cho'` status.
+- **Request `POST /yeu-cau` with `loai=huy_hoan_ngoai_may`:** gated by `checkPermission('cancel_order')`. The order id is validated as an integer, the branch is checked with `cachHuyDon`, people who can cancel it themselves are refused, and the reason goes through `docLyDoHuy`. No amount is stored; it is computed when the request is approved.
+- **SQL:** every new query is parameterized. The interpolated pieces are only constants (`'${HUY}'`) and placeholder lists built with `map(() => '?')`.
+- **Data exposure:** `ganThongTinDon` is called only by the staff routes `GET /orders` and `GET /orders/:id`, not by `/api/kh`, so no customer sees it. `tomTat.ket_qua` is filtered by the logged-in username. `hop` (customer name and refund amount) is limited to owner and manager. No PIN or password appears in any response or log.
+- **Client:** the changed React components use no `dangerouslySetInnerHTML`, `innerHTML` or `eval`.
+- **Settings:** `PUT /cai-dat`, which decides whether managers may do this "refunded outside the till" cancel, still requires the owner role plus PIN.
+
+One thing is by design: the requester chooses cash or transfer, and that choice goes into the refund ledger (`pos_hoan_tien_mat`) once approved. The approver confirms it with PIN or password and sees both the method and the amount the server computed. I do not count this as a vulnerability.
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Câu hỏi
 - 4 câu của kế hoạch B1–B5: chủ quán đã trả lời (OK cả 4).
