@@ -405,6 +405,14 @@ export const customersV2Api = {
   daXoa: () => api.get('/v2/customers/da-xoa'),   // XOA-TK-1: khách tự xoá tài khoản trên App (chỉ chủ quán)
 };
 
+// SO-DIA-CHI-1: sổ địa chỉ của khách ở quầy — xem (mọi nhân viên), thêm / sửa chữ + ghi chú cho shipper (sua_khach). Không có mã vị trí trong câu trả.
+const duongSo = (phone) => `/v2/customers/${encodeURIComponent(phone)}/dia-chi`;
+export const soDiaChiApi = {
+  ds: (phone) => api.get(duongSo(phone)),                       // → { data: [{ id, ten, chu, phuong, ghi_chu, mac_dinh, co_vi_tri, ban_do }] }
+  them: (phone, data) => api.post(duongSo(phone), data),
+  sua: (phone, id, data) => api.put(`${duongSo(phone)}/${id}`, data),
+};
+
 // CT-1a · Cài đặt "Chương trình" (quyền manage_promotions) — chỉ lưu cấu hình; áp tại quầy là CT-1b
 export const chuongTrinhApi = {
   danhSach: () => api.get('/chuong-trinh'),

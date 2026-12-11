@@ -38,7 +38,7 @@ async function ganThongTinDon(orders, user = null) {
   const luc = getNow();
   const giao = new Map();
   let aiDuyet = null;
-  for (const c of await query(`SELECT g.order_id, g.trang_thai, g.dia_chi, g.ten_nhan, g.sdt_nhan, g.tai_xe_ten, g.tai_xe_sdt, g.tai_xe_bien_so, g.nhan_luc, g.goi_luc,
+  for (const c of await query(`SELECT g.order_id, g.trang_thai, g.dia_chi, g.giao_ve, g.ten_nhan, g.sdt_nhan, g.tai_xe_ten, g.tai_xe_sdt, g.tai_xe_bien_so, g.nhan_luc, g.goi_luc,
       g.co_xe_luc, g.lay_hang_luc, g.xong_luc, g.huy_luc, g.loi, y.id AS yc_id, y.het_han AS yc_het_han,
       (SELECT ai_duyet FROM pos_viec_cai_dat WHERE loai = 'huy_hoan_ngoai_may') AS huy_ai_duyet
     FROM pos_giao_chuyen g LEFT JOIN pos_yeu_cau y ON y.loai = 'huy_hoan_ngoai_may' AND y.doi_tuong_id = g.order_id AND y.trang_thai = 'cho' AND y.het_han > ?
@@ -50,7 +50,7 @@ async function ganThongTinDon(orders, user = null) {
     o.app_id = a?.app_id ?? null; o.ma_app = a?.ma_app ?? null; o.tien_trinh_quay = a ? a.tien_trinh_quay : null;
     o.nguoi_lam = a?.nguoi_lam ?? null; o.luc_lam = a?.luc_lam ?? null; o.nguoi_xong = a?.nguoi_xong ?? null; o.luc_xong = a?.luc_xong ?? null;
     o.giao = c ? {
-      buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
+      buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
       cach_huy: denYeuCau(cachHuyDon(o, c, user, cd), c.yc_id == null ? null : { id: Number(c.yc_id), con_phut: conPhut(c.yc_het_han, luc) }),

@@ -16,6 +16,7 @@ const { query, queryOne, run, beginTransaction } = require('../database');
 const { getNow } = require('./helpers');
 const aha = require('./ahamove');
 const { maViTriLenDau } = require('./maViTri');
+const soDiaChi = require('./soDiaChi');   // SO-DIA-CHI-1: báo phí từ một địa chỉ của sổ
 const { ghiHangHong } = require('../routes/damages');
 const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý mật khẩu (hàm chung Cần duyệt)
 const viecTinh = require('../viec/tinh');   // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản = ai duyệt loại huy_hoan_ngoai_may (Cài đặt việc)
@@ -265,15 +266,17 @@ const nhaMa = (tx, orderId) => tx.run(`UPDATE pos_ma_ahamove_dung SET trang_thai
   AND NOT EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = ? AND c.ma_ahamove IS NOT NULL)`, [getNow(), orderId, orderId]);
 
 // ─── Ô địa chỉ: MỘT hàm, hai cách (Q1 05.11) ───
-/** Cách 1 (có AHAMOVE_DIA_CHI_URL + _KHOA): chỉ nhận mã gợi ý Ahamove → địa chỉ chuẩn + toạ độ. Cách 2: chữ — nhân viên xác nhận lại địa chỉ + km. */
-async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }) {
-  if (aha.coGoiY()) {
+/** Cách 1 (có AHAMOVE_DIA_CHI_URL + _KHOA): chỉ nhận mã gợi ý Ahamove → địa chỉ chuẩn + toạ độ. Cách 2: chữ — nhân viên xác nhận lại địa chỉ + km.
+ *  SO-DIA-CHI-1: tuSo = chuỗi ghép từ sổ địa chỉ → LUÔN cách 2 (QUYET 30.11), trần 300 (mã + chữ 200 + phường 60). */
+const DIA_CHI_TOI_DA = { GO: 200, SO: 300 };
+async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }, { tuSo = false } = {}) {
+  if (aha.coGoiY() && !tuSo) {
     if (typeof ma !== 'string' || !ma) return loi(400, 'DIA_CHI_PHAI_CHON_GOI_Y', 'Chọn một địa chỉ trong danh sách gợi ý của Ahamove');
     const d = await aha.chiTietDiaChi(ma);
     return d ? { ...d, can_xac_nhan: false } : loi(400, 'GOI_Y_KHONG_CO', 'Không tìm thấy địa chỉ gợi ý này — gõ lại để chọn');
   }
   const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
-  if (t.length < 5 || t.length > 200) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
+  if (t.length < 5 || t.length > (tuSo ? DIA_CHI_TOI_DA.SO : DIA_CHI_TOI_DA.GO)) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
 }
 /** GIAO-LOI-1: lời báo lỗi Ahamove — MỘT chỗ. Bận (5xx / 429 / 408) và mất mạng (hết giờ, đứt) cùng lời chủ quán 01.12: đợi rồi bấm lại;
@@ -320,15 +323,20 @@ const trongKhung = (x, [a, b]) => x >= a && x <= b;   // lat / lng đã qua so()
 const toaDoXem = (lat, lng) => (trongKhung(lat, KHUNG_VN.lat) && trongKhung(lng, KHUNG_VN.lng) ? { lat, lng } : null);
 
 /** "Tính phí": giờ nhận đơn → địa chỉ → Ahamove báo phí → quá km thì chặn → lưu báo phí (đơn dùng mã này).
- *  KH-MUA-2: khachId = khách App tạo báo phí (routes/kh/giao.js) — quầy không truyền (NULL); App chỉ dùng được báo phí có đúng khach_id của mình. */
+ *  KH-MUA-2: khachId = khách App tạo báo phí (routes/kh/giao.js) — quầy không truyền (NULL); App chỉ dùng được báo phí có đúng khach_id của mình.
+ *  SO-DIA-CHI-1: b.dia_chi_id → địa chỉ trong sổ (App: CHỈ sổ của khachId — của khách khác → 404 DIA_CHI_KHONG_CO; quầy: sổ mọi khách), chuỗi ghép
+ *  (mã ĐẦU) đi cách 2; lưu dia_chi_id vào báo phí → ghiChuyenDon chụp tên địa chỉ ("Giao về"). */
 async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
   if (!aha.daCai()) return loiAhamove({ code: 'AHAMOVE_CHUA_CAI' });
   const cd = await docCaiDat(), now = getNow();
   if (!trongGio(cd.gio_nhan, now)) return loi(400, 'NGOAI_GIO_GIAO', `Ngoài giờ nhận đơn giao (${cd.gio_nhan})`);
   if (!cd.diem_lay) return loi(409, 'CHUA_CAI_DIEM_LAY', 'Chưa cài điểm lấy hàng của quán — Cài đặt → Giao hàng');
   const loaiXe = LOAI_XE.includes(b?.loai_xe) ? b.loai_xe : cd.loai_xe;
+  const coSo = b?.dia_chi_id != null;
+  const so = coSo ? await soDiaChi.docChoBaoPhi(Number(b.dia_chi_id), khachId) : null;
+  if (coSo && !so) return loi(404, 'DIA_CHI_KHONG_CO', soDiaChi.LOI_DIA_CHI.DIA_CHI_KHONG_CO[1]);
   try {
-    const d = await phanGiaiDiaChi(b || {});
+    const d = so ? await phanGiaiDiaChi({ dia_chi: soDiaChi.ghepDiaChi(so) }, { tuSo: true }) : await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
     const bp = await aha.baoPhi({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe });
     if (bp.km < 0) return loiAhamove({ code: 'AHAMOVE_BAN' });   // GIAO-MA-TAI-1 A2: km âm = báo phí "ma" — chỉ chặn ở đây (gọi xe không dùng km)
@@ -342,8 +350,8 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
     if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH', `Quá xa: ${bp.km} km (quán giao tối đa ${cd.km_toi_da} km)`);
     const maKm = cd.ma_bat ? await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi) : null;   // GIAO-MA-1: SAU khi báo phí gốc hợp lệ và không quá km (không đốt mã cho địa chỉ bị chặn)
     const maBaoPhi = crypto.randomBytes(16).toString('hex'), hetHan = lechGiay(now, BAO_PHI_HAN_PHUT * 60);
-    await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id, ma_aha_id, giam_aha, nguon_giam)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [maBaoPhi, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId, maKm?.id ?? null, maKm?.giam ?? null, maKm?.nguon ?? null]);
+    await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id, ma_aha_id, giam_aha, nguon_giam, dia_chi_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [maBaoPhi, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId, maKm?.id ?? null, maKm?.giam ?? null, maKm?.nguon ?? null, so ? so.id : null]);
     // giam_aha: số tiền khách được giảm phí nếu đơn đủ ngưỡng (null = không mã, hoặc công tắc "Quán giữ" — khách không thấy dòng giảm). Không bao giờ trả mã.
     return { ma_bao_phi: maBaoPhi, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
       toa_do: toaDo, giam_aha: maKm && cd.ma_che_do === 'cho_khach' ? maKm.giam : null };
@@ -416,10 +424,13 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
   const g = await tx.run('UPDATE pos_giao_bao_phi SET order_id = ? WHERE ma = ? AND order_id IS NULL', [orderId, bp.ma]);
   if (g.changes !== 1) return false;
   const laApp = bp.khach_id != null;
+  // SO-DIA-CHI-1: "Giao về" = tên địa chỉ CHỤP lúc tạo đơn — chỉ khi địa chỉ của báo phí thuộc ĐÚNG khách của đơn (nhân viên đổi khách sau khi tính phí → NULL)
+  const giaoVe = bp.dia_chi_id == null ? null : (await tx.queryOne(`SELECT d.ten FROM pos_khach_dia_chi d JOIN pos_customers k ON k.id = d.khach_id
+    JOIN pos_orders o ON o.customer_phone = k.phone WHERE d.id = ? AND o.id = ?`, [bp.dia_chi_id, orderId]))?.ten ?? null;
   await tx.run(`INSERT INTO pos_giao_chuyen (order_id, ma_bao_phi, ten_nhan, sdt_nhan, dia_chi, lat, lng, km, ghi_chu, loai_xe, trang_thai, nhan_luc, phi_khach, tao_luc,
-      ma_aha_id, giam_aha, nguon_giam, che_do_aha, phi_goc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, bp.ma, String(giao.ten).trim().slice(0, 100), String(giao.sdt).trim(), bp.dia_chi,
+      ma_aha_id, giam_aha, nguon_giam, che_do_aha, phi_goc, giao_ve) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, bp.ma, String(giao.ten).trim().slice(0, 100), String(giao.sdt).trim(), bp.dia_chi,
   bp.lat, bp.lng, bp.km, String(giao.ghi_chu || '').trim().slice(0, 300) || null, bp.loai_xe, laApp ? 'moi' : 'dang_pha', laApp ? null : now, bp.phi, now,
-  ma?.ma_aha_id ?? null, ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null, ma ? phiGoc : null]);
+  ma?.ma_aha_id ?? null, ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null, ma ? phiGoc : null, giaoVe]);
   if (!ma) return true;
   if (!phienId) return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung', cheDo: ma.che_do })) ? true : 'ma_het';
   if (!(await chuyenGiuSangDung(tx, phienId, orderId))) {   // chốt muộn mất mã: đơn vẫn tạo theo giá đã thu
@@ -850,7 +861,7 @@ async function danhSach(docLaiNgay = false) {
     if (c.trang_thai === 'dang_pha' && c.nhan_luc) { monTruoc += soMon; goiLuc = gioGoiTaiXe(c.nhan_luc, monTruoc, cd); }
     return {
       id: c.id, order_id: c.order_id, code: c.code, trang_thai: c.trang_thai, cot: COT[c.trang_thai] || 'dang_pha', ten: c.ten_nhan, sdt: c.sdt_nhan,
-      dia_chi: c.dia_chi, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
+      dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
       phi_khach: c.phi_khach, phi_that: c.phi_that, chenh: c.phi_that == null ? c.chenh : chenhRieng(c), phi_huy: c.phi_huy, loi: c.loi,
       giam_aha: Number(c.giam_aha) || 0, che_do_aha: c.che_do_aha || null, ma_hong: !!c.ma_hong,   // GIAO-MA-1: thẻ hiện "mã −X" / "quán giữ −X" / "mã hỏng — quán bù" 
       tai_xe: { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so }, nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, goi_luc_goi_y: goiLuc,
@@ -901,7 +912,8 @@ async function inTem(orderId, lai) {
 async function giaoTrenHoaDon(orderId) {
   const c = await docChuyenDon(orderId);
   // giam_aha: phần phí khách được giảm nhờ mã Ahamove (chỉ chế độ "cho khách") — hoá đơn vẽ phí gốc, dòng "Mã Ahamove −X", rồi giảm voucher ship.
-  return c ? { dia_chi: c.dia_chi, nguoi_nhan: c.ten_nhan, sdt: c.sdt_nhan, ghi_chu: c.ghi_chu || '', giam_aha: c.che_do_aha === 'cho_khach' ? Number(c.giam_aha) || 0 : 0 } : null;
+  return c ? { dia_chi: c.dia_chi, nguoi_nhan: c.ten_nhan, sdt: c.sdt_nhan, ghi_chu: c.ghi_chu || '', giam_aha: c.che_do_aha === 'cho_khach' ? Number(c.giam_aha) || 0 : 0,
+    giao_ve: c.giao_ve || null } : null;   // SO-DIA-CHI-1: bill "Giao về: <tên>"
 }
 /** GIAO-MA-1: phần "quán được Ahamove giảm" của chuyến CHẾ ĐỘ QUÁN GIỮ = min(mức giảm, phí gốc − phí thật): khách đã trả đủ phí gốc, Ahamove tính ít hơn → quán hưởng
  *  = phí gốc − phí thật, chỉ tới mức mã đã báo (thừa hơn nữa là "quán dư" thường). Chế độ khác = 0. */

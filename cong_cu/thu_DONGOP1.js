@@ -316,8 +316,8 @@ async function main() {
   k('C7 thẻ có tài xế: giao.tai_xe đủ tên · SĐT · biển số; mốc có xe', js(r(dCoXe).giao?.tai_xe) === js({ ten: 'Anh Xe', sdt: '0988777666', bien_so: '59A1-111.11' }) && r(dCoXe).giao?.moc?.co_xe_luc === HOM_NAY + 'T10:20:00' && r(dCoXe).giao?.buoc === 'co_tai_xe');
   k('C8 chưa tới bước có tài xế (tim_xe) → tai_xe null dù cột có chữ (như App)', r(dTimXe).giao?.buoc === 'tim_tai_xe' && r(dTimXe).giao?.tai_xe === null);
   const khoa = (x) => js(Object.keys(x || {}).sort());
-  k('C9 khối giao CHỈ có danh sách trắng (buoc · cach_huy (HUY-LIEN-2) · dia_chi · dong · loi · moc · sdt_nhan · tai_xe · ten_nhan; tài xế: ten · sdt · bien_so; mốc: 6 giờ) — không id chuyến, không toạ độ, không phí thật',
-    khoa(r(dCoXe).giao) === js(['buoc', 'cach_huy', 'dia_chi', 'dong', 'loi', 'moc', 'sdt_nhan', 'tai_xe', 'ten_nhan']) && khoa(r(dCoXe).giao?.tai_xe) === js(['bien_so', 'sdt', 'ten'])
+  k('C9 khối giao CHỈ có danh sách trắng (buoc · cach_huy (HUY-LIEN-2) · dia_chi · dong · giao_ve (SO-DIA-CHI-1) · loi · moc · sdt_nhan · tai_xe · ten_nhan; tài xế: ten · sdt · bien_so; mốc: 6 giờ) — không id chuyến, không toạ độ, không phí thật',
+    khoa(r(dCoXe).giao) === js(['buoc', 'cach_huy', 'dia_chi', 'dong', 'giao_ve', 'loi', 'moc', 'sdt_nhan', 'tai_xe', 'ten_nhan']) && khoa(r(dCoXe).giao?.tai_xe) === js(['bien_so', 'sdt', 'ten'])
     && khoa(r(dCoXe).giao?.moc) === js(['co_xe_luc', 'goi_luc', 'huy_luc', 'lay_hang_luc', 'nhan_luc', 'xong_luc']), khoa(r(dCoXe).giao));
   k('C10 cờ la_don_nap: đơn nạp = 1 (không là doanh thu), đơn thường = 0', Number(r(dNap).la_don_nap) === 1 && Number(r(dQuay).la_don_nap) === 0 && Number(r(dAppCho).la_don_nap) === 0);
 
