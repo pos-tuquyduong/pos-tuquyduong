@@ -239,7 +239,7 @@ async function main() {
     k('E3 đơn nợ đã thu một phần (10.000 + 5.000 tiền mặt) → ví không đổi', (await vi(sN)) === 0, `ví ${await vi(sN)}`);
     // D10 quy tắc đối soát (LUAT §5): dòng riêng "đơn thử tạo trong kỳ" — số tính tay: tiền mặt 45.000 + 25.000 + (10.000 + 5.000 thu nợ) = 85.000; CK 20.000
     k('D10 Đối soát huy_don.don_thu: trước khi đánh dấu không đổi; sau đánh dấu +5 đơn, tiền mặt +85.000, CK +20.000', t1.thu_so === t0.thu_so
-      && t1.thu_tm === t0.thu_tm && t2.thu_so - t1.thu_so === 5 && t2.thu_tm - t1.thu_tm === 85000 && t2.thu_ck - t1.thu_ck === 20000,
+      && t1.thu_tm === t0.thu_tm && t1.thu_ck === t0.thu_ck && t2.thu_so - t1.thu_so === 5 && t2.thu_tm - t1.thu_tm === 85000 && t2.thu_ck - t1.thu_ck === 20000,
     J({ t0: [t0.thu_so, t0.thu_tm, t0.thu_ck], t1: [t1.thu_so, t1.thu_tm, t1.thu_ck], t2: [t2.thu_so, t2.thu_tm, t2.thu_ck] }));
     const traZ = await db.query("SELECT amount FROM pos_balance_transactions WHERE order_id = ? AND type = 'purchase'", [Z.id]);
     k('F2b sổ ví chỉ THÊM dòng: dòng trả đơn (purchase −25.000) của đơn ví còn nguyên', traZ.length === 1 && Number(traZ[0].amount) === -25000, J(traZ));
@@ -476,6 +476,38 @@ async function main() {
     await den(o9.id, 'remake', 0);
     const r9 = await thu(o9.id);
     k('K9 sự cố "làm lại" (không đền tiền) → vẫn đánh dấu được (200)', r9.status === 200 && await laThu(o9.id), moTa(r9));
+    // K10 (soát vòng 2): đơn CHỈ trả ví đã đền → phần đền trừ vào ví (như Huỷ) — không có lỗ → KHÔNG chặn. Tính tay: ví 25.000 − đền 10.000 = 15.000
+    const s10 = sdtMoi();
+    await nap(s10, 25000);
+    const o10 = await traVi(s10, 0);
+    await den(o10.id, 'refund', 10000);
+    const r10 = await thu(o10.id);
+    k('K10 đơn chỉ trả ví 25.000 đã đền 10.000 → đánh dấu 200, ví +15.000', r10.status === 200 && await laThu(o10.id) && (await vi(s10)) === 15000, `${moTa(r10)} ví ${await vi(s10)}`);
+    // H7 (soát vòng 2): đơn MUA GÓI đã lấy lượt + trả trộn ví / tiền mặt → chặn. Tính tay nếu không chặn: gói 100.000 = ví 40.000 + tiền mặt 60.000, lấy 5/10
+    // → hoàn = 100.000 − 50.000 đã dùng = 50.000, phần ví 40.000 trả đủ, tiền mặt bỏ → khách được 5 ly không mất đồng nào.
+    const goi7 = Number((await db.run(`INSERT INTO pos_packages (code, name, price, unit, total_qty, package_items, is_active) VALUES ('GOI_DT2H7', 'Gói DT2 H7', 100000, 'ly', 10, ?, 1)`,
+      [J([{ sx_product_type: sp[0].sx_product_type, sx_product_id: sp[0].sx_product_id, code: sp[0].code, name: sp[0].name, qty: 10 }])])).lastInsertRowid);
+    const muaGoi = async (sdt, tra) => {
+      const r = await goi('POST', '/orders', { customer_phone: sdt, customer_name: 'Khách DT2', items: [], package_buy: { package_id: goi7, total_qty: 10, pkg_qty: 1 }, ...tra });
+      const cp = await so('SELECT id FROM pos_customer_packages WHERE order_id = ?', [r.order?.id]);
+      const lay = await goi('POST', '/orders', { customer_phone: sdt, customer_name: 'Khách DT2', customer_package_id: cp,
+        items: [{ ...mon(0, 5), from_package: true }], payment_method: 'cash', cash_amount: 0 });
+      return { r, cp, lay, daLay: await so('SELECT delivered_qty FROM pos_customer_packages WHERE id = ?', [cp]) };
+    };
+    const s7 = sdtMoi();
+    await nap(s7, 40000);
+    const g7 = await muaGoi(s7, { payment_method: 'combined', balance_amount: 40000, cash_amount: 60000 });
+    const r7 = await thu(g7.r.order?.id);
+    k('H7 đơn mua gói ví 40.000 + tiền mặt 60.000, đã lấy 5/10 → 409 DON_THU_GOI_DA_LAY; đơn còn completed, ví không đổi (0), gói còn', g7.r.status === 200
+      && g7.lay.status === 200 && g7.daLay === 5 && r7.status === 409 && r7.code === 'DON_THU_GOI_DA_LAY' && await conNguyen(g7.r.order.id) && (await vi(s7)) === 0
+      && (await so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g7.cp])) === 1, `${moTa(g7.r)} ${moTa(g7.lay)} lấy ${g7.daLay} ${moTa(r7)} ví ${await vi(s7)}`);
+    // K11: gói trả TOÀN ví đã lấy 5/10 → phần đã dùng trừ vào ví (như Huỷ) → KHÔNG chặn. Tính tay: 100.000 − 50.000 = 50.000 về ví
+    const s11 = sdtMoi();
+    await nap(s11, 100000);
+    const g11 = await muaGoi(s11, { payment_method: 'balance', balance_amount: 100000 });
+    const r11 = await thu(g11.r.order?.id);
+    k('K11 đơn mua gói trả toàn ví 100.000, đã lấy 5/10 → đánh dấu 200, ví +50.000', g11.r.status === 200 && g11.daLay === 5 && r11.status === 200
+      && await laThu(g11.r.order.id) && (await vi(s11)) === 50000, `${moTa(g11.r)} lấy ${g11.daLay} ${moTa(r11)} ví ${await vi(s11)}`);
   }
 
   // ═══ J · App KH ═══
@@ -590,8 +622,8 @@ async function main() {
       k('U6b DoiSoat.jsx vẽ <DongPhiGiaoThu giao={t.giao} /> TRONG thẻ Giao hàng Ahamove (chỉ dò chuỗi — nhánh vẽ khoá ở U6)', /<DongPhiGiaoThu giao=\{t\.giao\} \/>/.test(the));
       const ket = (huy) => chuCua(ve(m.DongDonThuKet, { huy })());
       const k1 = ket({ hoan_tai_khoan: 0, don_thu: { so_don: 5, tien_mat: 85000, chuyen_khoan: 20000 } });
-      k('U7 Đối soát: dòng "Đơn thử (tạo trong kỳ) · 5 đơn: tiền mặt 85.000đ · chuyển khoản 20.000đ"; không đơn thử → không dòng', /Đơn thử \(tạo trong kỳ\) · 5 đơn/.test(k1)
-        && /tiền mặt 85\.000đ/.test(k1) && /chuyển khoản 20\.000đ/.test(k1) && ket({ don_thu: { so_don: 0 } }) === '' && ket({}) === '' && ket(undefined) === '', k1);
+      k('U7 Đối soát: dòng "Đơn thử (tạo trong kỳ) · 5 đơn: tiền mặt 85.000đ · chuyển khoản 20.000đ" + "thu nợ bỏ theo ngày thu"; không đơn thử → không dòng',
+        /Đơn thử \(tạo trong kỳ\) · 5 đơn/.test(k1) && /tiền mặt 85\.000đ/.test(k1) && /chuyển khoản 20\.000đ/.test(k1) && /thu nợ bỏ theo ngày thu/.test(k1) && ket({ don_thu: { so_don: 0 } }) === '' && ket({}) === '' && ket(undefined) === '', k1);
       k('U7b DoiSoat.jsx vẽ <DongDonThuKet huy={t?.huy_don} /> (chỉ dò chuỗi — nhánh vẽ khoá ở U7)', /<DongDonThuKet huy=\{t\?\.huy_don\} \/>/.test(dsj));
     }
   }
