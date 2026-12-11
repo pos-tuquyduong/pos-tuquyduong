@@ -86,3 +86,9 @@ Trên code ĐÃ VÁ (HEAD sau vòng sửa 4):
 Bài thử cũ: không sửa bài nào.
 
 SỐ CA cong_cu/thu_DONTHU2.js: 136
+
+=== Chat POS bàn 50 — ghép nối đuôi sau CO-LY-1 (11.12) ===
+Ghép: DoiSoat.jsx giữ cả dòng đợt (GIAM-DOT-1) lẫn dòng đơn thử; đơn thử = cancelled nên dòng đợt ở Đối soát (lọc completed) tự bỏ đơn thử.
+Ở HEAD d4f123a5: DONTHU2 138/0 · COLY1 88/0 · GIAMDOT1 91/0 · HUYLIEN2 151/0 · P26c 160/0 · DOISOAT1 138/0 · VOUCHER2 195/0 · UUDAI1 88/0 · HOPDONG_KH 218/0 · NHATKYCAIDAT1 83/0
+  npm test -- --day-du PASS 225 · FAIL 0.
+SỐ CA cong_cu/thu_DONTHU2.js: 138

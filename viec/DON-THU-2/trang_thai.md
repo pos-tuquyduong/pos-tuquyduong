@@ -620,3 +620,8 @@ Dọn (11.3): không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` 
   quá giờ nếu máy chậm — khi đó chạy lại check, đừng nới hạn (K8). Đề xuất việc sau ở ## Bài học.
 
 HEAD ĐÃ KIỂM: 4dbff906
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Ghép sau CO-LY-1 (GIAM-DOT-1, THONG-BAO-KM-2, NHAN-MON-1, NHATKY-CAIDAT-1): không bước nâng cấp mới, không đổi /api/kh; DoiSoat.jsx giữ dòng đợt + dòng đơn thử.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: d4f123a5
