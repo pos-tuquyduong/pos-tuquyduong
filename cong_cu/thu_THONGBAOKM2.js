@@ -106,6 +106,7 @@ async function main() {
   app.use(express.json());
   app.use('/api/pos/thong-bao', nap(TBK('duong.js')) || ((req, res) => res.status(404).json({ code: 'CHUA_CO' })));
   app.use('/api/pos/discount-codes', require(R('discount-codes.js')));
+  app.use('/api/pos/backup', require(R('backup.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
@@ -448,6 +449,16 @@ async function main() {
     k('M4e đổi chữ mã đang hiện App thành chữ voucher khách / đổi chữ mã chính chủ → 400 MA_RIENG_KHONG_HIEN_APP; đổi chữ thường → 200',
       d1.status === 400 && d1.j.code === 'MA_RIENG_KHONG_HIEN_APP' && d2.status === 400 && d2.j.code === 'MA_RIENG_KHONG_HIEN_APP' && d3.status === 200 && d4.status === 200,
       `${moTa(d1)} | ${moTa(d2)} | ${moTa(d3)} | ${moTa(d4)}`);
+    // M4f (soát lần 1): ĐỔI TÊN chính dòng voucher trong ví (nguồn đổi điểm) rồi bật hiện App → ví trỏ chữ cũ, cổng tra chữ mới không còn thấy là mã riêng
+    // → voucher của khách lên cửa công khai. Chặn đổi tên mọi voucher có dòng ví (một bước hay hai bước); mã thường đổi tên vẫn được (M4e d3 / d4).
+    const f1 = await goi('PUT', `/pos/discount-codes/${idVcr}`, { code: 'PUBMOI', hien_app: true }, tkChu);
+    const f2 = await goi('PUT', `/pos/discount-codes/${idVcr}`, { code: 'PUBMOI' }, tkChu);
+    const f3 = await goi('PUT', `/pos/discount-codes/${idVcr}`, { hien_app: true }, tkChu);
+    const maVcr = (await db.queryOne('SELECT code FROM pos_discount_codes WHERE id = ?', [idVcr])).code;
+    const dsF = ((await goi('GET', '/kh/ma-san-sale', undefined, undefined, { 'cf-connecting-ip': '10.6.6.4' })).j.data || []).map((x) => x.ma);
+    k('M4f đổi tên voucher trong ví (đổi điểm) — kèm hoặc không kèm hiện App → 400 VOUCHER_KHONG_DOI_TEN, mã giữ nguyên, cửa App không có',
+      f1.status === 400 && f1.j.code === 'VOUCHER_KHONG_DOI_TEN' && f2.status === 400 && f2.j.code === 'VOUCHER_KHONG_DOI_TEN' && f3.status === 400
+      && maVcr === 'VCRKH1' && !dsF.includes('PUBMOI') && !dsF.includes('VCRKH1'), `${moTa(f1)} | ${moTa(f2)} | ${moTa(f3)} | ${maVcr} | ${dsF}`);
     // M5: mo = ma:<MÃ>
     const luc = getNow();
     const mo1 = await moJs.kiemMo(db, 'ma:SALE10', luc);
@@ -512,6 +523,43 @@ async function main() {
     k('U3 hàm thuần màn: tachMo("ma:SALE10") → kiểu ma; ghép lại đúng; tên chỗ mở đọc được',
       !!t && JSON.stringify(t.tachMo('ma:SALE10')) === JSON.stringify({ kieu: 'ma', ma: 'SALE10' }) && t.ghepMo({ kieu: 'ma', ma: 'SALE10' }) === 'ma:SALE10'
       && t.tenMo('ma:SALE10') === 'Mã SALE10');
+    // U4 (soát lần 1): chọn mã A rồi đổi sang B → chữ tin mang B, không còn A (trước đây chỉ thay {ma} một lần: tin in mã A, mở mã B).
+    // Chỉ thay đúng MÃ nguyên chữ — SALE100 không bị đụng khi đổi SALE10.
+    const sn = tep('pages', 'ThongBaoKhach/SoanTin.jsx');
+    k('U4 thayMa: {ma} → mã; mã cũ → mã mới (nguyên chữ, không đụng SALE100); SoanTin chọn mã dùng thayMa cho cả tiêu đề lẫn nội dung',
+      !!t && typeof t.thayMa === 'function' && t.thayMa('Mã {ma} nhé', '', 'SALE10') === 'Mã SALE10 nhé'
+      && t.thayMa('Nhập SALE10, không SALE100', 'SALE10', 'SALE20') === 'Nhập SALE20, không SALE100' && t.thayMa('SALE10', 'SALE10', 'SALE10') === 'SALE10'
+      && /thayMa\(x\.tieu_de, cu, ma\)/.test(sn) && /thayMa\(x\.noi_dung, cu, ma\)/.test(sn), t && t.thayMa ? t.thayMa('Nhập SALE10, không SALE100', 'SALE10', 'SALE20') : 'không có thayMa');
+  });
+
+  // ═══ Sao lưu: bảng luật tự động (soát lần 1 — dòng BANG_TIN_KM chưa có ca) ═══
+  muc('[S] sao lưu tb_km_luat: xuất được, khôi phục BỎ QUA (không ghi đè luật đang chạy)');
+  await ca('S', async () => {
+    const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+    await db.run("UPDATE tb_km_luat SET tieu_de = 'Tiêu đề trong tệp' WHERE ma = 'gio_vang'");
+    const r = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + tkChu } });
+    let wb = null;
+    try { wb = XLSX.read(Buffer.from(await r.arrayBuffer()), { type: 'buffer' }); } catch { /* không phải xlsx */ }
+    const trang = 'App - Tin tự động';
+    k('S1 sao lưu toàn bộ có trang "App - Tin tự động" có dòng', r.status === 200 && !!wb && !!wb.Sheets[trang] && XLSX.utils.sheet_to_json(wb.Sheets[trang]).length > 0,
+      `HTTP ${r.status} · ${wb ? wb.SheetNames.join(',') : ''}`);
+    const wb2 = XLSX.utils.book_new();
+    for (const s of wb ? wb.SheetNames : []) if (s === '_Metadata' || s === trang) XLSX.utils.book_append_sheet(wb2, wb.Sheets[s], s);
+    const tep2 = XLSX.write(wb2, { type: 'buffer', bookType: 'xlsx' });
+    await db.run("UPDATE tb_km_luat SET tieu_de = 'Tiêu đề đang chạy' WHERE ma = 'gio_vang'");
+    const guiTep = async (duong) => {
+      const f = new FormData(); f.append('file', new Blob([tep2]), 'sl.xlsx');
+      const x = await fetch(goc + '/pos/backup/' + duong, { method: 'POST', headers: { Authorization: 'Bearer ' + tkChu }, body: f });
+      let j = {}; try { j = await x.json(); } catch { /* không phải JSON */ }
+      return { status: x.status, j };
+    };
+    const xt = await guiTep('preview-restore');
+    const kp = await guiTep('restore');
+    const sau = await db.queryOne("SELECT tieu_de FROM tb_km_luat WHERE ma = 'gio_vang'");
+    k('S2 tệp mang trang luật: xem trước bỏ qua (TIN_KM_KHONG_KHOI_PHUC), khôi phục 200 mà luật đang chạy KHÔNG bị ghi đè',
+      xt.status === 200 && (xt.j.preview || []).some((m) => m.table === 'tb_km_luat' && m.status === 'skipped' && m.code === 'TIN_KM_KHONG_KHOI_PHUC')
+      && kp.status === 200 && !!sau && sau.tieu_de === 'Tiêu đề đang chạy',
+      `HTTP ${xt.status} ${JSON.stringify((xt.j.preview || []).map((m) => m.table + ':' + (m.code || m.status)))} | HTTP ${kp.status} ${kp.j.error || ''} | ${sau && sau.tieu_de}`);
   });
 
   sv.close(); apns.close(); webSv.close();
