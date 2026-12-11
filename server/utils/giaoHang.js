@@ -20,6 +20,7 @@ const soDiaChi = require('./soDiaChi');   // SO-DIA-CHI-1: báo phí từ một 
 const { ghiHangHong } = require('../routes/damages');
 const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý mật khẩu (hàm chung Cần duyệt)
 const viecTinh = require('../viec/tinh');   // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản = ai duyệt loại huy_hoan_ngoai_may (Cài đặt việc)
+const { laDonThu } = require('./danhDauThu');   // DON-THU-2: Đối soát giao — dòng riêng "Phí giao đơn thử"
 
 const LOAI_XE = ['HAN-BIKE', 'HAN-EXPRESS'];
 // KH-MUA-2 (chủ quán Q2 29.11): câu App hiện TRƯỚC khi khách đặt giao — sửa được ở Cài đặt (khoá giao_chu_khong_hoan), không có thì câu này.
@@ -525,11 +526,11 @@ async function xoaDonGiao(tx, orderId) {
 /** Q5 (05.11): đơn giao còn chuyến ở Ahamove không xin / duyệt hoàn tiền. */
 const donGiaoDangChay = async (tx, orderId) => SONG.includes((await tx.queryOne('SELECT trang_thai FROM pos_giao_chuyen WHERE order_id = ?', [orderId]))?.trang_thai);
 /** Duyệt hoàn tiền (refunds.js, cùng giao dịch, sau cổng đơn): chuyến không còn sống ở Ahamove (chưa gọi xe, đã huỷ chuyến, giao lỗi) → đóng (huy)
- *  để thẻ rời màn Giao hàng. giao_loi rời màn qua đây hoặc "Đóng thẻ" (dongThe). */
-const dongChuyenKhiHoan = async (tx, orderId, now) => {
+ *  để thẻ rời màn Giao hàng. giao_loi rời màn qua đây hoặc "Đóng thẻ" (dongThe). DON-THU-2: đánh dấu đơn thử đóng cùng cách, lý do "Đơn thử". */
+const dongChuyenKhiHoan = async (tx, orderId, now, lyDo = 'Đã duyệt hoàn tiền') => {
   await nhaMa(tx, orderId);   // GIAO-MA-1: chưa gọi xe → lượt mã về kho (đã gọi xe → nhaMa không nhả)
-  return tx.run(`UPDATE pos_giao_chuyen SET trang_thai = 'huy', huy_luc = ?, ly_do_huy = 'Đã duyệt hoàn tiền'
-    WHERE order_id = ? AND trang_thai IN ('moi', 'dang_pha', 'chuyen_huy', 'giao_loi')`, [now, orderId]);
+  return tx.run(`UPDATE pos_giao_chuyen SET trang_thai = 'huy', huy_luc = ?, ly_do_huy = ?
+    WHERE order_id = ? AND trang_thai IN ('moi', 'dang_pha', 'chuyen_huy', 'giao_loi')`, [now, lyDo, orderId]);
 };
 
 // ─── Phí huỷ chuyến (J, K — chủ quán Q8 + Q9 07.11) ───
@@ -925,9 +926,10 @@ const chenhRieng = (c) => Number(c.chenh || 0) + duocGiam(c);
 const quanBuMa = (c) => (c.che_do_aha === 'cho_khach' && Number(c.giam_aha) > 0 && c.phi_that != null
   ? Math.max(0, Number(c.phi_that) - (Number(c.phi_goc) - Number(c.giam_aha))) : 0);
 async function doiSoatGiao(q, tu, den) {
-  const ds = await q(`SELECT c.*, o.code, o.status, o.shipping_fee, o.cancelled_reason FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id
+  const ds = await q(`SELECT c.*, o.code, o.status, o.shipping_fee, o.cancelled_reason, o.huy_ly_do_ma FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id
     WHERE DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]);
   const tong = (f) => ds.reduce((s, x) => s + f(x), 0);
+  const thu = ds.filter(laDonThu);   // DON-THU-2: phí Ahamove đã chạy + phí huỷ của đơn thử — tiền thật đã chi, VẪN nằm trong phi_that / phi_huy
   const choPhi = await q(CHO_PHI_HUY, []);
   return {
     so_don: ds.length,
@@ -944,7 +946,8 @@ async function doiSoatGiao(q, tu, den) {
     },
     phi_huy: tong((x) => Number(x.phi_huy || 0)),
     phi_huy_chua_ro: choPhi.filter((t) => ds.some((x) => x.id === Number(t.phu))).length,   // lệnh huỷ thành công mà chưa đọc được phí
-    don_huy: ds.filter((x) => x.trang_thai === 'huy' || x.status !== 'completed')
+    don_thu: { so_don: thu.length, phi: thu.reduce((s, x) => s + (daChay(x) ? Number(x.phi_that || 0) : 0) + Number(x.phi_huy || 0), 0) },
+    don_huy: ds.filter((x) => !laDonThu(x) && (x.trang_thai === 'huy' || x.status !== 'completed'))
       .map((x) => ({ code: x.code, ly_do: x.ly_do_huy || x.cancelled_reason || '', do_da_pha: x.do_da_pha, phi_huy: Number(x.phi_huy || 0) })),
   };
 }
