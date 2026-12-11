@@ -2,12 +2,18 @@ CO-LY-1 — bằng chứng ĐỎ trên code gốc (11.12.2026)
 
 Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ + client/ + node_modules nối vào) — chưa có dòng code cỡ ly nào.
 
-1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit b3ffea27) chạy trên cây gốc:
+1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit 049b6fbd, sau soát vòng 1) chạy trên cây gốc:
    node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
    ... (trích)
    ✗ A1b cờ cỡ gốc: Thường goc = 1, Lớn goc = 0 (màn quầy / Kho đọc cờ, không viết cứng mã)  — []
    ✗ A7 sao lưu có bảng pos_co_ly + pos_mon_co
    ✗ A7b "Sao lưu toàn bộ" chạy (200) — trang "Cỡ ly" có Thường + Lớn, trang giá từng cỡ có dòng Trà Lớn 45.000  — HTTP 200 · 
+   ✗ B3c quản lý tắt cỡ L có hệ số RIÊNG 1,25 → 403 CHI_CHU_QUAN, dòng còn 1,25; lưu lại chỉ giá → hệ số vẫn 1,25  — HTTP 200 · NaN · HTTP 200 · NaN
+   ✗ B3d (K5) quản lý tắt cỡ có hệ số MẶC ĐỊNH → 200, hết dòng  — HTTP 200 · HTTP 200
+   ✗ B3e (K5) chủ quán tắt cỡ có hệ số riêng → 200, hết dòng  — HTTP 200 · NaN
+   ✗ R1e đơn có Trà M + L, báo cỡ Nhỏ (không có trong đơn) → 400 CO_KHONG_HOP_LE; báo topping trong ly → 400 TOPPING_BAO_THEO_LY  — HTTP 200 · HTTP 400 · TOPPING_BAO_THEO_LY …
+   ✗ R2 giá trị hàng hỏng 1 ly = ly + topping của CHÍNH cỡ đó: M 45.000 · L 65.000  — HTTP 200 · HTTP 400 · VUOT_SO_LUONG · Số lượng tối đa: 0 · []
+   ✗ R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ  — ["undefined|Trà Sen CL1|3"]
    ✗ A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện  — []
    ✗ A3 quản lý / nhân viên ghi Cỡ ly → 403, không thêm gì  — HTTP 404 · HTTP 404
    ✗ B1 bật cỡ Lớn 45.000 → bảng món–cỡ có dòng; price (giá Thường) vẫn 35.000  — HTTP 200 · []
@@ -22,10 +28,13 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    ✗ G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên
    ✗ G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng  — [null,null]
    ✗ J1 báo cáo: Trà (M) và Trà (L) hai dòng  — [{"product_code":"POS9","product_name":"Trà Sen CL1","total_quantity":16,…}]
-   TỔNG: 7 đạt · 66 hỏng · 73 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
+   TỔNG: 7 đạt · 72 hỏng · 79 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
    7 ca xanh trên gốc đều là ca K5 / ca "phải KHÔNG bị chặn" (món một cỡ, App cũ không gửi co, gói không gửi cỡ, đơn một cỡ đền như cũ,
    trần đền ly M, "giảm 1 món" chọn dòng đắt) và ca đua 2b (gốc không có cỡ nên không thể có dòng L sai giá) — giá trị nằm ở đột biến trên code vá.
-   Sau vá: TỔNG: 75 đạt · 0 hỏng · 75 ca.
+   Sau vá: TỔNG: 81 đạt · 0 hỏng · 81 ca.
+   Ca thêm sau soát vòng 1 (B3c/B3d/B3e, R1a so VUOT_GIA, R1e, R2, R4) — trên code TRƯỚC vòng sửa 1 (commit 049b6fbd + code 6aaa22e1):
+   ✗ B3c … — HTTP 200 · NaN · HTTP 200 · 1.4 · ✗ R1e … — HTTP 400 · TOPPING_BAO_THEO_LY … · ✗ R4 … — ["undefined|Trà Sen CL1 (M)|4"]
+   → TỔNG: 78 đạt · 3 hỏng · 81 ca; sau vòng sửa 1: 81 đạt · 0 hỏng. R2 / B3d / B3e xanh trước vòng sửa (vế đã đúng / ca K5) — khoá bằng đột biến.
    A7b thêm sau khi `npm test` lần đầu đỏ ~10 bài vì nhãn trang sao lưu cũ 'Giá / hệ số từng cỡ của món' có dấu "/" — Excel cấm trong tên
    trang → "Sao lưu toàn bộ" trả 500. A7 cũ chỉ dò bảng có trong danh sách nên không bắt; A7b chạy thật export-all + đọc tệp Excel.
 
@@ -39,7 +48,7 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    bài mới trên bản mẫu GỐC: đỏ (✗ thẻ Dưỡng Nhan Lộ có nút "M 30k" và "L 40k" … rồi sập ở món TSL chưa có) — trên bản đã sửa: 20 đạt · 0 hỏng;
    10 bài cũ của bản mẫu trên bản đã sửa: 235 đạt · 0 hỏng (không giảm).
 
-SỐ CA cong_cu/thu_COLY1.js: 75
+SỐ CA cong_cu/thu_COLY1.js: 81
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
 
 4) Bài CŨ khoá ĐÚNG danh sách trắng / đúng lưới nút Quản lý — sửa theo LUAT §6 mục 7 (thêm trường `co` / `co_nhieu` / nút "Cỡ ly", vẫn so BẰNG).
