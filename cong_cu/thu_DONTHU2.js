@@ -356,7 +356,7 @@ async function main() {
     k('G1 chuyến đã giao xong (phí 30.000) → đánh dấu được; chuyến giữ "xong"; phí Ahamove thật vẫn +30.000 trong sổ phí giao', r1.status === 200
       && (await mot('SELECT trang_thai FROM pos_giao_chuyen WHERE order_id = ?', [o1.id]))?.trang_thai === 'xong' && g1.giao.phi_that - g0.giao.phi_that === 30000,
     `${moTa(r1)} phi_that +${g1.giao.phi_that - g0.giao.phi_that}`);
-    k('G1b dòng riêng giao.don_thu = { so_don: 2 có phí, phi: 40.000 } (30.000 chuyến đã chạy + 10.000 phí huỷ)', g1.giao.don_thu?.phi - (g0.giao.don_thu?.phi ?? NaN) === 40000
+    k('G1b dòng riêng giao.don_thu: so_don +3 (ba đơn giao đã đánh dấu), phi +40.000 (30.000 chuyến đã chạy + 10.000 phí huỷ; chuyến chưa gọi xe 0)', g1.giao.don_thu?.phi - (g0.giao.don_thu?.phi ?? NaN) === 40000
       && g1.giao.don_thu?.so_don - (g0.giao.don_thu?.so_don ?? NaN) === 3, J({ g0: g0.giao.don_thu, g1: g1.giao.don_thu }));
     k('G4 chuyến đã huỷ có phí huỷ 10.000 → đánh dấu được, phí huỷ vẫn trong giao.phi_huy (+10.000)', r4.status === 200 && g1.giao.phi_huy - g0.giao.phi_huy === 10000,
       `${moTa(r4)} phi_huy +${g1.giao.phi_huy - g0.giao.phi_huy}`);
