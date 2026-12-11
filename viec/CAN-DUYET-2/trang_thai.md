@@ -571,3 +571,10 @@ Thử tay cho chủ quán (điện thoại):
   B-MANOI (script nháp nhắc đường dẫn được bảo vệ → dùng grep đọc), CC-LA (SendMessage không trong danh sách) — đều làm theo hướng dẫn, không lách.
 
 HEAD ĐÃ KIỂM: ed45a98d
+
+## Chat POS bàn 50 — ghép main 9f8471d9 (11.12.2026)
+- Xung đột với GIAO-VIEC-1 (đã gộp main): `server/viec/tinh.js` giữ cả 3 loại mới + `giao_viec`, export hợp hai bên; `CaiDatViec.jsx` ô Ai duyệt `{!l.khongDuyet && …disabled={!laChu || !!l.khoaAiDuyet}}`;
+  `duLieu.js` tomTat `loaiYc` bỏ loại `khongDuyet` (giao_viec ở bảng riêng — trước đó chỉ thêm một vế IN vô hại).
+- Bài cũ khoá danh sách trắng (LUAT §6.7): `thu_CANDUYET2.js` C1a 5 → 6 loại (thêm `giao_viec`), vẫn so BẰNG. Số ca không đổi.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 1aeaa58b
