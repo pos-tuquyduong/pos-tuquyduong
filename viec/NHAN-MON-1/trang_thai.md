@@ -34,6 +34,12 @@ Chat trả lời Q1 = (a) (commit PHIEU c0e01e24) → làm tiếp 11.12.
 `server/nang_cap/077_nhan_mon.js` (đúng Phạm vi; bài thử tìm số bước theo tên file `*_nhan_mon.js`, không viết cứng 77). Đề xuất: chat đổi dòng Phạm vi
 thành `server/nang_cap/078_nhan_mon.js` → máy `git mv` sang 078 (một commit, không đổi nội dung); hoặc chat đánh số lại lúc gộp như phiếu A đã ghi.
 
+**Q3 (dòng Phạm vi bản mẫu — KHÔNG dừng, làm tiếp phần khác).** Nghiệm thu đòi "`chay_thu.sh` thêm ≥ 1 phép chip". Người gác chặn tạo
+`ban_mau_pos/thu/thu_nhan.js` (`[G-LUAT]`: `ban_mau_pos/` là file luật, Phạm vi phải ghi ĐÚNG TÊN, glob `ban_mau_pos/thu/**` không mở được). Bản mẫu
+(`ban_mau_pos.html`, 2 món giả có nhãn) và `DAC_TA.md` đã sửa (đúng tên trong Phạm vi) — `chay_thu.sh` vẫn 235 đạt · 0 hỏng. Bài thử 5 phép đã viết sẵn
+và chạy thử ngoài kho: trên bản mẫu mới 5 đạt · 0 hỏng, trên bản mẫu gốc 2 đạt · 3 hỏng. Đề xuất: chat thêm dòng `ban_mau_pos/thu/thu_nhan.js` vào
+`## Phạm vi` → máy chép file vào, ghi `DAC_TA.md` §7 thành 240, chạy `chay_thu.sh` (phải 240 đạt · 0 hỏng).
+
 ## Phát hiện
 - Màn khách (màn hình quay về phía khách, `server/utils/manKhach.js` dòng 118–127 `layMenu`: chỉ chép key, ten, gia, nhom, anh, het, la_topping, hang) sẽ KHÔNG có chip nhãn; phiếu
   nói "hiện ở TẤT CẢ (màn Bán hàng ở quầy, App, web)" — màn khách không nằm trong danh sách đó và không trong Phạm vi → không làm, chat quyết có cần.
