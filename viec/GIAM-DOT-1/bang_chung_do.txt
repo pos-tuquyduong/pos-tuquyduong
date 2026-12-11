@@ -106,3 +106,6 @@ SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 44
 SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+
+Ghép nối đuôi (chat bàn 50, sửa sau cổng #220): thu_GIAODIEN2.js ở HEAD in 117 ca (113 là số trước khi ghép main — NHATKY/KM thêm ca).
+SỐ CA cong_cu/thu_GIAODIEN2.js: 117
