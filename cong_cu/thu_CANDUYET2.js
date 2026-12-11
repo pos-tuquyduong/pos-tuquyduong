@@ -144,7 +144,7 @@ async function main() {
   // ═══════════════════════════════════════════════════════════════════
   muc('[C1] Ba loại mới trong LOAI — mặc định "Chỉ chủ quán", Kim Cương KHOÁ, một tiếng chung');
   await chay('C1', async () => {
-    k('C1a LOAI đúng 5 loại theo thứ tự (danh sách trắng)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift"]',
+    k('C1a LOAI đúng 6 loại theo thứ tự (danh sách trắng; giao_viec từ GIAO-VIEC-1 — ghép 11.12)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","giao_viec"]',
       JSON.stringify(Object.keys(T.LOAI)));
     const cd = (await goi('GET', '/pos/viec/cai-dat', undefined, tkChu)).j.cai_dat || {};
     k('C1b mặc định (không có dòng CSDL): ba loại mới "chu", hết hạn 240 phút; để biết ví 1 · Kim Cương 0 · huỷ gift 1; in_gift vẫn 30 phút',
