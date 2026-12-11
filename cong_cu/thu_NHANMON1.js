@@ -66,7 +66,6 @@ async function chayMan(tep, tenXuat = 'default') {
   const apiGia = `const g = (ten) => (...a) => { globalThis.__NM.goi.push([ten, ...a]); return globalThis.__NM.tra(ten, ...a); };
     export const api = { get: g('get'), put: g('put'), post: g('post'), delete: g('delete'), request: g('request'), taiTep: g('taiTep') };
     export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
-    export const nhanMonApi = new Proxy({}, { get: (_, ten) => g('nhanMon.' + String(ten)) });
     export const productsApi = { updateThongTin: g('updateThongTin') };
     export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };
     export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };`;
@@ -366,7 +365,7 @@ async function main() {
     const bh = doc(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'));
     const i = bh.indexOf('<button className="bh-mon" disabled={het || chuaCT');
     const khoi = i < 0 ? '' : bh.slice(i, bh.indexOf('</button>', i));
-    k('E2 BanHangMoi: <ChipNhan ds={s.nhan_hien} /> nằm BÊN TRONG nút món (bh-mon), sau tên món', /<span className="bh-mon-ten">\{s\.name\}<\/span>[\s\S]*<ChipNhan ds=\{s\.nhan_hien\} \/>/.test(khoi), khoi.slice(0, 200));
+    k('E2 BanHangMoi: <ChipNhan ds={s.nhan_hien} /> nối NGAY sau tên món, BÊN TRONG nút món (bh-mon) — chạm chip = chạm món', /<span className="bh-mon-ten">\{s\.name\}<ChipNhan ds=\{s\.nhan_hien\} \/><\/span>/.test(khoi), khoi.slice(0, 200));
     const css = doc(path.join(CLIENT, 'pages', 'BanHang', 'banHang.css'));
     k('E3 CSS hàng chip xuống dòng được (flex-wrap: wrap)', /\.bh-nhan-mon\s*\{[^}]*flex-wrap:\s*wrap/.test(css));
   });
@@ -376,9 +375,9 @@ async function main() {
     { id: 3, ten: 'Bán chạy', mau: 'kem', thu_tu: 3, hien: 1, ma_he_thong: null, so_mon: 0 }, { id: 4, ten: 'Đặc biệt', mau: 'do', thu_tu: 4, hien: 0, ma_he_thong: null, so_mon: 1 }];
   const MAU_MAN = [{ ma: 'do', ten: 'Đỏ', nen: '#b91c1c', chu: '#ffffff' }, { ma: 'vang', ten: 'Vàng', nen: '#f59e0b', chu: '#7f1d1d' }, { ma: 'kem', ten: 'Kem', nen: '#fef3c7', chu: '#92400e' }];
   const traMan = async (ten, ...a) => {
-    if (ten === 'nhanMon.doc') return { nhan: DS_MAN, mau: MAU_MAN, toi_da: 2 };
-    if (ten === 'nhanMon.luu') return { nhan: a[0].map((x, i) => ({ ...x, id: x.id ?? 9, thu_tu: i + 1, so_mon: 0 })) };
-    if (ten === 'nhanMon.xoa') return { so_mon: 3 };
+    if (ten === 'nhuCau.nhan') return { nhan: DS_MAN, mau: MAU_MAN, toi_da: 2 };
+    if (ten === 'nhuCau.luuNhan') return { nhan: a[0].map((x, i) => ({ ...x, id: x.id ?? 9, thu_tu: i + 1, so_mon: 0 })) };
+    if (ten === 'nhuCau.xoaNhan') return { so_mon: 3 };
     if (ten === 'nhuCau.doc') return { nhu_cau: [], mon: [] };
     if (ten === 'updateThongTin') return { nhu_cau: [], the_chat: [], nhan: [] };
     return {};
@@ -394,17 +393,17 @@ async function main() {
     await M.bam(M.viec('xoa')[1]);
     const hoi = M.viec('hoi-xoa')[0];
     k('B6d Xoá "Hot" → hỏi NGAY trong màn, nói "3 món" sẽ bị gỡ, gợi ý Ẩn', !!hoi && /3 món/.test(M.chu(hoi)) && M.viec('an-thay-xoa').length === 1, hoi && M.chu(hoi));
-    k('B6d2 chưa xác nhận → CHƯA gọi xoá', !M.goi().some((g) => g[0] === 'nhanMon.xoa'));
+    k('B6d2 chưa xác nhận → CHƯA gọi xoá', !M.goi().some((g) => g[0] === 'nhuCau.xoaNhan'));
     await M.bam(M.viec('xac-nhan-xoa')[0]);
-    k('B6e xác nhận → gọi nhanMon.xoa(2), dòng biến mất', M.goi().some((g) => g[0] === 'nhanMon.xoa' && g[1] === 2) && M.tim((e) => e.props['data-dong-nhan'] !== undefined).length === 3, js(M.goi()));
+    k('B6e xác nhận → gọi nhuCauApi.xoaNhan(2), dòng biến mất', M.goi().some((g) => g[0] === 'nhuCau.xoaNhan' && g[1] === 2) && M.tim((e) => e.props['data-dong-nhan'] !== undefined).length === 3, js(M.goi()));
     await M.bam(M.viec('ten')[0], { target: { value: 'Mới về' } });
     await M.bam(M.viec('mau')[1], { target: { value: 'vang' } });
     await M.bam(M.viec('len')[2]);
     await M.bam(M.viec('them')[0]);
     await M.bam(M.viec('ten')[3], { target: { value: 'Mùa đông' } });
     await M.bam(M.viec('luu-ds')[0]);
-    const g = M.goi().find((x) => x[0] === 'nhanMon.luu');
-    k('B6f Lưu danh sách → MỘT lần nhanMon.luu: đổi tên, màu, thứ tự, dòng mới id null', !!g && bang(g[1], [{ id: 1, ten: 'Mới về', mau: 'vang', hien: 1 }, { id: 4, ten: 'Đặc biệt', mau: 'do', hien: 0 },
+    const g = M.goi().find((x) => x[0] === 'nhuCau.luuNhan');
+    k('B6f Lưu danh sách → MỘT lần nhuCauApi.luuNhan: đổi tên, màu, thứ tự, dòng mới id null', !!g && bang(g[1], [{ id: 1, ten: 'Mới về', mau: 'vang', hien: 1 }, { id: 4, ten: 'Đặc biệt', mau: 'do', hien: 0 },
       { id: 3, ten: 'Bán chạy', mau: 'vang', hien: 1 }, { id: null, ten: 'Mùa đông', mau: 'do', hien: 1 }]), js(g && g[1]));
     const A = await (await chayMan(path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx')))({}, traMan);
     k('B6g thẻ App khách hàng có màn Nhãn món', A.tim((e) => typeof e.type === 'function' && /^NhanMon/.test(e.type.name)).length === 1);
@@ -424,7 +423,7 @@ async function main() {
     const g = M.goi().find((x) => x[0] === 'updateThongTin');
     k('C5d Lưu chung nút Lưu: gửi nhan [2, 3] (bỏ id không còn trong bảng, không có nhãn thứ 3)', !!g && bang(g[1].nhan, [2, 3]), js(g && g[1].nhan));
     const H = await F({ mon: { sx_product_type: 'tea', sx_product_id: 1, name: 'Trà', nhu_cau: [], the_chat: [], nhan: [2] } }, async (ten, ...a) => {
-      if (ten === 'nhanMon.doc') throw new Error('mất mạng');
+      if (ten === 'nhuCau.nhan') throw new Error('mất mạng');
       return traMan(ten, ...a);
     });
     await H.bam(H.tim((e) => e.type === 'button' && H.chu(e) === 'Lưu thông tin món')[0]);
