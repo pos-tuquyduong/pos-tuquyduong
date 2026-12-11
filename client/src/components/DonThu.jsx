@@ -49,8 +49,8 @@ export function DongDonThuKet({ huy }) {
   if (!(t?.so_don > 0)) return null;
   return (
     <div className="card mb-1">
-      🧪 Đơn thử (tạo trong kỳ) · {t.so_don} đơn: tiền mặt <b>{tien(t.tien_mat)}</b> · chuyển khoản <b>{tien(t.chuyen_khoan)}</b> — coi như chưa bán, đã bỏ
-      khỏi két / sổ chuyển khoản ở trên (đánh dấu đơn ngày cũ thì két ngày đó tính lại)
+      🧪 Đơn thử (tạo trong kỳ) · {t.so_don} đơn: tiền mặt <b>{tien(t.tien_mat)}</b> · chuyển khoản <b>{tien(t.chuyen_khoan)}</b> ghi trên đơn — coi như chưa
+      bán, không tính vào két / sổ chuyển khoản ở trên (phần thu nợ bỏ theo ngày thu; đánh dấu đơn ngày cũ thì két ngày đó tính lại)
     </div>
   );
 }
