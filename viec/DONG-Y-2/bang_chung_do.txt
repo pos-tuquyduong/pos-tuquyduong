@@ -104,3 +104,7 @@ SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
 
 SỐ CA cong_cu/thu_DONGY2.js: 44
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
+
+# Chat POS bàn 50 — ghép nối đuôi (main + HUY-LIEN-2 + THONG-BAO-KM-1) 11.12: hợp đồng v45 → v50; chạy lại ở HEAD
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 212
+SỐ CA cong_cu/thu_DONGY2.js: 44
