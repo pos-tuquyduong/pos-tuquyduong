@@ -6,7 +6,8 @@
  * Bảng đã có từ bản nhánh cũ (chỉ "Mới" có mã): 4 dòng gieo có id LIỀN NHAU theo thứ tự GIEO (một vòng INSERT, AUTOINCREMENT không dùng lại id) → gán mã
  * còn thiếu cho dòng id = id dòng 'moi' + vị trí; KHÔNG theo tên (nhãn đổi tên vẫn được mã, nhãn chủ quán tự thêm trùng tên không bị gán). Dòng gieo đã
  * xoá → bỏ qua; không còn dòng 'moi' → không đoán. GIỚI HẠN: bộ chạy (chay.js) BỎ QUA bước đã ghi sổ cùng số + tên → câu này chỉ chạy khi bước chạy
- * dưới số CHƯA ghi sổ (gộp thành 078 trên kho đã ghi '077_nhan_mon': bộ chạy báo "đánh số lại" ở số 077, gỡ dòng sổ cũ đó rồi 078 chạy và gán mã).
+ * dưới số CHƯA ghi sổ: gộp thành 078 trên kho đã ghi '077_nhan_mon' → bộ chạy DỪNG, báo "đánh số lại" ở số 077 (không tự gỡ gì); NGƯỜI xoá tay dòng
+ * sổ (77, '077_nhan_mon') → lần khởi động sau 077 của main rồi 078 chạy và gán mã. Xoá dòng đó trên kho thử đang chạy nhánh (trước gộp) cũng gán ngay.
  * Chạy lại không đổi gì.
  */
 const { getNow } = require('../utils/helpers');

@@ -216,14 +216,18 @@ async function main() {
     // khác) giữ null; không đụng tên / màu / thứ tự / ẩn hiện. Chạy thêm lần nữa vân tay giữ nguyên.
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
     await ghiDb("UPDATE pos_nhan_mon SET ten = 'Hot 🔥' WHERE ten = 'Hot'");
+    // chủ quán đã kéo đổi thứ tự: "Bán chạy" lên trước "Hot" — gán theo thứ_tự thay vì lượt gieo sẽ gán nhầm
+    await ghiDb("UPDATE pos_nhan_mon SET thu_tu = CASE ten WHEN 'Hot 🔥' THEN 3 ELSE 2 END WHERE ten IN ('Hot 🔥', 'Bán chạy') AND thu_tu IN (2, 3)");
     await ghiDb("INSERT INTO pos_nhan_mon (ten, mau, thu_tu, hien, tao_luc, sua_luc) VALUES ('Bán chạy', 'do', 5, 0, '2026-12-01T08:00:00', '2026-12-01T08:00:00')");
     const truoc6 = await dsCsdl();
+    const maTheoId = (ds) => [...ds].sort((a, b) => Number(a.id) - Number(b.id)).map((r) => r.ma_he_thong ?? null);
     const kq6 = await lai();
     const ds6 = await dsCsdl();
     const v6 = await vanTay();
     await lai();
-    k('A6 bảng từ bản nhánh cũ + bước chạy dưới số chưa ghi sổ (gộp thành 078) → gán mã theo lượt gieo: [moi, hot (đã đổi tên "Hot 🔥"), ban_chay, dac_biet, null (nhãn tự thêm trùng tên)]; tên / màu / '
-      + 'thứ tự / ẩn hiện giữ nguyên; chạy lại không đổi', kq6.hong === null && bang(ds6.map((r) => r.ma_he_thong ?? null), ['moi', 'hot', 'ban_chay', 'dac_biet', null])
+    k('A6 bảng từ bản nhánh cũ + bước chạy dưới số chưa ghi sổ (gộp thành 078) → gán mã theo lượt gieo (theo id): [moi, hot (đã đổi tên "Hot 🔥" + đổi thứ tự), '
+      + 'ban_chay, dac_biet, null (nhãn tự thêm trùng tên)]; tên / màu / thứ tự / ẩn hiện giữ nguyên; chạy lại không đổi', kq6.hong === null
+      && bang(maTheoId(ds6), ['moi', 'hot', 'ban_chay', 'dac_biet', null])
       && bang(ds6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]), truoc6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]))
       && (await vanTay()) === v6, js({ kq6, ds6 }));
     // Mã "hot" ĐÃ nằm ở dòng khác (vd khôi phục sao lưu / sửa tay) mà dòng gieo Hot chưa có mã → bước KHÔNG gán trùng (UNIQUE), không hỏng, gán đủ mã khác.
@@ -231,8 +235,8 @@ async function main() {
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = 'hot' WHERE thu_tu = 5");
     const kq6d = await lai();
     const ds6d = await dsCsdl();
-    k('A6d mã "hot" đã ở dòng khác → bước không gán trùng, không hỏng: [moi, null, ban_chay, dac_biet, hot]', kq6d.hong === null
-      && bang(ds6d.map((r) => r.ma_he_thong ?? null), ['moi', null, 'ban_chay', 'dac_biet', 'hot']), js({ kq6d, ma: ds6d.map((r) => r.ma_he_thong) }));
+    k('A6d mã "hot" đã ở dòng khác → bước không gán trùng, không hỏng (theo id): [moi, null, ban_chay, dac_biet, hot]', kq6d.hong === null
+      && bang(maTheoId(ds6d), ['moi', null, 'ban_chay', 'dac_biet', 'hot']), js({ kq6d, ma: ds6d.map((r) => r.ma_he_thong) }));
     // Kho cũ đã XOÁ nhãn "Mới" (không còn dòng 'moi' để nhận lượt gieo) → không đoán, giữ null, không hỏng.
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
     await ghiDb("DELETE FROM pos_nhan_mon WHERE ma_he_thong = 'moi'");
@@ -412,8 +416,9 @@ async function main() {
     const rThem = await luuDs('chu', [...g3.map((x) => (x.id === ID['Đặc biệt'] ? { ...x, hien: 1 } : x)), { ten: 'Mùa thu', mau: 'vang', hien: 1 }]);
     const rTich = await ghiTT('ql', 801, { nhan: [ID['Đặc biệt'], await idTen('Mùa thu')] });
     const m5b = await appMon(801);
-    k('F5 nhãn tự thêm "Mùa thu" → ma null; "Đặc biệt" → ma "dac_biet" (món tích cả hai)', la(rThem, 200) && la(rTich, 200) && !!m5b
-      && bang(m5b.nhan.map((x) => [x.ma, x.ten]), [['dac_biet', 'Đặc biệt'], [null, 'Mùa thu']]), `${mt(rThem)} ${mt(rTich)} ${js(m5b && m5b.nhan)}`);
+    k('F5 nhãn tự thêm "Mùa thu" → khoá ma CÓ MẶT, giá trị null (không vắng); "Đặc biệt" → ma "dac_biet" (món tích cả hai)', la(rThem, 200) && la(rTich, 200) && !!m5b
+      && bang(m5b.nhan.map((x) => [x.ma, x.ten]), [['dac_biet', 'Đặc biệt'], [null, 'Mùa thu']])
+      && m5b.nhan.every((x) => bang(Object.keys(x).sort(), ['ma', 'mau', 'mau_chu', 'ten'])) && m5b.nhan[1].ma === null, `${mt(rThem)} ${mt(rTich)} ${js(m5b && m5b.nhan)}`);
     const toan = (await goi(null, 'GET', '/kh/menu')).j.data || [];
     const thieu = toan.filter((x) => !Array.isArray(x.nhan));
     k('F6 MỌI món của /menu có trường nhan là mảng (kể cả món không gắn nhãn)', toan.length >= Object.keys(MON).length && thieu.length === 0,

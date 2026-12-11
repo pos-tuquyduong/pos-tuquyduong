@@ -323,11 +323,14 @@ Q2 — chat trả lời trong phiếu (dòng 101, commit c0e01e24 và f709a59c g
 bước" và "kho thử đã chạy → thêm câu UPDATE an toàn". Bộ chạy nâng cấp (`server/nang_cap/chay.js` `daGhi` … `continue`) BỎ QUA bước đã ghi sổ cùng số + tên →
 kho đã ghi `077_nhan_mon` sẽ KHÔNG chạy lại bước, câu gán mã không chạy, 3 nhãn Hot / Bán chạy / Đặc biệt giữ `ma: null` (người soát thử trên kho thử
 cục bộ `data/pos_thu.db` của máy này — không nằm trong git — thấy đúng vậy). Máy đã làm: gieo đủ 4 mã (kho mới — gồm production, chưa có bảng) + câu gán mã
-theo lượt gieo trong chính bước — câu này CÓ tác dụng khi gộp đánh thành 078: kho nào đã ghi sổ `077_nhan_mon` của nhánh sẽ bị chay.js báo "đánh số lại"
-ở số 077 (vì main có 077 khác) → gỡ dòng sổ cũ đó → 077 của main chạy, rồi 078 chạy và gán mã (ca A6 khoá đúng trạng thái này).
+theo lượt gieo trong chính bước — câu này CHỈ có tác dụng sau khi NGƯỜI xoá tay dòng sổ: gộp đánh thành 078, kho nào đã ghi sổ `077_nhan_mon` của nhánh
+sẽ bị chay.js DỪNG, báo "đánh số lại" ở số 077 (vì main có 077 khác; chay.js không tự gỡ gì) → chat xoá tay dòng sổ đó → lần khởi động sau 077 của main
+chạy, rồi 078 chạy và gán mã (ca A6 khoá đúng trạng thái sau khi xoá).
 Đề xuất (chọn một, máy nghiêng về **(a)**):
-- **(a)** giữ như hiện tại; lúc gộp, kho thử nào báo "bước 77 đã chạy là 077_nhan_mon … đánh số lại" thì chat xoá dòng sổ đó (một câu `DELETE FROM pos_nang_cap
-  WHERE so = 77 AND ten = '077_nhan_mon'`) — 078 tự gán mã. Không thêm file.
+- **(a)** giữ như hiện tại; lúc gộp, kho thử nào báo "bước 077 đã chạy là 077_nhan_mon, tệp hiện là 077_<tên bước main> — đánh số lại" thì chat xoá tay dòng
+  sổ đó (một câu `DELETE FROM pos_nang_cap WHERE so = 77 AND ten = '077_nhan_mon'`) — lần khởi động sau 078 tự gán mã. Không thêm file. Nếu App KH đang thử
+  trên kho thử chạy NHÁNH này: chạy đúng câu xoá đó NGAY (trước gộp) cũng được — 077 chạy lại an toàn (ca A3: chạy lại không đổi gì) và gán mã liền, App
+  khỏi thấy `ma: null` trong lúc chờ gộp.
 - **(b)** thêm một bước riêng số mới (vd `079_nhan_mon_ma.js`, chỉ câu gán mã) — cần thêm file vào Phạm vi; chạy được cả trên kho đã ghi 077/078.
 - **(c)** bỏ câu gán mã, ghi "kho thử đã chạy nhánh thì dựng lại bảng nhãn".
 
@@ -567,7 +570,7 @@ BÀI HỌC:
 ### Vòng sửa 1 việc thêm (89470bf5)
 | Lỗi soát | Xử lý |
 |---|---|
-| 1 câu gán mã không chạy trên kho đã ghi sổ `077_nhan_mon`; A6 + hồ sơ nói quá | Giữ câu (có tác dụng đúng lúc gộp đánh 078 — chay.js báo "đánh số lại", gỡ dòng sổ cũ rồi 078 chạy); sửa chú thích 077 ghi GIỚI HẠN; ca A6 đổi tên + chú thích nói đúng trạng thái giả lập (bước chạy dưới số chưa ghi sổ); bảng đột biến sửa câu; hỏi chat **Q5** (a / b / c) — không tự thêm bước số mới (ngoài Phạm vi). Kho `data/pos_thu.db` của máy này không trong git, không đụng. |
+| 1 câu gán mã không chạy trên kho đã ghi sổ `077_nhan_mon`; A6 + hồ sơ nói quá | Giữ câu (có tác dụng sau khi người xoá tay dòng sổ cũ — chay.js chỉ DỪNG và báo "đánh số lại", không tự gỡ; xem Q5); sửa chú thích 077 ghi GIỚI HẠN; ca A6 đổi tên + chú thích nói đúng trạng thái giả lập (bước chạy dưới số chưa ghi sổ); bảng đột biến sửa câu; hỏi chat **Q5** (a / b / c) — không tự thêm bước số mới (ngoài Phạm vi). Kho `data/pos_thu.db` của máy này không trong git, không đụng. |
 | 2 ke_hoach lệch | thêm mục "Đổi phương án trong lúc làm" (theo tên → theo lượt gieo; F7; danh sách đột biến) |
 | 3 chú thích products.js:74 | `[{ id, ma, ten, mau, mau_chu }]` |
 | 4 bằng chứng 07b12b87 chưa chạy bản cuối | chạy lại bài bản cuối (89470bf5) trên bản chép 07b12b87: 91 · 9 — ghi mục "1b)" |
