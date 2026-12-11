@@ -501,3 +501,99 @@ kiem_tra_truoc_khi_giao.js.
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Phát hiện (tiếp)
+- P13 · `npm test -- --day-du` (11.12, đủ lịch sử): CẢNH BÁO 1 "route GET có lệnh ghi — packages.js:196" — file không đổi trong việc này (`git diff b09a703 HEAD
+  -- server/routes/packages.js` rỗng), cảnh báo có sẵn. Lần chạy trước trên kho NÔNG báo FAIL 3 (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — `fatal: bad
+  revision`, thiếu commit gốc); sau `git fetch --unshallow` ba bài xanh (100 / 40 / 90) và bộ kiểm 224 · 0.
+
+## Đếm nghiệm thu (7 mục của phiếu — đủ, không lấy mẫu)
+| # | Mục nghiệm thu | Bằng chứng (bài `cong_cu/thu_DONTHU2.js` · đột biến `viec/DON-THU-2/dot_bien.py`) |
+|---|---|---|
+| 1 | Nút "Đánh dấu đơn thử" trong chi tiết đơn; chỉ chủ quán; PIN chủ quán (`kiemPinChuQuan`, mã lỗi chung) | A1 (quản lý / nhân viên → 403 `CHI_CHU_QUAN`, không tốn lượt PIN) · A2 / A2b (`PIN_CHU_QUAN_SAI`) · A3 (`CHUA_CO_PIN_CHU_QUAN`) · A6 (`PIN_CHU_QUAN_KHOA`) · A4 · U1–U1e (nút chỉ chủ quán · đơn completed · không phải đơn nạp) · U2 · U3 (gửi đúng mã đơn) — BV-CHU-QUAN, BV-PIN, VS-PIN-SAU, BV-NUT-CHU-QUAN, BV-NUT-TRANG-THAI, BV-NUT-NAP, VS-GUI-MA-DON |
+| 2 | Không tính doanh thu, báo cáo, Đối soát ngày / tuần / tháng, điểm; ví · điểm · voucher · gói trả như huỷ; hàng về kho — dùng LẠI hàm đường huỷ | D0–D10 (két ngày / tuần / tháng, sổ CK, thu nợ, sổ sách, 6 câu báo cáo, Đối soát `huy_don.don_thu`) · B1–B7 (ví, ví mẹ, điểm, mã giảm + voucher, gói lấy / mua, thẻ) · J1 / J1b (điểm App ghi như huỷ) · C1 (hàng về kho qua `huyPhieuBan`) · E1–E3 (tiền mặt / CK không vào ví, không ra két) · D6b (mọi bất biến giả lập sau nhóm B) · cùng hàm `huyDonTrongGiaoDich` tham số `thu` (orders.js:1819) — BV-THU-VI, VS-TAI-KHOAN-BO-NGOAI, BV-KET-BAN, BV-THU-NO, VS-THU-NO-DAO, BV-HOAN-TK, VS-KHONG-THU-NULL, BV-DOI-SOAT-THU, VS-DOI-SOAT-THU-DAO, 6 đột biến BV-BAO-CAO-*, VS-DIEM-LO-THU |
+| 3 | Không xoá đơn; nhãn "Đơn thử" + ai đánh dấu, lúc nào; sổ chỉ thêm dòng | F1 / F1b (GET danh sách + chi tiết: `huy_ly_do_ma`, `cancelled_by`, `cancelled_at` giờ VN) · F2 / F2b (sổ điểm + sổ ví chỉ THÊM dòng) · U4 / U4b / U5 (nhãn chi tiết + danh sách) — BV-NHAN-CHI-TIET, BV-NHAN-DANH-SACH |
+| 4 | Phí Ahamove đã trả thật vẫn giữ; dòng riêng "Phí giao đơn thử" ở Đối soát | G1 / G1b (chuyến xong: phí giữ, `don_thu.phi`) · G4 (phí huỷ chuyến giữ) · G3 (đóng chuyến chưa chạy + lý do) · G2 (chuyến đang chạy → 409) · G5 (đơn thử ra khỏi `don_huy`) · U6 / U6b (dòng "Phí giao đơn thử" trên màn) · K7 — BV-PHI-THU, VS-PHI-THU-BO-PHI-HUY, BV-DON-HUY-GIAO, BV-GIAO-SONG, VS-GIAO-KIEM-HUY, BV-DONG-CHUYEN, BV-LY-DO-CHUYEN, BV-PHI-THU-MAN, BV-PHI-THU-DOI-SOAT |
+| 5 | Không cho đánh dấu đơn có tiền qua cổng thanh toán (dùng Huỷ); tiền mặt / CK tay: két theo đề xuất đã duyệt (coi như chưa bán) | H1 (phiên chốt qua cổng → 409 `DON_THU_TIEN_CONG`) · H2 (CK tay → được) · H3 (QR cổng) · H4 (phiên tiền mặt → được) · H5 (đơn bị chặn vẫn Huỷ được) · E1–E3 + D2–D9 (két) · chặn thêm (soát vòng 1–2, CHỈ chặn, không đổi tiền): H6 / H6b / H6c / K9 / K10 / K12 (`DON_THU_DA_DEN`) · H7 / K11 / B6 (`DON_THU_GOI_DA_LAY`) — BV-CONG, VS-CONG-TAY, BV-CONG-QR, BV-DA-DEN, VS-DEN-MOI-SU-CO, VS-DEN-MOI-CACH-TRA, BV-GOI-DA-LAY, VS-GOI-MOI-CACH-TRA, VS-GOI-CHUA-LAY, VS-NGOAI-CHI-TIEN-MAT, VS-NGOAI-GOM-VI-ME |
+| 6 | Đơn App: App thấy "Đã huỷ", App không đổi, `/api/kh` không đổi | J1 (App: `tien_trinh` da_huy, `ly_do_huy` null, hoàn vào tài khoản đúng phần ví) · J1b (dòng điểm ghi "Huỷ", không lộ chữ "thử") · `git diff b09a703 HEAD -- HOP_DONG_API_KH.md server/routes/kh` rỗng — VS-DIEM-LO-THU |
+| 7 | Chống bấm hai lần; VS- + BV- từng vế; ca K5 (huỷ thường, đơn không thử, đơn đã huỷ → không vào nhánh này); `/soat-bao-mat` | I1 (hai lệnh đánh dấu cùng lúc → đúng một 200) · I2 (đánh dấu + Huỷ cùng lúc) · F3 (lần hai → 400) · K1 / K2 (Huỷ thường y như HUY-1) · K3 (đơn đã huỷ) · K4 (đơn nạp) · K5 (đơn thường vẫn tính) · K6 (xoá đơn y cũ) · K8 (đơn ngày trước) · VS-BO-CONG-TRANG-THAI · VS-MA-HUY-THUONG · VS-MA-THU-KHAC · 51 đột biến BẮT 51 · `## Soát bảo mật` ĐẠT |
+
+Đủ 7 / 7 mục có bằng chứng.
+
+## Báo cáo 7 mục
+```
+VIỆC:        DON-THU-2 — "Đánh dấu đơn thử" (chủ quán + PIN): đơn không tính doanh thu / báo cáo / Đối soát; ví · điểm · voucher · gói · kho trả như huỷ;
+             tiền mặt / CK coi như chưa bán; phí Ahamove thật giữ + dòng "Phí giao đơn thử"; cổng thanh toán → dùng Huỷ; App thấy "Đã huỷ" (App không đổi)
+ĐÃ SỬA:      server/utils/danhDauThu.js (mới, 49 dòng) — mã don_thu, vị từ sqlKhongThu (:13), chanTienCong (:18), chanDaDen (:32), chanGoiDaLay (:42), coTienNgoai (:27)
+             server/routes/orders.js:1775 — hoanVi: ngoaiVi = 0 khi đơn thử (một dòng; phần ví trả như huỷ, cùng chiaHoan / ghiHoan)
+             server/routes/orders.js:1819 — hàm chung huyDonTrongGiaoDich thêm tham số thu = false (KHÔNG chép thân huỷ); :1834 ba phép chặn; :1879 đóng chuyến
+               chưa chạy; :1890 điểm ghi "Huỷ" như huỷ thường; :2002 route PUT /:id/don-thu (chủ quán → kiemPinChuQuan → trongGiaoDich)
+             server/utils/doiSoat.js:136/:138 — két "bán" + "thu nợ" bỏ đơn thử; :164 "huỷ — hoàn vào tài khoản" bỏ đơn thử; :169 huy_don.don_thu (cùng câu SQL)
+             server/routes/reports.js — sqlKhongThu ở 6 câu đếm (:44 :140 :154 :276 :320 :355)
+             server/utils/giaoHang.js:530 — dongChuyenKhiHoan nhận lý do (mặc định cũ); :949 doiSoatGiao don_thu { so_don, phi }; :950 don_huy bỏ đơn thử
+             client/src/components/DonThu.jsx (mới) — NutDonThu · DongPhiGiaoThu · DongDonThuKet · NhanDonThu; viTuDonThu.js (vị từ thuần)
+             client/src/pages/Orders.jsx:509 :757 · Orders/DanhSachDon.jsx:40 · components/DoiSoat.jsx:244 :272 · utils/api.js:555; client/dist build lại
+             kiem_tra_truoc_khi_giao.js — THÊM chayBaiThat('cong_cu/thu_DONTHU2.js'); cong_cu/thu_DONTHU2.js (mới, 136 ca)
+             Không bước nâng cấp (090 không dùng), không đổi /api/kh (v59 không dùng).
+BÀI THỬ:     cong_cu/thu_DONTHU2.js chạy trên cây gốc b09a703 → ĐỎ 58 đạt · 65 hỏng (route 404; két / báo cáo / Đối soát còn tính đơn; DonThu.jsx không dựng được)
+             — bang_chung_do.txt; sau vá → XANH 136 đạt · 0 hỏng (SỐ CA 136). Đột biến viec/DON-THU-2/dot_bien.py: ĐỐI CHỨNG XANH 136/0 · 51 đột biến ·
+             BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0. npm test -- --day-du: PASS 224 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 — cũ, file không đổi; P13). Cổng: ghi dưới.
+ĐÃ RÀ K4:    grep "FROM pos_orders" server/routes/reports.js → 9 chỗ: 6 thêm sqlKhongThu; :50 và :329 đã lọc status = 'completed' (đơn thử là cancelled);
+             :83 danh sách đơn (Phát hiện P6). doiSoat.js: mọi vế tiền của đơn (bán, thu nợ, hoàn vào tài khoản) đã lọc; vế trả ra (pos_hoan_tien_mat) đơn thử
+             không ghi dòng. Khoản khấu trừ của soTienHoan (tienDaTra.js): 2 (đền, gói đã dùng) — cả hai đã chặn khi đơn có tiền mặt / CK. Ba chỗ gọi hàm huỷ
+             chung (route huỷ, viec/duLieu.js, route đơn thử) — chỉ route mới truyền thu. donThu.js tienMatTheoNgay (màn Dọn dữ liệu thử — Cấm) → P1.
+CHƯA KIỂM:   - Màn thật trên điện thoại: bài thử dựng DonThu.jsx / DanhSachDon.jsx bằng esbuild, KHÔNG dựng Orders.jsx — chỗ nối nút / nhãn vào chi tiết đơn
+               (Orders.jsx:509, :757) chỉ đọc mắt. Chủ quán thử tay (dưới).
+             - Hai lệnh cùng lúc chỉ thử trên libsql kho tạm (I1, I2) — chưa thử trên Turso thật.
+             - Đột biến chỉ chạy với thu_DONTHU2.js, KHÔNG chạy với thu_HUY1 / thu_HUYLIEN2 (kế hoạch có hứa) — hai bài đó xanh trên code mới (npm test).
+             - Dữ liệu production: chưa xem có đơn nào đang ở trạng thái lạ (đơn cũ đã đền / gói đã lấy dở) — đã có chặn 409 cho các ca đó.
+             - Hai chặn MỚI ngoài chữ nghiệm thu (chỉ CHẶN, không đổi tiền — chủ quán xác nhận): DON_THU_DA_DEN (đơn đã đền tiền khi có tiền mặt / CK) và
+               DON_THU_GOI_DA_LAY (đơn mua gói đã lấy lượt khi có tiền mặt / CK) → dùng Huỷ. Lý do: đơn thử không trả tiền mặt / CK nên khoản trừ sẽ rơi hết
+               vào phần ví → khách được trả ví nhiều hơn đã trả.
+             - Câu cho chủ quán (không chặn việc): P10 (đánh dấu đơn ngày cũ có vào mục CẦN XEM không), P11 (muốn thấy riêng "ví trả lại cho đơn thử" không).
+             - Bản mẫu ban_mau_pos chưa có nút / nhãn này (P3, ngoài Phạm vi).
+GIT:         nhánh viec/DON-THU-2 trên b09a703 (main đã ghép); commit cuối và mã HEAD ghi ở dòng HEAD ĐÃ KIỂM cuối file
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Thử tay trên điện thoại (chủ quán, sau khi gộp):
+1. Đăng nhập chủ quán → Lịch sử đơn → mở một đơn đã bán hôm nay (trả tiền mặt) → bấm "Đánh dấu đơn thử" → nhập PIN chủ quán → đơn hiện nhãn "Đơn thử ·
+   Đánh dấu bởi … lúc …", danh sách đơn có chữ "Đơn thử".
+2. Đối soát hôm nay → két tiền mặt KHÔNG còn tiền đơn đó; có dòng "🧪 Đơn thử (tạo trong kỳ) · 1 đơn …".
+3. Đăng nhập tài khoản quản lý / nhân viên → mở chi tiết đơn → KHÔNG thấy nút "Đánh dấu đơn thử".
+
+## Bài học
+Sự cố của việc này (11.1): ba lần soát (lần 1 KHÔNG ĐẠT · lần 2 KHÔNG ĐẠT NẶNG · lần 3 chỉ NHẸ → vòng sửa 4); bài thử đỏ bất ngờ D6b (voucher dựng tay sai
+dạng); `npm test --day-du` FAIL 3 do kho nông; người gác chặn B-PHANTICH (lệnh chạy script nối thêm lệnh / ghi file), B-CHUONGTRINH (vòng `until`), B-BIMAT-CHU
+(chạy bài thử có cụm bí mật trước khi commit; `ps -o etime` bị đọc là `ps e`), B-CD-VITRI (`cd` giữa lệnh). Không hỏi / dừng; không vượt ngân sách code máy
+chủ (+144 dòng ngoài bài thử).
+
+**KHOÁ** (đều ngoài Phạm vi của việc này — đề xuất, máy không tự làm):
+- K-1 · Hợp đồng App cho chuỗi ghi sổ: `cong_cu/thu_HOPDONG_KH.js` thêm ca "mọi `reason` / ghi chú mà `/api/kh` trả NGUYÊN (`diemKhach.js` lý do điểm)
+  không chứa mã nội bộ" — ca đỏ: dựng dòng điểm có lý do "Đánh dấu thử" → `GET /api/kh/diem` lộ chữ. Ở việc này đã khoá riêng bằng J1b + VS-DIEM-LO-THU
+  (lần soát 1 bắt).
+- K-2 · Cổng `tu_chay/cong.js`: mỗi phép chặn mới ở máy chủ (hàm trả `{ status: 4xx, code }`) phải có đột biến cho MỖI vế của điều kiện (WHERE / &&) —
+  ca đỏ: phiếu có hàm chặn ba vế mà `dot_bien.py` chỉ có hai đột biến neo vào hàm đó (lần soát 3: `delivered_qty`, `transfer_amount`, ví mẹ).
+- K-3 · Cổng đối chiếu mã ca nêu trong `trang_thai.md` / `ke_hoach.md` ("ca F4") với tên ca có trong bài thử — ca đỏ: trang_thai hứa F4 mà bài thử không có
+  (lần soát 1). Cùng phép: số dòng `file:dòng` trích trong trang_thai so với HEAD (như E15 cho chú thích code — lần soát 1 và 2 đều bắt số dòng lệch).
+- K-4 · Bài thử đọc lịch sử git (`thu_BH2.js` G1, `thu_SAOLUUDEM1.js` B3, `thu_NDAPI1.js` A2) báo HỎNG khi kho nông — nên báo "không đo được: kho nông
+  (`git rev-parse --is-shallow-repository`)" thay vì ✗ trộn với lỗi thật; hoặc `kiem_tra_truoc_khi_giao.js` in một dòng cảnh báo kho nông ở đầu. Ca đỏ:
+  chạy trong bản sao `git clone --depth 1`.
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi):
+- K4 · Đường nào BỎ một nguồn tiền khỏi khoản hoàn (ở đây `ngoaiVi = 0`) thì mọi khoản khấu trừ của hàm tổng (`soTienHoan`: đền + gói đã dùng) rơi hết vào
+  phần còn lại → rà HẾT khoản khấu trừ của hàm đó, mỗi khoản một ca số tính tay trên đơn trả trộn. Đã gây: vòng 1 chỉ chặn "đền" (vế người soát nêu), lần
+  soát 2 bắt "gói đã lấy lượt" cách 4 dòng (`tienDaTra.js`).
+- K4 / K1 · Đề xuất "App không đổi" → đọc MỌI cửa `/api/kh` trả dữ liệu mà đường vá chạm (ví, điểm, voucher, đơn), không chỉ cửa đơn. Đã gây: lộ chữ
+  "Đánh dấu thử" ở lịch sử điểm App (lần soát 1).
+- LUAT §5 · Dòng giải thích của Đối soát dùng CÙNG gốc ngày với từng vế két nó giải thích (bán theo ngày tạo, thu nợ theo ngày thu) — có ca khác kỳ. Đã
+  gây: lần soát 2.
+- K2 · Bài thử cũ đỏ chỉ trong môi trường (kho nông, thiếu commit gốc) → in chuỗi lỗi thật trước khi kết luận (`fatal: bad revision`), tải đủ lịch sử rồi
+  chạy lại; KHÔNG sửa bài. Đã gây: `--day-du` FAIL 3 ở việc này (xanh 100 / 40 / 90 sau `--unshallow`).
+
+**BỎ**:
+- D6b đỏ vì voucher dựng tay khác dạng `phatVoucher` — lỗi dữ liệu mẫu của chính bài thử, một lần.
+- `ps -o pid,etime` bị người gác đọc là `ps e` — dùng `ps aux`; một lần.
+- Chú thích số tiền "đúng phần đền" sai ở tổ hợp trộn (lần soát 3) — đã gộp vào NGUYÊN TẮC K1 có sẵn (chú thích là khẳng định, TU-CHAY-6).
+
+Dọn (11.3): không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã có phép kiểm làm thay.
