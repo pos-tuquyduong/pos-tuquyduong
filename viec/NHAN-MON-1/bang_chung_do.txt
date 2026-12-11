@@ -1,8 +1,8 @@
-NHAN-MON-1 — bằng chứng ĐỎ trên code gốc · 11.12.2026 (chạy lại sau vòng sửa 3 — bài thử bản 2538b2f7)
+NHAN-MON-1 — bằng chứng ĐỎ trên code gốc · 11.12.2026 (chạy lại sau vòng sửa 4 — bài thử bản cuối, HEAD)
 Code gốc = 43f7023 (PHIEU: NHAN-MON-1), chưa vá dòng nào. Cách chạy: `git archive 43f7023` ra thư mục nháp (node_modules nối symlink), chép bài thử
 ĐÃ SỬA của HEAD vào `cong_cu/` của bản gốc, chạy ở đó (bài có --may-chu: `node cong_cu/thu_NHANMON1.js --may-chu <nháp>/server`).
-Lịch sử số trên gốc: lần đầu (10.12, bài bản nháp) 5 · 52 → 11.12 bài đủ 5 · 57 → sau vòng sửa 1 5 · 58 → sau vòng sửa 2 5 · 60 → sau vòng sửa 3 5 · 60 (không đổi: ca mới B1c, B1d, C5h–C5j, E3b nằm trong mục sập sớm trên gốc;
-lần chạy bản 2538b2f7: TỔNG 5 · 60, grep ✗ B1c|B1d|C5h|C5i|C5j|E3b = 0 dòng; danh sách ✗ dưới đây chép từ bản 8964d253).
+Lịch sử số trên gốc: lần đầu (10.12, bài bản nháp) 5 · 52 → 11.12 bài đủ 5 · 57 → sau vòng sửa 1 5 · 58 → sau vòng sửa 2 5 · 60 → sau vòng sửa 3 và 4 5 · 60 (không đổi: ca mới B1c, B1d, C5h–C5j, E3b nằm trong mục sập sớm trên gốc;
+lần chạy bản 2538b2f7 và bản vòng sửa 4 (E3b khoá thêm hàng chip): TỔNG 5 · 60, grep ✗ B1c|B1d|C5h|C5i|C5j|E3b = 0 dòng; danh sách ✗ dưới đây chép từ bản 8964d253).
 
 ════════ cong_cu/thu_NHANMON1.js (bài MỚI) trên GỐC → ĐỎ: 5 đạt · 60 hỏng (mục B, K5, D, C5 sập giữa chừng vì chưa có bảng / cột / màn) ════════
   ✗ A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện  — []
@@ -71,7 +71,7 @@ lần chạy bản 2538b2f7: TỔNG 5 · 60, grep ✗ B1c|B1d|C5h|C5i|C5j|E3b = 
   ✗ C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)  — []
   ✗ C5: bài chạy hết mục  — Cannot read properties of undefined (reading 'props')
 TỔNG: 5 đạt · 60 hỏng
-(ca chỉ có trên code đã vá vì mục sập sớm trên gốc: B5, B1b–B1d, C5 GET, K3, K4, D9, E1–E3b, B6b–B6h, C5b–C5j — đột biến 36/36 khoá từng ca, xem dot_bien.py)
+(ca chỉ có trên code đã vá vì mục sập sớm trên gốc: B5, B1b–B1d, C5 GET, K3, K4, D9, E1–E3b, B6b–B6h, C5b–C5j — đột biến 37/37 khoá từng ca, xem dot_bien.py)
 
 ════════ Bài CŨ sửa theo LUAT §6.7 (danh sách trường khoá BẰNG thêm `nhan`) — bản HEAD chạy trên GỐC → ĐỎ đúng dòng danh sách ════════
 cong_cu/thu_KH1.js           → 156 đạt · 1 hỏng   ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng  — …,ghi_chu_nhanh,moi,topping (không có nhan)
