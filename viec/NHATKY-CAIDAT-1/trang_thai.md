@@ -726,3 +726,11 @@ BÀI HỌC:     KHOÁ 1 (T1o) · NGUYÊN TẮC 1 · BỎ 1 — chi tiết dướ
 - NGUYÊN TẮC (đề xuất, ngoài Phạm vi — K4): phép "liệt kê đủ" (bảng cửa, danh sách miễn) phải có chiều NGƯỢC: quét toàn kho tìm thứ CHƯA có
   trong bảng — không chỉ kiểm thứ đã có. Ví dụ thật: chu-khach.js vào qua ghép main mà T1a xanh. Chat xét thêm vào KHUON_LOI.md K4.
 - BỎ: đột biến lạc neo sau ghép (danh sách miễn sao lưu đổi) — cổng A18 / bộ chạy đột biến đã báo HỎNG neo, đã làm theo.
+
+## Cổng sau ghép main (bước 11.4, 11.12.2026)
+`node tu_chay/cong.js chay . c2d3cb08 HEAD viec/NHATKY-CAIDAT-1` (mốc = đỉnh main đã ghép, như `cong.yml` dùng base.sha của PR) ở HEAD 5e0c0129, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+Cảnh báo (không chặn): A16 — bài mới in 64 ca trên gốc ≠ 83 ca ở HEAD: trên gốc nhóm T6 / T10 / T11 / T12 sập vì cửa chưa có (bài dừng sớm).
+Lần chạy `chay` này không báo A6 (khác lần `tinh` thử trước đó) → Câu hỏi MỚI A (Phạm vi `cong_cu/thu_P26a.js`, bước 082) không còn chặn cổng;
+vẫn giữ để chủ quán xác nhận. Câu hỏi B: mốc cổng đúng là c2d3cb08 (mốc cũ `ccccf53c^` kéo cả file của main vào → 90 dòng A6).
+HEAD ĐÃ KIỂM: 5e0c0129
