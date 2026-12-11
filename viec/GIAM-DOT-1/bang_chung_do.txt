@@ -1,0 +1,75 @@
+GIAM-DOT-1 — bằng chứng ĐỎ trên gốc, XANH trên code đã vá (11.12.2026)
+Gốc = 05f69d2 (PHIEU duyệt kế hoạch; code y hệt 5fcf2ed). Cách chạy gốc: python3 viec/GIAM-DOT-1/dot_bien.py --goc 05f69d2 <bài>
+(trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm — bài cũ đọc cả bộ kiểm / ESLint / file báo App KH ở gốc kho).
+
+══ Bài MỚI cong_cu/thu_GIAMDOT1.js ══
+GỐC 05f69d2: 3 đạt · 79 hỏng (thoát 1) — xanh trên gốc chỉ B6b (mã % bị chặn khi dính Flash — luật cũ), B11 (đợt chưa tới / hết / tắt → giá gốc),
+  K1 (đối chứng K5: đơn không món trong đợt tính y như hôm nay). Ba ca này là ca "phải KHÔNG đổi" — đúng là phải xanh cả trên gốc.
+  Trích dòng đỏ trên gốc (đủ mọi nhóm):
+  ✗ A1 tạo đợt hợp lệ → 200; GET thấy trạng thái dang_chay, 1 món, "+ Hạng thẻ" đã tích  — HTTP 404
+  ✗ A2 % 0 → 400 DOT_PT_SAI  — HTTP 404   (cùng % 91 · 12.5 · "20" · thiếu · -5)
+  ✗ A3 quản lý bị gỡ quyền manage_settings → 403  — HTTP 404
+  ✗ A6 hai người cùng lưu một đợt … → danh sách cuối là ĐÚNG MỘT bản (lần 1), không trộn  — HTTP 404
+  ✗ B1 khách lẻ, đợt 20 % tích → 35.000 → 28.000 (giảm đợt 7.000, dot[] Thử 7.000)  — 35000 undefined HTTP 200
+  ✗ B2 Kim Cương, tích → 28.000 × 0,9 = 25.200 (đợt 7.000 + hạng 2.800)  — 31500 undefined 3500
+  ✗ B3 Kim Cương KHÔNG tích: đợt 20 % → 28.000 (đợt thấp hơn giá hạng 31.500)  — 31500 undefined 3500
+  ✗ B5 số lẻ SL 3: 33.333 đợt 15 % → 28.333 (giảm 15.000); hạng round(84.999 × 0,1) = 8.500 → 76.499  — 89999 undefined 10000
+  ✗ B6c Giờ vàng 20 % = đợt 20 % … → giữ ĐỢT …  — 28000 7000 undefined
+  ✗ B7 Giờ vàng 10 % (31.500) cao hơn đợt+hạng 25.200, Kim Cương → 25.200, KHÔNG dính Flash  — 31500 3500 0
+  ✗ B8 Q1 bước hai … flash 15.500, tổng 46.500  — 46500 15500 0 undefined
+  ✗ B9 mã % 10 sau đợt: 28.000 − 2.800 = 25.200; mã tiền 5.000 sau đợt → 23.000  — 31500 30000
+  ✗ B10 Q4 mã không dùng chung … chọn mã: 23.800  — 29750 ma 0 undefined
+  ✗ B12 biên giờ VN: ngày đầu 00:00:00 → 28.000; ngày cuối 23:59:59 → 28.000 …  — 35000 35000 35000 35000
+  ✗ B13 hai đợt trùng món 15 % / 25 % → 26.250 (đợt Hai lăm); bằng % → đợt tạo trước (Đầu)  — 35000 undefined 35000 undefined
+  ✗ B14 máy khách gửi giá 1.000 / giảm tay → tổng máy chủ vẫn 28.000 …  — 35000 HTTP 400
+  ✗ B16 Q2 topping Thạch trong đợt 50 % → ly 35.000 + 3.500 = 38.500 …  — 42000 undefined 42000 HTTP 200
+  ✗ B17 cùng 25.200 ở: tinh-thu · tạo phiên quầy · chốt phiên · báo giá App  — 31500 · 31500 · SQLITE_ERROR: no such column: giam_dot · 31500
+  ✗ B18 Q3 chốt qua nửa đêm ngày cuối đợt → đơn 28.000 …  — 35000 · 200 · da_thu
+  ✗ B19 / B19b tinhUuDai: dòng khong_giam / 0đ mang dot_pt → KHÔNG giá đợt  — undefined
+  ✗ B20 mã tiền 40.000 > giá sau đợt 28.000 → mã chỉ trừ 28.000, tổng 0  — 0 35000 undefined
+  ✗ C1 dòng đơn ghi dot_unit_price 28.000 · dot_id · ten_dot "Thử"; đơn giam_dot 7.000 …  — {"disc":3500,"tot":31500}
+  ✗ C2 /hoa-don: tien.dot = [Thử 7.000] …  — {"t":{"gia_goc":35000,"giam_hang":3500,…,"tong":31500}}
+  ✗ C3 tờ bill có dòng "Ưu đãi Thử  −7.000đ"
+  ✗ C4 điểm theo tiền thật trả: 25.200 → 25 điểm  — 31 31500
+  ✗ C5 đã trả của dòng = 25.200  — da_tra 31500
+  ✗ C8 mã 1 món 3.000 + đợt …  — 32000
+  ✗ C9 báo giá App giam[] có { loai: "dot", so_tien: 7.000, ten: "Thử" }  — [{"loai":"hang","so_tien":3500}]
+  ✗ C10 hoá đơn App có dòng loai "uu_dai_dot"   ✗ C11 màn khách có dòng "Ưu đãi Thử"  — []
+  ✗ D1 Đối soát ngày: đợt "ĐS" = 2 × 2.700 = 5.400 …   ✗ D2 màn Đối soát vẽ bảng đợt (không có doiSoatDot.js)
+  ✗ E1 / E1b / E1c bản mẫu: chip "−20%", giá gốc gạch, vào giỏ theo giá sau đợt
+  ✗ E2 GET /products: Trà có dot … gia_dot 28.000  — {}     ✗ E3 xem trước ở quầy (tinh.js) → 25.200  — {"t":31500}
+  ✗ A7 màn đợt: "+ Hạng thẻ" đã tích; % 40 nhắc, % 39 không  — ["loi"]
+  ✗ F1 … F3 /api/kh/menu: dot, gia_dot, uu_dai, gia_hang theo luật B, topping, đợt chỉ Quầy  — gia_hang Kim Cương 31500
+HEAD (đã vá): 82 đạt · 0 hỏng
+SỐ CA thu_GIAMDOT1.js: 82
+
+══ Bài CŨ sửa — danh sách trắng / số nút / quyền mà phiếu thêm (LUAT §6.7, §6.8) — đỏ trên gốc, xanh trên HEAD ══
+thu_KH1.js       GỐC: 156 đạt · 1 hỏng — ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng (thiếu dot, gia_dot, uu_dai)          HEAD: 157 đạt · 0 hỏng
+thu_KHAPI2.js    GỐC: 100 đạt · 1 hỏng — ✗ E3 trường cũ y nguyên … (bộ khoá thiếu dot, gia_dot, uu_dai)                   HEAD: 101 đạt · 0 hỏng
+thu_KHSP1.js     GỐC: 43 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh …                                   HEAD: 44 đạt · 0 hỏng
+thu_ANHMON1.js   GỐC: 80 đạt · 1 hỏng — ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (24 khoá …)                         HEAD: 81 đạt · 0 hỏng
+thu_THONGTINMON1.js GỐC: 88 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube …                       HEAD: 89 đạt · 0 hỏng
+thu_GIAODIEN2.js GỐC: 110 đạt · 3 hỏng — ✗ A1c đúng số nút … · ✗ B1 nút "Đợt giảm giá" → /settings?the=dotGiam · ✗ B1 thẻ dotGiam  HEAD: 113 đạt · 0 hỏng
+thu_GONMENU1.js  GỐC: 78 đạt · 1 hỏng — ✗ A3d "Khuyến mãi" 5 nút (GIAM-DOT-1 thêm Đợt giảm giá) · "Nhân viên" 2 nút         HEAD: 79 đạt · 0 hỏng
+thu_GONMENU2.js  GỐC: 61 đạt · 2 hỏng — ✗ B2c số nút giữ … Khuyến mãi 5 … — [3,4,2,9] · ✗ B3a … — [] · 16                   HEAD: 63 đạt · 0 hỏng
+thu_QUYENRA1.js  GỐC: 76 đạt · 1 hỏng — ✗ T3b … theCaiDat.js chốt manage_settings 8 · thật 7; QuanLy/menu.js chốt 8 · thật 7  HEAD: 77 đạt · 0 hỏng
+thu_BH2.js       GỐC: 98 đạt · 1 hỏng — ✗ F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền    HEAD: 100 đạt · 0 hỏng
+                 (gốc in 99 ca: bản sao tạm không có .git nên một ca đọc lịch sử git không chạy — không phải ca của việc này)
+thu_CHUKHACH1.js GỐC: 41 đạt · 1 hỏng — ✗ C11 xem trước màn khách MẶC ĐỊNH = đúng 8 nhãn (thiếu mk_dot)                     HEAD: 42 đạt · 0 hỏng
+SỐ CA thu_KH1.js: 157
+SỐ CA thu_KHAPI2.js: 101
+SỐ CA thu_KHSP1.js: 44
+SỐ CA thu_ANHMON1.js: 81
+SỐ CA thu_THONGTINMON1.js: 89
+SỐ CA thu_GIAODIEN2.js: 113
+SỐ CA thu_GONMENU1.js: 79
+SỐ CA thu_GONMENU2.js: 63
+SỐ CA thu_QUYENRA1.js: 77
+SỐ CA thu_BH2.js: 100
+SỐ CA thu_CHUKHACH1.js: 42
+
+══ Đột biến (python3 viec/GIAM-DOT-1/dot_bien.py) ══
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 82 đạt · 0 hỏng
+TỔNG 73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0
+(Vòng đầu 72 đột biến: BẮT 63 · SỐNG 7 · LẠC 2 → siết bài: A3 chỉ vi phạm quyền, A2e đúng câu, thêm B5b, B7c, B9d, C8b; sửa mẫu 2 đột biến lạc
+ ca; tách VS-VOUCHER-CON-GOC — rồi chạy lại trọn bộ.)

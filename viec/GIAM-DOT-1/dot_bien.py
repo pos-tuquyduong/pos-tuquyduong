@@ -7,7 +7,7 @@
 
 Khuôn viec/VI-ME-1/dot_bien.py: chép server/ + client/src/ + ban_mau_pos/ + cong_cu/ + HOP_DONG_API_KH.md ra thư mục tạm (BẢN CHÉP THẬT —
 chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài trong bản sao
-(`node <tạm>/cong_cu/thu_GIAMDOT1.js` — bài tự lấy máy chủ ở <tạm>/server, giao diện ở <tạm>/client/src, bản mẫu ở <tạm>/ban_mau_pos).
+(`node <tạm>/cong_cu/thu_GIAMDOT1.js`; --goc: trọn cây commit gốc + cong_cu/ hiện tại — bài tự lấy máy chủ ở <tạm>/server, giao diện ở <tạm>/client/src, bản mẫu ở <tạm>/ban_mau_pos).
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 Không đụng server/ thật, data/, Turso.
 """
@@ -177,12 +177,12 @@ def doi_chung():
 
 
 def chay_goc(sha, bai):
-  """Bài HIỆN TẠI (cong_cu/ của cây đang làm) với server/ + client/src/ + ban_mau_pos/ + HOP_DONG_API_KH.md của commit `sha`."""
+  """Bài HIỆN TẠI (cong_cu/ của cây đang làm) trên TRỌN cây của commit `sha` (bài cũ đọc cả bộ kiểm, ESLint, file báo App KH ở gốc kho)."""
   tmp = tempfile.mkdtemp(prefix='dotbien_giamdot1_goc_')
   try:
-    tar = subprocess.run(['git', 'archive', sha, 'server', 'client/src', 'ban_mau_pos', 'HOP_DONG_API_KH.md'], cwd=GOC, capture_output=True, check=True).stdout
+    tar = subprocess.run(['git', 'archive', sha], cwd=GOC, capture_output=True, check=True).stdout
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
-    shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'))
+    shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'), dirs_exist_ok=True)
     noi(tmp)
     r = subprocess.run(lenh(tmp, bai), cwd=tmp, capture_output=True, text=True, timeout=600)
     ra = re.sub(r'\x1b\[\d+m', '', ((r.stdout or '') + (r.stderr or '')).strip())
