@@ -113,15 +113,15 @@ async function main() {
   // AM-THANH-1 (phiếu chủ quán 02.12, A5): thêm pos_am_thanh — LUAT §6.8: bài sửa thường, vẫn so BẰNG
   // ANH-THE-1 (chủ quán duyệt 07.12, cách 1): thêm pos_anh_the — LUAT §6.8: bài sửa thường, vẫn so BẰNG
   // ANH-APP-1 (bước 074): thêm pos_anh_the_them (cùng ảnh của pos_anh_the, bảng tách vì CHECK 071) — LUAT §6.7: sửa đúng các dòng danh sách, vẫn so BẰNG
-  // NHATKY-CAIDAT-1 (chủ quán duyệt kế hoạch 10.12 §3.1): thêm pos_nhat_ky_cai_dat — sổ chỉ-thêm không vào tệp sao lưu; LUAT §6.7: sửa đúng các dòng danh sách, vẫn so BẰNG
-  k('D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the, pos_anh_the_them, pos_nhat_ky_cai_dat] (không nới thêm bảng khác)', JSON.stringify(thuc.mien) === '["pos_anh_mon","kho_anh_phieu","pos_am_thanh","pos_anh_the","pos_anh_the_them","pos_nhat_ky_cai_dat"]'
-    && thuc.tao.includes('pos_nhat_ky_cai_dat') && thuc.tao.includes('pos_anh_mon') && thuc.tao.includes('kho_anh_phieu') && thuc.tao.includes('pos_am_thanh') && thuc.tao.includes('pos_anh_the') && thuc.tao.includes('pos_anh_the_them'), JSON.stringify(thuc.mien));
+  // GIAO-VIEC-1 (phiếu G5: sao lưu không mang ảnh việc): thêm kho_anh_viec; NHATKY-CAIDAT-1 (§3.1): thêm pos_nhat_ky_cai_dat — LUAT §6.7: sửa đúng các dòng danh sách, vẫn so BẰNG
+  k('D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the, pos_anh_the_them, kho_anh_viec, pos_nhat_ky_cai_dat] (không nới thêm bảng khác)', JSON.stringify(thuc.mien) === '["pos_anh_mon","kho_anh_phieu","pos_am_thanh","pos_anh_the","pos_anh_the_them","kho_anh_viec","pos_nhat_ky_cai_dat"]'
+    && thuc.tao.includes('pos_anh_mon') && thuc.tao.includes('kho_anh_phieu') && thuc.tao.includes('pos_am_thanh') && thuc.tao.includes('pos_anh_the') && thuc.tao.includes('pos_anh_the_them') && thuc.tao.includes('kho_anh_viec') && thuc.tao.includes('pos_nhat_ky_cai_dat'), JSON.stringify(thuc.mien));
   k('D2f bỏ pos_anh_mon khỏi danh sách miễn → phép chốt BẮT (thiếu đúng pos_anh_mon)',
-    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'pos_nhat_ky_cai_dat']", "BANG_KHONG_XUAT_EXCEL = ['kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'pos_nhat_ky_cai_dat']")).thieu) === '["pos_anh_mon"]');
+    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat']", "BANG_KHONG_XUAT_EXCEL = ['kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat']")).thieu) === '["pos_anh_mon"]');
   k('D2g danh sách miễn chỉ còn trong dòng CHÚ THÍCH → phép chốt BẮT',
-    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("const BANG_KHONG_XUAT_EXCEL", "// const BANG_KHONG_XUAT_EXCEL")).thieu.sort()) === '["kho_anh_phieu","pos_am_thanh","pos_anh_mon","pos_anh_the","pos_anh_the_them","pos_nhat_ky_cai_dat"]');
+    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("const BANG_KHONG_XUAT_EXCEL", "// const BANG_KHONG_XUAT_EXCEL")).thieu.sort()) === '["kho_anh_phieu","kho_anh_viec","pos_am_thanh","pos_anh_mon","pos_anh_the","pos_anh_the_them","pos_nhat_ky_cai_dat"]');
   k('D2h bảng mới KHÁC (không có trong danh sách miễn) thiếu → vẫn BẮT, dù danh sách miễn có mặt',
-    JSON.stringify(bangThieu([...nguonBang, '`CREATE TABLE IF NOT EXISTS bang_moi_thu (id INTEGER)`'], backupSrc).thieu) === '["bang_moi_thu"]' && thuc.mien.length === 6);   // ANH-APP-1: 5 bảng miễn; NHATKY-CAIDAT-1: 6 (LUAT §6.7)
+    JSON.stringify(bangThieu([...nguonBang, '`CREATE TABLE IF NOT EXISTS bang_moi_thu (id INTEGER)`'], backupSrc).thieu) === '["bang_moi_thu"]' && thuc.mien.length === 7);   // GIAO-VIEC-1: 6 bảng miễn; NHATKY-CAIDAT-1: 7 (LUAT §6.7)
   k('D2a phép chốt BẮT được bảng bị bỏ khỏi BACKUP_TABLES (bản sao backup.js không có kho_lo)',
     JSON.stringify(bangThieu(nguonBang, backupSrc.replace(/\{ name: 'kho_lo'[^}]*\},?/, '')).thieu) === '["kho_lo"]');
   k('D2b phép chốt BẮT được bảng mới ở một bước nâng cấp quên thêm vào sao lưu (file nháp 999 trong bộ nhớ, không ghi vào kho)',

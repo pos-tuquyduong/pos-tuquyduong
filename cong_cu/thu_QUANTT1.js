@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ QUAN-TT-1 — hộp "Thông tin quán" (Cài đặt): 6 ô, tích web / hoá đơn, chữ riêng bill, GET /api/kh/quan (hợp đồng v45), hộp hỏi chưa lưu
+ *  THỬ QUAN-TT-1 — hộp "Thông tin quán" (Cài đặt): 6 ô (+ 6 ô pháp lý QUAN-TT-2, mục [H]), tích web / hoá đơn, chữ riêng bill, GET /api/kh/quan (hợp đồng v45/v46), hộp hỏi chưa lưu
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa kiểm ô quán, /quan chưa ẩn theo tích, chưa có ban_do, chưa có hộp, chưa hỏi khi thu gọn).
  *
@@ -49,8 +49,14 @@ const cho = (ms = 30) => new Promise((ok) => setTimeout(ok, ms));
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
 
 // Viết TAY theo phiếu A1 / kế hoạch: trường App ↔ khoá pos_settings; trần độ dài (email: trần chung của email khách — hoSoKhach.TOI_DA.EMAIL).
-const KHOA = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone', zalo: 'store_zalo', email: 'store_email', ban_do: 'store_ban_do' };
-const TRAN = { ten: 100, dia_chi: 200, dien_thoai: 50, zalo: 100 };
+// QUAN-TT-2: + 6 ô pháp lý (chân trang web) — trần viết TAY theo phiếu K1; ma_so_thue kiểm bằng mẫu (MST_SAI), không trần riêng.
+const KHOA = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone', zalo: 'store_zalo', email: 'store_email', ban_do: 'store_ban_do',
+  ten_ho_kd: 'store_ten_ho_kd', so_dkhkd: 'store_so_dkhkd', ngay_cap_dkhkd: 'store_ngay_cap_dkhkd', noi_cap_dkhkd: 'store_noi_cap_dkhkd',
+  ma_so_thue: 'store_ma_so_thue', nguoi_dai_dien: 'store_nguoi_dai_dien' };
+const PHAP_LY = ['ten_ho_kd', 'so_dkhkd', 'ngay_cap_dkhkd', 'noi_cap_dkhkd', 'ma_so_thue', 'nguoi_dai_dien'];
+const TRAN = { ten: 100, dia_chi: 200, dien_thoai: 50, zalo: 100, ten_ho_kd: 150, so_dkhkd: 50, ngay_cap_dkhkd: 30, noi_cap_dkhkd: 150, nguoi_dai_dien: 100 };
+const NHAN_PHAP_LY = { ten_ho_kd: 'Tên hộ kinh doanh', so_dkhkd: 'Số GCN đăng ký hộ kinh doanh', ngay_cap_dkhkd: 'Ngày cấp', noi_cap_dkhkd: 'Nơi cấp',
+  ma_so_thue: 'Mã số thuế', nguoi_dai_dien: 'Người đại diện' };
 const TRAN_EMAIL = 120, TRAN_BAN_DO = 500;
 const LINK_DUNG = ['https://maps.app.goo.gl/AbCd1234', 'https://goo.gl/maps/XyZ987', 'https://www.google.com/maps/place/T%E1%BB%A9+Qu%C3%BD',
   'https://google.com/maps?q=21.0,105.8', 'https://maps.google.com/?cid=123456'];
@@ -193,19 +199,20 @@ async function main() {
   const xoaQuan = () => db.run("DELETE FROM pos_settings WHERE key LIKE 'store_%' AND key != 'store_logo'");
   const coKhoa = async (kk) => !!(await db.queryOne('SELECT key FROM pos_settings WHERE key = ?', [kk]));
   const DU = { store_name: 'Tứ Quý Đường', store_address: 'LK4 - 129 Trương Định', store_phone: '024 2245 5565', store_zalo: '0912345678',
-    store_email: 'quan@tuquyduong.com', store_ban_do: 'https://maps.app.goo.gl/AbCd1234' };
+    store_email: 'quan@tuquyduong.com', store_ban_do: 'https://maps.app.goo.gl/AbCd1234', store_ten_ho_kd: 'Hộ kinh doanh Tứ Quý Đường', store_so_dkhkd: '01A8012345',
+    store_ngay_cap_dkhkd: '05/03/2024', store_noi_cap_dkhkd: 'Phòng Tài chính – Kế hoạch quận Hoàng Mai', store_ma_so_thue: '0123456789', store_nguoi_dai_dien: 'Nguyễn Văn A' };
 
   const hd = await dungModul(path.join(CLIENT, 'utils', 'hoaDon.js'));
   let tq = null, cl = null;
   try { tq = await dungModul(path.join(CLIENT, 'utils', 'thongTinQuan.js')); } catch { /* code gốc chưa có → các ca dưới tự đỏ */ }
   try { cl = await dungModul(path.join(CLIENT, 'utils', 'chuaLuu.js')); } catch { /* như trên */ }
 
-  muc('[A] PUT /api/pos/settings — 6 ô Thông tin quán (A1)');
+  muc('[A] PUT /api/pos/settings — 12 ô Thông tin quán (A1; QUAN-TT-2 K1)');
   await chay('A', async () => {
     await xoaQuan();
     const r1 = await put({ ...DU, store_name: '  Tứ Quý Đường  ' });
     const s1 = await caiDat();
-    k('A1 lưu 6 ô → 200; GET /settings đọc lại đúng 6 giá trị (cắt khoảng trắng hai đầu)', la(r1, 200)
+    k('A1 lưu 12 ô → 200; GET /settings đọc lại đúng 12 giá trị (cắt khoảng trắng hai đầu)', la(r1, 200)
       && bang(Object.values(KHOA).map((kk) => s1[kk]), Object.values(DU)), `${mt(r1)} ${js(Object.values(KHOA).map((kk) => s1[kk]))}`);
     for (const [ten, e] of [['không @', 'quan.tuquyduong.com'], ['thiếu tên miền', 'quan@tuquyduong'], ['khoảng trắng', 'quan @tuquyduong.com']]) {
       const r = await put({ store_name: 'Tên MỚI', store_email: e });
@@ -268,8 +275,9 @@ async function main() {
     await xoaQuan();
     await datTho(DU);
     const q1 = await quan();
-    k('B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (6 trường đúng giá trị)', la(q1, 200) && bang(Object.keys(KHOA).map((t) => q1.j[t]), Object.values(DU)), js(q1.j));
-    k('B5 đúng 7 khoá: 6 trường (gồm ban_do) + success', bang(Object.keys(q1.j).sort(), ['ban_do', 'dia_chi', 'dien_thoai', 'email', 'success', 'ten', 'zalo']), js(Object.keys(q1.j)));
+    k('B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (12 trường đúng giá trị)', la(q1, 200) && bang(Object.keys(KHOA).map((t) => q1.j[t]), Object.values(DU)), js(q1.j));
+    k('B5 đúng 13 khoá: 12 trường (gồm ban_do + 6 ô pháp lý) + success', bang(Object.keys(q1.j).sort(), ['ban_do', 'dia_chi', 'dien_thoai', 'email', 'ma_so_thue', 'ngay_cap_dkhkd',
+      'nguoi_dai_dien', 'noi_cap_dkhkd', 'so_dkhkd', 'success', 'ten', 'ten_ho_kd', 'zalo']), js(Object.keys(q1.j)));
     for (const t of Object.keys(KHOA)) {
       await datTho({ [`store_web_an_${t}`]: '1' });
       const q = (await quan()).j;
@@ -281,6 +289,50 @@ async function main() {
     await db.run("DELETE FROM pos_settings WHERE key = 'store_ban_do'");
     const q4 = (await quan()).j;
     k('B4 trống / chỉ khoảng trắng / chưa có → null (dù tích hiện)', q4.zalo === null && q4.email === null && q4.ban_do === null && q4.ten === DU.store_name, js(q4));
+    await db.run(`DELETE FROM pos_settings WHERE key IN (${PHAP_LY.map(() => '?').join(', ')})`, PHAP_LY.map((t) => KHOA[t]));
+    const q4b = (await quan()).j;
+    k('B4b QUAN-TT-2 K2: 6 ô pháp lý chưa nhập (dữ liệu cũ) → có mặt, đều null; tên quán vẫn hiện', PHAP_LY.every((t) => t in q4b && q4b[t] === null) && q4b.ten === DU.store_name, js(q4b));
+  });
+
+  muc('[H] QUAN-TT-2 — 6 ô pháp lý (K1, K2, K4)');
+  await chay('H', async () => {
+    await xoaQuan();
+    await datTho(DU);
+    const phapLy = (s) => PHAP_LY.map((t) => s[KHOA[t]]);
+    const moi = { store_ten_ho_kd: '  Hộ kinh doanh Tứ Quý Đường  ', store_so_dkhkd: ' 01A8099999 ', store_ngay_cap_dkhkd: 'ngày 5 tháng 3 năm 2024',
+      store_noi_cap_dkhkd: 'UBND quận Hoàng Mai', store_ma_so_thue: ' 012345678901 ', store_nguoi_dai_dien: 'Trần Thị B' };
+    const r1 = await put(moi);
+    k('H1 lưu 6 ô pháp lý → 200; GET /settings đọc lại đủ 6 (cắt khoảng trắng hai đầu)', la(r1, 200) && bang(phapLy(await caiDat()),
+      ['Hộ kinh doanh Tứ Quý Đường', '01A8099999', 'ngày 5 tháng 3 năm 2024', 'UBND quận Hoàng Mai', '012345678901', 'Trần Thị B']), `${mt(r1)} ${js(phapLy(await caiDat()))}`);
+    for (const [ten, mst, luu] of [['10 số', '0123456789', '0123456789'], ['12 số (định danh cá nhân)', '001088012345', '001088012345'],
+      ['chi nhánh 0123456789-001', '0123456789-001', '0123456789-001'], ['khoảng trắng hai đầu', '  0109876543  ', '0109876543']]) {
+      const r = await put({ store_ma_so_thue: mst });
+      k(`H2 MST ${ten} → 200, lưu "${luu}"`, la(r, 200) && (await caiDat()).store_ma_so_thue === luu, mt(r));
+    }
+    await put(DU);   // H1 đã đổi người đại diện — về DU để H3 so "giữ nguyên" với DU
+    for (const [ten, mst] of [['9 số', '012345678'], ['11 số', '01234567890'], ['13 số liền', '0123456789001'], ['chữ', 'abcdefghij'], ['10 số lẫn chữ', '01234567a9'],
+      ['chi nhánh 2 số', '0123456789-01'], ['chi nhánh 4 số', '0123456789-0011'], ['12 số + chi nhánh', '012345678901-001'], ['khoảng trắng giữa', '0123 456 789']]) {
+      const r = await put({ store_name: 'Tên MỚI', store_nguoi_dai_dien: 'Người MỚI', store_ma_so_thue: mst });
+      const s = await caiDat();
+      k(`H3 MST ${ten} → 400 MST_SAI, không ghi khoá nào (tên quán, người đại diện, MST giữ)`, la(r, 400, 'MST_SAI') && typeof r.j.error === 'string'
+        && s.store_name === DU.store_name && s.store_nguoi_dai_dien === DU.store_nguoi_dai_dien && s.store_ma_so_thue === '0123456789', mt(r));
+    }
+    for (const t of PHAP_LY.filter((x) => x !== 'ma_so_thue')) {
+      const r = await put({ [KHOA[t]]: 'á'.repeat(TRAN[t] + 1) });
+      k(`H4 ${t}: quá trần → lời lỗi nói đúng ô "${NHAN_PHAP_LY[t]} tối đa ${TRAN[t]} ký tự"`, la(r, 400, 'QUA_DAI') && r.j.error === `${NHAN_PHAP_LY[t]} tối đa ${TRAN[t]} ký tự`, `${mt(r)} ${r.j.error}`);
+    }
+    const r5 = await put(Object.fromEntries(PHAP_LY.map((t) => [KHOA[t], ''])));
+    k('H5 ô trống được lưu (xoá) — cả 6 ô, kể cả MST → 200, đọc lại ""', la(r5, 200) && phapLy(await caiDat()).every((x) => x === ''), mt(r5));
+    await put(DU);
+    const r6 = await put({ store_web_an_ma_so_thue: '1' });
+    const q6 = (await quan()).j;
+    k('H6 PUT thật bỏ tích web ô MST (cờ "1") → 200; /quan ma_so_thue null, ô pháp lý khác vẫn hiện', la(r6, 200) && q6.ma_so_thue === null && q6.nguoi_dai_dien === DU.store_nguoi_dai_dien, `${mt(r6)} ${js(q6)}`);
+    await put({ store_web_an_ma_so_thue: '0' });
+    k('H6b tích lại (cờ "0") → /quan ma_so_thue hiện', (await quan()).j.ma_so_thue === DU.store_ma_so_thue);
+    await db.run(`DELETE FROM pos_settings WHERE key IN (${PHAP_LY.map(() => '?').join(', ')})`, PHAP_LY.map((t) => KHOA[t]));
+    const than7 = tq?.thanLuuQuan?.(tq.napQuan(await caiDat())) || {};
+    const r7 = await put(than7);
+    k('H7 K5 dữ liệu cũ (chưa có 6 khoá pháp lý): nạp hộp → Lưu nguyên (gửi "" cho 6 ô, MST "") → 200', la(r7, 200) && PHAP_LY.every((t) => than7[KHOA[t]] === ''), `${mt(r7)} ${js(phapLy(than7))}`);
   });
 
   muc('[C] Tích "In trên hoá đơn" = cờ ẩn của bill (A2)');
@@ -308,8 +360,8 @@ async function main() {
     k('C2b PUT invoice_an_ten_quan → 400 KHOA_KHONG_AN_DUOC; docChu vẫn in tên dù cờ ghi ẩn', la(rTen, 400, 'KHOA_KHONG_AN_DUOC')
       && hd.docChu({ ...DU, invoice_an_ten_quan: 'true' }).an.ten_quan === false, mt(rTen));
     const dsHd = (tq.O_QUAN || []).map((o) => [o.truong, o.hoaDon || null]);
-    k('C3 danh sách ô: Tên → ten_quan · Địa chỉ + SĐT → dia_chi (chung một dòng bill) · Zalo / Email / Link không in', bang(dsHd,
-      [['ten', 'ten_quan'], ['dia_chi', 'dia_chi'], ['dien_thoai', 'dia_chi'], ['zalo', null], ['email', null], ['ban_do', null]]), js(dsHd));
+    k('C3 danh sách ô: Tên → ten_quan · Địa chỉ + SĐT → dia_chi (chung một dòng bill) · Zalo / Email / Link / 6 ô pháp lý không in', bang(dsHd,
+      [['ten', 'ten_quan'], ['dia_chi', 'dia_chi'], ['dien_thoai', 'dia_chi'], ['zalo', null], ['email', null], ['ban_do', null], ...PHAP_LY.map((t) => [t, null])]), js(dsHd));
   });
 
   muc('[D] Chữ riêng của bill → "Dùng theo Thông tin quán" (A3)');
@@ -339,7 +391,7 @@ async function main() {
   muc('[E] Hàm thuần + một nguồn (A4, A5)');
   await chay('E', async () => {
     const tq2 = require(path.join(MAY_CHU, 'utils', 'thongTinQuan.js'));
-    k('E0 máy chủ: KHOA_QUAN = 6 trường viết tay', bang(tq2.KHOA_QUAN, KHOA), js(tq2.KHOA_QUAN));
+    k('E0 máy chủ: KHOA_QUAN = 12 trường viết tay', bang(tq2.KHOA_QUAN, KHOA), js(tq2.KHOA_QUAN));
     k('H1 quầy O_QUAN (trường ↔ khoá) = máy chủ KHOA_QUAN; cùng tiền tố cờ web', bang(Object.fromEntries((tq?.O_QUAN || []).map((o) => [o.truong, o.khoa])), tq2.KHOA_QUAN)
       && tq?.TIEN_TO_AN_WEB === 'store_web_an_' && tq2.TIEN_TO_AN_WEB === 'store_web_an_');
     const kh = doc(path.join(MAY_CHU, 'routes', 'kh', 'index.js'));
@@ -354,6 +406,8 @@ async function main() {
     k('E3 hộp hỏi: "Chưa lưu — bỏ thay đổi?" · nút [Bỏ thay đổi]', h?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && h?.dongY === 'Bỏ thay đổi' && typeof h?.onDongY === 'function', js(h));
     const nguonMc = doc(path.join(MAY_CHU, 'utils', 'thongTinQuan.js'));
     k('E4 trần email: dùng hoSoKhach TOI_DA.EMAIL (một nguồn), không viết số 120', /TOI_DA\.EMAIL/.test(nguonMc) && !/\b120\b/.test(nguonMc));
+    k('E6 QUAN-TT-2: mẫu MST của quán là hằng có tên trong thongTinQuan.js (MAU_MST_…), KHÔNG dùng MAU_MST của hồ sơ khách (không nhận 12 số)',
+      /^const MAU_MST_\w+ = \//m.test(nguonMc) && !/\bMAU_MST\b/.test(nguonMc));
     let g = null;
     try { g = await dungGoi(`export * from ${js(path.join(CLIENT, 'utils', 'chuaLuu.js'))}; export { datChuaLuu } from ${js(path.join(CLIENT, 'components', 'thayDoiKho.js'))};`); } catch { /* gốc chưa có */ }
     const ghi = () => { const r = { di: 0, hoi: [], chan: 0 }; return { r, di: () => { r.di++; }, dat: (x) => r.hoi.push(x), e: { preventDefault: () => { r.chan++; } } }; };
@@ -595,12 +649,16 @@ async function main() {
     const hang = (t) => m.tim((e) => e.props['data-o'] === t)[0];
     const web = (t) => m.tim((e) => e.props['data-web'] === t)[0];
     const hdO = (t) => m.tim((e) => e.props['data-hd'] === t)[0];
-    k('G1 đủ 6 dòng theo thứ tự Tên · Địa chỉ · SĐT · Zalo · Email · Link', bang(m.tim((e) => e.props['data-o'] !== undefined).map((e) => e.props['data-o']), Object.keys(KHOA)));
-    k('G1b nhãn: Tên quán · Địa chỉ quán · Số điện thoại · Zalo · Email · Link chỉ đường Google Maps', ['Tên quán', 'Địa chỉ quán', 'Số điện thoại', 'Zalo', 'Email', 'Link chỉ đường Google Maps']
-      .every((n, i) => m.chu(hang(Object.keys(KHOA)[i])).includes(n)));
+    k('G1 đủ 12 dòng theo thứ tự Tên · Địa chỉ · SĐT · Zalo · Email · Link · 6 ô pháp lý', bang(m.tim((e) => e.props['data-o'] !== undefined).map((e) => e.props['data-o']), Object.keys(KHOA)));
+    k('G1b nhãn: Tên quán · Địa chỉ quán · Số điện thoại · Zalo · Email · Link chỉ đường Google Maps · 6 nhãn pháp lý', ['Tên quán', 'Địa chỉ quán', 'Số điện thoại', 'Zalo', 'Email',
+      'Link chỉ đường Google Maps', ...PHAP_LY.map((t) => NHAN_PHAP_LY[t])].every((n, i) => m.chu(hang(Object.keys(KHOA)[i])).includes(n)));
     k('G1c ô "Hiện trên web" mỗi dòng; Email bỏ tích (cờ "1"), ô khác tích', Object.keys(KHOA).every((t) => web(t)?.props.checked === (t !== 'email')));
     k('G1d Tên: tích hoá đơn BẬT + khoá + chữ "luôn in"', hdO('ten')?.props.checked === true && hdO('ten')?.props.disabled === true && m.chu(hang('ten')).includes('luôn in'));
-    k('G1e Zalo / Email / Link: cột hoá đơn ghi "—", không ô tích', ['zalo', 'email', 'ban_do'].every((t) => hdO(t)?.type !== 'input' && m.chu(hdO(t)) === '—'));
+    const thuTu = m.tim((e) => e.props['data-o'] !== undefined || e.props['data-tieu-de'] !== undefined).map((e) => e.props['data-o'] ?? 'TIEU_DE');
+    const tieuDe = m.tim((e) => e.props['data-tieu-de'] === 'phap-ly');
+    k('G6 QUAN-TT-2: tiêu đề nhỏ "Thông tin pháp lý (hiện ở chân trang web)" đúng một lần, nằm GIỮA Link chỉ đường và 6 ô pháp lý', tieuDe.length === 1
+      && m.chu(tieuDe[0]) === 'Thông tin pháp lý (hiện ở chân trang web)' && bang(thuTu, [...Object.keys(KHOA).filter((t) => !PHAP_LY.includes(t)), 'TIEU_DE', ...PHAP_LY]), js(thuTu));
+    k('G1e Zalo / Email / Link / 6 ô pháp lý: cột hoá đơn ghi "—", không ô tích', ['zalo', 'email', 'ban_do', ...PHAP_LY].every((t) => hdO(t)?.type !== 'input' && m.chu(hdO(t)) === '—'));
     k('G1f Địa chỉ + SĐT: tích hoá đơn chung, có chữ "in chung một dòng"', hdO('dia_chi')?.type === 'input' && hdO('dien_thoai')?.type === 'input'
       && m.chu(hang('dia_chi')).concat(m.chu(hang('dien_thoai'))).includes('in chung một dòng'));
     await m.bam(hdO('dien_thoai'));
@@ -624,7 +682,7 @@ async function main() {
     await m.bam(m.tim((e) => e.type === 'button' && /^Lưu/.test(m.chu(e).trim()))[0]);
     const putLuu = m.goi().filter(([t]) => t === 'put').slice(1);
     const than = putLuu[0]?.[2]?.settings || {};
-    k('G2b Lưu → PUT /settings đúng 13 khoá: 6 store_* + 6 store_web_an_* + invoice_an_dia_chi', putLuu.length === 1 && bang(Object.keys(than).sort(),
+    k('G2b Lưu → PUT /settings đúng 25 khoá: 12 store_* + 12 store_web_an_* + invoice_an_dia_chi', putLuu.length === 1 && bang(Object.keys(than).sort(),
       [...Object.values(KHOA), ...Object.keys(KHOA).map((t) => 'store_web_an_' + t), 'invoice_an_dia_chi'].sort()), js(Object.keys(than)));
     k('G2c giá trị gửi: tên mới, email ẩn web "1", ô khác "0", địa chỉ bỏ in "true"', than.store_name === 'Tứ Quý Đường 2' && than.store_web_an_email === '1'
       && than.store_web_an_ten === '0' && than.invoice_an_dia_chi === 'true', js(than));

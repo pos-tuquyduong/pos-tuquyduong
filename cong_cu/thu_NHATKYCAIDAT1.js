@@ -278,8 +278,8 @@ router.post('/c', (req, res) => { if (a) {`);
   k('T1e KHÔNG cửa nào khác có choKhoiPhuc (chỉ 8 cửa chủ quán duyệt)', soChoK === 8, `${soChoK}`);
   k('T1f anhThe.gan: PUT và DELETE ảnh đều qua nk.ghi(req, nkAnh(…))', (boChuThich(doc('utils', 'anhThe.js')).match(/nk\.ghi\(req, nkAnh\(/g) || []).length === 2);
   k('T1g cửa L "đã có sổ kho" vẫn ghi kho_nhat_ky_sua (xoá / khôi phục món, nhu cầu)', /kho_nhat_ky_sua/.test(doc('kho', 'mon.js')) && /kho_nhat_ky_sua/.test(doc('utils', 'nhuCau.js')));
-  k('T1h bước 076 chỉ THÊM: CREATE … IF NOT EXISTS, không DROP / ALTER / DELETE / UPDATE', /CREATE TABLE IF NOT EXISTS pos_nhat_ky_cai_dat/.test(doc('nang_cap', '076_nhat_ky_cai_dat.js'))
-    && !/\b(DROP|ALTER|DELETE|UPDATE)\b/i.test(boChuThich(doc('nang_cap', '076_nhat_ky_cai_dat.js'))));
+  k('T1h bước 082 chỉ THÊM: CREATE … IF NOT EXISTS, không DROP / ALTER / DELETE / UPDATE', /CREATE TABLE IF NOT EXISTS pos_nhat_ky_cai_dat/.test(doc('nang_cap', '082_nhat_ky_cai_dat.js'))
+    && !/\b(DROP|ALTER|DELETE|UPDATE)\b/i.test(boChuThich(doc('nang_cap', '082_nhat_ky_cai_dat.js'))));
   k('T1i ghi nhật ký TRONG giao dịch của cửa (boc nhận tx, ghi bằng tx.run) — không câu ghi ngoài tx', /async function boc\(tx,/.test(nkTep) && /await tx\.run\(`INSERT INTO \$\{BANG\}/.test(nkTep)
     && !/\b(?<!tx\.)run\(`INSERT INTO \$\{BANG\}/.test(nkTep.replace(/tx\.run/g, '')));
 
@@ -335,7 +335,7 @@ router.post('/c', (req, res) => { if (a) {`);
   await D.run('UPDATE pos_products SET price = 25000 WHERE id = ?', [mon.id]);
   const datGia = (price, them = {}, tk) => goi('PUT', '/products/batch/prices', { products: [{ ...mon, id: undefined, name: undefined, price }], ...them }, tk);
   noiLai();
-  k('T0 máy chủ thử: gắn được cửa xem nhật ký + bảng pos_nhat_ky_cai_dat có (bước 076)', daGan.includes('nhat-ky-cai-dat') && coBang && !!nk, `gắn: ${daGan.join(',')} · bảng ${coBang}`);
+  k('T0 máy chủ thử: gắn được cửa xem nhật ký + bảng pos_nhat_ky_cai_dat có (bước 082)', daGan.includes('nhat-ky-cai-dat') && coBang && !!nk, `gắn: ${daGan.join(',')} · bảng ${coBang}`);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T2] N1 + N5 — đổi giá món 25.000 → 27.000: đúng MỘT dòng, đủ trường');
@@ -722,7 +722,7 @@ router.post('/c', (req, res) => { if (a) {`);
     k('T15b tự kiểm phép dò cột: t.gia · AS so_ma · (SELECT … FROM) AS con · nhánh UNION ALL; bỏ _id/_ten, ${…}, chú thích', js(mau) === js(['gia', 'so_ma', 'con', 'han']), js(mau));
   });
 
-  muc('[T16] màn của cửa · bước 076 trên kho cũ · khôi phục sao lưu thật (vòng sửa 4)');
+  muc('[T16] màn của cửa · bước 082 trên kho cũ · khôi phục sao lưu thật (vòng sửa 4)');
   await chay('T16', async () => {
     // T16a: cửa % hao hụt chụp khoá pos_settings → dòng mang màn CỦA CỬA, không màn suy theo tên khoá (Kho › Thiết lập)
     const t = await maxId();
@@ -730,16 +730,16 @@ router.post('/c', (req, res) => { if (a) {`);
     const ds = await sauId(t);
     k('T16a % hao hụt mặc định → 200 + dòng kho_hao_hut_mac_dinh màn "Kho › % hao hụt" (màn của cửa)', hh.status === 200
       && ds.length >= 1 && ds.some((x) => x.khoa === 'kho_hao_hut_mac_dinh') && ds.every((x) => x.man === 'Kho › % hao hụt'), `${moTa(hh)} · ${js(ds.map((x) => `${x.khoa}|${x.man}`))}`);
-    // T16b: bước 076 qua bộ chạy thật (chay.js) trên KHO CŨ (chưa có bảng, sổ nâng cấp tới 075) → tạo bảng; chạy LẦN HAI không đổi gì, dữ liệu giữ nguyên
+    // T16b: bước 082 qua bộ chạy thật (chay.js) trên KHO CŨ (chưa có bảng, sổ nâng cấp tới 081) → tạo bảng; chạy LẦN HAI không đổi gì, dữ liệu giữ nguyên
     const { createClient } = require(path.join(GOC, 'node_modules', '@libsql', 'client'));
     const cu = createClient({ url: 'file:' + path.join(THU_MUC, 'kho_cu.db') });
     const q = async (sql, p = []) => (await cu.execute({ sql, args: p })).rows;
     const bt = async () => { const t2 = await cu.transaction('write'); return { run: (sql, p = []) => t2.execute({ sql, args: p }), commit: () => t2.commit(), rollback: () => t2.rollback() }; };
     await q('CREATE TABLE pos_nang_cap (so INTEGER PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL)');
-    await q("INSERT INTO pos_nang_cap (so, ten, luc) VALUES (75, '075_cu', '2026-12-01T08:00:00')");
+    await q("INSERT INTO pos_nang_cap (so, ten, luc) VALUES (81, '081_cu', '2026-12-01T08:00:00')");
     const thuMucBuoc = path.join(THU_MUC, 'buoc076'); fs.mkdirSync(thuMucBuoc, { recursive: true });
-    const tep = path.join(MAY_CHU, 'nang_cap', '076_nhat_ky_cai_dat.js');
-    if (fs.existsSync(tep)) fs.copyFileSync(tep, path.join(thuMucBuoc, '076_nhat_ky_cai_dat.js'));
+    const tep = path.join(MAY_CHU, 'nang_cap', '082_nhat_ky_cai_dat.js');
+    if (fs.existsSync(tep)) fs.copyFileSync(tep, path.join(thuMucBuoc, '082_nhat_ky_cai_dat.js'));
     const chayBuoc = () => require(path.join(MAY_CHU, 'nang_cap', 'chay.js')).chayNangCap({ beginTransaction: bt, query: q }, thuMucBuoc).catch((e) => ({ hong: e.message }));
     imLang(); const l1 = await chayBuoc(); noiLai();
     const coBangCu = (await q("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'pos_nhat_ky_cai_dat'")).length === 1;
@@ -747,8 +747,8 @@ router.post('/c', (req, res) => { if (a) {`);
     imLang(); const l2 = await chayBuoc(); noiLai();
     const so = (await q('SELECT so FROM pos_nang_cap ORDER BY so')).map((r) => Number(r.so));
     const giu = coBangCu ? Number((await q('SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat'))[0].n) : -1;
-    k('T16b bước 076 trên kho cũ: lần một tạo bảng + ghi sổ số 76 · lần hai không hỏng, không đổi gì (dòng đã có còn nguyên)', !l1.hong && !l2.hong && coBangCu
-      && js(so) === js([75, 76]) && giu === 1, `${js(l1)} · ${js(l2)} · ${js(so)} · ${giu}`);
+    k('T16b bước 082 trên kho cũ: lần một tạo bảng + ghi sổ số 82 · lần hai không hỏng, không đổi gì (dòng đã có còn nguyên)', !l1.hong && !l2.hong && coBangCu
+      && js(so) === js([81, 82]) && giu === 1, `${js(l1)} · ${js(l2)} · ${js(so)} · ${giu}`);
     cu.close();
     // T16c–d: khôi phục sao lưu qua cửa thật (POST /backup/restore) → MỘT dòng "Sao lưu"; tệp không trang nào được chép → không dòng
     const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));

@@ -33,7 +33,7 @@ const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá c
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
-const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1: 6 ô Thông tin quán + cờ hiện web — MỘT chỗ kiểm
+const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -116,6 +116,9 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// CHU-KHACH-1: /settings/chu-khach (sửa + xem trước chữ gửi khách, quyền sua_chu_khach) — đặt TRƯỚC /:key
+router.use('/chu-khach', require('./chu-khach'));
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings/:key - Lấy 1 setting
 // ═══════════════════════════════════════════════════════════════════════════
@@ -162,6 +165,11 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     // SAOLUU-DEM-1: khoá sao lưu tự động CHỈ ghi qua cửa tạo / thu hồi ở backup.js (chủ quán + PIN) — ghi ở đây = tự dựng khoá mở toàn bộ dữ liệu quán
     if (Object.keys(settings).includes(KHOA_CAI_DAT)) {
       return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+
+    // CHU-KHACH-1: chữ gửi khách chỉ ghi qua PUT /settings/chu-khach (luật thẻ / độ dài / nội dung CK + quyền sua_chu_khach) — cửa này không lách được
+    if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {
+      return res.status(400).json({ success: false, error: 'Chữ gửi khách sửa ở Cài đặt › Chữ gửi khách', code: 'DUNG_MAN_CHU_KHACH' });
     }
 
     // KHO-2a: khoá kho_* (công tắc "Nhân viên xuất kho cần duyệt") chỉ chủ quán đổi (chủ quán chốt 29.10).

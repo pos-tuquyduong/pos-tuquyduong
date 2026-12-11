@@ -93,7 +93,7 @@ router.post('/lenh', authenticate, lam(async (req, res) => {
 // TRAM-GON-1: "Học lại khổ tem" đi cửa này với loai 'hoc_kho' (máy chủ chỉ nhận khi trạm đã báo hỗ trợ).
 router.post('/thu', authenticate, lam(async (req, res) => {
   if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
-  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req));
+  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req), req.body?.cach);   // TRAM-HOC-2: cach tuỳ chọn (danh sách trắng ở hangDoiIn)
   return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
 }));
 router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {

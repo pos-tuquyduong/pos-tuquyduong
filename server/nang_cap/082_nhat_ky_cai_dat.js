@@ -1,5 +1,5 @@
 /**
- * Bước 076 (NHATKY-CAIDAT-1): sổ thay đổi Cài đặt — ai · lúc · màn › mục: cũ → mới. Chỉ THÊM bảng + chỉ mục; chạy lại không đổi gì.
+ * Bước 082 (NHATKY-CAIDAT-1; chat đánh lại từ 076 lúc gộp 11.12): sổ thay đổi Cài đặt — ai · lúc · màn › mục: cũ → mới. Chỉ THÊM bảng + chỉ mục; chạy lại không đổi gì.
  * Ghi / đọc / dọn 12 tháng ở MỘT chỗ: server/utils/nhatKyCaiDat.js. `cua` = mã cửa đã ghi (khôi phục đi đúng cửa đó); `khoi_phuc_tu` = id dòng được khôi phục.
  * `cu` / `moi` = chữ gọn; mục bí mật / ảnh: `cu` NULL, `moi` 'đã đổi' / 'đã xoá' (không bao giờ giá trị).
  */

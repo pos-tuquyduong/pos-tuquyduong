@@ -103,7 +103,7 @@ DOT_BIEN = [
   ('BV-cot-chu-quyen-loi', [(NK, "const COT_CHU = new Set(['ten', 'name', 'quyen_loi']);", "const COT_CHU = new Set(['ten', 'name']);", 1)], r'✗ T11h '),
   ('BV-khoi-phuc-sao-luu', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));\n", '', 1)], r'✗ T16c '),
   ('VS-khoi-phuc-sao-luu-rong', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC,", '        if (true) await nk.boc(tx, req, NK_KHOI_PHUC,', 1)], r'✗ T16d '),
-  ('VS-076-chi-muc-sai', [('server/nang_cap/076_nhat_ky_cai_dat.js', 'ON pos_nhat_ky_cai_dat (luc)', 'ON pos_nhat_ky_cai_dat (khong_co_cot)', 1)], r'✗ T16b '),
+  ('VS-076-chi-muc-sai', [('server/nang_cap/082_nhat_ky_cai_dat.js', 'ON pos_nhat_ky_cai_dat (luc)', 'ON pos_nhat_ky_cai_dat (khong_co_cot)', 1)], r'✗ T16b '),
   ('VS-hai-nguoi-cung-qua', [(NK, "  if (dangCo !== d.moi) throw loiNk(409, 'DA_DOI_SAU',", "  if (false) throw loiNk(409, 'DA_DOI_SAU',", 1)], r'✗ T(9d|10a) '),
 ]
 

@@ -145,7 +145,7 @@ function buildApiError(response, data) {
 // từ đó lỗi 4xx của lần bấm LẠI (PIN sai, KHO_BAN, hết phiên) chỉ nói về lần này, không nói gì về lần trước → vẫn GIỮ (soát lần 1, khuôn donApp.js khoa_gui);
 // chỉ bỏ khi thành công hoặc 409 KHOA_GUI_DA_DUNG. KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
 const KHOA_MA_GHI = 'pos_ma_ghi_tien';
-const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' ? undefined : v));
+const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' ? undefined : v));   // khoá lưu sessionStorage: KHÔNG PIN / mật khẩu
 const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
 const luuMaGhi = (ds) => { try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); } catch { /* không lưu được: mã chỉ sống trong lần bấm này */ } };
 const maGhiMoi = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);   // như pages/Kho/chung.js maGuiMoi
@@ -602,6 +602,7 @@ export const inTramApi = {
   ds: () => api.get('/in/lenh'),
   gui: (body) => api.post('/in/lenh', body),   // { order_id, loai[], so_lien, tem[], in_lai }
   thu: (loai) => api.post('/in/thu', { loai }),   // IN-THU-1: in thử một loại tờ — không tạo đơn
+  hocKho: (cach) => api.post('/in/thu', { loai: 'hoc_kho', cach }),   // TRAM-HOC-2: học khổ tem theo MỘT cách (danh sách trắng ở máy chủ)
   inLai: (id) => api.post(`/in/lenh/${id}/in-lai`, {}),
   inTay: (orderId, lenhIds) => api.post('/in/in-tay', { order_id: orderId, lenh_ids: lenhIds }),   // đúng các lệnh đã in bằng máy này
   tamDungApp: (tamDung) => api.post('/in/tam-dung-app', { tam_dung: tamDung }),
@@ -615,13 +616,25 @@ export const inTramApi = {
 // VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
 export const viecApi = {
   xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  xin: (loai, du) => api.post('/viec/yeu-cau', { loai, ...du }),   // CAN-DUYET-2: chinh_vi | kim_cuong | huy_gift — gửi chủ quán duyệt
+  lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // quản lý + mat_khau: ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
   hop: () => api.get('/viec/hop'),
   duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
   tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),
-  tomTat: () => api.get('/viec/tom-tat'),
+  tomTat: (ca = '') => api.get(`/viec/tom-tat${ca}`),   // GIAO-VIEC-1: ca = thamCa() (nhắc việc ca)
   caiDat: () => api.get('/viec/cai-dat'),
   luuCaiDat: (caiDat, pin) => api.put('/viec/cai-dat', { cai_dat: caiDat, pin }),
   soIn: (loc) => api.get(`/viec/so-in?${new URLSearchParams(loc)}`),   // { gift_id } | { phone } | { tu, den }
+  // GIAO-VIEC-1: giao việc — `ca` = thamCa() của pages/Viec/tinhGiao.js ('?ca=…&ca_ngay=…' | ''); quyền xem lọc ở máy chủ
+  giao: (ca = '') => api.get(`/viec/giao${ca}`),
+  nguoiNhan: () => api.get('/viec/giao/nguoi'),
+  taoGiao: (than) => api.post('/viec/giao', than),
+  // khoi = ảnh đã thu nhỏ (Blob) hoặc null — gửi byte thẳng, máy chủ kiểm kiểu thật + cỡ, tự ghi tên + giờ xong
+  xongGiao: (id, khoi, ca = '') => (khoi ? api.request(`/viec/giao/${id}/xong${ca}`, { method: 'POST', headers: { 'Content-Type': khoi.type }, body: khoi })
+    : api.post(`/viec/giao/${id}/xong${ca}`, {})),
+  anhGiao: (id) => api.get(`/viec/giao/${id}/anh`),
+  kiemGiao: (id, dat, lyDo) => api.post(`/viec/giao/${id}/kiem`, dat ? { dat: true } : { dat: false, ly_do: lyDo }),
+  ngungLap: (id) => api.delete(`/viec/giao/${id}/lap`),
 };
 
 // Refunds API

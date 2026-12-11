@@ -15,6 +15,7 @@ import { dangInLai, lenhDaIn, lyCuaLenh, TEN_NGAN } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 import { DaXong } from './DaXong';   // TRAM-GON-1
+import { HocKhoCach } from './HocKhoCach';   // TRAM-HOC-2
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };   // loại tờ — mỗi loại một nút In thử
@@ -34,6 +35,7 @@ export default function TramIn() {
   const [tt, setTt] = useState(null);
   const [ban, setBan] = useState(false);
   const [inMay, setInMay] = useState(null);   // { order, settings, loai, inLai, ly, cho } → InvoicePrint qua trình duyệt
+  const [moCach, setMoCach] = useState(false);   // TRAM-HOC-2: dòng gập "Thử cách khác"
   const [hoiXong, setHoiXong] = useState(null);   // { orderId, code, cho, daIn } → hỏi "đã ra giấy chưa" trước khi đánh dấu
 
   const tai = useCallback(async () => {
@@ -139,6 +141,8 @@ export default function TramIn() {
             <span style={{ fontSize: 13, color: '#64748b', flex: '1 1 220px' }}>Dùng khi thay cuộn tem, hoặc tem in lệch / chạy thừa tem trắng. Máy sẽ chạy ra vài tem trắng — xé bỏ.</span>
           </div>
           {!tt.hoc_kho && <div style={{ fontSize: 13, color: '#ca8a04', marginTop: 4 }}>Cần cài lại trạm in để dùng nút này (Trạm in › Cài đặt trạm in › tải bộ cài)</div>}
+          <HocKhoCach hien={tt.hoc_kho_cach} mo={moCach} doiMo={() => setMoCach(!moCach)} ban={ban}
+            gui={(c) => lam(() => inTramApi.hocKho(c.cach), `Đã gửi ${c.ten} — nhìn máy tem`)} />
         </div>
       )}
 
