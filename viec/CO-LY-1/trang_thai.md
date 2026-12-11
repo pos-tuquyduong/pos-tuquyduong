@@ -118,4 +118,95 @@ của chúng nằm ở `tinh.js` / `chung.js` đã có đột biến (G1–G4).
 - (phiên 2) Sao lưu toàn bộ: tên trang Excel không được có / \\ ? * [ ] — nhãn trang mới của việc này từng có "/" làm cả nút "Sao lưu toàn bộ"
   trả 500 (bài cũ bắt, đã sửa trong việc). Các nhãn cũ trong `server/routes/backup.js` hiện không có ký tự cấm; chưa có phép canh chung cho
   nhãn mới sau này — xem ## Bài học.
+- (vòng sửa 1) Nghi ngờ của soát vòng 1 — ghi lại, không sửa trong việc: (a) `orders.js` `traCo` đọc ngoài giao dịch, trừ kho đọc hệ số trong
+  giao dịch → tắt cỡ L đúng lúc bán: đơn giá L, kho × 1 (cùng loại lối đọc món đang có); (b) `co-ly.js` chặn xoá cỡ còn dòng của món ĐÃ XOÁ
+  (chỉ ẩn được); (c) đổi nhóm món sang Topping qua đường khác `PUT /kho/mon` không xoá dòng cỡ; (d) phiên QR tạo với cỡ L rồi cỡ bị ẩn → chốt
+  phiên 400 CO_KHONG_BAN (cùng loại "món ngừng bán giữa chừng"); (e) `traCo` hai câu mỗi dòng đơn; (f) `CoLy.jsx` cho ↑↓ cỡ gốc vô tác dụng.
 - (phiên 2) `server/utils/diemThat.js` `truDiemHoan` gom theo `product_code` — đúng với cỡ vì M và L cùng món dùng chung `tich_diem` của món.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, chép nguyên văn)
+```
+KHÔNG ĐẠT
+
+Kết luận ngắn: đường tiền chính đã đúng. Máy chủ tự tra giá theo (món, cỡ) ở mọi đường tạo đơn, kho trừ theo hệ số, đền tiền lọc theo cỡ. Bài thử dựa trên hành vi thật, không dò marker. Vẫn KHÔNG ĐẠT vì ba lẽ: (1) nghiệm thu G thiếu do đang chờ Phạm vi bản mẫu; (2) còn một lỗ quyền hệ số; (3) đột biến của đường đền chưa tách đủ từng vế.
+
+LỖI TÌM ĐƯỢC:
+- server/utils/coLy.js:65 + :82–85 — Luật "hệ số nguyên liệu chỉ chủ quán sửa" chỉ chặn khi thân có trường `he_so`, chưa chặn theo đối tượng. Quản lý (quyền sua_mon_gia) lưu `co: []` thì dòng pos_mon_co bị xoá (:83). Lần lưu sau bật lại `{ma:'lon', gia}` thì `cu` rỗng, hệ số lấy `macDinh` (:85). Vậy hai lần lưu là đổi được hệ số riêng 1,25 của món thành 1,4, tức đổi lượng trừ kho. Bài B3 chỉ thử trường hợp gửi `he_so` → 403. Khuôn K4 (chặn theo nhánh, không theo đối tượng — "tài liệu hứa theo ĐỐI TƯỢNG"). Cách bịt: người không phải chủ quán mà làm mất dòng cỡ đã có hệ số khác mặc định → 403; hoặc giữ hệ số cũ của món qua lần tắt / bật.
+- viec/CO-LY-1/dot_bien.py:81–85 — Đột biến cho đường đền (đường TIỀN) chưa đủ từng vế. Lọc cỡ ở câu `da` (đã đền, damages.js:197–198) và câu `tpLy` (topping của ly, :202–203) chỉ bị gỡ chung trong BV-DEN-CO, không có đột biến riêng. Riêng `tpLy` không có ca nào phủ: R test không có topping, nên gỡ vế này sẽ SỐNG. Khi đó giá trị hàng hỏng của ly M gồm cả topping của ly L. Khuôn K3 (bổ sung VI-ME-1: "đột biến cho TỪNG vế kiểm").
+- cong_cu/thu_COLY1.js, ca R1a (dòng `k('R1a …', r1.status === 400 …)`) — ca "phải đỏ" chỉ so mã 400, không so `code === 'VUOT_GIA'`. Bất kỳ lỗi 400 nào khác (cỡ sai, TOPPING_BAO_THEO_LY…) cũng làm ca xanh. Khuôn K3 (ca phải khớp câu kết luận).
+- server/routes/damages.js:125–131 — Thống kê hàng hỏng theo tháng (`byProduct`) vẫn `GROUP BY product_code`, còn `product_name` không gom. Dòng gộp M + L nên có thể mang nhãn "Trà (L)" trong khi tổng gồm cả M. Tổng tiền đúng, nhãn sai. Đây là chỗ gom theo product_code ở báo cáo bị sót. Khuôn K4.
+- server/routes/damages.js:193–195 — Gửi `co_ma` không khớp dòng nào nhưng mã món có trong đơn thì trả nhầm lời "Topping trong ly báo cùng ly" (`TOPPING_BAO_THEO_LY`), vì phép `laCon` không xét cỡ. Vẫn chặn đúng, chỉ sai lời và mã lỗi. Lỗi nhẹ, khuôn K4.
+- viec/CO-LY-1/trang_thai.md:120 — ghi "xem ## Bài học" nhưng file không có mục đó (đã grep). trang_thai cũng chưa có kết quả `node tu_chay/cong.js chay` (LUAT §6.3) và chưa có dòng `/soat-bao-mat` (phiếu bắt buộc). Khuôn K1/K6 — có thể là bước sau, nhưng hiện hồ sơ thiếu.
+
+NGHI NGỜ:
+- server/routes/orders.js:524 — `coLy.traCo({query, queryOne}, …)` đọc ngoài giao dịch. Trừ kho trong giao dịch đọc lại hệ số qua `docKhaNang` (server/kho/banHang.js:39–40). Nếu chủ quán tắt cỡ L đúng lúc quầy bán, đơn mang giá L nhưng kho trừ × 1. Ca 2b không kiểm kho. Ảnh hưởng nhỏ, cùng loại với lối đọc món đang có.
+- server/routes/co-ly.js:33 — chặn xoá cỡ còn dòng pos_mon_co, kể cả của món đã xoá. Món đã xoá không sửa được (mon.js, ghiLuuMon → LOI_DA_XOA), nên lời gợi ý "bỏ cỡ ở từng món" không làm được, chỉ còn ẩn. Đường ẩn vẫn đi được.
+- server/utils/coLy.js:38–44 — cỡ gốc luôn được đẩy lên đầu, nhưng client/src/pages/CaiDat/CoLy.jsx vẫn cho bấm ↑↓ cho cỡ gốc. Thứ tự lưu được mà không có tác dụng, dễ làm chủ quán hiểu nhầm.
+- Món có dòng pos_mon_co rồi bị đổi nhóm sang Topping qua đường khác PUT /kho/mon (vd PUT /products/:id) thì dòng cỡ còn nguyên. Menu vẫn ra `co`, đơn bán riêng ghi "(L)" với giá `gia_ban_rieng`. Chỉ màn SanPham.jsx:280–281 tự gửi `co: []` khi đổi nhóm. Chưa đọc hết mọi đường đổi category nên chưa kết luận.
+- server/utils/diemThat.js:94–106 — trừ điểm khi đền vẫn gom theo product_code, nên M và L chung một tỉ lệ bật / tắt. Lệch chỉ khi topping của hai ly có cờ điểm khác nhau. Trước việc này đã có khuôn tương tự (cùng món khác topping), trang_thai đã ghi.
+- Phiên QR đã tạo với cỡ L, sau đó cỡ bị ẩn → lúc chốt `traCo` trả CO_KHONG_BAN dù khách đã trả. Cùng loại với "món ngừng bán giữa chừng" đang có, nhưng chưa có ca.
+
+NGHIỆM THU: 9/11 mục có bằng chứng · mục thiếu: G (thiếu-do-chờ: ban_mau_pos/ chưa vào kho, `chay_thu.sh` chưa chạy trên kho; màn thật đã commit f1a28466 TRƯỚC bản mẫu, trái thứ tự CLAUDE.md §9), I (thiếu một phần: đột biến từng vế đường đền như trên; các luồng K5 ở kế hoạch §6 không có ca riêng — "Bán không kiểm kho" với L, topping bán riêng đi qua traCo, ẩn cỡ đang có món dùng)
+- A ✓ thu_COLY1 A1, A1b, A2, A2b, A3, A4, A4b, A5, A6, A6b, A7b
+- B ✓ B1–B8, B6, G4
+- C ✓ C1 (quầy), C2 (tính thử), C3 (phiên), H2/H2b (App), C5, C6, C7, C8, C·hạng, C·mã, C·voucher, C·điểm
+- D ✓ D1, D2, D2b; nhánh "giá còn lại" chat đã bỏ (phiếu, phần chat duyệt)
+- E ✓ E1, E2 (số lẻ, so số tính tay), E2b, E2c, E3, E4, E5, E5b, 2a
+- F ✓ F1–F7, K5b
+- G ✗ như trên; phần màn thật có G1–G3 + chup_360 (trang_thai "12 đạt")
+- H ✓ H1, H1b, H2, H3, H4, H6, K5c; thu_HOPDONG_KH v48
+- I ✗ một phần (như trên)
+- J ✓ J1, J1b, J2
+- K ✓ có hướng dẫn thử tay (ke_hoach §7), chờ chủ quán làm
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy lại dot_bien.py, npm test, --day-du (đột biến đang chạy nền). Các con số "47 BẮT", "75/0", "PASS 216 / 220" là trích từ trang_thai, mình chưa tự chạy.
+- P1: commit dist 9c016ad9 đứng sau commit src cuối e9e2ec97. Không có commit client/ nào sau 9c016ad9. dist có chuỗi `co_chon` / `bh-nut-co`. Chưa so băm build.
+- Khôi phục sao lưu pos_mon_co (khoá `rowid`): chỉ có ca xuất (A7b), chưa có ca khôi phục.
+- Rollback của PUT /co-ly (co-ly.js:34 `huy: true`) khi xoá nhiều cỡ mà cỡ thứ hai bị chặn: không có ca. Đã đọc wallets.js:184–194, trongGiaoDich có rollback.
+- Ba màn JSX (nút cỡ, BangCo, CoLy) không có đột biến. Hiển thị 360 px chỉ có ảnh + lời trong trang_thai.
+- Bản mẫu nháp (20 phép mới, 235 phép cũ): không có trong kho nên không soát được.
+
+BÀI HỌC:
+- KHOÁ: phép quyền "chỉ chủ quán sửa X" phải có ca "xoá rồi tạo lại X bằng vai trò khác" (đường đổi X gián tiếp). Đưa thành ca mẫu cho mọi luật quyền theo trường.
+- KHOÁ: dot_bien.py có phép tự kiểm — mỗi chuỗi điều kiện mới thêm ở đường tiền phải có ít nhất một đột biến gỡ RIÊNG nó. Đột biến gộp nhiều vế không được tính là phủ từng vế.
+- KHOÁ: ca "phải đỏ" ở đường tiền phải so `code` (vd VUOT_GIA), không chỉ so status.
+- NGUYÊN TẮC (KHUON_LOI K4): thêm khoá phân biệt mới cho dòng đơn (vd co_ma) thì grep MỌI `GROUP BY product_code` / `product_code = ?`, kể cả báo cáo phụ (thống kê hàng hỏng) và câu dự phòng báo lỗi (`laCon`).
+- NGUYÊN TẮC: tra giá / tra hệ số mỗi dòng nên đọc một lần cho cả đơn. Hiện coLy.js:36 + :38 chạy hai câu mỗi dòng (traCo gọi docCoMon), thêm khoảng 2N lượt đi về Turso mỗi đơn — Turso từng gặp "socket hang up".
+
+Chi tiết theo 8 mục:
+1. K3. thu_COLY1.js kiểm hành vi qua HTTP thật: giá 45.000 thay vì 35.000, kho trừ 0,063 so với số tính tay, 409 / 403. Không dò marker; marker suông không làm bài xanh được. A7 dò chuỗi, nhưng A7b chạy xuất sao lưu thật. Theo bang_chung_do.txt, bài ĐỎ trên gốc 8f9b27ed: 66 hỏng / 73 ca; 7 ca xanh trên gốc là ca K5. Lỗ: R1a, tpLy, `da` (như trên).
+2. K4. Đọc giá món trong taoDonGoc: orders.js:470 (kiểm >0), :528 (unitPrice qua co.gia). Grep `.price` trong server/utils, routes, kho: manKhach.js:126 (thực đơn lúc rảnh, chủ ý giữ), topping.js:72/75 (topping, không cỡ). Gom theo product_code: 8 chỗ (damages 129/192/197/203/213, giaoHang 455, reports 74/202, diemThat 104). Sót damages.js:129 (nhãn) và diemThat.js:104 (nghi ngờ nhẹ). Trừ kho: một hàm canCuaItems (banHang.js:57–76), ba nơi gọi (banHang.js:45, :80, :119) đều có hệ số; truKhoDon chép `co` (banHang.js:113).
+3. K5. Các luồng đi qua điều kiện mới: món một cỡ không gửi cỡ ✓ K5a; gửi co=thuong ✓; App cũ không gửi co ✓ K5c; gói không gửi cỡ ✓ D2b; topping trong ly L ✓ E2b; đơn cũ có cột NULL ✓ K5b, R1c; đổi giá Thường ✓ B6. Không có ca: topping bán riêng, Bán không kiểm kho, thẻ / nạp / gift (không đi qua traCo, rủi ro thấp). Chưa thấy luồng hợp lệ nào bị chặn oan.
+4. K1. Đã kiểm các số dòng trích trong trang_thai: flashState.js:47–48 ✓, tinh.js:76–77 ✓, orders.js:211–213 GOI_TAM_DUNG ✓ (gốc 212), 1491 ✓. Câu "## Bài học" không có thật (trang_thai.md:120).
+5. Đường tiền. Không có trường tiền nào tin client gửi. `co` chỉ là bộ chọn, giá tra DB (coLy.js:54–60); C5 khoá. `co_ma` của trang đền chỉ để lọc, trần tiền tính từ tienDaTraTheoDong.
+6. P1. Như CHƯA SOÁT: thứ tự commit đúng, chưa so băm.
+7. Như mục NGHIỆM THU.
+8. Đơn giản:
+   - traCo chạy hai câu mỗi dòng (coLy.js:36, :38). Gọi docCoMon một lần cho mọi món của đơn trước vòng lặp orders.js:450.
+   - NutCachPhaDon.jsx:7 tự bỏ hậu tố bằng regex, trùng việc với boHauToCo (inPhieu.js:163). Truyền co_ten_ngan rồi dùng một hàm.
+   - BanHangMoi.jsx tăng từ 632 lên 645 dòng, khối nút cỡ viết thẳng vào file, trong khi kế hoạch §10 hứa tách thành thành phần nhỏ.
+   - tienDaTra.js:18 có hai chú thích chồng trên cùng một dòng.
+   - Đối soát: J tách báo cáo theo cỡ và tổng không lệch (J2) — đạt yêu cầu tối thiểu; doiSoat.js không cần đổi vì đối soát theo đơn.
+```
+
+## Vòng sửa 1 (sau soát vòng 1)
+| Lỗi soát nêu | Sửa | Bài thử (đỏ trước vá → xanh) | Đột biến |
+|---|---|---|---|
+| Hệ số riêng đổi gián tiếp (quản lý tắt rồi bật lại) | `server/utils/coLy.js` `ghiCoMon(tx, id, ds, laChuQuan = false)`: người không phải chủ quán bỏ cỡ có hệ số ≠ mặc định → 403 CHI_CHU_QUAN; `server/kho/mon.js` truyền `p.coChuQuan` | B3c đỏ (`HTTP 200 · NaN · HTTP 200 · 1.4`) → xanh; K5: B3d (quản lý bỏ cỡ hệ số mặc định → 200), B3e (chủ quán bỏ cỡ hệ số riêng → 200) | BV-HE-SO-GIAN-TIEP · VS-HE-SO-SO-1 · BV-HE-SO-TRUYEN-QUYEN · VS-HE-SO-CHAN-CHU-QUAN |
+| Đột biến đường đền gộp vế | tách: `da` → BV-DEN-DA-CO; `tpLy` → BV-DEN-TP-CO (ca mới R2 có topping: M + 1 nếp = 45.000, L + 2 nếp = 65.000, so số tính tay) | R2 xanh trên code vá (vế đã đúng) — giá trị nằm ở đột biến | BV-DEN-DA-CO (R1b) · BV-DEN-TP-CO (R2) |
+| R1a chỉ so status | `la(r1, 400, 'VUOT_GIA')` | — | VS-DEN-CO-TRAN / BV-DEN-CO vẫn bắt (cả bộ chạy lại) |
+| Thống kê hàng hỏng tháng gom M + L | `server/routes/damages.js` `/stats` `byProduct`: `GROUP BY product_code, COALESCE(co_ma, '')`, `MIN(product_name)`, trả `co_ma` (màn quầy chưa đọc `byProduct` — grep `client/src` 0 chỗ) | R4 đỏ (`["undefined|Trà Sen CL1 (M)|4"]`) → xanh | BV-THONG-KE-CO |
+| Sai cỡ báo nhầm "topping trong ly" | `damages.js`: một câu `MIN(CASE WHEN dong_cha_id IS NULL …)` phân ba trường hợp: cỡ khác → 400 CO_KHONG_HOP_LE "Đơn không có món này ở cỡ đã chọn"; chỉ có dạng topping trong ly → TOPPING_BAO_THEO_LY như cũ; không có → như cũ | R1e đỏ (`HTTP 400 · TOPPING_BAO_THEO_LY …`) → xanh (gồm vế K5 topping trong ly vẫn TOPPING_BAO_THEO_LY) | BV-DEN-SAI-CO-LOI |
+| `tienDaTra.js` hai chú thích chồng | gộp một chú thích | — | — |
+
+Đột biến mới (8): BV-HE-SO-GIAN-TIEP · VS-HE-SO-SO-1 · BV-HE-SO-TRUYEN-QUYEN · VS-HE-SO-CHAN-CHU-QUAN · BV-DEN-DA-CO · BV-DEN-TP-CO · BV-DEN-SAI-CO-LOI ·
+BV-THONG-KE-CO — chạy riêng: `ĐỐI CHỨNG … XANH · 81 đạt · 0 hỏng` · `TỔNG: 8 đột biến · BẮT 8 · SỐNG 0 · HỎNG 0 · LẠC 0`. Tổng bộ: 55.
+`node cong_cu/thu_COLY1.js` trên code vá: `TỔNG: 81 đạt · 0 hỏng · 81 ca`.
+
+Góp ý "gọn hơn" không làm (lý do):
+- `traCo` hai câu mỗi dòng (coLy.js `docCoMon`): đơn ở quầy thường 1–5 dòng; gom đọc một lần cho cả đơn phải đổi vòng `taoDonGoc` (đường tiền
+  đã khoá) — để việc sau nếu đo thấy chậm; ghi Phát hiện.
+- `NutCachPhaDon.jsx` regex bỏ hậu tố: nơi gọi chỉ truyền tên dòng (không có `co_ten_ngan`), chỉ chạy khi tên đầy đủ không khớp → giữ.
+- `BanHangMoi.jsx` +13 dòng khối nút cỡ: một khối JSX nhỏ trong thẻ món, tách thành phần riêng không gọn hơn → giữ.
+- `CoLy.jsx` vẫn cho ↑↓ cỡ gốc (máy chủ luôn xếp gốc đầu): vô hại, ghi Phát hiện.

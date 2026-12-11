@@ -70,6 +70,11 @@ DOT_BIEN = [
   ('BV-LUU-CO', [(M, '  if (p.co) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', '  if (false) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', 1)], r'✗ B1 '),
   ('VS-GIA-0', [(CL, 'if (!Number.isInteger(c.gia) || c.gia <= 0) return SAI_GIA;', 'if (!Number.isInteger(c.gia) || c.gia < 0) return SAI_GIA;', 1)], r'✗ B2 '),
   ('VS-HE-SO-QUYEN', [(CL, 'if (!laChuQuan && ds.some((c) => c.he_so !== undefined))', 'if (false && ds.some((c) => c.he_so !== undefined))', 1)], r'✗ B3 '),
+  # soát vòng 1: hệ số riêng theo ĐỐI TƯỢNG (bỏ cỡ có hệ số riêng = đổi hệ số gián tiếp)
+  ('BV-HE-SO-GIAN-TIEP', [(CL, 'if (!laChuQuan && [...cu].some(', 'if (false && [...cu].some(', 1)], r'✗ B3c '),
+  ('VS-HE-SO-SO-1', [(CL, '&& hs !== macDinh.get(ma))', '&& hs !== 1)', 1)], r'✗ B3d '),
+  ('BV-HE-SO-TRUYEN-QUYEN', [(M, "p.coChuQuan = vaiTro === 'owner';", 'p.coChuQuan = true;', 1)], r'✗ B3c '),
+  ('VS-HE-SO-CHAN-CHU-QUAN', [(M, "p.coChuQuan = vaiTro === 'owner';", 'p.coChuQuan = false;', 1)], r'✗ B3e '),
   ('BV-CO-TOPPING', [(CL, 'if (ds.length && laToppingTheoNhom(mon?.category)) return', 'if (false) return', 1)], r'✗ B5 '),
   ('BV-KHO-DS-CO', [(DL, "      co: coMon.filter((c) => c.san_pham_id === p.id).map((c) => ({ ma: c.ma, gia: Number(c.gia), he_so: Number(c.he_so) })) })),", '      })),', 1)],
    r'✗ B8 '),
@@ -84,6 +89,11 @@ DOT_BIEN = [
      (DM, ' && (d.co_ma ?? null) === coMa && d.dong_cha_id == null)', ' && d.dong_cha_id == null)', 1)], r'✗ R1a '),
   ('VS-DEN-CO-TRAN', [(DM, ' && (d.co_ma ?? null) === coMa && d.dong_cha_id == null)', ' && d.dong_cha_id == null)', 1)], r'✗ R1a '),
   ('VS-DEN-CO-SO-LUONG', [(DM, " AND dong_cha_id IS NULL" + LOC_CO, ' AND dong_cha_id IS NULL`, [order_id, product_code]);', 1)], r'✗ R1d '),
+  # soát vòng 1: TỪNG vế lọc cỡ của đường đền
+  ('BV-DEN-DA-CO', [(DM, 'FROM pos_damage_logs WHERE order_id = ? AND product_code = ?' + LOC_CO, 'FROM pos_damage_logs WHERE order_id = ? AND product_code = ?`, [order_id, product_code]);', 1)], r'✗ R1b '),
+  ('BV-DEN-TP-CO', [(DM, "AND p.product_code = ? AND COALESCE(p.co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);", 'AND p.product_code = ?`, [order_id, product_code]);', 1)], r'✗ R2 '),
+  ('BV-DEN-SAI-CO-LOI', [(DM, 'if (khac?.con != null && Number(khac.con) === 0) return', 'if (false) return', 1)], r'✗ R1e '),
+  ('BV-THONG-KE-CO', [(DM, "GROUP BY product_code, COALESCE(co_ma, '')", 'GROUP BY product_code', 1)], r'✗ R4 '),
   ('BV-HONG-GIAO-CO', [(GH, "GROUP BY product_code, COALESCE(co_ma, '')", 'GROUP BY product_code', 1)], r'✗ R3 '),
 ]
 
