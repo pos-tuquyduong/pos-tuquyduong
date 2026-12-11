@@ -326,7 +326,7 @@ async function main() {
     [sdt, n, getNow()]);
   // Gift card THẬT (vòng sửa 2 phần 2): tạo thẳng bằng hàm của máy chủ đang thử (taoThe) — cửa nhập đi tới bước cộng ví, không dừng ở "mã không có".
   const G = require(path.join(MAY_CHU, 'utils', 'giftCard.js'));
-  const theMoi = async () => (await G.taoThe(db, { mg: { id: 0, ten: 'Thẻ thử DONG-Y-2', khach_tra: 50000, vao_tk: 50000 }, soLuong: 1, orderId: null, sdt: null,
+  const theMoi = async () => (await G.taoThe(db, { mg: { id: 0, ten: 'Thẻ thử DONG-Y-2', khach_tra: 50000, vao_tk: 50000 }, soLuong: 1, orderId: 0, sdt: null,
     luc: getNow() }))[0].ma;
   const theAC = await theMoi(), theB = await theMoi();
   const vc = (await goi('POST', '/pos/rewards', { valid_days: 30, name: 'Voucher DONG-Y-2', points_cost: 100, discount_type: 'fixed', discount_value: 10000 }, tkChu)).j.id;
