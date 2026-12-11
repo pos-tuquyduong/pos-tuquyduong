@@ -75,6 +75,30 @@ node_modules nối symlink; bài thử bản CUỐI chạy `--may-chu <gốc>/se
 ```
 
 ## Số ca trên code đã vá (HEAD)
-SỐ CA cong_cu/thu_THONGBAOKM2.js: 54
+SỐ CA cong_cu/thu_THONGBAOKM2.js: 58
 SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
+
+## Vòng sửa 1 (soát lần 1) — bài KM2 thêm M4f, U4, S1–S2 (commit c78442e) — 11.12
+Trên GỐC 0a7061d (cùng cách chạy ở đầu file): 7 đạt · 34 hỏng — thêm so với lần đầu:
+```
+  ✗ M (ném lỗi)  — SQLITE_ERROR: table pos_discount_codes has no column named hien_app
+  ✗ U4 thayMa: {ma} → mã; mã cũ → mã mới (nguyên chữ, không đụng SALE100); SoanTin chọn mã dùng thayMa cho cả tiêu đề lẫn nội dung  — không có thayMa
+  ✗ S (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_luat
+  7 đạt · 34 hỏng
+```
+Trên code TRƯỚC vòng sửa 1 (HEAD c78442e = code 990fe42 + bài mới): 56 đạt · 2 hỏng — đỏ đúng hai lỗi soát bắt:
+```
+  ✗ M4f đổi tên voucher trong ví (đổi điểm) — kèm hoặc không kèm hiện App → 400 VOUCHER_KHONG_DOI_TEN, mã giữ nguyên, cửa App không có  — HTTP 200 | HTTP 200 | HTTP 200 | PUBMOI | HOMNAY,SALE10,SALEVO,PUBMOI,MOIRIENG
+  ✗ U4 thayMa: {ma} → mã; mã cũ → mã mới (nguyên chữ, không đụng SALE100); SoanTin chọn mã dùng thayMa cho cả tiêu đề lẫn nội dung  — không có thayMa
+  56 đạt · 2 hỏng
+```
+(S1–S2 xanh trên code trước vòng sửa: sao lưu đã đúng, ca chỉ thêm KHOÁ — đột biến BV-SAO-LUU-LUAT / BV-SAO-LUU-XUAT BẮT.)
+Sau vòng sửa 1 (f149801): 58 đạt · 0 hỏng.
+
+## npm test lượt 1 (HEAD 945444b) — bài CŨ đỏ vì bước 085 (lỗi của mình, đã vá 990fe42)
+```
+  ✗ bài chạy thật cong_cu/thu_KHAPI3.js → ✗ C4b kho không có bảng pos_customers → nâng cấp chạy hết không lỗi …  — 085_thong_bao_km_2: SQLITE_ERROR: no such table: pos_discount_codes
+  ✗ bài chạy thật cong_cu/thu_KHO2a.js → ✗ E6b kho có dòng kho_san_pham → 002 sao lưu …  — 085_thong_bao_km_2: SQLITE_ERROR: no such table: pos_discount_codes
+```
+Sau vá: thu_KHAPI3 67/0 · thu_KHO2a 86/0.
