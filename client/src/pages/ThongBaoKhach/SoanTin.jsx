@@ -7,7 +7,7 @@ import { api } from '../../utils/api';
 import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
-import { MO_CHON, tachMo, ghepMo, moThieuMa, ghepNhom, tachNhom, soMacDinh, conLai, theConTrong, tuLoai, thanTin } from './tinh';
+import { MO_CHON, tachMo, ghepMo, thayMa, moThieuMa, ghepNhom, tachNhom, soMacDinh, conLai, theConTrong, tuLoai, thanTin } from './tinh';
 
 const O = { display: 'grid', gap: 4, marginBottom: 10 };
 const PHU = { color: 'var(--phu)', fontSize: 12 };
@@ -21,8 +21,11 @@ export default function SoanTin({ kt, ban, suaId, dong, xong }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const doi = (k, v) => setF((x) => ({ ...x, [k]: v }));
-  // THONG-BAO-KM-2: chọn mã săn sale → mở đúng mã đó; thẻ {ma} trong chữ mẫu điền luôn mã vừa chọn
-  const chonMa = (ma) => setF((x) => ({ ...x, mo: ghepMo({ kieu: 'ma', ma }), tieu_de: x.tieu_de.split('{ma}').join(ma), noi_dung: x.noi_dung.split('{ma}').join(ma) }));
+  // THONG-BAO-KM-2: chọn mã săn sale → mở đúng mã đó; thẻ {ma} và mã chọn lần trước trong chữ đổi thành mã vừa chọn (chữ và chỗ mở cùng một mã)
+  const chonMa = (ma) => setF((x) => {
+    const cu = tachMo(x.mo).kieu === 'ma' ? tachMo(x.mo).ma : '';
+    return { ...x, mo: ghepMo({ kieu: 'ma', ma }), tieu_de: thayMa(x.tieu_de, cu, ma), noi_dung: thayMa(x.noi_dung, cu, ma) };
+  });
 
   const mo = f ? tachMo(f.mo) : null;
   const { ma: maNhom, so: soNhom } = tachNhom(f ? f.gui_cho : '');

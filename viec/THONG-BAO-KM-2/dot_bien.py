@@ -18,6 +18,7 @@ GUI, NK, TI, DL, DG, MO = TB + 'gui.js', TB + 'nhomKhach.js', TB + 'tinh.js', TB
 MSS, LI, LMM, LLG, LGV = TB + 'maSanSale.js', TB + 'luat/index.js', TB + 'luat/monMoi.js', TB + 'luat/lauChuaGhe.js', TB + 'luat/gioVang.js'
 N085, DC, KH, XTK = 'server/nang_cap/085_thong_bao_km_2.js', 'server/routes/discount-codes.js', 'server/routes/kh/index.js', 'server/utils/xoaTaiKhoan.js'
 UTI, UIX, UMG = 'client/src/pages/ThongBaoKhach/tinh.js', 'client/src/pages/ThongBaoKhach/index.jsx', 'client/src/pages/DiscountCodes.jsx'
+SOAN, BK = 'client/src/pages/ThongBaoKhach/SoanTin.jsx', 'server/routes/backup.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -80,6 +81,17 @@ DOT_BIEN = [
   ('BV-UI-HIEN-APP', [(UMG, '        hien_app: formData.hien_app   //', '        //', 1)], r'✗ U2 '),
   ('BV-UI-TACH-MA', [(UTI, "  if (s.startsWith('ma:')) return { kieu: 'ma', ma: s.slice(3) };\n", '', 1)], r'✗ U3 '),
   ('BV-UI-BAO-CAO', [(UIX, 'api.get(`/thong-bao/tin/${id}/bao-cao`)', 'api.get(`/thong-bao/tin/${id}`)', 1)], r'✗ U1 '),
+  # ── vòng sửa 1 (soát lần 1) ──
+  ('BV-VOUCHER-DOI-TEN', [(DC, "      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
+    '      if (false) {', 1)], r'✗ M4f '),
+  ('VS-VOUCHER-DOI-TEN-KHACH-MOI', [(DC, "      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
+    "      if (await queryOne(\"SELECT id FROM pos_voucher_grants WHERE nguon = 'khach_moi' AND UPPER(code) = UPPER(?)\", [existing.code])) {", 1)], r'✗ M4f '),
+  ('BV-THAY-MA-CU', [(UTI, '  if (!cu || cu === moi) return s;', '  return s;', 1)], r'✗ U4 '),
+  ('VS-THAY-MA-NGUYEN-CHU', [(UTI, "  return s.replace(new RegExp('(^|[^A-Za-z0-9_-])' + thoat + '(?![A-Za-z0-9_-])', 'g'), (m, dau) => dau + moi);",
+    '  return s.split(thoat).join(moi);', 1)], r'✗ U4 '),
+  ('BV-SOAN-THAY-MA', [(SOAN, 'tieu_de: thayMa(x.tieu_de, cu, ma)', "tieu_de: x.tieu_de.split('{ma}').join(ma)", 1)], r'✗ U4 '),
+  ('BV-SAO-LUU-LUAT', [(BK, "'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];", "'tb_km_mo', 'tb_km_dong_y'];", 1)], r'✗ S2 '),
+  ('BV-SAO-LUU-XUAT', [(BK, "  { name: 'tb_km_luat', label: 'App - Tin tự động', key: 'ma' },", '', 1)], r'✗ S1 '),
 ]
 BAI = 'thu_THONGBAOKM2.js'
 

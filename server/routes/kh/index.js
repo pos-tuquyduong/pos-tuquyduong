@@ -605,5 +605,5 @@ router.get('/thong-bao', hopTin.hop);
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
 
 module.exports = router;
-module.exports.hienTrenApp = hienTrenApp;
-module.exports.docGioVang = docGioVang;   // THONG-BAO-KM-2: luat/gioVang.js   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ
+module.exports.hienTrenApp = hienTrenApp;   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ
+module.exports.docGioVang = docGioVang;   // THONG-BAO-KM-2: luat/gioVang.js

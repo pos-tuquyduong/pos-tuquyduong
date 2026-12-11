@@ -11,7 +11,6 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, getToday } = require('../utils/helpers');
 const { findEligibleItemForGroup, computeItemDiscountAmount } = require('../utils/itemScopeDiscount');
 const { kiemDonCuaMa, maBillCuaVoucher } = require('./signup-codes'); // MA-GIAM-1: /validate dùng CÙNG phép kiểm đơn gốc với POST /orders
-const csdl = require('../database');
 const { loiHienApp } = require('../thong_bao/maSanSale');
 
 // THONG-BAO-KM-2: ô "Hiện trên App" (mã săn sale) — mã riêng của khách / mã có ký tự không đặt vào tin được thì không hiện. Lỗi → câu cho màn.
@@ -21,7 +20,7 @@ const LOI_HIEN_APP = {
 };
 /** Mã sẽ hiện trên App → { error, code } | null. */
 const kiemHienApp = async (code, chinhChu = 0) => {
-  const ma = await loiHienApp(csdl, code, chinhChu);
+  const ma = await loiHienApp({ queryOne }, code, chinhChu);
   return ma ? { error: LOI_HIEN_APP[ma], code: ma } : null;
 };
 
@@ -286,6 +285,11 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
         || await queryOne("SELECT id FROM pos_voucher_grants WHERE nguon = 'khach_moi' AND UPPER(code) = UPPER(?)", [existing.code]);
       if (maBill) {
         return res.status(400).json({ error: 'Mã này sinh từ mã in bill — không đổi tên được', code: 'MA_BILL_KHONG_DOI_TEN' });
+      }
+      // THONG-BAO-KM-2 (soát lần 1): voucher trong ví khách MỌI nguồn — ví trỏ theo chữ mã, đổi tên làm khách mất voucher và chữ mới thành mã
+      // CHUNG (cổng "mã riêng không hiện App" không còn nhận ra) → chặn. Mã tay không có dòng ví đổi tên như cũ.
+      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {
+        return res.status(400).json({ error: 'Voucher đang nằm trong ví khách — không đổi tên được', code: 'VOUCHER_KHONG_DOI_TEN' });
       }
       const duplicate = await queryOne(
         'SELECT id FROM pos_discount_codes WHERE UPPER(code) = UPPER(?) AND id != ?', 

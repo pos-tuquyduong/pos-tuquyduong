@@ -25,6 +25,13 @@ export function tachMo(mo) {
 }
 const CO_MA = ['mon', 'ct', 'ma'];   // kiểu chỗ mở kèm mã
 export const ghepMo = ({ kieu, ma }) => (CO_MA.includes(kieu) ? `${kieu}:${String(ma || '').trim()}` : kieu);
+/** Chọn mã săn sale: thẻ {ma} → mã mới; mã CŨ (đã điền lần chọn trước) → mã mới, chỉ khi đứng nguyên chữ (SALE100 không đổi khi đổi SALE10). */
+export function thayMa(chu, cu, moi) {
+  const s = String(chu || '').split('{ma}').join(moi);
+  if (!cu || cu === moi) return s;
+  const thoat = cu.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
+  return s.replace(new RegExp('(^|[^A-Za-z0-9_-])' + thoat + '(?![A-Za-z0-9_-])', 'g'), (m, dau) => dau + moi);
+}
 /** Chỗ mở cần chọn thêm mã mà chưa chọn ('mon:' / 'ma:') → chưa gửi được. */
 export const moThieuMa = (mo) => CO_MA.includes(mo.kieu) && !String(mo.ma || '').trim();
 
