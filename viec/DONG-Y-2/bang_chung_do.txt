@@ -43,3 +43,31 @@ SỐ CA cong_cu/thu_NHUCAU1.js: 152
   ✗ v45: Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ (có thể đã có đơn); Ghi chú v45 trỏ Luật 4xx; v39 dong_y_chinh_sach hết "TUỲ CHỌN" trần  — Luật 4xx thiếu 403 CHUA_DONG_Y, Ghi chú v45 không trỏ Luật 4xx, v39 dong_y_chinh_sach còn "TUỲ CHỌN" trần
   186 đạt · 2 hỏng
    trên HEAD TRƯỚC khi sửa chữ hợp đồng (3d14aa66) → 187 đạt · 1 hỏng (đúng ca mới, cả ba vế); sau khi sửa → 188 đạt · 0 hỏng.
+
+== PHẦN 2 (11.12.2026, chủ quán duyệt 10.12 18:52 — chặn thêm 4 cửa + MỘT câu giải thích). Bài sửa: cong_cu/thu_DONGY2.js (khối [E] E1–E6, C1 thêm
+   /qua, /gift-card/da-mua, /menu) + cong_cu/thu_HOPDONG_KH.js (ca "v45 phần 2"). Bản bài = HEAD 60bb479 (thu_DONGY2) / 65f90f7 (thu_HOPDONG_KH).
+   Cách chạy gốc: `git archive -o <nháp>/goc.tar 9490226`, giải nén ra <nháp>/cay_goc, nối node_modules, chép 2 bài bằng `git show HEAD:cong_cu/<bài>`,
+   `cd <nháp>/cay_goc && node cong_cu/<bài> 2>&1 | grep -E "✗|TỔNG|đạt ·" | cut -c1-330` (11.12 ~04:52 UTC).
+
+-- cong_cu/thu_DONGY2.js trên kho GỐC 9490226 → 23 đạt · 17 hỏng · SỐ CA 40 (12 ca phần 1 như trên + 5 ca phần 2):
+  ✗ E1a POST /nhan-diem: bật 2 + khách chưa đồng ý → 403 CHUA_DONG_Y, không giữ lượt nhận mã  — HTTP 400 · NHANDIEM_DANG_TAT · 0→1
+  ✗ E2a POST /nhan-ma-bill: bật 2 + khách chưa đồng ý → 403 CHUA_DONG_Y, không giữ lượt nhận mã  — HTTP 400 · UU_DAI_DANG_TAT · 0→1
+  ✗ E3a POST /qua/:id/doi: bật 2 + khách chưa đồng ý → 403 CHUA_DONG_Y, điểm không đổi  — HTTP 200 · 500→400
+  ✗ E4a POST /gift-card/nhap: bật 2 + khách chưa đồng ý → 403 CHUA_DONG_Y, ví không đổi  — HTTP 404 · GIFT_KHONG_CO · 0→0
+  ✗ E5 lời CHUA_DONG_Y ở đăng ký mới, POST /don và 4 cửa (6 lần) = ĐÚNG MỘT câu "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán"  — 6 lần · POST /dang-nhap/xac-minh: undefined | POST /don: undefined | POST /nhan-diem: "Chương trình nhân điểm đang tắt." | …
+TỔNG: 23 đạt · 17 hỏng · SỐ CA 40
+  (E1b/E1c … E4b/E4c, E6, C1 xanh trên gốc — là ca K5 "phải KHÔNG bị chặn": công tắc 0, đã đồng ý, quầy, xem.)
+
+-- cong_cu/thu_DONGY2.js (bản 94e8d29, trước E6 / C1 menu) trên HEAD 94e8d29 = code phần 1 đã vá, phần 2 CHƯA vá → 34 đạt · 5 hỏng · SỐ CA 39:
+  ✗ E1a … HTTP 400 · NHANDIEM_DANG_TAT · 0→1 · ✗ E2a … HTTP 400 · UU_DAI_DANG_TAT · 0→1 · ✗ E3a … HTTP 200 · 500→400 · ✗ E4a … HTTP 404 · GIFT_KHONG_CO · 0→0
+  ✗ E5 … POST /dang-nhap/xac-minh: "Cần đồng ý Chính sách riêng tư mới của quán để tiếp tục" | POST /don: "Cần đồng ý Chính sách riêng tư mới của quán để tiếp tục" | …
+
+-- cong_cu/thu_HOPDONG_KH.js trên kho GỐC 9490226 → 186 đạt · 3 hỏng (v45, v45 Luật 4xx, v45 phần 2):
+  ✗ v45 phần 2: dòng bảng 4 cửa (nhận điểm, nhận mã bill, đổi quà, nhập gift card) có CHUA_DONG_Y; Ghi chú v45 kể 4 cửa + câu loi.js + "làm lại"; "Mọi cửa khác" hết 4 cửa; mục Mã lỗi kể 4 cửa  — dòng bảng POST /nhan-diem, …
+   trên HEAD 65f90f7 (hợp đồng phần 1, phần 2 chưa sửa) → 188 đạt · 1 hỏng (đúng ca "v45 phần 2": thiếu dòng bảng ×4, Ghi chú v45 ×4, câu loi.js "Cần đồng ý…", "làm lại",
+   "Mọi cửa khác" còn kể cửa đã chặn, mục Mã lỗi ×4).
+
+-- Trên code ĐÃ VÁ phần 2 (7504ff5 code, a47d5da hợp đồng): thu_DONGY2.js TỔNG: 40 đạt · 0 hỏng · SỐ CA 40 · thu_HOPDONG_KH.js 189 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_DONGY2.js: 40
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
