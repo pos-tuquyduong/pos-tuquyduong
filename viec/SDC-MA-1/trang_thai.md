@@ -307,3 +307,61 @@ Không gặp dạng nào trong các tiền lệ của kho: không webhook, khôn
 Chưa kiểm: không chạy bài thử hay lệnh nào ngoài `git diff` / `sed` / `grep` (theo yêu cầu chỉ đọc). `client/dist` không soát vì là bản build.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát bảo mật — ghi chú sau vòng sửa 4
+Vòng sửa 4 (535990bf) đổi code máy chủ SAU soát bảo mật lần 2: chỉ đảo thứ tự hai phép kiểm trong `kiemDiaChi` (độ dài báo trước phép soi mã) — trở về
+thứ tự của bản đã soát lần 1. Không thêm đường ghi, không đổi quyền, không đổi giá trị lưu (cả hai phép trả 400 trước khi ghi). Đã dùng hết 2 lần soát
+bảo mật (bước 8b, tối đa 2) nên không chạy lần 3; kết luận lần 2 giữ nguyên.
+
+## Kiểm (bước 6 — HEAD c10bb17d, không chạy song song việc khác)
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 225 · FAIL 0 · CẢNH BÁO 1 — "✓ Qua hết" (client/src không đổi từ 6f2f2b25 — bản build cùng commit).
+  Lần chạy này mất 15 phút 44 giây ở container (đo bằng giờ tạo / sửa file đầu ra).
+- Bài riêng: thu_SODIACHI1 122 · 0, thu_SODIACHI1_GD 54 · 0; đột biến 19/19 BẮT (đối chứng xanh).
+- Ngân sách: mã máy chủ + màn ~39 dòng (+ / −, kể chú thích; phiếu ~60), bài thử +104 dòng (phiếu ~150).
+
+## Cổng
+- `node tu_chay/cong.js chay . 445fe85^ HEAD viec/SDC-MA-1` lần 1 (HEAD c10bb17d): `✗ [A13] \`node kiem_tra_truoc_khi_giao.js --day-du\` đỏ:` (đầu ra rỗng) ·
+  `✗ CỔNG ĐỎ (CHẠY) — 1 lý do`. Truy nguyên: cổng cho mỗi lệnh trần 900 s (`tu_chay/cong.js:322`); cùng lệnh chạy riêng ở container ngay trước đó xanh nhưng
+  mất 944 s, không tiến trình nào khác chiếm máy → bị ngắt vì quá giờ, không phép nào đỏ. Các phép khác (A11 đỏ gốc / xanh HEAD, A16, A17…) không báo ✗.
+- CỔNG: máy lần 2 quá giờ 900 s phía container — chat gộp qua cổng GitHub. (Chat POS bàn 50 dặn dừng lần 2; chat đã ghép SDC-MA-1 nối đuôi main sau #222,
+  `--day-du` PASS 225 · 0 ở máy chat.)
+
+## Thử tay trên điện thoại (chủ quán)
+1. Bán hàng → chọn một khách → mở thẻ khách → ▸ Địa chỉ → ＋ Thêm địa chỉ → dán "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC" → Lưu:
+   địa chỉ hiện KHÔNG có mã, có nhãn xanh "đã xác định vị trí".
+2. Bấm Sửa địa chỉ vừa lưu: thấy dòng "📍 Đã xác định được vị trí giao hàng"; đổi chữ (không dán mã) → Lưu → nhãn "đã xác định vị trí" vẫn còn.
+3. Ở màn giao hàng chọn địa chỉ đó → tính phí: số km khớp vị trí thật. Ở ô địa chỉ thử dán "Số 8, XRXQ+RC" (thiếu phần đầu mã) → máy báo
+   "Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)".
+
+## Bài học
+- KHOÁ (đã làm, trong Phạm vi): M9 (chữ hợp lệ có "+"), M10 (luật cũ phẩy hai đầu), M11 (độ dài báo trước phép soi), M8c (App không bị phép mới), M5 chữ
+  thường, GD13e (chiều ngược "không hiện") — mỗi cái kèm đột biến BẮT; đều do soát độc lập bắt được, không phải tự thấy.
+- NGUYÊN TẮC (đề xuất, `KHUON_LOI.md` ngoài Phạm vi): K4 — sửa một mẫu "dấu vết" (regex nhận diện thứ gần giống) thì chạy CẢ BA bản (gốc, vòng trước,
+  HEAD) trên cùng bộ chuỗi mã sai + chữ hợp lệ, ghi hai danh sách "còn lọt" / "chặn oan mới"; không viết "vẫn" khi bản trước không làm vậy (vòng 2 tự viết
+  sai "Lô 2345+6 vẫn bị báo"). Ví dụ thật: SDC-MA-1 vòng 1 nới mẫu làm lọt 4 dạng mã cụt, vòng 2 siết lại mở 5 chặn oan mới.
+- NGUYÊN TẮC (đề xuất): K4 — đổi THỨ TỰ hai phép kiểm là đổi hành vi (lỗi nào báo trước); cần một ca ở vùng hai phép chồng nhau (SDC-MA-1 M11).
+- NGUYÊN TẮC (đề xuất): K5 — thay hàm làm sạch trên luồng phải giữ luật cũ (tachMaViTri thay boMaViTri) → so hàm cũ / mới trên đầu vào KHÔNG có thứ mới
+  (SDC-MA-1 vòng 1 bỏ mất luật bỏ phẩy hai đầu).
+- KHOÁ (đề xuất, `tu_chay/` ngoài Phạm vi, khung đóng băng): cổng A13 in rõ "quá giờ N s" khi `r.status === null` thay vì "đỏ:" với đầu ra rỗng — lần này
+  phải tự đo giờ file mới biết là quá giờ, không phải phép đỏ (K2/K8).
+- BỎ: người gác chặn vài lệnh ghép (cd giữa lệnh, heredoc + chạy file, `sed -i`, `git -C`, chạy bài có cụm SECRET trước khi commit) — luật đã có, đã làm
+  theo hướng dẫn; kho nông làm 3 bài đỏ ở lần npm test đầu → `git fetch --unshallow` (bước 1.3 đã có cách xử lý).
+
+## Báo cáo 7 mục
+VIỆC:        SDC-MA-1 — sổ địa chỉ quầy: dán chữ có mã vị trí thì tách mã làm vị trí (không xoá mất), mã thiếu → báo
+ĐÃ SỬA:      server/utils/soDiaChi.js:59-64 — kiemDiaChi nhánh chữ: quầy `tachMaViTri` → `ma_vi_tri` (IN HOA), chữ còn lại; không mã → giữ vị trí cũ;
+             độ dài báo trước; còn dấu mã → 400 MA_VI_TRI_SAI (`LOI_MA_QUAY` :27). App giữ nguyên.
+             server/utils/maViTri.js:9,43 — biên chung TRUOC/SAU, mẫu MA_NUA_VOI. client/src/components/TheKhach.jsx:128 — ô sửa có vị trí hiện
+             "📍 Đã xác định được vị trí giao hàng"; build client/dist. server/routes/customers-v2.js:220 — chú thích.
+BÀI THỬ:     cong_cu/thu_SODIACHI1.js — gốc 111 đạt · 11 hỏng (✗ M1 M1b M7c M7 M2 M7b M3 M3b M5 M5b M6b) → HEAD 122 · 0;
+             cong_cu/thu_SODIACHI1_GD.js — gốc 53 · 1 (✗ GD13d) → HEAD 54 · 0; đột biến 19/19 BẮT; --day-du PASS 225 · 0.
+ĐÃ RÀ K4:    grep "boMaViTri\|tachMaViTri" server/ → kiemDiaChi (sửa), choQuay (giữ bỏ mã), datTuChuoiCu / themKhiTaoKhach / bước 079 (đã tách sẵn);
+             cửa quầy ghi sổ chỉ POST + PUT /:phone/dia-chi → cả hai qua kiemDiaChi; App routes/kh/diaChi.js choViTri — không đổi.
+CHƯA KIỂM:   chưa thử trên điện thoại thật và Ahamove thật (ca phí dùng Ahamove giả); cổng chạy ở máy quá giờ 900 s (chat gộp qua cổng GitHub);
+             vòng sửa 4 sau soát bảo mật lần 2 không soát bảo mật lại (hết 2 lần); mã sai dạng "XRXQ+", "7PG7+", "XRX+RC", thừa ký tự vẫn lưu im lặng;
+             đường cũ PUT /:phone/address không soi mã thiếu (Phát hiện).
+GIT:         c10bb17d SDC-MA-1 vòng sửa 4: hồ sơ — soát lần 3, hai danh sách đánh đổi, đột biến 19/19, soát lần cuối chat soát thay
+             0de3184c SDC-MA-1 vòng sửa 4: bằng chứng đỏ M11, gốc 111·11, SỐ CA 122
+BÀI HỌC:     KHOÁ 2 (6 ca đã làm · đề xuất A13 báo quá giờ) · NGUYÊN TẮC 3 (đề xuất) · BỎ 1 — chi tiết ở ## Bài học
+
+HEAD ĐÃ KIỂM: c10bb17d
