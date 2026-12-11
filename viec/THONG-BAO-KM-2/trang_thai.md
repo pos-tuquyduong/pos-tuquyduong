@@ -495,3 +495,65 @@ Xếp ngăn:
   - (f) môi trường kho nông — đã có tiền lệ, làm theo.
   - (e) lệnh bị chặn — người gác làm đúng việc, không lỗ mới.
 - **Dọn:** không đề xuất xoá lời dặn nào lần này.
+
+## Kiểm cuối (đứng ở 8555d72, cây sạch; code cuối ở 86a9a6a)
+- `npm test -- --day-du` (ở 86a9a6a): PASS 222 · FAIL 0 · CẢNH BÁO 2 — "dist đã commit KHỚP với src".
+- `node cong_cu/thu_THONGBAOKM2.js`: 63 đạt · 0 hỏng. `thu_THONGBAOKM1.js`: 176 / 0. `thu_HOPDONG_KH.js`: 213 / 0.
+- `python3 viec/THONG-BAO-KM-2/dot_bien.py`: 71/71 BẮT, đối chứng 63 đạt · 0 hỏng.
+
+## Cổng (`node tu_chay/cong.js chay . 0a7061d^ HEAD viec/THONG-BAO-KM-2`)
+✓ CỔNG CHẠY ĐẠT
+- Kèm hai CẢNH BÁO A16 (không chặn):
+  - `thu_HOPDONG_KH` trên gốc in 210 ca ≠ 213;
+  - `thu_THONGBAOKM2` trên gốc in 43 ca ≠ 63.
+- Giải thích: trên gốc chưa có cột / bảng / route mới nên khối ca ném lỗi và dừng sớm. Bài vẫn ĐỎ trên gốc, đúng như `bang_chung_do.txt`.
+
+## Nghiệm thu — đếm từng mục (bài `cong_cu/thu_THONGBAOKM2.js`, khối ca theo chữ đầu)
+1. Báo cáo theo từng tin (số máy, số mở, %) → khối R (R1–R3); `duLieu.js:126 baoCao`; màn `ThongBaoKhach/index.jsx`, ca U.
+2. Gợi ý hôm nay → khối G; `luat/index.js:25 goiY`.
+3. Giờ vàng tự gửi khi bắt đầu (B10, `luat/gioVang.js`) → khối V (gửi một lần, không gửi khi tắt Giờ vàng / tắt loại / tắt luật); `luat/index.js:73 chayTuDong`.
+4. Nhóm khách mới 30 ngày / sinh nhật trong tháng → khối N; `nhomKhach.js:38-41`.
+5. Mã săn sale:
+   - ô "Hiện trên App" + cột `hien_app` (bước 085, số TẠM) → khối M (M1–M3) + ca U;
+   - `GET /api/kh/ma-san-sale` không lộ mã riêng, không lộ số lượt người khác → M4, M4b–M4g;
+   - dùng qua `ma_giam` → máy chủ kiểm như mã thường (xem CHƯA KIỂM);
+   - loại tin "Mã săn sale" bật được, mã phải nằm trong chữ → M5, M5b–M5e;
+   - hợp đồng v50 → `thu_HOPDONG_KH.js` 213 / 0.
+6. B11 xoá tài khoản xoá `tb_km_nhan` cùng giao dịch → khối X; `xoaTaiKhoan.js:255-257`.
+7. Bài thử đỏ trước → `bang_chung_do.txt`. Đột biến từng vế → 71/71. `npm test` + build + `--day-du` → 222 / 0. `cong.js chay` → ĐẠT. Thử tay → mục "Thử tay" (3 thao tác).
+
+Đủ 7/7 mục, mỗi mục có bằng chứng.
+
+## Báo cáo 7 mục
+```
+VIỆC:        THONG-BAO-KM-2 — bước 3–4 của thông báo ưu đãi + mã săn sale + B11 (phần còn lại THONG-BAO-KM-1)
+ĐÃ SỬA:      server/routes/kh/index.js:273 — GET /api/kh/ma-san-sale (không token, chung trần /menu, trả {ma, mo_ta, het_han, con_luot})
+             server/thong_bao/maSanSale.js — LA_MA_RIENG / DANG_HIEN / dsMa / loiHienApp (một chỗ cho "mã nào được hiện")
+             server/routes/discount-codes.js:220, 281-294, 308 — ô hien_app; chặn hiện mã riêng; chặn đổi tên voucher đang nằm trong ví (VOUCHER_KHONG_DOI_TEN), so không phân biệt hoa / thường
+             server/thong_bao/duLieu.js:36 — MA_KHONG_CO_TRONG_CHU; :126 baoCao theo từng tin
+             server/thong_bao/luat/{index,gioVang,lauChuaGhe,monMoi}.js — gợi ý hôm nay, luật tự gửi, Giờ vàng tự gửi
+             server/thong_bao/{gui,duong,mo,nhomKhach,tinh,hangSo}.js — tin tự động, nhóm moi_30 / sinh_nhat_thang, mở 'ma:'
+             server/utils/xoaTaiKhoan.js:255-257 — B11 xoá tb_km_nhan cùng giao dịch với tb_thiet_bi
+             server/routes/backup.js — tb_km_luat vào sao lưu / xuất
+             server/nang_cap/085_thong_bao_km_2.js — hien_app (coBang), tu_dong + UNIQUE, tb_km_luat, bật loại ma_san_sale (sao lưu trước)
+             client/src/pages/ThongBaoKhach/{index.jsx,SoanTin.jsx,tinh.js}, DiscountCodes.jsx + client/dist — màn báo cáo, gợi ý, luật, chọn mã, ô Hiện trên App
+             HOP_DONG_API_KH.md — PHIEN_BAN 50 (TẠM)
+BÀI THỬ:     thu_THONGBAOKM2.js trên gốc → ĐỎ 7 đạt · 36 hỏng (dừng sớm vì thiếu bảng / cột); trước vòng 4 → 62 / 1 (M4g g3); HEAD → XANH 63 / 0.
+             thu_HOPDONG_KH trên gốc đỏ (thiếu /ma-san-sale) → 213 / 0. Đột biến 71/71 BẮT, đối chứng xanh.
+ĐÃ RÀ K4:    "tb_thiet_bi" trong xoaTaiKhoan.js → 1 vòng xoá, tb_km_nhan đã gộp vào.
+             "UPPER(code)" / ".toUpperCase()" trong discount-codes.js PUT → 2 nhánh (mã bill, ví) gộp chung một điều kiện cha.
+             "coMaTrongChu" / "thieuMaTrongChu" → máy chủ + màn cùng regex.
+             "pos_discount_codes" trong 085 → 1 chỗ đụng, có coBang.
+CHƯA KIỂM:   - Đơn App dùng mã săn sale qua ma_giam: không có ca riêng (dựa vào đường mã thường sẵn có, không đổi).
+             - thu_SAOLUU2 không chạy trong lượt này.
+             - Ca X2 xanh cả trên gốc.
+             - Giao diện chưa thử trên điện thoại — chờ chủ quán thử 3 thao tác.
+             - Dữ liệu Turso thật chưa chạy bước 085; voucher đã đổi tên TRƯỚC bản này vẫn có thể lệch (ghi Phát hiện).
+             - VƯỢT NGÂN SÁCH: code server + client/src +503 / −43 (ngân sách ~350); thử cong_cu +662 (ngân sách ~400) — do 3 vòng soát thêm ca và chặn.
+             - thu_THONGBAOKM1 / KM2 nằm ngoài npm test và cổng (đề xuất ở Bài học).
+GIT:         8555d72 THONG-BAO-KM-2: trạng thái — soát lần 3 (nguyên văn), vòng sửa 4, đột biến 71/71, bằng chứng đỏ vòng 4, bài học
+             86a9a6a THONG-BAO-KM-2 vòng sửa 4: điều kiện đổi mã không phân biệt hoa / thường cho CẢ nhánh mã bill (gộp một chỗ); …
+BÀI HỌC:     KHOÁ 6 (4 đã làm trong Phạm vi + 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 4 (đề xuất KHUON_LOI.md, gộp vào câu sẵn) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: 8555d72
