@@ -555,3 +555,4 @@ HEAD ĐÃ KIỂM: a95e3952
 - Chạy trên máy chat: HUYLIEN2 151/0 · CANDUYET2 90/0 · VIECDUYET1 94/0 · GIAOVIEC1 91/0 · AMTHANH1 152/0 · HUY1 59/0 · DONGOP1 80/0 · SODIACHI1 103/0 · bản mẫu 260/0; npm test (trước ghép lần 2) 213 PASS / 2 FAIL — NDAPI1 đỏ cả trên main ở máy chat (môi trường), DONHOP1 chạy lại riêng 46/0.
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 74395a11
+HEAD ĐÃ KIỂM: d5b4f068
