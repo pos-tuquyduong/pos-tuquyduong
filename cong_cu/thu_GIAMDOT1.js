@@ -78,7 +78,7 @@ async function main() {
 
   const app = express();
   app.use(express.json());
-  for (const r of ['orders', 'settings', 'flash', 'products']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
+  for (const r of ['orders', 'settings', 'flash', 'products', 'damages']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
   app.use('/api/pos/hoa-don', require(path.join(MAY_CHU, 'routes', 'hoaDon.js')));
   app.use('/api/kh', require(path.join(MAY_CHU, 'routes', 'kh', 'index.js')));
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
@@ -236,6 +236,15 @@ async function main() {
       lan1.status === 200 && cuoi?.ten === 'Lan1' && dsCuoi === [`${TRA.id}:40`, `${NE.id}:5`].sort().join(','), `${moTa(lan1)} · ${cuoi?.ten} · ${dsCuoi}`);
     const r404 = await goi('PUT', '/api/pos/flash/dot/987654', dotThan([mon(TRA, 20)]));
     k('A6b sửa đợt không có → 404 DOT_KHONG_CO', r404.status === 404 && r404.code === 'DOT_KHONG_CO', moTa(r404));
+
+    // A2h (K5): món trong đợt đã ngừng bán → bấm Tắt (gửi lại cả đợt, bat false) vẫn lưu được; Bật lại thì bị chặn (món không còn bán)
+    const g7 = await chiDot([mon(TRA, 20), mon(KHAC, 15)], { ten: 'NgừngBán' });
+    await db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [KHAC.id]);
+    const tat7 = await goi('PUT', `/api/pos/flash/dot/${g7.dot?.id}`, dotThan([mon(TRA, 20), mon(KHAC, 15)], { ten: 'NgừngBán', bat: false }));
+    const bat7 = await goi('PUT', `/api/pos/flash/dot/${g7.dot?.id}`, dotThan([mon(TRA, 20), mon(KHAC, 15)], { ten: 'NgừngBán', bat: true }));
+    await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [KHAC.id]);
+    k('A2h đợt có món đã ngừng bán: Tắt → 200 (bat false, giữ 2 món); Bật lại → 400 DOT_MON_SAI', tat7.status === 200 && tat7.dot?.bat === false
+      && tat7.dot?.so_mon === 2 && bat7.status === 400 && bat7.code === 'DOT_MON_SAI', `${moTa(tat7)} · ${moTa(bat7)}`);
   }
 
   muc('[B] Luật B — một hàm quyết giá ở mọi đường');
@@ -453,13 +462,24 @@ async function main() {
       `${diem?.n} ${r?.tien_hang_diem}`);
     const tx = { query: db.query, queryOne: db.queryOne };
     const daTra = await thu(() => tienDaTraTheoDong(tx, r));
-    k('C5 đã trả của dòng (duyệt hoàn / đền / trừ điểm khi hoàn) = 25.200 (giá sau đợt + hạng)', Array.isArray(daTra) && daTra[0]?.da_tra === 25200, JSON.stringify(daTra));
+    k('C5 tienDaTraTheoDong (hàm chung duyệt hoàn / đền dùng) — đã trả của dòng = 25.200 (giá sau đợt + hạng)', Array.isArray(daTra) && daTra[0]?.da_tra === 25200,
+      JSON.stringify(daTra));
+    // C7 đền qua ĐƯỜNG THẬT POST /api/pos/damages (trần theo đã trả + trừ điểm bằng truDiemHoan — cùng hàm duyệt hoàn gọi, refunds.js)
+    const maSp = donThu ? (await mot('SELECT product_code FROM pos_order_items WHERE order_id = ?', [donThu]))?.product_code : null;
+    const den = (soTien) => goi('POST', '/api/pos/damages', { order_id: donThu, product_code: maSp, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: soTien });
+    const den1 = await den(25201), den2 = await den(25200);
+    const dieu = donThu ? await mot("SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [donThu]) : null;
+    k('C7 đền món có đợt (đường thật): trần = đã trả 25.200 → 25.201 bị chặn 400 VUOT_GIA, 25.200 qua 200; trừ điểm khi đền hết → −25 (hết 25 điểm đã cộng)',
+      den1.status === 400 && den1.code === 'VUOT_GIA' && den2.status === 200 && Number(dieu?.n) === -25, `${moTa(den1)} · ${moTa(den2)} · điểm ${dieu?.n}`);
     const ma1 = await taoMa('fixed', 3000, { motMon: true });
     const o8 = await ban({ items: [dong(TRA)], discount_code: ma1 });
     const r8 = o8.order?.id ? await mot('SELECT * FROM pos_orders WHERE id = ?', [o8.order.id]) : null;
     const daTra8 = r8 ? await thu(() => tienDaTraTheoDong(tx, r8, true)) : null;
     k('C8 mã 1 món 3.000 + đợt: 28.000 − 3.000 = 25.000; đã trả dòng (chặn trên) = 25.000', o8.order?.total === 25000 && daTra8?.[0]?.da_tra === 25000,
       `${moTa(o8)} ${o8.order?.total} ${JSON.stringify(daTra8)}`);
+    const tdp = hoaDonQuay.tienDuPhong ? [hoaDonQuay.tienDuPhong(r), r8 && hoaDonQuay.tienDuPhong(r8)] : [];
+    k('C12 bill dự phòng (tienDuPhong ← InvoicePreview): đơn đợt + hạng → Tiền hàng 25.200, Chiết khấu 0 (đợt KHÔNG lẫn vào Chiết khấu); đơn đợt + mã 3.000 → 28.000, Chiết khấu 3.000',
+      tdp[0]?.tienHang === 25200 && tdp[0]?.chietKhau === 0 && tdp[1]?.tienHang === 28000 && tdp[1]?.chietKhau === 3000, JSON.stringify(tdp));
     const c8b = await tinh({ items: [dong(TRA), dong(NE)], discount_code: await taoMa('percent', 10, { motMon: true }) });
     k('C8b mã % 10 MỘT MÓN (Trà) + đợt, giỏ Trà + Nước ép: 10 % × 28.000 = 2.800 → 28.000 + 27.000 − 2.800 = 52.200', c8b.total === 52200
       && c8b.discount_amount === 2800, `${c8b.total} ${c8b.discount_amount} ${moTa(c8b)}`);
@@ -481,10 +501,18 @@ async function main() {
   muc('[D] Đối soát — tổng giảm theo đợt');
   {
     await chiDot([mon(NE, 10)], { ten: 'ĐS' });
+    const th0 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     const o1 = await ban({ items: [dong(NE, 2)] });
     const o2 = await ban({ items: [dong(NE)] });
-    if (o2.order?.id) await db.run("UPDATE pos_orders SET status = 'cancelled' WHERE id = ?", [o2.order.id]);
+    const huy = o2.order?.id ? await goi('PUT', `/api/pos/orders/${o2.order.id}/cancel`, { ly_do_ma: 'khac', ghi_them: 'thử GIAM-DOT-1' }) : {};
+    const hoanTM = o2.order?.id ? await mot('SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ?', [o2.order.id]) : null;
+    k('C6 huỷ đơn có đợt qua ĐƯỜNG THẬT (PUT /orders/:id/cancel, khách lẻ tiền mặt) → hoàn tiền mặt đúng số đã thu 24.300 (giá sau đợt, không phải 27.000)',
+      o2.order?.total === 24300 && huy.status === 200 && Number(hoanTM?.n) === 24300, `${o2.order?.total} · ${moTa(huy)} · ${hoanTM?.n}`);
     const th = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
+    const lech = (f) => (th.tien_mat && th0.tien_mat ? th.tien_mat[f] - th0.tien_mat[f] : null);
+    k('D1b tổng thu không lệch: tiền mặt bán +72.900 (48.600 + 24.300), trả ra +24.300 (đơn huỷ), ròng +48.600 = đúng tổng đơn còn hiệu lực; hoàn tiền mặt khách lẻ +24.300',
+      lech('ban') === 72900 && lech('tra_ra') === 24300 && lech('rong') === 48600 && th.huy_don?.hoan_tien_mat - th0.huy_don?.hoan_tien_mat === 24300,
+      `${lech('ban')} ${lech('tra_ra')} ${lech('rong')} ${th.huy_don?.hoan_tien_mat - th0.huy_don?.hoan_tien_mat}`);
     const ds = (th.dot || []).find((d) => d.ten === 'ĐS');
     k('D1 Đối soát ngày: đợt "ĐS" = 2 × 2.700 = 5.400 (đơn huỷ không tính), 1 dòng; đợt "Thử" tách riêng', o1.order?.total === 48600 && ds?.so_tien === 5400
       && ds?.so_dong === 1 && (th.dot || []).some((d) => d.ten === 'Thử'), `${o1.order?.total} ${JSON.stringify(th.dot ?? th)}`);
@@ -530,6 +558,19 @@ async function main() {
     const xem = tinhQ.tinhGio ? tinhQ.tinhGio([{ ...dong(TRA), unit_price: 35000, dot: { pt: 20, cong_hang: true }, gia_dot: 28000 }],
       { flash: null, hang: { usable: true, discount_percent: 10, special_discount_percent: 20 } }) : null;
     k('E3 xem trước ở quầy (tinh.js) — Trà đợt 20 % tích, Kim Cương → 25.200 (khớp máy chủ)', xem?.tong === 25200, JSON.stringify(xem && { t: xem.tong }));
+    // E4 màn Bán hàng (BanHangMoi / KhungChonMon gọi các hàm này): món từ GET /products mang đợt → dòng giỏ, topping, chip, dòng Ưu đãi
+    const T = tinhQ;
+    const dg4 = T.dongGioMoi ? T.dongGioMoi({ ...tra, la_topping: 0 }, 7, { note: '', quantity: 2, topping: [] }) : null;
+    const dgNe = T.dongGioMoi ? T.dongGioMoi(ne, 8, { note: '', quantity: 1, topping: [] }) : null;
+    const tp4 = T.toppingMoi ? T.toppingMoi({ ...THACH, price: 7000, dot: { ten: 'Thử', pt: 50, cong_hang: false } }) : null;
+    k('E4 dòng giỏ mang đợt của món (Trà: pt 20; Nước ép: null) và giỏ xem trước theo đợt: 2 Trà → 56.000; topping chọn trong khung mang đợt pt 50',
+      dg4?.dot?.pt === 20 && dg4?.key === 7 && dg4?.unit_price === 35000 && dgNe && dgNe.dot === null && T.tinhGio([dg4], {}).tong === 56000
+      && tp4?.dot?.pt === 50 && tp4?.so_phan === 1, JSON.stringify({ dg4, dgNe: dgNe?.dot, tp4 }));
+    const nhan = T.nhanDot ? [T.nhanDot(tra), T.nhanDot(ne), T.nhanDot({ dot: { pt: 0 } })] : [];
+    const uu = T.dongUuDaiDot ? [T.dongUuDaiDot({ dot: [{ ten: 'Thử', so_tien: 7000 }, { ten: 'B', so_tien: 500 }] }), T.dongUuDaiDot({})] : [];
+    k('E4b chip "−20%" cho món trong đợt, rỗng cho món không đợt / % 0; tiền giỏ có từng dòng "Ưu đãi <tên>" theo dot[] máy chủ, không dot → không dòng',
+      nhan.join('|') === '−20%||' && JSON.stringify(uu[0]) === JSON.stringify([{ ten: 'Ưu đãi Thử', tien: 7000 }, { ten: 'Ưu đãi B', tien: 500 }])
+      && uu[1]?.length === 0, JSON.stringify({ nhan, uu }));
     const dg = await thu(() => import(pathToFileURL(path.join(CLIENT, 'pages', 'CaiDat', 'dotGiamTinh.js')).href));
     k('A7 màn đợt: thêm món → "+ Hạng thẻ" đã tích; % 40 → có dòng nhắc, % 39 → không', dg.monMoi?.(TRA)?.cong_hang === true && !!dg.canNhac?.(40) && !dg.canNhac?.(39),
       JSON.stringify(Object.keys(dg)));
