@@ -19,9 +19,10 @@ import NutLui from "../components/NutLui";   // GIAO-DIEN-5
 import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
-import { fetchCoHan, logoApi } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn · LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
+import { api as apiChung, fetchCoHan, logoApi } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn · LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
 import { taiLogo } from "../utils/thuNhoAnh";   // LOGO-TAI-1: thu nhỏ ở máy + tải, không bao giờ im lặng
 import ThuLai from "../components/ThuLai";
+import { BamXemAnh, NutTaiAnh } from "../components/XemAnh";   // ANH-XEM-1: bấm logo = xem to + Tải ảnh về
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
@@ -848,9 +849,9 @@ export default function InvoiceSettings() {
                   </label>
                   {config.show.logo && (
                     <div className="logo-upload">
-                      {logo ? (
+                      {logo ? (<>
                         <div className="logo-preview">
-                          <img src={logo} alt="Logo" />
+                          <BamXemAnh anh={logo} ten="Logo quán" tenTep="logo" layTep={apiChung.taiTep} style={{ width: "100%", height: "100%" }}><img src={logo} alt="Logo" /></BamXemAnh>
                           <button
                             className="btn-remove-logo"
                             onClick={async () => {
@@ -885,7 +886,8 @@ export default function InvoiceSettings() {
                             <Trash2 size={14} />
                           </button>
                         </div>
-                      ) : (
+                        <NutTaiAnh anh={logo} tenTep="logo" layTep={apiChung.taiTep} nho />
+                      </>) : (
                         <label className="upload-btn">
                           <Upload size={14} />
                           <span>{dangTaiLogo ? "Đang tải…" : "Upload"}</span>
@@ -1290,7 +1292,7 @@ export default function InvoiceSettings() {
         .toggle-input input:focus { outline: none; border-color: #10b981; }
         
         .logo-field { display: flex; align-items: center; justify-content: space-between; }
-        .logo-upload { display: flex; align-items: center; }
+        .logo-upload { display: flex; align-items: center; gap: 12px; }   /* ANH-XEM-1: nút Xoá logo nhô ra 6px — chừa chỗ cho nút Tải ảnh về */
         .logo-preview { position: relative; width: 40px; height: 40px; }
         .logo-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; border: 1px solid #e2e8f0; }
         .btn-remove-logo { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }

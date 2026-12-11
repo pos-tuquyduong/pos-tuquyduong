@@ -1,0 +1,76 @@
+XOA-TB-1 — bằng chứng bài thử (10.12.2026)
+
+════════ Trên code CHƯA VÁ (server/ của phiếu 4e47147; bài thử commit 74dd78f, c73ebf8) → ĐỎ ════════
+node cong_cu/thu_XOATB1.js
+  ✓ B0 tiền đề: A có 2 máy (apns + webpush) ở bảng thật và bản chép; khách bên cạnh 1 máy
+  ✓ B1a xoá A → 200 da_xoa
+  ✗ B1b tb_thiet_bi: 0 dòng của A  — còn 2
+  ✓ B1c tb_thiet_bi: máy của khách bên cạnh GIỮ NGUYÊN (so bằng dòng)
+  ✗ B3a _sao_luu_047_tb_thiet_bi: 0 dòng của A  — còn 2
+  ✓ B3b _sao_luu_047_tb_thiet_bi: dòng của khách bên cạnh GIỮ NGUYÊN
+  ✓ B2a còn phiên thanh toán đang chờ → 409 CON_DON_DANG_LAM, 2 máy (bảng thật + bản chép) còn nguyên
+  ✓ B2c câu ghi có chặn (gọi thẳng xoaTaiKhoan) → { loi: CON_DON_DANG_LAM }, máy còn nguyên (xoá máy nằm SAU câu chặn, trong giao dịch)
+  ✓ B2b chủ ví gia đình → 409 TK_GIA_DINH, máy còn nguyên
+  ✓ B2e câu ghi có chặn (gọi thẳng xoaTaiKhoan) → { loi: TK_GIA_DINH }, máy còn nguyên
+  ✗ B2d hết việc đang làm → xoá được 200, máy của G hết (bảng thật + bản chép)  — HTTP 200
+  ✗ Q1 khách không phiếu, không máy → 200, qua_hien_vat_cho_nhan = 0 (số nguyên)  — HTTP 200 · undefined
+  ✗ Q2 2 phiếu chưa nhận còn hạn (+ đã nhận, đã hoàn, voucher, quá hạn được hoàn khi đọc) → qua_hien_vat_cho_nhan = 2  — HTTP 200 · undefined
+  ✓ Q4 trường cũ còn đủ (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan)
+  ✗ Q3 xoá → 200; số phiếu thực huỷ = qua_hien_vat_cho_nhan (so bằng: QA-XTB1, QA-XTB2), nhật ký so_voucher = 2  — HTTP 200 · [{"ma":"QA-XTB1"},{"ma":"QA-XTB2"}] · {"so_voucher":2}
+  ✓ K5a khách không máy, không phiếu → xoá 200 như cũ
+XOA-TB-1: 10 đạt · 6 hỏng · tổng 16 ca
+
+node cong_cu/thu_HOPDONG_KH.js   (hợp đồng gốc v45)
+  ✗ v46: khối máy đọc + dòng bảng /toi/truoc-khi-xoa có qua_hien_vat_cho_nhan; "Ghi chú v46" nói trường + "máy nhận thông báo"; Ghi chú v38 nhắc xoá tài khoản; nhật ký v46 XOA-TB-1; PHIEN_BAN ≥ 46  — ["so_du_vi","qua_chao_mung","diem","voucher_chua_dung","the.hang_ten","the.het_han","goi_tra_truoc_con","don_dang_lam","chan"] · v45
+  187 đạt · 1 hỏng
+
+node cong_cu/thu_XOATK1.js --may-chu <bản gốc 4e47147 server/ trong nháp>   (bài cũ SỬA: X1a danh sách trắng thêm qua_hien_vat_cho_nhan — LUAT §6.7)
+  ✗ X1a 200, đủ 9 trường hợp đồng (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan, qua_hien_vat_cho_nhan — XOA-TB-1)  — HTTP 200 {"success":true,"so_du_vi":60000,...,"don_dang_lam":0,
+XOA-TK-1: 110 đạt · 1 hỏng · tổng 111 ca
+(cùng lệnh thu_XOATB1.js --may-chu <bản gốc> → 10 đạt · 6 hỏng, đúng 6 dòng ✗ như trên)
+
+════════ Trên code ĐÃ VÁ (d728df8 + hợp đồng 1e34c0a + bài 8a29f99) → XANH ════════
+cong_cu/thu_XOATB1.js: XOA-TB-1: 16 đạt · 0 hỏng · tổng 16 ca
+cong_cu/thu_HOPDONG_KH.js: 188 đạt · 0 hỏng
+cong_cu/thu_XOATK1.js: XOA-TK-1: 111 đạt · 0 hỏng · tổng 111 ca
+cong_cu/thu_THONGBAO1.js: 138 đạt · 0 hỏng (bài không đổi — hồi quy)
+
+SỐ CA cong_cu/thu_XOATB1.js: 16
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 188
+SỐ CA cong_cu/thu_XOATK1.js: 111
+
+════════ Đột biến: python3 viec/XOA-TB-1/dot_bien.py ════════
+ĐỐI CHỨNG thu_XOATB1.js (bản sao chưa đột biến): xanh — 16 đạt · 0 hỏng
+  BẮT   BV-XOA-MAY                       ✗ B1b
+  BẮT   VS-XOA-MAY-TAT-CA                ✗ B1c
+  BẮT   VS-XOA-MAY-NGOAI-GD-TRUOC-CHAN   ✗ B2c
+  BẮT   BV-BAN-CHEP-MAY                  ✗ B3a
+  BẮT   BV-TRUONG-MOI                    ✗ Q1
+  BẮT   VS-DEM-BO-HOAN                   ✗ Q2 (đếm 4)
+  BẮT   VS-DEM-BO-LOAI                   ✗ Q2 (đếm 3)
+  BẮT   VS-DEM-TRUOC-HOAN                ✗ Q2 (đếm 3)
+  BẮT   VS-HUY-KHAC-VI-TU                ✗ Q3
+ĐỘT BIẾN XOA-TB-1: 9/9 bị bắt
+
+════════ Vòng sửa 1 (soát lần 1, lỗi 1): thêm ca Q5 — bài commit 80b6d32 ════════
+node cong_cu/thu_XOATB1.js --may-chu <bản gốc 4e47147 server/ trong nháp> → ĐỎ
+  ✗ B1b · ✗ B3a · ✗ B2d · ✗ Q1 · ✗ Q2 · ✗ Q3 (như trên)
+  ✗ Q5 phiếu chờ nhận của khách KHÁC: không vào số đếm của Q (Q2 = 2), sau khi xoá Q vẫn chua_nhan, SĐT giữ nguyên  — {"customer_phone":"0911999888","trang_thai":"chua_nhan"}
+XOA-TB-1: 10 đạt · 7 hỏng · tổng 17 ca
+node cong_cu/thu_XOATB1.js (HEAD 80b6d32) → XOA-TB-1: 17 đạt · 0 hỏng · tổng 17 ca
+
+SỐ CA cong_cu/thu_XOATB1.js: 17
+
+python3 viec/XOA-TB-1/dot_bien.py → ĐỐI CHỨNG xanh 17/0 · thêm VS-DEM-KHACH-KHAC BẮT (✗ Q2, đếm 3) · ĐỘT BIẾN XOA-TB-1: 10/10 bị bắt
+
+════════ Vòng sửa 2 (soát lần 2, nghi ngờ 1): thêm ca B4 — bài commit 8e225ff1 ════════
+node cong_cu/thu_XOATB1.js --may-chu <bản gốc 4e47147 server/ trong nháp> → ĐỎ
+  ✗ B1b · ✗ B3a · ✗ B2d · ✗ Q1 · ✗ Q2 · ✗ Q3 · ✗ Q5 (như trên)
+  ✗ B4 câu xoá máy ném lỗi → xoaTaiKhoan ném, khách GIỮ SĐT (chưa ẩn danh), không dòng nhật ký xoá, máy (bảng thật + bản chép) còn nguyên  — {"nem":false,"phone":"XOA-6","nk":1}
+XOA-TB-1: 10 đạt · 8 hỏng · tổng 18 ca
+node cong_cu/thu_XOATB1.js (HEAD 8e225ff1) → XOA-TB-1: 18 đạt · 0 hỏng · tổng 18 ca
+
+SỐ CA cong_cu/thu_XOATB1.js: 18
+
+python3 viec/XOA-TB-1/dot_bien.py → ĐỐI CHỨNG xanh 18/0 · thêm VS-XOA-MAY-SAU-COMMIT BẮT (✗ B4) · ĐỘT BIẾN XOA-TB-1: 11/11 bị bắt
+npm test (sau `git fetch --unshallow` — lần chạy đầu trên kho nông: 3–4 bài đọc lịch sử git cũ báo "bad revision"/"không đo được"): PASS 214 · FAIL 0 · CẢNH BÁO 1

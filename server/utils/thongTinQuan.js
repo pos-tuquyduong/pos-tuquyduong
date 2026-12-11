@@ -6,9 +6,16 @@
  */
 const { chuanEmail, TOI_DA } = require('./hoSoKhach');   // cùng luật + cùng mã EMAIL_SAI + cùng trần với email khách
 
-const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone', zalo: 'store_zalo', email: 'store_email', ban_do: 'store_ban_do' };
-const TRAN_QUAN = { ten: 100, dia_chi: 200, dien_thoai: 50, zalo: 100, ban_do: 500 };   // ký tự của giá trị SẼ LƯU; email: trần của chuanEmail
-const TEN_O = { ten: 'Tên quán', dia_chi: 'Địa chỉ quán', dien_thoai: 'Số điện thoại', zalo: 'Zalo', ban_do: 'Link chỉ đường' };   // lời lỗi nói đúng ô (hộp lưu 6 ô một lần)
+// QUAN-TT-2: + 6 ô pháp lý của hộ kinh doanh (chân trang web theo Luật TMĐT) — chỉ thêm ở đây (và bản sao O_QUAN của quầy) là /api/kh/quan tự có.
+const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone', zalo: 'store_zalo', email: 'store_email', ban_do: 'store_ban_do',
+  ten_ho_kd: 'store_ten_ho_kd', so_dkhkd: 'store_so_dkhkd', ngay_cap_dkhkd: 'store_ngay_cap_dkhkd', noi_cap_dkhkd: 'store_noi_cap_dkhkd',
+  ma_so_thue: 'store_ma_so_thue', nguoi_dai_dien: 'store_nguoi_dai_dien' };
+// ký tự của giá trị SẼ LƯU; email: trần của chuanEmail; ma_so_thue: MAU_MST_QUAN
+const TRAN_QUAN = { ten: 100, dia_chi: 200, dien_thoai: 50, zalo: 100, ban_do: 500, ten_ho_kd: 150, so_dkhkd: 50, ngay_cap_dkhkd: 30, noi_cap_dkhkd: 150, nguoi_dai_dien: 100 };
+const TEN_O = { ten: 'Tên quán', dia_chi: 'Địa chỉ quán', dien_thoai: 'Số điện thoại', zalo: 'Zalo', ban_do: 'Link chỉ đường',   // lời lỗi nói đúng ô (hộp lưu mọi ô một lần)
+  ten_ho_kd: 'Tên hộ kinh doanh', so_dkhkd: 'Số GCN đăng ký hộ kinh doanh', ngay_cap_dkhkd: 'Ngày cấp', noi_cap_dkhkd: 'Nơi cấp', nguoi_dai_dien: 'Người đại diện' };
+// MST của quán: 10 số · 12 số (hộ kinh doanh / cá nhân dùng số định danh cá nhân) · chi nhánh 0123456789-001. KHÔNG dùng mẫu MST của hồ sơ khách (hoSoKhach.js — không nhận 12 số).
+const MAU_MST_QUAN = /^(\d{10}|\d{12}|\d{10}-\d{3})$/;
 const TIEN_TO_AN_WEB = 'store_web_an_';   // store_web_an_<trường> = '1' → GET /api/kh/quan trả null (chưa có khoá = hiện)
 // Chữ riêng của bill (Cài đặt in bill) mà nút "Dùng theo Thông tin quán" xoá được — PUT /settings với giá trị null = xoá khoá.
 const KHOA_CHU_RIENG = ['invoice_chu_ten_quan', 'invoice_chu_dia_chi'];
@@ -35,6 +42,8 @@ function kiemCaiDat(settings) {
     let v = settings[khoa].trim();
     if (truong === 'email') {
       if (v && chuanEmail(v)?.loi) return loi('EMAIL_SAI', `Email quán không hợp lệ (tối đa ${TOI_DA.EMAIL} ký tự)`);
+    } else if (truong === 'ma_so_thue') {
+      if (v && !MAU_MST_QUAN.test(v)) return loi('MST_SAI', 'Mã số thuế gồm 10 số, 12 số (số định danh cá nhân) hoặc dạng chi nhánh 0123456789-001');
     } else {
       if (truong === 'ban_do' && v) {   // dạng chuẩn (u.href mã hoá chữ có dấu → dài hơn chữ gõ): trần kiểm trên đúng thứ sẽ lưu
         v = chuanBanDo(v);
