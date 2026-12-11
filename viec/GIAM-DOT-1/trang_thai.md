@@ -446,3 +446,144 @@ SOÁT LẦN CUỐI: chat soát thay
   nên chưa đổi.
 - (soát 1) Bill dự phòng `InvoicePrint.jsx` / `InvoicePreview.jsx` và nối dây màn Bán hàng chỉ khoá bằng phép dò mã nguồn (E11: mẫu tự tính phải biến mất +
   đủ chỗ gọi hàm thuần) — bài node không dựng được cây React của hai màn này.
+
+## Soát bảo mật (`/soat-bao-mat`, lần 1 — subagent độc lập, chỉ đọc; chép nguyên văn)
+
+Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được lỗ hổng nào → không cần bước 3 lọc báo nhầm).
+
+```
+# Soát bảo mật viec/GIAM-DOT-1 (5fcf2ed^..2869d39d): không tìm thấy lỗ hổng
+
+Không có lỗ hổng nào đạt ngưỡng tin cậy để báo (≥ 0.8). Mình chỉ đọc, không sửa file, không commit.
+
+## Những gì đã xem
+
+**1. Cửa mới `/api/pos/flash/dot`** (`server/routes/dotGiam.js`, gắn ở `server/routes/flash.js:26`, `server/index.js:121`)
+- Cả GET, POST và PUT `/:id` đều đi qua `authenticate`, rồi `checkPermission('manage_settings')` (`server/middleware/auth.js:101`), rồi `chiQuanLy`. `chiQuanLy` lấy vai trò từ `req.user.role` trong JWT, chỉ cho chủ quán và quản lý.
+- Không có cửa xoá. `:id` được kiểm bằng regex `^[1-9]\d{0,9}$`. Lỗi trả theo khuôn `{error, code}`. Lỗi 500 đi qua `loiMayChu`, không lộ chi tiết nội bộ.
+- `kiemDot` (`server/utils/dotGiam.js`) chuẩn hoá toàn bộ thân yêu cầu:
+  - tên: chuỗi, 1–60 ký tự;
+  - ngày: phải là ngày có thật trên lịch;
+  - kênh: chỉ nhận giá trị trong danh sách trắng;
+  - `bat` và `cong_hang`: chỉ nhận `true` / `false` / không gửi;
+  - `product_id` và `pt`: số nguyên, `pt` từ 1 đến 90;
+  - tối đa 300 món, không trùng món, món phải có thật trong cơ sở dữ liệu.
+- Mọi câu SQL đều dùng tham số `?`, kể cả danh sách `IN (...)` dựng từ số nguyên đã kiểm. Không có SQL injection.
+- `luuDot` ghi trong một giao dịch và kiểm `changes` khi sửa.
+
+**2. Đường tiền tạo đơn** (`server/routes/orders.js` khoảng dòng 772–960 và 1174–1230; `server/utils/uuDai.js`; `server/utils/giaHang.js`)
+- % đợt lấy từ cơ sở dữ liệu qua `docDotChay`. Kênh và ngày lấy từ `phien`, mà `phien` chỉ do code máy chủ dựng:
+  - `POST /orders` truyền `phien = null` (`orders.js:1542`), nên luôn là kênh quầy;
+  - `donApp.chiTinh` và `taoPhien` truyền kênh từ code (`donApp.js:254`, `giuCho.js:86`);
+  - `chotPhien` suy kênh từ việc có dòng `pos_don_app` trỏ tới phiên hay không (`giuCho.js:183`).
+  - Thân yêu cầu không điều khiển được kênh hay ngày.
+- `orderItems` dựng hoàn toàn ở máy chủ (`orders.js:526–660`), không trải `...item` từ thân yêu cầu. Vì vậy `dot_unit_price`, `dot_id`, `ten_dot`, `giam_dot` chỉ đến từ `tinhUuDai` / `docDotChay`. Máy khách không cài được giá đợt.
+- Dòng thẻ, gói, nạp, gift card (mã sản phẩm âm, `khongGiam`) và dòng giá 0 không bao giờ nhận đợt (`uuDai.js` hàm `banGia`).
+- `% pt` bị kẹp 1–90 ngay lúc lưu. Tổng tiền: `giam_dot` được trừ cả ở trần chiết khấu lẫn ở `total`, và `total` có `Math.max(0, …)`. Không thấy đường nào làm tổng âm hay giảm hai lần qua kênh do người ngoài điều khiển.
+
+**3. Cửa App KH `/api/kh/menu`** (`server/routes/kh/index.js`, hàm `dotKhach` / `uuDaiKhach` / `monKhach` / `menuKhach`)
+- Thông tin đợt trả cho App đi qua danh sách trắng: chỉ `ten`, `pt`, `cong_hang`, `den`, cùng các giá tính sẵn.
+- Không trả `dot_id`, người sửa, giá vốn hay tồn kho. Không có dữ liệu riêng của khách mới nào bị lộ.
+
+**4. Hoàn tiền / đối soát / hoá đơn** (`server/utils/tienDaTra.js:27`, `server/utils/doiSoat.js`, `server/routes/hoaDon.js`, `server/utils/manKhach.js`)
+- Chỉ thêm phép trừ `giam_dot` vào cách tính sẵn có.
+- Câu SQL đối soát là câu tĩnh có tham số. Hoàn tiền vẫn bị chặn trên bởi `total − shipping_fee`.
+- Mình không thấy lỗi phân quyền hay rò dữ liệu. Phần đúng / sai của con số là việc soát nghiệp vụ, không thuộc soát bảo mật.
+
+**5. Sao lưu** (`server/routes/backup.js`): chỉ thêm hai bảng vào danh sách sao lưu, theo khuôn sẵn có.
+
+**6. Phía quầy (client)**
+- Các file đã xem: `DotGiam.jsx`, `DoiSoat.jsx`, `doiSoatDot.js`, `InvoicePreview.jsx`, `InvoicePrint.jsx`, `hoaDon.js`, `chuKhach.js`, `api.js`.
+- Tên đợt (do quản lý nhập) chỉ được vẽ bằng JSX, nên React tự thoát ký tự. `dangerouslySetInnerHTML` chỉ dùng cho mã QR dạng SVG sẵn có.
+- Lối in (`InvoicePrint.jsx:370`, `VeTrang.jsx:84`, `InPhieu.jsx:104`) lấy `innerHTML` của nút đã được React vẽ, nên chữ đã được thoát. Không có XSS lưu trữ qua tên đợt.
+- `dotGiamApi` gọi qua `api.js`, không có `fetch` trần.
+
+## Ghi chú, không phải lỗ hổng
+- `PUT /flash/dot/:id` cho quản lý sửa mọi đợt. Đây là đúng thiết kế: quán chỉ có một chủ, và quyền đã kiểm ở máy chủ.
+- `GET /api/pos/products` (`authenticateServiceOrUser`) giờ trả thêm `dot` kèm `id`. Chỉ nhân viên và SX đã xác thực đọc được, và đây không phải dữ liệu nhạy cảm.
+```
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Đếm nghiệm thu (phieu.md `## Nghiệm thu`, đủ 8 mục, không lấy mẫu)
+
+- A · Bảng điều khiển — có: `thu_GIAMDOT1.js` mục [A] (A1–A7, A1b, A2b–A2h, A3b/c, A4b/c, A6b): lưu, % 1–90 (0 / 91 / số lẻ → 400), quyền 403
+  cùng cổng Giờ vàng, trạng thái Đang / Sắp / Đã hết, cảnh báo trùng, hai người cùng lưu, Tắt đợt có món ngừng bán; bước `server/nang_cap/083_dot_giam.js`;
+  màn `client/src/pages/CaiDat/DotGiam.jsx`. Đột biến BV-QUYEN, BV-VAI-TRO, VS-TAT-VAN-KIEM-BAN, VS-BAT-BO-KIEM-BAN bắt.
+- B · Một hàm quyết giá — có: mục [B] (B1–B20, B5b, B6b/c, B7b/c, B9c/d, B11b, B17b/c, K1) — 3 nhánh luật B × thường / có hạng, số tính tay, Giờ vàng hai
+  chiều, mã % / voucher sau đợt, biên 00:00 / 23:59:59, sai kênh, hai đợt trùng, client gửi giá thấp bị bỏ qua, mọi đường tạo đơn (quầy, tính thử,
+  phiên chuyển khoản, đơn App); luật ở `server/utils/uuDai.js` + `chonGioVang` `server/utils/giaHang.js`. `thu_GIAOMA1.js` [S5] ngưỡng mã Ahamove sau đợt.
+- C · Ghi đơn & in — có: mục [C] (C1–C12, C8b, C12b): dòng đơn chụp tên / tiền đợt, bill dòng "Ưu đãi <tên đợt>" (chữ cài được), điểm theo tiền thật,
+  huỷ thật C6 (hoàn 24.300), đền thật C7 (chặn 25.201, nhận 25.200), bill dự phòng `tienDuPhong`.
+- D · Đối soát — có: mục [D] (D1, D1b, D2): tổng giảm theo đợt theo ngày / tuần / tháng, tách theo đợt; tổng thu không lệch (bán +72.900, trả ra +24.300,
+  ròng +48.600).
+- E · Quầy — có: mục [E] (E1/b/c, E2/b, E3, E4/b/c) + bản mẫu `ban_mau_pos/ban_mau_pos.html`; `bash ban_mau_pos/chay_thu.sh` 235 đạt · 0 hỏng
+  (người soát chạy), số phép không giảm.
+- F · App / web — có: mục [F] (F1–F3, F1b–e): `dot`, `gia_dot`, `gia_hang[]` theo luật B, `uu_dai` gồm Giờ vàng, đợt chỉ Quầy không hiện;
+  `HOP_DONG_API_KH.md` PHIEN_BAN 48 (TẠM) có ghi chú, khối máy đọc, nhật ký; `thu_HOPDONG_KH.js` 189 đạt · 0 hỏng.
+- G · Bài thử — có: `bang_chung_do.txt` — thu_GIAMDOT1 trên gốc 3 đạt · 88 hỏng, HEAD 91 · 0 (`SỐ CA thu_GIAMDOT1.js: 91`); thu_GIAOMA1 gốc 101 · 2,
+  HEAD 103 · 0 (`SỐ CA thu_GIAOMA1.js: 103`); `dot_bien.py` 86 đột biến · BẮT 86, đối chứng xanh; ca K5 K1 (đơn không có món đợt tính y số cũ).
+- H · Thử tay — có: ba thao tác ở `ke_hoach.md` §7, chép lại ở báo cáo dưới cho chủ quán.
+
+8/8 mục có bằng chứng.
+
+## Báo cáo 7 mục
+
+```
+VIỆC:        GIAM-DOT-1 — Giảm giá theo đợt
+ĐÃ SỬA:      server/nang_cap/083_dot_giam.js — bảng pos_dot_giam + pos_dot_giam_mon, cột đợt ở pos_orders / pos_order_items (số bước TẠM)
+             server/utils/dotGiam.js — kiemDot (kiểm thân yêu cầu, Tắt đợt không xét món ngừng bán), luuDot (một giao dịch), docDot / dsDot, docDotChay
+             server/routes/dotGiam.js + flash.js — cửa /api/pos/flash/dot (cùng quyền Giờ vàng)
+             server/utils/uuDai.js tinhUuDai — luật B (đợt → hạng / Giờ vàng, lấy giá có lợi nhất); giaHang.js chonGioVang (Q1)
+             server/routes/orders.js — đợt theo kênh + ngày phiên ở mọi đường tạo đơn; giam_dot trừ ở trần chiết khấu, tổng, ngưỡng mã
+             server/utils/donApp.js, giuCho.js — kênh App / phiên chuyển khoản do máy chủ quyết
+             server/utils/tienDaTra.js, doiSoat.js, manKhach.js, chuKhach.js; routes/hoaDon.js, products.js, backup.js, kh/index.js — bill, đối soát, menu App
+             client/src: CaiDat/DotGiam.jsx + dotGiamTinh.js, BanHang/tinh.js (dongGioMoi, toppingMoi, nhanDot, dongUuDaiDot), BanHangMoi.jsx,
+             KhungChonMon.jsx, InvoicePreview.jsx / InvoicePrint.jsx / utils/hoaDon.js (tienDuPhong), DoiSoat.jsx + doiSoatDot.js, api.js; build dist
+             ban_mau_pos/ban_mau_pos.html — chip −20% + giá sau đợt; HOP_DONG_API_KH.md v48 TẠM
+BÀI THỬ:     thu_GIAMDOT1.js trên gốc 05f69d2 → ĐỎ 3 đạt · 88 hỏng (mọi mục A–F); sau vá → XANH 91 · 0.
+             thu_GIAOMA1.js thêm [S5] → gốc ĐỎ 101 · 2 (hai ca S5); sau vá XANH 103 · 0.
+             dot_bien.py: 86 đột biến VS- / BV- · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng xanh.
+             npm test -- --day-du: PASS 220 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn), dist KHỚP src.
+             Bài cũ đổi danh sách trường (LUAT §6.7 / §6.8): ANHMON1, BH2, CHUKHACH1, GIAODIEN2, GONMENU1/2, KH1, KHAPI2, KHSP1, QUYENRA1, THONGTINMON1 — xanh.
+             /ra-soat 3 lần + vòng sửa 4 (chat soát thay); /soat-bao-mat: 0 lỗi → ĐẠT.
+ĐÃ RÀ K4:    grep "tinhUuDai(" server → 1 chỗ gọi trong orders.js:907 (mọi đường quầy / tính thử / phiên / App qua taoDonGoc) + giaHang.js:20 (giá hạng
+             menu); grep "flash_discount" tienDaTra.js:27 → trừ thêm giam_dot; hoaDon.js:95 tách giamDot; doiSoat.js thêm cột `dot`, manKhach.js mỗi
+             đợt một dòng; grep "data.(subtotal|discount) -" InvoicePreview.jsx → 0 (3 chỗ gom về tienDuPhong, ca C12b); đường huỷ / đền thử thật
+             (C6, C7); ngưỡng mã Ahamove orders.js (S5). Đã xử lý hết; báo cáo theo mã cũ (reports.js) ghi Phát hiện.
+CHƯA KIỂM:   Không thử giao diện thật trên điện thoại / máy in thật (H là việc chủ quán). Nối dây JSX BanHangMoi / KhungChonMon / InvoicePreview chỉ khoá
+             bằng phép dò mã nguồn (E4c, C12b), không dựng cây React. Không đo bước 083 chép _sao_luu hai bảng đơn trên Turso thật (thời gian khởi động).
+             thu_GIAMDOT1 / thu_GIAOMA1 [S5] chưa nằm trong kiem_tra_truoc_khi_giao.js (ngoài Phạm vi) → npm test chưa canh. Ca hai người cùng lưu chạy
+             tuần tự trong một tiến trình, không phải hai máy thật. Số bước 083 và PHIEN_BAN 48 là TẠM. App KH chưa đọc trường mới (chat gửi thư).
+GIT:         xem dòng GIT cuối mục này (in sau commit)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+
+### Gom sự cố
+- Soát 1 bắt: bảng chỗ vá thiếu file client (bill dự phòng, màn Bán hàng), ca huỷ / đền chỉ tên mà không gọi đường thật, phép lưu đợt chặn cả việc TẮT
+  đợt có món ngừng bán (K5).
+- Soát 2 bắt: chỗ vá ngưỡng mã Ahamove (orders.js) không có ca + đột biến — đã ghi nhầm vào CHƯA KIỂM trong khi `thu_GIAOMA1.js` có sẵn khung thử;
+  số "85 · 4" chép tay sai (thật 85 · 6).
+- Soát 3 bắt: số đột biến cũ 73 / 82 còn sót ở `bang_chung_do.txt`; đột biến kế hoạch đổi tên không có bảng đối chiếu.
+- Người gác chặn: [B-MANOI] heredoc python nhắc file bảo vệ; [SED-I]; [B-CD-VITRI] mkdir trước cd; [B-PHANTICH] `$'…'` và nối lệnh sau khi chạy script.
+  Đều đổi cách làm theo hướng dẫn (script ra nháp, Edit, tách lệnh).
+- Lệnh phải làm lại: chép hai file cùng tên `dotGiam.js` vào cùng thư mục nháp (ghi đè) → đổi tên bản lưu.
+
+### Xếp ngăn
+- KHOÁ 1 (ngoài Phạm vi — đề xuất): `kiem_tra_truoc_khi_giao.js` thêm `chayBaiThat('cong_cu/thu_GIAMDOT1.js')` và `chayBaiThat('cong_cu/thu_GIAOMA1.js')` như
+  các bài thu_* khác (grep hôm nay: cả hai chưa có trong file). Ca đỏ: chạy trên gốc 05f69d2 → GIAMDOT1 88 hỏng, GIAOMA1 2 hỏng (S5). Lý do: npm test hôm nay không canh luật B sau khi gộp.
+- KHOÁ 2 (ngoài Phạm vi — đề xuất, tu_chay/cong.js hoặc mẫu dot_bien.py chung): `dot_bien.py` tự ghi dòng "TỔNG n đột biến · BẮT m" + đối chứng vào
+  `bang_chung_do.txt`, cổng so số đó với số tên trong DOT_BIEN. Ca đỏ: sửa tay số trong bằng chứng lệch số tên → cổng ✗. Lý do: ba lần số chép tay sai / sót.
+- KHOÁ 3 (ngoài Phạm vi — đề xuất, cổng A17/A18): mỗi file `server/` / `client/src/` có trong `git diff --name-only` phải xuất hiện ít nhất một lần trong
+  bảng "chỗ vá → đột biến". Ca đỏ: bảng vòng đầu của việc này (thiếu InvoicePreview.jsx, BanHangMoi.jsx). Lý do: soát 1 bắt đúng lỗ này.
+- NGUYÊN TẮC 1 (K3): ca mang tên một đường (huỷ, đền) phải GỌI đường đó qua cửa thật, không tự tính lại số. Ví dụ: C6 / C7 vòng đầu chỉ tính số.
+- NGUYÊN TẮC 2 (K5): phép kiểm lúc LƯU cấu hình không được chặn thao tác TẮT / gỡ (thao tác làm hệ an toàn hơn). Ví dụ: Tắt đợt có món ngừng bán bị 400.
+- NGUYÊN TẮC 3 (K1): trước khi ghi một chỗ vá vào CHƯA KIỂM, grep `cong_cu/thu_*.js` tìm bài cũ đã có khung cho đường đó. Ví dụ: Ahamove → thu_GIAOMA1.
+- NGUYÊN TẮC 4 (K1 / K4): sau mỗi vòng sửa, số trong hồ sơ lấy từ lần chạy máy in ra, grep CẢ trang_thai.md lẫn bang_chung_do.txt tìm mọi dòng
+  "TỔNG|ĐỐI CHỨNG|đạt ·"; đột biến kế hoạch đổi tên / bỏ thì ghi bảng đối chiếu.
+- BỎ 1: chép hai file cùng tên vào một thư mục nháp — một lần, đã đổi tên bản lưu.
+- BỎ 2: các lần người gác chặn — đều là luật đã có, đã đổi cách làm; không có luật mới cần thêm.
+- Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đã có phép kiểm làm thay mà việc này phát hiện. Máy không sửa `KHUON_LOI.md`
+  (ngoài Phạm vi) — bốn NGUYÊN TẮC trên là đề xuất cho chat soát gom vào HOC-<n>.
