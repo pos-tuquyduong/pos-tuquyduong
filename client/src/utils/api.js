@@ -776,6 +776,13 @@ export const quangCaoApi = {
   luu: (body) => api.put('/quang-cao', body)
 };
 
+// GIAM-DOT-1 · Cài đặt "Đợt giảm giá" (quyền manage_settings + chủ quán / quản lý — như Giờ vàng). Không có cửa xoá: chỉ tắt.
+export const dotGiamApi = {
+  ds: () => api.get('/flash/dot'),
+  tao: (body) => api.post('/flash/dot', body),
+  sua: (id, body) => api.put(`/flash/dot/${id}`, body)
+};
+
 // THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).
 // Công tắc + câu chữ lưu qua PUT /settings (tb_bat, tb_tieu_de, tb_noi_dung).
 

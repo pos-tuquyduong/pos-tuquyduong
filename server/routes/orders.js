@@ -29,7 +29,8 @@ const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDong
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
-const { tiLeHangMon } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu
+const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
+const { docDotChay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
 const { readFlashState } = require("../utils/flashState");
 const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
@@ -657,42 +658,6 @@ async function taoDonGoc(req, res, phien = null) {
       });
     }
 
-    // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
-    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
-    // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
-    let flashDiscountAmount = 0;
-    let flashApplied = false;
-    try {
-      const flashState = await readFlashState(query, getNow);
-      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
-        const keySet = new Set(flashState.product_keys);
-        let flashBase = 0;
-        const matchedItems = [];
-        for (const it of orderItems) {
-          if (it.sx_product_type != null && it.sx_product_id != null) {
-            const uid = `${it.sx_product_type}_${it.sx_product_id}`;
-            if (keySet.has(uid)) {
-              flashBase += it.unit_price * it.quantity;
-              matchedItems.push(it);
-            }
-          }
-        }
-        if (flashBase > 0) {
-          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
-          flashApplied = true;
-          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
-          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
-          for (const it of matchedItems) {
-            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
-          }
-        }
-      }
-    } catch (flashErr) {
-      console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
-      flashApplied = false;
-      flashDiscountAmount = 0;
-    }
-
     // === Phase B: Tính chiết khấu ===
     let finalDiscountType = discount_type;
     let finalDiscountValue = discount_value;
@@ -808,25 +773,63 @@ async function taoDonGoc(req, res, phien = null) {
     let tierApplied = false;
     let appliedTierName = null; // hóa đơn: hiện đúng tên hạng thật của khách (KH tự đổi tên ở Cài đặt)
     const tiLeHang = new Map(); // UUDAI-1: món → % hạng; tiền giảm + giá hạng từng món do tinhUuDai tính (bên dưới)
-    if (!flashApplied && phone) {
+    // GIAM-DOT-1: hạng ĐỌC trước Giờ vàng (Q1: dòng có đợt chỉ lấy Giờ vàng khi thấp hơn giá luật B — cần % hạng của khách).
+    let tier = null, tenHangKhach = null;
+    if (phone) {
       try {
         const membership = await getMembershipStatus(query, queryOne, getNow, phone);
         if (isTierUsable(membership.status)) {
-          const tier = await queryOne(
+          tier = await queryOne(
             "SELECT discount_percent, special_discount_percent FROM pos_membership_tiers WHERE id = ?",
             [membership.tier_id],
           );
-          if (tier) {
-            appliedTierName = membership.tier_name;
-            for (const it of orderItems) {
-              if (it.is_package_item || it.is_membership_item || it.is_nap_item) continue; // không giảm giá thẻ / gói / gói nạp
-              tiLeHang.set(it, tiLeHangMon(tier, it.is_special_group)); // KH-API-2: cùng hàm với /api/kh/menu (kẹp 0–90 ở giaHang.js)
-            }
-          }
+          tenHangKhach = membership.tier_name;
         }
       } catch (tierErr) {
         console.error("⚠️ TIER-2: lỗi tính giảm hạng (bỏ qua, đơn vẫn chạy):", tierErr.message);
-        tiLeHang.clear();
+        tier = null;
+      }
+    }
+    const tiLeKhach = (it) => (tier && !khongGiam(it) ? tiLeHangMon(tier, it.is_special_group) : 0); // KH-API-2: cùng hàm với /api/kh/menu (kẹp 0–90)
+    // GIAM-DOT-1: đợt đang chạy theo kênh của đơn (App chỉ khi phiên App) + ngày VN (phiên: ngày TẠO phiên — Q3). Đọc hỏng → ném (đơn 500, không bán sai giá).
+    const dotMon = await docDotChay({ query }, String(phien?.taoLuc || getNow()).slice(0, 10), phien?.kenh === "app" ? "app" : "quay");
+    const dotCua = (it) => dotMon.get(Number(it.product_id)) || null;   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
+
+    // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
+    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
+    // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
+    let flashDiscountAmount = 0;
+    let flashApplied = false;
+    try {
+      const flashState = await readFlashState(query, getNow);
+      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
+        const keySet = new Set(flashState.product_keys);
+        const trong = (it) => it.sx_product_type != null && it.sx_product_id != null && keySet.has(`${it.sx_product_type}_${it.sx_product_id}`);
+        // GIAM-DOT-1 (Q1): dòng trong danh sách mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
+        const lay = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), trong: trong(it) })), flashState.percent);
+        const matchedItems = orderItems.filter((it, i) => lay[i]);
+        const flashBase = matchedItems.reduce((t, it) => t + it.unit_price * it.quantity, 0);
+        if (flashBase > 0) {
+          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
+          flashApplied = true;
+          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
+          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
+          for (const it of matchedItems) {
+            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
+          }
+        }
+      }
+    } catch (flashErr) {
+      console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
+      flashApplied = false;
+      flashDiscountAmount = 0;
+    }
+
+    if (!flashApplied && tier) {
+      appliedTierName = tenHangKhach;
+      for (const it of orderItems) {
+        if (khongGiam(it)) continue; // không giảm giá thẻ / gói / gói nạp
+        tiLeHang.set(it, tiLeKhach(it));
       }
     }
 
@@ -897,7 +900,7 @@ async function taoDonGoc(req, res, phien = null) {
     }
     const doiSoUuDai = {
       dong: orderItems.map((it) => ({ unit_price: it.unit_price, quantity: it.quantity, ti_le_hang: tiLeHang.get(it) || 0, khong_giam: khongGiam(it),
-        flash: it.flash_unit_price ?? null })),
+        flash: it.flash_unit_price ?? null, dot_pt: it.flash_unit_price == null ? dotCua(it)?.pt : null, cong_hang: !!dotCua(it)?.cong_hang })),
       ma: discountCodeId ? { loai: finalDiscountType, gia_tri: Number(finalDiscountValue) || 0, tran: maTran,
         mot_mon: itemScopeTargetItem ? orderItems.indexOf(itemScopeTargetItem) : null } : null,
       dungChung, truTruoc: flashDiscountAmount, tenHang: appliedTierName || "", tenMa: finalDiscountCode || "",
@@ -929,7 +932,13 @@ async function taoDonGoc(req, res, phien = null) {
     tierDiscountAmount = uuDai.giam_hang;
     tierApplied = tierDiscountAmount > 0;
     // Hóa đơn: giá hạng từng món CHỈ để hiển thị — không đổi unit_price gốc dùng tính subtotal/total.
-    orderItems.forEach((it, i) => { if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i]; });
+    // GIAM-DOT-1: gia_hang = giá CUỐI của dòng (đợt rồi hạng) → tier_unit_price là giá khách trả một đơn vị (điểm, hoàn, bill đọc cột này);
+    // dot_unit_price = giá sau đợt, trước hạng; ten_dot = tên đợt LÚC bán.
+    orderItems.forEach((it, i) => {
+      if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i];
+      if (uuDai.gia_dot[i] != null) Object.assign(it, { dot_unit_price: uuDai.gia_dot[i], dot_id: dotCua(it).id, ten_dot: dotCua(it).ten });
+    });
+    const giamDot = uuDai.giam_dot;
     if (uuDai.cach === "hang" && discountCodeId) {
       // Máy chọn giá hạng: mã KHÔNG tiêu, đơn không ghi mã → huỷ / hoàn không trả lượt (traLuotMa theo discount_code).
       discountCodeId = null;
@@ -941,10 +950,10 @@ async function taoDonGoc(req, res, phien = null) {
     // KHACH-CK-1: không mã thì không có mức giảm nào (LO 2) — chỉ còn giảm của mã.
     if (discountCodeId) finalDiscountAmount = uuDai.giam_ma;
 
-    // Đảm bảo chiết khấu (voucher/tay) không vượt phần CÒN LẠI sau giảm flash + giảm hạng
+    // Đảm bảo chiết khấu (voucher/tay) không vượt phần CÒN LẠI sau giảm flash + đợt + hạng
     finalDiscountAmount = Math.min(
       finalDiscountAmount,
-      Math.max(0, subtotal - flashDiscountAmount - tierDiscountAmount),
+      Math.max(0, subtotal - flashDiscountAmount - giamDot - tierDiscountAmount),
     );
     // Hóa đơn: đánh dấu đúng dòng món được giảm (giá đã giảm hạng nếu dùng chung) — CHỈ hiển thị.
     if (itemScopeTargetItem) {
@@ -953,7 +962,7 @@ async function taoDonGoc(req, res, phien = null) {
 
     // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món; KHÔNG tính gói / thẻ / nạp / phí giao — chủ quán chốt 05.12). Chế độ "cho khách": trừ
     // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai thay kết quả lần đầu — chỉ phần voucher ship đổi); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
-    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher),
+    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher),
       { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
@@ -968,11 +977,11 @@ async function taoDonGoc(req, res, phien = null) {
     // POS-CONGDON-v1: phi van chuyen KHONG duoc am (finalShippingFee ep ve so >= 0 o tren, truoc khi kiem voucher).
     const total = Math.max(
       0,
-      subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,
+      subtotal - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,
     );
     // Cột 'discount'/'discount_amount' = TỔNG giảm (flash + hạng + mã + voucher món) để hoá đơn & báo cáo
     // hiển thị đúng (subtotal − discount + ship = total). 'flash_discount'/'tier_discount' giữ riêng để phân tích; voucher ship ở giam_ship.
-    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + tierDiscountAmount + giamVoucher;
+    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + giamDot + tierDiscountAmount + giamVoucher;   // GIAM-DOT-1: + đợt (cột giam_dot giữ riêng)
     // Đơn cũ gửi voucher ở ô mã: ghi mã + loại / trị giá của voucher vào discount_code như trước VOUCHER-2 (traLuotMa trả lượt theo cột này).
     const vOMa = voucherOMa ? dsVoucher.find((v) => v.code.toUpperCase() === voucherOMa) : null;
     const maGhiDon = finalDiscountCode ? { code: finalDiscountCode, loai: finalDiscountType, gia_tri: finalDiscountValue }
@@ -1059,10 +1068,12 @@ async function taoDonGoc(req, res, phien = null) {
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
+        giam_dot: giamDot, dot: tongTheoDot(orderItems),   // GIAM-DOT-1: tổng + từng đợt (tên lúc bán)
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
         vouchers: dongVoucher, voucher_loi: kv.loi, vouchers_xet: vouchersXet,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
           tier_unit_price: it.tier_unit_price ?? null, flash_unit_price: it.flash_unit_price ?? null,
+          dot_unit_price: it.dot_unit_price ?? null, ten_dot: it.ten_dot ?? null,
           cha: it.cha ?? null, so_phan: it.so_phan ?? null })) } };   // TOPPING-1: dòng topping → chỉ số dòng cha (quầy / App ghép dòng)
     }
 
@@ -1176,9 +1187,9 @@ async function taoDonGoc(req, res, phien = null) {
           parent_phone, parent_balance_amount,
           cash_received, change_amount,
           payment_status, due_date,
-          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount,
+          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount, giam_dot,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1191,7 +1202,7 @@ async function taoDonGoc(req, res, phien = null) {
           normalizedParentPhone || null, actualParentBalanceAmount,
           cash_received || 0, change_amount || 0,
           finalPaymentStatus, due_date || null,
-          customer_package_id || null, tienHangDiemDon, giamShip, quaDon,
+          customer_package_id || null, tienHangDiemDon, giamShip, quaDon, giamDot,
           notes || null, req.user.username, now,
         ],
       );
@@ -1220,12 +1231,12 @@ async function taoDonGoc(req, res, phien = null) {
         const ghi = await tx.run(
           `INSERT INTO pos_order_items (
             order_id, product_id, product_code, product_name,
-            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id, dot_unit_price, dot_id, ten_dot
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [orderId, item.product_id, item.product_code, item.product_name,
            item.quantity, item.unit_price, item.total_price, item.unit || 'túi', item.note || null,
            item.flash_unit_price || null, item.tier_unit_price || null, item.tich_diem ?? null,   // DIEM-MON-1: dòng nạp không cờ (đơn nạp 0 điểm, không gộp món)
-           item.cha != null ? idDong[item.cha] : null],
+           item.cha != null ? idDong[item.cha] : null, item.dot_unit_price ?? null, item.dot_id ?? null, item.ten_dot ?? null],
         );
         idDong.push(Number(ghi.lastInsertRowid));
       }
@@ -1482,6 +1493,8 @@ async function taoDonGoc(req, res, phien = null) {
         discount_value: finalDiscountValue,
         flash_discount: flashApplied ? flashDiscountAmount : 0,
         tier_discount: tierApplied ? tierDiscountAmount : 0,
+        giam_dot: giamDot,
+        dot: tongTheoDot(orderItems),
         customer_tier: appliedTierName,
         discount: totalDiscountAmount,
         discount_amount: finalDiscountAmount + giamOMa,

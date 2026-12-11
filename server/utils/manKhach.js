@@ -174,6 +174,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const laVcOMa = ct.discount_code && await queryOne('SELECT 1 AS co FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?) LIMIT 1', [ct.discount_code]);
     const tenMa = !ct.discount_code ? await ten('mk_uu_dai') : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }, chu) : await ten('mk_ma', { ma: ct.discount_code });
     const tenHang = ct.customer_tier ? await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung');
+    for (const d of ct.dot || []) hien.giam.push({ ten: await ten('mk_dot', { ten: d.ten }), tien: Math.round(d.so_tien) });   // GIAM-DOT-1: mỗi đợt một dòng
     for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
       [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }

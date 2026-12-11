@@ -193,7 +193,7 @@ async function main() {
   // QUYEN-RA-1 (chủ quán duyệt 06.12): "Mã giảm giá" gác manage_promotions, "In bill & tem" gác manage_settings — đúng cổng máy chủ; bộ quyền của bài không có hai quyền đó
   thu('F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền', () => bang(lien(tatCa), [
     'Nhân viên:/settings?the=users']) && bang(lien(quyen('manage_users', 'manage_promotions', 'manage_settings')).filter((x) => /discount-codes|invoice-settings/.test(x)),
-    ['Khuyến mãi:/discount-codes+/settings?the=flash+/settings?the=chuongTrinh+/settings?the=quangCao',
+    ['Khuyến mãi:/discount-codes+/settings?the=flash+/settings?the=dotGiam+/settings?the=chuongTrinh+/settings?the=quangCao',   // GIAM-DOT-1: + Đợt giảm giá
       'Cài đặt quán:/settings?the=gioHoatDong+/settings?the=amThanh+/settings?the=giaoHang+/invoice-settings+/settings?the=manKhach']));
   thu('F7 lưới Quản lý (không quyền): GON-MENU-1 — Món & Khách hàng đã có ở menu chính / Kho nên lưới không còn nút nào không đòi quyền → trống', () => bang(lien(quyen()), []));
   thu('F8 lối sang Hoàn tiền (approve_refund) theo quyền cũ; Số dư đã gộp vào Khách hàng nên không còn lối riêng', () => {

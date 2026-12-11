@@ -86,6 +86,8 @@ const BACKUP_TABLES = [
   { name: 'pos_viec_cai_dat', label: 'Cài đặt việc', key: 'loai' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
+  { name: 'pos_dot_giam', label: 'Đợt giảm giá', key: 'id' },   // GIAM-DOT-1 (bước 083)
+  { name: 'pos_dot_giam_mon', label: 'Món của đợt giảm giá', key: 'id' },   // GIAM-DOT-1
   { name: 'pos_nhu_cau', label: 'Nhu cầu món', key: 'id' },   // NHU-CAU-1 (bảng mã — đứng trước bảng ảnh)
   { name: 'pos_anh_nhu_cau', label: 'Ảnh nhu cầu', key: 'ma' },   // NHU-CAU-1: ảnh ≤ 23 KB — base64 vừa ô Excel (khuôn kho_anh_nguyen_lieu)
   { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1

@@ -26,7 +26,7 @@ const { quaCuaKhach } = require('../../utils/quaChaoMung');   // VI-QUA-1: quà 
 const gioiThieu = require('../../utils/gioiThieu');   // GIOI-THIEU-1: mã giới thiệu + số liệu của chính khách
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
-const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
+const { tiLeHangMon, giaCacHang, giaHangMon, chonGioVang } = require('../../utils/giaHang');
 const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
@@ -63,11 +63,24 @@ const themHoaDon = async (khach, phone) => ((await hoSoKhach.hoaDonBat()) ? { ..
 const tra = (res, kq) => res.status(kq.status).json(kq.body);
 // Danh sách TRẮNG trường món (E5) — không giá vốn, không số tồn thật. ton_cu + ton_luc: mất SX thì App hiện "theo số lúc …" (CLAUDE.md §5.8).
 // NHU-CAU-1: nc = nhuCau.choApp — nhu_cau[] chỉ còn mã đang hiện; moi = tạo trong N ngày (Cài đặt so_ngay_mon_moi).
-const monKhach = (p, dsHang, nc) => ({
+// GIAM-DOT-1 (v48): dot = đợt đang chạy ở kênh App { ten, pt, cong_hang, den } | null; gia_dot = giá sau đợt (trước hạng); gia_hang theo luật B (gồm đợt).
+const dotKhach = (p) => (p.dot && p.price > 0 ? { dot: { ten: p.dot.ten, pt: p.dot.pt, cong_hang: p.dot.cong_hang, den: p.dot.den }, gia_dot: giaHangMon(p.price, 0, p.dot) }
+  : { dot: null, gia_dot: null });
+// uu_dai = giá App nên hiện (đợt + Giờ vàng ĐANG chạy, cùng luật chọn với đơn: chonGioVang) cho khách thường và từng hạng; null khi không đợt, không Giờ vàng.
+function uuDaiKhach(p, dsHang, gv) {
+  const trong = !!gv && gv.mon.has(p.unique_id);
+  if (!(p.price > 0) || (!p.dot && !trong)) return null;
+  const gia = (tiLe) => (trong && chonGioVang([{ gia: p.price, tiLe, dot: p.dot, trong }], gv.pt)[0] ? Math.round(p.price * (1 - gv.pt / 100)) : giaHangMon(p.price, tiLe, p.dot));
+  const pt = (g) => Math.round((p.price - g) * 100 / p.price);
+  const g0 = gia(0);
+  return { gia: g0, pt: pt(g0), hang: dsHang.map((h) => { const g = gia(tiLeHangMon(h, p.is_special_group)); return { hang_id: h.id, gia: g, pt: pt(g) }; }) };
+}
+const monKhach = (p, dsHang, nc, gv = null) => ({
   ma: p.unique_id, ten: p.name, nhom: p.category, nhom_ten: p.nhom_ten, nhom_thu_tu: p.nhom_thu_tu, gia: p.price,
   con_hang: p.khong_quan_kho ? true : typeof p.stock_quantity === 'number' ? p.stock_quantity > 0 : null,
   ton_cu: !!p.ton_cu, ton_luc: p.ton_luc || null,
-  gia_hang: giaCacHang(p.price, p.is_special_group, dsHang),
+  gia_hang: giaCacHang(p.price, p.is_special_group, dsHang, p.dot),
+  ...dotKhach(p), uu_dai: uuDaiKhach(p, dsHang, gv),
   // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách nhập ở Kho › Thiết lập › Món & công thức; chưa nhập → [] / null. ANH-MON-1: `anh` = đường dẫn ảnh món (do layMenuQuay) hoặc null.
   nhu_cau: nc.loc(p.nhu_cau), the_chat: p.the_chat, mo_ta: p.mo_ta, cong_dung: p.cong_dung, thanh_phan: p.thanh_phan, anh: p.anh ?? null,
   gioi_thieu: p.gioi_thieu, youtube: p.youtube,   // THONG-TIN-MON-1 (v42): giới thiệu dài + link YouTube — docThongTin đã trả null khi chưa nhập
@@ -82,13 +95,13 @@ const hienTrenApp = (p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
  * TOPPING-1 — menu App: món thường thêm topping[] (đúng danh sách cài cho món, topping đang bán) + ghi_chu_nhanh[]; topping KHÔNG hiện như món,
  * trừ topping có giá bán riêng: hiện như một món nhóm 'topping', giá = giá bán riêng (đơn App đặt riêng đi đúng đường bán riêng của quầy).
  */
-function menuKhach(mon, dsHang, nc) {
+function menuKhach(mon, dsHang, nc, gv = null) {
   const theoId = new Map(mon.map((p) => [Number(p.id), p]));
-  const tp = (t) => ({ ma: t.unique_id, ten: t.name, gia: t.price, gia_hang: giaCacHang(t.price, t.is_special_group, dsHang),
+  const tp = (t) => ({ ma: t.unique_id, ten: t.name, gia: t.price, gia_hang: giaCacHang(t.price, t.is_special_group, dsHang, t.dot), ...dotKhach(t),   // GIAM-DOT-1 (Q2)
     con_hang: t.khong_quan_kho ? true : typeof t.stock_quantity === 'number' ? t.stock_quantity > 0 : null });
   return mon.filter(hienTrenApp).map((p) => (p.la_topping
-    ? { ...monKhach({ ...p, price: p.gia_ban_rieng }, dsHang, nc), nhom: 'topping', topping: [] }
-    : { ...monKhach(p, dsHang, nc), topping: p.topping.map((id) => theoId.get(id)).filter((t) => t && t.sellable).map(tp) }));
+    ? { ...monKhach({ ...p, price: p.gia_ban_rieng }, dsHang, nc, gv), nhom: 'topping', topping: [] }
+    : { ...monKhach(p, dsHang, nc, gv), topping: p.topping.map((id) => theoId.get(id)).filter((t) => t && t.sellable).map(tp) }));
 }
 // Hạng đang bật — cùng thứ tự GET /api/pos/tiers (thứ bậc).
 const hangDangBat = () => query('SELECT * FROM pos_membership_tiers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC');
@@ -191,11 +204,12 @@ router.get('/gio-hoat-dong', async (req, res) => {
 router.get('/menu', tuyChonKhach, async (req, res) => {
   try {
     if (!req.khach && !giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const [mon, dsHang, the, toiDaPhan, nc, nhom, oCoDinh] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
-      nhuCau.choApp({ query, queryOne }), dsNhomAnh(), anhThe.anhOCoDinh({ query })]);   // ANH-APP-1: nhóm + ảnh đọc CÙNG lượt (không nối tiếp)
+    const [mon, dsHang, the, toiDaPhan, nc, nhom, oCoDinh, gvKh] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
+      nhuCau.choApp({ query, queryOne }), dsNhomAnh(), anhThe.anhOCoDinh({ query }), docGioVang()]);   // ANH-APP-1: nhóm + ảnh đọc CÙNG lượt (không nối tiếp)
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
-    const data = menuKhach(mon, dsHang, nc);
+    const gv = gvKh.bat && gvKh.f.is_flash_now ? { pt: gvKh.f.percent, mon: new Set(gvKh.f.product_keys) } : null;   // GIAM-DOT-1: uu_dai gồm Giờ vàng đang chạy
+    const data = menuKhach(mon, dsHang, nc, gv);
     const coMon = new Set(data.map((d) => d.nhom));   // ANH-APP-1: chỉ nhóm có ít nhất một món trong data[] — thêm / ẩn / hết món ở POS là App tự theo
     res.json({ success: true, data, topping_toi_da_phan: toiDaPhan, nhu_cau_ds: nc.ds,   // NHU-CAU-1
       nhom_ds: nhom.filter((g) => coMon.has(g.ma)), o_co_dinh: oCoDinh });   // ANH-APP-1
