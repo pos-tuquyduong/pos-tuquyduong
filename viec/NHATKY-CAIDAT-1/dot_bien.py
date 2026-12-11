@@ -104,6 +104,12 @@ DOT_BIEN = [
   ('BV-khoi-phuc-sao-luu', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));\n", '', 1)], r'✗ T16c '),
   ('VS-khoi-phuc-sao-luu-rong', [(BK, "        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC,", '        if (true) await nk.boc(tx, req, NK_KHOI_PHUC,', 1)], r'✗ T16d '),
   ('VS-076-chi-muc-sai', [('server/nang_cap/082_nhat_ky_cai_dat.js', 'ON pos_nhat_ky_cai_dat (luc)', 'ON pos_nhat_ky_cai_dat (khong_co_cot)', 1)], r'✗ T16b '),
+  # ── ghép main 11.12 (cửa Cài đặt mới) ──
+  ('BV-nk-chu-khach', [('server/routes/chu-khach.js', "    await nk.ghi(req, nkChu(Object.keys(chu), danh), async (tx) => {",
+                        "    await require('./wallets').trongGiaoDich(async (tx) => {", 1)], r'✗ T(1b .*chu-khach|17a) '),
+  ('VS-chu-khach-mac-dinh', [('server/routes/chu-khach.js', 'cot: { chu: ds[khoa]?.cot[khoa] ?? m?.mac_dinh ?? null }', 'cot: { chu: ds[khoa]?.cot[khoa] ?? null }', 1)], r'✗ T17[ab] '),
+  ('VS-cua-cai-dat-file-la', [('server/routes/registrations.js', "router.post('/revert-last', authenticate, sxDaNgat);",
+                               "router.post('/revert-last', authenticate, sxDaNgat);\nconst _thu = (tx) => tx.run(\"UPDATE pos_settings SET value = '1' WHERE key = 'x'\");", 1)], r'✗ T1o .*registrations'),
   ('VS-hai-nguoi-cung-qua', [(NK, "  if (dangCo !== d.moi) throw loiNk(409, 'DA_DOI_SAU',", "  if (false) throw loiNk(409, 'DA_DOI_SAU',", 1)], r'✗ T(9d|10a) '),
 ]
 
