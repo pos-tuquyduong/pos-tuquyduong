@@ -385,8 +385,10 @@ async function main() {
     const css = doc(path.join(CLIENT, 'pages', 'BanHang', 'banHang.css'));
     k('E3 CSS hàng chip xuống dòng được (flex-wrap: wrap)', /\.bh-nhan-mon\s*\{[^}]*flex-wrap:\s*wrap/.test(css));
     const chipCss = (css.match(/\.bh-chip-nhan\s*\{([^}]*)\}/) || [])[1] || '';
-    k('E3b một chip dài hơn ô thì THU GỌN (max-width: 100% + overflow hidden + text-overflow: ellipsis), không bị cắt mép', /max-width:\s*100%/.test(chipCss)
-      && /overflow:\s*hidden/.test(chipCss) && /text-overflow:\s*ellipsis/.test(chipCss), chipCss);
+    const khoiCss = (css.match(/\.bh-nhan-mon\s*\{([^}]*)\}/) || [])[1] || '';
+    k('E3b một chip dài hơn ô thì THU GỌN, không bị cắt mép: hàng chip .bh-nhan-mon max-width: 100% (không lan ra ngoài ô) + chip max-width: 100% + overflow hidden'
+      + ' + text-overflow: ellipsis', /max-width:\s*100%/.test(khoiCss) && /max-width:\s*100%/.test(chipCss)
+      && /overflow:\s*hidden/.test(chipCss) && /text-overflow:\s*ellipsis/.test(chipCss), `.bh-nhan-mon{${khoiCss}} .bh-chip-nhan{${chipCss}}`);
   });
 
   muc('[B6] Màn Cài đặt › App khách hàng › Nhãn món (NhanMon.jsx)');
