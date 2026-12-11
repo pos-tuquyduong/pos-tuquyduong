@@ -389,13 +389,13 @@ async function main() {
   {
     // C10 bước nâng cấp: chạy lại không lỗi; dòng ghi không nói cách = tiền mặt
     imLang();
-    await db.run('DELETE FROM pos_nang_cap WHERE so = 75').catch(() => {});
+    await db.run('DELETE FROM pos_nang_cap WHERE so = 80').catch(() => {});
     const kq = await require(path.join(MAY_CHU, 'nang_cap', 'chay.js')).chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }).catch((e) => ({ hong: e.message }));
     noiLai();
     const o = await ban(null);
     await db.run("INSERT INTO pos_hoan_tien_mat (order_id, so_tien, ly_do_ma, ly_do, nguoi, luc) VALUES (?, 1000, 'khac', 'cũ', 'thu', ?)", [o.id, getNow()]).catch(() => {});
     const cach = (await so_(o.id))[0]?.cach;
-    k('C10 bước 075 chạy lại không lỗi; dòng cũ (không ghi cách) = tien_mat', !kq?.hong && cach === 'tien_mat', `${kq?.hong || ''} cach=${cach}`);
+    k('C10 bước 080 chạy lại không lỗi; dòng cũ (không ghi cách) = tien_mat', !kq?.hong && cach === 'tien_mat', `${kq?.hong || ''} cach=${cach}`);
   }
 
   // ═══ B · hộp Huỷ đơn (màn) ═══
@@ -607,7 +607,7 @@ async function main() {
     try {
       hd = await dungHop(path.join(CLIENT, 'pages', 'Viec', 'HopDuyet.jsx'), {
         'react-router-dom': 'export const useNavigate = () => () => {};',
-        'lucide-react': 'export const Check = () => null; export const X = () => null; export const FileText = () => null;',
+        'lucide-react': 'export const Check = () => null; export const X = () => null; export const FileText = () => null; export const Plus = () => null; export const Camera = () => null; export const Image = () => null; export const RotateCcw = () => null;',   // GiaoViec (GIAO-VIEC-1, ghép main 11.12)
         LoiO: 'export default function LoiO() { return null; }',
         'utils/api': `const T = globalThis.__HL; export const api = { post: async () => ({}) };
           export const viecApi = { hop: async () => T.hop, duyet: async (id, xn) => { T.goi.push(['duyet', id, xn]); return T.kqDuyet; }, tuChoi: async () => ({}) };`,
@@ -649,7 +649,7 @@ async function main() {
     try {
       vn = await dungHop(path.join(CLIENT, 'components', 'ViecNoi.jsx'), {
         'react-router-dom': 'export const useNavigate = () => () => {};',
-        'lucide-react': 'export const ClipboardCheck = () => null; export const Info = () => null; export const X = () => null;',
+        'lucide-react': 'export const ClipboardCheck = () => null; export const Info = () => null; export const X = () => null; export const AlarmClock = () => null;',   // GIAO-VIEC-1 (ghép main 11.12)
         DonAppNoi: 'export const keuViec = async (am) => { globalThis.__HL.goi.push(["keu", am]); };',
         'utils/api': 'export const viecApi = { tomTat: async () => globalThis.__HL.tom };',
       });
@@ -717,10 +717,10 @@ async function main() {
     const vet = { form: null, mo: 0, get: [], huy: [] };
     let chay = null;
     try {
-      chay = new Function('setDamageForm', 'setShowDamageModal', 'giaDaTra', 'setHuyDon', 'ordersApi', 'baoLoiTu',
+      chay = new Function('setDamageForm', 'setShowDamageModal', 'giaDaTra', 'setHuyDon', 'ordersApi', 'baoLoiTu', 'setDaGhiDen',   // setDaGhiDen: CHONG-TRUNG-1 (ghép main 11.12)
         `${hOpen}\n${hSuCo}\nreturn { openDamageModal, moSuCoTuHuy };`)((f) => { vet.form = f; }, () => { vet.mo++; }, (it) => it?.unit_price || 0,
         (x) => vet.huy.push(x), { get: async (id) => { vet.get.push(id); return { id, code: 'ORD-9', items: [{ id: 1, product_code: 'SP1', quantity: 2, unit_price: 30000, dong_cha_id: null }] }; } },
-        () => {});
+        () => {}, () => {});
     } catch (e) { chay = { nem: e.message }; }
     let a = null, b = null, c = null;
     if (chay?.openDamageModal) {

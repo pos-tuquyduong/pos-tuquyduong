@@ -224,7 +224,7 @@ async function main() {
     const cu = await db.queryOne("SELECT sql FROM sqlite_master WHERE name = 'pos_anh_the'");
     k('B1d bảng cũ pos_anh_the giữ nguyên (CHECK 4 loại — không dựng lại)', /CHECK \(loai IN \('nap', 'gift', 'hang', 'nhom'\)\)/.test(cu?.sql || ''), cu?.sql);
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (thêm pos_anh_the_them) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'\];/.test(bk));
+    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng (thêm pos_anh_the_them; GIAO-VIEC-1 thêm kho_anh_viec) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
     k('B1f lý do ghi cạnh (dòng chú thích nhắc pos_anh_the_them + Excel)', /\/\/[^\n]*pos_anh_the_them[^\n]*Excel/.test(bk));
   });
 
@@ -358,7 +358,9 @@ async function main() {
       await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [kk, v]);
     }
     const q = await goi('GET', '/api/kh/quan');
-    k('B4j /quan KHÔNG token → 200, đúng 5 khoá + success, lấy từ khoá store_name / store_address / store_phone', la(q, 200) && js(Object.keys(q.j).sort()) === js(['dia_chi', 'dien_thoai', 'email', 'success', 'ten', 'zalo'])
+    // QUAN-TT-1 (v45, LUAT §6.7): danh sách trắng thêm ban_do — vẫn so BẰNG. QUAN-TT-2 (v47, §6.7): thêm 6 ô pháp lý — vẫn so BẰNG
+    k('B4j /quan KHÔNG token → 200, đúng 12 khoá + success, lấy từ khoá store_name / store_address / store_phone', la(q, 200) && js(Object.keys(q.j).sort()) === js(['ban_do', 'dia_chi',
+      'dien_thoai', 'email', 'ma_so_thue', 'ngay_cap_dkhkd', 'nguoi_dai_dien', 'noi_cap_dkhkd', 'so_dkhkd', 'success', 'ten', 'ten_ho_kd', 'zalo'])
       && q.j.ten === 'TÚ QUÝ ĐƯỜNG' && q.j.dien_thoai === '024 2245 5565' && q.j.zalo === null && q.j.email === null && typeof q.j.dia_chi === 'string', js(q.j));
     await db.run("UPDATE pos_settings SET value = '' WHERE key = 'store_phone'");
     await db.run("UPDATE pos_settings SET value = '   ' WHERE key = 'store_address'");

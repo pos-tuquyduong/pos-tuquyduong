@@ -15,6 +15,7 @@ import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
+import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: xem to + tải về theo khuôn chung (bỏ lớp xem to riêng của Kho)
 import './inPhieuKho.css';   // IN-THU-1: Cài đặt cũng vẽ phiếu này (In thử) — khuôn in nằm ở đây, không chỉ khi mở Kho
 
 const LAM_MOI_MS = 15000;
@@ -26,11 +27,10 @@ const luong = (n) => `${so(n.luong_hien)} ${n.don_vi || ''}`;
 const TEN_LOAI = { DH: 'Đơn đặt hàng', PN: 'Phiếu nhận hàng', PS: 'Phiếu xử lý phát sinh', KK: 'Phiếu kiểm kê' };
 const khoaDong = (n) => (n.nguyen_lieu_id != null ? `nl${n.nguyen_lieu_id}` : `sp${n.san_pham_id}`);
 
-/** KHO-GON-2 B4: ảnh hoá đơn của phiếu nhận — đọc từng ảnh qua đường có kiểm quyền phiếu; chạm phóng to; gắn thêm (thu nhỏ ở máy). */
+/** KHO-GON-2 B4: ảnh hoá đơn của phiếu nhận — đọc từng ảnh qua đường có kiểm quyền phiếu; chạm phóng to + Tải ảnh về (ANH-XEM-1); gắn thêm (thu nhỏ ở máy). */
 function AnhHoaDon({ p, anh, duocGan, daDoi }) {
   const [src, setSrc] = useState({});
   const [hongAnh, setHongAnh] = useState({});   // HAN-CHO-1: ảnh tải hỏng / quá hạn → Thử lại (trước: nuốt lỗi, "Đang tải ảnh…" mãi)
-  const [to, setTo] = useState(null);
   const [dang, setDang] = useState(false);
   const taiAnh = (id) => {
     setHongAnh((h) => ({ ...h, [id]: null }));
@@ -58,14 +58,14 @@ function AnhHoaDon({ p, anh, duocGan, daDoi }) {
     <div className="kho-khong-in">
       <h4 className="kho-muc">Ảnh hoá đơn ({anh.length}/{SO_ANH_HOA_DON})</h4>
       <div className="kho-anh-hd">
-        {anh.map((a) => (src[a.id] ? <img key={a.id} src={src[a.id]} alt="Ảnh hoá đơn" onClick={() => setTo(src[a.id])} />
+        {anh.map((a, i) => (src[a.id] ? <span key={a.id} className="kho-anh-hd-o"><BamXemAnh anh={src[a.id]} ten={`Ảnh hoá đơn ${p.so_phieu || ''} (${i + 1})`} tenTep={`hoa don ${p.so_phieu || p.id} ${i + 1}`}>
+          <img src={src[a.id]} alt="Ảnh hoá đơn" /></BamXemAnh><NutTaiAnh anh={src[a.id]} tenTep={`hoa don ${p.so_phieu || p.id} ${i + 1}`} nho /></span>
           : hongAnh[a.id] ? <ThuLai key={a.id} loi={hongAnh[a.id]} onThuLai={() => taiAnh(a.id)} /> : <span key={a.id} className="kho-nho">Đang tải ảnh…</span>))}
         {duocGan && anh.length < SO_ANH_HOA_DON && (
           <label className="btn btn-outline">{dang ? 'Đang gửi…' : '＋ Ảnh hoá đơn'}
             <input type="file" accept="image/*" capture="environment" disabled={dang} onChange={them} style={{ display: 'none' }} /></label>
         )}
       </div>
-      {to && <div className="kho-anh-to" onClick={() => setTo(null)}><img src={to} alt="Ảnh hoá đơn" /></div>}
     </div>
   );
 }

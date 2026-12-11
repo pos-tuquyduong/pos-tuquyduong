@@ -394,7 +394,8 @@ async function phepXacNhanTay(q) {
     mo_ta: `đơn ${r.code}: xác nhận tay chuyển khoản ${tien(r.con_lai)} bởi ${r.nguoi_xac_nhan} — ${r.ly_do} (phiên #${r.id})` }));
 }
 
-// ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (PIN chủ quán, sổ ví 'adjust') và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
+// ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (sổ ví 'adjust': PIN chủ quán ở /adjust, hoặc CAN-DUYET-2 duyệt yêu cầu / quản lý gõ
+// mật khẩu — ghi chú sổ có "xin: <tên>, yêu cầu #n") và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
 async function phepSuaTay(q) {
   const [vi, doi] = await Promise.all([
     q("SELECT id, customer_phone, amount, notes, created_by, created_at FROM pos_balance_transactions WHERE type = 'adjust'"),

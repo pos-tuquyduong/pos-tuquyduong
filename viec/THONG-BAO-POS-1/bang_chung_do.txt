@@ -1,0 +1,80 @@
+THONG-BAO-POS-1 — bằng chứng ĐỎ trên code gốc (65f5790 = commit PHIEU, chưa vá) · 08.12.2026
+Cách chạy gốc: `git archive -o <nháp>/goc.tar 65f5790`, giải nén ra <nháp>/goc (node_modules nối symlink), rồi chạy bài MỚI của kho trỏ vào gốc:
+  - thu_THONGBAOPOS1.js:  node cong_cu/thu_THONGBAOPOS1.js --may-chu <nháp>/goc/server --src <nháp>/goc/client
+  - thu_NDAPI1.js (bản sửa): node cong_cu/thu_NDAPI1.js --goc <nháp>/goc
+
+== cong_cu/thu_THONGBAOPOS1.js — lần ghi đầu (bài 40de8ea5) trên GỐC → 3 đạt · 46 hỏng (giữ dưới đây); bản CUỐI ở mục "Soát vòng 1" cuối tệp
+  Phần TĨNH (cổng GitHub không Chromium — các ca này đỏ trên gốc không cần trình duyệt):
+  ✗ N9 thongBao.js có MỘT hàm gửi một máy guiMay; guiDon (tin khách) gọi nó
+  ✗ N9 thong_bao_nv gọi guiMay + xep của thongBao.js, KHÔNG tự gửi (fetch / web-push / generateRequestDetails)
+  ✗ N9 kiểm subscription MỘT hàm docWebPush (thietBi.js) — máy khách (docMay) và máy nhân viên cùng gọi
+  ✗ N18 app.use('/api', …quetSau) đứng trước route /api đầu tiên  — móc dòng 0 · route đầu dòng 66
+  ✗ N18 index.js gắn cửa '/api/pos/thong-bao-nv'
+  ✗ N19 có push + notificationclick   (sw.js chạy trong vm — không có trình nghe push)
+  ✗ N21 iPhone mở trong Safari (chưa thêm Màn hình chính) → hiện hướng dẫn · ✗ N21 iPhone đã mở từ Màn hình chính → không hướng dẫn
+  ✗ N21 iPad (Safari báo Macintosh, có chạm) chưa thêm → hướng dẫn; Mac thật / Android → không · ✗ N21 hướng dẫn iPhone đúng 3 bước
+  ✗ N21 loaiHien … · ✗ N21 khoaSangMang …
+  ✗ N20 menu tài khoản (Layout) có nút "Báo về điện thoại này" mở hộp BaoDienThoai · ✗ N20 Bật … · ✗ N20 Tắt … · ✗ N20 iPhone chưa thêm … · ✗ N20 gọi máy chủ qua api chung …
+  ✗ N22 dist đã build có màn mới · ✗ N22 dist/sw.js = public/sw.js (bản có push)
+  Phần máy chủ (CSDL tạm + Web Push giả):
+  ✗ N1 có bảng nv_tb_may + nv_tb_da_gui · ✗ N1 bước 07x_thong_bao_nv đã ghi pos_nang_cap — null · ✗ N1 nv_tb_may đủ cột … · ✗ N1 (ném lỗi) no such table: nv_tb_da_gui
+  ✗ N2 khoa-web → HTTP 404 · ✗ N2 loại tin … · ✗ N2 đăng ký → 200 { id } — HTTP 404 · ✗ N2 GET /may … · ✗ N2 (ném lỗi) no such table: nv_tb_may
+  ✗ N6 endpoint lạ → 400 — 404×6 · ✗ N6 khoá sai → 400 — 404×3 · ✗ N6 bốn dịch vụ đẩy hợp lệ → 200 — 404×4
+  ✗ N7 loại tin lạ / viec_giao / không phải mảng / ten_may 41 → 400 — 404 · ✗ N7 nhân viên bật can_duyet → bị bỏ — HTTP 404 · ✗ N8 không đăng nhập → 401 — 404,404
+  ✗ N10 (ném lỗi) đăng ký HTTP 404 · ✗ N15a · ✗ N11 · ✗ N12 · ✗ N13 · ✗ N14 · ✗ N17 · ✗ N16 (ném lỗi: chưa có server/thong_bao_nv)
+  ✗ N20 lần ghi trả < 400 dưới /api → quét sau khi trả lời (tin tới) · ✗ N20 (ném lỗi) — chưa có tinh.NV
+  3 đạt · 46 hỏng   (3 ca xanh trên gốc là ca "KHÔNG": N2 câu trả lời không chứa endpoint, N19 giữ phần cache, N20 GET thường không quét)
+  Trên HEAD (code đã vá, bài 40de8ea5): 72 đạt · 0 hỏng (71/0 hai lần trước khi thêm ca N13 tài khoản khoá; 72/0 sau; đổi N17 không đổi số ca).
+
+== cong_cu/thu_NDAPI1.js (bản sửa — luật §6.7: bài cũ khoá ĐÚNG số dòng thêm vào index.js, "việc sau thêm dòng thì ghi vào đây") trên GỐC → 89 đạt · 1 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 28
+  Bản GỐC của bài (đòi 28) chạy trên code MỚI → đỏ (npm test lượt đầu, lúc index.js thêm 4 dòng: "✗ A2 … cũ 224 khớp 224 · nd 67 · cors 73 · thêm 32";
+  bản cuối thêm 3 dòng → 31) — luật §6.9: đây là bài sửa THƯỜNG, không phải "## Bài thử cũ sửa".
+  Trên HEAD: 90 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+== Soát vòng 1 — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 5aa4c203 (thêm: N1 chỉ mục EXPLAIN QUERY PLAN ×2 · N4 lời lỗi POS · N17b cửa sổ phiếu kho / đơn App
+   14:30 / 15:30 · N20 khoảng giãn mặc định 15 000 · N20 POST /api/pos/viec/yeu-cau THẬT · N20 khoảng giãn chung + lượt bù · N19 navigate bị từ chối;
+   bỏ ca "nhịp tom-tat dày → bỏ lượt" (hành vi đổi: không bỏ, hẹn lượt bù); N16 chờ nhật ký) trên GỐC 65f5790 → 3 đạt · 50 hỏng
+  ✗ mới trên gốc: N20 khoảng giãn mặc định … = 15 000 ms — undefined · N17b (ném lỗi) · N20 POST /api/pos/viec/yeu-cau THẬT … — HTTP 200 · 0 (route gốc vẫn 200,
+    KHÔNG tin tới) · N20 (ném lỗi) … 'mayNhan' · N1 (ném lỗi trước các ca chỉ mục: no such table nv_tb_da_gui) · N19 có push + notificationclick (dừng trước ca navigate)
+  Trên code CHƯA sửa vòng 1 (cây ở commit 6189ddde: bài mới, code server/client như be96068a): 76 đạt · 6 hỏng — ✗ N1 phiếu kho "SCAN kho_phieu" · ✗ N1 phiên đã thu
+    "SEARCH p USING INDEX idx_phien_giu (trang_thai=?)" · ✗ N4 lời lỗi "Không có chức năng này" · ✗ N20 dày trong khoảng giãn "6 lượt · 1 tin" ·
+    ✗ N20 lượt bù "6 lượt · 1 tin" · ✗ N19 (ném lỗi) "cửa sổ không do service worker điều khiển".
+  Trên HEAD (code đã vá): 82 đạt · 0 hỏng — chạy 3 lần liền: 82/0 · 82/0 · 82/0.
+  (vòng 1 có 82 ca — số hiện hành ở dòng cuối tệp)
+
+== Soát vòng 2 — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 486d0f88 (thêm: N14b đọc người duyệt hỏng một lần · N13 đơn huỷ / hoàn · N20 quetLai ·
+   N20 lượt bù thứ hai · N1 EXPLAIN trên ĐÚNG hằng SQL_PHIEU_CHO / SQL_DON_MOI; N16 chờ cả lô trước ca GIỮ máy; N4 lời "không tìm thấy máy";
+   khoảng giãn thử 2500 ms) trên GỐC 65f5790 → 3 đạt · 51 hỏng (N13 / N14b / N20 ném lỗi — chưa có server/thong_bao_nv)
+  Trên code CHƯA sửa vòng 2 (git archive 8a214218 server client → nháp, node_modules nối symlink; bài 486d0f88 --may-chu/--src): 83 đạt · 3 hỏng
+    ✗ N1 lượt quét đọc phiếu kho chờ qua chỉ mục … — không có câu SQL xuất ra
+    ✗ N1 lượt quét đọc phiên đã thu qua chỉ mục … — không có câu SQL xuất ra
+    ✗ N14 đọc người duyệt hỏng một lần (mạng kho) → lượt đó chưa giành gì; lượt sau gửi đúng 1 tin — 0 rồi 0   (lỗi 1 vòng 2: MẤT tin thật)
+    Các ca khoá hồi quy mới (quetLai, lượt bù thứ hai, đơn huỷ / hoàn) XANH trên code trước vòng 2 — hành vi cũ đã đúng; khoá bằng đột biến
+    BV-QUETLAI, BV-HEN-RESET, BV-DON-HUY (đều BẮT — trước vòng sửa, soát vòng 2 dựng tay R-QUETLAI-BO / R-HEN-KHONG-RESET / R-DON-HUY: SỐNG).
+  Trên HEAD (code đã vá): 86 đạt · 0 hỏng.
+  (vòng 2 có 86 ca — số hiện hành ở dòng cuối tệp)
+
+== Vòng sửa 4 (soát vòng 3, chat soát thay) — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 6e3e4af3 (thêm N14c: lô hai sự kiện yc + app, lệnh giành
+   THỨ HAI hỏng một lần bằng trigger SQLite RAISE(ABORT) → sự kiện đã giành vẫn gửi, lượt sau gửi nốt) trên GỐC 65f5790 → 3 đạt · 52 hỏng
+   (✗ N14c (ném lỗi) — no such table: main.nv_tb_da_gui)
+  Trên code CHƯA sửa vòng 4 (cây ở commit 6e3e4af3: bài mới, code = 33554b27): 86 đạt · 1 hỏng
+    ✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng (mạng kho) → sự kiện đã giành vẫn gửi; lượt sau gửi nốt → máy chủ quán đủ 2 tin — 0 rồi 1
+  Trên HEAD (255b5dbb): 87 đạt · 0 hỏng.
+
+== Câu hỏi 1 (chủ quán ĐỒNG Ý 09.12, phiếu 5f5bbdad thêm server/routes/backup.js) — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 49067594 (thêm N23:
+   sao lưu Excel QUA CỬA THẬT /api/pos/backup — xuất nv_tb_may đủ dòng, không cột / không ô nào chứa endpoint / khoá thật; xuất nv_tb_da_gui;
+   khôi phục bằng tệp trang mang ĐÚNG tên trang máy xuất → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, không đổi gì)
+  Trên GỐC 65f5790 → 3 đạt · 53 hỏng   (✗ N23 (ném lỗi) — SQLITE_ERROR: no such table: nv_tb_may)
+  Trên code CHƯA sửa backup.js (cây ở commit 49067594): 87 đạt · 5 hỏng
+    ✗ N23 sao lưu Excel xuất được bảng máy nhân viên (đủ dòng)  — HTTP 400 {"error":"Bảng không hợp lệ"}
+    ✗ N23 tệp sao lưu KHÔNG mang endpoint / khoá máy (dia_chi, p256dh, auth) — không cột, không ô nào chứa giá trị thật
+    ✗ N23 sao lưu Excel xuất được bảng tin đã báo  — HTTP 400
+    ✗ N23 khôi phục bằng tệp trang máy nhân viên (đúng tên trang máy xuất) → BỊ CHẶN 400, không đổi gì  — HTTP 0 · trang "undefined"
+    ✗ N23 khôi phục bằng tệp trang tin đã báo (đúng tên trang máy xuất) → BỊ CHẶN 400, không đổi gì  — HTTP 0 · trang "undefined"
+  Trên HEAD (backup.js 6f209ea0): 92 đạt · 0 hỏng. cong_cu/thu_SAOLUU2.js: 40 đạt · 0 hỏng (trước đó đỏ D2c… — Câu hỏi 1).
+  Ghi chú K2: lần chạy đầu (bài f7b4edee) đỏ cả N3–N20 "SQLITE_BUSY: database is locked" — truy nguyên bằng bản nháp: N1 chạy EXPLAIN QUERY PLAN qua
+  kết nối CHUNG khi thư viện xlsx đã nạp (route sao lưu) → kho tệp khoá mọi lần ghi sau; xlsx hoặc EXPLAIN riêng lẻ → không. Máy chủ không chạy
+  EXPLAIN (grep server/: 0 câu) → lỗi của bài, không phải của mã: N1 soi EXPLAIN trên kết nối riêng rồi đóng (49067594).
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92

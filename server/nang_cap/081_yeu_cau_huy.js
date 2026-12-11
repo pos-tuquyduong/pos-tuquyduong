@@ -1,5 +1,5 @@
 /**
- * Bước 076 (HUY-LIEN-2 B6, chủ quán duyệt 10.12): bảng pos_yeu_cau (bước 067) nhận loại 'huy_hoan_ngoai_may' — nhân viên xin chủ quán duyệt huỷ đơn giao
+ * Bước 081 (HUY-LIEN-2 B6; chat đánh lại từ 076 lúc gộp 11.12, chủ quán duyệt 10.12): bảng pos_yeu_cau (bước 067) nhận loại 'huy_hoan_ngoai_may' — nhân viên xin chủ quán duyệt huỷ đơn giao
  * khách chưa tài khoản đã hoàn tiền ngoài máy. doi_tuong_id = pos_orders.id, ma_cuoi = mã đơn, ly_do_ma / ly_do = mã lý do huỷ + ghi thêm. Thêm hai cột:
  *   cach_hoan  'tien_mat' | 'chuyen_khoan' — cách người xin đã hoàn cho khách (NULL với in_gift)
  *   do_da_pha  'dung_lai' | 'bo_di' | NULL — đồ đã pha khi thẻ giao đang pha

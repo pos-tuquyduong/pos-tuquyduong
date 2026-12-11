@@ -15,13 +15,13 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 G, O, DQ = 'server/utils/giaoHang.js', 'server/routes/orders.js', 'server/utils/donQuay.js'
-DS, DT, NC = 'server/utils/doiSoat.js', 'server/utils/donThu.js', 'server/nang_cap/075_hoan_ngoai_may.js'
+DS, DT, NC = 'server/utils/doiSoat.js', 'server/utils/donThu.js', 'server/nang_cap/080_hoan_ngoai_may.js'
 HH, API = 'client/src/components/HopHuyDon.jsx', 'client/src/utils/api.js'
 OJ, DJ = 'client/src/pages/Orders.jsx', 'client/src/components/DoiSoat.jsx'
 BAI = 'thu_HUYLIEN2.js'
 # B6 (gửi chủ quán duyệt huỷ — mục Việc)
 VD, VR, VT = 'server/viec/duLieu.js', 'server/viec/duong.js', 'server/viec/tinh.js'
-XN, NC6, NC67 = 'server/utils/xacNhanDuyet.js', 'server/nang_cap/076_yeu_cau_huy.js', 'server/nang_cap/067_viec_duyet.js'
+XN, NC6, NC67 = 'server/utils/xacNhanDuyet.js', 'server/nang_cap/081_yeu_cau_huy.js', 'server/nang_cap/067_viec_duyet.js'
 VN, HD, CDV = 'client/src/components/ViecNoi.jsx', 'client/src/pages/Viec/HopDuyet.jsx', 'client/src/pages/Viec/CaiDatViec.jsx'
 
 KIEM_QUYEN = ("  if (!viecTinh.duocDuyet(user?.role, cd)) {\n    return { loi: { status: 403, body: { error: 'Chỉ chủ quán xác nhận \"đã hoàn tiền ngoài máy\" — nhân viên bấm \"Gửi chủ quán duyệt\"', "
