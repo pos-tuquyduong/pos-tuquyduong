@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""NHAN-MON-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+    python3 viec/NHAN-MON-1/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/NHAN-MON-1/dot_bien.py --liet-ke      (chỉ in danh sách)
+    python3 viec/NHAN-MON-1/dot_bien.py --help
+
+Khuôn viec/XOA-TK-1/dot_bien.py: chép server/ + client/src/ + cong_cu/gia_lap/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink; đích
+ghi kiểm realpath nằm trong thư mục tạm, K5), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy
+cong_cu/thu_NHANMON1.js `--may-chu <bản sao>/server` (giao diện đọc <bản sao>/client/src). BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt.
+Bài sập / đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng server/ thật.
+"""
+import glob, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+NM, TM, PR = 'server/utils/nhanMon.js', 'server/utils/thongTinMon.js', 'server/routes/products.js'
+KH, BK = 'server/routes/kh/index.js', 'server/routes/backup.js'
+NB = os.path.relpath(glob.glob(os.path.join(GOC, 'server', 'nang_cap', '*_nhan_mon.js'))[0], GOC)   # số bước tạm (077 / 078 — chat đánh lại lúc gộp)
+CN, BH = 'client/src/pages/BanHang/ChipNhan.jsx', 'client/src/pages/BanHang/BanHangMoi.jsx'
+TT, NJ = 'client/src/components/ThongTinMon.jsx', 'client/src/pages/CaiDat/NhanMon.jsx'
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+DOT_BIEN = [
+  # ── A: bước nâng cấp + sao lưu ──
+  ('BV-GIEO-MOI', [(NB, "['Mới', 'vang', 'moi']", "['Mới', 'vang', null]", 1)], r'✗ A1b '),
+  ('VS-GIEO-DOI', [(NB, "if (!Number((await tx.queryOne('SELECT COUNT(*) AS n FROM pos_nhan_mon')).n)) {", 'if (true) {', 1)], r'✗ A3b? '),
+  ('BV-SAO-LUU', [(BK, "  { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1\n", '', 1)], r'✗ A5 '),
+  # ── B: danh sách nhãn — chỉ chủ quán, kiểm đủ trước khi ghi ──
+  ('BV-CHI-CHU', [(PR, "router.put('/nhan-mon', ...CHI_CHU,", "router.put('/nhan-mon', authenticate,", 1)], r'✗ B4 '),
+  ('BV-CHI-CHU-XOA', [(PR, "router.delete('/nhan-mon/:id', ...CHI_CHU,", "router.delete('/nhan-mon/:id', authenticate,", 1)], r'✗ B4 '),
+  ('VS-TEN-21', [(NM, 'return n >= 1 && n <= TEN_TOI_DA ? s : null;', 'return n >= 1 && n <= TEN_TOI_DA + 1 ? s : null;', 1)], r'✗ B3 tên 21'),
+  ('VS-MAU-LA', [(NM, '!Object.hasOwn(MAU_NHAN, d.mau)', "typeof d.mau !== 'string'", 1)], r'✗ B3 màu lạ'),
+  ('BV-DU-ID', [(NM, 'if (idGui.length !== cu.length || ', 'if (', 1)], r'✗ B3 thiếu một nhãn cũ'),
+  ('BV-GO-KHI-XOA', [(NM, "    await tx.run('UPDATE pos_products SET nhan = ?, updated_at = ? WHERE id = ?', [con.length ? JSON.stringify(con) : null, luc, m.id]);\n", '', 1)],
+   r'✗ (B5|D10) '),
+  # ── C: tích ở trang món — tối đa 2, id lạ / trùng, lỗi thì không ghi gì ──
+  ('VS-BO-CHAN-2', [(TM, 'if (v && v.length > TOI_DA_NHAN_MON) return', 'if (v && v.length > TOI_DA_NHAN_MON + 1) return', 1)], r'✗ C2 '),
+  ('BV-QUA-NHIEU', [(TM, "    if (v && v.length > TOI_DA_NHAN_MON) return { loi: 'QUA_NHIEU_NHAN' };\n", '', 1)], r'✗ C2 '),
+  ('BV-NHAN-SAI', [(TM, 'v.some((x) => !idNhan.includes(x)) || ', '', 1)], r'✗ C3 id (lạ|chữ)'),
+  ('VS-NHAN-TRUNG', [(TM, ' || new Set(v).size !== v.length', '', 1)], r'✗ C3 trùng id'),
+  ('VS-K5-CHAN-OAN', [(TM, "  if ('nhan' in b) {", '  if (true) {', 1)], r'✗ K1 '),
+  # ── D: MỘT hàm quyết nhãn ──
+  ('BV-LOC-AN', [(NM, 'ds = (await docDs(csdl)).filter((x) => x.hien === 1);', 'ds = await docDs(csdl);', 1)], r'✗ D[45] '),
+  ('VS-MOI-BO-DIEU-KIEN', [(NM, 'if (nhanMoi && moi && soTich < TOI_DA_NHAN_MON)', 'if (nhanMoi && moi)', 1)], r'✗ D(2|10b) '),
+  ('VS-MOI-CU', [(NM, 'if (nhanMoi && moi && soTich', 'if (nhanMoi && soTich', 1)], r'✗ D[46] '),
+  ('BV-CAT-2', [(NM, '.slice(0, TOI_DA_NHAN_MON).map(', '.map(', 1)], r'✗ D9 '),
+  ('BV-NHAN-QUAY', [(PR, '      nhan_hien: nhanCua(p),', '', 1)], r'✗ D1 '),
+  # ── F: App /api/kh/menu ──
+  ('BV-NHAN-KHACH', [(KH, '  nhan: (p.nhan_hien || []).map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu })),', '', 1)], r'✗ F[12] '),
+  ('VS-NHAN-KHACH-ID', [(KH, '.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))', '.map((x) => x)', 1)], r'✗ F1 '),
+  # ── E / B6 / C5: giao diện ──
+  ('BV-CHIP', [(CN, '  if (!ds || !ds.length) return null;', '  return null;', 1)], r'✗ E1 '),
+  ('BV-CHIP-QUAY', [(BH, '<ChipNhan ds={s.nhan_hien} />', '', 1)], r'✗ E2 '),
+  ('BV-NHAC-TOI-DA', [(TT, '    if (nhanCon().length >= dsNhan.toiDa) { setNhac(true); return; }\n', '', 1)], r'✗ C5c '),
+]
+BAI = 'thu_NHANMON1.js'
+
+
+def ban_sao(thay):
+  """Chép server/ + client/src/ + cong_cu/gia_lap/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_nhanmon1_')
+  shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def chay_bai(tmp):
+  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=400)
+  return r, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
+
+
+TONG = r'(\d+) đạt · (\d+) hỏng'
+
+
+def chay(ten, thay, mau):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    r, ra = chay_bai(tmp)
+    hong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    if not re.search(TONG, ra):
+      return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
+    if r.returncode == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', 'quá hạn 400 s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def doi_chung():
+  tmp, _ = ban_sao([])
+  try:
+    r, ra = chay_bai(tmp)
+    m = re.search(TONG, ra)
+    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__); sys.exit(0)
+  if '--liet-ke' in sys.argv:
+    for d in DOT_BIEN: print(f'{d[0]:26} · mẫu {d[2]}')
+    sys.exit(0)
+  ten = [a for a in sys.argv[1:] if not a.startswith('--')]
+  lam = [d for d in DOT_BIEN if not ten or d[0] in ten]
+  if ten and len(lam) != len(set(ten)):
+    print('✗ tên lạ: ' + ', '.join(sorted(set(ten) - {d[0] for d in lam}))); sys.exit(2)
+  ok, tom = doi_chung()
+  print(f'ĐỐI CHỨNG {BAI} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
+  if not ok:
+    print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
+  with ThreadPoolExecutor(max_workers=4) as ex:
+    kq = list(ex.map(lambda d: chay(*d), lam))
+  for t, tt, ly in kq: print(f'  {tt:5} {t:26} {ly}')
+  bat = sum(1 for _, tt, _ in kq if tt == 'BẮT')
+  print(f'\nĐỘT BIẾN NHAN-MON-1: {bat}/{len(kq)} bị bắt')
+  sys.exit(0 if bat == len(kq) else 1)
