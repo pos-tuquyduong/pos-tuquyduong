@@ -568,3 +568,4 @@ Thử tay cho chủ quán (điện thoại):
 1. Quản lý › Cỡ ly → thấy "Thường (M)" và "Lớn (L)".
 2. Kho › sửa món Trà → bật "Món này bán nhiều cỡ", tích Lớn, giá 45.000 → Lưu.
 3. Bán hàng → thẻ Trà có nút "M 35k" · "L 45k" → bấm "L" → giỏ có "1 x Trà (L) 45.000đ" → In → bill có "(L)".
+HEAD ĐÃ KIỂM: 026a7ee3
