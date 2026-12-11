@@ -3,9 +3,10 @@
  * không có nút "Thêm khách mới". Tra bằng API tìm khách customersV2Api.search.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Camera, X } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { customersApi, customersV2Api } from '../../utils/api';
 import QrScanModal from '../../components/QrScanModal';
+import TheKhach from '../../components/TheKhach';
 
 const chuSo = (s) => String(s || '').replace(/\D/g, '');
 const chuanSdt = (s) => { const p = chuSo(s); return p.startsWith('84') && p.length >= 11 ? '0' + p.slice(2) : p; };
@@ -53,13 +54,8 @@ export default function ThanhKhach({ khach, hang, onChon, onBo }) {
   if (khach) {
     return (
       <div className="bh-khach">
-        <div className="bh-dai-khach">
-          <b>{khach.name}</b>
-          {hang?.usable && <span className="bh-the">{hang.tier_name || hang.name || 'Hạng'} · -{hang.discount_percent || 0}%</span>}
-          <span className="bh-the">Tài khoản {vnd(khach.balance)}</span>
-          {khach.points != null && <span className="bh-the">{Number(khach.points) || 0} điểm</span>}
-          <button className="bh-nut-nho" style={{ marginLeft: 'auto' }} onClick={onBo}><X size={14} /> Đổi</button>
-        </div>
+        {/* SO-DIA-CHI-1: thẻ khách gọn dùng chung (Bán hàng · 📦 Đơn · Khách hàng) */}
+        <TheKhach khach={khach} hang={hang?.usable ? `${hang.tier_name || hang.name || 'Hạng'} · -${hang.discount_percent || 0}%` : null} onDoi={onBo} />
       </div>
     );
   }

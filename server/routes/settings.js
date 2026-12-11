@@ -23,6 +23,7 @@ const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P1
 const { kiemCaiDat } = require('../utils/gioHoatDong');
 const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
+const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   // VOUCHER-3 (1): số voucher / đơn — một nguồn
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
@@ -32,9 +33,12 @@ const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá 
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
+const { KHOA_BAT_BUOC: KHOA_DONG_Y, chuanBatBuoc } = require('../utils/dongY');   // DONG-Y-2: số bản bắt buộc đồng ý — cùng vị từ với đường đọc (canDongY)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
+const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
+const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -103,6 +107,9 @@ router.get('/', authenticate, async (req, res) => {
     settings.forEach(s => {
       settingsObj[s.key] = s.value;
     });
+    // VOUCHER-3 (1): N ĐANG DÙNG (thiếu dòng / sai → mặc định của máy chủ) + trần — quầy và màn Mẫu voucher không tự giữ số riêng.
+    settingsObj.voucher_toi_da = String(await layToiDaVoucher());
+    settingsObj.voucher_toi_da_tran = VOUCHER_TOI_DA.tran;
 
     // TINGEE-1: cổng QR đang chọn + đã cài đủ biến chưa — CHỈ tên và đúng / sai, không bao giờ trả khoá.
     res.json({
@@ -167,6 +174,20 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
       return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
     }
 
+    // THONG-BAO-KM-1 (Q9): mốc "công tắc thông báo vừa bật lại" chỉ máy chủ ghi; khoá tbkm_* (trần tin, giờ yên lặng — chủ quán 10.12 câu 2) chỉ chủ quán, phải hợp lệ.
+    if (KHOA_TB_BAT_LAI in settings) {
+      return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+    const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
+    if (khoaTbkm.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt thông báo ưu đãi', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTbkm.some((key) => !kiemCaiDatKm(key, settings[key]))) {
+      return res.status(400).json({ success: false, error: 'Cài đặt thông báo ưu đãi không hợp lệ (số tin 1–5 / ngày, giờ dạng 21:00)', code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
+      settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này
+    }
     // CHU-KHACH-1: chữ gửi khách chỉ ghi qua PUT /settings/chu-khach (luật thẻ / độ dài / nội dung CK + quyền sua_chu_khach) — cửa này không lách được
     if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {
       return res.status(400).json({ success: false, error: 'Chữ gửi khách sửa ở Cài đặt › Chữ gửi khách', code: 'DUNG_MAN_CHU_KHACH' });
@@ -199,6 +220,13 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
       if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
       if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {
         return res.status(400).json({ success: false, error: 'Số ngày nhãn "Mới" là số nguyên từ 0 đến 365 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
+      }
+    }
+    // DONG-Y-2: "Bắt buộc đồng ý Chính sách riêng tư từ bản số" — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–9999 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
+    if (KHOA_DONG_Y in settings) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi bắt buộc đồng ý chính sách', code: 'CHI_CHU_QUAN' });
+      if (chuanBatBuoc(settings[KHOA_DONG_Y]) === null) {
+        return res.status(400).json({ success: false, error: 'Số bản bắt buộc là số nguyên từ 0 đến 9999 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
       }
     }
 
@@ -266,9 +294,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     const loiGiao = kiemGiaoHang(settings);
     if (loiGiao) return res.status(400).json({ success: false, error: loiGiao, code: 'CAI_DAT_KHONG_HOP_LE' });
 
-    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1–10 (máy chủ chặn VUOT_SO_VOUCHER theo số này).
-    if ('voucher_toi_da' in settings && !(/^\d{1,2}$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1 && Number(settings.voucher_toi_da) <= 10)) {
-      return res.status(400).json({ success: false, error: 'Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến 10', code: 'CAI_DAT_KHONG_HOP_LE' });
+    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1…trần (VOUCHER-3: trần một nguồn voucherCode.VOUCHER_TOI_DA; máy chủ chặn VUOT_SO_VOUCHER theo số này).
+    if ('voucher_toi_da' in settings && !(/^\d+$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1
+      && Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran)) {
+      return res.status(400).json({ success: false, error: `Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến ${VOUCHER_TOI_DA.tran}`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // TOPPING-2: số phần tối đa mỗi topping / ly — rỗng (= về mặc định) hoặc số nguyên 1…trần; cùng vị từ với đường đọc (chuanToiDaPhan).
     if (KHOA_TOI_DA_PHAN in settings && String(settings[KHOA_TOI_DA_PHAN]).trim() !== '' && chuanToiDaPhan(settings[KHOA_TOI_DA_PHAN]) === null) {

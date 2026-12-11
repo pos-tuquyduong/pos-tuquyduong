@@ -40,11 +40,11 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const doc = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8'); } catch { return ''; } };
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, `${e.message} @ ${String(e.stack).split('\n')[1] || ''}`.trim()); } };
 
-// ── Danh sách CHỐT (chủ quán duyệt 06.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
+// ── Danh sách CHỐT (chủ quán duyệt 06.12; + gui_thong_bao_khach — THONG-BAO-KM-1, chủ quán duyệt 10.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
 const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
-  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach',   // sua_chu_khach: phiếu CHU-KHACH-1 K4
+  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'gui_thong_bao_khach', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach',   // sua_chu_khach: phiếu CHU-KHACH-1 K4; gui_thong_bao_khach: THONG-BAO-KM-1
   'xem_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1 (chủ quán duyệt 10.12): xem nhật ký Cài đặt, mặc định tắt
   'manage_settings'];
 const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
@@ -55,6 +55,7 @@ const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };
 // Chỗ màn dùng 5 khoá theo dõi: file → { khoá: số lần } (so BẰNG — một nút quên đổi / đổi nhầm hiện ngay)
 const CHO_MAN = {
   'App.jsx': { manage_settings: 1, sua_khach: 1 },
+  'components/TheKhach.jsx': { sua_khach: 1 },   // SO-DIA-CHI-1: thẻ khách gọn — nút Sửa / Thêm địa chỉ
   'pages/CaiDat/MauVoucher.jsx': { manage_promotions: 1, manage_settings: 1 },
   'pages/CaiDat/NhomGiaBan.jsx': { manage_settings: 1 },
   'pages/CaiDat/TichDiem.jsx': { manage_promotions: 1 },
@@ -136,7 +137,7 @@ async function main() {
   const chet = Q.map((x) => x.key).filter((x) => !choSv[x]);
   k('T2b mọi ô có ≥ 1 chỗ máy chủ kiểm (không ô chết)', Q.length > 0 && !chet.length, js(chet));
   const dem = (key) => (choSv[key] || []).filter((c) => !/quyenKho\.js/.test(c)).length;
-  k('T2c sua_khach: đúng 6 chỗ (customers-v2 × 3, packages × 3) — so BẰNG', dem('sua_khach') === 6 && (choSv.sua_khach || []).filter((c) => /customers-v2\.js/.test(c)).length === 3
+  k('T2c sua_khach: đúng 8 chỗ (customers-v2 × 5 — SO-DIA-CHI-1 thêm POST / PUT sổ địa chỉ, packages × 3) — so BẰNG', dem('sua_khach') === 8 && (choSv.sua_khach || []).filter((c) => /customers-v2\.js/.test(c)).length === 5
     && (choSv.sua_khach || []).filter((c) => /packages\.js/.test(c)).length === 3, js(choSv.sua_khach));
   k('T2d sua_mon_gia: đúng 16 chỗ (products × 14, kho/duong × 1, kho/duongThe × 1) — so BẰNG', dem('sua_mon_gia') === 16 && (choSv.sua_mon_gia || []).filter((c) => /routes[/\\]products\.js/.test(c)).length === 14
     && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duong\.js/.test(c)).length === 1 && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duongThe\.js/.test(c)).length === 1, js(choSv.sua_mon_gia));
@@ -184,7 +185,9 @@ async function main() {
   const kh = doc('client', 'src', 'pages', 'Customers.jsx'), dh = doc('client', 'src', 'pages', 'Orders.jsx'), gh = doc('client', 'src', 'pages', 'CaiDat', 'GiaoHang.jsx');
   const mv = doc('client', 'src', 'pages', 'CaiDat', 'MauVoucher.jsx'), sp = doc('client', 'src', 'pages', 'Kho', 'SanPham.jsx'), tm = doc('client', 'src', 'pages', 'Kho', 'ToppingMon.jsx');
   k('T3f Khách: hồ sơ + nút "Lưu thay đổi" gác sua_khach (L4)', /coQuyenSua=\{hasPermission\('sua_khach'\)\}/.test(kh) && /\{hasPermission\('sua_khach'\) && <button[^\n]*handleSaveDetail[^\n]*'Lưu thay đổi'/.test(kh));
-  k('T3g Đơn hàng: nút "Xử lý sự cố" đòi vai quản lý VÀ manage_orders như POST /damages (L6)', /\(user\?\.role === 'owner' \|\| user\?\.role === 'manager'\) && hasPermission\('manage_orders'\) && \(\s*<button onClick=\{\(\) => openDamageModal/.test(dh));
+  // HUY-LIEN-2: điều kiện gom vào MỘT biến coQuyenSuCo (nút ở chi tiết + lối "Xử lý sự cố →" của hộp Huỷ đơn) — phép soi biểu thức của biến + nút dùng biến
+  k('T3g Đơn hàng: nút "Xử lý sự cố" đòi vai quản lý VÀ manage_orders như POST /damages (L6)', /const coQuyenSuCo = \(user\?\.role === 'owner' \|\| user\?\.role === 'manager'\) && hasPermission\('manage_orders'\);/.test(dh)
+    && /&& coQuyenSuCo && \(\s*<button onClick=\{\(\) => openDamageModal/.test(dh));
   k('T3h Giao hàng: ô + nút "Lưu địa chỉ" chỉ chủ / quản lý (L7)', /const quanLy = \['owner', 'manager'\]\.includes\(user\?\.role\);/.test(gh) && /\{quanLy \? <>[\s\S]{0,400}Lưu địa chỉ[\s\S]{0,600}<\/> : /.test(gh));
   k('T3i Mẫu voucher: hai ô lưu qua PUT /settings gác manage_settings (L13)', /const duocLuuCaiDat = duocSua && hasPermission\('manage_settings'\)/.test(mv) && /disabled=\{!duocLuuCaiDat\} \/>\s*\{duocLuuCaiDat && <button[^\n]*luuToiDa/.test(mv)
     && /luuMauKM\(e\.target\.value\)\} disabled=\{!duocLuuCaiDat\}/.test(mv));

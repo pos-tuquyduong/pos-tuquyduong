@@ -8,9 +8,11 @@
  * - QR: sinhQrKhongTrung. Trùng SĐT chặn TRONG câu ghi (ON CONFLICT(phone) DO NOTHING + changes) — không kiểm-rồi-ghi; trùng qr_code
  *   KHÔNG bị nuốt (ném lỗi thật).
  * `db` = module database hoặc giao dịch `tx` (App tạo khách trong giao dịch chiếm mã). → { khach } | { trung: true, khach } | { loi }
+ * SO-DIA-CHI-1: có `address` → dòng sổ "Nhà" mặc định cùng `db` (address = chuỗi ghép của sổ, mã đầu) — mọi đường tạo khách đồng bộ một chỗ.
  */
 const csdl = require('../database');
 const { normalizePhone, isValidPhone, getNow, sinhQrKhongTrung } = require('./helpers');
+const { themKhiTaoKhach } = require('./soDiaChi');
 
 const LOAI_MAC_DINH = 'retail';
 
@@ -27,6 +29,7 @@ async function taoKhach(k, db = csdl) {
     k.xung_ho || null, k.address || null, await sinhQrKhongTrung(db.queryOne),
     loai, k.sync_status || (loai === 'retail' ? 'retail_only' : 'new'), k.sx_status || null,
     k.requested_product || null, k.requested_cycles || null, k.created_by || null, getNow()]);
+  if (kq.changes === 1 && k.address) await themKhiTaoKhach(db, Number(kq.lastInsertRowid), k.address, k.created_by || null);
   const khach = await db.queryOne('SELECT * FROM pos_customers WHERE phone = ?', [phone]);
   return kq.changes === 1 ? { khach } : { trung: true, khach };
 }

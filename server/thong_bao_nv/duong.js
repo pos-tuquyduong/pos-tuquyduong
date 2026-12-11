@@ -6,7 +6,7 @@
  *   POST   /may        { subscription, ten_may?, loai_tin: [] } → { id }   (đăng ký hoặc đổi loại tin — gộp theo endpoint)
  *   DELETE /may/:id    → { da_xoa: true }; máy không phải của mình → 404 KHONG_TIM_THAY
  * Gửi: quet() đọc sự kiện mới (duLieu.suKien), giành từng sự kiện MỘT lần (nv_tb_da_gui), người nhận Cần duyệt = viec/duLieu.tomTat của chính chủ máy
- * (cùng vị từ với huy hiệu Cần duyệt), xếp vào hàng đợi chung của utils/thongBao.js (guiMay — nhịp, hết giờ, gỡ máy hỏng như tin khách).
+ * (cùng vị từ với huy hiệu Cần duyệt), xếp vào hàng đợi chung của utils/thongBao.js (guiMayTho — nhịp, hết giờ, gỡ máy hỏng như tin khách).
  * quetSau (server/index.js gắn ở '/api' TRƯỚC mọi route): sau MỌI lần ghi thành công + nhịp GET /viec/tom-tat (lưới). Không bao giờ làm hỏng câu trả lời.
  * Hai lượt quét cách nhau ≥ NV.QUET_NHIP_MS dù ai gọi (trạm in POST mỗi 5 giây): gọi trong khoảng giãn → hẹn MỘT lượt bù ở cuối khoảng.
  * Log chỉ mã sự kiện + số máy + mã kết quả — không endpoint, khoá, nội dung.
@@ -17,7 +17,7 @@ const csdl = require('../database');
 const { authenticate } = require('../middleware/auth');
 const { getNow, truGiay } = require('../utils/helpers');
 const { khoaWeb } = require('../utils/khoaThongBao');
-const { guiMay, xep } = require('../utils/thongBao');
+const { guiMayTho, xep } = require('../utils/thongBao');
 const { docWebPush } = require('../routes/kh/thietBi');
 const { loiMayChu } = require('../routes/kh/loi');
 const viec = require('../viec/duLieu');
@@ -61,7 +61,7 @@ async function guiSuKien(c, s, ds) {
   let ok = 0;
   const loi = [];
   for (const m of ds) {
-    const kq = await guiMay(c, { loai: 'webpush', dia_chi: m.dia_chi, p256dh: m.p256dh, auth: m.auth }, than);
+    const kq = await guiMayTho(c, { loai: 'webpush', dia_chi: m.dia_chi, p256dh: m.p256dh, auth: m.auth }, than);
     if (kq.ok) { ok++; continue; }
     loi.push(String(kq.loi || kq.ma));
     if (kq.go) await duLieu.goMay(m.id, m.dia_chi);

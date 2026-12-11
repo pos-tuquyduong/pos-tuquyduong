@@ -12,6 +12,8 @@ const LOAI = {
   kim_cuong: { ten: 'Cấp / thu hồi hạng chỉ cấp (Kim Cương)', am: 'duyet_tien', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 240, im_ngoai_gio: 0 } },
   huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // HUY-LIEN-2 B6 (chủ quán 08.12): ai tự huỷ đơn giao khách chưa tài khoản "đã hoàn tiền ngoài máy" = ai duyệt loại này (utils/giaoHang.js cachHuyDon)
+  huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
@@ -96,6 +98,8 @@ const tenLyDo = (y) => (!LY_DO[y.ly_do_ma] ? y.ly_do || ''   // CAN-DUYET-2: lo�
 const congPhut = (luc, phut) => new Date(Date.parse(luc + 'Z') + phut * 60000).toISOString().slice(0, 19);
 /** Còn hạn khi mốc hết hạn LỚN HƠN lúc xét (đúng mốc = hết — cùng quy ước gift card). */
 const conHan = (hetHan, luc) => hetHan > luc;
+/** Số phút còn lại tới mốc hết hạn (làm tròn lên, không âm) — "Đã gửi, chờ duyệt (còn n phút)". */
+const conPhut = (hetHan, luc) => Math.max(0, Math.ceil((Date.parse(hetHan + 'Z') - Date.parse(luc + 'Z')) / 60000));
 const choPhut = (xinLuc, luc) => Math.max(0, Math.floor((Date.parse(luc + 'Z') - Date.parse(xinLuc + 'Z')) / 60000));
 /** Im lặng (chỉ hiện số) khi loại bật "im lặng ngoài giờ" và quán đang đóng. */
 const imLang = (cd, dangMo) => Number(cd?.im_ngoai_gio) === 1 && !dangMo;
@@ -166,5 +170,5 @@ function kiemGiao(b, luc, dong) {
     can_anh: b.can_anh ? 1 : 0, can_kiem: b.can_kiem ? 1 : 0, ...han, lap: lap !== 'khong', thu_lap: thuLap };
 }
 
-module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang,
+module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
   AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao };

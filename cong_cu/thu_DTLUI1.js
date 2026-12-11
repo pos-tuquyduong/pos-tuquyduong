@@ -100,6 +100,7 @@ const BANG_ROUTE = {
   'nhat-ky-cai-dat': 'lui',                                                                                                  // NHATKY-CAIDAT-1: màn con của Quản lý, ← về /quan-ly cố định (khuôn Đơn thu)
   viec: 'lui',                                                                                                               // VIEC-DUYET-1: mục "Việc & duyệt" ở ngăn "Thêm" → màn con có ←
   kho: 'lui', 'quan-ly': 'lui', 'tram-in': 'lui', reports: 'lui',                                                         // DT-LUI-1
+  'thong-bao': 'lui',                                                                                                         // THONG-BAO-KM-1: màn Thông báo cho khách (← Quản lý)
   'don-app': 'chuyen',                                                                                                       // DON-GOP-1: màn Đơn App gộp vào 📦 Đơn (thanh dưới) — /don-app chỉ còn <Navigate>, hết màn con cần ←
 };
 const TIEN_TO_THANH_DUOI = { '': '/', customers: '/customers', orders: '/orders', 'hom-nay': '/hom-nay' };
@@ -153,9 +154,9 @@ async function main() {
   const themMenu = typeof mMenu.dungMenu === 'function' ? mMenu.dungMenu(() => true).them.map((m) => m.to).filter(Boolean) : [];
   k('A1c mọi mục ngăn "Thêm" có route CÓ màn con có ←: Việc · Kho · Giao hàng · Quản lý đều xếp "lui"; Đơn App đã gộp vào Đơn (DON-GOP-1) → ngăn "Thêm" KHÔNG còn /don-app (màn Khách là hành động, không có route)', ['/viec', '/kho', '/giao-hang', '/quan-ly'].every((t) => themMenu.includes(t) && BANG_ROUTE[t.slice(1)] === 'lui') && !themMenu.includes('/don-app') && BANG_ROUTE['don-app'] === 'chuyen' && themMenu.length === 4, themMenu.join(' '));
   const khongThanh = Object.entries(BANG_ROUTE).filter(([, l]) => l === 'lui').map(([p]) => p);
-  const MAN_CU = [['Mã giảm giá', ['pages', 'DiscountCodes.jsx']], ['Hoàn tiền', ['pages', 'Refunds.jsx']], ['Mẫu hoá đơn', ['pages', 'InvoiceSettings.jsx']], ['Đơn thu', ['pages', 'DonThu.jsx']], ['Cài đặt', ['pages', 'Settings.jsx']], ['Giao hàng', ['pages', 'GiaoHang', 'index.jsx']], ['Nhật ký Cài đặt', ['pages', 'NhatKyCaiDat', 'index.jsx']]];   // NHATKY-CAIDAT-1: cùng khuôn đích cố định
-  k('A1d 6 màn cũ (GIAO-DIEN-5) + Nhật ký Cài đặt (NHATKY-CAIDAT-1) có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)', MAN_CU.every(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f))) && !/<NutLui\b[^>]*\bveTruoc\b/.test(boChuThichJs(DOCCL(...f)))), '');
-  k('A1e số màn "lui" trong bảng = 6 màn cũ + Nhật ký Cài đặt + 5 màn mới (DT-LUI-1 + Việc & duyệt — VIEC-DUYET-1; Đơn App gộp vào Đơn — DON-GOP-1)', khongThanh.length === MAN_CU.length + MAN_MOI.length, `${khongThanh.length}`);
+  const MAN_CU = [['Mã giảm giá', ['pages', 'DiscountCodes.jsx']], ['Hoàn tiền', ['pages', 'Refunds.jsx']], ['Mẫu hoá đơn', ['pages', 'InvoiceSettings.jsx']], ['Đơn thu', ['pages', 'DonThu.jsx']], ['Cài đặt', ['pages', 'Settings.jsx']], ['Giao hàng', ['pages', 'GiaoHang', 'index.jsx']], ['Thông báo cho khách', ['pages', 'ThongBaoKhach', 'index.jsx']], ['Nhật ký Cài đặt', ['pages', 'NhatKyCaiDat', 'index.jsx']]];   // + NHATKY-CAIDAT-1   // + THONG-BAO-KM-1: màn con của Quản lý, đích cố định như Mã giảm giá
+  k('A1d 8 màn đích cố định (6 màn GIAO-DIEN-5 + Thông báo cho khách THONG-BAO-KM-1 + Nhật ký Cài đặt NHATKY-CAIDAT-1) có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)', MAN_CU.every(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f))) && !/<NutLui\b[^>]*\bveTruoc\b/.test(boChuThichJs(DOCCL(...f)))), '');
+  k('A1e số màn "lui" trong bảng = 8 màn đích cố định + 5 màn mới (DT-LUI-1 + Việc & duyệt — VIEC-DUYET-1; Đơn App gộp vào Đơn — DON-GOP-1)', khongThanh.length === MAN_CU.length + MAN_MOI.length, `${khongThanh.length}`);
 
   for (const [ten, f, chiDt, denDung] of MAN_MOI) {
     const src = boChuThichJs(DOCCL(...f));

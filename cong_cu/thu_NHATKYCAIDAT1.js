@@ -83,8 +83,9 @@ const CUA = {
     'POST /phieu/:id/anh', 'POST /viec/hom-nay', 'POST /viec', 'POST /viec/:id/xong', 'POST /viec/:id/mo-lai', 'POST /kiem-ke', 'POST /chinh-tay', 'POST /dien-bien/da-xem'] },
   'kho/duongHaoHut.js': { ghi: ['PUT /hao-hut'] },
   'kho/duongQuyCach.js': { ghi: ['POST /quy-cach', 'PUT /quy-cach/:id'] },
+  // POST /yeu-cau#2 (HUY-LIEN-2 B6 xin duyệt huỷ đơn — ghép nối đuôi 11.12): yêu cầu duyệt, không phải Cài đặt
   // giao việc (GIAO-VIEC-1, ghép main 11.12) là VIỆC, không phải Cài đặt: mẫu lặp của người giao có nguoi_giao — màn Việc mẫu Kho chỉ đụng nguoi_giao IS NULL
-  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi', 'POST /giao', 'POST /giao/:id/xong',
+  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau#2', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi', 'POST /giao', 'POST /giao/:id/xong',
     'POST /giao/:id/kiem', 'DELETE /giao/:id/lap'] },
   'routes/chu-khach.js': { ghi: ['PUT /'], L: ['POST /xem-truoc'] },   // CHU-KHACH-1 (ghép main): chữ gửi khách là Cài đặt; xem trước không ghi
   'thong_bao_nv/duong.js': { L: ['POST /may', 'DELETE /may/:id'] },   // THONG-BAO-POS-1: máy RIÊNG của nhân viên nhận tin — không phải Cài đặt quán

@@ -137,6 +137,7 @@ const BACKUP_TABLES = [
   { name: 'pos_ngay_sinh_sua', label: 'Sổ sửa ngày sinh', key: 'id' },   // CT-1a (bước 017): sổ chỉ-thêm — không khôi phục bằng file
   { name: 'pos_kh_dong_y', label: 'Sổ đồng ý chính sách App', key: 'id' },   // DONG-Y-1 (bước 048): bằng chứng đồng ý — sổ chỉ-thêm, không khôi phục bằng file
   { name: 'pos_khach_hoa_don', label: 'Khách - Thông tin hoá đơn', key: 'phone' },   // HO-SO-2 (bước 062)
+  { name: 'pos_khach_dia_chi', label: 'Khách - Sổ địa chỉ', key: 'id' },   // SO-DIA-CHI-1 (bước 079)
   { name: 'pos_giao_bao_phi', label: 'Giao hàng - Báo phí', key: 'id' },   // GIAO-1 (bước 021) — không chứa khoá Ahamove
   { name: 'pos_giao_chuyen', label: 'Giao hàng - Chuyến', key: 'id' },
   { name: 'pos_giao_tin', label: 'Giao hàng - Tin Ahamove báo về', key: 'id' },
@@ -187,7 +188,14 @@ const BACKUP_TABLES = [
   // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' },
-  // THONG-BAO-POS-1 (bước 076): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
+  // THONG-BAO-KM-1 (bước 083, chủ quán 10.12 câu 10): tin ưu đãi — xuất để xem; khôi phục BỎ QUA trang (BANG_TIN_KM, lapKeHoachBoKhoa) chứ không chặn cả tệp
+  { name: 'tb_km_loai', label: 'App - Loại tin ưu đãi', key: 'ma' },
+  { name: 'tb_km_tin', label: 'App - Tin ưu đãi', key: 'id' },
+  { name: 'tb_km_nhan', label: 'App - Hộp tin khách', key: 'id' },
+  { name: 'tb_km_gui', label: 'App - Lượt gửi tin ưu đãi', key: 'id' },
+  { name: 'tb_km_mo', label: 'App - Lượt mở tin', key: 'id' },
+  { name: 'tb_km_dong_y', label: 'App - Sổ đồng ý nhận tin', key: 'id' },
+  // THONG-BAO-POS-1 (bước 077): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
   { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }
 ];
@@ -203,6 +211,9 @@ const BACKUP_TABLES = [
 // kho_anh_viec (GIAO-VIEC-1, phiếu Đề xuất B chủ quán xem 08.12): ảnh khi xong việc ≤ 200 KB base64 — vượt ô Excel; giữ 30 ngày rồi dọn; mất ảnh không mất tiền.
 const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'];
 const TRANG_ND = 'Nội dung App (JSON)';
+// THONG-BAO-KM-1 (chủ quán 10.12 câu 10): tệp cũ làm sống lại tin hẹn (gửi lại cho khách) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm.
+// Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
+const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file (chặn 400):
@@ -263,6 +274,11 @@ async function lapKeHoachBoKhoa(wb) {
   for (const m of keHoach) {
     if (m.table === 'pos_users' && m.status === 'se_khoi_phuc') {
       Object.assign(m, { status: 'skipped', code: 'NHAN_VIEN_KHONG_KHOI_PHUC', reason: 'Tài khoản nhân viên không khôi phục bằng tệp — sửa ở Cài đặt → Nhân viên' });
+      delete m.dong;
+      continue;
+    }
+    if (BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {
+      Object.assign(m, { status: 'skipped', code: 'TIN_KM_KHONG_KHOI_PHUC', reason: 'Tin ưu đãi App không khôi phục bằng tệp — tệp cũ làm sống lại tin hẹn (gửi lại cho khách)' });
       delete m.dong;
       continue;
     }

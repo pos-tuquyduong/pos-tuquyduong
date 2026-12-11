@@ -1,6 +1,7 @@
 // DON-GOP-1 — phần vẽ BƯỚC của mục "📦 Đơn": thanh bước trên dòng + khung bước (có giờ từng bước) và "🛵 Theo dõi giao" trong chi tiết đơn.
 // Chỉ HIỆN những gì POS đã ghi (donGop.js · buocCua); không đổi trạng thái, không thêm bước.
 import { BUOC_APP, BUOC_GIAO, buocCua, cachTra } from './donGop.js';
+import { diaChiHien } from '../../utils/diaChi';   // SO-DIA-CHI-1
 
 const gio = (s) => (s ? String(s).slice(11, 16) : '');
 
@@ -54,7 +55,7 @@ export function KhungBuoc({ d }) {
       {d.giao && (
         <div id="theo-doi-giao" className="dg-theo">
           <b>🛵 Theo dõi giao</b>
-          <div>{d.giao.ten_nhan} · {d.giao.dia_chi}</div>
+          <div>{d.giao.ten_nhan} · {d.giao.giao_ve ? `${d.giao.giao_ve}: ` : ''}{diaChiHien(d.giao.dia_chi)}</div>
           <div>
             {xe ? <>{xe.ten} · {xe.bien_so} · {xe.sdt} {xe.sdt && <a href={`tel:${xe.sdt}`}>📞 Gọi</a>}</>
               : b.n === 0 ? 'Không có tài xế' : b.i <= 1 ? 'Chưa gọi xe' : 'Đang tìm tài xế'}
