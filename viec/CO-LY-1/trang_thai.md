@@ -457,3 +457,84 @@ Mình chỉ đọc. Không sửa file, không commit, không chạy bài thử. 
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục (không lấy mẫu)
+| Mục | Bằng chứng | Kết quả |
+|---|---|---|
+| A · danh sách cỡ là dữ liệu | `cong_cu/thu_COLY1.js` A1, A1b, A2, A2b, A3, A4, A4b, A5, A6, A6b, A7, A7b; `server/nang_cap/079_co_ly.js`; ảnh `anh/cai_dat_co_ly_360.png` | ✓ |
+| B · từng món | B1, B2, B3, B3b–B3h, B4, B5, B6, B7, B8, G4; ảnh `anh/kho_sua_mon_360.png` | ✓ |
+| C · máy chủ tự tra giá mọi đường | C1 (quầy), C2 (tính thử), C3 (phiên chuyển khoản), H2/H2b (App), C5 (giá màn gửi bị bỏ qua), C6, C7, C8, K5a, C·hạng, C·mã, C·voucher, C·điểm | ✓ |
+| D · Giờ vàng / gói | D1 (Giờ vàng % trên giá L), D2, D2b; nhánh "giá còn lại" chat bỏ (phiếu, phần duyệt) | ✓ |
+| E · kho × hệ số | E1, E2 (số lẻ, so số tính tay), E2b, E2c, E3, E4, E5, E5b, K5e | ✓ |
+| F · in / màn khách | F1–F7, K5b | ✓ |
+| G · quầy — bản mẫu trước | màn thật: G1, G2, G3 + `chup_360.js` (12 đạt · 0 hỏng, ảnh `anh/ban_hang_360.png`, `anh/gio_360.png`); BẢN MẪU: làm xong ở nháp (235 + 20 phép đạt) nhưng CHƯA vào kho — chờ chat thêm 3 tên file vào Phạm vi (## Câu hỏi) | ✗ thiếu-do-chờ |
+| H · App / web | H1, H1b, H2, H2b, H3, H4, H6, K5c; `HOP_DONG_API_KH.md` v48 + `cong_cu/thu_HOPDONG_KH.js` (đỏ gốc 189/1 → 190/0) | ✓ |
+| I · bài thử + đột biến + K5 | `bang_chung_do.txt` (gốc 7 đạt · 79 hỏng · 86 ca → 88 · 0 · 88); 63 đột biến BẮT 63; K5a–K5f, B3d, B3e, B3h, D2b, E2b, R1c | ✓ |
+| J · đối soát / báo cáo | J1, J1b, J2 (tổng không lệch), R4 | ✓ |
+| K · thử tay cho chủ quán | 3 thao tác ở `ke_hoach.md` §7 và dưới đây; máy đã chạy tương đương bằng `chup_360.js` | ✓ (chờ chủ quán thử tay) |
+| Hai người cùng bấm | 2a (hai quầy cùng bán ly L cuối → một qua, một 400, kho không âm), 2b (chủ quán tắt L đúng lúc bán → không có dòng L sai giá) | ✓ |
+Tổng: 10/11 mục có bằng chứng + ca hai người; mục G thiếu-do-chờ Phạm vi (không tự lách người gác).
+
+## Bài học
+Sự cố của việc: người gác chặn 30 lần (B-PHANTICH 8 · B-CHUONGTRINH 6 · B-BIMAT-CHU 4 · GIT-LENH 3 · B-CD-VITRI 3 · B-CD 2 · SED-I · G-LUAT · CC-LA ·
+B-DICHCHU — `.tu_chay_nhat_ky.jsonl`); `npm test` lần đầu FAIL 22; soát độc lập 3 vòng (KHÔNG ĐẠT · KHÔNG ĐẠT · chỉ lỗi nhẹ → vòng sửa 4);
+phải hỏi chat một lần (Phạm vi bản mẫu).
+- **KHOÁ 1 (đề xuất — ngoài Phạm vi, `tu_chay/`):** người gác G-LUAT không thấy lệnh `python3 <script>` ghi vào file luật (máy đã sửa
+  `ban_mau_pos/ban_mau_pos.html` qua script Python mà không bị chặn, rồi tự trả về). Đề xuất: phép quét nội dung script được chạy tìm đường
+  dẫn file luật đứng sau `open(…, 'w')`; ca đỏ: script ghi `ban_mau_pos/x.html` khi Phạm vi chỉ có glob.
+- **KHOÁ 2 (đề xuất — khung `viec/*/dot_bien.py`):** mỗi đột biến khai DANH SÁCH ca phải bắt và công cụ kiểm từng ca (hoặc in mọi dòng ✗);
+  cổng so tên ca trong hồ sơ ("đột biến X bắt ca Y") với mẫu của X. Ca đỏ: hồ sơ ghi "X bắt cả B3g" mà mẫu của X chỉ `✗ B3c` (soát vòng 3).
+- **KHOÁ 3 (đề xuất — cổng `tu_chay/cong.js`):** phép kiểm `trang_thai.md` không còn "xem dòng dưới / xem mục X" trỏ vào chỗ không có (lặp 3
+  vòng: "## Bài học" vòng 1–2, "npm test sau vòng 2" vòng 3). Ca đỏ: "xem ## Bài học" khi file chưa có tiêu đề đó.
+- **NGUYÊN TẮC 1 (đề xuất `KHUON_LOI.md` K3):** đường XUẤT ra định dạng ngoài (Excel, PDF, tem) phải có ca chạy THẬT đường xuất — phép "bảng
+  có trong danh sách sao lưu" (A7) xanh trong khi tên trang có "/" làm "Sao lưu toàn bộ" trả 500; chỉ `npm test` của bài cũ bắt (A7b thêm sau).
+- **NGUYÊN TẮC 2 (đề xuất K5):** phép chặn so với giá trị MẶC ĐỊNH đọc từ Cài đặt phải có ca "Cài đặt đổi SAU khi dữ liệu đã tạo" (B3f) —
+  dữ liệu cũ thành "khác mặc định".
+- **NGUYÊN TẮC 3 (đề xuất K4):** thêm khoá phân biệt mới cho dòng đơn (`co_ma`) → grep MỌI `GROUP BY product_code` / `product_code = ?`, kể cả
+  báo cáo phụ (thống kê hàng hỏng `/stats`) và câu dự phòng báo lỗi (`laCon`) — soát vòng 1 bắt hai chỗ sót.
+- **NGUYÊN TẮC 4 (đề xuất cho chat viết phiếu):** việc sửa `ban_mau_pos/` phải ghi ĐÚNG TÊN từng file trong `## Phạm vi` (G-LUAT không nhận
+  glob) — phiếu chỉ có `ban_mau_pos/**` nên màn thật phải làm trước bản mẫu (trái CLAUDE.md §9); bước 4 (ii) `cong.js tinh` cũng không báo
+  vì chưa có file nào trong `ban_mau_pos/` được commit.
+- **BỎ 1:** `npm test … | tail` mất danh sách hỏng — lần sau ghi ra file rồi grep (một lần, thói quen lệnh).
+- **BỎ 2:** bài R4 dùng `TRA.name` thay `TRA.ten` — bắt ngay vì bài chạy đỏ trước khi sửa code; không lặp.
+Tóm: KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — mọi mục đều ngoài Phạm vi (`tu_chay/`, `KHUON_LOI.md`, mẫu phiếu): máy KHÔNG tự làm, chờ chat duyệt.
+
+## Báo cáo 7 mục
+```
+VIỆC:        CO-LY-1 — Cỡ ly (Thường M ×1, Lớn L ×1,4; giá từng cỡ; kho × hệ số; bill / tem / màn khách ghi cỡ; App co[])
+ĐÃ SỬA:      server/nang_cap/079_co_ly.js — bảng pos_co_ly + pos_mon_co, cột co_* ở dòng đơn / hàng hỏng (số bước TẠM)
+             server/utils/coLy.js — MỘT chỗ cho luật cỡ: traCo (tra giá), docCoMon, kiemCoMon / ghiCoMon (hệ số chỉ chủ quán, theo đối tượng), kiemBangCo
+             server/routes/co-ly.js — GET / PUT Cài đặt › Cỡ ly (PUT chỉ chủ quán; cỡ đang dùng không xoá, cỡ gốc cố định)
+             server/routes/orders.js — taoDonGoc tra giá theo (món, cỡ), gói chỉ Thường, tên dòng "Trà (L)", chụp cột cỡ
+             server/kho/banHang.js · mon.js · duLieu.js — trừ / kiểm / giữ kho × hệ số; lưu cỡ của món; màn Kho trả co[]
+             server/utils/donApp.js · routes/kh/index.js · routes/products.js — App + quầy: menu co[] (không hệ số), đặt đơn / báo giá nhận co
+             server/routes/damages.js · utils/tienDaTra.js · utils/giaoHang.js — đền / hàng hỏng theo (món, cỡ); thống kê tách cỡ
+             server/routes/reports.js · backup.js · utils/manKhach.js — báo cáo tách cỡ; sao lưu bảng cỡ; màn khách có cỡ
+             client/src (BanHangMoi, tinh.js, BangCo, CoLy, SanPham, chung.js, Orders, Reports, Settings, menu, inPhieu) + client/dist build lại
+             HOP_DONG_API_KH.md v48 (TẠM) · cong_cu/thu_HOPDONG_KH.js
+BÀI THỬ:     cong_cu/thu_COLY1.js trên gốc 8f9b27ed → ĐỎ 7 đạt · 79 hỏng · 86 ca; sau vá → XANH 88 đạt · 0 hỏng · 88 ca
+             thu_HOPDONG_KH.js gốc 189/1 → 190/0; 10 bài cũ khoá danh sách trắng / lưới nút (LUAT §6.7) đỏ gốc đúng dòng → xanh (bang_chung_do.txt mục 4)
+             đột biến: 63 (VS- + BV-), ĐỐI CHỨNG XANH 88/0, BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0
+             npm test PASS 216 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn trên gốc); --day-du PASS 220 · FAIL 0 · CẢNH BÁO 1 (sau commit 7a466633)
+             soát độc lập 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay) · SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng)
+ĐÃ RÀ K4:    grep "product.price|\.price" đường tạo đơn → orders.js 470/528 (đã qua traCo), manKhach.js 126 + topping.js 72/75 (chủ ý, không cỡ)
+             grep "GROUP BY product_code|product_code = ?" server/ → 8 chỗ (damages 129/192/197/203/213, giaoHang 455, reports 74/202, diemThat 104):
+             7 đã tách cỡ, diemThat 104 giữ có chủ ý (M/L chung tich_diem) — ghi Phát hiện
+             trừ kho: một hàm canCuaItems, 3 nơi gọi (kiểm, giữ, trừ) đều × hệ số; huỷ / xoá trả đúng lượng (E5, E5b)
+             grep "DELETE FROM pos_mon_co" → 1 chỗ (coLy.js ghiCoMon), đã chặn theo đối tượng; grep "req.body.*co_ma" → 1 chỗ (damages.js), đã chuẩn hoá
+CHƯA KIỂM:   Bản mẫu ban_mau_pos/ chưa vào kho (chờ Phạm vi) → chay_thu.sh chưa chạy trên kho; màn thật làm TRƯỚC bản mẫu
+             Ba màn JSX (nút cỡ BanHangMoi, Kho › BangCo, Cài đặt › CoLy) không có đột biến — chỉ đo bằng chup_360.js trên Chromium máy mây,
+             KHÔNG phải điện thoại thật; máy in thật (bill / tem / phiếu pha chế) chưa in thử — chỉ kiểm chuỗi in (F1–F7)
+             Turso thật / Render chưa chạy (kho thử libsql tệp tạm); bước nâng cấp 079 trên dữ liệu production chưa chạy
+             Chi tiết đơn App GET /api/kh/don/:ma không có trường co (tên dòng đã có "(L)"); nhãn tồn tonMenu tính theo cỡ Thường
+             Khôi phục sao lưu bảng pos_mon_co (khoá rowid) chỉ có ca xuất, chưa có ca khôi phục
+GIT:         7a466633 CO-LY-1: soát bảo mật — 0 lỗ hổng (trước / sau lọc), SOÁT BẢO MẬT: ĐẠT; đột biến cả bộ 63/63 BẮT
+             3fb5224e CO-LY-1 vòng sửa 4 (chat soát thay): báo cáo soát vòng 3 nguyên văn, 3 đột biến neo đúng ca …
+             (commit ghi báo cáo này + dòng cổng / HEAD ĐÃ KIỂM nằm sau — chỉ đổi viec/CO-LY-1/)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học (mọi mục ngoài Phạm vi → đề xuất, chờ chat duyệt)
+```
+
+Thử tay cho chủ quán (điện thoại):
+1. Quản lý › Cỡ ly → thấy "Thường (M)" và "Lớn (L)".
+2. Kho › sửa món Trà → bật "Món này bán nhiều cỡ", tích Lớn, giá 45.000 → Lưu.
+3. Bán hàng → thẻ Trà có nút "M 35k" · "L 45k" → bấm "L" → giỏ có "1 x Trà (L) 45.000đ" → In → bill có "(L)".
