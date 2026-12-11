@@ -24,3 +24,12 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
 - Không file ngoài Phạm vi. Nhận: ghi giá cuối vào `tier_unit_price` (bớt sửa 6 chỗ đọc giá), Q2 đổi đề xuất thành không topping, thêm 2 đường
   song song (trần mã orders.js:938, nền mã Ahamove :948), câu đọc kênh mới lúc chốt phiên, bản in dự phòng, 12 ca + 13 đột biến — chi tiết `ke_hoach.md` mục 9.
 - DỪNG — chờ chat duyệt kế hoạch (Q1–Q7).
+
+## Làm tiếp sau duyệt (11.12.2026, lượt `tiep`)
+- Nhánh `viec/GIAM-DOT-1`, cây sạch; hook mở phiên đã kéo 6511ef6 → 05f69d2. HEAD `05f69d2` = FETCH_HEAD `05f69d2`.
+  ```
+  05f69d2 PHIEU: GIAM-DOT-1 — chat duyệt kế hoạch (Q2 topping CÓ, còn lại đồng ý đề xuất)
+  6511ef6 GIAM-DOT-1: kế hoạch (chờ chat duyệt) + trạng thái bước 1
+  5fcf2ed PHIEU: GIAM-DOT-1 — chủ quán chốt qua demo 11.12 12:28 (chat POS bàn 50)
+  ```
+- Duyệt: Q1, Q3–Q7 theo đề xuất; **Q2 = CÓ** (topping vào đợt như Giờ vàng; menu App topping + ca B16).
