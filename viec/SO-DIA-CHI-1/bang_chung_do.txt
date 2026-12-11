@@ -1,0 +1,67 @@
+BẰNG CHỨNG ĐỎ TRÊN GỐC — SO-DIA-CHI-1 (10.12.2026)
+Gốc = git archive b97b9699^ (cây gốc + bài thử của HEAD chép đè, node_modules nối từ kho) — cùng cách cổng A11 dựng.
+
+1) cong_cu/thu_SODIACHI1.js (MỚI) — chạy với --may-chu <gốc>/server
+   GỐC:  SO-DIA-CHI-1 (máy chủ): 1 đạt · 13 hỏng   (no such table: pos_khach_dia_chi; "S23 có bước nâng cấp 077_so_dia_chi.js" ✗)
+   HEAD: SO-DIA-CHI-1 (máy chủ): 92 đạt · 0 hỏng   (vòng sửa 1: S6b S10b S26b S28f–h S36d S36e S47 vòng sao lưu thật — chạy lại gốc: 1 đạt · 14 hỏng)
+   CODE CHƯA VÁ VÒNG 1 (b4cdb01a): 78 đạt · 6 hỏng — ✗ S10b ✗ S28f ✗ S28g ✗ S36d ✗ S36e ✗ S23: bài chạy hết mục (CHECK với "Nhà😀")
+   VÒNG SỬA 2 — bài thêm S10c S10d S13b S13c S16f S26c S28i S28j S36f; chạy lại GỐC (b97b9699^): 1 đạt · 14 hỏng
+   CODE CHƯA VÁ VÒNG 2 (0e1515d8): 94 đạt · 7 hỏng — ✗ S10c (HTTP 500) ✗ S10d (HTTP 500) ✗ S5: bài chạy hết mục (POST mac_dinh false → 400)
+     ✗ S28i ✗ S28j (400 DIA_CHI_CAN_CHU) ✗ S36f (không co_giao) ✗ S26c (so address với chuỗi có NUL — libsql đọc ra đã cắt ở NUL; bài sửa so với giá trị đọc trước bước)
+   HEAD vòng sửa 2 (b194983c): 101 đạt · 0 hỏng
+   VÒNG SỬA 4 (soát lần 3, chat soát thay) — bài thêm / đổi S10c (\u0085) S10d (đường cũ nay 200 "a bcdef") S10e S26d; chạy lại GỐC: 1 đạt · 14 hỏng
+   CODE CHƯA VÁ VÒNG 4 (608b9e21): 99 đạt · 4 hỏng — ✗ S10c ("abcdef" với \u0085) ✗ S10d (400 DIA_CHI_CAN_CHU) ✗ S10e (lưu \u0001) ✗ S26d (lưu \u0001)
+   HEAD vòng sửa 4 (f868cd41): 103 đạt · 0 hỏng
+
+2) cong_cu/thu_KH1.js (SỬA — danh sách trắng /toi thêm dia_chi_ds, LUAT §6.7)
+   GỐC:  ✗ E1 GET /toi → 200, đúng 18 trường … — 156 đạt · 1 hỏng
+   HEAD: 157 đạt · 0 hỏng
+
+3) cong_cu/thu_ANHMON2.js (SỬA — danh sách khoá khach thêm dia_chi_ds, LUAT §6.7)
+   GỐC:  ✗ E6 … SO-DIA-CHI-1 thêm dia_chi_ds — 25 đạt · 1 hỏng
+   HEAD: 26 đạt · 0 hỏng
+
+4) cong_cu/thu_WALLET2.js (SỬA — KHOA_CU thêm dia_chi_ds, LUAT §6.7)
+   GỐC:  ✗ T7 … ✗ T8 khoá khach = ĐÚNG 18 khoá cũ + the_vi — 33 đạt · 2 hỏng
+   HEAD: 35 đạt · 0 hỏng
+
+5) cong_cu/thu_QUYENRA1.js (SỬA — T2c sua_khach 6 → 8 chỗ: POST / PUT sổ địa chỉ ở quầy; T3b CHO_MAN thêm components/TheKhach.jsx sua_khach 1, LUAT §6.7)
+   GỐC:  ✗ T2c sua_khach: đúng 8 chỗ … ✗ T3b … components/TheKhach.jsx — TỔNG: 75 đạt · 2 hỏng
+   HEAD: TỔNG: 77 đạt · 0 hỏng
+
+6) cong_cu/thu_HOPDONG_KH.js (SỬA — thân mẫu + id cho 3 cửa sổ địa chỉ; ca giá trị v46, LUAT §6.9: bản mới vẫn xanh trên gốc vì gốc đọc hợp đồng v45 → thêm ca đỏ thật)
+   GỐC:  ✗ v46 GET /toi: khach.dia_chi_ds có "Nhà" mặc định … — null — 186 đạt · 1 hỏng
+   HEAD: 196 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_SODIACHI1.js: 103
+7) cong_cu/thu_SODIACHI1_GD.js (MỚI — màn quầy: khung giao, thẻ khách, bill, chi tiết đơn; dựng thật bằng esbuild)
+   GỐC:  SO-DIA-CHI-1 (màn quầy): 1 đạt · 17 hỏng   (chưa có client/src/utils/diaChi.js, components/TheKhach.jsx; khung giao chưa có chip sổ)
+   CODE CHƯA VÁ VÒNG 1 (b4cdb01a): 36 đạt · 2 hỏng — ✗ GD10d "Ví 0đ" ✗ GD10e dòng đỏ khi SĐT chưa là khách
+   HEAD: SO-DIA-CHI-1 (màn quầy): 38 đạt · 0 hỏng
+   VÒNG SỬA 2 — bài thêm GD17 GD17b GD18 GD18b GD19 GD19b GD20 GD21 GD21b; chạy lại GỐC: 1 đạt · 18 hỏng
+   CODE CHƯA VÁ VÒNG 2 (0e1515d8): 41 đạt · 6 hỏng — ✗ GD17 ✗ GD18 ✗ GD19 ✗ GD20 ✗ GD21 ✗ GD21b
+   HEAD vòng sửa 2 (b194983c): 47 đạt · 0 hỏng
+   VÒNG SỬA 4 — bài thêm GD22 GD22b GD22c GD23 GD19c (bộ dựng giả đổi props được); chạy lại GỐC: 1 đạt · 18 hỏng
+   CODE CHƯA VÁ VÒNG 4 (608b9e21): 49 đạt · 3 hỏng — ✗ GD22 (ghi chú riêng đơn bị ghi đè, phí bỏ) ✗ GD22b ✗ GD22c (đổi ghi chú mà bỏ phí)
+   HEAD vòng sửa 4 (f868cd41): 52 đạt · 0 hỏng
+
+8) cong_cu/thu_GIAOMADAU1.js (SỬA — M1–M4: bỏ dòng gợi ý dán mã, ô chữ giữ chữ đã gõ sau Tính phí; hành vi chủ quán duyệt đổi, LUAT §6.8)
+   GỐC:  ✗ M1 ✗ M2 ✗ M4a ✗ M4b ✗ M4c ✗ M3 — GIAO-MA-DAU-1: 53 đạt · 6 hỏng
+   HEAD: GIAO-MA-DAU-1: 59 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_SODIACHI1_GD.js: 52
+SỐ CA cong_cu/thu_GIAOMADAU1.js: 59
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+SỐ CA cong_cu/thu_WALLET2.js: 35
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 199
+
+9) cong_cu/thu_DONGOP1.js (SỬA — C9 danh sách trắng khối giao của 📦 Đơn thêm `giao_ve`; LUAT §6.7, vẫn so BẰNG)
+   GỐC:  ✗ C9 khối giao CHỈ có danh sách trắng (… giao_ve …) — ["buoc","dia_chi","dong","loi","moc","sdt_nhan","tai_xe","ten_nhan"] — 79 đạt · 1 hỏng
+   HEAD: 80 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+
+# Chat POS bàn 50 — ghép main 1ea7b8cb (11.12): hợp đồng đánh lại v46 → v48 (sau XOA-TB-1 v46, QUAN-TT-2 v47), bước 077 → 079.
+# thu_HOPDONG_KH.js ở HEAD sau ghép: 199 đạt · 0 hỏng (196 + 3 ca của QUAN-TT-2/XOA-TB-1 đã có trên main). Các bài khác chạy lại: số ca không đổi, 0 hỏng.

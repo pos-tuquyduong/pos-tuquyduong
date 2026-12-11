@@ -63,7 +63,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   };
   const nhomSua = nhap?.ma ? nhom.find((g) => g.ma === nhap.ma) : null;
   const oAnhNhom = nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten} laChu={user?.role === 'owner'}
-    onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))} />;   // ANH-THE-1: ô ảnh nhóm — MỘT chỗ cho hộp sửa nhóm thường và nhóm cố định
+    onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))} layTep={api.taiTep} />;   // ANH-THE-1: ô ảnh nhóm — MỘT chỗ cho hộp sửa nhóm thường và nhóm cố định
   // GON-MENU-2: CÙNG route NHOM-MON-1 mà bảng Nhóm món cũ (NhomGiaBan) từng gọi — không route mới
   const batQuay = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_quay: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm ở quầy' : 'Đã ẩn nhóm ở quầy', 'đổi hiện ở quầy', true);
   const batApp = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_app: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm trên App' : 'Đã ẩn nhóm trên App', 'đổi hiện trên App', true);
@@ -115,7 +115,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
         {duocSua && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
         {sapXep && duocSua && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
-      {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
+      {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} layTep={api.taiTep} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
           {nhomSua && <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>

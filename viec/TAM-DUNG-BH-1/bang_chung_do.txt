@@ -1,0 +1,112 @@
+TAM-DUNG-BH-1 — bằng chứng ĐỎ trên code GỐC (cây fda3eaa = main b2fb2e33 + phiếu: chưa sửa client/src, ban_mau_pos) + bài thử bản cuối ở HEAD
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc fda3eaa   (khuôn cổng A11: git archive cây gốc + chép đè 2 bài thử của HEAD)
+(Lần chạy tay đầu tiên trên cây làm việc chưa sửa: thu_td.js 5 đạt · 14 hỏng; thu_TAMDUNGBH1.js 9 đạt · 23 hỏng — khi đó phần [C] Chromium còn
+ nằm trong dòng tổng. Sau đó: thu_td thêm ca T10 (đơn quầy giao), thu_TAMDUNGBH1 tách [C] ra ngoài dòng tổng (máy cổng PR không có Chromium —
+ số ca phải như nhau ở mọi máy, vụ PR #174). Chạy lại trên gốc như dưới.)
+
+== CÂY GỐC fda3eaa · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A0 có client/src/pages/BanHang/NutTamDungApp.jsx  — chưa có tệp
+   ✗ B1 BanHangMoi nhập NutTamDungApp và vẽ ĐÚNG một chỗ
+   ✗ B2 … nằm TRONG hàng trên bh-hang-quan, là con TRỰC TIẾP ngay sau tên quán (không trong khung Kiểu màn / tab nhóm / cột món / cột giỏ)  — 34597 · -1 · 35498
+   ✗ B3 nút dùng inTramApi.tomTat + inTramApi.tamDungApp nhập từ utils/api (cùng hàm Trạm in), không fetch riêng
+   ✗ B5 cùng chữ Trạm in: "Tạm dừng in đơn App" + báo "Đã tạm dừng in đơn App" / "Đã in tiếp đơn App" có ở cả hai màn
+   (phần C, ngoài dòng tổng) ✗ C1 ×8 (360 / 390 px · đang in / đang tạm dừng · có / không viên thông báo): không có nút của việc này — "cua":[]
+   (phần C, ngoài dòng tổng) ✗ C3 ×8 ô bấm ≥ 40 px — []
+   (phần C, ngoài dòng tổng) ✗ C4 máy tính 1280 px · đang in: hiện đủ chữ "Tạm dừng in đơn App"
+   (phần C, ngoài dòng tổng) ✗ C4 máy tính 1280 px · đang tạm dừng: hiện đủ chữ "Đang tạm dừng in đơn App · 12 đơn chờ"
+   1 đạt · 5 hỏng
+   (1 ca xanh trên gốc: B4 — Trạm in + api.js đã có inTramApi.tamDungApp từ trước, là NGUỒN dùng chung, không phải chỗ vá. Phần A dừng ở A0 vì chưa có tệp.)
+   Sau khi vá (HEAD): 25 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 26/26 phép qua.
+   (Soát vòng 1 — 010bd917: thêm ca A2c (trạm tắt vẫn hiện nút), siết B2; chạy lại trên gốc: vẫn 1 đạt · 5 hỏng như trên — phần A dừng ở A0.)
+
+== CÂY GỐC fda3eaa · ban_mau_pos/thu/thu_td.js: thoát 1
+   [HỎNG] T1 đang in: nút "⏸ Tạm dừng in đơn App" nằm ở thanh trên (.dau) của màn Bán hàng  — <div class="dau"><h1>🛒 Bán hàng</h1>…
+   [HỎNG] T2 bấm nút được (có onclick)
+   [HỎNG] T2b hiện câu hỏi "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp" + nút Tạm dừng / Thôi
+   [HỎNG] T3 bấm Thôi → về nút cũ, vẫn đang in
+   [HỎNG] T4 đồng ý → dải vàng "Đang tạm dừng in đơn App · 0 đơn chờ" + nút xanh "In tiếp"  — <div class="dau"><h1>🛒 Bán hàng</h1>…
+   [HỎNG] T4b hết nút Tạm dừng, hết câu hỏi; trạng thái chung = tạm dừng
+   [HỎNG] T5 đơn App mới KHÔNG tự in (không lệnh in nào của đơn)  — 4
+   [HỎNG] T5b dải đếm "1 đơn chờ"
+   [HỎNG] T5c màn Đơn: nút chỉ "Nhận" + dòng "Đang tạm dừng in đơn App (Trạm in)" — cùng trạng thái
+   [HỎNG] T8 ô tích "(giả lập)" tạm dừng ở màn Đơn đã bỏ
+   [HỎNG] T6 bấm In tiếp được
+   [HỎNG] T6b KHÔNG hỏi lại — về ngay trạng thái đang in, nút Tạm dừng trở lại
+   [HỎNG] T6d nhật ký đơn ghi lần in tiếp
+   [HỎNG] T9 ↺ Làm lại: về đang in, không còn đơn giữ, không còn câu hỏi
+   6 đạt · 14 hỏng
+   (6 ca xanh trên gốc là ca "phải KHÔNG" / đối chứng: T1b, T1c, T2c, T6c (gốc in ngay lúc đơn tới), T7, T10 — đột biến BV-TD-BAN-MAU-IN-TIEP,
+    VS-TD-BAN-MAU-QUAY-GIAO khoá T6c, T10 trên bản đã vá.) Bài bản mẫu không phải bài thử của cổng (cổng chỉ đọc cong_cu/) — ghi để đủ K3.
+   Sau khi vá (HEAD): 20 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 244 đạt · 0 hỏng (trước: 224).
+
+══ LƯỢT 2 (10.12 — chủ quán đồng ý Q1 + Q2): bài thử đổi → chạy lại trên gốc VÀ trên cây trước lượt này ══
+Đổi bài: thu_TAMDUNGBH1.js dựng thanh trạm in (components/ThanhTramIn.jsx) + nút trong MỘT gói (utils/tramIn thật); A2b nay = "đúng MỘT vòng hỏi,
+mỗi nhịp một lần GET /in/tom-tat"; thêm A2d (nút hiện ngay khi thanh đã có tóm tắt), A4d/A4e (chấm số đơn chờ / 0 đơn không chấm), [C] C5 (chấm hiện ở
+điện thoại, trong hàng 46 px), C4 thêm "chấm ẩn ở máy tính". thu_td.js thêm T4c, T11, T11b, T11c, T11d (bản mẫu: chữ gọn + chấm số ở điện thoại).
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc b2fb2e33   (cây main trước việc — bài thử của HEAD 70e10dad)
+== CÂY GỐC b2fb2e33 · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A0 có client/src/pages/BanHang/NutTamDungApp.jsx  — chưa có tệp
+   ✗ B1 · ✗ B2 · ✗ B3 · ✗ B5 (như lượt 1)
+   (phần C, ngoài dòng tổng) ✗ C1 ×8 · ✗ C3 ×8 · ✗ C5 ×4 (chấm số: null) · ✗ C4 ×2
+   1 đạt · 5 hỏng
+== CÂY GỐC b2fb2e33 · ban_mau_pos/thu/thu_td.js: thoát 1
+   [HỎNG] T1 · T2 · T2b · T3 · T4 · T4c · T4b · T5 · T5b · T11 · T11b · T11c · T5c · T8 · T6 · T6b · T11d · T6d · T9
+   6 đạt · 19 hỏng
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc c5297fc5   (cây lượt 1, trước câu trả lời của chủ quán — nút còn vòng hỏi riêng, chưa chấm số)
+== CÂY GỐC c5297fc5 · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A2b thanh trạm in + nút Bán hàng: đúng MỘT vòng hỏi (nhịp ≤ 15 s), mỗi nhịp gọi GET /in/tom-tat đúng MỘT lần — nút không hỏi riêng (Q1)  — [10000,10000] · 2 lần/nhịp
+   ✗ A2d sang màn Bán hàng khi thanh trạm in ĐÃ có tóm tắt → nút hiện NGAY, không chờ nhịp kế, không tự mở vòng hỏi  — ⏸ Tạm dừng in đơn App · 1 vòng
+   ✗ A4d nút In tiếp mang chấm số đơn App chờ "5" (bh-so-td — điện thoại thấy số khi chữ ẩn, Q2)  — []
+   (phần C, ngoài dòng tổng) ✗ C5 ×4 (360 / 390 px · có / không viên thông báo) — null
+   25 đạt · 3 hỏng
+   (A4e xanh trên cây này: chưa có chấm nào — ca "0 đơn KHÔNG chấm", khoá bằng đột biến VS-TDBH1-CHAM-0.)
+== CÂY GỐC c5297fc5 · ban_mau_pos/thu/thu_td.js: thoát 1
+   [HỎNG] T11 đang tạm dừng · 1 đơn chờ: nút In tiếp mang chấm số "1" (class so-td)  — In tiếp
+   [HỎNG] T11b câu "Đang tạm dừng in đơn App · 1 đơn chờ" nằm trọn trong khung an-dt (điện thoại ẩn, máy tính hiện)
+   [HỎNG] T11c kiểu: an-dt + chấm so-td chỉ đổi ở điện thoại — @media (max-width:760px) ẩn an-dt, hiện so-td; ngoài đó so-td ẩn, an-dt hiện
+   [HỎNG] T11d điện thoại: nút đang in còn "⏸ Tạm dừng" — phần " in đơn App" nằm trong khung an-dt  — ⏸ Tạm dừng in đơn App
+   21 đạt · 4 hỏng
+   (T4c xanh trên cây này: chưa có chấm nào — khoá bằng đột biến VS-TD-BAN-MAU-CHAM-0.)
+
+Sau khi vá (HEAD 28f0199e): thu_TAMDUNGBH1.js 28 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua
+                            thu_td.js 25 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 249 đạt · 0 hỏng (trước việc: 224)
+
+══ SOÁT VÒNG 2 (10.12): bài thử đổi → chạy lại trên gốc VÀ trên cây trước vòng sửa 2 ══
+Thêm ca: A4f (dải trạm in đổi cùng lúc với nút — một nguồn), A4g (chấm "1", ngưỡng ngay trên 0), A6e/A6f (POST được, đọc lại hỏng → chỉ báo xong),
+A8c (nút Tạm dừng khoá khi gửi), A9 (dỡ nút → thôi nghe), A10 (gỡ Layout → xoá tóm tắt chung). Tên ca A4c sửa cho đúng thứ máy chủ đếm.
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc c841c51e   (cây trước vòng sửa 2 — bài thử của HEAD fc5074be)
+== CÂY GỐC c841c51e · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A4f bấm ở Bán hàng → dải trạm in đầu trang đổi CÙNG lúc (một nguồn tóm tắt), không chờ nhịp kế
+   ✗ A10 gỡ thanh trạm in (đăng xuất) → xoá tóm tắt chung: lần sau KHÔNG hiện trạng thái cũ trước khi hỏi máy chủ  — true · Đang tạm dừng in đơn App · 3 đơn chờ…
+   33 đạt · 2 hỏng
+   (A4g, A6e, A6f, A8c, A9 xanh trên cây này — code đã đúng, chỉ thiếu ca; khoá bằng đột biến VS-TDBH1-CHAM-1, VS-TDBH1-DOC-LAI-NEM, BV-TDBH1-KHOA-TD,
+    BV-TDBH1-THOI-NGHE — chính là R1, R6, R3, R2 người soát vòng 2 dựng, nay đều BẮT.)
+== CÂY GỐC c841c51e · ban_mau_pos/thu/thu_td.js: thoát 0 · 25 đạt · 0 hỏng (bản mẫu không đổi ở vòng 2)
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc b2fb2e33
+== CÂY GỐC b2fb2e33 · cong_cu/thu_TAMDUNGBH1.js: thoát 1 · ✗ A0 · ✗ B1 · ✗ B2 · ✗ B3 · ✗ B5 · 1 đạt · 5 hỏng (phần A dừng ở A0 — chưa có tệp)
+== CÂY GỐC b2fb2e33 · ban_mau_pos/thu/thu_td.js: thoát 1 · 6 đạt · 19 hỏng
+
+Sau khi vá (HEAD fc5074be): thu_TAMDUNGBH1.js 35 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 30/30 phép qua · thu_td.js 25 đạt · 0 hỏng
+
+══ VÒNG SỬA 4 (soát vòng 3 — lỗi nhẹ, LUAT §6.5): bài thử đổi → chạy lại trên cây trước vòng 4 ══
+Thêm ca: A11 (gỡ thanh → thanh thôi nghe), A12 (gỡ thanh lúc lần hỏi đang bay → không gán lại), [C] C6/C6b (769 · 820 · 1024 px có menu trái 240 px,
+± viên thông báo: không tràn, một hàng 46 px, tên quán ≥ 100 px; chữ đủ ⇔ không chấm). Tên ca A4d/A4e nói so_app_cho.
+
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc 256d64ae   (cây trước vòng 4 — bài thử của HEAD 3e0ad16e)
+== CÂY GỐC 256d64ae · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   (phần C, ngoài dòng tổng) ✗ C6 769 px + menu trái · đang tạm dừng · 12 đơn chờ — "ten":2 (tên quán co mất)
+   (phần C, ngoài dòng tổng) ✗ C6 769 px + menu trái · đang tạm dừng · 12 đơn chờ · có viên thông báo — "tran":156
+   (phần C, ngoài dòng tổng) ✗ C6 820 px + menu trái · đang tạm dừng · 12 đơn chờ — "ten":53
+   (phần C, ngoài dòng tổng) ✗ C6 820 px + menu trái · đang tạm dừng · 12 đơn chờ · có viên thông báo — "tran":105
+   37 đạt · 0 hỏng   (A11, A12 xanh trên cây này: code đã đúng, chỉ thiếu ca — khoá bằng BV-TDBH1-THANH-THOI-NGHE (= S1), VS-TDBH1-GAN-SAU-GO (= S3), BẮT)
+== CÂY GỐC 256d64ae · ban_mau_pos/thu/thu_td.js: thoát 0 · 25 đạt · 0 hỏng (bản mẫu không đổi ở vòng 4)
+Cây gốc b2fb2e33 với bài HEAD: như vòng 2 — thu_TAMDUNGBH1 1 đạt · 5 hỏng (✗ A0 · B1 · B2 · B3 · B5), thu_td 6 đạt · 19 hỏng (phần A dừng ở A0 nên
+ca mới không đổi số trên gốc).
+
+Sau khi vá (HEAD 3e0ad16e): thu_TAMDUNGBH1.js 37 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 48/48 phép qua · thu_td.js 25 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_TAMDUNGBH1.js: 37

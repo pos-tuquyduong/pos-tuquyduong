@@ -33,6 +33,9 @@ const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá c
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
+const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
+const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
+const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -110,6 +113,9 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// CHU-KHACH-1: /settings/chu-khach (sửa + xem trước chữ gửi khách, quyền sua_chu_khach) — đặt TRƯỚC /:key
+router.use('/chu-khach', require('./chu-khach'));
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings/:key - Lấy 1 setting
 // ═══════════════════════════════════════════════════════════════════════════
@@ -156,6 +162,25 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // SAOLUU-DEM-1: khoá sao lưu tự động CHỈ ghi qua cửa tạo / thu hồi ở backup.js (chủ quán + PIN) — ghi ở đây = tự dựng khoá mở toàn bộ dữ liệu quán
     if (Object.keys(settings).includes(KHOA_CAI_DAT)) {
       return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+
+    // THONG-BAO-KM-1 (Q9): mốc "công tắc thông báo vừa bật lại" chỉ máy chủ ghi; khoá tbkm_* (trần tin, giờ yên lặng — chủ quán 10.12 câu 2) chỉ chủ quán, phải hợp lệ.
+    if (KHOA_TB_BAT_LAI in settings) {
+      return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+    const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
+    if (khoaTbkm.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt thông báo ưu đãi', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTbkm.some((key) => !kiemCaiDatKm(key, settings[key]))) {
+      return res.status(400).json({ success: false, error: 'Cài đặt thông báo ưu đãi không hợp lệ (số tin 1–5 / ngày, giờ dạng 21:00)', code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
+      settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này
+    }
+    // CHU-KHACH-1: chữ gửi khách chỉ ghi qua PUT /settings/chu-khach (luật thẻ / độ dài / nội dung CK + quyền sua_chu_khach) — cửa này không lách được
+    if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {
+      return res.status(400).json({ success: false, error: 'Chữ gửi khách sửa ở Cài đặt › Chữ gửi khách', code: 'DUNG_MAN_CHU_KHACH' });
     }
 
     // KHO-2a: khoá kho_* (công tắc "Nhân viên xuất kho cần duyệt") chỉ chủ quán đổi (chủ quán chốt 29.10).
@@ -265,11 +290,22 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       return res.status(400).json({ success: false, error: 'Mẫu voucher khách mới không hợp lệ', code: 'CAI_DAT_KHONG_HOP_LE' });
     }
 
+    // QUAN-TT-1: thông tin quán (store_* + store_web_an_*) — email / link Google Maps / trần độ dài; sai một khoá thì không ghi khoá nào.
+    const quan = thongTinQuan.kiemCaiDat(settings);
+    if (quan.loi) return res.status(400).json({ success: false, ...quan.loi });
+    Object.assign(settings, quan.sach);   // ghi dạng đã chuẩn (cắt khoảng trắng, link dạng chuẩn)
+
     let updated = 0;
     const timestamp = getNow();
 
     // QUAN TRỌNG: Dùng for...of thay vì forEach vì có await
     for (const [key, value] of Object.entries(settings)) {
+      // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
+      if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
+        await run('DELETE FROM pos_settings WHERE key = ?', [key]);
+        updated++;
+        continue;
+      }
       // Sử dụng INSERT OR REPLACE để tự động thêm mới hoặc cập nhật
       await run(`
         INSERT INTO pos_settings (key, value, updated_at) 

@@ -1,0 +1,44 @@
+QUAN-TT-2 — bằng chứng ĐỎ trên code GỐC (cây c234571 = PHIEU: QUAN-TT-2, chưa sửa server/, client/src, HOP_DONG_API_KH.md) + bài thử bản cuối ở HEAD
+Lệnh: python3 viec/QUAN-TT-2/dot_bien.py --cay-goc c234571   (khuôn cổng A11: git archive cây gốc + chép đè 3 bài thử của HEAD)
+(Lần chạy tay đầu tiên trên gốc, trước khi vá — e7067f4: thu_QUANTT1 137 đạt · 54 hỏng; thu_HOPDONG_KH 187/1; thu_ANHAPP1 87/1. Sau đó chỉ sửa H3
+ đặt lại DU trước khi so "giữ nguyên" (82c34c6) — trên gốc vẫn như dưới.)
+
+== CÂY GỐC c234571 · cong_cu/thu_QUANTT1.js: thoát 1 — 137 đạt · 54 hỏng
+   ✗ A4 ten_ho_kd / so_dkhkd / ngay_cap_dkhkd / noi_cap_dkhkd / nguoi_dai_dien: đúng trần → 200; trần + 1 → 400 QUA_DAI  — HTTP 200 · HTTP 200 (×5)
+   ✗ B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (12 trường đúng giá trị)
+   ✗ B5 đúng 13 khoá: 12 trường (gồm ban_do + 6 ô pháp lý) + success  — ["success","ten","dia_chi","dien_thoai","zalo","email","ban_do"]
+   ✗ B2 bỏ tích "Hiện trên web" ô ten / dia_chi / dien_thoai / zalo / email / ban_do / ten_ho_kd / so_dkhkd / ngay_cap_dkhkd / noi_cap_dkhkd / ma_so_thue /
+     nguoi_dai_dien (cờ '1') → null, ô khác vẫn hiện (×12)
+   ✗ B3 tích lại (cờ '0') → ten_ho_kd / so_dkhkd / ngay_cap_dkhkd / noi_cap_dkhkd / ma_so_thue / nguoi_dai_dien hiện (×6)
+   ✗ B4b QUAN-TT-2 K2: 6 ô pháp lý chưa nhập (dữ liệu cũ) → có mặt, đều null; tên quán vẫn hiện
+   ✗ H1 lưu 6 ô pháp lý → 200; GET /settings đọc lại đủ 6 (cắt khoảng trắng hai đầu)  — HTTP 200 ["  Hộ kinh doanh Tứ Quý Đường  "," 01A8099999 ",…]
+   ✗ H2 MST khoảng trắng hai đầu → 200, lưu "0109876543"  — HTTP 200
+   ✗ H3 MST 9 số / 11 số / 13 số liền / chữ / 10 số lẫn chữ / chi nhánh 2 số / chi nhánh 4 số / 12 số + chi nhánh / khoảng trắng giữa
+     → 400 MST_SAI, không ghi khoá nào  — HTTP 200 (×9)
+   ✗ H4 ten_ho_kd / so_dkhkd / ngay_cap_dkhkd / noi_cap_dkhkd / nguoi_dai_dien: quá trần → lời lỗi nói đúng ô  — HTTP 200 undefined (×5)
+   ✗ H6 PUT thật bỏ tích web ô MST (cờ "1") → 200; /quan ma_so_thue null  — HTTP 400 · CAI_DAT_KHONG_HOP_LE
+   ✗ H6b tích lại (cờ "0") → /quan ma_so_thue hiện
+   ✗ H7 K5 dữ liệu cũ (chưa có 6 khoá pháp lý): nạp hộp → Lưu nguyên (gửi "" cho 6 ô, MST "") → 200  — HTTP 200 [null,null,null,null,null,null]
+   ✗ C3 danh sách ô: … / 6 ô pháp lý không in
+   ✗ E0 máy chủ: KHOA_QUAN = 12 trường viết tay  — {6 trường cũ}
+   ✗ E6 QUAN-TT-2: mẫu MST của quán là hằng có tên trong thongTinQuan.js (MAU_MST_…), KHÔNG dùng MAU_MST của hồ sơ khách
+   ✗ G1 đủ 12 dòng theo thứ tự · G1b nhãn · G1c ô "Hiện trên web" mỗi dòng · G1e cột hoá đơn "—"
+   ✗ G6 QUAN-TT-2: tiêu đề nhỏ "Thông tin pháp lý (hiện ở chân trang web)" đúng một lần, nằm GIỮA Link chỉ đường và 6 ô pháp lý
+   ✗ G2b Lưu → PUT /settings đúng 25 khoá: 12 store_* + 12 store_web_an_* + invoice_an_dia_chi
+   TỔNG: 137 đạt · 54 hỏng
+
+== CÂY GỐC c234571 · cong_cu/thu_HOPDONG_KH.js: thoát 1 — 187 đạt · 1 hỏng
+   ✗ v46: khối máy đọc + dòng bảng GET /quan + "Ghi chú v46" có đủ 6 ô pháp lý; ghi chú nói null; nhật ký v46 QUAN-TT-2; PHIEN_BAN ≥ 46
+     — thiếu: ten_ho_kd, so_dkhkd, ngay_cap_dkhkd, noi_cap_dkhkd, ma_so_thue, nguoi_dai_dien · v45
+
+== CÂY GỐC c234571 · cong_cu/thu_ANHAPP1.js: thoát 1 — 87 đạt · 1 hỏng   (bài cũ khoá ĐÚNG danh sách khoá /quan — sửa dòng danh sách, LUAT §6.7)
+   ✗ B4j /quan KHÔNG token → 200, đúng 12 khoá + success
+
+== Chạy lại sau soát vòng 1 (51cfbc4c — thu_QUANTT1.js chỉ đổi chữ đầu file + tiêu đề mục [A]):
+   CÂY GỐC c234571: thu_QUANTT1 137 đạt · 54 hỏng · thu_HOPDONG_KH 187 đạt · 1 hỏng · thu_ANHAPP1 87 đạt · 1 hỏng (cùng các dòng ✗ như trên)
+   HEAD 51cfbc4c: thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng
+== Sau khi vá (HEAD fcf1fb8 + đối chứng dot_bien.py): thu_QUANTT1 191 đạt · 0 hỏng · thu_HOPDONG_KH 188 đạt · 0 hỏng · thu_ANHAPP1 88 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUANTT1.js: 191
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
+SỐ CA cong_cu/thu_ANHAPP1.js: 88
+(Chat bàn 50, 10.12: các số 188 ở trên là trước khi ghép main. XOA-TB-1 gộp trước thêm 1 ca v46 vào cùng bài, QUAN-TT-2 đánh lại v47 → bài in 189 ca ở head; số 189 do cổng GitHub đếm trên head a9c4b383, máy chat không chạy được bài tại chỗ.)

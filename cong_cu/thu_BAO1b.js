@@ -97,7 +97,9 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
     const s = CD(t);
     k(`C4 CaiDat/${t}: dùng useThayDoi + <ThanhLuu`, /import useThayDoi from '\.\.\/\.\.\/components\/useThayDoi'/.test(s) && /useThayDoi\(/.test(s) && /<ThanhLuu\b/.test(s) && /import ThanhLuu from '\.\.\/\.\.\/components\/ThanhLuu'/.test(s));
   }
-  k('C5 Settings.doiThe hỏi lại khi coChuaLuu()', /import \{ coChuaLuu \} from '\.\.\/components\/thayDoiKho\.js'/.test(st) && /const doiThe = [\s\S]{0,400}coChuaLuu\(\)[\s\S]{0,300}window\.confirm/.test(st));
+  // QUAN-TT-1 (phiếu A5: dùng hộp hỏi có sẵn, không window.confirm): đổi thẻ khác → diHoacHoi (utils/chuaLuu.js: coChuaLuu() → hộp HopHoi, lời hoiBo;
+  // hành vi thật thử ở thu_QUANTT1 E5), cùng thẻ → đi
+  k('C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp hỏi chung (diHoacHoi) thay window.confirm', /import \{ diHoacHoi \} from '\.\.\/utils\/chuaLuu'/.test(st) && /const doiThe = [\s\S]{0,200}\n\s*if \(t !== tab\) diHoacHoi\(di\); else di\(\);\n/.test(st));   // thân doiThe: hỏi ngay sau khi so thẻ — không còn chỗ cho window.confirm (ẩn quà ở dòng khác vẫn dùng confirm, ngoài việc này)
 
   muc('D · PIN: Lưu không mờ vì thiếu PIN, bấm Lưu thì hỏi PIN');
   let P;
@@ -111,7 +113,12 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
   const hp = SX('components', 'HoiPin.jsx');
   k('D2a HoiPin: ô PIN password 4–6 số, nút xác nhận khoá khi đang xử lý', /type="password"/.test(hp) && /maxLength=\{6\}/.test(hp) && /disabled=\{dang\}/.test(hp) && /Đang lưu…|Đang xử lý…/.test(hp));
   k('D2b HoiPin báo lỗi PIN NGAY DƯỚI ô (LoiO) + thông báo nổi', /<LoiO\b/.test(hp) && /laLoiPin\(/.test(hp) && /baoLoi\(/.test(hp));
-  k('D2c HoiPin: PIN sai thì KHÔNG tự đóng (giữ dữ liệu đã gõ), lỗi khác mới trả cho nơi gọi', /if \(laLoiPin\(e\)\) \{\s*setLoi\([\s\S]{0,200}?\}\s*else \{\s*dong\(\);\s*loiKhac\(e\)/.test(hp) && !/if \(laLoiPin\(e\)\) \{\s*dong\(\)/.test(hp));
+  // CAN-DUYET-2: ô cũng hỏi MẬT KHẨU ĐĂNG NHẬP (matKhau) — lỗi của ô là laLoiMatKhau ở kiểu đó, laLoiPin ở kiểu PIN; cùng luật giữ ô mở.
+  const xetLoiO = String.raw`(?:matKhau \? laLoiMatKhau\(e\) : )?laLoiPin\(e\)`;
+  k('D2c HoiPin: PIN sai thì KHÔNG tự đóng (giữ dữ liệu đã gõ), lỗi khác mới trả cho nơi gọi', new RegExp(String.raw`if \(${xetLoiO}\) \{\s*setLoi\([\s\S]{0,200}?\}\s*else \{\s*dong\(\);\s*loiKhac\(e\)`).test(hp)
+    && !new RegExp(String.raw`if \(${xetLoiO}\) \{\s*dong\(\)`).test(hp));
+  k('D2c2 HoiPin kiểu mật khẩu (CAN-DUYET-2): chỉ MAT_KHAU_SAI / QUA_NHIEU_LAN là lỗi của ô — giữ ô mở', /if \(matKhau \? laLoiMatKhau\(e\) : laLoiPin\(e\)\) \{/.test(hp)
+    && /const laLoiMatKhau = \(e\) => \/\^\(MAT_KHAU_SAI\|QUA_NHIEU_LAN\)\$\/\.test/.test(hp));
   k('D2d HoiPin: đóng được bằng nút Huỷ, xoá PIN đã gõ khi mở lại', /onClick=\{dong\}/.test(hp) && /useEffect\(\(\) => \{ if \(mo\) \{ setPin\(''\)/.test(hp));
   k('D2e CSS ô nổi hỏi PIN nằm TRÊN thanh lưu, DƯỚI thông báo nổi', /\.hoi-pin-nen\s*\{[^}]*position:\s*fixed/.test(css));
   const ht = CD('HangThe'), gn = CD('GoiNap');

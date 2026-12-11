@@ -438,8 +438,8 @@ async function main() {
   await chay('E1', async () => {
     const r = await goi('GET', '/kh/toi', undefined, { tk: A.tk });
     const khoa = Object.keys(r.j.khach || {}).sort();
-    // DONG-Y-1, WALLET-2 (LUAT §6.7): thêm dong_y_phien_ban, the_vi — vẫn so BẰNG
-    k('E1 GET /toi → 200, đúng 17 trường co_mat_khau · co_pin · dia_chi · dong_y_phien_ban · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · the_vi · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1, HO-SO-2 — hoa_don chỉ khi công tắc bật, VI-QUA-1, GIOI-THIEU-1, DONG-Y-1, WALLET-2)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'dong_y_phien_ban', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt', 'so_du_vi', 'ten', 'the_vi', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
+    // DONG-Y-1, WALLET-2, SO-DIA-CHI-1 (LUAT §6.7): thêm dong_y_phien_ban, the_vi, dia_chi_ds — vẫn so BẰNG
+    k('E1 GET /toi → 200, đúng 18 trường co_mat_khau · co_pin · dia_chi · dia_chi_ds · dong_y_phien_ban · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · the_vi · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1, HO-SO-2 — hoa_don chỉ khi công tắc bật, VI-QUA-1, GIOI-THIEU-1, DONG-Y-1, WALLET-2, SO-DIA-CHI-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'dia_chi_ds', 'dong_y_phien_ban', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt', 'so_du_vi', 'ten', 'the_vi', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
     const rB = await goi('GET', '/kh/toi', undefined, { tk: B.tk });
     const lech = await goi('GET', `/kh/toi?sdt=${B.sdt}&phone=${B.sdt}`, undefined, { tk: A.tk });
     const qA = (r.j.khach || {}).qr, qB = (rB.j.khach || {}).qr;

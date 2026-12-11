@@ -138,11 +138,12 @@ async function tienTheoSo(tu, den, cach) {
     // Đơn huỷ TRƯỚC HUY-1 (huy_ly_do_ma NULL): huỷ chỉ hoàn VÍ phần khách trả bằng ví; tiền mặt / CK của đơn thường không vào đâu → trả tận
     // tay. Đơn MUA GÓI hoàn phần tiền mặt / CK vào ví khách (dòng 'hoan_goi') nên két không ra. "Đơn mua gói" nhận theo DÒNG HÀNG gói
     // (product_id = −pkg.id), KHÔNG theo gói khách: huỷ đơn mua gói xoá luôn gói khách chưa giao lượt nào (orders.js, route huỷ).
-    // HUY-1: đơn huỷ có mã lý do hoàn toàn bộ vào ví khách → két không ra; khách lẻ → khoản pos_hoan_tien_mat (tiền mặt, theo ngày ghi).
-    chiDoc(`SELECT COALESCE(SUM(o.${cot}), 0) + ${cach === 'cash' ? '(SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE DATE(luc) BETWEEN ? AND ?)' : '0'} AS n
+    // HUY-1: đơn huỷ có mã lý do hoàn toàn bộ vào ví khách → két không ra; khách lẻ → khoản pos_hoan_tien_mat theo ngày ghi — HUY-LIEN-2: cột cach
+    // ('tien_mat' ra két / 'chuyen_khoan' ra tài khoản quán — chủ quán "đã hoàn tiền ngoài máy") trừ đúng sổ của nó.
+    chiDoc(`SELECT COALESCE(SUM(o.${cot}), 0) + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?) AS n
       FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL AND DATE(o.cancelled_at) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)`,
-    cach === 'cash' ? [tu, den, tu, den] : [tu, den]),
+    [cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, tu, den]),
   ]);
   const t = { ban: so(ban[0].n), thu_no: so(thuNo[0].n), nap_vi: so(napVi[0].n), tra_ra: so(traRa[0].n) };
   return { ...t, rong: t.ban + t.thu_no + t.nap_vi - t.tra_ra };
@@ -158,7 +159,8 @@ async function tongHop(tu, den) {
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
         WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
-      (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE DATE(luc) BETWEEN ? AND ?) AS tm`, [tu, den, tu, den]),
+      (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND DATE(luc) BETWEEN ? AND ?) AS tm,
+      (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'chuyen_khoan' AND DATE(luc) BETWEEN ? AND ?) AS ck`, [tu, den, tu, den, tu, den]),
     // VOUCHER-2 Q19 (chủ quán 13.11): "Tiền voucher đã giảm" = số ghi lúc tiêu (pos_voucher_grants.so_tien_giam) của voucher giảm MÓN trên đơn còn
     // completed trong kỳ (đơn huỷ / hoàn đã trả voucher về; mã khuyến mãi chung không phải voucher); "Giảm phí giao" = cột giam_ship (voucher ship — quán
     // bù) của cùng các đơn đó. Voucher ship không cộng vào dòng đầu (khỏi đếm hai lần). Cùng cột nguồn (so_tien_giam,
@@ -185,7 +187,7 @@ async function tongHop(tu, den) {
     Array.from({ length: 10 }, () => [tu, den]).flat()),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
-    huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
+    huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) } };
@@ -392,7 +394,8 @@ async function phepXacNhanTay(q) {
     mo_ta: `đơn ${r.code}: xác nhận tay chuyển khoản ${tien(r.con_lai)} bởi ${r.nguoi_xac_nhan} — ${r.ly_do} (phiên #${r.id})` }));
 }
 
-// ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (PIN chủ quán, sổ ví 'adjust') và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
+// ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (sổ ví 'adjust': PIN chủ quán ở /adjust, hoặc CAN-DUYET-2 duyệt yêu cầu / quản lý gõ
+// mật khẩu — ghi chú sổ có "xin: <tên>, yêu cầu #n") và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
 async function phepSuaTay(q) {
   const [vi, doi] = await Promise.all([
     q("SELECT id, customer_phone, amount, notes, created_by, created_at FROM pos_balance_transactions WHERE type = 'adjust'"),
