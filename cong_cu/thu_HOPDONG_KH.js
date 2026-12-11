@@ -190,7 +190,7 @@ async function main() {
   k('v48: khối máy đọc /menu có data[].co + bao-gia có dong[].co; dòng bảng /menu nhắc `co`, bao-gia nhận `co?`; CO_KHONG_BAN trong ma_loi; "Ghi chú v48" nói'
     + ' `co: null` + cỡ Thường đầu; nhật ký v48 CO-LY-1; PHIEN_BAN ≥ 48',
   traCua('/menu').includes('data[].co') && traCua('/gio/bao-gia').includes('dong[].co') && dongMenu.includes('`co`') && dongBaoGia.includes('co?')
-    && HD.ma_loi.includes('CO_KHONG_BAN') && ghiV48.includes('`co: null`') && ghiV48.includes('`CO_KHONG_BAN`') && /Thường[^\n]*ĐẦU/.test(ghiV48)
+    && HD.ma_loi.includes('CO_KHONG_BAN') && ghiV48.includes('`co: null`') && ghiV48.includes('`CO_KHONG_BAN`') && /Thường[\s\S]{0,40}ĐẦU/.test(ghiV48)
     && /^- v48 · [^\n]*CO-LY-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 48, `${JSON.stringify(traCua('/gio/bao-gia'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
