@@ -305,6 +305,8 @@ Hai file máy cần sửa: `/home/user/pos-tuquyduong/server/routes/orders.js` (
 
 - thu_GIAOMA1: gốc 05f69d2 101 đạt · 2 hỏng (đỏ đúng 2 ca S5) → HEAD 103 đạt · 0 hỏng. Bài sửa thường (LUAT §6.8: đỏ trên gốc), có `SỐ CA`.
 - `node cong_cu/thu_GIAMDOT1.js` vẫn 91 / 0 (bài không đổi ở vòng 2).
+- Chạy lại TRỌN `dot_bien.py`: đối chứng GIAMDOT1 91/0 + GIAOMA1 103/0 · 86 đột biến · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `npm test -- --day-du` sau vòng 2: PASS 220 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn); dist KHỚP src (vòng 2 không đụng client/src).
 
 ## Phát hiện
 - Người gác chặn tạo `ban_mau_pos/thu/thu_dot.js` (G-LUAT: file luật chỉ sửa được khi Phạm vi ghi ĐÚNG TÊN file, phiếu ghi glob `ban_mau_pos/**`)
