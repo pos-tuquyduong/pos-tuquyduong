@@ -261,6 +261,15 @@ async function main() {
       `${mt(rX)} ${js(rX.j)} ${await nhanCot(MON[805])}`);
     const d2 = await docCaiDat();
     k('B1b GET kèm so_mon mỗi nhãn (số món đang gắn)', (d2.nhan || []).every((x) => Number.isInteger(x.so_mon)), js(d2.nhan));
+    // so_mon = số TÍNH TAY: 801 gắn [nhãn 2, nhãn 3] · 802 gắn [nhãn 2] → nhãn 2: 2 món, nhãn 3: 1 món, hai nhãn còn lại 0 (hộp hỏi xoá đọc số này)
+    const idT = (await dsCsdl()).map((r) => Number(r.id)).sort((a, b) => a - b);
+    await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([idT[1], idT[2]]), MON[801]]);
+    await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([idT[1]]), MON[802]]);
+    const dem = Object.fromEntries(((await docCaiDat()).nhan || []).map((x) => [x.id, x.so_mon]));
+    k('B1c so_mon đếm đúng: nhãn gắn 2 món → 2, gắn 1 món → 1, không gắn → 0', dem[idT[0]] === 0 && dem[idT[1]] === 2 && dem[idT[2]] === 1 && dem[idT[3]] === 0, js(dem));
+    await ghiDb('UPDATE pos_products SET nhan = NULL WHERE id IN (?, ?)', [MON[801], MON[802]]);
+    const r401 = await goi(null, 'GET', '/pos/products/nhan-mon');
+    k('B1d GET /nhan-mon không đăng nhập → 401', r401.status === 401, mt(r401));
   });
 
   muc('[C] Tích ở trang món — PUT /pos/products/thong-tin nhận nhan[] (tối đa 2, id trong bảng)');
@@ -375,6 +384,9 @@ async function main() {
     k('E2 BanHangMoi: <ChipNhan ds={s.nhan_hien} /> nối NGAY sau tên món, BÊN TRONG nút món (bh-mon) — chạm chip = chạm món', /<span className="bh-mon-ten">\{s\.name\}<ChipNhan ds=\{s\.nhan_hien\} \/><\/span>/.test(khoi), khoi.slice(0, 200));
     const css = doc(path.join(CLIENT, 'pages', 'BanHang', 'banHang.css'));
     k('E3 CSS hàng chip xuống dòng được (flex-wrap: wrap)', /\.bh-nhan-mon\s*\{[^}]*flex-wrap:\s*wrap/.test(css));
+    const chipCss = (css.match(/\.bh-chip-nhan\s*\{([^}]*)\}/) || [])[1] || '';
+    k('E3b một chip dài hơn ô thì THU GỌN (max-width: 100% + overflow hidden + text-overflow: ellipsis), không bị cắt mép', /max-width:\s*100%/.test(chipCss)
+      && /overflow:\s*hidden/.test(chipCss) && /text-overflow:\s*ellipsis/.test(chipCss), chipCss);
   });
 
   muc('[B6] Màn Cài đặt › App khách hàng › Nhãn món (NhanMon.jsx)');
@@ -451,9 +463,17 @@ async function main() {
     await B.bam(nutB(4));
     k('C5f máy chủ trả toi_da 3 → tích thứ 3 được, không nhắc; tích thứ 4 bị chặn, nhắc nói "3"', coNhac3 === 0 && nhacB().length === 1 && /\b3\b/.test(B.chu(nhacB()[0])),
       js({ coNhac3, nhac: nhacB().map((e) => B.chu(e)) }));
+    await B.bam(nutB(1));
+    const nhacSauBo = nhacB().length;
+    await B.bam(nutB(1));
+    k('C5h bỏ tích một nhãn → dòng nhắc tắt (tích lại được, không nhắc)', nhacSauBo === 0 && nhacB().length === 0, js({ nhacSauBo, sau: nhacB().length }));
+    k('C5j nút nhãn đang ẩn ghi "(đang ẩn)", nhãn đang hiện thì không', /\(đang ẩn\)/.test(B.chu(nutB(4))) && !/đang ẩn/.test(B.chu(nutB(2))), js([B.chu(nutB(4)), B.chu(nutB(2))]));
     await B.bam(B.tim((e) => e.type === 'button' && B.chu(e) === 'Lưu thông tin món')[0]);
     const gB = B.goi().find((x) => x[0] === 'updateThongTin');
     k('C5g toi_da 3 → Lưu gửi đúng 3 nhãn [2, 3, 1]', !!gB && bang([...gB[1].nhan].sort(), [1, 2, 3]), js(gB && gB[1].nhan));
+    const X = await F({ mon: { sx_product_type: 'tea', sx_product_id: 1, name: 'Trà', nhu_cau: [], the_chat: [], nhan: [2] }, chiXem: true }, traMan);
+    const nutX = X.tim((e) => e.type === 'button' && e.props['data-nhan'] !== undefined);
+    k('C5i người chỉ xem (không sua_mon_gia) → mọi nút nhãn bị khoá', nutX.length === 4 && nutX.every((e) => e.props.disabled === true), js(nutX.map((e) => e.props.disabled)));
   });
 
   sv.close();
