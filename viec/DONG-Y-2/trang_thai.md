@@ -738,3 +738,9 @@ BÀI HỌC:     KHOÁ 2 (1 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề 
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: c0345663
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Hợp đồng v45 → **v50** (sau v46 XOA-TB-1, v47 QUAN-TT-2, v48 SO-DIA-CHI-1, v49 THONG-BAO-KM-1); bảng cửa / mã lỗi ghép hai bên. HOPDONG_KH 212/0 · DONGY2 44/0 · DONGY1 39/0 · NHUCAU1 152/0.
+- Thử tay: KHÔNG gõ số bắt buộc ở Cài đặt cho tới khi App KH báo đã xử lý CHUA_DONG_Y (để 0).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: e11bc0a5
