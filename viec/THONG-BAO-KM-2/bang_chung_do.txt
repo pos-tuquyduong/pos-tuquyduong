@@ -136,3 +136,8 @@ Trên code TRƯỚC vòng sửa 4 (HEAD 82b1fbc = code 48c3b79 + bài mới): 62
 (M5e, U6 xanh trên code trước vòng 4: code đã đúng, ca chỉ thêm KHOÁ cho 5 đột biến SỐNG của người soát — nay VS-MA-BIEN-TRAI-MAY / -MAN, VS-MA-GACH-LA-BIEN-MAY / -MAN,
 VS-MA-CHI-NOI-DUNG-MAY / -MAN đều BẮT.)
 Sau vòng sửa 4 (86a9a6a): 63 đạt · 0 hỏng.
+
+=== Chat POS bàn 50 — ghép nối đuôi sau NHAN-MON-1 (#218) (11.12) ===
+Bước 085_thong_bao_km_2 → 086; hợp đồng v50 → v53 (sau v50 DONG-Y-2, v51 VOUCHER-3, v52 NHAN-MON-1). discount-codes.js: giữ nhật ký Cài đặt (NHATKY) quanh câu ghi + cột hien_app.
+Ở HEAD 6e7dcf03: THONGBAOKM2 63/0 · THONGBAOKM1 176/0 · HOPDONG_KH 217/0 · NHATKYCAIDAT1 83/0 · NHANMON1 101/0 · XOATK1 111/0 · npm test -- --day-du PASS 223 · FAIL 1 (thu_NDAPI1 — môi trường máy chat).
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 217
