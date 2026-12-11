@@ -81,7 +81,7 @@ export function giaLuatB(gia, ptHang, dot) {
 /** GIAM-DOT-1 — dòng giỏ mới từ món vừa chọn: mang đợt của món (xem trước theo luật B; máy chủ tự tra lại đợt, không đọc trường này). */
 export const dongGioMoi = (s, key, { note, quantity, topping }) => ({ key, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id,
   product_name: s.name, unit_price: s.la_topping ? s.gia_ban_rieng : s.price, quantity, note, nhom: s.category, is_special_group: !!s.is_special_group, topping,
-  dot: s.dot || null });
+  dot: s.dot || null, ...(s.co_chon ? { co: s.co_chon } : {}) });   // CO-LY-1 (ghép 11.12): cỡ đi theo dòng — thân gửi máy chủ có `co`
 /** GIAM-DOT-1 (Q2) — một phần topping chọn trong khung món, mang đợt của chính topping. */
 export const toppingMoi = (t) => ({ product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price,
   is_special_group: !!t.is_special_group, so_phan: 1, dot: t.dot || null });

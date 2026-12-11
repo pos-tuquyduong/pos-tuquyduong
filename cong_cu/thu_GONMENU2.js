@@ -135,7 +135,7 @@ async function chay() {
   thu('B3 hàm', () => {
     const hop = f(the, 'laTheCaiDat');
     const tuMenu = [...menuNguon.matchAll(/\/settings\?the=(\w+)/g)].map((m) => m[1]);
-    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly)', tuMenu.length === 17 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
+    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly; 18 nút sau ghép GIAM-DOT-1 + CO-LY-1)', tuMenu.length === 18 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
     k('B3b rỗng / thiếu / lạ → KHÔNG hợp lệ (chuyển về /quan-ly): "" · null · undefined · "lạ" · "constructor" · "__proto__" · "toString"', ['', null, undefined, 'lạ', 'constructor', '__proto__', 'toString', 'hasOwnProperty'].every((t) => hop(t) === false), js(['', null, 'constructor'].map(hop)));
     k('B3c thẻ packages (tạm ngưng, không có nút) và thẻ rewards / signup (mở từ màn Điểm & quà) vẫn hợp lệ — K5', hop('packages') && hop('rewards') && hop('signup') && hop('loyalty'));
     k('B3d quyền từng thẻ do Settings.jsx đọc cùng bảng với App.jsx (QUYEN_THE) — một nguồn; quyền giữ như cũ (pin / appKh = chi_chu_quan, users = manage_users)',

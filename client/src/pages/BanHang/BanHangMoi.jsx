@@ -265,8 +265,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     if (coTuyChon(s)) setKhung({ sp: s }); else themVaoGio(s, { note: '', quantity: 1, topping: [] });   // không tuỳ chọn → chạm là vào giỏ
   };
   const themVaoGio = (s, { note, quantity, topping }) => setGio((g) => {
-    const moi = { ...dongGioMoi(s, maDong.current++, { note, quantity, topping }),
-      ...(s.co_chon ? { co: s.co_chon } : {}) };   // CO-LY-1: cỡ đi theo dòng — khoaGop tách M / L, thân gửi máy chủ có `co` · GIAM-DOT-1: dòng mới qua dongGioMoi (mang đợt)
+    const moi = dongGioMoi(s, maDong.current++, { note, quantity, topping });   // GIAM-DOT-1: mang đợt · CO-LY-1: mang `co` (khoaGop tách M / L)
     const trung = g.find((m) => !m.the && khoaGop(m) === khoaGop(moi));   // cùng món + topping + ghi chú → gộp số ly; khác → dòng riêng
     return trung ? g.map((m) => (m === trung ? { ...m, quantity: m.quantity + quantity } : m)) : [...g, moi];
   });
