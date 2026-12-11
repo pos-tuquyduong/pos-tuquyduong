@@ -99,7 +99,7 @@ async function main() {
   const nv = Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('nv_gd1', 'x', 'nv', 'staff', 1)")).lastInsertRowid);
   const ql = Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('ql_gd1', 'x', 'ql', 'manager', 1)")).lastInsertRowid);
   await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
-  const ky = (id) => jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  const ky = (id) => jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })   // B12 dời giờ sang 2027 — thẻ 1 giờ sẽ hết hạn;
   const the = { chu: ky(chu.id), nv: ky(nv), ql: ky(ql) };
   const goiAi = async (ai, method, url, body) => {
     imLang();
