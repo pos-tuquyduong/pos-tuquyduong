@@ -20,7 +20,7 @@
   + `thu_HOPDONG_KH` (ca v48) thêm `nhan` — mỗi bài ĐỎ trên gốc, XANH trên HEAD
   (`bang_chung_do.txt`, đủ dòng `SỐ CA`). Bản mẫu: `ban_mau_pos.html` + `DAC_TA.md` sửa; bài thử chip chờ Q3.
 
-## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4; 48/48 sau việc thêm `ma` 11.12 vòng sửa 2)
+## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4; 50/50 sau việc thêm `ma` 11.12 vòng sửa 4)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | bước nâng cấp: gieo "Mới" mã `moi` | BV-GIEO-MOI | A1b |
@@ -67,6 +67,8 @@
 | (việc thêm `ma`, vòng sửa 2) gán theo id lượt gieo, KHÔNG theo thứ tự hiện tại (A6 đổi thứ tự Hot / Bán chạy) | VS-MA-THEO-THU-TU | A6 |
 | (việc thêm `ma`, vòng sửa 2) hàm quyết nhãn trả khoá `ma` = null (không vắng) cho nhãn tự thêm | VS-MA-VANG-CHON | F5 |
 | (việc thêm `ma`, vòng sửa 2) monKhach giữ khoá `ma` = null (không vắng) | VS-MA-VANG-KHACH | F5 |
+| (việc thêm `ma`, vòng sửa 4) câu gán mã CHỈ điền ô trống (`ma_he_thong IS NULL`), không ghi đè mã có sẵn | BV-MA-CHI-O-TRONG | A6d |
+| (việc thêm `ma`, vòng sửa 4) vị trí cố định id `moi` + i, không đếm hạng khi dòng gieo đã xoá | VS-MA-DEM-HANG | A6e |
 | (việc thêm `ma`) gán theo LƯỢT GIEO (id liền sau dòng `moi`), không theo tên | VS-MA-THEO-TEN | A6 / A6c |
 | (việc thêm `ma`) hàm quyết nhãn trả `ma` (cả "Mới" tự thêm) | BV-MA-CHON | D1b / F1 |
 | (việc thêm `ma`) `ma` = mã lưu, không suy từ tên hiển thị | VS-MA-THEO-TEN-DOC | D1b / F1 / F4 / F5 |
@@ -417,6 +419,8 @@ BỎ
 
 ## Báo cáo 7 mục
 
+(Báo cáo phần chính — số tại 5ff1cd2d, TRƯỚC việc thêm `ma`: 91 ca, 37 đột biến, `nhan[] { ten, mau, mau_chu }`. Số hiện hành ở "### Báo cáo 7 mục — việc thêm `ma`" cuối file.)
+
 ```
 VIỆC:        NHAN-MON-1 — Nhãn món (Mới · Hot · Bán chạy · Đặc biệt) ở quầy + App
 ĐÃ SỬA:      server/nang_cap/077_nhan_mon.js (mới) — bảng pos_nhan_mon + gieo 4 nhãn khi bảng rỗng + cột pos_products.nhan (themCot tự sao lưu)
@@ -666,3 +670,92 @@ BÀI HỌC:
   kho thử đã chạy nhánh; tiền lệ 036_topping.js / 032 không chép. Không đổi.
 
 Sau vòng sửa 2: thu_NHANMON1 100 · 0 (07b12b87: 91 · 9 · gốc 43f7023: 5 · 66), đột biến 48/48 BẮT (đối chứng 100 · 0).
+
+### Soát lần 3 việc thêm (`/ra-soat`, agent độc lập mới, 11.12) — nguyên văn
+```
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật, không ra ngoài Phạm vi, không đụng file Cấm. Theo LUAT §6.5 thì làm luôn vòng sửa 4 trong phiếu, không cần dừng hỏi chủ quán.
+
+Cả ba lỗi của lần soát 2 đã xử lý thật, mình chạy lại và thấy đúng:
+- Lỗi 1: F5 nay kiểm đủ 4 khoá cho mọi nhãn và kiểm `nhan[1].ma === null`. Hai đột biến từng SỐNG nay đều BẮT ở F5: VS-MA-VANG-CHON (= X-MA-NULL-VANG-NM) và VS-MA-VANG-KHACH (= X-MA-NULL-VANG-KH).
+- Lỗi 2: A6 nay đổi thứ tự Hot / Bán chạy và so mã theo id. Đột biến VS-MA-THEO-THU-TU BẮT ở A6.
+- Lỗi 3: chú thích 077:8-10 nay ghi đúng: bộ chạy DỪNG và báo, NGƯỜI xoá tay dòng sổ. Câu trích ở Q5 (a) khớp nguyên văn chay.js:58 (`bước ${so} đã chạy là ${cu}, tệp hiện là ${ten} — đánh số lại`). Q5 đã có thêm cách "xoá ngay trước khi gộp".
+
+Mình tìm ra hai lỗ mới ở bài thử (đột biến SỐNG) và hai chỗ hồ sơ ghi số cũ.
+
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ — LUAT §6.5: vòng sửa 4, chat soát thay)
+
+LỖI TÌM ĐƯỢC:
+1. server/nang_cap/077_nhan_mon.js:7-8 ("Dòng gieo đã xoá → bỏ qua") + :36 — chưa ca nào khoá câu này — K3 (NHẸ, chỉ kho thử).
+   Đột biến X-OFFSET-HANG SỐNG (bài xanh trọn). Nó thay `id = (SELECT id + ? … WHERE ma_he_thong = 'moi')` bằng "dòng thứ i
+   tính từ dòng moi theo thứ tự id" (`… WHERE id >= id(moi) ORDER BY id LIMIT 1 OFFSET i`).
+   A6, A6c, A6d không có dòng gieo nào bị xoá nên không phân biệt được hai cách.
+   Hậu quả nếu sau này có người viết lại câu đó: kho cũ đã xoá "Hot" thì "Đặc biệt" bị gán `ban_chay`, nhãn tự thêm bị gán `dac_biet` — không bài nào bắt.
+   Code hiện tại đúng. Cách sửa: thêm ca A6e — xoá dòng gieo Hot (id moi+1) trước `lai()`, mong [moi, ban_chay, dac_biet, null…] theo id; thêm đột biến X-OFFSET-HANG.
+   Đúng khuôn bài học soát 2 ("đột biến cho MỌI cách gán sai hợp lý") — cách sai "đếm hạng" chưa được phủ.
+2. 077_nhan_mon.js:35 `WHERE ma_he_thong IS NULL` — vế "chỉ điền ô đang trống" chưa ca nào khoá — K3 (NHẸ).
+   Đột biến X-BO-IS-NULL (`WHERE 1 AND NOT EXISTS …`) SỐNG. A6d đặt mã 'hot' lên dòng tự thêm (id 5), không lên dòng gieo, nên không phân biệt được.
+   Ít khi xảy ra (chỉ khi sửa tay hoặc khôi phục lệch), nhưng vế này là một phần của câu "an toàn".
+   Cách sửa: đặt 'hot' lên dòng gieo id moi+2 trước `lai()`, mong mã đó giữ nguyên.
+3. viec/NHAN-MON-1/trang_thai.md:418-447 ("## Báo cáo 7 mục") ghi số cũ, chưa cập nhật cho việc thêm — K1 (NHẸ). Trong đó còn:
+   "kh/index.js:72 … nhan[] { ten, mau, mau_chu }", "(91 ca)", "đối chứng xanh 91/0, 37/37 BẮT".
+   Code và hồ sơ thật nay là 4 khoá có `ma`, 100 ca, 48/48. Phải sửa cùng lúc ghi báo cáo cuối.
+4. viec/NHAN-MON-1/ke_hoach.md, dòng cuối mục "Đổi phương án" ("Tổng 45 đột biến") — K1 (NHẸ).
+   Số đã cũ (nay 48: thêm VS-MA-THEO-THU-TU, VS-MA-VANG-CHON, VS-MA-VANG-KHACH ở vòng sửa 2).
+   Vòng sửa 2 (A6 đổi thứ tự, F5 khoá `ma` có mặt) chưa ghi vào ke_hoach.
+
+NGHI NGỜ:
+- Q5 (a) dựa vào LỜI DẶN "chat xoá tay dòng sổ", không phải khoá — trái tinh thần C16.
+  Kho thử của nhánh (data/pos_thu.db của máy này, đọc chỉ-đọc lượt này) VẪN là [moi, null, null, null] với sổ {77,'077_nhan_mon'}.
+  Mình không coi là lỗi của máy: đã hỏi đúng chỗ, chờ chat chọn a / b / c.
+- `nhan[]` chỉ chứa nhãn đang Hiện. Chủ quán Ẩn "Bán chạy" thì mã `ban_chay` vắng khỏi mọi món, tab App trống.
+  Hợp đồng :94 mới nói trường hợp XOÁ, chưa nói Ẩn. Hành vi App "mã vắng thì ẩn tab" vẫn đúng, chỉ thiếu chữ. Nhẹ, có thể thêm "Ẩn / Xoá".
+- Vòng i=0 của câu gán mã (077:34) luôn không làm gì — vô hại, đã ghi.
+- Gieo kèm mã (077:15) và câu gán mã (:34-37) chồng nhau: trên kho mới chỉ một câu cũng đủ ra 4 mã. Giữ được, vì gieo đủ mã giúp đọc rõ.
+
+NGHIỆM THU: 8/10 có bằng chứng · mục thiếu: (9) một phần — treo Q5; (10) chờ phiên chính
+- (1) ĐỦ — 4 nhãn gieo có `ma` cố định: 077:15; A1b (ĐỎ trên 07b12b87, xanh HEAD); BV-MA-GIEO BẮT.
+- (2) ĐỦ — nhãn tự thêm → `ma: null` (khoá có mặt): nhanMon.js:26 `?? null`, :59 INSERT không có mã; F5; VS-MA-VANG-CHON/KHACH BẮT.
+- (3) ĐỦ — đổi tên không đổi `ma`: luuDs nhanMon.js:64 chỉ đổi ten / mau / thu_tu / hien; F4 ("Hot"→"Đang hot" vẫn "hot").
+- (4) ĐỦ — `ma` không sửa ở Cài đặt: nhanMon.js:53 không giữ mã gửi lên, :64 không có cột mã; F7 + VS-SUA-MA BẮT.
+- (5) ĐỦ — MỌI món có `nhan` ([] khi không gắn): kh/index.js:72 `(p.nhan_hien || [])`; chỉ một hình món, cả nhánh topping :83 và món thường :84 đều qua monKhach; F6 (ĐỎ trên gốc 43f7023) + F2.
+- (6) ĐỦ — hợp đồng `nhan[] { ma, ten, mau, mau_chu }` + các câu ràng buộc: HOP_DONG_API_KH.md:44, :91-96, nhật ký v48; thu_HOPDONG_KH 190 · 0 (chạy lượt này).
+- (7) ĐỦ — bài thử đủ 4 ca phiếu nêu: A1b/F1 · F4 · F5 · F2/F6.
+- (8) ĐỦ — sửa trong CHÍNH bước: GIEO 077:15 (bước chưa lên main).
+- (9) MỘT PHẦN — câu gán mã có (077:34-37, chỉ THÊM, không phạm UNIQUE — A6d) nhưng chỉ chạy sau khi NGƯỜI xoá dòng sổ; chờ Q5. Thêm lỗ ở lỗi 1–2.
+- (10) CHỜ PHIÊN CHÍNH — cổng ĐẠT lại.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, --day-du, cong.js (theo dặn).
+- Đột biến: chạy lại 13/48 (mọi đột biến của nhánh F + phần `ma`): 13/13 BẮT, đối chứng 100 · 0. 35 cái còn lại tin hồ sơ.
+  Đột biến của mình: X-OFFSET-HANG SỐNG, X-BO-IS-NULL SỐNG, X-CHI-HOT BẮT (A6), X-MIN-NULL BẮT (A6d).
+- Không có main để thử gộp 077→078 thật. Không thử Turso thật.
+- Không biết kho thử Replit / App KH đang dùng đã chạy nhánh này chưa.
+- Không đọc lại màn Cài đặt NhanMon.jsx — client không đổi trong diff này.
+
+BÀI HỌC:
+- KHOÁ (K3): câu ghi sổ theo "vị trí cố định" (id = gốc + i) cần ca có LỖ TRỐNG — một dòng ở giữa bị xoá. Đó là chỗ duy nhất "vị trí cố định" khác "đếm hạng".
+  Mỗi vế WHERE của câu UPDATE "an toàn" (IS NULL, NOT EXISTS, id =) cần một đột biến gỡ riêng vế đó (VI-ME-1).
+- NGUYÊN TẮC (K1): mỗi vòng sửa đổi số ca / số đột biến thì grep hồ sơ tìm MỌI chỗ trích số cũ — báo cáo 7 mục, ke_hoach, bảng đột biến — không chỉ mục vòng sửa.
+
+Bằng chứng mình tự chạy trong lượt này:
+- thu_NHANMON1: HEAD 100 · 0; bản chép 07b12b87 91 · 9 (đỏ đúng 9 ca như bang_chung_do 1b); gốc 43f7023 5 · 66 (F6 ĐỎ).
+- thu_HOPDONG_KH: 190 · 0.
+- Đường tiền: diff không chạm giá / tiền (monKhach `gia` không đổi).
+- P1: không file client nào đổi trong diff.
+
+Script đột biến của mình: /tmp/claude-0/s/625006180330/scratchpad/soat3/db.py (gọi `dot_bien.chay`; chạy `python3 /tmp/claude-0/s/625006180330/scratchpad/soat3/db.py X-OFFSET-HANG X-BO-IS-NULL` từ gốc kho).
+```
+
+### Vòng sửa 4 việc thêm (LUAT §6.5 — soát lần 3 chỉ còn lỗi NHẸ; chat soát thay, không gọi agent soát nữa) — 4d5a7f2b
+| Lỗi soát 3 | Xử lý |
+|---|---|
+| 1 dòng gieo đã xoá chưa ca | ca A6e (xoá dòng gieo Hot id `moi`+1 → theo id [moi, ban_chay, dac_biet, null]); đột biến VS-MA-DEM-HANG (= X-OFFSET-HANG) → BẮT ở A6e |
+| 2 vế IS NULL chưa ca | A6d thêm: dòng gieo Bán chạy (id `moi`+2) có sẵn mã "tu_sua" → giữ nguyên; đột biến BV-MA-CHI-O-TRONG (= X-BO-IS-NULL) → BẮT ở A6d |
+| 3 báo cáo 7 mục số cũ | thêm dòng đầu báo cáo cũ "số tại 5ff1cd2d"; báo cáo mới cho việc thêm ở cuối file với số hiện hành |
+| 4 ke_hoach số cũ | ghi vòng sửa 2 + vòng sửa 4, số đột biến 50, bài 101 ca |
+| NGHI NGỜ Ẩn nhãn gieo | hợp đồng Ghi chú v48: "ẨN (tạm) hoặc XOÁ (hẳn) một nhãn gieo thì mã đó không còn xuất hiện" |
+| NGHI NGỜ Q5 dựa lời dặn | giữ — chờ chat chọn a / b / c (b là khoá: bước riêng, cần thêm file vào Phạm vi) |
+A6c đổi kỳ vọng 4 → 3 dòng (A6e đã xoá một dòng gieo trước đó).
+Sau vòng sửa 4: thu_NHANMON1 101 · 0 (07b12b87: 91 · 10 · gốc 43f7023: 5 · 66), đột biến 50/50 BẮT (đối chứng 101 · 0), thu_HOPDONG_KH 190 · 0.
+
+SOÁT LẦN CUỐI: chat soát thay
