@@ -110,6 +110,23 @@ DOT_BIEN = [
   ('BV-BAN-MAU-GIO', [('ban_mau_pos/ban_mau_pos.html', 'const giaBan=s=>s.dot?Math.round(s.gia*(1-s.dot.pt/100)):s.gia;', 'const giaBan=s=>s.gia;', 1)], r'✗ E1 '),
   ('VS-MAN-DOT-KHONG-TICH', [('client/src/pages/CaiDat/dotGiamTinh.js', "pt, cong_hang: true });", 'pt, cong_hang: false });', 1)], r'✗ A7 '),
   ('VS-MAN-DOT-NGUONG', [('client/src/pages/CaiDat/dotGiamTinh.js', 'Number(pt) >= NGUONG_NHAC', 'Number(pt) > NGUONG_NHAC', 1)], r'✗ A7 '),
+  # ── soát vòng 1: tắt đợt có món ngừng bán (K5) ──
+  ('VS-TAT-VAN-KIEM-BAN', [(DG, "const conBan = b.bat === false ? '' : 'is_active = 1 AND price > 0 AND ';", "const conBan = 'is_active = 1 AND price > 0 AND ';", 1)], r'✗ A2h '),
+  ('VS-BAT-BO-KIEM-BAN', [(DG, "const conBan = b.bat === false ? '' : 'is_active = 1 AND price > 0 AND ';", "const conBan = '';", 1)], r'✗ A2h '),
+  # ── soát vòng 1: bill dự phòng + màn Bán hàng (hàm thuần + nối dây) ──
+  ('VS-DU-PHONG-BO-DOT', [('client/src/utils/hoaDon.js', 'so(d?.flash_discount) + so(d?.giam_dot) + so(d?.tier_discount)', 'so(d?.flash_discount) + so(d?.tier_discount)', 1)], r'✗ C12 '),
+  ('BV-DU-PHONG-GOI', [('client/src/components/InvoicePreview.jsx', '<span>{formatCurrency(tienDuPhong(data).tienHang)}</span>',
+    '<span>{formatCurrency(data.subtotal - (data.flash_discount || 0) - (data.tier_discount || 0))}</span>', 1)], r'✗ C12b '),
+  ('BV-IN-MAP-DOT', [('client/src/components/InvoicePrint.jsx', '    giam_dot: order.giam_dot || 0,', '', 1)], r'✗ C12b '),
+  ('BV-GIO-DOT', [('client/src/pages/BanHang/tinh.js', 'is_special_group: !!s.is_special_group, topping,\n  dot: s.dot || null });', 'is_special_group: !!s.is_special_group, topping });', 1)], r'✗ E4 '),
+  ('BV-TOPPING-DOT', [('client/src/pages/BanHang/tinh.js', 'so_phan: 1, dot: t.dot || null });', 'so_phan: 1 });', 1)], r'✗ E4 '),
+  ('VS-CHIP-LUON-RONG', [('client/src/pages/BanHang/tinh.js', "(Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '')", "''", 1)], r'✗ E4b '),
+  ('BV-UU-DAI-DONG', [('client/src/pages/BanHang/tinh.js', "(mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }))", '[]', 1)], r'✗ E4b '),
+  ('BV-GIO-GOI', [('client/src/pages/BanHang/BanHangMoi.jsx', 'const moi = dongGioMoi(s, maDong.current++, { note, quantity, topping });',
+    'const moi = { key: maDong.current++, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id, product_name: s.name, unit_price: s.price, quantity, note, topping };', 1)], r'✗ E4c '),
+  ('BV-GIA-THE-MON', [('client/src/pages/BanHang/BanHangMoi.jsx', 'phanTramHang(hang, dacBiet), s.dot);', 'phanTramHang(hang, dacBiet), null);', 1)], r'✗ E4c '),
+  ('BV-KHUNG-TOPPING', [('client/src/pages/BanHang/KhungChonMon.jsx', ': [...ds, toppingMoi(t)]));',
+    ': [...ds, { product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price, so_phan: 1 }]));', 1)], r'✗ E4c '),
 ]
 
 
