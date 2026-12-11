@@ -62,8 +62,9 @@ async function main() {
     && /t\.trang_thai === 'chua_nhap' && \(laChu \|\| cachHuy === 'xin' \|\| cachHuy === 'mat_khau'\) && <button/.test(gk) && /guiXin\('huy_gift'/.test(gk));
   k('T6 HoiPin.jsx: kiểu mật khẩu (matKhau) — ô chữ, lỗi MAT_KHAU_SAI / QUA_NHIEU_LAN báo dưới ô', /matKhau/.test(hp) && /MAT_KHAU_SAI\|QUA_NHIEU_LAN/.test(hp)
     && /if \(matKhau \? laLoiMatKhau\(e\) : laLoiPin\(e\)\) \{\s*setLoi\(/.test(hp));
+  // ghép HUY-LIEN-2 11.12: dòng "Đã xử lý" vẽ tenDoiTuong cho loại huỷ đơn TRƯỚC nhánh in_gift / mo_ta
   k('T7 HopDuyet.jsx: thẻ chờ + dòng "Đã xử lý" của loại khác in_gift vẽ mo_ta', /\{y\.loai === 'in_gift' \? <b>[^\n]*: <b>\{y\.mo_ta\}<\/b>\}/.test(hd)
-    && /\{y\.loai === 'in_gift' \? `gift card [^\n]*: y\.mo_ta\}/.test(hd) && /\{y\.loai === 'huy_gift' && <div[^\n]*Tiền KHÔNG tự hoàn/.test(hd));
+    && /\{(?:y\.loai === HUY \? tenDoiTuong\(y\) : )?y\.loai === 'in_gift' \? `gift card [^\n]*: y\.mo_ta\}/.test(hd) && /\{y\.loai === 'huy_gift' && <div[^\n]*Tiền KHÔNG tự hoàn/.test(hd));
   k('T8 CaiDatViec.jsx: ô "Ai duyệt" khoá theo khoaAiDuyet; ô "để biết" không còn chỉ in_gift', /disabled=\{!laChu \|\| !!l\.khoaAiDuyet\}/.test(cdv)
     && !/ma === 'in_gift' &&/.test(cdv) && /ma !== 'phieu_kho' && !l\.khoaAiDuyet/.test(cdv));
   k('T9 ViecNoi.jsx: kêu theo loại của id mới (cho_loai) — loại đầu tiên không im lặng; dải "để biết" vẽ mo_ta',
@@ -144,7 +145,7 @@ async function main() {
   // ═══════════════════════════════════════════════════════════════════
   muc('[C1] Ba loại mới trong LOAI — mặc định "Chỉ chủ quán", Kim Cương KHOÁ, một tiếng chung');
   await chay('C1', async () => {
-    k('C1a LOAI đúng 6 loại theo thứ tự (danh sách trắng; giao_viec từ GIAO-VIEC-1 — ghép 11.12)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","giao_viec"]',
+    k('C1a LOAI đúng 7 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","giao_viec"]',
       JSON.stringify(Object.keys(T.LOAI)));
     const cd = (await goi('GET', '/pos/viec/cai-dat', undefined, tkChu)).j.cai_dat || {};
     k('C1b mặc định (không có dòng CSDL): ba loại mới "chu", hết hạn 240 phút; để biết ví 1 · Kim Cương 0 · huỷ gift 1; in_gift vẫn 30 phút',
