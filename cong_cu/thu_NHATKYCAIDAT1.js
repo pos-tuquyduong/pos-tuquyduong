@@ -83,7 +83,11 @@ const CUA = {
     'POST /phieu/:id/anh', 'POST /viec/hom-nay', 'POST /viec', 'POST /viec/:id/xong', 'POST /viec/:id/mo-lai', 'POST /kiem-ke', 'POST /chinh-tay', 'POST /dien-bien/da-xem'] },
   'kho/duongHaoHut.js': { ghi: ['PUT /hao-hut'] },
   'kho/duongQuyCach.js': { ghi: ['POST /quy-cach', 'PUT /quy-cach/:id'] },
-  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi'] },
+  // giao việc (GIAO-VIEC-1, ghép main 11.12) là VIỆC, không phải Cài đặt: mẫu lặp của người giao có nguoi_giao — màn Việc mẫu Kho chỉ đụng nguoi_giao IS NULL
+  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi', 'POST /giao', 'POST /giao/:id/xong',
+    'POST /giao/:id/kiem', 'DELETE /giao/:id/lap'] },
+  'routes/chu-khach.js': { ghi: ['PUT /'], L: ['POST /xem-truoc'] },   // CHU-KHACH-1 (ghép main): chữ gửi khách là Cài đặt; xem trước không ghi
+  'thong_bao_nv/duong.js': { L: ['POST /may', 'DELETE /may/:id'] },   // THONG-BAO-POS-1: máy RIÊNG của nhân viên nhận tin — không phải Cài đặt quán
 };
 // 8 cửa "Khôi phục" (chủ quán duyệt 10.12, Q2): cửa → mã cửa của choKhoiPhuc
 const CUA_K = { 'routes/settings.js PUT /': 'cai_dat', 'routes/tiers.js PUT /': 'tiers', 'routes/goi-nap.js PUT /:id': 'goi_nap',
@@ -267,6 +271,14 @@ router.post('/c', (req, res) => { if (a) {`);
   k('T1n cửa GHI: câu SQL ghi viết thẳng trong câu route / hàm phụ đều qua tx (không run / require(…).run / q.run ngoài giao dịch)', ngoaiTx.length === 0
     && ghiNgoaiTx("await run('UPDATE a SET b = 1')") === 1 && ghiNgoaiTx("require('../database').run(`INSERT INTO x`)") === 1 && ghiNgoaiTx("await tx.run('DELETE FROM x')") === 0
     && ghiNgoaiTx("ctx.run('UPDATE a')") === 1, ngoaiTx.join(' · '));
+  // T1o: file có cửa ghi (router.put/post/delete) mà TỰ ghi pos_settings phải nằm trong bảng CUA — T1a chỉ quét file ĐÃ có trong bảng, nên file cửa
+  // Cài đặt MỚI lọt (ghép main 11.12: routes/chu-khach.js). Quét mọi .js dưới server/ (trừ node_modules, nang_cap); câu ghi phải viết thẳng trong file.
+  const ghiCaiDat = (src) => /\brouter\.(put|post|delete)\(/.test(src) && /\b(INSERT|UPDATE|DELETE)\b[^;`]{0,60}\bpos_settings\b/.test(boChuThich(src));
+  const ngoaiBang = fs.readdirSync(MAY_CHU, { recursive: true }).map((f) => String(f).split(path.sep).join('/'))
+    .filter((f) => f.endsWith('.js') && !/(^|\/)(node_modules|nang_cap)\//.test(f) && !CUA[f] && ghiCaiDat(doc(...f.split('/'))));
+  k('T1o mọi file cửa TỰ ghi pos_settings đều có trong bảng cửa (file cửa Cài đặt mới chưa xếp → đỏ); tự kiểm: router.put + INSERT INTO pos_settings → có',
+    ngoaiBang.length === 0 && ghiCaiDat("router.put('/', h); tx.run(`INSERT INTO pos_settings (key) VALUES (?)`)") && !ghiCaiDat("router.put('/', h); SELECT value FROM pos_settings")
+    && !ghiCaiDat("tx.run('UPDATE pos_settings SET value = 1')"), ngoaiBang.join(' · '));
   const kSai = Object.entries(CUA_K).filter(([cua, ma]) => {
     const [tep, ...r] = cua.split(' ');
     const c = quetCua(tep).find((d) => d.ma === r.join(' '));
@@ -767,6 +779,23 @@ router.post('/c', (req, res) => { if (a) {`);
       && await soDong() === n0 + 1, `${moTa(r1)} · ${js(ds3)}`);
     const r2 = await khoiPhucTep(tep2(false));
     k('T16d tệp không có trang nào được chép → 200, KHÔNG dòng nhật ký', r2.status === 200 && await soDong() === n0 + 1, `${moTa(r2)} · ${await soDong()} / ${n0 + 1}`);
+  });
+
+  muc('[T17] cửa Cài đặt mới của main (ghép 11.12) — Chữ gửi khách (PUT /settings/chu-khach)');
+  await chay('T17', async () => {
+    const t = await maxId();
+    const r1 = await goi('PUT', '/settings/chu-khach', { chu: { khach_le: 'Khách quen NK' } });
+    const d1 = await sauId(t);
+    k('T17a đổi chữ "Tên dòng khách khi khách lẻ" → 200 + MỘT dòng cửa chu_khach màn "Chữ gửi khách": cũ = chữ mặc định đang dùng "Khách lẻ" → "Khách quen NK"',
+      r1.status === 200 && d1.length === 1 && d1[0].cua === 'chu_khach' && d1[0].man === 'Chữ gửi khách' && d1[0].doi_tuong === 'chu_khach_khach_le'
+      && d1[0].ten_muc === 'Hoá đơn · Tên dòng khách khi khách lẻ · chữ' && d1[0].cu === 'Khách lẻ' && d1[0].moi === 'Khách quen NK' && d1[0].ai === 'chu_nk1',
+    `${moTa(r1)} · ${js(d1)}`);
+    const t2 = await maxId();
+    const r2 = await goi('PUT', '/settings/chu-khach', { chu: { khach_le: 'Khách quen NK' } });
+    const r3 = await goi('PUT', '/settings/chu-khach', { chu: { khach_le: '' } });
+    const d3 = await sauId(t2);
+    k('T17b lưu lại đúng chữ đang dùng → không dòng · xoá ô (về mặc định) → MỘT dòng "Khách quen NK" → "Khách lẻ"', r2.status === 200 && r3.status === 200
+      && d3.length === 1 && d3[0].cu === 'Khách quen NK' && d3[0].moi === 'Khách lẻ', `${moTa(r2, r3)} · ${js(d3)}`);
   });
 
   sv.close();
