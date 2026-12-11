@@ -268,9 +268,10 @@ async function main() {
     await khachMoi('Mới 10 ngày', { tao: tinh.congNgay(goc30, -10) });
     await khachMoi('Mới đúng 30 ngày', { tao: tinh.congNgay(goc30, -30) });
     await khachMoi('Mới 31 ngày', { tao: tinh.congNgay(goc30, -31) });
-    await khachMoi('Mới 29 ngày dạng cũ', { tao: tinh.congNgay(goc30, -29).replace('T', ' ') });   // created_at kiểu CURRENT_TIMESTAMP cũ
+    // created_at kiểu CURRENT_TIMESTAMP cũ ('YYYY-MM-DD HH:MM:SS'), ĐÚNG mốc 30 ngày: so chuỗi thô thì ' ' < 'T' → bị loại oan
+    await khachMoi('Mới đúng 30 ngày dạng cũ', { tao: tinh.congNgay(goc30, -30).replace('T', ' ') });
     const d = await duLieu.demNhom(db, 'moi_30', goc30);
-    k('N1 khách mới 30 ngày: 10 ngày + đúng 30 ngày + 29 ngày (dạng giờ cũ) → 3; 31 ngày ngoài', d && d.so_khach === 3, JSON.stringify(d));
+    k('N1 khách mới 30 ngày: 10 ngày + đúng 30 ngày + đúng 30 ngày (dạng giờ cũ) → 3; 31 ngày ngoài', d && d.so_khach === 3, JSON.stringify(d));
     await khachMoi('SN tháng 3', { ngay_sinh: '1990-03-25' });
     await khachMoi('SN tháng 4', { ngay_sinh: '1990-04-01' });
     await khachMoi('SN tháng 2', { ngay_sinh: '1991-02-28' });
@@ -349,6 +350,13 @@ async function main() {
     const khongCo = await goi('PUT', '/pos/thong-bao/luat/khong_co', { bat: false }, tkChu);
     k('V8a chữ quá dài / thẻ lạ → 400; nhân viên → 403; luật không có → 404', dai.status === 400 && theLa.status === 400 && nv.status === 403 && khongCo.status === 404,
       `${moTa(dai)} | ${moTa(theLa)} | ${moTa(nv)} | ${moTa(khongCo)}`);
+    // V8c: nhân viên ĐƯỢC cấp quyền bảng (dùng màn, xem gợi ý → 200 — K5) vẫn KHÔNG sửa được luật tự động (như Sửa tin: quản lý trở lên)
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'gui_thong_bao_khach', 1)");
+    const nvGy = await goi('GET', '/pos/thong-bao/goi-y', undefined, tkNv);
+    const nvLuat = await goi('PUT', '/pos/thong-bao/luat/gio_vang', { bat: false }, tkNv);
+    await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'gui_thong_bao_khach'");
+    k('V8c nhân viên có quyền bảng: xem gợi ý 200; sửa luật tự động → 403 PERMISSION_DENIED (luật vẫn bật)', nvGy.status === 200 && nvLuat.status === 403
+      && nvLuat.j.code === 'PERMISSION_DENIED' && Number((await db.queryOne("SELECT bat FROM tb_km_luat WHERE ma = 'gio_vang'")).bat) === 1, `${moTa(nvGy)} | ${moTa(nvLuat)}`);
     const sua = await goi('PUT', '/pos/thong-bao/luat/gio_vang', { tieu_de: 'Giờ vàng tới rồi!', noi_dung: 'Giảm {phan_tram}% các món chọn, tới {ket_thuc}' }, tkChu);
     const N7 = '2030-01-16';
     await gui.chayNhip(gioCo('10:05', N7));
@@ -370,7 +378,8 @@ async function main() {
     const hom = getNow().slice(0, 10);
     const ngay = (n) => tinh.congNgay(`${hom}T00:00:00`, n).slice(0, 10);
     const taoMa = async (b) => goi('POST', '/pos/discount-codes', { discount_type: 'percent', discount_value: 10, ...b }, tkChu);
-    const r1 = await taoMa({ code: 'SALE10', usage_limit: 5, valid_to: ngay(3), hien_app: true });
+    const r1 = await taoMa({ code: 'SALE10', usage_limit: 6, valid_to: ngay(3), hien_app: true });
+    await db.run("UPDATE pos_discount_codes SET used_count = 1 WHERE code = 'SALE10'");   // còn 6 − 1 = 5 (con_luot trừ lượt đã dùng)
     await taoMa({ code: 'SALEVO', discount_type: 'fixed', discount_value: 15000 , hien_app: true });
     await taoMa({ code: 'TATHIEN' });
     await taoMa({ code: 'HETHAN', valid_to: ngay(-1), hien_app: true });
@@ -388,17 +397,20 @@ async function main() {
     await chenRieng('BILLKH1');
     await db.run("INSERT INTO pos_signup_codes (code, order_customer_phone, claimed_phone) VALUES ('BILLKH1', ?, ?)", [A.sdt, A.sdt]);
     await chenRieng('CHINHCHU1', 1);
+    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active, hien_app, created_at) VALUES ('CO CACH', 'percent', 10, 0, 0, 1, 1, ?)",
+      [getNow()]);   // mã chung có dấu cách, hien_app ghi thẳng — không đặt được vào ma:<MÃ> → không hiện
     const app = await goi('GET', '/kh/ma-san-sale', undefined, undefined, { 'cf-connecting-ip': '10.6.6.1' });
     const ds = app.j.data || [];
     const theo = Object.fromEntries(ds.map((x) => [x.ma, x]));
     k('M1a cửa App KHÔNG token → 200; mỗi phần tử so BẰNG 4 trường { ma, mo_ta, het_han, con_luot }', r1.status === 200 && app.status === 200 && ds.length > 0
       && ds.every((x) => JSON.stringify(Object.keys(x).sort()) === JSON.stringify(['con_luot', 'het_han', 'ma', 'mo_ta'])), `${moTa(r1)} | ${moTa(app)} ${JSON.stringify(ds)}`);
-    k('M1b SALE10: còn 5 lượt, hạn = ngày kết thúc, câu mô tả có "10%" và không "NaN"', theo.SALE10 && theo.SALE10.con_luot === 5 && theo.SALE10.het_han === ngay(3)
-      && /10%/.test(theo.SALE10.mo_ta) && !/NaN/.test(theo.SALE10.mo_ta), JSON.stringify(theo.SALE10));
-    k('M1c mã không giới hạn lượt, không hạn → con_luot null, het_han null, câu không "NaN"', theo.SALEVO && theo.SALEVO.con_luot === null && theo.SALEVO.het_han === null
-      && /15\.000đ/.test(theo.SALEVO.mo_ta) && !/NaN/.test(theo.SALEVO.mo_ta), JSON.stringify(theo.SALEVO));
-    const khong = ['TATHIEN', 'HETHAN', 'CHUATOI', 'HETLUOT', 'TATMA', 'VCRKH1', 'BILLKH1', 'CHINHCHU1'].filter((m) => theo[m]);
-    k('M2 KHÔNG có: mã không bật hiện App · hết hạn · chưa tới ngày · hết lượt · đã tắt · mã voucher của khách · mã bill · mã chính chủ', khong.length === 0, khong.join(','));
+    k('M1b SALE10: 6 lượt đã dùng 1 → còn 5, hạn = ngày kết thúc, câu mô tả có "10%", không "NaN", không "HSD" (hạn ở het_han)', theo.SALE10 && theo.SALE10.con_luot === 5
+      && theo.SALE10.het_han === ngay(3) && /10%/.test(theo.SALE10.mo_ta) && !/NaN|HSD/.test(theo.SALE10.mo_ta), JSON.stringify(theo.SALE10));
+    k('M1c mã không giới hạn lượt, không hạn → con_luot null, het_han null, câu không "NaN" / "HSD"', theo.SALEVO && theo.SALEVO.con_luot === null && theo.SALEVO.het_han === null
+      && /15\.000đ/.test(theo.SALEVO.mo_ta) && !/NaN|HSD/.test(theo.SALEVO.mo_ta), JSON.stringify(theo.SALEVO));
+    const khong = ['TATHIEN', 'HETHAN', 'CHUATOI', 'HETLUOT', 'TATMA', 'VCRKH1', 'BILLKH1', 'CHINHCHU1', 'CO CACH'].filter((m) => theo[m]);
+    k('M2 KHÔNG có: mã không bật hiện App · hết hạn · chưa tới ngày · hết lượt · đã tắt · mã voucher của khách · mã bill · mã chính chủ · mã có dấu cách (dữ liệu sửa tay)',
+      khong.length === 0, khong.join(','));
     k('M3 biên ngày: mã bắt đầu + hết hạn đúng HÔM NAY vẫn có', !!theo.HOMNAY, JSON.stringify(Object.keys(theo)));
     const idVcr = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'VCRKH1'")).id;
     const idBill = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'BILLKH1'")).id;
@@ -426,6 +438,16 @@ async function main() {
     const s11 = await taoMa({ code: 'GIẢM6' });
     k('M4d mã có dấu cách / chữ có dấu + hiện App → 400 MA_KY_TU_LA; cùng mã không hiện App → 200',
       s9.status === 400 && s9.j.code === 'MA_KY_TU_LA' && s10.status === 400 && s11.status === 200, `${moTa(s9)} | ${moTa(s10)} | ${moTa(s11)}`);
+    // M4e: ĐỔI CHỮ mã đang hiện App (không gửi hien_app) → kiểm theo chữ mới: trùng chữ voucher → 400; dòng chính chủ đổi chữ → 400; đổi chữ thường → 200 (K5)
+    const idVo = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'SALEVO'")).id;
+    const idCc = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'CHINHCHU1'")).id;
+    const d1 = await goi('PUT', `/pos/discount-codes/${idVo}`, { code: 'VCRKH2' }, tkChu);
+    const d2 = await goi('PUT', `/pos/discount-codes/${idCc}`, { code: 'CCMOI' }, tkChu);
+    const d3 = await goi('PUT', `/pos/discount-codes/${idVo}`, { code: 'SALEVO2' }, tkChu);
+    const d4 = await goi('PUT', `/pos/discount-codes/${idVo}`, { code: 'SALEVO' }, tkChu);
+    k('M4e đổi chữ mã đang hiện App thành chữ voucher khách / đổi chữ mã chính chủ → 400 MA_RIENG_KHONG_HIEN_APP; đổi chữ thường → 200',
+      d1.status === 400 && d1.j.code === 'MA_RIENG_KHONG_HIEN_APP' && d2.status === 400 && d2.j.code === 'MA_RIENG_KHONG_HIEN_APP' && d3.status === 200 && d4.status === 200,
+      `${moTa(d1)} | ${moTa(d2)} | ${moTa(d3)} | ${moTa(d4)}`);
     // M5: mo = ma:<MÃ>
     const luc = getNow();
     const mo1 = await moJs.kiemMo(db, 'ma:SALE10', luc);
@@ -437,7 +459,7 @@ async function main() {
       hen_luc: tinh.congNgay(luc, 1).slice(0, 16) }, tkChu);
     const tl2 = await goi('POST', '/pos/thong-bao/tin', { loai: 'ma_san_sale', tieu_de: 'Mã', noi_dung: 'Mã', mo: 'ma:TATHIEN', gui_cho: 'tat_ca' }, tkChu);
     k('M5b soạn tin loại Mã săn sale mở mã đang hiện → 200; mở mã không hiện → 400', tl.status === 200 && tl2.status === 400, `${moTa(tl)} | ${moTa(tl2)}`);
-    await db.run("UPDATE pos_discount_codes SET used_count = 5 WHERE code = 'SALE10'");
+    await db.run("UPDATE pos_discount_codes SET used_count = 6 WHERE code = 'SALE10'");
     const idTin = tl.j.tin && tl.j.tin.id;
     await gui.chayNhip(() => tinh.congNgay(luc, 1));
     const t5 = idTin ? await tin(idTin) : {};
