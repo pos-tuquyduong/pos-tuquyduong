@@ -94,7 +94,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - POS đã quyết sẵn: chỉ nhãn chủ quán đang để Hiện, **đúng thứ tự danh sách** của quán (không theo thứ tự tích), **tối đa 2** — App vẽ nguyên mảng, không
   lọc / xếp / cắt lại. Cùng MỘT hàm với chip ở màn Bán hàng của quầy.
 - Nhãn **"Mới" tự động:** món tạo trong N ngày (cùng số ngày của trường `moi` — Cài đặt `so_ngay_mon_moi`, 0 = tắt) tự có nhãn "Mới" nếu món chưa đủ 2 nhãn
-  tích; chủ quán tích tay "Mới" thì giữ tới khi bỏ tích; nhãn "Mới" bị Ẩn / Xoá thì không tự thêm. Trường `moi` cũ GIỮ NGUYÊN (App cũ chạy nguyên) — App
+  tích ĐANG HIỆN (nhãn ẩn không chiếm chỗ); chủ quán tích tay "Mới" thì giữ tới khi bỏ tích; nhãn "Mới" bị Ẩn / Xoá thì không tự thêm. Trường `moi` cũ GIỮ NGUYÊN (App cũ chạy nguyên) — App
   mới nên vẽ theo `nhan` và bỏ huy hiệu riêng từ `moi` để khỏi hiện "Mới" hai lần.
 - Chủ quán sửa danh sách ở Cài đặt › App khách hàng › Nhãn món (thêm, đổi tên, đổi màu, thứ tự, ẩn, xoá) và tích cho món ở trang món (Kho) — App thấy
   ngay ở lần đọc `/menu` sau. Không cửa mới, không mã lỗi mới của `/api/kh`, không xoá / đổi tên trường.
