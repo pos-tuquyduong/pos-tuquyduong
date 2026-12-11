@@ -254,6 +254,21 @@ async function main() {
     ...(dongDyV39 && !dongDyV39.includes('(TUỲ CHỌN,') ? [] : ['v39 dong_y_chinh_sach còn "TUỲ CHỌN" trần'])];
   k('v45: Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ (có thể đã có đơn); Ghi chú v45 trỏ Luật 4xx; v39 dong_y_chinh_sach hết "TUỲ CHỌN" trần',
     thieuV45b.length === 0, thieuV45b.join(', '));
+  // DONG-Y-2 phần 2 (chủ quán 10.12 18:52): CHUA_DONG_Y chặn thêm 4 cửa + MỘT câu giải thích. Dòng bảng của 4 cửa có `CHUA_DONG_Y`; Ghi chú v45 kể 4 cửa,
+  // chép ĐÚNG câu của loi.js (đọc nguồn, không viết lại), dặn App làm lại thao tác; dòng "Mọi cửa khác" hết 4 cửa; mục chữ "Mã lỗi" dòng v45 kể 4 cửa.
+  const CUA4 = ['POST /nhan-diem', 'POST /nhan-ma-bill', 'POST /qua/:id/doi', 'POST /gift-card/nhap'];
+  const cauLoi = (doc('server', 'routes', 'kh', 'loi.js').match(/^\s+CHUA_DONG_Y: \[403, '([^']+)'\]/m) || [])[1] || '';
+  const dongKhac = ghiV45.split('\n').find((l) => l.startsWith('- Mọi cửa khác')) || '';
+  const dongMaV45 = cat(md, '## Mã lỗi', '## Đã hẹn').split('\n').find((l) => l.startsWith('Bắt buộc đồng ý Chính sách (v45)')) || '';
+  const thieuV45c = [
+    ...CUA4.filter((c) => !(bangChu.split('\n').find((l) => l.includes('`' + c + '`')) || '').includes('`CHUA_DONG_Y`')).map((c) => `dòng bảng ${c}`),
+    ...CUA4.filter((c) => !ghiV45.includes('`' + c + '`')).map((c) => `Ghi chú v45 thiếu ${c}`),
+    ...(cauLoi && ghiV45.includes(cauLoi) ? [] : [`Ghi chú v45 không chép câu loi.js "${cauLoi}"`]),
+    ...(/làm lại/.test(ghiV45) ? [] : ['Ghi chú v45 không dặn "làm lại" thao tác']),
+    ...(dongKhac && !/nhận điểm|nhận mã bill|đổi quà|nhập gift card/.test(dongKhac) ? [] : ['dòng "Mọi cửa khác" còn kể cửa đã chặn']),
+    ...CUA4.filter((c) => !dongMaV45.includes('`' + c + '`')).map((c) => `mục Mã lỗi v45 thiếu ${c}`)];
+  k('v45 phần 2: dòng bảng 4 cửa (nhận điểm, nhận mã bill, đổi quà, nhập gift card) có CHUA_DONG_Y; Ghi chú v45 kể 4 cửa + câu loi.js + "làm lại"; "Mọi cửa khác" hết 4 cửa; mục Mã lỗi kể 4 cửa',
+    thieuV45c.length === 0, thieuV45c.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 

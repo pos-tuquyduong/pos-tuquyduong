@@ -192,3 +192,39 @@ tiêu lượt kéo dài mã). Đã sửa: gộp `canDongY`; C2 có đối chứn
    sau khi biết mã đúng — chặn ở chỗ khác thì hoặc lộ "SĐT nào là khách của quán", hoặc tài khoản đã bị tạo + đã phát quà. Chỉ thêm ~2 dòng. **Đề xuất: thêm.**
 2. **Khách cũ chưa đồng ý: chỉ chặn nút Đặt đơn (như phiếu gợi ý), mã 403?** Đăng nhập, xem menu / điểm / ví / đơn, nhận điểm, đổi quà vẫn được. **Đề xuất: đúng như
    vậy.** (Muốn chặn thêm cửa nào thì kể tên.)
+
+## 9. Phần 2 — chặn thêm 4 cửa + câu giải thích (chủ quán duyệt 10.12 18:52 — làm thẳng, không chờ duyệt lại)
+Đọc lượt này (11.12, HEAD 36b1084): `server/routes/kh/index.js` (router.use(xacThucKhach) ngay trước `/gift-card/nhap`; `POST /qua/:id/doi` gọi
+`doiQua.doiQua`; `nhanQuaToken` giữ lượt `giuLuotNhanMa` TRƯỚC khi gọi hàm quầy; `POST /don` có dòng `canDongY` viết tại chỗ), `server/routes/kh/giftCard.js`
+`nhap` (giới hạn thử trong `nhapCoGioiHan`), `server/routes/kh/loi.js` (`CHUA_DONG_Y` 403), `server/utils/dongY.js` (`canDongY`, `docDongY`).
+
+### P6. Một cổng cho 5 cửa — `server/routes/kh/index.js`
+- **A (chọn):** hàm cổng `chanChuaDongY(req, res, next)` đặt NGAY sau `router.use(xacThucKhach)` (gọi CÙNG `canDongY(docDongY(req.khach.id))`, lỗi CSDL → 500
+  `LOI_MAY_CHU`), gắn làm đối số thứ hai của 5 route: `POST /don` (thay dòng viết tại chỗ), `POST /nhan-diem`, `POST /nhan-ma-bill`, `POST /qua/:id/doi`,
+  `POST /gift-card/nhap`. ~+10 / −1 dòng, 1 file. Cổng đứng TRƯỚC giữ lượt (`giuLuotNhanMa`, giới hạn gift card) → 403 không tốn lượt (cùng luật `POST /don`).
+- **B:** chép dòng `if (await canDongY(...)) return bao(...)` vào từng handler (index.js ×3 + giftCard.js + nhanQuaToken) — ~5 chỗ, dễ lệch vị trí (K4: một
+  chỗ đặt sau giữ lượt). Bỏ.
+- Đường song song (K4): mọi cửa App ghi tiền / điểm / ví của khách: `POST /don` (mọi loại đơn), `/don/:ma/huy` (huỷ — KHÔNG chặn: huỷ đơn đã có, hoàn tiền về
+  khách, chặn thì kẹt tiền), `/nhan-diem`, `/nhan-ma-bill`, `/qua/:id/doi`, `/gift-card/nhap`, `/toi/dong-y` (cửa đồng ý — không chặn), `/toi/xoa-tai-khoan`
+  (không chặn — quyền xoá dữ liệu), `PUT /toi`, `/pin`, `/mat-khau`, `/thiet-bi`, `/danh-gia/*`, `/giao/bao-phi`, `/gio/bao-gia` (không ghi tiền) — đúng
+  danh sách phiếu. Quầy (`/api/pos/*`) không đụng.
+
+### P7. Câu giải thích — `server/routes/kh/loi.js`
+`CHUA_DONG_Y: [403, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán']` — MỘT câu cho mọi cửa (cả đăng ký mới). Không "bấm để…" vì App tự mở màn đồng ý.
+
+### P8. Hợp đồng + thư App KH
+- Giữ `PHIEN_BAN: 45` (v45 CHƯA gộp — cùng PR, cùng số; chat đổi số lúc gộp nếu main đã đi trước). Ghi chú v45: thêm đoạn 4 cửa + nguyên văn câu + "App nhận
+  `CHUA_DONG_Y` ở BẤT KỲ cửa nào → hiện câu (`error`) + mở màn đồng ý → `POST /toi/dong-y` → làm lại đúng thao tác vừa bấm"; dòng "Mọi cửa khác" bỏ 4 cửa;
+  dòng bảng 4 cửa thêm 403 `CHUA_DONG_Y` (v45); mục "Mã lỗi" dòng v45 kể đủ cửa; nhật ký v45 bổ sung. `BAO_APPKH.md` viết lại "Hai cửa" → "Các cửa".
+
+### Bài thử (đỏ trước — trên gốc 9490226 và trên HEAD 36b1084)
+- `cong_cu/thu_DONGY2.js` khối [E], mỗi cửa (E1 nhận điểm, E2 nhận mã bill, E3 đổi quà, E4 nhập gift card) BA ca, CÙNG khách + CÙNG thân, chỉ khác một điều kiện:
+  (a) bật 2 + chưa đồng ý → 403 `CHUA_DONG_Y` (+ không ghi: nhận-* không thêm dòng `pos_kh_lan_thu`; đổi quà điểm không đổi; gift không đổi ví);
+  (b) công tắc '0' → KHÔNG `CHUA_DONG_Y`, đúng trả lời của cửa (mã thử không có → mã lỗi của chính cửa; đổi quà → 200 trừ điểm);
+  (c) bật 2 + đã đồng ý 2 → như (b). E5: lời `error` của `CHUA_DONG_Y` ở đăng ký mới, `POST /don` và 4 cửa = ĐÚNG câu viết tay. C1 thêm xem `GET /qua`,
+  `GET /gift-card/da-mua` (vẫn 200).
+- `cong_cu/thu_HOPDONG_KH.js` ca v45c: dòng bảng 4 cửa có `CHUA_DONG_Y`; Ghi chú v45 kể 4 cửa + câu = `loi.js` + "làm lại"; dòng "Mọi cửa khác" không còn 4
+  cửa; mục chữ "Mã lỗi" dòng v45 kể 4 cửa.
+- Đột biến: BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP (gỡ cổng từng cửa), BV-CHAN-DAT-DON (neo mới), VS-CHAN-SAU-GIU-LUOT
+  (cổng dời vào nhanQuaToken SAU giữ lượt → E1/E2 "không tốn lượt" bắt), VS-LOI-CU (câu cũ) → E5.
+- K5 — phải KHÔNG bị chặn: công tắc 0 (E*b), đã đồng ý (E*c), xem `/qua`, `/gift-card/da-mua`, `/diem`, `/vi`, `/don`, `/toi` (C1), huỷ đơn / xoá TK (C9), quầy.
