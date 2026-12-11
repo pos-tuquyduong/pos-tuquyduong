@@ -20,7 +20,7 @@
   + `thu_HOPDONG_KH` (ca v48) thêm `nhan` — mỗi bài ĐỎ trên gốc, XANH trên HEAD
   (`bang_chung_do.txt`, đủ dòng `SỐ CA`). Bản mẫu: `ban_mau_pos.html` + `DAC_TA.md` sửa; bài thử chip chờ Q3.
 
-## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4; 44/44 sau việc thêm `ma` 11.12)
+## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4; 45/45 sau việc thêm `ma` 11.12)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | bước nâng cấp: gieo "Mới" mã `moi` | BV-GIEO-MOI | A1b |
@@ -62,7 +62,8 @@
 | (việc thêm `ma`) App `/menu` `nhan[]` có `ma` — anchor đổi theo dòng mới | BV-NHAN-KHACH | F1 / F2 / F6 |
 | (việc thêm `ma`) App chỉ `{ ma, ten, mau, mau_chu }` | VS-NHAN-KHACH-ID | F1 |
 | (việc thêm `ma`) gieo mã cố định cho cả 4 nhãn (Hot → `hot`) | BV-MA-GIEO | A1b |
-| (việc thêm `ma`) kho đã chạy bước cũ: câu UPDATE gán mã còn thiếu | BV-MA-CAP-NHAT | A6 |
+| (việc thêm `ma`) bảng có sẵn từ bản nhánh cũ: câu gán mã còn thiếu — CHỈ chạy khi bước chạy dưới số chưa ghi sổ (gộp đánh 078; xem Q5) | BV-MA-CAP-NHAT | A6 |
+| (việc thêm `ma`) câu gán mã không gán trùng mã đã có ở dòng khác (UNIQUE) | VS-MA-CAP-NHAT-TRUNG | A6d |
 | (việc thêm `ma`) gán theo LƯỢT GIEO (id liền sau dòng `moi`), không theo tên | VS-MA-THEO-TEN | A6 / A6c |
 | (việc thêm `ma`) hàm quyết nhãn trả `ma` (cả "Mới" tự thêm) | BV-MA-CHON | D1b / F1 |
 | (việc thêm `ma`) `ma` = mã lưu, không suy từ tên hiển thị | VS-MA-THEO-TEN-DOC | D1b / F1 / F4 / F5 |
@@ -313,8 +314,22 @@ thành `server/nang_cap/078_nhan_mon.js` → máy `git mv` sang 078 (một commi
 (phải 240 đạt · 0 hỏng).
 
 **Q4 (Phạm vi — KHÔNG dừng).** Bài `cong_cu/thu_NHANMON1.js` cần một dòng `chayBaiThat('cong_cu/thu_NHANMON1.js')` trong `kiem_tra_truoc_khi_giao.js`
-(như NHU-CAU-1 ở dòng 984) để `npm test` / cổng các PR sau còn chạy 85 ca này. File không trong Phạm vi. Đề xuất: chat thêm `kiem_tra_truoc_khi_giao.js`
+(như NHU-CAU-1 ở dòng 984) để `npm test` / cổng các PR sau còn chạy 100 ca này (số ca sau việc thêm `ma` 11.12). File không trong Phạm vi. Đề xuất: chat thêm `kiem_tra_truoc_khi_giao.js`
 vào Phạm vi → máy thêm ĐÚNG một dòng đó (chỉ THÊM phép kiểm — CLAUDE.md §6 cho phép); hoặc chat thêm lúc gộp.
+
+Q2 — chat trả lời trong phiếu (dòng 101, commit c0e01e24 và f709a59c giữ Phạm vi 077): "chat đánh lại nếu trùng lúc gộp" → giữ tên 077.
+
+**Q5 (việc thêm `ma`, 11.12 — KHÔNG dừng: phần trả `ma` cho App xong; chỉ hỏi cách xử lý kho đã chạy bản nhánh cũ).** Phiếu đòi hai điều: "sửa trong CHÍNH
+bước" và "kho thử đã chạy → thêm câu UPDATE an toàn". Bộ chạy nâng cấp (`server/nang_cap/chay.js` `daGhi` … `continue`) BỎ QUA bước đã ghi sổ cùng số + tên →
+kho đã ghi `077_nhan_mon` sẽ KHÔNG chạy lại bước, câu gán mã không chạy, 3 nhãn Hot / Bán chạy / Đặc biệt giữ `ma: null` (người soát thử trên kho thử
+cục bộ `data/pos_thu.db` của máy này — không nằm trong git — thấy đúng vậy). Máy đã làm: gieo đủ 4 mã (kho mới — gồm production, chưa có bảng) + câu gán mã
+theo lượt gieo trong chính bước — câu này CÓ tác dụng khi gộp đánh thành 078: kho nào đã ghi sổ `077_nhan_mon` của nhánh sẽ bị chay.js báo "đánh số lại"
+ở số 077 (vì main có 077 khác) → gỡ dòng sổ cũ đó → 077 của main chạy, rồi 078 chạy và gán mã (ca A6 khoá đúng trạng thái này).
+Đề xuất (chọn một, máy nghiêng về **(a)**):
+- **(a)** giữ như hiện tại; lúc gộp, kho thử nào báo "bước 77 đã chạy là 077_nhan_mon … đánh số lại" thì chat xoá dòng sổ đó (một câu `DELETE FROM pos_nang_cap
+  WHERE so = 77 AND ten = '077_nhan_mon'`) — 078 tự gán mã. Không thêm file.
+- **(b)** thêm một bước riêng số mới (vd `079_nhan_mon_ma.js`, chỉ câu gán mã) — cần thêm file vào Phạm vi; chạy được cả trên kho đã ghi 077/078.
+- **(c)** bỏ câu gán mã, ghi "kho thử đã chạy nhánh thì dựng lại bảng nhãn".
 
 ## Phát hiện
 - (vòng sửa 3 — nghi ngờ soát lần 3) `NhanMon.jsx` TEN_TOI_DA = 20 chép tay số của máy chủ (`nhanMon.js` TEN_TOI_DA) — cùng khuôn `NhuCau.jsx`. Đổi số ở máy
@@ -351,6 +366,14 @@ vào Phạm vi → máy thêm ĐÚNG một dòng đó (chỉ THÊM phép kiểm 
   bắt; dựng cả màn Bán hàng trong khung thử tối giản quá nặng cho một chỗ nối.
 - (vòng sửa 2) Khối máy đọc của hợp đồng ghi `data[].nhan`, không ghi trường con `nhan[].ten / mau / mau_chu` (cùng cách `topping`): khối máy đọc gọi thật
   /menu yêu cầu mảng có phần tử — dữ liệu thử của thu_HOPDONG_KH không chắc có món tích nhãn; phần chữ (dòng bảng + Ghi chú v48) ghi đủ ba trường.
+
+- (việc thêm `ma`, soát) Chủ quán XOÁ một nhãn gieo thì mã đó mất hẳn (`nhanMon.xoa` không chặn dòng có `ma_he_thong`; nhãn thêm lại ở Cài đặt có `ma: null`) →
+  tab / nhóm App dựa trên mã đó trống. Hợp đồng v48 đã báo App "mã vắng thì ẩn nhóm, không báo lỗi". Muốn chặn xoá nhãn gieo (chỉ cho Ẩn) là việc chủ quán quyết.
+- (việc thêm `ma`, soát) Khôi phục sao lưu (backup.js → khoiPhuc) một bản chụp từ kho chạy bản nhánh cũ đưa `ma_he_thong` NULL trở lại, không bước nào sửa.
+  Chỉ kho thử (production chưa có bảng). Ca A6d khoá: khôi phục làm mã nằm ở dòng khác thì bước không gán trùng, không hỏng.
+- (việc thêm `ma`, soát) Khối máy đọc hợp đồng ghi `data[].nhan`, không ghi `data[].nhan[].ma` (I2 của thu_HOPDONG_KH đòi mảng không rỗng ở MỌI món) — `ma`
+  được canh ở thu_NHANMON1 F1 (đúng 4 khoá + giá trị) và ca v48 của thu_HOPDONG_KH (dòng bảng + Ghi chú).
+- (việc thêm `ma`) Giả định "4 dòng gieo id liền nhau" đúng với SQLite / libsql một giao dịch, AUTOINCREMENT; chưa thử trên Turso thật.
 
 ## Bài học (bước 11)
 
@@ -469,3 +492,87 @@ f709a59c PHIEU: NHAN-MON-1 — thêm ma cố định cho nhãn (thư App KH 11.1
 5ff1cd2d NHAN-MON-1: trang_thai — Bài học + báo cáo 7 mục
 ```
 Phạm vi vẫn ghi `server/nang_cap/077_nhan_mon.js`; dòng 101 phiếu "chat đánh lại nếu trùng lúc gộp" → Q2 coi như đã trả lời: giữ tên 077, chat đánh 078 lúc gộp.
+
+### Tiến độ việc thêm
+- Bài thử viết trước (71a52205, 457cb39e): trên 07b12b87 ĐỎ 90 · 8 → bản cuối 91 · 9; trên gốc 43f7023 5 · 66; sau vá 100 · 0. thu_HOPDONG_KH ca v48: 189 · 1 → 190 · 0.
+- Code (1aec520c): `077_nhan_mon.js` gieo 4 mã + câu gán mã theo lượt gieo; `nhanMon.chonNhan` trả `ma`; `kh/index.js` monKhach `nhan[] { ma, ten, mau, mau_chu }`;
+  hợp đồng v48 (giữ số — cùng PR chưa gộp). Không đụng `client/src` (dist không đổi).
+- Soát kế hoạch (agent phụ): gán theo tên đổi nhầm dòng → đổi sang lượt gieo (ke_hoach.md "Đổi phương án").
+- Đột biến 45/45 BẮT (đối chứng 100 · 0). `npm test -- --day-du` trên 1aec520c: PASS 218 · FAIL 0 · CẢNH BÁO 1 (cũ, packages.js), dist KHỚP.
+
+### Soát việc thêm (`/ra-soat`, agent độc lập, 11.12) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: phần trả `ma` cho App (nhanMon.js, kh/index.js, hợp đồng, bài thử F) chạy đúng và đã có bằng chứng. Nhưng câu UPDATE "an toàn cho kho đã chạy" trong 077 không bao giờ chạy trên chính loại kho mà nó nhắm tới. Bài thử A6 báo xanh chỉ vì nó tự xoá dòng sổ nâng cấp trước khi chạy lại bước. Kho thử thật `data/pos_thu.db` hiện vẫn có 3 nhãn mang `ma` NULL.
+
+LỖI TÌM ĐƯỢC:
+1. NẶNG (với nghiệm thu, không đụng tiền, production không bị vì bước chưa lên main) — K3 + K1. Vị trí: server/nang_cap/077_nhan_mon.js:32-35 (câu UPDATE), chú thích đầu file :6-8, cong_cu/thu_NHANMON1.js:190 (`lai()`) và A6 :213-226.
+   - Bộ chạy thật (server/nang_cap/chay.js:53 đọc `daGhi`; :66-70 `if (daGhi.has(Number(so))) … continue`) bỏ qua cả bước 077 khi sổ `pos_nang_cap` đã có dòng 77 `077_nhan_mon`. Câu UPDATE nằm trong bước đó nên không bao giờ chạy trên "kho đã chạy bản bước cũ".
+   - `lai()` ở thu_NHANMON1.js:190 chạy `DELETE FROM pos_nang_cap WHERE so = ?` rồi mới gọi `chayNangCap`. Bài thử dựng ra một trạng thái mà bộ chạy thật không bao giờ gặp: đúng kiểu K3 "bài thử tự gắn vào đúng chỗ rồi đo". BV-MA-CAP-NHAT bị bắt cũng chỉ nhờ điểm này.
+   - Thí nghiệm `node /tmp/claude-0/s/625006180330/scratchpad/exp/chay_thu.js`: chạy bộ chạy thật với 077 bản 07b12b87, rồi với 077 bản HEAD. Sau bản HEAD: `[moi, null, null, null]`, sổ chỉ có `{so:77}`. Đối chứng xoá sổ như `lai()` thì mới ra `[moi, hot, ban_chay, dac_biet]`.
+   - Kho thử thật `data/pos_thu.db` (đọc chỉ-đọc bằng `/tmp/claude-0/s/625006180330/scratchpad/exp/doc_khothu.js`): `pos_nang_cap` có `{so:77, ten:'077_nhan_mon', luc:'2026-12-11T11:54:00'}`, nhãn `[Mới:moi, Hot:null, Bán chạy:null, Đặc biệt:null]`. Tệp có giờ sửa 07:37 UTC, sau commit vá 1aec520c (07:24 UTC). Với kho này App sẽ nhận `ma: null` cho Hot, Bán chạy và Đặc biệt.
+   - Chú thích 077:6-8 và hồ sơ (trang_thai.md bảng đột biến "kho đã chạy bước cũ: câu UPDATE gán mã còn thiếu | BV-MA-CAP-NHAT | A6") khẳng định điều không xảy ra.
+   - Đường duy nhất câu UPDATE chạy được: sau khi gộp và đổi tên thành 078, trên kho đã chạy 077_nhan_mon của nhánh, và ai đó sửa tay sổ để vượt lỗi "đánh số lại" (chay.js:58). Hồ sơ không nói đường này.
+   - Cách sửa: hỏi chat/chủ quán. Phiếu đòi hai điều không cùng làm được qua bộ chạy: "sửa trong CHÍNH bước đó" và "UPDATE cho kho đã chạy". Phương án gọn nhất: bỏ :32-35, :6-8, bỏ A6/A6c và hai đột biến BV-MA-CAP-NHAT, VS-MA-THEO-TEN; ghi CHƯA KIỂM "kho thử đã chạy 077 phải dựng lại" (data/pos_thu.db không nằm trong git: `git ls-files data` rỗng). Nếu giữ UPDATE thì phải đặt ở một bước số mới, và bài thử phải đi qua bộ chạy thật với sổ đã có dòng bước cũ, không xoá sổ. Bài như thế ĐỎ trên HEAD hiện tại.
+
+2. NHẸ — K1: viec/NHAN-MON-1/ke_hoach.md:83-95 vẫn tả phương án cũ, lệch code cuối và không có dòng nào ghi lý do đổi.
+   - Ghi gán "theo `ten` gieo sẵn … id nhỏ nhất" và "Hot đổi tên → `hot`? KHÔNG (giữ null)". Code cuối gán theo lượt gieo, A6 đòi "Hot 🔥" → `hot`.
+   - Ghi ca "B7 PUT…", thật là F7.
+   - Ghi đột biến `VS-MA-CAP-NHAT-TRUNG`, không có trong dot_bien.py:60-68.
+
+3. NHẸ — K1 (chú thích code cũng là khẳng định): server/routes/products.js:74 ghi `nhan_hien … = [{ id, ten, mau, mau_chu }]`, nay chonNhan (nhanMon.js:98) trả thêm `ma`. Chưa sửa cùng lượt vá.
+
+4. NHẸ — K1: bang_chung_do.txt mục "1)" ghi 90·8 trên 07b12b87 với bài 71a52205. Bài bản cuối (có A6c) chưa chạy lại trên 07b12b87. Mình chạy: 91 đạt · 8 hỏng, đúng 8 ca ✗ như ghi, A6c và F6 xanh. Các con số khác khớp: HEAD 99·0; gốc 43f7023 ra 5·66, ca F6 ĐỎ; thu_HOPDONG_KH 190·0.
+
+NGHI NGỜ:
+- Xoá nhãn gieo (nhanMon.js:73-88 `xoa` không chặn dòng có `ma_he_thong`) làm mất mã vĩnh viễn: luuDs INSERT (:59) không gán mã, nên không cách nào dựng lại `hot` hay `ban_chay` từ màn Cài đặt; tab Trang chủ của App mất nhóm đó. Hợp đồng v48 (HOP_DONG_API_KH.md:91-93) không báo App rằng mã có thể vắng. Đây là chuyện chủ quán quyết (Ẩn thay Xoá?), mình không coi là lỗi của phiếu.
+- Khôi phục sao lưu (khoiPhuc.js thucHien: DELETE rồi INSERT nguyên dòng file) một bản sao lưu lấy từ kho chạy bước cũ sẽ đưa `ma_he_thong` NULL trở lại, và không bước nào sửa lại. Chỉ xảy ra với kho thử: production chưa có bảng này.
+- Khối máy đọc của hợp đồng (HOP_DONG_API_KH.md:737) chỉ ghi `data[].nhan`, không ghi `data[].nhan[].ma`. Lý do: I2 đòi mảng không rỗng ở mọi món (thu_HOPDONG_KH.js coDuong `a.length > 0 && a.every`). Nên bài hợp đồng không canh `ma`; chỉ F1 của thu_NHANMON1 canh.
+- Giả định "id liền nhau" (077:6, :34) đúng với SQLite/libsql một người ghi trong một giao dịch; chưa thử trên Turso thật.
+
+Trả lời theo 8 mục soát:
+1. K3: các ca mới ĐỎ trên 07b12b87 (A1b, A6, A6b, D1b, F1, F4, F5, F7) và trên gốc 43f7023 (thêm F6). A6c xanh trên 07b12b87 là ca "không đoán", hợp lý. Ca F kiểm sự vắng mặt (đúng 4 khoá, không id), không chỉ dò chuỗi. Riêng A6 xanh oan như lỗi 1. F7 đỏ trên 07b12b87 chỉ vì lượt gieo thiếu mã, không vì luuDs; vế "không sửa mã" do đột biến VS-SUA-MA khoá (mình chạy lại: BẮT).
+2. K4: grep `ma_he_thong` có 3 chỗ ngoài 077 (nhanMon.js:25-26, :95, :98; NhanMon.jsx:78 chỉ đọc 'moi'). grep `pos_nhan_mon`: chỗ ghi duy nhất ngoài nhanMon.js là backup.js:90 / khoiPhuc (xem NGHI NGỜ). `nhan_hien`: products.js:74 (chú thích cũ, lỗi 3) và BanHangMoi.jsx:501 (ChipNhan, không đọc `ma`). /menu: mọi món đi qua monKhach (kh/index.js:72; topping :83, món thường :84). Chưa xử lý: products.js:74 và đường khôi phục.
+3. K5: câu UPDATE không phạm UNIQUE (`NOT EXISTS` + `id =` một giá trị nên mỗi câu đổi tối đa 1 dòng; NULL được trùng). Không đổi nhầm dòng: AUTOINCREMENT không dùng lại id, lượt gieo không đổi thứ tự qua lịch sử (`git log -p` cho thấy 077 chỉ 2 bản). Không làm hỏng bước (kq.hong null). App cũ chỉ thấy thêm khoá `ma`, không xoá hay đổi tên trường.
+4. K1: xem lỗi 1, 2, 3, 4.
+5. Đường tiền: không đụng (diff chỉ chạm nhãn; `gia` trong monKhach không đổi).
+6. P1: việc thêm không sửa client/src. `git diff --name-only 07b12b87 HEAD -- server client/src` chỉ ra 3 file server.
+7. Nghiệm thu: bảng ngay dưới.
+8. Đơn giản: phần câu UPDATE (077:32-35, chú thích :6-8, A6/A6c, hai đột biến) phức tạp mà không có tác dụng qua bộ chạy thật — bỏ đi là gọn nhất (xem lỗi 1). Phần còn lại gọn: dùng lại cột `ma_he_thong`, mỗi file 1-2 dòng.
+
+NGHIỆM THU: 6/8 mục có bằng chứng · mục thiếu: (7) bước nâng cấp + UPDATE an toàn cho kho đã chạy; (8) cổng ĐẠT lại.
+- (1) ĐỦ — 4 nhãn gieo có `ma`: 077:13; A1b xanh trên HEAD, ĐỎ trên 07b12b87.
+- (2) ĐỦ — đổi tên vẫn giữ `ma`: luuDs chỉ đổi ten/mau/thu_tu/hien (nhanMon.js:64-66); ca F4.
+- (3) ĐỦ — nhãn tự thêm có `ma: null`: nhanMon.js:59 INSERT không có cột mã; ca F5.
+- (4) ĐỦ — `ma` không sửa được ở Cài đặt: nhanMon.js:53, :64; ca F7 và đột biến VS-SUA-MA BẮT.
+- (5) ĐỦ — mọi món có `nhan` (`[]` khi không gắn): kh/index.js:72; ca F6 (ĐỎ trên gốc) và F2.
+- (6) ĐỦ (lưu ý NGHI NGỜ về khối máy đọc) — hợp đồng: HOP_DONG_API_KH.md:44, :91-93, nhật ký v48; thu_HOPDONG_KH 190·0.
+- (7) THIẾU — sửa trong chính bước thì có (077:13), nhưng UPDATE cho kho đã chạy không chạy được (lỗi 1); data/pos_thu.db vẫn NULL.
+- (8) THIẾU — trang_thai.md:444-461 chỉ ghi cổng ĐẠT ở 3bd79803 / HEAD ĐÃ KIỂM 5ff1cd2d, trước việc thêm; chưa có lần cổng nào cho c8eb4e0e.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test`, `--day-du`, `node tu_chay/cong.js chay` (theo dặn).
+- Không có main để thử gộp và đổi số 077 → 078.
+- Không thử Turso thật.
+- Không biết kho thử trên Replit có chạy nhánh này chưa.
+- Mới chạy lại 3/44 đột biến (BV-MA-CAP-NHAT, VS-SUA-MA, VS-MA-THEO-TEN: 3/3 BẮT, đối chứng 99·0). 41 cái còn lại tin theo hồ sơ.
+
+BÀI HỌC:
+- KHOÁ (K3): bài thử bước nâng cấp kiểu "kho đã chạy bản cũ" phải đi qua `chayNangCap` với `pos_nang_cap` ĐÃ có dòng bước đó. Cấm xoá sổ trong ca loại này. Có thể thêm phép kiểm: ca nào nhắc "kho đã chạy" mà gọi `DELETE FROM pos_nang_cap` thì báo.
+- NGUYÊN TẮC (K1): sửa một bước đã ghi sổ thì không có tác dụng trên kho đã chạy nó (chay.js:66-70). "Sửa trong chính bước" và "UPDATE cho kho đã chạy" loại trừ nhau. Phiếu đòi cả hai thì dừng hỏi, đừng làm cả hai.
+- NGUYÊN TẮC (K1): đổi phương án giữa chừng thì sửa ke_hoach.md cùng commit.
+```
+
+### Vòng sửa 1 việc thêm (89470bf5)
+| Lỗi soát | Xử lý |
+|---|---|
+| 1 câu gán mã không chạy trên kho đã ghi sổ `077_nhan_mon`; A6 + hồ sơ nói quá | Giữ câu (có tác dụng đúng lúc gộp đánh 078 — chay.js báo "đánh số lại", gỡ dòng sổ cũ rồi 078 chạy); sửa chú thích 077 ghi GIỚI HẠN; ca A6 đổi tên + chú thích nói đúng trạng thái giả lập (bước chạy dưới số chưa ghi sổ); bảng đột biến sửa câu; hỏi chat **Q5** (a / b / c) — không tự thêm bước số mới (ngoài Phạm vi). Kho `data/pos_thu.db` của máy này không trong git, không đụng. |
+| 2 ke_hoach lệch | thêm mục "Đổi phương án trong lúc làm" (theo tên → theo lượt gieo; F7; danh sách đột biến) |
+| 3 chú thích products.js:74 | `[{ id, ma, ten, mau, mau_chu }]` |
+| 4 bằng chứng 07b12b87 chưa chạy bản cuối | chạy lại bài bản cuối (89470bf5) trên bản chép 07b12b87: 91 · 9 — ghi mục "1b)" |
+| NGHI NGỜ xoá nhãn gieo mất mã | hợp đồng Ghi chú v48 thêm "mã vắng thì ẩn nhóm, không báo lỗi"; Phát hiện |
+| NGHI NGỜ khôi phục sao lưu | Phát hiện + ca A6d (mã đã ở dòng khác → không gán trùng UNIQUE, không hỏng) + đột biến VS-MA-CAP-NHAT-TRUNG |
+| NGHI NGỜ khối máy đọc / Turso | Phát hiện (giữ — I2 cần mảng không rỗng; Turso CHƯA KIỂM) |
+
+Sau vòng sửa: thu_NHANMON1 100 · 0, đột biến 45/45 BẮT (đối chứng 100 · 0), thu_HOPDONG_KH 190 · 0.
