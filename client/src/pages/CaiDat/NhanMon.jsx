@@ -18,13 +18,14 @@ export default function NhanMon() {
   const [ds, setDs] = useState(null);       // danh sách đang sửa
   const [goc, setGoc] = useState(null);     // danh sách đã lưu
   const [mau, setMau] = useState([]);       // [{ ma, ten, nen, chu }]
+  const [toiDa, setToiDa] = useState(null); // số nhãn tối đa mỗi món — máy chủ trả (TOI_DA_NHAN_MON), không viết cứng
   const [hoiXoa, setHoiXoa] = useState(null);
   const [dang, setDang] = useState(false);
   const [loiTai, setLoiTai] = useState('');
   const dem = useRef(0);
 
   useEffect(() => {
-    nhuCauApi.nhan().then((r) => { const d = khoa(r.nhan || []); setDs(d); setGoc(d); setMau(r.mau || []); })
+    nhuCauApi.nhan().then((r) => { const d = khoa(r.nhan || []); setDs(d); setGoc(d); setMau(r.mau || []); setToiDa(r.toi_da); })
       .catch((e) => { setLoiTai(lyDoLoi(e)); baoLoiTu('tải danh sách nhãn món', e); });
   }, []);
 
@@ -58,7 +59,7 @@ export default function NhanMon() {
     <div style={{ marginTop: '1.5rem' }}>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}>Nhãn món (hiện ở màn Bán hàng, App và web)</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.5rem' }}>
-        Tích nhãn cho từng món ở trang món › "Mô tả hiển thị trên web" (mỗi món tối đa 2 nhãn). Nhãn "Mới" tự gắn cho món mới tạo theo số ngày cài ở trên.
+        Tích nhãn cho từng món ở trang món › "Mô tả hiển thị trên web" (mỗi món tối đa {toiDa} nhãn). Nhãn "Mới" tự gắn cho món mới tạo theo số ngày cài ở trên.
       </p>
       {ds.map((r, i) => {
         const m = veMau(r.mau);
