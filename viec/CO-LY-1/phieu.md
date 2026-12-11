@@ -79,3 +79,9 @@ Opus 5.5 · High
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa phần giảm theo đợt của GIAM-DOT-1.
+
+## Chat duyệt kế hoạch (11.12.2026 13:58, chat POS bàn 50 — chủ quán đã chốt thiết kế qua demo 12:28)
+**DUYỆT** `ke_hoach.md` (ngân sách ~640 dòng chấp nhận). Câu §9: 1 ĐỒNG Ý (món làm sẵn cũng × hệ số; muốn 1 phần thì đặt hệ số = 1) · 2 ĐỒNG Ý (Thường luôn bán)
+· 3 ĐỒNG Ý (hệ số nguyên liệu chỉ chủ quán; giá cỡ theo quyền sửa giá món) · 4 ĐỒNG Ý (`co: null` cho món một cỡ). Phát hiện §0.4 (Giờ vàng chỉ có %) — đúng,
+nhánh "giá còn lại" của mục D không làm. Số bước / PHIEN_BAN là TẠM — chat đánh lại lúc gộp. GIAM-DOT-1 chạy song song (đợt tính trên `unit_price`).
+Làm tiếp tới hết, cổng ĐẠT trước 15:00 T7 12.12.
