@@ -569,3 +569,9 @@ Thử tay cho chủ quán (điện thoại):
 2. Kho › sửa món Trà → bật "Món này bán nhiều cỡ", tích Lớn, giá 45.000 → Lưu.
 3. Bán hàng → thẻ Trà có nút "M 35k" · "L 45k" → bấm "L" → giỏ có "1 x Trà (L) 45.000đ" → In → bill có "(L)".
 HEAD ĐÃ KIỂM: 026a7ee3
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Bước 079 → **088**; hợp đồng v48 → **v55**; ghép với GIAM-DOT-1: đợt áp mọi cỡ (giá cỡ tính luật B), dòng đơn ghi cả cột đợt và cột cỡ.
+- Phát hiện: thu_gia_lap.js chạy 105–110 s ở máy chat (hạn 120 s) — báo chủ quán, không nới hạn.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: e02e0aa3

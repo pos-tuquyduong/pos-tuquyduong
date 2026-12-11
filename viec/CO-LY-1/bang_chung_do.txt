@@ -93,3 +93,18 @@ SỐ CA cong_cu/thu_KHOTHE1.js: 104
 SỐ CA cong_cu/thu_GIAODIEN2.js: 113
 SỐ CA cong_cu/thu_GONMENU1.js: 79
 SỐ CA cong_cu/thu_GONMENU2.js: 63
+
+=== Chat POS bàn 50 — ghép nối đuôi sau GIAM-DOT-1 (#220) (11.12) ===
+Bước 079_co_ly → 088; hợp đồng v48 → v55 (sau v48–v54). Ghép tiền: pos_order_items ghi CẢ cột đợt (GIAM) lẫn cột cỡ (CO-LY) — 19 cột / 19 dấu ?;
+giá cỡ ở App (co[].gia_hang) và nút cỡ ở quầy tính cả đợt (giaLuatB — luật B); cỡ đi qua dongGioMoi (một hàm dựng dòng giỏ, giữ nối dây E4c của GIAM).
+Danh sách trắng khoá /api/kh/menu thêm co; GONMENU1 Cài đặt quán có Cỡ ly; GONMENU2 Cài đặt quán 10 nút + Quản lý 18 nút /settings. Bản gốc mỗi bài trên code ghép: ĐỎ → bài sửa thường.
+Ở HEAD e02e0aa3: COLY1 88/0 · GIAMDOT1 91/0 · HOPDONG_KH 218/0 · VOUCHER2 195/0 · UUDAI1 88/0 · DOISOAT1 138/0 · BH2 100/0 · P26c 160/0 · HUYLIEN2 151/0 · GONMENU2 63/0 · GIAODIEN2 119/0
+  npm test -- --day-du: PASS 224 · FAIL 0 (cảnh báo: thu_gia_lap.js 110 s > 80 % hạn 120 s — báo chủ quán, không nới).
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 218
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
