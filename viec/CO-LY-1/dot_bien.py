@@ -80,6 +80,10 @@ DOT_BIEN = [
   ('VS-KHO-AN-CO', [(DL, 'JOIN pos_co_ly c ON c.ma = mc.co_ma ORDER BY c.thu_tu', 'JOIN pos_co_ly c ON c.ma = mc.co_ma WHERE c.hien = 1 ORDER BY c.thu_tu', 1)], r'✗ B3h '),
   ('VS-TOPPING-RIENG-GIA', [(O, 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;', 'const unitPrice = layTuGoi ? 0 : co.gia;', 1)], r'✗ K5d '),
   ('VS-BAN-KHONG-KIEM-BO', [(K, "  if (await dangBanKhongKiem(tx)) return { bo_qua_kho: true };", '', 1)], r'✗ K5e '),
+  # vòng sửa 4 (soát vòng 3): mỗi khẳng định "đột biến bắt ca Y" có đột biến neo ĐÚNG ca Y
+  ('BV-HE-SO-ROLLBACK', [(M, 'coLy.ghiCoMon(tx, id, p.co, p.coChuQuan);\n    if (r.sai) return huy(loi(', 'coLy.ghiCoMon(tx, id, p.co, p.coChuQuan);\n    if (r.sai) return (loi(', 1)], r'✗ B3g '),
+  ('VS-HE-SO-GIAN-TIEP-TOPPING', [(CL, 'if (!laChuQuan && [...cu].some(', 'if (false && [...cu].some(', 1)], r'✗ B3g '),
+  ('VS-CO-AN-VAN-BAN-K5F', [(CL, 'WHERE c.hien = 1 AND c.ma <> ?', 'WHERE c.ma <> ?', 1)], r'✗ K5f '),
   ('BV-CO-TOPPING', [(CL, 'if (ds.length && laToppingTheoNhom(mon?.category)) return', 'if (false) return', 1)], r'✗ B5 '),
   ('BV-KHO-DS-CO', [(DL, "      co: coMon.filter((c) => c.san_pham_id === p.id).map((c) => ({ ma: c.ma, gia: Number(c.gia), he_so: Number(c.he_so) })) })),", '      })),', 1)],
    r'✗ B8 '),

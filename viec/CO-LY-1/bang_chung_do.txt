@@ -46,7 +46,8 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    ✗ B3f … — HTTP 200 · HTTP 403 · CHI_CHU_QUAN · Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được
    ✗ R1g … — HTTP 400 · VUOT_GIA · Tiền đền tối đa: 0đ · null
    → TỔNG: 86 đạt · 2 hỏng · 88 ca; sau vòng sửa 2: 88 đạt · 0 hỏng. B3g / B3h / K5d / K5e / K5f xanh trước vòng sửa (luồng đã đúng) — khoá bằng đột biến
-   (BV-HE-SO-GIAN-TIEP, VS-KHO-AN-CO, VS-TOPPING-RIENG-GIA, VS-BAN-KHONG-KIEM-BO, VS-CO-AN-VAN-BAN).
+   (B3g: VS-HE-SO-GIAN-TIEP-TOPPING + BV-HE-SO-ROLLBACK · B3h: VS-KHO-AN-CO · K5d: VS-TOPPING-RIENG-GIA · K5e: VS-BAN-KHONG-KIEM-BO ·
+   K5f: VS-CO-AN-VAN-BAN-K5F — mỗi đột biến neo ĐÚNG ca đó, đã chạy: BẮT).
    A7b thêm sau khi `npm test` lần đầu đỏ ~10 bài vì nhãn trang sao lưu cũ 'Giá / hệ số từng cỡ của món' có dấu "/" — Excel cấm trong tên
    trang → "Sao lưu toàn bộ" trả 500. A7 cũ chỉ dò bảng có trong danh sách nên không bắt; A7b chạy thật export-all + đọc tệp Excel.
 

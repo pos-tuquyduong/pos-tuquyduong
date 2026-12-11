@@ -98,7 +98,7 @@ của chúng nằm ở `tinh.js` / `chung.js` đã có đột biến (G1–G4).
   `bash ban_mau_pos/chay_thu.sh` (≥ 255), commit. Màn thật đã làm theo đúng hành vi bản nháp (mục G của phiếu).
 
 ## Phát hiện
-- Chương trình đặc biệt "miễn món" (học sinh giỏi…) CHƯA nối vào tính tiền đơn (`server/routes/orders.js` chỉ nhắc ở dòng 1491, phần in) →
+- Chương trình đặc biệt "miễn món" (học sinh giỏi…) CHƯA nối vào tính tiền đơn (`server/routes/orders.js` chỉ nhắc ở phần in — gốc 8f9b27ed: dòng 1491; HEAD: dòng 1500) →
   nhánh "chương trình miễn món: trần trên cỡ khách chọn" của nghiệm thu D không có code để sửa.
 - Đường đền tiền `server/routes/damages.js` 187–216 gom theo `product_code` + `MAX(unit_price)` — vô hại hôm nay (một món một giá), sẽ đền lố
   khi một đơn có hai cỡ cùng món → đã đưa vào kế hoạch (mục 3j), không để làm sau.
@@ -125,6 +125,9 @@ của chúng nằm ở `tinh.js` / `chung.js` đã có đột biến (G1–G4).
 - (vòng sửa 2) Chủ quán đổi hệ số MẶC ĐỊNH của một cỡ (Cài đặt › Cỡ ly) thì dòng của các món đã bật cỡ đó KHÔNG đổi theo (giữ lượng trừ kho
   cũ); từ lúc đó quản lý không bỏ được cỡ đó ở các món ấy (403 "khác mặc định hiện tại") — chỉ chủ quán bỏ được. Chọn chặn vì bỏ rồi bật lại sẽ
   đổi lượng trừ kho. Nếu chủ quán muốn "đổi mặc định thì áp cho mọi món" — đó là quyết định mới, làm ở việc sau.
+- (vòng sửa 4) Báo cáo bán / thống kê hàng hỏng: kỳ báo cáo cắt ngang ngày một món bật nhiều cỡ thì cùng ly Thường ra hai dòng "Trà" (bán
+  trước, cỡ NULL) và "Trà (M)" — tổng không lệch (J2). Cỡ rỗng `''` ba cửa trả ba cách (đền → coi như không gửi; quầy → CO_KHONG_BAN; App →
+  YEU_CAU_KHONG_HOP_LE) — đều đóng an toàn, màn quầy không gửi ''. Lời 403 hệ số chưa nêu tên cỡ. Ba điểm nhỏ — để việc sau nếu chủ quán cần.
 - (phiên 2) `server/utils/diemThat.js` `truDiemHoan` gom theo `product_code` — đúng với cỡ vì M và L cùng món dùng chung `tich_diem` của món.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, chép nguyên văn)
@@ -286,11 +289,11 @@ BÀI HỌC:
 | Mục soát vòng 2 | Xử lý | Bài thử (trước vá → sau vá) | Đột biến |
 |---|---|---|---|
 | Mặc định đổi sau → chặn "oan", lời sai | GIỮ chặn có chủ ý (dòng cũ khác mặc định hiện tại = chỉ chủ quán bỏ — an toàn cho lượng trừ kho), ĐỔI lời: "Hệ số nguyên liệu của cỡ này ở món khác mặc định hiện tại — chỉ chủ quán bỏ được cỡ này" (`server/utils/coLy.js`) + Phát hiện cho chủ quán | B3f đỏ (lời cũ) → xanh | VS-HE-SO-LOI-CU |
-| Quản lý đổi món sang Topping bị chặn | GIỮ chặn có chủ ý (bỏ cỡ hệ số riêng = đổi lượng trừ kho), liệt kê + khoá bằng ca | B3g (xanh trên code vòng 1 — vế đã đúng) | BV-HE-SO-GIAN-TIEP bắt cả B3g |
+| Quản lý đổi món sang Topping bị chặn | GIỮ chặn có chủ ý (bỏ cỡ hệ số riêng = đổi lượng trừ kho), liệt kê + khoá bằng ca | B3g (xanh trên code vòng 1 — vế đã đúng) | VS-HE-SO-GIAN-TIEP-TOPPING · BV-HE-SO-ROLLBACK (thêm ở vòng sửa 4, neo `✗ B3g `) |
 | Cỡ ẩn khi quản lý lưu món — không ca khoá | thêm ca: lấy `co` từ `GET /kho/san-pham` (như màn), quản lý lưu lại → 200, dòng Nhỏ ẩn còn 30.000 · 0,8 | B3h (xanh — code đúng) | VS-KHO-AN-CO (thêm lọc `hien` ở `server/kho/duLieu.js`) |
-| I — ba luồng K5 kế hoạch §6 | ca mới K5d (topping bán riêng 12.000, tên không hậu tố, cỡ NULL), K5e (Bán không kiểm kho: 3 ly L món thiếu nguyên liệu → 200, 96.000, kho không đổi), K5f (chủ quán ẩn L khi món còn dùng → 200; lúc ẩn menu không có L, bán L → 400 CO_KHONG_BAN) | xanh (luồng đã đúng) | VS-TOPPING-RIENG-GIA (K5d) · VS-BAN-KHONG-KIEM-BO (K5e) · VS-CO-AN-VAN-BAN (K5f cùng bắt) |
+| I — ba luồng K5 kế hoạch §6 | ca mới K5d (topping bán riêng 12.000, tên không hậu tố, cỡ NULL), K5e (Bán không kiểm kho: 3 ly L món thiếu nguyên liệu → 200, 96.000, kho không đổi), K5f (chủ quán ẩn L khi món còn dùng → 200; lúc ẩn menu không có L, bán L → 400 CO_KHONG_BAN) | xanh (luồng đã đúng) | VS-TOPPING-RIENG-GIA (K5d) · VS-BAN-KHONG-KIEM-BO (K5e) · VS-CO-AN-VAN-BAN-K5F (K5f — thêm ở vòng sửa 4, neo `✗ K5f `) |
 | `co_ma ''` hai vị từ | `server/routes/damages.js`: `co_ma === '' → null` ở cửa (một vị từ cho SQL + trần) | R1g đỏ (`HTTP 400 · VUOT_GIA · Tiền đền tối đa: 0đ`) → xanh | BV-CO-MA-RONG |
-| "xem ## Bài học" chưa có mục; thiếu cổng / soát bảo mật / npm test sau vòng 1 | `## Bài học` thêm ở cuối file (bước 11); cổng + soát bảo mật là bước 8b/11.4 — sau soát độc lập; npm test sau vòng 1: `PASS 216 · FAIL 0 · CẢNH BÁO 1` (ghi bổ sung tại đây); sau vòng 2: xem dòng dưới | — | — |
+| "xem ## Bài học" chưa có mục; thiếu cổng / soát bảo mật / npm test sau vòng 1 | `## Bài học` thêm ở cuối file (bước 11); cổng + soát bảo mật là bước 8b/11.4 — sau soát độc lập; npm test sau vòng 1: `PASS 216 · FAIL 0 · CẢNH BÁO 1` (ghi bổ sung tại đây); sau vòng 2 (commit d8090b42): `PASS 216 · FAIL 0 · CẢNH BÁO 1` | — | — |
 | Danh sách 47 tên, bảng chỗ vá cũ | cập nhật: bảng chỗ vá + tên đủ 60 (dưới) | — | — |
 | Nghi ngờ (hệ số đọc theo cỡ hiện lúc ẩn đúng lúc bán · đổi nhóm qua đường khác · traCo hai câu) | KHÔNG sửa — đã ở Phát hiện (a), (c), (e): không lỗ tiền (giá luôn tra máy chủ), cần chủ quán chọn hành vi | — | — |
 | `BV-LUU-CO` HỎNG ở lượt 55 (neo cũ sau khi `ghiCoMon` thêm tham số) | sửa neo | — | BV-LUU-CO BẮT |
@@ -310,3 +313,86 @@ BV-DEN-SAI-CO-LOI · BV-THONG-KE-CO · BV-CO-MA-RONG · BV-HONG-GIAO-CO
 
 Kết quả vòng 2: `node cong_cu/thu_COLY1.js` → `TỔNG: 88 đạt · 0 hỏng · 88 ca` (trước vá vòng 2: 86 đạt · 2 hỏng — B3f, R1g). 6 đột biến vòng 2 chạy riêng:
 `ĐỐI CHỨNG … XANH · 88 đạt · 0 hỏng` · `TỔNG: 6 đột biến · BẮT 6 · SỐNG 0 · HỎNG 0 · LẠC 0`. Lượt cả bộ 55 (trước vòng 2): BẮT 54 · HỎNG 1 (BV-LUU-CO, neo — đã sửa).
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent độc lập, chép nguyên văn)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ. Không có lỗi tiền, điểm, ví hay bảo mật. Theo LUAT §6.5, đây là trường hợp làm "vòng sửa 4" ngay trong phiếu, không cần hỏi chủ quán.)
+
+Tóm tắt: code vòng sửa 2 đúng. Lời 403 đã nói đúng tình huống. Ở trang đền, `co_ma: ''` nay được đổi thành null ngay ở cửa, nên câu SQL và phép trần dùng chung một vị từ. Các ca mới đều đỏ trên gốc và kiểm hành vi thật qua HTTP, không dò marker. Đường tiền không tin bất kỳ số nào client gửi. Còn 4 lỗi nhẹ, đều ở hồ sơ hoặc độ phủ đột biến: một tham chiếu "xem dòng dưới" trỏ vào chỗ không có gì; hai lời "đột biến X bắt cả ca Y" mà công cụ không chứng minh được; một vế chặn mới (rollback khi 403) không có đột biến riêng; một số dòng trích đã trôi.
+
+LỖI TÌM ĐƯỢC:
+- viec/CO-LY-1/trang_thai.md:293 — NHẸ, K1. Ghi "npm test … sau vòng 2: xem dòng dưới", nhưng các dòng 298–312 chỉ có kết quả thu_COLY1 88/0 và 6 đột biến. Không có lần chạy `npm test` nào sau vòng 2 (grep "PASS 2" chỉ ra dòng 38, 112, 293). Đây là lỗi cùng khuôn "tham chiếu treo" mà vòng 1 và vòng 2 đã nêu ("xem ## Bài học"). Chat báo "PASS 216 · FAIL 0 · CẢNH BÁO 1 sau vòng 2", nhưng hồ sơ không ghi.
+- viec/CO-LY-1/trang_thai.md:289 ("BV-HE-SO-GIAN-TIEP bắt cả B3g"), :291 ("VS-CO-AN-VAN-BAN (K5f cùng bắt)"), bang_chung_do.txt:47–48 ("B3g … K5f … khoá bằng đột biến BV-HE-SO-GIAN-TIEP … VS-CO-AN-VAN-BAN") — NHẸ, K3/K1. dot_bien.py:74 neo mẫu `✗ B3c `, dot_bien.py:29 neo `✗ (C6|M1) `, và dot_bien.py:144–145 chỉ in `khop[0]`. Vì vậy công cụ không bao giờ cho thấy B3g hay K5f đỏ. Đọc code thì mình suy ra cả hai có lẽ đỏ thật, nhưng đó là suy, không phải đo. KHUON_LOI K3: "Kịch bản X phủ nhánh Y chỉ nói khi đột biến xoá Y làm giả lập ĐỎ". Cách sửa: thêm đột biến riêng neo vào `✗ B3g ` / `✗ K5f `, hoặc bỏ hai câu khẳng định.
+- server/kho/mon.js:320–323 (`if (r.sai) return huy(loi(...))`, dòng mới của việc) — NHẸ, K3 (bổ sung VI-ME-1: "đột biến cho TỪNG vế kiểm"). Vế "403 thì rollback CẢ lần lưu" chỉ có B3g khoá (cong_cu/thu_COLY1.js:303–306, kiểm nhóm vẫn là 'tea'). Đột biến bỏ `huy(` sẽ làm trongGiaoDich commit (server/routes/wallets.js:184–193: không `huy` thì commit). Món sẽ sang Topping mà vẫn trả 403 và vẫn giữ dòng cỡ. B3c không bắt được vì B3c không đổi trường nào khác. Không có đột biến nào cho vế này. Cách sửa: thêm `BV-HE-SO-ROLLBACK` (`return huy(loi(` → `return loi(` ở mon.js:322) neo `✗ B3g `.
+- viec/CO-LY-1/trang_thai.md:101 — NHẸ, K1 (TU-CHAY-6: số dòng trích của file ĐANG sửa phải kiểm lại ở commit cuối). Câu "orders.js chỉ nhắc ở dòng 1491": trên HEAD, dòng 1491 là `balance_after`. Chỗ nhắc chương trình thật nằm ở :1500 (grep "phai biet chuong trinh nao"). Số 1491 là số của gốc 8f9b27ed, trong khi dòng :106 cùng mục lại trích số HEAD (659–693, đúng). Hai số trong một mục theo hai bản khác nhau.
+
+NGHI NGỜ:
+- Chuỗi rỗng `''` cho cỡ đi ba ngả, tuỳ cửa. Trang đền đổi '' thành null (server/routes/damages.js:171). Quầy trả 400 CO_KHONG_BAN (server/utils/coLy.js:55, vì '' khác CO_GOC). App trả YEU_CAU_KHONG_HOP_LE (server/utils/donApp.js:162). Cả ba đều đóng an toàn, không lỗ tiền, và màn quầy không gửi '' (tinh.js chỉ gửi `co` khi có giá trị). Nhưng LUAT §2 nói "cùng tình huống → cùng code". Chưa đủ căn cứ để gọi là lỗi.
+- K5f: vế "ẩn được (200) khi món còn dùng" không có đột biến gỡ nó. server/routes/co-ly.js:32 chỉ chặn cỡ bị XOÁ (`bo`). Đột biến kiểu "chặn cả cỡ ẩn" là giả định, nên mình để mức nghi ngờ.
+- Báo cáo bán và thống kê hàng hỏng tách theo `COALESCE(co_ma,'')` (server/routes/reports.js:74, :202; damages.js:129). Cùng một ly cỡ Thường sẽ ra hai dòng nếu kỳ báo cáo cắt ngang ngày bật cỡ: "Trà" (co_ma NULL, bán trước khi bật) và "Trà (M)" ('thuong'). Tổng không lệch (J2), chỉ nhãn tách đôi. Nghiệm thu J chấp nhận "tách được theo cỡ", nên mình để nghi ngờ / Phát hiện.
+- Lời 403 ở server/utils/coLy.js:88 nói "cỡ này" mà không nêu tên cỡ. Khi quản lý tắt "Món này bán nhiều cỡ" với nhiều cỡ cùng lúc, họ không biết cỡ nào vướng. Chỉ là chuyện dễ hiểu, không ảnh hưởng tiền.
+
+NGHIỆM THU: 10/11 mục có bằng chứng · mục thiếu: G (thiếu-do-chờ: ban_mau_pos/ chưa vào kho, đã ghi ## Câu hỏi ở trang_thai.md:88–98)
+- A ✓ A1, A1b, A2, A2b, A3, A4, A4b, A5, A6, A6b, A7, A7b (thu_COLY1.js:202–694)
+- B ✓ B1–B8, B3b–B3h (:240–312); giá ≠ số nguyên > 0 → 400 GIA_KHONG_HOP_LE (B2)
+- C ✓ C1, C2, C3, C5, C6, C7, C8, K5a, H2b, C·hạng, C·mã, C·voucher, C·điểm (:336–400); orders.js:523–528 traCo → `unitPrice = … co.gia`
+- D ✓ D1, D2, D2b (:405–424); nhánh "giá còn lại" chat đã bỏ (phieu.md, phần duyệt)
+- E ✓ E1, E2 (số lẻ, so số tính tay), E2b, E2c, E3, E4, E5, E5b (:434–469); banHang.js:66 nhân hệ số, :113 chép cỡ
+- F ✓ F1–F7, K5b (:477–546)
+- G ✗ thiếu-do-chờ (màn thật G1–G4 :555–567 và chup_360. Màn thật được làm TRƯỚC bản mẫu, trái thứ tự CLAUDE.md §9; vòng 1 đã nêu)
+- H ✓ H1, H1b, H2, H3, H4, H6, K5c (:515–541); thu_HOPDONG_KH v48 (bang_chung_do.txt mục 2, đỏ trên gốc 189/1)
+- I ✓ ca đỏ trên gốc (bang_chung_do.txt:5–37: 7 đạt · 79 hỏng · 86 ca); K5 §6 đủ (K5a, K5c, D2b, E2b, K5b, B6, K5d, K5e, K5f; ke_hoach.md:206–209); 60 đột biến, tên khớp đúng 60/60 với trang_thai.md:303–309 (mình đã diff). Còn hai lỗ nhẹ: vế rollback 403 và hai lời "cùng bắt" (ở trên)
+- J ✓ J1, J1b, J2 (:579–583), R4
+- K ✓ ke_hoach.md §7 (3 thao tác), chờ chủ quán làm
+
+Chi tiết 8 mục:
+1. K3. Ca mới vòng 2 kiểm hành vi thật. B3f so `la(t6,403,'CHI_CHU_QUAN')`, lời /khác mặc định/ và còn đúng 1 dòng. R1g so 200 và sổ `co_ma === null`. B3h lấy `co` từ GET /kho/san-pham như màn rồi lưu lại, sau đó đọc DB. K5d so 12.000, tên và cỡ NULL. K5e so tổng 96.000 và tồn không đổi. K5f so menu, CO_KHONG_BAN và 200. Marker suông không làm bài xanh được. Mỗi đột biến mới neo đúng ca của nó (dot_bien.py:79–82, :102). Neo VS-TOPPING-RIENG-GIA phân biệt được: Nếp giá 10.000 (:163), bán riêng 12.000. Khung đột biến tách được "bài sập" thành LẠC (dot_bien.py:140; thu_COLY1.js:704 thoát 2). Lỗ còn lại: xem LỖI 2 và 3.
+2. K4. Mẫu "lời 403 cũ": grep "hệ số nguyên liệu riêng" trong server/, client/src/, cong_cu/ và HOP_DONG cho 0 chỗ sót. Lời mới chỉ có ở coLy.js:88 (cùng dot_bien.py:79, thu_COLY1.js:301). Mẫu "co_ma từ thân yêu cầu": grep `req.body.*co_ma` trong server/ cho 1 chỗ (damages.js:171), đã chuẩn hoá. Đường hàng hỏng song song giaoHang.js:457 đọc `co_ma` từ DB, không bao giờ là ''. Mẫu cỡ rỗng ở cửa khác: 2 chỗ (coLy.js:55, donApp.js:162), đều đóng an toàn, xem NGHI NGỜ.
+3. K5. Luồng đi qua phép chặn coLy.js:87:
+   - quản lý chỉ đổi giá Thường (không gửi `co`, SanPham.jsx:213) → qua
+   - quản lý đổi giá L, kể cả khi món có cỡ ẩn → qua (B3h)
+   - quản lý bỏ cỡ có hệ số mặc định → qua (B3d)
+   - chủ quán bỏ cỡ có hệ số riêng → qua (B3e)
+   - bật cỡ mới → qua (B3b)
+   - mặc định đổi sau rồi quản lý bỏ cỡ → chặn có chủ ý, đã có Phát hiện (trang_thai.md:126–128) và ca B3f
+   - quản lý chuyển món sang Topping → chặn có chủ ý, có ca B3g
+
+   Luồng qua damages.js:171: client gửi `co_ma ?? null` (Orders.jsx:253), không bao giờ gửi ''; màn cũ không gửi gì thì thành null → qua (R1c). Không thấy luồng hợp lệ nào bị chặn oan mà không được liệt kê.
+4. K1. Có ba câu không dẫn được hoặc đã sai (xem LỖI 1, 2, 4). Các câu khác mình đã kiểm và đúng: trang_thai.md:311 "88 ca" (grep đếm `k('` ra 88); "60 đột biến" (grep đếm ra 60, tên khớp danh sách); flashState.js:47–48 ✓; orders.js:211–213 GOI_TAM_DUNG ✓; tinh.js:76–77 ✓.
+5. Đường tiền. Không có trường tiền nào lấy từ client. Giá tra từ DB (coLy.js:54–59 → orders.js:528). `co` / `co_ma` chỉ dùng để chọn và lọc. Trần đền tính từ tienDaTraTheoDong (damages.js:214–224), lọc theo cùng vị từ `coMa` đã chuẩn hoá.
+6. P1. Commit src cuối là e9e2ec97, commit dist là 9c016ad9 đứng sau nó. Không có commit client/ nào sau 9c016ad9. client/dist/index.html trỏ index-ABdm8z48.js, và file đó chứa `co_chon`, `he_so_mac_dinh`, `co-ly`. Vòng 2 không đụng client/. Mình chưa so băm (không chạy được --day-du).
+7. Xem mục NGHIỆM THU.
+8. Đơn giản:
+   - Hồ sơ có hai bảng chỗ vá chồng nhau: bảng cũ (trang_thai.md:45–75, ghi 47) và đoạn bổ sung (:298–301). Gộp vào MỘT bảng thì người sau đọc khỏi phải ráp hai chỗ.
+   - coLy.js:88: thêm tên cỡ vào lời (vd "Hệ số cỡ Lớn ở món này khác mặc định…") cho dễ hiểu, không đổi luật.
+   - Phần code còn lại gọn, đặt đúng chỗ: luật cỡ nằm một chỗ ở utils/coLy.js, mỗi route chỉ gọi hàm.
+
+CHƯA SOÁT ĐƯỢC:
+- Theo lệnh, mình không chạy npm test, --day-du, thu_COLY1, dot_bien.py hay cong.js (đột biến đang chạy nền). Các số "88/0", "6 BẮT", "PASS 216" là trích từ hồ sơ, mình chưa tự chạy. "88 ca" và "60 tên" thì mình đã đếm bằng grep.
+- Chưa chạy lượt đột biến đủ 60 nào (lượt đủ cuối cùng là 55 trước vòng 2, ở trang_thai.md:312). Chưa so băm client/dist.
+- Bản mẫu ban_mau_pos/ (nháp) không có trong kho. Ba màn JSX không có đột biến, chỉ có ảnh 360 px.
+- B3g và K5f có đỏ dưới hai đột biến kia hay không: mình chỉ suy từ code, không đo được.
+
+BÀI HỌC:
+- KHOÁ: dot_bien.py nên in MỌI dòng ✗ khớp, hoặc cho mỗi đột biến khai một danh sách ca phải bắt. Câu "đột biến X bắt cả ca Y" trong hồ sơ chỉ hợp lệ khi Y nằm trong mẫu của X; người gác có thể so tên ca trong hồ sơ với mẫu trong dot_bien.py.
+- KHOÁ: mỗi chỗ `return huy(...)` mới thêm ở đường lưu (rollback cả lần lưu khi bị chặn) phải có một đột biến "bỏ huy" và một ca kiểm trường KHÁC trong cùng thân không bị ghi.
+- NGUYÊN TẮC (K1, quy trình): trong hồ sơ, không viết "xem dòng dưới" / "xem mục X" trừ khi chỗ đó đã có nội dung. Lỗi tham chiếu treo đã lặp ba vòng liền (## Bài học ở vòng 1 và 2, npm test ở vòng 3) → nên có phép tự kiểm mọi "xem …" trong trang_thai.md.
+- NGUYÊN TẮC (K1, TU-CHAY-6): một mục Phát hiện không được trộn số dòng gốc và số dòng HEAD. Ghi rõ "(gốc 8f9b27ed)" hoặc đo lại trên HEAD.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ: không đụng tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+Chỉ đúng 4 lỗi lần soát nêu:
+| Lỗi soát vòng 3 | Xử lý | Đột biến / bằng chứng |
+|---|---|---|
+| "npm test sau vòng 2: xem dòng dưới" — tham chiếu treo | ghi thẳng kết quả vào dòng đó: `PASS 216 · FAIL 0 · CẢNH BÁO 1` (lần chạy sau commit d8090b42) | — |
+| "BV-HE-SO-GIAN-TIEP bắt cả B3g", "VS-CO-AN-VAN-BAN (K5f cùng bắt)" — suy, không đo | thêm đột biến neo ĐÚNG ca: VS-HE-SO-GIAN-TIEP-TOPPING (`✗ B3g `), VS-CO-AN-VAN-BAN-K5F (`✗ K5f `); sửa hai câu trong bảng vòng 2 + `bang_chung_do.txt` | BẮT cả hai (chạy riêng) |
+| Vế "403 thì rollback cả lần lưu" (`server/kho/mon.js` `return huy(loi(`) không có đột biến | thêm BV-HE-SO-ROLLBACK (bỏ `huy`) neo `✗ B3g ` — B3g kiểm nhóm vẫn 'tea' (trường KHÁC trong cùng thân) | BẮT: `✗ B3g … — HTTP 403 · CHI_CHU_QUAN …` (nhóm đã bị đổi) |
+| Phát hiện trích "dòng 1491" (số của gốc) lẫn số HEAD | ghi "(gốc 8f9b27ed: dòng 1491; HEAD: dòng 1500)" — đo `grep -n "phai biet chuong trinh nao" server/routes/orders.js` → 1500 | — |
+
+Nghi ngờ của vòng 3 không sửa (không phải lỗi, ngoài 4 mục): '' cho cỡ ba ngả (đều đóng an toàn) · K5f vế "ẩn được" · báo cáo "Trà" / "Trà (M)" khi
+kỳ cắt ngang ngày bật cỡ (tổng không lệch) · lời 403 không nêu tên cỡ — ghi Phát hiện. Gộp hai bảng chỗ vá: không làm (chỉ hồ sơ, không phải lỗi).
+
+3 đột biến vòng 4 chạy riêng: `ĐỐI CHỨNG (bản chưa đột biến): XANH · 88 đạt · 0 hỏng` · `TỔNG: 3 đột biến · BẮT 3 · SỐNG 0 · HỎNG 0 · LẠC 0`. Tổng bộ 63.
+Lượt cả bộ 60 (sau vòng sửa 2, trước vòng 4): `ĐỐI CHỨNG … XANH · 88 đạt · 0 hỏng` · `TỔNG: 60 đột biến · BẮT 60 · SỐNG 0 · HỎNG 0 · LẠC 0`.
+
+SOÁT LẦN CUỐI: chat soát thay
