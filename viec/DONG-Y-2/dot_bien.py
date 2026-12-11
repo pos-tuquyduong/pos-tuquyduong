@@ -77,6 +77,12 @@ DOT_BIEN = [
                         + "\n    const ch = await docCauHinhNhanDiem();\n", 1)], r'✗ E8 ', S2),
   ('VS-MA-BILL-CA-QUAY', [(SC, "      return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n    }\n",
                            "      return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n    }\n" + CHAN_SDT, 1)], r'✗ E8 ', S2),
+  # vòng sửa 2 (soát): cổng đặt SÂU trong hàm chung — sau khi tìm thấy thẻ / mã, cấu hình đã bật → ca quầy đi tới bước ghi thật phải bắt
+  ('VS-GIFT-SAU-TIM', [(GC, "nhap_sdt, ${sqlTrangThai} AS tt FROM pos_gift_card WHERE ma = ?`, [luc, m]);\n  if (!t) return loi('GIFT_KHONG_CO');\n",
+                        "nhap_sdt, ${sqlTrangThai} AS tt FROM pos_gift_card WHERE ma = ?`, [luc, m]);\n  if (!t) return loi('GIFT_KHONG_CO');\n" + CHAN_GC, 1)], r'✗ E7 ', S2),
+  ('VS-DIEM-SAU-TIM', [(SC, "    if (!dong) return res.status(404).json({ success: false, error: 'Mã không tồn tại', code: 'MA_KHONG_TON_TAI' });\n",
+                        "    if (!dong) return res.status(404).json({ success: false, error: 'Mã không tồn tại', code: 'MA_KHONG_TON_TAI' });\n" + CHAN_SDT, 1)], r'✗ E8 ', S2),
+  ('VS-MA-BILL-SAU-TIM', [(SC, "    if (signupRow.claimed_at) {\n", CHAN_SDT + "    if (signupRow.claimed_at) {\n", 1)], r'✗ E8 ', S2),
   # cổng gift card dời vào nhapCoGioiHan SAU giữ lượt (chỉ đường App 'gift#') — vẫn 403 nhưng tốn lượt sai
   ('VS-GIFT-SAU-GIU-LUOT', [(IX, "router.post('/gift-card/nhap', " + CONG, "router.post('/gift-card/nhap', ", 1),
                             (GC, GC_GIU, GC_GIU + "  if (noi.startsWith('gift#'))" + CHAN_GC.replace('  { ', ' { ', 1), 1)], r'✗ E4d ', S2),
