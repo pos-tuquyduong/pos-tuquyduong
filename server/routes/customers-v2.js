@@ -217,7 +217,8 @@ router.put("/:phone/ho-so", authenticate, checkPermission('sua_khach'), async (r
 });
 
 // ─── SO-DIA-CHI-1: sổ địa chỉ ở quầy — xem (mọi nhân viên), thêm / sửa chữ + ghi chú (sua_khach). KHÔNG có ma_vi_tri trong câu trả (quầy không hiện
-// mã làm chữ; không gửi ma_vi_tri riêng — mã DÁN trong chữ thì máy chủ tách làm vị trí, SDC-MA-1), không xoá, không đổi mặc định (chủ quán câu 7 — việc của khách trong App). SĐT chưa là khách → 404, không tạo khách.
+// mã làm chữ; không gửi ma_vi_tri riêng — mã DÁN trong chữ thì máy chủ tách làm vị trí, SDC-MA-1), không xoá, không đổi mặc định
+// (chủ quán câu 7 — việc của khách trong App). SĐT chưa là khách → 404, không tạo khách.
 const idKhach = async (req) => (await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [normalizePhone(req.params.phone)]))?.id ?? null;
 const KHONG_KHACH = { error: "Không tìm thấy khách hàng", code: "KHACH_KHONG_TON_TAI" };
 const traSo = async (res, khachId, kq, status = 200) => {
