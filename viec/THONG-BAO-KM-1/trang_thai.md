@@ -651,3 +651,11 @@ c5209d70 THONG-BAO-KM-1 vòng sửa 4: soát bảo mật, kiểm, báo cáo 7 m�
 Bài học thêm (NGUYÊN TẮC K7, đề xuất): dòng `SỐ CA` chép ĐÚNG đường dẫn bài như cổng đọc (`cong_cu/thu_X.js`) — tự chạy `cong.js tinh` ngay sau lần ghi đầu.
 
 HEAD ĐÃ KIỂM: ceb35780
+
+## Chat POS bàn 50 — ghép main + HUY-LIEN-2 (nối đuôi) + gộp (11.12)
+- Hợp đồng v48 → **v49** (sau SO-DIA-CHI-1 v48); bước 076/077 → **083/084**. thongBao.js: guiMayTho (gửi thô, dùng chung với tin nhân viên) + guiMay (khách: kênh, gỡ máy, sổ đồng ý).
+- Chạy trên máy chat ở HEAD: THONGBAOKM1 176/0 · HOPDONG_KH 209/0 · THONGBAOPOS1 92/0 · QUYENRA1 77/0 · HUYLIEN2 151/0 (NDAPI1 đỏ ở máy chat cả trên main — môi trường).
+- Phát hiện: kho thử Replit `data/pos_thu.db` đã chạy bước cũ số 76/77 tên 076_thong_bao_km / 077_tin_sua_han — trùng số với 076_giao_viec / 077_thong_bao_nv của main. Kho thử cần dọn sổ nâng cấp (không ảnh hưởng Turso).
+- Bước 3–4 (báo cáo theo tin, gợi ý, Giờ vàng tự gửi, mã săn sale) + B11 → việc tiếp THONG-BAO-KM-2 sau khi gộp.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 2dcb78a5
