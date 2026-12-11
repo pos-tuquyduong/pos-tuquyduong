@@ -57,9 +57,9 @@ function kiemDiaChi(b, { choViTri = false, them = false } = {}) {
     const c = chuOi('chu');
     if (c === undefined) return loi('YEU_CAU_KHONG_HOP_LE');
     const t = choViTri ? { ma: null, chu: c } : tachMaViTri(c);
-    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);   // soi TRƯỚC boMaViTri (nó bỏ mã rút gọn)
     const chu = t.chu && boMaViTri(t.chu);   // App: bỏ mã; cả hai: bỏ phẩy / khoảng trắng hai đầu như luật cũ (soát lần 2)
-    if (chu && dai(chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);
+    if (chu && dai(chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);   // độ dài báo TRƯỚC phép soi mã (soát lần 3)
+    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);   // soi trên t.chu — boMaViTri bỏ mất mã rút gọn
     cot.chu = chu || null;
     if (t.ma) cot.ma_vi_tri = t.ma;
   }
