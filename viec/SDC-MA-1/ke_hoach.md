@@ -9,7 +9,8 @@
 
 ## Phương án
 - **A (chọn)** — `kiemDiaChi` nhánh `chu`: quầy (`!choViTri`) → `tachMaViTri(c)`; có mã → `cot.ma_vi_tri = mã`; không mã → không đặt (giữ vị trí cũ).
-  Chữ còn lại vẫn mang dấu mã (4–8 ký tự bộ Plus Code + "+" + 0–3 ký tự: mã rút gọn / cụt / hai mã khác nhau) → 400 `MA_VI_TRI_SAI`
+  Chữ còn lại vẫn mang dấu mã (mã rút gọn / cụt / hai mã khác nhau; mẫu chốt ở vòng sửa 2: 4–7 ký tự + "+" + 1–3, hoặc 7–8 + "+" + 0–3 —
+  xem `trang_thai.md`) → 400 `MA_VI_TRI_SAI`
   "Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)". App (`choViTri`) giữ nguyên `boMaViTri` (App KH không đổi, hợp đồng không đổi).
   Mẫu "dấu mã" `MA_NUA_VOI` đặt ở `maViTri.js` cạnh `MA_DAY_DU` (một chỗ cho bộ chữ). Màn: TheKhach form sửa thêm dòng `📍 Đã xác định được vị trí giao hàng`.
   2 file máy chủ (~12 dòng) + 1 file màn (~2 dòng) + build `dist`.
@@ -48,7 +49,9 @@ Hợp đồng `/api/kh` (App không đổi; lời `MA_VI_TRI_SAI` riêng chỉ �
    không bài cũ nào khoá "quầy bỏ mã" (grep `quayThem(` / `quaySua(`: không ca nào gửi chữ có mã) — 0 ca cũ phải đổi.
    (d) Phiếu "giữ cách hiện tại (bỏ mã) NHƯNG báo": hiểu là trả 400 `MA_VI_TRI_SAI` và KHÔNG lưu — báo trước khi lưu thì nhân viên dán lại đủ mã; lưu
    rồi mới báo sẽ để lại một địa chỉ "chưa có vị trí" im lặng đúng như lỗi gốc.
-4. Song song: không sót. Độ dài: `DIA_CHI_QUA_DAI` kiểm TRƯỚC `MA_NUA_VOI` (chữ > 200 không tới phép soi).
+4. Song song: không sót. Độ dài: `DIA_CHI_QUA_DAI` kiểm TRƯỚC `MA_NUA_VOI` (chữ > 200 không tới phép soi) — vòng sửa 2 lỡ đảo thứ tự,
+   vòng sửa 4 đặt lại, ca M11 + đột biến VS-SOI-TRUOC-DAI khoá.
    ~~Chặn nhầm chỉ khi chữ có 4–8 chữ số 2–9 dính "+"~~ — SAI (soát lần 1): mẫu có cờ `i` và bộ chữ CFGHJMPQRVWX nên "Toà CFGH+", "Căn 2229+ 2230"
-   cũng bị chặn. Vòng sửa 1 siết mẫu: 4–7 ký tự + "+" + 2–3, hoặc 8 ký tự + "+" + 0–3; ca K5 M9 khoá 5 chữ hợp lệ có "+". Còn chặn: chữ trông như mã
-   rút gọn thật (vd "Lô 2345+67") — hiếm, lời báo nói cách sửa.
+   cũng bị chặn. Vòng sửa 1 siết mẫu: 4–7 ký tự + "+" + 2–3, hoặc 8 ký tự + "+" + 0–3; ca K5 M9 khoá 5 chữ hợp lệ có "+".
+   ĐÃ THAY ở vòng sửa 2 (mẫu vòng 1 để lọt "PG7XRXQ+", "XRXQ+R"): 4–7 + "+" + 1–3, hoặc 7–8 + "+" + 0–3. Hai danh sách đo được (mã sai còn lọt;
+   chữ hợp lệ bị chặn) ghi ở `trang_thai.md` mục Vòng sửa 4.
