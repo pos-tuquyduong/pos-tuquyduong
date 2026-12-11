@@ -1,6 +1,6 @@
 DON-THU-2 — bằng chứng ĐỎ trên code gốc (cổng A11 / A12 / A16)
 
-Lệnh (11.12.2026, sau vòng sửa 2 — bài thử bản cuối):
+Lệnh (11.12.2026, sau vòng sửa 4 — bài thử bản cuối, 136 ca):
     python3 viec/DON-THU-2/dot_bien.py --cay-goc b09a703
 (cả cây commit b09a703 = main đã ghép, trước mọi dòng code của việc này + bài thử cong_cu/thu_DONTHU2.js của HEAD; dòng ✓ lược bỏ)
 
@@ -58,8 +58,10 @@ Lệnh (11.12.2026, sau vòng sửa 2 — bài thử bản cuối):
    ✗ H2 phiên CK tay (QR tĩnh) xác nhận tay → cho đánh dấu (200)  — HTTP 404
    ✗ H4 phiên tiền mặt → cho đánh dấu (200)  — HTTP 404
    ✗ H6 đơn đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví không đổi (0)  — HTTP 404 ví 0
+   ✗ H6c đơn ví 25.000 + CK 25.000 đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví 0  — HTTP 404 ví 0
    ✗ K9 sự cố "làm lại" (không đền tiền) → vẫn đánh dấu được (200)  — HTTP 404
    ✗ K10 đơn chỉ trả ví 25.000 đã đền 10.000 → đánh dấu 200, ví +15.000  — HTTP 404 ví 0
+   ✗ K12 đơn trả toàn ví mẹ 25.000 đã đền 10.000 → đánh dấu 200, ví mẹ +15.000  — HTTP 404 mẹ 0
    ✗ H7 đơn mua gói ví 40.000 + tiền mặt 60.000, đã lấy 5/10 → 409 DON_THU_GOI_DA_LAY; đơn còn completed, ví không đổi (0), gói còn  — HTTP 200 HTTP 200 lấy 5 HTTP 404 ví 0
    ✗ K11 đơn mua gói trả toàn ví 100.000, đã lấy 5/10 → đánh dấu 200, ví +50.000  — HTTP 200 lấy 5 HTTP 404 ví 0
    ✗ J1 đơn App trả ví → đánh dấu 200; App: tien_trinh da_huy, ly_do_huy null, hoan_vao_tai_khoan 20.000  — HTTP 404 {"t":"xong","l":null,"h":null}
@@ -68,19 +70,19 @@ Lệnh (11.12.2026, sau vòng sửa 2 — bài thử bản cuối):
    ✗ K4 đơn nạp → 400 NAP_KHONG_HOAN, đơn còn completed  — HTTP 404
    ✗ K8 đơn của ngày trước → chủ quán đánh dấu được (200)  — HTTP 404
    ✗ U0 dựng được DonThu.jsx + DanhSachDon.jsx  — Build failed with 1 error:
-   THỬ DON-THU-2: 58 đạt · 63 hỏng
+   THỬ DON-THU-2: 58 đạt · 65 hỏng
 
 Ghi chú đọc bằng chứng (soát lần 1): vài ca xanh trên gốc chỉ vì gốc trả 404 (E1, E1b, E1c, E3, A7…) — giá trị của chúng nằm ở đột biến
 (BV-THU-VI, VS-TAI-KHOAN-BO-NGOAI…). Ca CHẶN mới của vòng sửa (J1b, H6, H7, D10, U7) đỏ trên gốc ở trên và đỏ trên code TRƯỚC vòng sửa (đột biến
 VS-DIEM-LO-THU, BV-DA-DEN, BV-GOI-DA-LAY, BV-DOI-SOAT-THU, BV-THU-KET-MAN đưa đúng code đó trở lại). Ca "phải KHÔNG bị chặn" (K10, K11, K12, B6) chỉ
 đỏ trên gốc vì gốc trả 404; trên code trước vòng sửa 2 thì K11 / K12 / B6 XANH, K10 đỏ (chanDaDen vòng 1 chặn mọi cách trả) — chúng được khoá bằng
 đột biến "chặn quá tay" VS-GOI-MOI-CACH-TRA, VS-NGOAI-GOM-VI-ME, VS-GOI-CHUA-LAY, VS-DEN-MOI-CACH-TRA (soát lần 3). H6c (vế chuyển khoản) và K12
-thêm ở vòng sửa 4 — chạy lại cây gốc dưới.
+thêm ở vòng sửa 4 — đã có trong lần chạy cây gốc ở trên (65 hỏng = 63 cũ + H6c + K12).
 
-Trên code ĐÃ VÁ (HEAD sau vòng sửa 2):
-    node cong_cu/thu_DONTHU2.js            → THỬ DON-THU-2: 134 đạt · 0 hỏng
-    python3 viec/DON-THU-2/dot_bien.py     → ĐỐI CHỨNG XANH 134/0 · TỔNG 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 4):
+    node cong_cu/thu_DONTHU2.js            → THỬ DON-THU-2: 136 đạt · 0 hỏng
+    python3 viec/DON-THU-2/dot_bien.py     → ĐỐI CHỨNG XANH 136/0 · TỔNG 51 đột biến · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0
 
 Bài thử cũ: không sửa bài nào.
 
-SỐ CA cong_cu/thu_DONTHU2.js: 134
+SỐ CA cong_cu/thu_DONTHU2.js: 136
