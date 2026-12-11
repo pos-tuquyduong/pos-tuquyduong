@@ -43,8 +43,8 @@ Bài CŨ sửa (LUAT §6.7: danh sách trắng thêm mục mới, vẫn so BẰN
 - thu_ANHTHE1.js — chạy lại sau khi sửa thêm A1f (6 bảng): gốc 184 đạt · 3 hỏng (A1f + B5 / B5b như trên). HEAD 187.
 - thu_NHUCAU1.js (vòng sửa 1, §6.7) — gốc: 147 đạt · 1 hỏng (SL2 danh sách 6 bảng). HEAD 148.
 
-SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD f2bd316b; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
-SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 80
+SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ — bài mới: HEAD 42078a2f; bài cũ: HEAD e871f0b9, chạy lại ở vòng sửa 1 qua npm test)
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_GIAODIEN2.js: 113
 SỐ CA cong_cu/thu_GONMENU1.js: 79
@@ -61,3 +61,10 @@ SỐ CA cong_cu/thu_SAOLUU2.js: 40
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_NHUCAU1.js: 148
+
+Ghép main 11.12 (chat a786557a; mốc cổng nay là main c2d3cb08 — cổng GitHub dùng pull_request.base.sha)
+- cong_cu/thu_NHATKYCAIDAT1.js — thêm xếp loại 4 cửa giao việc + 2 cửa máy thông báo NV, T1o (file cửa Cài đặt mới), T17a–b (Chữ gửi khách).
+  Chạy trên cây main c2d3cb08 (git archive server + client/src, node_modules nối; bài của HEAD, --may-chu): "NHATKY-CAIDAT-1: 12 đạt · 52 hỏng ·
+  tổng 64 ca" (thoát 1) — đỏ đúng câu T0 (chưa bảng pos_nhat_ky_cai_dat), T1b 78 cửa thiếu dấu nhật ký (có routes/chu-khach.js PUT /), T17a–b
+  (200 nhưng không dòng); T6 / T10 / T11 / T12 sập nhóm như trên gốc cũ. Code đã vá (HEAD 42078a2f): 83 đạt · 0 hỏng.
+- cong_cu/thu_NDAPI1.js — KHÔNG đổi ở phiên này; 3 lần chạy trên HEAD 11.12: 90 đạt · 0 hỏng (chat thấy đỏ — môi trường).
