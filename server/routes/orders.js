@@ -1830,7 +1830,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
-  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán / đã đền / gói đã lấy lượt → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
+  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán; đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
     const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
     if (chan) return chan;
     if (await giaoHang.donGiaoDangChay(tx, order.id)) {
@@ -1876,7 +1876,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
     } } };
   }
   if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
-  if (thu) await giaoHang.dongChuyenKhiHoan(tx, order.id, now, lyDo.chu);   // DON-THU-2: chuyến chưa chạy → đóng (huy), nhả mã; chuyến đã chạy giữ nguyên
+  if (thu) await giaoHang.dongChuyenKhiHoan(tx, order.id, now, lyDo.chu);   // DON-THU-2: chuyến chưa gọi xe / đã huỷ chuyến / giao lỗi → đóng (huy), nhả mã; chuyến xong giữ nguyên; phí chuyến đã chạy vẫn tính (daChay)
   // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
   await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
 

@@ -3,6 +3,7 @@
  * - NutDonThu: chỉ CHỦ QUÁN, đơn completed, không phải đơn nạp → nút; bấm → ô PIN chủ quán (HoiPin) kèm lời báo trước; PIN đúng → ordersApi.danhDauThu → xong(kq).
  * - NhanDonThu: đơn thử → nhãn "Đơn thử" + ai đánh dấu, lúc nào (cancelled_by / cancelled_at — đơn thử là đơn huỷ mã 'don_thu').
  * - DongPhiGiaoThu: Đối soát — dòng riêng "Phí giao đơn thử" (giao.don_thu của máy chủ: phí Ahamove đã chạy + phí huỷ — tiền thật đã chi).
+ * - DongDonThuKet: Đối soát — dòng "Đơn thử (tạo trong kỳ)" (huy_don.don_thu của máy chủ: số đơn + tiền mặt / CK ghi trên đơn).
  */
 import { useState } from 'react';
 import { ordersApi } from '../utils/api';
@@ -43,7 +44,7 @@ export function DongPhiGiaoThu({ giao }) {
 
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
-/** Đối soát (LUAT §5): đơn thử TẠO trong kỳ — tiền mặt / CK trên đơn đã bỏ khỏi két / sổ CK (đánh dấu đơn ngày cũ làm két ngày đó đổi). */
+/** Đối soát (LUAT §5): đơn thử TẠO trong kỳ — tiền mặt / CK GHI TRÊN ĐƠN (gồm thu nợ); két bỏ phần bán theo ngày tạo, phần thu nợ theo ngày thu. */
 export function DongDonThuKet({ huy }) {
   const t = huy?.don_thu;
   if (!(t?.so_don > 0)) return null;
