@@ -133,3 +133,15 @@ ban_mau_pos/ + server/utils/nhanMon.js):
 bash ban_mau_pos/chay_thu.sh trên 035ff871: TỔNG: 241 đạt · 0 hỏng (235 + 6). DAC_TA §7 ghi 241.
 Q4: kiem_tra_truoc_khi_giao.js thêm ĐÚNG một dòng chayBaiThat('cong_cu/thu_NHANMON1.js') ngay sau dòng NHU-CAU-1 (git diff 29c437ca..035ff871 --
 kiem_tra_truoc_khi_giao.js: 1 dòng thêm, 0 dòng xoá).
+
+=== Chat POS bàn 50 — ghép nối đuôi lên main sau #217 NHATKY-CAIDAT-1 (11.12) ===
+Bước 077_nhan_mon → 085_nhan_mon; hợp đồng v48 → v52 (sau v48 SO-DIA-CHI-1 … v51 VOUCHER-3); DAC_TA §7 260 + 6 = 266.
+bash ban_mau_pos/chay_thu.sh: TỔNG: 266 đạt · 0 hỏng.
+thu_NHATKYCAIDAT1.js (bài của NHATKY, danh sách trắng cửa ghi): xếp 'PUT /nhan-mon', 'DELETE /nhan-mon/:id' vào L — cùng khuôn nhu cầu (ghiNhuCau, nhật ký riêng).
+  Trên main b5ae… + #217 (chưa có cửa nhãn): 82 đạt · 1 hỏng — ĐỎ ở T1c (bảng trỏ cửa chưa có). Ở HEAD: 83 đạt · 0 hỏng.
+  Bài GỐC trên code ghép: 82 · 1 — ĐỎ ở T1a (cửa mới chưa xếp loại) → bài sửa thường (LUẬT §6.8), không vào "Bài thử cũ sửa".
+thu_HOPDONG_KH.js ở HEAD: 213 đạt · 0 hỏng (ca v48 nhãn món đổi thành v52). thu_NHANMON1.js: 101 · 0. thu_NHUCAU1.js: 152 · 0.
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
+SỐ CA cong_cu/thu_NHANMON1.js: 101
+SỐ CA ban_mau_pos/thu/thu_nhan.js: 6

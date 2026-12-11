@@ -75,7 +75,8 @@ const CUA = {
   'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
   'routes/products.js': { ghi: ['POST /', 'PUT /:id', 'POST /:id/chep-nhom', 'PUT /price', 'PUT /batch/prices', 'PUT /thong-tin', 'POST /nhom', 'PUT /nhom-thu-tu',
     'PUT /nhom/:ma/thu-tu-mon', 'PUT /nhom/:ma', 'DELETE /nhom/:ma', 'PUT /:id/anh', 'DELETE /:id/anh'],
-  L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh'] },
+  L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh',
+    'PUT /nhan-mon', 'DELETE /nhan-mon/:id'] },   // NHAN-MON-1 (ghép nối đuôi 11.12): nhãn món đi CÙNG khuôn nhu cầu (ghiNhuCau, nhật ký riêng) — không phải Cài đặt
   'kho/duong.js': { ghi: ['POST /${duong}', 'PUT /${duong}/:id', 'PUT /san-pham/:id', 'POST /mon', 'PUT /mon/:id', 'PUT /dinh-muc', 'POST /viec-mau', 'PUT /viec-mau/:id',
     'POST /viec-mau/:id/len', 'POST /viec-mau/:id/xuong', 'DELETE /viec-mau/:id', 'PUT /cai-dat-viec', 'PUT /nguong'],
   L: ['POST /nguyen-lieu', 'PUT /nguyen-lieu', 'PUT /nguyen-lieu/:id', 'DELETE /nguyen-lieu/:id', 'PUT /nha-cung-cap/:id', 'DELETE /nha-cung-cap/:id', 'POST /san-pham/:id/trien-khai',
