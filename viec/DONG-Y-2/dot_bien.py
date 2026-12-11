@@ -19,7 +19,10 @@ IX, LO, ST = 'server/routes/kh/index.js', 'server/routes/kh/loi.js', 'server/rou
 CL = 'client/src/pages/CaiDat/AppKhachHang.jsx'
 CHAN = "    if (await canDongY({ queryOne }, dy ?? null)) return { loi: 'CHUA_DONG_Y' };   // dy: undefined | số (lỗi kiểu đã trả ở trên)\n"
 GIU = "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n"
-DON = "    if (await canDongY({ queryOne }, await docDongY({ queryOne }, req.khach.id))) return bao(res, 'CHUA_DONG_Y');\n"
+DQ = 'server/utils/doiQua.js'
+CONG = 'chanChuaDongY, '   # phần 2: cổng chung gắn làm đối số thứ hai của 5 route
+NHAN_HAM = '  return ham(quaToken(req), res);\n};\n'
+DQ_DAU = 'async function doiQua({ phone, rewardId, pin, canPin, maBam, chiVoucher, nguoi }) {\n'
 SO = 'return batBuoc > 0 && !(so >= batBuoc);'
 QUYEN = "      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi bắt buộc đồng ý chính sách', code: 'CHI_CHU_QUAN' });\n"
 S2, NC = 'thu_DONGY2.js', 'thu_NHUCAU1.js'
@@ -37,7 +40,20 @@ DOT_BIEN = [
    r'✗ (C1|C9) ', S2),
   ('VS-DONG-Y-TRUOC-TEN', [(MA, CHAN, '', 1), (MA, '    if (!tenMoi || !xhMoi) {\n', CHAN + '    if (!tenMoi || !xhMoi) {\n', 1)], r'✗ D7 ', S2),
   # ── chặn đặt đơn khách CŨ (routes/kh/index.js) ──
-  ('BV-CHAN-DAT-DON', [(IX, DON, '', 1)], r'✗ C2 ', S2),
+  ('BV-CHAN-DAT-DON', [(IX, "router.post('/don', " + CONG, "router.post('/don', ", 1)], r'✗ C2 ', S2),
+  # ── phần 2: cổng chanChuaDongY ở 4 cửa thêm (chủ quán 10.12 18:52) ──
+  ('BV-CHAN-NHAN-DIEM', [(IX, "router.post('/nhan-diem', " + CONG, "router.post('/nhan-diem', ", 1)], r'✗ E1a ', S2),
+  ('BV-CHAN-NHAN-MA-BILL', [(IX, "router.post('/nhan-ma-bill', " + CONG, "router.post('/nhan-ma-bill', ", 1)], r'✗ E2a ', S2),
+  ('BV-CHAN-DOI-QUA', [(IX, "router.post('/qua/:id/doi', " + CONG, "router.post('/qua/:id/doi', ", 1)], r'✗ E3a ', S2),
+  ('BV-CHAN-GIFT-NHAP', [(IX, "router.post('/gift-card/nhap', " + CONG, "router.post('/gift-card/nhap', ", 1)], r'✗ E4a ', S2),
+  # cổng dời vào nhanQuaToken SAU giữ lượt — vẫn 403 nhưng tốn lượt nhận mã
+  ('VS-CHAN-SAU-GIU-LUOT', [(IX, "router.post('/nhan-diem', " + CONG, "router.post('/nhan-diem', ", 1),
+                            (IX, "router.post('/nhan-ma-bill', " + CONG, "router.post('/nhan-ma-bill', ", 1),
+                            (IX, NHAN_HAM, '  return chanChuaDongY(req, res, () => ham(quaToken(req), res));\n};\n', 1)], r'✗ E[12]a ', S2),
+  # chặn đặt nhầm vào hàm DÙNG CHUNG với quầy (doiQua) — quầy cũng bị chặn
+  ('VS-CHAN-CA-QUAY', [(DQ, DQ_DAU, DQ_DAU + "  { const dy = require('./dongY'); const kh = (await query('SELECT id FROM pos_customers WHERE phone = ?', [phone]))[0];\n"
+                        "    if (kh && await dy.canDongY({ queryOne: async (q, p) => (await query(q, p))[0] }, await dy.docDongY({ queryOne: async (q, p) => (await query(q, p))[0] }, kh.id)))"
+                        " return { status: 403, body: { error: 'x', code: 'CHUA_DONG_Y' } }; }\n", 1)], r'✗ E6 ', S2),
   # ── một hàm quyết "chặn" (dongY.js canDongY / chuanBatBuoc) ──
   ('VS-BANG-LA-THIEU', [(DY, SO, 'return batBuoc > 0 && !(so > batBuoc);', 1)], r'✗ (D3|C4) ', S2),
   # 0 hiểu nhầm thành 'bắt buộc tối thiểu bản 1' (bản `>= 0` thuần là đột biến TƯƠNG ĐƯƠNG: null >= 0 đúng trong JS — không dùng)
@@ -48,6 +64,7 @@ DOT_BIEN = [
   ('VS-NHAN-SO-AM', [(DY, "/^\\d{1,4}$/.test(String(v).trim())", "/^-?\\d{1,4}$/.test(String(v).trim())", 1)], r'✗ S3 sai', S2),
   # ── mã lỗi (loi.js) ──
   ('VS-MA-400', [(LO, "  CHUA_DONG_Y: [403,", "  CHUA_DONG_Y: [400,", 1)], r'✗ (D1|C2) ', S2),
+  ('VS-LOI-CU', [(LO, "'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán'", "'Cần đồng ý Chính sách riêng tư mới của quán để tiếp tục'", 1)], r'✗ E5 ', S2),
   # ── Cài đặt (settings.js) ──
   ('BV-QUYEN-CHU', [(ST, QUYEN, '', 1)], r'✗ S2 ', S2),
   ('BV-KIEM-SO', [(ST, '      if (chuanBatBuoc(settings[KHOA_DONG_Y]) === null) {\n', '      if (false) {\n', 1)], r'✗ S3 sai', S2),
