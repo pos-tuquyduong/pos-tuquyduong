@@ -459,6 +459,16 @@ async function main() {
     k('M4f đổi tên voucher trong ví (đổi điểm) — kèm hoặc không kèm hiện App → 400 VOUCHER_KHONG_DOI_TEN, mã giữ nguyên, cửa App không có',
       f1.status === 400 && f1.j.code === 'VOUCHER_KHONG_DOI_TEN' && f2.status === 400 && f2.j.code === 'VOUCHER_KHONG_DOI_TEN' && f3.status === 400
       && maVcr === 'VCRKH1' && !dsF.includes('PUBMOI') && !dsF.includes('VCRKH1'), `${moTa(f1)} | ${moTa(f2)} | ${moTa(f3)} | ${maVcr} | ${dsF}`);
+    // M4g (soát lần 2, K5): form Sửa của màn gửi lại ĐÚNG mã voucher (viết hoa) + hien_app:false + trường khác → 200, KHÔNG bị coi là đổi tên;
+    // voucher dữ liệu cũ lưu chữ THƯỜNG, form gửi bản viết hoa → vẫn 200 (khác hoa / thường không phải đổi tên)
+    const g1 = await goi('PUT', `/pos/discount-codes/${idVcr}`, { code: 'VCRKH1', hien_app: false, discount_value: 12, notes: 'sửa qua form' }, tkChu);
+    await chenRieng('vcrthuong');
+    await db.run("UPDATE pos_discount_codes SET hien_app = 0 WHERE code = 'vcrthuong'");
+    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, nguon) VALUES ('vcrthuong', ?, 'available', ?, 'doi_diem')", [A.sdt, getNow()]);
+    const idThuong = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'vcrthuong'")).id;
+    const g2 = await goi('PUT', `/pos/discount-codes/${idThuong}`, { code: 'VCRTHUONG', hien_app: false, notes: 'sửa qua form' }, tkChu);
+    k('M4g voucher đổi điểm: form Sửa gửi lại đúng mã → 200; voucher cũ chữ thường, form gửi chữ hoa → 200 (không coi là đổi tên)',
+      g1.status === 200 && g2.status === 200, `${moTa(g1)} | ${moTa(g2)}`);
     // M5: mo = ma:<MÃ>
     const luc = getNow();
     const mo1 = await moJs.kiemMo(db, 'ma:SALE10', luc);
@@ -468,8 +478,18 @@ async function main() {
       !!mo1 && mo1.het_han === `${ngay(3)}T23:59:59` && mo2 === null && mo3 === null, JSON.stringify({ mo1, mo2, mo3 }));
     const tl = await goi('POST', '/pos/thong-bao/tin', { loai: 'ma_san_sale', tieu_de: 'Mã giảm 10%', noi_dung: 'Nhập mã SALE10 khi đặt món', mo: 'ma:SALE10', gui_cho: 'tat_ca',
       hen_luc: tinh.congNgay(luc, 1).slice(0, 16) }, tkChu);
-    const tl2 = await goi('POST', '/pos/thong-bao/tin', { loai: 'ma_san_sale', tieu_de: 'Mã', noi_dung: 'Mã', mo: 'ma:TATHIEN', gui_cho: 'tat_ca' }, tkChu);
-    k('M5b soạn tin loại Mã săn sale mở mã đang hiện → 200; mở mã không hiện → 400', tl.status === 200 && tl2.status === 400, `${moTa(tl)} | ${moTa(tl2)}`);
+    const tl2 = await goi('POST', '/pos/thong-bao/tin', { loai: 'ma_san_sale', tieu_de: 'Mã TATHIEN', noi_dung: 'Mã TATHIEN', mo: 'ma:TATHIEN', gui_cho: 'tat_ca' }, tkChu);
+    k('M5b soạn tin loại Mã săn sale mở mã đang hiện (mã chỉ có trong nội dung) → 200; mở mã không hiện → 400', tl.status === 200 && tl2.status === 400, `${moTa(tl)} | ${moTa(tl2)}`);
+    // M5d (soát lần 2): chữ tin và chỗ mở phải cùng MỘT mã — chữ không có mã / có mã khác / chỉ có mã dài hơn (SALEVO2) → 400; chữ thường "salevo" → 200 (K5)
+    const tinMa = (tieu, nd) => goi('POST', '/pos/thong-bao/tin', { loai: 'ma_san_sale', tieu_de: tieu, noi_dung: nd, mo: 'ma:SALEVO', gui_cho: 'tat_ca',
+      hen_luc: tinh.congNgay(luc, 1).slice(0, 16) }, tkChu);
+    const e1 = await tinMa('Mã  giảm 15k', 'Nhập mã khi đặt món');
+    const e2 = await tinMa('Mã SALE10 giảm', 'Nhập mã SALE10');
+    const e3 = await tinMa('Mã SALEVO2 giảm', 'Nhập SALEVO2');
+    const e4 = await tinMa('Giảm 15k', 'nhập salevo khi đặt món');
+    k('M5d tin mở ma:SALEVO mà chữ không có SALEVO (trống / mã khác / SALEVO2) → 400 MA_KHONG_CO_TRONG_CHU; chữ thường "salevo" → 200',
+      [e1, e2, e3].every((e) => e.status === 400 && e.j.code === 'MA_KHONG_CO_TRONG_CHU') && e4.status === 200, `${moTa(e1)} | ${moTa(e2)} | ${moTa(e3)} | ${moTa(e4)}`);
+    if (e4.j.tin) await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [e4.j.tin.id]);   // không để tin thử này đi cùng nhịp M5c
     await db.run("UPDATE pos_discount_codes SET used_count = 6 WHERE code = 'SALE10'");
     const idTin = tl.j.tin && tl.j.tin.id;
     await gui.chayNhip(() => tinh.congNgay(luc, 1));
@@ -529,7 +549,25 @@ async function main() {
     k('U4 thayMa: {ma} → mã; mã cũ → mã mới (nguyên chữ, không đụng SALE100); SoanTin chọn mã dùng thayMa cho cả tiêu đề lẫn nội dung',
       !!t && typeof t.thayMa === 'function' && t.thayMa('Mã {ma} nhé', '', 'SALE10') === 'Mã SALE10 nhé'
       && t.thayMa('Nhập SALE10, không SALE100', 'SALE10', 'SALE20') === 'Nhập SALE20, không SALE100' && t.thayMa('SALE10', 'SALE10', 'SALE10') === 'SALE10'
-      && /thayMa\(x\.tieu_de, cu, ma\)/.test(sn) && /thayMa\(x\.noi_dung, cu, ma\)/.test(sn), t && t.thayMa ? t.thayMa('Nhập SALE10, không SALE100', 'SALE10', 'SALE20') : 'không có thayMa');
+      && /chonMaTin\(x, ma\)/.test(sn), t && t.thayMa ? t.thayMa('Nhập SALE10, không SALE100', 'SALE10', 'SALE20') : 'không có thayMa');
+    // U5 (soát lần 2): chạy THẬT hàm chọn mã qua ba đường — A→B · A→"— chọn mã —"→B · A→đổi chỗ mở→quay lại→B. Đường nào chữ lệch mã thì
+    // phép "chữ phải có đúng mã" chặn gửi (thieuMaTrongChu), màn và máy chủ cùng một luật.
+    const mau = { tieu_de: 'Mã {ma} giảm 10%', noi_dung: 'Nhập {ma} khi đặt món', mo: 'ma:' };
+    const chon = (f, ...ds) => ds.reduce((x, m) => (m === '@menu' ? { ...x, mo: 'menu' } : m === '@ma' ? { ...x, mo: 'ma:' } : t.chonMaTin(x, m)), f);
+    let u5 = 'không có chonMaTin / thieuMaTrongChu';
+    let dung5 = false;
+    if (t && typeof t.chonMaTin === 'function' && typeof t.thieuMaTrongChu === 'function') {
+      const a = chon(mau, 'SALE10', 'SALE20');
+      const b = chon(mau, 'SALE10', '', 'SALE20');
+      const c = chon(mau, 'SALE10', '@menu', '@ma', 'SALE20');
+      u5 = JSON.stringify({ a, b, c, chanB: t.thieuMaTrongChu(b), chanC: t.thieuMaTrongChu(c) });
+      dung5 = a.tieu_de === 'Mã SALE20 giảm 10%' && a.noi_dung === 'Nhập SALE20 khi đặt món' && a.mo === 'ma:SALE20' && !t.thieuMaTrongChu(a)
+        && b.mo === 'ma:SALE20' && (!t.thieuMaTrongChu(b) ? /SALE20/.test(b.tieu_de + b.noi_dung) && !/SALE10/.test(b.tieu_de + b.noi_dung) : true)
+        && c.mo === 'ma:SALE20' && (t.thieuMaTrongChu(c) || !/SALE10/.test(c.tieu_de + c.noi_dung))
+        && t.thieuMaTrongChu({ tieu_de: 'Giảm', noi_dung: 'Nhập SALE100', mo: 'ma:SALE10' }) && !t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: 'nhập sale10', mo: 'ma:SALE10' })
+        && !t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: 'y', mo: 'menu' }) && /thieuMaTrongChu\(f\)/.test(sn);
+    }
+    k('U5 chọn mã A→B / A→trống→B / A→đổi chỗ mở→B: chữ mang đúng mã B, hoặc nút Gửi bị chặn (chữ thiếu mã); SALE100 không tính là SALE10', dung5, u5);
   });
 
   // ═══ Sao lưu: bảng luật tự động (soát lần 1 — dòng BANG_TIN_KM chưa có ca) ═══
