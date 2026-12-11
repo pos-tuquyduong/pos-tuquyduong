@@ -2,7 +2,7 @@ CO-LY-1 — bằng chứng ĐỎ trên code gốc (11.12.2026)
 
 Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ + client/ + node_modules nối vào) — chưa có dòng code cỡ ly nào.
 
-1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit 049b6fbd, sau soát vòng 1) chạy trên cây gốc:
+1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit 677d67c3, sau soát vòng 2) chạy trên cây gốc:
    node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
    ... (trích)
    ✗ A1b cờ cỡ gốc: Thường goc = 1, Lớn goc = 0 (màn quầy / Kho đọc cờ, không viết cứng mã)  — []
@@ -14,6 +14,13 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    ✗ R1e đơn có Trà M + L, báo cỡ Nhỏ (không có trong đơn) → 400 CO_KHONG_HOP_LE; báo topping trong ly → 400 TOPPING_BAO_THEO_LY  — HTTP 200 · HTTP 400 · TOPPING_BAO_THEO_LY …
    ✗ R2 giá trị hàng hỏng 1 ly = ly + topping của CHÍNH cỡ đó: M 45.000 · L 65.000  — HTTP 200 · HTTP 400 · VUOT_SO_LUONG · Số lượng tối đa: 0 · []
    ✗ R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ  — ["undefined|Trà Sen CL1|3"]
+   ✗ B3f mặc định L đổi 1,4 → 1,5 sau khi món đã bật L (1,4): quản lý bỏ L → 403 CHI_CHU_QUAN, lời nói "khác mặc định", dòng còn  — HTTP 404 · HTTP 200
+   ✗ B3g quản lý chuyển món có hệ số riêng sang Topping → 403 CHI_CHU_QUAN, nhóm + dòng cỡ giữ nguyên  — HTTP 200
+   ✗ B3h (K5) món có dòng cỡ ẨN (Nhỏ): màn Kho trả cả dòng ẩn; quản lý lưu lại → 200, dòng Nhỏ còn 30.000 · 0,8  — HTTP 200 · undefined · null
+   ✗ R1g gửi co_ma rỗng cho món một cỡ → như không gửi: đền 20.000 được, sổ cỡ NULL  — HTTP 200 · null
+   ✗ K5d topping bán riêng (món một cỡ) qua tra cỡ → 200, giá bán riêng 12.000, tên không hậu tố, cỡ NULL  — HTTP 200 · null
+   ✗ K5e Bán không kiểm kho bật: 3 ly L món thiếu nguyên liệu → 200, giá L 32.000/ly, kho không đổi  — HTTP 200 · 75000 · 0.02 → 0.02
+   ✗ K5f chủ quán ẨN cỡ L khi món còn dùng → 200 (ẩn được); lúc ẩn menu không còn L, bán L → 400 CO_KHONG_BAN; hiện lại → 200  — HTTP 404 · undefined · HTTP 200 · HTTP 404
    ✗ A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện  — []
    ✗ A3 quản lý / nhân viên ghi Cỡ ly → 403, không thêm gì  — HTTP 404 · HTTP 404
    ✗ B1 bật cỡ Lớn 45.000 → bảng món–cỡ có dòng; price (giá Thường) vẫn 35.000  — HTTP 200 · []
@@ -28,13 +35,18 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    ✗ G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên
    ✗ G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng  — [null,null]
    ✗ J1 báo cáo: Trà (M) và Trà (L) hai dòng  — [{"product_code":"POS9","product_name":"Trà Sen CL1","total_quantity":16,…}]
-   TỔNG: 7 đạt · 72 hỏng · 79 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
+   TỔNG: 7 đạt · 79 hỏng · 86 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
    7 ca xanh trên gốc đều là ca K5 / ca "phải KHÔNG bị chặn" (món một cỡ, App cũ không gửi co, gói không gửi cỡ, đơn một cỡ đền như cũ,
    trần đền ly M, "giảm 1 món" chọn dòng đắt) và ca đua 2b (gốc không có cỡ nên không thể có dòng L sai giá) — giá trị nằm ở đột biến trên code vá.
-   Sau vá: TỔNG: 81 đạt · 0 hỏng · 81 ca.
+   Sau vá: TỔNG: 88 đạt · 0 hỏng · 88 ca.
    Ca thêm sau soát vòng 1 (B3c/B3d/B3e, R1a so VUOT_GIA, R1e, R2, R4) — trên code TRƯỚC vòng sửa 1 (commit 049b6fbd + code 6aaa22e1):
    ✗ B3c … — HTTP 200 · NaN · HTTP 200 · 1.4 · ✗ R1e … — HTTP 400 · TOPPING_BAO_THEO_LY … · ✗ R4 … — ["undefined|Trà Sen CL1 (M)|4"]
    → TỔNG: 78 đạt · 3 hỏng · 81 ca; sau vòng sửa 1: 81 đạt · 0 hỏng. R2 / B3d / B3e xanh trước vòng sửa (vế đã đúng / ca K5) — khoá bằng đột biến.
+   Ca thêm sau soát vòng 2 (B3f, B3g, B3h, R1g, K5d, K5e, K5f) — trên code TRƯỚC vòng sửa 2 (bài 677d67c3 + code 04a1cfed):
+   ✗ B3f … — HTTP 200 · HTTP 403 · CHI_CHU_QUAN · Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được
+   ✗ R1g … — HTTP 400 · VUOT_GIA · Tiền đền tối đa: 0đ · null
+   → TỔNG: 86 đạt · 2 hỏng · 88 ca; sau vòng sửa 2: 88 đạt · 0 hỏng. B3g / B3h / K5d / K5e / K5f xanh trước vòng sửa (luồng đã đúng) — khoá bằng đột biến
+   (BV-HE-SO-GIAN-TIEP, VS-KHO-AN-CO, VS-TOPPING-RIENG-GIA, VS-BAN-KHONG-KIEM-BO, VS-CO-AN-VAN-BAN).
    A7b thêm sau khi `npm test` lần đầu đỏ ~10 bài vì nhãn trang sao lưu cũ 'Giá / hệ số từng cỡ của món' có dấu "/" — Excel cấm trong tên
    trang → "Sao lưu toàn bộ" trả 500. A7 cũ chỉ dò bảng có trong danh sách nên không bắt; A7b chạy thật export-all + đọc tệp Excel.
 
@@ -48,7 +60,7 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    bài mới trên bản mẫu GỐC: đỏ (✗ thẻ Dưỡng Nhan Lộ có nút "M 30k" và "L 40k" … rồi sập ở món TSL chưa có) — trên bản đã sửa: 20 đạt · 0 hỏng;
    10 bài cũ của bản mẫu trên bản đã sửa: 235 đạt · 0 hỏng (không giảm).
 
-SỐ CA cong_cu/thu_COLY1.js: 81
+SỐ CA cong_cu/thu_COLY1.js: 88
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
 
 4) Bài CŨ khoá ĐÚNG danh sách trắng / đúng lưới nút Quản lý — sửa theo LUAT §6 mục 7 (thêm trường `co` / `co_nhieu` / nút "Cỡ ly", vẫn so BẰNG).
