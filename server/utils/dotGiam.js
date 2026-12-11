@@ -55,7 +55,9 @@ async function kiemDot(b) {
   const ids = mon.map((m) => m.product_id);
   if (new Set(ids).size !== ids.length) return loi(400, 'DOT_MON_SAI', 'Một món chỉ được thêm một lần vào đợt');
   if (ids.length) {
-    const co = await db.query(`SELECT id FROM pos_products WHERE is_active = 1 AND price > 0 AND id IN (${ids.map(() => '?').join(',')})`, ids);
+    // Đợt BẬT: món phải còn bán và có giá. Đợt TẮT: chỉ cần món có thật — món đã ngừng bán / về giá 0 không chặn thao tác Tắt (K5).
+    const conBan = b.bat === false ? '' : 'is_active = 1 AND price > 0 AND ';
+    const co = await db.query(`SELECT id FROM pos_products WHERE ${conBan}id IN (${ids.map(() => '?').join(',')})`, ids);
     if (co.length !== ids.length) return loi(400, 'DOT_MON_SAI', 'Có món không tồn tại, đã ngừng bán hoặc chưa có giá');
   }
   return { dot: { ten, tu_ngay: b.tu_ngay, den_ngay: b.den_ngay, kenh, bat: b.bat === false ? 0 : 1, mon } };
@@ -72,14 +74,24 @@ async function canhBaoTrung(dot, id) {
     .map((r) => ({ product_id: Number(r.product_id), ten_mon: r.ten_mon, dot_id: Number(r.dot_id), dot_ten: r.dot_ten, pt: Number(r.pt) }));
 }
 
+const dangMon = (m) => ({ product_id: Number(m.product_id), pt: Number(m.pt), cong_hang: !!Number(m.cong_hang) });
+const dangDot = (d, mon) => ({ id: Number(d.id), ten: d.ten, tu_ngay: d.tu_ngay, den_ngay: d.den_ngay, kenh: d.kenh, bat: !!Number(d.bat), tao_luc: d.tao_luc,
+  sua_luc: d.sua_luc, nguoi_sua: d.nguoi_sua, trang_thai: trangThai(d), so_mon: mon.length, mon });
+
 /** Một đợt (kèm món + trạng thái) — null nếu không có. */
 async function docDot(id) {
   const d = await db.queryOne('SELECT * FROM pos_dot_giam WHERE id = ?', [id]);
   if (!d) return null;
-  const mon = (await db.query('SELECT product_id, pt, cong_hang FROM pos_dot_giam_mon WHERE dot_id = ? ORDER BY product_id', [id]))
-    .map((m) => ({ product_id: Number(m.product_id), pt: Number(m.pt), cong_hang: !!Number(m.cong_hang) }));
-  return { id: Number(d.id), ten: d.ten, tu_ngay: d.tu_ngay, den_ngay: d.den_ngay, kenh: d.kenh, bat: !!Number(d.bat), tao_luc: d.tao_luc,
-    sua_luc: d.sua_luc, nguoi_sua: d.nguoi_sua, trang_thai: trangThai(d), so_mon: mon.length, mon };
+  return dangDot(d, (await db.query('SELECT product_id, pt, cong_hang FROM pos_dot_giam_mon WHERE dot_id = ? ORDER BY product_id', [id])).map(dangMon));
+}
+
+/** Mọi đợt (mới trước) kèm món — HAI câu rồi gom trong bộ nhớ (đợt không xoá, chỉ tắt → không đọc từng đợt). */
+async function dsDot() {
+  const [dots, mons] = await Promise.all([db.query('SELECT * FROM pos_dot_giam ORDER BY id DESC'),
+    db.query('SELECT dot_id, product_id, pt, cong_hang FROM pos_dot_giam_mon ORDER BY product_id')]);
+  const theoDot = new Map();
+  for (const m of mons) theoDot.set(Number(m.dot_id), [...(theoDot.get(Number(m.dot_id)) || []), dangMon(m)]);
+  return dots.map((d) => dangDot(d, theoDot.get(Number(d.id)) || []));
 }
 
 /** Lưu đợt (id null = tạo mới) trong MỘT giao dịch: đầu đợt + thay CẢ danh sách món. Sửa đợt không có → { loi 404 }. */
@@ -119,4 +131,4 @@ function tongTheoDot(items) {
   return [...theoTen].map(([ten, so_tien]) => ({ ten, so_tien }));
 }
 
-module.exports = { KENH, PT_TOI_DA, trangThai, docDotChay, kiemDot, canhBaoTrung, docDot, luuDot, tongTheoDot };
+module.exports = { KENH, PT_TOI_DA, trangThai, docDotChay, kiemDot, canhBaoTrung, docDot, dsDot, luuDot, tongTheoDot };

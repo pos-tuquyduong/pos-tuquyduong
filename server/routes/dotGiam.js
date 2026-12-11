@@ -15,8 +15,7 @@ const cong = [authenticate, checkPermission('manage_settings'), chiQuanLy];
 // Danh sách đợt (mới trước) + món đang bán để chọn.
 router.get('/', ...cong, async (req, res) => {
   try {
-    const ids = await query('SELECT id FROM pos_dot_giam ORDER BY id DESC');
-    const data = await Promise.all(ids.map((d) => dotGiam.docDot(d.id)));
+    const data = await dotGiam.dsDot();
     const mon_ban = (await query(`SELECT id, name, price, category, la_topping FROM pos_products WHERE is_active = 1 AND price > 0 ORDER BY category, name`))
       .map((p) => ({ product_id: Number(p.id), ten: p.name, gia: Number(p.price), nhom: p.category || '', la_topping: Number(p.la_topping) === 1 }));
     res.json({ success: true, data, mon_ban });
