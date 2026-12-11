@@ -14,6 +14,7 @@ const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem } = require('./signup-codes');
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
+const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
 
 const router = express.Router();
 
@@ -91,8 +92,9 @@ async function dungMaNhanDiem(o) {
 function tinhGiam(o) {
   const giamHang = so(o.tier_discount);
   const giamFlash = so(o.flash_discount);
-  const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash + so(o.shipping_fee) - so(o.total));
-  return { giamHang, giamFlash, giamMa, tong: giamHang + giamFlash + giamMa };
+  const giamDot = so(o.giam_dot);   // GIAM-DOT-1: đợt tách riêng — không lẫn vào giảm mã
+  const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash - giamDot + so(o.shipping_fee) - so(o.total));
+  return { giamHang, giamFlash, giamDot, giamMa, tong: giamHang + giamFlash + giamDot + giamMa };
 }
 
 /** Dữ liệu hoá đơn của MỘT đơn (dòng pos_orders). Quầy (GET /:id) và App KH (utils/dongHoaDon.js) cùng gọi hàm này. */
@@ -105,7 +107,9 @@ async function dungHoaDon(o) {
   // % hạng THẬT đã giảm lúc bán, suy từ giá đã lưu của từng dòng (không lấy % hiện tại của hạng: hạng có thể đã đổi, món nhóm đặc biệt bỏ qua thẻ).
   // Mọi dòng có giảm cùng một % → số đó; các dòng khác % hoặc không dòng nào giảm → null (bill chỉ in tên hạng, không kèm %).
   // TOPPING-1: % hạng suy từ dòng LY (dòng topping làm tròn riêng có thể lệch 1 % — không làm mất % trên bill).
-  const phanTramDong = items.filter((m) => m.dong_cha_id == null && m.tier_unit_price != null && so(m.tier_unit_price) < so(m.unit_price)).map((m) => Math.round((so(m.unit_price) - so(m.tier_unit_price)) * 100 / so(m.unit_price)));
+  // GIAM-DOT-1: dòng có đợt — tier_unit_price là giá CUỐI, % hạng tính trên giá đợt; dòng chỉ đợt (không hạng) không có % hạng.
+  const nenHang = (m) => so(m.dot_unit_price ?? m.unit_price);
+  const phanTramDong = items.filter((m) => m.dong_cha_id == null && m.tier_unit_price != null && so(m.tier_unit_price) < nenHang(m)).map((m) => Math.round((nenHang(m) - so(m.tier_unit_price)) * 100 / nenHang(m)));
   const phanTramHang = phanTramDong.length && phanTramDong.every((p) => p === phanTramDong[0]) ? phanTramDong[0] : null;
   const { giamHang, giamFlash, giamMa } = tinhGiam(o);
   // VOUCHER-2: từng voucher món của đơn (grant đã tiêu) + giảm phí giao (giam_ship; cột shipping_fee là phần khách trả) — CHỈ THÊM để xem.
@@ -118,6 +122,7 @@ async function dungHoaDon(o) {
   const giamShip = so(o.giam_ship);
   const phiGiao = so(o.shipping_fee);
   const soLan = await demLanIn(o.id);
+  const dot = tongTheoDot(items);
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -139,7 +144,7 @@ async function dungHoaDon(o) {
         ...(cha >= 0 ? { topping_cua: cha, so_phan: Math.round(sl / Math.max(1, so(items[cha].quantity))) } : {}),
       };
     }),
-    tien: { gia_goc: gocTong, giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,
+    tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
       // VOUCHER-2: hai trường mới CHỈ có khi đơn dùng voucher / voucher ship — đơn không voucher giữ y bố cục cũ (K5).
       ...(vouchers.length ? { vouchers } : {}), phi_giao: phiGiao, ...(giamShip ? { giam_ship: giamShip } : {}), tong: tongDon },
     thanh_toan: dungThanhToan(o),

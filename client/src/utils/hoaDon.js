@@ -194,6 +194,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
   const dongTien = [];
   if (hien('gia_goc')) dongTien.push(dong('gia_goc', dinhDangTien(tien.gia_goc)));
+  // GIAM-DOT-1: mỗi đợt một dòng "Ưu đãi <tên đợt>" (chữ ở chu_khach_dot) — luôn in: khách phải thấy vì sao giá giảm.
+  for (const d of tien.dot || []) dongTien.push({ khoa: 'uu_dai_dot', ten: chuDien(settings, 'dot', { ten: d.ten }), tien: '−' + dinhDangTien(d.so_tien), dam: false });
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
   if (tien.giam_flash > 0 && hien('giam_flash')) dongTien.push(dong('giam_flash', '−' + dinhDangTien(tien.giam_flash)));
   // VOUCHER-2 (chủ quán Q14 12.11): máy chủ giữ giam_ma GỒM voucher và phi_giao = phần khách trả (nghĩa cũ); tờ tách mỗi voucher thành dòng
