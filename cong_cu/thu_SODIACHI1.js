@@ -679,12 +679,12 @@ async function main() {
     const kh = await dangKy();
     await quayThem(kh.sdt, { ten: 'Nhà', chu: 'Số 9 Phố Huế, Hà Nội' });
     const truoc = J(await so(kh.id));
-    const sai = ['Số 8 ngõ 74, XRXQ+RC', 'Số 8 ngõ 74, PG7XRXQ+RC', 'Số 8 ngõ 74, 7PG7XRXQ+', `${MA} Số 8, ${MA2}`, 'Số 8 ngõ 74, PG7XRXQ+', 'Số 8 ngõ 74, XRXQ+R'];
+    const sai = ['Số 8 ngõ 74, XRXQ+RC', 'Số 8 ngõ 74, PG7XRXQ+RC', 'Số 8 ngõ 74, 7PG7XRXQ+', `${MA} Số 8, ${MA2}`, 'Số 8 ngõ 74, PG7XRXQ+', 'Số 8 ngõ 74, XRXQ+R', 'số 8 ngõ 74, pg7xrxq+'];
     const kq = [];
     for (const chu of sai) kq.push(await quayThem(kh.sdt, { ten: 'Sai', chu }));
     const id = (await so(kh.id))[0].id;
     for (const chu of sai) kq.push(await quaySua(kh.sdt, id, { chu }));
-    k('M5 mã nửa vời (rút gọn, 7 ký tự, cụt, 7 ký tự cụt, rút gọn cụt) / hai mã khác nhau — THÊM lẫn SỬA → 400 MA_VI_TRI_SAI + lời "dán đủ mã"', kq.every((r) => la(r, 400, 'MA_VI_TRI_SAI') && r.j.error === LOI_MA_QUAY),
+    k('M5 mã nửa vời (rút gọn, 7 ký tự, cụt, 7 ký tự cụt, rút gọn cụt, chữ thường) / hai mã khác nhau — THÊM lẫn SỬA → 400 MA_VI_TRI_SAI + lời "dán đủ mã"', kq.every((r) => la(r, 400, 'MA_VI_TRI_SAI') && r.j.error === LOI_MA_QUAY),
       kq.map((r) => moTa(r) + ' ' + (r.j.error || '')).join(' | '));
     k(`M5b sổ KHÔNG đổi sau ${kq.length} lần gửi mã sai`, J(await so(kh.id)) === truoc);
   });
@@ -713,6 +713,9 @@ async function main() {
     const dC = (await so(kC.id))[0];
     k('M10 quầy chữ KHÔNG mã → luật cũ bỏ phẩy / khoảng trắng hai đầu: lưu "Số 9 Phố Huế"; ",,,,," → 400 DIA_CHI_CAN_CHU', la(p1, 201) && dC?.chu === 'Số 9 Phố Huế'
       && la(p2, 400, 'DIA_CHI_CAN_CHU'), `${moTa(p1)} ${moTa(p2)} ${J(dC)}`);
+    const d1 = await quayThem(kC.sdt, { ten: 'Dài', chu: `${'a'.repeat(290)} ${MA}` }), d2 = await quayThem(kC.sdt, { ten: 'Dài', chu: `${'a'.repeat(200)} XRXQ+R` });
+    k('M11 chữ quầy quá dài (302 ký tự có mã đầy đủ · 207 ký tự có mảnh mã) → 400 DIA_CHI_QUA_DAI (độ dài báo TRƯỚC phép soi mã)', la(d1, 400, 'DIA_CHI_QUA_DAI')
+      && la(d2, 400, 'DIA_CHI_QUA_DAI'), `${moTa(d1)} ${moTa(d2)}`);
   });
   await chay('M8', async () => {
     guiAha.length = 0;
