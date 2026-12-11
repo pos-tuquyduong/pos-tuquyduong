@@ -1,0 +1,113 @@
+CO-LY-1 — bằng chứng ĐỎ trên code gốc (11.12.2026)
+
+Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ + client/ + node_modules nối vào) — chưa có dòng code cỡ ly nào.
+
+1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit 677d67c3, sau soát vòng 2) chạy trên cây gốc:
+   node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
+   ... (trích)
+   ✗ A1b cờ cỡ gốc: Thường goc = 1, Lớn goc = 0 (màn quầy / Kho đọc cờ, không viết cứng mã)  — []
+   ✗ A7 sao lưu có bảng pos_co_ly + pos_mon_co
+   ✗ A7b "Sao lưu toàn bộ" chạy (200) — trang "Cỡ ly" có Thường + Lớn, trang giá từng cỡ có dòng Trà Lớn 45.000  — HTTP 200 · 
+   ✗ B3c quản lý tắt cỡ L có hệ số RIÊNG 1,25 → 403 CHI_CHU_QUAN, dòng còn 1,25; lưu lại chỉ giá → hệ số vẫn 1,25  — HTTP 200 · NaN · HTTP 200 · NaN
+   ✗ B3d (K5) quản lý tắt cỡ có hệ số MẶC ĐỊNH → 200, hết dòng  — HTTP 200 · HTTP 200
+   ✗ B3e (K5) chủ quán tắt cỡ có hệ số riêng → 200, hết dòng  — HTTP 200 · NaN
+   ✗ R1e đơn có Trà M + L, báo cỡ Nhỏ (không có trong đơn) → 400 CO_KHONG_HOP_LE; báo topping trong ly → 400 TOPPING_BAO_THEO_LY  — HTTP 200 · HTTP 400 · TOPPING_BAO_THEO_LY …
+   ✗ R2 giá trị hàng hỏng 1 ly = ly + topping của CHÍNH cỡ đó: M 45.000 · L 65.000  — HTTP 200 · HTTP 400 · VUOT_SO_LUONG · Số lượng tối đa: 0 · []
+   ✗ R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ  — ["undefined|Trà Sen CL1|3"]
+   ✗ B3f mặc định L đổi 1,4 → 1,5 sau khi món đã bật L (1,4): quản lý bỏ L → 403 CHI_CHU_QUAN, lời nói "khác mặc định", dòng còn  — HTTP 404 · HTTP 200
+   ✗ B3g quản lý chuyển món có hệ số riêng sang Topping → 403 CHI_CHU_QUAN, nhóm + dòng cỡ giữ nguyên  — HTTP 200
+   ✗ B3h (K5) món có dòng cỡ ẨN (Nhỏ): màn Kho trả cả dòng ẩn; quản lý lưu lại → 200, dòng Nhỏ còn 30.000 · 0,8  — HTTP 200 · undefined · null
+   ✗ R1g gửi co_ma rỗng cho món một cỡ → như không gửi: đền 20.000 được, sổ cỡ NULL  — HTTP 200 · null
+   ✗ K5d topping bán riêng (món một cỡ) qua tra cỡ → 200, giá bán riêng 12.000, tên không hậu tố, cỡ NULL  — HTTP 200 · null
+   ✗ K5e Bán không kiểm kho bật: 3 ly L món thiếu nguyên liệu → 200, giá L 32.000/ly, kho không đổi  — HTTP 200 · 75000 · 0.02 → 0.02
+   ✗ K5f chủ quán ẨN cỡ L khi món còn dùng → 200 (ẩn được); lúc ẩn menu không còn L, bán L → 400 CO_KHONG_BAN; hiện lại → 200  — HTTP 404 · undefined · HTTP 200 · HTTP 404
+   ✗ A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện  — []
+   ✗ A3 quản lý / nhân viên ghi Cỡ ly → 403, không thêm gì  — HTTP 404 · HTTP 404
+   ✗ B1 bật cỡ Lớn 45.000 → bảng món–cỡ có dòng; price (giá Thường) vẫn 35.000  — HTTP 200 · []
+   ✗ C1 quầy POST /orders cỡ L → đơn giá 45.000, tổng 45.000  — HTTP 200 · 35000 · 35000
+   ✗ C2 tính thử 2 ly L → 90.000, dòng trả co_ma lon  — HTTP 200 · 70000
+   ✗ C6 cỡ ẩn / món không bán cỡ đó / co số / cỡ lạ / cỡ trống → 400 CO_KHONG_BAN, không đơn nào được ghi  — HTTP 200 · HTTP 200 …
+   ✗ D2 gói: lấy từ gói cỡ L → 400 GOI_CHI_CO_THUONG  — 200 · undefined · undefined
+   ✗ E1 3 ly L trà (15 g, hệ số 1,4) → trừ 0,063 kg  — HTTP 200 · 0.04500000000007276
+   ✗ F: bài chạy hết mục  — LibsqlError: SQLITE_ERROR: no such column: co_ma
+   ✗ H1 menu: Trà co[] 2 phần tử (gốc đầu, L 45.000, gia_hang theo cỡ), gia = giá Thường; Cam co null  — {}
+   ✗ G1 khoá gộp dòng giỏ: cùng món khác cỡ → HAI dòng; cùng cỡ → một  — 7|| · 7||
+   ✗ G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên
+   ✗ G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng  — [null,null]
+   ✗ J1 báo cáo: Trà (M) và Trà (L) hai dòng  — [{"product_code":"POS9","product_name":"Trà Sen CL1","total_quantity":16,…}]
+   TỔNG: 7 đạt · 79 hỏng · 86 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
+   7 ca xanh trên gốc đều là ca K5 / ca "phải KHÔNG bị chặn" (món một cỡ, App cũ không gửi co, gói không gửi cỡ, đơn một cỡ đền như cũ,
+   trần đền ly M, "giảm 1 món" chọn dòng đắt) và ca đua 2b (gốc không có cỡ nên không thể có dòng L sai giá) — giá trị nằm ở đột biến trên code vá.
+   Sau vá: TỔNG: 88 đạt · 0 hỏng · 88 ca.
+   Ca thêm sau soát vòng 1 (B3c/B3d/B3e, R1a so VUOT_GIA, R1e, R2, R4) — trên code TRƯỚC vòng sửa 1 (commit 049b6fbd + code 6aaa22e1):
+   ✗ B3c … — HTTP 200 · NaN · HTTP 200 · 1.4 · ✗ R1e … — HTTP 400 · TOPPING_BAO_THEO_LY … · ✗ R4 … — ["undefined|Trà Sen CL1 (M)|4"]
+   → TỔNG: 78 đạt · 3 hỏng · 81 ca; sau vòng sửa 1: 81 đạt · 0 hỏng. R2 / B3d / B3e xanh trước vòng sửa (vế đã đúng / ca K5) — khoá bằng đột biến.
+   Ca thêm sau soát vòng 2 (B3f, B3g, B3h, R1g, K5d, K5e, K5f) — trên code TRƯỚC vòng sửa 2 (bài 677d67c3 + code 04a1cfed):
+   ✗ B3f … — HTTP 200 · HTTP 403 · CHI_CHU_QUAN · Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được
+   ✗ R1g … — HTTP 400 · VUOT_GIA · Tiền đền tối đa: 0đ · null
+   → TỔNG: 86 đạt · 2 hỏng · 88 ca; sau vòng sửa 2: 88 đạt · 0 hỏng. B3g / B3h / K5d / K5e / K5f xanh trước vòng sửa (luồng đã đúng) — khoá bằng đột biến
+   (B3g: VS-HE-SO-GIAN-TIEP-TOPPING + BV-HE-SO-ROLLBACK · B3h: VS-KHO-AN-CO · K5d: VS-TOPPING-RIENG-GIA · K5e: VS-BAN-KHONG-KIEM-BO ·
+   K5f: VS-CO-AN-VAN-BAN-K5F — mỗi đột biến neo ĐÚNG ca đó, đã chạy: BẮT).
+   A7b thêm sau khi `npm test` lần đầu đỏ ~10 bài vì nhãn trang sao lưu cũ 'Giá / hệ số từng cỡ của món' có dấu "/" — Excel cấm trong tên
+   trang → "Sao lưu toàn bộ" trả 500. A7 cũ chỉ dò bảng có trong danh sách nên không bắt; A7b chạy thật export-all + đọc tệp Excel.
+
+2) cong_cu/thu_HOPDONG_KH.js — bài CŨ có thêm phép v48 (cỡ ly trong hợp đồng). Bản bài mới chạy trên cây gốc (hợp đồng v47, chưa có cỡ):
+   ✗ v48: khối máy đọc /menu có data[].co + bao-gia có dong[].co; dòng bảng /menu nhắc `co`, bao-gia nhận `co?`; CO_KHONG_BAN trong ma_loi; "Ghi chú v48" …
+   189 đạt · 1 hỏng   → ĐỎ trên gốc: bài sửa thường (LUAT §6 mục 8–9), không phải "Bài thử cũ sửa".
+   Sau vá: 190 đạt · 0 hỏng.
+
+3) Bản mẫu ban_mau_pos/ — CHƯA đưa vào kho (người gác G-LUAT: file luật phải ghi ĐÚNG TÊN trong Phạm vi; phiếu chỉ có `ban_mau_pos/**`).
+   Bản đã sửa + bài mới thu/thu_co.js nằm ở nháp, chờ chat thêm tên file — xem ## Câu hỏi trong trang_thai.md. Đo trên bản nháp:
+   bài mới trên bản mẫu GỐC: đỏ (✗ thẻ Dưỡng Nhan Lộ có nút "M 30k" và "L 40k" … rồi sập ở món TSL chưa có) — trên bản đã sửa: 20 đạt · 0 hỏng;
+   10 bài cũ của bản mẫu trên bản đã sửa: 235 đạt · 0 hỏng (không giảm).
+
+SỐ CA cong_cu/thu_COLY1.js: 88
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
+
+4) Bài CŨ khoá ĐÚNG danh sách trắng / đúng lưới nút Quản lý — sửa theo LUAT §6 mục 7 (thêm trường `co` / `co_nhieu` / nút "Cỡ ly", vẫn so BẰNG).
+   Bản bài MỚI chạy trên cây gốc 8f9b27ed (thư mục nháp `wt`, bài mới chép vào) → ĐỎ đúng ở dòng đã đổi = bài sửa thường (mục 8–9), không phải
+   "Bài thử cũ sửa". Dòng "Cannot find module esbuild / eslint" là do cây nháp thiếu client/node_modules — không tính, chỉ ghi cho đủ.
+   thu_KH1.js         ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng — (thiếu co)                                    156 đạt · 1 hỏng
+   thu_THONGTINMON1.js ✗ C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube — (thiếu co) (+ D-form, D-kho: esbuild)  72 đạt · 3 hỏng
+   thu_KHAPI2.js      ✗ E3 trường cũ y nguyên — (thiếu co)                                                     100 đạt · 1 hỏng
+   thu_KHSP1.js       ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh — (thiếu co)                                43 đạt · 1 hỏng
+   thu_ANHMON1.js     ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi — (thiếu co) (+ H7, H11: esbuild)           73 đạt · 3 hỏng
+   thu_KHTHE1.js      ✗ K2 dòng món giữ ĐÚNG 4 trường cũ + co — [{"ma":"juice_1","so_luong":2,...}] (không co)   72 đạt · 1 hỏng
+   thu_KHOTHE1.js     ✗ T16d oCua … danh sách ô ĐÚNG 20 trường — (18 trường, thiếu co_nhieu, co)               103 đạt · 1 hỏng
+   thu_GIAODIEN2.js   ✗ A1c đúng số nút … · ✗ B1 nút "Cỡ ly" → /settings?the=coLy · ✗ B1 "Cỡ ly": thẻ coLy … quyền thẻ=undefined   110 đạt · 3 hỏng
+   thu_GONMENU1.js    ✗ A3c "Cài đặt quán" = … Màn khách · Cỡ ly · PIN chủ quán … (+ B7a: eslint)              77 đạt · 2 hỏng
+   thu_GONMENU2.js    ✗ B2c số nút giữ … Cài đặt quán 10 — [3,4,2,9] · ✗ B3a … — [] · 16 (+ D2a: eslint)       60 đạt · 3 hỏng
+   Sau vá (cây thật, đủ node_modules): KH1 157/0 · THONGTINMON1 89/0 · KHAPI2 101/0 · KHSP1 44/0 · ANHMON1 81/0 · KHTHE1 73/0 · KHOTHE1 104/0 ·
+   GIAODIEN2 113/0 · GONMENU1 79/0 · GONMENU2 63/0.
+
+5) Bước nâng cấp 079 trên kho không có bảng pos_order_items (bài cũ KHAPI3 C4b, KHO2a E6b dựng kho thiếu bảng) — `npm test` lần đầu đỏ; đã
+   bọc thêm cột bằng `coBang` như 036/061 → hai bài cũ xanh lại (KHAPI3 67/0, KHO2a 86/0). Bài cũ đã canh đúng chỗ này, không cần bài mới.
+
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_KHTHE1.js: 73
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+
+=== Chat POS bàn 50 — ghép nối đuôi sau GIAM-DOT-1 (#220) (11.12) ===
+Bước 079_co_ly → 088; hợp đồng v48 → v55 (sau v48–v54). Ghép tiền: pos_order_items ghi CẢ cột đợt (GIAM) lẫn cột cỡ (CO-LY) — 19 cột / 19 dấu ?;
+giá cỡ ở App (co[].gia_hang) và nút cỡ ở quầy tính cả đợt (giaLuatB — luật B); cỡ đi qua dongGioMoi (một hàm dựng dòng giỏ, giữ nối dây E4c của GIAM).
+Danh sách trắng khoá /api/kh/menu thêm co; GONMENU1 Cài đặt quán có Cỡ ly; GONMENU2 Cài đặt quán 10 nút + Quản lý 18 nút /settings. Bản gốc mỗi bài trên code ghép: ĐỎ → bài sửa thường.
+Ở HEAD e02e0aa3: COLY1 88/0 · GIAMDOT1 91/0 · HOPDONG_KH 218/0 · VOUCHER2 195/0 · UUDAI1 88/0 · DOISOAT1 138/0 · BH2 100/0 · P26c 160/0 · HUYLIEN2 151/0 · GONMENU2 63/0 · GIAODIEN2 119/0
+  npm test -- --day-du: PASS 224 · FAIL 0 (cảnh báo: thu_gia_lap.js 110 s > 80 % hạn 120 s — báo chủ quán, không nới).
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 218
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+
+Ghép nối đuôi (chat bàn 50): thu_GIAODIEN2.js ở HEAD in 119 ca (113 là số trước khi ghép main + GIAM-DOT-1).
+SỐ CA cong_cu/thu_GIAODIEN2.js: 119

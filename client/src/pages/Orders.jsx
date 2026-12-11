@@ -227,6 +227,7 @@ export default function Orders() {
   // TOPPING-1 (Q7): báo sự cố theo LY — `gia_ly` = giá một ly gồm topping của ly đó; dòng topping trong ly không chọn riêng (máy chủ chặn TOPPING_BAO_THEO_LY).
   const giaDaTra = (it) => it?.gia_ly ?? (it?.flash_unit_price || it?.tier_unit_price || it?.unit_price || 0);
 
+  const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
     const ly = ds.filter((i) => i.dong_cha_id == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
@@ -234,7 +235,7 @@ export default function Orders() {
     const firstItem = ly[0];
     setDamageForm({
       order_id: order.id, order_code: order.code, customer_phone: order.customer_phone || '', items: ly,
-      product_code: firstItem?.product_code || '', quantity: 1, max_qty: firstItem?.quantity || 1,
+      product_code: firstItem?.product_code || '', co_ma: firstItem?.co_ma ?? null, quantity: 1, max_qty: firstItem?.quantity || 1,
       reason: 'damaged', reason_note: ghiChu, action: 'refund', 
       refund_amount: giaDaTra(firstItem)
     });
@@ -257,7 +258,7 @@ export default function Orders() {
     setDaGhiDen('');
     try {
       const data = await api.ghiTien('/damages', {   // CHONG-TRUNG-1: mã lượt bấm — bấm lại sau mất mạng không đền hai lần
-        order_id: damageForm.order_id, product_code: damageForm.product_code,
+        order_id: damageForm.order_id, product_code: damageForm.product_code, co_ma: damageForm.co_ma ?? null,
         quantity: damageForm.quantity, reason: damageForm.reason,
         reason_note: damageForm.reason_note, action: damageForm.action,
         refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
@@ -884,13 +885,13 @@ export default function Orders() {
               {/* Chọn SP */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Sản phẩm *</label>
-                <select value={damageForm.product_code} onChange={(e) => {
-                  const item = damageForm.items?.find(i => i.product_code === e.target.value);
-                  setDamageForm({ ...damageForm, product_code: e.target.value, max_qty: item?.quantity || 1, 
+                <select value={khoaDen(damageForm)} onChange={(e) => {
+                  const item = damageForm.items?.find(i => khoaDen(i) === e.target.value);
+                  setDamageForm({ ...damageForm, product_code: item?.product_code || '', co_ma: item?.co_ma ?? null, max_qty: item?.quantity || 1, 
                     quantity: 1, refund_amount: giaDaTra(item) });
                 }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }}>
                   {(damageForm.items || []).map(item => (
-                    <option key={item.product_code} value={item.product_code}>{item.product_code} - {item.product_name} (SL: {item.quantity})</option>
+                    <option key={khoaDen(item)} value={khoaDen(item)}>{item.product_code} - {item.product_name} (SL: {item.quantity})</option>
                   ))}
                 </select>
               </div>
@@ -900,7 +901,7 @@ export default function Orders() {
                 <input type="number" min="1" max={damageForm.max_qty} value={damageForm.quantity}
                   onChange={(e) => {
                     const qty = Math.min(parseInt(e.target.value) || 1, damageForm.max_qty);
-                    const item = damageForm.items?.find(i => i.product_code === damageForm.product_code);
+                    const item = damageForm.items?.find(i => khoaDen(i) === khoaDen(damageForm));
                     setDamageForm({ ...damageForm, quantity: qty, refund_amount: giaDaTra(item) * qty });
                   }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }} />
               </div>

@@ -55,6 +55,10 @@
 .bh-mon-ma { font-size: 11px; color: var(--phu); letter-spacing: 0.06em; }
 .bh-mon-bao { position: relative; display: flex; }
 .bh-mon-bao > .bh-mon { flex: 1; }
+.bh-co-bao { flex-direction: column; gap: 6px; }   /* CO-LY-1: the + hang nut co */
+.bh-hang-co { display: flex; gap: 6px; }
+.bh-nut-co { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; border: 1.5px solid var(--bh-do); background: var(--bh-do-nhat); color: var(--bh-do); border-radius: 10px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.bh-nut-co:disabled { opacity: 0.45; cursor: not-allowed; }
 .bh-mon:disabled { filter: grayscale(0.85); opacity: 0.55; cursor: not-allowed; }
 .bh-mon-ten { font-weight: 600; font-size: 14.5px; }
 /* NHAN-MON-1: chip nhãn nối sau tên món (cùng dòng nếu vừa, không thì cả hàng xuống dòng; một chip dài hơn ô thì thu gọn bằng …) — không đổi cỡ ô, không đè giá */

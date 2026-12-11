@@ -36,19 +36,19 @@ const DAMAGE_ACTIONS = {
  * Ghi MỘT dòng hàng hỏng (trong giao dịch của nơi gọi). Hàm chung: báo sự cố (POST bên dưới) và huỷ đơn giao "Bỏ đi" (GIAO-1, utils/giaoHang.js).
  * Nơi gọi tự kiểm số lượng / tiền đền; giá trị hỏng = giá × số lượng.
  */
-async function ghiHangHong(tx, { order, product_code, ten, soLuong, gia, reason, reason_note, action, refund, user }) {
+async function ghiHangHong(tx, { order, product_code, coMa = null, ten, soLuong, gia, reason, reason_note, action, refund, user }) {
   return tx.run(`
     INSERT INTO pos_damage_logs (
       order_id, order_code, customer_phone, customer_name,
       product_code, product_name, quantity, unit_price, damage_value,
       reason, reason_note, action, refund_amount, returned_to_stock,
-      processed_by, processed_by_name, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+      processed_by, processed_by_name, created_at, co_ma
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
   `, [
     order.id, order.code, order.customer_phone, order.customer_name,
     product_code, ten, soLuong, gia, gia * soLuong,
     reason, reason_note || null, action, refund,
-    user.id, user.display_name || user.username, getNow()
+    user.id, user.display_name || user.username, getNow(), coMa
   ]);
 }
 
@@ -123,10 +123,10 @@ router.get('/stats', authenticate, async (req, res) => {
     
     // Theo sản phẩm
     const byProduct = await query(`
-      SELECT product_code, product_name, SUM(quantity) as total_qty, SUM(damage_value) as total
+      SELECT product_code, co_ma, MIN(product_name) as product_name, SUM(quantity) as total_qty, SUM(damage_value) as total
       FROM pos_damage_logs
       WHERE strftime('%Y-%m', created_at) = ?
-      GROUP BY product_code
+      GROUP BY product_code, COALESCE(co_ma, '')
       ORDER BY total_qty DESC
       LIMIT 10
     `, [monthStr]);
@@ -167,6 +167,9 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
     if (!Number.isInteger(soLuong) || soLuong <= 0) {
       return res.status(400).json({ error: 'Số lượng không hợp lệ' });
     }
+    // CO-LY-1: một món hai cỡ trong đơn = hai "món" khi đền — trần tiền theo đúng cỡ (bỏ trống = dòng không cỡ: món một cỡ / đơn cũ)
+    const coMa = req.body.co_ma === '' ? null : req.body.co_ma ?? null;   // '' = không gửi cỡ — MỘT vị từ cho câu SQL lẫn phép trần (soát vòng 2)
+    if (coMa !== null && typeof coMa !== 'string') return res.status(400).json({ error: 'Cỡ không hợp lệ', code: 'CO_KHONG_HOP_LE' });
     const soGui = Number(refund_amount || 0);
     if (!Number.isFinite(soGui) || soGui < 0) {
       return res.status(400).json({ error: 'Số tiền đền không hợp lệ' });
@@ -177,7 +180,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
     // cộng dồn ≤ tổng số đã trả các dòng (P26c Q2; món lấy từ gói giá 0 → không đền tiền). P26c Q3: "Hoàn tiền" phải > 0;
     // H3: chỉ đơn đã thu đủ. Đọc + ghi ví + sổ + log trong CÙNG một giao dịch ghi.
     const loi = (status, error, code) => ({ huy: true, status, body: { error, code } });
-    const than = { order_id, product_code, soLuong, reason, reason_note: reason_note || null, action, soGui };
+    const than = { order_id, product_code, coMa, soLuong, reason, reason_note: reason_note || null, action, soGui };
     const kq = await motLan({ ma: req.body.ma_gui, duong: 'damages', nguoi: req.user.username, than }, async (tx) => {
       const order = await tx.queryOne(`SELECT * FROM pos_orders WHERE id = ?`, [order_id]);
       if (!order) return loi(404, 'Không tìm thấy đơn hàng');
@@ -186,18 +189,20 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
       // TOPPING-1 (chat Q7): báo theo LY (dòng không cha — gồm topping của ly đó) hoặc topping bán riêng; dòng topping trong ly không chọn riêng.
       const dong = await tx.queryOne(`SELECT MIN(product_name) AS ten, COALESCE(SUM(quantity), 0) AS sl,
           COALESCE(MAX(unit_price), 0) AS gia, COUNT(*) AS n
-        FROM pos_order_items WHERE order_id = ? AND product_code = ? AND dong_cha_id IS NULL`, [order_id, product_code]);
+        FROM pos_order_items WHERE order_id = ? AND product_code = ? AND dong_cha_id IS NULL AND COALESCE(co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);
       if (!Number(dong.n)) {
-        const laCon = await tx.queryOne('SELECT 1 AS co FROM pos_order_items WHERE order_id = ? AND product_code = ? LIMIT 1', [order_id, product_code]);
-        return laCon ? loi(400, 'Topping trong ly báo cùng ly — chọn dòng món của ly đó', 'TOPPING_BAO_THEO_LY') : loi(400, 'Sản phẩm không có trong đơn hàng');
+        // con = 0: món có trong đơn ở cỡ KHÁC (CO-LY-1) · con = 1: chỉ có dạng topping trong ly · không dòng nào: không có trong đơn
+        const khac = await tx.queryOne('SELECT MIN(CASE WHEN dong_cha_id IS NULL THEN 0 ELSE 1 END) AS con FROM pos_order_items WHERE order_id = ? AND product_code = ?', [order_id, product_code]);
+        if (khac?.con != null && Number(khac.con) === 0) return loi(400, 'Đơn không có món này ở cỡ đã chọn', 'CO_KHONG_HOP_LE');
+        return khac?.con != null ? loi(400, 'Topping trong ly báo cùng ly — chọn dòng món của ly đó', 'TOPPING_BAO_THEO_LY') : loi(400, 'Sản phẩm không có trong đơn hàng');
       }
       const da = await tx.queryOne(`SELECT COALESCE(SUM(quantity), 0) AS sl, COALESCE(SUM(refund_amount), 0) AS tien
-        FROM pos_damage_logs WHERE order_id = ? AND product_code = ?`, [order_id, product_code]);
+        FROM pos_damage_logs WHERE order_id = ? AND product_code = ? AND COALESCE(co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);
       const conLai = Number(dong.sl) - Number(da.sl);
       if (soLuong > conLai) return loi(400, `Số lượng tối đa: ${Math.max(0, conLai)}`, 'VUOT_SO_LUONG');
       // TOPPING-1 (soát vòng 3): giá trị hàng hỏng của MỘT ly gồm topping của ly đó (bình quân topping / ly của các dòng cùng mã) — sổ hàng hỏng.
       const tpLy = await tx.queryOne(`SELECT COALESCE(SUM(c.unit_price * c.quantity), 0) AS tien FROM pos_order_items c
-        JOIN pos_order_items p ON p.id = c.dong_cha_id WHERE p.order_id = ? AND p.product_code = ?`, [order_id, product_code]);
+        JOIN pos_order_items p ON p.id = c.dong_cha_id WHERE p.order_id = ? AND p.product_code = ? AND COALESCE(p.co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);
       const gia = Number(dong.gia) + (Number(dong.sl) > 0 ? Math.round(Number(tpLy.tien) / Number(dong.sl)) : 0);
       const finalRefund = action === 'refund' ? soGui : 0;
       if (action === 'refund') {
@@ -207,7 +212,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         // P26c (Q2): trần theo số khách ĐÃ TRẢ cho các dòng cùng mã (sau flash / hạng / giảm đơn), không theo giá gốc.
         // TOPPING-1 (Q7): đã trả của một ly = dòng ly + mọi dòng topping trỏ về nó.
         const tatCa = await tienDaTraTheoDong(tx, order, true);
-        const tra = tatCa.filter((d) => d.product_code === product_code && d.dong_cha_id == null).map((d) => ({ ...d,
+        const tra = tatCa.filter((d) => d.product_code === product_code && (d.co_ma ?? null) === coMa && d.dong_cha_id == null).map((d) => ({ ...d,
           da_tra: d.da_tra + tatCa.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(d.id)).reduce((t, c) => t + c.da_tra, 0) }));
         // Q4: gói / thẻ trả trước (product_id < 0, orders.js:376, :397) không đền qua báo sự cố — hoàn chỉ qua Huỷ / Xoá đơn có quyền.
         if (tra.some((d) => Number(d.product_id) < 0)) {
@@ -220,7 +225,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         }
       }
       // DIEM-MON-1: ghi dòng sự cố TRƯỚC khi trừ điểm — truDiemHoan đọc pos_damage_logs để biết lần đền này thuộc món nào (CÁCH 2).
-      await ghiHangHong(tx, { order, product_code, ten: dong.ten, soLuong, gia, reason, reason_note, action, refund: finalRefund, user: req.user });
+      await ghiHangHong(tx, { order, product_code, coMa, ten: dong.ten, soLuong, gia, reason, reason_note, action, refund: finalRefund, user: req.user });
       if (finalRefund > 0 && order.customer_phone) {   // finalRefund > 0 chỉ khi action 'refund'
         await ghiVi(tx, { phone: order.customer_phone, ten: order.customer_name || null, loai: 'compensation', soTien: finalRefund,
           orderId: order.id, ghiChu: `Đền bù đơn ${order.code} - ${DAMAGE_REASONS[reason]} - ${product_code} x${soLuong}`,

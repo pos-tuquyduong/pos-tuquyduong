@@ -4,6 +4,7 @@ import { NutCachPha } from '../../components/CachPha';
 import { dangCho } from './donGop.js';
 
 export default function NutCachPhaDon({ don, ten, cachPha }) {
-  const mon = don?.nguon === 'app' && dangCho(don) ? cachPha?.theoTen(ten) : null;
+  // CO-LY-1: dòng đơn "Trà (L)" — không khớp tên thì thử bỏ hậu tố cỡ (tên ngắn cỡ ≤ 3 ký tự, máy chủ coLy.js)
+  const mon = don?.nguon === 'app' && dangCho(don) ? cachPha?.theoTen(ten) || cachPha?.theoTen(String(ten || '').replace(/ \([^()]{1,3}\)$/, '')) : null;
   return <NutCachPha mon={mon} />;
 }

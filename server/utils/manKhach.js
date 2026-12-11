@@ -16,6 +16,7 @@ const { gomRes } = require('./giuCho');
 const { readFlashState } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
+const { tenCo } = require('./coLy');   // CO-LY-1
 
 const SO_CHU_SO_MA = 6;
 const HAN_MA_PHUT = 10;              // mã ghép sống bao lâu; quầy mở lại màn là được mã mới
@@ -160,7 +161,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const menu = new Map((await layMenu()).map((m) => [m.key, m.ten]));
     hien.mon = ct.items.map((it) => {
       const p = sp.get(it.product_id);
-      const ten = menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || 'Món';
+      const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
       return { ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) };   // TOPPING-1: dòng topping ngay dưới ly
     });
     hien.tam_tinh = Math.round(ct.subtotal);

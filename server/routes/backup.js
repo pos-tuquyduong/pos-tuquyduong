@@ -63,6 +63,8 @@ const BACKUP_TABLES = [
   { name: 'pos_kh_ma_dang_nhap', label: 'Mã đăng nhập App KH', key: 'id' },
   { name: 'pos_kh_lan_thu', label: 'Lần thử App KH', key: 'id' },
   { name: 'pos_products', label: 'Sản phẩm', key: 'id' },
+  { name: 'pos_co_ly', label: 'Cỡ ly', key: 'ma' },   // CO-LY-1 (bước 079)
+  { name: 'pos_mon_co', label: 'Giá và hệ số từng cỡ', key: 'rowid' },   // CO-LY-1: khoá chính hai cột → trang theo rowid; tên trang Excel không được có / \ ? * [ ]
   { name: 'pos_wallets', label: 'Số dư', key: 'phone' },
   { name: 'pos_orders', label: 'Đơn hàng', key: 'id' },
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },

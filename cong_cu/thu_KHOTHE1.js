@@ -402,8 +402,8 @@ async function main() {
   // vòng soát 1 (lỗi 1): chú thích dán giữa dòng nuốt han_ngay / me_ra của oCua → sửa công thức món làm sẵn xoá hạn + mẻ. Khoá ĐỦ danh sách trường (so BẰNG)
   let oLs = {}; try { oLs = chung.oCua({ id: 5, name: 'Chè', category: 'tea', kieu: 'lam_san', han_ngay: 3, me_ra: 10, me_ghi: '+ 5 L nước', cong_thuc: [] }, dlGia); } catch { /* sập */ }
   const KHOA_O = ['name', 'category', 'price', 'unit', 'is_active', 'kieu', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu', 'dong', 'co_tp', 'topping', 'ghi_chu_nhanh',
-    'ban_rieng', 'gia_ban_rieng', 'mon_duoc_them', 'cach_pha'];   // HUONG-DAN-PHA-1 thêm ô cach_pha (luật 6.7: sửa đúng danh sách, vẫn so BẰNG)
-  k('T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 18 trường (không thiếu, không thừa)', oLs.han_ngay === '3' && oLs.me_ra === '10'
+    'ban_rieng', 'gia_ban_rieng', 'mon_duoc_them', 'cach_pha', 'co_nhieu', 'co'];   // CO-LY-1 (LUAT 6.7): co_nhieu, co (khối Cỡ ly)   // HUONG-DAN-PHA-1 thêm ô cach_pha (luật 6.7: sửa đúng danh sách, vẫn so BẰNG)
+  k('T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 20 trường (không thiếu, không thừa)', oLs.han_ngay === '3' && oLs.me_ra === '10'
     && oLs.me_ghi === '+ 5 L nước' && js(Object.keys(oLs).sort()) === js([...KHOA_O].sort()), js(oLs));
   let kieuTp = null, kieuGiu = null, kieuTra = null;
   try { kieuTp = chung.kieuSauDoiNhom(dlGia, 'topping', 'chua_dinh_luong'); kieuGiu = chung.kieuSauDoiNhom(dlGia, 'topping', 'lam_san'); kieuTra = chung.kieuSauDoiNhom(dlGia, 'tea', 'chua_dinh_luong'); } catch { /* chưa có */ }

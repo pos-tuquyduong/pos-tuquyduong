@@ -234,8 +234,8 @@ async function main() {
     k('B1 dòng thẻ đúng 7 trường { loai "the", hang_id, so_thang, ma null, so_luong 1, don_gia, thanh_tien } = giá gói máy chủ', d[1]
       && bang(Object.keys(d[1]).sort(), ['don_gia', 'hang_id', 'loai', 'ma', 'so_luong', 'so_thang', 'thanh_tien']) && d[1].loai === 'the' && d[1].hang_id === VANG
       && d[1].so_thang === 3 && d[1].ma === null && d[1].so_luong === 1 && d[1].don_gia === 250000 && d[1].thanh_tien === 250000, JSON.stringify(d[1]));
-    k('K2 dòng món giữ ĐÚNG 4 trường cũ { ma, so_luong, don_gia, thanh_tien }', bang(Object.keys(d[0] || {}).sort(), ['don_gia', 'ma', 'so_luong', 'thanh_tien'])
-      && bang(Object.keys(d[2] || {}).sort(), ['don_gia', 'ma', 'so_luong', 'thanh_tien']), JSON.stringify([d[0], d[2]]));
+    k('K2 dòng món giữ ĐÚNG 4 trường cũ { ma, so_luong, don_gia, thanh_tien } + co (CO-LY-1, LUAT 6.7; món một cỡ co null)', bang(Object.keys(d[0] || {}).sort(), ['co', 'don_gia', 'ma', 'so_luong', 'thanh_tien'])
+      && bang(Object.keys(d[2] || {}).sort(), ['co', 'don_gia', 'ma', 'so_luong', 'thanh_tien']), JSON.stringify([d[0], d[2]]));
     const b2 = await baoGia(kh, gio([the(VANG, 1)]));
     k('B2 giỏ CHỈ thẻ → 200, một dòng, tong 100.000', la(b2, 200) && b2.j.dong?.length === 1 && b2.j.tong === 100000, `${moTa(b2)} · ${b2.j.tong}`);
     const b2b = await baoGia(kh, gio([the(VANG, 1, { so_luong: 1 })]));

@@ -11,6 +11,7 @@
  */
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const { docCoMon } = require('../utils/coLy');   // CO-LY-1: cần kho = công thức × hệ số cỡ (một vị từ với tra giá)
 
 const SU_CO_BAN = 'ban_hang';
 // BAN-THU-1: công tắc tạm của chủ quán "Bán không kiểm kho" — MỘT chỗ đọc. Chỉ '1' là bật; không có khoá / giá trị khác = tắt (như hôm nay).
@@ -35,7 +36,9 @@ async function docKhaNang(csdl, { bayGio }) {
     WHERE d.nguyen_lieu_id IS NOT NULL AND ${duLieu.DA_DUYET} GROUP BY d.nguyen_lieu_id`)).map((r) => [Number(r.id), Number(r.ton)]));
   const tonTP = new Map();
   for (const l of await duLieu.conLaiTheoLo(csdl, 'l.san_pham_id IS NOT NULL AND (l.han_dung IS NULL OR l.han_dung > ?)', [bayGio])) cong(tonTP, Number(l.san_pham_id), Number(l.con));
-  const ctx = { mon, bang, tonNL, tonTP };
+  const heSo = new Map();   // CO-LY-1: "món|cỡ" → hệ số (chỉ cỡ đang bán; gốc / không cỡ / cỡ lạ = 1)
+  for (const [id, ds] of await docCoMon(csdl, mon)) for (const c of ds) heSo.set(`${id}|${c.ma}`, c.he_so);
+  const ctx = { mon, bang, tonNL, tonTP, heSo };
   const giu = { thanhPham: new Map(), nguyenLieu: new Map() };
   for (const ph of await csdl.query("SELECT than FROM pos_phien_thanh_toan WHERE trang_thai = 'cho' AND het_han > ?", [bayGio])) {
     let t = {}; try { t = JSON.parse(ph.than) || {}; } catch { /* thân hỏng: không giữ gì */ }
@@ -51,15 +54,16 @@ const chuaSan = (p, bang) => !p.kieu || p.kieu === 'chua_dinh_luong' || !(bang[p
   || (p.kieu === 'pha_tai_cho' && !tinh.trienKhai({ goc: p.id, bang }, 1).length);
 
 /** items → cần gì: thành phẩm (món làm sẵn → SL), nguyên liệu (món pha tại chỗ → triển khai × SL, cả giỏ), từng món, món chưa sẵn sàng. */
-function canCuaItems(items, { mon, bang }) {
+function canCuaItems(items, { mon, bang, heSo = new Map() }) {
   const ra = { thanhPham: new Map(), nguyenLieu: new Map(), phaCua: new Map(), chua: [] };
   // TOPPING-1: thân thô (phiên giữ hàng, tạo phiên) gửi topping LỒNG trong dòng món → mở thành dòng { topping, phần × số ly }; orderItems đã dẹt
   // (truKhoDon chỉ chép product_id / quantity) nên không đếm hai lần. Cùng topping ở nhiều ly cộng dồn ở `cong` bên dưới.
+  // CO-LY-1: dòng món × hệ số cỡ của dòng (làm sẵn: phần lô × hệ số — chat duyệt 11.12); topping KHÔNG nhân (món topping không có dòng cỡ — coLy.ghiCoMon).
   const det = (Array.isArray(items) ? items : []).flatMap((i) => [i, ...(Array.isArray(i?.topping) ? i.topping : [])
     .map((t) => ({ ...t, quantity: Number.isInteger(t?.so_phan) && t.so_phan > 0 ? t.so_phan * Number(i.quantity) : 0 }))]);
   for (const i of det) {
     const p = timMon(mon, i);
-    const sl = Number(i?.quantity);
+    const sl = Number(i?.quantity) * (p ? heSo.get(`${p.id}|${i.co}`) ?? 1 : 1);
     if (!p || !(sl > 0)) continue;   // món không bán / SL sai: taoDonGoc tự chặn
     if (chuaSan(p, bang)) { ra.chua.push(p); continue; }
     if (p.kieu === 'lam_san') { cong(ra.thanhPham, p.id, sl); continue; }
@@ -106,7 +110,7 @@ const kiemDuHang = async (csdl, items, { bayGio, theoCongTac = false }) => (theo
  * (conLaiTheoLo còn hạn), đủ ở bước kiểm là đủ lô. Trả { loi } → chỗ gọi rollback.
  */
 async function truKhoDon(tx, { orderId, items, nguoi, luc }) {
-  const that = (items || []).filter((i) => Number(i.product_id) > 0).map((i) => ({ product_id: i.product_id, quantity: i.quantity }));
+  const that = (items || []).filter((i) => Number(i.product_id) > 0).map((i) => ({ product_id: i.product_id, quantity: i.quantity, co: i.co_ma }));   // CO-LY-1: cỡ đi theo dòng
   if (!that.length) return {};
   if (await dangBanKhongKiem(tx)) return { bo_qua_kho: true };   // BAN-THU-1: bán lúc công tắc bật — không phiếu bán, không trừ; huỷ sau này không có gì để trả
   const ctx = await docKhaNang(tx, { bayGio: luc });

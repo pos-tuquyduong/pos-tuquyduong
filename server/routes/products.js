@@ -31,8 +31,10 @@ const nkThongTin = (loai, ma) => ({ cua: 'thong_tin_mon', man: 'Kho › Thông t
 const nkAnhMon = (id) => ({ cua: 'anh_mon', man: 'Kho › Món', chup: async (tx) => ({ [`mon:${id}`]: {
   ten: `Ảnh món ${(await tx.queryOne('SELECT name FROM pos_products WHERE id = ?', [id]))?.name ?? id}`,
   cot: { phien_ban: (await tx.queryOne('SELECT phien_ban FROM pos_anh_mon WHERE product_id = ?', [id]))?.phien_ban ?? null } } }) });
+const { docCoMon } = require('../utils/coLy');   // CO-LY-1
 
 const router = express.Router();
+router.use('/co-ly', require('./co-ly'));   // CO-LY-1: Cài đặt › Cỡ ly — trước mọi route /:id
 
 /**
  * GET /api/pos/products
@@ -69,6 +71,7 @@ async function layMenuQuay(category, cho) {
   const toiDaPhan = await docToiDaPhan(queryOne);   // TOPPING-2: theo Cài đặt (đọc MỘT lần cho cả menu)
   const dotMon = await docDotChay({ query }, getNow().slice(0, 10), cho === 'app' ? 'app' : 'quay');   // GIAM-DOT-1: kênh App chỉ khi cho = 'app'
   const nhanCua = await nhanMon.choMenu({ query, queryOne });   // NHAN-MON-1: đọc danh sách nhãn MỘT lần cho cả menu
+  const coMon = await docCoMon({ query, queryOne }, ds);   // CO-LY-1: món nhiều cỡ → co[] (gốc đầu); món một cỡ → null. Hệ số không ra menu
   return ds.filter((p) => !cho || Number(cho === 'app' ? p.nhom_hien_app : p.nhom_hien_quay) === 1).map((p) => {
     const k = kho.get(p.id) || { stock_quantity: null, khong_quan_kho: false, chua_cong_thuc: true };
     const dot = dotMon.get(Number(p.id)) || null;
@@ -97,6 +100,7 @@ async function layMenuQuay(category, cho) {
       topping: laTopping(p) ? [] : docDs(p.topping_cho_mon).map(Number).filter((id) => dsTopping.has(id)), topping_cho_mon: undefined,
       topping_toi_da_phan: toiDaPhan,
       dot, gia_dot: dot && p.price > 0 ? giaHangMon(p.price, 0, dot) : null,   // GIAM-DOT-1: { id, ten, pt, cong_hang, den } của đợt đang chạy + giá sau đợt (trước hạng)
+      co: coMon.has(p.id) ? coMon.get(p.id).map(({ ma, ten, ten_ngan, gia }) => ({ ma, ten, ten_ngan, gia })) : null,
     };
   });
 }
