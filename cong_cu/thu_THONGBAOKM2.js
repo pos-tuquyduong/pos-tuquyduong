@@ -417,6 +417,12 @@ async function main() {
     const s8 = await goi('PUT', `/pos/discount-codes/${idTat}`, { hien_app: false }, tkChu);
     const dsTat = ((await goi('GET', '/kh/ma-san-sale', undefined, undefined, { 'cf-connecting-ip': '10.6.6.3' })).j.data || []).map((x) => x.ma);
     k('M4c tắt hiện App → mã biến mất khỏi cửa App', s8.status === 200 && !dsTat.includes('TATHIEN'), `${moTa(s8)} | ${dsTat}`);
+    // mã có ký tự ngoài A–Z 0–9 _ - (dấu cách, chữ có dấu) không đặt được vào mo = ma:<MÃ> → không cho hiện App; tạo mã đó KHÔNG hiện App vẫn được (K5)
+    const s9 = await taoMa({ code: 'SALE 5', hien_app: true });
+    const s10 = await taoMa({ code: 'GIẢM5', hien_app: true });
+    const s11 = await taoMa({ code: 'GIẢM6' });
+    k('M4d mã có dấu cách / chữ có dấu + hiện App → 400 MA_KY_TU_LA; cùng mã không hiện App → 200',
+      s9.status === 400 && s9.j.code === 'MA_KY_TU_LA' && s10.status === 400 && s11.status === 200, `${moTa(s9)} | ${moTa(s10)} | ${moTa(s11)}`);
     // M5: mo = ma:<MÃ>
     const luc = getNow();
     const mo1 = await moJs.kiemMo(db, 'ma:SALE10', luc);
