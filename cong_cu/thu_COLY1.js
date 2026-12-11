@@ -152,8 +152,6 @@ async function main() {
   const luuKho = (sp, than) => goi('chu', 'PUT', `/pos/kho/san-pham/${sp.id}`, than);
   const luuMon = (sp, than, ai = 'chu') => goi(ai, 'PUT', `/pos/kho/mon/${sp.id}`, than);
   const maCua = (sp) => `${sp.sx_product_type}_${sp.sx_product_id}`;
-  const nhomTp = await goi('chu', 'POST', '/pos/products/nhom', { ten: 'Topping CL1' });
-  const MA_TP = nhomTp.j.nhom?.ma || 'topping';
 
   const TRA = await taoMon('Trà Sen CL1', 35000);        // nhiều cỡ: L 45.000 · công thức 15 g trà
   const GUNG = await taoMon('Trà Gừng CL1', 30000);      // nhiều cỡ: L hệ số riêng 1,25 · công thức 0,3 kg gừng
@@ -162,7 +160,7 @@ async function main() {
   const DUA = await taoMon('Nước Dừa CL1', 25000);       // nhiều cỡ: hai quầy tranh phần cuối
   const CAM = await taoMon('Nước Cam CL1', 20000, 'juice');   // MỘT cỡ (K5: món cũ)
   const BANH = await taoMon('Bánh Sẵn CL1', 15000);      // làm sẵn nhiều cỡ (chat §9 câu 1: × hệ số phần lô)
-  const NEP = await taoMon('Nếp CL1', 10000, MA_TP);     // topping
+  const NEP = await taoMon('Nếp CL1', 10000, 'topping');   // topping (nhóm cố định — bước 041)
   await luuKho(TRA, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: nlTra, luong: 0.015 }] });
   await luuKho(GUNG, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: nlGung, luong: 0.3 }] });
   await luuKho(BOT, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: nlBot, luong: 0.007 }] });
@@ -173,7 +171,6 @@ async function main() {
   await luuKho(NEP, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: nlNep, luong: 0.05 }] });
   await phieuNen({ sp: BANH.id, sl: 10 });
   await phieuNen({ sp: NEP.id, sl: 40 });
-  await goi('chu', 'PUT', `/pos/products/${NEP.id}`, { la_topping: 1 });
   await goi('chu', 'PUT', `/pos/products/${TRA.id}`, { topping_cho_mon: [NEP.id] });
 
   const mon = (sp, sl = 1, co, topping) => ({ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: sl,
@@ -444,7 +441,7 @@ async function main() {
     k('F2 tem ly: "Trà Sen CL1 · THƯỜNG" và "Trà Sen CL1 · LỚN"', tem.length === 2 && tem[0].ten === 'Trà Sen CL1 · THƯỜNG' && tem[1].ten === 'Trà Sen CL1 · LỚN',
       JSON.stringify(tem.map((t) => t.ten)));
     const pc = P.dungPhieuPhaChe(don, {}, cfg);
-    const dongPc = (pc[0]?.dong || pc[0]?.mon || []);
+    const dongPc = pc?.dong || [];
     k('F3 phiếu pha chế: M và L cùng món là HAI dòng, dòng L có "LỚN"', dongPc.length === 2 && dongPc.some((d) => /LỚN/.test(d.ten)) && dongPc.some((d) => /THƯỜNG/.test(d.ten)),
       JSON.stringify(pc));
     const temLai = P.dungTem(don, {}, cfg, true);
