@@ -738,5 +738,6 @@ HEAD ĐÃ KIỂM: 5e0c0129
 ## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
 - Bước 082 giữ. Chạy ở HEAD: NHATKYCAIDAT1 83/0 · DTLUI1 50/0 · GONMENU1 79/0 · GONMENU2 63/0 · QUYENRA1 77/0 · NHUCAU1 152/0 · GIAODIEN2 115/0 · SAOLUU2 40/0 · ANHTHE1 187/0 · THONGBAOKM1 176/0.
 - Phát hiện: cửa Cài đặt của THONG-BAO-KM-1 (khoá tbkm_* đi qua PUT /settings → đã có nhật ký chung); cửa riêng thong_bao/duong.js chưa vào danh sách 24 file — làm sau khai trương.
+- Ghép lại sau VOUCHER-3 mới: NHATKYCAIDAT1 83/0 · QUYENRA1 77/0 · HOPDONG_KH 212/0 · VOUCHER2 195/0.
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 307d79a9
+HEAD ĐÃ KIỂM: 9a0dd169
