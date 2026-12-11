@@ -23,6 +23,7 @@ const iMC = process.argv.indexOf('--may-chu');
 const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_donthu2_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const CLIENT = path.join(MAY_CHU, '..', 'client', 'src');   // phần màn: bản sao đột biến mang client/src cạnh server/
 
 const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
 require.cache[duongKN] = {
@@ -41,6 +42,35 @@ const imLang = () => { console.log = () => {}; console.error = () => {}; console
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const J = (x) => String(JSON.stringify(x) ?? 'undefined');
 const PIN = '5173';
+
+// ── Màn THẬT (DonThu.jsx + DanhSachDon.jsx) dựng bằng esbuild, chạy với bộ hook tối giản (khuôn thu_HUYLIEN2.js dungHop) ──
+async function dungMan() {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const H = { s: [], i: 0 };
+  const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }),
+    useState(d) { const i = H.i++; if (!(i in H.s)) H.s[i] = { v: d }; const o = H.s[i]; o.set = o.set || ((x) => { o.v = typeof x === 'function' ? x(o.v) : x; }); return [o.v, o.set]; } };
+  R.jsxs = R.jsx;
+  const T = globalThis.__DT2 = { R, goi: [] };
+  const vo = { react: 'module.exports = globalThis.__DT2.R;', 'react/jsx-runtime': 'module.exports = globalThis.__DT2.R;',
+    'utils/api': "export const ordersApi = { danhDauThu: async (id, pin) => { globalThis.__DT2.goi.push([id, pin]); return { message: 'Đã đánh dấu đơn thử', hoan: { tai_khoan: 0 } }; } };",
+    HoiPin: 'export default function HoiPin() { return null; }', 'utils/ngayVN': 'export const hienNgayGio = (s) => "NG:" + s;',
+    'lucide-react': 'export const Eye = () => null; export const Trash2 = () => null;', 'utils/diaChi': 'export const diaChiHien = () => "";' };
+  const khop = (p) => Object.keys(vo).find((kk) => kk === p || p.endsWith('/' + kk) || p.endsWith('/' + kk + '.js') || p.endsWith('/' + kk + '.jsx'));
+  const js = (f) => JSON.stringify(f);
+  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { NutDonThu, NhanDonThu } from ${js(path.join(CLIENT, 'components', 'DonThu.jsx'))};
+      export { default as DanhSachDon } from ${js(path.join(CLIENT, 'pages', 'Orders', 'DanhSachDon.jsx'))};` },
+  bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+  plugins: [{ name: 'vo', setup(b) {
+    b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+    b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+  } }] });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : typeof x === 'string' || typeof x === 'number' ? String(x) : x && typeof x === 'object' && x.props ? chu(x.props.children) : '');
+  const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
+  const ve = (C, props) => { const khe = []; const lai = () => { H.s = khe; H.i = 0; return C(props); }; lai(); return lai; };
+  return { T, m: mo.exports, chu, duyet, ve };
+}
 
 async function main() {
   imLang();
@@ -471,6 +501,43 @@ async function main() {
     await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [addDaysToDateString(homNay, -3) + 'T10:00:00', dd.id]);
     const k8 = await thu(dd.id);
     k('K8 đơn của ngày trước → chủ quán đánh dấu được (200)', k8.status === 200 && await laThu(dd.id), moTa(k8));
+  }
+
+  // ═══ U · màn quầy (nút chỉ chủ quán, ô PIN, nhãn) ═══
+  muc('[U] Màn: nút "Đánh dấu đơn thử" chỉ chủ quán + đơn completed + không nạp; bấm → ô PIN → gửi đúng (id, pin); nhãn "Đơn thử" + ai / lúc nào');
+  {
+    let U = null;
+    try { U = await dungMan(); } catch (e) { k('U0 dựng được DonThu.jsx + DanhSachDon.jsx', false, String(e.message).split('\n')[0]); }
+    if (U) {
+      const { m, chu: chuCua, duyet, ve, T } = U;
+      const DON = { id: 77, code: 'ORD-77', status: 'completed', huy_ly_do_ma: null };
+      const nut = (props) => { const c = ve(m.NutDonThu, { xong: () => {}, loiKhac: () => {}, ...props })(); return duyet(c, (e) => e.type === 'button' && /Đánh dấu đơn thử/.test(chuCua(e.props.children))); };
+      k('U1 chủ quán + đơn completed + không nạp → có nút "Đánh dấu đơn thử"', nut({ don: DON, vaiTro: 'owner', laNap: false }).length === 1);
+      k('U1b quản lý → không nút', nut({ don: DON, vaiTro: 'manager', laNap: false }).length === 0);
+      k('U1c nhân viên → không nút', nut({ don: DON, vaiTro: 'staff', laNap: false }).length === 0);
+      k('U1d đơn đã huỷ → không nút', nut({ don: { ...DON, status: 'cancelled' }, vaiTro: 'owner', laNap: false }).length === 0);
+      k('U1e đơn nạp → không nút', nut({ don: DON, vaiTro: 'owner', laNap: true }).length === 0);
+      const xong = [];
+      const lai = ve(m.NutDonThu, { don: DON, vaiTro: 'owner', laNap: false, xong: (kq) => xong.push(kq), loiKhac: () => {} });
+      const laPin = (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name);
+      const truoc = duyet(lai(), laPin)[0];
+      duyet(lai(), (e) => e.type === 'button')[0]?.props.onClick();
+      const p = duyet(lai(), laPin)[0];
+      k('U2 ô PIN đóng trước khi bấm; bấm nút → ô PIN chủ quán mở, lời báo trước có "không tính doanh thu" + "chưa bán"', truoc?.props.mo === false && p?.props.mo === true
+        && /không tính doanh thu/.test(chuCua(p.props.tieuDe)) && /chưa\s+bán/.test(chuCua(p.props.tieuDe)), J({ t: truoc?.props.mo, s: p?.props.mo }));
+      if (p) await p.props.chay('2468');
+      k('U3 gõ PIN → gửi danhDauThu(77, "2468") đúng một lần; xong() nhận câu trả của máy chủ', J(T.goi) === '[[77,"2468"]]' && xong.length === 1
+        && xong[0]?.message === 'Đã đánh dấu đơn thử', J({ goi: T.goi, xong }));
+      const nhan = (don) => chuCua(ve(m.NhanDonThu, { don })());
+      const n1 = nhan({ ...DON, status: 'cancelled', huy_ly_do_ma: 'don_thu', cancelled_by: 'chu_quan', cancelled_at: '2026-12-11T10:05:00' });
+      k('U4 đơn thử → nhãn "Đơn thử" + "Đánh dấu bởi chu_quan lúc <giờ>"', /Đơn thử/.test(n1) && /chu_quan/.test(n1) && /NG:2026-12-11T10:05:00/.test(n1), n1);
+      k('U4b đơn huỷ thường / đơn đang bán → không nhãn đơn thử', nhan({ ...DON, status: 'cancelled', huy_ly_do_ma: 'pha_nham' }) === '' && nhan(DON) === '');
+      const ds = (orders) => chuCua(ve(m.DanhSachDon, { orders, loading: false, loc: 'tatca', chiCho: false, tim: '', tt: null, doiLoc() {}, doiChiCho() {}, doiTim() {},
+        nhan() {}, xong() {}, moBanHang() {}, mo() {}, xoa: null })());
+      const dong = { id: 5, code: 'ORD-20261211-HD0005', status: 'cancelled', created_at: '2026-12-11T09:00:00', total: 25000 };
+      k('U5 danh sách đơn: đơn thử có chữ "Đơn thử"; đơn huỷ thường không', /Đơn thử/.test(ds([{ ...dong, huy_ly_do_ma: 'don_thu' }]))
+        && !/Đơn thử/.test(ds([{ ...dong, huy_ly_do_ma: 'pha_nham' }])), ds([{ ...dong, huy_ly_do_ma: 'don_thu' }]).slice(0, 160));
+    }
   }
 
   sv.close();
