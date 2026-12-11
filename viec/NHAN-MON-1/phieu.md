@@ -75,6 +75,7 @@ của quầy, và App KH / web đọc được qua `GET /api/kh/menu` để vẽ
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
+- server/routes/backup.js
 
 ## Ngân sách
 ~220 dòng code + ~250 dòng thử.
@@ -93,3 +94,8 @@ không — chỉ thêm trường hiển thị vào cửa đọc `/api/kh/menu` c
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa server/routes/orders.js, server/utils/giaHang.js, đường in (tram_in/, client/src/pages/TramIn/).
+
+## Chat trả lời câu hỏi Phạm vi (11.12.2026 11:45, chat POS bàn 50)
+- **(a)** — thêm `server/routes/backup.js` vào Phạm vi; đúng một dòng `{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' }` cạnh `pos_nhu_cau` + ca thử. Giữ bảng `pos_nhan_mon`.
+- Phát hiện màn khách / xem trước App không có chip: KHÔNG làm trong việc này (chủ quán chỉ nêu quầy, App, web) — chat báo chủ quán.
+- Lịch mới: khai trương T2 14.12, hết gộp tính năng 20:00 T7 12.12. Bước nâng cấp: main đã có 077 → dùng **078** (chat đánh lại nếu trùng lúc gộp).
