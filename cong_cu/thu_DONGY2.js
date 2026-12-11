@@ -68,6 +68,7 @@ async function main() {
   app.use('/api/pos/loyalty', require(R('loyalty.js')));   // E6: quầy đổi quà — KHÔNG bị chặn
   app.use('/api/pos/gift-card', require(R('gift-card.js')));   // E7: quầy nhập gift card — KHÔNG bị chặn
   app.use('/api/pos/signup-codes', require(R('signup-codes.js')));   // E8: quầy nhận điểm / nhận mã bill — KHÔNG bị chặn
+  app.use('/api/pos/orders', require(R('orders.js')));   // E8: bill thật có mã in (nhận điểm / ưu đãi khách mới)
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
@@ -317,19 +318,25 @@ async function main() {
   muc('[E] 4 cửa thêm (chủ quán 10.12 18:52 — Chính sách bản 3 Điều 3): chặn khi bật + chưa đồng ý; KHÔNG chặn khi công tắc 0 / đã đồng ý');
   // Mỗi cửa BA lần gọi, CÙNG khách + CÙNG thân, chỉ khác MỘT điều kiện (K3): (a) bật 2 + chưa đồng ý → 403 CHUA_DONG_Y, không để dấu vết;
   // (b) công tắc '0' → đúng trả lời của CHÍNH cửa; (c) bật 2 + đã đồng ý 2 → như (b). Trả lời (b)/(c) viết TAY (mã thử không có / chương trình tắt → mã lỗi
-  // của cửa; đổi quà → 200). Đổi quà: (a) và (c) CÙNG `ma_bam` (403 rồi đồng ý → làm lại đúng thao tác → 200: khoá chưa bị tiêu); (b) khoá riêng
+  // của cửa; đổi quà / gift card thẻ thật → 200). Gift card: (a) và (c) CÙNG thẻ, (b) thẻ khác. Đổi quà: (a) và (c) CÙNG `ma_bam` (403 rồi đồng ý → làm lại đúng thao tác → 200: khoá chưa bị tiêu); (b) khoá riêng
   // (cùng khoá với lần đã đổi thì 409 DA_DOI_ROI).
   const soLuot = (sdt) => so('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [sdt]);
   const diemKh = (sdt) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
   const themDiem = (sdt, n) => db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', ?, 'thử DONG-Y-2', 'thu', ?)",
     [sdt, n, getNow()]);
+  // Gift card THẬT (vòng sửa 2 phần 2): tạo thẳng bằng hàm của máy chủ đang thử (taoThe) — cửa nhập đi tới bước cộng ví, không dừng ở "mã không có".
+  const G = require(path.join(MAY_CHU, 'utils', 'giftCard.js'));
+  const theMoi = async () => (await G.taoThe(db, { mg: { id: 0, ten: 'Thẻ thử DONG-Y-2', khach_tra: 50000, vao_tk: 50000 }, soLuong: 1, orderId: null, sdt: null,
+    luc: getNow() }))[0].ma;
+  const theAC = await theMoi(), theB = await theMoi();
   const vc = (await goi('POST', '/pos/rewards', { valid_days: 30, name: 'Voucher DONG-Y-2', points_cost: 100, discount_type: 'fixed', discount_value: 10000 }, tkChu)).j.id;
   const CUA = [
     // [tên, cửa, đường, thân, dấu vết (không đổi khi bị chặn), mô tả dấu vết, trả lời (b)/(c) phải là, điểm nạp sẵn]
     ['E1', 'POST /nhan-diem', '/kh/nhan-diem', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'NHANDIEM_DANG_TAT'), '400 NHANDIEM_DANG_TAT', 0],
     ['E2', 'POST /nhan-ma-bill', '/kh/nhan-ma-bill', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'UU_DAI_DANG_TAT'), '400 UU_DAI_DANG_TAT', 0],
     ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, (lan) => ({ ma_bam: lan === 'b' ? 'app-dongy2-b' : 'app-dongy2-ac' }), diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
-    ['E4', 'POST /gift-card/nhap', '/kh/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN' }, soDu, 'ví không đổi', (r) => la(r, 404, 'GIFT_KHONG_CO'), '404 GIFT_KHONG_CO', 0],
+    ['E4', 'POST /gift-card/nhap', '/kh/gift-card/nhap', (lan) => ({ ma: lan === 'b' ? theB : theAC }), soDu, 'ví không đổi (thẻ THẬT 50.000)',
+      (r) => la(r, 200) && r.j.vao_tk === 50000 && r.j.da_nhap_truoc === false, '200 cộng 50.000 vào ví', 0],
   ];
   for (const [ten, cua, url, than, vet, moTaVet, qua, moTaQua, diem0] of CUA) {
     await thu(ten, async () => {
@@ -373,19 +380,32 @@ async function main() {
   });
   await thu('E7', async () => {
     // Quầy nhập gift card — CÙNG hàm nhapCoGioiHan với App: cổng nhét vào hàm chung thì ca này đỏ.
-    const kh = await khachCu(0);
+    // Thẻ THẬT → đi tới bước cộng ví (cổng đặt sâu trong nhapMa cũng bị bắt — soát vòng 2).
+    const kh = await khachCu(0), the = await theMoi();
     await datCaiDat(KHOA, '2');
-    const r = await goi('POST', '/pos/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN', phone: kh.sdt }, tkChu);
-    k('E7 QUẦY nhập gift card cho khách CHƯA đồng ý khi bật 2 → 404 GIFT_KHONG_CO của cửa (quầy không chặn)', la(r, 404, 'GIFT_KHONG_CO'), moTa(r));
+    const v0 = await soDu(kh.sdt);
+    const r = await goi('POST', '/pos/gift-card/nhap', { ma: the, phone: kh.sdt }, tkChu);
+    k('E7 QUẦY nhập gift card THẬT cho khách CHƯA đồng ý khi bật 2 → 200, ví +50.000 (quầy không chặn)', la(r, 200) && (await soDu(kh.sdt)) === v0 + 50000,
+      `${moTa(r)} · ví ${v0}→${await soDu(kh.sdt)}`);
   });
   await thu('E8', async () => {
-    // Quầy nhận điểm / nhận mã bill — CÙNG hàm nhanDiemMaBill / nhanMaUuDai với App.
-    const kh = await khachCu(0);
+    // Quầy nhận điểm / nhận mã bill — CÙNG hàm nhanDiemMaBill / nhanMaUuDai với App. Bill THẬT (có mã in), chương trình BẬT → đi tới bước ghi điểm / phát voucher.
+    for (const [a, b] of [['nhandiem_enabled', '1'], ['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['signup_enabled', '1'],
+      ['signup_mau_voucher_id', String(await mau('Ưu đãi khách mới DONG-Y-2', 10000))]]) await datCaiDat(a, b);
+    const bill = async () => (await goi('POST', '/pos/orders', { customer_name: 'K', payment_method: 'cash', cash_amount: 25000,
+      items: [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }] }, tkChu)).j.order?.signup_code;
+    const maDiem = await bill(), maUuDai = await bill();
+    const khD = await khachCu(0), khU = await khachCu(0);   // tạo SAU lúc in bill (luật ưu đãi khách mới)
     await datCaiDat(KHOA, '2');
-    const d = await goi('POST', '/pos/signup-codes/nhan-diem', { code: 'KHONGCO1', phone: kh.sdt }, tkChu);
-    const m = await goi('POST', '/pos/signup-codes/claim', { code: 'KHONGCO1', phone: kh.sdt }, tkChu);
-    k('E8 QUẦY nhận điểm → 400 NHANDIEM_DANG_TAT · nhận mã bill → 400 UU_DAI_DANG_TAT cho khách CHƯA đồng ý khi bật 2 (quầy không chặn)',
-      la(d, 400, 'NHANDIEM_DANG_TAT') && la(m, 400, 'UU_DAI_DANG_TAT'), `${moTa(d)} · ${moTa(m)}`);
+    const d0 = await diemKh(khD.sdt);
+    const d = await goi('POST', '/pos/signup-codes/nhan-diem', { code: maDiem, phone: khD.sdt }, tkChu);
+    const vc0 = await so('SELECT COUNT(*) AS n FROM pos_voucher_grants WHERE customer_phone = ?', [khU.sdt]);
+    const m = await goi('POST', '/pos/signup-codes/claim', { code: maUuDai, phone: khU.sdt }, tkChu);
+    const vc1 = await so('SELECT COUNT(*) AS n FROM pos_voucher_grants WHERE customer_phone = ?', [khU.sdt]);
+    k('E8 QUẦY nhận điểm bill THẬT → 200 + điểm tăng · nhận mã bill THẬT → 200 + 1 voucher — khách CHƯA đồng ý, bật 2 (quầy không chặn)',
+      !!maDiem && !!maUuDai && la(d, 200) && (await diemKh(khD.sdt)) > d0 && la(m, 200) && vc1 === vc0 + 1,
+      `mã ${maDiem}/${maUuDai} · ${moTa(d)} điểm ${d0}→${await diemKh(khD.sdt)} · ${moTa(m)} voucher ${vc0}→${vc1}`);
+    for (const [a, b] of [['nhandiem_enabled', '0'], ['signup_enabled', '0']]) await datCaiDat(a, b);
   });
   await thu('E5', async () => {
     const CAU = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán';   // chủ quán 18:52: MỘT câu giải thích cho mọi cửa — viết tay
