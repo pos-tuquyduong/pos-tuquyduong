@@ -4,7 +4,7 @@
  * đồng ý bản đó. Điều kiện nằm NGAY trong câu INSERT … SELECT … WHERE: hai lần gửi cùng lúc cùng số → một dòng.
  * Số bản hiện hành + nguyên văn: App KH giữ. `db` = module database hoặc giao dịch `tx` (khuôn taoKhach).
  * DONG-Y-2: số bản BẮT BUỘC = Cài đặt KHOA_BAT_BUOC (chủ quán gõ; vắng / 0 = TẮT). MỘT hàm canDongY quyết "chặn" cho cả đăng ký (maKhach.js)
- * lẫn đặt đơn (routes/kh POST /don); chuanBatBuoc là CÙNG vị từ cho đường ghi Cài đặt (settings.js) và đường đọc ở đây.
+ * lẫn 5 cửa App (routes/kh/index.js chanChuaDongY: đơn, nhận điểm, nhận mã bill, đổi quà, nhập gift card); chuanBatBuoc là CÙNG vị từ cho đường ghi Cài đặt (settings.js) và đường đọc ở đây.
  */
 const { getNow } = require('./helpers');
 

@@ -139,7 +139,8 @@ export default function AppKhachHang() {
           </div>
           <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0 0' }}>
             Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) — gõ số lớn hơn bản App có thì khách mới không đăng ký được. Khi bật: khách mới phải tích đồng ý
-            mới tạo được tài khoản; khách cũ chưa đồng ý vẫn đăng nhập, xem bình thường, chỉ phải đồng ý trước khi Đặt đơn trên App. Quầy không đổi gì.
+            mới tạo được tài khoản; khách cũ chưa đồng ý vẫn đăng nhập, xem bình thường, chỉ phải đồng ý trước khi Đặt đơn, nhận điểm, nhận mã bill, đổi quà
+            hay nhập gift card trên App. Quầy không đổi gì.
           </p>
         </div>
       )}
