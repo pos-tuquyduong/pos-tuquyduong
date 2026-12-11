@@ -44,6 +44,9 @@
 .bh-mon-bao > .bh-mon { flex: 1; }
 .bh-mon:disabled { filter: grayscale(0.85); opacity: 0.55; cursor: not-allowed; }
 .bh-mon-ten { font-weight: 600; font-size: 14.5px; }
+/* NHAN-MON-1: chip nhãn nối sau tên món (cùng dòng nếu vừa, không thì cả hàng xuống dòng) — không đổi cỡ ô, không đè giá */
+.bh-nhan-mon { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-left: 5px; vertical-align: middle; }
+.bh-chip-nhan { font-size: 10.5px; font-weight: 700; line-height: 16px; padding: 0 6px; border-radius: 999px; white-space: nowrap; }
 .bh-anh { aspect-ratio: 1; flex: none; border-radius: 10px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
 .bh-anh svg { display: block; }
 .bh-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }
