@@ -89,6 +89,8 @@
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- server/nang_cap/080_hoan_ngoai_may.js   (chat bàn 50 đánh lại từ 075 lúc gộp 11.12)
+- server/nang_cap/081_yeu_cau_huy.js   (chat bàn 50 đánh lại từ 076 lúc gộp 11.12)
 
 ## Ngân sách
 ~250 dòng code + ~400 dòng thử.

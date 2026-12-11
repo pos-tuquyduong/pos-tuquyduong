@@ -548,3 +548,10 @@ Thử tay cho chủ quán (điện thoại, quầy thật sau khi gộp):
 3. (Bật quyền "Huỷ đơn" cho nhân viên nếu muốn thử bằng nhân viên, hoặc dùng quản lý) gửi "Gửi chủ quán duyệt" → máy chủ quán kêu, mục Cần duyệt có thẻ huỷ
    đơn với số tiền → Duyệt bằng PIN → máy người xin hiện "đã duyệt huỷ — hoàn …".
 HEAD ĐÃ KIỂM: a95e3952
+
+## Chat POS bàn 50 — ghép main 2 lần + gộp (11.12)
+- Xung đột lớn với CAN-DUYET-2 + GIAO-VIEC-1 (server/viec/*, amThanh, ViecNoi, HopDuyet, HopHuyDon, api) — giữ cả hai bên, một vị từ duocDuyetLoai cho mọi loại; xung đột với SO-DIA-CHI-1 (donQuay giao_ve). Bước 075/076 → 080/081.
+- Bài sửa theo ghép (LUAT §6.7/6.8): thu_CANDUYET2 C1a 7 loại + T7 nhận tenDoiTuong; thu_AMTHANH1 E2 8 việc; thu_HUYLIEN2 stub icon/setDaGhiDen + C10 bước 080; thu_DONGOP1 C9 thêm giao_ve.
+- Chạy trên máy chat: HUYLIEN2 151/0 · CANDUYET2 90/0 · VIECDUYET1 94/0 · GIAOVIEC1 91/0 · AMTHANH1 152/0 · HUY1 59/0 · DONGOP1 80/0 · SODIACHI1 103/0 · bản mẫu 260/0; npm test (trước ghép lần 2) 213 PASS / 2 FAIL — NDAPI1 đỏ cả trên main ở máy chat (môi trường), DONHOP1 chạy lại riêng 46/0.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 74395a11
