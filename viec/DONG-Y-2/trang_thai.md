@@ -724,10 +724,17 @@ CHƯA KIỂM:   - App KH thật chưa xử lý 403 CHUA_DONG_Y ở 4 cửa mới
              - Đường huỷ đơn QR đang chờ (nhả ví) với khách chưa đồng ý: chỉ khoá gián tiếp (C9b cửa huỷ không có cổng + thu_KHMUA1 G1), chưa có ca PayOS giả riêng.
              - Lỗi CSDL trong cổng (→ 500) không có ca (không dựng được lỗi tất định).
              - "CẢNH BÁO 1" của bộ kiểm: không đổi PASS / FAIL, chưa đọc nội dung.
-GIT:         xem dòng cổng + HEAD ĐÃ KIỂM dưới
+GIT:         c0345663 DONG-Y-2: soat phan 2 vong 3 (chep nguyen van), vong sua 4 chat soat thay, soat bao mat DAT, nghiem thu, bai hoc, bao cao 7 muc
+             75692323 DONG-Y-2: vong sua 4 — C9b khoa dung loi cua chinh cua huy (don tra vi: DA_TRA_GOI_QUAN)
 BÀI HỌC:     KHOÁ 2 (1 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học phần 2
 
 ## Thử tay cho chủ quán phần 2 (điện thoại, sau khi gộp và SAU khi App KH báo đã xử lý)
 1. Cài đặt › App khách hàng: đọc lời dưới ô — kể "Đặt đơn, nhận điểm, nhận mã bill, đổi quà hay nhập gift card". Để ô = 0.
 2. Khi App KH báo xong: gõ số bản → Lưu; dùng một tài khoản thử chưa đồng ý bấm "Đổi quà" trên App → thấy câu "Để tiếp tục, bạn cần đọc và đồng ý Chính sách
    của quán" và màn đồng ý; đồng ý xong đổi lại được.
+
+## Cổng phần 2 (11.12.2026 ~06:10 UTC)
+`node tu_chay/cong.js chay . bd037d10^ HEAD viec/DONG-Y-2` (HEAD c0345663, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: c0345663
