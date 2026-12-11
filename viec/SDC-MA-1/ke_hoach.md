@@ -48,5 +48,7 @@ Hợp đồng `/api/kh` (App không đổi; lời `MA_VI_TRI_SAI` riêng chỉ �
    không bài cũ nào khoá "quầy bỏ mã" (grep `quayThem(` / `quaySua(`: không ca nào gửi chữ có mã) — 0 ca cũ phải đổi.
    (d) Phiếu "giữ cách hiện tại (bỏ mã) NHƯNG báo": hiểu là trả 400 `MA_VI_TRI_SAI` và KHÔNG lưu — báo trước khi lưu thì nhân viên dán lại đủ mã; lưu
    rồi mới báo sẽ để lại một địa chỉ "chưa có vị trí" im lặng đúng như lỗi gốc.
-4. Song song: không sót. Chặn nhầm: chỉ khi chữ có 4–8 chữ số 2–9 dính "+" (vd "2345+67") — hiếm, lời báo nói rõ cách sửa. Độ dài: `DIA_CHI_QUA_DAI` kiểm
-   TRƯỚC `MA_NUA_VOI` (chữ > 200 không tới phép soi).
+4. Song song: không sót. Độ dài: `DIA_CHI_QUA_DAI` kiểm TRƯỚC `MA_NUA_VOI` (chữ > 200 không tới phép soi).
+   ~~Chặn nhầm chỉ khi chữ có 4–8 chữ số 2–9 dính "+"~~ — SAI (soát lần 1): mẫu có cờ `i` và bộ chữ CFGHJMPQRVWX nên "Toà CFGH+", "Căn 2229+ 2230"
+   cũng bị chặn. Vòng sửa 1 siết mẫu: 4–7 ký tự + "+" + 2–3, hoặc 8 ký tự + "+" + 0–3; ca K5 M9 khoá 5 chữ hợp lệ có "+". Còn chặn: chữ trông như mã
+   rút gọn thật (vd "Lô 2345+67") — hiếm, lời báo nói cách sửa.
