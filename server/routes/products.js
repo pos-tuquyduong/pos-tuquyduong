@@ -254,7 +254,8 @@ const LOI_THONG_TIN = {
 
 /**
  * PUT /api/pos/products/thong-tin  (KH-SP-1)
- * Ghi thông tin món cho khách: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube (THONG-TIN-MON-1) — trường nào có khoá thì ghi, rỗng = xoá.
+ * Ghi thông tin món cho khách: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube (THONG-TIN-MON-1), nhan[] (NHAN-MON-1: id nhãn, tối đa 2)
+ * — trường nào có khoá thì ghi, rỗng = xoá.
  * Món chưa có hàng trong pos_products (chưa đặt giá) vẫn nhập được: tạo hàng giá 0 (chưa bán được, như đồng bộ SX), mang `name` / `code` gửi kèm.
  */
 router.put('/thong-tin', authenticate, checkPermission('sua_mon_gia'), async (req, res) => {
