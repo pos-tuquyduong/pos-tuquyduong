@@ -1746,6 +1746,15 @@ async function main() {
     k('K2 tinhUuDai không voucher: bộ số UUDAI-1 A4 (hạng 7.800, mã 0) giữ nguyên', x.cach === 'hang' && x.giam_hang === 7800 && x.giam_ma === 0, JSON.stringify(x));
   });
 
+  // VOUCHER-3 (4): bất biến I20 chạy trên MỌI đơn thật bài này vừa tạo (quầy, App, phiên CK, voucher món / ship / ô mã cũ) — đặt CUỐI để gom đủ đơn.
+  await chay('V3-I20', async () => {
+    const I20 = require('./gia_lap/bat_bien').BAT_BIEN.I20;
+    const lech = typeof I20 === 'function' ? await I20((sql, a = []) => db.query(sql, a)) : ['không có I20'];
+    const n = await mot("SELECT COUNT(DISTINCT used_order_id) AS n FROM pos_voucher_grants WHERE used_order_id IS NOT NULL");
+    k('V3-4 bất biến I20 (Σ voucher ship = giam_ship; discount − flash − hạng = Σ voucher món khi không mã chung) trên mọi đơn thật của bài → 0 dòng lệch',
+      lech.length === 0 && Number(n?.n) >= 10, `${Number(n?.n)} đơn có voucher · ${JSON.stringify(lech).slice(0, 400)}`);
+  });
+
   sv.close();
   console.log(`\nVOUCHER-2: ${dat} đạt · ${hong} hỏng`);
   try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* — */ }

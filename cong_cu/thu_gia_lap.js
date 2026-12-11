@@ -688,6 +688,9 @@ async function duLieuTay() {
     ['I20 giảm phí giao không có voucher ship', 'I20', 'I20', ['UPDATE pos_orders SET giam_ship = 3000 WHERE id = 6'], /^đơn D6: giảm phí giao 3\.000đ không có voucher ship$/, {}],
     ['I20 số voucher âm (tổng không đổi: −5 và +5)', 'I20', 'I20', ["INSERT INTO pos_voucher_grants (code, used_order_id, so_tien_giam) VALUES ('V1', 2, -5), ('V2', 2, 5)"],
       /^đơn D2: 1 voucher ghi số giảm âm \/ lẻ$/, {}],
+    // soát vòng 2 VOUCHER-3: duyệt hoàn (refunds.js đổi 'refunded'; traLuotMa gỡ used_order_id của voucher, giữ giam_ship) — đơn hoàn KHÔNG xét.
+    ['I20 đơn đã hoàn (refunded) còn giảm phí giao 8.000, voucher ship đã gỡ → KHÔNG báo', 'I20', 'I20',
+      ["INSERT INTO pos_orders VALUES (7, 'D7', 'refunded', NULL, 0, 0, 0, 8000)"], null, {}],
   ];
   for (const [i, [tenCa, bb, khung, them, mau, ctx]] of CA.entries()) {
     let ten = tenCa;
