@@ -14,7 +14,7 @@
 - Bước 5: vá `server/utils/soDiaChi.js` (kiemDiaChi nhánh chữ), `server/utils/maViTri.js` (MA_NUA_VOI), `client/src/components/TheKhach.jsx` (dòng vị trí ở ô sửa),
   chú thích `server/routes/customers-v2.js`; build `client/dist`.
 
-## Chỗ vá → đột biến (`viec/SDC-MA-1/dot_bien.py`, có ĐỐI CHỨNG; 8/8 BẮT lần 1 · 12/12 sau vòng sửa 1 · 17/17 sau vòng sửa 2)
+## Chỗ vá → đột biến (`viec/SDC-MA-1/dot_bien.py`, có ĐỐI CHỨNG; 8/8 BẮT lần 1 · 12/12 sau vòng sửa 1 · 17/17 sau vòng sửa 2 · 19/19 sau vòng sửa 4)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | quầy tách mã đầy đủ làm vị trí (`tachMaViTri`) | BV-TACH-MA | M1 |
@@ -34,9 +34,14 @@
 | (vòng sửa 2) biên trước của mẫu dấu mã | VS-NUA-KHONG-TRUOC | M9 |
 | (vòng sửa 2) chữ quầy bỏ phẩy / khoảng trắng hai đầu (luật cũ) | BV-PHAY-HAI-DAU | M10 |
 | (vòng sửa 2) phép mã nửa vời CHỈ ở quầy (App không đổi) | VS-NUA-CA-APP | M8c |
+| (vòng sửa 4) độ dài báo TRƯỚC phép soi mã | VS-SOI-TRUOC-DAI | M11 |
+| (vòng sửa 4) mẫu dấu mã không phân biệt hoa thường (cờ `i`) | VS-NUA-BO-CO-I | M5 |
 
 Tên đột biến: BV-TACH-MA, VS-XOA-VI-TRI-CU, BV-MA-NUA-VOI, VS-NUA-TRUOC-TACH, VS-NUA-HAU-2, VS-LOI-CHUNG, VS-TACH-CA-APP, BV-GD-VI-TRI-SUA,
-VS-NUA-NOI-TRUOC, VS-NUA-NOI-CUT, VS-NUA-MOI-CONG, VS-VI-TRI-LUON-HIEN, VS-NUA-HAU-1, VS-NUA-CUT-7, VS-NUA-KHONG-TRUOC, BV-PHAY-HAI-DAU, VS-NUA-CA-APP.
+VS-NUA-NOI-TRUOC, VS-NUA-NOI-CUT, VS-NUA-MOI-CONG, VS-VI-TRI-LUON-HIEN, VS-NUA-HAU-1, VS-NUA-CUT-7, VS-NUA-KHONG-TRUOC, BV-PHAY-HAI-DAU, VS-NUA-CA-APP,
+VS-SOI-TRUOC-DAI, VS-NUA-BO-CO-I.
+
+Lần chạy đủ (HEAD 27df95ca, `python3 viec/SDC-MA-1/dot_bien.py`): ĐỐI CHỨNG thu_SODIACHI1_GD 54 · 0, thu_SODIACHI1 122 · 0 — `ĐỘT BIẾN SDC-MA-1: 19/19 bị bắt`.
 
 ## Nghiệm thu → bằng chứng
 1. Thêm / sửa, mã đầu · giữa · cuối → tách, chữ còn lại; báo phí "<mã>, <chữ>": M1 (cuối), M2 (đầu), M3 (giữa, chữ thường → IN HOA), M6b (sửa), M7 (báo phí giả lập), M7c (address mã ĐẦU).
@@ -45,9 +50,10 @@ VS-NUA-NOI-TRUOC, VS-NUA-NOI-CUT, VS-NUA-MOI-CONG, VS-VI-TRI-LUON-HIEN, VS-NUA-H
 4. Quầy vẫn không gửi ma_vi_tri / mac_dinh, không đổi mặc định, không xoá: S14 (cũ), M7b; cửa quầy không có route xoá (customers-v2.js chỉ GET / POST / PUT `/:phone/dia-chi`).
 5. Màn không hiện mã: M1b, M6b (câu trả quầy), S1 (cũ), GD13d (ô sửa), GD15 (cũ).
 6. Mã nửa vời / sai → 400 MA_VI_TRI_SAI "Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)", không lưu: M5 (rút gọn, 7 ký tự, cụt, 7 ký tự cụt,
-   rút gọn cụt, hai mã khác nhau — thêm lẫn sửa), M5b. Dạng mã sai KHÁC (thừa ký tự, dấu cộng toàn khổ, dính chữ…) — xem Phát hiện.
+   rút gọn cụt "XRXQ+R", chữ thường, hai mã khác nhau — thêm lẫn sửa), M5b. KHÔNG phủ (đánh đổi, đo ở vòng sửa 4): 4–6 ký tự + "+" không đuôi
+   ("XRXQ+", "7PG7+"), 3 ký tự + "+" ("XRX+RC"), và dạng mã sai khác (thừa ký tự, dấu cộng toàn khổ, dính chữ…) — xem Phát hiện.
 7. App KH, hợp đồng /api/kh không đổi: M8b, M8c, S6b (cũ), `thu_HOPDONG_KH.js` (npm test). Không đổi hợp đồng — không phải dừng hỏi.
-8. Bài thử 6 ca thư thử + K5: M1–M6 · K5: M8 ("+ Địa chỉ khác"), M8b / M8c (App), M9 (chữ hợp lệ có "+"), M10 (chữ không mã), S28h / S29b (đường chuỗi cũ, tạo khách — cũ) · đột biến 17/17.
+8. Bài thử 6 ca thư thử + K5: M1–M6 · K5: M8 ("+ Địa chỉ khác"), M8b / M8c (App), M9 (chữ hợp lệ có "+"), M10 (chữ không mã), S28h / S29b (đường chuỗi cũ, tạo khách — cũ), M11 (độ dài báo như luật cũ) · đột biến 19/19.
 
 ## Soát độc lập lần 1 (/ra-soat, agent general-purpose) — chép nguyên báo cáo
 ```
@@ -148,16 +154,108 @@ BÀI HỌC:
 ## Vòng sửa 2 (sau soát lần 2)
 - Lỗi 1: MA_NUA_VOI = 4–7 ký tự + "+" + 1–3, hoặc 7–8 ký tự + "+" + 0–3. Bắt lại "PG7XRXQ+", "PG7XRXQ+R", "XRXQ+R", "7PG7XRX+" (vòng 0 bắt, vòng 1
   lọt); vẫn KHÔNG chặn "Toà CFGH+", "Căn 2229+ 2230" (4 ký tự + "+" + 0). M5 thêm "PG7XRXQ+" và "XRXQ+R" (12 lần gửi: thêm + sửa). Đột biến
-  VS-NUA-HAU-1, VS-NUA-CUT-7. Đánh đổi còn lại: chữ thường dạng "Lô 2345+6" / "Lô 2345+67" (4 ký tự bộ mã + "+" + 1–3) vẫn bị báo — hiếm, lời báo nói cách sửa.
+  VS-NUA-HAU-1, VS-NUA-CUT-7. Đánh đổi: chữ thường dạng "Lô 2345+6" / "Lô 2345+67" (4 ký tự bộ mã + "+" + 1–3) bị báo — hiếm, lời báo nói cách sửa.
+  [Sửa ở vòng 4 — câu cũ viết "vẫn bị báo" là SAI: vòng 1 chỉ báo "Lô 2345+67", còn "Lô 2345+6" là chặn oan MỚI của vòng 2. Danh sách đo đủ ở Vòng sửa 4.]
 - Lỗi 2: kiemDiaChi — soi MA_NUA_VOI trên chữ đã tách, RỒI `boMaViTri` (App: bỏ mã như cũ; quầy: chỉ còn bỏ phẩy / khoảng trắng hai đầu — mã đầy đủ đã tách,
   mảnh mã đã bị chặn), rồi kiểm độ dài như cũ. Ca M10 (", Số 9 Phố Huế, " → "Số 9 Phố Huế"; ",,,,," → 400 DIA_CHI_CAN_CHU) + đột biến BV-PHAY-HAI-DAU.
 - Lỗi 3: ca M8c (App gửi "Số 6 ngõ 5 Láng Hạ, PG7XRXQ+" không ma_vi_tri → 200) + đột biến VS-NUA-CA-APP.
 - Nghi ngờ 1: M9 thêm "Nhà 12345+67 Láng Hạ" (qua nhờ biên trước) + đột biến VS-NUA-KHONG-TRUOC. Nghi ngờ 3: chú thích soDiaChi.js:5 xuống dòng.
 - Nghi ngờ 2 (đường cũ /address): không đổi — phiếu giữ nguyên đường chuỗi cũ; ghi Phát hiện.
 
+## Soát độc lập lần 3 (/ra-soat, agent general-purpose) — chép nguyên báo cáo
+```
+KHÔNG ĐẠT  (mức NHẸ: không lỗi nào đụng tiền / điểm / ví / bảo mật, không lỗi nào ra ngoài Phạm vi. Theo LUAT §6.5 đây là trường hợp "lần soát cuối chỉ còn lỗi nhẹ" → làm vòng sửa 4)
+
+Vòng sửa 2 đã xử lý đúng cả 3 lỗi của lần soát 2. Mình đã đo lại:
+- Lỗi 1: "PG7XRXQ+", "PG7XRXQ+R", "XRXQ+R", "7PG7XRX+" đều bị bắt trở lại. Bản vòng 0 (1755f185) bắt, vòng 1 (42ed3293) lọt, HEAD bắt.
+- Lỗi 2: so kiemDiaChi gốc (445fe85^) với HEAD trên 40 đầu vào KHÔNG có mã (độ dài 200/201/300/301, phẩy hai đầu, toàn phẩy, emoji, NUL, null), chạy cho cả App, quầy sửa và quầy thêm. Lệch 0 chỗ, trừ hai đầu vào dài hơn 300 ký tự (xem lỗi 1 bên dưới).
+- Lỗi 3: có ca M8c.
+- Chạy lại: thu_SODIACHI1 121 đạt · 0 hỏng; thu_SODIACHI1_GD 54 đạt · 0 hỏng; 8 đột biến vòng 1–2 BẮT 8/8, đối chứng xanh. Chạy bài HEAD trên code vòng 1 (git archive 119bf10a) ra 118 · 3 (✗ M5, M5b, M10), khớp bang_chung_do.txt:9-10.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/soDiaChi.js:60-62 — vòng sửa 2 đổi thứ tự hai phép kiểm: phép soi mã nửa vời (dòng 60) nay chạy TRƯỚC phép kiểm độ dài (dòng 62). Vòng 1 (42ed3293:59-60) làm ngược lại. Khuôn K4/K5. Không đụng tiền / bảo mật.
+   - Hậu quả đã đo: quầy gửi chữ dài 302 ký tự kèm mã ĐẦY ĐỦ ("a"×290 + " 7PG7XRXQ+RC"). tachMaViTri bỏ qua chuỗi dài hơn 300 (maViTri.js:49) nên không tách mã, rồi MA_NUA_VOI khớp mã đầy đủ. Kết quả là 400 MA_VI_TRI_SAI "Mã vị trí chưa đúng — dán đủ mã khách gửi", tức lời báo sai vì nhân viên ĐÃ dán đủ mã. Gốc, vòng 0 và vòng 1 đều trả DIA_CHI_QUA_DAI.
+   - Chữ dài 201–300 ký tự có mảnh mã cũng bị đổi mã lỗi theo.
+   - Màn quầy không gửi được chuỗi dài như vậy (TheKhach.jsx:129 đặt maxLength 200), chỉ đi qua API được.
+   - Không ca nào khoá thứ tự này: đột biến R-DAI-TRUOC (trả lại thứ tự vòng 1) SỐNG, bài xanh trọn 121/121.
+   - Hồ sơ lệch theo: ke_hoach.md:74 vẫn ghi "DIA_CHI_QUA_DAI kiểm TRƯỚC MA_NUA_VOI (chữ > 200 không tới phép soi)" — nay SAI. Khuôn K1.
+   - Cách sửa gọn: `const chu = t.chu && boMaViTri(t.chu); if (chu && dai(chu) > GIOI.CHU) return QUA_DAI;` rồi mới đến `if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) …`. Phép soi vẫn chạy trên t.chu (chưa bỏ mã), nên lý do ghi ở chú thích dòng 60 vẫn giữ. Kèm một ca chữ quá 200 / 300 có mã và một đột biến.
+2. server/utils/maViTri.js:43 — cờ `i` của MA_NUA_VOI không có ca nào khoá. Khuôn K3. Không đụng tiền / bảo mật.
+   - Đột biến R-BO-CO-I (bỏ `i`, chỉ giữ `u`) SỐNG, 121/121.
+   - Cả 6 chuỗi của M5 (thu_SODIACHI1.js:681) đều IN HOA. Trong khi đó M3 khẳng định quầy nhận mã chữ thường.
+   - Nếu bỏ cờ `i`, "số 8, pg7xrxq+" sẽ được lưu im lặng và mảnh mã hiện ra quầy như chữ.
+   - Sửa: thêm một chuỗi chữ thường vào M5 và một đột biến.
+3. viec/SDC-MA-1/trang_thai.md:47-48, 149-151 và mục Phát hiện 158-167 — hồ sơ chưa ghi đủ những gì vòng sửa 2 đã đánh đổi. Bài học K4 của chính lần soát 2 (trang_thai.md:143-144) đã đòi ghi việc này. Khuôn K4/K1. Không đụng tiền / bảo mật.
+   (a) Mã sai mà HEAD bỏ lọt (vòng 0 thì bắt): 4–6 ký tự + "+" không có đuôi, vd "Số 8 ngõ 5, XRXQ+", "Số 8, 7PG7+".
+       - kiemDiaChi của quầy nhận các chuỗi này (201), lưu im lặng, và màn quầy hiện mảnh mã ra như chữ.
+       - Chuỗi chỉ 5 ký tự, tức "không đủ 10 ký tự" — đúng thứ Nghiệm thu 6 đòi phải báo. Vậy mà trang_thai:47 liệt kê "rút gọn cụt" như đã phủ.
+       - Phát hiện có nhắc dạng "thừa ký tự" (dòng 161) nhưng không có dạng này. "XRX+RC" (3 + 2) cũng lọt, cũng không ghi.
+       - Đánh đổi này là cần (không phân biệt được với "Toà CFGH+") nhưng phải ghi ra.
+   (b) Chặn oan MỚI so với vòng 1: "Nhà 9999+9 phố X", "Số 2345+3 Ngõ 5", "Lô 23456+7", "Căn 2222222+ x", "Lô 2345+6".
+       - Ở vòng 1 các chuỗi này qua; HEAD trả 400.
+       - trang_thai:151 viết "Lô 2345+6 … VẪN bị báo", nhưng vòng 1 không báo dòng này. Câu đó che mất việc vòng 2 đã mở lại chặn oan.
+   (c) ke_hoach.md:35 ("4–8 ký tự … + 0–3") và :76 ("4–7 + 2–3, hoặc 8 + 0–3") mô tả mẫu cũ. Đề nghị thêm một dòng "đã thay ở vòng 2" trỏ tới trang_thai:149.
+
+NGHI NGỜ:
+- maViTri.js:43: vế `${KY_TU}{4,7}` thừa phần 7 ký tự, vì "7 + 1–3" đã nằm trong vế sau `{7,8}\+{0,3}`. Mình suy luận ra hai mẫu tương đương; đột biến thử {4,7}→{4,6} không áp được vì neo sai (HỎNG, không phải BẮT), nên tương đương CHƯA đo bằng máy. Viết `{4,6}` sẽ rõ hơn; chú thích dòng 41 "hụt" khi đó chỉ thuộc vế sau. Chỉ là chuyện dễ đọc, không phải lỗi.
+- Mục 1 chỉ chạm tới được qua API (màn quầy có maxLength 200), nên ảnh hưởng thật lúc bán hàng gần như bằng 0. Nhưng hồ sơ sai và thứ tự không có khoá.
+
+NGHIỆM THU:    9/9 mục có bằng chứng (đếm theo phiếu: tách mã · chữ không bắt buộc · giữ / thay vị trí · không ma_vi_tri / mac_dinh / xoá · màn không hiện mã · mã nửa vời · App và hợp đồng không đổi · bài thử 6 ca + K5 + đột biến · SỐ CA).
+- Mục 6 yếu: dạng "XRXQ+" lọt mà không ghi (lỗi 3a), cờ `i` không khoá (lỗi 2).
+- P1 đạt: `git diff 6f2f2b25 HEAD -- client` rỗng; lần sửa client/src cuối là 32d3b7a8, có build ngay sau.
+- Đường tiền: không có trường tiền mới. Phí giao vẫn do máy chủ tự ghép từ sổ (soDiaChi.js:36 ghepDiaChi), không tin số màn hình gửi.
+- Đơn giản: cách đặt chỗ hợp lý — phép soi nằm ở maViTri.js cạnh MA_DAY_DU, một hàm kiểm cho App và quầy. Chỉ có điểm nhỏ ở NGHI NGỜ.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, --day-du hay `node tu_chay/cong.js chay` (theo dặn — --day-du đang chạy nền).
+- Chỉ chạy lại 8 đột biến vòng 1–2, không chạy đủ 17.
+- Không thử trên điện thoại hay Ahamove thật.
+- Mục 1: chưa đo xem body JSON tối đa của Express làm MA_NUA_VOI chạy chậm tới đâu trên chuỗi rất dài. Mình suy luận là tuyến tính (mẫu có giới hạn độ dài, không có cờ g), chưa đo.
+- Đột biến R-* là của mình, chạy bằng bản chép dot_bien.py ở /tmp/claude-0/s/066459940242/scratchpad/dot_bien_soat3.py (đối chứng xanh 121·0). Kho không bị sửa.
+
+BÀI HỌC:
+- KHOÁ: ca "chữ quầy > 300 ký tự có mã đầy đủ → DIA_CHI_QUA_DAI" + đột biến đảo thứ tự phép soi / phép độ dài. Ca M5 thêm mảnh mã chữ thường + đột biến bỏ cờ `i`.
+- NGUYÊN TẮC (K4): đổi THỨ TỰ hai phép kiểm (lỗi nào báo trước) là đổi hành vi. Phải grep hồ sơ tìm câu nói về thứ tự đó, và có một ca ở vùng hai phép chồng nhau (ở đây: chữ quá dài có mã).
+- NGUYÊN TẮC (K4, nhắc lại lần 2 vì vòng 2 chưa làm đủ): mỗi lần sửa một mẫu "dấu vết", chạy CẢ BA bản (vòng 0, vòng trước, HEAD) trên cùng một bộ chuỗi gồm mã sai và chữ hợp lệ. Ghi vào hồ sơ hai danh sách: mã sai còn lọt, và chữ hợp lệ bị chặn mới. Không viết "vẫn" khi bản ngay trước không làm vậy.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát 3 chỉ còn lỗi nhẹ; chat soát thay, không gọi agent soát nữa)
+- Lỗi 1: bài thử viết trước (8dbebe79 — M11: chữ quầy 302 ký tự có mã đủ và 207 ký tự có mảnh mã → 400 DIA_CHI_QUA_DAI), chạy trên code vòng 2 → 121 · 1
+  ✗ M11. Vá 535990bf: `soDiaChi.js` kiểm độ dài (trên chữ đã bỏ mã) TRƯỚC phép soi `MA_NUA_VOI` (soi trên `t.chu` như cũ). Đột biến VS-SOI-TRUOC-DAI (✗ M11).
+  `ke_hoach.md` câu 4 ghi lại lịch sử thứ tự.
+- Lỗi 2: M5 thêm "số 8 ngõ 74, pg7xrxq+" (chữ thường; 14 lần gửi: thêm + sửa) + đột biến VS-NUA-BO-CO-I (✗ M5).
+- Lỗi 3: hai danh sách dưới đây đo bằng `so_ba_ban.js` (nháp, chạy `MA_NUA_VOI` của ba bản trên cùng bộ chuỗi, sau `tachMaViTri` như quầy):
+  v0 = vòng 0 (1755f185), v1 = vòng 1 (42ed3293), HEAD. 1 = bị báo MA_VI_TRI_SAI, 0 = lưu.
+  | Mã SAI (phải báo) | v0 | v1 | HEAD |   | Chữ HỢP LỆ (phải lưu) | v0 | v1 | HEAD |
+  |---|---|---|---|---|---|---|---|---|
+  | XRXQ+RC | 1 | 1 | 1 | | Km 9+500 | 0 | 0 | 0 |
+  | PG7XRXQ+RC | 1 | 1 | 1 | | Toà CFGH+ | 1 | 0 | 0 |
+  | 7PG7XRXQ+ | 1 | 1 | 1 | | Căn 2229+ 2230 | 1 | 0 | 0 |
+  | PG7XRXQ+ | 1 | 0 | 1 | | Ki ốt 2223+2224 | 0 | 0 | 0 |
+  | PG7XRXQ+R | 1 | 0 | 1 | | Ngõ 22+24 | 0 | 0 | 0 |
+  | XRXQ+R | 1 | 0 | 1 | | Nhà 12345+67 | 0 | 0 | 0 |
+  | 7PG7XRX+ | 1 | 0 | 1 | | Nhà 9999+9 phố X | 1 | 0 | 1 |
+  | XRXQ+ | 1 | 0 | **0** | | Số 2345+3 Ngõ 5 | 1 | 0 | 1 |
+  | 7PG7+ | 1 | 0 | **0** | | Lô 23456+7 | 1 | 0 | 1 |
+  | XRX+RC | 0 | 0 | **0** | | Căn 2222222+ x | 1 | 0 | 1 |
+  | 7PG7XRXQ+RCXX | 0 | 0 | **0** | | Lô 2345+6 | 1 | 0 | 1 |
+  | | | | | | Lô 2345+67 | 1 | 1 | 1 |
+  - **Mã sai HEAD còn LỌT** (lưu im lặng, hiện ra màn quầy như chữ): 4–6 ký tự + "+" không đuôi ("XRXQ+", "7PG7+"), 3 ký tự + "+" ("XRX+RC"),
+    thừa ký tự ("7PG7XRXQ+RCXX"). Hai dạng đầu là đánh đổi có chủ ý: không phân biệt được với chữ "Toà CFGH+" / "Căn 2229+ 2230" (ca K5 M9).
+  - **Chữ hợp lệ HEAD chặn oan** (MỚI so với vòng 1): "Nhà 9999+9 phố X", "Số 2345+3 Ngõ 5", "Lô 23456+7", "Căn 2222222+ x", "Lô 2345+6"
+    (vòng 1 chỉ chặn "Lô 2345+67"). Đổi lấy việc bắt lại 4 dạng mã cụt / rút gọn cụt. Chặn oan thì nhân viên thấy lời báo, sửa chữ ("Lô 2345 + 6") là
+    lưu được; mã lọt thì im lặng — nên nghiêng về chặn.
+  - `ke_hoach.md` dòng phương án A và câu 4: thêm "đã thay ở vòng 2" trỏ về đây.
+- Nghi ngờ `{4,7}` → `{4,6}`: chỉ dễ đọc, hai mẫu tương đương (vế sau phủ 7 + 1–3) — không sửa, để khỏi đổi neo đột biến khi không đổi hành vi.
+- Chạy: thu_SODIACHI1 122 · 0, thu_SODIACHI1_GD 54 · 0; gốc 111 · 11 (`bang_chung_do.txt`); đột biến 19/19.
+
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Phát hiện
 - Đường cũ một ô quầy `PUT /:phone/address` (customers-v2.js → soDiaChi.datTuChuoiCu) không có phép mã nửa vời: mã thiếu vẫn lưu im lặng vào chữ. Màn quầy
   hiện không gọi đường này (grep client/src "/address" → 0); phiếu dặn đường chuỗi cũ không đổi → để nguyên.
+- Mã sai còn lọt (đo ở Vòng sửa 4): mảnh 4–6 ký tự + "+" không đuôi ("XRXQ+", "7PG7+") và 3 ký tự + "+" ("XRX+RC") — đánh đổi để không chặn oan chữ
+  "Toà CFGH+" / "Căn 2229+ 2230"; lưu im lặng như dạng dưới đây.
 - Mã sai dạng khác (thừa ký tự "7PG7XRXQ+RCXX", dấu cộng toàn khổ "＋", mã dính chữ, "7PG7XRXQ + RC", ký tự ngoài bộ chữ) không bị tách cũng không bị
   báo: lưu nguyên vào chữ và HIỆN ra màn quầy như chữ thường (boMaViTri chỉ bỏ mã đúng mẫu — có từ SO-DIA-CHI-1, cũng đúng với "+ Địa chỉ khác"). Phiếu
   chỉ định nghĩa mã sai là "không đủ 10 ký tự" → không tự mở rộng; nếu chủ quán muốn chặn cả các dạng này thì một phiếu nhỏ: mở rộng MA_NUA_VOI + ca.
