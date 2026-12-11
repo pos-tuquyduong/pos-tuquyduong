@@ -8,7 +8,7 @@ import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
-import { DongPhiGiaoThu } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử"
+import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
@@ -240,6 +240,8 @@ export default function DoiSoat() {
               {t.huy_don.hoan_chuyen_khoan > 0 && <div>Hoàn ngoài máy — chuyển khoản: <b>{dong(t.huy_don.hoan_chuyen_khoan)}</b> (đã tính vào "trả ra" của chuyển khoản)</div>}
             </div>
           )}
+
+          <DongDonThuKet huy={t?.huy_don} />
 
           {t?.xoa_tk?.so_khach > 0 && (
             <div className="card mb-1">   {/* XOA-TK-1 (B4): số máy chủ tính — KHÔNG vào két / Thực thu (tiền đã thu từ trước, khách bỏ lại) */}

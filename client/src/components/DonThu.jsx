@@ -41,6 +41,20 @@ export function DongPhiGiaoThu({ giao }) {
   return <div>Phí giao đơn thử · {giao.don_thu.so_don} đơn: {(Number(giao.don_thu.phi) || 0).toLocaleString('vi-VN')}đ (tiền thật đã trả Ahamove — đã nằm trong phí Ahamove thật / phí huỷ ở trên)</div>;
 }
 
+const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+
+/** Đối soát (LUAT §5): đơn thử TẠO trong kỳ — tiền mặt / CK trên đơn đã bỏ khỏi két / sổ CK (đánh dấu đơn ngày cũ làm két ngày đó đổi). */
+export function DongDonThuKet({ huy }) {
+  const t = huy?.don_thu;
+  if (!(t?.so_don > 0)) return null;
+  return (
+    <div className="card mb-1">
+      🧪 Đơn thử (tạo trong kỳ) · {t.so_don} đơn: tiền mặt <b>{tien(t.tien_mat)}</b> · chuyển khoản <b>{tien(t.chuyen_khoan)}</b> — coi như chưa bán, đã bỏ
+      khỏi két / sổ chuyển khoản ở trên (đánh dấu đơn ngày cũ thì két ngày đó tính lại)
+    </div>
+  );
+}
+
 export function NhanDonThu({ don }) {
   if (!laDonThu(don)) return null;
   return (
