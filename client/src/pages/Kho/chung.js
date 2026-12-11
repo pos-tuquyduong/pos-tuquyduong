@@ -54,6 +54,7 @@ export function oCua(sp, dl) {
     // KHO-DON-VI-2 B4: lượng dạng Việt kèm đơn vị hiện ("1,234 g" — "1.234" sẽ bị đọc là 1234; cùng dạng ô hiện lại khi rời ô → không "thay đổi" oan)
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: oHien(soGon(d.luong_hien), d) } : { loai: 'sp', id: d.thanh_phan_id, so: soViet(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
+    co_nhieu: (sp?.co || []).length > 0, co: (sp?.co || []).map((c) => ({ ma: c.ma, gia: String(c.gia), he_so: String(c.he_so) })),   // CO-LY-1: cỡ khác cỡ gốc
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
     cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
