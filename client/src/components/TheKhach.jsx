@@ -3,12 +3,13 @@
  * Luôn hiện: tên (+ xưng hô) · chip hạng · SĐT che · ô Ví · ô Điểm · MỘT dòng địa chỉ mặc định "<biểu tượng> <tên>: <chữ>".
  * Ba nút dòng ▸ đóng sẵn: "Địa chỉ (n)" · "Thông tin khách" · "Lịch sử đơn" — nội dung chỉ dựng khi mở (thông tin / lịch sử tải lúc mở).
  * Mã vị trí KHÔNG BAO GIỜ hiện làm chữ (diaChiHien); địa chỉ có vị trí → chip "đã xác định vị trí" + "Xem vị trí trên bản đồ ›".
- * Quầy thêm / sửa chữ + ghi chú cho shipper (máy chủ kiểm quyền sua_khach); không xoá, không đổi mặc định, không lấy vị trí (việc của khách trong App).
+ * Quầy thêm / sửa chữ + ghi chú cho shipper (máy chủ kiểm quyền sua_khach); không xoá, không đổi mặc định (việc của khách trong App). Mã vị trí khách gửi
+ * nhân viên DÁN vào ô chữ → máy chủ tách làm vị trí (SDC-MA-1); ô sửa địa chỉ đã có vị trí chỉ báo "Đã xác định được vị trí giao hàng", không hiện mã.
  */
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api, soDiaChiApi, customersV2Api } from '../utils/api';
-import { BIEU_TUONG, SO_TOI_DA, XEM_BAN_DO, baoSoDoi, chuCuaSo, dongDiaChi } from '../utils/diaChi';
+import { BIEU_TUONG, SO_TOI_DA, VI_TRI_CHU, XEM_BAN_DO, baoSoDoi, chuCuaSo, dongDiaChi } from '../utils/diaChi';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import './theKhach.css';
 
@@ -124,6 +125,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
             <div className="dc-form">
               {o('ten', 'Tên địa chỉ', { maxLength: 30, list: 'the-kh-ten' })}
               <datalist id="the-kh-ten"><option value="Nhà" /><option value="Cơ quan" /><option value="Khác" /></datalist>
+              {sua.co_vi_tri && <div className="dc-khoa">📍 {VI_TRI_CHU}</div>}
               {o('chu', 'Số nhà, ngõ / ngách, tên đường', { maxLength: 200 })}
               {!sua.co_vi_tri && o('phuong', 'Phường / Xã', { maxLength: 60 })}
               {o('ghi_chu', 'Ghi chú cho shipper', { maxLength: 200, placeholder: 'VD: Toà B tầng 5, gọi trước khi tới' })}
