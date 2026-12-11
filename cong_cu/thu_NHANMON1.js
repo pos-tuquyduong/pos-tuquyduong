@@ -210,8 +210,8 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const dsSL = bk.slice(bk.indexOf('BACKUP_TABLES'), bk.indexOf('];', bk.indexOf('BACKUP_TABLES')));
     k('A5 sao lưu: dòng { name: \'pos_nhan_mon\', label: \'Nhãn món\', key: \'id\' } nằm trong BACKUP_TABLES', /^\s*\{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' \}/m.test(dsSL));
-    // Kho đã chạy bản bước CŨ (chỉ "Mới" có mã): chạy lại bước → gán mã cho nhãn gieo còn đúng tên, MỘT dòng mỗi mã (dòng trùng tên giữ null — không phạm
-    // UNIQUE), nhãn đã đổi tên ("Hot 🔥") giữ null (không đoán), không đụng tên / màu / thứ tự / ẩn hiện. Chạy thêm lần nữa vân tay giữ nguyên.
+    // Kho đã chạy bản bước CŨ (chỉ "Mới" có mã): chạy lại bước → gán mã cho 4 dòng của LƯỢT GIEO (không theo tên): nhãn gieo đã đổi tên ("Hot 🔥") VẪN
+    // "hot"; nhãn chủ quán tự thêm trùng tên "Bán chạy" (tạo lúc khác) giữ null; không đụng tên / màu / thứ tự / ẩn hiện. Chạy thêm lần nữa vân tay giữ nguyên.
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
     await ghiDb("UPDATE pos_nhan_mon SET ten = 'Hot 🔥' WHERE ten = 'Hot'");
     await ghiDb("INSERT INTO pos_nhan_mon (ten, mau, thu_tu, hien, tao_luc, sua_luc) VALUES ('Bán chạy', 'do', 5, 0, '2026-12-01T08:00:00', '2026-12-01T08:00:00')");
@@ -220,10 +220,17 @@ async function main() {
     const ds6 = await dsCsdl();
     const v6 = await vanTay();
     await lai();
-    k('A6 kho đã chạy bước cũ → bước gán mã: [moi, null (đã đổi tên), ban_chay (dòng id nhỏ), dac_biet, null (dòng trùng tên)]; tên / màu / thứ tự / ẩn hiện giữ nguyên; '
-      + 'chạy lại không đổi', kq6.hong === null && bang(ds6.map((r) => r.ma_he_thong ?? null), ['moi', null, 'ban_chay', 'dac_biet', null])
+    k('A6 kho đã chạy bước cũ → bước gán mã theo lượt gieo: [moi, hot (đã đổi tên "Hot 🔥"), ban_chay, dac_biet, null (nhãn tự thêm trùng tên)]; tên / màu / '
+      + 'thứ tự / ẩn hiện giữ nguyên; chạy lại không đổi', kq6.hong === null && bang(ds6.map((r) => r.ma_he_thong ?? null), ['moi', 'hot', 'ban_chay', 'dac_biet', null])
       && bang(ds6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]), truoc6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]))
       && (await vanTay()) === v6, js({ kq6, ds6 }));
+    // Kho cũ đã XOÁ nhãn "Mới" (không còn dòng 'moi' để nhận lượt gieo) → không đoán, giữ null, không hỏng.
+    await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
+    await ghiDb("DELETE FROM pos_nhan_mon WHERE ma_he_thong = 'moi'");
+    const kq6c = await lai();
+    const ds6c = await dsCsdl();
+    k('A6c kho cũ đã xoá "Mới" → bước KHÔNG gán mã nào (không đoán), không hỏng', kq6c.hong === null && ds6c.length === 4 && ds6c.every((r) => r.ma_he_thong == null),
+      js({ kq6c, ds6c }));
     await ghiDb('DROP TABLE IF EXISTS pos_nhan_mon');
     await lai();
     k('A6b dựng lại bảng cho các mục sau: 4 nhãn gieo đủ mã', bang((await dsCsdl()).map((r) => r.ma_he_thong), GIEO_MA), js(await dsCsdl()));
