@@ -61,6 +61,7 @@ DOT_BIEN = [
   ('BV-MA-CAP-NHAT', [(NB, '    await tx.run(`UPDATE pos_nhan_mon SET ma_he_thong = ?', '    if (0) await tx.run(`UPDATE pos_nhan_mon SET ma_he_thong = ?', 1)], r'✗ A6 '),
   ('VS-MA-THEO-TEN', [(NB, 'AND id = (SELECT id + ? FROM pos_nhan_mon WHERE ma_he_thong = ?)`, [ma, ma, i, GIEO[0][2]]',
     'AND id = (SELECT MIN(id) FROM pos_nhan_mon WHERE ten = ? AND ma_he_thong IS NULL)`, [ma, ma, GIEO[i][0]]', 1)], r'✗ A6c? '),
+  ('VS-MA-CAP-NHAT-TRUNG', [(NB, 'WHERE ma_he_thong IS NULL AND NOT EXISTS (SELECT 1 FROM pos_nhan_mon WHERE ma_he_thong = ?)', 'WHERE ma_he_thong IS NULL AND ? IS NOT NULL', 1)], r'✗ A6d '),
   ('BV-MA-CHON', [(NM, 'map((x) => ({ id: x.id, ma: x.ma_he_thong, ten: x.ten,', 'map((x) => ({ id: x.id, ten: x.ten,', 1)], r'✗ (D1b|F1) '),
   ('VS-MA-THEO-TEN-DOC', [(NM, 'ma: x.ma_he_thong, ten: x.ten,', 'ma: x.ma_he_thong && x.ten.toLowerCase(), ten: x.ten,', 1)], r'✗ (D1b|F[145]) '),
   ('BV-MA-KHACH', [(KH, '.map(({ ma, ten, mau, mau_chu }) => ({ ma, ten, mau, mau_chu }))', '.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))', 1)], r'✗ F1 '),

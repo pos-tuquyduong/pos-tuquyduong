@@ -93,3 +93,11 @@ vẫn `ma: "hot"` · F5 nhãn tự thêm → `ma: null` · F6 MỌI món trong /
 K5: món không nhãn `[]`, App cũ đọc `ten / mau / mau_chu` như trước (F1 khoá đủ 4 khoá). Đường song song: quầy `nhan_hien` cùng hàm (có thêm `ma`, màn
 quầy không đọc) — grep `nhan_hien` trong client.
 Đột biến: BV-MA-GIEO · BV-MA-KHACH · VS-MA-THEO-TEN · BV-MA-CAP-NHAT · VS-MA-CAP-NHAT-TRUNG · VS-SUA-MA.
+
+### Đổi phương án trong lúc làm (11.12, ghi theo soát việc thêm)
+- Câu gán mã cho bảng có sẵn: ban đầu theo `ten` gieo (id nhỏ nhất) → ĐỔI sang theo LƯỢT GIEO (id dòng `moi` + vị trí) theo soát kế hoạch: theo tên thì nhãn
+  gieo đổi tên mất mã và nhãn tự thêm trùng tên nhận nhầm mã. A6 nay đòi "Hot 🔥" → `hot`; thêm A6c (không còn dòng `moi` → không gán).
+- Bộ chạy bỏ qua bước đã ghi sổ cùng số + tên (`chay.js` `daGhi`) → câu gán mã chỉ có tác dụng khi bước chạy dưới số CHƯA ghi sổ (gộp thành 078 trên kho đã
+  ghi `077_nhan_mon`, sau khi gỡ dòng sổ cũ theo lời báo "đánh số lại"). Hỏi chat Q5.
+- Ca thật: F7 (không phải "B7"); thêm A6d (mã đã ở dòng khác → không gán trùng UNIQUE) để `VS-MA-CAP-NHAT-TRUNG` có ca bắt; thêm đột biến
+  `VS-MA-THEO-TEN-DOC`, `BV-MA-CHON`. Tổng 45 đột biến (bảng trong trang_thai).

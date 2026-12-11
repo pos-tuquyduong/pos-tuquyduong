@@ -71,7 +71,7 @@ async function layMenuQuay(category, cho) {
       nhom_hien_quay: Number(p.nhom_hien_quay),
       nhom_hien_app: Number(p.nhom_hien_app),
       ...docThongTin(p), // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách (cả giới thiệu dài, link video) · NHAN-MON-1: nhan[] = id đã tích
-      nhan_hien: nhanCua(p),   // NHAN-MON-1: chip ở màn Bán hàng = [{ id, ten, mau, mau_chu }] (App: kh/index.js monKhach)
+      nhan_hien: nhanCua(p),   // NHAN-MON-1: chip ở màn Bán hàng = [{ id, ma, ten, mau, mau_chu }] (App: kh/index.js monKhach — bỏ id)
       stock_quantity: k.stock_quantity,
       khong_quan_kho: k.khong_quan_kho,
       chua_cong_thuc: k.chua_cong_thuc,

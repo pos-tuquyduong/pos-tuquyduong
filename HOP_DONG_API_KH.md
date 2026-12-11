@@ -90,7 +90,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 ### Ghi chú v48 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) trên `/menu` (NHAN-MON-1, chủ quán chốt 10.12 15:53; số tạm — chat đánh lại lúc gộp)
 - MỌI món của `GET /menu` có `nhan[]` — mảng `{ ma, ten, mau, mau_chu }`, món không gắn nhãn → `[]` (khoá luôn có mặt — App coi có trường này là POS đã có
   nhãn). `ma` = mã CỐ ĐỊNH của 4 nhãn gieo sẵn: `"moi"` · `"hot"` · `"ban_chay"` · `"dac_biet"` (App dùng cho tab Trang chủ / nhóm Menu); nhãn chủ quán
-  tự thêm → `ma: null`. Chủ quán đổi tên hiển thị KHÔNG đổi `ma`; `ma` không sửa được ở màn Cài đặt; nhãn "Mới" tự động cũng mang `ma: "moi"`. `ten` = chữ chủ quán đặt (≤ 20 ký tự,
+  tự thêm → `ma: null`. Chủ quán đổi tên hiển thị KHÔNG đổi `ma`; `ma` không sửa được ở màn Cài đặt; nhãn "Mới" tự động cũng mang `ma: "moi"`. Chủ quán XOÁ
+  một nhãn gieo thì mã đó không còn xuất hiện (App gặp mã vắng thì ẩn nhóm / tab tương ứng, không báo lỗi). `ten` = chữ chủ quán đặt (≤ 20 ký tự,
   có thể có emoji, vd "Hot 🔥"); `mau` = màu NỀN chip, `mau_chu` = màu CHỮ trên nền đó — cả hai là mã hex `#rrggbb` (bộ màu cố định của quán, không đen);
   App vẽ thẳng, không tự tra bảng màu. Không có id nội bộ.
 - POS đã quyết sẵn: chỉ nhãn chủ quán đang để Hiện, **đúng thứ tự danh sách** của quán (không theo thứ tự tích), **tối đa 2** — App vẽ nguyên mảng, không
