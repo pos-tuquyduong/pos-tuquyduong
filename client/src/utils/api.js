@@ -556,6 +556,7 @@ export const ordersApi = {
   tinhThu: (data) => api.post('/orders/tinh-thu', data, { thuLai: 'mang' }),   // BH-2: số máy chủ sẽ tính (hạng, mã) — không ghi gì → KET-NOI-1 #5: tự gửi lại khi rớt mạng
   cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } (+ do_da_pha, HUY-LIEN-2 hoan_ngoai_may + pin) → { hoan: { tai_khoan, tien_mat, chuyen_khoan } }
   lyDoHuy: () => api.get('/orders/ly-do-huy'),
+  danhDauThu: (id, pin) => api.put(`/orders/${id}/don-thu`, { pin }),   // DON-THU-2: chỉ chủ quán + PIN → { message, hoan }
   delete: (id) => api.delete(`/orders/${id}`),
   payDebt: (id, data) => api.post(`/orders/${id}/pay-debt`, data)
 };
@@ -774,6 +775,13 @@ export const nhatKyCaiDatApi = {
 export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),
   luu: (body) => api.put('/quang-cao', body)
+};
+
+// GIAM-DOT-1 · Cài đặt "Đợt giảm giá" (quyền manage_settings + chủ quán / quản lý — như Giờ vàng). Không có cửa xoá: chỉ tắt.
+export const dotGiamApi = {
+  ds: () => api.get('/flash/dot'),
+  tao: (body) => api.post('/flash/dot', body),
+  sua: (id, body) => api.put(`/flash/dot/${id}`, body)
 };
 
 // THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).

@@ -67,19 +67,49 @@ export function giaHang(giaGoc, phanTram) {
 
 const khoaMon = (m) => `${m.sx_product_type}_${m.sx_product_id}`;
 
+/** GIAM-DOT-1 — giá một đơn vị theo luật B (xem trước; máy chủ uuDai.js quyết). dot = { pt, cong_hang } | null; ptHang = % hạng (0 = không).
+ *  Tích "+ Hạng thẻ" → hạng tính trên giá đợt; không tích → giá thấp hơn giữa đợt và hạng (bằng → đợt). */
+export function giaLuatB(gia, ptHang, dot) {
+  const g = so(gia), h = Math.min(HANG_TOI_DA, Math.max(0, so(ptHang)));
+  const gd = dot && so(dot.pt) > 0 ? Math.round(g * (1 - so(dot.pt) / 100)) : null;
+  const gh = h ? Math.round(g * (1 - h / 100)) : g;
+  if (gd == null) return gh;
+  if (!h) return gd;
+  return dot.cong_hang ? Math.round(gd * (1 - h / 100)) : gh < gd ? gh : gd;
+}
+
+/** GIAM-DOT-1 — dòng giỏ mới từ món vừa chọn: mang đợt của món (xem trước theo luật B; máy chủ tự tra lại đợt, không đọc trường này). */
+export const dongGioMoi = (s, key, { note, quantity, topping }) => ({ key, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id,
+  product_name: s.name, unit_price: s.la_topping ? s.gia_ban_rieng : s.price, quantity, note, nhom: s.category, is_special_group: !!s.is_special_group, topping,
+  dot: s.dot || null, ...(s.co_chon ? { co: s.co_chon } : {}) });   // CO-LY-1 (ghép 11.12): cỡ đi theo dòng — thân gửi máy chủ có `co`
+/** GIAM-DOT-1 (Q2) — một phần topping chọn trong khung món, mang đợt của chính topping. */
+export const toppingMoi = (t) => ({ product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price,
+  is_special_group: !!t.is_special_group, so_phan: 1, dot: t.dot || null });
+/** GIAM-DOT-1 — chip góc thẻ món: "−20%" khi món trong đợt; không đợt → rỗng (không vẽ chip). */
+export const nhanDot = (s) => (Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '');
+/** GIAM-DOT-1 — các dòng "Ưu đãi <tên đợt>" ở phần tiền của giỏ, theo đúng dot[] máy chủ trả (tinh-thu). */
+export const dongUuDaiDot = (mayChu) => (mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }));
+
 /**
- * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group }]
+ * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
  * ctx: { flash: {is_flash_now, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
+ * GIAM-DOT-1: dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn giá luật B (chủ quán Q1 — cùng luật chonGioVang máy chủ).
  */
 export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
   const flashChay = !!(flash && flash.is_flash_now && flash.percent);
-  const giaFlash = (m) => (flashChay && flash.product_keys?.includes(khoaMon(m))
-    ? Math.round(m.unit_price * (1 - flash.percent / 100)) : null);
+  const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
+  const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
+  const giaGv = (m) => Math.round(m.unit_price * (1 - flash.percent / 100));
+  const layGv = (m, coHang) => flashChay && flash.product_keys?.includes(khoaMon(m))
+    && (!dotCua(m) || giaGv(m) < giaLuatB(m.unit_price, coHang ? phanTramHang(hang, m.is_special_group) : 0, dotCua(m)));
   const det = datDong(gio);   // TOPPING-1: topping là dòng riêng như máy chủ ghi (Flash / hạng theo chính topping)
+  const dinhFlash = det.some((m) => layGv(m, true));   // có dòng lấy Giờ vàng → đơn dính Flash → hạng tắt, xét lại không hạng
+  const giaFlash = (m) => (dinhFlash && layGv(m, false) ? giaGv(m) : null);
   const tamTinh = det.reduce((s, m) => s + m.quantity * m.unit_price, 0);
   const giamFlash = det.reduce((s, m) => { const g = giaFlash(m); return g == null ? s : s + (m.unit_price - g) * m.quantity; }, 0);
-  const giaHangMon = (m) => (giamFlash > 0 || m.goi_nap_id || m.gift_id || m.the ? m.unit_price : giaHang(m.unit_price, phanTramHang(hang, m.is_special_group)).hang);   // đơn dính Flash / gói nạp (NAP-1) / dòng thẻ (QUAY-UI-1: máy chủ không giảm giá thẻ) → hạng không cộng
+  const giaHangMon = (m) => (khongGiam(m) ? m.unit_price : giaFlash(m) != null ? m.unit_price
+    : giaLuatB(m.unit_price, giamFlash > 0 ? 0 : phanTramHang(hang, m.is_special_group), dotCua(m)));   // đơn dính Flash → hạng không cộng
   const giamHang = det.reduce((s, m) => s + (m.unit_price - giaHangMon(m)) * m.quantity, 0);
   const tong = Math.max(0, tamTinh - giamFlash - giamHang);
   const dong = gio.map((m) => ({ ...m, giaHang: giaHangMon(m), giaFlash: giaFlash(m),
@@ -90,10 +120,12 @@ export function tinhGio(gio, ctx = {}) {
 // ── TOPPING-1: topping + ghi chú nhanh theo từng món (cài ở Kho › Sản phẩm; máy chủ tự tra giá, ở đây chỉ hiện) ──
 /** Dòng giỏ → các dòng máy chủ sẽ ghi: dòng món, rồi mỗi topping một dòng (số lượng = phần × số ly). */
 export const datDong = (gio) => gio.flatMap((m) => [m, ...(m.topping || []).map((t) => ({ ...t, quantity: t.so_phan * m.quantity }))]);
+/** CO-LY-1: món ở cỡ `c` ({ ma, ten_ngan, gia } của menu) → bản món mang giá + tên cỡ ("Trà (L)") để giỏ / khung hiện; món một cỡ giữ nguyên. Giá chỉ để hiện. */
+export const monTheoCo = (s, c) => (c ? { ...s, price: c.gia, name: `${s.name} (${c.ten_ngan})`, co_chon: c.ma } : s);
 /** Món có tuỳ chọn (topping hoặc ghi chú nhanh) → mở khung; không có → chạm là vào giỏ (DAC_TA 2410 mục 7). */
 export const coTuyChon = (sp) => !!(sp?.topping?.length || sp?.ghi_chu_nhanh?.length);
-/** Khoá gộp dòng: cùng món + cùng topping (cùng phần) + cùng ghi chú → gộp số ly; khác → dòng riêng. */
-export const khoaGop = (m) => `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}`;
+/** Khoá gộp dòng: cùng món + cùng topping (cùng phần) + cùng ghi chú + cùng cỡ (CO-LY-1) → gộp số ly; khác → dòng riêng. */
+export const khoaGop = (m) => `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}|${m.co || ''}`;
 /** Phần topping `tpId` cả giỏ đang cần (topping trong ly × số ly + dòng bán riêng), bỏ dòng `boKey` (dòng đang sửa). */
 export const tpCanTrongGio = (gio, tpId, boKey) => gio.reduce((s, m) => (m.key === boKey ? s
   : s + ((m.topping || []).find((t) => t.product_id === tpId)?.so_phan || 0) * m.quantity + (m.product_id === tpId ? m.quantity : 0)), 0);
@@ -231,6 +263,7 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
       quantity: m.quantity,
       from_package: false,
       note: m.note ? String(m.note).trim().slice(0, GHI_CHU_TOI_DA) : null,
+      ...(m.co ? { co: m.co } : {}),   // CO-LY-1: cỡ của dòng — máy chủ tự tra giá theo cỡ
       ...(m.topping?.length ? { topping: m.topping.map((t) => ({ product_id: t.product_id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id,
         so_phan: t.so_phan })) } : {}),   // TOPPING-1: không gửi giá — máy chủ tự tra
     })),

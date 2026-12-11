@@ -25,14 +25,16 @@ const inTien = (n) => `${Math.round(n).toLocaleString('vi-VN')}đ`;
  */
 function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = '', vouchers = [], phiGiao = 0 }) {
   const tamTinh = dong.reduce((s, d) => s + (d.khong_giam ? 0 : d.unit_price * d.quantity), 0);
-  const giaHangDong = dong.map((d) => (d.ti_le_hang > 0 ? Math.round(d.unit_price * (1 - d.ti_le_hang / 100)) : null));
-  const giamHang = dong.reduce((s, d) => s + (d.ti_le_hang > 0 ? Math.round(d.unit_price * d.quantity * d.ti_le_hang / 100) : 0), 0);
+  // GIAM-DOT-1 (luật B): hai bản giá dòng — H (có hạng) và K (không hạng) — mỗi bản { gia[i] giá cuối | null, dot[i] giá đợt | null, giamDot, giamHang }.
+  const H = banGia(dong, true), K = banGia(dong, false);
+  const giamHang = H.giamHang;
 
   const tinhMa = (coHang) => {
-    const conLai = Math.max(0, tamTinh - truTruoc - (coHang ? giamHang : 0));
+    const B = coHang ? H : K;
+    const conLai = Math.max(0, tamTinh - truTruoc - B.giamDot - (coHang ? giamHang : 0));
     let g;
     if (ma.mot_mon != null) {
-      const gia = coHang && giaHangDong[ma.mot_mon] != null ? giaHangDong[ma.mot_mon] : dong[ma.mot_mon].unit_price;
+      const gia = B.gia[ma.mot_mon] ?? dong[ma.mot_mon].unit_price;
       g = computeItemDiscountAmount(ma.loai, ma.gia_tri, gia);
     } else if (ma.loai === 'percent') {
       g = Math.round(conLai * ma.gia_tri / 100);
@@ -48,11 +50,12 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
   else if (giamHang === 0) cach = 'ma';
   else if (dungChung) cach = 'ca_hai';
   else {
-    const chiMa = tinhMa(false);
-    loiHon = Math.abs(chiMa - giamHang);
-    cach = chiMa > giamHang ? 'ma' : 'hang';
+    const chiMa = K.giamDot + tinhMa(false), coHang = H.giamDot + giamHang;   // Q4: so trọn ưu đãi hai cách (đợt tính ở cả hai)
+    loiHon = Math.abs(chiMa - coHang);
+    cach = chiMa > coHang ? 'ma' : 'hang';
   }
-  const giam_hang = cach === 'hang' || cach === 'ca_hai' ? giamHang : 0;
+  const B = cach === 'hang' || cach === 'ca_hai' ? H : K;
+  const giam_hang = B === H ? giamHang : 0;
   const giam_ma = cach === 'ma' || cach === 'ca_hai' ? tinhMa(cach === 'ca_hai') : 0;
 
   let cau_ghi = '';
@@ -62,9 +65,34 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
   } else if (ma && cach === 'hang') {
     cau_ghi = `Dùng giá hạng ${tenHang} (giảm ${inTien(giamHang)}), không dùng mã ${tenMa} — lợi hơn ${inTien(loiHon)}`;
   }
-  const { giam_voucher, co_so, giam_ship } = tinhVoucher(dong, vouchers, Math.max(0, tamTinh - truTruoc - giam_hang - giam_ma), phiGiao,
-    (i) => (dong[i].flash ?? (giam_hang > 0 && giaHangDong[i] != null ? giaHangDong[i] : dong[i].unit_price)) * dong[i].quantity);
-  return { giam_hang, gia_hang: giam_hang > 0 ? giaHangDong : dong.map(() => null), giam_ma, cach, loi_hon: loiHon, cau_ghi, giam_voucher, co_so, giam_ship };
+  const { giam_voucher, co_so, giam_ship } = tinhVoucher(dong, vouchers, Math.max(0, tamTinh - truTruoc - B.giamDot - giam_hang - giam_ma), phiGiao,
+    (i) => (dong[i].flash ?? B.gia[i] ?? dong[i].unit_price) * dong[i].quantity);
+  return { giam_hang, gia_hang: B.gia, giam_dot: B.giamDot, gia_dot: B.dot, giam_ma, cach, loi_hon: loiHon, cau_ghi, giam_voucher, co_so, giam_ship };
+}
+
+/**
+ * GIAM-DOT-1 — giá từng dòng theo luật B (chủ quán chốt). dong[i].dot_pt = % đợt (1–90) hoặc trống; dong[i].cong_hang = ô "+ Hạng thẻ".
+ * Dòng khong_giam (thẻ / gói / nạp) hoặc giá 0 (lấy từ gói) → không đợt.
+ * coHang = false: dòng có đợt → giá đợt; không hạng.
+ * coHang = true:  tích → hạng tính trên giá đợt; không tích → giá THẤP hơn giữa đợt và hạng (bằng → đợt); không đợt → hạng như cũ.
+ * Đơn không dòng nào có đợt → y hệt trước GIAM-DOT-1 (gia = giá hạng hoặc null).
+ */
+function banGia(dong, coHang) {
+  const gia = [], dot = [];
+  let giamDot = 0, giamHang = 0;
+  dong.forEach((d, i) => {
+    const g = d.unit_price, q = d.quantity, h = coHang ? d.ti_le_hang : 0;
+    const gd = d.dot_pt > 0 && !d.khong_giam && g > 0 ? Math.round(g * (1 - d.dot_pt / 100)) : null;
+    const hangTren = (goc) => Math.round(goc * q * h / 100);
+    let dungDot = gd != null, nen = g;
+    if (dungDot && h > 0 && !d.cong_hang) dungDot = !(g * q - hangTren(g) < gd * q);   // không tích: hạng thắng khi THẤP hơn hẳn
+    if (dungDot) { nen = gd; giamDot += (g - gd) * q; }
+    const coH = h > 0 && (!dungDot || d.cong_hang);
+    if (coH) giamHang += hangTren(nen);
+    dot[i] = dungDot ? gd : null;
+    gia[i] = coH ? Math.round(nen * (1 - h / 100)) : dot[i];
+  });
+  return { gia, dot, giamDot, giamHang };
 }
 
 /**

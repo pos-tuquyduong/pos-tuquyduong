@@ -63,6 +63,8 @@ const BACKUP_TABLES = [
   { name: 'pos_kh_ma_dang_nhap', label: 'Mã đăng nhập App KH', key: 'id' },
   { name: 'pos_kh_lan_thu', label: 'Lần thử App KH', key: 'id' },
   { name: 'pos_products', label: 'Sản phẩm', key: 'id' },
+  { name: 'pos_co_ly', label: 'Cỡ ly', key: 'ma' },   // CO-LY-1 (bước 079)
+  { name: 'pos_mon_co', label: 'Giá và hệ số từng cỡ', key: 'rowid' },   // CO-LY-1: khoá chính hai cột → trang theo rowid; tên trang Excel không được có / \ ? * [ ]
   { name: 'pos_wallets', label: 'Số dư', key: 'phone' },
   { name: 'pos_orders', label: 'Đơn hàng', key: 'id' },
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },
@@ -86,6 +88,8 @@ const BACKUP_TABLES = [
   { name: 'pos_viec_cai_dat', label: 'Cài đặt việc', key: 'loai' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
+  { name: 'pos_dot_giam', label: 'Đợt giảm giá', key: 'id' },   // GIAM-DOT-1 (bước 083)
+  { name: 'pos_dot_giam_mon', label: 'Món của đợt giảm giá', key: 'id' },   // GIAM-DOT-1
   { name: 'pos_nhu_cau', label: 'Nhu cầu món', key: 'id' },   // NHU-CAU-1 (bảng mã — đứng trước bảng ảnh)
   { name: 'pos_anh_nhu_cau', label: 'Ảnh nhu cầu', key: 'ma' },   // NHU-CAU-1: ảnh ≤ 23 KB — base64 vừa ô Excel (khuôn kho_anh_nguyen_lieu)
   { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1
@@ -196,6 +200,7 @@ const BACKUP_TABLES = [
   { name: 'tb_km_gui', label: 'App - Lượt gửi tin ưu đãi', key: 'id' },
   { name: 'tb_km_mo', label: 'App - Lượt mở tin', key: 'id' },
   { name: 'tb_km_dong_y', label: 'App - Sổ đồng ý nhận tin', key: 'id' },
+  { name: 'tb_km_luat', label: 'App - Tin tự động', key: 'ma' },   // THONG-BAO-KM-2 (bước 085): công tắc + chữ mẫu luật tự động
   // THONG-BAO-POS-1 (bước 077): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
   { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }
@@ -214,7 +219,7 @@ const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', '
 const TRANG_ND = 'Nội dung App (JSON)';
 // THONG-BAO-KM-1 (chủ quán 10.12 câu 10): tệp cũ làm sống lại tin hẹn (gửi lại cho khách) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm.
 // Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
-const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
+const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file (chặn 400):

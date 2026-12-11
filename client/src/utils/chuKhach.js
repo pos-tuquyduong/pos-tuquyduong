@@ -16,6 +16,7 @@ const c = (khoa, nhom, nhan, mac_dinh, tran, the = [], bat_buoc = []) => ({ khoa
 export const CHU_KHACH = [
   c('khach_le', 'Hoá đơn', 'Tên dòng khách khi khách lẻ', 'Khách lẻ', BILL),
   c('quy_khach', 'Hoá đơn', 'Chữ thay {ten_khach} khi khách lẻ (bill + tem)', 'quý khách', 20),
+  c('dot', 'Hoá đơn', 'Dòng giảm đợt giảm giá', 'Ưu đãi {ten}', BILL, ['ten'], ['ten']),   // GIAM-DOT-1: {ten} = tên đợt lúc bán
   c('voucher', 'Hoá đơn', 'Dòng giảm voucher', 'Voucher {ma}', BILL, ['ma'], ['ma']),
   c('ma_ahamove', 'Hoá đơn', 'Dòng giảm mã Ahamove', 'Mã Ahamove', BILL),
   c('giam_ship', 'Hoá đơn', 'Dòng giảm phí giao (voucher)', 'Giảm phí giao', BILL),
@@ -24,6 +25,7 @@ export const CHU_KHACH = [
   c('tem_lan', 'Tem ly', 'Số lần trên tem in lại (sau "IN LẠI · ")', 'LẦN {lan}', 20, ['lan'], ['lan']),
   c('ck', 'Chuyển khoản', 'Nội dung chuyển khoản trong QR', '{ma}', 25, ['ma'], ['ma']),
   c('mk_gio_vang', 'Màn khách', 'Dòng giảm Giờ vàng', 'Giờ vàng', MAN),
+  c('mk_dot', 'Màn khách', 'Dòng giảm đợt giảm giá', 'Ưu đãi {ten}', MAN, ['ten'], ['ten']),
   c('mk_hang', 'Màn khách', 'Dòng giảm giá hạng', 'Hạng {hang}', MAN, ['hang']),
   c('mk_hang_chung', 'Màn khách', 'Dòng giảm giá hạng (không rõ tên hạng)', 'Hạng thành viên', MAN),
   c('mk_uu_dai', 'Màn khách', 'Dòng giảm không có mã', 'Ưu đãi', MAN),

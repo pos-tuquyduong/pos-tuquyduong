@@ -1,9 +1,9 @@
 /**
  * THONG-BAO-KM-1 — nhịp gửi tin hẹn (B6). MỘT đường gửi: "Gửi ngay" = tin hen_luc = bây giờ, đi đúng đường của tin hẹn.
  * Nhịp (index.js batNhip sau initDatabase: ngay lúc khởi động rồi mỗi NHIP_MS — Render free ngủ thì thức dậy gửi bù):
- *   1. xoá dòng hộp tin quá GIU_HOP_NGAY;
+ *   1. xoá dòng hộp tin quá GIU_HOP_NGAY; công tắc quán bật → luật tự động (luat/index.js chayTuDong) tạo tin hẹn bây giờ (khoá tu_dong chống đôi);
  *   2. tin 'hen' tới giờ: công tắc quán tắt → lo_gio cong_tac_tat (Q5) · het_han đã qua → lo_gio uu_dai_het (Q3) · giờ yên lặng → dời tới hết giờ yên
- *      lặng (chờ) · `mo` không còn → lo_gio cho_mo_khong_con · còn lại: GIÀNH tin + LẬP danh sách nhận trong MỘT giao dịch (điều kiện trạng thái trong
+ *      lặng (chờ; tin tự động thì không dời — chỉ vào hộp tin) · `mo` không còn → lo_gio cho_mo_khong_con · còn lại: GIÀNH tin + LẬP danh sách nhận trong MỘT giao dịch (điều kiện trạng thái trong
  *      câu ghi, kiểm changes — hai nhịp / hai máy chủ đua thì một bên thắng) rồi gửi;
  *   3. tin 'dang_gui' có nhip_luc cũ hơn NHIP_CU_GIAY (làn chết vì khởi động lại / dừng vì giờ yên lặng) → giành lại bằng `nhip_luc = <cũ>` rồi gửi nốt.
  * Vòng gửi: mỗi lượt giành MỘT dòng 'cho' (changes), đọc máy ưu đãi LÚC GỬI, gửi qua guiMay (utils/thongBao.js), ghi tb_km_gui theo máy.
@@ -18,6 +18,7 @@ const tinh = require('./tinh');
 const { kiemMo } = require('./mo');
 const nhom = require('./nhomKhach');
 const { docCaiDatKm } = require('./duLieu');
+const luat = require('./luat');
 
 /** Thân tin đẩy (giống hệt cho mọi người nhận — không chèn dữ liệu riêng khách). APNs: không badge / content-available, trường riêng NGOÀI aps. */
 const thanTin = (t) => {
@@ -68,9 +69,9 @@ async function guiTin(id, gio) {
       await csdl.run("UPDATE tb_km_tin SET ly_do = ? WHERE id = ? AND trang_thai = 'dang_gui'", [lyDo, id]);
       break;
     }
-    if (tinh.trongGioYen(bay, cd)) return;   // chờ — nhịp sau (nhip_luc cũ) giành lại
     const n = await csdl.queryOne("SELECT id, khach_id FROM tb_km_nhan WHERE tin_id = ? AND trang_thai = 'cho' ORDER BY id LIMIT 1", [id]);
-    if (!n) break;
+    if (!n) break;   // hết dòng chờ (kể cả tin tự động lập trong giờ yên lặng: mọi dòng 'hop') → xong, không chờ giờ yên lặng
+    if (tinh.trongGioYen(bay, cd)) return;   // chờ — nhịp sau (nhip_luc cũ) giành lại
     // giành dòng + dời luc sang giờ ĐẨY (trần ngày đếm theo ngày đẩy thật — gửi nốt sang ngày mới)
     if ((await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'dang', luc = ? WHERE id = ? AND trang_thai = 'cho'", [bay, n.id])).changes !== 1) continue;
     if ((await nhom.daDay(csdl, n.khach_id, bay, n.id)) >= cd.toi_da_ngay) {   // hôm nay khách đã đủ trần (gửi nốt / hai tin đua) → chỉ vào hộp tin
@@ -89,7 +90,9 @@ async function guiTin(id, gio) {
 async function batDau(t, cd, luc, gio) {
   if (!cd.bat) return loGio(t, 'cong_tac_tat');
   if (t.het_han && t.het_han <= luc) return loGio(t, 'uu_dai_het');
-  if (tinh.trongGioYen(luc, cd)) {
+  // tin TỰ ĐỘNG (luat/, vd Giờ vàng) trong giờ yên lặng: không dời (ưu đãi đã chạy) — lập danh sách với trần 0 → mọi khách chỉ vào hộp tin (B10)
+  const yen = tinh.trongGioYen(luc, cd);
+  if (yen && !t.tu_dong) {
     return csdl.run(`UPDATE tb_km_tin SET hen_luc = ? WHERE ${CON_BAN_DOC}`, [tinh.hetGioYen(luc, cd), t.id, t.so_sua]);
   }
   if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');
@@ -102,7 +105,7 @@ async function batDau(t, cd, luc, gio) {
       [luc, luc, t.id, t.so_sua, luc]);
     if (r.changes !== 1) { await tx.rollback(); return undefined; }
     await tx.run(`INSERT OR IGNORE INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, khach_id, ?, ${nhom.TRANG_THAI_NHAN} FROM (${c.sql})`,
-      [t.id, luc, cd.toi_da_ngay, ...c.ts]);
+      [t.id, luc, yen ? 0 : cd.toi_da_ngay, ...c.ts]);
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -117,6 +120,7 @@ async function chayNhip(gio = getNow) {
     const luc = gio();
     const cd = await docCaiDatKm(csdl);
     await csdl.run('DELETE FROM tb_km_nhan WHERE luc < ?', [tinh.congNgay(luc, -H.GIU_HOP_NGAY)]);
+    if (cd.bat) await luat.chayTuDong(csdl, luc);   // THONG-BAO-KM-2: luật tự động tạo tin hẹn bây giờ → đi đúng đường gửi ngay dưới đây
     for (const t of await csdl.query("SELECT * FROM tb_km_tin WHERE trang_thai = 'hen' AND hen_luc <= ? ORDER BY hen_luc, id", [luc])) {
       try { await batDau(t, cd, luc, gio); } catch (e) { console.error(`Thông báo ưu đãi: lỗi tin ${t.id} —`, e && e.message); }
     }

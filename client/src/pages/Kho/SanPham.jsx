@@ -23,6 +23,7 @@ import HopHoi from './HopHoi';
 import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
+import BangCo from './BangCo';   // CO-LY-1
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
@@ -208,6 +209,10 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       if (khac('co_tp') || khac('topping')) b.topping_cho_mon = f.co_tp ? f.topping : [];
       if (khac('ghi_chu_nhanh')) b.ghi_chu_nhanh = f.ghi_chu_nhanh;
     }
+    // CO-LY-1: giá từng cỡ theo quyền giá món; hệ số chỉ chủ quán gửi (máy chủ 403 nếu không phải). Món chuyển vào nhóm Topping → bỏ cỡ.
+    if (laTp ? goc.co_nhieu : khac('co_nhieu') || khac('co')) {
+      b.co = !laTp && f.co_nhieu ? f.co.map((c) => ({ ma: c.ma, gia: Number(c.gia), ...(chuQuan && c.he_so !== '' && { he_so: Number(c.he_so) }) })) : [];
+    }
     if (chuQuan && PHAN_CONG_THUC.some(khac)) {
       Object.assign(b, { kieu: f.kieu, cong_thuc: dongGui(f.dong, nlTheo), han_ngay: f.kieu === 'lam_san' && f.han_ngay !== '' ? Number(f.han_ngay) : null,
         cho_ban_thieu: f.kieu === 'pha_tai_cho' && f.cho_ban_thieu ? 1 : 0 });
@@ -292,6 +297,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
         Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu</span></button>}
+      {!laTp && <BangCo f={f} doi={doi} dsCo={dl.co_ly} chuQuan={chuQuan} duocSua={duocSua} />}
       <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi} duocSua={duocSua}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />

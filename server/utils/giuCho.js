@@ -83,7 +83,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   const daCo = maGui && await phienCuaMa({ queryOne }, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
   if (daCo) return daCo;
   const r = gomRes();
-  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true });
+  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay' });   // GIAM-DOT-1: giá đợt theo kênh
   if (r.body !== undefined) return { status: r.statusCode, body: r.body };
   const tong = Math.round(tinh.total);
   // PIN kiểm NGOÀI giao dịch (bcrypt chậm — không giữ khoá ghi).
@@ -181,9 +181,12 @@ async function chotPhien(phien, nguon, them = {}) {
   const body = { ...JSON.parse(phien.than), payment_method: cachTra, balance_amount: phien.giu_vi, parent_balance_amount: phien.giu_vi_me,
     cash_amount: cachTra === 'cash' ? phien.con_lai : 0, transfer_amount: cachTra === 'transfer' ? phien.con_lai : 0,
     cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - phien.con_lai : 0 };
+  // GIAM-DOT-1: kênh của phiên = có dòng đơn App trỏ tới (donApp ghi phien_id TRƯỚC khi chốt) — không theo tên người chốt (nhân viên xác nhận tay đơn App).
+  const kenh = (await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay';
   const r = gomRes();
   await taoDon({ body, user: { username: them.nguoi || phien.nguoi_tao } }, r, {
     id: phien.id,
+    kenh,
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?

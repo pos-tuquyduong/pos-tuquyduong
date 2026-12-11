@@ -16,6 +16,7 @@ const { gomRes } = require('./giuCho');
 const { readFlashState } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
+const { tenCo } = require('./coLy');   // CO-LY-1
 
 const SO_CHU_SO_MA = 6;
 const HAN_MA_PHUT = 10;              // mã ghép sống bao lâu; quầy mở lại màn là được mã mới
@@ -160,7 +161,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const menu = new Map((await layMenu()).map((m) => [m.key, m.ten]));
     hien.mon = ct.items.map((it) => {
       const p = sp.get(it.product_id);
-      const ten = menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || 'Món';
+      const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
       return { ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) };   // TOPPING-1: dòng topping ngay dưới ly
     });
     hien.tam_tinh = Math.round(ct.subtotal);
@@ -174,6 +175,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const laVcOMa = ct.discount_code && await queryOne('SELECT 1 AS co FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?) LIMIT 1', [ct.discount_code]);
     const tenMa = !ct.discount_code ? await ten('mk_uu_dai') : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }, chu) : await ten('mk_ma', { ma: ct.discount_code });
     const tenHang = ct.customer_tier ? await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung');
+    for (const d of ct.dot || []) hien.giam.push({ ten: await ten('mk_dot', { ten: d.ten }), tien: Math.round(d.so_tien) });   // GIAM-DOT-1: mỗi đợt một dòng
     for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
       [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }

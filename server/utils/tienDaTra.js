@@ -14,8 +14,8 @@
  * (product_id < 0) đã trả ĐỦ giá; phần còn lại của số khách trả chia theo tỉ lệ trên món thường. Đơn cũ (cờ 0) giữ y cách chia cũ.
  */
 async function tienDaTraTheoDong(tx, order, chanTren = false) {
-  const dong = await tx.query(`SELECT id, product_id, product_code, quantity, unit_price, flash_unit_price, tier_unit_price, dong_cha_id
-    FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id để damages.js gom topping vào ly
+  const dong = await tx.query(`SELECT id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, dong_cha_id
+    FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
   const gia = dong.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
@@ -24,7 +24,7 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const ma = chanTren && order.discount_code
     ? await tx.queryOne('SELECT discount_scope FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [order.discount_code]) : null;
   if (ma?.discount_scope === 'item') {
-    const giam = Number(order.discount || 0) - Number(order.flash_discount || 0) - Number(order.tier_discount || 0);
+    const giam = Number(order.discount || 0) - Number(order.flash_discount || 0) - Number(order.tier_discount || 0) - Number(order.giam_dot || 0);   // GIAM-DOT-1: đợt đã nằm trong giá dòng
     // TOPPING-1 (soát vòng 1): ly có topping là MỘT món nhiều dòng → trừ khoản giảm MỘT lần trên cả nhóm (ly + topping của nó), dồn vào dòng ly;
     // dòng topping 0 (damages.js gộp con vào cha). Đơn không topping: y cách cũ.
     const giaNhom = (d, i) => gia[i] + dong.reduce((s, c, j) => s + (c.dong_cha_id != null && Number(c.dong_cha_id) === Number(d.id) ? gia[j] : 0), 0);

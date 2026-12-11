@@ -37,6 +37,7 @@ const BANG = [
   ['Khách & thẻ', 'Gói nạp tiền', '/settings?the=goiNap', 'manage_products'],
   ['Khuyến mãi', 'Mã giảm giá', '/discount-codes', 'manage_promotions'],   // QUYEN-RA-1 L1: cùng cổng máy chủ /discount-codes
   ['Khuyến mãi', 'Giờ vàng', '/settings?the=flash', 'manage_settings'],
+  ['Khuyến mãi', 'Đợt giảm giá', '/settings?the=dotGiam', 'manage_settings'],   // GIAM-DOT-1 (chủ quán Q5: ngay sau Giờ vàng)
   ['Khuyến mãi', 'Chương trình', '/settings?the=chuongTrinh', 'manage_promotions'],
   ['Khuyến mãi', 'Quảng cáo trên App', '/settings?the=quangCao', 'manage_settings'],
   ['Khuyến mãi', 'Thông báo cho khách', '/thong-bao', 'gui_thong_bao_khach'],   // THONG-BAO-KM-1 bước 2: màn riêng, quyền gửi thông báo
@@ -48,6 +49,7 @@ const BANG = [
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
+  ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],

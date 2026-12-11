@@ -1,0 +1,94 @@
+DON-THU-2 — bằng chứng ĐỎ trên code gốc (cổng A11 / A12 / A16)
+
+Lệnh (11.12.2026, sau vòng sửa 4 — bài thử bản cuối, 136 ca):
+    python3 viec/DON-THU-2/dot_bien.py --cay-goc b09a703
+(cả cây commit b09a703 = main đã ghép, trước mọi dòng code của việc này + bài thử cong_cu/thu_DONTHU2.js của HEAD; dòng ✓ lược bỏ)
+
+== CÂY GỐC b09a703 · cong_cu/thu_DONTHU2.js: thoát 1
+   ✗ D-a đánh dấu năm đơn (tiền mặt khách lẻ / có TK, CK tay, ví, nợ đã thu một phần) → 200 cả năm  — HTTP 404 / HTTP 404 / HTTP 404 / HTTP 404 / HTTP 404
+   ✗ D2 két ngày: "bán" tiền mặt không gồm đơn thử (khách lẻ 45.000 + có TK 25.000 + phần trả ngay 10.000 của đơn nợ)  — tm_ban: trước 0 · có đơn 80000 · sau đánh dấu 80000
+   ✗ D3 sổ CK ngày: đơn thử CK tay 20.000 không vào "bán"  — ck_ban: trước 0 · có đơn 20000 · sau đánh dấu 20000
+   ✗ D8 thu nợ tiền mặt 5.000 của đơn thử ra khỏi két  — tm_thu_no: trước 0 · có đơn 5000 · sau đánh dấu 5000
+   ✗ D5 két tuần (tiền mặt ròng) như trước khi có đơn thử  — tuan_tm: trước 100000 · có đơn 185000 · sau đánh dấu 185000
+   ✗ D5b sổ CK tuần như trước  — tuan_ck: trước 0 · có đơn 20000 · sau đánh dấu 20000
+   ✗ D5c két tháng như trước  — thang_tm: trước 100000 · có đơn 185000 · sau đánh dấu 185000
+   ✗ D5d sổ CK tháng như trước  — thang_ck: trước 0 · có đơn 20000 · sau đánh dấu 20000
+   ✗ D9 Báo cáo sổ sách: tiền vào tiền mặt không gồm đơn thử  — ss_tm: trước 100000 · có đơn 185000 · sau đánh dấu 185000
+   ✗ D9b Báo cáo sổ sách: tiền vào CK không gồm đơn thử  — ss_ck: trước 0 · có đơn 20000 · sau đánh dấu 20000
+   ✗ D1 báo cáo ngày: tổng số đơn không gồm đơn thử  — bc_tong_don: trước 0 · có đơn 5 · sau đánh dấu 5
+   ✗ D7 bán theo kỳ: số đơn từng kỳ (sales[].order_count) không gồm đơn thử  — ky_so_don: trước 0 · có đơn 5 · sau đánh dấu 5
+   ✗ D7b bán theo kỳ: tổng số đơn (totals.total_orders) không gồm đơn thử  — ky_tong_don: trước 0 · có đơn 5 · sau đánh dấu 5
+   ✗ D7c theo nhân viên: số đơn không gồm đơn thử  — nv_so_don: trước 0 · có đơn 5 · sau đánh dấu 5
+   ✗ D7e mã giảm theo ngày: số đơn không gồm đơn thử  — ma_so_don: trước 0 · có đơn 5 · sau đánh dấu 5
+   ✗ D7f mã giảm tổng quan: số đơn có giảm không gồm đơn thử  — ma_co_giam: trước 0 · có đơn 1 · sau đánh dấu 1
+   ✗ E2 khách lẻ tiền mặt 45.000 → KHÔNG có dòng pos_hoan_tien_mat; trả về hoan.tien_mat = 0, tai_khoan = 0  — [] undefined
+   ✗ B1 đơn trả ví 25.000 → ví về 100.000, đúng một dòng hoàn 25.000; trả về hoan.tai_khoan = 25.000  — ví 75000 [] undefined
+   ✗ D10 Đối soát huy_don.don_thu: trước khi đánh dấu không đổi; sau đánh dấu +5 đơn, tiền mặt +85.000, CK +20.000  — {"t0":[null,null,null],"t1":[null,null,null],"t2":[null,null,null]}
+   ✗ A3 chưa đặt PIN → 400 CHUA_CO_PIN_CHU_QUAN, đơn còn completed  — HTTP 404
+   ✗ A1 quản lý (PIN đúng) → 403 CHI_CHU_QUAN; nhân viên → 403; đơn còn completed, ví không đổi, không tốn lượt PIN  — HTTP 404 / HTTP 404 sai 0→0
+   ✗ A2 chủ quán PIN sai → 400 PIN_CHU_QUAN_SAI, đếm sai +1; đơn còn completed, ví không đổi  — HTTP 404 sai 0
+   ✗ A2b chủ quán không gửi PIN → 400 PIN_CHU_QUAN_SAI, đơn còn completed  — HTTP 404
+   ✗ A6 PIN đang khoá → 423 PIN_CHU_QUAN_KHOA (PIN đúng cũng không qua), đơn còn completed  — HTTP 404
+   ✗ A4 chủ quán PIN đúng → 200, message "Đã đánh dấu đơn thử"; đơn cancelled, huy_ly_do_ma = don_thu, lý do "Đơn thử"  — HTTP 404 completed null "null"
+   ✗ A4b ví về 50.000 (phần ví trả lại)  — ví 25000
+   ✗ B2 ví mẹ 10.000 + tiền mặt 15.000 → mẹ về 50.000; con KHÔNG nhận 15.000 tiền mặt (ví con 0)  — HTTP 404 mẹ 40000 con 0
+   ✗ B3 điểm earn của đơn bị trừ lại (tổng điểm đơn = 0), đúng một dòng trừ  — HTTP 404 earn 20
+   ✗ J1b App (/api/kh/diem): dòng trừ điểm của đơn thử ghi "Huỷ đơn …" như huỷ thường, không có chữ "thử"  — []
+   ✗ B4 mã giảm trả một lượt (1 → 0); voucher về available, used_order_id = NULL; lượt mã voucher 1 → 0  — {"status":"used","used_order_id":10}
+   ✗ C1 hàng về kho: phiếu bán của đơn → huy (cùng huyPhieuBan của huỷ)  — [{"trang_thai":"da_duyet"}]
+   ✗ F2 sổ điểm của đơn chỉ THÊM dòng (mọi dòng cũ còn nguyên, thêm đúng 1); dòng món của đơn còn nguyên  — [8] → [8]
+   ✗ B5 đánh dấu đơn LẤY từ gói (2 ly) → delivered_qty 2 → 0  — HTTP 200 HTTP 200 2 HTTP 404
+   ✗ B6 đánh dấu đơn MUA gói (chưa lấy ly nào) → gói khách xoá như huỷ; ví KHÔNG nhận 100.000 tiền mặt  — HTTP 404 ví 0
+   ✗ B7 đơn mua thẻ → dòng mua thẻ xoá như huỷ  — HTTP 404
+   ✗ F1 GET /orders còn đơn: huy_ly_do_ma = don_thu, cancelled_by = chủ quán, cancelled_at = giờ VN hôm nay  — {"m":null,"b":null,"a":null}
+   ✗ F1b GET /orders/:id cùng ba trường  — {"m":null,"b":null}
+   ✗ F3 đánh dấu lần hai → 400 DON_KHONG_HUY_DUOC; cancelled_by / cancelled_at không đổi; ví không đổi  — HTTP 404 null→null
+   ✗ F4 yêu cầu duyệt huỷ đang chờ → đánh dấu 200, yêu cầu het_hieu_luc (người xử lý = chủ quán)  — HTTP 404 {"trang_thai":"cho","nguoi_xu_ly":null}
+   ✗ G1 chuyến đã giao xong (phí 30.000) → đánh dấu được; chuyến giữ "xong"; phí Ahamove thật vẫn +30.000 trong sổ phí giao  — HTTP 404 phi_that +30000
+   ✗ G1b dòng riêng giao.don_thu: so_don +3 (ba đơn giao đã đánh dấu), phi +40.000 (30.000 chuyến đã chạy + 10.000 phí huỷ; chuyến chưa gọi xe 0)  — {}
+   ✗ G4 chuyến đã huỷ có phí huỷ 10.000 → đánh dấu được, phí huỷ vẫn trong giao.phi_huy (+10.000)  — HTTP 404 phi_huy +10000
+   ✗ G3 chuyến chưa gọi xe → đóng (huy), lý do "Đơn thử", có giờ đóng  — HTTP 404 {"trang_thai":"moi","ly_do_huy":null,"huy_luc":null}
+   ✗ G2 chuyến đang ở Ahamove (tìm xe) → 409 HUY_CHUYEN_TRUOC, đơn còn completed  — HTTP 404
+   ✗ G5 đơn thử KHÔNG nằm trong giao.don_huy; đơn giao huỷ thường VẪN nằm  — HTTP 200 ["ORD-20261211-HD0017","ORD-20261211-HD0020"]
+   ✗ K7 đơn giao khách lẻ đã trả tiền mặt: Huỷ (quản lý) → 409 GIAO_KHONG_TAI_KHOAN; đánh dấu thử → 200, không dòng hoàn tiền mặt  — HTTP 409 · GIAO_KHONG_TAI_KHOAN · Đơn giao chưa có tài khoản khách — k
+   ✗ H1 phiên chốt qua cổng payos → 409 DON_THU_TIEN_CONG; đơn còn completed, ví không đổi  — HTTP 404
+   ✗ H1 phiên chốt qua cổng sepay → 409 DON_THU_TIEN_CONG; đơn còn completed, ví không đổi  — HTTP 404
+   ✗ H1 phiên chốt qua cổng tingee → 409 DON_THU_TIEN_CONG; đơn còn completed, ví không đổi  — HTTP 404
+   ✗ H3 phiên QR cổng (cach payos) chốt bằng xác nhận tay → 409 DON_THU_TIEN_CONG  — HTTP 404
+   ✗ H2 phiên CK tay (QR tĩnh) xác nhận tay → cho đánh dấu (200)  — HTTP 404
+   ✗ H4 phiên tiền mặt → cho đánh dấu (200)  — HTTP 404
+   ✗ H6 đơn đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví không đổi (0)  — HTTP 404 ví 0
+   ✗ H6c đơn ví 25.000 + CK 25.000 đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví 0  — HTTP 404 ví 0
+   ✗ K9 sự cố "làm lại" (không đền tiền) → vẫn đánh dấu được (200)  — HTTP 404
+   ✗ K10 đơn chỉ trả ví 25.000 đã đền 10.000 → đánh dấu 200, ví +15.000  — HTTP 404 ví 0
+   ✗ K12 đơn trả toàn ví mẹ 25.000 đã đền 10.000 → đánh dấu 200, ví mẹ +15.000  — HTTP 404 mẹ 0
+   ✗ H7 đơn mua gói ví 40.000 + tiền mặt 60.000, đã lấy 5/10 → 409 DON_THU_GOI_DA_LAY; đơn còn completed, ví không đổi (0), gói còn  — HTTP 200 HTTP 200 lấy 5 HTTP 404 ví 0
+   ✗ K11 đơn mua gói trả toàn ví 100.000, đã lấy 5/10 → đánh dấu 200, ví +50.000  — HTTP 200 lấy 5 HTTP 404 ví 0
+   ✗ J1 đơn App trả ví → đánh dấu 200; App: tien_trinh da_huy, ly_do_huy null, hoan_vao_tai_khoan 20.000  — HTTP 404 {"t":"xong","l":null,"h":null}
+   ✗ I1 hai lệnh đánh dấu cùng lúc → đúng một 200, một 400 DON_KHONG_HUY_DUOC; ví +25.000 một lần; một dòng hoàn  — HTTP 404 / HTTP 404 ví 0
+   ✗ K3 đơn đã huỷ → đánh dấu 400 DON_KHONG_HUY_DUOC, ví không đổi, mã lý do không đổi  — HTTP 404
+   ✗ K4 đơn nạp → 400 NAP_KHONG_HOAN, đơn còn completed  — HTTP 404
+   ✗ K8 đơn của ngày trước → chủ quán đánh dấu được (200)  — HTTP 404
+   ✗ U0 dựng được DonThu.jsx + DanhSachDon.jsx  — Build failed with 1 error:
+   THỬ DON-THU-2: 58 đạt · 65 hỏng
+
+Ghi chú đọc bằng chứng (soát lần 1): vài ca xanh trên gốc chỉ vì gốc trả 404 (E1, E1b, E1c, E3, A7…) — giá trị của chúng nằm ở đột biến
+(BV-THU-VI, VS-TAI-KHOAN-BO-NGOAI…). Ca CHẶN mới của vòng sửa (J1b, H6, H7, D10, U7) đỏ trên gốc ở trên và đỏ trên code TRƯỚC vòng sửa (đột biến
+VS-DIEM-LO-THU, BV-DA-DEN, BV-GOI-DA-LAY, BV-DOI-SOAT-THU, BV-THU-KET-MAN đưa đúng code đó trở lại). Ca "phải KHÔNG bị chặn" (K10, K11, K12, B6) chỉ
+đỏ trên gốc vì gốc trả 404; trên code trước vòng sửa 2 thì K11 / K12 / B6 XANH, K10 đỏ (chanDaDen vòng 1 chặn mọi cách trả) — chúng được khoá bằng
+đột biến "chặn quá tay" VS-GOI-MOI-CACH-TRA, VS-NGOAI-GOM-VI-ME, VS-GOI-CHUA-LAY, VS-DEN-MOI-CACH-TRA (soát lần 3). H6c (vế chuyển khoản) và K12
+thêm ở vòng sửa 4 — đã có trong lần chạy cây gốc ở trên (65 hỏng = 63 cũ + H6c + K12).
+
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 4):
+    node cong_cu/thu_DONTHU2.js            → THỬ DON-THU-2: 136 đạt · 0 hỏng
+    python3 viec/DON-THU-2/dot_bien.py     → ĐỐI CHỨNG XANH 136/0 · TỔNG 51 đột biến · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+Bài thử cũ: không sửa bài nào.
+
+SỐ CA cong_cu/thu_DONTHU2.js: 136
+
+=== Chat POS bàn 50 — ghép nối đuôi sau CO-LY-1 (11.12) ===
+Ghép: DoiSoat.jsx giữ cả dòng đợt (GIAM-DOT-1) lẫn dòng đơn thử; đơn thử = cancelled nên dòng đợt ở Đối soát (lọc completed) tự bỏ đơn thử.
+Ở HEAD d4f123a5: DONTHU2 138/0 · COLY1 88/0 · GIAMDOT1 91/0 · HUYLIEN2 151/0 · P26c 160/0 · DOISOAT1 138/0 · VOUCHER2 195/0 · UUDAI1 88/0 · HOPDONG_KH 218/0 · NHATKYCAIDAT1 83/0
+  npm test -- --day-du PASS 225 · FAIL 0.
+SỐ CA cong_cu/thu_DONTHU2.js: 138

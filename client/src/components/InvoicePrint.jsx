@@ -297,6 +297,7 @@ export default function InvoicePrint({
     discount: order.discount || 0,
     flash_discount: order.flash_discount || 0,
     tier_discount: order.tier_discount || 0,
+    giam_dot: order.giam_dot || 0,   // GIAM-DOT-1: giá dòng (tier_price) đã gồm đợt — tiền hàng / chiết khấu trừ phần này
     discount_type: order.discount_type,
     discount_value: order.discount_value,
     discount_code: order.discount_code,

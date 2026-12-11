@@ -527,7 +527,7 @@ async function main() {
     const giaMoi = await db.query('SELECT * FROM pos_products WHERE is_active = 1');
     const r = await goi('GET', '/kh/menu', undefined, { tk: A.tk });
     const data = r.j.data || [];
-    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhan', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'youtube'];   // NHAN-MON-1 (LUAT §6.7): nhan · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu · NHU-CAU-1: moi
+    const KHOA = ['anh', 'co', 'con_hang', 'cong_dung', 'dot', 'ghi_chu_nhanh', 'gia', 'gia_dot', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhan', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'uu_dai', 'youtube'];   // NHAN-MON-1 (LUAT §6.7): nhan · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu · NHU-CAU-1: moi
     k('E5 mỗi món ĐÚNG bộ khoá danh sách trắng', la(r, 200) && data.length > 0 && data.every((x) => bang(Object.keys(x).sort(), KHOA)), data[0] ? Object.keys(data[0]).join(',') : moTa(r));
     const theo = (id) => { const p = giaMoi.find((x) => x.id === id); return data.find((x) => x.ma === `${p.sx_product_type}_${p.sx_product_id}`); };
     k('E5 menu có món giá > 0, KHÔNG có món giá 0', !!theo(ds[1].id) && !theo(ds[3].id));
