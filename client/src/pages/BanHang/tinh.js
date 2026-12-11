@@ -90,10 +90,12 @@ export function tinhGio(gio, ctx = {}) {
 // ── TOPPING-1: topping + ghi chú nhanh theo từng món (cài ở Kho › Sản phẩm; máy chủ tự tra giá, ở đây chỉ hiện) ──
 /** Dòng giỏ → các dòng máy chủ sẽ ghi: dòng món, rồi mỗi topping một dòng (số lượng = phần × số ly). */
 export const datDong = (gio) => gio.flatMap((m) => [m, ...(m.topping || []).map((t) => ({ ...t, quantity: t.so_phan * m.quantity }))]);
+/** CO-LY-1: món ở cỡ `c` ({ ma, ten_ngan, gia } của menu) → bản món mang giá + tên cỡ ("Trà (L)") để giỏ / khung hiện; món một cỡ giữ nguyên. Giá chỉ để hiện. */
+export const monTheoCo = (s, c) => (c ? { ...s, price: c.gia, name: `${s.name} (${c.ten_ngan})`, co_chon: c.ma } : s);
 /** Món có tuỳ chọn (topping hoặc ghi chú nhanh) → mở khung; không có → chạm là vào giỏ (DAC_TA 2410 mục 7). */
 export const coTuyChon = (sp) => !!(sp?.topping?.length || sp?.ghi_chu_nhanh?.length);
-/** Khoá gộp dòng: cùng món + cùng topping (cùng phần) + cùng ghi chú → gộp số ly; khác → dòng riêng. */
-export const khoaGop = (m) => `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}`;
+/** Khoá gộp dòng: cùng món + cùng topping (cùng phần) + cùng ghi chú + cùng cỡ (CO-LY-1) → gộp số ly; khác → dòng riêng. */
+export const khoaGop = (m) => `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}|${m.co || ''}`;
 /** Phần topping `tpId` cả giỏ đang cần (topping trong ly × số ly + dòng bán riêng), bỏ dòng `boKey` (dòng đang sửa). */
 export const tpCanTrongGio = (gio, tpId, boKey) => gio.reduce((s, m) => (m.key === boKey ? s
   : s + ((m.topping || []).find((t) => t.product_id === tpId)?.so_phan || 0) * m.quantity + (m.product_id === tpId ? m.quantity : 0)), 0);
@@ -231,6 +233,7 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
       quantity: m.quantity,
       from_package: false,
       note: m.note ? String(m.note).trim().slice(0, GHI_CHU_TOI_DA) : null,
+      ...(m.co ? { co: m.co } : {}),   // CO-LY-1: cỡ của dòng — máy chủ tự tra giá theo cỡ
       ...(m.topping?.length ? { topping: m.topping.map((t) => ({ product_id: t.product_id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id,
         so_phan: t.so_phan })) } : {}),   // TOPPING-1: không gửi giá — máy chủ tự tra
     })),

@@ -252,7 +252,7 @@ export default function Reports() {
                   <div className="card">
                     <div className="card-title"><Trophy className="ic" size="1em" /> Sản phẩm bán chạy</div>
                     {report?.top_products?.slice(0, 5).map(p => (
-                      <div key={p.product_code} className="flex flex-between" style={{ padding: '0.25rem 0' }}>
+                      <div key={`${p.product_code}|${p.co_ma || ''}`} className="flex flex-between" style={{ padding: '0.25rem 0' }}>
                         <span>{p.product_name}</span>
                         <span className="font-bold">{p.total_quantity} túi</span>
                       </div>
