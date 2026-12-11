@@ -14,9 +14,8 @@ const { hamLaMoi, moNhatKy } = require('./nhuCau');
 const TEN_TOI_DA = 20;
 const MA_MOI = 'moi';
 const LY_DO = 'Cài đặt quán › App khách hàng › Nhãn món';
-/** Bộ màu cố định (gam màu của quán — client/src/index.css; không đen). mã → [tên, nền, chữ]. App nhận thẳng mã hex. */
-const MAU_NHAN = { do: ['Đỏ', '#b91c1c', '#ffffff'], vang: ['Vàng', '#f59e0b', '#7f1d1d'], kem: ['Kem', '#fef3c7', '#92400e'],
-  dat: ['Vàng đất', '#c8962e', '#ffffff'], luc: ['Lục', '#3f7a45', '#ffffff'], lam: ['Lam', '#29406b', '#ffffff'] };
+/** Bộ màu cố định — phiếu A: đỏ / vàng / kem, không đen. mã → [tên, nền, chữ]. App nhận thẳng mã hex. */
+const MAU_NHAN = { do: ['Đỏ', '#b91c1c', '#ffffff'], vang: ['Vàng', '#f59e0b', '#7f1d1d'], kem: ['Kem', '#fef3c7', '#92400e'] };
 
 const loi = (status, code, chu) => ({ huy: true, loi: [status, code, chu] });
 const chuanTen = (t) => { const s = typeof t === 'string' ? t.trim() : ''; const n = [...s].length; return n >= 1 && n <= TEN_TOI_DA ? s : null; };
