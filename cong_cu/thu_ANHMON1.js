@@ -46,7 +46,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const KB = 1024;
 const GIOI_HAN = 200 * KB;   // ANH-MON-2 B1 (trước: 120 KB, ANH-MON-1 A2) — số cứng ở ĐÂY là cố ý: bài thử khoá đúng con số chủ quán chốt, không đọc lại từ code
-const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube'].sort();   // THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping), NHU-CAU-1 (moi) — LUAT §6.7
+const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube', 'co'].sort();   // CO-LY-1 (LUAT 6.7): co · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping), NHU-CAU-1 (moi) — LUAT §6.7
 
 // Ảnh giả: ĐÚNG byte đầu của từng kiểu, thân ngẫu nhiên (mỗi lần khác nhau trừ khi truyền hạt).
 const nho = (hat) => crypto.createHash('sha256').update(String(hat)).digest();

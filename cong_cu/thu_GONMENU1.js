@@ -74,8 +74,8 @@ async function phanClient() {
     k('A1a không còn khối "Món & giá"', !luoi.some((g) => g.ten === 'Món & giá'));
     k('A3b "Khách & thẻ" = Hạng thành viên · Điểm & quà · Gói nạp tiền (Gói nạp tiền CUỐI — A1)',
       js(tenNut(luoi).find(([t]) => t === 'Khách & thẻ')?.[1]) === js(['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền']), js(tenNut(luoi)));
-    k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google)',
-      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng', 'Đánh giá Google']));
+    k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · Cỡ ly · PIN chủ quán · Sao lưu · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google; CO-LY-1 thêm Cỡ ly)',
+      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'Cỡ ly', 'PIN chủ quán', 'Sao lưu', 'App khách hàng', 'Đánh giá Google']));
     k('A3d "Khuyến mãi" 4 nút · "Nhân viên" 2 nút',
       js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 2]));
     const goiNap = luoi.flatMap((g) => g.nut).find((n) => n.ten === 'Gói nạp tiền');

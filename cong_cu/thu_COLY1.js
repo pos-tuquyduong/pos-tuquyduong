@@ -598,6 +598,14 @@ async function main() {
     k('A4b xoá cỡ Nhỏ (không món nào dùng) → 200', la(a4b, 200) && !(await coLy()).some((c) => c.ma === NHO), moTa(a4b));
     const backup = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
     k('A7 sao lưu có bảng pos_co_ly + pos_mon_co', /name: 'pos_co_ly'/.test(backup) && /name: 'pos_mon_co'/.test(backup));
+    // A7b chạy THẬT "Sao lưu toàn bộ" (vòng 1: nhãn trang có "/" làm Excel ném lỗi → 500 cả tệp — A7 dò chữ không bắt được)
+    const XLSX = require(path.join(__dirname, '..', 'node_modules', 'xlsx'));
+    const sl = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + the.chu } });
+    const wb = sl.status === 200 ? XLSX.read(Buffer.from(await sl.arrayBuffer()), { type: 'buffer' }) : null;
+    const dongTrang = (ten) => (wb?.Sheets[ten] ? XLSX.utils.sheet_to_json(wb.Sheets[ten]) : []);
+    k('A7b "Sao lưu toàn bộ" chạy (200) — trang "Cỡ ly" có Thường + Lớn, trang giá từng cỡ có dòng Trà Lớn 45.000',
+      dongTrang('Cỡ ly').length === 2 && dongTrang('Giá và hệ số từng cỡ').some((d) => Number(d.san_pham_id) === TRA.id && d.co_ma === 'lon' && Number(d.gia) === 45000),
+      `HTTP ${sl.status} · ${wb ? wb.SheetNames.filter((s) => /cỡ/i.test(s)).join(', ') : ''}`);
   });
 
   sv.close(); svGia.close();

@@ -46,6 +46,7 @@ const BANG = [
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
+  ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
