@@ -53,7 +53,7 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
 - `(cd client && npm run build)` đã chạy, dist commit cùng src. `bash ban_mau_pos/chay_thu.sh`: 235 đạt · 0 hỏng (số phép không giảm).
 - `node cong_cu/thu_HOPDONG_KH.js`: 189 đạt · 0 hỏng (hợp đồng v48 TẠM).
 
-## Chỗ vá → đột biến (`viec/GIAM-DOT-1/dot_bien.py`, 73 đột biến · BẮT 73 · đối chứng XANH 82/0)
+## Chỗ vá → đột biến (`viec/GIAM-DOT-1/dot_bien.py`, sau soát vòng 1: 85 đột biến · BẮT 85 · đối chứng XANH 91/0 — lần đầu 73 / 73, 82/0)
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
 | uuDai.js `banGia` luật B (tích / không tích / bằng / làm tròn theo ly / khong_giam / giá 0) | VS-TICH-MIN (B2) · VS-KHONG-TICH-CHONG (B3) · VS-HANG-TREN-GOC (B2) · VS-BANG-LAY-HANG (B4) · VS-DOT-TREN-TONG (B5b) · BV-KHONG-GIAM (B19) · VS-GIA-0 (B19b) |
@@ -69,6 +69,12 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
 | BanHang/tinh.js · bản mẫu · CaiDat/dotGiamTinh.js | VS-TINH-TICH-MIN · BV-TINH-DOT (E3) · BV-BAN-MAU-CHIP · BV-BAN-MAU-GIO (E1) · VS-MAN-DOT-KHONG-TICH · VS-MAN-DOT-NGUONG (A7) |
 | orders.js nền mã Ahamove (`maAha` trừ `giamDot`) | **CHƯA KIỂM** — cần dựng báo phí giao + kho mã Ahamove; không đột biến |
 | backup.js hai bảng mới | bài cũ thu_SAOLUU2 D2 (đã đỏ thật khi thiếu — không đột biến riêng) |
+| (vòng 1) dotGiam.js `kiemDot` đợt tắt / bật (`conBan`) | VS-TAT-VAN-KIEM-BAN · VS-BAT-BO-KIEM-BAN (A2h) |
+| (vòng 1) client/src/utils/hoaDon.js `tienDuPhong` · InvoicePreview.jsx (3 chỗ gọi) · InvoicePrint.jsx (chép `giam_dot`) | VS-DU-PHONG-BO-DOT (C12) · BV-DU-PHONG-GOI · BV-IN-MAP-DOT (C12b) |
+| (vòng 1) BanHang/tinh.js `dongGioMoi` · `toppingMoi` · `nhanDot` · `dongUuDaiDot` | BV-GIO-DOT · BV-TOPPING-DOT (E4) · VS-CHIP-LUON-RONG · BV-UU-DAI-DONG (E4b) |
+| (vòng 1) BanHangMoi.jsx (giỏ, giá thẻ món, chip, dòng Ưu đãi) · KhungChonMon.jsx (topping) | BV-GIO-GOI · BV-GIA-THE-MON · BV-KHUNG-TOPPING (E4c) |
+| (vòng 1) dotGiam.js `dsDot` / `dangDot` (GET danh sách 2 câu) | không đụng tiền — khoá bằng A1 / A6 (đọc GET) |
+| (vòng 1) đường huỷ / đền thật (không sửa code — ca phủ) | C6 · C7 (BV-TIER-GIA-CUOI làm C7 đỏ) · D1b |
 
 Tên đột biến (đủ): VS-TICH-MIN VS-KHONG-TICH-CHONG VS-HANG-TREN-GOC VS-BANG-LAY-HANG VS-DOT-TREN-TONG BV-KHONG-GIAM VS-GIA-0 VS-MA-TREN-GOC
 VS-MA-MOT-MON-GOC VS-VOUCHER-TREN-GOC VS-VOUCHER-CON-GOC VS-Q4-BO-DOT VS-GV-LUON-THANG VS-GV-BANG-THANG VS-GV-KHONG-LUOT-HAI VS-GV-BO-HANG
@@ -78,6 +84,140 @@ BV-VAI-TRO BV-DOT-TAODON VS-FLASH-CONG-DOT VS-GV-KHONG-XET-DOT VS-KENH-LUON-QUAY
 BV-TONG-DOT BV-DISCOUNT-DOT BV-KENH-CHOT BV-KENH-TAO-PHIEN BV-KENH-BAO-GIA BV-BAO-GIA-DONG BV-MAN-KHACH BV-GIAM-MA-HOA-DON BV-HOA-DON-DOT
 VS-PHAN-TRAM-GOC BV-BILL-DONG BV-TIEN-DA-TRA BV-DOI-SOAT VS-DOI-SOAT-HUY BV-DOI-SOAT-MAN BV-PRODUCTS VS-PRODUCTS-KENH BV-MENU-GIA-HANG
 BV-MENU-UU-DAI VS-MENU-UU-DAI-BO-GV BV-MENU-TOPPING VS-TINH-TICH-MIN BV-TINH-DOT BV-BAN-MAU-CHIP BV-BAN-MAU-GIO VS-MAN-DOT-KHONG-TICH VS-MAN-DOT-NGUONG
+VS-TAT-VAN-KIEM-BAN VS-BAT-BO-KIEM-BAN VS-DU-PHONG-BO-DOT BV-DU-PHONG-GOI BV-IN-MAP-DOT BV-GIO-DOT BV-TOPPING-DOT VS-CHIP-LUON-RONG BV-UU-DAI-DONG
+BV-GIO-GOI BV-GIA-THE-MON BV-KHUNG-TOPPING
+
+## Soát lần 1 (`/ra-soat`, agent độc lập — chép nguyên văn)
+
+KHÔNG ĐẠT
+
+Tóm lại: mình không tìm thấy lỗi tính tiền nào. Luật B, Giờ vàng (Q1), mã / voucher sau đợt và mọi đường tạo đơn đều khớp số tính tay. Lý do KHÔNG ĐẠT: nghiệm thu C còn thiếu bài thử (huỷ đơn, hoàn điểm, đền, bản in dự phòng), D còn thiếu một phần, và có vài chỗ xử lý lỗi / quy trình cần sửa nhẹ (liệt kê dưới).
+
+Đã chạy lại trong lượt này, số khớp hồ sơ:
+- `node cong_cu/thu_GIAMDOT1.js` → 82 đạt · 0 hỏng.
+- `dot_bien.py --goc 05f69d2` → 3 đạt · 79 hỏng (thoát 1).
+- `dot_bien.py VS-GV-BO-HANG BV-KENH-CHOT BV-HOA-DON-DOT` → bắt 3/3, đối chứng xanh 82/0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 220 · FAIL 0 · CẢNH BÁO 1. Dòng 38 ghi "dist đã commit KHỚP với src hiện tại".
+- `bash ban_mau_pos/chay_thu.sh` → 235 đạt · 0 hỏng.
+- `thu_HOPDONG_KH.js` → 189 đạt · 0 hỏng.
+- Cây vẫn sạch sau khi chạy.
+
+```
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_GIAMDOT1.js:456 (ca C5) — K3 (tên ca nói một đằng, máy kiểm một nẻo)
+    - Tên ca ghi "(duyệt hoàn / đền / trừ điểm khi hoàn)" nhưng chỉ gọi tienDaTraTheoDong.
+    - diemThat.js:92 (trừ điểm khi hoàn) và đường đền ở damages.js:186-206 không có ca nào chạy qua.
+    - Kế hoạch mục 4/C5 hứa "huỷ cả đơn → hoàn đúng số đã thu"; mục 9.3 hứa thêm C6, C7, C12, B9b. Không có trong bài: grep "C6|C7|C12|B9b|InvoicePreview" = 0.
+    - Ca huỷ duy nhất (dòng 486) chỉ UPDATE thẳng status, không đi qua đường huỷ thật.
+ 2. client/src/components/InvoicePreview.jsx:409-418 · InvoicePrint.jsx:300 — K3 / K4
+    - Chỗ vá đụng tiền in trên bill dự phòng nhưng không có ca và không có đột biến.
+    - Bảng "Chỗ vá → đột biến" (trang_thai.md:56-71) không liệt kê hai file này.
+    - Tương tự cho BanHangMoi.jsx:497 / :566 (chip, dòng "Ưu đãi" ở giỏ) và KhungChonMon.jsx:34 (đợt của topping).
+    - LUAT §6.2 đòi đột biến cho mọi chỗ vá của việc tiền.
+ 3. server/utils/dotGiam.js:59-62 (kiemDot) — K5 (chặn nhầm)
+    - Lưu đợt luôn kiểm toàn bộ món "is_active = 1 AND price > 0", kể cả khi chỉ bấm Tắt (bat = false).
+    - Đợt có một món đã ngừng bán / về giá 0 → PUT trả 400 DOT_MON_SAI. Chủ quán không Tắt được đợt cho tới khi tự tìm dòng "Món #id" (DotGiam.jsx:39) và bấm Bỏ.
+    - Cách sửa: chỉ kiểm món còn bán khi đợt bật, hoặc chỉ kiểm món mới thêm.
+ 4. server/routes/kh/index.js:198-199 — K4 (đường song song xử lý lỗi khác nhau)
+    - /menu thêm docGioVang() vào Promise.all, không try/catch. Lỗi đọc Giờ vàng làm cả menu App trả 500.
+    - Trong khi orders.js:801-833 nuốt lỗi Giờ vàng ("coi như không flash, đơn vẫn chạy").
+    - Trước việc này /menu không phụ thuộc Giờ vàng. Cách sửa: lỗi → gv = null, uu_dai chỉ còn phần đợt.
+ 5. Thứ tự commit — K6 (CLAUDE.md §9 "sửa bản mẫu TRƯỚC")
+    - Bản mẫu c9088965 commit SAU mã thật 2920856e (chip ở màn Bán hàng).
+    - ban_mau_pos.html:242 còn đổi NTL ton 0 → 12, ngoài việc thêm chip.
+ 6. viec/GIAM-DOT-1/trang_thai.md — LUAT §6.3
+    - Chưa ghi kết quả `node tu_chay/cong.js chay`; chưa có `/soat-bao-mat` (phiếu ghi "Soát bảo mật: có").
+
+NGHI NGỜ:
+ - orders.js:794 và products.js:59 đọc đợt NGOÀI try. Chú thích nói đây là chủ ý: đọc hỏng thì đơn 500, không bán sai giá.
+   Nhưng chay.js:6-7 hứa "bước nâng cấp hỏng → quầy vẫn mở". Bước 083 phải chép _sao_luu cho pos_orders và pos_order_items (hai bảng
+   lớn nhất) lúc khởi động trên Turso. Nếu bước này hỏng thì GET /products, tinh-thu và POST /orders cùng 500 → quầy đứng hẳn.
+   Rủi ro chưa đo được.
+ - Mã giảm / voucher xét đơn tối thiểu trên tienMonThuong TRƯỚC đợt (orders.js:724, :1579).
+   Ví dụ: mã tối thiểu 30.000 vẫn nhận Trà 35.000 → 28.000 sau đợt. Hôm nay với giá hạng cũng vậy, nhưng nên hỏi chủ quán.
+ - D · "tổng thu không lệch": ca D1 (thu_GIAMDOT1.js:489) chỉ so tổng đơn và số đợt, không so tiền mặt / thực thu của tongHop.
+   Chỉ thử kỳ "ngày" (tuần / tháng dùng cùng hàm, không có ca).
+ - Q1 chọn Giờ vàng theo giá MỘT ly (giaHang.js:36, giaHangMon với SL 1), còn tinhUuDai tính hạng trên CẢ dòng (uuDai.js:85).
+   SL lớn mà số nằm sát biên làm tròn thì có thể chọn lệch 1đ. Chưa dựng được ca.
+ - Bản dựng ở thử nghiệm của mình: tinhUuDai(33.333 × 3, đợt 15 % tích, hạng 10 %) → gia_hang 25.500/ly = 76.500, nhưng dòng thật 76.499.
+   Lệch 1đ / dòng ở giá trị lưu `tier_unit_price` (điểm, hoàn đọc cột này). Khuôn có sẵn từ trước (hạng cũ cũng vậy), việc này không làm nặng thêm.
+
+ĐÃ RÀ K4:
+ - Chỗ đọc `flash || tier || unit`: 6 chỗ — diemThat.js:33, :92 · tienDaTra.js:19 · donApp.js:557/559 · BanHangMoi.jsx:518 · Orders.jsx:227.
+   Cả 6 tự đúng vì tier_unit_price nay là giá cuối (orders.js:930).
+ - Chỗ suy "giảm mã" từ discount: 4 chỗ — hoaDon.js:96 (đã vá) · tienDaTra.js:27 (đã vá) · InvoicePreview.jsx:409-418 (đã vá, không có ca)
+   · reports.js:327 (chưa vá, đã ghi Phát hiện).
+ - Chỗ gọi taoDon: 6 chỗ — orders.js:1542, :1599 · giuCho.js:86, :185 · donApp.js:254 · manKhach.js:151. Kênh đúng hết; kênh không đọc từ thân yêu cầu.
+   Phiên App gắn phien_id trước khi chốt (donApp.js:405-411); dòng thẻ / gói / nạp mang id âm (orders.js:563, 599, 620, 647).
+ - Chỗ gọi giaCacHang / giaHangMon: kh/index.js:63, 69, 78, 92 · products.js:86 — đều truyền đợt.
+   manKhach.js:351 (trang Thực đơn của màn khách) chưa có đợt — đã ghi Phát hiện.
+
+ĐƯỜNG TIỀN (P3/P4):
+ - Không trường tiền mới nào tin số máy khách gửi: orderItems do máy chủ dựng (orders.js:522-538); % đợt tra DB (dotGiam.js:28-37).
+ - Đơn không có món trong đợt tính y như trước. Mình đối chiếu từng nhánh: banGia khi không đợt, gia_hang, voucher, Q4 — đều giống công thức cũ.
+
+ĐƠN GIẢN (§8):
+ - routes/dotGiam.js:19-20: GET danh sách đọc từng đợt riêng (docDot, 2 câu mỗi đợt), mà đợt không bao giờ xoá → số câu tăng mãi.
+   Gọn hơn: 2 câu (đợt + mọi món) rồi gom trong bộ nhớ.
+ - Luật B + Q1 nay có 3 bản: máy chủ (uuDai.js / giaHang.js), quầy xem trước (tinh.js:70-101 giaLuatB / layGv), bản mẫu (giaBan).
+   Đúng với kế hoạch đã duyệt, nhưng là rủi ro "chép logic" (CHECKLIST C15).
+ - LUAT §3 muốn mục nghiệp vụ mới đặt ở server/<mục>/{duong,tinh,duLieu}.js. Code đặt ở utils/ + routes/ và gắn dưới /api/pos/flash/dot.
+   Phạm vi phiếu không có server/dotGiam/** nên chấp nhận được; ghi lại cho lần sau.
+ - Quy tắc đối soát có đủ (doiSoat.js:184-190 + DoiSoat.jsx).
+
+NGHIỆM THU:    6/8 mục có bằng chứng · mục thiếu: C, D (một phần)
+ A — có: A1–A7, A2b–g, A3b/c, A4b/c, A6b; quyền BV-QUYEN / BV-VAI-TRO.
+ B — có: B1–B20, K1 (đối chứng); B17/b/c đủ mọi đường; biên ngày B12.
+ C — THIẾU: có C1–C4, C8–C11, nhưng "huỷ / hoàn trả đúng số đã thu" chỉ thử tienDaTra;
+     không có ca huỷ qua đường thật, trừ điểm khi hoàn (diemThat:92), đền, bản in dự phòng (lỗi 1–2).
+ D — THIẾU MỘT PHẦN: có D1 (ngày), D2; thiếu ca "tổng thu không lệch".
+ E — có: E1/b/c, E2/b, E3; chay_thu.sh 235/0 (vi phạm thứ tự bản mẫu ở lỗi 5).
+ F — có: F1–F3; thu_HOPDONG_KH 189/0.
+ G — có: 82 ca, 73 đột biến bắt 73 (BV-AHA-NEN ghi CHƯA KIỂM).
+ H — có: ke_hoach.md §7, 3 thao tác.
+
+CHƯA SOÁT ĐƯỢC:
+ - Không xem được demo của chủ quán (bố cục màn Cài đặt phần 3).
+ - Không chạy được `node tu_chay/cong.js chay` (không chạy toàn cổng).
+ - Không kiểm được thời gian bước 083 trên Turso thật (chép hai bảng đơn).
+ - Không thử giao diện thật trên điện thoại.
+ - Chưa chạy hết 73 đột biến (chỉ thử 3).
+ - Nền mã Ahamove orders.js:957 (máy đã tự ghi CHƯA KIỂM).
+
+BÀI HỌC:
+ - KHOÁ: bài thử tiền mới phải nằm trong bộ kiểm.
+   thu_GIAMDOT1 chưa nằm trong kiem_tra_truoc_khi_giao.js, nên sau khi gộp không có gì canh lại.
+   Phiếu sau thêm `chayBaiThat('cong_cu/thu_GIAMDOT1.js')`.
+   Nên thành luật: phiếu tiền phải có file kiem_tra trong Phạm vi.
+ - KHOÁ: bảng "chỗ vá → đột biến" phải đủ MỌI file đổi trong diff.
+   Cổng nên đối chiếu danh sách file đổi (trừ dist / viec) với bảng.
+   Lần này rơi InvoicePreview / InvoicePrint / BanHangMoi / KhungChonMon.
+ - NGUYÊN TẮC (K3): ca gộp nhiều đường trong tên ("hoàn / đền / trừ điểm") phải gọi ĐỦ từng đường.
+   Mỗi ca "Ca thêm" mà kế hoạch hứa phải có tên ca trong bài — grep tên trước khi báo xong.
+ - NGUYÊN TẮC (K4): thêm một lần đọc DB / cấu hình vào route có sẵn thì xử lý lỗi theo CÙNG khuôn với đường song song
+   (Giờ vàng: nuốt lỗi ở orders.js, ném lỗi ở /menu).
+ - NGUYÊN TẮC (K5): phép kiểm khi lưu cấu hình không được chặn thao tác TẮT. Ca bắt buộc: "tắt đợt có món đã ngừng bán → 200".
+
+## Vòng sửa 1 (theo soát lần 1)
+| Lỗi soát | Đã làm | Ca / đột biến |
+|---|---|---|
+| 1 · C5 tên nói một đằng, thiếu C6 / C7 / C12, huỷ chỉ UPDATE | C5 đổi tên đúng việc nó kiểm (chỉ `tienDaTraTheoDong`). Thêm **C6** huỷ qua đường thật `PUT /api/pos/orders/:id/cancel` (khách lẻ tiền mặt → `pos_hoan_tien_mat` 24.300). Thêm **C7** đền qua đường thật `POST /api/pos/damages` (mount thêm route): 25.201 → 400 VUOT_GIA, 25.200 → 200, điểm `adjust` −25 (`truDiemHoan` — cùng hàm duyệt hoàn gọi ở refunds.js:182). D1 bỏ `UPDATE status` thẳng, dùng đơn huỷ thật của C6. **B9b** của kế hoạch = B9c (voucher % sau đợt + hạng) + B9d (voucher theo món) đã có. **C12** bill dự phòng. | C6, C7, C12 · BV-TIER-GIA-CUOI (đã có) giờ làm đỏ thêm C7 |
+| 2 · Bill dự phòng / giỏ / chip / topping không ca, không đột biến | Tách phép thành hàm thuần: `tienDuPhong` (client/src/utils/hoaDon.js — InvoicePreview gọi 3 chỗ), `dongGioMoi` · `toppingMoi` · `nhanDot` · `dongUuDaiDot` (BanHang/tinh.js — BanHangMoi / KhungChonMon gọi). Phần nối dây trong JSX (không chạy được ở bài node) khoá bằng phép E11: mẫu tự tính phải BIẾN MẤT + đủ chỗ gọi. | C12, C12b, E4, E4b, E4c · VS-DU-PHONG-BO-DOT · BV-DU-PHONG-GOI · BV-IN-MAP-DOT · BV-GIO-DOT · BV-TOPPING-DOT · VS-CHIP-LUON-RONG · BV-UU-DAI-DONG · BV-GIO-GOI · BV-GIA-THE-MON · BV-KHUNG-TOPPING |
+| 3 · `kiemDot` chặn Tắt đợt có món ngừng bán (K5) | Đợt TẮT chỉ kiểm món có thật; đợt BẬT vẫn đòi món còn bán + có giá (server/utils/dotGiam.js `conBan`). | A2h · VS-TAT-VAN-KIEM-BAN · VS-BAT-BO-KIEM-BAN |
+| 4 · `/menu` gọi `docGioVang()` không try/catch | **Không sửa — có căn cứ:** `readFlashState` chỉ ném khi câu đọc `pos_settings` hỏng (flashState.js:28-33; JSON hỏng / % lạ đã tự nuốt ở :37-48). Cùng lượt `/menu` đã đọc `pos_settings` qua `docToiDaPhan` (topping.js:38-41, không bọc) → kết nối hỏng thì `/menu` 500 dù có bọc Giờ vàng; `catch` riêng là mã chết không ca nào chạm được (và K4 bổ sung 12.11 cấm nuốt lỗi im lặng). orders.js:801-833 nuốt vì ĐƠN phải chạy được khi chỉ phần Giờ vàng hỏng — ở `/menu` không có lỗi "chỉ phần Giờ vàng". | — |
+| 5 · Bản mẫu commit sau mã thật; NTL `ton` 0 → 12 | Thứ tự commit không sửa lại được (không rebase — luật kho); ghi vào Bài học. NTL `ton: 0 → 12`: món mang đợt phải còn hàng mới vẽ được giá đợt + bấm vào giỏ (ca E1c); `grep NTL ban_mau_pos/thu/` = 0 bài dùng NTL; bản mẫu còn 4 món hết hàng khác (CT1, CT2, CT5, AML) cho các phép "Hết"; `chay_thu.sh` 235/0. | E1, E1c |
+| 6 · Chưa có `cong.js chay` và `/soat-bao-mat` | Làm ở bước 8b / 11.4 (sau khi soát code ĐẠT). | — |
+| Đơn giản · GET danh sách đợt N+1 | `dsDot()` (utils/dotGiam.js): HAI câu (đợt + mọi món) gom trong bộ nhớ; `docDot` dùng chung hàm dựng `dangDot`. | A1, A6 (đọc GET) |
+| Nghi ngờ · D không so tổng thu | **D1b**: tiền mặt bán +72.900, trả ra +24.300, ròng +48.600 = tổng đơn còn hiệu lực; hoàn tiền mặt khách lẻ +24.300. | D1b |
+| Nghi ngờ · 083 sao lưu bảng đơn lúc khởi động Turso | Ghi CHƯA KIỂM + Phát hiện (khuôn có sẵn ở bước 024 / 036; không đo được thời gian trên Turso thật từ máy). | — |
+| Nghi ngờ · min_order xét trước đợt | Ghi Phát hiện (câu cho chủ quán, không chặn: hôm nay hạng cũng xét như vậy). | — |
+| Nghi ngờ · lệch 1đ `tier_unit_price` khi SL lớn | Khuôn có sẵn (hạng cũ cũng chia tròn theo dòng); ghi Phát hiện. | — |
+
+- Bài thử sau vòng 1: **91 ca**. Trên bản TRƯỚC vòng sửa (f54687a): 85 đạt · 4 hỏng — đỏ đúng A2h, C12, E4, E4b (C12b/E4c dò mã nguồn mới, C6/C7/D1b là ca phủ đường song song — xanh trên f54687a vì hành vi đã đúng, đỏ trên gốc 05f69d2).
+  Trên gốc 05f69d2: 3 đạt · 88 hỏng.
+- 12 đột biến mới: BẮT 12 · đối chứng XANH 91/0. Chạy lại TRỌN bộ: 85 đột biến · BẮT 85 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `npm test -- --day-du` sau vòng 1 (build dist mới): PASS 220 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn); dist KHỚP src. Bản mẫu và hợp đồng
+  App KH không đổi ở vòng 1 (chay_thu.sh 235/0 và thu_HOPDONG_KH 189/0 từ lượt trước vẫn đúng cho HEAD).
 
 ## Phát hiện
 - Người gác chặn tạo `ban_mau_pos/thu/thu_dot.js` (G-LUAT: file luật chỉ sửa được khi Phạm vi ghi ĐÚNG TÊN file, phiếu ghi glob `ban_mau_pos/**`)
@@ -89,3 +229,11 @@ BV-MENU-UU-DAI VS-MENU-UU-DAI-BO-GV BV-MENU-TOPPING VS-TINH-TICH-MIN BV-TINH-DOT
 - `server/routes/reports.js` báo cáo `by_code` cộng `SUM(discount)` — nay `discount` của đơn GỒM giảm đợt, nên cột "giảm theo mã" của đơn có mã + đợt
   sẽ gồm cả tiền đợt. Màn Đối soát (nghiệm thu D) đã tách đợt riêng; báo cáo theo mã cũ ngoài nghiệm thu → ghi lại, chưa sửa.
 - Số bước 083 và PHIEN_BAN v48 là TẠM (079–082 đang gộp) — chat đánh lại lúc gộp.
+- (soát 1) Bước 083 thêm cột cho `pos_orders` / `pos_order_items` → khuôn nâng cấp tự chép `_sao_luu` hai bảng lớn nhất lúc khởi động trên Turso
+  (như bước 024 / 036 đã làm). Máy không đo được thời gian trên Turso thật; lần khởi động đầu sau gộp nên theo dõi nhật ký Render.
+- (soát 1, câu cho chủ quán — không chặn việc) Mã giảm / voucher xét "đơn tối thiểu" trên tiền món TRƯỚC đợt (orders.js `tienMonThuong`), y như hôm nay
+  xét trước hạng: mã tối thiểu 30.000 vẫn nhận Trà 35.000 bán 28.000 sau đợt. Muốn xét SAU đợt thì mở việc riêng.
+- (soát 1) Lệch tối đa 1đ / dòng giữa `tier_unit_price × SL` và số dòng thật khi SL lớn và số lẻ (33.333 × 3 đợt 15 % + hạng 10 %: 76.500 vs 76.499) —
+  khuôn có sẵn của giá hạng (chia tròn theo dòng), đợt không làm nặng thêm; đền / hoàn đã chặn trên theo số dòng thật (tienDaTra).
+- (soát 1) Bill dự phòng `InvoicePrint.jsx` / `InvoicePreview.jsx` và nối dây màn Bán hàng chỉ khoá bằng phép dò mã nguồn (E11: mẫu tự tính phải biến mất +
+  đủ chỗ gọi hàm thuần) — bài node không dựng được cây React của hai màn này.

@@ -3,7 +3,7 @@ Gốc = 05f69d2 (PHIEU duyệt kế hoạch; code y hệt 5fcf2ed). Cách chạy
 (trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm — bài cũ đọc cả bộ kiểm / ESLint / file báo App KH ở gốc kho).
 
 ══ Bài MỚI cong_cu/thu_GIAMDOT1.js ══
-GỐC 05f69d2: 3 đạt · 79 hỏng (thoát 1) — xanh trên gốc chỉ B6b (mã % bị chặn khi dính Flash — luật cũ), B11 (đợt chưa tới / hết / tắt → giá gốc),
+GỐC 05f69d2: 3 đạt · 88 hỏng (thoát 1; bài 91 ca sau soát vòng 1 — lần đầu 82 ca: 3 đạt · 79 hỏng) — xanh trên gốc chỉ B6b (mã % bị chặn khi dính Flash — luật cũ), B11 (đợt chưa tới / hết / tắt → giá gốc),
   K1 (đối chứng K5: đơn không món trong đợt tính y như hôm nay). Ba ca này là ca "phải KHÔNG đổi" — đúng là phải xanh cả trên gốc.
   Trích dòng đỏ trên gốc (đủ mọi nhóm):
   ✗ A1 tạo đợt hợp lệ → 200; GET thấy trạng thái dang_chay, 1 món, "+ Hạng thẻ" đã tích  — HTTP 404
@@ -40,8 +40,17 @@ GỐC 05f69d2: 3 đạt · 79 hỏng (thoát 1) — xanh trên gốc chỉ B6b (
   ✗ E2 GET /products: Trà có dot … gia_dot 28.000  — {}     ✗ E3 xem trước ở quầy (tinh.js) → 25.200  — {"t":31500}
   ✗ A7 màn đợt: "+ Hạng thẻ" đã tích; % 40 nhắc, % 39 không  — ["loi"]
   ✗ F1 … F3 /api/kh/menu: dot, gia_dot, uu_dai, gia_hang theo luật B, topping, đợt chỉ Quầy  — gia_hang Kim Cương 31500
-HEAD (đã vá): 82 đạt · 0 hỏng
-SỐ CA thu_GIAMDOT1.js: 82
+  — ca thêm ở soát vòng 1 (chạy lại --goc 05f69d2 sau khi đổi bài, cổng A16):
+  ✗ A2h đợt có món đã ngừng bán: Tắt → 200; Bật lại → 400 DOT_MON_SAI  — HTTP 404 · HTTP 404
+  ✗ C6 huỷ đơn có đợt qua ĐƯỜNG THẬT … hoàn tiền mặt đúng số đã thu 24.300  — 27000 · HTTP 200 · 27000
+  ✗ C7 đền món có đợt (đường thật): 25.201 → 400 VUOT_GIA, 25.200 → 200, điểm −25  — HTTP 200 · HTTP 400 …
+  ✗ C12 bill dự phòng (tienDuPhong) …   ✗ C12b InvoicePreview gọi tienDuPhong(data) 3 chỗ …  — 0 · true
+  ✗ D1b tổng thu không lệch: bán +72.900, trả ra +24.300, ròng +48.600  — 81000 27000 54000
+  ✗ E4 / E4b / E4c màn Bán hàng: dòng giỏ / topping mang đợt, chip, dòng Ưu đãi, nối dây  — {"dg4":null,"tp4":null}
+  Trên bản TRƯỚC vòng sửa 1 (f54687a, cùng bài 91 ca): 85 đạt · 4 hỏng — đỏ A2h, C12, E4, E4b (C12b / E4c dò mã mới; C6 / C7 / D1b là ca phủ
+  đường huỷ / đền thật — hành vi đã đúng ở f54687a, đỏ trên gốc).
+HEAD (đã vá): 91 đạt · 0 hỏng
+SỐ CA thu_GIAMDOT1.js: 91
 
 ══ Bài CŨ sửa — danh sách trắng / số nút / quyền mà phiếu thêm (LUAT §6.7, §6.8) — đỏ trên gốc, xanh trên HEAD ══
 thu_KH1.js       GỐC: 156 đạt · 1 hỏng — ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng (thiếu dot, gia_dot, uu_dai)          HEAD: 157 đạt · 0 hỏng
