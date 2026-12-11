@@ -451,10 +451,10 @@ async function chotHuyGiao(tx, { c, doDaPha }, order, user, now) {
     ['huy', now, String(order.cancelled_reason || '').slice(0, 300), doDaPha, c.id, c.trang_thai]);
   await nhaMa(tx, order.id);   // GIAO-MA-1: huỷ trước khi gọi xe → lượt mã về kho
   if (doDaPha !== 'bo_di') return;
-  const mon = await tx.query(`SELECT product_code, MIN(product_name) AS ten, SUM(quantity) AS sl, MAX(unit_price) AS gia FROM pos_order_items
-    WHERE order_id = ? AND product_id > 0 GROUP BY product_code`, [order.id]);
+  const mon = await tx.query(`SELECT product_code, co_ma, MIN(product_name) AS ten, SUM(quantity) AS sl, MAX(unit_price) AS gia FROM pos_order_items
+    WHERE order_id = ? AND product_id > 0 GROUP BY product_code, COALESCE(co_ma, '')`, [order.id]);   // CO-LY-1: mỗi cỡ một dòng hàng hỏng, giá đúng cỡ
   for (const m of mon) {
-    await ghiHangHong(tx, { order, product_code: m.product_code, ten: m.ten, soLuong: Number(m.sl), gia: Number(m.gia), reason: 'other',
+    await ghiHangHong(tx, { order, product_code: m.product_code, coMa: m.co_ma ?? null, ten: m.ten, soLuong: Number(m.sl), gia: Number(m.gia), reason: 'other',
       reason_note: `Huỷ đơn giao ${order.code} — đồ đã pha bỏ đi`, action: 'none', refund: 0, user });
   }
 }
