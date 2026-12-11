@@ -2,7 +2,8 @@ NHAN-MON-1 — bằng chứng ĐỎ trên code gốc · 11.12.2026
 Code gốc = 43f7023 (PHIEU: NHAN-MON-1), chưa vá dòng nào. Cách chạy: `git archive 43f7023` ra thư mục nháp (node_modules nối symlink), chép bài thử
 ĐÃ SỬA của HEAD vào `cong_cu/` của bản gốc, chạy ở đó (bài có --may-chu: `node cong_cu/thu_NHANMON1.js --may-chu <nháp>/server`).
 
-════════ cong_cu/thu_NHANMON1.js (bài MỚI) trên GỐC → ĐỎ: 5 đạt · 57 hỏng (mục B, K5, D, C5 sập giữa chừng vì chưa có bảng / cột / màn) ════════
+════════ cong_cu/thu_NHANMON1.js (bài MỚI) trên GỐC → ĐỎ: 5 đạt · 58 hỏng (mục B, K5, D, C5 sập giữa chừng vì chưa có bảng / cột / màn) ════════
+  (chạy lại sau vòng sửa 1 — bài thêm B1 bộ màu đúng đỏ/vàng/kem, D11, B6h, C5b/c theo data-viec: gốc 5 đạt · 58 hỏng; lần đầu 5 · 57)
   ✗ A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện  — []
   ✗ A1b chỉ "Mới" có ma_he_thong "moi"; ba nhãn kia NULL  — []
   ✗ A1c màu gieo nằm trong bộ đỏ / vàng / kem (không đen)  — []
@@ -51,7 +52,7 @@ Code gốc = 43f7023 (PHIEU: NHAN-MON-1), chưa vá dòng nào. Cách chạy: `g
   ✗ C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)  — []
   ✗ C5: bài chạy hết mục  — Cannot read properties of undefined (reading 'props')
   (xanh trên gốc — ca đối chứng / ca "không ghi": A3 ×2 vân tay khi chưa có bảng, B3b, C4 403, F3 moi cũ)
-  TỔNG: 5 đạt · 57 hỏng
+  TỔNG: 5 đạt · 58 hỏng
 
 ════════ Bài CŨ sửa theo LUAT §6.7 (danh sách trường khoá BẰNG thêm `nhan`) — bản HEAD chạy trên GỐC → ĐỎ đúng dòng danh sách ════════
 cong_cu/thu_KH1.js           → 156 đạt · 1 hỏng   ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng  — …,ghi_chu_nhanh,moi,topping (không có nhan)
@@ -64,7 +65,7 @@ cong_cu/thu_KHO1.js          →  80 đạt · 1 hỏng   ✗ D1 pos_products KH
 cong_cu/thu_HOPDONG_KH.js    → 189 đạt · 1 hỏng   ✗ v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ten, mau, mau_chu }; … PHIEN_BAN ≥ 48  — … · v47
 
 ════════ Số ca trên code ĐÃ VÁ (HEAD) — dòng tổng của từng bài ════════
-SỐ CA cong_cu/thu_NHANMON1.js: 79
+SỐ CA cong_cu/thu_NHANMON1.js: 81
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 44
