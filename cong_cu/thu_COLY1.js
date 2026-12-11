@@ -598,7 +598,7 @@ async function main() {
     const tk = (await goi('chu', 'GET', '/pos/damages/stats')).j.byProduct || [];
     const traTk = tk.filter((d) => d.product_code === TRA.code).map((d) => `${d.co_ma}|${d.product_name}|${d.total_qty}`).sort();
     // tay: tháng này Trà M báo 2 lần (R1b + R2), Trà L 2 lần
-    k('R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ', JSON.stringify(traTk) === JSON.stringify([`lon|${TRA.name} (L)|2`, `thuong|${TRA.name} (M)|2`]),
+    k('R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ', JSON.stringify(traTk) === JSON.stringify([`lon|${TRA.ten} (L)|2`, `thuong|${TRA.ten} (M)|2`]),
       JSON.stringify(traTk));
     const g = await banTM([mon(TRA, 1), mon(TRA, 1, 'lon')]);
     const gh = require(path.join(MAY_CHU, 'utils', 'giaoHang.js'));
