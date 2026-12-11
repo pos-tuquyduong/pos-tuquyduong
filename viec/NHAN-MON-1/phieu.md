@@ -71,6 +71,8 @@ của quầy, và App KH / web đọc được qua `GET /api/kh/menu` để vẽ
 - ban_mau_pos/ban_mau_pos.html
 - ban_mau_pos/DAC_TA.md
 - ban_mau_pos/thu/**
+- ban_mau_pos/thu/thu_nhan.js
+- kiem_tra_truoc_khi_giao.js
 - ban_mau_pos/chay_thu.sh
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
@@ -108,3 +110,7 @@ Việc thêm NHỎ, làm ngay trong việc này (chủ quán đã chốt dùng n
 - Hợp đồng: `nhan[] { ma, ten, mau }` + câu trên. Bài thử: ca `ma` đúng 4 nhãn gieo · đổi tên "Hot" → "Đang hot" vẫn `ma: "hot"` · nhãn tự thêm `ma: null` ·
   món không nhãn `nhan: []`. Bước nâng cấp: nếu bước nhãn chưa lên main thì sửa trong CHÍNH bước đó (chưa chạy production); kho thử đã chạy → thêm câu
   UPDATE an toàn (chỉ THÊM). Cổng ĐẠT lại rồi dừng.
+
+<!-- Chat POS bàn 50 trả lời 11.12 16:45: Q3 = thêm `ban_mau_pos/thu/thu_nhan.js` (đúng tên) vào Phạm vi → chép bài, DAC_TA §7 = 240, chay_thu.sh 240/0.
+     Q4 = thêm `kiem_tra_truoc_khi_giao.js` → CHỈ THÊM đúng một dòng chayBaiThat('cong_cu/thu_NHANMON1.js'), không đổi gì khác (CLAUDE.md §6).
+     Q5 = (a) (chủ quán / chat): lúc gộp chat đánh 077 → số kế tiếp và xoá tay dòng sổ kho thử nếu báo. -->
