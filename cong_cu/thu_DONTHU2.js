@@ -57,7 +57,7 @@ async function dungMan() {
     'lucide-react': 'export const Eye = () => null; export const Trash2 = () => null;', 'utils/diaChi': 'export const diaChiHien = () => "";' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || p.endsWith('/' + kk) || p.endsWith('/' + kk + '.js') || p.endsWith('/' + kk + '.jsx'));
   const js = (f) => JSON.stringify(f);
-  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { NutDonThu, NhanDonThu, DongPhiGiaoThu } from ${js(path.join(CLIENT, 'components', 'DonThu.jsx'))};
+  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { NutDonThu, NhanDonThu, DongPhiGiaoThu, DongDonThuKet } from ${js(path.join(CLIENT, 'components', 'DonThu.jsx'))};
       export { default as DanhSachDon } from ${js(path.join(CLIENT, 'pages', 'Orders', 'DanhSachDon.jsx'))};` },
   bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
   plugins: [{ name: 'vo', setup(b) {
@@ -94,6 +94,7 @@ async function main() {
   const doiSoat = require(path.join(MAY_CHU, 'utils', 'doiSoat.js'));
   const gh = require(path.join(MAY_CHU, 'utils', 'giaoHang.js'));
   const donApp = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
+  const { layDiemKhach } = require(path.join(MAY_CHU, 'utils', 'diemKhach.js'));   // chính hàm GET /api/kh/diem trả `history` cho App
   const batBien = require(path.join(MAY_CHU, '..', 'cong_cu', 'gia_lap', 'bat_bien.js'));
   noiLai();
 
@@ -172,7 +173,17 @@ async function main() {
       ky_so_don: cong(sales.sales, 'order_count'), ky_tong_don: Number(sales.totals?.total_orders || 0),
       nv_so_don: cong(dongNv, 'order_count'), nv_don_huy: cong(dongNv, 'cancelled_count'),
       ma_so_don: cong(disc.by_date, 'order_count'), ma_co_giam: Number(disc.summary?.total_orders_with_discount || 0),
+      thu_so: th.huy_don.don_thu?.so_don, thu_tm: th.huy_don.don_thu?.tien_mat, thu_ck: th.huy_don.don_thu?.chuyen_khoan,
     };
+  };
+  // D6 bất biến của bộ giả lập — chạy sau nhóm D và lại sau nhóm B (ví mẹ / gói / thẻ)
+  const batBienCa = async (ma, sau) => {
+    for (const ten of Object.keys(batBien.BAT_BIEN)) {
+      imLang();
+      const lech = await batBien.BAT_BIEN[ten]((sql, a = []) => db.query(sql, a), { thuc: true }).catch((e) => ['SẬP ' + e.message]);
+      noiLai();
+      k(`${ma} bất biến ${ten} không lệch sau khi đánh dấu ${sau}`, lech.length === 0, lech.slice(0, 2).join(' | '));
+    }
   };
   {
     const sX = sdtMoi(), sY = sdtMoi(), sZ = sdtMoi(), sN = sdtMoi();
@@ -226,13 +237,13 @@ async function main() {
       && (await dongHoan(Z.id)).length === 1 && Number((await dongHoan(Z.id))[0]?.amount) === 25000 && kq[3].hoan?.tai_khoan === 25000,
     `ví ${await vi(sZ)} ${J(await dongHoan(Z.id))} ${J(kq[3].hoan)}`);
     k('E3 đơn nợ đã thu một phần (10.000 + 5.000 tiền mặt) → ví không đổi', (await vi(sN)) === 0, `ví ${await vi(sN)}`);
-    // D6 bất biến
-    for (const ten of Object.keys(batBien.BAT_BIEN)) {
-      imLang();
-      const lech = await batBien.BAT_BIEN[ten]((sql, a = []) => db.query(sql, a), { thuc: true }).catch((e) => ['SẬP ' + e.message]);
-      noiLai();
-      k(`D6 bất biến ${ten} không lệch sau khi đánh dấu đơn thử`, lech.length === 0, lech.slice(0, 2).join(' | '));
-    }
+    // D10 quy tắc đối soát (LUAT §5): dòng riêng "đơn thử tạo trong kỳ" — số tính tay: tiền mặt 45.000 + 25.000 + (10.000 + 5.000 thu nợ) = 85.000; CK 20.000
+    k('D10 Đối soát huy_don.don_thu: trước khi đánh dấu không đổi; sau đánh dấu +5 đơn, tiền mặt +85.000, CK +20.000', t1.thu_so === t0.thu_so
+      && t1.thu_tm === t0.thu_tm && t2.thu_so - t1.thu_so === 5 && t2.thu_tm - t1.thu_tm === 85000 && t2.thu_ck - t1.thu_ck === 20000,
+    J({ t0: [t0.thu_so, t0.thu_tm, t0.thu_ck], t1: [t1.thu_so, t1.thu_tm, t1.thu_ck], t2: [t2.thu_so, t2.thu_tm, t2.thu_ck] }));
+    const traZ = await db.query("SELECT amount FROM pos_balance_transactions WHERE order_id = ? AND type = 'purchase'", [Z.id]);
+    k('F2b sổ ví chỉ THÊM dòng: dòng trả đơn (purchase −25.000) của đơn ví còn nguyên', traZ.length === 1 && Number(traZ[0].amount) === -25000, J(traZ));
+    await batBienCa('D6', 'đơn thử');
     // K5 · đơn thường vẫn tính
     const t3 = await soLieu();
     await tienMat(sdtMoi(), 0);
@@ -301,9 +312,13 @@ async function main() {
     const idsTruoc = (await db.query('SELECT id FROM pos_point_transactions WHERE order_id = ? ORDER BY id', [d.id])).map((x) => x.id);
     const monTruoc = await so('SELECT COUNT(*) FROM pos_order_items WHERE order_id = ?', [d.id]);
     const b = await thu(d.id);
-    k('B3 điểm earn của đơn bị trừ lại (tổng điểm đơn = 0), dòng trừ ghi "Đánh dấu thử"', b.status === 200 && diem > 0
+    k('B3 điểm earn của đơn bị trừ lại (tổng điểm đơn = 0), đúng một dòng trừ', b.status === 200 && diem > 0
       && (await so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [d.id])) === 0
-      && (await so("SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust' AND reason LIKE 'Đánh dấu thử%'", [d.id])) === 1, `${moTa(b)} earn ${diem}`);
+      && (await so("SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust' AND points < 0", [d.id])) === 1, `${moTa(b)} earn ${diem}`);
+    // J1b (Câu 2 — App không đổi): App đọc NGUYÊN lý do điểm (diemKhach.layDiemKhach → GET /api/kh/diem) → dòng trừ ghi như huỷ thường, không lộ "thử"
+    const lsDiem = (await layDiemKhach(s)).history.filter((x) => Number(x.order_id) === Number(d.id) && Number(x.points) < 0);
+    k('J1b App (/api/kh/diem): dòng trừ điểm của đơn thử ghi "Huỷ đơn …" như huỷ thường, không có chữ "thử"', lsDiem.length === 1
+      && /^Huỷ đơn /.test(lsDiem[0].reason) && !/thử/i.test(lsDiem[0].reason), J(lsDiem.map((x) => x.reason)));
     k('B4 mã giảm trả một lượt (1 → 0); voucher về available, used_order_id = NULL; lượt mã voucher 1 → 0', dung === 1
       && (await so("SELECT used_count FROM pos_discount_codes WHERE code = 'DT2GIAM'")) === 0 && (await so("SELECT used_count FROM pos_discount_codes WHERE code = 'DT2VC'")) === 0
       && (await mot("SELECT status, used_order_id FROM pos_voucher_grants WHERE code = 'DT2VC'"))?.status === 'available',
@@ -339,6 +354,7 @@ async function main() {
       [st, dt.id, getNow()]);
     const b7 = await thu(dt.id);
     k('B7 đơn mua thẻ → dòng mua thẻ xoá như huỷ', b7.status === 200 && (await so('SELECT COUNT(*) FROM pos_membership_purchases WHERE order_id = ?', [dt.id])) === 0, moTa(b7));
+    await batBienCa('D6b', 'đơn ví mẹ / mã / voucher / gói / thẻ');
   }
 
   // ═══ F · không xoá đơn, nhãn + ai / lúc nào ═══
@@ -361,6 +377,14 @@ async function main() {
     const sau = await don(d.id);
     k('F3 đánh dấu lần hai → 400 DON_KHONG_HUY_DUOC; cancelled_by / cancelled_at không đổi; ví không đổi', f3.status === 400 && f3.code === 'DON_KHONG_HUY_DUOC'
       && sau.cancelled_at === truoc.cancelled_at && sau.cancelled_by === truoc.cancelled_by && (await vi(s)) === 30000, `${moTa(f3)} ${truoc.cancelled_at}→${sau.cancelled_at}`);
+    // F4: yêu cầu "xin chủ quán duyệt huỷ" đang chờ của mục Việc → đánh dấu thử đóng nó (cùng dongYeuCauHuy của đường huỷ) — không còn duyệt huỷ được
+    const d4 = await tienMat(null, 0);
+    const yc = Number((await db.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, nguoi_xin, xin_luc, het_han) VALUES ('huy_hoan_ngoai_may', ?, 'DT2F4', 'pha_nham', 'dt2_manager', ?, ?)`,
+      [d4.id, getNow(), addDaysToDateString(homNay, 1) + 'T23:00:00'])).lastInsertRowid);
+    const f4 = await thu(d4.id);
+    const y4 = await mot('SELECT trang_thai, nguoi_xu_ly FROM pos_yeu_cau WHERE id = ?', [yc]);
+    k('F4 yêu cầu duyệt huỷ đang chờ → đánh dấu 200, yêu cầu het_hieu_luc (người xử lý = chủ quán)', f4.status === 200 && y4?.trang_thai === 'het_hieu_luc'
+      && y4.nguoi_xu_ly === chu.username, `${moTa(f4)} ${J(y4)}`);
   }
 
   // ═══ G · giao Ahamove ═══
@@ -434,6 +458,23 @@ async function main() {
     k('H4 phiên tiền mặt → cho đánh dấu (200)', r5.status === 200, moTa(r5));
     const hh = await huy(o3.id, { ly_do_ma: 'pha_nham' }, tk.owner);
     k('H5 đơn QR cổng bị chặn đánh dấu vẫn Huỷ được (200)', hh.status === 200, moTa(hh));
+    // H6 (soát vòng 1): đơn đã ĐỀN tiền (báo sự cố "Hoàn tiền") → chặn. Số tính tay nếu không chặn: ví 25.000 + tiền mặt 25.000, đền 10.000 → hoàn
+    // trừ đền trên tổng 50.000 = 40.000, phần ví 25.000 trả đủ, phần tiền mặt bỏ → khách lời 10.000 trên đơn "chưa bán".
+    const den = (orderId, action, tien) => db.run(`INSERT INTO pos_damage_logs (order_id, order_code, product_code, product_name, quantity, reason, action, refund_amount,
+      processed_by_name, created_at) VALUES (?, 'DT2', 'X', 'X', 1, 'damaged', ?, ?, 'thu', ?)`, [orderId, action, tien, getNow()]);
+    const s6 = sdtMoi();
+    await nap(s6, 25000);
+    const o6 = await ban({ customer_phone: s6, items: [mon(2)], payment_method: 'combined', balance_amount: 25000, cash_amount: 25000 });
+    await den(o6.id, 'refund', 10000);
+    const r6 = await thu(o6.id);
+    k('H6 đơn đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví không đổi (0)', r6.status === 409 && r6.code === 'DON_THU_DA_DEN' && await conNguyen(o6.id)
+      && (await vi(s6)) === 0, `${moTa(r6)} ví ${await vi(s6)}`);
+    const h6 = await huy(o6.id, { ly_do_ma: 'pha_nham' }, tk.owner);
+    k('H6b đơn đã đền vẫn Huỷ được: ví +40.000 (50.000 − 10.000 đền)', h6.status === 200 && (await vi(s6)) === 40000, `${moTa(h6)} ví ${await vi(s6)}`);
+    const o9 = await tienMat(sdtMoi(), 0);
+    await den(o9.id, 'remake', 0);
+    const r9 = await thu(o9.id);
+    k('K9 sự cố "làm lại" (không đền tiền) → vẫn đánh dấu được (200)', r9.status === 200 && await laThu(o9.id), moTa(r9));
   }
 
   // ═══ J · App KH ═══
@@ -546,6 +587,11 @@ async function main() {
       const dsj = fs.readFileSync(path.join(CLIENT, 'components', 'DoiSoat.jsx'), 'utf8');
       const the = dsj.slice(dsj.indexOf('{t?.giao?.so_don > 0 && ('), dsj.indexOf('{t?.gift_card'));
       k('U6b DoiSoat.jsx vẽ <DongPhiGiaoThu giao={t.giao} /> TRONG thẻ Giao hàng Ahamove (chỉ dò chuỗi — nhánh vẽ khoá ở U6)', /<DongPhiGiaoThu giao=\{t\.giao\} \/>/.test(the));
+      const ket = (huy) => chuCua(ve(m.DongDonThuKet, { huy })());
+      const k1 = ket({ hoan_tai_khoan: 0, don_thu: { so_don: 5, tien_mat: 85000, chuyen_khoan: 20000 } });
+      k('U7 Đối soát: dòng "Đơn thử (tạo trong kỳ) · 5 đơn: tiền mặt 85.000đ · chuyển khoản 20.000đ"; không đơn thử → không dòng', /Đơn thử \(tạo trong kỳ\) · 5 đơn/.test(k1)
+        && /tiền mặt 85\.000đ/.test(k1) && /chuyển khoản 20\.000đ/.test(k1) && ket({ don_thu: { so_don: 0 } }) === '' && ket({}) === '' && ket(undefined) === '', k1);
+      k('U7b DoiSoat.jsx vẽ <DongDonThuKet huy={t?.huy_don} /> (chỉ dò chuỗi — nhánh vẽ khoá ở U7)', /<DongDonThuKet huy=\{t\?\.huy_don\} \/>/.test(dsj));
     }
   }
 
