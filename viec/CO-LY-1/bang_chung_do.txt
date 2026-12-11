@@ -1,0 +1,38 @@
+CO-LY-1 — bằng chứng ĐỎ trên code gốc (11.12.2026)
+
+Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ + client/ + node_modules nối vào) — chưa có dòng code cỡ ly nào.
+
+1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit eabe70d2) chạy trên cây gốc:
+   node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
+   ... (trích)
+   ✗ A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện  — []
+   ✗ A3 quản lý / nhân viên ghi Cỡ ly → 403, không thêm gì  — HTTP 404 · HTTP 404
+   ✗ B1 bật cỡ Lớn 45.000 → bảng món–cỡ có dòng; price (giá Thường) vẫn 35.000  — HTTP 200 · []
+   ✗ C1 quầy POST /orders cỡ L → đơn giá 45.000, tổng 45.000  — HTTP 200 · 35000 · 35000
+   ✗ C2 tính thử 2 ly L → 90.000, dòng trả co_ma lon  — HTTP 200 · 70000
+   ✗ C6 cỡ ẩn / món không bán cỡ đó / co số / cỡ lạ / cỡ trống → 400 CO_KHONG_BAN, không đơn nào được ghi  — HTTP 200 · HTTP 200 …
+   ✗ D2 gói: lấy từ gói cỡ L → 400 GOI_CHI_CO_THUONG  — 200 · undefined · undefined
+   ✗ E1 3 ly L trà (15 g, hệ số 1,4) → trừ 0,063 kg  — HTTP 200 · 0.04500000000007276
+   ✗ F: bài chạy hết mục  — LibsqlError: SQLITE_ERROR: no such column: co_ma
+   ✗ H1 menu: Trà co[] 2 phần tử (gốc đầu, L 45.000, gia_hang theo cỡ), gia = giá Thường; Cam co null  — {}
+   ✗ G1 khoá gộp dòng giỏ: cùng món khác cỡ → HAI dòng; cùng cỡ → một  — 7|| · 7||
+   ✗ G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên
+   ✗ G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng  — [null,null]
+   ✗ J1 báo cáo: Trà (M) và Trà (L) hai dòng  — [{"product_code":"POS9","product_name":"Trà Sen CL1","total_quantity":16,…}]
+   TỔNG: 7 đạt · 65 hỏng · 72 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
+   7 ca xanh trên gốc đều là ca K5 / ca "phải KHÔNG bị chặn" (món một cỡ, App cũ không gửi co, gói không gửi cỡ, đơn một cỡ đền như cũ,
+   trần đền ly M, "giảm 1 món" chọn dòng đắt) và ca đua 2b (gốc không có cỡ nên không thể có dòng L sai giá) — giá trị nằm ở đột biến trên code vá.
+   Sau vá: TỔNG: 74 đạt · 0 hỏng · 74 ca.
+
+2) cong_cu/thu_HOPDONG_KH.js — bài CŨ có thêm phép v48 (cỡ ly trong hợp đồng). Bản bài mới chạy trên cây gốc (hợp đồng v47, chưa có cỡ):
+   ✗ v48: khối máy đọc /menu có data[].co + bao-gia có dong[].co; dòng bảng /menu nhắc `co`, bao-gia nhận `co?`; CO_KHONG_BAN trong ma_loi; "Ghi chú v48" …
+   189 đạt · 1 hỏng   → ĐỎ trên gốc: bài sửa thường (LUAT §6 mục 8–9), không phải "Bài thử cũ sửa".
+   Sau vá: 190 đạt · 0 hỏng.
+
+3) Bản mẫu ban_mau_pos/ — CHƯA đưa vào kho (người gác G-LUAT: file luật phải ghi ĐÚNG TÊN trong Phạm vi; phiếu chỉ có `ban_mau_pos/**`).
+   Bản đã sửa + bài mới thu/thu_co.js nằm ở nháp, chờ chat thêm tên file — xem ## Câu hỏi trong trang_thai.md. Đo trên bản nháp:
+   bài mới trên bản mẫu GỐC: đỏ (✗ thẻ Dưỡng Nhan Lộ có nút "M 30k" và "L 40k" … rồi sập ở món TSL chưa có) — trên bản đã sửa: 20 đạt · 0 hỏng;
+   10 bài cũ của bản mẫu trên bản đã sửa: 235 đạt · 0 hỏng (không giảm).
+
+SỐ CA cong_cu/thu_COLY1.js: 74
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
