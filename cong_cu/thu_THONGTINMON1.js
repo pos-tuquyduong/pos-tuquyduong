@@ -287,7 +287,7 @@ async function main() {
     k('C1 món đã nhập: gioi_thieu (giữ xuống dòng) + youtube', !!m && m.gioi_thieu === 'Giới thiệu dài\ndòng hai' && m.youtube === 'https://www.youtube.com/watch?v=abc' && m.mo_ta === 'Mô tả M', js(m && [m.gioi_thieu, m.youtube]));
     const t = await monMenu('tea_812');
     k('C2 món chưa nhập: gioi_thieu null, youtube null (khoá CÓ mặt)', !!t && 'gioi_thieu' in t && t.gioi_thieu === null && 'youtube' in t && t.youtube === null, js(t && Object.keys(t)));
-    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'youtube'];
+    const KHOA = ['anh', 'con_hang', 'cong_dung', 'dot', 'ghi_chu_nhanh', 'gia', 'gia_dot', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'uu_dai', 'youtube'];   // GIAM-DOT-1 (LUAT §6.7): dot, gia_dot, uu_dai
     k('C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube (không đổi / xoá trường cũ)', !!m && !!t && bang(Object.keys(m).sort(), KHOA) && bang(Object.keys(t).sort(), KHOA), Object.keys(m || {}).sort().join(','));
     const quay = (await goi('GET', '/pos/products', undefined, tkChu)).j;
     const mq = Array.isArray(quay) ? quay.find((x) => x.unique_id === 'juice_811') : null;

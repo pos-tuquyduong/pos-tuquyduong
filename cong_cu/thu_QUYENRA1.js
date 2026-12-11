@@ -57,7 +57,7 @@ const CHO_MAN = {
   'pages/CaiDat/NhomGiaBan.jsx': { manage_settings: 1 },
   'pages/CaiDat/TichDiem.jsx': { manage_promotions: 1 },
   'pages/CaiDat/ToppingToiDa.jsx': { manage_settings: 1 },
-  'pages/CaiDat/theCaiDat.js': { manage_promotions: 4, manage_settings: 7, manage_users: 1, sua_khach: 1 },
+  'pages/CaiDat/theCaiDat.js': { manage_promotions: 4, manage_settings: 8, manage_users: 1, sua_khach: 1 },   // GIAM-DOT-1: + thẻ dotGiam
   'pages/Customers.jsx': { sua_khach: 2 },
   'pages/Kho/CaiDatKho.jsx': { manage_settings: 1 },
   'pages/Kho/DanhSachMon.jsx': { sua_mon_gia: 1 },
@@ -65,7 +65,7 @@ const CHO_MAN = {
   'pages/Kho/SanPham.jsx': { manage_settings: 1, sua_mon_gia: 1 },   // ghép main: XOA-MON-1 nút Xoá món (manage_settings)
   'pages/Kho/index.jsx': { sua_mon_gia: 1 },
   'pages/QuanLy/QuanLy.jsx': { manage_settings: 1 },
-  'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 7, manage_users: 1 },
+  'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 8, manage_users: 1 },   // GIAM-DOT-1: + nút Đợt giảm giá
   'pages/Settings.jsx': { manage_promotions: 2, manage_settings: 5 },   // vòng sửa 4: +2 dòng chữ "Nút Lưu phần này cần thêm quyền…"
 };
 const THEO_DOI = ['manage_users', 'manage_settings', 'sua_khach', 'sua_mon_gia', 'manage_promotions'];

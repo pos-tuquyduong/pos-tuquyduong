@@ -43,7 +43,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const COT_MOI = ['nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan'];
 const KHOA_MENU_CU = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc'];
-const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube'].sort();   // THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHU-CAU-1: moi
+const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube', 'dot', 'gia_dot', 'uu_dai'].sort();   // GIAM-DOT-1 (LUAT §6.7): dot, gia_dot, uu_dai · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHU-CAU-1: moi
 
 async function main() {
   imLang();

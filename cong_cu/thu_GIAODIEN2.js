@@ -37,6 +37,7 @@ const BANG = [
   ['Khách & thẻ', 'Gói nạp tiền', '/settings?the=goiNap', 'manage_products'],
   ['Khuyến mãi', 'Mã giảm giá', '/discount-codes', 'manage_promotions'],   // QUYEN-RA-1 L1: cùng cổng máy chủ /discount-codes
   ['Khuyến mãi', 'Giờ vàng', '/settings?the=flash', 'manage_settings'],
+  ['Khuyến mãi', 'Đợt giảm giá', '/settings?the=dotGiam', 'manage_settings'],   // GIAM-DOT-1 (chủ quán Q5: ngay sau Giờ vàng)
   ['Khuyến mãi', 'Chương trình', '/settings?the=chuongTrinh', 'manage_promotions'],
   ['Khuyến mãi', 'Quảng cáo trên App', '/settings?the=quangCao', 'manage_settings'],
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],

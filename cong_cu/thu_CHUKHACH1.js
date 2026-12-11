@@ -259,8 +259,8 @@ async function main() {
     const xtQl = await goi('POST', '/chu-khach/xem-truoc', { chu: {} }, tkNv);
     k('C10 xem trước kiểm cùng luật (thẻ lạ → 400 THE_LA) và cùng cổng (nhân viên → 403)', xtSai.status === 400 && xtSai.j.code === 'THE_LA' && xtQl.status === 403, [mt(xtSai), mt(xtQl)].join(' / '));
     const md = Object.fromEntries(((await goi('POST', '/chu-khach/xem-truoc', { chu: {} }, tkChu)).j.man_khach || []).map((d) => [d.khoa, d.chu]));
-    const MK_CU = { mk_gio_vang: 'Giờ vàng', mk_hang: 'Hạng Vàng', mk_hang_chung: 'Hạng thành viên', mk_uu_dai: 'Ưu đãi', mk_ma: 'Mã KM10', mk_voucher: 'Voucher giảm 10%', mk_voucher_ship: 'Voucher giảm phí giao 10%' };
-    k('C11 xem trước màn khách MẶC ĐỊNH (chuDien máy chủ — đường thật baoPhien ở D1/D2) = đúng 7 nhãn dòng giảm hôm nay', js(md) === js(MK_CU), js(md));
+    const MK_CU = { mk_gio_vang: 'Giờ vàng', mk_dot: 'Ưu đãi Khai trương', mk_hang: 'Hạng Vàng', mk_hang_chung: 'Hạng thành viên', mk_uu_dai: 'Ưu đãi', mk_ma: 'Mã KM10', mk_voucher: 'Voucher giảm 10%', mk_voucher_ship: 'Voucher giảm phí giao 10%' };
+    k('C11 xem trước màn khách MẶC ĐỊNH (chuDien máy chủ — đường thật baoPhien ở D1/D2) = đúng 8 nhãn dòng giảm (7 cũ + mk_dot của GIAM-DOT-1, LUAT §6.7)', js(md) === js(MK_CU), js(md));
     const tenVc = await CKM.chuDien('mk_voucher', { muc: '' });
     k('C12 voucher không rõ mức giảm → "Voucher giảm" (không dấu cách thừa — như cũ)', tenVc === 'Voucher giảm', js(tenVc));
   });
