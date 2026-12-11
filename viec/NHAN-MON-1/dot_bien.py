@@ -64,6 +64,7 @@ DOT_BIEN = [
   ('BV-KHOA-CHI-XEM', [(TT, 'data-nhan={x.id} disabled={chiXem}', 'data-nhan={x.id}', 1)], r'✗ C5i '),
   ('BV-CHU-DANG-AN', [(TT, "{x.ten}{x.hien === 0 ? ' (đang ẩn)' : ''}", '{x.ten}', 1)], r'✗ C5j '),
   ('BV-CHIP-THU-GON', [('client/src/pages/BanHang/banHang.css', '  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }', '}', 1)], r'✗ E3b '),
+  ('BV-KHOI-CHIP-RONG', [('client/src/pages/BanHang/banHang.css', 'vertical-align: middle; max-width: 100%; }', 'vertical-align: middle; }', 1)], r'✗ E3b '),
   ('BV-NHAC-TOI-DA', [(TT, '    if (nhanCon().length >= dsNhan.toiDa) { setNhac(true); return; }\n', '', 1)], r'✗ C5c '),
 ]
 BAI = 'thu_NHANMON1.js'
