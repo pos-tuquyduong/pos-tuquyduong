@@ -100,4 +100,8 @@ quầy không đọc) — grep `nhan_hien` trong client.
 - Bộ chạy bỏ qua bước đã ghi sổ cùng số + tên (`chay.js` `daGhi`) → câu gán mã chỉ có tác dụng khi bước chạy dưới số CHƯA ghi sổ (gộp thành 078 trên kho đã
   ghi `077_nhan_mon`, sau khi gỡ dòng sổ cũ theo lời báo "đánh số lại"). Hỏi chat Q5.
 - Ca thật: F7 (không phải "B7"); thêm A6d (mã đã ở dòng khác → không gán trùng UNIQUE) để `VS-MA-CAP-NHAT-TRUNG` có ca bắt; thêm đột biến
-  `VS-MA-THEO-TEN-DOC`, `BV-MA-CHON`. Tổng 45 đột biến (bảng trong trang_thai).
+  `VS-MA-THEO-TEN-DOC`, `BV-MA-CHON`. Tổng 45 đột biến sau vòng sửa 1.
+- Vòng sửa 2 (soát 2): A6 đổi thứ tự Hot / Bán chạy + so mã theo id (bắt gán theo thứ tự); F5 khoá khoá `ma` có mặt = null; +3 đột biến
+  (`VS-MA-THEO-THU-TU`, `VS-MA-VANG-CHON`, `VS-MA-VANG-KHACH`) → 48.
+- Vòng sửa 4 (soát 3, chat soát thay — LUAT §6.5): A6d thêm dòng gieo đã có mã → không ghi đè; A6e dòng gieo "Hot" đã xoá → không đếm hạng; A6c còn 3 dòng;
+  +2 đột biến (`BV-MA-CHI-O-TRONG`, `VS-MA-DEM-HANG`) → 50; hợp đồng "Ẩn hoặc Xoá" nhãn gieo → mã vắng. Bài 101 ca.

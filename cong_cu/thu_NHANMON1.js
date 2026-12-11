@@ -233,16 +233,26 @@ async function main() {
     // Mã "hot" ĐÃ nằm ở dòng khác (vd khôi phục sao lưu / sửa tay) mà dòng gieo Hot chưa có mã → bước KHÔNG gán trùng (UNIQUE), không hỏng, gán đủ mã khác.
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = 'hot' WHERE thu_tu = 5");
+    // + dòng gieo "Bán chạy" (id 'moi' + 2) ĐÃ có mã khác (sửa tay) → bước CHỈ điền ô trống, không ghi đè.
+    await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = 'tu_sua' WHERE id = (SELECT id + 2 FROM pos_nhan_mon WHERE ma_he_thong = 'moi')");
     const kq6d = await lai();
     const ds6d = await dsCsdl();
-    k('A6d mã "hot" đã ở dòng khác → bước không gán trùng, không hỏng (theo id): [moi, null, ban_chay, dac_biet, hot]', kq6d.hong === null
-      && bang(maTheoId(ds6d), ['moi', null, 'ban_chay', 'dac_biet', 'hot']), js({ kq6d, ma: ds6d.map((r) => r.ma_he_thong) }));
+    k('A6d mã "hot" đã ở dòng khác → không gán trùng; dòng gieo đã có mã "tu_sua" → không ghi đè; không hỏng (theo id): [moi, null, tu_sua, dac_biet, hot]',
+      kq6d.hong === null && bang(maTheoId(ds6d), ['moi', null, 'tu_sua', 'dac_biet', 'hot']), js({ kq6d, ma: ds6d.map((r) => r.ma_he_thong) }));
+    // Dòng gieo "Hot" (id 'moi' + 1) đã bị XOÁ → bước gán theo VỊ TRÍ CỐ ĐỊNH (id 'moi' + i), không đếm hạng: Bán chạy vẫn "ban_chay", Đặc biệt "dac_biet",
+    // nhãn tự thêm giữ null.
+    await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
+    await ghiDb("DELETE FROM pos_nhan_mon WHERE id = (SELECT id + 1 FROM pos_nhan_mon WHERE ma_he_thong = 'moi')");
+    const kq6e = await lai();
+    const ds6e = await dsCsdl();
+    k('A6e dòng gieo "Hot" đã xoá → không đếm hạng (theo id): [moi, ban_chay, dac_biet, null]', kq6e.hong === null
+      && bang(maTheoId(ds6e), ['moi', 'ban_chay', 'dac_biet', null]), js({ kq6e, ma: ds6e.map((r) => [r.id, r.ma_he_thong]) }));
     // Kho cũ đã XOÁ nhãn "Mới" (không còn dòng 'moi' để nhận lượt gieo) → không đoán, giữ null, không hỏng.
     await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
     await ghiDb("DELETE FROM pos_nhan_mon WHERE ma_he_thong = 'moi'");
     const kq6c = await lai();
     const ds6c = await dsCsdl();
-    k('A6c kho cũ đã xoá "Mới" → bước KHÔNG gán mã nào (không đoán), không hỏng', kq6c.hong === null && ds6c.length === 4 && ds6c.every((r) => r.ma_he_thong == null),
+    k('A6c kho cũ đã xoá "Mới" → bước KHÔNG gán mã nào (không đoán), không hỏng', kq6c.hong === null && ds6c.length === 3 && ds6c.every((r) => r.ma_he_thong == null),
       js({ kq6c, ds6c }));
     await ghiDb('DROP TABLE IF EXISTS pos_nhan_mon');
     await lai();
