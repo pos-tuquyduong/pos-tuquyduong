@@ -621,3 +621,108 @@ Việc còn lại của phiếu — làm gì, bằng chứng:
 4. Đột biến BV-sao-luu-nhat-ky lạc neo sau ghép (danh sách miễn sao lưu của main thêm `kho_anh_viec`) → neo lại (42078a2f); chạy lại 1/1 BẮT.
 Bài mới: mốc main c2d3cb08 (cây git archive + bài HEAD) 12 đạt · 52 hỏng · tổng 64 ca (đỏ đúng câu T0 chưa bảng, T1b 78 cửa thiếu — có chu-khach,
 T17a–b không dòng) → HEAD 83 · 0. Đột biến: đối chứng 83/83; 71/72 lượt đầu (BV-sao-luu-nhat-ky HỎNG neo) + 1/1 sau neo lại = 72/72 BẮT.
+
+## Soát bảo mật — lần 2 (11.12.2026, sau ghép main + cửa Chữ gửi khách)
+/soat-bao-mat lần 2 (subagent độc lập, chỉ đọc, mốc main c2d3cb08, HEAD 1ffa5515). Lỗ hổng trước lọc: 0 · sau lọc: 0 (không có lỗ hổng → không chạy bước lọc).
+Báo cáo nguyên văn:
+
+# Soát bảo mật lần 2: nhánh `viec/NHATKY-CAIDAT-1`, so với main `c2d3cb08` (HEAD 1ffa5515)
+
+### Kết quả: Không tìm thấy lỗ hổng
+
+Mình không thấy lỗ hổng nào đạt ngưỡng tin cậy từ 8 trở lên, dù HIGH hay MEDIUM. Lần này mình soát cả nhánh và chú ý phần mới kể từ lần một: chỗ chat ghép main ở a786557a và cửa Chữ gửi khách ở f00b27fb. Mình chỉ đọc mã (git diff, grep, đọc file), không chạy bài thử.
+
+### Các vùng đã soát (file:dòng đọc trong lượt này)
+
+**1. Hàm ghi nhật ký và khôi phục: `server/utils/nhatKyCaiDat.js`**
+- **Giấu bí mật:**
+  - `BI_MAT` gồm password, pin_bam, ma_bam, khoa_bam, khoa_sao_luu_pos, zalo_access_token, email_smtp_pass.
+  - Mục đổi qua `giauGiaTri` không bao giờ lưu giá trị, chỉ "đã đổi" / "đã xoá".
+  - Mục thêm / xoá cả đối tượng qua `dongChu` cũng bỏ hết cột bí mật và ảnh.
+- **`choKhoiPhuc`:**
+  - Đòi `req.user.role === 'owner'`, rồi kiểm PIN bằng `kiemPinChuQuan`. Hàm này có bộ đếm sai và khoá, nên PIN không đoán dò được (`server/utils/pinChuQuan.js:57-68`).
+  - Đòi id là số nguyên an toàn, dòng phải đúng `cua` của cửa đang gọi, và `khoiPhucDuoc` phải đúng.
+  - `req.khoiPhuc` chỉ được đặt ở hàm này. Thân yêu cầu không giả được, vì `khoi_phuc_tu` chỉ là id.
+- **`kiemKhoiPhuc`:** chạy trong giao dịch. Giá trị đang có phải bằng `moi` của dòng nhật ký. Sau khi ghi, chỉ đúng một mục được đổi, và đổi về `cu`. Thân gửi kèm khoá khác thì bị chặn `KHOI_PHUC_SAI`.
+- **SQL:** mọi câu đều dùng tham số `?`. `chupKhoa` nhận tên khoá do người dùng gửi nhưng chỉ đưa vào dưới dạng tham số.
+
+**2. Màn xem sổ và dựng yêu cầu khôi phục: `server/routes/nhat-ky-cai-dat.js`**
+- **GET /:**
+  - Có `authenticate` + `checkPermission('xem_nhat_ky_cai_dat')`, thêm `VAI_XEM` chỉ cho owner / manager.
+  - Nhân viên còn bị chặn thêm ở `server/kho/quyenKho.js` (`KHONG_BAO_GIO`).
+  - Bộ lọc dùng tham số; `LIMIT` là hằng số.
+- **GET /:id/khoi-phuc:**
+  - Chỉ chủ quán; id kiểm bằng `/^\d+$/`.
+  - `yeuCauKhoiPhuc` dựng URL từ id số trong CSDL (`mon:<id>`, id gói nạp / mệnh giá / mẫu voucher / hạng).
+  - Riêng `quyen` dựng từ vai trò và tên quyền mà chỉ chủ quán ghi được, nên không ai khác bẻ được URL để quầy gửi PIN tới cửa khác.
+- **Lộ dữ liệu cho quản lý:**
+  - Các giá trị trong sổ (mã giảm giá, gói nạp, mệnh giá, cài đặt) vốn đã đọc được qua GET với `authenticate`: `discount-codes.js:25`, `goi-nap.js:44`, `gift-card.js:47`, `settings.js:95`.
+  - Bí mật trong sổ thì đã được giấu. Vậy là không lộ gì mới.
+
+**3. Tám cửa có nút Khôi phục**
+- Cả tám đều đặt `choKhoiPhuc` sau phần xác thực:
+  - `settings.js:152`, `users.js:248`, `goi-nap.js:78`, `gift-card.js:73`, `rewards.js:59`, `products.js:200`, `tiers.js:102`
+  - `kho/duong.js:200`: router dùng chung `authenticate` ở dòng 50. Không có `req.user` thì vẫn bị 403.
+- Khôi phục đi lại đúng thân của cửa cũ, nên mọi phép kiểm dữ liệu và phân quyền của cửa đó vẫn chạy.
+
+**4. Phần ghép main và commit mới**
+- **`server/routes/chu-khach.js` PUT /:**
+  - Giữ `authenticate` + `checkPermission('sua_chu_khach')`.
+  - Kiểm `chuKhach.kiem` trước khi ghi; ghi và nhật ký nằm cùng một giao dịch qua `nk.ghi`.
+  - Nhật ký chỉ ghi chữ gửi khách, không có bí mật.
+  - PUT /settings vẫn chặn khoá `chu_khach_*` (`settings.js`, đoạn `DUNG_MAN_CHU_KHACH`).
+- **`server/viec/duong.js` PUT /cai-dat:** vẫn `checkRole('owner')`. `nk.boc` chỉ bọc lệnh ghi cũ; câu chụp là hằng số.
+
+**5. Cửa có bí mật**
+- PIN chủ quán (`membership.js:22,68`), khoá trạm in (`in.js:38`), khoá sao lưu (`backup.js:401`), mật khẩu (`users.js` `nkNv`, `auth.js` PUT /password): mọi cột bí mật đều nằm trong `BI_MAT`.
+- Khoá sao lưu thật (`taoKhoa`) chỉ trả về câu trả lời, không vào nhật ký.
+- Mã Ahamove chỉ ghi số lượng mã và tổng lượt (`giao-hang.js:30-32`).
+
+**6. Sao lưu**
+- `pos_nhat_ky_cai_dat` không có trong `BACKUP_TABLES` (`backup.js:61-200`). Vì vậy một tệp sao lưu tự dựng không chèn được dòng nhật ký giả để mở đường khôi phục.
+
+**7. Chỗ ghép chuỗi SQL**
+- `duongQuyCach.js` (`nkQuyCach('?', …)` và `'SELECT nguyen_lieu_id …'`), `kho/duong.js` `nkBang` (`${duong}`, `${bang}`, `${cot}`), `chuong-trinh.js` / `rewards.js` (`CAC_COT`, `COT_MAU`), `products.js` `nkThongTin` (`COT_THONG_TIN`).
+- Tất cả là hằng số trong mã, không lấy từ yêu cầu.
+
+**8. Phía quầy (`client/src`)**
+- `nhatKyCaiDatApi.khoiPhuc` (`client/src/utils/api.js`) chỉ chấp nhận `method === 'PUT'`; URL là đường tương đối do máy chủ dựng.
+- Không có `dangerouslySetInnerHTML` hay `innerHTML` trong phần thêm mới.
+
+**Ghi chú, không phải lỗ hổng**
+GET `/api/pos/settings` (`settings.js:95-114`) đã trả cả hai khoá `zalo_access_token` / `email_smtp_pass` cho mọi người đăng nhập từ trước nhánh này. Đó là lỗi cũ, nằm ngoài phạm vi soát. Sổ nhật ký của nhánh không làm lộ thêm: hai khoá này nằm trong `BI_MAT`.
+
+(Ghi chú phiên chính: tiêu đề "Ghi chú, không phải lỗ hổng" hạ thành chữ đậm để không tách mục; lỗi cũ đó là Phát hiện 10.)
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm sau ghép main (11.12.2026)
+- `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD 1ffa5515 — các commit sau chỉ đổi viec/NHATKY-CAIDAT-1/; gồm npm test + so băm dist):
+  PASS 220 · FAIL 0 · CẢNH BÁO 1 — cảnh báo cũ "route GET có lệnh ghi (1) — packages.js:201" (có từ trước, không do việc này).
+- client/src phiên này không đổi (dist giữ bản đã build; --day-du so băm khớp).
+- Không chạy /ra-soat nữa (đã hết 3 vòng + vòng 4 — chat soát thay theo LUAT §6.5). /soat-bao-mat lần 2 ĐẠT (trên).
+
+## Báo cáo 7 mục — phiên ghép main (11.12.2026)
+```
+VIỆC:        NHATKY-CAIDAT-1 — Nhật ký Cài đặt (phần còn lại sau khi chat ghép main)
+ĐÃ SỬA:      server/routes/chu-khach.js — PUT / (Chữ gửi khách) ghi qua nk.ghi cùng giao dịch, mục "Nhóm · Nhãn · chữ";
+             server/utils/nhatKyCaiDat.js — TEN_COT thêm `chu: 'chữ'`;
+             cong_cu/thu_NHATKYCAIDAT1.js — xếp 4 cửa giao việc + 2 cửa máy nhận tin vào L, thêm chu-khach.js vào bảng cửa,
+             phép T1o (file cửa Cài đặt lạ), ca T17a–b (ghi / không ghi khi giống / về mặc định);
+             viec/NHATKY-CAIDAT-1/dot_bien.py — 3 đột biến mới + neo lại BV-sao-luu-nhat-ky.
+BÀI THỬ:     mốc main c2d3cb08 → 12 đạt · 52 hỏng (T0, T1b 78 cửa thiếu có chu-khach, T17a–b); HEAD → 83 đạt · 0 hỏng.
+             Đột biến 72/72 BẮT, đối chứng 83/83. thu_NDAPI1.js 3 lần × 90 đạt · 0 hỏng (đỏ ở máy chat là môi trường).
+ĐÃ RÀ K4:    git diff 8a1b696f c2d3cb08 -- server, grep router.put/post/delete + INSERT/UPDATE/DELETE pos_settings → cửa mới:
+             chu-khach PUT / (đã ghi), viec PUT /cai-dat (đã ghi), 4 cửa giao việc + 2 cửa máy nhận tin (L, có lý do). T1o canh file lạ về sau.
+CHƯA KIỂM:   không mở màn Chữ gửi khách / màn Nhật ký trên điện thoại thật; không đo trên Turso thật; T1o không theo câu ghi
+             pos_settings qua hàm phụ ở file khác (cùng giới hạn T1). Cổng chạy với mốc main c2d3cb08 — kết quả ở dưới.
+GIT:         xem dòng HEAD ĐÃ KIỂM cuối file.
+BÀI HỌC:     KHOÁ 1 (T1o) · NGUYÊN TẮC 1 · BỎ 1 — chi tiết dưới.
+```
+
+### Bài học — phiên ghép main
+- KHOÁ (đã làm, trong Phạm vi): T1o — T1a chỉ quét file ĐÃ có trong bảng cửa nên file cửa Cài đặt MỚI của main (chu-khach.js) lọt im lặng.
+  Nay mọi file dưới server/ tự ghi pos_settings qua router.put/post/delete phải có trong bảng; ca đỏ: đột biến VS-cua-cai-dat-file-la BẮT.
+- NGUYÊN TẮC (đề xuất, ngoài Phạm vi — K4): phép "liệt kê đủ" (bảng cửa, danh sách miễn) phải có chiều NGƯỢC: quét toàn kho tìm thứ CHƯA có
+  trong bảng — không chỉ kiểm thứ đã có. Ví dụ thật: chu-khach.js vào qua ghép main mà T1a xanh. Chat xét thêm vào KHUON_LOI.md K4.
+- BỎ: đột biến lạc neo sau ghép (danh sách miễn sao lưu đổi) — cổng A18 / bộ chạy đột biến đã báo HỎNG neo, đã làm theo.
