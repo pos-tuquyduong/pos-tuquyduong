@@ -202,6 +202,7 @@ async function main() {
     k('A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện', ds.length === 2 && m?.ten === 'Thường' && m.ten_ngan === 'M'
       && gan(m.he_so_mac_dinh, 1) && l?.ten === 'Lớn' && l.ten_ngan === 'L' && gan(l.he_so_mac_dinh, 1.4) && ds[0].ma === 'thuong' && ds[1].ma === 'lon'
       && m.hien === 1 && l.hien === 1, JSON.stringify(ds));
+    k('A1b cờ cỡ gốc: Thường goc = 1, Lớn goc = 0 (màn quầy / Kho đọc cờ, không viết cứng mã)', m?.goc === 1 && l?.goc === 0, JSON.stringify(ds));
     const gocDs = ds.map(({ ma, ten, ten_ngan, he_so_mac_dinh, hien }) => ({ ma, ten, ten_ngan, he_so_mac_dinh, hien }));
     const a3 = await ghiCoLy([...gocDs, { ten: 'Nhỏ', ten_ngan: 'S', he_so_mac_dinh: 0.8, hien: 1 }], 'ql');
     const a3b = await ghiCoLy([...gocDs, { ten: 'Nhỏ', ten_ngan: 'S', he_so_mac_dinh: 0.8, hien: 1 }], 'nv');
@@ -516,6 +517,16 @@ async function main() {
       && T.khoaGop({ ...m, co: 'lon' }) === T.khoaGop({ ...m, co: 'lon' }), `${T.khoaGop({ ...m, co: 'thuong' })} · ${T.khoaGop({ ...m, co: 'lon' })}`);
     const than = T.thanTinhThu([{ ...m, sx_product_type: 'pos', sx_product_id: 7, quantity: 1, co: 'lon' }, { ...m, product_id: 8, quantity: 1 }], null, '');
     k('G2 thân gửi máy chủ mang co của dòng (dòng món một cỡ không có co)', than.items[0].co === 'lon' && !('co' in than.items[1]), JSON.stringify(than.items));
+    const mon = { id: 7, name: 'Trà', price: 35000 };
+    const L = T.monTheoCo?.(mon, { ma: 'lon', ten_ngan: 'L', gia: 45000 });
+    k('G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên', L?.price === 45000 && L.name === 'Trà (L)' && L.co_chon === 'lon'
+      && L.id === 7 && T.monTheoCo?.(mon, null) === mon, JSON.stringify(L));
+    const C = await import(pathToFileURL(path.join(KHACH_SRC, 'pages', 'Kho', 'chung.js')).href);
+    const dlG = { san_pham: [], nhom_mon: [{ ma: 'tea', ten: 'Trà' }], don_vi_ban: [] };
+    const o1 = C.oCua({ id: 7, name: 'Trà', category: 'tea', price: 35000, co: [{ ma: 'lon', gia: 45000, he_so: 1.4 }] }, dlG);
+    const o2 = C.oCua({ id: 8, name: 'Cà phê', category: 'tea', price: 20000 }, dlG);
+    k('G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng', o1.co_nhieu === true
+      && JSON.stringify(o1.co) === JSON.stringify([{ ma: 'lon', gia: '45000', he_so: '1.4' }]) && o2.co_nhieu === false && o2.co.length === 0, JSON.stringify([o1.co, o2.co]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
