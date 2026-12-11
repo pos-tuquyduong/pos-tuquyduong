@@ -38,7 +38,9 @@ a05311ed CO-LY-1: kế hoạch (chờ chat duyệt) + trạng thái — soát k�
   lưới nút Quản lý → thêm nút "Cỡ ly" (theo tiền lệ AM-THANH-1 / DANH-GIA-1). Lần 2: `npm test` PASS 216 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có
   sẵn trên gốc); `(cd client && npm run build)` rồi `node kiem_tra_truoc_khi_giao.js --day-du` PASS 220 · FAIL 0 · CẢNH BÁO 1.
   Mọi bài cũ đổi đều ĐỎ trên gốc ở đúng dòng đổi — `bang_chung_do.txt` mục 4, có `SỐ CA`.
-- Đột biến (`python3 viec/CO-LY-1/dot_bien.py`): xem bảng dưới.
+- Đột biến (`python3 viec/CO-LY-1/dot_bien.py`, cả bộ, commit ae7882ab): `ĐỐI CHỨNG (bản chưa đột biến): XANH · 75 đạt · 0 hỏng` ·
+  `TỔNG: 47 đột biến · BẮT 47 · SỐNG 0 · HỎNG 0 · LẠC 0`. (Lượt trước 45 đột biến: BV-SAO-LUU-CO HỎNG vì neo còn nhãn cũ có "/" → sửa neo;
+  thêm BV-APP-MENU-CO, BV-DA-TRA-CO cho hai chỗ vá chưa có đột biến — bản đầu BV-APP-MENU-CO LẠC do chính đột biến sai cú pháp, đã sửa.)
 
 ## Chỗ vá → đột biến
 | Chỗ vá | Đột biến | Bài bắt |
