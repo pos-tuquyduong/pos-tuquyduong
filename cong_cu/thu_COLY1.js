@@ -274,6 +274,25 @@ async function main() {
   await luuMon(DUA, { co: [{ ma: 'lon', gia: 32000, he_so: 1.4 }] });
   await luuMon(BANH, { co: [{ ma: 'lon', gia: 20000, he_so: 1.4 }] });
 
+  // Soát vòng 1: luật "hệ số chỉ chủ quán" theo ĐỐI TƯỢNG — quản lý không được làm mất hệ số riêng qua đường gián tiếp "tắt rồi bật lại".
+  muc('[B·hs] Hệ số riêng của món không đổi được gián tiếp');
+  await chay('B·hs', async () => {
+    const hsGung = () => so("SELECT he_so FROM pos_mon_co WHERE san_pham_id = ? AND co_ma = 'lon'", [GUNG.id]);
+    const t1 = await luuMon(GUNG, { co: [] }, 'ql');
+    const sau1 = await hsGung();
+    const t2 = await luuMon(GUNG, { co: [{ ma: 'lon', gia: 40000 }] }, 'ql');
+    k('B3c quản lý tắt cỡ L có hệ số RIÊNG 1,25 → 403 CHI_CHU_QUAN, dòng còn 1,25; lưu lại chỉ giá → hệ số vẫn 1,25', la(t1, 403, 'CHI_CHU_QUAN')
+      && gan(sau1, 1.25) && la(t2, 200) && gan(await hsGung(), 1.25), `${moTa(t1)} · ${sau1} · ${moTa(t2)} · ${await hsGung()}`);
+    const t3 = await luuMon(CAM, { co: [{ ma: 'lon', gia: 26000 }] }, 'ql');
+    const t4 = await luuMon(CAM, { co: [] }, 'ql');
+    k('B3d (K5) quản lý tắt cỡ có hệ số MẶC ĐỊNH → 200, hết dòng', la(t3, 200) && la(t4, 200)
+      && (await so('SELECT COUNT(*) FROM pos_mon_co WHERE san_pham_id = ?', [CAM.id])) === 0, `${moTa(t3)} · ${moTa(t4)}`);
+    const t5 = await luuMon(GUNG, { co: [] });
+    const n5 = await so('SELECT COUNT(*) FROM pos_mon_co WHERE san_pham_id = ?', [GUNG.id]);
+    await luuMon(GUNG, { co: [{ ma: 'lon', gia: 40000, he_so: 1.25 }] });
+    k('B3e (K5) chủ quán tắt cỡ có hệ số riêng → 200, hết dòng', la(t5, 200) && n5 === 0, `${moTa(t5)} · ${n5}`);
+  });
+
   // ═════════════════════════════════════════════════════════════════════════
   muc('[M] Menu quầy (GET /pos/products) — co[] cho món nhiều cỡ, null cho món một cỡ');
   await chay('M', async () => {
@@ -552,7 +571,7 @@ async function main() {
       reason: 'damaged', action: 'refund', refund_amount: tien });
     // tay: ly M khách trả 35.000 → đền tối đa 35.000; ly L 45.000
     const r1 = await den('thuong', 45000);
-    k('R1a đền 1 ly M 45.000 → 400 (trần = 35.000 đã trả cho ly M)', r1.status === 400, moTa(r1));
+    k('R1a đền 1 ly M 45.000 → 400 VUOT_GIA (trần = 35.000 đã trả cho ly M)', la(r1, 400, 'VUOT_GIA'), moTa(r1));
     const r2 = await den('thuong', 35000);
     const r3 = await den('lon', 45000);
     k('R1b đền ly M 35.000 → được · ly L 45.000 → được', la(r2, 200) && la(r3, 200), `${moTa(r2)} · ${moTa(r3)}`);
@@ -562,6 +581,25 @@ async function main() {
     const c = await banTM([mon(CAM, 1)]);
     const r4 = await goi('chu', 'POST', '/pos/damages', { order_id: c.j.order?.id, product_code: CAM.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 20000 });
     k('R1c đơn món một cỡ đền như cũ (không gửi cỡ)', la(r4, 200), moTa(r4));
+    // Soát vòng 1: sai cỡ ≠ topping trong ly — lời + mã đúng tình huống; topping trong ly vẫn báo theo ly (K5)
+    const tp = await banTM([mon(TRA, 1, undefined, [[NEP, 1]]), mon(TRA, 1, 'lon', [[NEP, 2]])]);
+    const ghiNhan = (co_ma, code = TRA.code) => goi('chu', 'POST', '/pos/damages', { order_id: tp.j.order?.id, product_code: code, ...(co_ma ? { co_ma } : {}),
+      quantity: 1, reason: 'damaged', action: 'none' });
+    const r1e = await ghiNhan(NHO);
+    const r1f = await ghiNhan(null, NEP.code);
+    k('R1e đơn có Trà M + L, báo cỡ Nhỏ (không có trong đơn) → 400 CO_KHONG_HOP_LE; báo topping trong ly → 400 TOPPING_BAO_THEO_LY', la(r1e, 400, 'CO_KHONG_HOP_LE')
+      && la(r1f, 400, 'TOPPING_BAO_THEO_LY'), `${moTa(r1e)} · ${moTa(r1f)}`);
+    const r2m = await ghiNhan('thuong');
+    const r2l = await ghiNhan('lon');
+    const hl = await q('SELECT co_ma, unit_price FROM pos_damage_logs WHERE order_id = ? ORDER BY id', [tp.j.order?.id]);
+    // tay: ly M 35.000 + 1 nếp 10.000 = 45.000 · ly L 45.000 + 2 nếp 20.000 = 65.000 (topping của ly NÀO tính cho ly đó)
+    k('R2 giá trị hàng hỏng 1 ly = ly + topping của CHÍNH cỡ đó: M 45.000 · L 65.000', la(r2m, 200) && la(r2l, 200) && hl.length === 2
+      && Number(hl[0].unit_price) === 45000 && Number(hl[1].unit_price) === 65000, `${moTa(r2m)} · ${moTa(r2l)} · ${JSON.stringify(hl)}`);
+    const tk = (await goi('chu', 'GET', '/pos/damages/stats')).j.byProduct || [];
+    const traTk = tk.filter((d) => d.product_code === TRA.code).map((d) => `${d.co_ma}|${d.product_name}|${d.total_qty}`).sort();
+    // tay: tháng này Trà M báo 2 lần (R1b + R2), Trà L 2 lần
+    k('R4 thống kê hàng hỏng tháng tách theo cỡ, nhãn đúng cỡ', JSON.stringify(traTk) === JSON.stringify([`lon|${TRA.name} (L)|2`, `thuong|${TRA.name} (M)|2`]),
+      JSON.stringify(traTk));
     const g = await banTM([mon(TRA, 1), mon(TRA, 1, 'lon')]);
     const gh = require(path.join(MAY_CHU, 'utils', 'giaoHang.js'));
     const o = await mot('SELECT * FROM pos_orders WHERE id = ?', [g.j.order?.id]);
