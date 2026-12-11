@@ -30,6 +30,18 @@
 .bh-ten-quan { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-chu-dep); font-size: 1.15rem; color: var(--do); }
 .bh-nut-bd { position: relative; flex: none; width: 58px; height: 46px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 1px solid var(--bh-vien); background: var(--giay); border-radius: 10px; font-size: 10px; line-height: 1.1; white-space: nowrap; cursor: pointer; }
 .bh-nut-bd-so { position: absolute; top: -6px; right: -6px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--do); color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 16px; }
+/* TAM-DUNG-BH-1: nút / dải tạm dừng in đơn App trong hàng trên — cao đúng 46 px như .bh-nut-bd (hàng vẫn một hàng, chuông nổi điện thoại canh theo chiều cao này) */
+.bh .bh-nut-td { flex: none; height: 46px; padding: 0 10px; border: 1px solid var(--vang); border-radius: 10px; background: var(--giay); color: #92400e; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.bh-tam-dung { flex: none; height: 46px; display: inline-flex; align-items: center; gap: 6px; padding: 0 3px 0 10px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.bh .bh-tam-dung button { position: relative; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--bh-xanh); color: #fff; font-weight: 700; cursor: pointer; }
+.bh-tam-dung .bh-so-td { display: none; top: -3px; right: -2px; }   /* chấm số so_app_cho (khuôn .bh-nut-bd-so): chỉ ở dạng gọn — máy tính đã có chữ; nằm trọn trong hàng 46 px */
+/* Máy tính bảng (≤ 1024 px, có menu trái): chữ đầy đủ làm hàng tràn tới 156 px khi có viên thông báo, và co tên quán còn 2 px khi không có
+   (soát vòng 3) → dải tạm dừng dùng dạng gọn như điện thoại (chỉ In tiếp + chấm số); màn rộng hơn vẫn đủ chữ. Gồm luôn điện thoại. */
+@media (max-width: 1024px) {
+  .bh-tam-dung { padding-left: 3px; }
+  .bh-tam-dung .bh-an-dt { display: none; }
+  .bh-tam-dung .bh-so-td { display: block; }
+}
 .bh-nut-nho { border: 1px solid var(--bh-vien); background: #fff; border-radius: 8px; padding: 0.4rem 0.7rem; cursor: pointer; min-height: 40px; }
 
 .bh-luoi { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; align-content: start; padding-bottom: 0.5rem; }
@@ -45,6 +57,10 @@
 .bh-mon-bao > .bh-mon { flex: 1; }
 .bh-mon:disabled { filter: grayscale(0.85); opacity: 0.55; cursor: not-allowed; }
 .bh-mon-ten { font-weight: 600; font-size: 14.5px; }
+/* NHAN-MON-1: chip nhãn nối sau tên món (cùng dòng nếu vừa, không thì cả hàng xuống dòng; một chip dài hơn ô thì thu gọn bằng …) — không đổi cỡ ô, không đè giá */
+.bh-nhan-mon { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-left: 5px; vertical-align: middle; max-width: 100%; }
+.bh-chip-nhan { font-size: 10.5px; font-weight: 700; line-height: 16px; padding: 0 6px; border-radius: 999px; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bh-anh { aspect-ratio: 1; flex: none; border-radius: 10px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
 .bh-anh svg { display: block; }
 .bh-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -27,12 +27,12 @@ const chuanTen = (t) => { const s = typeof t === 'string' ? t.trim() : ''; const
 const chuanSoNgay = (v) => (/^\d{1,3}$/.test(String(v ?? '').trim()) && Number(v) <= SO_NGAY_TOI_DA ? Number(v) : null);
 const timNhuCau = (tx, ma) => (MAU_MA.test(String(ma || '')) ? tx.queryOne('SELECT * FROM pos_nhu_cau WHERE ma = ?', [ma]) : null);
 
-/** Bút ghi nhật ký của MỘT lượt ghi (cùng mã lượt). */
-function moNhatKy(tx, ai, luc) {
+/** Bút ghi nhật ký của MỘT lượt ghi (cùng mã lượt). lyDo: NHAN-MON-1 dùng lại cho nhãn món. */
+function moNhatKy(tx, ai, luc, lyDo = LY_DO) {
   const { ghiNhatKy, maLuotMoi } = require('../kho/ghiNguyenLieu');   // nạp muộn — chuỗi nạp của kho nặng (cùng cách các mục kho khác)
   const maLuot = maLuotMoi(luc);
   return (doiTuong, id, ten, truong, cu, moi) => ghiNhatKy(tx, { id, ten, truong, cu: cu == null ? null : String(cu), moi: moi == null ? null : String(moi) },
-    { doiTuong, lyDo: LY_DO, nguoi: ai, luc, maLuot });
+    { doiTuong, lyDo, nguoi: ai, luc, maLuot });
 }
 
 /** Danh sách theo thứ tự: [{ ma, ten, icon, anh (đường dẫn | null), thu_tu, hien }]. */
@@ -167,14 +167,19 @@ const docAnh = (csdl, ma, phienBan) => csdl.queryOne('SELECT kieu, du_lieu FROM 
 async function choApp(csdl) {
   let ds = [];
   try { ds = await docDs(csdl, { chiHien: true }); } catch (e) { console.error('nhu cầu (menu vẫn trả, không nhu cầu):', e.message); }
-  const soNgay = chuanSoNgay((await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_SO_NGAY]))?.value) ?? SO_NGAY_MAC_DINH;
-  const moc = soNgay > 0 ? truGiay(soNgay * 86400) : null;
   const hien = new Set(ds.map((x) => x.ma));
   return {
     ds: ds.map((x) => ({ id: x.ma, ten: x.ten, anh: x.anh, icon: x.icon, thu_tu: x.thu_tu })),
     loc: (maMon) => (maMon || []).filter((m) => hien.has(m)),
-    laMoi: (tao) => !!moc && !!tao && String(tao).slice(0, 19) >= moc,
+    laMoi: await hamLaMoi(csdl),
   };
 }
 
-module.exports = { BIEU_TUONG, TEN_TOI_DA, KHOA_SO_NGAY, SO_NGAY_MAC_DINH, MAU_MA, chuanSoNgay, dsMa, docCaiDat, luuDs, xoa, luuBang, ghiAnh, xoaAnh, docAnh, choApp };
+/** laMoi(created_at) = món tạo trong N ngày (KHOA_SO_NGAY, vắng = 7, 0 = tắt). choApp (`moi` của App) và nhãn "Mới" (utils/nhanMon.js) cùng gọi. */
+async function hamLaMoi(csdl) {
+  const soNgay = chuanSoNgay((await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_SO_NGAY]))?.value) ?? SO_NGAY_MAC_DINH;
+  const moc = soNgay > 0 ? truGiay(soNgay * 86400) : null;
+  return (tao) => !!moc && !!tao && String(tao).slice(0, 19) >= moc;
+}
+
+module.exports = { BIEU_TUONG, TEN_TOI_DA, KHOA_SO_NGAY, SO_NGAY_MAC_DINH, MAU_MA, chuanSoNgay, dsMa, docCaiDat, luuDs, xoa, luuBang, ghiAnh, xoaAnh, docAnh, choApp, hamLaMoi, moNhatKy };

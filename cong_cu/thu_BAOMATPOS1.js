@@ -62,6 +62,16 @@ async function main() {
     const g = db[ten];
     db[ten] = (sql, ...r) => { if (HONG.mau && HONG.mau.test(String(sql))) throw new Error(BI_MAT); return g(sql, ...r); };
   }
+  // NHATKY-CAIDAT-1: câu ghi tài khoản / mật khẩu đi trong GIAO DỊCH cùng nhật ký Cài đặt → lỗi giả cả ở query / queryOne / run của giao dịch
+  const moTx = db.beginTransaction;
+  db.beginTransaction = async (...a) => {
+    const tx = await moTx(...a);
+    for (const ten of ['query', 'queryOne', 'run']) {
+      const g = tx[ten].bind(tx);
+      tx[ten] = (sql, ...r) => { if (HONG.mau && HONG.mau.test(String(sql))) throw new Error(BI_MAT); return g(sql, ...r); };
+    }
+    return tx;
+  };
   const mot = (sql, p = []) => db.queryOne(sql, p);
 
   const tao = async (ten, mk, vaiTro, bat = 1) => Number((await db.run(
@@ -220,6 +230,14 @@ async function main() {
     const r = await doiMk(id.a6, 'a6_mk', 'a6_moi_mk');
     HONG.mau = null;
     ca('A1.6 lỗi CSDL → 500 LOI_MAY_CHU, thân KHÔNG chứa chữ lỗi nội bộ', la(r, 500, 'LOI_MAY_CHU') && !r.t.includes(BI_MAT), [r.status, r.t.slice(0, 120)]);
+    // NHATKY-CAIDAT-1: câu ghi nhật ký Cài đặt CÙNG giao dịch với câu đổi mật khẩu — nó hỏng thì cả lượt huỷ (mật khẩu cũ giữ nguyên)
+    const bamTruoc = (await mot('SELECT password FROM pos_users WHERE id = ?', [id.a6]))?.password;
+    HONG.mau = /INSERT INTO pos_nhat_ky_cai_dat/;
+    const rNk = await doiMk(id.a6, 'a6_mk', 'a6_moi_mk');
+    HONG.mau = null;
+    const bamSau = (await mot('SELECT password FROM pos_users WHERE id = ?', [id.a6]))?.password;
+    ca('A1.6t lỗi ở câu ghi nhật ký Cài đặt → 500 LOI_MAY_CHU, không lộ; mật khẩu KHÔNG đổi (cùng giao dịch)',
+      la(rNk, 500, 'LOI_MAY_CHU') && !rNk.t.includes(BI_MAT) && !!bamTruoc && bamSau === bamTruoc, [rNk.status, rNk.t.slice(0, 80), bamSau === bamTruoc]);
     HONG.mau = /FROM pos_users WHERE id/;
     const m = await me(ve(id.a6));
     HONG.mau = null;

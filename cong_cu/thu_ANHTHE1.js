@@ -150,8 +150,15 @@ async function main() {
       return g(sql, ...a);
     };
   }
-  const chayG = db.run;   // câu GHI ảnh cũng giả lỗi kho được (đường PUT / DELETE → loiGhi)
-  db.run = (sql, ...a) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(dieu.chung ? new Error('chi tiết nội bộ bí mật') : Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...a));
+  // câu GHI ảnh cũng giả lỗi kho được (đường PUT / DELETE → loiGhi). NHATKY-CAIDAT-1: câu ghi ảnh đi trong GIAO DỊCH cùng nhật ký Cài đặt
+  // (utils/nhatKyCaiDat.js ghi → wallets.trongGiaoDich → beginTransaction) — giả lỗi ở tx.run của giao dịch, đúng đường ghi thật.
+  const moTx = db.beginTransaction;
+  db.beginTransaction = async (...a) => {
+    const tx = await moTx(...a);
+    const chayG = tx.run.bind(tx);
+    tx.run = (sql, ...b) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(dieu.chung ? new Error('chi tiết nội bộ bí mật') : Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...b));
+    return tx;
+  };
   const R = (f) => path.join(MAY_CHU, 'routes', f);
   const app = express();
   app.use(express.json({ limit: '5mb' }));
@@ -224,8 +231,8 @@ async function main() {
     const b = await db.queryOne("SELECT ten FROM pos_nang_cap WHERE so = 71");
     k('A1e bước 071 đã chạy, tên 071_anh_the', b && b.ten === '071_anh_the', js(b));
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng (ảnh món, ảnh phiếu, âm thanh, ảnh thẻ, ảnh thẻ thêm — ANH-APP-1, ảnh việc — GIAO-VIEC-1) — so BẰNG',
-      /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
+    k('A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 7 bảng (ảnh món, ảnh phiếu, âm thanh, ảnh thẻ, ảnh thẻ thêm — ANH-APP-1, ảnh việc — GIAO-VIEC-1, sổ nhật ký Cài đặt — NHATKY-CAIDAT-1, LUAT §6.7) — so BẰNG',
+      /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'\];/.test(bk));
     k('A1g pos_anh_the KHÔNG nằm trong BACKUP_TABLES (ảnh 200 KB vượt ô Excel 32.767 ký tự)', !/name:\s*'pos_anh_the'/.test(bk));
     k('A1h lý do ghi cạnh danh sách (dòng chú thích nhắc pos_anh_the + ô Excel)', /\/\/[^\n]*pos_anh_the[^\n]*Excel/.test(bk));
   });

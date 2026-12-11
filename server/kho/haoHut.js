@@ -168,4 +168,4 @@ async function docBang(csdl, { tu, den }) {
   return { tu, den, nguyen_lieu: dong, tong_tien: dong.reduce((t, d) => t + (d.tien ?? 0), 0), so_chua_gia: dong.filter((d) => d.chua_co_gia).length };
 }
 
-module.exports = { bangPhanTram, mocTruoc, choKiemKe, danhGia, lyDoVuot, chuTrongMuc, docCaiDat, luuPhanTram, khoangNgay, docBang };
+module.exports = { KHOA_MAC_DINH, bangPhanTram, mocTruoc, choKiemKe, danhGia, lyDoVuot, chuTrongMuc, docCaiDat, luuPhanTram, khoangNgay, docBang };

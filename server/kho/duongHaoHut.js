@@ -5,12 +5,16 @@
 const express = require('express');
 const csdl = require('../database');
 const { checkRole } = require('../middleware/auth');
-const { trongGiaoDich } = require('../routes/wallets');
+const nk = require('../utils/nhatKyCaiDat');
 const { getNow } = require('../utils/helpers');
 const haoHut = require('./haoHut');
 
 const QUAN_LY = checkRole('owner', 'manager');
 const CHU_QUAN = checkRole('owner');
+// Nhật ký Cài đặt: % mặc định + % riêng của từng nhóm / nguyên liệu.
+const NK_HAO_HUT = { cua: 'hao_hut', man: 'Kho › % hao hụt', chup: async (tx) => ({ ...await nk.chupKhoa(tx, [haoHut.KHOA_MAC_DINH]),
+  ...await nk.chupDong(tx, `SELECT 'nhom_nl:' || id AS _id, ten AS _ten, hao_hut_cho_phep FROM kho_nhom_nguyen_lieu
+    UNION ALL SELECT 'nl:' || id, ten, hao_hut_cho_phep FROM kho_nguyen_lieu`) }) };
 
 module.exports = (loiGhiKho) => {
   const router = express.Router();
@@ -26,7 +30,7 @@ module.exports = (loiGhiKho) => {
     const k = haoHut.khoangNgay(req.query || {}, getNow().slice(0, 10));
     return k ? haoHut.docBang(csdl, k) : { loi: [400, { error: 'Chọn 7 ngày, 30 ngày hoặc khoảng ngày (từ ≤ đến, tối đa 366 ngày)', code: 'NGAY_SAI' }] };
   }));
-  router.put('/hao-hut', CHU_QUAN, tra((req) => trongGiaoDich(async (tx) => {
+  router.put('/hao-hut', CHU_QUAN, tra((req) => nk.ghi(req, NK_HAO_HUT, async (tx) => {
     const r = await haoHut.luuPhanTram(tx, req.body || {}, getNow());
     return r.loi ? { ...r, huy: true } : r;
   })));

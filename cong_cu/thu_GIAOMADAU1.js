@@ -4,7 +4,8 @@
  *  THỬ GIAO-MA-DAU-1 — máy chủ TỰ đưa mã vị trí (Plus Code) lên ĐẦU chữ địa chỉ giao (cách 2) trước khi hỏi Ahamove (chủ quán 07.12 17:06):
  *   U  hàm thuần server/utils/maViTri.js `maViTriLenDau` — mã cuối / giữa / chữ thường / đã đầu / không mã / hai mã / mã rút gọn / dính chữ.
  *   T  qua taoBaoPhi + datDiemLay THẬT (server/utils/giaoHang.js) với database + ahamove GIẢ trong require.cache: chuỗi gửi Ahamove = chuỗi lưu = chuỗi trả.
- *   M  màn quầy KhungGiao.jsx: M1/M2 dò nguồn đã bỏ chú thích (dòng gợi ý; setChu sau Tính phí), M3 dist, M4 VẼ THẬT (esbuild + renderToStaticMarkup) dòng gợi ý.
+ *   M  màn quầy KhungGiao.jsx: M1/M2 dò nguồn đã bỏ chú thích (SO-DIA-CHI-1 bỏ dòng gợi ý dán mã; ô chữ giữ chữ đã gõ sau Tính phí), M3 dist, M4 VẼ THẬT
+ *      (esbuild + renderToStaticMarkup) — mã vị trí không hiện ở màn quầy (chủ quán duyệt kế hoạch SO-DIA-CHI-1).
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ.   Chạy ở GỐC kho POS:   node cong_cu/thu_GIAOMADAU1.js
  *  GIỚI HẠN: không gọi Ahamove thật (không biết Ahamove có theo mã hay không — đó là thư thử 07.12); không CSDL thật (câu INSERT chỉ đọc tham số);
@@ -141,10 +142,9 @@ async function main() {
   // bỏ chú thích trước khi dò (khuôn boCT — thu_GIAOMATAI1): dòng nằm trong {/* */} hay // không được tính là có
   const boCT = (x) => x.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const nguon = boCT(fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'KhungGiao.jsx'), 'utf8'));
-  k('M1 KhungGiao.jsx (bỏ chú thích): dòng gợi ý đúng chữ, CHỈ cách 2 đã tải cài đặt (ahamove && !ahamove.goi_y), lớp chữ nhỏ bh-ghi-chu-ngu',
-    nguon.includes(`{ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">${GOI_Y}</div>}`) && nguon.split(GOI_Y).length === 2);
-  k('M2 (bỏ chú thích) Tính phí cách 2 xong: ô địa chỉ hiện chữ máy chủ đã xếp (setChu(r.dia_chi) trong nhánh can_xac_nhan)',
-    nguon.includes('if (r.can_xac_nhan) { setChu(r.dia_chi); setCho(r); } else gan(r);'));
+  k('M1 KhungGiao.jsx (bỏ chú thích): KHÔNG còn dòng gợi ý dán mã (SO-DIA-CHI-1: mã vị trí không hiện ở màn quầy)', !nguon.includes('máy tự xếp lên đầu') && !nguon.includes('7PG7XRXQ'));
+  k('M2 (bỏ chú thích) Tính phí cách 2 xong: ô chữ GIỮ chữ nhân viên gõ — không setChu(r.dia_chi) (chuỗi máy chủ có mã ĐẦU)',
+    nguon.includes('if (r.can_xac_nhan) setCho(r); else gan(r);') && !nguon.includes('setChu(r.dia_chi)'));
   // M4 vẽ THẬT (soát vòng 2–3: dò chuỗi không khoá nhánh vẽ). Khuôn thu_GIAOMATAI1 (esbuild + renderToStaticMarkup). Vẽ tĩnh không chạy useEffect nên
   // `ahamove` luôn null → bài thay lệnh useState ĐẦU TIÊN của KhungGiao (ô `ahamove`, KhungGiao.jsx) bằng giá trị thử. Đổi thứ tự useState thì ca này đỏ (K2: truy nguyên).
   let ve = null;
@@ -156,7 +156,7 @@ async function main() {
         export const ve = (ahamove, p) => { let i = 0; R.useState = (v) => (i++ === 0 ? [ahamove, () => {}] : goc(v)); try { return renderToStaticMarkup(R.createElement(K, p)); } finally { R.useState = goc; } };`,
         resolveDir: path.join(GOC, 'client'), loader: 'js' },
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
-      define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty' },
     });
     const mo = { exports: {} };
     globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };   // utils/api.js đọc khi nạp (quầy không gọi API khi vẽ tĩnh)
@@ -166,14 +166,15 @@ async function main() {
   if (ve) {
     const p = { bat: true, onBat: () => {}, giao: null, onGiao: () => {}, khach: null };
     const c2 = ve({ da_cai: true, goi_y: false }, p), c1 = ve({ da_cai: true, goi_y: true }, p), chua = ve(null, p), tat = ve({ da_cai: true, goi_y: false }, { ...p, bat: false });
-    k('M4a vẽ: cách 2 (đã tải cài đặt) → có đúng MỘT dòng gợi ý, lớp bh-ghi-chu-ngu', c2.split(GOI_Y).length === 2 && c2.includes(`<div class="bh-ghi-chu-ngu">${GOI_Y}</div>`), c2.slice(0, 300));
-    k('M4b vẽ: cách 1 (gợi ý Ahamove) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ', !c1.includes(GOI_Y) && c1.includes('Gõ địa chỉ rồi chọn trong gợi ý Ahamove'), c1.slice(0, 300));
-    k('M4c vẽ: chưa tải cài đặt (ahamove null) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ', !chua.includes(GOI_Y) && chua.includes('Địa chỉ giao (số nhà'), chua.slice(0, 300));
-    k('M4d vẽ: chưa bật giao → không có ô địa chỉ, không dòng gợi ý', !tat.includes(GOI_Y) && !tat.includes('Địa chỉ giao (số nhà'), tat.slice(0, 300));
+    const O = 'aria-label="Số nhà, ngõ / ngách, tên đường"';
+    k('M4a vẽ: cách 2 (đã tải cài đặt) → KHÔNG dòng gợi ý dán mã; ô "Số nhà, ngõ / ngách, tên đường" vẫn vẽ', !c2.includes(GOI_Y) && !c2.includes('máy tự xếp lên đầu') && c2.includes(O), c2.slice(0, 300));
+    k('M4b vẽ: cách 1 (gợi ý Ahamove) → KHÔNG có dòng gợi ý; ô địa chỉ vẽ với chữ mờ gợi ý Ahamove', !c1.includes(GOI_Y) && c1.includes('Gõ địa chỉ rồi chọn trong gợi ý Ahamove') && c1.includes(O), c1.slice(0, 300));
+    k('M4c vẽ: chưa tải cài đặt (ahamove null) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ', !chua.includes(GOI_Y) && chua.includes(O), chua.slice(0, 300));
+    k('M4d vẽ: chưa bật giao → không có ô địa chỉ, không dòng gợi ý', !tat.includes(GOI_Y) && !tat.includes(O), tat.slice(0, 300));
   }
   const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
   const js = fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n');
-  k('M3 dist đã build: có chữ gợi ý', js.includes('máy tự xếp lên đầu'));
+  k('M3 dist đã build: KHÔNG còn chữ gợi ý dán mã', !js.includes('máy tự xếp lên đầu') && js.includes('Số nhà, ngõ / ngách, tên đường'));
 
   ra(`\n${hong ? C.do : C.xanh}${C.dam}GIAO-MA-DAU-1: ${dat} đạt · ${hong} hỏng${C.het}`);
   return hong;

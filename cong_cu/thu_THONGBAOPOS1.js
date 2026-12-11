@@ -271,8 +271,10 @@ async function main() {
     const nvTxt = fs.existsSync(thuMuc) ? fs.readdirSync(thuMuc).filter((f) => f.endsWith('.js')).map((f) => doc(path.join(thuMuc, f))).join('\n') : '';
     const than = (s, ten) => { const i = s.indexOf(`async function ${ten}(`); return i < 0 ? '' : s.slice(i, s.indexOf('\n}\n', i)); };
     k('N9 thongBao.js có MỘT hàm gửi một máy guiMay; guiDon (tin khách) gọi nó', /async function guiMay\(/.test(tb) && /await guiMay\(/.test(than(tb, 'guiDon')));
-    k('N9 thong_bao_nv gọi guiMay + xep của thongBao.js, KHÔNG tự gửi (fetch / web-push / generateRequestDetails)',
-      !!nvTxt && /guiMay\(/.test(nvTxt) && /xep\(/.test(nvTxt) && !/fetch\(|web-push|generateRequestDetails/.test(nvTxt));
+    // ghép THONG-BAO-KM-1 (11.12): guiMay(may, than) của khách gỡ máy KHÁCH (tb_thiet_bi) — tin nhân viên PHẢI gọi guiMayTho (cùng nhịp, cùng hàm gửi, không gỡ
+    // máy khách) và KHÔNG gọi guiMay. Đỏ trên main cũ (nv gọi guiMay(c, …)).
+    k('N9 thong_bao_nv gọi guiMayTho (không guiMay của khách) + xep của thongBao.js, KHÔNG tự gửi (fetch / web-push / generateRequestDetails)',
+      !!nvTxt && /guiMayTho\(/.test(nvTxt) && !/\bguiMay\(/.test(nvTxt) && /xep\(/.test(nvTxt) && !/fetch\(|web-push|generateRequestDetails/.test(nvTxt));
     k('N9 kiểm subscription MỘT hàm docWebPush (thietBi.js) — máy khách (docMay) và máy nhân viên cùng gọi',
       /function docWebPush\(/.test(tbi) && /docWebPush\(b\.subscription\)/.test(tbi) && /docWebPush\(/.test(nvTxt) && !/DICH_VU_DAY|endpointHopLe/.test(nvTxt));
   });

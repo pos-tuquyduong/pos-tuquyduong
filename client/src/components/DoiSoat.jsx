@@ -233,10 +233,11 @@ export default function DoiSoat() {
             </div>
           )}
 
-          {(t?.huy_don?.hoan_tai_khoan > 0 || t?.huy_don?.hoan_tien_mat > 0) && (
-            <div className="card mb-1">   {/* HUY-1 (F): số máy chủ tính — két tiền mặt ở trên đã trừ phần hoàn tiền mặt khách lẻ */}
+          {(t?.huy_don?.hoan_tai_khoan > 0 || t?.huy_don?.hoan_tien_mat > 0 || t?.huy_don?.hoan_chuyen_khoan > 0) && (
+            <div className="card mb-1">   {/* HUY-1 (F) + HUY-LIEN-2: số máy chủ tính — "trả ra" tiền mặt / chuyển khoản ở trên đã trừ hai khoản hoàn dưới */}
               <div>Huỷ đơn — hoàn vào tài khoản khách: <b>{dong(t.huy_don.hoan_tai_khoan)}</b></div>
-              <div>Hoàn tiền mặt khách lẻ: <b>{dong(t.huy_don.hoan_tien_mat)}</b> (đã tính vào "trả ra" của tiền mặt)</div>
+              <div>Hoàn tiền mặt (khách lẻ + hoàn ngoài máy): <b>{dong(t.huy_don.hoan_tien_mat)}</b> (đã tính vào "trả ra" của tiền mặt)</div>
+              {t.huy_don.hoan_chuyen_khoan > 0 && <div>Hoàn ngoài máy — chuyển khoản: <b>{dong(t.huy_don.hoan_chuyen_khoan)}</b> (đã tính vào "trả ra" của chuyển khoản)</div>}
             </div>
           )}
 

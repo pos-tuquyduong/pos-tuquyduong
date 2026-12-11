@@ -10,6 +10,7 @@ const { loiGhi } = require('./wallets');
 const gh = require('../utils/giaoHang');
 const aha = require('../utils/ahamove');
 const { query } = require('../database');
+const nk = require('../utils/nhatKyCaiDat');
 
 const SO_CHUYEN_TRANG_THAI = 100;   // TB-XEP-1 A3: quầy chỉ cần các chuyến gần đây để thấy chuyến nào vừa đổi trạng thái
 
@@ -25,17 +26,22 @@ const boc = (lam) => async (req, res) => { try { await lam(req, res); } catch (e
 const chiQuanLy = (req, res, next) => (gh.laQuanLy(req.user) ? next()
   : res.status(403).json({ error: 'Chỉ quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' }));
 
+// Nhật ký Cài đặt: điểm lấy hàng; kho mã Ahamove chỉ ghi SỐ mã / tổng lượt (mã là thứ dùng được như tiền — không ghi chữ mã).
+const NK_DIEM = { cua: 'giao_diem_lay', man: 'Giao hàng', chup: (tx) => nk.chupKhoa(tx, ['giao_diem_lay']) };
+const NK_MA = { cua: 'ma_aha', man: 'Giao hàng › Mã Ahamove', chup: (tx) => nk.chupDong(tx,
+  "SELECT 'kho_ma' AS _id, 'Kho mã Ahamove' AS _ten, COUNT(*) AS so_ma, COALESCE(SUM(luot_tong), 0) AS tong_luot FROM pos_ma_ahamove") };
+const ghiNk = (req, opts) => ({ run: (sql, p) => nk.ghi(req, opts, (tx) => tx.run(sql, p)) });
 router.get('/cai-dat', authenticate, boc(async (req, res) => {
   res.json({ success: true, cai_dat: await gh.docCaiDat(), loai_xe: gh.LOAI_XE, ahamove: { da_cai: aha.daCai(), ban: aha.ban(), goi_y: aha.coGoiY() } });
 }));
 router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.goiY(req.query.q), 'goi_y')));
-router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body), 'diem_lay')));
+router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body, ghiNk(req, NK_DIEM)), 'diem_lay')));
 router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username), 'bao_phi')));
 router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1'), ma_aha: await gh.tomTatMa() })));   // doc_lai=1: nút Tải lại; ma_aha: dải "sắp hết" (GIAO-MA-1)
 // GIAO-MA-1: kho mã giảm phí Ahamove. Xem: mọi nhân viên (mã che giữa); dán / thêm: quản lý + chủ quán.
 router.get('/ma-aha', authenticate, boc(async (req, res) => res.json({ success: true, ...await gh.docKhoMa(req.user) })));
-router.post('/ma-aha/dan', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.danMa(req.body, req.user))));
-router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.nhieuLuotMa(req.body, req.user))));
+router.post('/ma-aha/dan', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.danMa(req.body, req.user, (tx, lam) => nk.boc(tx, req, NK_MA, lam)))));
+router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.nhieuLuotMa(req.body, req.user, ghiNk(req, NK_MA)))));
 // TB-XEP-1 A3: CHỈ ĐỌC kho POS (không gọi Ahamove như GET / — quầy hỏi nhịp 30 s ở mọi màn): trạng thái các chuyến gần đây, gồm cả đã xong / huỷ, để quầy báo thẻ khi chuyến đổi trạng thái
 router.get('/trang-thai', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await query(
   'SELECT c.id, o.code, c.trang_thai, c.tai_xe_ten FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id ORDER BY c.id DESC LIMIT ?', [SO_CHUYEN_TRANG_THAI]) })));

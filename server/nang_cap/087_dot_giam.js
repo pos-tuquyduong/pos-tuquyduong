@@ -1,5 +1,5 @@
 /**
- * Bước 083 (GIAM-DOT-1; số TẠM — 079–082 của việc khác đang gộp): đợt giảm giá theo món. Chỉ THÊM; chạy lại không đổi gì.
+ * Bước 087 (GIAM-DOT-1; viết 083 — chat bàn 50 đánh lại 087 lúc gộp 11.12 sau 083–086): đợt giảm giá theo món. Chỉ THÊM; chạy lại không đổi gì.
  * - pos_dot_giam: một đợt (tên, từ ngày – đến ngày theo lịch VN, kênh quay | app | ca_hai, bật / tắt). Không xoá đợt — chỉ tắt (chủ quán Q6).
  * - pos_dot_giam_mon: món của đợt (id riêng — sao lưu / khôi phục theo khoá id) — % giảm (số nguyên 1–90) + cong_hang (1 = hạng thẻ tính TIẾP trên giá đợt). Lưu đợt = thay cả danh sách.
  * - pos_order_items: dot_unit_price (giá một đơn vị sau đợt, trước hạng) · dot_id · ten_dot (tên LÚC bán — đổi tên đợt không đổi bill cũ).
