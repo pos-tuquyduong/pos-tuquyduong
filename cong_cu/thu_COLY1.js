@@ -291,6 +291,26 @@ async function main() {
     const n5 = await so('SELECT COUNT(*) FROM pos_mon_co WHERE san_pham_id = ?', [GUNG.id]);
     await luuMon(GUNG, { co: [{ ma: 'lon', gia: 40000, he_so: 1.25 }] });
     k('B3e (K5) chủ quán tắt cỡ có hệ số riêng → 200, hết dòng', la(t5, 200) && n5 === 0, `${moTa(t5)} · ${n5}`);
+    // Soát vòng 2: (f) mặc định đổi SAU khi món đã bật cỡ → dòng cũ khác mặc định = chỉ chủ quán bỏ (chặn có chủ ý, lời nói đúng tình huống)
+    const dsCo = await coLy('chu');
+    const doiMd = (hs) => ghiCoLy(dsCo.map((c) => (c.ma === 'lon' ? { ...c, he_so_mac_dinh: hs } : c)));
+    const md = await doiMd(1.5);
+    const t6 = await luuMon(BOT, { co: [] }, 'ql');
+    await doiMd(1.4);
+    k('B3f mặc định L đổi 1,4 → 1,5 sau khi món đã bật L (1,4): quản lý bỏ L → 403 CHI_CHU_QUAN, lời nói "khác mặc định", dòng còn', la(md, 200)
+      && la(t6, 403, 'CHI_CHU_QUAN') && /khác mặc định/.test(t6.j.error || '') && (await so('SELECT COUNT(*) FROM pos_mon_co WHERE san_pham_id = ?', [BOT.id])) === 1,
+      `${moTa(md)} · ${moTa(t6)}`);
+    // (g) quản lý đổi món nhiều cỡ có hệ số riêng sang nhóm Topping (màn gửi co: []) → chặn cả lần lưu, nhóm giữ nguyên (chủ quán làm)
+    const t7 = await luuMon(GUNG, { category: 'topping', co: [] }, 'ql');
+    k('B3g quản lý chuyển món có hệ số riêng sang Topping → 403 CHI_CHU_QUAN, nhóm + dòng cỡ giữ nguyên', la(t7, 403, 'CHI_CHU_QUAN')
+      && (await mot('SELECT category FROM pos_products WHERE id = ?', [GUNG.id]))?.category === 'tea'
+      && gan(await hsGung(), 1.25), moTa(t7));
+    // (h) cỡ ĐÃ ẨN mà món còn dùng: màn Kho nạp + gửi lại → quản lý lưu giá L không bị chặn, dòng ẩn còn nguyên (K5)
+    const traK2 = ((await goi('chu', 'GET', '/pos/kho/san-pham')).j.san_pham || []).find((p) => p.id === TRA.id);
+    const t8 = await luuMon(TRA, { co: (traK2?.co || []).map(({ ma, gia }) => ({ ma, gia })) }, 'ql');
+    const nho = await mot('SELECT gia, he_so FROM pos_mon_co WHERE san_pham_id = ? AND co_ma = ?', [TRA.id, NHO]);
+    k('B3h (K5) món có dòng cỡ ẨN (Nhỏ): màn Kho trả cả dòng ẩn; quản lý lưu lại → 200, dòng Nhỏ còn 30.000 · 0,8', la(t8, 200)
+      && (traK2?.co || []).some((c) => c.ma === NHO) && Number(nho?.gia) === 30000 && gan(nho?.he_so, 0.8), `${moTa(t8)} · ${JSON.stringify(traK2?.co)} · ${JSON.stringify(nho)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -581,6 +601,11 @@ async function main() {
     const c = await banTM([mon(CAM, 1)]);
     const r4 = await goi('chu', 'POST', '/pos/damages', { order_id: c.j.order?.id, product_code: CAM.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 20000 });
     k('R1c đơn món một cỡ đền như cũ (không gửi cỡ)', la(r4, 200), moTa(r4));
+    // Soát vòng 2: co_ma '' = không gửi cỡ (MỘT vị từ cho câu SQL và phép trần) — món một cỡ đền được, sổ ghi cỡ NULL
+    const c2 = await banTM([mon(CAM, 1)]);
+    const r4b = await goi('chu', 'POST', '/pos/damages', { order_id: c2.j.order?.id, product_code: CAM.code, co_ma: '', quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 20000 });
+    const l4b = await mot('SELECT co_ma FROM pos_damage_logs WHERE order_id = ?', [c2.j.order?.id]);
+    k('R1g gửi co_ma rỗng cho món một cỡ → như không gửi: đền 20.000 được, sổ cỡ NULL', la(r4b, 200) && l4b && l4b.co_ma === null, `${moTa(r4b)} · ${JSON.stringify(l4b)}`);
     // Soát vòng 1: sai cỡ ≠ topping trong ly — lời + mã đúng tình huống; topping trong ly vẫn báo theo ly (K5)
     const tp = await banTM([mon(TRA, 1, undefined, [[NEP, 1]]), mon(TRA, 1, 'lon', [[NEP, 2]])]);
     const ghiNhan = (co_ma, code = TRA.code) => goi('chu', 'POST', '/pos/damages', { order_id: tp.j.order?.id, product_code: code, ...(co_ma ? { co_ma } : {}),
@@ -608,6 +633,31 @@ async function main() {
     const hh = await q('SELECT co_ma, unit_price, quantity FROM pos_damage_logs WHERE order_id = ? ORDER BY unit_price', [o.id]);
     k('R3 huỷ đơn giao "bỏ đi" M + L → hai dòng hàng hỏng đúng giá từng cỡ', hh.length === 2 && Number(hh[0].unit_price) === 35000 && Number(hh[1].unit_price) === 45000,
       JSON.stringify(hh));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // Soát vòng 1–2: các luồng hợp lệ của kế hoạch §6 chưa có ca riêng
+  muc('[K5·§6] Topping bán riêng · Bán không kiểm kho với L · ẩn cỡ L khi món còn dùng');
+  await chay('K5·§6', async () => {
+    await luuMon(NEP, { gia_ban_rieng: 12000 });
+    const tr = await banTM([mon(NEP, 1)]);
+    const dTr = await mot('SELECT unit_price, product_name, co_ma FROM pos_order_items WHERE order_id = ?', [tr.j.order?.id]);
+    k('K5d topping bán riêng (món một cỡ) qua tra cỡ → 200, giá bán riêng 12.000, tên không hậu tố, cỡ NULL', la(tr, 200) && Number(dTr?.unit_price) === 12000
+      && dTr?.product_name === 'Nếp CL1' && dTr?.co_ma === null, `${moTa(tr)} · ${JSON.stringify(dTr)}`);
+    const h0 = await tonNL(nlHiem);
+    await ghiDb("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('ban_khong_kiem_kho', '1')");
+    let bk;
+    try { bk = await banTM([mon(HIEM, 3, 'lon')]); } finally { await ghiDb("UPDATE pos_settings SET value = '0' WHERE key = 'ban_khong_kiem_kho'"); }
+    // tay: 3 L cần 0,042 > tồn — công tắc bật thì không chặn, không trừ
+    k('K5e Bán không kiểm kho bật: 3 ly L món thiếu nguyên liệu → 200, giá L 32.000/ly, kho không đổi', la(bk, 200) && Number(bk.j.order?.total) === 96000
+      && gan(await tonNL(nlHiem), h0), `${moTa(bk)} · ${bk.j.order?.total} · ${h0} → ${await tonNL(nlHiem)}`);
+    const dsCo = await coLy('chu');
+    const an = await ghiCoLy(dsCo.map((c) => (c.ma === 'lon' ? { ...c, hien: 0 } : c)));
+    const menuAn = (await menuQuay()).find((p) => p.id === TRA.id);
+    const banAn = await banTM([mon(TRA, 1, 'lon')]);
+    const hien = await ghiCoLy(dsCo);
+    k('K5f chủ quán ẨN cỡ L khi món còn dùng → 200 (ẩn được); lúc ẩn menu không còn L, bán L → 400 CO_KHONG_BAN; hiện lại → 200', la(an, 200) && la(hien, 200)
+      && !(menuAn?.co || []).some((c) => c.ma === 'lon') && la(banAn, 400, 'CO_KHONG_BAN'), `${moTa(an)} · ${JSON.stringify(menuAn?.co)} · ${moTa(banAn)} · ${moTa(hien)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
