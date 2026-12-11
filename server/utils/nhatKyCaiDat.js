@@ -64,7 +64,7 @@ async function chupDong(tx, sql, thamSo = []) {
 const TEN_COT = {
   ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
   can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', category: 'nhóm', che_do: 'chế độ',
-  chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',
+  chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu: 'chữ', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',
   cong_dung: 'công dụng', cong_thuc: 'công thức', dang_bat: 'đang bật', dang_dung: 'đang dùng', de_biet: 'để biết', den_gio: 'đến giờ', den_ngay: 'đến ngày',
   description: 'mô tả', dich: 'đích đến', dinh_muc: 'định mức', discount_percent: '% giảm', discount_type: 'kiểu giảm', discount_value: 'mức giảm',
   display_name: 'tên hiển thị', don_toi_thieu: 'đơn tối thiểu', don_vi: 'đơn vị', du_lieu: 'dữ liệu', gia_ban_rieng: 'giá bán riêng', gia_tri: 'giá trị',
