@@ -5,7 +5,11 @@
     python3 viec/VOUCHER-3/dot_bien.py --help
 
 Khuôn viec/VOUCHER-2/dot_bien.py: chép server/ + client/src/ + cong_cu/gia_lap/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink),
-thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_VOUCHER2.js với `--may-chu <bản sao>/server`.
+thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài của đột biến (cột thứ tư, mặc định 'v2'):
+  v2 = cong_cu/thu_VOUCHER2.js --may-chu <bản sao>/server
+  gl = cong_cu/thu_gia_lap.js --gia-lap <bản sao>/cong_cu/gia_lap --chi-du-lieu-tay   (bất biến I20 — ca dữ liệu tay; khuôn viec/LUOI-1/dot_bien.py)
+  ds = cong_cu/thu_DOISOAT1.js --may-chu <bản sao>/server   (doiSoat.js nạp bat_bien.js của bản sao)
+ĐỐI CHỨNG chạy MỖI bài mà các đột biến được chọn dùng.
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng server/ thật.
 """
 import os, re, shutil, subprocess, sys, tempfile
@@ -16,9 +20,10 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 O, U, V = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/utils/voucherCode.js'
 D, ST, G = 'server/utils/donApp.js', 'server/routes/settings.js', 'server/utils/giuCho.js'
 MK = 'server/utils/manKhach.js'
+BB, DS = 'cong_cu/gia_lap/bat_bien.js', 'server/utils/doiSoat.js'
 CV, BM, MV = 'client/src/pages/BanHang/ChipVoucher.jsx', 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/CaiDat/MauVoucher.jsx'
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗[, bài: 'v2' | 'gl' | 'ds'])
 DOT_BIEN = [
   # ── (1) MỘT nguồn số voucher / đơn ──
   ('BV-V3-TRAN-ORDERS', [(O, 'vouchers.length <= VOUCHER_TOI_DA.tran && vouchers.every(', 'vouchers.length <= 20 && vouchers.every(', 1)], r'✗ V3-1a '),
@@ -78,9 +83,21 @@ DOT_BIEN = [
   ('VS-V3-Q24-NGUONG', [(O, '!(uuDai.giam_voucher[j] > 0))', '!(uuDai.giam_voucher[j] > 10000))', 1)], r'✗ Q24d '),
   ('VS-V3-Q24-TINH-THU-CUNG', [(O, '        else if (phien?.tinhThu) kv.loi.push(l);\n', '', 1)], r'✗ Q24c '),
   ('VS-V3-GIU-CA-CHINH-NO', [(O, 'boPhienId: phien?.id || null };', 'boPhienId: null };', 1)], r'✗ Q16a CHÍNH'),
+  # ── (4) bất biến I20 (cong_cu/gia_lap/bat_bien.js) + đối soát (server/utils/doiSoat.js) ──
+  ('BV-V3-I20-SHIP', [(BB, '      if (Math.abs(so(r.ship) - so(r.giam_ship)) > 0.5) lech.push(', '      if (false) lech.push(', 1)], r'✗ I20 voucher ship 8\.000', 'gl'),
+  ('BV-V3-I20-MON', [(BB, '        if (Math.abs(con - so(r.mon)) > 0.5) lech.push(', '        if (false) lech.push(', 1)], r'✗ I20 không mã chung: tổng giảm 30\.001', 'gl'),
+  ('VS-V3-I20-NOI-BANG', [(BB, '        if (Math.abs(con - so(r.mon)) > 0.5) lech.push(', '        if (so(r.mon) > con + 0.5) lech.push(', 1)], r'✗ I20 không mã chung: tổng giảm 30\.001', 'gl'),
+  ('BV-V3-I20-MA-CHUNG', [(BB, '      } else if (so(r.mon) > con + 0.5) lech.push(', '      } else if (false) lech.push(', 1)], r'✗ I20 có mã chung: voucher món 10\.000', 'gl'),
+  ('BV-V3-I20-KHONG-VOUCHER', [(BB, '      if (!so(r.n)) return so(r.giam_ship) > 0 ? [', '      if (!so(r.n)) return false ? [', 1)], r'✗ I20 giảm phí giao không có voucher ship', 'gl'),
+  ('VS-V3-I20-AM', [(BB, 'WHEN g.so_tien_giam < 0 OR g.so_tien_giam <> ROUND', 'WHEN g.so_tien_giam <> ROUND', 1)], r'✗ I20 số voucher âm', 'gl'),
+  ('VS-V3-I20-HOAN', [(BB, "WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY o.id", "WHERE o.status <> 'cancelled' GROUP BY o.id", 1)], r'✗ I20 đơn đã hoàn', 'gl'),
+  ('BV-V3-I20-KHOA', [(DS, "  I20: [[/^đơn (\\S+): /, 'ky', donMoiNhat]],\n", '', 1)], r'✗ C4 I20', 'ds'),
+  ('BV-V3-I20-MOC', [(DS, "  I20: '2026-11-15',", "  I20: null,", 1)], r'✗ C4 I20', 'ds'),
 ]
 
-BAI = 'thu_VOUCHER2.js'
+BAI = {'v2': 'thu_VOUCHER2.js', 'gl': 'thu_gia_lap.js', 'ds': 'thu_DOISOAT1.js'}
+CO = {'v2': ['--may-chu', 'server'], 'gl': ['--gia-lap', 'cong_cu/gia_lap', '--chi-du-lieu-tay'], 'ds': ['--may-chu', 'server']}
+bai_cua = lambda d: d[3] if len(d) > 3 else 'v2'
 
 
 def ban_sao(thay):
@@ -101,20 +118,21 @@ def ban_sao(thay):
   return tmp, None
 
 
-def chay_bai(tmp):
-  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=600)
+def chay_bai(tmp, bai='v2'):
+  co = [x if x.startswith('--') else os.path.join(tmp, x) for x in CO[bai]]
+  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI[bai])] + co, cwd=GOC, capture_output=True, text=True, timeout=600)
   return r, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
 
 
 TONG = r'\d+ đạt · \d+ hỏng'
 
 
-def chay(ten, thay, mau):
+def chay(ten, thay, mau, bai='v2'):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
       return ten, 'HỎNG', loi
-    r, ra = chay_bai(tmp)
+    r, ra = chay_bai(tmp, bai)
     hong = [l.strip() for l in ra.splitlines() if '✗' in l]
     if not re.search(TONG, ra):
       return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
@@ -128,10 +146,10 @@ def chay(ten, thay, mau):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def doi_chung():
+def doi_chung(bai='v2'):
   tmp, _ = ban_sao([])
   try:
-    r, ra = chay_bai(tmp)
+    r, ra = chay_bai(tmp, bai)
     m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
     return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
   finally:
@@ -142,16 +160,17 @@ if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
   if '--liet-ke' in sys.argv:
-    for d in DOT_BIEN: print(f'{d[0]:28} → {BAI} · mẫu {d[2]}')
+    for d in DOT_BIEN: print(f'{d[0]:28} → {BAI[bai_cua(d)]} · mẫu {d[2]}')
     sys.exit(0)
   ten = [a for a in sys.argv[1:] if not a.startswith('--')]
   lam = [d for d in DOT_BIEN if not ten or d[0] in ten]
   if ten and len(lam) != len(set(ten)):
     print('✗ tên lạ: ' + ', '.join(sorted(set(ten) - {d[0] for d in lam}))); sys.exit(2)
-  ok, tom = doi_chung()
-  print(f'ĐỐI CHỨNG {BAI} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
-  if not ok:
-    print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
+  for b in sorted({bai_cua(d) for d in lam}):
+    ok, tom = doi_chung(b)
+    print(f'ĐỐI CHỨNG {BAI[b]} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
+    if not ok:
+      print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
   with ThreadPoolExecutor(max_workers=4) as ex:
     kq = list(ex.map(lambda d: chay(*d), lam))
   for t, tt, ly in kq: print(f'  {tt:5} {t:28} {ly}')
