@@ -11,6 +11,7 @@ import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
 import ThongBaoKhach from './ThongBaoKhach';   // THONG-BAO-1: công tắc + câu tin "Đơn đã sẵn sàng"
 import NhuCau from './NhuCau';   // NHU-CAU-1: danh sách nhu cầu + bảng tick
+import NhanMon from './NhanMon';   // NHAN-MON-1: danh sách nhãn món (Mới, Hot…)
 
 const SO_NGAY_MAC_DINH = '7';   // NHU-CAU-1: nhãn "Mới" khi chưa cài — cùng số máy chủ (server/utils/nhuCau.js SO_NGAY_MAC_DINH)
 
@@ -119,6 +120,7 @@ export default function AppKhachHang() {
           <button type="button" className="btn btn-primary" data-viec="luu-so-ngay" disabled={!/^\d+$/.test(soNgay.trim())} onClick={luuSoNgay}>Lưu</button>
         </div>
       )}
+      <NhanMon />
       <NhuCau />
       <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => baoLoiTu(hoiPin.ten, e)} dong={() => setHoiPin(null)} />
       <ThongBaoKhach />
