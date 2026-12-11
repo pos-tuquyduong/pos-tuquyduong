@@ -66,6 +66,7 @@ Số bước nâng cấp: KHÔNG cần (đơn thử = `huy_ly_do_ma = 'don_thu'`
 |---|---|---|
 | route `/:id/don-thu`: chỉ chủ quán | BV-CHU-QUAN | A1 |
 | `chanGoiDaLay` + vế "có tiền mặt / CK" của `chanDaDen` / `chanGoiDaLay` (soát vòng 2) | BV-GOI-DA-LAY, VS-GOI-MOI-CACH-TRA, VS-DEN-MOI-CACH-TRA | H7 · K11 · K10 |
+| từng vế (soát lần 3, vòng sửa 4): `delivered_qty > 0`; `coTienNgoai` đủ CK; không gồm ví mẹ | VS-GOI-CHUA-LAY, VS-NGOAI-CHI-TIEN-MAT, VS-NGOAI-GOM-VI-ME | B6 · H6c · K12 |
 | route: PIN chủ quán trước giao dịch | BV-PIN, VS-PIN-SAU | A2 |
 | mã `don_thu` ngoài `LY_DO_HUY` / `LY_DO_THU.ma` | VS-MA-HUY-THUONG, VS-MA-THU-KHAC | A5 · A4 / D2 / F1 |
 | `hoanVi` `ngoaiVi` = 0 cho đơn thử; tổng `tai_khoan` | BV-THU-VI, VS-TAI-KHOAN-BO-NGOAI | E1 / E2 / B2 · K1 |
@@ -311,3 +312,192 @@ BÀI HỌC:
 | NGHI NGỜ chặn mới là luật mới, không thuộc §6.6 | Đúng — ghi rõ trong báo cáo cuối để chủ quán xác nhận (hai chặn `DON_THU_DA_DEN`, `DON_THU_GOI_DA_LAY` chỉ CHẶN, không đổi tiền) | — |
 | NGHI NGỜ `quan_bu` / `quan_du`; điểm ở Đối soát; CẦN XEM | Sửa P6 cho đúng; thêm P9, P10 (câu cho chủ quán, không chặn việc) | — |
 | bằng chứng đỏ chưa có | `bang_chung_do.txt` (chạy `--cay-goc b09a703` bản bài thử cuối: 58 đạt · 63 hỏng; `SỐ CA … 134`) | — |
+
+## Bước 8 — soát độc lập `/ra-soat` (lần 3 — lần cuối, nguyên văn)
+
+```
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ, không có lỗi NẶNG nào. Theo LUAT_XAY_APP §6.5 thì chat làm vòng sửa 4 luôn, không cần hỏi chủ quán.
+
+Lời thường: Đường tiền của đơn thử đã kín. Mình tính tay mọi khoản trừ trong `soTienHoan` và mọi tổ hợp cách trả: ví con, ví mẹ, tiền mặt, CK, nợ,
+đền, gói đã lấy, gói đã kết thúc. Không còn ca nào làm khách nhận vào ví nhiều hơn phần ví đã trả. Còn lại là chú thích code nói chưa chính xác, và bộ
+đột biến còn thiếu cho vài vế của phép chặn mới.
+
+ĐẠT / KHÔNG ĐẠT:  KHÔNG ĐẠT (chỉ NHẸ)
+
+LỖI TÌM ĐƯỢC:
+- viec/DON-THU-2/dot_bien.py (danh sách DOT_BIEN) — đột biến chưa phủ đủ từng vế của phép chặn mới — K3 (bổ sung 11.11: "chặn ở máy chủ phải có
+  đột biến cho TỪNG vế", VI-ME-1; TU-CHAY-5: mỗi luồng "phải KHÔNG bị chặn" có một đột biến gỡ vế đó) — NHẸ (code đúng, chỉ thiếu bằng chứng):
+  (a) vế `p.delivered_qty > 0` của chanGoiDaLay (server/utils/danhDauThu.js:43) không có đột biến. B6 (cong_cu/thu_DONTHU2.js:349 — gói chưa lấy
+      lượt, trả tiền mặt) sẽ bắt được, nhưng không có VS- nào chứng minh. trang_thai.md:306 cũng chỉ ghi "B6" là ca K5, không ghi đột biến.
+  (b) vế `transfer_amount` của coTienNgoai (danhDauThu.js:27) — H6 / H7 chỉ dùng tiền mặt (thu_DONTHU2.js:467, :498). Đột biến
+      "coTienNgoai chỉ cash_amount" sẽ SỐNG. Thiếu ca "ví + CK tay (phiên ck_tay), đã đền hoặc gói đã lấy → 409".
+  (c) K5 cho ví MẸ: không có ca "chỉ trả ví mẹ, đã đền / gói đã lấy → KHÔNG chặn". Thử đọc: grep parent_balance trong bài thử chỉ ra một chỗ,
+      :299 (B2, ví mẹ + tiền mặt, không đền, không gói). Đột biến "thêm parent_balance_amount vào coTienNgoai" sẽ SỐNG.
+      Tính tay luồng hợp lệ: gói 100.000 trả toàn ví mẹ, lấy 5/10 → tong = 50.000, me = min(100.000, 50.000) = 50.000 → mẹ +50.000, đúng như Huỷ.
+- server/routes/orders.js:1833 — chú thích "tiền qua cổng thanh toán / đã đền / gói đã lấy lượt → dùng Huỷ" chưa sửa theo vòng sửa 2: nay chỉ chặn
+  đã đền / gói đã lấy KHI có tiền mặt / CK (danhDauThu.js:33-34, :43-44) — K1 (chú thích là khẳng định, TU-CHAY-6) — NHẸ.
+- server/routes/orders.js:1879 — "chuyến chưa chạy → đóng (huy) …; chuyến đã chạy giữ nguyên" là sai với `giao_loi`: dongChuyenKhiHoan
+  (server/utils/giaoHang.js:530-533) đóng cả `giao_loi`, mà chuyến này đã chạy (daChay theo dấu giờ, giaoHang.js:56). Phí vẫn giữ nhờ daChay, nhưng
+  trạng thái KHÔNG giữ nguyên. P8 có ghi đúng, chỉ chú thích sai — K1 — NHẸ.
+- client/src/components/DonThu.jsx:46 — JSDoc của DongDonThuKet vẫn là câu cũ: "tiền mặt / CK trên đơn đã bỏ khỏi két / sổ CK". Vòng sửa 2 sửa
+  chữ trên màn (:52-53, "phần thu nợ bỏ theo ngày thu") nhưng quên câu chú thích ngay trên — K1 / K4 (sửa một câu tài liệu phải grep câu cùng
+  nghĩa) — NHẸ. Đầu file (:1-6) cũng chưa nhắc DongDonThuKet.
+- server/utils/danhDauThu.js:30 ("phần ví vẫn trả đủ, khách lời đúng phần đền") và :40 ("phần ví trả đủ, khách được số ly đã lấy không mất tiền") —
+  hai câu chỉ đúng khi khoản trừ ≤ phần tiền mặt / CK. Tính tay: ví 80.000 + tiền mặt 20.000, gói lấy 5/10 (50.000), nếu không chặn thì
+  tong = 50.000, tuVi = min(50.000, 80.000) = 50.000 → ví mất 30.000, khách lời 20.000 (= phần tiền mặt), không phải "không mất tiền". Đền: ví
+  50.000 + tiền mặt 5.000, đền 20.000 → hoàn 35.000, lời 5.000, không phải 20.000. Quyết định chặn vẫn đúng, chỉ chú thích sai số lượng — K1 — NHẸ.
+- viec/DON-THU-2/bang_chung_do.txt (ghi chú cuối) — "Ca chặn mới (… K11 …) đỏ trên code TRƯỚC vòng sửa qua đột biến … VS-GOI-MOI-CACH-TRA":
+  K11 XANH trên code trước vòng sửa 2. Code đó chưa có chanGoiDaLay nên trả 200, ví +50.000, đúng như ca đòi. VS-GOI-MOI-CACH-TRA giả lập
+  "chặn quá tay", không giả lập code trước vòng sửa. K11 là ca K5, chỉ đỏ trên gốc b09a703 vì gốc trả 404 — K1 (lời ghi bằng chứng) — NHẸ.
+- viec/DON-THU-2/ke_hoach.md mục Rủi ro hứa "đột biến chạy trên cả thu_HUY1.js". dot_bien.py chỉ chạy thu_DONTHU2.js (BAI, chay_bai). Đột biến
+  trên đường huỷ chung (VS-BO-CONG-TRANG-THAI, BV-THU-VI) chưa thử với thu_HUY1 / thu_HUYLIEN2 — K1 (hứa không làm) — NHẸ. Nên ghi CHƯA KIỂM
+  hoặc bỏ lời hứa.
+
+NGHI NGỜ:
+- Đối soát không hiện phần VÍ được trả lại của đơn thử ở đâu cả: doiSoat.js:166 bỏ đơn thử khỏi "hoàn vào tài khoản", `vi.chi` (:154) lọc
+  status = 'completed', DongDonThuKet chỉ hiện tiền mặt / CK. Sổ ví có đủ dòng, nhưng màn Đối soát không có số "ví trả lại cho đơn thử". Đúng chữ
+  "không tính Đối soát", nhưng LUAT §5 (quy tắc đối soát) có thể muốn thấy. Câu cho chủ quán, không phải lỗi.
+- Chủ quán có thể đánh dấu thử các đơn LẤY từ gói trước (lượt trả về, delivered_qty = 0), rồi đánh dấu đơn MUA gói trả trộn ví + tiền mặt — lúc đó
+  chanGoiDaLay không chặn, ví nhận đủ. Đúng ngữ nghĩa ("các lần lấy chưa từng xảy ra"), mỗi bước cần PIN chủ quán. Ghi để chủ quán biết.
+- Đơn CK qua cổng rồi "đổi cách trả" sang tiền mặt (server/routes/don-mo-rong.js:113-158) vẫn còn phiên `cach = 'payos'` gắn order_id, nên
+  chanTienCong chặn (danhDauThu.js:20). Chặn thừa nhưng an toàn — K5 hiếm.
+- Đua: các phép chặn đọc trước câu UPDATE trạng thái, đúng thứ tự (orders.js:1833-1835 trước :1865). Chỉ an toàn nhờ BEGIN IMMEDIATE
+  (database.js:1744); trên Turso thật chưa chạy đua.
+- C1 (thu_DONTHU2.js:328) chỉ kiểm phiếu bán → 'huy'; kế hoạch hứa "tồn lô trở lại đúng số" (dùng chung huyPhieuBan, các bài HUY có phủ).
+
+NGHIỆM THU:    6/7 mục có bằng chứng · mục thiếu: (7) `/soat-bao-mat` chưa có dấu vết trong viec/DON-THU-2/
+  1. Nút chi tiết đơn, chỉ chủ quán, PIN chung — orders.js:2003-2006 (role → kiemPinChuQuan trước giao dịch), ca A1, A2, A2b, A3, A4, A6,
+     U1–U3; đột biến BV-CHU-QUAN, BV-PIN, VS-PIN-SAU, BV-NUT-* ✓
+  2. Không tính doanh thu / báo cáo / Đối soát / điểm; ví, điểm, voucher, gói trả như huỷ, kho về — cùng hàm huyDonTrongGiaoDich (orders.js:1819,
+     tham số `thu`); sqlKhongThu ở reports.js (6 câu), doiSoat.js:136, :137-138, :166; ca D0–D10, B1–B7, C1, J1b; H7 / K10 / K11 (vòng sửa 2) ✓
+  3. Không xoá đơn, nhãn "Đơn thử" + ai / lúc nào, sổ chỉ thêm dòng — DonThu.jsx NhanDonThu, DanhSachDon.jsx; ca F1, F1b, F2, F2b, F3, U4, U5 ✓
+  4. Phí Ahamove giữ + dòng riêng — giaoHang.js:949 don_thu, :950 bỏ khỏi don_huy; ca G1, G1b, G4, G5, U6, U6b ✓
+  5. Chặn tiền qua cổng; két tiền mặt / CK tay (Câu 1) — danhDauThu.js:18-24, orders.js:1775; ca H1×3, H2–H5, D2, D3, E1, E2 ✓
+  6. App KH (Câu 2: không đổi /api/kh) — ca J1, J1b; không file /api/kh nào đổi (git diff b09a703 HEAD -- server/routes/kh HOP_DONG_API_KH.md
+     rỗng) ✓
+  7. Chống bấm hai lần (cổng UPDATE … AND status = 'completed' + changes, orders.js:1865-1876), VS / BV, K5 — ca I1, I2, K1–K11, H6b; 48/48 BẮT
+     (bang_chung_do.txt) ✓ · thiếu đột biến từng vế (lỗi trên) · `/soat-bao-mat` ✗
+
+  Đã kiểm, ĐÚNG (đọc lượt này):
+  - Tính tay chiaHoan / hoanVi (orders.js:1764-1786) cùng soTienHoan (tienDaTra.js:44-61). Ngoài nhánh gói: tuVi = min(viCon + tiền mặt + CK − đền
+    − me, viCon); không đền thì = viCon. Nhánh gói: tong = total − nợ − ⌈đã dùng⌉ − đền, có trần tuVi ≤ balance_amount và me ≤ parent_balance_amount.
+    Chỉ hai khoản (đền, gói đã dùng) có thể rơi vào phần ngoài ví, và cả hai đã bị chặn khi coTienNgoai đúng. Nợ: total − nợ ≈ phần đã trả
+    (orders.js:1063-1075 khoá tổng ±1) → không lời. Gói đã kết thúc: LOI_GOI_DA_KET_THUC (orders.js:1883-1885), xảy ra trước hoanVi, rồi rollback
+    nhờ `huy: true` (orders.js:2010, wallets.js:188).
+  - H7: không chặn thì tong = 100.000 − 50.000 = 50.000, tuVi = min(50.000, 40.000) = 40.000 → ví +40.000, đúng như chú thích ca. Trên code trước
+    vòng sửa 2 ra 200 → ĐỎ ✓.
+  - K10: 25.000 − 10.000 = 15.000. Trên code trước vòng sửa 2, chanDaDen chặn mọi cách trả → 409 → ĐỎ ✓.
+  - K11: 100.000 − 50.000 = 50.000. XANH trên code trước vòng sửa 2 (ca K5, khoá bằng VS-GOI-MOI-CACH-TRA) ✓.
+  - Ví mẹ không nằm trong coTienNgoai; cash_amount NULL được COALESCE; đơn nợ chưa thu có tiền mặt 0 → không chặn. Ba luồng K5 đúng theo code
+    (chỉ thiếu ca, đã ghi ở trên).
+  - Máy chủ không tin màn: route chỉ đọc `req.body.pin` (orders.js:2005-2009). Ca phải ĐỎ so `code`, không dò chữ do mình viết (E12).
+  - P1: client/src sửa lần cuối ở bf6d287, dist build ở 5fb1d50 sau đó. index.html trỏ index-DfkLTdPN.js, trong đó có "thu nợ bỏ theo ngày thu"
+    và "don-thu".
+  - Số dòng P1 (donThu.js 87–92) và P2 (phepXacNhanTay doiSoat.js:398) khớp HEAD. P6 (quan_bu / quan_du không lọc trạng thái — giaoHang.js:935-936)
+    và P9 (câu điểm doiSoat.js:155-156 không lọc đơn) đúng code.
+  - Mọi file đổi đều nằm trong Phạm vi. kiem_tra_truoc_khi_giao.js chỉ THÊM một dòng chayBaiThat (K8). Không đụng donThu.js, ban_mau_pos/, main.
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test -- --day-du` (so băm dist với src), `node tu_chay/cong.js chay`, `/soat-bao-mat` — máy đang chạy / chưa chạy. Mình không chạy bài thử
+  hay đột biến (theo lệnh), chỉ đọc kết quả ghi trong bang_chung_do.txt (134/0; 48 BẮT; gốc 58 đạt · 63 hỏng).
+- Bài cũ thu_HUY1 / thu_HUYLIEN2 / thu_DOISOAT1 (H2 khoá số câu) trên HEAD — nằm trong npm test, chưa thấy kết quả.
+- Đua thật trên Turso; giao diện trên điện thoại.
+
+BÀI HỌC:
+- KHOÁ (K3, VI-ME-1): cổng soi dot_bien.py — mỗi phép chặn mới ở máy chủ (hàm trả `{ loi }`) phải có ít nhất một đột biến cho MỖI vế của điều kiện
+  WHERE / && (ở đây: delivered_qty, cash_amount, transfer_amount). Vòng sửa 2 thêm vế coTienNgoai mới gồm hai cột, nhưng chỉ thử cột tiền mặt.
+- NGUYÊN TẮC (K4 / K1): thu hẹp hoặc đổi một phép chặn thì grep MỌI chú thích nhắc tới nó (chỗ gọi orders.js:1833, JSDoc, chữ trên màn). Vòng sửa 2
+  sửa chữ màn nhưng bỏ JSDoc ngay trên (DonThu.jsx:46) và chú thích chỗ gọi.
+- NGUYÊN TẮC (K1): chú thích giải thích "vì sao chặn" bằng số tiền phải đúng ở mọi tổ hợp, hoặc nói "tới mức phần tiền mặt / CK" — đừng viết "đúng
+  phần đền" / "không mất tiền" khi số thật là min(khoản trừ, phần ngoài ví).
+- NGUYÊN TẮC (K3): ghi chú bằng chứng chỉ được nói "đỏ trên code trước vòng sửa" cho ca thật sự đỏ ở đó. Ca K5 (phải KHÔNG bị chặn) thì ghi
+  "xanh trước vòng sửa, khoá bằng đột biến VS-…".
+```
+
+### Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ; chỉ đúng các lỗi lần 3 nêu, không gọi agent soát nữa)
+| Lần soát 3 nêu | Xử lý | Ca / đột biến |
+|---|---|---|
+| (a) vế `delivered_qty > 0` không có đột biến | Thêm VS-GOI-CHUA-LAY (gỡ vế → chặn cả gói chưa lấy lượt) | B6 |
+| (b) vế `transfer_amount` của `coTienNgoai` không có ca | Thêm ca H6c (ví 25.000 + CK 25.000, đã đền 10.000 → 409) + VS-NGOAI-CHI-TIEN-MAT | H6c |
+| (c) ví mẹ không có ca "không chặn" | Thêm ca K12 (toàn ví mẹ 25.000, đã đền 10.000 → 200, mẹ +15.000 tính tay) + VS-NGOAI-GOM-VI-ME | K12 |
+| Chú thích orders.js chỗ gọi chặn, chỗ đóng chuyến; DonThu.jsx JSDoc + đầu file; danhDauThu.js số tiền | Sửa cho đúng code: "đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK"; "chuyến chưa gọi xe / đã huỷ chuyến / giao lỗi → đóng; chuyến xong giữ nguyên; phí chuyến đã chạy vẫn tính"; "ví trả nhiều hơn đúng min(khoản trừ, tiền mặt + CK)"; JSDoc DongDonThuKet "ghi trên đơn … thu nợ theo ngày thu" | (chú thích — build dist không đổi băm: chỉ chú thích) |
+| bang_chung_do.txt ghi chú K11 "đỏ trước vòng sửa" | Viết lại: ca chặn (J1b, H6, H7, D10, U7) đỏ trước vòng sửa; ca "phải KHÔNG bị chặn" (K10, K11, K12, B6) khoá bằng đột biến "chặn quá tay" | — |
+| ke_hoach hứa đột biến chạy cả thu_HUY1 | Không làm (dot_bien.py chỉ chạy thu_DONTHU2.js) → ghi CHƯA KIỂM trong báo cáo | — |
+| NGHI NGỜ: Đối soát không hiện phần ví trả lại của đơn thử; đánh dấu đơn lấy trước rồi đơn mua gói | Câu cho chủ quán / Phát hiện P11, P12 (không sửa) | — |
+
+- P11 · Đối soát không có số "ví trả lại cho đơn thử" (bỏ khỏi "Huỷ đơn — hoàn vào tài khoản", `vi.chi` chỉ đơn completed) — đúng chữ "không tính Đối
+  soát" (đơn thử không tính "khách dùng ví mua hàng" nên trả ví cũng không tính — hai vế cân). Sổ ví có đủ dòng. Muốn thấy riêng thì báo — việc nhỏ sau.
+- P12 · Chủ quán có thể đánh dấu thử các đơn LẤY từ gói trước (lượt trả về) rồi mới đánh dấu đơn MUA gói trả trộn ví + tiền mặt — lúc đó không chặn, ví
+  nhận đủ phần ví. Đúng nghĩa "các lần lấy chưa từng xảy ra"; mỗi bước cần PIN chủ quán.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+
+`/soat-bao-mat` (bước 8b — phiếu ghi "Soát bảo mật: có"), chạy trên code cuối (HEAD 34542a9, sau vòng sửa 4), phạm vi `git diff b09a703 HEAD` (phần ghép
+main b09a703 đã soát ở PR riêng). Bước 2 (subagent tìm lỗ): **0 lỗ hổng trước lọc** → bước 3 (lọc báo nhầm) không cần → **0 sau lọc**. Báo cáo nguyên văn:
+
+```
+No vulnerabilities found.
+
+Scope: `git diff b09a703 HEAD` (client/dist excluded). Read the diff (/tmp/claude-0/s/405526873615/scratchpad/diff_baomat.txt) plus the real files it
+touches; no edits, no test runs.
+
+What I checked (with locations):
+
+1. **Authorization of the new `PUT /api/pos/orders/:id/don-thu`** (server/routes/orders.js ~2001-2017):
+   - `authenticate` re-loads the user from `pos_users` on every request, checks `is_active`, and checks session-version `phien_so` against the
+     token's `pv` (server/middleware/auth.js:36-75). A demoted owner or a stale token gets 401.
+   - `req.user.role !== "owner"` → 403 `CHI_CHU_QUAN` runs **before** the PIN check, so non-owners cannot burn the owner-PIN attempt counter or lock it.
+   - The body passed to the shared cancel function is a hard-coded `{}`: the caller cannot inject a reason, `hoan_ngoai_may` or `do_da_pha`.
+     `orderId` is only used in parameterised queries.
+   - Errors roll back via `{ huy: true, ...r }` (wallets.js:184-194 `trongGiaoDich`). The success response only returns `{ success, message, hoan }`.
+
+2. **Owner PIN** — reuses the shared `kiemPinChuQuan` (server/utils/pinChuQuan.js:57-68):
+   - atomic conditional UPDATE reserves an attempt **before** the bcrypt compare;
+   - 5 failures → 15-minute lock (423), also race-safe;
+   - error bodies carry only status, code and Vietnamese message (no hash, no counter).
+
+3. **No privilege bypass of the "test order" semantics**:
+   - Normal cancel uses `docLyDoHuy`, which only accepts codes in the `LY_DO_HUY` whitelist (orders.js:1791-1799). `don_thu` is not in it, so a manager
+     cannot cancel with that code to remove cash from reconciliation.
+   - `hoanVi` branches on `huy?.thu`, which exists only on the frozen constant `LY_DO_THU` (danhDauThu.js:10). It is never copied from request input.
+   - Other callers never pass `thu`: `PUT /:id/cancel` (orders.js:1976), the approval path server/viec/duLieu.js:270, and the order-delete path
+     `hoanVi(..., "xóa")` (orders.js:2082). `chiaHoan` in viec/duLieu.js:318 passes `{ ma }` only.
+   - The return value change `me + tuVi + ngoaiVi` equals the old `me + con` when `thu` is false.
+   - The permission check `coQuyenHuy` still runs first inside the shared function.
+
+4. **SQL injection** — none:
+   - `sqlKhongThu` and `coTienNgoai` interpolate only constant table aliases and the constant `MA_THU`.
+   - `chanTienCong` builds its `IN (?, …)` placeholders from the constant `TEN_CONG` keys and binds the values.
+   - All new conditions are parameterised: reports.js, doiSoat.js (the new `don_thu` subquery's parameter count matches its 8 placeholders), and
+     giaoHang.js (`dongChuyenKhiHoan` now binds `lyDo` as a parameter).
+
+5. **Error / data exposure** — none:
+   - The catch uses `loiGhi` (wallets.js:174-181): 409 `KHO_BAN`, 503 for a lost DB connection, or a generic 500 `LOI_MAY_CHU`. `err.message` is never
+     returned.
+   - New errors use fixed `{ error, code }` (DON_THU_TIEN_CONG, DON_THU_DA_DEN, DON_THU_GOI_DA_LAY, HUY_CHUYEN_TRUOC).
+
+6. **Customer app (`/api/kh`)** — nothing new exposed:
+   - The points line reason stays "Huỷ" (no "thử").
+   - `donApp.js:533` maps `LY_DO_HUY[huy_ly_do_ma] ?? null`, so `don_thu` → null.
+   - The customer only sees their own order as cancelled.
+
+7. **Client** — no issues:
+   - DonThu.jsx, viTuDonThu.js, Orders.jsx and DanhSachDon.jsx render with plain React (no `dangerouslySetInnerHTML`).
+   - The PIN is sent only in the PUT body via `api.js` (no bare `fetch`), and is not stored or logged.
+   - Hiding the button for non-owners is cosmetic; the server enforces it.
+
+8. **Money/business logic** — a deliberate design, not a security bug. Marking a test order refunds wallet / points / vouchers / packages / stock like
+   a cancel. Cash and transfer are treated as never received: no refund, and they drop out of reconciliation. Only the owner, with the PIN, can do
+   it, and the owner is the party reconciliation protects. The function also refuses:
+   - gateway-paid orders;
+   - orders that were compensated, or package orders with uses taken, when they include cash or transfer (this prevents wallet over-refund);
+   - orders with a live Ahamove trip;
+   - top-up orders (`laDonNap`).
+
+Not reviewed as security-relevant: cong_cu/thu_DONTHU2.js and viec/DON-THU-2/dot_bien.py (test tooling only), and the one-line registration added to
+kiem_tra_truoc_khi_giao.js.
+```
+
+SOÁT BẢO MẬT: ĐẠT
