@@ -94,7 +94,7 @@ SỐ CA cong_cu/thu_KHO1.js: 81
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
 
 ════════ Việc thêm 11.12 (phiếu "Chat bổ sung" — `ma` cố định cho nhãn) ════════
-Bài thu_NHANMON1.js thêm / đổi ca: A1b (4 mã), A6, A6b, A6c, A6d, D1b, F1 (4 khoá + ma), F1b, F4, F5, F6, F7 — tổng 100 ca (bản cuối 89470bf5).
+Bài thu_NHANMON1.js thêm / đổi ca: A1b (4 mã), A6, A6b, A6c, A6d, D1b, F1 (4 khoá + ma), F1b, F4, F5, F6, F7 — tổng 100 ca (bản cuối 08ce1479 — vòng sửa 2: A6 đổi thứ tự, F5 khoá `ma` có mặt = null; số ca không đổi).
 
 1) Trên code TRƯỚC việc thêm (07b12b87, bài 71a52205 — chưa vá dòng nào của việc thêm): TỔNG 90 đạt · 8 hỏng
   ✗ A1b mã cố định (App đọc `ma`): Mới "moi" · Hot "hot" · Bán chạy "ban_chay" · Đặc biệt "dac_biet"  — ["moi",null,null,null]
@@ -107,7 +107,7 @@ Bài thu_NHANMON1.js thêm / đổi ca: A1b (4 mã), A6, A6b, A6c, A6d, D1b, F1 
   ✗ F5 nhãn tự thêm "Mùa thu" → ma null; "Đặc biệt" → ma "dac_biet" (món tích cả hai)  — [{"ten":"Đặc biệt",…},{"ten":"Mùa thu",…}]
 TỔNG: 90 đạt · 8 hỏng
 
-2) Bài bản cuối (89470bf5) trên GỐC 43f7023 (`node cong_cu/thu_NHANMON1.js --may-chu <nháp goc2>/server`): TỔNG 5 đạt · 66 hỏng (trước việc thêm 5 · 60).
+2) Bài bản cuối (08ce1479) trên GỐC 43f7023 (`node cong_cu/thu_NHANMON1.js --may-chu <nháp goc2>/server`): TỔNG 5 đạt · 66 hỏng (trước việc thêm 5 · 60).
   Mục A/B/K5/D/C5 sập giữa chừng vì chưa có bảng / cột / màn; ca mới ĐỎ: A1b (— []), D1b, F1, F1b (— [null,[]]), F4 (HTTP 404), F7 (HTTP 404),
   F5 (HTTP 404 HTTP 400), F6 (— 5 món · thiếu: ["tea_802","tea_801","tea_805","tea_803","tea_804"]). Năm ca xanh trên gốc như cũ: A3 ×2, B3b, C4, F3.
 
@@ -116,7 +116,7 @@ TỔNG: 90 đạt · 8 hỏng
   ✗ v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ma, ten, mau, mau_chu }; "Ghi chú v48" nói tối đa 2, "Mới" tự động, giữ `moi`, 4 mã cố định moi / hot / ban_chay / dac_biet, `ma: null`, đổi tên không đổi `ma`; nhật ký v48 NHAN-MON-1; PHIEN_BAN ≥ 48
    Sau sửa hợp đồng: 190 đạt · 0 hỏng (SỐ CA giữ 190 — ca v48 sửa tại chỗ, không thêm ca).
 
-1b) Bài bản cuối (89470bf5) chạy lại trên 07b12b87 (bản chép nháp truoc_ma, `--may-chu <nháp>/server`): TỔNG 91 đạt · 9 hỏng
+1b) Bài bản cuối (08ce1479) chạy lại trên 07b12b87 (bản chép nháp truoc_ma, `--may-chu <nháp>/server`): TỔNG 91 đạt · 9 hỏng
   ✗ A1b · ✗ A6 · ✗ A6d · ✗ A6b · ✗ D1b · ✗ F1 · ✗ F4 · ✗ F7 · ✗ F5 (A6c, F6 xanh — trên 07b12b87 mọi món đã có `nhan`, kho không dòng 'moi' thì cũng không gán)
 
-Sau vá (89470bf5): thu_NHANMON1 100 đạt · 0 hỏng · thu_HOPDONG_KH 190 · 0 · đột biến 45/45 BẮT (đối chứng 100 · 0).
+Sau vá (08ce1479): thu_NHANMON1 100 đạt · 0 hỏng · thu_HOPDONG_KH 190 · 0 · đột biến 48/48 BẮT (đối chứng 100 · 0).
