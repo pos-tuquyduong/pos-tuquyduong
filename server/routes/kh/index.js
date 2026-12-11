@@ -69,6 +69,7 @@ const monKhach = (p, dsHang, nc) => ({
   gioi_thieu: p.gioi_thieu, youtube: p.youtube,   // THONG-TIN-MON-1 (v42): giới thiệu dài + link YouTube — docThongTin đã trả null khi chưa nhập
   ghi_chu_nhanh: p.ghi_chu_nhanh || [],   // TOPPING-1 (layMenuQuay đã trả [] cho topping)
   moi: nc.laMoi(p.created_at),
+  nhan: (p.nhan_hien || []).map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu })),   // NHAN-MON-1 (v48): CÙNG hàm với chip quầy (layMenuQuay) — không id nội bộ
 });
 /**
  * TOPPING-1 — menu App: món thường thêm topping[] (đúng danh sách cài cho món, topping đang bán) + ghi_chu_nhanh[]; topping KHÔNG hiện như món,
