@@ -108,6 +108,12 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Bấm dòng → ngăn phải: từng bước kèm GIỜ, bước đang ở tô cam; đơn giao có thẻ **🛵 Theo dõi giao** (chưa gọi xe / đang tìm tài xế / tên · biển số · SĐT · 📞 Gọi `tel:`); App lấy ở Đang làm có nút "→ Xong".
 - `[CHẮC]` Luật 3 giữ: dòng "Chưa thu" chỉ có "Mở ở Bán hàng", KHÔNG nút thu. Dòng tổng dưới bảng: "N đơn · tiền (không tính đơn huỷ)"; máy thật không cộng đơn mang từ hôm trước (ghi riêng "+ k đơn từ hôm trước").
 
+**Nhãn món (NHAN-MON-1, chủ quán chốt 10.12)**
+- `[CHẮC]` Chip nhãn (vd *Mới · Hot · Bán chạy · Đặc biệt* — chủ quán đặt tên / màu / thứ tự ở Cài đặt › App khách hàng › Nhãn món) nằm **ngay sau tên món**
+  trong ô món. Tối đa **2** chip; máy chủ đã chọn sẵn (chỉ nhãn Hiện, theo thứ tự danh sách, "Mới" tự động khi món mới mà chưa đủ 2 nhãn) — màn chỉ vẽ.
+- `[CHẮC]` Chip **không có nút riêng**: chạm chip = chạm món (vào giỏ / mở khung topping như thường). Món không nhãn → không có khối chip. Màu nền chip từ
+  bộ đỏ / vàng / kem, không đen.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
