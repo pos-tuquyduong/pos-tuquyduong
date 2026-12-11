@@ -502,7 +502,9 @@ async function main() {
     const tep = (...p) => docTep(path.join(SRC, ...p));
     const man = tep('pages', 'ThongBaoKhach', 'index.jsx');
     k('U1 màn Thông báo: Báo cáo gọi /bao-cao · Gợi ý hôm nay gọi /goi-y · Tự động gọi PUT /luat/',
-      /\/bao-cao/.test(man) && /\/thong-bao\/goi-y/.test(man) && /Gợi ý hôm nay/.test(man) && /\/thong-bao\/luat\//.test(man) && /kt\.tu_dong/.test(man));
+      // dò ĐÚNG lời gọi máy chủ (không dò chữ trơn — chú thích đầu hàm cũng có "/bao-cao", đột biến BV-UI-BAO-CAO sống ở bản dò chữ trơn)
+      man.includes('api.get(`/thong-bao/tin/${id}/bao-cao`)') && man.includes("api.get('/thong-bao/goi-y')") && /Gợi ý hôm nay/.test(man)
+      && man.includes('api.put(`/thong-bao/luat/${l.ma}`') && /kt\.tu_dong/.test(man));
     const mg = tep('pages', 'DiscountCodes.jsx');
     k('U2 màn Mã giảm giá có ô "Hiện trên App" và gửi hien_app', /Hiện trên App/.test(mg) && /hien_app: formData\.hien_app/.test(mg) && /hien_app: !!code\.hien_app/.test(mg));
     let t = null;
