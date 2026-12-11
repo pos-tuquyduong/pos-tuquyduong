@@ -225,7 +225,9 @@ async function main() {
     const g5 = await dsGui();
     const ca = [['tên 21 ký tự', [...g5, { ten: 'Ă'.repeat(21), mau: 'do', hien: 1 }], 'TEN_KHONG_HOP_LE'], ['tên rỗng', [...g5, { ten: '  ', mau: 'do', hien: 1 }], 'TEN_KHONG_HOP_LE'],
       ['màu lạ (den)', [...g5, { ten: 'X', mau: 'den', hien: 1 }], 'YEU_CAU_KHONG_HOP_LE'], ['ẩn/hiện lạ', [...g5, { ten: 'X', mau: 'do', hien: 7 }], 'YEU_CAU_KHONG_HOP_LE'],
-      ['thiếu một nhãn cũ', g5.slice(1), 'MA_KHONG_HOP_LE'], ['id lạ', [...g5, { id: 99999, ten: 'X', mau: 'do', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE']];
+      ['thiếu một nhãn cũ', g5.slice(1), 'MA_KHONG_HOP_LE'], ['id lạ', [...g5, { id: 99999, ten: 'X', mau: 'do', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE'],
+      // đủ số dòng (chỉ vi phạm MỘT vế mỗi ca — vế "độ dài" không chặn trước): một id lặp lại · một id đổi thành id không có
+      ['đủ số dòng, một id trùng', [g5[0], g5[0], ...g5.slice(2)], 'MA_KHONG_HOP_LE'], ['đủ số dòng, một id không có', [{ ...g5[0], id: 99999 }, ...g5.slice(1)], 'MA_KHONG_HOP_LE']];
     for (const [ten, than, code] of ca) {
       const r = await luuDs('chu', than);
       k(`B3 ${ten} → 400 ${code}`, la(r, 400, code), mt(r));
@@ -439,6 +441,19 @@ async function main() {
     await H.bam(H.tim((e) => e.type === 'button' && H.chu(e) === 'Lưu thông tin món')[0]);
     const g2 = H.goi().find((x) => x[0] === 'updateThongTin');
     k('C5e chưa tải được danh sách nhãn → lưu KHÔNG gửi nhan (giữ tích cũ)', !!g2 && !('nhan' in g2[1]), js(g2 && Object.keys(g2[1])));
+    // máy chủ trả toi_da = 3 → form cho tích đủ 3, chỉ chặn lần thứ 4, dòng nhắc nói 3 (không viết cứng 2 ở phép chặn lẫn câu nhắc)
+    const B = await F({ mon: { sx_product_type: 'tea', sx_product_id: 1, name: 'Trà', nhu_cau: [], the_chat: [], nhan: [2] } },
+      async (ten, ...a) => (ten === 'nhuCau.nhan' ? { nhan: DS_MAN, mau: MAU_MAN, toi_da: 3 } : traMan(ten, ...a)));
+    const nutB = (id) => B.tim((e) => e.type === 'button' && e.props['data-nhan'] === id)[0];
+    const nhacB = () => B.tim((e) => e.props['data-viec'] === 'nhac-toi-da');
+    await B.bam(nutB(3)); await B.bam(nutB(1));
+    const coNhac3 = nhacB().length;
+    await B.bam(nutB(4));
+    k('C5f máy chủ trả toi_da 3 → tích thứ 3 được, không nhắc; tích thứ 4 bị chặn, nhắc nói "3"', coNhac3 === 0 && nhacB().length === 1 && /\b3\b/.test(B.chu(nhacB()[0])),
+      js({ coNhac3, nhac: nhacB().map((e) => B.chu(e)) }));
+    await B.bam(B.tim((e) => e.type === 'button' && B.chu(e) === 'Lưu thông tin món')[0]);
+    const gB = B.goi().find((x) => x[0] === 'updateThongTin');
+    k('C5g toi_da 3 → Lưu gửi đúng 3 nhãn [2, 3, 1]', !!gB && bang([...gB[1].nhan].sort(), [1, 2, 3]), js(gB && gB[1].nhan));
   });
 
   sv.close();
