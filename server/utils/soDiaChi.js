@@ -2,7 +2,7 @@
  * SO-DIA-CHI-1 (chủ quán duyệt 10.12) — SỔ ĐỊA CHỈ của khách: MỘT module cho App (routes/kh/diaChi.js) và quầy (routes/customers-v2.js).
  * Bảng pos_khach_dia_chi (bước 079). Luật:
  * - Tối đa SO_TOI_DA địa chỉ / khách — khoá TRONG câu ghi (INSERT … SELECT … WHERE COUNT < 5, giao dịch ghi độc quyền): hai lượt cùng lúc không vượt.
- * - Có vị trí (ma_vi_tri, chỉ App ghi) → chữ không bắt buộc; không vị trí → chữ ≥ 5 ký tự (MỘT hàm kiểm cho App và quầy; CHECK ở CSDL là khoá cuối).
+ * - Có vị trí (ma_vi_tri: App gửi riêng; quầy DÁN mã trong chữ → máy chủ tách — SDC-MA-1) → chữ không bắt buộc; không vị trí → chữ ≥ 5 ký tự (MỘT hàm kiểm cho App và quầy; CHECK ở CSDL là khoá cuối).
  * - MỘT mặc định: địa chỉ đầu tự mặc định; đặt mặc định mới bỏ cái cũ trong cùng giao dịch; xoá mặc định → địa chỉ id nhỏ nhất còn lại thành mặc định.
  * - pos_customers.address = chuỗi ghép của địa chỉ mặc định (mã ĐẦU — GIAO-MA-DAU-1) hoặc NULL — ghi lại trong CÙNG giao dịch mọi lần sửa sổ (App cũ,
  *   bill, quầy đọc address như cũ). Quầy không bao giờ nhận mã làm chữ: dsChoQuay bỏ ma_vi_tri, chữ qua boMaViTri.
@@ -10,7 +10,7 @@
  */
 const { query, queryOne, beginTransaction } = require('../database');
 const { getNow } = require('./helpers');
-const { boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU } = require('./maViTri');
+const { boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU, MA_NUA_VOI } = require('./maViTri');
 
 const SO_TOI_DA = 5;
 const TEN_NHA = 'Nhà';   // tên địa chỉ tạo từ chuỗi cũ (bước 079, đường cũ, tạo khách)
@@ -23,6 +23,7 @@ const LOI_DIA_CHI = {
   MA_VI_TRI_SAI: [400, 'Mã vị trí không hợp lệ'],
   GHI_CHU_QUA_DAI: [400, `Ghi chú cho shipper tối đa ${GIOI.GHI_CHU} ký tự`],
 };
+const LOI_MA_QUAY = 'Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)';   // SDC-MA-1: lời riêng cửa quầy (App giữ lời LOI_DIA_CHI)
 const CHU_QUA_DAI = { CHU: `Số nhà, ngõ / ngách, tên đường tối đa ${GIOI.CHU} ký tự`, PHUONG: `Phường / Xã tối đa ${GIOI.PHUONG} ký tự` };
 const loi = (code, error) => ({ loi: { code, ...(error ? { error } : {}) } });
 
@@ -34,7 +35,8 @@ const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai
 const ghepDiaChi = (d) => [d.ma_vi_tri, d.chu, d.phuong].filter(Boolean).join(', ');
 
 /** MỘT hàm kiểm thân yêu cầu cho App (choViTri) và quầy. Chỉ khoá CÓ trong thân mới xét (sửa từng phần); them = true thì bắt `ten`.
- *  → { cot: { ten?, ma_vi_tri?, chu?, phuong?, ghi_chu? }, macDinh } | { loi }. Chữ chứa mã → bỏ mã (vị trí chỉ đi qua ma_vi_tri). */
+ *  → { cot: { ten?, ma_vi_tri?, chu?, phuong?, ghi_chu? }, macDinh } | { loi }. Chữ chứa mã: App → bỏ mã (vị trí đi qua ma_vi_tri riêng);
+ *  quầy → TÁCH mã đầy đủ làm ma_vi_tri (SDC-MA-1, chủ quán 11.12), chữ không mã thì không đụng vị trí cũ, còn dấu mã thiếu / sai → MA_VI_TRI_SAI. */
 function kiemDiaChi(b, { choViTri = false, them = false } = {}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return loi('YEU_CAU_KHONG_HOP_LE');
   if (!choViTri && ('ma_vi_tri' in b || 'mac_dinh' in b)) return loi('YEU_CAU_KHONG_HOP_LE');   // quầy không lấy / sửa vị trí, không đổi mặc định (câu 7)
@@ -53,9 +55,11 @@ function kiemDiaChi(b, { choViTri = false, them = false } = {}) {
   if ('chu' in b) {
     const c = chuOi('chu');
     if (c === undefined) return loi('YEU_CAU_KHONG_HOP_LE');
-    const boMa = c && boMaViTri(c);
-    if (boMa && dai(boMa) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);
-    cot.chu = boMa || null;
+    const t = choViTri ? { ma: null, chu: c && boMaViTri(c) } : tachMaViTri(c);
+    if (t.chu && dai(t.chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);
+    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);
+    cot.chu = t.chu || null;
+    if (t.ma) cot.ma_vi_tri = t.ma;
   }
   if ('phuong' in b) {
     const p = chuOi('phuong');
