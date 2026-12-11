@@ -107,7 +107,7 @@ async function main() {
       const r = await fetch(goc + url, { method, body: body ? JSON.stringify(body) : undefined,
         headers: { 'Content-Type': 'application/json', ...(ai ? { Authorization: 'Bearer ' + the[ai] } : {}) } });
       let j = {}; try { j = await r.json(); } catch { /* không phải JSON */ }
-      return { ...j, status: r.status };
+      return Array.isArray(j) ? { data: j, status: r.status } : { ...j, status: r.status };   // GET /products trả mảng trần
     } finally { noiLai(); }
   };
   const goi = (method, url, body) => goiAi('chu', method, url, body);
