@@ -50,6 +50,8 @@ màn nào, đụng tiền không; đề xuất cửa nào có "Khôi phục". D�
 - cong_cu/thu_SAOLUU2.js
 - server/kho/viec.js
 - server/utils/danhSachQuyen.js
+- cong_cu/thu_P26a.js
+- server/nang_cap/082_nhat_ky_cai_dat.js
 
 ## Ngân sách
 ~350 dòng code + ~450 dòng thử.
@@ -80,3 +82,6 @@ Chat đã ghép main (GIAO-VIEC-1, CAN-DUYET-2, THONG-BAO-POS-1, CHU-KHACH-1, TA
    GIAO-VIEC-1 cài đặt nhắc, CAN-DUYET-2 Cài đặt việc) — cửa nào là Cài đặt thì ghi nhật ký như phiếu.
 2. `thu_NDAPI1.js` 8 ca đỏ (I1b, I2 413 QUA_LON "Ảnh … quá 500 KB", K5f 500, D7…) — truy nguyên (K2): do ghép hay do nhật ký; sửa đúng chỗ.
 Phạm vi thêm: cong_cu/thu_NDAPI1.js, server/viec/duong.js, server/viec/giaoViec.js (nếu cần), các file của CHU-KHACH-1 cần ghi nhật ký. Không đổi số bước 082.
+
+## Chat trả lời câu hỏi A, B (11.12.2026 15:05, chat POS bàn 50)
+- A ĐỒNG Ý: Phạm vi thêm đúng tên `cong_cu/thu_P26a.js` + `server/nang_cap/082_nhat_ky_cai_dat.js`. B ĐỒNG Ý (mốc cổng = đỉnh main). Câu 1–3 cũ: chủ quán đã đồng ý đề xuất 10.12.
