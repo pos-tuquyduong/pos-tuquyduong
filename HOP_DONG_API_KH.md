@@ -36,7 +36,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /goi-nap` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, tra, vao, anh }` — gói nạp đang bật, thứ tự quầy; xem "Ghi chú v17"; `anh` v43 — xem "Ghi chú v43" |
 | `GET /gift-card` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `menh_gia[] { ma, ten, khach_tra, vao_tk }` — mệnh giá gift card đang bán, thứ tự quầy; xem "Ghi chú v35" |
 | `GET /gift-card/da-mua` | có | — (SĐT từ token; tham số khác bị bỏ qua) | `data[] { ma_the, menh_gia, mua_luc, trang_thai, het_han_nhap }` — gift card CHÍNH khách đã mua; xem "Ghi chú v35" |
-| `POST /gift-card/nhap` | có | `{ ma }` (mã 12 ký tự — gõ thường / có gạch / khoảng trắng đều nhận — hoặc nguyên link QR `https://tuquyduong.com/nhanqua?ma=<mã>`; chuỗi ≤ 200 ký tự) | `vao_tk, so_du_vi, da_nhap_truoc` — xem "Ghi chú v35" |
+| `POST /gift-card/nhap` | có | `{ ma }` (mã 12 ký tự — gõ thường / có gạch / khoảng trắng đều nhận — hoặc nguyên link QR `https://tuquyduong.com/nhanqua?ma=<mã>`; chuỗi ≤ 200 ký tự); chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` (v45) | `vao_tk, so_du_vi, da_nhap_truoc` — xem "Ghi chú v35" |
 | `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, qr, hang, so_du_vi, qua_chao_mung, co_mat_khau, co_pin, gioi_thieu, hoa_don?, dong_y_phien_ban, the_vi }` (`co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25"; `email`, `gioi_tinh`, `hoa_don` v30 — xem "Ghi chú v30"; `qua_chao_mung` v32 — xem "Ghi chú v32"; `gioi_thieu` v36 — xem "Ghi chú v36"; `dong_y_phien_ban` v39 — xem "Ghi chú v39"; `the_vi` v44 — xem "Ghi chú v44") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh?, email?, gioi_tinh?, hoa_don? }` — ít nhất một khoá; xem "Hồ sơ", "Ghi chú v9", "Ghi chú v30" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, hoa_don? }` |
 | `POST /toi/dong-y` | có | `{ phien_ban }` (số nguyên 1–9999) — xem "Ghi chú v39" | `dong_y_phien_ban` |
@@ -44,7 +44,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi, gioi_thieu, youtube }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19; `gioi_thieu`, `youtube` v42: xem "Ghi chú v42"; cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` + `o_co_dinh { tat_ca, nap, the }` (v43): xem "Ghi chú v43" |
 | `GET /diem` | có | — | `points`, `history` |
 | `GET /qua` | có | — | `diem`, `data[] { id, ten, loai, diem, du_diem, con, mo_ta, doi_o, anh }` — kho quà đổi điểm; xem "Ghi chú v31"; `anh` v43 — xem "Ghi chú v43" |
-| `POST /qua/:id/doi` | có | `{ ma_bam? }` (`id` = `data[].id` của `GET /qua`) — KHÔNG cần PIN, chỉ quà `loai: "voucher"` | `data { ma, loai, ten, het_han, diem_da_tru, diem_con }` — xem "Ghi chú v31" |
+| `POST /qua/:id/doi` | có | `{ ma_bam? }` (`id` = `data[].id` của `GET /qua`) — KHÔNG cần PIN, chỉ quà `loai: "voucher"`; chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` (v45) | `data { ma, loai, ten, het_han, diem_da_tru, diem_con }` — xem "Ghi chú v31" |
 | `GET /qua-da-doi` | có | — | `data[] { id, ten, loai, diem, ma, het_han, tao_luc, nhan_luc, hoan_luc, trang_thai }` (100 phiếu mới nhất) — xem "Ghi chú v31" |
 | `GET /voucher` | có | `?all=1` lấy cả mã đã dùng / hết hạn | `data[]`, `ma_khach_moi` — mỗi dòng `data[]` thêm `mo_ta`, `nguon`, `kieu` (v15): xem "Ghi chú v15" |
 | `GET /vi` | có | `?trang=N` (20 dòng / trang) | `trang`, `con_nua`, `qua_chao_mung`, `data[] { ngay, loai, so_tien, thuong, ma_don, ghi_chu }` — lịch sử tài khoản của chính khách; xem "Ghi chú v17", "Ghi chú v32" |
@@ -56,8 +56,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
 | `GET /giao/dia-chi` | có | `?q=<chữ khách gõ>` (≥ 2 ký tự mới có gợi ý) | `goi_y` (true = có gợi ý Ahamove), `data[] { ma, dia_chi }` — xem "Ghi chú v23" |
 | `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do, giam_ma_ahamove` — xem "Ghi chú v23", "Ghi chú v26", đoạn **Tiền** của mục Giao (v33) |
-| `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
-| `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
+| `POST /nhan-ma-bill` | có | `{ ma }`; chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` (v45) | kết quả nhận ưu đãi khách mới |
+| `POST /nhan-diem` | có | `{ ma }`; chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` (v45) | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
 | `GET /danh-gia` | có | — | `moi` — `null` hoặc `{ link, cau_moi, moi_luc, het_han, da_mo }`; xem "Ghi chú v29" |
 | `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v29" |
@@ -84,7 +84,15 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   `CHUA_DONG_Y` trả TRƯỚC khi xét `khoa_gui` → gửi lại khoá của một đơn ĐÃ tạo (trước khi chủ quán bật / NÂNG số) cũng nhận 403 — nằm trong ngoại lệ "Luật 4xx" (có thể
   đã có đơn); khách đồng ý xong gửi lại CÙNG khoá → nhận đúng đơn cũ (không đơn thứ hai, không trừ ví hai lần).
 - Chặn theo CỬA `POST /don` = MỌI loại đơn App: đồ uống, mua thẻ, nạp ví, mua gift card. 403 này trả trước bước đếm lượt → KHÔNG tính vào 10 lần / 10 phút.
-- Mọi cửa khác (xem menu, `/toi`, xem điểm / số dư ví / đơn, báo giá, nhận điểm, nhận mã bill, đổi quà, nhập gift card, xoá tài khoản…) KHÔNG đổi. Quầy không đổi.
+- Phần 2 (chủ quán 10.12 18:52 — khớp Chính sách bản 3 Điều 3: chưa đồng ý thì "chưa thể đặt món, sử dụng ví và tích điểm bằng tài khoản"): CÙNG điều kiện,
+  CÙNG 403 `CHUA_DONG_Y` ở thêm 4 cửa: `POST /nhan-diem` (nhận điểm theo mã bill), `POST /nhan-ma-bill` (nhận ưu đãi khách mới), `POST /qua/:id/doi` (đổi điểm
+  lấy quà), `POST /gift-card/nhap` (nạp gift card vào ví). Trả TRƯỚC mọi bước của cửa: không ghi gì, không giữ lượt thử của cửa; đổi quà chưa trừ điểm, `ma_bam`
+  chưa dùng.
+- Lời (`error`) của `CHUA_DONG_Y` ở MỌI cửa (cả đăng ký mới) là MỘT câu: "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán". App nhận `CHUA_DONG_Y`
+  ở BẤT KỲ cửa nào → hiện câu này + mở màn đồng ý → `POST /toi/dong-y` `{ phien_ban }` → làm lại ĐÚNG thao tác khách vừa bấm (cùng thân; đặt đơn cùng
+  `khoa_gui`, đổi quà cùng `ma_bam`). Khách không đồng ý thì thôi — không có gì đã ghi (trừ trường hợp gửi lại đơn ở "Luật 4xx").
+- Mọi cửa khác (xem menu, `/toi`, xem điểm / quà / số dư ví / đơn / gift card đã mua, báo giá, huỷ đơn, sửa hồ sơ / PIN / mật khẩu, xoá tài khoản…) KHÔNG
+  đổi. Quầy không đổi (khách mua / nhận điểm / đổi quà / nhập gift card tại quầy — Chính sách Điều 2.2).
 - Không cửa mới, không xoá / đổi tên trường. Mã lỗi mới: `CHUA_DONG_Y`.
 
 ### Ghi chú v44 — `khach.the_vi`: thẻ Ví Apple dùng được chưa (WALLET-2, thư App KH 07.12g; chủ quán 07.12 21:50 đưa thẻ Ví vào bản App iPhone đầu tiên; đứng sau v43 ANH-APP-1)
@@ -218,7 +226,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
 - **`GET /gift-card/da-mua`:** `ma_the` đầy đủ khi `trang_thai` = `chua_nhap`; che giữa (`ABCD-****-WXYZ`) khi `da_nhap` / `het_han` / `da_huy`; `menh_gia` = số vào
   tài khoản người nhận; `het_han_nhap` = hạn nhận mã (giờ VN — mặc định mua + 12 tháng; ĐÚNG mốc là đã hết). Mới nhất trước.
 - **`POST /gift-card/nhap`:** cộng `vao_tk` vào tài khoản CHÍNH khách (phần hơn "khách trả" của thẻ khuyến mãi vào ngăn thưởng, như thưởng nạp); mỗi mã nhập MỘT lần.
-  Lỗi: 404 `GIFT_KHONG_CO` · 409 `GIFT_DA_NHAP` · 409 `GIFT_DA_HUY` · 400 `GIFT_HET_HAN` · 429 `QUA_NHIEU_LAN` (5 lần sai / SĐT + IP, 20 lần sai / IP, khoá 15 phút).
+  Lỗi: 403 `CHUA_DONG_Y` (v45) · 404 `GIFT_KHONG_CO` · 409 `GIFT_DA_NHAP` · 409 `GIFT_DA_HUY` · 400 `GIFT_HET_HAN` · 429 `QUA_NHIEU_LAN` (5 lần sai / SĐT + IP, 20 lần sai / IP, khoá 15 phút).
   **Nhập lại** mã CHÍNH khách đã nhập (bấm lại, mạng chập) → 200 `{ success, vao_tk, so_du_vi, da_nhap_truoc: true }`, tài khoản KHÔNG cộng lần hai, không tính là lần
   sai; lần nhập đầu `da_nhap_truoc: false`. Mã người KHÁC đã nhập → 409 `GIFT_DA_NHAP`. QR trên phiếu in là link `https://tuquyduong.com/nhanqua?ma=<mã>` — gửi
   nguyên link hay mã trần đều nhận (máy chủ lấy phần `ma`).
@@ -256,7 +264,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
 - **Đổi** (`POST /qua/:id/doi`): App đổi voucher KHÔNG cần PIN (chủ quán 03.12 15:57). Máy chủ trừ điểm + phát voucher vào ví (`GET /voucher`, `nguon: "doi_diem"`)
   trong MỘT giao dịch. Gửi `ma_bam` (chuỗi ngẫu nhiên App tạo MỘT lần cho mỗi lần bấm, ≤ 100 ký tự): gửi lại cùng `ma_bam` → 409 `DA_DOI_ROI` (không trừ điểm
   lần hai) — App coi như đã đổi, tải lại "Quà đã đổi". `phone` / `sdt` trong thân bị bỏ qua (luôn là khách của token). Lỗi: `QUA_KHONG_CO` 404 (không có / đã tắt) ·
-  `QUA_DOI_O_QUAY` 403 "Quà này đổi tại quầy" (quà hiện vật) · `KHONG_DU_DIEM` 400 · `DA_DOI_ROI` 409. `HET_QUA` 409 (quà hiện vật vừa hết) chỉ trả ở quầy.
+  `QUA_DOI_O_QUAY` 403 "Quà này đổi tại quầy" (quà hiện vật) · `KHONG_DU_DIEM` 400 · `DA_DOI_ROI` 409 · `CHUA_DONG_Y` 403 (v45). `HET_QUA` 409 (quà hiện vật vừa hết) chỉ trả ở quầy.
 - **Quà đã đổi** (`GET /qua-da-doi`): mới trước. `trang_thai`: hiện vật `cho_nhan` (chưa lấy — mời khách đọc `ma` ở quầy) / `da_nhan`; voucher `chua_dung` / `da_dung`;
   cả hai `hoan_diem` = quá `het_han` mà chưa dùng / chưa nhận → máy chủ đã HOÀN điểm (một dòng `type: "hoan_qua"` — số điểm dương, `reason` "Hoàn điểm quà
   quá hạn: <tên>" — trong `GET /diem` `history`; loại dòng MỚI ở v31). Voucher đã hoàn: `GET /voucher?all=1` hiện `expired`, gõ lại mã → `VOUCHER_HET_HAN`. `het_han` = ngày cuối
@@ -664,7 +672,7 @@ Giao (v23): `BAO_PHI_KHONG_HOP_LE` 400 · `BAO_PHI_DA_DUNG` 400 · `BAO_PHI_HET_
 `CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v28) · `MA_AHA_DA_HET` 409 (v33).
 `CHUA_GIAO` (v5) không còn trả từ v23.
 Thẻ Ví Apple (v41): `THE_VI_CHUA_CAI` 503 · `KHONG_TIM_THAY` 404 (công tắc tắt) · `QUA_NHIEU_LAN` 429.
-Bắt buộc đồng ý Chính sách (v45): `CHUA_DONG_Y` 403 — `POST /dang-nhap/xac-minh` (khách mới) và `POST /don`.
+Bắt buộc đồng ý Chính sách (v45): `CHUA_DONG_Y` 403 — `POST /dang-nhap/xac-minh` (khách mới), `POST /don`, `POST /nhan-diem`, `POST /nhan-ma-bill`, `POST /qua/:id/doi`, `POST /gift-card/nhap` — MỘT lời cho mọi cửa ("Ghi chú v45").
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
 `VOUCHER_SHIP_CAN_GIAO` · `MA_KHONG_AP_MON_THUONG` · `VOUCHER_CHUA_DU_DON` · `VOUCHER_PHAN_TRAM_FLASH` · `VOUCHER_PHAN_TRAM_HAI` · `VOUCHER_KHONG_CO_MON` ·
@@ -673,7 +681,7 @@ Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VO
 `SDT_DA_NHAN` 400 · `DON_FLASH_KHONG_DIEM` 400 · `CAU_HINH_DIEM_SAI` 400 · `CHUA_CAU_HINH_NHOM` 500 · `MA_KHONG_GAN_DON` 400 · `KHONG_THAY_DON` 404 ·
 `DON_DA_HUY` 400 · `DON_DA_HOAN` 400 · `DON_KHONG_HOP_LE` 400 · `BILL_CHUA_THANH_TOAN` 400 · `BILL_SDT_KHAC` 400 · `NHANDIEM_DANG_TAT` 400 ·
 `MA_DA_NHAN_DIEM` 400 · `TICH_DIEM_DANG_TAT` 400 · `DON_KHONG_DU_DIEM` 400 · `KHONG_THEM_DIEM` 400 · `MA_TRUNG` 409 (không còn trả từ v15) ·
-`CAN_TAO_TAI_KHOAN` 400 (v15) · `KHACH_DA_CO_TAI_KHOAN` 400 (v15) · `UU_DAI_CHUA_CO_MAU` 400 (v15) (cùng `MA_HET_HAN`, `SDT_KHONG_HOP_LE` ở trên). `MA_HET_HAN` của `nhan-ma-bill` ghi đúng số giờ của cài đặt hạn mã (bằng số giờ in trên bill).
+`CAN_TAO_TAI_KHOAN` 400 (v15) · `KHACH_DA_CO_TAI_KHOAN` 400 (v15) · `UU_DAI_CHUA_CO_MAU` 400 (v15) (cùng `MA_HET_HAN`, `SDT_KHONG_HOP_LE` ở trên). `MA_HET_HAN` của `nhan-ma-bill` ghi đúng số giờ của cài đặt hạn mã (bằng số giờ in trên bill). Hai cửa còn trả `CHUA_DONG_Y` 403 (v45) — trước khi giữ lượt.
 Đổi quà (v31): `QUA_KHONG_CO` 404 · `QUA_DOI_O_QUAY` 403 · `KHONG_DU_DIEM` 400 · `HET_QUA` 409 (chỉ quầy) · `DA_DOI_ROI` 409.
 Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa (không lộ lời máy). App hiện nguyên `error`.
 
@@ -908,4 +916,5 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v44".
 - v45 · 10.12.2026 · DONG-Y-2 (chủ quán duyệt kế hoạch 10.12; "Đã hẹn — DONG-Y-1" chuyển lên): bật BẮT BUỘC đồng ý Chính sách riêng tư — Cài đặt POS `dong_y_bat_buoc`
   (mặc định 0 = tắt); khi bật, `POST /dang-nhap/xac-minh` (khách mới, sau `CAN_TEN`) và `POST /don` trả 403 `CHUA_DONG_Y` (mã lỗi mới). Không cửa mới, không xoá / đổi tên
-  trường — App cũ chạy nguyên khi công tắc tắt. Xem "Ghi chú v45".
+  trường — App cũ chạy nguyên khi công tắc tắt. Xem "Ghi chú v45". Phần 2 (chủ quán 10.12 18:52, cùng v45 — chưa gộp): `CHUA_DONG_Y` thêm ở `POST /nhan-diem`,
+  `POST /nhan-ma-bill`, `POST /qua/:id/doi`, `POST /gift-card/nhap`; lời `error` đổi thành MỘT câu giải thích cho mọi cửa.
