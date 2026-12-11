@@ -659,3 +659,4 @@ HEAD ĐÃ KIỂM: ceb35780
 - Bước 3–4 (báo cáo theo tin, gợi ý, Giờ vàng tự gửi, mã săn sale) + B11 → việc tiếp THONG-BAO-KM-2 sau khi gộp.
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 2dcb78a5
+HEAD ĐÃ KIỂM: 1615985c
