@@ -26,6 +26,8 @@
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/gia_lap/bat_bien.js
+- cong_cu/thu_gia_lap.js
 
 ## Ngân sách
 Kế hoạch tự ước lượng.
@@ -58,3 +60,14 @@ có
     nhận tiền → tự bỏ voucher đó, đơn vẫn ghi, voucher còn nguyên (đề xuất Q1 cũ). Mã lỗi giữ mã sẵn có của từng điều kiện; 0đ dùng `VOUCHER_KHONG_GIAM`.
   - K5: voucher dùng được phải vẫn chọn được ở mọi giỏ hợp lệ (ca "phải KHÔNG mờ" cho từng loại); đột biến: bỏ lý do 0đ · chip mờ mà vẫn chọn được.
 - Hạn: cổng ĐẠT trước 18:00 11.12; không kịp phần App (`vouchers_xet`) thì gộp phần quầy + máy chủ trước, báo chat.
+
+## Chat trả lời Q-A…Q-D (11.12.2026 11:50, chat POS bàn 50 — theo sổ quyết định / giữ hành vi đang chạy)
+- **Q-A:** đã thêm đúng tên `cong_cu/gia_lap/bat_bien.js` + `cong_cu/thu_gia_lap.js` vào Phạm vi. Làm I20 NGAY phiên này (dán `I20_cho_pham_vi.md`), cổng phải ĐẠT
+  trước khi chat gộp — KHÔNG gộp phần quầy trước khi cổng xanh.
+- **Q-B:** GIỮ như đề xuất — voucher còn tiền mà hết hạn / hết lượt lúc chốt phiên chuyển khoản → phiên 'loi' như trước VOUCHER-3, không tự bỏ voucher. Khoản đã nhận
+  xử lý theo luật sẵn có: đơn App → tiền tự cộng vào tài khoản khách + báo App (sổ 05.11 / CK-NOIDUNG-1); quầy → quản lý xác nhận tay có lý do. KHÔNG ghi nợ khách.
+- **Q-C:** GIỮ cách hiện tại (bỏ voucher 0đ rồi tính lại — số khách thấy khớp số ghi đơn); ghi Phát hiện (cần ≥ 4 voucher theo món chồng nhau, N mặc định 3).
+- **Q-D:** GIỮ câu bản mẫu "Đơn chưa có món được áp voucher này" cho kịp hạn; nêu tên nhóm / món là việc sau khai trương.
+- Phát hiện 1 (bản mẫu `ban_mau_pos.html` N cứng + chip viền đỏ): chủ quán đã đổi luật sang "mờ + lý do" (10.12 16:26) → được sửa bản mẫu cho khớp (chạy `chay_thu.sh`,
+  số phép không giảm). Phát hiện 2 (màn khách chưa vẽ mờ): để sau, máy chủ đã chặn.
+- Lịch mới: hết gộp tính năng 20:00 T7 12.12 — App KH cần VOUCHER-3 gộp trước 15:00 T7.
