@@ -318,3 +318,45 @@ BÀI HỌC:     KHOÁ 3 (1 đã làm, 2 đề xuất) · NGUYÊN TẮC 3 (đề 
 1. Đăng nhập POS bằng tài khoản CHỦ QUÁN → Cài đặt › App khách hàng: thấy ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" hiện 0. ĐỪNG đổi số lúc này.
 2. Gõ "abc" hoặc để trống → nút Lưu xám (bấm không được). Gõ lại 0 → Lưu → báo "Đã tắt bắt buộc đồng ý chính sách".
 3. Chỉ khi App KH báo "đã xử lý CHUA_DONG_Y, bản chính sách là số N" mới gõ N → Lưu.
+
+# PHẦN 2 — chặn thêm 4 cửa + câu giải thích (chủ quán duyệt 10.12 18:52) — làm 11.12.2026
+
+## Bước 1 — đối chiếu (11.12.2026 ~04:44 UTC)
+- Nhánh viec/DONG-Y-2, cây sạch. HEAD 36b1084 · FETCH_HEAD 36b1084 — bằng nhau, không kéo. Commit f5e946c9 của phiên cũ KHÔNG có trong lịch sử (bỏ, đúng lời dặn).
+```
+36b1084 PHIEU: DONG-Y-2 — chủ quán duyệt chặn thêm 4 cửa App + câu giải thích khi khách bấm (10.12 18:52)
+909366d DONG-Y-2: soat bao mat DAT (0 lo hong), nghiem thu 8/8, bai hoc, bao cao 7 muc
+5d833c3 DONG-Y-2: soat vong 2 DAT — chep bao cao, lam ro chu hop dong + thu App KH (moi loai don, khong tinh luot, nang so)
+```
+- Kho nông (`--is-shallow-repository` true) → trước `npm test` đã `git fetch -q --unshallow origin viec/DONG-Y-2` (bài học phiên trước).
+
+## Kế hoạch phần 2 — `ke_hoach.md` mục 9; soát kế hoạch (agent phụ chỉ đọc, 11.12)
+- Agent: không ra ngoài Phạm vi; không có cách ngắn hơn (gộp đường thành mảng làm bài quét [I4] đỏ). Điểm đã sửa theo agent: E3 dùng `ma_bam` riêng mỗi lần
+  (đã sửa trước khi nhận báo cáo); thêm E6 "quầy đổi quà không bị chặn" + đột biến VS-CHAN-CA-QUAY; C1 thêm `GET /menu`; thư App KH viết lại hết (mục "Hai cửa",
+  "Không đổi", câu "CHƯA quyết", dòng báo lại); lời dưới ô Cài đặt (AppKhachHang.jsx) kể đủ 5 cửa + build dist; chú thích dongY.js + dòng mô tả bài trong
+  bộ kiểm; hợp đồng thêm `CHUA_DONG_Y` vào lỗi riêng của gift card, đổi quà, nhận mã bill / nhận điểm.
+- Không làm theo agent: ca "nhập gift card không tốn lượt" — giới hạn gift card giữ trong bộ nhớ (`gioiHan.giuLuot`), bài thử không đọc được → ghi CHƯA KIỂM.
+- `PHIEN_BAN` giữ 45: v45 chưa gộp, phần 2 cùng PR. Không đọc được main (người gác chặn fetch main / gh) → chat kiểm số lúc gộp.
+
+## Bước 4–7 phần 2
+- Bài thử viết TRƯỚC (3931792, 94e8d29, 65f90f7, 60bb479), đỏ trên gốc 9490226 và trên HEAD trước vá (nguyên văn ở `bang_chung_do.txt`):
+  thu_DONGY2 gốc 23·17, HEAD trước vá 34·5; thu_HOPDONG_KH gốc 186·3, HEAD trước vá 188·1. Sau vá: 40·0, 189·0.
+- Sửa code (7504ff5): `server/routes/kh/index.js` — hàm cổng `chanChuaDongY` (sau `router.use(xacThucKhach)`, CÙNG canDongY), gắn đối số thứ hai của
+  `POST /gift-card/nhap`, `/qua/:id/doi`, `/don` (thay dòng viết tại chỗ), `/nhan-ma-bill`, `/nhan-diem` (trước giữ lượt); `server/routes/kh/loi.js` — câu
+  "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán". Chữ (a47d5da, fe09c52): hợp đồng v45, BAO_APPKH.md, AppKhachHang.jsx + dist (index-BLUm0zbq.js),
+  chú thích dongY.js, dòng mô tả bài trong kiem_tra_truoc_khi_giao.js (chỉ chú thích).
+
+### Bảng chỗ vá phần 2 → đột biến (thêm vào `dot_bien.py`, tổng 26)
+| Chỗ vá | Đột biến | Ca phải bắt |
+|---|---|---|
+| index.js — cổng ở POST /don (neo mới: đối số chanChuaDongY) | BV-CHAN-DAT-DON | C2 |
+| index.js — cổng ở POST /nhan-diem | BV-CHAN-NHAN-DIEM | E1a |
+| index.js — cổng ở POST /nhan-ma-bill | BV-CHAN-NHAN-MA-BILL | E2a |
+| index.js — cổng ở POST /qua/:id/doi | BV-CHAN-DOI-QUA | E3a |
+| index.js — cổng ở POST /gift-card/nhap | BV-CHAN-GIFT-NHAP | E4a |
+| index.js — cổng TRƯỚC giữ lượt nhận mã | VS-CHAN-SAU-GIU-LUOT | E1a / E2a (lượt 0→1) |
+| index.js — cổng chỉ ở cửa App, không ở hàm dùng chung với quầy | VS-CHAN-CA-QUAY | E6 |
+| loi.js — MỘT câu giải thích mới | VS-LOI-CU | E5 |
+
+Tên đột biến phần 2: BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP, VS-CHAN-SAU-GIU-LUOT, VS-CHAN-CA-QUAY, VS-LOI-CU (BV-CHAN-DAT-DON đổi neo).
+- Đột biến cả bộ (11.12): ĐỐI CHỨNG thu_DONGY2 40·0, thu_NHUCAU1 152·0 → **26/26 BẮT** (lượt đầu, không sửa bản đột biến).
