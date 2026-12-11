@@ -24,23 +24,24 @@ DOTPT = 'dot_pt: it.flash_unit_price == null ? dotCua(it)?.pt : null'
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── uuDai.js banGia: luật B ──
-  ('VS-TICH-MIN', [(U, 'if (dungDot && h > 0 && !d.cong_hang)', 'if (dungDot && h > 0)', 1)], r'✗ B2 '),
+  ('VS-TICH-MIN', [(U, 'const coH = h > 0 && (!dungDot || d.cong_hang);', 'const coH = h > 0 && !dungDot;', 1)], r'✗ B2 '),
   ('VS-KHONG-TICH-CHONG', [(U, 'const coH = h > 0 && (!dungDot || d.cong_hang);', 'const coH = h > 0;', 1)], r'✗ B3 '),
   ('VS-HANG-TREN-GOC', [(U, 'if (coH) giamHang += hangTren(nen);', 'if (coH) giamHang += hangTren(g);', 1)], r'✗ B2 '),
   ('VS-BANG-LAY-HANG', [(U, 'dungDot = !(g * q - hangTren(g) < gd * q);', 'dungDot = !(g * q - hangTren(g) <= gd * q);', 1)], r'✗ B4 '),
-  ('VS-DOT-TREN-TONG', [(U, 'if (dungDot) { nen = gd; giamDot += (g - gd) * q; }', 'if (dungDot) { nen = gd; giamDot += Math.round(g * q * d.dot_pt / 100); }', 1)], r'✗ B5 '),
+  ('VS-DOT-TREN-TONG', [(U, 'if (dungDot) { nen = gd; giamDot += (g - gd) * q; }', 'if (dungDot) { nen = gd; giamDot += Math.round(g * q * d.dot_pt / 100); }', 1)], r'✗ B5b '),
   ('BV-KHONG-GIAM', [(U, 'd.dot_pt > 0 && !d.khong_giam && g > 0 ?', 'd.dot_pt > 0 && g > 0 ?', 1)], r'✗ B19 '),
   ('VS-GIA-0', [(U, 'd.dot_pt > 0 && !d.khong_giam && g > 0 ?', 'd.dot_pt > 0 && !d.khong_giam ?', 1)], r'✗ B19b '),
   # ── uuDai.js tinhUuDai: mã / voucher / Q4 trên giá SAU đợt ──
   ('VS-MA-TREN-GOC', [(U, 'tamTinh - truTruoc - B.giamDot - (coHang ? giamHang : 0)', 'tamTinh - truTruoc - (coHang ? giamHang : 0)', 1)], r'✗ B9 '),
-  ('VS-MA-MOT-MON-GOC', [(U, 'const gia = B.gia[ma.mot_mon] ?? dong[ma.mot_mon].unit_price;', 'const gia = dong[ma.mot_mon].unit_price;', 1)], r'✗ C8 '),
-  ('VS-VOUCHER-TREN-GOC', [(U, '(i) => (dong[i].flash ?? B.gia[i] ?? dong[i].unit_price) * dong[i].quantity', '(i) => (dong[i].flash ?? dong[i].unit_price) * dong[i].quantity', 1)], r'✗ B9c '),
+  ('VS-MA-MOT-MON-GOC', [(U, 'const gia = B.gia[ma.mot_mon] ?? dong[ma.mot_mon].unit_price;', 'const gia = dong[ma.mot_mon].unit_price;', 1)], r'✗ C8b '),
+  ('VS-VOUCHER-TREN-GOC', [(U, '(i) => (dong[i].flash ?? B.gia[i] ?? dong[i].unit_price) * dong[i].quantity', '(i) => (dong[i].flash ?? dong[i].unit_price) * dong[i].quantity', 1)], r'✗ B9d '),
+  ('VS-VOUCHER-CON-GOC', [(U, 'Math.max(0, tamTinh - truTruoc - B.giamDot - giam_hang - giam_ma)', 'Math.max(0, tamTinh - truTruoc - giam_hang - giam_ma)', 1)], r'✗ B9c '),
   ('VS-Q4-BO-DOT', [(U, 'const chiMa = K.giamDot + tinhMa(false), coHang = H.giamDot + giamHang;', 'const chiMa = tinhMa(false), coHang = H.giamDot + giamHang;', 1)], r'✗ B10 '),
   # ── giaHang.js chonGioVang (Q1) ──
   ('VS-GV-LUON-THANG', [(GH, "d.trong && (!d.dot || Math.round(d.gia * (1 - pt / 100)) < giaHangMon(d.gia, coHang ? d.tiLe : 0, d.dot))", 'd.trong', 1)], r'✗ B7 '),
   ('VS-GV-BANG-THANG', [(GH, 'Math.round(d.gia * (1 - pt / 100)) < giaHangMon(', 'Math.round(d.gia * (1 - pt / 100)) <= giaHangMon(', 1)], r'✗ B6c '),
   ('VS-GV-KHONG-LUOT-HAI', [(GH, 'return luot1.some(Boolean) ? xet(false) : luot1;', 'return luot1;', 1)], r'✗ B8 '),
-  ('VS-GV-BO-HANG', [(GH, 'giaHangMon(d.gia, coHang ? d.tiLe : 0, d.dot)', 'giaHangMon(d.gia, 0, d.dot)', 1)], r'✗ B7 '),
+  ('VS-GV-BO-HANG', [(GH, 'giaHangMon(d.gia, coHang ? d.tiLe : 0, d.dot)', 'giaHangMon(d.gia, 0, d.dot)', 1)], r'✗ B7c '),
   # ── dotGiam.js docDotChay: ngày / kênh / bật / chọn đợt ──
   ('VS-NGAY-DAU', [(DG, 'd.tu_ngay <= ? AND d.den_ngay >= ?', 'd.tu_ngay < ? AND d.den_ngay >= ?', 2)], r'✗ B12 '),
   ('VS-NGAY-CUOI', [(DG, CHAY, CHAY.replace('d.den_ngay >= ?', 'd.den_ngay > ?'), 1)], r'✗ B12 '),
@@ -72,7 +73,7 @@ DOT_BIEN = [
   ('VS-GV-KHONG-XET-DOT', [(O, 'dot: dotCua(it), trong: trong(it) })), flashState.percent)', 'dot: null, trong: trong(it) })), flashState.percent)', 1)], r'✗ B7 '),
   ('VS-KENH-LUON-QUAY', [(O, 'phien?.kenh === "app" ? "app" : "quay"', '"quay"', 1)], r'✗ B17b '),
   ('BV-NGAY-PHIEN', [(O, 'String(phien?.taoLuc || getNow()).slice(0, 10)', 'String(getNow()).slice(0, 10)', 1)], r'✗ B18 '),
-  ('BV-TIER-GIA-CUOI', [(O, '      if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i];\n', '', 1)], r'✗ C5 '),
+  ('BV-TIER-GIA-CUOI', [(O, '      if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i];\n', '', 1)], r'✗ B2 '),
   ('BV-GHI-DONG-DOT', [(O, 'if (uuDai.gia_dot[i] != null) Object.assign(it,', 'if (false) Object.assign(it,', 1)], r'✗ C1 '),
   # trần mã ở orders.js là lớp chặn THỨ HAI (uuDai.js đã trần theo phần còn lại) → đột biến KÉP: bỏ cả hai lớp mới lộ (B20); bỏ một lớp bắt ở VS-MA-TREN-GOC
   ('BV-TRAN-MA', [(O, 'Math.max(0, subtotal - flashDiscountAmount - giamDot - tierDiscountAmount),', 'Math.max(0, subtotal - flashDiscountAmount - tierDiscountAmount),', 1),
@@ -83,7 +84,7 @@ DOT_BIEN = [
                         'finalDiscountAmount + flashDiscountAmount + tierDiscountAmount + giamVoucher;', 1)], r'✗ C1 '),
   # ── kênh phiên / App ──
   ('BV-KENH-CHOT', [('server/utils/giuCho.js', "(await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay'", "'quay'", 1)], r'✗ B17c '),
-  ('BV-KENH-TAO-PHIEN', [('server/utils/giuCho.js', "kenh: kenh === 'APP' ? 'app' : 'quay'", "kenh: 'quay'", 1)], r'✗ B17 '),
+  ('BV-KENH-TAO-PHIEN', [('server/utils/giuCho.js', "kenh: kenh === 'APP' ? 'app' : 'quay'", "kenh: 'quay'", 1)], r'✗ B17b '),
   ('BV-KENH-BAO-GIA', [('server/utils/donApp.js', "{ chiTinh: true, tinhThu: true, kenh: 'app' }", '{ chiTinh: true, tinhThu: true }', 1)], r'✗ B17b '),
   ('BV-BAO-GIA-DONG', [('server/utils/donApp.js', "(ct.dot || []).map((d) => ({ loai: 'dot', so_tien: d.so_tien, ten: d.ten }))", '[]', 1)], r'✗ C9 '),
   ('BV-MAN-KHACH', [('server/utils/manKhach.js', "for (const d of ct.dot || []) hien.giam.push(", 'for (const d of []) hien.giam.push(', 1)], r'✗ C11 '),

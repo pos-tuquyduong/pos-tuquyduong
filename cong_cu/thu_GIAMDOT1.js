@@ -183,14 +183,18 @@ async function main() {
     const rKenh = await taoDot([mon(TRA, 20)], { kenh: 'web' });
     k('A2d kênh lạ → 400 DOT_KENH_SAI', rKenh.status === 400 && rKenh.code === 'DOT_KENH_SAI', moTa(rKenh));
     const rMon = await taoDot([mon(TRA, 20), mon(TRA, 30)]), rMon2 = await taoDot([{ product_id: 999999, pt: 20, cong_hang: true }]);
-    k('A2e món lặp / món không có → 400 DOT_MON_SAI', rMon.code === 'DOT_MON_SAI' && rMon2.code === 'DOT_MON_SAI' && rMon.status === 400, `${moTa(rMon)} · ${moTa(rMon2)}`);
+    k('A2e món lặp / món không có → 400 DOT_MON_SAI (món lặp báo đúng câu "một lần")', rMon.code === 'DOT_MON_SAI' && rMon2.code === 'DOT_MON_SAI' && rMon.status === 400
+      && /một lần/.test(rMon.error || ''), `${moTa(rMon)} · ${moTa(rMon2)}`);
     const rTen = await goi('POST', '/api/pos/flash/dot', { ...dotThan([mon(TRA, 20)]), ten: '   ' });
     k('A2f tên rỗng → 400 DOT_TEN_SAI', rTen.status === 400 && rTen.code === 'DOT_TEN_SAI', moTa(rTen));
     const rTp = await taoDot([mon(THACH, 50)]);
     k('A2g topping vào đợt được (Q2 = CÓ) → 200', rTp.status === 200, moTa(rTp));
 
-    const aNv = await taoDot([mon(TRA, 20)], {}, 'nv');
-    k('A3 nhân viên không quyền manage_settings → 403', aNv.status === 403, moTa(aNv));
+    // A3 chỉ vi phạm ĐÚNG phép quyền: vai trò quản lý (qua cổng vai trò) nhưng bị gỡ manage_settings
+    await db.run("UPDATE pos_permissions SET allowed = 0 WHERE role = 'manager' AND permission = 'manage_settings'");
+    const aNv = await taoDot([mon(TRA, 20)], {}, 'ql');
+    await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'manage_settings'");
+    k('A3 quản lý bị gỡ quyền manage_settings → 403', aNv.status === 403, moTa(aNv));
     await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 1)");
     const aNv2 = await taoDot([mon(TRA, 20)], {}, 'nv');
     await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'manage_settings'");
@@ -262,7 +266,11 @@ async function main() {
     await db.run('UPDATE pos_products SET price = 33333 WHERE id = ?', [TRA.id]);
     await chiDot([mon(TRA, 15)]);
     const b5 = await tinh({ customer_phone: kc, items: [dong(TRA, 3)] });
+    await chiDot([mon(TRA, 10)]);
+    const b5b = await tinh({ items: [dong(TRA, 3)] });
     await db.run('UPDATE pos_products SET price = 35000 WHERE id = ?', [TRA.id]);
+    k('B5b giá đợt tính theo LY rồi nhân SL: 33.333 đợt 10 % → 30.000/ly (round 29.999,7), 3 ly = 90.000, giảm đợt 9.999 (không phải round(99.999 × 10 %) = 10.000)',
+      b5b.total === 90000 && b5b.giam_dot === 9999, `${b5b.total} ${b5b.giam_dot}`);
     k('B5 số lẻ SL 3: 33.333 đợt 15 % → 28.333 (giảm 15.000); hạng round(84.999 × 0,1) = 8.500 → 76.499', b5.total === 76499 && b5.giam_dot === 15000
       && b5.tier_discount === 8500, `${b5.total} ${b5.giam_dot} ${b5.tier_discount}`);
 
@@ -284,6 +292,10 @@ async function main() {
     k('B7 Giờ vàng 10 % (31.500) cao hơn đợt+hạng 25.200, Kim Cương → 25.200, KHÔNG dính Flash', b7.total === 25200 && b7.flash_discount === 0
       && b7.tier_discount === 2800, `${b7.total} ${b7.flash_discount} ${b7.tier_discount}`);
     k('B7b đơn không dính Flash → mã % 10 vẫn dùng được: 25.200 − 2.520 = 22.680', b7b.status === 200 && b7b.order?.total === 22680, `${moTa(b7b)} ${b7b.order?.total}`);
+    await gv(25, [TRA]);
+    const b7c = await tinh({ customer_phone: kc, items: [dong(TRA)] });
+    k('B7c Giờ vàng 25 % (26.250) nằm GIỮA đợt+hạng 25.200 và đợt 28.000, Kim Cương → so với giá CÓ hạng → 25.200, không dính Flash', b7c.total === 25200
+      && b7c.flash_discount === 0, `${b7c.total} ${b7c.flash_discount}`);
     await gv(25, [TRA, NE]);
     const b8 = await tinh({ customer_phone: kc, items: [dong(TRA), dong(NE)] });
     k('B8 Q1 bước hai: Nước ép (không đợt) lấy GV → tắt hạng → Trà xét lại: GV 26.250 < đợt 28.000 → GV; flash 15.500, tổng 46.500',
@@ -303,6 +315,13 @@ async function main() {
       VALUES (?, 'percent', 10, 0, 0, 1, 0, '2099-12-31', 1)`, [vc]);
     await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at) VALUES (?, ?, 'available', ?, '2099-12-31')", [vc, sv1, getNow()]);
     const b9c = await tinh({ customer_phone: sv1, items: [dong(TRA)], vouchers: [vc] });
+    const sv2 = sdtMoi(), vc2 = 'GD1W' + Date.now().toString(36).toUpperCase();
+    await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, min_order, max_discount, usage_limit, used_count, valid_to, is_active, ap_dung, ap_dung_ids)
+      VALUES (?, 'percent', 10, 0, 0, 1, 0, '2099-12-31', 1, 'mon', ?)`, [vc2, JSON.stringify([TRA.id])]);
+    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at) VALUES (?, ?, 'available', ?, '2099-12-31')", [vc2, sv2, getNow()]);
+    const b9d = await tinh({ customer_phone: sv2, items: [dong(TRA), dong(NE)], vouchers: [vc2] });
+    k('B9d voucher % 10 THEO MÓN (chỉ Trà) trong giỏ Trà + Nước ép: 10 % × 28.000 (giá dòng SAU đợt) = 2.800 → 28.000 + 27.000 − 2.800 = 52.200',
+      b9d.total === 52200 && b9d.vouchers?.[0]?.so_tien === 2800, `${b9d.total} ${JSON.stringify(b9d.vouchers)} ${JSON.stringify(b9d.voucher_loi)}`);
     k('B9c voucher % 10 sau đợt + hạng (Kim Cương): 25.200 − 2.520 = 22.680', b9c.total === 22680 && b9c.vouchers?.[0]?.so_tien === 2520, `${b9c.total} ${JSON.stringify(b9c.vouchers)} ${JSON.stringify(b9c.voucher_loi)}`);
     await datCaiDat('uudai_chung_hang_percent', '0');
     const ma15 = await taoMa('percent', 15);
@@ -441,6 +460,9 @@ async function main() {
     const daTra8 = r8 ? await thu(() => tienDaTraTheoDong(tx, r8, true)) : null;
     k('C8 mã 1 món 3.000 + đợt: 28.000 − 3.000 = 25.000; đã trả dòng (chặn trên) = 25.000', o8.order?.total === 25000 && daTra8?.[0]?.da_tra === 25000,
       `${moTa(o8)} ${o8.order?.total} ${JSON.stringify(daTra8)}`);
+    const c8b = await tinh({ items: [dong(TRA), dong(NE)], discount_code: await taoMa('percent', 10, { motMon: true }) });
+    k('C8b mã % 10 MỘT MÓN (Trà) + đợt, giỏ Trà + Nước ép: 10 % × 28.000 = 2.800 → 28.000 + 27.000 − 2.800 = 52.200', c8b.total === 52200
+      && c8b.discount_amount === 2800, `${c8b.total} ${c8b.discount_amount} ${moTa(c8b)}`);
     const kcApp = await khachKC();
     const bg = await thu(() => donApp.baoGiaKhach({ id: 1, phone: kcApp }, { cach_nhan: 'tai_quan', mon: [{ ma: uid(TRA), so_luong: 1 }] }));
     const gDot = (bg.body?.giam || []).find((g) => g.loai === 'dot');
