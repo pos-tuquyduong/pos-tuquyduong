@@ -22,6 +22,13 @@ GIU = "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n"
 DQ = 'server/utils/doiQua.js'
 CONG = 'chanChuaDongY, '   # phần 2: cổng chung gắn làm đối số thứ hai của 5 route
 NHAN_HAM = '  return ham(quaToken(req), res);\n};\n'
+GC, SC = 'server/utils/giftCard.js', 'server/routes/signup-codes.js'
+GC_DAU = 'async function nhapCoGioiHan({ noi, sdt, ma, nguoi }) {\n'
+GC_GIU = "  if (gioiHan.giuLuot(noi, sdt).chan) return { loi: [429, 'QUA_NHIEU_LAN', 'Thử quá nhiều lần — đợi một lúc rồi thử lại'] };\n"
+CHAN_SDT = ("  { const dy = require('../utils/dongY'); const kh = await queryOne('SELECT id FROM pos_customers WHERE phone = ?', [phone]);\n"
+            "    if (kh && await dy.canDongY({ queryOne }, await dy.docDongY({ queryOne }, kh.id))) return res.status(403).json({ error: 'x', code: 'CHUA_DONG_Y' }); }\n")
+CHAN_GC = ("  { const dy = require('./dongY'); const kh = await queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);\n"
+           "    if (kh && await dy.canDongY({ queryOne }, await dy.docDongY({ queryOne }, kh.id))) return { loi: [403, 'CHUA_DONG_Y', 'x'] }; }\n")
 DQ_DAU = 'async function doiQua({ phone, rewardId, pin, canPin, maBam, chiVoucher, nguoi }) {\n'
 SO = 'return batBuoc > 0 && !(so >= batBuoc);'
 QUYEN = "      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi bắt buộc đồng ý chính sách', code: 'CHI_CHU_QUAN' });\n"
@@ -63,6 +70,16 @@ DOT_BIEN = [
   ('VS-MAC-DINH-BAT', [(DY, "?.value) ?? 0;", "?.value) ?? 1;", 1)], r'✗ D9 ', S2),
   ('VS-NHAN-SO-AM', [(DY, "/^\\d{1,4}$/.test(String(v).trim())", "/^-?\\d{1,4}$/.test(String(v).trim())", 1)], r'✗ S3 sai', S2),
   # ── mã lỗi (loi.js) ──
+  # vòng sửa 1 phần 2 (soát): cổng nhét vào hàm DÙNG CHUNG với quầy — gift card, nhận điểm, nhận mã bill
+  ('VS-GIFT-CA-QUAY', [(GC, GC_DAU, GC_DAU + CHAN_GC, 1)], r'✗ E7 ', S2),
+  ('VS-DIEM-CA-QUAY', [(SC, "    if (!phone) return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n\n    const ch = await docCauHinhNhanDiem();\n",
+                        "    if (!phone) return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n" + CHAN_SDT
+                        + "\n    const ch = await docCauHinhNhanDiem();\n", 1)], r'✗ E8 ', S2),
+  ('VS-MA-BILL-CA-QUAY', [(SC, "      return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n    }\n",
+                           "      return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });\n    }\n" + CHAN_SDT, 1)], r'✗ E8 ', S2),
+  # cổng gift card dời vào nhapCoGioiHan SAU giữ lượt (chỉ đường App 'gift#') — vẫn 403 nhưng tốn lượt sai
+  ('VS-GIFT-SAU-GIU-LUOT', [(IX, "router.post('/gift-card/nhap', " + CONG, "router.post('/gift-card/nhap', ", 1),
+                            (GC, GC_GIU, GC_GIU + "  if (noi.startsWith('gift#'))" + CHAN_GC.replace('  { ', ' { ', 1), 1)], r'✗ E4d ', S2),
   ('VS-MA-400', [(LO, "  CHUA_DONG_Y: [403,", "  CHUA_DONG_Y: [400,", 1)], r'✗ (D1|C2) ', S2),
   ('VS-LOI-CU', [(LO, "'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán'", "'Cần đồng ý Chính sách riêng tư mới của quán để tiếp tục'", 1)], r'✗ E5 ', S2),
   # ── Cài đặt (settings.js) ──
