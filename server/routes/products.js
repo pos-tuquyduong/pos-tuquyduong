@@ -18,6 +18,8 @@ const nhuCau = require('../utils/nhuCau');   // NHU-CAU-1: danh sách nhu cầu 
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh nhóm món
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
+const { docDotChay } = require('../utils/dotGiam');   // GIAM-DOT-1: đợt đang chạy theo kênh
+const { giaHangMon } = require('../utils/giaHang');   // GIAM-DOT-1: giá đợt — cùng hàm với đơn
 
 const router = express.Router();
 
@@ -54,8 +56,10 @@ async function layMenuQuay(category, cho) {
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
   const toiDaPhan = await docToiDaPhan(queryOne);   // TOPPING-2: theo Cài đặt (đọc MỘT lần cho cả menu)
+  const dotMon = await docDotChay({ query }, getNow().slice(0, 10), cho === 'app' ? 'app' : 'quay');   // GIAM-DOT-1: kênh App chỉ khi cho = 'app'
   return ds.filter((p) => !cho || Number(cho === 'app' ? p.nhom_hien_app : p.nhom_hien_quay) === 1).map((p) => {
     const k = kho.get(p.id) || { stock_quantity: null, khong_quan_kho: false, chua_cong_thuc: true };
+    const dot = dotMon.get(Number(p.id)) || null;
     return {
       ...p,
       unique_id: `${p.sx_product_type}_${p.sx_product_id}`,
@@ -79,6 +83,7 @@ async function layMenuQuay(category, cho) {
       la_topping: laTopping(p), gia_ban_rieng: p.gia_ban_rieng ?? null, ghi_chu_nhanh: laTopping(p) ? [] : docDs(p.ghi_chu_nhanh),   // topping không ghi chú (cùng App)
       topping: laTopping(p) ? [] : docDs(p.topping_cho_mon).map(Number).filter((id) => dsTopping.has(id)), topping_cho_mon: undefined,
       topping_toi_da_phan: toiDaPhan,
+      dot, gia_dot: dot && p.price > 0 ? giaHangMon(p.price, 0, dot) : null,   // GIAM-DOT-1: { id, ten, pt, cong_hang, den } của đợt đang chạy + giá sau đợt (trước hạng)
     };
   });
 }
