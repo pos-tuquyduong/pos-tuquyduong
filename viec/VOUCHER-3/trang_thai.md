@@ -18,6 +18,8 @@
 
 ## Câu hỏi
 Q1–Q4 (`ke_hoach.md` §9): chủ quán đã trả lời 10.12 (cuối phiếu). Câu mới của phiên 10.12:
+**(11.12) Q-A…Q-D ĐÃ TRẢ LỜI** ở cuối phiếu (commit e8883b95): Q-A mở Phạm vi → I20 đã làm; Q-B, Q-C, Q-D giữ như đề xuất. Không còn câu mở.
+
 
 - **Q-A (ý (4) I20 — Phạm vi).** Người gác chặn: `[G-LUAT] file luật chỉ sửa được khi mục Phạm vi ghi ĐÚNG TÊN file (glob chung không tính)`.
   Việc cần: bạn thêm vào mục `## Phạm vi` của phiếu hai dòng đúng tên: `cong_cu/gia_lap/bat_bien.js` và `cong_cu/thu_gia_lap.js`. Phiên sau dán
@@ -70,6 +72,15 @@ Q1–Q4 (`ke_hoach.md` §9): chủ quán đã trả lời 10.12 (cuối phiếu)
 9. (soát bảo mật) `manKhach.js` `trangThaiChon().ly_do` khoá theo MÃ voucher, trả cho thiết bị màn khách qua `latTuMan` (`POST /api/pos/man-khach/voucher`).
    VOUCHER-3 thêm khoá của voucher MỜ (`S.mo`). Kiểu này đã có trước nhánh (`chon` là mã, khoá `S.loi`), và đó là ví của chính khách đứng trước màn.
    Nếu muốn giữ chặt lời "không mã nào ra màn khách": đổi khoá sang `id` thẻ (cần sửa cả client màn khách, ngoài Phạm vi).
+10. (11.12, chat trả lời Q-C) Bỏ voucher 0đ rồi tính lại có thể làm voucher theo món khác giảm ít hơn. Muốn vậy cần ≥ 4 voucher theo món chồng nhau,
+    trong khi N mặc định là 3. Chat chốt GIỮ cách hiện tại: số khách thấy khớp số ghi đơn. Bộ số ví dụ ở Q-C.
+11. (11.12) Phát hiện 1 (bản mẫu `ban_mau_pos.html`: N viết cứng + chip viền đỏ) — chat cho phép sửa bản mẫu cho khớp luật "mờ + lý do",
+    nhưng `ban_mau_pos/**` KHÔNG có trong `## Phạm vi` của phiếu. Cổng kiểm Phạm vi, nên mình KHÔNG sửa. Muốn sửa trong việc này thì
+    thêm `ban_mau_pos/ban_mau_pos.html` (và file bài thử của bản mẫu nếu cần) vào Phạm vi; không thì làm ở việc sau. Phát hiện 2 (màn khách vẽ mờ)
+    để sau, theo chat.
+12. (11.12) `thu_DOISOAT1.js` H2 khoá số câu SQL đối soát. Mỗi bất biến mới thêm 1 câu cố định → phải nâng nền tay, lần này 53 → 54.
+    Đã có 4 lần (DOI-DIEM-1, VI-QUA-1, QUA-TANG-1, VOUCHER-3). Gọn hơn: tính nền = số bất biến + số câu tổng hợp. Đây là việc của bộ kiểm,
+    ngoài mục tiêu phiếu.
 
 ## Soát kế hoạch (agent phụ chỉ đọc, 08.12)
 - Câu 1 (ngoài Phạm vi): ĐẠT — mọi file kế hoạch sửa nằm trong Phạm vi; ý (8) đã loại.
@@ -645,3 +656,96 @@ Sự cố của việc này:
 Dọn: không đề xuất xoá lời dặn nào — chưa phép nào mới làm thay một lời dặn có sẵn.
 
 HEAD ĐÃ KIỂM: cb934bc1
+
+## Phiên 11.12 (tiep) — bước 1
+- `git branch --show-current` → viec/VOUCHER-3; `git status --short` → sạch.
+- `git fetch origin viec/VOUCHER-3`: HEAD e8883b95 · FETCH_HEAD e8883b95 → BẰNG NHAU, không kéo thêm (hook mở phiên đã kéo 995f6094 → e8883b95).
+- `git log --oneline -3`:
+  - e8883b95 PHIEU: VOUCHER-3 — Phạm vi thêm 2 file giả lập (Q-A) + chat trả lời Q-B…Q-D
+  - 995f6094 VOUCHER-3: trạng thái — kết quả cổng (đỏ do I20 chờ Q-A), báo cáo 7 mục, bài học, HEAD ĐÃ KIỂM
+  - cb934bc1 VOUCHER-3: bằng chứng — dòng SỐ CA ghi đủ đường dẫn cong_cu/ (cổng A16)
+
+## Phiên 11.12 — làm I20 (ý (4)); Q-B / Q-C / Q-D giữ, không đổi code
+Theo `I20_cho_pham_vi.md`, kế hoạch §11.
+
+**Bài thử trước (đỏ trên gốc — `bang_chung_do.txt`):**
+- `thu_gia_lap.js`: thêm ca "đơn đã hoàn (refunded) → KHÔNG báo". Gốc 177/13 → vá 190/0.
+- `thu_DOISOAT1.js`: A1 19 bất biến, dòng C4 I20 (theo bản vá nháp). Gốc 136/2 → vá 138/0.
+- `thu_VOUCHER2.js`: ca V3-4 — I20 chạy trên MỌI đơn thật của bài (43 đơn có voucher), ≥ 10 đơn để không xanh suông. Gốc 155/40 → vá 195/0.
+
+**Sửa:**
+- `cong_cu/gia_lap/bat_bien.js`: thêm `I20`; chữ đầu "18" → "19 bất biến"; chú thích "CÒN (chưa huỷ, chưa hoàn)" cho khớp điều kiện `NOT IN ('cancelled','refunded')`.
+- `server/utils/doiSoat.js`: `AP_DUNG_TU.I20 = '2026-11-15'` và `KHOA.I20` (khoá theo đơn, như I19).
+
+**Kéo theo:** `thu_DOISOAT1` H2 đỏ "70 câu SQL > trần 69".
+- Đo trước: trên gốc sạch 60 / lệch 69; có I20 sạch 61 / lệch 70. I20 thêm đúng 1 câu cố định, không thêm câu theo dòng.
+- Nâng nền trần 53 → 54, ghi lý do ngay dòng đó. Bài đã có tiền lệ này 3 lần (DOI-DIEM-1, VI-QUA-1, QUA-TANG-1).
+- Đây KHÔNG phải nới phép "không một câu mỗi dòng": đo cùng 3000 dòng, số câu không đổi theo dòng.
+
+**Đột biến** — `dot_bien.py` thêm đường chạy `thu_gia_lap` (`--gia-lap <bản sao> --chi-du-lieu-tay`) và `thu_DOISOAT1` (`--may-chu <bản sao>/server`), có đối chứng theo từng bài.
+
+| Chỗ vá (11.12) | Đột biến |
+|---|---|
+| (4) I20 so voucher ship = giam_ship | BV-V3-I20-SHIP |
+| (4) I20 không mã chung: BẰNG | BV-V3-I20-MON · VS-V3-I20-NOI-BANG |
+| (4) I20 có mã chung: ≤ | BV-V3-I20-MA-CHUNG |
+| (4) I20 đơn không voucher mà có giam_ship | BV-V3-I20-KHONG-VOUCHER |
+| (4) I20 số âm / lẻ | VS-V3-I20-AM |
+| (4) I20 bỏ đơn huỷ VÀ đơn hoàn | VS-V3-I20-HOAN |
+| (4) I20 trên đơn thật — ghi `so_tien_giam` lệch 1đ | VS-V3-I20-GHI-SHIP · VS-V3-I20-GHI-MON |
+| (4) đối soát: khoá ngày + mốc 15.11 | BV-V3-I20-KHOA · BV-V3-I20-MOC |
+
+- Chạy trọn `python3 viec/VOUCHER-3/dot_bien.py` ở HEAD 02a954bf:
+  - ĐỐI CHỨNG xanh cả ba bài: thu_DOISOAT1 138/0 · thu_gia_lap (dữ liệu tay) 122/0 · thu_VOUCHER2 195/0;
+  - **ĐỘT BIẾN VOUCHER-3: 59/59 bị bắt** (48 cũ + 11 mới).
+
+**Ý (7) `thu_gia_lap` chập chờn** — đo theo kế hoạch §7, chưa đủ 5 lần:
+- 4 lần chạy bài, mọi lần 190 đạt · 0 hỏng. Hai lần chạy song song với bộ đột biến (4 tiến trình thu_VOUCHER2 / thu_gia_lap cùng lúc).
+- Chưa tái hiện được lỗi → theo K3, ghi **CHƯA KIỂM**: không đếm là phép, không sửa mò.
+
+**Soát độc lập:** đã hết 3 vòng; phần I20 làm đúng bản nháp đã qua soát vòng 2 (lỗi 'refunded' đã vá). Theo LUAT §6.5 không gọi agent soát nữa — chat soát thay.
+
+## Soát bảo mật — lần 2 (11.12, chỉ phần thêm 995f6094..HEAD: I20 + doiSoat)
+Số lỗi: trước lọc 0 · sau lọc 0 (không lỗi nào cần lọc). Báo cáo nguyên văn của subagent:
+
+```
+# Security review: VOUCHER-3, the 11.12 increment (995f6094..HEAD)
+
+**No vulnerabilities found.** Nothing in this increment reaches confidence 8 or higher.
+
+This was a read-only review: no files were edited and no git write commands were run.
+
+## What I checked
+
+1. **SQL injection in the new I20 check** (`cong_cu/gia_lap/bat_bien.js`, the I20 function added at about lines 438–461).
+   - The SELECT is a fixed string with no interpolation and no request input. It only joins `pos_orders`, `pos_voucher_grants` and `pos_discount_codes`.
+   - Values from the database (`r.code`, `r.discount_code`, amounts) appear only in the JavaScript description strings, never in SQL.
+
+2. **The database stays read-only when this runs on production.**
+   - `doiSoat.js` runs every check through `chiDoc` (`server/utils/doiSoat.js:76-85`). `chiDoc` refuses anything that does not start with SELECT/WITH, and anything containing a write keyword.
+   - I20 is a plain SELECT, so it passes that guard and writes nothing.
+
+3. **The date-lookup step for I20** (`server/utils/doiSoat.js:293`, `I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]]`).
+   - The order code pulled out of the description goes into `donMoiNhat` (`doiSoat.js:261`). That lookup uses the `lo()` helper (`doiSoat.js:252-259`), which builds `?` placeholders and passes the keys as bound parameters.
+   - So no injection, even if an order code contained odd characters.
+   - The `AP_DUNG_TU.I20` date at `doiSoat.js:52` is a fixed string.
+
+4. **Who can call it.** The only caller of `chayDoiSoat` is `GET /api/pos/reports/doi-soat` (`server/routes/reports.js:383`), which requires `authenticate` and `checkPermission('view_reports')`. This increment adds no new route and changes no permissions.
+
+5. **Stored XSS through descriptions that include `discount_code`.** The reconciliation screen shows descriptions as React text: `{l.mo_ta}` in `client/src/components/DoiSoat.jsx:152`. There is no `dangerouslySetInnerHTML` on this path; the only uses in `client/src` are QR SVGs and print `innerHTML` code, none of which this change touches.
+
+6. **Data exposure.** The new descriptions show only the order code, amounts and the discount code to staff who already have `view_reports`. Existing checks I3, I8 and I19 already show order codes the same way. There are no secrets, PINs, tokens or customer phone numbers.
+
+7. **Everything else in the diff is outside runtime code:**
+   - `cong_cu/thu_DOISOAT1.js`, `cong_cu/thu_VOUCHER2.js` and `cong_cu/thu_gia_lap.js` are tests. The fixed SQL in them runs against temporary test databases.
+   - `viec/VOUCHER-3/dot_bien.py` is a mutation-test script that copies files to a temp folder and runs local tests, with no untrusted input.
+   - `viec/VOUCHER-3/*.md` and `bang_chung_do.txt` are documents.
+   - Under the review rules, none of these are in scope.
+
+## Not checked
+
+- I did not run the code. All of the above comes from reading it.
+- Whether I20's arithmetic is correct as reconciliation logic is a correctness question, not a security one, so it was not reviewed here.
+```
+SOÁT BẢO MẬT: ĐẠT
+
