@@ -1,0 +1,80 @@
+# THONG-BAO-KM-2 — bằng chứng đỏ (bước 4)
+
+Cách chạy trên GỐC: bản sao `git archive 0a7061d server client/src` (+ HOP_DONG_API_KH.md, package.json, cong_cu/gia_lap cho bài hợp đồng) trong thư mục nháp,
+node_modules nối symlink; bài thử bản CUỐI chạy `--may-chu <gốc>/server --src <gốc>/client/src` (bài hợp đồng: chép bài vào <gốc>/cong_cu/ vì bài đọc GOC = thư mục cha).
+
+## cong_cu/thu_THONGBAOKM2.js (bài MỚI) trên gốc 0a7061d — bài ở commit 669974c — 11.12
+```
+
+[R] báo cáo theo từng tin: số máy, tới được, gỡ, mở, %, tách nền tảng, khách đẩy / hộp
+  ✗ R1a 4 máy · 3 tới được · 1 gỡ · 0 lỗi  — HTTP 404 undefined
+  ✗ R1b mở từ màn khoá 2 · từ hộp tin 1 · % = 2/3 → 67
+  ✗ R1c tách nền tảng: iPhone 3 máy / 2 tới / 1 mở · Android 0 / 0 / 1 · trình duyệt 1 / 1 / 1  — {}
+  ✗ R1d khách: 3 nhận trên màn khoá · còn lại chỉ vào hộp tin  — undefined · hộp mong 1
+  ✗ R1e báo cáo kèm tin (tiêu đề, trạng thái)
+  ✗ R2 tin gửi thử / không có → 404 KHONG_TIM_THAY; nhân viên chưa có quyền → 403  — HTTP 404 | HTTP 404 | HTTP 403 · PERMISSION_DENIED · Bạn không có quyền thực hiện thao tác này
+  ✗ R3 % mở (hàm thuần): 0 máy → null · 0/3 → 0 · 1/3 → 33 · 2/3 → 67 · 5/3 → 100 (trần)
+
+[G] gợi ý hôm nay: món mới chưa báo · khách lâu chưa ghé · mọi luật qua cùng bộ kiểm
+  ✗ G1a món mới (tạo trong N ngày, có trên App) chưa báo → có gợi ý, chữ điền tên món, mở đúng món, gửi tất cả khách  — []
+  ✓ G1b món cũ (tạo năm 2020) KHÔNG có gợi ý
+  ✗ G1c tin huỷ / tin hẹn chưa gửi không tính "đã báo" — vẫn gợi ý
+  ✓ G1d đã gửi tin mở món đó → hết gợi ý
+  ✓ G2a chưa khách nào có đơn ≥ 30 ngày → KHÔNG gợi ý mời quay lại
+  ✗ G2b một khách có đơn cuối 40 ngày trước → gợi ý mời quay lại đúng 1 khách, nhóm lâu chưa ghé 30 ngày  — []
+  ✗ G3a mọi luật đăng ký đủ trường (goi_y: goiY · tu_dong: tinCanGui + theMau) — có ≥ 2 gợi ý + ≥ 1 tự động
+  ✗ G3b tin của MỌI gợi ý qua phép kiểm tin soạn tay (kiemTin) — gửi được ngay
+  ✓ G3c nhân viên chưa có quyền bảng → 403
+
+[N] nhóm khách: moi_30 · sinh_nhat_thang
+  ✗ N1 khách mới 30 ngày: 10 ngày + đúng 30 ngày + đúng 30 ngày (dạng giờ cũ) → 3; 31 ngày ngoài  — null
+  ✗ N2 sinh nhật trong tháng (tháng 3): 1 khách; tháng khác / chưa có ngày sinh → ngoài  — null
+  ✗ N3 danh sách nhóm có hai nhóm mới, không tham số; kèm tham số → sai (null)  — ["tat_ca","hang","lau_chua_ghe"]
+  ✗ N4 cửa đếm nhận nhóm moi_30 (200)  — HTTP 400 · TIN_KHONG_HOP_LE · Nhóm khách không hợp lệ
+
+[V] Giờ vàng bắt đầu → POS tự gửi (luật luat/gioVang.js)
+  ✗ V1a Giờ vàng đang chạy → MỘT tin tự động: loại gio_vang, mở gio_vang, gửi tất cả khách, hạn = giờ đóng  — []
+  ✗ V1b chữ = mẫu đã điền (% và giờ kết thúc)  — undefined | undefined
+  ✗ V1c tin đi đúng đường gửi: xong, máy khách nhận đẩy  — undefined · B 1→1
+  ✗ V2 nhịp sau + hai nhịp đua cùng lúc → vẫn MỘT tin, máy chỉ nhận một lần  — 0 tin · B 1
+  ✓ V3 trước giờ mở (09:59) / đúng giờ đóng (12:00) → không tin
+  ✗ V4a tắt "Tự báo khi Giờ vàng bắt đầu" → 200, Giờ vàng chạy mà không gửi  — HTTP 404
+  ✗ V4b / V9 bật lại → hôm sau (ngày mới) có tin MỚI  — HTTP 404
+  ✓ V5 công tắc "Gửi thông báo cho khách" tắt → không tạo tin tự động
+  ✗ V6 giờ yên lặng → tin có, mọi khách chỉ vào hộp tin (hop), không máy nào nhận đẩy, tin xong ngay  — {"nhan6":0,"b":0}
+  ✗ V7 tin Giờ vàng tính vào trần ngày: khách đã đủ 2 tin → chỉ vào hộp, không đẩy thêm  — {"nB":null,"b":0}
+  ✗ V8a chữ quá dài / thẻ lạ → 400; nhân viên → 403; luật không có → 404  — HTTP 404 | HTTP 404 | HTTP 403 · PERMISSION_DENIED · Bạn không có quyền thực hiện thao tác này | HTTP 404
+  ✗ V8c nhân viên có quyền bảng: xem gợi ý 200; sửa luật tự động → 403 PERMISSION_DENIED (luật vẫn bật)  — HTTP 404 | HTTP 404
+  ✗ V (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_luat
+
+[M] mã săn sale: ô Hiện trên App, cửa App không token, mo = ma:<MÃ>, loại tin
+  ✗ M (ném lỗi)  — SQLITE_ERROR: table pos_discount_codes has no column named hien_app
+
+[X] B11: xoá tài khoản xoá tb_km_nhan của khách, cùng giao dịch
+  ✗ X1 xoá tài khoản → hộp tin của khách hết; khách khác giữ nguyên; sổ đồng ý GIỮ  — {"kq":{"daXoa":true},"x1":1,"a":[4,4],"so":1}
+  ✓ X2 xoá bị chặn (yêu cầu hoàn đang chờ) → hộp tin còn nguyên (cùng giao dịch)
+
+[U] màn quầy
+  ✗ U1 màn Thông báo: Báo cáo gọi /bao-cao · Gợi ý hôm nay gọi /goi-y · Tự động gọi PUT /luat/
+  ✗ U2 màn Mã giảm giá có ô "Hiện trên App" và gửi hien_app
+  ✗ U3 hàm thuần màn: tachMo("ma:SALE10") → kiểu ma; ghép lại đúng; tên chỗ mở đọc được
+
+  7 đạt · 32 hỏng
+```
+
+## cong_cu/thu_THONGBAOKM1.js (bài cũ SỬA — G3e: loại Mã săn sale nay bật, hành vi phiếu duyệt; LUAT §6.8) trên gốc — bài ở commit 8e06eb7
+```
+  ✗ G3e loại không có / loại đang tắt (su_kien) → 400; loại Mã săn sale đã bật (bước 085) → được  — 400,400,400
+  175 đạt · 1 hỏng
+```
+
+## cong_cu/thu_HOPDONG_KH.js (bài cũ SỬA — thêm phép v50 + mã mẫu hiện App) trên gốc (hợp đồng v49) — bài ở commit 51bfe93
+```
+  ✗ v50: GET /ma-san-sale không token, `tra` đúng 4 trường; "Ghi chú v50" đủ ý; nhật ký v50 THONG-BAO-KM-2; PHIEN_BAN ≥ 50  — undefined · thiếu: `ma:<MÃ>`, mã riêng, `ma_giam`, `null`, QUA_NHIEU_LAN, `/menu`, hộp tin · v49
+  209 đạt · 1 hỏng
+```
+
+## Số ca trên code đã vá (HEAD)
+SỐ CA cong_cu/thu_THONGBAOKM2.js: 54
+SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
