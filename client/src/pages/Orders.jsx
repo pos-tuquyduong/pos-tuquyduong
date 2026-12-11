@@ -22,6 +22,7 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
+import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
 import { phiGiaoCuaHoaDon } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in
@@ -505,7 +506,7 @@ export default function Orders() {
                   </div>
                   <div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Trạng thái</div>
-                    <div>{getStatusBadge(selectedOrder.status)}</div>
+                    <div>{laDonThu(selectedOrder) ? <NhanDonThu don={selectedOrder} /> : getStatusBadge(selectedOrder.status)}</div>
                   </div>
                   <div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Khách hàng</div>
@@ -751,6 +752,10 @@ export default function Orders() {
                   <X size={18} /> Huỷ đơn
                 </button>
               )}
+
+              {/* DON-THU-2: chỉ chủ quán + PIN — đơn thử đi đường huỷ, tiền mặt / CK coi như chưa bán; máy chủ kiểm lại */}
+              <NutDonThu don={selectedOrder} vaiTro={user?.role} laNap={laDonNap(selectedOrder)} loiKhac={(e) => baoLoiTu('đánh dấu đơn thử', e)}
+                xong={(kq) => { baoXong(kq?.message || `Đã đánh dấu đơn thử ${selectedOrder.code}`); setShowDetailModal(false); setSelectedOrder(null); loadOrders(); }} />
               
               <button
                 onClick={handlePrintInvoice}

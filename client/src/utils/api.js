@@ -552,6 +552,7 @@ export const ordersApi = {
   tinhThu: (data) => api.post('/orders/tinh-thu', data, { thuLai: 'mang' }),   // BH-2: số máy chủ sẽ tính (hạng, mã) — không ghi gì → KET-NOI-1 #5: tự gửi lại khi rớt mạng
   cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } (+ do_da_pha, HUY-LIEN-2 hoan_ngoai_may + pin) → { hoan: { tai_khoan, tien_mat, chuyen_khoan } }
   lyDoHuy: () => api.get('/orders/ly-do-huy'),
+  danhDauThu: (id, pin) => api.put(`/orders/${id}/don-thu`, { pin }),   // DON-THU-2: chỉ chủ quán + PIN → { message, hoan }
   delete: (id) => api.delete(`/orders/${id}`),
   payDebt: (id, data) => api.post(`/orders/${id}/pay-debt`, data)
 };
