@@ -14,7 +14,7 @@
 - Bước 5: vá `server/utils/soDiaChi.js` (kiemDiaChi nhánh chữ), `server/utils/maViTri.js` (MA_NUA_VOI), `client/src/components/TheKhach.jsx` (dòng vị trí ở ô sửa),
   chú thích `server/routes/customers-v2.js`; build `client/dist`.
 
-## Chỗ vá → đột biến (`viec/SDC-MA-1/dot_bien.py`, có ĐỐI CHỨNG; 8/8 BẮT)
+## Chỗ vá → đột biến (`viec/SDC-MA-1/dot_bien.py`, có ĐỐI CHỨNG; 8/8 BẮT lần 1 · 12/12 BẮT sau vòng sửa 1)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | quầy tách mã đầy đủ làm vị trí (`tachMaViTri`) | BV-TACH-MA | M1 |
@@ -25,8 +25,13 @@
 | lời riêng quầy "dán đủ mã khách gửi" | VS-LOI-CHUNG | M5 |
 | chỉ quầy tách — App giữ bỏ mã (App KH không đổi) | VS-TACH-CA-APP | S6b |
 | ô sửa địa chỉ có vị trí báo "Đã xác định được vị trí giao hàng" | BV-GD-VI-TRI-SUA | GD13d |
+| (vòng sửa 1) mẫu dấu mã: rút gọn / hụt cần ≥ 4 ký tự trước "+" | VS-NUA-NOI-TRUOC | M9 |
+| (vòng sửa 1) mẫu dấu mã: "cụt" chỉ khi đủ 8 ký tự trước "+" | VS-NUA-NOI-CUT | M9 |
+| (vòng sửa 1) không chặn mọi dấu "+" | VS-NUA-MOI-CONG | M9 |
+| (vòng sửa 1) dòng vị trí CHỈ khi có vị trí (chiều ngược) | VS-VI-TRI-LUON-HIEN | GD13e |
 
-Tên đột biến: BV-TACH-MA, VS-XOA-VI-TRI-CU, BV-MA-NUA-VOI, VS-NUA-TRUOC-TACH, VS-NUA-HAU-2, VS-LOI-CHUNG, VS-TACH-CA-APP, BV-GD-VI-TRI-SUA.
+Tên đột biến: BV-TACH-MA, VS-XOA-VI-TRI-CU, BV-MA-NUA-VOI, VS-NUA-TRUOC-TACH, VS-NUA-HAU-2, VS-LOI-CHUNG, VS-TACH-CA-APP, BV-GD-VI-TRI-SUA,
+VS-NUA-NOI-TRUOC, VS-NUA-NOI-CUT, VS-NUA-MOI-CONG, VS-VI-TRI-LUON-HIEN.
 
 ## Nghiệm thu → bằng chứng
 1. Thêm / sửa, mã đầu · giữa · cuối → tách, chữ còn lại; báo phí "<mã>, <chữ>": M1 (cuối), M2 (đầu), M3 (giữa, chữ thường → IN HOA), M6b (sửa), M7 (báo phí giả lập), M7c (address mã ĐẦU).
@@ -36,4 +41,92 @@ Tên đột biến: BV-TACH-MA, VS-XOA-VI-TRI-CU, BV-MA-NUA-VOI, VS-NUA-TRUOC-TA
 5. Màn không hiện mã: M1b, M6b (câu trả quầy), S1 (cũ), GD13d (ô sửa), GD15 (cũ).
 6. Mã nửa vời / sai → 400 MA_VI_TRI_SAI "Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)", không lưu: M5, M5b.
 7. App KH, hợp đồng /api/kh không đổi: M8b, S6b (cũ), `thu_HOPDONG_KH.js` (npm test). Không đổi hợp đồng — không phải dừng hỏi.
-8. Bài thử 6 ca thư thử + K5: M1–M6 · K5: M8 ("+ Địa chỉ khác"), M8b (App), S28h / S29b (đường chuỗi cũ, tạo khách — cũ) · đột biến 8/8.
+8. Bài thử 6 ca thư thử + K5: M1–M6 · K5: M8 ("+ Địa chỉ khác"), M8b (App), M9 (chữ hợp lệ có "+"), S28h / S29b (đường chuỗi cũ, tạo khách — cũ) · đột biến 12/12.
+
+## Soát độc lập lần 1 (/ra-soat, agent general-purpose) — chép nguyên báo cáo
+```
+KHÔNG ĐẠT  (mức NHẸ: không đụng tiền / điểm / ví / bảo mật, không ra ngoài Phạm vi → theo LUAT §6.5 là vòng sửa thường)
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_SODIACHI1_GD.js:268-269 (GD13d) — K3, nhánh vẽ chỉ khoá một chiều (bài học BAO-1a).
+   - Không ca nào kiểm form THÊM, hoặc form sửa địa chỉ CHƯA có vị trí, KHÔNG hiện "Đã xác định được vị trí giao hàng".
+   - Đột biến mình dựng `{(sua.co_vi_tri || true) && <div className="dc-khoa">` (TheKhach.jsx:128) → SỐNG, bài xanh trọn 53/53.
+   - Hậu quả nếu lỗi này xảy ra: nhân viên thấy "đã có vị trí" trên một địa chỉ chưa có vị trí.
+   - Thêm nữa, nửa sau của GD13d ("KHÔNG chuỗi Plus Code") không bao giờ đỏ được:
+     · m3.chu chỉ gom chuỗi con (thu_SODIACHI1_GD.js:77-78), không đọc value của ô nhập;
+     · dữ liệu giả SO()[0].chu = "Toà B tầng 5" không chứa mã (dòng 149).
+     Tên ca nói một đằng, máy kiểm một nẻo.
+2. server/utils/maViTri.js:41 (MA_NUA_VOI) + soDiaChi.js:60 — K5, không có ca "phải KHÔNG bị chặn" cho chữ hợp lệ có dấu "+".
+   - Hai đột biến mình dựng đều SỐNG (bài 118/118 xanh):
+     · nới cận dưới {4,8} → {1,8};
+     · thay cả mẫu bằng /\+/ (mọi dấu "+" trong chữ → 400).
+   - Nghĩa là bài không giữ được luồng hợp lệ nào có "+". Bản HEAD hiện tại đã chặn oan thật (đo bằng kiemDiaChi):
+     · "Lô 2345+" → 400 MA_VI_TRI_SAI
+     · "Căn 2229+ 2230 chợ" → 400
+     · "Toà CFGH+ Hà Nội" → 400
+     ("Km 9+500 QL1A" và "Ki ốt 2223+2224" thì qua.) Ít gặp, nhưng phải có ca khoá.
+3. viec/SDC-MA-1/ke_hoach.md mục "Agent phụ soát" câu 4 — K1.
+   - Kế hoạch ghi "chặn nhầm chỉ khi chữ có 4–8 CHỮ SỐ 2–9 dính +". Sai: mẫu có cờ 'iu' và bộ chữ CFGHJMPQRVWX, nên chữ cái cũng dính ("Toà CFGH+" → 400, đo được).
+4. viec/SDC-MA-1/trang_thai.md — thiếu hồ sơ theo LUAT §6.
+   - Chưa ghi kết quả `npm test`, `--day-du`, `node tu_chay/cong.js chay` (§6.3).
+   - Chưa ghi 1–3 thao tác cho chủ quán thử tay trên điện thoại, dù việc có đổi giao diện (§6.4).
+   - Chưa có báo cáo 7 mục (CLAUDE.md §7), nên chưa có mục CHƯA KIỂM.
+
+NGHI NGỜ:
+- Còn vài dạng mã sai lọt qua cả tách lẫn MA_NUA_VOI. Chúng được lưu im lặng vào chữ, và quầy HIỆN nguyên mã ra chữ (boMaViTri không bỏ). Đo bằng kiemDiaChi:
+    "Số 8, 7PG7XRXQ+RCXX" (thừa ký tự) · "7PG7XRXQ＋RC" (dấu cộng toàn khổ) · "7PG7XRXQ+RCSố 8" và "HàNội7PG7XRXQ+RC" (mã dính chữ)
+    · "7PG7XRXQ + RC" · "7PG7XRXA+RC" (ký tự ngoài bộ chữ)
+  Phiếu chỉ định nghĩa "mã sai" là "không đủ 10 ký tự", nên mấy dạng này nằm ngoài chữ phiếu. Nhưng chúng trái luật "màn quầy không bao giờ hiện mã ra chữ". Đề nghị ghi Phát hiện, hoặc ít nhất thêm ca dạng "thừa ký tự".
+- Mã đầy đủ cùng mã rút gọn của cùng chỗ ("7PG7XRXQ+RC XRXQ+RC Hà Nội") → 400 MA_VI_TRI_SAI, dù đã có mã đầy đủ. Phiếu ghi "mã đầy đủ thì không lỗi". Khách gửi cả hai dạng là có thể xảy ra. Không có ca nào chốt cách xử lý này.
+- Dữ liệu cũ: chữ trong CSDL có mã cụt hoặc mã 7 ký tự (boMaViTri không bỏ) hiện ra ô sửa. Nhân viên sửa ô chữ là gặp 400 cho tới khi tự xoá mã đi. Sửa riêng ghi chú thì không sao, vì TheKhach.jsx:68 chỉ gửi trường đã đổi. Chưa có ca cho dữ liệu cũ này.
+
+NGHIỆM THU:    9/9 mục có bằng chứng (mục 5 bằng chứng yếu — một chiều; ca K5 của mục 8 thiếu chữ có "+")
+CHƯA SOÁT ĐƯỢC: chưa chạy `node tu_chay/cong.js chay` và `npm test` riêng; `--day-du` PASS 222 · FAIL 3 (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1 — bài so
+  lịch sử git, chạy riêng đều xanh); chưa thử trên điện thoại / Ahamove thật; chưa soát bảo mật riêng.
+BÀI HỌC:
+- KHOÁ: GD13 ca ngược (form không vị trí KHÔNG có dòng "Đã xác định…") + đột biến "luôn hiện"; ca K5 chữ hợp lệ có "+" + đột biến siết MA_NUA_VOI;
+  ca "mã thừa ký tự": chốt báo lỗi hoặc ghi Phát hiện.
+- NGUYÊN TẮC (K3): kiểm "không hiện X" trên cây màn phải đọc cả value / props của ô nhập — hàm gom chữ con bỏ qua ô nhập, phép âm thành phép suông.
+- NGUYÊN TẮC (K5): mẫu bắt "dấu vết" (regex nới để bắt đầu vào sai) luôn cần một ca đầu vào hợp lệ chứa ký tự neo của mẫu (ở đây là "+").
+```
+
+## Vòng sửa 1 (sau soát lần 1)
+- Lỗi 1: GD13d bỏ nửa suông "KHÔNG chuỗi Plus Code" (ô chữ lấy `chu` từ cửa quầy `choQuay` đã bỏ mã — khoá ở máy chủ M1b / S1); thêm GD13e chiều ngược
+  (form sửa địa chỉ chưa vị trí + form Thêm KHÔNG có dòng vị trí) + đột biến VS-VI-TRI-LUON-HIEN → BẮT.
+- Lỗi 2: siết `MA_NUA_VOI` (maViTri.js): 4–7 ký tự + "+" + 2–3, hoặc 8 ký tự + "+" + 0–3 (8 + 2–3 = mã đầy đủ còn sót sau tách = ≥ 2 mã khác nhau →
+  vẫn báo). Ca K5 M9: 5 chữ hợp lệ có "+" ("Km 9+500 QL1A, Hà Nội", "Toà CFGH+ Hà Nội", "Căn 2229+ 2230 chợ Mơ", "Ki ốt 2223+2224 chợ Mơ",
+  "Ngõ 22+24 Láng Hạ") → 201, lưu nguyên, không vị trí. M9 ĐỎ trên code vòng 0 (2/5 bị 400), XANH sau siết. Đột biến VS-NUA-NOI-TRUOC, VS-NUA-NOI-CUT,
+  VS-NUA-MOI-CONG → BẮT. Biên hai bên `TRUOC` / `SAU` dùng chung cho MA và MA_NUA_VOI (gợi ý mục 8).
+- Lỗi 3: câu sai trong ke_hoach.md gạch đi, ghi lại đúng.
+- Lỗi 4: hồ sơ bổ sung ở các mục dưới.
+- Nghi ngờ — không sửa, ghi Phát hiện (ngoài chữ phiếu "không đủ 10 ký tự").
+
+## Phát hiện
+- Mã sai dạng khác (thừa ký tự "7PG7XRXQ+RCXX", dấu cộng toàn khổ "＋", mã dính chữ, "7PG7XRXQ + RC", ký tự ngoài bộ chữ) không bị tách cũng không bị
+  báo: lưu nguyên vào chữ và HIỆN ra màn quầy như chữ thường (boMaViTri chỉ bỏ mã đúng mẫu — có từ SO-DIA-CHI-1, cũng đúng với "+ Địa chỉ khác"). Phiếu
+  chỉ định nghĩa mã sai là "không đủ 10 ký tự" → không tự mở rộng; nếu chủ quán muốn chặn cả các dạng này thì một phiếu nhỏ: mở rộng MA_NUA_VOI + ca.
+- Mã đầy đủ CÙNG mã rút gọn trong một lần dán ("7PG7XRXQ+RC XRXQ+RC Hà Nội") → 400 MA_VI_TRI_SAI (tachMaViTri coi là 2 mã khác nhau). An toàn (không lưu
+  sai), lời báo bảo dán đủ mã — nhân viên xoá mã rút gọn là qua. Chủ quán muốn "có mã đầy đủ thì lấy mã đầy đủ" thì chốt thêm.
+- Dữ liệu cũ: chữ đã lưu có mã cụt / 7 ký tự (boMaViTri không bỏ) hiện trong ô sửa; sửa ô chữ mà không xoá phần đó → 400 cho tới khi xoá. Sửa ghi chú
+  thì không sao (TheKhach.jsx chỉ gửi trường đã đổi).
+
+## Soát bảo mật
+/soat-bao-mat (subagent general-purpose, chỉ đọc, diff 445fe85^..0a68ebe9). Lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 3 lọc báo nhầm không cần chạy). Báo cáo nguyên văn:
+
+# Soát bảo mật SDC-MA-1 (445fe85^..0a68ebe9): Không có lỗ hổng
+
+Mình đã đọc toàn bộ diff `server` và `client/src`, cùng hai file `server/utils/soDiaChi.js` (dòng 1–200) và `server/utils/maViTri.js` (dòng 1–55) ở HEAD, và các route sổ địa chỉ của quầy trong `server/routes/customers-v2.js`. Không có phát hiện nào đạt ngưỡng tin cậy từ 7 trở lên.
+
+Những chỗ đã rà, kèm lý do không phải lỗ hổng:
+
+1. **Quyền ghi `ma_vi_tri` từ quầy** (`soDiaChi.js:58-62`). Chỉ hai cửa POST và PUT `/:phone/dia-chi` gọi tới, và cả hai có `authenticate` + `checkPermission('sua_khach')` (`customers-v2.js`, các route `router.post/put("/:phone/dia-chi"...)`). Đây là hành vi chủ quán đã duyệt ngày 11.12. Quyền này cũng không mới: đường cũ `PUT /:phone/address` → `datTuChuoiCu` (`soDiaChi.js:161,179`) vốn đã tách mã vị trí bằng `tachMaViTri` rồi ghi vào `ma_vi_tri`. Chặn gửi `ma_vi_tri` riêng hoặc `mac_dinh` từ quầy (`soDiaChi.js:42`) vẫn giữ nguyên.
+2. **Chèn SQL.** Câu `UPDATE` ở `soDiaChi.js:132` ghép tên cột lấy từ `Object.keys(k.cot)`. Các khoá này chỉ do `kiemDiaChi` đặt từ một bộ tên cố định (ten, ma_vi_tri, chu, phuong, ghi_chu), còn mọi giá trị đều đi qua tham số `?`. Không có đường chèn.
+3. **Kiểm giá trị mã.** `tachMaViTri` chỉ trả `ma` khi khớp `MA_DAY_DU` (`maViTri.js:51`), mã đã viết hoa. Bộ ký tự Plus Code không chứa ký tự HTML hay SQL đặc biệt.
+4. **Một khách sửa địa chỉ của khách khác.** Câu đọc và câu ghi vẫn theo cặp `(id, khach_id)` (`soDiaChi.js:129`). App KH (`choViTri`) không đổi hành vi: nhánh `choViTri` vẫn bỏ mã như trước.
+5. **Biểu thức `MA_NUA_VOI`** (`maViTri.js:43`). Đây là biểu thức cố định, không ghép đầu vào. Rủi ro làm chậm máy chủ bằng biểu thức nằm trong loại trừ. Chữ vào đã bị giới hạn bởi `lamSachChu` và trần độ dài.
+6. **Lộ dữ liệu.** Thông báo lỗi `LOI_MA_QUAY` là chuỗi tĩnh, không lộ gì. Câu trả về cho quầy vẫn qua `dsChoQuay`, không có `ma_vi_tri`.
+7. **Màn hình `TheKhach.jsx`.** Chỉ thêm một dòng chữ tĩnh `{VI_TRI_CHU}` hiện bằng React, không dùng `dangerouslySetInnerHTML`. Không có nguy cơ XSS.
+
+CHƯA KIỂM: mình không chạy bài thử nào, và không soát bản build `client/dist` (chỉ đọc `client/src`). Cả hai bài thử `cong_cu/thu_SODIACHI1*.js` chỉ dùng cho kiểm thử nên nằm ngoài phạm vi soát.
+
+SOÁT BẢO MẬT: ĐẠT
