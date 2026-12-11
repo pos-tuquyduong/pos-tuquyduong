@@ -118,6 +118,29 @@ async function dsTin(csdl) {
   return { sap_gui: sap, da_gui: da.map((t) => ({ ...t, so_may: Number(t.so_may), so_ok: Number(t.so_ok), so_mo: Number(t.so_mo) })) };
 }
 
+/** THONG-BAO-KM-2 — báo cáo MỘT tin (luật 7: TÍNH từ tb_km_gui, tb_km_mo, tb_km_nhan): máy gửi / tới được / lỗi / gỡ, lượt mở từ màn khoá (day) và từ
+ *  hộp tin (hop), % mở = mở từ màn khoá / máy tới được (trần 100), tách nền tảng, số khách nhận đẩy / chỉ vào hộp. Tin gửi thử / không có → null (404). */
+async function baoCao(csdl, id) {
+  const tin = await csdl.queryOne(`SELECT id, loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai, ly_do, bat_dau_luc, xong_luc, tao_boi, tao_luc
+    FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'`, [id]);
+  if (!tin) return null;
+  const so = (x) => Number(x) || 0;
+  const g = await csdl.query('SELECT nen_tang, ket_qua, COUNT(*) AS n FROM tb_km_gui WHERE tin_id = ? GROUP BY nen_tang, ket_qua', [id]);
+  const m = await csdl.query('SELECT nen_tang, tu, COUNT(*) AS n FROM tb_km_mo WHERE tin_id = ? GROUP BY nen_tang, tu', [id]);
+  const k = Object.fromEntries((await csdl.query('SELECT trang_thai, COUNT(*) AS n FROM tb_km_nhan WHERE tin_id = ? GROUP BY trang_thai', [id])).map((r) => [r.trang_thai, so(r.n)]));
+  const tong = (ds, loc) => ds.filter(loc).reduce((a, r) => a + so(r.n), 0);
+  const may = { tong: tong(g, () => true), ok: tong(g, (r) => r.ket_qua === 'ok'), loi: tong(g, (r) => r.ket_qua === 'loi'), go: tong(g, (r) => r.ket_qua === 'go') };
+  const moDay = tong(m, (r) => r.tu === 'day');
+  return {
+    tin, may,
+    mo: { day: moDay, hop: tong(m, (r) => r.tu === 'hop'), khong_ro: tong(m, (r) => r.tu !== 'day' && r.tu !== 'hop'), phan_tram: tinh.phanTramMo(moDay, may.ok) },
+    nen_tang: Object.fromEntries(H.NEN_TANG.map((n) => [n, { may: tong(g, (r) => r.nen_tang === n), ok: tong(g, (r) => r.nen_tang === n && r.ket_qua === 'ok'),
+      mo: tong(m, (r) => r.nen_tang === n) }])),
+    // dòng nhận giữ GIU_HOP_NGAY ngày — tin cũ hơn thì số khách về 0 (số máy / lượt mở vẫn còn)
+    khach: { day: (k.da || 0) + (k.dang || 0), hop: k.hop || 0, cho: k.cho || 0, lo_gio: k.lo_gio || 0 },
+  };
+}
+
 /** Ô "Người nhận" (B8 bổ sung): đếm KHÁCH (không máy), bỏ XOA-; "bật Ưu đãi" cùng vị từ máy với câu chọn người nhận. */
 async function nguoiNhan(csdl, luc) {
   const cd = await docCaiDatKm(csdl);
@@ -167,4 +190,4 @@ async function ghiCham(csdl, id, nenTang, tu, luc) {
   return true;
 }
 
-module.exports = { docCaiDatKm, dsLoai, kiemNoiDung, demNhom, taoTin, suaTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };
+module.exports = { docCaiDatKm, dsLoai, kiemNoiDung, kiemTin, demNhom, baoCao, taoTin, suaTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };

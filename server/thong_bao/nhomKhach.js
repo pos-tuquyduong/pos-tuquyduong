@@ -10,7 +10,7 @@ const tinh = require('./tinh');
 const soNguyen = (s, min, max) => (/^\d{1,4}$/.test(s || '') && Number(s) >= min && Number(s) <= max ? Number(s) : null);
 
 const NHOM = [
-  { ma: 'tat_ca', ten: 'Tất cả khách', thamSo: async () => null, dieuKien: async () => ({ sql: '1 = 1', ts: [] }) },
+  { ma: 'tat_ca', ten: 'Tất cả khách', khongSo: true, thamSo: async () => null, dieuKien: async () => ({ sql: '1 = 1', ts: [] }) },
   {
     ma: 'hang', ten: 'Theo hạng thẻ',
     thamSo: async (csdl) => ({ kieu: 'hang', lua_chon: (await csdl.query('SELECT id, name FROM pos_membership_tiers WHERE is_active = 1 ORDER BY sort_order, id'))
@@ -34,18 +34,24 @@ const NHOM = [
         AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.customer_phone = c.phone AND o.status <> 'cancelled' AND o.created_at > ?)`, ts: [tinh.congNgay(luc, -n)] };
     },
   },
+  // THONG-BAO-KM-2: tạo tài khoản trong KHACH_MOI_NGAY ngày (tính cả đúng mốc); created_at cũ dạng 'YYYY-MM-DD HH:MM:SS' → đổi về dạng getNow để so
+  { ma: 'moi_30', ten: `Khách mới ${H.KHACH_MOI_NGAY} ngày`, khongSo: true, thamSo: async () => null,
+    dieuKien: async (csdl, so, luc) => ({ sql: "REPLACE(c.created_at, ' ', 'T') >= ?", ts: [tinh.congNgay(luc, -H.KHACH_MOI_NGAY)] }) },
+  // tháng sinh (ngay_sinh 'YYYY-MM-DD') = tháng của giờ gửi; chưa có ngày sinh → ngoài
+  { ma: 'sinh_nhat_thang', ten: 'Sinh nhật trong tháng', khongSo: true, thamSo: async () => null,
+    dieuKien: async (csdl, so, luc) => ({ sql: 'substr(c.ngay_sinh, 6, 2) = ?', ts: [luc.slice(5, 7)] }) },
 ];
 
 /** Danh sách nhóm cho màn: [{ ma, ten, tham_so }]. */
 async function dsNhom(csdl) {
   return Promise.all(NHOM.map(async (n) => ({ ma: n.ma, ten: n.ten, tham_so: await n.thamSo(csdl) })));
 }
-/** 'tat_ca' | 'hang:<id>' | 'lau_chua_ghe:<n>' → { sql, ts } | null (nhóm sai). */
+/** 'tat_ca' | 'moi_30' | 'sinh_nhat_thang' (khongSo — không kèm số) | 'hang:<id>' | 'lau_chua_ghe:<n>' → { sql, ts } | null (nhóm sai). */
 async function dieuKienNhom(csdl, guiCho, luc) {
   if (typeof guiCho !== 'string') return null;
   const [ma, so, thua] = guiCho.split(':');
   const n = NHOM.find((x) => x.ma === ma);
-  if (!n || thua !== undefined || ((so === undefined) !== (ma === 'tat_ca'))) return null;
+  if (!n || thua !== undefined || ((so === undefined) !== !!n.khongSo)) return null;
   return n.dieuKien(csdl, so, luc);
 }
 

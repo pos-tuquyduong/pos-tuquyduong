@@ -74,4 +74,11 @@ const nenTang = (may) => (H.NEN_TANG.includes(may.nen_tang) ? may.nen_tang : H.N
 const NEN_TANG_SQL = `(CASE WHEN m.nen_tang IN (${H.NEN_TANG.map((n) => `'${n}'`).join(', ')}) THEN m.nen_tang `
   + `${Object.entries(H.NEN_TANG_CHUA_BAO).map(([loai, n]) => `WHEN m.loai = '${loai}' THEN '${n}'`).join(' ')} END)`;
 
-module.exports = { kiemChu, congGiay, congNgay, dauNgay, chuanLuc, trongGioYen, hetGioYen, kiemCaiDatKm, caiDatTuDong, canhBaoChu, nenTang, NEN_TANG_SQL };
+/** THONG-BAO-KM-2 — % mở của báo cáo: lượt mở từ màn khoá / máy tới được, làm tròn, trần 100 (App báo trùng); chưa máy nào tới → null. */
+const phanTramMo = (moDay, ok) => (ok > 0 ? Math.min(100, Math.round((moDay * 100) / ok)) : null);
+/** Thẻ {ten} có trong chữ mẫu → ['ten', …] (theo thứ tự gặp). */
+const theTrong = (chu) => [...String(chu || '').matchAll(/\{([^{}\s]+)\}/g)].map((x) => x[1]);
+/** Điền thẻ mẫu: {ten} → the[ten]; thẻ không có trong `the` giữ nguyên (phép kiểm thẻ lạ ở chỗ gọi). */
+const dienThe = (mau, the) => String(mau || '').replace(/\{([^{}\s]+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(the, k) ? String(the[k]) : m));
+
+module.exports = { phanTramMo, theTrong, dienThe, kiemChu, congGiay, congNgay, dauNgay, chuanLuc, trongGioYen, hetGioYen, kiemCaiDatKm, caiDatTuDong, canhBaoChu, nenTang, NEN_TANG_SQL };

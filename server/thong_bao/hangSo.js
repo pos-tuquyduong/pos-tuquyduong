@@ -16,6 +16,7 @@ module.exports = {
   NHIP_CU_GIAY: 120,         // tin đang gửi mà nhịp_luc cũ hơn → làn đó đã chết (máy chủ khởi động lại) → giành lại, gửi nốt
   HEN_QUA_KHU_GIAY: 60,      // hẹn giờ sớm hơn bây giờ quá chừng này → 400
   LAU_CHUA_GHE: { min: 1, max: 365, mac_dinh: 30 },
+  KHACH_MOI_NGAY: 30,        // nhóm "Khách mới 30 ngày" (moi_30) — đổi số thì đổi cả mã nhóm (mã nằm trong tin đã lưu)
   MA_MO_TOI_DA: 64,          // ký tự của <mã> trong mo
   NEN_TANG: ['ios', 'android', 'web'],
   NEN_TANG_CHUA_BAO: { apns: 'ios', webpush: 'web' },   // máy cũ App chưa báo nen_tang → đoán theo kênh (Web Push = trình duyệt)
