@@ -3,6 +3,7 @@
 import { Eye, Trash2 } from 'lucide-react';
 import { locDon, demLoc, tongHien, chuNutNhan, hanhDong, choNhan } from './donGop.js';
 import { ThanhBuoc } from './PhanBuoc.jsx';
+import { laDonThu } from '../../components/viTuDonThu.js';   // DON-THU-2: nhãn "Đơn thử" trong danh sách
 
 const NGUON = [['tatca', 'Tất cả'], ['quay', '🏪 Quầy'], ['app', '📱 App'], ['giao', '🛵 Giao']];
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -36,7 +37,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
                 return (
                   <div key={o.id} className={`dg-dong${choNhan(o) ? ' dg-cho' : ''}${huy ? ' dg-huy' : ''}`} onClick={() => mo(o)}>
                     <div className="dg-ma" title={o.code}><strong style={{ fontSize: '1.15rem' }}>{soHd(o.code)}</strong>
-                      <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}</small></div>
+                      <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}</small></div>
                     <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
                       {o.mon_tom ? <small className="dg-mon">{o.mon_tom}</small> : null}</div>
                     <div className="dg-tien">{tien(o.total)}</div>

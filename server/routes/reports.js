@@ -15,6 +15,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getToday } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
 const { sqlDonNap, ID_NAP_TU } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
+const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
 
 const router = express.Router();
 
@@ -40,7 +41,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
         SUM(CASE WHEN status = 'completed' AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
       FROM pos_orders
-      WHERE DATE(created_at) = ? AND (customer_package_id IS NULL OR total > 0) AND NOT ${sqlDonNap('pos_orders')}
+      WHERE DATE(created_at) = ? AND (customer_package_id IS NULL OR total > 0) AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `, [date]);
 
     // Thống kê gói SP hôm nay
@@ -137,7 +138,7 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as balance,
         SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as discount
       FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')}
+      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
       GROUP BY period
       ORDER BY period
     `, [from, to]);
@@ -151,7 +152,7 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as total_transfer,
         SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as total_balance
       FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')}
+      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `, [from, to]);
 
     res.json({
@@ -274,7 +275,7 @@ router.get('/staff', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as revenue,
         SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_count
       FROM pos_orders
-      WHERE NOT ${sqlDonNap('pos_orders')}
+      WHERE NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `;
     const params = [];
 
@@ -318,7 +319,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
         SUM(CASE WHEN status = 'completed' THEN COALESCE(giam_ship, 0) ELSE 0 END) as total_ship_discount,
         AVG(CASE WHEN status = 'completed' AND discount > 0 THEN discount END) as avg_discount_per_order
       FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ?
+      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND ${sqlKhongThu('pos_orders')}
     `, [from, to]);
 
     // Thống kê theo mã chiết khấu
@@ -353,7 +354,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
         SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount,
         SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping
       FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ?
+      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND ${sqlKhongThu('pos_orders')}
       GROUP BY DATE(created_at)
       ORDER BY date DESC
     `, [from, to]);

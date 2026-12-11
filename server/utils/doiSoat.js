@@ -15,6 +15,7 @@ const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, congCuaKhoa, TEN_CONG } = require('./cong
 const { doiSoatGiao } = require('./giaoHang');   // GIAO-1 (K)
 const { sqlDonNap, sqlDonGift, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ · QUA-TANG-1: đơn gift (dải con)
 const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift card — MỘT hàm (soLieu)
+const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
 const batBien = () => require('../../cong_cu/gia_lap/bat_bien.js').BAT_BIEN;
@@ -127,13 +128,15 @@ function tinhKy(kieu, ngay) {
 // Một quy tắc cho tiền mặt và chuyển khoản (cach = 'cash' | 'transfer'); chủ quán chốt 18.10 (B): tiền thật vào két trong kỳ =
 // bán + nạp ví + thu nợ theo NGÀY THU − trả ra. Thu nợ cộng thẳng vào cột tiền của đơn GỐC (orders.js pay-debt) nên bán phải trừ phần thu.
 // NAP-1: tiền gói nạp bán ở quầy nằm ở CỘT TIỀN của đơn nạp (vào `ban`, đổi cách trả theo đơn) — nạp ví chỉ đếm dòng topup KHÔNG gắn đơn (nạp tay).
+// DON-THU-2 (chủ quán Câu 1, 10.12): đơn thử coi như CHƯA TỪNG BÁN — `ban` và `thu_no` bỏ đơn thử (đánh dấu đơn của ngày cũ thì két ngày đó tính lại).
 async function tienTheoSo(tu, den, cach) {
   const cot = cach === 'cash' ? 'cash_amount' : 'transfer_amount';
   const jTien = `CASE WHEN json_valid(chi_tiet) THEN (CASE WHEN json_extract(chi_tiet, '$.cach') = ? THEN json_extract(chi_tiet, '$.so_tien') END) END`;
   const [ban, thuNo, napVi, traRa] = await Promise.all([
     chiDoc(`SELECT COALESCE(SUM(o.${cot} - (SELECT COALESCE(SUM(${jTien}), 0) FROM pos_order_log WHERE order_id = o.id AND loai = 'thu')), 0) AS n
-      FROM pos_orders o WHERE DATE(o.created_at) BETWEEN ? AND ?`, [cach, tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(${jTien}), 0) AS n FROM pos_order_log WHERE loai = 'thu' AND DATE(luc) BETWEEN ? AND ?`, [cach, tu, den]),
+      FROM pos_orders o WHERE DATE(o.created_at) BETWEEN ? AND ? AND ${sqlKhongThu('o')}`, [cach, tu, den]),
+    chiDoc(`SELECT COALESCE(SUM(${jTien}), 0) AS n FROM pos_order_log l WHERE loai = 'thu' AND DATE(luc) BETWEEN ? AND ?
+      AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = l.order_id AND NOT (${sqlKhongThu('o')}))`, [cach, tu, den]),   // DON-THU-2: thu nợ của đơn thử
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions
       WHERE type = 'topup' AND order_id IS NULL AND COALESCE(payment_method, 'cash') = ? AND DATE(created_at) BETWEEN ? AND ?`, [cach, tu, den]),
     // Đơn huỷ TRƯỚC HUY-1 (huy_ly_do_ma NULL): huỷ chỉ hoàn VÍ phần khách trả bằng ví; tiền mặt / CK của đơn thường không vào đâu → trả tận
@@ -159,9 +162,14 @@ async function tongHop(tu, den) {
       FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
-        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
+        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
       (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND DATE(luc) BETWEEN ? AND ?) AS tm,
-      (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'chuyen_khoan' AND DATE(luc) BETWEEN ? AND ?) AS ck`, [tu, den, tu, den, tu, den]),
+      (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'chuyen_khoan' AND DATE(luc) BETWEEN ? AND ?) AS ck,
+      -- DON-THU-2 (LUAT §5 — quy tắc đối soát): đơn thử TẠO trong kỳ — số đơn + tiền mặt / CK GHI TRÊN ĐƠN (cột tiền gồm cả thu nợ). Két bỏ phần bán theo ngày
+      -- tạo, phần thu nợ theo NGÀY THU (tienTheoSo) → thu nợ rơi kỳ khác thì dòng này không khớp từng đồng với két của kỳ (màn ghi rõ). Cùng câu (H2 khoá số câu).
+      thu.so_don, thu.tien_mat, thu.chuyen_khoan FROM (SELECT COUNT(*) AS so_don, COALESCE(SUM(cash_amount), 0) AS tien_mat,
+        COALESCE(SUM(transfer_amount), 0) AS chuyen_khoan FROM pos_orders o WHERE NOT (${sqlKhongThu('o')}) AND DATE(o.created_at) BETWEEN ? AND ?) thu`,
+    [tu, den, tu, den, tu, den, tu, den]),
     // VOUCHER-2 Q19 (chủ quán 13.11): "Tiền voucher đã giảm" = số ghi lúc tiêu (pos_voucher_grants.so_tien_giam) của voucher giảm MÓN trên đơn còn
     // completed trong kỳ (đơn huỷ / hoàn đã trả voucher về; mã khuyến mãi chung không phải voucher); "Giảm phí giao" = cột giam_ship (voucher ship — quán
     // bù) của cùng các đơn đó. Voucher ship không cộng vào dòng đầu (khỏi đếm hai lần). Cùng cột nguồn (so_tien_giam,
@@ -194,7 +202,7 @@ async function tongHop(tu, den) {
     Array.from({ length: 11 }, () => [tu, den]).flat()),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
-    huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
+    huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },

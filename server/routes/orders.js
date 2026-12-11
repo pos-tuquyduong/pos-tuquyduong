@@ -23,7 +23,7 @@ const {
 } = require("../utils/helpers");
 const banHang = require("../kho/banHang");   // KHO-3a: bán trừ kho POS trong giao dịch đơn, trả kho khi huỷ / xoá
 const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
-const { ghiVi, loiGhi, ghiHoan, khaDungVi } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
+const { ghiVi, loiGhi, ghiHoan, khaDungVi, trongGiaoDich } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
@@ -48,6 +48,8 @@ const { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU } = require("../utils/die
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
 const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
+const danhDauThu = require("../utils/danhDauThu"); // DON-THU-2: đơn thử — lý do cố định, chặn tiền qua cổng
+const { kiemPinChuQuan } = require("../utils/pinChuQuan"); // DON-THU-2: đánh dấu đơn thử — PIN chủ quán (hàm chung)
 const { chotDonDau } = require("../utils/gioiThieu"); // GIOI-THIEU-1: thưởng người giới thiệu khi đơn đầu hoàn tất — sau giao dịch đơn, không bao giờ ném
 
 // P22-23: MỘT công thức điểm cho đơn thu đủ lúc tạo (POST /) và lúc thu đủ nợ (pay-debt) — đọc cài đặt LÚC GỌI.
@@ -1846,7 +1848,8 @@ async function chiaHoan(tx, order, huy = null) {
   return { me, con, tuVi, ngoaiVi: con - tuVi, tienMat };
 }
 async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
-  const { me, con, tuVi, ngoaiVi, tienMat } = await chiaHoan(tx, order, huy);
+  const { me, tuVi, tienMat, ...chia } = await chiaHoan(tx, order, huy);
+  const ngoaiVi = huy?.thu ? 0 : chia.ngoaiVi;   // DON-THU-2 (Câu 1): đơn thử — tiền mặt / CK coi như chưa từng thu: không vào ví, không ra két
   if (huy && !order.customer_phone) {
     const cach = huy.hoanNgoai || 'tien_mat';
     if (ngoaiVi > 0) {
@@ -1858,7 +1861,7 @@ async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
   const phanTienMat = huy ? Math.min(ngoaiVi, tienMat) : ngoaiVi;
   await ghiHoan(tx, order, { me, tuVi, tienMat: phanTienMat, ck: ngoaiVi - phanTienMat, huy: !!huy }, { nguoi, luc, ghiChu: `Hoàn tiền ${viec} đơn ${order.code}`,
     ghiChuMe: `Hoàn tiền mẹ ${viec} đơn ${order.code} (KH: ${order.customer_name})` });
-  return { tai_khoan: me + con, tien_mat: 0 };
+  return { tai_khoan: me + tuVi + ngoaiVi, tien_mat: 0 };
 }
 
 // HUY-1 (C): lý do huỷ — MỘT danh sách cho máy chủ, màn quầy (GET /orders/ly-do-huy) và App (nhãn, utils/donApp.js).
@@ -1890,12 +1893,12 @@ async function coQuyenHuy(csdl, role) {
  * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
-async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
+async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }) {
   // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
   if (!(await coQuyenHuy(tx, user.role))) {
     return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
   }
-  const lyDo = docLyDoHuy(body);
+  const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body);   // DON-THU-2: đơn thử — lý do cố định (mã không nằm trong LY_DO_HUY)
   let order, huyGiao, hoan;
   order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
   if (!order) {
@@ -1904,13 +1907,21 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
+  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán; đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
+    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
+    if (chan) return chan;
+    if (await giaoHang.donGiaoDangChay(tx, order.id)) {
+      return { loi: { status: 409, body: { error: "Đơn đang có chuyến Ahamove — huỷ chuyến trước", code: "HUY_CHUYEN_TRUOC" } } };
+    }
+  }
   // HUY-1 (B): quản lý huỷ đơn TRONG NGÀY (giờ VN, cùng quy ước getNow với created_at); đơn ngày trước chỉ chủ quán.
   if (user.role !== "owner" && String(order.created_at || "").slice(0, 10) < now.slice(0, 10)) {
     return { loi: { status: 403, body: { error: "Đơn của ngày trước — chỉ chủ quán huỷ được", code: "HUY_DON_NGAY_TRUOC" } } };
   }
   // GIAO-1 (J): đơn giao — quản lý / chủ quán + lý do, huỷ theo bước chuyến; đơn không giao trả null, đường cũ y nguyên.
   // HUY-1: nhận lý do đã ghép (mã + ghi thêm); thiếu lý do thì cổng giao báo trước (≥ 3 ký tự), đơn thường báo ngay dưới — cùng mã lỗi.
-  huyGiao = await giaoHang.kiemHuyDonGiao(tx, order, user, { ...body, reason: lyDo?.chu });
+  // DON-THU-2: đơn thử KHÔNG đi cổng giao (cachHuyDon chặn đơn đã giao xong / đòi hoàn ngoài máy) — chuyến đóng sau cổng trạng thái, phí đã chạy giữ.
+  huyGiao = thu ? null : await giaoHang.kiemHuyDonGiao(tx, order, user, { ...body, reason: lyDo?.chu });
   if (huyGiao?.loi) return { loi: huyGiao.loi };
   if (body?.hoan_ngoai_may != null && !huyGiao) {   // HUY-LIEN-2: đơn không giao không có nhánh "đã hoàn tiền ngoài máy"
     return { loi: { status: 409, body: { error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: null } } };
@@ -1942,6 +1953,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
     } } };
   }
   if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
+  if (thu) await giaoHang.dongChuyenKhiHoan(tx, order.id, now, lyDo.chu);   // DON-THU-2: chuyến chưa gọi xe / đã huỷ chuyến / giao lỗi → đóng (huy), nhả mã; chuyến xong giữ nguyên; phí chuyến đã chạy vẫn tính (daChay)
   // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
   await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
 
@@ -1950,9 +1962,9 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
     return { loi: { status: 400, body: LOI_GOI_DA_KET_THUC } };
   }
   // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
-  hoan = await hoanVi(tx, order, user.username, now, "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
+  hoan = await hoanVi(tx, order, user.username, now, thu ? "đánh dấu thử" : "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
   await traLuotMa(tx, order);
-  await truDiemDon(tx, order, user.username, now, "Huỷ");
+  await truDiemDon(tx, order, user.username, now, "Huỷ");   // DON-THU-2 (Câu 2): App đọc NGUYÊN lý do điểm (/api/kh/diem) → đơn thử ghi như huỷ
 
   // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
   // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
@@ -2059,6 +2071,27 @@ router.put(
     }
   },
 );
+
+/**
+ * DON-THU-2: PUT /api/pos/orders/:id/don-thu { pin } — "Đánh dấu đơn thử": chỉ chủ quán + PIN chủ quán (kiểm TRƯỚC giao dịch — PIN ghi bộ đếm riêng)
+ * → CHÍNH hàm huỷ (huyDonTrongGiaoDich, thu: true) trong một giao dịch. Trả { success, message, hoan }.
+ */
+router.put("/:id/don-thu", authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== "owner") return res.status(403).json({ error: "Chỉ chủ quán đánh dấu đơn thử", code: "CHI_CHU_QUAN" });
+    const pin = await kiemPinChuQuan(req.body?.pin);
+    if (pin.loi) return res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+    const now = getNow();
+    const kq = await trongGiaoDich(async (tx) => {
+      const r = await huyDonTrongGiaoDich(tx, { orderId: req.params.id, user: req.user, body: {}, now, thu: true });
+      return r.loi ? { huy: true, ...r } : r;   // huy → trongGiaoDich rollback
+    });
+    if (kq.loi) return res.status(kq.loi.status).json(kq.loi.body);
+    res.json({ success: true, message: "Đã đánh dấu đơn thử", hoan: kq.hoan });
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
 
 // P24 (chủ quán duyệt 24.10): đơn rời 'completed' bằng huỷ / xoá → trừ lại điểm đã cộng, cho phép số dư âm. CÙNG giao dịch, KHÔNG
 // bọc try/catch: lỗi ghi → rollback cả lệnh, sổ điểm luôn cân. Dòng 'adjust' CÓ order_id dành RIÊNG cho trừ điểm theo đơn (huỷ / xoá; tiền trả vào tài khoản: duyệt hoàn, đền bù, kết thúc gói — utils/diemThat.js truDiemHoan) (I8 canh). Gom

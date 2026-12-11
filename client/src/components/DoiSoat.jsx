@@ -9,6 +9,7 @@ import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
+import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
@@ -241,6 +242,8 @@ export default function DoiSoat() {
             </div>
           )}
 
+          <DongDonThuKet huy={t?.huy_don} />
+
           {t?.xoa_tk?.so_khach > 0 && (
             <div className="card mb-1">   {/* XOA-TK-1 (B4): số máy chủ tính — KHÔNG vào két / Thực thu (tiền đã thu từ trước, khách bỏ lại) */}
               <div>Số dư khách bỏ khi xoá tài khoản: <b>{dong(t.xoa_tk.so_du_bo)}</b> · {t.xoa_tk.so_khach} khách · {(t.xoa_tk.diem_bo || 0).toLocaleString('vi-VN')} điểm bỏ</div>
@@ -274,6 +277,7 @@ export default function DoiSoat() {
               {t.giao.don_huy.length > 0 && (
                 <div style={{ fontSize: '0.85rem' }}>Đơn giao huỷ: {t.giao.don_huy.map((d) => `${d.code}${d.do_da_pha === 'bo_di' ? ' (đồ bỏ đi — ghi hàng hỏng)' : d.do_da_pha === 'dung_lai' ? ' (đồ dùng lại)' : ''}${d.phi_huy ? ` · phí huỷ ${dong(d.phi_huy)}` : ''}`).join(' · ')}</div>
               )}
+              <DongPhiGiaoThu giao={t.giao} />
             </div>
           )}
 
