@@ -12,6 +12,7 @@ const { docDs, docGhiChuNhanh, MA_NHOM_TOPPING, laToppingTheoNhom } = require('.
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
+const coLy = require('../utils/coLy');   // CO-LY-1: giá / hệ số từng cỡ của món
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -229,6 +230,11 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
   if (coCongThuc && vaiTro !== 'owner') return loi(403, 'CHI_CHU_QUAN', 'Chỉ chủ quán sửa công thức, cách làm, hạn dùng, mẻ và "cho bán khi thiếu"');
   if (coCongThuc && !('kieu' in b && 'cong_thuc' in b)) return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Lưu công thức phải gửi đủ cách làm và các dòng công thức');
   const p = { xacNhanGo: b.xac_nhan_go === true };
+  if ('co' in b) {   // CO-LY-1: giá từng cỡ theo quyền giá món (route); hệ số chỉ chủ quán (kiemCoMon)
+    const c = coLy.kiemCoMon(b.co, vaiTro === 'owner');
+    if (c.sai) return loi(c.sai.status, c.sai.code, c.sai.error);
+    p.co = c.ds;
+  }
   if ('price' in b) {
     if (!Number.isInteger(b.price) || b.price < 0) return LOI_GIA;
     p.gia = b.price;
@@ -310,6 +316,10 @@ async function ghiLuuMon(tx, idVao, p, nguoi) {
     return huy(loi(409, 'KHONG_GHI_DUOC_GIA', 'Món này chưa có khoá giá — không ghi được giá, báo người làm kỹ thuật'));   // khoá SX NULL (soát lần 1)
   }
   if (p.donVi) await themDonViBan(tx, p.donVi);
+  if (p.co) {
+    const r = await coLy.ghiCoMon(tx, id, p.co);
+    if (r.sai) return huy(loi(r.sai.status, r.sai.code, r.sai.error));
+  }
   if (p.ct) {
     const r = await ghiCongThuc(tx, id, p.ct);
     if (r.loi) return r;

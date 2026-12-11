@@ -33,6 +33,7 @@ const { tiLeHangMon } = require("../utils/giaHang"); // KH-API-2: % hạng từn
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
 const { readFlashState } = require("../utils/flashState");
 const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
+const coLy = require("../utils/coLy");   // CO-LY-1: giá theo (món, cỡ) — một hàm cho mọi đường tạo đơn
 const { getMembershipStatus, isTierUsable, goiBanDuoc, hanSauDong } = require("../utils/membershipStatus");
 const { kiemDonCuaMa, docCauHinhNhanDiem, maBillCuaVoucher } = require("./signup-codes"); // P20b: voucher từ mã bill — cùng phép kiểm với /claim, /nhan-diem; P22-23: hệ số nhân điểm
 
@@ -518,14 +519,21 @@ async function taoDonGoc(req, res, phien = null) {
       // Mix mode: SP từ gói → 0đ, SP lẻ → giá thường. TOPPING-1: topping đứng một mình = bán riêng (giá bán riêng, không có → 400).
       const rieng = layTuGoi ? null : giaBanRieng(product);
       if (rieng?.loi) return res.status(rieng.loi.status).json(rieng.loi.body);
-      const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : product.price;
+      // CO-LY-1: máy chủ tự tra giá theo (món, cỡ) — không gửi cỡ = cỡ Thường; gói chỉ lấy cỡ Thường (chủ quán chốt 11.12).
+      const co = await coLy.traCo({ query, queryOne }, product, item.co);
+      if (co.loi) return res.status(co.loi.status).json(co.loi.body);
+      if (layTuGoi && co.co_ma && co.co_ma !== coLy.CO_GOC) {
+        return res.status(400).json({ error: `Gói chỉ lấy cỡ Thường — ${product.name} cỡ khác bán như hàng lẻ`, code: "GOI_CHI_CO_THUONG" });
+      }
+      const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;
       const itemTotal = unitPrice * sl;
       subtotal += itemTotal;
 
       orderItems.push({
         product_id: product.id,
         product_code: product.code,
-        product_name: product.name,
+        product_name: coLy.tenCo(product.name, co.co_ten_ngan),   // CO-LY-1: "Trà (L)" — bill, lịch sử, danh sách đơn đọc thẳng tên dòng
+        co_ma: co.co_ma, co_ten: co.co_ten, co_ten_ngan: co.co_ten_ngan,
         unit: product.unit || 'túi',
         quantity: sl,
         unit_price: unitPrice,
@@ -1050,7 +1058,7 @@ async function taoDonGoc(req, res, phien = null) {
         vouchers: dongVoucher, voucher_loi: kv.loi,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
           tier_unit_price: it.tier_unit_price ?? null, flash_unit_price: it.flash_unit_price ?? null,
-          cha: it.cha ?? null, so_phan: it.so_phan ?? null })) } };   // TOPPING-1: dòng topping → chỉ số dòng cha (quầy / App ghép dòng)
+          cha: it.cha ?? null, so_phan: it.so_phan ?? null, co_ma: it.co_ma ?? null, co_ten_ngan: it.co_ten_ngan ?? null })) } };   // TOPPING-1: dòng topping → chỉ số dòng cha (quầy / App ghép dòng)
     }
 
     // ─── An toàn tiền bạc: đối chiếu tổng thanh toán máy khách gửi lên với total server tự tính ───
@@ -1207,12 +1215,13 @@ async function taoDonGoc(req, res, phien = null) {
         const ghi = await tx.run(
           `INSERT INTO pos_order_items (
             order_id, product_id, product_code, product_name,
-            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id,
+            co_ma, co_ten, co_ten_ngan
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [orderId, item.product_id, item.product_code, item.product_name,
            item.quantity, item.unit_price, item.total_price, item.unit || 'túi', item.note || null,
            item.flash_unit_price || null, item.tier_unit_price || null, item.tich_diem ?? null,   // DIEM-MON-1: dòng nạp không cờ (đơn nạp 0 điểm, không gộp món)
-           item.cha != null ? idDong[item.cha] : null],
+           item.cha != null ? idDong[item.cha] : null, item.co_ma ?? null, item.co_ten ?? null, item.co_ten_ngan ?? null],
         );
         idDong.push(Number(ghi.lastInsertRowid));
       }
