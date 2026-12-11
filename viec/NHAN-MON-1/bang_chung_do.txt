@@ -92,6 +92,7 @@ SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_THONGTINMON1.js: 89
 SỐ CA cong_cu/thu_KHO1.js: 81
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
+SỐ CA ban_mau_pos/thu/thu_nhan.js: 6
 
 ════════ Việc thêm 11.12 (phiếu "Chat bổ sung" — `ma` cố định cho nhãn) ════════
 Bài thu_NHANMON1.js thêm / đổi ca: A1b (4 mã), A6, A6b, A6c, A6d, D1b, F1 (4 khoá + ma), F1b, F4, F5, F6, F7 — tổng 101 ca (bản cuối 4d5a7f2b — vòng sửa 2: A6 đổi thứ tự, F5 khoá `ma` có mặt = null; vòng sửa 4: A6d không ghi đè, thêm A6e dòng gieo đã xoá).
@@ -120,3 +121,15 @@ TỔNG: 90 đạt · 8 hỏng
   ✗ A1b · ✗ A6 · ✗ A6d · ✗ A6e · ✗ A6b · ✗ D1b · ✗ F1 · ✗ F4 · ✗ F7 · ✗ F5 (A6c, F6 xanh — trên 07b12b87 mọi món đã có `nhan`, kho không dòng 'moi' thì cũng không gán)
 
 Sau vá (4d5a7f2b): thu_NHANMON1 101 đạt · 0 hỏng · thu_HOPDONG_KH 190 · 0 · đột biến 50/50 BẮT (đối chứng 101 · 0).
+
+── Q3 · ban_mau_pos/thu/thu_nhan.js (11.12, chat bàn 50 thêm vào Phạm vi) ─────────────────────────────
+Chép bản nháp viec/NHAN-MON-1/thu_nhan_ban_mau.js (5 phép, đã xoá bản nháp) + 1 phép bộ màu: mọi chip dùng đúng một cặp nền / chữ trong MAU_NHAN
+của server/utils/nhanMon.js (bộ do / vang / kem — một nguồn, không đen). Chạy trong thư mục nháp (scratchpad/dung_thu_nhan.py, cây giả lập gồm
+ban_mau_pos/ + server/utils/nhanMon.js):
+  đối chứng (bản mẫu + máy chủ hiện tại)              → 6 đạt · 0 hỏng · thoát 0
+  bản mẫu GỐC 43f7023^ (chưa có chip)                 → 2 đạt · 4 hỏng · thoát 1 — ĐỎ ở: chip sau tên món · thứ tự 2 nhãn · chip không onclick (đếm 3) · màu chip
+  đột biến bản mẫu: chip Hot nền #111111 (đen)        → 5 đạt · 1 hỏng — ĐỎ ở phép màu chip
+  đột biến máy chủ: MAU_NHAN.kem chữ #000000          → 5 đạt · 1 hỏng — ĐỎ ở phép màu chip (bản mẫu lệch nguồn máy chủ)
+bash ban_mau_pos/chay_thu.sh trên 035ff871: TỔNG: 241 đạt · 0 hỏng (235 + 6). DAC_TA §7 ghi 241.
+Q4: kiem_tra_truoc_khi_giao.js thêm ĐÚNG một dòng chayBaiThat('cong_cu/thu_NHANMON1.js') ngay sau dòng NHU-CAU-1 (git diff 29c437ca..035ff871 --
+kiem_tra_truoc_khi_giao.js: 1 dòng thêm, 0 dòng xoá).

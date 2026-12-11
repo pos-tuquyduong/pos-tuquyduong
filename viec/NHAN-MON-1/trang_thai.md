@@ -831,3 +831,16 @@ Thao tác tay cho chủ quán: không có màn mới — App đọc `ma` qua /ap
 ✓ CỔNG CHẠY ĐẠT
 GIT: fa91b299 NHAN-MON-1: trang_thai — bài học + báo cáo 7 mục việc thêm ma · 7bfe8471 NHAN-MON-1: trang_thai — soát lần 3 việc thêm nguyên văn, vòng sửa 4
 HEAD ĐÃ KIỂM: fa91b299
+
+## Làm tiếp sau trả lời Q3 · Q4 · Q5 (chat POS bàn 50, commit PHIEU 29c437ca — 11.12 ~16:50)
+Bước 1: hook mở phiên kéo nhánh 61e6f82b → 29c437ca; `git log --oneline -3`:
+29c437ca PHIEU: NHAN-MON-1 — chat trả lời Q3 (thu_nhan.js), Q4 (kiem_tra_truoc_khi_giao.js), Q5 (a)
+61e6f82b NHAN-MON-1: trang_thai — cổng ĐẠT việc thêm ma, HEAD ĐÃ KIỂM
+fa91b299 NHAN-MON-1: trang_thai — bài học + báo cáo 7 mục việc thêm ma
+- **Q5 = (a)** — không đổi code; lúc gộp chat đánh 077 → số kế tiếp và xoá tay dòng sổ kho thử nếu bộ chạy báo "đánh số lại".
+- **Q3** — `ban_mau_pos/thu/thu_nhan.js`: chép 5 phép bản nháp (bản nháp `viec/NHAN-MON-1/thu_nhan_ban_mau.js` đã xoá) + 1 phép khoá câu [CHẮC]
+  "bộ đỏ / vàng / kem, không đen" của DAC_TA: mọi chip một cặp nền / chữ trong `MAU_NHAN` đọc thẳng từ `server/utils/nhanMon.js` (một nguồn, bản mẫu
+  lệch máy chủ là đỏ). Đỏ trên bản mẫu gốc 2 · 4; hai đột biến màu đều bắt (bang_chung_do.txt mục Q3). `chay_thu.sh` 241 đạt · 0 hỏng; DAC_TA §7 = 241
+  (chat ghi 240 cho 5 phép — thêm phép màu theo lời chat "nếu gọn" nên 241).
+- **Q4** — `kiem_tra_truoc_khi_giao.js`: ĐÚNG một dòng `chayBaiThat('cong_cu/thu_NHANMON1.js')` ngay sau dòng NHU-CAU-1 (1 thêm · 0 xoá).
+- Không soát agent (chat soát thay — lời chat bàn 50).
