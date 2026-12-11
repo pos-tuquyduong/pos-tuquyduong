@@ -99,3 +99,12 @@ không — chỉ thêm trường hiển thị vào cửa đọc `/api/kh/menu` c
 - **(a)** — thêm `server/routes/backup.js` vào Phạm vi; đúng một dòng `{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' }` cạnh `pos_nhu_cau` + ca thử. Giữ bảng `pos_nhan_mon`.
 - Phát hiện màn khách / xem trước App không có chip: KHÔNG làm trong việc này (chủ quán chỉ nêu quầy, App, web) — chat báo chủ quán.
 - Lịch mới: khai trương T2 14.12, hết gộp tính năng 20:00 T7 12.12. Bước nâng cấp: main đã có 077 → dùng **078** (chat đánh lại nếu trùng lúc gộp).
+
+## Chat bổ sung (11.12.2026 14:20, chat POS bàn 50 — thư App KH `claude/YEU_CAU_APPKH_GUI_POS_11122026b.md` mục 2)
+Việc thêm NHỎ, làm ngay trong việc này (chủ quán đã chốt dùng nhãn POS cho tab Trang chủ / nhóm Menu của App):
+- `GET /api/kh/menu`: mỗi nhãn trong `nhan[]` thêm `ma` CỐ ĐỊNH: `"ban_chay"` · `"moi"` · `"hot"` · `"dac_biet"` cho 4 nhãn gieo sẵn (gieo `ma_he_thong` cho
+  CẢ 4 nhãn, không chỉ "Mới"); nhãn chủ quán tự thêm → `ma: null`. Đổi tên hiển thị KHÔNG đổi `ma`. `ma` không sửa được ở màn Cài đặt.
+- MỌI món trong `/menu` có trường `nhan` (mảng, `[]` khi không gắn) — App coi có trường này là POS đã có nhãn.
+- Hợp đồng: `nhan[] { ma, ten, mau }` + câu trên. Bài thử: ca `ma` đúng 4 nhãn gieo · đổi tên "Hot" → "Đang hot" vẫn `ma: "hot"` · nhãn tự thêm `ma: null` ·
+  món không nhãn `nhan: []`. Bước nâng cấp: nếu bước nhãn chưa lên main thì sửa trong CHÍNH bước đó (chưa chạy production); kho thử đã chạy → thêm câu
+  UPDATE an toàn (chỉ THÊM). Cổng ĐẠT lại rồi dừng.
