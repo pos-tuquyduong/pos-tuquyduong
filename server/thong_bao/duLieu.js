@@ -31,6 +31,9 @@ async function kiemNoiDung(csdl, b, luc) {
   if (!noiDung) return loi(400, 'TIN_KHONG_HOP_LE', `Nội dung 1–${H.GIOI_HAN.noi_dung} ký tự, một dòng`);
   const mo = await kiemMo(csdl, b.mo, luc);
   if (!mo) return loi(400, 'TIN_KHONG_HOP_LE', 'Chỗ mở trong App không có hoặc không còn');
+  // THONG-BAO-KM-2: tin mở một mã săn sale phải ghi ĐÚNG mã đó trong chữ — chữ và chỗ mở không được lệch nhau (khách gõ mã theo chữ)
+  const ma = String(b.mo).startsWith('ma:') ? String(b.mo).slice(3) : '';
+  if (ma && !tinh.coMaTrongChu(`${tieuDe} ${noiDung}`, ma)) return loi(400, 'MA_KHONG_CO_TRONG_CHU', `Ghi mã ${ma} trong tiêu đề hoặc nội dung tin`);
   return { loai: loai.ma, nhom: loai.nhom, tieu_de: tieuDe, noi_dung: noiDung, mo: b.mo, hanMo: mo.het_han };
 }
 

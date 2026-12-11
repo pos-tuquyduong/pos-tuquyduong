@@ -92,6 +92,15 @@ DOT_BIEN = [
   ('BV-SOAN-THAY-MA', [(SOAN, 'tieu_de: thayMa(x.tieu_de, cu, ma)', "tieu_de: x.tieu_de.split('{ma}').join(ma)", 1)], r'✗ U4 '),
   ('BV-SAO-LUU-LUAT', [(BK, "'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];", "'tb_km_mo', 'tb_km_dong_y'];", 1)], r'✗ S2 '),
   ('BV-SAO-LUU-XUAT', [(BK, "  { name: 'tb_km_luat', label: 'App - Tin tự động', key: 'ma' },", '', 1)], r'✗ S1 '),
+  # ── vòng sửa 2 (soát lần 2) ──
+  ('BV-MA-TRONG-CHU', [(DL, "  if (ma && !tinh.coMaTrongChu(`${tieuDe} ${noiDung}`, ma))", '  if (false)', 1)], r'✗ M5d '),
+  ('VS-MA-TRONG-CHU-CHUA', [(TI, "new RegExp(`(^|[^A-Z0-9_-])${String(ma).toUpperCase()}(?![A-Z0-9_-])`)", 'new RegExp(String(ma).toUpperCase())', 1)], r'✗ M5d '),
+  ('VS-MA-TRONG-CHU-HOA', [(TI, ".test(String(chu || '').toUpperCase());", ".test(String(chu || ''));", 1)], r'✗ M5d '),
+  ('VS-VOUCHER-HOA-THUONG', [(DC, "      if (code.trim().toUpperCase() !== String(existing.code).toUpperCase()\n        && await", '      if (await', 1)], r'✗ M4g '),
+  ('VS-SOAN-CU-RONG', [(UTI, "  const cu = m.kieu === 'ma' ? m.ma : '';", "  const cu = '';", 1)], r'✗ U5 '),
+  ('BV-CHON-MA-RONG', [(UTI, "  if (!ma) return { ...f, mo: 'ma:' };\n", '', 1)], r'✗ U5 '),
+  ('BV-UI-THIEU-MA', [(UTI, "  if (m.kieu !== 'ma' || !m.ma) return false;", '  return false;', 1)], r'✗ U5 '),
+  ('BV-UI-CHAN-THIEU-MA', [(SOAN, ' && !moThieuMa(mo) && !thieuMaTrongChu(f);', ' && !moThieuMa(mo);', 1)], r'✗ U5 '),
 ]
 BAI = 'thu_THONGBAOKM2.js'
 

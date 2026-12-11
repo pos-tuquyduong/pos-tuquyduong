@@ -7,7 +7,7 @@ import { api } from '../../utils/api';
 import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
-import { MO_CHON, tachMo, ghepMo, thayMa, moThieuMa, ghepNhom, tachNhom, soMacDinh, conLai, theConTrong, tuLoai, thanTin } from './tinh';
+import { MO_CHON, tachMo, ghepMo, chonMaTin, thieuMaTrongChu, moThieuMa, ghepNhom, tachNhom, soMacDinh, conLai, theConTrong, tuLoai, thanTin } from './tinh';
 
 const O = { display: 'grid', gap: 4, marginBottom: 10 };
 const PHU = { color: 'var(--phu)', fontSize: 12 };
@@ -21,11 +21,8 @@ export default function SoanTin({ kt, ban, suaId, dong, xong }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const doi = (k, v) => setF((x) => ({ ...x, [k]: v }));
-  // THONG-BAO-KM-2: chọn mã săn sale → mở đúng mã đó; thẻ {ma} và mã chọn lần trước trong chữ đổi thành mã vừa chọn (chữ và chỗ mở cùng một mã)
-  const chonMa = (ma) => setF((x) => {
-    const cu = tachMo(x.mo).kieu === 'ma' ? tachMo(x.mo).ma : '';
-    return { ...x, mo: ghepMo({ kieu: 'ma', ma }), tieu_de: thayMa(x.tieu_de, cu, ma), noi_dung: thayMa(x.noi_dung, cu, ma) };
-  });
+  // THONG-BAO-KM-2: chọn mã săn sale → mở đúng mã đó, {ma} / mã cũ trong chữ đổi theo; chữ lệch mã thì chặn gửi (thieuMaTrongChu, máy chủ kiểm lại)
+  const chonMa = (ma) => setF((x) => chonMaTin(x, ma));
 
   const mo = f ? tachMo(f.mo) : null;
   const { ma: maNhom, so: soNhom } = tachNhom(f ? f.gui_cho : '');
@@ -64,7 +61,7 @@ export default function SoanTin({ kt, ban, suaId, dong, xong }) {
 
   const conTieuDe = conLai(f.tieu_de, kt.gioi_han.tieu_de), conNoiDung = conLai(f.noi_dung, kt.gioi_han.noi_dung);
   const the = theConTrong(f.tieu_de, f.noi_dung);
-  const chuDu = conTieuDe >= 0 && conNoiDung >= 0 && !!f.tieu_de.trim() && !!f.noi_dung.trim() && the.length === 0 && !moThieuMa(mo);
+  const chuDu = conTieuDe >= 0 && conNoiDung >= 0 && !!f.tieu_de.trim() && !!f.noi_dung.trim() && the.length === 0 && !moThieuMa(mo) && !thieuMaTrongChu(f);
   const du = chuDu && !!guiCho && (!henGio || !!f.hen);
 
   const gui = async (henLuc) => {
@@ -108,6 +105,7 @@ export default function SoanTin({ kt, ban, suaId, dong, xong }) {
         <input className="form-input" value={f.noi_dung} onChange={(e) => doi('noi_dung', e.target.value)} data-viec="noi-dung" />
       </label>
       {the.length > 0 && <div style={{ color: 'var(--vang-dam)', fontSize: 13, marginBottom: 8 }}>Thay {the.join(', ')} bằng chữ thật trước khi gửi.</div>}
+      {thieuMaTrongChu(f) && <div style={{ color: 'var(--vang-dam)', fontSize: 13, marginBottom: 8 }}>Ghi mã {mo.ma} trong tiêu đề hoặc nội dung trước khi gửi.</div>}
       <label style={O}>Chạm vào tin thì mở
         <select className="form-input" value={mo.kieu === 'ct' ? f.mo : mo.kieu} onChange={(e) => doi('mo', ghepMo({ kieu: e.target.value, ma: '' }))}>
           {mo.kieu === 'ct' && <option value={f.mo}>{f.mo}</option>}

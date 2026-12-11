@@ -287,8 +287,10 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
         return res.status(400).json({ error: 'Mã này sinh từ mã in bill — không đổi tên được', code: 'MA_BILL_KHONG_DOI_TEN' });
       }
       // THONG-BAO-KM-2 (soát lần 1): voucher trong ví khách MỌI nguồn — ví trỏ theo chữ mã, đổi tên làm khách mất voucher và chữ mới thành mã
-      // CHUNG (cổng "mã riêng không hiện App" không còn nhận ra) → chặn. Mã tay không có dòng ví đổi tên như cũ.
-      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {
+      // CHUNG (cổng "mã riêng không hiện App" không còn nhận ra) → chặn. Mã tay không có dòng ví đổi tên như cũ. Chỉ khác hoa / thường (form Sửa
+      // luôn viết hoa, voucher cũ có thể lưu chữ thường) không phải đổi tên. Giữ mã lỗi riêng với MA_BILL_KHONG_DOI_TEN: bài cũ khoá mã đó cho mã bill.
+      if (code.trim().toUpperCase() !== String(existing.code).toUpperCase()
+        && await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {
         return res.status(400).json({ error: 'Voucher đang nằm trong ví khách — không đổi tên được', code: 'VOUCHER_KHONG_DOI_TEN' });
       }
       const duplicate = await queryOne(

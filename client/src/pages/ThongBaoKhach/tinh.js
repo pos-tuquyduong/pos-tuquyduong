@@ -32,6 +32,19 @@ export function thayMa(chu, cu, moi) {
   const thoat = cu.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
   return s.replace(new RegExp('(^|[^A-Za-z0-9_-])' + thoat + '(?![A-Za-z0-9_-])', 'g'), (m, dau) => dau + moi);
 }
+/** Ô chọn mã săn sale: f = tin đang soạn → tin mới (mo = ma:<mã>; chữ đổi theo thayMa). Chọn "— chọn mã —" chỉ bỏ mã khỏi chỗ mở, không xoá chữ. */
+export function chonMaTin(f, ma) {
+  const m = tachMo(f.mo);
+  const cu = m.kieu === 'ma' ? m.ma : '';
+  if (!ma) return { ...f, mo: 'ma:' };
+  return { ...f, mo: ghepMo({ kieu: 'ma', ma }), tieu_de: thayMa(f.tieu_de, cu, ma), noi_dung: thayMa(f.noi_dung, cu, ma) };
+}
+/** Tin mở một mã mà chữ không có ĐÚNG mã đó (nguyên chữ, không phân biệt hoa / thường) → chưa gửi được. Cùng luật máy chủ (thong_bao/tinh.js coMaTrongChu). */
+export function thieuMaTrongChu(f) {
+  const m = tachMo(f.mo);
+  if (m.kieu !== 'ma' || !m.ma) return false;
+  return !new RegExp(`(^|[^A-Z0-9_-])${m.ma.toUpperCase()}(?![A-Z0-9_-])`).test(`${f.tieu_de || ''} ${f.noi_dung || ''}`.toUpperCase());
+}
 /** Chỗ mở cần chọn thêm mã mà chưa chọn ('mon:' / 'ma:') → chưa gửi được. */
 export const moThieuMa = (mo) => CO_MA.includes(mo.kieu) && !String(mo.ma || '').trim();
 
