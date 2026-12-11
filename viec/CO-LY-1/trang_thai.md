@@ -98,6 +98,12 @@ của chúng nằm ở `tinh.js` / `chung.js` đã có đột biến (G1–G4).
   `bash ban_mau_pos/chay_thu.sh` (≥ 255), commit. Màn thật đã làm theo đúng hành vi bản nháp (mục G của phiếu).
 
 ## Phát hiện
+- **Cổng A13 sát ngưỡng giờ — có từ trước việc này** (`tu_chay/cong.js:322` `timeout: 900000` cho `--day-du`; file luật, ngoài Phạm vi — máy
+  KHÔNG nới, K8 "sát ngưỡng thì báo chủ quán"). Đo riêng trên máy mây, không chạy việc khác: `--day-du` trên GỐC 8f9b27ed ≈ 870 s (tổng giờ từng
+  bài 853,5 s · 152 bài), trên HEAD ≈ 901 s (883,4 s · 152 bài) — tăng ~30 s rải đều (thu_cong +4,3 · gia_lap/chay +4,1 · thu_gia_lap +3,0 …,
+  vài bài giảm), không bài nào của việc này chậm riêng (`thu_COLY1.js` không nằm trong `--day-du`; bước 079 chỉ 2 bảng + 4 cột). Cổng lần 1
+  đỏ A13 với phần đuôi RỖNG (lệnh bị cắt giờ, không phải phép hỏng); lần 2 ĐẠT. Đề xuất cho chủ quán / chat: (a) cổng in "quá giờ N s" khi
+  `r.status === null` thay vì đuôi rỗng (KHOÁ 4 ở ## Bài học); (b) nâng giờ của A13 hoặc chia `--day-du` — chủ quán quyết, máy không tự đổi.
 - Chương trình đặc biệt "miễn món" (học sinh giỏi…) CHƯA nối vào tính tiền đơn (`server/routes/orders.js` chỉ nhắc ở phần in — gốc 8f9b27ed: dòng 1491; HEAD: dòng 1500) →
   nhánh "chương trình miễn món: trần trên cỡ khách chọn" của nghiệm thu D không có code để sửa.
 - Đường đền tiền `server/routes/damages.js` 187–216 gom theo `product_code` + `MAX(unit_price)` — vô hại hôm nay (một món một giá), sẽ đền lố
@@ -486,6 +492,9 @@ phải hỏi chat một lần (Phạm vi bản mẫu).
   cổng so tên ca trong hồ sơ ("đột biến X bắt ca Y") với mẫu của X. Ca đỏ: hồ sơ ghi "X bắt cả B3g" mà mẫu của X chỉ `✗ B3c` (soát vòng 3).
 - **KHOÁ 3 (đề xuất — cổng `tu_chay/cong.js`):** phép kiểm `trang_thai.md` không còn "xem dòng dưới / xem mục X" trỏ vào chỗ không có (lặp 3
   vòng: "## Bài học" vòng 1–2, "npm test sau vòng 2" vòng 3). Ca đỏ: "xem ## Bài học" khi file chưa có tiêu đề đó.
+- **KHOÁ 4 (đề xuất — cổng `tu_chay/cong.js` A13):** lệnh bị cắt giờ (`r.status === null`) phải in "quá giờ <N> s" như A11 đã làm (dòng
+  "quá giờ trên code gốc"), không in đuôi rỗng. Đã gây: cổng lần 1 `✗ [A13] … --day-du đỏ:` không một dòng, máy phải đo lại ~30 phút mới biết
+  là quá giờ chứ không phải phép hỏng. Ca đỏ: cấu hình `lenh_kiem_day_du` = lệnh ngủ quá giờ → cổng phải in chữ "quá giờ".
 - **NGUYÊN TẮC 1 (đề xuất `KHUON_LOI.md` K3):** đường XUẤT ra định dạng ngoài (Excel, PDF, tem) phải có ca chạy THẬT đường xuất — phép "bảng
   có trong danh sách sao lưu" (A7) xanh trong khi tên trang có "/" làm "Sao lưu toàn bộ" trả 500; chỉ `npm test` của bài cũ bắt (A7b thêm sau).
 - **NGUYÊN TẮC 2 (đề xuất K5):** phép chặn so với giá trị MẶC ĐỊNH đọc từ Cài đặt phải có ca "Cài đặt đổi SAU khi dữ liệu đã tạo" (B3f) —
@@ -497,7 +506,26 @@ phải hỏi chat một lần (Phạm vi bản mẫu).
   vì chưa có file nào trong `ban_mau_pos/` được commit.
 - **BỎ 1:** `npm test … | tail` mất danh sách hỏng — lần sau ghi ra file rồi grep (một lần, thói quen lệnh).
 - **BỎ 2:** bài R4 dùng `TRA.name` thay `TRA.ten` — bắt ngay vì bài chạy đỏ trước khi sửa code; không lặp.
-Tóm: KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — mọi mục đều ngoài Phạm vi (`tu_chay/`, `KHUON_LOI.md`, mẫu phiếu): máy KHÔNG tự làm, chờ chat duyệt.
+Tóm: KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 2 — mọi mục đều ngoài Phạm vi (`tu_chay/`, `KHUON_LOI.md`, mẫu phiếu): máy KHÔNG tự làm, chờ chat duyệt.
+
+## Cổng chạy — `node tu_chay/cong.js chay . 342f11d4^ HEAD viec/CO-LY-1` (đứng ở HEAD 1e534cc6, cây sạch)
+Lần 1, nguyên văn:
+```
+· CẢNH BÁO A16: `cong_cu/thu_COLY1.js` chạy trên gốc in 86 ca ≠ 88 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên (K2 — in thật rồi mới kết luận): đuôi rỗng = lệnh bị cắt giờ 900 s (`tu_chay/cong.js:322`), không phải phép hỏng — chạy riêng
+`--day-du` ở HEAD ra `PASS 220 · FAIL 0 · CẢNH BÁO 1` sau ≈ 901 s; trên gốc ≈ 870 s (xem ## Phát hiện dòng đầu). Không đổi gì, chạy lại.
+Lần 2 (cùng HEAD 1e534cc6, cây sạch), nguyên văn:
+```
+· CẢNH BÁO A16: `cong_cu/thu_COLY1.js` chạy trên gốc in 86 ca ≠ 88 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+CẢNH BÁO A16 thuộc nhánh "bài dừng sớm trên gốc": trên gốc mục F của `thu_COLY1.js` sập (thiếu cột `co_ma`) nên in 86 ca — `bang_chung_do.txt`
+dòng 38; `SỐ CA cong_cu/thu_COLY1.js: 88` đúng số ở head. ĐẠT lần 2 là ĐẠT sát ngưỡng giờ — chủ quán / chat chạy lại cổng có thể gặp lại đỏ
+A13 rỗng như lần 1 (không do code việc này).
 
 ## Báo cáo 7 mục
 ```
@@ -517,6 +545,7 @@ BÀI THỬ:     cong_cu/thu_COLY1.js trên gốc 8f9b27ed → ĐỎ 7 đạt · 
              đột biến: 63 (VS- + BV-), ĐỐI CHỨNG XANH 88/0, BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0
              npm test PASS 216 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn trên gốc); --day-du PASS 220 · FAIL 0 · CẢNH BÁO 1 (sau commit 7a466633)
              soát độc lập 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay) · SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng)
+             cổng `cong.js chay` ở HEAD 1e534cc6: lần 1 ✗ A13 `--day-du` đuôi rỗng (quá giờ 900 s) · lần 2 ✓ CỔNG CHẠY ĐẠT
 ĐÃ RÀ K4:    grep "product.price|\.price" đường tạo đơn → orders.js 470/528 (đã qua traCo), manKhach.js 126 + topping.js 72/75 (chủ ý, không cỡ)
              grep "GROUP BY product_code|product_code = ?" server/ → 8 chỗ (damages 129/192/197/203/213, giaoHang 455, reports 74/202, diemThat 104):
              7 đã tách cỡ, diemThat 104 giữ có chủ ý (M/L chung tich_diem) — ghi Phát hiện
@@ -528,10 +557,11 @@ CHƯA KIỂM:   Bản mẫu ban_mau_pos/ chưa vào kho (chờ Phạm vi) → ch
              Turso thật / Render chưa chạy (kho thử libsql tệp tạm); bước nâng cấp 079 trên dữ liệu production chưa chạy
              Chi tiết đơn App GET /api/kh/don/:ma không có trường co (tên dòng đã có "(L)"); nhãn tồn tonMenu tính theo cỡ Thường
              Khôi phục sao lưu bảng pos_mon_co (khoá rowid) chỉ có ca xuất, chưa có ca khôi phục
+             Cổng A13 `--day-du` ≈ 901 s trên máy mây, giới hạn 900 s (gốc đã ≈ 870 s) — ĐẠT lần 2 nhờ máy chạy nhanh hơn chút; chạy lại có thể đỏ
 GIT:         7a466633 CO-LY-1: soát bảo mật — 0 lỗ hổng (trước / sau lọc), SOÁT BẢO MẬT: ĐẠT; đột biến cả bộ 63/63 BẮT
              3fb5224e CO-LY-1 vòng sửa 4 (chat soát thay): báo cáo soát vòng 3 nguyên văn, 3 đột biến neo đúng ca …
              (commit ghi báo cáo này + dòng cổng / HEAD ĐÃ KIỂM nằm sau — chỉ đổi viec/CO-LY-1/)
-BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học (mọi mục ngoài Phạm vi → đề xuất, chờ chat duyệt)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học (mọi mục ngoài Phạm vi → đề xuất, chờ chat duyệt)
 ```
 
 Thử tay cho chủ quán (điện thoại):
