@@ -15,6 +15,14 @@
 - Phiếu ghi CHỜ DUYỆT KẾ HOẠCH → DỪNG ở đây, chưa viết bài thử, chưa sửa code.
 
 ## Câu hỏi
+Câu hỏi MỚI 11.12 (sau ghép main — cho chat / chủ quán; máy đã làm xong mọi phần khác, DỪNG trước cổng cuối):
+A. Phạm vi phiếu cần thêm ĐÚNG TÊN hai file (máy không sửa phiếu). Cổng tĩnh với mốc main (cổng GitHub dùng `pull_request.base.sha` = đỉnh main;
+   lệnh: node tu_chay/cong.js tinh . c2d3cb08 HEAD viec/NHATKY-CAIDAT-1) báo đúng 2 dòng A6:
+   `✗ [A6] file luật cong_cu/thu_P26a.js phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)`
+   `✗ [A6] file server/nang_cap/082_nhat_ky_cai_dat.js không có trong Phạm vi của phiếu` (Phạm vi chỉ mở `server/nang_cap/07*_*.js`; chat đánh lại 076 → 082).
+   ĐỀ XUẤT: thêm hai dòng `- cong_cu/thu_P26a.js` và `- server/nang_cap/082_nhat_ky_cai_dat.js` vào ## Phạm vi. (Câu 1 cũ bên dưới là câu đầu.)
+B. Mốc cổng: sau ghép main, mốc cũ `ccccf53c^` kéo cả file của các việc main (90 dòng A6). Máy dùng mốc main `c2d3cb08` — đúng mốc cổng GitHub.
+   Không cần trả lời nếu chat đồng ý.
 Câu hỏi MỚI (10.12 tối — chờ chủ quán; máy làm tiếp phần không phụ thuộc, dừng trước cổng cuối):
 1. Phạm vi phiếu thêm ĐÚNG TÊN `cong_cu/thu_P26a.js`? Cổng báo (node tu_chay/cong.js tinh . ccccf53^ HEAD viec/NHATKY-CAIDAT-1):
    `✗ [A6] file luật cong_cu/thu_P26a.js phải ghi ĐÚNG TÊN trong Phạm vi`. Lý do sửa bài này: lệnh xoá mã giảm giá giờ chạy trong giao dịch có
@@ -118,6 +126,9 @@ Chờ chủ quán duyệt kế hoạch — 3 câu ở `ke_hoach.md` mục 6 (đ�
 | khôi phục sao lưu không trang → không dòng (vòng 4) | VS-khoi-phuc-sao-luu-rong | T16d |
 | bước 076 chạy thật qua chay.js (vòng 4) | VS-076-chi-muc-sai | T16b |
 | hai người cùng khôi phục → 409 DA_DOI_SAU (vòng 4) | VS-hai-nguoi-cung-qua | T9d / T10a |
+| Chữ gửi khách ghi nhật ký (ghép main 11.12) | BV-nk-chu-khach | T1b / T17a |
+| Chữ gửi khách: ô vắng = chữ mặc định đang dùng (ghép main) | VS-chu-khach-mac-dinh | T17a / T17b |
+| file cửa Cài đặt mới phải có trong bảng cửa (ghép main) | VS-cua-cai-dat-file-la | T1o |
 | dòng đúng cửa | VS-khoi-phuc-cua-khac | T11a |
 | cũ trống không khôi phục | VS-khoi-phuc-cu-trong | T11d |
 | dòng bí mật không khôi phục | VS-khoi-phuc-bi-mat | T11d |
@@ -583,3 +594,30 @@ BỎ (3):
 Cảnh báo (không chặn): A16 — bài mới in 61 ca trên gốc ≠ 80 ca ở HEAD: trên gốc các nhóm T6 / T10 / T11 / T12 sập nhóm vì cửa chưa có (bài
 dừng sớm nhóm đó — xem bang_chung_do.txt). Cổng chạy không báo A6 → Câu hỏi 1 không còn chặn cổng; vẫn giữ để chủ quán xác nhận Phạm vi.
 HEAD ĐÃ KIỂM: 6b7ed197
+
+## Phiên tiếp (11.12.2026) — sau khi chat ghép main (a786557a + PHIEU 98b50785)
+Bước 1: hook mở phiên kéo da2e9d8a → 98b50785. HEAD 98b50785 · FETCH_HEAD 98b50785 (bằng nhau). Ba dòng log lúc mở:
+- 98b50785 PHIEU: NHATKY-CAIDAT-1 — chat ghép main, việc còn lại cho máy (T1a, NDAPI1)
+- a786557a Ghep main c2d3cb08 vao viec/NHATKY-CAIDAT-1 — chat giai xung dot (con 2 bai do, may sua)
+- c2d3cb08 Merge pull request #210 from pos-tuquyduong/viec/TAM-DUNG-BH-1
+
+Việc còn lại của phiếu — làm gì, bằng chứng:
+1. T1a đỏ đúng 4 cửa giao việc mới (viec/duong.js POST /giao · POST /giao/:id/xong · POST /giao/:id/kiem · DELETE /giao/:id/lap) → xếp L "không
+   phải Cài đặt" như chat dặn. Căn cứ code: mẫu lặp do người giao tạo có `nguoi_giao` (viec/giaoViec.js `tao`, `ngungLap` xoá `WHERE nguoi_giao IS
+   NOT NULL`); màn Việc mẫu của Kho chỉ đọc / sửa mẫu `nguoi_giao IS NULL` (kho/viec.js dsMau, suaMau).
+2. Rà cửa ghi Cài đặt MỚI của main (git diff 8a1b696f c2d3cb08 -- server: grep router.put/post/delete + câu ghi):
+   - CHU-KHACH-1 `routes/chu-khach.js` PUT / — ghi pos_settings `chu_khach_*` = Cài đặt, CHƯA có nhật ký (chú thích dòng 7 của file còn dặn "gộp thì
+     gọi hàm nhật ký") → nay đi `nk.ghi` (cùng giao dịch); mục "Nhóm · Nhãn · chữ"; ô vắng khoá = chữ mặc định ĐANG DÙNG (về mặc định cũng là một lần
+     đổi; lưu lại đúng chữ đang dùng → không dòng). POST /xem-truoc không ghi → L. Không thuộc 8 cửa Khôi phục (không choKhoiPhuc).
+   - CAN-DUYET-2 Cài đặt việc `viec/duong.js` PUT /cai-dat — đã có nk.boc (chat ghép); bộ chụp đọc pos_viec_cai_dat (đủ 4 cột kiemCaiDat ghi).
+   - GIAO-VIEC-1: không có khoá Cài đặt "nhắc" riêng — giao việc ghi kho_viec / kho_viec_mau (nguoi_giao) / kho_anh_viec (mục 1).
+   - THONG-BAO-POS-1 `thong_bao_nv/duong.js` POST /may · DELETE /may/:id — máy RIÊNG của nhân viên nhận tin (nv_tb_may, theo user_id) → L.
+   - membership.js POST /cap · /thu-hoi (cấp / thu hạng — đã L), gift-card / in / settings / backup: không thêm cửa ghi Cài đặt mới.
+   KHOÁ mới (T1a chỉ quét file ĐÃ có trong bảng — file cửa mới như chu-khach.js lọt): T1o — mọi file dưới server/ có router.put/post/delete mà TỰ ghi
+   pos_settings phải có trong bảng cửa; tự kiểm trong ca; đột biến VS-cua-cai-dat-file-la (thêm câu ghi pos_settings vào routes/registrations.js → T1o
+   bắt). GIỚI HẠN: câu ghi qua hàm phụ ở file khác (utils/kho) không theo — cùng giới hạn T1 "không theo hàm phụ".
+3. `thu_NDAPI1.js` (chat thấy 8 ca đỏ cả ở main): máy này chạy 3 lần trên HEAD → 90 đạt · 0 hỏng cả 3 (11.12) → đỏ do môi trường máy chat, không
+   do ghép / nhật ký (K2). Không sửa.
+4. Đột biến BV-sao-luu-nhat-ky lạc neo sau ghép (danh sách miễn sao lưu của main thêm `kho_anh_viec`) → neo lại (42078a2f); chạy lại 1/1 BẮT.
+Bài mới: mốc main c2d3cb08 (cây git archive + bài HEAD) 12 đạt · 52 hỏng · tổng 64 ca (đỏ đúng câu T0 chưa bảng, T1b 78 cửa thiếu — có chu-khach,
+T17a–b không dòng) → HEAD 83 · 0. Đột biến: đối chứng 83/83; 71/72 lượt đầu (BV-sao-luu-nhat-ky HỎNG neo) + 1/1 sau neo lại = 72/72 BẮT.
