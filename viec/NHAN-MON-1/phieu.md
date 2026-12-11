@@ -52,6 +52,7 @@ của quầy, và App KH / web đọc được qua `GET /api/kh/menu` để vẽ
 ## Phạm vi
 - viec/NHAN-MON-1/**
 - server/nang_cap/077_nhan_mon.js
+- server/nang_cap/085_nhan_mon.js
 - server/utils/nhanMon.js
 - server/utils/thongTinMon.js
 - server/utils/nhuCau.js

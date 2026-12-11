@@ -855,3 +855,10 @@ SOÁT LẦN CUỐI: chat soát thay (lời chat bàn 50: việc nhỏ, không so
 CHƯA KIỂM thêm: phép màu đọc MAU_NHAN bằng regex dạng `ma: ['Tên', '#hex', '#hex']` — đổi cách viết hằng số ở nhanMon.js thì phép đỏ (đỏ rõ, không xanh oan).
 GIT: 2863b17d NHAN-MON-1: bằng chứng đỏ thu_nhan.js (SỐ CA 6) + trang_thai làm tiếp Q3 · Q4 · Q5 · 035ff871 NHAN-MON-1: Q3 bài bản mẫu thu_nhan.js …; Q4 nối thu_NHANMON1.js
 HEAD ĐÃ KIỂM: 2863b17d
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Bước 077 → **085** (main đã có 077–084); hợp đồng v48 → **v52**; DAC_TA §7 = 266 (260 + 6). Bài NHATKY-CAIDAT-1 xếp hai cửa nhãn món vào L (cùng khuôn nhu cầu).
+- Chạy ở HEAD: NHANMON1 101/0 · HOPDONG_KH 213/0 · NHUCAU1 152/0 · NHATKYCAIDAT1 83/0 · chay_thu.sh 266/0 · `npm test -- --day-du` PASS 224 · FAIL 1 (thu_NDAPI1 — lỗi môi trường máy chat, cũng đỏ trên main).
+- Q5 (a): kho thử đã ghi '077_nhan_mon' → khi khởi động báo "đánh số lại" ở 077 → chat chạy `DELETE FROM pos_nang_cap WHERE so = 77 AND ten = '077_nhan_mon'`.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 25fecd48
