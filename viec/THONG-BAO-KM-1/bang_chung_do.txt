@@ -206,3 +206,8 @@ SỐ CA cong_cu/thu_DTLUI1.js: 50
 # Chat POS bàn 50 — ghép main 11.12 (hợp đồng v49, bước 083/084, guiMayTho): chạy lại ở HEAD
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 209
 SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92
+
+# Chat POS bàn 50 — thu_THONGBAOPOS1.js N9 (sửa theo ghép: nv phải gọi guiMayTho, không gọi guiMay của khách)
+# trên code gốc (main 11.12, nv gọi guiMay(c, …)): 91 đạt · 1 hỏng — ✗ N9 thong_bao_nv gọi guiMayTho (không guiMay của khách) …
+# sau vá (HEAD): 92 đạt · 0 hỏng
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92

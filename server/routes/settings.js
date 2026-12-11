@@ -23,6 +23,7 @@ const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P1
 const { kiemCaiDat } = require('../utils/gioHoatDong');
 const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
+const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   // VOUCHER-3 (1): số voucher / đơn — một nguồn
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
@@ -32,8 +33,10 @@ const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá 
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
+const { KHOA_BAT_BUOC: KHOA_DONG_Y, chuanBatBuoc } = require('../utils/dongY');   // DONG-Y-2: số bản bắt buộc đồng ý — cùng vị từ với đường đọc (canDongY)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
@@ -67,6 +70,10 @@ const upload = multer({
   }
 });
 
+// NHATKY-CAIDAT-1: logo = ảnh → chỉ "đã đổi" / "đã xoá". Chụp DẤU (độ dài + giờ sửa), KHÔNG đọc cột value (LOGO-TAI-1: không kéo base64 qua mạng)
+// — hai lần tải cùng độ dài trong cùng một giây chỉ ra một dòng.
+const LOGO = { cua: 'logo', man: 'In bill & tem', chup: async (tx) => ({ store_logo: { ten: 'Logo cửa hàng', cot: { store_logo: (await tx.queryOne(
+  "SELECT NULLIF(length(value), 0) || ':' || updated_at AS dau FROM pos_settings WHERE key = 'store_logo'"))?.dau ?? null } } }) };
 // LOGO-TAI-1: ảnh logo đã được quầy thu nhỏ (mục tiêu 40 KB) → máy chủ chặn trên 60 KB; quá thì 413 LOGO_QUA_TO
 const LOGO_TOI_DA_BYTE = 60 * 1024;
 const LOI_LOGO_QUA_TO = { success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh đơn giản hơn.', code: 'LOGO_QUA_TO' };
@@ -100,6 +107,9 @@ router.get('/', authenticate, async (req, res) => {
     settings.forEach(s => {
       settingsObj[s.key] = s.value;
     });
+    // VOUCHER-3 (1): N ĐANG DÙNG (thiếu dòng / sai → mặc định của máy chủ) + trần — quầy và màn Mẫu voucher không tự giữ số riêng.
+    settingsObj.voucher_toi_da = String(await layToiDaVoucher());
+    settingsObj.voucher_toi_da_tran = VOUCHER_TOI_DA.tran;
 
     // TINGEE-1: cổng QR đang chọn + đã cài đủ biến chưa — CHỈ tên và đúng / sai, không bao giờ trả khoá.
     res.json({
@@ -146,7 +156,7 @@ router.get('/:key', authenticate, async (req, res) => {
 // (product-groups.js, signup-codes.js: manage_settings; mon / gia trong
 // products.js: sua_mon_gia tu QUYEN-RA-1), rieng duong nay bi sot.
 // Chu quan (role 'owner') LUON qua duoc (checkPermission trong middleware/auth.js) nen khong lo bi chan nham.
-router.put('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc('cai_dat'), async (req, res) => {
   try {
     const { settings } = req.body;
 
@@ -210,6 +220,13 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
       if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {
         return res.status(400).json({ success: false, error: 'Số ngày nhãn "Mới" là số nguyên từ 0 đến 365 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
+      }
+    }
+    // DONG-Y-2: "Bắt buộc đồng ý Chính sách riêng tư từ bản số" — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–9999 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
+    if (KHOA_DONG_Y in settings) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi bắt buộc đồng ý chính sách', code: 'CHI_CHU_QUAN' });
+      if (chuanBatBuoc(settings[KHOA_DONG_Y]) === null) {
+        return res.status(400).json({ success: false, error: 'Số bản bắt buộc là số nguyên từ 0 đến 9999 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
       }
     }
 
@@ -277,9 +294,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     const loiGiao = kiemGiaoHang(settings);
     if (loiGiao) return res.status(400).json({ success: false, error: loiGiao, code: 'CAI_DAT_KHONG_HOP_LE' });
 
-    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1–10 (máy chủ chặn VUOT_SO_VOUCHER theo số này).
-    if ('voucher_toi_da' in settings && !(/^\d{1,2}$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1 && Number(settings.voucher_toi_da) <= 10)) {
-      return res.status(400).json({ success: false, error: 'Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến 10', code: 'CAI_DAT_KHONG_HOP_LE' });
+    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1…trần (VOUCHER-3: trần một nguồn voucherCode.VOUCHER_TOI_DA; máy chủ chặn VUOT_SO_VOUCHER theo số này).
+    if ('voucher_toi_da' in settings && !(/^\d+$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1
+      && Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran)) {
+      return res.status(400).json({ success: false, error: `Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến ${VOUCHER_TOI_DA.tran}`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // TOPPING-2: số phần tối đa mỗi topping / ly — rỗng (= về mặc định) hoặc số nguyên 1…trần; cùng vị từ với đường đọc (chuanToiDaPhan).
     if (KHOA_TOI_DA_PHAN in settings && String(settings[KHOA_TOI_DA_PHAN]).trim() !== '' && chuanToiDaPhan(settings[KHOA_TOI_DA_PHAN]) === null) {
@@ -298,24 +316,20 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     let updated = 0;
     const timestamp = getNow();
 
-    // QUAN TRỌNG: Dùng for...of thay vì forEach vì có await
-    for (const [key, value] of Object.entries(settings)) {
-      // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
-      if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
-        await run('DELETE FROM pos_settings WHERE key = ?', [key]);
+    // NHATKY-CAIDAT-1: mọi khoá ghi trong MỘT giao dịch + nhật ký (trước đây ghi rời từng khoá — hỏng giữa chừng thì ghi dở)
+    await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings), true) }, async (tx) => {
+      for (const [key, value] of Object.entries(settings)) {
+        // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
+        if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
+          await tx.run('DELETE FROM pos_settings WHERE key = ?', [key]);
+          updated++;
+          continue;
+        }
+        await tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [key, String(value), timestamp]);
         updated++;
-        continue;
       }
-      // Sử dụng INSERT OR REPLACE để tự động thêm mới hoặc cập nhật
-      await run(`
-        INSERT INTO pos_settings (key, value, updated_at) 
-        VALUES (?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET 
-          value = excluded.value,
-          updated_at = excluded.updated_at
-      `, [key, String(value), timestamp]);
-      updated++;
-    }
+    });
 
     res.json({
       success: true,
@@ -323,6 +337,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       updated
     });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     console.error('PUT settings error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
@@ -350,13 +365,8 @@ router.post('/logo', authenticate, checkPermission('manage_settings'), nhanLogo,
     
     // Lưu vào database
     const timestamp = getNow();
-    await run(`
-      INSERT INTO pos_settings (key, value, updated_at) 
-      VALUES ('store_logo', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET 
-        value = excluded.value,
-        updated_at = excluded.updated_at
-    `, [base64, timestamp]);
+    await nk.ghi(req, LOGO, (tx) => tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('store_logo', ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [base64, timestamp]));
 
     // Kiểm đã lưu: chỉ hỏi ĐỘ DÀI (không đọc lại cả dòng base64 qua mạng tới Turso — LOGO-TAI-1)
     const daLuu = await queryOne("SELECT length(value) AS n FROM pos_settings WHERE key = 'store_logo'");
@@ -394,10 +404,7 @@ router.delete('/logo', authenticate, checkPermission('manage_settings'), async (
     }
 
     const timestamp = getNow();
-    await run(`
-      UPDATE pos_settings SET value = '', updated_at = ?
-      WHERE key = 'store_logo'
-    `, [timestamp]);
+    await nk.ghi(req, LOGO, (tx) => tx.run(`UPDATE pos_settings SET value = '', updated_at = ? WHERE key = 'store_logo'`, [timestamp]));
 
     res.json({ success: true, message: 'Đã xóa logo' });
   } catch (err) {

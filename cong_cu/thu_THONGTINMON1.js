@@ -271,7 +271,7 @@ async function main() {
     const r = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkChu);
     k('B11 món TẮT bán đọc được: khoá món + 7 trường thông tin', la(r, 200) && r.j.sx_product_type === 'juice' && Number(r.j.sx_product_id) === 813 && r.j.name === 'Món thử 813'
       && r.j.gioi_thieu === 'Món tắt\nnhập trước' && r.j.youtube === 'https://youtu.be/tat' && r.j.mo_ta === 'Tắt bán' && Array.isArray(r.j.nhu_cau) && Array.isArray(r.j.the_chat), `${mt(r)} ${js(r.j)}`);
-    const KHOA_DOC = 'code,cong_dung,gioi_thieu,id,mo_ta,name,nhu_cau,success,sx_product_id,sx_product_type,thanh_phan,the_chat,youtube';
+    const KHOA_DOC = 'code,cong_dung,gioi_thieu,id,mo_ta,name,nhan,nhu_cau,success,sx_product_id,sx_product_type,thanh_phan,the_chat,youtube';   // NHAN-MON-1 (LUAT §6.7): nhan
     k('B11d câu trả lời ĐÚNG bộ khoá (khoá món + 7 trường) — không trả cả hàng pos_products', Object.keys(r.j || {}).sort().join(',') === KHOA_DOC, Object.keys(r.j || {}).sort().join(','));
     const nvDoc = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkNv);
     k('B11b nhân viên không có sua_mon_gia vẫn ĐỌC được (khối hiện chỉ xem)', la(nvDoc, 200) && nvDoc.j.youtube === 'https://youtu.be/tat', mt(nvDoc));
@@ -287,8 +287,8 @@ async function main() {
     k('C1 món đã nhập: gioi_thieu (giữ xuống dòng) + youtube', !!m && m.gioi_thieu === 'Giới thiệu dài\ndòng hai' && m.youtube === 'https://www.youtube.com/watch?v=abc' && m.mo_ta === 'Mô tả M', js(m && [m.gioi_thieu, m.youtube]));
     const t = await monMenu('tea_812');
     k('C2 món chưa nhập: gioi_thieu null, youtube null (khoá CÓ mặt)', !!t && 'gioi_thieu' in t && t.gioi_thieu === null && 'youtube' in t && t.youtube === null, js(t && Object.keys(t)));
-    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'youtube'];
-    k('C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube (không đổi / xoá trường cũ)', !!m && !!t && bang(Object.keys(m).sort(), KHOA) && bang(Object.keys(t).sort(), KHOA), Object.keys(m || {}).sort().join(','));
+    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'gioi_thieu', 'ma', 'mo_ta', 'moi', 'nhan', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'youtube'];   // NHAN-MON-1 (LUAT §6.7): nhan
+    k('C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube + nhan (NHAN-MON-1) (không đổi / xoá trường cũ)', !!m && !!t && bang(Object.keys(m).sort(), KHOA) && bang(Object.keys(t).sort(), KHOA), Object.keys(m || {}).sort().join(','));
     const quay = (await goi('GET', '/pos/products', undefined, tkChu)).j;
     const mq = Array.isArray(quay) ? quay.find((x) => x.unique_id === 'juice_811') : null;
     k('C4 quầy (GET /pos/products) cũng có hai trường (cùng docThongTin)', !!mq && mq.gioi_thieu === 'Giới thiệu dài\ndòng hai' && mq.youtube === 'https://www.youtube.com/watch?v=abc', js(mq && [mq.gioi_thieu, mq.youtube]));

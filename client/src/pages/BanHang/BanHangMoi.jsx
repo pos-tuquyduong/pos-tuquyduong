@@ -19,6 +19,7 @@ import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
 import NutTamDungApp from './NutTamDungApp';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
+import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
@@ -153,10 +154,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   // QUET-2: chọn lại CÙNG khách thì khoá giỏ không đổi → phải tự báo lại giỏ, không thì màn khách còn voucher cũ mà quầy đã xoá
   const boVoucher = () => { luotVc.current++; setViVoucher([]); setVcChon([]); setVcLoi({}); setLanBaoGio((n) => n + 1); };   // voucher gắn khách: đổi / bỏ khách, đơn mới → bỏ hết
-  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 3;
+  // VOUCHER-3 (1): số máy chủ (GET /settings trả N đang dùng) — quầy không giữ số riêng. Tải hỏng → 0 = chưa biết: quầy KHÔNG chặn (máy chủ vẫn là chốt N).
+  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 0;
+  // VOUCHER-3 (chủ quán 10.12): voucher máy chủ xét không dùng được cho giỏ (tinh-thu gần nhất) → mờ, không chọn được, lý do dưới chip.
+  const xetVc = Object.fromEntries((mayChu?.vouchers_xet || []).map((x) => [x.ma, x]));
   const latTaiCho = (code) => {
     setVcLoi((l) => { const n = { ...l }; delete n[code]; return n; });
-    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : c.length >= toiDaVoucher ? c : [...c, code]));
+    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : toiDaVoucher > 0 && c.length >= toiDaVoucher ? c : [...c, code]));
   };
   // QUET-2: có màn khách đã ghép → danh sách chọn là của MÁY CHỦ (khách chạm hay nhân viên chạm đều lật ở đó); quầy chép lại bản mới nhất.
   const coManKhach = (manKhach.q?.may?.length || 0) > 0;
@@ -168,6 +172,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     lanVc.current = Math.max(lanVc.current, n.lan); setVcChon(n.chon); setVcLoi(n.loi);
   };
   const latVoucher = async (code) => {
+    if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;   // VOUCHER-3: chip mờ — bấm không chọn (máy chủ vẫn chặn khi gửi)
     if (!latQuaMayChu(coManKhach)) { latTaiCho(code); return; }
     const luot = luotVc.current;
     const r = await manKhach.latVoucher(code);
@@ -498,7 +503,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 </span>
                 <span className="bh-chu-mon">
                   {s.code && <span className="bh-mon-ma">{s.code}</span>}
-                  <span className="bh-mon-ten">{s.name}</span>
+                  <span className="bh-mon-ten">{s.name}<ChipNhan ds={s.nhan_hien} /></span>
                   {coGia(s)
                     ? <span>{g < s.price && <span className="bh-gia-goc">{vnd(s.price)}</span>}<span className="bh-gia">{vnd(g)}</span></span>
                     : <span className="bh-mon-ton">Chưa có giá</span>}
@@ -580,7 +585,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
               <input value={maGo} onChange={(e) => setMaGo(e.target.value)} onBlur={() => setMa(maGo)} onKeyDown={(e) => { if (e.key === 'Enter') setMa(maGo); }}
                 placeholder="Mã khuyến mãi (nếu có)" maxLength={40} style={{ flex: 1, minHeight: 40, border: '1px solid var(--bh-vien)', borderRadius: 8, padding: '0 0.6rem' }} />
             </div>}
-            {!donRieng && <ChipVoucher vi={viVoucher} chon={vcChon} loi={vcLoi} toiDa={toiDaVoucher} onLat={latVoucher} />}
+            {!donRieng && <ChipVoucher vi={viVoucher} chon={vcChon} loi={vcLoi} xet={xetVc} toiDa={toiDaVoucher} onLat={latVoucher} />}
           </div>
           {!donRieng && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
           {!choPhiGiao && <ThuTien key={`${tong}-${soDuDung}-${soDuMeDung}-${khoa}`} coSo={coSo} tong={tong} phaiTra={phaiTra} khach={chiTienThat && khach ? { ...khach, balance: 0, parent_balance: 0 } : khach} soDuDung={soDuDung} soDuMeDung={soDuMeDung}

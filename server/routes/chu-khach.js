@@ -4,26 +4,36 @@
  *  PUT /            { chu: { khoá: chữ } } — kiểm HẾT trước khi ghi (sai một ô thì không ghi ô nào); ô trống / bằng mặc định → XOÁ khoá (= về mặc định).
  *  POST /xem-truoc  { chu } — cùng luật; trả chữ máy chủ dựng bằng hàm thật (QR, dòng giảm màn khách); KHÔNG ghi gì.
  * Quyền sua_chu_khach (danhSachQuyen.js; chủ quán luôn qua — checkPermission).
- * Nhật ký đổi cài đặt: NHATKY-CAIDAT-1 chưa gộp (08.12) — gộp thì gọi hàm nhật ký ở PUT, ghi khoá · cũ → mới.
+ * Nhật ký đổi cài đặt (NHATKY-CAIDAT-1): PUT ghi mỗi ô thật đổi "Nhóm · Nhãn · chữ: cũ → mới" — ô vắng khoá = chữ MẶC ĐỊNH đang dùng (về mặc định
+ * cũng là một lần đổi; lưu lại đúng chữ đang dùng → không dòng). Cùng giao dịch với lần lưu (nk.ghi).
  */
 const express = require('express');
 const router = express.Router();
-const { beginTransaction } = require('../database');
+const nk = require('../utils/nhatKyCaiDat');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const chuKhach = require('../utils/chuKhach');
 
 const loi = (res, status, l) => res.status(status).json({ success: false, error: l.error, code: l.code });
+/** Nhật ký: chụp các ô của lần lưu — giá trị = chữ đang dùng (khoá vắng → mặc định của danh mục). */
+const nkChu = (cacKhoa, { mucChu, TIEN_TO_CHU_KHACH }) => ({ cua: 'chu_khach', man: 'Chữ gửi khách', chup: async (tx) => {
+  const ds = await nk.chupKhoa(tx, cacKhoa.map((k) => TIEN_TO_CHU_KHACH + k));
+  return Object.fromEntries(cacKhoa.map((k) => {
+    const m = mucChu(k), khoa = TIEN_TO_CHU_KHACH + k;
+    return [khoa, { ten: m ? `${m.nhom} · ${m.nhan}` : khoa, cot: { chu: ds[khoa]?.cot[khoa] ?? m?.mac_dinh ?? null } }];
+  }));
+} });
 
 router.put('/', authenticate, checkPermission('sua_chu_khach'), async (req, res) => {
   try {
     const chu = req.body?.chu;
     const sai = await chuKhach.kiem(chu);
     if (sai) return loi(res, 400, sai);
-    const { mucChu, TIEN_TO_CHU_KHACH } = await chuKhach.danhMuc();
+    const danh = await chuKhach.danhMuc();
+    const { mucChu, TIEN_TO_CHU_KHACH } = danh;
     const luc = getNow();
-    const tx = await beginTransaction();   // một lần Lưu = một giao dịch: lỗi giữa chừng thì không ô nào đổi
-    try {
+    // một lần Lưu = một giao dịch (cùng nhật ký): lỗi giữa chừng thì không ô nào đổi, không dòng nào
+    await nk.ghi(req, nkChu(Object.keys(chu), danh), async (tx) => {
       for (const [khoa, v] of Object.entries(chu)) {
         const t = v.trim();
         if (!t || t === mucChu(khoa).mac_dinh) await tx.run('DELETE FROM pos_settings WHERE key = ?', [TIEN_TO_CHU_KHACH + khoa]);
@@ -32,8 +42,7 @@ router.put('/', authenticate, checkPermission('sua_chu_khach'), async (req, res)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [TIEN_TO_CHU_KHACH + khoa, t, luc]);
         }
       }
-      await tx.commit();
-    } catch (e) { await tx.rollback(); throw e; }
+    });
     res.json({ success: true });
   } catch (e) {
     console.error('PUT chu-khach:', e.message);

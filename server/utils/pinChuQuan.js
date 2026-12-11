@@ -36,7 +36,7 @@ async function coPinChuQuan() {
 /** Đặt / đổi PIN — `user` là req.user. Mật khẩu đăng nhập so qua soMatKhauNhanVien (BAO-MAT-POS-1: chung bộ đếm 5 lần / 15 phút với
  *  PUT /auth/password → MAT_KHAU_SAI 400 / QUA_NHIEU_LAN 429). Đã có PIN → `pinCu` kiểm qua kiemPinChuQuan (tốn lượt, đang khoá thì 423) SAU phần
  *  kiểm dữ liệu. Đổi xong đặt lại bộ đếm PIN (PIN cũ vừa đúng). */
-async function datPinChuQuan(user, matKhau, pin, pinLai, pinCu) {
+async function datPinChuQuan(user, matKhau, pin, pinLai, pinCu, q = { run }) {   // q: câu ghi bọc Nhật ký Cài đặt (route) — kiemPinChuQuan ghi bộ đếm NGOÀI giao dịch
   if (user?.role !== 'owner') return loi('CHI_CHU_QUAN');
   const so = await soMatKhauNhanVien(user.id, String(matKhau ?? ''));
   if (so.loi) return so;
@@ -46,7 +46,7 @@ async function datPinChuQuan(user, matKhau, pin, pinLai, pinCu) {
     const cu = await kiemPinChuQuan(pinCu);
     if (cu.loi) return cu;
   }
-  await run(`INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, ?, ?)
+  await q.run(`INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, ?, ?)
     ON CONFLICT(id) DO UPDATE SET pin_bam = excluded.pin_bam, sai = 0, khoa_den = NULL, dat_boi = excluded.dat_boi, dat_luc = excluded.dat_luc`,
   [await bcrypt.hash(String(pin), 10), user.username, getNow()]);
   return {};

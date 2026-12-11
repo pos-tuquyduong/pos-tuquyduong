@@ -1,5 +1,5 @@
 /**
- * Bước 085 (THONG-BAO-KM-2 — số TẠM, chat đánh lại lúc gộp): bước 3–4 của tin ưu đãi. Chạy lại không đổi gì.
+ * Bước 086 (THONG-BAO-KM-2 — viết 085, chat bàn 50 đánh lại 086 lúc gộp 11.12 sau 085_nhan_mon): bước 3–4 của tin ưu đãi. Chạy lại không đổi gì.
  * - pos_discount_codes.hien_app: 1 = mã săn sale hiện trên App (GET /api/kh/ma-san-sale) — mặc định 0, mã cũ không tự hiện.
  * - tb_km_tin.tu_dong: khoá chống tạo đôi của tin TỰ ĐỘNG (vd `gio_vang:<giờ mở>`) — UNIQUE: hai nhịp đua thì một tin. Tin soạn tay để NULL.
  * - tb_km_luat: công tắc + chữ mẫu của luật tự động (luat/*.js `loai: 'tu_dong'`), ghi ai sửa. Bảng riêng, không pos_settings (kế hoạch KM-1 bản 4).

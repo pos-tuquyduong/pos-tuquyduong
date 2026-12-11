@@ -637,6 +637,32 @@ async function main() {
       && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
   });
 
+  // DONG-Y-2: ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" (khoá dong_y_bat_buoc, 0 = tắt, chỉ chủ quán — máy chủ thử ở thu_DONGY2.js). ĐỎ trên gốc bd037d1 (chưa có ô).
+  await chay('Màn App khách hàng — ô bắt buộc đồng ý', async () => {
+    const tep = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
+    const M = await (await chayMan(tep))({}, traMan(false));
+    const o = M.viec('dong-y-bat-buoc')[0];
+    k('U1 có ô dong-y-bat-buoc, hiện 0 khi chưa cài (GET /settings/dong_y_bat_buoc 404)', !!o && String(o.props.value) === '0', o ? String(o.props.value) : 'không có ô');
+    if (!o) return;
+    await M.bam(o, { target: { value: '3' } });
+    await M.bam(M.viec('luu-dong-y')[0]);
+    const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
+    k('U2 gõ 3 rồi Lưu (nút riêng) → gửi ĐÚNG MỘT lần { dong_y_bat_buoc: "3" }', g.length === 1 && bang(g[0][2], { settings: { dong_y_bat_buoc: '3' } }), js(g));
+    await M.bam(M.viec('dong-y-bat-buoc')[0], { target: { value: 'abc' } });
+    const nut = M.viec('luu-dong-y')[0];
+    await M.bam(M.viec('dong-y-bat-buoc')[0], { target: { value: '2' } });
+    k('U3 gõ "abc" → nút Lưu KHOÁ; gõ 2 → mở lại', nut?.props.disabled === true && M.viec('luu-dong-y')[0]?.props.disabled === false,
+      `${nut?.props.disabled} · ${M.viec('luu-dong-y')[0]?.props.disabled}`);
+    const traDaLuu = (loi) => async (ten, ...a) => {
+      if (ten === 'get' && a[0] === '/settings/dong_y_bat_buoc') { if (loi) { const e = new Error('máy chủ lỗi'); e.status = 500; throw e; } return { data: { value: '2' } }; }
+      return traMan(false)(ten, ...a);
+    };
+    const M2 = await (await chayMan(tep))({}, traDaLuu(false));
+    const M3 = await (await chayMan(tep))({}, traDaLuu(true));
+    k('U4 đã lưu 2 → ô hiện 2; tải lỗi 500 → KHÔNG vẽ ô (không hiện "0" sai)', String(M2.viec('dong-y-bat-buoc')[0]?.props.value) === '2'
+      && M3.viec('dong-y-bat-buoc').length === 0, `${M2.viec('dong-y-bat-buoc')[0]?.props.value} · ${M3.viec('dong-y-bat-buoc').length}`);
+  });
+
   await chay('Form Nhập', async () => {
     const tep = path.join(CLIENT, 'components', 'ThongTinMon.jsx');
     const F = await chayMan(tep, 'FormThongTinMon');
@@ -694,7 +720,7 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const iNc = bk.search(/name:\s*'pos_nhu_cau'/), iAnh = bk.search(/name:\s*'pos_anh_nhu_cau'/);
     k('SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước', iNc > 0 && iAnh > iNc);
-    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 6 bảng (ANH-APP-1 thêm pos_anh_the_them, GIAO-VIEC-1 thêm kho_anh_viec) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
+    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 7 bảng (ANH-APP-1 thêm pos_anh_the_them, GIAO-VIEC-1 thêm kho_anh_viec, NHATKY-CAIDAT-1 thêm sổ pos_nhat_ky_cai_dat — LUAT §6.7) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'\];/.test(bk));
   });
 
   sv.close();
