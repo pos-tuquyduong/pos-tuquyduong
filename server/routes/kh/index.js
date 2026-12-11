@@ -46,6 +46,7 @@ const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới 
 const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const hopTin = require('../../thong_bao/cuaKhach');   // THONG-BAO-KM-1: hộp tin + đếm chạm (handler ở thong_bao/cuaKhach.js, route khai ở đây)
+const maSanSale = require('../../thong_bao/maSanSale');   // THONG-BAO-KM-2: mã săn sale (GET /ma-san-sale)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
 const thongTinQuan = require('../../utils/thongTinQuan');   // QUAN-TT-1: danh sách ô quán (KHOA_QUAN) + tích hiện web — MỘT nguồn
@@ -156,10 +157,11 @@ router.get('/hang', async (req, res) => {
 
 // Giờ vàng = flash sale. MỘT vị từ `bat` = quầy giảm được (orders.js F2: có % VÀ có món); dang_chay = bat VÀ đang trong khung.
 // POS không đếm suất → không có trường suất.
-async function docGioVang() {
-  const f = await readFlashState(query, getNow);
+// gio = đồng hồ (THONG-BAO-KM-2: luật tự báo Giờ vàng truyền giờ của nhịp — cùng vị từ với cửa này).
+async function docGioVang(gio = getNow) {
+  const f = await readFlashState(query, gio);
   const bat = f.enabled && !!f.start && !!f.end && f.start !== f.end && f.percent > 0 && f.product_keys.length > 0;
-  const bayGio = getNow();
+  const bayGio = gio();
   return { f, bat, khung: bat ? khungHangNgay(bayGio, f.start, f.end) : null };
 }
 router.get('/gio-vang', async (req, res) => {
@@ -265,6 +267,17 @@ router.get('/gift-card', giftCard.menhGia);
 // THONG-BAO-KM-1: hộp tin chung cho khách CHƯA đăng nhập (chỉ tin "Tất cả khách") + đếm chạm KHÔNG danh tính — không token, chung trần lượt / IP với /menu
 router.get('/thong-bao/chung', hopTin.chung);
 router.post('/thong-bao/:id/cham', hopTin.cham);
+
+// THONG-BAO-KM-2: mã săn sale = mã CHUNG chủ quán bật "Hiện trên App" (thong_bao/maSanSale.js — cùng vị từ với tin ma:<MÃ>). Không token, chung trần
+// lượt / IP với /menu; không bao giờ có mã riêng của khách, không có số lượt đã dùng. Khách dùng qua ô ma_giam của đơn như mọi mã.
+router.get('/ma-san-sale', async (req, res) => {
+  try {
+    if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
+    return res.json({ success: true, data: await maSanSale.dsMa({ query }) });
+  } catch (err) {
+    return loiMayChu(res, err, 'kh ma-san-sale');
+  }
+});
 
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
@@ -592,4 +605,5 @@ router.get('/thong-bao', hopTin.hop);
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
 
 module.exports = router;
-module.exports.hienTrenApp = hienTrenApp;   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ
+module.exports.hienTrenApp = hienTrenApp;
+module.exports.docGioVang = docGioVang;   // THONG-BAO-KM-2: luat/gioVang.js   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ

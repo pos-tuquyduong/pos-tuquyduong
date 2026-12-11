@@ -11,6 +11,19 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, getToday } = require('../utils/helpers');
 const { findEligibleItemForGroup, computeItemDiscountAmount } = require('../utils/itemScopeDiscount');
 const { kiemDonCuaMa, maBillCuaVoucher } = require('./signup-codes'); // MA-GIAM-1: /validate dùng CÙNG phép kiểm đơn gốc với POST /orders
+const csdl = require('../database');
+const { loiHienApp } = require('../thong_bao/maSanSale');
+
+// THONG-BAO-KM-2: ô "Hiện trên App" (mã săn sale) — mã riêng của khách / mã có ký tự không đặt vào tin được thì không hiện. Lỗi → câu cho màn.
+const LOI_HIEN_APP = {
+  MA_RIENG_KHONG_HIEN_APP: 'Mã này là mã riêng của khách (voucher / mã in bill / chính chủ) — không hiện trên App được',
+  MA_KY_TU_LA: 'Mã hiện trên App chỉ gồm chữ không dấu, số, "_" và "-" (không dấu cách)',
+};
+/** Mã sẽ hiện trên App → { error, code } | null. */
+const kiemHienApp = async (code, chinhChu = 0) => {
+  const ma = await loiHienApp(csdl, code, chinhChu);
+  return ma ? { error: LOI_HIEN_APP[ma], code: ma } : null;
+};
 
 const router = express.Router();
 
@@ -183,7 +196,8 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       usage_limit,
       valid_from,
       valid_to,
-      notes
+      notes,
+      hien_app
     } = req.body;
 
     // Validate
@@ -204,12 +218,14 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
     if (existing) {
       return res.status(400).json({ error: 'Mã chiết khấu đã tồn tại' });
     }
+    const loiApp = hien_app ? await kiemHienApp(code) : null;
+    if (loiApp) return res.status(400).json(loiApp);
 
     const result = await run(`
       INSERT INTO pos_discount_codes (
         code, discount_type, discount_value, min_order, max_discount,
-        usage_limit, valid_from, valid_to, notes, created_by, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        usage_limit, valid_from, valid_to, notes, created_by, created_at, hien_app
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       code.trim().toUpperCase(),
       discount_type || 'percent',
@@ -221,7 +237,8 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       valid_to || null,
       notes || null,
       req.user.username,
-      getNow()
+      getNow(),
+      hien_app ? 1 : 0
     ]);
 
     res.json({
@@ -251,7 +268,8 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       valid_from,
       valid_to,
       is_active,
-      notes
+      notes,
+      hien_app
     } = req.body;
 
     // Kiểm tra tồn tại
@@ -278,6 +296,12 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       }
     }
 
+    // THONG-BAO-KM-2: kiểm khi BẬT hiện App, hoặc đổi chữ mã đang hiện (sửa trường khác của mã riêng không bị chặn — dữ liệu cũ)
+    const maMoi = code ? code.trim().toUpperCase() : existing.code;
+    const hienMoi = hien_app !== undefined ? (hien_app ? 1 : 0) : Number(existing.hien_app) || 0;
+    const loiApp = hien_app || (hienMoi && maMoi !== existing.code) ? await kiemHienApp(maMoi, existing.chinh_chu) : null;
+    if (loiApp) return res.status(400).json(loiApp);
+
     await run(`
       UPDATE pos_discount_codes SET
         code = ?,
@@ -290,10 +314,11 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
         valid_to = ?,
         is_active = ?,
         notes = ?,
+        hien_app = ?,
         updated_at = ?
       WHERE id = ?
     `, [
-      code ? code.trim().toUpperCase() : existing.code,
+      maMoi,
       discount_type || existing.discount_type,
       discount_value !== undefined ? discount_value : existing.discount_value,
       min_order !== undefined ? min_order : existing.min_order,
@@ -303,6 +328,7 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       valid_to !== undefined ? valid_to : existing.valid_to,
       is_active !== undefined ? is_active : existing.is_active,
       notes !== undefined ? notes : existing.notes,
+      hienMoi,
       getNow(),
       id
     ]);
