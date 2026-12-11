@@ -83,6 +83,8 @@ DOT_BIEN = [
   ('VS-DIEM-SAU-TIM', [(SC, "    if (!dong) return res.status(404).json({ success: false, error: 'Mã không tồn tại', code: 'MA_KHONG_TON_TAI' });\n",
                         "    if (!dong) return res.status(404).json({ success: false, error: 'Mã không tồn tại', code: 'MA_KHONG_TON_TAI' });\n" + CHAN_SDT, 1)], r'✗ E8 ', S2),
   ('VS-MA-BILL-SAU-TIM', [(SC, "    if (signupRow.claimed_at) {\n", CHAN_SDT + "    if (signupRow.claimed_at) {\n", 1)], r'✗ E8 ', S2),
+  # vòng sửa 4 (soát phần 2 vòng 3): cổng gắn nhầm vào cửa huỷ đơn — khách chưa đồng ý kẹt tiền trong đơn
+  ('VS-CHAN-HUY-DON', [(IX, "router.post('/don/:ma/huy', ", "router.post('/don/:ma/huy', " + CONG, 1)], r'✗ C9b ', S2),
   # cổng gift card dời vào nhapCoGioiHan SAU giữ lượt (chỉ đường App 'gift#') — vẫn 403 nhưng tốn lượt sai
   ('VS-GIFT-SAU-GIU-LUOT', [(IX, "router.post('/gift-card/nhap', " + CONG, "router.post('/gift-card/nhap', ", 1),
                             (GC, GC_GIU, GC_GIU + "  if (noi.startsWith('gift#'))" + CHAN_GC.replace('  { ', ' { ', 1), 1)], r'✗ E4d ', S2),
