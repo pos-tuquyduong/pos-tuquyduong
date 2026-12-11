@@ -624,5 +624,6 @@ HEAD ĐÃ KIỂM: 4dbff906
 ## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
 - Ghép sau CO-LY-1 (GIAM-DOT-1, THONG-BAO-KM-2, NHAN-MON-1, NHATKY-CAIDAT-1): không bước nâng cấp mới, không đổi /api/kh; DoiSoat.jsx giữ dòng đợt + dòng đơn thử.
 - ghép CO-LY-1 mới (main sau #220): code không đổi so với d4f123a5 đã kiểm (git diff ngoài viec/ rỗng).
+- ghép main sau #221: code không đổi so với 3a070ca5 đã kiểm (git diff ngoài viec/ rỗng).
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 3a070ca5
+HEAD ĐÃ KIỂM: 2c034ee5
