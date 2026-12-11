@@ -145,7 +145,7 @@ function buildApiError(response, data) {
 // từ đó lỗi 4xx của lần bấm LẠI (PIN sai, KHO_BAN, hết phiên) chỉ nói về lần này, không nói gì về lần trước → vẫn GIỮ (soát lần 1, khuôn donApp.js khoa_gui);
 // chỉ bỏ khi thành công hoặc 409 KHOA_GUI_DA_DUNG. KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
 const KHOA_MA_GHI = 'pos_ma_ghi_tien';
-const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' ? undefined : v));
+const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' ? undefined : v));   // khoá lưu sessionStorage: KHÔNG PIN / mật khẩu
 const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
 const luuMaGhi = (ds) => { try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); } catch { /* không lưu được: mã chỉ sống trong lần bấm này */ } };
 const maGhiMoi = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);   // như pages/Kho/chung.js maGuiMoi
@@ -616,6 +616,8 @@ export const inTramApi = {
 // VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
 export const viecApi = {
   xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  xin: (loai, du) => api.post('/viec/yeu-cau', { loai, ...du }),   // CAN-DUYET-2: chinh_vi | kim_cuong | huy_gift — gửi chủ quán duyệt
+  lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // quản lý + mat_khau: ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
   hop: () => api.get('/viec/hop'),
   duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
   tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),

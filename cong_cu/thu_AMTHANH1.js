@@ -324,8 +324,8 @@ async function main() {
     const vDa = (mo.viec || []).find((v) => v.ma === 'don_app'), vCk = (mo.viec || []).find((v) => v.ma === 'ck_ve');
     k('E1 chưa cài gì: "Đơn App mới" BẬT · ding · 70 (như hôm nay); "Tiền CK về" TẮT · ding · 70 (hôm nay không kêu)',
       !!vDa && vDa.bat === true && vDa.tieng === 'ding' && vDa.am_luong === 70 && !!vCk && vCk.bat === false && vCk.tieng === 'ding' && vCk.am_luong === 70, JSON.stringify([vDa, vCk]));
-    k('E2 có đúng 6 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi"; duyet_gift, duyet_kho, viec_moi — VIEC-DUYET-1) và 3 tiếng có sẵn (ding, chuong, bip)',
-      JSON.stringify((mo.viec || []).map((v) => v.ma)) === '["don_app","ck_ve","in_loi","duyet_gift","duyet_kho","viec_moi"]' && JSON.stringify((mo.co_san || []).map((c) => c.ma)) === '["ding","chuong","bip"]', JSON.stringify((mo.viec || []).map((v) => v.ma)));
+    k('E2 có đúng 7 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi"; duyet_gift, duyet_kho, viec_moi — VIEC-DUYET-1; duyet_tien — CAN-DUYET-2) và 3 tiếng có sẵn (ding, chuong, bip)',
+      JSON.stringify((mo.viec || []).map((v) => v.ma)) === '["don_app","ck_ve","in_loi","duyet_gift","duyet_kho","duyet_tien","viec_moi"]' && JSON.stringify((mo.co_san || []).map((c) => c.ma)) === '["ding","chuong","bip"]', JSON.stringify((mo.viec || []).map((v) => v.ma)));
 
     // khoá CŨ đặt trước (như quầy đang chạy): GET phải đọc đúng
     await datCaiDat({ don_app_chuong_bat: '0', don_app_chuong_tieng: 'bip', don_app_chuong_am_luong: '35' });

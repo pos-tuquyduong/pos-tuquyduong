@@ -140,10 +140,10 @@ router.post('/in', authenticate, async (req, res) => {
 
 router.post('/:id/huy', authenticate, chiChuQuan, async (req, res) => {
   try {
-    const lyDo = typeof req.body?.ly_do === 'string' ? req.body.ly_do.trim() : '';
-    if (!lyDo || lyDo.length > 200) return res.status(400).json({ error: 'Ghi lý do huỷ (tối đa 200 ký tự)', code: 'GIFT_CAN_LY_DO' });
+    const ld = G.kiemLyDoHuy(req.body);
+    if (ld.loi) return traLoi(res, ld.loi);
     if (!(await quaPin(req, res))) return undefined;
-    const kq = await G.giaoDich((tx) => G.huyThe(tx, { id: Number(req.params.id), lyDo, nguoi: req.user.username }));
+    const kq = await G.giaoDich((tx) => G.huyThe(tx, { id: Number(req.params.id), lyDo: ld.lyDo, nguoi: req.user.username }));
     if (kq.loi) return traLoi(res, kq.loi);
     return res.json({ success: true });
   } catch (err) {
