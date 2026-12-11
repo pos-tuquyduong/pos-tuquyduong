@@ -49,6 +49,7 @@ const AP_DUNG_TU = {
   I17: '2026-10-04',  // P26b
   I18: '2026-10-14',  // P26c
   I19: '2026-10-14',  // P26c
+  I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
   CK: null,           // P3 — bảng mới, không có dòng cũ
@@ -289,6 +290,7 @@ const KHOA = {
   I17: [[/^yêu cầu hoàn #(\d+)/, 'ky', lo((ph) => `SELECT id AS k, COALESCE(processed_at, requested_at) AS d FROM pos_refund_requests WHERE id IN (${ph})`)]],
   I18: [[/^ví (\S+): tổng nạp/, 'toan_so', viMoiNhat]],
   I19: [[/^đơn (\S+): khách nhận lại/, 'ky', donMoiNhat]],
+  I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.
