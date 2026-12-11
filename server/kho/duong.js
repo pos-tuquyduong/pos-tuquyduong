@@ -22,6 +22,7 @@ const { getNow, addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const mon = require('./mon');   // KHO-MON-1
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: cài đặt kho (món, công thức, định mức, việc mẫu, ngưỡng, nhóm / NCC)
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const nhapHang = require('./nhapHang');
 const phatSinh = require('./phatSinh');
@@ -67,9 +68,11 @@ router.get('/nguyen-lieu', doc(async (req) => {   // KHO-DON-VI-1: quy cách (c�
 }));
 
 /** Ghi một giao dịch: lam(tx, luc) trả { loi } (rollback) hoặc dữ liệu trả về; trùng tên → 409 TEN_TRUNG. */
-const ghiKho = (lam) => async (req, res) => {
+/** `nkCua` (tuỳ chọn): { cua, man, chup } hoặc hàm (req) → như vậy — ghi Nhật ký Cài đặt trong CÙNG giao dịch. Không có = như cũ (cửa thao tác kho). */
+const quaGiaoDich = (req, nkCua, lam) => (nkCua ? nk.ghi(req, typeof nkCua === 'function' ? nkCua(req) : nkCua, lam) : trongGiaoDich(lam));
+const ghiKho = (lam, nkCua = null) => async (req, res) => {
   try {
-    const kq = await trongGiaoDich(async (tx) => { const r = await lam(req, tx, getNow()); return r.loi ? { ...r, huy: true } : r; });
+    const kq = await quaGiaoDich(req, nkCua, async (tx) => { const r = await lam(req, tx, getNow()); return r.loi ? { ...r, huy: true } : r; });
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true, ...kq });
   } catch (e) { loiGhiKho(res, e); }
@@ -112,6 +115,8 @@ router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu,
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn THÊM; SỬA chỉ còn nhóm (nhà cung cấp sửa qua ghiNguyenLieu.sua ở trên — KHO-SUA-LOAT-1 E2) ──
 for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']]]) {
+  const nkBang = (id) => ({ cua: bang, man: duong === 'nhom' ? 'Kho › Nhóm nguyên liệu' : 'Kho › Nhà cung cấp', chup: (tx, kq) => ((id ?? kq?.id) == null || kq?.da_co ? {}
+    : nk.chupDong(tx, `SELECT '${duong}:' || id AS _id, ten AS _ten, ${cot.join(', ')} FROM ${bang} WHERE id = ?`, [Number(id ?? kq.id)])) });
   const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
   // KHO-THE-1 B3 / B4: tên trùng KHÔNG DẤU, không hoa → trả dòng có sẵn (da_co), không thêm dòng thứ hai
   router.post(`/${duong}`, QUAN_LY, (req, res, next) => (giaTri(req.body || {})[0] ? next() : res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' })),
@@ -120,14 +125,14 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
       const co = await ghiNguyenLieu.timTrung(tx, bang, v[0]);
       if (co) return { id: co, da_co: true };
       return { id: Number((await tx.run(`INSERT INTO ${bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`, v)).lastInsertRowid) };
-    }));
+    }, () => nkBang(null)));
   if (duong === 'nhom') router.put(`/${duong}/:id`, QUAN_LY, async (req, res) => {
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
     try {
       // KHO-THE-1 B3/B4 (vòng soát 1–2): đổi tên không được trùng không dấu với dòng KHÁC; giữ tên (dữ liệu cũ đã trùng) thì vẫn sửa được SĐT
       if (await ghiNguyenLieu.trungKhac(csdl, bang, v[0], Number(req.params.id))) return tenTrung(res);
-      const kq = await csdl.run(`UPDATE ${bang} SET ${cot.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...v, Number(req.params.id)]);
+      const kq = await nk.ghi(req, nkBang(Number(req.params.id)), (tx) => tx.run(`UPDATE ${bang} SET ${cot.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...v, Number(req.params.id)]));
       if (!kq.changes) return res.status(404).json({ error: 'Không thấy', code: 'KHONG_THAY' });
       res.json({ success: true });
     } catch (e) { loiGhiKho(res, e); }
@@ -169,7 +174,8 @@ router.put('/san-pham/:id', CHU_QUAN, async (req, res) => {
   const k = mon.kiemCongThuc(req.body || {});
   if (k.loi) return res.status(k.loi[0]).json(k.loi[1]);
   try {
-    const kq = await trongGiaoDich((tx) => mon.ghiCongThuc(tx, Number(req.params.id), k.ct));
+    const id = Number(req.params.id);
+    const kq = await nk.ghi(req, { cua: 'cong_thuc', man: 'Kho › Công thức', chup: (tx) => mon.chupCongThuc(tx, id) }, (tx) => mon.ghiCongThuc(tx, id, k.ct));
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true });
   } catch (e) { loiGhi(res, e); }
@@ -182,15 +188,16 @@ const luuMon = (taoMoi) => async (req, res) => {
   const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
   if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
   try {
-    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p, req.user.username));
+    const id = taoMoi ? null : Number(req.params.id);
+    const kq = await nk.ghi(req, mon.nkMon('mon', 'Kho › Món & công thức', id), (tx) => mon.ghiLuuMon(tx, id, p, req.user.username));
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true, id: kq.id });
-  } catch (e) { loiGhiKho(res, e); }
+  } catch (e) { if (!nk.traLoi(res, e)) loiGhiKho(res, e); }
 };
 // HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng sua_mon_gia)
 router.get('/cach-pha', NHAN_VIEN, doc(() => cachPha.docTatCa(csdl)));
 router.post('/mon', QUYEN_MON, luuMon(true));
-router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));
+router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, nk.choKhoiPhuc('mon'), luuMon(false));
 
 // ═════════════════════════════ KHO-2a — pha chế · phiếu xuất · tồn ═════════════════════════════
 const anGia = (req) => !VAI_QUAN_LY.includes(req.user.role);
@@ -251,7 +258,10 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
     return res.status(400).json({ error: 'Định mức sai: mỗi thứ (0–6 hoặc mọi ngày) một dòng, số phần ≥ 0', code: 'DINH_MUC_SAI' });
   }
   try {
-    const kq = await trongGiaoDich(async (tx) => {
+    const kq = await nk.ghi(req, { cua: 'dinh_muc', man: 'Kho › Định mức', chup: (tx) => nk.chupDong(tx, `SELECT 'dinh_muc:' || ? AS _id,
+      'Định mức ' || COALESCE((SELECT name FROM pos_products WHERE id = ?), ?) AS _ten,
+      (SELECT json_group_array(json_array(d.thu, d.so_luong)) FROM (SELECT * FROM kho_dinh_muc WHERE san_pham_id = ? ORDER BY thu) d) AS dinh_muc`, [spId, spId, spId, spId]) },
+    async (tx) => {
       if (await duLieu.demThieu(tx, 'pos_products', [spId])) return { huy: true };
       await duLieu.luuDinhMuc(tx, spId, dong);
       return {};
@@ -384,9 +394,9 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
 }));
 
 /** Ghi trong giao dịch: lam(req, tx, luc) trả { loi } (rollback) hoặc dữ liệu trả về. */
-const ghiVaTra = (lam) => async (req, res) => {
+const ghiVaTra = (lam, nkCua = null) => async (req, res) => {
   try {
-    const kq = await trongGiaoDich(async (tx) => { const r = await lam(req, tx, getNow()); return r.loi ? { ...r, huy: true } : r; });
+    const kq = await quaGiaoDich(req, nkCua, async (tx) => { const r = await lam(req, tx, getNow()); return r.loi ? { ...r, huy: true } : r; });
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true, ...kq });
   } catch (e) { loiGhi(res, e); }
@@ -452,11 +462,14 @@ router.post('/viec/:id/xong', NHAN_VIEN, ghiVaTra((req, tx, luc) => viec.xongVie
 router.post('/viec/:id/mo-lai', CHU_QUAN, ghiVaTra((req, tx, luc) => viec.moLai(tx, { id: idCua(req), nguoi: req.user.username, luc })));
 
 router.get('/viec-mau', QUAN_LY, doc(async () => ({ mau: await viec.dsMau(csdl) })));
-router.post('/viec-mau', QUAN_LY, ghiVaTra((req, tx, luc) => viec.themMau(tx, req.body || {}, luc)));
-router.put('/viec-mau/:id', QUAN_LY, ghiVaTra((req, tx, luc) => viec.suaMau(tx, idCua(req), req.body || {}, luc)));
-router.post('/viec-mau/:id/len', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx, idCua(req), -1)));
-router.post('/viec-mau/:id/xuong', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx, idCua(req), 1)));
-router.delete('/viec-mau/:id', QUAN_LY, ghiVaTra((req, tx) => viec.xoaMau(tx, idCua(req))));
+// Nhật ký Cài đặt: cả danh sách việc mẫu (thêm / sửa / đổi thứ tự / xoá chạm một hoặc hai dòng — chụp cả bảng nhỏ, ghi đúng dòng đổi).
+const NK_VIEC_MAU = { cua: 'viec_mau', man: 'Việc › Việc mẫu', chup: (tx) => nk.chupDong(tx,
+  "SELECT 'viec_mau:' || id AS _id, ten AS _ten, ten, giao, gio_han, thu_tu FROM kho_viec_mau") };
+router.post('/viec-mau', QUAN_LY, ghiVaTra((req, tx, luc) => viec.themMau(tx, req.body || {}, luc), NK_VIEC_MAU));
+router.put('/viec-mau/:id', QUAN_LY, ghiVaTra((req, tx, luc) => viec.suaMau(tx, idCua(req), req.body || {}, luc), NK_VIEC_MAU));
+router.post('/viec-mau/:id/len', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx, idCua(req), -1), NK_VIEC_MAU));
+router.post('/viec-mau/:id/xuong', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx, idCua(req), 1), NK_VIEC_MAU));
+router.delete('/viec-mau/:id', QUAN_LY, ghiVaTra((req, tx) => viec.xoaMau(tx, idCua(req)), NK_VIEC_MAU));
 
 router.get('/cai-dat-viec', QUAN_LY, doc(() => viec.docCaiDat(csdl)));
 // Số ca: chỉ chủ quán (Q2 — cùng luật 29.10 "cài đặt kho chỉ chủ quán"). Không gửi = giữ. KHO-SUA-LOAT-1 B2: quyền chỉnh tay / xuất không duyệt ở "Ai được làm gì".
@@ -467,7 +480,7 @@ router.put('/cai-dat-viec', CHU_QUAN, ghiVaTra(async (req, tx, luc) => {
   if ('so_ca' in b && soCa === undefined) return { loi: [400, { error: 'Số ca là 1 hoặc 2', code: 'CAI_DAT_KHONG_HOP_LE' }] };
   await viec.luuCaiDat(tx, { soCa }, luc);
   return {};
-}));
+}, { cua: 'cai_dat_viec', man: 'Kho › Thiết lập', chup: (tx) => nk.chupKhoa(tx, [viec.KHOA_SO_CA]) }));
 // "Kiểm hằng ngày" từng nguyên liệu (Cài đặt kho). KHO-SUA-LOAT-1 A5: ngưỡng "báo sắp hết" CHỈ sửa ở bảng sửa loạt (ghiNguyenLieu.sua, có lý do)
 // → gửi ton_toi_thieu ở đây = 400 (không còn đường ghi ngưỡng thứ hai).
 router.put('/nguong', QUAN_LY, ghiVaTra(async (req, tx) => {
@@ -480,7 +493,7 @@ router.put('/nguong', QUAN_LY, ghiVaTra(async (req, tx) => {
   }
   for (const d of ds) await tx.run('UPDATE kho_nguyen_lieu SET kiem_hang_ngay = ? WHERE id = ?', [Number(d.kiem_hang_ngay), Number(d.id)]);
   return {};
-}));
+}, { cua: 'kiem_hang_ngay', man: 'Kho › Thiết lập', chup: (tx) => nk.chupDong(tx, "SELECT 'nl:' || id AS _id, ten AS _ten, kiem_hang_ngay FROM kho_nguyen_lieu") }));
 
 router.get('/kiem-ke', NHAN_VIEN, (req, res, next) => (CHE_DO.includes(req.query.che_do) ? next()
   : res.status(400).json({ error: 'Chế độ là kiemke hoặc bangiao', code: 'CHE_DO_SAI' })), doc((req) => kiemKe.docDanhSach(csdl, req.query.che_do, getNow()).then(kemDonVi('dong'))));

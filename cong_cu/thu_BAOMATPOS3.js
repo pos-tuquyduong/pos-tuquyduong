@@ -75,6 +75,16 @@ async function main() {
     const g = db[ten];
     db[ten] = (sql, ...r) => { if (HONG.mau && HONG.mau.test(String(sql))) throw new Error(BI_MAT); return g(sql, ...r); };
   }
+  // NHATKY-CAIDAT-1: lưu "Ai được làm gì" đi trong GIAO DỊCH cùng nhật ký Cài đặt → lỗi giả cả ở query / queryOne / run của giao dịch
+  const moTx = db.beginTransaction;
+  db.beginTransaction = async (...a) => {
+    const tx = await moTx(...a);
+    for (const ten of ['query', 'queryOne', 'run']) {
+      const g = tx[ten].bind(tx);
+      tx[ten] = (sql, ...r) => { if (HONG.mau && HONG.mau.test(String(sql))) throw new Error(BI_MAT); return g(sql, ...r); };
+    }
+    return tx;
+  };
   const mot = (sql, p = []) => db.queryOne(sql, p);
   const tao = async (ten, vaiTro) => Number((await db.run(
     'INSERT INTO pos_users (username, password, display_name, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
@@ -252,6 +262,9 @@ async function main() {
       ['T3.6 POST /membership/pin-chu-quan', /pos_pin_chu_quan/, () => goi('POST', '/api/pos/membership/pin-chu-quan', VE_CHU, { mat_khau: 'admin123', pin: '135790', pin_lai: '135790' })],
       ['T3.7 POST /membership/cap', /pos_membership_tiers/, () => goi('POST', '/api/pos/membership/cap', VE_CHU, { phone: '0901234567', tier_id: 1, so_thang: 1, pin: '135790' })],
       ['T3.8 POST /membership/thu-hoi', /pos_membership_tiers/, () => goi('POST', '/api/pos/membership/thu-hoi', VE_CHU, { phone: '0901234567', tier_id: 1, pin: '135790' })],
+      // NHATKY-CAIDAT-1: câu ghi nhật ký Cài đặt hỏng (cùng giao dịch với câu đổi quyền) → 500, không lộ
+      ['T3.11 PUT /users/permissions/:role — lỗi ở câu ghi nhật ký Cài đặt', /INSERT INTO pos_nhat_ky_cai_dat/, async () => goi('PUT', '/api/pos/users/permissions/manager', VE_CHU,
+        { permissions: { view_reports: !Number((await mot("SELECT allowed FROM pos_permissions WHERE role = 'manager' AND permission = 'view_reports'"))?.allowed) } })],   // đảo giá trị đang có → chắc chắn có đổi
       ['T3.10 đối chứng GET /users/permissions (đã dùng loiMayChu)', /ORDER BY role, permission/, () => goi('GET', '/api/pos/users/permissions', VE_CHU)],
     ];
     console.error = () => {};

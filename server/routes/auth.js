@@ -10,6 +10,7 @@ const { authenticate, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
 const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
+const nk = require('../utils/nhatKyCaiDat');
 
 const router = express.Router();
 const BAM_GIA = bcrypt.hashSync('khong-ai-co-mat-khau-nay', 10);   // DANG-NHAP-2: tên không tồn tại vẫn chạy một lần bcrypt
@@ -145,8 +146,10 @@ router.put('/password', authenticate, async (req, res) => {
     const so = await soMatKhauNhanVien(req.user.id, cu);
     if (so.loi) return bao(res, so.loi);
     const pv = so.phien + 1;
-    const ghi = await run('UPDATE pos_users SET password = ?, phien_so = ? WHERE id = ? AND phien_so = ?',
-      [await bcrypt.hash(moi, 10), pv, req.user.id, so.phien]);
+    const bamMoi = await bcrypt.hash(moi, 10);   // băm NGOÀI giao dịch
+    const ghi = await nk.ghi(req, { cua: 'mat_khau_cua_minh', man: 'Tài khoản nhân viên', chup: (tx) => nk.chupDong(tx,
+      "SELECT 'nv:' || id AS _id, username AS _ten, password FROM pos_users WHERE id = ?", [req.user.id]) },
+    (tx) => tx.run('UPDATE pos_users SET password = ?, phien_so = ? WHERE id = ? AND phien_so = ?', [bamMoi, pv, req.user.id, so.phien]));
     if (ghi.changes !== 1) return bao(res, [409, 'THU_LAI', 'Tài khoản vừa được đổi ở nơi khác — đăng nhập lại rồi thử lại']);
     res.json({ success: true, message: 'Đã đổi mật khẩu thành công', token: kyVe(req.user, pv) });
   } catch (err) {

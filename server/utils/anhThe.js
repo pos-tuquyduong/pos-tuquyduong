@@ -14,6 +14,7 @@ const express = require('express');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('./helpers');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
+const nk = require('./nhatKyCaiDat');
 
 const O_CO_DINH = { tat_ca: 1, nap: 2, the: 3 };   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
 const BANG_071 = 'pos_anh_the';
@@ -28,6 +29,10 @@ const LOAI = {
   qua: { goc: '/api/pos/rewards', tien: '', bang: BANG_THEM, tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_reward_catalog WHERE id = ?', [Number(p)]) },
 };
 const bang = (loai) => LOAI[loai].bang || BANG_071;
+// NHATKY-CAIDAT-1: ghi / xoá ảnh vào nhật ký Cài đặt ("đã đổi" / "đã xoá" — không byte), cùng giao dịch.
+const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Kho › Ảnh ô bán hàng', qua: 'Kho quà' };
+const nkAnh = (loai, id) => ({ cua: `anh_${loai}`, man: MAN_ANH[loai], chup: async (tx) => ({ [`${loai}:${id}`]: { ten: `Ảnh ${loai} #${id}`,
+  cot: { phien_ban: (await tx.queryOne(`SELECT phien_ban FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]))?.phien_ban ?? null } } }) });
 
 const duongAnh = (loai, id, phienBan) => `${LOAI[loai].goc}/anh/${id}/${phienBan}`;
 const khongCo = (res) => res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
@@ -52,9 +57,9 @@ function gan(router, loai, { db, loiGhi }) {
       const goc = await tim(db, req.params.ma);
       if (!goc) return khongThay(res);
       const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
-      await db.run(`INSERT INTO ${B} (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
+      await nk.ghi(req, nkAnh(loai, goc.id), (tx) => tx.run(`INSERT INTO ${B} (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(loai, ma) DO UPDATE SET kieu = excluded.kieu, du_lieu = excluded.du_lieu, co = excluded.co, phien_ban = excluded.phien_ban, sua_luc = excluded.sua_luc`,
-      [loai, Number(goc.id), kieu, req.body.toString('base64'), req.body.length, phienBan, getNow()]);
+      [loai, Number(goc.id), kieu, req.body.toString('base64'), req.body.length, phienBan, getNow()]));
       res.json({ success: true, anh: duongAnh(loai, goc.id, phienBan), co: req.body.length });
     } catch (err) { loiGhi(res, err); }
   });
@@ -62,7 +67,7 @@ function gan(router, loai, { db, loiGhi }) {
     try {
       const goc = await tim(db, req.params.ma);
       if (!goc) return khongThay(res);
-      await db.run(`DELETE FROM ${B} WHERE loai = ? AND ma = ?`, [loai, Number(goc.id)]);
+      await nk.ghi(req, nkAnh(loai, goc.id), (tx) => tx.run(`DELETE FROM ${B} WHERE loai = ? AND ma = ?`, [loai, Number(goc.id)]));
       res.json({ success: true });
     } catch (err) { loiGhi(res, err); }
   });

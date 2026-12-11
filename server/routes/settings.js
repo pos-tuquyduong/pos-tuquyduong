@@ -36,6 +36,7 @@ const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1
 const { KHOA_BAT_BUOC: KHOA_DONG_Y, chuanBatBuoc } = require('../utils/dongY');   // DONG-Y-2: số bản bắt buộc đồng ý — cùng vị từ với đường đọc (canDongY)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
@@ -69,6 +70,10 @@ const upload = multer({
   }
 });
 
+// NHATKY-CAIDAT-1: logo = ảnh → chỉ "đã đổi" / "đã xoá". Chụp DẤU (độ dài + giờ sửa), KHÔNG đọc cột value (LOGO-TAI-1: không kéo base64 qua mạng)
+// — hai lần tải cùng độ dài trong cùng một giây chỉ ra một dòng.
+const LOGO = { cua: 'logo', man: 'In bill & tem', chup: async (tx) => ({ store_logo: { ten: 'Logo cửa hàng', cot: { store_logo: (await tx.queryOne(
+  "SELECT NULLIF(length(value), 0) || ':' || updated_at AS dau FROM pos_settings WHERE key = 'store_logo'"))?.dau ?? null } } }) };
 // LOGO-TAI-1: ảnh logo đã được quầy thu nhỏ (mục tiêu 40 KB) → máy chủ chặn trên 60 KB; quá thì 413 LOGO_QUA_TO
 const LOGO_TOI_DA_BYTE = 60 * 1024;
 const LOI_LOGO_QUA_TO = { success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh đơn giản hơn.', code: 'LOGO_QUA_TO' };
@@ -151,7 +156,7 @@ router.get('/:key', authenticate, async (req, res) => {
 // (product-groups.js, signup-codes.js: manage_settings; mon / gia trong
 // products.js: sua_mon_gia tu QUYEN-RA-1), rieng duong nay bi sot.
 // Chu quan (role 'owner') LUON qua duoc (checkPermission trong middleware/auth.js) nen khong lo bi chan nham.
-router.put('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc('cai_dat'), async (req, res) => {
   try {
     const { settings } = req.body;
 
@@ -311,24 +316,20 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     let updated = 0;
     const timestamp = getNow();
 
-    // QUAN TRỌNG: Dùng for...of thay vì forEach vì có await
-    for (const [key, value] of Object.entries(settings)) {
-      // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
-      if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
-        await run('DELETE FROM pos_settings WHERE key = ?', [key]);
+    // NHATKY-CAIDAT-1: mọi khoá ghi trong MỘT giao dịch + nhật ký (trước đây ghi rời từng khoá — hỏng giữa chừng thì ghi dở)
+    await nk.ghi(req, { cua: 'cai_dat', man: 'Cài đặt chung', chup: (tx) => nk.chupKhoa(tx, Object.keys(settings), true) }, async (tx) => {
+      for (const [key, value] of Object.entries(settings)) {
+        // QUAN-TT-1 (A3): null cho chữ riêng của bill = XOÁ khoá → hoá đơn về theo Thông tin quán (docChu coi khoá có mặt, kể cả rỗng, là chữ riêng)
+        if (value === null && thongTinQuan.KHOA_CHU_RIENG.includes(key)) {
+          await tx.run('DELETE FROM pos_settings WHERE key = ?', [key]);
+          updated++;
+          continue;
+        }
+        await tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [key, String(value), timestamp]);
         updated++;
-        continue;
       }
-      // Sử dụng INSERT OR REPLACE để tự động thêm mới hoặc cập nhật
-      await run(`
-        INSERT INTO pos_settings (key, value, updated_at) 
-        VALUES (?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET 
-          value = excluded.value,
-          updated_at = excluded.updated_at
-      `, [key, String(value), timestamp]);
-      updated++;
-    }
+    });
 
     res.json({
       success: true,
@@ -336,6 +337,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       updated
     });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     console.error('PUT settings error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
@@ -363,13 +365,8 @@ router.post('/logo', authenticate, checkPermission('manage_settings'), nhanLogo,
     
     // Lưu vào database
     const timestamp = getNow();
-    await run(`
-      INSERT INTO pos_settings (key, value, updated_at) 
-      VALUES ('store_logo', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET 
-        value = excluded.value,
-        updated_at = excluded.updated_at
-    `, [base64, timestamp]);
+    await nk.ghi(req, LOGO, (tx) => tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('store_logo', ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [base64, timestamp]));
 
     // Kiểm đã lưu: chỉ hỏi ĐỘ DÀI (không đọc lại cả dòng base64 qua mạng tới Turso — LOGO-TAI-1)
     const daLuu = await queryOne("SELECT length(value) AS n FROM pos_settings WHERE key = 'store_logo'");
@@ -407,10 +404,7 @@ router.delete('/logo', authenticate, checkPermission('manage_settings'), async (
     }
 
     const timestamp = getNow();
-    await run(`
-      UPDATE pos_settings SET value = '', updated_at = ?
-      WHERE key = 'store_logo'
-    `, [timestamp]);
+    await nk.ghi(req, LOGO, (tx) => tx.run(`UPDATE pos_settings SET value = '', updated_at = ? WHERE key = 'store_logo'`, [timestamp]));
 
     res.json({ success: true, message: 'Đã xóa logo' });
   } catch (err) {

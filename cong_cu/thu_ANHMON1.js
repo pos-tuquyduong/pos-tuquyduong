@@ -283,7 +283,7 @@ async function main() {
     noiLai();
     k('G4 chạy lại bước nâng cấp: không hỏng', lai.hong === null, String(lai.hong));
     { const bk = doc('server/routes/backup.js');
-      k('G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL', !/name:\s*'pos_anh_mon'/.test(bk) && /BANG_KHONG_XUAT_EXCEL\s*=\s*\['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\]/.test(bk)); }   // KHO-GON-2 Q3 + AM-THANH-1 (phiếu 02.12 A5) + ANH-THE-1 (chủ quán 07.12, cách 1) + ANH-APP-1 (bước 074) (LUAT §6.7/§6.8: vẫn so bằng)
+      k('G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL', !/name:\s*'pos_anh_mon'/.test(bk) && /BANG_KHONG_XUAT_EXCEL\s*=\s*\['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'\]/.test(bk)); }   // KHO-GON-2 Q3 + AM-THANH-1 (phiếu 02.12 A5) + ANH-THE-1 (chủ quán 07.12, cách 1) + ANH-APP-1 (bước 074) (LUAT §6.7/§6.8: vẫn so bằng)
   });
 
   // ═════════════════════════════════════════════════════════════════════════

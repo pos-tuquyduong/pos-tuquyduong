@@ -372,9 +372,9 @@ async function inTay(orderId, ids, nguoi) {
 }
 
 /** Chủ quán lưu chế độ máy (2 / 3) + địa chỉ mạng từng máy (đã kiểm ở route). MAC đã học GIỮ; ô IP để trống → quên MAC máy đó (thay máy in → học lại). */
-async function luuCauHinh(cheDo, ip) {
+async function luuCauHinh(cheDo, ip, q = { run }) {
   const mac = Object.fromEntries(Object.entries((await docTram()).mac).filter(([k]) => ip[k]));
-  return run(`INSERT INTO pos_tram_in (id, che_do, ip, mac) VALUES (1, ?, ?, ?)
+  return q.run(`INSERT INTO pos_tram_in (id, che_do, ip, mac) VALUES (1, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET che_do = excluded.che_do, ip = excluded.ip, mac = excluded.mac`, [cheDo, JSON.stringify(ip), JSON.stringify(mac)]);
 }
 

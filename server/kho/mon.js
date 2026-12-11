@@ -12,6 +12,7 @@ const { docDs, docGhiChuNhanh, MA_NHOM_TOPPING, laToppingTheoNhom } = require('.
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
+const nk = require('../utils/nhatKyCaiDat');
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -378,5 +379,26 @@ async function khoiPhucMon(tx, id, ai) {
   return {};
 }
 
-module.exports = { trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
+/** NHATKY-CAIDAT-1: ảnh chụp các cột cài đặt của món (mỗi món một đối tượng 'mon:<id>') — mọi cửa ghi món dùng chung; món mới / mất tự thành _tao / _xoa.
+ *  `loc` = { dk, ts }: chỉ các món cửa chạm (giá loạt, giá một món, thứ tự một nhóm) — giữ giao dịch ghi ngắn trên Turso. Không có `loc` = CẢ bảng:
+ *  tạo / sửa / chép món còn sửa topping_cho_mon của món KHÁC (ghiMon, ghiLuuMon). */
+const chupMon = (tx, loc) => nk.chupDong(tx, `SELECT 'mon:' || id AS _id, name AS _ten, name, category, unit, sort_order,
+  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
+/** (bí danh huong_dan_pha: utils/ không nhắc tên cột cách pha — HUONG-DAN-PHA-1 A3e.) Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
+const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 'cong_thuc:' || sp.pos_product_id AS _id,
+  'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha AS huong_dan_pha,
+  (SELECT json_group_array(json_array(c.nguyen_lieu_id, c.thanh_phan_id, c.luong)) FROM (SELECT * FROM kho_cong_thuc WHERE san_pham_id = ?
+    ORDER BY nguyen_lieu_id, thanh_phan_id) c) AS cong_thuc
+  FROM kho_san_pham sp LEFT JOIN pos_products p ON p.id = sp.pos_product_id WHERE sp.pos_product_id = ?`, [Number(spId), Number(spId)]));
+/** spId (hoặc kq.id của món vừa tạo): kèm công thức của món đó (đường gộp /kho/mon lưu cả hai trong một lượt). Kèm khoá đơn vị quán thêm
+ *  (themDonViBan ghi trong cùng lượt lưu món). */
+const nkMon = (cua, man = 'Kho › Món', spId = null, loc = null) => ({ cua, man, chup: async (tx, kq) => ({ ...await chupMon(tx, loc),
+  ...await chupCongThuc(tx, spId ?? kq?.id), ...await nk.chupKhoa(tx, [KHOA_DON_VI_BAN]) }) });
+/** Lọc chupMon theo khoá SX (sx_product_type:sx_product_id) — cửa giá dùng khoá này thay id. `doiTuong` ('mon:<id>' của dòng đang khôi phục):
+ *  luôn chụp món đó, để thân gửi món khác bị bắt là KHOI_PHUC_SAI chứ không lẫn thành DA_DOI_SAU. */
+const locKhoaSx = (ds, doiTuong = null) => ({
+  dk: `(sx_product_type || ':' || sx_product_id IN (${ds.map(() => '?').join(', ') || 'NULL'}) OR 'mon:' || id = ?)`,
+  ts: [...ds.map((p) => `${p.sx_product_type}:${p.sx_product_id}`), doiTuong] });
+
+module.exports = { nkMon, locKhoaSx, chupCongThuc, trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
   ghiGia, docDong, kiemCongThuc, ghiCongThuc, kiemVong, donViBan, docDonViBan, kiemLuuMon, ghiLuuMon, xoaMon, khoiPhucMon };

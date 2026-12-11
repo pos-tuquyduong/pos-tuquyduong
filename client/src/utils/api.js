@@ -755,6 +755,17 @@ export const hangApi = {
   nhatKy: (sdt) => api.get(`/membership/nhat-ky/${encodeURIComponent(sdt)}`)
 };
 
+// NHATKY-CAIDAT-1 · Quản lý › Nhật ký Cài đặt: xem (chủ quán / quản lý có quyền), khôi phục giá trị cũ (chủ quán + PIN) qua CHÍNH cửa cũ —
+// máy chủ dựng sẵn { method, url, body } của cửa đó; quầy gửi lại kèm pin + khoi_phuc_tu (cửa kiểm lại hết).
+export const nhatKyCaiDatApi = {
+  ds: (loc = {}) => api.get(`/nhat-ky-cai-dat?${new URLSearchParams(Object.entries(loc).filter(([, v]) => v)).toString()}`),
+  khoiPhuc: async (id, pin) => {
+    const yc = await api.get(`/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    if (yc.method !== 'PUT') throw new Error('Yêu cầu khôi phục không hợp lệ');
+    return api.put(yc.url, { ...yc.body, pin, khoi_phuc_tu: id });
+  }
+};
+
 // QC-APP-1 · Cài đặt "Quảng cáo trên App" (quyền manage_settings; lưu cần PIN chủ quán): đọc / lưu CẢ danh sách một lần
 export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),

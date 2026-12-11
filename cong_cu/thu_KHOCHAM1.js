@@ -128,12 +128,12 @@ async function main() {
   // ── Client kho của database.js: execute → qua HTTP (M.http); giao dịch ở kho file, câu / commit treo theo cờ ──
   const c = D.getDb();
   const exeFile = c.execute.bind(c), txGoc = c.transaction.bind(c);
-  const M = { http: false, treoTx: null, treoCommit: false, ham: null };
+  const M = { http: false, treoTx: null, treoCommit: false, ham: null, soTreo: 0 };   // soTreo: số câu giao dịch đã bị giữ treo (T14 — gửi 1 lần)
   c.execute = (st) => (M.ham ? M.ham(st) : M.http ? httpKho.execute(st) : exeFile(st));
   c.transaction = async (...a) => {
     const t = await txGoc(...a);
     const te = t.execute.bind(t), tc = t.commit.bind(t);
-    t.execute = (st) => (M.treoTx && M.treoTx.test(String(st.sql || st)) ? new Promise(() => {}) : te(st));
+    t.execute = (st) => (M.treoTx && M.treoTx.test(String(st.sql || st)) ? (M.soTreo++, new Promise(() => {})) : te(st));
     t.commit = () => (M.treoCommit ? new Promise(() => {}) : tc());
     return t;
   };
@@ -360,12 +360,14 @@ async function main() {
       r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)}`);
   }
 
-  // T14 (K4): route GHI cùng khuôn "catch → 500 cố định" trong products.js — câu ghi treo → 503 lời GHI, không gửi lại
-  imLang(); datLai((sql) => (/^UPDATE pos_products SET/.test(sql) ? 'treo' : undefined));
+  // T14 (K4): route GHI cùng khuôn "catch → 500 cố định" trong products.js — câu ghi treo → 503 lời GHI, không gửi lại.
+  // NHATKY-CAIDAT-1: câu ghi đi trong GIAO DỊCH cùng nhật ký Cài đặt → treo ở execute của giao dịch (đường ghi thật), đếm số lần câu đó được gửi.
+  imLang(); datLai(); M.soTreo = 0; M.treoTx = /^UPDATE pos_products SET/;
   r = await coHanNgoai(goi('/api/pos/products/thong-tin', {}, { sx_product_type: 'tea', sx_product_id: 77, mo_ta: 'thử KHO-CHAM-1' }));
+  M.treoTx = null;
   noiLai();
-  k('T14 PUT /products/thong-tin, câu ghi treo → 503 KHO_MAT_KET_NOI lời GHI, gửi 1 lần', r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI'
-    && r.kq.j.error === CAU_GHI && soGui(/^UPDATE pos_products SET/) === 1, r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)} · ${soGui(/^UPDATE pos_products SET/)}`);
+  k('T14 PUT /products/thong-tin, câu ghi (trong giao dịch) treo → 503 KHO_MAT_KET_NOI lời GHI, gửi 1 lần', r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI'
+    && r.kq.j.error === CAU_GHI && M.soTreo === 1, r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)} · ${M.soTreo}`);
 
   // T16: Turso trả trang 502 (chữ thường) ở lần 1 → fetchKho phải giữ MÃ trạng thái (SERVER_ERROR cause.status 502 = lỗi mạng KET-NOI-1) → đọc lại ra kết quả
   imLang(); datLai((sql, lan) => (/thu_kc1_502/.test(sql) && lan === 1 ? '502' : undefined));

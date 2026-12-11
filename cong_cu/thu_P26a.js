@@ -55,12 +55,18 @@ async function main() {
   await db.initDatabase();
   await require('./gia_lap/monThu').dungMonThu(db);   // KHO-3a (Câu 1): món thử có công thức + lô — bán trừ kho POS
   // MA-GIAM-1 (A1): MÓC chạy một lần ngay TRƯỚC câu `DELETE FROM pos_discount_codes` của route — dựng tất định cảnh "đơn vừa dùng mã"
-  // chen giữa phép kiểm và câu xoá. Gắn TRƯỚC khi nạp route (discount-codes.js lấy `run` lúc nạp). Bình thường null → đi thẳng hàm gốc.
+  // chen giữa phép kiểm và câu xoá. NHATKY-CAIDAT-1: câu xoá đi trong GIAO DỊCH cùng nhật ký Cài đặt → móc ở tx.run của giao dịch, và câu
+  // "đơn dùng mã" chạy trong CHÍNH giao dịch đó (giao dịch ghi giữ khoá — câu ngoài sẽ phải chờ). Bình thường null → đi thẳng hàm gốc.
   let mocXoaMa = null;
-  const runGoc = db.run;
-  db.run = async (sql, ...thamSo) => {
-    if (mocXoaMa && /^\s*DELETE FROM pos_discount_codes/.test(sql)) { const m = mocXoaMa; mocXoaMa = null; await m(); }
-    return runGoc(sql, ...thamSo);
+  const moTx = db.beginTransaction;
+  db.beginTransaction = async (...a) => {
+    const tx = await moTx(...a);
+    const runGoc = tx.run.bind(tx);
+    tx.run = async (sql, ...thamSo) => {
+      if (mocXoaMa && /^\s*DELETE FROM pos_discount_codes/.test(sql)) { const m = mocXoaMa; mocXoaMa = null; await m(runGoc); }
+      return runGoc(sql, ...thamSo);
+    };
+    return tx;
   };
   const app = express();
   app.use(express.json());
@@ -169,7 +175,7 @@ async function main() {
   {
     const id = await taoMa('MG1_DUA', 0);
     let mocChay = false;
-    mocXoaMa = async () => { mocChay = true; await runGoc('UPDATE pos_discount_codes SET used_count = 1 WHERE id = ?', [id]); };
+    mocXoaMa = async (runGoc) => { mocChay = true; await runGoc('UPDATE pos_discount_codes SET used_count = 1 WHERE id = ?', [id]); };
     const r = await goi('DELETE', `/discount-codes/${id}`);
     mocXoaMa = null;
     const d = await dongMaGiam(id);

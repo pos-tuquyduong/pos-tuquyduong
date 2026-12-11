@@ -42,6 +42,7 @@ const BANG = [
   ['Khuyến mãi', 'Thông báo cho khách', '/thong-bao', 'gui_thong_bao_khach'],   // THONG-BAO-KM-1 bước 2: màn riêng, quyền gửi thông báo
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
+  ['Nhân viên', 'Nhật ký Cài đặt', '/nhat-ky-cai-dat', 'xem_nhat_ky_cai_dat'],   // NHATKY-CAIDAT-1: cùng cổng máy chủ GET /nhat-ky-cai-dat
   ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],

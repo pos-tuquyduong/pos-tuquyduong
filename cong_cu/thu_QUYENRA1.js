@@ -44,7 +44,9 @@ const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`$
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
 const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
-  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'gui_thong_bao_khach', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach', 'manage_settings'];   // sua_chu_khach: phiếu CHU-KHACH-1 K4; gui_thong_bao_khach: THONG-BAO-KM-1
+  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'gui_thong_bao_khach', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach',   // sua_chu_khach: phiếu CHU-KHACH-1 K4; gui_thong_bao_khach: THONG-BAO-KM-1
+  'xem_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1 (chủ quán duyệt 10.12): xem nhật ký Cài đặt, mặc định tắt
+  'manage_settings'];
 const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)

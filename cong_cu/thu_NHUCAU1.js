@@ -720,7 +720,7 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const iNc = bk.search(/name:\s*'pos_nhu_cau'/), iAnh = bk.search(/name:\s*'pos_anh_nhu_cau'/);
     k('SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước', iNc > 0 && iAnh > iNc);
-    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 6 bảng (ANH-APP-1 thêm pos_anh_the_them, GIAO-VIEC-1 thêm kho_anh_viec) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
+    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 7 bảng (ANH-APP-1 thêm pos_anh_the_them, GIAO-VIEC-1 thêm kho_anh_viec, NHATKY-CAIDAT-1 thêm sổ pos_nhat_ky_cai_dat — LUAT §6.7) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'\];/.test(bk));
   });
 
   sv.close();
