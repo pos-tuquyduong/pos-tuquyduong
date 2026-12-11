@@ -18,6 +18,7 @@ O, CL, R, K, M = 'server/routes/orders.js', 'server/utils/coLy.js', 'server/rout
 P, KH, A, MK, DL = 'server/routes/products.js', 'server/routes/kh/index.js', 'server/utils/donApp.js', 'server/utils/manKhach.js', 'server/kho/duLieu.js'
 DM, GH, BC, BK = 'server/routes/damages.js', 'server/utils/giaoHang.js', 'server/routes/reports.js', 'server/routes/backup.js'
 IP, T, KC = 'client/src/utils/inPhieu.js', 'client/src/pages/BanHang/tinh.js', 'client/src/pages/Kho/chung.js'
+TD = 'server/utils/tienDaTra.js'
 LOC_CO = " AND COALESCE(co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -65,7 +66,7 @@ DOT_BIEN = [
   ('BV-CO-GOC-AN', [(CL, 'if (!goc || goc.hien !== 1 || goc.he_so_mac_dinh !== 1)', 'if (!goc)', 1)], r'✗ A5 '),
   ('VS-TEN-21', [(CL, 'const ten = chuGon(c.ten, TEN_CO_TOI_DA);', 'const ten = chuGon(c.ten, TEN_CO_TOI_DA + 1);', 1)], r'✗ A6 '),
   ('VS-SAO-LUU-NHAN', [(BK, "label: 'Giá và hệ số từng cỡ'", "label: 'Giá / hệ số từng cỡ'", 1)], r'✗ A7b '),
-  ('BV-SAO-LUU-CO', [(BK, "  { name: 'pos_mon_co', label: 'Giá / hệ số từng cỡ của món', key: 'rowid' },", '', 1)], r'✗ A7 '),
+  ('BV-SAO-LUU-CO', [(BK, "{ name: 'pos_mon_co', label: 'Giá và hệ số từng cỡ', key: 'rowid' },", '', 1)], r'✗ A7 '),
   ('BV-LUU-CO', [(M, '  if (p.co) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', '  if (false) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', 1)], r'✗ B1 '),
   ('VS-GIA-0', [(CL, 'if (!Number.isInteger(c.gia) || c.gia <= 0) return SAI_GIA;', 'if (!Number.isInteger(c.gia) || c.gia < 0) return SAI_GIA;', 1)], r'✗ B2 '),
   ('VS-HE-SO-QUYEN', [(CL, 'if (!laChuQuan && ds.some((c) => c.he_so !== undefined))', 'if (false && ds.some((c) => c.he_so !== undefined))', 1)], r'✗ B3 '),
@@ -73,6 +74,8 @@ DOT_BIEN = [
   ('BV-KHO-DS-CO', [(DL, "      co: coMon.filter((c) => c.san_pham_id === p.id).map((c) => ({ ma: c.ma, gia: Number(c.gia), he_so: Number(c.he_so) })) })),", '      })),', 1)],
    r'✗ B8 '),
   # ── J: báo cáo ──
+  ('BV-APP-MENU-CO', [(KH, 'co: p.co ? p.co.map((c) => ({ ma: c.ma,', 'co: false ? p.co.map((c) => ({ ma: c.ma,', 1)], r'✗ H1 '),
+  ('BV-DA-TRA-CO', [(TD, 'SELECT id, product_id, product_code, co_ma, quantity,', 'SELECT id, product_id, product_code, quantity,', 1)], r'✗ R1'),
   ('BV-BAO-CAO-CO', [(BC, "GROUP BY oi.product_id, COALESCE(oi.co_ma, '')", 'GROUP BY oi.product_id', 2)], r'✗ J1 '),
   # ── R: đền theo cỡ (đường TIỀN) ──
   ('BV-DEN-CO', [(DM, " AND dong_cha_id IS NULL" + LOC_CO, ' AND dong_cha_id IS NULL`, [order_id, product_code]);', 1),

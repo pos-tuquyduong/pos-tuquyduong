@@ -32,6 +32,57 @@ a05311ed CO-LY-1: kế hoạch (chờ chat duyệt) + trạng thái — soát k�
   — thẻ Trà Sen có "M 35k" · "L 45k", Nước Cam (một cỡ) không nút; chạm L → giỏ "1 x Trà Sen (L) 45.000đ"; Bán hàng / giỏ / Cài đặt › Cỡ ly /
   Kho sửa món / bản mẫu nháp: scrollWidth 360 (không tràn); không lỗi JS. Ảnh: `viec/CO-LY-1/anh/*.png`.
 
+- 11.12 (phiên 2, tiếp) — Bước 6: `npm test` lần 1 FAIL 22 → truy nguyên: (a) nhãn trang sao lưu cũ có dấu "/" (Excel cấm) làm "Sao lưu toàn
+  bộ" trả 500 ở ~10 bài → đổi nhãn "Giá và hệ số từng cỡ", thêm ca A7b chạy thật; (b) bước 079 sập trên kho không có `pos_order_items` (bài cũ
+  KHAPI3 C4b, KHO2a E6b) → bọc `coBang` như 036/061; (c) 7 bài cũ khoá đúng danh sách trắng → thêm `co` / `co_nhieu` (LUAT §6.7); (d) 3 bài
+  lưới nút Quản lý → thêm nút "Cỡ ly" (theo tiền lệ AM-THANH-1 / DANH-GIA-1). Lần 2: `npm test` PASS 216 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có
+  sẵn trên gốc); `(cd client && npm run build)` rồi `node kiem_tra_truoc_khi_giao.js --day-du` PASS 220 · FAIL 0 · CẢNH BÁO 1.
+  Mọi bài cũ đổi đều ĐỎ trên gốc ở đúng dòng đổi — `bang_chung_do.txt` mục 4, có `SỐ CA`.
+- Đột biến (`python3 viec/CO-LY-1/dot_bien.py`): xem bảng dưới.
+
+## Chỗ vá → đột biến
+| Chỗ vá | Đột biến | Bài bắt |
+|---|---|---|
+| `server/routes/orders.js` — tra giá theo (món, cỡ) | BV-GIA-CO | C1 |
+| `server/utils/coLy.js` `traCo` — không gửi cỡ = Thường | VS-GIA-CO-MAC-DINH | C7 |
+| `coLy.js` `traCo` — cỡ ẩn không bán | VS-CO-AN-VAN-BAN | C6 / M1 |
+| `coLy.js` `traCo` — cỡ món không bán → null | BV-CO-KHONG-BAN | C6 |
+| `orders.js` tính thử trả cỡ | BV-TINH-THU-CO | C2 |
+| `orders.js` chụp cỡ vào dòng đơn | BV-CHUP-CO | C8 |
+| `orders.js` tên dòng "Trà (L)" | BV-TEN-CO | C8 |
+| `orders.js` gói chỉ cỡ Thường | BV-GOI-CO · VS-GOI-CO | D2 · D2b |
+| `server/kho/banHang.js` trừ kho × hệ số | BV-KHO-HE-SO · VS-KHO-TRU-CHEP · VS-KHO-LAM-TRON | E1 · E1 · E2 |
+| `client/src/utils/inPhieu.js` phiếu pha chế tách cỡ · tem có cỡ | BV-PHA-CHE-GOP · BV-TEM-CO | F3 · F2 |
+| `server/utils/manKhach.js` màn khách có cỡ | BV-MAN-KHACH-CO | F5 |
+| `server/utils/donApp.js` tên dòng đơn App | VS-TEN-APP-CHUA-TRA | F7 |
+| `client/src/pages/BanHang/tinh.js` khoá gộp · thân gửi cỡ · chọn cỡ | BV-KHOA-GOP · BV-THAN-CO · BV-MON-THEO-CO · VS-MON-THEO-CO-GIA | G1 · G2 · G3 |
+| `client/src/pages/Kho/chung.js` `oCua` nạp cỡ | BV-O-CUA-CO | G4 |
+| `coLy.js` `docCo` cờ gốc | VS-CO-GOC-NGUOC | A1b |
+| `server/routes/products.js` menu quầy `co` (không hệ số) | BV-MENU-CO · VS-MENU-HE-SO | M1 |
+| `products.js` + `server/routes/kh/index.js` hệ số không ra App | VS-HE-SO-RA-APP | H1b |
+| `kh/index.js` menu App `co[]` | BV-APP-MENU-CO | H1 |
+| `donApp.js` App gửi cỡ · kiểm cỡ · băm chống trùng · giữ mã lỗi | BV-APP-CO · BV-APP-KIEM-CO · BV-BAM-CO · BV-GIU-MA-CO | H2 · H3 · H4 · H6 |
+| `server/routes/co-ly.js` chỉ chủ quán · cỡ đang dùng | VS-CO-QUYEN · BV-CO-DANG-DUNG | A3 · A4 |
+| `coLy.js` `kiemBangCo` cỡ gốc cố định · độ dài tên | BV-CO-GOC-AN · VS-TEN-21 | A5 · A6 |
+| `server/routes/backup.js` sao lưu bảng cỡ · nhãn hợp lệ | BV-SAO-LUU-CO · VS-SAO-LUU-NHAN | A7 · A7b |
+| `server/kho/mon.js` lưu cỡ của món | BV-LUU-CO | B1 |
+| `coLy.js` `kiemCoMon` giá · quyền hệ số · món topping | VS-GIA-0 · VS-HE-SO-QUYEN · BV-CO-TOPPING | B2 · B3 · B5 |
+| `server/kho/duLieu.js` màn Kho trả `co[]` | BV-KHO-DS-CO | B8 |
+| `server/routes/reports.js` báo cáo tách cỡ | BV-BAO-CAO-CO | J1 |
+| `server/routes/damages.js` đền theo (món, cỡ) — đường TIỀN | BV-DEN-CO · VS-DEN-CO-TRAN · VS-DEN-CO-SO-LUONG | R1a · R1a · R1d |
+| `server/utils/tienDaTra.js` đọc `co_ma` cho trần đền | BV-DA-TRA-CO | R1b |
+| `server/utils/giaoHang.js` hàng hỏng đơn giao theo cỡ | BV-HONG-GIAO-CO | R3 |
+
+Tên đủ 47 đột biến: BV-GIA-CO · VS-GIA-CO-MAC-DINH · VS-CO-AN-VAN-BAN · BV-CO-KHONG-BAN · BV-TINH-THU-CO · BV-CHUP-CO · BV-TEN-CO · BV-GOI-CO ·
+VS-GOI-CO · BV-KHO-HE-SO · VS-KHO-TRU-CHEP · VS-KHO-LAM-TRON · BV-PHA-CHE-GOP · BV-TEM-CO · BV-MAN-KHACH-CO · VS-TEN-APP-CHUA-TRA · BV-KHOA-GOP ·
+BV-THAN-CO · BV-MON-THEO-CO · VS-MON-THEO-CO-GIA · BV-O-CUA-CO · VS-CO-GOC-NGUOC · BV-MENU-CO · VS-MENU-HE-SO · VS-HE-SO-RA-APP · BV-APP-MENU-CO ·
+BV-APP-CO · BV-APP-KIEM-CO · BV-BAM-CO · BV-GIU-MA-CO · VS-CO-QUYEN · BV-CO-DANG-DUNG · BV-CO-GOC-AN · VS-TEN-21 · VS-SAO-LUU-NHAN · BV-SAO-LUU-CO ·
+BV-LUU-CO · VS-GIA-0 · VS-HE-SO-QUYEN · BV-CO-TOPPING · BV-KHO-DS-CO · BV-DA-TRA-CO · BV-BAO-CAO-CO · BV-DEN-CO · VS-DEN-CO-TRAN · VS-DEN-CO-SO-LUONG ·
+BV-HONG-GIAO-CO
+
+Ba màn JSX (`BanHangMoi.jsx` nút cỡ, `Kho/BangCo.jsx`, `CaiDat/CoLy.jsx`) KHÔNG có đột biến — chỉ đo bằng `chup_360.js` (Chromium); phần tính
+của chúng nằm ở `tinh.js` / `chung.js` đã có đột biến (G1–G4).
+
 ## Câu hỏi
 - (Phiên 1 — ĐÃ TRẢ LỜI: chat duyệt cả 4 đề xuất §9.)
 - **Bản mẫu (nghiệm thu G) — xin thêm 3 TÊN FILE vào `## Phạm vi`.** Người gác chặn ghi `ban_mau_pos/thu/thu_co.js`:
@@ -62,4 +113,7 @@ a05311ed CO-LY-1: kế hoạch (chờ chat duyệt) + trạng thái — soát k�
   thêm trường riêng thì phải đổi hợp đồng thêm một chỗ → để App KH xin nếu cần.
 - (phiên 2) Nhãn tồn trên thẻ món nhiều cỡ (`tonMenu`) tính theo cỡ Thường — với cỡ L món pha tại chỗ có thể báo "còn n" lạc quan hơn thật một
   chút; máy chủ vẫn chặn đúng lúc bán (kiểm đủ hàng × hệ số). Đổi nhãn theo từng cỡ là việc giao diện sau.
+- (phiên 2) Sao lưu toàn bộ: tên trang Excel không được có / \\ ? * [ ] — nhãn trang mới của việc này từng có "/" làm cả nút "Sao lưu toàn bộ"
+  trả 500 (bài cũ bắt, đã sửa trong việc). Các nhãn cũ trong `server/routes/backup.js` hiện không có ký tự cấm; chưa có phép canh chung cho
+  nhãn mới sau này — xem ## Bài học.
 - (phiên 2) `server/utils/diemThat.js` `truDiemHoan` gom theo `product_code` — đúng với cỡ vì M và L cùng món dùng chung `tich_diem` của món.

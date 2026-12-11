@@ -2,9 +2,12 @@ CO-LY-1 — bằng chứng ĐỎ trên code gốc (11.12.2026)
 
 Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ + client/ + node_modules nối vào) — chưa có dòng code cỡ ly nào.
 
-1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit eabe70d2) chạy trên cây gốc:
+1) cong_cu/thu_COLY1.js — bản bài HIỆN TẠI (commit b3ffea27) chạy trên cây gốc:
    node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
    ... (trích)
+   ✗ A1b cờ cỡ gốc: Thường goc = 1, Lớn goc = 0 (màn quầy / Kho đọc cờ, không viết cứng mã)  — []
+   ✗ A7 sao lưu có bảng pos_co_ly + pos_mon_co
+   ✗ A7b "Sao lưu toàn bộ" chạy (200) — trang "Cỡ ly" có Thường + Lớn, trang giá từng cỡ có dòng Trà Lớn 45.000  — HTTP 200 · 
    ✗ A1 bước nâng cấp gieo Thường (M, hệ số 1, thứ tự 1) + Lớn (L, hệ số 1,4, thứ tự 2), cả hai đang hiện  — []
    ✗ A3 quản lý / nhân viên ghi Cỡ ly → 403, không thêm gì  — HTTP 404 · HTTP 404
    ✗ B1 bật cỡ Lớn 45.000 → bảng món–cỡ có dòng; price (giá Thường) vẫn 35.000  — HTTP 200 · []
@@ -19,10 +22,12 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    ✗ G3 chạm nút cỡ L → món mang giá cỡ + tên "Trà (L)" + mã cỡ; không cỡ → món y nguyên
    ✗ G4 màn sửa món nạp bảng cỡ: món có cỡ → bật "nhiều cỡ" + giá / hệ số; món cũ không cỡ → tắt, bảng rỗng  — [null,null]
    ✗ J1 báo cáo: Trà (M) và Trà (L) hai dòng  — [{"product_code":"POS9","product_name":"Trà Sen CL1","total_quantity":16,…}]
-   TỔNG: 7 đạt · 65 hỏng · 72 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
+   TỔNG: 7 đạt · 66 hỏng · 73 ca   (mục F sập sớm trên gốc — thiếu cột co_ma — nên in ít ca hơn trên code vá)
    7 ca xanh trên gốc đều là ca K5 / ca "phải KHÔNG bị chặn" (món một cỡ, App cũ không gửi co, gói không gửi cỡ, đơn một cỡ đền như cũ,
    trần đền ly M, "giảm 1 món" chọn dòng đắt) và ca đua 2b (gốc không có cỡ nên không thể có dòng L sai giá) — giá trị nằm ở đột biến trên code vá.
-   Sau vá: TỔNG: 74 đạt · 0 hỏng · 74 ca.
+   Sau vá: TỔNG: 75 đạt · 0 hỏng · 75 ca.
+   A7b thêm sau khi `npm test` lần đầu đỏ ~10 bài vì nhãn trang sao lưu cũ 'Giá / hệ số từng cỡ của món' có dấu "/" — Excel cấm trong tên
+   trang → "Sao lưu toàn bộ" trả 500. A7 cũ chỉ dò bảng có trong danh sách nên không bắt; A7b chạy thật export-all + đọc tệp Excel.
 
 2) cong_cu/thu_HOPDONG_KH.js — bài CŨ có thêm phép v48 (cỡ ly trong hợp đồng). Bản bài mới chạy trên cây gốc (hợp đồng v47, chưa có cỡ):
    ✗ v48: khối máy đọc /menu có data[].co + bao-gia có dong[].co; dòng bảng /menu nhắc `co`, bao-gia nhận `co?`; CO_KHONG_BAN trong ma_loi; "Ghi chú v48" …
@@ -34,5 +39,35 @@ Cây gốc = commit PHIEU 8f9b27ed (git archive vào thư mục nháp: server/ +
    bài mới trên bản mẫu GỐC: đỏ (✗ thẻ Dưỡng Nhan Lộ có nút "M 30k" và "L 40k" … rồi sập ở món TSL chưa có) — trên bản đã sửa: 20 đạt · 0 hỏng;
    10 bài cũ của bản mẫu trên bản đã sửa: 235 đạt · 0 hỏng (không giảm).
 
-SỐ CA cong_cu/thu_COLY1.js: 74
+SỐ CA cong_cu/thu_COLY1.js: 75
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
+
+4) Bài CŨ khoá ĐÚNG danh sách trắng / đúng lưới nút Quản lý — sửa theo LUAT §6 mục 7 (thêm trường `co` / `co_nhieu` / nút "Cỡ ly", vẫn so BẰNG).
+   Bản bài MỚI chạy trên cây gốc 8f9b27ed (thư mục nháp `wt`, bài mới chép vào) → ĐỎ đúng ở dòng đã đổi = bài sửa thường (mục 8–9), không phải
+   "Bài thử cũ sửa". Dòng "Cannot find module esbuild / eslint" là do cây nháp thiếu client/node_modules — không tính, chỉ ghi cho đủ.
+   thu_KH1.js         ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng — (thiếu co)                                    156 đạt · 1 hỏng
+   thu_THONGTINMON1.js ✗ C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube — (thiếu co) (+ D-form, D-kho: esbuild)  72 đạt · 3 hỏng
+   thu_KHAPI2.js      ✗ E3 trường cũ y nguyên — (thiếu co)                                                     100 đạt · 1 hỏng
+   thu_KHSP1.js       ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh — (thiếu co)                                43 đạt · 1 hỏng
+   thu_ANHMON1.js     ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi — (thiếu co) (+ H7, H11: esbuild)           73 đạt · 3 hỏng
+   thu_KHTHE1.js      ✗ K2 dòng món giữ ĐÚNG 4 trường cũ + co — [{"ma":"juice_1","so_luong":2,...}] (không co)   72 đạt · 1 hỏng
+   thu_KHOTHE1.js     ✗ T16d oCua … danh sách ô ĐÚNG 20 trường — (18 trường, thiếu co_nhieu, co)               103 đạt · 1 hỏng
+   thu_GIAODIEN2.js   ✗ A1c đúng số nút … · ✗ B1 nút "Cỡ ly" → /settings?the=coLy · ✗ B1 "Cỡ ly": thẻ coLy … quyền thẻ=undefined   110 đạt · 3 hỏng
+   thu_GONMENU1.js    ✗ A3c "Cài đặt quán" = … Màn khách · Cỡ ly · PIN chủ quán … (+ B7a: eslint)              77 đạt · 2 hỏng
+   thu_GONMENU2.js    ✗ B2c số nút giữ … Cài đặt quán 10 — [3,4,2,9] · ✗ B3a … — [] · 16 (+ D2a: eslint)       60 đạt · 3 hỏng
+   Sau vá (cây thật, đủ node_modules): KH1 157/0 · THONGTINMON1 89/0 · KHAPI2 101/0 · KHSP1 44/0 · ANHMON1 81/0 · KHTHE1 73/0 · KHOTHE1 104/0 ·
+   GIAODIEN2 113/0 · GONMENU1 79/0 · GONMENU2 63/0.
+
+5) Bước nâng cấp 079 trên kho không có bảng pos_order_items (bài cũ KHAPI3 C4b, KHO2a E6b dựng kho thiếu bảng) — `npm test` lần đầu đỏ; đã
+   bọc thêm cột bằng `coBang` như 036/061 → hai bài cũ xanh lại (KHAPI3 67/0, KHO2a 86/0). Bài cũ đã canh đúng chỗ này, không cần bài mới.
+
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_KHTHE1.js: 73
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
