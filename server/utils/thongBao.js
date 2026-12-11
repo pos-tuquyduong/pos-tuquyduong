@@ -50,7 +50,7 @@ async function chayHang() {
   try {
     while (hangDoi.length) {
       const viec = hangDoi.shift();
-      try { await viec(); } catch (e) { console.error('Thông báo khách: lỗi gửi —', e.message); }
+      try { await viec(); } catch (e) { console.error('Thông báo (hàng đợi chung khách + nhân viên): lỗi gửi —', e.message); }
     }
   } finally { dangChay = false; }
 }
@@ -97,6 +97,16 @@ async function guiWeb(c, may, than) {
 const canGo = (loai, kq) => (loai === 'apns' ? kq.ma === 410 || (kq.ma === 400 && ['BadDeviceToken', 'Unregistered'].includes(kq.ly))
   : kq.ma === 404 || kq.ma === 410);
 
+/** Gửi MỘT máy theo nhịp chung (choLuot) → { ma?, ly?, loi?, ok, go } (go = máy hỏng, người gọi gỡ). Không ném, KHÔNG tự gỡ máy.
+ *  Dùng cho tin nhân viên (server/thong_bao_nv — THONG-BAO-POS-1, bảng máy riêng); máy khách đi qua guiMay bên dưới (gỡ + sổ đồng ý). */
+async function guiMayTho(c, may, than) {
+  await choLuot();
+  let kq;
+  try { kq = may.loai === 'apns' ? await guiApns(c, may, than) : await guiWeb(c, may, than); }
+  catch (e) { kq = { loi: e && e.name === 'TimeoutError' ? 'het_gio' : 'mang' }; }
+  return { ...kq, ok: kq.ma >= 200 && kq.ma < 300, go: canGo(may.loai, kq) };
+}
+
 /** Kênh gửi (luật cấu trúc 5): loai máy → { khoá đang cài, hàm gửi }. */
 const KENH = { apns: { khoa: () => khoa.khoaApns(), gui: guiApns }, webpush: { khoa: () => khoa.khoaWeb(), gui: guiWeb } };
 const coKenh = (may) => !!(KENH[may.loai] && KENH[may.loai].khoa());
@@ -114,13 +124,10 @@ async function guiMay(may, than) {
   const k = KENH[may.loai];
   const c = k && k.khoa();
   if (!c) return { ok: false, ma: 'chua_cai', go: false };
-  await choLuot();
-  let kq;
-  try { kq = await k.gui(c, may, than[may.loai]); } catch (e) { kq = { loi: e && e.name === 'TimeoutError' ? 'het_gio' : 'mang' }; }
-  if (kq.ma >= 200 && kq.ma < 300) return { ok: true };
-  const go = canGo(may.loai, kq);
-  if (go) await goMay(may);
-  return { ok: false, ma: kq.loi || kq.ma, go };
+  const kq = await guiMayTho(c, may, than[may.loai]);   // một nhịp, một hàm gửi với tin nhân viên (ghép THONG-BAO-POS-1)
+  if (kq.ok) return { ok: true };
+  if (kq.go) await goMay(may);
+  return { ok: false, ma: kq.loi || kq.ma, go: kq.go };
 }
 
 /** Chữ tin đơn (câu đang cài, {ma} = số hoá đơn) — MỘT hàm cho tin đẩy và hộp tin App. */
@@ -166,4 +173,4 @@ async function donXong(id) {
   }
 }
 
-module.exports = { donXong, docCaiDat, guiMay, goMay, coKenh, chuDon, MAC_DINH, TB, LOAI_TIN };
+module.exports = { donXong, docCaiDat, guiMay, guiMayTho, goMay, coKenh, chuDon, xep, MAC_DINH, TB, LOAI_TIN };   // guiMayTho + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)

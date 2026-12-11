@@ -1,5 +1,5 @@
 /**
- * Bước 076 (THONG-BAO-KM-1 — chat đánh lại số lúc ghép main nếu trùng): tin ưu đãi / tin quán gửi cho khách. Chỉ THÊM; chạy lại không đổi gì.
+ * Bước 083 (THONG-BAO-KM-1 — chat đánh lại từ 076 lúc gộp 11.12): tin ưu đãi / tin quán gửi cho khách. Chỉ THÊM; chạy lại không đổi gì.
  * Cùng ngoại lệ LUAT §2 của bước 047 (tiền tố tb_, không khoá ngoại sang bảng POS — chỉ khach_id số).
  * - tb_thiet_bi + uu_dai (công tắc "Ưu đãi & tin mới" của máy; 0 = máy cũ / khách tắt → KHÔNG đẩy tin ưu đãi) + nen_tang (ios | android | web — App báo).
  * - tb_km_loai: loại tin = DỮ LIỆU (luật 1) — thêm loại không sửa code. ma_san_sale tắt tới bước 4.

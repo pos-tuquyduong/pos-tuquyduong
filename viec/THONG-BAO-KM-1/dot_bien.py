@@ -16,7 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GUI, NK, TI, DL = 'server/thong_bao/gui.js', 'server/thong_bao/nhomKhach.js', 'server/thong_bao/tinh.js', 'server/thong_bao/duLieu.js'
 DG, CK, HS = 'server/thong_bao/duong.js', 'server/thong_bao/cuaKhach.js', 'server/thong_bao/hangSo.js'
 TB, TBI, ST, BK, IDX = 'server/utils/thongBao.js', 'server/routes/kh/thietBi.js', 'server/routes/settings.js', 'server/routes/backup.js', 'server/index.js'
-MO, N077 = 'server/thong_bao/mo.js', 'server/nang_cap/077_tin_sua_han.js'
+MO, N077 = 'server/thong_bao/mo.js', 'server/nang_cap/084_tin_sua_han.js'
 UMN, UAPP, UAPI = 'client/src/pages/QuanLy/menu.js', 'client/src/App.jsx', 'client/src/utils/api.js'
 UTI, UIX, USO = 'client/src/pages/ThongBaoKhach/tinh.js', 'client/src/pages/ThongBaoKhach/index.jsx', 'client/src/pages/ThongBaoKhach/SoanTin.jsx'
 

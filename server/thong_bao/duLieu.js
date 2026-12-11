@@ -64,7 +64,7 @@ async function kiemTin(csdl, b, luc) {
   }
   // hạn mặc định suy từ `mo` (gio_vang: giờ kết thúc) tính theo giờ GỬI, không theo giờ soạn (hẹn tin Giờ vàng cho ngày mai)
   let hetHan = hen === luc ? nd.hanMo : ((await kiemMo(csdl, nd.mo, hen)) || { het_han: nd.hanMo }).het_han;
-  const hanTuDat = b.het_han !== undefined && b.het_han !== null && b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định — tấm Sửa không gửi lại (bước 077)
+  const hanTuDat = b.het_han !== undefined && b.het_han !== null && b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định — tấm Sửa không gửi lại (bước 084)
   if (hanTuDat) {
     hetHan = tinh.chuanLuc(b.het_han);
     if (!hetHan) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin không hợp lệ');

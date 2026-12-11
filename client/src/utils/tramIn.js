@@ -1,5 +1,6 @@
 /**
  * P17 — thanh trạm in ở MỌI màn quầy (components/ThanhTramIn.jsx) + thân lệnh hộp in gửi trạm: hàm thuần, bài thử cong_cu/thu_P17.js [D] gọi thẳng.
+ * Trừ MỘT chỗ có trạng thái: tóm tắt trạm dùng chung (ganTomTat / ngheTomTat, cuối tệp — TAM-DUNG-BH-1).
  * Đầu vào thanh = GET /api/pos/in/tom-tat. Đỏ thắng vàng: lệnh lỗi phải có người bấm "In lại" (luật 5 — không tự in lại) và đỏ GIỮ tới khi
  * lệnh in lại in xong (B2); máy không sẵn sàng mà còn lệnh chờ của nó cũng đỏ (A3 — lệnh nằm chờ thì quầy phải thấy).
  */
@@ -81,9 +82,25 @@ export function thanGuiTram({ orderId, loai, soLien, soLy, lyBo, inLai }) {
   return { order_id: orderId, loai, so_lien: Math.max(1, Number(soLien) || 1), ...(tem ? { tem } : {}), in_lai: !!inLai };
 }
 
+/**
+ * TAM-DUNG-BH-1 — tóm tắt trạm DÙNG CHUNG trong một tab: thanh trạm in (components/ThanhTramIn.jsx, MỌI màn) hỏi GET /in/tom-tat theo nhịp rồi
+ * gán vào đây; nút Tạm dừng ở Bán hàng chỉ nghe — không mở vòng hỏi thứ hai (cửa GET này có GHI: xếp lệnh in đơn App). Mất mạng: giữ giá trị cuối.
+ */
+let tomTatChung = null;
+const nguoiNghe = new Set();
+export function ganTomTat(tt) { tomTatChung = tt; nguoiNghe.forEach((f) => f(tt)); }
+/** Nghe tóm tắt: gọi ngay một lần với giá trị đang có; trả hàm thôi nghe (dọn dẹp của useEffect). */
+export function ngheTomTat(f) { nguoiNghe.add(f); f(tomTatChung); return () => { nguoiNghe.delete(f); }; }
+
 /** TRAM-GON-1: màn Trạm in › "Đã xong gần đây" hiện chừng này đơn, còn lại sau nút "Xem tất cả". */
 export const SO_DON_HIEN = 5;
 export const TEN_NGAN = { bill: 'Bill', tem: 'Tem', pha_che: 'Pha chế', hoc_kho: 'Học khổ tem' };
+/** TRAM-HOC-2: các cách học khổ tem — `cach` CÙNG danh sách + thứ tự với tram_in/may_in.js và server/utils/hangDoiIn.js (máy chủ chặn tên lạ). */
+export const CACH_HOC_KHO = [
+  { cach: 'gapdetect_so', ten: 'Cách 1 — đo theo khổ đã cài' },
+  { cach: 'gapdetect', ten: 'Cách 2 — tự đo khe' },
+  { cach: 'autodetect', ten: 'Cách 3 — tự dò giấy' },
+];
 const DA_IN = ['da_in', 'in_tay'];   // in ra giấy (trạm / máy quầy) — lệnh khác (bỏ…) là tờ không ra
 
 /**

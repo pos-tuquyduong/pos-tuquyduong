@@ -996,21 +996,21 @@ async function main() {
     await xoaTin();
   });
 
-  // ═══ Bước 077 (soát lần 2, lỗi 2) — kho đã chạy bản 076 cũ ═══════════════
-  muc('[Q12] bước 077: kho đã chạy 076 bản cũ (không so_sua / han_tu_dat) → khởi động thêm cột; chạy lại không đổi gì');
+  // ═══ Bước 084 (soát lần 2, lỗi 2; đánh lại từ 077 lúc gộp 11.12) — kho đã chạy bản 083 cũ ═══════════════
+  muc('[Q12] bước 084: kho đã chạy 083 bản cũ (không so_sua / han_tu_dat) → khởi động thêm cột; chạy lại không đổi gì');
   await ca('G19', async () => {
     await xoaTin();
     const chay = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
     const cot = async () => (await db.query('PRAGMA table_info(tb_km_tin)')).map((c) => c.name);
     for (const c of ['so_sua', 'han_tu_dat']) if ((await cot()).includes(c)) await db.run(`ALTER TABLE tb_km_tin DROP COLUMN ${c}`);
-    await db.run('DELETE FROM pos_nang_cap WHERE so = 77');
+    await db.run('DELETE FROM pos_nang_cap WHERE so = 84');
     const nc = { beginTransaction: db.beginTransaction, query: db.query };
     const r1 = await chay.chayNangCap(nc, path.join(MAY_CHU, 'nang_cap'));
     const c1 = await cot();
     const r2 = await chay.chayNangCap(nc, path.join(MAY_CHU, 'nang_cap'));
-    const ghi = await db.queryOne('SELECT ten FROM pos_nang_cap WHERE so = 77');
-    k('G19 kho 076 cũ: khởi động → bước 077 thêm so_sua + han_tu_dat; chạy lại không hỏng', !r1.hong && !r2.hong && c1.includes('so_sua') && c1.includes('han_tu_dat')
-      && !!ghi && /^077_/.test(ghi.ten), `${r1.hong || ''} ${r2.hong || ''} · ${c1.filter((c) => /so_sua|han_tu_dat/.test(c)).join(',')} · ${ghi && ghi.ten}`);
+    const ghi = await db.queryOne('SELECT ten FROM pos_nang_cap WHERE so = 84');
+    k('G19 kho 083 cũ: khởi động → bước 084 thêm so_sua + han_tu_dat; chạy lại không hỏng', !r1.hong && !r2.hong && c1.includes('so_sua') && c1.includes('han_tu_dat')
+      && !!ghi && /^084_/.test(ghi.ten), `${r1.hong || ''} ${r2.hong || ''} · ${c1.filter((c) => /so_sua|han_tu_dat/.test(c)).join(',')} · ${ghi && ghi.ten}`);
     const t = await tao({ hen_luc: L('10:00') });
     await gui.chayNhip(gioCo('10:01'));
     k('G19′ sau nâng cấp nhịp gửi được tin (câu CAS đọc so_sua)', !!t.tin && (await tin(t.tin.id)).trang_thai === 'xong', t.tin ? (await tin(t.tin.id)).trang_thai : JSON.stringify(t.loi));

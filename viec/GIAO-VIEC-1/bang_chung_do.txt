@@ -1,0 +1,45 @@
+GIAO-VIEC-1 — bằng chứng bài thử ĐỎ trên code gốc (main b2fb2e3) và XANH trên code đã vá.
+Cách chạy gốc: git archive b2fb2e3 → thư mục nháp (cây ĐẦY ĐỦ, node_modules nối symlink), chép bài thử MỚI vào cong_cu/ của cây đó, chạy ở gốc cây đó.
+
+== cong_cu/thu_GIAOVIEC1.js (bài mới) ==
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 69 hỏng · tổng 73 ca
+  4 ca xanh trên gốc là luồng CŨ phải giữ (K5): việc Kho hôm nay vẫn trả · việc phát sinh Kho thêm + Xong 200 · quản lý không đổi được cài đặt việc (403) ·
+  imLang (hàm có sẵn của VIEC-DUYET-1). Mọi ca G1–G5 / K4 của tính năng mới ĐỎ (ví dụ: ✗ G1 nhân viên bấm (+) → 403 — HTTP 404;
+  ✗ G2 nhân viên A KHÔNG thấy việc "Riêng người làm" của B; ✗ G3 việc cần ảnh: báo xong KHÔNG ảnh → 400 CAN_ANH — HTTP 404;
+  ✗ K4 POST /kho/viec/:id/xong với việc giao cần ảnh → 409 VIEC_GIAO; ✗ G5 ảnh: 30 ngày − 1 giây GIỮ, đúng 30 ngày XOÁ).
+ĐÃ VÁ:         GIAO-VIEC-1: 73 đạt · 0 hỏng · tổng 73 ca
+SỐ CA cong_cu/thu_GIAOVIEC1.js: 91
+VÒNG SỬA 1 (soát vòng 1 — bài thêm 12 ca, commit e2c451f; chạy lại cả gốc lẫn bản đã vá):
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 81 hỏng · tổng 85 ca (4 ca xanh vẫn là 4 ca K5 cũ như trên)
+TRƯỚC VÒNG 1 (code 7c1d24f, chép server/ + client/src/ ra nháp, chạy --may-chu / --src): 78 đạt · 7 hỏng · tổng 85 ca —
+  ✗ G1 "Cuối ca" đóng qua nửa đêm … · ✗ G2 nhóm QUÁ HẠN (cờ máy chủ) … · ✗ [K5] G2 quản lý đứng ca là người làm việc Ca sáng ·
+  ✗ G3 Làm lại bản lặp HÔM QUA → người làm vẫn thấy … · ✗ G4 ViecNoi thật: máy dùng chung … · ✗ G4 ViecNoi thật: thẻ nhắc … · ✗ G5 Ngừng lặp …
+  (6 ca mới xanh trên 7c1d24f — kể cả "G2 danh sách máy chủ có cờ qua_han" (có sẵn qua choMan) — là KHOÁ cho code vốn đúng — đột biến BV-XONG-DUA-GHI, BV-TU-DUYET-DAT/-LAM-LAI, BV-KIEM-DUA-DAT/-LAM-LAI, BV-GIAO-DOC-KHO,
+  BV-DAI-NHAC chứng minh chúng bắt.)
+ĐÃ VÁ (vòng 1):  GIAO-VIEC-1: 85 đạt · 0 hỏng · tổng 85 ca
+VÒNG SỬA 2 (soát vòng 2 — bỏ 1 ca "[K5] quản lý đứng ca", thêm 5 ca; commit c33492a):
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 85 hỏng · tổng 89 ca (4 ca xanh vẫn là 4 ca K5 cũ)
+TRƯỚC VÒNG 2 (code 1158d9e, chép ra nháp): 88 đạt · 1 hỏng · tổng 89 ca — ✗ G4 việc Ca sáng "Riêng": quản lý không phải người giao (không ca) KHÔNG thấy …
+  (4 ca mới khác xanh trên 1158d9e là KHOÁ cho vế vốn đúng — VS-XEM-TAT-CA-BO, BV-NOI-IM, VS-CONLAM-MOT-LAN, BV-DOCHIEN-CHO, BV-MOINGAY-BO bắt.)
+ĐÃ VÁ (vòng 2):  GIAO-VIEC-1: 89 đạt · 0 hỏng · tổng 89 ca
+VÒNG SỬA 4 (soát vòng 3 chỉ lỗi nhẹ — thêm 2 ca; commit 091a441):
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 87 hỏng · tổng 91 ca (4 ca xanh vẫn là 4 ca K5 cũ)
+TRƯỚC VÒNG 4 (code a85f8a0, chép ra nháp): 90 đạt · 1 hỏng · tổng 91 ca — ✗ G3 chủ quán tự làm việc mình giao (cần kiểm lại) → xong luôn, KHÔNG chờ kiểm … — HTTP 200 cho
+  (ca "G4 ViecNoi thật: việc chờ kiểm mới …" xanh trên a85f8a0 là KHOÁ chỗ nối vốn đúng — BV-NOI-KIEM-DAI, VS-NOI-KIEM-KEU bắt.)
+ĐÃ VÁ (vòng 4):  GIAO-VIEC-1: 91 đạt · 0 hỏng · tổng 91 ca
+(chạy lại sau khi đổi đường dẫn pages/Viec/giaoViec.js → tinhGiao.js, commit 205e894: GỐC 4 đạt · 69 hỏng · 73 · ĐÃ VÁ 73 · 0 — không đổi)
+
+== Bài cũ sửa ĐÚNG dòng danh sách BANG_KHONG_XUAT_EXCEL (LUAT §6.7 — thêm kho_anh_viec, vẫn so BẰNG) — đỏ trên gốc, là bài sửa thường ==
+cong_cu/thu_ANHMON1.js   GỐC: 80 đạt · 1 hỏng   (✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES … có tên trong BANG_KHONG_XUAT_EXCEL)
+cong_cu/thu_NHUCAU1.js   GỐC: TỔNG: 147 đạt · 1 hỏng   (✗ SL2 BANG_KHONG_XUAT_EXCEL đúng 6 bảng …)
+cong_cu/thu_KHOGON2.js   GỐC: 94 đạt · 1 hỏng   (✗ B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL …)
+cong_cu/thu_ANHTHE1.js   GỐC: TỔNG: 186 đạt · 1 hỏng   (✗ A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng …)
+cong_cu/thu_ANHAPP1.js   GỐC: TỔNG: 87 đạt · 1 hỏng   (✗ B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng …)
+cong_cu/thu_SAOLUU2.js   GỐC: 36 đạt · 4 hỏng   (✗ D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [… , kho_anh_viec] · ✗ D2f · ✗ D2g · ✗ D2h — 5 bảng miễn trên gốc)
+ĐÃ VÁ: SAOLUU2 40 đạt · 0 hỏng · ANHMON1 81 đạt · 0 hỏng · NHUCAU1 148 · 0 · KHOGON2 95 · 0 · ANHTHE1 187 · 0 · ANHAPP1 88 · 0
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_NHUCAU1.js: 148
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_ANHTHE1.js: 187
+SỐ CA cong_cu/thu_ANHAPP1.js: 88
+SỐ CA cong_cu/thu_SAOLUU2.js: 40

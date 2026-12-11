@@ -29,6 +29,7 @@ import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi 
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
 import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
+import ChuKhach from './CaiDat/ChuKhach';   // CHU-KHACH-1: chữ POS in / gửi cho khách
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
@@ -86,6 +87,7 @@ export default function Settings() {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán · Giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
+    chuKhach: 'Chữ gửi khách',
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
@@ -841,6 +843,10 @@ export default function Settings() {
               .filter(([t, , q]) => t !== tab && hasPermission(q))
               .map(([t, ten]) => <button key={t} className="btn btn-outline" onClick={() => moThe(t)}>{ten}</button>)}
           </div>
+        )}
+        {/* CHU-KHACH-1: lối vào Chữ gửi khách từ các thẻ có chữ khách đọc (nút ở trang Quản lý: chờ thêm vào QuanLy/menu.js) */}
+        {['gioHoatDong', 'manKhach', 'appKh', 'danhGia'].includes(tab) && hasPermission('sua_chu_khach') && (
+          <button className="btn btn-outline" style={{ marginBottom: '0.75rem' }} onClick={() => moThe('chuKhach')}>Chữ gửi khách (bill, tem, chuyển khoản, màn khách) →</button>
         )}
 
         <div className="card">
@@ -1764,6 +1770,8 @@ export default function Settings() {
             <CaiDatGiaoHang />
           ) : tab === 'quangCao' ? (
             <QuangCao />
+          ) : tab === 'chuKhach' ? (
+            <ChuKhach />
           ) : null}
         </div>
       </div>
