@@ -39,6 +39,7 @@ const BANG = [
   ['Khuyến mãi', 'Giờ vàng', '/settings?the=flash', 'manage_settings'],
   ['Khuyến mãi', 'Chương trình', '/settings?the=chuongTrinh', 'manage_promotions'],
   ['Khuyến mãi', 'Quảng cáo trên App', '/settings?the=quangCao', 'manage_settings'],
+  ['Khuyến mãi', 'Thông báo cho khách', '/thong-bao', 'gui_thong_bao_khach'],   // THONG-BAO-KM-1 bước 2: màn riêng, quyền gửi thông báo
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
   ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],

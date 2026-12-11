@@ -7,11 +7,14 @@
  *   Mọi lỗi bắt tại đây, không ném ra route. Hết giờ mỗi máy HET_GIO_GUI_MS; giãn cách theo GUI_TOI_DA_MOI_GIAY.
  * - APNs 410 / 400 BadDeviceToken|Unregistered, Web Push 404 / 410 → gỡ máy.
  * - Log chỉ ma_don + loại máy + mã kết quả — KHÔNG token, endpoint, khoá, nội dung đơn.
+ * THONG-BAO-KM-1: MỘT đường gửi một máy `guiMay` (kênh chọn theo may.loai trong KENH — thêm kênh = thêm một dòng) cho cả tin đơn lẫn tin ưu đãi
+ * (server/thong_bao/gui.js); máy hỏng → `goMay` (gỡ + sổ đồng ý go_may) — MỘT chỗ gỡ máy của mọi đường gửi.
  */
 const http2 = require('http2');
 const { query, queryOne, run } = require('../database');
 const { getNow, soHdCuaMa } = require('./helpers');
 const khoa = require('./khoaThongBao');
+const { ghiSo } = require('../thong_bao/soDongY');
 
 const LOAI_TIN = 'don_san_sang';
 const TB = {
@@ -94,9 +97,9 @@ async function guiWeb(c, may, than) {
 const canGo = (loai, kq) => (loai === 'apns' ? kq.ma === 410 || (kq.ma === 400 && ['BadDeviceToken', 'Unregistered'].includes(kq.ly))
   : kq.ma === 404 || kq.ma === 410);
 
-/** Gửi MỘT máy theo nhịp chung (choLuot) → { ma?, ly?, loi?, ok, go } (go = máy hỏng, người gọi gỡ). Không ném.
- *  Dùng chung: tin khách (guiDon) và tin nhân viên (server/thong_bao_nv — THONG-BAO-POS-1). */
-async function guiMay(c, may, than) {
+/** Gửi MỘT máy theo nhịp chung (choLuot) → { ma?, ly?, loi?, ok, go } (go = máy hỏng, người gọi gỡ). Không ném, KHÔNG tự gỡ máy.
+ *  Dùng cho tin nhân viên (server/thong_bao_nv — THONG-BAO-POS-1, bảng máy riêng); máy khách đi qua guiMay bên dưới (gỡ + sổ đồng ý). */
+async function guiMayTho(c, may, than) {
   await choLuot();
   let kq;
   try { kq = may.loai === 'apns' ? await guiApns(c, may, than) : await guiWeb(c, may, than); }
@@ -104,22 +107,47 @@ async function guiMay(c, may, than) {
   return { ...kq, ok: kq.ma >= 200 && kq.ma < 300, go: canGo(may.loai, kq) };
 }
 
+/** Kênh gửi (luật cấu trúc 5): loai máy → { khoá đang cài, hàm gửi }. */
+const KENH = { apns: { khoa: () => khoa.khoaApns(), gui: guiApns }, webpush: { khoa: () => khoa.khoaWeb(), gui: guiWeb } };
+const coKenh = (may) => !!(KENH[may.loai] && KENH[may.loai].khoa());
+
+/** Gỡ một máy (đọc từ tb_thiet_bi) + sổ đồng ý go_may — chỉ khi thật sự xoá được dòng (hai đường cùng gỡ → một dòng sổ). */
+async function goMay(may, csdl = { run }) {
+  if ((await csdl.run('DELETE FROM tb_thiet_bi WHERE id = ? AND dia_chi = ?', [may.id, may.dia_chi])).changes !== 1) return false;
+  await ghiSo(csdl, may, 'go_may');
+  return true;
+}
+
+/** Gửi một tin tới MỘT máy qua kênh của nó. than = { apns: <thân APNs>, webpush: <thân Web Push> }. Không ném.
+ *  → { ok: true } | { ok: false, ma: <HTTP | het_gio | mang | chua_cai>, go: <đã gỡ máy> } */
+async function guiMay(may, than) {
+  const k = KENH[may.loai];
+  const c = k && k.khoa();
+  if (!c) return { ok: false, ma: 'chua_cai', go: false };
+  const kq = await guiMayTho(c, may, than[may.loai]);   // một nhịp, một hàm gửi với tin nhân viên (ghép THONG-BAO-POS-1)
+  if (kq.ok) return { ok: true };
+  if (kq.go) await goMay(may);
+  return { ok: false, ma: kq.loi || kq.ma, go: kq.go };
+}
+
+/** Chữ tin đơn (câu đang cài, {ma} = số hoá đơn) — MỘT hàm cho tin đẩy và hộp tin App. */
+const chuDon = (cd, d) => cd.noi_dung.replaceAll('{ma}', soHdCuaMa(d.code) || d.ma);
+
 /** Gửi một tin tới mọi máy cho phép của khách; đọc máy LÚC GỬI (máy gỡ trong lúc chờ thì thôi). Ghi kết quả vào tb_da_gui. */
 async function guiDon(khachId, tin) {
-  const ds = await query('SELECT id, loai, dia_chi, p256dh, auth FROM tb_thiet_bi WHERE khach_id = ? AND cho_phep = 1 ORDER BY id', [khachId]);
-  const cfg = { apns: khoa.khoaApns(), webpush: khoa.khoaWeb() };
-  const apns = { aps: { alert: { title: tin.tieu_de, body: tin.noi_dung }, sound: 'default' }, loai: LOAI_TIN, ma_don: tin.ma_don };
-  const web = { tieu_de: tin.tieu_de, noi_dung: tin.noi_dung, loai: LOAI_TIN, ma_don: tin.ma_don };
+  const ds = await query('SELECT id, khach_id, loai, dia_chi, p256dh, auth, cho_phep, uu_dai, nen_tang FROM tb_thiet_bi WHERE khach_id = ? AND cho_phep = 1 ORDER BY id', [khachId]);
+  const than = {
+    apns: { aps: { alert: { title: tin.tieu_de, body: tin.noi_dung }, sound: 'default' }, loai: LOAI_TIN, ma_don: tin.ma_don },
+    webpush: { tieu_de: tin.tieu_de, noi_dung: tin.noi_dung, loai: LOAI_TIN, ma_don: tin.ma_don },
+  };
   let so = 0, thanhCong = 0;
   const loi = [];
   for (const may of ds) {
-    const c = cfg[may.loai];
-    if (!c) continue;
+    if (!coKenh(may)) continue;
     so++;
-    const kq = await guiMay(c, may, may.loai === 'apns' ? apns : web);
+    const kq = await guiMay(may, than);
     if (kq.ok) { thanhCong++; continue; }
-    loi.push(`${may.loai}:${kq.loi || kq.ma}`);
-    if (kq.go) await run('DELETE FROM tb_thiet_bi WHERE id = ? AND dia_chi = ?', [may.id, may.dia_chi]);
+    loi.push(`${may.loai}:${kq.ma}`);
   }
   await run('UPDATE tb_da_gui SET so_may = ?, so_thanh_cong = ?, loi = ? WHERE ma_don = ? AND loai_tin = ?', [so, thanhCong, loi.join(' ') || null, tin.ma_don, LOAI_TIN]);
   console.log(`Thông báo khách ${tin.ma_don}: ${thanhCong}/${so} máy${loi.length ? ' · lỗi ' + loi.join(' ') : ''}`);
@@ -135,7 +163,7 @@ async function donXong(id) {
       LEFT JOIN pos_customers c ON c.phone = a.phone WHERE a.id = ?`, [id]);
     if (!d || Number(d.co_giao) || !d.khach_id) return;
     if ((await run('INSERT OR IGNORE INTO tb_da_gui (ma_don, loai_tin, luc) VALUES (?, ?, ?)', [d.ma, LOAI_TIN, getNow()])).changes !== 1) return;
-    const tin = { ma_don: d.ma, tieu_de: cd.tieu_de, noi_dung: cd.noi_dung.replaceAll('{ma}', soHdCuaMa(d.code) || d.ma) };
+    const tin = { ma_don: d.ma, tieu_de: cd.tieu_de, noi_dung: chuDon(cd, d) };
     if (!xep(() => guiDon(d.khach_id, tin))) {
       console.warn(`Thông báo khách ${d.ma}: hàng đợi đầy (${TB.TOI_DA_HANG_DOI}) — bỏ tin`);
       await run("UPDATE tb_da_gui SET loi = 'hang_doi_day' WHERE ma_don = ? AND loai_tin = ?", [d.ma, LOAI_TIN]);
@@ -145,4 +173,4 @@ async function donXong(id) {
   }
 }
 
-module.exports = { donXong, docCaiDat, MAC_DINH, TB, guiMay, xep };   // guiMay + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)
+module.exports = { donXong, docCaiDat, guiMay, guiMayTho, goMay, coKenh, chuDon, xep, MAC_DINH, TB, LOAI_TIN };   // guiMayTho + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)

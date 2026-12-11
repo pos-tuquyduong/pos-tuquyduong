@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 48
+PHIEN_BAN: 49
 NGAY: 2026-12-11
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -71,10 +71,35 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /toi/xoa-tai-khoan` | có | `{ xac_nhan: "XOA", mat_khau?, ma? }` — xem "Ghi chú v40" | `da_xoa` (true) — mọi token cũ của khách hết hạn |
 
 | `GET /thiet-bi/khoa-web` | có | — | `khoa_cong_khai` (khoá VAPID công khai, base64url) \| `null` (quán chưa cài Web Push → App ẩn) — xem "Ghi chú v38" |
-| `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
+| `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_hang?, uu_dai?, don_san_sang? }, nen_tang? }` — xem "Ghi chú v38", "Ghi chú v49" | `id` |
 | `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
+| `GET /thong-bao` | có | — | `data[] { id, nhom, tieu_de, noi_dung, luc, het_han, mo }` — hộp tin của khách, mới trước, ≤ 50, 30 ngày (v49 — xem "Ghi chú v49") |
+| `GET /thong-bao/chung` | không | — | `data[] { id, nhom, tieu_de, noi_dung, luc, het_han, mo }` — tin "Tất cả khách" còn hạn cho khách CHƯA đăng nhập (v49) |
+| `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
 
+### Ghi chú v49 — tin ưu đãi & tin quán, hộp tin, hai công tắc (THONG-BAO-KM-1 bước 1, thư App KH 08.12e — chủ quán duyệt 19:02; viết v48, chốt v49 lúc gộp)
+- **Hai công tắc** (như Shopee) ở `POST /thiet-bi`: `cho_phep { don_hang?, uu_dai? }` — `don_hang` = tin đơn (đơn sẵn sàng…), `uu_dai` = "Ưu đãi & tin mới". Mọi trường
+  TUỲ CHỌN; dạng cũ `{ don_san_sang }` = `don_hang`; gửi cả hai thì `don_hang` thắng; thiếu `don_hang` = bật; **thiếu `uu_dai` = TẮT** (máy cũ không nhận tin
+  ưu đãi — Apple 4.5.4: App chỉ gửi `uu_dai: true` SAU khi khách đồng ý câu xin phép có chữ "ưu đãi, món mới"). `cho_phep: {}` hoặc giá trị không phải true / false → 400.
+  `nen_tang` tuỳ chọn ∈ `"ios"` (App iPhone) · `"android"` · `"web"` (trình duyệt máy tính) — để quán đếm theo nền tảng; thiếu = giữ giá trị đã báo; lạ → 400.
+  App gửi lại `POST /thiet-bi` mỗi lần mở (khi chủ quán tắt rồi bật lại công tắc quán, máy chỉ nhận tin ưu đãi sau khi App báo lại).
+- **Tin ưu đãi đẩy:** APNs `{ aps: { alert: { title, body }, sound: "default" }, loai: "khuyen_mai", id, nhom, mo }` (không `badge`, không `content-available`; trường
+  riêng NGOÀI `aps`). Web Push `{ tieu_de, noi_dung, loai: "khuyen_mai", id, nhom, mo }`. `id` = chuỗi số (dùng cho `/cham`). `nhom` ∈ `"uu_dai"` · `"tin_quan"`.
+  Chữ giống hệt cho mọi người nhận — không chèn tên / SĐT / số dư. Tiêu đề ≤ 40, nội dung ≤ 120 ký tự. Giờ yên lặng (mặc định 21:00–08:00) không đẩy; mỗi khách
+  tối đa 2 tin / ngày (chủ quán chỉnh 1–5) — quá thì tin chỉ vào hộp tin. Tin đơn KHÔNG đổi (v38).
+- **`mo`** (chỗ App mở khi chạm tin — màn khoá hoặc hộp tin): `trang_chu` · `menu` · `vi` · `uu_dai` · `gio_vang` · `mon:<mã món>` (mã = `ma` của `/menu`, chữ
+  thường có `_`, vd `tea_12`) · `ct:<mã chương trình>` (mã = `ma` của `/chuong-trinh`, chữ thường có `_`) · `don:<ma_don>` (chỉ tin đơn trong hộp tin).
+  **App gặp `mo` lạ → mở Trang chủ** (thêm chỗ mở mới không làm hỏng App cũ). App luôn hỏi lại POS khi mở (món / chương trình có thể đã hết).
+- **`GET /thong-bao`** (token): tin ưu đãi / tin quán gửi tới nhóm có khách (kể cả khi máy tắt "Ưu đãi" hoặc vượt trần — tin VẪN vào hộp) + tin đơn của chính khách
+  (`id` = `"d<số>"`, `nhom: "don_hang"`, `mo: "don:<ma_don>"`, chữ = câu tin đơn đang cài). 30 ngày, tối đa 50, mới trước. `luc` = giờ VN bắt đầu gửi;
+  `het_han` = giờ VN hoặc `null` (hết hạn → App làm mờ). "Đã đọc" App lưu trên máy.
+- **`GET /thong-bao/chung`** (KHÔNG token, chung trần lượt / IP với `/menu` → 429 `QUA_NHIEU_LAN`): cho khách chưa đăng nhập — CHỈ tin gửi "Tất cả khách", đã bắt
+  đầu gửi, chưa hết hạn; cùng dạng phần tử với `GET /thong-bao`. Không tin nhắm nhóm (hạng, lâu chưa ghé…), không tin đơn, không dữ liệu khách.
+- **`POST /thong-bao/:id/cham`** (KHÔNG token, KHÔNG danh tính, chung trần lượt / IP với `/menu`): App gọi khi khách chạm một tin ưu đãi / tin quán (màn khoá:
+  `tu: "day"`, hộp tin: `tu: "hop"`), MỖI MÁY MỘT LẦN / tin (App tự nhớ). Tin không có / chưa gửi / quá 30 ngày / `id` dạng `d…` → 404 `KHONG_TIM_THAY`;
+  `nen_tang` / `tu` lạ → 400. Không gửi token, không gửi gì định danh khách hay máy.
+- Công tắc "Gửi thông báo cho khách" của quán tắt → cả ba cửa mới 404 `KHONG_TIM_THAY` (như ba cửa `/thiet-bi`). Không mã lỗi mới.
 ### Ghi chú v48 — sổ địa chỉ: tối đa 5 địa chỉ có tên, ghi chú cho shipper, một mặc định (SO-DIA-CHI-1, chủ quán duyệt 10.12; thư App KH 08.12d)
 - **Sổ địa chỉ** của khách nằm ở máy chủ POS (bảng `pos_khach_dia_chi`). `GET /toi` thêm `khach.dia_chi_ds[]` — địa chỉ MẶC ĐỊNH đứng đầu, rồi theo thứ tự
   tạo. Mỗi dòng: `id` (số), `ten` (1–30 ký tự: "Nhà", "Cơ quan", "Khác" hoặc khách tự gõ), `dia_chi` (chuỗi GHÉP: mã vị trí ĐẦU, rồi chữ, rồi phường — đúng
@@ -753,7 +778,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 48,
+  "phien_ban": 49,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -799,6 +824,9 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/thiet-bi/khoa-web", "token": true, "tra": ["khoa_cong_khai"] },
     { "pt": "POST", "duong": "/thiet-bi", "token": true, "tra": ["id"] },
     { "pt": "DELETE", "duong": "/thiet-bi/:id", "token": true, "tra": ["da_xoa"] },
+    { "pt": "GET", "duong": "/thong-bao", "token": true, "tra": ["data[].id", "data[].nhom", "data[].tieu_de", "data[].noi_dung", "data[].luc", "data[].het_han", "data[].mo"] },
+    { "pt": "GET", "duong": "/thong-bao/chung", "token": false, "tra": ["data[].id", "data[].nhom", "data[].tieu_de", "data[].noi_dung", "data[].luc", "data[].het_han", "data[].mo"] },
+    { "pt": "POST", "duong": "/thong-bao/:id/cham", "token": false, "tra": [] },
     { "pt": "GET", "duong": "/the-vi", "token": true, "tep": "application/vnd.apple.pkpass", "tra": [] },
     { "pt": "PUT", "duong": "/mat-khau", "token": true, "tra": ["token"] },
     { "pt": "POST", "duong": "/dang-nhap/mat-khau", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] },
@@ -979,3 +1007,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   mới (`QUA_SO_DIA_CHI`, `DIA_CHI_KHONG_CO`, `DIA_CHI_CAN_CHU`, `TEN_DIA_CHI_SAI`, `MA_VI_TRI_SAI`, `GHI_CHU_QUA_DAI`); máy chủ nhận "có vị trí, không chữ";
   bảng "Từ dùng chung". `khach.dia_chi` giữ nghĩa (= địa chỉ mặc định; khách chưa đổi sổ từ dữ liệu cũ: chuỗi cũ nguyên văn); `PUT /toi { dia_chi }` của App cũ sửa địa chỉ
   mặc định (gửi lại nguyên địa chỉ đang có → không đổi). Không xoá / đổi tên trường. Xem "Ghi chú v48".
+- v49 · 11.12.2026 · THONG-BAO-KM-1 bước 1–2 (viết v48 — chat bàn 50 đánh lại v49 lúc gộp sau XOA-TB-1 v46, QUAN-TT-2 v47, SO-DIA-CHI-1 v48): `POST /thiet-bi` thêm `cho_phep.don_hang`, `cho_phep.uu_dai`, `nen_tang` (đều tuỳ chọn; dạng cũ `don_san_sang` vẫn nhận); cửa mới `GET /thong-bao` (token), `GET /thong-bao/chung`, `POST /thong-bao/:id/cham` (không token); tin đẩy `loai: "khuyen_mai"` với `id`, `nhom`, `mo`; danh sách `mo` + câu "mo lạ → Trang chủ". Không xoá / đổi tên trường, không mã lỗi mới — App cũ chạy nguyên (máy cũ không nhận tin ưu đãi tới khi App gửi `uu_dai: true`). Xem "Ghi chú v49".

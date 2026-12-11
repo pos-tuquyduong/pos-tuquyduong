@@ -34,6 +34,7 @@ const QUYEN = [
   q('nd_sua', 'App khách hàng', 'Sửa nội dung App (Lưu nháp)', 'Trang sửa nội dung App khách hàng', 0, 0),
   q('nd_cap_nhat', 'App khách hàng', 'Cập nhật toàn bộ + quay lại phiên bản', 'Trang sửa nội dung App khách hàng', 0, 0),
   q('nd_xuat_nhap', 'App khách hàng', 'Xuất / nhập toàn bộ', 'Trang sửa nội dung App khách hàng', 0, 0),
+  q('gui_thong_bao_khach', 'App khách hàng', 'Bảng thông báo (soạn, gửi tin cho khách)', 'Quản lý › Thông báo: soạn, hẹn, huỷ tin ưu đãi / tin quán (gửi thử: chỉ chủ quán)', 0, 0),
   q('view_reports', 'Báo cáo & sao lưu', 'Xem báo cáo', 'Hôm nay, Báo cáo, Đối soát, Sổ sách', 1, 0),
   q('export_data', 'Báo cáo & sao lưu', 'Xem thông tin sao lưu', 'Quản lý › Sao lưu: số dòng dữ liệu (tải về / khôi phục: chỉ chủ quán)', 1, 0),
   q('manage_users', 'Nhân viên & cài đặt', 'Quản lý tài khoản nhân viên', 'Quản lý › Tài khoản nhân viên (tài khoản chủ quán: chỉ chủ quán sửa)', 0, 0),

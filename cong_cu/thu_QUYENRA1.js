@@ -40,11 +40,11 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const doc = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8'); } catch { return ''; } };
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, `${e.message} @ ${String(e.stack).split('\n')[1] || ''}`.trim()); } };
 
-// ── Danh sách CHỐT (chủ quán duyệt 06.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
+// ── Danh sách CHỐT (chủ quán duyệt 06.12; + gui_thong_bao_khach — THONG-BAO-KM-1, chủ quán duyệt 10.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
 const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
-  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach', 'manage_settings'];   // sua_chu_khach: phiếu CHU-KHACH-1 K4
+  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'gui_thong_bao_khach', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach', 'manage_settings'];   // sua_chu_khach: phiếu CHU-KHACH-1 K4; gui_thong_bao_khach: THONG-BAO-KM-1
 const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)

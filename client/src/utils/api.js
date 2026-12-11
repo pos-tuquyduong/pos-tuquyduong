@@ -136,6 +136,7 @@ function buildApiError(response, data) {
   err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
   err.lan = data && data.lan;
   err.ly_do = data && data.ly_do;
+  err.goi_y = data && data.goi_y;   // THONG-BAO-KM-1: 409 GIO_YEN_LANG — giờ hẹn máy chủ gợi ý (màn hỏi "Hẹn lúc …?")
   err.cach_huy = data && data.cach_huy;   // HUY-LIEN-2: huỷ đơn giao bị chặn → cách huỷ MỚI (hộp Huỷ đơn tự chuyển nhánh)
   return err;
 }
