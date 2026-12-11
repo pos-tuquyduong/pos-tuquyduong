@@ -45,6 +45,7 @@
   .bg{position:absolute;top:5px;right:6px;font-size:.66rem;font-weight:700;border-radius:5px;padding:0 6px}
   .b0{background:#fee2e2;color:#b91c1c} .bc{background:#dcfce7;color:#15803d} .bs{background:#e0e7ff;color:#3730a3}
   .sp .ic{font-size:1.45rem} .sp .ma{font-weight:800;font-size:.82rem} .sp .tn{font-size:.72rem;color:var(--mo)}
+  .nhan-mon{display:inline-flex;flex-wrap:wrap;gap:3px;margin-left:4px;vertical-align:middle} .chip-nhan{font-size:.62rem;font-weight:700;line-height:15px;padding:0 6px;border-radius:999px;white-space:nowrap}
   .sp .gi{color:var(--lam);font-weight:800;font-size:.82rem}
 
   .cotphai{width:400px;flex:0 0 400px}
@@ -232,15 +233,17 @@
 
 <script>
 const SP=[
-  {ma:'DNL',ten:'Dưỡng Nhan Lộ',gia:30000,ton:28,ic:'🍵',m:'#16a34a'},
+  {ma:'DNL',ten:'Dưỡng Nhan Lộ',gia:30000,ton:28,ic:'🍵',m:'#16a34a',nhan:[{ten:'Hot',nen:'#b91c1c',chu:'#ffffff'}]},
   {ma:'CF01',ten:'Cà Phê Đen',gia:19000,ton:null,ic:'☕',m:'#b45309'},
   {ma:'CT1',ten:'Hồng Tân Sinh',gia:50500,ton:0,ic:'🥤',m:'#dc2626'},
   {ma:'CT2',ten:'Lục Tân Khí',gia:50500,ton:0,ic:'🥤',m:'#dc2626'},
   {ma:'CT5',ten:'Thanh Tân Dưỡng',gia:49500,ton:0,ic:'🥤',m:'#dc2626'},
   {ma:'NTL',ten:'Ngọc Thanh Lộ',gia:35000,ton:0,ic:'🍵',m:'#16a34a'},
   {ma:'AML',ten:'An Mi Lộ',gia:50000,ton:0,ic:'🍵',m:'#16a34a'},
-  {ma:'TDN',ten:'Trà Dưỡng Nhan',gia:45000,ton:null,ic:'🍵',m:'#16a34a',tp:['NC','TH','LN'],gc:['Ít đá','Không đá','Ít ngọt']},
+  {ma:'TDN',ten:'Trà Dưỡng Nhan',gia:45000,ton:null,ic:'🍵',m:'#16a34a',tp:['NC','TH','LN'],gc:['Ít đá','Không đá','Ít ngọt'],nhan:[{ten:'Mới',nen:'#f59e0b',chu:'#7f1d1d'},{ten:'Bán chạy',nen:'#fef3c7',chu:'#92400e'}]},
 ];
+// NHAN-MON-1: nhãn món — máy chủ đã chọn sẵn (nhãn Hiện, thứ tự danh sách, tối đa 2, "Mới" tự động); màn chỉ vẽ. Chip không có nút riêng: chạm chip = chạm món.
+const chipNhan=ds=>(ds||[]).length?`<span class="nhan-mon">${ds.map(n=>`<span class="chip-nhan" style="background:${n.nen};color:${n.chu}">${n.ten}</span>`).join('')}</span>`:'';
 const GHICHU=['Ít đường','Không đường','Ít đá','Không đá','Ít sữa'];      // TOPPING-1: bộ dự phòng — mỗi món có danh sách riêng (gc), cài ở Kho › Sản phẩm
 // TOPPING-1: topping = món làm sẵn trong kho POS. gia = giá thêm vào ly · rieng = giá bán riêng (0 = chỉ thêm vào ly) · ton = phần còn bán được.
 const TP=[
@@ -936,7 +939,7 @@ function ve(){
           return `<div class="sp tp-rieng ${het?'het':''}" onclick="themRieng('${x.ma}')"><span class="bg ${het?'b0':'bc'}">${het?'Hết':x.ton-tpCan(x.ma)}</span><div class="ic">🍡</div>
             <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(x.rieng)}</div></div>`; }).join(''):SP.map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';
           return `<div class="sp ${s.ton===0?'het':''}" onclick="them('${s.ma}')">${bg}<div class="ic">${s.ic}</div>
-            ${(s.tp||[]).length?'<span class="nhan-tp">+ topping</span>':''}<div class="ma" style="color:${s.m}">${s.ma}</div><div class="tn">${s.ten}</div><div class="gi">${t(s.gia)}</div></div>`;}).join('')}</div>
+            ${(s.tp||[]).length?'<span class="nhan-tp">+ topping</span>':''}<div class="ma" style="color:${s.m}">${s.ma}</div><div class="tn">${s.ten}${chipNhan(s.nhan)}</div><div class="gi">${t(s.gia)}</div></div>`;}).join('')}</div>
       </div>
       <div class="cotphai">
         <div class="dai">
