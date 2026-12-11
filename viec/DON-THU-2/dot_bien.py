@@ -42,7 +42,10 @@ DOT_BIEN = [
   ('BV-THU-VI', [(O, "  const ngoaiVi = huy?.thu ? 0 : chia.ngoaiVi;", "  const ngoaiVi = chia.ngoaiVi;", 1)], r'✗ (E1 |E2 |B2 )'),
   ('VS-TAI-KHOAN-BO-NGOAI', [(O, "  return { tai_khoan: me + tuVi + ngoaiVi, tien_mat: 0 };", "  return { tai_khoan: me + tuVi, tien_mat: 0 };", 1)], r'✗ K1 '),
   # ── chặn tiền qua cổng ──
-  ('BV-CONG', [(O, "    const chan = await danhDauThu.chanTienCong(tx, order.id);\n    if (chan) return chan;\n", "", 1)], r'✗ H1 '),
+  ('BV-CONG', [(O, "await danhDauThu.chanTienCong(tx, order.id) || await", "await", 1)], r'✗ H1 '),
+  # ── chặn đơn đã đền (soát vòng 1) ──
+  ('BV-DA-DEN', [(O, " || await danhDauThu.chanDaDen(tx, order.id);", ";", 1)], r'✗ H6 '),
+  ('VS-DEN-MOI-SU-CO', [(DT, "FROM pos_damage_logs WHERE order_id = ? AND action = 'refund' LIMIT 1", "FROM pos_damage_logs WHERE order_id = ? LIMIT 1", 1)], r'✗ K9 '),
   ('VS-CONG-TAY', [(DT, "  const cong = Object.keys(TEN_CONG);", "  const cong = [...Object.keys(TEN_CONG), 'tay'];", 1)], r'✗ H2 '),
   ('BV-CONG-QR', [(DT, "(cach = 'payos' OR nguon IN", "(nguon IN", 1)], r'✗ H3 '),
   # ── giao ──
@@ -61,12 +64,18 @@ DOT_BIEN = [
   ('VS-KHONG-THU-NULL', [(DT, "const sqlKhongThu = (o) => `COALESCE(${o}.huy_ly_do_ma, '') <> '${MA_THU}'`;", "const sqlKhongThu = (o) => `${o}.huy_ly_do_ma <> '${MA_THU}'`;", 1)], r'✗ D0 '),
   # ── báo cáo ──
   ('BV-BAO-CAO-NGAY', [(R, "AND NOT ${sqlDonNap('pos_orders')} AND " + KHONG_THU + "\n    `, [date]);", "AND NOT ${sqlDonNap('pos_orders')}\n    `, [date]);", 1)], r'✗ D1 '),
-  ('BV-BAO-CAO-KY', [(R, "AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND " + KHONG_THU + "\n", "AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')}\n", 2)], r'✗ D7 '),
+  ('BV-BAO-CAO-KY', [(R, "AND NOT ${sqlDonNap('pos_orders')} AND " + KHONG_THU + "\n      GROUP BY period", "AND NOT ${sqlDonNap('pos_orders')}\n      GROUP BY period", 1)], r'✗ D7 '),
+  ('BV-BAO-CAO-KY-TONG', [(R, "AND NOT ${sqlDonNap('pos_orders')} AND " + KHONG_THU + "\n    `, [from, to]);", "AND NOT ${sqlDonNap('pos_orders')}\n    `, [from, to]);", 1)], r'✗ D7b '),
   ('BV-BAO-CAO-NV', [(R, "      WHERE NOT ${sqlDonNap('pos_orders')} AND " + KHONG_THU + "\n    `;", "      WHERE NOT ${sqlDonNap('pos_orders')}\n    `;", 1)], r'✗ D7c '),
   ('BV-BAO-CAO-MA-TONG', [(R, "      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND " + KHONG_THU + "\n    `, [from, to]);", "      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ?\n    `, [from, to]);", 1)], r'✗ D7f '),
   ('BV-BAO-CAO-MA-NGAY', [(R, "AND " + KHONG_THU + "\n      GROUP BY DATE(created_at)", "\n      GROUP BY DATE(created_at)", 1)], r'✗ D7e '),
   # ── điểm: dòng trừ ghi việc ──
-  ('VS-DIEM-LY-DO', [(O, 'truDiemDon(tx, order, user.username, now, thu ? "Đánh dấu thử" : "Huỷ");', 'truDiemDon(tx, order, user.username, now, "Huỷ");', 1)], r'✗ B3 '),
+  ('VS-DIEM-LO-THU', [(O, 'truDiemDon(tx, order, user.username, now, "Huỷ");   // DON-THU-2', 'truDiemDon(tx, order, user.username, now, thu ? "Đánh dấu thử" : "Huỷ");   // DON-THU-2', 1)], r'✗ J1b '),
+  # ── yêu cầu duyệt huỷ đang chờ: CHUNG dongYeuCauHuy của đường huỷ ──
+  ('VS-THU-BO-YEU-CAU', [(O, '  await dongYeuCauHuy(tx, order.id, user.username, now, "Đơn đã huỷ ở quầy");', '  if (!thu) await dongYeuCauHuy(tx, order.id, user.username, now, "Đơn đã huỷ ở quầy");', 1)], r'✗ F4 '),
+  # ── Đối soát: dòng "đơn thử tạo trong kỳ" (LUAT §5, soát vòng 1) ──
+  ('BV-DOI-SOAT-THU', [(DS, "don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }", "}", 1)], r'✗ D10 '),
+  ('VS-DOI-SOAT-THU-DAO', [(DS, "FROM pos_orders o WHERE NOT (${sqlKhongThu('o')}) AND DATE(o.created_at)", "FROM pos_orders o WHERE (${sqlKhongThu('o')}) AND DATE(o.created_at)", 1)], r'✗ D10 '),
   # ── chống bấm hai lần: CHUNG cổng trạng thái của đường huỷ ──
   ('VS-BO-CONG-TRANG-THAI', [(O, "          WHERE id = ? AND status = 'completed'`,", "          WHERE id = ?`,", 1)], r'✗ (I1 |F3 |K3 )'),
   # ── màn ──
@@ -78,6 +87,8 @@ DOT_BIEN = [
   ('BV-NHAN-DANH-SACH', [(DSD, "{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}", "", 1)], r'✗ U5 '),
   ('BV-PHI-THU-MAN', [(NJ, "  if (!(giao?.don_thu?.so_don > 0)) return null;", "  return null;", 1)], r'✗ U6 '),
   ('BV-PHI-THU-DOI-SOAT', [(DSJ, "              <DongPhiGiaoThu giao={t.giao} />\n", "", 1)], r'✗ U6b '),
+  ('BV-THU-KET-MAN', [(NJ, "  if (!(t?.so_don > 0)) return null;", "  return null;", 1)], r'✗ U7 '),
+  ('BV-THU-KET-DOI-SOAT', [(DSJ, "          <DongDonThuKet huy={t?.huy_don} />\n", "", 1)], r'✗ U7b '),
 ]
 
 
