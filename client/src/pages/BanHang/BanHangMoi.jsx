@@ -19,6 +19,7 @@ import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
 import NutTamDungApp from './NutTamDungApp';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
+import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
@@ -502,7 +503,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 </span>
                 <span className="bh-chu-mon">
                   {s.code && <span className="bh-mon-ma">{s.code}</span>}
-                  <span className="bh-mon-ten">{s.name}</span>
+                  <span className="bh-mon-ten">{s.name}<ChipNhan ds={s.nhan_hien} /></span>
                   {coGia(s)
                     ? <span>{g < s.price && <span className="bh-gia-goc">{vnd(s.price)}</span>}<span className="bh-gia">{vnd(g)}</span></span>
                     : <span className="bh-mon-ton">Chưa có giá</span>}

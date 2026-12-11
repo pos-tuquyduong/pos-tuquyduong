@@ -1,0 +1,147 @@
+NHAN-MON-1 — bằng chứng ĐỎ trên code gốc · 11.12.2026 (chạy lại sau vòng sửa 4 — bài thử bản cuối, HEAD)
+Code gốc = 43f7023 (PHIEU: NHAN-MON-1), chưa vá dòng nào. Cách chạy: `git archive 43f7023` ra thư mục nháp (node_modules nối symlink), chép bài thử
+ĐÃ SỬA của HEAD vào `cong_cu/` của bản gốc, chạy ở đó (bài có --may-chu: `node cong_cu/thu_NHANMON1.js --may-chu <nháp>/server`).
+Lịch sử số trên gốc: lần đầu (10.12, bài bản nháp) 5 · 52 → 11.12 bài đủ 5 · 57 → sau vòng sửa 1 5 · 58 → sau vòng sửa 2 5 · 60 → sau vòng sửa 3 và 4 5 · 60 (không đổi: ca mới B1c, B1d, C5h–C5j, E3b nằm trong mục sập sớm trên gốc;
+lần chạy bản 2538b2f7 và bản vòng sửa 4 (E3b khoá thêm hàng chip): TỔNG 5 · 60, grep ✗ B1c|B1d|C5h|C5i|C5j|E3b = 0 dòng; danh sách ✗ dưới đây chép từ bản 8964d253).
+
+════════ cong_cu/thu_NHANMON1.js (bài MỚI) trên GỐC → ĐỎ: 5 đạt · 60 hỏng (mục B, K5, D, C5 sập giữa chừng vì chưa có bảng / cột / màn) ════════
+  ✗ A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện  — []
+  ✗ A1b chỉ "Mới" có ma_he_thong "moi"; ba nhãn kia NULL  — []
+  ✗ A1c màu gieo nằm trong bộ đỏ / vàng / kem (không đen)  — []
+  ✗ A2 pos_products có cột nhan TEXT; món cũ NULL
+  ✗ A2b pos_nhan_mon đủ cột id, ten, mau, thu_tu, hien, ma_he_thong  — []
+  ✗ A0 có ĐÚNG một bước nâng cấp *_nhan_mon.js  — []
+  ✓ A3 chạy lại bước 000 lần 1: không hỏng, vân tay (bảng nhãn + cột món + bản sao lưu) KHÔNG đổi
+  ✓ A3 chạy lại bước 000 lần 2: không hỏng, vân tay (bảng nhãn + cột món + bản sao lưu) KHÔNG đổi
+  ✗ A3b kho chưa có bảng → gieo lại đúng 4 dòng; chạy thêm lần nữa vân tay giữ nguyên (không gieo đôi)  — 0
+  ✗ A4 thêm cột nhan vào bảng món có dòng → có bản _sao_luu_000_pos_products chụp TRƯỚC khi ALTER (đủ 5 món thử trở lên, chưa có cột nhan)  — {"kq4":{"hong":null},"sl":null,"coCot":false}
+  ✗ A5 sao lưu: dòng { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' } nằm trong BACKUP_TABLES
+  ✗ B1 GET trả danh sách theo thứ tự + bảng màu ĐÚNG đỏ / vàng / kem (phiếu A — không màu khác, không đen) có tên + toi_da = 2  — {}
+  ✗ B2 thêm nhãn tên 20 ký tự → 200, dòng thứ 5  — HTTP 404 undefined
+  ✗ B3 tên 21 ký tự → 400 TEN_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 tên rỗng → 400 TEN_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 màu lạ (den) → 400 YEU_CAU_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 ẩn/hiện lạ → 400 YEU_CAU_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 thiếu một nhãn cũ → 400 MA_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 id lạ → 400 MA_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 không phải mảng → 400 YEU_CAU_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 đủ số dòng, một id trùng → 400 MA_KHONG_HOP_LE  — HTTP 404
+  ✗ B3 đủ số dòng, một id không có → 400 MA_KHONG_HOP_LE  — HTTP 404
+  ✓ B3b mọi lần bị từ chối KHÔNG ghi gì
+  ✗ B2b đổi tên "Hot" → "Hot 🔥" + màu kem, đảo thứ tự, ẩn "Đặc biệt" → 200, id giữ nguyên  — HTTP 404 []
+  ✗ B2c nhật ký: dòng đổi tên Hot → Hot 🔥, người = chủ quán  — []
+  ✗ B2d trả lại thứ tự Mới · Hot → 200  — HTTP 404
+  ✗ B4 quản lý (có manage_settings + sua_mon_gia) ghi danh sách / xoá nhãn → 403 cả hai, không đổi  — HTTP 404 HTTP 404
+  ✗ B4 nhân viên ghi danh sách / xoá nhãn → 403 cả hai, không đổi  — HTTP 404 HTTP 404
+  ✗ B5a xoá id không có → 404 KHONG_THAY  — HTTP 404
+  ✗ B: bài chạy hết mục  — Cannot read properties of undefined (reading 'id')
+  ✗ C0 có đủ id 4 nhãn  — {"Mới":0,"Hot":0,"Bán chạy":0,"Đặc biệt":0}
+  ✗ C1 lưu 0 nhãn ([]) → 200, cột nhan = NULL, trả nhan[]  — HTTP 400 · YEU_CAU_KHONG_HOP_LE null undefined
+  ✗ C1 lưu 1 nhãn → 200, cột nhan = [0], trả nhan[]  — HTTP 400 · YEU_CAU_KHONG_HOP_LE null undefined
+  ✗ C1 lưu 2 nhãn → 200, cột nhan = [0,0], trả nhan[]  — HTTP 400 · YEU_CAU_KHONG_HOP_LE null undefined
+  ✗ C2 3 nhãn → 400 QUA_NHIEU_NHAN, KHÔNG ghi gì cả lượt (cả mô tả gửi kèm)  — HTTP 200
+  ✗ C3 id lạ → 400 NHAN_SAI, không ghi gì  — HTTP 200
+  ✗ C3 id chữ → 400 NHAN_SAI, không ghi gì  — HTTP 200
+  ✗ C3 trùng id → 400 NHAN_SAI, không ghi gì  — HTTP 200
+  ✗ C3 không phải mảng → 400 NHAN_SAI, không ghi gì  — HTTP 200
+  ✗ C1b nhãn ĐANG ẨN vẫn tích được (giữ tích, như nhu cầu ẩn)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+  ✓ C4 nhân viên không sua_mon_gia → 403, không ghi
+  ✗ C5 GET /:id/thong-tin (form Kho) trả nhan[] id đã tích
+  ✗ K1 lưu thông tin món KHÔNG gửi nhan (màn cũ / App cũ) → 200, nhãn giữ nguyên  — HTTP 200 null
+  ✗ K2 món NULL đọc ra nhan [] (không lỗi)
+  ✗ K5: bài chạy hết mục  — SQLITE_ERROR: no such column: nhan
+  ✗ D1 món MỚI chưa tích → [Mới] (tự động)  — "không có nhan_hien"
+  ✗ D2 món MỚI đã tích Hot + Bán chạy → đúng 2 nhãn tích, KHÔNG thêm Mới; thứ tự theo danh sách (Hot trước)  — "không có nhan_hien"
+  ✗ D4 nhãn ĐANG ẨN không ra (món cũ chỉ tích Đặc biệt ẩn → [])  — "không có nhan_hien"
+  ✗ D7 mỗi nhãn có id, ten, mau (#hex nền), mau_chu (#hex chữ)  — []
+  ✗ D3 món CŨ tích tay Mới → có [Mới]  — "không có nhan_hien"
+  ✗ D8 món MỚI tích 1 nhãn (Bán chạy) → [Mới, Bán chạy] (Mới tự thêm khi chưa đủ 2, theo thứ tự danh sách)  — "không có nhan_hien"
+  ✗ D6 so_ngay_mon_moi = 0 → không tự thêm Mới (món mới tích Bán chạy → [Bán chạy]); món tích tay Mới vẫn có  — ["không có nhan_hien","không có nhan_hien"]
+  ✗ D5 nhãn Mới bị ẨN → không tự thêm (món mới tích Bán chạy → [Bán chạy]), món tích tay Mới cũng không hiện  — ["không có nhan_hien","không có nhan_hien"]
+  ✗ D11 món MỚI tích Hot + Đặc biệt (ĐANG ẨN) → [Mới, Hot] (nhãn ẩn không tính vào "đủ 2")  — "không có nhan_hien"
+  ✗ D: bài chạy hết mục  — SQLITE_ERROR: no such column: nhan
+  ✗ D10 xoá "Mới" → 200; món MỚI tích Bán chạy → [Bán chạy]; món cũ tích tay Mới → [] và cột không còn id Mới  — HTTP 404 ["không có nhan_hien","không có nhan_hien",null]
+  ✗ D10b món mới đã tích Bán chạy + Hot vẫn ra [Hot, Bán chạy] khi danh sách không còn "Mới" (không lỗi)  — "không có nhan_hien"
+  ✗ F1 món có nhãn → nhan = [{ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 3 khoá (không id nội bộ)
+  ✗ F1b App và quầy CÙNG một hàm: ten / mau / mau_chu khớp từng nhãn  — [null,[]]
+  ✗ F2 món không nhãn → nhan [] (khoá có mặt)
+  ✓ F3 đối chứng: moi cũ không đổi (món mới → true, món cũ → false)
+  ✗ E0 có client/src/pages/BanHang/ChipNhan.jsx
+  ✗ B6a có client/src/pages/CaiDat/NhanMon.jsx
+  ✗ C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)  — []
+  ✗ C5: bài chạy hết mục  — Cannot read properties of undefined (reading 'props')
+TỔNG: 5 đạt · 60 hỏng
+(ca chỉ có trên code đã vá vì mục sập sớm trên gốc: B5, B1b–B1d, C5 GET, K3, K4, D9, E1–E3b, B6b–B6h, C5b–C5j — đột biến 37/37 khoá từng ca, xem dot_bien.py)
+
+════════ Bài CŨ sửa theo LUAT §6.7 (danh sách trường khoá BẰNG thêm `nhan`) — bản HEAD chạy trên GỐC → ĐỎ đúng dòng danh sách ════════
+cong_cu/thu_KH1.js           → 156 đạt · 1 hỏng   ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng  — …,ghi_chu_nhanh,moi,topping (không có nhan)
+cong_cu/thu_KHAPI2.js        → 100 đạt · 1 hỏng   ✗ E3 trường cũ y nguyên (ma, ten, nhom, gia, con_hang, ton_cu, ton_luc)  — …,moi,topping
+cong_cu/thu_KHSP1.js         →  43 đạt · 1 hỏng   ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh, không trường nào khác  — …,moi,topping
+cong_cu/thu_ANHMON1.js       →  80 đạt · 1 hỏng   ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (22 khoá: … + nhan của NHAN-MON-1)  — …,moi,topping
+cong_cu/thu_THONGTINMON1.js  →  87 đạt · 2 hỏng   ✗ B11d câu trả lời ĐÚNG bộ khoá (khoá món + 7 trường)  — …,name,nhu_cau,… (không có nhan)
+                                                   ✗ C3 mỗi món ĐÚNG bộ khoá: 19 cũ + gioi_thieu + youtube + nhan (NHAN-MON-1)  — …,moi,nhom,…
+cong_cu/thu_KHO1.js          →  80 đạt · 1 hỏng   ✗ D1 pos_products KHÔNG thêm cột   (danh sách cột thêm `nhan`)
+cong_cu/thu_HOPDONG_KH.js    → 189 đạt · 1 hỏng   ✗ v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ten, mau, mau_chu }; … PHIEN_BAN ≥ 48  — … · v47
+
+════════ Số ca trên code ĐÃ VÁ (HEAD) — dòng tổng của từng bài ════════
+SỐ CA cong_cu/thu_NHANMON1.js: 101
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_KHO1.js: 81
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 190
+SỐ CA ban_mau_pos/thu/thu_nhan.js: 6
+
+════════ Việc thêm 11.12 (phiếu "Chat bổ sung" — `ma` cố định cho nhãn) ════════
+Bài thu_NHANMON1.js thêm / đổi ca: A1b (4 mã), A6, A6b, A6c, A6d, D1b, F1 (4 khoá + ma), F1b, F4, F5, F6, F7 — tổng 101 ca (bản cuối 4d5a7f2b — vòng sửa 2: A6 đổi thứ tự, F5 khoá `ma` có mặt = null; vòng sửa 4: A6d không ghi đè, thêm A6e dòng gieo đã xoá).
+
+1) Trên code TRƯỚC việc thêm (07b12b87, bài 71a52205 — chưa vá dòng nào của việc thêm): TỔNG 90 đạt · 8 hỏng
+  ✗ A1b mã cố định (App đọc `ma`): Mới "moi" · Hot "hot" · Bán chạy "ban_chay" · Đặc biệt "dac_biet"  — ["moi",null,null,null]
+  ✗ A6 kho đã chạy bước cũ → … — ds6 ma_he_thong ["moi",null,null,null,null]   (bản bài lúc đó kỳ vọng theo tên; bản cuối kỳ vọng theo lượt gieo — cùng ĐỎ)
+  ✗ A6b dựng lại bảng cho các mục sau: 4 nhãn gieo đủ mã  — ma_he_thong ["moi",null,null,null]
+  ✗ D1b App: nhãn "Mới" TỰ THÊM vẫn mang mã của nhãn gieo — nhan = [{ ma: "moi", ten: "Mới" }]  — [{"ten":"Mới","mau":"#f59e0b","mau_chu":"#7f1d1d"}]
+  ✗ F1 món có nhãn → nhan = [{ma, ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 4 khoá (không id nội bộ), ma = ["hot", "ban_chay"]  — [{"ten":"Hot",…},{"ten":"Bán chạy",…}]
+  ✗ F4 đổi tên "Hot" → "Đang hot" ở Cài đặt → App vẫn ma "hot", ten "Đang hot"  — HTTP 200 [{"ten":"Đang hot",…},{"ten":"Bán chạy",…}]
+  ✗ F7 PUT danh sách gửi kèm ma / ma_he_thong "xyz" → 200, tên đổi về "Hot", mã VẪN "hot"  — HTTP 200 {"id":2,"ten":"Hot",…,"ma_he_thong":null}
+  ✗ F5 nhãn tự thêm "Mùa thu" → ma null; "Đặc biệt" → ma "dac_biet" (món tích cả hai)  — [{"ten":"Đặc biệt",…},{"ten":"Mùa thu",…}]
+TỔNG: 90 đạt · 8 hỏng
+
+2) Bài bản cuối (4d5a7f2b) trên GỐC 43f7023 (`node cong_cu/thu_NHANMON1.js --may-chu <nháp goc2>/server`): TỔNG 5 đạt · 66 hỏng (trước việc thêm 5 · 60).
+  Mục A/B/K5/D/C5 sập giữa chừng vì chưa có bảng / cột / màn; ca mới ĐỎ: A1b (— []), D1b, F1, F1b (— [null,[]]), F4 (HTTP 404), F7 (HTTP 404),
+  F5 (HTTP 404 HTTP 400), F6 (— 5 món · thiếu: ["tea_802","tea_801","tea_805","tea_803","tea_804"]). Năm ca xanh trên gốc như cũ: A3 ×2, B3b, C4, F3.
+
+3) cong_cu/thu_HOPDONG_KH.js (ca v48 đòi `nhan[] { ma, ten, mau, mau_chu }` + 4 mã + `ma: null` + "đổi tên hiển thị KHÔNG đổi `ma`") trên hợp đồng TRƯỚC
+   việc thêm (bản HEAD 2ec4053c, chưa sửa HOP_DONG_API_KH.md): 189 đạt · 1 hỏng
+  ✗ v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ma, ten, mau, mau_chu }; "Ghi chú v48" nói tối đa 2, "Mới" tự động, giữ `moi`, 4 mã cố định moi / hot / ban_chay / dac_biet, `ma: null`, đổi tên không đổi `ma`; nhật ký v48 NHAN-MON-1; PHIEN_BAN ≥ 48
+   Sau sửa hợp đồng: 190 đạt · 0 hỏng (SỐ CA giữ 190 — ca v48 sửa tại chỗ, không thêm ca).
+
+1b) Bài bản cuối (4d5a7f2b) chạy lại trên 07b12b87 (bản chép nháp truoc_ma, `--may-chu <nháp>/server`): TỔNG 91 đạt · 10 hỏng
+  ✗ A1b · ✗ A6 · ✗ A6d · ✗ A6e · ✗ A6b · ✗ D1b · ✗ F1 · ✗ F4 · ✗ F7 · ✗ F5 (A6c, F6 xanh — trên 07b12b87 mọi món đã có `nhan`, kho không dòng 'moi' thì cũng không gán)
+
+Sau vá (4d5a7f2b): thu_NHANMON1 101 đạt · 0 hỏng · thu_HOPDONG_KH 190 · 0 · đột biến 50/50 BẮT (đối chứng 101 · 0).
+
+── Q3 · ban_mau_pos/thu/thu_nhan.js (11.12, chat bàn 50 thêm vào Phạm vi) ─────────────────────────────
+Chép bản nháp viec/NHAN-MON-1/thu_nhan_ban_mau.js (5 phép, đã xoá bản nháp) + 1 phép bộ màu: mọi chip dùng đúng một cặp nền / chữ trong MAU_NHAN
+của server/utils/nhanMon.js (bộ do / vang / kem — một nguồn, không đen). Chạy trong thư mục nháp (scratchpad/dung_thu_nhan.py, cây giả lập gồm
+ban_mau_pos/ + server/utils/nhanMon.js):
+  đối chứng (bản mẫu + máy chủ hiện tại)              → 6 đạt · 0 hỏng · thoát 0
+  bản mẫu GỐC 43f7023^ (chưa có chip)                 → 2 đạt · 4 hỏng · thoát 1 — ĐỎ ở: chip sau tên món · thứ tự 2 nhãn · chip không onclick (đếm 3) · màu chip
+  đột biến bản mẫu: chip Hot nền #111111 (đen)        → 5 đạt · 1 hỏng — ĐỎ ở phép màu chip
+  đột biến máy chủ: MAU_NHAN.kem chữ #000000          → 5 đạt · 1 hỏng — ĐỎ ở phép màu chip (bản mẫu lệch nguồn máy chủ)
+bash ban_mau_pos/chay_thu.sh trên 035ff871: TỔNG: 241 đạt · 0 hỏng (235 + 6). DAC_TA §7 ghi 241.
+Q4: kiem_tra_truoc_khi_giao.js thêm ĐÚNG một dòng chayBaiThat('cong_cu/thu_NHANMON1.js') ngay sau dòng NHU-CAU-1 (git diff 29c437ca..035ff871 --
+kiem_tra_truoc_khi_giao.js: 1 dòng thêm, 0 dòng xoá).
+
+=== Chat POS bàn 50 — ghép nối đuôi lên main sau #217 NHATKY-CAIDAT-1 (11.12) ===
+Bước 077_nhan_mon → 085_nhan_mon; hợp đồng v48 → v52 (sau v48 SO-DIA-CHI-1 … v51 VOUCHER-3); DAC_TA §7 260 + 6 = 266.
+bash ban_mau_pos/chay_thu.sh: TỔNG: 266 đạt · 0 hỏng.
+thu_NHATKYCAIDAT1.js (bài của NHATKY, danh sách trắng cửa ghi): xếp 'PUT /nhan-mon', 'DELETE /nhan-mon/:id' vào L — cùng khuôn nhu cầu (ghiNhuCau, nhật ký riêng).
+  Trên main b5ae… + #217 (chưa có cửa nhãn): 82 đạt · 1 hỏng — ĐỎ ở T1c (bảng trỏ cửa chưa có). Ở HEAD: 83 đạt · 0 hỏng.
+  Bài GỐC trên code ghép: 82 · 1 — ĐỎ ở T1a (cửa mới chưa xếp loại) → bài sửa thường (LUẬT §6.8), không vào "Bài thử cũ sửa".
+thu_HOPDONG_KH.js ở HEAD: 213 đạt · 0 hỏng (ca v48 nhãn món đổi thành v52). thu_NHANMON1.js: 101 · 0. thu_NHUCAU1.js: 152 · 0.
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
+SỐ CA cong_cu/thu_NHANMON1.js: 101
+SỐ CA ban_mau_pos/thu/thu_nhan.js: 6

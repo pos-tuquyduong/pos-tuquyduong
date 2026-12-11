@@ -46,7 +46,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const KB = 1024;
 const GIOI_HAN = 200 * KB;   // ANH-MON-2 B1 (trước: 120 KB, ANH-MON-1 A2) — số cứng ở ĐÂY là cố ý: bài thử khoá đúng con số chủ quán chốt, không đọc lại từ code
-const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube'].sort();   // THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping), NHU-CAU-1 (moi) — LUAT §6.7
+const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube', 'nhan'].sort();   // NHAN-MON-1 (LUAT §6.7): nhan · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping), NHU-CAU-1 (moi) — LUAT §6.7
 
 // Ảnh giả: ĐÚNG byte đầu của từng kiểu, thân ngẫu nhiên (mỗi lần khác nhau trừ khi truyền hạt).
 const nho = (hat) => crypto.createHash('sha256').update(String(hat)).digest();
@@ -246,7 +246,7 @@ async function main() {
   await chay('F', async () => {
     const kh = await menuKh('tea_902');
     k('F1 món không ảnh: /api/kh/menu `anh: null` (không undefined, không "")', !!kh && kh.anh === null, JSON.stringify(kh && kh.anh));
-    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (21 khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
+    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (22 khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1 + nhan của NHAN-MON-1)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
     const q = await menuQuay(m2);
     k('F3 menu quầy: món không ảnh `anh: null`', !!q && q.anh === null, JSON.stringify(q && q.anh));
     const sp = await goi('GET', '/api/pos/kho/san-pham', { tk: tkChu });

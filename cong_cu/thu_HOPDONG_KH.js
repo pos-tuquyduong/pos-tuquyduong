@@ -191,6 +191,17 @@ async function main() {
   k('v49: ba cửa hộp tin đúng token + `tra`; "Ghi chú v49" đủ ý (hai công tắc, khuyen_mai ngoài aps, mo lạ → Trang chủ, 404, trần /menu); nhật ký v49 THONG-BAO-KM-1; PHIEN_BAN ≥ 48',
     thieuHop.length === 0 && thieuChuV49.length === 0 && /^- v49 · [^\n]*THONG-BAO-KM-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 49,
     `${[...thieuHop, ...thieuChuV49].join(', ')} · v${HD.phien_ban}`);
+  // v52 (NHAN-MON-1; viết v48, chat đánh lại v52 lúc gộp 11.12): GET /menu mỗi món thêm nhan[] { ma, ten, mau, mau_chu } (khối máy đọc + dòng bảng); "Ghi chú v52" nói
+  // tối đa 2 + Mới tự động + giữ `moi`; nhật ký v52 NHAN-MON-1; PHIEN_BAN ≥ 52. ĐỎ trên hợp đồng gốc (v51). Cửa thật trả nhan: I2 tự gọi /menu theo khối máy đọc.
+  const dongMenu = (md.split('\n').find((l) => l.startsWith('| `GET /menu`')) || '');
+  const ghiV52 = cat(md, '### Ghi chú v52 —', '\n### ');
+  // Bổ sung 11.12 (thư App KH 11.12b): nhan[] có `ma` cố định — Ghi chú v52 kê đủ 4 mã + `ma: null` cho nhãn tự thêm + đổi tên không đổi `ma`.
+  k('v52: khối máy đọc + dòng bảng GET /menu có nhan[] { ma, ten, mau, mau_chu }; "Ghi chú v52" nói tối đa 2, "Mới" tự động, giữ `moi`, 4 mã cố định'
+    + ' moi / hot / ban_chay / dac_biet, `ma: null`, đổi tên không đổi `ma`; nhật ký v52 NHAN-MON-1; PHIEN_BAN ≥ 52',
+  traCua('/menu').includes('data[].nhan') && dongMenu.includes('nhan[] { ma, ten, mau, mau_chu }') && /tối đa 2/.test(ghiV52) && ghiV52.includes('"Mới" tự động')
+    && ghiV52.includes('`moi`') && ['moi', 'hot', 'ban_chay', 'dac_biet'].every((m) => ghiV52.includes('`"' + m + '"`')) && ghiV52.includes('`ma: null`')
+    && /đổi tên hiển thị KHÔNG đổi `ma`/.test(ghiV52) && /^- v52 · [^\n]*NHAN-MON-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 52,
+  `${JSON.stringify(traCua('/menu'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
