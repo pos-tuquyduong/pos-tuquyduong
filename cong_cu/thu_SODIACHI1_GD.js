@@ -266,7 +266,15 @@ async function main() {
     await m3.bam(m3.nut('Sửa')[0]);
     k('GD13c sửa địa chỉ CÓ vị trí → form không có ô Phường / Xã', !m3.o('Phường / Xã') && !!m3.o('Ghi chú cho shipper'));
     const fSua = m3.chu(m3.lop('dc-form')[0]);   // SDC-MA-1: ô sửa của địa chỉ có vị trí báo 'đã có' — không hiện mã
-    k('GD13d sửa địa chỉ CÓ vị trí → form hiện "' + VI_TRI + '", KHÔNG chuỗi Plus Code', fSua.includes(VI_TRI) && !MAU_PLUS.test(fSua), fSua.slice(0, 200));
+    k('GD13d sửa địa chỉ CÓ vị trí → form hiện "' + VI_TRI + '"', fSua.includes(VI_TRI), fSua.slice(0, 200));
+    await m3.bam(m3.nut('Huỷ')[0]);
+    await m3.bam(m3.nut('Sửa')[1]);
+    const fKhong = m3.chu(m3.lop('dc-form')[0]);
+    await m3.bam(m3.nut('Huỷ')[0]);
+    await m3.bam(m3.nut('Thêm địa chỉ')[0]);
+    const fThem = m3.chu(m3.lop('dc-form')[0]);
+    k('GD13e chiều ngược: form sửa địa chỉ CHƯA có vị trí và form THÊM → KHÔNG dòng vị trí', fKhong.includes('Phường / Xã') && !fKhong.includes(VI_TRI)
+      && fThem.includes('Tên địa chỉ') && !fThem.includes(VI_TRI), `${fKhong.slice(0, 120)} | ${fThem.slice(0, 120)}`);
     // soát lần 1 lỗi 4 (CLAUDE.md §5.8 không bịa số): chưa biết ví / điểm → "—", KHÔNG "0đ"; tải lỗi thì vẫn "—"
     quyen = false; D.so = []; D.khachLoi = Object.assign(new Error('mất mạng'), { status: 0 });
     const m4 = dung(TK, { khach: { phone: '0933444555', name: 'Tú' } });

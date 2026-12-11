@@ -700,6 +700,15 @@ async function main() {
     k('M6b quầy SỬA chữ CÓ mã mới → vị trí THAY bằng mã mới, chữ không mã; address = mã mới ĐẦU', la(r2, 200) && d2?.ma_vi_tri === MA2 && d2.chu === 'Toà C'
       && (await address(kh.id)) === `${MA2}, Toà C` && sach(r2), `${moTa(r2)} ${J(d2)}`);
   });
+  await chay('M9', async () => {
+    const kh = await dangKy();
+    const hopLe = ['Km 9+500 QL1A, Hà Nội', 'Toà CFGH+ Hà Nội', 'Căn 2229+ 2230 chợ Mơ', 'Ki ốt 2223+2224 chợ Mơ', 'Ngõ 22+24 Láng Hạ'];
+    const kq = [];
+    for (const chu of hopLe) kq.push(await quayThem(kh.sdt, { ten: 'Khác', chu }));
+    const ds = await so(kh.id);
+    k('M9 K5 chữ hợp lệ có dấu "+" (không phải mã) → 201, lưu nguyên chữ, không vị trí', kq.every((r) => la(r, 201)) && ds.length === hopLe.length
+      && ds.every((d, i) => d.chu === hopLe[i] && d.ma_vi_tri === null), kq.map(moTa).join(' | '));
+  });
   await chay('M8', async () => {
     guiAha.length = 0;
     imLang();
