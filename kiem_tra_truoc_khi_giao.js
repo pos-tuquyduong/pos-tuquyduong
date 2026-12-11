@@ -982,6 +982,7 @@ chayBaiThat('cong_cu/thu_LAMMOI1.js');   // LAM-MOI-1: màn Bán hàng + dải "
 chayBaiThat('cong_cu/thu_BANTHU1.js');   // BAN-THU-1: công tắc tạm "Bán không kiểm kho" (chỉ chủ quán, 0/1) — menu sáng, bán được, kho không trừ; tắt y như cũ; dải vàng
 chayBaiThat('cong_cu/thu_ANHTHE1.js');   // ANH-THE-1: ảnh gói nạp / mệnh giá gift / hạng / nhóm (bước 071, chủ quán ghi, đọc công khai, danh sách có anh, ô ảnh + thẻ Bán hàng)
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
+chayBaiThat('cong_cu/thu_NHANMON1.js');   // NHAN-MON-1: nhãn món là dữ liệu (077, Cài đặt danh sách + ẩn / xoá, tích ở màn món, chip quầy, /api/kh/menu nhan[] { ma, ten, mau, mau_chu })
 chayBaiThat('cong_cu/thu_TRAMGON1.js');   // TRAM-GON-1: Trạm in "Đã xong gần đây" một đơn một dòng (gom theo đơn, 5 đơn + Xem tất cả, máy chủ trả theo 30 đơn) + nút Học lại khổ tem (lệnh thử hoc_kho, chỉ trạm báo ho_tro, TSPL GAPDETECT); màn thật Chromium ngoài dòng tổng
 chayBaiThat('cong_cu/thu_NHUCAUBANG1.js');   // NHU-CAU-BANG-1: bảng Gắn nhu cầu — lọc nhóm, 4 kiểu xếp, chỉ món chưa gắn, số món mỗi cột, tô hàng–cột, thay đổi chưa lưu còn khi lọc; Chromium đo đầu cột / cột tên dính, 390 px
 chayBaiThat('cong_cu/thu_TRAMHOC2.js');   // TRAM-HOC-2: học khổ tem nhiều cách (danh sách trắng gapdetect_so · gapdetect · autodetect ở trạm / máy chủ / màn, mặc định MỘT hằng số máy chủ, trạm cũ không nhận cách) + dòng gập "Thử cách khác"; Chromium ngoài dòng tổng
