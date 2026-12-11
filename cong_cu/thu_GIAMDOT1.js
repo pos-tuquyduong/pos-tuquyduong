@@ -480,6 +480,13 @@ async function main() {
     const tdp = hoaDonQuay.tienDuPhong ? [hoaDonQuay.tienDuPhong(r), r8 && hoaDonQuay.tienDuPhong(r8)] : [];
     k('C12 bill dự phòng (tienDuPhong ← InvoicePreview): đơn đợt + hạng → Tiền hàng 25.200, Chiết khấu 0 (đợt KHÔNG lẫn vào Chiết khấu); đơn đợt + mã 3.000 → 28.000, Chiết khấu 3.000',
       tdp[0]?.tienHang === 25200 && tdp[0]?.chietKhau === 0 && tdp[1]?.tienHang === 28000 && tdp[1]?.chietKhau === 3000, JSON.stringify(tdp));
+    // C12b nối dây (JSX không chạy được ở đây — E11: mẫu tự tính BIẾN MẤT + đủ chỗ gọi): InvoicePreview không còn tự trừ từ data.subtotal / data.discount,
+    // gọi tienDuPhong(data) ở cả 3 chỗ; InvoicePrint chép giam_dot của đơn sang dữ liệu bill.
+    const docNguon = (...p) => { try { return fs.readFileSync(path.join(CLIENT, ...p), 'utf8'); } catch { return ''; } };
+    const ip = docNguon('components', 'InvoicePreview.jsx'), ipr = docNguon('components', 'InvoicePrint.jsx');
+    k('C12b InvoicePreview: 0 chỗ tự trừ "data.subtotal −" / "data.discount −", 3 chỗ tienDuPhong(data); InvoicePrint chép giam_dot: order.giam_dot',
+      ip.length > 0 && !/data\.(subtotal|discount)\s*-/.test(ip) && (ip.match(/tienDuPhong\(data\)/g) || []).length === 3
+      && /giam_dot:\s*order\.giam_dot\b/.test(ipr), `${(ip.match(/tienDuPhong\(data\)/g) || []).length} · ${/data\.(subtotal|discount)\s*-/.test(ip)}`);
     const c8b = await tinh({ items: [dong(TRA), dong(NE)], discount_code: await taoMa('percent', 10, { motMon: true }) });
     k('C8b mã % 10 MỘT MÓN (Trà) + đợt, giỏ Trà + Nước ép: 10 % × 28.000 = 2.800 → 28.000 + 27.000 − 2.800 = 52.200', c8b.total === 52200
       && c8b.discount_amount === 2800, `${c8b.total} ${c8b.discount_amount} ${moTa(c8b)}`);
@@ -571,6 +578,12 @@ async function main() {
     k('E4b chip "−20%" cho món trong đợt, rỗng cho món không đợt / % 0; tiền giỏ có từng dòng "Ưu đãi <tên>" theo dot[] máy chủ, không dot → không dòng',
       nhan.join('|') === '−20%||' && JSON.stringify(uu[0]) === JSON.stringify([{ ten: 'Ưu đãi Thử', tien: 7000 }, { ten: 'Ưu đãi B', tien: 500 }])
       && uu[1]?.length === 0, JSON.stringify({ nhan, uu }));
+    // E4c nối dây (E11): màn Bán hàng / khung chọn món gọi đúng các hàm trên, không còn tự dựng dòng giỏ / topping / chip / dòng Ưu đãi
+    const src = (...p) => { try { return fs.readFileSync(path.join(CLIENT, ...p), 'utf8'); } catch { return ''; } };
+    const bh = src('pages', 'BanHang', 'BanHangMoi.jsx'), kc = src('pages', 'BanHang', 'KhungChonMon.jsx');
+    k('E4c BanHangMoi gọi dongGioMoi( · nhanDot(s) · dongUuDaiDot(mayChu) · giá thẻ món giaLuatB(…, s.dot); không còn "mayChu.dot ||" / "s.dot &&"; KhungChonMon thêm topping bằng toppingMoi(t), không tự dựng { product_id: t.id',
+      /const moi = dongGioMoi\(s,/.test(bh) && /giaLuatB\(s\.price \?\? s\.unit_price, phanTramHang\(hang, dacBiet\), s\.dot\)/.test(bh) && /\{nhanDot\(s\) &&/.test(bh) && /dongUuDaiDot\(mayChu\)\.map/.test(bh) && !/mayChu\.dot \|\|/.test(bh)
+      && !/\{s\.dot &&/.test(bh) && /\[\.\.\.ds, toppingMoi\(t\)\]/.test(kc) && !/\{ product_id: t\.id/.test(kc), `${bh.length} ${kc.length}`);
     const dg = await thu(() => import(pathToFileURL(path.join(CLIENT, 'pages', 'CaiDat', 'dotGiamTinh.js')).href));
     k('A7 màn đợt: thêm món → "+ Hạng thẻ" đã tích; % 40 → có dòng nhắc, % 39 → không', dg.monMoi?.(TRA)?.cong_hang === true && !!dg.canNhac?.(40) && !dg.canNhac?.(39),
       JSON.stringify(Object.keys(dg)));
