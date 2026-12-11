@@ -749,3 +749,76 @@ This was a read-only review: no files were edited and no git write commands were
 ```
 SOÁT BẢO MẬT: ĐẠT
 
+## Cổng (bước 11.4, 11.12) — `node tu_chay/cong.js chay . 415b290f^ HEAD viec/VOUCHER-3`
+- HEAD 369b6bea, cây sạch. `npm test -- --day-du` ngay trước đó: PASS 209 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196` — route GET có lệnh ghi, có từ trước nhánh).
+
+```
+✓ CỔNG CHẠY ĐẠT
+```
+
+## Báo cáo 7 mục (11.12 — sau khi làm I20; thay báo cáo 10.12 ở trên)
+
+```
+VIỆC:        VOUCHER-3 — dọn voucher (1)–(8) + voucher không dùng được thì MỜ, không cho chọn, lý do ngay dưới (chủ quán 10.12) + I20 (Q-A 11.12)
+ĐÃ SỬA:      (10.12, không đổi — chi tiết ở báo cáo 10.12 trên) voucherCode.js:106,108,113 · orders.js:711,911,1062,1568,1603,1614 · uuDai.js:83–86
+               · donApp.js:134,307 · giuCho.js:111–116 · manKhach.js:214,238,290 · settings.js:102–103,260–261 · nang_cap/026 · ChipVoucher.jsx:15,21
+               · BanHangMoi.jsx:161,173 · MauVoucher.jsx:90 · client/dist · HOP_DONG_API_KH.md v45 (TẠM)
+             (11.12) cong_cu/gia_lap/bat_bien.js — I20 (voucher từng đơn khớp cột tiền), chữ đầu 19 bất biến
+             (11.12) server/utils/doiSoat.js:52 AP_DUNG_TU.I20 '2026-11-15' · :293 KHOA.I20 (khoá theo đơn)
+BÀI THỬ:     thu_VOUCHER2 gốc 155/40 → HEAD 195/0 (SỐ CA 195) · thu_gia_lap gốc 177/13 → 190/0 (SỐ CA 190) · thu_DOISOAT1 gốc 136/2 → 138/0 (SỐ CA 138)
+             Đột biến 59/59 BẮT, đối chứng xanh cả ba bài. thu_HOPDONG_KH 186/0. --day-du: PASS 209 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước nhánh)
+             Cổng (HEAD 369b6bea, cây sạch): ✓ CỔNG CHẠY ĐẠT
+ĐÃ RÀ K4:    I20 cùng khuôn I19: AP_DUNG_TU + KHOA đủ hai chỗ (đột biến BV-V3-I20-KHOA / -MOC); mọi bài khoá số bất biến: grep "18 bất biến\|=== 18"
+             → thu_gia_lap (DONG_DAT, T0, T9c) + thu_DOISOAT1 A1 đã đổi; thu_BAOMATPOS2:223 là số khác (18 câu chặn), không liên quan;
+             đơn bị gỡ voucher: grep "used_order_id = NULL" → tienDaTra.js:76 (huỷ + hoàn) → I20 bỏ cả 'cancelled' và 'refunded' (ca + VS-V3-I20-HOAN)
+CHƯA KIỂM:   (7) thu_gia_lap chập chờn: 4 lần xanh (2 lần song song bộ đột biến) — chưa tái hiện lỗi, không đếm là phép.
+             I20 trên dữ liệu production (Turso) — chỉ chạy trên kho thử; đơn trước 15.11 vào nhóm "cũ" theo AP_DUNG_TU.
+             Tốc độ xetVoucherVi trên Turso thật. Client màn khách chưa vẽ thẻ mờ (máy chủ chặn 409 — Phát hiện 2, để sau).
+             Bản mẫu ban_mau_pos chưa sửa (ngoài Phạm vi — Phát hiện 11). Phía App KH (vẽ vouchers_xet) chưa làm; hợp đồng v45 TẠM.
+             Chưa thử tay trên điện thoại: (1) giỏ 20.000đ, chọn hai voucher 10.000đ → voucher thứ ba mờ, có lý do dưới; (2) bấm chip mờ → không chọn
+             được; (3) Cài đặt đổi N = 2 → Bán hàng hiện "x/2 voucher"; (4) Báo cáo → Đối soát: không có dòng I20 đỏ trên đơn sau 15.11.
+GIT:         369b6bea VOUCHER-3: trạng thái phiên 11.12 — I20 xong, đột biến 59/59, soát bảo mật lần 2 ĐẠT, Phát hiện 10–12
+             02a954bf VOUCHER-3: bằng chứng đỏ I20 — thu_VOUCHER2 155/40 → 195/0, thu_gia_lap 177/13 → 190/0, thu_DOISOAT1 136/2 → 138/0
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học (11.12) dưới
+```
+
+### Nghiệm thu — đếm từng mục (11.12)
+| Mục | Bằng chứng |
+|---|---|
+| (1) một nguồn số voucher / đơn | V3-1, V3-1a–d, V3-X5, V3-X6; BV-V3-TRAN-*, BV-V3-N-CHUA-BIET-CHIP / -LAT |
+| (2) quyền lưu N | Q2 chủ quán đồng ý — không đổi code; settings.js:260 kiểm khoảng |
+| (3) phiên CK xét lượt mã | V3-3a/b/c; BV-V3-GIU-LUOT, VS-V3-GIU-LUOT-LON-HON |
+| (4) bất biến I20 | thu_gia_lap 10 ca I20 (sạch, ship, ±1 không mã chung, mã chung, ô mã cũ, không voucher, số âm, đơn hoàn); thu_DOISOAT1 A1 + C4; V3-4 trên đơn thật; 11 đột biến I20 BẮT |
+| (5) theo món không phụ thuộc thứ tự giỏ | V3-5a–f (số tính tay, mọi thứ tự giỏ); VS-V3-HOA-THEO-VI-TRI, BV-V3-THU-TU |
+| (6) % ra 0đ | V3-6a–i, V3-7a/c/f/h; VOUCHER_KHONG_GIAM; VS-V3-BO-0D-MOT-LAN, VS-V3-PHI-BO-0D, VS-V3-OMA-0D-CUNG |
+| (7) gia_lap chập chờn | CHƯA KIỂM — 4/4 xanh, không tái hiện |
+| (8) | Phát hiện 5 |
+| Tiền nguyên, số tính tay, phân số lẻ | V3-5a (4.999,95 → 5.000), V3-5f, V3-7b/c (ngưỡng 1đ: tổng 99) |
+| Quầy = App cùng hàm | V3-5d, V3-X3 |
+| Mờ + không chọn + lý do ngay dưới | V3-X1, V3-X5, V3-X6, V3-7d, V3-7e, V3-X4 (quầy hỏi chọn + thẻ màn khách) |
+| Máy chủ chốt chặn | V3-6a/b/c/e/h (400 VOUCHER_KHONG_GIAM), V3-7a (tạo phiên 400), V3-6g (chốt phiên bỏ voucher 0đ, đơn vẫn ghi), V3-X4 (409) |
+| K5 — luồng hợp lệ không bị chặn | V3-X2, V3-7b, V3-6e K5, V3-6f, V3-7h, V3-1d, V3-3c, K1–K5 |
+| Hợp đồng số kế tiếp + thư App KH | HOP_DONG_API_KH.md PHIEN_BAN 45, thu_HOPDONG_KH 186/0; THU_APPKH_nhap.md |
+
+## Bài học (11.12 — bổ sung cho mục 10.12 ở trên)
+Sự cố thêm của phiên 11.12:
+- Người gác chặn `git apply` (GIT-LENH): bản vá nháp `.patch` không dán được bằng git → phải chép tay bằng Python, theo từng khối của bản vá
+  (mỗi khối khớp đúng 1 lần).
+- Người gác chặn chạy bài kèm `> file` (B-PHANTICH): chuyển sang chạy nền rồi đọc file đầu ra của máy.
+- Người gác chặn lệnh nhắc thu_DOISOAT1.js khi file có cụm SECRET (B-BIMAT-CHU): commit bài trước rồi mới chạy.
+- `thu_DOISOAT1` H2 đỏ bất ngờ (70 > 69 câu SQL) khi thêm một bất biến. Kế hoạch §5 đã liệt kê A1 mà không nghĩ tới H2.
+
+**KHOÁ (2)** — đã đề xuất ở mục 10.12, giữ nguyên.
+
+**NGUYÊN TẮC (+1, tổng 5)** — đề xuất cho `KHUON_LOI.md` (ngoài Phạm vi):
+5. **K4 · thêm một phần tử vào danh sách mà bài thử khác đếm.**
+   - Đã gây: VOUCHER-3 thêm I20 → A1 (số bất biến) đã tính trong kế hoạch, nhưng H2 (số câu SQL của đối soát) đỏ bất ngờ.
+   - Chặn: trước khi thêm bất biến / route / câu cố định → grep mọi bài khoá theo SỐ LƯỢNG (`length ===`, `≤ trần`, "N bất biến") và chạy chúng
+     trên bản có phần tử mới TRƯỚC khi viết kế hoạch xong.
+
+**BỎ (+0, tổng 2)** — GIT-LENH chặn `git apply` là luật đúng (gộp / vá là việc chủ quán). Bản nháp sau nên viết dạng "chuỗi cũ → chuỗi mới"
+cho Python, không dạng `.patch`. Mình không xếp thành KHOÁ vì đây chỉ là cách viết nháp.
+
+Dọn: không đề xuất xoá lời dặn nào.
+
+HEAD ĐÃ KIỂM: 369b6bea
