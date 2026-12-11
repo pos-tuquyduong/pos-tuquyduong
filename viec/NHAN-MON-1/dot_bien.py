@@ -34,6 +34,8 @@ DOT_BIEN = [
   ('VS-TEN-21', [(NM, 'return n >= 1 && n <= TEN_TOI_DA ? s : null;', 'return n >= 1 && n <= TEN_TOI_DA + 1 ? s : null;', 1)], r'✗ B3 tên 21'),
   ('VS-MAU-LA', [(NM, '!Object.hasOwn(MAU_NHAN, d.mau)', "typeof d.mau !== 'string'", 1)], r'✗ B3 màu lạ'),
   ('BV-DU-ID', [(NM, 'if (idGui.length !== cu.length || ', 'if (', 1)], r'✗ B3 thiếu một nhãn cũ'),
+  ('BV-DU-ID-TRUNG', [(NM, ' || new Set(idGui).size !== idGui.length || ', ' || ', 1)], r'✗ B3 đủ số dòng, một id trùng'),
+  ('BV-DU-ID-LA', [(NM, ' || idGui.some((x) => !theoId.has(x))) {', ') {', 1)], r'✗ B3 đủ số dòng, một id không có'),
   ('BV-GO-KHI-XOA', [(NM, "    await tx.run('UPDATE pos_products SET nhan = ?, updated_at = ? WHERE id = ?', [con.length ? JSON.stringify(con) : null, luc, m.id]);\n", '', 1)],
    r'✗ (B5|D10) '),
   # ── C: tích ở trang món — tối đa 2, id lạ / trùng, lỗi thì không ghi gì ──
@@ -55,6 +57,7 @@ DOT_BIEN = [
   # ── E / B6 / C5: giao diện ──
   ('BV-CHIP', [(CN, '  if (!ds || !ds.length) return null;', '  return null;', 1)], r'✗ E1 '),
   ('BV-CHIP-QUAY', [(BH, '<ChipNhan ds={s.nhan_hien} />', '', 1)], r'✗ E2 '),
+  ('VS-FORM-TOI-DA-CUNG', [(TT, 'if (nhanCon().length >= dsNhan.toiDa) {', 'if (nhanCon().length >= 2) {', 1)], r'✗ C5[fg] '),
   ('BV-NHAC-TOI-DA', [(TT, '    if (nhanCon().length >= dsNhan.toiDa) { setNhac(true); return; }\n', '', 1)], r'✗ C5c '),
 ]
 BAI = 'thu_NHANMON1.js'
