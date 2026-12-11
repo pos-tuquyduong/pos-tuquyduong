@@ -23,4 +23,11 @@ async function chanTienCong(tx, orderId) {
     : null;
 }
 
-module.exports = { MA_THU, LY_DO_THU, sqlKhongThu, laDonThu, chanTienCong };
+/** Đơn đã đền bù khách (báo sự cố "Hoàn tiền" — pos_damage_logs) → không đánh dấu được: số hoàn của đường huỷ trừ phần đền trên tổng gồm cả tiền mặt / CK
+ *  (tienDaTra.soTienHoan), đơn thử bỏ phần tiền mặt / CK → phần ví vẫn trả đủ, khách lời đúng phần đền. Dùng Huỷ đơn (soát vòng 1). Trả { loi } hoặc null. */
+async function chanDaDen(tx, orderId) {
+  const co = await tx.queryOne("SELECT 1 AS co FROM pos_damage_logs WHERE order_id = ? AND action = 'refund' LIMIT 1", [orderId]);
+  return co ? { loi: { status: 409, body: { error: 'Đơn đã đền bù cho khách — không đánh dấu đơn thử, dùng Huỷ đơn', code: 'DON_THU_DA_DEN' } } } : null;
+}
+
+module.exports = { MA_THU, LY_DO_THU, sqlKhongThu, laDonThu, chanTienCong, chanDaDen };

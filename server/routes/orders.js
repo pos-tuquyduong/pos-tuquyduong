@@ -1830,8 +1830,8 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
-  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
-    const chan = await danhDauThu.chanTienCong(tx, order.id);
+  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán / đã đền → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
+    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id);
     if (chan) return chan;
     if (await giaoHang.donGiaoDangChay(tx, order.id)) {
       return { loi: { status: 409, body: { error: "Đơn đang có chuyến Ahamove — huỷ chuyến trước", code: "HUY_CHUYEN_TRUOC" } } };
@@ -1887,7 +1887,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
   hoan = await hoanVi(tx, order, user.username, now, thu ? "đánh dấu thử" : "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
   await traLuotMa(tx, order);
-  await truDiemDon(tx, order, user.username, now, thu ? "Đánh dấu thử" : "Huỷ");
+  await truDiemDon(tx, order, user.username, now, "Huỷ");   // DON-THU-2 (Câu 2): App đọc NGUYÊN lý do điểm (/api/kh/diem) → đơn thử ghi như huỷ
 
   // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
   // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
