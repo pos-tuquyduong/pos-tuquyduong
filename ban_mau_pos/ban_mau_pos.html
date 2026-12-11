@@ -215,6 +215,11 @@
   .sua-tp{font-size:.72rem;border:1px dashed var(--vien);border-radius:6px;background:#fff;margin:3px 0}
   .nhan-tp{font-size:.62rem;color:#16a34a;font-weight:700}
   .tp-in{padding-left:8px}.tp-tem{font-size:.62rem;font-weight:700}
+  .nut-td{border:1px solid #ca8a04;color:#92400e;background:#fff;border-radius:8px;padding:6px 10px;min-height:40px;font-weight:700;cursor:pointer}
+  .dai-td{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fef3c7;color:#92400e;border-radius:8px;padding:4px 4px 4px 10px;font-weight:700;font-size:.82rem}
+  .dai-td .nv{min-height:40px}.dai-td #in-tiep{position:relative;background:#15803d;border-color:#15803d;color:#fff}
+  .so-td{display:none;position:absolute;top:-6px;right:-4px;min-width:16px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-style:normal;line-height:16px}
+  @media (max-width:760px){ .an-dt{display:none} .so-td{display:inline-block} }   /* điện thoại: chữ gọn, chấm số đơn chờ trên In tiếp (chủ quán 10.12) */
 </style>
 </head>
 <body>
@@ -333,7 +338,7 @@ const t=n=>n.toLocaleString('vi-VN')+'đ';
 const so3=n=>'#'+String(n).padStart(3,'0');
 const gio=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 
-const S={man:'ban',khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
+const S={man:'ban',khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
   cai:{ may:{khach:'quay',tem:'tem',pc:'quay'}, ban:{khach:1,tem:1,pc:1},
         quay:{khach:true,tem:true,pc:false}, ngoai:{khach:true,tem:true,pc:false}, app:{khach:false,tem:true,pc:true} },
   bat:{quay:true,tem:true,pc:true}, hetGiay:{quay:false,tem:false,pc:false}, lenh:[], idLenh:0, inLai:null, chonLai:{},
@@ -500,6 +505,27 @@ function inVaGhi(){
 }
 
 // ─── ĐƠN TỪ APP KH: không ai bấm gì ở quầy — máy chủ nhận đơn, tự đẩy lệnh in theo Cài đặt in ───
+// Gửi các tờ của một đơn App ra máy in theo Cài đặt in (mục App). Trả true khi mọi tờ đã in.
+function inDonApp(d){
+  const md=S.cai.app; let ok=true;
+  const gui=(loai,giay)=>{ const m=S.cai.may[loai]; for(let i=0;i<(S.cai.ban[loai]||1);i++){ const l=guiLenh(m,giay); if(l.tt!=='da') ok=false; } };
+  if(md.khach) gui('khach',{loai:'khach',d});
+  if(md.pc)    gui('pc',{loai:'pc',d});
+  if(md.tem)   temCua(d).forEach(x=>gui('tem',{loai:'tem',x}));
+  d.inLoi=!ok; return ok;
+}
+// TAM-DUNG-BH-1 (chủ quán 08.12): tạm dừng / in tiếp đơn App NGAY ở màn Bán hàng — cùng chữ, cùng trạng thái với Trạm in (máy thật: POST /in/tam-dung-app).
+// Bấm Tạm dừng → hỏi lại một câu; In tiếp không hỏi. Đang tạm dừng: đơn App mới vào hàng chờ (n đơn chờ), In tiếp mới in.
+const CAU_TD='Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp';
+function nutTD(){
+  if(S.hoiTD) return `<div class="dai-td" id="hoi-td">${CAU_TD}. <button class="nv" id="td-dong-y" onclick="tamDungApp()">Tạm dừng</button><button class="nv" id="td-thoi" onclick="S.hoiTD=false;ve()">Thôi</button></div>`;
+  return S.tamDungApp?`<div class="dai-td" id="dai-td"><span class="an-dt">Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ</span> <button class="nv" id="in-tiep" onclick="inTiepApp()">In tiếp${S.giuApp.length?`<i class="so-td">${S.giuApp.length}</i>`:''}</button></div>`
+    :`<button class="nut-td" id="nut-td" onclick="S.hoiTD=true;ve()">⏸ Tạm dừng<span class="an-dt"> in đơn App</span></button>`;
+}
+function tamDungApp(){ S.hoiTD=false; S.tamDungApp=true; thongBao('Đã tạm dừng in đơn App'); }
+function inTiepApp(){ const ds=S.giuApp.splice(0); S.tamDungApp=false; S.ra={}; S.den={};
+  ds.forEach(so=>{ const d=S.don.find(x=>x.so===so); if(d) ghi(d,'c','In tiếp đơn App · '+(inDonApp(d)?'đã tự in cho pha chế':'CHƯA in được')); });
+  thongBao('Đã in tiếp đơn App'+(ds.length?` · ${ds.length} đơn đã gửi in`:'')); }
 function donApp(){
   const menu=[['DNL',1,['Ít đường'],''],['CF01',2,[],'1 ly nóng']];
   S.so++;
@@ -508,12 +534,9 @@ function donApp(){
            khach:{ten:'Chị Lan (app)',sdt:'0912345678',cong:0,tong:0}};
   const kh=KHACH[0]; d.khach.cong=diemCua(d.tong); kh.diem+=d.khach.cong; d.khach.tong=kh.diem;
   S.don.unshift(d); S.ra={}; S.den={};
-  const md=S.cai.app; let ok=true;
-  const gui=(loai,giay)=>{ const m=S.cai.may[loai]; for(let i=0;i<(S.cai.ban[loai]||1);i++){ const l=guiLenh(m,giay); if(l.tt!=='da') ok=false; } };
-  if(md.khach) gui('khach',{loai:'khach',d});
-  if(md.pc)    gui('pc',{loai:'pc',d});
-  if(md.tem)   temCua(d).forEach(x=>gui('tem',{loai:'tem',x}));
-  d.inLoi=!ok;
+  if(S.tamDungApp){ S.giuApp.push(d.so); ghi(d,'c','Đơn từ app · đã thanh toán online · CHƯA in: đang tạm dừng in đơn App'); chuong();
+    thongBao(`📱 Đơn app ${so3(d.so)} — đã thanh toán online · đang tạm dừng in đơn App, bấm In tiếp để in`); return; }
+  const ok=inDonApp(d);
   ghi(d,'c','Đơn từ app · đã thanh toán online'+(ok?' · đã tự in cho pha chế':' · CHƯA in được'));
   chuong();
   setTimeout(()=>{S.den={};ve();},1400);
@@ -587,7 +610,7 @@ function thu(so,cach){
   ve();
 }
 function hoan(){ clearTimeout(hen); clearInterval(dem); S.bao=null; S.hoanFn&&S.hoanFn(); ve(); }
-function datLai(){ Object.assign(S,{gio:[],buoc:'chon',kieu:null,don:[],so:13,ve:'moi',ra:{},lenh:[],inLai:null,bao:null,bam:-1}); ve(); }
+function datLai(){ Object.assign(S,{tamDungApp:false,giuApp:[],hoiTD:false,gio:[],buoc:'chon',kieu:null,don:[],so:13,ve:'moi',ra:{},lenh:[],inLai:null,bao:null,bam:-1}); ve(); }
 
 // ─── giấy in ───
 function dauInLai(lan){ return lan>1?`<div style="text-align:center;font-size:.62rem;font-weight:800;background:#1f2937;color:#fff;border-radius:3px;margin-bottom:4px">IN LẠI · LẦN ${lan}</div>`:''; }
@@ -897,7 +920,9 @@ function xongApp(so){ const d=S.don.find(x=>x.so===so);
 function buocGiaoKe(so){ const d=S.don.find(x=>x.so===so); if(!d||!d.ship) return;   // giả lập Ahamove báo về
   const i=KHOA_GIAO.indexOf(d.ship.b); if(i<0||i>=5) return; d.ship.b=KHOA_GIAO[i+1]; d.moc[d.ship.b]=Date.now();
   if(d.ship.b==='co') d.ship.xe={ten:'Anh Hùng',bs:'59X1-123.45',sdt:'0987654321'}; ve(); }
-function donGiao(app){ donApp(); const d=S.don[0]; d.ship={b:app?'moi':'pha',xe:null}; d.nguon=app?'app':'quay'; d.moc={cho:Date.now()}; if(!app){ d.tien=undefined; d.moc.pha=Date.now(); } ve(); }
+function donGiao(app){ donApp(); const d=S.don[0]; d.ship={b:app?'moi':'pha',xe:null}; d.nguon=app?'app':'quay';
+  if(!app&&S.giuApp.includes(d.so)){ S.giuApp=S.giuApp.filter(x=>x!==d.so); inDonApp(d); }   // đơn quầy giao không phải đơn App: tạm dừng không giữ
+  d.moc={cho:Date.now()}; if(!app){ d.tien=undefined; d.moc.pha=Date.now(); } ve(); }
 function manLS(){
   const all=S.don.filter(d=>!d.dangThu), loc=all.filter(khopLoc);
   const da=all.filter(d=>d.tt==='da');
@@ -913,8 +938,7 @@ function manLS(){
   </div>
   <div class="tabs">${[['tatca','Tất cả'],['quay','🏪 Quầy'],['app','📱 App'],['giao','🛵 Giao']].map(([k,v])=>`<div class="${S.nguon===k?'on':''}" style="cursor:pointer" onclick="S.nguon='${k}';S.chon=null;ve()">${v} (${demNguon(all,k)})</div>`).join('')}
     <label style="display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:600"><input type="checkbox" id="chi-cho" ${S.chiCho?'checked':''} onchange="S.chiCho=this.checked;ve()"> Chỉ đơn đang chờ</label>
-    <input id="tim-don" placeholder="Tìm mã đơn · SĐT · tên" value="${S.tim}" style="padding:6px 9px;border:1px solid var(--vien);border-radius:8px;font-size:.8rem" onchange="S.tim=this.value;ve()">
-    <label style="display:flex;align-items:center;gap:5px;font-size:.74rem;color:var(--mo)"><input type="checkbox" ${S.tamDungApp?'checked':''} onchange="S.tamDungApp=this.checked;ve()"> Trạm in đang tạm dừng in đơn App (giả lập)</label></div>
+    <input id="tim-don" placeholder="Tìm mã đơn · SĐT · tên" value="${S.tim}" style="padding:6px 9px;border:1px solid var(--vien);border-radius:8px;font-size:.8rem" onchange="S.tim=this.value;ve()"></div>
   <div style="background:#fff;border-radius:12px;overflow:auto"><table class="bangls">
     <tr><th>Bill</th><th>Giờ</th><th>Món</th><th>Khách</th><th style="text-align:right">Tiền</th><th>Bước</th><th></th></tr>
     ${loc.length?loc.map(d=>{ const b=buocCua(d); return `<tr class="hangls ${S.chon===d.so?'chon':''} ${choNhan(d)?'cho-nhan':''}" onclick="S.chon=${d.so};S.doi=null;S.inLai=null;ve()">
@@ -999,7 +1023,7 @@ function ve(){
   if(S.man==='cai'){ document.getElementById('app').innerHTML=manCai(); veKhay(); return; }
   if(S.man==='ls'){ document.getElementById('app').innerHTML=manLS()+(S.bao?`<div class="toast"><span>${S.bao.chu}</span>${S.bao.hoan?`<button class="ho" onclick="hoan()">HOÀN TÁC</button><span class="den">${S.bao.con}s</span>`:''}</div>`:''); veKhay(); return; }
   document.getElementById('app').innerHTML=`
-    <div class="dau"><h1>🛒 Bán hàng</h1><span style="color:#b45309;font-size:.85rem">Thứ Hai, 21/9/2026</span></div>
+    <div class="dau"><h1>🛒 Bán hàng</h1>${nutTD()}<span style="color:#b45309;font-size:.85rem">Thứ Hai, 21/9/2026</span></div>
     <div class="cot">
       <div class="trai">
         <div class="tabs"><div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}</div>
