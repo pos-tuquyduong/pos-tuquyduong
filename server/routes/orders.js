@@ -1830,8 +1830,8 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
-  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán / đã đền → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
-    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id);
+  if (thu) {   // DON-THU-2: tiền qua cổng thanh toán / đã đền / gói đã lấy lượt → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
+    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
     if (chan) return chan;
     if (await giaoHang.donGiaoDangChay(tx, order.id)) {
       return { loi: { status: 409, body: { error: "Đơn đang có chuyến Ahamove — huỷ chuyến trước", code: "HUY_CHUYEN_TRUOC" } } };
