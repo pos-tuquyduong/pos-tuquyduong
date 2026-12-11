@@ -553,7 +553,7 @@ CHƯA KIỂM:   - Màn thật trên điện thoại: bài thử dựng DonThu.js
              - Câu cho chủ quán (không chặn việc): P10 (đánh dấu đơn ngày cũ có vào mục CẦN XEM không), P11 (muốn thấy riêng "ví trả lại cho đơn thử" không).
              - Bản mẫu ban_mau_pos chưa có nút / nhãn này (P3, ngoài Phạm vi).
 GIT:         nhánh viec/DON-THU-2 trên b09a703 (main đã ghép); commit cuối và mã HEAD ghi ở dòng HEAD ĐÃ KIỂM cuối file
-BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 5 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
 Thử tay trên điện thoại (chủ quán, sau khi gộp):
@@ -580,6 +580,8 @@ chủ (+144 dòng ngoài bài thử).
   (`git rev-parse --is-shallow-repository`)" thay vì ✗ trộn với lỗi thật; hoặc `kiem_tra_truoc_khi_giao.js` in một dòng cảnh báo kho nông ở đầu. Ca đỏ:
   chạy trong bản sao `git clone --depth 1`.
 
+- K-5 · Cổng A13 (`tu_chay/cong.js:322`, `spawnSync` hạn 900 s): lệnh bị giết vì quá giờ thì in "QUÁ GIỜ <hạn> s" (status null + signal) thay
+  cho phần đuôi rỗng — ở việc này dòng ✗ A13 không có chữ nào, phải tự đo mới biết là quá giờ. Ca đỏ: lệnh `sleep` dài hơn hạn → dòng ✗ phải có "quá giờ".
 **NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi):
 - K4 · Đường nào BỎ một nguồn tiền khỏi khoản hoàn (ở đây `ngoaiVi = 0`) thì mọi khoản khấu trừ của hàm tổng (`soTienHoan`: đền + gói đã dùng) rơi hết vào
   phần còn lại → rà HẾT khoản khấu trừ của hàm đó, mỗi khoản một ca số tính tay trên đơn trả trộn. Đã gây: vòng 1 chỉ chặn "đền" (vế người soát nêu), lần
@@ -591,9 +593,30 @@ chủ (+144 dòng ngoài bài thử).
 - K2 · Bài thử cũ đỏ chỉ trong môi trường (kho nông, thiếu commit gốc) → in chuỗi lỗi thật trước khi kết luận (`fatal: bad revision`), tải đủ lịch sử rồi
   chạy lại; KHÔNG sửa bài. Đã gây: `--day-du` FAIL 3 ở việc này (xanh 100 / 40 / 90 sau `--unshallow`).
 
+- K8 · Bộ kiểm `--day-du` đã SÁT hạn 900 s của cổng trên máy mây (đo chạy riêng: ~870 s và ~926 s; bài của việc này chỉ thêm ~4,5 s) → báo chủ quán,
+  KHÔNG nới hạn, KHÔNG bỏ bài; đề xuất việc sau: chia bộ kiểm / chạy song song các bài nặng (`thu_gia_lap.js` ~82 s, `gia_lap/chay.js` ~58 s).
+
 **BỎ**:
 - D6b đỏ vì voucher dựng tay khác dạng `phatVoucher` — lỗi dữ liệu mẫu của chính bài thử, một lần.
 - `ps -o pid,etime` bị người gác đọc là `ps e` — dùng `ps aux`; một lần.
 - Chú thích số tiền "đúng phần đền" sai ở tổ hợp trộn (lần soát 3) — đã gộp vào NGUYÊN TẮC K1 có sẵn (chú thích là khẳng định, TU-CHAY-6).
 
 Dọn (11.3): không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã có phép kiểm làm thay.
+
+## Cổng (bước 11.4)
+- Mốc đúng lệnh skill: `node tu_chay/cong.js chay . 007bc59^ HEAD viec/DON-THU-2` (HEAD 4dbff906) → ✗ CỔNG ĐỎ (CHẠY) — 42 lý do. 30 dòng cuối là
+  `✗ [A16] … thiếu dòng "SỐ CA cong_cu/thu_<X>.js"` cho các bài main mang vào lúc ghép b09a703 (thu_HUYLIEN2, thu_KH1, thu_THONGBAOKM1, thu_XOATK1, …) —
+  việc này không đụng các bài đó. `cong.js tinh . 007bc59^ HEAD` cùng mốc: 156 lý do, phần lớn `✗ [A6] file viec/<việc khác>/… không có trong Phạm vi`
+  (THONG-BAO-POS-1, TRAM-GON-1, TRAM-HOC-2, XOA-TB-1 …) + `✗ [A19]` (lúc đó chưa ghi dòng HEAD ĐÃ KIỂM). Mốc `PHIEU^` nằm TRƯỚC lần ghép main nên mọi
+  file main kéo vào bị tính là "nhánh đổi" — báo oan, cùng tiền lệ ANH-MON-1 / ANH-MON-2 (dùng mốc = commit main đã ghép).
+- Mốc = main đã ghép `ef5fe01` (cha thứ hai của b09a703 — chỉ phần của việc này, như cổng PR so với main):
+  - lần 1 (HEAD 4dbff906): `✗ [A13] \`node kiem_tra_truoc_khi_giao.js --day-du\` đỏ:` (phần đuôi rỗng) · `✗ CỔNG ĐỎ (CHẠY) — 1 lý do`. Truy nguyên (K2):
+    A13 chạy lệnh với hạn 900 s (`tu_chay/cong.js:322`); `kiem_tra_truoc_khi_giao.js` in kết quả MỘT LẦN ở cuối → bị giết thì đuôi rỗng. Đo chạy riêng
+    `npm test -- --day-du` 11:49:43 → 12:05:09 ≈ 926 s > 900 s, kết quả PASS 224 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có sẵn). Không phép nào hỏng.
+  - lần 2 (HEAD 4dbff906, cây sạch, không chạy gì song song):
+    `· CẢNH BÁO A16: cong_cu/thu_DONTHU2.js chạy trên gốc in 123 ca ≠ 136 ca ở head` (bài dừng sớm trên gốc: U0 không dựng được DonThu.jsx — bỏ qua theo
+    lời cảnh báo) · **✓ CỔNG CHẠY ĐẠT**
+- Ghi cho chủ quán: bộ kiểm đầy đủ đã SÁT hạn 15 phút của cổng trên máy mây (bài của việc này chỉ thêm ~4,5 s). Cổng PR trên GitHub có thể đỏ A13 vì
+  quá giờ nếu máy chậm — khi đó chạy lại check, đừng nới hạn (K8). Đề xuất việc sau ở ## Bài học.
+
+HEAD ĐÃ KIỂM: 4dbff906
