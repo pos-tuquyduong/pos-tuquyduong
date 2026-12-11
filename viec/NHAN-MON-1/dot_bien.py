@@ -29,6 +29,8 @@ DOT_BIEN = [
   # ── B: danh sách nhãn — chỉ chủ quán, kiểm đủ trước khi ghi ──
   ('BV-CHI-CHU', [(PR, "router.put('/nhan-mon', ...CHI_CHU,", "router.put('/nhan-mon', authenticate,", 1)], r'✗ B4 '),
   ('BV-CHI-CHU-XOA', [(PR, "router.delete('/nhan-mon/:id', ...CHI_CHU,", "router.delete('/nhan-mon/:id', authenticate,", 1)], r'✗ B4 '),
+  ('VS-MAU-THEM', [(NM, "kem: ['Kem', '#fef3c7', '#92400e'] };", "kem: ['Kem', '#fef3c7', '#92400e'], lam: ['Lam', '#29406b', '#ffffff'] };", 1)], r'✗ B1 '),
+  ('BV-TOI-DA-MAN', [(NJ, 'setToiDa(r.toi_da);', 'setToiDa(2);', 1)], r'✗ B6h '),
   ('VS-TEN-21', [(NM, 'return n >= 1 && n <= TEN_TOI_DA ? s : null;', 'return n >= 1 && n <= TEN_TOI_DA + 1 ? s : null;', 1)], r'✗ B3 tên 21'),
   ('VS-MAU-LA', [(NM, '!Object.hasOwn(MAU_NHAN, d.mau)', "typeof d.mau !== 'string'", 1)], r'✗ B3 màu lạ'),
   ('BV-DU-ID', [(NM, 'if (idGui.length !== cu.length || ', 'if (', 1)], r'✗ B3 thiếu một nhãn cũ'),
@@ -44,6 +46,7 @@ DOT_BIEN = [
   ('BV-LOC-AN', [(NM, 'ds = (await docDs(csdl)).filter((x) => x.hien === 1);', 'ds = await docDs(csdl);', 1)], r'✗ D[45] '),
   ('VS-MOI-BO-DIEU-KIEN', [(NM, 'if (nhanMoi && moi && soTich < TOI_DA_NHAN_MON)', 'if (nhanMoi && moi)', 1)], r'✗ D(2|10b) '),
   ('VS-MOI-CU', [(NM, 'if (nhanMoi && moi && soTich', 'if (nhanMoi && soTich', 1)], r'✗ D[46] '),
+  ('VS-SO-TICH-CA-AN', [(NM, 'const soTich = dsHien.filter((x) => tich.has(x.id)).length;', 'const soTich = tich.size;', 1)], r'✗ D11 '),
   ('BV-CAT-2', [(NM, '.slice(0, TOI_DA_NHAN_MON).map(', '.map(', 1)], r'✗ D9 '),
   ('BV-NHAN-QUAY', [(PR, '      nhan_hien: nhanCua(p),', '', 1)], r'✗ D1 '),
   # ── F: App /api/kh/menu ──
