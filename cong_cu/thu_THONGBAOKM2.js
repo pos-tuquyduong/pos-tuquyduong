@@ -565,7 +565,9 @@ async function main() {
         && b.mo === 'ma:SALE20' && (!t.thieuMaTrongChu(b) ? /SALE20/.test(b.tieu_de + b.noi_dung) && !/SALE10/.test(b.tieu_de + b.noi_dung) : true)
         && c.mo === 'ma:SALE20' && (t.thieuMaTrongChu(c) || !/SALE10/.test(c.tieu_de + c.noi_dung))
         && t.thieuMaTrongChu({ tieu_de: 'Giảm', noi_dung: 'Nhập SALE100', mo: 'ma:SALE10' }) && !t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: 'nhập sale10', mo: 'ma:SALE10' })
-        && !t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: 'y', mo: 'menu' }) && /thieuMaTrongChu\(f\)/.test(sn);
+        && !t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: 'y', mo: 'menu' })
+        && JSON.stringify(chon(mau, 'SALE10', '')) === JSON.stringify({ tieu_de: 'Mã SALE10 giảm 10%', noi_dung: 'Nhập SALE10 khi đặt món', mo: 'ma:' })   // "— chọn mã —" không xoá chữ
+        && /!moThieuMa\(mo\) && !thieuMaTrongChu\(f\);/.test(sn);   // nút Gửi (chuDu) chặn đúng vị từ
     }
     k('U5 chọn mã A→B / A→trống→B / A→đổi chỗ mở→B: chữ mang đúng mã B, hoặc nút Gửi bị chặn (chữ thiếu mã); SALE100 không tính là SALE10', dung5, u5);
   });
