@@ -39,6 +39,10 @@ DOT_BIEN = [
   ('VS-NUA-KHONG-TRUOC', 'S', [(MV, 'new RegExp(`${TRUOC}(?:${KY_TU}{4,7}', 'new RegExp(`(?:${KY_TU}{4,7}', 1)], r'✗ M9 '),
   ('BV-PHAY-HAI-DAU', 'S', [(SD, 'const chu = t.chu && boMaViTri(t.chu);', 'const chu = t.chu && (choViTri ? boMaViTri(t.chu) : t.chu);', 1)], r'✗ M10 '),
   ('VS-NUA-CA-APP', 'S', [(SD, 'if (!choViTri && t.chu && MA_NUA_VOI', 'if (t.chu && MA_NUA_VOI', 1)], r'✗ M8c '),
+  # ── vòng sửa 4 (soát lần 3, chat soát thay — LUAT §6.5): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
+  ('VS-SOI-TRUOC-DAI', 'S', [(SD, "    if (chu && dai(chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);   // độ dài báo TRƯỚC phép soi mã (soát lần 3)\n", '', 1),
+                             (SD, "    cot.chu = chu || null;\n", "    if (chu && dai(chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);\n    cot.chu = chu || null;\n", 1)], r'✗ M11 '),
+  ('VS-NUA-BO-CO-I', 'S', [(MV, ")${SAU}`, 'iu');", ")${SAU}`, 'u');", 1)], r'✗ M5 '),
   ('BV-GD-VI-TRI-SUA', 'G', [(TK, '              {sua.co_vi_tri && <div className="dc-khoa">📍 {VI_TRI_CHU}</div>}\n', '', 1)], r'✗ GD13d '),
 ]
 BAI = {'S': 'thu_SODIACHI1.js', 'G': 'thu_SODIACHI1_GD.js'}
