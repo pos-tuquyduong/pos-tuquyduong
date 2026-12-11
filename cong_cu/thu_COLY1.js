@@ -190,6 +190,7 @@ async function main() {
     const id = Number((await ghiDb('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sdt, 'Khách CL1 ' + soSdt, getNow()])).lastInsertRowid);
     return { sdt, id, tk: kyTokenKhach(id) };
   };
+  const menuQuay = async () => { const j = (await goi('nv', 'GET', '/pos/products')).j; return Array.isArray(j) ? j : []; };   // GET /pos/products trả MẢNG món
   const coLy = async (ai = 'nv') => (await goi(ai, 'GET', '/pos/products/co-ly')).j.data || [];
   const ghiCoLy = (ds, ai = 'chu') => goi(ai, 'PUT', '/pos/products/co-ly', { ds });
 
@@ -274,13 +275,12 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[M] Menu quầy (GET /pos/products) — co[] cho món nhiều cỡ, null cho món một cỡ');
   await chay('M', async () => {
-    const menu = (await goi('nv', 'GET', '/pos/products')).j;
-    const ds = Array.isArray(menu) ? menu : menu.products || menu.data || [];
+    const ds = await menuQuay();
     const tra = ds.find((p) => p.id === TRA.id), cam = ds.find((p) => p.id === CAM.id);
     k('M1 Trà: co = [Thường M 35.000, Lớn L 45.000]; Cam: co null', JSON.stringify(tra?.co) === JSON.stringify([{ ma: 'thuong', ten: 'Thường', ten_ngan: 'M', gia: 35000 },
       { ma: 'lon', ten: 'Lớn', ten_ngan: 'L', gia: 45000 }]) && cam?.co === null, JSON.stringify({ t: tra?.co, c: cam?.co }));
     const pr = await goi('chu', 'PUT', '/pos/products/price', { sx_product_type: TRA.sx_product_type, sx_product_id: TRA.sx_product_id, price: 36000 });
-    const sau = ((await goi('nv', 'GET', '/pos/products')).j.products || []).find((p) => p.id === TRA.id);
+    const sau = (await menuQuay()).find((p) => p.id === TRA.id);
     await goi('chu', 'PUT', '/pos/products/price', { sx_product_type: TRA.sx_product_type, sx_product_id: TRA.sx_product_id, price: 35000 });
     k('B6 đổi giá món qua PUT /products/price → giá cỡ Thường trên menu đổi theo (một nguồn)', la(pr, 200) && sau?.co?.[0]?.gia === 36000 && sau?.co?.[1]?.gia === 45000,
       `${moTa(pr)} · ${JSON.stringify(sau?.co)}`);
@@ -483,7 +483,8 @@ async function main() {
     await goi('chu', 'POST', '/pos/wallets/topup', { phone: kh.sdt, amount: 300000, customer_name: 'Khách CL1', payment_method: 'cash' });
     await goi('chu', 'POST', '/pos/thanh-toan/pin', { phone: kh.sdt, pin: '1357', pin_lai: '1357' });
     const dv = await goi(null, 'POST', '/kh/don', { ...than, khoa_gui: 'cl1-' + ngauNhien().slice(0, 16), cach_tra: 'vi', pin: '1357', tong_da_xem: 45000 }, kh.tk);
-    const oId = await so('SELECT id FROM pos_orders WHERE code = ?', [dv.j.ma_don]);
+    const DA = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
+    const oId = (await DA.dsQuay()).find((x) => x.ma === dv.j.ma_don)?.oid ?? -1;   // ma_don = mã App; đơn thật lấy qua màn Đơn App của quầy
     const dApp = (await dongDon(oId))[0];
     k('H2b đặt đơn App (ví + PIN) cỡ L → đơn thật giá 45.000, cỡ L', la(dv, 200) && Number(dApp?.unit_price) === 45000 && dApp?.co_ma === 'lon', `${moTa(dv)} · ${dApp?.unit_price} · ${dApp?.co_ma}`);
     const h3 = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, co: 5 }], cach_nhan: 'tai_quan' }, kh.tk);
@@ -493,7 +494,6 @@ async function main() {
     k('H6 App gửi cỡ món không bán → 400 CO_KHONG_BAN (mã giữ nguyên tới App)', la(h6, 400, 'CO_KHONG_BAN'), moTa(h6));
     const k5c = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1 }], cach_nhan: 'tai_quan' }, kh.tk);
     k('K5c App cũ không gửi co → Thường 35.000', la(k5c, 200) && Number(k5c.j.tong) === 35000, `${moTa(k5c)} · ${k5c.j.tong}`);
-    const DA = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
     // băm giỏ của thân KHÔNG có co — số chụp trên gốc 342f11d (khoá gửi App cũ đang sống không được lệch)
     const thanCu = { mon: [{ ma: 'tea_1', so_luong: 2, ghi_chu: 'ít đá' }], ma_giam: null, cach_nhan: 'tai_quan', cach_tra: 'qr' };
     k('H4 băm giỏ thân KHÔNG co giữ nguyên như gốc; thân có co băm khác', DA.bamGio(thanCu) === BAM_GOC
@@ -520,7 +520,7 @@ async function main() {
   muc('[J] Báo cáo bán theo món — tách theo cỡ, tổng không lệch');
   await chay('J', async () => {
     const r = await goi('chu', 'GET', '/pos/reports/products?from=2026-12-11&to=2026-12-11');
-    const ds = r.j.products || r.j.data || [];
+    const ds = Array.isArray(r.j) ? r.j : [];   // GET /reports/products trả MẢNG
     const m = ds.find((x) => x.product_name === 'Trà Sen CL1 (M)'), l = ds.find((x) => x.product_name === 'Trà Sen CL1 (L)');
     const tong = await so(`SELECT COALESCE(SUM(oi.total_price), 0) FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id
       WHERE o.status = 'completed' AND oi.product_id = ? AND DATE(o.created_at) = '2026-12-11'`, [TRA.id]);
