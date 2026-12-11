@@ -214,7 +214,8 @@ async function main() {
   muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
   await chay('B', async () => {
     const d = await docCaiDat();
-    k('B1 GET trả danh sách theo thứ tự + bảng màu có tên + toi_da = 2', bang((d.nhan || []).map((x) => x.ten), GIEO_TEN) && Array.isArray(d.mau) && d.mau.length >= 3
+    k('B1 GET trả danh sách theo thứ tự + bảng màu ĐÚNG đỏ / vàng / kem (phiếu A — không màu khác, không đen) có tên + toi_da = 2', bang((d.nhan || []).map((x) => x.ten), GIEO_TEN)
+      && Array.isArray(d.mau) && bang(d.mau.map((m) => m.ma), ['do', 'vang', 'kem'])
       && d.mau.every((m) => m.ma && m.ten && /^#[0-9a-f]{6}$/i.test(m.nen) && /^#[0-9a-f]{6}$/i.test(m.chu)) && d.toi_da === 2, js(d));
     const g = await dsGui();
     const rThem = await luuDs('chu', [...g, { ten: 'Ă'.repeat(20), mau: 'kem', hien: 1 }]);
@@ -232,10 +233,10 @@ async function main() {
     k('B3b mọi lần bị từ chối KHÔNG ghi gì', js(await dsCsdl()) === truoc);
     // Đổi tên Hot → "Hot 🔥" (5 ký tự), đổi màu, đảo thứ tự 2 dòng đầu, ẩn Đặc biệt
     const h = await dsGui();
-    const doi = h.map((x) => (x.ten === 'Hot' ? { ...x, ten: 'Hot 🔥', mau: 'lam' } : x.ten === 'Đặc biệt' ? { ...x, hien: 0 } : x));
+    const doi = h.map((x) => (x.ten === 'Hot' ? { ...x, ten: 'Hot 🔥', mau: 'kem' } : x.ten === 'Đặc biệt' ? { ...x, hien: 0 } : x));
     const r2 = await luuDs('chu', [doi[1], doi[0], ...doi.slice(2)]);
     const ds2 = await dsCsdl();
-    k('B2b đổi tên "Hot" → "Hot 🔥" + màu lam, đảo thứ tự, ẩn "Đặc biệt" → 200, id giữ nguyên', la(r2, 200) && ds2[0].ten === 'Hot 🔥' && ds2[0].mau === 'lam'
+    k('B2b đổi tên "Hot" → "Hot 🔥" + màu kem, đảo thứ tự, ẩn "Đặc biệt" → 200, id giữ nguyên', la(r2, 200) && ds2[0].ten === 'Hot 🔥' && ds2[0].mau === 'kem'
       && Number(ds2[0].id) === h[1].id && ds2[1].ten === 'Mới' && Number(ds2.find((x) => x.ten === 'Đặc biệt')?.hien) === 0, `${mt(r2)} ${js(ds2)}`);
     const nk = await nhieu("SELECT * FROM kho_nhat_ky_sua WHERE doi_tuong = 'nhan_mon' ORDER BY id");
     k('B2c nhật ký: dòng đổi tên Hot → Hot 🔥, người = chủ quán', nk.some((x) => x.truong === 'ten' && x.cu === 'Hot' && x.moi === 'Hot 🔥' && x.nguoi === chuQuan.username), js(nk.slice(-3)));
@@ -321,6 +322,10 @@ async function main() {
     k('D5 nhãn Mới bị ẨN → không tự thêm (món mới tích Bán chạy → [Bán chạy]), món tích tay Mới cũng không hiện', bang(tenCua(await tenQuay(803)), ['Bán chạy'])
       && bang(tenCua(await tenQuay(801)), []), js([await tenQuay(803), await tenQuay(801)]));
     await luuDs('chu', g);
+    // "chưa đủ 2 nhãn tích" đếm nhãn tích ĐANG HIỆN (nhãn ẩn không chiếm chỗ chip) — Đặc biệt đang ẩn từ B2b
+    await ghiTT('ql', 803, { nhan: [ID.Hot, ID['Đặc biệt']] });
+    k('D11 món MỚI tích Hot + Đặc biệt (ĐANG ẨN) → [Mới, Hot] (nhãn ẩn không tính vào "đủ 2")', bang(tenCua(await tenQuay(803)), ['Mới', 'Hot']), js(await tenQuay(803)));
+    await ghiTT('ql', 803, { nhan: [ID['Bán chạy']] });
     // thuần: tối đa 2 dù dữ liệu cũ có 3 (khôi phục sao lưu, ghi tay)
     await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([ID['Bán chạy'], ID.Hot, ID['Mới']]), MON[805]]);
     k('D9 dữ liệu cũ tích 3 nhãn → quầy chỉ hiện 2 đầu theo thứ tự danh sách [Mới, Hot]', bang(tenCua(await tenQuay(805)), ['Mới', 'Hot']), js(await tenQuay(805)));
@@ -390,6 +395,9 @@ async function main() {
     k('B6b tiêu đề nói rõ nơi hiện: "Nhãn món (hiện ở màn Bán hàng, App và web)"', M.chu(M.goc()).includes('Nhãn món (hiện ở màn Bán hàng, App và web)'));
     const dong = M.tim((e) => e.props['data-dong-nhan'] !== undefined);
     k('B6c 4 dòng theo thứ tự đọc từ máy chủ', dong.length === 4, String(dong.length));
+    const M3 = await (await chayMan(tep))({}, async (ten, ...a) => (ten === 'nhuCau.nhan' ? { nhan: DS_MAN, mau: MAU_MAN, toi_da: 3 } : traMan(ten, ...a)));
+    k('B6h câu "tối đa N nhãn" theo toi_da máy chủ trả (3 → "tối đa 3"), không viết cứng 2', /tối đa 3 nhãn/.test(M3.chu(M3.goc())) && !/tối đa 2 nhãn/.test(M3.chu(M3.goc())),
+      M3.chu(M3.goc()).slice(0, 200));
     await M.bam(M.viec('xoa')[1]);
     const hoi = M.viec('hoi-xoa')[0];
     k('B6d Xoá "Hot" → hỏi NGAY trong màn, nói "3 món" sẽ bị gỡ, gợi ý Ẩn', !!hoi && /3 món/.test(M.chu(hoi)) && M.viec('an-thay-xoa').length === 1, hoi && M.chu(hoi));
@@ -416,9 +424,11 @@ async function main() {
     const nut = () => M.tim((e) => e.type === 'button' && e.props['data-nhan'] !== undefined);
     k('C5a form có hàng nút Nhãn món (4 nhãn, cả nhãn đang ẩn)', nut().length === 4, js(nut().map((e) => M.chu(e))));
     await M.bam(nut().find((e) => e.props['data-nhan'] === 3));
-    k('C5b tích thứ 2 (Bán chạy) được, chưa có dòng nhắc', !M.chu(M.goc()).includes('Tối đa 2 nhãn'));
+    const nhac = () => M.tim((e) => e.props['data-viec'] === 'nhac-toi-da');
+    k('C5b tích thứ 2 (Bán chạy) được, chưa có dòng nhắc (data-viec="nhac-toi-da")', nhac().length === 0, js(nhac().map((e) => M.chu(e))));
     await M.bam(nut().find((e) => e.props['data-nhan'] === 1));
-    k('C5c tích thứ 3 → KHÔNG thêm + dòng nhắc "Tối đa 2 nhãn"', M.chu(M.goc()).includes('Tối đa 2 nhãn'), '');
+    k('C5c tích thứ 3 → KHÔNG thêm + MỘT dòng nhắc (data-viec="nhac-toi-da") nêu số tối đa máy chủ trả (2)', nhac().length === 1 && /\b2\b/.test(M.chu(nhac()[0])),
+      js(nhac().map((e) => M.chu(e))));
     await M.bam(M.tim((e) => e.type === 'button' && M.chu(e) === 'Lưu thông tin món')[0]);
     const g = M.goi().find((x) => x[0] === 'updateThongTin');
     k('C5d Lưu chung nút Lưu: gửi nhan [2, 3] (bỏ id không còn trong bảng, không có nhãn thứ 3)', !!g && bang(g[1].nhan, [2, 3]), js(g && g[1].nhan));
