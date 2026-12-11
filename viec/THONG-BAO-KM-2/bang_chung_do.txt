@@ -75,7 +75,7 @@ node_modules nối symlink; bài thử bản CUỐI chạy `--may-chu <gốc>/se
 ```
 
 ## Số ca trên code đã vá (HEAD)
-SỐ CA cong_cu/thu_THONGBAOKM2.js: 61
+SỐ CA cong_cu/thu_THONGBAOKM2.js: 63
 SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
 
@@ -120,3 +120,19 @@ Trên code TRƯỚC vòng sửa 2 (HEAD b2d1ae3 = code f149801 + bài mới): 57
   57 đạt · 4 hỏng
 ```
 Sau vòng sửa 2 (48c3b79): 61 đạt · 0 hỏng. KM1 176/0 · HOPDONG 213/0 (phép mới ở kiemNoiDung dùng chung).
+
+## Vòng sửa 4 (soát lần 3 — LUAT §6.5, chat soát thay) — bài KM2 thêm M4g g3, M5e, U6 (commit 82b1fbc) — 11.12
+Trên GỐC 0a7061d: 7 đạt · 36 hỏng:
+```
+  ✗ M (ném lỗi)  — SQLITE_ERROR: table pos_discount_codes has no column named hien_app
+  ✗ U6 cùng bảng 10 chuỗi (biên trái / phải, -, _, hoa thường, dấu câu): màn quầy (tiêu đề hoặc nội dung) và máy chủ trả lời giống nhau, đúng  — không có thieuMaTrongChu / coMaTrongChu
+  7 đạt · 36 hỏng
+```
+Trên code TRƯỚC vòng sửa 4 (HEAD 82b1fbc = code 48c3b79 + bài mới): 62 đạt · 1 hỏng:
+```
+  ✗ M4g voucher đổi điểm: form Sửa gửi lại đúng mã → 200; voucher cũ / mã bill cũ chữ thường, form gửi chữ hoa → 200 (không coi là đổi tên)  — HTTP 200 | HTTP 200 | HTTP 400 · MA_BILL_KHONG_DOI_TEN · Mã này sinh từ mã in bill — không đổi tê
+  62 đạt · 1 hỏng
+```
+(M5e, U6 xanh trên code trước vòng 4: code đã đúng, ca chỉ thêm KHOÁ cho 5 đột biến SỐNG của người soát — nay VS-MA-BIEN-TRAI-MAY / -MAN, VS-MA-GACH-LA-BIEN-MAY / -MAN,
+VS-MA-CHI-NOI-DUNG-MAY / -MAN đều BẮT.)
+Sau vòng sửa 4 (86a9a6a): 63 đạt · 0 hỏng.

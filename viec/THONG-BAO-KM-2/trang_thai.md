@@ -16,7 +16,7 @@
 - 11.12 — bước 5 sửa code (4 commit: mã săn sale · bước 3 · B11 + sao lưu · hợp đồng v50 · màn quầy + dist). HEAD: KM2 54/0 · KM1 176/0 · HOPDONG 213/0.
 
 ## Đột biến (`python3 viec/THONG-BAO-KM-2/dot_bien.py` — đối chứng xanh 54 đạt · 0 hỏng)
-Lượt cuối (sau vòng sửa 2, HEAD 48c3b79): đối chứng 61 đạt · 0 hỏng; **65/65 BẮT** (62 cả bộ + 3 chạy lại riêng sau khi sửa neo lạc — K4: vòng sửa 2 đổi chuỗi mà neo vòng 1 bám). Sau vòng sửa 1: 57/57. Lần chạy đầu 49/50: SỐNG BV-UI-BAO-CAO — ca U1 dò chữ `bao-cao` khớp cả trong CHÚ THÍCH của `index.jsx` (K3: tên ca nói "gọi báo cáo", máy dò chuỗi)
+Lượt cuối (sau vòng sửa 4, HEAD 86a9a6a): đối chứng 63 đạt · 0 hỏng; **71/71 BẮT** (cả bộ, một lượt). Sau vòng sửa 2 (HEAD 48c3b79): 61/0; 65/65 BẮT (62 cả bộ + 3 chạy lại riêng sau khi sửa neo lạc — K4: vòng sửa 2 đổi chuỗi mà neo vòng 1 bám). Sau vòng sửa 1: 57/57. Lần chạy đầu 49/50: SỐNG BV-UI-BAO-CAO — ca U1 dò chữ `bao-cao` khớp cả trong CHÚ THÍCH của `index.jsx` (K3: tên ca nói "gọi báo cáo", máy dò chuỗi)
 → siết U1 dò đúng lời gọi `api.get(\`/thong-bao/tin/${…}/bao-cao\`)` (commit 669974c); chạy lại riêng BV-UI-BAO-CAO → BẮT. 50/50.
 
 | Chỗ vá | Đột biến |
@@ -40,8 +40,9 @@ Lượt cuối (sau vòng sửa 2, HEAD 48c3b79): đối chứng 61 đạt · 0 
 | (vòng sửa 1) chọn mã lần hai `ThongBaoKhach/tinh.js` thayMa (vòng 2: gọi trong chonMaTin) | BV-THAY-MA-CU · VS-THAY-MA-NGUYEN-CHU · BV-SOAN-THAY-MA |
 | (vòng sửa 1) sao lưu `routes/backup.js` BACKUP_TABLES · BANG_TIN_KM | BV-SAO-LUU-XUAT · BV-SAO-LUU-LUAT |
 | (vòng sửa 2) chữ tin phải có đúng mã `thong_bao/duLieu.js` kiemNoiDung · `thong_bao/tinh.js` coMaTrongChu | BV-MA-TRONG-CHU · VS-MA-TRONG-CHU-CHUA · VS-MA-TRONG-CHU-HOA |
-| (vòng sửa 2) đổi tên voucher chỉ khi khác chữ (không phân biệt hoa / thường) `routes/discount-codes.js` | VS-VOUCHER-HOA-THUONG |
+| (vòng sửa 2 → 4) đổi mã chỉ khi khác chữ (không phân biệt hoa / thường) — vòng 4 dời lên điều kiện CHA, phủ cả nhánh mã bill `routes/discount-codes.js` | VS-VOUCHER-HOA-THUONG |
 | (vòng sửa 2) chọn mã thuần `ThongBaoKhach/tinh.js` chonMaTin · thieuMaTrongChu · `SoanTin.jsx` nút Gửi | VS-SOAN-CU-RONG · BV-CHON-MA-RONG · BV-UI-THIEU-MA · BV-UI-CHAN-THIEU-MA |
+| (vòng sửa 4) biên trái · `-` `_` thuộc mã · vế tiêu đề — `thong_bao/tinh.js` coMaTrongChu · `duLieu.js` · màn `tinh.js` thieuMaTrongChu | VS-MA-BIEN-TRAI-MAY · VS-MA-BIEN-TRAI-MAN · VS-MA-GACH-LA-BIEN-MAY · VS-MA-GACH-LA-BIEN-MAN · VS-MA-CHI-NOI-DUNG-MAY · VS-MA-CHI-NOI-DUNG-MAN |
 
 Không có đột biến riêng: `HOP_DONG_API_KH.md` (`thu_HOPDONG_KH.js` canh phép v50). `routes/backup.js` (`tb_km_luat`): bản đầu ghi nhầm "E8 / thu_SAOLUU2
 canh" — E8 chỉ đọc `database.js`, `thu_SAOLUU2` không nằm trong `npm test` (soát lần 1 bắt) → vòng sửa 1 thêm ca S1–S2 + BV-SAO-LUU-LUAT · BV-SAO-LUU-XUAT.
@@ -71,6 +72,11 @@ trước vá ở `npm test` lượt 1 (`bang_chung_do.txt`), xanh sau vá; khôn
 - (soát lần 1) `luat/gioVang.js`, `luat/monMoi.js` nạp `routes/kh` (tầng thong_bao gọi ngược file route). `docGioVang` nên dời về `utils/flashState.js`
   (LUAT §3) — đụng thêm cửa `/gio-vang` đang chạy, để việc sau.
 - (soát lần 1) Loại `gio_vang` tắt hoặc mẫu có thẻ lạ → `chayTuDong` ghi `console.error` mỗi nhịp suốt Giờ vàng (log dày, không hỏng).
+- (soát lần 3) Phép chỉ kiểm chữ CÓ mã đúng, không kiểm chữ KHÔNG còn mã cũ: chủ quán gõ thêm mã B mà không xoá A thì tin gửi được với cả hai mã
+  (A cũng là mã công khai — không lộ gì; khách có thể gõ A đã hết hạn). Chưa có cách vá gọn mà không thêm nguồn sự thật thứ hai.
+- (soát lần 3) Chữ viết dính "SALE10-15%" bị coi là KHÔNG có SALE10 (dấu "-" thuộc ký tự của mã) → màn nhắc "Ghi mã SALE10…"; chủ quán thêm dấu cách.
+- (soát lần 3) Ba cách dựng regex "mã nguyên chữ" (màn `thayMa` · màn `thieuMaTrongChu` · máy chủ `coMaTrongChu`) — U6 khoá hai cái sau trả lời giống nhau;
+  gộp thành MỘT hàm phía màn là việc dọn sau.
 - (soát lần 2) Voucher bị XOÁ dòng mã (DELETE cho khi `used_count = 0`) mà dòng ví còn: tạo mã tay trùng chữ sau đó thì mã tay bị coi là mã riêng
   (không đổi tên được, không hiện App). Vướng có từ trước, chỉ ghi lại.
 - `thu_BH2.js` / `thu_SAOLUUDEM1.js` / `thu_NDAPI1.js` đỏ oan khi kho NÔNG (thiếu commit `cbbb809`) — đã `git fetch --unshallow` (đúng như AM-THANH-SUA-1).
@@ -325,4 +331,167 @@ BÀI HỌC:
 | Đơn giản: hai câu hỏi ví · hai mã lỗi | GIỮ: `MA_BILL_KHONG_DOI_TEN` đang bị bài cũ khoá (`thu_P20` G12, `thu_VOUCHER2` Q2n) cho mã bill; lý do ghi ngay trên dòng code | — | — |
 M5b sửa chữ tin mở mã không hiện thành "Mã TATHIEN" để ca chỉ vi phạm ĐÚNG một phép (K3). Đột biến người soát SB-VOUCHER-CHAN-CA-KHI-GIU-MA: chặn cả khi
 gửi lại đúng mã = bỏ nhánh `if (code && … !== existing.code)` cũ (MA-GIAM-1) — vế đó do `thu_P20` G13 khoá (trong `npm test`) cho mã bill; với voucher đổi điểm, M4g g1 là ca "phải qua"
-(chưa có đột biến riêng cho dạng đó — CHƯA KIỂM). Còn để: voucher bị xoá dòng mã mà ví còn (vướng sẵn) — Phát hiện.
+(người soát lần 3 chạy đột biến đó: BẮT ở M4g — sửa câu theo soát lần 3). Còn để: voucher bị xoá dòng mã mà ví còn (vướng sẵn) — Phát hiện.
+
+## Soát độc lập lần 3 (`/ra-soat`, agent độc lập — nguyên văn; soát tới HEAD 7f4d9017)
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, không lộ dữ liệu khách, không phải lỗi bảo mật.
+
+Mã của vòng sửa 2 chạy đúng: mình đã dò `coMaTrongChu` bằng 11 chuỗi và kết quả đều đúng ý. Phần hỏng là bài thử của chính phép mới: 5 đột biến mình cài vào phép "chữ phải có đúng mã" ở cả máy chủ lẫn màn quầy đều SỐNG. Như vậy hai lời hứa "nguyên chữ" và "tiêu đề HOẶC nội dung" chưa có ca nào khoá.
+
+**LỖI TÌM ĐƯỢC:**
+
+1. **[NHẸ] K3 + K5 — bài thử của phép mới thiếu ca biên trái, ca dấu `-` / `_`, và ca "mã chỉ có trong tiêu đề".**
+   - Chỗ: `cong_cu/thu_THONGBAOKM2.js:486-491` (M5d) và `:567-568` (U5).
+   - Mình chạy bằng `/tmp/claude-0/s/780317043953/scratchpad/s3/dot_bien_s3.py`, dùng bộ chạy `ban_sao` / `chay` của `viec/THONG-BAO-KM-2/dot_bien.py`. Đối chứng là bài trên HEAD: 61 đạt · 0 hỏng (mình đã chạy lại).
+   - **SỐNG:**
+     - S3-SV-BO-BIEN-TRAI: bỏ `(^|[^A-Z0-9_-])` ở `server/thong_bao/tinh.js:85`. Khi đó "BIGSALE10" được tính là có SALE10.
+     - S3-UI-BO-BIEN-TRAI: bỏ cùng vế đó ở `client/src/pages/ThongBaoKhach/tinh.js:46`.
+     - S3-SV-GACH-LA-BIEN: coi `-` và `_` là ranh giới ở `server/thong_bao/tinh.js:85`. Khi đó "SALEVO-2" được tính là có SALEVO.
+     - S3-SV-CHI-NOI-DUNG: `server/thong_bao/duLieu.js:36` chỉ xét nội dung. Tin hợp lệ có mã chỉ ở tiêu đề sẽ bị chặn oan mà không bài nào đỏ.
+     - S3-UI-CHI-NOI-DUNG: cùng lỗi đó ở `client/.../tinh.js:46`.
+   - **BẮT:** S3-SV-CHI-TIEU-DE (M5b), S3-UI-CHI-TIEU-DE, S3-UI-BO-HOA, S3-UI-BO-BIEN-PHAI (đều do U5 bắt).
+   - Lý do: M5d chỉ có ca biên PHẢI (e3 "SALEVO2"). Không có ca chuỗi nằm GIỮA, đúng chỗ luật K3 dặn "tiền tố → ca chuỗi nằm GIỮA". Không có ca "phải KHÔNG bị chặn" cho trường hợp mã chỉ ở tiêu đề (K5).
+   - Đề xuất ca thêm ở cả M5d và U5:
+     - "XSALEVO" → 400 / bị chặn.
+     - "SALEVO-2" và "SALEVO_X" → 400.
+     - Tiêu đề "Mã SALEVO", nội dung không có mã → 200 / không chặn.
+     - Thêm 5 đột biến trên vào `dot_bien.py`.
+
+2. **[NHẸ] K4 — hai nhánh cạnh nhau trả lời ngược nhau cho cùng một tình huống "chỉ khác hoa / thường".**
+   - Nhánh mới `server/routes/discount-codes.js:292-293`: chỉ khác hoa / thường thì không tính là đổi tên.
+   - Nhánh cũ (điều kiện ngoài ở dòng 281 + nhánh mã bill ở dòng 284-289): vẫn so có phân biệt hoa / thường.
+   - Hậu quả: voucher khách mới hoặc mã bill cũ lưu chữ thường, mở form Sửa (form viết hoa) vẫn bị 400 `MA_BILL_KHONG_DOI_TEN`. Đây đúng là chuyện người soát lần 2 đã nêu, mới vá được nửa.
+   - Chỉ dính dữ liệu cũ: mọi đường tạo mã đều viết hoa (`signup-codes.js:176,326`, `voucherCode.js:90,98`).
+   - Đã kiểm: đổi chữ mã sang chữ hoa KHÔNG làm khách mất voucher. Mọi câu nối mã với ví đều dùng `UPPER()`: `orders.js:718,1302,1545-1546`, `diemKhach.js:43`, `signup-codes.js:475-476`, `maSanSale.js:12`.
+   - Cách gọn: đổi điều kiện ngoài ở dòng 281 thành `code.trim().toUpperCase() !== String(existing.code).toUpperCase()`, rồi bỏ điều kiện lặp ở dòng 292.
+
+3. **[NHẸ] K1 — `trang_thai.md:327-328` ghi "chưa có đột biến riêng cho dạng đó — CHƯA KIỂM" cho SB-VOUCHER-CHAN-CA-KHI-GIU-MA.**
+   - Mình đã chạy đột biến đó (`/tmp/claude-0/s/780317043953/scratchpad/dot_bien_them.py SB-VOUCHER-CHAN-CA-KHI-GIU-MA`) và nó BẮT ở M4g ("HTTP 400 · V…").
+   - Câu trong hồ sơ nói thiếu hơn thực tế, vô hại, nhưng nên sửa thành "BẮT (M4g)".
+
+**NGHI NGỜ:**
+- Phép chỉ kiểm "chữ CÓ mã đúng", không kiểm "chữ KHÔNG còn mã cũ".
+  - Đường chọn A → "— chọn mã —" → B, hoặc A → đổi chỗ mở → B: `chonMaTin` (`client/.../tinh.js:36-41`) để lại A trong chữ và nút Gửi bị chặn (U5 có khoá).
+  - Nhưng khi chủ quán gõ thêm B mà không xoá A thì tin được gửi với cả hai mã.
+  - Không lộ gì vì A cũng là mã công khai trong danh sách, nhưng khách có thể gõ mã đã hết hạn. Nên ghi Phát hiện; mình chưa thấy cách vá gọn mà không thêm nguồn sự thật thứ hai.
+- "Mã SALE10-15%" bị coi là không có SALE10 (mình đã chạy thử: `coMaTrongChu('SALE10-15%','SALE10')` = false).
+  - Hợp lý vì mã được phép chứa `-` (`mo.js:12`), nhưng là chỗ có thể chặn oan nếu chủ quán viết dính dấu gạch.
+- Ba cách dựng regex "mã nguyên chữ" lệch nhau:
+  - `client/.../tinh.js:33` (thayMa): có thoát ký tự, PHÂN BIỆT hoa / thường, lớp `A-Za-z`.
+  - `client/.../tinh.js:46` (thieuMaTrongChu): KHÔNG thoát ký tự, không phân biệt hoa / thường.
+  - `server/thong_bao/tinh.js:85`.
+  - Hệ quả: chữ có "sale10" (thường) thì chọn mã khác không thay được, nhưng vẫn bị chặn gửi, nên không ra tin sai.
+  - Hiện an toàn vì mã luôn qua `MAU_MA`. Không có ca nào so màn quầy với máy chủ trên cùng một bảng chuỗi; một ca như vậy đã bắt được cả lỗi 1 ở hai bên cùng lúc.
+
+**NGHIỆM THU:** 12/16 mục có bằng chứng · mục thiếu: (7) một phần · (13)(14)(15) chờ · (12) yếu.
+1. Báo cáo từng tin: R1–R3 ✓
+2. Gợi ý hôm nay: G1–G3 ✓
+3. Giờ vàng tự gửi: V1–V10 ✓
+4. Nhóm khách mới 30 ngày / sinh nhật: N1–N4 ✓
+5. Ô "Hiện trên App" + cột + bước 085: U2, M4a–e, M4g ✓
+6. `/ma-san-sale` không lộ mã riêng: M1–M3, M7, M4f ✓
+7. Khách dùng qua `ma_giam`: không có ca. `ke_hoach.md:47` ghi CHƯA KIỂM; diff không đụng `orders.js` → một phần.
+8. Loại "Mã săn sale" bật được: M6 + KM1 G3e ✓
+9. Hợp đồng v50: `thu_HOPDONG_KH` ✓
+10. B11: X1 + BV-XOA-HOP-TIN ✓
+11. Đỏ trước vá: `bang_chung_do.txt:106-121` (gốc 7/35, trước vòng 2 57/4) ✓
+12. Đột biến: 65/65 theo hồ sơ, nhưng có thêm 5 đột biến SỐNG (lỗi 1) → yếu
+13. `npm test` ở HEAD: chờ
+14. `--day-du`: chờ. Đã thấy `client/src` và `client/dist` đổi cùng commit 48c3b795; `index.html` trỏ `index-M0MPCjDr.js`; bundle có chuỗi "Ghi mã".
+15. `cong.js chay`: chờ
+16. Thử tay 1–3 thao tác: ✓ (`trang_thai.md:51-54`)
+
+Soát bảo mật lần 1–2: đã có trong `trang_thai.md` ✓. Báo cáo 7 mục: chưa có.
+
+**Chi tiết từng mục soát:**
+1. **K3:** bài KM2 61/0 trên HEAD (mình chạy lại). U5 chạy thật `chonMaTin` / `thieuMaTrongChu`, nên đột biến SB-SOAN-CU-RONG của người soát lần 2 nay bị bắt. Phần chỉ dò chuỗi còn lại:
+   - `/!moThieuMa\(mo\) && !thieuMaTrongChu\(f\);/` trong `SoanTin.jsx` (khoá nối dây nút Gửi).
+   - `/chonMaTin\(x, ma\)/` ở U4.
+   - Một chú thích chứa đúng chuỗi đó sẽ làm bài xanh oan. Chấp nhận được vì `.jsx` không chạy được trong node. Lỗ chính là lỗi 1.
+2. **K4:** phép mới có ở MỌI đường ghi tin:
+   - Tạo / sửa tin: `kiemTin`, `duLieu.js:56` → `taoTin:83`, `suaTin:97`.
+   - Gửi thử: `duong.js:102`.
+   - Luật tự động: `luat/index.js:80`. Gợi ý: `luat/index.js:19`.
+   - "Gửi lại" đi qua tạo tin. Lúc tới giờ gửi, `gui.js` chỉ kiểm lại `kiemMo`; chữ không đổi nên đủ.
+   - Không luật nào tạo tin `ma:` (`gioVang.js:13` mở `gio_vang`).
+   - Màn quầy: nút Gửi (`SoanTin.jsx:64`) và nút Gửi thử (`:169`) cùng dùng `chuDu`.
+   - Chỗ chưa xử lý: lỗi 2 (discount-codes.js:281 so với :292).
+3. **K5:** các luồng hợp lệ đi qua phép mới đều qua được:
+   - Chọn mã thì `{ma}` tự điền; mã viết thường trong chữ (e4); mã dính dấu câu "(SALE10)", "SALE10!", "sale10.", "mãSALE10" → true (mình chạy thử).
+   - Mã có `-` ("SALE-10") → true; mã chỉ trong nội dung (M5b) → 200.
+   - Tin hẹn cũ có mở `ma:`: không có trên production vì nhánh chưa gộp và `ma:` là chỗ mở mới (`mo.js:47`).
+   - Form Sửa voucher gửi lại đúng mã → 200 (M4g g1); voucher cũ chữ thường → 200 (g2).
+   - Chưa khoá: mã chỉ trong tiêu đề (lỗi 1). Có thể chặn oan: "SALE10-…" (NGHI NGỜ).
+4. **K1:** lỗi 3. Chú thích `server/thong_bao/tinh.js:84` ghi "MAU_MA (A–Z 0–9 _ -)", thật ra `mo.js:12` cho cả a–z; vô hại vì đã đổi chữ hoa.
+5. **Đường tiền:** không trường tiền nào lấy theo số màn hình gửi. Cổng mới chỉ là phép kiểm chữ. Đổi hoa / thường mã voucher không đứt nối ví (các câu `UPPER()` ở lỗi 2).
+6. **P1:** commit cuối đụng `client/src` (48c3b795) cũng là commit cuối đụng `client/dist`; 7f4d9017 không đụng `src`. Chưa so băm (`--day-du` chờ).
+8. **Đơn giản:**
+   - Gộp ba regex (NGHI NGỜ 3) thành MỘT hàm phía màn quầy `maNguyenChu(ma)`: có thoát ký tự, cờ `i`, cho cả `thayMa` lẫn `thieuMaTrongChu`; thêm một ca so màn quầy với máy chủ trên cùng bảng chuỗi.
+   - Gộp điều kiện ngoài ở `discount-codes.js:281` với dòng 292 (lỗi 2).
+   - Phần còn lại gọn, đúng chỗ (`tinh.js` / `duLieu.js` theo LUAT §3).
+
+**CHƯA SOÁT ĐƯỢC:**
+- Không chạy `npm test`, `--day-du`, `cong.js chay` (theo dặn), nên chưa so băm dist.
+- Không chạy lại trọn `dot_bien.py`; chỉ chạy 10 đột biến của mình qua bộ chạy của nó.
+- Không chạy lại `thu_THONGBAOKM1`, `thu_HOPDONG_KH`, `thu_P20`.
+- Không xem dữ liệu Turso thật (mã chữ thường).
+- Không thử giao diện trên điện thoại.
+- Không thử đơn App thật dùng mã săn sale qua `ma_giam`.
+
+**BÀI HỌC:**
+- **KHOÁ:** M5d / U5 thêm ca chuỗi nằm GIỮA ("XSALEVO"), ca dấu nối ("SALEVO-2", "SALEVO_X"), ca "mã chỉ trong tiêu đề → 200". Thêm 5 đột biến S3-* vào `dot_bien.py`. Thêm một ca so màn quầy với máy chủ (`thieuMaTrongChu` và `coMaTrongChu`) trên cùng bảng chuỗi.
+- **NGUYÊN TẮC (K3, bổ sung):** phép "có X nguyên chữ" là phép so chuỗi hai biên, nên cần ca biên TRÁI, biên PHẢI và ký tự nằm trong lớp chữ của mã. Lời hứa "A HOẶC B" cần mỗi vế một ca "phải qua" riêng. Ở vòng này chỉ biên phải và vế nội dung được khoá.
+- **NGUYÊN TẮC (K4):** vá "chỉ khác hoa / thường không phải đổi tên" phải áp cho CẢ điều kiện cha (`discount-codes.js:281`), không chỉ nhánh mới. Hai nhánh cách nhau dưới 12 dòng mà trả lời ngược nhau cho cùng một tình huống.
+
+## Vòng sửa 4 (11.12 — LUAT §6.5: hết 3 vòng soát, lần cuối chỉ còn lỗi NHẸ → sửa trong phiếu, KHÔNG gọi agent soát nữa)
+| Lỗi soát lần 3 | Chỗ vá | Ca | Đột biến |
+|---|---|---|---|
+| 1 thiếu ca biên trái / `-` `_` / vế tiêu đề | code đã đúng — thêm ca: M5e (XSALEVO, SALEVO-2, SALEVO_X → 400; mã chỉ ở tiêu đề → 200) · U6 (MỘT bảng 10 chuỗi chạy qua CẢ màn `thieuMaTrongChu` — tiêu đề và nội dung riêng — LẪN máy chủ `coMaTrongChu`) | M5e, U6 (U6 đỏ trên gốc; xanh trên code trước vòng 4 — chỉ thêm khoá) | VS-MA-BIEN-TRAI-MAY · VS-MA-BIEN-TRAI-MAN · VS-MA-GACH-LA-BIEN-MAY · VS-MA-GACH-LA-BIEN-MAN · VS-MA-CHI-NOI-DUNG-MAY · VS-MA-CHI-NOI-DUNG-MAN — đều BẮT |
+| 2 nhánh mã bill còn phân biệt hoa / thường | `routes/discount-codes.js`: điều kiện CHA "đổi mã" so không phân biệt hoa / thường; bỏ điều kiện lặp ở nhánh voucher (một chỗ) | M4g g3 (mã bill cũ chữ thường, form gửi chữ hoa → 200) — đỏ trên 82b1fbc: `HTTP 400 · MA_BILL_KHONG_DOI_TEN` | VS-VOUCHER-HOA-THUONG (neo lại vào điều kiện cha) |
+| 3 câu hồ sơ ghi thiếu | sửa câu ở mục "Vòng sửa 2" thành "BẮT ở M4g"; chú thích MAU_MA trong `thong_bao/tinh.js` đúng ("chữ không dấu, số, _ -") | — | — |
+Không làm: gộp ba regex phía màn (Phát hiện); chữ còn mã cũ khi gõ thêm mã mới (Phát hiện); "SALE10-15%" (Phát hiện).
+SOÁT LẦN CUỐI: chat soát thay
+
+## Bài học (bước 11)
+Sự cố của việc này:
+- **(a)** `npm test` đỏ hai bài cũ (`thu_KHAPI3` C4b, `thu_KHO2a` E6b): bước 085 thêm cột vào `pos_discount_codes` khi kho chỉ có bảng kho. Bước 026 đã có khuôn
+  `coBang` — mình không chép.
+- **(b)** Soát lần 1 bắt lỗ NẶNG: đổi tên voucher ví (nguồn ≠ khach_moi) rồi bật hiện App → voucher khách lên cửa công khai. Soát bảo mật lần 1 BỎ SÓT lỗ này.
+- **(c)** Chọn mã lần hai chữ lệch mã. Vá kiểu đồng bộ một chiều (lấy mã cũ từ `mo`) sót hai đường → vòng 2 thay bằng MỘT vị từ kiểm lúc gửi. Vòng 3 lại bắt
+  thiếu ca biên trái / vế tiêu đề.
+- **(d)** Đột biến BV-UI-BAO-CAO sống vì ca U1 dò chữ khớp trong chú thích. Ba đột biến vòng 1 HỎNG neo sau vòng 2 (neo bám chuỗi vừa đổi).
+- **(e)** Người gác chặn 30+ lệnh. Gồm:
+  - B-PHANTICH: lệnh nối sau `node` / python heredoc; `$'…'`.
+  - B-CD-VITRI: `cd` giữa lệnh.
+  - B-BIMAT-CHU: chạy bài có cụm bí mật khi chưa commit; heredoc có chữ đó.
+  - B-CHUONGTRINH: `xargs`.
+  - GIT-TUYCHON: `git -C`.
+  - GIT-LENH: `git rev-list`.
+  - CC-LA: SendMessage.
+  - Xử lý: tách lệnh, commit trước khi chạy, mở agent mới, dùng Edit.
+- **(f)** Kho nông làm 3 bài cũ đỏ oan → `git fetch --unshallow` (đúng như AM-THANH-SUA-1).
+
+Xếp ngăn:
+- **KHOÁ (đã làm, trong Phạm vi):**
+  - (b) M4f + M4g + 2 đột biến.
+  - (c) M5d / M5e / U5 / U6 + 13 đột biến.
+  - (d) U1 dò đúng lời gọi.
+  - (a) do bài cũ `thu_KHAPI3` / `thu_KHO2a` khoá sẵn (đã đỏ thật).
+- **KHOÁ (đề xuất, ngoài Phạm vi `kiem_tra_truoc_khi_giao.js`):**
+  - Thêm `thu_THONGBAOKM1.js` + `thu_THONGBAOKM2.js` vào nhóm S "bài chạy thật".
+  - Hai bài đang nằm ngoài `npm test` / cổng. Ca đỏ: chạy nhóm S trên 0a7061d → KM2 sập thiếu bảng.
+- **KHOÁ (đề xuất, ngoài Phạm vi `tu_chay/`):**
+  - Bộ đột biến đã báo "HỎNG — khớp 0 lần". Nên cho `kiem_neo.py` (HOC-2b) quét cả `viec/THONG-BAO-KM-2/dot_bien.py` trên HEAD trước khi báo số BẮT.
+  - Lý do: vòng 2 làm 3 neo lạc, mình chỉ thấy khi chạy cả bộ.
+- **NGUYÊN TẮC (đề xuất `KHUON_LOI.md`, ngoài Phạm vi — file đang 119/120 dòng nên GỘP vào câu sẵn, không thêm dòng):**
+  - **K4:** "cổng 'đối tượng X không được Y' mà X ĐỔI TÊN được → chặn theo danh tính, không theo chữ; mọi vị từ cùng nghĩa trong một file phải là một
+    biểu thức". Ví dụ: (b), và vòng 4 (nhánh cha so hoa / thường khác nhánh con 12 dòng).
+    → gộp vào gạch "cổng 'bắt buộc có X' kiểm CÙNG biểu thức…".
+  - **K4:** "vá 'hai nguồn sự thật' bằng đồng bộ một chiều phải liệt kê MỌI đường đổi nguồn — không thì thay bằng MỘT vị từ kiểm lúc gửi". Ví dụ: (c).
+  - **K3:** "phép 'có X nguyên chữ' cần ca biên TRÁI + PHẢI + ký tự trong lớp chữ; lời hứa 'A HOẶC B' mỗi vế một ca phải qua". Ví dụ: (c) vòng 3.
+    → gộp vào gạch "tiền tố → ca chuỗi nằm GIỮA".
+  - **K6:** "bước nâng cấp đụng bảng không do chính nó tạo → `coBang` như 026". Ví dụ: (a).
+- **BỎ:**
+  - (f) môi trường kho nông — đã có tiền lệ, làm theo.
+  - (e) lệnh bị chặn — người gác làm đúng việc, không lỗ mới.
+- **Dọn:** không đề xuất xoá lời dặn nào lần này.
