@@ -63,6 +63,7 @@ async function main() {
   app.use('/api/pos/settings', require(R('settings.js')));
   app.use('/api/pos/wallets', require(R('wallets.js')));
   app.use('/api/pos/thanh-toan', require(R('thanh-toan.js')));
+  app.use('/api/pos/rewards', require(R('rewards.js')));   // E3: tạo quà voucher để đổi điểm (khuôn thu_DOIDIEM1)
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
@@ -133,6 +134,7 @@ async function main() {
     cach_tra: 'vi', pin: '1357', tong_da_xem: (await goi('POST', '/kh/gio/bao-gia', GIO, kh.tk)).j.tong });
   const datDon = async (kh, than) => goi('POST', '/kh/don', than || await thanDon(kh), kh.tk);
   const dongY = (kh, pb) => goi('POST', '/kh/toi/dong-y', { phien_ban: pb }, kh.tk);
+  const loiCau = [];   // E5: lời `error` của mọi lần nhận CHUA_DONG_Y (đăng ký mới, POST /don, 4 cửa E1–E4)
 
   console.log('\nTHỬ DONG-Y-2 — bắt buộc đồng ý Chính sách riêng tư (CHUA_DONG_Y)');
 
@@ -174,6 +176,7 @@ async function main() {
     const r = await xacMinh({ sdt, ma, ...MOI, ma_gioi_thieu: maGT });
     const m = await maCuoi(sdt);
     d1 = { sdt, ma };
+    loiCau.push(['POST /dang-nhap/xac-minh', r.j.error]);
     k(`D1 bắt buộc 2, SĐT mới + tên + xưng hô, KHÔNG gửi dong_y_chinh_sach → 403 ${MA}`, la(r, 403, MA), moTa(r));
     k('D1 chưa tạo khách · mã CHƯA dùng (dung_luc null) · so_lan_thu 0 (chưa tốn lượt thử)', !(await khach(sdt)) && !!m && m.dung_luc === null && Number(m.so_lan_thu) === 0,
       JSON.stringify(m));
@@ -234,17 +237,19 @@ async function main() {
     const tk = mk.j.token;
     const doc = [['GET /toi', await goi('GET', '/kh/toi', undefined, tk)], ['GET /diem', await goi('GET', '/kh/diem', undefined, tk)],
       ['GET /don', await goi('GET', '/kh/don', undefined, tk)], ['GET /vi', await goi('GET', '/kh/vi', undefined, tk)],
-      ['POST /gio/bao-gia', await goi('POST', '/kh/gio/bao-gia', GIO, tk)]];
+      ['POST /gio/bao-gia', await goi('POST', '/kh/gio/bao-gia', GIO, tk)], ['GET /qua', await goi('GET', '/kh/qua', undefined, tk)],
+      ['GET /gift-card/da-mua', await goi('GET', '/kh/gift-card/da-mua', undefined, tk)]];
     const hong2 = doc.filter(([, r]) => !la(r, 200)).map(([t, r]) => `${t} ${moTa(r)}`);
     k('C1 bắt buộc 2, khách quầy tạo (chưa đồng ý): đăng nhập bằng mã 200 · đặt mật khẩu 200 · đăng nhập mật khẩu 200', la(xm, 200) && la(dmk, 200) && la(mk, 200),
       `${moTa(xm)} · ${moTa(dmk)} · ${moTa(mk)}`);
-    k('C1 xem /toi · /diem · /don · /vi · báo giá → đều 200 (không cửa nào CHUA_DONG_Y)', hong2.length === 0, hong2.join(', '));
+    k('C1 xem /toi · /diem · /don · /vi · báo giá · /qua · /gift-card/da-mua → đều 200 (không cửa nào CHUA_DONG_Y)', hong2.length === 0, hong2.join(', '));
   });
   let c2 = null;
   await thu('C2', async () => {
     c2 = await khachCu();
     const vi0 = await soDu(c2.sdt);
     const r = await datDon(c2);
+    loiCau.push(['POST /don', r.j.error]);
     k(`C2 bắt buộc 2, khách chưa đồng ý, thân đơn HỢP LỆ → 403 ${MA}; 0 đơn App; ví không đổi`, la(r, 403, MA) && (await soDon(c2.sdt)) === 0 && (await soDu(c2.sdt)) === vi0,
       `${moTa(r)} · đơn ${await soDon(c2.sdt)} · ví ${vi0}→${await soDu(c2.sdt)}`);
   });
@@ -301,6 +306,47 @@ async function main() {
     const kh = await khachCu(0);
     const r = await goi('POST', '/kh/toi/xoa-tai-khoan', { xac_nhan: 'XOA', ma: await capMa(kh.sdt) }, kh.tk);
     k(`C9 xoá tài khoản: khách cũ chưa đồng ý, bắt buộc 2, mã đúng → 200 da_xoa (KHÔNG ${MA})`, la(r, 200) && r.j.da_xoa === true, moTa(r));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[E] 4 cửa thêm (chủ quán 10.12 18:52 — Chính sách bản 3 Điều 3): chặn khi bật + chưa đồng ý; KHÔNG chặn khi công tắc 0 / đã đồng ý');
+  // Mỗi cửa BA lần gọi, CÙNG khách + CÙNG thân, chỉ khác MỘT điều kiện (K3): (a) bật 2 + chưa đồng ý → 403 CHUA_DONG_Y, không để dấu vết;
+  // (b) công tắc '0' → đúng trả lời của CHÍNH cửa; (c) bật 2 + đã đồng ý 2 → như (b). Trả lời (b)/(c) viết TAY (mã thử không có → mã lỗi của cửa; đổi quà → 200).
+  const soLuot = (sdt) => so('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [sdt]);
+  const diemKh = (sdt) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
+  const vc = (await goi('POST', '/pos/rewards', { valid_days: 30, name: 'Voucher DONG-Y-2', points_cost: 100, discount_type: 'fixed', discount_value: 10000 }, tkChu)).j.id;
+  const CUA = [
+    // [tên, cửa, đường, thân, dấu vết (không đổi khi bị chặn), mô tả dấu vết, trả lời (b)/(c) phải là, điểm nạp sẵn]
+    ['E1', 'POST /nhan-diem', '/kh/nhan-diem', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 404, 'MA_KHONG_TON_TAI'), '404 MA_KHONG_TON_TAI', 0],
+    ['E2', 'POST /nhan-ma-bill', '/kh/nhan-ma-bill', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'UU_DAI_DANG_TAT'), '400 UU_DAI_DANG_TAT', 0],
+    ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, { ma_bam: 'app-dongy2' }, diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
+    ['E4', 'POST /gift-card/nhap', '/kh/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN' }, soDu, 'ví không đổi', (r) => la(r, 404, 'GIFT_KHONG_CO'), '404 GIFT_KHONG_CO', 0],
+  ];
+  for (const [ten, cua, url, than, vet, moTaVet, qua, moTaQua, diem0] of CUA) {
+    await thu(ten, async () => {
+      const kh = await khachCu(0);
+      if (diem0) await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', ?, 'thử DONG-Y-2', 'thu', ?)",
+        [kh.sdt, diem0, getNow()]);
+      await datCaiDat(KHOA, '2');
+      const v0 = await vet(kh.sdt);
+      const a = await goi('POST', url, than, kh.tk);
+      const v1 = await vet(kh.sdt);
+      loiCau.push([cua, a.j.error]);
+      k(`${ten}a ${cua}: bật 2 + khách chưa đồng ý → 403 ${MA}, ${moTaVet}`, la(a, 403, MA) && v1 === v0, `${moTa(a)} · ${v0}→${v1}`);
+      await datCaiDat(KHOA, '0');
+      const b = await goi('POST', url, than, kh.tk);
+      k(`${ten}b ${cua}: công tắc '0', CÙNG khách + thân → ${moTaQua} (KHÔNG chặn)`, qua(b), moTa(b));
+      await datCaiDat(KHOA, '2');
+      const d = await dongY(kh, 2);
+      const c = await goi('POST', url, than, kh.tk);
+      k(`${ten}c ${cua}: bật 2 + khách đã đồng ý 2 → ${moTaQua} (KHÔNG chặn)`, la(d, 200) && qua(c), `${moTa(d)} · ${moTa(c)}`);
+    });
+  }
+  await thu('E5', async () => {
+    const CAU = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán';   // chủ quán 18:52: MỘT câu giải thích cho mọi cửa — viết tay
+    const lech = loiCau.filter(([, e]) => e !== CAU).map(([c, e]) => `${c}: ${JSON.stringify(e)}`);
+    k(`E5 lời ${MA} ở đăng ký mới, POST /don và 4 cửa (${loiCau.length} lần) = ĐÚNG MỘT câu "${CAU}"`, loiCau.length === 6 && lech.length === 0,
+      `${loiCau.length} lần · ${lech.join(' | ')}`);
   });
 
   sv.close();
