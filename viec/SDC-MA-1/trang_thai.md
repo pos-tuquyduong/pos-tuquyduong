@@ -365,3 +365,8 @@ GIT:         c10bb17d SDC-MA-1 vòng sửa 4: hồ sơ — soát lần 3, hai da
 BÀI HỌC:     KHOÁ 2 (6 ca đã làm · đề xuất A13 báo quá giờ) · NGUYÊN TẮC 3 (đề xuất) · BỎ 1 — chi tiết ở ## Bài học
 
 HEAD ĐÃ KIỂM: c10bb17d
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Ghép main sau #222 (NHATKY, NHAN, KM-2, GIAM, CO-LY, DON-THU): không xung đột code; dist dựng lại. Ở 76ba3a30 (code = HEAD): SODIACHI1 122/0 · SODIACHI1_GD 54/0 · GIAO2 30/0 · GIAOMADAU1 59/0 · HOPDONG_KH 218/0 · chay_thu.sh 266/0 · npm test -- --day-du PASS 225 · FAIL 0.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: af5a1858
