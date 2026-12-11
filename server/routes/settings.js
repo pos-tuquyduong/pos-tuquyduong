@@ -23,6 +23,7 @@ const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P1
 const { kiemCaiDat } = require('../utils/gioHoatDong');
 const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
+const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   // VOUCHER-3 (1): số voucher / đơn — một nguồn
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
@@ -101,6 +102,9 @@ router.get('/', authenticate, async (req, res) => {
     settings.forEach(s => {
       settingsObj[s.key] = s.value;
     });
+    // VOUCHER-3 (1): N ĐANG DÙNG (thiếu dòng / sai → mặc định của máy chủ) + trần — quầy và màn Mẫu voucher không tự giữ số riêng.
+    settingsObj.voucher_toi_da = String(await layToiDaVoucher());
+    settingsObj.voucher_toi_da_tran = VOUCHER_TOI_DA.tran;
 
     // TINGEE-1: cổng QR đang chọn + đã cài đủ biến chưa — CHỈ tên và đúng / sai, không bao giờ trả khoá.
     res.json({
@@ -285,9 +289,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     const loiGiao = kiemGiaoHang(settings);
     if (loiGiao) return res.status(400).json({ success: false, error: loiGiao, code: 'CAI_DAT_KHONG_HOP_LE' });
 
-    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1–10 (máy chủ chặn VUOT_SO_VOUCHER theo số này).
-    if ('voucher_toi_da' in settings && !(/^\d{1,2}$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1 && Number(settings.voucher_toi_da) <= 10)) {
-      return res.status(400).json({ success: false, error: 'Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến 10', code: 'CAI_DAT_KHONG_HOP_LE' });
+    // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1…trần (VOUCHER-3: trần một nguồn voucherCode.VOUCHER_TOI_DA; máy chủ chặn VUOT_SO_VOUCHER theo số này).
+    if ('voucher_toi_da' in settings && !(/^\d+$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1
+      && Number(settings.voucher_toi_da) <= VOUCHER_TOI_DA.tran)) {
+      return res.status(400).json({ success: false, error: `Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến ${VOUCHER_TOI_DA.tran}`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // TOPPING-2: số phần tối đa mỗi topping / ly — rỗng (= về mặc định) hoặc số nguyên 1…trần; cùng vị từ với đường đọc (chuanToiDaPhan).
     if (KHOA_TOI_DA_PHAN in settings && String(settings[KHOA_TOI_DA_PHAN]).trim() !== '' && chuanToiDaPhan(settings[KHOA_TOI_DA_PHAN]) === null) {
