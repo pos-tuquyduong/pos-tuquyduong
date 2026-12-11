@@ -274,6 +274,10 @@ async function main() {
     const maPt = await taoMa('percent', 10);
     const b6b = await ban({ items: [dong(TRA)], discount_code: maPt });
     k('B6b đơn dính Flash (GV thắng) → mã % bị chặn như luật cũ (400)', b6b.status === 400, moTa(b6b));
+    await gv(20, [TRA]);
+    const b6c = await tinh({ items: [dong(TRA)] });
+    k('B6c Giờ vàng 20 % = đợt 20 % (cùng 28.000), khách lẻ → giữ ĐỢT (GV chỉ thắng khi THẤP hơn hẳn), không dính Flash', b6c.total === 28000
+      && b6c.flash_discount === 0 && b6c.giam_dot === 7000, `${b6c.total} ${b6c.flash_discount} ${b6c.giam_dot}`);
     await gv(10, [TRA]);
     const b7 = await tinh({ customer_phone: kc, items: [dong(TRA)] });
     const b7b = await ban({ customer_phone: kc, items: [dong(TRA)], discount_code: maPt });
@@ -290,6 +294,9 @@ async function main() {
     const maTien = await taoMa('fixed', 5000);
     const b9b = await tinh({ items: [dong(TRA)], discount_code: maTien });
     k('B9 mã % 10 sau đợt: 28.000 − 2.800 = 25.200; mã tiền 5.000 sau đợt → 23.000', b9.total === 25200 && b9b.total === 23000, `${b9.total} ${b9b.total}`);
+    const b20 = await tinh({ items: [dong(TRA)], discount_code: await taoMa('fixed', 40000) });
+    k('B20 mã tiền 40.000 > giá sau đợt 28.000 → mã chỉ trừ 28.000 (trần = phần còn lại SAU đợt), tổng 0', b20.total === 0 && b20.discount_amount === 28000
+      && b20.giam_dot === 7000, `${b20.total} ${b20.discount_amount} ${b20.giam_dot}`);
     const sv1 = await khachKC();
     const vc = 'GD1V' + Date.now().toString(36).toUpperCase();
     await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, min_order, max_discount, usage_limit, used_count, valid_to, is_active)
@@ -340,6 +347,12 @@ async function main() {
     const dThe = (b15.items || []).find((x) => Number(x.product_id) < 0);
     k('B15 dòng thẻ hạng cùng giỏ không giảm đợt: 28.000 + 100.000 = 128.000, dòng thẻ không giá đợt', b15.total === 128000 && b15.giam_dot === 7000
       && dThe && dThe.dot_unit_price == null, `${b15.total} ${b15.giam_dot} ${moTa(b15)}`);
+    const u19 = await thu(() => require(path.join(MAY_CHU, 'utils', 'uuDai.js')).tinhUuDai({ ma: null, dungChung: false, dong: [
+      { unit_price: 100000, quantity: 1, ti_le_hang: 0, dot_pt: 20, khong_giam: true }, { unit_price: 0, quantity: 2, ti_le_hang: 0, dot_pt: 20 },
+      { unit_price: 35000, quantity: 1, ti_le_hang: 0, dot_pt: 20 }] }));
+    k('B19 tinhUuDai: dòng thẻ / gói / nạp (khong_giam) mang dot_pt → KHÔNG giá đợt', u19?.gia_dot?.[0] === null, JSON.stringify(u19?.gia_dot));
+    k('B19b dòng 0đ (lấy từ gói) mang dot_pt → KHÔNG giá đợt; dòng thường cùng đơn vẫn 28.000, giam_dot 7.000', u19?.gia_dot?.[1] === null
+      && u19?.gia_dot?.[2] === 28000 && u19?.giam_dot === 7000, JSON.stringify(u19?.gia_dot) + ' ' + u19?.giam_dot);
 
     await chiDot([mon(THACH, 50)]);
     const b16 = await tinh({ items: [dong(TRA, 1, { topping: [{ product_id: THACH.id, so_phan: 1 }] })] });
