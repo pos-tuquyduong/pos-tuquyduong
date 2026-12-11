@@ -639,3 +639,10 @@ Thử tay trên điện thoại (chủ quán, 3 thao tác):
 - Dọn: không đề xuất xoá lời dặn nào trong lượt này.
 
 HEAD ĐÃ KIỂM: ac00210e
+
+## Chat POS bàn 50 — ghép main + gộp (11.12)
+- Hợp đồng đánh lại v46 → **v48**; bước 077 → **079**; hoaDon.js dòng giao dùng chuDien (CHU-KHACH-1) + bỏ mã vị trí. Bài chạy lại trên máy chat: SODIACHI1 103/0, _GD 52/0, HOPDONG_KH 199/0, GIAOMADAU1 59/0, KH1 157/0, ANHMON2 26/0, WALLET2 35/0, QUYENRA1 77/0, DONGOP1 80/0, bản mẫu 260/0.
+- Phát hiện: thu_dd.js "hiện hạng + điểm + ví" ĐỎ ngay trên nhánh (thẻ khách gọn đổi chữ) — chat sửa theo thẻ đã duyệt. "Giao về:" / "Ghi chú cho shipper:" trên bill còn viết cứng (chưa vào bộ chữ cài đặt CHU-KHACH-1) — để sau.
+- 3 câu ở ke_hoach §9: chủ quán đã trả lời trên trang duyệt 09.12.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 0a505587
