@@ -181,22 +181,35 @@ async function main() {
     const cotBang = (await nhieu('PRAGMA table_info(pos_nhan_mon)')).map((c) => c.name).sort();
     k('A2b pos_nhan_mon đủ cột id, ten, mau, thu_tu, hien, ma_he_thong', ['hien', 'id', 'ma_he_thong', 'mau', 'ten', 'thu_tu'].every((c) => cotBang.includes(c)), js(cotBang));
     const { chayNangCap } = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
+    // Số bước tìm theo TÊN tệp (*_nhan_mon.js) — chat đánh số lại lúc gộp (077 → 078) không phải sửa bài.
+    const tep = fs.readdirSync(path.join(MAY_CHU, 'nang_cap')).filter((f) => /^\d{3}_nhan_mon\.js$/.test(f));
+    k('A0 có ĐÚNG một bước nâng cấp *_nhan_mon.js', tep.length === 1, js(tep));
+    const so3 = (tep[0] || '000').slice(0, 3), so = Number(so3);
     const vanTay = async () => js({ bang: await nhieu('SELECT * FROM pos_nhan_mon ORDER BY id'), cot: (await nhieu('PRAGMA table_info(pos_products)')).map((c) => c.name),
-      sl: (await nhieu("SELECT name FROM sqlite_master WHERE name LIKE '_sao_luu_077_%'")).map((r) => r.name) });
+      sl: (await nhieu(`SELECT name FROM sqlite_master WHERE name LIKE '_sao_luu_${so3}_%'`)).map((r) => r.name) });
+    const lai = async () => { await ghiDb('DELETE FROM pos_nang_cap WHERE so = ?', [so]).catch(() => null); imLang(); const kq = await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai(); return kq; };
     const v0 = await vanTay();
     for (const lan of [1, 2]) {
-      await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
-      imLang(); const kq = await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
-      k(`A3 chạy lại bước 077 lần ${lan}: không hỏng, vân tay (bảng nhãn + cột món + bản sao lưu) KHÔNG đổi`, kq.hong === null && (await vanTay()) === v0, js(kq));
+      const kq = await lai();
+      k(`A3 chạy lại bước ${so3} lần ${lan}: không hỏng, vân tay (bảng nhãn + cột món + bản sao lưu) KHÔNG đổi`, kq.hong === null && (await vanTay()) === v0, js(kq));
     }
     // Từ kho chưa có bảng: gieo đúng 4 dòng, chạy lần hai không thêm dòng.
-    await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
     await ghiDb('DROP TABLE IF EXISTS pos_nhan_mon');
-    imLang(); await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+    await lai();
     const v1 = await vanTay();
-    await ghiDb('DELETE FROM pos_nang_cap WHERE so = 77').catch(() => null);
-    imLang(); await chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+    await lai();
     k('A3b kho chưa có bảng → gieo lại đúng 4 dòng; chạy thêm lần nữa vân tay giữ nguyên (không gieo đôi)', (await dsCsdl()).length === 4 && (await vanTay()) === v1, String((await dsCsdl()).length));
+    // Kho có món nhưng chưa có cột nhan: bước tự chép pos_products sang _sao_luu_<số>_pos_products TRƯỚC khi ALTER.
+    await ghiDb(`DROP TABLE IF EXISTS _sao_luu_${so3}_pos_products`);
+    await ghiDb('ALTER TABLE pos_products DROP COLUMN nhan').catch(() => null);
+    const kq4 = await lai();
+    const sl = await mot(`SELECT COUNT(*) AS n FROM _sao_luu_${so3}_pos_products`);
+    const coCot = (await nhieu(`PRAGMA table_info(_sao_luu_${so3}_pos_products)`)).some((c) => c.name === 'nhan');
+    k(`A4 thêm cột nhan vào bảng món có dòng → có bản _sao_luu_${so3}_pos_products chụp TRƯỚC khi ALTER (đủ ${Object.keys(MON).length} món thử trở lên, chưa có cột nhan)`,
+      kq4.hong === null && Number(sl?.n) >= Object.keys(MON).length && !coCot && (await nhieu('PRAGMA table_info(pos_products)')).some((c) => c.name === 'nhan'), js({ kq4, sl, coCot }));
+    const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
+    const dsSL = bk.slice(bk.indexOf('BACKUP_TABLES'), bk.indexOf('];', bk.indexOf('BACKUP_TABLES')));
+    k('A5 sao lưu: dòng { name: \'pos_nhan_mon\', label: \'Nhãn món\', key: \'id\' } nằm trong BACKUP_TABLES', /^\s*\{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' \}/m.test(dsSL));
   });
 
   muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
@@ -313,6 +326,15 @@ async function main() {
     await ghiDb('UPDATE pos_products SET nhan = ? WHERE id = ?', [js([ID['Bán chạy'], ID.Hot, ID['Mới']]), MON[805]]);
     k('D9 dữ liệu cũ tích 3 nhãn → quầy chỉ hiện 2 đầu theo thứ tự danh sách [Mới, Hot]', bang(tenCua(await tenQuay(805)), ['Mới', 'Hot']), js(await tenQuay(805)));
     await ghiDb('UPDATE pos_products SET nhan = NULL WHERE id = ?', [MON[805]]);
+  });
+
+  muc('[D10] Xoá hẳn nhãn "Mới" → không tự thêm, món tích tay được gỡ');
+  await chay('D10', async () => {
+    const rx = await goi('chu', 'DELETE', `/pos/products/nhan-mon/${ID['Mới']}`);
+    k('D10 xoá "Mới" → 200; món MỚI tích Bán chạy → [Bán chạy]; món cũ tích tay Mới → [] và cột không còn id Mới', la(rx, 200)
+      && bang(tenCua(await tenQuay(803)), ['Bán chạy']) && bang(tenCua(await tenQuay(801)), []) && (await nhanCot(MON[801])) === null,
+    `${mt(rx)} ${js([await tenQuay(803), await tenQuay(801), await nhanCot(MON[801])])}`);
+    k('D10b món mới đã tích Bán chạy + Hot vẫn ra [Hot, Bán chạy] khi danh sách không còn "Mới" (không lỗi)', bang(tenCua(await tenQuay(804)), ['Hot', 'Bán chạy']), js(await tenQuay(804)));
   });
 
   muc('[F] App / web — /api/kh/menu mỗi món thêm nhan[] { ten, mau, mau_chu }');
