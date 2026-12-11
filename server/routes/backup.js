@@ -87,6 +87,7 @@ const BACKUP_TABLES = [
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
   { name: 'pos_nhu_cau', label: 'Nhu cầu món', key: 'id' },   // NHU-CAU-1 (bảng mã — đứng trước bảng ảnh)
   { name: 'pos_anh_nhu_cau', label: 'Ảnh nhu cầu', key: 'ma' },   // NHU-CAU-1: ảnh ≤ 23 KB — base64 vừa ô Excel (khuôn kho_anh_nguyen_lieu)
+  { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1
   { name: 'pos_product_group_members', label: 'Thành viên nhóm SP', key: 'id' },
 
   // ═══ POS-ANTOAN-v1 (18.09.2026) — 15 bảng TRƯỚC ĐÂY KHÔNG ĐƯỢC SAO LƯU ═══
