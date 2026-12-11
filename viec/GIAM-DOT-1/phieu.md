@@ -82,3 +82,12 @@ Opus 5.5 · High
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa phần cỡ ly của CO-LY-1.
+
+## Chat duyệt kế hoạch (11.12.2026 13:20, chat POS bàn 50 — chủ quán đã chốt thiết kế qua demo 12:28)
+**DUYỆT** `ke_hoach.md` (phương án A ở mọi phần, ngân sách ~650 dòng chấp nhận). Trả lời câu §0:
+- Q1 ĐỒNG Ý đề xuất (dòng có đợt lấy Giờ vàng chỉ khi GV thấp hơn hẳn giá luật B; có dòng lấy GV → đơn dính Flash như luật cũ; hàm thuần `chonGioVang`).
+- Q2 **CÓ** — topping vào đợt được, như Giờ vàng (sổ quyết định 26.11: topping vào được Flash). Thêm menu App topping + ca B16 như máy nêu.
+- Q3, Q4, Q5 (nút "Đợt giảm giá" ngay sau "Giờ vàng" trong nhóm Khuyến mãi), Q6 (không xoá, chỉ Tắt), Q7 ĐỒNG Ý đề xuất.
+- Số bước nâng cấp và `PHIEN_BAN` hợp đồng là TẠM — chat đánh lại lúc gộp (main hiện có tới 078; 079 SO-DIA-CHI-1, 080–082 HUY-LIEN-2 / NHATKY đang gộp).
+- CO-LY-1 (cỡ ly) chạy song song: đợt tính trên `unit_price` của dòng (cỡ quyết số này). Đừng sửa chỗ tra giá theo cỡ.
+Làm tiếp tới hết, cổng ĐẠT trước 15:00 T7 12.12.
