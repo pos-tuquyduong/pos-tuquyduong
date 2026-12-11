@@ -253,3 +253,6 @@ SỐ CA cong_cu/thu_HUYLIEN2.js: 151
 SỐ CA cong_cu/thu_DONGOP1.js: 80
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
+
+# Chat POS bàn 50 — ghép main 11.12: bài cũ sửa theo ghép (C1a 7 loại, T7 nhận tenDoiTuong), chạy ở HEAD: 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
