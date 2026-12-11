@@ -20,7 +20,7 @@
   + `thu_HOPDONG_KH` (ca v48) thêm `nhan` — mỗi bài ĐỎ trên gốc, XANH trên HEAD
   (`bang_chung_do.txt`, đủ dòng `SỐ CA`). Bản mẫu: `ban_mau_pos.html` + `DAC_TA.md` sửa; bài thử chip chờ Q3.
 
-## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4)
+## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4; 44/44 sau việc thêm `ma` 11.12)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | bước nâng cấp: gieo "Mới" mã `moi` | BV-GIEO-MOI | A1b |
@@ -59,6 +59,15 @@
 | form: nút nhãn ẩn ghi "(đang ẩn)" (vòng sửa 3) | BV-CHU-DANG-AN | C5j |
 | chip dài hơn ô thì thu gọn bằng … (vòng sửa 3) | BV-CHIP-THU-GON | E3b |
 | hàng chip không lan ra ngoài ô (vòng sửa 4 — đưa đúng lỗi cắt mép cũ trở lại) | BV-KHOI-CHIP-RONG | E3b |
+| (việc thêm `ma`) App `/menu` `nhan[]` có `ma` — anchor đổi theo dòng mới | BV-NHAN-KHACH | F1 / F2 / F6 |
+| (việc thêm `ma`) App chỉ `{ ma, ten, mau, mau_chu }` | VS-NHAN-KHACH-ID | F1 |
+| (việc thêm `ma`) gieo mã cố định cho cả 4 nhãn (Hot → `hot`) | BV-MA-GIEO | A1b |
+| (việc thêm `ma`) kho đã chạy bước cũ: câu UPDATE gán mã còn thiếu | BV-MA-CAP-NHAT | A6 |
+| (việc thêm `ma`) gán theo LƯỢT GIEO (id liền sau dòng `moi`), không theo tên | VS-MA-THEO-TEN | A6 / A6c |
+| (việc thêm `ma`) hàm quyết nhãn trả `ma` (cả "Mới" tự thêm) | BV-MA-CHON | D1b / F1 |
+| (việc thêm `ma`) `ma` = mã lưu, không suy từ tên hiển thị | VS-MA-THEO-TEN-DOC | D1b / F1 / F4 / F5 |
+| (việc thêm `ma`) monKhach chép `ma` | BV-MA-KHACH | F1 |
+| (việc thêm `ma`) màn Cài đặt (PUT danh sách) không sửa được mã | VS-SUA-MA | F7 |
 
 ## Soát lần 1 (`/ra-soat`, agent độc lập, 11.12) — nguyên văn
 ```
@@ -450,3 +459,13 @@ GIT (git log --oneline -2 trước commit ghi dòng này):
 3bd79803 NHAN-MON-1: trang_thai — soát lần 4 nguyên văn, vòng sửa 4, SOÁT LẦN CUỐI: chat soát thay
 ```
 HEAD ĐÃ KIỂM: 5ff1cd2d
+
+## Việc thêm — `ma` cố định cho nhãn (phiếu "Chat bổ sung" 11.12 14:20, commit PHIEU f709a59c)
+
+Đối chiếu bản chụp (bước 1, phiên tiếp 11.12): nhánh `viec/NHAN-MON-1`, cây sạch; HEAD = FETCH_HEAD = f709a59c (hook mở phiên đã kéo 07b12b87 → f709a59c).
+```
+f709a59c PHIEU: NHAN-MON-1 — thêm ma cố định cho nhãn (thư App KH 11.12b)
+07b12b87 NHAN-MON-1: trang_thai — cổng chạy ĐẠT, HEAD ĐÃ KIỂM
+5ff1cd2d NHAN-MON-1: trang_thai — Bài học + báo cáo 7 mục
+```
+Phạm vi vẫn ghi `server/nang_cap/077_nhan_mon.js`; dòng 101 phiếu "chat đánh lại nếu trùng lúc gộp" → Q2 coi như đã trả lời: giữ tên 077, chat đánh 078 lúc gộp.
