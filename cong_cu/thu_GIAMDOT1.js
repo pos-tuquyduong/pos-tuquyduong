@@ -461,6 +461,26 @@ async function main() {
 
   muc('[E] Quầy — danh sách món có đợt');
   {
+    // E1 bản mẫu (CLAUDE.md §9 — bản mẫu TRƯỚC). Người gác chặn tạo ban_mau_pos/thu/thu_dot.js (G-LUAT: Phạm vi chỉ ghi glob) → ca ở đây,
+    // chạy y khuôn ban_mau_pos/thu/*.js (script của bản mẫu trong một ngữ cảnh riêng, document giả).
+    const vm = require('vm');
+    const html = await thu(() => fs.readFileSync(path.join(MAY_CHU, '..', 'ban_mau_pos', 'ban_mau_pos.html'), 'utf8'));
+    const nut = {};
+    const ctx = { document: { getElementById: (id) => nut[id] || (nut[id] = { innerHTML: '', textContent: '', style: {}, className: '' }), addEventListener() {} },
+      setTimeout: () => 1, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, console: { log() {}, error() {}, warn() {} } };
+    const A = typeof html === 'string' ? await thu(() => vm.runInNewContext(html.split('<script>')[1].split('</script>')[0] + ';({ S, ve, them, tongGio })', ctx)) : {};
+    let veOk = false;
+    if (A.S) { A.S.gio = []; A.S.tab = 'tatca'; A.S.buoc = 'chon'; A.S.ve = 'moi'; veOk = !(await thu(() => { A.ve(); return null; }))?.loi; }
+    const app = () => nut.app?.innerHTML || '';
+    const the = (ma) => (app().match(new RegExp(`<div class="sp[^"]*" onclick="them\\('${ma}'\\)">[\\s\\S]*?</div></div>`)) || [''])[0];
+    k('E1 bản mẫu: Ngọc Thanh Lộ (đợt 20 %) có chip "−20%", giá gốc 35.000đ gạch + 28.000đ', veOk && the('NTL').includes('<span class="nhan-dot">−20%</span>')
+      && /<s class="goc">35\.000đ<\/s> 28\.000đ/.test(the('NTL')), the('NTL').slice(0, 200) || JSON.stringify(A.loi || html.loi || 'không vẽ được'));
+    k('E1b bản mẫu: món không đợt (Dưỡng Nhan Lộ) không chip, giá 30.000đ; chỉ đúng MỘT thẻ có chip', veOk && !the('DNL').includes('nhan-dot')
+      && the('DNL').includes('<div class="gi">30.000đ</div>') && (app().match(/class="nhan-dot"/g) || []).length === 1, the('DNL').slice(0, 160));
+    if (veOk) { A.them('NTL'); A.them('NTL'); }
+    k('E1c bản mẫu: vào giỏ theo giá sau đợt — 2 × 28.000 = 56.000đ', veOk && A.S.gio[0]?.gia === 28000 && A.tongGio() === 56000, JSON.stringify(A.S?.gio?.[0]));
+  }
+  {
     await chiDot([mon(TRA, 20)], { kenh: 'quay' });
     const ds = await goi('GET', '/api/pos/products');
     const tra = (Array.isArray(ds) ? ds : ds.data || []).find((p) => p.id === TRA.id);
