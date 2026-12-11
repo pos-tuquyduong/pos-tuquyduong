@@ -186,3 +186,26 @@ Những chỗ đã rà, kèm lý do không phải lỗ hổng:
 CHƯA KIỂM: mình không chạy bài thử nào, và không soát bản build `client/dist` (chỉ đọc `client/src`). Cả hai bài thử `cong_cu/thu_SODIACHI1*.js` chỉ dùng cho kiểm thử nên nằm ngoài phạm vi soát.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát bảo mật — lần 2 (sau vòng sửa 2 đổi code máy chủ)
+/soat-bao-mat (subagent general-purpose, chỉ đọc, diff 445fe85^..535c20db, chú ý 0a68ebe9..535c20db). Lỗ hổng trước lọc: 0 · sau lọc: 0. Báo cáo nguyên văn:
+
+Không có lỗ hổng.
+
+Đây là lần soát thứ hai, phủ toàn bộ diff `445fe85^..535c20db` trong `server` và `client/src`, đọc kỹ phần đổi mới so với `0a68ebe9`.
+
+Các điểm đã kiểm (đọc code trong lượt này):
+- `server/utils/soDiaChi.js:56-65` (`kiemDiaChi`)
+  - **Đường App** (`choViTri: true`, gọi từ `server/routes/kh/diaChi.js:33,35`, `khachId` lấy từ `req.khach.id` của token): hành vi tương đương bản gốc. Chữ vẫn chỉ qua `boMaViTri`. `ma_vi_tri` chỉ đến từ khoá riêng và vẫn phải qua `MA_DAY_DU` (dòng 50-54). Không có đường mới nào cho khách chạm sổ của khách khác.
+  - **Đường quầy:** `ma_vi_tri` tách từ chữ bằng `tachMaViTri` (`server/utils/maViTri.js:47-53`), chỉ nhận đúng MỘT mã đầy đủ khớp `MA_DAY_DU`, in hoa. Không có cách đưa giá trị tuỳ ý vào cột vị trí. Khoá `ma_vi_tri` / `mac_dinh` gửi riêng vẫn bị chặn (dòng 43).
+  - Quầy ghi được vị trí là đổi hành vi có chủ đích (chủ quán chốt 11.12). Đường này vẫn sau `authenticate` + `checkPermission('sua_khach')` (`server/routes/customers-v2.js:237,246`).
+- Câu `UPDATE` động trong `sua` (`soDiaChi.js`) lấy tên cột từ khoá của `k.cot`. Các khoá đó do `kiemDiaChi` gán cố định (`ten`, `ma_vi_tri`, `chu`, `phuong`, `ghi_chu`), còn giá trị đi qua tham số `?`. Không có SQL injection.
+- Câu trả của quầy vẫn đi qua `dsChoQuay` (bỏ `ma_vi_tri`). Lời lỗi mới `LOI_MA_QUAY` là chuỗi cố định, không lộ dữ liệu.
+- `MA_NUA_VOI` và `boMaViTri` sau phép soi: đổi regex và thứ tự xử lý chỉ ảnh hưởng chuyện chặn / nhận chữ (tính đúng), không mở đường vượt quyền hay chèn mã. Regex DoS nằm trong nhóm loại trừ.
+- `client/src/components/TheKhach.jsx`: chỉ thêm một dòng hiện hằng `VI_TRI_CHU` trong JSX, React tự thoát ký tự, không dùng `dangerouslySetInnerHTML`.
+
+Không gặp dạng nào trong các tiền lệ của kho: không webhook, không tiền / giá / điểm, không lộ khoá / PIN / token, không mã ngắn đoán được.
+
+Chưa kiểm: không chạy bài thử hay lệnh nào ngoài `git diff` / `sed` / `grep` (theo yêu cầu chỉ đọc). `client/dist` không soát vì là bản build.
+
+SOÁT BẢO MẬT: ĐẠT
