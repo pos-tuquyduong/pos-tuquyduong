@@ -1,6 +1,6 @@
 /**
- * VIEC-DUYET-1 A1 — màn "Việc" (/viec). Chủ quán / quản lý: tab Cần duyệt · Việc hôm nay · Cài đặt việc (tab "Việc đã giao" ẩn tới đợt 2 — A6).
- * Nhân viên: chỉ "Việc của tôi". "Việc hôm nay" DÙNG LẠI Kho/ViecHomNay.jsx (KHO-GON-1, không viết lại): nút "Làm" / thẻ nguyên liệu mở màn đó trong Kho
+ * VIEC-DUYET-1 A1 — màn "Việc" (/viec). Chủ quán / quản lý: tab Việc (GIAO-VIEC-1: việc được giao + nút +) · Cần duyệt · Việc hôm nay · Cài đặt việc.
+ * Nhân viên: chỉ "Việc của tôi" (việc được giao + việc Kho hôm nay). "Việc hôm nay" DÙNG LẠI Kho/ViecHomNay.jsx (KHO-GON-1, không viết lại): nút "Làm" / thẻ nguyên liệu mở màn đó trong Kho
  * (/kho?muc=… · /kho?the=…). `?tab=` mở thẳng một tab (dấu trang cũ /kho?muc=viec chuyển về đây — Kho/index.jsx). Quyền kiểm ở máy chủ.
  */
 import { useEffect, useState } from 'react';
@@ -13,9 +13,11 @@ import { api } from '../../utils/api';
 import ViecHomNay from '../Kho/ViecHomNay';
 import HopDuyet from './HopDuyet';
 import CaiDatViec from './CaiDatViec';
+import GiaoViec from './GiaoViec';
 import '../Kho/kho.css';
 
 const TAB = [
+  { ma: 'giao', ten: 'Việc' },   // GIAO-VIEC-1: việc được giao + nút (+)
   { ma: 'can-duyet', ten: 'Cần duyệt' },
   { ma: 'hom-nay', ten: 'Việc hôm nay' },
   { ma: 'cai-dat', ten: 'Cài đặt việc' },
@@ -58,7 +60,9 @@ export default function Viec() {
             ))}
           </div>
         )}
+        {tab === 'giao' && quanLy && <GiaoViec vaiTro={vaiTro} nguoi={user?.username} />}
         {tab === 'can-duyet' && quanLy && <HopDuyet vaiTro={vaiTro} />}
+        {!quanLy && <GiaoViec vaiTro={vaiTro} nguoi={user?.username} />}   {/* GIAO-VIEC-1 G3: Việc của tôi = việc được giao + việc Kho hôm nay bên dưới */}
         {tab === 'hom-nay' && <ViecHomNay vaiTro={vaiTro} moTab={moTab} doiSoMoi={setSoMoi} moThe={moThe} />}
         {tab === 'cai-dat' && quanLy && <CaiDatViec laChu={vaiTro === 'owner'} />}
       </div>

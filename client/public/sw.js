@@ -62,3 +62,29 @@ self.addEventListener('fetch', (event) => {
       }))
   );
 });
+
+// THONG-BAO-POS-1 — tin báo về điện thoại nhân viên (máy chủ: server/thong_bao_nv). Thân: { tieu_de, noi_dung, url, tag }.
+// tag = mã sự kiện: cùng sự kiện không hiện hai tin. Thân hỏng vẫn hiện một tin chung (trình duyệt phạt push không hiện tin).
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = {}; }
+  event.waitUntil(self.registration.showNotification(d.tieu_de || 'POS Tứ Quý Đường', {
+    body: d.noi_dung || 'Có việc mới ở quán',
+    tag: d.tag || undefined,
+    icon: '/icons/icon-192x192.png',
+    data: { url: d.url },
+  }));
+});
+
+// Chạm tin → mở đúng màn. Chỉ đường dẫn CÙNG gốc bắt đầu bằng một "/" (không "//", không javascript:, không trang ngoài) — còn lại mở trang chủ POS.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const u = event.notification.data && event.notification.data.url;
+  const dich = self.location.origin + (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !u.includes('\\') ? u : '/');
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ds) => {
+    const cua = ds.find((c) => c.url.startsWith(self.location.origin + '/'));
+    // navigate bị từ chối khi cửa sổ không do sw điều khiển (tải lại cứng) → mở cửa sổ mới đúng màn.
+    if (cua) return cua.focus().then(() => cua.navigate(dich)).catch(() => self.clients.openWindow(dich));
+    return self.clients.openWindow(dich);
+  }));
+});

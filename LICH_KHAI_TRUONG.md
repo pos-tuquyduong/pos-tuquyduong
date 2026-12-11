@@ -12,6 +12,16 @@
      từ nay KHÔNG sửa `app_kh/` trong kho POS (giữ tới khi app mới chạy, rồi xoá). Đơn ở quầy vẫn đi thẳng POS.
      UUDAI-1 duyệt 27.10 (f7165ea). -->
 
+## Lịch 10.12.2026 — KHAI TRƯƠNG THỨ HAI 14.12 (chủ quán 10.12 19:25, thay mốc T7 12.12; các bảng bên dưới là lịch cũ)
+| Ngày | POS (chat bàn 50 + máy) | App KH / App iPhone | Chủ quán |
+|---|---|---|---|
+| T5 10.12 tối | 9 máy chạy: SO-DIA-CHI-1 · NHATKY-CAIDAT-1 · CAN-DUYET-2 · TAM-DUNG-BH-1 · HUY-LIEN-2 · VOUCHER-3 · DONG-Y-2 · NHAN-MON-1 · THONG-BAO-KM-1 | đọc thư lịch mới, trả lời kế hoạch + mốc | |
+| T6 11.12 | chat soát + gộp lần lượt khi cổng ĐẠT; DON-THU-2 chạy sau khi HUY-LIEN-2 gộp | vẽ phần POS đã gộp (thư từng việc) | duyệt Điều kiện giao dịch chung |
+| T7 12.12 | gộp nốt; **20:00 hết gộp tính năng** (sau đó chỉ sửa lỗi chặn khai trương) | **20:00 App KH gộp xong tính năng**; iPhone dựng bản TestFlight cuối | |
+| CN 13.12 | sáng: **thử tổng** (THU-TONG-1 — danh sách chat soạn); chiều: sửa lỗi | thử App web + iPhone cùng lúc; sửa lỗi | thử tổng với nhân viên; tối thử lại phần đã sửa |
+| **T2 14.12** | sáng: dọn dữ liệu thử · tắt "Bán không kiểm kho" · Turso → Developer | sáng: đăng Chính sách bản 3 + Điều kiện GD chung; iPhone tạo tài khoản thử Apple SAU dọn rồi Gửi duyệt | **KHAI TRƯƠNG** |
+Từ 14.12 chỉ gộp ngoài giờ bán.
+
 ## Lịch 14.11.2026 (sổ v66 — thay bảng 12.11 bên dưới; DANG-NHAP-2 thêm ~0,5 ngày, ND-API-1 xong sớm bù lại)
 | Làn | Thứ tự việc | Xong dự kiến |
 |---|---|---|

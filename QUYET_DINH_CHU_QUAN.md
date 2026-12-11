@@ -26,6 +26,7 @@
   giờ App không đặt đơn được và hiện thông báo; máy chủ POS là bên chặn. Quầy KHÔNG bị chặn (nhân viên vẫn bán khi mở sớm / đóng muộn).
 
 ## Khai trương
+- 10.12 19:25 · Khai trương **thứ Hai 14.12.2026** (lùi từ T7 12.12) "để hoàn thành tất cả mọi việc". Chat App KH + chat iPhone phải bám lịch này.
 - 27.10 · KHÔNG chốt ngày trước: làm nhanh nhất có thể, khai trương theo thời gian hoàn thành mọi việc trong lịch; không dùng phương án dự
   phòng. (đổi 31.10, trước: khai trương T7 07.11.2026, trễ thì lùi ngày)
 - 27–28.10 · QR hoá đơn dẫn tới App KH mới: `https://tuquyduong.com/?ma={ma}` (khách quen bỏ phần `?ma=`); địa chỉ đặt trong Cài đặt POS, dán ngày 06.11.
@@ -46,7 +47,8 @@
   ưu đãi, Giờ vàng, giá từng hạng) mở cho khách vãng lai. Ngoài giờ: xem được, không đặt được (POS chặn).
 - 30.10 · Chia cài đặt: sai thì mất tiền → POS; chỉ hiển thị → phần nội dung App KH. Thông tin NGẮN của món (nhu cầu, thể chất, mô tả,
   công dụng, thành phần — cho nhân viên quầy) ở POS, App KH đọc lại (KH-SP-1, trước khai trương); ảnh món sau khai trương (KH-SP-2).
-  "Bán chạy nhất" chủ quán tự chọn ở App KH — POS không đếm ly.
+  "Bán chạy nhất" chủ quán tự chọn ở App KH — POS không đếm ly. (đổi 10.12: nhãn món Mới · Hot · Bán chạy · Đặc biệt TÍCH Ở POS, App chỉ đọc `nhan[]` —
+  vẫn không đếm ly; xem đợt 10.12)
 - 30.10 · Khách có nhiều địa chỉ, một mặc định (KH-HOSO-1, sau khai trương; `dia_chi` một chuỗi của v3 = địa chỉ mặc định). Địa chỉ dùng
   CHUNG cho quầy và App (khách sửa trong App thì hoá đơn quầy in địa chỉ mới).
 - 30.10 · Trắc nghiệm: hỏi khách đồng ý chia sẻ trước khi hiện kết quả; đồng ý hay không đều xem như nhau; chỉ khi đồng ý mới gửi kết quả
@@ -455,6 +457,47 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   khoản; bỏ dòng in "admin / admin123" mỗi lần khởi động. Dữ liệu lạ gửi lên chỉ bị báo lỗi, không làm sập máy chủ.
 - 03.12 11:06 · GitHub chặn mặc định `pull_request_target` trên kho công khai từ 02.12 → chủ quán tạo Settings › Actions › Policies › "Cho phep cong PR" (Active, mọi
   workflow, cho phép mọi sự kiện kể cả pull_request_target). Cổng PR tự chặn PR từ fork; chỉ chủ quán có quyền ghi kho.
+
+## Đợt quyết định 10.12.2026 (chat bàn 50 — SO-QUYET-DINH-5b)
+- 10.12 19:25 · Khai trương T2 14.12 (lịch ở `LICH_KHAI_TRUONG.md`, mục "Lịch 10.12.2026"). Việc đang làm đều gộp TRƯỚC khai trương, không cắt phần.
+- 10.12 15:53 · Nhãn món (NHAN-MON-1): bộ ban đầu Mới · Hot · Bán chạy · Đặc biệt, chủ quán thêm / bớt / sửa tên, màu ở Cài đặt; mỗi món tối đa 2 nhãn; tích ở trang
+  món; hiện ở màn Bán hàng (quầy), App và web. "Mới" vẫn tự bật theo số ngày món mới.
+- 10.12 16:10–16:18 · Thông báo ưu đãi (THONG-BAO-KM-1): chỉ chủ quán "Gửi thử", ô SĐT điền sẵn số quán, sửa được · ô chỉnh "tối đa n tin / khách / ngày" (1–5, mặc
+  định 2) + giờ không gửi (mặc định 21:00–08:00) + tích "Bỏ giới hạn giờ gửi" — chỉ chủ quán sửa · máy chủ lỡ giờ hẹn thì gửi bù dù trễ, TRỪ tin có giờ kết thúc
+  (Giờ vàng) đã qua; rơi vào giờ yên lặng thì chờ · tin hẹn giờ có nút Sửa (quản lý trở lên; sửa chữ, giờ, nhóm khách — trước lúc bắt đầu gửi) · tới giờ mà công tắc
+  "Gửi thông báo cho khách" tắt thì không gửi, bật lại không tự gửi · "Tin quán" có tính vào giới hạn · bảng tin vào file sao lưu Excel, khôi phục không ghi đè.
+- 10.12 16:26 · Mã săn sale làm luôn: tích "Hiện trên App" ở màn Mã giảm giá; App hiện mã còn hạn, còn lượt (hết thì tự ẩn); khách dùng qua ô mã giảm sẵn có — mọi
+  điều kiện và đếm lượt giữ ở máy chủ.
+- 10.12 16:26 · Voucher (VOUCHER-3): voucher chưa đủ điều kiện / giảm 0đ thì MỜ, KHÔNG cho chọn, ghi lý do ngay dưới theo điều kiện cài trong Mẫu voucher (vd "Áp dụng
+  cho đơn từ 100.000đ") — ở quầy và App; máy chủ vẫn không tiêu voucher không giảm được. Hai voucher theo món chồng nhau: trừ trước ở món ít voucher sau dùng tới
+  (kết quả không phụ thuộc thứ tự bấm món). Ô "Tối đa N voucher / đơn" giữ quyền "Cài đặt quán".
+- 10.12 18:52 · Đồng ý Chính sách (DONG-Y-2): khách cũ chưa đồng ý bị chặn TRONG APP ở đặt đơn, nhận điểm bằng mã bill, nhận ưu đãi khách mới, đổi điểm lấy quà, nạp
+  gift card (đúng câu Chính sách bản 3 Điều 3); khi khách bấm, App giải thích "cần đồng ý Chính sách để tiếp tục" và mở màn đồng ý, đồng ý xong làm lại thao tác.
+  Quầy không đổi. Khách mới phải tích ô đồng ý lúc đăng ký (chặn ở bước nhập mã 6 số).
+- 10.12 16:10 · Duyệt kế hoạch theo đề xuất: HUY-LIEN-2 (người có quyền Huỷ đơn gửi chủ quán duyệt; đơn đổi giữa chừng → yêu cầu hết hiệu lực) · CAN-DUYET-2 (mọi nhân
+  viên gửi xin duyệt chỉnh ví / Kim Cương / huỷ gift card; tự hết hạn 4 giờ; sổ ghi người duyệt kèm "xin: <tên>"; quản lý được cho duyệt thay dùng mật khẩu đăng nhập) ·
+  NHATKY-CAIDAT-1 (nhật ký mọi chỗ cài đặt; nút Khôi phục 8 chỗ; Giờ vàng khôi phục từng mục) · DON-THU-2 (đơn thử như chưa từng bán, App hiện "Đã huỷ"; làm sau
+  HUY-LIEN-2) · TAM-DUNG-BH-1 (nút gọn trên điện thoại, dùng chung kết quả thanh trạm in) · SO-DIA-CHI-1 (12 câu theo đề xuất; bill / tem không in mã vị trí; Phường /
+  Xã không bắt buộc; quầy chỉ thêm / sửa chữ địa chỉ, không đổi mặc định).
+- 10.12 15:06 · Chính sách bản 3: chỗ nói thiết bị chung dùng "máy" (áp cả máy tính), giữ "điện thoại" khi nói đúng điện thoại.
+
+## Đợt quyết định 11.12.2026 (chat bàn 50 — SO-QUYET-DINH-6)
+- 11.12 12:28 · **Cỡ ly (CO-LY-1, làm trước khai trương):** chủ quán tự đặt danh sách cỡ (mặc định Thường + Lớn), từng món chọn cỡ bán; giá riêng từng cỡ
+  từng món; kho trừ theo MỘT hệ số mỗi món (vd Lớn = 1,4 × công thức Thường); quầy: thẻ món có nút M / L bấm là vào giỏ (đổi bản mẫu được). Chat chọn
+  cách an toàn (chủ quán không phản đối): Giờ vàng "giá còn lại" → cỡ Thường = giá GV, cỡ khác giữ chênh lệch; lấy món từ gói chỉ cỡ Thường.
+- 11.12 12:28 · **Giảm giá theo đợt (GIAM-DOT-1, làm trước khai trương):** đợt có tên, từ ngày – đến ngày, Quầy / App / cả hai; mỗi món % 1–90; ô
+  "+ Hạng thẻ" MẶC ĐỊNH TÍCH (chủ quán: "thường thì hạng thẻ áp chồng lên khuyến mãi, trừ khuyến mãi quá cao như flash sale / sale 40–50%" — % ≥ 40
+  màn nhắc, không tự bỏ). Có tích: hạng giảm tiếp trên giá đợt. Không tích: khách có hạng được mức lợi hơn (đợt HOẶC hạng, không cộng). Trùng Giờ vàng:
+  giá thấp hơn, không cộng. Mã / voucher tính tiếp trên giá sau đợt. Một món hai đợt → đợt giảm nhiều hơn, màn cảnh báo. App "Ưu đãi nhiều nhất": chỉ
+  món đang giảm (đợt hoặc Giờ vàng), xếp theo % giảm THẬT theo hạng của khách đang đăng nhập. Chat duyệt kế hoạch 13:10: topping vào đợt được (như
+  Giờ vàng); không xoá đợt, chỉ Tắt; nút ở nhóm Khuyến mãi ngay sau Giờ vàng.
+- 11.12 12:55 · **Điều kiện giao dịch chung — bản chốt** (`claude/DIEU_KIEN_GIAO_DICH_CHUNG_v4_CHOT.md`, 13 Điều): Điều 4 "không phải là thuốc" giữ; Kim
+  Cương "hiện do quán cấp theo chính sách từng thời kỳ" + 7.5 quán được thêm / bớt / đổi hạng, mở / ngừng bán, đổi quyền lợi (khách không mất hạng
+  đang có); MỌI khoản hoàn: vào tài khoản, hoặc tiền mặt / chuyển khoản theo thoả thuận với quán (khách không tài khoản: tiền mặt hoặc chuyển khoản).
+  Khai trương hoàn theo cách máy đang có; sau khai trương làm việc POS chọn tiền mặt / chuyển khoản có ghi sổ, chủ quán hoặc quản lý duyệt.
+- 11.12 12:55 · Chính sách riêng tư bản 3 mục 2.6: thêm đoạn "mã nhận thông báo gắn với máy" (máy dùng chung — chủ quán chọn A: máy chuyển sang người
+  đăng nhập sau ở trạng thái TẮT thông báo; POS không cần việc mới — UNIQUE (loai, dia_chi) đã chuyển chủ).
+- 11.12 09:50 · Chân trang web: thông tin hộ kinh doanh đầy đủ chỉ ở Trang chủ; trang khác bỏ chân trang (App KH làm, không đổi `/api/kh`).
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,

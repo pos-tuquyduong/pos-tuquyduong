@@ -33,6 +33,8 @@ const donApp = require('../../utils/donApp');
 const theVi = require('../../utils/theVi');   // WALLET-1: thẻ Ví Apple (.pkpass)
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
+const diaChi = require('./diaChi');   // SO-DIA-CHI-1: sổ địa chỉ (handler ở diaChi.js, route khai ở đây)
+const soDiaChi = require('../../utils/soDiaChi');   // SO-DIA-CHI-1: dia_chi_ds của /toi + đường cũ PUT /toi dia_chi
 const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
@@ -43,8 +45,10 @@ const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xo�
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
 const { chuanPhienBan, docDongY, ghiDongY, canDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1 · DONG-Y-2 canDongY
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
+const hopTin = require('../../thong_bao/cuaKhach');   // THONG-BAO-KM-1: hộp tin + đếm chạm (handler ở thong_bao/cuaKhach.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
+const thongTinQuan = require('../../utils/thongTinQuan');   // QUAN-TT-1: danh sách ô quán (KHOA_QUAN) + tích hiện web — MỘT nguồn
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -69,6 +73,9 @@ const monKhach = (p, dsHang, nc) => ({
   ghi_chu_nhanh: p.ghi_chu_nhanh || [],   // TOPPING-1 (layMenuQuay đã trả [] cho topping)
   moi: nc.laMoi(p.created_at),
 });
+/** Món khách THẤY trên App: bán được; topping chỉ khi có giá bán riêng. /menu và tin `mon:<mã>` (thong_bao/mo.js) gọi chung hàm này;
+ *  utils/donApp.js và utils/manKhach.js vẫn chép quy tắc dạng phủ định (ngoài Phạm vi THONG-BAO-KM-1 — ghi Phát hiện). */
+const hienTrenApp = (p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
 /**
  * TOPPING-1 — menu App: món thường thêm topping[] (đúng danh sách cài cho món, topping đang bán) + ghi_chu_nhanh[]; topping KHÔNG hiện như món,
  * trừ topping có giá bán riêng: hiện như một món nhóm 'topping', giá = giá bán riêng (đơn App đặt riêng đi đúng đường bán riêng của quầy).
@@ -77,7 +84,7 @@ function menuKhach(mon, dsHang, nc) {
   const theoId = new Map(mon.map((p) => [Number(p.id), p]));
   const tp = (t) => ({ ma: t.unique_id, ten: t.name, gia: t.price, gia_hang: giaCacHang(t.price, t.is_special_group, dsHang),
     con_hang: t.khong_quan_kho ? true : typeof t.stock_quantity === 'number' ? t.stock_quantity > 0 : null });
-  return mon.filter((p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0)).map((p) => (p.la_topping
+  return mon.filter(hienTrenApp).map((p) => (p.la_topping
     ? { ...monKhach({ ...p, price: p.gia_ban_rieng }, dsHang, nc), nhom: 'topping', topping: [] }
     : { ...monKhach(p, dsHang, nc), topping: p.topping.map((id) => theoId.get(id)).filter((t) => t && t.sellable).map(tp) }));
 }
@@ -200,15 +207,12 @@ async function dsNhomAnh() {
   return ds.map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
 }
 
-// ANH-APP-1: thông tin quán (khoá store_* — chưa có ô sửa trên màn POS; chữ ở In bill & tem là bản riêng của tờ in). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
-const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone' };
+// ANH-APP-1 · QUAN-TT-1: thông tin quán (Cài đặt › Thông tin quán). Không token; chung trần lượt / IP với /menu. Trường lấy từ KHOA_QUAN
+// (utils/thongTinQuan.js — thêm ô ở đó là App tự có); trống hoặc chủ quán bỏ tích "Hiện trên web" → null.
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const khoa = Object.values(KHOA_QUAN);   // MỘT nguồn danh sách khoá (thêm Zalo / email ở việc sau chỉ sửa KHOA_QUAN)
-    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${khoa.map(() => '?').join(', ')})`, khoa))
-      .map((r) => [r.key, String(r.value ?? '').trim() || null]));
-    res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
+    res.json({ success: true, ...(await thongTinQuan.choWeb(query)) });
   } catch (err) {
     loiMayChu(res, err, 'kh quan');
   }
@@ -258,6 +262,10 @@ router.get('/giao/cai-dat', giao.caiDat);
 // QUA-TANG-1: mệnh giá gift card (không token, chung trần lượt / IP với /menu)
 router.get('/gift-card', giftCard.menhGia);
 
+// THONG-BAO-KM-1: hộp tin chung cho khách CHƯA đăng nhập (chỉ tin "Tất cả khách") + đếm chạm KHÔNG danh tính — không token, chung trần lượt / IP với /menu
+router.get('/thong-bao/chung', hopTin.chung);
+router.post('/thong-bao/:id/cham', hopTin.cham);
+
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
 
@@ -280,6 +288,11 @@ router.post('/gift-card/nhap', chanChuaDongY, giftCard.nhap);
 // KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
 router.get('/giao/dia-chi', giao.diaChi);
 router.post('/giao/bao-phi', giao.baoPhi);
+
+// SO-DIA-CHI-1: sổ địa chỉ (token khách; ≤ 5 địa chỉ, một mặc định; trần lượt ghi theo khách + IP)
+router.post('/toi/dia-chi', diaChi.themDiaChi);
+router.put('/toi/dia-chi/:id', diaChi.suaDiaChi);
+router.delete('/toi/dia-chi/:id', diaChi.xoaDiaChi);
 
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc
@@ -306,6 +319,7 @@ router.get('/toi', async (req, res) => {
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
       co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone),   // v36 GIOI-THIEU-1
       dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id),   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
+      dia_chi_ds: await soDiaChi.dsChoApp(req.khach.id),   // v46 SO-DIA-CHI-1: sổ địa chỉ (khach.dia_chi vẫn là cột address — hợp đồng "Ghi chú v46")
       the_vi: await coTheVi() }, phone) });   // v44 WALLET-2
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
@@ -344,6 +358,8 @@ router.get('/the-vi', cuaTheVi);
 // CT-1a: thêm `ngay_sinh` — CHỈ khi đang trống (hàm datNgaySinh của quầy: sai → 400 NGAY_SINH_SAI, đã có → 409 NGAY_SINH_DA_CO). Mọi kiểm 400 của các
 // trường kia chạy TRƯỚC khi ghi gì; ngày sinh ghi trước các cột còn lại — bị từ chối thì KHÔNG cột nào được sửa.
 // ten / xung_ho gửi mà rỗng → lỗi (không xoá được); dia_chi rỗng / null → xoá. MỘT câu UPDATE chỉ các cột được gửi.
+// SO-DIA-CHI-1 (câu 5): dia_chi là đường CŨ (App chưa biết sổ) — có chữ → sửa địa chỉ MẶC ĐỊNH của sổ (sổ trống → tạo "Nhà"); rỗng / null → xoá địa
+// chỉ mặc định. Kiểm (DIA_CHI_QUA_DAI, DIA_CHI_CAN_CHU) TRƯỚC khi ghi gì; ghi qua soDiaChi.datTuChuoiCu (address đồng bộ trong cùng giao dịch sổ).
 // HO-SO-2: email, gioi_tinh vào cùng câu UPDATE; hoa_don (bảng riêng) ghi SAU câu UPDATE — cả ba kiểm (utils/hoSoKhach.js) TRƯỚC khi ghi gì.
 router.put('/toi', async (req, res) => {
   try {
@@ -351,17 +367,29 @@ router.put('/toi', async (req, res) => {
     const doi = {};
     if ('ten' in b) { doi.name = chuanTen(b.ten); if (!doi.name) return bao(res, 'TEN_KHONG_HOP_LE'); }
     if ('xung_ho' in b) { doi.xung_ho = chuanXungHo(b.xung_ho); if (!doi.xung_ho || doi.xung_ho.loi) return bao(res, 'XUNG_HO_SAI'); }
-    if ('dia_chi' in b) { doi.address = chuanDiaChi(b.dia_chi); if (doi.address && doi.address.loi) return bao(res, doi.address.loi); }
+    let dcCu, dcGiu = false;
+    if ('dia_chi' in b) {
+      dcCu = chuanDiaChi(b.dia_chi);
+      if (dcCu && dcCu.loi) return bao(res, dcCu.loi);
+      const kt = soDiaChi.chuoiCuHopLe(dcCu, req.khach.address);
+      if (kt.loi) return bao(res, kt.loi.code);
+      if (kt.giu) { dcGiu = true; dcCu = undefined; }   // gửi lại NGUYÊN địa chỉ đang có → không kiểm, không đụng sổ (địa chỉ cũ ngắn — soát lần 1)
+    }
     const hs = await hoSoKhach.docThanHoSo(b);
     if (hs.loi) return bao(res, hs.loi);
     Object.assign(doi, hs.cot);
     const cot = Object.keys(doi);
     const coNgaySinh = 'ngay_sinh' in b;
-    if (!cot.length && !coNgaySinh && hs.hoaDon === undefined) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    if (!cot.length && !coNgaySinh && hs.hoaDon === undefined && dcCu === undefined && !dcGiu) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
     if (coNgaySinh) {
       const kq = await chuongTrinh.datNgaySinh({ phone: req.khach.phone, ngaySinh: b.ngay_sinh, nguoi: 'app_kh', choPhepSua: false });
       if (kq.loi) return res.status(kq.loi.status).json({ error: kq.loi.error, code: kq.loi.code });
       doi.ngay_sinh = kq.ngay_sinh;   // chỉ để trả ra — cột đã ghi trong giao dịch của datNgaySinh
+    }
+    if (dcCu !== undefined) {
+      const kq = await soDiaChi.datTuChuoiCu(req.khach.id, dcCu, `app_kh:${req.khach.id}`);
+      if (kq.loi) return bao(res, kq.loi.code);
+      doi.address = kq.address;   // chỉ để trả ra — cột đã ghi trong giao dịch sổ
     }
     if (cot.length) {
       await run(`UPDATE pos_customers SET ${cot.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
@@ -510,16 +538,17 @@ router.put('/pin', matKhau.doiPin);
 router.put('/mat-khau', matKhau.doiMatKhau);
 
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
-// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + phiếu quà chờ nhận (XOA-TB-1) + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
 router.get('/toi/truoc-khi-xoa', async (req, res) => {
   try {
     if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
     const phone = req.khach.phone;
     const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
-    const [qua, diem, vouchers, the, tt] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone),
-      xoaTK.tinhTrang(req.khach)]);
+    const [qua, diem, vouchers, the] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone)]);
+    const tt = await xoaTK.tinhTrang(req.khach);   // XOA-TB-1: SAU /diem — phiếu quà quá hạn đã hoàn khi đọc điểm, đếm đúng phiếu xoá sẽ huỷ
     res.json({ success: true, so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
-      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan });
+      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan,
+      qua_hien_vat_cho_nhan: tt.quaCho });
   } catch (err) {
     loiMayChu(res, err, 'kh truoc-khi-xoa');
   }
@@ -569,8 +598,11 @@ router.post('/danh-gia/da-danh-gia', ghiDanhGia(danhGia.ghiDaDanhGia, () => ({})
 router.get('/thiet-bi/khoa-web', thietBi.khoaWeb);
 router.post('/thiet-bi', thietBi.dangKy);
 router.delete('/thiet-bi/:id', thietBi.go);
+// THONG-BAO-KM-1: hộp tin của chính khách (tin ưu đãi / tin quán của nhóm có khách + tin đơn của khách), công tắc tắt → 404
+router.get('/thong-bao', hopTin.hop);
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
 
 module.exports = router;
+module.exports.hienTrenApp = hienTrenApp;   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ

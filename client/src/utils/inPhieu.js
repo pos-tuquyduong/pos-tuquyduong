@@ -9,6 +9,7 @@
  */
 
 import { chuTem } from './hoaDon.js';
+import { chuDien, TEN_KHACH_LE_LUU } from './chuKhach.js';
 
 export const KHOA_BO_IN = 'invoice_print_set';
 export const LOAI_IN = ['bill', 'tem', 'pha_che'];
@@ -49,7 +50,7 @@ export const KHO_PHIEU = ['80mm', '58mm'];
 export const SO_BAN_TOI_DA = 3;
 export const TEM_TOI_DA_KY_TU = 40;   // DAC_TA mục 4: ước lượng, chưa in thử tem thật
 const DON_KHONG_PHA = ['cancelled', 'refunded'];   // pos_orders.status đã huỷ (orders.js) / đã hoàn tiền (refunds.js)
-const KHACH_LE = 'Khách lẻ';          // chuỗi máy chủ gán khi đơn không có tên (orders.js)
+const KHACH_LE = TEN_KHACH_LE_LUU;   // chuỗi máy chủ gán khi đơn không có tên (orders.js) — MỘT mốc ở utils/chuKhach.js
 
 export const MAC_DINH_BO_IN = {
   bill: { bat: true, ban: 1, kho: '80mm' },   // khổ bill thiếu cài đặt → invoice_default_size (nếu hợp lệ) → khổ này
@@ -158,7 +159,7 @@ function khachTem(don) {
  * HD-1: `settings` (tuỳ chọn) mang chữ dòng đầu / cuối tem (invoice_chu_tem_dau / tem_chan, tự điền {ten_khach}, ≤ 40 ký tự); không có → không dòng.
  * P17: `lan` (tuỳ chọn) = lần in của tờ in lại → nhãn "<chữ IN LẠI> · LẦN n" (luật 4 bản mẫu); không truyền → nhãn như cũ.
  */
-const nhanLan = (chu, lan) => (lan ? `${chu} · LẦN ${lan}` : chu);
+const nhanLan = (chu, lan, settings) => (lan ? `${chu} · ${chuDien(settings, 'tem_lan', { lan })}` : chu);   // CHU-KHACH-1: "LẦN {lan}" ở cài đặt
 export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null) {
   const tem = [];
   const tenKhach = String(don?.customer_name || '').trim() === KHACH_LE ? '' : String(don?.customer_name || '').trim();
@@ -171,7 +172,7 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
     for (let i = 1; i <= n; i++) {
       tem.push({
         kieu: 'tem', rong, cao, ten: cat(String(m.product_name || '')), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan), dau, chan,
+        ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
   }

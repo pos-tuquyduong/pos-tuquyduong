@@ -12,6 +12,8 @@ import { createPortal } from 'react-dom';
 import { productsApi, nhuCauApi } from '../utils/api';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import { THE_CHAT, GIOI_HAN, tenNhuCau, tenTheChat, demKyTu, coThongTin } from '../utils/thongTinMon';
+import { useChuaLuu } from './ThanhLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → lui / đổi tab / đóng trang hỏi
+import { coThayDoi } from '../utils/chuaLuu';
 
 const dung = (e) => e.stopPropagation();
 const CHU = [['mo_ta', 'Mô tả'], ['cong_dung', 'Công dụng'], ['thanh_phan', 'Thành phần']];
@@ -72,12 +74,18 @@ const GOI_Y = { mo_ta: WEB_QUAY, thanh_phan: WEB_QUAY, cong_dung: WEB_QUAY, nhu_
   gioi_thieu: 'Chỉ trên web — đoạn giới thiệu, giữ xuống dòng', youtube: 'Chỉ trên web — nút xem video' };
 const goiY = (o) => <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>{GOI_Y[o]}</span>;   // span: nằm trong <label>
 
+const giaTriForm = (m) => ({ nhuCau: [...(m.nhu_cau || [])].sort(), theChat: [...(m.the_chat || [])].sort(), chu: Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, m[cot] || ''])) });
+
 /** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
- *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. */
-export function FormThongTinMon({ mon, onXong, chiXem = false }) {
-  const [nhuCau, setNhuCau] = useState(mon.nhu_cau || []);
-  const [theChat, setTheChat] = useState(mon.the_chat || []);
-  const [chu, setChu] = useState(Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, mon[cot] || ''])));
+ *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. onDoi(coDoi): báo còn / hết thay đổi chưa lưu (QUAN-TT-1). */
+export function FormThongTinMon({ mon, onXong, onDoi, chiXem = false }) {
+  const [goc, setGoc] = useState(() => giaTriForm(mon));   // lúc mở / lưu xong — so để biết "còn thay đổi chưa lưu"
+  const [nhuCau, setNhuCau] = useState(goc.nhuCau);
+  const [theChat, setTheChat] = useState(goc.theChat);
+  const [chu, setChu] = useState(goc.chu);
+  const coDoi = !chiXem && coThayDoi(goc, { nhuCau: [...nhuCau].sort(), theChat: [...theChat].sort(), chu });   // bỏ tích rồi tích lại: thứ tự đổi, nội dung không
+  useChuaLuu('thong-tin-mon', coDoi);
+  useEffect(() => { onDoi?.(coDoi); }, [coDoi]);
   const [dangLuu, setDangLuu] = useState(false);
   const [dsNc, setDsNc] = useState(null);   // danh sách nhu cầu (cả nhu cầu đang ẩn) — null = chưa tải được
 
@@ -96,6 +104,8 @@ export function FormThongTinMon({ mon, onXong, chiXem = false }) {
     try {
       const kq = await productsApi.updateThongTin({ sx_product_type: mon.sx_product_type, sx_product_id: mon.sx_product_id, name: mon.name, code: mon.code, ...nc, the_chat: theChat, ...chu });
       baoXong(`Đã lưu thông tin món ${mon.name}`);
+      const moi = giaTriForm({ ...mon, ...kq });   // số máy chủ giữ (link dạng chuẩn…) → form + gốc mới, hết "chưa lưu"
+      setGoc(moi); setNhuCau(moi.nhuCau); setTheChat(moi.theChat); setChu(moi.chu);
       onXong?.({ nhu_cau: kq.nhu_cau, the_chat: kq.the_chat, mo_ta: kq.mo_ta, cong_dung: kq.cong_dung, thanh_phan: kq.thanh_phan, gioi_thieu: kq.gioi_thieu, youtube: kq.youtube });
     } catch (e) {
       baoLoiTu('lưu thông tin món', e);   // YOUTUBE_SAI / QUA_DAI: lời của máy chủ

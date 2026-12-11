@@ -7,6 +7,7 @@ const { LOI_BAO_PHI } = require('../../utils/giaoHang');   // KH-MUA-2: lời l�
 const { MAT_KHAU } = require('../../utils/matKhauKhach');
 const { TOI_DA } = require('../../utils/hoSoKhach');
 const giftCard = require('../../utils/giftCard');
+const { LOI_DIA_CHI } = require('../../utils/soDiaChi');   // SO-DIA-CHI-1: cùng mã + lời với quầy (customers-v2.js)
 
 const LOI = {
   SDT_KHONG_HOP_LE: [400, 'Số điện thoại không hợp lệ'],
@@ -65,6 +66,7 @@ const LOI = {
   GIOI_TINH_SAI: [400, 'Giới tính không hợp lệ'],
   HOA_DON_SAI: [400, 'Thông tin xuất hoá đơn chưa đúng — cần tên đơn vị, mã số thuế 10 số (hoặc 10 số-3 số), địa chỉ'],
   HOA_DON_DANG_TAT: [400, 'Quán chưa bật thông tin xuất hoá đơn'],
+  ...LOI_DIA_CHI,   // SO-DIA-CHI-1: QUA_SO_DIA_CHI · DIA_CHI_KHONG_CO · DIA_CHI_CAN_CHU · TEN_DIA_CHI_SAI · MA_VI_TRI_SAI · GHI_CHU_QUA_DAI
 };
 
 /** { status, body } của một lỗi — `them` thêm trường (ma, thu_lai_sau_giay, bao_gia) hoặc thay `error` bằng lời cụ thể hơn. */
