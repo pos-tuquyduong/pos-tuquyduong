@@ -234,6 +234,7 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
     const c = coLy.kiemCoMon(b.co, vaiTro === 'owner');
     if (c.sai) return loi(c.sai.status, c.sai.code, c.sai.error);
     p.co = c.ds;
+    p.coChuQuan = vaiTro === 'owner';
   }
   if ('price' in b) {
     if (!Number.isInteger(b.price) || b.price < 0) return LOI_GIA;
@@ -317,7 +318,7 @@ async function ghiLuuMon(tx, idVao, p, nguoi) {
   }
   if (p.donVi) await themDonViBan(tx, p.donVi);
   if (p.co) {
-    const r = await coLy.ghiCoMon(tx, id, p.co);
+    const r = await coLy.ghiCoMon(tx, id, p.co, p.coChuQuan);
     if (r.sai) return huy(loi(r.sai.status, r.sai.code, r.sai.error));
   }
   if (p.ct) {

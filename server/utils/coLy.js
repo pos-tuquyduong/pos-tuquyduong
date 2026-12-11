@@ -73,13 +73,19 @@ function kiemCoMon(ds, laChuQuan) {
   return { ds: ra };
 }
 
-/** Ghi cỡ của món `id` TRONG giao dịch lưu món: thay cả danh sách. Không gửi hệ số → giữ hệ số cũ của món, chưa có thì lấy mặc định của cỡ. */
-async function ghiCoMon(tx, id, ds) {
+/**
+ * Ghi cỡ của món `id` TRONG giao dịch lưu món: thay cả danh sách. Không gửi hệ số → giữ hệ số cũ của món, chưa có thì lấy mặc định của cỡ.
+ * Hệ số chỉ chủ quán đổi — theo ĐỐI TƯỢNG: người khác không được bỏ cỡ đang có hệ số RIÊNG (bỏ rồi bật lại = hệ số về mặc định).
+ */
+async function ghiCoMon(tx, id, ds, laChuQuan = false) {
   const mon = await tx.queryOne('SELECT category FROM pos_products WHERE id = ?', [id]);
   if (ds.length && laToppingTheoNhom(mon?.category)) return sai(400, 'CO_KHONG_HOP_LE', 'Topping không bán theo cỡ');
   const macDinh = new Map((await tx.query('SELECT ma, he_so_mac_dinh FROM pos_co_ly')).map((c) => [c.ma, Number(c.he_so_mac_dinh)]));
   if (ds.some((c) => !macDinh.has(c.ma))) return sai(400, 'CO_KHONG_HOP_LE', 'Cỡ không có trong Cài đặt › Cỡ ly');
   const cu = new Map((await tx.query('SELECT co_ma, he_so FROM pos_mon_co WHERE san_pham_id = ?', [id])).map((c) => [c.co_ma, Number(c.he_so)]));
+  if (!laChuQuan && [...cu].some(([ma, hs]) => !ds.some((c) => c.ma === ma) && hs !== macDinh.get(ma))) {
+    return sai(403, 'CHI_CHU_QUAN', 'Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được');
+  }
   await tx.run('DELETE FROM pos_mon_co WHERE san_pham_id = ?', [id]);
   for (const c of ds) {
     await tx.run('INSERT INTO pos_mon_co (san_pham_id, co_ma, gia, he_so) VALUES (?, ?, ?, ?)', [id, c.ma, c.gia, c.he_so ?? cu.get(c.ma) ?? macDinh.get(c.ma)]);
