@@ -35,6 +35,7 @@
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- ban_mau_pos/thu/thu_dd.js   (chat bàn 50 ghép 11.12: ca "hiện hạng + điểm + ví" theo thẻ khách gọn đã duyệt)
 
 ## Ngân sách
 Kế hoạch tự ước lượng (dự kiến ~400 dòng code + ~600 dòng thử; được chia 2 đợt / 2 PR).
