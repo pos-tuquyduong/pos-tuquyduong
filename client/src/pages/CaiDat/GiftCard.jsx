@@ -3,7 +3,7 @@
 // người khác chỉ xem, ô khoá. Không xoá (thẻ đã bán trỏ tới mệnh giá) — bớt thì Tắt. Máy chủ kiểm mọi giá trị (sai → hiện nguyên lời báo).
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, Gift } from 'lucide-react';
-import { giftCardApi, anhTheApi } from '../../utils/api';
+import { api, giftCardApi, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -80,7 +80,7 @@ export default function GiftCard() {
       {ds.length === 0 && !taiLoi && <div style={{ ...nho, padding: '0.5rem 0' }}>Chưa có mệnh giá nào.</div>}
       {ds.map((g) => (
         <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: g.is_active ? 1 : 0.5 }}>
-          <OAnhThe api={anhTheApi} loai="gift" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} />
+          <OAnhThe api={anhTheApi} loai="gift" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} layTep={api.taiTep} />
           <div style={{ flex: 1 }}>
             <b>{g.ten}</b>{g.vao_tk > g.khach_tra && <span className="badge badge-warning" style={{ marginLeft: 6 }}>Khuyến mãi</span>}{!g.is_active && ' · đang tắt'}
             <div style={nho}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} · thứ tự {g.thu_tu}</div>

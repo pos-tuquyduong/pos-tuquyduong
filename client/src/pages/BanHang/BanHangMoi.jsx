@@ -18,6 +18,7 @@ import ManPin from './ManPin';
 import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
+import NutTamDungApp from './NutTamDungApp';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
@@ -597,6 +598,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     <div className="bh">
       <div className="bh-hang-quan">
         <b className="bh-ten-quan">Tứ Quý Đường</b>
+        <NutTamDungApp />
         <button className="bh-nut-bd" onClick={() => diDen('/giao-hang')} aria-label="Giao hàng"><Bike size={18} /><span>Giao</span></button>
         <MaGhepManKhach q={manKhach.q} lamMoi={manKhach.lamMoi} moKhi={moManKhachLuc} />
         <button className="bh-nut-bd" onClick={() => setMoCaiDat((v) => !v)} aria-label="Cài đặt màn bán hàng"><IconCaiDat size={18} /><span>Kiểu màn</span></button>

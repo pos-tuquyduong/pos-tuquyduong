@@ -6,6 +6,7 @@
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const banHang = require('./banHang');   // chỉ ĐỌC (Cấm sửa): monChuaSan · tonMenu · kiemDuHang
+const { thuCua } = require('../utils/gioHoatDong');
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const KHOA_SO_CA = 'kho_so_ca';
@@ -28,11 +29,18 @@ async function luuCaiDat(tx, { soCa }, luc) {
 const ghiDienBien = (tx, { luc, loai, chiTiet = null, nguoi, chuY = false, phieuId = null, viec = TEN_LOAI_DB[loai] }) => tx.run(`INSERT INTO kho_dien_bien
   (ngay, luc, loai, viec, chi_tiet, nguoi, chu_y, phieu_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [luc.slice(0, 10), luc, loai, viec, chiTiet, nguoi, chuY ? 1 : 0, phieuId]);
 
-/** Sinh việc của ngày từ mẫu — MỘT câu; ngày đã có việc từ mẫu thì không thêm (mẫu sửa / thêm giữa ngày áp dụng từ ngày sau). */
+/** Mẫu lặp đúng thứ của ngày: thu_lap NULL = hằng ngày, '2,4,6' = các thứ đó (GIAO-VIEC-1; dấu ? = thứ của ngày). */
+const DUNG_THU = "(thu_lap IS NULL OR instr(',' || thu_lap || ',', ',' || ? || ',') > 0)";
+/** Sinh việc Kho của ngày từ mẫu Kho (nguoi_giao NULL) — MỘT câu; ngày đã có việc Kho từ mẫu thì không thêm (mẫu sửa / thêm giữa ngày áp dụng từ ngày
+ *  sau). Mẫu GIAO việc sinh riêng ở viec/giaoViec.js — bản giao sinh trước KHÔNG được làm ngày đó mất việc Kho (GIAO-VIEC-1). */
 const sinhViec = (tx, ngay, luc) => tx.run(`INSERT OR IGNORE INTO kho_viec (ngay, mau_id, ten, giao, gio_han, loai, thu_tu, tao_luc)
-  SELECT ?, id, ten, giao, gio_han, loai, thu_tu, ? FROM kho_viec_mau WHERE NOT EXISTS (SELECT 1 FROM kho_viec WHERE ngay = ? AND mau_id IS NOT NULL)`, [ngay, luc, ngay]);
+  SELECT ?, id, ten, giao, gio_han, loai, thu_tu, ? FROM kho_viec_mau WHERE nguoi_giao IS NULL AND ${DUNG_THU}
+  AND NOT EXISTS (SELECT 1 FROM kho_viec WHERE ngay = ? AND mau_id IS NOT NULL AND nguoi_giao IS NULL)`, [ngay, luc, String(thuCua(ngay)), ngay]);
 
-const docViec = (csdl, ngay) => csdl.query('SELECT * FROM kho_viec WHERE ngay = ? ORDER BY mau_id IS NULL, thu_tu, id', [ngay]);
+/** Việc Kho của ngày — việc GIAO (nguoi_giao) hiện ở mục Việc, có quyền xem riêng (GIAO-VIEC-1). */
+const docViec = (csdl, ngay) => csdl.query('SELECT * FROM kho_viec WHERE ngay = ? AND nguoi_giao IS NULL ORDER BY mau_id IS NULL, thu_tu, id', [ngay]);
+/** Việc giao chỉ báo xong / mở lại qua mục Việc (cổng ảnh, kiểm lại, quyền xem) — đường Kho không lách được. */
+const loiViecGiao = () => loi(409, 'VIEC_GIAO', 'Việc này được giao ở mục Việc — báo xong ở đó');
 
 /** Màn Việc hôm nay: sinh (nếu chưa) + việc của người hỏi + nguyên liệu dưới ngưỡng (đang dùng, tồn < ton_toi_thieu). */
 async function homNay(tx, { vaiTro, ca, luc }) {
@@ -80,6 +88,7 @@ async function themViec(tx, { ten, giao, nguyenLieuId, nguoi, luc }) {
 async function xongViec(tx, { id, vaiTro, ca, nguoi, luc }) {
   const v = await tx.queryOne('SELECT * FROM kho_viec WHERE id = ? AND ngay = ?', [id, luc.slice(0, 10)]);
   if (!v) return loi(404, 'KHONG_THAY', 'Không thấy việc hôm nay');
+  if (v.nguoi_giao) return loiViecGiao();
   if (v.loai !== 'thuong') return loi(409, 'VIEC_TU_XONG', 'Việc này tự xong khi lưu màn của nó — bấm "Làm"');
   if (!tinh.viecHienCho(v, { vaiTro, soCa: (await docCaiDat(tx)).so_ca, ca })) return loi(403, 'VIEC_KHONG_CUA_BAN', 'Việc này không giao cho bạn');
   const kq = await tx.run('UPDATE kho_viec SET nguoi_xong = ?, xong_luc = ? WHERE id = ? AND xong_luc IS NULL', [nguoi, luc, id]);
@@ -90,7 +99,8 @@ async function xongViec(tx, { id, vaiTro, ca, nguoi, luc }) {
 
 /** Chủ quán bỏ đánh dấu xong (ghi nhật ký). */
 async function moLai(tx, { id, nguoi, luc }) {
-  const v = await tx.queryOne('SELECT ten FROM kho_viec WHERE id = ?', [id]);
+  const v = await tx.queryOne('SELECT ten, nguoi_giao FROM kho_viec WHERE id = ?', [id]);
+  if (v?.nguoi_giao) return loiViecGiao();
   const kq = await tx.run('UPDATE kho_viec SET nguoi_xong = NULL, xong_luc = NULL WHERE id = ? AND xong_luc IS NOT NULL', [id]);
   if (!kq.changes) return loi(409, 'VIEC_CHUA_XONG', 'Việc chưa xong — không có gì để mở lại');
   await ghiDienBien(tx, { luc, loai: 'mo_lai', chiTiet: v.ten, nguoi });
@@ -146,8 +156,8 @@ async function ghiSuaPhieu(tx, cuId, moiId, nguoi, lyDo, luc) {
   await ghiDienBien(tx, { luc, loai: 'sua_phieu', nguoi, chuY: true, phieuId: Number(moiId), chiTiet: `${so.get(Number(cuId))} → ${so.get(Number(moiId))} (${lyDo})` });
 }
 
-// ── Mẫu việc (chủ / quản lý) ──
-const dsMau = (csdl) => csdl.query('SELECT * FROM kho_viec_mau ORDER BY thu_tu, id');
+// ── Mẫu việc Kho (chủ / quản lý) — mẫu GIAO việc (nguoi_giao) có quyền xem riêng: không liệt kê, không sửa / xoá / đổi chỗ qua đây (GIAO-VIEC-1) ──
+const dsMau = (csdl) => csdl.query('SELECT * FROM kho_viec_mau WHERE nguoi_giao IS NULL ORDER BY thu_tu, id');
 
 /** Thân → { ten, giao, gio } hoặc { loi }. */
 function thanMau(b) {
@@ -170,7 +180,7 @@ async function themMau(tx, b, luc) {
 async function suaMau(tx, id, b, luc) {
   const t = thanMau(b);
   if (t.loi) return t;
-  const kq = await tx.run('UPDATE kho_viec_mau SET ten = ?, giao = ?, gio_han = ?, sua_luc = ? WHERE id = ?', [t.ten, t.giao, t.gio, luc, id]);
+  const kq = await tx.run('UPDATE kho_viec_mau SET ten = ?, giao = ?, gio_han = ?, sua_luc = ? WHERE id = ? AND nguoi_giao IS NULL', [t.ten, t.giao, t.gio, luc, id]);
   return kq.changes ? {} : loi(404, 'KHONG_THAY', 'Không thấy mẫu việc');
 }
 
@@ -187,7 +197,7 @@ async function doiThuTu(tx, id, buoc) {
 }
 
 async function xoaMau(tx, id) {
-  const m = await tx.queryOne('SELECT loai FROM kho_viec_mau WHERE id = ?', [id]);
+  const m = await tx.queryOne('SELECT loai FROM kho_viec_mau WHERE id = ? AND nguoi_giao IS NULL', [id]);
   if (!m) return loi(404, 'KHONG_THAY', 'Không thấy mẫu việc');
   if (m.loai !== 'thuong') return loi(409, 'VIEC_KHONG_XOA', 'Việc bàn giao / pha sẵn / kiểm kê không xoá được — sửa tên, giờ được');
   await tx.run("DELETE FROM kho_viec_mau WHERE id = ? AND loai = 'thuong'", [id]);
@@ -233,5 +243,5 @@ async function daXem(tx, nguoi, denId) {
   return {};
 }
 
-module.exports = { docCaiDat, luuCaiDat, ghiDienBien, homNay, themViec, xongViec, moLai, tuXong, sauTaoPhieu, canhBaoSauChot, dsMau, themMau, suaMau, doiThuTu, xoaMau,
+module.exports = { DUNG_THU, docCaiDat, luuCaiDat, ghiDienBien, homNay, themViec, xongViec, moLai, tuXong, sauTaoPhieu, canhBaoSauChot, dsMau, themMau, suaMau, doiThuTu, xoaMau,
   soChuaXem, dienBien, daXem, monCanChuY, ghiSuaPhieu };

@@ -1,0 +1,37 @@
+TRAM-HOC-2 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá
+
+Gốc = 98c0c59 (PHIEU: TRAM-HOC-2), dựng bằng `git archive 98c0c59 server client/src client/dist tram_in cong_cu/gia_lap` vào thư mục nháp +
+node_modules nối symlink; chạy bài thử BẢN CUỐI với `--goc <bản gốc>` (lần 1: 72251e1; vòng sửa 1: 7fb29a96, thêm S9).
+
+═══ cong_cu/thu_TRAMHOC2.js (bài MỚI) — trên GỐC: 4 đạt · 20 hỏng (thoát 1; bản 72251e1 trước S9: 3 đạt · 20 hỏng) ═══
+  Xanh trên gốc (đúng — ca "không đổi / không chặn"): T4 (gapdetect = GAPDETECT trần như cũ), R3, S8, S9.
+  ✗ T1 gapdetect_so khổ 50 × 30 khe 4 → "… GAPDETECT 240,32" — gốc "SIZE 50 mm,30 mm\r\nGAP 4 mm,0 mm\r\nGAPDETECT\r\n"
+  ✗ T2 khổ khác 40 × 25 khe 3 → GAPDETECT 200,24
+  ✗ T3 làm tròn: cao 25,3 → 202 · khe 2,7 → 22
+  ✗ T3b khe 0 → GAPDETECT 240,0
+  ✗ T5 autodetect → AUTODETECT — gốc gửi GAPDETECT
+  ✗ T6 cách lạ / thiếu → đúng byte gapdetect_so
+  ✗ T7 mọi cách: không CLS / PRINT / BITMAP, ba chuỗi khác nhau
+  ✗ R1 trạm báo ho_tro có CẢ "hoc_kho" lẫn "hoc_kho_cach" — gốc {"ho_tro":["hoc_kho"]}
+  ✗ R2 bốn lệnh → AUTODETECT · GAPDETECT · GAPDETECT 240,32 · GAPDETECT 240,32 — gốc 4 lần GAPDETECT trần
+  ✗ S1 trạm CŨ + cach → 409 TRAM_CHUA_HO_TRO — gốc "true/undefined HTTP 200" (máy chủ bỏ qua cach, thêm lệnh)
+  ✗ S2 … ✗ S7 (dây chuyền của S1 trên gốc + cach không có trong du_lieu, In lại không giữ cách)
+  ✗ C1 ba danh sách cách — gốc "undefined null null"
+  ✗ C3 (tĩnh) api.js hocKho + màn gắn HocKhoCach
+  ✗ C2 CACH_HOC_KHO_MAC_DINH — gốc []
+  ✗ vẽ — sập: không có client/src/pages/TramIn/HocKhoCach.jsx (V1–V6 không chạy tới)
+  [D] Chromium (ngoài dòng tổng): ✗ D2 — gốc "0 → 0 [["thu","hoc_kho"]]" (không có dòng gập)
+  Phần TĨNH (không cần Chromium) đỏ trên gốc: T1–T3b, T5–T7, C1–C3, V (sập) — cổng GitHub thấy đỏ.
+
+Sau vá (HEAD 72251e1): 28 đạt · 0 hỏng. Vòng sửa 1 (7fb29a96, thêm S9): 29 đạt · 0 hỏng · Chromium [D] 2/2 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMHOC2.js: 29
+
+═══ cong_cu/thu_TRAMGON1.js (bài SỬA thường — M1 / M3 theo cách mặc định mới) — trên GỐC: 39 đạt · 3 hỏng (thoát 1) ═══
+  ✗ M1 tsplHocKho({40, 25, 3}) = "… GAPDETECT 200,24" — gốc "SIZE 40 mm,25 mm\r\nGAP 3 mm,0 mm\r\nGAPDETECT\r\n"
+  ✗ M2 trạm báo ho_tro ["hoc_kho"] …; máy tem nhận ĐÚNG chuỗi — gốc gửi GAPDETECT trần
+  ✗ M3 máy tem mở nắp … — gốc chuỗi thứ hai GAPDETECT trần (mong GAPDETECT 240,16)
+Sau vá: 42 đạt · 0 hỏng · Chromium [D] 10/10 (ngoài dòng tổng). Số ca tất định không đổi (42).
+SỐ CA cong_cu/thu_TRAMGON1.js: 42
+
+═══ Bài cũ chạm cùng vùng — chạy lại sau vá, KHÔNG đổi ═══
+  cong_cu/thu_INTHU1.js: 53 đạt · 0 hỏng (lần đầu đỏ C1 vì api.js đổi dạng `thu: (loai) =>` — đã giữ nguyên `thu`, thêm hàm riêng `hocKho`).

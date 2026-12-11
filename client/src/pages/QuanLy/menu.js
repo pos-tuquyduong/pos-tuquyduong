@@ -64,6 +64,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Giờ vàng', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'] },
     { ten: 'Chương trình', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'] },
     { ten: 'Quảng cáo trên App', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'] },
+    { ten: 'Thông báo cho khách', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
   ] },
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'lam', nut: [
     { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },

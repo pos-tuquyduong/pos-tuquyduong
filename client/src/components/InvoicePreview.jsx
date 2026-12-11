@@ -4,6 +4,7 @@
  */
 import { useMemo } from 'react';
 import { qrSvg } from '../utils/veQr';
+import { diaChiHien } from '../utils/diaChi';   // SO-DIA-CHI-1: không in mã vị trí làm chữ
 
 // Sample data for preview
 const SAMPLE_DATA = {
@@ -299,7 +300,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             <div><strong>SĐT:</strong> {data.customer.phone}</div>
           )}
           {config.show?.customer_address && (
-            <div><strong>Địa chỉ:</strong> {data.customer.address}</div>
+            <div><strong>Địa chỉ:</strong> {diaChiHien(data.customer.address)}</div>
           )}
           {config.show?.customer_balance && (
             <div><strong>Số dư TK:</strong> {formatCurrency(data.customer.balance)}</div>
@@ -687,6 +688,8 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         <div>{dau.gio}{dau.nhan_vien && <> · {dau.nhan_nv ? `${dau.nhan_nv}: ` : ''}{dau.nhan_vien}</>}</div>
         <div>{dau.nhan_khach ? `${dau.nhan_khach}: ` : ''}<b>{dau.khach}</b></div>
         {dau.giao && <div><b>{dau.giao}</b></div>}
+        {dau.giao_ve && <div>{dau.giao_ve}</div>}
+        {dau.giao_gc && <div>{dau.giao_gc}</div>}
       </div>
       {to.mon.map((m, i) => (
         <div key={i} style={{ marginBottom: 3 }}>

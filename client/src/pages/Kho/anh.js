@@ -19,6 +19,7 @@ export const GIOI_HAN_ANH_NGUYEN_LIEU = 23 * 1024;   // byte — cùng số máy
 export const ANH_NGUYEN_LIEU = { canh: CANH_NGUYEN_LIEU, vuong: true, chatLuong: CHAT_LUONG_NGUYEN_LIEU, webp: true, tran: GIOI_HAN_ANH_NGUYEN_LIEU,
   ha: CHAT_LUONG_HA.filter((q) => q < CHAT_LUONG_NGUYEN_LIEU) };
 export const ANH_MON = { canh: CO_ANH, vuong: true, chatLuong: CHAT_LUONG_ANH, webp: true, tran: GIOI_HAN_ANH_MON, ha: CHAT_LUONG_HA };
+export const ANH_VIEC = { canh: CO_ANH, vuong: false, chatLuong: CHAT_LUONG_ANH, webp: true, tran: GIOI_HAN_ANH_MON, ha: CHAT_LUONG_HA };   // GIAO-VIEC-1: ảnh khi xong việc — giữ khung, cạnh dài ≤ 1000
 export const ANH_HOA_DON = { canh: CANH_HOA_DON, vuong: false, chatLuong: CHAT_LUONG_HOA_DON, webp: false };
 export const kb = (byte) => `${Math.max(1, Math.round(byte / 1024))} KB`;
 export const mb = (byte) => `${(byte / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;

@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Save, Award, ArrowUp, ArrowDown } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { hangApi, anhTheApi } from '../../utils/api';
+import { api, hangApi, anhTheApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
@@ -112,7 +112,7 @@ export default function HangThe() {
   };
   const khoaMo = ds.some((h) => h.khoa === dangSua) ? dangSua : ds[0]?.khoa;
   const hangMo = ds.find((h) => h.khoa === khoaMo);
-  const oAnh = (h) => h.id && <OAnhThe api={anhTheApi} loai="hang" ma={h.id} anh={h.id in anhDoi ? anhDoi[h.id] : h.anh} ten={h.name} laChu={user?.role === 'owner'} onDoi={(a) => setAnhDoi((d) => ({ ...d, [h.id]: a }))} />;
+  const oAnh = (h) => h.id && <OAnhThe api={anhTheApi} loai="hang" ma={h.id} anh={h.id in anhDoi ? anhDoi[h.id] : h.anh} ten={h.name} laChu={user?.role === 'owner'} onDoi={(a) => setAnhDoi((d) => ({ ...d, [h.id]: a }))} layTep={api.taiTep} />;
   const tomTat = (h) => `Giảm ${Number(h.discount_percent) || 0}% · ${h.cach_co === 'ban' ? 'Mua ở quầy / trên App' : 'Chỉ chủ quán cấp'}`;
   return (
     <>
@@ -123,7 +123,7 @@ export default function HangThe() {
         {' '}Bấm Lưu hoặc Xoá hạng: máy sẽ hỏi PIN chủ quán.
         {hasPermission('chi_chu_quan') && <>{' '}<Link to="/settings?the=pin">Đặt / đổi PIN chủ quán ›</Link></>}
       </p>
-      <OAnhCoDinh api={anhTheApi} ma="the" ten="Thẻ thành viên" laChu={user?.role === 'owner'} />
+      <OAnhCoDinh api={anhTheApi} ma="the" ten="Thẻ thành viên" laChu={user?.role === 'owner'} layTep={api.taiTep} />
 
       {ds.map((h, i) => (h.khoa !== khoaMo ? (
         <div key={h.khoa} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

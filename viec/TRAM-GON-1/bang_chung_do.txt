@@ -1,0 +1,88 @@
+TRAM-GON-1 — bằng chứng đỏ trên code GỐC (54fc385 = main f17fa62e + phiếu)
+Cách chạy: cây gốc lấy bằng `git archive 54fc385 server client/src client/dist tram_in cong_cu/gia_lap` vào nháp (+ nối node_modules), rồi
+  node cong_cu/thu_TRAMGON1.js --goc <nháp>/goc1
+Kết quả: thoát 1 · dòng tổng "4 đạt · 29 hỏng" · Chromium [D] 0/2 đạt (sập — màn gốc không có dòng gộp)
+
+Các dòng ✗ (rút gọn phần đuôi):
+  ✗ G1 đơn có 4 lệnh … → MỘT dòng; tóm tắt "Bill ×3 · Tem · Pha chế · in lại" …  — null   (gốc không có gomDonXong)
+  ✗ G2 hai đơn khác nhau cùng không có mã … — null
+  ✗ G3 lệnh thử gom THEO LƯỢT … — null
+  ✗ G4 đầu vào KHÔNG xếp sẵn … — null
+  ✗ G5 hằng SO_DON_HIEN = 5
+  ✗ G6 danh sách rỗng → [] — null
+  ✗ V1 6 đơn (12 lệnh) → đúng 5 dòng gộp … — NÉM Element type is invalid … got: undefined   (gốc không có DaXong.jsx)
+  ✗ V2 mặc định THU … — NÉM …
+  ✗ V3 đúng 5 đơn → 5 dòng, KHÔNG có nút Xem tất cả — NÉM …
+  ✗ V4 dòng gộp có lệnh bỏ → chữ vàng … — NÉM …
+  ✗ V5 không có lệnh nào → không vẽ gì — NÉM …
+  ✗ H0 trạm chưa báo hỗ trợ → … 409 TRAM_CHUA_HO_TRO — undefined HTTP 400 · LOAI_TO_SAI
+  ✗ H1 trạm báo ho_tro ["hoc_kho"] → … — HTTP 400 · LOAI_TO_SAI
+  ✗ H5 trạm CŨ … KHÔNG BAO GIỜ nhận lệnh học khổ …; tom-tat quay về hoc_kho = false — "bill" null undefined
+  ✗ H2 trạm mới hỏi việc → nhận lệnh học khổ … — null
+  ✗ H6 lệnh đã giao trạm (đang in) vẫn tính là đang chờ → 409 — HTTP 400 · LOAI_TO_SAI
+  ✗ H6b lệnh đó xong → bấm lại được 200 — HTTP 400 · LOAI_TO_SAI
+  ✗ H4 chế độ 3 máy → vẫn máy "tem" … — null
+  ✗ H7 hai người bấm CÙNG LÚC → đúng một lệnh chờ — HTTP 400 · LOAI_TO_SAI ×2 cho=0
+  ✗ H3 danh sách lệnh có các dòng học khổ
+  ✗ L1 máy tem mở nắp → lệnh học khổ "loi" nap_mo …
+  ✗ L2 In lại lệnh học khổ khi trạm KHÔNG hỗ trợ → 409 TRAM_CHUA_HO_TRO — HTTP 404 · KHONG_THAY_LENH
+  ✗ L3 trạm hỗ trợ → In lại 200 … — HTTP 404 · KHONG_THAY_LENH
+  ✗ N1 học khổ in xong (200) … — HTTP 409 · LENH_KHONG_DANG_IN
+  ✗ Q2 nhân viên · quản lý · chủ quán → đều 200 — HTTP 400 · LOAI_TO_SAI ×3
+  ✗ S1 33 lệnh xong / 30 đơn → trả ĐỦ 33 lệnh; đơn 9001 ở mép giới hạn có đủ 4 lệnh — 30 lệnh / 30 đơn / 9001: 1   ← gốc cắt đơn 9001 còn 1/4 tờ
+  ✗ M1 tsplHocKho({40, 25, 3}) = "SIZE 40 mm,25 mm · GAP 3 mm,0 mm · GAPDETECT" — null
+  ✗ M2 trạm báo ho_tro … máy tem nhận ĐÚNG một lần ĐÚNG chuỗi, KHÔNG mở trình duyệt — {"may":…,"dia_chi":{}} (không ho_tro) · trạm gốc mở trình duyệt → spawn … ENOENT
+  ✗ M3 máy tem mở nắp sau khi nhận → báo lệnh LỖI nap_mo … — undefined · 0 lệnh
+  ✗ D1 màn thật: 5 dòng gộp … — 0
+  ✗ D — sập — locator.click: Timeout 30000ms exceeded.
+Xanh trên gốc (không phải ca chứng minh vá): H8, Q1, S2, S3 — ca chặn / giới hạn đúng ở cả hai bản (S3 canh đột biến "lệnh thử dồn chung một khoá").
+
+Trên code ĐÃ VÁ: 33 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+(lần đầu 33 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 1)
+
+== cong_cu/thu_TRAMMAC1.js (bài cũ SỬA THƯỜNG — LUAT_XAY_APP §6.8/6.9: bản GỐC chạy trên code mới ĐỎ ở C4 "— 12" vì phiếu thêm nút "Học lại khổ tem") ==
+Bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
+  ✗ C4 không thêm nút mới (12 <button: 11 như main sau IN-THU-1 — chat bàn 48 ghép main — + "Học lại khổ tem" của TRAM-GON-1)  — 11
+63 đạt · 1 hỏng
+Bản mới trên code ĐÃ VÁ: 64 đạt · 0 hỏng
+
+== Vòng sửa 1 (sau /ra-soat lần 1): cong_cu/thu_TRAMGON1.js đổi — thêm G7, S4, S5, M4; G1 đổi tóm tắt sang đếm LỆNH ==
+Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1), các ca mới / đổi:
+  ✗ G1 đơn có 4 lệnh (bill 2 liên · tem · pha chế · bill in lại) → MỘT dòng; tóm tắt đếm LỆNH mỗi loại "Bill ×2 · Tem · Pha chế · in lại" (liên không cộng vào — một đơn vị); giờ + người của lệnh MỚI nhất (10:09 Minh); ✓ đã in  — null
+  ✗ G7 lượt thử có thêm lệnh thử MỚI → khoá dòng không đổi (dòng đang mở không tự thu lại); khoá khác khoá đơn  — undefined undefined
+  ✗ S4 30 đơn × 4 lệnh (120 lệnh) → đủ 30 đơn, 120 lệnh (cửa sổ chọn đơn rộng hơn 30 lệnh)  — 8 đơn · 30 lệnh
+  ✗ S5 26 đơn × 8 lệnh (208) → đúng 25 đơn, 200 lệnh: chỉ chọn đơn trong 200 lệnh xong mới nhất (CUA_SO_XONG — giới hạn dòng Turso đọc)  — 4 đơn · 30 lệnh
+  ✗ M4 lệnh học khổ mà cấu hình không có IP máy tem → báo LỖI mat_ket_noi, KHÔNG gửi byte nào (máy vẫn chỉ nhận 2 lệnh)  — undefined · 0 lệnh
+  (mọi ca cũ đỏ như trên; xanh trên gốc: H8, Q1, S2, S3)
+4 đạt · 33 hỏng
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 1): 37 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+(sau vòng sửa 1: 37 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 2)
+
+thu_TRAMMAC1.js vòng sửa 1: chỉ đổi TÊN ca C4 (phép kiểm giữ nguyên === 12). Trên gốc vẫn ✗ C4 — 11 · 63 đạt · 1 hỏng; trên code đã vá 64 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_TRAMMAC1.js: 53
+
+== Vòng sửa 2 (sau /ra-soat lần 2): thu_TRAMGON1.js thêm V6, H9, H10, S6 ==
+Chạy lại bản MỚI trên cây gốc 54fc385 (scratchpad/goc1):
+  ✗ V6 dòng gộp vẽ đúng nhãn: lệnh thử → chữ "In thử" (không mã đơn); đơn App → "· App" đúng một lần (đơn quầy không có)  — NÉM Element type is invalid: … got: undefined.
+  ✗ H — sập  — LibsqlError: SQLITE_ERROR: no such column: ho_tro   (gốc không có cột ho_tro — đoạn H dừng sau H0, H1, H8, H5 đều đỏ / H8 xanh; H9, H10 không tới)
+  ✗ S6 đúng 200 lệnh xong, lệnh thứ 200 là lệnh duy nhất của đơn 9400 → 26 đơn, 200 lệnh (mép dưới: cửa sổ đủ 200, không 199)  — 4 đơn · 30 lệnh
+4 đạt · 30 hỏng
+H9 / H10 đỏ được chứng bằng đột biến TẤT ĐỊNH trên code vòng 1: VS-33-ho-tro-khong-kiem-mang (✗ H9), BV-32-ho-tro-ghi-chung-cau-chinh (✗ H10 —
+câu UPDATE chung của vòng 1 → 500 khi thiếu cột).
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 2): 41 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+(sau vòng sửa 2: 41 ca — số hiện hành ở dòng SỐ CA cuối file, sau vòng sửa 4)
+
+== Vòng sửa 4 (sau /ra-soat lần 3 — chỉ lỗi nhẹ, LUAT §6.5): thu_TRAMGON1.js thêm H11 ==
+H11 đỏ trên code vòng 2 (câu ghi ho_tro không điều kiện) — đột biến tất định đưa đúng câu cũ trở lại:
+  python3 viec/TRAM-GON-1/dot_bien.py BV-37-ho-tro-ghi-moi-nhip BV-32-ho-tro-ghi-chung-cau-chinh
+  ĐỐI CHỨNG (bản chưa đột biến): XANH · 42 đạt · 0 hỏng
+  BẮT   BV-32-ho-tro-ghi-chung-cau-chinh — ✗ H10 kho THIẾU cột ho_tro (bước 075 hỏng) → trạm vẫn nhận bill đơn thật …
+  BẮT   BV-37-ho-tro-ghi-moi-nhip — ✗ H11 ho_tro CHỈ ghi khi đổi: hai lượt hỏi cùng ["hoc_kho"] → 0 dòng ghi; đổi sang trạm cũ → 1; đổi lại → 2 …
+Trên cây gốc 54fc385 (bản bài vòng 4, đo lại): đoạn H sập ở H9 (gốc không có cột ho_tro) — H11 không tới; dòng tổng 4 đạt · 30 hỏng (đoạn sập
+  tính một hỏng).
+Trên code ĐÃ VÁ (HEAD sau vòng sửa 4): 42 đạt · 0 hỏng · Chromium [D] 10/10 đạt (ngoài dòng tổng).
+SỐ CA cong_cu/thu_TRAMGON1.js: 42
+
+== Chat POS bàn 49 (08.12 15:25) — số ca thu_TRAMMAC1 ở cổng GitHub ==
+Cổng cong-chay trên GitHub KHÔNG có /opt/pw-browsers/chromium → nhóm E (11 ca giao diện) in "CHƯA KIỂM [E]" và bỏ qua → 53 ca (2 lần chạy, đều 53;
+cùng số TRAM-MAC-1 đã ghi). Máy có Chromium: 64 đạt · 0 hỏng (chat chạy lại 3 lần trên head b5942e66, đều 64). Dòng SỐ CA ghi theo cổng GitHub = 53.

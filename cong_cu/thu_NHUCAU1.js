@@ -560,7 +560,8 @@ async function main() {
       && cot.every((e) => M.trong(e, (x) => typeof x.type === 'function' && x.type.name === 'BieuTuongNhuCau').length === 1) &&/Ngủ ngon/.test(M.chu(cot[0])), js(cot.map((e) => M.chu(e))));
     k('A3e5 cột của nhu cầu ĐANG ẨN mờ (lớp nc-an), cột đang hiện không', bang(cot.map((e) => /\bnc-an\b/.test(e.props.className || '')), [false, false, true]), js(cot.map((e) => e.props.className)));
     const quyO = [...doc(path.join(CLIENT, 'index.css')).matchAll(/\.nc-o \{([^}]*)\}/g)].map((x) => x[1]);
-    k('A3i3 ô tick cao 40 px (máy tính: height, điện thoại: min-height) — phiếu A3', quyO.length === 2 && /(^|[^-])height: 40px/.test(quyO[0]) && /min-height: 40px/.test(quyO[1]), js(quyO));
+    // NHU-CAU-BANG-1 A7: điện thoại cũng là bảng (không còn thẻ nút) → luật chung cao 40 px, không khối .nc-o nào khác (kể cả @media) đổi chiều cao
+    k('A3i3 ô tick cao 40 px ở mọi bề rộng (luật chung height: 40px; khối điện thoại không đổi height / min-height) — phiếu A3 + NHU-CAU-BANG-1 A7', quyO.length >= 1 && /(^|[^-])height: 40px/.test(quyO[0]) && quyO.slice(1).every((x) => !/height/.test(x)), js(quyO));
     k('A3e7 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
     const o = (id, ma) => M.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
     k('A3d chưa bấm gì: không chấm vàng, không nút Lưu', !M.tim((e) => e.props['data-cham-vang'] !== undefined).length && !M.viec('luu-bang').length);
@@ -582,8 +583,10 @@ async function main() {
     await M.bam(M.viec('tim')[0], { target: { value: 'tra' } });
     k('A3e4 ô tìm "tra" (không dấu) → chỉ còn món có chữ "Trà"', bang(hang().map((e) => e.props['data-mon']).sort(), [1, 3, 4]), js(hang().map((e) => e.props['data-mon'])));
     const nut = M.viec('o-tick', (e) => e.props['data-mon-id'] === 1);
-    k('A3f mỗi ô tick có nhãn tên nhu cầu (điện thoại: hàng nút có nhãn) + aria-pressed', nut.length === 3 && nut.every((e) => typeof e.props['aria-label'] === 'string' && e.props['aria-label'].includes('Trà gừng') && 'aria-pressed' in e.props)
-      && /Ngủ ngon/.test(M.chu(nut[0])), js(nut.map((e) => e.props['aria-label'])));
+    // NHU-CAU-BANG-1: tên nhu cầu ở đầu cột DÍNH (mọi bề rộng) → ô chỉ có dấu tick; đọc màn hình nghe "món — nhu cầu" qua aria-label
+    k('A3f mỗi ô tick có aria-label "món — nhu cầu" + aria-pressed; trong ô không còn chữ nhãn (tên ở đầu cột dính)', nut.length === 3
+      && bang(nut.map((e) => e.props['aria-label']), ['Trà gừng — Ngủ ngon', 'Trà gừng — Đẹp da', 'Trà gừng — Ấm bụng']) && nut.every((e) => 'aria-pressed' in e.props && M.chu(e) === ''),
+      js(nut.map((e) => [e.props['aria-label'], M.chu(e)])));
     // Lỗi máy chủ: báo lỗi, chấm vàng còn
     const L = await (await chayMan(tepMan))({}, traMan(true));
     await L.bam(L.viec('o-tick', (e) => e.props['data-mon-id'] === 2 && e.props['data-ma'] === 'dep_da')[0]);
@@ -632,6 +635,32 @@ async function main() {
     const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
     k('A5g thẻ App khách hàng có mục "Thẻ Ví Apple: chưa cài" (đọc qua theViApi.trangThai) + nút Bật', theVi.length === 1
       && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
+  });
+
+  // DONG-Y-2: ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" (khoá dong_y_bat_buoc, 0 = tắt, chỉ chủ quán — máy chủ thử ở thu_DONGY2.js). ĐỎ trên gốc bd037d1 (chưa có ô).
+  await chay('Màn App khách hàng — ô bắt buộc đồng ý', async () => {
+    const tep = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
+    const M = await (await chayMan(tep))({}, traMan(false));
+    const o = M.viec('dong-y-bat-buoc')[0];
+    k('U1 có ô dong-y-bat-buoc, hiện 0 khi chưa cài (GET /settings/dong_y_bat_buoc 404)', !!o && String(o.props.value) === '0', o ? String(o.props.value) : 'không có ô');
+    if (!o) return;
+    await M.bam(o, { target: { value: '3' } });
+    await M.bam(M.viec('luu-dong-y')[0]);
+    const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
+    k('U2 gõ 3 rồi Lưu (nút riêng) → gửi ĐÚNG MỘT lần { dong_y_bat_buoc: "3" }', g.length === 1 && bang(g[0][2], { settings: { dong_y_bat_buoc: '3' } }), js(g));
+    await M.bam(M.viec('dong-y-bat-buoc')[0], { target: { value: 'abc' } });
+    const nut = M.viec('luu-dong-y')[0];
+    await M.bam(M.viec('dong-y-bat-buoc')[0], { target: { value: '2' } });
+    k('U3 gõ "abc" → nút Lưu KHOÁ; gõ 2 → mở lại', nut?.props.disabled === true && M.viec('luu-dong-y')[0]?.props.disabled === false,
+      `${nut?.props.disabled} · ${M.viec('luu-dong-y')[0]?.props.disabled}`);
+    const traDaLuu = (loi) => async (ten, ...a) => {
+      if (ten === 'get' && a[0] === '/settings/dong_y_bat_buoc') { if (loi) { const e = new Error('máy chủ lỗi'); e.status = 500; throw e; } return { data: { value: '2' } }; }
+      return traMan(false)(ten, ...a);
+    };
+    const M2 = await (await chayMan(tep))({}, traDaLuu(false));
+    const M3 = await (await chayMan(tep))({}, traDaLuu(true));
+    k('U4 đã lưu 2 → ô hiện 2; tải lỗi 500 → KHÔNG vẽ ô (không hiện "0" sai)', String(M2.viec('dong-y-bat-buoc')[0]?.props.value) === '2'
+      && M3.viec('dong-y-bat-buoc').length === 0, `${M2.viec('dong-y-bat-buoc')[0]?.props.value} · ${M3.viec('dong-y-bat-buoc').length}`);
   });
 
   await chay('Form Nhập', async () => {
@@ -691,7 +720,7 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const iNc = bk.search(/name:\s*'pos_nhu_cau'/), iAnh = bk.search(/name:\s*'pos_anh_nhu_cau'/);
     k('SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước', iNc > 0 && iAnh > iNc);
-    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 5 bảng (ANH-APP-1 thêm pos_anh_the_them) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'\];/.test(bk));
+    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 6 bảng (ANH-APP-1 thêm pos_anh_the_them, GIAO-VIEC-1 thêm kho_anh_viec) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
   });
 
   sv.close();

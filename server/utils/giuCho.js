@@ -17,8 +17,10 @@ const { ghiNhatKy, tien } = require('./nhatKyDon');
 const { kiemPin } = require('./pinKhach');
 const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
 const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
+const { noiDungQr } = require('./chuKhach');   // CHU-KHACH-1: mẫu nội dung CK trong QR (khoá đọc ngược ở đó)
 const { voucherDangGiu, CACH_GIU_VOUCHER, voucherDaDung } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
 const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá UNIQUE ma_gui (khuôn khiTrung của Kho)
+const { MAU_MA_GUI } = require('./chongTrung');   // CHONG-TRUNG-1: MỘT mẫu mã lượt bấm cho phiên thanh toán và lệnh ghi tiền
 const giaoHang = require('./giaoHang');   // GIAO-MA-1: phiên giữ mã giảm phí Ahamove
 const { kiemDuHang } = require('../kho/banHang');   // KHO-3a B3b: giữ hàng = phiên 'cho' còn hạn (như ví, voucher)
 
@@ -42,7 +44,6 @@ const tomPhien = (p, order = null) => ({
 });
 
 // ── KET-NOI-1 B1: mã lượt bấm (khuôn kho_phieu.ma_gui) ──
-const MAU_MA_GUI = /^[A-Za-z0-9_-]{8,64}$/;
 const LOI_QR = () => loi(502, 'PAYOS_LOI', 'Cổng QR không tạo được QR — thử lại, hoặc dùng QR tĩnh của quán');   // cùng câu dòng tạo QR hỏng bên dưới (Cấm: không sửa dòng đó)
 /** Phiên đã tạo cho mã `maGui` (q: { queryOne } hoặc tx) → câu trả cho lần gửi lại; null = chưa có. Cùng mã mà thân / cách / người tạo khác,
  *  hoặc phiên đã giữ ví mà lần này không xin trừ tài khoản → 409 (không trả nhầm phiên). Phiên QR chưa có QR (lần đầu còn đang gọi cổng)
@@ -143,7 +144,12 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   let phien = await queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [kq.id]);
   if (cach === 'payos') {
     try {
-      const link = await cong.taoQr({ id: phien.ma_payos, soTien: phien.con_lai, noiDung: phien.noi_dung, hetGiay });
+      // CHU-KHACH-1: QR QUẦY mang mẫu nội dung CK của quán (Cài đặt › Chữ gửi khách); noi_dung LƯU vẫn là chuỗi chuẩn → webhook so BẰNG như cũ.
+      // Phiên App (kenh 'APP') giữ chuỗi chuẩn: QR đi ra /api/kh (qr.chuoi — hợp đồng v11 ghi `TQD<…> APP<4 số>`), phiếu đợt 1 không đổi /api/kh.
+      // payOS (không NOI_DUNG_SO_HD) giữ TQD<id> — đối soát theo orderCode, mô tả tối đa 9 ký tự.
+      // Đọc mẫu lỗi (kho chập chờn) → chuỗi chuẩn: chữ không được làm hỏng việc thu tiền.
+      const qrNoiDung = cong.NOI_DUNG_SO_HD && kenh !== 'APP' ? await noiDungQr(phien.noi_dung).catch(() => phien.noi_dung) : phien.noi_dung;
+      const link = await cong.taoQr({ id: phien.ma_payos, soTien: phien.con_lai, noiDung: qrNoiDung, hetGiay });
       await run('UPDATE pos_phien_thanh_toan SET qr = ?, checkout_url = ? WHERE id = ?', [link.qr, link.checkout_url, phien.id]);
       phien = { ...phien, ...link };
     } catch (e) {

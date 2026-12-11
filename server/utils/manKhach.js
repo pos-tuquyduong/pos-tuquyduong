@@ -11,6 +11,7 @@ const { query, queryOne, run } = require('../database');
 const { getNow, normalizePhone } = require('./helpers');
 const { layVoucherKhach } = require('./diemKhach');
 const { layToiDaVoucher } = require('./voucherCode');
+const chuKhach = require('./chuKhach');   // CHU-KHACH-1: chữ dòng giảm màn khách
 const { gomRes } = require('./giuCho');
 const { readFlashState } = require('./flashState');
 const { menuQuay } = require('../routes/products');
@@ -129,11 +130,11 @@ async function layMenu() {
 
 // ── Bản hiển thị của phiên (dựng một lần khi quầy báo) ───────────────────────
 /** Tên dòng voucher cho màn khách — KHÔNG hiện mã (chủ quán 05.12 câu 4: người đứng sau nhìn mã là dùng được). */
-async function tenDongVoucher(v) {
+async function tenDongVoucher(v, chu) {
   const d = await queryOne('SELECT discount_type, discount_value FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [v.ma]);
   const gt = Number(d?.discount_value) || 0;
-  const muc = !gt ? '' : d.discount_type === 'percent' ? ` ${gt}%` : ` ${gt.toLocaleString('vi-VN')}đ`;
-  return v.ship ? `Voucher giảm phí giao${muc}` : `Voucher giảm${muc}`;
+  const muc = !gt ? '' : d.discount_type === 'percent' ? `${gt}%` : `${gt.toLocaleString('vi-VN')}đ`;
+  return chuKhach.chuDien(v.ship ? 'mk_voucher_ship' : 'mk_voucher', { muc }, chu);   // CHU-KHACH-1: chữ ở Cài đặt › Chữ gửi khách
 }
 
 /** Dựng lại giỏ bằng ĐÚNG đường tính của máy chủ; lệch tổng với phiên (Giờ vàng đổi…) → bỏ danh sách, chỉ giữ tổng. */
@@ -166,12 +167,15 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
     hien.phi_giao = Math.round((ct.shipping_fee || 0) + (ct.giam_ship || 0));   // phí giao đủ; phần voucher bù nằm ở dòng "Voucher giảm phí giao"
     const dongVc = [];
-    for (const v of ct.vouchers || []) dongVc.push([await tenDongVoucher(v), v.so_tien]);   // VOUCHER-2: từng voucher
+    const chu = await chuKhach.docCaiDatChu();   // CHU-KHACH-1: đọc MỘT lần cho mọi dòng giảm
+    const ten = (khoa, bien) => chuKhach.chuDien(khoa, bien, chu);
+    for (const v of ct.vouchers || []) dongVc.push([await tenDongVoucher(v, chu), v.so_tien]);   // VOUCHER-2: từng voucher
     // voucher gõ ở ô mã (đường cũ, orders.js ghi vào discount_code) cũng là voucher → không hiện mã (câu 4)
     const laVcOMa = ct.discount_code && await queryOne('SELECT 1 AS co FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?) LIMIT 1', [ct.discount_code]);
-    const tenMa = !ct.discount_code ? 'Ưu đãi' : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }) : `Mã ${ct.discount_code}`;
-    for (const [ten, tien] of [['Giờ vàng', ct.flash_discount], [ct.customer_tier ? `Hạng ${ct.customer_tier}` : 'Hạng thành viên', ct.tier_discount],
-      [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten, tien: Math.round(tien) });
+    const tenMa = !ct.discount_code ? await ten('mk_uu_dai') : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }, chu) : await ten('mk_ma', { ma: ct.discount_code });
+    const tenHang = ct.customer_tier ? await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung');
+    for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
+      [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }
   return { hien, voucherLoi, xet };
 }
