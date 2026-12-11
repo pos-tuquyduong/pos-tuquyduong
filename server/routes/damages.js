@@ -123,10 +123,10 @@ router.get('/stats', authenticate, async (req, res) => {
     
     // Theo sản phẩm
     const byProduct = await query(`
-      SELECT product_code, product_name, SUM(quantity) as total_qty, SUM(damage_value) as total
+      SELECT product_code, co_ma, MIN(product_name) as product_name, SUM(quantity) as total_qty, SUM(damage_value) as total
       FROM pos_damage_logs
       WHERE strftime('%Y-%m', created_at) = ?
-      GROUP BY product_code
+      GROUP BY product_code, COALESCE(co_ma, '')
       ORDER BY total_qty DESC
       LIMIT 10
     `, [monthStr]);
@@ -191,8 +191,10 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
           COALESCE(MAX(unit_price), 0) AS gia, COUNT(*) AS n
         FROM pos_order_items WHERE order_id = ? AND product_code = ? AND dong_cha_id IS NULL AND COALESCE(co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);
       if (!Number(dong.n)) {
-        const laCon = await tx.queryOne('SELECT 1 AS co FROM pos_order_items WHERE order_id = ? AND product_code = ? LIMIT 1', [order_id, product_code]);
-        return laCon ? loi(400, 'Topping trong ly báo cùng ly — chọn dòng món của ly đó', 'TOPPING_BAO_THEO_LY') : loi(400, 'Sản phẩm không có trong đơn hàng');
+        // con = 0: món có trong đơn ở cỡ KHÁC (CO-LY-1) · con = 1: chỉ có dạng topping trong ly · không dòng nào: không có trong đơn
+        const khac = await tx.queryOne('SELECT MIN(CASE WHEN dong_cha_id IS NULL THEN 0 ELSE 1 END) AS con FROM pos_order_items WHERE order_id = ? AND product_code = ?', [order_id, product_code]);
+        if (khac?.con != null && Number(khac.con) === 0) return loi(400, 'Đơn không có món này ở cỡ đã chọn', 'CO_KHONG_HOP_LE');
+        return khac?.con != null ? loi(400, 'Topping trong ly báo cùng ly — chọn dòng món của ly đó', 'TOPPING_BAO_THEO_LY') : loi(400, 'Sản phẩm không có trong đơn hàng');
       }
       const da = await tx.queryOne(`SELECT COALESCE(SUM(quantity), 0) AS sl, COALESCE(SUM(refund_amount), 0) AS tien
         FROM pos_damage_logs WHERE order_id = ? AND product_code = ? AND COALESCE(co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);

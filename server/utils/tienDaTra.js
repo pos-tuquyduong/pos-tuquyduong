@@ -15,7 +15,7 @@
  */
 async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const dong = await tx.query(`SELECT id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, dong_cha_id
-    FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // CO-LY-1: co_ma — damages.js đền theo (mã, cỡ)   // TOPPING-1: id + dong_cha_id để damages.js gom topping vào ly
+    FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
   const gia = dong.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
