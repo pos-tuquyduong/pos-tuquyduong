@@ -826,5 +826,6 @@ HEAD ĐÃ KIỂM: 369b6bea
 ## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
 - Hợp đồng v45 → **v51**. Chạy ở HEAD: VOUCHER2 195/0 · DOISOAT1 138/0 · gia_lap 190/0 · HOPDONG_KH 212/0 · CHUKHACH1 42/0.
 - Q-A…Q-D: chat trả lời 11.12 11:50 (phieu.md).
+- Ghép lại sau DONG-Y-2 mới: VOUCHER2 195/0 · HOPDONG_KH 212/0 · DONGY2 44/0.
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 87cb75d9
+HEAD ĐÃ KIỂM: 0943712e
