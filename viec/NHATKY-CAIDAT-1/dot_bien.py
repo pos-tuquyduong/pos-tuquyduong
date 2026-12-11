@@ -40,7 +40,7 @@ DOT_BIEN = [
   ('BV-tram-left-join', [(IN, 't.che_do, t.ip, t.ma_bam FROM (SELECT 1) LEFT JOIN pos_tram_in t ON t.id = 1', 'che_do, ip, ma_bam FROM pos_tram_in WHERE id = 1', 1)], r'✗ T4[ab] '),
   ('BV-quyen-chua-co-dong', [(US, '  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: key, cot: { allowed: 0 } };\n', '', 1)], r'✗ T8c '),
   ('VS-dong-gon-lo', [(NK, "filter(([k, v]) => (!kieuCua(k) || kieuCua(k) === 'tien') && v !== null && v !== '')", "filter(([k, v]) => v !== null && v !== '')", 1)], r'✗ T4[dg] '),
-  ('BV-sao-luu-nhat-ky', [(BK, ", 'pos_anh_the_them', 'pos_nhat_ky_cai_dat'];", ", 'pos_anh_the_them'];", 1),
+  ('BV-sao-luu-nhat-ky', [(BK, ", 'kho_anh_viec', 'pos_nhat_ky_cai_dat'];", ", 'kho_anh_viec'];", 1),
                           (BK, "const BACKUP_TABLES = [\n", "const BACKUP_TABLES = [\n  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },\n", 1)], r'✗ T1m '),
   ('VS-sao-luu-ca-hai', [(BK, "const BACKUP_TABLES = [\n", "const BACKUP_TABLES = [\n  { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' },\n", 1)], r'✗ T1m '),
   ('VS-quet-ham-phu', [(KD, "const kq = await nk.ghi(req, { cua: 'cong_thuc', man: 'Kho › Công thức', chup: (tx) => mon.chupCongThuc(tx, id) }, (tx) =>",
