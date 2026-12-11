@@ -335,7 +335,7 @@ BÀI HỌC:     KHOÁ 3 (1 đã làm, 2 đề xuất) · NGUYÊN TẮC 3 (đề 
   (đã sửa trước khi nhận báo cáo); thêm E6 "quầy đổi quà không bị chặn" + đột biến VS-CHAN-CA-QUAY; C1 thêm `GET /menu`; thư App KH viết lại hết (mục "Hai cửa",
   "Không đổi", câu "CHƯA quyết", dòng báo lại); lời dưới ô Cài đặt (AppKhachHang.jsx) kể đủ 5 cửa + build dist; chú thích dongY.js + dòng mô tả bài trong
   bộ kiểm; hợp đồng thêm `CHUA_DONG_Y` vào lỗi riêng của gift card, đổi quà, nhận mã bill / nhận điểm.
-- Không làm theo agent: ca "nhập gift card không tốn lượt" — giới hạn gift card giữ trong bộ nhớ (`gioiHan.giuLuot`), bài thử không đọc được → ghi CHƯA KIỂM.
+- Ca "nhập gift card không tốn lượt": lúc đầu bỏ với lý do SAI ("bộ nhớ, không đọc được") — soát vòng 1 bắt; đã thêm E4d (đo từ ngoài: 5 lần 403 cùng IP rồi lần 6 không 429).
 - `PHIEN_BAN` giữ 45: v45 chưa gộp, phần 2 cùng PR. Không đọc được main (người gác chặn fetch main / gh) → chat kiểm số lúc gộp.
 
 ## Bước 4–7 phần 2

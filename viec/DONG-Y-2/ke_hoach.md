@@ -228,3 +228,5 @@ tiêu lượt kéo dài mã). Đã sửa: gộp `canDongY`; C2 có đối chứn
 - Đột biến: BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP (gỡ cổng từng cửa), BV-CHAN-DAT-DON (neo mới), VS-CHAN-SAU-GIU-LUOT
   (cổng dời vào nhanQuaToken SAU giữ lượt → E1/E2 "không tốn lượt" bắt), VS-LOI-CU (câu cũ) → E5.
 - K5 — phải KHÔNG bị chặn: công tắc 0 (E*b), đã đồng ý (E*c), xem `/qua`, `/gift-card/da-mua`, `/diem`, `/vi`, `/don`, `/toi` (C1), huỷ đơn / xoá TK (C9), quầy.
+- Vòng sửa 1 (soát 11.12): "quầy không đổi" khoá cho CẢ BỐN hàm dùng chung App ↔ quầy — E6 (doiQua), E7 (nhapCoGioiHan), E8 (nhanDiemMaBill, nhanMaUuDai) +
+  đột biến VS-CHAN-CA-QUAY, VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY, VS-MA-BILL-CA-QUAY; E4d (gift card: 403 không tính lượt sai) + VS-GIFT-SAU-GIU-LUOT.

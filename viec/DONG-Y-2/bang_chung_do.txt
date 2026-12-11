@@ -71,3 +71,15 @@ TỔNG: 23 đạt · 17 hỏng · SỐ CA 40
 
 SỐ CA cong_cu/thu_DONGY2.js: 40
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
+
+== Soát phần 2 vòng 1 (11.12.2026): thu_DONGY2.js thêm E4d, E7, E8, E3 (a)/(c) cùng ma_bam, tên khối [C]; thu_HOPDONG_KH.js ca "v45 phần 2" đọc CẢ gạch
+   "- Mọi cửa khác" + tên ca v45 bỏ "hai cửa". Bản bài = HEAD 3a9dcac4. Chạy lại (A16):
+-- thu_DONGY2.js trên kho GỐC 9490226 → 24 đạt · 19 hỏng · SỐ CA 43 (thêm so với trên: E3c đỏ vì (a) đã tiêu ma_bam → 409 DA_DOI_ROI; E4d đỏ):
+  ✗ E3c POST /qua/:id/doi: bật 2 + khách đã đồng ý 2 → 200 voucher (KHÔNG chặn)  — HTTP 200 · HTTP 409 · DA_DOI_ROI
+  ✗ E4d POST /gift-card/nhap: 5 lần CHUA_DONG_Y cùng IP KHÔNG tính lượt sai → đồng ý → lần 6 vẫn 404 GIFT_KHONG_CO (không 429)  — HTTP 404 · GIFT_KHONG_CO / … (5 lần) · …
+  (E7, E8 xanh trên gốc — ca K5 "quầy KHÔNG bị chặn"; khoá bằng đột biến VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY, VS-MA-BILL-CA-QUAY.)
+-- thu_HOPDONG_KH.js trên kho GỐC 9490226 → 186 đạt · 3 hỏng (v45, v45 Luật 4xx, v45 phần 2 — như trên).
+-- Trên code ĐÃ VÁ (HEAD 3a9dcac4): thu_DONGY2.js TỔNG: 43 đạt · 0 hỏng · SỐ CA 43 · thu_HOPDONG_KH.js 189 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_DONGY2.js: 43
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
