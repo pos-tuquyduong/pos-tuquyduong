@@ -253,8 +253,8 @@ async function main() {
   k('v38: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v38" đủ ý (công tắc 404, khoá máy, tối đa 10, dạng tin); nhật ký v38 THONG-BAO-1; PHIEN_BAN ≥ 38; "Đã hẹn" hết đặc tả /thiet-bi',
     thieuTb.length === 0 && thieuChuTb.length === 0 && /10 máy/.test(ghiTb) && /^- v38 · [^\n]*THONG-BAO-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 38 && !cat(md, '## Đã hẹn', '## Phần máy đọc').includes('`POST /thiet-bi` (token)'),
     [...thieuTb, ...thieuChuTb].join(', '));
-  // v39 (DONG-Y-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39): dong_y_phien_ban ở /toi (máy đọc + bảng chữ), dòng bảng xac-minh có dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" có CHUA_DONG_Y
-  // (CHƯA bật → KHÔNG ở ma_loi) + câu giữ dòng đồng ý khi xoá tài khoản, nhật ký có dòng v39
+  // v39 (DONG-Y-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39): dong_y_phien_ban ở /toi (máy đọc + bảng chữ), dòng bảng xac-minh có dong_y_chinh_sach, "Ghi chú v39"
+  // + câu giữ dòng đồng ý khi xoá tài khoản, nhật ký có dòng v39. DONG-Y-2 (v50, chủ quán duyệt 10.12): CHUA_DONG_Y đã bật → rời "Đã hẹn" lên ma_loi — ca v50 dưới.
   const ghiV37 = cat(md, '### Ghi chú v39', '### Ghi chú v38');
   const daHen = cat(md, '## Đã hẹn', '## Phần máy đọc');
   const dongXm = bangChu.split('\n').find((l) => l.includes('`POST /dang-nhap/xac-minh`')) || '';
@@ -262,10 +262,49 @@ async function main() {
     ...(traCua('/toi').includes('khach.dong_y_phien_ban') && dongToi.includes('dong_y_phien_ban') ? [] : ['/toi dong_y_phien_ban']),
     ...(dongXm.includes('dong_y_chinh_sach') ? [] : ['xac-minh dong_y_chinh_sach']),
     ...(ghiV37.includes('`dong_y_chinh_sach`') && ghiV37.includes('`POST /toi/dong-y`') && /LỚN HƠN/.test(ghiV37) ? [] : ['Ghi chú v39']),
-    ...(daHen.includes('`CHUA_DONG_Y`') && /giữ dòng đồng ý/i.test(daHen) && !MA.has('CHUA_DONG_Y') ? [] : ['Đã hẹn CHUA_DONG_Y']),
+    ...(/GIỮ các dòng đồng ý/.test(ghiV37) ? [] : ['Ghi chú v39 giữ dòng đồng ý khi xoá tài khoản']),
     ...(/^- v39 · [^\n]*DONG-Y-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 39 ? [] : ['nhật ký / PHIEN_BAN v39'])];
-  k('v39: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v39',
+  k('v39: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v39" + giữ dòng đồng ý khi xoá tài khoản, nhật ký v39',
     thieuV37.length === 0, thieuV37.join(', '));
+  // v50 (DONG-Y-2, chủ quán duyệt 10.12): CHUA_DONG_Y bật — ma_loi + mục chữ "Mã lỗi" (ca chung ở trên), dòng bảng xac-minh + POST /don có CHUA_DONG_Y, "Ghi chú v50" nhắc
+  // khoá Cài đặt dong_y_bat_buoc + 403 + hai cửa phần 1 (xac-minh, POST /don — 4 cửa phần 2 ở ca dưới), "Đã hẹn" hết CHUA_DONG_Y, nhật ký v50. ĐỎ trên hợp đồng gốc v44 (CHUA_DONG_Y còn ở "Đã hẹn").
+  const ghiV50 = cat(md, '### Ghi chú v50', '\n### ');
+  const dongDon = bangChu.split('\n').find((l) => l.includes('`POST /don`')) || '';
+  const thieuV50 = [
+    ...(MA.has('CHUA_DONG_Y') ? [] : ['ma_loi CHUA_DONG_Y']),
+    ...(dongXm.includes('`CHUA_DONG_Y`') && dongDon.includes('`CHUA_DONG_Y`') ? [] : ['dòng bảng xac-minh / POST /don']),
+    ...(['`dong_y_bat_buoc`', '403', '`POST /don`', '`POST /dang-nhap/xac-minh`', '`POST /toi/dong-y`', '`CAN_TEN`'].every((x) => ghiV50.includes(x)) ? [] : ['Ghi chú v50']),
+    ...(!daHen.includes('CHUA_DONG_Y') ? [] : ['Đã hẹn còn CHUA_DONG_Y']),
+    ...(/^- v50 · [^\n]*DONG-Y-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 50 ? [] : ['nhật ký / PHIEN_BAN v50'])];
+  k('v50: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v50" (dong_y_bat_buoc, 403, xac-minh + POST /don, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v50',
+    thieuV50.length === 0, thieuV50.join(', '));
+  // DONG-Y-2 soát vòng 1: cổng CHUA_DONG_Y đứng TRƯỚC chỗ tìm đơn cũ theo khoa_gui → gửi lại khoá của đơn ĐÃ tạo vẫn 403 → "Luật 4xx" phải kể 403
+  // CHUA_DONG_Y trong ngoại lệ ("4xx = chưa tạo đơn" sai cho ca này), Ghi chú v50 trỏ Luật 4xx; dòng v39 dong_y_chinh_sach không còn "TUỲ CHỌN" trần.
+  const luat4xx = md.split('\n').find((l) => l.startsWith('- **Luật 4xx:**')) || '';
+  const dongDyV39 = cat(md, '### Ghi chú v39', '### Ghi chú v38').split('\n').find((l) => l.includes('nhận thêm `dong_y_chinh_sach`')) || '';
+  const thieuV50b = [
+    ...(/TRỪ[^.]*403 `CHUA_DONG_Y`/.test(luat4xx) ? [] : ['Luật 4xx thiếu 403 CHUA_DONG_Y']),
+    ...(ghiV50.includes('Luật 4xx') ? [] : ['Ghi chú v50 không trỏ Luật 4xx']),
+    ...(dongDyV39 && !dongDyV39.includes('(TUỲ CHỌN,') ? [] : ['v39 dong_y_chinh_sach còn "TUỲ CHỌN" trần'])];
+  k('v50: Luật 4xx kể 403 CHUA_DONG_Y là ngoại lệ (có thể đã có đơn); Ghi chú v50 trỏ Luật 4xx; v39 dong_y_chinh_sach hết "TUỲ CHỌN" trần',
+    thieuV50b.length === 0, thieuV50b.join(', '));
+  // DONG-Y-2 phần 2 (chủ quán 10.12 18:52): CHUA_DONG_Y chặn thêm 4 cửa + MỘT câu giải thích. Dòng bảng của 4 cửa có `CHUA_DONG_Y`; Ghi chú v50 kể 4 cửa,
+  // chép ĐÚNG câu của loi.js (đọc nguồn, không viết lại), dặn App làm lại thao tác; dòng "Mọi cửa khác" hết 4 cửa; mục chữ "Mã lỗi" dòng v50 kể 4 cửa.
+  const CUA4 = ['POST /nhan-diem', 'POST /nhan-ma-bill', 'POST /qua/:id/doi', 'POST /gift-card/nhap'];
+  const cauLoi = (doc('server', 'routes', 'kh', 'loi.js').match(/^\s+CHUA_DONG_Y: \[403, '([^']+)'\]/m) || [])[1] || '';
+  // CẢ gạch "- Mọi cửa khác" (mọi dòng nối tiếp tới gạch kế), bỏ vế "Quầy không đổi (… tại quầy …)" — soát vòng 1 phần 2: trước chỉ đọc dòng đầu.
+  const khoiKhac = (ghiV50.split('\n- ').find((g) => g.startsWith('Mọi cửa khác')) || '').split('\n### ')[0];
+  const dongKhac = khoiKhac.split('Quầy không đổi')[0];
+  const dongMaV50 = cat(md, '## Mã lỗi', '## Đã hẹn').split('\n').find((l) => l.startsWith('Bắt buộc đồng ý Chính sách (v50)')) || '';
+  const thieuV50c = [
+    ...CUA4.filter((c) => !(bangChu.split('\n').find((l) => l.includes('`' + c + '`')) || '').includes('`CHUA_DONG_Y`')).map((c) => `dòng bảng ${c}`),
+    ...CUA4.filter((c) => !ghiV50.includes('`' + c + '`')).map((c) => `Ghi chú v50 thiếu ${c}`),
+    ...(cauLoi && ghiV50.includes(cauLoi) ? [] : [`Ghi chú v50 không chép câu loi.js "${cauLoi}"`]),
+    ...(/làm lại/.test(ghiV50) ? [] : ['Ghi chú v50 không dặn "làm lại" thao tác']),
+    ...(dongKhac && !/nhận điểm|nhận mã bill|đổi quà|nhập gift card/.test(dongKhac) ? [] : ['dòng "Mọi cửa khác" còn kể cửa đã chặn']),
+    ...CUA4.filter((c) => !dongMaV50.includes('`' + c + '`')).map((c) => `mục Mã lỗi v50 thiếu ${c}`)];
+  k('v50 phần 2: dòng bảng 4 cửa (nhận điểm, nhận mã bill, đổi quà, nhập gift card) có CHUA_DONG_Y; Ghi chú v50 kể 4 cửa + câu loi.js + "làm lại"; "Mọi cửa khác" hết 4 cửa; mục Mã lỗi kể 4 cửa',
+    thieuV50c.length === 0, thieuV50c.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 

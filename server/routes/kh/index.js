@@ -43,7 +43,7 @@ const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh gi
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
 const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xoá tài khoản (ẩn danh hoá)
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
-const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
+const { chuanPhienBan, docDongY, ghiDongY, canDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1 · DONG-Y-2 canDongY
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const hopTin = require('../../thong_bao/cuaKhach');   // THONG-BAO-KM-1: hộp tin + đếm chạm (handler ở thong_bao/cuaKhach.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
@@ -269,9 +269,21 @@ router.post('/thong-bao/:id/cham', hopTin.cham);
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
 
+// DONG-Y-2 — Chính sách bản 3 Điều 3: khách chưa đồng ý đủ bản bắt buộc (Cài đặt bật) thì "chưa thể đặt món, sử dụng ví và tích điểm bằng tài khoản" →
+// MỘT cổng (CÙNG canDongY với đăng ký) cho 5 cửa: POST /don, /nhan-diem, /nhan-ma-bill, /qua/:id/doi, /gift-card/nhap (chủ quán duyệt 10.12 18:52).
+// 403 CHUA_DONG_Y TRƯỚC mọi bước của cửa: không ghi gì, không giữ lượt. App mở màn đồng ý → POST /toi/dong-y → làm lại đúng thao tác. Xem / đăng nhập không chặn.
+async function chanChuaDongY(req, res, next) {
+  try {
+    if (await canDongY({ queryOne }, await docDongY({ queryOne }, req.khach.id))) return bao(res, 'CHUA_DONG_Y');
+  } catch (err) {
+    return loiMayChu(res, err, 'kh dong y');
+  }
+  return next();
+}
+
 // QUA-TANG-1: quà đã mua + nhập mã (token khách — SĐT từ token)
 router.get('/gift-card/da-mua', giftCard.daMua);
-router.post('/gift-card/nhap', giftCard.nhap);
+router.post('/gift-card/nhap', chanChuaDongY, giftCard.nhap);
 
 // KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
 router.get('/giao/dia-chi', giao.diaChi);
@@ -430,7 +442,7 @@ router.get('/qua', async (req, res) => {
   }
 });
 
-router.post('/qua/:id/doi', async (req, res) => {
+router.post('/qua/:id/doi', chanChuaDongY, async (req, res) => {
   try {
     tra(res, await doiQua.doiQua({ phone: req.khach.phone, rewardId: parseInt(req.params.id, 10) || 0, canPin: false, chiVoucher: true,
       maBam: (req.body || {}).ma_bam, nguoi: 'app_kh' }));
@@ -488,7 +500,8 @@ router.post('/gio/bao-gia', async (req, res) => {
   }
 });
 
-router.post('/don', async (req, res) => {
+// DONG-Y-2: cổng chanChuaDongY TRƯỚC mọi bước đặt đơn (trước cả tra khoa_gui) — đồng ý xong gửi lại cùng khoa_gui thì nhận đúng đơn cũ.
+router.post('/don', chanChuaDongY, async (req, res) => {
   try {
     tra(res, await donApp.datDon(req.khach, req.body || {}));
   } catch (err) {
@@ -515,8 +528,8 @@ const nhanQuaToken = (ham, loai) => async (req, res) => {
   }
   return ham(quaToken(req), res);
 };
-router.post('/nhan-ma-bill', nhanQuaToken(nhanMaUuDai, 'nhan_ma_bill'));
-router.post('/nhan-diem', nhanQuaToken(nhanDiemMaBill, 'nhan_diem'));
+router.post('/nhan-ma-bill', chanChuaDongY, nhanQuaToken(nhanMaUuDai, 'nhan_ma_bill'));   // DONG-Y-2: cổng TRƯỚC giữ lượt
+router.post('/nhan-diem', chanChuaDongY, nhanQuaToken(nhanDiemMaBill, 'nhan_diem'));
 
 // P3 (Q6): khách đặt / đổi PIN của CHÍNH mình — SĐT từ token. MATKHAU-1: ĐỔI cần pin_cu hoặc vừa xác minh mã (routes/kh/matKhau.js).
 router.put('/pin', matKhau.doiPin);
