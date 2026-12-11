@@ -27,7 +27,9 @@ DOT_BIEN = [
   ('VS-GIEO-DOI', [(NB, "if (!Number((await tx.queryOne('SELECT COUNT(*) AS n FROM pos_nhan_mon')).n)) {", 'if (true) {', 1)], r'✗ A3b? '),
   ('BV-SAO-LUU', [(BK, "  { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1\n", '', 1)], r'✗ A5 '),
   # ── B: danh sách nhãn — chỉ chủ quán, kiểm đủ trước khi ghi ──
-  ('BV-CHI-CHU', [(PR, "router.put('/nhan-mon', ...CHI_CHU,", "router.put('/nhan-mon', authenticate,", 1)], r'✗ B4 '),
+  ('VS-SO-MON-0', [(NM, 'so_mon: dem.get(x.id) || 0', 'so_mon: 0', 1)], r'✗ B1c '),
+  ('BV-DOC-XAC-THUC', [(PR, "router.get('/nhan-mon', authenticate, async", "router.get('/nhan-mon', async", 1)], r'✗ B1d '),
+  ('BV-CHI-CHU',[(PR, "router.put('/nhan-mon', ...CHI_CHU,", "router.put('/nhan-mon', authenticate,", 1)], r'✗ B4 '),
   ('BV-CHI-CHU-XOA', [(PR, "router.delete('/nhan-mon/:id', ...CHI_CHU,", "router.delete('/nhan-mon/:id', authenticate,", 1)], r'✗ B4 '),
   ('VS-MAU-THEM', [(NM, "kem: ['Kem', '#fef3c7', '#92400e'] };", "kem: ['Kem', '#fef3c7', '#92400e'], lam: ['Lam', '#29406b', '#ffffff'] };", 1)], r'✗ B1 '),
   ('BV-TOI-DA-MAN', [(NJ, 'setToiDa(r.toi_da);', 'setToiDa(2);', 1)], r'✗ B6h '),
@@ -58,6 +60,10 @@ DOT_BIEN = [
   ('BV-CHIP', [(CN, '  if (!ds || !ds.length) return null;', '  return null;', 1)], r'✗ E1 '),
   ('BV-CHIP-QUAY', [(BH, '<ChipNhan ds={s.nhan_hien} />', '', 1)], r'✗ E2 '),
   ('VS-FORM-TOI-DA-CUNG', [(TT, 'if (nhanCon().length >= dsNhan.toiDa) {', 'if (nhanCon().length >= 2) {', 1)], r'✗ C5[fg] '),
+  ('BV-TAT-NHAC', [(TT, 'setNhan(nhan.filter((x) => x !== id)); setNhac(false); return;', 'setNhan(nhan.filter((x) => x !== id)); return;', 1)], r'✗ C5h '),
+  ('BV-KHOA-CHI-XEM', [(TT, 'data-nhan={x.id} disabled={chiXem}', 'data-nhan={x.id}', 1)], r'✗ C5i '),
+  ('BV-CHU-DANG-AN', [(TT, "{x.ten}{x.hien === 0 ? ' (đang ẩn)' : ''}", '{x.ten}', 1)], r'✗ C5j '),
+  ('BV-CHIP-THU-GON', [('client/src/pages/BanHang/banHang.css', '  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }', '}', 1)], r'✗ E3b '),
   ('BV-NHAC-TOI-DA', [(TT, '    if (nhanCon().length >= dsNhan.toiDa) { setNhac(true); return; }\n', '', 1)], r'✗ C5c '),
 ]
 BAI = 'thu_NHANMON1.js'
