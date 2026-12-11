@@ -8,6 +8,7 @@
 const express = require('express');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const mk = require('../utils/manKhach');
+const nk = require('../utils/nhatKyCaiDat');
 
 const router = express.Router();
 const loiRa = (res, { status, error, code, ...them }) => res.status(status).json({ error, code, ...them });
@@ -46,7 +47,10 @@ router.post('/quay/chot-voucher', authenticate, bao((req) => mk.chotVoucher(req.
 
 // ── Chủ quán / quản lý: danh sách máy + thu hồi ──
 router.get('/may', authenticate, checkPermission('manage_settings'), bao(async () => ({ may: await mk.danhSachMay() })));
-router.post('/may/:id/thu-hoi', authenticate, checkPermission('manage_settings'), bao((req) => mk.thuHoiMay(req.params.id, req.user.username)));
+router.post('/may/:id/thu-hoi', authenticate, checkPermission('manage_settings'), bao((req) => mk.thuHoiMay(req.params.id, req.user.username, {
+  run: (sql, p) => nk.ghi(req, { cua: 'man_khach_may', man: 'Màn khách', chup: (tx) => nk.chupDong(tx, `SELECT 'may:' || id AS _id, COALESCE(ten, 'Màn khách ' || id) AS _ten,
+    CASE WHEN thu_hoi_luc IS NULL THEN 'đang dùng' ELSE 'đã thu hồi' END AS trang_thai FROM pos_man_khach_may WHERE id = ?`, [req.params.id]) }, (tx) => tx.run(sql, p)),
+})));
 
 // ── Màn khách ──
 router.post('/ghep', bao(async (req) => mk.ghep(req.body?.ma, req.body?.ten, req.ip)));

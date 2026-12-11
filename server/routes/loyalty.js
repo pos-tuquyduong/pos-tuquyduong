@@ -17,7 +17,7 @@
  */
 
 const express = require('express');
-const { query, run } = require('../database');
+const { query } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
 const { normalizePhone } = require('../utils/helpers');
 const { doiQua, dsQua, dsQuaDaDoi, giaoQua } = require('../utils/doiQua');   // DOI-DIEM-1: MỘT hàm đổi quà (phát voucher qua phatVoucher)
@@ -122,6 +122,7 @@ router.post('/qua-da-doi/:id/giao', authenticate, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const BANG_TICH_DIEM = { mon: 'pos_products', goi: 'pos_packages', hang: 'pos_membership_tiers' };
 const ID_TICH_DIEM_TOI_DA = 500;
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
 
 router.get('/tich-diem', authenticate, checkPermission('manage_promotions'), async (req, res) => {
   try {
@@ -145,7 +146,10 @@ router.put('/tich-diem', authenticate, checkPermission('manage_promotions'), asy
       || !ids.every((id) => Number.isSafeInteger(id) && id > 0) || typeof bat !== 'boolean') {
       return res.status(400).json({ error: 'Chọn món / gói / hạng cần đổi tích điểm rồi thử lại', code: 'TICH_DIEM_SAI' });
     }
-    const kq = await run(`UPDATE ${bang} SET tich_diem = ? WHERE id IN (${ids.map(() => '?').join(', ')})`, [bat ? 1 : 0, ...ids]);
+    const dsId = ids.map(() => '?').join(', ');
+    const kq = await nk.ghi(req, { cua: 'tich_diem', man: 'Điểm & quà', chup: (tx) => nk.chupDong(tx,
+      `SELECT '${loai}:' || id AS _id, name AS _ten, tich_diem FROM ${bang} WHERE id IN (${dsId})`, ids) },
+    (tx) => tx.run(`UPDATE ${bang} SET tich_diem = ? WHERE id IN (${dsId})`, [bat ? 1 : 0, ...ids]));
     res.json({ success: true, doi: Number(kq.changes || 0) });
   } catch (err) {
     loiGhi(res, err);   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ lời nội bộ

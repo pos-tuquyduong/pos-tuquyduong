@@ -1,0 +1,109 @@
+# CAN-DUYET-2 — bằng chứng đỏ
+# Lần 1 (10.12, HEAD a706666 — chỉ thêm bài thử; server/ + client/src/ = main 8a1b696f): 8 đạt · 68 hỏng · tổng 76 ca, mã thoát 1.
+# Lần 2 (10.12, sau khi siết T6 · T7 · C4 hộp ở 9b68ab2f / 6eaaf9ea): 8 đạt · 68 hỏng · tổng 76 ca, mã thoát 1.
+# Lần 3 (10.12, vòng sửa 1 — bài ở c7a90822: thêm T10, ca gửi lại cùng ma_gui, ca loại lạ ×2, so mã lỗi C2 / C4 loại lạ — A16): bài ở HEAD chạy
+#   trên bản sao server/ + client/src/ của main 8a1b696f (git archive 8a1b696f → thư mục nháp, nối node_modules;
+#   node cong_cu/thu_CANDUYET2.js --may-chu <nháp>/server --src <nháp>/client/src)
+#   → 6 đạt · 74 hỏng · tổng 80 ca, mã thoát 1. Phần [T] tĩnh (đọc nguồn client — chạy được trên cổng GitHub không Chromium) đỏ 10/10.
+#   (Lần 3 ít "đạt" hơn lần 2 vì "C2 dữ liệu sai" và "C4 loại lạ" nay so cả mã lỗi — trên gốc chúng xanh oan, người soát vòng 1 bắt.)
+# Lần 4 (10.12, vòng sửa 2 — bài ở 2f32d888: thêm T11 + 7 ca làm thẳng gửi lại / thiếu mã / kết quả lưu / quyền trước mật khẩu; T2 khoá đọc chung theo
+#   người — A16): cùng cách chạy trên bản sao main 8a1b696f → 6 đạt · 82 hỏng · tổng 88 ca, mã thoát 1. Phần [T] tĩnh đỏ 11/11.
+# Lần 5 (10.12, vòng sửa 4 — chat soát thay — bài ở cb47fe60: thêm 2 ca theo soát vòng 3 — A16): cùng cách chạy trên bản sao main 8a1b696f
+#   → 6 đạt · 84 hỏng · tổng 90 ca, mã thoát 1. Phần [T] tĩnh đỏ 11/11.
+# Các dòng ✗ của lần 5 = 74 dòng của lần 3 dưới đây + 8 ca của lần 4 + 2 ca của lần 5 ở cuối danh sách (bỏ phần chi tiết sau tên ca):
+  ✗ T1 api.js: viecApi.xin(loai, du) gửi POST /viec/yeu-cau kèm loai
+  ✗ T2 xinDuyet.js: useCachLam đọc cach_lam của /viec/tom-tat; guiXin gọi viecApi.xin
+  ✗ T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi chủ quán duyệt" gọi guiXin('chinh_vi'
+  ✗ T4 CapHang.jsx: khối cấp hiện khi có quyền HOẶC xin được; nút "Gửi chủ quán duyệt" gọi guiXin('kim_cuong'
+  ✗ T5 GiftCardKhach.jsx: nút Huỷ mã cho chủ quán, người xin được, quản lý mật khẩu; xin qua guiXin('huy_gift'
+  ✗ T6 HoiPin.jsx: kiểu mật khẩu (matKhau) — ô chữ, lỗi MAT_KHAU_SAI / QUA_NHIEU_LAN báo dưới ô
+  ✗ T7 HopDuyet.jsx: thẻ chờ + dòng "Đã xử lý" của loại khác in_gift vẽ mo_ta
+  ✗ T8 CaiDatViec.jsx: ô "Ai duyệt" khoá theo khoaAiDuyet; ô "để biết" không còn chỉ in_gift
+  ✗ T9 ViecNoi.jsx: kêu theo loại của id mới (cho_loai) — loại đầu tiên không im lặng; dải "để biết" vẽ mo_ta
+  ✗ T10 api.js: lamThang qua api.ghiTien; vanTay bỏ cả pin lẫn mat_khau; xinDuyet.lamBangMatKhau gọi viecApi.lamThang
+  ✗ C1a LOAI đúng 5 loại theo thứ tự (danh sách trắng)
+  ✗ C1b mặc định (không có dòng CSDL): ba loại mới "chu", hết hạn 240 phút; để biết ví 1 · Kim Cương 0 · huỷ gift 1; in_gift vẫn 30 phút
+  ✗ C1c chủ quán + PIN đổi chỉnh ví / huỷ gift sang "Quản lý hoặc chủ quán" → 200, đọc lại ql
+  ✗ C1d đổi Kim Cương sang ql → 400 CAI_DAT_KHONG_HOP_LE, đọc lại vẫn chu
+  ✗ C1e dòng CSDL Kim Cương bị sửa tay thành ql → máy chủ vẫn đọc chu
+  ✗ C1f màn cài đặt nhận cờ khoá của Kim Cương (loai.kim_cuong.khoaAiDuyet = chu); loại khác không khoá
+  ✗ C1g một tiếng chung "duyet_tien" cho ba loại mới, có trong danh sách âm thanh
+  ✗ C2 nhân viên xin chỉnh ví +10.000 → 200, yêu cầu chờ, du_lieu (số tiền, số dư lúc xin), mo_ta; ví CHƯA đổi
+  ✗ C2 người khác xin tiếp cùng khách → cùng yêu cầu, moi:false, MỘT dòng chờ
+  ✗ C2 hai người xin CÙNG LÚC cùng khách → một dòng chờ
+  ✗ [K5] khách khác (quản lý xin khi "Chỉ chủ quán") → yêu cầu riêng, không chặn oan
+  ✗ C2 dữ liệu sai (số 0 · lý do 2 ký tự · không SĐT) → 400 đúng mã của route cũ, không dòng nào
+  ✗ C2 xin trừ quá số dư khả dụng → 400 SO_DU_KHONG_DU, không dòng
+  ✗ C2 chủ quán xin → 409 TU_LAM_DUOC (làm thẳng bằng PIN ở nút cũ)
+  ✗ C4 quản lý duyệt chỉnh ví khi "Chỉ chủ quán" → 403 CAN_CHU_QUAN, ví không đổi
+  ✗ C2 chủ quán bấm Duyệt hai lần CÙNG LÚC → một 200 + một 409; ví +10.000 ĐÚNG một lần, một dòng sổ
+  ✗ C2 dòng sổ ví ghi NGƯỜI DUYỆT, ghi chú có lý do + người xin + số yêu cầu
+  ✗ C2 yêu cầu ghi cả người xin + người duyệt
+  ✗ C2 bấm Duyệt lần nữa sau khi xong → 409 DA_XU_LY, ví không đổi
+  ✗ C4/C5 quản lý xin +10.000 → chủ quán Duyệt → ví +10.000, một dòng
+  ✗ C2 số dư đổi sau lúc xin → 409 SO_DU_DA_DOI ("lúc xin 50.000đ, nay 51.000đ"), ví không đổi, yêu cầu VẪN chờ
+  ✗ C2 từ chối → 200, ví + sổ KHÔNG đổi
+  ✗ C2 sau từ chối xin lại được (khoá một-yêu-cầu-chờ nhả)
+  ✗ C2 lúc duyệt khả dụng không đủ trừ → 400 SO_DU_KHONG_DU, ví không đổi, yêu cầu vẫn chờ
+  ✗ C2 yêu cầu quá hạn → 409 YEU_CAU_HET_HAN
+  ✗ C4 gửi thẳng /wallets/adjust: nhân viên → 403; chủ quán thiếu / sai PIN → 400 PIN, ví không đổi
+  ✗ [K5] chủ quán ở quầy chỉnh ví bằng PIN như cũ → 200
+  ✗ [K5] nhân viên được cấp quyền adjust_balance + PIN chủ quán → 200 như cũ
+  ✗ C2 khách xoá tài khoản → yêu cầu chờ thành "Từ chối — khách đã xoá tài khoản"; duyệt → 409 DA_XU_LY, KHÔNG đẻ lại ví
+  ✗ C3 cach_lam khi "Chỉ chủ quán": chủ pin · quản lý xin · nhân viên xin (cả ba loại)
+  ✗ C3 cài ql: quản lý chinh_vi / huy_gift = mat_khau, Kim Cương vẫn xin; nhân viên vẫn xin
+  ✗ C3 quản lý (ql) xin mà không gõ mật khẩu → 409 TU_LAM_DUOC, không dòng
+  ✗ C3 mật khẩu sai → 400 MAT_KHAU_SAI, không ghi gì
+  ✗ C3 quản lý (ql) + mật khẩu đúng → làm ngay: ví +5.000 một dòng, sổ ghi quản lý; hộp có dòng "duyet" người xin = người duyệt
+  ✗ C3 gửi lại lệnh làm thẳng cùng ma_gui → 200 trung, ví vẫn +5.000 một lần, một dòng sổ, một dòng yêu cầu
+  ✗ C4 (K4) chủ quán nhận "để biết" của lượt quản lý tự làm (loại chinh_vi, có mo_ta)
+  ✗ C3 quản lý làm thẳng khi khách đang có yêu cầu chờ → 409 DANG_CHO_DUYET, không ghi
+  ✗ C3 cài ql: quản lý + chủ quán cùng duyệt → một 200; ví +2.000 đúng một lần
+  ✗ C3 cài lại "Chỉ chủ quán": quản lý gửi kèm mật khẩu → 403, không ghi
+  ✗ C2 nhân viên xin cấp hạng chỉ cấp 3 tháng → 200 chờ, mo_ta có tên hạng; sổ thẻ chưa đổi
+  ✗ C2 số tháng 61 → SO_THANG_KHONG_HOP_LE · hạng bán → HANG_KHONG_PHAI_CHI_CAP · thu hồi khi không giữ → KHONG_CO_HANG_DE_THU_HOI · việc lạ → 400
+  ✗ C2 hai người xin CÙNG LÚC cấp hạng cho một khách → một dòng chờ
+  ✗ C4 quản lý duyệt Kim Cương → 403 CAN_CHU_QUAN (kể cả dòng CSDL bị sửa thành ql)
+  ✗ C4 quản lý làm thẳng Kim Cương bằng mật khẩu → 403
+  ✗ C2 chủ quán duyệt hai lần CÙNG LÚC → một 200; sổ thẻ ĐÚNG một dòng cap 3 tháng, người ghi = chủ quán
+  ✗ C2 xin thu hồi khi khách đang giữ → duyệt → thêm một dòng thu_hoi
+  ✗ C2 khách đã được cấp sau lúc xin → 409 HANG_DA_DOI, sổ thẻ không thêm, yêu cầu vẫn chờ
+  ✗ C2 khách đã bị thu hồi sau lúc xin → 400 KHONG_CO_HANG_DE_THU_HOI, sổ không thêm
+  ✗ C2 hạng thôi "chỉ cấp" sau lúc xin → 400 HANG_KHONG_PHAI_CHI_CAP, không ghi
+  ✗ C2 từ chối cấp hạng → sổ thẻ không đổi
+  ✗ C2 nhân viên xin huỷ thẻ → 200 chờ, 4 ký tự cuối, thẻ CHƯA huỷ
+  ✗ C2 thiếu lý do → 400 GIFT_CAN_LY_DO; thẻ không có → 404 GIFT_KHONG_CO
+  ✗ C2 hai người xin huỷ CÙNG LÚC một thẻ → một dòng chờ
+  ✗ C4 quản lý duyệt huỷ gift khi "Chỉ chủ quán" → 403 CAN_CHU_QUAN
+  ✗ C2 chủ quán duyệt hai lần CÙNG LÚC → một 200; thẻ huỷ, huy_boi = chủ quán, lý do có người xin
+  ✗ C2 thẻ đã nhập sau lúc xin → 409 GIFT_DA_NHAP, thẻ không huỷ, yêu cầu vẫn chờ
+  ✗ C2 từ chối huỷ → thẻ không đổi
+  ✗ C3 cài ql: quản lý huỷ thẳng bằng mật khẩu → thẻ huỷ, huy_boi = quản lý
+  ✗ C4 (K4) tom-tat chủ quán có id yêu cầu ví + cho_loai = chinh_vi; quản lý (Chỉ chủ quán) không có
+  ✗ C4 (K4) hộp Cần duyệt 200, thẻ ví có mo_ta + du_lieu, không đọc nhầm thẻ gift
+  ✗ C4 nhân viên đọc tom-tat → 200, cach_lam có đủ ba loại, không id nào để duyệt
+  ✗ C4 loại lạ → 400 "Loại yêu cầu không có", không ghi
+  ✗ C4 (K4) kiemViec gọi thẳng với loại lạ + thân huỷ gift hợp lệ → loi 400 YEU_CAU_KHONG_HOP_LE
+  ✗ C4 (K4) duyệt yêu cầu loại lạ → 400 YEU_CAU_KHONG_HOP_LE, thẻ gift KHÔNG bị huỷ / in, yêu cầu vẫn chờ
+  ✗ T11 ViKhach.jsx: chinhMatKhau đi qua xong(...) (r.trung → câu vàng cauDaGhi, hộp mở); GiftCardKhach báo trung của huỷ bằng mật khẩu
+  ✗ C3 làm thẳng KHÔNG mã lượt bấm → 400 KHOA_GUI_SAI, không ghi (đường mới bắt buộc mã)
+  ✗ C3 trả lời + kết quả lưu chống trùng chỉ { success, yeu_cau: { id, loai, trang_thai } } — không SĐT / tên khách
+  ✗ C3 trừ đúng bằng số dư rồi gửi lại cùng ma_gui → lần 2 200 trung (không 400 SO_DU_KHONG_DU), số dư 0, một dòng sổ
+  ✗ C3 lỗi trong giao dịch không lưu mã: hết yêu cầu chờ, gửi lại cùng ma_gui → 200 làm thật (không trung), ví +9.000
+  ✗ C3 cài "Chỉ chủ quán": quản lý gõ SAI mật khẩu → 403 KHONG_CO_QUYEN (không phải 400 MAT_KHAU_SAI)
+  ✗ C3 gửi lại cùng ma_gui sau khi cài đặt đổi về "Chỉ chủ quán" → 200 trung, ví không đổi
+  ✗ C3 huỷ gift làm thẳng rồi gửi lại cùng ma_gui → 200 trung (không 409 GIFT_DA_HUY), một dòng yêu cầu
+  ✗ C3 cài ql: thân sai (lý do 2 ký tự) + mật khẩu sai → 400 CAN_LY_DO trước mật khẩu (không MAT_KHAU_SAI), không ghi
+  ✗ C3 (K4) xinViec gọi thẳng: quản lý làm thẳng khi đang "Chỉ chủ quán" → loi 403 KHONG_CO_QUYEN, không ghi (chốt trong giao dịch)
+
+# Bài thử cũ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6 mục 7–9) — bản ở HEAD chạy trên bản sao main 8a1b696f:
+# cong_cu/thu_AMTHANH1.js --may-chu <nháp>/server → 151 đạt · 1 hỏng (danh sách trắng việc âm thanh — mục 7):
+  ✗ E2 có đúng 7 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi"; duyet_gift, duyet_kho, viec_moi — VIEC-DUYET-1; duyet_tien — CAN-DUYET-2) và 3 tiếng có sẵn (ding, chuong, bip)
+# cong_cu/thu_BAO1b.js --goc <nháp> → 128 đạt · 2 hỏng. Bản gốc của bài trên code mới ĐỎ ở D2c (HoiPin đổi điều kiện) → bài sửa thường (mục 9): D2c nới đúng
+# một nhóm tuỳ chọn, thêm ca D2c2 đỏ trên gốc. (F1 đỏ vì thư mục nháp không có kiem_tra_truoc_khi_giao.js — không phải bằng chứng; ở kho thật F1 xanh.)
+  ✗ D2c2 HoiPin kiểu mật khẩu (CAN-DUYET-2): chỉ MAT_KHAU_SAI / QUA_NHIEU_LAN là lỗi của ô — giữ ô mở
+
+# Số ca trên code ĐÃ VÁ (HEAD):
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_BAO1b.js: 130

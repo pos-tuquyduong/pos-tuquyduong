@@ -232,12 +232,23 @@ async function main() {
     const exe = client.execute.bind(client);
     const S = { cau: [], nuotGhi: false, catGhi: false, nem: null };
     client.execute = async (st) => {
-      const sql = typeof st === 'string' ? st : st.sql;
-      S.cau.push(sql);
-      if (S.nem && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) throw S.nem;
-      if (S.catGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return exe({ sql, args: [String(st.args[0]).slice(0, 300), ...st.args.slice(1)] });
-      if (S.nuotGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return { rows: [], columns: [], rowsAffected: 1, lastInsertRowid: 0n };
+      S.cau.push(typeof st === 'string' ? st : st.sql);
       return exe(st);
+    };
+    // NHATKY-CAIDAT-1: câu ghi logo đi trong GIAO DỊCH cùng nhật ký Cài đặt → giả lỗi / nuốt / cắt ở execute của giao dịch (đường ghi thật)
+    const txGoc = client.transaction.bind(client);
+    client.transaction = async (...a) => {
+      const t = await txGoc(...a);
+      const te = t.execute.bind(t);
+      t.execute = async (st) => {
+        const sql = typeof st === 'string' ? st : st.sql;
+        S.cau.push(sql);
+        if (S.nem && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) throw S.nem;
+        if (S.catGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return te({ sql, args: [String(st.args[0]).slice(0, 300), ...st.args.slice(1)] });
+        if (S.nuotGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return { rows: [], columns: [], rowsAffected: 1, lastInsertRowid: 0n };
+        return te(st);
+      };
+      return t;
     };
     const app = express();
     app.use(express.json());

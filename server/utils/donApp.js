@@ -40,6 +40,7 @@ const giftCard = require('./giftCard');   // QUA-TANG-1: dòng gift của App �
 const { khaDungVi } = require('../routes/wallets');
 const { quaCuaKhach } = require('./quaChaoMung');
 const { gomTopping } = require('./topping');   // TOPPING-1
+const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
 const maDong = (d) => (d.sx_product_type != null ? `${d.sx_product_type}_${d.sx_product_id}` : null);
 const laDongNap = (productId) => Number(productId) <= ID_NAP_TU;   // KH-NAP-1: dải dòng nạp của taoDon (viKhach.js) — gồm dải gift
@@ -129,8 +130,8 @@ function docGio(b) {
   const giao = b.cach_nhan === 'giao' ? docGiao(b.giao) : null;
   if (giao && giao.status) return giao;
   if (b.ma_giam != null && typeof b.ma_giam !== 'string') return sai;
-  // VOUCHER-2: vouchers = mảng mã voucher trong ví (≤ 10 mã, mỗi mã ≤ 32 ký tự); số tối đa mỗi đơn do máy chủ kiểm (VUOT_SO_VOUCHER).
-  if (b.vouchers != null && !(Array.isArray(b.vouchers) && b.vouchers.length <= 10
+  // VOUCHER-2: vouchers = mảng mã voucher trong ví (≤ trần VOUCHER_TOI_DA.tran mã — VOUCHER-3 một nguồn, mỗi mã ≤ 32 ký tự); số tối đa mỗi đơn do máy chủ kiểm (VUOT_SO_VOUCHER).
+  if (b.vouchers != null && !(Array.isArray(b.vouchers) && b.vouchers.length <= VOUCHER_TOI_DA.tran
     && b.vouchers.every((v) => typeof v === 'string' && v.trim() && v.length <= 32))) return sai;
   const dong = [];
   for (const m of b.mon) {
@@ -280,7 +281,7 @@ async function baoGia(khach, gio, d) {
   const giam = [['ma_giam', ct.discount_amount], ['hang', ct.tier_discount], ['gio_vang', ct.flash_discount]]
     .filter(([, n]) => n > 0).map(([loai, so_tien]) => ({ loai, so_tien }))
     .concat(ct.giam_aha > 0 ? [{ loai: 'ma_ahamove', so_tien: ct.giam_aha }] : [])   // GIAO-MA-1: mã Ahamove (KHÔNG kèm mã — bí mật thương mại) đứng TRƯỚC voucher ship
-    .concat(ct.vouchers.filter((v) => v.so_tien > 0).map((v) => ({ loai: v.ship ? 'voucher_ship' : 'voucher', so_tien: v.so_tien, ma: v.ma })));   // VOUCHER-2
+    .concat(ct.vouchers.map((v) => ({ loai: v.ship ? 'voucher_ship' : 'voucher', so_tien: v.so_tien, ma: v.ma })));   // VOUCHER-2; VOUCHER-3: voucher 0đ đã bị bỏ ra (voucher_loi), không bị tiêu
   // Ghép dòng giỏ ↔ dòng taoDon: dòng thẻ theo dải product_id (taoDon đẩy thẻ SAU món), dòng món theo thứ tự — `j` = chỉ số trong gio.mon / d.ten.
   // TOPPING-1: dòng topping (cha ≠ null) không phải dòng giỏ — ghép vào `topping` của dòng món cha, theo thứ tự App gửi.
   const monCt = ct.items.filter((x) => !laDongThe(x.product_id) && !laDongNap(x.product_id) && x.cha == null), theCt = ct.items.find((x) => laDongThe(x.product_id));
@@ -302,6 +303,8 @@ async function baoGia(khach, gio, d) {
       // KH-MUA-2: phi_giao = phí GỐC (shipping_fee là phần khách trả sau mã Ahamove + voucher ship — hai phần giảm nằm ở giam[] ma_ahamove / voucher_ship) → tong = tam_tinh − Σ giam + phi_giao
       tam_tinh: ct.subtotal, giam, phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship + (ct.giam_aha || 0) : 0, tong: ct.total, ma_giam_loi: maLoi,
       voucher_loi: ct.voucher_loi.map(({ ma, code, error }) => ({ ma, code, error })),
+      // VOUCHER-3 (chủ quán 10.12): mọi voucher đang có của khách — App vẽ voucher không dùng được MỜ + lý do, không cho chọn (CÙNG hàm xét với quầy).
+      vouchers_xet: (ct.vouchers_xet || []).map(({ ma, dung_duoc, ly_do }) => ({ ma, dung_duoc, ly_do })),
       qua_chao_mung_dung_duoc: await quaDungDuoc(khach, gio, ct.total),   // VI-QUA-2
     },
   };
@@ -608,6 +611,11 @@ async function dsQuay() {
   }; })];
 }
 
+/** THONG-BAO-POS-1: đơn App MỚI đã trả từ `moc` — cùng nghĩa "mới" của quầy (DonAppNoi: đã trả, chưa bấm Đang làm), chưa huỷ / hoàn. */
+const SQL_DON_MOI = `SELECT a.id, a.ma, o.code FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
+  WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = '' AND ${DON_CON} ORDER BY a.id`;   // xuất cho bài thử soi chỉ mục
+const dsDonMoi = (moc) => query(SQL_DON_MOI, [moc]);
+
 /** Đang làm ('' → dang_lam) · Xong (dang_lam → xong); chỉ đơn đã trả, chưa bị huỷ / hoàn. Câu ghi có điều kiện — bấm lại / hai máy cùng bấm → false. */
 async function doiTienTrinh(id, buoc, nguoi) {
   if (buoc === 'dang_lam') {   // KH-MUA-2 (chủ quán Q1 Cách 1): đơn App có thẻ giao → "Đang làm" = "Nhận đơn" của màn Giao hàng, MỘT hàm
@@ -622,6 +630,6 @@ async function doiTienTrinh(id, buoc, nguoi) {
   return r.changes === 1;
 }
 
-module.exports = { baoGiaKhach, datDon, dsDon, chiTietDon, huyDon, dsQuay, doiTienTrinh, tienTrinh, giuLuotDat, gioCanPhaChe, GIOI,
+module.exports = { baoGiaKhach, datDon, dsDon, chiTietDon, huyDon, dsQuay, dsDonMoi, SQL_DON_MOI, doiTienTrinh, tienTrinh, giuLuotDat, gioCanPhaChe, GIOI,
   GIAO_APP, CO_TAI_XE,   // DON-GOP-1: utils/donQuay.js dùng chung chữ trạng thái thẻ giao với App
   bamGio };   // TOPPING-1: bài thử so băm giỏ không topping với công thức v18 (khoá gửi đang sống không lệch)

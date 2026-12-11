@@ -16,6 +16,8 @@ const { loiGhi } = require("./wallets");
 const hoSoKhach = require("../utils/hoSoKhach");   // HO-SO-2
 const gioiThieu = require("../utils/gioiThieu");   // GIOI-THIEU-1
 const { thanLoi: thanLoiKh } = require("./kh/loi");   // HO-SO-2: cùng mã + lời với App (EMAIL_SAI, GIOI_TINH_SAI, HOA_DON_*)
+const soDiaChi = require("../utils/soDiaChi");   // SO-DIA-CHI-1: sổ địa chỉ (cùng hàm với App)
+const { chuanDiaChi } = require("../utils/maKhach");
 
 const router = express.Router();
 
@@ -84,7 +86,8 @@ router.get("/", authenticate, async (req, res) => {
 
 /**
  * PUT /api/pos/v2/customers/:phone/address
- * Cập nhật địa chỉ khách hàng
+ * Cập nhật địa chỉ khách hàng — SO-DIA-CHI-1: đường CŨ một ô, ghi qua sổ (soDiaChi.datTuChuoiCu, cùng hàm PUT /toi của App cũ): có chữ → sửa địa chỉ
+ * mặc định (sổ trống → tạo "Nhà"), rỗng → xoá mặc định. Kiểm TRƯỚC khi tạo khách / ghi gì. Màn quầy mới dùng sổ (/:phone/dia-chi).
  */
 router.put("/:phone/address", authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
@@ -93,12 +96,17 @@ router.put("/:phone/address", authenticate, checkPermission('sua_khach'), async 
       return res.status(400).json({ error: "SĐT không hợp lệ" });
     }
 
-    const { address } = req.body;
-
+    const address = chuanDiaChi((req.body || {}).address === "" ? null : (req.body || {}).address);
+    const cu = await queryOne("SELECT address FROM pos_customers WHERE phone = ?", [phone]);
+    const kt = address && address.loi ? { loi: { code: address.loi } } : soDiaChi.chuoiCuHopLe(address, cu ? cu.address : undefined);
+    if (kt.loi) { const t = thanLoiKh(kt.loi.code); return res.status(t.status).json(t.body); }
+    if (kt.giu) return res.json({ success: true, phone, address: cu.address });   // gửi lại nguyên địa chỉ đang có → không đổi gì (soát lần 1)
     if (await chacCoKhach(phone, req.user.username)) return res.status(400).json({ error: "SĐT không hợp lệ", code: "SDT_KHONG_HOP_LE" });
-    await run("UPDATE pos_customers SET address = ?, updated_at = ? WHERE phone = ?", [address || null, getNow(), phone]);
+    const kh = await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [phone]);
+    const kq = await soDiaChi.datTuChuoiCu(kh.id, address, req.user.username);
+    if (kq.loi) { const t = thanLoiKh(kq.loi.code); return res.status(t.status).json(t.body); }
 
-    res.json({ success: true, phone, address: address || null });
+    res.json({ success: true, phone, address: kq.address });
   } catch (err) {
     loiGhi(res, err);
   }
@@ -208,6 +216,43 @@ router.put("/:phone/ho-so", authenticate, checkPermission('sua_khach'), async (r
   }
 });
 
+// ─── SO-DIA-CHI-1: sổ địa chỉ ở quầy — xem (mọi nhân viên), thêm / sửa chữ + ghi chú (sua_khach). KHÔNG có ma_vi_tri trong câu trả (quầy không hiện
+// mã làm chữ, không lấy / sửa vị trí), không xoá, không đổi mặc định (chủ quán câu 7 — việc của khách trong App). SĐT chưa là khách → 404, không tạo khách.
+const idKhach = async (req) => (await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [normalizePhone(req.params.phone)]))?.id ?? null;
+const KHONG_KHACH = { error: "Không tìm thấy khách hàng", code: "KHACH_KHONG_TON_TAI" };
+const traSo = async (res, khachId, kq, status = 200) => {
+  if (kq && kq.loi) { const { code, ...them } = kq.loi; const t = thanLoiKh(code, them); return res.status(t.status).json(t.body); }
+  res.status(status).json({ success: true, data: await soDiaChi.dsChoQuay(khachId) });
+};
+router.get("/:phone/dia-chi", authenticate, async (req, res) => {
+  try {
+    const id = await idKhach(req);
+    if (!id) return res.status(404).json(KHONG_KHACH);
+    await traSo(res, id);
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+router.post("/:phone/dia-chi", authenticate, checkPermission('sua_khach'), async (req, res) => {
+  try {
+    const id = await idKhach(req);
+    if (!id) return res.status(404).json(KHONG_KHACH);
+    await traSo(res, id, await soDiaChi.them(id, req.body, req.user.username), 201);
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+router.put("/:phone/dia-chi/:id", authenticate, checkPermission('sua_khach'), async (req, res) => {
+  try {
+    const id = await idKhach(req);
+    if (!id) return res.status(404).json(KHONG_KHACH);
+    const dc = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    await traSo(res, id, await soDiaChi.sua(id, dc, req.body, req.user.username));
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+
 /**
  * GET /api/pos/v2/customers/:phone — khách / đăng ký; chỉ có ví → khách lẻ; không gì → 404
  */
@@ -248,8 +293,13 @@ router.get("/:phone/full", authenticate, async (req, res) => {
       "SELECT * FROM pos_balance_transactions WHERE customer_phone = ? ORDER BY created_at DESC LIMIT 20",
       [phone],
     );
+    // SO-DIA-CHI-1: "▾ Lịch sử đơn" của thẻ khách — thêm giao_ve (tên địa chỉ đã giao về), co_giao (đơn có chuyến giao — gõ tay / đơn cũ không có
+    // giao_ve vẫn là đơn giao, soát lần 2) + mon_tom_tat (một câu cho cả trang, không N+1).
     const orders = await query(
-      "SELECT * FROM pos_orders WHERE customer_phone = ? ORDER BY created_at DESC LIMIT 20",
+      `SELECT o.*, (SELECT c.giao_ve FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS giao_ve,
+        EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS co_giao,
+        (SELECT group_concat(i.product_name || ' ×' || i.quantity, ', ') FROM pos_order_items i WHERE i.order_id = o.id) AS mon_tom_tat
+       FROM pos_orders o WHERE o.customer_phone = ? ORDER BY o.created_at DESC LIMIT 20`,
       [phone],
     );
 

@@ -4,7 +4,8 @@
  *
  * Việc MUA thẻ đi qua đúng luồng bán hàng thường (POST /api/pos/orders với membership_buy { tier_id, so_thang } — xem orders.js),
  * không có endpoint mua riêng ở đây (tránh 2 luồng thanh toán song song). CẤP không thu tiền, không qua đơn: chỉ quyền cap_hang
- * (mặc định chỉ owner) + PIN chủ quán (utils/pinChuQuan.js); mỗi lần cấp / thu hồi là MỘT dòng mới trong sổ (chỉ thêm).
+ * (mặc định chỉ owner) + PIN chủ quán (utils/pinChuQuan.js); mỗi lần cấp / thu hồi là MỘT dòng mới trong sổ (chỉ thêm). CAN-DUYET-2: người khác xin
+ * qua Việc › Cần duyệt (Kim Cương: luôn chỉ chủ quán duyệt) — duyệt chạy cùng kiemHang + ghiDongThe.
  *
  * Logic tra hạng dùng chung qua utils/membershipStatus.js — MỘT NGUỒN duy nhất.
  */
@@ -15,6 +16,10 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { normalizePhone, getNow } = require('../utils/helpers');
 const { getMembershipStatus, hanCacHang, hanSauDong, HAN_VO_HAN } = require('../utils/membershipStatus');
 const { coPinChuQuan, datPinChuQuan, kiemPinChuQuan } = require('../utils/pinChuQuan');
+const nk = require('../utils/nhatKyCaiDat');
+// Nhật ký Cài đặt: PIN chủ quán là bí mật — chỉ "đã đổi".
+const NK_PIN = { cua: 'pin_chu_quan', man: 'Hạng thành viên › PIN chủ quán',
+  chup: (tx) => nk.chupDong(tx, "SELECT 'pin' AS _id, 'PIN chủ quán' AS _ten, p.pin_bam FROM (SELECT 1) LEFT JOIN pos_pin_chu_quan p ON p.id = 1") };   // LEFT JOIN: đặt PIN lần đầu vẫn ra mục pin_bam "đã đổi"
 
 const router = express.Router();
 
@@ -60,7 +65,7 @@ router.get('/pin-chu-quan', authenticate, async (req, res) => {
 router.post('/pin-chu-quan', authenticate, async (req, res) => {
   try {
     const b = req.body || {};
-    const kq = await datPinChuQuan(req.user, b.mat_khau, b.pin, b.pin_lai, b.pin_cu);
+    const kq = await datPinChuQuan(req.user, b.mat_khau, b.pin, b.pin_lai, b.pin_cu, { run: (sql, p) => nk.ghi(req, NK_PIN, (tx) => tx.run(sql, p)) });
     if (kq.loi) return bao(res, kq.loi);
     res.json({ success: true, message: 'Đã đặt PIN chủ quán' });
   } catch (err) {
@@ -91,51 +96,51 @@ async function ghiDong(phone, hang, loai, soThang, nguoi) {
 }
 
 /** Chung cho cấp / thu hồi: SĐT chuẩn hoá được (khách chỉ có ở SX vẫn cấp được — không đòi pos_customers, không tạo khách) + hạng chi_cap. */
-async function docYeuCau(b) {
+async function docYeuCau(q, b) {
   const phone = normalizePhone(typeof b.phone === 'string' ? b.phone : '');
   if (!phone) return { loi: [400, 'SDT_KHONG_HOP_LE', 'SĐT không hợp lệ'] };
-  const hang = await queryOne('SELECT * FROM pos_membership_tiers WHERE id = ? AND is_active = 1', [b.tier_id ?? null]);
+  const hang = await q.queryOne('SELECT * FROM pos_membership_tiers WHERE id = ? AND is_active = 1', [b.tier_id ?? null]);
   if (!hang || hang.cach_co !== 'chi_cap') return { loi: [400, 'HANG_KHONG_PHAI_CHI_CAP', 'Chỉ cấp được hạng "chỉ cấp" đang bật'] };
   return { phone, hang };
 }
 
-// POST /api/pos/membership/cap { phone, tier_id, so_thang (1–60 | null = không thời hạn), pin } — không thu tiền, không qua đơn
-router.post('/cap', authenticate, checkPermission('cap_hang'), async (req, res) => {
-  try {
-    const b = req.body || {};
-    const yc = await docYeuCau(b);
-    if (yc.loi) return bao(res, yc.loi);
-    const voHan = b.so_thang === null;
-    const soThang = voHan ? null : Number(b.so_thang);
-    if (!voHan && !(typeof b.so_thang === 'number' && Number.isInteger(soThang) && soThang >= THANG_TOI_THIEU && soThang <= THANG_TOI_DA)) {
-      return bao(res, [400, 'SO_THANG_KHONG_HOP_LE', `Số tháng phải là số nguyên từ ${THANG_TOI_THIEU} đến ${THANG_TOI_DA}, hoặc không thời hạn`]);
-    }
-    const pin = await kiemPinChuQuan(b.pin);
-    if (pin.loi) return bao(res, pin.loi);
-    await ghiDong(yc.phone, yc.hang, 'cap', soThang, req.user.username);
-    res.json({ success: true, data: await getMembershipStatus(query, queryOne, getNow, yc.phone) });
-  } catch (err) {
-    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
+/**
+ * CAN-DUYET-2 — kiểm MỘT lần cấp / thu hồi: chỗ duy nhất cho /cap, /thu-hoi và xin / duyệt yêu cầu kim_cuong (server/viec). `q` = database hoặc tx.
+ * → { phone, hang, soThang, han } | { loi }. `han` = hạn hạng đó của khách lúc xét (null = chưa từng giữ) — duyệt so với lúc xin.
+ */
+async function kiemHang(q, b, viec, now = getNow()) {
+  const yc = await docYeuCau(q, b);
+  if (yc.loi) return yc;
+  const voHan = b.so_thang === null;
+  const soThang = viec !== 'cap' || voHan ? null : Number(b.so_thang);
+  if (viec === 'cap' && !voHan && !(typeof b.so_thang === 'number' && Number.isInteger(soThang) && soThang >= THANG_TOI_THIEU && soThang <= THANG_TOI_DA)) {
+    return { loi: [400, 'SO_THANG_KHONG_HOP_LE', `Số tháng phải là số nguyên từ ${THANG_TOI_THIEU} đến ${THANG_TOI_DA}, hoặc không thời hạn`] };
   }
-});
+  const han = hanCacHang(await q.query('SELECT * FROM pos_membership_purchases WHERE customer_phone = ? ORDER BY purchased_at, id', [yc.phone]))
+    .get(Number(yc.hang.id))?.han || null;
+  if (viec === 'thu_hoi' && (!han || han <= now)) return { loi: [400, 'KHONG_CO_HANG_DE_THU_HOI', 'Khách không đang giữ hạng này'] };
+  return { ...yc, soThang, han };
+}
 
-// POST /api/pos/membership/thu-hoi { phone, tier_id, pin } — chỉ khi khách đang giữ hạng chi_cap đó còn hạn
-router.post('/thu-hoi', authenticate, checkPermission('cap_hang'), async (req, res) => {
+/** Cấp / thu hồi ở quầy: quyền cap_hang + PIN chủ quán (sau kiểm dữ liệu — gõ sai không tốn lượt). */
+const capThuHoi = (viec) => async (req, res) => {
   try {
     const b = req.body || {};
-    const yc = await docYeuCau(b);
+    const yc = await kiemHang({ query, queryOne }, b, viec);
     if (yc.loi) return bao(res, yc.loi);
-    const han = hanCacHang(await query('SELECT * FROM pos_membership_purchases WHERE customer_phone = ? ORDER BY purchased_at, id', [yc.phone]))
-      .get(Number(yc.hang.id))?.han;
-    if (!han || han <= getNow()) return bao(res, [400, 'KHONG_CO_HANG_DE_THU_HOI', 'Khách không đang giữ hạng này']);
     const pin = await kiemPinChuQuan(b.pin);
     if (pin.loi) return bao(res, pin.loi);
-    await ghiDong(yc.phone, yc.hang, 'thu_hoi', null, req.user.username);
+    await ghiDong(yc.phone, yc.hang, viec, yc.soThang, req.user.username);
     res.json({ success: true, data: await getMembershipStatus(query, queryOne, getNow, yc.phone) });
   } catch (err) {
     loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
-});
+};
+// POST /api/pos/membership/cap { phone, tier_id, so_thang (1–60 | null = không thời hạn), pin } — không thu tiền, không qua đơn
+router.post('/cap', authenticate, checkPermission('cap_hang'), capThuHoi('cap'));
+// POST /api/pos/membership/thu-hoi { phone, tier_id, pin } — chỉ khi khách đang giữ hạng chi_cap đó còn hạn
+router.post('/thu-hoi', authenticate, checkPermission('cap_hang'), capThuHoi('thu_hoi'));
 
 module.exports = router;
 module.exports.ghiDongThe = ghiDongThe;
+module.exports.kiemHang = kiemHang;   // CAN-DUYET-2: xin / duyệt kim_cuong ở server/viec

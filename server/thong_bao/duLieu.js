@@ -1,0 +1,170 @@
+/**
+ * THONG-BAO-KM-1 — đọc / ghi CSDL của mục thông báo (khuôn LUAT §3: duong.js nhận yêu cầu, tinh.js phép tính, duLieu.js CSDL).
+ * Mọi hàm nhận `csdl` (database.js) + giờ `luc` truyền vào (getNow ở chỗ gọi) → bài thử chạy tất định.
+ * Lỗi trả dạng [status, code, lời] (duong.js đổi ra { error, code }).
+ */
+const H = require('./hangSo');
+const tinh = require('./tinh');
+const { kiemMo } = require('./mo');
+const nhom = require('./nhomKhach');
+const { docCaiDat, chuDon } = require('../utils/thongBao');
+
+const loi = (st, code, chu) => ({ loi: [st, code, chu] });
+
+/** Cài đặt đang dùng: tb_bat (công tắc quán), trần / giờ yên lặng (giá trị lạ → mặc định), mốc bật lại (Q9). */
+async function docCaiDatKm(csdl) {
+  const khoa = [...Object.keys(H.CAI_DAT), H.KHOA_BAT_LAI, 'tb_bat'];
+  const m = Object.fromEntries((await csdl.query(`SELECT key, value FROM pos_settings WHERE key IN (${khoa.map(() => '?').join(', ')})`, khoa)).map((r) => [r.key, r.value]));
+  return { ...tinh.caiDatTuDong(m), bat: m.tb_bat === '1', bat_lai_luc: tinh.chuanLuc(m[H.KHOA_BAT_LAI]) || '' };
+}
+
+const dsLoai = (csdl) => csdl.query(`SELECT ma, ten, bieu_tuong, tieu_de_mau, noi_dung_mau, mo_mac_dinh, gui_cho_mac_dinh, nhom
+  FROM tb_km_loai WHERE bat = 1 ORDER BY thu_tu, ma`);
+
+/** Phần chữ chung của tin soạn tay và gửi thử: loại (đang bật), tiêu đề, nội dung, mo → { loai, tieu_de, noi_dung, mo, hanMo } | { loi }. */
+async function kiemNoiDung(csdl, b, luc) {
+  const loai = typeof b.loai === 'string' ? await csdl.queryOne('SELECT ma, nhom FROM tb_km_loai WHERE ma = ? AND bat = 1', [b.loai]) : null;
+  if (!loai) return loi(400, 'TIN_KHONG_HOP_LE', 'Chọn loại tin');
+  const tieuDe = tinh.kiemChu(b.tieu_de, H.GIOI_HAN.tieu_de);
+  if (!tieuDe) return loi(400, 'TIN_KHONG_HOP_LE', `Tiêu đề 1–${H.GIOI_HAN.tieu_de} ký tự, một dòng`);
+  const noiDung = tinh.kiemChu(b.noi_dung, H.GIOI_HAN.noi_dung);
+  if (!noiDung) return loi(400, 'TIN_KHONG_HOP_LE', `Nội dung 1–${H.GIOI_HAN.noi_dung} ký tự, một dòng`);
+  const mo = await kiemMo(csdl, b.mo, luc);
+  if (!mo) return loi(400, 'TIN_KHONG_HOP_LE', 'Chỗ mở trong App không có hoặc không còn');
+  return { loai: loai.ma, nhom: loai.nhom, tieu_de: tieuDe, noi_dung: noiDung, mo: b.mo, hanMo: mo.het_han };
+}
+
+/** Đếm trước khi gửi (ô Gửi cho): số khách nhóm, số khách sẽ được đẩy, số khách có máy nhưng hôm nay đã đủ trần (chỉ vào hộp). null = nhóm sai. */
+async function demNhom(csdl, guiCho, luc) {
+  const dk = await nhom.dieuKienNhom(csdl, guiCho, luc);
+  if (!dk) return null;
+  const cd = await docCaiDatKm(csdl);
+  const c = nhom.cauKhach(dk, cd, luc);
+  const r = await csdl.queryOne(`SELECT COUNT(*) AS n, SUM(CASE WHEN co_may AND da_day < ? THEN 1 ELSE 0 END) AS day,
+    SUM(CASE WHEN co_may AND da_day >= ? THEN 1 ELSE 0 END) AS du FROM (${c.sql})`, [cd.toi_da_ngay, cd.toi_da_ngay, ...c.ts]);
+  return { so_khach: Number(r.n) || 0, so_day: Number(r.day) || 0, so_du_tran: Number(r.du) || 0 };
+}
+
+/** Phép kiểm CHUNG của tạo và sửa tin (một quy tắc — một hàm). b = { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? (thiếu = gửi ngay) }.
+ *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng.
+ *  → { nd, hen, hetHan, hanTuDat (1 = chủ quán tự đặt hạn, 0 = hạn mặc định) } | { loi } */
+async function kiemTin(csdl, b, luc) {
+  b = b || {};
+  const nd = await kiemNoiDung(csdl, b, luc);
+  if (nd.loi) return nd;
+  if (!(await nhom.dieuKienNhom(csdl, b.gui_cho, luc))) return loi(400, 'TIN_KHONG_HOP_LE', 'Nhóm khách không hợp lệ');
+  const cd = await docCaiDatKm(csdl);
+  let hen = luc;
+  if (b.hen_luc !== undefined && b.hen_luc !== null && b.hen_luc !== '') {
+    hen = tinh.chuanLuc(b.hen_luc);
+    if (!hen || hen < tinh.congGiay(luc, -H.HEN_QUA_KHU_GIAY)) return loi(400, 'TIN_KHONG_HOP_LE', 'Giờ hẹn không hợp lệ hoặc đã qua');
+    if (tinh.trongGioYen(hen, cd)) hen = tinh.hetGioYen(hen, cd);
+  } else if (tinh.trongGioYen(luc, cd)) {
+    return { ...loi(409, 'GIO_YEN_LANG', `Đang giờ yên lặng (${cd.gio_yen_tu}–${cd.gio_yen_den}) — hẹn sang lúc hết giờ yên lặng?`), goi_y: tinh.hetGioYen(luc, cd) };
+  }
+  // hạn mặc định suy từ `mo` (gio_vang: giờ kết thúc) tính theo giờ GỬI, không theo giờ soạn (hẹn tin Giờ vàng cho ngày mai)
+  let hetHan = hen === luc ? nd.hanMo : ((await kiemMo(csdl, nd.mo, hen)) || { het_han: nd.hanMo }).het_han;
+  const hanTuDat = b.het_han !== undefined && b.het_han !== null && b.het_han !== '' ? 1 : 0;   // 0 = hạn mặc định — tấm Sửa không gửi lại (bước 084)
+  if (hanTuDat) {
+    hetHan = tinh.chuanLuc(b.het_han);
+    if (!hetHan) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin không hợp lệ');
+  }
+  if (hetHan && hetHan <= hen) return loi(400, 'TIN_KHONG_HOP_LE', 'Hạn của tin phải sau giờ gửi');
+  return { nd, hen, hetHan, hanTuDat };
+}
+
+const raTin = (id, k) => ({ tin: { id, hen_luc: k.hen, trang_thai: 'hen' }, canh_bao: tinh.canhBaoChu(`${k.nd.tieu_de} ${k.nd.noi_dung}`) });
+
+/** Tạo tin (soạn tay); ai = { nguoi }. */
+async function taoTin(csdl, b, ai, luc) {
+  const k = await kiemTin(csdl, b, luc);
+  if (k.loi) return k;
+  const nd = k.nd;
+  const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, han_tu_dat, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ?)`, [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc]);
+  return raTin(Number(r.lastInsertRowid), k);
+}
+
+/** Câu ghi lên tin CHƯA bắt đầu gửi không đổi dòng nào: tin đã bắt đầu gửi / xong / huỷ / lỡ giờ → 409; không có (hoặc tin gửi thử) → 404. */
+const khongConHen = async (csdl, id, viec) => ((await csdl.queryOne("SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'", [id]))
+  ? loi(409, 'DA_BAT_DAU_GUI', `Tin đã bắt đầu gửi, đã xong hoặc đã huỷ — không ${viec} được`) : loi(404, 'KHONG_TIM_THAY', 'Không có tin này'));
+
+/** Sửa tin CHƯA bắt đầu gửi (chủ quán câu 12): cùng phép kiểm lúc tạo; điều kiện trạng thái trong câu ghi; so_sua + 1 (nhịp không ghi theo bản cũ). */
+async function suaTin(csdl, id, b, ai, luc) {
+  const k = await kiemTin(csdl, b, luc);
+  if (k.loi) return k;
+  const nd = k.nd;
+  const r = await csdl.run(`UPDATE tb_km_tin SET loai = ?, nhom = ?, tieu_de = ?, noi_dung = ?, mo = ?, het_han = ?, han_tu_dat = ?, gui_cho = ?, hen_luc = ?,
+    sua_boi = ?, sua_luc = ?, so_sua = so_sua + 1 WHERE id = ? AND trang_thai = 'hen'`,
+  [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, id]);
+  return r.changes === 1 ? raTin(id, k) : khongConHen(csdl, id, 'sửa');
+}
+
+/** Huỷ tin CHƯA bắt đầu gửi (điều kiện trong câu ghi). */
+async function huyTin(csdl, id, ai, luc) {
+  const r = await csdl.run("UPDATE tb_km_tin SET trang_thai = 'huy', huy_boi = ?, huy_luc = ? WHERE id = ? AND trang_thai = 'hen'", [ai.nguoi, luc, id]);
+  return r.changes === 1 ? {} : khongConHen(csdl, id, 'huỷ');
+}
+
+/** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). */
+async function dsTin(csdl) {
+  const cot = `t.id, t.loai, t.nhom, t.tieu_de, t.noi_dung, t.mo, t.het_han, t.han_tu_dat, t.gui_cho, t.hen_luc, t.trang_thai, t.ly_do, t.bat_dau_luc, t.tao_boi, t.sua_boi, t.sua_luc`;
+  const sap = await csdl.query(`SELECT ${cot} FROM tb_km_tin t WHERE t.trang_thai = 'hen' ORDER BY t.hen_luc, t.id`);
+  const da = await csdl.query(`SELECT ${cot},
+      (SELECT COUNT(*) FROM tb_km_gui g WHERE g.tin_id = t.id) AS so_may,
+      (SELECT COUNT(*) FROM tb_km_gui g WHERE g.tin_id = t.id AND g.ket_qua = 'ok') AS so_ok,
+      (SELECT COUNT(*) FROM tb_km_mo o WHERE o.tin_id = t.id) AS so_mo
+    FROM tb_km_tin t WHERE t.trang_thai IN ('dang_gui', 'xong', 'lo_gio', 'huy') ORDER BY COALESCE(t.bat_dau_luc, t.hen_luc) DESC, t.id DESC LIMIT 100`);
+  return { sap_gui: sap, da_gui: da.map((t) => ({ ...t, so_may: Number(t.so_may), so_ok: Number(t.so_ok), so_mo: Number(t.so_mo) })) };
+}
+
+/** Ô "Người nhận" (B8 bổ sung): đếm KHÁCH (không máy), bỏ XOA-; "bật Ưu đãi" cùng vị từ máy với câu chọn người nhận. */
+async function nguoiNhan(csdl, luc) {
+  const cd = await docCaiDatKm(csdl);
+  const m = nhom.mayUuDai(cd.bat_lai_luc);
+  const dem = async (dk, ts = []) => Number((await csdl.queryOne(`SELECT COUNT(DISTINCT m.khach_id) AS n FROM tb_thiet_bi m JOIN pos_customers c ON c.id = m.khach_id
+    WHERE c.phone NOT LIKE 'XOA-%' AND ${dk}`, ts)).n) || 0;
+  const nen = (t) => dem(`${tinh.NEN_TANG_SQL} = ?`, [t]);   // cùng luật nền tảng với sổ gửi (tinh.nenTang)
+  return {
+    don_hang: await dem('m.cho_phep = 1'),
+    uu_dai: await dem(m.sql, m.ts),
+    ios: await nen('ios'), android: await nen('android'), web: await nen('web'),
+    tat_uu_dai_30: Number((await csdl.queryOne(`SELECT COUNT(DISTINCT s.khach_id) AS n FROM tb_km_dong_y s JOIN pos_customers c ON c.id = s.khach_id
+      WHERE c.phone NOT LIKE 'XOA-%' AND s.nguon = 'doi_cong_tac' AND s.uu_dai = 0 AND s.luc >= ?
+        AND NOT EXISTS (SELECT 1 FROM tb_thiet_bi m WHERE m.khach_id = s.khach_id AND ${m.sql})`, [tinh.congNgay(luc, -H.GIU_HOP_NGAY), ...m.ts])).n) || 0,
+  };
+}
+
+// ── Hộp tin App ────────────────────────────────────────────────────────────
+const COT_HOP = 't.id, t.nhom, t.tieu_de, t.noi_dung, t.bat_dau_luc AS luc, t.het_han, t.mo';
+const raHop = (t) => ({ id: String(t.id), nhom: t.nhom, tieu_de: t.tieu_de, noi_dung: t.noi_dung, luc: t.luc, het_han: t.het_han || null, mo: t.mo });
+
+/** Hộp tin của khách: tin ưu đãi / tin quán đã bắt đầu gửi tới nhóm có khách + tin đơn của chính khách (theo SĐT hiện tại) — 30 ngày, ≤ 50, mới trước. */
+async function hopKhach(csdl, khach, luc) {
+  const moc = tinh.congNgay(luc, -H.GIU_HOP_NGAY);
+  const km = await csdl.query(`SELECT ${COT_HOP} FROM tb_km_nhan n JOIN tb_km_tin t ON t.id = n.tin_id
+    WHERE n.khach_id = ? AND t.trang_thai IN ('dang_gui', 'xong') AND t.bat_dau_luc >= ? ORDER BY t.bat_dau_luc DESC, t.id DESC LIMIT ?`, [khach.id, moc, H.HOP_TOI_DA]);
+  const cd = await docCaiDat();
+  const don = (await csdl.query(`SELECT g.id, g.ma_don, g.luc, o.code FROM tb_da_gui g JOIN pos_don_app a ON a.ma = g.ma_don
+      JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
+    WHERE a.phone = ? AND g.luc >= ? ORDER BY g.luc DESC, g.id DESC LIMIT ?`, [khach.phone, moc, H.HOP_TOI_DA]))
+    .map((d) => ({ id: 'd' + d.id, nhom: 'don_hang', tieu_de: cd.tieu_de, noi_dung: chuDon(cd, { ma: d.ma_don, code: d.code }), luc: d.luc, het_han: null, mo: 'don:' + d.ma_don }));
+  return [...km.map(raHop), ...don].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)).slice(0, H.HOP_TOI_DA);
+}
+
+/** Hộp tin chung (khách CHƯA đăng nhập, B12): chỉ tin "Tất cả khách" đã bắt đầu gửi, chưa hết hạn, 30 ngày, ≤ 50, mới trước. */
+async function hopChung(csdl, luc) {
+  return (await csdl.query(`SELECT ${COT_HOP} FROM tb_km_tin t WHERE t.gui_cho = 'tat_ca' AND t.trang_thai IN ('dang_gui', 'xong')
+    AND t.bat_dau_luc >= ? AND (t.het_han IS NULL OR t.het_han > ?) ORDER BY t.bat_dau_luc DESC, t.id DESC LIMIT ?`,
+  [tinh.congNgay(luc, -H.GIU_HOP_NGAY), luc, H.HOP_TOI_DA])).map(raHop);
+}
+
+/** Đếm chạm (KHÔNG danh tính): tin có thật, đã gửi, ≤ 30 ngày → ghi tb_km_mo; không thì false (404). */
+async function ghiCham(csdl, id, nenTang, tu, luc) {
+  if (!/^\d{1,12}$/.test(id) || !(await csdl.queryOne("SELECT 1 AS c FROM tb_km_tin WHERE id = ? AND trang_thai IN ('dang_gui', 'xong') AND bat_dau_luc >= ?",
+    [Number(id), tinh.congNgay(luc, -H.GIU_HOP_NGAY)]))) return false;
+  await csdl.run('INSERT INTO tb_km_mo (tin_id, nen_tang, tu, luc) VALUES (?, ?, ?, ?)', [Number(id), nenTang, tu || null, luc]);
+  return true;
+}
+
+module.exports = { docCaiDatKm, dsLoai, kiemNoiDung, demNhom, taoTin, suaTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };

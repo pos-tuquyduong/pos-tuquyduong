@@ -23,6 +23,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Màn **📦 Đơn** (trước là Lịch sử đơn; DON-GOP-1) + ngăn phải + nhật ký + ⇄ đổi cách trả | **P18** · **DON-GOP-1** | Tra cứu, việc sau bán, và đơn App / giao đang chờ |
 | Thẻ 📱 đơn app + chuông | *(khi làm App KH)* | Tự in, chuông nhắc 15 giây tới khi mở thẻ |
 | Ô mã khuyến mãi + hàng chip voucher + dòng giảm trên giỏ / bill | **VOUCHER-2** | Một mã chung + tối đa N voucher của khách (chủ quán Q14 12.11) |
+| **Thẻ khách gọn** (Bán hàng · ngăn Đơn) + **khung giao rút gọn** + khối giao trên bill | **SO-DIA-CHI-1** | Sổ địa chỉ ≤ 5, một mặc định; chủ quán duyệt 10.12 |
 
 ## 2 · API THẬT ĐÃ CÓ (P19 xong) — bản mẫu mô phỏng đúng những đường này
 
@@ -85,7 +86,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   Giỏ thêm từng dòng **"Ưu đãi <MÃ> −x"**, **"Voucher <MÃ> −x"** (và **"Giảm phí giao −x"** khi đơn giao có voucher ship); dòng tổng = phải trả.
 - `[CHẮC]` **Bill khách**: các dòng giảm nằm dưới danh sách món, "Voucher <MÃ>" dưới dòng ưu đãi; đơn giao có voucher ship thì thêm
   **"Phí giao <gốc>"** + (khi có mã giảm phí Ahamove, chế độ "cho khách" — chủ quán duyệt 05.12) **"Mã Ahamove −x"** + **"Giảm phí giao −x"** (voucher ship tính sau mã). **Tem cốc và phiếu pha chế KHÔNG đổi.** Điểm tính trên tiền khách trả.
-- `[CHẮC]` Đổi / bỏ khách hoặc in xong → bỏ hết voucher đã chọn (voucher gắn khách). Bản mẫu không có luồng giao hàng — dòng phí giao chỉ thử ở tờ in.
+- `[CHẮC]` Đổi / bỏ khách hoặc in xong → bỏ hết voucher đã chọn (voucher gắn khách). Voucher ship và mã Ahamove chỉ thử ở tờ in (khung giao của bản mẫu dùng phí giả 23.000đ).
 - `[CHẮC]` Luật 6 giữ: màn Bán hàng **không tạo khách**. Ô **"Mã trên bill (nếu có)"** (Q9) nằm ở form *Thêm khách mới* của màn Khách hàng — ngoài bản mẫu.
 
 **In (P16)**
@@ -108,6 +109,25 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Bấm dòng → ngăn phải: từng bước kèm GIỜ, bước đang ở tô cam; đơn giao có thẻ **🛵 Theo dõi giao** (chưa gọi xe / đang tìm tài xế / tên · biển số · SĐT · 📞 Gọi `tel:`); App lấy ở Đang làm có nút "→ Xong".
 - `[CHẮC]` Luật 3 giữ: dòng "Chưa thu" chỉ có "Mở ở Bán hàng", KHÔNG nút thu. Dòng tổng dưới bảng: "N đơn · tiền (không tính đơn huỷ)"; máy thật không cộng đơn mang từ hôm trước (ghi riêng "+ k đơn từ hôm trước").
 
+**Sổ địa chỉ · thẻ khách gọn (SO-DIA-CHI-1, chủ quán duyệt 10.12)**
+- `[CHẮC]` Thẻ khách gọn dùng chung ở Bán hàng, ngăn Đơn, màn Khách hàng: tên + chip hạng · SĐT che giữa (`091•••5678`) · ô **Ví** / ô **Điểm** ·
+  dòng mặc định `🏠 Nhà: <địa chỉ>` · ba ô mở ▸/▾ **đóng sẵn**: "Địa chỉ (n)", "Thông tin khách" (CHỈ sinh nhật · email · giới tính), "Lịch sử đơn" (3 đơn gần nhất).
+- `[CHẮC]` Mã vị trí (Plus Code) KHÔNG bao giờ hiện ra chữ — ở thẻ, khung giao, bill, tem: chỉ câu **"Đã xác định được vị trí giao hàng"** và
+  link **"Xem vị trí trên bản đồ ›"**. Quầy KHÔNG xoá địa chỉ, KHÔNG đổi mặc định (việc của khách trong App).
+- `[CHẮC]` Khung giao: chip địa chỉ trong sổ + "＋ Địa chỉ khác" → thứ tự ô: dòng khoá vị trí → **"Số nhà, ngõ / ngách, tên đường"** →
+  **"Phường / Xã"** (chỉ khi chưa có vị trí) → **"Ghi chú cho shipper"** (gợi ý "VD: Toà B tầng 5, gọi trước khi tới"). Chưa có vị trí mà số nhà,
+  đường < 5 ký tự → không sang xem trước. Đổi khách / in xong → bỏ khung giao.
+- `[CHẮC]` Bill khách đơn giao: **"GIAO HÀNG: <địa chỉ, không mã>"** · **"Giao về: <tên địa chỉ>"** · **"Ghi chú cho shipper: …"**. Tem cốc và
+  phiếu pha chế KHÔNG đổi.
+
+**Tạm dừng in đơn App ngay ở Bán hàng (TAM-DUNG-BH-1, chủ quán "ok tạm dừng" 08.12 14:42)** — `thu/thu_td.js`
+- `[CHẮC]` Thanh trên màn Bán hàng (không chen tab nhóm, không che giỏ): đang in → nút nhỏ viền vàng **"⏸ Tạm dừng in đơn App"**; đang tạm dừng → dải vàng
+  **"Đang tạm dừng in đơn App · n đơn chờ"** + nút xanh **"In tiếp"**. CÙNG trạng thái với Trạm in (bấm một nơi, nơi kia đổi theo ở lần làm mới kế tiếp).
+  Bấm Tạm dừng → hỏi lại một câu "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp"; bấm In tiếp không hỏi. Trạm in chưa bật → không có nút.
+  Đang tạm dừng: đơn App mới không tự in (nằm chờ), nút Nhận ở 📦 Đơn chỉ "Nhận"; In tiếp → in các đơn chờ.
+- `[CHẮC]` Điện thoại (chủ quán đồng ý 10.12): hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp" mang **chấm số đỏ = số đơn
+  chờ** (0 đơn thì không có chấm); máy tính hiện đủ chữ, không chấm. Nút đọc CHUNG kết quả với thanh trạm in đầu trang — không hỏi máy chủ thêm vòng nào.
+
 **Nhãn món (NHAN-MON-1, chủ quán chốt 10.12)**
 - `[CHẮC]` Chip nhãn (vd *Mới · Hot · Bán chạy · Đặc biệt* — chủ quán đặt tên / màu / thứ tự ở Cài đặt › App khách hàng › Nhãn món) nằm **ngay sau tên món**
   trong ô món. Tối đa **2** chip; máy chủ đã chọn sẵn (chỉ nhãn Hiện, theo thứ tự danh sách, "Mới" tự động khi món mới mà chưa đủ 2 nhãn) — màn chỉ vẽ.
@@ -129,7 +149,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 241 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; NHAN-MON-1: 235 → 241)
+bash chay_thu.sh          # phải: TỔNG: 266 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

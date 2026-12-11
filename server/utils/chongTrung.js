@@ -1,12 +1,14 @@
 /**
- * CHONG-TRUNG-1 — mã lượt bấm cho lệnh GHI TIỀN ở quầy (nạp ví, điều chỉnh số dư, đền bù sự cố). Một hàm cho mọi đường: motLan.
+ * CHONG-TRUNG-1 — mã lượt bấm cho lệnh GHI TIỀN ở quầy (nạp ví, điều chỉnh số dư, đền bù sự cố; CAN-DUYET-2: quản lý làm thẳng ở
+ * viec/yeu-cau — đường này BẮT BUỘC mã và tra mã bằng daGhi TRƯỚC mọi phép kiểm theo trạng thái). Một hàm cho mọi đường: motLan.
  * - Quầy gửi `ma_gui` ngẫu nhiên MỘT lần cho mỗi lần bấm, giữ nguyên khi bấm lại cùng thao tác (client/src/utils/api.js ghiTien).
  * - Máy chủ tra mã ở câu ĐẦU của giao dịch ghi (khoá ghi độc quyền): đã có, cùng đường + thân → trả lại kết quả lần đầu
  *   (200, `trung: true`), KHÔNG ghi thêm — KHÁC người cũng vậy (đổi người đăng nhập cùng tab = đã ghi; chủ quán Câu 5: A, 08.12.2026);
  *   khác đường / thân → 409 KHOA_GUI_DA_DUNG. Chưa có → ghi tiền, rồi ghi mã (khoá chính) trong CÙNG giao dịch. Cột `nguoi` = người ghi lần đầu.
  * - Lần ghi lỗi (`huy`: PIN, thiếu số dư…) → rollback, KHÔNG lưu mã → bấm lại cùng mã xử lý như mới.
  * - Kho không xếp hàng giao dịch (Turso CHƯA KIỂM — khuôn giuCho.js): lần sau đụng khoá chính → cả giao dịch rollback (tiền không ghi) → đọc lại mã.
- * - Không gửi mã → như trước việc này (màn / dữ liệu cũ không đổi gì). Thân lưu dạng BĂM (không SĐT, không PIN).
+ * - Không gửi mã → như trước việc này (màn / dữ liệu cũ không đổi gì). Thân lưu dạng BĂM (không SĐT, không PIN); kết quả lưu (`ket_qua`)
+ *   cũng không SĐT / tên khách — nơi gọi chỉ trả số dư, mã yêu cầu… (bản sao lưu chứa bảng này).
  * - Mã cũ hơn HAN_MA_GUI_NGAY dọn trong chính giao dịch ghi (Render ngủ — không hẹn giờ).
  */
 const crypto = require('crypto');
@@ -28,6 +30,10 @@ async function daCo(q, { ma, duong, than }) {
   if (d.duong !== duong || d.than !== than) return LOI_MA_DA_DUNG;
   return { huy: true, status: 200, body: { ...JSON.parse(d.ket_qua), trung: true } };
 }
+
+/** Tra (chỉ đọc) mã đã ghi: kết quả lần đầu (200 trung) | 409 KHOA_GUI_DA_DUNG | null. Dùng TRƯỚC các phép kiểm theo trạng thái (số dư, thẻ, cài đặt)
+ *  mà chính lần ghi đầu đã làm đổi — nếu không, lần gửi lại bị chặn oan bằng lỗi thay vì nhận "đã làm" (CAN-DUYET-2). */
+const daGhi = (q, { ma, duong, than }) => daCo(q, { ma, duong, than: bam(than) });
 
 /** Dọn mã ghi trước mốc `luc` − HAN_MA_GUI_NGAY ngày (q: database hoặc tx). */
 function donMaCu(q, luc = getNow()) {
@@ -62,4 +68,4 @@ async function motLan({ ma, duong, nguoi, than }, lam) {
   }
 }
 
-module.exports = { motLan, donMaCu, MAU_MA_GUI, HAN_MA_GUI_NGAY };
+module.exports = { motLan, daGhi, donMaCu, MAU_MA_GUI, HAN_MA_GUI_NGAY };

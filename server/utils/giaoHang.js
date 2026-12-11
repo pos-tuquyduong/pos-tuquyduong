@@ -16,7 +16,10 @@ const { query, queryOne, run, beginTransaction } = require('../database');
 const { getNow } = require('./helpers');
 const aha = require('./ahamove');
 const { maViTriLenDau } = require('./maViTri');
+const soDiaChi = require('./soDiaChi');   // SO-DIA-CHI-1: báo phí từ một địa chỉ của sổ
 const { ghiHangHong } = require('../routes/damages');
+const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý mật khẩu (hàm chung Cần duyệt)
+const viecTinh = require('../viec/tinh');   // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản = ai duyệt loại huy_hoan_ngoai_may (Cài đặt việc)
 
 const LOAI_XE = ['HAN-BIKE', 'HAN-EXPRESS'];
 // KH-MUA-2 (chủ quán Q2 29.11): câu App hiện TRƯỚC khi khách đặt giao — sửa được ở Cài đặt (khoá giao_chu_khong_hoan), không có thì câu này.
@@ -59,6 +62,11 @@ const lechGiay = (luc, giay) => new Date(Date.parse(luc + 'Z') + giay * 1000).to
 const nguyen = (v, a, b) => /^\d{1,4}$/.test(String(v)) && Number(v) >= a && Number(v) <= b;
 const laQuanLy = (u) => ['owner', 'manager'].includes(u?.role);
 const lyDoHopLe = (x) => typeof x === 'string' && x.trim().length >= LY_DO_TOI_THIEU;
+// HUY-LIEN-2 (B1): nhóm trạng thái thẻ quyết CÁCH huỷ đơn giao — MỘT chỗ cho cachHuyDon (màn + cổng huỷ) và huyChuyenGiao.
+const CHUYEN_DANG_GOI = ['dang_goi', 'tim_xe', 'doi_tai_xe'];   // chuyến (có thể) còn ở Ahamove, tài xế chưa lấy hàng → huỷ chuyến trước
+const DA_LAY_HANG = ['dang_giao', 'xong', 'giao_loi', 'da_dong'];   // tài xế đã lấy hàng (da_dong = thẻ giao lỗi đã đóng) → Xử lý sự cố
+const DA_PHA = ['dang_pha', 'chuyen_huy'];   // đồ đã pha, chưa giao → chọn "Dùng cho đơn khác" / "Bỏ đi"
+const CACH_HOAN_NGOAI_MAY = ['tien_mat', 'chuyen_khoan'];   // chủ quán đã hoàn bằng tiền mặt từ két / CK từ tài khoản quán
 
 // ─── Cài đặt (khoá giao_* trong pos_settings) ───
 const KIEM = {
@@ -147,7 +155,8 @@ function kiemMucGiam(b) {
 }
 const INS_MA = `INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, tran, luot_tong, han, tao_luc, nguoi_tao, lo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 /** Dán danh sách: mỗi dòng một mã, mỗi mã MỘT lượt, chung hạn + mức giảm. Dòng rỗng bỏ; trùng (cả trong kho, không phân biệt hoa thường) và sai mẫu báo lại. */
-async function danMa(b, user) {
+/** `nhatKy(tx, lam)`: route bọc vòng ghi để ghi Nhật ký Cài đặt trong CÙNG giao dịch (mặc định: chạy thẳng). */
+async function danMa(b, user, nhatKy = (tx, lam) => lam(tx)) {
   const m = kiemMucGiam(b);
   if (m.loi) return m;
   const dong = typeof b?.danh_sach === 'string' ? b.danh_sach.split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean) : [];
@@ -157,14 +166,16 @@ async function danMa(b, user) {
   let them = 0;
   const tx = await beginTransaction();
   try {
-    for (const ma of dong) {
-      if (!MAU_MA.test(ma)) { sai.push(ma.slice(0, 60)); continue; }
-      const khoa = ma.toUpperCase();
-      if (thay.has(khoa) || await tx.queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [khoa])) { trung.push(ma); continue; }
-      thay.add(khoa);
-      await tx.run(INS_MA, [ma, 'mot_lan', m.kieu_giam, m.gia_tri, m.tran, 1, m.han, now, user?.username || null, now]);
-      them++;
-    }
+    await nhatKy(tx, async () => {
+      for (const ma of dong) {
+        if (!MAU_MA.test(ma)) { sai.push(ma.slice(0, 60)); continue; }
+        const khoa = ma.toUpperCase();
+        if (thay.has(khoa) || await tx.queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [khoa])) { trung.push(ma); continue; }
+        thay.add(khoa);
+        await tx.run(INS_MA, [ma, 'mot_lan', m.kieu_giam, m.gia_tri, m.tran, 1, m.han, now, user?.username || null, now]);
+        them++;
+      }
+    });
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -174,7 +185,7 @@ async function danMa(b, user) {
   return { them, trung: trung.slice(0, 50), sai: sai.slice(0, 50) };
 }
 /** Một mã nhiều lượt: mã + số lượt + hạn + mức giảm. */
-async function nhieuLuotMa(b, user) {
+async function nhieuLuotMa(b, user, q = { run }) {
   const m = kiemMucGiam(b);
   if (m.loi) return m;
   const ma = typeof b?.ma === 'string' ? b.ma.trim() : '';
@@ -183,7 +194,7 @@ async function nhieuLuotMa(b, user) {
   if (!Number.isInteger(luot) || luot < 1 || luot > MA_LUOT_TOI_DA) return loi(400, 'LUOT_SAI', `Số lượt từ 1 đến ${MA_LUOT_TOI_DA}`);
   if (await queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [ma.toUpperCase()])) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho');
   const now = getNow();
-  try { await run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]); }
+  try { await q.run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]); }
   catch (e) { if (/UNIQUE/i.test(String(e?.message))) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho'); throw e; }   // hai người cùng thêm một mã
   return { them: 1 };
 }
@@ -258,15 +269,17 @@ const nhaMa = (tx, orderId) => tx.run(`UPDATE pos_ma_ahamove_dung SET trang_thai
   AND NOT EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = ? AND c.ma_ahamove IS NOT NULL)`, [getNow(), orderId, orderId]);
 
 // ─── Ô địa chỉ: MỘT hàm, hai cách (Q1 05.11) ───
-/** Cách 1 (có AHAMOVE_DIA_CHI_URL + _KHOA): chỉ nhận mã gợi ý Ahamove → địa chỉ chuẩn + toạ độ. Cách 2: chữ — nhân viên xác nhận lại địa chỉ + km. */
-async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }) {
-  if (aha.coGoiY()) {
+/** Cách 1 (có AHAMOVE_DIA_CHI_URL + _KHOA): chỉ nhận mã gợi ý Ahamove → địa chỉ chuẩn + toạ độ. Cách 2: chữ — nhân viên xác nhận lại địa chỉ + km.
+ *  SO-DIA-CHI-1: tuSo = chuỗi ghép từ sổ địa chỉ → LUÔN cách 2 (QUYET 30.11), trần 300 (mã + chữ 200 + phường 60). */
+const DIA_CHI_TOI_DA = { GO: 200, SO: 300 };
+async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }, { tuSo = false } = {}) {
+  if (aha.coGoiY() && !tuSo) {
     if (typeof ma !== 'string' || !ma) return loi(400, 'DIA_CHI_PHAI_CHON_GOI_Y', 'Chọn một địa chỉ trong danh sách gợi ý của Ahamove');
     const d = await aha.chiTietDiaChi(ma);
     return d ? { ...d, can_xac_nhan: false } : loi(400, 'GOI_Y_KHONG_CO', 'Không tìm thấy địa chỉ gợi ý này — gõ lại để chọn');
   }
   const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
-  if (t.length < 5 || t.length > 200) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
+  if (t.length < 5 || t.length > (tuSo ? DIA_CHI_TOI_DA.SO : DIA_CHI_TOI_DA.GO)) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
 }
 /** GIAO-LOI-1: lời báo lỗi Ahamove — MỘT chỗ. Bận (5xx / 429 / 408) và mất mạng (hết giờ, đứt) cùng lời chủ quán 01.12: đợi rồi bấm lại;
@@ -294,11 +307,11 @@ async function goiY(q) {
     return { cach: 'goi_y', goi_y: chu.length >= 2 ? (await aha.goiYDiaChi(chu)).slice(0, 10) : [] };
   } catch (e) { return loiAhamove(e); }
 }
-async function datDiemLay(b) {
+async function datDiemLay(b, q = { run }) {   // q: route truyền câu ghi bọc Nhật ký Cài đặt — giao dịch CHỈ quanh câu ghi, không quanh lời gọi Ahamove
   try {
     const d = await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
-    await run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('giao_diem_lay', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+    await q.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('giao_diem_lay', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value,
       updated_at = excluded.updated_at`, [JSON.stringify({ dia_chi: d.dia_chi, lat: d.lat, lng: d.lng }), getNow()]);
     return { diem_lay: { dia_chi: d.dia_chi, lat: d.lat, lng: d.lng } };
   } catch (e) { return loiAhamove(e); }
@@ -313,15 +326,20 @@ const trongKhung = (x, [a, b]) => x >= a && x <= b;   // lat / lng đã qua so()
 const toaDoXem = (lat, lng) => (trongKhung(lat, KHUNG_VN.lat) && trongKhung(lng, KHUNG_VN.lng) ? { lat, lng } : null);
 
 /** "Tính phí": giờ nhận đơn → địa chỉ → Ahamove báo phí → quá km thì chặn → lưu báo phí (đơn dùng mã này).
- *  KH-MUA-2: khachId = khách App tạo báo phí (routes/kh/giao.js) — quầy không truyền (NULL); App chỉ dùng được báo phí có đúng khach_id của mình. */
+ *  KH-MUA-2: khachId = khách App tạo báo phí (routes/kh/giao.js) — quầy không truyền (NULL); App chỉ dùng được báo phí có đúng khach_id của mình.
+ *  SO-DIA-CHI-1: b.dia_chi_id → địa chỉ trong sổ (App: CHỈ sổ của khachId — của khách khác → 404 DIA_CHI_KHONG_CO; quầy: sổ mọi khách), chuỗi ghép
+ *  (mã ĐẦU) đi cách 2; lưu dia_chi_id vào báo phí → ghiChuyenDon chụp tên địa chỉ ("Giao về"). */
 async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
   if (!aha.daCai()) return loiAhamove({ code: 'AHAMOVE_CHUA_CAI' });
   const cd = await docCaiDat(), now = getNow();
   if (!trongGio(cd.gio_nhan, now)) return loi(400, 'NGOAI_GIO_GIAO', `Ngoài giờ nhận đơn giao (${cd.gio_nhan})`);
   if (!cd.diem_lay) return loi(409, 'CHUA_CAI_DIEM_LAY', 'Chưa cài điểm lấy hàng của quán — Cài đặt → Giao hàng');
   const loaiXe = LOAI_XE.includes(b?.loai_xe) ? b.loai_xe : cd.loai_xe;
+  const coSo = b?.dia_chi_id != null;
+  const so = coSo ? await soDiaChi.docChoBaoPhi(Number(b.dia_chi_id), khachId) : null;
+  if (coSo && !so) return loi(404, 'DIA_CHI_KHONG_CO', soDiaChi.LOI_DIA_CHI.DIA_CHI_KHONG_CO[1]);
   try {
-    const d = await phanGiaiDiaChi(b || {});
+    const d = so ? await phanGiaiDiaChi({ dia_chi: soDiaChi.ghepDiaChi(so) }, { tuSo: true }) : await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
     const bp = await aha.baoPhi({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe });
     if (bp.km < 0) return loiAhamove({ code: 'AHAMOVE_BAN' });   // GIAO-MA-TAI-1 A2: km âm = báo phí "ma" — chỉ chặn ở đây (gọi xe không dùng km)
@@ -335,8 +353,8 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
     if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH', `Quá xa: ${bp.km} km (quán giao tối đa ${cd.km_toi_da} km)`);
     const maKm = cd.ma_bat ? await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi) : null;   // GIAO-MA-1: SAU khi báo phí gốc hợp lệ và không quá km (không đốt mã cho địa chỉ bị chặn)
     const maBaoPhi = crypto.randomBytes(16).toString('hex'), hetHan = lechGiay(now, BAO_PHI_HAN_PHUT * 60);
-    await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id, ma_aha_id, giam_aha, nguon_giam)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [maBaoPhi, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId, maKm?.id ?? null, maKm?.giam ?? null, maKm?.nguon ?? null]);
+    await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id, ma_aha_id, giam_aha, nguon_giam, dia_chi_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [maBaoPhi, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId, maKm?.id ?? null, maKm?.giam ?? null, maKm?.nguon ?? null, so ? so.id : null]);
     // giam_aha: số tiền khách được giảm phí nếu đơn đủ ngưỡng (null = không mã, hoặc công tắc "Quán giữ" — khách không thấy dòng giảm). Không bao giờ trả mã.
     return { ma_bao_phi: maBaoPhi, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
       toa_do: toaDo, giam_aha: maKm && cd.ma_che_do === 'cho_khach' ? maKm.giam : null };
@@ -409,10 +427,13 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
   const g = await tx.run('UPDATE pos_giao_bao_phi SET order_id = ? WHERE ma = ? AND order_id IS NULL', [orderId, bp.ma]);
   if (g.changes !== 1) return false;
   const laApp = bp.khach_id != null;
+  // SO-DIA-CHI-1: "Giao về" = tên địa chỉ CHỤP lúc tạo đơn — chỉ khi địa chỉ của báo phí thuộc ĐÚNG khách của đơn (nhân viên đổi khách sau khi tính phí → NULL)
+  const giaoVe = bp.dia_chi_id == null ? null : (await tx.queryOne(`SELECT d.ten FROM pos_khach_dia_chi d JOIN pos_customers k ON k.id = d.khach_id
+    JOIN pos_orders o ON o.customer_phone = k.phone WHERE d.id = ? AND o.id = ?`, [bp.dia_chi_id, orderId]))?.ten ?? null;
   await tx.run(`INSERT INTO pos_giao_chuyen (order_id, ma_bao_phi, ten_nhan, sdt_nhan, dia_chi, lat, lng, km, ghi_chu, loai_xe, trang_thai, nhan_luc, phi_khach, tao_luc,
-      ma_aha_id, giam_aha, nguon_giam, che_do_aha, phi_goc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, bp.ma, String(giao.ten).trim().slice(0, 100), String(giao.sdt).trim(), bp.dia_chi,
+      ma_aha_id, giam_aha, nguon_giam, che_do_aha, phi_goc, giao_ve) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, bp.ma, String(giao.ten).trim().slice(0, 100), String(giao.sdt).trim(), bp.dia_chi,
   bp.lat, bp.lng, bp.km, String(giao.ghi_chu || '').trim().slice(0, 300) || null, bp.loai_xe, laApp ? 'moi' : 'dang_pha', laApp ? null : now, bp.phi, now,
-  ma?.ma_aha_id ?? null, ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null, ma ? phiGoc : null]);
+  ma?.ma_aha_id ?? null, ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null, ma ? phiGoc : null, giaoVe]);
   if (!ma) return true;
   if (!phienId) return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung', cheDo: ma.che_do })) ? true : 'ma_het';
   if (!(await chuyenGiuSangDung(tx, phienId, orderId))) {   // chốt muộn mất mã: đơn vẫn tạo theo giá đã thu
@@ -422,28 +443,63 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
 }
 
 // ─── Nối đường huỷ / xoá / hoàn đơn ───
-/** Đầu PUT /orders/:id/cancel (trong giao dịch). null = đơn không giao (đường cũ y nguyên). { loi } = chặn. { c, doDaPha } = cho huỷ. */
+/** HUY-LIEN-2 (B1): huỷ đơn giao theo CÁCH nào — MỘT vị từ cho màn (danh sách / chi tiết: giao.cach_huy) và cổng huỷ (kiemHuyDonGiao).
+ *  order = dòng pos_orders, c = dòng pos_giao_chuyen | null, user = người đang xem / bấm. null = đơn không giao. Màn chỉ hiển thị; máy chủ kiểm lại lúc huỷ.
+ *  → { cach: huy | chon_do_da_pha | huy_chuyen_truoc | xu_ly_su_co | hoan_ngoai_may, duoc (vai trò này làm được), chon_do (phải chọn đồ đã pha) }.
+ *  hoan_ngoai_may — HUY-1 (Q8, 11.11): đơn giao KHÔNG có tài khoản khách đã trả tiền mặt / CK không hoàn vào ví được, két chỉ trả khách ĐẾN QUẦY;
+ *  chủ quán 08.12: chỉ CHỦ QUÁN huỷ, ghi "đã hoàn tiền ngoài máy" (sổ pos_hoan_tien_mat, cột cach). B6 (10.12): `cd` = Cài đặt việc của loại
+ *  huy_hoan_ngoai_may — "Quản lý hoặc chủ quán" thì quản lý cũng tự huỷ (xac_nhan mat_khau); người không tự huỷ được thì "Gửi chủ quán duyệt". */
+const CD_HUY_MAC_DINH = viecTinh.LOAI.huy_hoan_ngoai_may.macDinh;
+const docCaiDatHuy = async (csdl) => (await require('../viec/duLieu').docCaiDat(csdl)).huy_hoan_ngoai_may;   // lười: viec/duLieu gọi lại route huỷ
+function cachHuyDon(order, c, user, cd = CD_HUY_MAC_DINH) {
+  if (!c) return null;
+  const quanLy = laQuanLy(user);
+  if (CHUYEN_DANG_GOI.includes(c.trang_thai)) return { cach: 'huy_chuyen_truoc', duoc: quanLy, chon_do: true };   // huỷ chuyến xong thẻ thành chuyen_huy
+  if (DA_LAY_HANG.includes(c.trang_thai)) return { cach: 'xu_ly_su_co', duoc: quanLy, chon_do: false };
+  const chonDo = DA_PHA.includes(c.trang_thai);
+  if (!order.customer_phone && (Number(order.cash_amount) > 0 || Number(order.transfer_amount) > 0)) {
+    const duoc = viecTinh.duocDuyet(user?.role, cd);
+    return { cach: 'hoan_ngoai_may', duoc, chon_do: chonDo, ...(duoc ? { xac_nhan: user.role === 'owner' ? 'pin' : 'mat_khau' } : {}) };
+  }
+  return { cach: chonDo ? 'chon_do_da_pha' : 'huy', duoc: quanLy, chon_do: chonDo };
+}
+/** Đầu PUT /orders/:id/cancel (trong giao dịch). null = đơn không giao (đường cũ y nguyên). { loi } = chặn (thân kèm cach_huy — hộp tự chuyển
+ *  nhánh). { c, doDaPha, hoanNgoaiMay } = cho huỷ. Quyết theo cachHuyDon — không chép điều kiện ở đây. */
 async function kiemHuyDonGiao(tx, order, user, body) {
   const c = await tx.queryOne('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [order.id]);
   if (!c) return null;
-  if (!laQuanLy(user)) return { loi: { status: 403, body: { error: 'Huỷ đơn giao cần quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' } } };
-  if (!lyDoHopLe(body?.reason)) return { loi: { status: 400, body: { error: 'Nhập lý do huỷ (ít nhất 3 ký tự)', code: 'LY_DO_BAT_BUOC' } } };
-  if (['dang_goi', 'tim_xe', 'doi_tai_xe'].includes(c.trang_thai)) {
-    return { loi: { status: 409, body: { error: 'Đơn đang có chuyến Ahamove — bấm "Huỷ chuyến" trước rồi mới huỷ đơn', code: 'HUY_CHUYEN_TRUOC' } } };
+  const k = cachHuyDon(order, c, user, await docCaiDatHuy(tx));
+  const chan = (status, code, error) => ({ loi: { status, body: { error, code, cach_huy: k } } });
+  if (!laQuanLy(user)) return chan(403, 'PERMISSION_DENIED', 'Huỷ đơn giao cần quản lý hoặc chủ quán');
+  if (!lyDoHopLe(body?.reason)) return chan(400, 'LY_DO_BAT_BUOC', 'Nhập lý do huỷ (ít nhất 3 ký tự)');
+  if (k.cach === 'huy_chuyen_truoc') return chan(409, 'HUY_CHUYEN_TRUOC', 'Đơn đang có chuyến Ahamove — bấm "Huỷ chuyến" trước rồi mới huỷ đơn');
+  if (k.cach === 'xu_ly_su_co') return chan(409, 'DANG_GIAO_KHONG_HUY', 'Tài xế đã lấy hàng — không huỷ trên máy, dùng "Xử lý sự cố"');
+  const hoan = body?.hoan_ngoai_may ?? null;
+  if (k.cach === 'hoan_ngoai_may' && !(k.duoc && CACH_HOAN_NGOAI_MAY.includes(hoan))) {
+    return chan(409, 'GIAO_KHONG_TAI_KHOAN', 'Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán (chủ quán: Huỷ đơn → "Huỷ — đã hoàn tiền ngoài máy")');
   }
-  if (['dang_giao', 'xong', 'giao_loi', 'da_dong'].includes(c.trang_thai)) {
-    return { loi: { status: 409, body: { error: 'Tài xế đã lấy hàng — không huỷ trên máy, dùng "Báo sự cố"', code: 'DANG_GIAO_KHONG_HUY' } } };
+  if (k.cach !== 'hoan_ngoai_may' && hoan !== null) return chan(409, 'KHONG_HOAN_NGOAI_MAY', 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"');
+  if (k.chon_do && !['dung_lai', 'bo_di'].includes(body?.do_da_pha)) return chan(400, 'CHON_DO_DA_PHA', 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"');
+  return { c, doDaPha: k.chon_do ? body.do_da_pha : null, hoanNgoaiMay: k.cach === 'hoan_ngoai_may' ? hoan : null };
+}
+/** HUY-LIEN-2 (B2): route huỷ, TRƯỚC giao dịch (xác nhận ghi bộ đếm ngoài giao dịch), khi thân có hoan_ngoai_may: đọc đơn + cachHuyDon trước (lỗi kèm
+ *  cach_huy để hộp tự sang nhánh) → vai trò tự huỷ được (B6: theo Cài đặt việc, mặc định chỉ chủ quán) → cách hợp lệ → đơn đúng nhánh (ngoài giao dịch —
+ *  đơn không thuộc nhánh không tốn lượt) → chủ quán PIN / quản lý mật khẩu (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
+async function kiemHoanNgoaiMay(orderId, user, body) {
+  const cd = await docCaiDatHuy({ query });
+  const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
+  const k = order ? cachHuyDon(order, await docChuyenDon(order.id), user, cd) : null;
+  // lỗi kèm cach_huy hiện tại (Cài đặt việc / đơn vừa đổi) → hộp Huỷ đơn tự sang nhánh đúng (vd. sang "Gửi chủ quán duyệt")
+  if (!viecTinh.duocDuyet(user?.role, cd)) {
+    return { loi: { status: 403, body: { error: 'Chỉ chủ quán xác nhận "đã hoàn tiền ngoài máy" — nhân viên bấm "Gửi chủ quán duyệt"', code: 'PERMISSION_DENIED', cach_huy: k } } };
   }
-  // HUY-1 (Q8, chủ quán 11.11): huỷ hoàn toàn bộ vào tài khoản khách; đơn giao KHÔNG có tài khoản khách mà trả tiền mặt / CK → không huỷ trên máy
-  // (lối trả tiền mặt từ két chỉ cho khách lẻ ĐẾN QUẦY — khách giao ở xa).
-  if (!order.customer_phone && (Number(order.cash_amount) > 0 || Number(order.transfer_amount) > 0)) {
-    return loi(409, 'GIAO_KHONG_TAI_KHOAN', 'Đơn giao chưa có tài khoản khách — không huỷ trên máy, báo chủ quán');
+  if (!CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
+  if (!order) return null;   // giao dịch trả 404
+  if (k?.cach !== 'hoan_ngoai_may') {
+    return { loi: { status: 409, body: { error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: k } } };
   }
-  const daPha = ['dang_pha', 'chuyen_huy'].includes(c.trang_thai);
-  if (daPha && !['dung_lai', 'bo_di'].includes(body?.do_da_pha)) {
-    return { loi: { status: 400, body: { error: 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"', code: 'CHON_DO_DA_PHA' } } };
-  }
-  return { c, doDaPha: daPha ? body.do_da_pha : null };
+  const sai = await xacNhanNguoiDuyet(user, body);
+  return sai ? loi(sai[0], sai[1], sai[2]) : null;
 }
 /** Sau khi đơn đã chuyển 'cancelled' (cùng giao dịch): chuyến → huy; "Bỏ đi" → ghi hàng hỏng ĐÚNG món + số lượng (hàm chung damages.js). */
 async function chotHuyGiao(tx, { c, doDaPha }, order, user, now) {
@@ -637,7 +693,7 @@ async function huyChuyenGiao(orderId, lyDo, user) {
   if (!laQuanLy(user)) return loi(403, 'PERMISSION_DENIED', 'Huỷ chuyến cần quản lý hoặc chủ quán');
   if (!lyDoHopLe(lyDo)) return loi(400, 'LY_DO_BAT_BUOC', 'Nhập lý do huỷ (ít nhất 3 ký tự)');
   const c = await docChuyenDon(orderId);
-  if (c && ['dang_giao', 'xong', 'giao_loi'].includes(c.trang_thai)) return loi(409, 'DANG_GIAO_KHONG_HUY', 'Tài xế đã lấy hàng — dùng "Báo sự cố"');
+  if (c && DA_LAY_HANG.includes(c.trang_thai)) return loi(409, 'DANG_GIAO_KHONG_HUY', 'Tài xế đã lấy hàng — không huỷ được, dùng "Xử lý sự cố"');
   if (!c || !['tim_xe', 'doi_tai_xe'].includes(c.trang_thai) || !c.ma_ahamove) return loi(409, 'KHONG_CO_CHUYEN', 'Đơn không có chuyến Ahamove đang chạy');
   try { await aha.huyChuyen(c.ma_ahamove, lyDo.trim()); } catch (e) {
     return e.code === 'AHAMOVE_TU_CHOI' ? loi(409, 'AHAMOVE_KHONG_HUY', 'Ahamove không cho huỷ — có thể tài xế đã lấy hàng') : loiAhamove(e);
@@ -808,7 +864,7 @@ async function danhSach(docLaiNgay = false) {
     if (c.trang_thai === 'dang_pha' && c.nhan_luc) { monTruoc += soMon; goiLuc = gioGoiTaiXe(c.nhan_luc, monTruoc, cd); }
     return {
       id: c.id, order_id: c.order_id, code: c.code, trang_thai: c.trang_thai, cot: COT[c.trang_thai] || 'dang_pha', ten: c.ten_nhan, sdt: c.sdt_nhan,
-      dia_chi: c.dia_chi, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
+      dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ghi_chu: c.ghi_chu || '', km: c.km, loai_xe: c.loai_xe, so_mon: soMon, mon: m, tong: c.total, thanh_toan: TEN_TRA[c.payment_method] || c.payment_method,
       phi_khach: c.phi_khach, phi_that: c.phi_that, chenh: c.phi_that == null ? c.chenh : chenhRieng(c), phi_huy: c.phi_huy, loi: c.loi,
       giam_aha: Number(c.giam_aha) || 0, che_do_aha: c.che_do_aha || null, ma_hong: !!c.ma_hong,   // GIAO-MA-1: thẻ hiện "mã −X" / "quán giữ −X" / "mã hỏng — quán bù" 
       tai_xe: { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so }, nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, goi_luc_goi_y: goiLuc,
@@ -859,7 +915,8 @@ async function inTem(orderId, lai) {
 async function giaoTrenHoaDon(orderId) {
   const c = await docChuyenDon(orderId);
   // giam_aha: phần phí khách được giảm nhờ mã Ahamove (chỉ chế độ "cho khách") — hoá đơn vẽ phí gốc, dòng "Mã Ahamove −X", rồi giảm voucher ship.
-  return c ? { dia_chi: c.dia_chi, nguoi_nhan: c.ten_nhan, sdt: c.sdt_nhan, ghi_chu: c.ghi_chu || '', giam_aha: c.che_do_aha === 'cho_khach' ? Number(c.giam_aha) || 0 : 0 } : null;
+  return c ? { dia_chi: c.dia_chi, nguoi_nhan: c.ten_nhan, sdt: c.sdt_nhan, ghi_chu: c.ghi_chu || '', giam_aha: c.che_do_aha === 'cho_khach' ? Number(c.giam_aha) || 0 : 0,
+    giao_ve: c.giao_ve || null } : null;   // SO-DIA-CHI-1: bill "Giao về: <tên>"
 }
 /** GIAO-MA-1: phần "quán được Ahamove giảm" của chuyến CHẾ ĐỘ QUÁN GIỮ = min(mức giảm, phí gốc − phí thật): khách đã trả đủ phí gốc, Ahamove tính ít hơn → quán hưởng
  *  = phí gốc − phí thật, chỉ tới mức mã đã báo (thừa hơn nữa là "quán dư" thường). Chế độ khác = 0. */
@@ -896,7 +953,7 @@ async function doiSoatGiao(q, tu, den) {
 }
 
 module.exports = {
-  LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, kiemHuyDonGiao, chotHuyGiao, xoaDonGiao,
+  LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, cachHuyDon, docCaiDatHuy, CACH_HOAN_NGOAI_MAY, kiemHuyDonGiao, kiemHoanNgoaiMay, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
   soMonDon, nguoiNhanHopLe, LOI_BAO_PHI, ghiLoiAhamove, docCanhBao,
   docKhoMa, tomTatMa, danMa, nhieuLuotMa, maChoDon, giuMaChoPhien,   // GIAO-MA-1

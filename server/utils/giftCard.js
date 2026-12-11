@@ -68,19 +68,19 @@ function kiemMenhGia(g) {
   return null;
 }
 /** Thêm (cu = null) / sửa một mệnh giá đã kiểm. → dòng mới đọc lại. */
-async function luuMenhGia(cu, g, bat, nguoi) {
+async function luuMenhGia(cu, g, bat, nguoi, q = { run }) {   // NHATKY-CAIDAT-1: q = tx của cửa (ghi cùng nhật ký); route đọc lại dòng sau khi chốt
   const now = getNow();
   if (cu) {
-    await run(`UPDATE pos_gift_card_menh_gia SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+    await q.run(`UPDATE pos_gift_card_menh_gia SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
       [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, nguoi, cu.id]);
-    return docMenhGia(cu.id);
+    return { id: Number(cu.id) };
   }
-  const r = await run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
+  const r = await q.run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, now, nguoi]);
-  return docMenhGia(Number(r.lastInsertRowid));
+  return { id: Number(r.lastInsertRowid) };
 }
 /** Cài đặt gift card (đã kiểm ở route): hạn nhận ≥ 1 tháng, trần thẻ KM ≥ 0. */
-const luuCaiDat = (cd, nguoi) => run(`INSERT INTO pos_gift_card_cai_dat (id, km_toi_da_thang, han_thang, updated_at, updated_by) VALUES (1, ?, ?, ?, ?)
+const luuCaiDat = (cd, nguoi, q = { run }) => q.run(`INSERT INTO pos_gift_card_cai_dat (id, km_toi_da_thang, han_thang, updated_at, updated_by) VALUES (1, ?, ?, ?, ?)
   ON CONFLICT(id) DO UPDATE SET km_toi_da_thang = excluded.km_toi_da_thang, han_thang = excluded.han_thang, updated_at = excluded.updated_at,
   updated_by = excluded.updated_by`, [cd.km_toi_da_thang, cd.han_thang, getNow(), nguoi]);
 
@@ -173,7 +173,14 @@ async function nhapCoGioiHan({ noi, sdt, ma, nguoi }) {
   return kq;
 }
 
-/** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán, đã qua PIN ở route. Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
+/** CAN-DUYET-2 — lý do huỷ (1–200 ký tự): MỘT chỗ cho POST /gift-card/:id/huy và xin huỷ qua Cần duyệt. → { lyDo } | { loi } */
+function kiemLyDoHuy(b) {
+  const lyDo = typeof b?.ly_do === 'string' ? b.ly_do.trim() : '';
+  return !lyDo || lyDo.length > 200 ? { loi: [400, 'GIFT_CAN_LY_DO', 'Ghi lý do huỷ (tối đa 200 ký tự)'] } : { lyDo };
+}
+
+/** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán qua PIN ở route; CAN-DUYET-2: hoặc người duyệt / quản lý làm thẳng (server/viec, quyền đã kiểm ở đó).
+ *  Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
 async function huyThe(tx, { id, lyDo, nguoi, luc = getNow() }) {
   const t = await tx.queryOne(`SELECT ${sqlTrangThai} AS tt FROM pos_gift_card WHERE id = ?`, [luc, id]);
   if (!t) return loi('GIFT_KHONG_CO');
@@ -271,4 +278,4 @@ async function soLieu(tu, den, doc = query) {
 }
 
 module.exports = { ID_GIFT_TU, SO_THE_TOI_DA, BANG_THE, LINK_NHAN, MAC_DINH, LOI, sinhMa, chuanMa, hienMa, tenDong, sqlTrangThai, docCaiDat, menhGiaBat, menhGiaBan, docMenhGia, tatCaMenhGia, kiemMenhGia,
-  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu, docTheXin, theChoTram };
+  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, kiemLyDoHuy, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu, docTheXin, theChoTram };

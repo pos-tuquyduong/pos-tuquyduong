@@ -20,6 +20,7 @@ import { getLogo } from '../utils/logoCache';
 import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
@@ -226,7 +227,7 @@ export default function Orders() {
   // TOPPING-1 (Q7): báo sự cố theo LY — `gia_ly` = giá một ly gồm topping của ly đó; dòng topping trong ly không chọn riêng (máy chủ chặn TOPPING_BAO_THEO_LY).
   const giaDaTra = (it) => it?.gia_ly ?? (it?.flash_unit_price || it?.tier_unit_price || it?.unit_price || 0);
 
-  const openDamageModal = (order) => {
+  const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
     const ly = ds.filter((i) => i.dong_cha_id == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
       + ds.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(i.id)).reduce((s, c) => s + giaDaTra(c) * c.quantity / Math.max(1, i.quantity), 0)) }));
@@ -234,12 +235,19 @@ export default function Orders() {
     setDamageForm({
       order_id: order.id, order_code: order.code, customer_phone: order.customer_phone || '', items: ly,
       product_code: firstItem?.product_code || '', quantity: 1, max_qty: firstItem?.quantity || 1,
-      reason: 'damaged', reason_note: '', action: 'refund', 
+      reason: 'damaged', reason_note: ghiChu, action: 'refund', 
       refund_amount: giaDaTra(firstItem)
     });
     setDaGhiDen('');
     setShowDamageModal(true);
   };
+
+  // HUY-LIEN-2 (B2 xu_ly_su_co): từ hộp Huỷ đơn sang hộp Xử lý sự cố CỦA CHÍNH đơn đó, ghi chú điền sẵn lý do (dòng danh sách chưa có món → tải chi tiết)
+  const moSuCoTuHuy = async (o, ghiChu) => {
+    setHuyDon(null);
+    try { openDamageModal(o.items ? o : await ordersApi.get(o.id), ghiChu); } catch (e) { baoLoiTu('tải chi tiết đơn', e); }
+  };
+  const coQuyenSuCo = (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders');   // cùng cổng nút Xử lý sự cố / POST /damages
 
   const submitDamage = async () => {
     if (!damageForm.product_code || !damageForm.quantity || !damageForm.action) {
@@ -518,6 +526,12 @@ export default function Orders() {
                 </div>
               </div>
 
+              {selectedOrder.customer_phone && (
+                <div style={{ marginBottom: '1rem' }}>
+                  <TheKhach khach={{ phone: selectedOrder.customer_phone, name: selectedOrder.customer_name }} />
+                </div>
+              )}
+
               <KhungBuoc d={selectedOrder} />   {/* DON-GOP-1: bước + giờ từng bước; đơn giao: 🛵 Theo dõi giao */}
 
               {/* Sản phẩm */}
@@ -715,7 +729,7 @@ export default function Orders() {
               ))}
 
               {/* Nút xử lý sự cố — chủ quán / quản lý CÓ quyền manage_orders (QUYEN-RA-1 L6: cùng cổng POST /damages) */}
-              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders') && (
+              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && coQuyenSuCo && (
                 <button onClick={() => openDamageModal(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
                   background: 'var(--vang-nhat)', color: 'var(--vang-dam)', border: '1px solid var(--vang)',
@@ -838,7 +852,8 @@ export default function Orders() {
       )}
 
       {huyDon && (
-        <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone }}
+        <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao }}
+          moSuCo={coQuyenSuCo && !laDonNap(huyDon) ? (ghiChu) => moSuCoTuHuy(huyDon, ghiChu) : null}
           dong={() => setHuyDon(null)}
           xong={() => { setHuyDon(null); setShowDetailModal(false); setSelectedOrder(null); loadOrders(); }} />
       )}

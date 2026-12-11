@@ -7,12 +7,13 @@
  * Máy chủ tự kiểm mọi luật (không tin màn). Ngày hôm nay = giờ Việt Nam (getNow). Khung giờ do App tự so với `bay_gio`.
  */
 const express = require('express');
-const { query, queryOne, beginTransaction } = require('../database');
+const { query, queryOne } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { layMenuQuay } = require('./products');
 const { loiGhi } = require('./wallets');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
 
 const router = express.Router();
 
@@ -152,8 +153,9 @@ router.put('/', ...quyen, async (req, res) => {
     if (pin.loi) return baoPin(res, pin.loi);
 
     const now = getNow();
-    const tx = await beginTransaction();
-    try {
+    const NK = { cua: 'quang_cao', man: 'Quảng cáo trên App', chup: async (tx) => ({ ...await nk.chupDong(tx, `SELECT id AS _id, tieu_de AS _ten, chu_dai, tieu_de, phu,
+      chu_nut, dich, ma_mon, kieu_ngay, cac_thu, tu_ngay, den_ngay, tu_gio, den_gio, uu_tien, bat FROM pos_quang_cao`), ...await nk.chupKhoa(tx, [KHOA_GIO_VANG]) }) };
+    const kq = await nk.ghi(req, NK, async (tx) => {
       const giu = ds.map((d) => d.id).filter((id) => id !== null);
       await tx.run(`DELETE FROM pos_quang_cao${giu.length ? ` WHERE id NOT IN (${giu.map(() => '?').join(',')})` : ''}`, giu);
       for (const [i, d] of ds.entries()) {
@@ -165,12 +167,13 @@ router.put('/', ...quyen, async (req, res) => {
         }
         const r = await tx.run(`UPDATE pos_quang_cao SET chu_dai=?, tieu_de=?, phu=?, chu_nut=?, dich=?, ma_mon=?, kieu_ngay=?, cac_thu=?, tu_ngay=?, den_ngay=?, tu_gio=?, den_gio=?,
           uu_tien=?, bat=?, updated_at=? WHERE id = ?`, [...gt, now, d.id]);
-        if (!r.changes) { await tx.rollback(); return tuChoi(res, `Dòng ${i + 1}: dòng này không còn trong kho — tải lại trang`, { dong: i, truong: 'chu_dai' }); }
+        if (!r.changes) return { huy: true, i };
       }
       await tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
         [KHOA_GIO_VANG, gio_vang ? '1' : '0', now]);
-      await tx.commit();
-    } catch (e) { await tx.rollback(); throw e; }
+      return {};
+    });
+    if (kq.huy) return tuChoi(res, `Dòng ${kq.i + 1}: dòng này không còn trong kho — tải lại trang`, { dong: kq.i, truong: 'chu_dai' });
     res.json({ success: true });
   } catch (err) {
     loiGhi(res, err);

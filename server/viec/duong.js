@@ -2,8 +2,14 @@
  * VIEC-DUYET-1 — mục "Việc" (/api/pos/viec): hộp Cần duyệt (xin in lại gift card từ xa · phiếu kho chờ duyệt), Cài đặt việc, sổ in, tóm tắt theo nhịp.
  * Route chỉ nhận yêu cầu, kiểm quyền / PIN, gọi duLieu.js. Mọi route đã đăng nhập; quyền DUYỆT kiểm theo cài đặt của loại MỖI lần (trong duLieu.kiemDuyet).
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
+ *                                 HUY-LIEN-2 B6: { loai: 'huy_hoan_ngoai_may', order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } — người có quyền
+ *                                 Huỷ đơn (cancel_order) xin chủ quán duyệt huỷ đơn giao khách chưa tài khoản (duyệt = huỷ bằng hàm huỷ của quầy)
+ *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
+ *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch;
+ *                                 `ma_gui` BẮT BUỘC — gửi lại cùng mã trả kết quả lần đầu, tra trước mọi phép kiểm — CHONG-TRUNG-1)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
- *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → lệnh trạm in
+ *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → việc của loại
+ *                                 (in gift: lệnh trạm in · ví / hạng / huỷ gift: hàm ghi của route cũ)
  *   POST /yeu-cau/:id/tu-choi     chủ / quản lý được duyệt loại đó, `ly_do` bắt buộc
  *   GET  /tom-tat                 mọi nhân viên — nhịp hỏi của máy (số, id để kêu, tiếng, im lặng, ℹ để biết)
  *   GET  /cai-dat · PUT /cai-dat  đọc: chủ / quản lý · sửa: CHỈ chủ quán + PIN
@@ -19,17 +25,21 @@
  */
 const express = require('express');
 const csdl = require('../database');
-const { authenticate, checkRole } = require('../middleware/auth');
+const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
-const { soMatKhauNhanVien } = require('../utils/gioiHanMatKhau');
+const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');
+const { motLan, daGhi, MAU_MA_GUI } = require('../utils/chongTrung');
 const gioHoatDong = require('../utils/gioHoatDong');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const giaoViec = require('./giaoViec');
 const { GIOI_HAN_ANH, loaiAnh } = require('../utils/anhMon');
 const { CA } = require('../kho/tinh');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
+const NK_VIEC = { cua: 'cai_dat_viec_duyet', man: 'Việc › Cài đặt việc', chup: (tx) => nk.chupDong(tx,
+  "SELECT 'viec:' || loai AS _id, loai AS _ten, ai_duyet, de_biet, het_han_phut, im_ngoai_gio FROM pos_viec_cai_dat") };
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -40,14 +50,14 @@ router.use(authenticate, (req, res, next) => {
   return next();
 });
 
-const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
+const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1], ...(l[3] || {}) });   // l[3]: trường thêm (vd cach_huy của lỗi xin huỷ)
 const ngay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const idCua = (req) => (Number.isInteger(Number(req.params.id)) && Number(req.params.id) > 0 ? Number(req.params.id) : 0);
 /** Người xem của giao việc: tên + vai trò từ phiên đăng nhập; ca = ca nhân viên chọn trên máy HÔM NAY (`ca_ngay` = ngày chọn — ca cũ của hôm qua không tính;
  *  chỉ để biết việc ca nào là của mình). */
 const aiXem = (req) => ({ nguoi: req.user.username, vaiTro: req.user.role,
   ca: CA.includes(req.query?.ca) && req.query?.ca_ngay === getNow().slice(0, 10) ? req.query.ca : null });
-const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, luc });
+const ai = (req, luc) => ({ id: idCua(req), nguoi: req.user.username, vaiTro: req.user.role, user: req.user, luc });
 /** Đọc (không ghi) → JSON; lỗi → loiGhi (mất kết nối kho → 503, còn lại 500 không lộ lỗi nội bộ). */
 const doc = (lay) => async (req, res) => { try { res.json({ success: true, ...(await lay(req, getNow())) }); } catch (e) { loiGhi(res, e); } };
 /** Ghi một giao dịch: kết quả { loi } → rollback + trả lỗi. */
@@ -58,13 +68,50 @@ const ghi = async (res, lam) => {
     return res.json({ success: true, ...kq });
   } catch (e) { return loiGhi(res, e); }
 };
-/** Người duyệt xác nhận lại: chủ quán PIN chủ quán; quản lý mật khẩu đăng nhập (bộ đếm sai có sẵn của từng loại). → lỗi | null. */
-async function xacNhan(req) {
-  if (req.user.role === 'owner') return (await kiemPinChuQuan(req.body?.pin)).loi || null;
-  return (await soMatKhauNhanVien(req.user.id, String(req.body?.mat_khau ?? ''))).loi || null;
-}
+/** Người duyệt xác nhận lại: chủ quán PIN chủ quán; quản lý mật khẩu đăng nhập — hàm chung với quầy (utils/xacNhanDuyet.js). → lỗi | null. */
+const xacNhan = (req) => xacNhanNguoiDuyet(req.user, req.body);
 
-router.post('/yeu-cau', (req, res) => {
+const QUYEN_HUY = checkPermission('cancel_order');   // B6: cùng quyền nút Huỷ đơn ở quầy (chủ quán chốt 10.12 câu 1)
+router.post('/yeu-cau', (req, res, next) => {
+  if (req.body?.loai !== 'huy_hoan_ngoai_may') return next();
+  return QUYEN_HUY(req, res, () => {
+    const orderId = Number(req.body?.order_id);
+    if (!Number.isInteger(orderId) || orderId <= 0) return traLoi(res, [400, 'DON_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']);
+    return ghi(res, (tx) => duLieu.xinHuy(tx, { orderId, body: req.body, user: req.user, luc: getNow() }));
+  });
+});
+
+router.post('/yeu-cau', async (req, res) => {
+  const loai = req.body?.loai ?? 'in_gift';
+  if (loai !== 'in_gift') {
+    if (!tinh.LOAI_LAM.includes(loai)) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có']);
+    const tuLam = req.body?.mat_khau !== undefined;
+    if (tuLam) {   // quản lý làm thẳng — ghi tiền / thẻ NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu
+      const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;
+      if (!(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
+      const theo = { ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
+      try {
+        // gửi lại sau khi đã ghi (mất mạng): trả kết quả lần đầu TRƯỚC mọi phép kiểm theo trạng thái — số dư / thẻ / cài đặt có thể đã đổi vì chính lần đầu
+        const daLam = await daGhi(csdl, theo);
+        if (daLam) return res.status(daLam.status).json(daLam.body);
+        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {   // quyền trước mật khẩu: không tốn lượt gõ
+          return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
+        }
+        const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước mật khẩu — không tốn lượt gõ
+        if (saiThan) return traLoi(res, saiThan);
+        const saiMk = await xacNhan(req);
+        if (saiMk) return traLoi(res, saiMk);
+        const kq = await motLan(theo, async (tx) => {   // dữ liệu + trạng thái kiểm TRONG giao dịch (xinViec); lỗi → rollback, không lưu mã
+          const r = await duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam });
+          if (r.loi) return { huy: true, status: r.loi[0], body: { error: r.loi[2], code: r.loi[1] } };
+          // kết quả này được lưu vào pos_chong_trung (và bản sao lưu) → chỉ mã + trạng thái, KHÔNG SĐT / tên / số dư của khách
+          return { status: 200, body: { success: true, yeu_cau: { id: r.yeu_cau.id, loai, trang_thai: r.yeu_cau.trang_thai } } };
+        });
+        return res.status(kq.status).json(kq.body);
+      } catch (e) { return loiGhi(res, e); }
+    }
+    return ghi(res, (tx) => duLieu.xinViec(tx, { loai, b: req.body, nguoi: req.user.username, vaiTro: req.user.role, luc: getNow(), tuLam }));
+  }
   const theId = Number(req.body?.gift_id);
   if (!Number.isInteger(theId) || theId <= 0) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn thẻ gift card để xin in']);
   return ghi(res, (tx) => duLieu.xinIn(tx, { theId, lyDoMa: req.body?.ly_do_ma, lyDo: req.body?.ly_do, nguoi: req.user.username, luc: getNow() }));
@@ -79,8 +126,13 @@ router.post('/yeu-cau/:id/duyet', QUAN_LY, async (req, res) => {
     if (truoc.loi) return traLoi(res, truoc.loi);
     const sai = await xacNhan(req);
     if (sai) return traLoi(res, sai);
+    // một giao dịch: chốt yêu cầu + việc (lệnh in / huỷ đơn); HUY-LIEN-2 B6: đơn đã đổi → rollback rồi ghi yêu cầu "hết hiệu lực" (đơn giữ nguyên)
+    const a = ai(req, getNow());
+    const kq = await trongGiaoDich(async (tx) => { const r = await duLieu.duyet(tx, a); return r.loi ? { ...r, huy: true } : r; });
+    if (kq.het_hieu_luc) await duLieu.ghiHetHieuLuc(csdl, a, kq.het_hieu_luc);
+    if (kq.loi) return traLoi(res, kq.loi);
+    return res.json({ success: true, yeu_cau: kq.yeu_cau, ...(kq.hoan ? { hoan: kq.hoan } : {}) });
   } catch (e) { return loiGhi(res, e); }
-  return ghi(res, (tx) => duLieu.duyet(tx, ai(req, getNow())));
 });
 
 router.post('/yeu-cau/:id/tu-choi', QUAN_LY, (req, res) => {
@@ -112,7 +164,7 @@ router.put('/cai-dat', checkRole('owner'), async (req, res) => {
     const pin = await kiemPinChuQuan(req.body?.pin);
     if (pin.loi) return traLoi(res, pin.loi);
   } catch (e) { return loiGhi(res, e); }
-  return ghi(res, async (tx) => { await duLieu.luuCaiDat(tx, k.thay, req.user.username, getNow()); return { cai_dat: await duLieu.docCaiDat(tx) }; });
+  return ghi(res, (tx) => nk.boc(tx, req, NK_VIEC, async () => { await duLieu.luuCaiDat(tx, k.thay, req.user.username, getNow()); return { cai_dat: await duLieu.docCaiDat(tx) }; }));
 });
 
 router.get('/so-in', QUAN_LY, async (req, res) => {

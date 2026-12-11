@@ -7,6 +7,7 @@
  * Huỷ mã chỉ chủ quán + lý do + PIN, tiền KHÔNG tự hoàn (chủ quán C3). Lỗi máy chủ hiện đúng lời máy chủ.
  * VIEC-DUYET-1 A3/A5: người KHÔNG phải chủ quán bấm "Xin in lại" / "Xin in" (HopXinIn) → yêu cầu vào hộp Cần duyệt; trạng thái theo máy chủ (`yeu_cau`:
  * đang chờ duyệt · đã duyệt, chờ máy in · máy in lỗi); dưới mỗi thẻ là sổ in (`so_in` — ••••4 cuối, không đụng sổ ví).
+ * CAN-DUYET-2: "Huỷ mã" cũng hiện cho người xin được (gửi chủ quán duyệt) và quản lý khi "Huỷ gift card" cài "Quản lý hoặc chủ quán" (mật khẩu đăng nhập).
  */
 import { useEffect, useState, useCallback } from 'react';
 import { Gift, Printer, Ban } from 'lucide-react';
@@ -17,6 +18,7 @@ import { inGiftCard, ngayVn } from './inGiftCard';
 import HoiPin from './HoiPin';
 import HopXinIn from './HopXinIn';
 import LoiO from './LoiO';
+import { useCachLam, guiXin, lamBangMatKhau } from './xinDuyet';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 // VIEC-DUYET-1: trạng thái yêu cầu xin in gần nhất của thẻ (máy chủ trả) → [lời, màu] | null
@@ -48,6 +50,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
   const [dang, setDang] = useState(false);
   const [hoiPin, setHoiPin] = useState(null);
   const [xinIn, setXinIn] = useState(null);   // thẻ đang mở ô xin in
+  const cachHuy = useCachLam('huy_gift');   // 'pin' | 'mat_khau' | 'xin' | null
 
   const tai = useCallback(async () => {
     try { setDs((await (phone ? giftCardApi.cuaKhach(phone) : giftCardApi.cuaDon(orderId))).data || []); setLoiTai(''); } catch (e) { setLoiTai(lyDoLoi(e)); }
@@ -74,6 +77,17 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
   const huy = (t) => {
     const lyDo = (window.prompt(`Lý do huỷ mã ${t.ma_the}?`) || '').trim();
     if (!lyDo) return;
+    const du = { gift_id: t.id, ly_do: lyDo };
+    if (!laChu && cachHuy === 'xin') { guiXin('huy_gift', du).then(tai, (e) => baoLoiTu('gửi chủ quán duyệt', e)); return; }
+    if (!laChu) {   // cachHuy === 'mat_khau'
+      setHoiPin({ matKhau: true, tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ mật khẩu đăng nhập của bạn`,
+        viec: async (mk) => {
+          const r = await lamBangMatKhau('huy_gift', du, mk);
+          baoXong(r.trung ? `Mã ${t.ma_the} đã huỷ từ lần bấm trước — không làm thêm` : `Đã huỷ mã ${t.ma_the}`);
+          await tai();
+        } });
+      return;
+    }
     setHoiPin({ tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ PIN chủ quán`,
       viec: async (pin) => { await giftCardApi.huy(t.id, lyDo, pin); baoXong(`Đã huỷ mã ${t.ma_the}`); await tai(); } });
   };
@@ -109,7 +123,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
               <button className="btn btn-outline" onClick={() => setXinIn({ ...t, lyDoMacDinh: t.yeu_cau?.lenh === 'loi' ? 'may_in_loi' : 'mat_phieu' })}>
                 <Printer size={14} /> {t.lan_in > 0 ? 'Xin in lại' : 'Xin in'}</button>
             )}
-            {t.trang_thai === 'chua_nhap' && laChu && <button className="btn btn-outline" onClick={() => huy(t)}><Ban size={14} /> Huỷ mã</button>}
+            {t.trang_thai === 'chua_nhap' && (laChu || cachHuy === 'xin' || cachHuy === 'mat_khau') && <button className="btn btn-outline" onClick={() => huy(t)}><Ban size={14} /> Huỷ mã</button>}
             {trangThaiXin(t) && <div style={{ flexBasis: '100%', fontSize: 13, fontWeight: 600, color: trangThaiXin(t)[1] }}>{trangThaiXin(t)[0]}</div>}
             {(t.so_in || []).length > 0 && (
               <div style={{ flexBasis: '100%', fontSize: 12, color: 'var(--phu)' }}>
@@ -121,7 +135,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
       })}
       {chuaIn.length > 1 && <div><button className="btn btn-primary" onClick={() => inThe(chuaIn.map((t) => t.id))}><Printer size={16} /> In {chuaIn.length} phiếu chưa in</button></div>}
       {xinIn && <HopXinIn the={xinIn} xong={tai} dong={() => setXinIn(null)} />}
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten="gift card" loiKhac={(e) => baoLoiTu('gift card', e)} dong={() => setHoiPin(null)} />
+      <HoiPin mo={!!hoiPin} matKhau={!!hoiPin?.matKhau} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten="gift card" loiKhac={(e) => baoLoiTu('gift card', e)} dong={() => setHoiPin(null)} />
     </div>
   );
 }

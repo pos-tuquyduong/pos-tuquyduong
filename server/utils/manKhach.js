@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { getNow, normalizePhone } = require('./helpers');
 const { layVoucherKhach } = require('./diemKhach');
+const { layToiDaVoucher } = require('./voucherCode');
 const chuKhach = require('./chuKhach');   // CHU-KHACH-1: chữ dòng giảm màn khách
 const { gomRes } = require('./giuCho');
 const { readFlashState } = require('./flashState');
@@ -108,8 +109,8 @@ async function xacThucKhoa(khoa) {
 }
 
 const danhSachMay = () => query('SELECT id, quay_id, ten, tao_luc FROM pos_man_khach_may WHERE thu_hoi_luc IS NULL ORDER BY id');
-async function thuHoiMay(id, nguoi) {
-  const r = await run('UPDATE pos_man_khach_may SET thu_hoi_luc = ?, thu_hoi_boi = ? WHERE id = ? AND thu_hoi_luc IS NULL', [getNow(), nguoi, id]);
+async function thuHoiMay(id, nguoi, q = { run }) {
+  const r = await q.run('UPDATE pos_man_khach_may SET thu_hoi_luc = ?, thu_hoi_boi = ? WHERE id = ? AND thu_hoi_luc IS NULL', [getNow(), nguoi, id]);
   if (!r.changes && !await queryOne('SELECT id FROM pos_man_khach_may WHERE id = ?', [id])) return loi(404, 'KHONG_THAY_MAY', 'Không tìm thấy màn khách này');
   return { ok: true };
 }
@@ -142,16 +143,18 @@ async function dungHien(phien, nguoi) {
   return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc })).hien;
 }
 
-/** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi }. tong có → lệch thì bỏ danh sách. */
+/** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi, xet }. tong có → lệch thì bỏ danh sách.
+ * xet: vouchers_xet của máy chủ (VOUCHER-3 — voucher ví không dùng được cho giỏ này: mờ + lý do). */
 async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
   const hien = { mon: null, tam_tinh: null, giam: [], ten_khach_goc: String(than.customer_name || '').trim() || null };
-  let voucherLoi = [];
+  let voucherLoi = [], xet = [];
   try {
     const r = gomRes();
     const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc } : {}) });
-    if (r.body !== undefined) return { hien, voucherLoi };
+    if (r.body !== undefined) return { hien, voucherLoi, xet };
     voucherLoi = tinh.chiTiet.voucher_loi || [];
-    if (tong !== null && Math.round(tinh.total) !== tong) return { hien, voucherLoi };
+    xet = tinh.chiTiet.vouchers_xet || [];
+    if (tong !== null && Math.round(tinh.total) !== tong) return { hien, voucherLoi, xet };
     const ct = tinh.chiTiet;
     const sp = new Map((await query('SELECT id, name, sx_product_type, sx_product_id FROM pos_products')).map((p) => [p.id, p]));
     const menu = new Map((await layMenu()).map((m) => [m.key, m.ten]));
@@ -174,7 +177,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
       [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }
-  return { hien, voucherLoi };
+  return { hien, voucherLoi, xet };
 }
 
 async function baoPhien(quayId, phienId, nguoi) {
@@ -211,8 +214,9 @@ async function trangThai(quayId) {
   const choCham = !S.khoa && await choKhachCham();
   return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, phi_giao: S.hien.phi_giao || 0, tong: S.hien.tong, giam: S.hien.giam,
     ten_khach: (await hienTenKhach()) ? S.hien.ten_khach_goc : null,
-    the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code), loi: S.loi[v.code] || null })),
-    so_chon: S.chon.length, toi_da: await toiDaVoucher(), cho_cham: choCham } };
+    the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code),
+      loi: S.loi[v.code] || S.mo?.[maIn(v.code)]?.ly_do || null })),   // VOUCHER-3: thẻ mờ — lý do NGAY DƯỚI thẻ (màn khách vẽ t.loi)
+    so_chon: S.chon.length, toi_da: await layToiDaVoucher(), cho_cham: choCham } };
 }
 
 // ── QUET-2: chọn voucher — MỘT nguồn sự thật theo máy quầy (quầy và màn khách cùng lật ở đây) ───────────────────────────────
@@ -223,16 +227,19 @@ let lanChung = Date.now();          // số lần đổi — CHUNG mọi quầy,
 const bayMs = () => performance.now();
 const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bayMs() - S.luc <= SONG_GIAY * 1000 ? S : null; };
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
-const toiDaVoucher = async () => Number(await caiDat('voucher_toi_da')) || 3;          // cùng cách đọc kiemVoucherDon (orders.js)
-const trangThaiChon = (S) => ({ chon: S ? [...S.chon] : [], ly_do: S ? { ...S.loi } : {}, lan: S ? S.lan : 0 });   // không đặt tên `loi` — bao() coi là lỗi
+// VOUCHER-3: ly_do gồm lý do voucher MỜ (S.mo — không dùng được cho giỏ này, chưa chọn) + lý do voucher vừa bị bỏ ra (S.loi).
+const trangThaiChon = (S) => ({ chon: S ? [...S.chon] : [], ly_do: S ? { ...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ...S.loi } : {},
+  lan: S ? S.lan : 0 });   // không đặt tên `loi` — bao() coi là lỗi
 const maIn = (c) => String(c ?? '').trim().toUpperCase();
 
 /** Dựng lại hiển thị theo `chon` hiện tại; voucher máy chủ báo không dùng được → bỏ khỏi `chon` + lý do. Kết quả về muộn (S đã đổi) thì bỏ. */
 async function dungLai(quayId, S) {
   const lan = S.lan;
-  const { hien, voucherLoi } = await dungTuThan({ ...S.than, ...(S.chon.length ? { vouchers: S.chon } : {}) }, S.nguoi);
+  const { hien, voucherLoi, xet } = await dungTuThan({ ...S.than, ...(S.chon.length ? { vouchers: S.chon } : {}) }, S.nguoi);
   if (boNhoChonVc.get(quayId) !== S || S.lan !== lan) return;
   S.hien = hien;
+  // VOUCHER-3 (chủ quán 10.12): voucher chưa chọn mà máy chủ xét không dùng được cho giỏ này → MỜ, không lật được (lat), lý do ngay dưới thẻ.
+  S.mo = Object.fromEntries(xet.filter((x) => !x.dung_duoc && !S.chon.includes(maIn(x.ma))).map((x) => [maIn(x.ma), { code: x.code, ly_do: x.ly_do }]));
   const hong = voucherLoi.filter((l) => S.chon.includes(maIn(l.ma)));
   if (!hong.length) return;
   for (const l of hong) S.loi[maIn(l.ma)] = String(l.error).replace(new RegExp(`Voucher\\s*${maIn(l.ma)}\\s*:?\\s*|${maIn(l.ma)}`, 'gi'), '').trim();   // lời ra màn khách: bỏ mã
@@ -274,7 +281,7 @@ function hoiChon(quayId) {
 
 /** Lật một voucher (đã kiểm là của khách đang chọn). Kiểm + đổi chạy ĐỒNG BỘ (không await giữa) — hai lần chạm sát nhau không lệch. */
 async function lat(quayId, timVoucher, tuQuay = false) {
-  const toiDa = await toiDaVoucher();
+  const toiDa = await layToiDaVoucher();
   const { dangThu } = await phienDangThu(quayId);
   const S = tuQuay ? boNhoChonVc.get(quayId) : laySong(quayId);   // nhân viên chạm = quầy còn sống → giỏ quá hạn mà còn vẫn lật được
   if (S && tuQuay) S.luc = bayMs();
@@ -282,7 +289,9 @@ async function lat(quayId, timVoucher, tuQuay = false) {
   if (S.khoa || dangThu) return loi(409, 'DANG_THU', 'Đang thanh toán — không đổi voucher được nữa');
   const v = S.ds.find(timVoucher);
   if (!v) return loi(403, 'VOUCHER_KHONG_CUA_KHACH', 'Voucher này không thuộc khách đang chọn');
+  const mo = S.mo?.[v.code];
   if (S.chon.includes(v.code)) S.chon = S.chon.filter((c) => c !== v.code);
+  else if (mo) return loi(409, mo.code, mo.ly_do);   // VOUCHER-3: voucher mờ — máy chủ vẫn là chốt chặn, không chỉ màn vẽ mờ
   else if (S.chon.length >= toiDa) return loi(409, 'QUA_SO_VOUCHER', `Mỗi đơn dùng tối đa ${toiDa} voucher`);
   else S.chon = [...S.chon, v.code];
   delete S.loi[v.code];

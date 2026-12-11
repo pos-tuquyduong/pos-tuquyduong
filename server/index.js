@@ -61,6 +61,8 @@ app.use((req, res, next) => {
   Object.defineProperty(req, 'ip', { value: ipKhach(req), configurable: true, enumerable: true, writable: true });
   next();
 });
+// THONG-BAO-POS-1: lần ghi < 400 dưới /api (+ nhịp GET /viec/tom-tat) → quét Cần duyệt / đơn App mới, báo điện thoại nhân viên. TRƯỚC mọi route /api.
+app.use('/api', require('./thong_bao_nv/duong').quetSau);
 // ND-API-1: kho nội dung App KH — gắn TRƯỚC cors chung (origin '*'): router nd tự làm CORS chỉ hai tên miền App, thân, 404, lỗi
 app.use('/api/nd', doYeuCau);   // KET-NOI-1 F1: /api/nd gắn trước bộ đọc thân chung — đo riêng ở đây (thu_KETNOI1 F1)
 app.use('/api/nd', require('./nd/duong'));
@@ -135,6 +137,8 @@ app.use('/api/pos/chuong-trinh', require('./routes/chuong-trinh'));   // CT-1a: 
 app.use('/api/pos/goi-nap', require('./routes/goi-nap'));   // NAP-1: gói nạp tiền (Cài đặt sản phẩm; bán qua POST /orders goi_nap_id)
 app.use('/api/pos/gift-card', require('./routes/gift-card'));   // QUA-TANG-1: gift card (mệnh giá, nhập mã, huỷ, in; bán qua POST /orders gift_card)
 app.use('/api/pos/viec', require('./viec/duong'));   // VIEC-DUYET-1: mục Việc — hộp Cần duyệt, Cài đặt việc, sổ in
+app.use('/api/pos/thong-bao', require('./thong_bao/duong'));   // THONG-BAO-KM-1: bảng gửi tin ưu đãi / tin quán cho khách
+app.use('/api/pos/thong-bao-nv', require('./thong_bao_nv/duong').router);   // THONG-BAO-POS-1: "Báo về điện thoại này" — máy của chính người đăng nhập
 app.use('/api/pos/quang-cao', require('./routes/quang-cao'));   // QC-APP-1: Cài đặt "Quảng cáo trên App" (manage_settings + PIN chủ quán)
 app.use('/api/pos/kh', require('./routes/kh/quay'));   // KH-API-1: nhân viên cấp mã đăng nhập App cho khách
 app.use('/api/pos/don-thu', require('./routes/don-thu'));   // KH-SDT-1: dọn dữ liệu thử trước khai trương (chỉ chủ quán)
@@ -148,6 +152,7 @@ app.use('/api/payos/webhook', require('./routes/thanh-toan').webhook);
 app.use('/api/sepay/webhook', require('./routes/thanh-toan').webhookSepay);   // SEPAY-1
 // GIAO-1: giao hàng Ahamove (JWT quầy) + Ahamove báo về (công khai, chỉ tin header apikey = AHAMOVE_KHOA_BAO)
 app.use('/api/pos/giao-hang', require('./routes/giao-hang'));
+app.use('/api/pos/nhat-ky-cai-dat', require('./routes/nhat-ky-cai-dat'));   // NHATKY-CAIDAT-1: xem sổ thay đổi Cài đặt
 app.use('/api/giao-hang/ahamove-bao', require('./routes/giao-hang').webhook);
 app.use('/api/tingee/webhook', require('./routes/thanh-toan').webhookTingee);   // TINGEE-1
 
@@ -229,6 +234,7 @@ async function startServer() {
     const dbPath = process.env.DB_PATH || './data/pos.db';
     await initDatabase(dbPath);
     console.log('✅ Database initialized');
+    require('./thong_bao/gui').batNhip();   // THONG-BAO-KM-1: nhịp tin hẹn — chạy ngay (gửi bù sau khi ngủ) rồi mỗi phút
 
     app.listen(PORT, () => {
       console.log('══════════════════════════════════════════════════');
