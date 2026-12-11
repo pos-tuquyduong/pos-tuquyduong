@@ -467,8 +467,14 @@ async function main() {
     await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, nguon) VALUES ('vcrthuong', ?, 'available', ?, 'doi_diem')", [A.sdt, getNow()]);
     const idThuong = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'vcrthuong'")).id;
     const g2 = await goi('PUT', `/pos/discount-codes/${idThuong}`, { code: 'VCRTHUONG', hien_app: false, notes: 'sửa qua form' }, tkChu);
-    k('M4g voucher đổi điểm: form Sửa gửi lại đúng mã → 200; voucher cũ chữ thường, form gửi chữ hoa → 200 (không coi là đổi tên)',
-      g1.status === 200 && g2.status === 200, `${moTa(g1)} | ${moTa(g2)}`);
+    // vòng sửa 4 (soát lần 3): mã bill dữ liệu cũ chữ thường — form Sửa gửi chữ hoa → 200 (nhánh MA_BILL cũ cũng không coi khác hoa / thường là đổi tên)
+    await chenRieng('billthuong');
+    await db.run("UPDATE pos_discount_codes SET hien_app = 0 WHERE code = 'billthuong'");
+    await db.run("INSERT INTO pos_signup_codes (code, order_customer_phone, claimed_phone) VALUES ('billthuong', ?, ?)", [A.sdt, A.sdt]);
+    const idBillThuong = (await db.queryOne("SELECT id FROM pos_discount_codes WHERE code = 'billthuong'")).id;
+    const g3 = await goi('PUT', `/pos/discount-codes/${idBillThuong}`, { code: 'BILLTHUONG', hien_app: false, notes: 'sửa qua form' }, tkChu);
+    k('M4g voucher đổi điểm: form Sửa gửi lại đúng mã → 200; voucher cũ / mã bill cũ chữ thường, form gửi chữ hoa → 200 (không coi là đổi tên)',
+      g1.status === 200 && g2.status === 200 && g3.status === 200, `${moTa(g1)} | ${moTa(g2)} | ${moTa(g3)}`);
     // M5: mo = ma:<MÃ>
     const luc = getNow();
     const mo1 = await moJs.kiemMo(db, 'ma:SALE10', luc);
@@ -490,6 +496,14 @@ async function main() {
     k('M5d tin mở ma:SALEVO mà chữ không có SALEVO (trống / mã khác / SALEVO2) → 400 MA_KHONG_CO_TRONG_CHU; chữ thường "salevo" → 200',
       [e1, e2, e3].every((e) => e.status === 400 && e.j.code === 'MA_KHONG_CO_TRONG_CHU') && e4.status === 200, `${moTa(e1)} | ${moTa(e2)} | ${moTa(e3)} | ${moTa(e4)}`);
     if (e4.j.tin) await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [e4.j.tin.id]);   // không để tin thử này đi cùng nhịp M5c
+    // vòng sửa 4 (soát lần 3): biên TRÁI (XSALEVO), ký tự trong lớp chữ của mã (SALEVO-2, SALEVO_X) → 400; mã chỉ ở TIÊU ĐỀ → 200 (vế "hoặc", K5)
+    const e5 = await tinMa('Mã XSALEVO', 'Nhập XSALEVO');
+    const e6 = await tinMa('Mã SALEVO-2', 'Nhập SALEVO-2');
+    const e7 = await tinMa('Mã SALEVO_X', 'Nhập SALEVO_X');
+    const e8 = await tinMa('Mã SALEVO giảm 15k', 'Nhập mã khi đặt món');
+    k('M5e chuỗi nằm giữa XSALEVO / SALEVO-2 / SALEVO_X → 400 MA_KHONG_CO_TRONG_CHU; mã chỉ ở tiêu đề → 200',
+      [e5, e6, e7].every((e) => e.status === 400 && e.j.code === 'MA_KHONG_CO_TRONG_CHU') && e8.status === 200, `${moTa(e5)} | ${moTa(e6)} | ${moTa(e7)} | ${moTa(e8)}`);
+    if (e8.j.tin) await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [e8.j.tin.id]);
     await db.run("UPDATE pos_discount_codes SET used_count = 6 WHERE code = 'SALE10'");
     const idTin = tl.j.tin && tl.j.tin.id;
     await gui.chayNhip(() => tinh.congNgay(luc, 1));
@@ -570,6 +584,16 @@ async function main() {
         && /!moThieuMa\(mo\) && !thieuMaTrongChu\(f\);/.test(sn);   // nút Gửi (chuDu) chặn đúng vị từ
     }
     k('U5 chọn mã A→B / A→trống→B / A→đổi chỗ mở→B: chữ mang đúng mã B, hoặc nút Gửi bị chặn (chữ thiếu mã); SALE100 không tính là SALE10', dung5, u5);
+    // U6 (vòng sửa 4, soát lần 3): MỘT bảng chuỗi cho cả màn quầy (thieuMaTrongChu) lẫn máy chủ (coMaTrongChu) — hai bên phải trả lời giống nhau và đúng
+    const BANG = [['Mã SALE10 nhé', true], ['(sale10)!', true], ['mãSALE10.', true], ['BIGSALE10', false], ['SALE100', false], ['SALE10-2', false],
+      ['SALE10_X', false], ['A-SALE10', false], ['X_SALE10', false], ['không có mã', false]];
+    let lech6 = 'không có thieuMaTrongChu / coMaTrongChu';
+    if (t && typeof t.thieuMaTrongChu === 'function' && typeof tinh.coMaTrongChu === 'function') {
+      lech6 = BANG.filter(([chu, co]) => tinh.coMaTrongChu(chu, 'SALE10') !== co
+        || t.thieuMaTrongChu({ tieu_de: chu, noi_dung: 'x', mo: 'ma:SALE10' }) === co || t.thieuMaTrongChu({ tieu_de: 'x', noi_dung: chu, mo: 'ma:SALE10' }) === co)
+        .map(([chu]) => chu).join(' | ') || '';
+    }
+    k('U6 cùng bảng 10 chuỗi (biên trái / phải, -, _, hoa thường, dấu câu): màn quầy (tiêu đề hoặc nội dung) và máy chủ trả lời giống nhau, đúng', lech6 === '', lech6);
   });
 
   // ═══ Sao lưu: bảng luật tự động (soát lần 1 — dòng BANG_TIN_KM chưa có ca) ═══
