@@ -4,7 +4,7 @@
 // BAO-1b: bấm Lưu / Bật / Tắt thì HỎI PIN (ô nổi); lỗi ô hiện dưới ô; báo qua thông báo chung; form đang sửa có thanh "Có thay đổi chưa lưu".
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, CreditCard } from 'lucide-react';
-import { goiNapApi, anhTheApi } from '../../utils/api';
+import { api, goiNapApi, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -66,12 +66,12 @@ export default function GoiNap() {
         Khách trả "Khách trả", tài khoản cộng "Vào tài khoản". Phần chênh là thưởng nạp (không hạn). Tiền nạp không hoàn. Bán ở màn Bán hàng → nhóm "Nạp tiền".
         {laChu ? ' Bấm Lưu / Bật / Tắt thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán thêm / sửa / bật / tắt gói.'}
       </p>
-      <OAnhCoDinh api={anhTheApi} ma="nap" ten="Nạp tiền" laChu={laChu} />
+      <OAnhCoDinh api={anhTheApi} ma="nap" ten="Nạp tiền" laChu={laChu} layTep={api.taiTep} />
       <LoiO loi={taiLoi && `Chưa tải được danh sách gói nạp: ${taiLoi}`} />
       {ds.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có gói nạp nào.</div>}
       {ds.map((g) => (
         <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: g.is_active ? 1 : 0.5 }}>
-          <OAnhThe api={anhTheApi} loai="nap" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} />
+          <OAnhThe api={anhTheApi} loai="nap" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} layTep={api.taiTep} />
           <div style={{ flex: 1 }}>
             <b>{g.ten}</b>{!g.is_active && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} (thưởng {vnd(g.vao_tk - g.khach_tra)})</div>

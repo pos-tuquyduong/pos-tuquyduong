@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { hoiTruoc } from '../utils/chuaLuu';
 import { inTramApi } from '../utils/api';
 import { thanhTram, canKeu, soBao } from '../utils/tramIn';
 import { keuViec, mayOQuan } from './DonAppNoi';
@@ -14,7 +15,7 @@ import { datMang } from './thongBaoKho.js';   // TB-XEP-1: lần hỏi rớt m�
 const NHIP_MS = 10000;
 
 export default function ThanhTramIn() {
-  const navigate = useNavigate();
+  const navigate = hoiTruoc(useNavigate());   // QUAN-TT-1: còn thay đổi chưa lưu → hộp hỏi chung của Layout
   const [tt, setTt] = useState(null);
   const loiTruoc = useRef(null);
   useEffect(() => {

@@ -1,6 +1,6 @@
 /**
  * SO-DIA-CHI-1 (chủ quán duyệt 10.12) — SỔ ĐỊA CHỈ của khách: MỘT module cho App (routes/kh/diaChi.js) và quầy (routes/customers-v2.js).
- * Bảng pos_khach_dia_chi (bước 077). Luật:
+ * Bảng pos_khach_dia_chi (bước 079). Luật:
  * - Tối đa SO_TOI_DA địa chỉ / khách — khoá TRONG câu ghi (INSERT … SELECT … WHERE COUNT < 5, giao dịch ghi độc quyền): hai lượt cùng lúc không vượt.
  * - Có vị trí (ma_vi_tri, chỉ App ghi) → chữ không bắt buộc; không vị trí → chữ ≥ 5 ký tự (MỘT hàm kiểm cho App và quầy; CHECK ở CSDL là khoá cuối).
  * - MỘT mặc định: địa chỉ đầu tự mặc định; đặt mặc định mới bỏ cái cũ trong cùng giao dịch; xoá mặc định → địa chỉ id nhỏ nhất còn lại thành mặc định.
@@ -13,7 +13,7 @@ const { getNow } = require('./helpers');
 const { boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU } = require('./maViTri');
 
 const SO_TOI_DA = 5;
-const TEN_NHA = 'Nhà';   // tên địa chỉ tạo từ chuỗi cũ (bước 077, đường cũ, tạo khách)
+const TEN_NHA = 'Nhà';   // tên địa chỉ tạo từ chuỗi cũ (bước 079, đường cũ, tạo khách)
 const GIOI = { TEN: 30, CHU_TOI_THIEU: 5, CHU: 200, PHUONG: 60, GHI_CHU: 200 };
 const LOI_DIA_CHI = {
   QUA_SO_DIA_CHI: [409, `Sổ địa chỉ đã đủ ${SO_TOI_DA} — xoá bớt một địa chỉ rồi thêm`],
@@ -26,7 +26,7 @@ const LOI_DIA_CHI = {
 const CHU_QUA_DAI = { CHU: `Số nhà, ngõ / ngách, tên đường tối đa ${GIOI.CHU} ký tự`, PHUONG: `Phường / Xã tối đa ${GIOI.PHUONG} ký tự` };
 const loi = (code, error) => ({ loi: { code, ...(error ? { error } : {}) } });
 
-const chuan = lamSachChu;   // MỘT luật làm sạch cho mọi đường ghi sổ (maViTri.js — cả đường cũ, tạo khách, bước 077): sổ không lưu ký tự điều khiển
+const chuan = lamSachChu;   // MỘT luật làm sạch cho mọi đường ghi sổ (maViTri.js — cả đường cũ, tạo khách, bước 079): sổ không lưu ký tự điều khiển
 const dai = (s) => [...s].length;
 // đếm KÝ TỰ như length(trim(chu)) của CHECK ở CSDL — không đơn vị UTF-16 ("Nhà😀" = 4, soát lần 1); chữ đã qua `chuan` nên không còn NUL
 const coViTriHoacChu = (d) => !!d.ma_vi_tri || (typeof d.chu === 'string' && dai(d.chu.trim()) >= GIOI.CHU_TOI_THIEU);
@@ -182,7 +182,7 @@ async function datTuChuoiCu(khachId, chuoi, nguoi) {
 }
 
 /** Lúc TẠO khách có `address` (khachMoi.js taoKhach — mọi đường tạo khách): dòng "Nhà" mặc định trong cùng `db` (module hoặc giao dịch).
- *  Chuỗi không vị trí mà < 5 ký tự → không tạo dòng (giữ address như cũ — cùng luật bước 077). */
+ *  Chuỗi không vị trí mà < 5 ký tự → không tạo dòng (giữ address như cũ — cùng luật bước 079). */
 async function themKhiTaoKhach(db, khachId, chuoi, nguoi) {
   const t = chuoiCuHopLe(typeof chuoi === 'string' ? chuoi : null);
   if (t.loi || t.xoa) return;

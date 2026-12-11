@@ -553,12 +553,16 @@ const LY_DO_HUY=[['pha_nham','Pha nhầm món'],['bam_nham','Bấm nhầm'],['he
 const huyDuoc=()=>!!S.lyDoHuy&&(S.lyDoHuy!=='khac'||!!S.ghiThemHuy.trim());
 const hoanCua=d=>d.khach?`hoàn ${t(d.tong)} vào tài khoản ${d.khach.ten}`:`trả khách ${t(d.tong)} tiền mặt từ két`;
 function moHuyDon(so){ S.huyDon=so; S.lyDoHuy=null; S.ghiThemHuy=''; ve(); }
+// HUY-LIEN-1 (chủ quán 08.12): gõ lý do khi CHƯA chọn ô nào → tự chọn "Khác" (vẽ lại + trả con trỏ về cuối chữ); còn lại chỉ bật / tắt nút, không vẽ lại
+function goGhiHuy(v){ S.ghiThemHuy=v;
+  if(!S.lyDoHuy&&v.trim()){ S.lyDoHuy='khac'; ve(); const o=document.getElementById('ghi-them-huy'); o.focus(); o.setSelectionRange(v.length,v.length); return; }
+  document.getElementById('nut-huy-don').disabled=!huyDuoc(); }
 function khungHuyDon(d){
   return `<div style="background:#fef2f2;border-radius:10px;padding:10px;margin-top:8px">
     <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-bottom:6px">Huỷ đơn ${so3(d.so)} — lý do (bắt buộc)</div>
     <div style="display:flex;gap:5px;flex-wrap:wrap">${LY_DO_HUY.map(([ma,nhan])=>`<button class="nv" style="${S.lyDoHuy===ma?'background:#fee2e2;border-color:#dc2626':''}" onclick="S.lyDoHuy='${ma}';ve()">${nhan}</button>`).join('')}</div>
-    <input id="ghi-them-huy" placeholder="${S.lyDoHuy==='khac'?'Ghi rõ lý do (bắt buộc)':'Ghi thêm (không bắt buộc)'}" value="${S.ghiThemHuy}" style="width:100%;margin-top:7px;padding:7px;border:1px solid #fecaca;border-radius:8px;box-sizing:border-box"
-      oninput="S.ghiThemHuy=this.value;document.getElementById('nut-huy-don').disabled=!huyDuoc()">
+    <input id="ghi-them-huy" placeholder="${!S.lyDoHuy?'Ghi lý do (gõ vào đây hoặc chọn ô trên)':S.lyDoHuy==='khac'?'Ghi rõ lý do (bắt buộc)':'Ghi thêm (không bắt buộc)'}" value="${S.ghiThemHuy.replace(/"/g,'&quot;')}" style="width:100%;margin-top:7px;padding:7px;border:1px solid #fecaca;border-radius:8px;box-sizing:border-box"
+      oninput="goGhiHuy(this.value)">
     <div style="font-size:.76rem;color:#7f1d1d;margin:7px 0">Huỷ cả đơn: ${hoanCua(d)}; trả hàng về kho. Không hoàn tác được.</div>
     <div style="display:flex;gap:6px"><button class="nut xam" style="flex:1" onclick="S.huyDon=null;ve()">Không huỷ</button>
       <button id="nut-huy-don" class="nut" style="flex:1.4;background:#dc2626" ${huyDuoc()?'':'disabled'} onclick="xacNhanHuyDon()">Huỷ đơn</button></div></div>`;

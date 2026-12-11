@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SD, NC, DR = 'server/utils/soDiaChi.js', 'server/nang_cap/077_so_dia_chi.js', 'server/routes/kh/diaChi.js'
+SD, NC, DR = 'server/utils/soDiaChi.js', 'server/nang_cap/079_so_dia_chi.js', 'server/routes/kh/diaChi.js'
 GH, XT, BK = 'server/utils/giaoHang.js', 'server/utils/xoaTaiKhoan.js', 'server/routes/backup.js'
 KM, CV, IX = 'server/utils/khachMoi.js', 'server/routes/customers-v2.js', 'server/routes/kh/index.js'
 RG, DQ, MV = 'server/routes/registrations.js', 'server/utils/donQuay.js', 'server/utils/maViTri.js'
@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('BV-QUYEN-SUA-QUAY', 'S', [(CV, 'router.post("/:phone/dia-chi", authenticate, checkPermission(\'sua_khach\'), async', 'router.post("/:phone/dia-chi", authenticate, async', 1)], r'✗ S43 '),
   # ── nâng cấp 077 ──
   ('BV-NANG-CAP-LAP', 'S', [(NC, '\n      AND NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi d WHERE d.khach_id = pos_customers.id) ORDER BY id', ' ORDER BY id', 1),
-                            (NC, "'nang_cap_077' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)", "'nang_cap_077' WHERE ? IS NOT NULL", 1)], r'✗ S24 |✗ S23: bài chạy hết mục'),
+                            (NC, "'nang_cap_079' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)", "'nang_cap_079' WHERE ? IS NOT NULL", 1)], r'✗ S24 |✗ S23: bài chạy hết mục'),
   ('VS-NANG-CAP-MA-CUOI', 'S', [(NC, 'const { ma, chu } = tachMaViTri(lamSachChu(k.address));', 'const { ma } = tachMaViTri(lamSachChu(k.address)); const chu = k.address;', 1)], r'✗ S23b? '),
   # ── address đồng bộ + đường cũ ──
   ('BV-DONG-BO-ADDRESS', 'S', [(SD, '    if (k.macDinh) await datMacDinh(tx, khachId, cu.id);\n    await dongBoAddress(tx, khachId);\n', '    if (k.macDinh) await datMacDinh(tx, khachId, cu.id);\n', 1)], r'✗ S17b? '),

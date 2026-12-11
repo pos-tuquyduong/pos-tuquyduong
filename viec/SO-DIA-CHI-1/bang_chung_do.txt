@@ -55,10 +55,13 @@ SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 SỐ CA cong_cu/thu_WALLET2.js: 35
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 196
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 199
 
 9) cong_cu/thu_DONGOP1.js (SỬA — C9 danh sách trắng khối giao của 📦 Đơn thêm `giao_ve`; LUAT §6.7, vẫn so BẰNG)
    GỐC:  ✗ C9 khối giao CHỈ có danh sách trắng (… giao_ve …) — ["buoc","dia_chi","dong","loi","moc","sdt_nhan","tai_xe","ten_nhan"] — 79 đạt · 1 hỏng
    HEAD: 80 đạt · 0 hỏng
 
 SỐ CA cong_cu/thu_DONGOP1.js: 80
+
+# Chat POS bàn 50 — ghép main 1ea7b8cb (11.12): hợp đồng đánh lại v46 → v48 (sau XOA-TB-1 v46, QUAN-TT-2 v47), bước 077 → 079.
+# thu_HOPDONG_KH.js ở HEAD sau ghép: 199 đạt · 0 hỏng (196 + 3 ca của QUAN-TT-2/XOA-TB-1 đã có trên main). Các bài khác chạy lại: số ca không đổi, 0 hỏng.

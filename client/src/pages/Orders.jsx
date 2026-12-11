@@ -9,7 +9,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
+import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan, cauDaGhi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
@@ -74,6 +74,7 @@ export default function Orders() {
     reason: 'damaged', reason_note: '', action: 'refund', refund_amount: 0
   });
   const [submittingDamage, setSubmittingDamage] = useState(false);
+  const [daGhiDen, setDaGhiDen] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
 
   // State cho modal xóa/hủy
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -232,11 +233,12 @@ export default function Orders() {
       + ds.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(i.id)).reduce((s, c) => s + giaDaTra(c) * c.quantity / Math.max(1, i.quantity), 0)) }));
     const firstItem = ly[0];
     setDamageForm({
-      order_id: order.id, order_code: order.code, items: ly,
+      order_id: order.id, order_code: order.code, customer_phone: order.customer_phone || '', items: ly,
       product_code: firstItem?.product_code || '', quantity: 1, max_qty: firstItem?.quantity || 1,
       reason: 'damaged', reason_note: '', action: 'refund', 
       refund_amount: giaDaTra(firstItem)
     });
+    setDaGhiDen('');
     setShowDamageModal(true);
   };
 
@@ -245,25 +247,22 @@ export default function Orders() {
       baoLoi('Chưa gửi được', 'Chọn sản phẩm, số lượng và cách xử lý rồi gửi lại.'); return;
     }
     setSubmittingDamage(true);
+    setDaGhiDen('');
     try {
-      const token = localStorage.getItem('pos_token');
-      const res = await fetchCoHan('/api/pos/damages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({
-          order_id: damageForm.order_id, product_code: damageForm.product_code,
-          quantity: damageForm.quantity, reason: damageForm.reason,
-          reason_note: damageForm.reason_note, action: damageForm.action,
-          refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
-          return_to_stock: damageForm.action === 'return_stock'
-        })
+      const data = await api.ghiTien('/damages', {   // CHONG-TRUNG-1: mã lượt bấm — bấm lại sau mất mạng không đền hai lần
+        order_id: damageForm.order_id, product_code: damageForm.product_code,
+        quantity: damageForm.quantity, reason: damageForm.reason,
+        reason_note: damageForm.reason_note, action: damageForm.action,
+        refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
+        return_to_stock: damageForm.action === 'return_stock'
       });
-      const data = await res.json();
-      if (data.success) {
-        baoXong(data.message || `Đã ghi nhận hàng hỏng của đơn ${damageForm.order_code}`);
-        setShowDamageModal(false);
-        setShowDetailModal(false);
-      } else baoLoiTu('ghi nhận hàng hỏng', data);
+      if (data.trung) {   // Câu 4 (B): đã ghi từ lần bấm trước — câu VÀNG, hộp vẫn mở, bấm Xác nhận lần nữa là lệnh MỚI
+        setDaGhiDen(await cauDaGhi(damageForm.customer_phone, 'Nếu cần đền THÊM, bấm Xác nhận lần nữa.'));
+        return;
+      }
+      baoXong(data.message || `Đã ghi nhận hàng hỏng của đơn ${damageForm.order_code}`);
+      setShowDamageModal(false);
+      setShowDetailModal(false);
     } catch (err) { baoLoiTu('ghi nhận hàng hỏng', err); }
     finally { setSubmittingDamage(false); }
   };
@@ -928,6 +927,7 @@ export default function Orders() {
                 <textarea value={damageForm.reason_note} onChange={(e) => setDamageForm({ ...damageForm, reason_note: e.target.value })}
                   rows={2} placeholder="Mô tả thêm..." style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)', resize: 'vertical' }} />
               </div>
+              {daGhiDen && <div role="status" style={{ border: '1px solid var(--vang)', background: 'var(--vang-nhat)', color: 'var(--vang-dam)', borderRadius: 6, padding: '8px 10px', margin: '0 0 8px' }}>{daGhiDen}</div>}
               {/* Buttons */}
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button onClick={() => setShowDamageModal(false)} style={{ flex: 1, padding: '0.75rem', background: 'var(--kem)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Hủy</button>

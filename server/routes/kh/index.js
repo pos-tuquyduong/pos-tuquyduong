@@ -47,6 +47,7 @@ const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY'
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
+const thongTinQuan = require('../../utils/thongTinQuan');   // QUAN-TT-1: danh sách ô quán (KHOA_QUAN) + tích hiện web — MỘT nguồn
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -202,15 +203,12 @@ async function dsNhomAnh() {
   return ds.map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
 }
 
-// ANH-APP-1: thông tin quán (khoá store_* — chưa có ô sửa trên màn POS; chữ ở In bill & tem là bản riêng của tờ in). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
-const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone' };
+// ANH-APP-1 · QUAN-TT-1: thông tin quán (Cài đặt › Thông tin quán). Không token; chung trần lượt / IP với /menu. Trường lấy từ KHOA_QUAN
+// (utils/thongTinQuan.js — thêm ô ở đó là App tự có); trống hoặc chủ quán bỏ tích "Hiện trên web" → null.
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const khoa = Object.values(KHOA_QUAN);   // MỘT nguồn danh sách khoá (thêm Zalo / email ở việc sau chỉ sửa KHOA_QUAN)
-    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${khoa.map(() => '?').join(', ')})`, khoa))
-      .map((r) => [r.key, String(r.value ?? '').trim() || null]));
-    res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
+    res.json({ success: true, ...(await thongTinQuan.choWeb(query)) });
   } catch (err) {
     loiMayChu(res, err, 'kh quan');
   }
@@ -519,16 +517,17 @@ router.put('/pin', matKhau.doiPin);
 router.put('/mat-khau', matKhau.doiMatKhau);
 
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
-// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + phiếu quà chờ nhận (XOA-TB-1) + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
 router.get('/toi/truoc-khi-xoa', async (req, res) => {
   try {
     if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
     const phone = req.khach.phone;
     const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
-    const [qua, diem, vouchers, the, tt] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone),
-      xoaTK.tinhTrang(req.khach)]);
+    const [qua, diem, vouchers, the] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone)]);
+    const tt = await xoaTK.tinhTrang(req.khach);   // XOA-TB-1: SAU /diem — phiếu quà quá hạn đã hoàn khi đọc điểm, đếm đúng phiếu xoá sẽ huỷ
     res.json({ success: true, so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
-      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan });
+      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan,
+      qua_hien_vat_cho_nhan: tt.quaCho });
   } catch (err) {
     loiMayChu(res, err, 'kh truoc-khi-xoa');
   }

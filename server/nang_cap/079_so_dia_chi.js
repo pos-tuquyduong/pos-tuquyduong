@@ -1,5 +1,5 @@
 /**
- * Bước 077 (SO-DIA-CHI-1, chủ quán duyệt 10.12): SỔ ĐỊA CHỈ của khách — tối đa 5 địa chỉ có tên, ghi chú cho shipper, MỘT mặc định.
+ * Bước 079 (SO-DIA-CHI-1, chủ quán duyệt 10.12): SỔ ĐỊA CHỈ của khách — tối đa 5 địa chỉ có tên, ghi chú cho shipper, MỘT mặc định.
  * - pos_khach_dia_chi: khach_id = pos_customers.id (xoá TK đổi SĐT, id giữ). ma_vi_tri = Plus Code đầy đủ IN HOA (chỉ App ghi) | NULL.
  *   KHOÁ ở CSDL: CHECK "có vị trí HOẶC chữ ≥ 5 ký tự"; chỉ mục UNIQUE một mặc định / khách. Trần 5 khoá trong câu ghi (utils/soDiaChi.js).
  * - pos_giao_bao_phi.dia_chi_id (báo phí tạo từ địa chỉ nào của sổ) · pos_giao_chuyen.giao_ve (tên địa chỉ CHỤP lúc tạo đơn — bill "Giao về").
@@ -42,10 +42,10 @@ module.exports.chay = async (tx, { themCot }) => {
     const { ma, chu } = tachMaViTri(lamSachChu(k.address));   // cùng luật làm sạch với mọi đường ghi sổ (soát lần 3)
     // "vị trí hoặc chữ ≥ 5" xét bằng CHÍNH biểu thức CHECK trong câu ghi (soát lần 2): JS đếm lệch SQLite (emoji, NUL) không làm bước sập
     const kq = await tx.run(`INSERT INTO pos_khach_dia_chi (khach_id, ten, ma_vi_tri, chu, mac_dinh, tao_luc, sua_luc, sua_boi)
-      SELECT ?, ?, ?, ?, 1, ?, ?, 'nang_cap_077' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)
+      SELECT ?, ?, ?, ?, 1, ?, ?, 'nang_cap_079' WHERE NOT EXISTS (SELECT 1 FROM pos_khach_dia_chi WHERE khach_id = ?)
         AND (? IS NOT NULL OR (? IS NOT NULL AND length(trim(?)) >= ${CHU_TOI_THIEU}))`,
     [k.id, TEN_MAC_DINH, ma, chu, now, now, k.id, ma, chu, chu]);
     if (kq.changes) chep += kq.changes; else boQua++;
   }
-  console.log(`[NANG CAP 077] so dia chi: chep ${chep} khach, bo qua ${boQua} dia chi cu qua ngan (giu nguyen address)`);
+  console.log(`[NANG CAP 079] so dia chi: chep ${chep} khach, bo qua ${boQua} dia chi cu qua ngan (giu nguyen address)`);
 };

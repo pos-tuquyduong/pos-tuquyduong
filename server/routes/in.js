@@ -57,7 +57,7 @@ async function xacThucTram(req, res, next) {
     return res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }
 }
-router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may, req.body?.dia_chi)) })));
+router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may, req.body?.dia_chi, req.body?.ho_tro)) })));
 router.post('/may/xong/:id', xacThucTram, lam(async (req, res) => {
   const id = soId(req.params.id);
   const ok = req.body?.ok === true;
@@ -86,9 +86,10 @@ router.post('/lenh', authenticate, lam(async (req, res) => {
   return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
 }));
 // IN-THU-1: "In thử <loại>" — cùng cổng với mọi cửa nhân viên của màn Trạm in; lệnh thử không đơn, không tiền (utils/hangDoiIn.js quayGuiThu).
+// TRAM-GON-1: "Học lại khổ tem" đi cửa này với loai 'hoc_kho' (máy chủ chỉ nhận khi trạm đã báo hỗ trợ).
 router.post('/thu', authenticate, lam(async (req, res) => {
   if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
-  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req));
+  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req), req.body?.cach);   // TRAM-HOC-2: cach tuỳ chọn (danh sách trắng ở hangDoiIn)
   return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
 }));
 router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {

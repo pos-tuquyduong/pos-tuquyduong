@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { productsApi } from '../../utils/api';
 import { baoLoiTu } from '../../components/thongBaoKho.js';
 import { FormThongTinMon } from '../../components/ThongTinMon';
+import HopHoi from './HopHoi';
+import { hoiBo } from '../../utils/chuaLuu';
 
 const DONG_NHO = 'Khách xem ở trang món trên web / App Tứ Quý Đường (tuquyduong.com).';   // NHAN-RO-1: nói rõ chữ hiện ở đâu
 
@@ -14,8 +16,10 @@ export default function ThongTinKhach({ sp, duocSua }) {
   const [mo, setMo] = useState(false);
   const [mon, setMon] = useState(null);   // dữ liệu máy chủ — chưa đọc được thì KHÔNG vẽ form (lưu form rỗng sẽ xoá thông tin thật)
   const [dang, setDang] = useState(false);
+  const [coDoi, setCoDoi] = useState(false);   // QUAN-TT-1: form báo còn thay đổi chưa lưu → thu gọn phải hỏi
+  const [hoi, setHoi] = useState(null);
   const moKhoi = async () => {
-    if (mo) { setMo(false); return; }
+    if (mo) { if (coDoi) setHoi(hoiBo(() => { setCoDoi(false); setMo(false); })); else setMo(false); return; }
     setMo(true);
     if (mon || dang) return;
     setDang(true);
@@ -33,7 +37,8 @@ export default function ThongTinKhach({ sp, duocSua }) {
         </button>
         <div className="kho-nho" style={{ marginTop: 4 }}>{DONG_NHO}</div>
         {mo && dang && <p className="kho-nho">Đang tải…</p>}
-        {mo && mon && <FormThongTinMon mon={mon} chiXem={!duocSua} onXong={(tt) => setMon({ ...mon, ...tt })} />}
+        {mo && mon && <FormThongTinMon mon={mon} chiXem={!duocSua} onDoi={setCoDoi} onXong={(tt) => setMon({ ...mon, ...tt })} />}
+        <HopHoi hoi={hoi} onO={() => setHoi(null)} />
       </>}
     </div>
   );

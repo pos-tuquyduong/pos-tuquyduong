@@ -152,7 +152,7 @@ async function main() {
   const chu = (n, dau = 'Số 1 ngõ 74 Trường Chinh ') => dau.padEnd(n, 'x').slice(0, n);
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[CSDL] Bước 077 — bảng sổ, CHECK, một mặc định, hai cột giao');
+  muc('[CSDL] Bước 079 — bảng sổ, CHECK, một mặc định, hai cột giao');
   await chay('CSDL', async () => {
     const cot = (await db.query('PRAGMA table_info(pos_khach_dia_chi)')).map((c) => c.name);
     k('bảng pos_khach_dia_chi đúng cột (so BẰNG)', bang(cot, ['id', 'khach_id', 'ten', 'ma_vi_tri', 'chu', 'phuong', 'ghi_chu', 'mac_dinh', 'tao_luc', 'sua_luc', 'sua_boi']), cot.join(','));
@@ -347,7 +347,7 @@ async function main() {
     const p5 = await goi('PUT', '/kh/toi', { ten: 'Tên Mới Hợp Lệ', dia_chi: 'Số' }, k2.tk, k2.ip);
     k('S28e PUT /toi địa chỉ 3 ký tự không mã → 400 DIA_CHI_CAN_CHU, KHÔNG ghi gì (tên giữ nguyên)', la(p5, 400, 'DIA_CHI_CAN_CHU')
       && (await db.queryOne('SELECT name FROM pos_customers WHERE id = ?', [k2.id])).name === 'Khách Sổ', moTa(p5));
-    // soát lần 1 lỗi 3 (K5): địa chỉ cũ NGẮN (bước 077 / lúc tạo khách bỏ qua — không có dòng sổ); App cũ / quầy gửi lại NGUYÊN địa chỉ đang có → không chặn
+    // soát lần 1 lỗi 3 (K5): địa chỉ cũ NGẮN (bước 079 / lúc tạo khách bỏ qua — không có dòng sổ); App cũ / quầy gửi lại NGUYÊN địa chỉ đang có → không chặn
     const k3 = await dangKy('Số');
     const p6 = await goi('PUT', '/kh/toi', { ten: 'Tên Đổi Được', dia_chi: 'Số' }, k3.tk, k3.ip);
     k('S28f địa chỉ cũ ngắn, không dòng sổ + App cũ gửi lại nguyên kèm sửa tên → 200, tên đổi, address giữ, sổ trống', la(p6, 200)
@@ -537,8 +537,8 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[S23–S26 · S50 · S57] Nâng cấp chuỗi cũ → "Nhà" mặc định (chạy 2 lần)');
   await chay('S23', async () => {
-    const buoc = thuNap(path.join(SV, 'nang_cap', '077_so_dia_chi.js'));
-    if (!buoc) { k('S23 có bước nâng cấp 077_so_dia_chi.js', false); return; }
+    const buoc = thuNap(path.join(SV, 'nang_cap', '079_so_dia_chi.js'));
+    if (!buoc) { k('S23 có bước nâng cấp 079_so_dia_chi.js', false); return; }
     const chen = async (phone, addr) => (await db.run("INSERT INTO pos_customers (phone, name, address, created_at) VALUES (?, 'Khách Cũ', ?, ?)", [phone, addr, getNow()])).lastInsertRowid;
     const i1 = Number(await chen(sdtMoi(), `${MA.toLowerCase()}, 12 ngõ 74 Trường Chinh`));
     const i2 = Number(await chen(sdtMoi(), `Số 4 ngõ 5 Láng Hạ, ${MA}`));
@@ -551,7 +551,7 @@ async function main() {
     const i8 = Number(await chen(sdtMoi(), 'Nhà😀'));   // soát lần 1 lỗi 5: 4 ký tự (JS .length = 5) — CHECK sẽ từ chối, bước phải BỎ QUA chứ không sập
     const i9 = Number(await chen(sdtMoi(), 'ab\u0000cdefgh'));   // soát lần 2 lỗi 2: CSDL đếm 2 ký tự (dừng ở NUL) — bước phải BỎ QUA chứ không sập
     const a9 = await address(i9);   // libsql đọc ra đã cắt ở NUL ("ab") — so với chính giá trị đọc trước bước
-    const i10 = Number(await chen(sdtMoi(), 'Số 1\u0001 Phố  Cũ'));   // soát lần 3 lỗi 4: bước 077 làm sạch CÙNG luật với đường ghi sổ
+    const i10 = Number(await chen(sdtMoi(), 'Số 1\u0001 Phố  Cũ'));   // soát lần 3 lỗi 4: bước 079 làm sạch CÙNG luật với đường ghi sổ
     const khachTruoc = J(await db.query('SELECT * FROM pos_customers ORDER BY id'));
     const chayBuoc = async () => {
       const tx = await db.beginTransaction();
@@ -561,7 +561,7 @@ async function main() {
     await chayBuoc();
     const d1 = await so(i1), d2 = await so(i2);
     k('S23 "mã, 12 ngõ 74 Trường Chinh" → 1 dòng Nhà mặc định, mã IN HOA tách đúng', d1.length === 1 && d1[0].ten === 'Nhà' && Number(d1[0].mac_dinh) === 1
-      && d1[0].ma_vi_tri === MA && d1[0].chu === '12 ngõ 74 Trường Chinh' && d1[0].sua_boi === 'nang_cap_077', J(d1));
+      && d1[0].ma_vi_tri === MA && d1[0].chu === '12 ngõ 74 Trường Chinh' && d1[0].sua_boi === 'nang_cap_079', J(d1));
     k('S23b mã ở CUỐI chuỗi cũ → tách ra, chữ không còn mã', d2.length === 1 && d2[0].ma_vi_tri === MA && d2[0].chu === 'Số 4 ngõ 5 Láng Hạ', J(d2));
     k('S24 chạy bước HAI lần → mỗi khách vẫn 1 dòng', d1.length === 1 && d2.length === 1);
     k('S25 khách XOA- / address toàn khoảng trắng → không dòng', (await so(i3)).length === 0 && (await so(i4)).length === 0);

@@ -57,6 +57,26 @@ function tsplTem(anh) {
   ]);
 }
 const tsplLenh = (dsAnh) => Buffer.concat(dsAnh.map(tsplTem));
+/**
+ * TRAM-GON-1 — "Học lại khổ tem": đặt khổ đang cài (SIZE / GAP, mm) rồi lệnh học khe — máy kéo giấy qua cảm biến, tự đo chiều dài tem và khe
+ * (Xprinter Q361U dùng bộ lệnh TSPL). Không CLS / PRINT.
+ * TRAM-HOC-2 — máy thật bỏ qua GAPDETECT không tham số → nhiều CÁCH, chọn theo DANH SÁCH TRẮNG (máy chủ chỉ gửi TÊN cách, không bao giờ gửi chuỗi lệnh;
+ * cùng danh sách + thứ tự "Cách 1, 2, 3" với server/utils/hangDoiIn.js và client/src/utils/tramIn.js). Tên lạ / thiếu → cách đầu.
+ *   gapdetect_so  GAPDETECT x,y — x = chiều dài tem, y = khe, tính bằng điểm (203 dpi = 8 điểm / mm, làm tròn): máy đo quanh số ước lượng này
+ *   gapdetect     GAPDETECT     — không tham số, máy tự đo (như TRAM-GON-1)
+ *   autodetect    AUTODETECT    — máy tự dò loại giấy rồi đo
+ * Lệnh theo phiếu TRAM-HOC-2 (sổ TSPL/TSPL2 của TSC CHƯA đọc được từ máy mây — viec/TRAM-HOC-2/trang_thai.md › Phát hiện).
+ */
+const LENH_HOC_KHO = {
+  gapdetect_so: (kho) => `GAPDETECT ${Math.round(kho.cao * CHAM_MOI_MM)},${Math.round(kho.khe * CHAM_MOI_MM)}`,
+  gapdetect: () => 'GAPDETECT',
+  autodetect: () => 'AUTODETECT',
+};
+const CACH_HOC_KHO = Object.keys(LENH_HOC_KHO);
+function tsplHocKho(kho, cach) {
+  const lenh = LENH_HOC_KHO[CACH_HOC_KHO.includes(cach) ? cach : CACH_HOC_KHO[0]](kho);
+  return Buffer.from(`SIZE ${kho.rong} mm,${kho.cao} mm\r\nGAP ${kho.khe} mm,0 mm\r\n${lenh}\r\n`, 'ascii');
+}
 const TSPL_HOI = Buffer.from([0x1b, 0x21, 0x3f]);              // ESC !?
 function tsplTrangThai(b) {
   if (!b || b.length < 1) return 'mat_ket_noi';
@@ -98,5 +118,5 @@ async function gui(may, ip, dsAnh, cong = CONG) {
   return (await noi(ip, du, 0, cong)) !== null;
 }
 
-module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplTrangThai, TSPL_HOI,
+module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, CACH_HOC_KHO, tsplHocKho, tsplTrangThai, TSPL_HOI,
   hoiTrangThai, gui, noi };
