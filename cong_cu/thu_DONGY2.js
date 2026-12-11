@@ -3,7 +3,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ DONG-Y-2 — BẮT BUỘC đồng ý Chính sách riêng tư (`CHUA_DONG_Y`): số bản bắt buộc = Cài đặt `dong_y_bat_buoc` (chỉ chủ quán, 0…9999,
  *  vắng / 0 = TẮT) · khách MỚI đăng ký thiếu / dưới số bắt buộc → 403, chưa tạo khách, mã còn dùng được · khách CŨ chưa đồng ý: KHÔNG chặn đăng nhập /
- *  xem, CHỈ chặn `POST /don` → đồng ý (`POST /toi/dong-y`) → đặt được.
+ *  xem, chặn `POST /don` → đồng ý (`POST /toi/dong-y`) → đặt được. Phần 2 (chủ quán 10.12 18:52): chặn thêm `POST /nhan-diem`, `/nhan-ma-bill`,
+ *  `/qua/:id/doi`, `/gift-card/nhap` (khối [E]) + MỘT câu giải thích cho mọi cửa (E5).
  * ═══════════════════════════════════════════════════════════════════════════
  *  PHẢI ĐỎ trên code chưa vá (chưa có khoá, chưa có mã, chưa chặn). Xanh ngay = vô giá trị (K3).
  *  Chạy ở GỐC kho:  node cong_cu/thu_DONGY2.js   — đột biến: --may-chu <bản sao>/server (viec/DONG-Y-2/dot_bien.py).
@@ -311,15 +312,16 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[E] 4 cửa thêm (chủ quán 10.12 18:52 — Chính sách bản 3 Điều 3): chặn khi bật + chưa đồng ý; KHÔNG chặn khi công tắc 0 / đã đồng ý');
   // Mỗi cửa BA lần gọi, CÙNG khách + CÙNG thân, chỉ khác MỘT điều kiện (K3): (a) bật 2 + chưa đồng ý → 403 CHUA_DONG_Y, không để dấu vết;
-  // (b) công tắc '0' → đúng trả lời của CHÍNH cửa; (c) bật 2 + đã đồng ý 2 → như (b). Trả lời (b)/(c) viết TAY (mã thử không có → mã lỗi của cửa; đổi quà → 200).
+  // (b) công tắc '0' → đúng trả lời của CHÍNH cửa; (c) bật 2 + đã đồng ý 2 → như (b). Trả lời (b)/(c) viết TAY (mã thử không có / chương trình tắt → mã lỗi
+  // của cửa; đổi quà → 200). Đổi quà: khoá chống bấm trùng `ma_bam` khác nhau mỗi lần gọi (cùng khoá thì lần sau 409 DA_DOI_ROI) — còn lại cùng thân.
   const soLuot = (sdt) => so('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [sdt]);
   const diemKh = (sdt) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
   const vc = (await goi('POST', '/pos/rewards', { valid_days: 30, name: 'Voucher DONG-Y-2', points_cost: 100, discount_type: 'fixed', discount_value: 10000 }, tkChu)).j.id;
   const CUA = [
     // [tên, cửa, đường, thân, dấu vết (không đổi khi bị chặn), mô tả dấu vết, trả lời (b)/(c) phải là, điểm nạp sẵn]
-    ['E1', 'POST /nhan-diem', '/kh/nhan-diem', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 404, 'MA_KHONG_TON_TAI'), '404 MA_KHONG_TON_TAI', 0],
+    ['E1', 'POST /nhan-diem', '/kh/nhan-diem', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'NHANDIEM_DANG_TAT'), '400 NHANDIEM_DANG_TAT', 0],
     ['E2', 'POST /nhan-ma-bill', '/kh/nhan-ma-bill', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'UU_DAI_DANG_TAT'), '400 UU_DAI_DANG_TAT', 0],
-    ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, { ma_bam: 'app-dongy2' }, diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
+    ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, (lan) => ({ ma_bam: 'app-dongy2-' + lan }), diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
     ['E4', 'POST /gift-card/nhap', '/kh/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN' }, soDu, 'ví không đổi', (r) => la(r, 404, 'GIFT_KHONG_CO'), '404 GIFT_KHONG_CO', 0],
   ];
   for (const [ten, cua, url, than, vet, moTaVet, qua, moTaQua, diem0] of CUA) {
@@ -329,16 +331,17 @@ async function main() {
         [kh.sdt, diem0, getNow()]);
       await datCaiDat(KHOA, '2');
       const v0 = await vet(kh.sdt);
-      const a = await goi('POST', url, than, kh.tk);
+      const goiCua = (lan) => goi('POST', url, typeof than === 'function' ? than(lan) : than, kh.tk);
+      const a = await goiCua('a');
       const v1 = await vet(kh.sdt);
       loiCau.push([cua, a.j.error]);
       k(`${ten}a ${cua}: bật 2 + khách chưa đồng ý → 403 ${MA}, ${moTaVet}`, la(a, 403, MA) && v1 === v0, `${moTa(a)} · ${v0}→${v1}`);
       await datCaiDat(KHOA, '0');
-      const b = await goi('POST', url, than, kh.tk);
+      const b = await goiCua('b');
       k(`${ten}b ${cua}: công tắc '0', CÙNG khách + thân → ${moTaQua} (KHÔNG chặn)`, qua(b), moTa(b));
       await datCaiDat(KHOA, '2');
       const d = await dongY(kh, 2);
-      const c = await goi('POST', url, than, kh.tk);
+      const c = await goiCua('c');
       k(`${ten}c ${cua}: bật 2 + khách đã đồng ý 2 → ${moTaQua} (KHÔNG chặn)`, la(d, 200) && qua(c), `${moTa(d)} · ${moTa(c)}`);
     });
   }
