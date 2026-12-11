@@ -1,0 +1,25 @@
+BẰNG CHỨNG ĐỎ TRÊN GỐC — SDC-MA-1 (11.12.2026)
+Gốc = git archive 445fe85^ (server/ client/src client/dist cong_cu/gia_lap — main sau #218, cha của PHIEU) ra thư mục nháp, node_modules nối từ kho;
+bài máy chủ chạy `--may-chu <gốc>/server`, bài màn chép vào <gốc>/cong_cu/ (đọc client/src của gốc) — cùng cách cổng A11 dựng.
+
+1) cong_cu/thu_SODIACHI1.js (SỬA thường — thêm mục [M1–M10]; hành vi "quầy bỏ mã" chủ quán duyệt đổi 11.12 18:58, LUAT §6.8)
+   Lần 1 (bài M1–M8, code chưa vá 46f78e6): 107 đạt · 11 hỏng → HEAD 118 · 0
+   Vòng sửa 1 (thêm M9 — chữ hợp lệ có "+"): chạy trên code vòng 0 (f445d3f5): 118 đạt · 1 hỏng — ✗ M9 (HTTP 400 MA_VI_TRI_SAI cho "Toà CFGH+ Hà Nội",
+     "Căn 2229+ 2230 chợ Mơ")
+   Vòng sửa 2 (M5 +2 dạng cụt, M9 +"Nhà 12345+67", M10 phẩy hai đầu, M8c App mảnh mã cụt): chạy trên code vòng 1 (119bf10a): 118 đạt · 3 hỏng —
+     ✗ M5 (2 dạng cụt 201) ✗ M5b ✗ M10 (lưu ", Số 9 Phố Huế," và ",,,,," 201); M9 / M8c xanh — ca khoá đột biến VS-NUA-KHONG-TRUOC / VS-NUA-CA-APP
+   Vòng sửa 4 (M11 chữ quá dài có mã → DIA_CHI_QUA_DAI; M5 +"số 8 ngõ 74, pg7xrxq+" chữ thường): chạy trên code vòng 2 (8dbebe79, trước khi
+     đặt lại thứ tự): 121 đạt · 1 hỏng — ✗ M11 (HTTP 400 MA_VI_TRI_SAI thay vì DIA_CHI_QUA_DAI); M5 chữ thường xanh — ca khoá đột biến VS-NUA-BO-CO-I
+   GỐC (bài HEAD):  SO-DIA-CHI-1 (máy chủ): 111 đạt · 11 hỏng
+     ✗ M1 (ma_vi_tri null) ✗ M1b (co_vi_tri false) ✗ M7c (address không mã) ✗ M7 (gửi Ahamove "Số 8 ngách …" không mã) ✗ M2 ✗ M7b ✗ M3
+     ✗ M3b (400 DIA_CHI_CAN_CHU — chỉ mã bị cắt hết) ✗ M5 (HTTP 201 — mã nửa vời lưu im lặng) ✗ M5b ✗ M6b (vị trí không đổi theo mã mới)
+     (M4, M6, M8, M8b, M8c, M9, M10, M11 xanh trên gốc — ca K5 "phải KHÔNG đổi / KHÔNG bị chặn"; gốc báo độ dài như luật cũ)
+   HEAD: SO-DIA-CHI-1 (máy chủ): 122 đạt · 0 hỏng
+
+2) cong_cu/thu_SODIACHI1_GD.js (SỬA thường — thêm GD13d + GD13e chiều ngược)
+   GỐC (bài HEAD):  SO-DIA-CHI-1 (màn quầy): 53 đạt · 1 hỏng — ✗ GD13d (form sửa không có dòng vị trí)
+     (GD13e xanh trên gốc — chiều ngược "KHÔNG hiện", khoá bằng đột biến VS-VI-TRI-LUON-HIEN)
+   HEAD: SO-DIA-CHI-1 (màn quầy): 54 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_SODIACHI1.js: 122
+SỐ CA cong_cu/thu_SODIACHI1_GD.js: 54
