@@ -481,6 +481,24 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   Xã không bắt buộc; quầy chỉ thêm / sửa chữ địa chỉ, không đổi mặc định).
 - 10.12 15:06 · Chính sách bản 3: chỗ nói thiết bị chung dùng "máy" (áp cả máy tính), giữ "điện thoại" khi nói đúng điện thoại.
 
+## Đợt quyết định 11.12.2026 (chat bàn 50 — SO-QUYET-DINH-6)
+- 11.12 12:28 · **Cỡ ly (CO-LY-1, làm trước khai trương):** chủ quán tự đặt danh sách cỡ (mặc định Thường + Lớn), từng món chọn cỡ bán; giá riêng từng cỡ
+  từng món; kho trừ theo MỘT hệ số mỗi món (vd Lớn = 1,4 × công thức Thường); quầy: thẻ món có nút M / L bấm là vào giỏ (đổi bản mẫu được). Chat chọn
+  cách an toàn (chủ quán không phản đối): Giờ vàng "giá còn lại" → cỡ Thường = giá GV, cỡ khác giữ chênh lệch; lấy món từ gói chỉ cỡ Thường.
+- 11.12 12:28 · **Giảm giá theo đợt (GIAM-DOT-1, làm trước khai trương):** đợt có tên, từ ngày – đến ngày, Quầy / App / cả hai; mỗi món % 1–90; ô
+  "+ Hạng thẻ" MẶC ĐỊNH TÍCH (chủ quán: "thường thì hạng thẻ áp chồng lên khuyến mãi, trừ khuyến mãi quá cao như flash sale / sale 40–50%" — % ≥ 40
+  màn nhắc, không tự bỏ). Có tích: hạng giảm tiếp trên giá đợt. Không tích: khách có hạng được mức lợi hơn (đợt HOẶC hạng, không cộng). Trùng Giờ vàng:
+  giá thấp hơn, không cộng. Mã / voucher tính tiếp trên giá sau đợt. Một món hai đợt → đợt giảm nhiều hơn, màn cảnh báo. App "Ưu đãi nhiều nhất": chỉ
+  món đang giảm (đợt hoặc Giờ vàng), xếp theo % giảm THẬT theo hạng của khách đang đăng nhập. Chat duyệt kế hoạch 13:10: topping vào đợt được (như
+  Giờ vàng); không xoá đợt, chỉ Tắt; nút ở nhóm Khuyến mãi ngay sau Giờ vàng.
+- 11.12 12:55 · **Điều kiện giao dịch chung — bản chốt** (`claude/DIEU_KIEN_GIAO_DICH_CHUNG_v4_CHOT.md`, 13 Điều): Điều 4 "không phải là thuốc" giữ; Kim
+  Cương "hiện do quán cấp theo chính sách từng thời kỳ" + 7.5 quán được thêm / bớt / đổi hạng, mở / ngừng bán, đổi quyền lợi (khách không mất hạng
+  đang có); MỌI khoản hoàn: vào tài khoản, hoặc tiền mặt / chuyển khoản theo thoả thuận với quán (khách không tài khoản: tiền mặt hoặc chuyển khoản).
+  Khai trương hoàn theo cách máy đang có; sau khai trương làm việc POS chọn tiền mặt / chuyển khoản có ghi sổ, chủ quán hoặc quản lý duyệt.
+- 11.12 12:55 · Chính sách riêng tư bản 3 mục 2.6: thêm đoạn "mã nhận thông báo gắn với máy" (máy dùng chung — chủ quán chọn A: máy chuyển sang người
+  đăng nhập sau ở trạng thái TẮT thông báo; POS không cần việc mới — UNIQUE (loai, dia_chi) đã chuyển chủ).
+- 11.12 09:50 · Chân trang web: thông tin hộ kinh doanh đầy đủ chỉ ở Trang chủ; trang khác bỏ chân trang (App KH làm, không đổi `/api/kh`).
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).
