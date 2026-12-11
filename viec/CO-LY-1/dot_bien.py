@@ -67,7 +67,7 @@ DOT_BIEN = [
   ('VS-TEN-21', [(CL, 'const ten = chuGon(c.ten, TEN_CO_TOI_DA);', 'const ten = chuGon(c.ten, TEN_CO_TOI_DA + 1);', 1)], r'✗ A6 '),
   ('VS-SAO-LUU-NHAN', [(BK, "label: 'Giá và hệ số từng cỡ'", "label: 'Giá / hệ số từng cỡ'", 1)], r'✗ A7b '),
   ('BV-SAO-LUU-CO', [(BK, "{ name: 'pos_mon_co', label: 'Giá và hệ số từng cỡ', key: 'rowid' },", '', 1)], r'✗ A7 '),
-  ('BV-LUU-CO', [(M, '  if (p.co) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', '  if (false) {\n    const r = await coLy.ghiCoMon(tx, id, p.co);', 1)], r'✗ B1 '),
+  ('BV-LUU-CO', [(M, '  if (p.co) {\n    const r = await coLy.ghiCoMon(tx, id, p.co, p.coChuQuan);', '  if (false) {\n    const r = await coLy.ghiCoMon(tx, id, p.co, p.coChuQuan);', 1)], r'✗ B1 '),
   ('VS-GIA-0', [(CL, 'if (!Number.isInteger(c.gia) || c.gia <= 0) return SAI_GIA;', 'if (!Number.isInteger(c.gia) || c.gia < 0) return SAI_GIA;', 1)], r'✗ B2 '),
   ('VS-HE-SO-QUYEN', [(CL, 'if (!laChuQuan && ds.some((c) => c.he_so !== undefined))', 'if (false && ds.some((c) => c.he_so !== undefined))', 1)], r'✗ B3 '),
   # soát vòng 1: hệ số riêng theo ĐỐI TƯỢNG (bỏ cỡ có hệ số riêng = đổi hệ số gián tiếp)
@@ -75,6 +75,11 @@ DOT_BIEN = [
   ('VS-HE-SO-SO-1', [(CL, '&& hs !== macDinh.get(ma))', '&& hs !== 1)', 1)], r'✗ B3d '),
   ('BV-HE-SO-TRUYEN-QUYEN', [(M, "p.coChuQuan = vaiTro === 'owner';", 'p.coChuQuan = true;', 1)], r'✗ B3c '),
   ('VS-HE-SO-CHAN-CHU-QUAN', [(M, "p.coChuQuan = vaiTro === 'owner';", 'p.coChuQuan = false;', 1)], r'✗ B3e '),
+  # soát vòng 2
+  ('VS-HE-SO-LOI-CU', [(CL, "'Hệ số nguyên liệu của cỡ này ở món khác mặc định hiện tại — chỉ chủ quán bỏ được cỡ này'", "'Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được'", 1)], r'✗ B3f '),
+  ('VS-KHO-AN-CO', [(DL, 'JOIN pos_co_ly c ON c.ma = mc.co_ma ORDER BY c.thu_tu', 'JOIN pos_co_ly c ON c.ma = mc.co_ma WHERE c.hien = 1 ORDER BY c.thu_tu', 1)], r'✗ B3h '),
+  ('VS-TOPPING-RIENG-GIA', [(O, 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;', 'const unitPrice = layTuGoi ? 0 : co.gia;', 1)], r'✗ K5d '),
+  ('VS-BAN-KHONG-KIEM-BO', [(K, "  if (await dangBanKhongKiem(tx)) return { bo_qua_kho: true };", '', 1)], r'✗ K5e '),
   ('BV-CO-TOPPING', [(CL, 'if (ds.length && laToppingTheoNhom(mon?.category)) return', 'if (false) return', 1)], r'✗ B5 '),
   ('BV-KHO-DS-CO', [(DL, "      co: coMon.filter((c) => c.san_pham_id === p.id).map((c) => ({ ma: c.ma, gia: Number(c.gia), he_so: Number(c.he_so) })) })),", '      })),', 1)],
    r'✗ B8 '),
@@ -94,6 +99,7 @@ DOT_BIEN = [
   ('BV-DEN-TP-CO', [(DM, "AND p.product_code = ? AND COALESCE(p.co_ma, '') = COALESCE(?, '')`, [order_id, product_code, coMa]);", 'AND p.product_code = ?`, [order_id, product_code]);', 1)], r'✗ R2 '),
   ('BV-DEN-SAI-CO-LOI', [(DM, 'if (khac?.con != null && Number(khac.con) === 0) return', 'if (false) return', 1)], r'✗ R1e '),
   ('BV-THONG-KE-CO', [(DM, "GROUP BY product_code, COALESCE(co_ma, '')", 'GROUP BY product_code', 1)], r'✗ R4 '),
+  ('BV-CO-MA-RONG', [(DM, "const coMa = req.body.co_ma === '' ? null : req.body.co_ma ?? null;", 'const coMa = req.body.co_ma ?? null;', 1)], r'✗ R1g '),
   ('BV-HONG-GIAO-CO', [(GH, "GROUP BY product_code, COALESCE(co_ma, '')", 'GROUP BY product_code', 1)], r'✗ R3 '),
 ]
 
