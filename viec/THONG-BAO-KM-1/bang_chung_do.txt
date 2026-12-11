@@ -202,3 +202,7 @@ SỐ CA cong_cu/thu_GIAODIEN2.js: 113
 SỐ CA cong_cu/thu_GONMENU1.js: 79
 SỐ CA cong_cu/thu_GONMENU2.js: 63
 SỐ CA cong_cu/thu_DTLUI1.js: 50
+
+# Chat POS bàn 50 — ghép main 11.12 (hợp đồng v49, bước 083/084, guiMayTho): chạy lại ở HEAD
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 209
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92
