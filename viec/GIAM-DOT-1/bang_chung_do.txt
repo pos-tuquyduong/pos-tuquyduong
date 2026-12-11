@@ -50,7 +50,7 @@ GỐC 05f69d2: 3 đạt · 88 hỏng (thoát 1; bài 91 ca sau soát vòng 1 —
   Trên bản TRƯỚC vòng sửa 1 (f54687a, cùng bài 91 ca): 85 đạt · 6 hỏng — đỏ A2h, C12, C12b, E4, E4b, E4c (C6 / C7 / D1b là ca phủ đường huỷ /
   đền thật — hành vi đã đúng ở f54687a, đỏ trên gốc). [soát 2 sửa số: lần trước ghi nhầm "85 · 4" — chạy lại ra 85 · 6, khớp 91 ca]
 HEAD (đã vá): 91 đạt · 0 hỏng
-SỐ CA thu_GIAMDOT1.js: 91
+SỐ CA cong_cu/thu_GIAMDOT1.js: 91
 
 ══ Bài CŨ sửa — danh sách trắng / số nút / quyền mà phiếu thêm (LUAT §6.7, §6.8) — đỏ trên gốc, xanh trên HEAD ══
 thu_KH1.js       GỐC: 156 đạt · 1 hỏng — ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng (thiếu dot, gia_dot, uu_dai)          HEAD: 157 đạt · 0 hỏng
@@ -65,24 +65,24 @@ thu_QUYENRA1.js  GỐC: 76 đạt · 1 hỏng — ✗ T3b … theCaiDat.js chố
 thu_BH2.js       GỐC: 98 đạt · 1 hỏng — ✗ F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền    HEAD: 100 đạt · 0 hỏng
                  (gốc in 99 ca: bản sao tạm không có .git nên một ca đọc lịch sử git không chạy — không phải ca của việc này)
 thu_CHUKHACH1.js GỐC: 41 đạt · 1 hỏng — ✗ C11 xem trước màn khách MẶC ĐỊNH = đúng 8 nhãn (thiếu mk_dot)                     HEAD: 42 đạt · 0 hỏng
-SỐ CA thu_KH1.js: 157
-SỐ CA thu_KHAPI2.js: 101
-SỐ CA thu_KHSP1.js: 44
-SỐ CA thu_ANHMON1.js: 81
-SỐ CA thu_THONGTINMON1.js: 89
-SỐ CA thu_GIAODIEN2.js: 113
-SỐ CA thu_GONMENU1.js: 79
-SỐ CA thu_GONMENU2.js: 63
-SỐ CA thu_QUYENRA1.js: 77
-SỐ CA thu_BH2.js: 100
-SỐ CA thu_CHUKHACH1.js: 42
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_CHUKHACH1.js: 42
 
 ══ Bài CŨ thêm ca (soát vòng 2) — cong_cu/thu_GIAOMA1.js, mục [S5] ngưỡng mã Ahamove tính SAU đợt ══
 thu_GIAOMA1.js   GỐC 05f69d2: 101 đạt · 2 hỏng (thoát 1)
   ✗ S5 món 111.110 đợt 10 % = 99.999 (< ngưỡng, giá gốc ≥ ngưỡng) → KHÔNG gắn mã, tổng 99.999 + 25.000 = 124.999  — [200,131110,1068,…]
   ✗ S5 món 111.111 đợt 10 % = 100.000 (bằng ngưỡng) → gắn mã, tổng 100.000 + 25.000 − 5.000 = 120.000  — [200,131111,1069,…]
                  HEAD: 103 đạt · 0 hỏng
-SỐ CA thu_GIAOMA1.js: 103
+SỐ CA cong_cu/thu_GIAOMA1.js: 103
 
 ══ Đột biến (python3 viec/GIAM-DOT-1/dot_bien.py) ══
 Lần chạy trọn bộ MỚI NHẤT (sau soát vòng 2, HEAD e011bfc — số hiện hành):
