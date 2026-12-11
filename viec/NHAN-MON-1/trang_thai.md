@@ -342,3 +342,92 @@ vào Phạm vi → máy thêm ĐÚNG một dòng đó (chỉ THÊM phép kiểm 
   bắt; dựng cả màn Bán hàng trong khung thử tối giản quá nặng cho một chỗ nối.
 - (vòng sửa 2) Khối máy đọc của hợp đồng ghi `data[].nhan`, không ghi trường con `nhan[].ten / mau / mau_chu` (cùng cách `topping`): khối máy đọc gọi thật
   /menu yêu cầu mảng có phần tử — dữ liệu thử của thu_HOPDONG_KH không chắc có món tích nhãn; phần chữ (dòng bảng + Ghi chú v48) ghi đủ ba trường.
+
+## Bài học (bước 11)
+
+Sự cố gom từ: 4 lần soát (dòng `BÀI HỌC:` từng lần ở trên), `.tu_chay_nhat_ky.jsonl` (lệnh bị chặn — đếm theo mã: B-CD-VITRI 9 · B-PHANTICH 7 ·
+B-BIMAT-CHU 7 · GIT-TUYCHON 4 · B-CHUONGTRINH 4 · G5-NGOAIPV 3 · SED-I 1 · GIT-LENH 1 · GIT-KEO 1 · G-LUAT 1 · CC-LA 1 · B-TENCHU 1 · B-DICHCHU 1),
+và các lần phải hỏi / dừng (Q1–Q4). Mọi mục KHOÁ / NGUYÊN TẮC dưới đây đều NGOÀI Phạm vi → chỉ là đề xuất, máy không tự làm.
+
+KHOÁ
+1. Bài `thu_*.js` mới không được bộ kiểm chạy (Q4): `kiem_tra_truoc_khi_giao.js` không có dòng `chayBaiThat('cong_cu/thu_NHANMON1.js')` → `npm test`
+   / hook không canh bài này. Đề xuất: cổng `tu_chay/cong.js` thêm phép — PR thêm `cong_cu/thu_<X>.js` mới thì `kiem_tra_truoc_khi_giao.js` phải có dòng
+   `chayBaiThat` cho nó, hoặc phiếu ghi "không — <lý do>". Ca đỏ: nhánh này (thêm thu_NHANMON1.js, chưa có dòng chayBaiThat).
+2. Cửa mới có `authenticate` mà bài thử không có ca 401 (soát 3 bắt, thêm B1d). Đề xuất: phép tĩnh trong `kiem_tra_truoc_khi_giao.js` — mỗi route mới
+   trong diff có `authenticate` thì bài thử của việc phải có chuỗi gọi không token + `401`. Ca đỏ: bản trước vòng sửa 3 của thu_NHANMON1.js.
+3. Điều kiện chặn có nhiều vế OR (luuDs: số dòng / id trùng / id lạ) và CSS bố cục nhiều thuộc tính (max-width khối cha + ellipsis chip) — soát 2 và
+   soát 4 bắt đột biến còn thiếu. Đề xuất: `tu_chay/cong.js` A17 đòi mỗi vế `||` trong dòng vá có một tên đột biến riêng — khó làm tĩnh; tạm để NGUYÊN TẮC 2.
+4. Đổi một phép kiểm bằng danh sách trắng (`'nhan'` thêm vào 6 bài cũ) — đã có LUAT §6.7, máy làm đúng; không cần khoá mới.
+
+NGUYÊN TẮC (đề xuất thêm vào `KHUON_LOI.md`, gộp vào khuôn có sẵn — file đang gần trần `khuon_loi_toi_da`)
+1. K4 — "số tối đa đọc từ máy chủ": vá cho MỘT màn hiện số tối đa (Cài đặt) mà quên màn kia (form trang món vẫn viết cứng 2) — soát 1 và 2 bắt lần lượt.
+   Đã gây: NHAN-MON-1 vòng sửa 1 → 2. Dấu hiệu: hằng số đưa về máy chủ. Chặn: grep MỌI màn hiện số đó, mỗi màn một ca với giá trị ≠ hằng số (3).
+2. K3 — mỗi vế OR của điều kiện chặn và mỗi thuộc tính CSS bắt buộc có một đột biến riêng đưa đúng hiện tượng cũ trở lại (đột biến gỡ khối cha
+   `max-width` vẫn XANH ở soát 4). Đã gây: NHAN-MON-1 soát 2 (luuDs), soát 4 (E3b).
+3. K1 — sau MỖI vòng sửa grep `trang_thai.md` tìm mọi con số hiện hành (số ca, số đột biến, SHA, `toi_da`) — soát 2 bắt số "~30" chưa đếm, soát 3 bắt bảng
+   đột biến lệch số ca. Đã có trong "Bổ sung 11.11" (K1 — cập nhật lại MỌI số) → KHÔNG thêm, chỉ nhắc: lời dặn này lặp 2 lần ở việc này; nên thành KHOÁ
+   (cổng so `SỐ CA` trong bang_chung_do với số trong bảng trang_thai) khi khung mở băng.
+4. Hồ sơ — câu hỏi chỉ ghi ở `## Câu hỏi`, không rải trong Phát hiện (soát 2 bắt Q4 nằm sai chỗ). Gộp vào luật skill bước 4 / LUAT §8 — chat quyết.
+
+BỎ
+1. G5-NGOAIPV khi tạo `078_nhan_mon.js` — phiếu ghi 077, lời chủ quán ghi 078 → đã hỏi Q2; chỉ xảy ra vì phiếu và lời dặn lệch nhau, một lần.
+2. G-LUAT khi tạo `ban_mau_pos/thu/thu_nhan.js` — Phạm vi ghi thư mục, người gác cần tên file đúng → Q3; đúng luật, không cần đổi.
+3. B-BIMAT-CHU / B-CD-VITRI / B-PHANTICH / GIT-TUYCHON / B-CHUONGTRINH (lệnh có cụm bí mật của bài thử, `cd` giữa lệnh, nối lệnh sau script,
+   `git -C`): đã có hướng dẫn trong luật skill; máy và agent soát làm sai lúc đầu rồi làm theo. Không đề xuất mới.
+4. CC-LA (SendMessage bị chặn khi muốn gửi tiếp cho agent soát cũ) — khởi agent soát mới mỗi lần, đúng tinh thần soát độc lập.
+5. Agent soát bị chặn khi `ln -s node_modules` vào bản sao gốc trong nháp (G5-NGOAIPV) — bản sao gốc dựng sẵn ở phiên chính rồi đưa đường dẫn cho agent.
+
+## Báo cáo 7 mục
+
+```
+VIỆC:        NHAN-MON-1 — Nhãn món (Mới · Hot · Bán chạy · Đặc biệt) ở quầy + App
+ĐÃ SỬA:      server/nang_cap/077_nhan_mon.js (mới) — bảng pos_nhan_mon + gieo 4 nhãn khi bảng rỗng + cột pos_products.nhan (themCot tự sao lưu)
+             server/utils/nhanMon.js (mới) — MAU_NHAN dòng 18 (đỏ/vàng/kem), luuDs dòng 40, xoa dòng 73, chonNhan dòng 92 (MỘT hàm quyết nhãn), choMenu
+             server/utils/thongTinMon.js:12 TOI_DA_NHAN_MON = 2; :47 chặn > 2 → QUA_NHIEU_NHAN; id lạ / trùng → NHAN_SAI
+             server/utils/nhuCau.js — tách hamLaMoi (dùng chung "món mới"), moNhatKy nhận lý do
+             server/routes/products.js:74 menu quầy có nhan_hien; :250–251 lời lỗi; :526 GET /nhan-mon (đăng nhập); :529 PUT, :530 DELETE (chỉ chủ quán)
+             server/routes/kh/index.js:72 /api/kh/menu thêm nhan[] { ten, mau, mau_chu } — cùng hàm với quầy
+             server/routes/backup.js:90 sao lưu bảng pos_nhan_mon (Q1 = a)
+             client/src/pages/BanHang/ChipNhan.jsx (mới) + BanHangMoi.jsx:501 chip trong nút món + banHang.css (xuống dòng, thu gọn …)
+             client/src/pages/CaiDat/NhanMon.jsx (mới) + AppKhachHang.jsx — màn Cài đặt › App khách hàng › Nhãn món
+             client/src/components/ThongTinMon.jsx — hàng nút tích nhãn, dòng nhắc tối đa, khoá khi chỉ xem; client/src/utils/api.js — nhuCauApi.nhan/luuNhan/xoaNhan
+             client/dist — build lại (index-C5a1Ap8U.js / index-D4qYOzNB.css)
+             HOP_DONG_API_KH.md — PHIEN_BAN 48 (số tạm), dòng /menu, khối máy đọc data[].nhan, Ghi chú v48, nhật ký
+             ban_mau_pos/ban_mau_pos.html + DAC_TA.md §4 — chip trên 2 món giả (Hot; Mới + Bán chạy)
+BÀI THỬ:     cong_cu/thu_NHANMON1.js (91 ca): trên gốc 43f7023 → 5 đạt · 60 hỏng (đỏ ở A0–A5, B*, C*, D*, F*, E*, K1/K3/K4 — nguyên văn trong
+             bang_chung_do.txt); sau vá → 91 đạt · 0 hỏng. 6 bài cũ khoá đúng danh sách trường (LUAT §6.7: thêm 'nhan') + thu_HOPDONG_KH (ca v48):
+             mỗi bài ĐỎ trên gốc, XANH trên HEAD (KH1 157 · KHAPI2 101 · KHSP1 44 · ANHMON1 81 · THONGTINMON1 89 · KHO1 81 · HOPDONG_KH 190).
+             Đột biến viec/NHAN-MON-1/dot_bien.py: đối chứng xanh 91/0, 37/37 BẮT (bảng "Chỗ vá → đột biến" ở trên).
+             npm test -- --day-du: PASS 218 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js), dist KHỚP src. ban_mau_pos/chay_thu.sh: 235 đạt · 0 hỏng.
+             Cổng cong.js chay: xem mục "Cổng" ngay dưới.
+ĐÃ RÀ K4:    grep "nhan" / "laMoi" / "monKhach" / "layMenu" trong server/routes/products.js, kh/index.js, utils/manKhach.js → 3 chỗ vẽ / trả menu
+             món: menu quầy (đã làm), /api/kh/menu (đã làm), màn khách manKhach.js:118–127 + xem trước App /products/nhom/xem-truoc (ngoài
+             Phạm vi, chat chốt KHÔNG chip — ghi Phát hiện). grep chỗ vẽ tên món trong client/src/pages/BanHang/ → 1 chỗ (BanHangMoi.jsx:501),
+             đã làm. grep "toi_da|TOI_DA_NHAN_MON" → 2 màn hiện số tối đa (Cài đặt, form món) đều đọc từ máy chủ. Đường ghi nhãn: chỉ PUT
+             /products/thong-tin (không mở đường thứ hai). Xoá nhãn gỡ id khỏi MỌI món (kể cả món tắt / xoá mềm).
+CHƯA KIỂM:   - Điện thoại / máy tính bảng thật, phông Be Vietnam Pro: chỉ đo bằng Chrome trong máy (soát lần 4) — chip ngắn không bị cắt, chip 20 chữ
+               thu gọn "…", không đè giá. Cần chủ quán thử tay (bước H).
+             - Turso thật: bước nâng cấp chỉ chạy trên kho thử libsql cục bộ.
+             - Số bước nâng cấp: file vẫn tên 077 (Phạm vi ghi 077, lời dặn ghi 078 — Q2). Gộp vào main đã có 077 thì kiemSoBuoc chặn trùng →
+               phải đổi tên thành 078 trước khi gộp. Máy chưa thử với main.
+             - Bài thử bản mẫu (ban_mau_pos/thu/thu_nhan.js) chưa vào bộ chay_thu.sh — chờ Q3; bản nháp viec/NHAN-MON-1/thu_nhan_ban_mau.js 5 · 0.
+             - npm test / hook CHƯA chạy cong_cu/thu_NHANMON1.js (Q4 — dòng chayBaiThat nằm trong file ngoài Phạm vi).
+             - App KH chưa vẽ nhan[] (kho khác — chat gửi thư).
+GIT:         (xem dòng git log -2 ở mục Cổng — sau commit cuối)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 5 — chi tiết ở ## Bài học (mọi đề xuất ngoài Phạm vi, máy không tự làm)
+```
+
+Nghiệm thu — đếm đủ (9/9 mục có bằng chứng):
+- A · dữ liệu, gieo 4 nhãn, cột nhan, sao lưu, chạy 2 lần → ca A0, A1, A1b, A1c, A2, A2b, A3, A3b, A4, A5 + đột biến BV-GIEO-MOI, VS-GIEO-DOI, BV-SAO-LUU.
+- B · màn Cài đặt Nhãn món + chỉ chủ quán ghi → ca B1–B6h (B3 từng vế từ chối, B5 xoá gỡ món, B1d 401, B4 403 quản lý + nhân viên) + BV-CHI-CHU, BV-CHI-CHU-XOA, BV-DOC-XAC-THUC.
+- C · tích ở trang món, tối đa 2, QUA_NHIEU_NHAN / NHAN_SAI, sai một món không ghi món nào → ca C0–C5j + BV-QUA-NHIEU, BV-NHAN-SAI, VS-BO-CHAN-2, BV-TAT-NHAC.
+- D · một hàm quyết nhãn (Mới tự động, ẩn, tối đa 2, so_ngay 0, xoá Mới) → ca D1–D11, D10b + BV-LOC-AN, VS-MOI-BO-DIEU-KIEN, VS-MOI-CU, BV-CAT-2.
+- E · chip ở Bán hàng, chạm chip = chạm món, xuống dòng / thu gọn; bản mẫu → ca E0–E3b + BV-CHIP, BV-CHIP-QUAY, BV-CHIP-THU-GON, BV-KHOI-CHIP-RONG;
+  chay_thu.sh 235 · 0 (phép chip thêm chờ Q3).
+- F · /api/kh/menu nhan[], moi cũ giữ, hợp đồng v48 → ca F1, F1b, F2, F3 + thu_HOPDONG_KH 190 · 0 + BV-NHAN-KHACH, VS-NHAN-KHACH-ID.
+- G · bài thử đỏ trên gốc + đột biến + npm test / --day-du / cổng → bang_chung_do.txt (5 · 60 trên gốc), 37/37 BẮT, PASS 218, cổng (dưới).
+- K5 · không chặn oan → ca K1 (lưu không gửi nhan giữ nguyên), K2 (món NULL), K3 (cột hỏng vẫn ra món), K4 (nhan null = bỏ hết) + VS-K5-CHAN-OAN.
+- H · thao tác cho chủ quán thử tay:
+  1. Kho › chọn một món › khối "Mô tả hiển thị trên web" › bấm nút "Hot" ở hàng Nhãn món › Lưu → mở Bán hàng, thấy chip "Hot" đỏ cạnh tên món.
+  2. Cài đặt › App khách hàng › Nhãn món › sửa ô "Hot" thành "Hot 🔥" › Lưu danh sách → quay lại Bán hàng, chip đổi thành "Hot 🔥".
+  3. Ở món đó bấm thêm 2 nhãn nữa → nhãn thứ 3 không sáng lên, hiện dòng nhắc "tối đa 2 nhãn".
