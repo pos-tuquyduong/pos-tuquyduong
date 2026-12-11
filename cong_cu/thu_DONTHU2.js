@@ -303,9 +303,10 @@ async function main() {
 
     const s = sdtMoi();
     await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, usage_limit, used_count) VALUES ('DT2GIAM', 'fixed', 5000, 1, 0, 0)");
-    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, usage_limit, used_count) VALUES ('DT2VC', 'fixed', 3000, 1, 0, 1)");
+    // voucher dựng tay như phatVoucher nguồn 'khach_moi' (dùng tối đa 1, không dòng điểm) — để bất biến I12 của D6b soát được
+    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, usage_limit, used_count) VALUES ('DT2VC', 'fixed', 3000, 1, 1, 1)");
     const d = await ban({ customer_phone: s, items: [mon(0)], payment_method: 'cash', cash_amount: 20000, discount_code: 'DT2GIAM' });
-    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, used_order_id, used_at) VALUES ('DT2VC', ?, 'used', ?, ?, ?)", [s, getNow(), d.id, getNow()]);
+    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, used_order_id, used_at, nguon) VALUES ('DT2VC', ?, 'used', ?, ?, ?, 'khach_moi')", [s, getNow(), d.id, getNow()]);
     const diem = await so("SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [d.id]);
     const dung = await so("SELECT used_count FROM pos_discount_codes WHERE code = 'DT2GIAM'");
     const diemTruoc = await so('SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ?', [d.id]);
