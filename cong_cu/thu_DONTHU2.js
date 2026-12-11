@@ -472,6 +472,14 @@ async function main() {
       && (await vi(s6)) === 0, `${moTa(r6)} ví ${await vi(s6)}`);
     const h6 = await huy(o6.id, { ly_do_ma: 'pha_nham' }, tk.owner);
     k('H6b đơn đã đền vẫn Huỷ được: ví +40.000 (50.000 − 10.000 đền)', h6.status === 200 && (await vi(s6)) === 40000, `${moTa(h6)} ví ${await vi(s6)}`);
+    // H6c (soát lần 3): vế CHUYỂN KHOẢN của "có tiền ngoài ví" — ví 25.000 + CK 25.000, đền 10.000 → chặn
+    const s6c = sdtMoi();
+    await nap(s6c, 25000);
+    const o6c = await ban({ customer_phone: s6c, items: [mon(2)], payment_method: 'combined', balance_amount: 25000, transfer_amount: 25000 });
+    await den(o6c.id, 'refund', 10000);
+    const r6c = await thu(o6c.id);
+    k('H6c đơn ví 25.000 + CK 25.000 đã đền 10.000 → 409 DON_THU_DA_DEN; đơn còn completed, ví 0', r6c.status === 409 && r6c.code === 'DON_THU_DA_DEN'
+      && await conNguyen(o6c.id) && (await vi(s6c)) === 0, `${moTa(r6c)} ví ${await vi(s6c)}`);
     const o9 = await tienMat(sdtMoi(), 0);
     await den(o9.id, 'remake', 0);
     const r9 = await thu(o9.id);
@@ -483,6 +491,15 @@ async function main() {
     await den(o10.id, 'refund', 10000);
     const r10 = await thu(o10.id);
     k('K10 đơn chỉ trả ví 25.000 đã đền 10.000 → đánh dấu 200, ví +15.000', r10.status === 200 && await laThu(o10.id) && (await vi(s10)) === 15000, `${moTa(r10)} ví ${await vi(s10)}`);
+    // K12 (soát lần 3): ví MẸ không phải tiền ngoài ví — đơn trả toàn ví mẹ 25.000 đã đền 10.000 → không chặn. Tính tay: mẹ +15.000 (25.000 − 10.000)
+    const me12 = sdtMoi(), con12 = sdtMoi();
+    await db.run('INSERT INTO pos_customers (phone, name, parent_phone) VALUES (?, ?, ?) ON CONFLICT(phone) DO UPDATE SET parent_phone = excluded.parent_phone', [con12, 'Con', me12]);
+    await nap(me12, 25000);
+    const o12 = await ban({ customer_phone: con12, parent_phone: me12, items: [mon(0)], payment_method: 'combined', parent_balance_amount: 25000 });
+    await den(o12.id, 'refund', 10000);
+    const r12 = await thu(o12.id);
+    k('K12 đơn trả toàn ví mẹ 25.000 đã đền 10.000 → đánh dấu 200, ví mẹ +15.000', r12.status === 200 && await laThu(o12.id) && (await vi(me12)) === 15000,
+      `${moTa(r12)} mẹ ${await vi(me12)}`);
     // H7 (soát vòng 2): đơn MUA GÓI đã lấy lượt + trả trộn ví / tiền mặt → chặn. Tính tay nếu không chặn: gói 100.000 = ví 40.000 + tiền mặt 60.000, lấy 5/10
     // → hoàn = 100.000 − 50.000 đã dùng = 50.000, phần ví 40.000 trả đủ, tiền mặt bỏ → khách được 5 ly không mất đồng nào.
     const goi7 = Number((await db.run(`INSERT INTO pos_packages (code, name, price, unit, total_qty, package_items, is_active) VALUES ('GOI_DT2H7', 'Gói DT2 H7', 100000, 'ly', 10, ?, 1)`,
