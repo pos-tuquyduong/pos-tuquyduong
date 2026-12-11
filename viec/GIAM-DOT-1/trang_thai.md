@@ -37,7 +37,7 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
   (chỉ tải lịch sử, không đổi file) rồi chạy lại: hết đỏ.
 
 ## Bước 4–6 · bài thử, sửa, kiểm (11.12.2026)
-- Bài mới `cong_cu/thu_GIAMDOT1.js` (82 ca, A–F + K1 đối chứng). Gốc 05f69d2: 3 đạt · 79 hỏng; HEAD: 82 đạt · 0 hỏng — chi tiết `bang_chung_do.txt`.
+- [lần đầu — số hiện hành: 91 ca, xem "Vòng sửa 1"] Bài mới `cong_cu/thu_GIAMDOT1.js` (82 ca, A–F + K1 đối chứng). Gốc 05f69d2: 3 đạt · 79 hỏng; HEAD: 82 đạt · 0 hỏng — chi tiết `bang_chung_do.txt`.
 - 11 bài cũ đổi đúng dòng danh sách (LUAT §6.7: trường menu App `dot`, `gia_dot`, `uu_dai`; nhãn `mk_dot`) và số nút / quyền của nút "Đợt giảm giá"
   (LUAT §6.8 — chủ quán duyệt Q5): mỗi bài đỏ trên gốc, xanh trên HEAD, có `SỐ CA`. Không bài nào thuộc `## Bài thử cũ sửa` (bản gốc của chúng đỏ
   trên code mới).
@@ -307,6 +307,121 @@ Hai file máy cần sửa: `/home/user/pos-tuquyduong/server/routes/orders.js` (
 - `node cong_cu/thu_GIAMDOT1.js` vẫn 91 / 0 (bài không đổi ở vòng 2).
 - Chạy lại TRỌN `dot_bien.py`: đối chứng GIAMDOT1 91/0 + GIAOMA1 103/0 · 86 đột biến · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - `npm test -- --day-du` sau vòng 2: PASS 220 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn); dist KHỚP src (vòng 2 không đụng client/src).
+
+## Soát lần 3 (`/ra-soat`, agent độc lập — chép nguyên văn)
+
+Tóm lại: hai lỗi của lần soát 2 đã được xử lý thật. Ca S5 trong `thu_GIAOMA1.js` đỏ đúng 2 ca trên gốc, đột biến BV-AHA-NEN bị bắt, và con số "85 · 6" giờ đã đúng. Soát lại cả nhánh, mình không thấy lỗi tính tiền nào. Còn đúng một lỗi NHẸ cùng khuôn với lỗi 2 lần trước: `bang_chung_do.txt` vẫn ghi số đột biến cũ (73 / đối chứng 82), trong khi thật đã là 86 cái và đối chứng 91 + 103. Vì chỉ còn lỗi nhẹ, không đụng tiền, nên theo LUAT §6.5 máy làm luôn vòng sửa 4 (sửa đúng hai dòng số), không cần hỏi chủ quán.
+
+**Lệnh đã chạy trong lượt này** (cây vẫn sạch, `git status` rỗng):
+- `node cong_cu/thu_GIAMDOT1.js` → 91 đạt · 0 hỏng.
+- `node cong_cu/thu_GIAOMA1.js` → 103 đạt · 0 hỏng.
+- `dot_bien.py --goc 05f69d2` → 88 dòng ✗, thoát 1, khớp "3 đạt · 88 hỏng".
+- `dot_bien.py --goc 05f69d2 GIAOMA1` → 101 đạt · 2 hỏng. Hai ca đỏ đều là S5: gốc tính 131.110 và 131.111, tức mã vẫn được gắn.
+- `dot_bien.py BV-AHA-NEN` → đối chứng GIAOMA1 xanh 103/0; BẮT ở dòng "✗ S5 món 111.110", tổng 119.999.
+- `dot_bien.py` chạy trọn bộ → đối chứng GIAMDOT1 91/0 + GIAOMA1 103/0; 86 đột biến · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `bash ban_mau_pos/chay_thu.sh` → 235/0.
+- `node cong_cu/thu_HOPDONG_KH.js` → 189/0.
+
+```
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ — LUAT §6.5: máy làm vòng sửa 4, không hỏi chủ quán)
+
+LỖI TÌM ĐƯỢC:
+ 1. viec/GIAM-DOT-1/bang_chung_do.txt:88-89 — K1 (KHUON_LOI bổ sung 11.11: sau mỗi vòng sửa cập nhật MỌI số) — NHẸ
+    - Hai dòng vẫn ghi "ĐỐI CHỨNG … XANH · 82 đạt · 0 hỏng" và "TỔNG 73 đột biến · BẮT 73". Không ghi đây là số lần đầu.
+    - Lần chạy thật hôm nay ra: đối chứng GIAMDOT1 91/0 + GIAOMA1 103/0, 86 đột biến · BẮT 86.
+    - trang_thai.md:56 đã ghi đúng 86, nên hai file đang lệch nhau.
+    - Cùng khuôn với lỗi 2 của soát lần 2: vòng 2 sửa "85 · 4" ở dòng 50 nhưng không grep cả file tìm số cũ khác (K4 chặn: chạy lại bằng chứng → grep hồ sơ tìm mọi câu trích số cũ).
+    - Cách sửa: thay hai dòng bằng dòng tổng của lần chạy trọn bộ mới nhất; giữ dòng 90-91 (vòng đầu 72) làm lịch sử, ghi rõ "lần đầu".
+
+NGHI NGỜ:
+ - ke_hoach.md:237 (§9.5) hứa đột biến VS-GIA-CLIENT ("đọc unit_price client"), nhưng dot_bien.py không có, trang_thai.md cũng không nói đã bỏ.
+   Nhánh không sửa chỗ dựng orderItems, nên không phải "chỗ vá thiếu đột biến". Ca B14 (thu_GIAMDOT1.js:369) vẫn canh hành vi.
+   Đây là lời hứa trong kế hoạch bị rơi im lặng (K1).
+   Nhiều tên ở §6 cũng đã đổi mà không có bảng đối chiếu: VS-GV-CONG→VS-FLASH-CONG-DOT, VS-THOI-DIEM→BV-NGAY-PHIEN, VS-KENH-CA-HAI→VS-KENH-BO-CA-HAI, BV-GOI-GIAM→VS-GIA-0, BV-DISCOUNT→BV-DISCOUNT-DOT.
+   Nên thêm một dòng đối chiếu tên (kèm "VS-GIA-CLIENT: bỏ — không có chỗ vá") vào trang_thai.md ở vòng sửa 4.
+ - Làm tròn .5 ngay cả khi SL = 1:
+   · uuDai.js banGia ghi giamHang = round(gd·q·h/100), còn gia[i] = round(gd·(1−h/100)).
+   · Ví dụ: 35.000, đợt 17 % → 29.050; hạng 5 % → khách trả 27.597, nhưng tier_unit_price ghi 27.598.
+   · Khuôn có sẵn của giá hạng, đã có Phát hiện "lệch 1đ".
+   · Mình đã đọc tienDaTra.js:21,36: hoàn chia theo min(tong, total) rồi làm tròn xuống, nên tổng hoàn không vượt số đã thu. Không tính là lỗi.
+ - kh/index.js:68 uu_dai xét Giờ vàng theo từng món đơn lẻ. Trong đơn thật, một dòng khác lấy Giờ vàng thì hạng tắt cả đơn (chonGioVang lượt 2, giaHang.js:34-37).
+   Giá hiển thị trên App có thể cao hơn giá thật một chút với giỏ nhiều món. Hợp đồng v48 đã ghi "số tiền chỉ do bao-gia / don quyết" — chấp nhận được.
+
+ĐÃ RÀ (theo 8 mục):
+ 1. K3:
+    - S5 (thu_GIAOMA1.js:753-775) kiểm HÀNH VI chứ không kiểm marker: tổng tinh-thu 124.999 + ma_aha_id của chuyến thật.
+    - Đỏ trên gốc (2/2). Đột biến gỡ `- giamDot` ở orders.js:957 làm đỏ đúng ca dưới ngưỡng.
+    - Ca bằng ngưỡng 111.111 → 100.000 là ca K5. Số chọn để giá gốc ≥ ngưỡng còn giá sau đợt < ngưỡng (đúng yêu cầu lần 2).
+    - dot_bien.py: cột "bài" thứ tư, mỗi bài đối chứng một lần (dòng 230-234); thu_GIAOMA1 đọc máy chủ theo __dirname (dòng 20, 80-88) nên chạy đúng bản sao tạm.
+ 2. K4:
+    - grep "maChoDon(|ma_nguong" trong server → 1 chỗ gọi (orders.js:957), đã trừ giamDot.
+    - grep tierDiscountAmount|flashDiscountAmount trong orders.js → trần mã :948, nền Ahamove :957, tổng :970, discount :974 đều trừ / cộng giamDot.
+    - Ngưỡng min_order :724 / :1579 xét trước đợt — đã là Phát hiện.
+    - Chỗ đọc `flash || tier || unit`: 6 chỗ, đúng vì tier_unit_price = giá cuối.
+    - Chỗ suy giảm mã từ discount: hoaDon.js:96, tienDaTra.js:27, client hoaDon.js:172 đã trừ đợt; reports.js by_code là Phát hiện.
+ 3. K5:
+    - kiemDot (dotGiam.js:59-62): Tắt đợt có món ngừng bán → không chặn (A2h).
+    - Lưu đợt có món trùng chỉ cảnh báo (A4). Quản lý lưu được (A3c).
+    - Đơn không món đợt giữ y số cũ (K1). Dòng thẻ / gói / nạp / giá 0 không giảm đợt (B15, B19, B19b).
+    - S5 ca bằng ngưỡng vẫn được gắn mã.
+ 4. K1: số trong trang_thai.md:56, :216, :306-309 khớp lần chạy thật hôm nay; riêng bang_chung_do.txt:88-89 lệch (lỗi 1).
+ 5. Đường tiền:
+    - % đợt tra DB (dotGiam.js:28-37). Kênh đọc từ tham số hoặc dòng pos_don_app (giuCho.js:86, :183; donApp.js:254; giuCho.js:64 ghi "APP chỉ donApp truyền"), không từ thân yêu cầu.
+    - Ngày lấy theo getNow hoặc phien.taoLuc (orders.js:794). Không trường tiền nào tin số máy khách gửi.
+ 6. P1: vòng 2 chỉ đổi cong_cu/ + viec/ (`git diff --name-only cb4c38a HEAD`). Commit cuối đụng client/src (0cadcf2e) cũng là commit build dist.
+ 7. Đơn giản:
+    - uuDaiKhach nằm trong file route (kh/index.js:66), chữ "Ưu đãi" viết cứng ở giỏ quầy (tinh.js dongUuDaiDot), luật B có 3 bản — đều đã ghi Phát hiện.
+    - Quy tắc đối soát có (doiSoat.js:184-190 + DoiSoat.jsx, ca D1/D1b/D2).
+
+NGHIỆM THU:    8/8 mục có bằng chứng · mục thiếu: không
+ A — có: A1–A7, A1b, A2b–h, A3b/c, A4b/c, A6b. Quyền cùng cổng Giờ vàng (settings.js:147,156 ↔ routes/dotGiam.js:11-13); BV-QUYEN, BV-VAI-TRO bắt.
+ B — có: B1–B20, B5b, B6b/c, B7b/c, B9c/d, B11b, B17b/c, K1; luật B ở uuDai.js:84-96, Q1 ở giaHang.js:32-37.
+ C — có: C1–C12, C8b, C12b; huỷ thật C6, đền thật C7. Mọi ca xanh trong lần chạy 91/0.
+ D — có: D1, D1b, D2.
+ E — có: E1/b/c, E2/b, E3, E4/b/c; chay_thu.sh 235/0.
+ F — có: F1–F3, F1b–e; thu_HOPDONG_KH 189/0; HOP_DONG v48 TẠM có ghi chú, khối máy đọc, nhật ký.
+ G — có: 86/86 đột biến bắt (đã chạy lại trọn bộ); BV-AHA-NEN nay có ca S5.
+ H — có: ke_hoach.md §7, 3 thao tác.
+
+CHƯA SOÁT ĐƯỢC:
+ - Không chạy lại `npm test -- --day-du` (~12 phút). Vòng 2 không đụng client/src hay server, nên dựa vào lần chạy PASS 220 của soát 2 và của máy.
+ - `node tu_chay/cong.js chay`, `/soat-bao-mat`: chưa làm, đúng thứ tự, không tính lỗi.
+ - Không xem được demo của chủ quán. Không thử giao diện thật trên điện thoại. Không đo được bước 083 chép _sao_luu hai bảng đơn trên Turso thật.
+ - Nối dây JSX (BanHangMoi, KhungChonMon, InvoicePreview) chỉ khoá bằng phép dò mã nguồn (E4c, C12b).
+ - thu_GIAMDOT1 và thu_GIAOMA1 không nằm trong kiem_tra_truoc_khi_giao.js (dòng 526-530): npm test chưa canh S5 sau khi gộp. Đã là Phát hiện; file ngoài Phạm vi.
+
+BÀI HỌC:
+ - KHOÁ: số đột biến / đối chứng trong bang_chung_do.txt nên do dot_bien.py tự in ra file (hoặc cổng so dòng "TỔNG n đột biến" với số tên trong DOT_BIEN), không chép tay. Đã ba lần số cũ sót lại sau vòng sửa.
+ - NGUYÊN TẮC (K1 / K4): sửa một con số theo soát thì grep CẢ hai file hồ sơ (trang_thai.md + bang_chung_do.txt) tìm mọi dòng "TỔNG|ĐỐI CHỨNG|đạt ·" trước khi commit.
+ - NGUYÊN TẮC (K1): đột biến kế hoạch đã hứa mà đổi tên hoặc bỏ thì ghi bảng đối chiếu tên kế hoạch → tên thật / "bỏ vì …" trong trang_thai.md.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — soát lần 3 chỉ còn lỗi NHẸ: không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+- Lỗi 1 (NHẸ — K1): `bang_chung_do.txt` hai dòng đột biến cũ "ĐỐI CHỨNG 82 / TỔNG 73" → dòng tổng của lần chạy trọn bộ mới nhất (đối chứng GIAMDOT1 91/0 +
+  GIAOMA1 103/0, 86 · BẮT 86), số cũ giữ làm lịch sử có ghi "lần đầu" / "sau soát vòng 1". Đã grep hai file hồ sơ tìm mọi dòng `TỔNG|ĐỐI CHỨNG|đạt ·`:
+  các số còn lại hoặc là số hiện hành, hoặc nằm trong báo cáo soát chép nguyên văn / dòng lịch sử ghi rõ lần.
+- Nghi ngờ (K1) — đối chiếu tên đột biến kế hoạch (ke_hoach.md §6, §9.5) → tên thật trong `dot_bien.py`:
+
+  | Kế hoạch | Thật |
+  |---|---|
+  | VS-GV-CONG | VS-FLASH-CONG-DOT |
+  | VS-GV-TAT-HANG | VS-GV-LUON-THANG · VS-GV-KHONG-XET-DOT (B7) |
+  | VS-BIEN-NGAY (§9.5 đã thay) | VS-NGAY-DAU · VS-NGAY-CUOI |
+  | VS-KENH | VS-KENH-MOI-KENH · VS-KENH-LUON-QUAY |
+  | VS-KENH-CA-HAI | VS-KENH-BO-CA-HAI |
+  | VS-HAI-DOT | VS-HAI-DOT-THAP · VS-HAI-DOT-MOI |
+  | VS-THOI-DIEM | BV-NGAY-PHIEN |
+  | BV-GOI-GIAM | VS-GIA-0 (dòng lấy từ gói giá 0) · BV-KHONG-GIAM (dòng thẻ / gói / nạp) |
+  | BV-DISCOUNT | BV-DISCOUNT-DOT |
+  | BV-DIEM-GIA · BV-HOAN-GIA | bỏ theo §9.5 — thay bằng BV-TIER-GIA-CUOI (C4 / C5 / C7 đỏ) |
+  | VS-GIA-CLIENT | **bỏ** — nhánh không sửa chỗ dựng dòng đơn (máy chủ tự tra giá, orders.js `orderItems`); không có chỗ vá để đột biến. Ca B14 canh hành vi. |
+  | Các tên còn lại (VS-TICH-MIN, VS-PT-*, BV-TAT, BV-QUYEN, BV-AHA-NEN, BV-TRAN-MA, BV-KENH-CHOT, …) | giữ nguyên tên |
+
+- Nghi ngờ làm tròn .5 (SL 1, đợt 17 % + hạng 5 %: khách trả 27.597, `tier_unit_price` 27.598) và `uu_dai` App xét Giờ vàng theo từng món: người soát kết luận
+  không phải lỗi (khuôn có sẵn đã có Phát hiện "lệch 1đ"; hoàn chặn trên theo số đã thu — tienDaTra.js; hợp đồng v48 ghi số tiền do bao-gia / don quyết).
+- Vòng 4 chỉ đổi `viec/GIAM-DOT-1/` (hồ sơ) — không code, không bài thử; số bài thử / đột biến giữ nguyên (91 · 103 · 86/86).
+
+SOÁT LẦN CUỐI: chat soát thay
 
 ## Phát hiện
 - Người gác chặn tạo `ban_mau_pos/thu/thu_dot.js` (G-LUAT: file luật chỉ sửa được khi Phạm vi ghi ĐÚNG TÊN file, phiếu ghi glob `ban_mau_pos/**`)

@@ -85,7 +85,10 @@ thu_GIAOMA1.js   GỐC 05f69d2: 101 đạt · 2 hỏng (thoát 1)
 SỐ CA thu_GIAOMA1.js: 103
 
 ══ Đột biến (python3 viec/GIAM-DOT-1/dot_bien.py) ══
-ĐỐI CHỨNG (bản chưa đột biến): XANH · 82 đạt · 0 hỏng
-TỔNG 73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0
+Lần chạy trọn bộ MỚI NHẤT (sau soát vòng 2, HEAD e011bfc — số hiện hành):
+ĐỐI CHỨNG thu_GIAMDOT1.js (bản chưa đột biến): XANH · 91 đạt · 0 hỏng
+ĐỐI CHỨNG thu_GIAOMA1.js (bản chưa đột biến): XANH · 103 đạt · 0 hỏng
+TỔNG 86 đột biến · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0
+(Lịch sử: lần đầu 73 đột biến, đối chứng 82/0 — BẮT 73; sau soát vòng 1: 85 đột biến, đối chứng 91/0 — BẮT 85.)
 (Vòng đầu 72 đột biến: BẮT 63 · SỐNG 7 · LẠC 2 → siết bài: A3 chỉ vi phạm quyền, A2e đúng câu, thêm B5b, B7c, B9d, C8b; sửa mẫu 2 đột biến lạc
  ca; tách VS-VOUCHER-CON-GOC — rồi chạy lại trọn bộ.)
