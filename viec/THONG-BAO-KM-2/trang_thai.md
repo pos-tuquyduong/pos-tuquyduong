@@ -557,3 +557,9 @@ BÀI HỌC:     KHOÁ 6 (4 đã làm trong Phạm vi + 2 đề xuất ngoài Ph�
 ```
 
 HEAD ĐÃ KIỂM: 8555d72
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Bước 085 → **086**; hợp đồng v50 → **v53**; ghép discount-codes với nhật ký Cài đặt (NHATKY-CAIDAT-1).
+- Phát hiện: bộ kiểm báo thêm 1 cảnh báo "chú thích trỏ số dòng cứng" ở cong_cu/thu_THONGBAOKM2.js (chú thích V6 có giờ 21:00–08:00) — cảnh báo, không đỏ; làm sau.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 6e7dcf03
