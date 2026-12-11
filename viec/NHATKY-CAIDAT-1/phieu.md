@@ -38,6 +38,18 @@ màn nào, đụng tiền không; đề xuất cửa nào có "Khôi phục". D�
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/thu_NDAPI1.js
+- cong_cu/thu_NHATKYCAIDAT1.js
+- server/viec/duong.js
+- server/viec/giaoViec.js
+- cong_cu/thu_ANHMON1.js
+- cong_cu/thu_ANHTHE1.js
+- cong_cu/thu_KHOGON2.js
+- cong_cu/thu_NHUCAU1.js
+- cong_cu/thu_QUYENRA1.js
+- cong_cu/thu_SAOLUU2.js
+- server/kho/viec.js
+- server/utils/danhSachQuyen.js
 
 ## Ngân sách
 ~350 dòng code + ~450 dòng thử.
@@ -59,3 +71,12 @@ có
 - **Câu 2 — Chỗ nào có nút "Khôi phục"?:** ĐỒNG Ý đề xuất: 8 chỗ: giá món (2 nơi sửa), Giờ vàng, hạng thẻ, gói nạp tiền, mệnh giá gift card, mẫu voucher, phân quyền.
 - **Câu 3 — Khôi phục Giờ vàng:** ĐỒNG Ý đề xuất: Khôi phục từng mục, đúng mục trong dòng nhật ký.
 - Hạn gộp: cổng ĐẠT trước 18:00 11.12 (khai trương 12.12); không kịp thì dừng ở phần đã xong và báo, chat quyết gộp hay để sau.
+
+## Chat ghép main (11.12.2026 13:05, chat POS bàn 50) — VIỆC CÒN LẠI cho máy
+Chat đã ghép main (GIAO-VIEC-1, CAN-DUYET-2, THONG-BAO-POS-1, CHU-KHACH-1, TAM-DUNG-BH-1…) vào nhánh, giải xung đột (xem commit "Ghep main"), đánh lại bước
+**076 → 082**. Bài chạy trên máy chat: ANHMON1 81/0 · ANHTHE1 187/0 · KHOGON2 95/0 · NHUCAU1 148/0 · QUYENRA1 77/0 · SAOLUU2 40/0. **Còn đỏ — máy sửa:**
+1. `thu_NHATKYCAIDAT1.js` T1a: 4 cửa giao việc mới của main trong `server/viec/duong.js` (POST /giao, POST /giao/:id/xong, POST /giao/:id/kiem, DELETE /giao/:id/lap)
+   chưa xếp loại → xếp "không phải Cài đặt" (giao việc là VIỆC, không phải cài đặt). Rà luôn cửa ghi Cài đặt MỚI khác của main (CHU-KHACH-1 "Chữ gửi khách",
+   GIAO-VIEC-1 cài đặt nhắc, CAN-DUYET-2 Cài đặt việc) — cửa nào là Cài đặt thì ghi nhật ký như phiếu.
+2. `thu_NDAPI1.js` 8 ca đỏ (I1b, I2 413 QUA_LON "Ảnh … quá 500 KB", K5f 500, D7…) — truy nguyên (K2): do ghép hay do nhật ký; sửa đúng chỗ.
+Phạm vi thêm: cong_cu/thu_NDAPI1.js, server/viec/duong.js, server/viec/giaoViec.js (nếu cần), các file của CHU-KHACH-1 cần ghi nhật ký. Không đổi số bước 082.
