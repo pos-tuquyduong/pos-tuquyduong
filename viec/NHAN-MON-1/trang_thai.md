@@ -15,6 +15,37 @@
 - Kho mở ở dạng nông (thiếu lịch sử) → thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 đỏ vì `bad revision cbbb809` (không phải lỗi code). Đã
   `git fetch --unshallow origin viec/NHAN-MON-1` (chỉ tải lịch sử) → `npm test`: PASS 214 · FAIL 0 · CẢNH BÁO 1.
 
+- 11.12 (làm tiếp sau Q1 = a): code máy chủ + giao diện + hợp đồng v48 xong, `client/dist` build lại. Bài mới `cong_cu/thu_NHANMON1.js` 79 đạt · 0 hỏng;
+  6 bài cũ khoá danh sách trường /menu (+ `thu_KHO1` khoá danh sách cột `pos_products`) thêm `nhan` theo LUAT §6.7 — mỗi bài ĐỎ trên gốc, XANH trên HEAD
+  (`bang_chung_do.txt`, đủ dòng `SỐ CA`). Bản mẫu: `ban_mau_pos.html` + `DAC_TA.md` sửa; bài thử chip chờ Q3.
+
+## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 24/24 BẮT)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| bước nâng cấp: gieo "Mới" mã `moi` | BV-GIEO-MOI | A1b |
+| bước nâng cấp: chỉ gieo khi bảng rỗng | VS-GIEO-DOI | A3 |
+| sao lưu có `pos_nhan_mon` | BV-SAO-LUU | A5 |
+| ghi danh sách chỉ chủ quán | BV-CHI-CHU | B4 |
+| xoá nhãn chỉ chủ quán | BV-CHI-CHU-XOA | B4 |
+| tên ≤ 20 ký tự | VS-TEN-21 | B3 tên 21 |
+| màu trong bộ màu cố định (không đen) | VS-MAU-LA | B3 màu lạ |
+| lưu phải đủ mọi id đang có | BV-DU-ID | B3 thiếu một nhãn cũ |
+| xoá nhãn gỡ id khỏi mọi món | BV-GO-KHI-XOA | B5 |
+| tối đa 2 nhãn mỗi món (ghi) | VS-BO-CHAN-2, BV-QUA-NHIEU | C2 |
+| id lạ → NHAN_SAI | BV-NHAN-SAI | C3 id lạ |
+| id trùng → NHAN_SAI | VS-NHAN-TRUNG | C3 trùng id |
+| không gửi `nhan` vẫn lưu được (K5) | VS-K5-CHAN-OAN | K1 |
+| chỉ nhãn đang Hiện | BV-LOC-AN | D4 |
+| "Mới" tự động chỉ khi chưa đủ 2 nhãn tích | VS-MOI-BO-DIEU-KIEN | D2 |
+| "Mới" tự động chỉ cho món mới | VS-MOI-CU | D4 |
+| cắt tối đa 2 khi đọc (dữ liệu cũ) | BV-CAT-2 | D9 |
+| menu quầy có `nhan_hien` | BV-NHAN-QUAY | D1 |
+| App `/menu` có `nhan` | BV-NHAN-KHACH | F1 |
+| App chỉ `{ ten, mau, mau_chu }` (không id nội bộ) | VS-NHAN-KHACH-ID | F1 |
+| chip vẽ ở ChipNhan | BV-CHIP | E1 |
+| chip nằm trong nút món ở Bán hàng | BV-CHIP-QUAY | E2 |
+| form trang món: tích thứ 3 bị chặn + nhắc | BV-NHAC-TOI-DA | C5c |
+
 ## Câu hỏi
 **Q1 (Phạm vi — cần trước khi viết code).** Phiếu A đòi BẢNG mới `pos_nhan_mon` (bước 077). Sổ `QUYET_DINH_CHU_QUAN.md` dòng 482 (31.10): "bảng mới
 nào cũng phải nằm trong sao lưu", và `npm test` khoá luật đó: `cong_cu/thu_SAOLUU2.js` phép D2c (dòng 87–111, gọi từ
