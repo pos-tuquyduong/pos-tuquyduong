@@ -16,23 +16,29 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SD, MV, TK = 'server/utils/soDiaChi.js', 'server/utils/maViTri.js', 'client/src/components/TheKhach.jsx'
-TACH = "    const t = choViTri ? { ma: null, chu: c && boMaViTri(c) } : tachMaViTri(c);\n"
-NUA = "    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);\n"
+TACH = "    const t = choViTri ? { ma: null, chu: c } : tachMaViTri(c);\n"
+NUA = "    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);"
 
 # (tên, bài 'S' | 'G', [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
-  ('BV-TACH-MA', 'S', [(SD, TACH, "    const t = { ma: null, chu: c && boMaViTri(c) };\n", 1)], r'✗ M(1|2|3) '),
+  ('BV-TACH-MA', 'S', [(SD, TACH, "    const t = { ma: null, chu: c };\n", 1)], r'✗ M(1|2|3) '),
   ('VS-XOA-VI-TRI-CU', 'S', [(SD, '    if (t.ma) cot.ma_vi_tri = t.ma;\n', '    if (!choViTri) cot.ma_vi_tri = t.ma;\n', 1)], r'✗ M6 '),
   ('BV-MA-NUA-VOI', 'S', [(SD, NUA, '', 1)], r'✗ M5 '),
   ('VS-NUA-TRUOC-TACH', 'S', [(SD, 'MA_NUA_VOI.test(t.chu)', 'MA_NUA_VOI.test(c)', 1)], r'✗ M(1|2|3) '),
-  ('VS-NUA-HAU-2', 'S', [(MV, '{8}\\\\+${KY_TU}{0,3})${SAU}', '{8}\\\\+${KY_TU}{2,3})${SAU}', 1)], r'✗ M5 '),
+  ('VS-NUA-HAU-2', 'S', [(MV, '{7,8}\\\\+${KY_TU}{0,3})${SAU}', '{7,8}\\\\+${KY_TU}{2,3})${SAU}', 1)], r'✗ M5 '),
   ('VS-LOI-CHUNG', 'S', [(SD, "return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);", "return loi('MA_VI_TRI_SAI');", 1)], r'✗ M5 '),
   ('VS-TACH-CA-APP', 'S', [(SD, TACH, '    const t = tachMaViTri(c);\n', 1)], r'✗ (M8b|S6b) '),
   # ── vòng sửa 1 (soát lần 1): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
   ('VS-NUA-NOI-TRUOC', 'S', [(MV, '${KY_TU}{4,7}\\\\+', '${KY_TU}{2,7}\\\\+', 1)], r'✗ M9 '),
-  ('VS-NUA-NOI-CUT', 'S', [(MV, '|${KY_TU}{8}\\\\+${KY_TU}{0,3})', '|${KY_TU}{4,8}\\\\+${KY_TU}{0,3})', 1)], r'✗ M9 '),
+  ('VS-NUA-NOI-CUT', 'S', [(MV, '|${KY_TU}{7,8}\\\\+${KY_TU}{0,3})', '|${KY_TU}{4,8}\\\\+${KY_TU}{0,3})', 1)], r'✗ M9 '),
   ('VS-NUA-MOI-CONG', 'S', [(SD, 'MA_NUA_VOI.test(t.chu)', '/\\+/.test(t.chu)', 1)], r'✗ M9 '),
   ('VS-VI-TRI-LUON-HIEN', 'G', [(TK, '{sua.co_vi_tri && <div className="dc-khoa">', '{(sua.co_vi_tri || true) && <div className="dc-khoa">', 1)], r'✗ GD13e '),
+  # ── vòng sửa 2 (soát lần 2): mỗi đột biến đưa ĐÚNG lỗi cũ trở lại ──
+  ('VS-NUA-HAU-1', 'S', [(MV, '{4,7}\\\\+${KY_TU}{1,3}|', '{4,7}\\\\+${KY_TU}{2,3}|', 1)], r'✗ M5 '),
+  ('VS-NUA-CUT-7', 'S', [(MV, '|${KY_TU}{7,8}\\\\+', '|${KY_TU}{8}\\\\+', 1)], r'✗ M5 '),
+  ('VS-NUA-KHONG-TRUOC', 'S', [(MV, 'new RegExp(`${TRUOC}(?:${KY_TU}{4,7}', 'new RegExp(`(?:${KY_TU}{4,7}', 1)], r'✗ M9 '),
+  ('BV-PHAY-HAI-DAU', 'S', [(SD, 'const chu = t.chu && boMaViTri(t.chu);', 'const chu = t.chu && (choViTri ? boMaViTri(t.chu) : t.chu);', 1)], r'✗ M10 '),
+  ('VS-NUA-CA-APP', 'S', [(SD, 'if (!choViTri && t.chu && MA_NUA_VOI', 'if (t.chu && MA_NUA_VOI', 1)], r'✗ M8c '),
   ('BV-GD-VI-TRI-SUA', 'G', [(TK, '              {sua.co_vi_tri && <div className="dc-khoa">📍 {VI_TRI_CHU}</div>}\n', '', 1)], r'✗ GD13d '),
 ]
 BAI = {'S': 'thu_SODIACHI1.js', 'G': 'thu_SODIACHI1_GD.js'}
