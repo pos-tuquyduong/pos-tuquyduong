@@ -91,6 +91,9 @@ DOT_BIEN = [
   ('BV-V3-I20-KHONG-VOUCHER', [(BB, '      if (!so(r.n)) return so(r.giam_ship) > 0 ? [', '      if (!so(r.n)) return false ? [', 1)], r'✗ I20 giảm phí giao không có voucher ship', 'gl'),
   ('VS-V3-I20-AM', [(BB, 'WHEN g.so_tien_giam < 0 OR g.so_tien_giam <> ROUND', 'WHEN g.so_tien_giam <> ROUND', 1)], r'✗ I20 số voucher âm', 'gl'),
   ('VS-V3-I20-HOAN', [(BB, "WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY o.id", "WHERE o.status <> 'cancelled' GROUP BY o.id", 1)], r'✗ I20 đơn đã hoàn', 'gl'),
+  # V3-4 (thu_VOUCHER2): I20 trên đơn THẬT — ghi lúc tiêu lệch 1đ so với số giảm tính ra (ship / món) phải bị I20 bắt
+  ('VS-V3-I20-GHI-SHIP', [(O, 'so_tien_giam = ?\n          WHERE id = ? AND status = \'available\'`, [orderId, now, uuDai.giam_voucher[i], v.grant_id])', 'so_tien_giam = ?\n          WHERE id = ? AND status = \'available\'`, [orderId, now, uuDai.giam_voucher[i] + (v.ship ? 1 : 0), v.grant_id])', 1)], r'✗ V3-4 '),
+  ('VS-V3-I20-GHI-MON', [(O, 'so_tien_giam = ?\n          WHERE id = ? AND status = \'available\'`, [orderId, now, uuDai.giam_voucher[i], v.grant_id])', 'so_tien_giam = ?\n          WHERE id = ? AND status = \'available\'`, [orderId, now, uuDai.giam_voucher[i] + (v.ship ? 0 : 1), v.grant_id])', 1)], r'✗ V3-4 '),
   ('BV-V3-I20-KHOA', [(DS, "  I20: [[/^đơn (\\S+): /, 'ky', donMoiNhat]],\n", '', 1)], r'✗ C4 I20', 'ds'),
   ('BV-V3-I20-MOC', [(DS, "  I20: '2026-11-15',", "  I20: null,", 1)], r'✗ C4 I20', 'ds'),
 ]
