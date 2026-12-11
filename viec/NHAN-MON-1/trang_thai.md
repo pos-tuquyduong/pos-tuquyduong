@@ -27,6 +27,13 @@ Hai cách:
   `pos_nhan_mon`", và cách này phải tự cấp id / tự gỡ khi xoá → máy KHÔNG tự chọn, cần chủ quán / chat xác nhận A đổi.
 Bạn chỉ cần trả lời "a" (hoặc "b"); máy làm tiếp `/lam-viec NHAN-MON-1 tiep`.
 
+Chat trả lời Q1 = (a) (commit PHIEU c0e01e24) → làm tiếp 11.12.
+
+**Q2 (dòng Phạm vi số bước — KHÔNG dừng, người gác bảo làm tiếp phần khác).** Chủ quán + chat dặn đặt bước nâng cấp số **078** (main đã có 077), nhưng
+`## Phạm vi` vẫn ghi `server/nang_cap/077_nhan_mon.js` → người gác chặn ghi `078_nhan_mon.js` (`[G5-NGOAIPV]`) và cổng A6 cũng sẽ báo. Máy tạm đặt
+`server/nang_cap/077_nhan_mon.js` (đúng Phạm vi; bài thử tìm số bước theo tên file `*_nhan_mon.js`, không viết cứng 77). Đề xuất: chat đổi dòng Phạm vi
+thành `server/nang_cap/078_nhan_mon.js` → máy `git mv` sang 078 (một commit, không đổi nội dung); hoặc chat đánh số lại lúc gộp như phiếu A đã ghi.
+
 ## Phát hiện
 - Màn khách (màn hình quay về phía khách, `server/utils/manKhach.js` dòng 118–127 `layMenu`: chỉ chép key, ten, gia, nhom, anh, het, la_topping, hang) sẽ KHÔNG có chip nhãn; phiếu
   nói "hiện ở TẤT CẢ (màn Bán hàng ở quầy, App, web)" — màn khách không nằm trong danh sách đó và không trong Phạm vi → không làm, chat quyết có cần.
