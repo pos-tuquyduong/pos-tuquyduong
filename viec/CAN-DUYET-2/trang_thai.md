@@ -578,3 +578,5 @@ HEAD ĐÃ KIỂM: ed45a98d
 - Bài cũ khoá danh sách trắng (LUAT §6.7): `thu_CANDUYET2.js` C1a 5 → 6 loại (thêm `giao_viec`), vẫn so BẰNG. Số ca không đổi.
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 1aeaa58b
+- Cổng lần 1 (d28a185f) ĐỎ A13: trùng số bước 076 (main có `076_giao_viec.js`) → NANG_CAP_HONG kéo theo 11 bài. Đánh lại `078_yeu_cau_du_lieu.js` (+ chú thích đầu file, neo `dot_bien.py`).
+HEAD ĐÃ KIỂM: 98f51100
