@@ -31,6 +31,7 @@ import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đán
 import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
 import ChuKhach from './CaiDat/ChuKhach';   // CHU-KHACH-1: chữ POS in / gửi cho khách
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
+import DotGiam from './CaiDat/DotGiam';   // GIAM-DOT-1: đợt giảm giá (nhóm Khuyến mãi, ngay sau Giờ vàng)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
@@ -85,7 +86,7 @@ export default function Settings() {
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán · Giờ mở cửa', amThanh: 'Âm thanh',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán · Giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
     chuKhach: 'Chữ gửi khách',
   };
@@ -1770,6 +1771,8 @@ export default function Settings() {
             <CaiDatGiaoHang />
           ) : tab === 'quangCao' ? (
             <QuangCao />
+          ) : tab === 'dotGiam' ? (
+            <DotGiam />
           ) : tab === 'chuKhach' ? (
             <ChuKhach />
           ) : null}

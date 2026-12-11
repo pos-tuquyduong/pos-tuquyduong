@@ -67,19 +67,37 @@ export function giaHang(giaGoc, phanTram) {
 
 const khoaMon = (m) => `${m.sx_product_type}_${m.sx_product_id}`;
 
+/** GIAM-DOT-1 — giá một đơn vị theo luật B (xem trước; máy chủ uuDai.js quyết). dot = { pt, cong_hang } | null; ptHang = % hạng (0 = không).
+ *  Tích "+ Hạng thẻ" → hạng tính trên giá đợt; không tích → giá thấp hơn giữa đợt và hạng (bằng → đợt). */
+export function giaLuatB(gia, ptHang, dot) {
+  const g = so(gia), h = Math.min(HANG_TOI_DA, Math.max(0, so(ptHang)));
+  const gd = dot && so(dot.pt) > 0 ? Math.round(g * (1 - so(dot.pt) / 100)) : null;
+  const gh = h ? Math.round(g * (1 - h / 100)) : g;
+  if (gd == null) return gh;
+  if (!h) return gd;
+  return dot.cong_hang ? Math.round(gd * (1 - h / 100)) : gh < gd ? gh : gd;
+}
+
 /**
- * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group }]
+ * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
  * ctx: { flash: {is_flash_now, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
+ * GIAM-DOT-1: dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn giá luật B (chủ quán Q1 — cùng luật chonGioVang máy chủ).
  */
 export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
   const flashChay = !!(flash && flash.is_flash_now && flash.percent);
-  const giaFlash = (m) => (flashChay && flash.product_keys?.includes(khoaMon(m))
-    ? Math.round(m.unit_price * (1 - flash.percent / 100)) : null);
+  const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
+  const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
+  const giaGv = (m) => Math.round(m.unit_price * (1 - flash.percent / 100));
+  const layGv = (m, coHang) => flashChay && flash.product_keys?.includes(khoaMon(m))
+    && (!dotCua(m) || giaGv(m) < giaLuatB(m.unit_price, coHang ? phanTramHang(hang, m.is_special_group) : 0, dotCua(m)));
   const det = datDong(gio);   // TOPPING-1: topping là dòng riêng như máy chủ ghi (Flash / hạng theo chính topping)
+  const dinhFlash = det.some((m) => layGv(m, true));   // có dòng lấy Giờ vàng → đơn dính Flash → hạng tắt, xét lại không hạng
+  const giaFlash = (m) => (dinhFlash && layGv(m, false) ? giaGv(m) : null);
   const tamTinh = det.reduce((s, m) => s + m.quantity * m.unit_price, 0);
   const giamFlash = det.reduce((s, m) => { const g = giaFlash(m); return g == null ? s : s + (m.unit_price - g) * m.quantity; }, 0);
-  const giaHangMon = (m) => (giamFlash > 0 || m.goi_nap_id || m.gift_id || m.the ? m.unit_price : giaHang(m.unit_price, phanTramHang(hang, m.is_special_group)).hang);   // đơn dính Flash / gói nạp (NAP-1) / dòng thẻ (QUAY-UI-1: máy chủ không giảm giá thẻ) → hạng không cộng
+  const giaHangMon = (m) => (khongGiam(m) ? m.unit_price : giaFlash(m) != null ? m.unit_price
+    : giaLuatB(m.unit_price, giamFlash > 0 ? 0 : phanTramHang(hang, m.is_special_group), dotCua(m)));   // đơn dính Flash → hạng không cộng
   const giamHang = det.reduce((s, m) => s + (m.unit_price - giaHangMon(m)) * m.quantity, 0);
   const tong = Math.max(0, tamTinh - giamFlash - giamHang);
   const dong = gio.map((m) => ({ ...m, giaHang: giaHangMon(m), giaFlash: giaFlash(m),

@@ -31,7 +31,7 @@ export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHa
     setBao('');
     setChon((ds) => (n ? ds.map((x) => (x.product_id === t.id ? { ...x, so_phan: n + 1 } : x))
       : [...ds, { product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price,
-        is_special_group: !!t.is_special_group, so_phan: 1 }]));
+        is_special_group: !!t.is_special_group, so_phan: 1, dot: t.dot || null }]));   // GIAM-DOT-1: topping vào đợt được (Q2)
   };
   const bot = (t) => setChon((ds) => ds.map((x) => (x.product_id === t.id ? { ...x, so_phan: x.so_phan - 1 } : x)).filter((x) => x.so_phan > 0));
   const doiLy = (d) => {

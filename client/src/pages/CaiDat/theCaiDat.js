@@ -3,7 +3,7 @@
 export const QUYEN_THE = {
   packages: 'sua_khach', goiNap: 'manage_products', users: 'manage_users',
   permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_promotions',
-  rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
+  rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings', dotGiam: 'manage_settings',   // GIAM-DOT-1: cùng quyền Giờ vàng
   tiers: 'manage_promotions', gioHoatDong: 'manage_settings', amThanh: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
   appKh: 'chi_chu_quan', pin: 'chi_chu_quan', danhGia: 'chi_chu_quan',   // DANH-GIA-1: đánh giá Google — chỉ chủ quán
   chuKhach: 'sua_chu_khach',   // CHU-KHACH-1: chữ gửi khách

@@ -62,6 +62,7 @@ const NHOM_QUAN_LY = [
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
     { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_promotions', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
     { ten: 'Giờ vàng', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'] },
+    { ten: 'Đợt giảm giá', to: '/settings?the=dotGiam', quyen: 'manage_settings', tuKhoa: ['khai truong', 'giam gia dot', 'sale'] },   // GIAM-DOT-1
     { ten: 'Chương trình', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'] },
     { ten: 'Quảng cáo trên App', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'] },
   ] },
