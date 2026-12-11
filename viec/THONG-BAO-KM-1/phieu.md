@@ -88,6 +88,9 @@
 - client/src/pages/CaiDat/AppKhachHang.jsx
 - server/routes/discount-codes.js
 - client/src/pages/DiscountCodes.jsx
+- server/nang_cap/083_thong_bao_km.js   (chat bàn 50 đánh lại từ 076 lúc gộp 11.12)
+- server/nang_cap/084_tin_sua_han.js   (chat bàn 50 đánh lại từ 077 lúc gộp 11.12)
+- server/thong_bao_nv/duong.js   (ghép THONG-BAO-POS-1: gọi guiMayTho)
 
 ## Ngân sách
 ~450 dòng code + ~600 dòng thử (một mục mới; tách theo việc nếu file sắp vượt ~500 dòng).
