@@ -627,5 +627,6 @@ HEAD ĐÃ KIỂM: 994fc282
 - Bước 083 → **087**; hợp đồng v48 → **v54**; ghép uuDai.js với co_so của VOUCHER-3; menu App với hienTrenApp (THONG-BAO-KM-1) và nhan (NHAN-MON-1).
 - Phát hiện: cửa ghi đợt giảm (server/routes/dotGiam.js) chưa nằm trong danh sách 24 file của bài NHATKY-CAIDAT-1 → đổi đợt chưa vào Nhật ký Cài đặt — làm sau khai trương.
 - Phát hiện: thu_gia_lap.js chạy 96,6 s (> 80 % hạn 120 s) ở máy chat — báo chủ quán, không nới hạn.
+- Ghép main sau #219: code không đổi so với 8a9f5eaa đã kiểm (git diff ngoài viec/ rỗng).
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 8a9f5eaa
+HEAD ĐÃ KIỂM: c8390f5e
