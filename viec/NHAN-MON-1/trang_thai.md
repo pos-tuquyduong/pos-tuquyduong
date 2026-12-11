@@ -823,3 +823,11 @@ Nghiệm thu "Chat bổ sung" — đếm đủ (8/9 có bằng chứng, 1 một 
 - cổng ĐẠT lại → "### Cổng — việc thêm".
 Thao tác tay cho chủ quán: không có màn mới — App đọc `ma` qua /api/kh/menu (chat gửi thư App KH). Thử nhanh nếu muốn: Cài đặt › App khách hàng › Nhãn món ›
 đổi "Hot" thành "Đang hot" › Lưu danh sách → chip ở Bán hàng đổi chữ; App vẫn nhận `ma: "hot"`.
+
+### Cổng — việc thêm (11.12)
+`npm test -- --day-du` trên fa91b299: ĐẾM PASS 218 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js) · dist KHỚP src.
+`node tu_chay/cong.js chay . 43f7023^ HEAD viec/NHAN-MON-1` trên fa91b299, cây sạch:
+· CẢNH BÁO A16: `cong_cu/thu_NHANMON1.js` chạy trên gốc in 71 ca ≠ 101 ca ở head — bài dừng sớm trên gốc (A1 hỏng → các ca sau không chạy), đúng như dự kiến
+✓ CỔNG CHẠY ĐẠT
+GIT: fa91b299 NHAN-MON-1: trang_thai — bài học + báo cáo 7 mục việc thêm ma · 7bfe8471 NHAN-MON-1: trang_thai — soát lần 3 việc thêm nguyên văn, vòng sửa 4
+HEAD ĐÃ KIỂM: fa91b299
