@@ -46,8 +46,9 @@ const bang = (a, b) => js(a) === js(b);
 const cho = (ms = 30) => new Promise((ok) => setTimeout(ok, ms));
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
 
-// Số mong đợi viết TAY (phiếu A): 4 nhãn theo thứ tự, màu trong đỏ / vàng / kem, chỉ "Mới" có mã hệ thống.
+// Số mong đợi viết TAY (phiếu A + Chat bổ sung 11.12): 4 nhãn theo thứ tự, màu trong đỏ / vàng / kem, mỗi nhãn gieo một mã cố định.
 const GIEO_TEN = ['Mới', 'Hot', 'Bán chạy', 'Đặc biệt'];
+const GIEO_MA = ['moi', 'hot', 'ban_chay', 'dac_biet'];   // phiếu "Chat bổ sung" 11.12: mã cố định cho App, nhãn chủ quán tự thêm → null
 const MAU_GIEO_DUOC = ['do', 'vang', 'kem'];
 
 // ── Màn dựng với bộ hook tối giản (khuôn chayMan thu_NHUCAU1.js) — api giả ghi lại MỌI lần gọi vào __NM.goi ─────────────────────────────────────────
@@ -173,7 +174,7 @@ async function main() {
   await chay('A', async () => {
     const ds = await dsCsdl();
     k('A1 pos_nhan_mon có ĐÚNG 4 nhãn Mới · Hot · Bán chạy · Đặc biệt, thứ tự 1–4, đang hiện', bang(ds.map((r) => [r.ten, Number(r.thu_tu), Number(r.hien)]), GIEO_TEN.map((t, i) => [t, i + 1, 1])), js(ds));
-    k('A1b chỉ "Mới" có ma_he_thong "moi"; ba nhãn kia NULL', bang(ds.map((r) => r.ma_he_thong ?? null), ['moi', null, null, null]), js(ds.map((r) => r.ma_he_thong)));
+    k('A1b mã cố định (App đọc `ma`): Mới "moi" · Hot "hot" · Bán chạy "ban_chay" · Đặc biệt "dac_biet"', bang(ds.map((r) => r.ma_he_thong ?? null), GIEO_MA), js(ds.map((r) => r.ma_he_thong)));
     k('A1c màu gieo nằm trong bộ đỏ / vàng / kem (không đen)', ds.length === 4 && ds.every((r) => MAU_GIEO_DUOC.includes(r.mau)), js(ds.map((r) => r.mau)));
     const cot = (await nhieu('PRAGMA table_info(pos_products)')).find((c) => c.name === 'nhan');
     k('A2 pos_products có cột nhan TEXT; món cũ NULL', cot?.type === 'TEXT' && (await nhanCot(MON[801])) === null, js(cot));
@@ -209,6 +210,23 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const dsSL = bk.slice(bk.indexOf('BACKUP_TABLES'), bk.indexOf('];', bk.indexOf('BACKUP_TABLES')));
     k('A5 sao lưu: dòng { name: \'pos_nhan_mon\', label: \'Nhãn món\', key: \'id\' } nằm trong BACKUP_TABLES', /^\s*\{ name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' \}/m.test(dsSL));
+    // Kho đã chạy bản bước CŨ (chỉ "Mới" có mã): chạy lại bước → gán mã cho nhãn gieo còn đúng tên, MỘT dòng mỗi mã (dòng trùng tên giữ null — không phạm
+    // UNIQUE), nhãn đã đổi tên ("Hot 🔥") giữ null (không đoán), không đụng tên / màu / thứ tự / ẩn hiện. Chạy thêm lần nữa vân tay giữ nguyên.
+    await ghiDb("UPDATE pos_nhan_mon SET ma_he_thong = NULL WHERE ma_he_thong <> 'moi'");
+    await ghiDb("UPDATE pos_nhan_mon SET ten = 'Hot 🔥' WHERE ten = 'Hot'");
+    await ghiDb("INSERT INTO pos_nhan_mon (ten, mau, thu_tu, hien, tao_luc, sua_luc) VALUES ('Bán chạy', 'do', 5, 0, '2026-12-01T08:00:00', '2026-12-01T08:00:00')");
+    const truoc6 = await dsCsdl();
+    const kq6 = await lai();
+    const ds6 = await dsCsdl();
+    const v6 = await vanTay();
+    await lai();
+    k('A6 kho đã chạy bước cũ → bước gán mã: [moi, null (đã đổi tên), ban_chay (dòng id nhỏ), dac_biet, null (dòng trùng tên)]; tên / màu / thứ tự / ẩn hiện giữ nguyên; '
+      + 'chạy lại không đổi', kq6.hong === null && bang(ds6.map((r) => r.ma_he_thong ?? null), ['moi', null, 'ban_chay', 'dac_biet', null])
+      && bang(ds6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]), truoc6.map(({ id, ten, mau, thu_tu, hien }) => [id, ten, mau, thu_tu, hien]))
+      && (await vanTay()) === v6, js({ kq6, ds6 }));
+    await ghiDb('DROP TABLE IF EXISTS pos_nhan_mon');
+    await lai();
+    k('A6b dựng lại bảng cho các mục sau: 4 nhãn gieo đủ mã', bang((await dsCsdl()).map((r) => r.ma_he_thong), GIEO_MA), js(await dsCsdl()));
   });
 
   muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
@@ -316,6 +334,9 @@ async function main() {
     // Đặc biệt đang ẩn (B2b). 801 cũ tích [Đặc biệt (ẩn)] · 802 cũ tích [Hot, Bán chạy] · 803 mới chưa tích · 804 mới tích [Bán chạy, Hot] (đảo thứ tự)
     await ghiTT('ql', 804, { nhan: [ID['Bán chạy'], ID.Hot] });
     k('D1 món MỚI chưa tích → [Mới] (tự động)', bang(tenCua(await tenQuay(803)), ['Mới']), js(await tenQuay(803)));
+    const a3 = await appMon(803);
+    k('D1b App: nhãn "Mới" TỰ THÊM vẫn mang mã của nhãn gieo — nhan = [{ ma: "moi", ten: "Mới" }]', !!a3 && bang((a3.nhan || []).map((x) => [x.ma, x.ten]), [['moi', 'Mới']]),
+      js(a3 && a3.nhan));
     k('D2 món MỚI đã tích Hot + Bán chạy → đúng 2 nhãn tích, KHÔNG thêm Mới; thứ tự theo danh sách (Hot trước)', bang(tenCua(await tenQuay(804)), ['Hot', 'Bán chạy']), js(await tenQuay(804)));
     k('D4 nhãn ĐANG ẨN không ra (món cũ chỉ tích Đặc biệt ẩn → [])', bang(tenCua(await tenQuay(801)), []), js(await tenQuay(801)));
     const h = (await quay(802))?.nhan_hien || [];
@@ -352,13 +373,35 @@ async function main() {
     k('D10b món mới đã tích Bán chạy + Hot vẫn ra [Hot, Bán chạy] khi danh sách không còn "Mới" (không lỗi)', bang(tenCua(await tenQuay(804)), ['Hot', 'Bán chạy']), js(await tenQuay(804)));
   });
 
-  muc('[F] App / web — /api/kh/menu mỗi món thêm nhan[] { ten, mau, mau_chu }');
+  muc('[F] App / web — /api/kh/menu mỗi món thêm nhan[] { ma, ten, mau, mau_chu }');
   await chay('F', async () => {
     const m = await appMon(802);
-    k('F1 món có nhãn → nhan = [{ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 3 khoá (không id nội bộ)', !!m && bang(tenCua(m.nhan), ['Hot', 'Bán chạy'])
-      && m.nhan.every((x) => bang(Object.keys(x).sort(), ['mau', 'mau_chu', 'ten'])), js(m && m.nhan));
+    k('F1 món có nhãn → nhan = [{ma, ten, mau, mau_chu}] đúng thứ tự, ĐÚNG 4 khoá (không id nội bộ), ma = ["hot", "ban_chay"]', !!m && bang(tenCua(m.nhan), ['Hot', 'Bán chạy'])
+      && m.nhan.every((x) => bang(Object.keys(x).sort(), ['ma', 'mau', 'mau_chu', 'ten'])) && bang(m.nhan.map((x) => x.ma), ['hot', 'ban_chay']), js(m && m.nhan));
     const q = (await quay(802))?.nhan_hien || [];
-    k('F1b App và quầy CÙNG một hàm: ten / mau / mau_chu khớp từng nhãn', !!m && bang(m.nhan, q.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))), js([m && m.nhan, q]));
+    k('F1b App và quầy CÙNG một hàm: ma / ten / mau / mau_chu khớp từng nhãn', !!m && bang(m.nhan, q.map(({ ma, ten, mau, mau_chu }) => ({ ma, ten, mau, mau_chu }))), js([m && m.nhan, q]));
+    // Đổi tên hiển thị KHÔNG đổi mã
+    const g = await dsGui();
+    const rDoi = await luuDs('chu', g.map((x) => (x.id === ID.Hot ? { ...x, ten: 'Đang hot' } : x)));
+    const mDoi = await appMon(802);
+    k('F4 đổi tên "Hot" → "Đang hot" ở Cài đặt → App vẫn ma "hot", ten "Đang hot"', la(rDoi, 200) && !!mDoi
+      && bang(mDoi.nhan.map((x) => [x.ma, x.ten]), [['hot', 'Đang hot'], ['ban_chay', 'Bán chạy']]), `${mt(rDoi)} ${js(mDoi && mDoi.nhan)}`);
+    // Màn Cài đặt KHÔNG sửa được mã: gửi kèm ma / ma_he_thong lạ → vẫn lưu tên, mã giữ nguyên
+    const g2 = await dsGui();
+    const rMa = await luuDs('chu', g2.map((x) => (x.id === ID.Hot ? { ...x, ten: 'Hot', ma: 'xyz', ma_he_thong: 'xyz' } : x)));
+    const hot = (await dsCsdl()).find((x) => Number(x.id) === ID.Hot);
+    k('F7 PUT danh sách gửi kèm ma / ma_he_thong "xyz" → 200, tên đổi về "Hot", mã VẪN "hot"', la(rMa, 200) && hot?.ten === 'Hot' && hot?.ma_he_thong === 'hot', `${mt(rMa)} ${js(hot)}`);
+    // Nhãn chủ quán tự thêm → ma null; nhãn gieo "Đặc biệt" (hiện lại) → "dac_biet"
+    const g3 = await dsGui();
+    const rThem = await luuDs('chu', [...g3.map((x) => (x.id === ID['Đặc biệt'] ? { ...x, hien: 1 } : x)), { ten: 'Mùa thu', mau: 'vang', hien: 1 }]);
+    const rTich = await ghiTT('ql', 801, { nhan: [ID['Đặc biệt'], await idTen('Mùa thu')] });
+    const m5b = await appMon(801);
+    k('F5 nhãn tự thêm "Mùa thu" → ma null; "Đặc biệt" → ma "dac_biet" (món tích cả hai)', la(rThem, 200) && la(rTich, 200) && !!m5b
+      && bang(m5b.nhan.map((x) => [x.ma, x.ten]), [['dac_biet', 'Đặc biệt'], [null, 'Mùa thu']]), `${mt(rThem)} ${mt(rTich)} ${js(m5b && m5b.nhan)}`);
+    const toan = (await goi(null, 'GET', '/kh/menu')).j.data || [];
+    const thieu = toan.filter((x) => !Array.isArray(x.nhan));
+    k('F6 MỌI món của /menu có trường nhan là mảng (kể cả món không gắn nhãn)', toan.length >= Object.keys(MON).length && thieu.length === 0,
+      `${toan.length} món · thiếu: ${js(thieu.map((x) => x.ma))}`);
     const m5 = await appMon(805);
     k('F2 món không nhãn → nhan [] (khoá có mặt)', !!m5 && bang(m5.nhan, []), js(m5 && m5.nhan));
     const m3 = await appMon(803), m2 = await appMon(802);
