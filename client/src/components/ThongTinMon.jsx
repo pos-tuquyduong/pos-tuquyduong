@@ -79,7 +79,7 @@ const goiY = (o) => <span style={{ display: 'block', fontSize: '0.75rem', color:
 const giaTriForm = (m) => ({ nhuCau: [...(m.nhu_cau || [])].sort(), theChat: [...(m.the_chat || [])].sort(), nhan: [...(m.nhan || [])].sort((a, b) => a - b),
   chu: Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, m[cot] || ''])) });
 
-/** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
+/** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube, nhan[] (id — NHAN-MON-1) }.
  *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. onDoi(coDoi): báo còn / hết thay đổi chưa lưu (QUAN-TT-1). */
 export function FormThongTinMon({ mon, onXong, onDoi, chiXem = false }) {
   const [goc, setGoc] = useState(() => giaTriForm(mon));   // lúc mở / lưu xong — so để biết "còn thay đổi chưa lưu"
