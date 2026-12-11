@@ -111,6 +111,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 **Nhãn món (NHAN-MON-1, chủ quán chốt 10.12)**
 - `[CHẮC]` Chip nhãn (vd *Mới · Hot · Bán chạy · Đặc biệt* — chủ quán đặt tên / màu / thứ tự ở Cài đặt › App khách hàng › Nhãn món) nằm **ngay sau tên món**
   trong ô món. Tối đa **2** chip; máy chủ đã chọn sẵn (chỉ nhãn Hiện, theo thứ tự danh sách, "Mới" tự động khi món mới mà chưa đủ 2 nhãn) — màn chỉ vẽ.
+  Không vừa cùng dòng thì cả hàng chip xuống dòng; một chip dài hơn ô (tên tới 20 ký tự) thì **thu gọn bằng "…"** — không bị cắt mép, không đè giá.
 - `[CHẮC]` Chip **không có nút riêng**: chạm chip = chạm món (vào giỏ / mở khung topping như thường). Món không nhãn → không có khối chip. Màu nền chip từ
   bộ đỏ / vàng / kem, không đen.
 
