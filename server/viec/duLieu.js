@@ -273,7 +273,7 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   const im = Object.fromEntries(Object.entries(cd).map(([ma, c]) => [ma, tinh.imLang(c, dangMo)]));
   const cachLam = Object.fromEntries(tinh.LOAI_LAM.map((ma) => [ma, tinh.cachLam(vaiTro, cd[ma])]));   // CAN-DUYET-2: nút cũ hiện gì (cả nhân viên)
   if (vaiTro !== 'owner' && vaiTro !== 'manager') return { so: 0, cho_ids: [], cho_loai: {}, phieu_ids: [], de_biet: [], am, im, cach_lam: cachLam };
-  const loaiYc = Object.keys(tinh.LOAI).filter((ma) => ma !== 'phieu_kho');   // loại nằm ở pos_yeu_cau
+  const loaiYc = Object.keys(tinh.LOAI).filter((ma) => ma !== 'phieu_kho' && !tinh.LOAI[ma].khongDuyet);   // loại nằm ở pos_yeu_cau (giao_viec: bảng riêng, không duyệt)
   const dsLoai = (ds) => `loai IN (${ds.map(() => '?').join(', ')})`;
   const duoc = loaiYc.filter((ma) => tinh.duocDuyet(vaiTro, cd[ma]));
   const cho = duoc.length ? await csdl.query(`SELECT id, loai FROM pos_yeu_cau WHERE ${dsLoai(duoc)} AND trang_thai = 'cho' AND het_han > ? AND nguoi_xin <> ? ORDER BY id`,

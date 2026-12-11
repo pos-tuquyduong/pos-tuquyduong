@@ -12,6 +12,8 @@ const LOAI = {
   kim_cuong: { ten: 'Cấp / thu hồi hạng chỉ cấp (Kim Cương)', am: 'duyet_tien', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 240, im_ngoai_gio: 0 } },
   huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
+  giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift'];   // loại có nút cũ làm thẳng (route cũ) — xin qua POST /viec/yeu-cau { loai }
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
@@ -98,4 +100,71 @@ const choPhut = (xinLuc, luc) => Math.max(0, Math.floor((Date.parse(luc + 'Z') -
 /** Im lặng (chỉ hiện số) khi loại bật "im lặng ngoài giờ" và quán đang đóng. */
 const imLang = (cd, dangMo) => Number(cd?.im_ngoai_gio) === 1 && !dangMo;
 
-module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang };
+// ── GIAO-VIEC-1: giao việc cho nhân viên ──
+const AI_XEM = ['rieng', 'ql', 'tat_ca'];   // Riêng người làm · + Quản lý (mặc định — chủ quán chốt Q3) · Cả quán
+const GIAO_NHOM = ['sang', 'toi', 'tat_ca'];   // nhóm giao của Kho (kho/tinh.js GIAO_VIEC); giao một người lưu giao = 'nv' + nguoi_nhan
+const GIU_ANH_NGAY = 30;     // ảnh khi xong giữ 30 ngày rồi dọn ẢNH (dòng việc ở lại) — Đề xuất B
+const GIU_DONG_THANG = 12;   // dòng việc giao giữ 12 tháng
+const TEN_TOI_DA = 120, GHI_CHU_TOI_DA = 300;
+const GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
+const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → NHÂN VIÊN (đã chọn ca hôm nay thì đúng ca; chưa chọn → cả hai
+ *  ca — khác Kho, nơi hai ca + chưa chọn thì không thấy việc ca). Quản lý không chọn được ca nên KHÔNG là người làm việc ca (vòng soát 2; đề xuất ở Phát hiện của viec/GIAO-VIEC-1). */
+const laNguoiLam = (v, { nguoi, vaiTro, ca }) => (v.nguoi_nhan ? v.nguoi_nhan === nguoi
+  : v.giao === 'tat_ca' || (vaiTro === 'staff' && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
+/** MỘT vị từ xem cho danh sách, ảnh, nhắc: chủ quán · người giao · người làm · "+ Quản lý" với quản lý · "Cả quán". */
+const xemDuoc = (v, ai) => ai.vaiTro === 'owner' || v.nguoi_giao === ai.nguoi || laNguoiLam(v, ai)
+  || (v.ai_xem === 'ql' && ai.vaiTro === 'manager') || v.ai_xem === 'tat_ca';
+/** Quá hạn khi bây giờ ĐÃ QUA mốc (đúng mốc chưa quá — cùng quy ước quaGio của Kho). */
+const quaHan = (v, luc) => !v.xong_luc && !!v.han_luc && luc > v.han_luc;
+/** Nhắc: 'qua' sau mốc hạn · 'sap' từ (hạn − phút) tới đúng hạn · null còn lại / đã xong / không hạn. */
+const trangThaiNhac = (v, luc, phut) => (v.xong_luc || !v.han_luc ? null : quaHan(v, luc) ? 'qua' : luc >= congPhut(v.han_luc, -phut) ? 'sap' : null);
+/** Mốc dọn: ảnh gửi lúc <= mốc ảnh thì xoá (đúng 30 ngày = xoá); dòng giao có ngày < mốc dòng thì xoá (đúng 12 tháng = giữ). */
+function mocDon(luc) {
+  const t = Number(luc.slice(0, 4)) * 12 + Number(luc.slice(5, 7)) - 1 - GIU_DONG_THANG;
+  return { anh: congPhut(luc, -GIU_ANH_NGAY * 1440), dong: `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}${luc.slice(7, 10)}` };
+}
+
+/** Hạn người giao chọn → { han_luc, gio_han } | { loi }. Máy chủ tự tính theo `luc` (không tin giờ máy gửi). dong = giờ đóng cửa hôm nay (null = chưa cài).
+ *  "Cuối ca": việc một lần hạn đúng giờ đóng (kể cả qua nửa đêm); gio_han (giờ trong ngày cho việc LẶP) = giờ đóng nếu cùng ngày, đóng qua nửa đêm → 23:59. */
+function tinhHan(han, luc, dong) {
+  const h = han || { kieu: 'khong' }, ngay = luc.slice(0, 10);
+  if (h.kieu === 'khong') return { han_luc: null, gio_han: null };
+  if (h.kieu === 'mot_gio') return { han_luc: congPhut(luc, 60), gio_han: null };
+  if (h.kieu === 'truoc') return GIO.test(h.gio) ? { han_luc: `${ngay}T${h.gio}:00`, gio_han: h.gio } : { loi: 'Giờ hạn dạng HH:mm (00:00–23:59)' };
+  if (h.kieu === 'cuoi_ca') { const c = dong || `${ngay}T23:59:00`; return { han_luc: c, gio_han: c.slice(0, 10) === ngay ? c.slice(11, 16) : '23:59' }; }
+  if (h.kieu === 'ngay') {
+    if (!NGAY.test(h.ngay) || h.ngay < ngay || Number.isNaN(Date.parse(h.ngay + 'T00:00:00Z'))) return { loi: 'Chọn ngày hạn từ hôm nay trở đi' };
+    if (h.gio != null && h.gio !== '' && !GIO.test(h.gio)) return { loi: 'Giờ hạn dạng HH:mm (00:00–23:59)' };
+    return { han_luc: `${h.ngay}T${h.gio || '23:59'}:00`, gio_han: null };
+  }
+  return { loi: 'Hạn: Trong 1 giờ, Trước giờ, Cuối ca, Chọn ngày hoặc không hạn' };
+}
+
+/** Thân POST /viec/giao → việc đã chuẩn hoá | { loi }. Lặp lại chỉ đi với hạn theo giờ trong ngày (Trước giờ / Cuối ca) hoặc không hạn. */
+function kiemGiao(b, luc, dong) {
+  const ten = String(b?.ten ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (!ten || ten.length > TEN_TOI_DA) return { loi: `Việc gì? (1–${TEN_TOI_DA} ký tự)` };
+  const ghiChu = typeof b.ghi_chu === 'string' && b.ghi_chu.trim() ? b.ghi_chu.trim() : null;
+  if (ghiChu && ghiChu.length > GHI_CHU_TOI_DA) return { loi: `Ghi chú tối đa ${GHI_CHU_TOI_DA} ký tự` };
+  if (b.giao !== 'nguoi' && !GIAO_NHOM.includes(b.giao)) return { loi: 'Giao cho: một nhân viên, Ca sáng, Ca tối hoặc Cả quán' };
+  if (b.giao === 'nguoi' && (typeof b.nguoi_nhan !== 'string' || !b.nguoi_nhan)) return { loi: 'Chọn người nhận việc' };
+  const aiXem = b.ai_xem ?? 'ql';
+  if (!AI_XEM.includes(aiXem)) return { loi: 'Ai xem được: Riêng người làm, + Quản lý hoặc Cả quán' };
+  const han = tinhHan(b.han, luc, dong);
+  if (han.loi) return han;
+  const lap = b.lap?.kieu || 'khong';
+  let thuLap = null;
+  if (lap === 'thu') {
+    const thu = Array.isArray(b.lap.thu) ? [...new Set(b.lap.thu)] : [];
+    if (!thu.length || !thu.every((t) => Number.isInteger(t) && t >= 2 && t <= 8)) return { loi: 'Chọn thứ lặp lại (Thứ Hai … Chủ nhật)' };
+    thuLap = thu.sort((x, y) => x - y).join(',');
+  } else if (lap !== 'khong' && lap !== 'ngay') return { loi: 'Lặp lại: Không, Hằng ngày hoặc theo thứ' };
+  if (lap !== 'khong' && han.han_luc && !han.gio_han) return { loi: 'Việc lặp lại chọn hạn "Trước giờ" hoặc "Cuối ca"' };
+  return { ten, ghi_chu: ghiChu, giao: b.giao === 'nguoi' ? 'nv' : b.giao, nguoi_nhan: b.giao === 'nguoi' ? b.nguoi_nhan : null, ai_xem: aiXem,
+    can_anh: b.can_anh ? 1 : 0, can_kiem: b.can_kiem ? 1 : 0, ...han, lap: lap !== 'khong', thu_lap: thuLap };
+}
+
+module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, imLang,
+  AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao };

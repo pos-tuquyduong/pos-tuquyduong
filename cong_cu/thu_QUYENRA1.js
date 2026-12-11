@@ -44,7 +44,7 @@ const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`$
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
 const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
-  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'manage_settings'];
+  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach', 'manage_settings'];   // sua_chu_khach: phiếu CHU-KHACH-1 K4
 const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)
@@ -88,7 +88,7 @@ async function main() {
   k('T1a tải được, xuất NHOM · QUYEN · CHI_CHU_QUAN · NGOAI_LE', !!DS && Array.isArray(DS.QUYEN) && Array.isArray(DS.NHOM) && Array.isArray(DS.CHI_CHU_QUAN) && Array.isArray(DS.NGOAI_LE), DS ? Object.keys(DS).join(',') : 'không có tệp');
   const Q = DS?.QUYEN || [], N = DS?.NHOM || [], CC = DS?.CHI_CHU_QUAN || [], NL = DS?.NGOAI_LE || [];
   k('T1b 9 nhóm tiếng Việt đúng thứ tự (so BẰNG)', bang(N, NHOM_CHOT), js(N));
-  k('T1c khoá ô so BẰNG danh sách chốt (26, đúng thứ tự nhóm): có 5 ô A3, không ô chết A4', bang(Q.map((x) => x.key), KHOA_CHOT), js(Q.map((x) => x.key)));
+  k('T1c khoá ô so BẰNG danh sách chốt (27, đúng thứ tự nhóm): có 5 ô A3, không ô chết A4', bang(Q.map((x) => x.key), KHOA_CHOT), js(Q.map((x) => x.key)));
   k('T1d 5 ô còn thiếu (A3) có mặt', NAM_MOI.every((x) => Q.some((q) => q.key === x)));
   k('T1e ô chết view_all_orders, import_data, view_customer_balance KHÔNG còn ô', O_CHET.every((x) => !Q.some((q) => q.key === x) && !CC.some((q) => q.key === x)));
   const loiDong = Q.filter((x) => !N.includes(x.nhom) || !String(x.ten || '').trim() || !String(x.mo_ta || '').trim()
@@ -269,7 +269,7 @@ async function main() {
   await chay('G2', async () => {
     const sai = [];
     for (const q of Q) for (const vai of ['manager', 'staff']) if (giaMoi(vai, q.key) !== q.mac_dinh[vai]) sai.push(`${vai}.${q.key}: kho ${giaMoi(vai, q.key)} · danh sách ${q.mac_dinh[vai]}`);
-    k('G2a kho mới = mac_dinh (26 × 2)', Q.length > 0 && !sai.length, sai.join(' | '));
+    k('G2a kho mới = mac_dinh (27 × 2)', Q.length > 0 && !sai.length, sai.join(' | '));
     const daChay = await db.queryOne('SELECT ten FROM pos_nang_cap WHERE so = 69');
     k('G2b pos_nang_cap ghi bước 069_tach_quyen', daChay?.ten === '069_tach_quyen', js(daChay));
   });

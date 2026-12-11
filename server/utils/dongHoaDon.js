@@ -14,7 +14,9 @@ const FILE_HOA_DON = path.join(__dirname, '..', '..', 'client', 'src', 'utils', 
 let nap = null;
 const hamQuay = () => (nap ||= import(pathToFileURL(FILE_HOA_DON).href).catch((e) => { nap = null; throw e; }));
 
-/** Cài đặt mà hàm quầy đọc: mọi khoá invoice_* (chữ, ẩn, khoá cũ) + tên / địa chỉ / SĐT quán. */
+/** Cài đặt mà hàm quầy đọc: mọi khoá invoice_* (chữ, ẩn, khoá cũ) + tên / địa chỉ / SĐT quán.
+ *  KHÔNG đọc chu_khach_* (CHU-KHACH-1): bill App đi ra /api/kh — phiếu đợt 1 "không đổi /api/kh", hợp đồng ghi chữ cố định (v15) → App giữ chữ
+ *  MẶC ĐỊNH tới đợt 2 (đợt 2 thêm khoá vào đây + sửa HOP_DONG_API_KH.md cùng PR). */
 async function docCaiDat() {
   const s = {};
   for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice%' OR key IN ('store_name', 'store_address', 'store_phone')")) s[r.key] = r.value;

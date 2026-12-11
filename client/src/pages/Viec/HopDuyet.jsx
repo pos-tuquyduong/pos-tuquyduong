@@ -12,6 +12,7 @@ import { Check, X, FileText } from 'lucide-react';
 import { api, viecApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
+import { XemAnh, kiemViec } from './GiaoViec';
 
 const NHIP_MS = 20000;
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
@@ -64,6 +65,7 @@ export default function HopDuyet({ vaiTro }) {
   const [loiTai, setLoiTai] = useState('');
   const [hoi, setHoi] = useState(null);   // yêu cầu đang hỏi PIN / mật khẩu
   const [dang, setDang] = useState(false);
+  const [xemAnh, setXemAnh] = useState(null);   // GIAO-VIEC-1: ảnh việc chờ kiểm
 
   const tai = useCallback(async () => {
     try { setHop(await viecApi.hop()); setLoiTai(''); } catch (e) { setLoiTai(lyDoLoi(e)); }
@@ -86,7 +88,8 @@ export default function HopDuyet({ vaiTro }) {
   const duyetPhieu = (p) => lam(() => api.post(`/kho/phieu/${p.id}/duyet`), `Đã duyệt phiếu ${p.so_phieu}`, 'duyệt phiếu');
 
   if (!hop) return <div><LoiO loi={loiTai && `Chưa tải được hộp Cần duyệt: ${loiTai}`} />{!loiTai && <div className="viec-phu">Đang tải…</div>}</div>;
-  const trong = !hop.cho.length && !hop.phieu_kho.length;
+  const viecKiem = hop.viec_kiem || [];
+  const trong = !hop.cho.length && !hop.phieu_kho.length && !viecKiem.length;
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <LoiO loi={loiTai && `Chưa tải lại được: ${loiTai}`} />
@@ -118,6 +121,20 @@ export default function HopDuyet({ vaiTro }) {
           </div>
         </div>
       ))}
+      {viecKiem.map((v) => (   /* GIAO-VIEC-1 G3: việc cần kiểm lại — Đạt / Làm lại (lý do) */
+        <div key={'v' + v.id} className="viec-the">
+          <div className="viec-the-dau"><b>Kiểm việc: {v.ten}</b></div>
+          <div className="viec-phu">{v.nguoi_xong} báo xong lúc {gio(v.xong_luc)} · {v.nguoi_giao} giao</div>
+          <div className="viec-the-nut">
+            {v.co_anh === 1 && <button className="btn btn-outline" onClick={() => setXemAnh(v.id)}>Xem ảnh</button>}
+            {v.duoc_kiem ? <>
+              <button className="btn btn-primary" disabled={dang} onClick={() => kiemViec(v, true, tai)}><Check size={16} /> Đạt</button>
+              <button className="btn btn-outline" disabled={dang} onClick={() => kiemViec(v, false, tai)}><X size={16} /> Làm lại</button>
+            </> : <span className="viec-phu">Bạn đã làm việc này — nhờ người khác kiểm.</span>}
+          </div>
+        </div>
+      ))}
+      {xemAnh && <XemAnh id={xemAnh} dong={() => setXemAnh(null)} />}
       {hop.da_xu_ly.length > 0 && <b style={{ marginTop: 8 }}>Đã xử lý hôm nay</b>}
       {hop.da_xu_ly.map((y) => {
         const [nhan, mau] = KET_QUA[y.trang_thai] || [y.trang_thai, '#475569'];

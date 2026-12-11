@@ -13,6 +13,13 @@ export const O_QUAN = [
   { truong: 'zalo', khoa: 'store_zalo', nhan: 'Zalo' },
   { truong: 'email', khoa: 'store_email', nhan: 'Email' },
   { truong: 'ban_do', khoa: 'store_ban_do', nhan: 'Link chỉ đường Google Maps' },
+  // QUAN-TT-2: thông tin pháp lý hộ kinh doanh (chân trang web) — màn vẽ dưới tiêu đề nhỏ riêng; máy chủ kiểm MST (MST_SAI) + trần
+  { truong: 'ten_ho_kd', khoa: 'store_ten_ho_kd', nhan: 'Tên hộ kinh doanh', phapLy: true },
+  { truong: 'so_dkhkd', khoa: 'store_so_dkhkd', nhan: 'Số GCN đăng ký hộ kinh doanh', phapLy: true },
+  { truong: 'ngay_cap_dkhkd', khoa: 'store_ngay_cap_dkhkd', nhan: 'Ngày cấp', phapLy: true },
+  { truong: 'noi_cap_dkhkd', khoa: 'store_noi_cap_dkhkd', nhan: 'Nơi cấp', phapLy: true },
+  { truong: 'ma_so_thue', khoa: 'store_ma_so_thue', nhan: 'Mã số thuế', phapLy: true },
+  { truong: 'nguoi_dai_dien', khoa: 'store_nguoi_dai_dien', nhan: 'Người đại diện', phapLy: true },
 ];
 export const TIEN_TO_AN_WEB = 'store_web_an_';
 const DONG_BILL = [...new Set(O_QUAN.map((o) => o.hoaDon).filter((d) => d && !KHONG_AN.includes(d)))];   // dòng bill có tích: ['dia_chi']
@@ -27,7 +34,7 @@ export function napQuan(s) {
   };
 }
 
-/** Trạng thái hộp → thân PUT /settings: 6 ô + 6 cờ web ('1' = ẩn) + cờ ẩn bill (dạng "true"/"false" như Cài đặt in bill). */
+/** Trạng thái hộp → thân PUT /settings: mọi ô + cờ web từng ô ('1' = ẩn) + cờ ẩn bill (dạng "true"/"false" như Cài đặt in bill). */
 export function thanLuuQuan(v) {
   return {
     ...Object.fromEntries(O_QUAN.map((o) => [o.khoa, v.gt[o.truong].trim()])),
