@@ -82,10 +82,10 @@ DOT_BIEN = [
   ('BV-UI-TACH-MA', [(UTI, "  if (s.startsWith('ma:')) return { kieu: 'ma', ma: s.slice(3) };\n", '', 1)], r'✗ U3 '),
   ('BV-UI-BAO-CAO', [(UIX, 'api.get(`/thong-bao/tin/${id}/bao-cao`)', 'api.get(`/thong-bao/tin/${id}`)', 1)], r'✗ U1 '),
   # ── vòng sửa 1 (soát lần 1) ──
-  ('BV-VOUCHER-DOI-TEN', [(DC, "        && await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
-    '        && false) {', 1)], r'✗ M4f '),
-  ('VS-VOUCHER-DOI-TEN-KHACH-MOI', [(DC, "        && await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
-    "        && await queryOne(\"SELECT id FROM pos_voucher_grants WHERE nguon = 'khach_moi' AND UPPER(code) = UPPER(?)\", [existing.code])) {", 1)], r'✗ M4f '),
+  ('BV-VOUCHER-DOI-TEN', [(DC, "      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
+    '      if (false) {', 1)], r'✗ M4f '),
+  ('VS-VOUCHER-DOI-TEN-KHACH-MOI', [(DC, "      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {",
+    "      if (await queryOne(\"SELECT id FROM pos_voucher_grants WHERE nguon = 'khach_moi' AND UPPER(code) = UPPER(?)\", [existing.code])) {", 1)], r'✗ M4f '),
   ('BV-THAY-MA-CU', [(UTI, '  if (!cu || cu === moi) return s;', '  return s;', 1)], r'✗ U4 '),
   ('VS-THAY-MA-NGUYEN-CHU', [(UTI, "  return s.replace(new RegExp('(^|[^A-Za-z0-9_-])' + thoat + '(?![A-Za-z0-9_-])', 'g'), (m, dau) => dau + moi);",
     '  return s.split(thoat).join(moi);', 1)], r'✗ U4 '),
@@ -96,11 +96,21 @@ DOT_BIEN = [
   ('BV-MA-TRONG-CHU', [(DL, "  if (ma && !tinh.coMaTrongChu(`${tieuDe} ${noiDung}`, ma))", '  if (false)', 1)], r'✗ M5d '),
   ('VS-MA-TRONG-CHU-CHUA', [(TI, "new RegExp(`(^|[^A-Z0-9_-])${String(ma).toUpperCase()}(?![A-Z0-9_-])`)", 'new RegExp(String(ma).toUpperCase())', 1)], r'✗ M5d '),
   ('VS-MA-TRONG-CHU-HOA', [(TI, ".test(String(chu || '').toUpperCase());", ".test(String(chu || ''));", 1)], r'✗ M5d '),
-  ('VS-VOUCHER-HOA-THUONG', [(DC, "      if (code.trim().toUpperCase() !== String(existing.code).toUpperCase()\n        && await", '      if (await', 1)], r'✗ M4g '),
+  ('VS-VOUCHER-HOA-THUONG', [(DC, '    if (code && code.trim().toUpperCase() !== String(existing.code).toUpperCase()) {',
+    '    if (code && code.trim().toUpperCase() !== existing.code) {', 1)], r'✗ M4g '),
   ('VS-SOAN-CU-RONG', [(UTI, "  const cu = m.kieu === 'ma' ? m.ma : '';", "  const cu = '';", 1)], r'✗ U5 '),
   ('BV-CHON-MA-RONG', [(UTI, "  if (!ma) return { ...f, mo: 'ma:' };\n", '', 1)], r'✗ U5 '),
   ('BV-UI-THIEU-MA', [(UTI, "  if (m.kieu !== 'ma' || !m.ma) return false;", '  return false;', 1)], r'✗ U5 '),
   ('BV-UI-CHAN-THIEU-MA', [(SOAN, ' && !moThieuMa(mo) && !thieuMaTrongChu(f);', ' && !moThieuMa(mo);', 1)], r'✗ U5 '),
+  # ── vòng sửa 4 (soát lần 3 — đột biến người soát S3-*) ──
+  ('VS-MA-BIEN-TRAI-MAY', [(TI, "new RegExp(`(^|[^A-Z0-9_-])${String(ma).toUpperCase()}", "new RegExp(`()${String(ma).toUpperCase()}", 1)], r'✗ (M5e|U6) '),
+  ('VS-MA-BIEN-TRAI-MAN', [(UTI, "new RegExp(`(^|[^A-Z0-9_-])${m.ma.toUpperCase()}", "new RegExp(`()${m.ma.toUpperCase()}", 1)], r'✗ U6 '),
+  ('VS-MA-GACH-LA-BIEN-MAY', [(TI, "new RegExp(`(^|[^A-Z0-9_-])${String(ma).toUpperCase()}(?![A-Z0-9_-])`)",
+    "new RegExp(`(^|[^A-Z0-9])${String(ma).toUpperCase()}(?![A-Z0-9])`)", 1)], r'✗ (M5e|U6) '),
+  ('VS-MA-GACH-LA-BIEN-MAN', [(UTI, "new RegExp(`(^|[^A-Z0-9_-])${m.ma.toUpperCase()}(?![A-Z0-9_-])`)",
+    "new RegExp(`(^|[^A-Z0-9])${m.ma.toUpperCase()}(?![A-Z0-9])`)", 1)], r'✗ U6 '),
+  ('VS-MA-CHI-NOI-DUNG-MAY', [(DL, "tinh.coMaTrongChu(`${tieuDe} ${noiDung}`, ma)", "tinh.coMaTrongChu(`${noiDung}`, ma)", 1)], r'✗ M5e '),
+  ('VS-MA-CHI-NOI-DUNG-MAN', [(UTI, ".test(`${f.tieu_de || ''} ${f.noi_dung || ''}`.toUpperCase())", ".test(`${f.noi_dung || ''}`.toUpperCase())", 1)], r'✗ U6 '),
 ]
 BAI = 'thu_THONGBAOKM2.js'
 

@@ -81,7 +81,7 @@ const theTrong = (chu) => [...String(chu || '').matchAll(/\{([^{}\s]+)\}/g)].map
 /** Điền thẻ mẫu: {ten} → the[ten]; thẻ không có trong `the` giữ nguyên (phép kiểm thẻ lạ ở chỗ gọi). */
 const dienThe = (mau, the) => String(mau || '').replace(/\{([^{}\s]+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(the, k) ? String(the[k]) : m));
 
-/** THONG-BAO-KM-2: chữ tin có ĐÚNG mã (nguyên chữ, không phân biệt hoa / thường — SALE100 không tính là SALE10). Mã đã qua MAU_MA (A–Z 0–9 _ -). */
+/** THONG-BAO-KM-2: chữ tin có ĐÚNG mã (nguyên chữ, không phân biệt hoa / thường — SALE100 không tính là SALE10). Mã đã qua MAU_MA (chữ không dấu, số, _ -) — so bằng chữ hoa. */
 const coMaTrongChu = (chu, ma) => new RegExp(`(^|[^A-Z0-9_-])${String(ma).toUpperCase()}(?![A-Z0-9_-])`).test(String(chu || '').toUpperCase());
 
 module.exports = { phanTramMo, theTrong, dienThe, coMaTrongChu, kiemChu, congGiay, congNgay, dauNgay, chuanLuc, trongGioYen, hetGioYen, kiemCaiDatKm, caiDatTuDong, canhBaoChu, nenTang, NEN_TANG_SQL };
