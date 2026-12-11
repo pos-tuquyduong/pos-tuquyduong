@@ -53,6 +53,7 @@ const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };
 // Chỗ màn dùng 5 khoá theo dõi: file → { khoá: số lần } (so BẰNG — một nút quên đổi / đổi nhầm hiện ngay)
 const CHO_MAN = {
   'App.jsx': { manage_settings: 1, sua_khach: 1 },
+  'components/TheKhach.jsx': { sua_khach: 1 },   // SO-DIA-CHI-1: thẻ khách gọn — nút Sửa / Thêm địa chỉ
   'pages/CaiDat/MauVoucher.jsx': { manage_promotions: 1, manage_settings: 1 },
   'pages/CaiDat/NhomGiaBan.jsx': { manage_settings: 1 },
   'pages/CaiDat/TichDiem.jsx': { manage_promotions: 1 },
@@ -134,7 +135,7 @@ async function main() {
   const chet = Q.map((x) => x.key).filter((x) => !choSv[x]);
   k('T2b mọi ô có ≥ 1 chỗ máy chủ kiểm (không ô chết)', Q.length > 0 && !chet.length, js(chet));
   const dem = (key) => (choSv[key] || []).filter((c) => !/quyenKho\.js/.test(c)).length;
-  k('T2c sua_khach: đúng 6 chỗ (customers-v2 × 3, packages × 3) — so BẰNG', dem('sua_khach') === 6 && (choSv.sua_khach || []).filter((c) => /customers-v2\.js/.test(c)).length === 3
+  k('T2c sua_khach: đúng 8 chỗ (customers-v2 × 5 — SO-DIA-CHI-1 thêm POST / PUT sổ địa chỉ, packages × 3) — so BẰNG', dem('sua_khach') === 8 && (choSv.sua_khach || []).filter((c) => /customers-v2\.js/.test(c)).length === 5
     && (choSv.sua_khach || []).filter((c) => /packages\.js/.test(c)).length === 3, js(choSv.sua_khach));
   k('T2d sua_mon_gia: đúng 16 chỗ (products × 14, kho/duong × 1, kho/duongThe × 1) — so BẰNG', dem('sua_mon_gia') === 16 && (choSv.sua_mon_gia || []).filter((c) => /routes[/\\]products\.js/.test(c)).length === 14
     && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duong\.js/.test(c)).length === 1 && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duongThe\.js/.test(c)).length === 1, js(choSv.sua_mon_gia));

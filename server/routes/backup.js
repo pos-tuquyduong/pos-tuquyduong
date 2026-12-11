@@ -136,6 +136,7 @@ const BACKUP_TABLES = [
   { name: 'pos_ngay_sinh_sua', label: 'Sổ sửa ngày sinh', key: 'id' },   // CT-1a (bước 017): sổ chỉ-thêm — không khôi phục bằng file
   { name: 'pos_kh_dong_y', label: 'Sổ đồng ý chính sách App', key: 'id' },   // DONG-Y-1 (bước 048): bằng chứng đồng ý — sổ chỉ-thêm, không khôi phục bằng file
   { name: 'pos_khach_hoa_don', label: 'Khách - Thông tin hoá đơn', key: 'phone' },   // HO-SO-2 (bước 062)
+  { name: 'pos_khach_dia_chi', label: 'Khách - Sổ địa chỉ', key: 'id' },   // SO-DIA-CHI-1 (bước 079)
   { name: 'pos_giao_bao_phi', label: 'Giao hàng - Báo phí', key: 'id' },   // GIAO-1 (bước 021) — không chứa khoá Ahamove
   { name: 'pos_giao_chuyen', label: 'Giao hàng - Chuyến', key: 'id' },
   { name: 'pos_giao_tin', label: 'Giao hàng - Tin Ahamove báo về', key: 'id' },
@@ -186,7 +187,7 @@ const BACKUP_TABLES = [
   // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' },
-  // THONG-BAO-POS-1 (bước 076): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
+  // THONG-BAO-POS-1 (bước 077): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
   { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }
 ];

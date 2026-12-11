@@ -28,7 +28,7 @@ async function ganThongTinDon(orders) {
   for (const a of await query(`SELECT p.order_id, a.id AS app_id, a.ma AS ma_app, a.tien_trinh_quay, a.nguoi_lam, a.luc_lam, a.nguoi_xong, a.luc_xong
       FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.trang_thai = 'da_thu' AND p.order_id IN (${marks(ids)})`, ids)) app.set(a.order_id, a);
   const giao = new Map();
-  for (const c of await query(`SELECT order_id, trang_thai, dia_chi, ten_nhan, sdt_nhan, tai_xe_ten, tai_xe_sdt, tai_xe_bien_so, nhan_luc, goi_luc, co_xe_luc,
+  for (const c of await query(`SELECT order_id, trang_thai, dia_chi, giao_ve, ten_nhan, sdt_nhan, tai_xe_ten, tai_xe_sdt, tai_xe_bien_so, nhan_luc, goi_luc, co_xe_luc,
       lay_hang_luc, xong_luc, huy_luc, loi FROM pos_giao_chuyen WHERE order_id IN (${marks(ids)})`, ids)) giao.set(c.order_id, c);
   for (const o of orders) {
     const a = app.get(o.id), c = giao.get(o.id);
@@ -36,7 +36,7 @@ async function ganThongTinDon(orders) {
     o.app_id = a?.app_id ?? null; o.ma_app = a?.ma_app ?? null; o.tien_trinh_quay = a ? a.tien_trinh_quay : null;
     o.nguoi_lam = a?.nguoi_lam ?? null; o.luc_lam = a?.luc_lam ?? null; o.nguoi_xong = a?.nguoi_xong ?? null; o.luc_xong = a?.luc_xong ?? null;
     o.giao = c ? {
-      buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
+      buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, giao_ve: c.giao_ve || null, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
     } : null;

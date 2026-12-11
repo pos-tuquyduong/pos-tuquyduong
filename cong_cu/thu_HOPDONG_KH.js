@@ -363,7 +363,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null;
+  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idDiaChi = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -380,6 +380,9 @@ async function main() {
     'POST /don': datMau,
     'POST /don/:ma/huy': () => ({}),
     'POST /giao/bao-phi': () => ({ dia_chi: 'Số 1 Phố Mẫu, Hà Nội' }),   // v23 (KH-MUA-2)
+    // v48 (SO-DIA-CHI-1; viết v46, đánh lại lúc gộp): sổ đã có "Nhà" từ lúc đăng ký → thêm "Cơ quan", sửa, rồi xoá chính nó (sổ còn "Nhà" nên dia_chi_ds[] không rỗng)
+    'POST /toi/dia-chi': () => ({ ten: 'Cơ quan', chu: 'Số 9 Phố Mẫu, Hà Nội', ghi_chu: 'Để ở lễ tân' }),
+    'PUT /toi/dia-chi/:id': () => ({ ghi_chu: 'Gọi trước khi tới' }),
     'POST /qua/:id/doi': () => ({ ma_bam: 'hop-dong-' + Date.now() }),   // v31 (DOI-DIEM-1)
     'POST /gift-card/nhap': () => ({ ma: maGift }),   // v33 (QUA-TANG-1): mã thẻ khách mẫu đã mua (chuanBi)
     'POST /thiet-bi': () => ({ loai: 'apns', token: 'ab'.repeat(32), ten_may: 'iPhone mẫu' }),   // v37 (THONG-BAO-1)
@@ -442,11 +445,12 @@ async function main() {
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
   for (const c of HD.cua) {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
-    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : idQua || 0));
+    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : c.duong.startsWith('/toi/dia-chi/') ? idDiaChi || 'x' : idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
     const r = await goi(c.pt, url, than, c.token ? tkCua : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
+    if (ten(c) === 'POST /toi/dia-chi') idDiaChi = Math.max(0, ...(r.j.dia_chi_ds || []).map((d) => d.id)) || null;   // v48: PUT/DELETE /toi/dia-chi/:id đụng đúng địa chỉ vừa thêm
     if (ten(c) === 'POST /thiet-bi') idThietBi = r.j.id || null;   // v37: DELETE /thiet-bi/:id gỡ đúng máy vừa đăng ký
     if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
@@ -481,6 +485,11 @@ async function main() {
       k(`${ten(c)} không token → ${c.token ? '401 KH_TOKEN_SAI' : 'không 401'}`, c.token ? kt.status === 401 && kt.j.code === 'KH_TOKEN_SAI' : kt.status !== 401, `HTTP ${kt.status}`);
     }
   }
+  // v48 (SO-DIA-CHI-1; viết v46, đánh lại lúc gộp): ca GIÁ TRỊ không theo khối máy đọc — khách mẫu đăng ký kèm "Số 1 Phố Mẫu" → sổ có "Nhà" mặc định, khach.dia_chi = dia_chi của nó
+  const toiSo = await goi('GET', '/kh/toi', undefined, tk);
+  const nhaMau = (toiSo.j.khach?.dia_chi_ds || []).find((d) => d.mac_dinh === true);
+  k('v48 GET /toi: khach.dia_chi_ds có "Nhà" mặc định = địa chỉ lúc đăng ký, khach.dia_chi = dia_chi của nó', toiSo.status === 200 && nhaMau?.ten === 'Nhà'
+    && nhaMau.chu === 'Số 1 Phố Mẫu' && toiSo.j.khach.dia_chi === nhaMau.dia_chi, JSON.stringify(toiSo.j.khach?.dia_chi_ds ?? null));
 
   muc('[I3] mọi `code` trả về (kể cả các ca lỗi dò thêm) ∈ ma_loi');
   for (const [pt, url, than] of [['POST', '/kh/dang-nhap/xin-ma', { sdt: 'abc' }], ['POST', '/kh/dang-nhap/xac-minh', { sdt: SDT, ma: '000000' }],

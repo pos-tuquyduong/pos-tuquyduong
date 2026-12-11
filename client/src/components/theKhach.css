@@ -1,0 +1,25 @@
+/* SO-DIA-CHI-1 — thẻ khách gọn (TheKhach) + chip địa chỉ ở khung giao (KhungGiao). Bản mẫu: ban_mau_pos/ban_mau_pos.html (.the-kh, .dc-chips). */
+.the-kh { border: 1px solid var(--vien, #e5e7eb); border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
+.the-dau { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.the-dau b { font-size: 1rem; }
+.chip-hang { background: #fef3c7; color: #92400e; border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; font-weight: 600; }
+.the-sdt { color: #64748b; font-size: 0.85rem; }
+.the-phu { color: #64748b; font-size: 0.8rem; }
+.the-o { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+.the-o > div { background: #f8fafc; border-radius: 8px; padding: 4px 8px; display: flex; flex-direction: column; }
+.the-o small { color: #64748b; font-size: 0.72rem; }
+.the-md { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.the-mo { border-top: 1px dashed var(--vien, #e5e7eb); margin-top: 6px; padding-top: 4px; }
+.the-nut { background: none; border: 0; padding: 4px 0; color: #2563eb; font-weight: 600; cursor: pointer; font-size: 0.85rem; min-height: 32px; }
+.the-than { padding: 2px 0 4px; display: flex; flex-direction: column; gap: 4px; }
+.dc-mot { border-left: 3px solid #e2e8f0; padding-left: 8px; }
+.chip-nho { margin-left: 6px; font-size: 0.7rem; background: #f1f5f9; border-radius: 999px; padding: 0 6px; color: #475569; }
+.chip-nho.xanh { background: #dcfce7; color: #166534; }
+.dc-gc { color: #475569; font-size: 0.82rem; }
+.dc-bd { color: #2563eb; font-size: 0.82rem; text-decoration: none; }
+.dc-form { display: flex; flex-direction: column; gap: 6px; background: #f8fafc; border-radius: 8px; padding: 8px; }
+.the-o-nhap { display: flex; flex-direction: column; font-size: 0.78rem; color: #475569; gap: 2px; }
+.dc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-chips .chip { border: 1px solid var(--vien, #cbd5e1); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; cursor: pointer; min-height: 32px; }
+.dc-chips .chip.on { background: #ecfdf5; border-color: #10b981; color: #065f46; font-weight: 600; }
+.dc-khoa { background: #f0fdf4; border-radius: 8px; padding: 6px 8px; font-size: 0.85rem; color: #166534; }

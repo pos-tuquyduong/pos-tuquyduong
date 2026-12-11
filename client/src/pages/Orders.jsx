@@ -20,6 +20,7 @@ import { getLogo } from '../utils/logoCache';
 import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
@@ -517,6 +518,12 @@ export default function Orders() {
                   </div>
                 </div>
               </div>
+
+              {selectedOrder.customer_phone && (
+                <div style={{ marginBottom: '1rem' }}>
+                  <TheKhach khach={{ phone: selectedOrder.customer_phone, name: selectedOrder.customer_name }} />
+                </div>
+              )}
 
               <KhungBuoc d={selectedOrder} />   {/* DON-GOP-1: bước + giờ từng bước; đơn giao: 🛵 Theo dõi giao */}
 
