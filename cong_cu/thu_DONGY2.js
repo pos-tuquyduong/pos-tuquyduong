@@ -313,7 +313,9 @@ async function main() {
     const r = await goi('POST', '/kh/toi/xoa-tai-khoan', { xac_nhan: 'XOA', ma: await capMa(kh.sdt) }, kh.tk);
     k(`C9 xoá tài khoản: khách cũ chưa đồng ý, bắt buộc 2, mã đúng → 200 da_xoa (KHÔNG ${MA})`, la(r, 200) && r.j.da_xoa === true, moTa(r));
   });
-  await thu('C9b', async () => {   // soát phần 2 vòng 3: huỷ đơn = đường hoàn tiền về ví — chặn thì kẹt tiền (ke_hoach mục 9 K5)
+  // C9b (soát phần 2 vòng 3): cửa huỷ đơn KHÔNG có cổng — huỷ đơn QR đang chờ là đường nhả tiền ví đang giữ (đường đó cần PayOS giả: thu_KHMUA1 G1).
+  // Ở đây đơn trả ví (đã thu) → cửa trả ĐÚNG lời của CHÍNH nó, viết tay: 400 DA_TRA_GOI_QUAN (donApp.huyDon), ví không đổi — KHÔNG 403 CHUA_DONG_Y.
+  await thu('C9b', async () => {
     const kh = await khachCu();
     await datCaiDat(KHOA, '0');
     const r1 = await datDon(kh);
@@ -321,9 +323,9 @@ async function main() {
     await datCaiDat(KHOA, '2');
     const r2 = await goi('POST', `/kh/don/${r1.j.ma_don}/huy`, {}, kh.tk);
     const viSauHuy = await soDu(kh.sdt);
-    k(`C9b huỷ đơn: khách cũ chưa đồng ý, đơn đặt lúc công tắc 0, bật 2 → POST /kh/don/:ma/huy → 200 da_huy (KHÔNG ${MA}) + ví được hoàn`,
-      la(r1, 200) && la(r2, 200) && r2.j.tien_trinh === 'da_huy' && viSauHuy > viSauDat,
-      `${moTa(r1)} ${r1.j.ma_don} · ${moTa(r2)} ${r2.j.tien_trinh} · ví ${viSauDat}→${viSauHuy}`);
+    k(`C9b huỷ đơn: khách cũ chưa đồng ý, đơn trả ví đặt lúc công tắc 0, bật 2 → POST /kh/don/:ma/huy → 400 DA_TRA_GOI_QUAN của chính cửa (KHÔNG ${MA}), ví không đổi`,
+      la(r1, 200) && la(r2, 400, 'DA_TRA_GOI_QUAN') && viSauHuy === viSauDat,
+      `${moTa(r1)} ${r1.j.ma_don} · ${moTa(r2)} · ví ${viSauDat}→${viSauHuy}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
