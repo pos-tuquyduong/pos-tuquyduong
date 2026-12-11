@@ -75,7 +75,8 @@ function kiemCoMon(ds, laChuQuan) {
 
 /**
  * Ghi cỡ của món `id` TRONG giao dịch lưu món: thay cả danh sách. Không gửi hệ số → giữ hệ số cũ của món, chưa có thì lấy mặc định của cỡ.
- * Hệ số chỉ chủ quán đổi — theo ĐỐI TƯỢNG: người khác không được bỏ cỡ đang có hệ số RIÊNG (bỏ rồi bật lại = hệ số về mặc định).
+ * Hệ số chỉ chủ quán đổi — theo ĐỐI TƯỢNG: người khác không được bỏ cỡ có hệ số KHÁC mặc định hiện tại của cỡ (bỏ rồi bật lại = hệ số về mặc định;
+ * gồm cả dòng cũ khi chủ quán đổi mặc định sau — chặn có chủ ý, chủ quán bỏ được).
  */
 async function ghiCoMon(tx, id, ds, laChuQuan = false) {
   const mon = await tx.queryOne('SELECT category FROM pos_products WHERE id = ?', [id]);
@@ -84,7 +85,7 @@ async function ghiCoMon(tx, id, ds, laChuQuan = false) {
   if (ds.some((c) => !macDinh.has(c.ma))) return sai(400, 'CO_KHONG_HOP_LE', 'Cỡ không có trong Cài đặt › Cỡ ly');
   const cu = new Map((await tx.query('SELECT co_ma, he_so FROM pos_mon_co WHERE san_pham_id = ?', [id])).map((c) => [c.co_ma, Number(c.he_so)]));
   if (!laChuQuan && [...cu].some(([ma, hs]) => !ds.some((c) => c.ma === ma) && hs !== macDinh.get(ma))) {
-    return sai(403, 'CHI_CHU_QUAN', 'Cỡ này có hệ số nguyên liệu riêng — chỉ chủ quán bỏ được');
+    return sai(403, 'CHI_CHU_QUAN', 'Hệ số nguyên liệu của cỡ này ở món khác mặc định hiện tại — chỉ chủ quán bỏ được cỡ này');
   }
   await tx.run('DELETE FROM pos_mon_co WHERE san_pham_id = ?', [id]);
   for (const c of ds) {
