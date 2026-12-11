@@ -57,7 +57,7 @@ async function dungMan() {
     'lucide-react': 'export const Eye = () => null; export const Trash2 = () => null;', 'utils/diaChi': 'export const diaChiHien = () => "";' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || p.endsWith('/' + kk) || p.endsWith('/' + kk + '.js') || p.endsWith('/' + kk + '.jsx'));
   const js = (f) => JSON.stringify(f);
-  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { NutDonThu, NhanDonThu } from ${js(path.join(CLIENT, 'components', 'DonThu.jsx'))};
+  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { NutDonThu, NhanDonThu, DongPhiGiaoThu } from ${js(path.join(CLIENT, 'components', 'DonThu.jsx'))};
       export { default as DanhSachDon } from ${js(path.join(CLIENT, 'pages', 'Orders', 'DanhSachDon.jsx'))};` },
   bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
   plugins: [{ name: 'vo', setup(b) {
@@ -171,29 +171,30 @@ async function main() {
       bc_tong_don: Number(daily.order_stats?.total_orders || 0), bc_don_huy: Number(daily.order_stats?.cancelled_orders || 0),
       ky_so_don: cong(sales.sales, 'order_count'), ky_tong_don: Number(sales.totals?.total_orders || 0),
       nv_so_don: cong(dongNv, 'order_count'), nv_don_huy: cong(dongNv, 'cancelled_count'),
-      ma_so_don: cong(disc.by_date, 'order_count'),
+      ma_so_don: cong(disc.by_date, 'order_count'), ma_co_giam: Number(disc.summary?.total_orders_with_discount || 0),
     };
   };
   {
     const sX = sdtMoi(), sY = sdtMoi(), sZ = sdtMoi(), sN = sdtMoi();
     await nap(sZ, 100000);
+    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, usage_limit, used_count) VALUES ('DT2D', 'fixed', 5000, 1, 0, 0)");
     const t0 = await soLieu();
-    const X = await tienMat(null, 2);                       // khách lẻ tiền mặt 50.000
+    const X = await ban({ items: [mon(2)], payment_method: 'cash', cash_amount: 45000, discount_code: 'DT2D' });   // khách lẻ tiền mặt 50.000 − mã 5.000
     const Xb = await tienMat(sX, 0);                        // có TK tiền mặt 25.000
     const Y = await chuyenKhoan(sY, 1);                     // CK tay 20.000
     const Z = await traVi(sZ, 0);                           // ví 25.000
     const N = await ban({ customer_phone: sN, items: [mon(0)], payment_method: 'combined', cash_amount: 10000, debt_amount: 15000 });
     const traNo = await goi('POST', `/orders/${N.id}/pay-debt`, { amount: 5000, payment_method: 'cash' });
     const t1 = await soLieu();
-    k('D0 (đối chứng) tạo đơn làm số đổi: tiền mặt bán +85.000, thu nợ +5.000, CK bán +20.000, báo cáo ngày +5 đơn',
-      t1.tm_ban - t0.tm_ban === 85000 && t1.tm_thu_no - t0.tm_thu_no === 5000 && t1.ck_ban - t0.ck_ban === 20000 && t1.bc_tong_don - t0.bc_tong_don === 5
-      && traNo.status === 200, J({ t0, t1, no: moTa(traNo) }));
+    k('D0 (đối chứng) tạo đơn làm số đổi: tiền mặt bán +80.000, thu nợ +5.000, CK bán +20.000, báo cáo ngày +5 đơn, đơn có giảm +1',
+      t1.tm_ban - t0.tm_ban === 80000 && t1.tm_thu_no - t0.tm_thu_no === 5000 && t1.ck_ban - t0.ck_ban === 20000 && t1.bc_tong_don - t0.bc_tong_don === 5
+      && t1.ma_co_giam - t0.ma_co_giam === 1 && traNo.status === 200, J({ t0, t1, no: moTa(traNo) }));
     const kq = [];
     for (const o of [X, Xb, Y, Z, N]) kq.push(await thu(o.id));
     k('D-a đánh dấu năm đơn (tiền mặt khách lẻ / có TK, CK tay, ví, nợ đã thu một phần) → 200 cả năm', kq.every((r) => r.status === 200), kq.map(moTa).join(' / '));
     const t2 = await soLieu();
     const bang = (ten, khoa) => k(ten, t2[khoa] === t0[khoa], `${khoa}: trước ${t0[khoa]} · có đơn ${t1[khoa]} · sau đánh dấu ${t2[khoa]}`);
-    bang('D2 két ngày: "bán" tiền mặt không gồm đơn thử (khách lẻ 50.000 + có TK 25.000 + phần trả ngay 10.000 của đơn nợ)', 'tm_ban');
+    bang('D2 két ngày: "bán" tiền mặt không gồm đơn thử (khách lẻ 45.000 + có TK 25.000 + phần trả ngay 10.000 của đơn nợ)', 'tm_ban');
     bang('D2b két ngày: "trả ra" tiền mặt không đổi (đơn thử không ghi khoản hoàn tiền mặt khách lẻ)', 'tm_tra_ra');
     bang('D3 sổ CK ngày: đơn thử CK tay 20.000 không vào "bán"', 'ck_ban');
     bang('D3b sổ CK ngày: "trả ra" CK không đổi', 'ck_tra_ra');
@@ -214,11 +215,12 @@ async function main() {
     bang('D7c theo nhân viên: số đơn không gồm đơn thử', 'nv_so_don');
     bang('D7d theo nhân viên: số đơn huỷ không gồm đơn thử', 'nv_don_huy');
     bang('D7e mã giảm theo ngày: số đơn không gồm đơn thử', 'ma_so_don');
+    bang('D7f mã giảm tổng quan: số đơn có giảm không gồm đơn thử', 'ma_co_giam');
     // E · tiền mặt / CK không vào ví, không ra két
     k('E1 khách có TK trả tiền mặt 25.000 → ví KHÔNG đổi (0), không dòng hoàn', (await vi(sX)) === 0 && (await dongHoan(Xb.id)).length === 0,
       `ví ${await vi(sX)} ${J(await dongHoan(Xb.id))}`);
     k('E1b khách có TK trả CK 20.000 → ví không đổi (0)', (await vi(sY)) === 0, `ví ${await vi(sY)}`);
-    k('E2 khách lẻ tiền mặt 50.000 → KHÔNG có dòng pos_hoan_tien_mat; trả về hoan.tien_mat = 0, tai_khoan = 0', (await hoanTM(X.id)).length === 0
+    k('E2 khách lẻ tiền mặt 45.000 → KHÔNG có dòng pos_hoan_tien_mat; trả về hoan.tien_mat = 0, tai_khoan = 0', (await hoanTM(X.id)).length === 0
       && kq[0].hoan?.tien_mat === 0 && kq[0].hoan?.tai_khoan === 0, `${J(await hoanTM(X.id))} ${J(kq[0].hoan)}`);
     k('B1 đơn trả ví 25.000 → ví về 100.000, đúng một dòng hoàn 25.000; trả về hoan.tai_khoan = 25.000', (await vi(sZ)) === 100000
       && (await dongHoan(Z.id)).length === 1 && Number((await dongHoan(Z.id))[0]?.amount) === 25000 && kq[3].hoan?.tai_khoan === 25000,
@@ -476,8 +478,8 @@ async function main() {
     const s = sdtMoi();
     const d = await tienMat(s, 0);
     const k1 = await huy(d.id);
-    k('K1 Huỷ thường khách có TK tiền mặt 25.000 → ví +25.000 (hoàn toàn bộ như HUY-1), mã lý do giữ', k1.status === 200 && (await vi(s)) === 25000
-      && (await don(d.id)).huy_ly_do_ma === 'pha_nham', `${moTa(k1)} ví ${await vi(s)}`);
+    k('K1 Huỷ thường khách có TK tiền mặt 25.000 → ví +25.000 (hoàn toàn bộ như HUY-1), trả về hoan.tai_khoan = 25.000, mã lý do giữ', k1.status === 200
+      && (await vi(s)) === 25000 && k1.hoan?.tai_khoan === 25000 && (await don(d.id)).huy_ly_do_ma === 'pha_nham', `${moTa(k1)} ví ${await vi(s)} ${J(k1.hoan)}`);
     const le = await tienMat(null, 0);
     const k2 = await huy(le.id);
     k('K2 Huỷ thường khách lẻ tiền mặt → một dòng pos_hoan_tien_mat 25.000 (như HUY-1)', k2.status === 200 && (await hoanTM(le.id)).length === 1
@@ -537,6 +539,13 @@ async function main() {
       const dong = { id: 5, code: 'ORD-20261211-HD0005', status: 'cancelled', created_at: '2026-12-11T09:00:00', total: 25000 };
       k('U5 danh sách đơn: đơn thử có chữ "Đơn thử"; đơn huỷ thường không', /Đơn thử/.test(ds([{ ...dong, huy_ly_do_ma: 'don_thu' }]))
         && !/Đơn thử/.test(ds([{ ...dong, huy_ly_do_ma: 'pha_nham' }])), ds([{ ...dong, huy_ly_do_ma: 'don_thu' }]).slice(0, 160));
+      const phi = (giao) => chuCua(ve(m.DongPhiGiaoThu, { giao })());
+      const p1 = phi({ so_don: 3, don_thu: { so_don: 3, phi: 40000 } });
+      k('U6 Đối soát: dòng "Phí giao đơn thử · 3 đơn: 40.000đ"; không đơn thử → không dòng', /Phí giao đơn thử · 3 đơn: 40\.000đ/.test(p1)
+        && phi({ so_don: 3, don_thu: { so_don: 0, phi: 0 } }) === '' && phi({ so_don: 3 }) === '', p1);
+      const dsj = fs.readFileSync(path.join(CLIENT, 'components', 'DoiSoat.jsx'), 'utf8');
+      const the = dsj.slice(dsj.indexOf('{t?.giao?.so_don > 0 && ('), dsj.indexOf('{t?.gift_card'));
+      k('U6b DoiSoat.jsx vẽ <DongPhiGiaoThu giao={t.giao} /> TRONG thẻ Giao hàng Ahamove (chỉ dò chuỗi — nhánh vẽ khoá ở U6)', /<DongPhiGiaoThu giao=\{t\.giao\} \/>/.test(the));
     }
   }
 
