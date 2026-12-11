@@ -251,7 +251,7 @@ const thanDon = (khach, items, maGiam, the, vouchers = [], nap = null, giao = nu
 async function chiTinh(khach, items, maGiam, the, vouchers, nap, giao) {
   const r = gomRes();
   const body = thanDon(khach, items, maGiam, the, vouchers, nap, giao);
-  const kq = await taoDon({ body, user: { username: NGUOI } }, r, { chiTinh: true, tinhThu: true });
+  const kq = await taoDon({ body, user: { username: NGUOI } }, r, { chiTinh: true, tinhThu: true, kenh: 'app' });   // GIAM-DOT-1: giá đợt của kênh App
   return r.body !== undefined ? { status: r.statusCode, body: r.body } : kq.chiTiet;
 }
 
@@ -277,8 +277,9 @@ async function baoGia(khach, gio, d) {
   if (ct.status) return chuanLoi(ct);
   if (!maLoi && ct.ma_loi_code) maLoi = { code: ct.ma_loi_code, error: ct.ma_loi };
   if (!maLoi && maDung && !ct.discount_code && ct.cach === 'hang') maLoi = { code: 'MA_KHONG_LOI_HON', error: ct.cau_ghi };   // Q4
-  const giam = [['ma_giam', ct.discount_amount], ['hang', ct.tier_discount], ['gio_vang', ct.flash_discount]]
-    .filter(([, n]) => n > 0).map(([loai, so_tien]) => ({ loai, so_tien }))
+  const giam = (ct.dot || []).map((d) => ({ loai: 'dot', so_tien: d.so_tien, ten: d.ten }))   // GIAM-DOT-1: mỗi đợt một dòng, có tên đợt
+    .concat([['ma_giam', ct.discount_amount], ['hang', ct.tier_discount], ['gio_vang', ct.flash_discount]]
+      .filter(([, n]) => n > 0).map(([loai, so_tien]) => ({ loai, so_tien })))
     .concat(ct.giam_aha > 0 ? [{ loai: 'ma_ahamove', so_tien: ct.giam_aha }] : [])   // GIAO-MA-1: mã Ahamove (KHÔNG kèm mã — bí mật thương mại) đứng TRƯỚC voucher ship
     .concat(ct.vouchers.filter((v) => v.so_tien > 0).map((v) => ({ loai: v.ship ? 'voucher_ship' : 'voucher', so_tien: v.so_tien, ma: v.ma })));   // VOUCHER-2
   // Ghép dòng giỏ ↔ dòng taoDon: dòng thẻ theo dải product_id (taoDon đẩy thẻ SAU món), dòng món theo thứ tự — `j` = chỉ số trong gio.mon / d.ten.
