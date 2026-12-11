@@ -431,3 +431,22 @@ Nghiệm thu — đếm đủ (9/9 mục có bằng chứng):
   1. Kho › chọn một món › khối "Mô tả hiển thị trên web" › bấm nút "Hot" ở hàng Nhãn món › Lưu → mở Bán hàng, thấy chip "Hot" đỏ cạnh tên món.
   2. Cài đặt › App khách hàng › Nhãn món › sửa ô "Hot" thành "Hot 🔥" › Lưu danh sách → quay lại Bán hàng, chip đổi thành "Hot 🔥".
   3. Ở món đó bấm thêm 2 nhãn nữa → nhãn thứ 3 không sáng lên, hiện dòng nhắc "tối đa 2 nhãn".
+
+## Cổng (bước 11.4)
+
+`node tu_chay/cong.js chay . 43f7023^ HEAD viec/NHAN-MON-1` chạy ở HEAD 3bd79803, cây sạch (commit sau đó 5ff1cd2d chỉ đổi `viec/NHAN-MON-1/trang_thai.md`):
+
+```
+· CẢNH BÁO A16: `cong_cu/thu_NHANMON1.js` chạy trên gốc in 65 ca ≠ 91 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+
+Cảnh báo A16 là đúng hành vi: trên gốc 43f7023 chưa có ChipNhan.jsx, NhanMon.jsx, hàng nút nhãn trong form, nên khối E và B6 dừng sau ca "có file"
+(`thu_NHANMON1.js:372`, `:409` `if (!fs.existsSync(tep)) return`), còn khối C5 dừng sau ca C5a vì không có nút để bấm (`:442`). Vì vậy gốc in 65 ca (5 đạt · 60 hỏng, nguyên văn trong bang_chung_do.txt), HEAD in 91 ca. Bằng chứng đỏ không cần chạy lại.
+
+GIT (git log --oneline -2 trước commit ghi dòng này):
+```
+5ff1cd2d NHAN-MON-1: trang_thai — Bài học + báo cáo 7 mục
+3bd79803 NHAN-MON-1: trang_thai — soát lần 4 nguyên văn, vòng sửa 4, SOÁT LẦN CUỐI: chat soát thay
+```
+HEAD ĐÃ KIỂM: 5ff1cd2d
