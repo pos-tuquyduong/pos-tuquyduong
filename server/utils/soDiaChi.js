@@ -2,7 +2,8 @@
  * SO-DIA-CHI-1 (chủ quán duyệt 10.12) — SỔ ĐỊA CHỈ của khách: MỘT module cho App (routes/kh/diaChi.js) và quầy (routes/customers-v2.js).
  * Bảng pos_khach_dia_chi (bước 079). Luật:
  * - Tối đa SO_TOI_DA địa chỉ / khách — khoá TRONG câu ghi (INSERT … SELECT … WHERE COUNT < 5, giao dịch ghi độc quyền): hai lượt cùng lúc không vượt.
- * - Có vị trí (ma_vi_tri: App gửi riêng; quầy DÁN mã trong chữ → máy chủ tách — SDC-MA-1) → chữ không bắt buộc; không vị trí → chữ ≥ 5 ký tự (MỘT hàm kiểm cho App và quầy; CHECK ở CSDL là khoá cuối).
+ * - Có vị trí (ma_vi_tri: App gửi riêng; quầy DÁN mã trong chữ → máy chủ tách — SDC-MA-1) → chữ không bắt buộc; không vị trí → chữ ≥ 5 ký tự
+ *   (MỘT hàm kiểm cho App và quầy; CHECK ở CSDL là khoá cuối).
  * - MỘT mặc định: địa chỉ đầu tự mặc định; đặt mặc định mới bỏ cái cũ trong cùng giao dịch; xoá mặc định → địa chỉ id nhỏ nhất còn lại thành mặc định.
  * - pos_customers.address = chuỗi ghép của địa chỉ mặc định (mã ĐẦU — GIAO-MA-DAU-1) hoặc NULL — ghi lại trong CÙNG giao dịch mọi lần sửa sổ (App cũ,
  *   bill, quầy đọc address như cũ). Quầy không bao giờ nhận mã làm chữ: dsChoQuay bỏ ma_vi_tri, chữ qua boMaViTri.
@@ -55,10 +56,11 @@ function kiemDiaChi(b, { choViTri = false, them = false } = {}) {
   if ('chu' in b) {
     const c = chuOi('chu');
     if (c === undefined) return loi('YEU_CAU_KHONG_HOP_LE');
-    const t = choViTri ? { ma: null, chu: c && boMaViTri(c) } : tachMaViTri(c);
-    if (t.chu && dai(t.chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);
-    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);
-    cot.chu = t.chu || null;
+    const t = choViTri ? { ma: null, chu: c } : tachMaViTri(c);
+    if (!choViTri && t.chu && MA_NUA_VOI.test(t.chu)) return loi('MA_VI_TRI_SAI', LOI_MA_QUAY);   // soi TRƯỚC boMaViTri (nó bỏ mã rút gọn)
+    const chu = t.chu && boMaViTri(t.chu);   // App: bỏ mã; cả hai: bỏ phẩy / khoảng trắng hai đầu như luật cũ (soát lần 2)
+    if (chu && dai(chu) > GIOI.CHU) return loi('DIA_CHI_QUA_DAI', CHU_QUA_DAI.CHU);
+    cot.chu = chu || null;
     if (t.ma) cot.ma_vi_tri = t.ma;
   }
   if ('phuong' in b) {
