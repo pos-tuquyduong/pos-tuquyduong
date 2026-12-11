@@ -60,6 +60,7 @@ Chủ quán tạo "đợt giảm giá" (vd Khai trương 14.12 → 21.12), chọ
 - client/src/**
 - client/dist/**
 - ban_mau_pos/**
+- ban_mau_pos/ban_mau_pos.html
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**

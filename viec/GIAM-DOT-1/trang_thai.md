@@ -622,3 +622,10 @@ Cảnh báo BH2 (chỉ cảnh báo, không đỏ): việc này đổi đúng m�
 (98 đạt · 1 hỏng F6), head 100 đạt · 0 hỏng — khớp bang_chung_do.txt dòng thu_BH2. Mình chưa truy tới dòng nào của bài sinh ca thứ 100 (CHƯA KIỂM nhẹ).
 
 HEAD ĐÃ KIỂM: 994fc282
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Bước 083 → **087**; hợp đồng v48 → **v54**; ghép uuDai.js với co_so của VOUCHER-3; menu App với hienTrenApp (THONG-BAO-KM-1) và nhan (NHAN-MON-1).
+- Phát hiện: cửa ghi đợt giảm (server/routes/dotGiam.js) chưa nằm trong danh sách 24 file của bài NHATKY-CAIDAT-1 → đổi đợt chưa vào Nhật ký Cài đặt — làm sau khai trương.
+- Phát hiện: thu_gia_lap.js chạy 96,6 s (> 80 % hạn 120 s) ở máy chat — báo chủ quán, không nới hạn.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 8a9f5eaa

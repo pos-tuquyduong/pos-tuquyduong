@@ -92,3 +92,17 @@ TỔNG 86 đột biến · BẮT 86 · SỐNG 0 · HỎNG 0 · LẠC 0
 (Lịch sử: lần đầu 73 đột biến, đối chứng 82/0 — BẮT 73; sau soát vòng 1: 85 đột biến, đối chứng 91/0 — BẮT 85.)
 (Vòng đầu 72 đột biến: BẮT 63 · SỐNG 7 · LẠC 2 → siết bài: A3 chỉ vi phạm quyền, A2e đúng câu, thêm B5b, B7c, B9d, C8b; sửa mẫu 2 đột biến lạc
  ca; tách VS-VOUCHER-CON-GOC — rồi chạy lại trọn bộ.)
+
+=== Chat POS bàn 50 — ghép nối đuôi sau THONG-BAO-KM-2 (#219) (11.12) ===
+Bước 083_dot_giam → 087; hợp đồng v48 → v54 (sau v48–v53). Ghép tiền: uuDai.js giữ co_so của VOUCHER-3 (tinhVoucher) trong luật B; menu App giữ vị từ hienTrenApp + gv.
+Danh sách trắng khoá /api/kh/menu (ANHMON1, KH1, KHAPI2, KHSP1, THONGTINMON1): hợp dot, gia_dot, uu_dai (GIAM) với nhan (NHAN-MON-1) — so BẰNG (LUẬT §6.7).
+GONMENU1 / GONMENU2: Khuyến mãi 6 nút (Thông báo cho khách KM-1 + Đợt giảm giá GIAM) · Nhân viên 3. Bản gốc mỗi bài chạy trên code ghép: ĐỎ (thiếu khoá / sai số nút) → bài sửa thường.
+Ở HEAD 8a9f5eaa: GIAMDOT1 91/0 · VOUCHER2 195/0 · UUDAI1 88/0 · DOISOAT1 138/0 · HOPDONG_KH 217/0 · BH2 100/0 · NHANMON1 101/0 · NHATKYCAIDAT1 83/0 · QUYENRA1 77/0 · chay_thu.sh 266/0
+  npm test -- --day-du PASS 223 · FAIL 1 (thu_NDAPI1 — môi trường máy chat, đỏ cả trên main).
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
