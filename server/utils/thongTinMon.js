@@ -2,7 +2,7 @@
  * KH-SP-1 — thông tin món cho khách (nhu cầu, thể chất hợp, mô tả, công dụng, thành phần; THONG-TIN-MON-1: giới thiệu dài, link YouTube): kiểm đầu vào + đọc ra.
  * THE_CHAT cố định; bản sao cho giao diện ở client/src/utils/thongTinMon.js phải GIỐNG (bài thử cong_cu/thu_KHSP1.js so nguồn).
  * NHU-CAU-1: mã nhu cầu là DỮ LIỆU (bảng pos_nhu_cau — utils/nhuCau.js); chỗ gọi đọc danh sách mã rồi truyền vào chuanThongTin.
- * Thuần: không đụng CSDL. Cột pos_products: nhu_cau, the_chat (chuỗi JSON mảng mã), mo_ta, cong_dung, thanh_phan (chữ).
+ * Thuần: không đụng CSDL. Cột pos_products: nhu_cau, the_chat (chuỗi JSON mảng mã), mo_ta, cong_dung, thanh_phan (chữ); nhan (NHAN-MON-1: chuỗi JSON mảng id).
  * THONG-TIN-MON-1: gioi_thieu (chữ nhiều dòng, bước 073) và youtube (link https tới 4 tên miền YouTube — POS không đọc mã video, App làm).
  */
 const THE_CHAT = ['binh_hoa', 'khi_hu', 'duong_hu', 'am_hu', 'dam_thap', 'thap_nhiet', 'huyet_u', 'khi_uat', 'dac_bam'];
