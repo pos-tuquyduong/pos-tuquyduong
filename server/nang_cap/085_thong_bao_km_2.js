@@ -6,7 +6,9 @@
  * - tb_km_loai: bật loại "Mã săn sale", chỗ mở mặc định `ma:` (màn chọn một mã) — đổi DỮ LIỆU → chép bảng sao lưu trước (khuôn bước 004).
  */
 module.exports.chay = async (tx, { themCot }) => {
-  await themCot('pos_discount_codes', 'hien_app INTEGER NOT NULL DEFAULT 0');
+  // Kho chỉ có bảng kho (thu_KHAPI3 C4b, thu_KHO2a E6b) không có pos_discount_codes — khuôn bước 026.
+  const coBang = async (ten) => !!(await tx.queryOne("SELECT 1 AS co FROM sqlite_master WHERE type = 'table' AND name = ?", [ten]));
+  if (await coBang('pos_discount_codes')) await themCot('pos_discount_codes', 'hien_app INTEGER NOT NULL DEFAULT 0');
   await themCot('tb_km_tin', 'tu_dong TEXT');
   await tx.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_tb_km_tin_tu_dong ON tb_km_tin(tu_dong)');
   await tx.run(`CREATE TABLE IF NOT EXISTS tb_km_luat (
