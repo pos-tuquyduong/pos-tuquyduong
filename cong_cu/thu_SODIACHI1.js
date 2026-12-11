@@ -679,14 +679,14 @@ async function main() {
     const kh = await dangKy();
     await quayThem(kh.sdt, { ten: 'Nhà', chu: 'Số 9 Phố Huế, Hà Nội' });
     const truoc = J(await so(kh.id));
-    const sai = ['Số 8 ngõ 74, XRXQ+RC', 'Số 8 ngõ 74, PG7XRXQ+RC', 'Số 8 ngõ 74, 7PG7XRXQ+', `${MA} Số 8, ${MA2}`];
+    const sai = ['Số 8 ngõ 74, XRXQ+RC', 'Số 8 ngõ 74, PG7XRXQ+RC', 'Số 8 ngõ 74, 7PG7XRXQ+', `${MA} Số 8, ${MA2}`, 'Số 8 ngõ 74, PG7XRXQ+', 'Số 8 ngõ 74, XRXQ+R'];
     const kq = [];
     for (const chu of sai) kq.push(await quayThem(kh.sdt, { ten: 'Sai', chu }));
     const id = (await so(kh.id))[0].id;
     for (const chu of sai) kq.push(await quaySua(kh.sdt, id, { chu }));
-    k('M5 mã nửa vời (rút gọn, 7 ký tự, cụt) / hai mã khác nhau — THÊM lẫn SỬA → 400 MA_VI_TRI_SAI + lời "dán đủ mã"', kq.every((r) => la(r, 400, 'MA_VI_TRI_SAI') && r.j.error === LOI_MA_QUAY),
+    k('M5 mã nửa vời (rút gọn, 7 ký tự, cụt, 7 ký tự cụt, rút gọn cụt) / hai mã khác nhau — THÊM lẫn SỬA → 400 MA_VI_TRI_SAI + lời "dán đủ mã"', kq.every((r) => la(r, 400, 'MA_VI_TRI_SAI') && r.j.error === LOI_MA_QUAY),
       kq.map((r) => moTa(r) + ' ' + (r.j.error || '')).join(' | '));
-    k('M5b sổ KHÔNG đổi sau 8 lần gửi mã sai', J(await so(kh.id)) === truoc);
+    k(`M5b sổ KHÔNG đổi sau ${kq.length} lần gửi mã sai`, J(await so(kh.id)) === truoc);
   });
   await chay('M6', async () => {
     const kh = await dangKy();
@@ -701,13 +701,18 @@ async function main() {
       && (await address(kh.id)) === `${MA2}, Toà C` && sach(r2), `${moTa(r2)} ${J(d2)}`);
   });
   await chay('M9', async () => {
-    const kh = await dangKy();
-    const hopLe = ['Km 9+500 QL1A, Hà Nội', 'Toà CFGH+ Hà Nội', 'Căn 2229+ 2230 chợ Mơ', 'Ki ốt 2223+2224 chợ Mơ', 'Ngõ 22+24 Láng Hạ'];
+    const [kA, kB] = [await dangKy(), await dangKy()];
+    const hopLe = ['Km 9+500 QL1A, Hà Nội', 'Toà CFGH+ Hà Nội', 'Căn 2229+ 2230 chợ Mơ', 'Ki ốt 2223+2224 chợ Mơ', 'Ngõ 22+24 Láng Hạ', 'Nhà 12345+67 Láng Hạ'];
     const kq = [];
-    for (const chu of hopLe) kq.push(await quayThem(kh.sdt, { ten: 'Khác', chu }));
-    const ds = await so(kh.id);
+    for (const [i, chu] of hopLe.entries()) kq.push(await quayThem((i < 5 ? kA : kB).sdt, { ten: 'Khác', chu }));
+    const ds = [...await so(kA.id), ...await so(kB.id)];
     k('M9 K5 chữ hợp lệ có dấu "+" (không phải mã) → 201, lưu nguyên chữ, không vị trí', kq.every((r) => la(r, 201)) && ds.length === hopLe.length
       && ds.every((d, i) => d.chu === hopLe[i] && d.ma_vi_tri === null), kq.map(moTa).join(' | '));
+    const kC = await dangKy();
+    const p1 = await quayThem(kC.sdt, { ten: 'Nhà', chu: ', Số 9 Phố Huế, ' }), p2 = await quayThem(kC.sdt, { ten: 'Khác', chu: ',,,,,' });
+    const dC = (await so(kC.id))[0];
+    k('M10 quầy chữ KHÔNG mã → luật cũ bỏ phẩy / khoảng trắng hai đầu: lưu "Số 9 Phố Huế"; ",,,,," → 400 DIA_CHI_CAN_CHU', la(p1, 201) && dC?.chu === 'Số 9 Phố Huế'
+      && la(p2, 400, 'DIA_CHI_CAN_CHU'), `${moTa(p1)} ${moTa(p2)} ${J(dC)}`);
   });
   await chay('M8', async () => {
     guiAha.length = 0;
@@ -719,6 +724,8 @@ async function main() {
     const r = await them(kh, { ten: 'Nhà', chu: `Số 4 ngõ 5 Láng Hạ, ${MA}` });
     const d = (await so(kh.id))[0];
     k('M8b K5 App gửi chữ có mã mà KHÔNG ma_vi_tri → như cũ (bỏ mã khỏi chữ, không vị trí) — App không đổi', la(r, 200) && d?.ma_vi_tri === null && d.chu === 'Số 4 ngõ 5 Láng Hạ', `${moTa(r)} ${J(d)}`);
+    const r8c = await them(kh, { ten: 'Khác', chu: 'Số 6 ngõ 5 Láng Hạ, PG7XRXQ+' });
+    k('M8c K5 App gửi chữ có mảnh mã cụt (không ma_vi_tri) → 200 như cũ — phép mã nửa vời CHỈ ở quầy', la(r8c, 200), moTa(r8c));
   });
 
   muc('[S22] Không gọi dịch vụ bản đồ / mạng ngoài');
