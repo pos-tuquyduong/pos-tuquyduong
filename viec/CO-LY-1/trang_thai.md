@@ -396,3 +396,64 @@ kỳ cắt ngang ngày bật cỡ (tổng không lệch) · lời 403 không nê
 Lượt cả bộ 60 (sau vòng sửa 2, trước vòng 4): `ĐỐI CHỨNG … XANH · 88 đạt · 0 hỏng` · `TỔNG: 60 đột biến · BẮT 60 · SỐNG 0 · HỎNG 0 · LẠC 0`.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+Lượt cả bộ 63 đột biến (sau vòng sửa 4, commit 3fb5224e): `ĐỐI CHỨNG (bản chưa đột biến): XANH · 88 đạt · 0 hỏng` · `TỔNG: 63 đột biến · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0`.
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b; phiếu `## Soát bảo mật` = có). Bước 2: một agent độc lập chỉ đọc, lời nhắc tiếng Anh nguyên văn + "Tiền lệ của kho
+này", diff `342f11d4^..HEAD` (trừ client/dist). Số lỗ hổng: trước lọc **0** · sau lọc **0** (bước 2 không tìm được gì → không cần bước 3).
+Báo cáo chép nguyên văn:
+
+```
+## Soát bảo mật CO-LY-1 (bước 2): không có lỗ hổng nào đạt ngưỡng
+
+Mình chỉ đọc. Không sửa file, không commit, không chạy bài thử. Mình đã đọc toàn bộ phần máy chủ của diff, phần quầy trong `client/src` (không xem `client/dist`), và đối chiếu thêm với code thật trên nhánh `viec/CO-LY-1`.
+
+### Những đường đã soát và lý do không báo
+
+**1. Giá do máy chủ tự tra theo món và cỡ**
+- `server/routes/orders.js:524-541`: giá lấy từ `traCo`, gồm `co.gia` hoặc `product.price`. Máy chủ không đọc giá màn hình gửi.
+- `server/utils/coLy.js` `traCo`: cỡ đang ẩn, cỡ món không bán, hoặc giá trị không phải chuỗi đều bị trả 400 `CO_KHONG_BAN`.
+- Món chỉ có một cỡ mà gửi cỡ khác `thuong` cũng bị chặn.
+- Gói chỉ lấy được cỡ Thường (`GOI_CHI_CO_THUONG`).
+- Giảm giá giờ vàng (`orders.js:693`) và giá theo hạng (`orders.js:906, 932`) đều tính trên `unit_price` của dòng, tức là giá theo cỡ. Không có chỗ nào tính theo giá cỡ Thường rồi áp cho cỡ Lớn.
+- Chỉ có một chỗ ghi `pos_order_items` (`orders.js:1216`), không có đường tạo đơn nào đi tắt.
+
+**2. App khách (`/api/kh`)**
+- `server/utils/donApp.js` `docGio`: kiểm `co` phải là chuỗi khác rỗng, dài tối đa `MA_CO_TOI_DA`. Topping dùng danh sách trường cố định, không nhận `co`.
+- `dungItems` đưa `co` vào `taoDon`, tức là cùng hàm tra giá với quầy.
+- `server/routes/kh/index.js:67` `monKhach`: chỉ trả `ma`, `ten`, `ten_ngan`, `gia`, `gia_hang`. Hệ số nguyên liệu không ra ngoài.
+- Menu quầy (`server/routes/products.js:82`) cũng bỏ hệ số.
+
+**3. Quyền**
+- `server/routes/co-ly.js`: PUT cần `authenticate` cộng `checkPermission('chi_chu_quan')`. GET chỉ dành cho nhân viên đã đăng nhập.
+- `server/kho/mon.js` `kiemLuuMon` và `coLy.kiemCoMon`: người không phải chủ quán gửi `he_so` thì bị 403.
+- `ghiCoMon`: người không phải chủ quán không bỏ được cỡ có hệ số khác mặc định. Nếu bỏ rồi bật lại, hệ số về mặc định. Vì vậy không có đường gián tiếp để đổi hệ số trừ kho.
+- Giá từng cỡ dùng cùng cổng `sua_mon_gia` với giá món (`server/kho/duong.js:180-191`).
+
+**4. Đền tiền (`server/routes/damages.js:170-225`)**
+- Trần số lượng, trần tiền mỗi lần và trần tổng đều tách theo cặp mã món và cỡ, đọc cùng một vị từ: SQL so `COALESCE(co_ma,'')`, phía JS so `(d.co_ma ?? null) === coMa`, và `''` được đổi thành `null`.
+- Tổng các phần tách đúng bằng tổng cũ, nên mình không thấy cách đền vượt số khách đã trả.
+- Dữ liệu cũ: đơn cũ và nhật ký hàng hỏng cũ đều có cỡ `NULL`, khớp nhau.
+- Huỷ đơn giao "bỏ đi" (`server/utils/giaoHang.js:453-458`) ghi theo đúng cặp đó.
+
+**5. Kho**
+- `server/kho/banHang.js`: `truKhoDon` lấy cỡ từ `co_ma` do máy chủ đặt, không lấy từ thân yêu cầu.
+- `canCuaItems` chỉ dùng hệ số của cỡ đang bán. Cỡ lạ dùng hệ số 1, nhưng lúc đó `traCo` đã chặn đơn từ trước.
+
+**6. Truy vấn và dữ liệu**
+- Mọi câu SQL mới đều dùng tham số `?`.
+- Mã cỡ mới sinh bằng `crypto.randomBytes`.
+- Bảng `pos_mon_co` thêm vào sao lưu với khoá cố định `rowid`, không lấy từ đầu vào người dùng.
+
+**7. Phía quầy**
+- `client/src/utils/inPhieu.js` (tem và phiếu pha chế): tên cỡ do chủ quán đặt, đi qua `cat()` như tên món sẵn có. Không có nguồn dữ liệu mới từ người ngoài.
+- Các thay đổi React trong `BanHangMoi.jsx`, `CoLy.jsx`, `BangCo.jsx`, `Orders.jsx` không dùng `dangerouslySetInnerHTML`.
+
+### Chưa kiểm
+- Mình không đọc `client/dist`.
+- Mình không chạy bài thử hay lượt đột biến nào, vì có thể đang có lượt chạy ở nền.
+- Mình không rà lại cách kho phiên giữ hàng (`giuCho`) chốt đơn. Mình chỉ xác nhận mọi đường đều đi qua `taoDonGoc`, nơi giá được tra lại.
+```
+
+SOÁT BẢO MẬT: ĐẠT
