@@ -844,3 +844,14 @@ fa91b299 NHAN-MON-1: trang_thai — bài học + báo cáo 7 mục việc thêm 
   (chat ghi 240 cho 5 phép — thêm phép màu theo lời chat "nếu gọn" nên 241).
 - **Q4** — `kiem_tra_truoc_khi_giao.js`: ĐÚNG một dòng `chayBaiThat('cong_cu/thu_NHANMON1.js')` ngay sau dòng NHU-CAU-1 (1 thêm · 0 xoá).
 - Không soát agent (chat soát thay — lời chat bàn 50).
+
+### Cổng — sau Q3 · Q4 (11.12)
+`bash ban_mau_pos/chay_thu.sh` trên 035ff871: TỔNG: 241 đạt · 0 hỏng.
+`npm test -- --day-du` trên 2863b17d: ✓ bài chạy thật cong_cu/thu_NHANMON1.js xanh (2.3 s) · ĐẾM PASS 219 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist KHỚP src.
+`node tu_chay/cong.js chay . 43f7023^ HEAD viec/NHAN-MON-1` trên 2863b17d, cây sạch:
+· CẢNH BÁO A16: `cong_cu/thu_NHANMON1.js` chạy trên gốc in 71 ca ≠ 101 ca ở head — bài dừng sớm trên gốc (đúng dự kiến, như lần trước)
+✓ CỔNG CHẠY ĐẠT
+SOÁT LẦN CUỐI: chat soát thay (lời chat bàn 50: việc nhỏ, không soát agent)
+CHƯA KIỂM thêm: phép màu đọc MAU_NHAN bằng regex dạng `ma: ['Tên', '#hex', '#hex']` — đổi cách viết hằng số ở nhanMon.js thì phép đỏ (đỏ rõ, không xanh oan).
+GIT: 2863b17d NHAN-MON-1: bằng chứng đỏ thu_nhan.js (SỐ CA 6) + trang_thai làm tiếp Q3 · Q4 · Q5 · 035ff871 NHAN-MON-1: Q3 bài bản mẫu thu_nhan.js …; Q4 nối thu_NHANMON1.js
+HEAD ĐÃ KIỂM: 2863b17d
