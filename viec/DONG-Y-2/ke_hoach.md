@@ -230,3 +230,5 @@ tiêu lượt kéo dài mã). Đã sửa: gộp `canDongY`; C2 có đối chứn
 - K5 — phải KHÔNG bị chặn: công tắc 0 (E*b), đã đồng ý (E*c), xem `/qua`, `/gift-card/da-mua`, `/diem`, `/vi`, `/don`, `/toi` (C1), huỷ đơn / xoá TK (C9), quầy.
 - Vòng sửa 1 (soát 11.12): "quầy không đổi" khoá cho CẢ BỐN hàm dùng chung App ↔ quầy — E6 (doiQua), E7 (nhapCoGioiHan), E8 (nhanDiemMaBill, nhanMaUuDai) +
   đột biến VS-CHAN-CA-QUAY, VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY, VS-MA-BILL-CA-QUAY; E4d (gift card: 403 không tính lượt sai) + VS-GIFT-SAU-GIU-LUOT.
+- Vòng sửa 2 (soát 11.12): câu trên chỉ đủ khi ca quầy đi tới bước GHI thật — E7 thẻ gift card thật, E8 bill thật + chương trình bật; thêm đột biến cổng đặt SÂU
+  VS-GIFT-SAU-TIM, VS-DIEM-SAU-TIM, VS-MA-BILL-SAU-TIM.

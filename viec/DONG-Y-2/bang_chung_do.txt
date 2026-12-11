@@ -83,3 +83,14 @@ SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
 
 SỐ CA cong_cu/thu_DONGY2.js: 43
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
+
+== Soát phần 2 vòng 2 (11.12.2026): thu_DONGY2.js — E4 dùng gift card THẬT (taoThe; (a)/(c) cùng thẻ, (b) thẻ khác), E7 quầy nhập thẻ THẬT (200, ví +50.000),
+   E8 quầy nhận điểm + nhận mã bill trên bill THẬT, chương trình bật (200 + điểm tăng / + 1 voucher). Bản bài = HEAD 14f2bd5e. Chạy lại (A16):
+-- trên kho GỐC 9490226 → 23 đạt · 20 hỏng · SỐ CA 43 (khác vòng 1: E4a đỏ vì ví đổi thật, E4c đỏ vì (a) đã tiêu thẻ):
+  ✗ E4a POST /gift-card/nhap: bật 2 + khách chưa đồng ý → 403 CHUA_DONG_Y, ví không đổi (thẻ THẬT 50.000)  — HTTP 200 · 0→50000
+  ✗ E4c POST /gift-card/nhap: bật 2 + khách đã đồng ý 2 → 200 cộng 50.000 vào ví (KHÔNG chặn)  — HTTP 200 · HTTP 200
+  (E7, E8 xanh trên gốc — ca K5 quầy; khoá bằng đột biến *-CA-QUAY và *-SAU-TIM.)
+-- trên code ĐÃ VÁ (HEAD 14f2bd5e): TỔNG: 43 đạt · 0 hỏng · SỐ CA 43
+
+SỐ CA cong_cu/thu_DONGY2.js: 43
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189

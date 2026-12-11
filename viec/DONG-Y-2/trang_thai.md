@@ -460,3 +460,86 @@ BÀI HỌC:
 | cổng không ở hàm chung nhanMaUuDai (quầy nhận mã bill) | VS-MA-BILL-CA-QUAY | E8 |
 | cổng gift card TRƯỚC giữ lượt sai | VS-GIFT-SAU-GIU-LUOT | E4d |
 - Kiểm trước vòng sửa (HEAD 2fdb5cf1): `npm test -- --day-du` → ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
+
+## Soát độc lập phần 2 — vòng 2 (/ra-soat, agent general-purpose mới, 11.12.2026) — báo cáo NGUYÊN VĂN
+```
+KHÔNG ĐẠT (chỉ một lỗi nhẹ, nằm ở bài thử; mã chạy đúng)
+
+Tóm tắt: cả 4 lỗi của vòng 1 đã được sửa đúng. Mình kiểm lại bằng cách chạy bài và cài đột biến: 4 đột biến mới đều bị bắt, 8 đột biến cũ của phần 2 cũng bị bắt, và lỗi 4 (hợp đồng chỉ đọc dòng đầu của gạch "Mọi cửa khác") mình đưa lại vào bản sao thì bài báo đỏ. Còn một lỗ mới: hai ca E7 và E8 (canh "quầy không bị chặn") chỉ chạy tới nhánh "mã không có" hoặc "chương trình đang tắt", tức là thoát trước phần ghi thật. Cổng mà lỡ đặt sâu hơn trong hàm dùng chung thì quầy bị chặn mà bài vẫn xanh. Mình đã dựng 2 đột biến kiểu này và cả hai SỐNG.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_DONGY2.js:376-381 (E7) và :382-389 (E8) — ca "phải KHÔNG bị chặn" ở quầy không có đủ điều kiện để cổng (nếu có) chạy tới (khuôn K3, mục HOC-2b; K5).
+  · E7 dùng mã gift card không tồn tại 'ABCD-EFGH-JKMN', nên nhapMa trả GIFT_KHONG_CO ở server/utils/giftCard.js:141 trước khi ghi gì.
+  · E8 chạy lúc nhận điểm / ưu đãi khách mới đang tắt, nên dừng ở signup-codes.js:183-188 và :337-339.
+  · Mình đo bằng /tmp/claude-0/s/621545596276/scratchpad/do_sau.py (dùng hàm chay() của dot_bien.py, có đối chứng 43·0):
+    – THU-DIEM-SAU-TAT: chặn khách chưa đồng ý, chèn sau dòng MA_KHONG_TON_TAI trong nhanDiemMaBill (signup-codes.js:195) → SỐNG, bài xanh trọn.
+    – THU-GIFT-SAU-TIM: chặn trong nhapMa, sau bước tìm thẻ (giftCard.js:142) → SỐNG.
+    – Đột biến VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY, VS-MA-BILL-CA-QUAY bị bắt chỉ vì chúng chèn ở ĐẦU hàm.
+  · Câu "quầy không đổi khoá cho CẢ BỐN hàm dùng chung" ở viec/DONG-Y-2/ke_hoach.md:231 và trong trang_thai "Vòng sửa 1 phần 2" vì vậy nói quá (K1). Riêng E6 (doiQua) thì đầy đủ: quầy đổi quà thật, 200, điểm 300→200.
+  · Cách sửa:
+    – E7: tạo một thẻ thật ngay trong tiến trình (G.taoThe trong giaoDich), quầy nhập cho khách chưa đồng ý → 200, ví được cộng.
+    – E8: bật cấu hình nhận điểm, dùng mã của một bill đã trả → 200.
+    – Hoặc tối thiểu: ghi CHƯA KIỂM và sửa câu trong ke_hoach.
+
+NGHI NGỜ:
+- E4a (thu_DONGY2.js:345) ghi "ví không đổi", nhưng mã gift card không tồn tại nên ví không thể đổi dù có cổng hay không. Phần đó của ca không chứng minh gì; ca chỉ đỏ nhờ mã trạng thái 403 so với 404. Dấu vết thật của cửa này là lượt thử, và E4d đã canh lượt thử.
+- Lỗi 4 của vòng 1: trang_thai chỉ ghi "kiểm tay bằng node", không có đột biến đưa lỗi cũ trở lại (K3 TACH-GL). Mình đã làm thay: thêm "nhận điểm vẫn được" vào dòng nối tiếp trong bản sao hợp đồng (/tmp/claude-0/s/621545596276/scratchpad/hd_dot) → ca "v45 phần 2" ĐỎ đúng câu "còn kể cửa đã chặn". Như vậy bản sửa đúng.
+- E8 gộp quầy nhận điểm và quầy nhận mã bill vào một k(). Hai đột biến cùng khớp một mẫu `✗ E8 `, nên không tách được nửa nào bị bắt. Vẫn đúng vì neo của mỗi đột biến chỉ trúng hàm của nó (signup-codes.js:180 / :333).
+- Đơn App tạo TRƯỚC khi bật công tắc, hoàn tất SAU khi bật, vẫn tích điểm cho khách chưa đồng ý. Đây là đường bị động, không phải cửa khách bấm, nên không ghi là lỗi. Chỉ nêu để chat biết.
+- PHIEN_BAN giữ 45 (chưa đọc được main). Khi công tắc = 0, cổng vẫn chạy 2 truy vấn mỗi lần gọi; đã là Phát hiện cũ.
+
+NGHIỆM THU: 9/10 mục có bằng chứng · mục thiếu: (3) "Quầy KHÔNG đổi" — mới đủ cho đổi quà, quầy nhận điểm / nhận mã bill / nhập gift card chỉ được canh một phần (lỗi trên).
+1. 4 cửa dùng CÙNG canDongY: có — server/routes/kh/index.js:267-273 (chanChuaDongY gọi canDongY + docDongY), gắn ở :278, :417, :476, :503, :504.
+2. Xem / đăng nhập vẫn được: có — C1 (thu_DONGY2.js:237-250): đăng nhập bằng mã và mật khẩu; /toi, /diem, /don, /vi, báo giá, /qua, /gift-card/da-mua, /menu đều 200.
+3. Quầy không đổi: một phần — diff 36b1084..HEAD không đụng file quầy; E6 đầy đủ; E7/E8 thiếu như đã nêu.
+4. Hợp đồng ghi 4 cửa + ghi chú: có — HOP_DONG_API_KH.md:39, 47, 59, 60, 87-90, 229, 267, 675, 684, 919. Bài hợp đồng trên HEAD 189·0; trên gốc (mình chạy) 186·3.
+5. App xử lý như /don: có — HOP_DONG:91-93; BAO_APPKH.md mục "App xử lý một cách cho MỌI cửa".
+6. Mỗi cửa 3 ca: có — E1–E4 a/b/c (thu_DONGY2.js:326-357). E3 (a) và (c) dùng CÙNG ma_bam; trên gốc E3c đỏ 409 DA_DOI_ROI (mình chạy).
+7. MỘT câu ở loi.js: có — loi.js:24; E5 so 6 lần với câu viết tay; đột biến VS-LOI-CU bị bắt.
+8. Hợp đồng ghi hiện câu + mở màn + làm lại: có — HOP_DONG:91-93.
+9. Đột biến gỡ chặn từng cửa: có — mình chạy BV-CHAN-DAT-DON, BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP, VS-CHAN-SAU-GIU-LUOT, VS-CHAN-CA-QUAY, VS-LOI-CU → 8/8 BẮT; 4 đột biến mới → 4/4 BẮT; đối chứng 43·0; danh sách đủ 30.
+10. Bài thử đỏ trên gốc: có — cây gốc 9490226 → thu_DONGY2 24·19 (đỏ ở E1a–E4a, E3c, E4d, E5…), thu_HOPDONG_KH 186·3. Khớp bang_chung_do.txt:77-85. HEAD 43·0 / 189·0.
+
+Kiểm 4 lỗi vòng 1:
+- Lỗi 1: có ca, nhưng chưa đủ sâu (lỗi mới ở trên).
+- Lỗi 2: đã sửa — thu_DONGY2.js:236, thu_HOPDONG_KH.js:236/:245. Grep "CHỈ chặn POST /don|hai cửa|câu cũ" chỉ còn ở nhật ký / ke_hoach cũ / bang_chung_do.
+- Lỗi 3: đã sửa — có E4d; VS-GIFT-SAU-GIU-LUOT bị bắt; trên gốc lần thứ 6 ra 429.
+- Lỗi 4: đã sửa — kiểm bằng đột biến như ở NGHI NGỜ.
+
+Các mục soát khác:
+- K4: 23 cửa có token (kh/index.js:262-571). Các cửa ghi tiền / điểm / ví do khách bấm đều đã chặn, trừ /don/:ma/huy (hoàn tiền, cố ý để mở). /gia-han, /giao/bao-phi, /danh-gia/*, /thiet-bi không đụng tiền. Hàm App dùng chung với quầy có đúng 4: doiQua (loyalty.js:78, :103), nhapCoGioiHan (gift-card.js:90), nhanDiemMaBill và nhanMaUuDai (signup-codes.js:173, :323). Không còn câu chữ cũ nào trong code, hợp đồng, thư hay màn.
+- K5: không chặn oan trong code hiện tại.
+- Đường tiền: cổng chỉ đọc req.khach.id từ token và Cài đặt; không có trường tiền nào lấy từ client.
+- P1: AppKhachHang.jsx và dist cùng commit fe09c524; index.html trỏ index-BLUm0zbq.js; bundle có câu mới; không còn bundle cũ.
+- Đơn giản: một middleware khoảng 8 dòng, đặt đúng chỗ; không có phần rườm rà. Cây làm việc sạch; origin..HEAD rỗng.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test / --day-du (đang chạy nền theo lời dặn) và không chạy cong.js. Băm dist với src chưa so bằng máy.
+- Không đọc được main (PHIEN_BAN).
+- App KH thật xử lý 403 ở 4 cửa ra sao: nằm ngoài kho.
+- CHECKLIST_CODE.md chỉ tra các mục CLAUDE.md trỏ tới cho việc này (E11-13, P1, P4).
+
+BÀI HỌC:
+- KHOÁ (K3/K5): ca "quầy KHÔNG bị chặn" cho một hàm dùng chung phải đi tới bước GHI thật (200 + dấu vết tiền / điểm đổi đúng), không dừng ở nhánh "mã không có" hay "chương trình tắt". Đột biến tương ứng phải có thêm bản "cổng đặt SÂU" (sau tra mã / sau kiểm cấu hình), không chỉ "cổng ở đầu hàm".
+- NGUYÊN TẮC (K3): dấu vết trong tên ca ("ví không đổi") chỉ có nghĩa khi đầu vào có khả năng làm dấu vết đổi. Dùng mã giả thì dấu vết luôn đứng yên, tên ca nói quá.
+- NGUYÊN TẮC (TACH-GL): sửa lỗi người soát báo ở bài thử hợp đồng thì ghi một đột biến đưa đúng lỗi cũ trở lại, thay vì "kiểm tay bằng node".
+```
+
+### Vòng sửa 2 phần 2 (11.12.2026) — chỉ bài thử, KHÔNG đổi mã chạy
+- Lỗi (E7/E8 dừng trước bước ghi): E7 quầy nhập gift card THẬT (tạo bằng `taoThe` của máy chủ đang thử, order_id 0) → 200 + ví +50.000; E8 bật nhận điểm +
+  ưu đãi khách mới (mẫu voucher), 2 bill THẬT qua `POST /pos/orders`, 2 khách tạo SAU bill → quầy nhận điểm 200 + điểm tăng, nhận mã bill 200 + 1 voucher
+  (`pos_voucher_grants`); trả cấu hình về tắt sau ca. Đột biến cổng đặt SÂU: VS-GIFT-SAU-TIM (nhapMa, sau khi tìm thấy thẻ) → E7, VS-DIEM-SAU-TIM
+  (nhanDiemMaBill, sau tra mã) → E8, VS-MA-BILL-SAU-TIM (nhanMaUuDai, sau tra mã) → E8.
+- Nghi ngờ E4a: E4 dùng thẻ THẬT ((a)/(c) cùng thẻ, (b) thẻ khác) → "ví không đổi" giờ có nghĩa (trên gốc E4a đỏ 0→50000).
+- Câu "quầy không đổi khoá cho CẢ BỐN hàm" (ke_hoach mục 9, vòng sửa 1) chỉ đúng SAU vòng sửa 2 — xem dòng ke_hoach thêm dưới.
+- Bằng chứng: gốc 9490226 → 23·20; HEAD 14f2bd5e → 43·0 (bang_chung_do.txt).
+- Không làm: đơn App tạo trước khi bật mà hoàn tất sau khi bật vẫn tích điểm — đường bị động, không phải cửa khách bấm (ghi Phát hiện).
+
+| Chỗ vá (vòng sửa 2) | Đột biến | Ca phải bắt |
+|---|---|---|
+| cổng không đặt sâu trong nhapMa (quầy gift card) | VS-GIFT-SAU-TIM | E7 |
+| cổng không đặt sâu trong nhanDiemMaBill (quầy nhận điểm) | VS-DIEM-SAU-TIM | E8 |
+| cổng không đặt sâu trong nhanMaUuDai (quầy nhận mã bill) | VS-MA-BILL-SAU-TIM | E8 |
+- Kiểm sau vòng sửa 1 (HEAD 495b4b9e): `npm test -- --day-du` → ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
+- Đột biến cả bộ sau vòng sửa 2: ĐỐI CHỨNG 43·0 / 152·0 → **33/33 BẮT**. Tên mới: VS-GIFT-SAU-TIM, VS-DIEM-SAU-TIM, VS-MA-BILL-SAU-TIM.
+- Đơn App tạo TRƯỚC khi bật công tắc mà hoàn tất SAU khi bật vẫn tích điểm cho khách chưa đồng ý (đường bị động, không phải cửa khách bấm — soát phần 2 vòng 2). Chủ quán quyết nếu cần chặn.
