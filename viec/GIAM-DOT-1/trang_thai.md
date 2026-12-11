@@ -53,7 +53,7 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
 - `(cd client && npm run build)` đã chạy, dist commit cùng src. `bash ban_mau_pos/chay_thu.sh`: 235 đạt · 0 hỏng (số phép không giảm).
 - `node cong_cu/thu_HOPDONG_KH.js`: 189 đạt · 0 hỏng (hợp đồng v48 TẠM).
 
-## Chỗ vá → đột biến (`viec/GIAM-DOT-1/dot_bien.py`, sau soát vòng 1: 85 đột biến · BẮT 85 · đối chứng XANH 91/0 — lần đầu 73 / 73, 82/0)
+## Chỗ vá → đột biến (`viec/GIAM-DOT-1/dot_bien.py`, sau soát vòng 2: 86 đột biến · BẮT 86 · đối chứng XANH GIAMDOT1 91/0 + GIAOMA1 103/0 — lần đầu 73 / 73, 82/0)
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
 | uuDai.js `banGia` luật B (tích / không tích / bằng / làm tròn theo ly / khong_giam / giá 0) | VS-TICH-MIN (B2) · VS-KHONG-TICH-CHONG (B3) · VS-HANG-TREN-GOC (B2) · VS-BANG-LAY-HANG (B4) · VS-DOT-TREN-TONG (B5b) · BV-KHONG-GIAM (B19) · VS-GIA-0 (B19b) |
@@ -67,7 +67,7 @@ Xem `ke_hoach.md` mục 0 — 7 câu MỚI (Q1–Q7), mỗi câu có đề xuấ
 | hoaDon.js (máy chủ + client) / tienDaTra.js / doiSoat.js / doiSoatDot.js | BV-GIAM-MA-HOA-DON · BV-HOA-DON-DOT · VS-PHAN-TRAM-GOC (C2) · BV-BILL-DONG (C3) · BV-TIEN-DA-TRA (C8) · BV-DOI-SOAT · VS-DOI-SOAT-HUY (D1) · BV-DOI-SOAT-MAN (D2) |
 | products.js / kh/index.js (menu quầy, menu App) | BV-PRODUCTS (E2) · VS-PRODUCTS-KENH (E2b) · BV-MENU-GIA-HANG (F1) · BV-MENU-UU-DAI (F1b) · VS-MENU-UU-DAI-BO-GV (F1c) · BV-MENU-TOPPING (F1e) |
 | BanHang/tinh.js · bản mẫu · CaiDat/dotGiamTinh.js | VS-TINH-TICH-MIN · BV-TINH-DOT (E3) · BV-BAN-MAU-CHIP · BV-BAN-MAU-GIO (E1) · VS-MAN-DOT-KHONG-TICH · VS-MAN-DOT-NGUONG (A7) |
-| orders.js nền mã Ahamove (`maAha` trừ `giamDot`) | **CHƯA KIỂM** — cần dựng báo phí giao + kho mã Ahamove; không đột biến |
+| orders.js nền mã Ahamove (`maAha` trừ `giamDot`) | BV-AHA-NEN (bài thu_GIAOMA1, ca S5 — soát vòng 2; trước đó ghi nhầm CHƯA KIỂM) |
 | backup.js hai bảng mới | bài cũ thu_SAOLUU2 D2 (đã đỏ thật khi thiếu — không đột biến riêng) |
 | (vòng 1) dotGiam.js `kiemDot` đợt tắt / bật (`conBan`) | VS-TAT-VAN-KIEM-BAN · VS-BAT-BO-KIEM-BAN (A2h) |
 | (vòng 1) client/src/utils/hoaDon.js `tienDuPhong` · InvoicePreview.jsx (3 chỗ gọi) · InvoicePrint.jsx (chép `giam_dot`) | VS-DU-PHONG-BO-DOT (C12) · BV-DU-PHONG-GOI · BV-IN-MAP-DOT (C12b) |
@@ -85,7 +85,7 @@ BV-TONG-DOT BV-DISCOUNT-DOT BV-KENH-CHOT BV-KENH-TAO-PHIEN BV-KENH-BAO-GIA BV-BA
 VS-PHAN-TRAM-GOC BV-BILL-DONG BV-TIEN-DA-TRA BV-DOI-SOAT VS-DOI-SOAT-HUY BV-DOI-SOAT-MAN BV-PRODUCTS VS-PRODUCTS-KENH BV-MENU-GIA-HANG
 BV-MENU-UU-DAI VS-MENU-UU-DAI-BO-GV BV-MENU-TOPPING VS-TINH-TICH-MIN BV-TINH-DOT BV-BAN-MAU-CHIP BV-BAN-MAU-GIO VS-MAN-DOT-KHONG-TICH VS-MAN-DOT-NGUONG
 VS-TAT-VAN-KIEM-BAN VS-BAT-BO-KIEM-BAN VS-DU-PHONG-BO-DOT BV-DU-PHONG-GOI BV-IN-MAP-DOT BV-GIO-DOT BV-TOPPING-DOT VS-CHIP-LUON-RONG BV-UU-DAI-DONG
-BV-GIO-GOI BV-GIA-THE-MON BV-KHUNG-TOPPING
+BV-GIO-GOI BV-GIA-THE-MON BV-KHUNG-TOPPING BV-AHA-NEN
 
 ## Soát lần 1 (`/ra-soat`, agent độc lập — chép nguyên văn)
 
@@ -213,11 +213,98 @@ BÀI HỌC:
 | Nghi ngờ · min_order xét trước đợt | Ghi Phát hiện (câu cho chủ quán, không chặn: hôm nay hạng cũng xét như vậy). | — |
 | Nghi ngờ · lệch 1đ `tier_unit_price` khi SL lớn | Khuôn có sẵn (hạng cũ cũng chia tròn theo dòng); ghi Phát hiện. | — |
 
-- Bài thử sau vòng 1: **91 ca**. Trên bản TRƯỚC vòng sửa (f54687a): 85 đạt · 4 hỏng — đỏ đúng A2h, C12, E4, E4b (C12b/E4c dò mã nguồn mới, C6/C7/D1b là ca phủ đường song song — xanh trên f54687a vì hành vi đã đúng, đỏ trên gốc 05f69d2).
+- Bài thử sau vòng 1: **91 ca**. Trên bản TRƯỚC vòng sửa (f54687a): 85 đạt · 6 hỏng — đỏ A2h, C12, C12b, E4, E4b, E4c (C6/C7/D1b là ca phủ đường song song — xanh trên f54687a vì hành vi đã đúng, đỏ trên gốc 05f69d2). [soát 2 sửa số: lần đầu ghi nhầm "85 · 4"]
   Trên gốc 05f69d2: 3 đạt · 88 hỏng.
 - 12 đột biến mới: BẮT 12 · đối chứng XANH 91/0. Chạy lại TRỌN bộ: 85 đột biến · BẮT 85 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - `npm test -- --day-du` sau vòng 1 (build dist mới): PASS 220 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn); dist KHỚP src. Bản mẫu và hợp đồng
   App KH không đổi ở vòng 1 (chay_thu.sh 235/0 và thu_HOPDONG_KH 189/0 từ lượt trước vẫn đúng cho HEAD).
+
+## Soát lần 2 (`/ra-soat`, agent độc lập — chép nguyên văn)
+
+Tóm lại: mình đã soát lại cả nhánh và từng lỗi của lần 1. Năm lỗi đã được xử lý thật, có ca thử và đột biến bắt được. Lỗi 4 không sửa, nhưng lý do có căn cứ đọc được trong code. Không thấy lỗi tính tiền nào. Kết luận vẫn là **KHÔNG ĐẠT** vì còn đúng một chỗ vá tiền không có bài thử: chỗ trừ đợt khỏi ngưỡng mã Ahamove. Máy ghi là "không dựng được", nhưng bài cũ `thu_GIAOMA1.js` đã có sẵn khung để dựng. Ngoài ra có một con số sai trong báo cáo. Cả hai sửa nhỏ, chừng một ca thử và một đột biến.
+
+**Lệnh đã chạy trong lượt này** (cây vẫn sạch sau khi chạy):
+- `node cong_cu/thu_GIAMDOT1.js` → 91 đạt · 0 hỏng.
+- `dot_bien.py --goc 05f69d2` → 3 đạt · 88 hỏng, thoát 1.
+- `dot_bien.py` chạy trọn bộ → đối chứng xanh 91/0; 85 đột biến, bắt 85, không cái nào sống, hỏng hay lạc.
+- `dot_bien.py --goc f54687a` → **85 đạt · 6 hỏng**: A2h, C12, C12b, E4, E4b, E4c.
+- `chay_thu.sh` → 235/0. `thu_HOPDONG_KH` → 189/0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 220 · FAIL 0 · CẢNH BÁO 1. Phép so dist với src nằm trong số PASS.
+- Chạy lại các bài cũ có đụng tới, tất cả xanh: GIAOMA1 101/0 · UUDAI1 88/0 · DOISOAT1 136/0 · HUY1 59/0 · VOUCHER2 146/0 · DIEMMON1 · TOPPING1 105/0 · GIAMCHO1 · SAOLUU2 · KH1 · KHAPI2 · KHMUA1 · HD1 · HDKH1 · GIAO1 · BH2 · GIAODIEN2/5 · GONMENU2 · QUYENRA1 · CHUKHACH1 · KHSP1 · THONGTINMON1 · MANKHACHMENU1 · NAP1 · KHACHCK1 · DIEMTHAT1.
+- QUATANG1 ra 116/2 (D1, D2), nhưng y hệt trên gốc 05f69d2 → lỗi có sẵn, không do việc này.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/routes/orders.js:957 — NẶNG (đụng tiền) — K3
+    - Chỗ vá: nền mã Ahamove trừ thêm `giamDot`. Số này quyết khách có qua ngưỡng mã giảm phí giao không
+      (giaoHang.js:231 `tienMon < cd.ma_nguong`).
+    - Không có ca thử, không có đột biến. Kế hoạch §9.5 (ke_hoach.md:238) đã hứa BV-AHA-NEN.
+    - trang_thai.md:70 ghi "CHƯA KIỂM — cần dựng báo phí giao + kho mã Ahamove". Lý do không đứng:
+      cong_cu/thu_GIAOMA1.js:124 (`caiMa`, ngưỡng 100.000) và :135 (tinh-thu kèm `giao.ma_bao_phi`) đã có sẵn khung đó.
+    - Đọc code thì vá đúng hướng (trừ giamDot như mọi khoản giảm khác). Nhưng không có gì canh nếu nó bị gỡ.
+    - Cách sửa: một ca qua ngưỡng, chọn số để giá gốc ≥ ngưỡng nhưng giá sau đợt < ngưỡng → không có giảm Ahamove.
+      Thêm ca ngay trên ngưỡng, cộng đột biến BV-AHA-NEN.
+ 2. viec/GIAM-DOT-1/trang_thai.md:216 và bang_chung_do.txt:50 — NHẸ — K1
+    - Hai file ghi "f54687a: 85 đạt · 4 hỏng". Số này không cộng ra 91.
+    - Chạy lại ra 85 đạt · 6 hỏng: C12b và E4c cũng đỏ trên f54687a.
+    - KHUON_LOI bổ sung 11.11 đòi cập nhật mọi số sau mỗi vòng sửa.
+NGHI NGỜ:
+ - orders.js:794 và products.js:59 đọc đợt ngoài try. Đọc hỏng → POST /orders, tinh-thu, GET /products và /api/kh/menu cùng trả 500.
+   Chú thích nói đây là chủ ý. Rủi ro bước 083 hỏng thì cũng như các bước cũ thêm cột vào pos_orders: bước 024, 026, 036 —
+   INSERT đơn đằng nào cũng hỏng theo.
+   Mình ghi lại cho chủ quán biết, không tính là lỗi.
+ - dotGiam.js:59-61 + DotGiam.jsx:38: sửa một đợt đang BẬT có món đã ngừng bán (ví dụ chỉ muốn gia hạn ngày) → 400 với câu chung
+   "Có món không tồn tại…". Màn hiện món đó là "Món #id 0đ → 0đ". Người dùng tự tìm và bấm Bỏ được, nên không chặn oan
+   hẳn, nhưng câu báo không chỉ ra món nào. NHẸ.
+ - Lỗi 4 của lần 1 (kh/index.js:199, docGioVang không bọc): mình chấp nhận lý do của máy.
+   flashState.js:28-33 chỉ ném khi đọc pos_settings hỏng. topping.js:38-41 (docToiDaPhan, không bọc) cũng đọc pos_settings
+   trong cùng Promise.all. Bọc riêng phần Giờ vàng là mã chết.
+NGHIỆM THU:    7/8 mục có bằng chứng · mục thiếu: G (một phần — chỗ vá orders.js:957 không có ca và đột biến; xem lỗi 1)
+ A — có: A1–A7, A1b, A2b–h, A3b/c, A4b/c, A6b; BV-QUYEN, BV-VAI-TRO; trạng thái tự tính (dotGiam.js:21-25, A5).
+ B — có: B1–B20 và K1 đối chứng.
+     Luật B tích / không tích / bằng: uuDai.js:84-99. Q1: giaHang.js:32-36. Q4: uuDai.js:53.
+     Mọi đường tạo đơn: B17/b/c; kênh không đọc từ thân yêu cầu (giuCho.js:86, :183; donApp.js:254). Biên ngày: B12.
+ C — có: C1–C12, C12b, C8b.
+     Huỷ qua đường thật: C6 (PUT /cancel → pos_hoan_tien_mat 24.300).
+     Đền qua đường thật: C7 (POST /damages, trần 25.200, truDiemHoan −25; damages.js:209, :228). Bill dự phòng: C12, C12b.
+ D — có: D1, D1b (tổng thu không lệch), D2. Tuần / tháng dùng cùng tongHop (doiSoat.js:474).
+ E — có: E1/b/c, E2/b, E3, E4/b/c; chay_thu.sh 235/0.
+     Thứ tự commit "bản mẫu trước" đã vi phạm và không sửa lại được — máy đã ghi vào Bài học.
+ F — có: F1–F3, F1b–e; thu_HOPDONG_KH 189/0; hợp đồng v48 TẠM có ghi chú, khối máy đọc, nhật ký.
+ G — thiếu một phần: 85/85 đột biến bắt, nhưng vế orders.js:957 không có (lỗi 1).
+ H — có: ke_hoach.md §7, 3 thao tác.
+CHƯA SOÁT ĐƯỢC:
+ - Chưa chạy `node tu_chay/cong.js chay` và `/soat-bao-mat` — đúng thứ tự, là bước sau.
+ - Không xem được demo của chủ quán. Không thử giao diện thật trên điện thoại.
+ - Không đo được thời gian bước 083 chép _sao_luu hai bảng đơn trên Turso thật.
+ - Nối dây JSX (BanHangMoi, KhungChonMon, InvoicePreview) chỉ khoá bằng phép dò mã nguồn (E4c, C12b — kiểu E11), không chạy cây React.
+BÀI HỌC:
+ - KHOÁ: chỗ vá tiền ghi "CHƯA KIỂM" phải kèm kết quả `grep -l <hàm> cong_cu/thu_*.js`. Có bài cũ đã dựng sẵn khung thì không được ghi CHƯA KIỂM.
+ - NGUYÊN TẮC (K1): số "trên bản trước vòng sửa" phải cộng ra đúng tổng số ca, và phải dán dòng tổng của lần chạy thật.
+   Lần này 85 + 4 ≠ 91.
+ - ĐƠN GIẢN (không chặn):
+   · kh/index.js:63-73 `uuDaiKhach` là luật giá (gọi chonGioVang, giaHangMon) nằm trong file route. LUAT §3 muốn để ở
+     utils/giaHang.js, cạnh chonGioVang.
+   · BanHang/tinh.js `dongUuDaiDot` viết cứng chữ "Ưu đãi " thay vì dùng khoá chữ cài được `dot`, nên chữ ở giỏ quầy có thể
+     khác chữ trên bill.
+   · Luật B đang có 3 bản: máy chủ, xem trước ở quầy (tinh.js giaLuatB), bản mẫu. Kế hoạch đã duyệt chỗ này, nhưng là rủi ro
+     chép logic (C15).
+   · Quy tắc đối soát có đủ (doiSoat.js:184-190, DoiSoat.jsx).
+```
+
+Hai file máy cần sửa: `/home/user/pos-tuquyduong/server/routes/orders.js` (thêm ca và đột biến cho dòng 957) và `/home/user/pos-tuquyduong/viec/GIAM-DOT-1/trang_thai.md` cùng `bang_chung_do.txt` (sửa số 85 · 4 thành 85 · 6).
+
+## Vòng sửa 2 (theo soát lần 2)
+| Lỗi soát | Đã làm | Ca / đột biến |
+|---|---|---|
+| 1 · orders.js:957 nền mã Ahamove trừ `giamDot` không ca, không đột biến (NẶNG — K3) | Thêm mục **[S5]** vào bài cũ `cong_cu/thu_GIAOMA1.js` (dùng khung Ahamove giả + kho mã có sẵn): món 111.110 đợt 10 % = 99.999 < ngưỡng 100.000 → KHÔNG gắn mã (giá gốc ≥ ngưỡng — quên trừ đợt sẽ gắn nhầm); 111.111 đợt 10 % = 100.000 = ngưỡng → gắn mã (K5). `dot_bien.py` nhận thêm cột "bài" cho từng đột biến, đối chứng mỗi bài một lần. | S5 (2 ca) · BV-AHA-NEN — BẮT |
+| 2 · số "f54687a: 85 · 4" sai (NHẸ — K1) | Sửa thành 85 · 6 (A2h, C12, C12b, E4, E4b, E4c) ở trang_thai.md và bang_chung_do.txt — đúng dòng tổng lần chạy thật. | — |
+| Nghi ngờ · sửa đợt BẬT có món đã ngừng bán → 400 câu chung | Không sửa (NHẸ, người soát xác nhận không chặn oan hẳn: màn hiện "Món #id", bấm Bỏ được) — ghi Phát hiện. | — |
+| Đơn giản · `uuDaiKhach` trong route; chữ "Ưu đãi " cứng ở giỏ quầy; 3 bản luật B | Không đổi trong việc này (không chặn) — ghi Phát hiện / Bài học. | — |
+
+- thu_GIAOMA1: gốc 05f69d2 101 đạt · 2 hỏng (đỏ đúng 2 ca S5) → HEAD 103 đạt · 0 hỏng. Bài sửa thường (LUAT §6.8: đỏ trên gốc), có `SỐ CA`.
+- `node cong_cu/thu_GIAMDOT1.js` vẫn 91 / 0 (bài không đổi ở vòng 2).
 
 ## Phát hiện
 - Người gác chặn tạo `ban_mau_pos/thu/thu_dot.js` (G-LUAT: file luật chỉ sửa được khi Phạm vi ghi ĐÚNG TÊN file, phiếu ghi glob `ban_mau_pos/**`)
@@ -235,5 +322,10 @@ BÀI HỌC:
   xét trước hạng: mã tối thiểu 30.000 vẫn nhận Trà 35.000 bán 28.000 sau đợt. Muốn xét SAU đợt thì mở việc riêng.
 - (soát 1) Lệch tối đa 1đ / dòng giữa `tier_unit_price × SL` và số dòng thật khi SL lớn và số lẻ (33.333 × 3 đợt 15 % + hạng 10 %: 76.500 vs 76.499) —
   khuôn có sẵn của giá hạng (chia tròn theo dòng), đợt không làm nặng thêm; đền / hoàn đã chặn trên theo số dòng thật (tienDaTra).
+- (soát 2) Sửa một đợt đang BẬT mà có món đã ngừng bán (vd chỉ gia hạn ngày) → 400 "Có món không tồn tại, đã ngừng bán hoặc chưa có giá" không chỉ ra món
+  nào; màn hiện món đó là "Món #id" — bấm Bỏ là lưu được. Việc sau có thể kèm danh sách món trong câu lỗi.
+- (soát 2) `uuDaiKhach` (kh/index.js) là luật giá nằm trong file route — LUAT §3 muốn ở `utils/giaHang.js` cạnh `chonGioVang`; dời khi chạm lần sau.
+- (soát 2) Dòng "Ưu đãi <tên đợt>" ở giỏ quầy (`dongUuDaiDot`, tinh.js) viết cứng chữ "Ưu đãi" — bill dùng chữ cài được `chu_khach_dot`; giỏ là màn nhân viên
+  nên chưa đổi.
 - (soát 1) Bill dự phòng `InvoicePrint.jsx` / `InvoicePreview.jsx` và nối dây màn Bán hàng chỉ khoá bằng phép dò mã nguồn (E11: mẫu tự tính phải biến mất +
   đủ chỗ gọi hàm thuần) — bài node không dựng được cây React của hai màn này.

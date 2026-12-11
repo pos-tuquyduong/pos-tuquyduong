@@ -8,6 +8,8 @@
 Khuôn viec/VI-ME-1/dot_bien.py: chép server/ + client/src/ + ban_mau_pos/ + cong_cu/ + HOP_DONG_API_KH.md ra thư mục tạm (BẢN CHÉP THẬT —
 chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài trong bản sao
 (`node <tạm>/cong_cu/thu_GIAMDOT1.js`; --goc: trọn cây commit gốc + cong_cu/ hiện tại — bài tự lấy máy chủ ở <tạm>/server, giao diện ở <tạm>/client/src, bản mẫu ở <tạm>/ban_mau_pos).
+Đột biến có cột thứ tư = bài khác (vd 'GIAOMA1' → `node <tạm>/cong_cu/thu_GIAOMA1.js`, bài đó đọc máy chủ ở <tạm>/server); mỗi bài dùng tới
+có một lần ĐỐI CHỨNG riêng.
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 Không đụng server/ thật, data/, Turso.
 """
@@ -125,6 +127,9 @@ DOT_BIEN = [
   ('BV-GIO-GOI', [('client/src/pages/BanHang/BanHangMoi.jsx', 'const moi = dongGioMoi(s, maDong.current++, { note, quantity, topping });',
     'const moi = { key: maDong.current++, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id, product_name: s.name, unit_price: s.price, quantity, note, topping };', 1)], r'✗ E4c '),
   ('BV-GIA-THE-MON', [('client/src/pages/BanHang/BanHangMoi.jsx', 'phanTramHang(hang, dacBiet), s.dot);', 'phanTramHang(hang, dacBiet), null);', 1)], r'✗ E4c '),
+  # ── soát vòng 2: nền mã Ahamove trừ giảm đợt (orders.js) — bài thu_GIAOMA1 (khung Ahamove giả có sẵn), ca S5 ──
+  ('BV-AHA-NEN', [(O, 'tienMonThuong - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher',
+    'tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher', 1)], r'✗ S5 món 111\.110 ', 'GIAOMA1'),
   ('BV-KHUNG-TOPPING', [('client/src/pages/BanHang/KhungChonMon.jsx', ': [...ds, toppingMoi(t)]));',
     ': [...ds, { product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price, so_phan: 1 }]));', 1)], r'✗ E4c '),
 ]
@@ -162,12 +167,12 @@ def lenh(tmp, bai='GIAMDOT1'):
   return ['node', os.path.join(tmp, 'cong_cu', f'thu_{bai}.js')]
 
 
-def chay(ten, thay, mau):
+def chay(ten, thay, mau, bai='GIAMDOT1'):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
       return ten, 'HỎNG', loi
-    r = subprocess.run(lenh(tmp), cwd=tmp, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(lenh(tmp, bai), cwd=tmp, capture_output=True, text=True, timeout=300)
     ra = re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
     hong = [l.strip() for l in ra.splitlines() if '✗' in l]
     if not re.search(r'\d+ đạt · \d+ hỏng', ra):
@@ -182,10 +187,10 @@ def chay(ten, thay, mau):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def doi_chung():
+def doi_chung(bai='GIAMDOT1'):
   tmp, _ = ban_sao([])
   try:
-    r = subprocess.run(lenh(tmp), cwd=tmp, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(lenh(tmp, bai), cwd=tmp, capture_output=True, text=True, timeout=300)
     ra = re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
     m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
     return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
@@ -222,10 +227,11 @@ if __name__ == '__main__':
   ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
   if chon and len(ds) != len(chon):
     sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
-  ok, dong = doi_chung()
-  print(f'ĐỐI CHỨNG (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
-  if not ok:
-    sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
+  for bai in sorted({d[3] if len(d) > 3 else 'GIAMDOT1' for d in ds}):   # mỗi bài dùng tới một lần đối chứng
+    ok, dong = doi_chung(bai)
+    print(f'ĐỐI CHỨNG thu_{bai}.js (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
+    if not ok:
+      sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
   with ThreadPoolExecutor(max_workers=4) as ex:
     kq = list(ex.map(lambda d: chay(*d), ds))
   for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')

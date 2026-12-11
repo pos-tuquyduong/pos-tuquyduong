@@ -47,8 +47,8 @@ GỐC 05f69d2: 3 đạt · 88 hỏng (thoát 1; bài 91 ca sau soát vòng 1 —
   ✗ C12 bill dự phòng (tienDuPhong) …   ✗ C12b InvoicePreview gọi tienDuPhong(data) 3 chỗ …  — 0 · true
   ✗ D1b tổng thu không lệch: bán +72.900, trả ra +24.300, ròng +48.600  — 81000 27000 54000
   ✗ E4 / E4b / E4c màn Bán hàng: dòng giỏ / topping mang đợt, chip, dòng Ưu đãi, nối dây  — {"dg4":null,"tp4":null}
-  Trên bản TRƯỚC vòng sửa 1 (f54687a, cùng bài 91 ca): 85 đạt · 4 hỏng — đỏ A2h, C12, E4, E4b (C12b / E4c dò mã mới; C6 / C7 / D1b là ca phủ
-  đường huỷ / đền thật — hành vi đã đúng ở f54687a, đỏ trên gốc).
+  Trên bản TRƯỚC vòng sửa 1 (f54687a, cùng bài 91 ca): 85 đạt · 6 hỏng — đỏ A2h, C12, C12b, E4, E4b, E4c (C6 / C7 / D1b là ca phủ đường huỷ /
+  đền thật — hành vi đã đúng ở f54687a, đỏ trên gốc). [soát 2 sửa số: lần trước ghi nhầm "85 · 4" — chạy lại ra 85 · 6, khớp 91 ca]
 HEAD (đã vá): 91 đạt · 0 hỏng
 SỐ CA thu_GIAMDOT1.js: 91
 
@@ -76,6 +76,13 @@ SỐ CA thu_GONMENU2.js: 63
 SỐ CA thu_QUYENRA1.js: 77
 SỐ CA thu_BH2.js: 100
 SỐ CA thu_CHUKHACH1.js: 42
+
+══ Bài CŨ thêm ca (soát vòng 2) — cong_cu/thu_GIAOMA1.js, mục [S5] ngưỡng mã Ahamove tính SAU đợt ══
+thu_GIAOMA1.js   GỐC 05f69d2: 101 đạt · 2 hỏng (thoát 1)
+  ✗ S5 món 111.110 đợt 10 % = 99.999 (< ngưỡng, giá gốc ≥ ngưỡng) → KHÔNG gắn mã, tổng 99.999 + 25.000 = 124.999  — [200,131110,1068,…]
+  ✗ S5 món 111.111 đợt 10 % = 100.000 (bằng ngưỡng) → gắn mã, tổng 100.000 + 25.000 − 5.000 = 120.000  — [200,131111,1069,…]
+                 HEAD: 103 đạt · 0 hỏng
+SỐ CA thu_GIAOMA1.js: 103
 
 ══ Đột biến (python3 viec/GIAM-DOT-1/dot_bien.py) ══
 ĐỐI CHỨNG (bản chưa đột biến): XANH · 82 đạt · 0 hỏng
