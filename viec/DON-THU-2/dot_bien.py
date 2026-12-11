@@ -44,8 +44,12 @@ DOT_BIEN = [
   # ── chặn tiền qua cổng ──
   ('BV-CONG', [(O, "await danhDauThu.chanTienCong(tx, order.id) || await", "await", 1)], r'✗ H1 '),
   # ── chặn đơn đã đền (soát vòng 1) ──
-  ('BV-DA-DEN', [(O, " || await danhDauThu.chanDaDen(tx, order.id);", ";", 1)], r'✗ H6 '),
-  ('VS-DEN-MOI-SU-CO', [(DT, "FROM pos_damage_logs WHERE order_id = ? AND action = 'refund' LIMIT 1", "FROM pos_damage_logs WHERE order_id = ? LIMIT 1", 1)], r'✗ K9 '),
+  ('BV-DA-DEN', [(O, " || await danhDauThu.chanDaDen(tx, order.id) ||", " ||", 1)], r'✗ H6 '),
+  ('VS-DEN-MOI-SU-CO', [(DT, "WHERE d.order_id = ? AND d.action = 'refund'\n", "WHERE d.order_id = ?\n", 1)], r'✗ K9 '),
+  ('VS-DEN-MOI-CACH-TRA', [(DT, "WHERE d.order_id = ? AND d.action = 'refund'\n    AND ${coTienNgoai('o')} LIMIT 1", "WHERE d.order_id = ? AND d.action = 'refund' LIMIT 1", 1)], r'✗ K10 '),
+  # ── chặn đơn mua gói đã lấy lượt + có tiền mặt / CK (soát vòng 2) ──
+  ('BV-GOI-DA-LAY', [(O, " || await danhDauThu.chanGoiDaLay(tx, order.id);", ";", 1)], r'✗ H7 '),
+  ('VS-GOI-MOI-CACH-TRA', [(DT, "WHERE p.order_id = ? AND p.delivered_qty > 0\n    AND ${coTienNgoai('o')} LIMIT 1", "WHERE p.order_id = ? AND p.delivered_qty > 0 LIMIT 1", 1)], r'✗ K11 '),
   ('VS-CONG-TAY', [(DT, "  const cong = Object.keys(TEN_CONG);", "  const cong = [...Object.keys(TEN_CONG), 'tay'];", 1)], r'✗ H2 '),
   ('BV-CONG-QR', [(DT, "(cach = 'payos' OR nguon IN", "(nguon IN", 1)], r'✗ H3 '),
   # ── giao ──
