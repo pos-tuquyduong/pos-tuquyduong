@@ -65,6 +65,7 @@ Số bước nâng cấp: KHÔNG cần (đơn thử = `huy_ly_do_ma = 'don_thu'`
 | Chỗ vá | Đột biến | Ca phải bắt |
 |---|---|---|
 | route `/:id/don-thu`: chỉ chủ quán | BV-CHU-QUAN | A1 |
+| `chanGoiDaLay` + vế "có tiền mặt / CK" của `chanDaDen` / `chanGoiDaLay` (soát vòng 2) | BV-GOI-DA-LAY, VS-GOI-MOI-CACH-TRA, VS-DEN-MOI-CACH-TRA | H7 · K11 · K10 |
 | route: PIN chủ quán trước giao dịch | BV-PIN, VS-PIN-SAU | A2 |
 | mã `don_thu` ngoài `LY_DO_HUY` / `LY_DO_THU.ma` | VS-MA-HUY-THUONG, VS-MA-THU-KHAC | A5 · A4 / D2 / F1 |
 | `hoanVi` `ngoaiVi` = 0 cho đơn thử; tổng `tai_khoan` | BV-THU-VI, VS-TAI-KHOAN-BO-NGOAI | E1 / E2 / B2 · K1 |
@@ -178,7 +179,7 @@ BÀI HỌC:
 ## Phát hiện
 - P1 · `server/utils/donThu.js` `tienMatTheoNgay` (dòng 87–92, màn Dọn dữ liệu thử — phiếu CẤM đụng KH-SDT-1) vẫn tính tiền mặt của đơn thử vào két ngày cũ khi
   xét "xoá đơn đã đếm két". Hệ quả: chỉ là phép chặn xoá thận trọng hơn (giữ đơn), không đổi tiền. Để việc sau.
-- P2 · `server/utils/doiSoat.js` `phepXacNhanTay` (dòng 393) vẫn liệt kê "xác nhận tay chuyển khoản" của đơn thử ở CẦN XEM (vàng, không đỏ) — vô hại; dòng
+- P2 · `server/utils/doiSoat.js` `phepXacNhanTay` (dòng 398 ở HEAD sau vòng sửa 2) vẫn liệt kê "xác nhận tay chuyển khoản" của đơn thử ở CẦN XEM (vàng, không đỏ) — vô hại; dòng
   mới "Đơn thử (tạo trong kỳ)" giúp chủ quán đối chiếu.
 - P3 · `ban_mau_pos/DAC_TA.md` / `ban_mau_pos.html` (bản vẽ đã chốt, CLAUDE.md §9) chưa có nút "Đánh dấu đơn thử" và nhãn "Đơn thử" ở màn Lịch sử đơn —
   ngoài Phạm vi; chat ghi vào bản mẫu khi chủ quán đồng ý.
@@ -188,8 +189,125 @@ BÀI HỌC:
   đơn thử thì chặn, hoặc ghi dấu vào nhật ký.
 - P6 · Danh sách `orders` của Báo cáo ngày (`reports.js` câu danh sách) và thống kê đầu màn Lịch sử đơn (`orders.js` GET `/`, `todayStats` — đếm cả đơn huỷ,
   có cột `cancelled_count`) vẫn thấy đơn thử như một đơn huỷ — chỉ là danh sách / đếm đơn huỷ, không cộng doanh thu (doanh thu ở đây đã tính cả đơn huỷ từ
-  trước, là chuyện cũ của màn đó). `quan_bu` của giao (giaoHang.js) vẫn tính chuyến đơn thử — đúng: tiền ship quán bù là tiền thật đã chi.
+  trước, là chuyện cũ của màn đó). `quan_bu` / `quan_du` của giao (`giaoHang.js` `doiSoatGiao`) tính chuyến của đơn thử theo `chenh` (phí khách − phí thật)
+  GIỐNG chuyến của đơn huỷ thường (không lọc trạng thái đơn) — với đơn thử, phí ship khách trả coi như chưa thu nên `quan_bu` có thể thiếu / `quan_du`
+  thừa đúng phần phí khách của chuyến đó; phí thật vẫn hiện đủ ở dòng "Phí giao đơn thử". Để việc sau nếu chủ quán muốn tách (soát lần 2).
 - P7 · Đơn thử luôn trả hàng về kho (`huyPhieuBan`, như huỷ), kể cả đơn giao đã giao xong — đúng chữ nghiệm thu "hàng trả về kho". Đồ đã pha thật thì tồn kho
   sẽ dư đúng số đó; chủ quán chỉnh kho tay nếu cần.
 - P8 · `dongChuyenKhiHoan` đóng cả chuyến `giao_loi` (chờ trả hàng) — cùng khuôn đường duyệt hoàn có sẵn; kiểm "chuyến còn chạy" đọc trước cổng trạng thái
   (một lệnh gọi xe chen giữa có thể để chuyến sống ở Ahamove) — giống đường duyệt hoàn, để việc sau nếu cần.
+- P9 · Đối soát "Điểm: cộng / trừ" (`doiSoat.js` `tongHop`, câu `pos_point_transactions`) không lọc trạng thái đơn → điểm earn của đơn thử và dòng trừ lại
+  (cùng ngày) đều hiện, cộng trừ triệt tiêu — giống huỷ thường. Kế hoạch Phần 2 viết "điểm … đều lọc `status = 'completed'`" là chưa đúng với câu này (soát
+  lần 2). Điểm KHÁCH (số dư) đúng: earn bị trừ lại (B3).
+- P10 · CÂU CHO CHỦ QUÁN (không chặn việc): đánh dấu đơn ngày cũ làm số két ngày đó tính lại; hiện có dòng "🧪 Đơn thử (tạo trong kỳ)" ở Đối soát, nhưng
+  KHÔNG vào mục CẦN XEM như "đổi cách trả" / "điều chỉnh ví". Mình đề xuất giữ như vậy (đánh dấu cần PIN chủ quán, chính chủ quán làm). Muốn đưa vào CẦN XEM
+  thì báo — một việc nhỏ sau.
+
+## Bước 8 — soát độc lập `/ra-soat` (lần 2, nguyên văn)
+
+```
+KHÔNG ĐẠT
+
+Tóm tắt: Vòng sửa 1 xử lý đúng cả 5 lỗi của lần soát trước. Mình đã đọc từng chỗ: dòng trừ điểm nay ghi "Huỷ", có ca F4, số dòng trong bảng chỉnh kế
+hoạch đã sửa, đã có mục Phát hiện, Đối soát có dòng "Đơn thử (tạo trong kỳ)", đơn đã đền bị chặn. Mình vẫn chấm KHÔNG ĐẠT vì còn một lỗ cùng khuôn với
+lỗ "đơn đã đền" vừa chặn, mà vòng sửa bỏ sót. Đó là đơn MUA GÓI đã lấy một phần lượt, khách trả một phần bằng ví và một phần bằng tiền mặt/CK. Đánh dấu
+thử đơn này thì phần ví vẫn được hoàn đủ, nên khách lấy được số ly đã lấy mà không mất tiền. Lỗi này đụng tới ví nên xếp NẶNG.
+
+LỖI TÌM ĐƯỢC:
+- server/utils/tienDaTra.js:54 (`tong = total − debt − Math.ceil(daDung)`) → server/routes/orders.js:1770 (`tuVi = min(con, viCon)`) → orders.js:1775
+  (`ngoaiVi = huy?.thu ? 0 : …`). Phần "gói đã dùng" bị trừ trên TỔNG, mà tổng gồm cả tiền mặt/CK. Đơn thử bỏ phần tiền mặt/CK nên khoản trừ rơi vào
+  phần tiền mặt/CK, còn ví vẫn được hoàn đủ. Số tính tay: gói 100.000 trả ví 40.000 + tiền mặt 60.000, đã lấy 5/10 lượt (50.000). Đánh dấu thử thì ví
+  +40.000 (khách được 5 ly miễn phí). Cùng gói đó trả toàn bằng ví thì đánh dấu thử chỉ hoàn 50.000 (có trừ phần đã dùng). Tức là cùng một đơn, cách trả
+  khác nhau cho kết quả khác nhau. Đây chính là lỗi "đơn đã đền" (trang_thai.md, dòng NGHI NGỜ về đơn đã đền, ví dụ H6). Vòng 1 chỉ chặn vế `den`
+  (tienDaTra.js:58, danhDauThu.js:17-20 `chanDaDen`), còn vế `daDung` của CÙNG hàm `soTienHoan` thì để nguyên. Bài thử không có ca nào phủ: B6
+  (thu_DONTHU2.js:348-350) chỉ đánh dấu gói "chưa lấy ly nào", trả tiền mặt; B5 trả lượt về trước. D6b chạy bất biến sau B6 cũng không phủ trường hợp
+  này. Cách gọn, cùng cách đã chọn cho đơn đã đền: chặn 409 khi đơn mua gói có `delivered_qty > 0` và đơn có tiền mặt/CK. Cần thêm ca K5: gói trả toàn
+  ví đã lấy lượt, và gói chưa lấy lượt, vẫn đánh dấu được. Khuôn: K4 (sửa nửa vời — K4 bổ sung 11.11: "Đổi luật chia / trừ theo PHẦN: rà mọi hàm tính
+  số tiền… kết thúc gói"). NẶNG (ví).
+- server/utils/doiSoat.js:167-169. `huy_don.don_thu.tien_mat` = Σ `cash_amount` (đã gồm thu nợ) của đơn thử TẠO trong kỳ. Nhưng két bỏ phần thu nợ
+  theo NGÀY THU (doiSoat.js:137-138), còn "bán" bỏ `cash_amount − thu` theo ngày tạo (:135-136). Nếu thu nợ rơi vào kỳ khác, dòng "đã bỏ khỏi két / sổ
+  chuyển khoản ở trên" (DonThu.jsx:87-88) lệch với số két thật bị bớt. Ví dụ: tạo ngày 1, thu 5.000 ngày 2, rồi đánh dấu: ngày 1 dòng ghi 15.000 nhưng
+  két chỉ bớt 10.000; ngày 2 két bớt 5.000 mà không có dòng nào. D10 chỉ thử thu nợ cùng ngày (thu_DONTHU2.js:197-198, 240-243). Chú thích "(gồm thu
+  nợ)" ở :167 vì vậy cũng không đúng khi khác kỳ. Khuôn: K3 (ca không phủ khác kỳ) + K1 (chú thích). NHẸ: số két và sổ CK vẫn đúng, chỉ dòng giải
+  thích của quy tắc đối soát bị lệch.
+- viec/DON-THU-2/trang_thai.md, Phát hiện P2: ghi "`phepXacNhanTay` (dòng 393)". Thật là doiSoat.js:397 ở HEAD, :390 ở b09a703. Khuôn K1 (số dòng). NHẸ.
+- cong_cu/thu_DONTHU2.js:241-242. D10 so `t1` với `t0` cho `thu_so` và `thu_tm` nhưng không so `thu_ck`. Thiếu vế đối chứng "trước khi đánh dấu CK không
+  đổi". Khuôn K3. NHẸ.
+
+NGHI NGỜ:
+- Chặn đơn đã đền (409 DON_THU_DA_DEN) là một LUẬT MỚI cho đường đang chạy. Vòng sửa dựa vào LUAT §6.6 để chọn cách này, nhưng §6.6 dành cho "trường
+  hợp chỉ còn trong dữ liệu cũ". Cách chặn an toàn (không chuyển tiền), song nên ghi vào báo cáo hoặc Phát hiện để chủ quán xác nhận. Lỗ gói nói ở trên
+  cũng nên báo cùng.
+- giaoHang.js:938-939. `quan_bu` / `quan_du` vẫn tính chuyến của đơn thử theo `chenh` (phí khách trả − phí thật), trong khi phí ship khách trả của đơn
+  thử nay coi như chưa thu. Hệ quả: quán bù bị tính thiếu, quán dư bị tính thừa, và một phần phí trùng với `don_thu.phi` (:948). P6 khẳng định
+  "`quan_bu` … đúng" — chưa đủ căn cứ.
+- doiSoat.js:160-161. Điểm cộng/trừ ở Đối soát không lọc theo trạng thái đơn, nên earn và dòng trừ của đơn thử vẫn hiện (cộng gộp, giống huỷ thường).
+  Kế hoạch Phần 2 (ke_hoach.md:68) nói "điểm … đều lọc status = 'completed'" — sai với chỗ này. Nghiệm thu "không tính … Đối soát … điểm khách" hiểu
+  theo nghĩa nào thì chưa rõ.
+- Đánh dấu thử làm đổi số két của ngày cũ, nhưng không vào CẦN XEM. Trong khi đó "đổi cách trả" và "điều chỉnh ví" (sửa tiền tay) luôn vào CẦN XEM
+  (doiSoat.js:404-413). Nên hỏi chủ quán có muốn đơn thử vào đó không.
+- ban_mau_pos/ chưa có nút và nhãn "Đơn thử" (P3). CLAUDE.md §9 yêu cầu "đổi thiết kế thì sửa bản mẫu trước". Phạm vi phiếu không gồm bản mẫu →
+  việc của chat/chủ quán.
+- thu_DONTHU2.js:405-411 (G2). Chặn "chuyến còn chạy" đọc TRƯỚC cổng trạng thái (orders.js:1836). Có ghi P8 — cùng khuôn đường duyệt hoàn, chấp nhận
+  được.
+
+Đã kiểm, ĐÚNG:
+- Từng lỗi của lần soát 1 đã xử lý thật: orders.js:1890 truyền "Huỷ" (J1b đọc `layDiemKhach` = chính hàm của kh/index.js:405-408; VS-DIEM-LO-THU);
+  F4 có ở thu_DONTHU2.js:382-388, `dongYeuCauHuy` ở orders.js:1950; số dòng giaoHang.js 527/530 và orders.js 1819/1961/1764/1773 khớp HEAD; có mục
+  Phát hiện; Đối soát có `don_thu` và dòng `DongDonThuKet`.
+- Ca mới đỏ trên code TRƯỚC vòng sửa (suy từ code): J1b (lý do điểm cũ "Đánh dấu thử…"), H6 (chưa có `chanDaDen` → 200), D10 (`don_thu` undefined →
+  NaN), U7 (không có export → bài sập). F4 xanh trên code trước vòng sửa (hàm chung đã đóng yêu cầu), nhưng đỏ trên b09a703 (404) — đây là ca phủ thêm,
+  không phải ca bắt lỗi.
+- D10 tính tay đúng: tiền mặt 45.000 + 25.000 + (10.000 + 5.000 thu nợ) = 85.000, CK 20.000.
+- Câu SQL mới ở doiSoat.js:163-170 dùng 8 tham số = 4 cặp [tu, den], đúng thứ tự. Chú thích `--` được `chiDoc` bỏ đi trước khi kiểm (doiSoat.js:77).
+- Huỷ thường không đổi: b09a703:1878 vốn đã `truDiemDon(…"Huỷ")`; `tai_khoan` = me + tuVi + ngoaiVi = me + con khi không phải đơn thử; duLieu.js:270
+  không truyền `thu`.
+- Máy chủ không tin số client gửi: route chỉ nhận `pin` (orders.js:2002-2017).
+- Chặn đơn đã đền nằm TRƯỚC mọi câu ghi (orders.js:1834); giao dịch ghi BEGIN IMMEDIATE (database.js:1744-1759) nên hai lệnh song song không đua được.
+- K5: `chanDaDen` chỉ nhận action 'refund', và damages.js:206 bắt 'refund' phải > 0 nên không có ca "refund_amount 0"; sự cố "làm lại" vẫn đánh dấu
+  được (K9).
+- App không lộ chữ "thử": `lichSuVi.js` dựng câu cố định; `donApp.js:532-533` lấy số hoàn từ dòng sổ + `LY_DO_HUY` → null; voucher/gói/the-vi không trả
+  ghi chú.
+- P1: dist build sau src (`git log`: d423eaf sau 0699f17; a77d740 sau 1e6b8c0); `index.html` trỏ đúng `index-sRzjRnb5.js`, có chuỗi "tạo trong kỳ" và
+  `don-thu`.
+
+NGHIỆM THU:    6/7 mục có bằng chứng · mục thiếu: (7) `/soat-bao-mat` chưa có dấu vết trong viec/DON-THU-2/; kết quả 45/45 BẮT chưa ghi vào
+trang_thai.md. Mục (2) có ca nhưng còn lỗ gói đã dùng lượt nêu trên.
+  1. Nút, chỉ chủ quán, PIN chung — A1, A2, A2b, A3, A6, U1–U3 ✓
+  2. Không tính doanh thu/báo cáo/Đối soát; ví/điểm/voucher/gói/kho trả như huỷ — D0–D10, D5a–f, B1–B7, C1, J1b ✓ (lỗ gói)
+  3. Không xoá đơn, nhãn + ai/lúc nào, sổ chỉ thêm — F1, F1b, F2, F2b, F3, U4, U5 ✓
+  4. Phí Ahamove giữ + dòng riêng — G1, G1b, G4, G5, U6, U6b ✓
+  5. Chặn tiền qua cổng; két tiền mặt/CK tay — H1×3, H2, H3, H4, H5, D2, D3, E1, E2 ✓
+  6. App KH — J1, J1b ✓
+  7. Chống bấm hai lần / VS-BV / K5 — I1, I2, K1–K9, H6b, 45 đột biến ✓ · `/soat-bao-mat` ✗
+
+CHƯA SOÁT ĐƯỢC:
+- Bằng chứng đỏ trên gốc (`--cay-goc b09a703`): viec/DON-THU-2/bang_chung_do.txt chưa có, dù trang_thai.md đã ghi là có (lời ghi đi trước việc làm),
+  và chưa có dòng `SỐ CA`.
+- `npm test` (gồm thu_DOISOAT1 H2 khoá số câu, thu_HUY1, thu_HUYLIEN2), `--day-du` (so băm dist), `node tu_chay/cong.js chay`, `/soat-bao-mat`.
+- Đua thật trên Turso (I1/I2 chạy libsql cục bộ).
+- Giao diện thật trên điện thoại.
+
+BÀI HỌC:
+- KHOÁ: đường nào bỏ một nguồn tiền (ở đây `ngoaiVi = 0`) thì bài thử phải có một ca cho TỪNG khoản khấu trừ trong `soTienHoan` (đền, gói đã dùng), trên
+  đơn trả trộn ví + tiền mặt/CK, so với số tính tay. Đột biến: gỡ từng chỗ chặn.
+- NGUYÊN TẮC (K4): vá một khoản khấu trừ của hàm tổng thì đọc HẾT các khoản khấu trừ khác của chính hàm đó (tienDaTra.js:54 và :58 cách nhau 4 dòng).
+  Vòng 1 chỉ chặn đúng vế người soát nêu.
+- NGUYÊN TẮC (LUAT §5): dòng giải thích của Đối soát phải dùng CÙNG gốc ngày với từng vế két mà nó giải thích (bán theo ngày tạo, thu nợ theo ngày thu),
+  và phải có ca khác kỳ.
+- KHOÁ (K1): cổng đối chiếu số dòng trích trong trang_thai.md (Phát hiện, bảng chỉnh) với HEAD, như E15 đang làm cho chú thích code. Cổng cũng đối
+  chiếu file trang_thai nói là có (bang_chung_do.txt) với file thật trong kho.
+- NGUYÊN TẮC: chặn thêm một đường tiền (như DON_THU_DA_DEN) là luật mới, không thuộc LUAT §6.6 (dữ liệu cũ). Ghi vào báo cáo cho chủ quán xác nhận.
+```
+
+### Vòng sửa 2
+| Lần soát 2 nêu | Xử lý | Ca / đột biến |
+|---|---|---|
+| NẶNG — đơn mua gói đã lấy lượt, trả trộn ví + tiền mặt / CK | Chặn 409 `DON_THU_GOI_DA_LAY` (`danhDauThu.chanGoiDaLay`) khi gói của đơn có `delivered_qty > 0` VÀ đơn có tiền mặt / CK — dùng Huỷ. Rà HẾT khoản khấu trừ của `soTienHoan` (`tienDaTra.js`): chỉ hai — gói đã dùng + đền; cả hai đã chặn. Không đổi tiền của đường nào đang chạy | H7 (số tính tay) · K11 (gói trả toàn ví đã lấy lượt → không chặn, ví +50.000) · B6 (gói chưa lấy lượt → không chặn) · BV-GOI-DA-LAY · VS-GOI-MOI-CACH-TRA |
+| (cùng khuôn, K5) `chanDaDen` chặn cả đơn chỉ trả ví — không có lỗ ở đó | Thu hẹp: chặn đơn đã đền CHỈ khi có tiền mặt / CK (vế chung `coTienNgoai`) | K10 (chỉ trả ví đã đền → 200, ví +15.000) · VS-DEN-MOI-CACH-TRA · H6 vẫn đỏ khi gỡ chặn (BV-DA-DEN) |
+| Dòng đơn thử Đối soát gộp thu nợ theo ngày tạo, két bỏ thu nợ theo ngày thu | Giữ số "ghi trên đơn" (một câu SQL có sẵn — H2 khoá số câu), sửa chú thích `doiSoat.js` + chữ trên màn: "… ghi trên đơn — coi như chưa bán, không tính vào két / sổ chuyển khoản ở trên (phần thu nợ bỏ theo ngày thu …)" | U7 (đòi chữ "thu nợ bỏ theo ngày thu") |
+| P2 số dòng `phepXacNhanTay` | Sửa theo HEAD | — |
+| D10 thiếu đối chứng CK | Thêm `t1.thu_ck === t0.thu_ck` | D10 |
+| NGHI NGỜ chặn mới là luật mới, không thuộc §6.6 | Đúng — ghi rõ trong báo cáo cuối để chủ quán xác nhận (hai chặn `DON_THU_DA_DEN`, `DON_THU_GOI_DA_LAY` chỉ CHẶN, không đổi tiền) | — |
+| NGHI NGỜ `quan_bu` / `quan_du`; điểm ở Đối soát; CẦN XEM | Sửa P6 cho đúng; thêm P9, P10 (câu cho chủ quán, không chặn việc) | — |
+| bằng chứng đỏ chưa có | `bang_chung_do.txt` (chạy `--cay-goc b09a703` bản bài thử cuối: 58 đạt · 63 hỏng; `SỐ CA … 134`) | — |
