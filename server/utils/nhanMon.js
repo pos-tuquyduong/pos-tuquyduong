@@ -88,13 +88,14 @@ async function xoa(tx, idGui, ai) {
   return { so_mon: mon.length };
 }
 
-/** HÀM QUYẾT NHÃN (thuần). idTich = id món đã tích; dsHien = nhãn ĐANG HIỆN theo thứ tự; moi = món tạo trong N ngày → [{ id, ten, mau, mau_chu }]. */
+/** HÀM QUYẾT NHÃN (thuần). idTich = id món đã tích; dsHien = nhãn ĐANG HIỆN theo thứ tự; moi = món tạo trong N ngày → [{ id, ma, ten, mau, mau_chu }]
+ *  (ma = ma_he_thong cố định cho App — nhãn chủ quán tự thêm → null). */
 function chonNhan(idTich, dsHien, moi) {
   const tich = new Set(idTich);
   const nhanMoi = dsHien.find((x) => x.ma_he_thong === MA_MOI);
   const soTich = dsHien.filter((x) => tich.has(x.id)).length;
   if (nhanMoi && moi && soTich < TOI_DA_NHAN_MON) tich.add(nhanMoi.id);
-  return dsHien.filter((x) => tich.has(x.id)).slice(0, TOI_DA_NHAN_MON).map((x) => ({ id: x.id, ten: x.ten, ...veMau(x.mau) }));
+  return dsHien.filter((x) => tich.has(x.id)).slice(0, TOI_DA_NHAN_MON).map((x) => ({ id: x.id, ma: x.ma_he_thong, ten: x.ten, ...veMau(x.mau) }));
 }
 
 /** Menu (quầy + App): đọc danh sách + số ngày "Mới" MỘT lần → (hàng pos_products) => nhãn hiện. Bảng hỏng → [] + log: menu KHÔNG chết vì nhãn (CLAUDE.md §5.3). */

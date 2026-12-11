@@ -41,7 +41,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh?, email?, gioi_tinh?, hoa_don? }` — ít nhất một khoá; xem "Hồ sơ", "Ghi chú v9", "Ghi chú v30" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, hoa_don? }` |
 | `POST /toi/dong-y` | có | `{ phien_ban }` (số nguyên 1–9999) — xem "Ghi chú v39" | `dong_y_phien_ban` |
 | `POST /gia-han` | có | — | `token`, `het_han` — xem "Tự gia hạn" |
-| `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi, gioi_thieu, youtube, nhan[] { ten, mau, mau_chu } }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19; `gioi_thieu`, `youtube` v42: xem "Ghi chú v42"; cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` + `o_co_dinh { tat_ca, nap, the }` (v43): xem "Ghi chú v43"; `nhan[]` (v48): xem "Ghi chú v48" |
+| `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi, gioi_thieu, youtube, nhan[] { ma, ten, mau, mau_chu } }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19; `gioi_thieu`, `youtube` v42: xem "Ghi chú v42"; cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` + `o_co_dinh { tat_ca, nap, the }` (v43): xem "Ghi chú v43"; `nhan[]` (v48): xem "Ghi chú v48" |
 | `GET /diem` | có | — | `points`, `history` |
 | `GET /qua` | có | — | `diem`, `data[] { id, ten, loai, diem, du_diem, con, mo_ta, doi_o, anh }` — kho quà đổi điểm; xem "Ghi chú v31"; `anh` v43 — xem "Ghi chú v43" |
 | `POST /qua/:id/doi` | có | `{ ma_bam? }` (`id` = `data[].id` của `GET /qua`) — KHÔNG cần PIN, chỉ quà `loai: "voucher"` | `data { ma, loai, ten, het_han, diem_da_tru, diem_con }` — xem "Ghi chú v31" |
@@ -88,7 +88,9 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - Không cửa mới, không mã lỗi mới của `/api/kh` (`MST_SAI` chỉ ở cửa Cài đặt của POS), không xoá / đổi tên trường — App cũ bỏ qua trường lạ là chạy nguyên.
 
 ### Ghi chú v48 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) trên `/menu` (NHAN-MON-1, chủ quán chốt 10.12 15:53; số tạm — chat đánh lại lúc gộp)
-- Mỗi món của `GET /menu` thêm `nhan[]` — mảng `{ ten, mau, mau_chu }`, món không nhãn → `[]` (khoá luôn có mặt). `ten` = chữ chủ quán đặt (≤ 20 ký tự,
+- MỌI món của `GET /menu` có `nhan[]` — mảng `{ ma, ten, mau, mau_chu }`, món không gắn nhãn → `[]` (khoá luôn có mặt — App coi có trường này là POS đã có
+  nhãn). `ma` = mã CỐ ĐỊNH của 4 nhãn gieo sẵn: `"moi"` · `"hot"` · `"ban_chay"` · `"dac_biet"` (App dùng cho tab Trang chủ / nhóm Menu); nhãn chủ quán
+  tự thêm → `ma: null`. Chủ quán đổi tên hiển thị KHÔNG đổi `ma`; `ma` không sửa được ở màn Cài đặt; nhãn "Mới" tự động cũng mang `ma: "moi"`. `ten` = chữ chủ quán đặt (≤ 20 ký tự,
   có thể có emoji, vd "Hot 🔥"); `mau` = màu NỀN chip, `mau_chu` = màu CHỮ trên nền đó — cả hai là mã hex `#rrggbb` (bộ màu cố định của quán, không đen);
   App vẽ thẳng, không tự tra bảng màu. Không có id nội bộ.
 - POS đã quyết sẵn: chỉ nhãn chủ quán đang để Hiện, **đúng thứ tự danh sách** của quán (không theo thứ tự tích), **tối đa 2** — App vẽ nguyên mảng, không
@@ -934,6 +936,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v47 · 10.12.2026 · QUAN-TT-2 (chat POS bàn 49; đánh lại từ v46 thành v47 lúc gộp, chat bàn 50 — v46 là XOA-TB-1 gộp trước): `GET /quan` thêm 6 trường pháp lý của hộ kinh doanh cho chân trang web
   (`ten_ho_kd`, `so_dkhkd`, `ngay_cap_dkhkd`, `noi_cap_dkhkd`, `ma_so_thue`, `nguoi_dai_dien` — chuỗi hoặc `null`, cùng luật null + tích "Hiện trên web" của v45).
   Không cửa mới, không mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v47".
-- v48 · 11.12.2026 · NHAN-MON-1 (chat POS bàn 50; số tạm — chat đánh lại lúc gộp, main lúc mở phiếu là v47): `GET /menu` mỗi món thêm `nhan[] { ten, mau, mau_chu }`
+- v48 · 11.12.2026 · NHAN-MON-1 (chat POS bàn 50; số tạm — chat đánh lại lúc gộp, main lúc mở phiếu là v47): `GET /menu` mỗi món thêm `nhan[] { ma, ten, mau, mau_chu }`
   (nhãn món chủ quán tích ở POS — đã lọc nhãn ẩn, theo thứ tự danh sách, tối đa 2, "Mới" tự động theo `so_ngay_mon_moi`). Giữ `moi`. Không cửa mới, không
-  mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v48".
+  mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v48". Bổ sung 11.12 (thư App KH 11.12b, cùng v48 — chưa
+  gộp): `nhan[].ma` cố định `moi` / `hot` / `ban_chay` / `dac_biet` (nhãn tự thêm → `null`), mọi món luôn có `nhan`.

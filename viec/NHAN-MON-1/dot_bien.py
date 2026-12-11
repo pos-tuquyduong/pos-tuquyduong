@@ -54,8 +54,18 @@ DOT_BIEN = [
   ('BV-CAT-2', [(NM, '.slice(0, TOI_DA_NHAN_MON).map(', '.map(', 1)], r'✗ D9 '),
   ('BV-NHAN-QUAY', [(PR, '      nhan_hien: nhanCua(p),', '', 1)], r'✗ D1 '),
   # ── F: App /api/kh/menu ──
-  ('BV-NHAN-KHACH', [(KH, '  nhan: (p.nhan_hien || []).map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu })),', '', 1)], r'✗ F[12] '),
-  ('VS-NHAN-KHACH-ID', [(KH, '.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))', '.map((x) => x)', 1)], r'✗ F1 '),
+  ('BV-NHAN-KHACH', [(KH, '  nhan: (p.nhan_hien || []).map(({ ma, ten, mau, mau_chu }) => ({ ma, ten, mau, mau_chu })),', '', 1)], r'✗ F[126] '),
+  ('VS-NHAN-KHACH-ID', [(KH, '.map(({ ma, ten, mau, mau_chu }) => ({ ma, ten, mau, mau_chu }))', '.map((x) => x)', 1)], r'✗ F1 '),
+  # ── Chat bổ sung 11.12: `ma` cố định cho App ──
+  ('BV-MA-GIEO', [(NB, "['Hot', 'do', 'hot']", "['Hot', 'do', null]", 1)], r'✗ A1b '),
+  ('BV-MA-CAP-NHAT', [(NB, '    await tx.run(`UPDATE pos_nhan_mon SET ma_he_thong = ?', '    if (0) await tx.run(`UPDATE pos_nhan_mon SET ma_he_thong = ?', 1)], r'✗ A6 '),
+  ('VS-MA-THEO-TEN', [(NB, 'AND id = (SELECT id + ? FROM pos_nhan_mon WHERE ma_he_thong = ?)`, [ma, ma, i, GIEO[0][2]]',
+    'AND id = (SELECT MIN(id) FROM pos_nhan_mon WHERE ten = ? AND ma_he_thong IS NULL)`, [ma, ma, GIEO[i][0]]', 1)], r'✗ A6c? '),
+  ('BV-MA-CHON', [(NM, 'map((x) => ({ id: x.id, ma: x.ma_he_thong, ten: x.ten,', 'map((x) => ({ id: x.id, ten: x.ten,', 1)], r'✗ (D1b|F1) '),
+  ('VS-MA-THEO-TEN-DOC', [(NM, 'ma: x.ma_he_thong, ten: x.ten,', 'ma: x.ma_he_thong && x.ten.toLowerCase(), ten: x.ten,', 1)], r'✗ (D1b|F[145]) '),
+  ('BV-MA-KHACH', [(KH, '.map(({ ma, ten, mau, mau_chu }) => ({ ma, ten, mau, mau_chu }))', '.map(({ ten, mau, mau_chu }) => ({ ten, mau, mau_chu }))', 1)], r'✗ F1 '),
+  ('VS-SUA-MA', [(NM, "const doi = [['ten', d.ten],", "const doi = [['ma_he_thong', d.ma_he_thong ?? c.ma_he_thong], ['ten', d.ten],", 1),
+    (NM, 'moi.push({ id: d.id ?? null, ten, mau: d.mau, hien: Number(d.hien) });', 'moi.push({ id: d.id ?? null, ten, mau: d.mau, hien: Number(d.hien), ma_he_thong: d.ma_he_thong });', 1)], r'✗ F7 '),
   # ── E / B6 / C5: giao diện ──
   ('BV-CHIP', [(CN, '  if (!ds || !ds.length) return null;', '  return null;', 1)], r'✗ E1 '),
   ('BV-CHIP-QUAY', [(BH, '<ChipNhan ds={s.nhan_hien} />', '', 1)], r'✗ E2 '),

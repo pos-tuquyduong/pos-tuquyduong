@@ -76,3 +76,20 @@ VS-BO-CHAN-2 (bỏ chặn > 2) · BV-LOC-AN (bỏ lọc nhãn ẩn) · VS-MOI-BO
   `thongTinMon.js` (thuần) — không nhánh riêng trong route. Giữ `mau_chu` (nền kem cần chữ tối — App không phải tự tra bảng màu); ghi hợp đồng.
 - Ca thêm khi làm tiếp: A "bản _sao_luu_077_pos_products có trước ALTER" · D "nhãn Mới bị XOÁ → không tự thêm" · G/H ghi ở báo cáo (H là thao tác tay).
 - Đã soát: topping bán riêng đi qua `monKhach` → tự có `nhan`; PUT /thong-tin nhánh INSERT tạo món mới created_at = lúc lưu → tự có "Mới" (đúng nghĩa).
+
+## Việc thêm — `ma` cố định cho nhãn (phiếu "Chat bổ sung" 11.12 14:20)
+
+Phương án A (chọn, ~10 dòng code): dùng LẠI cột `ma_he_thong` có sẵn làm `ma`.
+- `077_nhan_mon.js`: GIEO gán mã cho cả 4 (`moi`, `hot`, `ban_chay`, `dac_biet`); thêm câu UPDATE an toàn cho kho đã chạy bản cũ — với mỗi mã chưa có ở
+  dòng nào, gán vào dòng có `ten` gieo sẵn, `ma_he_thong IS NULL`, id nhỏ nhất (một dòng — không phạm UNIQUE khi trùng tên). Chạy lại không đổi gì.
+- `nhanMon.chonNhan`: trả thêm `ma` (= `ma_he_thong`, nhãn tự thêm → `null`). `luuDs` không đọc / ghi `ma_he_thong` (đã vậy) → màn Cài đặt không sửa được mã.
+- `kh/index.js` monKhach: `nhan[] { ma, ten, mau, mau_chu }` (giữ `mau_chu`: hợp đồng v48 đã ghi, không bỏ trường). Mọi món đã có `nhan` (`|| []`).
+- Hợp đồng: giữ v48 (cùng PR, chưa gộp — số tạm), sửa dòng bảng + Ghi chú v48 + nhật ký v48; `thu_HOPDONG_KH` ca v48 đòi `ma` + 4 mã.
+Phương án B: cột mới `ma` riêng — thêm cột, thêm sao lưu, hai cột cùng nghĩa với "moi" → loại.
+
+Ca thử (thu_NHANMON1): A1b 4 mã gieo đúng thứ tự · A6 kho chạy bản cũ (chỉ "Mới" có mã, "Hot" đổi tên, hai dòng trùng tên "Bán chạy") → bước gán
+`hot`? KHÔNG (đổi tên → giữ null), `ban_chay` cho dòng id nhỏ, `dac_biet` đúng; chạy lại vân tay giữ nguyên · F1 4 khoá đúng `ma` · F4 đổi tên "Hot" → "Đang hot"
+vẫn `ma: "hot"` · F5 nhãn tự thêm → `ma: null` · F6 MỌI món trong /menu có `nhan` là mảng · B7 PUT danh sách gửi kèm `ma_he_thong` lạ → mã không đổi.
+K5: món không nhãn `[]`, App cũ đọc `ten / mau / mau_chu` như trước (F1 khoá đủ 4 khoá). Đường song song: quầy `nhan_hien` cùng hàm (có thêm `ma`, màn
+quầy không đọc) — grep `nhan_hien` trong client.
+Đột biến: BV-MA-GIEO · BV-MA-KHACH · VS-MA-THEO-TEN · BV-MA-CAP-NHAT · VS-MA-CAP-NHAT-TRUNG · VS-SUA-MA.

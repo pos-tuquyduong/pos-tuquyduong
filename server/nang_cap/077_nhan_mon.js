@@ -1,12 +1,16 @@
 /**
  * Bước nhãn món (NHAN-MON-1 — main đã có 077 → khi gộp đánh thành 078; xem viec/NHAN-MON-1/trang_thai.md): nhãn món là DỮ LIỆU. pos_nhan_mon:
- * tên ≤ 20 ký tự, màu (mã trong server/utils/nhanMon.js MAU_NHAN), thứ tự, ẩn / hiện, ma_he_thong ('moi' = nhãn "Mới" tự động — utils/nhanMon.js).
+ * tên ≤ 20 ký tự, màu (mã trong server/utils/nhanMon.js MAU_NHAN), thứ tự, ẩn / hiện, ma_he_thong = mã CỐ ĐỊNH App đọc (`ma` của /api/kh/menu; 'moi' =
+ * nhãn "Mới" tự động — utils/nhanMon.js; nhãn chủ quán tự thêm → NULL; đổi tên không đổi mã, màn Cài đặt không sửa mã).
  * Món giữ mảng id ở pos_products.nhan (chuỗi JSON; NULL = không nhãn). Gieo 4 nhãn CHỈ khi bảng rỗng; cột qua themCot (tự sao lưu bảng có dòng).
+ * Kho đã chạy bản bước cũ (chỉ "Mới" có mã): 4 dòng gieo có id LIỀN NHAU theo thứ tự GIEO (một vòng INSERT, AUTOINCREMENT không dùng lại id) → gán mã
+ * còn thiếu cho dòng id = id dòng 'moi' + vị trí; KHÔNG theo tên (nhãn đổi tên vẫn được mã, nhãn chủ quán tự thêm trùng tên không bị gán). Dòng gieo đã
+ * xoá → bỏ qua; không còn dòng 'moi' → không đoán.
  * Chạy lại không đổi gì.
  */
 const { getNow } = require('../utils/helpers');
 
-const GIEO = [['Mới', 'vang', 'moi'], ['Hot', 'do', null], ['Bán chạy', 'kem', null], ['Đặc biệt', 'do', null]];
+const GIEO = [['Mới', 'vang', 'moi'], ['Hot', 'do', 'hot'], ['Bán chạy', 'kem', 'ban_chay'], ['Đặc biệt', 'do', 'dac_biet']];
 
 module.exports.chay = async (tx, { themCot }) => {
   await tx.run(`CREATE TABLE IF NOT EXISTS pos_nhan_mon (
@@ -24,6 +28,10 @@ module.exports.chay = async (tx, { themCot }) => {
     for (const [i, [ten, mau, ma]] of GIEO.entries()) {
       await tx.run('INSERT INTO pos_nhan_mon (ten, mau, thu_tu, hien, ma_he_thong, tao_luc, sua_luc) VALUES (?, ?, ?, 1, ?, ?, ?)', [ten, mau, i + 1, ma, luc, luc]);
     }
+  }
+  for (const [i, [, , ma]] of GIEO.entries()) {
+    await tx.run(`UPDATE pos_nhan_mon SET ma_he_thong = ? WHERE ma_he_thong IS NULL AND NOT EXISTS (SELECT 1 FROM pos_nhan_mon WHERE ma_he_thong = ?)
+      AND id = (SELECT id + ? FROM pos_nhan_mon WHERE ma_he_thong = ?)`, [ma, ma, i, GIEO[0][2]]);
   }
   if (await tx.queryOne("SELECT 1 AS co FROM sqlite_master WHERE type = 'table' AND name = 'pos_products'")) await themCot('pos_products', 'nhan TEXT');
 };
