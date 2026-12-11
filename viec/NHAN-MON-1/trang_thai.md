@@ -20,7 +20,7 @@
   + `thu_HOPDONG_KH` (ca v48) thêm `nhan` — mỗi bài ĐỎ trên gốc, XANH trên HEAD
   (`bang_chung_do.txt`, đủ dòng `SỐ CA`). Bản mẫu: `ban_mau_pos.html` + `DAC_TA.md` sửa; bài thử chip chờ Q3.
 
-## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 36/36 BẮT sau vòng sửa 3)
+## Chỗ vá → đột biến (`viec/NHAN-MON-1/dot_bien.py`, có ĐỐI CHỨNG; 37/37 BẮT sau vòng sửa 4)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | bước nâng cấp: gieo "Mới" mã `moi` | BV-GIEO-MOI | A1b |
@@ -58,6 +58,7 @@
 | form: người chỉ xem không bấm được nhãn (vòng sửa 3) | BV-KHOA-CHI-XEM | C5i |
 | form: nút nhãn ẩn ghi "(đang ẩn)" (vòng sửa 3) | BV-CHU-DANG-AN | C5j |
 | chip dài hơn ô thì thu gọn bằng … (vòng sửa 3) | BV-CHIP-THU-GON | E3b |
+| hàng chip không lan ra ngoài ô (vòng sửa 4 — đưa đúng lỗi cắt mép cũ trở lại) | BV-KHOI-CHIP-RONG | E3b |
 
 ## Soát lần 1 (`/ra-soat`, agent độc lập, 11.12) — nguyên văn
 ```
@@ -230,6 +231,51 @@ BÀI HỌC: KHOÁ — ca tên "số X" so BẰNG con số tính tay, mỗi trư�
 
 Kết quả sau vòng sửa 3: `cong_cu/thu_NHANMON1.js` 91 đạt · 0 hỏng (gốc 5 · 60); đột biến đối chứng 91/0, **36/36 BẮT**.
 
+
+## Soát lần 4 (`/ra-soat`, agent độc lập mới, 11.12 — sau vòng sửa 3) — nguyên văn
+```
+KHÔNG ĐẠT — không có lỗi NẶNG, chỉ còn 2 lỗi NHẸ → đủ điều kiện vòng sửa 4 (LUAT §6.5). Không đụng tiền, điểm, ví, bảo mật, file Cấm, ngoài Phạm vi.
+Tự chạy lại: thu_NHANMON1 91 · 0; bài HEAD trên gốc 43f7023 (--may-chu) 5 · 60 khớp bang_chung_do.txt:73 (B1c, B1d, C5h–j, E3b không tới được vì B, C5, E
+dừng giữa chừng trên gốc); dot_bien đối chứng 91/0, 36/36 BẮT, git status sạch; git log dc3e7b57..HEAD -- client/src rỗng, index-D4qYOzNB.css có đủ hai luật
+CSS mới, index.html trỏ đúng. Đo bố cục chip bằng Chrome thật (ô món 150px, đúng CSS banHang.css): chip ngắn ("Hot", "Bán chạy", "Mới", "Đặc biệt", "Hot 🔥")
+không bị cắt (30/30, 59/59, 31/31, 53/53, 46/46); chip 20 ký tự thu gọn "…" (164 > 124); giá ở hàng riêng (y 43, chip y 25–41), không đè; không cắt dọc
+(16 = 16) với phông mặc định.
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_NHANMON1.js:386-389 (E3, E3b) + viec/NHAN-MON-1/dot_bien.py:66 (BV-CHIP-THU-GON) — bài thử không khoá phần CSS bắt buộc thứ hai của bản vá
+   soát-3 lỗi 4: `max-width: 100%` của `.bh-nhan-mon` (banHang.css:48). E3 chỉ dò flex-wrap; E3b chỉ dò khối .bh-chip-nhan (49-50). Đo Chrome: bỏ đúng thuộc
+   tính đó → chip 20 ký tự lan tới x = 182 trong ô 150px → bị .bh-mon overflow:hidden (37) cắt mép — ĐÚNG lỗi cũ soát lần 3; HEAD thu gọn, mép phải x = 142.
+   Đột biến đó SỐNG (suy từ biểu thức E3/E3b). Tên ca E3b hứa "không bị cắt mép" mà máy chỉ kiểm khối chip. BV-CHIP-THU-GON chỉ gỡ phần thêm vào chip, không
+   đưa ĐÚNG lỗi cũ trở lại (K3 · TACH-GL). Sửa: E3b kiểm thêm `.bh-nhan-mon … max-width: 100%` + đột biến gỡ riêng dòng 48. — K3 — NHẸ
+2. ban_mau_pos/ban_mau_pos.html:48 (.chip-nhan không max-width/ellipsis) + ban_mau_pos/DAC_TA.md:111-115 — vòng sửa 3 thêm hành vi giao diện mới (chip dài
+   hơn ô thu gọn "…") vào mã thật, bản vẽ đã chốt + đặc tả không nói tới. CLAUDE.md §9 "Đổi thiết kế thì sửa bản mẫu trước". Phiếu E cho "xuống dòng hoặc thu
+   gọn" nên không trái quyết định chủ quán — đường song song (bản mẫu) bị sót. Sửa: một dòng DAC_TA + CSS bản mẫu, hoặc ít nhất một dòng Phát hiện. — K4 — NHẸ
+NGHI NGỜ:
+- banHang.css:48 margin-left 5px + max-width 100%: khi chip thu gọn, khối chip lấn 5px vào lề phải (tên món hết 137, khối chip 142, nút 150) — không cắt (lề
+  trong 12px), không đè giá; lệch mắt nhẹ.
+- overflow:hidden trên chip cao 16px với phông thật Be Vietnam Pro: dấu tiếng Việt chồng trên chữ hoa ("ẤM", "ĐẶC BIỆT") hoặc emoji có thể bị cắt mép trên —
+  phông mặc định thì không; không có phông này để đo.
+- C5h/C5i/C5j đọc nút qua bộ dựng màn tối giản (không DOM thật); đột biến bắt đủ cả 3 → không coi là lỗi.
+NGHIỆM THU: 6/9 đủ — A (A0–A5; 077 chờ Q2), B (B1–B6h, B1c, B1d), C (C1–C5j), D (D1–D11), F (F1–F3, v48), K5 (K1–K4). Thiếu: E (một phần — chip, chạm chip =
+  chạm món, thu gọn có bằng chứng E1/E2 + đo Chrome; thiếu phép thử bản mẫu — Q3 — và lỗi 1); G (một phần — đỏ trên gốc, 36/36 có đủ 4 đột biến phiếu đòi
+  VS-BO-CHAN-2, BV-LOC-AN, VS-MOI-BO-DIEU-KIEN, BV-NHAN-KHACH; chưa npm test / --day-du / cong.js sau vòng sửa 3 — làm sau theo quy trình); H (làm sau).
+CHƯA SOÁT ĐƯỢC: npm test, --day-du, cong.js chay; phông Be Vietnam Pro thật, điện thoại / máy tính bảng thật (chỉ đo Chrome không giao diện, ô 150px); đột biến
+  lỗi 1 chưa chạy qua bộ đột biến (SỐNG suy từ biểu thức, việc cắt khi bỏ thuộc tính đã đo Chrome); Turso thật; main (077/078 — Q2).
+BÀI HỌC: KHOÁ — sửa bố cục CSS thì mỗi thuộc tính BẮT BUỘC (con lẫn khối cha) có đột biến riêng, đột biến đưa đúng hiện tượng cũ trở lại; kho có Playwright +
+  Chrome để đo vị trí thật thay vì dò chuỗi CSS. NGUYÊN TẮC (K4, CLAUDE.md §9) — vòng sửa thêm hành vi giao diện màn Bán hàng thì cùng commit sửa
+  ban_mau_pos.html + DAC_TA.md, hoặc ghi Phát hiện.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — soát lần 4 chỉ còn lỗi NHẸ; chat soát thay, không gọi agent soát nữa)
+| Lỗi soát | Xử lý |
+|---|---|
+| 1 E3b không khoá `max-width: 100%` của hàng chip `.bh-nhan-mon` | E3b kiểm cả khối `.bh-nhan-mon`; đột biến BV-KHOI-CHIP-RONG gỡ đúng thuộc tính đó (đưa lại hiện tượng chip lan ra ngoài ô bị cắt) → BẮT |
+| 2 bản mẫu + DAC_TA chưa có "chip dài thu gọn" | `ban_mau_pos.html` `.nhan-mon` max-width 100%, `.chip-nhan` max-width / overflow / ellipsis; `DAC_TA.md` thêm câu "xuống dòng; chip dài hơn ô thu gọn bằng …" (phiếu E cho "xuống dòng hoặc thu gọn") |
+
+Kết quả sau vòng sửa 4: `cong_cu/thu_NHANMON1.js` 91 đạt · 0 hỏng (gốc 5 · 60); đột biến đối chứng 91/0, **37/37 BẮT**; `bash ban_mau_pos/chay_thu.sh` 235 đạt ·
+0 hỏng; bản nháp chip bản mẫu trên bản mẫu mới 5 · 0. Vòng sửa 4 không đổi `server/` hay `client/src/`: `npm test -- --day-du` trên code cuối (dc3e7b57) →
+PASS 218 · FAIL 0 · CẢNH BÁO 1, "dist đã commit KHỚP với src hiện tại".
+
+SOÁT LẦN CUỐI: chat soát thay
 
 ## Câu hỏi
 **Q1 (Phạm vi — cần trước khi viết code).** Phiếu A đòi BẢNG mới `pos_nhan_mon` (bước 077). Sổ `QUYET_DINH_CHU_QUAN.md` dòng 482 (31.10): "bảng mới
