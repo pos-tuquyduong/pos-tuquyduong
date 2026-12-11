@@ -9,6 +9,11 @@
  *   PUT  /tin/:id         sửa tin chưa bắt đầu gửi (thân như POST /tin) — CHỈ quản lý trở lên (chủ quán 10.12 câu 12); ghi sua_boi, sua_luc
  *   POST /tin/:id/huy     huỷ tin chưa bắt đầu gửi
  *   POST /gui-thu         CHỈ chủ quán (chủ quán 10.12 câu 1): { loai, tieu_de, noi_dung, mo, sdt? } — sdt thiếu = SĐT quán
+ * THONG-BAO-KM-2 (bước 3–4):
+ *   GET  /tin/:id/bao-cao báo cáo một tin (máy, mở, %, nền tảng, khách đẩy / hộp) — tin gửi thử / không có → 404
+ *   GET  /goi-y           Gợi ý hôm nay (luat/ — luật goi_y)
+ *   PUT  /luat/:ma        luật tự động { bat?, tieu_de?, noi_dung? } — quản lý trở lên (như Sửa tin); ghi sua_boi, sua_luc
+ *   /khoi-tao thêm: tu_dong (khối Tự động), ma_san_sale (mã đang hiện trên App — ô chọn mã của loại "Mã săn sale")
  */
 const express = require('express');
 const csdl = require('../database');
@@ -19,6 +24,8 @@ const tinh = require('./tinh');
 const nhom = require('./nhomKhach');
 const duLieu = require('./duLieu');
 const gui = require('./gui');
+const luat = require('./luat');
+const { dsMa } = require('./maSanSale');
 
 const router = express.Router();
 router.use(authenticate, checkPermission('gui_thong_bao_khach'));
@@ -38,7 +45,22 @@ router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   res.json({ success: true, gioi_han: H.GIOI_HAN,
     cai_dat: { bat: cd.bat, toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
     tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
-    la_chu_quan: req.user.role === 'owner', duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan() });
+    la_chu_quan: req.user.role === 'owner', duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
+    tu_dong: await luat.dsTuDong(csdl), ma_san_sale: await dsMa(csdl) });
+}));
+
+router.get('/goi-y', boc('goi-y', async (req, res) => res.json({ success: true, goi_y: await luat.goiY(csdl, getNow()) })));
+
+router.put('/luat/:ma', boc('luat', async (req, res) => {
+  if (!H.VAI_SUA_TIN.includes(req.user.role)) return res.status(403).json({ error: 'Sửa tin tự động cần quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' });
+  const kq = await luat.suaLuat(csdl, String(req.params.ma), req.body, { nguoi: req.user.username }, getNow());
+  return kq.loi ? traLoi(res, kq) : res.json({ success: true });
+}));
+
+router.get('/tin/:id/bao-cao', boc('bao-cao', async (req, res) => {
+  const bc = await duLieu.baoCao(csdl, idCua(req));
+  if (!bc) return res.status(404).json({ error: 'Không có tin này', code: 'KHONG_TIM_THAY' });
+  return res.json({ success: true, ...bc });
 }));
 
 router.get('/nguoi-nhan', boc('nguoi-nhan', async (req, res) => res.json({ success: true, ...(await duLieu.nguoiNhan(csdl, getNow())) })));

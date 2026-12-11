@@ -1,11 +1,12 @@
 /**
  * THONG-BAO-KM-1 bước 2 — màn "Thông báo cho khách" (/thong-bao, Quản lý › Khuyến mãi; quyền gui_thong_bao_khach — máy chủ kiểm).
- * Khối: Người nhận (đếm khách) · Soạn tin · Sắp gửi (Sửa — quản lý trở lên, chủ quán 10.12 câu 12 · Huỷ) · Đã gửi ("Gửi lại tin này") · Tự động.
+ * Khối: Người nhận (đếm khách) · Soạn tin · Gợi ý hôm nay (THONG-BAO-KM-2) · Sắp gửi (Sửa — quản lý trở lên, chủ quán 10.12 câu 12 · Huỷ) ·
+ * Đã gửi ("Gửi lại tin này", Báo cáo) · Tự động (Giờ vàng tự báo: bật / tắt, sửa chữ — quản lý trở lên).
  * Mọi số luật lấy từ GET /thong-bao/khoi-tao; màn không viết cứng số nào.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Plus, Pencil, Ban, RotateCcw } from 'lucide-react';
+import { Bell, Plus, Pencil, Ban, RotateCcw, BarChart2, Lightbulb } from 'lucide-react';
 import TieuDeMan from '../../components/TieuDeMan';
 import NutLui from '../../components/NutLui';
 import LoiO from '../../components/LoiO';
@@ -18,18 +19,70 @@ import { tenNhom, tenMo, trangThaiTin, tuTin } from './tinh';
 const PHU = { color: 'var(--phu)', fontSize: 13 };
 const DONG = { borderTop: '1px solid var(--vien)', padding: '0.6rem 0', display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' };
 
+/** Báo cáo một tin (GET /thong-bao/tin/:id/bao-cao) — số tính ở máy chủ. */
+function BaoCaoTin({ id }) {
+  const [bc, setBc] = useState(null);
+  const [loi, setLoi] = useState('');
+  useEffect(() => { api.get(`/thong-bao/tin/${id}/bao-cao`).then(setBc).catch((e) => { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo tin', e); }); }, [id]);
+  if (loi) return <LoiO loi={`Chưa tải được báo cáo: ${loi}`} />;
+  if (!bc) return <div style={PHU}>Đang tải báo cáo…</div>;
+  const nt = (ten, x) => `${ten} ${x.ok}/${x.may} máy · ${x.mo} lượt mở`;
+  return (
+    <div style={{ ...PHU, width: '100%', paddingLeft: 8, borderLeft: '3px solid var(--vien)' }} data-viec="bao-cao">
+      <div>Gửi tới <b>{bc.may.tong}</b> máy · tới được <b>{bc.may.ok}</b> · lỗi {bc.may.loi} · máy đã gỡ App {bc.may.go}</div>
+      <div>Mở từ màn khoá <b>{bc.mo.day}</b>{bc.mo.phan_tram !== null && <> (<b>{bc.mo.phan_tram}%</b> máy tới được)</>} · mở từ hộp tin {bc.mo.hop}</div>
+      <div>{nt('iPhone', bc.nen_tang.ios)} · {nt('Android', bc.nen_tang.android)} · {nt('Trình duyệt', bc.nen_tang.web)}</div>
+      <div>{bc.khach.day} khách nhận trên màn khoá · {bc.khach.hop} khách chỉ vào hộp tin{bc.khach.lo_gio > 0 && ` · ${bc.khach.lo_gio} khách không gửi (dừng giữa chừng)`}</div>
+    </div>
+  );
+}
+
+/** Một luật tự động: công tắc + chữ mẫu (PUT /thong-bao/luat/:ma). */
+function LuatTuDong({ l, duocSua, tai }) {
+  const [sua, setSua] = useState(null);   // null | { tieu_de, noi_dung }
+  const luu = async (than) => {
+    try { await api.put(`/thong-bao/luat/${l.ma}`, than); baoXong('Đã lưu'); setSua(null); } catch (e) { baoLoiTu('lưu tin tự động', e); }
+    tai();
+  };
+  return (
+    <div style={DONG} data-viec="tu-dong">
+      <div style={{ flex: 1, minWidth: 200, overflowWrap: 'anywhere' }}>
+        <b>{l.ten}</b> — {l.bat ? 'đang BẬT' : 'đang tắt'}
+        <div style={PHU}>"{l.tieu_de}" — {l.noi_dung}</div>
+        <div style={PHU}>Tính vào số tin / ngày của khách; trong giờ yên lặng chỉ vào hộp tin. Thẻ điền tự động: {l.the.map((t) => `{${t}}`).join(' ')}</div>
+        {sua && (
+          <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+            <input className="form-input" value={sua.tieu_de} onChange={(e) => setSua({ ...sua, tieu_de: e.target.value })} aria-label="Tiêu đề tin tự động" />
+            <input className="form-input" value={sua.noi_dung} onChange={(e) => setSua({ ...sua, noi_dung: e.target.value })} aria-label="Nội dung tin tự động" />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn btn-primary" onClick={() => luu({ tieu_de: sua.tieu_de, noi_dung: sua.noi_dung })}>Lưu chữ</button>
+              <button type="button" className="btn btn-outline" onClick={() => setSua(null)}>Thôi</button>
+            </div>
+          </div>
+        )}
+      </div>
+      {duocSua && <button type="button" className="btn btn-outline" data-viec="bat-tat" onClick={() => luu({ bat: !l.bat })}>{l.bat ? 'Tắt' : 'Bật'}</button>}
+      {duocSua && !sua && <button type="button" className="btn btn-outline" onClick={() => setSua({ tieu_de: l.tieu_de, noi_dung: l.noi_dung })}><Pencil size={14} /> Sửa chữ</button>}
+    </div>
+  );
+}
+
 export default function ThongBaoKhach() {
   const [kt, setKt] = useState(null);
   const [nn, setNn] = useState(null);
   const [ds, setDs] = useState({ sap_gui: [], da_gui: [] });
   const [soan, setSoan] = useState(null);   // null | { ban, suaId? } — ban null = bước chọn loại
   const [taiLoi, setTaiLoi] = useState('');
+  const [goiY, setGoiY] = useState([]);
+  const [moBc, setMoBc] = useState(null);   // id tin đang mở báo cáo
 
   const tai = async () => {
     try {
       const [k, n, t] = await Promise.all([api.get('/thong-bao/khoi-tao'), api.get('/thong-bao/nguoi-nhan'), api.get('/thong-bao/tin')]);
       setKt(k); setNn(n); setDs(t); setTaiLoi('');
     } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải màn thông báo', e); }
+    // gợi ý riêng một lượt: lỗi gợi ý không làm hỏng cả màn
+    api.get('/thong-bao/goi-y').then((r) => setGoiY(r.goi_y || [])).catch((e) => { setGoiY([]); baoLoiTu('tải gợi ý hôm nay', e); });
   };
   useEffect(() => { tai(); }, []);
 
@@ -61,6 +114,22 @@ export default function ThongBaoKhach() {
         ? <SoanTin key={soan.suaId || 'moi'} kt={kt} ban={soan.ban} suaId={soan.suaId} dong={() => setSoan(null)} xong={() => { setSoan(null); tai(); }} />
         : <button type="button" className="btn btn-primary" style={{ marginBottom: 12 }} data-viec="soan" onClick={() => moSoan({ ban: null })}><Plus size={16} /> Soạn tin mới</button>)}
 
+      {goiY.length > 0 && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="card-title" style={{ marginBottom: 6 }}><Lightbulb size={16} /> Gợi ý hôm nay</div>
+          {goiY.map((g) => (
+            <div key={`${g.ma}-${g.tin.mo}-${g.tin.gui_cho}`} style={DONG} data-viec="goi-y">
+              <div style={{ flex: 1, minWidth: 200, overflowWrap: 'anywhere' }}>
+                <b>{g.ten}</b>{g.so_khach ? ` — ${g.so_khach} khách` : ''}
+                <div style={PHU}>"{g.tin.tieu_de}" — {g.tin.noi_dung} · {nhom(g.tin)} · mở {tenMo(g.tin.mo)}</div>
+                {g.loi && <div style={{ color: 'var(--vang-dam)', fontSize: 13 }}>Cần sửa trước khi gửi: {g.loi}</div>}
+              </div>
+              <button type="button" className="btn btn-outline" onClick={() => moSoan({ ban: tuTin(g.tin, false) })}><Pencil size={14} /> Soạn</button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="card-title" style={{ marginBottom: 6 }}>Sắp gửi</div>
         {ds.sap_gui.length === 0 && <div style={PHU}>Chưa có tin hẹn nào.</div>}
@@ -84,10 +153,12 @@ export default function ThongBaoKhach() {
           <div key={t.id} style={DONG}>
             <div style={{ flex: 1, minWidth: 200, overflowWrap: 'anywhere' }}>
               <b>{t.tieu_de}</b> — {t.noi_dung}
-              <div style={PHU}>{trangThaiTin(t)} · {hienNgayGio(t.bat_dau_luc || t.hen_luc)} · {nhom(t)}</div>
+              <div style={PHU}>{trangThaiTin(t)} · {hienNgayGio(t.bat_dau_luc || t.hen_luc)} · {nhom(t)}{t.tao_boi === 'tu_dong' && ' · tin tự động'}</div>
               <div style={PHU}>Tới {t.so_ok}/{t.so_may} máy · {t.so_mo} lượt mở</div>
             </div>
+            <button type="button" className="btn btn-outline" data-viec="xem-bao-cao" onClick={() => setMoBc(moBc === t.id ? null : t.id)}><BarChart2 size={14} /> Báo cáo</button>
             <button type="button" className="btn btn-outline" data-viec="gui-lai" onClick={() => moSoan({ ban: tuTin(t, false) })}><RotateCcw size={14} /> Gửi lại tin này</button>
+            {moBc === t.id && <BaoCaoTin id={t.id} />}
           </div>
         ))}
       </div>
@@ -98,6 +169,7 @@ export default function ThongBaoKhach() {
           <div style={{ flex: 1 }}><b>Đơn đã sẵn sàng</b><div style={PHU}>Quầy bấm "Xong" đơn App khách tự đến lấy → khách nhận tin. Theo công tắc "Gửi thông báo cho khách".</div></div>
           {kt?.la_chu_quan && <Link className="btn btn-outline" to="/settings?the=appKh">Cài đặt</Link>}
         </div>
+        {kt && (kt.tu_dong || []).map((l) => <LuatTuDong key={l.ma} l={l} duocSua={kt.duoc_sua} tai={tai} />)}
       </div>
     </div>
   );

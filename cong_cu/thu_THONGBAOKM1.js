@@ -308,7 +308,11 @@ async function main() {
     const kqApp = []; for (const m of ['mon:tea_9302', 'mon:tea_9304', 'mon:tea_9303']) kqApp.push(await tl({ mo: m }));
     k('G3f món App KHÔNG thấy (topping không bán riêng, món chưa giá) → 400; topping CÓ giá bán riêng (App thấy như một món) → được — cùng vị từ với /api/kh/menu',
       kqApp.join(',') === '400,400,200', kqApp.join(','));
-    k('G3e loại không có / loại đang tắt (ma_san_sale) → 400', (await tl({ loai: 'khong_co' })) === 400 && (await tl({ loai: 'ma_san_sale' })) === 400);
+    // THONG-BAO-KM-2 (bước 4, phiếu duyệt): bước 085 BẬT loại ma_san_sale → loại tắt thử bằng một loại khác (su_kien tắt tạm)
+    await db.run("UPDATE tb_km_loai SET bat = 0 WHERE ma = 'su_kien'");
+    const kq3e = [await tl({ loai: 'khong_co' }), await tl({ loai: 'su_kien' }), await tl({ loai: 'ma_san_sale' })];
+    await db.run("UPDATE tb_km_loai SET bat = 1 WHERE ma = 'su_kien'");
+    k('G3e loại không có / loại đang tắt (su_kien) → 400; loại Mã săn sale đã bật (bước 085) → được', kq3e.join(',') === '400,400,200', kq3e.join(','));
     await db.run("INSERT INTO tb_km_loai (ma, ten, bieu_tuong, tieu_de_mau, noi_dung_mau, mo_mac_dinh, gui_cho_mac_dinh, nhom, thu_tu, bat) VALUES ('khai_truong', 'Khai trương', '🎉', 'Khai trương', 'Mời bạn ghé', 'trang_chu', 'tat_ca', 'tin_quan', 99, 1)");
     const kt = await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkChu);
     const r3f = await tao({ loai: 'khai_truong' });

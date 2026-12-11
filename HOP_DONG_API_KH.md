@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 52
+PHIEN_BAN: 53
 NGAY: 2026-12-11
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -75,9 +75,21 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
 | `GET /thong-bao` | có | — | `data[] { id, nhom, tieu_de, noi_dung, luc, het_han, mo }` — hộp tin của khách, mới trước, ≤ 50, 30 ngày (v49 — xem "Ghi chú v49") |
 | `GET /thong-bao/chung` | không | — | `data[] { id, nhom, tieu_de, noi_dung, luc, het_han, mo }` — tin "Tất cả khách" còn hạn cho khách CHƯA đăng nhập (v49) |
+| `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
 
+### Ghi chú v53 — mã săn sale, chỗ mở `ma:<MÃ>`, tin Giờ vàng tự gửi, xoá tài khoản xoá hộp tin (THONG-BAO-KM-2 bước 3–4; viết v50 — chat đánh lại v53 lúc gộp)
+- **`GET /ma-san-sale`** (KHÔNG token, chung trần lượt / IP với `/menu` → 429 `QUA_NHIEU_LAN`): mã giảm giá CHUNG chủ quán bật "Hiện trên App" ở màn Mã giảm giá,
+  ĐANG dùng được (đang bật, trong khoảng ngày, còn lượt). Mỗi phần tử ĐÚNG 4 trường: `ma` (chữ mã, IN HOA, chỉ `A–Z 0–9 _ -`), `mo_ta` (câu khách thấy, vd
+  "Giảm 10% tối đa 20.000đ cho đơn từ 50.000đ" — không có hạn trong câu), `het_han` (`"YYYY-MM-DD"` = ngày cuối dùng được, giờ VN, hoặc `null` = không hạn),
+  `con_luot` (số lượt còn lại của CẢ quán, hoặc `null` = không giới hạn). Không bao giờ có mã riêng của khách (voucher trong ví, mã in bill, mã chính chủ), không có
+  số lượt đã dùng. Danh sách rỗng → `data: []`.
+- Khách dùng mã như mọi mã: gửi ở `ma_giam` của đơn — máy chủ kiểm lại (hết lượt / hết hạn giữa chừng → lỗi mã như cũ). Không cửa tiền mới, không mã lỗi mới.
+- **`mo` thêm `ma:<MÃ>`** (tin loại "Mã săn sale"): App mở mục Ưu đãi / mã đó (tra trong `GET /ma-san-sale`); mã không còn trong danh sách → báo "mã đã hết" hoặc mở
+  Trang chủ. App cũ gặp `ma:` (mo lạ) → mở Trang chủ như đã hẹn ở v49.
+- Tin "Giờ vàng bắt đầu" nay có thể do POS TỰ gửi (`mo: "gio_vang"`, `nhom: "uu_dai"`, `het_han` = giờ Giờ vàng kết thúc) — cùng dạng tin ưu đãi v49, không trường mới.
+- Xoá tài khoản (`POST /toi/xoa-tai-khoan`) xoá luôn hộp tin ưu đãi của khách (cùng lần xoá, như máy nhận thông báo — v46). Không đổi dạng trả.
 ### Ghi chú v51 — voucher không dùng được: MỜ + lý do, không cho chọn (VOUCHER-3, chủ quán 10.12; viết v45, chốt v51 lúc gộp — chat đánh lại lúc gộp)
 - `POST /gio/bao-gia` thêm `vouchers_xet[] { ma, dung_duoc, ly_do }` — LUÔN có (mảng, có thể rỗng): MỌI voucher đang có trong ví của khách (như `GET /voucher`)
   cùng các voucher App gửi ở `vouchers`, xét theo ĐÚNG giỏ này bằng CÙNG hàm của quầy. `dung_duoc: true` → chọn được (`ly_do` null); `false` → App vẽ voucher
@@ -832,7 +844,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 52,
+  "phien_ban": 53,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -881,6 +893,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/thong-bao", "token": true, "tra": ["data[].id", "data[].nhom", "data[].tieu_de", "data[].noi_dung", "data[].luc", "data[].het_han", "data[].mo"] },
     { "pt": "GET", "duong": "/thong-bao/chung", "token": false, "tra": ["data[].id", "data[].nhom", "data[].tieu_de", "data[].noi_dung", "data[].luc", "data[].het_han", "data[].mo"] },
     { "pt": "POST", "duong": "/thong-bao/:id/cham", "token": false, "tra": [] },
+    { "pt": "GET", "duong": "/ma-san-sale", "token": false, "tra": ["data[].ma", "data[].mo_ta", "data[].het_han", "data[].con_luot"] },
     { "pt": "GET", "duong": "/the-vi", "token": true, "tep": "application/vnd.apple.pkpass", "tra": [] },
     { "pt": "PUT", "duong": "/mat-khau", "token": true, "tra": ["token"] },
     { "pt": "POST", "duong": "/dang-nhap/mat-khau", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] },
@@ -1072,3 +1085,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v52 · 11.12.2026 · NHAN-MON-1 (chat POS bàn 50; viết v48 — chat bàn 50 đánh lại v52 lúc gộp sau v48–v51): `GET /menu` mỗi món thêm `nhan[] { ma, ten, mau, mau_chu }`
   (nhãn món chủ quán tích ở POS — đã lọc nhãn ẩn, theo thứ tự danh sách, tối đa 2, "Mới" tự động theo `so_ngay_mon_moi`). Giữ `moi`. Không cửa mới, không
   mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v52". Bổ sung 11.12 (thư App KH 11.12b, cùng v52): `nhan[].ma` cố định `moi` / `hot` / `ban_chay` / `dac_biet` (nhãn tự thêm → `null`), mọi món luôn có `nhan`.
+- v53 · 11.12.2026 · THONG-BAO-KM-2 bước 3–4 (viết v50 — chat bàn 50 đánh lại v53 lúc gộp sau v50–v52): cửa mới `GET /ma-san-sale` (không token, chung trần `/menu`) trả `data[] { ma, mo_ta, het_han, con_luot }`; `mo` thêm `ma:<MÃ>`; tin Giờ vàng POS tự gửi (dạng tin v49); xoá tài khoản xoá hộp tin. Không xoá / đổi tên trường, không mã lỗi mới — App cũ chạy nguyên (`ma:` lạ → Trang chủ). Xem "Ghi chú v53".
