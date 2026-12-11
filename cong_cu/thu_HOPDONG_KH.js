@@ -182,6 +182,16 @@ async function main() {
   k('v47: khối máy đọc + dòng bảng GET /quan + "Ghi chú v47" có đủ 6 ô pháp lý; ghi chú nói null; nhật ký v47 QUAN-TT-2; PHIEN_BAN ≥ 47',
     thieuV47.length === 0 && ghiV47.includes('`null`') && /^- v47 · [^\n]*QUAN-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 47,
     `thiếu: ${thieuV47.join(', ')} · v${HD.phien_ban}`);
+  // v48 (CO-LY-1; số tạm — chat đánh lại lúc gộp): /menu thêm data[].co, báo giá thêm dong[].co (khối máy đọc + dòng bảng), mã CO_KHONG_BAN (ma_loi + mục chữ);
+  // "Ghi chú v48" nói co null cho món một cỡ + cỡ Thường đứng đầu; nhật ký v48 CO-LY-1; PHIEN_BAN ≥ 48. ĐỎ trên hợp đồng gốc (v47). Cửa thật trả đủ: mục I tự gọi.
+  const ghiV48 = cat(md, '### Ghi chú v48 —', '\n### ');
+  const dongMenu = (md.split('\n').find((l) => l.startsWith('| `GET /menu`')) || '');
+  const dongBaoGia = (md.split('\n').find((l) => l.startsWith('| `POST /gio/bao-gia`')) || '');
+  k('v48: khối máy đọc /menu có data[].co + bao-gia có dong[].co; dòng bảng /menu nhắc `co`, bao-gia nhận `co?`; CO_KHONG_BAN trong ma_loi; "Ghi chú v48" nói'
+    + ' `co: null` + cỡ Thường đầu; nhật ký v48 CO-LY-1; PHIEN_BAN ≥ 48',
+  traCua('/menu').includes('data[].co') && traCua('/gio/bao-gia').includes('dong[].co') && dongMenu.includes('`co`') && dongBaoGia.includes('co?')
+    && HD.ma_loi.includes('CO_KHONG_BAN') && ghiV48.includes('`co: null`') && ghiV48.includes('`CO_KHONG_BAN`') && /Thường[^\n]*ĐẦU/.test(ghiV48)
+    && /^- v48 · [^\n]*CO-LY-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 48, `${JSON.stringify(traCua('/gio/bao-gia'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
