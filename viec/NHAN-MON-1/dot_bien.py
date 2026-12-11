@@ -38,7 +38,7 @@ DOT_BIEN = [
   ('VS-BO-CHAN-2', [(TM, 'if (v && v.length > TOI_DA_NHAN_MON) return', 'if (v && v.length > TOI_DA_NHAN_MON + 1) return', 1)], r'✗ C2 '),
   ('BV-QUA-NHIEU', [(TM, "    if (v && v.length > TOI_DA_NHAN_MON) return { loi: 'QUA_NHIEU_NHAN' };\n", '', 1)], r'✗ C2 '),
   ('BV-NHAN-SAI', [(TM, 'v.some((x) => !idNhan.includes(x)) || ', '', 1)], r'✗ C3 id (lạ|chữ)'),
-  ('VS-NHAN-TRUNG', [(TM, ' || new Set(v).size !== v.length', '', 1)], r'✗ C3 trùng id'),
+  ('VS-NHAN-TRUNG', [(TM, '!idNhan.includes(x)) || new Set(v).size !== v.length)', '!idNhan.includes(x)))', 1)], r'✗ C3 trùng id'),
   ('VS-K5-CHAN-OAN', [(TM, "  if ('nhan' in b) {", '  if (true) {', 1)], r'✗ K1 '),
   # ── D: MỘT hàm quyết nhãn ──
   ('BV-LOC-AN', [(NM, 'ds = (await docDs(csdl)).filter((x) => x.hien === 1);', 'ds = await docDs(csdl);', 1)], r'✗ D[45] '),
