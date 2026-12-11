@@ -182,14 +182,16 @@ async function main() {
   k('v47: khối máy đọc + dòng bảng GET /quan + "Ghi chú v47" có đủ 6 ô pháp lý; ghi chú nói null; nhật ký v47 QUAN-TT-2; PHIEN_BAN ≥ 47',
     thieuV47.length === 0 && ghiV47.includes('`null`') && /^- v47 · [^\n]*QUAN-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 47,
     `thiếu: ${thieuV47.join(', ')} · v${HD.phien_ban}`);
-  // v48 (NHAN-MON-1; số tạm, chat đánh lại lúc gộp): GET /menu mỗi món thêm nhan[] { ten, mau, mau_chu } (khối máy đọc + dòng bảng); "Ghi chú v48" nói
+  // v48 (NHAN-MON-1; số tạm, chat đánh lại lúc gộp): GET /menu mỗi món thêm nhan[] { ma, ten, mau, mau_chu } (khối máy đọc + dòng bảng); "Ghi chú v48" nói
   // tối đa 2 + Mới tự động + giữ `moi`; nhật ký v48 NHAN-MON-1; PHIEN_BAN ≥ 48. ĐỎ trên hợp đồng gốc (v47). Cửa thật trả nhan: I2 tự gọi /menu theo khối máy đọc.
   const dongMenu = (md.split('\n').find((l) => l.startsWith('| `GET /menu`')) || '');
   const ghiV48 = cat(md, '### Ghi chú v48 —', '\n### ');
-  k('v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ten, mau, mau_chu }; "Ghi chú v48" nói tối đa 2, "Mới" tự động, giữ `moi`; nhật ký v48 NHAN-MON-1;'
-    + ' PHIEN_BAN ≥ 48',
-  traCua('/menu').includes('data[].nhan') && dongMenu.includes('nhan[] { ten, mau, mau_chu }') && /tối đa 2/.test(ghiV48) && ghiV48.includes('"Mới" tự động')
-    && ghiV48.includes('`moi`') && /^- v48 · [^\n]*NHAN-MON-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 48,
+  // Bổ sung 11.12 (thư App KH 11.12b): nhan[] có `ma` cố định — Ghi chú v48 kê đủ 4 mã + `ma: null` cho nhãn tự thêm + đổi tên không đổi `ma`.
+  k('v48: khối máy đọc + dòng bảng GET /menu có nhan[] { ma, ten, mau, mau_chu }; "Ghi chú v48" nói tối đa 2, "Mới" tự động, giữ `moi`, 4 mã cố định'
+    + ' moi / hot / ban_chay / dac_biet, `ma: null`, đổi tên không đổi `ma`; nhật ký v48 NHAN-MON-1; PHIEN_BAN ≥ 48',
+  traCua('/menu').includes('data[].nhan') && dongMenu.includes('nhan[] { ma, ten, mau, mau_chu }') && /tối đa 2/.test(ghiV48) && ghiV48.includes('"Mới" tự động')
+    && ghiV48.includes('`moi`') && ['moi', 'hot', 'ban_chay', 'dac_biet'].every((m) => ghiV48.includes('`"' + m + '"`')) && ghiV48.includes('`ma: null`')
+    && /đổi tên hiển thị KHÔNG đổi `ma`/.test(ghiV48) && /^- v48 · [^\n]*NHAN-MON-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 48,
   `${JSON.stringify(traCua('/menu'))} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
