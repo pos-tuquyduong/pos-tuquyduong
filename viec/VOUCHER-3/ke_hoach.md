@@ -211,3 +211,17 @@ Soát bảo mật (phiếu: có): chạy `/soat-bao-mat` cho cả nhánh; đổi
 **Phát hiện (ngoài Phạm vi):** bản mẫu `ban_mau_pos/` còn vẽ "chọn rồi viền đỏ" — cần chủ quán cập nhật bản vẽ theo luật mới; client màn khách
 (`client/src/pages/ManKhach*`) chưa vẽ mờ (máy chủ đã chặn chạm).
 **Hạn:** cổng ĐẠT trước 18:00 11.12; không kịp phần App thì gộp quầy + máy chủ trước, báo chat.
+
+## 11. Phiên 11.12 — chat trả lời Q-A…Q-D (phiếu e8883b95): làm I20, không đổi phần khác
+- Q-A: Phạm vi đã ghi đúng tên `cong_cu/gia_lap/bat_bien.js` + `cong_cu/thu_gia_lap.js` → dán I20 theo `I20_cho_pham_vi.md` (§5 phương án A):
+  - `bat_bien.js` thêm `I20`, chữ đầu 18 → 19;
+  - `doiSoat.js` thêm `AP_DUNG_TU.I20 = '2026-11-15'` và `KHOA.I20`;
+  - `thu_DOISOAT1.js` thêm A1 19 và dòng C4 I20;
+  - `thu_gia_lap.js` thêm ca "đơn đã hoàn không báo";
+  - `thu_VOUCHER2.js` thêm ca V3-4 (I20 trên mọi đơn thật của bài);
+  - `dot_bien.py` thêm đường chạy `thu_gia_lap` / `thu_DOISOAT1` và đột biến I20.
+- Kéo theo, đo trước: `thu_DOISOAT1` H2 đếm số câu SQL. I20 là một câu SELECT cố định (lượt sạch 60 → 61), không câu theo dòng → nền trần
+  53 → 54, ghi lý do ngay dòng đó. Đây là tiền lệ sẵn của chính bài: DOI-DIEM-1, VI-QUA-1, QUA-TANG-1 mỗi việc +1 câu cố định.
+- Q-B, Q-C, Q-D: giữ hành vi đang chạy — không đổi code. Q-C ghi Phát hiện.
+- Phát hiện 1 (bản mẫu `ban_mau_pos/`): chat cho sửa, nhưng `ban_mau_pos/**` không có trong `## Phạm vi` → không sửa (cổng kiểm Phạm vi), ghi lại.
+
