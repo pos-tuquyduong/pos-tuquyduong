@@ -509,3 +509,8 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
   Đúng trường hợp bỏ qua: trên gốc b2fb2e33 bài dừng ở A0 (chưa có NutTamDungApp.jsx để gói) nên chỉ in 1 đạt · 5 hỏng (bang_chung_do.txt).
 
 HEAD ĐÃ KIỂM: f6566b41
+
+## Chat POS bàn 50 — ghép main 1ea7b8cb + gộp (11.12)
+- Xung đột: tramIn.js giữ cả hai bên; DAC_TA.md số phép bản mẫu = 260 (chạy chay_thu.sh thật: 260 đạt · 0 hỏng). Q1–Q3: chủ quán đồng ý đề xuất (Q3 làm việc riêng sau).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 5544f028
