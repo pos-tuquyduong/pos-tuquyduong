@@ -266,6 +266,7 @@ async function main() {
     k('B8 màn Kho (GET /kho/san-pham) trả co[] của món để nạp bảng cỡ (có hệ số — màn nội bộ)', JSON.stringify(traK?.co) === JSON.stringify([{ ma: 'lon', gia: 45000, he_so: 1.4 }])
       && JSON.stringify(ds.find((p) => p.id === CAM.id)?.co) === '[]', JSON.stringify(traK?.co));
   });
+  await luuMon(TRA, { co: [{ ma: 'lon', gia: 45000, he_so: 1.4 }, { ma: NHO, gia: 30000, he_so: 0.8 }] });   // Nhỏ đang ẨN (A2b) — có giá mà không bán
   await luuMon(GUNG, { co: [{ ma: 'lon', gia: 40000, he_so: 1.25 }] });
   await luuMon(BOT, { co: [{ ma: 'lon', gia: 26000, he_so: 1.4 }] });
   await luuMon(HIEM, { co: [{ ma: 'lon', gia: 32000, he_so: 1.4 }] });
@@ -310,7 +311,7 @@ async function main() {
     const truoc = await soDon();
     const c6 = [await banTM([mon(TRA, 1, NHO)]), await banTM([mon(TRA, 1, 5)]), await banTM([mon(TRA, 1, 'khong_co')]), await tinhThu([mon(CAM, 1, 'lon')]),
       await tinhThu([mon(TRA, 1, '')])];
-    k('C6 cỡ ẩn / món không bán cỡ đó / co số / cỡ lạ / cỡ trống → 400 CO_KHONG_BAN, không đơn nào được ghi', c6.every((r) => la(r, 400, 'CO_KHONG_BAN'))
+    k('C6 cỡ ẩn (món có giá cỡ đó) / món không bán cỡ đó / co số / cỡ lạ / cỡ trống → 400 CO_KHONG_BAN, không đơn nào được ghi', c6.every((r) => la(r, 400, 'CO_KHONG_BAN'))
       && (await soDon()) === truoc, c6.map(moTa).join(' · '));
     const c7 = await banTM([mon(TRA, 1)]);
     const d7 = (await dongDon(c7.j.order?.id))[0];
@@ -489,7 +490,8 @@ async function main() {
     k('H2b đặt đơn App (ví + PIN) cỡ L → đơn thật giá 45.000, cỡ L', la(dv, 200) && Number(dApp?.unit_price) === 45000 && dApp?.co_ma === 'lon', `${moTa(dv)} · ${dApp?.unit_price} · ${dApp?.co_ma}`);
     const h3 = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, co: 5 }], cach_nhan: 'tai_quan' }, kh.tk);
     const h3b = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, co: 'x'.repeat(21) }], cach_nhan: 'tai_quan' }, kh.tk);
-    k('H3 co sai kiểu (số) / quá 20 ký tự → 400', h3.status === 400 && h3b.status === 400, `${moTa(h3)} · ${moTa(h3b)}`);
+    k('H3 co sai kiểu (số) / quá 20 ký tự → 400 YEU_CAU_KHONG_HOP_LE (chặn ở cửa App, trước khi tính đơn)', la(h3, 400, 'YEU_CAU_KHONG_HOP_LE')
+      && la(h3b, 400, 'YEU_CAU_KHONG_HOP_LE'), `${moTa(h3)} · ${moTa(h3b)}`);
     const h6 = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(CAM), so_luong: 1, co: 'lon' }], cach_nhan: 'tai_quan' }, kh.tk);
     k('H6 App gửi cỡ món không bán → 400 CO_KHONG_BAN (mã giữ nguyên tới App)', la(h6, 400, 'CO_KHONG_BAN'), moTa(h6));
     const k5c = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1 }], cach_nhan: 'tai_quan' }, kh.tk);
@@ -580,6 +582,7 @@ async function main() {
     const ds = (await coLy()).map(({ ma, ten, ten_ngan, he_so_mac_dinh, hien }) => ({ ma, ten, ten_ngan, he_so_mac_dinh, hien }));
     const a4 = await ghiCoLy(ds.filter((c) => c.ma !== 'lon'));
     k('A4 xoá cỡ Lớn khi còn món dùng → 409 CO_DANG_DUNG, dữ liệu không đổi', la(a4, 409, 'CO_DANG_DUNG') && (await coLy()).some((c) => c.ma === 'lon'), moTa(a4));
+    await luuMon(TRA, { co: [{ ma: 'lon', gia: 45000 }] });   // bỏ cỡ Nhỏ khỏi món Trà → không còn món nào dùng Nhỏ
     const a4b = await ghiCoLy(ds.filter((c) => c.ma !== NHO));
     k('A4b xoá cỡ Nhỏ (không món nào dùng) → 200', la(a4b, 200) && !(await coLy()).some((c) => c.ma === NHO), moTa(a4b));
     const backup = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
