@@ -66,6 +66,8 @@ async function main() {
   app.use('/api/pos/thanh-toan', require(R('thanh-toan.js')));
   app.use('/api/pos/rewards', require(R('rewards.js')));   // E3: tạo quà voucher để đổi điểm (khuôn thu_DOIDIEM1)
   app.use('/api/pos/loyalty', require(R('loyalty.js')));   // E6: quầy đổi quà — KHÔNG bị chặn
+  app.use('/api/pos/gift-card', require(R('gift-card.js')));   // E7: quầy nhập gift card — KHÔNG bị chặn
+  app.use('/api/pos/signup-codes', require(R('signup-codes.js')));   // E8: quầy nhận điểm / nhận mã bill — KHÔNG bị chặn
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
@@ -96,8 +98,9 @@ async function main() {
 
   let soSdt = 0, soIp = 0, soKhoa = 0;
   const sdtMoi = () => '09' + String(53000000 + (++soSdt)).padStart(8, '0');
-  const goi = async (method, url, body, tk) => {
+  const goi = async (method, url, body, tk, ipThat) => {   // ipThat: GIỮ một IP thật (cf-connecting-ip) qua nhiều lần gọi — E4d đếm lượt gift card
     const headers = { 'X-Forwarded-For': `10.9.${Math.floor(++soIp / 250)}.${soIp % 250 + 1}` };
+    if (ipThat) headers['CF-Connecting-IP'] = ipThat;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (tk) headers.Authorization = 'Bearer ' + tk;
     imLang();
@@ -230,7 +233,7 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[C] khách CŨ chưa đồng ý — KHÔNG chặn đăng nhập / xem; CHỈ chặn POST /don');
+  muc('[C] khách CŨ chưa đồng ý — KHÔNG chặn đăng nhập / xem; chặn POST /don (4 cửa thêm ở khối [E])');
   await thu('C1', async () => {
     const cu = await khachCu(0);
     const xm = await xacMinh({ sdt: cu.sdt, ma: await capMa(cu.sdt) });
@@ -314,7 +317,8 @@ async function main() {
   muc('[E] 4 cửa thêm (chủ quán 10.12 18:52 — Chính sách bản 3 Điều 3): chặn khi bật + chưa đồng ý; KHÔNG chặn khi công tắc 0 / đã đồng ý');
   // Mỗi cửa BA lần gọi, CÙNG khách + CÙNG thân, chỉ khác MỘT điều kiện (K3): (a) bật 2 + chưa đồng ý → 403 CHUA_DONG_Y, không để dấu vết;
   // (b) công tắc '0' → đúng trả lời của CHÍNH cửa; (c) bật 2 + đã đồng ý 2 → như (b). Trả lời (b)/(c) viết TAY (mã thử không có / chương trình tắt → mã lỗi
-  // của cửa; đổi quà → 200). Đổi quà: khoá chống bấm trùng `ma_bam` khác nhau mỗi lần gọi (cùng khoá thì lần sau 409 DA_DOI_ROI) — còn lại cùng thân.
+  // của cửa; đổi quà → 200). Đổi quà: (a) và (c) CÙNG `ma_bam` (403 rồi đồng ý → làm lại đúng thao tác → 200: khoá chưa bị tiêu); (b) khoá riêng
+  // (cùng khoá với lần đã đổi thì 409 DA_DOI_ROI).
   const soLuot = (sdt) => so('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [sdt]);
   const diemKh = (sdt) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
   const themDiem = (sdt, n) => db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', ?, 'thử DONG-Y-2', 'thu', ?)",
@@ -324,7 +328,7 @@ async function main() {
     // [tên, cửa, đường, thân, dấu vết (không đổi khi bị chặn), mô tả dấu vết, trả lời (b)/(c) phải là, điểm nạp sẵn]
     ['E1', 'POST /nhan-diem', '/kh/nhan-diem', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'NHANDIEM_DANG_TAT'), '400 NHANDIEM_DANG_TAT', 0],
     ['E2', 'POST /nhan-ma-bill', '/kh/nhan-ma-bill', { ma: 'KHONGCO1' }, soLuot, 'không giữ lượt nhận mã', (r) => la(r, 400, 'UU_DAI_DANG_TAT'), '400 UU_DAI_DANG_TAT', 0],
-    ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, (lan) => ({ ma_bam: 'app-dongy2-' + lan }), diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
+    ['E3', 'POST /qua/:id/doi', `/kh/qua/${vc}/doi`, (lan) => ({ ma_bam: lan === 'b' ? 'app-dongy2-b' : 'app-dongy2-ac' }), diemKh, 'điểm không đổi', (r) => la(r, 200) && r.j.data?.loai === 'voucher', '200 voucher', 500],
     ['E4', 'POST /gift-card/nhap', '/kh/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN' }, soDu, 'ví không đổi', (r) => la(r, 404, 'GIFT_KHONG_CO'), '404 GIFT_KHONG_CO', 0],
   ];
   for (const [ten, cua, url, than, vet, moTaVet, qua, moTaQua, diem0] of CUA) {
@@ -355,6 +359,33 @@ async function main() {
     const r = await goi('POST', '/pos/loyalty/doi-qua', { phone: kh.sdt, reward_id: vc, pin: '1357', ma_bam: 'quay-dongy2' }, tkChu);
     k('E6 QUẦY đổi quà cho khách CHƯA đồng ý khi bật 2 → 200, điểm 300→200 (quầy không chặn)', la(r, 200) && (await diemKh(kh.sdt)) === 200,
       `${moTa(r)} · điểm ${await diemKh(kh.sdt)}`);
+  });
+  await thu('E4d', async () => {
+    // Gift card: trần 5 lần sai / (SĐT, IP thật) giữ trong bộ nhớ — đo từ ngoài: 5 lần bị chặn CÙNG IP, đồng ý, lần 6 phải là trả lời của cửa (404), không 429.
+    const kh = await khachCu(0), ip = '203.0.113.77', MA_GIFT = { ma: 'ABCD-EFGH-JKMN' };
+    await datCaiDat(KHOA, '2');
+    const chan = [];
+    for (let i = 0; i < 5; i++) chan.push(await goi('POST', '/kh/gift-card/nhap', MA_GIFT, kh.tk, ip));
+    const d = await dongY(kh, 2);
+    const sau = await goi('POST', '/kh/gift-card/nhap', MA_GIFT, kh.tk, ip);
+    k(`E4d POST /gift-card/nhap: 5 lần ${MA} cùng IP KHÔNG tính lượt sai → đồng ý → lần 6 vẫn 404 GIFT_KHONG_CO (không 429)`,
+      chan.every((r) => la(r, 403, MA)) && la(d, 200) && la(sau, 404, 'GIFT_KHONG_CO'), `${chan.map(moTa).join(' / ')} · ${moTa(d)} · ${moTa(sau)}`);
+  });
+  await thu('E7', async () => {
+    // Quầy nhập gift card — CÙNG hàm nhapCoGioiHan với App: cổng nhét vào hàm chung thì ca này đỏ.
+    const kh = await khachCu(0);
+    await datCaiDat(KHOA, '2');
+    const r = await goi('POST', '/pos/gift-card/nhap', { ma: 'ABCD-EFGH-JKMN', phone: kh.sdt }, tkChu);
+    k('E7 QUẦY nhập gift card cho khách CHƯA đồng ý khi bật 2 → 404 GIFT_KHONG_CO của cửa (quầy không chặn)', la(r, 404, 'GIFT_KHONG_CO'), moTa(r));
+  });
+  await thu('E8', async () => {
+    // Quầy nhận điểm / nhận mã bill — CÙNG hàm nhanDiemMaBill / nhanMaUuDai với App.
+    const kh = await khachCu(0);
+    await datCaiDat(KHOA, '2');
+    const d = await goi('POST', '/pos/signup-codes/nhan-diem', { code: 'KHONGCO1', phone: kh.sdt }, tkChu);
+    const m = await goi('POST', '/pos/signup-codes/claim', { code: 'KHONGCO1', phone: kh.sdt }, tkChu);
+    k('E8 QUẦY nhận điểm → 400 NHANDIEM_DANG_TAT · nhận mã bill → 400 UU_DAI_DANG_TAT cho khách CHƯA đồng ý khi bật 2 (quầy không chặn)',
+      la(d, 400, 'NHANDIEM_DANG_TAT') && la(m, 400, 'UU_DAI_DANG_TAT'), `${moTa(d)} · ${moTa(m)}`);
   });
   await thu('E5', async () => {
     const CAU = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán';   // chủ quán 18:52: MỘT câu giải thích cho mọi cửa — viết tay

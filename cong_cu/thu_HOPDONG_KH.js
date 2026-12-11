@@ -233,7 +233,7 @@ async function main() {
   k('v39: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v39" + giữ dòng đồng ý khi xoá tài khoản, nhật ký v39',
     thieuV37.length === 0, thieuV37.join(', '));
   // v45 (DONG-Y-2, chủ quán duyệt 10.12): CHUA_DONG_Y bật — ma_loi + mục chữ "Mã lỗi" (ca chung ở trên), dòng bảng xac-minh + POST /don có CHUA_DONG_Y, "Ghi chú v45" nhắc
-  // khoá Cài đặt dong_y_bat_buoc + 403 + hai cửa, "Đã hẹn" hết CHUA_DONG_Y, nhật ký v45. ĐỎ trên hợp đồng gốc v44 (CHUA_DONG_Y còn ở "Đã hẹn").
+  // khoá Cài đặt dong_y_bat_buoc + 403 + hai cửa phần 1 (xac-minh, POST /don — 4 cửa phần 2 ở ca dưới), "Đã hẹn" hết CHUA_DONG_Y, nhật ký v45. ĐỎ trên hợp đồng gốc v44 (CHUA_DONG_Y còn ở "Đã hẹn").
   const ghiV45 = cat(md, '### Ghi chú v45', '### Ghi chú v44');
   const dongDon = bangChu.split('\n').find((l) => l.includes('`POST /don`')) || '';
   const thieuV45 = [
@@ -242,7 +242,7 @@ async function main() {
     ...(['`dong_y_bat_buoc`', '403', '`POST /don`', '`POST /dang-nhap/xac-minh`', '`POST /toi/dong-y`', '`CAN_TEN`'].every((x) => ghiV45.includes(x)) ? [] : ['Ghi chú v45']),
     ...(!daHen.includes('CHUA_DONG_Y') ? [] : ['Đã hẹn còn CHUA_DONG_Y']),
     ...(/^- v45 · [^\n]*DONG-Y-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 45 ? [] : ['nhật ký / PHIEN_BAN v45'])];
-  k('v45: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v45" (dong_y_bat_buoc, 403, hai cửa, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v45',
+  k('v45: CHUA_DONG_Y trong ma_loi; dòng bảng xac-minh + POST /don có CHUA_DONG_Y; "Ghi chú v45" (dong_y_bat_buoc, 403, xac-minh + POST /don, CAN_TEN trước); "Đã hẹn" hết CHUA_DONG_Y; nhật ký v45',
     thieuV45.length === 0, thieuV45.join(', '));
   // DONG-Y-2 soát vòng 1: cổng CHUA_DONG_Y đứng TRƯỚC chỗ tìm đơn cũ theo khoa_gui → gửi lại khoá của đơn ĐÃ tạo vẫn 403 → "Luật 4xx" phải kể 403
   // CHUA_DONG_Y trong ngoại lệ ("4xx = chưa tạo đơn" sai cho ca này), Ghi chú v45 trỏ Luật 4xx; dòng v39 dong_y_chinh_sach không còn "TUỲ CHỌN" trần.
@@ -258,7 +258,9 @@ async function main() {
   // chép ĐÚNG câu của loi.js (đọc nguồn, không viết lại), dặn App làm lại thao tác; dòng "Mọi cửa khác" hết 4 cửa; mục chữ "Mã lỗi" dòng v45 kể 4 cửa.
   const CUA4 = ['POST /nhan-diem', 'POST /nhan-ma-bill', 'POST /qua/:id/doi', 'POST /gift-card/nhap'];
   const cauLoi = (doc('server', 'routes', 'kh', 'loi.js').match(/^\s+CHUA_DONG_Y: \[403, '([^']+)'\]/m) || [])[1] || '';
-  const dongKhac = ghiV45.split('\n').find((l) => l.startsWith('- Mọi cửa khác')) || '';
+  // CẢ gạch "- Mọi cửa khác" (mọi dòng nối tiếp tới gạch kế), bỏ vế "Quầy không đổi (… tại quầy …)" — soát vòng 1 phần 2: trước chỉ đọc dòng đầu.
+  const khoiKhac = (ghiV45.split('\n- ').find((g) => g.startsWith('Mọi cửa khác')) || '').split('\n### ')[0];
+  const dongKhac = khoiKhac.split('Quầy không đổi')[0];
   const dongMaV45 = cat(md, '## Mã lỗi', '## Đã hẹn').split('\n').find((l) => l.startsWith('Bắt buộc đồng ý Chính sách (v45)')) || '';
   const thieuV45c = [
     ...CUA4.filter((c) => !(bangChu.split('\n').find((l) => l.includes('`' + c + '`')) || '').includes('`CHUA_DONG_Y`')).map((c) => `dòng bảng ${c}`),

@@ -360,3 +360,82 @@ BÀI HỌC:     KHOÁ 3 (1 đã làm, 2 đề xuất) · NGUYÊN TẮC 3 (đề 
 
 Tên đột biến phần 2: BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP, VS-CHAN-SAU-GIU-LUOT, VS-CHAN-CA-QUAY, VS-LOI-CU (BV-CHAN-DAT-DON đổi neo).
 - Đột biến cả bộ (11.12): ĐỐI CHỨNG thu_DONGY2 40·0, thu_NHUCAU1 152·0 → **26/26 BẮT** (lượt đầu, không sửa bản đột biến).
+
+## Soát độc lập phần 2 — vòng 1 (/ra-soat, agent general-purpose, 11.12.2026) — báo cáo NGUYÊN VĂN
+```
+KHÔNG ĐẠT. Chỉ còn lỗi nhẹ: code tiền đúng, lỗi nằm ở bài thử và vài câu chữ cũ.
+
+Tóm tắt dễ hiểu: phần 2 chặn đúng 4 cửa App bằng một cổng chung, và câu báo lỗi đã đổi đúng. Bài thử đỏ trên gốc, xanh trên HEAD; mình đã tự chạy lại để kiểm. Có hai chỗ thiếu khoá:
+- Phiếu hứa "quầy không đổi", nhưng bài thử chỉ khoá điều này cho đổi quà. Nhập gift card và nhận điểm ở quầy dùng chung hàm với App mà không có ca nào canh. Mình gắn thử đột biến "chặn luôn ở quầy" và bài thử vẫn xanh.
+- Còn vài câu chữ cũ "CHỈ chặn POST /don" / "hai cửa" trong bài thử.
+
+ĐẠT / KHÔNG ĐẠT: KHÔNG ĐẠT — chỉ lỗi NHẸ (luật 6.5: vòng sửa 4 làm luôn được). Code server đúng.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_DONGY2.js:346-354 (E6) và viec/DONG-Y-2/ke_hoach.md mục 9, dòng cuối "K5 — phải KHÔNG bị chặn: … quầy"
+   — "Quầy không đổi" mới khoá cho 1/4 hàm dùng chung (doiQua). Ba hàm App và quầy dùng chung chưa có ca nào:
+     · G.nhapCoGioiHan (server/utils/giftCard.js:166; quầy gọi ở server/routes/gift-card.js:86-90)
+     · nhanDiemMaBill (server/routes/signup-codes.js:173-174)
+     · nhanMaUuDai (signup-codes.js:323-324)
+   Mình đo bằng đột biến tự dựng trong bản sao tạm, dùng lại hàm chay() của dot_bien.py:
+     · THU-GIFT-CA-QUAY (thêm canDongY đầu nhapCoGioiHan, giữ cổng route) → SỐNG, bài xanh trọn
+     · THU-DIEM-CA-QUAY (thêm canDongY vào nhanDiemMaBill sau kiểm SĐT) → SỐNG
+   Hiện code đúng (diff 36b1084..HEAD không đụng file quầy nào), nhưng sau này lỡ dời cổng vào hàm dùng chung thì quầy hết nhập gift card / nhận điểm mà máy không báo.
+   — khuôn K3 + K5 (mỗi luồng "phải KHÔNG bị chặn" một ca + đột biến), K4 (cùng khuôn với doiQua mà chỉ vá một chỗ)
+2. cong_cu/thu_DONGY2.js:233 — tiêu đề khối vẫn ghi "[C] khách CŨ chưa đồng ý — KHÔNG chặn đăng nhập / xem; CHỈ chặn POST /don", sai với phần 2.
+   cong_cu/thu_HOPDONG_KH.js:236 và :245 — tên ca v45 vẫn ghi "Ghi chú v45 (…, hai cửa, …)".
+   — K4 (sửa một câu thì grep cả file tìm câu cùng nghĩa) / K1 (chú thích là khẳng định)
+3. viec/DONG-Y-2/trang_thai.md phần 2, mục "Kế hoạch phần 2", ý "Không làm theo agent" — lý do bỏ ca "nhập gift card không tốn lượt" là "giới hạn trong bộ nhớ, bài thử không đọc được". Lý do này sai.
+   · Bài chạy cùng tiến trình nên require được ./gioiHanDangNhap.
+   · Hoặc thử từ ngoài: gọi (a) đủ 5 lần, đồng ý, rồi gọi (c) phải ra 404 GIFT_KHONG_CO chứ không phải 429.
+   Vì vậy câu hợp đồng HOP_DONG_API_KH.md:90 "không giữ lượt thử của cửa" ở cửa gift card chưa có ca nào, dù viết được.
+   — K1 + K3
+4. cong_cu/thu_HOPDONG_KH.js, ca v45 phần 2 (biến dongKhac) — chỉ soát DÒNG VẬT LÝ ĐẦU của gạch "- Mọi cửa khác". Dòng nối tiếp (HOP_DONG:94) không được soát, nên ghi "nhận điểm" sang dòng 2 vẫn xanh.
+   — K3 nhẹ. Gợi ý: lấy cả gạch tới gạch "- " kế tiếp, rồi bỏ cụm "tại quầy".
+
+NGHI NGỜ:
+- HOP_DONG:92 và BAO_APPKH dặn App "đổi quà làm lại CÙNG ma_bam". E3 lại cố ý dùng ma_bam khác nhau mỗi lần (thu_DONGY2.js:323), nên không ca nào chứng minh "403 rồi gửi lại cùng ma_bam → 200". Hiện được bảo vệ gián tiếp: E3a kiểm điểm không đổi (cổng nằm trước doiQua, kh/index.js:417). Nên thêm một ca: (a) và (c) cùng ma_bam.
+- E1b/E1c/E2b/E2c chỉ chứng minh cửa không bị chặn qua mã lỗi của chính cửa ("chương trình tắt"), không chạy luồng nhận điểm thật. Chấp nhận được vì cổng là middleware đứng trước handler (index.js:503-504).
+- PHIEN_BAN giữ 45 cho phần 2 (HOP_DONG:3, nhật ký :919). Nếu main đã có v45 khác thì lúc gộp phải đổi số (ke_hoach P8 đã ghi chat kiểm).
+- Gợi ý nhỏ, không phải lỗi: khi công tắc = 0, chanChuaDongY (index.js:267-273) vẫn đọc docDongY — 2 truy vấn mỗi lần gọi 5 cửa. Chưa đo thì không cần sửa (luật 1.3).
+
+NGHIỆM THU: 10/11 mục có bằng chứng · mục thiếu: (3) "Quầy KHÔNG đổi" — chỉ có một phần.
+ 1. Chặn 4 cửa bằng CÙNG canDongY — index.js:267-273 (một cổng), gắn ở :278, :417, :476, :503, :504. Ca E1a–E4a; mình tự chạy → 40·0. ✓
+ 2. Đăng nhập, xem menu / điểm / ví / đơn vẫn được — C1 (thu_DONGY2.js:240-247: /toi, /diem, /don, /vi, báo giá, /qua, /gift-card/da-mua, /menu, đăng nhập mã + mật khẩu). Probe chặn toàn bộ → C1 BẮT. ✓
+ 3. Quầy KHÔNG đổi — diff không đụng file quầy. Ca: chỉ E6 (đổi quà) + VS-CHAN-CA-QUAY; gift card và nhận điểm ở quầy không có ca (lỗi 1). ◐
+ 4. Hợp đồng: CHUA_DONG_Y ở 4 cửa + ghi chú — HOP_DONG:39, 47, 59, 60, 87-90, 229, 267, 675, 684, 778; ca v45 phần 2; mình chạy HEAD 189·0, gốc 186·3. ✓
+ 5. App xử lý giống /don — HOP_DONG:91-93, BAO_APPKH mục "App xử lý một cách cho MỌI cửa". ✓
+ 6. Mỗi cửa 3 ca (chặn khi bật / không chặn khi 0 / không chặn khi đã đồng ý) — E1–E4 a/b/c (thu_DONGY2.js:322-338). ✓
+ 7. MỘT câu ở loi.js cho mọi cửa — loi.js:24; E5 kiểm 6 lần, câu viết tay; mã đăng ký đi qua bao() (index.js:124, maKhach.js:204). ✓
+ 8. Hợp đồng ghi: hiện câu + mở màn đồng ý + làm lại thao tác — HOP_DONG:91-93; ca HOPDONG kiểm "làm lại" + câu khớp loi.js. ✓
+ 9. Đột biến gỡ chặn từng cửa — BV-CHAN-NHAN-DIEM / NHAN-MA-BILL / DOI-QUA / GIFT-NHAP / DAT-DON. Mình chạy 7 đột biến phần 2 (BV-CHAN-NHAN-DIEM, BV-CHAN-NHAN-MA-BILL, BV-CHAN-DOI-QUA, BV-CHAN-GIFT-NHAP, VS-CHAN-SAU-GIU-LUOT, VS-CHAN-CA-QUAY, VS-LOI-CU): 7/7 BẮT, đối chứng 40·0. ✓
+10. Bài thử đỏ trên gốc — mình chạy lại thu_DONGY2 trên cây gốc 9490226 → 23·17, đỏ đúng E1a–E4a, E5. Khớp bang_chung_do.txt:52-58. SỐ CA cuối là 40 / 189 (cong.js:337-338 lấy dòng cuối). ✓
+11. Thư App KH — viec/DONG-Y-2/BAO_APPKH.md viết lại đủ 5 cửa, có dòng xin App báo lại. ✓
+
+Trả lời từng câu soát:
+1. K3 — giá trị bài thử: bài kiểm hành vi (403 + dấu vết không đổi: lượt, điểm, ví), không dò marker. Marker suông không làm xanh được: E*a đòi 403 và đòi dấu vết không đổi; VS-CHAN-SAU-GIU-LUOT bắt trường hợp cổng đặt sau bước giữ lượt.
+2. K4 — đường song song: router /api/kh có 23 cửa có token (index.js:262-571).
+   · Cửa ghi tiền / điểm / ví / ưu đãi do khách chủ động: 6 → 5 đã chặn + /don/:ma/huy (cố ý không chặn, hoàn tiền).
+   · /danh-gia/* không cộng điểm (utils/danhGia.js không có diem / points / vi).
+   · /api/pos/signup-codes/nhan-diem và /claim cần nhân viên hoặc khoá dịch vụ (signup-codes.js:173, 323; auth.js:162) — khách không gọi được.
+   · Thưởng giới thiệu là voucher phát bị động khi đơn hoàn tất (gioiThieu.js:6) — không phải cửa khách bấm.
+   · Câu cũ còn sót: 3 chỗ (lỗi 2). Hợp đồng / thư / màn Cài đặt / dist: không còn câu "chỉ /don".
+3. K5 — luồng hợp lệ: công tắc 0 (E*b), đã đồng ý (E*c), /toi/dong-y không bị chặn (E*c gọi được 200), xem (C1), xoá tài khoản (C9), quầy đổi quà (E6). Không luồng nào bị chặn oan trong code hiện tại. Thiếu ca: quầy nhập gift card / nhận điểm / nhận mã bill (lỗi 1).
+4. K1 — khẳng định: lỗi 2 và lỗi 3. Các câu khác mình đã đối chiếu và thấy đúng: dongY.js:6-7; index.js:264-266, :475, :503; HOP_DONG:87-94; BAO_APPKH "mã sống 5 phút" (maKhach.js:19).
+5. Đường tiền: cổng chỉ đọc req.khach.id từ token + Cài đặt; không có trường tiền mới nào lấy từ client.
+6. P1: AppKhachHang.jsx và dist cùng commit fe09c524; index.html trỏ index-BLUm0zbq.js; bundle có câu mới; trong dist/assets không còn bundle cũ.
+8. Đơn giản: một middleware ~8 dòng thay một dòng viết tại chỗ — gọn, đúng chỗ (routes/kh/index.js), không lan ra ngoài phạm vi phiếu. Không có gì cần gọn hơn; chỉ có gợi ý nhỏ về 2 truy vấn ở mục NGHI NGỜ.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test / --day-du (đang chạy nền theo lời dặn), nên chưa so băm dist với src bằng máy; mới đối chiếu theo commit + chuỗi trong bundle.
+- Không chạy cong.js chay.
+- Không chạy lại đủ 26 đột biến; chỉ chạy 7 đột biến phần 2 + 4 đột biến tự dựng (THU-GIFT-CA-QUAY SỐNG, THU-DIEM-CA-QUAY SỐNG, THU-SAI-KHACH BẮT ở C4, THU-CHAN-HET BẮT ở C1), file nháp ở /tmp/claude-0/s/621545596276/scratchpad/do_them.py và /tmp/claude-0/s/621545596276/scratchpad/do_them2.py.
+- Không đọc được main nên không biết số hợp đồng ở main.
+- App KH thật (TestFlight) xử lý CHUA_DONG_Y ở 4 cửa ra sao: ngoài kho.
+- CHECKLIST_CODE.md chỉ đối chiếu các mục CLAUDE.md trỏ tới (P1, P3/P4, E11-13), chưa đọc hết A–P.
+
+BÀI HỌC:
+- KHOÁ: khi cổng đặt ở route App mà hàm sau nó dùng chung với quầy, mỗi hàm dùng chung cần một ca "quầy KHÔNG bị chặn" + một đột biến "cổng nhét vào hàm chung". Phần 2 làm cho doiQua mà bỏ nhapCoGioiHan / nhanDiemMaBill / nhanMaUuDai. Đề xuất thêm E7 (quầy nhập gift card), E8 (quầy nhận điểm / nhận mã bill) + VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY.
+- NGUYÊN TẮC (KHUON_LOI K3): "bài thử không đọc được trạng thái trong bộ nhớ" chưa phải lý do để ghi CHƯA KIỂM — thường đo được từ ngoài qua trần lượt (gọi N lần rồi xem có 429 không) hoặc require module trong cùng tiến trình.
+- NGUYÊN TẮC (K4): mở rộng phạm vi một luật ("chỉ /don" → 5 cửa) thì grep cả TÊN MỤC / TÊN CA của bài thử, không chỉ chú thích đầu file (thu_DONGY2.js:233 sót).
+```
