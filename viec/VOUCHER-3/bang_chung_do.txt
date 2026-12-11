@@ -96,3 +96,6 @@ Chạy bài ở HEAD d80c92af với bat_bien.js + doiSoat.js GỐC (chưa I20):
   136 đạt · 2 hỏng
 Trên code ĐÃ VÁ: H2 3000 dòng lệch I8 → 70 câu SQL (sạch 61, trần 70) — I20 thêm đúng 1 câu cố định; 138 đạt · 0 hỏng
 SỐ CA cong_cu/thu_DOISOAT1.js: 138
+
+# Chat POS bàn 50 — ghép nối đuôi 11.12 (hợp đồng v51): chạy lại ở HEAD — VOUCHER2 195/0 · DOISOAT1 138/0 · gia_lap 190/0 · HOPDONG_KH 212/0
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 212
