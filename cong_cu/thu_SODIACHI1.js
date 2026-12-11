@@ -637,6 +637,81 @@ async function main() {
       && (await so(idK)).length === 0, `${moTa(dk)} ${moTa(q)} ${moTa(x)} ${J(x.j.xoa_khach)}`);
   });
 
+  // ═════════════════════════════════════════════════════════════════════════
+  // SDC-MA-1 (chủ quán 11.12): quầy dán mã vị trí vào chữ khi THÊM / SỬA sổ → máy chủ TÁCH mã làm vị trí (thư thử Ahamove 11.12 ca 4, 5 — mã bị cắt, phí lệch 5,9 km)
+  muc('[M1–M8] SDC-MA-1 — quầy dán mã vị trí vào sổ: tách làm VỊ TRÍ, không xoá im lặng');
+  const LOI_MA_QUAY = 'Mã vị trí chưa đúng — dán đủ mã khách gửi (vd 7PG7XRXQ+RC)';
+  const mot = async (khachId, id) => (await so(khachId)).find((d) => d.id === id);
+  const sach = (r) => (la(r, 201) || la(r, 200)) && !MAU_PLUS.test(J((r.j.data || []).map((d) => ({ ...d, ban_do: '' }))));
+  await chay('M1', async () => {
+    const kh = await dangKy();
+    const r = await quayThem(kh.sdt, { ten: 'Nhà', chu: `Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, ${MA}` });
+    const d = (await so(kh.id))[0];
+    k('M1 quầy THÊM chữ có mã ở CUỐI → 201; ma_vi_tri = mã, chữ còn lại không mã', la(r, 201) && d?.ma_vi_tri === MA && d.chu === 'Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội', `${moTa(r)} ${J(d)}`);
+    k('M1b câu trả quầy: co_vi_tri = true, KHÔNG chuỗi Plus Code nào ngoài ban_do', sach(r) && r.j.data?.[0]?.co_vi_tri === true, J(r.j.data));
+    k('M7c địa chỉ đầu (tự mặc định) có mã → address = mã ĐẦU rồi chữ', (await address(kh.id)) === `${MA}, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội`, await address(kh.id));
+    guiAha.length = 0;
+    imLang();
+    const bp = await gh.taoBaoPhi({ dia_chi_id: d.id }, 'ql_sdc');
+    noiLai();
+    k('M7 báo phí dia_chi_id của địa chỉ quầy vừa lưu → gửi Ahamove (giả) "<mã>, <chữ>" — mã ĐẦU', !!bp.ma_bao_phi && guiAha[0] === `${MA}, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội`, J({ bp, gui: guiAha }));
+    const r2 = await quayThem(kh.sdt, { ten: 'Cơ quan', chu: `${MA2}, 5 Ngách 2 Ngõ 165 Cầu Giấy` });
+    const d2 = (await so(kh.id))[1];
+    k('M2 quầy THÊM chữ có mã ở ĐẦU → mã tách, chữ "5 Ngách 2 Ngõ 165 Cầu Giấy"', la(r2, 201) && d2?.ma_vi_tri === MA2 && d2.chu === '5 Ngách 2 Ngõ 165 Cầu Giấy', `${moTa(r2)} ${J(d2)}`);
+    k('M7b thêm địa chỉ thứ 2 có mã → mặc định KHÔNG đổi, address giữ địa chỉ đầu', d2 && Number(d2.mac_dinh) === 0
+      && (await address(kh.id)) === `${MA}, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội`, await address(kh.id));
+    const r3 = await quayThem(kh.sdt, { ten: 'Khác', chu: `Số 3 ngõ 5, ${MA.toLowerCase()}, Láng Hạ` });
+    const d3 = (await so(kh.id))[2];
+    k('M3 mã ở GIỮA, chữ thường → mã IN HOA, chữ "Số 3 ngõ 5, Láng Hạ"', la(r3, 201) && d3?.ma_vi_tri === MA && d3.chu === 'Số 3 ngõ 5, Láng Hạ', `${moTa(r3)} ${J(d3)}`);
+    const r3b = await quayThem(kh.sdt, { ten: 'Chỉ mã', chu: ` ${MA2} ` });
+    const d3b = (await so(kh.id))[3];
+    k('M3b chỉ dán mã, không chữ → 201 (có vị trí, chữ không bắt buộc)', la(r3b, 201) && d3b?.ma_vi_tri === MA2 && d3b.chu === null, `${moTa(r3b)} ${J(d3b)}`);
+  });
+  await chay('M4', async () => {
+    const kh = await dangKy();
+    const r = await quayThem(kh.sdt, { ten: 'Nhà', chu: 'Số 9 Phố Huế, Hà Nội' });
+    const d = (await so(kh.id))[0];
+    const r2 = await quayThem(kh.sdt, { ten: 'Khác', chu: 'Phố' });
+    k('M4 không mã → luật cũ: lưu chữ, ma_vi_tri NULL; chữ < 5 ký tự → 400 DIA_CHI_CAN_CHU', la(r, 201) && d?.ma_vi_tri === null && d.chu === 'Số 9 Phố Huế, Hà Nội'
+      && la(r2, 400, 'DIA_CHI_CAN_CHU'), `${moTa(r)} ${moTa(r2)} ${J(d)}`);
+  });
+  await chay('M5', async () => {
+    const kh = await dangKy();
+    await quayThem(kh.sdt, { ten: 'Nhà', chu: 'Số 9 Phố Huế, Hà Nội' });
+    const truoc = J(await so(kh.id));
+    const sai = ['Số 8 ngõ 74, XRXQ+RC', 'Số 8 ngõ 74, PG7XRXQ+RC', 'Số 8 ngõ 74, 7PG7XRXQ+', `${MA} Số 8, ${MA2}`];
+    const kq = [];
+    for (const chu of sai) kq.push(await quayThem(kh.sdt, { ten: 'Sai', chu }));
+    const id = (await so(kh.id))[0].id;
+    for (const chu of sai) kq.push(await quaySua(kh.sdt, id, { chu }));
+    k('M5 mã nửa vời (rút gọn, 7 ký tự, cụt) / hai mã khác nhau — THÊM lẫn SỬA → 400 MA_VI_TRI_SAI + lời "dán đủ mã"', kq.every((r) => la(r, 400, 'MA_VI_TRI_SAI') && r.j.error === LOI_MA_QUAY),
+      kq.map((r) => moTa(r) + ' ' + (r.j.error || '')).join(' | '));
+    k('M5b sổ KHÔNG đổi sau 8 lần gửi mã sai', J(await so(kh.id)) === truoc);
+  });
+  await chay('M6', async () => {
+    const kh = await dangKy();
+    await them(kh, { ten: 'Cơ quan', ma_vi_tri: MA, chu: 'Toà B' });
+    const d = (await so(kh.id))[0];
+    const r = await quaySua(kh.sdt, d.id, { chu: 'Toà B tầng 5, ngõ 74 Trường Chinh' });
+    const d1 = await mot(kh.id, d.id);
+    k('M6 quầy SỬA địa chỉ App có vị trí, chữ mới KHÔNG mã → vị trí GIỮ nguyên, chữ đổi', la(r, 200) && d1?.ma_vi_tri === MA && d1.chu === 'Toà B tầng 5, ngõ 74 Trường Chinh', `${moTa(r)} ${J(d1)}`);
+    const r2 = await quaySua(kh.sdt, d.id, { chu: `Toà C, ${MA2}` });
+    const d2 = await mot(kh.id, d.id);
+    k('M6b quầy SỬA chữ CÓ mã mới → vị trí THAY bằng mã mới, chữ không mã; address = mã mới ĐẦU', la(r2, 200) && d2?.ma_vi_tri === MA2 && d2.chu === 'Toà C'
+      && (await address(kh.id)) === `${MA2}, Toà C` && sach(r2), `${moTa(r2)} ${J(d2)}`);
+  });
+  await chay('M8', async () => {
+    guiAha.length = 0;
+    imLang();
+    const bp = await gh.taoBaoPhi({ dia_chi: 'Số 2 ngõ 3 Láng Hạ, 7PG7XVW3+3Q' }, 'ql_sdc');
+    noiLai();
+    k('M8 K5 "+ Địa chỉ khác" (gõ một lần) vẫn giữ mã → gửi Ahamove mã ĐẦU', !!bp.ma_bao_phi && guiAha[0] === '7PG7XVW3+3Q, Số 2 ngõ 3 Láng Hạ', J(guiAha));
+    const kh = await dangKy();
+    const r = await them(kh, { ten: 'Nhà', chu: `Số 4 ngõ 5 Láng Hạ, ${MA}` });
+    const d = (await so(kh.id))[0];
+    k('M8b K5 App gửi chữ có mã mà KHÔNG ma_vi_tri → như cũ (bỏ mã khỏi chữ, không vị trí) — App không đổi', la(r, 200) && d?.ma_vi_tri === null && d.chu === 'Số 4 ngõ 5 Láng Hạ', `${moTa(r)} ${J(d)}`);
+  });
+
   muc('[S22] Không gọi dịch vụ bản đồ / mạng ngoài');
   k('S22 cả bài: 0 lời gọi https / fetch ra ngoài máy (Ahamove là module giả)', goiNgoai.length === 0, J(goiNgoai.slice(0, 5)));
 
