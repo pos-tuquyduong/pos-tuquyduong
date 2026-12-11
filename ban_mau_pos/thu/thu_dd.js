@@ -16,7 +16,8 @@ A.S.quet={}; VE();
 k('bấm 📷 → mở khung camera', app().includes('Quét thẻ thành viên') && app().includes('camera sau'));
 A.quetDuoc('TQD-7KQ2M9XA'); VE();
 k('quét thẻ Chị Lan → nhận diện, đóng camera', A.S.khach&&A.S.khach.ten==='Chị Lan' && !A.S.quet);
-k('hiện hạng + điểm + ví của khách', app().includes('hạng Bạc') && app().includes('45 điểm') && app().includes('ví 120.000đ'));
+{ const c=app().replace(/<[^>]+>/g,'|').replace(/\s*\|[\s|]*/g,'|');   // SO-DIA-CHI-1: thẻ khách gọn (chip hạng · ô Ví · ô Điểm) — chủ quán duyệt 10.12
+  k('hiện hạng + điểm + ví của khách', c.includes('|Chị Lan|Bạc|') && c.includes('|Ví|120.000đ|') && c.includes('|Điểm|45|')); }
 A.S.khach=null; A.S.quet={}; A.quetDuoc('QR-0912345678'); VE();
 k('mã GIẢ kiểu cũ "QR-<SĐT>" → TỪ CHỐI, không nhận diện', !A.S.khach && app().includes('ai cũng làm giả được'));
 A.quetDuoc('GIAM20'); VE();

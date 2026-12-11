@@ -3,6 +3,8 @@
  * (đọc qua máy chủ; nút "Duyệt" đi ĐÚNG đường duyệt phiếu kho có sẵn POST /kho/phieu/:id/duyet — không chép luật). "Đã xử lý hôm nay" bên dưới.
  * Duyệt gift: chủ quán gõ PIN chủ quán, quản lý gõ lại mật khẩu đăng nhập (chủ quán chốt Q1) → máy chủ tạo lệnh cho TRẠM IN ở quầy; mã đầy đủ không về máy này.
  * Ai bấm trước thắng: người sau nhận lời máy chủ ("Hà đã duyệt lúc …") và hộp tải lại. Nút chỉ hiện theo cờ duoc_duyet máy chủ trả (máy chủ kiểm lại MỖI lần).
+ * HUY-LIEN-2 B6: loại huy_hoan_ngoai_may — "Huỷ đơn ORD-… · khách · hoàn <cách> <số máy chủ tính>"; Duyệt = máy chủ huỷ đơn bằng hàm huỷ của quầy. Đơn đã
+ * đổi bước → yêu cầu "Hết hiệu lực" (lời máy chủ), đơn giữ nguyên.
  * CAN-DUYET-2: chỉnh ví · cấp / thu hồi Kim Cương · huỷ gift card — thẻ vẽ `mo_ta` máy chủ trả; duyệt = máy chủ làm việc thật (dữ liệu đổi từ lúc xin → báo,
  * yêu cầu vẫn chờ: bấm Từ chối rồi nhân viên xin lại).
  */
@@ -17,10 +19,15 @@ import { XemAnh, kiemViec } from './GiaoViec';
 const NHIP_MS = 20000;
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
 const TEN_PHIEU = { DH: 'Đơn đặt hàng', PN: 'Phiếu nhận hàng', PS: 'Phiếu xử lý phát sinh', KK: 'Phiếu kiểm kê' };   // cùng tên XemPhieu.jsx
-const KET_QUA = { duyet: ['Đã duyệt', '#15803d'], tu_choi: ['Từ chối', '#b91c1c'], het_han: ['Hết hạn', '#92400e'] };
+const KET_QUA = { duyet: ['Đã duyệt', '#15803d'], tu_choi: ['Từ chối', '#b91c1c'], het_han: ['Hết hạn', '#92400e'], het_hieu_luc: ['Hết hiệu lực', '#92400e'] };
+const HUY = 'huy_hoan_ngoai_may';
+const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+const CACH_HOAN = { tien_mat: 'tiền mặt (từ két)', chuyen_khoan: 'chuyển khoản (từ tài khoản quán)' };
+/** Tên đối tượng của yêu cầu: đơn (huỷ) hoặc phiếu gift card. */
+const tenDoiTuong = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : `gift card ••••${y.ma_cuoi}`);
 // Lỗi của ô xác nhận (PIN chủ quán / mật khẩu quản lý): báo ngay dưới ô, ô vẫn mở — lỗi khác thì đóng ô, hộp tải lại.
 /** Tên ngắn của một yêu cầu: gift in → "in lại gift card ••••4821"; loại khác → lời máy chủ (mo_ta: "Chỉnh ví 09… (An): +10.000đ"). */
-const tenYc = (y) => (y.loai === 'in_gift' ? `${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}` : y.mo_ta || y.ten_loai);
+const tenYc = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : y.loai === 'in_gift' ? `${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}` : y.mo_ta || y.ten_loai);
 const laLoiXacNhan = (e) => /^(PIN_CHU_QUAN_|CHUA_CO_PIN_|MAT_KHAU_SAI|QUA_NHIEU_LAN)/.test((e && e.code) || '');
 
 function HoiXacNhan({ y, laChu, xong, dong }) {
@@ -32,8 +39,9 @@ function HoiXacNhan({ y, laChu, xong, dong }) {
     if (!gt) { setLoi(laChu ? 'Gõ PIN chủ quán' : 'Gõ mật khẩu đăng nhập của bạn'); return; }
     setDang(true); setLoi('');
     try {
-      await viecApi.duyet(y.id, laChu ? { pin: gt } : { mat_khau: gt });
-      baoXong(y.loai === 'in_gift' ? `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}` : `Đã duyệt: ${tenYc(y)}`);
+      const r = await viecApi.duyet(y.id, laChu ? { pin: gt } : { mat_khau: gt });
+      baoXong(y.loai === HUY ? `Đã huỷ đơn ${y.ma_cuoi} — ghi hoàn ${tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))} ${CACH_HOAN[y.cach_hoan] || ''}`
+        : y.loai === 'in_gift' ? `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}` : `Đã duyệt: ${tenYc(y)}`);
       dong(); xong();
     } catch (e) {
       if (laLoiXacNhan(e)) setLoi(lyDoLoi(e)); else { dong(); baoLoiTu('duyệt', e); xong(); }
@@ -96,11 +104,17 @@ export default function HopDuyet({ vaiTro }) {
       {trong && <div className="viec-phu">Không có yêu cầu nào đang chờ.</div>}
       {hop.cho.map((y) => (
         <div key={'y' + y.id} className="viec-the">
-          <div className="viec-the-dau">
-            {y.loai === 'in_gift' ? <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b> : <b>{y.mo_ta}</b>}
-            {y.loai === 'in_gift' && y.the_lan_in > 0 && <span className="viec-phu">lần {y.the_lan_in + 1}</span>}
-          </div>
-          <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút{y.khach_sdt ? ` · khách ${y.khach_sdt}` : ' · khách lẻ'}</div>
+          {y.loai === HUY ? <>
+            <div className="viec-the-dau"><b>Huỷ đơn {y.ma_cuoi}</b><span className="viec-phu">{y.ten_khach || 'khách'} · chưa có tài khoản</span></div>
+            <div>Đã hoàn cho khách: <b>{tien(y.so_tien)}</b> {CACH_HOAN[y.cach_hoan] || ''}{y.do_da_pha ? ` · đồ đã pha: ${y.do_da_pha === 'bo_di' ? 'bỏ đi' : 'dùng cho đơn khác'}` : ''}</div>
+            <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút · còn {y.con_phut} phút</div>
+          </> : <>
+            <div className="viec-the-dau">
+              {y.loai === 'in_gift' ? <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b> : <b>{y.mo_ta}</b>}
+              {y.loai === 'in_gift' && y.the_lan_in > 0 && <span className="viec-phu">lần {y.the_lan_in + 1}</span>}
+            </div>
+            <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút{y.khach_sdt ? ` · khách ${y.khach_sdt}` : ' · khách lẻ'}</div>
+          </>}
           {y.ly_do && <div>Lý do: {y.ly_do}</div>}
           {y.loai === 'huy_gift' && <div className="viec-phu">Tiền KHÔNG tự hoàn: duyệt xong thì hoàn tay cho khách và ghi Đối soát.</div>}
           {y.duoc_duyet
@@ -141,7 +155,7 @@ export default function HopDuyet({ vaiTro }) {
         return (
           <div key={'x' + y.id} className="viec-phu" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ color: mau, fontWeight: 600 }}>{nhan}</span>
-            <span>{y.loai === 'in_gift' ? `gift card ••••${y.ma_cuoi}${y.lan_in ? ` · lần ${y.lan_in}` : ''}` : y.mo_ta} · {y.nguoi_xin} xin · {y.nguoi_xu_ly || 'hết giờ chờ'} {gio(y.xu_ly_luc)}{y.ly_do_tu_choi ? ` · ${y.ly_do_tu_choi}` : ''}</span>
+            <span>{y.loai === HUY ? tenDoiTuong(y) : y.loai === 'in_gift' ? `gift card ••••${y.ma_cuoi}${y.lan_in ? ` · lần ${y.lan_in}` : ''}` : y.mo_ta} · {y.nguoi_xin} xin · {y.nguoi_xu_ly || 'hết giờ chờ'} {gio(y.xu_ly_luc)}{y.ly_do_tu_choi ? ` · ${y.ly_do_tu_choi}` : ''}</span>
             {y.lenh && <span style={{ color: y.lenh === 'loi' ? '#b91c1c' : '#475569', fontWeight: y.lenh === 'loi' ? 600 : 400 }}>{LENH[y.lenh]}</span>}
           </div>
         );

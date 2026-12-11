@@ -136,6 +136,8 @@ function buildApiError(response, data) {
   err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
   err.lan = data && data.lan;
   err.ly_do = data && data.ly_do;
+  err.goi_y = data && data.goi_y;   // THONG-BAO-KM-1: 409 GIO_YEN_LANG — giờ hẹn máy chủ gợi ý (màn hỏi "Hẹn lúc …?")
+  err.cach_huy = data && data.cach_huy;   // HUY-LIEN-2: huỷ đơn giao bị chặn → cách huỷ MỚI (hộp Huỷ đơn tự chuyển nhánh)
   return err;
 }
 
@@ -404,6 +406,14 @@ export const customersV2Api = {
   daXoa: () => api.get('/v2/customers/da-xoa'),   // XOA-TK-1: khách tự xoá tài khoản trên App (chỉ chủ quán)
 };
 
+// SO-DIA-CHI-1: sổ địa chỉ của khách ở quầy — xem (mọi nhân viên), thêm / sửa chữ + ghi chú cho shipper (sua_khach). Không có mã vị trí trong câu trả.
+const duongSo = (phone) => `/v2/customers/${encodeURIComponent(phone)}/dia-chi`;
+export const soDiaChiApi = {
+  ds: (phone) => api.get(duongSo(phone)),                       // → { data: [{ id, ten, chu, phuong, ghi_chu, mac_dinh, co_vi_tri, ban_do }] }
+  them: (phone, data) => api.post(duongSo(phone), data),
+  sua: (phone, id, data) => api.put(`${duongSo(phone)}/${id}`, data),
+};
+
 // CT-1a · Cài đặt "Chương trình" (quyền manage_promotions) — chỉ lưu cấu hình; áp tại quầy là CT-1b
 export const chuongTrinhApi = {
   danhSach: () => api.get('/chuong-trinh'),
@@ -524,6 +534,10 @@ export const nhuCauApi = {
   xoa: (ma) => api.delete(duongNc(ma)),
   guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
   xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
+  // NHAN-MON-1 · nhãn món — cùng nhóm "thông tin món cho App" (cùng quyền: đọc mọi người đăng nhập, ghi chỉ chủ quán). Tích cho món: productsApi.updateThongTin `nhan[]`.
+  nhan: () => api.get('/products/nhan-mon'),   // { nhan[] (kèm so_mon), mau[] { ma, ten, nen, chu }, toi_da }
+  luuNhan: (ds) => api.put('/products/nhan-mon', { ds }),   // CẢ danh sách theo thứ tự; dòng không id = thêm
+  xoaNhan: (id) => api.delete(`/products/nhan-mon/${encodeURIComponent(id)}`),   // → { so_mon } đã gỡ
 };
 
 // POS-DODNO-v1 · So no kho
@@ -540,7 +554,7 @@ export const ordersApi = {
   },
   get: (id) => api.get(`/orders/${id}`),
   tinhThu: (data) => api.post('/orders/tinh-thu', data, { thuLai: 'mang' }),   // BH-2: số máy chủ sẽ tính (hạng, mã) — không ghi gì → KET-NOI-1 #5: tự gửi lại khi rớt mạng
-  cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } → { hoan: { tai_khoan, tien_mat } }
+  cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } (+ do_da_pha, HUY-LIEN-2 hoan_ngoai_may + pin) → { hoan: { tai_khoan, tien_mat, chuyen_khoan } }
   lyDoHuy: () => api.get('/orders/ly-do-huy'),
   delete: (id) => api.delete(`/orders/${id}`),
   payDebt: (id, data) => api.post(`/orders/${id}/pay-debt`, data)
@@ -616,6 +630,8 @@ export const inTramApi = {
 // VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
 export const viecApi = {
   xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  // HUY-LIEN-2 B6: than = { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } → { yeu_cau (con_phut), moi }
+  xinHuy: (than) => api.post('/viec/yeu-cau', { loai: 'huy_hoan_ngoai_may', ...than }),
   xin: (loai, du) => api.post('/viec/yeu-cau', { loai, ...du }),   // CAN-DUYET-2: chinh_vi | kim_cuong | huy_gift — gửi chủ quán duyệt
   lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // quản lý + mat_khau: ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
   hop: () => api.get('/viec/hop'),
@@ -743,10 +759,28 @@ export const hangApi = {
   nhatKy: (sdt) => api.get(`/membership/nhat-ky/${encodeURIComponent(sdt)}`)
 };
 
+// NHATKY-CAIDAT-1 · Quản lý › Nhật ký Cài đặt: xem (chủ quán / quản lý có quyền), khôi phục giá trị cũ (chủ quán + PIN) qua CHÍNH cửa cũ —
+// máy chủ dựng sẵn { method, url, body } của cửa đó; quầy gửi lại kèm pin + khoi_phuc_tu (cửa kiểm lại hết).
+export const nhatKyCaiDatApi = {
+  ds: (loc = {}) => api.get(`/nhat-ky-cai-dat?${new URLSearchParams(Object.entries(loc).filter(([, v]) => v)).toString()}`),
+  khoiPhuc: async (id, pin) => {
+    const yc = await api.get(`/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    if (yc.method !== 'PUT') throw new Error('Yêu cầu khôi phục không hợp lệ');
+    return api.put(yc.url, { ...yc.body, pin, khoi_phuc_tu: id });
+  }
+};
+
 // QC-APP-1 · Cài đặt "Quảng cáo trên App" (quyền manage_settings; lưu cần PIN chủ quán): đọc / lưu CẢ danh sách một lần
 export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),
   luu: (body) => api.put('/quang-cao', body)
+};
+
+// GIAM-DOT-1 · Cài đặt "Đợt giảm giá" (quyền manage_settings + chủ quán / quản lý — như Giờ vàng). Không có cửa xoá: chỉ tắt.
+export const dotGiamApi = {
+  ds: () => api.get('/flash/dot'),
+  tao: (body) => api.post('/flash/dot', body),
+  sua: (id, body) => api.put(`/flash/dot/${id}`, body)
 };
 
 // THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).

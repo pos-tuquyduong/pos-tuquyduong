@@ -1,5 +1,5 @@
 /**
- * Bước 079 (CO-LY-1; số TẠM — chat đánh lại lúc gộp): cỡ ly. Chỉ THÊM; chạy lại không đổi gì.
+ * Bước 088 (CO-LY-1; viết 079 — chat bàn 50 đánh lại 088 lúc gộp 11.12 sau 079–087): cỡ ly. Chỉ THÊM; chạy lại không đổi gì.
  * - pos_co_ly       danh sách cỡ của quán (Cài đặt › Cỡ ly, chỉ chủ quán ghi). Cỡ gốc `thuong` (utils/coLy.js CO_GOC): giá = pos_products.price,
  *                   hệ số 1 — không ẩn, không xoá. Gieo Thường (M, 1) + Lớn (L, 1,4) — chủ quán chốt 11.12 (phiếu CO-LY-1).
  * - pos_mon_co      món bán nhiều cỡ: một dòng mỗi cỡ KHÁC cỡ gốc (giá riêng, hệ số nguyên liệu). Món không có dòng = món một cỡ.

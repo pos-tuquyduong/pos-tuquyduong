@@ -10,7 +10,23 @@ const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, getToday } = require('../utils/helpers');
 const { findEligibleItemForGroup, computeItemDiscountAmount } = require('../utils/itemScopeDiscount');
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: id có sẵn (sửa / xoá) hoặc id vừa thêm
+const nkMa = (id) => ({ cua: 'ma_giam', man: 'Mã giảm giá', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, code AS _ten, code, discount_type, discount_value, min_order, max_discount, usage_limit, valid_from, valid_to,
+    is_active, notes FROM pos_discount_codes WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const { kiemDonCuaMa, maBillCuaVoucher } = require('./signup-codes'); // MA-GIAM-1: /validate dùng CÙNG phép kiểm đơn gốc với POST /orders
+const { loiHienApp } = require('../thong_bao/maSanSale');
+
+// THONG-BAO-KM-2: ô "Hiện trên App" (mã săn sale) — mã riêng của khách / mã có ký tự không đặt vào tin được thì không hiện. Lỗi → câu cho màn.
+const LOI_HIEN_APP = {
+  MA_RIENG_KHONG_HIEN_APP: 'Mã này là mã riêng của khách (voucher / mã in bill / chính chủ) — không hiện trên App được',
+  MA_KY_TU_LA: 'Mã hiện trên App chỉ gồm chữ không dấu, số, "_" và "-" (không dấu cách)',
+};
+/** Mã sẽ hiện trên App → { error, code } | null. */
+const kiemHienApp = async (code, chinhChu = 0) => {
+  const ma = await loiHienApp({ queryOne }, code, chinhChu);
+  return ma ? { error: LOI_HIEN_APP[ma], code: ma } : null;
+};
 
 const router = express.Router();
 
@@ -183,7 +199,8 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       usage_limit,
       valid_from,
       valid_to,
-      notes
+      notes,
+      hien_app
     } = req.body;
 
     // Validate
@@ -204,12 +221,14 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
     if (existing) {
       return res.status(400).json({ error: 'Mã chiết khấu đã tồn tại' });
     }
+    const loiApp = hien_app ? await kiemHienApp(code) : null;
+    if (loiApp) return res.status(400).json(loiApp);
 
-    const result = await run(`
+    const result = await nk.ghi(req, nkMa(), (tx) => tx.run(`
       INSERT INTO pos_discount_codes (
         code, discount_type, discount_value, min_order, max_discount,
-        usage_limit, valid_from, valid_to, notes, created_by, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        usage_limit, valid_from, valid_to, notes, created_by, created_at, hien_app
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       code.trim().toUpperCase(),
       discount_type || 'percent',
@@ -221,8 +240,9 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
       valid_to || null,
       notes || null,
       req.user.username,
-      getNow()
-    ]);
+      getNow(),
+      hien_app ? 1 : 0
+    ]));
 
     res.json({
       success: true,
@@ -251,7 +271,8 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       valid_from,
       valid_to,
       is_active,
-      notes
+      notes,
+      hien_app
     } = req.body;
 
     // Kiểm tra tồn tại
@@ -260,14 +281,21 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       return res.status(404).json({ error: 'Không tìm thấy mã chiết khấu' });
     }
 
-    // Kiểm tra mã trùng (nếu đổi mã)
-    if (code && code.trim().toUpperCase() !== existing.code) {
+    // Kiểm tra mã trùng (nếu đổi mã). Chỉ khác hoa / thường (form Sửa luôn viết hoa, dữ liệu cũ có thể lưu chữ thường) KHÔNG phải đổi tên —
+    // mọi câu nối mã với ví / mã bill so UPPER (THONG-BAO-KM-2 vòng sửa 4).
+    if (code && code.trim().toUpperCase() !== String(existing.code).toUpperCase()) {
       // MA-GIAM-1 (A8): voucher mã in bill không đổi tên — cổng đơn gốc tra theo chữ mã, đổi tên là lách cổng. Trường khác sửa như cũ.
       // VOUCHER-2 (Q2): voucher khách mới nay là mã RIÊNG nối mã bill qua ví (grant khach_moi) — đổi tên làm đứt nối đó, cũng chặn.
       const maBill = await queryOne('SELECT id FROM pos_signup_codes WHERE UPPER(code) = UPPER(?)', [existing.code])
         || await queryOne("SELECT id FROM pos_voucher_grants WHERE nguon = 'khach_moi' AND UPPER(code) = UPPER(?)", [existing.code]);
       if (maBill) {
         return res.status(400).json({ error: 'Mã này sinh từ mã in bill — không đổi tên được', code: 'MA_BILL_KHONG_DOI_TEN' });
+      }
+      // THONG-BAO-KM-2 (soát lần 1): voucher trong ví khách MỌI nguồn — ví trỏ theo chữ mã, đổi tên làm khách mất voucher và chữ mới thành mã
+      // CHUNG (cổng "mã riêng không hiện App" không còn nhận ra) → chặn. Mã tay không có dòng ví đổi tên như cũ.
+      // Giữ mã lỗi riêng với MA_BILL_KHONG_DOI_TEN: bài cũ khoá mã đó cho mã bill.
+      if (await queryOne('SELECT id FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?)', [existing.code])) {
+        return res.status(400).json({ error: 'Voucher đang nằm trong ví khách — không đổi tên được', code: 'VOUCHER_KHONG_DOI_TEN' });
       }
       const duplicate = await queryOne(
         'SELECT id FROM pos_discount_codes WHERE UPPER(code) = UPPER(?) AND id != ?', 
@@ -278,7 +306,13 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       }
     }
 
-    await run(`
+    // THONG-BAO-KM-2: kiểm khi BẬT hiện App, hoặc đổi chữ mã đang hiện (sửa trường khác của mã riêng không bị chặn — dữ liệu cũ)
+    const maMoi = code ? code.trim().toUpperCase() : existing.code;
+    const hienMoi = hien_app !== undefined ? (hien_app ? 1 : 0) : Number(existing.hien_app) || 0;
+    const loiApp = hien_app || (hienMoi && maMoi !== existing.code) ? await kiemHienApp(maMoi, existing.chinh_chu) : null;
+    if (loiApp) return res.status(400).json(loiApp);
+
+    await nk.ghi(req, nkMa(id), (tx) => tx.run(`
       UPDATE pos_discount_codes SET
         code = ?,
         discount_type = ?,
@@ -290,10 +324,11 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
         valid_to = ?,
         is_active = ?,
         notes = ?,
+        hien_app = ?,
         updated_at = ?
       WHERE id = ?
     `, [
-      code ? code.trim().toUpperCase() : existing.code,
+      maMoi,
       discount_type || existing.discount_type,
       discount_value !== undefined ? discount_value : existing.discount_value,
       min_order !== undefined ? min_order : existing.min_order,
@@ -303,9 +338,10 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
       valid_to !== undefined ? valid_to : existing.valid_to,
       is_active !== undefined ? is_active : existing.is_active,
       notes !== undefined ? notes : existing.notes,
+      hienMoi,
       getNow(),
       id
-    ]);
+    ]));
 
     res.json({
       success: true,
@@ -326,9 +362,11 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
 
     // MA-GIAM-1 (A1): "đã dùng hay chưa" chốt trong CÙNG câu xoá — phép kiểm tách rời để lọt đơn dùng mã chen giữa (mã đã dùng bị xoá
     // cứng). NULL tính như 0, như /reset (signup-codes.js). Không xoá được → chỉ vô hiệu hoá; không có dòng nào → 404.
-    const xoa = await run('DELETE FROM pos_discount_codes WHERE id = ? AND COALESCE(used_count, 0) = 0', [id]);
+    const { xoa, tat } = await nk.ghi(req, nkMa(id), async (tx) => {
+      const x = await tx.run('DELETE FROM pos_discount_codes WHERE id = ? AND COALESCE(used_count, 0) = 0', [id]);
+      return { xoa: x, tat: x.changes === 0 ? await tx.run('UPDATE pos_discount_codes SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]) : null };
+    });
     if (xoa.changes === 0) {
-      const tat = await run('UPDATE pos_discount_codes SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), id]);
       if (tat.changes === 0) {
         return res.status(404).json({ error: 'Không tìm thấy mã chiết khấu' });
       }

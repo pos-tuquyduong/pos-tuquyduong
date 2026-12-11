@@ -232,7 +232,7 @@ async function main() {
     const goc = Object.keys(BAT_BIEN).sort();
     const chay = (r.bat_bien || []).filter((b) => /^I\d+$/.test(b.ten) && b.trang_thai !== 'bo').length;
     const bo = (r.bat_bien || []).filter((b) => b.trang_thai === 'bo').map((b) => b.ten + ':' + (b.ly_do ? 'có lý do' : 'THIẾU lý do'));
-    k('A1 danh sách = Object.keys(BAT_BIEN) (18); chạy 17, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 18 && chay === 17 && bo.join() === 'I7:có lý do',
+    k('A1 danh sách = Object.keys(BAT_BIEN) (19 — VOUCHER-3 thêm I20); chạy 18, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 19 && chay === 18 && bo.join() === 'I7:có lý do',
       `${ten.length}/${goc.length} · chạy ${chay} · bỏ ${bo.join()}`);
     const truoc = await bam();
     ghi.bat = true; ghi.sql = []; ghi.dong = 0;
@@ -331,6 +331,8 @@ async function main() {
       ['I18', [`UPDATE pos_wallets SET total_topup = total_topup + 9 WHERE phone = '${sBal}'`], [`UPDATE pos_wallets SET total_topup = total_topup - 9 WHERE phone = '${sBal}'`], new RegExp(`ví ${sBal}: tổng nạp`), 'do', L, true],
       ['I19', [`INSERT INTO pos_wallets (phone, balance) VALUES ('0900000003', 99999)`, `INSERT INTO pos_balance_transactions (customer_phone, type, amount, order_id, created_at, notes) VALUES ('0900000003', 'compensation', 99999, ${f.tm}, '2026-11-04T10:00:00', 'DS_I19')`],
         ["DELETE FROM pos_balance_transactions WHERE notes = 'DS_I19'", "DELETE FROM pos_wallets WHERE phone = '0900000003'"], new RegExp(`đơn ${maTm}: khách nhận lại`), 'do', K, true],
+      // VOUCHER-3 I20: đơn 04.11 (trước mốc 15.11 của I20 — VOUCHER-2 gộp) giảm phí giao mà không voucher ship → nhóm "cũ", có ngày, lọc theo kỳ.
+      ['I20', [`UPDATE pos_orders SET giam_ship = 7 WHERE id = ${f.tm}`], [`UPDATE pos_orders SET giam_ship = 0 WHERE id = ${f.tm}`], new RegExp(`đơn ${maTm}: giảm phí giao 7đ không có voucher ship`), 'cu', K, true],
       ['D1', ["INSERT INTO pos_signup_codes (code, issued_at, claimed_at, claimed_phone) VALUES ('DS_D1A', '2026-11-04T10:00:00', '2026-11-04T10:00:00', '0911111111')", "INSERT INTO pos_signup_codes (code, issued_at, claimed_at, claimed_phone) VALUES ('DS_D1B', '2026-11-04T10:00:00', '2026-11-04T10:00:00', '0911111111')"],
         ["DELETE FROM pos_signup_codes WHERE code LIKE 'DS_D1%'"], /0911111111: 2 dòng claimed_phone/, 'do', K, true],
     ];
@@ -728,7 +730,8 @@ async function main() {
     // Nền 50 → 52 (chat bàn 45, 04.12): DOI-DIEM-1 và VI-QUA-1 mỗi việc thêm 1 câu CỐ ĐỊNH vào đối soát (lượt sạch 57 → 59) — ghép hai việc ra 68 > 66;
     // không phải câu theo dòng (cùng 3000 dòng, mỗi nhánh riêng vẫn 66).
     // Nền 52 → 53 (QUA-TANG-1, 05.12): tongHop thêm 1 câu CỐ ĐỊNH (giftCard.soLieu — đối soát gift card, D1); vẫn không câu theo dòng.
-    const tran = 53 + 2 * Math.ceil(N / 400);
+    // Nền 53 → 54 (VOUCHER-3 I20, 11.12): bất biến I20 là 1 câu SELECT CỐ ĐỊNH (lượt sạch 60 → 61, lệch 69 → 70); không câu theo dòng.
+    const tran = 54 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);

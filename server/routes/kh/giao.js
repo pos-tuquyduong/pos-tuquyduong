@@ -3,7 +3,7 @@
  * docCaiDat, goiY, taoBaoPhi). Route gắn ở kh/index.js (một chỗ — bài thử hợp đồng quét file đó):
  *   GET  /giao/cai-dat   (không token)  — App biết giao có mở, km tối đa, giờ nhận, câu "không hoàn" (chủ quán Q2 29.11)
  *   GET  /giao/dia-chi   (token khách)  — gợi ý địa chỉ Ahamove; chưa có khoá gợi ý → goi_y: false, data: [] (App cho gõ chữ)
- *   POST /giao/bao-phi   (token khách)  — báo phí gắn khách token (khach_id); thân chỉ nhận dia_chi / ma_goi_y (xe theo Cài đặt quán)
+ *   POST /giao/bao-phi   (token khách)  — báo phí gắn khách token (khach_id); thân chỉ nhận dia_chi / ma_goi_y / dia_chi_id (xe theo Cài đặt quán)
  * Trần lượt trong bộ nhớ (giuLuotBoNho của maKhach.js — chống quá tải / gọi Ahamove dồn, không phải khoá tiền): giữ lượt TRƯỚC khi gọi Ahamove,
  * theo khách VÀ theo IP thật (req.ip = ipKhach — DANG-NHAP-2). Câu trả là danh sách TRẮNG: không loại xe, không lời Ahamove; toạ độ chỉ `toa_do`
  * của báo phí (GIAO-TOA-DO-1 — điểm Ahamove tính km và gọi xe, đã kiểm khung VN, có thể null).
@@ -54,7 +54,8 @@ async function baoPhi(req, res) {
   try {
     if (!giuLuot('bao_phi', req, GIOI_GIAO.BAO_PHI_KHACH, GIOI_GIAO.BAO_PHI_IP, GIOI_GIAO.BAO_PHI_CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');
     const b = req.body || {};
-    const kq = await gh.taoBaoPhi({ dia_chi: b.dia_chi, ma_goi_y: b.ma_goi_y }, `app_kh:${req.khach.id}`, { khachId: req.khach.id });
+    // SO-DIA-CHI-1: dia_chi_id = địa chỉ trong sổ CỦA khách token (taoBaoPhi lọc theo khachId — của khách khác → 404 DIA_CHI_KHONG_CO)
+    const kq = await gh.taoBaoPhi({ dia_chi: b.dia_chi, ma_goi_y: b.ma_goi_y, dia_chi_id: b.dia_chi_id }, `app_kh:${req.khach.id}`, { khachId: req.khach.id });
     if (kq.loi) return traLoi(res, kq, 'bao_phi', req.khach.id);
     res.json({ success: true, ma_bao_phi: kq.ma_bao_phi, phi: kq.phi, km: kq.km, het_han: kq.het_han, dia_chi: kq.dia_chi,
       dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do,

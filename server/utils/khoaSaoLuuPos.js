@@ -41,16 +41,16 @@ async function trangThai() {
 }
 
 /** Tạo khoá mới = thay khoá cũ (một dòng). Trả chuỗi khoá — chỉ hiện một lần. */
-async function taoKhoa(nguoi) {
+async function taoKhoa(nguoi, q = { run }) {
   const khoa = TIEN_TO + crypto.randomBytes(32).toString('base64url');
   const gia = JSON.stringify({ ma_bam: bam(khoa), tao_luc: getNow(), tao_boi: nguoi, lay_luc: null, lay_co: null });
-  await run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
+  await q.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [KHOA_CAI_DAT, gia, getNow()]);
   return khoa;
 }
 
 /** Thu hồi: xoá dòng. true nếu có khoá để thu hồi. */
-const thuHoiKhoa = async () => (await run('DELETE FROM pos_settings WHERE key = ?', [KHOA_CAI_DAT])).changes === 1;
+const thuHoiKhoa = async (q = { run }) => (await q.run('DELETE FROM pos_settings WHERE key = ?', [KHOA_CAI_DAT])).changes === 1;
 
 /** So khoá gửi lên với băm đang giữ bằng phép so thời gian không đổi. Không có khoá đang dùng vẫn so với băm giả (thời gian như nhau). */
 async function khoaDung(chuoi) {

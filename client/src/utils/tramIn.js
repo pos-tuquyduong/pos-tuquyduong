@@ -1,5 +1,6 @@
 /**
  * P17 — thanh trạm in ở MỌI màn quầy (components/ThanhTramIn.jsx) + thân lệnh hộp in gửi trạm: hàm thuần, bài thử cong_cu/thu_P17.js [D] gọi thẳng.
+ * Trừ MỘT chỗ có trạng thái: tóm tắt trạm dùng chung (ganTomTat / ngheTomTat, cuối tệp — TAM-DUNG-BH-1).
  * Đầu vào thanh = GET /api/pos/in/tom-tat. Đỏ thắng vàng: lệnh lỗi phải có người bấm "In lại" (luật 5 — không tự in lại) và đỏ GIỮ tới khi
  * lệnh in lại in xong (B2); máy không sẵn sàng mà còn lệnh chờ của nó cũng đỏ (A3 — lệnh nằm chờ thì quầy phải thấy).
  */
@@ -80,6 +81,16 @@ export function thanGuiTram({ orderId, loai, soLien, soLy, lyBo, inLai }) {
   const tem = loai.includes('tem') && lyBo?.size ? Array.from({ length: soLy }, (_, i) => i + 1).filter((k) => !lyBo.has(k)) : undefined;
   return { order_id: orderId, loai, so_lien: Math.max(1, Number(soLien) || 1), ...(tem ? { tem } : {}), in_lai: !!inLai };
 }
+
+/**
+ * TAM-DUNG-BH-1 — tóm tắt trạm DÙNG CHUNG trong một tab: thanh trạm in (components/ThanhTramIn.jsx, MỌI màn) hỏi GET /in/tom-tat theo nhịp rồi
+ * gán vào đây; nút Tạm dừng ở Bán hàng chỉ nghe — không mở vòng hỏi thứ hai (cửa GET này có GHI: xếp lệnh in đơn App). Mất mạng: giữ giá trị cuối.
+ */
+let tomTatChung = null;
+const nguoiNghe = new Set();
+export function ganTomTat(tt) { tomTatChung = tt; nguoiNghe.forEach((f) => f(tt)); }
+/** Nghe tóm tắt: gọi ngay một lần với giá trị đang có; trả hàm thôi nghe (dọn dẹp của useEffect). */
+export function ngheTomTat(f) { nguoiNghe.add(f); f(tomTatChung); return () => { nguoiNghe.delete(f); }; }
 
 /** TRAM-GON-1: màn Trạm in › "Đã xong gần đây" hiện chừng này đơn, còn lại sau nút "Xem tất cả". */
 export const SO_DON_HIEN = 5;

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bike } from 'lucide-react';
 import { giaoHangApi } from '../../utils/api';
+import { diaChiHien } from '../../utils/diaChi';   // SO-DIA-CHI-1: không hiện mã vị trí làm chữ
 import { useAuth } from '../../contexts/AuthContext';
 import { keuChuong } from '../../components/DonAppNoi';
 import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
@@ -41,7 +42,7 @@ function inTemTui(c, lan) {
   const than = `<div class="trang" style="font-family:Arial,sans-serif;font-size:12px;padding:2mm">
     <div style="font-size:16px;font-weight:bold">GIAO HÀNG · ${thoat(c.code)}</div>
     ${lan > 1 ? `<div style="border:1px solid #000;display:inline-block;padding:0 2mm"><b>IN LẠI · LẦN ${lan}</b></div>` : ''}
-    ${dong('Người nhận:', c.ten)}${dong('SĐT:', c.sdt)}${dong('Địa chỉ:', c.dia_chi)}${c.ghi_chu ? dong('Ghi chú:', c.ghi_chu) : ''}
+    ${dong('Người nhận:', c.ten)}${dong('SĐT:', c.sdt)}${c.giao_ve ? dong('Giao về:', c.giao_ve) : ''}${dong('Địa chỉ:', diaChiHien(c.dia_chi))}${c.ghi_chu ? dong('Ghi chú cho shipper:', c.ghi_chu) : ''}
     ${dong('Số món:', c.so_mon)}${dong('Tài xế:', [c.tai_xe?.ten, c.tai_xe?.sdt].filter(Boolean).join(' · '))}${dong('Biển số:', c.tai_xe?.bien_so || '')}</div>`;
   return inQuaIframe(taiLieuIn('Tem giao ' + c.code, than, '80mm'));
 }
@@ -168,8 +169,9 @@ export default function GiaoHang() {
             {ct.mon.map((m, i) => <div key={i}>{m.sl} x {m.ten}{m.ghi_chu && <div className="gh-phu">↳ {m.ghi_chu}</div>}</div>)}
             <hr />
             <div>Người nhận: <b>{ct.ten}</b> · <a href={`tel:${ct.sdt}`}>{ct.sdt}</a></div>
-            <div>Địa chỉ: {ct.dia_chi} · {ct.km} km · {ct.loai_xe}</div>
-            {ct.ghi_chu && <div>Ghi chú tài xế: {ct.ghi_chu}</div>}
+            {ct.giao_ve && <div>Giao về: <b>{ct.giao_ve}</b></div>}
+            <div>Địa chỉ: {diaChiHien(ct.dia_chi)} · {ct.km} km · {ct.loai_xe}</div>
+            {ct.ghi_chu && <div>Ghi chú cho shipper: {ct.ghi_chu}</div>}
             <div>Phí giao khách trả: {vnd(ct.phi_khach)}{ct.phi_that != null && <> · phí Ahamove {vnd(ct.phi_that)}{ct.chenh ? ` (quán ${ct.chenh > 0 ? 'bù' : 'dư'} ${vnd(Math.abs(ct.chenh))})` : ''}</>}</div>
             <div>Tổng đơn {vnd(ct.tong)} · đã trả bằng {ct.thanh_toan}</div>
             {ct.tai_xe?.ten && <div>Tài xế: {ct.tai_xe.ten} · <a href={`tel:${ct.tai_xe.sdt}`}>{ct.tai_xe.sdt}</a> · {ct.tai_xe.bien_so || 'chưa có biển số'}</div>}

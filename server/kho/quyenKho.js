@@ -9,7 +9,7 @@
 const SUA_NGUYEN_LIEU = 'kho_sua_nguyen_lieu';
 const CHINH_TAY = 'kho_chinh_tay';
 const XUAT_KHONG_DUYET = 'kho_xuat_khong_duyet';
-const KHONG_BAO_GIO = { staff: [SUA_NGUYEN_LIEU, CHINH_TAY] };
+const KHONG_BAO_GIO = { staff: [SUA_NGUYEN_LIEU, CHINH_TAY, 'xem_nhat_ky_cai_dat'] };   // NHATKY-CAIDAT-1: nhân viên không xem nhật ký Cài đặt
 const LUON = { owner: [SUA_NGUYEN_LIEU, CHINH_TAY, XUAT_KHONG_DUYET], manager: [XUAT_KHONG_DUYET] };
 
 async function co(csdl, vaiTro, quyen) {

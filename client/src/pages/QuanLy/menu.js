@@ -62,12 +62,15 @@ const NHOM_QUAN_LY = [
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
     { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_promotions', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
     { ten: 'Giờ vàng', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'] },
+    { ten: 'Đợt giảm giá', to: '/settings?the=dotGiam', quyen: 'manage_settings', tuKhoa: ['khai truong', 'giam gia dot', 'sale'] },   // GIAM-DOT-1
     { ten: 'Chương trình', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'] },
     { ten: 'Quảng cáo trên App', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'] },
+    { ten: 'Thông báo cho khách', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
   ] },
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'lam', nut: [
     { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },
     { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'manage_permissions', tuKhoa: ['phan quyen', 'quyen han'] },
+    { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
     { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua'] },

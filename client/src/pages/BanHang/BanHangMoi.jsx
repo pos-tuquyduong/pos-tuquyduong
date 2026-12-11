@@ -18,9 +18,11 @@ import ManPin from './ManPin';
 import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
+import NutTamDungApp from './NutTamDungApp';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
+import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, monTheoCo, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -153,10 +155,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   // QUET-2: chọn lại CÙNG khách thì khoá giỏ không đổi → phải tự báo lại giỏ, không thì màn khách còn voucher cũ mà quầy đã xoá
   const boVoucher = () => { luotVc.current++; setViVoucher([]); setVcChon([]); setVcLoi({}); setLanBaoGio((n) => n + 1); };   // voucher gắn khách: đổi / bỏ khách, đơn mới → bỏ hết
-  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 3;
+  // VOUCHER-3 (1): số máy chủ (GET /settings trả N đang dùng) — quầy không giữ số riêng. Tải hỏng → 0 = chưa biết: quầy KHÔNG chặn (máy chủ vẫn là chốt N).
+  const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 0;
+  // VOUCHER-3 (chủ quán 10.12): voucher máy chủ xét không dùng được cho giỏ (tinh-thu gần nhất) → mờ, không chọn được, lý do dưới chip.
+  const xetVc = Object.fromEntries((mayChu?.vouchers_xet || []).map((x) => [x.ma, x]));
   const latTaiCho = (code) => {
     setVcLoi((l) => { const n = { ...l }; delete n[code]; return n; });
-    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : c.length >= toiDaVoucher ? c : [...c, code]));
+    setVcChon((c) => (c.includes(code) ? c.filter((x) => x !== code) : toiDaVoucher > 0 && c.length >= toiDaVoucher ? c : [...c, code]));
   };
   // QUET-2: có màn khách đã ghép → danh sách chọn là của MÁY CHỦ (khách chạm hay nhân viên chạm đều lật ở đó); quầy chép lại bản mới nhất.
   const coManKhach = (manKhach.q?.may?.length || 0) > 0;
@@ -168,6 +173,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     lanVc.current = Math.max(lanVc.current, n.lan); setVcChon(n.chon); setVcLoi(n.loi);
   };
   const latVoucher = async (code) => {
+    if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;   // VOUCHER-3: chip mờ — bấm không chọn (máy chủ vẫn chặn khi gửi)
     if (!latQuaMayChu(coManKhach)) { latTaiCho(code); return; }
     const luot = luotVc.current;
     const r = await manKhach.latVoucher(code);
@@ -239,9 +245,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const soLy = gio.reduce((s, m) => s + m.quantity, 0);
   const dongMayChu = coSo && mayChu.items?.length === soDongMayChu(gio);   // số từng dòng máy chủ đã về đúng giỏ (thẻ nằm cuối bên máy chủ; topping ngay sau món)
 
-  const giaMotLy = (s) => {   // sản phẩm (price) hoặc topping trong ly (unit_price) — chỉ để hiện
+  const giaMotLy = (s) => {   // sản phẩm (price) hoặc topping trong ly (unit_price) — chỉ để hiện. GIAM-DOT-1: luật B (đợt + hạng)
     const dacBiet = !!s.is_special_group;
-    return giaHang(s.price ?? s.unit_price, phanTramHang(hang, dacBiet)).hang;
+    return giaLuatB(s.price ?? s.unit_price, phanTramHang(hang, dacBiet), s.dot);
   };
 
   // ── Giỏ ──
@@ -259,9 +265,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     if (coTuyChon(s)) setKhung({ sp: s }); else themVaoGio(s, { note: '', quantity: 1, topping: [] });   // không tuỳ chọn → chạm là vào giỏ
   };
   const themVaoGio = (s, { note, quantity, topping }) => setGio((g) => {
-    const moi = { key: maDong.current++, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id, product_name: s.name,
-      unit_price: s.la_topping ? s.gia_ban_rieng : s.price, quantity, note, nhom: s.category, is_special_group: !!s.is_special_group, topping,
-      ...(s.co_chon ? { co: s.co_chon } : {}) };   // CO-LY-1: cỡ đi theo dòng — khoaGop tách M / L, thân gửi máy chủ có `co`
+    const moi = { ...dongGioMoi(s, maDong.current++, { note, quantity, topping }),
+      ...(s.co_chon ? { co: s.co_chon } : {}) };   // CO-LY-1: cỡ đi theo dòng — khoaGop tách M / L, thân gửi máy chủ có `co` · GIAM-DOT-1: dòng mới qua dongGioMoi (mang đợt)
     const trung = g.find((m) => !m.the && khoaGop(m) === khoaGop(moi));   // cùng món + topping + ghi chú → gộp số ly; khác → dòng riêng
     return trung ? g.map((m) => (m === trung ? { ...m, quantity: m.quantity + quantity } : m)) : [...g, moi];
   });
@@ -498,10 +503,11 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 <span className="bh-hinh" style={{ background: mauNhom(s.category).nen }}>
                   <AnhMon anh={s.anh} nhom={s.category} kich={96} />
                   {nhanTon(s) && <span className="bh-nhan-ton">{nhanTon(s)}</span>}
+                  {nhanDot(s) && <span className="bh-nhan-dot" title={`Đợt ${s.dot.ten}`}>{nhanDot(s)}</span>}
                 </span>
                 <span className="bh-chu-mon">
                   {s.code && <span className="bh-mon-ma">{s.code}</span>}
-                  <span className="bh-mon-ten">{s.name}</span>
+                  <span className="bh-mon-ten">{s.name}<ChipNhan ds={s.nhan_hien} /></span>
                   {coGia(s) && s.co ? null : coGia(s)
                     ? <span>{g < s.price && <span className="bh-gia-goc">{vnd(s.price)}</span>}<span className="bh-gia">{vnd(g)}</span></span>
                     : <span className="bh-mon-ton">Chưa có giá</span>}
@@ -509,11 +515,11 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 </span>
               </button>
               <NutThongTin mon={s} kieu={{ top: 6, right: 6 }} />
-              {coGia(s) && s.co && (   // CO-LY-1: món nhiều cỡ — một chạm theo cỡ ("M 35k · L 45k"); giá theo hạng thẻ chỉ để hiện
+              {coGia(s) && s.co && (   // CO-LY-1: món nhiều cỡ — một chạm theo cỡ ("M 35k · L 45k"); giá theo hạng thẻ + đợt (luật B, GIAM-DOT-1) chỉ để hiện
                 <div className="bh-hang-co">
                   {s.co.map((c) => (
                     <button key={c.ma} className="bh-nut-co" disabled={het || chuaCT} onClick={() => chamMon(s, c)}>
-                      {c.ten_ngan} {nghin(giaHang(c.gia, phanTramHang(hang, !!s.is_special_group)).hang)}
+                      {c.ten_ngan} {nghin(giaLuatB(c.gia, phanTramHang(hang, !!s.is_special_group), s.dot))}
                     </button>
                   ))}
                 </div>
@@ -575,6 +581,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
             {coSo ? (
               <>
                 <div className="bh-tien-dong"><span>Tạm tính</span><span>{vnd(mayChu.subtotal)}</span></div>
+                {dongUuDaiDot(mayChu).map((d) => <div key={d.ten} className="bh-tien-dong"><span>{d.ten}</span><span>−{vnd(d.tien)}</span></div>)}
                 {mayChu.flash_discount > 0 && <div className="bh-tien-dong"><span>Giảm Flash</span><span>−{vnd(mayChu.flash_discount)}</span></div>}
                 {mayChu.tier_discount > 0 && <div className="bh-tien-dong"><span>Giảm hạng{mayChu.customer_tier ? ` ${mayChu.customer_tier}` : ''}</span><span>−{vnd(mayChu.tier_discount)}</span></div>}
                 {mayChu.discount_amount > 0 && <div className="bh-tien-dong"><span>Ưu đãi{mayChu.discount_code ? ` ${mayChu.discount_code}` : ''}</span><span>−{vnd(mayChu.discount_amount)}</span></div>}
@@ -592,7 +599,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
               <input value={maGo} onChange={(e) => setMaGo(e.target.value)} onBlur={() => setMa(maGo)} onKeyDown={(e) => { if (e.key === 'Enter') setMa(maGo); }}
                 placeholder="Mã khuyến mãi (nếu có)" maxLength={40} style={{ flex: 1, minHeight: 40, border: '1px solid var(--bh-vien)', borderRadius: 8, padding: '0 0.6rem' }} />
             </div>}
-            {!donRieng && <ChipVoucher vi={viVoucher} chon={vcChon} loi={vcLoi} toiDa={toiDaVoucher} onLat={latVoucher} />}
+            {!donRieng && <ChipVoucher vi={viVoucher} chon={vcChon} loi={vcLoi} xet={xetVc} toiDa={toiDaVoucher} onLat={latVoucher} />}
           </div>
           {!donRieng && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
           {!choPhiGiao && <ThuTien key={`${tong}-${soDuDung}-${soDuMeDung}-${khoa}`} coSo={coSo} tong={tong} phaiTra={phaiTra} khach={chiTienThat && khach ? { ...khach, balance: 0, parent_balance: 0 } : khach} soDuDung={soDuDung} soDuMeDung={soDuMeDung}
@@ -606,6 +613,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     <div className="bh">
       <div className="bh-hang-quan">
         <b className="bh-ten-quan">Tứ Quý Đường</b>
+        <NutTamDungApp />
         <button className="bh-nut-bd" onClick={() => diDen('/giao-hang')} aria-label="Giao hàng"><Bike size={18} /><span>Giao</span></button>
         <MaGhepManKhach q={manKhach.q} lamMoi={manKhach.lamMoi} moKhi={moManKhachLuc} />
         <button className="bh-nut-bd" onClick={() => setMoCaiDat((v) => !v)} aria-label="Cài đặt màn bán hàng"><IconCaiDat size={18} /><span>Kiểu màn</span></button>

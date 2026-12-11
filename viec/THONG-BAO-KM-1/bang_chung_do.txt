@@ -1,0 +1,213 @@
+THONG-BAO-KM-1 bước 1 — bằng chứng ĐỎ trên code gốc (10.12.2026)
+
+Cây gốc = git archive 9223ff1 (= 01c8531^ + chỉ hồ sơ viec/THONG-BAO-KM-1/, không dòng mã nào) chép ra nháp, node_modules + client/node_modules
+nối symlink, bài thử bản HEAD chép đè vào cong_cu/ — cùng cách cổng `tu_chay/cong.js` dựng cây gốc (A11).
+
+══ cong_cu/thu_THONGBAOKM1.js (MỚI) ══
+Gốc: node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server
+  ✗ chuẩn bị máy (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ T1 đủ tệp server/thong_bao/hangSo.js,tinh.js,mo.js,nhomKhach.js,soDongY.js,duLieu.js,gui.js,duong.js,cuaKhach.js
+  ✗ T1 index.js mount '/api/pos/thong-bao' → thong_bao/duong
+  ✗ T5 index.js gọi batNhip() SAU await initDatabase(…)  — init 11712 · nhịp -1
+  ✗ T2 utils/thongBao.js xuất guiMay; guiDon gửi qua guiMay (không gọi guiApns / guiWeb trực tiếp)
+  ✗ T4 số luật (40, 120, 21:00, 08:00, 60000) chỉ có trong hangSo.js
+  ✗ T13 sổ đồng ý chỉ-thêm: có INSERT tb_km_dong_y, không UPDATE / DELETE nào trong server/
+  ✗ T6 quyền gui_thong_bao_khach nhóm "App khách hàng", mặc định quản lý 0 / nhân viên 0
+  ✗ G2a { don_hang, uu_dai } cả hai bật → cho_phep 1, uu_dai 1, nen_tang ios  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+  ✗ G2 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_dong_y
+  ✗ G3 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G4 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G5 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G6 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G1 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G8 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G8i/G12f cửa chung chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN  — HTTP 401 · KH_TOKEN_SAI
+  ✗ G9 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G10a nhân viên → 403 trên MỌI cửa của bảng  — 404,404,404,404,404,404,404
+  ✗ G10b quản lý mặc định (không dòng quyền) → 403  — HTTP 404 · CHUA_CO
+  ✗ G10b′ bật ô cho quản lý → 200  — HTTP 404 · CHUA_CO
+  ✗ G10c chủ quán luôn 200
+  ✗ G10e quản lý có quyền tạo tin hẹn qua cửa quầy → 200, tao_boi = tên đăng nhập  — HTTP 404 · CHUA_CO
+  ✗ G10f huỷ qua cửa quầy → 200, ghi huy_boi  — HTTP 404 · CHUA_CO
+  ✗ G10 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ G13 (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ G11a lưu tb_bat 0 → 1 qua PUT /settings → có tbkm_bat_lai_luc (giờ VN)  — HTTP 200 undefined
+  ✗ G11b lưu lại khi tb_bat đã 1 → mốc KHÔNG đổi
+  ✗ G11c thân yêu cầu gửi tbkm_bat_lai_luc → 403 KHOA_RIENG  — HTTP 200
+  ✗ G16a quản lý (có manage_settings) đổi tbkm_* → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ G16b chủ quán lưu giá trị ngoài khoảng (6, 0, 25:00, 8h, co) → 400  — 200,200,200,200,200
+  ✗ G11 (ném lỗi)  — duLieu.docCaiDatKm is not a function
+  ✗ G15 (ném lỗi)  — duLieu.taoTin is not a function
+  3 đạt · 33 hỏng
+HEAD (code đã vá): 131 đạt · 0 hỏng (chạy lại sau khi thêm G6l, siết G8j / G13c — gốc vẫn 3 đạt · 33 hỏng)
+SỐ CA thu_THONGBAOKM1.js: 131
+
+══ cong_cu/thu_HOPDONG_KH.js (SỬA — bài sửa thường, LUAT §6.8–6.9) ══
+Bản GỐC của bài chạy trên code MỚI: ĐỎ (✗ PHIEN_BAN … / ✗ mọi route dưới /api/kh có trong hợp đồng — trước khi hợp đồng v48 ghi ba cửa; và cửa hộp tin
+trả data rỗng khi chưa gieo tin) → không phải "Bài thử cũ sửa". Bản mới thêm ca v48 để ĐỎ trên gốc:
+Gốc (cây gốc, hợp đồng v45):
+  ✗ v48: ba cửa hộp tin đúng token + `tra`; "Ghi chú v48" đủ ý (hai công tắc, khuyen_mai ngoài aps, mo lạ → Trang chủ, 404, trần /menu); nhật ký v48 THONG-BAO-KM-1; PHIEN_BAN ≥ 48  — /thong-bao, /thong-bao/chung, /thong-bao/:id/cham, uu_dai, don_hang, nen_tang, "khuyen_mai", NGOÀI `aps`, mở Trang chủ, KHONG_TIM_THAY, QUA_NHIEU_LAN, `/menu` · v45
+  187 đạt · 1 hỏng
+HEAD: 197 đạt · 0 hỏng
+SỐ CA thu_HOPDONG_KH.js: 197
+
+══ cong_cu/thu_QUYENRA1.js (SỬA — danh sách chốt thêm ô gui_thong_bao_khach, LUAT §6.7) ══
+Gốc:
+  ✗ T1c khoá ô so BẰNG danh sách chốt (27, đúng thứ tự nhóm): có 5 ô A3, không ô chết A4  — [… "nd_xuat_nhap","view_reports" … — thiếu gui_thong_bao_khach]
+  ✗ G1a 200; ô (không kể dòng chữ) so BẰNG danh sách chốt, đúng thứ tự nhóm
+  TỔNG: 75 đạt · 2 hỏng
+HEAD: TỔNG: 77 đạt · 0 hỏng
+SỐ CA thu_QUYENRA1.js: 77
+
+══ cong_cu/thu_NDAPI1.js (SỬA — số dòng index.js thêm so với mốc ND-API-1: 28 → 30) ══
+Gốc (cây gốc không có .git nên `git show <mốc>:server/index.js` không đọc được — đỏ ở cùng ca A2 nhưng vì "cũ 0"; nói thẳng: đây KHÔNG phải bằng chứng cho số 30):
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 0 khớp 0 · nd 64 · cors 70 · thêm 252
+  89 đạt · 1 hỏng
+Bằng chứng thật cho số 30: bản GỐC của bài (28) chạy trên code MỚI trong kho thật (có lịch sử) → ĐỎ:
+  ✗ A2 … — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 30
+  (code gốc thêm 28 dòng — bản mới đòi 30 nên đỏ trên gốc theo cấu trúc.)
+HEAD: 90 đạt · 0 hỏng
+SỐ CA thu_NDAPI1.js: 90
+
+══ Bước 2 + vòng sửa 1 (10.12) ══
+cong_cu/thu_THONGBAOKM1.js — bản HEAD chạy trên cây gốc (cùng cây gốc như trên):
+Gốc: node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server --src <cây gốc>/client/src
+  ✗ chuẩn bị máy (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ T1 đủ tệp server/thong_bao/hangSo.js,tinh.js,mo.js,nhomKhach.js,soDongY.js,duLieu.js,gui.js,duong.js,cuaKhach.js  — hangSo.js,tinh.js,mo.js,nhomKhach.js,soDongY.js,duLieu.js,gui.js,duong.js,cuaKhach.js
+  ✗ T1 index.js mount '/api/pos/thong-bao' → thong_bao/duong
+  ✗ T5 index.js gọi batNhip() SAU await initDatabase(…)  — init 11712 · nhịp -1
+  ✗ T2 utils/thongBao.js xuất guiMay; guiDon gửi qua guiMay (không gọi guiApns / guiWeb trực tiếp)
+  ✗ T4 số luật (40, 120, 21:00, 08:00, 60000) chỉ có trong hangSo.js
+  ✗ T13 sổ đồng ý chỉ-thêm: có INSERT tb_km_dong_y, không UPDATE / DELETE nào trong server/
+  ✗ T6 quyền gui_thong_bao_khach nhóm "App khách hàng", mặc định quản lý 0 / nhân viên 0
+  ✗ G2a { don_hang, uu_dai } cả hai bật → cho_phep 1, uu_dai 1, nen_tang ios  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Yêu cầu không hợp lệ
+  ✗ G2 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_dong_y
+  ✗ G3 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G4 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G5 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G6 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G1 (ném lỗi)  — SQLITE_ERROR: no such column: uu_dai
+  ✗ G8 (ném lỗi)  — duLieu.taoTin is not a function
+  ✗ G8i/G12f cửa chung chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN  — HTTP 401 · KH_TOKEN_SAI · Phiên đăng nhập không hợp lệ — đăng nhập lại
+  ✗ G8i′ cửa chạm (KHÔNG token, có ghi) chung trần lượt / IP với /menu: IP đã hết lượt → 429 QUA_NHIEU_LAN  — HTTP 401 · KH_TOKEN_SAI · Phiên đăng nhập không hợp lệ — đăng nhập lại
+  ✗ G9 (ném lỗi)  — Cannot read properties of undefined (reading 'loai')
+  ✗ G10a nhân viên → 403 trên MỌI cửa của bảng  — 404,404,404,404,404,404,404
+  ✗ G10b quản lý mặc định (không dòng quyền) → 403  — HTTP 404 · CHUA_CO
+  ✗ G10b′ bật ô cho quản lý → 200  — HTTP 404 · CHUA_CO
+  ✗ G10c chủ quán luôn 200
+  ✗ G10e quản lý có quyền tạo tin hẹn qua cửa quầy → 200, tao_boi = tên đăng nhập  — HTTP 404 · CHUA_CO
+  ✗ G10f huỷ qua cửa quầy → 200, ghi huy_boi  — HTTP 404 · CHUA_CO
+  ✗ G10 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ G13 (ném lỗi)  — SQLITE_ERROR: table tb_thiet_bi has no column named uu_dai
+  ✗ G11a lưu tb_bat 0 → 1 qua PUT /settings → có tbkm_bat_lai_luc (giờ VN)  — HTTP 200 undefined
+  ✗ G11b lưu lại khi tb_bat đã 1 → mốc KHÔNG đổi
+  ✗ G11c thân yêu cầu gửi tbkm_bat_lai_luc → 403 KHOA_RIENG  — HTTP 200
+  ✗ G16a quản lý (có manage_settings) đổi tbkm_* → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ G16b chủ quán lưu giá trị ngoài khoảng (6, 0, 25:00, 8h, co) → 400  — 200,200,200,200,200
+  ✗ G11 (ném lỗi)  — duLieu.docCaiDatKm is not a function
+  ✗ G18 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ G17 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ U1 Quản lý › Khuyến mãi có nút "Thông báo cho khách" → /thong-bao, quyền gui_thong_bao_khach; không quyền thì ẩn, chỉ quyền đó thì hiện  — undefined
+  ✗ U2 App.jsx: đường "thong-bao" bọc CanQuyen gui_thong_bao_khach (gõ thẳng địa chỉ cũng gác quyền)
+  ✗ U3a nhóm: ghepNhom tat_ca / hang:9 / lau_chua_ghe:45; thiếu hoặc sai số → "" (chưa chọn xong); soMacDinh hạng đầu / mac_dinh máy chủ; tenNhom đọc được  — LỖI thiếu ghepNhom — Cannot find module '<cây gốc>/client/src/pages/ThongBaoKhach/tinh.js'
+  ✗ U3b conLai đếm ký tự NHÌN THẤY (chữ Việt tổ hợp = 1, bỏ khoảng trắng hai đầu); âm khi quá  — LỖI thiếu conLai — Cannot find module '<cây gốc>/client/src/pages/ThongBaoKhach/tinh.js'
+  ✗ U3c theConTrong: còn {ten_mon} / {ma} → kể ra (mỗi thẻ một lần); hết thẻ → []
+  ✗ U3d tuTin: Sửa giữ giờ hẹn + hạn (dạng ô 16 ký tự); "Gửi lại tin này" bỏ giờ hẹn + hạn cũ
+  ✗ U3e thanTin: gửi ngay KHÔNG có hen_luc (máy chủ lấy bây giờ); hẹn → hen_luc đủ giây; hạn trống → không gửi het_han
+  ✗ U4 nút Sửa CHỈ vẽ khi kt.duoc_sua (máy chủ tính theo vai trò) và mở tấm soạn với suaId; tấm soạn có suaId thì gọi PUT /thong-bao/tin/:id
+  ✗ U5 Gửi thử: nút + ô SĐT mờ khi KHÔNG phải chủ quán, kèm dòng "Chỉ chủ quán gửi thử được"; ô SĐT điền sẵn sdt_quan; thân có sdt
+  ✗ U6 giờ yên lặng: api.js mang goi_y của lỗi; tấm soạn gặp 409 GIO_YEN_LANG có goi_y → hỏi rồi gửi lại với giờ gợi ý (không tự gửi khi chưa hỏi)
+  ✗ U7 màn không viết cứng số luật (40, 120, 21:00, 08:00): giới hạn chữ từ kt.gioi_han, giờ yên lặng từ kt.cai_dat
+  ✗ U8 Cài đặt › App khách hàng › "Thông báo ưu đãi": số tin trong khoảng máy chủ trả (tran_ngay), hai ô giờ mờ khi tích "Bỏ giới hạn giờ gửi", lưu đủ 4 khoá tbkm_*
+  ✗ G15 (ném lỗi)  — duLieu.taoTin is not a function
+  5 đạt · 48 hỏng
+Đỏ từng chặng (bài viết TRƯỚC, chạy trên code chưa vá của chặng đó):
+  - máy chủ bước 2 (Sửa tin): G17 8 hỏng; chưa có màn quầy: 143 đạt · 14 hỏng (G17j, U1–U9);
+  - vòng sửa 1: 159 đạt · 7 hỏng (G8i′ lỗi bài — đã sửa; G9f, G13e, G18a, G18b, G18c, G18d đỏ thật);
+  - ca thêm sau đột biến SỐNG: G18d-gv4 đỏ với BV-HAN-GIO-GUI, G18e đỏ với VS-DA-DAY-NGAY-TAO (đột biến = đưa lỗi cũ trở lại).
+HEAD (code đã vá): 167 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 167
+
+══ cong_cu/thu_GIAODIEN2.js (SỬA — danh sách trắng nút Quản lý, LUAT §6.7: thêm đúng một dòng "Thông báo cho khách") ══
+Gốc: node cong_cu/thu_GIAODIEN2.js --goc <cây gốc>
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm (bảng B1 + 2 nút phiếu thêm)
+  ✗ B1 nút "Thông báo cho khách" → /thong-bao · quyền gui_thong_bao_khach
+  ✗ B1 "Thông báo cho khách": route /thong-bao có trong App.jsx
+  110 đạt · 3 hỏng
+HEAD: 113 đạt · 0 hỏng
+SỐ CA thu_GIAODIEN2.js: 113
+
+══ Vòng sửa 2 (10.12) ══
+cong_cu/thu_THONGBAOKM1.js — trên code CHƯA vá vòng 2 (bài mới đã commit f8aef9f1): 164 đạt · 9 hỏng
+  ✗ G3f món App KHÔNG thấy (topping không bán riêng, món chưa giá) → 400; topping CÓ giá bán riêng (App thấy như một món) → được — cùng vị từ với /api/kh/menu  — 200,200,200
+  ✗ G6m MỘT tin gửi nốt ném lỗi → tin gửi nốt sau nó trong cùng nhịp vẫn gửi xong (mỗi tin một try)  — cho · dang_gui
+  ✗ G17k (Q12) Sửa tin Giờ vàng dời sang ngày khác bằng đúng thân màn gửi → 200, hạn = giờ vàng kết thúc NGÀY MỚI (hạn mặc định không gửi lại như hạn tự đặt)  — HTTP 200 · HTTP 400 · TIN_KHONG_HOP_LE · Hạn của tin phải sau giờ gửi · hẹn 2099-05-02T14:30:00 · hạn 2099-05-02T16:00:00
+  ✗ G17l hạn TỰ ĐẶT: ô hạn của tấm Sửa điền sẵn, Sửa đổi chữ → 200, hạn giữ nguyên; hạn MẶC ĐỊNH thì ô hạn trống  — HTTP 200 · ô "2099-05-02T20:00" / "2099-05-02T16:00" · hạn 2099-05-02T20:00:00
+  ✗ G19 kho 076 cũ: khởi động → bước 077 thêm so_sua + han_tu_dat; chạy lại không hỏng  —   ·  · null
+  ✗ G19′ sau nâng cấp nhịp gửi được tin (câu CAS đọc so_sua)  — hen
+  ✗ U3d tuTin: Sửa giữ giờ hẹn + hạn TỰ ĐẶT (dạng ô 16 ký tự), hạn MẶC ĐỊNH (han_tu_dat 0) → ô trống để máy chủ tính lại; "Gửi lại tin này" bỏ giờ hẹn + hạn cũ
+  ✗ G15a / G15b (kéo theo G19: cột so_sua bị gỡ, chưa có 077 → nhịp hỏng, sao lưu thiếu dòng)
+Cây gốc (bản bài cuối): node cong_cu/thu_THONGBAOKM1.js --may-chu <cây gốc>/server --src <cây gốc>/client/src → 5 đạt · 49 hỏng (như bảng trên + ✗ G19 (ném lỗi) — no such table: tb_km_gui)
+HEAD (code đã vá): 173 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 173
+
+══ Ba bài cũ danh sách trắng (LUAT §6.7 — thêm đúng nút / đường mới, vẫn so BẰNG) — chạy bản bài mới trong cây gốc ══
+cong_cu/thu_GONMENU1.js — gốc:
+  ✗ A3d "Khuyến mãi" 5 nút (THONG-BAO-KM-1: + Thông báo cho khách) · "Nhân viên" 2 nút
+  78 đạt · 1 hỏng
+HEAD: 79 đạt · 0 hỏng
+SỐ CA thu_GONMENU1.js: 79
+cong_cu/thu_GONMENU2.js — gốc:
+  ✗ B2c số nút giữ: Khách & thẻ 3 · Khuyến mãi 5 (+ Thông báo cho khách THONG-BAO-KM-1) · Nhân viên 2 · Cài đặt quán 9 (K5 — không bớt oan; 7 + Âm thanh AM-THANH-1 + Đánh giá Google DANH-GIA-1)  — [3,4,2,9]
+  62 đạt · 1 hỏng
+HEAD: 63 đạt · 0 hỏng
+SỐ CA thu_GONMENU2.js: 63
+cong_cu/thu_DTLUI1.js — gốc:
+  ✗ A1d 7 màn đích cố định (6 màn GIAO-DIEN-5 + Thông báo cho khách THONG-BAO-KM-1) có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)
+  49 đạt · 1 hỏng
+HEAD: 50 đạt · 0 hỏng
+SỐ CA thu_DTLUI1.js: 50
+
+══ Thêm G5k sau đột biến SỐNG BV-TRAN-NGAY (10.12) ══
+G5k đỏ với BV-TRAN-NGAY (đột biến = gỡ trần lúc lập danh sách); cây gốc: mục G5 ném lỗi (no such table) như trên.
+HEAD: 174 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 174
+
+══ Vòng sửa cuối (sau soát lần 3, 10.12) — thêm G17m (Sửa đổi LOẠI hạn) + U10 (kế hoạch T10: bề rộng ≤ 390 px) ══
+Cây gốc (bản bài mới, commit eb3e7829 chép vào cây gốc): node cong_cu/thu_THONGBAOKM1.js → 4 đạt · 51 hỏng
+  ✗ G17 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui   (G17m nằm trong khối G17 — gốc chưa có bảng thông báo)
+  ✓ U10 trên gốc: gốc CHƯA có ba tệp màn → không có gì để soi; bằng chứng đỏ của U10 là đột biến VS-UI-RONG-CUNG (ô SĐT gửi thử 150 → 420 px):
+  ✗ U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)  — SoanTin.jsx: width: 420
+Đột biến của người soát lần 3 (code hiện tại + đột biến, bài mới):
+  BV-SUA-HAN-TU-DAT (bỏ han_tu_dat khỏi UPDATE suaTin) → ✗ G17m
+  VS-SUA-HAN-TU-DAT-0 (suaTin luôn ghi 0)            → ✗ G17m
+HEAD (eb3e7829): 176 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 176
+
+══ Siết U10 (commit 37908b37): thiếu tệp màn → đỏ, không xanh rỗng (K3) ══
+Cây gốc (bản bài 37908b37): 3 đạt · 52 hỏng
+  ✗ G17 (ném lỗi)  — SQLITE_ERROR: no such table: tb_km_gui
+  ✗ U10 (kế hoạch T10) màn Thông báo + tấm soạn + ô cài đặt không đặt bề rộng cố định > 390 px (điện thoại 390 px không tràn ngang)  — index.jsx: KHÔNG CÓ TỆP (phép rỗng không được xanh) | SoanTin.jsx: KHÔNG CÓ TỆP … | ThongBaoKhach.jsx: KHÔNG CÓ TỆP …
+Đột biến VS-UI-RONG-CUNG chạy lại → ✗ U10 (BẮT).
+HEAD (37908b37): 176 đạt · 0 hỏng
+SỐ CA thu_THONGBAOKM1.js: 176
+
+══ SỐ CA đủ đường dẫn (cổng A16 đọc dạng `SỐ CA cong_cu/<bài>: <N>` — các dòng trên ghi thiếu `cong_cu/`; chạy lại ở HEAD c5209d70, 10.12) ══
+Bằng chứng đỏ trên gốc của từng bài: các khối trên (không đổi). Số ca ở HEAD vừa chạy lại:
+SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 197
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+
+# Chat POS bàn 50 — ghép main 11.12 (hợp đồng v49, bước 083/084, guiMayTho): chạy lại ở HEAD
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 209
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92
+
+# Chat POS bàn 50 — thu_THONGBAOPOS1.js N9 (sửa theo ghép: nv phải gọi guiMayTho, không gọi guiMay của khách)
+# trên code gốc (main 11.12, nv gọi guiMay(c, …)): 91 đạt · 1 hỏng — ✗ N9 thong_bao_nv gọi guiMayTho (không guiMay của khách) …
+# sau vá (HEAD): 92 đạt · 0 hỏng
+SỐ CA cong_cu/thu_THONGBAOPOS1.js: 92

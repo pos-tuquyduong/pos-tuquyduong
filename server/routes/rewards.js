@@ -11,7 +11,7 @@ const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMau, moTaVoucher } = require('../utils/voucherCode');
-const { loiGhi, trongGiaoDich } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN; ANH-APP-1: giao dịch xoá quà
+const { loiGhi } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN (giao dịch xoá quà: nk.ghi — NHATKY-CAIDAT-1)
 const { LOAI_QUA } = require('../utils/doiQua');   // DOI-DIEM-1: voucher | hien_vat
 const anhThe = require('../utils/anhThe');   // ANH-APP-1: ảnh quà — luật MỘT chỗ
 
@@ -19,6 +19,13 @@ const router = express.Router();
 
 // ═══ VOUCHER-2 — MẪU VOUCHER (Cài đặt → Voucher). Mỗi lần phát sinh MỘT mã riêng từ mẫu (utils/voucherCode.js phatVoucher); quyền như quà. ═══
 const COT_MAU = ['ten', 'kieu', 'gia_tri', 'tran', 'don_toi_thieu', 'ap_dung', 'ap_dung_ids', 'han_ngay', 'chinh_chu', 'bat'];
+// NHATKY-CAIDAT-1: id có sẵn (sửa / xoá) hoặc id vừa thêm (kq của câu INSERT)
+const nk = require('../utils/nhatKyCaiDat');
+const nkMau = (id) => ({ cua: 'mau_voucher', man: 'Mẫu voucher', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, ten AS _ten, ${COT_MAU.join(', ')} FROM pos_mau_voucher WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
+const nkQua = (id) => ({ cua: 'kho_qua', man: 'Kho quà', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, name AS _ten, name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, loai, con
+    FROM pos_reward_catalog WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const voiMoTa = (m) => ({ ...m, mo_ta: moTaVoucher(m) });
 
 router.get('/mau', authenticate, async (req, res) => {
@@ -41,25 +48,26 @@ router.post('/mau', authenticate, checkPermission('manage_promotions'), async (r
     const kq = kiemMau(req.body || {});
     if (kq.loi) return res.status(400).json(kq.loi);
     const m = kq.mau;
-    const r = await run(`INSERT INTO pos_mau_voucher (${COT_MAU.join(', ')}, tao_boi, tao_luc) VALUES (${COT_MAU.map(() => '?').join(', ')}, ?, ?)`,
-      [...COT_MAU.map((c) => m[c]), req.user.username, getNow()]);
+    const r = await nk.ghi(req, nkMau(), (tx) => tx.run(`INSERT INTO pos_mau_voucher (${COT_MAU.join(', ')}, tao_boi, tao_luc) VALUES (${COT_MAU.map(() => '?').join(', ')}, ?, ?)`,
+      [...COT_MAU.map((c) => m[c]), req.user.username, getNow()]));
     res.json({ success: true, id: Number(r.lastInsertRowid), mau: voiMoTa(m), message: `Đã lưu mẫu "${m.ten}"` });
   } catch (err) {
     loiGhi(res, err);
   }
 });
 
-router.put('/mau/:id', authenticate, checkPermission('manage_promotions'), async (req, res) => {
+router.put('/mau/:id', authenticate, checkPermission('manage_promotions'), nk.choKhoiPhuc('mau_voucher'), async (req, res) => {
   try {
     const cu = await queryOne('SELECT * FROM pos_mau_voucher WHERE id = ?', [req.params.id]);
     if (!cu) return res.status(404).json({ error: 'Không tìm thấy mẫu voucher', code: 'KHONG_THAY_MAU' });
     const kq = kiemMau(req.body || {}, cu);
     if (kq.loi) return res.status(400).json(kq.loi);
     const m = kq.mau;
-    await run(`UPDATE pos_mau_voucher SET ${COT_MAU.map((c) => `${c} = ?`).join(', ')}, sua_luc = ? WHERE id = ?`,
-      [...COT_MAU.map((c) => m[c]), getNow(), cu.id]);
+    await nk.ghi(req, nkMau(cu.id), (tx) => tx.run(`UPDATE pos_mau_voucher SET ${COT_MAU.map((c) => `${c} = ?`).join(', ')}, sua_luc = ? WHERE id = ?`,
+      [...COT_MAU.map((c) => m[c]), getNow(), cu.id]));
     res.json({ success: true, mau: voiMoTa({ ...m, id: cu.id }), message: `Đã lưu mẫu "${m.ten}"` });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     loiGhi(res, err);
   }
 });
@@ -100,12 +108,12 @@ router.post('/', authenticate, checkPermission('manage_promotions'), async (req,
     const days = parseInt(valid_days, 10);
     const validDays = (Number.isFinite(days) && days >= 1) ? days : 30;
 
-    const result = await run(
+    const result = await nk.ghi(req, nkQua(), (tx) => tx.run(
       `INSERT INTO pos_reward_catalog (
         name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, created_by, created_at, loai, con
       ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
       [name.trim(), cost, type, value, hienVat ? 0 : Number(max_discount) || 0, validDays, req.user.username, getNow(), loai, hienVat ? Number(req.body.con) : null],
-    );
+    ));
     res.json({ success: true, id: Number(result.lastInsertRowid), message: 'Đã thêm quà' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -136,10 +144,10 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
     if (!hienVat && (!Number.isFinite(value) || value <= 0)) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
     if (type === 'percent' && value > 100) return res.status(400).json({ error: 'Phần trăm không vượt 100' });
 
-    await run(
+    await nk.ghi(req, nkQua(existing.id), (tx) => tx.run(
       `UPDATE pos_reward_catalog SET name=?, points_cost=?, discount_type=?, discount_value=?, max_discount=?, valid_days=?, is_active=?, con=COALESCE(?, con), updated_at=? WHERE id=?`,
       [name, cost, type, value, maxD, days, active, con, getNow(), req.params.id],
-    );
+    ));
     res.json({ success: true, message: 'Đã cập nhật quà' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -151,7 +159,7 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
   const { id } = req.params;
   if (!/^\d+$/.test(id)) return res.status(404).json({ error: 'Không tìm thấy quà', code: 'KHONG_TIM_THAY' });   // ANH-APP-1: mã lạ → 404 (không để câu xoá ảnh ném NaN thành 500)
   try {
-    await trongGiaoDich(async (tx) => {
+    await nk.ghi(req, nkQua(id), async (tx) => {
       await tx.run('UPDATE pos_reward_catalog SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), Number(id)]);
       await anhThe.xoaTheoMa(tx, 'qua', id);
     });

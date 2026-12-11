@@ -8,6 +8,7 @@ import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
+import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
@@ -232,10 +233,11 @@ export default function DoiSoat() {
             </div>
           )}
 
-          {(t?.huy_don?.hoan_tai_khoan > 0 || t?.huy_don?.hoan_tien_mat > 0) && (
-            <div className="card mb-1">   {/* HUY-1 (F): số máy chủ tính — két tiền mặt ở trên đã trừ phần hoàn tiền mặt khách lẻ */}
+          {(t?.huy_don?.hoan_tai_khoan > 0 || t?.huy_don?.hoan_tien_mat > 0 || t?.huy_don?.hoan_chuyen_khoan > 0) && (
+            <div className="card mb-1">   {/* HUY-1 (F) + HUY-LIEN-2: số máy chủ tính — "trả ra" tiền mặt / chuyển khoản ở trên đã trừ hai khoản hoàn dưới */}
               <div>Huỷ đơn — hoàn vào tài khoản khách: <b>{dong(t.huy_don.hoan_tai_khoan)}</b></div>
-              <div>Hoàn tiền mặt khách lẻ: <b>{dong(t.huy_don.hoan_tien_mat)}</b> (đã tính vào "trả ra" của tiền mặt)</div>
+              <div>Hoàn tiền mặt (khách lẻ + hoàn ngoài máy): <b>{dong(t.huy_don.hoan_tien_mat)}</b> (đã tính vào "trả ra" của tiền mặt)</div>
+              {t.huy_don.hoan_chuyen_khoan > 0 && <div>Hoàn ngoài máy — chuyển khoản: <b>{dong(t.huy_don.hoan_chuyen_khoan)}</b> (đã tính vào "trả ra" của chuyển khoản)</div>}
             </div>
           )}
 
@@ -251,6 +253,13 @@ export default function DoiSoat() {
               <div>Tiền voucher đã giảm: <b>{dong(t.voucher.da_giam)}</b></div>
               <div>Giảm phí giao: <b>{dong(t.voucher.giam_phi_giao)}</b> (voucher giao hàng — quán bù)</div>
               {t.gioi_thieu && <div>Voucher giới thiệu: đã phát <b>{t.gioi_thieu.da_phat}</b> · đã dùng <b>{t.gioi_thieu.da_dung}</b> (giảm {dong(t.gioi_thieu.tien_giam)})</div>}   {/* GIOI-THIEU-1 (D1) */}
+            </div>
+          )}
+
+          {dongDot(t?.dot).length > 0 && (
+            <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
+              <b>Giảm theo đợt</b>
+              {dongDot(t.dot).map((s) => <div key={s}>{s}</div>)}
             </div>
           )}
 

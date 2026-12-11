@@ -12,7 +12,8 @@
  *   (changes = 0 → rollback). Tăng phien_so trong cùng câu → mọi token App của khách 401 (middleware/khachAuth.js).
  * - Nhật ký pos_xoa_tai_khoan (bước 046) chỉ giữ id + số đã bỏ — KHÔNG SĐT / tên. Khôi phục sao lưu cũ → chayLaiAnDanh (backup.js).
  * - XOA-TB-1: máy nhận thông báo (tb_thiet_bi theo khach_id + bản chép) xoá HẲN, cùng giao dịch, sau câu chặn. tb_thiet_bi không khôi phục bằng file
- *   (backup.js BANG_KHONG_KHOI_PHUC) → chayLaiAnDanh không cần đụng.
+ *   (backup.js BANG_KHONG_KHOI_PHUC) → chayLaiAnDanh không cần đụng. THONG-BAO-KM-2 (B11): hộp tin tb_km_nhan cùng chỗ — khôi phục bỏ qua trang
+ *   tin ưu đãi (backup.js BANG_TIN_KM) nên cũng không cần chayLaiAnDanh.
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
@@ -71,7 +72,8 @@ const CHU_TU_DO = {
   pos_gift_card: ['huy_ly_do'],
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
-const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don'];
+const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
+  'pos_khach_dia_chi'];   // SO-DIA-CHI-1: sổ địa chỉ (theo khach_id)
 const BANG_CO_KHACH = new Set([...BANG_AN_DANH.map((b) => b.bang), ...Object.keys(CHU_TU_DO), ...BANG_RIENG]);
 
 // ── B1: MỘT vị từ "còn việc đang làm" + MỘT vị từ "ví gia đình" cho xem trước, chặn trước và câu ghi (đếm; 0 = không chặn) ──
@@ -158,6 +160,12 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     await tx.run(`UPDATE pos_customers SET phone = ?, name = ?, ${COT_XOA_KHACH.map((c) => `${c} = NULL`).join(', ')}, pin_sai = 0,
       phien_so = MAX(COALESCE(phien_so, 0) + 1, ?), updated_at = ? WHERE id = ?`, [k, t, phienSo, now, id]);
   }
+  // SO-DIA-CHI-1: sổ địa chỉ là hồ sơ theo khach_id (không theo SĐT — chạy cả khi SĐT hỏng) → xoá hẳn ở bảng thật + mọi bản _sao_luu_ của nó.
+  if (co('pos_khach_dia_chi')) {
+    const saoLuu = chiBang ? [] : (await tx.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '\\_sao\\_luu\\_%\\_pos\\_khach\\_dia\\_chi' ESCAPE '\\'"))
+      .map((r) => r.name);
+    for (const ten of ['pos_khach_dia_chi', ...saoLuu]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
+  }
   if (!isValidPhone(String(p ?? ''))) return;   // SĐT rỗng / ' ' / '0' (file cũ chỉnh tay): chỉ đổi dòng khách theo id — câu theo SĐT sẽ khớp nhầm hàng loạt
   const bangChep = chiBang ? [] : await bangChepCua(tx);
   const dich = (bang) => [...(co(bang) ? [bang] : []), ...bangChep.filter(([, goc]) => goc === bang).map(([ten]) => ten)];
@@ -173,7 +181,7 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     }
   };
   // Giao hàng: người nhận / địa chỉ / toạ độ của đơn khách (giữ phí, km, trạng thái, tài xế) + chuyến mà P là người nhận đơn của khách khác.
-  await xoaTrang('pos_giao_chuyen', { ten_nhan: "''", sdt_nhan: "''", dia_chi: "''", lat: 'NULL', lng: 'NULL', ghi_chu: 'NULL' },
+  await xoaTrang('pos_giao_chuyen', { ten_nhan: "''", sdt_nhan: "''", dia_chi: "''", lat: 'NULL', lng: 'NULL', ghi_chu: 'NULL', giao_ve: 'NULL' },
     'order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?) OR sdt_nhan = ?', [k, p]);
   await xoaTrang('pos_giao_bao_phi', { dia_chi: "''", lat: 'NULL', lng: 'NULL' }, 'khach_id = ? OR order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?)', [id, k]);
   await xoaTrang('pos_man_khach_quay', { hien: 'NULL' }, 'hien IS NOT NULL AND phien_id IN (SELECT id FROM pos_phien_thanh_toan WHERE phone = ? OR phone_me = ?)', [k, k]);
@@ -243,9 +251,11 @@ async function xoaTaiKhoan(kh) {
     await tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'tu_choi', ly_do_tu_choi = 'Khách đã xoá tài khoản', nguoi_xu_ly = 'he_thong', xu_ly_luc = ?
       WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong')`, [now, p]);
     await anDanh(tx, id, p, { now });
-    // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch
-    for (const ten of ['tb_thiet_bi', ...(await bangChepCua(tx)).filter(([, goc]) => goc === 'tb_thiet_bi').map(([ten]) => ten)]) {
-      await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
+    // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch.
+    // THONG-BAO-KM-2 (B11): hộp tin ưu đãi của khách (tb_km_nhan) xoá cùng chỗ. Sổ đồng ý tb_km_dong_y GIỮ (chỉ-thêm, không SĐT / tên — bước 083).
+    const chep = await bangChepCua(tx);
+    for (const goc of ['tb_thiet_bi', 'tb_km_nhan']) {
+      for (const ten of [goc, ...chep.filter(([, g]) => g === goc).map(([t]) => t)]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
     }
     const bo = await boGiaTri(tx, id, now);
     await tx.run(`INSERT INTO pos_xoa_tai_khoan (khach_id, luc, so_du_bo, diem_bo, so_voucher, so_goi, gia_tri_goi, so_the, phien_so)
@@ -287,6 +297,8 @@ async function chayLaiAnDanh(tx, bangKhoiPhuc) {
   const chiBang = new Set(bangKhoiPhuc);
   if (![...chiBang].some((b) => BANG_CO_KHACH.has(b))) return;
   for (const { khach_id: id, phien_so: phienSo } of await tx.query('SELECT khach_id, phien_so FROM pos_xoa_tai_khoan ORDER BY id')) {
+    // SO-DIA-CHI-1: file mang sổ địa chỉ → xoá lại sổ của MỌI khách đã xoá TK, kể cả khi dòng khách đã là XOA- (anDanh dưới không chạy cho dòng đó)
+    if (chiBang.has('pos_khach_dia_chi')) await tx.run('DELETE FROM pos_khach_dia_chi WHERE khach_id = ?', [id]);
     const kh = await tx.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [id]);
     if (kh && !String(kh.phone ?? '').startsWith(TIEN_TO)) await anDanh(tx, id, kh.phone, { chiBang, datKhach: true, phienSo: Number(phienSo) + 1 });
   }

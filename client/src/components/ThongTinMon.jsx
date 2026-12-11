@@ -6,6 +6,8 @@
  * Mã + giới hạn: utils/thongTinMon.js (giống máy chủ). Tiền / luồng bán không đi qua đây.
  * NHU-CAU-1: danh sách nhu cầu đọc từ máy chủ (nhuCauApi.doc) — quầy đọc một lần khi mở thẻ ⓘ đầu tiên (giữ trong trang, Cài đặt sửa xong thì quenNhuCau);
  * form Nhập đọc mới mỗi lần mở.
+ * NHAN-MON-1: hàng ô tích "Nhãn món" (danh sách nhuCauApi.nhan — cả nhãn ẩn; tối đa toi_da của máy chủ: tích thêm → không thêm + dòng nhắc). Lưu chung
+ * nút Lưu (`nhan[]` trong PUT /products/thong-tin); chưa tải được danh sách → KHÔNG gửi `nhan` (máy chủ giữ tích cũ).
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -74,39 +76,51 @@ const GOI_Y = { mo_ta: WEB_QUAY, thanh_phan: WEB_QUAY, cong_dung: WEB_QUAY, nhu_
   gioi_thieu: 'Chỉ trên web — đoạn giới thiệu, giữ xuống dòng', youtube: 'Chỉ trên web — nút xem video' };
 const goiY = (o) => <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>{GOI_Y[o]}</span>;   // span: nằm trong <label>
 
-const giaTriForm = (m) => ({ nhuCau: [...(m.nhu_cau || [])].sort(), theChat: [...(m.the_chat || [])].sort(), chu: Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, m[cot] || ''])) });
+const giaTriForm = (m) => ({ nhuCau: [...(m.nhu_cau || [])].sort(), theChat: [...(m.the_chat || [])].sort(), nhan: [...(m.nhan || [])].sort((a, b) => a - b),
+  chu: Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, m[cot] || ''])) });
 
-/** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
+/** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube, nhan[] (id — NHAN-MON-1) }.
  *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. onDoi(coDoi): báo còn / hết thay đổi chưa lưu (QUAN-TT-1). */
 export function FormThongTinMon({ mon, onXong, onDoi, chiXem = false }) {
   const [goc, setGoc] = useState(() => giaTriForm(mon));   // lúc mở / lưu xong — so để biết "còn thay đổi chưa lưu"
   const [nhuCau, setNhuCau] = useState(goc.nhuCau);
   const [theChat, setTheChat] = useState(goc.theChat);
   const [chu, setChu] = useState(goc.chu);
-  const coDoi = !chiXem && coThayDoi(goc, { nhuCau: [...nhuCau].sort(), theChat: [...theChat].sort(), chu });   // bỏ tích rồi tích lại: thứ tự đổi, nội dung không
+  const [nhan, setNhan] = useState(goc.nhan);   // NHAN-MON-1: id nhãn đã tích
+  const coDoi = !chiXem && coThayDoi(goc, { nhuCau: [...nhuCau].sort(), theChat: [...theChat].sort(), nhan: [...nhan].sort((a, b) => a - b), chu });   // bỏ tích rồi tích lại: thứ tự đổi, nội dung không
   useChuaLuu('thong-tin-mon', coDoi);
   useEffect(() => { onDoi?.(coDoi); }, [coDoi]);
   const [dangLuu, setDangLuu] = useState(false);
   const [dsNc, setDsNc] = useState(null);   // danh sách nhu cầu (cả nhu cầu đang ẩn) — null = chưa tải được
+  const [dsNhan, setDsNhan] = useState(null);   // NHAN-MON-1: { ds (cả nhãn ẩn), toiDa } — null = chưa tải được
+  const [nhac, setNhac] = useState(false);   // đã chạm nhãn vượt tối đa → dòng nhắc
 
   useEffect(() => {
     let song = true;
     nhuCauApi.doc().then((r) => { if (song) setDsNc(r.nhu_cau || []); }).catch((e) => baoLoiTu('tải danh sách nhu cầu', e));
+    nhuCauApi.nhan().then((r) => { if (song && Array.isArray(r?.nhan)) setDsNhan({ ds: r.nhan, toiDa: r.toi_da }); }).catch((e) => baoLoiTu('tải danh sách nhãn món', e));
     return () => { song = false; };
   }, []);
 
   const conLai = (cot) => GIOI_HAN[cot] - demKyTu(chu[cot].trim());
   const bat = (ds, set, ma) => { set(ds.includes(ma) ? ds.filter((x) => x !== ma) : [...ds, ma]); };
+  const nhanCon = () => nhan.filter((id) => dsNhan.ds.some((x) => x.id === id));   // bỏ id nhãn đã xoá
+  const batNhan = (id) => {
+    if (nhan.includes(id)) { setNhan(nhan.filter((x) => x !== id)); setNhac(false); return; }
+    if (nhanCon().length >= dsNhan.toiDa) { setNhac(true); return; }
+    setNhan([...nhan, id]);
+  };
   const luu = async () => {
     setDangLuu(true);
     // Chưa tải được danh sách → KHÔNG gửi nhu_cau (máy chủ giữ nguyên tick cũ). Có danh sách → gửi mã còn trong bảng (gồm mã đang ẩn).
     const nc = dsNc ? { nhu_cau: nhuCau.filter((ma) => dsNc.some((x) => x.ma === ma)) } : {};
+    if (dsNhan) nc.nhan = nhanCon();   // NHAN-MON-1: cùng luật — chưa tải danh sách thì không gửi
     try {
       const kq = await productsApi.updateThongTin({ sx_product_type: mon.sx_product_type, sx_product_id: mon.sx_product_id, name: mon.name, code: mon.code, ...nc, the_chat: theChat, ...chu });
       baoXong(`Đã lưu thông tin món ${mon.name}`);
       const moi = giaTriForm({ ...mon, ...kq });   // số máy chủ giữ (link dạng chuẩn…) → form + gốc mới, hết "chưa lưu"
-      setGoc(moi); setNhuCau(moi.nhuCau); setTheChat(moi.theChat); setChu(moi.chu);
-      onXong?.({ nhu_cau: kq.nhu_cau, the_chat: kq.the_chat, mo_ta: kq.mo_ta, cong_dung: kq.cong_dung, thanh_phan: kq.thanh_phan, gioi_thieu: kq.gioi_thieu, youtube: kq.youtube });
+      setGoc(moi); setNhuCau(moi.nhuCau); setTheChat(moi.theChat); setChu(moi.chu); setNhan(moi.nhan); setNhac(false);
+      onXong?.({ nhu_cau: kq.nhu_cau, the_chat: kq.the_chat, mo_ta: kq.mo_ta, cong_dung: kq.cong_dung, thanh_phan: kq.thanh_phan, gioi_thieu: kq.gioi_thieu, youtube: kq.youtube, nhan: kq.nhan });
     } catch (e) {
       baoLoiTu('lưu thông tin món', e);   // YOUTUBE_SAI / QUA_DAI: lời của máy chủ
     } finally {
@@ -136,6 +150,15 @@ export function FormThongTinMon({ mon, onXong, onDoi, chiXem = false }) {
       {oChu('cong_dung')}
       {dsNc ? nhomNut('nhu_cau', 'Nhu cầu', dsNc, nhuCau, setNhuCau)
         : <div data-o="nhu_cau" style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 6 }}>Nhu cầu: chưa tải được danh sách — lưu lúc này giữ nguyên nhu cầu cũ của món.</div>}
+      {dsNhan ? (
+        <div data-khoi="nhan" style={{ marginBottom: 6 }}>
+          <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>Nhãn món (mỗi món tối đa {dsNhan.toiDa})</div>
+          <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>Chip cạnh tên món ở màn Bán hàng + trên web</span>
+          {dsNhan.ds.map((x) => <button key={x.id} type="button" data-nhan={x.id} disabled={chiXem} style={nutChon(nhan.includes(x.id))} onClick={() => batNhan(x.id)}>
+            {x.ten}{x.hien === 0 ? ' (đang ẩn)' : ''}</button>)}
+          {nhac && <div data-viec="nhac-toi-da" style={{ fontSize: '0.75rem', color: '#b45309' }}>Tối đa {dsNhan.toiDa} nhãn — bỏ tích một nhãn trước</div>}
+        </div>
+      ) : <div data-khoi="nhan" style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 6 }}>Nhãn món: chưa tải được danh sách — lưu lúc này giữ nguyên nhãn cũ của món.</div>}
       {nhomNut('the_chat', 'Hợp thể chất', THE_CHAT, theChat, setTheChat)}
       {oChu('gioi_thieu', 6)}
       <label data-o="youtube" style={{ display: 'block', marginBottom: 6 }}>

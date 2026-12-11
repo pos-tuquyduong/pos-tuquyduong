@@ -40,7 +40,8 @@ export default function DiscountCodes() {
     usage_limit: null,
     start_date: '',
     end_date: '',
-    is_active: true
+    is_active: true,
+    hien_app: false
   });
   const [submitting, setSubmitting] = useState(false);
   const [dangXuLy, setDangXuLy] = useState(false);   // BAO-1a D: đang bật / tắt / xóa một mã → khóa các nút, không bấm hai lần
@@ -128,7 +129,8 @@ export default function DiscountCodes() {
         usage_limit: code.usage_limit || null,
         start_date: code.valid_from ? code.valid_from.slice(0, 10) : '', // BUG-FIX: DB dùng `valid_from`
         end_date: code.valid_to ? code.valid_to.slice(0, 10) : '', // BUG-FIX: DB dùng `valid_to`
-        is_active: code.is_active
+        is_active: code.is_active,
+        hien_app: !!code.hien_app   // THONG-BAO-KM-2: mã săn sale hiện trên App
       });
     } else {
       setEditingCode(null);
@@ -142,7 +144,8 @@ export default function DiscountCodes() {
         usage_limit: null,
         start_date: '',
         end_date: '',
-        is_active: true
+        is_active: true,
+        hien_app: false
       });
     }
     setShowModal(true);
@@ -183,7 +186,8 @@ export default function DiscountCodes() {
         usage_limit: formData.usage_limit || null,
         valid_from: formData.start_date || null,
         valid_to: formData.end_date || null,
-        is_active: formData.is_active
+        is_active: formData.is_active,
+        hien_app: formData.hien_app   // THONG-BAO-KM-2: máy chủ chặn mã riêng của khách / mã có dấu cách, chữ có dấu
       };
 
       if (editingCode) {
@@ -369,6 +373,7 @@ export default function DiscountCodes() {
                           }}>
                             {code.code}
                           </code>
+                          {!!code.hien_app && <span className="badge badge-info" title="Hiện trên App (mã săn sale)">App</span>}
                           <button 
                             onClick={() => copyCode(code.code)}
                             style={{ 
@@ -612,6 +617,21 @@ export default function DiscountCodes() {
                     />
                     Kích hoạt ngay
                   </label>
+                </div>
+
+                {/* THONG-BAO-KM-2: mã săn sale */}
+                <div className="form-group">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={formData.hien_app}
+                      onChange={(e) => setFormData({ ...formData, hien_app: e.target.checked })}
+                    />
+                    Hiện trên App (mã săn sale)
+                  </label>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>
+                    Khách thấy mã ở mục Ưu đãi của App khi mã còn bật, còn hạn, còn lượt. Mã chỉ gồm chữ không dấu, số, "_" và "-".
+                  </div>
                 </div>
               </div>
 

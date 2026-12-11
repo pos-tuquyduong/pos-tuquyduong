@@ -24,7 +24,7 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const ma = chanTren && order.discount_code
     ? await tx.queryOne('SELECT discount_scope FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [order.discount_code]) : null;
   if (ma?.discount_scope === 'item') {
-    const giam = Number(order.discount || 0) - Number(order.flash_discount || 0) - Number(order.tier_discount || 0);
+    const giam = Number(order.discount || 0) - Number(order.flash_discount || 0) - Number(order.tier_discount || 0) - Number(order.giam_dot || 0);   // GIAM-DOT-1: đợt đã nằm trong giá dòng
     // TOPPING-1 (soát vòng 1): ly có topping là MỘT món nhiều dòng → trừ khoản giảm MỘT lần trên cả nhóm (ly + topping của nó), dồn vào dòng ly;
     // dòng topping 0 (damages.js gộp con vào cha). Đơn không topping: y cách cũ.
     const giaNhom = (d, i) => gia[i] + dong.reduce((s, c, j) => s + (c.dong_cha_id != null && Number(c.dong_cha_id) === Number(d.id) ? gia[j] : 0), 0);

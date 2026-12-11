@@ -34,6 +34,7 @@ const VIEC = [
   { ma: 'duyet_gift', ten: 'Cần duyệt: in lại gift card', tienTo: 'am_thanh_duyet_gift', batMacDinh: true, tiengMacDinh: 'chuong' },
   { ma: 'duyet_kho', ten: 'Cần duyệt: phiếu kho', tienTo: 'am_thanh_duyet_kho', batMacDinh: true },
   { ma: 'duyet_tien', ten: 'Cần duyệt: ví, hạng, huỷ gift card', tienTo: 'am_thanh_duyet_tien', batMacDinh: true },   // CAN-DUYET-2 (Q7): một tiếng chung ba loại
+  { ma: 'duyet_huy', ten: 'Cần duyệt: huỷ đơn giao khách chưa tài khoản', tienTo: 'am_thanh_duyet_huy', batMacDinh: true, tiengMacDinh: 'chuong' },   // HUY-LIEN-2 B6
   { ma: 'viec_moi', ten: 'Việc được giao', tienTo: 'am_thanh_viec_moi', batMacDinh: true },
 ];
 const khoaCuaViec = (v) => ({ khoa_bat: `${v.tienTo}_bat`, khoa_tieng: `${v.tienTo}_tieng`, khoa_am_luong: `${v.tienTo}_am_luong` });

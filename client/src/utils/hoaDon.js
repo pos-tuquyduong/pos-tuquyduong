@@ -7,6 +7,8 @@
  */
 import { chuKhach, chuDien, TEN_KHACH_LE_LUU } from './chuKhach.js';   // CHU-KHACH-1: chữ khách đọc ngoài bộ invoice_chu_* (Cài đặt › Chữ gửi khách)
 
+import { diaChiHien } from './diaChi.js';   // SO-DIA-CHI-1 (đuôi .js: bài thử nạp thẳng file bằng import của Node)
+
 export const GIOI_HAN_CHU = 42;   // giấy 58 mm
 export const GIOI_HAN_TEM = 40;   // khớp TEM_TOI_DA_KY_TU của inPhieu.js
 export const SO_TO_MAC_DINH = 2;
@@ -163,6 +165,17 @@ const gioHienThi = (s) => {
 export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
 
 /**
+ * GIAM-DOT-1 — tiền của bill DỰ PHÒNG (InvoicePreview — khi GET /hoa-don lỗi; InvoicePrint chép trường từ đơn, cùng tên cột pos_orders).
+ * Giá dòng in (tier_price = giá CUỐI) đã gồm Giờ vàng, đợt và hạng → "Tiền hàng" = tạm tính trừ ba khoản đó; "Chiết khấu" chỉ còn phần
+ * mã / voucher — đợt không lẫn vào Chiết khấu.
+ */
+export function tienDuPhong(d) {
+  const so = (x) => Number(x) || 0;
+  const trongGia = so(d?.flash_discount) + so(d?.giam_dot) + so(d?.tier_discount);
+  return { tienHang: so(d?.subtotal) - trongGia, chietKhau: so(d?.discount) - trongGia };
+}
+
+/**
  * DON-HOP-1 — phí giao của một đơn từ dữ liệu GET /hoa-don/:id: MỘT hàm cho tờ in (dungHoaDon) và chi tiết đơn ở màn Đơn.
  * `phi_giao` của máy chủ = phần KHÁCH TRẢ; phí GỐC = phần khách trả + giảm voucher ship + giảm mã Ahamove. Các dòng
  * (+gốc − giamAha − giamShip) cộng lại đúng phần khách trả, nên cộng cùng tiền hàng ra đúng Tổng cộng.
@@ -194,6 +207,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
   const dongTien = [];
   if (hien('gia_goc')) dongTien.push(dong('gia_goc', dinhDangTien(tien.gia_goc)));
+  // GIAM-DOT-1: mỗi đợt một dòng "Ưu đãi <tên đợt>" (chữ ở chu_khach_dot) — luôn in: khách phải thấy vì sao giá giảm.
+  for (const d of tien.dot || []) dongTien.push({ khoa: 'uu_dai_dot', ten: chuDien(settings, 'dot', { ten: d.ten }), tien: '−' + dinhDangTien(d.so_tien), dam: false });
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
   if (tien.giam_flash > 0 && hien('giam_flash')) dongTien.push(dong('giam_flash', '−' + dinhDangTien(tien.giam_flash)));
   // VOUCHER-2 (chủ quán Q14 12.11): máy chủ giữ giam_ma GỒM voucher và phi_giao = phần khách trả (nghĩa cũ); tờ tách mỗi voucher thành dòng
@@ -258,7 +273,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
       qr: duongQr(settings?.[KHOA_DIA_CHI_KH], maDung), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
       gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: khach.la_khach_le === false ? khach.ten
         : (khach.ten && khach.ten !== TEN_KHACH_LE_LUU ? khach.ten : chuKhach(settings, 'khach_le')),   // tên gõ tay giữ; đơn không tên → chữ cài đặt
-      giao: hd?.giao?.dia_chi ? chuDien(settings, 'giao_hang', { dia_chi: hd.giao.dia_chi }) : '',   // GIAO-1: đơn giao Ahamove
+      giao: hd?.giao?.dia_chi ? chuDien(settings, 'giao_hang', { dia_chi: diaChiHien(hd.giao.dia_chi) }) : '',   // GIAO-1: đơn giao Ahamove — SO-DIA-CHI-1: không in mã vị trí
+      giao_ve: hd?.giao?.giao_ve ? `Giao về: ${hd.giao.giao_ve}` : '',   // SO-DIA-CHI-1: tên địa chỉ chụp lúc tạo đơn
+      giao_gc: hd?.giao?.ghi_chu ? `Ghi chú cho shipper: ${hd.giao.ghi_chu}` : '',
     },
     // TOPPING-1: dòng topping (topping_cua) in "+ <tên> x<phần>" ngay dưới ly, không "sl x" — giá theo cùng cách giá hạng của món.
     mon: (hd?.mon || []).map((x) => ({

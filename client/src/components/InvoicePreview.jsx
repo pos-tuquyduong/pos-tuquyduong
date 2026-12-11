@@ -4,6 +4,8 @@
  */
 import { useMemo } from 'react';
 import { qrSvg } from '../utils/veQr';
+import { tienDuPhong } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
+import { diaChiHien } from '../utils/diaChi';   // SO-DIA-CHI-1: không in mã vị trí làm chữ
 
 // Sample data for preview
 const SAMPLE_DATA = {
@@ -299,7 +301,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             <div><strong>SĐT:</strong> {data.customer.phone}</div>
           )}
           {config.show?.customer_address && (
-            <div><strong>Địa chỉ:</strong> {data.customer.address}</div>
+            <div><strong>Địa chỉ:</strong> {diaChiHien(data.customer.address)}</div>
           )}
           {config.show?.customer_balance && (
             <div><strong>Số dư TK:</strong> {formatCurrency(data.customer.balance)}</div>
@@ -406,16 +408,16 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
           <span>Tiền hàng:</span>
-          <span>{formatCurrency(data.subtotal - (data.flash_discount || 0) - (data.tier_discount || 0))}</span>
+          <span>{formatCurrency(tienDuPhong(data).tienHang)}</span>
         </div>
 
-        {config.show?.discount_detail && (data.discount - (data.flash_discount || 0) - (data.tier_discount || 0)) > 0 && (
+        {config.show?.discount_detail && tienDuPhong(data).chietKhau > 0 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm', color: '#059669' }}>
             <span>Chiết khấu
               {data.discount_code ? ` (${data.discount_code})` : 
                data.discount_type === 'percent' ? ` (${data.discount_value}%)` : ''}:
             </span>
-            <span>-{formatCurrency(data.discount - (data.flash_discount || 0) - (data.tier_discount || 0))}</span>
+            <span>-{formatCurrency(tienDuPhong(data).chietKhau)}</span>
           </div>
         )}
         
@@ -687,6 +689,8 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         <div>{dau.gio}{dau.nhan_vien && <> · {dau.nhan_nv ? `${dau.nhan_nv}: ` : ''}{dau.nhan_vien}</>}</div>
         <div>{dau.nhan_khach ? `${dau.nhan_khach}: ` : ''}<b>{dau.khach}</b></div>
         {dau.giao && <div><b>{dau.giao}</b></div>}
+        {dau.giao_ve && <div>{dau.giao_ve}</div>}
+        {dau.giao_gc && <div>{dau.giao_gc}</div>}
       </div>
       {to.mon.map((m, i) => (
         <div key={i} style={{ marginBottom: 3 }}>

@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { api, customersV2Api, registrationsApi, hangApi, ordersApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import { api, customersV2Api, registrationsApi, hangApi, ordersApi } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,6 +16,7 @@ import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ qu
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
 import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn + sổ địa chỉ (thay ô địa chỉ một dòng)
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua
@@ -112,7 +113,6 @@ export default function Customers() {
   };
   const [detailForm, setDetailForm] = useState({
     discount_note: '',
-    address: ''
   });
 
   useEffect(() => {
@@ -218,7 +218,6 @@ export default function Customers() {
     setNgaySinh({ gia: '', lyDo: '', sua: false, loi: '', dangLuu: false });
     setDetailForm({
       discount_note: customer.discount_note || '',
-      address: customer.address || ''
     });
     loadMembershipStatus(customer.phone);
     if (!customer.phone) return;
@@ -288,17 +287,7 @@ export default function Customers() {
         discount_note: detailForm.discount_note
       });
 
-      // Cập nhật địa chỉ
-      const token = localStorage.getItem('pos_token');
-      const addrRes = await fetchCoHan(`/api/pos/v2/customers/${selectedCustomer.phone}/address`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: detailForm.address })
-      });
-      if (!addrRes.ok) {
-        const err = await addrRes.json().catch(() => ({}));
-        throw new Error(err.error || 'Không thể cập nhật địa chỉ');
-      }
+      // SO-DIA-CHI-1: địa chỉ sửa ở thẻ khách (▾ Địa chỉ — sổ địa chỉ), không còn ô một dòng ở đây
       
       baoXong(`Đã cập nhật thông tin cho ${selectedCustomer.name || selectedCustomer.phone}`);
       setPanel(null);
@@ -399,6 +388,8 @@ export default function Customers() {
   const chiTiet = () => (
     <div className="card" style={{ padding: '1rem' }}>
       {!rong && <button type="button" className="btn btn-outline" style={{ marginBottom: '0.75rem' }} onClick={dongChiTiet}>← Khách hàng</button>}
+      {/* SO-DIA-CHI-1: khách có SĐT → thẻ khách gọn dùng chung (tên, hạng, SĐT che, Ví, Điểm, địa chỉ mặc định, ▸ Địa chỉ / Thông tin / Lịch sử) */}
+      {!kh.phone && (<>
       <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{kh.name || 'Khách lẻ'}</div>
       <div style={{ color: '#64748b', margin: '2px 0 0.75rem' }}>{kh.phone || 'Chưa có SĐT'}{kh.ngay_sinh ? ` · sinh nhật ${ddmm(kh.ngay_sinh)}` : ''}</div>
 
@@ -407,6 +398,8 @@ export default function Customers() {
         <div style={o}><div style={nhanO}>Điểm</div><b style={{ color: kh.points > 0 ? '#7c3aed' : '#94a3b8' }}>{kh.points || 0}</b></div>
         <div style={o}><div style={nhanO}>Hạng</div><b>{chuHang}</b>{phuHang && <div style={{ fontSize: '0.72rem', color: hang?.status === 'expired' ? '#b91c1c' : '#64748b' }}>{phuHang}</div>}</div>
       </div>
+      </>)}
+      {kh.phone && <div style={{ marginBottom: '0.75rem' }}><TheKhach key={'the-' + kh.phone} khach={kh} hang={coHang ? chuHang : null} hangPhu={phuHang} /></div>}
 
       {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
 
@@ -431,11 +424,6 @@ export default function Customers() {
                 <label className="form-label">💬 Ghi chú khách (in trên hoá đơn)</label>
                 <input type="text" className="input" value={detailForm.discount_note}
                   onChange={(e) => setDetailForm({...detailForm, discount_note: e.target.value})} placeholder="VD: Ít ngọt, không đá..." />
-              </div>
-              <div className="form-group">
-                <label className="form-label">📍 Địa chỉ (hiển thị trên hóa đơn)</label>
-                <input type="text" className="input" value={detailForm.address}
-                  onChange={(e) => setDetailForm({...detailForm, address: e.target.value})} placeholder="VD: 123 Nguyễn Trãi, Thanh Xuân, Hà Nội" />
               </div>
                 {/* CT-1a: ngày sinh — nhập MỘT lần; KHÔNG lưu số căn cước */}
                 <div className="form-group">

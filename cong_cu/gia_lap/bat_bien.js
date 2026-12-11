@@ -1,5 +1,5 @@
 /**
- * GIẢ LẬP QUẦY (TU-CHAY-4) — 18 bất biến sổ sách. SQL CHỈ ĐỌC trên kho tạm.
+ * GIẢ LẬP QUẦY (TU-CHAY-4) — 19 bất biến sổ sách. SQL CHỈ ĐỌC trên kho tạm.
  *
  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
@@ -430,6 +430,34 @@ const BAT_BIEN = {
       FROM pos_orders o`);
     return ds.filter((r) => so(r.nhan) > so(r.da_tra) + 0.5)
       .map((r) => `đơn ${r.code}: khách nhận lại ${tien(r.nhan)} > đã trả ${tien(r.da_tra)}`);
+  },
+  // I20 (VOUCHER-3, chủ quán 10.12) — voucher từng đơn CÒN (chưa huỷ, chưa hoàn) khớp cột tiền của đơn (orders.js: so_tien_giam ghi lúc tiêu; discount = mã + flash
+  // + hạng + voucher món; giam_ship = voucher ship). Σ voucher ship = giam_ship. Không mã chung (discount_code rỗng hoặc là voucher của chính đơn — ô mã
+  // cũ): discount − flash − hạng = Σ voucher món (BẰNG); có mã chung: phần còn lại ≥ Σ voucher món. Số ghi âm / lẻ là lệch. Đơn có voucher ghi NULL
+  // (trước VOUCHER-2) không xét. Đơn không voucher mà có giam_ship → lệch.
+  async I20(q) {
+    const ds = await q(`SELECT o.id, o.code, o.discount_code, o.discount, o.flash_discount, o.tier_discount, o.giam_ship,
+        COUNT(g.id) AS n, SUM(CASE WHEN g.id IS NOT NULL AND g.so_tien_giam IS NULL THEN 1 ELSE 0 END) AS n_null,
+        COALESCE(SUM(CASE WHEN COALESCE(d.giam_ship, 0) <> 0 THEN g.so_tien_giam ELSE 0 END), 0) AS ship,
+        COALESCE(SUM(CASE WHEN COALESCE(d.giam_ship, 0) = 0 THEN g.so_tien_giam ELSE 0 END), 0) AS mon,
+        SUM(CASE WHEN g.so_tien_giam < 0 OR g.so_tien_giam <> ROUND(g.so_tien_giam) THEN 1 ELSE 0 END) AS n_sai,
+        SUM(CASE WHEN UPPER(g.code) = UPPER(COALESCE(o.discount_code, '')) THEN 1 ELSE 0 END) AS o_ma
+      FROM pos_orders o LEFT JOIN pos_voucher_grants g ON g.used_order_id = o.id LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
+      WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY o.id`);   // soát vòng 2: duyệt hoàn (refunds.js đổi 'refunded' + traLuotMa) gỡ used_order_id
+                                                                          // của voucher (tienDaTra.js) mà giữ giam_ship → xét đơn 'refunded' là báo lệch oan
+    return ds.flatMap((r) => {
+      if (!so(r.n)) return so(r.giam_ship) > 0 ? [`đơn ${r.code}: giảm phí giao ${tien(r.giam_ship)} không có voucher ship`] : [];
+      if (so(r.n_null)) return [];
+      const lech = [];
+      if (so(r.n_sai)) lech.push(`đơn ${r.code}: ${so(r.n_sai)} voucher ghi số giảm âm / lẻ`);
+      if (Math.abs(so(r.ship) - so(r.giam_ship)) > 0.5) lech.push(`đơn ${r.code}: voucher ship ${tien(r.ship)} ≠ giảm phí giao ${tien(r.giam_ship)}`);
+      const con = so(r.discount) - so(r.flash_discount) - so(r.tier_discount);
+      const cau = `giảm ${tien(r.discount)} − flash ${tien(r.flash_discount)} − hạng ${tien(r.tier_discount)}`;
+      if (!r.discount_code || so(r.o_ma)) {
+        if (Math.abs(con - so(r.mon)) > 0.5) lech.push(`đơn ${r.code}: ${cau} ≠ voucher món ${tien(r.mon)} (không mã chung)`);
+      } else if (so(r.mon) > con + 0.5) lech.push(`đơn ${r.code}: voucher món ${tien(r.mon)} > ${cau} (có mã chung ${r.discount_code})`);
+      return lech;
+    });
   },
 };
 

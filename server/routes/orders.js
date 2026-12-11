@@ -12,7 +12,7 @@
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { authenticate, checkPermission } = require("../middleware/auth");
-const { generateVoucherCode, xetVoucherConDung, voucherDangGiu } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
+const { generateVoucherCode, xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
 const {
   generateOrderCode,
@@ -29,7 +29,8 @@ const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDong
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
-const { tiLeHangMon } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu
+const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
+const { docDotChay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
 const { readFlashState } = require("../utils/flashState");
 const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
@@ -134,7 +135,7 @@ router.get("/", authenticate, async (req, res) => {
     // DON-GOP-1: "Hôm nay" không giấu đơn App / giao chưa xong từ ngày trước (client gửi cho_cu=1 khi khoảng ngày chứa hôm nay); mục "Đơn" cần nguồn + bước
     const tuNgay = date || from;
     if (cho_cu === "1" && tuNgay) orders.push(...(await donQuay.donChoTuTruoc(tuNgay)));
-    await donQuay.ganThongTinDon(orders);
+    await donQuay.ganThongTinDon(orders, req.user);   // HUY-LIEN-2: giao.cach_huy theo vai trò người xem
 
     // Stats theo cùng khoảng thời gian filter
     let statsSql = `
@@ -186,6 +187,7 @@ router.get("/:id", authenticate, async (req, res) => {
       "SELECT * FROM pos_order_items WHERE order_id = ?",
       [order.id],
     );
+    await donQuay.ganThongTinDon([order], req.user);   // HUY-LIEN-2 (B1): chi tiết mang giao (bước + cach_huy MỚI) — hộp Huỷ đơn mở từ đây
     res.json({ ...order, items });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -664,42 +666,6 @@ async function taoDonGoc(req, res, phien = null) {
       });
     }
 
-    // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
-    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
-    // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
-    let flashDiscountAmount = 0;
-    let flashApplied = false;
-    try {
-      const flashState = await readFlashState(query, getNow);
-      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
-        const keySet = new Set(flashState.product_keys);
-        let flashBase = 0;
-        const matchedItems = [];
-        for (const it of orderItems) {
-          if (it.sx_product_type != null && it.sx_product_id != null) {
-            const uid = `${it.sx_product_type}_${it.sx_product_id}`;
-            if (keySet.has(uid)) {
-              flashBase += it.unit_price * it.quantity;
-              matchedItems.push(it);
-            }
-          }
-        }
-        if (flashBase > 0) {
-          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
-          flashApplied = true;
-          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
-          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
-          for (const it of matchedItems) {
-            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
-          }
-        }
-      }
-    } catch (flashErr) {
-      console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
-      flashApplied = false;
-      flashDiscountAmount = 0;
-    }
-
     // === Phase B: Tính chiết khấu ===
     let finalDiscountType = discount_type;
     let finalDiscountValue = discount_value;
@@ -716,7 +682,7 @@ async function taoDonGoc(req, res, phien = null) {
     const tienMonThuong = orderItems.reduce((s, it) => s + (khongGiam(it) ? 0 : it.total_price), 0);
     // VOUCHER-2: mã có dòng ví voucher (pos_voucher_grants) là VOUCHER — kể cả App / quầy cũ gửi ở ô mã (tương thích ngược: đơn vẫn ghi
     // discount_code như trước, nên hoàn lượt / bất biến I13 / hoá đơn đọc như cũ). Còn lại = mã khuyến mãi chung.
-    if (vouchers != null && !(Array.isArray(vouchers) && vouchers.length <= 20 && vouchers.every((v) => typeof v === "string" && v.trim() && v.length <= 32))) {
+    if (vouchers != null && !(Array.isArray(vouchers) && vouchers.length <= VOUCHER_TOI_DA.tran && vouchers.every((v) => typeof v === "string" && v.trim() && v.length <= 32))) {
       return res.status(400).json({ error: "Danh sách voucher không hợp lệ", code: "VOUCHER_SAI_DANG" });
     }
     const maVoucher = [...new Set((vouchers || []).map((v) => v.trim().toUpperCase()))];
@@ -815,25 +781,63 @@ async function taoDonGoc(req, res, phien = null) {
     let tierApplied = false;
     let appliedTierName = null; // hóa đơn: hiện đúng tên hạng thật của khách (KH tự đổi tên ở Cài đặt)
     const tiLeHang = new Map(); // UUDAI-1: món → % hạng; tiền giảm + giá hạng từng món do tinhUuDai tính (bên dưới)
-    if (!flashApplied && phone) {
+    // GIAM-DOT-1: hạng ĐỌC trước Giờ vàng (Q1: dòng có đợt chỉ lấy Giờ vàng khi thấp hơn giá luật B — cần % hạng của khách).
+    let tier = null, tenHangKhach = null;
+    if (phone) {
       try {
         const membership = await getMembershipStatus(query, queryOne, getNow, phone);
         if (isTierUsable(membership.status)) {
-          const tier = await queryOne(
+          tier = await queryOne(
             "SELECT discount_percent, special_discount_percent FROM pos_membership_tiers WHERE id = ?",
             [membership.tier_id],
           );
-          if (tier) {
-            appliedTierName = membership.tier_name;
-            for (const it of orderItems) {
-              if (it.is_package_item || it.is_membership_item || it.is_nap_item) continue; // không giảm giá thẻ / gói / gói nạp
-              tiLeHang.set(it, tiLeHangMon(tier, it.is_special_group)); // KH-API-2: cùng hàm với /api/kh/menu (kẹp 0–90 ở giaHang.js)
-            }
-          }
+          tenHangKhach = membership.tier_name;
         }
       } catch (tierErr) {
         console.error("⚠️ TIER-2: lỗi tính giảm hạng (bỏ qua, đơn vẫn chạy):", tierErr.message);
-        tiLeHang.clear();
+        tier = null;
+      }
+    }
+    const tiLeKhach = (it) => (tier && !khongGiam(it) ? tiLeHangMon(tier, it.is_special_group) : 0); // KH-API-2: cùng hàm với /api/kh/menu (kẹp 0–90)
+    // GIAM-DOT-1: đợt đang chạy theo kênh của đơn (App chỉ khi phiên App) + ngày VN (phiên: ngày TẠO phiên — Q3). Đọc hỏng → ném (đơn 500, không bán sai giá).
+    const dotMon = await docDotChay({ query }, String(phien?.taoLuc || getNow()).slice(0, 10), phien?.kenh === "app" ? "app" : "quay");
+    const dotCua = (it) => dotMon.get(Number(it.product_id)) || null;   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
+
+    // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
+    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
+    // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
+    let flashDiscountAmount = 0;
+    let flashApplied = false;
+    try {
+      const flashState = await readFlashState(query, getNow);
+      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
+        const keySet = new Set(flashState.product_keys);
+        const trong = (it) => it.sx_product_type != null && it.sx_product_id != null && keySet.has(`${it.sx_product_type}_${it.sx_product_id}`);
+        // GIAM-DOT-1 (Q1): dòng trong danh sách mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
+        const lay = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), trong: trong(it) })), flashState.percent);
+        const matchedItems = orderItems.filter((it, i) => lay[i]);
+        const flashBase = matchedItems.reduce((t, it) => t + it.unit_price * it.quantity, 0);
+        if (flashBase > 0) {
+          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
+          flashApplied = true;
+          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
+          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
+          for (const it of matchedItems) {
+            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
+          }
+        }
+      }
+    } catch (flashErr) {
+      console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
+      flashApplied = false;
+      flashDiscountAmount = 0;
+    }
+
+    if (!flashApplied && tier) {
+      appliedTierName = tenHangKhach;
+      for (const it of orderItems) {
+        if (khongGiam(it)) continue; // không giảm giá thẻ / gói / gói nạp
+        tiLeHang.set(it, tiLeKhach(it));
       }
     }
 
@@ -865,8 +869,9 @@ async function taoDonGoc(req, res, phien = null) {
     const finalShippingFee = baoPhiGiao ? baoPhiGiao.phi : Math.max(0, Number(shipping_fee) || 0);   // GIAO-1: đơn giao bỏ qua số màn hình gửi
     // Q16: chốt từ phiên → xét hạn voucher theo NGÀY TẠO PHIÊN (giá phiên đã tính có voucher; hết hạn trong lúc giữ vẫn dùng được) + không tính phần
     // chính phiên này đang giữ. Đơn quầy / tạo phiên / tinh-thu: hôm nay, mọi phiên đang giữ đều chặn.
-    const kv = await kiemVoucherDon(maVoucher, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao: !!baoPhiGiao && finalShippingFee > 0,
-      homNay: phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday(), boPhienId: phien?.id || null });
+    const ctxVoucher = { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao: !!baoPhiGiao && finalShippingFee > 0,
+      homNay: phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday(), boPhienId: phien?.id || null };
+    const kv = await kiemVoucherDon(maVoucher, ctxVoucher);
     const dsVoucher = kv.ds;
     if (voucherOMa && !dsVoucher.some((v) => v.code.toUpperCase() === voucherOMa)) {   // ô mã cũ: MỀM ở mọi đường, báo ở ma_loi như mọi mã gõ vào (P26c D3)
       const l = kv.loi.find((x) => x.ma === voucherOMa);
@@ -903,33 +908,45 @@ async function taoDonGoc(req, res, phien = null) {
     }
     const doiSoUuDai = {
       dong: orderItems.map((it) => ({ unit_price: it.unit_price, quantity: it.quantity, ti_le_hang: tiLeHang.get(it) || 0, khong_giam: khongGiam(it),
-        flash: it.flash_unit_price ?? null })),
+        flash: it.flash_unit_price ?? null, dot_pt: it.flash_unit_price == null ? dotCua(it)?.pt : null, cong_hang: !!dotCua(it)?.cong_hang })),
       ma: discountCodeId ? { loai: finalDiscountType, gia_tri: Number(finalDiscountValue) || 0, tran: maTran,
         mot_mon: itemScopeTargetItem ? orderItems.indexOf(itemScopeTargetItem) : null } : null,
       dungChung, truTruoc: flashDiscountAmount, tenHang: appliedTierName || "", tenMa: finalDiscountCode || "",
       vouchers: dsVoucher, phiGiao: finalShippingFee,
     };
-    const uuDaiVoiPhi = (phiGiao) => tinhUuDai({ ...doiSoUuDai, phiGiao });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
+    const uuDaiVoiPhi = (phiGiao, vouchers = dsVoucher) => tinhUuDai({ ...doiSoUuDai, phiGiao, vouchers });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
     let uuDai = uuDaiVoiPhi(finalShippingFee);
-    // Q24 (chủ quán 14.11): voucher theo món mà các món đó đã được voucher theo món trước giảm hết → báo rõ, đơn không lưu (cùng khuôn lỗi voucher
-    // ở trên: ô mã cũ MỀM mọi đường, tinh-thu MỀM). Bỏ ra không đổi số voucher khác (nó giảm 0).
-    for (let i = dsVoucher.length - 1; i >= 0; i--) {
-      const v = dsVoucher[i];
-      if (!v.dong || v.ship || uuDai.giam_voucher[i] > 0) continue;
-      const l = { error: `Voucher ${v.code} không còn món để giảm`, code: "VOUCHER_HET_MON", ma: v.code };
-      if (v.code.toUpperCase() === voucherOMa) { maLoi = { error: l.error, code: l.code }; voucherOMa = null; }
-      else if (!phien?.tinhThu) return res.status(400).json(l);
-      else kv.loi.push(l);
-      dsVoucher.splice(i, 1);
-      uuDai.giam_voucher.splice(i, 1);
-    }
+    // VOUCHER-3 (6) (chủ quán 10.12): voucher giảm 0đ KHÔNG BAO GIỜ bị tiêu — theo món mà các món đã được giảm hết (Q24: VOUCHER_HET_MON) hoặc 0đ vì
+    // % làm tròn / đơn hay phí giao đã giảm hết (VOUCHER_KHONG_GIAM). Ô mã cũ MỀM mọi đường, tinh-thu MỀM; chốt phiên (khách có thể đã trả) bỏ voucher
+    // ra, đơn vẫn ghi, voucher còn nguyên; POST / tạo phiên → 400. Bỏ một voucher thì tính lại: phần chia theo món của voucher TRƯỚC nó có thể đổi (thứ tự
+    // trừ dòng xét các voucher theo món đứng sau) nên tổng giảm có thể đổi — ở chốt phiên khi đó phép đối chiếu tiền trả 400 (xem trang_thai VOUCHER-3, Câu hỏi).
+    const boVoucher0d = (phi) => {
+      for (let i; (i = dsVoucher.findIndex((v, j) => !(uuDai.giam_voucher[j] > 0))) >= 0;) {
+        const v = dsVoucher[i];
+        const l = loiVoucher0d(v, uuDai.co_so[i]);
+        if (v.code.toUpperCase() === voucherOMa) { maLoi = { error: l.error, code: l.code }; voucherOMa = null; }
+        else if (phien?.tinhThu) kv.loi.push(l);
+        else if (!phien || phien.chiTinh) return l;
+        dsVoucher.splice(i, 1);
+        uuDai = uuDaiVoiPhi(phi);
+      }
+      return null;
+    };
+    const loi0d = boVoucher0d(finalShippingFee);
+    if (loi0d) return res.status(400).json(loi0d);
     const giamVoucher = dsVoucher.reduce((t, v, i) => t + (v.ship ? 0 : uuDai.giam_voucher[i]), 0);
     let giamShip = uuDai.giam_ship;
     let phiKhachTra = finalShippingFee - giamShip;   // VOUCHER-2: cột shipping_fee = phần khách trả; phần quán bù = cột giam_ship
     tierDiscountAmount = uuDai.giam_hang;
     tierApplied = tierDiscountAmount > 0;
     // Hóa đơn: giá hạng từng món CHỈ để hiển thị — không đổi unit_price gốc dùng tính subtotal/total.
-    orderItems.forEach((it, i) => { if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i]; });
+    // GIAM-DOT-1: gia_hang = giá CUỐI của dòng (đợt rồi hạng) → tier_unit_price là giá khách trả một đơn vị (điểm, hoàn, bill đọc cột này);
+    // dot_unit_price = giá sau đợt, trước hạng; ten_dot = tên đợt LÚC bán.
+    orderItems.forEach((it, i) => {
+      if (uuDai.gia_hang[i] != null) it.tier_unit_price = uuDai.gia_hang[i];
+      if (uuDai.gia_dot[i] != null) Object.assign(it, { dot_unit_price: uuDai.gia_dot[i], dot_id: dotCua(it).id, ten_dot: dotCua(it).ten });
+    });
+    const giamDot = uuDai.giam_dot;
     if (uuDai.cach === "hang" && discountCodeId) {
       // Máy chọn giá hạng: mã KHÔNG tiêu, đơn không ghi mã → huỷ / hoàn không trả lượt (traLuotMa theo discount_code).
       discountCodeId = null;
@@ -941,10 +958,10 @@ async function taoDonGoc(req, res, phien = null) {
     // KHACH-CK-1: không mã thì không có mức giảm nào (LO 2) — chỉ còn giảm của mã.
     if (discountCodeId) finalDiscountAmount = uuDai.giam_ma;
 
-    // Đảm bảo chiết khấu (voucher/tay) không vượt phần CÒN LẠI sau giảm flash + giảm hạng
+    // Đảm bảo chiết khấu (voucher/tay) không vượt phần CÒN LẠI sau giảm flash + đợt + hạng
     finalDiscountAmount = Math.min(
       finalDiscountAmount,
-      Math.max(0, subtotal - flashDiscountAmount - tierDiscountAmount),
+      Math.max(0, subtotal - flashDiscountAmount - giamDot - tierDiscountAmount),
     );
     // Hóa đơn: đánh dấu đúng dòng món được giảm (giá đã giảm hạng nếu dùng chung) — CHỈ hiển thị.
     if (itemScopeTargetItem) {
@@ -953,11 +970,13 @@ async function taoDonGoc(req, res, phien = null) {
 
     // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món; KHÔNG tính gói / thẻ / nạp / phí giao — chủ quán chốt 05.12). Chế độ "cho khách": trừ
     // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai thay kết quả lần đầu — chỉ phần voucher ship đổi); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
-    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher),
+    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher),
       { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
       uuDai = uuDaiVoiPhi(finalShippingFee - giamAha);   // cả giam_ship LẪN giam_voucher[] của voucher ship đổi theo phí mới — sổ voucher / App / báo cáo đọc số này
+      const loiAha = boVoucher0d(finalShippingFee - giamAha);   // VOUCHER-3 (6): voucher ship thành 0đ sau mã Ahamove — cùng luật (voucher món không đổi)
+      if (loiAha) return res.status(400).json(loiAha);
       giamShip = uuDai.giam_ship;
       phiKhachTra = finalShippingFee - giamAha - giamShip;
     }
@@ -966,11 +985,11 @@ async function taoDonGoc(req, res, phien = null) {
     // POS-CONGDON-v1: phi van chuyen KHONG duoc am (finalShippingFee ep ve so >= 0 o tren, truoc khi kiem voucher).
     const total = Math.max(
       0,
-      subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,
+      subtotal - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,
     );
     // Cột 'discount'/'discount_amount' = TỔNG giảm (flash + hạng + mã + voucher món) để hoá đơn & báo cáo
     // hiển thị đúng (subtotal − discount + ship = total). 'flash_discount'/'tier_discount' giữ riêng để phân tích; voucher ship ở giam_ship.
-    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + tierDiscountAmount + giamVoucher;
+    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + giamDot + tierDiscountAmount + giamVoucher;   // GIAM-DOT-1: + đợt (cột giam_dot giữ riêng)
     // Đơn cũ gửi voucher ở ô mã: ghi mã + loại / trị giá của voucher vào discount_code như trước VOUCHER-2 (traLuotMa trả lượt theo cột này).
     const vOMa = voucherOMa ? dsVoucher.find((v) => v.code.toUpperCase() === voucherOMa) : null;
     const maGhiDon = finalDiscountCode ? { code: finalDiscountCode, loai: finalDiscountType, gia_tri: finalDiscountValue }
@@ -1051,13 +1070,18 @@ async function taoDonGoc(req, res, phien = null) {
 
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
+      // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
+      const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
+        (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
+        giam_dot: giamDot, dot: tongTheoDot(orderItems),   // GIAM-DOT-1: tổng + từng đợt (tên lúc bán)
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
-        vouchers: dongVoucher, voucher_loi: kv.loi,
+        vouchers: dongVoucher, voucher_loi: kv.loi, vouchers_xet: vouchersXet,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
           tier_unit_price: it.tier_unit_price ?? null, flash_unit_price: it.flash_unit_price ?? null,
+          dot_unit_price: it.dot_unit_price ?? null, ten_dot: it.ten_dot ?? null,
           cha: it.cha ?? null, so_phan: it.so_phan ?? null, co_ma: it.co_ma ?? null, co_ten_ngan: it.co_ten_ngan ?? null })) } };   // TOPPING-1: dòng topping → chỉ số dòng cha (quầy / App ghép dòng)
     }
 
@@ -1171,9 +1195,9 @@ async function taoDonGoc(req, res, phien = null) {
           parent_phone, parent_balance_amount,
           cash_received, change_amount,
           payment_status, due_date,
-          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount,
+          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount, giam_dot,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1186,7 +1210,7 @@ async function taoDonGoc(req, res, phien = null) {
           normalizedParentPhone || null, actualParentBalanceAmount,
           cash_received || 0, change_amount || 0,
           finalPaymentStatus, due_date || null,
-          customer_package_id || null, tienHangDiemDon, giamShip, quaDon,
+          customer_package_id || null, tienHangDiemDon, giamShip, quaDon, giamDot,
           notes || null, req.user.username, now,
         ],
       );
@@ -1215,13 +1239,14 @@ async function taoDonGoc(req, res, phien = null) {
         const ghi = await tx.run(
           `INSERT INTO pos_order_items (
             order_id, product_id, product_code, product_name,
-            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id,
+            quantity, unit_price, total_price, unit, notes, flash_unit_price, tier_unit_price, tich_diem, dong_cha_id, dot_unit_price, dot_id, ten_dot,
             co_ma, co_ten, co_ten_ngan
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [orderId, item.product_id, item.product_code, item.product_name,
            item.quantity, item.unit_price, item.total_price, item.unit || 'túi', item.note || null,
            item.flash_unit_price || null, item.tier_unit_price || null, item.tich_diem ?? null,   // DIEM-MON-1: dòng nạp không cờ (đơn nạp 0 điểm, không gộp món)
-           item.cha != null ? idDong[item.cha] : null, item.co_ma ?? null, item.co_ten ?? null, item.co_ten_ngan ?? null],
+           item.cha != null ? idDong[item.cha] : null, item.dot_unit_price ?? null, item.dot_id ?? null, item.ten_dot ?? null,
+           item.co_ma ?? null, item.co_ten ?? null, item.co_ten_ngan ?? null],
         );
         idDong.push(Number(ghi.lastInsertRowid));
       }
@@ -1478,6 +1503,8 @@ async function taoDonGoc(req, res, phien = null) {
         discount_value: finalDiscountValue,
         flash_discount: flashApplied ? flashDiscountAmount : 0,
         tier_discount: tierApplied ? tierDiscountAmount : 0,
+        giam_dot: giamDot,
+        dot: tongTheoDot(orderItems),
         customer_tier: appliedTierName,
         discount: totalDiscountAmount,
         discount_amount: finalDiscountAmount + giamOMa,
@@ -1538,50 +1565,92 @@ async function taoDonGoc(req, res, phien = null) {
 router.post("/", authenticate, (req, res) => taoDon(req, res));
 
 /**
- * VOUCHER-2 — kiểm danh sách voucher của MỘT đơn → { ds: [{ id, grant_id, code, loai, gia_tri, tran, ship, dong }], loi: [{ ma, code, error }] }.
+ * VOUCHER-2 — kiểm danh sách voucher của MỘT đơn → { ds: [{ id, grant_id, code, loai, gia_tri, tran, ship, dong }], loi: [{ ma, code, error, ly_do }], toiDa }.
  * Thứ tự phép: có / bật → chính chủ (Q1) → đã dùng → hạn → tối đa N → ship cần đơn giao → món thường (luật 10.11) → tối thiểu (tiền món thường)
  * → % lúc Flash (F2) → một voucher % (Q4; voucher ship không tính — Q10) → nhóm / món chọn có trong giỏ (Q3). Chỉ đọc; tiêu ở giao dịch taoDon.
  */
 const LOI_KHONG_MON_THUONG = "Mã / voucher chỉ áp cho món thường — không áp lên thẻ hạng, gói trả trước, nạp tiền";
-async function kiemVoucherDon(maVoucher, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao, homNay, boPhienId }) {
+async function kiemVoucherDon(maVoucher, ctx) {
   const ds = [], loi = [];
   if (!maVoucher.length) return { ds, loi };
-  const toiDa = Number((await queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value) || 3;
-  const mon = orderItems.map((it, i) => (khongGiam(it) ? -1 : i)).filter((i) => i >= 0);
-  let soPhanTram = 0;
+  const dem = { so: 0, phanTram: 0, toiDa: await layToiDaVoucher() };   // VOUCHER-3 (1): N một nguồn (voucherCode.VOUCHER_TOI_DA)
   for (const ma of maVoucher) {
-    const v = await queryOne(`SELECT d.*, g.id AS grant_id, g.customer_phone AS chu, g.status AS trang_thai FROM pos_voucher_grants g
-      JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code) WHERE UPPER(g.code) = ? ORDER BY g.id LIMIT 1`, [ma]);
-    // Q17: có / bật · đơn gốc P20b · chính chủ · đã dùng · hạn · đang bị phiên khác giữ (Q16) — MỘT hàm với ví voucher (diemKhach.layVoucherKhach).
-    const conDung = await xetVoucherConDung(v, { phone, homNay, boPhienId });
-    const ship = !!Number(v?.giam_ship), phanTram = v?.discount_type === "percent";
-    let dong = null;
-    if (v && v.ap_dung && v.ap_dung !== "tat_ca") {
-      let ids = [];
-      try { ids = JSON.parse(v.ap_dung_ids || "[]").map(Number).filter(Number.isInteger); } catch { ids = []; }
-      let khop = (it) => ids.includes(Number(it.product_id));
-      if (v.ap_dung === "nhom") {
-        const tv = ids.length ? await query(`SELECT sx_product_type, sx_product_id FROM pos_product_group_members WHERE group_id IN (${ids.map(() => "?").join(",")})`, ids) : [];
-        const bo = new Set(tv.map((x) => `${x.sx_product_type}_${x.sx_product_id}`));
-        khop = (it) => bo.has(`${it.sx_product_type}_${it.sx_product_id}`);
-      }
-      // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
-      dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
-    }
-    const sai = conDung
-      || (ds.length >= toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${toiDa} voucher`]
-        : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
-          : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
-            : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
-              : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
-                : !ship && phanTram && soPhanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
-                  : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
-    if (sai) { loi.push({ error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma }); continue; }
-    if (!ship && phanTram) soPhanTram++;
-    ds.push({ id: v.id, grant_id: v.grant_id, code: v.code, loai: phanTram ? "percent" : "fixed", gia_tri: Number(v.discount_value) || 0,
-      tran: Number(v.max_discount) || 0, ship, dong });
+    const x = await xetMotVoucher(ma, ctx, dem);
+    if (x.loi) { loi.push(x.loi); continue; }
+    dem.so++;
+    if (!x.v.ship && x.v.loai === "percent") dem.phanTram++;
+    ds.push(x.v);
   }
-  return { ds, loi };
+  return { ds, loi, toiDa: dem.toiDa };
+}
+
+/**
+ * VOUCHER-3 (chủ quán 10.12) — MỘT hàm xét MỘT voucher trên giỏ (tách từ vòng kiemVoucherDon): dùng cho voucher gửi lên VÀ cho voucher ví chưa chọn
+ * (vouchers_xet — quầy / App vẽ mờ + lý do). dem = { so, phanTram, toiDa } của các voucher ĐÃ nhận. → { v } | { loi: { error, code, ma, ly_do }, ngoaiVi }
+ * (ngoaiVi: voucher không còn dùng được ở ví — ví đã ẩn).
+ */
+async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, flashApplied, coGiao, homNay, boPhienId }, dem) {
+  const mon = orderItems.map((it, i) => (khongGiam(it) ? -1 : i)).filter((i) => i >= 0);
+  const v = await queryOne(`SELECT d.*, g.id AS grant_id, g.customer_phone AS chu, g.status AS trang_thai FROM pos_voucher_grants g
+    JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code) WHERE UPPER(g.code) = ? ORDER BY g.id LIMIT 1`, [ma]);
+  // Q17: có / bật · đơn gốc P20b · chính chủ · đã dùng · hạn · đang bị phiên khác giữ (Q16) — MỘT hàm với ví voucher (diemKhach.layVoucherKhach).
+  const conDung = await xetVoucherConDung(v, { phone, homNay, boPhienId });
+  const ship = !!Number(v?.giam_ship), phanTram = v?.discount_type === "percent";
+  let dong = null;
+  if (v && v.ap_dung && v.ap_dung !== "tat_ca") {
+    let ids = [];
+    try { ids = JSON.parse(v.ap_dung_ids || "[]").map(Number).filter(Number.isInteger); } catch { ids = []; }
+    let khop = (it) => ids.includes(Number(it.product_id));
+    if (v.ap_dung === "nhom") {
+      const tv = ids.length ? await query(`SELECT sx_product_type, sx_product_id FROM pos_product_group_members WHERE group_id IN (${ids.map(() => "?").join(",")})`, ids) : [];
+      const bo = new Set(tv.map((x) => `${x.sx_product_type}_${x.sx_product_id}`));
+      khop = (it) => bo.has(`${it.sx_product_type}_${it.sx_product_id}`);
+    }
+    // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
+    dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
+  }
+  const sai = conDung
+    || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
+      : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
+        : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
+          : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
+            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
+              : !ship && phanTram && dem.phanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
+                : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
+  if (sai) return { loi: { error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma, ly_do: sai[1] }, ngoaiVi: !!conDung };
+  return { v: { id: v.id, grant_id: v.grant_id, code: v.code, loai: phanTram ? "percent" : "fixed", gia_tri: Number(v.discount_value) || 0,
+    tran: Number(v.max_discount) || 0, ship, dong } };
+}
+
+/** VOUCHER-3 (6): lời cho voucher giảm 0đ. coSo = tinhUuDai.co_so — theo món mà CÁC MÓN của nó đã giảm hết giữ câu Q24 cũ; món còn tiền mà phần đơn đã
+ *  giảm hết, hay % làm tròn ra 0 → "Không giảm được". */
+function loiVoucher0d(v, coSo) {
+  const hetMon = !!v.dong && !v.ship && !(coSo > 0);
+  const ly_do = hetMon ? "Không còn món để giảm" : "Không giảm được trên đơn này (0đ)";
+  return { error: hetMon ? `Voucher ${v.code} không còn món để giảm` : `Voucher ${v.code}: ${ly_do}`, code: hetMon ? "VOUCHER_HET_MON" : "VOUCHER_KHONG_GIAM",
+    ma: v.code, ly_do };
+}
+
+/**
+ * VOUCHER-3 (chủ quán 10.12): mọi voucher đang có ở ví khách → [{ ma, dung_duoc, ly_do, code }]. Đã chọn: theo kết quả xét của đơn. Chưa chọn: CÙNG
+ * xetMotVoucher với các voucher đã nhận, rồi tính thử (thu(v) = tinhUuDai thêm v) — giảm 0đ cũng mờ. Voucher ví không còn dùng được → bỏ (ví ẩn).
+ */
+async function xetVoucherVi(phone, ctx, kv, dsVoucher, thu) {
+  const ra = new Map();
+  for (const v of dsVoucher) ra.set(v.code.toUpperCase(), { ma: v.code, dung_duoc: true, ly_do: null, code: null });
+  for (const l of kv.loi) ra.set(String(l.ma).toUpperCase(), { ma: l.ma, dung_duoc: false, ly_do: l.ly_do, code: l.code });
+  const dem = { so: dsVoucher.length, phanTram: dsVoucher.filter((v) => !v.ship && v.loai === "percent").length, toiDa: kv.toiDa ?? await layToiDaVoucher() };
+  const vi = await query("SELECT UPPER(code) AS code FROM pos_voucher_grants WHERE customer_phone = ? AND status = 'available' ORDER BY id DESC", [phone]);
+  for (const { code } of vi) {
+    if (ra.has(code)) continue;
+    const x = await xetMotVoucher(code, ctx, dem);
+    if (x.ngoaiVi) continue;
+    if (x.loi) { ra.set(code, { ma: code, dung_duoc: false, ly_do: x.loi.ly_do, code: x.loi.code }); continue; }
+    const u = thu(x.v), i = dsVoucher.length;
+    const l = u.giam_voucher[i] > 0 ? null : loiVoucher0d(x.v, u.co_so[i]);
+    ra.set(code, { ma: code, dung_duoc: !l, ly_do: l?.ly_do || null, code: l?.code || null });
+  }
+  return [...ra.values()];
 }
 
 /**
@@ -1763,22 +1832,28 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
 // P26c: hoàn ví khi huỷ / xoá đơn còn hiệu lực — số tiền theo soTienHoan (Q4 gói, H2 = 1B toàn bộ vào ví, H4 trừ tiền đã đền),
 // ví mẹ nhận trước. Đơn không gói, không đền: đúng như P26b (phần ví con + phần ví mẹ).
 // HUY-1 (D, E — chủ quán 05.11): `huy` = { ma, chu } (chỉ route huỷ) → hoàn TOÀN BỘ đã trả: soTienHoan nhận cả tiền mặt + CK (vẫn trừ phần
-// đền, mẹ nhận trước, đơn gói như cũ); phần ngoài ví chia tiền mặt (≤ cash_amount) rồi CK. Khách lẻ (không SĐT) → MỘT khoản trả tiền mặt từ két
-// (pos_hoan_tien_mat — lối duy nhất lấy tiền mặt ra khỏi két). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat }.
-async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
+// đền, mẹ nhận trước, đơn gói như cũ); phần ngoài ví chia tiền mặt (≤ cash_amount) rồi CK. Khách lẻ (không SĐT) → MỘT khoản trong sổ
+// pos_hoan_tien_mat: tiền mặt từ két (lối duy nhất lấy tiền mặt ra khỏi két) hoặc — HUY-LIEN-2, chủ quán "đã hoàn tiền ngoài máy" đơn giao
+// (`huy.hoanNgoai`) — chuyển khoản từ tài khoản quán (cột cach). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat, chuyen_khoan }.
+/** Phép chia khoản hoàn của huỷ (`huy` khác null) / xoá đơn — CHỈ ĐỌC. hoanVi ghi theo nó; HUY-LIEN-2 B6: hộp Cần duyệt hiện số hoàn ngoài máy (`ngoaiVi`). */
+async function chiaHoan(tx, order, huy = null) {
   const meTra = order.parent_phone ? Number(order.parent_balance_amount || 0) : 0;
   const viCon = Number(order.balance_amount || 0), tienMat = Number(order.cash_amount || 0), ck = Number(order.transfer_amount || 0);
   const { me, con, coGoi } = await soTienHoan(tx, order, viCon + meTra + (huy ? tienMat + ck : 0));
   // Đơn mua gói: phần vượt số khách trả bằng ví (= phần tiền mặt / CK, H2) ghi dòng riêng cách 'hoan_goi', KHÔNG giảm total_spent
   // (nó chưa từng là tiền chi từ ví — soát vòng 1 lỗi 4). Đối soát: I11 canh phần ví, I19 canh cả đơn.
   const tuVi = coGoi || huy ? Math.min(con, viCon) : con;
-  const ngoaiVi = con - tuVi;
+  return { me, con, tuVi, ngoaiVi: con - tuVi, tienMat };
+}
+async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
+  const { me, con, tuVi, ngoaiVi, tienMat } = await chiaHoan(tx, order, huy);
   if (huy && !order.customer_phone) {
+    const cach = huy.hoanNgoai || 'tien_mat';
     if (ngoaiVi > 0) {
-      await tx.run('INSERT INTO pos_hoan_tien_mat (order_id, so_tien, ly_do_ma, ly_do, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)',
-        [order.id, ngoaiVi, huy.ma, huy.chu, nguoi, luc]);
+      await tx.run('INSERT INTO pos_hoan_tien_mat (order_id, so_tien, ly_do_ma, ly_do, nguoi, luc, cach) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [order.id, ngoaiVi, huy.ma, huy.chu, nguoi, luc, cach]);
     }
-    return { tai_khoan: 0, tien_mat: ngoaiVi };
+    return { tai_khoan: 0, tien_mat: cach === 'tien_mat' ? ngoaiVi : 0, chuyen_khoan: cach === 'chuyen_khoan' ? ngoaiVi : 0 };
   }
   const phanTienMat = huy ? Math.min(ngoaiVi, tienMat) : ngoaiVi;
   await ghiHoan(tx, order, { me, tuVi, tienMat: phanTienMat, ck: ngoaiVi - phanTienMat, huy: !!huy }, { nguoi, luc, ghiChu: `Hoàn tiền ${viec} đơn ${order.code}`,
@@ -1797,6 +1872,151 @@ function docLyDoHuy(body) {
   return { ma, chu: ma === 'khac' ? them : them ? `${LY_DO_HUY[ma]} · ${them}` : LY_DO_HUY[ma] };
 }
 
+const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
+
+/** Vai trò có quyền "Huỷ đơn" (cancel_order — cùng phép checkPermission của route; chủ quán luôn có). MỘT vị từ cho hàm huỷ và mục Việc
+ *  (nút Duyệt, chuông, kiểm trước mật khẩu — server/viec/duLieu.js). */
+async function coQuyenHuy(csdl, role) {
+  if (role === "owner") return true;
+  const q = await csdl.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [role]);
+  return !!q?.allowed;
+}
+
+/**
+ * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
+ * hàm này trong giao dịch của nó — server/viec/duLieu.js). Nơi gọi mở / chốt giao dịch; kiểm trước giao dịch (PIN, quyền hoàn ngoài máy) là việc của nơi gọi.
+ * body = thân huỷ ({ ly_do_ma, ghi_them, do_da_pha, hoan_ngoai_may }) — mục Việc ghép "xin: <người xin>" vào ghi_them.
+ * → { loi: { status, body } } (nơi gọi rollback) | { order, hoan }.
+ * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
+ * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
+ */
+async function huyDonTrongGiaoDich(tx, { orderId, user, body, now }) {
+  // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
+  if (!(await coQuyenHuy(tx, user.role))) {
+    return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
+  }
+  const lyDo = docLyDoHuy(body);
+  let order, huyGiao, hoan;
+  order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
+  if (!order) {
+    return { loi: { status: 404, body: { error: "Không tìm thấy đơn hàng" } } };
+  }
+  if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
+    return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
+  }
+  // HUY-1 (B): quản lý huỷ đơn TRONG NGÀY (giờ VN, cùng quy ước getNow với created_at); đơn ngày trước chỉ chủ quán.
+  if (user.role !== "owner" && String(order.created_at || "").slice(0, 10) < now.slice(0, 10)) {
+    return { loi: { status: 403, body: { error: "Đơn của ngày trước — chỉ chủ quán huỷ được", code: "HUY_DON_NGAY_TRUOC" } } };
+  }
+  // GIAO-1 (J): đơn giao — quản lý / chủ quán + lý do, huỷ theo bước chuyến; đơn không giao trả null, đường cũ y nguyên.
+  // HUY-1: nhận lý do đã ghép (mã + ghi thêm); thiếu lý do thì cổng giao báo trước (≥ 3 ký tự), đơn thường báo ngay dưới — cùng mã lỗi.
+  huyGiao = await giaoHang.kiemHuyDonGiao(tx, order, user, { ...body, reason: lyDo?.chu });
+  if (huyGiao?.loi) return { loi: huyGiao.loi };
+  if (body?.hoan_ngoai_may != null && !huyGiao) {   // HUY-LIEN-2: đơn không giao không có nhánh "đã hoàn tiền ngoài máy"
+    return { loi: { status: 409, body: { error: 'Đơn này không huỷ theo cách "đã hoàn tiền ngoài máy"', code: 'KHONG_HOAN_NGOAI_MAY', cach_huy: null } } };
+  }
+  if (!lyDo) {   // HUY-1 (C): lý do bắt buộc — mã có sẵn, "khác" phải ghi thêm
+    return { loi: { status: 400, body: { error: "Chọn lý do huỷ (chọn \"Khác\" thì ghi thêm)", code: "LY_DO_BAT_BUOC" } } };
+  }
+  // P26c (Q4): đơn MUA gói — chỉ owner hoặc vai trò có quyền refund_package (mặc định chỉ owner, H9).
+  const cancelBuyPkgs = await tx.query("SELECT id, delivered_qty FROM pos_customer_packages WHERE order_id = ?", [order.id]);
+  if (cancelBuyPkgs.length && user.role !== "owner") {
+    const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'refund_package'", [user.role]);
+    if (!q?.allowed) {
+      return { loi: { status: 403, body: { error: "Huỷ đơn mua gói cần quyền hoàn gói trả trước", code: "PERMISSION_DENIED",
+        required_permission: "refund_package" } } };
+    }
+  }
+  // thụt lề hai dòng cuối câu giữ như bản route cũ: neo đột biến M11 của cong_cu/thu_gia_lap.js (file luật) khớp nguyên chuỗi
+  const doi = await tx.run(
+    `UPDATE pos_orders
+    SET status = 'cancelled', cancelled_reason = ?, huy_ly_do_ma = ?, cancelled_by = ?, cancelled_at = ?
+          WHERE id = ? AND status = 'completed'`,
+          [lyDo.chu, lyDo.ma, user.username, now, order.id],
+  );
+  if (doi.changes !== 1) {
+    return { loi: { status: 400, body: {
+      error: order.status === "cancelled" ? "Đơn hàng đã được hủy trước đó"
+        : `Đơn đang ở trạng thái "${order.status}" — không huỷ được`,
+      code: "DON_KHONG_HUY_DUOC",
+    } } };
+  }
+  if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
+  // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
+  await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
+
+  // GOI-2 (A4): gói của đơn đã kết thúc ở Báo cáo → Gói SP → tiền đã chốt theo gói, không huỷ (= không hoàn lần hai).
+  if (cancelBuyPkgs.length && await goiDaKetThuc(tx, order.id)) {
+    return { loi: { status: 400, body: LOI_GOI_DA_KET_THUC } };
+  }
+  // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
+  hoan = await hoanVi(tx, order, user.username, now, "hủy", { ...lyDo, hoanNgoai: huyGiao?.hoanNgoaiMay });
+  await traLuotMa(tx, order);
+  await truDiemDon(tx, order, user.username, now, "Huỷ");
+
+  // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
+  // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
+  if (cancelBuyPkgs.length > 0) {
+    for (const cp of cancelBuyPkgs) {
+      if (cp.delivered_qty > 0) {
+        await tx.run(
+          `UPDATE pos_customer_packages SET status = 'cancelled', 
+           notes = ?, updated_at = ? WHERE id = ?`,
+          [`Hủy gói - đơn mua ${order.code} bị hủy (đã giao ${cp.delivered_qty})`, now, cp.id]
+        );
+      } else {
+        await tx.run("DELETE FROM pos_customer_packages WHERE id = ?", [cp.id]);
+        await tx.run("UPDATE pos_orders SET customer_package_id = NULL WHERE customer_package_id = ? AND id != ?", [cp.id, order.id]);
+      }
+    }
+    console.log(`📦 Hủy đơn mua gói: ${cancelBuyPkgs.length} packages`);
+  }
+
+  // ══ TIER-1c: Hủy đơn có mua thẻ hội viên → xóa dòng đã ghi (khách không còn được giữ hạng
+  // từ đơn đã hoàn tiền). Không vi phạm nguyên tắc "chỉ thêm dòng" — đây là sửa lỗi/hoàn tiền,
+  // giống hệt cách gói SP đã xử lý ở trên. Không ảnh hưởng hạng hiện tại nếu khách đã mua thẻ
+  // MỚI HƠN sau đó (dòng mới hơn vẫn còn nguyên, "mới nhất còn hạn" vẫn đúng).
+  const cancelledMembership = await tx.queryOne(
+    "SELECT id, tier_name FROM pos_membership_purchases WHERE order_id = ?", [order.id]
+  );
+  if (cancelledMembership) {
+    await tx.run("DELETE FROM pos_membership_purchases WHERE id = ?", [cancelledMembership.id]);
+    console.log(`🎟️ Hủy đơn mua thẻ ${cancelledMembership.tier_name} (đơn ${order.code})`);
+  }
+
+  // Case 2: Đơn này là đơn "giao từ gói" → trừ delivered_qty
+  const cancelBuyPkgIds = cancelBuyPkgs.map(b => b.id);
+  if (order.customer_package_id && !cancelBuyPkgIds.includes(order.customer_package_id)) {
+    const cancelItems = await tx.query(
+      `SELECT product_id, quantity, unit_price FROM pos_order_items WHERE order_id = ?`, [order.id]
+    );
+    const deliveredQty = (cancelItems || [])
+      .filter(i => i.product_id > 0 && (i.unit_price === 0 || i.unit_price === null))
+      .reduce((s, i) => s + i.quantity, 0);
+    if (deliveredQty > 0) {   // GOI-2 (Q-C): gói đã kết thúc (cancelled) KHÔNG nhận lại túi — tiền đã chốt lúc kết thúc
+      await tx.run(
+        `UPDATE pos_customer_packages 
+         SET delivered_qty = MAX(0, delivered_qty - ?),
+             status = CASE WHEN status = 'completed' THEN 'active' ELSE status END,
+             updated_at = ?
+         WHERE id = ? AND status != 'cancelled'`,
+        [deliveredQty, now, order.customer_package_id]
+      );
+      console.log(`📦 Hủy đơn giao: hoàn lại -${deliveredQty} SP cho package #${order.customer_package_id}`);
+    }
+  }
+
+  // A4 (P26b): yêu cầu hoàn đang chờ của đơn → từ chối, CÙNG giao dịch — đơn đã huỷ không còn duyệt hoàn được.
+  await tx.run(
+    `UPDATE pos_refund_requests SET status = 'rejected', rejection_reason = 'Đơn đã huỷ', processed_by = ?, processed_at = ?
+    WHERE order_id = ? AND status = 'pending'`,
+    [user.username, now, order.id],
+  );
+  await dongYeuCauHuy(tx, order.id, user.username, now, "Đơn đã huỷ ở quầy");   // HUY-LIEN-2: cùng khuôn A4 cho yêu cầu "xin chủ quán duyệt huỷ"
+
+  return { order, hoan };
+}
+
 /**
  * PUT /api/pos/orders/:id/cancel
  * Hủy đơn hàng - hoàn tiền vào pos_wallets + trả kho POS (KHO-3a)
@@ -1808,137 +2028,22 @@ router.put(
   checkPermission("cancel_order"),
   async (req, res) => {
     try {
-      const lyDo = docLyDoHuy(req.body);
       const now = getNow();
+      if (req.body?.hoan_ngoai_may != null) {   // HUY-LIEN-2 (B2): chủ quán + PIN, đơn đúng nhánh — TRƯỚC giao dịch (PIN ghi bộ đếm riêng)
+        const chan = await giaoHang.kiemHoanNgoaiMay(req.params.id, req.user, req.body);
+        if (chan) return res.status(chan.loi.status).json(chan.loi.body);
+      }
 
-      // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn ==========
-      // P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi.
-      // Đơn đã hoàn / đã huỷ / hai người bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
+      // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn (huyDonTrongGiaoDich) ==========
       const tx = await beginTransaction();
-      let order, huyGiao, hoan;
+      let order, hoan;
       try {
-        order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [req.params.id]);
-        if (!order) {
+        const kq = await huyDonTrongGiaoDich(tx, { orderId: req.params.id, user: req.user, body: req.body, now });
+        if (kq.loi) {
           await tx.rollback();
-          return res.status(404).json({ error: "Không tìm thấy đơn hàng" });
+          return res.status(kq.loi.status).json(kq.loi.body);
         }
-        if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
-          await tx.rollback();
-          return res.status(400).json(LOI_NAP_KHONG_HOAN);
-        }
-        // HUY-1 (B): quản lý huỷ đơn TRONG NGÀY (giờ VN, cùng quy ước getNow với created_at); đơn ngày trước chỉ chủ quán.
-        if (req.user.role !== "owner" && String(order.created_at || "").slice(0, 10) < now.slice(0, 10)) {
-          await tx.rollback();
-          return res.status(403).json({ error: "Đơn của ngày trước — chỉ chủ quán huỷ được", code: "HUY_DON_NGAY_TRUOC" });
-        }
-        // GIAO-1 (J): đơn giao — quản lý / chủ quán + lý do, huỷ theo bước chuyến; đơn không giao trả null, đường cũ y nguyên.
-        // HUY-1: nhận lý do đã ghép (mã + ghi thêm); thiếu lý do thì cổng giao báo trước (≥ 3 ký tự), đơn thường báo ngay dưới — cùng mã lỗi.
-        huyGiao = await giaoHang.kiemHuyDonGiao(tx, order, req.user, { ...req.body, reason: lyDo?.chu });
-        if (huyGiao?.loi) {
-          await tx.rollback();
-          return res.status(huyGiao.loi.status).json(huyGiao.loi.body);
-        }
-        if (!lyDo) {   // HUY-1 (C): lý do bắt buộc — mã có sẵn, "khác" phải ghi thêm
-          await tx.rollback();
-          return res.status(400).json({ error: "Chọn lý do huỷ (chọn \"Khác\" thì ghi thêm)", code: "LY_DO_BAT_BUOC" });
-        }
-        // P26c (Q4): đơn MUA gói — chỉ owner hoặc vai trò có quyền refund_package (mặc định chỉ owner, H9).
-        const cancelBuyPkgs = await tx.query("SELECT id, delivered_qty FROM pos_customer_packages WHERE order_id = ?", [order.id]);
-        if (cancelBuyPkgs.length && req.user.role !== "owner") {
-          const q = await tx.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'refund_package'", [req.user.role]);
-          if (!q?.allowed) {
-            await tx.rollback();
-            return res.status(403).json({ error: "Huỷ đơn mua gói cần quyền hoàn gói trả trước", code: "PERMISSION_DENIED",
-              required_permission: "refund_package" });
-          }
-        }
-        const doi = await tx.run(
-          `UPDATE pos_orders
-          SET status = 'cancelled', cancelled_reason = ?, huy_ly_do_ma = ?, cancelled_by = ?, cancelled_at = ?
-          WHERE id = ? AND status = 'completed'`,
-          [lyDo.chu, lyDo.ma, req.user.username, now, order.id],
-        );
-        if (doi.changes !== 1) {
-          await tx.rollback();
-          return res.status(400).json({
-            error: order.status === "cancelled" ? "Đơn hàng đã được hủy trước đó"
-              : `Đơn đang ở trạng thái "${order.status}" — không huỷ được`,
-            code: "DON_KHONG_HUY_DUOC",
-          });
-        }
-        if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, req.user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
-        // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
-        await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: req.user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
-
-        // GOI-2 (A4): gói của đơn đã kết thúc ở Báo cáo → Gói SP → tiền đã chốt theo gói, không huỷ (= không hoàn lần hai).
-        if (cancelBuyPkgs.length && await goiDaKetThuc(tx, order.id)) {
-          await tx.rollback();
-          return res.status(400).json(LOI_GOI_DA_KET_THUC);
-        }
-        // Hoàn lại vào ví khách / mẹ — P26b: qua ghiVi (tương đối, trong giao dịch này). P26c: số tiền theo soTienHoan. HUY-1: toàn bộ đã trả.
-        hoan = await hoanVi(tx, order, req.user.username, now, "hủy", lyDo);
-        await traLuotMa(tx, order);
-        await truDiemDon(tx, order, req.user.username, now, "Huỷ");
-
-        // ══ GÓI SP: Xử lý khi hủy đơn liên quan gói ══
-        // Case 1: Đơn này là đơn "mua gói" → hủy TẤT CẢ customer_packages
-        if (cancelBuyPkgs.length > 0) {
-          for (const cp of cancelBuyPkgs) {
-            if (cp.delivered_qty > 0) {
-              await tx.run(
-                `UPDATE pos_customer_packages SET status = 'cancelled', 
-                 notes = ?, updated_at = ? WHERE id = ?`,
-                [`Hủy gói - đơn mua ${order.code} bị hủy (đã giao ${cp.delivered_qty})`, now, cp.id]
-              );
-            } else {
-              await tx.run("DELETE FROM pos_customer_packages WHERE id = ?", [cp.id]);
-              await tx.run("UPDATE pos_orders SET customer_package_id = NULL WHERE customer_package_id = ? AND id != ?", [cp.id, order.id]);
-            }
-          }
-          console.log(`📦 Hủy đơn mua gói: ${cancelBuyPkgs.length} packages`);
-        }
-
-        // ══ TIER-1c: Hủy đơn có mua thẻ hội viên → xóa dòng đã ghi (khách không còn được giữ hạng
-        // từ đơn đã hoàn tiền). Không vi phạm nguyên tắc "chỉ thêm dòng" — đây là sửa lỗi/hoàn tiền,
-        // giống hệt cách gói SP đã xử lý ở trên. Không ảnh hưởng hạng hiện tại nếu khách đã mua thẻ
-        // MỚI HƠN sau đó (dòng mới hơn vẫn còn nguyên, "mới nhất còn hạn" vẫn đúng).
-        const cancelledMembership = await tx.queryOne(
-          "SELECT id, tier_name FROM pos_membership_purchases WHERE order_id = ?", [order.id]
-        );
-        if (cancelledMembership) {
-          await tx.run("DELETE FROM pos_membership_purchases WHERE id = ?", [cancelledMembership.id]);
-          console.log(`🎟️ Hủy đơn mua thẻ ${cancelledMembership.tier_name} (đơn ${order.code})`);
-        }
-
-        // Case 2: Đơn này là đơn "giao từ gói" → trừ delivered_qty
-        const cancelBuyPkgIds = cancelBuyPkgs.map(b => b.id);
-        if (order.customer_package_id && !cancelBuyPkgIds.includes(order.customer_package_id)) {
-          const cancelItems = await tx.query(
-            `SELECT product_id, quantity, unit_price FROM pos_order_items WHERE order_id = ?`, [order.id]
-          );
-          const deliveredQty = (cancelItems || [])
-            .filter(i => i.product_id > 0 && (i.unit_price === 0 || i.unit_price === null))
-            .reduce((s, i) => s + i.quantity, 0);
-          if (deliveredQty > 0) {   // GOI-2 (Q-C): gói đã kết thúc (cancelled) KHÔNG nhận lại túi — tiền đã chốt lúc kết thúc
-            await tx.run(
-              `UPDATE pos_customer_packages 
-               SET delivered_qty = MAX(0, delivered_qty - ?),
-                   status = CASE WHEN status = 'completed' THEN 'active' ELSE status END,
-                   updated_at = ?
-               WHERE id = ? AND status != 'cancelled'`,
-              [deliveredQty, now, order.customer_package_id]
-            );
-            console.log(`📦 Hủy đơn giao: hoàn lại -${deliveredQty} SP cho package #${order.customer_package_id}`);
-          }
-        }
-
-        // A4 (P26b): yêu cầu hoàn đang chờ của đơn → từ chối, CÙNG giao dịch — đơn đã huỷ không còn duyệt hoàn được.
-        await tx.run(
-          `UPDATE pos_refund_requests SET status = 'rejected', rejection_reason = 'Đơn đã huỷ', processed_by = ?, processed_at = ?
-          WHERE order_id = ? AND status = 'pending'`,
-          [req.user.username, now, order.id],
-        );
-
+        ({ order, hoan } = kq);
         await tx.commit();
         console.log(`✅ Hủy đơn ${order.code} - Transaction committed`);
       } catch (txErr) {
@@ -2061,6 +2166,7 @@ router.delete("/:id", authenticate, async (req, res) => {
       // Xóa records liên quan (tất cả bảng có FK → pos_orders)
       await tx.run("DELETE FROM pos_order_items WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_refund_requests WHERE order_id = ?", [order.id]);
+      await dongYeuCauHuy(tx, order.id, req.user.username, now, "Đơn đã bị xoá");   // HUY-LIEN-2: yêu cầu huỷ chờ → hết hiệu lực (không treo ở Cần duyệt)
       await tx.run("DELETE FROM pos_damage_logs WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_promotion_usage WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_invoice_logs WHERE order_id = ?", [order.id]);
@@ -2087,3 +2193,7 @@ module.exports = router;
 module.exports.taoDon = taoDon;   // P3: chốt phiên thanh toán (utils/giuCho.js)
 module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
+module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
+module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
+module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
+module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn
