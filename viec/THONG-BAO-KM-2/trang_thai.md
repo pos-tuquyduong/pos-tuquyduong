@@ -16,7 +16,7 @@
 - 11.12 — bước 5 sửa code (4 commit: mã săn sale · bước 3 · B11 + sao lưu · hợp đồng v50 · màn quầy + dist). HEAD: KM2 54/0 · KM1 176/0 · HOPDONG 213/0.
 
 ## Đột biến (`python3 viec/THONG-BAO-KM-2/dot_bien.py` — đối chứng xanh 54 đạt · 0 hỏng)
-Lượt cuối (sau vòng sửa 1, HEAD f149801): đối chứng 58 đạt · 0 hỏng; **57/57 BẮT**. Lần chạy đầu 49/50: SỐNG BV-UI-BAO-CAO — ca U1 dò chữ `bao-cao` khớp cả trong CHÚ THÍCH của `index.jsx` (K3: tên ca nói "gọi báo cáo", máy dò chuỗi)
+Lượt cuối (sau vòng sửa 2, HEAD 48c3b79): đối chứng 61 đạt · 0 hỏng; **65/65 BẮT** (62 cả bộ + 3 chạy lại riêng sau khi sửa neo lạc — K4: vòng sửa 2 đổi chuỗi mà neo vòng 1 bám). Sau vòng sửa 1: 57/57. Lần chạy đầu 49/50: SỐNG BV-UI-BAO-CAO — ca U1 dò chữ `bao-cao` khớp cả trong CHÚ THÍCH của `index.jsx` (K3: tên ca nói "gọi báo cáo", máy dò chuỗi)
 → siết U1 dò đúng lời gọi `api.get(\`/thong-bao/tin/${…}/bao-cao\`)` (commit 669974c); chạy lại riêng BV-UI-BAO-CAO → BẮT. 50/50.
 
 | Chỗ vá | Đột biến |
@@ -37,8 +37,11 @@ Lượt cuối (sau vòng sửa 1, HEAD f149801): đối chứng 58 đạt · 0 
 | B11 xoá hộp tin `utils/xoaTaiKhoan.js` | BV-XOA-HOP-TIN |
 | màn quầy `DiscountCodes.jsx` · `ThongBaoKhach/tinh.js` · `ThongBaoKhach/index.jsx` | BV-UI-HIEN-APP · BV-UI-TACH-MA · BV-UI-BAO-CAO |
 | (vòng sửa 1) chặn đổi tên voucher trong ví mọi nguồn `routes/discount-codes.js` PUT | BV-VOUCHER-DOI-TEN · VS-VOUCHER-DOI-TEN-KHACH-MOI |
-| (vòng sửa 1) chọn mã lần hai `ThongBaoKhach/tinh.js` thayMa · `SoanTin.jsx` chonMa | BV-THAY-MA-CU · VS-THAY-MA-NGUYEN-CHU · BV-SOAN-THAY-MA |
+| (vòng sửa 1) chọn mã lần hai `ThongBaoKhach/tinh.js` thayMa (vòng 2: gọi trong chonMaTin) | BV-THAY-MA-CU · VS-THAY-MA-NGUYEN-CHU · BV-SOAN-THAY-MA |
 | (vòng sửa 1) sao lưu `routes/backup.js` BACKUP_TABLES · BANG_TIN_KM | BV-SAO-LUU-XUAT · BV-SAO-LUU-LUAT |
+| (vòng sửa 2) chữ tin phải có đúng mã `thong_bao/duLieu.js` kiemNoiDung · `thong_bao/tinh.js` coMaTrongChu | BV-MA-TRONG-CHU · VS-MA-TRONG-CHU-CHUA · VS-MA-TRONG-CHU-HOA |
+| (vòng sửa 2) đổi tên voucher chỉ khi khác chữ (không phân biệt hoa / thường) `routes/discount-codes.js` | VS-VOUCHER-HOA-THUONG |
+| (vòng sửa 2) chọn mã thuần `ThongBaoKhach/tinh.js` chonMaTin · thieuMaTrongChu · `SoanTin.jsx` nút Gửi | VS-SOAN-CU-RONG · BV-CHON-MA-RONG · BV-UI-THIEU-MA · BV-UI-CHAN-THIEU-MA |
 
 Không có đột biến riêng: `HOP_DONG_API_KH.md` (`thu_HOPDONG_KH.js` canh phép v50). `routes/backup.js` (`tb_km_luat`): bản đầu ghi nhầm "E8 / thu_SAOLUU2
 canh" — E8 chỉ đọc `database.js`, `thu_SAOLUU2` không nằm trong `npm test` (soát lần 1 bắt) → vòng sửa 1 thêm ca S1–S2 + BV-SAO-LUU-LUAT · BV-SAO-LUU-XUAT.
@@ -68,6 +71,8 @@ trước vá ở `npm test` lượt 1 (`bang_chung_do.txt`), xanh sau vá; khôn
 - (soát lần 1) `luat/gioVang.js`, `luat/monMoi.js` nạp `routes/kh` (tầng thong_bao gọi ngược file route). `docGioVang` nên dời về `utils/flashState.js`
   (LUAT §3) — đụng thêm cửa `/gio-vang` đang chạy, để việc sau.
 - (soát lần 1) Loại `gio_vang` tắt hoặc mẫu có thẻ lạ → `chayTuDong` ghi `console.error` mỗi nhịp suốt Giờ vàng (log dày, không hỏng).
+- (soát lần 2) Voucher bị XOÁ dòng mã (DELETE cho khi `used_count = 0`) mà dòng ví còn: tạo mã tay trùng chữ sau đó thì mã tay bị coi là mã riêng
+  (không đổi tên được, không hiện App). Vướng có từ trước, chỉ ghi lại.
 - `thu_BH2.js` / `thu_SAOLUUDEM1.js` / `thu_NDAPI1.js` đỏ oan khi kho NÔNG (thiếu commit `cbbb809`) — đã `git fetch --unshallow` (đúng như AM-THANH-SUA-1).
 
 ## Soát độc lập lần 1 (`/ra-soat`, agent độc lập — nguyên văn; soát tới HEAD 990fe426)
@@ -135,3 +140,189 @@ Không làm (ghi Phát hiện / NGHI NGỜ trả lời):
 - `{ma}` thô qua API trực tiếp: chỉ nhân viên có quyền bảng gọi được; màn chặn (`moThieuMa` + điền khi chọn). Ghi Phát hiện.
 - Dời `docGioVang` sang `utils/flashState.js`: đúng hướng LUAT §3 nhưng đụng thêm route `/gio-vang` đang chạy — để việc sau (Phát hiện).
 - `mo.khong_ro`, `khach.cho` trong báo cáo: giữ — số đếm cho App / chủ quán đối chiếu, không lộ gì.
+
+## Soát bảo mật
+### Lần 1 (`/soat-bao-mat`, subagent độc lập — nguyên văn; soát ở 990fe426). Trước lọc: 0 lỗ · sau lọc: 0 (không có lỗ nào → không cần bước lọc)
+# Soát bảo mật nhánh viec/THONG-BAO-KM-2 (`0a7061d^..HEAD`): không có lỗ hổng
+
+Mình đã đọc hết phần mã máy chủ và màn quầy trong `diff_nhanh.txt`. Ở các dòng 500–937 (`cong_cu/thu_THONGBAOKM2.js`) mình chỉ lướt, vì đó là bài thử, nằm ngoài phạm vi soát. Mình đối chiếu thêm với code thật trong kho ở những chỗ cần. Không có phát hiện nào đạt ngưỡng tin cậy ≥ 8/10 (mức HIGH/MEDIUM).
+
+## Các vùng đã soát và căn cứ
+
+**1. Cửa công khai mới `GET /api/kh/ma-san-sale`** (`server/routes/kh/index.js`, diff dòng 1124–1131; `server/thong_bao/maSanSale.js`)
+- Cửa đặt trước `router.use(xacThucKhach)`, tức là không cần token. Hợp đồng v50 cũng ghi cửa này không token. Cửa dùng chung trần lượt theo IP với `/menu` (`giuLuotMenu`).
+- Mỗi phần tử trả ra chỉ có 4 trường `ma`, `mo_ta`, `het_han`, `con_luot` (maSanSale.js, hàm `dsMa`). Không lộ `d.*`, không lộ `used_count`, `notes`, `created_by`.
+- Lỗ có thể có là lộ mã riêng của khách. Mình đã kiểm và thấy không lộ được, vì ba lý do:
+  - Chỉ có 2 chỗ ghi vào `pos_discount_codes`: `server/routes/discount-codes.js:225` và `server/utils/voucherCode.js:74`. Chỗ thứ hai (`phatVoucher`) luôn ghi kèm một dòng `pos_voucher_grants` trong cùng giao dịch (`voucherCode.js:79`).
+  - Vị từ `LA_MA_RIENG` loại cả `chinh_chu = 1`, mã có trong `pos_voucher_grants` và mã có trong `pos_signup_codes`. Như vậy nó phủ cả cách `orders.js:718` nhận ra voucher lẫn `maBillCuaVoucher` (`signup-codes.js:137-141`).
+  - Lọc được làm lúc đọc, nên một dòng bị đặt `hien_app = 1` bằng tay hay qua khôi phục vẫn không hiện ra.
+- SQL đều dùng tham số. `ma` đã qua `MAU_MA` (`mo.js:12`, `mo.js:40`).
+
+**2. `server/routes/discount-codes.js`** (POST / PUT thêm `hien_app`)
+- Vẫn nằm sau `authenticate` + `checkPermission('manage_promotions')`, như trước.
+- Bật "Hiện trên App" cho mã riêng hoặc mã có ký tự lạ thì bị chặn 400 (`kiemHienApp` → `loiHienApp`). PUT cũng kiểm khi đổi chữ của một mã đang hiện. Kể cả khi phép này bị lách, `dsMa` vẫn lọc lại lúc đọc.
+- Không có đường tiền mới: khách dùng mã qua ô `ma_giam` cũ, và máy chủ vẫn tự kiểm hạn và lượt (`orders.js:746-757`).
+
+**3. `server/thong_bao/duong.js`** (`/goi-y`, `PUT /luat/:ma`, `/tin/:id/bao-cao`, `/khoi-tao` thêm trường)
+- Router có `router.use(authenticate, checkPermission('gui_thong_bao_khach'))`.
+- `PUT /luat/:ma` kiểm thêm `H.VAI_SUA_TIN` và trả 403 `PERMISSION_DENIED` khi không đủ vai.
+- `suaLuat` chỉ nhận `ma` có trong danh sách `LUAT`. Câu ghi dùng tham số.
+- `/bao-cao` chỉ trả số đếm, loại tin gửi thử (`trang_thai <> 'thu'`). Không có SĐT hay dữ liệu từng khách.
+
+**4. Luật tự động** (`server/thong_bao/luat/*.js`, `gui.js`)
+- Chữ mẫu do nhân viên có quyền sửa.
+- `dienThe` và `theTrong` chỉ thay chuỗi, không eval. Có `hasOwnProperty`, nên không có lỗ chèn mẫu hay prototype.
+- Tin tự động vẫn đi qua cùng `kiemNoiDung` và đường gửi như tin soạn tay.
+
+**5. `server/thong_bao/nhomKhach.js`**
+- Hai nhóm mới `moi_30` và `sinh_nhat_thang` dùng SQL hằng, giá trị đi qua tham số `ts`. Kết quả chỉ để đếm và lập danh sách nhận ở phía máy chủ, phía nhân viên.
+
+**6. `server/utils/xoaTaiKhoan.js`**
+- `DELETE FROM ${ten}`: tên bảng lấy từ hằng `['tb_thiet_bi', 'tb_km_nhan']` và `bangChepCua(tx)`, là khuôn đã có từ XOA-TB-1. Không có đầu vào người dùng.
+- Câu xoá vẫn nằm trong cùng giao dịch, sau câu chặn.
+
+**7. `server/routes/backup.js`**
+- `tb_km_luat` được thêm vào danh sách sao lưu và vào `BANG_TIN_KM`, nên khôi phục bằng tệp sẽ bỏ qua bảng này. Không có đường ghi mới.
+
+**8. Bước nâng cấp `server/nang_cap/085_thong_bao_km_2.js`**
+- Chỉ có DDL và UPDATE bằng hằng, không có đầu vào ngoài.
+
+**9. Màn quầy** (`DiscountCodes.jsx`, `ThongBaoKhach/*`)
+- Đều là React. Không có `dangerouslySetInnerHTML`. Mọi lần gọi máy chủ đi qua `api`, không có `fetch` trần.
+
+## CHƯA KIỂM
+- Mình chỉ đọc code, không chạy gì.
+- Mình không soát các tệp ngoài diff, ví dụ `hopTin` / `cuaKhach.js` (đã có từ KM-1).
+- Mình không soát `viec/THONG-BAO-KM-2/*` (công cụ thử và hồ sơ) và `client/dist`.
+
+**Ghi chú phiên chính:** lần soát bảo mật này BỎ SÓT lỗ "đổi tên voucher ví rồi bật hiện App" mà soát độc lập lần 1 tìm ra (đã dựng lại bằng script) —
+mục 1 lý do (2) ở trên chỉ đúng khi voucher không đổi tên được. Đã vá ở vòng sửa 1 → soát bảo mật lần 2 trên HEAD mới.
+
+### Lần 2 (`/soat-bao-mat`, subagent độc lập — nguyên văn; soát ở afb4d3b0, sau vòng sửa 1). Trước lọc: 0 lỗ (≥ 7/10) · sau lọc: 0 (không có lỗ nào → không cần bước lọc)
+# Soát bảo mật lần 2 — viec/THONG-BAO-KM-2 (0a7061d^..afb4d3b0)
+
+**Kết luận: không có lỗ hổng ở mức tin cậy ≥ 7/10.**
+
+Mình đã đọc diff máy chủ và giao diện trong diff_nhanh2.txt (dòng 1–409, 996–1702). Bài thử và hồ sơ `viec/` chỉ đọc lướt. Mình cũng đọc code thật ở HEAD afb4d3b0 cho những chỗ diff gọi tới.
+
+## Câu hỏi chính: còn đường nào để mã riêng của khách hiện ra ở `GET /api/kh/ma-san-sale` không?
+
+Cửa công khai không dựa vào cổng lúc ghi. Mỗi lần đọc, nó lọc lại mã riêng:
+- `server/thong_bao/maSanSale.js:12-14` (`LA_MA_RIENG`): loại mã có `chinh_chu = 1`, mã còn dòng trong `pos_voucher_grants`, và mã trùng chữ với `pos_signup_codes`. So sánh dùng `UPPER(...) = UPPER(...)`.
+- Bộ lọc này nằm trong `DANG_HIEN` (`maSanSale.js:16`), mà `dsMa` dùng cho cả ba chỗ: cửa App, ô chọn mã ở `/khoi-tao`, và `kiemMo ma:` (`mo.js:47-49`).
+- Nghĩa là cờ `hien_app` lỡ bật trên một mã riêng cũng không lộ ra. Muốn lọt, chữ mã ở `pos_discount_codes` phải khác chữ mã trong ví hoặc trong bảng mã in bill. Mình rà từng đường có thể làm hai chữ đó lệch nhau:
+
+| Đường | Kết quả | Căn cứ |
+|---|---|---|
+| Đổi tên voucher ví, mọi nguồn (lỗ của lần 1) | Đã chặn, trả 400 `VOUCHER_KHONG_DOI_TEN` | `discount-codes.js:294-296`, nằm trong nhánh `code.trim().toUpperCase() !== existing.code` |
+| Đổi tên mã in bill / voucher khách mới | Chặn, trả `MA_BILL_KHONG_DOI_TEN` | `discount-codes.js:286-290` |
+| Đổi tên mã chính chủ | Mã chính chủ chỉ sinh qua `phatVoucher`, nên luôn có dòng ví, nên bị chặn đổi tên. Ngoài ra `loiHienApp` nhận thêm `existing.chinh_chu`, và bộ lọc lúc đọc vẫn xét `d.chinh_chu` | `voucherCode.js:74-81`, `discount-codes.js:306`, `maSanSale.js:37-40` |
+| Tạo mã mới trùng chữ, kể cả khác hoa/thường | POST chặn trùng bằng `UPPER`. Xoá mã voucher rồi tạo lại cùng chữ: dòng ví vẫn còn nên bộ lọc lúc đọc vẫn loại | `discount-codes.js:214-219` (POST), `:353-360` (DELETE không đụng ví) |
+| Mã do máy sinh (voucher, mã bill) trùng một mã chung đang hiện | Bộ lọc lúc đọc giấu luôn mã chung đó. Đây là phía an toàn, không lộ | `maSanSale.js:12` |
+| Đổi chữ mã trong ví | Không route nào cập nhật `pos_voucher_grants.code`, chỉ đổi `status` | grep: `doiQua.js:48`, `orders.js:1302` |
+| Khôi phục sao lưu | `pos_discount_codes`, `pos_voucher_grants`, `pos_signup_codes` đều không được khôi phục bằng tệp. `tb_km_luat` được bỏ qua lúc khôi phục | `backup.js:220-222`, `:214`, `:278` |
+| Khách xoá tài khoản | Dòng ví chỉ đổi sang `huy`, không bị xoá, nên mã vẫn được tính là mã riêng | `xoaTaiKhoan.js:213` |
+| Tin `mo: ma:<MÃ>` hoặc tin chung không token | `kiemMo` chạy qua đúng `dsMa` cả lúc soạn lẫn lúc gửi | `mo.js:47-49`, `gui.js` `batDau` |
+
+**Dữ liệu cũ (không phải lỗ mới của nhánh này):** một voucher đã bị đổi tên trước khi có cổng `VOUCHER_KHONG_DOI_TEN` thì chữ mới đã không còn nối với ví. Khi đó quản lý có thể bật `hien_app` cho nó. Nhưng chữ mã đó vốn đã dùng được như mã chung (`xetVoucherConDung` chỉ đòi đúng chủ khi `chinh_chu`, `voucherCode.js:116`), nên nhánh này không làm lộ thêm gì. Mình không xếp nó thành lỗ hổng.
+
+## Các vùng khác đã soát
+- **Cửa mới `GET /api/kh/ma-san-sale`** (`kh/index.js:271-280`): cố ý để không token. Chỉ trả 4 trường `ma`, `mo_ta`, `het_han`, `con_luot` dựng ở `maSanSale.js:28-31`, không có `used_count`. Lỗi trả qua `loiMayChu`. Giới hạn số lượt hỏi nằm ngoài phạm vi soát.
+- **`PUT/POST /discount-codes`**: giữ `checkPermission('manage_promotions')`. `hien_app` ép về 0/1. Mọi câu SQL đều dùng tham số.
+- **`server/thong_bao/duong.js`**: cả router nằm sau `authenticate` + `checkPermission('gui_thong_bao_khach')`. `PUT /luat/:ma` kiểm thêm `VAI_SUA_TIN` (dòng 1287 của diff). `:ma` chỉ khớp được luật có trong `LUAT`, còn lại trả 404. Báo cáo tin đọc theo id, chỉ dành cho nhân viên.
+- **`luat/index.js`**:
+  - `suaLuat`: kiểm kiểu `bat` và `typeof` chuỗi, chỉ nhận thẻ trong `theMau`, kiểm độ dài sau khi điền. Người sửa lấy từ `req.user`.
+  - `chayTuDong`: đi qua `kiemNoiDung`, chèn bằng `INSERT OR IGNORE` theo khoá duy nhất.
+- **`nhomKhach.js`** (`moi_30`, `sinh_nhat_thang`): SQL dùng tham số, `khongSo` chặn mọi tham số thừa.
+- **`xoaTaiKhoan.js`**: `DELETE FROM ${ten}` lấy tên bảng từ `bangChepCua` (dữ liệu trong `sqlite_master`), không lấy từ người dùng. Chạy trong cùng giao dịch, sau câu chặn.
+- **Bước nâng cấp `085`**: chỉ thêm cột/bảng, có sao lưu `tb_km_loai`.
+- **Giao diện** (`DiscountCodes.jsx`, `ThongBaoKhach/*`, `tinh.js` `thayMa`): React, không dùng `dangerouslySetInnerHTML`. Mọi phân quyền nằm ở máy chủ.
+
+## Chưa kiểm
+- Không chạy code và không dựng ca thử (theo đề bài chỉ đọc). Mọi kết luận trên là đọc tĩnh.
+- Không rà các bảng mã khác có thể có giá trị tiền (ví dụ mã thẻ quà tặng) để xem có trùng chữ với mã giảm giá không. Muốn lợi dụng đường đó, quản lý phải tự gõ đúng mã bí mật, tức là cố ý để lộ, không phải một lỗ trong code.
+
+**Ghi chú phiên chính:** vòng sửa 2 sau lần soát này chỉ đổi: (a) điều kiện chặn đổi tên voucher thêm vế "khác chữ không phân biệt hoa / thường" (HẸP
+lại đúng một trường hợp: chỉ khác hoa / thường; mọi đổi chữ thật vẫn chặn — M4f xanh, VS-VOUCHER-HOA-THUONG bắt); (b) phép mới "chữ tin phải có đúng mã" —
+chỉ THÊM chặn, chạy sau `kiemMo`; (c) hàm thuần màn quầy. Không mở cửa mới, không nới quyền → không soát bảo mật lần 3 (lần soát tối đa 2 — skill bước 8b).
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập lần 2 (`/ra-soat`, agent độc lập — nguyên văn; soát tới HEAD afb4d3b0)
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, không lộ dữ liệu khách, không phải lỗi bảo mật.
+
+Bản vá L1 (chặn đổi tên voucher) đúng và không chặn oan. Bản vá L2 (chọn mã lần hai) vá chưa hết: mình dựng lại được hai đường cho ra tin mà chữ không khớp mã. Bài U4 cũng không bắt được khi lỗi L2 quay lại.
+
+LỖI TÌM ĐƯỢC:
+- **[NHẸ] `client/src/pages/ThongBaoKhach/tinh.js:29-34` (`thayMa`) + `SoanTin.jsx:25-28` (`chonMa`) — L2 chưa vá hết. Khuôn K4 + K3.** Dựng lại bằng `/tmp/claude-0/s/780317043953/scratchpad/thaymarong.mjs`, chạy chính hàm trong `tinh.js`:
+  - **Đường 1:** chọn SALE10, rồi chọn lại dòng "— chọn mã —" (`SoanTin.jsx:128`, value ""), rồi chọn SALE20. Kết quả:
+    - Bước giữa: `thayMa(chữ, 'SALE10', '')` xoá mã khỏi chữ, tiêu đề thành "Mã  giảm 10%".
+    - Chọn SALE20: `cu = ''` vì mo đang là `ma:`, nên chữ vẫn "Mã  giảm 10%" mà `mo = ma:SALE20`.
+    - `moThieuMa` = false, nên nút Gửi bật. Tin tới mọi khách KHÔNG có mã.
+  - **Đường 2:** chọn SALE10, đổi "Chạm vào tin thì mở" sang Thực đơn (`SoanTin.jsx:112`, `ghepMo({kieu, ma:''})`), quay lại "Mã săn sale", chọn SALE20. Chữ còn "Mã SALE10 giảm 10%", mở SALE20 — đúng lỗi L2 cũ.
+  - Gốc lỗi: vẫn hai nguồn sự thật (chữ và `mo`). Mã cũ lấy từ `mo`, mà `mo` bị xoá ở những đường khác.
+  - Cách gọn hơn mà đủ: bỏ phép regex, chỉ cần MỘT vị từ "loại `ma:` thì tiêu đề hoặc nội dung phải chứa đúng `mo.ma`". Đặt nó trong `chuDu` (`SoanTin.jsx:67`) và đặt lại ở máy chủ (`kiemNoiDung`) — vá được mọi đường. Hoặc giữ `{ma}` trong chữ và để máy chủ điền lúc gửi, như `dienThe` của Giờ vàng.
+- **[NHẸ] `cong_cu/thu_THONGBAOKM2.js:526-532` (U4) — bài không khoá được việc nối dây của `chonMa`. Khuôn K3 (TACH-GL: đột biến phải đưa ĐÚNG lỗi cũ trở lại).**
+  - Phần `SoanTin` của U4 chỉ dò chuỗi `thayMa(x.tieu_de, cu, ma)`. Nó đỏ trên bản chưa vá chỉ vì "không có thayMa" (`bang_chung_do.txt:86,93`), tức là kiểm sự CÓ MẶT của bản vá.
+  - Mình chạy đột biến SB-SOAN-CU-RONG (`const cu = tachMo(...)...` → `const cu = ''`, đưa đúng L2 cũ trở lại) bằng `/tmp/claude-0/s/780317043953/scratchpad/dot_bien_them.py`, dùng bộ chạy `ban_sao` / `chay` của `viec/THONG-BAO-KM-2/dot_bien.py`. Kết quả: **SỐNG** (bài xanh trọn).
+  - Con số "57/57 BẮT" vì thế không phủ L2.
+  - Cần ca chạy thật hàm chọn mã: tách `chonMa` thành hàm thuần `(f, ma) → f` trong `tinh.js`. Ca: A rồi B; A rồi "" rồi B; A, đổi chỗ mở, rồi B.
+
+NGHI NGỜ:
+- **[NHẸ] Ca K5 của chặn đổi tên chưa có trong bài KM2.** Đột biến SB-VOUCHER-CHAN-CA-KHI-GIU-MA (chặn voucher cả khi gửi lại ĐÚNG mã, đúng dạng form Sửa) **SỐNG** trong bộ đột biến KM2.
+  - Bài cũ `thu_P20` G13 (`thu_P20.js:517-524`, có trong `npm test` ở `kiem_tra_truoc_khi_giao.js:526`) sẽ bắt được, nhưng chỉ với voucher khách mới / mã bill.
+  - Nên thêm vào M4f một ca: voucher đổi điểm, PUT đúng dạng form Sửa (`code` y nguyên + `hien_app:false` + các trường khác) → 200.
+- **`discount-codes.js:281` so `code.trim().toUpperCase() !== existing.code`.** Voucher nào có `code` lưu chữ thường hoặc có dấu cách thì form Sửa (`DiscountCodes.jsx:180` luôn viết hoa) sẽ bị coi là đổi tên. Từ bản này voucher như vậy bị 400 `VOUCHER_KHONG_DOI_TEN`, không sửa được trường nào. Mọi đường tạo mã đều viết hoa (`voucherCode.js:74`, `discount-codes.js:226`), nên chỉ dữ liệu cũ hoặc sửa tay mới dính. Chưa xem được dữ liệu Turso thật.
+- Voucher bị xoá dòng mã (DELETE cho phép khi `used_count = 0`, `discount-codes.js:351`) mà dòng ví còn. Sau đó tạo mã tay trùng chữ thì mã tay đó vừa không đổi tên được, vừa bị tính là "mã riêng". Đây là vướng sẵn từ trước, chỉ ghi lại.
+- **Đơn giản:** `discount-codes.js:284-292` có ba câu truy vấn liên tiếp, hai câu cùng hỏi `pos_voucher_grants` (285 lọc `khach_moi`, 291 mọi nguồn). Gọn hơn: một câu lấy `nguon`, rồi chọn mã lỗi. Hai mã lỗi `MA_BILL_KHONG_DOI_TEN` / `VOUCHER_KHONG_DOI_TEN` cho cùng tình huống "mã riêng không đổi tên được" — LUAT §2 bảo cùng tình huống thì cùng `code`. Giữ hai mã vì bài cũ Q2n / G12 đang khoá mã cũ là chấp nhận được, nhưng nên ghi lý do.
+
+NGHIỆM THU: 11/16 mục có bằng chứng. Mục thiếu hoặc yếu: (7) một phần · (12) yếu · (13)(14)(15) chờ · soát bảo mật lần 2 chờ.
+1. Báo cáo từng tin: R1–R3 ✓
+2. Gợi ý hôm nay: G1–G3 ✓
+3. Giờ vàng tự gửi: V1–V10 ✓
+4. Nhóm khách mới 30 ngày / sinh nhật: N1–N4 ✓
+5. Ô Hiện trên App + cột + bước 085: U2, M4a–e ✓
+6. `/ma-san-sale` không lộ mã riêng: M1–M3, M7 + M4f (đổi tên một bước và hai bước) ✓. Đã chạy lại: 58/0 trên HEAD.
+7. Dùng qua `ma_giam`, máy chủ kiểm như mã thường: không có ca. Bằng chứng gián tiếp: diff `0a7061d..HEAD` không đụng `orders.js`; `ke_hoach.md:47` ghi CHƯA KIỂM → một phần.
+8. Loại "Mã săn sale" bật được: M6 + KM1 G3e ✓
+9. Hợp đồng v50: `thu_HOPDONG_KH` ✓
+10. B11: X1 + BV-XOA-HOP-TIN; xoá trong giao dịch ở `xoaTaiKhoan.js:256-263` ✓ (X2 xanh cả trên gốc — chỉ đọc code)
+11. Đỏ trước: `bang_chung_do.txt:82-97` ✓
+12. Đột biến 57/57: yếu, có 2 đột biến SỐNG (nói ở trên)
+13. `npm test` ở HEAD: chờ
+14. `--day-du`: chờ. Đã thấy dist build lại cùng commit f149801e, bundle `index-DIH3Fo6P.js` có regex của `thayMa`.
+15. `cong.js chay`: chờ
+16. Thử tay: ✓
+Soát bảo mật lần 2: chờ.
+
+Các mục soát khác:
+- **K5, chặn đổi tên voucher:** chỉ hai chỗ gọi PUT — `DiscountCodes.jsx:194` (form Sửa, mã viết hoa + bỏ dấu cách ở dòng 180) và `:215` (nút Bật/Tắt, không gửi `code`). Với mã IN HOA, không chặn oan.
+  - Đã chạy lại `thu_P20` 179/0 và `thu_VOUCHER2` 146/0.
+  - Đổi tên mã tay vẫn được (M4e d3/d4, `thu_P20` G14). Voucher khách mới vẫn trả `MA_BILL_KHONG_DOI_TEN` vì nhánh cũ đứng trước (`discount-codes.js:284-288`).
+- **K4, L1:** các chỗ nhận ra "mã riêng" (`maSanSale.js:12`, POST `:220`, PUT `:291` và `:306`) nay khớp nhau: chặn đổi tên phủ mọi nguồn ví. Không còn đường nào đổi `pos_discount_codes.code` ngoài PUT (grep `UPDATE pos_discount_codes`). Bảng `pos_discount_codes` không khôi phục được từ tệp sao lưu (`backup.js:222`).
+- **Đường tiền:** không trường tiền nào lấy theo số màn hình gửi. Cửa App chỉ trả 4 trường do máy chủ tự dựng (`maSanSale.js:28-31`).
+- **P1:** `client/src` và `client/dist` đổi cùng commit f149801e. Commit afb4d3b0 sau đó không đụng `src`.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test`, `--day-du`, `cong.js chay` (theo dặn), nên chưa so băm dist.
+- Không chạy lại trọn `dot_bien.py`; chỉ chạy 2 đột biến của mình qua bộ chạy của nó.
+- Không xem dữ liệu Turso thật (mã chữ thường, dòng ví mồ côi).
+- Không thử giao diện trên điện thoại.
+- Không chạy đơn App thật dùng mã săn sale qua `ma_giam`.
+
+BÀI HỌC:
+- **KHOÁ:** ca hàm thuần cho chọn mã — A→B, A→""→B, A→đổi chỗ mở→B; tin loại `ma:` phải có `mo.ma` trong chữ. Thêm đột biến "`cu = ''`" và "chọn rỗng xoá mã".
+- **KHOÁ:** ca K5 trong M4f — voucher đổi điểm, PUT đúng dạng form Sửa với mã giữ nguyên → 200.
+- **NGUYÊN TẮC (K4):** vá lỗi "hai nguồn sự thật" bằng cách đồng bộ một chiều (lấy từ nguồn B để sửa nguồn A) thì phải liệt kê MỌI đường làm nguồn B đổi: chọn rỗng, đổi kiểu, nạp từ bản cũ. Nếu không, thay bằng MỘT vị từ kiểm sự khớp lúc gửi.
+- **NGUYÊN TẮC (K3):** bài sửa cho một lỗi giao diện mà chỉ đỏ vì "không có hàm" trên bản chưa vá là kiểm sự có mặt của bản vá. Phải có đột biến đưa lại ĐÚNG lỗi người soát dựng lại (ở đây: `cu = ''`).
+
+## Vòng sửa 2 (11.12 — lỗi soát lần 2 → chỗ vá → ca → đột biến)
+| Lỗi soát | Chỗ vá | Ca (đỏ trước vá, b2d1ae3) | Đột biến |
+|---|---|---|---|
+| L2 còn hai đường chữ lệch mã | MỘT vị từ "tin mở `ma:<MÃ>` thì chữ phải có ĐÚNG mã (nguyên chữ, không phân biệt hoa / thường)": máy chủ `thong_bao/tinh.js` coMaTrongChu, gọi trong `duLieu.js` kiemNoiDung (tạo + sửa + gửi lại cùng đi qua) → 400 `MA_KHONG_CO_TRONG_CHU`; màn: `tinh.js` thieuMaTrongChu chặn nút Gửi + dòng nhắc | M5d (trống / mã khác / SALEVO2 → 400; "salevo" thường → 200) — đỏ `HTTP 200 ×4` | BV-MA-TRONG-CHU · VS-MA-TRONG-CHU-CHUA · VS-MA-TRONG-CHU-HOA |
+| U4 chỉ dò chuỗi | `chonMa` → hàm thuần `chonMaTin(f, ma)` trong `tinh.js`; chọn "— chọn mã —" không xoá chữ | U5 chạy THẬT ba đường A→B · A→trống→B · A→đổi chỗ mở→B — đỏ "không có chonMaTin" | VS-SOAN-CU-RONG (đột biến người soát: đưa đúng L2 cũ) · BV-CHON-MA-RONG · BV-UI-THIEU-MA · BV-UI-CHAN-THIEU-MA |
+| K5 form Sửa voucher · voucher cũ chữ thường | `discount-codes.js`: chặn đổi tên voucher chỉ khi khác chữ KHÔNG phân biệt hoa / thường | M4g (gửi lại đúng mã → 200; chữ thường → chữ hoa → 200) — đỏ `HTTP 200 | HTTP 400 VOUCHER_KHONG_DOI_TEN` | VS-VOUCHER-HOA-THUONG |
+| Đơn giản: hai câu hỏi ví · hai mã lỗi | GIỮ: `MA_BILL_KHONG_DOI_TEN` đang bị bài cũ khoá (`thu_P20` G12, `thu_VOUCHER2` Q2n) cho mã bill; lý do ghi ngay trên dòng code | — | — |
+M5b sửa chữ tin mở mã không hiện thành "Mã TATHIEN" để ca chỉ vi phạm ĐÚNG một phép (K3). Đột biến người soát SB-VOUCHER-CHAN-CA-KHI-GIU-MA: chặn cả khi
+gửi lại đúng mã = bỏ nhánh `if (code && … !== existing.code)` cũ (MA-GIAM-1) — vế đó do `thu_P20` G13 khoá (trong `npm test`) cho mã bill; với voucher đổi điểm, M4g g1 là ca "phải qua"
+(chưa có đột biến riêng cho dạng đó — CHƯA KIỂM). Còn để: voucher bị xoá dòng mã mà ví còn (vướng sẵn) — Phát hiện.

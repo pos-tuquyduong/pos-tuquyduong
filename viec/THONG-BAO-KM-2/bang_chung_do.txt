@@ -75,7 +75,7 @@ node_modules nối symlink; bài thử bản CUỐI chạy `--may-chu <gốc>/se
 ```
 
 ## Số ca trên code đã vá (HEAD)
-SỐ CA cong_cu/thu_THONGBAOKM2.js: 58
+SỐ CA cong_cu/thu_THONGBAOKM2.js: 61
 SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 213
 
@@ -102,3 +102,21 @@ Sau vòng sửa 1 (f149801): 58 đạt · 0 hỏng.
   ✗ bài chạy thật cong_cu/thu_KHO2a.js → ✗ E6b kho có dòng kho_san_pham → 002 sao lưu …  — 085_thong_bao_km_2: SQLITE_ERROR: no such table: pos_discount_codes
 ```
 Sau vá: thu_KHAPI3 67/0 · thu_KHO2a 86/0.
+
+## Vòng sửa 2 (soát lần 2) — bài KM2 thêm M4g, M5d, U5; M5b đổi chữ tin cho ĐÚNG một phép (commit b2d1ae3 + 2283e27) — 11.12
+Trên GỐC 0a7061d: 7 đạt · 35 hỏng (M4g, M5d nằm trong khối M — khối M ném lỗi trên gốc: thiếu cột hien_app):
+```
+  ✗ M (ném lỗi)  — SQLITE_ERROR: table pos_discount_codes has no column named hien_app
+  ✗ U4 thayMa: … — không có thayMa
+  ✗ U5 chọn mã A→B / A→trống→B / A→đổi chỗ mở→B: chữ mang đúng mã B, hoặc nút Gửi bị chặn (chữ thiếu mã); SALE100 không tính là SALE10  — không có chonMaTin / thieuMaTrongChu
+  7 đạt · 35 hỏng
+```
+Trên code TRƯỚC vòng sửa 2 (HEAD b2d1ae3 = code f149801 + bài mới): 57 đạt · 4 hỏng:
+```
+  ✗ M4g voucher đổi điểm: form Sửa gửi lại đúng mã → 200; voucher cũ chữ thường, form gửi chữ hoa → 200 (không coi là đổi tên)  — HTTP 200 | HTTP 400 · VOUCHER_KHONG_DOI_TEN · Voucher đang nằm trong ví khách — không đổi tên được
+  ✗ M5d tin mở ma:SALEVO mà chữ không có SALEVO (trống / mã khác / SALEVO2) → 400 MA_KHONG_CO_TRONG_CHU; chữ thường "salevo" → 200  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200
+  ✗ U4 thayMa: … SoanTin chọn mã dùng thayMa …  — Nhập SALE20, không SALE100
+  ✗ U5 chọn mã A→B / A→trống→B / A→đổi chỗ mở→B: … — không có chonMaTin / thieuMaTrongChu
+  57 đạt · 4 hỏng
+```
+Sau vòng sửa 2 (48c3b79): 61 đạt · 0 hỏng. KM1 176/0 · HOPDONG 213/0 (phép mới ở kiemNoiDung dùng chung).
