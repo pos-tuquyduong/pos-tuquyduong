@@ -90,7 +90,7 @@ async function main() {
   const giaHang = require(path.join(MAY_CHU, 'utils', 'giaHang.js'));
   noiLai();
 
-  const mot = (sql, a = []) => db.queryOne(sql, a);
+  const mot = async (sql, a = []) => { try { return await db.queryOne(sql, a); } catch (e) { return { loi: e.message }; } };   // cột / bảng mới chưa có (bản gốc) → ca đỏ, không sập
   const datCaiDat = (key, v) => db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, String(v)]);
   for (const [key, v] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', 1000], ['loyalty_expiry_mode', 'none'], ['flash_enabled', 'false'],
     ['thanh_toan_payos_bat_buoc', '0'], ['uudai_chung_hang_percent', '1']]) await datCaiDat(key, v);
