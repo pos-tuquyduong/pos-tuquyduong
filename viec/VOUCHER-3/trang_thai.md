@@ -822,3 +822,9 @@ cho Python, không dạng `.patch`. Mình không xếp thành KHOÁ vì đây ch
 Dọn: không đề xuất xoá lời dặn nào.
 
 HEAD ĐÃ KIỂM: 369b6bea
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Hợp đồng v45 → **v51**. Chạy ở HEAD: VOUCHER2 195/0 · DOISOAT1 138/0 · gia_lap 190/0 · HOPDONG_KH 212/0 · CHUKHACH1 42/0.
+- Q-A…Q-D: chat trả lời 11.12 11:50 (phieu.md).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 87cb75d9
