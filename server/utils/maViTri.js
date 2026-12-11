@@ -36,8 +36,12 @@ function boMaViTri(chu) {
 const lamSachChu = (v) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
 const MA_DAY_DU = new RegExp(`^${KY_TU}{8}\\+${KY_TU}{2,3}$`, 'u');
+/** SDC-MA-1: DẤU VẾT mã dán thiếu / sai (4–8 ký tự bộ Plus Code + "+" + 0–3 ký tự: rút gọn, cụt, hụt một ký tự) — chữ quầy còn dấu này SAU khi tách mã
+ *  đầy đủ → báo nhân viên MA_VI_TRI_SAI (không lưu im lặng). Cùng biên với MA: không dính chữ / số / "+" hai bên. */
+const MA_NUA_VOI = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}+])${KY_TU}{4,8}\\+${KY_TU}{0,3}(?![\\p{L}\\p{M}\\p{N}+])`, 'iu');
 /** SO-DIA-CHI-1: chuỗi địa chỉ cũ (một ô) → { ma, chu } cho sổ địa chỉ. Đúng MỘT mã ĐẦY ĐỦ (có thể lặp) → ma IN HOA + chữ còn lại (rỗng → null);
- *  không mã, mã rút gọn, ≥ 2 mã khác nhau, dài quá → ma null, chu = nguyên chuỗi đã trim (rỗng → null). Dùng ở bước 079, đường ghi chuỗi cũ. */
+ *  không mã, mã rút gọn, ≥ 2 mã khác nhau, dài quá → ma null, chu = nguyên chuỗi đã trim (rỗng → null). Dùng ở bước 079, đường ghi chuỗi cũ, quầy thêm /
+ *  sửa sổ (SDC-MA-1 — soDiaChi.kiemDiaChi). */
 function tachMaViTri(chuoi) {
   const s = typeof chuoi === 'string' ? chuoi.trim() : '';
   const cacMa = s.length > CHU_TOI_DA ? new Set() : new Set([...s.matchAll(MAU_MA)].map((m) => m[0].toUpperCase()));
@@ -46,4 +50,4 @@ function tachMaViTri(chuoi) {
   return { ma, chu: boMaViTri(s) || null };
 }
 
-module.exports = { maViTriLenDau, boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU };
+module.exports = { maViTriLenDau, boMaViTri, tachMaViTri, lamSachChu, MA_DAY_DU, MA_NUA_VOI };
