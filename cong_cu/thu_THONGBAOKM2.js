@@ -222,6 +222,7 @@ async function main() {
   // ═══ Bước 3 · Gợi ý hôm nay ═════════════════════════════════════════════
   muc('[G] gợi ý hôm nay: món mới chưa báo · khách lâu chưa ghé · mọi luật qua cùng bộ kiểm');
   await ca('G', async () => {
+    await caiDat('tbkm_bo_gio_yen', '1');   // G3b gọi kiemTin "gửi ngay" với giờ THẬT — chạy ban đêm không được 409 giờ yên lặng (bài tất định)
     const goiY = async () => (await goi('GET', '/pos/thong-bao/goi-y', undefined, tkChu)).j.goi_y || [];
     const monMoi = (ds) => ds.filter((g) => g.ma === 'mon_moi');
     let ds = await goiY();
@@ -257,6 +258,7 @@ async function main() {
     k('G3b tin của MỌI gợi ý qua phép kiểm tin soạn tay (kiemTin) — gửi được ngay', (await goiY()).length >= 2 && loiKiem.length === 0, loiKiem.join(' | '));
     const c = await goi('GET', '/pos/thong-bao/goi-y', undefined, tkNv);
     k('G3c nhân viên chưa có quyền bảng → 403', c.status === 403, moTa(c));
+    await caiDat('tbkm_bo_gio_yen', null);
   });
 
   // ═══ Bước 3 · Nhóm khách mới 30 ngày / sinh nhật trong tháng ══════════════
@@ -364,6 +366,7 @@ async function main() {
   // ═══ Bước 4 · Mã săn sale ═══════════════════════════════════════════════
   muc('[M] mã săn sale: ô Hiện trên App, cửa App không token, mo = ma:<MÃ>, loại tin');
   await ca('M', async () => {
+    await caiDat('tbkm_bo_gio_yen', '1');   // M5b/M5c hẹn theo giờ THẬT + 1 ngày — ban đêm không được dời sang sáng (bài tất định)
     const hom = getNow().slice(0, 10);
     const ngay = (n) => tinh.congNgay(`${hom}T00:00:00`, n).slice(0, 10);
     const taoMa = async (b) => goi('POST', '/pos/discount-codes', { discount_type: 'percent', discount_value: 10, ...b }, tkChu);
@@ -446,6 +449,7 @@ async function main() {
     let r = { status: 0, j: {} };
     for (let i = 0; i < 400 && r.status !== 429; i++) r = await goi('GET', '/kh/ma-san-sale', undefined, undefined, { 'cf-connecting-ip': '10.6.6.9' });
     k('M7 cửa mã săn sale chung trần lượt / IP với /menu → 429 QUA_NHIEU_LAN', r.status === 429 && r.j.code === 'QUA_NHIEU_LAN', moTa(r));
+    await caiDat('tbkm_bo_gio_yen', null);
   });
 
   // ═══ B11 · xoá tài khoản xoá hộp tin ════════════════════════════════════
