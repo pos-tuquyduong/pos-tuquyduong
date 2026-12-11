@@ -439,3 +439,24 @@ BÀI HỌC:
 - NGUYÊN TẮC (KHUON_LOI K3): "bài thử không đọc được trạng thái trong bộ nhớ" chưa phải lý do để ghi CHƯA KIỂM — thường đo được từ ngoài qua trần lượt (gọi N lần rồi xem có 429 không) hoặc require module trong cùng tiến trình.
 - NGUYÊN TẮC (K4): mở rộng phạm vi một luật ("chỉ /don" → 5 cửa) thì grep cả TÊN MỤC / TÊN CA của bài thử, không chỉ chú thích đầu file (thu_DONGY2.js:233 sót).
 ```
+
+### Vòng sửa 1 phần 2 (11.12.2026) — chỉ bài thử + chữ, KHÔNG đổi mã chạy
+- Lỗi 1 (quầy chỉ khoá cho doiQua): thêm E7 (quầy nhập gift card → 404 GIFT_KHONG_CO), E8 (quầy nhận điểm → 400 NHANDIEM_DANG_TAT, nhận mã bill → 400
+  UU_DAI_DANG_TAT) cho khách CHƯA đồng ý khi bật 2; đột biến VS-GIFT-CA-QUAY (cổng đầu nhapCoGioiHan) → E7, VS-DIEM-CA-QUAY (cổng trong nhanDiemMaBill) → E8,
+  VS-MA-BILL-CA-QUAY (cổng trong nhanMaUuDai) → E8.
+- Lỗi 2: tên khối [C] của thu_DONGY2 + chú thích / tên ca v45 của thu_HOPDONG_KH bỏ "CHỈ chặn POST /don" / "hai cửa".
+- Lỗi 3: câu lý do sai trong mục "Kế hoạch phần 2" đã sửa; thêm E4d (5 lần 403 cùng IP thật → đồng ý → lần 6 vẫn 404, không 429) + đột biến VS-GIFT-SAU-GIU-LUOT
+  (cổng dời vào nhapCoGioiHan SAU giữ lượt) → E4d.
+- Lỗi 4: ca "v45 phần 2" đọc CẢ gạch "- Mọi cửa khác" (mọi dòng nối tiếp), bỏ vế "Quầy không đổi (…)". Kiểm tay bằng node: khối đọc ra hết 2 dòng.
+- Nghi ngờ ma_bam: E3 (a) và (c) CÙNG ma_bam → chứng minh "403 rồi làm lại cùng ma_bam → 200" (trên gốc E3c đỏ 409 DA_DOI_ROI).
+- Không làm: 2 truy vấn khi công tắc 0 (chưa đo — giữ Phát hiện cũ); PHIEN_BAN (chat kiểm lúc gộp).
+- Bằng chứng: gốc 9490226 → thu_DONGY2 24·19, thu_HOPDONG_KH 186·3; HEAD 3a9dcac4 → 43·0, 189·0 (bang_chung_do.txt, SỐ CA 43 / 189).
+- Đột biến cả bộ: ĐỐI CHỨNG 43·0 / 152·0 → **30/30 BẮT**. Tên mới: VS-GIFT-CA-QUAY, VS-DIEM-CA-QUAY, VS-MA-BILL-CA-QUAY, VS-GIFT-SAU-GIU-LUOT.
+
+| Chỗ vá (vòng sửa 1) | Đột biến | Ca phải bắt |
+|---|---|---|
+| cổng không ở hàm chung nhapCoGioiHan (quầy gift card) | VS-GIFT-CA-QUAY | E7 |
+| cổng không ở hàm chung nhanDiemMaBill (quầy nhận điểm) | VS-DIEM-CA-QUAY | E8 |
+| cổng không ở hàm chung nhanMaUuDai (quầy nhận mã bill) | VS-MA-BILL-CA-QUAY | E8 |
+| cổng gift card TRƯỚC giữ lượt sai | VS-GIFT-SAU-GIU-LUOT | E4d |
+- Kiểm trước vòng sửa (HEAD 2fdb5cf1): `npm test -- --day-du` → ĐẾM PASS 210 · FAIL 0 · CẢNH BÁO 1.
