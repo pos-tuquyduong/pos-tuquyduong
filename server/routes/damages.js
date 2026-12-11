@@ -168,7 +168,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
       return res.status(400).json({ error: 'Số lượng không hợp lệ' });
     }
     // CO-LY-1: một món hai cỡ trong đơn = hai "món" khi đền — trần tiền theo đúng cỡ (bỏ trống = dòng không cỡ: món một cỡ / đơn cũ)
-    const coMa = req.body.co_ma ?? null;
+    const coMa = req.body.co_ma === '' ? null : req.body.co_ma ?? null;   // '' = không gửi cỡ — MỘT vị từ cho câu SQL lẫn phép trần (soát vòng 2)
     if (coMa !== null && typeof coMa !== 'string') return res.status(400).json({ error: 'Cỡ không hợp lệ', code: 'CO_KHONG_HOP_LE' });
     const soGui = Number(refund_amount || 0);
     if (!Number.isFinite(soGui) || soGui < 0) {
