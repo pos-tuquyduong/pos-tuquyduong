@@ -78,6 +78,18 @@ export function giaLuatB(gia, ptHang, dot) {
   return dot.cong_hang ? Math.round(gd * (1 - h / 100)) : gh < gd ? gh : gd;
 }
 
+/** GIAM-DOT-1 — dòng giỏ mới từ món vừa chọn: mang đợt của món (xem trước theo luật B; máy chủ tự tra lại đợt, không đọc trường này). */
+export const dongGioMoi = (s, key, { note, quantity, topping }) => ({ key, product_id: s.id, sx_product_type: s.sx_product_type, sx_product_id: s.sx_product_id,
+  product_name: s.name, unit_price: s.la_topping ? s.gia_ban_rieng : s.price, quantity, note, nhom: s.category, is_special_group: !!s.is_special_group, topping,
+  dot: s.dot || null });
+/** GIAM-DOT-1 (Q2) — một phần topping chọn trong khung món, mang đợt của chính topping. */
+export const toppingMoi = (t) => ({ product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: t.price,
+  is_special_group: !!t.is_special_group, so_phan: 1, dot: t.dot || null });
+/** GIAM-DOT-1 — chip góc thẻ món: "−20%" khi món trong đợt; không đợt → rỗng (không vẽ chip). */
+export const nhanDot = (s) => (Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '');
+/** GIAM-DOT-1 — các dòng "Ưu đãi <tên đợt>" ở phần tiền của giỏ, theo đúng dot[] máy chủ trả (tinh-thu). */
+export const dongUuDaiDot = (mayChu) => (mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }));
+
 /**
  * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
  * ctx: { flash: {is_flash_now, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.

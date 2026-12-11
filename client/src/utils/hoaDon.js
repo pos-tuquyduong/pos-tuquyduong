@@ -163,6 +163,17 @@ const gioHienThi = (s) => {
 export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
 
 /**
+ * GIAM-DOT-1 — tiền của bill DỰ PHÒNG (InvoicePreview — khi GET /hoa-don lỗi; InvoicePrint chép trường từ đơn, cùng tên cột pos_orders).
+ * Giá dòng in (tier_price = giá CUỐI) đã gồm Giờ vàng, đợt và hạng → "Tiền hàng" = tạm tính trừ ba khoản đó; "Chiết khấu" chỉ còn phần
+ * mã / voucher — đợt không lẫn vào Chiết khấu.
+ */
+export function tienDuPhong(d) {
+  const so = (x) => Number(x) || 0;
+  const trongGia = so(d?.flash_discount) + so(d?.giam_dot) + so(d?.tier_discount);
+  return { tienHang: so(d?.subtotal) - trongGia, chietKhau: so(d?.discount) - trongGia };
+}
+
+/**
  * DON-HOP-1 — phí giao của một đơn từ dữ liệu GET /hoa-don/:id: MỘT hàm cho tờ in (dungHoaDon) và chi tiết đơn ở màn Đơn.
  * `phi_giao` của máy chủ = phần KHÁCH TRẢ; phí GỐC = phần khách trả + giảm voucher ship + giảm mã Ahamove. Các dòng
  * (+gốc − giamAha − giamShip) cộng lại đúng phần khách trả, nên cộng cùng tiền hàng ra đúng Tổng cộng.

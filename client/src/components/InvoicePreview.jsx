@@ -4,6 +4,7 @@
  */
 import { useMemo } from 'react';
 import { qrSvg } from '../utils/veQr';
+import { tienDuPhong } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
 
 // Sample data for preview
 const SAMPLE_DATA = {
@@ -406,16 +407,16 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
           <span>Tiền hàng:</span>
-          <span>{formatCurrency(data.subtotal - (data.flash_discount || 0) - (data.giam_dot || 0) - (data.tier_discount || 0))}</span>
+          <span>{formatCurrency(tienDuPhong(data).tienHang)}</span>
         </div>
 
-        {config.show?.discount_detail && (data.discount - (data.flash_discount || 0) - (data.giam_dot || 0) - (data.tier_discount || 0)) > 0 && (
+        {config.show?.discount_detail && tienDuPhong(data).chietKhau > 0 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm', color: '#059669' }}>
             <span>Chiết khấu
               {data.discount_code ? ` (${data.discount_code})` : 
                data.discount_type === 'percent' ? ` (${data.discount_value}%)` : ''}:
             </span>
-            <span>-{formatCurrency(data.discount - (data.flash_discount || 0) - (data.giam_dot || 0) - (data.tier_discount || 0))}</span>
+            <span>-{formatCurrency(tienDuPhong(data).chietKhau)}</span>
           </div>
         )}
         
