@@ -68,3 +68,8 @@ Ghép main 11.12 (chat a786557a; mốc cổng nay là main c2d3cb08 — cổng G
   tổng 64 ca" (thoát 1) — đỏ đúng câu T0 (chưa bảng pos_nhat_ky_cai_dat), T1b 78 cửa thiếu dấu nhật ký (có routes/chu-khach.js PUT /), T17a–b
   (200 nhưng không dòng); T6 / T10 / T11 / T12 sập nhóm như trên gốc cũ. Code đã vá (HEAD 42078a2f): 83 đạt · 0 hỏng.
 - cong_cu/thu_NDAPI1.js — KHÔNG đổi ở phiên này; 3 lần chạy trên HEAD 11.12: 90 đạt · 0 hỏng (chat thấy đỏ — môi trường).
+
+# Chat POS bàn 50 — ghép nối đuôi 11.12 (main + HUY + KM + DONG-Y-2 + VOUCHER-3): chạy lại ở HEAD, số đổi
+SỐ CA cong_cu/thu_NHUCAU1.js: 152
+SỐ CA cong_cu/thu_GIAODIEN2.js: 115
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
