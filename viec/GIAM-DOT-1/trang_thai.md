@@ -555,8 +555,9 @@ CHƯA KIỂM:   Không thử giao diện thật trên điện thoại / máy in 
              bằng phép dò mã nguồn (E4c, C12b), không dựng cây React. Không đo bước 083 chép _sao_luu hai bảng đơn trên Turso thật (thời gian khởi động).
              thu_GIAMDOT1 / thu_GIAOMA1 [S5] chưa nằm trong kiem_tra_truoc_khi_giao.js (ngoài Phạm vi) → npm test chưa canh. Ca hai người cùng lưu chạy
              tuần tự trong một tiến trình, không phải hai máy thật. Số bước 083 và PHIEN_BAN 48 là TẠM. App KH chưa đọc trường mới (chat gửi thư).
-GIT:         xem dòng GIT cuối mục này (in sau commit)
-BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+GIT:         994fc282 GIAM-DOT-1: bằng chứng — dòng SỐ CA ghi đủ đường dẫn cong_cu/ (cổng A16)
+             b301f409 GIAM-DOT-1: soát bảo mật (0 lỗi — ĐẠT), đếm nghiệm thu 8/8, báo cáo 7 mục, bài học
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
 ## Bài học
@@ -583,7 +584,41 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài 
 - NGUYÊN TẮC 3 (K1): trước khi ghi một chỗ vá vào CHƯA KIỂM, grep `cong_cu/thu_*.js` tìm bài cũ đã có khung cho đường đó. Ví dụ: Ahamove → thu_GIAOMA1.
 - NGUYÊN TẮC 4 (K1 / K4): sau mỗi vòng sửa, số trong hồ sơ lấy từ lần chạy máy in ra, grep CẢ trang_thai.md lẫn bang_chung_do.txt tìm mọi dòng
   "TỔNG|ĐỐI CHỨNG|đạt ·"; đột biến kế hoạch đổi tên / bỏ thì ghi bảng đối chiếu.
+- NGUYÊN TẮC 5 (K7): dòng `SỐ CA` ghi ĐÚNG đường dẫn bài như cổng đọc (`SỐ CA cong_cu/thu_X.js: N`, cong.js:337 khớp nguyên `\S+`), và chạy
+  `cong.js chay` ngay sau lần bằng chứng đầu, không để tới cuối. Ví dụ: lần cổng đầu đỏ 13 dòng A16 chỉ vì thiếu tiền tố `cong_cu/`.
+- BỎ 3: lần chạy cổng đầu bị dừng vì giới hạn chạy nền 10 phút đặt quá ngắn — đặt lại 90 phút, chạy xong.
 - BỎ 1: chép hai file cùng tên vào một thư mục nháp — một lần, đã đổi tên bản lưu.
 - BỎ 2: các lần người gác chặn — đều là luật đã có, đã đổi cách làm; không có luật mới cần thêm.
 - Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đã có phép kiểm làm thay mà việc này phát hiện. Máy không sửa `KHUON_LOI.md`
   (ngoài Phạm vi) — bốn NGUYÊN TẮC trên là đề xuất cho chat soát gom vào HOC-<n>.
+
+## Cổng (`node tu_chay/cong.js chay . 5fcf2ed^ HEAD viec/GIAM-DOT-1`)
+
+Lần 1 (HEAD b301f409) — đỏ, nguyên các dòng ✗:
+```
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHMON1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH2.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_CHUKHACH1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAMDOT1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN2.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAOMA1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU2.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KH1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHAPI2.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHSP1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_QUYENRA1.js: <N>"
+✗ [A16] viec/GIAM-DOT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_THONGTINMON1.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 13 lý do
+```
+Sửa: 13 dòng `SỐ CA thu_…` → `SỐ CA cong_cu/thu_…` (số ca giữ nguyên), commit 994fc282.
+
+Lần 2 (HEAD 994fc282, cây sạch):
+```
+· CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo BH2 (chỉ cảnh báo, không đỏ): việc này đổi đúng một dòng thu_BH2.js (nhóm Khuyến mãi thêm nút `/settings?the=dotGiam`); gốc in 99 ca
+(98 đạt · 1 hỏng F6), head 100 đạt · 0 hỏng — khớp bang_chung_do.txt dòng thu_BH2. Mình chưa truy tới dòng nào của bài sinh ca thứ 100 (CHƯA KIỂM nhẹ).
+
+HEAD ĐÃ KIỂM: 994fc282
