@@ -40,3 +40,13 @@ VS-NUA-TRUOC-TACH (soi dấu mã TRƯỚC khi tách → mã đúng cũng bị ch
 
 ## Không đổi
 Hợp đồng `/api/kh` (App không đổi; lời `MA_VI_TRI_SAI` riêng chỉ ở cửa quầy `/api/pos/v2`), bản mẫu (thẻ khách bản mẫu không có form sửa), CSDL.
+
+## Agent phụ soát kế hoạch (11.12, chỉ đọc) — kết luận và cách xử lý
+1. Ngoài Phạm vi: không. 2. Ngắn hơn: không đáng kể (mẹo "boMaViTri(c) !== c" sót mã 7 ký tự và mã cụt "XXXXXXXX+") → giữ `MA_NUA_VOI`.
+3. Bổ sung: (a) "KHÔNG xoá địa chỉ" — cửa quầy không có route xoá, việc này không thêm (customers-v2.js chỉ GET / POST / PUT); (b) "ô giỏ" không hiện mã —
+   khung giao đọc cùng cửa quầy `choQuay` (S1 + GD cũ khoá); (c) SỐ CA: hai bài sửa (`thu_SODIACHI1.js`, `thu_SODIACHI1_GD.js`) ghi ở `bang_chung_do.txt`;
+   không bài cũ nào khoá "quầy bỏ mã" (grep `quayThem(` / `quaySua(`: không ca nào gửi chữ có mã) — 0 ca cũ phải đổi.
+   (d) Phiếu "giữ cách hiện tại (bỏ mã) NHƯNG báo": hiểu là trả 400 `MA_VI_TRI_SAI` và KHÔNG lưu — báo trước khi lưu thì nhân viên dán lại đủ mã; lưu
+   rồi mới báo sẽ để lại một địa chỉ "chưa có vị trí" im lặng đúng như lỗi gốc.
+4. Song song: không sót. Chặn nhầm: chỉ khi chữ có 4–8 chữ số 2–9 dính "+" (vd "2345+67") — hiếm, lời báo nói rõ cách sửa. Độ dài: `DIA_CHI_QUA_DAI` kiểm
+   TRƯỚC `MA_NUA_VOI` (chữ > 200 không tới phép soi).

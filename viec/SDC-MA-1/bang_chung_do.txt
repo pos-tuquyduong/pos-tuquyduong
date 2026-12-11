@@ -1,0 +1,16 @@
+BẰNG CHỨNG ĐỎ TRÊN GỐC — SDC-MA-1 (11.12.2026)
+Gốc = code chưa vá ở commit 46f78e6 (server/ + client/src/ giống hệt 445fe85 PHIEU = main sau #218) + bài thử mới của việc này.
+
+1) cong_cu/thu_SODIACHI1.js (SỬA thường — thêm mục [M1–M8]; hành vi "quầy bỏ mã" chủ quán duyệt đổi 11.12 18:58, LUAT §6.8)
+   GỐC:  SO-DIA-CHI-1 (máy chủ): 107 đạt · 11 hỏng
+     ✗ M1 (ma_vi_tri null) ✗ M1b (co_vi_tri false) ✗ M7c (address không mã) ✗ M7 (gửi Ahamove "Số 8 ngách …" không mã) ✗ M2 ✗ M7b ✗ M3
+     ✗ M3b (400 DIA_CHI_CAN_CHU — chỉ mã bị cắt hết) ✗ M5 (HTTP 201 — mã nửa vời lưu im lặng) ✗ M5b ✗ M6b (vị trí không đổi theo mã mới)
+     (M4, M6, M8, M8b xanh trên gốc — là ca K5 "phải KHÔNG đổi")
+   HEAD: SO-DIA-CHI-1 (máy chủ): 118 đạt · 0 hỏng
+
+2) cong_cu/thu_SODIACHI1_GD.js (SỬA thường — thêm GD13d)
+   GỐC:  SO-DIA-CHI-1 (màn quầy): 52 đạt · 1 hỏng — ✗ GD13d (form sửa: "Tên địa chỉSố nhà, ngõ / ngách, tên đườngGhi chú cho shipperLưuHuỷ", không có dòng vị trí)
+   HEAD: SO-DIA-CHI-1 (màn quầy): 53 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_SODIACHI1.js: 118
+SỐ CA cong_cu/thu_SODIACHI1_GD.js: 53
