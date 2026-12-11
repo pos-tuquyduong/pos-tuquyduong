@@ -9,12 +9,13 @@ const express = require('express');
 const { query, queryOne, run } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
-const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
+const { COT_THONG_TIN, TOI_DA_NHAN_MON, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, GIOI_HAN_ANH_NGUYEN_LIEU, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
 const nhuCau = require('../utils/nhuCau');   // NHU-CAU-1: danh sách nhu cầu là dữ liệu
+const nhanMon = require('../utils/nhanMon');   // NHAN-MON-1: nhãn món — danh sách + MỘT hàm quyết nhãn (quầy nhan_hien, App nhan)
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh nhóm món
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
@@ -54,6 +55,7 @@ async function layMenuQuay(category, cho) {
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
   const toiDaPhan = await docToiDaPhan(queryOne);   // TOPPING-2: theo Cài đặt (đọc MỘT lần cho cả menu)
+  const nhanCua = await nhanMon.choMenu({ query, queryOne });   // NHAN-MON-1: đọc danh sách nhãn MỘT lần cho cả menu
   return ds.filter((p) => !cho || Number(cho === 'app' ? p.nhom_hien_app : p.nhom_hien_quay) === 1).map((p) => {
     const k = kho.get(p.id) || { stock_quantity: null, khong_quan_kho: false, chua_cong_thuc: true };
     return {
@@ -68,7 +70,8 @@ async function layMenuQuay(category, cho) {
       nhom_thu_tu: p.nhom_thu_tu ?? THU_TU_CHUA_NHOM,
       nhom_hien_quay: Number(p.nhom_hien_quay),
       nhom_hien_app: Number(p.nhom_hien_app),
-      ...docThongTin(p), // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách (cả giới thiệu dài, link video)
+      ...docThongTin(p), // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách (cả giới thiệu dài, link video) · NHAN-MON-1: nhan[] = id đã tích
+      nhan_hien: nhanCua(p),   // NHAN-MON-1: chip ở màn Bán hàng = [{ id, ten, mau, mau_chu }] (App: kh/index.js monKhach)
       stock_quantity: k.stock_quantity,
       khong_quan_kho: k.khong_quan_kho,
       chua_cong_thuc: k.chua_cong_thuc,
@@ -244,6 +247,8 @@ const LOI_THONG_TIN = {
   MA_KHONG_HOP_LE: 'Nhu cầu hoặc thể chất có mã không hợp lệ',
   QUA_DAI: 'Mô tả, công dụng, thành phần, giới thiệu hoặc link video dài quá giới hạn',
   YOUTUBE_SAI: 'Link video phải là link https của YouTube (youtube.com hoặc youtu.be)',   // THONG-TIN-MON-1
+  QUA_NHIEU_NHAN: `Mỗi món tối đa ${TOI_DA_NHAN_MON} nhãn`,   // NHAN-MON-1
+  NHAN_SAI: 'Có nhãn món không còn trong danh sách — tải lại trang rồi tích lại',
   YEU_CAU_KHONG_HOP_LE: 'Thông tin món không hợp lệ',
 };
 
@@ -259,7 +264,8 @@ router.put('/thong-tin', authenticate, checkPermission('sua_mon_gia'), async (re
     if (!loai || typeof loai !== 'string' || ma === undefined || ma === null || ma === '') {
       return res.status(400).json({ error: 'Thiếu thông tin món', code: 'YEU_CAU_KHONG_HOP_LE' });
     }
-    const kq = chuanThongTin(b, await nhuCau.dsMa({ query }));   // NHU-CAU-1: mã nhu cầu theo bảng (mã ẩn vẫn nhận — món giữ tick)
+    // NHU-CAU-1: mã nhu cầu theo bảng (mã ẩn vẫn nhận — món giữ tick). NHAN-MON-1: id nhãn theo bảng — chỉ đọc khi có khoá `nhan` (App / màn cũ không gửi).
+    const kq = chuanThongTin(b, await nhuCau.dsMa({ query }), 'nhan' in b ? await nhanMon.dsId({ query }) : []);
     if (kq.loi) return res.status(400).json({ error: LOI_THONG_TIN[kq.loi], code: kq.loi });
     const cot = Object.keys(kq.doi);
     if (!cot.length) return res.status(400).json({ error: LOI_THONG_TIN.YEU_CAU_KHONG_HOP_LE, code: 'YEU_CAU_KHONG_HOP_LE' });
@@ -515,6 +521,12 @@ router.put('/nhu-cau/bang', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.luuBan
 router.delete('/nhu-cau/:ma', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoa(tx, req.params.ma, ai)));
 router.put('/nhu-cau/:ma/anh', ...CHI_CHU, nhanAnhNhuCau, ghiNhuCau((tx, req, ai) => nhuCau.ghiAnh(tx, req.params.ma, req.body, ai)));
 router.delete('/nhu-cau/:ma/anh', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoaAnh(tx, req.params.ma, ai)));
+// NHAN-MON-1: nhãn món (pos_nhan_mon) — luật ở utils/nhanMon.js; cùng cách kiểm quyền với nhu cầu (đọc: đăng nhập; ghi: chỉ chủ quán).
+router.get('/nhan-mon', authenticate, async (req, res) => {
+  try { res.json({ success: true, ...(await nhanMon.docCaiDat({ query })) }); } catch (err) { loiGhi(res, err); }
+});
+router.put('/nhan-mon', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhanMon.luuDs(tx, req.body?.ds, ai)));
+router.delete('/nhan-mon/:id', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhanMon.xoa(tx, req.params.id, ai)));
 router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (App KH) — cùng kiểm với ảnh món
   const { ma, phienBan } = req.params;
   if (!nhuCau.MAU_MA.test(ma) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
