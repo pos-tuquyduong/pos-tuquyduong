@@ -94,3 +94,13 @@ SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
 
 SỐ CA cong_cu/thu_DONGY2.js: 43
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
+
+== Vòng sửa 4 phần 2 (11.12.2026, chat soát thay): thu_DONGY2.js thêm C9b (huỷ đơn App của khách chưa đồng ý → 400 DA_TRA_GOI_QUAN của chính cửa,
+   KHÔNG 403 CHUA_DONG_Y, ví không đổi). Bản bài = HEAD 75692323. Chạy lại (A16):
+-- trên kho GỐC 9490226 → 24 đạt · 20 hỏng · SỐ CA 44 (C9b xanh trên gốc — ca K5; khoá bằng đột biến VS-CHAN-HUY-DON: BẮT ✗ C9b)
+-- bản C9b đầu ("200 + ví hoàn") trên HEAD f27a8a68 → 43 · 1: ✗ C9b … — HTTP 200 AYTYNRRX7 · HTTP 400 · DA_TRA_GOI_QUAN undefined · ví 175000→175000
+   (đơn trả ví không huỷ được từ App — donApp.huyDon; sửa ca theo code)
+-- trên code ĐÃ VÁ (HEAD 75692323): TỔNG: 44 đạt · 0 hỏng · SỐ CA 44
+
+SỐ CA cong_cu/thu_DONGY2.js: 44
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 189
