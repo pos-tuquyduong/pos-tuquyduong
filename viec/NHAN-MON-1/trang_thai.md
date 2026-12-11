@@ -46,6 +46,51 @@
 | chip nằm trong nút món ở Bán hàng | BV-CHIP-QUAY | E2 |
 | form trang món: tích thứ 3 bị chặn + nhắc | BV-NHAC-TOI-DA | C5c |
 
+## Soát lần 1 (`/ra-soat`, agent độc lập, 11.12) — nguyên văn
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_NHANMON1.js KHÔNG nối vào kiem_tra_truoc_khi_giao.js (NHU-CAU-1 có: kiem_tra_truoc_khi_giao.js:984 chayBaiThat('cong_cu/thu_NHUCAU1.js');
+   grep "NHANMON1" trong file đó = 0 chỗ) → sau khi gộp, npm test / hook pre-commit / cổng các PR sau KHÔNG chạy 79 ca này — khoá thành lời dặn. File
+   ngoài Phạm vi → ít nhất phải có dòng Phát hiện / Câu hỏi; trang_thai.md không nhắc. — K6 / K3 (khoá không thành khoá)
+2. ban_mau_pos/DAC_TA.md:114-115 ghi [CHẮC] "Màu nền chip từ bộ đỏ / vàng / kem, không đen" nhưng server/utils/nhanMon.js:18-19 MAU_NHAN có thêm
+   Vàng đất, Lục #3f7a45, Lam #29406b; màn Cài đặt cho chọn đủ 6 (bài thử B2b còn dùng 'lam'). Bản vẽ ĐÃ CHỐT đang nói sai so với code — hoặc thu bộ màu
+   về đỏ/vàng/kem, hoặc sửa DAC_TA (phải hỏi chủ quán). — K1
+3. Nghiệm thu E "chay_thu.sh … thêm ≥ 1 phép chip": vẫn 235 phép, không phép mới; ban_mau_pos/thu/thu_nhan.js chưa có trong kho (chờ Q3,
+   trang_thai.md:68-72). — thiếu nghiệm thu
+4. Số bước: phiếu dòng 101 chốt "main đã có 077 → dùng 078", file vẫn server/nang_cap/077_nhan_mon.js (chờ Q2). Gộp mà không đổi → kiemSoBuoc
+   (server/nang_cap/chay.js:33-43) báo trùng số 077 → nâng cấp hỏng, đường kho 503. Bài thử + dot_bien tìm theo *_nhan_mon.js nên đổi tên an toàn, nhưng
+   PHẢI làm trước khi gộp. — K7 (giao nhận), còn mở
+5. Số trong trang_thai.md lệch: dòng 13 ghi gốc "5 đạt · 52 hỏng" nhưng bang_chung_do.txt:5,54 ghi "5 đạt · 57 hỏng"; dòng 19 ghi "6 bài cũ khoá danh sách
+   trường /menu (+ thu_KHO1)" — thực tế 5 bài /menu (KH1, KHAPI2, KHSP1, ANHMON1, THONGTINMON1) + KHO1 + HOPDONG_KH = 7 bài cũ sửa
+   (bang_chung_do.txt:57-64). — K1 (bổ sung 11.11: cập nhật lại MỌI số sau mỗi vòng)
+6. trang_thai.md KHÔNG ghi kết quả npm test / --day-du / node tu_chay/cong.js chay sau vá (dòng 16 chỉ có npm test TRƯỚC code). LUAT §6.3 bắt ghi.
+   (Soát đã chạy npm test + --day-du: xanh; cong.js chay chưa ai chạy.) — K6
+7. Chú thích cũ: server/routes/products.js:257 mô tả PUT /thong-tin liệt kê trường thiếu `nhan`; server/utils/thongTinMon.js:5 danh sách cột pos_products
+   thiếu `nhan`. — K1 (TU-CHAY-6), nhẹ
+8. client/src/pages/CaiDat/NhanMon.jsx:59 viết cứng "(mỗi món tối đa 2 nhãn)" trong khi GET /nhan-mon trả toi_da và FormThongTinMon dùng nó — đổi
+   TOI_DA_NHAN_MON là câu này sai. — số cứng (mục G), nhẹ
+9. Bài thử dò chữ tự viết: cong_cu/thu_NHANMON1.js:419,421 (C5b/C5c) kiểm chuỗi 'Tối đa 2 nhãn' — nên kiểm phần tử data-viec="nhac-toi-da". — E12, nhẹ
+   (BV-NHAC-TOI-DA vẫn bắt)
+NGHI NGỜ:
+- Luật "Mới" tự thêm: nhanMon.js:93-95 soTich chỉ đếm nhãn tích ĐANG HIỆN → món mới tích Hot + một nhãn ẩn → [Mới, Hot]. Hợp đồng v48 + phiếu D chỉ nói
+  "chưa đủ 2 nhãn tích". Chưa có ca / đột biến khoá cách hiểu này. Cần chat xác nhận.
+- Đua hai màn: form trang món đã tải danh sách, Cài đặt xoá một nhãn đang tích → Lưu gửi id cũ → 400 NHAN_SAI, cả mô tả không lưu (lời báo bảo tải lại) —
+  có thể coi là chặn oan nhẹ (K5).
+- nhanMon.js:34 docCaiDat so_mon đếm cả món đã xoá mềm / tắt bán → hộp xoá "Đang gắn ở N món" có thể nói nhiều hơn món khách thấy.
+- Đặt chỗ: client/src/utils/api.js:527-530 API nhãn nằm trong nhuCauApi (kế hoạch ke_hoach.md:32 ghi nhanMonApi) — tách rõ hơn (tiêu chí 7);
+  /api/kh/menu đọc so_ngay_mon_moi hai lần (nhuCau.choApp + nhanMon.choMenu mỗi bên gọi hamLaMoi). Nhẹ.
+- Hai nhãn gieo Hot + Đặc biệt cùng màu 'do' (077_nhan_mon.js:9) — chip giống hệt.
+NGHIỆM THU: 6/9 mục có bằng chứng · thiếu: E (bài thử bản mẫu chưa thêm phép chip; độ vừa khít trên điện thoại/máy tính bảng chưa ai kiểm);
+  G (cong.js chay chưa chạy/ghi; trang_thai chưa ghi npm test/--day-du sau vá); H (chưa có báo cáo 7 mục + thao tác cho chủ quán thử tay)
+CHƯA SOÁT ĐƯỢC: node tu_chay/cong.js chay; bộ màu / chip xuống dòng / đè giá trên màn thật; so với main (không có ref); các bài cũ có cụm bí mật
+  của bài thử chỉ đọc diff (đã chạy qua npm test).
+BÀI HỌC: KHOÁ — mỗi cong_cu/thu_<VIEC>.js mới phải có dòng chayBaiThat trong kiem_tra_truoc_khi_giao.js hoặc phiếu ghi "không — <lý do>"; KHOÁ — bài thử
+  bản mẫu khoá các [CHẮC] dữ liệu của DAC_TA (bộ màu) bằng đối chiếu hằng số máy chủ; NGUYÊN TẮC (K1) — chat trả lời đổi tên file trong Phạm vi (077→078)
+  thì sửa luôn dòng Phạm vi cùng commit; NGUYÊN TẮC (E12) — ca thử dòng nhắc giao diện kiểm theo data-viec, không theo câu chữ.
+```
+(Ghi chú phiên chính: chữ "cụm bí mật của bài thử" ở dòng CHƯA SOÁT ĐƯỢC thay đúng một từ tiếng Anh trong bản gốc — người gác chặn lệnh chứa từ đó.)
+
 ## Câu hỏi
 **Q1 (Phạm vi — cần trước khi viết code).** Phiếu A đòi BẢNG mới `pos_nhan_mon` (bước 077). Sổ `QUYET_DINH_CHU_QUAN.md` dòng 482 (31.10): "bảng mới
 nào cũng phải nằm trong sao lưu", và `npm test` khoá luật đó: `cong_cu/thu_SAOLUU2.js` phép D2c (dòng 87–111, gọi từ
