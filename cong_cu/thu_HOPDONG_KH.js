@@ -191,6 +191,15 @@ async function main() {
   k('v49: ba cửa hộp tin đúng token + `tra`; "Ghi chú v49" đủ ý (hai công tắc, khuyen_mai ngoài aps, mo lạ → Trang chủ, 404, trần /menu); nhật ký v49 THONG-BAO-KM-1; PHIEN_BAN ≥ 48',
     thieuHop.length === 0 && thieuChuV49.length === 0 && /^- v49 · [^\n]*THONG-BAO-KM-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 49,
     `${[...thieuHop, ...thieuChuV49].join(', ')} · v${HD.phien_ban}`);
+  // v50 (THONG-BAO-KM-2; số TẠM): cửa mã săn sale KHÔNG token + `tra` đúng 4 trường; "Ghi chú v50" đủ ý (ma:<MÃ>, không mã riêng, ma_giam, con_luot null,
+  // trần /menu); nhật ký v50 THONG-BAO-KM-2; PHIEN_BAN ≥ 50. ĐỎ trên hợp đồng gốc (v49).
+  const cuaSan = HD.cua.find((x) => x.duong === '/ma-san-sale' && x.pt === 'GET');
+  const ghiV50 = cat(md, '### Ghi chú v50 —', '\n### ');
+  const thieuChuV50 = ['`ma:<MÃ>`', 'mã riêng', '`ma_giam`', '`null`', 'QUA_NHIEU_LAN', '`/menu`', 'hộp tin'].filter((f) => !ghiV50.includes(f));
+  k('v50: GET /ma-san-sale không token, `tra` đúng 4 trường; "Ghi chú v50" đủ ý; nhật ký v50 THONG-BAO-KM-2; PHIEN_BAN ≥ 50',
+    !!cuaSan && cuaSan.token === false && JSON.stringify(cuaSan.tra) === JSON.stringify(['data[].ma', 'data[].mo_ta', 'data[].het_han', 'data[].con_luot'])
+    && thieuChuV50.length === 0 && /^- v50 · [^\n]*THONG-BAO-KM-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 50,
+    `${JSON.stringify(cuaSan)} · thiếu: ${thieuChuV50.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -458,6 +467,9 @@ async function main() {
       idTinKm = Number(tinKm.lastInsertRowid);
       await db.run("INSERT INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, id, ?, 'hop' FROM pos_customers WHERE phone = ?", [idTinKm, getNow(), SDT]);
     }
+    // v50 (THONG-BAO-KM-2): một mã chung bật "Hiện trên App" → GET /ma-san-sale đủ 4 trường. Kho gốc chưa có cột hien_app → bỏ qua (ca đủ trường tự đỏ).
+    await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active, hien_app, created_at)
+      VALUES ('SANSALE10', 'percent', 10, 5, 1, 1, 1, ?)`, [getNow()]).catch(() => null);
   };
 
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
