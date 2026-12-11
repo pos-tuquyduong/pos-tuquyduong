@@ -734,3 +734,9 @@ Cảnh báo (không chặn): A16 — bài mới in 64 ca trên gốc ≠ 83 ca �
 Lần chạy `chay` này không báo A6 (khác lần `tinh` thử trước đó) → Câu hỏi MỚI A (Phạm vi `cong_cu/thu_P26a.js`, bước 082) không còn chặn cổng;
 vẫn giữ để chủ quán xác nhận. Câu hỏi B: mốc cổng đúng là c2d3cb08 (mốc cũ `ccccf53c^` kéo cả file của main vào → 90 dòng A6).
 HEAD ĐÃ KIỂM: 5e0c0129
+
+## Chat POS bàn 50 — ghép nối đuôi + gộp (11.12)
+- Bước 082 giữ. Chạy ở HEAD: NHATKYCAIDAT1 83/0 · DTLUI1 50/0 · GONMENU1 79/0 · GONMENU2 63/0 · QUYENRA1 77/0 · NHUCAU1 152/0 · GIAODIEN2 115/0 · SAOLUU2 40/0 · ANHTHE1 187/0 · THONGBAOKM1 176/0.
+- Phát hiện: cửa Cài đặt của THONG-BAO-KM-1 (khoá tbkm_* đi qua PUT /settings → đã có nhật ký chung); cửa riêng thong_bao/duong.js chưa vào danh sách 24 file — làm sau khai trương.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 307d79a9
