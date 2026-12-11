@@ -7,6 +7,7 @@
 const { addDaysToDateString } = require('../utils/helpers');
 const { docDs, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // KHO-MON-1
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
+const { docCo } = require('../utils/coLy');   // CO-LY-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
 
@@ -59,9 +60,13 @@ async function docSanPham(csdl) {
     COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, s.cach_pha, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
     COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh
     FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id WHERE COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);
+  // CO-LY-1: cỡ của từng món (kể cả cỡ đang ẩn — màn sửa món nạp đủ bảng) + danh sách cỡ của quán
+  const coMon = await csdl.query('SELECT mc.san_pham_id, mc.co_ma AS ma, mc.gia, mc.he_so FROM pos_mon_co mc JOIN pos_co_ly c ON c.ma = mc.co_ma ORDER BY c.thu_tu, c.ma');
   return {
     san_pham: sp.map((p) => ({ ...p, topping_cho_mon: docDs(p.topping_cho_mon).map(Number), ghi_chu_nhanh: docDs(p.ghi_chu_nhanh), cach_pha: cachPha.docBuoc(p.cach_pha),
-      cong_thuc: dong.filter((d) => d.san_pham_id === p.id).map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })) })),
+      cong_thuc: dong.filter((d) => d.san_pham_id === p.id).map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })),
+      co: coMon.filter((c) => c.san_pham_id === p.id).map((c) => ({ ma: c.ma, gia: Number(c.gia), he_so: Number(c.he_so) })) })),
+    co_ly: await docCo(csdl),
     // XOA-MON-1: ngăn "Món đã xoá" (mới xoá trước) — cũng là nguồn TÊN của thành phần công thức đã xoá ở màn sửa món
     da_xoa: await csdl.query('SELECT id, name, xoa_luc, xoa_boi FROM pos_products WHERE da_xoa = 1 ORDER BY xoa_luc DESC, id DESC'),
     gioi_han_cach_pha: cachPha.GIOI_HAN,   // HUONG-DAN-PHA-1: màn đọc giới hạn từ máy chủ — một nguồn

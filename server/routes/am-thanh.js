@@ -9,10 +9,10 @@
  */
 const express = require('express');
 const crypto = require('crypto');
-const { query, queryOne, run, traLoiKho } = require('../database');
+const { query, queryOne, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
-const { trongGiaoDich, loiGhi } = require('./wallets');
+const { loiGhi } = require('./wallets');
 const {
   GIOI_HAN_AM_THANH, SO_TIENG_TOI_DA, THOI_LUONG_TOI_DA_MS, TEN_TOI_DA, DO_DAI_PHIEN_BAN, CACHE_AM_THANH, AM_LUONG_MAC_DINH,
   TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, loiQuaLon, loiQuaDai,
@@ -66,6 +66,12 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// NHATKY-CAIDAT-1: tiếng = tệp → chỉ ghi tên + "đã đổi" (phien_ban là ẢNH trong nhatKyCaiDat); xoá kèm các khoá tiếng về 'ding'.
+const nk = require('../utils/nhatKyCaiDat');
+const nkTieng = (id) => ({ cua: 'am_thanh', man: 'Âm thanh', chup: async (tx, kq) => ({
+  ...((id ?? (kq?.changes ? kq.lastInsertRowid : null)) == null ? {}   // câu thêm có điều kiện (đầy) → changes 0: không có dòng mới
+    : await nk.chupDong(tx, 'SELECT id AS _id, ten AS _ten, ten, phien_ban FROM pos_am_thanh WHERE id = ?', [Number(id ?? kq.lastInsertRowid)])),
+  ...(id == null ? {} : await nk.chupKhoa(tx, VIEC.map((v) => khoaCuaViec(v).khoa_tieng))) }) });
 /** POST /?ten=&thoi_luong_ms= — thân = byte tiếng. Kiểu theo byte đầu; thời lượng là số máy đã đọc (máy chủ không giải mã — giới hạn thật là 100 KB). */
 router.post('/', authenticate, checkPermission('manage_settings'), nhanTep, async (req, res) => {
   const kieu = Buffer.isBuffer(req.body) ? loaiAmThanh(req.body) : null;   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khách khai
@@ -78,9 +84,9 @@ router.post('/', authenticate, checkPermission('manage_settings'), nhanTep, asyn
   try {
     const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
     // Đếm NGAY trong câu ghi: hai người cùng tải khi còn một chỗ thì chỉ một câu ghi được (changes = 0 → đầy).
-    const ghi = await run(`INSERT INTO pos_am_thanh (ten, loai, du_lieu, phien_ban, kich_thuoc, thoi_luong_ms, tao_luc)
+    const ghi = await nk.ghi(req, nkTieng(), (tx) => tx.run(`INSERT INTO pos_am_thanh (ten, loai, du_lieu, phien_ban, kich_thuoc, thoi_luong_ms, tao_luc)
       SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM pos_am_thanh) < ?`,
-    [ten, kieu, req.body.toString('base64'), phienBan, req.body.length, Number(tho), getNow(), SO_TIENG_TOI_DA]);
+    [ten, kieu, req.body.toString('base64'), phienBan, req.body.length, Number(tho), getNow(), SO_TIENG_TOI_DA]));
     if (!ghi.changes) return loi(res, 400, 'AM_THANH_DAY', `Đã đủ ${SO_TIENG_TOI_DA} tiếng — xoá bớt một tiếng rồi tải lại`);
     res.json({ success: true, tieng: dangApi(await queryOne('SELECT id, ten, loai, phien_ban, kich_thuoc, thoi_luong_ms, tao_luc FROM pos_am_thanh WHERE id = ?', [ghi.lastInsertRowid])) });
   } catch (err) { loiGhi(res, err); }
@@ -91,7 +97,7 @@ router.delete('/:id', authenticate, checkPermission('manage_settings'), async (r
   if (!/^\d+$/.test(req.params.id)) return loi(res, 404, 'AM_THANH_KHONG_CO', 'Không có tiếng này');
   const id = Number(req.params.id);
   try {
-    const veDing = await trongGiaoDich(async (tx) => {
+    const veDing = await nk.ghi(req, nkTieng(id), async (tx) => {
       const ve = [];
       for (const v of VIEC) {
         const r = await tx.run('UPDATE pos_settings SET value = ?, updated_at = ? WHERE key = ? AND value = ?', ['ding', getNow(), khoaCuaViec(v).khoa_tieng, `tai:${id}`]);

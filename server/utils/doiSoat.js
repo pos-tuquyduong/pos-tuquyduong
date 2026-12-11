@@ -50,6 +50,7 @@ const AP_DUNG_TU = {
   I17: '2026-10-04',  // P26b
   I18: '2026-10-14',  // P26c
   I19: '2026-10-14',  // P26c
+  I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
   CK: null,           // P3 — bảng mới, không có dòng cũ
@@ -191,14 +192,21 @@ async function tongHop(tu, den) {
       (SELECT COUNT(*) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_khach,
       (SELECT COALESCE(SUM(diem_bo), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_diem,
       (SELECT COALESCE(SUM(so_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_goi,
-      (SELECT COALESCE(SUM(gia_tri_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_gia_tri_goi`,
-    Array.from({ length: 10 }, () => [tu, den]).flat()),
+      (SELECT COALESCE(SUM(gia_tri_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_gia_tri_goi,
+      -- GIAM-DOT-1: tiền giảm theo từng đợt (tên lúc bán) của đơn còn completed trong kỳ = Σ (giá gốc − giá đợt) × số lượng; đơn huỷ không tính.
+      -- Cùng câu với voucher (H2 khoá số câu) — json_group_array gom nhiều đợt vào một ô.
+      (SELECT json_group_array(json_object('dot_id', dot_id, 'ten', ten, 'so_tien', so_tien, 'so_dong', so_dong)) FROM (
+        SELECT oi.dot_id, oi.ten_dot AS ten, SUM(ROUND((oi.unit_price - oi.dot_unit_price) * oi.quantity)) AS so_tien, COUNT(*) AS so_dong
+        FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE oi.dot_unit_price IS NOT NULL AND o.status = 'completed'
+          AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY oi.dot_id, oi.ten_dot ORDER BY MIN(oi.id))) AS dot`,
+    Array.from({ length: 11 }, () => [tu, den]).flat()),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
-    xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) } };
+    xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
+    dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })) };   // GIAM-DOT-1
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───
@@ -299,6 +307,7 @@ const KHOA = {
   I17: [[/^yêu cầu hoàn #(\d+)/, 'ky', lo((ph) => `SELECT id AS k, COALESCE(processed_at, requested_at) AS d FROM pos_refund_requests WHERE id IN (${ph})`)]],
   I18: [[/^ví (\S+): tổng nạp/, 'toan_so', viMoiNhat]],
   I19: [[/^đơn (\S+): khách nhận lại/, 'ky', donMoiNhat]],
+  I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.

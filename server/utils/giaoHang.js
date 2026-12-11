@@ -156,7 +156,8 @@ function kiemMucGiam(b) {
 }
 const INS_MA = `INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, tran, luot_tong, han, tao_luc, nguoi_tao, lo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 /** Dán danh sách: mỗi dòng một mã, mỗi mã MỘT lượt, chung hạn + mức giảm. Dòng rỗng bỏ; trùng (cả trong kho, không phân biệt hoa thường) và sai mẫu báo lại. */
-async function danMa(b, user) {
+/** `nhatKy(tx, lam)`: route bọc vòng ghi để ghi Nhật ký Cài đặt trong CÙNG giao dịch (mặc định: chạy thẳng). */
+async function danMa(b, user, nhatKy = (tx, lam) => lam(tx)) {
   const m = kiemMucGiam(b);
   if (m.loi) return m;
   const dong = typeof b?.danh_sach === 'string' ? b.danh_sach.split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean) : [];
@@ -166,14 +167,16 @@ async function danMa(b, user) {
   let them = 0;
   const tx = await beginTransaction();
   try {
-    for (const ma of dong) {
-      if (!MAU_MA.test(ma)) { sai.push(ma.slice(0, 60)); continue; }
-      const khoa = ma.toUpperCase();
-      if (thay.has(khoa) || await tx.queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [khoa])) { trung.push(ma); continue; }
-      thay.add(khoa);
-      await tx.run(INS_MA, [ma, 'mot_lan', m.kieu_giam, m.gia_tri, m.tran, 1, m.han, now, user?.username || null, now]);
-      them++;
-    }
+    await nhatKy(tx, async () => {
+      for (const ma of dong) {
+        if (!MAU_MA.test(ma)) { sai.push(ma.slice(0, 60)); continue; }
+        const khoa = ma.toUpperCase();
+        if (thay.has(khoa) || await tx.queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [khoa])) { trung.push(ma); continue; }
+        thay.add(khoa);
+        await tx.run(INS_MA, [ma, 'mot_lan', m.kieu_giam, m.gia_tri, m.tran, 1, m.han, now, user?.username || null, now]);
+        them++;
+      }
+    });
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -183,7 +186,7 @@ async function danMa(b, user) {
   return { them, trung: trung.slice(0, 50), sai: sai.slice(0, 50) };
 }
 /** Một mã nhiều lượt: mã + số lượt + hạn + mức giảm. */
-async function nhieuLuotMa(b, user) {
+async function nhieuLuotMa(b, user, q = { run }) {
   const m = kiemMucGiam(b);
   if (m.loi) return m;
   const ma = typeof b?.ma === 'string' ? b.ma.trim() : '';
@@ -192,7 +195,7 @@ async function nhieuLuotMa(b, user) {
   if (!Number.isInteger(luot) || luot < 1 || luot > MA_LUOT_TOI_DA) return loi(400, 'LUOT_SAI', `Số lượt từ 1 đến ${MA_LUOT_TOI_DA}`);
   if (await queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [ma.toUpperCase()])) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho');
   const now = getNow();
-  try { await run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]); }
+  try { await q.run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]); }
   catch (e) { if (/UNIQUE/i.test(String(e?.message))) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho'); throw e; }   // hai người cùng thêm một mã
   return { them: 1 };
 }
@@ -305,11 +308,11 @@ async function goiY(q) {
     return { cach: 'goi_y', goi_y: chu.length >= 2 ? (await aha.goiYDiaChi(chu)).slice(0, 10) : [] };
   } catch (e) { return loiAhamove(e); }
 }
-async function datDiemLay(b) {
+async function datDiemLay(b, q = { run }) {   // q: route truyền câu ghi bọc Nhật ký Cài đặt — giao dịch CHỈ quanh câu ghi, không quanh lời gọi Ahamove
   try {
     const d = await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
-    await run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('giao_diem_lay', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+    await q.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES ('giao_diem_lay', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value,
       updated_at = excluded.updated_at`, [JSON.stringify({ dia_chi: d.dia_chi, lat: d.lat, lng: d.lng }), getNow()]);
     return { diem_lay: { dia_chi: d.dia_chi, lat: d.lat, lng: d.lng } };
   } catch (e) { return loiAhamove(e); }
@@ -505,10 +508,10 @@ async function chotHuyGiao(tx, { c, doDaPha }, order, user, now) {
     ['huy', now, String(order.cancelled_reason || '').slice(0, 300), doDaPha, c.id, c.trang_thai]);
   await nhaMa(tx, order.id);   // GIAO-MA-1: huỷ trước khi gọi xe → lượt mã về kho
   if (doDaPha !== 'bo_di') return;
-  const mon = await tx.query(`SELECT product_code, MIN(product_name) AS ten, SUM(quantity) AS sl, MAX(unit_price) AS gia FROM pos_order_items
-    WHERE order_id = ? AND product_id > 0 GROUP BY product_code`, [order.id]);
+  const mon = await tx.query(`SELECT product_code, co_ma, MIN(product_name) AS ten, SUM(quantity) AS sl, MAX(unit_price) AS gia FROM pos_order_items
+    WHERE order_id = ? AND product_id > 0 GROUP BY product_code, COALESCE(co_ma, '')`, [order.id]);   // CO-LY-1: mỗi cỡ một dòng hàng hỏng, giá đúng cỡ
   for (const m of mon) {
-    await ghiHangHong(tx, { order, product_code: m.product_code, ten: m.ten, soLuong: Number(m.sl), gia: Number(m.gia), reason: 'other',
+    await ghiHangHong(tx, { order, product_code: m.product_code, coMa: m.co_ma ?? null, ten: m.ten, soLuong: Number(m.sl), gia: Number(m.gia), reason: 'other',
       reason_note: `Huỷ đơn giao ${order.code} — đồ đã pha bỏ đi`, action: 'none', refund: 0, user });
   }
 }

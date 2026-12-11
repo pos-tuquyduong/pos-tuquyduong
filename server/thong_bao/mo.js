@@ -1,7 +1,8 @@
 /**
  * THONG-BAO-KM-1 — `mo` (chỗ App mở khi khách chạm tin) = danh sách MỘT chỗ (luật cấu trúc 4; hợp đồng ghi: App gặp `mo` lạ → mở Trang chủ).
  *   trang_chu · menu · vi · uu_dai · gio_vang · mon:<mã món đang có trên menu App> · ct:<mã chương trình đang chạy>
- *   don:<mã đơn> chỉ máy chủ tự dựng cho tin đơn trong hộp tin — tin soạn tay KHÔNG dùng. ma:<MÃ> (mã săn sale) mở ở bước 4.
+ *   ma:<MÃ săn sale đang hiện trên App> (maSanSale.js — cùng vị từ với GET /api/kh/ma-san-sale)
+ *   don:<mã đơn> chỉ máy chủ tự dựng cho tin đơn trong hộp tin — tin soạn tay KHÔNG dùng.
  * kiemMo kiểm lúc soạn VÀ lại lúc tới giờ gửi (món ngừng bán / chương trình hết giữa chừng → không gửi).
  */
 const H = require('./hangSo');
@@ -43,7 +44,11 @@ async function kiemMo(csdl, mo, luc) {
     if (kt === undefined) return null;
     return { het_han: kt ? `${kt}T23:59:59` : null };
   }
+  if (loai === 'ma') {   // hạn mặc định = cuối ngày hết hạn của mã; mã hết lượt / tắt / thôi hiện giữa chừng → lúc gửi lo_gio cho_mo_khong_con
+    const [m] = await require('./maSanSale').dsMa(csdl, { ma, ngay: luc.slice(0, 10) });
+    return m ? { het_han: m.het_han ? `${m.het_han}T23:59:59` : null } : null;
+  }
   return null;
 }
 
-module.exports = { kiemMo, CO_DINH };
+module.exports = { kiemMo, CO_DINH, MAU_MA };

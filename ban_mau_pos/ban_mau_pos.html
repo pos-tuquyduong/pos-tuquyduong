@@ -45,6 +45,7 @@
   .bg{position:absolute;top:5px;right:6px;font-size:.66rem;font-weight:700;border-radius:5px;padding:0 6px}
   .b0{background:#fee2e2;color:#b91c1c} .bc{background:#dcfce7;color:#15803d} .bs{background:#e0e7ff;color:#3730a3}
   .sp .ic{font-size:1.45rem} .sp .ma{font-weight:800;font-size:.82rem} .sp .tn{font-size:.72rem;color:var(--mo)}
+  .nhan-mon{display:inline-flex;flex-wrap:wrap;gap:3px;margin-left:4px;vertical-align:middle;max-width:100%} .chip-nhan{font-size:.62rem;font-weight:700;line-height:15px;padding:0 6px;border-radius:999px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .sp .gi{color:var(--lam);font-weight:800;font-size:.82rem}
 
   .cotphai{width:400px;flex:0 0 400px}
@@ -214,6 +215,8 @@
   .dong-tp{font-size:.76rem;color:#475569;padding-left:12px;display:flex;justify-content:space-between}
   .sua-tp{font-size:.72rem;border:1px dashed var(--vien);border-radius:6px;background:#fff;margin:3px 0}
   .nhan-tp{font-size:.62rem;color:#16a34a;font-weight:700}
+  .nhan-dot{position:absolute;top:5px;left:6px;font-size:.66rem;font-weight:800;border-radius:5px;padding:0 6px;background:#dc2626;color:#fff}   /* GIAM-DOT-1 */
+  .sp .gi s.goc{color:var(--mo);font-weight:400;font-size:.7rem}
   .tp-in{padding-left:8px}.tp-tem{font-size:.62rem;font-weight:700}
   .nut-td{border:1px solid #ca8a04;color:#92400e;background:#fff;border-radius:8px;padding:6px 10px;min-height:40px;font-weight:700;cursor:pointer}
   .dai-td{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fef3c7;color:#92400e;border-radius:8px;padding:4px 4px 4px 10px;font-weight:700;font-size:.82rem}
@@ -259,15 +262,17 @@
 
 <script>
 const SP=[
-  {ma:'DNL',ten:'Dưỡng Nhan Lộ',gia:30000,ton:28,ic:'🍵',m:'#16a34a'},
+  {ma:'DNL',ten:'Dưỡng Nhan Lộ',gia:30000,ton:28,ic:'🍵',m:'#16a34a',nhan:[{ten:'Hot',nen:'#b91c1c',chu:'#ffffff'}]},
   {ma:'CF01',ten:'Cà Phê Đen',gia:19000,ton:null,ic:'☕',m:'#b45309'},
   {ma:'CT1',ten:'Hồng Tân Sinh',gia:50500,ton:0,ic:'🥤',m:'#dc2626'},
   {ma:'CT2',ten:'Lục Tân Khí',gia:50500,ton:0,ic:'🥤',m:'#dc2626'},
   {ma:'CT5',ten:'Thanh Tân Dưỡng',gia:49500,ton:0,ic:'🥤',m:'#dc2626'},
-  {ma:'NTL',ten:'Ngọc Thanh Lộ',gia:35000,ton:0,ic:'🍵',m:'#16a34a'},
+  {ma:'NTL',ten:'Ngọc Thanh Lộ',gia:35000,ton:12,ic:'🍵',m:'#16a34a',dot:{ten:'Khai trương',pt:20}},   // GIAM-DOT-1: món trong đợt giảm giá đang chạy
   {ma:'AML',ten:'An Mi Lộ',gia:50000,ton:0,ic:'🍵',m:'#16a34a'},
-  {ma:'TDN',ten:'Trà Dưỡng Nhan',gia:45000,ton:null,ic:'🍵',m:'#16a34a',tp:['NC','TH','LN'],gc:['Ít đá','Không đá','Ít ngọt']},
+  {ma:'TDN',ten:'Trà Dưỡng Nhan',gia:45000,ton:null,ic:'🍵',m:'#16a34a',tp:['NC','TH','LN'],gc:['Ít đá','Không đá','Ít ngọt'],nhan:[{ten:'Mới',nen:'#f59e0b',chu:'#7f1d1d'},{ten:'Bán chạy',nen:'#fef3c7',chu:'#92400e'}]},
 ];
+// NHAN-MON-1: nhãn món — máy chủ đã chọn sẵn (nhãn Hiện, thứ tự danh sách, tối đa 2, "Mới" tự động); màn chỉ vẽ. Chip không có nút riêng: chạm chip = chạm món.
+const chipNhan=ds=>(ds||[]).length?`<span class="nhan-mon">${ds.map(n=>`<span class="chip-nhan" style="background:${n.nen};color:${n.chu}">${n.ten}</span>`).join('')}</span>`:'';
 const GHICHU=['Ít đường','Không đường','Ít đá','Không đá','Ít sữa'];      // TOPPING-1: bộ dự phòng — mỗi món có danh sách riêng (gc), cài ở Kho › Sản phẩm
 // TOPPING-1: topping = món làm sẵn trong kho POS. gia = giá thêm vào ly · rieng = giá bán riêng (0 = chỉ thêm vào ly) · ton = phần còn bán được.
 const TP=[
@@ -397,11 +402,13 @@ function oMaVoucher(){
 const soLy=l=>l.reduce((s,g)=>s+g.sl,0);
 const mo=()=>S.don.filter(d=>(d.tt==='cho'&&!d.dangThu)||(d.nguon==='app'&&!d.giao)).sort((a,b)=>a.tao-b.tao);
 const phut=ms=>Math.max(0,Math.floor((Date.now()-ms)/60000));
+// GIAM-DOT-1: giá bán của món = giá sau đợt (máy chủ quyết — ở đây chỉ để xem); hạng tính tiếp theo ô "+ Hạng thẻ" của đợt.
+const giaBan=s=>s.dot?Math.round(s.gia*(1-s.dot.pt/100)):s.gia;
 
 // ─── giỏ: mỗi dòng có khoá riêng, nên cùng một món tách được nhiều dòng với ghi chú khác nhau ───
 function them(m){ if(S.buoc!=='chon'||S.ve!=='moi') return; const s=SP.find(x=>x.ma===m); if(s.ton===0) return;
   if((s.tp||[]).length){ S.khungTp={ma:m,tps:[],sl:1,sua:null}; ve(); return; }   // TOPPING-1: món có topping → khung chọn
-  const c=S.gio.find(g=>g.ma===m&&!coGhiChu(g)&&!(g.tps||[]).length); c?c.sl++:S.gio.push({k:++S.khoa,ma:s.ma,ten:s.ten,gia:s.gia,sl:1,chon:[],rieng:'',tps:[]}); ve(); }
+  const c=S.gio.find(g=>g.ma===m&&!coGhiChu(g)&&!(g.tps||[]).length); c?c.sl++:S.gio.push({k:++S.khoa,ma:s.ma,ten:s.ten,gia:giaBan(s),sl:1,chon:[],rieng:'',tps:[]}); ve(); }
 // ─── TOPPING-1: khung chọn topping — chạm = +1 phần (tối đa TOPPING_TOI_DA_PHAN), − bớt, hết mờ, còn < 5 hiện "còn n" ───
 const tpConKhung=ma=>tpCua(ma).ton-tpCan(ma,S.khungTp&&S.khungTp.sua);
 function tpThem(ma){ const K=S.khungTp; if(!K) return; const x=K.tps.find(y=>y.ma===ma);
@@ -414,7 +421,7 @@ function khungSl(d){ const K=S.khungTp, n=Math.max(1,K.sl+d); const vuot=K.tps.f
 function luuKhungTp(){ const K=S.khungTp; if(!K) return; const s=SP.find(x=>x.ma===K.ma);
   if(K.sua!=null){ const c=S.gio.find(g=>g.k===K.sua); if(c){ c.tps=K.tps.map(x=>({...x})); c.sl=K.sl; } S.khungTp=null; ve(); return; }
   const c=S.gio.find(g=>g.ma===K.ma&&!coGhiChu(g)&&khoaTp(g.tps)===khoaTp(K.tps));   // cùng món + cùng topping → gộp số ly; khác → dòng riêng
-  c?c.sl+=K.sl:S.gio.push({k:++S.khoa,ma:s.ma,ten:s.ten,gia:s.gia,sl:K.sl,chon:[],rieng:'',tps:K.tps.map(x=>({...x}))});
+  c?c.sl+=K.sl:S.gio.push({k:++S.khoa,ma:s.ma,ten:s.ten,gia:giaBan(s),sl:K.sl,chon:[],rieng:'',tps:K.tps.map(x=>({...x}))});
   S.khungTp=null; ve(); }
 function suaTp(k){ const c=S.gio.find(g=>g.k===k); if(!c) return; S.khungTp={ma:c.ma,tps:c.tps.map(x=>({...x})),sl:c.sl,sua:k}; ve(); }
 function xoaDongTp(){ const K=S.khungTp; if(K&&K.sua!=null) S.gio=S.gio.filter(g=>g.k!==K.sua); S.khungTp=null; ve(); }
@@ -1031,7 +1038,7 @@ function ve(){
           return `<div class="sp tp-rieng ${het?'het':''}" onclick="themRieng('${x.ma}')"><span class="bg ${het?'b0':'bc'}">${het?'Hết':x.ton-tpCan(x.ma)}</span><div class="ic">🍡</div>
             <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(x.rieng)}</div></div>`; }).join(''):SP.map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';
           return `<div class="sp ${s.ton===0?'het':''}" onclick="them('${s.ma}')">${bg}<div class="ic">${s.ic}</div>
-            ${(s.tp||[]).length?'<span class="nhan-tp">+ topping</span>':''}<div class="ma" style="color:${s.m}">${s.ma}</div><div class="tn">${s.ten}</div><div class="gi">${t(s.gia)}</div></div>`;}).join('')}</div>
+            ${(s.tp||[]).length?'<span class="nhan-tp">+ topping</span>':''}${s.dot?`<span class="nhan-dot">−${s.dot.pt}%</span>`:''}<div class="ma" style="color:${s.m}">${s.ma}</div><div class="tn">${s.ten}${chipNhan(s.nhan)}</div><div class="gi">${s.dot?`<s class="goc">${t(s.gia)}</s> `:''}${t(giaBan(s))}</div></div>`;}).join('')}</div>
       </div>
       <div class="cotphai">
         <div class="dai">

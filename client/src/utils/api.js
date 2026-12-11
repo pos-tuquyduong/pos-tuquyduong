@@ -534,6 +534,10 @@ export const nhuCauApi = {
   xoa: (ma) => api.delete(duongNc(ma)),
   guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
   xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
+  // NHAN-MON-1 · nhãn món — cùng nhóm "thông tin món cho App" (cùng quyền: đọc mọi người đăng nhập, ghi chỉ chủ quán). Tích cho món: productsApi.updateThongTin `nhan[]`.
+  nhan: () => api.get('/products/nhan-mon'),   // { nhan[] (kèm so_mon), mau[] { ma, ten, nen, chu }, toi_da }
+  luuNhan: (ds) => api.put('/products/nhan-mon', { ds }),   // CẢ danh sách theo thứ tự; dòng không id = thêm
+  xoaNhan: (id) => api.delete(`/products/nhan-mon/${encodeURIComponent(id)}`),   // → { so_mon } đã gỡ
 };
 
 // POS-DODNO-v1 · So no kho
@@ -756,10 +760,28 @@ export const hangApi = {
   nhatKy: (sdt) => api.get(`/membership/nhat-ky/${encodeURIComponent(sdt)}`)
 };
 
+// NHATKY-CAIDAT-1 · Quản lý › Nhật ký Cài đặt: xem (chủ quán / quản lý có quyền), khôi phục giá trị cũ (chủ quán + PIN) qua CHÍNH cửa cũ —
+// máy chủ dựng sẵn { method, url, body } của cửa đó; quầy gửi lại kèm pin + khoi_phuc_tu (cửa kiểm lại hết).
+export const nhatKyCaiDatApi = {
+  ds: (loc = {}) => api.get(`/nhat-ky-cai-dat?${new URLSearchParams(Object.entries(loc).filter(([, v]) => v)).toString()}`),
+  khoiPhuc: async (id, pin) => {
+    const yc = await api.get(`/nhat-ky-cai-dat/${id}/khoi-phuc`);
+    if (yc.method !== 'PUT') throw new Error('Yêu cầu khôi phục không hợp lệ');
+    return api.put(yc.url, { ...yc.body, pin, khoi_phuc_tu: id });
+  }
+};
+
 // QC-APP-1 · Cài đặt "Quảng cáo trên App" (quyền manage_settings; lưu cần PIN chủ quán): đọc / lưu CẢ danh sách một lần
 export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),
   luu: (body) => api.put('/quang-cao', body)
+};
+
+// GIAM-DOT-1 · Cài đặt "Đợt giảm giá" (quyền manage_settings + chủ quán / quản lý — như Giờ vàng). Không có cửa xoá: chỉ tắt.
+export const dotGiamApi = {
+  ds: () => api.get('/flash/dot'),
+  tao: (body) => api.post('/flash/dot', body),
+  sua: (id, body) => api.put(`/flash/dot/${id}`, body)
 };
 
 // THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).

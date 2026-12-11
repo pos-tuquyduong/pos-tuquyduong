@@ -165,6 +165,17 @@ const gioHienThi = (s) => {
 export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
 
 /**
+ * GIAM-DOT-1 — tiền của bill DỰ PHÒNG (InvoicePreview — khi GET /hoa-don lỗi; InvoicePrint chép trường từ đơn, cùng tên cột pos_orders).
+ * Giá dòng in (tier_price = giá CUỐI) đã gồm Giờ vàng, đợt và hạng → "Tiền hàng" = tạm tính trừ ba khoản đó; "Chiết khấu" chỉ còn phần
+ * mã / voucher — đợt không lẫn vào Chiết khấu.
+ */
+export function tienDuPhong(d) {
+  const so = (x) => Number(x) || 0;
+  const trongGia = so(d?.flash_discount) + so(d?.giam_dot) + so(d?.tier_discount);
+  return { tienHang: so(d?.subtotal) - trongGia, chietKhau: so(d?.discount) - trongGia };
+}
+
+/**
  * DON-HOP-1 — phí giao của một đơn từ dữ liệu GET /hoa-don/:id: MỘT hàm cho tờ in (dungHoaDon) và chi tiết đơn ở màn Đơn.
  * `phi_giao` của máy chủ = phần KHÁCH TRẢ; phí GỐC = phần khách trả + giảm voucher ship + giảm mã Ahamove. Các dòng
  * (+gốc − giamAha − giamShip) cộng lại đúng phần khách trả, nên cộng cùng tiền hàng ra đúng Tổng cộng.
@@ -196,6 +207,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
   const dongTien = [];
   if (hien('gia_goc')) dongTien.push(dong('gia_goc', dinhDangTien(tien.gia_goc)));
+  // GIAM-DOT-1: mỗi đợt một dòng "Ưu đãi <tên đợt>" (chữ ở chu_khach_dot) — luôn in: khách phải thấy vì sao giá giảm.
+  for (const d of tien.dot || []) dongTien.push({ khoa: 'uu_dai_dot', ten: chuDien(settings, 'dot', { ten: d.ten }), tien: '−' + dinhDangTien(d.so_tien), dam: false });
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
   if (tien.giam_flash > 0 && hien('giam_flash')) dongTien.push(dong('giam_flash', '−' + dinhDangTien(tien.giam_flash)));
   // VOUCHER-2 (chủ quán Q14 12.11): máy chủ giữ giam_ma GỒM voucher và phi_giao = phần khách trả (nghĩa cũ); tờ tách mỗi voucher thành dòng

@@ -22,6 +22,7 @@ const LOI = {
   KHONG_TIM_THAY: [404, 'Không có chức năng này'],
   THE_VI_CHUA_CAI: [503, 'Quán chưa cài thẻ Ví Apple — thử lại sau'],   // WALLET-1
   YEU_CAU_KHONG_HOP_LE: [400, 'Yêu cầu không hợp lệ'],
+  CHUA_DONG_Y: [403, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán'],   // DONG-Y-2: MỘT câu cho mọi cửa (đăng ký mới + 5 cửa App, chủ quán 10.12 18:52)
   LOI_MAY_CHU: [500, 'Lỗi máy chủ, thử lại sau'],
   // MATKHAU-1 — mật khẩu App + đổi PIN. MAT_KHAU_SAI là MỘT lời cho mọi trường hợp (không lộ SĐT có tài khoản / có mật khẩu hay không).
   MAT_KHAU_SAI: [400, 'Số điện thoại hoặc mật khẩu không đúng'],

@@ -128,6 +128,13 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Điện thoại (chủ quán đồng ý 10.12): hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp" mang **chấm số đỏ = số đơn
   chờ** (0 đơn thì không có chấm); máy tính hiện đủ chữ, không chấm. Nút đọc CHUNG kết quả với thanh trạm in đầu trang — không hỏi máy chủ thêm vòng nào.
 
+**Nhãn món (NHAN-MON-1, chủ quán chốt 10.12)**
+- `[CHẮC]` Chip nhãn (vd *Mới · Hot · Bán chạy · Đặc biệt* — chủ quán đặt tên / màu / thứ tự ở Cài đặt › App khách hàng › Nhãn món) nằm **ngay sau tên món**
+  trong ô món. Tối đa **2** chip; máy chủ đã chọn sẵn (chỉ nhãn Hiện, theo thứ tự danh sách, "Mới" tự động khi món mới mà chưa đủ 2 nhãn) — màn chỉ vẽ.
+  Không vừa cùng dòng thì cả hàng chip xuống dòng; một chip dài hơn ô (tên tới 20 ký tự) thì **thu gọn bằng "…"** — không bị cắt mép, không đè giá.
+- `[CHẮC]` Chip **không có nút riêng**: chạm chip = chạm món (vào giỏ / mở khung topping như thường). Món không nhãn → không có khối chip. Màu nền chip từ
+  bộ đỏ / vàng / kem, không đen.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -142,7 +149,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 260 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260)
+bash chay_thu.sh          # phải: TỔNG: 266 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

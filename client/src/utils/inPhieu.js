@@ -159,6 +159,9 @@ function khachTem(don) {
  * HD-1: `settings` (tuỳ chọn) mang chữ dòng đầu / cuối tem (invoice_chu_tem_dau / tem_chan, tự điền {ten_khach}, ≤ 40 ký tự); không có → không dòng.
  * P17: `lan` (tuỳ chọn) = lần in của tờ in lại → nhãn "<chữ IN LẠI> · LẦN n" (luật 4 bản mẫu); không truyền → nhãn như cũ.
  */
+/** CO-LY-1: tên dòng đơn "Trà (L)" → "Trà" (bỏ đúng hậu tố cỡ của dòng); tem / phiếu pha chế in "Trà · LỚN" cho người pha. Dòng không cỡ giữ nguyên. */
+export const boHauToCo = (ten, coTenNgan) => (coTenNgan && ten.endsWith(` (${coTenNgan})`) ? ten.slice(0, -(coTenNgan.length + 3)) : ten);
+const tenPha = (m) => { const ten = String(m.product_name || ''); return m.co_ten ? `${boHauToCo(ten, m.co_ten_ngan)} · ${String(m.co_ten).toUpperCase()}` : ten; };
 const nhanLan = (chu, lan, settings) => (lan ? `${chu} · ${chuDien(settings, 'tem_lan', { lan })}` : chu);   // CHU-KHACH-1: "LẦN {lan}" ở cài đặt
 export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null) {
   const tem = [];
@@ -171,7 +174,7 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
     const n = soLy(m);
     for (let i = 1; i <= n; i++) {
       tem.push({
-        kieu: 'tem', rong, cao, ten: cat(String(m.product_name || '')), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
+        kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
         ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
@@ -186,8 +189,8 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null)
     const sl = laMonPha(m, nhomTheoMa, cfg) ? soLy(m) : 0;
     if (!sl) continue;
     const ghiChu = ghiChuMon(m);
-    const khoa = `${m.product_code || m.product_name}\u0000${ghiChu}\u0000${m.tp.join('\u0001')}`;   // TOPPING-1: khác topping = dòng riêng
-    const dong = gop.get(khoa) || { sl: 0, ten: String(m.product_name || ''), ghiChu, ...(m.tp.length ? { topping: m.tp } : {}) };
+    const khoa = `${m.product_code || m.product_name}\u0000${m.co_ma || ''}\u0000${ghiChu}\u0000${m.tp.join('\u0001')}`;   // TOPPING-1: khác topping = dòng riêng · CO-LY-1: khác cỡ = dòng riêng
+    const dong = gop.get(khoa) || { sl: 0, ten: tenPha(m), ghiChu, ...(m.tp.length ? { topping: m.tp } : {}) };
     dong.sl += sl;
     gop.set(khoa, dong);
   }

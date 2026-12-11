@@ -102,6 +102,16 @@ async function voucherDangGiu(db, codes, boPhienId = null) {
   return [...giu];
 }
 
+// ═══ VOUCHER-3 (1): MỘT nguồn số voucher / đơn — mặc định khi Cài đặt chưa có dòng + trần cho Cài đặt, dạng yêu cầu quầy / App. Đọc lúc gọi. ═══
+const VOUCHER_TOI_DA = { mac_dinh: 3, tran: 10 };
+/** N đang dùng: dòng Cài đặt voucher_toi_da nếu là số nguyên 1..tran, không thì mac_dinh. */
+async function layToiDaVoucher() {
+  const n = Number((await require('../database').queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value);
+  return Number.isInteger(n) && n >= 1 && n <= VOUCHER_TOI_DA.tran ? n : VOUCHER_TOI_DA.mac_dinh;
+}
+/** VOUCHER-3 (3): voucher hết dùng — ví không còn 'available' HOẶC mã hết lượt. MỘT vị từ cho xét lúc bán và giao dịch giữ phiên CK (giuCho). */
+const voucherDaDung = (v) => v.trang_thai !== 'available' || (Number(v.usage_limit) > 0 && Number(v.used_count) >= Number(v.usage_limit));
+
 /**
  * Q17 (chủ quán 13.11) — MỘT phép "voucher còn dùng được" cho ví (quầy chip + App /kh/voucher) và lúc bán (kiemVoucherDon). v: dòng ví JOIN mã
  * (code, is_active, chinh_chu, trang_thai = g.status, chu = g.customer_phone, usage_limit, used_count, valid_from, valid_to). Trả null | [code, lời].
@@ -115,7 +125,7 @@ async function xetVoucherConDung(v, { phone, homNay, boPhienId = null } = {}) {
   if (loiGoc) return ['MA_DON_GOC_KHONG_HOP_LE', loiGoc.error];
   if (Number(v.chinh_chu) && v.chu !== phone) return ['VOUCHER_CHINH_CHU', 'Voucher này chỉ dùng cho chủ tài khoản'];
   if (v.trang_thai === 'hoan_diem') return ['VOUCHER_HET_HAN', 'Voucher đã hết hạn (điểm đã hoàn lại)'];   // DOI-DIEM-1: quá hạn chưa dùng → hoàn điểm
-  if (v.trang_thai !== 'available' || (Number(v.usage_limit) > 0 && Number(v.used_count) >= Number(v.usage_limit))) return ['VOUCHER_DA_DUNG', 'Voucher đã được dùng'];
+  if (voucherDaDung(v)) return ['VOUCHER_DA_DUNG', 'Voucher đã được dùng'];
   const ngay = homNay || getNow().slice(0, 10);
   if ((v.valid_from && ngay < v.valid_from) || (v.valid_to && ngay > v.valid_to)) return ['VOUCHER_HET_HAN', 'Voucher đã hết hạn'];
   if ((await voucherDangGiu(require('../database'), [v.code], boPhienId)).length) {
@@ -128,4 +138,5 @@ async function xetVoucherConDung(v, { phone, homNay, boPhienId = null } = {}) {
 const mauTuQua = (q) => ({ ten: q.name, kieu: q.discount_type === 'percent' ? 'phan_tram' : 'tien', gia_tri: q.discount_value, tran: q.max_discount || 0,
   don_toi_thieu: 0, ap_dung: 'tat_ca', han_ngay: parseInt(q.valid_days, 10) || 30, chinh_chu: 0 });
 
-module.exports = { generateVoucherCode, moTaVoucher, kiemMau, phatVoucher, mauTuQua, kieuCuaMa, laPhanTram, laShip, KIEU, voucherDangGiu, xetVoucherConDung, CACH_GIU_VOUCHER };
+module.exports = { generateVoucherCode, moTaVoucher, kiemMau, phatVoucher, mauTuQua, kieuCuaMa, laPhanTram, laShip, KIEU, voucherDangGiu, xetVoucherConDung, CACH_GIU_VOUCHER,
+  VOUCHER_TOI_DA, layToiDaVoucher, voucherDaDung };

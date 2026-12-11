@@ -65,13 +65,14 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
     const topProducts = await query(`
       SELECT 
         oi.product_code,
-        oi.product_name,
+        oi.co_ma,
+        MIN(oi.product_name) as product_name,
         SUM(oi.quantity) as total_quantity,
         SUM(oi.total_price) as total_revenue
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
       WHERE DATE(o.created_at) = ? AND o.status = 'completed' AND (o.customer_package_id IS NULL OR o.total > 0) AND oi.product_id > 0
-      GROUP BY oi.product_id
+      GROUP BY oi.product_id, COALESCE(oi.co_ma, '')
       ORDER BY total_quantity DESC
       LIMIT 10
     `, [date]);
@@ -178,7 +179,8 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
       SELECT 
         oi.product_id,
         oi.product_code,
-        oi.product_name,
+        oi.co_ma,
+        MIN(oi.product_name) as product_name,
         SUM(oi.quantity) as total_quantity,
         SUM(oi.total_price) as total_revenue,
         COUNT(DISTINCT oi.order_id) as order_count
@@ -198,7 +200,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
     }
 
     sql += `
-      GROUP BY oi.product_id
+      GROUP BY oi.product_id, COALESCE(oi.co_ma, '')
       ORDER BY total_quantity DESC
       LIMIT ?
     `;

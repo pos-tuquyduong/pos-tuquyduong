@@ -18,7 +18,7 @@ const { kiemPin } = require('./pinKhach');
 const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
 const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
 const { noiDungQr } = require('./chuKhach');   // CHU-KHACH-1: mẫu nội dung CK trong QR (khoá đọc ngược ở đó)
-const { voucherDangGiu, CACH_GIU_VOUCHER } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
+const { voucherDangGiu, CACH_GIU_VOUCHER, voucherDaDung } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
 const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá UNIQUE ma_gui (khuôn khiTrung của Kho)
 const { MAU_MA_GUI } = require('./chongTrung');   // CHONG-TRUNG-1: MỘT mẫu mã lượt bấm cho phiên thanh toán và lệnh ghi tiền
 const giaoHang = require('./giaoHang');   // GIAO-MA-1: phiên giữ mã giảm phí Ahamove
@@ -83,7 +83,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   const daCo = maGui && await phienCuaMa({ queryOne }, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
   if (daCo) return daCo;
   const r = gomRes();
-  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true });
+  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay' });   // GIAM-DOT-1: giá đợt theo kênh
   if (r.body !== undefined) return { status: r.statusCode, body: r.body };
   const tong = Math.round(tinh.total);
   // PIN kiểm NGOÀI giao dịch (bcrypt chậm — không giữ khoá ghi).
@@ -109,8 +109,10 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     if (CACH_GIU_VOUCHER.includes(cach)) {
       const ma = [...new Set([...(Array.isArray(don.vouchers) ? don.vouchers : []), don.discount_code].filter((c) => typeof c === 'string' && c.trim())
         .map((c) => c.trim().toUpperCase()))];
-      const vc = ma.length ? await tx.query(`SELECT UPPER(code) AS code, status FROM pos_voucher_grants WHERE UPPER(code) IN (${ma.map(() => '?').join(', ')})`, ma) : [];
-      const daTieu = vc.find((g) => g.status !== 'available');
+      // VOUCHER-3 (3): xét cả LƯỢT của mã (MỘT vị từ với lúc bán — voucherDaDung): mã vừa hết lượt mà ví còn 'available' cũng không giữ.
+      const vc = ma.length ? await tx.query(`SELECT UPPER(g.code) AS code, g.status AS trang_thai, d.usage_limit, d.used_count FROM pos_voucher_grants g
+        LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code) WHERE UPPER(g.code) IN (${ma.map(() => '?').join(', ')})`, ma) : [];
+      const daTieu = vc.find(voucherDaDung);
       if (daTieu) return { huy: true, ...loi(400, 'VOUCHER_DA_DUNG', `Voucher ${daTieu.code}: vừa được dùng ở đơn khác`) };
       const giuKhac = await voucherDangGiu(tx, vc.map((g) => g.code));
       if (giuKhac.length) return { huy: true, ...loi(400, 'VOUCHER_DANG_GIU', `Voucher ${giuKhac[0]}: đang được giữ cho một thanh toán chuyển khoản chưa xong`) };
@@ -179,9 +181,12 @@ async function chotPhien(phien, nguon, them = {}) {
   const body = { ...JSON.parse(phien.than), payment_method: cachTra, balance_amount: phien.giu_vi, parent_balance_amount: phien.giu_vi_me,
     cash_amount: cachTra === 'cash' ? phien.con_lai : 0, transfer_amount: cachTra === 'transfer' ? phien.con_lai : 0,
     cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - phien.con_lai : 0 };
+  // GIAM-DOT-1: kênh của phiên = có dòng đơn App trỏ tới (donApp ghi phien_id TRƯỚC khi chốt) — không theo tên người chốt (nhân viên xác nhận tay đơn App).
+  const kenh = (await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay';
   const r = gomRes();
   await taoDon({ body, user: { username: them.nguoi || phien.nguoi_tao } }, r, {
     id: phien.id,
+    kenh,
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?

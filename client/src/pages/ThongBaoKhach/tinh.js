@@ -4,24 +4,49 @@ import { demKyTu } from '../CaiDat/quangCao.js';   // MỘT hàm đếm ký tự
 
 export { demKyTu };
 
-/** Chỗ mở trong App: tên đọc được. Màn chọn được: chỗ cố định + một món; ct:<mã> chỉ hiện tên (máy chủ vẫn nhận). */
+/** Chỗ mở trong App: tên đọc được. Màn chọn được: chỗ cố định + một món + một mã săn sale (THONG-BAO-KM-2); ct:<mã> chỉ hiện tên (máy chủ vẫn nhận). */
 const TEN_MO = { trang_chu: 'Trang chủ', menu: 'Thực đơn', vi: 'Ví', uu_dai: 'Ưu đãi', gio_vang: 'Giờ vàng' };
-export const MO_CHON = [...Object.keys(TEN_MO).map((ma) => ({ ma, ten: TEN_MO[ma] })), { ma: 'mon', ten: 'Một món' }];
+export const MO_CHON = [...Object.keys(TEN_MO).map((ma) => ({ ma, ten: TEN_MO[ma] })), { ma: 'mon', ten: 'Một món' }, { ma: 'ma', ten: 'Mã săn sale' }];
 export function tenMo(mo) {
   const s = String(mo || '');
   if (TEN_MO[s]) return TEN_MO[s];
   if (s.startsWith('mon:')) return `Món ${s.slice(4)}`;
   if (s.startsWith('ct:')) return `Chương trình ${s.slice(3)}`;
+  if (s.startsWith('ma:')) return `Mã ${s.slice(3)}`;
   return s || '—';
 }
-/** Tách mo thành { kieu, ma } cho ô chọn: kieu ∈ chỗ cố định | 'mon' | 'ct'. */
+/** Tách mo thành { kieu, ma } cho ô chọn: kieu ∈ chỗ cố định | 'mon' | 'ct' | 'ma'. */
 export function tachMo(mo) {
   const s = String(mo || '');
   if (s.startsWith('mon:')) return { kieu: 'mon', ma: s.slice(4) };
   if (s.startsWith('ct:')) return { kieu: 'ct', ma: s.slice(3) };
+  if (s.startsWith('ma:')) return { kieu: 'ma', ma: s.slice(3) };
   return { kieu: s || 'trang_chu', ma: '' };
 }
-export const ghepMo = ({ kieu, ma }) => (kieu === 'mon' || kieu === 'ct' ? `${kieu}:${String(ma || '').trim()}` : kieu);
+const CO_MA = ['mon', 'ct', 'ma'];   // kiểu chỗ mở kèm mã
+export const ghepMo = ({ kieu, ma }) => (CO_MA.includes(kieu) ? `${kieu}:${String(ma || '').trim()}` : kieu);
+/** Chọn mã săn sale: thẻ {ma} → mã mới; mã CŨ (đã điền lần chọn trước) → mã mới, chỉ khi đứng nguyên chữ (SALE100 không đổi khi đổi SALE10). */
+export function thayMa(chu, cu, moi) {
+  const s = String(chu || '').split('{ma}').join(moi);
+  if (!cu || cu === moi) return s;
+  const thoat = cu.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
+  return s.replace(new RegExp('(^|[^A-Za-z0-9_-])' + thoat + '(?![A-Za-z0-9_-])', 'g'), (m, dau) => dau + moi);
+}
+/** Ô chọn mã săn sale: f = tin đang soạn → tin mới (mo = ma:<mã>; chữ đổi theo thayMa). Chọn "— chọn mã —" chỉ bỏ mã khỏi chỗ mở, không xoá chữ. */
+export function chonMaTin(f, ma) {
+  const m = tachMo(f.mo);
+  const cu = m.kieu === 'ma' ? m.ma : '';
+  if (!ma) return { ...f, mo: 'ma:' };
+  return { ...f, mo: ghepMo({ kieu: 'ma', ma }), tieu_de: thayMa(f.tieu_de, cu, ma), noi_dung: thayMa(f.noi_dung, cu, ma) };
+}
+/** Tin mở một mã mà chữ không có ĐÚNG mã đó (nguyên chữ, không phân biệt hoa / thường) → chưa gửi được. Cùng luật máy chủ (thong_bao/tinh.js coMaTrongChu). */
+export function thieuMaTrongChu(f) {
+  const m = tachMo(f.mo);
+  if (m.kieu !== 'ma' || !m.ma) return false;
+  return !new RegExp(`(^|[^A-Z0-9_-])${m.ma.toUpperCase()}(?![A-Z0-9_-])`).test(`${f.tieu_de || ''} ${f.noi_dung || ''}`.toUpperCase());
+}
+/** Chỗ mở cần chọn thêm mã mà chưa chọn ('mon:' / 'ma:') → chưa gửi được. */
+export const moThieuMa = (mo) => CO_MA.includes(mo.kieu) && !String(mo.ma || '').trim();
 
 /** Nhóm khách → chuỗi gui_cho ('tat_ca' | '<ma>:<so>'); thiếu tham số → '' (chưa chọn xong). */
 export function ghepNhom(nhom, so) {

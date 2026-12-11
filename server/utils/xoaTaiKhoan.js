@@ -12,7 +12,8 @@
  *   (changes = 0 → rollback). Tăng phien_so trong cùng câu → mọi token App của khách 401 (middleware/khachAuth.js).
  * - Nhật ký pos_xoa_tai_khoan (bước 046) chỉ giữ id + số đã bỏ — KHÔNG SĐT / tên. Khôi phục sao lưu cũ → chayLaiAnDanh (backup.js).
  * - XOA-TB-1: máy nhận thông báo (tb_thiet_bi theo khach_id + bản chép) xoá HẲN, cùng giao dịch, sau câu chặn. tb_thiet_bi không khôi phục bằng file
- *   (backup.js BANG_KHONG_KHOI_PHUC) → chayLaiAnDanh không cần đụng.
+ *   (backup.js BANG_KHONG_KHOI_PHUC) → chayLaiAnDanh không cần đụng. THONG-BAO-KM-2 (B11): hộp tin tb_km_nhan cùng chỗ — khôi phục bỏ qua trang
+ *   tin ưu đãi (backup.js BANG_TIN_KM) nên cũng không cần chayLaiAnDanh.
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
@@ -250,9 +251,11 @@ async function xoaTaiKhoan(kh) {
     await tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'tu_choi', ly_do_tu_choi = 'Khách đã xoá tài khoản', nguoi_xu_ly = 'he_thong', xu_ly_luc = ?
       WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong')`, [now, p]);
     await anDanh(tx, id, p, { now });
-    // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch
-    for (const ten of ['tb_thiet_bi', ...(await bangChepCua(tx)).filter(([, goc]) => goc === 'tb_thiet_bi').map(([ten]) => ten)]) {
-      await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
+    // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch.
+    // THONG-BAO-KM-2 (B11): hộp tin ưu đãi của khách (tb_km_nhan) xoá cùng chỗ. Sổ đồng ý tb_km_dong_y GIỮ (chỉ-thêm, không SĐT / tên — bước 083).
+    const chep = await bangChepCua(tx);
+    for (const goc of ['tb_thiet_bi', 'tb_km_nhan']) {
+      for (const ten of [goc, ...chep.filter(([, g]) => g === goc).map(([t]) => t)]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
     }
     const bo = await boGiaTri(tx, id, now);
     await tx.run(`INSERT INTO pos_xoa_tai_khoan (khach_id, luc, so_du_bo, diem_bo, so_voucher, so_goi, gia_tri_goi, so_the, phien_so)

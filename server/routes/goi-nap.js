@@ -14,6 +14,9 @@ const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh gói — luật
 
 const router = express.Router();
 const TRUONG = 'id, ten, khach_tra, vao_tk, is_active, thu_tu';
+const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: id có sẵn (sửa) hoặc id vừa thêm (kq của câu INSERT)
+const nkGoi = (id) => ({ cua: 'goi_nap', man: 'Gói nạp tiền', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}
+  : nk.chupDong(tx, `SELECT id AS _id, ten AS _ten, ten, khach_tra, vao_tk, is_active, thu_tu FROM pos_goi_nap WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const loi = (res, error) => res.status(400).json({ error, code: 'GOI_NAP_KHONG_HOP_LE' });
 const soNguyen = (x) => typeof x === 'number' && Number.isInteger(x);
 const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
@@ -64,15 +67,15 @@ router.post('/', authenticate, chiChuQuan, async (req, res) => {
     if (sai) return loi(res, sai);
     if (!(await quaPin(req, res))) return;
     const now = getNow();
-    const r = await run(`INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [g.ten.trim(), g.khach_tra, g.vao_tk, b.is_active === 0 || b.is_active === false ? 0 : 1, g.thu_tu, now, now, req.user.username]);
+    const r = await nk.ghi(req, nkGoi(), (tx) => tx.run(`INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [g.ten.trim(), g.khach_tra, g.vao_tk, b.is_active === 0 || b.is_active === false ? 0 : 1, g.thu_tu, now, now, req.user.username]));
     res.json({ success: true, data: await queryOne(`SELECT ${TRUONG} FROM pos_goi_nap WHERE id = ?`, [Number(r.lastInsertRowid)]) });
   } catch (err) {
     loiGhi(res, err);
   }
 });
 
-router.put('/:id', authenticate, chiChuQuan, async (req, res) => {
+router.put('/:id', authenticate, chiChuQuan, nk.choKhoiPhuc('goi_nap'), async (req, res) => {
   try {
     const cu = await queryOne(`SELECT ${TRUONG} FROM pos_goi_nap WHERE id = ?`, [req.params.id]);
     if (!cu) return res.status(404).json({ error: 'Không có gói nạp này', code: 'GOI_NAP_KHONG_CO' });
@@ -82,10 +85,11 @@ router.put('/:id', authenticate, chiChuQuan, async (req, res) => {
     if (sai) return loi(res, sai);
     if (!(await quaPin(req, res))) return;
     const bat = b.is_active === undefined ? cu.is_active : (b.is_active === 0 || b.is_active === false ? 0 : 1);
-    await run(`UPDATE pos_goi_nap SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
-      [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, getNow(), req.user.username, cu.id]);
+    await nk.ghi(req, nkGoi(cu.id), (tx) => tx.run(`UPDATE pos_goi_nap SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?,
+      updated_by = ? WHERE id = ?`, [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, getNow(), req.user.username, cu.id]));
     res.json({ success: true, data: await queryOne(`SELECT ${TRUONG} FROM pos_goi_nap WHERE id = ?`, [cu.id]) });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     loiGhi(res, err);
   }
 });

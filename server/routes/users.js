@@ -5,12 +5,13 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
 const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
+const nk = require('../utils/nhatKyCaiDat');
 
 const router = express.Router();
 
@@ -18,6 +19,18 @@ const router = express.Router();
 const VAI_TRO = ['owner', 'manager', 'staff'];
 const bao = (res, [status, code, error]) => res.status(status).json({ error, code });
 const KHONG_TIM_THAY = [404, 'KHONG_TIM_THAY', 'Không tìm thấy nhân viên'];
+// Nhật ký Cài đặt: tài khoản (mật khẩu chỉ "đã đổi"); quyền của một vai trò (cửa K 'quyen' — khôi phục từng quyền).
+const nkNv = (id) => ({ cua: 'nhan_vien', man: 'Tài khoản nhân viên', chup: (tx, kq) => (id ?? kq?.lastInsertRowid) == null ? {} : nk.chupDong(tx,
+  "SELECT 'nv:' || id AS _id, username AS _ten, display_name, role, is_active, password FROM pos_users WHERE id = ?", [Number(id ?? kq.lastInsertRowid)]) });
+// Quyền chưa có dòng = TẮT (checkPermission đọc thiếu dòng là không cho) → chụp đủ danh sách QUYEN với allowed 0: bật lần đầu ghi "0 → 1" (khôi phục được), không "thêm mới".
+const TEN_VAI = { manager: 'Quản lý', staff: 'Nhân viên', owner: 'Chủ quán' };
+const nkQuyen = (role) => ({ cua: 'quyen', man: 'Ai được làm gì', chup: async (tx) => {
+  const co = await nk.chupDong(tx, "SELECT role || '.' || permission AS _id, permission AS _ten, allowed FROM pos_permissions WHERE role = ?", [role]);
+  for (const { key } of QUYEN) co[`${role}.${key}`] ??= { ten: key, cot: { allowed: 0 } };
+  const tenQuyen = Object.fromEntries(QUYEN.map((q) => [q.key, q.ten]));
+  for (const o of Object.values(co)) o.ten = `${TEN_VAI[role] || role} · ${tenQuyen[o.ten] || o.ten}`;   // "Quản lý · Xem nhật ký Cài đặt"
+  return co;
+} });
 
 /** BAO-MAT-POS-1 — tài khoản chủ quán chỉ chủ quán chạm: người gọi KHÔNG phải owner mà người bị chạm là owner, hoặc vai trò mới là owner
  *  → 403 CHI_CHU_QUAN (quyền manage_users chủ quán cấp được cho quản lý — không được thành lối tự nâng lên chủ quán). Trả true khi đã trả lời. */
@@ -91,10 +104,10 @@ router.post('/', authenticate, checkPermission('manage_users'), async (req, res)
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const result = await run(`
+    const result = await nk.ghi(req, nkNv(), (tx) => tx.run(`
       INSERT INTO pos_users (username, password, display_name, role, is_active, created_at)
       VALUES (?, ?, ?, ?, 1, ?)
-    `, [username, hashedPassword, (typeof display_name === 'string' && display_name) || username, role, getNow()]);
+    `, [username, hashedPassword, (typeof display_name === 'string' && display_name) || username, role, getNow()]));
 
     const user = await queryOne('SELECT id, username, display_name, role, is_active FROM pos_users WHERE id = ?', [result.lastInsertRowid]);
 
@@ -144,14 +157,14 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
       }
     }
 
-    await run(`
+    await nk.ghi(req, nkNv(user.id), (tx) => tx.run(`
       UPDATE pos_users SET
         display_name = COALESCE(?, display_name),
         role = COALESCE(?, role),
         is_active = COALESCE(?, is_active),
         phien_so = phien_so + ?
       WHERE id = ?
-    `, [display_name ?? null, vaiTroMoi, batMoi, doiVaiTro || doiBat ? 1 : 0, req.params.id]);
+    `, [display_name ?? null, vaiTroMoi, batMoi, doiVaiTro || doiBat ? 1 : 0, req.params.id]));
 
     const updated = await queryOne('SELECT id, username, display_name, role, is_active FROM pos_users WHERE id = ?', [req.params.id]);
 
@@ -179,7 +192,7 @@ router.put('/:id/password', authenticate, checkPermission('manage_users'), async
     if (await chanQuanTri(req, res, user.role)) return;
 
     const hashedPassword = await bcrypt.hash(req.body.new_password, 10);
-    await run('UPDATE pos_users SET password = ?, phien_so = phien_so + 1 WHERE id = ?', [hashedPassword, req.params.id]);
+    await nk.ghi(req, nkNv(user.id), (tx) => tx.run('UPDATE pos_users SET password = ?, phien_so = phien_so + 1 WHERE id = ?', [hashedPassword, req.params.id]));
 
     res.json({ success: true, message: 'Đã đặt lại mật khẩu' });
   } catch (err) {
@@ -232,7 +245,7 @@ function theoVai(bang, key, ten) {
  * PUT /api/pos/users/permissions/:role (ND-API-1: đường thật — /api/pos/permissions/:role rơi vào PUT /:id của nhân viên)
  * Cập nhật quyền cho role. KHO-SUA-LOAT-1 B4 (chủ quán P2 A): CHỈ chủ quán lưu "Ai được làm gì" — có manage_permissions cũng không (403 trước mọi ghi).
  */
-router.put('/permissions/:role', authenticate, checkPermission('manage_permissions'), async (req, res) => {
+router.put('/permissions/:role', authenticate, checkPermission('manage_permissions'), nk.choKhoiPhuc('quyen'), async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu "Ai được làm gì"', code: 'CHI_CHU_QUAN' });
   try {
     const { role } = req.params;
@@ -246,28 +259,31 @@ router.put('/permissions/:role', authenticate, checkPermission('manage_permissio
       return res.status(400).json({ error: 'Dữ liệu không hợp lệ', code: 'YEU_CAU_KHONG_HOP_LE' });
     }
 
-    // Cập nhật từng quyền
-    for (const [permission, allowed] of Object.entries(permissions)) {
-      const existing = await queryOne(
-        'SELECT id FROM pos_permissions WHERE role = ? AND permission = ?',
-        [role, permission]
-      );
+    // Cập nhật từng quyền — MỘT giao dịch cùng Nhật ký Cài đặt
+    await nk.ghi(req, nkQuyen(role), async (tx) => {
+      for (const [permission, allowed] of Object.entries(permissions)) {
+        const existing = await tx.queryOne(
+          'SELECT id FROM pos_permissions WHERE role = ? AND permission = ?',
+          [role, permission]
+        );
 
-      if (existing) {
-        await run(
-          'UPDATE pos_permissions SET allowed = ? WHERE role = ? AND permission = ?',
-          [allowed ? 1 : 0, role, permission]
-        );
-      } else {
-        await run(
-          'INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, ?)',
-          [role, permission, allowed ? 1 : 0, getNow()]
-        );
+        if (existing) {
+          await tx.run(
+            'UPDATE pos_permissions SET allowed = ? WHERE role = ? AND permission = ?',
+            [allowed ? 1 : 0, role, permission]
+          );
+        } else {
+          await tx.run(
+            'INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, ?)',
+            [role, permission, allowed ? 1 : 0, getNow()]
+          );
+        }
       }
-    }
+    });
 
     res.json({ success: true, message: 'Đã cập nhật phân quyền' });
   } catch (err) {
+    if (nk.traLoi(res, err)) return;
     loiMayChu(res, err, 'phân quyền');
   }
 });
@@ -301,7 +317,7 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
       }
     }
 
-    await run('DELETE FROM pos_users WHERE id = ?', [id]);
+    await nk.ghi(req, nkNv(id), (tx) => tx.run('DELETE FROM pos_users WHERE id = ?', [id]));
 
     res.json({ success: true, message: 'Đã xóa nhân viên' });
   } catch (err) {

@@ -22,4 +22,7 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// GIAM-DOT-1: Cài đặt › Đợt giảm giá — cùng nhóm Khuyến mãi với Giờ vàng (server/index.js không đổi).
+router.use('/dot', require('./dotGiam'));
+
 module.exports = router;

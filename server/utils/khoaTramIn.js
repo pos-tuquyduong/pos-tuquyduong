@@ -35,17 +35,17 @@ function ghiSai(ip, now = Date.now()) {
  * đang dùng (lần đầu, hoặc sau thu hồi — đơn App trả lúc trạm thu hồi đã in qua trình duyệt, không in bù); thay khoá đang dùng → giữ mốc cũ
  * (đơn App trả lúc trạm tắt vẫn in khi trạm bật lại).
  */
-async function taoKhoa(nguoi) {
+async function taoKhoa(nguoi, q = { run }) {
   const khoa = TIEN_TO + crypto.randomBytes(32).toString('base64url');
   const now = getNow();
-  await run(`INSERT INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi, bat_tu) VALUES (1, ?, ?, ?, ?)
+  await q.run(`INSERT INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi, bat_tu) VALUES (1, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET ma_bam = excluded.ma_bam, tao_luc = excluded.tao_luc, tao_boi = excluded.tao_boi,
       bat_tu = CASE WHEN pos_tram_in.ma_bam IS NULL THEN excluded.bat_tu ELSE pos_tram_in.bat_tu END`, [bam(khoa), now, nguoi, now]);
   return khoa;
 }
 
 /** Thu hồi: xoá băm (cấu hình máy giữ lại). true nếu có khoá để thu hồi. */
-const thuHoiKhoa = async () => (await run('UPDATE pos_tram_in SET ma_bam = NULL WHERE id = 1 AND ma_bam IS NOT NULL')).changes === 1;
+const thuHoiKhoa = async (q = { run }) => (await q.run('UPDATE pos_tram_in SET ma_bam = NULL WHERE id = 1 AND ma_bam IS NOT NULL')).changes === 1;
 
 /** So khoá gửi lên với băm đang giữ, thời gian không đổi. Không có khoá đang dùng vẫn so với băm giả. */
 async function khoaDung(chuoi) {

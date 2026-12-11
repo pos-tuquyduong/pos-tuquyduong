@@ -750,6 +750,30 @@ async function main() {
     k('S4 món 99.999 (ngay dưới ngưỡng) + thẻ → KHÔNG gắn mã', dg.r.status === 200 && !cd?.ma_aha_id, J([dg.r.status, dg.tong, cd?.ma_aha_id]));
   }
 
+  muc('[S5] GIAM-DOT-1: ngưỡng mã tính trên tiền món SAU đợt giảm giá (khách thường, không Giờ vàng)');
+  {
+    const mocMa = async (ten) => { await xoaKho(); await caiMa(); A.promo[ten] = { gia: 5000 }; await dan([ten]); };
+    const ngay = getNow().slice(0, 10);
+    let dotS5 = null;
+    try {
+      dotS5 = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, tao_luc) VALUES ('S5', ?, ?, 'ca_hai', 1, ?)", [ngay, ngay, getNow()])).lastInsertRowid);
+      await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 10, 1)', [dotS5, sp.id]);
+    } catch { /* chưa có bảng đợt (bản trước GIAM-DOT-1) → hai ca dưới đỏ */ }
+    // 111.110 đợt 10 % = 99.999 (ngay DƯỚI ngưỡng 100.000) → KHÔNG gắn; giá gốc 111.110 ≥ ngưỡng — nền mã mà quên trừ đợt sẽ gắn nhầm
+    await mocMa('S5D');
+    const d5 = await donGiao({ gia: 111110 });
+    const c5 = d5.id ? await chuyenCua(d5.id) : null;
+    k('S5 món 111.110 đợt 10 % = 99.999 (< ngưỡng, giá gốc ≥ ngưỡng) → KHÔNG gắn mã, tổng 99.999 + 25.000 = 124.999', d5.r.status === 200 && !c5?.ma_aha_id
+      && d5.tong === 124999, J([d5.r.status, d5.tong, c5?.ma_aha_id, d5.r.tho.slice(0, 120)]));
+    // 111.111 đợt 10 % = round(99.999,9) = 100.000 (đúng bằng ngưỡng) → gắn mã (K5: đợt không chặn oan đơn đủ ngưỡng)
+    await mocMa('S5B');
+    const b5 = await donGiao({ gia: 111111 });
+    const cb5 = b5.id ? await chuyenCua(b5.id) : null;
+    k('S5 món 111.111 đợt 10 % = 100.000 (bằng ngưỡng) → gắn mã, tổng 100.000 + 25.000 − 5.000 = 120.000', b5.r.status === 200 && cb5?.ma_aha_id > 0
+      && b5.tong === 120000, J([b5.r.status, b5.tong, cb5?.ma_aha_id, b5.r.tho.slice(0, 120)]));
+    if (dotS5) await db.run('UPDATE pos_dot_giam SET bat = 0 WHERE id = ?', [dotS5]);
+  }
+
   // ═══ K5 · luồng hợp lệ không bị chặn ═══════════════════════════════════════
   muc('[K5] Công tắc tắt / kho trống: đơn giao chạy y như hôm nay');
   {

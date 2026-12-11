@@ -15,6 +15,7 @@ const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
 const { thieuTrangKhach, chayLaiAnDanh } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: ẩn danh lại khách đã xoá sau khôi phục
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
+const nk = require('../utils/nhatKyCaiDat');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
@@ -62,6 +63,8 @@ const BACKUP_TABLES = [
   { name: 'pos_kh_ma_dang_nhap', label: 'Mã đăng nhập App KH', key: 'id' },
   { name: 'pos_kh_lan_thu', label: 'Lần thử App KH', key: 'id' },
   { name: 'pos_products', label: 'Sản phẩm', key: 'id' },
+  { name: 'pos_co_ly', label: 'Cỡ ly', key: 'ma' },   // CO-LY-1 (bước 079)
+  { name: 'pos_mon_co', label: 'Giá và hệ số từng cỡ', key: 'rowid' },   // CO-LY-1: khoá chính hai cột → trang theo rowid; tên trang Excel không được có / \ ? * [ ]
   { name: 'pos_wallets', label: 'Số dư', key: 'phone' },
   { name: 'pos_orders', label: 'Đơn hàng', key: 'id' },
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },
@@ -85,8 +88,11 @@ const BACKUP_TABLES = [
   { name: 'pos_viec_cai_dat', label: 'Cài đặt việc', key: 'loai' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
+  { name: 'pos_dot_giam', label: 'Đợt giảm giá', key: 'id' },   // GIAM-DOT-1 (bước 083)
+  { name: 'pos_dot_giam_mon', label: 'Món của đợt giảm giá', key: 'id' },   // GIAM-DOT-1
   { name: 'pos_nhu_cau', label: 'Nhu cầu món', key: 'id' },   // NHU-CAU-1 (bảng mã — đứng trước bảng ảnh)
   { name: 'pos_anh_nhu_cau', label: 'Ảnh nhu cầu', key: 'ma' },   // NHU-CAU-1: ảnh ≤ 23 KB — base64 vừa ô Excel (khuôn kho_anh_nguyen_lieu)
+  { name: 'pos_nhan_mon', label: 'Nhãn món', key: 'id' },   // NHAN-MON-1
   { name: 'pos_product_group_members', label: 'Thành viên nhóm SP', key: 'id' },
 
   // ═══ POS-ANTOAN-v1 (18.09.2026) — 15 bảng TRƯỚC ĐÂY KHÔNG ĐƯỢC SAO LƯU ═══
@@ -194,6 +200,7 @@ const BACKUP_TABLES = [
   { name: 'tb_km_gui', label: 'App - Lượt gửi tin ưu đãi', key: 'id' },
   { name: 'tb_km_mo', label: 'App - Lượt mở tin', key: 'id' },
   { name: 'tb_km_dong_y', label: 'App - Sổ đồng ý nhận tin', key: 'id' },
+  { name: 'tb_km_luat', label: 'App - Tin tự động', key: 'ma' },   // THONG-BAO-KM-2 (bước 085): công tắc + chữ mẫu luật tự động
   // THONG-BAO-POS-1 (bước 077): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
   { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }
@@ -205,12 +212,14 @@ const BACKUP_TABLES = [
 // pos_am_thanh (AM-THANH-1, phiếu 02.12 A5): tiếng báo ≤ 100 KB base64 — vượt ô Excel. Đã đọc backup.js: không có đường gửi tệp nhị phân, nên cùng khuôn ảnh món; mất thì tải lại.
 // pos_anh_the (ANH-THE-1, chủ quán duyệt 07.12 cách 1): ảnh gói nạp / gift / hạng / nhóm ≤ 200 KB base64 — vượt ô Excel, cùng lý do pos_anh_mon; mất thì tải lại.
 // pos_anh_the_them (ANH-APP-1, bước 074): CÙNG ảnh của pos_anh_the (ô cố định Bán hàng, quà) ≤ 200 KB base64 — vượt ô Excel; bảng tách chỉ vì CHECK 071 đóng loại.
+// pos_nhat_ky_cai_dat (NHATKY-CAIDAT-1, chủ quán duyệt kế hoạch 10.12 §3.1): sổ thay đổi Cài đặt chỉ-thêm — KHÔNG vào tệp sao lưu, nên tệp không xoá /
+//   ghi đè / chèn dòng khôi phục giả, và khôi phục tệp không bị chặn vì "trang không khôi phục" (sổ có dòng sau mọi lần lưu Cài đặt).
 // kho_anh_viec (GIAO-VIEC-1, phiếu Đề xuất B chủ quán xem 08.12): ảnh khi xong việc ≤ 200 KB base64 — vượt ô Excel; giữ 30 ngày rồi dọn; mất ảnh không mất tiền.
-const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'];
+const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'];
 const TRANG_ND = 'Nội dung App (JSON)';
 // THONG-BAO-KM-1 (chủ quán 10.12 câu 10): tệp cũ làm sống lại tin hẹn (gửi lại cho khách) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm.
 // Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
-const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y'];
+const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file (chặn 400):
@@ -410,6 +419,10 @@ const chuQuanLam = (fn) => [authenticate, async (req, res) => {
     return await fn(req, res);
   } catch (err) { return loiGhi(res, err); }
 }];
+// Nhật ký Cài đặt: khoá sao lưu là bí mật ("đã đổi" / "đã xoá"); khôi phục từ tệp ghi MỘT dòng, không kê từng khoá, không tên tệp.
+const NK_KHOA = { cua: 'khoa_sao_luu', man: 'Sao lưu', chup: (tx) => nk.chupKhoa(tx, [khoaTuDong.KHOA_CAI_DAT]) };
+const NK_KHOI_PHUC = { cua: 'khoi_phuc_sao_luu', man: 'Sao lưu',
+  chup: async (tx, kq) => ({ sao_luu: { ten: 'Khôi phục sao lưu', cot: { du_lieu: kq ? 'đã thay toàn bộ bằng tệp sao lưu' : 'dữ liệu trước khi khôi phục' } } }) };
 async function quaPin(req, res) {
   const p = await kiemPinChuQuan(req.body?.pin);
   if (!p.loi) return true;
@@ -419,11 +432,11 @@ async function quaPin(req, res) {
 router.get('/khoa-tu-dong', ...chuQuanLam(async (req, res) => res.json({ success: true, data: await khoaTuDong.trangThai() })));
 router.post('/khoa-tu-dong', ...chuQuanLam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  return res.json({ success: true, khoa: await khoaTuDong.taoKhoa(req.user.username) });   // khoá hiện ĐÚNG MỘT lần ở đây
+  return res.json({ success: true, khoa: await nk.ghi(req, NK_KHOA, (tx) => khoaTuDong.taoKhoa(req.user.username, tx)) });   // khoá hiện ĐÚNG MỘT lần ở đây
 }));
 router.post('/khoa-tu-dong/thu-hoi', ...chuQuanLam(async (req, res) => {
   if (!(await quaPin(req, res))) return undefined;
-  if (!(await khoaTuDong.thuHoiKhoa())) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
+  if (!(await nk.ghi(req, NK_KHOA, (tx) => khoaTuDong.thuHoiKhoa(tx)))) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
   return res.json({ success: true });
 }));
 
@@ -546,7 +559,11 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     }
     try {
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
-      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: chayLaiAnDanh });
+      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: async (tx, bang) => {
+        await chayLaiAnDanh(tx, bang);
+        // CUỐI giao dịch, cùng giao dịch khôi phục (sổ nhật ký không nằm trong tệp — BANG_KHONG_XUAT_EXCEL). Không trang nào được chép → không ghi.
+        if (bang.length) await nk.boc(tx, req, NK_KHOI_PHUC, async () => ({ xong: true }));
+      } });
     } catch (err) {
       if (!err.loiDong) return loiGhi(res, err);
       const { bang, trang, dong, ly_do } = err.loiDong;

@@ -48,6 +48,7 @@ module.exports.chay = async (tx, { themCot }) => {
     await themCot('pos_orders', 'giam_mon_thuong INTEGER NOT NULL DEFAULT 0');
   }
   if (!(await coBang('pos_settings'))) return;
+  // VOUCHER-3: bước đã chạy trên production — giữ nguyên '3' (= VOUCHER_TOI_DA.mac_dinh, utils/voucherCode.js — nguồn số mặc định từ nay).
   await tx.run("INSERT OR IGNORE INTO pos_settings (key, value, updated_at) VALUES ('voucher_toi_da', '3', ?)", [getNow()]);
   const cfg = {};
   for (const r of await tx.query("SELECT key, value FROM pos_settings WHERE key LIKE 'signup_%'")) cfg[r.key] = r.value;

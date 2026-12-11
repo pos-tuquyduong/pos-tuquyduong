@@ -53,7 +53,7 @@ async function kiem(chu) {
 async function xemTruoc(chu) {
   const { TIEN_TO_CHU_KHACH, CHU_KHACH } = await danhMuc();
   const s = { ...await docCaiDatChu(), ...Object.fromEntries(Object.entries(chu).map(([kk, v]) => [TIEN_TO_CHU_KHACH + kk, v])) };
-  const bien = { hang: 'Vàng', ma: 'KM10', muc: '10%' };
+  const bien = { hang: 'Vàng', ma: 'KM10', muc: '10%', ten: 'Khai trương' };   // ten: tên đợt mẫu (GIAM-DOT-1)
   const man_khach = [];
   for (const m of CHU_KHACH.filter((x) => x.nhom === 'Màn khách')) man_khach.push({ khoa: m.khoa, chu: await chuDien(m.khoa, bien, s) });
   return { ck: await noiDungQr(CK_MAU, s), man_khach };

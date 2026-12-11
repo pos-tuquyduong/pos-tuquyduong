@@ -49,13 +49,22 @@
 .bh-mon { text-align: left; background: var(--giay); border: 1px solid var(--vien); border-radius: 16px; padding: 0; overflow: hidden; cursor: pointer; min-height: 88px; display: flex; flex-direction: column; justify-content: flex-start; gap: 0; box-shadow: 0 1px 0 #f3e5d0, 0 6px 14px rgba(127,29,29,0.06); transition: transform .15s, box-shadow .15s; }
 .bh-mon:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(127,29,29,0.12); }
 .bh-hinh { position: relative; height: 120px; display: flex; align-items: center; justify-content: center; }
+.bh-nhan-dot { position: absolute; bottom: 8px; left: 8px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bh-do); color: #fff; }   /* GIAM-DOT-1 */
 .bh-nhan-ton { position: absolute; top: 8px; left: 8px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255,253,248,0.9); color: #92400e; border: 1px solid var(--dat-nhat); }
 .bh-chu-mon { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 12px; min-width: 0; }
 .bh-mon-ma { font-size: 11px; color: var(--phu); letter-spacing: 0.06em; }
 .bh-mon-bao { position: relative; display: flex; }
 .bh-mon-bao > .bh-mon { flex: 1; }
+.bh-co-bao { flex-direction: column; gap: 6px; }   /* CO-LY-1: the + hang nut co */
+.bh-hang-co { display: flex; gap: 6px; }
+.bh-nut-co { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; border: 1.5px solid var(--bh-do); background: var(--bh-do-nhat); color: var(--bh-do); border-radius: 10px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.bh-nut-co:disabled { opacity: 0.45; cursor: not-allowed; }
 .bh-mon:disabled { filter: grayscale(0.85); opacity: 0.55; cursor: not-allowed; }
 .bh-mon-ten { font-weight: 600; font-size: 14.5px; }
+/* NHAN-MON-1: chip nhãn nối sau tên món (cùng dòng nếu vừa, không thì cả hàng xuống dòng; một chip dài hơn ô thì thu gọn bằng …) — không đổi cỡ ô, không đè giá */
+.bh-nhan-mon { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-left: 5px; vertical-align: middle; max-width: 100%; }
+.bh-chip-nhan { font-size: 10.5px; font-weight: 700; line-height: 16px; padding: 0 6px; border-radius: 999px; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bh-anh { aspect-ratio: 1; flex: none; border-radius: 10px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
 .bh-anh svg { display: block; }
 .bh-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }
