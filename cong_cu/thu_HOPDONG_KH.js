@@ -221,6 +221,14 @@ async function main() {
   traCua('/menu').includes('data[].co') && traCua('/gio/bao-gia').includes('dong[].co') && dongMenuCo.includes('`co`') && dongBaoGia.includes('co?')
     && HD.ma_loi.includes('CO_KHONG_BAN') && ghiV55.includes('`co: null`') && ghiV55.includes('`CO_KHONG_BAN`') && /Thường[\s\S]{0,40}ĐẦU/.test(ghiV55)
     && /^- v55 · [^\n]*CO-LY-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 55, `${JSON.stringify(traCua('/gio/bao-gia'))} · v${HD.phien_ban}`);
+  // v56 (KH-CO-2): /don/:ma thêm don.mon[].co (khối máy đọc + dòng bảng); /menu co[].uu_dai ghi bằng chữ (co null ở món một cỡ — không vào `tra`, phép
+  // "mảng không rỗng" của mục I sẽ đỏ oan); "Ghi chú v56" nói gia_hang KHÔNG gồm Giờ vàng + pt so với giá cỡ; nhật ký v56 KH-CO-2. ĐỎ trên hợp đồng gốc (v55).
+  const ghiV56 = cat(md, '### Ghi chú v56 —', '\n### ');
+  const dongDonMa = (md.split('\n').find((l) => l.startsWith('| `GET /don/:ma`')) || '');
+  const thieuChuV56 = ['`co[].uu_dai`', '`co[].gia_hang`', 'KHÔNG gồm Giờ vàng', '`pt`', '`co[].gia`', '`mon[]`', '`null`', '`topping[]`'].filter((f) => !ghiV56.includes(f));
+  k('v56: khối máy đọc /don/:ma có don.mon[].co; dòng bảng /menu nhắc co[].uu_dai, /don/:ma có `co` trong mon[]; "Ghi chú v56" đủ ý; nhật ký v56 KH-CO-2; PHIEN_BAN ≥ 56',
+    traCua('/don/:ma').includes('don.mon[].co') && dongMenuCo.includes('`co[].uu_dai`') && dongDonMa.includes('mon[] { ma, ten, co,') && thieuChuV56.length === 0
+    && /^- v56 · [^\n]*KH-CO-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 56, `thiếu: ${thieuChuV56.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };

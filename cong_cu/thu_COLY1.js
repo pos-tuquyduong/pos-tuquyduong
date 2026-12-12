@@ -515,8 +515,8 @@ async function main() {
     k('H1 menu: Trà co[] 2 phần tử (gốc đầu, L 45.000, gia_hang theo cỡ), gia = giá Thường; Cam co null', Array.isArray(tra?.co) && tra.co.length === 2
       && tra.co[0].ma === 'thuong' && tra.co[0].gia === 35000 && tra.co[1].ma === 'lon' && tra.co[1].gia === 45000 && tra.co[1].ten === 'Lớn' && tra.co[1].ten_ngan === 'L'
       && tra.co[1].gia_hang?.find((g) => g.hang_id === vang)?.gia === 40500 && tra.gia === 35000 && cam?.co === null, JSON.stringify({ t: tra?.co, c: cam?.co }));
-    k('H1b menu KHÔNG lộ hệ số nguyên liệu (danh sách trắng ma/ten/ten_ngan/gia/gia_hang)', Array.isArray(tra?.co)
-      && tra.co.every((c) => JSON.stringify(Object.keys(c).sort()) === JSON.stringify(['gia', 'gia_hang', 'ma', 'ten', 'ten_ngan'])), JSON.stringify(tra?.co));
+    k('H1b menu KHÔNG lộ hệ số nguyên liệu (danh sách trắng ma/ten/ten_ngan/gia/gia_hang/uu_dai — uu_dai: KH-CO-2 v56)', Array.isArray(tra?.co)
+      && tra.co.every((c) => JSON.stringify(Object.keys(c).sort()) === JSON.stringify(['gia', 'gia_hang', 'ma', 'ten', 'ten_ngan', 'uu_dai'])), JSON.stringify(tra?.co));
     const kh = await khach();
     const than = { mon: [{ ma: maCua(TRA), so_luong: 1, co: 'lon' }], cach_nhan: 'tai_quan' };
     const bg = await goi(null, 'POST', '/kh/gio/bao-gia', than, kh.tk);
