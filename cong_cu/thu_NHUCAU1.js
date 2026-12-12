@@ -661,6 +661,12 @@ async function main() {
     const M3 = await (await chayMan(tep))({}, traDaLuu(true));
     k('U4 đã lưu 2 → ô hiện 2; tải lỗi 500 → KHÔNG vẽ ô (không hiện "0" sai)', String(M2.viec('dong-y-bat-buoc')[0]?.props.value) === '2'
       && M3.viec('dong-y-bat-buoc').length === 0, `${M2.viec('dong-y-bat-buoc')[0]?.props.value} · ${M3.viec('dong-y-bat-buoc').length}`);
+    // KH-CO-2 (thư App KH 12.12): nhãn ô nói rõ đây là SỐ phiên bản App (bản chính sách 3 = số 2), 0 là tắt — chỉ đổi chữ. ĐỎ trên gốc d9a9b38.
+    const CAU_NHAN = 'Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt';
+    const nhan = M.tim((e) => e.type === 'span' && M.chu(e) === CAU_NHAN);
+    const nhanCu = M.tim((e) => e.type === 'span' && (/từ bản số/.test(M.chu(e)) || M.chu(e) === '(0 = tắt)'));   // ô "Mới … ngày (0 = tắt)" là ô KHÁC — không đếm
+    k('U5 nhãn ô ghi đúng "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt", không còn nhãn cũ "từ bản số" / "(0 = tắt)"',
+      nhan.length === 1 && nhanCu.length === 0, js(M.tim((e) => e.type === 'span').map((e) => M.chu(e))));
   });
 
   await chay('Form Nhập', async () => {
