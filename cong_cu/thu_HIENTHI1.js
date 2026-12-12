@@ -211,6 +211,8 @@ async function doThat() {
           for (const soMon of [1, 12]) {
             while (them < soMon) await themMot();
             await tr.locator('.bh-thanh-gio').waitFor();
+            const cuon = await tr.evaluate(() => { window.scrollTo(0, 0); return document.scrollingElement.scrollHeight - innerHeight; });   // Playwright tự cuộn khi bấm — đo ở tư thế người vừa mở màn
+            ghi(cuon <= 0, `D5 ${nhan} giỏ ${soMon} món: trang Bán hàng KHÔNG cuộn dọc cả trang (thừa ${cuon} px) — mọi phần nằm trong một màn`, `trang dài hơn màn ${cuon} px`);
             const v = await vach();
             const g = await tr.locator('.bh-thanh-gio').evaluate((e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
             ghi(g.bottom <= v + 0.5 && g.top >= co.tren, `D1 ${nhan} giỏ ${soMon} món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy ${Math.round(g.bottom)} ≤ ${Math.round(v)})`, `đáy thanh ${g.bottom.toFixed(1)} · đỉnh thanh ${g.top.toFixed(1)} · vạch ${v.toFixed(1)}`);
@@ -219,6 +221,7 @@ async function doThat() {
           await tr.locator('.bh-thanh-gio button').click();
           await tr.locator('.bh-cot-gio').waitFor();
           await tr.waitForTimeout(300);
+          await tr.evaluate(() => window.scrollTo(0, 0));
           const v = await vach();
           const gio = await tr.locator('.bh-cot-gio').evaluate((e) => {
             e.scrollTop = e.scrollHeight;
@@ -231,21 +234,20 @@ async function doThat() {
           ghi(gio.bottom <= v + 0.5, `D2 ${nhan} trang giỏ 12 món: khung giỏ cuộn kết thúc trên thanh đáy + nút tròn (đáy ${Math.round(gio.bottom)} ≤ ${Math.round(v)})`, `đáy khung ${gio.bottom.toFixed(1)} · vạch ${v.toFixed(1)}`);
           ghi(gio.khongChe && gio.nutDay <= v + 0.5, `D3 ${nhan} trang giỏ, cuộn tới đáy: nút cuối "${gio.nut}" không bị che, đáy ${Math.round(gio.nutDay)} ≤ ${Math.round(v)}`, `không che: ${gio.khongChe} · đáy nút ${gio.nutDay.toFixed(1)}`);
           if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `ban_hang_gio_${co.w}_${soDai}dai.png`) });
+          if (soDai === 2) {   // khung chọn món (tấm trượt từ đáy, phủ thanh đáy — lớp 1100): chạm dòng giỏ đầu mở lại khung; nút cuối nằm trên vạch Home
+            await tr.locator('.bh-cot-gio button.bh-dong').first().click();
+            const khung = tr.locator('.bh-khung');
+            await khung.waitFor();
+            const kq = await khung.evaluate((e) => {
+              e.scrollTop = e.scrollHeight;
+              const nut = [...e.querySelectorAll('button')].filter((x) => x.offsetParent);
+              const n = nut.at(-1); const nb = n.getBoundingClientRect();
+              return { nutDay: nb.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), cao: innerHeight };
+            });
+            ghi(kq.nutDay <= kq.cao - co.duoi + 0.5, `D4 [${co.ten}] khung chọn món: nút cuối "${kq.nut}" nằm trên vạch Home (đáy ${Math.round(kq.nutDay)} ≤ ${kq.cao - co.duoi})`, `đáy nút ${kq.nutDay.toFixed(1)} · màn ${kq.cao} · safe-area dưới ${co.duoi}`);
+            if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
+          }
         }
-        // khung chọn món (tấm trượt từ đáy, phủ thanh đáy): nút cuối nằm trên vạch Home
-        await tr.goto(goc + '/');
-        await tr.locator('button.bh-mon').first().click();
-        const khung = tr.locator('.bh-khung');
-        if (await khung.count()) {
-          const kq = await khung.evaluate((e) => {
-            e.scrollTop = e.scrollHeight;
-            const nut = [...e.querySelectorAll('button')].filter((x) => x.offsetParent);
-            const n = nut.at(-1); const nb = n.getBoundingClientRect(); const b = e.getBoundingClientRect();
-            return { nutDay: nb.bottom, khungDay: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), cao: innerHeight };
-          });
-          ghi(kq.nutDay <= kq.cao - co.duoi + 0.5, `D4 [${co.ten}] khung chọn món: nút cuối "${kq.nut}" nằm trên vạch Home (đáy ${Math.round(kq.nutDay)} ≤ ${kq.cao - co.duoi})`, `đáy nút ${kq.nutDay.toFixed(1)} · màn ${kq.cao} · safe-area dưới ${co.duoi}`);
-          if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
-        } else ghi(false, `D4 [${co.ten}] khung chọn món không mở khi chạm thẻ món đầu`, '');
       } catch (e) {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `loi_${co.w}.png`) }).catch(() => {});
