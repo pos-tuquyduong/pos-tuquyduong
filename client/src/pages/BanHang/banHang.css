@@ -142,9 +142,8 @@
   /* HIEN-THI-1: bố cục CO GIÃN thay phép trừ cố định (trước: .bh cao 100dvh − chừa đáy, KHÔNG trừ dải trạm in / mất mạng / việc cần duyệt phía trên →
      có dải là đáy .bh — thanh "Xem giỏ" — tụt xuống dưới thanh đáy, chủ quán báo 12.12). Khung chính cao đúng màn (thanh giờ nằm ở đệm trên của body),
      đệm dưới = chỗ chừa thanh đáy DUY NHẤT (.main-content, index.css, --chua-duoi); .bh lấy phần còn lại sau MỌI dải. */
-  .o-ban-hang .main-content { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); }
-  .bh { flex: 1; min-height: 0; height: auto; }
-  .bh { padding: 0 10px; }   /* GIAO-DIEN-5 B2: tên quán và thẻ món không dính mép màn */
+  .o-ban-hang .main-content { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); overflow-y: auto; }   /* cuộn dự phòng: nội dung dài hơn khung (màn báo lỗi) không bị cắt */
+  .bh { flex: 1; min-height: 0; height: auto; padding: 0 10px; }   /* GIAO-DIEN-5 B2: lề 10px — tên quán và thẻ món không dính mép màn */   /* GIAO-DIEN-5 B2: tên quán và thẻ món không dính mép màn */
   .bh-an-dt { display: none; }   /* GIAO-DIEN-5 D3: nút quét thẻ chỉ còn biểu tượng máy ảnh */
   .bh-nut-nho { min-height: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px (Thêm món, Xoá hết, Thử lại, Đóng, Xác nhận tay…) */
   .bh-khach-o .bh-nut-nho { min-width: 44px; min-height: 44px; }
