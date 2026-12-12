@@ -1,14 +1,15 @@
-// TAM-DUNG-BH-1 — tạm dừng / in tiếp đơn App NGAY ở hàng trên màn Bán hàng (bản mẫu ban_mau_pos: thu/thu_td.js). CÙNG cửa, cùng chữ với Trạm in
+// TAM-DUNG-BH-1 — tạm dừng / in tiếp đơn App NGAY ở hàng trên màn Bán hàng (bản mẫu ban_mau_pos: thu/thu_td.js). CÙNG cửa với Trạm in
 // (POST /in/tam-dung-app). Trạng thái (tam_dung_app, so_app_cho) đọc ở tóm tắt dùng chung utils/tramIn.js do thanh trạm in hỏi theo nhịp — nút
-// KHÔNG hỏi riêng; bấm xong đọc lại máy chủ một lần, không tự đặt. Trạm in chưa bật → không vẽ. Điện thoại: chữ ẩn (bh-an-dt) — còn "⏸ Tạm dừng" /
-// nút xanh "In tiếp" mang chấm số so_app_cho (bh-so-td — máy chủ đếm LỆNH in App chờ, xem Q3 ở viec/TAM-DUNG-BH-1; chỉ hiện ở dạng gọn: màn
-// ≤ 1024 px — điện thoại, máy tính bảng); hàng trên vẫn một hàng 46 px. Bài thử: cong_cu/thu_TAMDUNGBH1.js.
+// KHÔNG hỏi riêng; bấm xong đọc lại máy chủ một lần, không tự đặt. Trạm in chưa bật → không vẽ.
+// TAM-DUNG-BH-2 (chủ quán 12.12): MỘT nút hai dòng chữ, giống nhau ở mọi cỡ màn — dòng to = ĐANG ở trạng thái nào ("Đang in" / "Đang tạm dừng", nền
+// vàng), dòng nhỏ = bấm để làm gì ("bấm để tạm dừng" / "bấm để in"). Chấm số so_app_cho (bh-so-td — máy chủ đếm LỆNH in App chờ, xem Q3 ở
+// viec/TAM-DUNG-BH-1) chỉ hiện lúc tạm dừng và > 0. Hàng trên vẫn một hàng 46 px. Bài thử: cong_cu/thu_TAMDUNGBH1.js.
 import { useEffect, useState } from 'react';
 import { inTramApi } from '../../utils/api';
 import { ganTomTat, ngheTomTat } from '../../utils/tramIn';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 
-const CAU_HOI = 'Tạm dừng in đơn App?\nĐơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp.';
+const CAU_HOI = 'Tạm dừng in đơn App?\nĐơn App mới sẽ KHÔNG tự in cho tới khi bấm lại nút này.';
 
 export default function NutTamDungApp() {
   const [tt, setTt] = useState(null);
@@ -27,13 +28,15 @@ export default function NutTamDungApp() {
     setBan(false);
   };
   const n = tt.so_app_cho || 0;
-  if (!tt.tam_dung_app) {
-    return <button className="bh-nut-td" disabled={ban} onClick={() => doi(true)}>⏸ Tạm dừng<span className="bh-an-dt"> in đơn App</span></button>;
-  }
+  const dung = !!tt.tam_dung_app;
+  const cau = dung ? `Đang tạm dừng in đơn App${n > 0 ? ` · ${n} đơn chờ` : ''}. Bấm để in.` : 'Đang in đơn App. Bấm để tạm dừng.';
   return (
-    <div className="bh-tam-dung" role="status">
-      <span className="bh-an-dt">Đang tạm dừng in đơn App · {n} đơn chờ</span>
-      <button disabled={ban} onClick={() => doi(false)}>In tiếp{n > 0 && <i className="bh-nut-bd-so bh-so-td">{n}</i>}</button>
-    </div>
+    <button className={dung ? 'bh-nut-td bh-td-dung' : 'bh-nut-td'} disabled={ban} onClick={() => doi(!dung)} title={cau} aria-label={cau}>
+      <span className="bh-td-chu">
+        <b className="bh-td1">{dung ? 'Đang tạm dừng' : 'Đang in'}</b>
+        <small className="bh-td2">{dung ? 'bấm để in' : 'bấm để tạm dừng'}</small>
+      </span>
+      {dung && n > 0 && <i className="bh-nut-bd-so bh-so-td">{n}</i>}
+    </button>
   );
 }
