@@ -1,6 +1,6 @@
 HIEN-THI-1 — bằng chứng ĐỎ trên code gốc / XANH sau vá
 =======================================================
-Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa 2 + KHOÁ A12, commit 2599085c) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
+Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa cuối — soát 3, commit 93cf7eb9; dist build ở 18819602) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
 cong_cu/thu_GIAODIEN5.js, cong_cu/thu_GIAODIEN4b.js (commit b1aa522).
 Gốc = cây của commit 801454d (PHIEU: HIEN-THI-1 — main d03494d + phiếu), lấy bằng `git archive 801454d` vào thư mục nháp.
 
@@ -64,7 +64,13 @@ SỐ CA: 28
      ✗ D8 [390×844 · 2 dải] … khung xem trước hoá đơn không bị co (cao 12 ≥ 100)  — không che: true · đáy nút 668.0 · vạch 721.0 · trang cuộn 0 · cao khung xem trước 12
      (bản vá đầu của D8 chỉ có overflow-y — ảnh cho thấy khung xem trước co về 12 px; phép caoXem thêm vì thế.)
 
-── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 39/39 ĐÚNG (35 BẮT · 4 đối chứng K5 XANH-ĐÚNG) ──
+  d) vòng sửa cuối — D5 và vế cuộn của D8 nay đo CẢ `.main-content` (sau vá trang không bao giờ cuộn, chỉ khung chính cuộn).
+     Gỡ `min-height:0` khỏi `.bh` trong dist (dot_bien_d5.py, nháp; trả lại bằng git checkout -- <file>): phần tĩnh ✗ A4a; phần D — 64/72, 8 hỏng ở 375×667 · 2 dải:
+     ✗ D5 [375×667 · 2 dải] giỏ 1 món: cả trang lẫn khung chính KHÔNG cuộn dọc (thừa 29 px) — mọi phần nằm trong một màn  — dài hơn màn / khung 29 px
+     ✗ D1 [375×667 · 2 dải] giỏ 1 món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy 606 ≤ 578)
+     ✗ D6 … ✗ D2 … ✗ D3 … ✗ D8 [375×667 · 2 dải] (cùng nguyên nhân: .bh không co dưới nội dung → khung chính tràn 29 px)
+
+── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 40/40 ĐÚNG (36 BẮT · 4 đối chứng K5 XANH-ĐÚNG; thêm VS-a12-env-o-canh-tren ở vòng cuối) ──
 
 ══ B. Bài cũ đổi vì hành vi đã duyệt đổi (phiếu: bỏ phép trừ cố định) — bài SỬA thường, §6.8 ══
 
