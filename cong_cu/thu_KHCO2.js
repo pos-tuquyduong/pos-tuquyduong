@@ -246,14 +246,11 @@ async function main() {
     k('O5 đơn App chưa trả có thân cũ (không co) → co null, khoá có mặt', thanCu.dong.length === 2 && (cu?.mon || []).length === 2
       && cu.mon.every((m) => 'co' in m && m.co === null), JSON.stringify(cu?.mon));
     // O5b đơn thật cũ trước CO-LY-1: cột co_ma NULL → co null
-    const oid = (await mot('SELECT order_id FROM pos_order_items WHERE co_ma = ? ORDER BY id DESC LIMIT 1', ['lon']))?.order_id;
-    const maBill = (await mot('SELECT ma_bill FROM pos_orders WHERE id = ?', [oid]))?.ma_bill;
-    const chuKhach = (await mot('SELECT customer_phone FROM pos_orders WHERE id = ?', [oid]))?.customer_phone;
-    const kChu = await mot('SELECT id FROM pos_customers WHERE phone = ?', [chuKhach]);
+    const oid = (await mot('SELECT id FROM pos_orders WHERE customer_phone = ? ORDER BY id DESC LIMIT 1', [ka.sdt]))?.id ?? -1;
     await ghiDb('UPDATE pos_order_items SET co_ma = NULL WHERE order_id = ?', [oid]);
-    const cu2 = (await goi(null, 'GET', `/kh/don/${maBill}`, undefined, kyTokenKhach(kChu?.id))).j.don;
-    k('O5b đơn thật cũ (co_ma NULL) → co null, khoá có mặt', !!maBill && (cu2?.mon || []).length > 0 && cu2.mon.every((m) => 'co' in m && m.co === null),
-      JSON.stringify({ maBill, mon: cu2?.mon }));
+    const cu2 = (await goi(null, 'GET', `/kh/don/${a.dv.j.ma_don}`, undefined, ka.tk)).j.don;
+    k('O5b đơn thật cũ (co_ma NULL) → co null, khoá có mặt', oid > 0 && (cu2?.mon || []).length === 2 && cu2.mon.every((m) => 'co' in m && m.co === null),
+      JSON.stringify({ oid, mon: cu2?.mon }));
     const kb = await khach(false);
     const b1 = await goi(null, 'GET', `/kh/don/${a.dv.j.ma_don}`, undefined, kb.tk);
     const b2 = await goi(null, 'GET', `/kh/don/${q.dv.j.ma_don}`, undefined, kb.tk);
