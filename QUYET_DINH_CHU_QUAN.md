@@ -499,6 +499,18 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   đăng nhập sau ở trạng thái TẮT thông báo; POS không cần việc mới — UNIQUE (loai, dia_chi) đã chuyển chủ).
 - 11.12 09:50 · Chân trang web: thông tin hộ kinh doanh đầy đủ chỉ ở Trang chủ; trang khác bỏ chân trang (App KH làm, không đổi `/api/kh`).
 
+## Đợt quyết định 11.12 chiều – 12.12.2026 (chat bàn 50 — SO-QUYET-DINH-7)
+- 11.12 16:11 · **Câu "Không phải thuốc"** (App KH làm): trang món — ô vàng ngắn ngay dưới nhãn, không "Xem thêm": «Nhãn tham khảo theo dưỡng sinh.
+  Không phải thuốc, không thay việc chữa bệnh.» Trắc nghiệm — chỉ ở màn kết quả: «Kết quả để tham khảo, không phải chẩn đoán bệnh.»
+  (18:50: App hiện ô này ở cả món có "Hợp: thể…" hoặc "Công dụng:", không chỉ món có nhãn.)
+- 11.12 16:15 · **Nhãn món (NHAN-MON-1):** giữ 4 nhãn Mới · Hot · Bán chạy · Đặc biệt; tối đa 2 nhãn / món; có chip ở màn Bán hàng; làm trước khai trương.
+- 11.12 18:58 · **Sổ địa chỉ quầy (SDC-MA-1):** quầy dán mã vị trí khách gửi → tách mã, lưu làm vị trí của địa chỉ (không bị xoá), báo phí theo đúng km.
+- 11.12 · Chat tự quyết khi ghép (ghi để chủ quán biết): % đợt giảm áp cho MỌI cỡ của món; giá từng cỡ ở quầy và App tính theo luật B (đợt + hạng).
+- 12.12 07:54 · **Màn Bán hàng trên điện thoại (HIEN-THI-1):** thanh "Xem giỏ" và mọi nút cuối màn không bị thanh điều hướng đáy / nút giỏ tròn che; rà soát
+  hiển thị mọi màn chính trên điện thoại.
+- 12.12 18:46 · **Nút tạm dừng in đơn App (TAM-DUNG-BH-2):** ghi rõ trạng thái + việc khi bấm — "Đang in · bấm để tạm dừng" / "Đang tạm dừng · bấm để in"
+  (đổi bản mẫu `ban_mau_pos/` cho đúng nút này). 19:56: **đổi luôn** chữ nút ở trang Trạm in cho khớp.
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).
