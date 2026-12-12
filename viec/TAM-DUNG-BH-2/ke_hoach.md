@@ -19,7 +19,7 @@
 | title + aria-label đủ câu | A2a, A4h, A4i · T1d, T4e, T5e |
 | bấm khi đang in vẫn hỏi một câu (đổi chữ "bấm lại nút này"); bấm khi đang tạm dừng in tiếp ngay | A3, A3b, A5, B6 · T2b, T6b |
 | mọi câu còn nói "bấm In tiếp" | B6 (nguồn thật) · T5d, T12 (bản mẫu) |
-| hàng trên không tràn / không xuống dòng, cao 46 px (K5: luồng hợp lệ — có/không viên thông báo, 360/390 px, tablet có menu) | C1, C2, C3, C6 + `thu_HIENTHI1.js` |
+| hàng trên không tràn / không xuống dòng, cao 46 px (K5: luồng hợp lệ — có/không viên thông báo, 360/390 px, tablet có menu) | C1, C2, C3, C6 (hàng trên do bài này canh; `thu_HIENTHI1.js` chỉ đo thanh dưới / giỏ — vẫn chạy xanh, soát vòng 1 R3) |
 | bản mẫu ≥ 266 phép | `bash ban_mau_pos/chay_thu.sh` |
 Luồng hợp lệ KHÔNG được chặn (K5): lỗi mạng lúc bấm (A6*), đọc lại hỏng (A6e), đồng bộ Trạm in (A7), khoá khi đang gửi (A8), trạm chưa bật không vẽ (A1).
 Đường song song (K4): Trạm in `TramIn/index.jsx` (không đổi — đã grep); thông báo đơn App lúc tạm dừng chỉ có ở bản mẫu; `DAC_TA.md` ngoài Phạm vi → ghi Phát hiện.

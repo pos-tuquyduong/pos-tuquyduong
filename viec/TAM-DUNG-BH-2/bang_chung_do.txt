@@ -28,4 +28,4 @@ Sau khi vá (HEAD):
    ban_mau_pos/thu/thu_td.js: 32 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 273 đạt · 0 hỏng (trước: 266)
    (số ca bản mẫu thu_td: trước 25, sau 32 — số phép KHÔNG giảm)
 
-ĐỘT BIẾN: python3 viec/TAM-DUNG-BH-2/dot_bien.py → ĐỐI CHỨNG XANH · TỔNG 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0
+ĐỘT BIẾN: python3 viec/TAM-DUNG-BH-2/dot_bien.py → ĐỐI CHỨNG XANH · TỔNG 38 đột biến · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0   (vòng sửa 1 sau soát: thêm VS-TDBH2-DEM-HOI-RONG + khoá ngưỡng tên quán ≥ 20 px / viên thông báo ≥ 14 (360 px) · 40 (390 px); bài vẫn 41 ca + [C] 63/63)

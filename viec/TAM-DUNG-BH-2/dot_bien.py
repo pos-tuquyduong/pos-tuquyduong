@@ -47,9 +47,10 @@ DOT_BIEN = [
   # ── kiểu: một hàng 46 px, nền vàng, chữ giống nhau ở mọi cỡ màn, chấm số luôn hiện ──
   ('VS-TDBH2-CAO', [(CSS, NUT_CSS, ".bh .bh-nut-td { position: relative; flex: none; height: 48px;", 1)], r'✗ C2 ', Q),
   ('VS-TDBH2-DEM-RONG', [(CSS, "align-items: center; padding: 0 6px; border: 1px solid var(--vang);", "align-items: center; padding: 0 30px; border: 1px solid var(--vang);", 1)], r'✗ C1 ', Q),
+  ('VS-TDBH2-DEM-HOI-RONG', [(CSS, "align-items: center; padding: 0 6px; border: 1px solid var(--vang);", "align-items: center; padding: 0 12px; border: 1px solid var(--vang);", 1)], r'✗ C1 ', Q),   # soát vòng 1: viên thông báo / tên quán bị bóp thêm 12 px
   ('VS-TDBH2-CHU-NHO-TO', [(CSS, ".bh-td2 { font-size: 10px;", ".bh-td2 { font-size: 18px;", 1)], r'✗ C1 ', Q),
   ('BV-TDBH2-NEN-VANG', [(CSS, ".bh .bh-nut-td.bh-td-dung { background: #fde68a; border-color: #d97706; color: #78350f; }\n", "", 1)], r'✗ C7', Q),
-  ('VS-TDBH2-CHAM-AN', [(CSS, ".bh-td-chu { display: flex; flex-direction: column; }\n", ".bh-td-chu { display: flex; flex-direction: column; }\n.bh-nut-td .bh-so-td { display: none; }\n", 1)], r'✗ C(4|5) ', Q),
+  ('VS-TDBH2-CHAM-AN', [(CSS, ".bh-td-chu { display: flex; flex-direction: column; text-align: left; }\n", ".bh-td-chu { display: flex; flex-direction: column; text-align: left; }\n.bh-nut-td .bh-so-td { display: none; }\n", 1)], r'✗ C(4|5) ', Q),
   ('VS-TDBH2-DANG-GON', [(CSS, ".bh-td2 { font-size: 10px; font-weight: 600; line-height: 12px; }\n", ".bh-td2 { font-size: 10px; font-weight: 600; line-height: 12px; }\n@media (max-width: 1024px) { .bh-td2 { display: none; } }\n", 1)], r'✗ C1b', Q),
   # ── bản mẫu ──
   ('BV-TD2-BAN-MAU-DONG-NHO', [(HTML, "<small class=\"td2\">${tam?'bấm để in':'bấm để tạm dừng'}</small>", "", 1)], r'\[HỎNG\] T1 ', TD),
