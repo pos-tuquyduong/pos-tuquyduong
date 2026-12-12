@@ -74,6 +74,20 @@ Sau vá (HEAD 93882214):
    node cong_cu/thu_HOPDONG_KH.js   → 220 đạt · 0 hỏng
    python3 viec/KH-CO-2/dot_bien.py → 11 đột biến · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng: DONGY2 44/0 · KHCO2 28/0 · NHUCAU1 153/0)
 
-SỐ CA cong_cu/thu_NHUCAU1.js: 153
 SỐ CA cong_cu/thu_DONGY2.js: 44
+
+━━ SOÁT VÒNG 2 (lỗi nhẹ — LUAT §6.5) ━━ bài sửa trước, chạy trên code CHƯA vá vòng 2 (HEAD d8f0c1fc = 93882214 + bài thử):
+7) node cong_cu/thu_NHUCAU1.js
+   ✗ U6 hướng dẫn cạnh ô ghi "Gõ SỐ PHIÊN BẢN App", không còn "số bản chính sách App đang hiện"; lời báo Lưu = "số phiên bản App ${v}", không còn "Chính sách riêng tư từ bản ${v}"  — ["Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) …
+   TỔNG: 153 đạt · 1 hỏng
+8) node cong_cu/thu_HOPDONG_KH.js (v56b nay đòi /diem history[] 7 trường: + order_id, expires_at)
+   ✗ v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 7 trường, … (dòng in bị cắt ở 300 ký tự — chỉ đổi danh sách /diem 5 → 7 trường nên phần thiếu là hai trường mới)
+   219 đạt · 1 hỏng
+   (bài sửa này cũng ĐỎ trên gốc 1eb7c473 — mục 6 ở trên: ca v56 bổ sung đỏ.)
+Sau vá vòng 2 (HEAD d77f6c01):
+   node cong_cu/thu_NHUCAU1.js      → TỔNG: 154 đạt · 0 hỏng
+   node cong_cu/thu_HOPDONG_KH.js   → 220 đạt · 0 hỏng
+   python3 viec/KH-CO-2/dot_bien.py → 13 đột biến · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng: DONGY2 44/0 · KHCO2 28/0 · NHUCAU1 154/0)
+
+SỐ CA cong_cu/thu_NHUCAU1.js: 154
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 220
