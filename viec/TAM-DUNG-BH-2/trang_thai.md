@@ -131,4 +131,5 @@ CHƯA KIỂM:   hiển thị trên iPhone Safari thật, Bán hàng lẫn Trạm
 GIT:         git log --oneline -2 → xem ngay dưới (8befcca1 bằng chứng TRAMMAC1; b5032c38 sửa C4; lượt 2: 79d8a183 DAC_TA, 56385ea0 bài [D], aadce491 Trạm in, 97faff73 dist, 20df1e24 hồ sơ)
 BÀI HỌC:     KHOÁ 2 (lượt 1: đo viên + tên quán, đột biến DEM-HOI-RONG; lượt 2: phần [D] + 15 đột biến Trạm in, sửa C4 TRAMMAC1) · NGUYÊN TẮC 3 đề xuất (K3 hàng flex dùng chung; K1 "bài X xanh" phải đo đúng vùng; K4 chuyển nút sang tệp khác → grep mọi bài đếm `<button` của tệp cũ + mọi chỗ trích số của bản mẫu như DAC_TA.md:157) · BỎ 3 — chi tiết ở ## Bài học
 ```
-HEAD ĐÃ KIỂM: 8befcca1
+- Ghép nối đuôi sau SO-QUYET-DINH-7 (#226): ngoài viec/ chỉ thêm QUYET_DINH_CHU_QUAN.md (tài liệu, không code) so với 8befcca1 đã kiểm.
+HEAD ĐÃ KIỂM: e8120e93
