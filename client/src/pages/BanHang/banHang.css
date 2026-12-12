@@ -16,13 +16,7 @@
 .bh-cot-gio { width: 380px; display: flex; flex-direction: column; background: var(--giay); border: 1px solid var(--vien); border-bottom: 0; border-radius: 14px 14px 0 0; overflow-y: auto; padding-bottom: 14px;
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 6px repeat-x;
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 6px repeat-x; }
-.bh-hai-trang .bh-cot-mon, .bh-hai-trang .bh-cot-gio, .bh-hai-trang .bh-xong { width: 100%; height: 100%; }
-/* HIEN-THI-1: màn kết thúc (một cột) cuộn trong khung như trang giỏ — trước đây tràn xuống dưới thanh đáy, nút "Đơn mới" bị che (đo 791 > 721 ở 390×844).
-   Lề tự động thay justify-content: center — vẫn căn giữa khi vừa, khi dài thì cuộn được tới dòng đầu (center trong khung cuộn cắt mất phần trên). */
-.bh-hai-trang .bh-xong { overflow-y: auto; justify-content: flex-start; }
-.bh-hai-trang .bh-xong > * { flex-shrink: 0; }   /* khung cao cố định: không co khung xem trước hoá đơn (max-height 260, tự cuộn) về 0 — để cả màn cuộn */
-.bh-hai-trang .bh-xong > :first-child { margin-top: auto; }
-.bh-hai-trang .bh-xong > :last-child { margin-bottom: auto; }
+.bh-hai-trang .bh-cot-mon, .bh-hai-trang .bh-cot-gio { width: 100%; height: 100%; }
 
 .bh-hang-tren { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .bh-tab { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--vien); background: var(--giay); border-radius: 999px; padding: 0.5rem 1rem; font-weight: 500; cursor: pointer; min-height: 44px; }
@@ -149,7 +143,14 @@
      có dải là đáy .bh — thanh "Xem giỏ" — tụt xuống dưới thanh đáy, chủ quán báo 12.12). Khung chính cao đúng màn (thanh giờ nằm ở đệm trên của body),
      đệm dưới = chỗ chừa thanh đáy DUY NHẤT (.main-content, index.css, --chua-duoi); .bh lấy phần còn lại sau MỌI dải. */
   .o-ban-hang .main-content { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); overflow-y: auto; }   /* cuộn dự phòng: nội dung dài hơn khung (màn báo lỗi) không bị cắt */
-  .bh { flex: 1; min-height: 0; height: auto; padding: 0 10px; }   /* GIAO-DIEN-5 B2: lề 10px — tên quán và thẻ món không dính mép màn */   /* GIAO-DIEN-5 B2: tên quán và thẻ món không dính mép màn */
+  .bh { flex: 1; min-height: 0; height: auto; padding: 0 10px; }   /* GIAO-DIEN-5 B2: lề 10px — tên quán và thẻ món không dính mép màn */
+  /* HIEN-THI-1: màn kết thúc (một cột) cuộn trong khung như trang giỏ — trước đây tràn xuống dưới thanh đáy, nút "Đơn mới" bị che (đo 791 > 721 ở 390×844).
+     Lề tự động thay justify-content: center — vẫn căn giữa khi vừa, khi dài thì cuộn được tới dòng đầu (center trong khung cuộn cắt mất phần trên).
+     Các con không co (khung xem trước hoá đơn max-height 260 tự cuộn — co thì còn 12 px). Chỉ điện thoại: ≥ 769 px giữ nguyên (phiếu). */
+  .bh-hai-trang .bh-xong { height: 100%; overflow-y: auto; justify-content: flex-start; }
+  .bh-hai-trang .bh-xong > * { flex-shrink: 0; }
+  .bh-hai-trang .bh-xong > :first-child { margin-top: auto; }
+  .bh-hai-trang .bh-xong > :last-child { margin-bottom: auto; }
   .bh-an-dt { display: none; }   /* GIAO-DIEN-5 D3: nút quét thẻ chỉ còn biểu tượng máy ảnh */
   .bh-nut-nho { min-height: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px (Thêm món, Xoá hết, Thử lại, Đóng, Xác nhận tay…) */
   .bh-khach-o .bh-nut-nho { min-width: 44px; min-height: 44px; }
