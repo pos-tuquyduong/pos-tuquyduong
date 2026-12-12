@@ -1,0 +1,44 @@
+HIEN-THI-1 — bằng chứng ĐỎ trên code gốc / XANH sau vá
+=======================================================
+Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối, commit b243635)
+Gốc = cây của commit 801454d (PHIEU: HIEN-THI-1 — main d03494d + phiếu), lấy bằng `git archive 801454d` vào thư mục nháp.
+
+SỐ CA cong_cu/thu_HIENTHI1.js: 20
+
+── 1. Phần tĩnh (A + B, đếm SỐ CA) trên GỐC: node cong_cu/thu_HIENTHI1.js --goc <gốc> ──
+  ✗ A1a điện thoại, màn Bán hàng: .o-ban-hang .main-content { display: flex; flex-direction: column } — khung chính là cột co giãn  — undefined · undefined
+  ✗ A2a .o-ban-hang .main-content cao ĐÚNG màn: khai cuối = calc(100dvh - env(safe-area-inset-top)) (thanh giờ đã nằm ở đệm trên của body), có dòng dự phòng 100vh trước
+  ✗ A3a điện thoại: .bh { flex: 1 } — lấy phần còn lại sau MỌI dải phía trên
+  ✗ A4a điện thoại: .bh { min-height: 0 } — được co dưới nội dung (thắng min-height 480px của máy tính)
+  ✗ A5a điện thoại: .bh KHÔNG còn chiều cao trừ cố định (100dvh / 100vh − …); chỉ được height: auto  — calc(100dvh-var(--chua-duoi)) | calc(100dvh-var(--chua-duoi)-env(safe-area-inset-top)-env(safe-area-inset-bottom))
+  ✗ A6a MỘT chỗ chừa thanh đáy: .main-content (điện thoại) padding-bottom cuối = calc(var(--chua-duoi) + env(safe-area-inset-bottom)); không luật nào khác đọc --chua-duoi để tính chiều cao .bh / khung  — var(--chua-duoi) | calc(var(--chua-duoi)+env(safe-area-inset-bottom))
+  ✗ A8a khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung:not(.bh-noi) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom)) (máy tính: env() = 0 → 1rem như cũ); không luật .bh-khung nào trong @media đặt lại padding-bottom  — (không khai)
+  ✗ A1b … ✗ A2b … ✗ A3b … ✗ A4b … ✗ A5b … ✗ A6b … ✗ A8b  (cùng 7 phép trên CSS nguồn index.css + banHang.css)
+  ✗ B3 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH)
+  (xanh trên gốc — đúng ý: A0, A7a, A7b máy tính giữ luật cũ; B1, B2 khung có sẵn)
+SỐ CA: 20
+✗ 5 đạt · 15 hỏng
+
+── 2. Phần Chromium (D, ngoài SỐ CA) trên GỐC: bài thử chép vào cây gốc, chạy ở đó (máy chủ + client/dist của gốc) ──
+  phần D — 22/66 đạt (44 hỏng). Mọi ca có dải đều đỏ, mọi ca 0 dải xanh (đúng ảnh chủ quán — lỗi chỉ hiện khi có dải trạm in):
+  ✗ D1 [390×844 · 1 dải] giỏ 1 món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy 776 ≤ 721)  — đáy thanh 776.0 · đỉnh thanh 728.0 · vạch 721.0
+  ✗ D5 [390×844 · 1 dải] giỏ 1 món: trang Bán hàng KHÔNG cuộn dọc cả trang (thừa 56 px) — mọi phần nằm trong một màn  — trang dài hơn màn 56 px
+  ✗ D2 [390×844 · 2 dải] trang giỏ 12 món: khung giỏ cuộn kết thúc trên thanh đáy + nút tròn (đáy 776 ≤ 721)  — đáy khung 776.0 · vạch 721.0
+  ✗ D3 [390×844 · 2 dải] trang giỏ, cuộn tới đáy: nút cuối "Đã nhận tiền" không bị che, đáy 751 ≤ 721  — không che: true · đáy nút 750.9
+  ✗ D4 [390×844] khung chọn món: nút cuối "Xoá khỏi giỏ" nằm trên vạch Home (đáy 828 ≤ 810)  — đáy nút 828.0 · màn 844 · safe-area dưới 34
+  ✗ D6 [390×844 · 1 dải] nhóm ít món (1 thẻ): thanh "Xem giỏ" nằm sát trên thanh đáy (cách -55 px ≤ 12), không lơ lửng  — đáy thanh 776.0 · vạch 721.0
+  ✗ D1 [375×667 · 1 dải] … đáy 633 ≤ 578 · ✗ D1 [430×932 · 1 dải] … đáy 864 ≤ 809 · ✗ D4 [430×932] … đáy 916 ≤ 898 (cùng dạng ở mọi cỡ / số dải ≥ 1)
+  ✓ D4 [375×667] khung chọn món (không safe-area): đáy 651 ≤ 667 · ✓ D1/D2/D3/D5/D6 [mọi cỡ · 0 dải]
+
+── 3. SAU VÁ (HEAD, client/dist đã build): node cong_cu/thu_HIENTHI1.js ──
+SỐ CA: 20
+✓ 20 đạt · 0 hỏng
+  phần D — 66/66 đạt (vd D1 [390×844 · 2 dải] đáy 720 ≤ 721 · D4 [390×844] đáy 794 ≤ 810 · D5 thừa 0 px · D6 cách 1 px)
+
+── 4. Đột biến tầng Chromium (đúng lời phiếu "bỏ flex:1 / quay lại phép trừ cố định → ĐỎ") ──
+  quay lại phép trừ cố định = chính code gốc → mục 2: 22/66.
+  bỏ flex:1 trên dist ĐÃ VÁ (cây nháp, `.bh{flex:1;min-height:0;height:auto}` → `.bh{min-height:0;height:auto}`): phần D — 57/66 đạt, 9 hỏng ở D6, vd
+  ✗ D6 [390×844 · 0 dải] nhóm ít món (1 thẻ): thanh "Xem giỏ" nằm sát trên thanh đáy (cách 221 px ≤ 12), không lơ lửng  — đáy thanh 500.0 · vạch 721.0
+  (TRƯỚC khi có D6, đột biến này SỐNG 57/57 — .bh tự co theo flex-shrink khi danh sách món dài; D6 thêm vì thế, xem trang_thai.md ## Bài học.)
+
+── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 22/22 ĐÚNG (19 BẮT · 3 đối chứng K5 XANH-ĐÚNG) ──
