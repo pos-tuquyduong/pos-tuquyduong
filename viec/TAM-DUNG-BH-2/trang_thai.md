@@ -62,6 +62,11 @@ và cùng chữ báo xong, không thêm câu hỏi) + `TramIn/index.jsx` gọi t
 - `cong_cu/thu_CHONGTRUNG1.js` ca X12 (dòng 248) đỏ NGẪU NHIÊN một lần trong `npm test -- --day-du` lần cuối (bảng mã chứa chuỗi "090200" / PIN khớp ngẫu nhiên trong mã băm hex); chạy lại 3 lần: 57 đạt · 0 hỏng
   cả ba. Không liên quan nút tạm dừng, ngoài Phạm vi — ghi để chat soát xem xét (bài thử dò chuỗi số trong dữ liệu ngẫu nhiên là bài thất thường, K3).
 
+- (Soát lượt 2) `ban_mau_pos/DAC_TA.md:157` — câu "bash chay_thu.sh # phải: TỔNG: 266 đạt" đã cũ: bản mẫu nay 273 phép (lượt 1 thêm 7). Nằm NGOÀI mục TAM-DUNG-BH-1 → phiếu không cho sửa; chủ quán / chat soát sửa số.
+- (Lượt 2) `npm test -- --day-du` bắt `cong_cu/thu_TRAMMAC1.js` ca C4 ("màn Trạm in có đúng 12 <button") đỏ vì hai nút tạm dừng / in tiếp chuyển sang `NutTamDungTram.jsx` → đổi đúng số đếm 12 → 10 (bài trong Phạm vi, hành vi do chủ quán duyệt; ghi chú trong tên ca; SỐ CA 64).
+- (Soát lượt 2, nghi ngờ) trên cây gốc phần [D] chỉ đỏ ở D0 (chưa có tệp, thoát sớm) + B4 + B6; D8 / D8b (kiểm tĩnh `index.jsx`) chưa chạy trên gốc — chắc chắn đỏ vì index.jsx gốc còn hai nút cũ; các ca D1–D7 được khoá bằng 15 đột biến TRAM. Nếu muốn chặt hơn: cho D8 / D8b chạy cả khi thiếu tệp.
+- (Soát lượt 2, nghi ngờ) cỡ chữ 14 / 11 và viền / màu chữ của nút Trạm in không có đột biến riêng (phiếu không đòi); hai class `tt-to` / `tt-nho` chỉ là móc cho bài thử.
+
 ## Soát độc lập vòng 1 (agent, báo cáo chép lại) — KHÔNG ĐẠT (nhẹ–vừa; tiền / server không đụng)
 - LỖI 1 (K5+K3) `cong_cu/thu_TAMDUNGBH1.js:308` — viên thông báo "Đơn App chờ nhận" bị bóp gần hết chỗ lúc nút "Đang tạm dừng" ở điện thoại; bài không đo viên, nhãn "như bản trước, không đo" che chuyện này.
   Đo: viên 50 → 16 px (360 px), 80 → 46 px (390 px); chữ trong viên 26 → 0 ở 390 px. → ĐÃ XỬ LÝ vòng sửa 1 (commit 5177b6de): bài đo độ rộng viên (≥ 14 px ở 360, ≥ 40 px ở 390) + ghi Phát hiện; không tự đổi chữ nút (bản vẽ đã chốt).
@@ -82,12 +87,23 @@ và cùng chữ báo xong, không thêm câu hỏi) + `TramIn/index.jsx` gọi t
 · CẢNH BÁO A16: `cong_cu/thu_TAMDUNGBH1.js` chạy trên gốc in 36 ca ≠ 41 ca ở head — (bài dừng sớm trên gốc: phần [A] ném TypeError vì cây gốc không có nút mới → đúng chủ ý, bằng chứng đỏ đã ghi ở `bang_chung_do.txt`)
 ✓ CỔNG CHẠY ĐẠT
 
+## Soát độc lập lượt 2 (agent, delta 426b6a37..HEAD) — ĐẠT (lỗi hồ sơ chưa cập nhật báo cáo lượt 2 → đã cập nhật bên dưới)
+- LỖI 1 (K1/K4) `trang_thai.md` báo cáo 7 mục / HEAD ĐÃ KIỂM còn của lượt 1 → ĐÃ viết lại (lượt 2) ở dưới. LỖI 2 (K4) DAC_TA.md:157 còn "266" → ngoài mục được sửa, ghi Phát hiện.
+- Kiểm lại độc lập: 5 đột biến TRAM BẮT 5/5 đúng ca; thu_TAMDUNGBH1 57 đạt + [C] 63/63; chay_thu.sh 273; `--cay-goc de4fdb2` 7 đạt · 30 hỏng; dist trùng từng byte với bản dựng mới (P1); chỉ đổi 10 tệp, đều trong Phạm vi; server/, /api/kh, kiem_tra không đụng; hành vi Trạm in cũ (tamDungApp qua `lam`, báo xong, dòng chờ, không hỏi) giữ đủ; DAC_TA.md chỉ đổi mục TAM-DUNG-BH-1, khớp bản mẫu + mã. NGHIỆM THU 7/8 (thiếu hồ sơ lượt 2 — đã bù).
+- CHƯA SOÁT ĐƯỢC: hiển thị thật iPhone / Safari; 53 đột biến chạy đủ cùng lúc (người soát chỉ chạy 5; phiên chính chạy đủ 53/53 BẮT).
+
+## Cổng chạy lượt 2 (`node tu_chay/cong.js chay . 521dbd0^ HEAD viec/TAM-DUNG-BH-2`, HEAD 8befcca1, cây sạch)
+· CẢNH BÁO A16: `cong_cu/thu_TAMDUNGBH1.js` chạy trên gốc in 37 ca ≠ 57 ca ở head — (bài dừng sớm trên gốc: D0 "chưa có tệp" và phần [A] thoát sớm → đúng chủ ý, bằng chứng đỏ ở `bang_chung_do.txt`)
+✓ CỔNG CHẠY ĐẠT
+
 ## Bài học
 - KHOÁ (làm rồi, trong Phạm vi): ca [C] của `cong_cu/thu_TAMDUNGBH1.js` đo độ rộng viên thông báo (≥ 14 / ≥ 40 px) + tên quán (≥ 20 px); đột biến VS-TDBH2-DEM-HOI-RONG; bài hàng trên dựng ĐÚNG thứ tự phần tử của `BanHangMoi.jsx`
   (bản cũ đặt nút cuối hàng nên chấm số ở góc bị tính tràn oan). Bài đỏ trước, 38/38 đột biến bắt.
 - NGUYÊN TẮC (ĐỀ XUẤT, ngoài Phạm vi — chat soát duyệt, gom vào `KHUON_LOI.md`): (K3) đổi chiều rộng một phần tử trong hàng flex dùng chung (nút + tên quán + viên thông báo) → đo CẢ các phần tử giãn
   trước và sau, không chỉ "không tràn ngang"; ngưỡng đặt đúng số đo, ghi rõ chừa bao nhiêu px và ngưỡng nào chưa có đột biến riêng. (K1) mục Nghiệm thu "bài X vẫn xanh" phải kiểm bài X có đo đúng vùng
   (`thu_HIENTHI1.js` không đo hàng trên); ghi "A → B" thì nói rõ A là số của bản nào (đo bản gốc, không suy).
+- KHOÁ (lượt 2, làm rồi): phần [D] của `cong_cu/thu_TAMDUNGBH1.js` (bundle thật của `NutTamDungTram.jsx`, đỏ trên gốc) + 15 đột biến TRAM (53/53 BẮT); `thu_TRAMMAC1.js` C4 đếm lại số nút (12 → 10) có ghi lý do ngay trong tên ca.
+- NGUYÊN TẮC (ĐỀ XUẤT lượt 2, ngoài Phạm vi): (K4) chuyển / tách một phần giao diện sang tệp khác → grep mọi bài thử đếm hoặc dò chuỗi trong tệp CŨ (`<button` ở `TramIn/index.jsx` — chỉ `npm test -- --day-du` mới bắt, chạy tay từng bài thì sót); đổi con số của bản mẫu (266 → 273) → grep mọi chỗ trích số đó, kể cả ngoài mục đang sửa (DAC_TA.md:157). (K3) bài thử cho thành phần MỚI nên để ca kiểm tĩnh trên tệp cũ chạy cả khi thiếu tệp mới, để bằng chứng đỏ trên gốc phủ nhiều ca hơn D0.
 - BỎ (một lần): kho nông làm 3 phép `--day-du` đỏ (`git fetch --unshallow` rồi xanh — môi trường, không phải mã); X12 của `thu_CHONGTRUNG1.js` đỏ ngẫu nhiên một lần (ghi Phát hiện); người gác chặn hai lệnh vì cú pháp
   (grep đệ quy chạm `.replit`; heredoc nối lệnh) — viết lại lệnh đơn giản hơn, không lách.
 - Dọn `KHUON_LOI.md` / `CLAUDE.md`: không có lời dặn nào mới đã có phép máy thay; không đề xuất xoá.
@@ -97,21 +113,21 @@ và cùng chữ báo xong, không thêm câu hỏi) + `TramIn/index.jsx` gọi t
 2. Bấm nút → hiện một câu hỏi, câu nói "…cho tới khi bấm lại nút này"; bấm đồng ý → nút đổi nền vàng, **"Đang tạm dừng"** / **"bấm để in"**. Tạo một đơn từ App (hoặc nhờ ai đặt thử): nút hiện chấm số đỏ = số lệnh in đang chờ; viên thông báo "Đơn App chờ nhận" nếu hiện thì xem còn đọc được không.
 3. Bấm nút lúc vàng → in tiếp NGAY (không hỏi), nút về "Đang in". Mở trang Trạm in cùng lúc: trạng thái hai nơi phải khớp (Trạm in cũng ghi "Đang in" / "bấm để tạm dừng" ↔ "Đang tạm dừng" / "bấm để in" — cùng chữ với Bán hàng, nền vàng khi tạm dừng, vẫn hiện "n đơn App chờ in"; bấm ở Trạm in KHÔNG hỏi lại như trước).
 
-## Báo cáo 7 mục (CLAUDE.md §7)
+## Báo cáo 7 mục (CLAUDE.md §7) — cập nhật lượt 2 (12.12, phiếu mở rộng 19:56)
 ```
-VIỆC:        TAM-DUNG-BH-2 — nút tạm dừng in đơn App ở màn Bán hàng: ghi rõ ĐANG ở trạng thái nào + bấm để làm gì
+VIỆC:        TAM-DUNG-BH-2 — nút tạm dừng in đơn App (Bán hàng + trang Trạm in): ghi rõ ĐANG ở trạng thái nào + bấm để làm gì
 ĐÃ SỬA:      client/src/pages/BanHang/NutTamDungApp.jsx — một <button> hai dòng (Đang in / bấm để tạm dừng ↔ Đang tạm dừng / bấm để in), title + aria-label đủ câu, chấm số chỉ lúc tạm dừng và > 0, câu hỏi "…bấm lại nút này";
              client/src/pages/BanHang/banHang.css — bỏ .bh-tam-dung / @media 1024 / bh-an-dt của nút, thêm .bh-td-chu / .bh-td1 / .bh-td2 / .bh-td-dung (nền vàng);
-             ban_mau_pos/ban_mau_pos.html (+ thu/thu_td.js) — sửa bản mẫu TRƯỚC; cong_cu/thu_TAMDUNGBH1.js — bài mã thật; client/dist — build lại; viec/TAM-DUNG-BH-2/dot_bien.py — 38 đột biến
-BÀI THỬ:     chạy trên bản chưa vá (cây de4fdb2) → ĐỎ: thu_TAMDUNGBH1 8 đạt · 28 hỏng (A2…A7b, B6), thu_td 9 đạt · 23 hỏng; sau khi vá → XANH: thu_TAMDUNGBH1 41 đạt · 0 hỏng + [C] Chromium 63/63,
-             thu_td 32 đạt, chay_thu.sh TỔNG 273 đạt · 0 hỏng (trước 266); đột biến 38/38 BẮT · 0 SỐNG; cổng `cong.js chay` ĐẠT; `npm test -- --day-du` 226 PASS · 1 FAIL ngẫu nhiên (X12 thu_CHONGTRUNG1, chạy lại 3 lần xanh) · 2 CẢNH BÁO có sẵn
-ĐÃ RÀ K4:    grep "In tiếp|bh-tam-dung|bh-an-dt|Tạm dừng" trong client/src, ban_mau_pos, cong_cu, tu_thu → còn: TramIn/index.jsx:121–122 (phiếu dặn không đổi, ghi Phát hiện), DAC_TA.md:123–128 (ngoài Phạm vi, ghi Phát hiện),
-             ThanhKhach.jsx:66 + banHang.css (bh-an-dt của nút Quét thẻ, không liên quan), nhật ký 'In tiếp đơn App' trong bản mẫu (lịch sử đơn, giữ); các chỗ còn lại đã xử lý hết
-CHƯA KIỂM:   hiển thị trên iPhone Safari thật (phông Be Vietnam Pro / SF khác Chromium thử — chủ quán thử 3 bước ở trên); đơn App tới lúc đang tạm dừng ngoài đời có hiện viên thông báo và còn đọc được chữ không
-             (đo Chromium: viên còn 16 px ở 360 px, 46 px ở 390 px — chữ trong viên không đọc được ở 360 / 390 px lúc tạm dừng; tên quán còn 22 / 52 px); ngưỡng C1 sát số đo, có thể đỏ oan trên máy phông rộng
-             hơn; `thu_TAMDUNGBH1.js` không nằm trong `npm test`; ba phép --day-du (thu_BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) chỉ xanh sau `git fetch --unshallow` (kho nông của máy mây)
-GIT:         git log --oneline -2 → xem ngay dưới (bc676daf sửa chữ hồ sơ; 5177b6de vòng sửa 1; trước đó c5ce303c mã + dbc973a5 bản mẫu)
-BÀI HỌC:     KHOÁ 1 (đo viên + tên quán, đột biến DEM-HOI-RONG) · NGUYÊN TẮC 2 đề xuất (K3 hàng flex dùng chung; K1 "bài X xanh" phải đo đúng vùng) · BỎ 3 — chi tiết ở ## Bài học trên
+             client/src/pages/TramIn/NutTamDungTram.jsx (MỚI) + TramIn/index.jsx — nút Trạm in cùng kiểu một nút hai dòng, nền vàng khi tạm dừng, giữ dòng "n đơn App chờ in", hành vi y nguyên, không hỏi lại;
+             ban_mau_pos/ban_mau_pos.html (+ thu/thu_td.js) — sửa bản mẫu TRƯỚC; ban_mau_pos/DAC_TA.md — mục TAM-DUNG-BH-1 viết lại (chỉ mục đó);
+             cong_cu/thu_TAMDUNGBH1.js — bài mã thật (+ phần [D] Trạm in); cong_cu/thu_TRAMMAC1.js — ca C4 số nút Trạm in 12 → 10; client/dist — build lại (index-CvgJNaPZ.js); viec/TAM-DUNG-BH-2/dot_bien.py — 53 đột biến (38 + 15 Trạm in)
+BÀI THỬ:     chạy trên bản chưa vá (cây de4fdb2) → ĐỎ: thu_TAMDUNGBH1 7 đạt · 30 hỏng (A2…A7b, B4, B6, D0), thu_td 9 đạt · 23 hỏng; thu_TRAMMAC1 C4 đỏ trên gốc (gốc 12 nút ≠ 10); sau khi vá → XANH: thu_TAMDUNGBH1 57 đạt · 0 hỏng + [C] Chromium 63/63,
+             thu_td 32 đạt, chay_thu.sh TỔNG 273 đạt · 0 hỏng (trước 266), thu_TRAMMAC1 64 đạt · 0 hỏng, thu_HIENTHI1 xanh; đột biến 53/53 BẮT · 0 SỐNG · 0 HỎNG · 0 LẠC (ĐỐI CHỨNG xanh); cổng `cong.js chay` ĐẠT; `npm test -- --day-du` xem dòng cuối mục này
+ĐÃ RÀ K4:    grep "In tiếp|Tạm dừng in đơn App|bh-tam-dung|bh-an-dt" trong client/src → chỉ còn câu hỏi "Tạm dừng in đơn App?" của NutTamDungApp.jsx:12 (chủ ý); ban_mau_pos → DAC_TA.md:130 (câu "đã bỏ dạng gọn …") + nhật ký 'In tiếp đơn App' trong bản mẫu (lịch sử đơn, giữ);
+             ThanhKhach.jsx:66 + banHang.css (bh-an-dt của nút Quét thẻ, không liên quan); thu_P17.js / hangDoiIn.js chỉ nhắc tên tính năng (không phải chữ giao diện). Số nút `<button` của Trạm in được thu_TRAMMAC1 C4 đếm → đã sửa 12 → 10; các bài khác đọc TramIn/index.jsx (TRAM2MAY1, TRAMGON1, TRAMHOC2, TRAMINTEM1, LOGOCHO1, INTHU1, DTLUI1) xanh trong --day-du; đã xử lý hết
+CHƯA KIỂM:   hiển thị trên iPhone Safari thật, Bán hàng lẫn Trạm in (phông Be Vietnam Pro / SF khác Chromium thử — chủ quán thử 3 bước ở trên); đơn App tới lúc đang tạm dừng ngoài đời có hiện viên thông báo và còn đọc được chữ không
+             (đo Chromium: viên còn 16 px ở 360 px, 46 px ở 390 px — chữ trong viên không đọc được ở 360 / 390 px lúc tạm dừng; tên quán còn 22 / 52 px); ngưỡng C1 sát số đo, có thể đỏ oan trên máy phông rộng hơn;
+             `thu_TAMDUNGBH1.js` không nằm trong `npm test`; D8 / D8b chưa chạy trên cây gốc (D0 thoát sớm); DAC_TA.md:157 còn "266" (ngoài mục được sửa); ba phép --day-du (thu_BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) chỉ xanh sau `git fetch --unshallow` (kho nông của máy mây)
+GIT:         git log --oneline -2 → xem ngay dưới (8befcca1 bằng chứng TRAMMAC1; b5032c38 sửa C4; lượt 2: 79d8a183 DAC_TA, 56385ea0 bài [D], aadce491 Trạm in, 97faff73 dist, 20df1e24 hồ sơ)
+BÀI HỌC:     KHOÁ 2 (lượt 1: đo viên + tên quán, đột biến DEM-HOI-RONG; lượt 2: phần [D] + 15 đột biến Trạm in, sửa C4 TRAMMAC1) · NGUYÊN TẮC 3 đề xuất (K3 hàng flex dùng chung; K1 "bài X xanh" phải đo đúng vùng; K4 chuyển nút sang tệp khác → grep mọi bài đếm `<button` của tệp cũ + mọi chỗ trích số của bản mẫu như DAC_TA.md:157) · BỎ 3 — chi tiết ở ## Bài học
 ```
-
-HEAD ĐÃ KIỂM: 5177b6de
