@@ -2,6 +2,7 @@ TAM-DUNG-BH-2 — bằng chứng ĐỎ trên code GỐC (cây de4fdb2 = main d07
 Lệnh: python3 viec/TAM-DUNG-BH-2/dot_bien.py --cay-goc de4fdb2   (khuôn cổng A11: git archive cây gốc + chép đè 2 bài thử của HEAD)
 
 SỐ CA cong_cu/thu_TAMDUNGBH1.js: 57
+SỐ CA cong_cu/thu_TRAMMAC1.js: 64
 
 == CÂY GỐC de4fdb2 · cong_cu/thu_TAMDUNGBH1.js: thoát 1
    ✗ A2 trạm bật, đang in → MỘT nút: dòng to "Đang in", dòng nhỏ "bấm để tạm dừng" …  — ⏸ Tạm dừng in đơn App
@@ -31,3 +32,6 @@ Sau khi vá (HEAD):
    (số ca bản mẫu thu_td: trước 25, sau 32 — số phép KHÔNG giảm)
 
 ĐỘT BIẾN: python3 viec/TAM-DUNG-BH-2/dot_bien.py → ĐỐI CHỨNG XANH (thu_td 32 · thu_TAMDUNGBH1 57) · TỔNG 53 đột biến · BẮT 53 · SỐNG 0 · HỎNG 0 · LẠC 0   (38 của Bán hàng/bản mẫu + 15 mới của Trạm in, lượt 2)
+
+LƯỢT 2 — bài cũ đổi vì hành vi chủ quán duyệt (luật 6.8): cong_cu/thu_TRAMMAC1.js ca C4 "màn Trạm in có đúng N <button": 12 → 10 (hai nút tạm dừng / in tiếp chuyển sang NutTamDungTram.jsx).
+   Phát hiện nhờ `npm test -- --day-du` (✗ C4 … 10 ≠ 12) trên code mới với bài cũ; bản mới của bài: ĐỎ trên cây gốc de4fdb2 (index.jsx gốc còn 12 <button), XANH trên HEAD: 64 đạt · 0 hỏng.
