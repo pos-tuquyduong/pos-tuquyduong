@@ -791,7 +791,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 }
 
 /* ===== BOTTOM NAVIGATION - MOBILE ===== */
-/* GIAO-DIEN-5 D1 + D6: chiều cao thanh dưới, phần nút tròn nhô lên, và phần cộng lại = chỗ chừa DUY NHẤT (main-content padding-bottom và .bh height cùng đọc --chua-duoi) */
+/* GIAO-DIEN-5 D1 + D6: chiều cao thanh dưới, phần nút tròn nhô lên, và phần cộng lại = chỗ chừa DUY NHẤT (chỉ .main-content padding-bottom đọc --chua-duoi; màn Bán hàng: .bh co giãn trong khung đó — HIEN-THI-1, banHang.css) */
 :root { --cao-thanh-duoi: 64px; --nho-nut-giua: 26px; --chua-duoi: calc(var(--cao-thanh-duoi) + var(--nho-nut-giua)); }
 .bottom-nav {
   display: none;
