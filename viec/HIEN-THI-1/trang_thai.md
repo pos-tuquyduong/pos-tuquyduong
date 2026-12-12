@@ -15,7 +15,7 @@
   Thủ phạm là các dải của khung chung (`Layout.jsx`: `.khu-dai` — mất mạng / trạm in / Ahamove — và `DaiViec`) nằm trên `.bh`.
 - Lỗi thứ hai cùng khuôn đo được: tấm chọn món (`.bh-khung` trượt từ đáy) — nút cuối "Xoá khỏi giỏ" đáy 828 > 810 (vùng vạch Home) ở 390×844.
 
-## Bảng chỗ vá → đột biến (viec/HIEN-THI-1/dot_bien.py — 33/33 ĐÚNG sau vòng sửa 1)
+## Bảng chỗ vá → đột biến (viec/HIEN-THI-1/dot_bien.py — 39/39 ĐÚNG sau vòng sửa 2 + KHOÁ A12; các tên thêm ở vòng 2 ghi trong bảng Vòng sửa 2)
 | Chỗ vá | Đột biến |
 |---|---|
 | `banHang.css` @media điện thoại: `.bh { flex: 1; min-height: 0; height: auto; padding: 0 10px }` (dist + nguồn) | BV-quay-lai-phep-tru-co-dinh · BV-bo-flex-1 · VS-flex-0-khong-gian · VS-bo-min-height-0 · VS-giu-them-phep-tru-sau-flex · BV-nguon-quay-lai-phep-tru |
@@ -219,3 +219,59 @@ Phát hiện thêm (vòng 2):
 - `.thanh-luu` (Cài đặt) ở iPad có vạch Home sẽ cao thêm env(bottom) — thay đổi có lợi ở ≥ 769 px, vượt chữ "≥ 769 không đổi" của phiếu; giữ vì là thanh dùng chung, mọi máy không có vạch Home không đổi.
 - Kiểu màn "Điện thoại" chọn tay ở máy ≥ 769 px: sau vòng 2 màn kết thúc như gốc (luật chỉ ở @media điện thoại) — lỗi tràn có sẵn ở đó vẫn còn (gốc cuộn trang 88 px ở 1024×768), không sửa vì phiếu chốt ≥ 769 giữ nguyên.
 - Dòng dự phòng `height: calc(100vh - env(safe-area-inset-top))` có env() — lệch quy ước E1f của thu_GIAODIEN4b (dự phòng không env); vô hại thực tế, không sửa.
+
+Đột biến thêm ở vòng 2 / bài học (đủ tên, cổng A17): VS-xong-bo-le-tu-dong · VS-xong-bo-le-tu-dong-cuoi · VS-xong-ro-ra-may-tinh ·
+BV-thanh-luu-cho-khong-cong-env · BV-them-thanh-co-dinh-day-thieu-env · K5-thanh-co-dinh-day-co-env (đối chứng ngược).
+
+## CHƯA KIỂM — máy không đo được, nói thẳng
+- iPhone Safari THẬT: thanh địa chỉ co / giãn, `dvh` thật, `env(safe-area-inset-*)` thật, WebKit có tính `padding-bottom` vào vùng cuộn của
+  `.bh-khung` / `.bh-xong` không. Mọi số đo ở đây là Chromium + safe-area GIẢ LẬP (thay env() bằng 47 / 34 px trong CSS được phục vụ).
+- Màn nhập PIN (trừ tài khoản) và màn QR chuyển khoản: chưa đo (cần khách có số dư / cài QR trên kho tạm). Theo code chúng vẽ trong `.bh-cot-gio`
+  (cột giỏ cuộn được, D2 / D3 đo khung đó) — nhưng chưa có số đo riêng.
+- Popup In (InvoicePrint): bài thử chưa đo; người soát lần 2 đo bằng script nháp — mở bình thường, z-index 1100 > thanh đáy 45.
+- Màn kết thúc PHẢI cuộn (đơn có gift card, nhiều tem): D8 chỉ đo lúc vừa khung; lề tự động chỉ khoá bằng phép tĩnh A11 + đột biến.
+- `.thanh-luu` (Cài đặt): chỉ phép tĩnh A10 / A12 — chưa đo Chromium (thanh chỉ hiện khi form có thay đổi).
+- Kiểu màn "Máy tính bảng" (hai cột) chọn tay ở 390 px: người soát lần 2 bấm thẻ món bị quá giờ ở cả gốc lẫn HEAD — chưa đo.
+- `node tu_chay/cong.js chay`: xem dòng CỔNG bên dưới.
+
+## Thao tác để chủ quán thử tay trên iPhone (sau khi gộp và Render chạy bản mới)
+1. Mở POS (đã cài ra màn hình chính), vào Bán hàng lúc thanh vàng "Trạm in đang tắt" đang hiện, bấm một món: thanh đỏ "Xem giỏ" phải nằm TRỌN
+   phía trên thanh điều hướng đáy và nút giỏ tròn (không bị che như ảnh 12.12).
+2. Bấm "Xem giỏ" → cuộn xuống: nút "Đã nhận tiền" bấm được, không bị che. Chạm lại một dòng trong giỏ: khung chọn món mở, nút cuối
+   ("Xoá khỏi giỏ") nằm trên vạch Home.
+3. Thu một đơn tiền mặt: ở màn "Đã thanh toán", cuộn xuống — nút "In hoá đơn" và "Đơn mới" đều bấm được, không nằm dưới thanh đáy.
+
+## Bài học
+Sự cố của việc này: soát lần 1 bắt 6 lỗi (khung không cuộn, chú thích sai, "2 dải" gọi sai, `.thanh-luu`, thiếu Bài học, ảnh yếu); soát lần 2
+bắt 10 lỗi nhẹ (Bài học báo đã viết mà chưa viết, chup_man đo vạch sai, luật ngoài @media…); ca D8 mới tìm ra lỗi CÓ SẴN (nút "Đơn mới" dưới thanh
+đáy); đột biến D7 bản đầu SỐNG (khối 1500 px làm trang tự cuộn); bài D chạy trong kho nông đỏ 5 ca không liên quan (thiếu lịch sử git); người gác
+chặn `git checkout <file>` (đúng dạng là `git checkout -- <file>`), `until`, `git -C`, `cd` giữa lệnh, đọc nhật ký phiên bằng script; vượt ngân sách
+dòng thử (~610 so với ~150).
+
+KHOÁ (đã làm trong Phạm vi):
+- A12 `thu_HIENTHI1.js`: quét MỌI file CSS nguồn + bản build — luật `position: fixed; bottom: 0` thiếu `env(safe-area-inset-bottom)` ở
+  padding / bottom / height là ĐỎ (đỏ trên gốc vì `.thanh-luu`; đột biến BV-them-thanh-co-dinh-day-thieu-env bắt, K5-thanh-co-dinh-day-co-env xanh).
+- D7 / A9: khung cao cố định phải cuộn được khi nội dung tràn ÍT (40 px, còn trong phần đệm) — tràn nhiều thì trang tự cuộn, che không xảy ra.
+- D mức 2 = dải thật của khung chung (DaiViec qua route /viec/tom-tat), kèm phép "mức < 2 không có dải việc".
+- chup_man: phép tự kiểm "ở điện thoại vạch phải < chiều cao màn" (vạch sai thì công cụ tự báo ✗).
+- D8 / A11: màn kết thúc sau khi thu đo thật (thu tiền mặt trên kho tạm) + khung xem trước hoá đơn không bị co.
+Đề xuất KHOÁ ngoài Phạm vi (máy không tự làm):
+- `tu_chay/cong.js`: phép "bảng Vòng sửa nói đã viết mục X thì trang_thai.md phải có `^## X`" (ca đỏ: trang_thai bản commit da25bcd9 — bảng ghi
+  "viết ở cuối file" mà không có `## Bài học`).
+- `kiem_tra_truoc_khi_giao.js`: bài chạy thật in "CHƯA KIỂM" (phần D quá hạn) thì đếm là CẢNH BÁO, không im lặng (ca đỏ: chạy bài khi đặt hạn
+  phần D 1 s).
+
+NGUYÊN TẮC (đề xuất thêm vào `KHUON_LOI.md` — ngoài Phạm vi):
+- K5 · Đổi một khung từ "cao theo nội dung" sang "cao cố định": liệt kê MỌI thứ có thể vẽ trong khung (màn lỗi ErrorBoundary, màn kết thúc,
+  trạng thái tải) và đo thêm một cỡ thấp (xoay ngang). Đã gây (HIEN-THI-1): màn lỗi không cuộn được (soát 1); màn kết thúc tràn dưới thanh đáy
+  (có sẵn, D8 tìm ra); bỏ sàn 480 px ở xoay ngang (soát 2).
+- K3 · Ca "tràn / che" đo Chromium: tràn NHIỀU thường làm trang tự cuộn nên đột biến sống — ca phải tràn ít, nằm trong phần đệm của khung
+  (HIEN-THI-1 D7: 1500 px sống, 40 px bắt). Phần tử `position: fixed` có `offsetParent` luôn null — đừng dùng nó để hỏi "đang hiện" (chup_man).
+- K4 · Đo xong mà kết luận khác giả thuyết phiếu ("dải bán không kiểm kho đẩy khung" — sai, nó nằm trong .bh): đổi NGAY tên ca + tổ hợp thử,
+  rồi grep mọi công cụ dùng cùng tổ hợp (chup_man còn sót sau khi bài thử đã sửa).
+- K7 · Bảng vòng sửa ghi "đã viết mục X" → `grep -n '^## X'` trước khi commit (soát 2 bắt: báo đã sửa mà chưa sửa).
+
+BỎ:
+- Kho nông làm thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 đỏ: môi trường (bản chụp nông), skill đã có bước `--unshallow` — lần này gọi muộn.
+- D8 quá giờ vì nút "Đã nhận tiền" chỉ bật sau khi chọn số khách đưa: một lần, đã sửa bài.
+- Người gác chặn `git checkout <file>` không có `--`: thông báo đã nói rõ dạng đúng.

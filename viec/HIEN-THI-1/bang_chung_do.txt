@@ -1,10 +1,10 @@
 HIEN-THI-1 — bằng chứng ĐỎ trên code gốc / XANH sau vá
 =======================================================
-Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa 1, commit 8bb8398e) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
+Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa 2 + KHOÁ A12, commit 2599085c) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
 cong_cu/thu_GIAODIEN5.js, cong_cu/thu_GIAODIEN4b.js (commit b1aa522).
 Gốc = cây của commit 801454d (PHIEU: HIEN-THI-1 — main d03494d + phiếu), lấy bằng `git archive 801454d` vào thư mục nháp.
 
-SỐ CA cong_cu/thu_HIENTHI1.js: 26
+SỐ CA cong_cu/thu_HIENTHI1.js: 28
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
 SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
 
@@ -22,10 +22,12 @@ SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
   ✗ A10a thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom  — 10px16px
   ✗ A11a màn kết thúc một cột (.bh-hai-trang .bh-xong) cuộn trong khung như trang giỏ: height 100%, overflow-y auto, các con flex-shrink 0 (khung xem trước hoá đơn không co), lề tự động thay justify-content center  —  ·  ·  ·  ·  · 
   ✗ A1b … ✗ A2b … ✗ A3b … ✗ A4b … ✗ A5b … ✗ A6b … ✗ A8b … ✗ A9b … ✗ A10b … ✗ A11b  (cùng 10 phép trên CSS nguồn index.css + banHang.css)
+  ✗ A12a CSS đã build: không luật nào "position: fixed; bottom: 0" mà thiếu env(safe-area-inset-bottom) ở padding / bottom / height (cùng một luật — luật tách đôi, style nội dòng JSX: không soi)  — .thanh-luu
+  ✗ A12b mọi file CSS nguồn (client/src, 7 file): … — .thanh-luu   (KHOÁ bài học, thêm sau vòng sửa 2)
   ✗ B3 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH)
   (xanh trên gốc — đúng ý: A0, A7a, A7b máy tính giữ luật cũ; B1, B2 khung có sẵn)
-SỐ CA: 26
-✗ 5 đạt · 21 hỏng
+SỐ CA: 28
+✗ 5 đạt · 23 hỏng
 
 ── 2. Phần Chromium (D, ngoài SỐ CA) trên GỐC (máy chủ + client/dist của gốc) ──
   phần D — 25/72 đạt (47 hỏng). Mọi ca có dải đều đỏ, mọi ca 0 dải xanh (đúng ảnh chủ quán — lỗi chỉ hiện khi có dải phía trên):
@@ -44,8 +46,8 @@ SỐ CA: 26
   "2 dải" = trạm in (khu-dai) + dải việc của Layout (DaiViec) — cả hai NGOÀI .bh; mức 2 bật thêm "Đang bán không kiểm kho" (trong .bh).
 
 ── 3. SAU VÁ (HEAD, client/dist đã build): node cong_cu/thu_HIENTHI1.js ──
-SỐ CA: 26
-✓ 26 đạt · 0 hỏng
+SỐ CA: 28
+✓ 28 đạt · 0 hỏng
   phần D — 72/72 đạt (vd D1 [390×844 · 2 dải] đáy 720 ≤ 721 · D4 [390×844] đáy 794 ≤ 810 · D5 thừa 0 px · D7 [375×667] đáy 577 ≤ 578 · D8 [390×844] đáy 668 ≤ 721, khung xem trước 260)
 
 ── 4. Đột biến tầng Chromium ──
@@ -62,7 +64,7 @@ SỐ CA: 26
      ✗ D8 [390×844 · 2 dải] … khung xem trước hoá đơn không bị co (cao 12 ≥ 100)  — không che: true · đáy nút 668.0 · vạch 721.0 · trang cuộn 0 · cao khung xem trước 12
      (bản vá đầu của D8 chỉ có overflow-y — ảnh cho thấy khung xem trước co về 12 px; phép caoXem thêm vì thế.)
 
-── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 33/33 ĐÚNG (30 BẮT · 3 đối chứng K5 XANH-ĐÚNG) ──
+── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 39/39 ĐÚNG (35 BẮT · 4 đối chứng K5 XANH-ĐÚNG) ──
 
 ══ B. Bài cũ đổi vì hành vi đã duyệt đổi (phiếu: bỏ phép trừ cố định) — bài SỬA thường, §6.8 ══
 
