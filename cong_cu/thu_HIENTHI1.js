@@ -126,6 +126,16 @@ async function main() {
   muc('A · CSS nguồn (index.css + BanHang/banHang.css) — build không tụt hậu so với nguồn');
   kiemCss(DOC('client', 'src', 'index.css') + '\n' + DOC('client', 'src', 'pages', 'BanHang', 'banHang.css'), 'b');
 
+  muc('A12 · KHOÁ (bài học vòng 1): mọi thanh cố định sát đáy màn chừa vạch Home');
+  const CAC_CSS = ['index.css', 'components/theKhach.css', 'pages/GiaoHang/giaoHang.css', 'pages/Kho/inPhieuKho.css', 'pages/Kho/kho.css', 'pages/ManKhach/manKhach.css', 'pages/BanHang/banHang.css'];
+  const thieuHome = (css) => phanTich(css).filter((r) => (r.khai.get('position') || []).at(-1) === 'fixed' && /^0(px)?$/.test((r.khai.get('bottom') || []).at(-1) || '')
+    && !['padding', 'padding-bottom', 'bottom', 'height'].some((t) => (r.khai.get(t) || []).some((v) => v.includes('safe-area-inset-bottom')))).map((r) => r.chon.join(','));
+  for (const [nhan, css] of [['a', DOC('client', 'dist', 'assets', tenCss || '-')], ['b', CAC_CSS.map((f) => DOC('client', 'src', ...f.split('/'))).join('\n')]]) {
+    const ds = thieuHome(css);
+    k(`A12${nhan} ${nhan === 'a' ? 'CSS đã build' : 'mọi file CSS nguồn (client/src, ' + CAC_CSS.length + ' file)'}: không luật nào "position: fixed; bottom: 0" mà thiếu env(safe-area-inset-bottom) ở padding / bottom / height (cùng một luật — luật tách đôi, style nội dòng JSX: không soi)`,
+      css.length > 1000 && ds.length === 0, ds.join(' · ') || `css ${css.length} ký tự`);
+  }
+
   muc('B · nối khung');
   const lay = DOC('client', 'src', 'components', 'Layout.jsx');
   k("B1 Layout.jsx: app-layout mang lớp 'o-ban-hang' ở màn Bán hàng, .main-content chứa khu-dai + màn (Outlet) — luật A1 có chỗ bám",

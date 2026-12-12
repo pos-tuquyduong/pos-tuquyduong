@@ -60,6 +60,9 @@ DOT_BIEN = [
   ('VS-xong-bo-le-tu-dong-cuoi', [('CSS', '.bh-hai-trang .bh-xong>:last-child{margin-bottom:auto}', '', 1)], r'✗ A11a '),
   ('VS-xong-ro-ra-may-tinh', [('CSS', HET_MEDIA, '}.bh-hai-trang .bh-xong{overflow-y:auto}.bh-giao{display:flex;', 1)], r'✗ A11a '),
   ('BV-nguon-xong-bo-cuon', [(BHCSS, '  .bh-hai-trang .bh-xong { height: 100%; overflow-y: auto; justify-content: flex-start; }', '', 1)], r'✗ A11b '),
+  # ── KHOÁ A12: thanh cố định sát đáy mới mà quên vạch Home ──
+  ('BV-them-thanh-co-dinh-day-thieu-env', [('CSS', HET_MEDIA, '}.thanh-moi{position:fixed;bottom:0;padding:8px}.bh-giao{display:flex;', 1)], r'✗ A12a '),
+  ('K5-thanh-co-dinh-day-co-env', [('CSS', HET_MEDIA, '}.thanh-moi{position:fixed;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}.bh-giao{display:flex;', 1)], None),
   # ── tấm chọn món chừa vạch Home ──
   ('BV-bo-cho-vach-home', [('CSS', HOME, '', 1)], r'✗ A8a '),
   ('VS-cho-vach-home-thieu-env', [('CSS', HOME, '.bh-khung:not(.bh-noi){padding-bottom:1rem}', 1)], r'✗ A8a '),
