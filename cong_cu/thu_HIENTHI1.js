@@ -104,13 +104,15 @@ function kiemCss(css, nhan) {
     cuoi(L, KHUNG, 'overflow-y', DT) === 'auto' && !moi(L, KHUNG, 'overflow', DT).length, cuoi(L, KHUNG, 'overflow-y', DT));
   const tl = L.filter((r) => r.chon.includes('.thanh-luu'));
   const tlPd = tl.flatMap((r) => r.khai.get('padding') || []);
-  k('A10' + nhan + ' thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom',
-    /^10px16pxcalc\(10px\+env\(safe-area-inset-bottom\)\)$/.test(tlPd.at(-1) || '') && !tl.some((r) => r.khai.has('padding-bottom')), tlPd.join(' | ') || '(không khai)');
-  const X = (chon, tt) => L.filter((r) => r.dk === '' && r.chon.some((c) => c.replace(/\s*>\s*/g, '>') === chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt)).at(-1);
+  k('A10' + nhan + ' thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom; chỗ đệm cuối form .thanh-luu-cho cộng cùng phần đó',
+    /^10px16pxcalc\(10px\+env\(safe-area-inset-bottom\)\)$/.test(tlPd.at(-1) || '') && !tl.some((r) => r.khai.has('padding-bottom'))
+      && cuoi(L, '.thanh-luu-cho', 'height', '') === 'calc(72px+env(safe-area-inset-bottom))', tlPd.join(' | ') + ' · chỗ đệm ' + cuoi(L, '.thanh-luu-cho', 'height', ''));
+  const X = (chon, tt) => L.filter((r) => r.dk === DT && r.chon.some((c) => c.replace(/\s*>\s*/g, '>') === chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt)).at(-1);
   const XONG = '.bh-hai-trang .bh-xong';
-  k(`A11${nhan} màn kết thúc một cột (${XONG}) cuộn trong khung như trang giỏ: height 100%, overflow-y auto, các con flex-shrink 0 (khung xem trước hoá đơn không co), lề tự động thay justify-content center`,
+  k(`A11${nhan} điện thoại: màn kết thúc một cột (${XONG}) cuộn trong khung như trang giỏ: height 100%, overflow-y auto, các con flex-shrink 0 (khung xem trước hoá đơn không co), lề tự động thay justify-content center; ≥ 769 px không có luật ${XONG} nào (phiếu: giữ nguyên)`,
     X(XONG, 'height') === '100%' && X(XONG, 'overflow-y') === 'auto' && X(XONG, 'justify-content') === 'flex-start' && X(XONG + '>*', 'flex-shrink') === '0'
-      && X(XONG + '>:first-child', 'margin-top') === 'auto' && X(XONG + '>:last-child', 'margin-bottom') === 'auto',
+      && X(XONG + '>:first-child', 'margin-top') === 'auto' && X(XONG + '>:last-child', 'margin-bottom') === 'auto'
+      && !L.some((r) => r.dk !== DT && r.chon.some((c) => c.startsWith(XONG))),
     [X(XONG, 'height'), X(XONG, 'overflow-y'), X(XONG, 'justify-content'), X(XONG + '>*', 'flex-shrink'), X(XONG + '>:first-child', 'margin-top'), X(XONG + '>:last-child', 'margin-bottom')].join(' · '));
 }
 
@@ -203,6 +205,8 @@ async function doThat() {
       const tr = await nc.newPage();
       tr.setDefaultTimeout(10000);
       tr.on('dialog', (d) => d.accept());
+      // vạch an toàn = đỉnh cao nhất của thanh đáy / nút tròn nhô lên
+      const vach = () => tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
       try {
         await tr.goto(goc + '/login');
         await tr.getByPlaceholder('Nhập tên đăng nhập').fill(nv);
@@ -218,8 +222,6 @@ async function doThat() {
           if (soDai >= 2) { await tr.locator('.dai-viec').waitFor(); await tr.locator('.dai-ban-khong-kiem').waitFor(); }
           else if (await tr.locator('.dai-viec, .dai-ban-khong-kiem').count()) throw new Error('dải việc / bán không kiểm kho còn hiện ở mức ' + soDai);
           const nhan = `[${co.ten} · ${soDai} dải]`;
-          // vạch an toàn = đỉnh cao nhất của thanh đáy / nút tròn nhô lên
-          const vach = () => tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
           const mon = tr.locator('button.bh-mon:enabled');   // thẻ món hết / khoá không bấm được — quay vòng thẻ bấm được (trùng thì tăng số ly)
           const soThe = await mon.count();
           let them = 0;
@@ -286,7 +288,7 @@ async function doThat() {
         await tr.keyboard.press('Escape');
         await tr.goto(goc + '/');
         await tr.locator('button.bh-mon').first().waitFor();
-        const v7 = await tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));   // cùng vạch như D1
+        const v7 = await vach();
         const d7 = await tr.evaluate(() => {
           const mc = document.querySelector('.main-content');
           document.querySelector('.bh').style.display = 'none';
@@ -318,7 +320,7 @@ async function doThat() {
         await tr.locator('.bh-xong').waitFor({ timeout: 15000 });
         await tr.waitForTimeout(300);
         await tr.evaluate(() => window.scrollTo(0, 0));
-        const v8 = await tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
+        const v8 = await vach();
         const d8 = await tr.evaluate(() => {
           const xem = document.querySelector('.bh-xong > div[style*="max-height"]');   // khung xem trước hoá đơn (max-height 260, tự cuộn)
           const caoXem = xem ? xem.getBoundingClientRect().height : -1;

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * HIEN-THI-1 — chụp rà soát MỌI màn chính trên điện thoại (390×844, giả lập safe-area trên 47 / dưới 34, bật 2 dải: trạm in + bán không kiểm kho)
+ * HIEN-THI-1 — chụp rà soát MỌI màn chính trên điện thoại (390×844, giả lập safe-area trên 47 / dưới 34, bật 2 dải phía trên: trạm in + dải việc
+ * (DaiViec của Layout); bật thêm "Đang bán không kiểm kho" — dải này nằm TRONG .bh của màn Bán hàng, không đẩy khung)
  * trên kho tạm của gia_lap, kèm phép đo tự động mỗi màn:
  *   - tràn ngang: trang cuộn ngang được (scrollWidth > bề rộng màn);
  *   - nút / ô cuối trang bị che: cuộn trang tới đáy, phần tử bấm được cuối cùng (button / a / input / select) phải nằm TRÊN vạch an toàn
@@ -57,6 +58,11 @@ async function chay() {
   await nc.route('**/*', async (q) => {
     const u = q.request().url();
     if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(u)) return q.abort();
+    if (/\/api\/pos\/viec\/tom-tat/.test(u)) {   // dải 2: DaiViec hiện một dòng kết quả huỷ (khuôn thu_HIENTHI1.js)
+      const res = await q.fetch(); const t = await res.json();
+      t.ket_qua = [{ id: 990001, trang_thai: 'tu_choi', ma_cuoi: '0001', nguoi_xu_ly: 'Chủ quán', ly_do_tu_choi: 'thử bố cục' }];
+      return q.fulfill({ response: res, body: JSON.stringify(t) });
+    }
     if (/\/api\/pos\/in\/tom-tat/.test(u)) return q.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, bat: true, tram_song: false, so_cho: 0, so_loi: 0 }) });
     if (/\/assets\/[^/]+\.css$/.test(u)) {
       const res = await q.fetch();
@@ -79,6 +85,7 @@ async function chay() {
       await tr.goto(goc + m.url);
       if (m.cho) await tr.locator(m.cho).first().waitFor();
       await tr.getByText('Trạm in đang tắt').first().waitFor();
+      await tr.locator('.dai-viec').first().waitFor();
       await tr.waitForTimeout(800);
       if (m.lam) await m.lam(tr);
       await tr.evaluate(() => window.scrollTo(0, 0));
@@ -87,7 +94,8 @@ async function chay() {
         const W = innerWidth;
         const ngang = document.scrollingElement.scrollWidth - W;
         const nav = document.querySelector('.bottom-nav'), tron = document.querySelector('.bottom-nav-giua .tron');
-        const vach = nav.offsetParent ? Math.min(nav.getBoundingClientRect().top, tron ? tron.getBoundingClientRect().top : Infinity) : innerHeight;   // máy tính: không có thanh đáy
+        // thanh đáy là position: fixed → offsetParent LUÔN null (soát lần 2) — xét display của chính nó
+        const vach = getComputedStyle(nav).display !== 'none' ? Math.min(nav.getBoundingClientRect().top, tron ? tron.getBoundingClientRect().top : Infinity) : innerHeight;   // máy tính: không có thanh đáy
         const coDinh = (e) => { for (let x = e; x; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return true; return false; };
         const tranNgang = [...document.querySelectorAll('body *')].filter((e) => {
           const b = e.getBoundingClientRect(); if (!b.width || b.right <= W + 1) return false;
@@ -107,6 +115,7 @@ async function chay() {
         return { ngang, tranNgang, che, vach: Math.round(vach), motKhung };
       });
       const loi = [kq.ngang > 0 ? `tràn ngang ${kq.ngang} px (${kq.tranNgang.join(' · ')})` : '',
+        CO.w <= 768 && kq.vach >= CO.h ? `vạch đo sai: ${kq.vach} ≥ chiều cao màn ${CO.h} ở điện thoại (thanh đáy phải hiện)` : '',
         kq.motKhung > 0 ? `màn một khung mà cả trang cuộn dọc ${kq.motKhung} px — lúc mở màn, đáy khung nằm dưới thanh đáy` : '', kq.che.length ? `bị thanh đáy che khi cuộn tới đáy (vạch ${kq.vach}): ${kq.che.join(' · ')}` : ''].filter(Boolean);
       bao.push(`${loi.length ? '✗' : '✓'} ${m.ten}${loi.length ? ' — ' + loi.join(' | ') : ''}`);
     } catch (e) { bao.push(`✗ ${m.ten} — không mở được: ${String(e.message).split('\n')[0].slice(0, 160)}`); await tr.screenshot({ path: path.join(RA, `${NHAN}_${m.ten}${DUOI_TEN}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); }

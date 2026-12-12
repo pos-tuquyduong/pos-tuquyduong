@@ -21,6 +21,7 @@ LAY = 'client/src/components/Layout.jsx'
 
 KHUNG = '.o-ban-hang .main-content{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top));overflow-y:auto}'
 BH = '.bh{flex:1;min-height:0;height:auto;padding:0 10px}'
+XONG = '.bh-hai-trang .bh-xong{height:100%;overflow-y:auto;justify-content:flex-start}'   # màn kết thúc một cột (vòng sửa 1–2)
 TL = 'padding:10px 16px calc(10px + env(safe-area-inset-bottom))'   # .thanh-luu (Cài đặt) — vòng sửa 1
 IDX = 'client/src/index.css'
 HOME = '.bh-khung:not(.bh-noi){padding-bottom:calc(1rem + env(safe-area-inset-bottom))}'
@@ -48,13 +49,17 @@ DOT_BIEN = [
   # ── thanh "Có thay đổi chưa lưu" chừa vạch Home (vòng sửa 1) ──
   ('BV-thanh-luu-bo-env', [('CSS', TL, 'padding:10px 16px', 1)], r'✗ A10a '),
   ('VS-thanh-luu-env-o-canh-tren', [('CSS', TL, 'padding:calc(10px + env(safe-area-inset-bottom)) 16px 10px', 1)], r'✗ A10a '),
+  ('BV-thanh-luu-cho-khong-cong-env', [('CSS', '.thanh-luu-cho{height:72px;height:calc(72px + env(safe-area-inset-bottom))}', '.thanh-luu-cho{height:72px}', 1)], r'✗ A10a '),
   ('BV-nguon-thanh-luu-bo-env', [(IDX, 'padding: 10px 16px calc(10px + env(safe-area-inset-bottom));', 'padding: 10px 16px;', 1)], r'✗ A10b '),
   # ── màn kết thúc một cột cuộn trong khung (vòng sửa 1 — D8) ──
-  ('BV-xong-bo-cuon', [('CSS', '.bh-hai-trang .bh-xong{overflow-y:auto;justify-content:flex-start}', '', 1)], r'✗ A11a '),
-  ('BV-xong-bo-cao-100', [('CSS', '.bh-hai-trang .bh-cot-gio,.bh-hai-trang .bh-xong{', '.bh-hai-trang .bh-cot-gio{', 1)], r'✗ A11a '),
+  ('BV-xong-bo-cuon', [('CSS', XONG, XONG.replace('overflow-y:auto;', ''), 1)], r'✗ A11a '),
+  ('BV-xong-bo-cao-100', [('CSS', XONG, XONG.replace('height:100%;', ''), 1)], r'✗ A11a '),
   ('VS-xong-de-con-co-lai', [('CSS', '.bh-hai-trang .bh-xong>*{flex-shrink:0}', '', 1)], r'✗ A11a '),
-  ('VS-xong-giu-center-trong-khung-cuon', [('CSS', 'overflow-y:auto;justify-content:flex-start}', 'overflow-y:auto;justify-content:center}', 1)], r'✗ A11a '),
-  ('BV-nguon-xong-bo-cuon', [(BHCSS, '.bh-hai-trang .bh-xong { overflow-y: auto; justify-content: flex-start; }', '', 1)], r'✗ A11b '),
+  ('VS-xong-giu-center-trong-khung-cuon', [('CSS', XONG, XONG.replace('justify-content:flex-start', 'justify-content:center'), 1)], r'✗ A11a '),
+  ('VS-xong-bo-le-tu-dong', [('CSS', '.bh-hai-trang .bh-xong>:first-child{margin-top:auto}', '', 1)], r'✗ A11a '),
+  ('VS-xong-bo-le-tu-dong-cuoi', [('CSS', '.bh-hai-trang .bh-xong>:last-child{margin-bottom:auto}', '', 1)], r'✗ A11a '),
+  ('VS-xong-ro-ra-may-tinh', [('CSS', HET_MEDIA, '}.bh-hai-trang .bh-xong{overflow-y:auto}.bh-giao{display:flex;', 1)], r'✗ A11a '),
+  ('BV-nguon-xong-bo-cuon', [(BHCSS, '  .bh-hai-trang .bh-xong { height: 100%; overflow-y: auto; justify-content: flex-start; }', '', 1)], r'✗ A11b '),
   # ── tấm chọn món chừa vạch Home ──
   ('BV-bo-cho-vach-home', [('CSS', HOME, '', 1)], r'✗ A8a '),
   ('VS-cho-vach-home-thieu-env', [('CSS', HOME, '.bh-khung:not(.bh-noi){padding-bottom:1rem}', 1)], r'✗ A8a '),
