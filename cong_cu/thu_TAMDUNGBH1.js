@@ -267,13 +267,13 @@ function phanB(src) {
   const nt = boChuThichJs(src || '');
   k('B3 nút dùng inTramApi.tomTat + inTramApi.tamDungApp nhập từ utils/api (cùng hàm Trạm in), không fetch riêng',
     /import \{[^}]*\binTramApi\b[^}]*\} from '\.\.\/\.\.\/utils\/api'/.test(nt) && /inTramApi\.tamDungApp\(/.test(nt) && /inTramApi\.tomTat\(/.test(nt) && !/\bfetch\(/.test(nt));
-  const tram = boChuThichJs(doc(CLIENT, 'pages', 'TramIn', 'index.jsx'));
+  const tram = boChuThichJs(doc(CLIENT, 'pages', 'TramIn', 'index.jsx')) + '\n' + boChuThichJs(doc(CLIENT, 'pages', 'TramIn', 'NutTamDungTram.jsx'));   // TAM-DUNG-BH-2: nút Trạm in nằm ở NutTamDungTram.jsx
   const api = doc(CLIENT, 'utils', 'api.js');
-  k('B4 Trạm in dùng cùng inTramApi.tamDungApp; cửa là POST /in/tam-dung-app { tam_dung }', /inTramApi\.tamDungApp\(true\)/.test(tram) && /inTramApi\.tamDungApp\(false\)/.test(tram)
+  k('B4 Trạm in dùng cùng inTramApi.tamDungApp; cửa là POST /in/tam-dung-app { tam_dung }', /inTramApi\.tamDungApp\(!dung\)/.test(tram)   // hai chiều true / false do ca D2b / D4 đo thật
     && /tamDungApp: \(tamDung\) => api\.post\('\/in\/tam-dung-app', \{ tam_dung: tamDung \}\)/.test(api));
   k('B6 K4: nút không còn chữ "In tiếp" cũ, không còn khung chữ ẩn ở điện thoại (bh-an-dt) và câu hỏi nói "bấm lại nút này"', !/In tiếp/.test(nt) && !/bh-an-dt/.test(nt) && nt.includes('cho tới khi bấm lại nút này'), '');
-  k('B5 cùng chữ Trạm in: "Tạm dừng in đơn App" + báo "Đã tạm dừng in đơn App" / "Đã in tiếp đơn App" có ở cả hai màn',
-    ['Tạm dừng in đơn App', "'Đã tạm dừng in đơn App'", "'Đã in tiếp đơn App'"].every((t) => tram.includes(t) && nt.includes(t)));
+  k('B5 cùng chữ báo xong ở cả hai màn: "Đã tạm dừng in đơn App" / "Đã in tiếp đơn App" (bốn dòng chữ nút: ca D7)',
+    ["'Đã tạm dừng in đơn App'", "'Đã in tiếp đơn App'"].every((t) => tram.includes(t) && nt.includes(t)));
 }
 
 async function phanC(D, may) {
@@ -350,11 +350,82 @@ async function phanC(D, may) {
   } finally { await br.close(); }
 }
 
+// ── [D] TAM-DUNG-BH-2 (chủ quán duyệt 19:56): trang Trạm in cũng MỘT nút hai dòng như Bán hàng — thành phần pages/TramIn/NutTamDungTram.jsx ──
+async function dungTram() {
+  const tep = path.join(CLIENT, 'pages', 'TramIn', 'NutTamDungTram.jsx');
+  if (!fs.existsSync(tep)) return null;
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
+  R.jsxs = R.jsx;
+  const T = globalThis.__TT = { R, goi: [], hoi: 0 };
+  const vo = { react: 'module.exports = globalThis.__TT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__TT.R;',
+    'utils/api': 'export const inTramApi = { tamDungApp: async (v) => { globalThis.__TT.goi.push(v); return { success: true }; } };' };
+  const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
+  const kq = await esbuild.build({ stdin: { contents: "export { default } from './pages/TramIn/NutTamDungTram.jsx';", resolveDir: CLIENT, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+    plugins: [{ name: 'vo', setup(b) {
+      b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+    } }] });
+  globalThis.window = { confirm: () => { T.hoi++; return true; } };
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return { Comp: mo.exports.default, T };
+}
+
+async function phanD(D) {
+  muc('[D] Trạm in — nút tạm dừng MỘT nút hai dòng, cùng chữ với Bán hàng (TAM-DUNG-BH-2, chủ quán duyệt 19:56)');
+  if (!D) { k('D0 có client/src/pages/TramIn/NutTamDungTram.jsx', false, 'chưa có tệp'); return; }
+  const { Comp, T } = D;
+  const ghi = [];
+  const lam = (viec, xong) => { ghi.push({ viec, xong }); return Promise.resolve(); };
+  const ve = (o = {}) => Comp({ dung: false, soCho: 0, ban: false, lam, ...o });
+  const nutTram = (cay) => nut(cay);
+  const to1 = (e) => chu(lopCon(e, 'tt-to')), nho1 = (e) => chu(lopCon(e, 'tt-nho'));
+
+  let c = ve();
+  const b = nutTram(c);
+  k('D1 đang in → MỘT nút: dòng to "Đang in", dòng nhỏ "bấm để tạm dừng"; chưa có dòng "đơn App chờ in", không còn chữ "In tiếp"',
+    b.length === 1 && to1(b[0]) === 'Đang in' && nho1(b[0]) === 'bấm để tạm dừng' && !chu(c).includes('đơn App chờ in') && !chu(c).includes('In tiếp'), chu(c));
+  k('D1b title + aria-label đủ câu: "Đang in đơn App. Bấm để tạm dừng."', b[0]?.props.title === 'Đang in đơn App. Bấm để tạm dừng.' && b[0]?.props['aria-label'] === 'Đang in đơn App. Bấm để tạm dừng.', JSON.stringify([b[0]?.props.title, b[0]?.props['aria-label']]));
+  ghi.length = 0; T.goi.length = 0; T.hoi = 0;
+  await b[0].props.onClick();
+  k('D2 bấm lúc đang in → gọi lam đúng một lần, báo xong "Đã tạm dừng in đơn App" như cũ, KHÔNG hỏi lại (Trạm in vốn không hỏi)', ghi.length === 1 && ghi[0].xong === 'Đã tạm dừng in đơn App' && T.hoi === 0, JSON.stringify(ghi.map((g) => g.xong)));
+  if (ghi[0]) await ghi[0].viec();
+  k('D2b … và việc gửi đi đúng cửa: inTramApi.tamDungApp(true) đúng một lần', JSON.stringify(T.goi) === '[true]', JSON.stringify(T.goi));
+
+  c = ve({ dung: true, soCho: 5 });
+  const b2 = nutTram(c);
+  k('D3 đang tạm dừng → MỘT nút: dòng to "Đang tạm dừng", dòng nhỏ "bấm để in"; hết nút "In tiếp đơn App" riêng', b2.length === 1 && to1(b2[0]) === 'Đang tạm dừng' && nho1(b2[0]) === 'bấm để in' && !chu(c).includes('In tiếp'), chu(c));
+  k('D3b title + aria-label đủ câu: "Đang tạm dừng in đơn App. Bấm để in."', b2[0]?.props.title === 'Đang tạm dừng in đơn App. Bấm để in.' && b2[0]?.props['aria-label'] === 'Đang tạm dừng in đơn App. Bấm để in.', JSON.stringify([b2[0]?.props.title, b2[0]?.props['aria-label']]));
+  k('D3c giữ dòng "5 đơn App chờ in" khi đang tạm dừng (nằm NGOÀI nút)', duyet(c, (e) => e.type === 'b' && chu(e) === '5 đơn App chờ in').length === 1 && !chu(b2[0]).includes('đơn App chờ in'), chu(c));
+  k('D3d đang tạm dừng · 0 đơn → vẫn "0 đơn App chờ in" như trước (hành vi cũ giữ nguyên)', chu(ve({ dung: true, soCho: 0 })).includes('0 đơn App chờ in'));
+  ghi.length = 0; T.goi.length = 0; T.hoi = 0;
+  await b2[0].props.onClick();
+  if (ghi[0]) await ghi[0].viec();
+  k('D4 bấm lúc đang tạm dừng → in tiếp ngay: báo "Đã in tiếp đơn App", inTramApi.tamDungApp(false), không hỏi', ghi.length === 1 && ghi[0].xong === 'Đã in tiếp đơn App' && JSON.stringify(T.goi) === '[false]' && T.hoi === 0, JSON.stringify([ghi.map((g) => g.xong), T.goi]));
+  k('D5 đang gửi (ban) → nút khoá; không gửi → không khoá', nutTram(ve({ ban: true }))[0]?.props.disabled === true && nutTram(ve({ dung: true, ban: true }))[0]?.props.disabled === true);
+  k('D5b … và lúc rảnh KHÔNG khoá', nutTram(ve({ ban: false }))[0]?.props.disabled !== true && nutTram(ve({ dung: true, ban: false }))[0]?.props.disabled !== true);
+  const nenIn = nutTram(ve())[0]?.props.style?.background, nenDung = nutTram(ve({ dung: true }))[0]?.props.style?.background;
+  k('D6 nền: đang tạm dừng vàng "#fde68a" KHÁC HẲN lúc đang in (như nút Bán hàng)', nenDung === '#fde68a' && !!nenIn && nenIn !== nenDung, JSON.stringify([nenIn, nenDung]));
+
+  const tram = doc(CLIENT, 'pages', 'TramIn', 'NutTamDungTram.jsx'), bh = doc(CLIENT, 'pages', 'BanHang', 'NutTamDungApp.jsx');
+  const chuBH = ['Đang in', 'bấm để tạm dừng', 'Đang tạm dừng', 'bấm để in'];
+  k('D7 cùng chữ với nút Bán hàng: bốn dòng chữ có ở CẢ NutTamDungApp.jsx lẫn NutTamDungTram.jsx', chuBH.every((t) => bh.includes(`'${t}'`) && tram.includes(`'${t}'`)));
+  const ix = boChuThichJs(doc(CLIENT, 'pages', 'TramIn', 'index.jsx'));
+  const ixBlock = ix.slice(ix.indexOf('{tt?.bat && ('), ix.indexOf('<b>In thử</b>'));
+  k('D8 index.jsx nhập NutTamDungTram và vẽ ĐÚNG một chỗ, trong khối trạm bật, truyền đủ dung / soCho / ban / lam',
+    /import NutTamDungTram from '\.\/NutTamDungTram'/.test(ix) && (ix.match(/<NutTamDungTram\b/g) || []).length === 1 && ixBlock.includes('<NutTamDungTram')
+    && /dung=\{!!tt\.tam_dung_app\}/.test(ixBlock) && /soCho=\{tt\.so_app_cho\}/.test(ixBlock) && /ban=\{ban\}/.test(ixBlock) && /lam=\{lam\}/.test(ixBlock), ixBlock.slice(0, 200));
+  k('D8b index.jsx không còn hai nút cũ ("In tiếp đơn App" / "Tạm dừng in đơn App") và không tự gọi tamDungApp', !/In tiếp đơn App/.test(ix) && !/Tạm dừng in đơn App/.test(ix) && !/tamDungApp\(/.test(ix));
+  k('D8c thành phần gọi inTramApi.tamDungApp từ utils/api (cùng cửa POST /in/tam-dung-app), không fetch riêng', /import \{[^}]*\binTramApi\b[^}]*\} from '\.\.\/\.\.\/utils\/api'/.test(boChuThichJs(tram)) && /inTramApi\.tamDungApp\(/.test(boChuThichJs(tram)) && !/\bfetch\(/.test(boChuThichJs(tram)));
+}
+
 (async () => {
-  let D = null, may = (o) => ({ bat: true, tam_dung_app: false, so_app_cho: 3, ...o });
+  let D = null, may =(o) => ({ bat: true, tam_dung_app: false, so_app_cho: 3, ...o });
   try { D = await dung(); } catch (e) { k('A0 dựng được NutTamDungApp.jsx bằng esbuild', false, String(e.message).slice(0, 160)); }
   try { const r = await phanA(D); if (r) may = r.may; } catch (e) { k('[A] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
   try { phanB(doc(TEP)); } catch (e) { k('[B] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
+  try { await phanD(await dungTram()); } catch (e) { k('[D] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
   try { await phanC(D, may); } catch (e) { k('[C] bài chạy hết mục', false, e.stack?.split('\n').slice(0, 2).join(' | ')); }
   console.log(`\n  ${dat} đạt · ${hong} hỏng`);
   if (datC + hongC) console.log(`  [C] Chromium (ngoài dòng tổng): ${datC}/${datC + hongC} phép qua${hongC ? ' — CÓ HỎNG → bài thoát 1' : ''}`);
