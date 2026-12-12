@@ -19,7 +19,7 @@
  *  KHÔNG đo trên iPhone Safari thật (thanh địa chỉ co / giãn, dvh thật) — chủ quán thử tay.
  *  Dải 1 = thanh trạm in (khu-dai của khung chung, NGOÀI .bh) — giả lập bằng route /in/tom-tat; dải 2 = thêm dải việc (DaiViec của Layout, NGOÀI .bh
  *  và ngoài khu-dai) — route /viec/tom-tat trả thêm một kết quả huỷ. Mức 2 bật thêm "Đang bán không kiểm kho" (công tắc thật — dải này nằm TRONG .bh).
- *  D8: màn kết thúc sau khi thu tiền mặt thật (nút In hoá đơn / Đơn mới) với 2 dải.
+ *  D8 / A11: màn kết thúc sau khi thu tiền mặt thật (nút In hoá đơn / Đơn mới) với 2 dải — lỗi CÓ SẴN trên gốc (nút Đơn mới dưới thanh đáy).
  *  D7: màn Bán hàng có nội dung dài hơn khung (vd màn báo lỗi của ErrorBoundary) → khung cuộn được, nút cuối đưa lên trên thanh đáy được.
  *  A10: thanh "Có thay đổi chưa lưu" (Cài đặt, cố định đáy màn) chừa vạch Home — đường song song của chỗ chừa đáy (soát độc lập vòng 1).
  *  Hạn phần D (110 s) nhỏ hơn hạn 120 s của chayBaiThat: quá hạn thì bài tự in CHƯA KIỂM.
@@ -106,6 +106,12 @@ function kiemCss(css, nhan) {
   const tlPd = tl.flatMap((r) => r.khai.get('padding') || []);
   k('A10' + nhan + ' thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom',
     /^10px16pxcalc\(10px\+env\(safe-area-inset-bottom\)\)$/.test(tlPd.at(-1) || '') && !tl.some((r) => r.khai.has('padding-bottom')), tlPd.join(' | ') || '(không khai)');
+  const X = (chon, tt) => L.filter((r) => r.dk === '' && r.chon.some((c) => c.replace(/\s*>\s*/g, '>') === chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt)).at(-1);
+  const XONG = '.bh-hai-trang .bh-xong';
+  k(`A11${nhan} màn kết thúc một cột (${XONG}) cuộn trong khung như trang giỏ: height 100%, overflow-y auto, các con flex-shrink 0 (khung xem trước hoá đơn không co), lề tự động thay justify-content center`,
+    X(XONG, 'height') === '100%' && X(XONG, 'overflow-y') === 'auto' && X(XONG, 'justify-content') === 'flex-start' && X(XONG + '>*', 'flex-shrink') === '0'
+      && X(XONG + '>:first-child', 'margin-top') === 'auto' && X(XONG + '>:last-child', 'margin-bottom') === 'auto',
+    [X(XONG, 'height'), X(XONG, 'overflow-y'), X(XONG, 'justify-content'), X(XONG + '>*', 'flex-shrink'), X(XONG + '>:first-child', 'margin-top'), X(XONG + '>:last-child', 'margin-bottom')].join(' · '));
 }
 
 async function main() {
