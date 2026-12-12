@@ -2,7 +2,7 @@
 /**
  * ═════════════════════════════════════════════════════════════════
  *  THỬ HIEN-THI-1 — điện thoại: thanh "Xem giỏ" và mọi nút cuối màn Bán hàng nằm TRỌN trên thanh điều hướng đáy + nút giỏ tròn,
- *  dù phía trên có 0 / 1 / 2 dải (trạm in, bán không kiểm kho…)
+ *  dù phía trên có 0 / 1 / 2 dải (trạm in, việc cần duyệt — cả hai NGOÀI .bh)
  * ═════════════════════════════════════════════════════════════════
  *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (.bh cao = 100dvh − phần chừa đáy, KHÔNG trừ dải phía trên → đáy .bh tụt xuống dưới thanh đáy).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_HIENTHI1.js [--goc <thư mục gốc bản sao>] [--anh <thư mục ghi ảnh>]   (in "SỐ CA" và "n đạt · m hỏng")
@@ -17,7 +17,10 @@
  *      định dù máy có Chromium hay không — cổng A16); ca D đỏ vẫn làm bài thoát 1. Không có Chromium thì in "CHƯA KIỂM", không đỏ.
  *      Phần D KHÔNG chạy khi có --goc (bản sao đột biến không dựng được máy chủ) — phần A bắt đột biến.
  *  KHÔNG đo trên iPhone Safari thật (thanh địa chỉ co / giãn, dvh thật) — chủ quán thử tay.
- *  Dải 1 = thanh trạm in (khu-dai của khung chung, NGOÀI .bh) — giả lập bằng route /in/tom-tat; dải 2 = "Đang bán không kiểm kho" (công tắc thật).
+ *  Dải 1 = thanh trạm in (khu-dai của khung chung, NGOÀI .bh) — giả lập bằng route /in/tom-tat; dải 2 = thêm dải việc (DaiViec của Layout, NGOÀI .bh
+ *  và ngoài khu-dai) — route /viec/tom-tat trả thêm một kết quả huỷ. Mức 2 bật thêm "Đang bán không kiểm kho" (công tắc thật — dải này nằm TRONG .bh).
+ *  D7: màn Bán hàng có nội dung dài hơn khung (vd màn báo lỗi của ErrorBoundary) → khung cuộn được, nút cuối đưa lên trên thanh đáy được.
+ *  A10: thanh "Có thay đổi chưa lưu" (Cài đặt, cố định đáy màn) chừa vạch Home — đường song song của chỗ chừa đáy (soát độc lập vòng 1).
  *  Hạn phần D (110 s) nhỏ hơn hạn 120 s của chayBaiThat: quá hạn thì bài tự in CHƯA KIỂM.
  * ═════════════════════════════════════════════════════════════════
  */
@@ -96,6 +99,12 @@ function kiemCss(css, nhan) {
   const kh = moi(L, '.bh-khung:not(.bh-noi)', 'padding-bottom', '');
   k('A8' + nhan + ' khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung:not(.bh-noi) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom)) (máy tính: env() = 0 → 1rem như cũ); không luật .bh-khung nào trong @media đặt lại padding-bottom',
     kh.at(-1) === 'calc(1rem+env(safe-area-inset-bottom))' && !L.some((r) => r.dk !== '' && r.chon.some((c) => c.startsWith('.bh-khung')) && (r.khai.has('padding-bottom') || r.khai.has('padding'))), kh.join(' | ') || '(không khai)');
+  k(`A9${nhan} ${KHUNG} (điện thoại) overflow-y: auto — khung cao cố định: nội dung dài hơn (màn báo lỗi…) vẫn cuộn được, không bị cắt`,
+    cuoi(L, KHUNG, 'overflow-y', DT) === 'auto' && !moi(L, KHUNG, 'overflow', DT).length, cuoi(L, KHUNG, 'overflow-y', DT));
+  const tl = L.filter((r) => r.chon.includes('.thanh-luu'));
+  const tlPd = tl.flatMap((r) => r.khai.get('padding') || []);
+  k('A10' + nhan + ' thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom',
+    /^10px16pxcalc\(10px\+env\(safe-area-inset-bottom\)\)$/.test(tlPd.at(-1) || '') && !tl.some((r) => r.khai.has('padding-bottom')), tlPd.join(' | ') || '(không khai)');
 }
 
 async function main() {
@@ -170,6 +179,12 @@ async function doThat() {
       await nc.route('**/*', async (q) => {
         const u = q.request().url();
         if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(u)) return q.abort();
+        if (/\/api\/pos\/viec\/tom-tat/.test(u) && trang.dai >= 2) {   // dải 2: DaiViec (Layout) hiện một dòng kết quả huỷ — dòng thật của phần mềm, dữ liệu giả
+          const r = await q.fetch();
+          const t = await r.json();
+          t.ket_qua = [{ id: 990001, trang_thai: 'tu_choi', ma_cuoi: '0001', nguoi_xu_ly: 'Chủ quán', ly_do_tu_choi: 'thử bố cục' }];
+          return q.fulfill({ response: r, body: JSON.stringify(t) });
+        }
         if (/\/api\/pos\/in\/tom-tat/.test(u)) return q.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(trang.dai >= 1 ? { success: true, bat: true, tram_song: false, so_cho: 0, so_loi: 0 } : { success: true, bat: false, so_cho: 0, so_loi: 0 }) });
         if (/\/assets\/[^/]+\.css$/.test(u)) {   // giả lập safe-area của iPhone (Chromium luôn cho env() = 0)
           const r = await q.fetch();
@@ -193,8 +208,8 @@ async function doThat() {
           await tr.goto(goc + '/');
           await tr.locator('button.bh-mon').first().waitFor();
           if (soDai >= 1) await tr.getByText('Trạm in đang tắt').first().waitFor();
-          if (soDai >= 2) await tr.locator('.dai-ban-khong-kiem').waitFor();
-          else if (await tr.locator('.dai-ban-khong-kiem').count()) throw new Error('dải bán không kiểm kho còn hiện khi đã tắt');
+          if (soDai >= 2) { await tr.locator('.dai-viec').waitFor(); await tr.locator('.dai-ban-khong-kiem').waitFor(); }
+          else if (await tr.locator('.dai-viec, .dai-ban-khong-kiem').count()) throw new Error('dải việc / bán không kiểm kho còn hiện ở mức ' + soDai);
           const nhan = `[${co.ten} · ${soDai} dải]`;
           // vạch an toàn = đỉnh cao nhất của thanh đáy / nút tròn nhô lên
           const vach = () => tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
@@ -258,6 +273,26 @@ async function doThat() {
             if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
           }
         }
+        // D7 · màn Bán hàng có nội dung DÀI hơn khung (giả lập màn báo lỗi của ErrorBoundary: ẩn .bh, thêm khối cao 1500 px có nút cuối) —
+        // cuộn mọi khung cuộn được tới đáy: nút cuối phải lên được trên thanh đáy (gốc: trang cuộn; khung cao cố định mà không cuộn → nút kẹt dưới)
+        await tr.keyboard.press('Escape');
+        await tr.goto(goc + '/');
+        await tr.locator('button.bh-mon').first().waitFor();
+        const v7 = await vach();
+        const d7 = await tr.evaluate(() => {
+          const mc = document.querySelector('.main-content');
+          document.querySelector('.bh').style.display = 'none';
+          const k = document.createElement('div');
+          k.style.cssText = 'height:1500px;display:flex;align-items:flex-end';
+          k.innerHTML = '<button type="button" id="nut-cuoi-d7" style="height:44px">Thử lại</button>';
+          mc.appendChild(k);
+          window.scrollTo(0, 1e7);
+          for (let e = k; e; e = e.parentElement) e.scrollTop = e.scrollHeight;
+          const n = document.getElementById('nut-cuoi-d7'); const b = n.getBoundingClientRect();
+          const tren = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { day: b.bottom, khongChe: tren === n };
+        });
+        ghi(d7.khongChe && d7.day <= v7 + 0.5, `D7 [${co.ten}] màn Bán hàng nội dung dài (màn báo lỗi): cuộn tới đáy, nút cuối lên trên thanh đáy (đáy ${Math.round(d7.day)} ≤ ${Math.round(v7)})`, `không che: ${d7.khongChe} · đáy nút ${d7.day.toFixed(1)} · vạch ${v7.toFixed(1)}`);
       } catch (e) {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `loi_${co.w}.png`) }).catch(() => {});
