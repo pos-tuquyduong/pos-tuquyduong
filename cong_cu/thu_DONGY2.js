@@ -422,7 +422,8 @@ async function main() {
     for (const [a, b] of [['nhandiem_enabled', '0'], ['signup_enabled', '0']]) await datCaiDat(a, b);
   });
   await thu('E5', async () => {
-    const CAU = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán';   // chủ quán 18:52: MỘT câu giải thích cho mọi cửa — viết tay
+    // chủ quán 18:52: MỘT câu giải thích cho mọi cửa — viết tay. KH-CO-2 (thư App KH 12.12): câu nói rõ CẢ HAI văn bản App hỏi đồng ý trong một ô.
+    const CAU = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán';
     const lech = loiCau.filter(([, e]) => e !== CAU).map(([c, e]) => `${c}: ${JSON.stringify(e)}`);
     k(`E5 lời ${MA} ở đăng ký mới, POST /don và 4 cửa (${loiCau.length} lần) = ĐÚNG MỘT câu "${CAU}"`, loiCau.length === 6 && lech.length === 0,
       `${loiCau.length} lần · ${lech.join(' | ')}`);
