@@ -212,14 +212,14 @@ async function main() {
       const giaThuong = c.thuong ? l?.uu_dai?.gia : l?.gia;
       const tayThuong = c.thuong ? c.thuong[0] : c.tran[0];
       k(`D${n}a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (${c.thuong ? 'co[L].uu_dai.gia' : 'co[L].gia'}) = ${tayThuong}`,
-        dt.dv.status === 200 && dt.don?.mon?.[0]?.don_gia === giaThuong && giaThuong === tayThuong,
-        `${moTa(dt.dv)} · đơn ${dt.don?.mon?.[0]?.don_gia} · App ${giaThuong}`);
+        dt.dv.status === 200 && dt.don?.mon?.[0]?.don_gia === giaThuong && giaThuong === tayThuong && dt.bg.j.tong === tayThuong && dt.don?.tong === tayThuong,
+        `${moTa(dt.dv)} · đơn ${dt.don?.mon?.[0]?.don_gia} · App ${giaThuong} · báo giá tong ${dt.bg.j.tong} · đơn tong ${dt.don?.tong}`);
       const dk = await datApp(await khach(true), monL);
       const giaKC = c.kc ? gKC(l?.uu_dai?.hang)?.gia : gKC(l?.gia_hang)?.gia;
       const tayKC = c.kc ? c.kc[0] : c.tran[1];
       k(`D${n}b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (${c.kc ? 'co[L].uu_dai.hang[KC].gia' : 'co[L].gia_hang[KC].gia'}) = ${tayKC}`,
-        dk.dv.status === 200 && dk.don?.mon?.[0]?.don_gia === giaKC && giaKC === tayKC,
-        `${moTa(dk.dv)} · đơn ${dk.don?.mon?.[0]?.don_gia} · App ${giaKC}`);
+        dk.dv.status === 200 && dk.don?.mon?.[0]?.don_gia === giaKC && giaKC === tayKC && dk.bg.j.tong === tayKC && dk.don?.tong === tayKC,
+        `${moTa(dk.dv)} · đơn ${dk.don?.mon?.[0]?.don_gia} · App ${giaKC} · báo giá tong ${dk.bg.j.tong} · đơn tong ${dk.don?.tong}`);
     });
   }
 
@@ -233,10 +233,10 @@ async function main() {
     k('O1 đơn đã trả: dòng Trà cỡ L → co "lon"', a.dv.status === 200 && m0?.co === 'lon', `${moTa(a.dv)} · ${JSON.stringify(a.don?.mon)}`);
     k('O2 món một cỡ (Cam) → co null, khoá CÓ mặt', !!m1 && 'co' in m1 && m1.co === null, JSON.stringify(m1));
     k('O3 topping con (Nếp) KHÔNG có khoá co', m0?.topping?.length === 1 && !('co' in m0.topping[0]), JSON.stringify(m0?.topping));
-    const q = await datApp(ka, [{ ma: maCua(TRA), so_luong: 1, co: 'lon' }, { ma: maCua(CAM), so_luong: 1 }], 'qr');
+    const q = await datApp(ka, [{ ma: maCua(TRA), so_luong: 1, co: 'lon', topping: [{ ma: maCua(NEP), so_phan: 1 }] }, { ma: maCua(CAM), so_luong: 1 }], 'qr');
     const [q0, q1] = q.don?.mon || [];
-    k('O4 đơn App CHƯA trả (QR): Trà L → co "lon", Cam → co null (khoá có mặt)', q.dv.status === 200 && q0?.co === 'lon' && !!q1 && 'co' in q1 && q1.co === null,
-      `${moTa(q.dv)} · ${JSON.stringify(q.don?.mon)}`);
+    k('O4 đơn App CHƯA trả (QR): Trà L → co "lon", Cam → co null (khoá có mặt); topping con của Trà KHÔNG có khoá co', q.dv.status === 200 && q0?.co === 'lon'
+      && !!q1 && 'co' in q1 && q1.co === null && q0.topping?.length === 1 && !('co' in q0.topping[0]), `${moTa(q.dv)} · ${JSON.stringify(q.don?.mon)}`);
     // O5 dữ liệu cũ: thân đơn App lưu TRƯỚC CO-LY-1 không có co → null, khoá vẫn có mặt (không vỡ)
     const dong = await mot('SELECT than FROM pos_don_app WHERE ma = ?', [q.dv.j.ma_don]);
     const thanCu = JSON.parse(dong?.than || '{"dong":[]}');
