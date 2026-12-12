@@ -19,19 +19,21 @@ KT = 'kiem_tra_truoc_khi_giao.js'
 BHCSS = 'client/src/pages/BanHang/banHang.css'
 LAY = 'client/src/components/Layout.jsx'
 
-KHUNG = '.o-ban-hang .main-content{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top))}'
-BH = '.bh{flex:1;min-height:0;height:auto}'
+KHUNG = '.o-ban-hang .main-content{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top));overflow-y:auto}'
+BH = '.bh{flex:1;min-height:0;height:auto;padding:0 10px}'
+TL = 'padding:10px 16px calc(10px + env(safe-area-inset-bottom))'   # .thanh-luu (Cài đặt) — vòng sửa 1
+IDX = 'client/src/index.css'
 HOME = '.bh-khung:not(.bh-noi){padding-bottom:calc(1rem + env(safe-area-inset-bottom))}'
 HET_MEDIA = '}.bh-giao{display:flex;'   # dấu } đóng @media điện thoại của banHang.css, ngay trước luật .bh-giao
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗ — None = đối chứng ngược, bài phải XANH)
 DOT_BIEN = [
   # ── .bh co giãn (CSS đã build) ──
-  ('BV-quay-lai-phep-tru-co-dinh', [('CSS', BH, '.bh{height:calc(100dvh - var(--chua-duoi));height:calc(100dvh - var(--chua-duoi) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}', 1)], r'✗ A5a '),
-  ('BV-bo-flex-1', [('CSS', BH, '.bh{min-height:0;height:auto}', 1)], r'✗ A3a '),
-  ('VS-flex-0-khong-gian', [('CSS', BH, '.bh{flex:0 1 auto;min-height:0;height:auto}', 1)], r'✗ A3a '),
-  ('VS-bo-min-height-0', [('CSS', BH, '.bh{flex:1;height:auto}', 1)], r'✗ A4a '),
-  ('VS-giu-them-phep-tru-sau-flex', [('CSS', BH, '.bh{flex:1;min-height:0;height:calc(100dvh - var(--chua-duoi))}', 1)], r'✗ A5a '),
+  ('BV-quay-lai-phep-tru-co-dinh', [('CSS', BH, '.bh{height:calc(100dvh - var(--chua-duoi));height:calc(100dvh - var(--chua-duoi) - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0 10px}', 1)], r'✗ A5a '),
+  ('BV-bo-flex-1', [('CSS', BH, '.bh{min-height:0;height:auto;padding:0 10px}', 1)], r'✗ A3a '),
+  ('VS-flex-0-khong-gian', [('CSS', BH, '.bh{flex:0 1 auto;min-height:0;height:auto;padding:0 10px}', 1)], r'✗ A3a '),
+  ('VS-bo-min-height-0', [('CSS', BH, '.bh{flex:1;height:auto;padding:0 10px}', 1)], r'✗ A4a '),
+  ('VS-giu-them-phep-tru-sau-flex', [('CSS', BH, '.bh{flex:1;min-height:0;height:calc(100dvh - var(--chua-duoi));padding:0 10px}', 1)], r'✗ A5a '),
   # ── khung chính cột flex cao đúng màn ──
   ('BV-bo-khung-cot-flex', [('CSS', KHUNG, '', 1)], r'✗ A1a '),
   ('VS-khung-cot-ngang', [('CSS', KHUNG, KHUNG.replace('flex-direction:column', 'flex-direction:row'), 1)], r'✗ A1a '),
@@ -39,20 +41,28 @@ DOT_BIEN = [
   ('VS-khung-dvh-khong-tru-thanh-gio', [('CSS', KHUNG, KHUNG.replace('height:calc(100dvh - env(safe-area-inset-top))', 'height:100dvh'), 1)], r'✗ A2a '),
   ('VS-khung-min-height-khong-chot-cao', [('CSS', KHUNG, KHUNG.replace('height:calc(100vh', 'min-height:calc(100vh').replace(';height:calc(100dvh', ';min-height:calc(100dvh'), 1)], r'✗ A2a '),
   ('VS-khung-ro-ra-may-tinh', [('CSS', HET_MEDIA, '}.o-ban-hang .main-content{display:flex;flex-direction:column}.bh-giao{display:flex;', 1)], r'✗ A7a '),
-  ('VS-cho-day-hai-lan', [('CSS', KHUNG, KHUNG.replace('env(safe-area-inset-top))}', 'env(safe-area-inset-top) - var(--chua-duoi))}'), 1)], r'✗ A2a '),
+  ('VS-cho-day-hai-lan', [('CSS', KHUNG, KHUNG.replace('env(safe-area-inset-top));overflow', 'env(safe-area-inset-top) - var(--chua-duoi));overflow'), 1)], r'✗ A2a '),
+  # ── khung cuộn dự phòng (vòng sửa 1 — màn báo lỗi dài hơn khung) ──
+  ('BV-bo-cuon-du-phong', [('CSS', KHUNG, KHUNG.replace(';overflow-y:auto', ''), 1)], r'✗ A9a '),
+  ('VS-cuon-an-hidden', [('CSS', KHUNG, KHUNG.replace('overflow-y:auto', 'overflow-y:hidden'), 1)], r'✗ A9a '),
+  # ── thanh "Có thay đổi chưa lưu" chừa vạch Home (vòng sửa 1) ──
+  ('BV-thanh-luu-bo-env', [('CSS', TL, 'padding:10px 16px', 1)], r'✗ A10a '),
+  ('VS-thanh-luu-env-o-canh-tren', [('CSS', TL, 'padding:calc(10px + env(safe-area-inset-bottom)) 16px 10px', 1)], r'✗ A10a '),
+  ('BV-nguon-thanh-luu-bo-env', [(IDX, 'padding: 10px 16px calc(10px + env(safe-area-inset-bottom));', 'padding: 10px 16px;', 1)], r'✗ A10b '),
   # ── tấm chọn món chừa vạch Home ──
   ('BV-bo-cho-vach-home', [('CSS', HOME, '', 1)], r'✗ A8a '),
   ('VS-cho-vach-home-thieu-env', [('CSS', HOME, '.bh-khung:not(.bh-noi){padding-bottom:1rem}', 1)], r'✗ A8a '),
   ('VS-dien-thoai-dat-lai-padding-khung', [('CSS', HET_MEDIA, '.bh-khung{padding:1rem}' + HET_MEDIA, 1)], r'✗ A8a '),
   # ── nguồn (build không tụt hậu) ──
-  ('BV-nguon-quay-lai-phep-tru', [(BHCSS, '  .bh { flex: 1; min-height: 0; height: auto; }', '  .bh { height: calc(100dvh - var(--chua-duoi)); }', 1)], r'✗ A3b '),
+  ('BV-nguon-quay-lai-phep-tru', [(BHCSS, '  .bh { flex: 1; min-height: 0; height: auto; padding: 0 10px; }', '  .bh { height: calc(100dvh - var(--chua-duoi)); padding: 0 10px; }', 1)], r'✗ A3b '),
+  ('BV-nguon-bo-cuon-du-phong', [(BHCSS, ' overflow-y: auto; }   /* cuộn dự phòng', ' }   /* cuộn dự phòng', 1)], r'✗ A9b '),
   ('BV-nguon-bo-cho-vach-home', [(BHCSS, '.bh-khung:not(.bh-noi) { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }', '', 1)], r'✗ A8b '),
   # ── nối khung + bộ kiểm ──
   ('BV-layout-bo-lop-o-ban-hang', [(LAY, "laManBanHang(location.pathname) ? 'app-layout o-ban-hang' : 'app-layout'", "'app-layout'", 1)], r'✗ B1 '),
   ('BV-bo-chay-bai-khoi-bo-kiem', [(KT, "chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH);", "// chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH);", 1)], r'✗ B3 '),
   # ── ĐỐI CHỨNG NGƯỢC (K5): đổi vô hại thì bài PHẢI XANH ──
-  ('K5-flex-viet-day-du', [('CSS', BH, '.bh{flex:1 1 0%;min-height:0;height:auto}', 1)], None),
-  ('K5-doi-thu-tu-khai-bh', [('CSS', BH, '.bh{height:auto;min-height:0;flex:1}', 1)], None),
+  ('K5-flex-viet-day-du', [('CSS', BH, '.bh{flex:1 1 0%;min-height:0;height:auto;padding:0 10px}', 1)], None),
+  ('K5-doi-thu-tu-khai-bh', [('CSS', BH, '.bh{padding:0 10px;height:auto;min-height:0;flex:1}', 1)], None),
   ('K5-them-luat-vo-hai', [('CSS', HET_MEDIA, '.lop-khong-ai-dung{height:10px}' + HET_MEDIA, 1)], None),
 ]
 
