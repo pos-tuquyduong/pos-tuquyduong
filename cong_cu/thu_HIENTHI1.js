@@ -306,6 +306,7 @@ async function doThat() {
         await tr.locator('.bh-thanh-gio button').click();
         const nhanTien = tr.getByRole('button', { name: /Đã nhận tiền/ });
         await nhanTien.waitFor();
+        await tr.locator('.bh-cot-gio').getByRole('button', { name: /^Đúng tiền/ }).click();   // chọn số khách đưa thì nút thu mới bật
         await tr.waitForFunction(() => [...document.querySelectorAll('.bh-cot-gio button')].some((b) => /Đã nhận tiền/.test(b.innerText) && !b.disabled), null, { timeout: 15000 });
         await nhanTien.click();
         await tr.locator('.bh-xong').waitFor({ timeout: 15000 });
