@@ -2,29 +2,30 @@ KH-CO-2 — bằng chứng ĐỎ trên code gốc (12.12.2026)
 
 Cây gốc = commit PHIEU d9a9b38 (chưa có dòng vá nào).
 
-1) cong_cu/thu_KHCO2.js (bài MỚI, bản commit 597849a) chạy trên code gốc — `python3 viec/KH-CO-2/dot_bien.py --goc` (bản sao server/ gỡ cả ba chỗ vá):
+1) cong_cu/thu_KHCO2.js (bài MỚI, bản commit fe5dbff — sau soát vòng 1: ca D so thêm tong báo giá + đơn, O4 có topping) chạy trên code gốc —
+   `python3 viec/KH-CO-2/dot_bien.py --goc` (bản sao server/ gỡ cả ba chỗ vá):
    ✗ M1 co[L].uu_dai = tay: thường 36000 (20 %) · Kim Cương 32400 (28 %)
    ✗ C1 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":28000,"pt":20,"hang":[{"hang_id":1,"gia":26600,"pt":24},{"hang_id":2,"gia":25760,"pt":26},{"hang_id":3,"gia":25200,"pt":28}]}
-   ✗ D1a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined
-   ✗ D1b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined
+   ✗ D1a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
+   ✗ D1b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined · báo giá tong 32400 · đơn tong 32400
    ✗ M2 co[L].uu_dai = tay: thường 31500 (30 %) · Kim Cương 31500 (30 %)
    ✗ C2 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":24500,"pt":30,"hang":[{"hang_id":1,"gia":24500,"pt":30},{"hang_id":2,"gia":24500,"pt":30},{"hang_id":3,"gia":24500,"pt":30}]}
-   ✗ D2a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 31500  — HTTP 200 · đơn 31500 · App undefined
-   ✗ D2b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 31500  — HTTP 200 · đơn 31500 · App undefined
+   ✗ D2a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 31500  — HTTP 200 · đơn 31500 · App undefined · báo giá tong 31500 · đơn tong 31500
+   ✗ D2b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 31500  — HTTP 200 · đơn 31500 · App undefined · báo giá tong 31500 · đơn tong 31500
    ✗ M3 co[L].uu_dai = tay: thường 33750 (25 %) · Kim Cương 32400 (28 %)
    ✗ C3 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":26250,"pt":25,"hang":[{"hang_id":1,"gia":26250,"pt":25},{"hang_id":2,"gia":25760,"pt":26},{"hang_id":3,"gia":25200,"pt":28}]}
-   ✗ D3a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 33750  — HTTP 200 · đơn 33750 · App undefined
-   ✗ D3b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined
+   ✗ D3a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 33750  — HTTP 200 · đơn 33750 · App undefined · báo giá tong 33750 · đơn tong 33750
+   ✗ D3b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined · báo giá tong 32400 · đơn tong 32400
    ✗ M4 co[L].uu_dai = tay: thường 36000 (20 %) · Kim Cương 36000 (20 %)
    ✗ C4 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":28000,"pt":20,"hang":[{"hang_id":1,"gia":28000,"pt":20},{"hang_id":2,"gia":28000,"pt":20},{"hang_id":3,"gia":28000,"pt":20}]}
-   ✗ D4a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined
-   ✗ D4b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 36000  — HTTP 200 · đơn 36000 · App undefined
+   ✗ D4a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
+   ✗ D4b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
    ✗ M5 co[L].uu_dai = null (khoá CÓ mặt) và co[0].uu_dai = null  — [{"ma":"thuong","ten":"Thường","ten_ngan":"M","gia":35000,"gia_hang":[{"hang_id":1,"gia":33250},{"hang_id":2,"gia":32200},{"hang_id":3,"gia":31500}]},{"m
    ✗ C5 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":null}
    ✗ O1 đơn đã trả: dòng Trà cỡ L → co "lon"  — HTTP 200 · [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","so_phan":1,"don_g
    ✗ O2 món một cỡ (Cam) → co null, khoá CÓ mặt  — {"ma":"pos_10","ten":"Nước Cam KC2","so_luong":1,"don_gia":20000,"thanh_tien":20000,"ghi_chu":null}
-   ✗ O4 đơn App CHƯA trả (QR): Trà L → co "lon", Cam → co null (khoá có mặt)  — HTTP 200 · [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null},{"ma":"pos_10","ten":"Nước
-   ✗ O5 đơn App chưa trả có thân cũ (không co) → co null, khoá có mặt  — [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null},{"ma":"pos_10","ten":"Nước Cam KC2","so_luong
+   ✗ O4 đơn App CHƯA trả (QR): Trà L → co "lon", Cam → co null (khoá có mặt); topping con của Trà KHÔNG có khoá co  — HTTP 200 · [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_
+   ✗ O5 đơn App chưa trả có thân cũ (không co) → co null, khoá có mặt  — [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","so_
    ✗ O5b đơn thật cũ (co_ma NULL) → co null, khoá có mặt  — {"oid":11,"mon":[{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","
    TỔNG: 5 đạt · 23 hỏng · 28 ca
    MÃ THOÁT: 1
