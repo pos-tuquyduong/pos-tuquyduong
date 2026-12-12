@@ -120,3 +120,64 @@ Bước 2: **Không tìm thấy lỗ hổng.** Trước lọc: 0 · sau lọc: 0
 nội bộ; `AppKhachHang.jsx` + dist chỉ đổi chữ, không `dangerouslySetInnerHTML`, không `fetch` trần; `chiTietDon` vẫn lọc theo SĐT từ token, truy vấn
 tham số hoá; hợp đồng / bài thử / hồ sơ ngoài phạm vi soát bảo mật. Vòng sửa 2 sau đó chỉ đổi chữ hiển thị + tài liệu — không đổi đường máy chủ.
 SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+- **NGUYÊN TẮC (K4 — đề xuất thêm vào KHUON_LOI.md, ngoài Phạm vi):** đổi NGHĨA một ô Cài đặt (nhãn) thì grep cả màn tìm mọi câu nói về cùng con số —
+  đoạn hướng dẫn cạnh ô, lời báo sau khi Lưu, chú thích. Đã gây: KH-CO-2 vòng 2 — nhãn nói "số phiên bản App", hướng dẫn vẫn dặn "gõ số bản chính sách"
+  (gõ 3 → khoá đăng ký khách mới). KHOÁ trong Phạm vi đã làm: NHUCAU1 U6.
+- **NGUYÊN TẮC (K4):** đổi một chuỗi mà đột biến của việc cũ dùng làm neo → `grep -rn "<chuỗi cũ>" viec/*/dot_bien.py`; `kiem_neo.py` (HOC-2b) chưa phủ
+  DONG-Y-2. Đề xuất KHOÁ (ngoài Phạm vi): `kiem_neo.py` quét mọi `viec/*/dot_bien.py` có `--liet-ke`.
+- **NGUYÊN TẮC (K1):** câu hợp đồng có "luôn" / "đúng bằng" phải rà mọi đường dựng ra số đó (vòng 1: topping bán riêng). Khối máy đọc chỉ ghi trường
+  luôn có — trường có điều kiện (`khach.hoa_don`) cần dấu riêng; đề xuất chat thống nhất với App KH (vd hậu tố `?`).
+- **KHOÁ (đề xuất, ngoài Phạm vi `tu_chay/`):** cổng / hook đỏ khi `bang_chung_do.txt` ở HEAD thiếu dòng `SỐ CA` cho bài thử nhánh sửa sau lần ghi cuối
+  (vòng 2 bắt: bằng chứng 5–7 nằm trên đĩa chưa commit lúc push 93882214). A16 có canh ở `cong.js chay` nhưng máy push trước khi chạy cổng.
+- **BỎ:** kho nông làm `--day-du` FAIL 3 phép (bad revision) — đã có bước `--unshallow` trong skill bước 1.3 nhưng chỉ khi lệch hai phía; lần này HEAD
+  = FETCH_HEAD nên không chạy. Một lần; ghi để chat xem có nên luôn `--unshallow` không.
+- **BỎ:** người gác `G1-PHIEU` chặn commit PHIEU chat dặn máy tự làm — đúng luật (máy không sửa phiếu); chat dặn nhầm. Đã soạn `phieu_them_12_12.md`.
+- Lệnh bị người gác chặn (đã làm lại đúng cách): `git stash` (GIT-LENH), `rm -rf` gộp, `cd` giữa lệnh (B-CD-VITRI), chạy script nối sau lệnh khác
+  (B-PHANTICH), heredoc nhắc file bảo vệ (B-MANOI), `sed -i` (SED-I), đích ghi có biến (B-DICHCHU), `ln -s` vào node_modules (G5-NGOAIPV — không cần,
+  bản sao đã có liên kết). Không lần nào lách.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KH-CO-2 — co[].uu_dai ở /menu + mon[].co ở /don/:ma (hợp đồng v56) + việc thêm thư App 12.12 (nhãn ô đồng ý, câu CHUA_DONG_Y, hợp đồng ghi thêm)
+ĐÃ SỬA:      server/routes/kh/index.js monKhach — co[].uu_dai = uuDaiKhach({ ...p, price: c.gia }, dsHang, gv) (cùng hàm, gồm Giờ vàng)
+             server/utils/donApp.js chiTietDon — SELECT thêm oi.co_ma; mon[].co = d.co_ma ?? null (đơn thật) / d.co ?? null (đơn App chưa trả); topping không có co
+             server/routes/kh/loi.js — câu 403 CHUA_DONG_Y nêu "Chính sách riêng tư và Điều kiện giao dịch chung", giữ code
+             client/src/pages/CaiDat/AppKhachHang.jsx — nhãn ô, đoạn hướng dẫn, lời báo Lưu (chỉ chữ) + build client/dist
+             HOP_DONG_API_KH.md — v56: co[].uu_dai, mon[].co, /voucher data[], /diem history[] (7 trường), /nhan-ma-bill data, topping_toi_da_phan,
+               khach.hoa_don, câu pos_kh_dong_y.phien_ban một số chung, câu CHUA_DONG_Y mới; nhật ký
+             kiem_tra_truoc_khi_giao.js — gắn thu_KHCO2.js
+BÀI THỬ:     thu_KHCO2 (mới) gốc 5 đạt · 23 hỏng → 28/0 · COLY1 H1b 87/1 → 88/0 · HOPDONG_KH 218/1 → 219/1 (v56b, gốc 1eb7c473) → 220/0
+             NHUCAU1 U5 152/1, U6 153/1 → 154/0 · DONGY2 E5 43/1 → 44/0 · dot_bien.py 13 đột biến BẮT 13 (đối chứng xanh)
+             npm test -- --day-du: PASS 226 · FAIL 0 · CẢNH BÁO 2 (cũ: packages.js GET-ghi, chú thích số dòng — file không đụng)
+ĐÃ RÀ K4:    uuDaiKhach — mọi chỗ gọi trong index.js (món, cỡ) dùng cùng gv; chiTietDon 2 nhánh (đơn thật / thân) + topping con;
+             grep câu CHUA_DONG_Y cũ trong server/ client/src/ cong_cu/ → 0 (còn neo đột biến viec/DONG-Y-2 — Phát hiện);
+             grep nhãn cũ AppKhachHang.jsx → nhãn, hướng dẫn, lời báo đã đổi; chú thích settings.js ngoài Phạm vi — Phát hiện
+CHƯA KIỂM:   App KH thật (hiển thị co[].uu_dai, "Đặt lại" khi cỡ cũ đã ẩn); Turso / production; màn Cài đặt trên điện thoại (chỉ bài thử dựng màn);
+             thẻ / nạp / gift co null chỉ có I2 của HOPDONG; phiếu chưa có phần thêm 12.12 (G1-PHIEU — chat dán phieu_them_12_12.md); cổng tĩnh còn ✗ [A6] 5 file (loi.js, AppKhachHang.jsx, 3 file dist) cho tới khi phiếu có phần thêm
+GIT:         ce0c8a2c KH-CO-2: trang_thai — soát vòng 2 + vòng sửa 2, …
+             d77f6c01 KH-CO-2: soát vòng 2 — đột biến VS-HUONG-DAN-CU, BV-BAO-LUU-CU (NHUCAU1 U6); 13/13 BẮT
+BÀI HỌC:     KHOÁ 1 (đề xuất cổng SỐ CA) · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+Nghiệm thu (đếm đủ):
+1. co[].uu_dai ở /menu (đợt / Giờ vàng / cả hai / không) — thu_KHCO2 M1–M5, C1–C5.
+2. Giá App hiện = đơn giá máy chủ ghi khi đặt đơn App cỡ L (khách thường + Kim Cương, cả tong báo giá + đơn) — thu_KHCO2 D1a–D5b.
+3. mon[].co ở /don/:ma (đơn đã trả, một cỡ null, topping không co, đơn chưa trả, dữ liệu cũ null, khách B 404) — thu_KHCO2 O1–O6.
+4. Hợp đồng v56 + PHIEN_BAN 56 — thu_HOPDONG_KH ca v56 + mục I gọi cửa thật.
+5. Nhãn ô dong_y_bat_buoc + build dist — NHUCAU1 U5 (+ U6 hướng dẫn / lời báo), --day-du so băm dist xanh.
+6. Câu 403 CHUA_DONG_Y mới, giữ code — DONGY2 E5 (6 cửa).
+7. Hợp đồng ghi thêm tên trường + câu phien_ban + câu 403 — thu_HOPDONG_KH ca v56 bổ sung (mục I gọi cửa thật); valid_to KHÔNG ghi cho /voucher data[]
+   vì code không trả — Phát hiện.
+
+## Kiểm cuối
+- `npm test -- --day-du` (HEAD d77f6c01 + chỉ hồ sơ viec/ sau đó): ĐẾM PASS 226 · FAIL 0 · CẢNH BÁO 2 (cảnh báo cũ: `packages.js` GET có lệnh ghi; chú thích
+  số dòng cứng ở `server/kho/tinh.js`, `cong_cu/thu_P20.js`, `thu_P26c.js`, `thu_THONGBAOKM2.js` — file việc này không đụng).
+- `node tu_chay/cong.js chay . d9a9b38d^ HEAD viec/KH-CO-2` (HEAD ce0c8a2c, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+- `node tu_chay/cong.js tinh …` (tĩnh, cùng HEAD): ✗ [A6] ×5 — `client/dist/assets/index-1Kr3eKfL.js`, `client/dist/assets/index-5CYQCk4r.js`,
+  `client/dist/index.html`, `client/src/pages/CaiDat/AppKhachHang.jsx`, `server/routes/kh/loi.js` không có trong Phạm vi của phiếu — đúng như `## Câu hỏi`:
+  hết khi chat dán `phieu_them_12_12.md` vào phiếu. ✗ [A19] (chưa có dòng HEAD ĐÃ KIỂM) — dòng dưới.
+- Kho nông lúc đầu làm `--day-du` FAIL 3 phép (bad revision) — đã `git fetch -q --unshallow origin viec/KH-CO-2`, chạy lại xanh.
+
+HEAD ĐÃ KIỂM: ce0c8a2c
