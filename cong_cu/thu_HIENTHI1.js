@@ -218,6 +218,16 @@ async function doThat() {
             ghi(g.bottom <= v + 0.5 && g.top >= co.tren, `D1 ${nhan} giỏ ${soMon} món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy ${Math.round(g.bottom)} ≤ ${Math.round(v)})`, `đáy thanh ${g.bottom.toFixed(1)} · đỉnh thanh ${g.top.toFixed(1)} · vạch ${v.toFixed(1)}`);
             if (THU_MUC_ANH && soMon === 1) await tr.screenshot({ path: path.join(THU_MUC_ANH, `ban_hang_mon_${co.w}_${soDai}dai.png`) });
           }
+          // D6 · nội dung NGẮN (nhóm ít món nhất): .bh vẫn kéo tới sát thanh đáy — thanh "Xem giỏ" không lơ lửng giữa màn (chỉ flex-shrink thì .bh co theo nội dung)
+          const tab = tr.locator('.bh-hang-tren .bh-tab');
+          await tab.last().click();
+          await tr.waitForTimeout(200);
+          await tr.evaluate(() => window.scrollTo(0, 0));
+          const vN = await vach();
+          const gN = await tr.locator('.bh-thanh-gio').evaluate((e) => e.getBoundingClientRect().bottom);
+          const soTheN = await tr.locator('button.bh-mon').count();
+          ghi(gN <= vN + 0.5 && vN - gN <= 12, `D6 ${nhan} nhóm ít món (${soTheN} thẻ): thanh "Xem giỏ" nằm sát trên thanh đáy (cách ${Math.round(vN - gN)} px ≤ 12), không lơ lửng`, `đáy thanh ${gN.toFixed(1)} · vạch ${vN.toFixed(1)}`);
+          await tab.first().click();
           await tr.locator('.bh-thanh-gio button').click();
           await tr.locator('.bh-cot-gio').waitFor();
           await tr.waitForTimeout(300);
