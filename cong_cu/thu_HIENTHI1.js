@@ -273,8 +273,9 @@ async function doThat() {
             if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
           }
         }
-        // D7 · màn Bán hàng có nội dung DÀI hơn khung (giả lập màn báo lỗi của ErrorBoundary: ẩn .bh, thêm khối cao 1500 px có nút cuối) —
-        // cuộn mọi khung cuộn được tới đáy: nút cuối phải lên được trên thanh đáy (gốc: trang cuộn; khung cao cố định mà không cuộn → nút kẹt dưới)
+        // D7 · màn Bán hàng có nội dung DÀI hơn khung (giả lập màn báo lỗi của ErrorBoundary: ẩn .bh, thêm khối có nút cuối, tràn 40 px vào
+        // phần chừa đáy) — cuộn mọi khung cuộn được tới đáy: nút cuối phải lên được trên thanh đáy. Tràn ÍT (còn trong hộp khung) mới là ca
+        // khó: khung cao cố định không cuộn thì trang cũng không cuộn (đo: khối 1500 px tràn ra ngoài hộp → trang tự cuộn, che không xảy ra)
         await tr.keyboard.press('Escape');
         await tr.goto(goc + '/');
         await tr.locator('button.bh-mon').first().waitFor();
@@ -283,9 +284,11 @@ async function doThat() {
           const mc = document.querySelector('.main-content');
           document.querySelector('.bh').style.display = 'none';
           const k = document.createElement('div');
-          k.style.cssText = 'height:1500px;display:flex;align-items:flex-end';
+          k.style.cssText = 'display:flex;align-items:flex-end;flex:none';
           k.innerHTML = '<button type="button" id="nut-cuoi-d7" style="height:44px">Thử lại</button>';
           mc.appendChild(k);
+          const day = mc.getBoundingClientRect().bottom - parseFloat(getComputedStyle(mc).paddingBottom);   // đáy vùng nội dung của khung
+          k.style.height = Math.max(day - k.getBoundingClientRect().top + 40, 44) + 'px';
           window.scrollTo(0, 1e7);
           for (let e = k; e; e = e.parentElement) e.scrollTop = e.scrollHeight;
           const n = document.getElementById('nut-cuoi-d7'); const b = n.getBoundingClientRect();
