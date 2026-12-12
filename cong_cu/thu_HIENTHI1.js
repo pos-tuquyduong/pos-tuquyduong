@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+/**
+ * ═════════════════════════════════════════════════════════════════
+ *  THỬ HIEN-THI-1 — điện thoại: thanh "Xem giỏ" và mọi nút cuối màn Bán hàng nằm TRỌN trên thanh điều hướng đáy + nút giỏ tròn,
+ *  dù phía trên có 0 / 1 / 2 dải (trạm in, bán không kiểm kho…)
+ * ═════════════════════════════════════════════════════════════════
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (.bh cao = 100dvh − phần chừa đáy, KHÔNG trừ dải phía trên → đáy .bh tụt xuống dưới thanh đáy).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_HIENTHI1.js [--goc <thư mục gốc bản sao>] [--anh <thư mục ghi ảnh>]   (in "SỐ CA" và "n đạt · m hỏng")
+ *  CÁCH KIỂM (nói thẳng):
+ *   A  CSS đã build (client/dist) + nguồn: bố cục co giãn — điện thoại ở màn Bán hàng, .main-content là cột flex cao đúng màn, .bh lấy phần còn
+ *      lại (flex 1, min-height 0), KHÔNG còn phép trừ chiều cao cố định; một chỗ chừa thanh đáy (--chua-duoi); máy tính / bảng giữ luật cũ.
+ *      Bộ đọc CSS tự viết (selector so NGUYÊN VĂN), KHÔNG mô phỏng cascade — phần D đo thật.
+ *   D  Chromium thật trên kho tạm của gia_lap (tiến trình con), client/dist ĐÃ BUILD: 3 cỡ 375×667 (không safe-area) · 390×844 · 430×932
+ *      (giả lập safe-area: env() trên 47 / dưới 34 thay thẳng trong CSS) × 0 / 1 / 2 dải × giỏ 1 món và 12 món — getBoundingClientRect: đáy
+ *      .bh-thanh-gio ≤ đỉnh thanh đáy và đỉnh nút tròn; trang giỏ: đáy khung giỏ cuộn ≤ đỉnh đó, nút cuối (cuộn tới đáy) không bị che
+ *      (elementFromPoint); khung chọn món: nút cuối nằm trên vạch Home (đáy − safe-area dưới). Ca D in ✓ / ✗ RIÊNG ngoài dòng tổng (số ca tất
+ *      định dù máy có Chromium hay không — cổng A16); ca D đỏ vẫn làm bài thoát 1. Không có Chromium thì in "CHƯA KIỂM", không đỏ.
+ *      Phần D KHÔNG chạy khi có --goc (bản sao đột biến không dựng được máy chủ) — phần A bắt đột biến.
+ *  KHÔNG đo trên iPhone Safari thật (thanh địa chỉ co / giãn, dvh thật) — chủ quán thử tay.
+ *  Dải 1 = thanh trạm in (khu-dai của khung chung, NGOÀI .bh) — giả lập bằng route /in/tom-tat; dải 2 = "Đang bán không kiểm kho" (công tắc thật).
+ *  Hạn phần D (110 s) nhỏ hơn hạn 120 s của chayBaiThat: quá hạn thì bài tự in CHƯA KIỂM.
+ * ═════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const iG = process.argv.indexOf('--goc');
+const GOC = path.resolve(iG > 0 ? process.argv[iG + 1] : path.join(__dirname, '..'));
+const iA = process.argv.indexOf('--anh');
+const THU_MUC_ANH = iA > 0 ? path.resolve(process.argv[iA + 1]) : '';
+const LA_CON = process.argv.includes('--do-that');
+const DOC = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8'); } catch { return ''; } };
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + String(them).slice(0, 220) : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+
+// ── bộ đọc CSS (khuôn thu_DTDINH1): [{ dk, chon: [selector…], khai: Map(thuộc tính → [giá trị theo thứ tự khai]) }] ──
+const phanTich = (css, dk = '') => {
+  const s = css.replace(/\/\*[\s\S]*?\*\//g, ''), ra = [];
+  for (let i = 0; i < s.length;) {
+    const a = s.indexOf('{', i), cham = s.indexOf(';', i);
+    if (a < 0) break;
+    if (cham >= 0 && cham < a && /^\s*@/.test(s.slice(i, cham))) { i = cham + 1; continue; }
+    let sau = 1, j = a + 1;
+    while (j < s.length && sau > 0) { if (s[j] === '{') sau++; else if (s[j] === '}') sau--; j++; }
+    const dau = s.slice(i, a).trim(), than = s.slice(a + 1, j - 1);
+    if (/^@(media|supports|layer|container)\b/i.test(dau)) ra.push(...phanTich(than, dau.replace(/\s+/g, '').toLowerCase()));
+    else if (!dau.startsWith('@')) {
+      const khai = new Map();
+      for (const d of than.split(/;(?![^(]*\))/)) {
+        const m = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(d);
+        if (!m) continue;
+        const ten = m[1].toLowerCase();
+        khai.set(ten, [...(khai.get(ten) || []), m[2].replace(/\s+/g, '').toLowerCase()]);
+      }
+      ra.push({ dk, chon: dau.split(',').map((x) => x.trim().replace(/\s+/g, ' ')), khai });
+    }
+    i = j;
+  }
+  return ra;
+};
+const DT = '(max-width:768px)';
+const cuoi = (luat, chon, tt, dk) => {   // giá trị CUỐI của thuộc tính tt trong các luật có đúng selector chon (dk: '' = ngoài @media, DT = điện thoại)
+  const v = luat.filter((r) => r.dk === dk && r.chon.includes(chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt));
+  return v.length ? v[v.length - 1] : undefined;
+};
+const moi = (luat, chon, tt, dk) => luat.filter((r) => r.dk === dk && r.chon.includes(chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt));
+
+function kiemCss(css, nhan) {
+  const L = phanTich(css);
+  const KHUNG = '.o-ban-hang .main-content';
+  k(`A1${nhan} điện thoại, màn Bán hàng: ${KHUNG} { display: flex; flex-direction: column } — khung chính là cột co giãn`,
+    cuoi(L, KHUNG, 'display', DT) === 'flex' && cuoi(L, KHUNG, 'flex-direction', DT) === 'column', `${cuoi(L, KHUNG, 'display', DT)} · ${cuoi(L, KHUNG, 'flex-direction', DT)}`);
+  const cao = moi(L, KHUNG, 'height', DT);
+  k(`A2${nhan} ${KHUNG} cao ĐÚNG màn: khai cuối = calc(100dvh - env(safe-area-inset-top)) (thanh giờ đã nằm ở đệm trên của body), có dòng dự phòng 100vh trước`,
+    cao.at(-1) === 'calc(100dvh-env(safe-area-inset-top))' && cao.slice(0, -1).includes('calc(100vh-env(safe-area-inset-top))'), cao.join(' | '));
+  const bhFlex = cuoi(L, '.bh', 'flex', DT);
+  k('A3' + nhan + ' điện thoại: .bh { flex: 1 } — lấy phần còn lại sau MỌI dải phía trên', bhFlex === '1' || /^1(1(0|0%|0px|auto)?)?$/.test(String(bhFlex)), bhFlex);
+  k('A4' + nhan + ' điện thoại: .bh { min-height: 0 } — được co dưới nội dung (thắng min-height 480px của máy tính)', cuoi(L, '.bh', 'min-height', DT) === '0' || cuoi(L, '.bh', 'min-height', DT) === '0px', cuoi(L, '.bh', 'min-height', DT));
+  const bhCao = moi(L, '.bh', 'height', DT);
+  k('A5' + nhan + ' điện thoại: .bh KHÔNG còn chiều cao trừ cố định (100dvh / 100vh − …); chỉ được height: auto', bhCao.every((v) => v === 'auto') && !bhCao.some((v) => /\d+d?vh/.test(v)), bhCao.join(' | ') || '(không khai)');
+  const pd = moi(L, '.main-content', 'padding-bottom', DT);
+  k('A6' + nhan + ' MỘT chỗ chừa thanh đáy: .main-content (điện thoại) padding-bottom cuối = calc(var(--chua-duoi) + env(safe-area-inset-bottom)); không luật nào khác đọc --chua-duoi để tính chiều cao .bh / khung',
+    pd.at(-1) === 'calc(var(--chua-duoi)+env(safe-area-inset-bottom))'
+      && !L.some((r) => r.chon.some((c) => /(^|\s)\.bh$|main-content/.test(c)) && [...r.khai.entries()].some(([t, v]) => /height/.test(t) && v.some((x) => x.includes('--chua-duoi')))),
+    pd.join(' | '));
+  const bhMay = moi(L, '.bh', 'height', '');
+  k('A7' + nhan + ' máy tính / bảng (ngoài @media) giữ nguyên: .bh height calc(100vh - 90px[ - env(safe-area-inset-top)]), min-height 480px; không có luật .o-ban-hang .main-content ngoài @media',
+    bhMay.join('|') === 'calc(100vh-90px)|calc(100vh-90px-env(safe-area-inset-top))' && cuoi(L, '.bh', 'min-height', '') === '480px'
+      && !L.some((r) => r.dk !== DT && r.chon.includes(KHUNG)), bhMay.join(' | '));
+  const kh = moi(L, '.bh-khung', 'padding-bottom', DT);
+  k('A8' + nhan + ' khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung (điện thoại) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom))',
+    kh.at(-1) === 'calc(1rem+env(safe-area-inset-bottom))', kh.join(' | ') || '(không khai)');
+}
+
+async function main() {
+  muc('A · CSS đã build (client/dist) — bản quầy đang chạy');
+  const html = DOC('client', 'dist', 'index.html');
+  const tenCss = (/href="\/?assets\/([^"]+\.css)"/i.exec(html) || [])[1];
+  const css = tenCss ? DOC('client', 'dist', 'assets', tenCss) : '';
+  k('A0 dist/index.html trỏ tới một file css có nội dung', css.length > 1000, `file: ${tenCss}`);
+  kiemCss(css, 'a');
+  muc('A · CSS nguồn (index.css + BanHang/banHang.css) — build không tụt hậu so với nguồn');
+  kiemCss(DOC('client', 'src', 'index.css') + '\n' + DOC('client', 'src', 'pages', 'BanHang', 'banHang.css'), 'b');
+
+  muc('B · nối khung');
+  const lay = DOC('client', 'src', 'components', 'Layout.jsx');
+  k("B1 Layout.jsx: app-layout mang lớp 'o-ban-hang' ở màn Bán hàng, .main-content chứa khu-dai + màn (Outlet) — luật A1 có chỗ bám",
+    /laManBanHang\(location\.pathname\) \? 'app-layout o-ban-hang'/.test(lay) && /<main className="main-content">[\s\S]*?className="khu-dai"[\s\S]*?<Outlet \/>[\s\S]*?<\/main>/.test(lay));
+  const bh = DOC('client', 'src', 'pages', 'BanHang', 'BanHangMoi.jsx');
+  k('B2 BanHangMoi.jsx: thanh "Xem giỏ" (.bh-thanh-gio) là con trực tiếp của .bh, SAU .bh-than — nằm ở đáy cột, không trong vùng cuộn',
+    /<div className="bh-than[\s\S]*?<\/div>\s*\{haiTrang && trang === 'mon'[^\n]*\n\s*<div className="bh-thanh-gio">/.test(bh));
+  k("B3 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH)", /^chayBaiThat\('cong_cu\/thu_HIENTHI1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')));
+
+  console.log(`\nSỐ CA: ${dat + hong}`);
+  console.log(`\n${hong ? '✗' : '✓'} ${dat} đạt · ${hong} hỏng`);
+  let hongD = 0;
+  if (iG < 0) hongD = phanD();
+  process.exit(hong || hongD ? 1 : 0);
+}
+
+// ── D · Chromium thật (tiến trình con, kho tạm, môi trường sạch) — khuôn thu_DONHOP1 ──
+function phanD() {
+  console.log('\nD · Chromium thật trên kho tạm (dòng riêng, ngoài SỐ CA)');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([x]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT|PLAYWRIGHT_BROWSERS_PATH)$/.test(x)));
+  if (!env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';   // npm test lọc sạch môi trường (DON-HOP-1)
+  const r = spawnSync(process.execPath, [__filename, '--do-that', ...(THU_MUC_ANH ? ['--anh', THU_MUC_ANH] : [])], { env, encoding: 'utf8', timeout: 110000 });
+  const ra = (r.stdout || '') + (r.stderr ? '\n' + r.stderr.split('\n').slice(0, 3).join('\n') : '');
+  const dong = ra.split('\n').filter((x) => /^\s*(✓|✗|CHƯA KIỂM)/.test(x));
+  dong.forEach((x) => console.log(x));
+  const loi = dong.filter((x) => /^\s*✗/.test(x)).length;
+  if (r.status === 3 || r.status === 4 || !dong.length || (r.error && !loi)) { console.log(`  CHƯA KIỂM phần D (${r.error ? 'quá hạn / không chạy được: ' + r.error.code + ' · ' : ''}thoát ${r.status}): ${ra.split('\n').filter(Boolean).slice(-2).join(' · ').slice(0, 220)}`); return 0; }
+  if (r.status !== 0 && !loi) { console.log(`  ✗ D sập (thoát ${r.status}): ${ra.slice(-300)}`); return 1; }
+  console.log(`  phần D — ${dong.length - loi}/${dong.length} đạt`);
+  return loi ? 1 : 0;
+}
+
+const CO = [
+  { ten: '375×667', w: 375, h: 667, tren: 0, duoi: 0 },
+  { ten: '390×844', w: 390, h: 844, tren: 47, duoi: 34 },
+  { ten: '430×932', w: 430, h: 932, tren: 47, duoi: 34 },
+];
+
+async function doThat() {
+  let daIn = 0, sap = 0;
+  const ghi = (ok, ten, them = '') => { daIn++; process.stdout.write(`  ${ok ? '✓' : '✗'} ${ten}${!ok && them ? '  — ' + them : ''}\n`); };
+  process.on('exit', (m) => { if (!daIn) process.stdout.write(`  CHƯA KIỂM — phần D thoát sớm (mã ${m}), chưa đo được ca nào\n`); });
+  try {
+    const { main: dungMay } = require('./gia_lap/chay.js');   // phép A1 của gia_lap chạy NGAY ở dòng này (thấy biến máy thật → thoát 3)
+    const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'hien_thi_'));
+    process.on('exit', () => fs.rmSync(thuMuc, { recursive: true, force: true }));
+    const may = await dungMay({ thuMuc });
+    const goc = may.goc.replace(/\/api\/pos$/, '');
+    const bcrypt = require(require.resolve('bcryptjs', { paths: [path.join(GOC, 'server')] }));
+    const MK = 'hien_thi_1357';
+    await may.db.run('UPDATE pos_users SET password = ?', [await bcrypt.hash(MK, 4)]);
+    const nv = (await may.db.queryOne("SELECT username FROM pos_users WHERE role = 'staff' ORDER BY id LIMIT 1")).username;
+    const dangBan = async (bat) => { const r = await may.ctx.goi('chu', 'PUT', '/settings', { settings: { ban_khong_kiem_kho: bat ? '1' : '0' } }); if (r.status !== 200) throw new Error('bật / tắt bán không kiểm kho: HTTP ' + r.status); };
+
+    const { chromium } = require('playwright');
+    const trinh = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });
+    for (const co of CO) {
+      const nc = await trinh.newContext({ viewport: { width: co.w, height: co.h }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', hasTouch: true });
+      const trang = { dai: 0 };
+      await nc.route('**/*', async (q) => {
+        const u = q.request().url();
+        if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(u)) return q.abort();
+        if (/\/api\/pos\/in\/tom-tat/.test(u)) return q.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(trang.dai >= 1 ? { success: true, bat: true, tram_song: false, so_cho: 0, so_loi: 0 } : { success: true, bat: false, so_cho: 0, so_loi: 0 }) });
+        if (/\/assets\/[^/]+\.css$/.test(u)) {   // giả lập safe-area của iPhone (Chromium luôn cho env() = 0)
+          const r = await q.fetch();
+          const body = (await r.text()).replace(/env\(\s*safe-area-inset-top\s*\)/g, co.tren + 'px').replace(/env\(\s*safe-area-inset-bottom\s*\)/g, co.duoi + 'px').replace(/env\(\s*safe-area-inset-(left|right)\s*\)/g, '0px');
+          return q.fulfill({ response: r, body });
+        }
+        return q.continue();
+      });
+      const tr = await nc.newPage();
+      tr.setDefaultTimeout(10000);
+      tr.on('dialog', (d) => d.accept());
+      try {
+        await tr.goto(goc + '/login');
+        await tr.getByPlaceholder('Nhập tên đăng nhập').fill(nv);
+        await tr.getByPlaceholder('Nhập mật khẩu').fill(MK);
+        await tr.locator('button.login-btn').click();
+        await tr.waitForURL((u) => !u.pathname.startsWith('/login'));
+        for (const soDai of [0, 1, 2]) {
+          trang.dai = soDai;
+          await dangBan(soDai >= 2);
+          await tr.goto(goc + '/');
+          await tr.locator('button.bh-mon').first().waitFor();
+          if (soDai >= 1) await tr.getByText('Trạm in đang tắt').first().waitFor();
+          if (soDai >= 2) await tr.locator('.dai-ban-khong-kiem').waitFor();
+          else if (await tr.locator('.dai-ban-khong-kiem').count()) throw new Error('dải bán không kiểm kho còn hiện khi đã tắt');
+          const nhan = `[${co.ten} · ${soDai} dải]`;
+          // vạch an toàn = đỉnh cao nhất của thanh đáy / nút tròn nhô lên
+          const vach = () => tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
+          const mon = tr.locator('button.bh-mon');
+          const soThe = await mon.count();
+          let them = 0;
+          const themMot = async () => {
+            await mon.nth(them % soThe).click();
+            them++;
+            await tr.waitForTimeout(120);
+            const nut = tr.locator('.bh-khung').getByRole('button', { name: /^Thêm vào giỏ/ });
+            if (await nut.count()) await nut.click();
+          };
+          for (const soMon of [1, 12]) {
+            while (them < soMon) await themMot();
+            await tr.locator('.bh-thanh-gio').waitFor();
+            const v = await vach();
+            const g = await tr.locator('.bh-thanh-gio').evaluate((e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
+            ghi(g.bottom <= v + 0.5 && g.top >= co.tren, `D1 ${nhan} giỏ ${soMon} món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy ${Math.round(g.bottom)} ≤ ${Math.round(v)})`, `đáy thanh ${g.bottom.toFixed(1)} · đỉnh thanh ${g.top.toFixed(1)} · vạch ${v.toFixed(1)}`);
+            if (THU_MUC_ANH && soMon === 1) await tr.screenshot({ path: path.join(THU_MUC_ANH, `ban_hang_mon_${co.w}_${soDai}dai.png`) });
+          }
+          await tr.locator('.bh-thanh-gio button').click();
+          await tr.locator('.bh-cot-gio').waitFor();
+          await tr.waitForTimeout(300);
+          const v = await vach();
+          const gio = await tr.locator('.bh-cot-gio').evaluate((e) => {
+            e.scrollTop = e.scrollHeight;
+            const b = e.getBoundingClientRect();
+            const nut = [...e.querySelectorAll('button')].filter((x) => x.offsetParent);
+            const n = nut.at(-1); const nb = n.getBoundingClientRect();
+            const tren = document.elementFromPoint(nb.left + nb.width / 2, nb.top + nb.height / 2);
+            return { bottom: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), nutDay: nb.bottom, khongChe: !!tren && (tren === n || n.contains(tren)) };
+          });
+          ghi(gio.bottom <= v + 0.5, `D2 ${nhan} trang giỏ 12 món: khung giỏ cuộn kết thúc trên thanh đáy + nút tròn (đáy ${Math.round(gio.bottom)} ≤ ${Math.round(v)})`, `đáy khung ${gio.bottom.toFixed(1)} · vạch ${v.toFixed(1)}`);
+          ghi(gio.khongChe && gio.nutDay <= v + 0.5, `D3 ${nhan} trang giỏ, cuộn tới đáy: nút cuối "${gio.nut}" không bị che, đáy ${Math.round(gio.nutDay)} ≤ ${Math.round(v)}`, `không che: ${gio.khongChe} · đáy nút ${gio.nutDay.toFixed(1)}`);
+          if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `ban_hang_gio_${co.w}_${soDai}dai.png`) });
+        }
+        // khung chọn món (tấm trượt từ đáy, phủ thanh đáy): nút cuối nằm trên vạch Home
+        await tr.goto(goc + '/');
+        await tr.locator('button.bh-mon').first().click();
+        const khung = tr.locator('.bh-khung');
+        if (await khung.count()) {
+          const kq = await khung.evaluate((e) => {
+            e.scrollTop = e.scrollHeight;
+            const nut = [...e.querySelectorAll('button')].filter((x) => x.offsetParent);
+            const n = nut.at(-1); const nb = n.getBoundingClientRect(); const b = e.getBoundingClientRect();
+            return { nutDay: nb.bottom, khungDay: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), cao: innerHeight };
+          });
+          ghi(kq.nutDay <= kq.cao - co.duoi + 0.5, `D4 [${co.ten}] khung chọn món: nút cuối "${kq.nut}" nằm trên vạch Home (đáy ${Math.round(kq.nutDay)} ≤ ${kq.cao - co.duoi})`, `đáy nút ${kq.nutDay.toFixed(1)} · màn ${kq.cao} · safe-area dưới ${co.duoi}`);
+          if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
+        } else ghi(false, `D4 [${co.ten}] khung chọn món không mở khi chạm thẻ món đầu`, '');
+      } catch (e) { ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n')[0].slice(0, 260)); sap = 1; }
+      await nc.close();
+    }
+    await trinh.close();
+  } catch (e) {
+    if (/Executable doesn't exist|playwright/i.test(String(e.message))) { process.stdout.write('  CHƯA KIỂM — không có Chromium / playwright: ' + String(e.message).split('\n')[0] + '\n'); process.exit(4); }
+    ghi(false, 'D sập', String(e.stack || e).split('\n').slice(0, 2).join(' · ')); sap = 1;
+  }
+  process.exit(sap ? 1 : 0);
+}
+
+if (LA_CON) doThat(); else main().catch((e) => { console.error('BÀI THỬ SẬP:', e); process.exit(2); });
