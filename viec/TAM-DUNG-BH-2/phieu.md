@@ -18,11 +18,20 @@
   - Chữ giống hệt nhau ở điện thoại, máy tính bảng, máy tính (bỏ phần chữ ẩn `bh-an-dt` của nút này). Có `aria-label` / `title` đủ câu.
 - Hành vi KHÔNG đổi: bấm khi đang in → vẫn hỏi lại một câu rồi mới tạm dừng; bấm khi đang tạm dừng → in tiếp ngay, không hỏi. Câu hỏi đổi chữ
   "cho tới khi bấm In tiếp" thành "cho tới khi bấm lại nút này". Mọi câu khác trong màn Bán hàng / bản mẫu còn nói "bấm In tiếp" (thông báo đơn App
-  khi đang tạm dừng…) → grep và sửa cho khớp chữ mới (K4). Trang Trạm in (`pages/TramIn/index.jsx`) KHÔNG đổi — ghi Phát hiện nếu thấy lệch.
+  khi đang tạm dừng…) → grep và sửa cho khớp chữ mới (K4). Trang Trạm in (`pages/TramIn/index.jsx`): xem mục "Thêm 19:56" dưới.
 - Sửa bản mẫu TRƯỚC (`ban_mau_pos.html` + `thu/thu_td.js` theo chữ mới), `bash ban_mau_pos/chay_thu.sh` đạt hết, số phép KHÔNG giảm; rồi mới sửa mã
   thật + `cong_cu/thu_TAMDUNGBH1.js`. Bài thử mới ĐỎ trên main (chữ cũ), XANH sau vá; đột biến: bỏ dòng nhỏ / đảo chữ hai trạng thái → ĐỎ.
 - Bài `cong_cu/thu_HIENTHI1.js` (thanh trên không tràn ngang ở 375 / 390 / 430 px) vẫn xanh — hàng trên KHÔNG được tràn hay xuống dòng.
 - `npm run build` + `--day-du` xanh; ghi 1–3 thao tác cho chủ quán thử trên iPhone.
+
+## Thêm 19:56 — chủ quán duyệt "Đổi luôn" (sau báo cáo vòng 1 của máy)
+- **Trang Trạm in** (`client/src/pages/TramIn/index.jsx` ~120–123): hai nút "Tạm dừng in đơn App" / "In tiếp đơn App" đổi theo CÙNG cách với nút Bán hàng —
+  MỘT nút, dòng to trạng thái + dòng nhỏ việc khi bấm: "Đang in · bấm để tạm dừng" / "Đang tạm dừng · bấm để in" (giữ dòng "n đơn App chờ in" khi đang tạm
+  dừng; giữ màu nút hiện có hoặc nền vàng khi tạm dừng như Bán hàng). Hành vi KHÔNG đổi (cùng cửa POST /in/tam-dung-app, thông báo xong như cũ). Nếu Trạm in
+  hiện KHÔNG hỏi lại khi tạm dừng thì giữ nguyên (không thêm câu hỏi). Bài thử: ca chữ hai trạng thái ĐỎ trên HEAD hiện tại, XANH sau vá; đột biến đảo chữ.
+- **`ban_mau_pos/DAC_TA.md`** mục TAM-DUNG-BH-1 (~123–128): sửa mô tả cho khớp bản mẫu mới (một nút hai dòng, nền vàng khi tạm dừng, câu hỏi "…bấm lại nút
+  này"). Chỉ đúng mục đó.
+- Chạy lại `chay_thu.sh`, bài thử, `--day-du`, cổng; cập nhật báo cáo 7 mục + HEAD ĐÃ KIỂM.
 
 ## Phạm vi
 - viec/TAM-DUNG-BH-2/**
@@ -30,6 +39,7 @@
 - client/dist/**
 - ban_mau_pos/ban_mau_pos.html
 - ban_mau_pos/thu/thu_td.js
+- ban_mau_pos/DAC_TA.md
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - tu_thu/**
@@ -47,4 +57,4 @@ không
 không
 
 ## Cấm
-- KHÔNG đụng `server/`, KHÔNG đổi cửa `/api/kh`, KHÔNG gộp, KHÔNG đụng main. Không đổi gì ngoài nút này và các câu chữ nhắc tới nó.
+- KHÔNG đụng `server/`, KHÔNG đổi cửa `/api/kh`, KHÔNG gộp, KHÔNG đụng main. Không đổi gì ngoài nút này (Bán hàng + Trạm in), mục đặc tả của nó và các câu chữ nhắc tới nó.
