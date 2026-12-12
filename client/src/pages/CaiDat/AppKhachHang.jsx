@@ -44,7 +44,7 @@ export default function AppKhachHang() {
   };
   const luuDongY = async () => {
     const v = dongY.trim();
-    try { await api.put('/settings', { settings: { dong_y_bat_buoc: v } }); baoXong(v === '0' ? 'Đã tắt bắt buộc đồng ý chính sách' : `Khách cần đồng ý Chính sách riêng tư từ bản ${v}`); }
+    try { await api.put('/settings', { settings: { dong_y_bat_buoc: v } }); baoXong(v === '0' ? 'Đã tắt bắt buộc đồng ý chính sách' : `Khách cần đồng ý chính sách — số phiên bản App ${v}`); }
     catch (e) { baoLoiTu('lưu số bản bắt buộc đồng ý', e); }
   };
   const doiHoaDon = async (bat) => {
@@ -138,7 +138,7 @@ export default function AppKhachHang() {
             <button type="button" className="btn btn-primary" data-viec="luu-dong-y" disabled={!/^\d{1,4}$/.test(dongY.trim())} onClick={luuDongY}>Lưu</button>
           </div>
           <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0 0' }}>
-            Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) — gõ số lớn hơn bản App có thì khách mới không đăng ký được. Khi bật: khách mới phải tích đồng ý
+            Gõ SỐ PHIÊN BẢN App đang hiện (hỏi App KH — Chính sách riêng tư bản 3 = số 2), không gõ số bản chính sách — gõ số lớn hơn số App có thì khách mới không đăng ký được. Khi bật: khách mới phải tích đồng ý
             mới tạo được tài khoản; khách cũ chưa đồng ý vẫn đăng nhập, xem bình thường, chỉ phải đồng ý trước khi Đặt đơn, nhận điểm, nhận mã bill, đổi quà
             hay nhập gift card trên App. Quầy không đổi gì.
           </p>
