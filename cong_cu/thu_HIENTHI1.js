@@ -278,7 +278,7 @@ async function doThat() {
         await tr.keyboard.press('Escape');
         await tr.goto(goc + '/');
         await tr.locator('button.bh-mon').first().waitFor();
-        const v7 = await vach();
+        const v7 = await tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));   // cùng vạch như D1
         const d7 = await tr.evaluate(() => {
           const mc = document.querySelector('.main-content');
           document.querySelector('.bh').style.display = 'none';
