@@ -30,7 +30,7 @@ Số đo trước khi sửa (gốc): `bash ban_mau_pos/chay_thu.sh` → 266 đ�
 - `viec/TAM-DUNG-BH-1/dot_bien.py` (bảng đột biến của việc trước) nay lỗi thời — nhiều chuỗi neo (`⏸ Tạm dừng`, `doi(false)`, `bh-tam-dung`…) không còn trong code; việc này
   thay bằng `viec/TAM-DUNG-BH-2/dot_bien.py`. Không nằm trong `viec/HOC-2b/kiem_neo.py` (đã chạy: không liệt kê TAM-DUNG-BH-1).
 - (Soát vòng 1, R1/R2) **Hàng trên hẹp hơn lúc đang tạm dừng ở điện thoại** — nút mới rộng hơn dải "In tiếp" gọn cũ. Đo Chromium (phông rộng hơn iPhone), CSS thật:
-  tên quán còn 28 → 22 px (360 px) / 58 → 52 px (390 px); viên thông báo "Đơn App chờ nhận" lúc tạm dừng còn 16 px (cũ 50) ở 360 px và 46 px (cũ 80) ở 390 px,
+  tên quán (cũ → mới, đo bản gốc 521dbd0^ và bản mới): lúc đang in 31 → 28 px (360 px) / 61 → 58 px (390 px); lúc tạm dừng 56 → 22 px (360 px) / 86 → 52 px (390 px); viên thông báo "Đơn App chờ nhận" lúc tạm dừng còn 16 px (cũ 50) ở 360 px và 46 px (cũ 80) ở 390 px,
   chữ trong viên không còn đọc được (chỉ còn biểu tượng và nút ×). Đã khoá ngưỡng đúng số đo (bài thử C1) + đột biến VS-TDBH2-DEM-HOI-RONG. Đòn bẩy nếu chủ quán thấy
   khó chịu trên iPhone: bớt chữ dòng nhỏ ("bấm để tạm dừng" → "bấm tạm dừng") hoặc cho viên nhường — việc này KHÔNG tự quyết (đổi chữ là bản vẽ đã chốt).
 - (Soát vòng 1) `cong_cu/thu_HIENTHI1.js` KHÔNG đo hàng trên (grep `bh-hang-quan` rỗng) — mục Nghiệm thu "thu_HIENTHI1 vẫn xanh" chỉ có nghĩa thanh dưới / giỏ không hỏng;
