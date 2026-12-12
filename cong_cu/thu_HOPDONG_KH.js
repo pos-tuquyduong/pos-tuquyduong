@@ -233,11 +233,11 @@ async function main() {
   // /nhan-ma-bill data, /menu topping_toi_da_phan, /toi khach.hoa_don (mục I gọi cửa thật → trường ghi mà code không trả thì ĐỎ); KHÔNG ghi data[].valid_to
   // của /voucher (diemKhach.js bỏ valid_to khỏi dòng — chỉ ma_khach_moi[] có); câu pos_kh_dong_y.phien_ban + lời CHUA_DONG_Y mới. ĐỎ trên hợp đồng gốc.
   const canV56b = [...['code', 'reward_name', 'discount_type', 'discount_value', 'expires_at', 'status', 'min_order', 'giam_ship'].map((f) => ['/voucher', 'data[].' + f]),
-    ...['id', 'type', 'points', 'reason', 'created_at'].map((f) => ['/diem', 'history[].' + f]),
+    ...['id', 'type', 'points', 'order_id', 'expires_at', 'reason', 'created_at'].map((f) => ['/diem', 'history[].' + f]),   // soát vòng 2: đủ 7 cột diemKhach.js đọc
     ...['voucher_code', 'discount_type', 'discount_value', 'mo_ta'].map((f) => ['/nhan-ma-bill', 'data.' + f]), ['/menu', 'topping_toi_da_phan'], ['/toi', 'khach.hoa_don']];
   const thieuV56b = canV56b.filter(([d, f]) => !traCua(d).includes(f)).map((x) => x.join(' '));
   const CAU_DONG_Y_MOI = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán';
-  k('v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 5 trường, /nhan-ma-bill data 4 trường, /menu topping_toi_da_phan, /toi khach.hoa_don;'
+  k('v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 7 trường, /nhan-ma-bill data 4 trường, /menu topping_toi_da_phan, /toi khach.hoa_don;'
     + ' KHÔNG có /voucher data[].valid_to; "Ghi chú v56" có câu `pos_kh_dong_y.phien_ban` MỘT số chung; lời CHUA_DONG_Y mới trong hợp đồng, không còn lời cũ',
   thieuV56b.length === 0 && !traCua('/voucher').includes('data[].valid_to') && ghiV56.includes('`pos_kh_dong_y.phien_ban` là MỘT số chung cho Chính sách riêng tư + Điều kiện giao dịch chung')
     && md.includes(CAU_DONG_Y_MOI) && !md.includes('"Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán"'), `thiếu: ${thieuV56b.join(', ')}`);

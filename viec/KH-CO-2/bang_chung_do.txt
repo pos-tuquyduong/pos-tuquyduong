@@ -51,4 +51,29 @@ Sau vá (code HEAD của nhánh):
 
 SỐ CA cong_cu/thu_KHCO2.js: 28
 SỐ CA cong_cu/thu_COLY1.js: 88
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 219
+
+━━ VIỆC THÊM 12.12 (thư App 12.12 — nghiệm thu 5–7) ━━
+Gốc = 1eb7c473 (bài thử mới đã commit, code / hợp đồng / nhãn CHƯA vá). Dựng: python3 cong_cu/ban_sao_goc.py 1eb7c473 <nháp>/g12
+(+ git archive 1eb7c473 client/src cong_cu HOP_DONG_API_KH.md vào <nháp>/g12).
+
+4) cong_cu/thu_NHUCAU1.js (bài CŨ sửa — thêm U5 nhãn ô dong_y_bat_buoc) — node cong_cu/thu_NHUCAU1.js --may-chu <nháp>/g12/server
+   ✗ U5 nhãn ô ghi đúng "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt", không còn nhãn cũ "từ bản số" / "(0 = tắt)"
+   TỔNG: 152 đạt · 1 hỏng
+
+5) cong_cu/thu_DONGY2.js (bài CŨ sửa — E5 khoá câu CHUA_DONG_Y mới) — node cong_cu/thu_DONGY2.js --may-chu <nháp>/g12/server
+   ✗ E5 lời CHUA_DONG_Y ở đăng ký mới, POST /don và 4 cửa (6 lần) = ĐÚNG MỘT câu "Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán"  — 6 lần · POST /dang-nhap/xac-minh: "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán" | …
+   TỔNG: 43 đạt · 1 hỏng · SỐ CA 44
+
+6) cong_cu/thu_HOPDONG_KH.js (bài CŨ — thêm ca "v56 bổ sung") — cd <nháp>/g12 && node cong_cu/thu_HOPDONG_KH.js (md + server của 1eb7c473)
+   ✗ v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 5 trường, /nhan-ma-bill data 4 trường, /menu topping_toi_da_phan, /toi khach.hoa_don; KHÔNG có /voucher data[].valid_to; "Ghi chú v56" có câu `pos_kh_dong_y.phien_ban` MỘT số chung; lời CHUA_DONG_Y mới trong hợp đồng, không còn lời cũ  — thiếu: /voucher data[].code, …
+   219 đạt · 1 hỏng
+
+Sau vá (HEAD 93882214):
+   node cong_cu/thu_NHUCAU1.js      → TỔNG: 153 đạt · 0 hỏng
+   node cong_cu/thu_DONGY2.js       → TỔNG: 44 đạt · 0 hỏng · SỐ CA 44
+   node cong_cu/thu_HOPDONG_KH.js   → 220 đạt · 0 hỏng
+   python3 viec/KH-CO-2/dot_bien.py → 11 đột biến · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng: DONGY2 44/0 · KHCO2 28/0 · NHUCAU1 153/0)
+
+SỐ CA cong_cu/thu_NHUCAU1.js: 153
+SỐ CA cong_cu/thu_DONGY2.js: 44
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 220
