@@ -433,4 +433,4 @@ Nghiệm thu (đếm đủ 6 mục của phiếu):
 6. Không đổi hành vi / bản mẫu; chay_thu 266/0 — CÓ: `git diff --stat 801454d HEAD -- ban_mau_pos server` rỗng; `bash ban_mau_pos/chay_thu.sh` TỔNG 266 đạt · 0 hỏng.
 → 6/6 mục có bằng chứng.
 
-HEAD ĐÃ KIỂM: 33383742
+HEAD ĐÃ KIỂM: 7ecefd72
