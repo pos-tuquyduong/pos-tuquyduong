@@ -93,9 +93,9 @@ function kiemCss(css, nhan) {
   k('A7' + nhan + ' máy tính / bảng (ngoài @media) giữ nguyên: .bh height calc(100vh - 90px[ - env(safe-area-inset-top)]), min-height 480px; không có luật .o-ban-hang .main-content ngoài @media',
     bhMay.join('|') === 'calc(100vh-90px)|calc(100vh-90px-env(safe-area-inset-top))' && cuoi(L, '.bh', 'min-height', '') === '480px'
       && !L.some((r) => r.dk !== DT && r.chon.includes(KHUNG)), bhMay.join(' | '));
-  const kh = moi(L, '.bh-khung', 'padding-bottom', DT);
-  k('A8' + nhan + ' khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung (điện thoại) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom))',
-    kh.at(-1) === 'calc(1rem+env(safe-area-inset-bottom))', kh.join(' | ') || '(không khai)');
+  const kh = moi(L, '.bh-khung:not(.bh-noi)', 'padding-bottom', '');
+  k('A8' + nhan + ' khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung:not(.bh-noi) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom)) (máy tính: env() = 0 → 1rem như cũ); không luật .bh-khung nào trong @media đặt lại padding-bottom',
+    kh.at(-1) === 'calc(1rem+env(safe-area-inset-bottom))' && !L.some((r) => r.dk !== '' && r.chon.some((c) => c.startsWith('.bh-khung')) && (r.khai.has('padding-bottom') || r.khai.has('padding'))), kh.join(' | ') || '(không khai)');
 }
 
 async function main() {
