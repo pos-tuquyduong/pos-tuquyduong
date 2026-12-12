@@ -103,12 +103,13 @@ async function chay() {
           return !coDinh(e);
         }).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} phải ${Math.round(e.getBoundingClientRect().right)}`);
         // màn một khung (Bán hàng: .bh tự chia vùng cuộn) — cả trang KHÔNG được cuộn dọc; cuộn được = đáy khung nằm dưới thanh đáy lúc mở màn
-        const motKhung = document.querySelector('.bh') ? Math.max(0, document.scrollingElement.scrollHeight - innerHeight) : 0;
+        const mc = document.querySelector('.main-content');   // sau HIEN-THI-1 khung chính màn Bán hàng tự cuộn — đo cả nó (soát 3)
+        const motKhung = document.querySelector('.bh') ? Math.max(0, document.scrollingElement.scrollHeight - innerHeight, mc.scrollHeight - mc.clientHeight) : 0;
         window.scrollTo(0, document.scrollingElement.scrollHeight);
         const bam = [...document.querySelectorAll('.main-content button, .main-content a, .main-content input, .main-content select')]
           .filter((e) => e.offsetParent && !coDinh(e) && e.getBoundingClientRect().height > 0);
         // phần tử bấm được trong vùng cuộn riêng (overflow auto) — cuộn vùng đó tới đáy trước
-        document.querySelectorAll('.main-content *').forEach((x) => { const s = getComputedStyle(x); if (/(auto|scroll)/.test(s.overflowY) && x.scrollHeight > x.clientHeight) x.scrollTop = x.scrollHeight; });
+        document.querySelectorAll('.main-content, .main-content *').forEach((x) => { const s = getComputedStyle(x); if (/(auto|scroll)/.test(s.overflowY) && x.scrollHeight > x.clientHeight) x.scrollTop = x.scrollHeight; });
         const che = bam.map((e) => ({ e, b: e.getBoundingClientRect() })).filter(({ b }) => b.bottom > vach + 0.5 && b.top < innerHeight)
           .slice(0, 3).map(({ e, b }) => `${e.tagName.toLowerCase()} "${(e.innerText || e.placeholder || '').replace(/\s+/g, ' ').slice(0, 24)}" đáy ${Math.round(b.bottom)}`);
         window.scrollTo(0, 0);

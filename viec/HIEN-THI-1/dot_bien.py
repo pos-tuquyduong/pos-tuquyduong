@@ -62,6 +62,7 @@ DOT_BIEN = [
   ('BV-nguon-xong-bo-cuon', [(BHCSS, '  .bh-hai-trang .bh-xong { height: 100%; overflow-y: auto; justify-content: flex-start; }', '', 1)], r'✗ A11b '),
   # ── KHOÁ A12: thanh cố định sát đáy mới mà quên vạch Home ──
   ('BV-them-thanh-co-dinh-day-thieu-env', [('CSS', HET_MEDIA, '}.thanh-moi{position:fixed;bottom:0;padding:8px}.bh-giao{display:flex;', 1)], r'✗ A12a '),
+  ('VS-a12-env-o-canh-tren', [('CSS', HET_MEDIA, '}.thanh-moi{position:fixed;bottom:0;padding:calc(8px + env(safe-area-inset-bottom)) 8px 8px}.bh-giao{display:flex;', 1)], r'✗ A12a '),
   ('K5-thanh-co-dinh-day-co-env', [('CSS', HET_MEDIA, '}.thanh-moi{position:fixed;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}.bh-giao{display:flex;', 1)], None),
   # ── tấm chọn món chừa vạch Home ──
   ('BV-bo-cho-vach-home', [('CSS', HOME, '', 1)], r'✗ A8a '),

@@ -55,14 +55,15 @@ const phanTich = (css, dk = '') => {
     const dau = s.slice(i, a).trim(), than = s.slice(a + 1, j - 1);
     if (/^@(media|supports|layer|container)\b/i.test(dau)) ra.push(...phanTich(than, dau.replace(/\s+/g, '').toLowerCase()));
     else if (!dau.startsWith('@')) {
-      const khai = new Map();
+      const khai = new Map(), tho = new Map();
       for (const d of than.split(/;(?![^(]*\))/)) {
         const m = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(d);
         if (!m) continue;
         const ten = m[1].toLowerCase();
         khai.set(ten, [...(khai.get(ten) || []), m[2].replace(/\s+/g, '').toLowerCase()]);
+        tho.set(ten, [...(tho.get(ten) || []), m[2].replace(/\s+/g, ' ').trim().toLowerCase()]);
       }
-      ra.push({ dk, chon: dau.split(',').map((x) => x.trim().replace(/\s+/g, ' ')), khai });
+      ra.push({ dk, chon: dau.split(',').map((x) => x.trim().replace(/\s+/g, ' ')), khai, tho });
     }
     i = j;
   }
@@ -128,11 +129,18 @@ async function main() {
 
   muc('A12 · KHOÁ (bài học vòng 1): mọi thanh cố định sát đáy màn chừa vạch Home');
   const CAC_CSS = ['index.css', 'components/theKhach.css', 'pages/GiaoHang/giaoHang.css', 'pages/Kho/inPhieuKho.css', 'pages/Kho/kho.css', 'pages/ManKhach/manKhach.css', 'pages/BanHang/banHang.css'];
+  const canhDuoi = (v) => {   // cạnh DƯỚI của padding viết tắt: 1–2 giá trị → giá trị đầu; 3–4 giá trị → giá trị thứ ba (tách theo khoảng trắng ngoài ngoặc)
+    const p = []; let sau = 0, cur = '';
+    for (const ch of v) { if (ch === '(') sau++; if (ch === ')') sau--; if (ch === ' ' && !sau) { if (cur) p.push(cur); cur = ''; } else cur += ch; }
+    if (cur) p.push(cur);
+    return p[p.length >= 3 ? 2 : 0] || '';
+  };
+  const cuoiTho = (r, t) => (r.tho.get(t) || []).at(-1) || '';
   const thieuHome = (css) => phanTich(css).filter((r) => (r.khai.get('position') || []).at(-1) === 'fixed' && /^0(px)?$/.test((r.khai.get('bottom') || []).at(-1) || '')
-    && !['padding', 'padding-bottom', 'bottom', 'height'].some((t) => (r.khai.get(t) || []).some((v) => v.includes('safe-area-inset-bottom')))).map((r) => r.chon.join(','));
+    && ![cuoiTho(r, 'padding-bottom'), cuoiTho(r, 'bottom'), cuoiTho(r, 'height'), canhDuoi(cuoiTho(r, 'padding'))].some((v) => v.includes('safe-area-inset-bottom'))).map((r) => r.chon.join(','));
   for (const [nhan, css] of [['a', DOC('client', 'dist', 'assets', tenCss || '-')], ['b', CAC_CSS.map((f) => DOC('client', 'src', ...f.split('/'))).join('\n')]]) {
     const ds = thieuHome(css);
-    k(`A12${nhan} ${nhan === 'a' ? 'CSS đã build' : 'mọi file CSS nguồn (client/src, ' + CAC_CSS.length + ' file)'}: không luật nào "position: fixed; bottom: 0" mà thiếu env(safe-area-inset-bottom) ở padding / bottom / height (cùng một luật — luật tách đôi, style nội dòng JSX: không soi)`,
+    k(`A12${nhan} ${nhan === 'a' ? 'CSS đã build' : 'mọi file CSS nguồn (client/src, ' + CAC_CSS.length + ' file)'}: không luật nào "position: fixed; bottom: 0" mà thiếu env(safe-area-inset-bottom) ở CẠNH DƯỚI (padding-bottom, cạnh dưới của padding, bottom, height — cùng một luật — luật tách đôi, style nội dòng JSX: không soi)`,
       css.length > 1000 && ds.length === 0, ds.join(' · ') || `css ${css.length} ký tự`);
   }
 
@@ -245,8 +253,11 @@ async function doThat() {
           for (const soMon of [1, 12]) {
             while (them < soMon) await themMot();
             await tr.locator('.bh-thanh-gio').waitFor();
-            const cuon = await tr.evaluate(() => { window.scrollTo(0, 0); return document.scrollingElement.scrollHeight - innerHeight; });   // Playwright tự cuộn khi bấm — đo ở tư thế người vừa mở màn
-            ghi(cuon <= 0, `D5 ${nhan} giỏ ${soMon} món: trang Bán hàng KHÔNG cuộn dọc cả trang (thừa ${cuon} px) — mọi phần nằm trong một màn`, `trang dài hơn màn ${cuon} px`);
+            const cuon = await tr.evaluate(() => {   // Playwright tự cuộn khi bấm — đo ở tư thế người vừa mở màn; đo CẢ trang lẫn khung chính (.main-content cuộn được sau vá)
+              window.scrollTo(0, 0); const mc = document.querySelector('.main-content'); mc.scrollTop = 0;
+              return Math.max(document.scrollingElement.scrollHeight - innerHeight, mc.scrollHeight - mc.clientHeight);
+            });
+            ghi(cuon <= 0, `D5 ${nhan} giỏ ${soMon} món: cả trang lẫn khung chính KHÔNG cuộn dọc (thừa ${cuon} px) — mọi phần nằm trong một màn`, `dài hơn màn / khung ${cuon} px`);
             const v = await vach();
             const g = await tr.locator('.bh-thanh-gio').evaluate((e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
             ghi(g.bottom <= v + 0.5 && g.top >= co.tren, `D1 ${nhan} giỏ ${soMon} món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy ${Math.round(g.bottom)} ≤ ${Math.round(v)})`, `đáy thanh ${g.bottom.toFixed(1)} · đỉnh thanh ${g.top.toFixed(1)} · vạch ${v.toFixed(1)}`);
@@ -339,9 +350,9 @@ async function doThat() {
           for (let e = n; e; e = e.parentElement) e.scrollTop = e.scrollHeight;
           const b = n.getBoundingClientRect();
           const tren = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-          return { day: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), khongChe: !!tren && (tren === n || n.contains(tren)), cuon: document.scrollingElement.scrollTop, caoXem };
+          return { day: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), khongChe: !!tren && (tren === n || n.contains(tren)), cuon: document.scrollingElement.scrollTop + document.querySelector('.main-content').scrollTop, caoXem };
         });
-        ghi(d8.khongChe && d8.day <= v8 + 0.5 && d8.cuon === 0 && d8.caoXem >= 100, `D8 [${co.ten} · 2 dải] màn kết thúc sau khi thu: nút cuối "${d8.nut}" không bị che, đáy ${Math.round(d8.day)} ≤ ${Math.round(v8)}, trang không cuộn, khung xem trước hoá đơn không bị co (cao ${Math.round(d8.caoXem)} ≥ 100)`, `không che: ${d8.khongChe} · đáy nút ${d8.day.toFixed(1)} · vạch ${v8.toFixed(1)} · trang cuộn ${d8.cuon} · cao khung xem trước ${d8.caoXem}`);
+        ghi(d8.khongChe && d8.day <= v8 + 0.5 && d8.cuon === 0 && d8.caoXem >= 100, `D8 [${co.ten} · 2 dải] màn kết thúc sau khi thu: nút cuối "${d8.nut}" không bị che, đáy ${Math.round(d8.day)} ≤ ${Math.round(v8)}, trang và khung chính không cuộn (màn tự cuộn bên trong), khung xem trước hoá đơn không bị co (cao ${Math.round(d8.caoXem)} ≥ 100)`, `không che: ${d8.khongChe} · đáy nút ${d8.day.toFixed(1)} · vạch ${v8.toFixed(1)} · trang cuộn ${d8.cuon} · cao khung xem trước ${d8.caoXem}`);
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `man_ket_thuc_${co.w}.png`) });
       } catch (e) {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
