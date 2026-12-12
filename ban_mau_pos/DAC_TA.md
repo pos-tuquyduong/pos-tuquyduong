@@ -121,12 +121,17 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   phiếu pha chế KHÔNG đổi.
 
 **Tạm dừng in đơn App ngay ở Bán hàng (TAM-DUNG-BH-1, chủ quán "ok tạm dừng" 08.12 14:42)** — `thu/thu_td.js`
-- `[CHẮC]` Thanh trên màn Bán hàng (không chen tab nhóm, không che giỏ): đang in → nút nhỏ viền vàng **"⏸ Tạm dừng in đơn App"**; đang tạm dừng → dải vàng
-  **"Đang tạm dừng in đơn App · n đơn chờ"** + nút xanh **"In tiếp"**. CÙNG trạng thái với Trạm in (bấm một nơi, nơi kia đổi theo ở lần làm mới kế tiếp).
-  Bấm Tạm dừng → hỏi lại một câu "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp"; bấm In tiếp không hỏi. Trạm in chưa bật → không có nút.
-  Đang tạm dừng: đơn App mới không tự in (nằm chờ), nút Nhận ở 📦 Đơn chỉ "Nhận"; In tiếp → in các đơn chờ.
-- `[CHẮC]` Điện thoại (chủ quán đồng ý 10.12): hàng trên vẫn MỘT hàng — chữ gọn "⏸ Tạm dừng" / chỉ nút xanh "In tiếp" mang **chấm số đỏ = số đơn
-  chờ** (0 đơn thì không có chấm); máy tính hiện đủ chữ, không chấm. Nút đọc CHUNG kết quả với thanh trạm in đầu trang — không hỏi máy chủ thêm vòng nào.
+- `[CHẮC]` Thanh trên màn Bán hàng (không chen tab nhóm, không che giỏ): **MỘT nút duy nhất, hai dòng chữ** (TAM-DUNG-BH-2, chủ quán 12.12 18:46) — dòng to = ĐANG ở trạng thái
+  nào, dòng nhỏ = bấm để làm gì: đang in → **"Đang in"** / "bấm để tạm dừng" (nền trắng, viền vàng); đang tạm dừng → **"Đang tạm dừng"** / "bấm để in" (**nền vàng**).
+  CÙNG trạng thái với Trạm in (bấm một nơi, nơi kia đổi theo ở lần làm mới kế tiếp). Có `title` / `aria-label` đủ câu ("Đang in đơn App. Bấm để tạm dừng." /
+  "Đang tạm dừng in đơn App · n đơn chờ. Bấm để in."). Bấm lúc đang in → hỏi lại một câu "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm lại nút này"; bấm lúc đang tạm dừng
+  → in tiếp NGAY, không hỏi. Trạm in chưa bật → không có nút. Đang tạm dừng: đơn App mới không tự in (nằm chờ; thông báo "bấm lại nút \"Đang tạm dừng\" để in"),
+  nút Nhận ở 📦 Đơn chỉ "Nhận"; bấm nút → in các đơn chờ.
+- `[CHẮC]` Chữ GIỐNG HỆT nhau ở điện thoại, máy tính bảng, máy tính (đã bỏ dạng gọn "⏸ Tạm dừng" / nút xanh "In tiếp" của TAM-DUNG-BH-1); hàng trên vẫn MỘT hàng 46 px, không tràn.
+  Nút mang **chấm số đỏ = số đơn chờ** ở góc (chỉ lúc đang tạm dừng và ≥ 1 đơn; 0 đơn thì không có chấm). Nút đọc CHUNG kết quả với thanh trạm in đầu trang — không hỏi
+  máy chủ thêm vòng nào.
+- `[CHẮC]` Trang **Trạm in** (chủ quán duyệt 12.12 19:56) đổi CÙNG kiểu: một nút hai dòng "Đang in" / "bấm để tạm dừng" ↔ "Đang tạm dừng" / "bấm để in" (nền vàng khi tạm dừng),
+  giữ dòng "n đơn App chờ in" khi đang tạm dừng; hành vi KHÔNG đổi (cùng cửa, báo xong như cũ, Trạm in không hỏi lại).
 
 **Nhãn món (NHAN-MON-1, chủ quán chốt 10.12)**
 - `[CHẮC]` Chip nhãn (vd *Mới · Hot · Bán chạy · Đặc biệt* — chủ quán đặt tên / màu / thứ tự ở Cài đặt › App khách hàng › Nhãn món) nằm **ngay sau tên món**

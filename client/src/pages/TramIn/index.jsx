@@ -16,6 +16,7 @@ import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 import { DaXong } from './DaXong';   // TRAM-GON-1
 import { HocKhoCach } from './HocKhoCach';   // TRAM-HOC-2
+import NutTamDungTram from './NutTamDungTram';   // TAM-DUNG-BH-2
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };   // loại tờ — mỗi loại một nút In thử
@@ -117,10 +118,7 @@ export default function TramIn() {
             {tt.bao_luc && <span style={{ fontSize: 12, color: '#64748b' }}>báo lúc {tt.bao_luc.slice(11, 19)}</span>}
           </div>
           <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {tt.tam_dung_app
-              ? <button style={nut('#15803d')} disabled={ban} onClick={() => lam(() => inTramApi.tamDungApp(false), 'Đã in tiếp đơn App')}>In tiếp đơn App</button>
-              : <button style={nut('#ca8a04')} disabled={ban} onClick={() => lam(() => inTramApi.tamDungApp(true), 'Đã tạm dừng in đơn App')}>Tạm dừng in đơn App</button>}
-            {tt.tam_dung_app && <b style={{ color: '#ca8a04' }}>{tt.so_app_cho} đơn App chờ in</b>}
+            <NutTamDungTram dung={!!tt.tam_dung_app} soCho={tt.so_app_cho} ban={ban} lam={lam} />   {/* TAM-DUNG-BH-2: một nút hai dòng như Bán hàng */}
           </div>
         </div>
       )}
