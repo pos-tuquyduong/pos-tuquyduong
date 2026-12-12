@@ -15,6 +15,8 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 N = 'client/src/pages/BanHang/NutTamDungApp.jsx'
 CSS = 'client/src/pages/BanHang/banHang.css'
+NT = 'client/src/pages/TramIn/NutTamDungTram.jsx'
+IX = 'client/src/pages/TramIn/index.jsx'
 HTML = 'ban_mau_pos/ban_mau_pos.html'
 Q = 'cong_cu/thu_TAMDUNGBH1.js'
 TD = 'ban_mau_pos/thu/thu_td.js'
@@ -52,6 +54,22 @@ DOT_BIEN = [
   ('BV-TDBH2-NEN-VANG', [(CSS, ".bh .bh-nut-td.bh-td-dung { background: #fde68a; border-color: #d97706; color: #78350f; }\n", "", 1)], r'✗ C7', Q),
   ('VS-TDBH2-CHAM-AN', [(CSS, ".bh-td-chu { display: flex; flex-direction: column; text-align: left; }\n", ".bh-td-chu { display: flex; flex-direction: column; text-align: left; }\n.bh-nut-td .bh-so-td { display: none; }\n", 1)], r'✗ C(4|5) ', Q),
   ('VS-TDBH2-DANG-GON', [(CSS, ".bh-td2 { font-size: 10px; font-weight: 600; line-height: 12px; }\n", ".bh-td2 { font-size: 10px; font-weight: 600; line-height: 12px; }\n@media (max-width: 1024px) { .bh-td2 { display: none; } }\n", 1)], r'✗ C1b', Q),
+  # ── lượt 2 (chủ quán duyệt 19:56): trang Trạm in — MỘT nút hai dòng, cùng chữ với Bán hàng, hành vi không đổi ──
+  ('BV-TDBH2-TRAM-DONG-NHO', [(NT, "        <small className=\"tt-nho\" style={{ display: 'block', fontSize: 11, fontWeight: 600 }}>{dung ? 'bấm để in' : 'bấm để tạm dừng'}</small>\n", "", 1)], r'✗ D1 ', Q),
+  ('VS-TDBH2-TRAM-DAO-DONG-TO', [(NT, "{dung ? 'Đang tạm dừng' : 'Đang in'}", "{dung ? 'Đang in' : 'Đang tạm dừng'}", 1)], r'✗ D1 ', Q),
+  ('VS-TDBH2-TRAM-DAO-DONG-NHO', [(NT, "{dung ? 'bấm để in' : 'bấm để tạm dừng'}", "{dung ? 'bấm để tạm dừng' : 'bấm để in'}", 1)], r'✗ D1 ', Q),
+  ('VS-TDBH2-TRAM-CHU-KHAC-BAN-HANG', [(NT, "{dung ? 'bấm để in' : 'bấm để tạm dừng'}", "{dung ? 'bấm để in tiếp' : 'bấm để tạm dừng'}", 1)], r'✗ D3 ', Q),
+  ('BV-TDBH2-TRAM-TITLE', [(NT, " title={cau} aria-label={cau}", "", 1)], r'✗ D1b', Q),
+  ('VS-TDBH2-TRAM-DAO-HUONG', [(NT, "inTramApi.tamDungApp(!dung)", "inTramApi.tamDungApp(dung)", 1)], r'✗ D2b', Q),
+  ('VS-TDBH2-TRAM-XONG-DAO', [(NT, "dung ? 'Đã in tiếp đơn App' : 'Đã tạm dừng in đơn App'", "dung ? 'Đã tạm dừng in đơn App' : 'Đã in tiếp đơn App'", 1)], r'✗ D2 ', Q),
+  ('VS-TDBH2-TRAM-HOI', [(NT, "onClick={() => lam(", "onClick={() => window.confirm('Chắc chưa?') && lam(", 1)], r'✗ D2 ', Q),   # Trạm in vốn KHÔNG hỏi — thêm câu hỏi là đổi hành vi
+  ('BV-TDBH2-TRAM-KHOA', [(NT, "disabled={ban} title=", "title=", 1)], r'✗ D5 ', Q),
+  ('BV-TDBH2-TRAM-SO-CHO', [(NT, "      {dung && <b style={{ color: '#ca8a04' }}>{soCho} đơn App chờ in</b>}\n", "", 1)], r'✗ D3c', Q),
+  ('VS-TDBH2-TRAM-SO-CHO-LUON', [(NT, "{dung && <b style", "{<b style", 1)], r'✗ D1 ', Q),
+  ('VS-TDBH2-TRAM-NEN-GIONG', [(NT, "background: '#fde68a'", "background: '#fff'", 1)], r'✗ D6', Q),
+  ('BV-TDBH2-TRAM-GAN', [(IX, "            <NutTamDungTram dung={!!tt.tam_dung_app} soCho={tt.so_app_cho} ban={ban} lam={lam} />   {/* TAM-DUNG-BH-2: một nút hai dòng như Bán hàng */}\n", "", 1)], r'✗ D8 ', Q),
+  ('VS-TDBH2-TRAM-GAN-THIEU-LAM', [(IX, "ban={ban} lam={lam} />", "ban={ban} />", 1)], r'✗ D8 ', Q),
+  ('VS-TDBH2-TRAM-NUT-CU', [(IX, "import NutTamDungTram from './NutTamDungTram';   // TAM-DUNG-BH-2", "import NutTamDungTram from './NutTamDungTram';   // TAM-DUNG-BH-2\nconst CU = 'In tiếp đơn App';", 1)], r'✗ D8b', Q),
   # ── bản mẫu ──
   ('BV-TD2-BAN-MAU-DONG-NHO', [(HTML, "<small class=\"td2\">${tam?'bấm để in':'bấm để tạm dừng'}</small>", "", 1)], r'\[HỎNG\] T1 ', TD),
   ('VS-TD2-BAN-MAU-DAO-DONG-TO', [(HTML, "${tam?'Đang tạm dừng':'Đang in'}", "${tam?'Đang in':'Đang tạm dừng'}", 1)], r'\[HỎNG\] T1 ', TD),

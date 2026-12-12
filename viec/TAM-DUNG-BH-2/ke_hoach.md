@@ -23,3 +23,8 @@
 | bản mẫu ≥ 266 phép | `bash ban_mau_pos/chay_thu.sh` |
 Luồng hợp lệ KHÔNG được chặn (K5): lỗi mạng lúc bấm (A6*), đọc lại hỏng (A6e), đồng bộ Trạm in (A7), khoá khi đang gửi (A8), trạm chưa bật không vẽ (A1).
 Đường song song (K4): Trạm in `TramIn/index.jsx` (không đổi — đã grep); thông báo đơn App lúc tạm dừng chỉ có ở bản mẫu; `DAC_TA.md` ngoài Phạm vi → ghi Phát hiện.
+
+## Lượt 2 (phiếu mở rộng 12.12 19:56 — Trạm in + DAC_TA.md)
+- Phương án A (chọn): tách `pages/TramIn/NutTamDungTram.jsx` (~25 dòng, một nút hai dòng + dòng "n đơn App chờ in"), `index.jsx` chỉ gọi nó — bài thử bundle được thành phần thật, đúng khuôn Bán hàng (`NutTamDungApp.jsx`). Phương án B: sửa thẳng JSX trong `index.jsx` (ít file hơn nhưng bài thử phải bundle cả trang Trạm in với mọi phụ thuộc) — bỏ.
+- Ca thử mới (`thu_TAMDUNGBH1.js` phần [D]): D0 có tệp · D1/D1b hai trạng thái chữ + title/aria · D2/D2b nền vàng khác nền in, dòng "n đơn chờ" chỉ lúc tạm dừng · D3…D3d bấm đúng chiều + báo xong đúng chữ + KHÔNG hỏi (K5: luồng hợp lệ của Trạm in giữ nguyên) · D4 khoá khi gửi · D5/D5b lỗi giữ nguyên · D6 chữ giống Bán hàng · D7 bốn chữ khớp ở cả hai tệp · D8…D8c `index.jsx` gắn đúng, không còn nút cũ.
+- Đường song song (K4): `grep "In tiếp|Tạm dừng in đơn App"` trong `client/src` sau sửa → không còn nút cũ ở Trạm in; DAC_TA.md mục TAM-DUNG-BH-1 viết lại (chỉ mục đó).

@@ -12,7 +12,7 @@ Mốc phiếu: `521dbd0` (commit `PHIEU: TAM-DUNG-BH-2` đầu tiên).
 Số đo trước khi sửa (gốc): `bash ban_mau_pos/chay_thu.sh` → 266 đạt · 0 hỏng (thu_td 25 ca); `cong_cu/thu_TAMDUNGBH1.js` → 37 đạt · 0 hỏng + [C] 48/48;
 `cong_cu/thu_HIENTHI1.js` phần D → 72/72.
 
-## Bảng chỗ vá → đột biến (`python3 viec/TAM-DUNG-BH-2/dot_bien.py` — 38 đột biến, ĐỐI CHỨNG xanh, BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0)
+## Bảng chỗ vá → đột biến (`python3 viec/TAM-DUNG-BH-2/dot_bien.py` — 53 đột biến (38 Bán hàng/bản mẫu + 15 Trạm in), ĐỐI CHỨNG xanh, BẮT 53 · SỐNG 0 · HỎNG 0 · LẠC 0)
 | Chỗ vá | Đột biến |
 |---|---|
 | `NutTamDungApp.jsx` — hai dòng chữ to / nhỏ | BV-TDBH2-DONG-NHO · VS-TDBH2-DAO-DONG-TO · VS-TDBH2-DAO-DONG-NHO · VS-TDBH2-LOP-DUNG · VS-TDBH2-AN-DT |
@@ -22,10 +22,33 @@ Số đo trước khi sửa (gốc): `bash ban_mau_pos/chay_thu.sh` → 266 đ�
 | `banHang.css` — 46 px, không tràn, nền vàng, chữ đủ ở mọi cỡ, chấm hiện | VS-TDBH2-CAO · VS-TDBH2-DEM-RONG · VS-TDBH2-DEM-HOI-RONG · VS-TDBH2-CHU-NHO-TO · BV-TDBH2-NEN-VANG · VS-TDBH2-CHAM-AN · VS-TDBH2-DANG-GON |
 | `ban_mau_pos.html` — nút, chữ, title, câu hỏi, thông báo, chấm số, nền, không dạng gọn | BV-TD2-BAN-MAU-DONG-NHO · VS-TD2-BAN-MAU-DAO-DONG-TO · BV-TD2-BAN-MAU-TITLE · VS-TD2-BAN-MAU-CAU-HOI-CU · VS-TD2-BAN-MAU-THONG-BAO-CU · BV-TD2-BAN-MAU-HOI · VS-TD2-BAN-MAU-HOI-CA-HAI · BV-TD2-BAN-MAU-CHAM · VS-TD2-BAN-MAU-CHAM-0 · VS-TD2-BAN-MAU-CHAM-AN · VS-TD2-BAN-MAU-DANG-GON · BV-TD2-BAN-MAU-NEN-VANG · VS-TD2-BAN-MAU-NEN-GIONG · VS-TD2-BAN-MAU-AN-DT-CU |
 
+## Lượt 2 (`tiep`, 12.12 sau 19:56) — phiếu mở rộng: "Đổi luôn" nút trang Trạm in + sửa DAC_TA.md (chủ quán duyệt 19:56)
+Đối chiếu: HEAD cũ `f8171717`, FETCH_HEAD `426b6a37` (chỉ `phieu.md` đổi, fast-forward) → đã `git pull --ff-only`. Ba dòng log sau khi kéo:
+```
+426b6a37 PHIEU: TAM-DUNG-BH-2 — thêm đổi chữ nút trang Trạm in + sửa DAC_TA.md (chủ quán duyệt 19:56)
+f8171717 TAM-DUNG-BH-2: báo cáo 7 mục, soát vòng 1–2, cổng chạy ĐẠT, bài học
+bc676daf TAM-DUNG-BH-2: sửa số đo cũ/mới của tên quán trong phát hiện (soát vòng 2)
+```
+Việc thêm: (1) `client/src/pages/TramIn/index.jsx` ~120–123 — MỘT nút hai dòng như Bán hàng; (2) `ban_mau_pos/DAC_TA.md` mục TAM-DUNG-BH-1 (~123–128). Hai Phát hiện ở dưới về
+Trạm in / DAC_TA.md → ĐÃ LÀM ở lượt này (xem bảng dưới).
+
+Đã làm (lượt 2): `client/src/pages/TramIn/NutTamDungTram.jsx` (MỚI — nút một `<button>` hai dòng, nền vàng khi tạm dừng, giữ dòng "n đơn App chờ in", cùng `inTramApi.tamDungApp(!dung)`
+và cùng chữ báo xong, không thêm câu hỏi) + `TramIn/index.jsx` gọi thành phần đó; `ban_mau_pos/DAC_TA.md` mục TAM-DUNG-BH-1 viết lại cho khớp bản mẫu mới;
+`cong_cu/thu_TAMDUNGBH1.js` thêm phần [D] (D0…D8c: bundle thật của `NutTamDungTram.jsx`, hai trạng thái chữ, nền, không hỏi, báo xong, lỗi, chữ GIỐNG Bán hàng) — trên cây gốc ĐỎ (D0 "chưa có tệp", B4), sau vá 57 đạt · 0 hỏng; `client/dist` build lại.
+
+| Chỗ vá (lượt 2) | Đột biến |
+|---|---|
+| `NutTamDungTram.jsx` — hai dòng chữ to / nhỏ, chữ giống Bán hàng | BV-TDBH2-TRAM-DONG-NHO · VS-TDBH2-TRAM-DAO-DONG-TO · VS-TDBH2-TRAM-DAO-DONG-NHO · VS-TDBH2-TRAM-CHU-KHAC-BAN-HANG |
+| `NutTamDungTram.jsx` — title + aria-label | BV-TDBH2-TRAM-TITLE |
+| `NutTamDungTram.jsx` — hành vi bấm (đúng chiều, báo xong đúng chữ, không hỏi, khoá khi gửi) | VS-TDBH2-TRAM-DAO-HUONG · VS-TDBH2-TRAM-XONG-DAO · VS-TDBH2-TRAM-HOI · BV-TDBH2-TRAM-KHOA |
+| `NutTamDungTram.jsx` — dòng "n đơn App chờ in" chỉ lúc tạm dừng, đúng số | BV-TDBH2-TRAM-SO-CHO · VS-TDBH2-TRAM-SO-CHO-LUON |
+| `NutTamDungTram.jsx` — nền vàng khi tạm dừng | VS-TDBH2-TRAM-NEN-GIONG |
+| `TramIn/index.jsx` — gắn thành phần, truyền `lam` | BV-TDBH2-TRAM-GAN · VS-TDBH2-TRAM-GAN-THIEU-LAM · VS-TDBH2-TRAM-NUT-CU |
+
 ## Phát hiện
-- `ban_mau_pos/DAC_TA.md` dòng 123–128 (mục TAM-DUNG-BH-1) còn tả nút cũ ("⏸ Tạm dừng in đơn App" / dải "Đang tạm dừng…" + nút "In tiếp" / câu hỏi
+- (ĐÃ LÀM ở lượt 2 — phiếu mở rộng 19:56, DAC_TA.md đã viết lại) `ban_mau_pos/DAC_TA.md` dòng 123–128 (mục TAM-DUNG-BH-1) còn tả nút cũ ("⏸ Tạm dừng in đơn App" / dải "Đang tạm dừng…" + nút "In tiếp" / câu hỏi
   "…bấm In tiếp"). File NGOÀI Phạm vi phiếu này → không sửa; đề xuất chat soát sửa đặc tả cho khớp bản mẫu mới (hai dòng chữ, một nút).
-- `client/src/pages/TramIn/index.jsx:121–122` (phiếu dặn KHÔNG đổi): nút của Trạm in vẫn "In tiếp đơn App" / "Tạm dừng in đơn App" — lệch chữ nhẹ với nút Bán hàng mới
+- (ĐÃ LÀM ở lượt 2 — chủ quán duyệt "Đổi luôn" 19:56) `client/src/pages/TramIn/index.jsx:121–122` (phiếu gốc dặn KHÔNG đổi): nút của Trạm in vẫn "In tiếp đơn App" / "Tạm dừng in đơn App" — lệch chữ nhẹ với nút Bán hàng mới
   ("Đang tạm dừng · bấm để in"). Chưa sửa; chủ quán quyết có đồng bộ chữ không.
 - `viec/TAM-DUNG-BH-1/dot_bien.py` (bảng đột biến của việc trước) nay lỗi thời — nhiều chuỗi neo (`⏸ Tạm dừng`, `doi(false)`, `bh-tam-dung`…) không còn trong code; việc này
   thay bằng `viec/TAM-DUNG-BH-2/dot_bien.py`. Không nằm trong `viec/HOC-2b/kiem_neo.py` (đã chạy: không liệt kê TAM-DUNG-BH-1).
@@ -72,7 +95,7 @@ Số đo trước khi sửa (gốc): `bash ban_mau_pos/chay_thu.sh` → 266 đ�
 ## Thao tác thử tay trên iPhone (cho chủ quán — 3 bước)
 1. Mở màn Bán hàng: nút ở hàng trên phải hiện **"Đang in"** (to) và **"bấm để tạm dừng"** (nhỏ) — cùng chữ, không bị cắt. Nếu tên quán chỉ còn "T…" mà bạn thấy khó chịu, báo để mình cân chữ dòng nhỏ.
 2. Bấm nút → hiện một câu hỏi, câu nói "…cho tới khi bấm lại nút này"; bấm đồng ý → nút đổi nền vàng, **"Đang tạm dừng"** / **"bấm để in"**. Tạo một đơn từ App (hoặc nhờ ai đặt thử): nút hiện chấm số đỏ = số lệnh in đang chờ; viên thông báo "Đơn App chờ nhận" nếu hiện thì xem còn đọc được không.
-3. Bấm nút lúc vàng → in tiếp NGAY (không hỏi), nút về "Đang in". Mở trang Trạm in cùng lúc: trạng thái hai nơi phải khớp (Trạm in vẫn ghi "In tiếp đơn App" — chữ cũ, chưa đổi theo phiếu).
+3. Bấm nút lúc vàng → in tiếp NGAY (không hỏi), nút về "Đang in". Mở trang Trạm in cùng lúc: trạng thái hai nơi phải khớp (Trạm in cũng ghi "Đang in" / "bấm để tạm dừng" ↔ "Đang tạm dừng" / "bấm để in" — cùng chữ với Bán hàng, nền vàng khi tạm dừng, vẫn hiện "n đơn App chờ in"; bấm ở Trạm in KHÔNG hỏi lại như trước).
 
 ## Báo cáo 7 mục (CLAUDE.md §7)
 ```
