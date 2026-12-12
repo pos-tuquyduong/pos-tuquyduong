@@ -28,7 +28,8 @@
 - viec/TAM-DUNG-BH-2/**
 - client/src/**
 - client/dist/**
-- ban_mau_pos/**
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_td.js
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - tu_thu/**
