@@ -218,11 +218,12 @@
   .nhan-dot{position:absolute;top:5px;left:6px;font-size:.66rem;font-weight:800;border-radius:5px;padding:0 6px;background:#dc2626;color:#fff}   /* GIAM-DOT-1 */
   .sp .gi s.goc{color:var(--mo);font-weight:400;font-size:.7rem}
   .tp-in{padding-left:8px}.tp-tem{font-size:.62rem;font-weight:700}
-  .nut-td{border:1px solid #ca8a04;color:#92400e;background:#fff;border-radius:8px;padding:6px 10px;min-height:40px;font-weight:700;cursor:pointer}
+  .nut-td{position:relative;display:inline-flex;align-items:center;gap:6px;text-align:left;border:1px solid #ca8a04;color:#92400e;background:#fff;border-radius:8px;padding:2px 10px;min-height:40px;font-weight:700;cursor:pointer}   /* TAM-DUNG-BH-2: MỘT nút hai dòng chữ — to = đang ở đâu, nhỏ = bấm để làm gì */
+  .nut-td .td-chu{display:flex;flex-direction:column;line-height:1.15}.nut-td .td1{font-size:.82rem;font-weight:800}.nut-td .td2{font-size:.66rem;font-weight:600}
+  .nut-td.tam-dung{background:#fde68a;border-color:#d97706;color:#78350f}
   .dai-td{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fef3c7;color:#92400e;border-radius:8px;padding:4px 4px 4px 10px;font-weight:700;font-size:.82rem}
-  .dai-td .nv{min-height:40px}.dai-td #in-tiep{position:relative;background:#15803d;border-color:#15803d;color:#fff}
-  .so-td{display:none;position:absolute;top:-6px;right:-4px;min-width:16px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-style:normal;line-height:16px}
-  @media (max-width:760px){ .an-dt{display:none} .so-td{display:inline-block} }   /* điện thoại: chữ gọn, chấm số đơn chờ trên In tiếp (chủ quán 10.12) */
+  .dai-td .nv{min-height:40px}
+  .so-td{display:inline-block;min-width:16px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-style:normal;line-height:16px;text-align:center}   /* chấm số đơn App chờ — hiện ở mọi cỡ màn */
 </style>
 </head>
 <body>
@@ -522,12 +523,14 @@ function inDonApp(d){
   d.inLoi=!ok; return ok;
 }
 // TAM-DUNG-BH-1 (chủ quán 08.12): tạm dừng / in tiếp đơn App NGAY ở màn Bán hàng — cùng chữ, cùng trạng thái với Trạm in (máy thật: POST /in/tam-dung-app).
-// Bấm Tạm dừng → hỏi lại một câu; In tiếp không hỏi. Đang tạm dừng: đơn App mới vào hàng chờ (n đơn chờ), In tiếp mới in.
-const CAU_TD='Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp';
+// TAM-DUNG-BH-2 (chủ quán 12.12): MỘT nút hai dòng chữ, giống nhau ở mọi cỡ màn — dòng to = ĐANG ở trạng thái nào, dòng nhỏ = bấm để làm gì.
+// Đang in: bấm → hỏi lại một câu rồi mới tạm dừng. Đang tạm dừng (nền vàng): bấm → in tiếp ngay, không hỏi; đơn App mới vào hàng chờ (chấm số n đơn chờ).
+const CAU_TD='Đơn App mới sẽ KHÔNG tự in cho tới khi bấm lại nút này';
 function nutTD(){
   if(S.hoiTD) return `<div class="dai-td" id="hoi-td">${CAU_TD}. <button class="nv" id="td-dong-y" onclick="tamDungApp()">Tạm dừng</button><button class="nv" id="td-thoi" onclick="S.hoiTD=false;ve()">Thôi</button></div>`;
-  return S.tamDungApp?`<div class="dai-td" id="dai-td"><span class="an-dt">Đang tạm dừng in đơn App · ${S.giuApp.length} đơn chờ</span> <button class="nv" id="in-tiep" onclick="inTiepApp()">In tiếp${S.giuApp.length?`<i class="so-td">${S.giuApp.length}</i>`:''}</button></div>`
-    :`<button class="nut-td" id="nut-td" onclick="S.hoiTD=true;ve()">⏸ Tạm dừng<span class="an-dt"> in đơn App</span></button>`;
+  const tam=S.tamDungApp, n=S.giuApp.length;
+  const cau=tam?`Đang tạm dừng in đơn App${n?` · ${n} đơn chờ`:''}. Bấm để in.`:'Đang in đơn App. Bấm để tạm dừng.';
+  return `<button class="nut-td${tam?' tam-dung':''}" id="nut-td" onclick="${tam?'inTiepApp()':'S.hoiTD=true;ve()'}" title="${cau}" aria-label="${cau}"><span class="td-chu"><b class="td1">${tam?'Đang tạm dừng':'Đang in'}</b><small class="td2">${tam?'bấm để in':'bấm để tạm dừng'}</small></span>${tam&&n?`<i class="so-td">${n}</i>`:''}</button>`;
 }
 function tamDungApp(){ S.hoiTD=false; S.tamDungApp=true; thongBao('Đã tạm dừng in đơn App'); }
 function inTiepApp(){ const ds=S.giuApp.splice(0); S.tamDungApp=false; S.ra={}; S.den={};
@@ -542,7 +545,7 @@ function donApp(){
   const kh=KHACH[0]; d.khach.cong=diemCua(d.tong); kh.diem+=d.khach.cong; d.khach.tong=kh.diem;
   S.don.unshift(d); S.ra={}; S.den={};
   if(S.tamDungApp){ S.giuApp.push(d.so); ghi(d,'c','Đơn từ app · đã thanh toán online · CHƯA in: đang tạm dừng in đơn App'); chuong();
-    thongBao(`📱 Đơn app ${so3(d.so)} — đã thanh toán online · đang tạm dừng in đơn App, bấm In tiếp để in`); return; }
+    thongBao(`📱 Đơn app ${so3(d.so)} — đã thanh toán online · đang tạm dừng in đơn App, bấm lại nút "Đang tạm dừng" để in`); return; }
   const ok=inDonApp(d);
   ghi(d,'c','Đơn từ app · đã thanh toán online'+(ok?' · đã tự in cho pha chế':' · CHƯA in được'));
   chuong();
