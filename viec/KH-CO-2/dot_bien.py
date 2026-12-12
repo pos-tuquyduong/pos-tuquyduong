@@ -15,11 +15,15 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHCO2.js'
 KH, A = 'server/routes/kh/index.js', 'server/utils/donApp.js'
+LOI, APPKH = 'server/routes/kh/loi.js', 'client/src/pages/CaiDat/AppKhachHang.jsx'   # việc thêm 12.12 (nghiệm thu 5–6)
+B_DY, B_NC = 'cong_cu/thu_DONGY2.js', 'cong_cu/thu_NHUCAU1.js'
+NHAN_MOI = 'Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt</span>'
+CAU_MOI = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán'
 CO_UU_DAI = ',\n    uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, gv) })) : null,'
 DONG_THAT = 'co: d.co_ma ?? null, so_luong: d.quantity,'
 DONG_THAN = 'ten: d.ten, co: d.co ?? null, so_luong: d.so_luong,'
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗[, bài thử — mặc định thu_KHCO2.js])
 DOT_BIEN = [
   ('VS-CO-GIA-MON', [(KH, 'uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, gv)', 'uu_dai: uuDaiKhach(p, dsHang, gv)', 1)], r'✗ (M|D)[1-4]'),
   ('VS-CO-BO-GV', [(KH, 'uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, gv)', 'uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, null)', 1)], r'✗ (M|C|D)2'),
@@ -28,6 +32,11 @@ DOT_BIEN = [
   ('BV-DON-CO-THAN', [(A, DONG_THAN, 'ten: d.ten, co: null, so_luong: d.so_luong,', 1)], r'✗ O4 '),
   ('VS-DON-CO-AN-NULL', [(A, DONG_THAT, '...(d.co_ma ? { co: d.co_ma } : {}), so_luong: d.quantity,', 1)], r'✗ O(2|5b) '),
   ('VS-TOPPING-CO', [(A, 'ma: maDong(t), ten: t.product_name, so_phan,', 'ma: maDong(t), ten: t.product_name, co: t.co_ma ?? null, so_phan,', 1)], r'✗ O3 '),
+  # ── việc thêm 12.12: nhãn ô dong_y_bat_buoc (NHUCAU1 U5), câu CHUA_DONG_Y (DONGY2 E5) ──
+  ('BV-NHAN-DONG-Y', [(APPKH, NHAN_MOI, 'Bắt buộc đồng ý <b>Chính sách riêng tư</b> từ bản số</span>', 1)], r'✗ U5 ', B_NC),
+  ('VS-NHAN-DONG-Y-SOT', [(APPKH, 'onChange={(e) => setDongY(e.target.value)} />\n', 'onChange={(e) => setDongY(e.target.value)} />\n            <span>(0 = tắt)</span>\n', 1)], r'✗ U5 ', B_NC),
+  ('BV-CAU-DONG-Y', [(LOI, CAU_MOI, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán', 1)], r'✗ E5 ', B_DY),
+  ('VS-CAU-DONG-Y-THIEU', [(LOI, CAU_MOI, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư của quán', 1)], r'✗ E5 ', B_DY),
 ]
 # Gỡ CẢ bản vá (bằng chứng đỏ trên gốc) — đúng ba chỗ vá của việc này.
 GO_VA = [(KH, CO_UU_DAI, ' })) : null,', 1), (A, 'oi.notes, oi.co_ma,', 'oi.notes,', 1), (A, DONG_THAT, 'so_luong: d.quantity,', 1),
@@ -38,6 +47,7 @@ def ban_sao(thay):
   """Chép server/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
   tmp = tempfile.mkdtemp(prefix='dotbien_khco2_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))   # NHUCAU1 đọc client/src cạnh server của bản sao
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
@@ -50,20 +60,20 @@ def ban_sao(thay):
   return tmp, None
 
 
-def lenh(tmp):
-  return ['node', os.path.join(GOC, BAI), '--may-chu', os.path.join(tmp, 'server')]
+def lenh(tmp, bai=BAI):
+  return ['node', os.path.join(GOC, bai), '--may-chu', os.path.join(tmp, 'server')]
 
 
 def sach(ra):
   return re.sub(r'\x1b\[[0-9;]*m', '', ra)
 
 
-def chay(ten, thay, mau):
+def chay(ten, thay, mau, bai=BAI):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
       return ten, 'HỎNG', loi
-    r = subprocess.run(lenh(tmp), cwd=GOC, capture_output=True, text=True, timeout=600)
+    r = subprocess.run(lenh(tmp, bai), cwd=GOC, capture_output=True, text=True, timeout=600)
     ra = sach((r.stdout or '') + (r.stderr or ''))
     hong = [l.strip() for l in ra.splitlines() if '✗' in l]
     if r.returncode == 2 or 'BÀI SẬP' in ra:
@@ -80,13 +90,17 @@ def chay(ten, thay, mau):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def doi_chung():
+def doi_chung(bai_ds):
   tmp, _ = ban_sao([])
   try:
-    r = subprocess.run(lenh(tmp), cwd=GOC, capture_output=True, text=True, timeout=600)
-    ra = sach((r.stdout or '') + (r.stderr or ''))
-    m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
-    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+    ok, dong = True, []
+    for bai in bai_ds:
+      r = subprocess.run(lenh(tmp, bai), cwd=GOC, capture_output=True, text=True, timeout=600)
+      ra = sach((r.stdout or '') + (r.stderr or ''))
+      m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
+      ok = ok and r.returncode == 0 and m is not None and m.group(2) == '0'
+      dong.append(f"{bai}: {m.group(0) if m else ra[-200:]}")
+    return ok, ' · '.join(dong)
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
@@ -111,7 +125,7 @@ if __name__ == '__main__':
   ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
   if chon and len(ds) != len(chon):
     sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
-  ok, dong = doi_chung()
+  ok, dong = doi_chung(sorted({(d[3] if len(d) > 3 else BAI) for d in ds}))
   print(f'ĐỐI CHỨNG (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
   if not ok:
     sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
