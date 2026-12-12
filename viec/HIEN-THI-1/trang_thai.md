@@ -362,7 +362,75 @@ NGUYÊN TẮC (đề xuất thêm vào `KHUON_LOI.md` — ngoài Phạm vi):
   rồi grep mọi công cụ dùng cùng tổ hợp (chup_man còn sót sau khi bài thử đã sửa).
 - K7 · Bảng vòng sửa ghi "đã viết mục X" → `grep -n '^## X'` trước khi commit (soát 2 bắt: báo đã sửa mà chưa sửa).
 
+Thêm từ soát lần 3 (vòng sửa cuối):
+- Đề xuất KHOÁ ngoài Phạm vi: `tu_chay/cong.js` — trang_thai.md phải có dòng kết quả `cong.js chay` (ĐẠT kèm mã commit) trước dòng
+  `HEAD ĐÃ KIỂM` (ca đỏ: trang_thai bản c3227188 — dòng "xem dòng CỔNG bên dưới" trỏ tới dòng không có).
+- Đề xuất KHOÁ (công cụ chup_man, việc sau): phép "nút bấm được bị phần tử cố định KHÁC che" — elementFromPoint ở 4 góc, áp cho chuông nổi,
+  thông báo nổi (ca đỏ: Bán hàng 390×844 · 2 dải, nút "Quét thẻ" dưới chuông).
+- NGUYÊN TẮC K3: đổi vùng cuộn từ cả trang sang một khung bên trong → mọi phép đo `document.scrollingElement` chuyển sang đo khung đó, không
+  thì luôn xanh (HIEN-THI-1 D5 / D8 / chup_man; đột biến gỡ min-height 0 chứng minh bản mới bắt).
+- NGUYÊN TẮC K4: sửa lỗi "dải phía trên không được tính" → grep MỌI biến vị trí suy từ chiều cao đầu màn (`--chuong-top`, `--cao-dai`),
+  không chỉ chiều cao khung.
+- NGUYÊN TẮC K1: câu CHƯA KIỂM có "theo code …" phải kèm file:dòng (câu PIN / QR "vẽ trong .bh-cot-gio" sai — thật là lớp phủ `.bh-lop`).
+
 BỎ:
 - Kho nông làm thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 đỏ: môi trường (bản chụp nông), skill đã có bước `--unshallow` — lần này gọi muộn.
 - D8 quá giờ vì nút "Đã nhận tiền" chỉ bật sau khi chọn số khách đưa: một lần, đã sửa bài.
 - Người gác chặn `git checkout <file>` không có `--`: thông báo đã nói rõ dạng đúng.
+
+## Kiểm — lần 4–5 (vòng sửa cuối)
+- `npm test -- --day-du` trên HEAD 18819602 (code cuối; 33383742 chỉ thêm hồ sơ viec/): ĐẾM (không đoán): PASS 226 · FAIL 0 · CẢNH BÁO 2;
+  "✓ dist đã commit KHỚP với src hiện tại"; "✓ bài chạy thật cong_cu/thu_HIENTHI1.js xanh (34.3 s)". Hai cảnh báo có sẵn như các lần trước.
+- `node cong_cu/thu_HIENTHI1.js` HEAD: SỐ CA 28 · ✓ 28 đạt · 0 hỏng · phần D 72/72. Bài cuối chép vào cây gốc 801454d: ✗ 5 đạt · 23 hỏng · phần D 25/72
+  (D5 nay đỏ trên gốc ở mọi tổ hợp có dải: thừa 56 px / 126 px — đo cả khung chính).
+- `python3 viec/HIEN-THI-1/dot_bien.py` → ĐỘT BIẾN: 40/40 ĐÚNG (36 BẮT · 4 đối chứng K5 XANH-ĐÚNG).
+
+## Cổng
+`node tu_chay/cong.js chay . 801454d^ HEAD viec/HIEN-THI-1` trên HEAD 33383742, cây sạch (12.12 10:49 → 11:17 giờ VN, ~27 phút — không quá hạn):
+✓ CỔNG CHẠY ĐẠT
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Báo cáo 7 mục
+VIỆC:        HIEN-THI-1 — iPhone: thanh "Xem giỏ" bị thanh điều hướng đáy + nút giỏ tròn che; rà soát hiển thị mọi màn điện thoại
+ĐÃ SỬA:      client/src/pages/BanHang/banHang.css:145–146 — điện thoại: khung chính `.o-ban-hang .main-content` thành cột flex cao đúng màn
+               (100vh → 100dvh − tai thỏ, cuộn dự phòng), `.bh` lấy phần còn lại (flex 1, min-height 0, height auto) thay phép trừ cố định
+               không tính dải phía trên (nguyên nhân lỗi ảnh 12.12)
+             client/src/pages/BanHang/banHang.css:150–153 — màn "Đã thanh toán" một cột cuộn trong khung (nút "Đơn mới" trước nằm dưới thanh đáy — lỗi có sẵn)
+             client/src/pages/BanHang/banHang.css:121 — khung chọn món (tấm trượt đáy) chừa vạch Home
+             client/src/index.css:971–972 — thanh "Có thay đổi chưa lưu" chừa vạch Home (+ dòng dự phòng), chỗ đệm cộng cùng phần đó
+             client/dist/ — build lại (index-D-i6oOB-.css / index-Dwp8vla4.js)
+             kiem_tra_truoc_khi_giao.js:1100 — thêm một dòng gọi bài thử mới (không sửa phép nào)
+             cong_cu/thu_HIENTHI1.js (mới) · cong_cu/thu_GIAODIEN5.js D6c/D6e/D6f · cong_cu/thu_GIAODIEN4b.js E1d/E1g (bài cũ đổi vì hành vi đổi, §6.8)
+BÀI THỬ:     thu_HIENTHI1.js trên gốc 801454d → ĐỎ 5 đạt · 23 hỏng (A1–A6, A8–A12, B3) + Chromium 25/72 (mọi tổ hợp có dải: D1 "Xem giỏ"
+             đáy 846 > vạch 721 ở 390×844 · 2 dải; D8 "Đơn mới" đáy 791 > 721); sau vá → XANH 28/28 + 72/72.
+             GIAODIEN5 gốc 78/81 → 81/81; GIAODIEN4b gốc 59/61 → 61/61. Đột biến tĩnh 40/40; đột biến Chromium 4 cái đều bị bắt (bang_chung_do.txt mục 4).
+ĐÃ RÀ K4:    grep "100d?vh" trong client/src/**/*.css → 13 chỗ: chỉ banHang.css:4 (máy tính ≥ 769, phiếu giữ nguyên — ghi Phát hiện) còn khuôn phép
+             trừ cố định; còn lại là min-height trang, sidebar, hoạt ảnh, ảnh xem lớn — không phải khung một màn.
+             grep "position: fixed … bottom: 0" (CSS nguồn) → 2 luật: .bottom-nav index.css:801–806 (có sẵn env) và .thanh-luu index.css:971 (đã vá);
+             KHOÁ A12 quét mọi file CSS nguồn + bản build cho luật sau này.
+             grep "var(--chua-duoi" → 3 chỗ đọc (index.css:697 chừa đáy duy nhất; :949, :954 chỉ đặt vị trí chuông / thông báo) — đúng một chỗ chừa.
+             Đã rà thêm: chuông nổi `--chuong-top` (index.css:951) không cộng dải việc → đè nút "Quét thẻ" — lỗi có sẵn, ghi Phát hiện, không sửa.
+CHƯA KIỂM:   iPhone Safari THẬT (dvh, env() thật, vùng cuộn WebKit) — mọi số đo là Chromium + vùng an toàn giả lập 47 / 34 px;
+             màn PIN / QR (lớp phủ `.bh-lop`) chưa đo; popup In chỉ người soát đo bằng script nháp; màn kết thúc PHẢI cuộn (gift card) chỉ phép tĩnh;
+             .thanh-luu chỉ phép tĩnh; kiểu "Máy tính bảng" chọn tay ở 390 px chưa đo; iPad có vạch Home chưa đo;
+             phần D quá hạn 110 s thì in CHƯA KIỂM và không đỏ (khuôn thu_DONHOP1).
+GIT:         git log --oneline -2 (lúc kiểm cuối) →
+               33383742 HIEN-THI-1 hồ sơ: soát lần 3 chép nguyên văn, bảng vòng sửa cuối, Phát hiện chuông / .bh-khung, sửa câu PIN / QR, bằng chứng đột biến D5 + 40/40
+               18819602 HIEN-THI-1 vòng sửa cuối: thanh lưu có dòng padding dự phòng không env(); build lại client/dist
+             (commit ghi báo cáo này chỉ đổi viec/HIEN-THI-1/trang_thai.md; đã push origin/viec/HIEN-THI-1)
+BÀI HỌC:     KHOÁ 5 đã làm (A12, D7/A9, D mức 2 dải thật, chup_man tự kiểm vạch, D8/A11) + 4 đề xuất ngoài Phạm vi · NGUYÊN TẮC 7 (đề xuất
+             K5 / K3 / K4 / K7 + từ soát 3: K3 đo vùng cuộn mới, K4 grep `--chuong-top`, K1 câu "theo code" kèm file:dòng) · BỎ 3 — chi tiết ở ## Bài học
+
+Nghiệm thu (đếm đủ 6 mục của phiếu):
+1. Bố cục co giãn, MỘT chỗ chừa thanh đáy, không số cứng mới — CÓ: banHang.css:145–146; A1–A6 (a = dist, b = nguồn); grep --chua-duoi 3 chỗ; đột biến BV-/VS- nhóm .bh và khung.
+2. "Xem giỏ" + nút cuối ở 3 cỡ × 0/1/2 dải × giỏ 1/12 — CÓ: D1 (18 tổ hợp), D2 / D3 (Thu tiền), D4 (khung chọn món), D6, D8 (In / Đơn mới) — 72/72;
+   PIN / QR / popup In: ghi CHƯA KIỂM (đúng lý do, file:dòng).
+3. Ảnh rà soát mọi màn 390×844 với 2 dải — CÓ: viec/HIEN-THI-1/anh/ 12 cặp trước / sau (gốc 9/12, HEAD 12/12 theo chup_man) + 6 ảnh có món;
+   phát hiện ngoài lỗi chính (chuông đè "Quét thẻ", tên quán cắt, chữ gợi ý Khách) ghi Phát hiện.
+4. ≥ 769 px không đổi — CÓ: ảnh 1024 / 1280 trước / sau trùng md5; A7a/A7b, A11 vế "ngoài @media không có luật"; ngoại lệ env() = 0 ghi Phát hiện.
+5. Bài Playwright đỏ trên gốc, xanh sau vá, đột biến bị bắt — CÓ: bang_chung_do.txt mục 1–5 (5/23 + 25/72 → 28/28 + 72/72; 40/40; 4 đột biến Chromium).
+6. Không đổi hành vi / bản mẫu; chay_thu 266/0 — CÓ: `git diff --stat 801454d HEAD -- ban_mau_pos server` rỗng; `bash ban_mau_pos/chay_thu.sh` TỔNG 266 đạt · 0 hỏng.
+→ 6/6 mục có bằng chứng.
+
+HEAD ĐÃ KIỂM: 33383742
