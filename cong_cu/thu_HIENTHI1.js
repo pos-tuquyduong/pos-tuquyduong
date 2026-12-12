@@ -198,7 +198,7 @@ async function doThat() {
           const nhan = `[${co.ten} · ${soDai} dải]`;
           // vạch an toàn = đỉnh cao nhất của thanh đáy / nút tròn nhô lên
           const vach = () => tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
-          const mon = tr.locator('button.bh-mon');
+          const mon = tr.locator('button.bh-mon:enabled');   // thẻ món hết / khoá không bấm được — quay vòng thẻ bấm được (trùng thì tăng số ly)
           const soThe = await mon.count();
           let them = 0;
           const themMot = async () => {
