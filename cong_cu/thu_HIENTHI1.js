@@ -19,6 +19,7 @@
  *  KHÔNG đo trên iPhone Safari thật (thanh địa chỉ co / giãn, dvh thật) — chủ quán thử tay.
  *  Dải 1 = thanh trạm in (khu-dai của khung chung, NGOÀI .bh) — giả lập bằng route /in/tom-tat; dải 2 = thêm dải việc (DaiViec của Layout, NGOÀI .bh
  *  và ngoài khu-dai) — route /viec/tom-tat trả thêm một kết quả huỷ. Mức 2 bật thêm "Đang bán không kiểm kho" (công tắc thật — dải này nằm TRONG .bh).
+ *  D8: màn kết thúc sau khi thu tiền mặt thật (nút In hoá đơn / Đơn mới) với 2 dải.
  *  D7: màn Bán hàng có nội dung dài hơn khung (vd màn báo lỗi của ErrorBoundary) → khung cuộn được, nút cuối đưa lên trên thanh đáy được.
  *  A10: thanh "Có thay đổi chưa lưu" (Cài đặt, cố định đáy màn) chừa vạch Home — đường song song của chỗ chừa đáy (soát độc lập vòng 1).
  *  Hạn phần D (110 s) nhỏ hơn hạn 120 s của chayBaiThat: quá hạn thì bài tự in CHƯA KIỂM.
@@ -296,6 +297,31 @@ async function doThat() {
           return { day: b.bottom, khongChe: tren === n };
         });
         ghi(d7.khongChe && d7.day <= v7 + 0.5, `D7 [${co.ten}] màn Bán hàng nội dung dài (màn báo lỗi): cuộn tới đáy, nút cuối lên trên thanh đáy (đáy ${Math.round(d7.day)} ≤ ${Math.round(v7)})`, `không che: ${d7.khongChe} · đáy nút ${d7.day.toFixed(1)} · vạch ${v7.toFixed(1)}`);
+        // D8 · màn kết thúc sau khi thu (nút "In hoá đơn" / "Đơn mới" — ManKetThuc, vẽ TRONG .bh) với 2 dải: thu tiền mặt thật trên kho tạm
+        await tr.goto(goc + '/');
+        await tr.locator('button.bh-mon:enabled').first().click();
+        await tr.waitForTimeout(120);
+        const nutThem = tr.locator('.bh-khung').getByRole('button', { name: /^Thêm vào giỏ/ });
+        if (await nutThem.count()) await nutThem.click();
+        await tr.locator('.bh-thanh-gio button').click();
+        const nhanTien = tr.getByRole('button', { name: /Đã nhận tiền/ });
+        await nhanTien.waitFor();
+        await tr.waitForFunction(() => [...document.querySelectorAll('.bh-cot-gio button')].some((b) => /Đã nhận tiền/.test(b.innerText) && !b.disabled), null, { timeout: 15000 });
+        await nhanTien.click();
+        await tr.locator('.bh-xong').waitFor({ timeout: 15000 });
+        await tr.waitForTimeout(300);
+        await tr.evaluate(() => window.scrollTo(0, 0));
+        const v8 = await tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
+        const d8 = await tr.evaluate(() => {
+          const nut = [...document.querySelectorAll('.bh button')].filter((x) => x.offsetParent);
+          const n = nut.at(-1);
+          for (let e = n; e; e = e.parentElement) e.scrollTop = e.scrollHeight;
+          const b = n.getBoundingClientRect();
+          const tren = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { day: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), khongChe: !!tren && (tren === n || n.contains(tren)), cuon: document.scrollingElement.scrollTop };
+        });
+        ghi(d8.khongChe && d8.day <= v8 + 0.5 && d8.cuon === 0, `D8 [${co.ten} · 2 dải] màn kết thúc sau khi thu: nút cuối "${d8.nut}" không bị che, đáy ${Math.round(d8.day)} ≤ ${Math.round(v8)}, trang không cuộn`, `không che: ${d8.khongChe} · đáy nút ${d8.day.toFixed(1)} · vạch ${v8.toFixed(1)} · trang cuộn ${d8.cuon}`);
+        if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `man_ket_thuc_${co.w}.png`) });
       } catch (e) {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `loi_${co.w}.png`) }).catch(() => {});
