@@ -114,7 +114,7 @@ async function main() {
     /laManBanHang\(location\.pathname\) \? 'app-layout o-ban-hang'/.test(lay) && /<main className="main-content">[\s\S]*?className="khu-dai"[\s\S]*?<Outlet \/>[\s\S]*?<\/main>/.test(lay));
   const bh = DOC('client', 'src', 'pages', 'BanHang', 'BanHangMoi.jsx');
   k('B2 BanHangMoi.jsx: thanh "Xem giỏ" (.bh-thanh-gio) là con trực tiếp của .bh, SAU .bh-than — nằm ở đáy cột, không trong vùng cuộn',
-    /<div className="bh-than[\s\S]*?<\/div>\s*\{haiTrang && trang === 'mon'[^\n]*\n\s*<div className="bh-thanh-gio">/.test(bh));
+    /<div className=\{`bh-than [\s\S]*?<\/div>\s*\{haiTrang && trang === 'mon'[^\n]*\n\s*<div className="bh-thanh-gio">/.test(bh));
   k("B3 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH)", /^chayBaiThat\('cong_cu\/thu_HIENTHI1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')));
 
   console.log(`\nSỐ CA: ${dat + hong}`);
@@ -246,7 +246,10 @@ async function doThat() {
           ghi(kq.nutDay <= kq.cao - co.duoi + 0.5, `D4 [${co.ten}] khung chọn món: nút cuối "${kq.nut}" nằm trên vạch Home (đáy ${Math.round(kq.nutDay)} ≤ ${kq.cao - co.duoi})`, `đáy nút ${kq.nutDay.toFixed(1)} · màn ${kq.cao} · safe-area dưới ${co.duoi}`);
           if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `khung_chon_mon_${co.w}.png`) });
         } else ghi(false, `D4 [${co.ten}] khung chọn món không mở khi chạm thẻ món đầu`, '');
-      } catch (e) { ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n')[0].slice(0, 260)); sap = 1; }
+      } catch (e) {
+        ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
+        if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `loi_${co.w}.png`) }).catch(() => {});
+      }
       await nc.close();
     }
     await trinh.close();
