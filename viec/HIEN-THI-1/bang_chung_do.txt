@@ -49,7 +49,7 @@ SỐ CA: 26
   phần D — 72/72 đạt (vd D1 [390×844 · 2 dải] đáy 720 ≤ 721 · D4 [390×844] đáy 794 ≤ 810 · D5 thừa 0 px · D7 [375×667] đáy 577 ≤ 578 · D8 [390×844] đáy 668 ≤ 721, khung xem trước 260)
 
 ── 4. Đột biến tầng Chromium ──
-  a) quay lại phép trừ cố định = chính code gốc → mục 2: 25/69.
+  a) quay lại phép trừ cố định = chính code gốc → mục 2: 25/72.
      bỏ flex:1 trên dist ĐÃ VÁ (`.bh{flex:1;min-height:0;height:auto}` → `.bh{min-height:0;height:auto}`, vòng 0): phần D — 57/66 đạt, 9 hỏng ở D6, vd
      ✗ D6 [390×844 · 0 dải] nhóm ít món (1 thẻ): thanh "Xem giỏ" nằm sát trên thanh đáy (cách 221 px ≤ 12), không lơ lửng  — đáy thanh 500.0 · vạch 721.0
      (TRƯỚC khi có D6, đột biến này SỐNG 57/57 — .bh tự co theo flex-shrink khi danh sách món dài; D6 thêm vì thế.)
