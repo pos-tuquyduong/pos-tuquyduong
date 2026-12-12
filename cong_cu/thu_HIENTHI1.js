@@ -314,14 +314,16 @@ async function doThat() {
         await tr.evaluate(() => window.scrollTo(0, 0));
         const v8 = await tr.evaluate(() => Math.min(document.querySelector('.bottom-nav').getBoundingClientRect().top, document.querySelector('.bottom-nav-giua .tron').getBoundingClientRect().top));
         const d8 = await tr.evaluate(() => {
+          const xem = document.querySelector('.bh-xong > div[style*="max-height"]');   // khung xem trước hoá đơn (max-height 260, tự cuộn)
+          const caoXem = xem ? xem.getBoundingClientRect().height : -1;
           const nut = [...document.querySelectorAll('.bh button')].filter((x) => x.offsetParent);
           const n = nut.at(-1);
           for (let e = n; e; e = e.parentElement) e.scrollTop = e.scrollHeight;
           const b = n.getBoundingClientRect();
           const tren = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-          return { day: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), khongChe: !!tren && (tren === n || n.contains(tren)), cuon: document.scrollingElement.scrollTop };
+          return { day: b.bottom, nut: n.innerText.replace(/\s+/g, ' ').slice(0, 30), khongChe: !!tren && (tren === n || n.contains(tren)), cuon: document.scrollingElement.scrollTop, caoXem };
         });
-        ghi(d8.khongChe && d8.day <= v8 + 0.5 && d8.cuon === 0, `D8 [${co.ten} · 2 dải] màn kết thúc sau khi thu: nút cuối "${d8.nut}" không bị che, đáy ${Math.round(d8.day)} ≤ ${Math.round(v8)}, trang không cuộn`, `không che: ${d8.khongChe} · đáy nút ${d8.day.toFixed(1)} · vạch ${v8.toFixed(1)} · trang cuộn ${d8.cuon}`);
+        ghi(d8.khongChe && d8.day <= v8 + 0.5 && d8.cuon === 0 && d8.caoXem >= 100, `D8 [${co.ten} · 2 dải] màn kết thúc sau khi thu: nút cuối "${d8.nut}" không bị che, đáy ${Math.round(d8.day)} ≤ ${Math.round(v8)}, trang không cuộn, khung xem trước hoá đơn không bị co (cao ${Math.round(d8.caoXem)} ≥ 100)`, `không che: ${d8.khongChe} · đáy nút ${d8.day.toFixed(1)} · vạch ${v8.toFixed(1)} · trang cuộn ${d8.cuon} · cao khung xem trước ${d8.caoXem}`);
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `man_ket_thuc_${co.w}.png`) });
       } catch (e) {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
