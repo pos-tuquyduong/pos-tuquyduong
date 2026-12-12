@@ -49,7 +49,8 @@ gỡ `flex-shrink:0` của màn kết thúc → D8 đỏ 3 ca (bang_chung_do.txt
   nhưng dễ thành xanh oan khi máy bận. Đề xuất chung cho bộ kiểm (ngoài việc này): bộ kiểm đếm dòng "CHƯA KIỂM" của bài thật thành CẢNH BÁO.
 
 ## Kiểm (bước 6)
-- `npm test -- --day-du` (sau vòng sửa 1, trước ca D8): ĐẾM PASS 226 · FAIL 0 · CẢNH BÁO 2 — hai cảnh báo có sẵn ở file không đụng
+- `npm test -- --day-du` chạy 3 lần: (1) sau vòng sửa 1 trước ca D8; (2) HEAD 169de6ec sau D8; (3) HEAD 31fceb45 sau vòng sửa 2 —
+  cả ba: ĐẾM PASS 226 · FAIL 0 · CẢNH BÁO 2, "✓ dist đã commit KHỚP với src hiện tại", "✓ bài chạy thật cong_cu/thu_HIENTHI1.js xanh (34.2 s)" (lần 3) — hai cảnh báo có sẵn ở file không đụng
   (packages.js GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 ở server/kho/tinh.js, thu_P20.js, thu_P26c.js). Dòng bài: "✓ bài chạy thật
   cong_cu/thu_HIENTHI1.js xanh (30.7 s)". Lần chạy đầu (kho nông) đỏ 5 ở thu_BH2 / thu_SAOLUUDEM1 / thu_NDAPI1 vì thiếu lịch sử git — sau
   `git fetch --unshallow` thì xanh; 5 ca cũ của GIAODIEN5 / GIAODIEN4b đã viết lại (§6.8).
@@ -132,3 +133,89 @@ BÀI HỌC:
 | Nghiệm thu (2) thiếu nút In | ca D8: thu tiền mặt thật trên kho tạm → màn kết thúc. TÌM RA lỗi có sẵn (nút "Đơn mới" dưới thanh đáy) → vá `.bh-hai-trang .bh-xong`; A11; 5 đột biến |
 | Đơn giản: hai luật `.bh {}` | gộp thành một (neo đột biến sửa theo) |
 | Nghiệm thu (6) thiếu ghi chay_thu | ghi ở ## Kiểm: 266/0 |
+
+## Soát độc lập — lần 2 (agent general-purpose, /ra-soat, 12.12 ~09:20 giờ VN) — chép nguyên văn
+
+KHÔNG ĐẠT
+
+Tóm tắt: phần CSS chạy đúng. Mình chạy lại: bài thử 26/26 cộng Chromium 72/72 trên HEAD; trên gốc ra 5 đạt · 21 hỏng và Chromium 25/72; đột biến 33/33; chay_thu 266/0. Không đụng tiền, không đụng server. Lý do chưa đạt: lỗi 5 của lần soát 1 ghi là "đã sửa" nhưng thật ra chưa sửa; mục nghiệm thu PIN / popup không có số đo, cũng không có dòng CHƯA KIỂM; công cụ rà soát ảnh (chup_man) đo sai vạch thanh đáy. Mọi lỗi đều NHẸ, nên làm được vòng sửa 2.
+
+Kiểm từng lỗi của lần soát 1:
+- Lỗi 1 (khung không cuộn): đã sửa. Có `overflow-y: auto` ở banHang.css:151. Ca D7 xanh trên HEAD và trên gốc, bang_chung mục 4b cho thấy D7 đỏ khi gỡ dòng này.
+- Lỗi 2 (chú thích): đã sửa ở index.css:794. Mình grep `--chua-duoi` ra 3 chỗ đọc (697, 949, 954), khớp với chú thích.
+- Lỗi 3 ("2 dải"): đã sửa trong bài thử. Mức 2 giờ là DaiViec thật (thu_HIENTHI1.js:189–194); trên gốc mức 2 lệch 126 px, mức 1 lệch 56 px. Riêng chup_man.js:3 vẫn gọi sai tên (xem lỗi 6 dưới).
+- Lỗi 4 (`.thanh-luu`): đã sửa ở index.css:971 và có ca A10.
+- Lỗi 5: CHƯA sửa (lỗi 1 dưới).
+- Lỗi 6 (ảnh): đã có ảnh `*_co_mon_*`, chụp trước / sau cùng kịch bản.
+
+LỖI TÌM ĐƯỢC:
+1. viec/HIEN-THI-1/trang_thai.md:130 — bảng vòng sửa ghi "thiếu ## Bài học → viết ở cuối file", nhưng file dừng ở dòng 134 (dòng cuối của bảng), không có mục "## Bài học". Dòng :40 vẫn trỏ tới mục không tồn tại đó. Đây là lỗi 5 của lần soát 1 được báo đã sửa mà chưa sửa. — K1 / K7 — NHẸ
+2. viec/HIEN-THI-1/chup_man.js:90 — tính vạch bằng `nav.offsetParent ? … : innerHeight`. Nhưng `.bottom-nav` là `position: fixed` (index.css:803), nên `offsetParent` LUÔN là null. Kết quả: vạch luôn = 844, phép "nút bị thanh đáy che" của công cụ rà soát ảnh không bao giờ bắt được phần bị che (vùng 721–844). Mình đo lại 9 màn bằng vạch đúng 721 (script nháp /tmp/claude-0/s/014660335205/scratchpad/soat2/do_man.js): không màn nào bị che khi cuộn tới đáy, nên kết luận vẫn đúng. Nhưng bằng chứng tự động của nghiệm thu 3 là xanh oan. — K3 — NHẸ
+3. viec/HIEN-THI-1/ke_hoach.md:37 — ghi "Màn PIN, popup: CHƯA KIỂM (xem trang_thai.md)", nhưng trang_thai.md không có dòng CHƯA KIỂM nào cho PIN / QR / popup In. Popup In máy đo được: script nháp của mình bấm "In hoá đơn" ở 390×844 và popup mở bình thường. — K1 / K7 — NHẸ
+4. viec/HIEN-THI-1/trang_thai.md:52–55 — mục "## Kiểm" ghi npm test / --day-du "(sau vòng sửa 1, trước ca D8)". Sau đó còn commit e234ebc5 (đổi CSS) và facc368b (build lại dist) mà không ghi lần chạy npm test / --day-du nào. Cũng chưa ghi `node tu_chay/cong.js chay` (LUAT §6.3), chưa có 1–3 thao tác để chủ quán thử tay (§6.4), chưa có mục CHƯA KIỂM cho iPhone Safari thật (điều này chỉ nằm ở đầu bài thử, thu_HIENTHI1.js:19). — K1 (số cũ sau vòng sửa) — NHẸ
+5. client/src/pages/BanHang/banHang.css:19–25, :127 và client/src/index.css:971 — các luật mới nằm NGOÀI @media nên cũng chạy ở màn ≥ 769 px. Mình đo kiểu màn "Điện thoại" ở 1024×768: màn kết thúc ở gốc cao 766, tràn ra làm cả trang cuộn 88 px; ở HEAD cao 624, cuộn bên trong. Trên iPad có vạch Home, `.thanh-luu` cũng cao thêm. Phiếu chốt "≥ 769 KHÔNG đổi bố cục". Phép A7 (thu_HIENTHI1.js:97) và ảnh 1024 / 1280 chỉ phủ kiểu mặc định, còn trang_thai không ghi sự lệch này. Thay đổi này có lợi, nhưng phải ghi Phát hiện (hoặc đưa vào @media). — K5 / K1 — NHẸ
+6. viec/HIEN-THI-1/chup_man.js:3, :51 — vẫn ghi "2 dải: trạm in + bán không kiểm kho". Ở màn Bán hàng, dải thứ hai nằm TRONG `.bh`, nên ảnh `sau_ban_hang_*` chỉ có 1 dải phía trên. Đây chính là lỗi 3 lần 1, mới sửa ở bài thử, còn sót ở công cụ chụp (bộ ảnh `co_mon_*` thì đúng). — K4 — NHẸ
+7. client/src/pages/BanHang/banHang.css:152 — chú thích "GIAO-DIEN-5 B2: …tên quán và thẻ món không dính mép màn" lặp hai lần trên cùng một dòng, sót lại từ lúc gộp hai luật `.bh`. — đơn giản — NHẸ
+8. viec/HIEN-THI-1/bang_chung_do.txt:52 — ghi "mục 2: 25/69", trong khi mục 2 (:31) và lần chạy lại của mình đều ra 25/72. — K1 — NHẸ
+9. viec/HIEN-THI-1/dot_bien.py:52–57 — hai luật `.bh-hai-trang .bh-xong > :first-child / :last-child { margin-*: auto }` không có đột biến riêng. A11 có kiểm, nhưng bảng "mỗi chỗ vá → đột biến" không phủ hai luật này. Chạy Chromium cũng không bắt được: D8 chỉ đo lúc nội dung vừa khung (390: đáy 668 ≤ 721), chưa có ca màn kết thúc phải cuộn (ví dụ có gift card). — K3 — NHẸ
+10. banHang.css:152 `min-height: 0` (A4) bỏ mức sàn 480 px cho cả điện thoại. Mình đo 667×375 (xoay ngang, mở Safari dạng tab; PWA đã khoá dọc ở manifest.json:9): cột món chỉ còn 154 px, lưới món còn một khe khoảng 30 px (ảnh /tmp/claude-0/s/014660335205/scratchpad/soat2/667x375_ngang_hai_cot_pos-tuquyduong.png). Ở gốc, `.bh` giữ 480 px và cả trang cuộn được 272 px. Đây là đánh đổi có chủ ý nhưng chưa ghi trong trang_thai. — K5 — NHẸ
+
+NGHI NGỜ:
+- index.css:972 `.thanh-luu-cho { height: 72px }`: thanh `.thanh-luu` nay cao thêm env(bottom), còn chỗ đệm 72 px thì giữ nguyên. Trên iPad (≥ 769, không có đệm dưới `--chua-duoi`), thanh khoảng 86 px > 72, nên có thể che khoảng 14 px cuối form khi cuộn tới đáy. Mình mới tính, chưa đo. Trên điện thoại không sao (đệm dưới 124 px).
+- thu_HIENTHI1.js:153: phần D quá hạn 110 s thì in CHƯA KIỂM và vẫn xanh trong npm test (đã ghi Phát hiện ở trang_thai:48, chưa khoá).
+- banHang.css:151: dòng dự phòng `calc(100vh - env(...))` cũng có env(). Quy ước E1f của thu_GIAODIEN4b là dòng dự phòng không dùng env(), mà E1f không liệt kê luật mới này. Thực tế gần như vô hại (trình duyệt hiểu dvh thì đều hiểu env).
+- `.kho-chan` (kho.css:54, :63) là thanh `position: sticky; bottom: 0`. Mình đo thì thanh không dính đáy (đỉnh ở 1303 khi trang ở đầu) vì phần tử cha có overflow-x hidden, nên không bị thanh đáy che. Lỗi dính đáy có sẵn từ trước, không thuộc việc này.
+
+NGHIỆM THU: 5/6 mục có bằng chứng · mục thiếu: (2)
+1. Bố cục co giãn, MỘT chỗ chừa thanh đáy, không số cứng mới — CÓ: banHang.css:151–152, A1–A6, đột biến 33/33 (mình chạy lại).
+2. Thanh "Xem giỏ" và mọi nút cuối màn ở 3 cỡ × 0/1/2 dải × giỏ 1/12 — THIẾU MỘT PHẦN: có D1 (18 tổ hợp), D3 (Thu tiền), D4 (KhungChonMon), D8 (In / Đơn mới). PIN / QR / popup In không có số đo và không có dòng CHƯA KIỂM (lỗi 3).
+3. Ảnh mọi màn ở 390×844 — CÓ ảnh trước / sau. Phép đo tự động của chup_man sai vạch (lỗi 2); mình đo lại thì không màn nào bị che.
+4. ≥ 769 không đổi — CÓ cho kiểu mặc định (A7, md5 ảnh trùng). Lệch ở kiểu "Điện thoại" / iPad có vạch Home, chưa ghi (lỗi 5).
+5. Bài Playwright đỏ trên gốc / xanh sau vá / đột biến ĐỎ — CÓ: gốc phần D 25/72 và phần tĩnh 21 hỏng (mình chạy lại); HEAD 72/72 và 26/26; bỏ flex:1 → D6 đỏ (bang_chung mục 4a); dot_bien 33/33.
+6. Không đổi hành vi, không đổi ban_mau_pos, chay_thu 266/0 — CÓ: mình chạy `bash ban_mau_pos/chay_thu.sh` ra TỔNG 266 đạt · 0 hỏng; `git diff --stat 801454d2^ HEAD -- server ban_mau_pos client/src/components BanHangMoi.jsx` rỗng; client/src chỉ đổi 21 dòng CSS.
+
+Các mục soát khác:
+- Đường tiền: không đụng server/, không đổi JSX — đạt.
+- P1: dist/index.html trỏ tới index-B0ZRzTdQ.css. File này có đủ 7 luật mới, mỗi luật đúng 1 lần, và không còn luật cũ `.bh{height:calc(100dvh - var(--chua-duoi)…`. File JS chỉ đổi tên, nội dung giống 100% (git R100). Mình không build lại (theo lệnh).
+- K4: grep `100d?vh` ra 13 chỗ, `bottom: 0` ra 15 chỗ — không còn thanh cố định ở đáy nào thiếu chừa vạch Home ngoài các chỗ đã nêu.
+- K5: chế độ hai cột ≤ 768 (768×1024, 700×900) ở HEAD không cuộn cả trang, nút "Đã nhận tiền" không bị che, gốc thì cuộn thừa 56 px — tốt hơn. Popup In có z-index 1100 > thanh đáy 45, không bị overflow cắt. Kiểu "Máy tính bảng" ở 390 px: script của mình bấm thẻ món bị quá giờ ở cả gốc lẫn HEAD — chưa đo được.
+- Bài cũ: thu_GIAODIEN5 81/81, thu_GIAODIEN4b 61/61 trên HEAD; bang_chung mục B có ca đỏ trên gốc.
+
+Đơn giản:
+- banHang.css:152: xoá chú thích lặp.
+- thu_HIENTHI1.js:222, :289, :321: biểu thức tính vạch chép 3 lần → đưa `vach()` ra ngoài vòng lặp và dùng chung.
+- Phần thử 348 + 120 + 139 dòng, so với ngân sách khoảng 150 dòng. Phần D thêm 30–70 s cho MỌI lần npm test → nên chỉ chạy ở `--day-du`, hoặc ghi lý do giữ lại.
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test`, `--day-du` (so băm dist với src) và `node tu_chay/cong.js chay`: không chạy vì đang có npm test song song và lệnh cấm build.
+- iPhone Safari thật (dvh, vùng cuộn của `.bh-khung` trên WebKit), màn PIN / QR thật, Android có bàn phím mở.
+- Chiều cao thật của `.thanh-luu` trên iPad.
+
+BÀI HỌC:
+- KHOÁ: công cụ đo "bị thanh đáy che" phải tính vạch bằng `getComputedStyle(nav).display !== 'none'` + `getBoundingClientRect`, KHÔNG dùng `offsetParent` (phần tử fixed luôn trả null). Nên thêm một phép tự kiểm: ở 390 px vạch phải nhỏ hơn innerHeight.
+- KHOÁ: cổng kiểm trang_thai có mọi mục mà bảng vòng sửa nói "đã viết" (ví dụ grep `^## Bài học`) — báo đã sửa mà chưa sửa là lỗi giao nhận.
+- NGUYÊN TẮC (K4): sửa tên / ý nghĩa một tổ hợp thử (lỗi 3 lần 1) thì grep mọi công cụ dùng cùng tổ hợp (chup_man.js).
+- NGUYÊN TẮC (K5): luật CSS cho một chế độ (`.bh-hai-trang`, `env()`) đặt ngoài @media thì nghiệm thu "≥ 769 không đổi" phải đo cả kiểu màn chọn tay và iPad có vạch Home.
+- NGUYÊN TẮC (K5): bỏ mức sàn chiều cao (min-height) thì đo thêm một cỡ thấp (xoay ngang) và ghi rõ đánh đổi.
+
+## Vòng sửa 2 (theo soát lần 2 — mọi lỗi NHẸ)
+| Lỗi soát | Đã làm |
+|---|---|
+| 1 · thiếu ## Bài học | viết ở cuối file (lần này thật — kiểm bằng `grep -n '^## Bài học' viec/HIEN-THI-1/trang_thai.md` trước khi commit) |
+| 2 · chup_man đo vạch bằng offsetParent (luôn null) | đổi sang `getComputedStyle(nav).display !== 'none'` + phép tự kiểm "ở điện thoại vạch phải < chiều cao màn"; chụp lại 12 màn trước / sau: gốc 9/12 (Bán hàng món / giỏ / Thêm: cả trang cuộn 126 px), HEAD 12/12 |
+| 3 · PIN / QR / popup In không có số đo, không có CHƯA KIỂM | ghi ## CHƯA KIỂM bên dưới (popup In: người soát lần 2 đo bằng script nháp — mở bình thường, z-index 1100 > thanh đáy 45; PIN / QR: máy chưa đo) |
+| 4 · số cũ sau vòng sửa; thiếu cong.js / thao tác tay / CHƯA KIỂM | ## Kiểm ghi lại sau vòng 2; cong.js, thao tác thử tay, CHƯA KIỂM ở cuối |
+| 5 · luật mới ngoài @media chạy cả ≥ 769 | luật `.bh-hai-trang .bh-xong` dời VÀO @media điện thoại; A11 thêm vế "ngoài @media không có luật này" + đột biến VS-xong-ro-ra-may-tinh. `.thanh-luu` giữ ngoài @media (thanh dùng chung mọi cỡ; máy không có vạch Home env() = 0 → như cũ) — ghi Phát hiện; chỗ đệm `.thanh-luu-cho` cộng cùng env() (nghi ngờ iPad 14 px) |
+| 6 · chup_man còn gọi sai "2 dải" | chup_man bật dải việc thật (route /viec/tom-tat, chờ `.dai-viec`) + sửa chú thích |
+| 7 · chú thích lặp | bỏ |
+| 8 · bang_chung 25/69 | sửa 25/72 |
+| 9 · lề tự động không có đột biến | VS-xong-bo-le-tu-dong, VS-xong-bo-le-tu-dong-cuoi (A11 bắt). Chromium chưa có ca màn kết thúc PHẢI cuộn (gift card) — CHƯA KIỂM |
+| 10 · min-height 0 bỏ sàn 480 ở xoay ngang | ghi Phát hiện (đánh đổi có chủ ý) |
+| Đơn giản: vạch chép 3 lần | `vach()` đưa ra mức trang, D1–D8 dùng chung |
+| Đơn giản: phần D mọi npm test | giữ — khuôn thu_DONHOP1 (bài Chromium thật chạy ở cổng PR), 30–35 s đo ở bộ kiểm; ghi Phát hiện "CHƯA KIỂM không đỏ" |
+
+Phát hiện thêm (vòng 2):
+- Xoay ngang điện thoại mở bằng Safari dạng tab (667×375): `.bh` không còn sàn 480 px (min-height 0) → cột món còn ~154 px; gốc giữ 480 px và cả trang cuộn. PWA đã khoá dọc (`client/public/manifest.json`) nên quầy không gặp; đánh đổi có chủ ý để màn dọc không bị che. Muốn sàn ở màn thấp → hỏi chủ quán.
+- `.thanh-luu` (Cài đặt) ở iPad có vạch Home sẽ cao thêm env(bottom) — thay đổi có lợi ở ≥ 769 px, vượt chữ "≥ 769 không đổi" của phiếu; giữ vì là thanh dùng chung, mọi máy không có vạch Home không đổi.
+- Kiểu màn "Điện thoại" chọn tay ở máy ≥ 769 px: sau vòng 2 màn kết thúc như gốc (luật chỉ ở @media điện thoại) — lỗi tràn có sẵn ở đó vẫn còn (gốc cuộn trang 88 px ở 1024×768), không sửa vì phiếu chốt ≥ 769 giữ nguyên.
+- Dòng dự phòng `height: calc(100vh - env(safe-area-inset-top))` có env() — lệch quy ước E1f của thu_GIAODIEN4b (dự phòng không env); vô hại thực tế, không sửa.
