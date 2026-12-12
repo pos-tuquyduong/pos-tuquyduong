@@ -64,7 +64,7 @@ const phanTich = (css, dk = '') => {
   }
   return ra;
 };
-const DT = '(max-width:768px)';
+const DT = '@media(max-width:768px)';   // điều kiện @media đã bỏ mọi khoảng trắng (bộ đọc ở trên)
 const cuoi = (luat, chon, tt, dk) => {   // giá trị CUỐI của thuộc tính tt trong các luật có đúng selector chon (dk: '' = ngoài @media, DT = điện thoại)
   const v = luat.filter((r) => r.dk === dk && r.chon.includes(chon) && r.khai.has(tt)).flatMap((r) => r.khai.get(tt));
   return v.length ? v[v.length - 1] : undefined;
