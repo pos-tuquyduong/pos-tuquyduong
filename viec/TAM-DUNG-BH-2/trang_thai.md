@@ -36,3 +36,59 @@ Số đo trước khi sửa (gốc): `bash ban_mau_pos/chay_thu.sh` → 266 đ�
 - (Soát vòng 1) `cong_cu/thu_HIENTHI1.js` KHÔNG đo hàng trên (grep `bh-hang-quan` rỗng) — mục Nghiệm thu "thu_HIENTHI1 vẫn xanh" chỉ có nghĩa thanh dưới / giỏ không hỏng;
   hàng trên do `thu_TAMDUNGBH1.js` [C] canh. `thu_TAMDUNGBH1.js` không nằm trong `npm test` (chạy qua cổng PR A11 / tay) và [C] Chromium nằm ngoài dòng tổng.
 - Kho git trong máy mây là kho nông: 3 phép của `npm test -- --day-du` (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) đỏ vì thiếu lịch sử; sau `git fetch --unshallow` cả ba xanh (100 · 40 · 90 ca).
+- `cong_cu/thu_CHONGTRUNG1.js` ca X12 (dòng 248) đỏ NGẪU NHIÊN một lần trong `npm test -- --day-du` lần cuối (bảng mã chứa chuỗi "090200" / PIN khớp ngẫu nhiên trong mã băm hex); chạy lại 3 lần: 57 đạt · 0 hỏng
+  cả ba. Không liên quan nút tạm dừng, ngoài Phạm vi — ghi để chat soát xem xét (bài thử dò chuỗi số trong dữ liệu ngẫu nhiên là bài thất thường, K3).
+
+## Soát độc lập vòng 1 (agent, báo cáo chép lại) — KHÔNG ĐẠT (nhẹ–vừa; tiền / server không đụng)
+- LỖI 1 (K5+K3) `cong_cu/thu_TAMDUNGBH1.js:308` — viên thông báo "Đơn App chờ nhận" bị bóp gần hết chỗ lúc nút "Đang tạm dừng" ở điện thoại; bài không đo viên, nhãn "như bản trước, không đo" che chuyện này.
+  Đo: viên 50 → 16 px (360 px), 80 → 46 px (390 px); chữ trong viên 26 → 0 ở 390 px. → ĐÃ XỬ LÝ vòng sửa 1 (commit 5177b6de): bài đo độ rộng viên (≥ 14 px ở 360, ≥ 40 px ở 390) + ghi Phát hiện; không tự đổi chữ nút (bản vẽ đã chốt).
+- LỖI 2 (K3) cùng dòng — ngưỡng tên quán ≥ 10 px quá lỏng (đo 22 px lúc tạm dừng ở 360 px). → ĐÃ nâng ≥ 20 px + đột biến VS-TDBH2-DEM-HOI-RONG.
+- NGHI NGỜ: `thu_HIENTHI1.js` không đo hàng trên (→ ghi Phát hiện); `thu_TAMDUNGBH1.js` không nằm trong `npm test`; chấm số lệch tâm ≤ 1 px; không có đột biến riêng cho vị trí chấm.
+- Đơn giản: `bh-so-td` chỉ là móc cho bài thử; `text-align:left` nên đặt ở `.bh-td-chu` → ĐÃ chuyển.
+- K4/K5/K1/P1/đường tiền/phạm vi: không thấy lỗi (dist build lại trùng từng byte; diff server/ TramIn / DAC_TA.md / kiem_tra rỗng; mọi con số khớp). NGHIỆM THU 10/11 (thiếu: thao tác thử iPhone — ghi dưới đây; "thu_HIENTHI1 xanh" chỉ xanh suông; --day-du lúc đó chưa chạy lại).
+- CHƯA SOÁT ĐƯỢC: iPhone Safari thật; đơn App tới lúc tạm dừng có thật sự hiện viên ngoài đời.
+- BÀI HỌC (agent): KHOÁ ca [C] đo độ rộng viên ở 360 / 390 px + ngưỡng tên quán theo số đo; NGUYÊN TẮC: đổi chiều rộng phần tử trong hàng flex dùng chung thì đo CẢ HAI phần tử giãn (viên + tên), không chỉ "không tràn"; "đã có bài X xanh" phải kiểm bài X có đo đúng vùng.
+
+## Soát độc lập vòng 2 (agent, delta của commit 5177b6de) — ĐẠT (một lỗi chữ hồ sơ, đã sửa ở bc676daf)
+- LỖI (K1) `trang_thai.md` mục Phát hiện — số đo tên quán đặt cạnh "cũ" của viên nên đọc như cũ → mới; đo lại bản gốc: tên quán cũ 31 / 61 px lúc đang in, 56 / 86 px lúc tạm dừng. → ĐÃ sửa chữ (cũ → mới nói rõ từng trạng thái).
+- NGHI NGỜ (không tính lỗi): ngưỡng sát số đo (tên 22 → ngưỡng 20; viên 16 → 14 ở 360, 46 → 40 ở 390), có thể đỏ oan trên máy phông rộng hơn Chromium mặc định; ngưỡng viên ≥ 14 ở 360 px không tự bắt riêng (hàng tràn `hTran` bắt trước), chỉ ngưỡng 40 ở 390 px bắt riêng viên; chấm số 1 chữ số lệch ≤ 1 px sau khi chuyển `text-align`.
+- Đã chạy lại: thu_TAMDUNGBH1 41 đạt + [C] 63/63; thu_td 32; chay_thu.sh 273; dist trùng từng byte; DEM-RONG / DEM-HOI-RONG BẮT; mọi số khớp; không sửa ngoài Phạm vi.
+- CHƯA SOÁT ĐƯỢC: iPhone thật (phông Be Vietnam Pro không tải trong Chromium thử).
+
+## Cổng chạy (`node tu_chay/cong.js chay . 521dbd0^ HEAD viec/TAM-DUNG-BH-2`, HEAD 5177b6de, cây sạch)
+· CẢNH BÁO A16: `cong_cu/thu_TAMDUNGBH1.js` chạy trên gốc in 36 ca ≠ 41 ca ở head — (bài dừng sớm trên gốc: phần [A] ném TypeError vì cây gốc không có nút mới → đúng chủ ý, bằng chứng đỏ đã ghi ở `bang_chung_do.txt`)
+✓ CỔNG CHẠY ĐẠT
+
+## Bài học
+- KHOÁ (làm rồi, trong Phạm vi): ca [C] của `cong_cu/thu_TAMDUNGBH1.js` đo độ rộng viên thông báo (≥ 14 / ≥ 40 px) + tên quán (≥ 20 px); đột biến VS-TDBH2-DEM-HOI-RONG; bài hàng trên dựng ĐÚNG thứ tự phần tử của `BanHangMoi.jsx`
+  (bản cũ đặt nút cuối hàng nên chấm số ở góc bị tính tràn oan). Bài đỏ trước, 38/38 đột biến bắt.
+- NGUYÊN TẮC (ĐỀ XUẤT, ngoài Phạm vi — chat soát duyệt, gom vào `KHUON_LOI.md`): (K3) đổi chiều rộng một phần tử trong hàng flex dùng chung (nút + tên quán + viên thông báo) → đo CẢ các phần tử giãn
+  trước và sau, không chỉ "không tràn ngang"; ngưỡng đặt đúng số đo, ghi rõ chừa bao nhiêu px và ngưỡng nào chưa có đột biến riêng. (K1) mục Nghiệm thu "bài X vẫn xanh" phải kiểm bài X có đo đúng vùng
+  (`thu_HIENTHI1.js` không đo hàng trên); ghi "A → B" thì nói rõ A là số của bản nào (đo bản gốc, không suy).
+- BỎ (một lần): kho nông làm 3 phép `--day-du` đỏ (`git fetch --unshallow` rồi xanh — môi trường, không phải mã); X12 của `thu_CHONGTRUNG1.js` đỏ ngẫu nhiên một lần (ghi Phát hiện); người gác chặn hai lệnh vì cú pháp
+  (grep đệ quy chạm `.replit`; heredoc nối lệnh) — viết lại lệnh đơn giản hơn, không lách.
+- Dọn `KHUON_LOI.md` / `CLAUDE.md`: không có lời dặn nào mới đã có phép máy thay; không đề xuất xoá.
+
+## Thao tác thử tay trên iPhone (cho chủ quán — 3 bước)
+1. Mở màn Bán hàng: nút ở hàng trên phải hiện **"Đang in"** (to) và **"bấm để tạm dừng"** (nhỏ) — cùng chữ, không bị cắt. Nếu tên quán chỉ còn "T…" mà bạn thấy khó chịu, báo để mình cân chữ dòng nhỏ.
+2. Bấm nút → hiện một câu hỏi, câu nói "…cho tới khi bấm lại nút này"; bấm đồng ý → nút đổi nền vàng, **"Đang tạm dừng"** / **"bấm để in"**. Tạo một đơn từ App (hoặc nhờ ai đặt thử): nút hiện chấm số đỏ = số lệnh in đang chờ; viên thông báo "Đơn App chờ nhận" nếu hiện thì xem còn đọc được không.
+3. Bấm nút lúc vàng → in tiếp NGAY (không hỏi), nút về "Đang in". Mở trang Trạm in cùng lúc: trạng thái hai nơi phải khớp (Trạm in vẫn ghi "In tiếp đơn App" — chữ cũ, chưa đổi theo phiếu).
+
+## Báo cáo 7 mục (CLAUDE.md §7)
+```
+VIỆC:        TAM-DUNG-BH-2 — nút tạm dừng in đơn App ở màn Bán hàng: ghi rõ ĐANG ở trạng thái nào + bấm để làm gì
+ĐÃ SỬA:      client/src/pages/BanHang/NutTamDungApp.jsx — một <button> hai dòng (Đang in / bấm để tạm dừng ↔ Đang tạm dừng / bấm để in), title + aria-label đủ câu, chấm số chỉ lúc tạm dừng và > 0, câu hỏi "…bấm lại nút này";
+             client/src/pages/BanHang/banHang.css — bỏ .bh-tam-dung / @media 1024 / bh-an-dt của nút, thêm .bh-td-chu / .bh-td1 / .bh-td2 / .bh-td-dung (nền vàng);
+             ban_mau_pos/ban_mau_pos.html (+ thu/thu_td.js) — sửa bản mẫu TRƯỚC; cong_cu/thu_TAMDUNGBH1.js — bài mã thật; client/dist — build lại; viec/TAM-DUNG-BH-2/dot_bien.py — 38 đột biến
+BÀI THỬ:     chạy trên bản chưa vá (cây de4fdb2) → ĐỎ: thu_TAMDUNGBH1 8 đạt · 28 hỏng (A2…A7b, B6), thu_td 9 đạt · 23 hỏng; sau khi vá → XANH: thu_TAMDUNGBH1 41 đạt · 0 hỏng + [C] Chromium 63/63,
+             thu_td 32 đạt, chay_thu.sh TỔNG 273 đạt · 0 hỏng (trước 266); đột biến 38/38 BẮT · 0 SỐNG; cổng `cong.js chay` ĐẠT; `npm test -- --day-du` 226 PASS · 1 FAIL ngẫu nhiên (X12 thu_CHONGTRUNG1, chạy lại 3 lần xanh) · 2 CẢNH BÁO có sẵn
+ĐÃ RÀ K4:    grep "In tiếp|bh-tam-dung|bh-an-dt|Tạm dừng" trong client/src, ban_mau_pos, cong_cu, tu_thu → còn: TramIn/index.jsx:121–122 (phiếu dặn không đổi, ghi Phát hiện), DAC_TA.md:123–128 (ngoài Phạm vi, ghi Phát hiện),
+             ThanhKhach.jsx:66 + banHang.css (bh-an-dt của nút Quét thẻ, không liên quan), nhật ký 'In tiếp đơn App' trong bản mẫu (lịch sử đơn, giữ); các chỗ còn lại đã xử lý hết
+CHƯA KIỂM:   hiển thị trên iPhone Safari thật (phông Be Vietnam Pro / SF khác Chromium thử — chủ quán thử 3 bước ở trên); đơn App tới lúc đang tạm dừng ngoài đời có hiện viên thông báo và còn đọc được chữ không
+             (đo Chromium: viên còn 16 px ở 360 px, 46 px ở 390 px — chữ trong viên không đọc được ở 360 / 390 px lúc tạm dừng; tên quán còn 22 / 52 px); ngưỡng C1 sát số đo, có thể đỏ oan trên máy phông rộng
+             hơn; `thu_TAMDUNGBH1.js` không nằm trong `npm test`; ba phép --day-du (thu_BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) chỉ xanh sau `git fetch --unshallow` (kho nông của máy mây)
+GIT:         git log --oneline -2 → xem ngay dưới (bc676daf sửa chữ hồ sơ; 5177b6de vòng sửa 1; trước đó c5ce303c mã + dbc973a5 bản mẫu)
+BÀI HỌC:     KHOÁ 1 (đo viên + tên quán, đột biến DEM-HOI-RONG) · NGUYÊN TẮC 2 đề xuất (K3 hàng flex dùng chung; K1 "bài X xanh" phải đo đúng vùng) · BỎ 3 — chi tiết ở ## Bài học trên
+```
+
+HEAD ĐÃ KIỂM: 5177b6de
