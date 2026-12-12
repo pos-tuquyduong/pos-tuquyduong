@@ -221,6 +221,26 @@ async function main() {
   traCua('/menu').includes('data[].co') && traCua('/gio/bao-gia').includes('dong[].co') && dongMenuCo.includes('`co`') && dongBaoGia.includes('co?')
     && HD.ma_loi.includes('CO_KHONG_BAN') && ghiV55.includes('`co: null`') && ghiV55.includes('`CO_KHONG_BAN`') && /Thường[\s\S]{0,40}ĐẦU/.test(ghiV55)
     && /^- v55 · [^\n]*CO-LY-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 55, `${JSON.stringify(traCua('/gio/bao-gia'))} · v${HD.phien_ban}`);
+  // v56 (KH-CO-2): /don/:ma thêm don.mon[].co (khối máy đọc + dòng bảng); /menu co[].uu_dai ghi bằng chữ (co null ở món một cỡ — không vào `tra`, phép
+  // "mảng không rỗng" của mục I sẽ đỏ oan); "Ghi chú v56" nói gia_hang KHÔNG gồm Giờ vàng + pt so với giá cỡ; nhật ký v56 KH-CO-2. ĐỎ trên hợp đồng gốc (v55).
+  const ghiV56 = cat(md, '### Ghi chú v56 —', '\n### ');
+  const dongDonMa = (md.split('\n').find((l) => l.startsWith('| `GET /don/:ma`')) || '');
+  const thieuChuV56 = ['`co[].uu_dai`', '`co[].gia_hang`', 'KHÔNG gồm Giờ vàng', '`pt`', '`co[].gia`', '`mon[]`', '`null`', '`topping[]`'].filter((f) => !ghiV56.includes(f));
+  k('v56: khối máy đọc /don/:ma có don.mon[].co; dòng bảng /menu nhắc co[].uu_dai, /don/:ma có `co` trong mon[]; "Ghi chú v56" đủ ý; nhật ký v56 KH-CO-2; PHIEN_BAN ≥ 56',
+    traCua('/don/:ma').includes('don.mon[].co') && dongMenuCo.includes('`co[].uu_dai`') && dongDonMa.includes('mon[] { ma, ten, co,') && thieuChuV56.length === 0
+    && /^- v56 · [^\n]*KH-CO-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 56, `thiếu: ${thieuChuV56.join(', ')} · v${HD.phien_ban}`);
+  // v56 bổ sung (thư App KH 12.12 — GHI THÊM trường CÓ SẴN, không đổi hành vi): khối máy đọc ghi đúng tên trường của /voucher data[], /diem history[],
+  // /nhan-ma-bill data, /menu topping_toi_da_phan, /toi khach.hoa_don (mục I gọi cửa thật → trường ghi mà code không trả thì ĐỎ); KHÔNG ghi data[].valid_to
+  // của /voucher (diemKhach.js bỏ valid_to khỏi dòng — chỉ ma_khach_moi[] có); câu pos_kh_dong_y.phien_ban + lời CHUA_DONG_Y mới. ĐỎ trên hợp đồng gốc.
+  const canV56b = [...['code', 'reward_name', 'discount_type', 'discount_value', 'expires_at', 'status', 'min_order', 'giam_ship'].map((f) => ['/voucher', 'data[].' + f]),
+    ...['id', 'type', 'points', 'order_id', 'expires_at', 'reason', 'created_at'].map((f) => ['/diem', 'history[].' + f]),   // soát vòng 2: đủ 7 cột diemKhach.js đọc
+    ...['voucher_code', 'discount_type', 'discount_value', 'mo_ta'].map((f) => ['/nhan-ma-bill', 'data.' + f]), ['/menu', 'topping_toi_da_phan'], ['/toi', 'khach.hoa_don']];
+  const thieuV56b = canV56b.filter(([d, f]) => !traCua(d).includes(f)).map((x) => x.join(' '));
+  const CAU_DONG_Y_MOI = 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán';
+  k('v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 7 trường, /nhan-ma-bill data 4 trường, /menu topping_toi_da_phan, /toi khach.hoa_don;'
+    + ' KHÔNG có /voucher data[].valid_to; "Ghi chú v56" có câu `pos_kh_dong_y.phien_ban` MỘT số chung; lời CHUA_DONG_Y mới trong hợp đồng, không còn lời cũ',
+  thieuV56b.length === 0 && !traCua('/voucher').includes('data[].valid_to') && ghiV56.includes('`pos_kh_dong_y.phien_ban` là MỘT số chung cho Chính sách riêng tư + Điều kiện giao dịch chung')
+    && md.includes(CAU_DONG_Y_MOI) && !md.includes('"Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán"'), `thiếu: ${thieuV56b.join(', ')}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -510,6 +530,7 @@ async function main() {
     await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', 50, 'hợp đồng', 'thu', ?)", [SDT, getNow()]);
     // v29 (DANH-GIA-1): GET /danh-gia đòi `moi` có thật → bật mời đánh giá + lùi đơn mẫu 3 giờ (quá "mời sau N giờ" mặc định 2)
     await datCaiDat('danh_gia_bat', '1'); await datCaiDat('danh_gia_link', 'https://g.page/r/hop-dong/review');
+    await datCaiDat('hoa_don_hien', '1');   // v56 bổ sung (KH-CO-2): GET /toi có khach.hoa_don chỉ khi công tắc "Hiện thông tin xuất hoá đơn" bật (hoSoKhach.js)
     // v33 (QUA-TANG-1): một mệnh giá đang bán (GET /gift-card) + khách mẫu mua 1 thẻ ở quầy (GET /gift-card/da-mua; POST /gift-card/nhap nhập chính mã đó).
     // Kho gốc chưa có bảng → bỏ qua (cửa không có thì ca đủ trường tự đỏ).
     const mg = await db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift mẫu', 100000, 100000, 1, 0, ?, ?)",

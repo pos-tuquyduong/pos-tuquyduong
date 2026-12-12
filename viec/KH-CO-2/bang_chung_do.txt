@@ -1,0 +1,93 @@
+KH-CO-2 — bằng chứng ĐỎ trên code gốc (12.12.2026)
+
+Cây gốc = commit PHIEU d9a9b38 (chưa có dòng vá nào).
+
+1) cong_cu/thu_KHCO2.js (bài MỚI, bản commit fe5dbff — sau soát vòng 1: ca D so thêm tong báo giá + đơn, O4 có topping) chạy trên code gốc —
+   `python3 viec/KH-CO-2/dot_bien.py --goc` (bản sao server/ gỡ cả ba chỗ vá):
+   ✗ M1 co[L].uu_dai = tay: thường 36000 (20 %) · Kim Cương 32400 (28 %)
+   ✗ C1 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":28000,"pt":20,"hang":[{"hang_id":1,"gia":26600,"pt":24},{"hang_id":2,"gia":25760,"pt":26},{"hang_id":3,"gia":25200,"pt":28}]}
+   ✗ D1a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
+   ✗ D1b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined · báo giá tong 32400 · đơn tong 32400
+   ✗ M2 co[L].uu_dai = tay: thường 31500 (30 %) · Kim Cương 31500 (30 %)
+   ✗ C2 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":24500,"pt":30,"hang":[{"hang_id":1,"gia":24500,"pt":30},{"hang_id":2,"gia":24500,"pt":30},{"hang_id":3,"gia":24500,"pt":30}]}
+   ✗ D2a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 31500  — HTTP 200 · đơn 31500 · App undefined · báo giá tong 31500 · đơn tong 31500
+   ✗ D2b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 31500  — HTTP 200 · đơn 31500 · App undefined · báo giá tong 31500 · đơn tong 31500
+   ✗ M3 co[L].uu_dai = tay: thường 33750 (25 %) · Kim Cương 32400 (28 %)
+   ✗ C3 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":26250,"pt":25,"hang":[{"hang_id":1,"gia":26250,"pt":25},{"hang_id":2,"gia":25760,"pt":26},{"hang_id":3,"gia":25200,"pt":28}]}
+   ✗ D3a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 33750  — HTTP 200 · đơn 33750 · App undefined · báo giá tong 33750 · đơn tong 33750
+   ✗ D3b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 32400  — HTTP 200 · đơn 32400 · App undefined · báo giá tong 32400 · đơn tong 32400
+   ✗ M4 co[L].uu_dai = tay: thường 36000 (20 %) · Kim Cương 36000 (20 %)
+   ✗ C4 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":{"gia":28000,"pt":20,"hang":[{"hang_id":1,"gia":28000,"pt":20},{"hang_id":2,"gia":28000,"pt":20},{"hang_id":3,"gia":28000,"pt":20}]}
+   ✗ D4a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
+   ✗ D4b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (co[L].uu_dai.hang[KC].gia) = 36000  — HTTP 200 · đơn 36000 · App undefined · báo giá tong 36000 · đơn tong 36000
+   ✗ M5 co[L].uu_dai = null (khoá CÓ mặt) và co[0].uu_dai = null  — [{"ma":"thuong","ten":"Thường","ten_ngan":"M","gia":35000,"gia_hang":[{"hang_id":1,"gia":33250},{"hang_id":2,"gia":32200},{"hang_id":3,"gia":31500}]},{"m
+   ✗ C5 cỡ Thường: co[0].uu_dai GIỐNG HỆT uu_dai của món (cùng giá gốc 35.000)  — {"mon":null}
+   ✗ O1 đơn đã trả: dòng Trà cỡ L → co "lon"  — HTTP 200 · [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","so_phan":1,"don_g
+   ✗ O2 món một cỡ (Cam) → co null, khoá CÓ mặt  — {"ma":"pos_10","ten":"Nước Cam KC2","so_luong":1,"don_gia":20000,"thanh_tien":20000,"ghi_chu":null}
+   ✗ O4 đơn App CHƯA trả (QR): Trà L → co "lon", Cam → co null (khoá có mặt); topping con của Trà KHÔNG có khoá co  — HTTP 200 · [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_
+   ✗ O5 đơn App chưa trả có thân cũ (không co) → co null, khoá có mặt  — [{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","so_
+   ✗ O5b đơn thật cũ (co_ma NULL) → co null, khoá có mặt  — {"oid":11,"mon":[{"ma":"pos_9","ten":"Trà Sen KC2 (L)","so_luong":1,"don_gia":45000,"thanh_tien":45000,"ghi_chu":null,"topping":[{"ma":"pos_11","ten":"Nếp KC2","
+   TỔNG: 5 đạt · 23 hỏng · 28 ca
+   MÃ THOÁT: 1
+   Ghi chú: D5a / D5b (không đợt, không Giờ vàng — đối chiếu với co[L].gia / gia_hang có sẵn) và O3 (topping không có co), O6 (khách B → 404) XANH trên
+   gốc là đúng: đó là ca "phải KHÔNG đổi" (K5) — hành vi cũ giữ nguyên. Ca D1–D4 đỏ vì co[L].uu_dai CHƯA CÓ (App undefined), còn đơn giá máy chủ
+   = số tính tay (36.000 / 32.400 / 31.500 / 33.750) ngay trên gốc — việc này không đổi cách tính tiền.
+
+2) cong_cu/thu_COLY1.js (bài CŨ sửa — H1b danh sách TRẮNG khoá co[] thêm uu_dai, LUAT §6.7) chạy trên code gốc:
+   python3 cong_cu/ban_sao_goc.py d9a9b38 <nháp>/goc  (+ chép client/src không đổi vào cạnh)
+   node cong_cu/thu_COLY1.js --may-chu <nháp>/goc/server
+   ✗ H1b menu KHÔNG lộ hệ số nguyên liệu (danh sách trắng ma/ten/ten_ngan/gia/gia_hang/uu_dai — uu_dai: KH-CO-2 v56)  — [{"ma":"thuong",...,"gia_hang":[...]}] (không có uu_dai)
+   TỔNG: 87 đạt · 1 hỏng · 88 ca
+
+3) cong_cu/thu_HOPDONG_KH.js (bài CŨ — thêm ca v56) chạy trên HOP_DONG_API_KH.md + server/ của d9a9b38 (tạm đặt bản gốc vào cây, chạy xong trả lại):
+   ✗ v56: khối máy đọc /don/:ma có don.mon[].co; dòng bảng /menu nhắc co[].uu_dai, /don/:ma có `co` trong mon[]; "Ghi chú v56" đủ ý; nhật ký v56 KH-CO-2; PHIEN_BAN ≥ 56  — thiếu: `co[].uu_dai`, `co[].gia_hang`, KHÔNG gồm Giờ vàng, `pt`, `co[].gia`, `mon[]`, `null`, `topping[]` · v55
+   218 đạt · 1 hỏng
+
+Sau vá (code HEAD của nhánh):
+   node cong_cu/thu_KHCO2.js        → TỔNG: 28 đạt · 0 hỏng · 28 ca
+   node cong_cu/thu_COLY1.js        → TỔNG: 88 đạt · 0 hỏng · 88 ca
+   node cong_cu/thu_HOPDONG_KH.js   → 219 đạt · 0 hỏng
+   node cong_cu/thu_GIAMDOT1.js     → 91 đạt · 0 hỏng (không đổi bài — chạy canh uu_dai món)
+
+SỐ CA cong_cu/thu_KHCO2.js: 28
+SỐ CA cong_cu/thu_COLY1.js: 88
+
+━━ VIỆC THÊM 12.12 (thư App 12.12 — nghiệm thu 5–7) ━━
+Gốc = 1eb7c473 (bài thử mới đã commit, code / hợp đồng / nhãn CHƯA vá). Dựng: python3 cong_cu/ban_sao_goc.py 1eb7c473 <nháp>/g12
+(+ git archive 1eb7c473 client/src cong_cu HOP_DONG_API_KH.md vào <nháp>/g12).
+
+4) cong_cu/thu_NHUCAU1.js (bài CŨ sửa — thêm U5 nhãn ô dong_y_bat_buoc) — node cong_cu/thu_NHUCAU1.js --may-chu <nháp>/g12/server
+   ✗ U5 nhãn ô ghi đúng "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt", không còn nhãn cũ "từ bản số" / "(0 = tắt)"
+   TỔNG: 152 đạt · 1 hỏng
+
+5) cong_cu/thu_DONGY2.js (bài CŨ sửa — E5 khoá câu CHUA_DONG_Y mới) — node cong_cu/thu_DONGY2.js --may-chu <nháp>/g12/server
+   ✗ E5 lời CHUA_DONG_Y ở đăng ký mới, POST /don và 4 cửa (6 lần) = ĐÚNG MỘT câu "Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư và Điều kiện giao dịch chung của quán"  — 6 lần · POST /dang-nhap/xac-minh: "Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán" | …
+   TỔNG: 43 đạt · 1 hỏng · SỐ CA 44
+
+6) cong_cu/thu_HOPDONG_KH.js (bài CŨ — thêm ca "v56 bổ sung") — cd <nháp>/g12 && node cong_cu/thu_HOPDONG_KH.js (md + server của 1eb7c473)
+   ✗ v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 5 trường, /nhan-ma-bill data 4 trường, /menu topping_toi_da_phan, /toi khach.hoa_don; KHÔNG có /voucher data[].valid_to; "Ghi chú v56" có câu `pos_kh_dong_y.phien_ban` MỘT số chung; lời CHUA_DONG_Y mới trong hợp đồng, không còn lời cũ  — thiếu: /voucher data[].code, …
+   219 đạt · 1 hỏng
+
+Sau vá (HEAD 93882214):
+   node cong_cu/thu_NHUCAU1.js      → TỔNG: 153 đạt · 0 hỏng
+   node cong_cu/thu_DONGY2.js       → TỔNG: 44 đạt · 0 hỏng · SỐ CA 44
+   node cong_cu/thu_HOPDONG_KH.js   → 220 đạt · 0 hỏng
+   python3 viec/KH-CO-2/dot_bien.py → 11 đột biến · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng: DONGY2 44/0 · KHCO2 28/0 · NHUCAU1 153/0)
+
+SỐ CA cong_cu/thu_DONGY2.js: 44
+
+━━ SOÁT VÒNG 2 (lỗi nhẹ — LUAT §6.5) ━━ bài sửa trước, chạy trên code CHƯA vá vòng 2 (HEAD d8f0c1fc = 93882214 + bài thử):
+7) node cong_cu/thu_NHUCAU1.js
+   ✗ U6 hướng dẫn cạnh ô ghi "Gõ SỐ PHIÊN BẢN App", không còn "số bản chính sách App đang hiện"; lời báo Lưu = "số phiên bản App ${v}", không còn "Chính sách riêng tư từ bản ${v}"  — ["Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) …
+   TỔNG: 153 đạt · 1 hỏng
+8) node cong_cu/thu_HOPDONG_KH.js (v56b nay đòi /diem history[] 7 trường: + order_id, expires_at)
+   ✗ v56 bổ sung: khối máy đọc có /voucher data[] 8 trường, /diem history[] 7 trường, … (dòng in bị cắt ở 300 ký tự — chỉ đổi danh sách /diem 5 → 7 trường nên phần thiếu là hai trường mới)
+   219 đạt · 1 hỏng
+   (bài sửa này cũng ĐỎ trên gốc 1eb7c473 — mục 6 ở trên: ca v56 bổ sung đỏ.)
+Sau vá vòng 2 (HEAD d77f6c01):
+   node cong_cu/thu_NHUCAU1.js      → TỔNG: 154 đạt · 0 hỏng
+   node cong_cu/thu_HOPDONG_KH.js   → 220 đạt · 0 hỏng
+   python3 viec/KH-CO-2/dot_bien.py → 13 đột biến · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng: DONGY2 44/0 · KHCO2 28/0 · NHUCAU1 154/0)
+
+SỐ CA cong_cu/thu_NHUCAU1.js: 154
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 220

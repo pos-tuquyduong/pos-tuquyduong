@@ -637,7 +637,7 @@ async function main() {
       && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
   });
 
-  // DONG-Y-2: ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" (khoá dong_y_bat_buoc, 0 = tắt, chỉ chủ quán — máy chủ thử ở thu_DONGY2.js). ĐỎ trên gốc bd037d1 (chưa có ô).
+  // DONG-Y-2: ô bắt buộc đồng ý — nay nhãn "Số phiên bản App bắt buộc …" (KH-CO-2) (khoá dong_y_bat_buoc, 0 = tắt, chỉ chủ quán — máy chủ thử ở thu_DONGY2.js). ĐỎ trên gốc bd037d1 (chưa có ô).
   await chay('Màn App khách hàng — ô bắt buộc đồng ý', async () => {
     const tep = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
     const M = await (await chayMan(tep))({}, traMan(false));
@@ -661,6 +661,19 @@ async function main() {
     const M3 = await (await chayMan(tep))({}, traDaLuu(true));
     k('U4 đã lưu 2 → ô hiện 2; tải lỗi 500 → KHÔNG vẽ ô (không hiện "0" sai)', String(M2.viec('dong-y-bat-buoc')[0]?.props.value) === '2'
       && M3.viec('dong-y-bat-buoc').length === 0, `${M2.viec('dong-y-bat-buoc')[0]?.props.value} · ${M3.viec('dong-y-bat-buoc').length}`);
+    // KH-CO-2 (thư App KH 12.12): nhãn ô nói rõ đây là SỐ phiên bản App (bản chính sách 3 = số 2), 0 là tắt — chỉ đổi chữ. ĐỎ trên gốc d9a9b38.
+    const CAU_NHAN = 'Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt';
+    const nhan = M.tim((e) => e.type === 'span' && M.chu(e) === CAU_NHAN);
+    const nhanCu = M.tim((e) => e.type === 'span' && (/từ bản số/.test(M.chu(e)) || M.chu(e) === '(0 = tắt)'));   // ô "Mới … ngày (0 = tắt)" là ô KHÁC — không đếm
+    k('U5 nhãn ô ghi đúng "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt", không còn nhãn cũ "từ bản số" / "(0 = tắt)"',
+      nhan.length === 1 && nhanCu.length === 0, js(M.tim((e) => e.type === 'span').map((e) => M.chu(e))));
+    // KH-CO-2 soát vòng 2 (K4): đoạn hướng dẫn cạnh ô và lời báo sau khi Lưu nói CÙNG một nghĩa với nhãn (số phiên bản App, không phải số bản chính
+    // sách) — câu cũ "Gõ ĐÚNG số bản chính sách" dắt chủ quán gõ 3 → khoá đăng ký khách mới. ĐỎ trên gốc 93882214.
+    const huongDan = M.tim((e) => e.type === 'p' && /Khi bật/.test(M.chu(e)));
+    const nguon = fs.readFileSync(tep, 'utf8');
+    k('U6 hướng dẫn cạnh ô ghi "Gõ SỐ PHIÊN BẢN App", không còn "số bản chính sách App đang hiện"; lời báo Lưu = "số phiên bản App ${v}", không còn "Chính sách riêng tư từ bản ${v}"',
+      huongDan.length === 1 && M.chu(huongDan[0]).includes('Gõ SỐ PHIÊN BẢN App') && !/số bản chính sách App đang hiện/.test(M.chu(huongDan[0]))
+      && nguon.includes('số phiên bản App ${v}') && !nguon.includes('Chính sách riêng tư từ bản ${v}'), js(huongDan.map((e) => M.chu(e))));
   });
 
   await chay('Form Nhập', async () => {

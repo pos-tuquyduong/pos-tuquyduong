@@ -2,7 +2,7 @@
 // nội dung App, không sửa / không xem gì khác). Tạo / thu hồi hỏi PIN chủ quán; khoá hiện ĐÚNG MỘT lần sau khi tạo (máy chủ chỉ giữ băm).
 // Ai được sửa nội dung App: tick ở Quản lý › Ai được làm gì, nhóm "App khách hàng".
 // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" (mặc định tắt; máy chủ chỉ cho chủ quán đổi).
-// DONG-Y-2: ô "Bắt buộc đồng ý Chính sách riêng tư từ bản số" (khoá dong_y_bat_buoc, 0 = tắt; máy chủ kiểm số + chỉ chủ quán).
+// DONG-Y-2: ô "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt" (khoá dong_y_bat_buoc; máy chủ kiểm số + chỉ chủ quán).
 import { useEffect, useState } from 'react';
 import { Plus, Copy, Ban, Smartphone } from 'lucide-react';
 import { api, ndKhoaApi, theViApi } from '../../utils/api';
@@ -44,7 +44,7 @@ export default function AppKhachHang() {
   };
   const luuDongY = async () => {
     const v = dongY.trim();
-    try { await api.put('/settings', { settings: { dong_y_bat_buoc: v } }); baoXong(v === '0' ? 'Đã tắt bắt buộc đồng ý chính sách' : `Khách cần đồng ý Chính sách riêng tư từ bản ${v}`); }
+    try { await api.put('/settings', { settings: { dong_y_bat_buoc: v } }); baoXong(v === '0' ? 'Đã tắt bắt buộc đồng ý chính sách' : `Khách cần đồng ý chính sách — số phiên bản App ${v}`); }
     catch (e) { baoLoiTu('lưu số bản bắt buộc đồng ý', e); }
   };
   const doiHoaDon = async (bat) => {
@@ -132,14 +132,13 @@ export default function AppKhachHang() {
       {dongY !== null && (
         <div style={{ marginTop: '1.5rem' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span>Bắt buộc đồng ý <b>Chính sách riêng tư</b> từ bản số</span>
+            <span>Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt</span>
             <input className="form-input" type="number" min={0} max={9999} step={1} style={{ width: 90 }} data-viec="dong-y-bat-buoc" value={dongY}
               aria-label="Số bản bắt buộc đồng ý" onChange={(e) => setDongY(e.target.value)} />
-            <span>(0 = tắt)</span>
             <button type="button" className="btn btn-primary" data-viec="luu-dong-y" disabled={!/^\d{1,4}$/.test(dongY.trim())} onClick={luuDongY}>Lưu</button>
           </div>
           <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0 0' }}>
-            Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) — gõ số lớn hơn bản App có thì khách mới không đăng ký được. Khi bật: khách mới phải tích đồng ý
+            Gõ SỐ PHIÊN BẢN App đang hiện (hỏi App KH — Chính sách riêng tư bản 3 = số 2), không gõ số bản chính sách — gõ số lớn hơn số App có thì khách mới không đăng ký được. Khi bật: khách mới phải tích đồng ý
             mới tạo được tài khoản; khách cũ chưa đồng ý vẫn đăng nhập, xem bình thường, chỉ phải đồng ý trước khi Đặt đơn, nhận điểm, nhận mã bill, đổi quà
             hay nhập gift card trên App. Quầy không đổi gì.
           </p>
