@@ -35,6 +35,8 @@ DOT_BIEN = [
   # ── việc thêm 12.12: nhãn ô dong_y_bat_buoc (NHUCAU1 U5), câu CHUA_DONG_Y (DONGY2 E5) ──
   ('BV-NHAN-DONG-Y', [(APPKH, NHAN_MOI, 'Bắt buộc đồng ý <b>Chính sách riêng tư</b> từ bản số</span>', 1)], r'✗ U5 ', B_NC),
   ('VS-NHAN-DONG-Y-SOT', [(APPKH, 'onChange={(e) => setDongY(e.target.value)} />\n', 'onChange={(e) => setDongY(e.target.value)} />\n            <span>(0 = tắt)</span>\n', 1)], r'✗ U5 ', B_NC),
+  ('VS-HUONG-DAN-CU', [(APPKH, 'Gõ SỐ PHIÊN BẢN App đang hiện (hỏi App KH — Chính sách riêng tư bản 3 = số 2), không gõ số bản chính sách — gõ số lớn hơn số App có', 'Gõ ĐÚNG số bản chính sách App đang hiện (hỏi App KH) — gõ số lớn hơn bản App có', 1)], r'✗ U6 ', B_NC),   # soát vòng 2
+  ('BV-BAO-LUU-CU', [(APPKH, '`Khách cần đồng ý chính sách — số phiên bản App ${v}`', '`Khách cần đồng ý Chính sách riêng tư từ bản ${v}`', 1)], r'✗ U6 ', B_NC),   # soát vòng 2
   ('BV-CAU-DONG-Y', [(LOI, CAU_MOI, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán', 1)], r'✗ E5 ', B_DY),
   ('VS-CAU-DONG-Y-THIEU', [(LOI, CAU_MOI, 'Để tiếp tục, bạn cần đọc và đồng ý Chính sách riêng tư của quán', 1)], r'✗ E5 ', B_DY),
 ]
