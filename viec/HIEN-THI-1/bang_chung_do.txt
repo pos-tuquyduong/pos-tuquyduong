@@ -1,10 +1,10 @@
 HIEN-THI-1 — bằng chứng ĐỎ trên code gốc / XANH sau vá
 =======================================================
-Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa 1, commit 810dfec) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
+Bài thử: cong_cu/thu_HIENTHI1.js (bản cuối sau vòng sửa 1, commit 8bb8398e) + hai bài cũ đổi vì hành vi đổi (LUAT_XAY_APP §6.8):
 cong_cu/thu_GIAODIEN5.js, cong_cu/thu_GIAODIEN4b.js (commit b1aa522).
 Gốc = cây của commit 801454d (PHIEU: HIEN-THI-1 — main d03494d + phiếu), lấy bằng `git archive 801454d` vào thư mục nháp.
 
-SỐ CA cong_cu/thu_HIENTHI1.js: 24
+SỐ CA cong_cu/thu_HIENTHI1.js: 26
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
 SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
 
@@ -20,14 +20,15 @@ SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
   ✗ A8a khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung:not(.bh-noi) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom)) (máy tính: env() = 0 → 1rem như cũ); không luật .bh-khung nào trong @media đặt lại padding-bottom  — (không khai)
   ✗ A9a .o-ban-hang .main-content (điện thoại) overflow-y: auto — khung cao cố định: nội dung dài hơn (màn báo lỗi…) vẫn cuộn được, không bị cắt
   ✗ A10a thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom  — 10px16px
-  ✗ A1b … ✗ A2b … ✗ A3b … ✗ A4b … ✗ A5b … ✗ A6b … ✗ A8b … ✗ A9b … ✗ A10b  (cùng 9 phép trên CSS nguồn index.css + banHang.css)
+  ✗ A11a màn kết thúc một cột (.bh-hai-trang .bh-xong) cuộn trong khung như trang giỏ: height 100%, overflow-y auto, các con flex-shrink 0 (khung xem trước hoá đơn không co), lề tự động thay justify-content center  —  ·  ·  ·  ·  · 
+  ✗ A1b … ✗ A2b … ✗ A3b … ✗ A4b … ✗ A5b … ✗ A6b … ✗ A8b … ✗ A9b … ✗ A10b … ✗ A11b  (cùng 10 phép trên CSS nguồn index.css + banHang.css)
   ✗ B3 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH)
   (xanh trên gốc — đúng ý: A0, A7a, A7b máy tính giữ luật cũ; B1, B2 khung có sẵn)
-SỐ CA: 24
-✗ 5 đạt · 19 hỏng
+SỐ CA: 26
+✗ 5 đạt · 21 hỏng
 
 ── 2. Phần Chromium (D, ngoài SỐ CA) trên GỐC (máy chủ + client/dist của gốc) ──
-  phần D — 25/69 đạt (44 hỏng). Mọi ca có dải đều đỏ, mọi ca 0 dải xanh (đúng ảnh chủ quán — lỗi chỉ hiện khi có dải phía trên):
+  phần D — 25/72 đạt (47 hỏng). Mọi ca có dải đều đỏ, mọi ca 0 dải xanh (đúng ảnh chủ quán — lỗi chỉ hiện khi có dải phía trên):
   ✗ D1 [390×844 · 1 dải] giỏ 1 món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy 776 ≤ 721)  — đáy thanh 776.0 · đỉnh thanh 728.0 · vạch 721.0
   ✗ D1 [390×844 · 2 dải] giỏ 1 món: thanh "Xem giỏ" nằm trọn trên thanh đáy + nút tròn (đáy 846 ≤ 721)  — đáy thanh 846.4 · đỉnh thanh 798.4 · vạch 721.0
   ✗ D5 [390×844 · 2 dải] giỏ 1 món: trang Bán hàng KHÔNG cuộn dọc cả trang (thừa 126 px) — mọi phần nằm trong một màn  — trang dài hơn màn 126 px
@@ -37,13 +38,15 @@ SỐ CA: 24
   ✗ D6 [390×844 · 1 dải] nhóm ít món (1 thẻ): thanh "Xem giỏ" nằm sát trên thanh đáy (cách -55 px ≤ 12), không lơ lửng  — đáy thanh 776.0 · vạch 721.0
   ✗ D1 [375×667 · 1 dải] … đáy 633 ≤ 578 · ✗ D1 [430×932 · 2 dải] … đáy 934 ≤ 809 · ✗ D4 [430×932] … đáy 916 ≤ 898 (cùng dạng ở mọi cỡ / số dải ≥ 1)
   ✓ D4 [375×667] khung chọn món (không safe-area) · ✓ D1/D2/D3/D5/D6 [mọi cỡ · 0 dải]
+  ✗ D8 [390×844 · 2 dải] màn kết thúc sau khi thu: nút cuối "Đơn mới" không bị che, đáy 791 ≤ 721, trang không cuộn, khung xem trước hoá đơn không bị co (cao 260 ≥ 100)  — không che: false · đáy nút 791.0 · vạch 721.0 · trang cuộn 179 · cao khung xem trước 260
+  ✗ D8 [375×667 · 2 dải] … đáy 614 ≤ 578 · ✗ D8 [430×932 · 2 dải] … đáy 844 ≤ 809  (lỗi CÓ SẴN trên gốc, cùng khuôn — tìm ra ở vòng sửa 1)
   ✓ D7 [mọi cỡ] màn nội dung dài — gốc trang tự cuộn, đúng (D7 là ca CHỐNG HỒI QUY cho bản vá, không phải ca của lỗi gốc; đỏ ở mục 4b)
   "2 dải" = trạm in (khu-dai) + dải việc của Layout (DaiViec) — cả hai NGOÀI .bh; mức 2 bật thêm "Đang bán không kiểm kho" (trong .bh).
 
 ── 3. SAU VÁ (HEAD, client/dist đã build): node cong_cu/thu_HIENTHI1.js ──
-SỐ CA: 24
-✓ 24 đạt · 0 hỏng
-  phần D — 69/69 đạt (vd D1 [390×844 · 2 dải] đáy 720 ≤ 721 · D4 [390×844] đáy 794 ≤ 810 · D5 thừa 0 px · D7 [375×667] đáy 577 ≤ 578)
+SỐ CA: 26
+✓ 26 đạt · 0 hỏng
+  phần D — 72/72 đạt (vd D1 [390×844 · 2 dải] đáy 720 ≤ 721 · D4 [390×844] đáy 794 ≤ 810 · D5 thừa 0 px · D7 [375×667] đáy 577 ≤ 578 · D8 [390×844] đáy 668 ≤ 721, khung xem trước 260)
 
 ── 4. Đột biến tầng Chromium ──
   a) quay lại phép trừ cố định = chính code gốc → mục 2: 25/69.
@@ -55,8 +58,11 @@ SỐ CA: 24
      ✗ D7 [390×844] … (đáy 760 ≤ 721) · ✗ D7 [430×932] … (đáy 848 ≤ 809)
      (Bản D7 đầu tiên dùng khối 1500 px — đột biến SỐNG 69/69: tràn RA NGOÀI hộp khung thì trang tự cuộn. Tràn ÍT, còn trong phần đệm đáy của
      khung, mới là ca che thật — D7 sửa thành tràn 40 px.)
+  c) vòng sửa 1 — gỡ `.bh-hai-trang .bh-xong>*{flex-shrink:0}` khỏi dist (dot_bien_d8.py, nháp; trả lại bằng git checkout -- <file>): phần D — 69/72, 3 hỏng ở D8:
+     ✗ D8 [390×844 · 2 dải] … khung xem trước hoá đơn không bị co (cao 12 ≥ 100)  — không che: true · đáy nút 668.0 · vạch 721.0 · trang cuộn 0 · cao khung xem trước 12
+     (bản vá đầu của D8 chỉ có overflow-y — ảnh cho thấy khung xem trước co về 12 px; phép caoXem thêm vì thế.)
 
-── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 28/28 ĐÚNG (25 BẮT · 3 đối chứng K5 XANH-ĐÚNG) ──
+── 5. Đột biến phần tĩnh: python3 viec/HIEN-THI-1/dot_bien.py → ĐỘT BIẾN: 33/33 ĐÚNG (30 BẮT · 3 đối chứng K5 XANH-ĐÚNG) ──
 
 ══ B. Bài cũ đổi vì hành vi đã duyệt đổi (phiếu: bỏ phép trừ cố định) — bài SỬA thường, §6.8 ══
 
