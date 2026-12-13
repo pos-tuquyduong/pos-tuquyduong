@@ -221,22 +221,22 @@ router.get('/:id', authenticate, async (req, res) => {
       );
     }
 
-    // Lấy giao dịch gần đây
+    // Lấy giao dịch gần đây — KHACH-LOI-1: hai bảng chỉ có customer_phone (không có customer_id → trước đây luôn 500)
     const recentTransactions = await query(
       `SELECT * FROM pos_balance_transactions 
-       WHERE customer_id = ? 
+       WHERE customer_phone = ? 
        ORDER BY created_at DESC 
        LIMIT 10`,
-      [customer.id]
+      [customer.phone]
     );
 
     // Lấy đơn hàng gần đây
     const recentOrders = await query(
       `SELECT * FROM pos_orders 
-       WHERE customer_id = ? 
+       WHERE customer_phone = ? 
        ORDER BY created_at DESC 
        LIMIT 10`,
-      [customer.id]
+      [customer.phone]
     );
 
     res.json({
@@ -344,7 +344,8 @@ router.post('/', authenticate, async (req, res) => {
     // Validate
     if (!phone || !name) {
       return res.status(400).json({ 
-        error: 'Vui lòng nhập số điện thoại và tên khách hàng' 
+        error: 'Vui lòng nhập số điện thoại và tên khách hàng',
+        code: phone ? 'TEN_TRONG' : 'SDT_KHONG_HOP_LE'   // KHACH-LOI-1: mã theo trường đang thiếu (cùng bộ mã với taoKhach bên dưới)
       });
     }
 

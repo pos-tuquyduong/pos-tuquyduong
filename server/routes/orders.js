@@ -182,7 +182,7 @@ router.get("/:id", authenticate, async (req, res) => {
       req.params.id,
     ]);
     if (!order) {
-      return res.status(404).json({ error: "Không tìm thấy đơn hàng" });
+      return res.status(404).json({ error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" });
     }
 
     const items = await query(
@@ -1902,7 +1902,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   let order, huyGiao, hoan;
   order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
   if (!order) {
-    return { loi: { status: 404, body: { error: "Không tìm thấy đơn hàng" } } };
+    return { loi: { status: 404, body: { error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" } } };
   }
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
@@ -2132,7 +2132,7 @@ router.delete("/:id", authenticate, async (req, res) => {
       order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [req.params.id]);
       if (!order) {
         await tx.rollback();
-        return res.status(404).json({ error: "Không tìm thấy đơn hàng" });
+        return res.status(404).json({ error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" });
       }
       if (await laDonNap(tx, order.id)) {   // NAP-1 (D): đơn nạp không xoá — xoá là hoàn tiền nạp + mất dấu tiền vào két
         await tx.rollback();
