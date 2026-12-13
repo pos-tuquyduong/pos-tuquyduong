@@ -169,7 +169,7 @@ async function main() {
   const kho = boChuThichJs(DOCCL('pages', 'Kho', 'index.jsx'));
   k('A2a Kho: ← nằm TRONG khối tiêu đề, đứng TRÁI "Quản lý kho" (<div className="tieu-de-hang"><NutLui … /><TieuDeMan …)', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{Package\} ten="Quản lý kho" \/><\/div>/.test(kho));
   const ql = boChuThichJs(DOCCL('pages', 'QuanLy', 'QuanLy.jsx'));
-  k('A2b Quản lý: ← trong khối tiêu đề, trái tiêu đề; ô tìm nhanh vẫn nằm trong header', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{LayoutGrid\} ten="Quản lý" \/><\/div>/.test(ql) && /<input type="search"/.test(ql));
+  k('A2b Cài đặt (/quan-ly): ← trong khối tiêu đề, trái tiêu đề; ô tìm nhanh vẫn nằm trong header', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{LayoutGrid\} ten="Cài đặt" \/><\/div>/.test(ql) && /<input type="search"/.test(ql));
   const tram = boChuThichJs(DOCCL('pages', 'TramIn', 'index.jsx'));
   k('A2d Trạm in: CẢ HAI nhánh vẽ (bình thường + "Quán chưa bật trạm in") đều có ← — đếm <NutLui ≥ 2', dem(tram, /<NutLui\b/g) >= 2, `${dem(tram, /<NutLui\b/g)} nút`);
   const rep = boChuThichJs(DOCCL('pages', 'Reports.jsx'));
