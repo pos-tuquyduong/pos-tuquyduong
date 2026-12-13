@@ -105,7 +105,7 @@ async function main() {
   k('C2b chỗ trượt cho khung dính: khối cha `.nc-goc` (phần tử con ::after cao = cỡ khung + lề ngoài dưới ÂM cùng cỡ); NhuCau.jsx gắn lớp nc-goc cho khối cha của bảng',
     /margin-bottom:\s*calc\(-1 \* var\(--nc-dinh\)\)/.test(goc) && /\.nc-goc::after \{[^}]*display:\s*block;[^}]*height:\s*var\(--nc-dinh\)/.test(css0)
     && /<div className="nc-goc"/.test(SX('pages', 'CaiDat', 'NhuCau.jsx')), js([goc.trim(), khung.trim()]));
-  k('C3 K5đầu cột + cột tên món vẫn dính TRONG khung (thead th sticky top; .nc-ten-mon sticky left)', /\.nc-bang thead th \{[^}]*position:\s*sticky;[^}]*top:\s*0/.test(css) && /\.nc-ten-mon \{[^}]*position:\s*sticky;[^}]*left:\s*0/.test(css));
+  k('C3 K5 đầu cột + cột tên món vẫn dính TRONG khung (thead th sticky top; .nc-ten-mon sticky left)', /\.nc-bang thead th \{[^}]*position:\s*sticky;[^}]*top:\s*0/.test(css) && /\.nc-ten-mon \{[^}]*position:\s*sticky;[^}]*left:\s*0/.test(css));
   const kt = (() => { try { return fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8'); } catch { return ''; } })();
   k('Z1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này', /^chayBaiThat\('cong_cu\/thu_GIAODIEN6\.js'\);/m.test(kt));
 
