@@ -82,7 +82,7 @@ router.post('/redeem', authenticateServiceOrUser, async (req, res) => {
   }
 });
 
-// GET /api/pos/loyalty/qua/:phone — quà đổi được (đủ / chưa đủ điểm) + quà đã đổi của khách.
+// GET /api/pos/loyalty/qua/:phone — quà đổi được (đủ / chưa đủ điểm; rỗng khi quán tạm dừng — doi_qua_bat false) + quà đã đổi của khách.
 router.get('/qua/:phone', authenticate, async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
