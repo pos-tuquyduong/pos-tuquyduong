@@ -59,7 +59,9 @@ DOT_BIEN = [
   ('BV-LOP-KHOI-CHA', [(NC, '<div className="nc-goc" style={{ marginTop', '<div style={{ marginTop')], r'✗ C2b '),
   ('VS-KHUNG-100VH', [(C, '.nc-goc { --nc-dinh: 65vh;', '.nc-goc { --nc-dinh: 100vh;')], r'✗ C2 '),
   ('VS-KHUNG-HET-CUON', [(C, ' top: env(safe-area-inset-top); overflow: auto;', ' top: env(safe-area-inset-top);')], r'✗ C2 '),
-  ('BV-DINH-DAU-COT', [(C, '.nc-bang thead th { position: sticky; top: 0;', '.nc-bang thead th {')], r'✗ C3 '),
+  ('BV-NEN-KHUNG', [(C, ' max-height: var(--nc-dinh); background: var(--trang);', ' max-height: var(--nc-dinh);')], r'✗ (C2c|C4f) '),
+  ('VS-NEN-KHUNG-TRONG-SUOT', [(C, ' max-height: var(--nc-dinh); background: var(--trang);', ' max-height: var(--nc-dinh); background: var(--trang); background: rgba(0, 0, 0, 0);')], r'✗ C4f '),
+  ('BV-DINH-DAU-COT',[(C, '.nc-bang thead th { position: sticky; top: 0;', '.nc-bang thead th {')], r'✗ C3 '),
   ('BV-DINH-TEN', [(C, '.nc-ten-mon { position: sticky; left: 0; z-index: 1; }', '.nc-ten-mon { }')], r'✗ C3 '),
   # bộ kiểm
   ('BV-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_GIAODIEN6.js');", '')], r'✗ Z1 '),

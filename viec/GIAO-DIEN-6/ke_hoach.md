@@ -12,13 +12,13 @@ Cuộn trang nằm ở CỬA SỔ (`.main-content`, `.page-content`, `.card` đ�
 - GIỮ (K5, mỗi cái một ca "phải KHÔNG đổi"): `/quan-ly`, `TEN_VAI_TRO.manager` (Layout.jsx:47), `TEN_VAI.manager` (Settings.jsx:40), `GIAO_*` của Kho/ViecHomNay, card "Quản lý nhân viên",
   "Quản lý giá bán", "Quản lý kho" (động từ / tên màn khác, không phải tab).
 - Chữ lặp "Cài đặt › Cài đặt…": `TEN_THE[tab] || 'Cài đặt'` (Settings.jsx:840) → `'Chưa có mục nào'` (chỉ hiện khi tài khoản không có thẻ nào); `Cài đặt Hóa đơn` → `In bill & tem`
-  (trùng tên nút ở menu — xem B). Tên nhóm "Cài đặt quán" GIỮ: phiếu không nêu, 11 bài thử + nhãn quyền "Cài đặt quán" (QUYEN-RA-1) dùng chung chữ đó → ghi Phát hiện, không mở rộng.
+  (trùng tên nút ở menu — xem B). Tên nhóm "Cài đặt quán" GIỮ: phiếu không nêu, 10 bài thử + nhãn quyền "Cài đặt quán" (QUYEN-RA-1) dùng chung chữ đó → ghi Phát hiện, không mở rộng.
 - Không sửa `AppKhachHang.jsx` (Cấm): có câu "Quản lý › Ai được làm gì" ở dòng 3 (chú thích) + 99 (chữ hiện cho chủ quán) → ghi Phát hiện.
 
 ## B. Nút "Thông tin quán & giờ mở cửa" + rà nút ↔ tiêu đề
 - menu.js:76 `ten` + `tuKhoa` (thêm `thong tin quan`, `ten quan`, `ho kinh doanh`; GIỮ `gio hoat dong`, `dong cua`, và nhờ tên nút chứa "giờ mở cửa" nên `gio mo cua` vẫn khớp — K5, AM-THANH-1 G23).
   Settings.jsx `TEN_THE.gioHoatDong` cùng chữ.
-- Rà 22 nút (bảng trong trang_thai.md): lệch chữ chỉ có 2: "Mã giảm giá" ↔ tiêu đề "Mã chiết khấu" (DiscountCodes.jsx:272), "In bill & tem" ↔ "Cài đặt Hóa đơn" (InvoiceSettings.jsx:758) → đổi TIÊU ĐỀ theo tên nút
+- Rà 22 nút (bảng trong trang_thai.md): lệch chữ có 3: "Giờ mở cửa" (nút ↔ "Thông tin quán · Giờ mở cửa"), "Mã giảm giá" ↔ tiêu đề "Mã chiết khấu" (DiscountCodes.jsx:272), "In bill & tem" ↔ "Cài đặt Hóa đơn" (InvoiceSettings.jsx:758) → đổi TIÊU ĐỀ theo tên nút
   (nút là chữ chủ quán đã chốt ở menu). Còn lại khớp. Bài thử khoá cả 25 cặp bằng phép so sinh từ `luoiQuanLy` (không danh sách thứ hai).
 
 ## C. Bảng "Gắn nhu cầu cho món" đứng yên tiêu đề khi kéo cả trang
@@ -36,7 +36,7 @@ Cuộn trang nằm ở CỬA SỔ (`.main-content`, `.page-content`, `.card` đ�
 | C | C1 (Chromium thật, 390 · 820 · 1440, CSS THẬT trong khung `.app-layout > .main-content > .page-content > .card`): kéo cả cửa sổ xuống 700 px → đầu cột + ô góc + (cuộn ngang) cột tên còn trong màn hình; C2 kéo trong khung vẫn như cũ (C1c của NHUCAUBANG1) · C2 / C2b / C3 (tĩnh, có / không Chromium cùng số ca): `.nc-bang` sticky top 0 + vẫn khung ≤ 70vh + có chỗ trượt (`.nc-goc::after`, lề âm) + đầu cột / cột tên vẫn dính trong khung; C4a–e (Chromium): kéo cả trang → đầu cột còn thấy; không để trống; cuộn trong khung như cũ |
 | Chung | Z1 `kiem_tra_truoc_khi_giao.js` gọi bài mới · build + `--day-du` |
 Đột biến (`dot_bien.py`): BV-MENU-TEN · BV-MENU-DT · BV-TIEU-DE-QUANLY · BV-NUTLUI-<từng file> · BV-NHAN-GIO-MO-CUA · BV-TUKHOA-HO-KD · BV-TEN-THE · VS-DOI-TEN-VAI-TRO (đổi nhầm vai trò — phải BẮT) · VS-TIEU-DE-LAP · BV-STICKY-KHUNG · VS-STICKY-BOTTOM · VS-KHUNG-100VH. Mỗi cái chạy được từng tên, có đối chứng.
-Bài cũ phải đổi chữ (đỏ sau sửa vì khoá chữ cũ — ghi số chính xác sau khi chạy): GIAODIEN1, BH2, GIAODIEN2, GIAODIEN5, GONMENU1, GONMENU2, DONGOP1, DTLUI1, AMTHANH1, KHOGON2, QUANTT1 (nếu có). Đều là bài SỬA thường (bản gốc chạy trên code mới ĐỎ — luật 6.8/6.9), mỗi bài một dòng `SỐ CA`.
+Bài cũ phải đổi chữ (số chính xác sau khi chạy — xem bang_chung_do.txt): GIAODIEN1, BH2, GIAODIEN2, GIAODIEN5, GONMENU1, GONMENU2, DONGOP1, DTLUI1, AMTHANH1 (9 bài; KHOGON2 / QUANTT1 thử rồi KHÔNG cần đổi). Đều là bài SỬA thường (bản gốc chạy trên code mới ĐỎ — luật 6.8/6.9), mỗi bài một dòng `SỐ CA`.
 
 ## Không làm / ngoài phạm vi
 Không đụng máy chủ, bản mẫu, `AppKhachHang.jsx`, tên nhóm "Cài đặt quán", `TIEN_DO_*.json`.

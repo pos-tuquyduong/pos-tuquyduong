@@ -105,6 +105,7 @@ async function main() {
   k('C2b chỗ trượt cho khung dính: khối cha `.nc-goc` (phần tử con ::after cao = cỡ khung + lề ngoài dưới ÂM cùng cỡ); NhuCau.jsx gắn lớp nc-goc cho khối cha của bảng',
     /margin-bottom:\s*calc\(-1 \* var\(--nc-dinh\)\)/.test(goc) && /\.nc-goc::after \{[^}]*display:\s*block;[^}]*height:\s*var\(--nc-dinh\)/.test(css0)
     && /<div className="nc-goc"/.test(SX('pages', 'CaiDat', 'NhuCau.jsx')), js([goc.trim(), khung.trim()]));
+  k('C2c khung dính chồng lên khối sau nên có NỀN ĐẶC bằng biến màu chung (background: var(--trang)) — không thì chữ khối sau lộ xuyên qua phần khung bên phải bảng', /(^|[;\s])background:\s*var\(--trang\)/.test(khung), khung.trim());
   k('C3 K5 đầu cột + cột tên món vẫn dính TRONG khung (thead th sticky top; .nc-ten-mon sticky left)', /\.nc-bang thead th \{[^}]*position:\s*sticky;[^}]*top:\s*0/.test(css) && /\.nc-ten-mon \{[^}]*position:\s*sticky;[^}]*left:\s*0/.test(css));
   const kt = (() => { try { return fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8'); } catch { return ''; } })();
   k('Z1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này', /^chayBaiThat\('cong_cu\/thu_GIAODIEN6\.js'\);/m.test(kt));
@@ -128,7 +129,7 @@ async function phanC(css) {
     <div class="nc-goc" style="margin-top:1.5rem"><div class="nc-cong-cu"><span>công cụ</span></div>
       <div class="nc-bang"><table><thead><tr><th>Món</th>${cot.map((c, i) => `<th data-cot="c${i}"><span>${c}</span></th>`).join('')}</tr></thead><tbody>${hang}</tbody></table></div>
     </div>
-    <div id="duoi" style="height:1500px">phần dưới</div></div></div></main></div></body></html>`;
+    <div id="duoi" style="height:1500px"><b>Thông báo cho khách</b> — chữ của khối nằm SAU bảng (ThongBaoKhach thật): không được lộ xuyên qua khung dính<input style="width:100%"></div></div></div></main></div></body></html>`;
   try {
     for (const [rong, cao] of [[390, 780], [820, 1100], [1440, 900]]) {
       const tr = await trinh.newPage({ viewport: { width: rong, height: cao } });
@@ -137,7 +138,8 @@ async function phanC(css) {
       const d = await tr.evaluate(() => {
         const r = (e) => e.getBoundingClientRect();
         const khung = document.querySelector('.nc-bang'), dau = khung.querySelector('thead th[data-cot]'), goc = khung.querySelector('thead th:not([data-cot])');
-        const hoTrong = Math.round(r(document.getElementById('duoi')).top - r(khung).bottom);   // khoảng trống giữa bảng và khối sau
+        const nenKhung = getComputedStyle(khung).backgroundColor;   // trong suốt = rgba(0, 0, 0, 0)
+        const hoTrong =Math.round(r(document.getElementById('duoi')).top - r(khung).bottom);   // khoảng trống giữa bảng và khối sau
         const truoc = { dau: Math.round(r(dau).top), khungTop: Math.round(r(khung).top) };
         window.scrollTo(0, 900);   // khối nhu cầu bắt đầu ~ 500 px, kéo qua đầu khung → tiêu đề không dính khung thì trôi mất
         const sau = { dau: Math.round(r(dau).top), khungTop: Math.round(r(khung).top), caoKhung: Math.round(r(khung).height), goc: Math.round(r(goc).top) };
@@ -145,13 +147,18 @@ async function phanC(css) {
         const ngang = { goc: Math.round(r(goc).left - r(khung).left - khung.clientLeft), ten: Math.round(r(khung.querySelector('td.nc-ten-mon')).left - r(khung).left - khung.clientLeft) };
         khung.scrollTop = 300;   // kéo trong khung vẫn như cũ
         const trong = { dau: Math.round(r(dau).top - r(khung).top - khung.clientTop) };
-        return { hoTrong, truoc, sau, ngang, trong, cuonDoc: khung.scrollHeight > khung.clientHeight, cuonNgang: khung.scrollWidth > khung.clientWidth };
+        // điểm ở phần khung bên phải bảng khi đang dính, chồng lên khối sau: phải trúng KHUNG có nền đặc (không lộ ô nhập / chữ phía sau)
+        window.scrollTo(0, 900);
+        const bg = r(khung), tb = r(khung.querySelector('table'));
+        const diem = document.elementFromPoint(Math.min(bg.right - 6, Math.max(tb.right + 6, bg.left + 10)), Math.round(bg.top + 60));
+        return { nenKhung, diemTrongKhung: !!diem && khung.contains(diem), hoTrong, truoc, sau, ngang, trong, cuonDoc: khung.scrollHeight > khung.clientHeight, cuonNgang: khung.scrollWidth > khung.clientWidth };
       });
       const nhan = `[${rong}px]`;
       kC(`C4a ${nhan} kéo cả trang tới 900 px: đầu cột VẪN trong màn hình (0 ≤ top < 40), khung vẫn ở đỉnh`, d.sau.dau >= 0 && d.sau.dau < 40 && d.sau.khungTop >= 0 && d.sau.khungTop < 12 && d.truoc.dau > 300, js(d));
       kC(`C4b ${nhan} vẫn có cuộn dọc TRONG khung (ngang nữa khi màn hẹp); khung ≤ 70% màn`, d.cuonDoc && (rong >= 1000 || d.cuonNgang) && d.sau.caoKhung <= cao * 0.7, js([d.cuonDoc, d.cuonNgang, d.sau.caoKhung]));
       kC(`C4c ${nhan} cuộn ngang trong khung: ô góc + cột tên món đứng ở mép trái khung`, d.ngang.goc === 0 && d.ngang.ten === 0, js(d.ngang));
       kC(`C4e ${nhan} không để trống: khối sau nằm sát đáy khung khi chưa kéo (≤ 2 px)`, d.hoTrong >= 0 && d.hoTrong <= 2, js(d.hoTrong));
+      kC(`C4f ${nhan} khung dính có nền ĐẶC (không trong suốt) và chạm vào vùng khung bên phải bảng trúng khung, không trúng khối sau`, !/rgba\(0, 0, 0, 0\)|transparent/.test(d.nenKhung) && d.diemTrongKhung, js([d.nenKhung, d.diemTrongKhung]));
       kC(`C4d ${nhan} kéo trong khung: đầu cột vẫn ở đỉnh khung`, d.trong.dau === 0, js(d.trong));
       await tr.close();
     }

@@ -19,14 +19,16 @@ Gốc = cây commit PHIEU 16d3fb6 (main 961212f + phiếu). Lệnh cây gốc: p
    ✗ B4 nút "In bill & tem" (/invoice-settings) = tiêu đề trang nó mở  — tiêu đề trang: "Cài đặt Hóa đơn"
    ✗ C1 .nc-bang: khung tự DÍNH đỉnh màn hình khi kéo cả trang (position: sticky; top: 0)
    ✗ C2b chỗ trượt cho khung dính: khối cha `.nc-goc` (phần tử con ::after cao = cỡ khung + lề ngoài dưới ÂM cùng cỡ); NhuCau.jsx gắn lớp nc-goc
+   ✗ C2c khung dính chồng lên khối sau nên có NỀN ĐẶC bằng biến màu chung (background: var(--trang))  (thêm sau soát vòng 1)
    ✗ Z1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này
    ✗ C4a [390px] kéo cả trang tới 900 px: đầu cột VẪN trong màn hình  — sau kéo đầu cột ở −326 px (Chromium thật)
    ✗ C4a [820px] … đầu cột ở −298 px
    ✗ C4a [1440px] … đầu cột ở −298 px
-   THỬ GIAO-DIEN-6: 24 đạt · 16 hỏng · phần C Chromium 3 hỏng
+   ✗ C4f [390 · 820 · 1440px] khung dính có nền ĐẶC … — nền rgba(0, 0, 0, 0) (thêm sau soát vòng 1)
+   THỬ GIAO-DIEN-6: 24 đạt · 17 hỏng · phần C Chromium 6 hỏng
 Ghi chú vòng đo: bản đầu của phần C (chỉ thêm `position: sticky; top: 0` cho `.nc-bang`) cũng ĐỎ C4a trên code đã vá một nửa — khung là con CUỐI của khối cha nên
-không có chỗ trượt (agent soát chỉ ra, Chromium đo xác nhận: lề / đệm dưới KHÔNG tạo chỗ trượt, chỉ phần tử con mới có). Bản cuối (.nc-goc::after) xanh.
-SỐ CA cong_cu/thu_GIAODIEN6.js: 40
+không có chỗ trượt (agent soát chỉ ra, Chromium đo xác nhận: lề / đệm dưới KHÔNG tạo chỗ trượt, chỉ phần tử con mới có). Bản cuối (.nc-goc::after) xanh. Soát vòng 1 bắt thêm: khung dính trong suốt → chữ khối sau (ThongBaoKhach) lộ xuyên qua; vá `background: var(--trang)` + ca C2c / C4f.
+SỐ CA cong_cu/thu_GIAODIEN6.js: 41
 
 ════════ 2. Bài CŨ đổi đúng chữ cũ (bài SỬA thường — LUAT_XAY_APP §6 mục 8–9: BẢN GỐC của bài chạy trên code MỚI → ĐỎ) ════════
 Hành vi chủ quán duyệt đổi (phiếu A, B): menu "Quản lý" → "Cài đặt"; nút "Giờ mở cửa" → "Thông tin quán & giờ mở cửa". Mỗi bài: (b) bản MỚI trên cây gốc → ĐỎ; (a) bản GỐC trên code MỚI → ĐỎ.
