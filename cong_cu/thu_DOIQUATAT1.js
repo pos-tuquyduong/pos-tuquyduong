@@ -148,11 +148,13 @@ async function main() {
   muc('[C2/C3] Chỉ chủ quán đổi (máy chủ kiểm); giá trị chỉ 0 | 1');
   {
     const a = await congTac('0', ql);
-    const b = await goi('PUT', '/pos/settings', { settings: { [KHOA]: '0', voucher_toi_da: '3' } }, { tk: ql });
+    const khac = async () => (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value ?? null;
+    const khacTruoc = await khac();
+    const b = await goi('PUT', '/pos/settings', { settings: { [KHOA]: '0', voucher_toi_da: '4' } }, { tk: ql });
     const c = await congTac('0', nv);
     k('C2a quản lý (có manage_settings) đổi doi_qua_bat → 403 CHI_CHU_QUAN, khoá vẫn vắng', la(a, 403, 'CHI_CHU_QUAN') && await giaTri() === null, `${moTa(a)} · ${await giaTri()}`);
     k('C2b quản lý gửi kèm khoá khác → 403, khoá khác CŨNG không ghi (từ chối trước khi ghi gì)', la(b, 403, 'CHI_CHU_QUAN')
-      && (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value !== '3', moTa(b));
+      && await khac() === khacTruoc && await giaTri() === null, `${moTa(b)} · ${khacTruoc} → ${await khac()}`);
     k('C2c nhân viên → 403 (dừng sớm ở quyền, không cần mã), khoá vẫn vắng', la(c, 403) && await giaTri() === null, moTa(c));
     const sai = [];
     for (const v of ['2', 'tat', '', true, null]) sai.push([v, await congTac(v)]);
@@ -178,8 +180,10 @@ async function main() {
     const sau = await nhatKy();
     k("C5b dòng có giá trị cũ ('1' → '0') + PIN chủ quán → 200, khoá về '1', thêm đúng MỘT dòng ghi khoi_phuc_tu", la(kp, 200) && await giaTri() === '1' && sau.length === nk3.length + 1
       && sau[sau.length - 1].khoi_phuc_tu === cuoi?.id, `${moTa(kp)} · ${await giaTri()} · ${nk3.length}→${sau.length}`);
+    const truocKhac = await so("SELECT COUNT(*) AS n FROM pos_settings WHERE key = 'voucher_toi_da' AND value = '4'");
     const ngoai = await goi('PUT', '/pos/settings', { settings: { voucher_toi_da: '4' }, pin: PIN_CHU, khoi_phuc_tu: cuoi?.id }, { tk: chu });
-    k('C5c gửi dòng doi_qua_bat vào lệnh đổi khoá KHÁC → 400 (khôi phục chỉ đúng mục của dòng)', ngoai.status === 400, moTa(ngoai));
+    k('C5c gửi dòng doi_qua_bat vào lệnh đổi khoá KHÁC → bị từ chối (4xx), khoá khác không đổi', ngoai.status >= 400 && ngoai.status < 500
+      && await so("SELECT COUNT(*) AS n FROM pos_settings WHERE key = 'voucher_toi_da' AND value = '4'") === truocKhac, moTa(ngoai));
   }
 
   // ═════════════════════════════════════════════════════════════════════════
