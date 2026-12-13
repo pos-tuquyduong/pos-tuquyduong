@@ -230,6 +230,10 @@ async function main() {
     k('A6a đã cài Ahamove + điểm lấy → 200 mo: true, dang_nhan: true, km_toi_da 10 (mặc định), gio_nhan "", goi_y false, chu_khong_hoan = câu chủ quán giữ',
       la(r, 200) && r.j.mo === true && r.j.dang_nhan === true && r.j.km_toi_da === 10 && r.j.gio_nhan === '' && r.j.goi_y === false
       && r.j.chu_khong_hoan === CAU_KHONG_HOAN, moTa(r) + ' ' + r.tho.slice(0, 200));
+    datGoiY(true);
+    const rGy = await goi('GET', '/kh/giao/cai-dat');
+    datGoiY(false);
+    k('A6a2 (DIA-CHI-HN-1) dù đặt hai biến gợi ý → cai-dat vẫn goi_y: false (cách gợi ý đã bỏ)', la(rGy, 200) && rGy.j.goi_y === false, moTa(rGy) + ' ' + rGy.tho.slice(0, 200));
     k('A6b danh sách TRẮNG: đúng 6 trường + success', la(r, 200) && J(Object.keys(r.j).sort()) === J(['chu_khong_hoan', 'dang_nhan', 'gio_nhan', 'goi_y', 'km_toi_da', 'mo', 'success']), J(Object.keys(r.j)));
     datAhamove(false);
     const r2 = await goi('GET', '/kh/giao/cai-dat');

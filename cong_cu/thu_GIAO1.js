@@ -315,6 +315,8 @@ async function main() {
     A.goiY.length = 0;
     const g = await goi('GET', '/giao-hang/dia-chi?q=' + encodeURIComponent('Số 1 Ngõ'));
     k('C3 đặt biến gợi ý: dia-chi vẫn cach = xac_nhan, goi_y rỗng, Ahamove gợi ý KHÔNG bị gọi', g.status === 200 && g.j.cach === 'xac_nhan' && J(g.j.goi_y) === '[]' && A.goiY.length === 0, g.status + ' ' + g.tho.slice(0, 120));
+    const cd = await goi('GET', '/giao-hang/cai-dat');
+    k('C3b đặt biến gợi ý: cai-dat báo ahamove.goi_y = false (màn quầy không bật nhánh gợi ý)', cd.status === 200 && cd.j.ahamove?.goi_y === false, cd.status + ' ' + J(cd.j.ahamove));
     const c1 = await baoPhi('Số 1 Ngõ Gần, Hà Nội');
     const c1b = await goi('POST', '/giao-hang/bao-phi', { ma_goi_y: 'G1' });
     k('C1 đặt biến gợi ý: gõ chữ → 200 báo phí, can_xac_nhan true (không đòi chọn gợi ý)', c1.status === 200 && c1.j.can_xac_nhan === true, `${c1.status} ${c1.j.code}`);
