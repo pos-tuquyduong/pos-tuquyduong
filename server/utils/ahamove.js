@@ -1,7 +1,7 @@
 /**
  * GIAO-1 — nói chuyện với Ahamove (API đối tác v3). CHỈ máy chủ gọi; khoá CHỈ ở biến môi trường (chủ quán 29.10), đọc lúc gọi, không bao giờ
- * ghi vào log / DB / câu trả: AHAMOVE_API_KEY + AHAMOVE_SDT (lấy token), AHAMOVE_MOI_TRUONG ('production' = bản thật, còn lại = bản thử),
- * AHAMOVE_DIA_CHI_URL + AHAMOVE_DIA_CHI_KHOA (gợi ý địa chỉ — chủ quán đang xin Ahamove; chưa có thì ô địa chỉ dùng cách 2, giaoHang.js).
+ * ghi vào log / DB / câu trả: AHAMOVE_API_KEY + AHAMOVE_SDT (lấy token), AHAMOVE_MOI_TRUONG ('production' = bản thật, còn lại = bản thử).
+ * Ô địa chỉ giao CHỈ có cách chữ (QUYET 30.11: Ahamove không có API gợi ý địa chỉ; DIA-CHI-HN-1 bỏ mã chờ khoá gợi ý).
  * AHAMOVE_BASE_URL chỉ để bài thử trỏ về Ahamove giả (khuôn PAYOS_BASE_URL).
  * Dạng tin đọc theo tài liệu tóm tắt (viec/GIAO-1/ke_hoach.md mục 2) — đọc RỘNG tay (vài tên trường) vì CHƯA đối chiếu tin Ahamove thật.
  * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_BAN (GIAO-LOI-1: Ahamove trả 5xx / 429 / 408 — bận, thử lại sau) · AHAMOVE_TU_CHOI (Ahamove
@@ -16,7 +16,6 @@ const HAN_GOI_MS = 10000;   // mặc định mỗi lần gọi (cả lấy token
 const ban = () => (String(process.env.AHAMOVE_MOI_TRUONG || '').trim().toLowerCase() === 'production' ? 'that' : 'thu');
 const gocAhamove = () => process.env.AHAMOVE_BASE_URL || GOC[ban()];
 const daCai = () => !!(process.env.AHAMOVE_API_KEY && process.env.AHAMOVE_SDT);
-const coGoiY = () => !!(process.env.AHAMOVE_DIA_CHI_URL && process.env.AHAMOVE_DIA_CHI_KHOA);
 const loi = (code, status = 0) => Object.assign(new Error(`Ahamove ${code} (HTTP ${status})`), { code, status });
 /** GIAO-LOI-1: HTTP Ahamove trả mà nghĩa là "bận — thử lại sau" — MỘT chỗ phân loại. Mã lỗi trong thân CHƯA đối chiếu tài liệu (viec/GIAO-LOI-1). */
 const laBan = (status) => status >= 500 || status === 429 || status === 408;
@@ -87,6 +86,18 @@ const TRA_HANG = { IN_RETURN: 'dang_tra', RETURNED: 'da_ve' };   // sub_status c
 const diem = (d) => Object.fromEntries(Object.entries({ address: d.dia_chi, lat: so(d.lat), lng: so(d.lng), name: d.ten, mobile: d.sdt,
   remarks: d.ghi_chu, tracking_number: d.ma_theo_doi }).filter(([, v]) => v != null && v !== ''));
 
+/** DIA-CHI-HN-1: thành phố của quán (thông tin riêng của quán — một chỗ có tên). `mau` = "đã có thành phố" sau khi bỏ dấu + chữ thường: MỘT từ riêng
+ *  `ha noi` / `hanoi` / `hn` (không dính chữ / số hai bên). Chữ khách gõ KHÔNG đổi — chỉ chuỗi gửi Ahamove (điểm giao) được nối. */
+const THANH_PHO = { ten: 'Hà Nội', mau: /(?<![a-z0-9])(?:ha\s*noi|hn)(?![a-z0-9])/ };
+const boDau = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Thiếu thành phố → bỏ phẩy / chấm / khoảng trắng cuối rồi nối ", <thành phố>" (Plus Code đã ở ĐẦU chuỗi — GIAO-MA-DAU-1). Có rồi, rỗng, không phải chuỗi → nguyên. */
+function diaChiGuiAhamove(chu) {
+  if (typeof chu !== 'string' || !chu.trim() || THANH_PHO.mau.test(boDau(chu))) return chu;
+  return `${chu.replace(/[\s,.;]+$/, '')}, ${THANH_PHO.ten}`;
+}
+/** Điểm GIAO gửi Ahamove (báo phí + tạo chuyến — MỌI đường gọi xe / báo phí đi qua hai hàm đó): điểm lấy hàng của quán không đụng. */
+const diemGiao = (d) => diem({ ...d, dia_chi: diaChiGuiAhamove(d.dia_chi) });
+
 /** GIAO-MA-1: mã khuyến mãi của quán (kho mã Ahamove) → trường `promo_code` cấp cao nhất của estimates / tạo chuyến (tài liệu tóm tắt — hành vi thật CHƯA KIỂM).
  *  Không mã → không thêm trường nào (thân y nguyên hôm nay). Mã không bao giờ vào log (ahamove_loi chỉ in status + mã lỗi). */
 const khuyenMai = (maKm) => (typeof maKm === 'string' && maKm ? { promo_code: maKm } : {});
@@ -94,7 +105,7 @@ const khuyenMai = (maKm) => (typeof maKm === 'string' && maKm ? { promo_code: ma
 /** Báo phí một loại xe: { km, phi, dia_chi (Ahamove hiểu, nếu trả), lat, lng, phi_tho }. phi có thể ≤ 0 — nơi gọi tự quyết (giaoHang.js). */
 async function baoPhi({ lay, giao, loaiXe, maKm = null }) {
   const j = await goi('/v3/orders/estimates', { method: 'POST',
-    than: { order_time: 0, path: [diem(lay), diem(giao)], services: [{ _id: loaiXe }], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
+    than: { order_time: 0, path: [diem(lay), diemGiao(giao)], services: [{ _id: loaiXe }], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
   const ds = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : [j];
   const m = ds.find((x) => (x?._id || x?.service_id) === loaiXe) || ds[0];
   const d = m?.data || m || {};
@@ -107,7 +118,7 @@ async function baoPhi({ lay, giao, loaiXe, maKm = null }) {
 
 /** Tạo chuyến — KHÔNG thu hộ (không gửi cod). Trả { ma, phi|null }. */
 async function taoChuyen({ lay, giao, loaiXe, maKm = null }) {
-  const j = await goi('/v3/orders', { method: 'POST', than: { order_time: 0, service_id: loaiXe, path: [diem(lay), diem(giao)], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
+  const j = await goi('/v3/orders', { method: 'POST', than: { order_time: 0, service_id: loaiXe, path: [diem(lay), diemGiao(giao)], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
   const ma = j?.order_id || j?._id;
   if (!ma) throw loi('AHAMOVE_MAT_MANG', 200);   // trả 200 mà không có mã: không biết đã tạo chưa → kiểm theo mã theo dõi
   return { ma: String(ma), phi: phiDuong(j.order?.total_price ?? j.total_price) };
@@ -143,23 +154,4 @@ function tomChuyen(o) {
   };
 }
 
-// ─── Gợi ý địa chỉ (cách 1): GET <url>/dplaces/web/v2/autocomplete?text=…, chi tiết <url>/gplaces/web/v2/detail — header apikey ───
-const goiDiaChi = (duong) => goiTho(process.env.AHAMOVE_DIA_CHI_URL + duong, { headers: { apikey: process.env.AHAMOVE_DIA_CHI_KHOA }, khong404: true });
-function tomDiaChi(f) {
-  const p = f?.properties || f || {};
-  const c = f?.geometry?.coordinates;
-  return { ma: String(p.ref_id ?? p.id ?? f?.id ?? p.place_id ?? ''), dia_chi: String(p.label || p.name || p.address || f?.description || ''),
-    lat: so(Array.isArray(c) ? c[1] : p.lat ?? p.location?.lat), lng: so(Array.isArray(c) ? c[0] : p.lng ?? p.lon ?? p.location?.lng) };
-}
-const dsDiaChi = (j) => (Array.isArray(j) ? j : j?.features || j?.data || j?.results || []).map(tomDiaChi).filter((x) => x.ma && x.dia_chi);
-
-async function goiYDiaChi(chu) {
-  return dsDiaChi(await goiDiaChi('/dplaces/web/v2/autocomplete?text=' + encodeURIComponent(chu))).map(({ ma, dia_chi }) => ({ ma, dia_chi }));
-}
-/** Địa chỉ chuẩn + toạ độ của một gợi ý. null = không có gợi ý đó / thiếu toạ độ. */
-async function chiTietDiaChi(ma) {
-  const d = dsDiaChi(await goiDiaChi('/gplaces/web/v2/detail?id=' + encodeURIComponent(ma)))[0];
-  return d && d.lat != null && d.lng != null ? { dia_chi: d.dia_chi, lat: d.lat, lng: d.lng } : null;
-}
-
-module.exports = { ban, gocAhamove, daCai, coGoiY, baoPhi, taoChuyen, docChuyen, traTheoMa, huyChuyen, goiYDiaChi, chiTietDiaChi };
+module.exports = { ban, gocAhamove, daCai, diaChiGuiAhamove, baoPhi, taoChuyen, docChuyen, traTheoMa, huyChuyen };

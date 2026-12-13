@@ -1,0 +1,46 @@
+# DIA-CHI-HN-1 — bằng chứng đỏ trên code CHƯA vá (13.12.2026)
+# Code gốc = HEAD 9bdf0be (PHIEU), lấy bằng `git archive 9bdf0be` vào nháp; các bài thử BẢN MỚI (thu_DIACHIHN1 + 6 bài cũ đã lật ca) chép vào cây gốc đó rồi chạy
+# (node_modules nối symlink, chỉ đọc). Số "đạt · hỏng" dưới đây là trên GỐC; dòng `SỐ CA` ở cuối là tổng số ca của từng bài trên code ĐÃ VÁ (cách đếm A16).
+# K3: ca ĐỎ trên gốc = ca mới / ca lật; ca "phải KHÔNG nối" (T1b, T1d, T2b, T3c, T3d) xanh trên gốc là đúng — chúng khoá luồng hợp lệ (K5), không chứng minh lỗi.
+
+## thu_DIACHIHN1.js (bài mới) trên gốc 9bdf0be — 5 đạt · 46 hỏng
+  ✗ U1..U6d (33 ca hàm thuần): "<không có hàm>" — chưa có `aha.diaChiGuiAhamove`
+  ✗ T1 baoPhi: thân gửi path[1].address = "…, Hà Nội"       ✗ T1c baoPhi CÓ mã khuyến mãi       ✗ T2 taoChuyen
+  ✗ T3 quầy, mã cuối → gửi "MÃ, chữ, Hà Nội"                  ✗ T3b App (có khachId)
+  ✗ T5 tĩnh: hai chỗ dựng `path:` dùng một hàm điểm giao       ✗ T6 tĩnh: tên thành phố một chỗ có tên
+  ✗ C1 tĩnh: server/ không còn dấu vết cách gợi ý              ✗ C2 / C2b / C2c / C2d / C2e: đặt biến AHAMOVE_DIA_CHI_* → gốc vẫn cách 1 (400 "Chọn một địa chỉ trong danh sách gợi ý…")
+  ✓ T1b T1d T2b T3c T3d (5 ca luồng hợp lệ — xanh cả trước lẫn sau)
+
+## thu_GIAOTOADO1.js trên gốc — 37 đạt · 2 hỏng  (T8: 502 thay vì 400 DIA_CHI_TRONG; T8b: gửi không có ", Hà Nội")
+  ✗ T8 đặt biến gợi ý + chỉ `ma_goi_y` → 400 DIA_CHI_TRONG (cách gợi ý đã bỏ), không gọi Ahamove gợi ý / báo phí
+  ✗ T8b vẫn đặt biến: gõ chữ → 200, địa chỉ gửi Ahamove = "Số 14 Song Song A, Hà Nội" …
+  (Bài CŨ chạy trên code MỚI từng đỏ 15 ca vì mock tra bảng theo chuỗi nguyên văn — đã sửa mock tra theo chữ khách gõ; xem ke_hoach.md mục 6.)
+
+## thu_GIAO1.js trên gốc — 133 đạt · 4 hỏng
+  ✗ C3 đặt biến gợi ý: dia-chi vẫn cach = xac_nhan …  — gốc trả cach "goi_y"
+  ✗ C3b đặt biến gợi ý: cai-dat báo ahamove.goi_y = false  — gốc trả true
+  ✗ C1 đặt biến gợi ý: gõ chữ → 200 báo phí …  — gốc 400 DIA_CHI_PHAI_CHON_GOI_Y
+  ✗ C1 đặt biến gợi ý: chỉ `ma_goi_y`, không chữ → 400 DIA_CHI_TRONG …  — gốc 200
+
+## thu_GIAOMADAU1.js trên gốc — 58 đạt · 1 hỏng
+  ✗ T4 (DIA-CHI-HN-1 lật ca) cách gợi ý đã bỏ: `ma_goi_y` bị bỏ qua, chữ vẫn đưa mã lên đầu và gửi Ahamove (không lấy địa chỉ gợi ý)
+
+## thu_SODIACHI1.js trên gốc — 121 đạt · 1 hỏng
+  ✗ S53b (DIA-CHI-HN-1 lật ca) cách gợi ý đã bỏ: dù máy giả báo "gợi ý bật", chữ trần → 200 như cách chữ
+
+## thu_KHMUA2.js trên gốc — 71 đạt · 2 hỏng
+  ✗ A6a2 (DIA-CHI-HN-1) dù đặt hai biến gợi ý → cai-dat vẫn goi_y: false
+  ✗ A1a (DIA-CHI-HN-1 lật ca) dù đặt hai biến gợi ý → 200 goi_y: false, data: []
+
+## thu_GIAOMATAI1.js trên gốc — 58 đạt · 1 hỏng
+  ✗ W0c đặt biến gợi ý, Ahamove bận ở địa chỉ gợi ý → Gợi ý (quầy) 200, Điểm lấy hàng 400 DIA_CHI_TRONG, Gợi ý (App) 200; thanh lỗi KHÔNG đổi
+
+## Trên code ĐÃ VÁ (HEAD): cả 7 bài xanh — 51 · 39 · 137 · 59 · 122 · 73 · 59 đạt, 0 hỏng.
+
+SỐ CA cong_cu/thu_DIACHIHN1.js: 51
+SỐ CA cong_cu/thu_GIAOTOADO1.js: 39
+SỐ CA cong_cu/thu_GIAO1.js: 137
+SỐ CA cong_cu/thu_GIAOMADAU1.js: 59
+SỐ CA cong_cu/thu_SODIACHI1.js: 122
+SỐ CA cong_cu/thu_KHMUA2.js: 73
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 59

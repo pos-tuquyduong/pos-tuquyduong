@@ -270,15 +270,10 @@ const nhaMa = (tx, orderId) => tx.run(`UPDATE pos_ma_ahamove_dung SET trang_thai
   AND NOT EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = ? AND c.ma_ahamove IS NOT NULL)`, [getNow(), orderId, orderId]);
 
 // ─── Ô địa chỉ: MỘT hàm, hai cách (Q1 05.11) ───
-/** Cách 1 (có AHAMOVE_DIA_CHI_URL + _KHOA): chỉ nhận mã gợi ý Ahamove → địa chỉ chuẩn + toạ độ. Cách 2: chữ — nhân viên xác nhận lại địa chỉ + km.
- *  SO-DIA-CHI-1: tuSo = chuỗi ghép từ sổ địa chỉ → LUÔN cách 2 (QUYET 30.11), trần 300 (mã + chữ 200 + phường 60). */
+/** Địa chỉ giao = chữ (cách 2 VĨNH VIỄN — QUYET 30.11: Ahamove không có API gợi ý địa chỉ): nhân viên xác nhận lại địa chỉ + km.
+ *  SO-DIA-CHI-1: tuSo = chuỗi ghép từ sổ địa chỉ, trần 300 (mã + chữ 200 + phường 60). Chữ trả ra là chữ LƯU; ", Hà Nội" chỉ nối lúc gửi Ahamove (ahamove.js diemGiao). */
 const DIA_CHI_TOI_DA = { GO: 200, SO: 300 };
-async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }, { tuSo = false } = {}) {
-  if (aha.coGoiY() && !tuSo) {
-    if (typeof ma !== 'string' || !ma) return loi(400, 'DIA_CHI_PHAI_CHON_GOI_Y', 'Chọn một địa chỉ trong danh sách gợi ý của Ahamove');
-    const d = await aha.chiTietDiaChi(ma);
-    return d ? { ...d, can_xac_nhan: false } : loi(400, 'GOI_Y_KHONG_CO', 'Không tìm thấy địa chỉ gợi ý này — gõ lại để chọn');
-  }
+async function phanGiaiDiaChi({ dia_chi: chu }, { tuSo = false } = {}) {
   const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
   if (t.length < 5 || t.length > (tuSo ? DIA_CHI_TOI_DA.SO : DIA_CHI_TOI_DA.GO)) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
@@ -301,13 +296,8 @@ const loiAhamove = (e, chuTuChoi = CHU_AHAMOVE.TU_CHOI_DIA_CHI) => {
   return kq;
 };
 
-async function goiY(q) {
-  if (!aha.coGoiY()) return { cach: 'xac_nhan', goi_y: [] };
-  const chu = String(q || '').trim();
-  try {
-    return { cach: 'goi_y', goi_y: chu.length >= 2 ? (await aha.goiYDiaChi(chu)).slice(0, 10) : [] };
-  } catch (e) { return loiAhamove(e); }
-}
+/** Cửa gợi ý địa chỉ giữ hình dạng cũ cho màn quầy / App đang đọc: luôn "xác nhận chữ", không gợi ý (cách 1 đã bỏ — DIA-CHI-HN-1). */
+const goiY = () => ({ cach: 'xac_nhan', goi_y: [] });
 async function datDiemLay(b, q = { run }) {   // q: route truyền câu ghi bọc Nhật ký Cài đặt — giao dịch CHỈ quanh câu ghi, không quanh lời gọi Ahamove
   try {
     const d = await phanGiaiDiaChi(b || {});
@@ -377,8 +367,8 @@ const LOAI_LY_DO = { ban: 'Ahamove bận', mat_mang: 'Mất kết nối Ahamove'
 const loiGanDay = [];
 const moc = { khoaSai: null, boDi: null };   // ms lần khoá sai cuối (giữ RIÊNG — không bị lỗi khác đẩy ra) · ms lần cuối bị bỏ vì chạm trần
 const conHan = (ms, bayGio) => ms != null && bayGio - ms < CANH_BAO_PHUT * 60000;
-/** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | goi_y | diem_lay | goi_xe |
- *  huy_chuyen | doc_lai; khach: 'k<id khách App>' | 'd<mã đơn>' (gọi xe / huỷ chuyến) | null (quầy Tính phí, gợi ý, điểm lấy, đọc lại — đếm vào số
+/** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | diem_lay | goi_xe |
+ *  huy_chuyen | doc_lai; khach: 'k<id khách App>' | 'd<mã đơn>' (gọi xe / huỷ chuyến) | null (quầy Tính phí, điểm lấy, đọc lại — đếm vào số
  *  lần, không vào số khách). */
 function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
   const code = l?.body?.code;
