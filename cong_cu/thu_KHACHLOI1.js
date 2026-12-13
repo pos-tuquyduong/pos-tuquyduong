@@ -74,7 +74,7 @@ async function main() {
   };
   const themGd = (sdt, n) => db.run('INSERT INTO pos_balance_transactions (customer_phone, type, amount, created_at) VALUES (?, ?, ?, ?)',
     [sdt, 'topup', 1000 * n, `2026-12-01T10:${String(n).padStart(2, '0')}:00`]);
-  const themDon = (sdt, ma) => db.run("INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_at) VALUES (?, ?, 25000, 'cash', 'completed', '2026-12-01T11:00:00')", [ma, sdt]);
+  const themDon = (sdt, ma, luc = '2026-12-01T11:00:00') => db.run("INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_at) VALUES (?, ?, 25000, 'cash', 'completed', ?)", [ma, sdt, luc]);
 
   // ── A. GET /customers/:id ────────────────────────────────────────────────
   muc('A. GET /customers/:id — đọc giao dịch / đơn theo SĐT (cột có thật), không 500');
@@ -91,6 +91,11 @@ async function main() {
   k('A5 không lộ password / pin_code (sửa 500 không mở lỗ lộ băm — P3 E6)', ra.status === 200 && !ra.tho.includes('"password"') && !ra.tho.includes('"pin_code"') && !ra.tho.includes('mat_khau_bam_thu'), ra.tho.slice(0, 80));
   const rb = await goi('GET', `/customers/${b.id}`);
   k('A6 khách B chỉ thấy giao dịch + đơn của B (1 dòng mỗi loại)', la(rb, 200) && rb.j.recent_transactions?.length === 1 && rb.j.recent_orders?.length === 1 && rb.j.recent_orders[0].code === 'KL1-B', moTa(rb));
+  const cc = await taoKhach('Khách C nhiều đơn');
+  for (let n = 1; n <= 12; n++) await themDon(cc.phone, 'KL1-C' + String(n).padStart(2, '0'), `2026-12-02T10:${String(n).padStart(2, '0')}:00`);
+  const rc = await goi('GET', `/customers/${cc.id}`);
+  k('A8 khách 12 đơn → recent_orders đúng 10 đơn, mới nhất trước (KL1-C12 … KL1-C03)', la(rc, 200) && rc.j.recent_orders?.length === 10
+    && rc.j.recent_orders[0].code === 'KL1-C12' && rc.j.recent_orders[9].code === 'KL1-C03', JSON.stringify(rc.j.recent_orders?.map((d) => d.code)));
   const ro = await goi('GET', '/customers/999999');
   k('A7 id không có → 404 như trước', la(ro, 404), moTa(ro));
 

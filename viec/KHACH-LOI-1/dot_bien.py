@@ -32,6 +32,9 @@ DOT_BIEN = [
   ('VS-GD-BO-LIMIT', [(KH, GD, GD.replace('\n       LIMIT 10', ''), 1)], r'✗ A3 '),
   ('VS-GD-DAO-THU-TU', [(KH, GD, GD.replace('created_at DESC', 'created_at ASC'), 1)], r'✗ A3 '),
   ('VS-DON-LAN-KHACH', [(KH, DON, DON.replace('WHERE customer_phone = ?', 'WHERE customer_phone != ?'), 1)], r'✗ A4 '),
+  ('VS-DON-BO-LIMIT', [(KH, DON, DON.replace('\n       LIMIT 10', ''), 1)], r'✗ A8 '),
+  ('VS-DON-DAO-THU-TU', [(KH, DON, DON.replace('created_at DESC', 'created_at ASC'), 1)], r'✗ A8 '),
+  ('VS-DON-BO-ORDER-BY', [(KH, DON, DON.replace('\n       ORDER BY created_at DESC ', ''), 1)], r'✗ A8 '),
   ('VS-GD-LAY-THEO-SDT-CHA', [(KH, GD, GD.replace('[customer.phone]', "[customer.parent_phone || 'x']"), 1)], r'✗ A3 '),
   # ── customers.js POST / ──
   ('BV-POST-CODE', [(KH, CODE, '', 1)], r'✗ B[1-4] '),
