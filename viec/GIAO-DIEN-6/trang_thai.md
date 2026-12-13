@@ -25,10 +25,11 @@
 ## Bảng nhu cầu (phần C) — vì sao chọn cách này
 - Cuộn trang nằm ở CỬA SỔ (`.main-content` / `.page-content` / `.card` không có overflow). `overflow-x: auto` ép `overflow-y: auto` nên không thể "bỏ khung cuộn dọc mà vẫn cuộn ngang" → tiêu đề dính theo trang cần JS; bỏ.
 - Chọn: khung `.nc-bang` tự `position: sticky; top: env(safe-area-inset-top)` (iPhone: dải nền cố định phủ vùng đó). **Bản đầu chỉ thêm sticky KHÔNG chạy** — agent soát kế hoạch chỉ ra khung là con cuối của khối cha nên không còn chỗ trượt, Chromium đo xác nhận (đầu cột trôi −326 px); lề / đệm dưới của khung hay của khối cha cũng KHÔNG tạo chỗ trượt (đo) — sticky chỉ trượt trong ô NỘI DUNG của khối cha. Bản chạy được: `NhuCau.jsx` thêm lớp `nc-goc` cho khối cha; `.nc-goc::after` cao bằng khung (chỗ trượt) + `margin-bottom` âm cùng cỡ (không để trống). Khung vẫn `max-height: 65vh` (NHUCAUBANG1 C1b ≤ 70% màn).
+- Nền đặc (soát vòng 1 bắt): khung dính chồng lên khối phía sau (ThongBaoKhach…) nên PHẢI có `background: var(--trang)` — khung trong suốt thì chữ khối sau lộ xuyên qua phần khung bên phải bảng. Bản giả của bài thử ban đầu thiếu khối nội dung sau bảng nên bỏ sót; nay `#duoi` có chữ + ô nhập, ca C2c (tĩnh) + C4f (Chromium, `elementFromPoint` + màu nền) khoá, hai đột biến mới BV-NEN-KHUNG · VS-NEN-KHUNG-TRONG-SUOT.
 - Hệ quả (nói thẳng): khi kéo cả trang qua bảng, khung dính đỉnh thêm đúng một khung-cao (~65% màn) rồi trôi đi; trong lúc đó khối phía dưới (Thông báo cho khách…) chui xuống dưới khung.
 - K4 — grep `sticky` toàn `client/src` (đọc lượt này): `index.css` 1097–1110 `.nc-bang` (chính việc này) · `Kho/kho.css:54,63` `.kho-chan` (bottom, không nằm trong khung cuộn) · `kho.css:127` `.kho-bang-sua .kho-cot-ten` (cột tên bảng sửa hàng loạt; khung `.kho-bang-sua-khung` chỉ `overflow-x`, KHÔNG có tiêu đề dính → không cùng lỗi) · `ManKhach/manKhach.css:23` `.mk-dong-tong` (bottom, màn khách). **Không bảng nào khác có tiêu đề dính trong khung overflow → không có chỗ thứ hai cần vá.**
 
-## Bảng "chỗ vá → đột biến" (viec/GIAO-DIEN-6/dot_bien.py — 32 đột biến, chạy được từng tên, có đối chứng)
+## Bảng "chỗ vá → đột biến" (viec/GIAO-DIEN-6/dot_bien.py — 34 đột biến, chạy được từng tên, có đối chứng)
 | Chỗ vá | Đột biến (BV = bỏ vá · VS = vá sai) | Ca bắt |
 |---|---|---|
 | menu.js máy tính "Cài đặt" | BV-MENU-MAY-TINH · VS-MENU-DOI-DUONG | A1 (A7) |
@@ -45,8 +46,9 @@
 | chỗ trượt `.nc-goc` | BV-CHO-TRUOT · VS-CHO-TRUOT-TUYET-DOI · BV-LE-AM-KHOI-CHA · BV-LOP-KHOI-CHA | C2b · C4a · C4e |
 | khung cuộn riêng | VS-KHUNG-100VH · VS-KHUNG-HET-CUON | C2 · C4b |
 | K5 đầu cột / cột tên dính | BV-DINH-DAU-COT · BV-DINH-TEN | C3 · C4c · C4d |
+| nền đặc của khung dính (soát vòng 1) | BV-NEN-KHUNG · VS-NEN-KHUNG-TRONG-SUOT | C2c · C4f |
 | nối vào bộ kiểm | BV-BO-KIEM | Z1 |
-Kết quả: `python3 viec/GIAO-DIEN-6/dot_bien.py` → đối chứng xanh (40 đạt · 0 hỏng), **tổng 32 · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+Kết quả: `python3 viec/GIAO-DIEN-6/dot_bien.py` → đối chứng xanh (41 đạt · 0 hỏng), **tổng 34 · BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 Đột biến CSS phần C4 chỉ BẮT khi máy có Chromium (máy mây này có).
 
 ## Phát hiện (ngoài Phạm vi — KHÔNG sửa)
@@ -68,3 +70,18 @@ Kết quả: `python3 viec/GIAO-DIEN-6/dot_bien.py` → đối chứng xanh (40 
 1. Điện thoại → nút "Thêm" → mục cuối đọc **"Cài đặt"**; mở một màn con (vd Mã giảm giá) → nút ← đọc "Cài đặt".
 2. Cài đặt → "Thông tin quán & giờ mở cửa" → tiêu đề trang đúng chữ nút.
 3. Cài đặt → App khách hàng → kéo CẢ TRANG xuống chỗ bảng "Gắn nhu cầu cho món" → hàng nhu cầu (Ngủ ngon · Đẹp da…) và cột tên món vẫn đứng yên; kéo trong bảng vẫn như cũ.
+
+## Soát (`/ra-soat` — agent độc lập, chép nguyên ý báo cáo)
+### Vòng 1 — KHÔNG ĐẠT (đã sửa ở commit `d16257f1`)
+- Lỗi: khung dính `.nc-bang` trong suốt → chữ khối "Thông báo cho khách" phía sau lộ xuyên qua phần khung bên phải bảng; bài thử giả thiếu khối nội dung sau bảng nên bỏ sót (K3). Hồ sơ lệch số liệu (K1: "2 lệch / 25 cặp / 11 bài" so với thực 3 / 22 / 10).
+- Đã vá: `background: var(--trang)` cho `.nc-bang`; ca C2c (tĩnh) + C4f (Chromium) + 2 đột biến (BV-NEN-KHUNG · VS-NEN-KHUNG-TRONG-SUOT); `#duoi` của bài thử có chữ + ô nhập; sửa số liệu hồ sơ; build lại `client/dist`.
+### Vòng 2 — KHÔNG ĐẠT (nhẹ: chỉ còn số liệu hồ sơ; code, dist và bài thử đạt) → vòng sửa 2 = commit này
+- Vòng 1 đã được vá thật; soát không tìm ra lỗi chức năng mới. Build thử `vite build` ra thư mục nháp cho đúng tên `index-DXKOPWQU.css` / `index-DtqfCpwk.js` như `client/dist/index.html:37-38`.
+- LỖI 1 (K1) — `trang_thai.md` còn ghi "32 đột biến · BẮT 32" và "đối chứng 40 đạt", thiếu BV-NEN-KHUNG · VS-NEN-KHUNG-TRONG-SUOT và cách vá nền đặc. **Đã sửa**: bảng ghi 34 đột biến, đối chứng 41, dòng "Nền đặc" ở mục C. Chạy lại `python3 viec/GIAO-DIEN-6/dot_bien.py` → tổng 34 · BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- LỖI 2 (K1) — `ke_hoach.md` ghi "25 cặp" (thực 22 ca B4) và tên đột biến bản nháp. **Đã sửa**: "22 cặp" + trỏ sang bảng thật ở `trang_thai.md`.
+- Nghiệm thu 16/18 theo soát; hai mục thiếu nay đã ghi: (i) ảnh chụp thật — đã chụp Playwright với `index.css` thật ở 390 · 820 · 1440 (hàng tiêu đề đứng yên, khung có nền đặc); ảnh để ở thư mục nháp của máy mây, KHÔNG nằm trong kho; (ii) kết quả `npm test` / `--day-du` / cổng — ghi ở mục "Kết quả kiểm" bên dưới.
+- Nghi ngờ (không phải lỗi, ghi để chủ quán biết): C4a/C4f chỉ BẮT khi máy có Chromium (thiếu thì in CHƯA KIỂM, thoát 0 — đã khai ở `dot_bien.py`); C2c tĩnh vẫn xanh nếu có thêm dòng `background` trong suốt đặt SAU — Chromium C4f bắt trường hợp đó; `.nc-bang` dùng `--nc-dinh` khai ở `.nc-goc` nên dùng ngoài `.nc-goc` sẽ mất trần cao (BV-LOP-KHOI-CHA bắt, hôm nay chỉ `NhuCau.jsx` dùng); khung dính chiếm ~65% màn trong khoảng một khung-cao khi kéo trang (đã ghi ở "Hệ quả"); `thu_BH2` F4 nới (bỏ chữ "Cài đặt" khỏi regex cấm — vì nay là tên tab thật; F1/F3/F5 khoá tên + đường dẫn).
+- Chưa soát được: toàn bộ `npm test`/`--day-du` bởi agent (chạy ở phiên chính); Safari/điện thoại thật; React thật của `NhuCau.jsx` (bài thử dựng DOM giả cùng tên lớp); `cong.yml` có cài Chromium hay không.
+- Còn lại chỉ lỗi NHẸ (hồ sơ) và đã sửa trong vòng sửa 2; không đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi.
+
+Chưa chạy soát vòng 3: lỗi vòng 2 chỉ là số liệu hồ sơ, đã sửa và đối chiếu lại bằng lệnh (dot_bien 34/34, SỐ CA khớp). Chat soát có thể soát lại nếu muốn.

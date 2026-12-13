@@ -19,7 +19,7 @@ Cuộn trang nằm ở CỬA SỔ (`.main-content`, `.page-content`, `.card` đ�
 - menu.js:76 `ten` + `tuKhoa` (thêm `thong tin quan`, `ten quan`, `ho kinh doanh`; GIỮ `gio hoat dong`, `dong cua`, và nhờ tên nút chứa "giờ mở cửa" nên `gio mo cua` vẫn khớp — K5, AM-THANH-1 G23).
   Settings.jsx `TEN_THE.gioHoatDong` cùng chữ.
 - Rà 22 nút (bảng trong trang_thai.md): lệch chữ có 3: "Giờ mở cửa" (nút ↔ "Thông tin quán · Giờ mở cửa"), "Mã giảm giá" ↔ tiêu đề "Mã chiết khấu" (DiscountCodes.jsx:272), "In bill & tem" ↔ "Cài đặt Hóa đơn" (InvoiceSettings.jsx:758) → đổi TIÊU ĐỀ theo tên nút
-  (nút là chữ chủ quán đã chốt ở menu). Còn lại khớp. Bài thử khoá cả 25 cặp bằng phép so sinh từ `luoiQuanLy` (không danh sách thứ hai).
+  (nút là chữ chủ quán đã chốt ở menu). Còn lại khớp. Bài thử khoá cả 22 cặp bằng phép so sinh từ `luoiQuanLy` (không danh sách thứ hai).
 
 ## C. Bảng "Gắn nhu cầu cho món" đứng yên tiêu đề khi kéo cả trang
 - Phương án A (chọn, SỬA SAU SOÁT + ĐO CHROMIUM): `position: sticky` đặt lên CHÍNH khung `.nc-bang` (giữ `overflow: auto; max-height: 65vh`) — kéo cả trang thì khung dính đỉnh màn hình, đầu cột + cột tên món còn nguyên bên trong. BẢN ĐẦU (chỉ thêm `position: sticky; top: 0`) KHÔNG ăn: sticky chỉ trượt trong ô NỘI DUNG của khối cha, mà khung là con CUỐI của khối cha (agent soát chỉ ra, Chromium đo xác nhận: đầu cột trôi −326 px). Thử thêm lề dưới cho khung rồi đệm dưới cho khối cha — cũng không ăn (đo). Ăn được: khối cha `.nc-goc` (NhuCau.jsx thêm một lớp) có phần tử con `::after` cao bằng khung (chỗ trượt) + lề dưới ÂM cùng cỡ (không để trống). ~4 dòng CSS + 1 lớp JSX, không JS; khung dính thêm một khung-cao khi kéo qua rồi trôi đi. `top: env(safe-area-inset-top)` (iPhone: dải nền cố định che vùng đó — index.css 84).
@@ -35,7 +35,7 @@ Cuộn trang nằm ở CỬA SỔ (`.main-content`, `.page-content`, `.card` đ�
 | B | B1 nút = "Thông tin quán & giờ mở cửa" · B2 `TEN_THE.gioHoatDong` cùng chữ · B3 tìm `ho kinh doanh` / `ten quan` / `thong tin quan` ra đúng nút; `gio mo cua` · `dong cua` vẫn ra (K5) · B4 mọi nút ↔ tiêu đề trang nó mở (22 cặp, sinh từ `luoiQuanLy`) |
 | C | C1 (Chromium thật, 390 · 820 · 1440, CSS THẬT trong khung `.app-layout > .main-content > .page-content > .card`): kéo cả cửa sổ xuống 700 px → đầu cột + ô góc + (cuộn ngang) cột tên còn trong màn hình; C2 kéo trong khung vẫn như cũ (C1c của NHUCAUBANG1) · C2 / C2b / C3 (tĩnh, có / không Chromium cùng số ca): `.nc-bang` sticky top 0 + vẫn khung ≤ 70vh + có chỗ trượt (`.nc-goc::after`, lề âm) + đầu cột / cột tên vẫn dính trong khung; C4a–e (Chromium): kéo cả trang → đầu cột còn thấy; không để trống; cuộn trong khung như cũ |
 | Chung | Z1 `kiem_tra_truoc_khi_giao.js` gọi bài mới · build + `--day-du` |
-Đột biến (`dot_bien.py`): BV-MENU-TEN · BV-MENU-DT · BV-TIEU-DE-QUANLY · BV-NUTLUI-<từng file> · BV-NHAN-GIO-MO-CUA · BV-TUKHOA-HO-KD · BV-TEN-THE · VS-DOI-TEN-VAI-TRO (đổi nhầm vai trò — phải BẮT) · VS-TIEU-DE-LAP · BV-STICKY-KHUNG · VS-STICKY-BOTTOM · VS-KHUNG-100VH. Mỗi cái chạy được từng tên, có đối chứng.
+Đột biến: tên thật và bảng "chỗ vá → đột biến" nằm ở `trang_thai.md` (34 đột biến trong `dot_bien.py`, chạy được từng tên, có đối chứng); tên viết ở bản kế hoạch đầu không còn dùng.
 Bài cũ phải đổi chữ (số chính xác sau khi chạy — xem bang_chung_do.txt): GIAODIEN1, BH2, GIAODIEN2, GIAODIEN5, GONMENU1, GONMENU2, DONGOP1, DTLUI1, AMTHANH1 (9 bài; KHOGON2 / QUANTT1 thử rồi KHÔNG cần đổi). Đều là bài SỬA thường (bản gốc chạy trên code mới ĐỎ — luật 6.8/6.9), mỗi bài một dòng `SỐ CA`.
 
 ## Không làm / ngoài phạm vi
