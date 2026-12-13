@@ -755,7 +755,7 @@ export default function InvoiceSettings() {
     <div className="invoice-settings">
       {/* Header */}
       <div className="settings-header">
-        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Settings} ten="Cài đặt Hóa đơn" /></div>
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={Settings} ten="In bill & tem" /></div>
         <div className="header-actions">
           <button
             className="btn btn-outline"

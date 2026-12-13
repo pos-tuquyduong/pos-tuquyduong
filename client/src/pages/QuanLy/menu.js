@@ -1,5 +1,5 @@
 /**
- * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 4 nhóm trang Quản lý (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá; GON-MENU-2 bỏ khối Tiền & báo cáo). HÀM THUẦN: không React, không mạng.
+ * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 4 nhóm trang Cài đặt (đường /quan-ly; GIAO-DIEN-6 đổi chữ tab "Quản lý" → "Cài đặt", TÊN VAI TRÒ "Quản lý" giữ) (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá; GON-MENU-2 bỏ khối Tiền & báo cáo). HÀM THUẦN: không React, không mạng.
  * Chỉ dời đường dẫn: mọi đường cũ vẫn mở được (App.jsx), quyền giữ đúng như từng mục cũ. Bài thử: cong_cu/thu_BH2.js.
  * `coQuyen(tên)` = hasPermission của AuthContext. Icon do Layout.jsx gắn theo đường dẫn.
  */
@@ -13,7 +13,7 @@ const MAY_TINH = [
   { to: '/viec', ten: 'Việc' },   // VIEC-DUYET-1 A1: giữa "Đơn" và "Khách hàng"; mọi vai trò (nhân viên thấy "Việc của tôi")
   { to: '/customers', ten: 'Khách hàng' },
   { to: '/kho', ten: 'Kho' },
-  { to: '/quan-ly', ten: 'Quản lý' },
+  { to: '/quan-ly', ten: 'Cài đặt' },   // GIAO-DIEN-6: tab đổi chữ, đường dẫn /quan-ly GIỮ
 ];
 // Điện thoại (GIAO-DIEN-5 D1, chủ quán chốt 30.11): Hôm nay · Đơn · BÁN HÀNG (nút tròn ở GIỮA) · Khách · Thêm. Không có quyền Hôm nay → 4 mục, Bán hàng vẫn là nút tròn.
 const DIEN_THOAI = [
@@ -29,7 +29,7 @@ const THEM_DIEN_THOAI = [
   { to: '/kho', ten: 'Kho' },
   { to: '/giao-hang', ten: 'Giao hàng' },
   { to: null, hanhDong: 'man-khach', ten: 'Màn khách' },
-  { to: '/quan-ly', ten: 'Quản lý' },
+  { to: '/quan-ly', ten: 'Cài đặt' },
 ];
 
 export function dungMenu(coQuyen) {
@@ -73,7 +73,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
-    { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua'] },
+    { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
     { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },

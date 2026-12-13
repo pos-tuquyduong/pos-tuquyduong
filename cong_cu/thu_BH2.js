@@ -175,17 +175,17 @@ async function main() {
   const tatCa = quyen('view_reports', 'manage_users', 'approve_refund', 'view_customer_balance');
   const ten = (ds) => (ds || []).map((x) => x.ten);
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
-  thu('F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục; VIEC-DUYET-1: "Việc" trước Khách hàng)', () => bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
+  thu('F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Cài đặt (GIAO-DIEN-6 đổi chữ tab Quản lý → Cài đặt; DON-GOP-1: Đơn hàng + Đơn App gộp một mục; VIEC-DUYET-1: "Việc" trước Khách hàng)', () => bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']));
   thu('F2 điện thoại (đủ quyền): Hôm nay · Đơn · Bán hàng (nút tròn ở giữa) · Khách · Thêm (GIAO-DIEN-5 D1, chủ quán chốt 30.11)', () => bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']));
   thu('F3 nhân viên không có view_reports → mất "Hôm nay" (quyền như mục Báo cáo cũ), còn lại giữ', () =>
-    bang(ten(menu(quyen()).mayTinh), ['Bán hàng', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']) && bang(ten(menu(quyen()).dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']));
-  thu('F4 không còn "Đăng ký mới", "Số dư", "Hoàn tiền", "Mã chiết khấu", "Cài đặt" ở menu chính', () => {
+    bang(ten(menu(quyen()).mayTinh), ['Bán hàng', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']) && bang(ten(menu(quyen()).dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']));
+  thu('F4 không còn "Đăng ký mới", "Số dư", "Hoàn tiền", "Mã chiết khấu" ở menu chính (GIAO-DIEN-6: "Cài đặt" nay là tên mục /quan-ly — F1/F5 canh)', () => {
     const m = menu(tatCa); const tat = [...ten(m.mayTinh), ...ten(m.dienThoai)].join('|');
-    return !/Đăng ký|Số dư|Hoàn tiền|Mã chiết khấu|Cài đặt/.test(tat);
+    return !/Đăng ký|Số dư|Hoàn tiền|Mã chiết khấu/.test(tat);
   });
-  thu('F5 đường dẫn: Bán hàng "/", Đơn "/orders", Khách hàng "/customers", Kho "/kho", Quản lý "/quan-ly", Hôm nay "/hom-nay"', () => {
+  thu('F5 đường dẫn: Bán hàng "/", Đơn "/orders", Khách hàng "/customers", Kho "/kho", Cài đặt "/quan-ly", Hôm nay "/hom-nay"', () => {
     const d = Object.fromEntries(menu(tatCa).mayTinh.map((x) => [x.ten, x.to]));
-    return d['Bán hàng'] === '/' && d['Đơn'] === '/orders' && d['Khách hàng'] === '/customers' && d.Kho === '/kho' && d['Quản lý'] === '/quan-ly' && d['Hôm nay'] === '/hom-nay';
+    return d['Bán hàng'] === '/' && d['Đơn'] === '/orders' && d['Khách hàng'] === '/customers' && d.Kho === '/kho' && d['Cài đặt'] === '/quan-ly' && d['Hôm nay'] === '/hom-nay';
   });
   const luoi = (q) => (M.luoiQuanLy ? M.luoiQuanLy(q) : []);
   const lien = (q) => luoi(q).map((o) => `${o.ten}:${o.nut.map((l) => l.to).join('+')}`);   // GIAO-DIEN-2: lưới nhóm (mẫu chủ quán duyệt 17.11; GON-MENU-1: còn 5), nút = `nut`

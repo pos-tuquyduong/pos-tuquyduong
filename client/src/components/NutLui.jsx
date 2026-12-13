@@ -1,8 +1,8 @@
 /**
  * GIAO-DIEN-5 A1 — nút ← chung của màn con (màn KHÔNG nằm trong menu chính): đứng bên trái tiêu đề, cao ≥ 44 px.
- * Dùng: <NutLui den="/quan-ly" ten="Quản lý" />. Điện thoại chỉ còn mũi tên (chữ ẩn bằng CSS, aria-label giữ nguyên).
+ * Dùng: <NutLui den="/quan-ly" ten="Cài đặt" />. Điện thoại chỉ còn mũi tên (chữ ẩn bằng CSS, aria-label giữ nguyên).
  * Đi về đâu: nếu màn đứng ngay trước CHÍNH LÀ đích → lùi một bước lịch sử (giữ cuộn, bộ lọc của màn trước); không thì đi thẳng tới đích
- * (mở bằng đường dẫn, tải lại trang, hoặc trước đó là một thẻ khác) — nhãn "← Quản lý" luôn đúng với nơi tới.
+ * (mở bằng đường dẫn, tải lại trang, hoặc trước đó là một thẻ khác) — nhãn "← Cài đặt" luôn đúng với nơi tới.
  */
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';

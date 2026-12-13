@@ -105,7 +105,7 @@ async function phanThuan() {
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
   k('B0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
   thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (DON-GOP-1: "Đơn hàng" + "Đơn App" gộp thành "Đơn"; VIEC-DUYET-1 thêm "Việc")', () =>
-    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
+    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']));
   thu('B2 "Đơn" đường dẫn /orders, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5); không còn mục /don-app', () =>
     menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn')?.to === '/orders' && ten(menu(quyen()).mayTinh).includes('Đơn') && !menu(tatCa).mayTinh.some((x) => x.to === '/don-app'));
   thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); bảng Thêm KHÔNG còn "Đơn App" (DON-GOP-1: đã gộp vào Đơn)', () =>

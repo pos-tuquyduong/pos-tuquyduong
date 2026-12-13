@@ -571,8 +571,8 @@ async function main() {
     k('G20 menu: người KHÔNG có manage_settings không thấy "Âm thanh"', !tenNut(menu.luoiQuanLy(khongQ)).includes('Âm thanh'));
     const tim = (q) => tenNut(menu.timMuc(q, chuQ));
     k('G21 tìm "am thanh" · "tieng bao" · "chuong" · "chuong don app" → ra "Âm thanh"', ['am thanh', 'tieng bao', 'chuong', 'chuong don app'].every((q) => tim(q).includes('Âm thanh')), JSON.stringify(['am thanh', 'tieng bao', 'chuong', 'chuong don app'].map(tim)));
-    k('G22 "chuong don app" KHÔNG còn ra "Giờ mở cửa" (tuKhoa chuyển chỗ)', !tim('chuong don app').includes('Giờ mở cửa'), JSON.stringify(tim('chuong don app')));
-    k('G23 K5: "gio mo cua" vẫn ra "Giờ mở cửa"', tim('gio mo cua').includes('Giờ mở cửa'));
+    k('G22 "chuong don app" KHÔNG còn ra "Thông tin quán & giờ mở cửa" (tuKhoa chuyển chỗ)', !tim('chuong don app').includes('Thông tin quán & giờ mở cửa'), JSON.stringify(tim('chuong don app')));
+    k('G23 K5: "gio mo cua" vẫn ra "Thông tin quán & giờ mở cửa"', tim('gio mo cua').includes('Thông tin quán & giờ mở cửa'));
 
     const api = docCl('utils/api.js');
     const iBy = api.indexOf('async layByte('), thanBy = iBy >= 0 ? api.slice(iBy, api.indexOf('\n  }\n', iBy)) : '';   // chỉ THÂN hàm layByte (không lẫn download bên cạnh)

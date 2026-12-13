@@ -1,5 +1,5 @@
 /**
- * Trang Quản lý (GIAO-DIEN-2, chủ quán duyệt mẫu 17.11; GON-MENU-2: còn 4 nhóm), mỗi nút mở THẲNG đúng màn + ô "Tìm nhanh một mục cài đặt".
+ * Trang Cài đặt, đường /quan-ly (GIAO-DIEN-6 đổi chữ từ "Quản lý"; GIAO-DIEN-2, chủ quán duyệt mẫu 17.11; GON-MENU-2: còn 4 nhóm), mỗi nút mở THẲNG đúng màn + ô "Tìm nhanh một mục cài đặt".
  * MỘT nguồn dữ liệu (menu.js) cho cả máy tính (lưới 3 cột) lẫn điện thoại (danh sách, CSS @media 768 ở index.css).
  * Chỉ dẫn tới trang — quyền mỗi nút giữ đúng quyền trước đây (nút cần quyền mà người dùng không có thì ẩn; máy chủ vẫn là bên kiểm quyền thật).
  */
@@ -28,7 +28,7 @@ export default function QuanLy() {
   return (
     <div>
       <header className="page-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={LayoutGrid} ten="Quản lý" /></div>
+        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={LayoutGrid} ten="Cài đặt" /></div>
         <input type="search" className="input" style={{ maxWidth: 360, flex: '1 1 220px' }} value={chuoi} onChange={(e) => setChuoi(e.target.value)}
           onKeyDown={enter} placeholder="Tìm nhanh một mục cài đặt" aria-label="Tìm nhanh một mục cài đặt" />
       </header>

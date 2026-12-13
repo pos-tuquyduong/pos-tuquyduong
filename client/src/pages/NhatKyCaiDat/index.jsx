@@ -29,7 +29,7 @@ export default function NhatKyCaiDat() {
   const doi = (k) => (e) => setLoc({ ...loc, [k]: e.target.value });
   return (
     <div>
-      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={ScrollText} ten="Nhật ký Cài đặt" phu="Ai đổi gì, lúc nào — giữ 12 tháng" /></div></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={ScrollText} ten="Nhật ký Cài đặt" phu="Ai đổi gì, lúc nào — giữ 12 tháng" /></div></header>
       <div className="page-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 900 }}>
         <div className="card" style={{ padding: '0.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="input" value={loc.man} onChange={doi('man')} aria-label="Lọc theo màn">

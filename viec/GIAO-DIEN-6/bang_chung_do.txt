@@ -1,0 +1,57 @@
+GIAO-DIEN-6 — bằng chứng bài thử ĐỎ trên code gốc (13.12.2026)
+Gốc = cây commit PHIEU 16d3fb6 (main 961212f + phiếu). Lệnh cây gốc: python3 viec/GIAO-DIEN-6/dot_bien.py --cay-goc 16d3fb6
+(git archive cây gốc, chép bài thử BẢN CUỐI vào, chạy `node <bài>`).
+
+════════ 1. cong_cu/thu_GIAODIEN6.js (bài MỚI) ════════
+== CÂY GỐC 16d3fb6 · cong_cu/thu_GIAODIEN6.js: thoát 1
+   ✗ A1 menu máy tính: mục cuối = "Cài đặt" → /quan-ly; không còn mục "Quản lý"
+   ✗ A2 ngăn "Thêm" điện thoại: mục cuối = "Cài đặt" → /quan-ly; không còn mục "Quản lý"
+   ✗ A3 QuanLy.jsx: tiêu đề trang = "Cài đặt" (TieuDeMan), không còn tiêu đề "Quản lý"
+   ✗ A4 MỌI <NutLui den="/quan-ly"> trong client/src ghi ten="Cài đặt" (≥ 6 màn con tìm thấy)
+   ✗ A5 không còn câu chỉ đường "Quản lý › …" nói về tab (trừ file bị Cấm)
+   ✗ A8 không lặp "← Cài đặt | Cài đặt …": tiêu đề màn con + tiêu đề dự phòng của Settings không bắt đầu bằng "Cài đặt"
+   ✗ B1 nút mở ?the=gioHoatDong ghi đúng "Thông tin quán & giờ mở cửa"  — "Giờ mở cửa"
+   ✗ B2 Settings.jsx TEN_THE.gioHoatDong (tiêu đề trang) cùng chữ với nút  — "Thông tin quán · Giờ mở cửa"
+   ✗ B3a tìm "ho kinh doanh" · "ten quan" · "thong tin quan" ra nút mới  — [[],[],[]]
+   ✗ B3b K5 tìm "gio mo cua" · "gio hoat dong" · "dong cua" vẫn ra nút (từ khoá cũ không mất)
+   ✗ B4 nút "Mã giảm giá" (/discount-codes) = tiêu đề trang nó mở  — tiêu đề trang: "Mã chiết khấu"
+   ✗ B4 nút "Giờ mở cửa" (/settings?the=gioHoatDong) = tiêu đề trang nó mở  — tiêu đề trang: "Thông tin quán · Giờ mở cửa"
+   ✗ B4 nút "In bill & tem" (/invoice-settings) = tiêu đề trang nó mở  — tiêu đề trang: "Cài đặt Hóa đơn"
+   ✗ C1 .nc-bang: khung tự DÍNH đỉnh màn hình khi kéo cả trang (position: sticky; top: 0)
+   ✗ C2b chỗ trượt cho khung dính: khối cha `.nc-goc` (phần tử con ::after cao = cỡ khung + lề ngoài dưới ÂM cùng cỡ); NhuCau.jsx gắn lớp nc-goc
+   ✗ C2c khung dính chồng lên khối sau nên có NỀN ĐẶC bằng biến màu chung (background: var(--trang))  (thêm sau soát vòng 1)
+   ✗ Z1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này
+   ✗ C4a [390px] kéo cả trang tới 900 px: đầu cột VẪN trong màn hình  — sau kéo đầu cột ở −326 px (Chromium thật)
+   ✗ C4a [820px] … đầu cột ở −298 px
+   ✗ C4a [1440px] … đầu cột ở −298 px
+   ✗ C4f [390 · 820 · 1440px] khung dính có nền ĐẶC … — nền rgba(0, 0, 0, 0) (thêm sau soát vòng 1)
+   THỬ GIAO-DIEN-6: 24 đạt · 17 hỏng · phần C Chromium 6 hỏng
+Ghi chú vòng đo: bản đầu của phần C (chỉ thêm `position: sticky; top: 0` cho `.nc-bang`) cũng ĐỎ C4a trên code đã vá một nửa — khung là con CUỐI của khối cha nên
+không có chỗ trượt (agent soát chỉ ra, Chromium đo xác nhận: lề / đệm dưới KHÔNG tạo chỗ trượt, chỉ phần tử con mới có). Bản cuối (.nc-goc::after) xanh. Soát vòng 1 bắt thêm: khung dính trong suốt → chữ khối sau (ThongBaoKhach) lộ xuyên qua; vá `background: var(--trang)` + ca C2c / C4f.
+SỐ CA cong_cu/thu_GIAODIEN6.js: 41
+
+════════ 2. Bài CŨ đổi đúng chữ cũ (bài SỬA thường — LUAT_XAY_APP §6 mục 8–9: BẢN GỐC của bài chạy trên code MỚI → ĐỎ) ════════
+Hành vi chủ quán duyệt đổi (phiếu A, B): menu "Quản lý" → "Cài đặt"; nút "Giờ mở cửa" → "Thông tin quán & giờ mở cửa". Mỗi bài: (b) bản MỚI trên cây gốc → ĐỎ; (a) bản GỐC trên code MỚI → ĐỎ.
+Lệnh (scratch, ngoài kho): git archive cây + bài; kết quả:
+thu_GIAODIEN1  (b) 67 đạt · 1 hỏng (B1)            (a) 67 đạt · 1 hỏng (B1 còn "Quản lý")   (số ca ở dòng cuối)
+thu_BH2        (b) 96 đạt · 3 hỏng (F1 F3 F5)       (a) 95 đạt · 4 hỏng (F1 F3 F4 F5)   (số ca ở dòng cuối)
+thu_GIAODIEN2  (b) 113 đạt · 6 hỏng (A1c B1 A1e A2b A2j B1a)  (a) 113 đạt · 6 hỏng   (số ca ở dòng cuối)
+thu_GIAODIEN5  (b) 75 đạt · 6 hỏng (A2a A2c A2d A2e D1d D4a)  (a) 75 đạt · 6 hỏng   (số ca ở dòng cuối)
+thu_GONMENU1   (b) 78 đạt · 1 hỏng (A3c)            (a) 78 đạt · 1 hỏng (A3c)   (số ca ở dòng cuối)
+thu_GONMENU2   (b) 62 đạt · 1 hỏng (B3g)            (a) 62 đạt · 1 hỏng (B3g)   (số ca ở dòng cuối)
+thu_DTLUI1     (b) 49 đạt · 1 hỏng (A2b)            (a) 49 đạt · 1 hỏng (A2b)   (số ca ở dòng cuối)
+thu_DONGOP1    (b) 78 đạt · 2 hỏng (B1 B2)          (a) 78 đạt · 2 hỏng (B1 B2)   (số ca ở dòng cuối)
+thu_AMTHANH1   (b) 151 đạt · 1 hỏng (G23)           (a) 151 đạt · 1 hỏng (G23)   (số ca ở dòng cuối)
+Không phải "Bài thử cũ sửa": cả 9 bài, bản GỐC trên code MỚI đều ĐỎ. thu_KHOGON2 (E2d) thử đổi rồi TRẢ LẠI — bản gốc vẫn xanh trên code mới (khớp chú thích dòng 4 của
+CaiDatKho.jsx) nên đổi nó sẽ cần mục `## Bài thử cũ sửa` mà phiếu không có; chữ hiện ra do thu_GIAODIEN6 A5 canh. QUANTT1 / THONGBAOKM1 / NHATKYCAIDAT1 / GIAODIEN4(b) không đổi (khoá chuỗi khác).
+Ghi chú: thu_BH2 G1 trong máy mây kho nông ("bad revision cbbb809") đỏ vì thiếu lịch sử, không liên quan — đã `git fetch --unshallow` rồi mới đếm 100.
+
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN2.js: 119
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+SỐ CA cong_cu/thu_AMTHANH1.js: 152

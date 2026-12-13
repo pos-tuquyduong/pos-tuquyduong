@@ -96,7 +96,7 @@ export default function ThongBaoKhach() {
 
   return (
     <div>
-      <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Bell} ten="Thông báo cho khách" phu="Tin ưu đãi, món mới… tới điện thoại khách đã bật nhận tin" /></div>
+      <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={Bell} ten="Thông báo cho khách" phu="Tin ưu đãi, món mới… tới điện thoại khách đã bật nhận tin" /></div>
       <LoiO loi={taiLoi && `Chưa tải được: ${taiLoi}`} />
       {kt && !kt.cai_dat.bat && (
         <div style={{ padding: '0.6rem 0.75rem', background: 'var(--vang-nhat)', border: '1px solid var(--vang)', borderRadius: 8, marginBottom: 12 }}>

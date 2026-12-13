@@ -90,7 +90,7 @@ function UuDai() {
   return (
     <div style={{ marginTop: '1.25rem' }} data-viec="tb-uu-dai">
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Bell className="ic" size="1em" /> Thông báo ưu đãi</div>
-      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Tin quán gửi từ Quản lý › Thông báo cho khách. Tin "Đơn đã sẵn sàng" không tính, gửi mọi giờ.</p>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Tin quán gửi từ Cài đặt › Thông báo cho khách. Tin "Đơn đã sẵn sàng" không tính, gửi mọi giờ.</p>
       <LoiO loi={taiLoi} />
       {cd && (
         <div style={{ display: 'grid', gap: 8, maxWidth: 520 }}>
