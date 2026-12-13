@@ -23,8 +23,9 @@ Căn cứ: QUYET_DINH_CHU_QUAN 30.11 — Ahamove không có API gợi ý địa 
 - Hợp đồng `/api/kh`: hình dạng + tập trường KHÔNG đổi (`goi_y` luôn false; `data` luôn `[]`; hai mã lỗi chọn-gợi-ý không còn phát ra, App không bao giờ nhận được) → không tăng PHIEN_BAN; `thu_HOPDONG_KH.js` xanh (npm test).
 
 ## Nối ", Hà Nội" (nghiệm thu 1, 2)
-- `server/utils/ahamove.js`: hằng `THANH_PHO` + `diaChiGuiAhamove` + `diemGiao` (dòng 91–99); `baoPhi` và `taoChuyen` dựng điểm giao bằng `diemGiao(giao)` — MỌI đường (quầy / App Tính phí, thử mã giảm `thuMa`, gọi xe, tìm lại, gọi lại: `giaoHang.js:216,345,660`) đều qua hai hàm này. Điểm lấy hàng của quán không đụng.
-- Chữ LƯU (`pos_giao_bao_phi.dia_chi`, `pos_giao_chuyen.dia_chi`, sổ địa chỉ, đơn) và chữ TRẢ ra màn / App không đổi (ca T3, T3b, T3c).
+- `server/utils/ahamove.js`: hằng `THANH_PHO` + `diaChiGuiAhamove` + `diemGiao` (dòng 91–99); `baoPhi` và `taoChuyen` dựng điểm giao bằng `diemGiao(giao)` — MỌI đường (quầy / App Tính phí, thử mã giảm `thuMa`, gọi xe, tìm lại, gọi lại: `giaoHang.js:216,335,650` — đo lại bằng Grep trên HEAD cuối) đều qua hai hàm này. Điểm lấy hàng của quán không đụng.
+- Chữ LƯU ở `pos_giao_bao_phi.dia_chi` và chữ TRẢ ra màn / App không đổi — CÓ ca đo (T3, T3b, T3c; đột biến VS-luu-da-noi, VS-tra-da-noi). `pos_giao_chuyen.dia_chi` là bản chép `bp.dia_chi` (`giaoHang.js:425`) nên không đổi theo cấu trúc, nhưng KHÔNG có ca đo riêng (xem CHƯA KIỂM); sổ địa chỉ không đi qua hàm nối.
+- Đường `thuMa` → `aha.baoPhi` (kế hoạch ghi "T4") chỉ có ca ở tầng `aha.baoPhi` có `maKm` (T1c): mock DB của bài mới để `ma_bat` tắt nên không chạy qua `gh.thuMa` — ca T4 của kế hoạch đã rớt, ghi ở CHƯA KIỂM.
 
 ## Bảng chỗ vá → đột biến (`python3 viec/DIA-CHI-HN-1/dot_bien.py` — 22 đột biến, đối chứng XANH, BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0)
 | Chỗ vá | Đột biến (VS = vá sai · BV = bỏ vá) | Ca bắt |
@@ -44,8 +45,11 @@ Tên đột biến (đủ): BV-bo-noi-bao-phi · BV-bo-noi-tao-chuyen · BV-bo-h
 
 ## Phát hiện (ngoài Phạm vi — KHÔNG sửa)
 1. `client/src/pages/BanHang/KhungGiao.jsx:98,130` và `client/src/pages/CaiDat/GiaoHang.jsx:75,102,105`: nhánh `ahamove.goi_y` giờ không bao giờ chạy (máy chủ luôn trả false); `GiaoHang.jsx:75` còn liệt kê hai biến `AHAMOVE_DIA_CHI_URL` / `_KHOA` trong chữ hướng dẫn. Việc sau: dọn phía màn (đụng `client/src` → build `dist`).
-2. `cong_cu/tu_thu/ahamove_gia.js:41–50` đặt hai biến gợi ý và `cong_cu/tu_thu/kich_ban/07_giao_hang.js:9–24` bấm nút gợi ý: kịch bản trình duyệt CHẠY TAY (không nằm trong `npm test`) sẽ đỏ ở kịch bản 07 vì App / quầy giờ chỉ có ô chữ. Cần việc riêng sửa kịch bản.
+2. `cong_cu/tu_thu/ahamove_gia.js:41–50` đặt hai biến gợi ý và `cong_cu/tu_thu/kich_ban/07_giao_hang.js:9–24` bấm nút gợi ý (và `cong_cu/tu_thu/thu_tu_thu.js:77` còn đọc `BIEN.AHAMOVE_DIA_CHI_URL`): kịch bản trình duyệt CHẠY TAY (không nằm trong `npm test`) sẽ đỏ ở kịch bản 07 vì App / quầy giờ chỉ có ô chữ. Cần việc riêng sửa kịch bản.
 3. `HOP_DONG_API_KH.md` dòng 61, 520, 537, 861, 972 còn mô tả `goi_y` true + `ma_goi_y` + hai mã lỗi chọn-gợi-ý. Hình dạng không đổi nên không bump; lần đổi hợp đồng kế tiếp nên ghi "Ghi chú: gợi ý địa chỉ đã bỏ vĩnh viễn, App chỉ gõ chữ" và bỏ hai mã khỏi `ma_loi`.
 4. Địa chỉ ngoài Hà Nội ("…, HCM", tỉnh khác) bị nối thêm ", Hà Nội" ở chuỗi gửi — đúng theo phiếu (chỉ kiểm "có Hà Nội"), quán chỉ giao ≤ `km_toi_da` quanh Hà Nội nên không luồng thật; nếu sau này mở giao liên tỉnh thì phải đổi quy tắc.
 5. Tên thành phố là hằng `THANH_PHO` trong `ahamove.js` (quán khác muốn đổi phải sửa code). Nếu cần đóng gói cho quán khác: chuyển sang khoá Cài đặt (đụng màn Cài đặt — ngoài Phạm vi).
+7. `ahamove.js:96` `chu.replace(/[\s,.;]+$/, '')` là O(n²) với chuỗi rất dài nhiều khoảng trắng (soát đo 100.000 khoảng trắng ≈ 4,6 s). Không khai thác được hôm nay: mọi đường vào đã bị chặn ≤ 200 / 300 ký tự (`phanGiaiDiaChi`); chỉ cần xử lý nếu sau này có chỗ gọi `diaChiGuiAhamove` (đang export, chỉ bài thử dùng) với chuỗi không giới hạn.
+8. Hai hàm cùng tên `diemGiao` khác nghĩa: `ahamove.js:99` (nối thành phố, dựng điểm gửi) và `giaoHang.js:558` (dựng object điểm từ chuyến). Dễ nhầm khi đọc; đổi tên một trong hai ở việc sau.
+9. Mock còn `coGoiY` / `chiTietDiaChi` (thu_GIAOMADAU1.js, thu_SODIACHI1.js) và handler `/dplaces` `/gplaces` (thu_GIAO1.js, thu_GIAOTOADO1.js, thu_KHMUA2.js) là CÓ CHỦ Ý: "dây vấp" — ai dựng lại cách gợi ý thì ca lật bị đỏ. Đừng xoá khi dọn.
 6. Trần độ dài địa chỉ (200 / 300) kiểm TRƯỚC khi nối nên chuỗi gửi có thể dài hơn 9 ký tự; chưa biết Ahamove có trần riêng.
