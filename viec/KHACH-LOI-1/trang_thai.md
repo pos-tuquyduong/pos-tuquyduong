@@ -95,7 +95,7 @@ Không còn lỗi tiền / điểm / ví / lộ dữ liệu / ngoài Phạm vi �
 - `--day-du`: KHÔNG chạy — việc không đổi `client/src/` (`git diff eefdf20^ HEAD --stat` không có file nào ở client/), nên không cần build `dist`.
 - `python3 viec/KHACH-LOI-1/dot_bien.py`: đối chứng XANH · 19/19 BẮT.
 - `node cong_cu/thu_KHACHLOI1.js`: 23 đạt · 0 hỏng; trên cây gốc eefdf20: 9 đạt · 14 hỏng.
-- `node tu_chay/cong.js chay . eefdf20^ HEAD viec/KHACH-LOI-1`: ✓ CỔNG CHẠY ĐẠT.
+- `node tu_chay/cong.js chay . eefdf20^ HEAD viec/KHACH-LOI-1`: ✓ CỔNG CHẠY ĐẠT — chạy ở `9d47829d` và chạy lại ở `a8cc927f` (sau khi thêm hồ sơ cuối), cả hai đạt.
 
 ## BÁO CÁO 7 MỤC
 ```
