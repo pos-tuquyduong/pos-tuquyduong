@@ -16,8 +16,6 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 AH, GH, KG, GHR = 'server/utils/ahamove.js', 'server/utils/giaoHang.js', 'server/routes/kh/giao.js', 'server/routes/giao-hang.js'
 BAI = 'cong_cu/thu_DIACHIHN1.js'
 B_KH, B_GIAO = 'cong_cu/thu_KHMUA2.js', 'cong_cu/thu_GIAO1.js'
-CHEP = ['server']
-CHEP_FILE = ['package.json', 'HOP_DONG_API_KH.md']
 BAI_CAN = [BAI, B_KH, B_GIAO]
 
 PATH_BAO = "path: [diem(lay), diemGiao(giao)], services:"
@@ -60,14 +58,8 @@ DOT_BIEN = [
 
 def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_dchn1_')
-  for d in CHEP:
-    shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d))
-  for f in CHEP_FILE:
-    if os.path.exists(os.path.join(GOC, f)):
-      shutil.copyfile(os.path.join(GOC, f), os.path.join(tmp, f))
-  os.makedirs(os.path.join(tmp, 'cong_cu'))
-  for b in BAI_CAN:
-    shutil.copyfile(os.path.join(GOC, b), os.path.join(tmp, b))
+  shutil.rmtree(tmp)
+  shutil.copytree(GOC, tmp, ignore=shutil.ignore_patterns('node_modules', '.git', 'viec', '__pycache__'))   # BẢN CHÉP THẬT cả kho (bài cũ đọc nhiều file ngoài server/)
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))   # chỉ thư viện, chỉ ĐỌC
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
