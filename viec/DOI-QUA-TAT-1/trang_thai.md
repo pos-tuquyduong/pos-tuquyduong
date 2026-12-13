@@ -107,3 +107,7 @@ GIT:         xem dòng git log cuối phiên trong câu trả lời
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 1 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
 ```
 Chủ quán thử tay (3 thao tác): Cài đặt › App khách hàng, bỏ tick "Cho khách đổi điểm lấy quà" → mở App phần Quà (danh sách trống) → ở quầy mở khách có điểm, nút "Đổi quà" xám.
+
+## Chat POS bàn 51 — ghi HEAD đã kiểm (13.12.2026 17:20)
+Máy dừng sau báo cáo 7 mục mà chưa ghi dòng dưới (cổng A19 đỏ). HEAD bbb1f1b là commit cuối của máy, chỉ sửa trang_thai.md sau lần kiểm cuối (--day-du, /ra-soat vòng 1, /soat-bao-mat ĐẠT); code ngoài viec/ không đổi sau đó. Cổng chạy GitHub kiểm lại toàn bộ.
+HEAD ĐÃ KIỂM: bbb1f1bc
