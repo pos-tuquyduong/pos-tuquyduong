@@ -1,6 +1,6 @@
 # KENH-1 — Bán theo kênh: nhập đơn GrabFood · ShopeeFood · beFood · Xanh SM Ngon ở màn Bán hàng (giá kênh, mã đơn sàn, giảm quán chịu, bill túi + bill nội bộ, đối soát và báo cáo tài chính từng sàn)
 
-<!-- Phiếu do chat POS bàn 50 soạn 13.12.2026 14:45 (main 3a… sau #227). Việc TIỀN → **CHỜ DUYỆT KẾ HOẠCH**. Model: **Opus**.
+<!-- Phiếu do chat POS bàn 50 soạn 13.12.2026 14:45 (main 961212f3 sau #227). Việc TIỀN → **CHỜ DUYỆT KẾ HOẠCH**. Model: **Opus**.
      Luật gốc chủ quán chốt 01–02.11 (sổ QUYET_DINH_CHU_QUAN.md, đợt 01–02.11, mục "Bán theo kênh" / M5–M6). Demo đã duyệt 13.12 14:38:
      https://claude.ai/artifact/GGgcK8VyVjmt5yfH1icA2q (tab ① Bán hàng · ② Đơn & Đối soát · ③ Cài đặt › Kênh bán — chép HÀNH VI, không chép mã; số trong demo là giả).
      Đọc trước: ban_mau_pos/DAC_TA.md + ban_mau_pos.html (màn Bán hàng ĐÃ CHỐT — sửa bản mẫu TRƯỚC), client/src/pages/BanHang/**, server/routes/orders.js POST / (cổng
