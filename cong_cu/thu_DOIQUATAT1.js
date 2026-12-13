@@ -264,7 +264,7 @@ async function main() {
   {
     const doc = (...p) => { try { return fs.readFileSync(path.join(CLIENT_SRC, ...p), 'utf8'); } catch { return ''; } };
     const ch = doc('pages', 'CaiDat', 'AppKhachHang.jsx');
-    k('C5d công tắc: nhãn "Cho khách đổi điểm lấy quà (quầy và App)"; tải GET /settings/doi_qua_bat (value '0' → TẮT, vắng → BẬT, lỗi khác → ẩn); lưu PUT /settings với 1 | 0',
+    k('C5d công tắc: nhãn "Cho khách đổi điểm lấy quà (quầy và App)"; tải GET /settings/doi_qua_bat (value "0" → TẮT, vắng → BẬT, lỗi khác → ẩn); lưu PUT /settings với 1 | 0',
       ch.includes('Cho khách đổi điểm lấy quà (quầy và App)') && /api\.get\('\/settings\/doi_qua_bat'\)/.test(ch) && /e\.status === 404 \? setDoiQua\(true\)/.test(ch)
       && /setDoiQua\(r\.data\?\.value !== '0'\)/.test(ch) && /doi_qua_bat: bat \? '1' : '0'/.test(ch) && /\{doiQua !== null && \(/.test(ch));
     const dq = doc('components', 'DoiQua.jsx');
