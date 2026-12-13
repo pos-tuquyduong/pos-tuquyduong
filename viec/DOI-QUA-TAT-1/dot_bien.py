@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DQ, KH, LY = 'server/utils/doiQua.js', 'server/routes/kh/index.js', 'server/routes/loyalty.js'
 ST, DQC = 'server/routes/settings.js', 'client/src/components/DoiQua.jsx'
+NK, AKH = 'server/utils/nhatKyCaiDat.js', 'client/src/pages/CaiDat/AppKhachHang.jsx'
 
 CHAN = "  if (!(await doiQuaBat())) return loi('DOI_QUA_TAT');   // TRƯỚC tra quà và kiểm PIN: tắt thì không tốn lượt thử PIN của khách\n"
 CUA_APP = "    tra(res, await doiQua.doiQua({ phone: req.khach.phone, rewardId"
@@ -43,7 +44,13 @@ DOT_BIEN = [
   # ── Quyền chủ quán ──
   ('BV-QUYEN-CHU', [(ST, DONG_QUYEN, "false && " + DONG_QUYEN, 1)], r'✗ C2a '),
   ('VS-QUYEN-QUAN-LY', [(ST, DONG_QUYEN, "KHOA_DOI_QUA in settings && !['owner', 'manager'].includes(req.user.role)", 1)], r'✗ C2a '),
+  # ── Cài đặt: kiểm giá trị + nhật ký + khôi phục (vòng sửa 1 — soát độc lập) ──
+  ('BV-KIEM-0-1', [(ST, ' || key === KHOA_THE_VI || key === KHOA_DOI_QUA)', ' || key === KHOA_THE_VI)', 1)], r'✗ C3a '),
+  ('BV-NHAT-KY-MAN', [(NK, '|kh_cho_xoa_tai_khoan|doi_qua_bat)$/', '|kh_cho_xoa_tai_khoan)$/', 1)], r'✗ C4 '),
+  ('BV-KHOI-PHUC', [(NK, " || k === 'doi_qua_bat',", ',', 1)], r'✗ C5b '),
+  ('VS-APP-LUON-BAT', [(AKH, "setDoiQua(r.data?.value !== '0')", 'setDoiQua(true)', 1)], r'✗ C5d '),
   # ── Quầy ──
+  ('BV-QUAY-DONG-MO', [(DQC, '      if (r.doi_qua_bat === false) setMo(false);', '', 1)], r'✗ C11d '),
   ('BV-QUAY-NUT', [(DQC, 'disabled={tat} onClick={moDong}', 'onClick={moDong}', 1)], r'✗ C11a '),
   ('VS-QUAY-AN-QUA-CHO-NHAN', [(DQC, '{choNhan.length > 0 && (', '{!tat && choNhan.length > 0 && (', 1)], r'✗ C11a '),
 ]
