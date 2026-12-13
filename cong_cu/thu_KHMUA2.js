@@ -253,11 +253,11 @@ async function main() {
     const kh = await khach();
     datGoiY(true);
     const r = await goi('GET', '/kh/giao/dia-chi?q=' + encodeURIComponent('Số 1'), undefined, kh.tk, kh.ip);
-    k('A1a có khoá gợi ý → 200 goi_y: true, data[] chỉ { ma, dia_chi } (không toạ độ)', la(r, 200) && r.j.goi_y === true && r.j.data?.length === 1
-      && r.j.data[0].ma === 'G1' && J(Object.keys(r.j.data[0]).sort()) === J(['dia_chi', 'ma']), moTa(r) + ' ' + r.tho.slice(0, 160));
+    k('A1a (DIA-CHI-HN-1 lật ca) dù đặt hai biến gợi ý → 200 goi_y: false, data: [] (cách gợi ý đã bỏ; cửa giữ cho App cũ)', la(r, 200) && r.j.goi_y === false && J(r.j.data) === '[]'
+      && J(Object.keys(r.j).sort()) === J(['data', 'goi_y', 'success']), moTa(r) + ' ' + r.tho.slice(0, 160));
     datGoiY(false);
     const r2 = await goi('GET', '/kh/giao/dia-chi?q=abc', undefined, kh.tk, kh.ip);
-    k('A1b chưa có khoá gợi ý → 200 goi_y: false, data: [] (App cho gõ chữ)', la(r2, 200) && r2.j.goi_y === false && J(r2.j.data) === '[]', moTa(r2) + ' ' + r2.tho.slice(0, 120));
+    k('A1b không đặt biến gợi ý → 200 goi_y: false, data: [] (App cho gõ chữ)', la(r2, 200) && r2.j.goi_y === false && J(r2.j.data) === '[]', moTa(r2) + ' ' + r2.tho.slice(0, 120));
     const r3 = await goi('GET', '/kh/giao/dia-chi?q=abc');
     k('A1c không token → 401', r3.status === 401, moTa(r3));
     const k2 = await khach(0, null);

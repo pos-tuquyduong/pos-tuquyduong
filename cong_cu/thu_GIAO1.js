@@ -120,6 +120,7 @@ function dungAhamoveGia(express) {
   });
   g.get('/gplaces/web/v2/detail', (req, res) => {
     if (req.headers.apikey !== BI_MAT.diaChi) return res.status(401).json({});
+    A.goiY.push({ text: req.query.id, apikey: req.headers.apikey });
     const d = DIA_CHI_GOI_Y[req.query.id];
     return d ? res.json({ features: [f(req.query.id, d)] }) : res.status(404).json({});
   });
@@ -287,12 +288,10 @@ async function main() {
     }
     const r3 = await goi('PUT', '/settings', { settings: { giao_km_toi_da: '9' } }, tk.staff);
     k('B3 nhân viên sửa cài đặt giao → 403', r3.status === 403, String(r3.status));
-    datGoiY(true);
-    const d1 = await goi('POST', '/giao-hang/diem-lay', { ma_goi_y: 'LAY' }, tk.staff);
-    const d2 = await goi('POST', '/giao-hang/diem-lay', { ma_goi_y: 'LAY' });
+    const d1 = await goi('POST', '/giao-hang/diem-lay', { dia_chi: 'Quán Tứ Quý Đường, Hà Nội' }, tk.staff);
+    const d2 = await goi('POST', '/giao-hang/diem-lay', { dia_chi: 'Quán Tứ Quý Đường, Hà Nội' });
     const dl = JSON.parse((await db.queryOne("SELECT value FROM pos_settings WHERE key = 'giao_diem_lay'"))?.value || '{}');
-    k('B7 điểm lấy hàng: nhân viên 403; chủ quán chọn gợi ý → lưu địa chỉ + toạ độ', d1.status === 403 && d2.status === 200 && dl.lat === 21.02 && dl.lng === 105.82 && /Tứ Quý/.test(dl.dia_chi), `${d1.status} ${d2.status} ${J(dl)}`);
-    datGoiY(false);
+    k('B7 điểm lấy hàng: nhân viên 403; chủ quán gõ chữ → lưu địa chỉ chữ (cách gợi ý đã bỏ — DIA-CHI-HN-1: không toạ độ)', d1.status === 403 && d2.status === 200 && dl.dia_chi === 'Quán Tứ Quý Đường, Hà Nội' && dl.lat == null, `${d1.status} ${d2.status} ${J(dl)}`);
     const h = Number(getNow().slice(11, 13));
     const hh = (x) => String((x + 24) % 24).padStart(2, '0') + ':00';
     await datCaiDat('giao_gio_nhan', `${hh(h + 2)}-${hh(h + 3)}`);
@@ -311,18 +310,15 @@ async function main() {
   // ═══ C · ô địa chỉ ══════════════════════════════════════════════════════════
   muc('[C] Ô địa chỉ: một hàm máy chủ, hai cách (gợi ý Ahamove | chữ + nhân viên xác nhận)');
   {
+    // DIA-CHI-HN-1 (lật ca): cách gợi ý đã bỏ — dù đặt hai biến AHAMOVE_DIA_CHI_*, máy chủ vẫn cách chữ và KHÔNG gọi địa chỉ gợi ý của Ahamove
     datGoiY(true);
+    A.goiY.length = 0;
     const g = await goi('GET', '/giao-hang/dia-chi?q=' + encodeURIComponent('Số 1 Ngõ'));
-    k('C3 cách 1: gợi ý qua máy chủ — Ahamove nhận đúng apikey, trình duyệt không thấy khoá', g.status === 200 && g.j.cach === 'goi_y' && g.j.goi_y?.some((x) => x.ma === 'G1')
-      && A.goiY.at(-1)?.apikey === BI_MAT.diaChi && !coBiMat(g.tho), g.status + ' ' + g.tho.slice(0, 120));
+    k('C3 đặt biến gợi ý: dia-chi vẫn cach = xac_nhan, goi_y rỗng, Ahamove gợi ý KHÔNG bị gọi', g.status === 200 && g.j.cach === 'xac_nhan' && J(g.j.goi_y) === '[]' && A.goiY.length === 0, g.status + ' ' + g.tho.slice(0, 120));
     const c1 = await baoPhi('Số 1 Ngõ Gần, Hà Nội');
-    A.baoPhi.length = 0;
     const c1b = await goi('POST', '/giao-hang/bao-phi', { ma_goi_y: 'G1' });
-    const den = A.baoPhi[0]?.path?.[1] || {};
-    k('C1 cách 1 bật: gõ chữ không chọn gợi ý → 400 DIA_CHI_PHAI_CHON_GOI_Y', c1.status === 400 && c1.j.code === 'DIA_CHI_PHAI_CHON_GOI_Y', `${c1.status} ${c1.j.code}`);
-    k('C1 cách 1: chọn gợi ý → báo phí với toạ độ của gợi ý', c1b.status === 200 && den.lat === 21.01 && den.lng === 105.81 && c1b.j.can_xac_nhan === false, `${c1b.status} ${J(den)}`);
-    const c1c = await goi('POST', '/giao-hang/bao-phi', { ma_goi_y: 'KHONG_CO' });
-    k('C1 cách 1: mã gợi ý không có ở Ahamove → 400 (không báo phí)', c1c.status === 400, `${c1c.status} ${c1c.j.code}`);
+    k('C1 đặt biến gợi ý: gõ chữ → 200 báo phí, can_xac_nhan true (không đòi chọn gợi ý)', c1.status === 200 && c1.j.can_xac_nhan === true, `${c1.status} ${c1.j.code}`);
+    k('C1 đặt biến gợi ý: chỉ `ma_goi_y`, không chữ → 400 DIA_CHI_TRONG, không gọi địa chỉ gợi ý', c1b.status === 400 && c1b.j.code === 'DIA_CHI_TRONG' && A.goiY.length === 0, `${c1b.status} ${c1b.j.code}`);
     datGoiY(false);
     const g2 = await goi('GET', '/giao-hang/dia-chi?q=' + encodeURIComponent('Số 1 Ngõ Gần'));
     const c2 = await baoPhi('Số 1 Ngõ Gần, Hà Nội');
