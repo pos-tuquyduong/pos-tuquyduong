@@ -32,4 +32,4 @@ grep `customer_id` trong server/ ngoài nang_cap/ chỉ còn chú thích databas
 Đường song song đã rà (K4): `GET /:id/children` đọc theo `phone` sẵn; `PUT /:id/don-thu` đi qua cùng `huyDonTrongGiaoDich` (một dòng vá phủ cả hai); `pay-debt` (1697) đã có mã.
 Cùng khuôn "400/404 không `code`" CÒN trong customers.js (ngoài phiếu, đã ghi Phát hiện): :525 và 404 khách ở :206, 268, 403, 459, 502, 534.
 Luồng hợp lệ phải KHÔNG bị chặn: khách thật · tạo khách hợp lệ · SĐT trùng · đơn thật xem/huỷ/xoá.
-Đột biến: `viec/KHACH-LOI-1/dot_bien.py` — 19 tên (BV 6 · VS 13); hai truy vấn song song của GET /:id có bộ đột biến ĐỐI XỨNG (bỏ LIMIT · đảo thứ tự · lẫn khách).
+Đột biến: `viec/KHACH-LOI-1/dot_bien.py` — 19 tên (BV 6 · VS 13); hai truy vấn song song của GET /:id có đột biến đối xứng ở ba kiểu: bỏ LIMIT · đảo thứ tự · lẫn khách (bỏ ORDER BY chỉ có ở truy vấn đơn; "lấy theo SĐT cha" chỉ có ở truy vấn giao dịch — A3 vẫn bắt kiểu tương đương).
