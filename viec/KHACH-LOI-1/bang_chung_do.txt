@@ -1,0 +1,5 @@
+KHACH-LOI-1 — bằng chứng đỏ: bài thử MỚI chạy trên cây gốc eefdf20 (git archive server/ + node_modules nối), lệnh:
+  node cong_cu/thu_KHACHLOI1.js --goc <cây gốc>
+Kết quả trên gốc: 9 đạt · 13 hỏng — 13 ca đỏ: A1 A2 A3 A4 A5 A6 (HTTP 500: "SQLITE_ERROR: no such column: customer_id") · B1 B2 B3 B4 (HTTP 400 thiếu code) · C1 C2 C3 (HTTP 404 thiếu code).
+Kết quả trên code đã vá: 22 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KHACHLOI1.js: 22
