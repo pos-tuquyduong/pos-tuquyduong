@@ -21,7 +21,7 @@ M404 = 'error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON"'
 XEM = 'return res.status(404).json({ ' + M404 + ' });\n    }\n\n    const items'
 HUY = 'body: { ' + M404 + ' } } };'
 XOA = 'await tx.rollback();\n        return res.status(404).json({ ' + M404 + ' });'
-CODE = ",\n        code: phone ? 'TEN_TRONG' : 'SDT_KHONG_HOP_LE'   // KHACH-LOI-1: cùng mã với taoKhach bên dưới"
+CODE = ",\n        code: phone ? 'TEN_TRONG' : 'SDT_KHONG_HOP_LE'   // KHACH-LOI-1: mã theo trường đang thiếu (cùng bộ mã với taoKhach bên dưới)"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [

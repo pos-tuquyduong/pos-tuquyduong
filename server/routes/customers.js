@@ -345,7 +345,7 @@ router.post('/', authenticate, async (req, res) => {
     if (!phone || !name) {
       return res.status(400).json({ 
         error: 'Vui lòng nhập số điện thoại và tên khách hàng',
-        code: phone ? 'TEN_TRONG' : 'SDT_KHONG_HOP_LE'   // KHACH-LOI-1: cùng mã với taoKhach bên dưới
+        code: phone ? 'TEN_TRONG' : 'SDT_KHONG_HOP_LE'   // KHACH-LOI-1: mã theo trường đang thiếu (cùng bộ mã với taoKhach bên dưới)
       });
     }
 
