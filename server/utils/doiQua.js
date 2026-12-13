@@ -9,7 +9,7 @@
  *   'hoan_diem' bằng CÙNG điều kiện status = 'available' mà đơn dùng để tiêu (orders.js) → đơn và hoàn loại trừ nhau. Voucher đang giữ cho phiên chuyển
  *   khoản (Q16) không hoàn. Hiện vật hoàn thì "còn" + 1 (Q3). Chỉ lượt đổi có dòng pos_doi_qua (từ bước 050) mới hoàn — dữ liệu cũ giữ nguyên.
  */
-const { query, run, beginTransaction } = require('../database');
+const { query, queryOne, run, beginTransaction } = require('../database');
 const { getNow, addDaysToDateString } = require('./helpers');
 const { phatVoucher, mauTuQua, moTaVoucher, generateVoucherCode, voucherDangGiu } = require('./voucherCode');
 const { kiemPin } = require('./pinKhach');
@@ -19,18 +19,23 @@ const { kemAnh } = require('./anhThe');   // ANH-APP-1: `anh` của quà (quầy
 const LOAI_QUA = ['voucher', 'hien_vat'];
 const TIEN_TO_PHIEU = 'QA-';
 const SO_PHIEU_DA_DOI = 100;   // "quà đã đổi" trả tối đa 100 phiếu mới nhất
+const KHOA_DOI_QUA = 'doi_qua_bat';   // pos_settings — Cài đặt › App khách hàng, chỉ chủ quán ('0' | '1'); DOI-QUA-TAT-1
 const LOI = {
   QUA_KHONG_CO: [404, 'Quà không có hoặc đã tắt'],
   QUA_DOI_O_QUAY: [403, 'Quà này đổi tại quầy'],
   KHONG_DU_DIEM: [400, 'Chưa đủ điểm để đổi quà này'],
   HET_QUA: [409, 'Quà này vừa hết'],
   DA_DOI_ROI: [409, 'Lượt đổi này đã ghi — xem Quà đã đổi'],
+  DOI_QUA_TAT: [403, 'Quán đang tạm dừng đổi quà.'],   // đứng TRƯỚC QUA_KHONG_GIAO_DUOC: thu_HOPDONG_KH.js quét bảng này tới dòng đó
   QUA_KHONG_GIAO_DUOC: [409, 'Phiếu này không giao được (đã giao, đã hoàn điểm vì quá hạn, hoặc không phải quà hiện vật)'],
   PIN_KHONG_HOP_LE: [400, 'Mời khách nhập PIN 4 số'],
 };
 const loi = (code, error = LOI[code][1]) => ({ status: LOI[code] ? LOI[code][0] : 400, body: { error, code } });
 const homNay = () => getNow().slice(0, 10);
 const laHienVat = (q) => q.loai === 'hien_vat';
+
+/** Công tắc "Cho khách đổi điểm lấy quà": TẮT khi và chỉ khi giá trị đúng '0'; chưa có dòng = BẬT (dữ liệu cũ như hôm nay). MỘT vị từ cho App + quầy. */
+const doiQuaBat = async () => (await queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_DOI_QUA]))?.value !== '0';
 
 /** Hoàn điểm các lượt đổi của SĐT đã QUÁ hạn (het_han < hôm nay) mà chưa dùng / chưa nhận. Mỗi lượt một giao dịch, đúng một lần. Trả số lượt hoàn.
  * Dòng hoàn ghi SĐT của CHÍNH phiếu (d.customer_phone), không SĐT người đang đọc (soát vòng 3). */
@@ -69,14 +74,16 @@ async function hoanTruocKhiDoc(phone) {
   try { await hoanQuaHetHan(phone); } catch (err) { console.error('hoanQuaHetHan:', err && err.message); }
 }
 
-/** Quà đang đổi được (bật; hiện vật còn > 0) + điểm hiện có. Quầy và App cùng gọi. */
+/** Quà đang đổi được (bật; hiện vật còn > 0) + điểm hiện có + công tắc đổi quà (TẮT → data rỗng). Quầy và App cùng gọi; App không đưa `doi_qua_bat` ra ngoài. */
 async function dsQua(phone) {
   await hoanTruocKhiDoc(phone);
   const diem = Number((await query(BALANCE_SQL, [phone, getNow()]))[0]?.points || 0);
-  const qua = await query(`SELECT * FROM pos_reward_catalog WHERE is_active = 1 AND NOT (loai = 'hien_vat' AND COALESCE(con, 0) <= 0)
+  const bat = await doiQuaBat();
+  const qua = !bat ? [] : await query(`SELECT * FROM pos_reward_catalog WHERE is_active = 1 AND NOT (loai = 'hien_vat' AND COALESCE(con, 0) <= 0)
     ORDER BY points_cost ASC, id ASC`);
   return {
     diem,
+    doi_qua_bat: bat,
     data: await kemAnh({ query }, 'qua', qua.map((q) => ({
       id: q.id, ten: q.name, loai: q.loai, diem: Number(q.points_cost), du_diem: diem >= Number(q.points_cost),
       con: laHienVat(q) ? Number(q.con) : null, mo_ta: laHienVat(q) ? null : moTaVoucher(mauTuQua(q)), doi_o: laHienVat(q) ? 'quay' : 'app',
@@ -112,6 +119,7 @@ async function maPhieuMoi(tx) {
  * của /loyalty/redeem cho App cũ).
  */
 async function doiQua({ phone, rewardId, pin, canPin, maBam, chiVoucher, nguoi }) {
+  if (!(await doiQuaBat())) return loi('DOI_QUA_TAT');   // TRƯỚC tra quà và kiểm PIN: tắt thì không tốn lượt thử PIN của khách
   const q = (await query('SELECT * FROM pos_reward_catalog WHERE id = ? AND is_active = 1', [rewardId]))[0];
   if (!q || !LOAI_QUA.includes(q.loai)) return loi('QUA_KHONG_CO');
   if (chiVoucher && laHienVat(q)) return loi('QUA_DOI_O_QUAY');
@@ -178,4 +186,4 @@ async function giaoQua(id, nguoi) {
   return { status: 200, body: { success: true, message: 'Đã giao quà' } };
 }
 
-module.exports = { doiQua, dsQua, dsQuaDaDoi, giaoQua, hoanQuaHetHan, hoanTruocKhiDoc, LOAI_QUA };
+module.exports = { KHOA_DOI_QUA, doiQuaBat, doiQua, dsQua, dsQuaDaDoi, giaoQua, hoanQuaHetHan, hoanTruocKhiDoc, LOAI_QUA };

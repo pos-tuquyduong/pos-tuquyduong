@@ -130,7 +130,8 @@ async function main() {
   cachMot = true;
   ghi.length = 0; guiAha.length = 0;
   const r4 = await gh.taoBaoPhi({ ma_goi_y: 'g1', dia_chi: `${DC}, ${MA}` }, 'thu');
-  k('T4 cách 1 (mã gợi ý) → địa chỉ Ahamove trả giữ NGUYÊN (không chuẩn hoá)', guiAha[0] === 'Ahamove gợi ý, Hà Nội, 7pg7xrxq+rc' && r4.dia_chi === guiAha[0], J({ gui: guiAha, r: r4.dia_chi }));
+  k('T4 (DIA-CHI-HN-1 lật ca) cách gợi ý đã bỏ: `ma_goi_y` bị bỏ qua, chữ vẫn đưa mã lên đầu và gửi Ahamove (không lấy địa chỉ gợi ý)',
+    guiAha[0] === `${MA}, ${DC}` && r4.dia_chi === guiAha[0], J({ gui: guiAha, r: r4.dia_chi }));
   cachMot = false;
   ghi.length = 0;
   const r5 = await gh.datDiemLay({ dia_chi: `Số 1 Hàng Bài, Hà Nội, ${MA.toLowerCase()}` });

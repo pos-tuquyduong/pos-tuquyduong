@@ -64,26 +64,23 @@ const DEN = {
   'Số 14 Song Song A': { lat: 10.11, lng: 106.11 },
   'Số 15 Song Song B': { lat: 20.22, lng: 105.22 },
   'Số 16 App Có, HCM': { lat: 10.66, lng: 106.66 },
-  'Số 1 Ngõ Gợi Ý, Hà Nội': { address: 'Ahamove hiểu gợi ý', lat: 10.01, lng: 106.01 },   // Ahamove trả KHÁC toạ độ gợi ý
 };
 const XA = 'Số 99 Đường Rất Xa', XA_CO = 'Số 98 Xa Có Toạ Độ';   // quá km: không / CÓ toạ độ (ghim bị đẩy ra xa — Ahamove vẫn trả điểm)
 DEN[XA_CO] = { lat: 10.9, lng: 106.8 };
-const GOI_Y = { G1: { label: 'Số 1 Ngõ Gợi Ý, Hà Nội', lat: 21.01, lng: 105.81 } };
+const daGui = [];   // DIA-CHI-HN-1: địa chỉ giao máy chủ GỬI Ahamove (đã nối ", Hà Nội" khi thiếu)
 function dungAhamoveGia(express) {
   const g = express();
   g.use(express.json());
   g.post('/v3/accounts/token', (req, res) => (req.body.api_key === BI_MAT.api ? res.json({ token: BI_MAT.token }) : res.status(401).json({})));
   g.post('/v3/orders/estimates', (req, res) => {
     const gui = req.body.path?.[1] || {};
-    const den = DEN[gui.address];
-    const data = { distance: [XA, XA_CO].includes(gui.address) ? 50 : 3, total_price: 21000, ...(den ? { path: [{ address: 'quán' }, den] } : {}) };
+    daGui.push(gui.address);
+    const goc = String(gui.address ?? '').replace(/, Hà Nội$/, '');   // DIA-CHI-HN-1: máy chủ nối ", Hà Nội" vào địa chỉ thiếu — bảng tra theo chữ khách gõ
+    const den = DEN[goc];
+    const data = { distance: [XA, XA_CO].includes(goc) ? 50 : 3, total_price: 21000, ...(den ? { path: [{ address: 'quán' }, den] } : {}) };
     res.json([{ _id: req.body.services?.[0]?._id, data }]);
   });
-  const f = (ma, d) => ({ properties: { ref_id: ma, label: d.label }, geometry: { coordinates: [d.lng, d.lat] } });
-  g.get('/gplaces/web/v2/detail', (req, res) => {
-    const d = req.headers.apikey === BI_MAT.diaChi && GOI_Y[req.query.id];
-    return d ? res.json({ features: [f(req.query.id, d)] }) : res.status(404).json({});
-  });
+  g.get('/gplaces/web/v2/detail', (req, res) => { daGui.push('GOI-Y'); res.status(500).json({}); });   // cách gợi ý đã bỏ (DIA-CHI-HN-1): máy chủ KHÔNG được gọi tới đây — T8 đếm
   return g;
 }
 
@@ -205,13 +202,15 @@ async function main() {
   k('T10 App: khoá trả lời = 8 khoá cũ của danh sách trắng + toa_do (không lat / lng / loai_xe rời)', khoa(a1.j)
     === ['success', 'ma_bao_phi', 'phi', 'km', 'het_han', 'dia_chi', 'dia_chi_ahamove', 'can_xac_nhan', 'toa_do', 'giam_ma_ahamove'].sort().join(','), khoa(a1.j));
 
-  // ── T8: cách gợi ý — toạ độ gợi ý được lưu (Ahamove trả cặp KHÁC) → toa_do = toạ độ gợi ý ──
+  // ── T8 (DIA-CHI-HN-1 lật ca): cách gợi ý đã bỏ — đặt hai biến AHAMOVE_DIA_CHI_* rồi chỉ gửi `ma_goi_y` → 400 DIA_CHI_TRONG, KHÔNG gọi địa chỉ gợi ý ──
   process.env.AHAMOVE_DIA_CHI_URL = gocAha; process.env.AHAMOVE_DIA_CHI_KHOA = BI_MAT.diaChi;
+  daGui.length = 0;
   const t8 = await quay({ ma_goi_y: 'G1' });
-  const d8 = await dong(t8.j.ma_bao_phi);
-  k('T8 gợi ý (21.01, 105.81), Ahamove trả (10.01, 106.01) → toa_do = { lat: 21.01, lng: 105.81 } = dòng đã lưu, can_xac_nhan false',
-    t8.status === 200 && J(t8.j.toa_do) === J({ lat: 21.01, lng: 105.81 }) && d8?.lat === 21.01 && d8?.lng === 105.81 && t8.j.can_xac_nhan === false,
-    J([t8.status, t8.j, d8?.lat, d8?.lng]));
+  k('T8 đặt biến gợi ý + chỉ `ma_goi_y` → 400 DIA_CHI_TRONG (cách gợi ý đã bỏ), không gọi Ahamove gợi ý / báo phí', t8.status === 400 && t8.j.code === 'DIA_CHI_TRONG' && daGui.length === 0, J([t8.status, t8.j, daGui]));
+  daGui.length = 0;
+  const t8b = await quay({ dia_chi: 'Số 14 Song Song A' });
+  k('T8b vẫn đặt biến: gõ chữ → 200, địa chỉ gửi Ahamove = "Số 14 Song Song A, Hà Nội" (máy chủ nối thành phố), chữ trả ra giữ "Số 14 Song Song A"',
+    t8b.status === 200 && daGui.join('|') === 'Số 14 Song Song A, Hà Nội' && t8b.j.dia_chi === 'Số 14 Song Song A', J([t8b.status, daGui, t8b.j.dia_chi]));
   delete process.env.AHAMOVE_DIA_CHI_URL; delete process.env.AHAMOVE_DIA_CHI_KHOA;
 
   // ── T13: hợp đồng /api/kh ghi toa_do (khối máy đọc + bảng cửa + một mục Ghi chú) ──

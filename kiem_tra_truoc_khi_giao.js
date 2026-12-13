@@ -550,6 +550,7 @@ chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả to
 chayBaiThat('cong_cu/thu_SODIACHI1.js');   // SO-DIA-CHI-1: sổ địa chỉ khách — trần 5, một mặc định, vị trí-hoặc-chữ (App + quầy một hàm), theo token, nâng cấp 077, giao về, xoá TK / sao lưu
 chayBaiThat('cong_cu/thu_SODIACHI1_GD.js');   // SO-DIA-CHI-1: màn quầy — thẻ khách gọn dùng chung, khung giao chọn từ sổ, không hiện mã vị trí, bill "Giao về"
 chayBaiThat('cong_cu/thu_GIAOMADAU1.js');   // GIAO-MA-DAU-1: máy chủ tự đưa mã vị trí (Plus Code) lên đầu chữ địa chỉ giao (cách 2) — gửi Ahamove = lưu = trả; gợi ý ở ô quầy
+chayBaiThat('cong_cu/thu_DIACHIHN1.js');   // DIA-CHI-HN-1: máy chủ nối ", Hà Nội" vào địa chỉ GỬI Ahamove khi thiếu (chữ lưu giữ nguyên) + cách gợi ý địa chỉ đã bỏ
 chayBaiThat('cong_cu/thu_GIAOLOI1.js');   // GIAO-LOI-1: lỗi Ahamove đúng nguyên nhân — 5xx / 429 / 408 / hết giờ = "Máy chủ Ahamove đang bận…", 4xx khác = "không nhận địa chỉ", màn "Cách quán X km"
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
 chayBaiThat('cong_cu/thu_HANCHO1.js');   // HAN-CHO-1 (chạy riêng ~39 s): mọi câu kho + lời gọi quầy có hạn chờ, ghi quá hạn "chưa biết đã ghi", màn "Máy chủ chậm — Thử lại", luồng dài không bị chặn

@@ -1,6 +1,7 @@
 // ND-API-1 (Q-D) — thẻ Cài đặt "📱 App khách hàng", CHỈ chủ quán: khoá sao lưu CHỈ ĐỌC cho tác vụ đêm của App KH (chỉ gọi được tải tệp Xuất
 // nội dung App, không sửa / không xem gì khác). Tạo / thu hồi hỏi PIN chủ quán; khoá hiện ĐÚNG MỘT lần sau khi tạo (máy chủ chỉ giữ băm).
 // Ai được sửa nội dung App: tick ở Quản lý › Ai được làm gì, nhóm "App khách hàng".
+// DOI-QUA-TAT-1: công tắc "Cho khách đổi điểm lấy quà (quầy và App)" (khoá doi_qua_bat; mặc định BẬT; máy chủ chỉ cho chủ quán đổi).
 // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" (mặc định tắt; máy chủ chỉ cho chủ quán đổi).
 // DONG-Y-2: ô "Số phiên bản App bắt buộc (Chính sách riêng tư bản 3 = số 2) — 0 là tắt" (khoá dong_y_bat_buoc; máy chủ kiểm số + chỉ chủ quán).
 import { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ export default function AppKhachHang() {
   const [taiLoi, setTaiLoi] = useState('');
   const [hoiPin, setHoiPin] = useState(null);   // null = đóng; { tieuDe, ten, viec(pin) }
   const [hoaDon, setHoaDon] = useState(null);   // HO-SO-2: true / false — null = chưa tải
+  const [doiQua, setDoiQua] = useState(null);   // DOI-QUA-TAT-1: true / false — null = chưa tải
   const [soNgay, setSoNgay] = useState(null);   // NHU-CAU-1: chuỗi số ngày nhãn "Mới" — null = chưa tải
   const [dongY, setDongY] = useState(null);   // DONG-Y-2: chuỗi số bản bắt buộc — null = chưa tải (lỗi tải → không vẽ ô, không hiện "0" sai)
 
@@ -33,6 +35,8 @@ export default function AppKhachHang() {
     tai();
     api.get('/settings/hoa_don_hien').then((r) => setHoaDon(r.data?.value === '1')).catch((e) => (e.status === 404 ? setHoaDon(false)   // chưa có dòng cài đặt = tắt (như hoaDonBat máy chủ)
       : baoLoiTu('tải công tắc xuất hoá đơn', e)));   // lỗi mạng / máy → ẩn công tắc, không vẽ "tắt" sai
+    api.get('/settings/doi_qua_bat').then((r) => setDoiQua(r.data?.value !== '0')).catch((e) => (e.status === 404 ? setDoiQua(true)   // chưa có dòng = BẬT (như doiQuaBat máy chủ)
+      : baoLoiTu('tải công tắc đổi điểm lấy quà', e)));   // lỗi mạng / máy → ẩn công tắc, không vẽ "bật" sai
     api.get('/settings/so_ngay_mon_moi').then((r) => setSoNgay(String(r.data?.value ?? SO_NGAY_MAC_DINH)))
       .catch((e) => (e.status === 404 ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu('tải số ngày nhãn "Mới"', e)));
     api.get('/settings/dong_y_bat_buoc').then((r) => setDongY(String(r.data?.value ?? '0')))
@@ -46,6 +50,10 @@ export default function AppKhachHang() {
     const v = dongY.trim();
     try { await api.put('/settings', { settings: { dong_y_bat_buoc: v } }); baoXong(v === '0' ? 'Đã tắt bắt buộc đồng ý chính sách' : `Khách cần đồng ý chính sách — số phiên bản App ${v}`); }
     catch (e) { baoLoiTu('lưu số bản bắt buộc đồng ý', e); }
+  };
+  const doiDoiQua = async (bat) => {
+    try { await api.put('/settings', { settings: { doi_qua_bat: bat ? '1' : '0' } }); setDoiQua(bat); baoXong(bat ? 'Đã bật đổi điểm lấy quà' : 'Đã tạm dừng đổi điểm lấy quà'); }
+    catch (e) { baoLoiTu('đổi công tắc đổi điểm lấy quà', e); }
   };
   const doiHoaDon = async (bat) => {
     try { await api.put('/settings', { settings: { hoa_don_hien: bat ? '1' : '0' } }); setHoaDon(bat); baoXong(bat ? 'Đã bật thông tin xuất hoá đơn' : 'Đã tắt thông tin xuất hoá đơn'); }
@@ -73,6 +81,12 @@ export default function AppKhachHang() {
 
   return (
     <div>
+      {doiQua !== null && (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: '1rem' }}>
+          <input type="checkbox" checked={doiQua} onChange={(e) => doiDoiQua(e.target.checked)} />
+          <span><b>Cho khách đổi điểm lấy quà (quầy và App)</b>. Tắt: App không còn quà để đổi, quầy cũng không đổi được; quà khách đã đổi trước đó vẫn dùng như cũ. Điểm của khách không đổi.</span>
+        </label>
+      )}
       {hoaDon !== null && (
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: '1rem' }}>
           <input type="checkbox" checked={hoaDon} onChange={(e) => doiHoaDon(e.target.checked)} />

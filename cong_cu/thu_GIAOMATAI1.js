@@ -327,7 +327,7 @@ async function main() {
       k('W0b gọi xe khoá sai (đơn mới) và Huỷ chuyến khoá sai (đơn mới) qua cửa thật → mỗi lần +1 lần, +1 khách', ok3.status === 200 && laKhoaSai(hc3)
         && l3 === l2 + 1 && kh3 === kh2 + 1 && l4 === l3 + 1 && kh4 === kh3 + 1, J([[l2, kh2], [l3, kh3], [l4, kh4], ok3.status, hc3.status]));
     } else k('W0b tạo được 2 đơn giao để thử', false);
-    // soát vòng 2: cửa gợi ý địa chỉ (quầy + App) và điểm lấy hàng — bật tạm khoá gợi ý (cách 1), Ahamove giả bận ở cửa gợi ý
+    // soát vòng 2: cửa gợi ý địa chỉ (quầy + App) và điểm lấy hàng — đặt tạm hai biến gợi ý, Ahamove giả bận ở cửa gợi ý (nay: máy chủ không gọi tới)
     binhThuong(); A.diaChi = true;
     process.env.AHAMOVE_DIA_CHI_URL = process.env.AHAMOVE_BASE_URL + '/dia';
     process.env.AHAMOVE_DIA_CHI_KHOA = 'ahd_' + ngauNhien();
@@ -342,9 +342,9 @@ async function main() {
     const [g3, gk3, gn3] = await dau();
     delete process.env.AHAMOVE_DIA_CHI_URL; delete process.env.AHAMOVE_DIA_CHI_KHOA;
     binhThuong();
-    k('W0c lỗi Ahamove ở Gợi ý địa chỉ (quầy), Điểm lấy hàng, Gợi ý địa chỉ (App, khách mới) → mỗi lần +1, đúng nơi; chỉ App +1 khách',
-      gq.status === 502 && dl.status === 502 && ga.status === 502 && g1 === g0 + 1 && gk1 === gk0 && gn1 === 'goi_y' && g2 === g1 + 1 && gk2 === gk1
-      && gn2 === 'diem_lay' && g3 === g2 + 1 && gk3 === gk2 + 1 && gn3 === 'goi_y', J([[g0, gk0], [g1, gk1, gn1], [g2, gk2, gn2], [g3, gk3, gn3], gq.status, dl.status, ga.status]));
+    // DIA-CHI-HN-1 (lật ca): cách gợi ý đã bỏ — Ahamove "bận" ở địa chỉ gợi ý KHÔNG còn gây lỗi: cửa gợi ý (quầy + App) 200 rỗng, điểm lấy chỉ `ma_goi_y` → 400 chữ trống; không +1 lỗi nào
+    k('W0c đặt biến gợi ý, Ahamove bận ở địa chỉ gợi ý → Gợi ý (quầy) 200, Điểm lấy hàng 400 DIA_CHI_TRONG, Gợi ý (App) 200; thanh lỗi KHÔNG đổi (máy chủ không gọi địa chỉ gợi ý)',
+      gq.status === 200 && dl.status === 400 && ga.status === 200 && g1 === g0 && g2 === g0 && g3 === g0 && gk1 === gk0 && gk3 === gk0, J([[g0, gk0], [g1, gk1, gn1], [g2, gk2, gn2], [g3, gk3, gn3], gq.status, dl.status, ga.status]));
     // soát vòng 2: khoá sai gặp lúc ĐỌC LẠI chuyến ở nền (màn Giao hàng tự tải) cũng vào thanh — nơi "doc_lai"
     const [r0] = await dau();
     await db.run('UPDATE pos_giao_chuyen SET doc_luc = NULL');   // gọi xe vừa ghi doc_luc: giả như đã quá 5 s (nút Tải lại đọc ngay)
