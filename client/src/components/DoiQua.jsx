@@ -12,7 +12,7 @@ const taoMaBam = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() :
 
 export default function DoiQua({ sdt, onDoi }) {
   const [mo, setMo] = useState(false);
-  const [ds, setDs] = useState(null);                 // { diem, data, da_doi } từ GET /loyalty/qua/:phone
+  const [ds, setDs] = useState(null);                 // { diem, data, da_doi, doi_qua_bat } từ GET /loyalty/qua/:phone
   const [chon, setChon] = useState(null);             // { qua, maBam, kieu: 'nhap' | 'dat', loi }
   const [dangGui, setDangGui] = useState(false);
   const [ketQua, setKetQua] = useState(null);
@@ -21,7 +21,9 @@ export default function DoiQua({ sdt, onDoi }) {
   const tai = async () => {
     setLoiTai(null);
     try {
-      setDs(await api.get(`/loyalty/qua/${encodeURIComponent(sdt)}`));
+      const r = await api.get(`/loyalty/qua/${encodeURIComponent(sdt)}`);
+      setDs(r);
+      if (r.doi_qua_bat === false) setMo(false);   // DOI-QUA-TAT-1: tắt giữa chừng → đóng kho quà
     } catch (e) {
       setLoiTai(e);
       baoLoiTu('tải kho quà', e);
@@ -81,6 +83,7 @@ export default function DoiQua({ sdt, onDoi }) {
     }
   };
 
+  const tat = ds?.doi_qua_bat === false;   // DOI-QUA-TAT-1: quán tạm dừng đổi quà — chỉ chặn ĐỔI; Quà chờ nhận / Đã giao quà giữ nguyên
   const choNhan = (ds?.da_doi || []).filter((p) => p.trang_thai === 'cho_nhan');
   return (
     <>
@@ -95,7 +98,7 @@ export default function DoiQua({ sdt, onDoi }) {
           ))}
         </div>
       )}
-      <button className="btn btn-outline" style={{ marginBottom: 8 }} onClick={moDong}>{mo ? 'Đóng đổi quà' : '🎫 Đổi quà'}</button>
+      <button className="btn btn-outline" style={{ marginBottom: 8 }} disabled={tat} onClick={moDong}>{tat ? '🎫 Đổi quà — quán đang tạm dừng đổi quà' : mo ? 'Đóng đổi quà' : '🎫 Đổi quà'}</button>
       {mo && (
         <div style={{ marginTop: 4, marginBottom: 8, padding: 10, background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: 8 }}>
           {ketQua && (

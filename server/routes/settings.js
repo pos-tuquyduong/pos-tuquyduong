@@ -34,6 +34,7 @@ const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá c
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
 const { KHOA_BAT_BUOC: KHOA_DONG_Y, chuanBatBuoc } = require('../utils/dongY');   // DONG-Y-2: số bản bắt buộc đồng ý — cùng vị từ với đường đọc (canDongY)
+const { KHOA_DOI_QUA } = require('../utils/doiQua');   // DOI-QUA-TAT-1: công tắc đổi điểm lấy quà — tên khoá một chỗ
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
@@ -210,6 +211,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
     }
+    // DOI-QUA-TAT-1: công tắc "Cho khách đổi điểm lấy quà (quầy và App)" chỉ chủ quán đổi (chủ quán 12.12).
+    if (KHOA_DOI_QUA in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt đổi điểm lấy quà', code: 'CHI_CHU_QUAN' });
+    }
     // WALLET-1: công tắc "Thẻ hội viên trong Ví Apple" chỉ chủ quán đổi (chủ quán đồng ý 06.12, chat bàn 47).
     if (KHOA_THE_VI in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
@@ -265,7 +270,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy. WALLET-1: công tắc thẻ Ví cũng vậy.
     const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN
-      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK || key === KHOA_THE_VI)
+      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK || key === KHOA_THE_VI || key === KHOA_DOI_QUA)
       && !['0', '1'].includes(String(value)));
     if (khoaSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${khoaSai[0]} chỉ nhận 0 hoặc 1`, code: 'CAI_DAT_KHONG_HOP_LE' });

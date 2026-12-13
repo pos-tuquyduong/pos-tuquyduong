@@ -82,13 +82,13 @@ router.post('/redeem', authenticateServiceOrUser, async (req, res) => {
   }
 });
 
-// GET /api/pos/loyalty/qua/:phone — quà đổi được (đủ / chưa đủ điểm) + quà đã đổi của khách.
+// GET /api/pos/loyalty/qua/:phone — quà đổi được (đủ / chưa đủ điểm; rỗng khi quán tạm dừng — doi_qua_bat false) + quà đã đổi của khách.
 router.get('/qua/:phone', authenticate, async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
     if (!phone) return res.status(400).json({ error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
-    const { diem, data } = await dsQua(phone);
-    res.json({ success: true, phone, diem, data, da_doi: await dsQuaDaDoi(phone) });
+    const { diem, data, doi_qua_bat } = await dsQua(phone);
+    res.json({ success: true, phone, diem, data, doi_qua_bat, da_doi: await dsQuaDaDoi(phone) });
   } catch (err) {
     loiMay(res, err, 'GET /loyalty/qua');
   }

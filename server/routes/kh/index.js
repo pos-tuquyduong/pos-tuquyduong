@@ -468,7 +468,8 @@ router.get('/voucher', async (req, res) => {
 // quà hiện vật chỉ đổi ở quầy (403 QUA_DOI_O_QUAY). phone / sdt trong thân hay tham số bị bỏ qua.
 router.get('/qua', async (req, res) => {
   try {
-    res.json({ success: true, ...(await doiQua.dsQua(req.khach.phone)) });
+    const { diem, data } = await doiQua.dsQua(req.khach.phone);   // không đưa doi_qua_bat ra App (hợp đồng: không thêm trường)
+    res.json({ success: true, diem, data });
   } catch (err) {
     loiMayChu(res, err, 'kh qua');
   }
