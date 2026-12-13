@@ -32,9 +32,9 @@ const NK_MA = { cua: 'ma_aha', man: 'Giao hàng › Mã Ahamove', chup: (tx) => 
   "SELECT 'kho_ma' AS _id, 'Kho mã Ahamove' AS _ten, COUNT(*) AS so_ma, COALESCE(SUM(luot_tong), 0) AS tong_luot FROM pos_ma_ahamove") };
 const ghiNk = (req, opts) => ({ run: (sql, p) => nk.ghi(req, opts, (tx) => tx.run(sql, p)) });
 router.get('/cai-dat', authenticate, boc(async (req, res) => {
-  res.json({ success: true, cai_dat: await gh.docCaiDat(), loai_xe: gh.LOAI_XE, ahamove: { da_cai: aha.daCai(), ban: aha.ban(), goi_y: aha.coGoiY() } });
+  res.json({ success: true, cai_dat: await gh.docCaiDat(), loai_xe: gh.LOAI_XE, ahamove: { da_cai: aha.daCai(), ban: aha.ban(), goi_y: false } });   // goi_y: trường giữ cho màn cũ — luôn false (cách chữ vĩnh viễn, DIA-CHI-HN-1)
 }));
-router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.goiY(req.query.q), 'goi_y')));
+router.get('/dia-chi', authenticate, boc(async (req, res) => res.json({ success: true, ...gh.goiY() })));
 router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body, ghiNk(req, NK_DIEM)), 'diem_lay')));
 router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username), 'bao_phi')));
 router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1'), ma_aha: await gh.tomTatMa() })));   // doc_lai=1: nút Tải lại; ma_aha: dải "sắp hết" (GIAO-MA-1)
