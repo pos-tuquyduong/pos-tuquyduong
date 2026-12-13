@@ -85,3 +85,36 @@ Kết quả: `python3 viec/GIAO-DIEN-6/dot_bien.py` → đối chứng xanh (41 
 - Còn lại chỉ lỗi NHẸ (hồ sơ) và đã sửa trong vòng sửa 2; không đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi.
 
 Chưa chạy soát vòng 3: lỗi vòng 2 chỉ là số liệu hồ sơ, đã sửa và đối chiếu lại bằng lệnh (dot_bien 34/34, SỐ CA khớp). Chat soát có thể soát lại nếu muốn.
+
+## Kết quả kiểm (trên `fc474384`)
+- `node kiem_tra_truoc_khi_giao.js --day-du` chạy riêng: **ĐẾM PASS 228 · FAIL 0 · CẢNH BÁO 2** (hai lần, trên `d16257f1` và `fc474384`). Nội dung 2 CẢNH BÁO: chưa đọc (đầu ra chỉ giữ phần cuối) — chưa xác định có phải cảnh báo cũ từ trước việc này không.
+- `python3 viec/GIAO-DIEN-6/dot_bien.py` → đối chứng 41 đạt · 0 hỏng; tổng 34 · BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node cong_cu/thu_GIAODIEN6.js` → 41 đạt · 0 hỏng (Chromium C4a–C4f xanh ở 390/820/1440). Chín bài cũ đổi chữ + `thu_BH2` đủ SỐ CA như `bang_chung_do.txt`.
+- Cổng `node tu_chay/cong.js chay . 16d3fb68^ HEAD viec/GIAO-DIEN-6` (chạy hai lần, cùng kết quả), nguyên dòng:
+  - `· CẢNH BÁO A16: cong_cu/thu_BH2.js chạy trên gốc in 99 ca ≠ 100 ca ở head — bài dừng sớm trên gốc thì bỏ qua; …` (bài cũ đổi chữ đỏ sớm trên gốc, đúng ý; SỐ CA 100 ở head khớp `bang_chung_do.txt`)
+  - `✗ [A13] node kiem_tra_truoc_khi_giao.js --day-du đỏ:` — **đầu ra rỗng, KHÔNG phải một phép đỏ**. Nguyên nhân do đo: `cong.js:322` cho mỗi lệnh tối đa 900000 ms (15 phút); `--day-du` chạy riêng trên máy mây này mất 16 phút 15 giây (mốc giờ file đầu ra 11:18:46 → 11:35:01) rồi thoát mã 0 với PASS 228 · FAIL 0. Lệnh đầu `npm test` của A13 qua. Các phép A7 · A11 · A12 · A16–A20 không báo lỗi. Không sửa cổng (K8, và `tu_chay/` ngoài Phạm vi). Cần chủ quán xem: nếu máy cổng thật (GitHub) chạy dưới 15 phút thì cổng xanh; còn máy mây này chậm hơn ngưỡng.
+
+## Báo cáo
+VIỆC:        GIAO-DIEN-6 — đổi tab "Quản lý" → "Cài đặt", nút "Thông tin quán & giờ mở cửa", bảng nhu cầu đứng yên khi kéo trang
+ĐÃ SỬA:      `client/src/pages/QuanLy/menu.js:16,32,76` (tab + nút + từ khoá) · `QuanLy/QuanLy.jsx:31` (tiêu đề) · 6 nút ← `<NutLui den="/quan-ly" ten="Cài đặt">` (`Settings.jsx`, `InvoiceSettings.jsx`, `DiscountCodes.jsx`, `ThongBaoKhach/index.jsx`, `DonThu.jsx`, `NhatKyCaiDat/index.jsx`) · `Settings.jsx` (`TEN_THE.gioHoatDong`, tiêu đề dự phòng) · tiêu đề lệch nút: `DiscountCodes.jsx` "Mã giảm giá", `InvoiceSettings.jsx` "In bill & tem" · 2 câu chỉ đường (`Kho/CaiDatKho.jsx:71`, `CaiDat/ThongBaoKhach.jsx:93`) · `CaiDat/NhuCau.jsx` lớp `nc-goc` · `index.css` (`.nc-goc`, `.nc-goc::after`, `.nc-bang` sticky + nền đặc) · `client/dist/` build lại · 9 bài cũ đổi chữ · `kiem_tra_truoc_khi_giao.js` thêm một dòng nối bài mới
+BÀI THỬ:     `cong_cu/thu_GIAODIEN6.js` (mới, SỐ CA 41) chạy trên cây gốc `16d3fb6` → ĐỎ (24 đạt · 17 hỏng: A1–A5, A8, B1–B4, C1, C2b, C2c, Z1, C4a, C4f); sau khi vá → XANH 41 · 0 hỏng. 9 bài cũ đổi chữ: bản mới đỏ trên gốc, bản gốc đỏ trên code mới (bài sửa thường). 34 đột biến → BẮT 34
+ĐÃ RÀ K4:    `grep sticky` trong `client/src` → 4 chỗ, chỉ `.nc-bang` cùng khuôn; `grep "Quản lý ›|Quản lý"` → còn lại là tên vai trò, chú thích, `AppKhachHang.jsx` (file Cấm, ghi Phát hiện 1) và chữ máy chủ (Phát hiện 4, phiếu cấm đụng máy chủ); 22 cặp nút ↔ tiêu đề: 3 lệch đã sửa, 19 khớp
+CHƯA KIỂM:   (1) Cổng `cong.js chay` đỏ A13 do QUÁ GIỜ 15 phút của `--day-du` trên máy mây (chạy riêng thì xanh) — chưa có lần cổng xanh trọn vẹn. (2) 2 CẢNH BÁO của `--day-du` chưa đọc nội dung. (3) Safari / điện thoại thật; bài thử dựng DOM giả cùng tên lớp CSS, không chạy React thật của `NhuCau.jsx`. (4) C4a/C4f chỉ chạy khi có Chromium; `cong.yml` có cài Chromium hay không chưa biết. (5) Chưa chạy soát vòng 3. (6) Ảnh chụp 390/820/1440 chỉ để ở thư mục nháp máy mây, không có trong kho. (7) Chữ máy chủ còn tên cũ (Phát hiện 4) chưa sửa — ngoài Phạm vi
+GIT:         `fc474384` soát vòng 2 · `d16257f1` soát vòng 1 (nhánh `viec/GIAO-DIEN-6`, đã push)
+BÀI HỌC:     KHOÁ 2 (C2c + C4f nền đặc, đã làm) · NGUYÊN TẮC 4 (đề xuất, ngoài Phạm vi) · BỎ 3 — chi tiết bên dưới
+
+## Bài học
+KHOÁ
+1. Khung dính chồng khối sau phải có nền đặc — ĐÃ LÀM: ca C2c (tĩnh) + C4f (Chromium `elementFromPoint` + màu nền) + đột biến BV-NEN-KHUNG · VS-NEN-KHUNG-TRONG-SUOT; đỏ trước trên bản trong suốt (bằng chứng ở `bang_chung_do.txt`).
+2. Bài thử bố cục dựng cả khối nằm SAU phần tử sticky (`#duoi` có chữ + ô nhập) — ĐÃ LÀM trong `thu_GIAODIEN6.js`.
+NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi, máy không tự sửa)
+1. K3: bài đo bố cục bằng HTML giả phải dựng cả phần nằm sau phần tử sticky / fixed và kiểm nền + `elementFromPoint`; nếu không, "xanh" là xanh oan (vòng 1 soát bắt). Kèm: ca nền đặc nên có thêm phần tĩnh bắt dòng `background` trong suốt đặt sau, để không phụ thuộc Chromium.
+2. K4: đổi tên một tab / nút → grep CẢ `server/` tìm chữ phát ra màn (mô tả quyền, lời lỗi, nhãn nhật ký) — việc này sót 10 chỗ ở máy chủ vì phiếu cấm đụng.
+3. K1: sau mỗi vòng sửa, grep mọi con số cũ ("32", "40", "25 cặp") trong `ke_hoach.md` VÀ `trang_thai.md`, cập nhật bảng "chỗ vá → đột biến" cùng lúc với đột biến mới (vòng 1 và 2 đều sót).
+4. K4/K7: sticky chỉ trượt trong ô NỘI DUNG của khối cha; lề / đệm không tạo chỗ trượt; khung là con cuối thì sticky vô hiệu — đo bằng Chromium trước khi tin CSS. Và: cổng A13 chạy `--day-du` có trần 15 phút (`cong.js:322`) mà máy mây mất 16 phút 15 giây → đề xuất chủ quán xem lại trần hoặc tốc độ máy (không nới trần để cổng xanh — K8).
+BỎ
+1. Chèn chú thích giữa mốc `/* NHU-CAU-BANG-1:` và khối CSS làm `thu_NHUCAUBANG1` M1 đỏ — sửa ngay (đặt chú thích riêng), chỉ một lần.
+2. Kho nông làm `thu_BH2` G1 đỏ (`bad revision`) — `git fetch --unshallow` giải quyết, lỗi môi trường.
+3. Người gác chặn lệnh ghép / `sleep` / vòng `until` / `git checkout <sha> -- file` — đã làm theo hướng dẫn, không lỗi mã.
+
+HEAD ĐÃ KIỂM: fc474384
