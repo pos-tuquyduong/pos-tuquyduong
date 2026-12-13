@@ -59,7 +59,7 @@ DOT_BIEN = [
 def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_dchn1_')
   shutil.rmtree(tmp)
-  shutil.copytree(GOC, tmp, ignore=shutil.ignore_patterns('node_modules', '.git', 'viec', '__pycache__'))   # BẢN CHÉP THẬT cả kho (bài cũ đọc nhiều file ngoài server/)
+  shutil.copytree(GOC, tmp, ignore=lambda d, ds: [n for n in ds if n in ('node_modules', '.git', '__pycache__') or (n == 'viec' and d == GOC)])   # BẢN CHÉP THẬT cả kho (bài cũ đọc nhiều file ngoài server/)
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))   # chỉ thư viện, chỉ ĐỌC
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
