@@ -274,7 +274,7 @@ const nhaMa = (tx, orderId) => tx.run(`UPDATE pos_ma_ahamove_dung SET trang_thai
  *  SO-DIA-CHI-1: tuSo = chuỗi ghép từ sổ địa chỉ, trần 300 (mã + chữ 200 + phường 60). Chữ trả ra là chữ LƯU; ", Hà Nội" chỉ nối lúc gửi Ahamove (ahamove.js diemGiao). */
 const DIA_CHI_TOI_DA = { GO: 200, SO: 300 };
 async function phanGiaiDiaChi({ dia_chi: chu }, { tuSo = false } = {}) {
-  const t =maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
+  const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
   if (t.length < 5 || t.length > (tuSo ? DIA_CHI_TOI_DA.SO : DIA_CHI_TOI_DA.GO)) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
 }

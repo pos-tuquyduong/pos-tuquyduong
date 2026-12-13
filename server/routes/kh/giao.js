@@ -17,7 +17,7 @@ const { bao, loiMayChu } = require('./loi');
 
 const PHUT = 60 * 1000, GIO = 60 * PHUT;
 const GIOI_GIAO = {
-  GOI_Y_KHACH: 60, GOI_Y_IP: 300, GOI_Y_CUA_SO_MS: PHUT,   // gợi ý: App hỏi theo từng chữ gõ
+  GOI_Y_KHACH: 60, GOI_Y_IP: 300, GOI_Y_CUA_SO_MS: PHUT,   // trần lượt của cửa /giao/dia-chi (giữ nguyên hợp đồng; cửa trả hằng, không còn gọi Ahamove)
   BAO_PHI_KHACH: 20, BAO_PHI_IP: 60, BAO_PHI_CUA_SO_MS: GIO,   // báo phí: mỗi lượt một lần hỏi Ahamove + một dòng pos_giao_bao_phi
 };
 const giuLuot = (loai, req, tranKhach, tranIp, ms) => giuLuotBoNho(`giao_${loai}:k:${req.khach.id}`, tranKhach, ms)

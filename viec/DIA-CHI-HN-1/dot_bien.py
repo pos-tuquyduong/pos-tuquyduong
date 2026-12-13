@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('BV-bo-ham', [(AH, NOI, "  return chu;", 1)], r'✗ U1 thiếu'),
   ('VS-noi-hai-lan', [(AH, ' || THANH_PHO.mau.test(boDau(chu))', '', 1)], r'✗ U4 đã có "Hà Nội"'),
   ('VS-so-co-dau', [(AH, 'THANH_PHO.mau.test(boDau(chu))', 'THANH_PHO.mau.test(chu.toLowerCase())', 1)], r'✗ U4 đã có "Hà Nội"'),
-  ('VS-khong-chu-thuong', [(AH, ".replace(/đ/gi, 'd').toLowerCase()", ".replace(/đ/gi, 'd')", 1)], r'✗ U4 đã có "HÀ NỘI"'),
+  ('VS-khong-chu-thuong', [(AH, ".replace(/\\p{M}/gu, '').toLowerCase()", ".replace(/\\p{M}/gu, '')", 1)], r'✗ U4 đã có "HÀ NỘI"'),
   ('VS-bien-truoc', [(AH, MAU, MAU.replace('(?<![a-z0-9])', ''), 1)], r'✗ U5 "hn" DÍNH chữ trước'),
   ('VS-bien-sau', [(AH, MAU, MAU.replace('(?![a-z0-9])', ''), 1)], r'✗ U5b'),
   ('VS-bo-hn', [(AH, '|hn)', ')', 1)], r'✗ U4 đã có "hn"'),

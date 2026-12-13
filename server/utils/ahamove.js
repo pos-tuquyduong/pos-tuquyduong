@@ -89,7 +89,7 @@ const diem = (d) => Object.fromEntries(Object.entries({ address: d.dia_chi, lat:
 /** DIA-CHI-HN-1: thành phố của quán (thông tin riêng của quán — một chỗ có tên). `mau` = "đã có thành phố" sau khi bỏ dấu + chữ thường: MỘT từ riêng
  *  `ha noi` / `hanoi` / `hn` (không dính chữ / số hai bên). Chữ khách gõ KHÔNG đổi — chỉ chuỗi gửi Ahamove (điểm giao) được nối. */
 const THANH_PHO = { ten: 'Hà Nội', mau: /(?<![a-z0-9])(?:ha\s*noi|hn)(?![a-z0-9])/ };
-const boDau = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+const boDau = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Thiếu thành phố → bỏ phẩy / chấm / khoảng trắng cuối rồi nối ", <thành phố>" (Plus Code đã ở ĐẦU chuỗi — GIAO-MA-DAU-1). Có rồi, rỗng, không phải chuỗi → nguyên. */
 function diaChiGuiAhamove(chu) {
   if (typeof chu !== 'string' || !chu.trim() || THANH_PHO.mau.test(boDau(chu))) return chu;
