@@ -468,7 +468,7 @@ async function main() {
   const cd = doc(path.join(kd, 'CaiDatKho.jsx'));
   const dmx = doc(path.join(kd, 'DinhMuc.jsx'));
   k('E2d (KHO-SUA-LOAT-1 B2) công tắc rời Cài đặt kho + Định mức — Cài đặt kho có dòng dẫn tới "Ai được làm gì"; không còn nhãn ngược "cần duyệt"',
-    /Cài đặt › Ai được làm gì<\/Link>/.test(cd) && /settings\?the=permissions/.test(cd) && !/kho_px_nv_can_duyet|nv_can_duyet/.test(cd + dmx)
+    /Quản lý › Ai được làm gì/.test(cd) && /settings\?the=permissions/.test(cd) && !/kho_px_nv_can_duyet|nv_can_duyet/.test(cd + dmx)
     && !/Nhân viên xuất kho cần duyệt/.test(dmx));
   const css = doc(path.join(kd, 'kho.css'));
   k('C1 màn hẹp: nút − / + ≥ 40 px, thanh nút chính dính đáy, không tràn ngang', /\.kho-nut-so[^}]*min-width: 2\.5rem/.test(css) && /\.kho-chan[^}]*position: sticky[^}]*bottom: 0/.test(css)
