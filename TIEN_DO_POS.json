@@ -1,8 +1,8 @@
 {
   "he": "POS",
   "tep_nay_thuoc_ve": "Kho ma POS (Render · pos-tuquyduong.io.vn) — dat o goc, ngang hang package.json",
-  "phien_ban_so": 69,
-  "cap_nhat": "2026-11-16",
+  "phien_ban_so": 70,
+  "cap_nhat": "2026-12-13",
   "cach_dung": "Nguon su that duy nhat ve tien do cua kho ma nay. Tu TU-CHAY-2 (01.10) may khong ghi so: chu quan ghi sau khi gop va quay chay on (lenh do chat soan).",
   "viec": [
     {
@@ -53,7 +53,7 @@
     },
     {
       "ma": "BH-3",
-      "ten": "Man San pham (Settings) hien gia thuong + gia tung hang (DAC_TA 1.5); huy hieu so phieu kho cho duyet tren menu chinh. Sau khai truong",
+      "ten": "Man San pham (Settings) hien gia thuong + gia tung hang (DAC_TA 1.5); huy hieu so phieu kho cho duyet tren menu chinh. Sau khai truong | 13.12 (chat ban 51, ra code main 961212f): MOT PHAN — huy hieu so viec tren menu da co (components/Layout.jsx nav-badge); man mon chua hien gia tung hang",
       "tang": 2,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -62,7 +62,7 @@
     },
     {
       "ma": "LAMTRON-HANG-1",
-      "ten": "Cai dat \"lam tron gia hang\" (tier_round_to) dang luu ma khong noi nao dung -> ap dung dung o mot ham (tinhUuDai) hoac bo khoi Cai dat; gom 3 cach xet \"dang gio vang\" (orders.js, Sales.jsx, /api/kh/gio-vang) ve mot ham. Phat hien KH-API-2 29.10. Sau khai truong",
+      "ten": "Cai dat \"lam tron gia hang\" (tier_round_to) dang luu ma khong noi nao dung -> ap dung dung o mot ham (tinhUuDai) hoac bo khoi Cai dat; gom 3 cach xet \"dang gio vang\" (orders.js, Sales.jsx, /api/kh/gio-vang) ve mot ham. Phat hien KH-API-2 29.10. Sau khai truong | 13.12 (chat ban 51, ra code main 961212f): MOT PHAN — Gio vang da ve mot ham (utils/flashState.js + giaHang.chonGioVang); tier_round_to van chi de xem truoc o Cai dat hang (routes/tiers.js:4)",
       "tang": 2,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -81,39 +81,42 @@
     },
     {
       "ma": "P7",
-      "ten": "Tab nhom tu sinh — thuan POS, khong can SX sua (products-with-stock da tra category/icon/color/unit). Thay 2 nut viet cung o Sales.jsx 954-969",
+      "ten": "Tab nhom tu sinh — thuan POS, khong can SX sua (products-with-stock da tra category/icon/color/unit). Thay 2 nut viet cung o Sales.jsx 954-969 | 13.12 (chat ban 51, ra code main 961212f): tab nhom tu sinh lam trong NHOM-MON-1",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "NHOM-MON-1"
     },
     {
       "ma": "P8",
-      "ten": "Nhom/mon rieng cho POS (them cot nguon: sx | pos)",
+      "ten": "Nhom/mon rieng cho POS (them cot nguon: sx | pos) | 13.12 (chat ban 51, ra code main 961212f): nhom / mon rieng POS lam trong NHOM-MON-1 + KHO-3a (mon tu pos_products)",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "NHOM-MON-1"
     },
     {
       "ma": "P9",
-      "ten": "Anh tung mon cho nhan vien — can P8 xong truoc",
+      "ten": "Anh tung mon cho nhan vien — can P8 xong truoc | 13.12 (chat ban 51, ra code main 961212f): anh tung mon lam trong ANH-MON-1",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "ANH-MON-1"
     },
     {
       "ma": "H1",
-      "ten": "Render len goi tra tien — DIEU KIEN cua P3",
+      "ten": "Render len goi tra tien — DIEU KIEN cua P3 | 13.12 (chat ban 51, ra code main 961212f): Render da len goi Starter",
       "tang": 1,
-      "trang_thai": "dang_mo",
+      "trang_thai": "xong",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13"
     },
     {
       "ma": "H2",
@@ -177,7 +180,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P15",
@@ -202,19 +206,20 @@
       "ma": "P17",
       "ten": "Hang doi in + tram in (thay P6): may Windows + QZ Tray · so lenh da in/cho/loi · in lai tung to/tung tem · can mua may bill 80mm + may tem 40x30",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #145",
+      "commit": "fa76c3cc",
+      "ngay": "2026-12-04"
     },
     {
       "ma": "P18",
-      "ten": "Lich su don: ngan ben phai · nhat ky tung don · in lai · doi cach tra (ly do, trong ngay) · 4 o chot ca",
+      "ten": "Lich su don: ngan ben phai · nhat ky tung don · in lai · doi cach tra (ly do, trong ngay) · 4 o chot ca | 13.12 (chat ban 51, ra code main 961212f): lich su don lam trong DON-GOP-1",
       "tang": 1,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "DON-GOP-1"
     },
     {
       "ma": "P20",
@@ -272,7 +277,7 @@
     },
     {
       "ma": "P20d",
-      "ten": "Ma bill: moi ma in tren bill chi cho MOT khuyen mai (chu quan chot 02.10, ghi chu [d] cua P20c) - loai uu dai (voucher hay nhan diem) gan vao ma LUC IN theo Cai dat, doi cai dat sau khong doi ma da in; /nhan-diem va /claim doc loai cua ma; doi cau truc DB (cot loai_uu_dai tren pos_signup_codes) + luong in bill + Cai dat. Lam SAU P20c; viec tien -> duyet ke hoach",
+      "ten": "Ma bill: moi ma in tren bill chi cho MOT khuyen mai (chu quan chot 02.10, ghi chu [d] cua P20c) - loai uu dai (voucher hay nhan diem) gan vao ma LUC IN theo Cai dat, doi cai dat sau khong doi ma da in; /nhan-diem va /claim doc loai cua ma; doi cau truc DB (cot loai_uu_dai tren pos_signup_codes) + luong in bill + Cai dat. Lam SAU P20c; viec tien -> duyet ke hoach | 13.12 (chat ban 51, ra code main 961212f): CAN CHU QUAN XAC NHAN — sau VOUCHER-2, ma bill dung duoc cho qua khach moi (/claim) VA nhan diem (/nhan-diem), hai co rieng (signup-codes.js claimed_at / diem_nhan_luc)",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -286,7 +291,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P23",
@@ -295,7 +301,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P24",
@@ -355,10 +362,10 @@
       "ma": "TOPPING-1",
       "ten": "Topping + ghi chu nhanh CAI THEO TUNG SAN PHAM; gia topping; tru kho SX (lo, han dung; het -> mo); topping tren gio / hoa don / tem / hoan. POS + SX. [T] Opus, M5. DAC_TA_BAN_HANG_2410 muc 1.7-1.8 | 27.10: BO phan SX. Phan POS TRUOC khai truong (chu quan chot): topping la san pham POS (co cong thuc), cai topping + ghi chu nhanh theo tung mon, gia topping, giam hang ap ca topping, dong topping tren gio / hoa don / tem / hoan, /api/kh/menu tra topping theo mon; tru kho topping lam o KHO-3. Giao dien tren man moi lam SAU BH-2 gop | 28.10: /api/kh/menu tra topping theo mon -> HOP_DONG_API_KH.md phien ban moi cung PR",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #108",
+      "commit": "25adb0fa",
+      "ngay": "2026-11-27"
     },
     {
       "ma": "BH-1",
@@ -417,12 +424,13 @@
     },
     {
       "ma": "KHO-3",
-      "ten": "Kho POS phan 3: menu ban hang lay tu san pham POS (thay products-with-stock cua SX, giu khoa noi SX cho gia + lich su don); ban tru kho POS: lam san -> thanh pham (lo FEFO, han) truoc, thieu thi pha tai cho theo cong thuc, phai lam san ma het van ban, ghi am, bao do; chua dinh luong -> ban duoc, bao chua tru kho; kiem ke dem mu cuoi ca (thanh pham + vai thu hay hao) / toan kho (tuan), quan ly duyet chenh lech bat buoc ly do, in bien ban ky; ti le ra chi canh bao (% chuan, % lech o Cai dat); DONG noi SX. Sua orders.js -> lam SAU COMBO-1a tren lan Opus 1. [T] Opus, truoc khai truong | 28.10: mon khong khoa noi SX (Ca Phe Den CF01) chu quan them moi trong POS khi menu lay tu POS | 29.10 dinh chinh: Ca Phe Den CO khoa noi SX (caphe / legacy_id 1) -> nhap tao binh thuong (chua dinh luong); ban 09.10 khong co mon nao thieu khoa noi",
+      "ten": "Kho POS phan 3: menu ban hang lay tu san pham POS (thay products-with-stock cua SX, giu khoa noi SX cho gia + lich su don); ban tru kho POS: lam san -> thanh pham (lo FEFO, han) truoc, thieu thi pha tai cho theo cong thuc, phai lam san ma het van ban, ghi am, bao do; chua dinh luong -> ban duoc, bao chua tru kho; kiem ke dem mu cuoi ca (thanh pham + vai thu hay hao) / toan kho (tuan), quan ly duyet chenh lech bat buoc ly do, in bien ban ky; ti le ra chi canh bao (% chuan, % lech o Cai dat); DONG noi SX. Sua orders.js -> lam SAU COMBO-1a tren lan Opus 1. [T] Opus, truoc khai truong | 28.10: mon khong khoa noi SX (Ca Phe Den CF01) chu quan them moi trong POS khi menu lay tu POS | 29.10 dinh chinh: Ca Phe Den CO khoa noi SX (caphe / legacy_id 1) -> nhap tao binh thuong (chua dinh luong); ban 09.10 khong co mon nao thieu khoa noi | 13.12 (chat ban 51, ra code main 961212f): menu lay tu pos_products (server/routes/products.js:41), ban tru lo FEFO (server/kho/banHang.js:20), kiem ke (server/kho/kiemKe.js), ti le hao (server/kho/haoHut.js) — lam trong KHO-3a, KHO-2b, KHO-CHAM-1, HAO-HUT-1",
       "tang": 1,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "KHO-3a"
     },
     {
       "ma": "KH-API-2",
@@ -444,7 +452,7 @@
     },
     {
       "ma": "GIOVANG-1",
-      "ten": "Gio vang (chu quan chot 30.10): Cai dat chon vai mon / tat ca, moi lua chon giam % HOAC dat gia con lai, gio bat dau / ket thuc; quay + may chu tinh theo do (khong cong giam hang - luat co san); /api/kh/gio-vang giu mon[] + them gia_mon[] { ma, gia_goc, gia }. [T] Opus lan 1",
+      "ten": "Gio vang (chu quan chot 30.10): Cai dat chon vai mon / tat ca, moi lua chon giam % HOAC dat gia con lai, gio bat dau / ket thuc; quay + may chu tinh theo do (khong cong giam hang - luat co san); /api/kh/gio-vang giu mon[] + them gia_mon[] { ma, gia_goc, gia }. [T] Opus lan 1 | 13.12 (chat ban 51, ra code main 961212f): MOT PHAN — Gio vang chay voi MOT % cho cac mon chon (flashState.js flash_percent); chua co % rieng / \"gia con lai\" tung mon",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -498,30 +506,33 @@
     },
     {
       "ma": "KH-HOSO-1",
-      "ten": "Ho so khach them o: xung ho, email, gioi tinh, ngay sinh, dia chi, thong tin hoa don - POS luu + /api/kh doc / sua (App KH yeu cau 27.10). Sau khai truong, dung nang cap du lieu danh so cua KHO-1 | 30.10: them nhieu dia chi (toi da 5, dung 1 mac dinh; dia_chi cua v3 = mac dinh) — sau khai truong",
+      "ten": "Ho so khach them o: xung ho, email, gioi tinh, ngay sinh, dia chi, thong tin hoa don - POS luu + /api/kh doc / sua (App KH yeu cau 27.10). Sau khai truong, dung nang cap du lieu danh so cua KHO-1 | 30.10: them nhieu dia chi (toi da 5, dung 1 mac dinh; dia_chi cua v3 = mac dinh) — sau khai truong | 13.12 (chat ban 51, ra code main 961212f): ho so khach lam trong HO-SO-2 + SO-DIA-CHI-1",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "HO-SO-2"
     },
     {
       "ma": "KH-SP-2",
-      "ten": "Anh mon (1 anh vuong, luu cho BEN ngoai may Render) cho POS + /api/kh/menu truong anh — sau khai truong",
+      "ten": "Anh mon (1 anh vuong, luu cho BEN ngoai may Render) cho POS + /api/kh/menu truong anh — sau khai truong | 13.12 (chat ban 51, ra code main 961212f): anh mon + truong anh /api/kh/menu lam trong ANH-MON-1",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "ANH-MON-1"
     },
     {
       "ma": "KH-TN-1",
-      "ten": "Luu ket qua trac nghiem khi khach DONG Y (PUT / DELETE /trac-nghiem, /toi.trac_nghiem, dong_y_luc), hien o chi tiet khach chi nguoi co quyen; thong tin suc khoe: khong log, xoa han khi rut — sau khai truong",
+      "ten": "Luu ket qua trac nghiem khi khach DONG Y (PUT / DELETE /trac-nghiem, /toi.trac_nghiem, dong_y_luc), hien o chi tiet khach chi nguoi co quyen; thong tin suc khoe: khong log, xoa han khi rut — sau khai truong | 13.12 (chat ban 51, ra code main 961212f): BO — chu quan 03.12 chon khong gui ket qua trac nghiem ve quan",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": null
     },
     {
       "ma": "GIO-VN-1",
@@ -534,25 +545,26 @@
     },
     {
       "ma": "DG-GOOGLE-1",
-      "ten": "Danh gia Google TOAN BO o POS (dac ta thiet_ke/DANH_GIA_GOOGLE.md kho tuquyduong/APP-KH, sua theo GUI_POS_KHOP_HAI_CHAT 28.10): luu cai dat / loi moi / danh gia; len lich moi tu don hoan thanh cua POS (moi moi khach nhu nhau, KHONG dieu kien khieu nai; don huy / hoan khong moi, huy loi moi da len lich); doc / tra loi qua Google Business Profile API (viec nen, khoa o bien moi truong), bao danh gia <= N sao; man quan ly Danh gia · Bao cao · Cai dat loi moi, dong ho so khach, o Bao cao chung, 3 quyen; kieu don bat buoc o quay Uong tai quan / Mang di (giao = Ahamove); duong /r/<nguon> (qr_ban, qr_ly, qr_hd) dem luot quet roi chuyen link Google; cong App KH: GET /api/kh/loi-moi-danh-gia, POST /api/kh/loi-moi-danh-gia/:ma/su-kien, co co_the_danh_gia / da_danh_gia + link_danh_gia tren /don (hop dong phien ban moi). Thong bao day: App KH gui khi POS nho, sau KH-TB-1. Sau khai truong; chu quan xin quyen Google Business Profile API som",
+      "ten": "Danh gia Google TOAN BO o POS (dac ta thiet_ke/DANH_GIA_GOOGLE.md kho tuquyduong/APP-KH, sua theo GUI_POS_KHOP_HAI_CHAT 28.10): luu cai dat / loi moi / danh gia; len lich moi tu don hoan thanh cua POS (moi moi khach nhu nhau, KHONG dieu kien khieu nai; don huy / hoan khong moi, huy loi moi da len lich); doc / tra loi qua Google Business Profile API (viec nen, khoa o bien moi truong), bao danh gia <= N sao; man quan ly Danh gia · Bao cao · Cai dat loi moi, dong ho so khach, o Bao cao chung, 3 quyen; kieu don bat buoc o quay Uong tai quan / Mang di (giao = Ahamove); duong /r/<nguon> (qr_ban, qr_ly, qr_hd) dem luot quet roi chuyen link Google; cong App KH: GET /api/kh/loi-moi-danh-gia, POST /api/kh/loi-moi-danh-gia/:ma/su-kien, co co_the_danh_gia / da_danh_gia + link_danh_gia tren /don (hop dong phien ban moi). Thong bao day: App KH gui khi POS nho, sau KH-TB-1. Sau khai truong; chu quan xin quyen Google Business Profile API som | 13.12 (chat ban 51, ra code main 961212f): danh gia Google o POS lam trong DANH-GIA-1",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "DANH-GIA-1"
     },
     {
       "ma": "SAOLUU-DEM-1",
       "ten": "Sao luu dem cua POS ra Google Drive — chu quan 15.11: Google Apps Script \"TQD Sao Luu Tu Dong\" CHAY TRONG tai khoan Google cua quan (day tu may chu bang \"tai khoan may\" bi Drive cua Gmail thuong tu choi — lan thu truoc), da chay tu 15.11 cho noi dung App (GET /api/nd/xuat, khoa ndk_) -> Drive TQD-SAO-LUU/App KH, giu 30 ban. Viec nay: MOT khoa chi doc posk_ (chu quan + PIN, mot khoa, bam trong pos_settings) + GET /api/pos/backup/tu-dong tra DUNG tep \"Sao luu toan bo\" (mot ham dung tep chung voi /export-all); Cai dat > Sao luu hien \"lan Google lay gan nhat\". Xong: chat gui khoi dan them vao script -> TQD-SAO-LUU/POS. [Th] Sonnet, TRUOC khai truong (doi 15.11, truoc: sau khai truong). Mo 15.11. Khong lam phan SX (app SX bo)",
       "tang": 2,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #97",
+      "commit": "1d66c610",
+      "ngay": "2026-11-16"
     },
     {
       "ma": "KHOIPHUC-1",
-      "ten": "Khoi phuc Excel cho don / vi / diem / khach chi chay khi may TRONG (dung lai may moi sau su co), nhu cach KHO-1 lam voi kho - tranh chep de du lieu that bang file cu. Sau khai truong | 15.11: nguon khoi phuc = tep Excel dem tren Drive TQD-SAO-LUU/POS (SAOLUU-DEM-1); lam som sau khai truong, co dien tap khoi phuc vao may trong; trong luc cho: Turso quay lai 10 ngay",
+      "ten": "Khoi phuc Excel cho don / vi / diem / khach chi chay khi may TRONG (dung lai may moi sau su co), nhu cach KHO-1 lam voi kho - tranh chep de du lieu that bang file cu. Sau khai truong | 15.11: nguon khoi phuc = tep Excel dem tren Drive TQD-SAO-LUU/POS (SAOLUU-DEM-1); lam som sau khai truong, co dien tap khoi phuc vao may trong; trong luc cho: Turso quay lai 10 ngay | 13.12 (chat ban 51, ra code main 961212f): CHUA — hien trang tien bi CHAN khoi phuc bang file (backup.js chanTrangTien); du phong = Turso quay lai 10 ngay",
       "tang": 2,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -669,12 +681,13 @@
     },
     {
       "ma": "QUA-1",
-      "ten": "Qua chao mung: ma mo tai khoan lan dau -> tien co han (dem nguoc), mot lan moi khach, tru truoc; /toi.qua_chao_mung v7. [T] Opus, lan 2",
+      "ten": "Qua chao mung: ma mo tai khoan lan dau -> tien co han (dem nguoc), mot lan moi khach, tru truoc; /toi.qua_chao_mung v7. [T] Opus, lan 2 | 13.12 (chat ban 51, ra code main 961212f): qua chao mung lam trong VI-QUA-1 (+ VI-QUA-2)",
       "tang": 1,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "VI-QUA-1"
     },
     {
       "ma": "NAP-2",
@@ -724,7 +737,7 @@
     },
     {
       "ma": "CT-1b",
-      "ten": "Ap chuong trinh tai quay: hoc sinh gioi (mien 1 do uong, gia dinh giam 50% khong gioi han mon trong 1 hoa don), sinh nhat 50% ca don dung ngay doi chieu can cuoc (khong luu so CCCD); khong cong voi hang. [T] Opus, lan 1 | 06.11: khach sinh 29/02 -> nam khong nhuan tinh sinh nhat 28/02 (CUNG luat App KH-CT-1)",
+      "ten": "Ap chuong trinh tai quay: hoc sinh gioi (mien 1 do uong, gia dinh giam 50% khong gioi han mon trong 1 hoa don), sinh nhat 50% ca don dung ngay doi chieu can cuoc (khong luu so CCCD); khong cong voi hang. [T] Opus, lan 1 | 06.11: khach sinh 29/02 -> nam khong nhuan tinh sinh nhat 28/02 (CUNG luat App KH-CT-1) | 13.12 (chat ban 51, ra code main 961212f): CHUA — CT-1a chi luu cau hinh (server/routes/chuong-trinh.js:3); orders.js / BanHang chua ap chuong trinh",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -751,7 +764,7 @@
     },
     {
       "ma": "KENH-1",
-      "ten": "Ban theo kenh Grab / Shopee / Be: gia kenh, sua gia dong, ma don nen tang khong trung, bill gan tui (ma qua chao mung + QR) + bill noi bo (phi, thue, du kien ve), bao cao kenh. [T] Opus, lan 1, truoc khai truong",
+      "ten": "Ban theo kenh Grab / Shopee / Be: gia kenh, sua gia dong, ma don nen tang khong trung, bill gan tui (ma qua chao mung + QR) + bill noi bo (phi, thue, du kien ve), bao cao kenh. [T] Opus, lan 1, truoc khai truong | 13.12 (chat ban 51, ra code main 961212f): DANG CHAY — nhanh viec/KENH-1, cho may viet ke hoach (chu quan tra loi demo 14:38)",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -787,7 +800,7 @@
     },
     {
       "ma": "KHO-2c",
-      "ten": "Sua phieu nhan khi lo da bi dung: VAN cho sua (so luong, gia, han, ghi chu), so moi >= phan da dung, lo con lai khop thuc te; lo da dung thi khong huy duoc - ca nguyen lieu lan thanh pham (chu quan chot 31.10). [T] Opus",
+      "ten": "Sua phieu nhan khi lo da bi dung: VAN cho sua (so luong, gia, han, ghi chu), so moi >= phan da dung, lo con lai khop thuc te; lo da dung thi khong huy duoc - ca nguyen lieu lan thanh pham (chu quan chot 31.10). [T] Opus | 13.12 (chat ban 51, ra code main 961212f): MOT PHAN — sua phieu nhan = huy + phieu moi (kho/duong.js /phieu/:id/sua); van chan khi lo thanh pham da bi phieu khac tru (duLieu.js LO_DA_BI_TRU)",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -798,10 +811,10 @@
       "ma": "KH-MUA-2",
       "ten": "App KH giao Ahamove (chu quan 30.10, truoc khai truong): bao phi theo dia chi, khach tra dung phi, trang thai giao + tai xe; dung chung ham GIAO-1. [T] Opus lan 2, SAU GIAO-1",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #116",
+      "commit": "7aabcfbb",
+      "ngay": "2026-11-30"
     },
     {
       "ma": "KH-UI-2",
@@ -820,7 +833,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P13b",
@@ -829,7 +843,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P13c",
@@ -838,7 +853,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P13d",
@@ -847,7 +863,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P13e",
@@ -856,7 +873,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "P25",
@@ -1081,7 +1099,8 @@
       "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": null,
+      "gop_vao": null
     },
     {
       "ma": "BAN-HANG-1",
@@ -1103,7 +1122,7 @@
     },
     {
       "ma": "AUDIT-4",
-      "ten": "Audit dot 4 (sau LUOI-3 gop): chay lai cong cu AUDIT-3 (boc.py, dot_bien.py 21+5, kiem_neo.py, lach.js) + bo dot bien tung viec tren HEAD; 10 NANG-luoi AU3-8..17 phai BAT sau LUOI-3; va 3 loi cong cu AU3-22..24 (boc.py) truoc khi do; ra: phep thu_cong.js nhap nhay tren Replit (TU-CHAY-6 cai lan 1 hong \"Received null\", lan 2 qua), de xuat BAN-HANG-1 (phep tinh chu thich :NNNN, K3 nguong tat dinh so bang, K4 mot vi tu), orders.js don rong tong 0, \"chia luot thu_cong song song\" (TU-CHAY-6 Q5) neu con sat han. Dat = 0 NANG (ca code lan luoi) -> diem dung chuong trinh audit (AUDIT-3 0 NANG-code). CHI KIEM + BAO CAO trong viec/AUDIT-4/ | PHIEU 17.10: viec/AUDIT-4/phieu.md tren nhanh viec/AUDIT-4 (cho duyet ke hoach; song song P20c, khong chung file): A1 va boc.py AU3-22..24; A2 chay lai du (10 AU3-8..17 phai BAT); A3 dot bien doc lap P20b/BAN-HANG-1/LUOI-3; A4 kiem_neo + lach; A5 thu_cong nhap nhay (8 lan); A6 don rong tong 0; dat = 0 NANG -> diem dung | XONG 16.10 (PR #28, ddc42d2; HEAD may 7444310, 3 vong sua, soat vong 4 chi loi cong cu, chat soat DAT): 0 NANG-code, 7 NANG-luoi AU4-1..7 (3 lam tron 1d tienDaTra.js:25/:45/:81, cong P20b ma co khoang trang, tran ma 1 mon ap sang huy/ket thuc goi, khoa loai goi bo kieu SX, san 0 ket thuc goi) + AU4-21 19 SONG cu xep NANG theo Q5 -> LUOI-4 (AU4-2..8), MA-GIAM-1 (AU4-1, AU4-14), LUOI-5 (AU4-21); 10 lo AUDIT-3 da khoa that (10/10 BAT); AU4-12/13 -> TU-CHAY-7; AU4-17..19 loi luat sap boc.py -> khong dua vao khung, de xuat ma thoat 2 = sap (TU-CHAY-8); AUDIT-1 nay 77/79 (luat vá AU3-22). AU4-16 CHU QUAN CHOT 16.10 = A: mua the / goi tich diem theo tien thuc tra luc mua, lay mon tu goi khong tich them - giu code; chua dat diem dung -> AUDIT-5 sau LUOI-4/LUOI-5",
+      "ten": "Audit dot 4 (sau LUOI-3 gop): chay lai cong cu AUDIT-3 (boc.py, dot_bien.py 21+5, kiem_neo.py, lach.js) + bo dot bien tung viec tren HEAD; 10 NANG-luoi AU3-8..17 phai BAT sau LUOI-3; va 3 loi cong cu AU3-22..24 (boc.py) truoc khi do; ra: phep thu_cong.js nhap nhay tren Replit (TU-CHAY-6 cai lan 1 hong \"Received null\", lan 2 qua), de xuat BAN-HANG-1 (phep tinh chu thich :NNNN, K3 nguong tat dinh so bang, K4 mot vi tu), orders.js don rong tong 0, \"chia luot thu_cong song song\" (TU-CHAY-6 Q5) neu con sat han. Dat = 0 NANG (ca code lan luoi) -> diem dung chuong trinh audit (AUDIT-3 0 NANG-code). CHI KIEM + BAO CAO trong viec/AUDIT-4/ | PHIEU 17.10: viec/AUDIT-4/phieu.md tren nhanh viec/AUDIT-4 (cho duyet ke hoach; song song P20c, khong chung file): A1 va boc.py AU3-22..24; A2 chay lai du (10 AU3-8..17 phai BAT); A3 dot bien doc lap P20b/BAN-HANG-1/LUOI-3; A4 kiem_neo + lach; A5 thu_cong nhap nhay (8 lan); A6 don rong tong 0; dat = 0 NANG -> diem dung | XONG 16.10 (PR #28, ddc42d2; HEAD may 7444310, 3 vong sua, soat vong 4 chi loi cong cu, chat soat DAT): 0 NANG-code, 7 NANG-luoi AU4-1..7 (3 lam tron 1d tienDaTra.js:25/:45/:81, cong P20b ma co khoang trang, tran ma 1 mon ap sang huy/ket thuc goi, khoa loai goi bo kieu SX, san 0 ket thuc goi) + AU4-21 19 SONG cu xep NANG theo Q5 -> LUOI-4 (AU4-2..8), MA-GIAM-1 (AU4-1, AU4-14), LUOI-5 (AU4-21); 10 lo AUDIT-3 da khoa that (10/10 BAT); AU4-12/13 -> TU-CHAY-7; AU4-17..19 loi luat sap boc.py -> khong dua vao khung, de xuat ma thoat 2 = sap (TU-CHAY-8); AUDIT-1 nay 77/79 (luat va AU3-22). AU4-16 CHU QUAN CHOT 16.10 = A: mua the / goi tich diem theo tien thuc tra luc mua, lay mon tu goi khong tich them - giu code; chua dat diem dung -> AUDIT-5 sau LUOI-4/LUOI-5",
       "tang": 1,
       "trang_thai": "xong",
       "patch": "AUDIT-4",
@@ -1301,16 +1320,16 @@
     },
     {
       "ma": "DONDEP-v1",
-      "ten": "Bo attached_assets/ khoi git (69 file, 43 MB) sau khi kiem client khong dung @assets; xoa 19 file patch_*.py | + (10.10) CHECKLIST_CODE.md:16 \"26 phep\"; con nhac thu_p1 o CHECKLIST_CODE.md, lui_KHOTHU_v2.sh, patch_pos_khothu_v2.py; viec/AUDIT-1/dot_bien.py: kieu thugl thieu kiem_tra...js (P3), chay khong tham so bo G3 (P4), !D1-E11-P20 / !D1-E11-P26a LAC (P5), so ca nhat ky nguoi gac -> \"KHO BAN\" oan khi chay song song; viec/LUOI-1/trang_thai.md cau \"69 ca ... (62 truoc do)\" sai — 69 va 62 deu la TONG | + Phat hien TU-CHAY-5 (12.10): (1) tu_chay/cai_thu_vien.sh im lang khi HEAD tach roi (them nhanh *) in canh bao + ca trong thu_cong_cu.js); (2) viec/TACH-GL/do_chia.js, do_chia_e2.js cong Buffer khong setEncoding | DOI TEN 24.10 (ma co \"-D\" bi luat chan push) | THEM 26.10: env.example thieu KH_HOST | 29.10: xoa dungDonHang (ma chet) + ca I1-I11 thu_BH1 sau khai truong | 11.11: DA bo attached_assets/ khoi kho (ban luu tar ngoai kho tren Replit) + 18 patch_pos_*.py, 3 lui_*.sh, update.zip (4d458c2) — con cac muc khac",
+      "ten": "Bo attached_assets/ khoi git (69 file, 43 MB) sau khi kiem client khong dung @assets; xoa 19 file patch_*.py | + (10.10) CHECKLIST_CODE.md:16 \"26 phep\"; con nhac thu_p1 o CHECKLIST_CODE.md, lui_KHOTHU_v2.sh, patch_pos_khothu_v2.py; viec/AUDIT-1/dot_bien.py: kieu thugl thieu kiem_tra...js (P3), chay khong tham so bo G3 (P4), !D1-E11-P20 / !D1-E11-P26a LAC (P5), so ca nhat ky nguoi gac -> \"KHO BAN\" oan khi chay song song; viec/LUOI-1/trang_thai.md cau \"69 ca ... (62 truoc do)\" sai — 69 va 62 deu la TONG | + Phat hien TU-CHAY-5 (12.10): (1) tu_chay/cai_thu_vien.sh im lang khi HEAD tach roi (them nhanh *) in canh bao + ca trong thu_cong_cu.js); (2) viec/TACH-GL/do_chia.js, do_chia_e2.js cong Buffer khong setEncoding | DOI TEN 24.10 (ma co \"-D\" bi luat chan push) | THEM 26.10: env.example thieu KH_HOST | 29.10: xoa dungDonHang (ma chet) + ca I1-I11 thu_BH1 sau khai truong | 11.11: DA bo attached_assets/ khoi kho (ban luu tar ngoai kho tren Replit) + 18 patch_pos_*.py, 3 lui_*.sh, update.zip (4d458c2) — con cac muc khac | 13.12 (chat ban 51, ra code main 961212f): attached_assets da bo khoi kho 11.11 (CLAUDE.md §8)",
       "tang": 2,
-      "trang_thai": "dang_mo",
+      "trang_thai": "xong",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13"
     },
     {
       "ma": "DOISOAT-XULY-1",
-      "ten": "Doi soat: nut \"da xu ly\" (da hoan / da nap vao tai khoan khach) cho dong DO \"tien payOS ve ma khong tao duoc don\" — hien do mai (P3 phat hien); o \"diem tru\" dang gop tru do huy don voi doi qua (doiSoat.js ~118) -> tach; chu thich cu doiSoat.js ~257. [T] Opus, M5",
+      "ten": "Doi soat: nut \"da xu ly\" (da hoan / da nap vao tai khoan khach) cho dong DO \"tien payOS ve ma khong tao duoc don\" — hien do mai (P3 phat hien); o \"diem tru\" dang gop tru do huy don voi doi qua (doiSoat.js ~118) -> tach; chu thich cu doiSoat.js ~257. [T] Opus, M5 | 13.12 (chat ban 51, ra code main 961212f): CHUA — doiSoat.js chua co trang thai \"da xu ly\"",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -1319,7 +1338,7 @@
     },
     {
       "ma": "KHACH-LOI-1",
-      "ten": "customers.js: GET /customers/:id luon 500 (doc cot khong co); them khach con khong SDT -> 500 (P3 phat hien). [Th] Sonnet, M5",
+      "ten": "customers.js: GET /customers/:id luon 500 (doc cot khong co); them khach con khong SDT -> 500 (P3 phat hien). [Th] Sonnet, M5 | 13.12 (chat ban 51, ra code main 961212f): CHUA — customers.js GET /:id van doc pos_balance_transactions.customer_id (bang chi co customer_phone, database.js:379)",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -1328,7 +1347,7 @@
     },
     {
       "ma": "DIEMHOAN-1",
-      "ten": "Hoan tien (tron / mot phan) giu nguyen diem cua don — chot luat voi chu quan + bai thu ca \"duyet hoan tien chen luc nhan diem\". [T]. Sau khai truong neu chu quan dong y",
+      "ten": "Hoan tien (tron / mot phan) giu nguyen diem cua don — chot luat voi chu quan + bai thu ca \"duyet hoan tien chen luc nhan diem\". [T]. Sau khai truong neu chu quan dong y | 13.12 (chat ban 51, ra code main 961212f): CHO chu quan chot luat",
       "tang": 1,
       "trang_thai": "dang_mo",
       "patch": null,
@@ -1383,7 +1402,7 @@
     },
     {
       "ma": "KH-NAP-1",
-      "ten": "Khach tu nap tien tren App (chu quan 08.11: nap tren App hoac tai quay): mua goi nap tren App, tra QR -> vao vi (hai ngan nhu NAP-1), 0 diem, khong hoan; hop dong /api/kh. Mo SAU KH-THE-1 (cung donApp / hop dong). [T] Opus | 09.11: gop NAP-2; dung ham gioCanPhaChe (KH-THE-1) — nap ban moi gio; don chi nap tu Xong khi tien ve | 10.11: nap chi mua bang tien that (tien mat / CK) — KHONG tru tien tai khoan, KHONG ma giam / voucher; may chu chan ca quay lan App (chan vong lap khuyen mai, cung luat QUA-TANG-1); kiem luon duong nap o quay (NAP-1) neu dang cho tru tai khoan | 14.11 (ban 37): GOP luat the hang KHONG tra bang so du (chu quan 14.11, thu App KH 14.11 — ca tien nap, thuong nap, vi me; quay + App; ca don) — MOT vi tu \"chi tra tien that\" cho dong the + dong nap o dung hai cho dang chan nap (giuCho.taoPhien + taoDon), ma THE_KHONG_TRA_VI; nap tren App = dong { loai: \"nap\", ma_goi } trong POST /don (bo POST /nap, GET /nap/:ma da hen); GET /goi-nap + GET /vi (lich su vi); hop dong v17; tien QR ve MUON (QR het han / don da huy) cho don App CHI the / CHI nap -> may tu chot DU quyen loi (thuong nap / len hang) nhu dung han — chu quan 14.11, thay luat KH-THE-1 09.11; don co do uong giu cach cu. Mo 14.11, Opus lan 2, cho duyet ke hoach — luc duyet chat gop main (co VOUCHER-2) vao nhanh | 15.11: chu quan duyet ke hoach (fccef12) — cho sua MOT dong `muon` o giuCho chotPhien; khong them CAN XEM o Doi soat cho don chot muon tu dong; ghi 4 diem App xin cho v17; nap kem ma / voucher theo luat VOUCHER-2; chat gop main ba0d2c1 vao nhanh | 16.11 gop (PR #96): 3 vong soat + 2 lan soat bao mat, may vá lo \"cong gui lai bao cu sau chot muon hong -> cong hai lan\" va 2 cuoc dua; thu_KHNAP1 65/0, dot bien 47/47; chat soat DAT + them phep v17 co dinh vao thu_HOPDONG_KH (cong A11: hop dong goc v16). Hop dong /api/kh v17. Chu quan thu tay 3 viec sau gop (the mo nut tru TK, do uong van tru TK, Don App hien don nap)",
+      "ten": "Khach tu nap tien tren App (chu quan 08.11: nap tren App hoac tai quay): mua goi nap tren App, tra QR -> vao vi (hai ngan nhu NAP-1), 0 diem, khong hoan; hop dong /api/kh. Mo SAU KH-THE-1 (cung donApp / hop dong). [T] Opus | 09.11: gop NAP-2; dung ham gioCanPhaChe (KH-THE-1) — nap ban moi gio; don chi nap tu Xong khi tien ve | 10.11: nap chi mua bang tien that (tien mat / CK) — KHONG tru tien tai khoan, KHONG ma giam / voucher; may chu chan ca quay lan App (chan vong lap khuyen mai, cung luat QUA-TANG-1); kiem luon duong nap o quay (NAP-1) neu dang cho tru tai khoan | 14.11 (ban 37): GOP luat the hang KHONG tra bang so du (chu quan 14.11, thu App KH 14.11 — ca tien nap, thuong nap, vi me; quay + App; ca don) — MOT vi tu \"chi tra tien that\" cho dong the + dong nap o dung hai cho dang chan nap (giuCho.taoPhien + taoDon), ma THE_KHONG_TRA_VI; nap tren App = dong { loai: \"nap\", ma_goi } trong POST /don (bo POST /nap, GET /nap/:ma da hen); GET /goi-nap + GET /vi (lich su vi); hop dong v17; tien QR ve MUON (QR het han / don da huy) cho don App CHI the / CHI nap -> may tu chot DU quyen loi (thuong nap / len hang) nhu dung han — chu quan 14.11, thay luat KH-THE-1 09.11; don co do uong giu cach cu. Mo 14.11, Opus lan 2, cho duyet ke hoach — luc duyet chat gop main (co VOUCHER-2) vao nhanh | 15.11: chu quan duyet ke hoach (fccef12) — cho sua MOT dong `muon` o giuCho chotPhien; khong them CAN XEM o Doi soat cho don chot muon tu dong; ghi 4 diem App xin cho v17; nap kem ma / voucher theo luat VOUCHER-2; chat gop main ba0d2c1 vao nhanh | 16.11 gop (PR #96): 3 vong soat + 2 lan soat bao mat, may va lo \"cong gui lai bao cu sau chot muon hong -> cong hai lan\" va 2 cuoc dua; thu_KHNAP1 65/0, dot bien 47/47; chat soat DAT + them phep v17 co dinh vao thu_HOPDONG_KH (cong A11: hop dong goc v16). Hop dong /api/kh v17. Chu quan thu tay 3 viec sau gop (the mo nut tru TK, do uong van tru TK, Don App hien don nap)",
       "tang": 1,
       "trang_thai": "xong",
       "patch": null,
@@ -1403,10 +1422,10 @@
       "ma": "GIAO-2",
       "ten": "GIAO-1 phat hien: lenh huy chuyen trung bi loi mang -> chuyen trung van chay, chi ghi nhat ky (hiem) — thu lai / bao quay; tach giaoHang.js ~500 dong. [T] Opus — sau khi co khoa Ahamove that",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #98",
+      "commit": "94a90c26",
+      "ngay": "2026-11-17"
     },
     {
       "ma": "VI-ME-1",
@@ -1457,82 +1476,83 @@
       "ma": "GIAO-MA-1",
       "ten": "Kho ma Ahamove (chu quan 09.11): Cai dat 2 kieu — kho ma dung 1 lan (dan danh sach) / 1 ma nhieu luot (so luot, han); dung theo thu tu, giu ma cho don dang thanh toan, ma hong tu chuyen ma ke, sap het nhac; cong tac 'phan giam Ahamove: cho khach / quan giu' (mac dinh cho khach), tru ma Aha truoc roi voucher ship; ma hong luc goi xe -> quan bu, Doi soat ghi; quay + App KH hien dong giam. [T] Opus, lan 2 sau KH-MUA-2",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #150",
+      "commit": "049a01ab",
+      "ngay": "2026-12-05"
     },
     {
       "ma": "GIAO-DIEN-2",
       "ten": "Tinh gon bo cuc Cai dat / Khach hang / Quan ly theo mau chu quan duyet TAM 09.11 (artifact Design 'Tinh gon Cai dat & Khach hang'): Quan ly 6 nhom mo thang dung man + o tim nhanh; Hang thanh vien the gon + thanh luu co dinh + hoi PIN luc Luu; Khach hang danh sach + chi tiet 3 so chinh. Chot mau lan 2 voi chu quan truoc khi lam. [Th] Sonnet, T6 20 - T7 21",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #106",
+      "commit": "0795f2a1",
+      "ngay": "2026-11-26"
     },
     {
       "ma": "GIOI-THIEU-1",
       "ten": "Gioi thieu ban be — CHI qua App (yeu cau App KH 10.11, chu quan chot): moi khach mot ma moi co dinh (POS sinh, khong trung) + link ?ref=<ma>; ban dang ky OTP gui them ma_moi, POS chi gan \"B do A moi\" khi B la khach moi THAT (SDT chua tung co trong POS, ke ca khach quay) va B khac A; hop le -> B nhan ngay voucher tu mau \"nguoi duoc moi\"; don dau cua B da thanh toan + hoan tat (khong huy / hoan) -> A nhan voucher tu mau \"nguoi gioi thieu\", moi B chi MOT lan, don dau huy / hoan thi don hop le ke tiep moi tinh; ma sai -> dang ky van thanh cong, tra ly do (MA_MOI_SAI, KHONG_PHAI_KHACH_MOI, TU_MOI, CHUONG_TRINH_TAT). Cai dat \"Gioi thieu ban be\": bat / tat, chon mau voucher cho 2 ben, tran N lan thuong / nguoi / thang (mac dinh 10, vuot tran ghi nhan khong phat); tat -> App an het, voucher da phat dung den han. Voucher thuong gan tai khoan, khong chuyen. Man khach: duoc moi boi (ten, SDT che) + da moi / da thuong; bao cao thang (luot moi, don dau, tien voucher da dung) vao doi soat voucher. Hop dong /api/kh: GET /gioi-thieu, GET /gioi-thieu/kiem?ma=, POST /dang-nhap/xac-minh nhan ma_moi tra moi{gan, ly_do}, voucher trong GET /voucher (nguon gioi_thieu), bao thuong (POS chon cach). Dung lai voucher / mau voucher / OTP san co, khong lam he thu hai. [T] Opus, SAU khai truong, SAU VOUCHER-2",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #162",
+      "commit": "0c234a2b",
+      "ngay": "2026-12-06"
     },
     {
       "ma": "QUA-TANG-1",
       "ten": "The qua tang (chu quan 10.11): Cai dat menh gia — moi menh gia 2 so \"khach tra\" / \"vao tai khoan\" (vd tra 95.000 nhan 100.000), tuy chon \"toi da N the khuyen mai / khach / thang\" (trong = khong gioi han); moi the sinh MOT ma qua (+ link / QR), thuoc nguoi mua toi khi co nguoi nhap. Trao ma: mua tren App -> ma o muc \"Qua da mua\" + nut Chia se (Zalo / copy link) kem loi chuc; mua o quay, khach CO tai khoan -> ma vao \"Qua da mua\" cua khach, in them phieu neu khach muon; khach KHONG tai khoan -> in phieu qua (ma + QR) o may in bill. KHONG chuyen thang vao tai khoan nguoi nhan theo SDT luc ban (tranh go nham so). Nhan: nguoi nhan nhap ma / bam link trong App (dang ky OTP neu chua co) hoac quay quet ma + chon khach theo SDT -> tien vao ngan tien nap (khong han); ma dung MOT lan (hai nguoi nhap cung luc chi nguoi dau duoc); han nhan ma trong Cai dat (mac dinh 12 thang). LUAT chong vong lap: the qua (nhu nap) chi mua bang tien that (tien mat / CK) — khong tru tien tai khoan, khong ma giam / voucher; may chu chan ca quay lan App. Luc mua 0 diem; tieu tien the qua van tich diem nhu tien nap. Ma chua ai nhap: chu quan huy duoc, hoan so khach da tra theo luat huy (HUY-1); da nhap: khong hoan, khong doi tien mat. Ban moi gio, don chi the qua tu Xong khi tien ve. The cung in san: de sau. POS + hop dong /api/kh (App: muc Qua da mua, nhap ma). [T] Opus, LAM SAU CUNG (sau GIOI-THIEU-1)",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #155",
+      "commit": "d1a5378b",
+      "ngay": "2026-12-05"
     },
     {
       "ma": "QUET-1",
-      "ten": "Quet QR bang camera TRUOC cua man khach (chu quan chot 10-11.11, cach A — khong mua may quet de ban): may quay bam \"Quet the khach\" / \"Quet ma khuyen mai\" -> lenh qua duong ghep MANKHACH-1 -> man khach TU bat camera truoc, hien khung + \"Dua ma QR vao khung\"; man khach luc ranh co nut \"Quet the thanh vien\" cho khach tu bam; doc duoc ma hoac 30 giay khong co ma -> tat camera, man TU TRO LAI man truoc; ma gui ve may quay, may tu nhan loai: the thanh vien -> chon khach, ma khuyen mai / voucher -> ap ma (sau nay: ma qua QUA-TANG-1, phieu qua DOI-DIEM-1); ma la -> bao do \"Khong nhan ra ma\"; khong ghi hinh, khong luu anh; man Ban hang moi nhan them ma tu may quet USB (kieu ban phim, khong can bam vao o truoc); go tay SDT / ma van con. [Th] Sonnet, TRUOC khai truong, sau BAO-1b",
+      "ten": "Quet QR bang camera TRUOC cua man khach (chu quan chot 10-11.11, cach A — khong mua may quet de ban): may quay bam \"Quet the khach\" / \"Quet ma khuyen mai\" -> lenh qua duong ghep MANKHACH-1 -> man khach TU bat camera truoc, hien khung + \"Dua ma QR vao khung\"; man khach luc ranh co nut \"Quet the thanh vien\" cho khach tu bam; doc duoc ma hoac 30 giay khong co ma -> tat camera, man TU TRO LAI man truoc; ma gui ve may quay, may tu nhan loai: the thanh vien -> chon khach, ma khuyen mai / voucher -> ap ma (sau nay: ma qua QUA-TANG-1, phieu qua DOI-DIEM-1); ma la -> bao do \"Khong nhan ra ma\"; khong ghi hinh, khong luu anh; man Ban hang moi nhan them ma tu may quet USB (kieu ban phim, khong can bam vao o truoc); go tay SDT / ma van con. [Th] Sonnet, TRUOC khai truong, sau BAO-1b | 13.12 (chat ban 51, ra code main 961212f): thay bang cach B — khach tu quet ma cua quan (QUET-2)",
       "tang": 1,
-      "trang_thai": "dang_mo",
+      "trang_thai": "gop",
       "patch": null,
       "commit": null,
-      "ngay": null
+      "ngay": "2026-12-13",
+      "gop_vao": "QUET-2"
     },
     {
       "ma": "BO-MAN-CU-1",
       "ten": "Bo man Ban hang cu, chuyen 100% sang man Ban hang moi (chu quan chot 10.11; VI-ME-1 phat hien): (1) doi chieu moi chuc nang man cu (Sales.jsx + loi may chu chi man cu dung) voi man moi — thieu gi DUNG bao chu quan truoc khi xoa; (2) khoa may chu: moi lan tru tien tai khoan (cua khach hay cua me) phai qua phien co PIN chu tai khoan, CK phai qua QR (vd bat thanh_toan_payos_bat_buoc mac dinh qua buoc nang cap danh so) — bit ca loi \"gan me bat ky roi tru khong PIN\"; (3) man moi mac dinh tren moi may, bo cong tac ?man=moi; (4) xoa man cu + loi may chu chi man cu dung. [T] Opus, TRUOC khai truong",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #100",
+      "commit": "bc16e140",
+      "ngay": "2026-11-18"
     },
     {
       "ma": "MATKHAU-1",
       "ten": "Dang nhap App bang MAT KHAU + giu dang nhap + dat lai PIN bang OTP (yeu cau App KH 11.11 b, chu quan chot): mat khau >= 6 ky tu (khong toan so giong nhau, khong trung SDT), luu BAM (bcrypt), khong bao gio tra ra, khong ai xem duoc ke ca chu quan; dang nhap: MOT man nhu nhau cho moi SDT (o mat khau + \"Dang nhap bang ma\") — POS KHONG tiet lo SDT co tai khoan / co mat khau hay khong; sai -> MAT_KHAU_SAI, sai 5 lan khoa 15 phut (QUA_NHIEU_LAN 429); dat lan dau khong can mat khau cu, doi can mat khau cu hoac vua dang nhap bang ma trong 10 phut (quen mat khau); doi mat khau -> moi phien cu het han; token App 90 ngay, tu gia han; PIN 4 so giu rieng de xac nhan tien — QUEN PIN dat lai bang OTP (Zalo, hoac ma quay khi Zalo chua chay): doi PIN can PIN cu hoac vua xac minh OTP trong 10 phut (hien PUT /api/kh/pin chi can token -> siet lai, dat lan dau giu nhu cu); quay: nut \"Xoa mat khau App\" (chi chu quan / quan ly, ghi nhat ky ai bam), khong co \"xem mat khau\"; quan ly xem duoc moi thong tin khach tru mat khau. Hop dong /api/kh tang phien ban. [T] Opus, TRUOC khai truong, soat bao mat co",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #114",
+      "commit": "e00f42c4",
+      "ngay": "2026-11-30"
     },
     {
       "ma": "DOI-DIEM-1",
       "ten": "Doi diem lay qua (yeu cau App KH 11.11 b, chu quan chot): NANG CAP cai da co (pos_reward_catalog + /loyalty/redeem + nut doi o man Khach hang), khong lam he thu hai: kho qua 2 loai — voucher (chon tu mau voucher VOUCHER-2) va qua HIEN VAT nhan tai quay (so luong ton, noi ma hang kho neu co); diem can, anh, han nhan, gioi han / khach / thang, bat / tat, thu tu, xem truoc cau khach thay; doi -> MOT \"phieu qua\" (ma, QR, chua_dung / da_dung / het_han) gan tai khoan khach; MOT ham doi dung chung App + quay — quay doi ho khi khach nhap PIN (11.11: qua hien vat can doi o quay; P3b van bo — khong doi trong phien thanh toan); qua hien vat: quay quet QR phieu qua (QUET-1) hoac tra SDT -> \"Da trao\" -> da_dung + tru ton; het han chua dung -> HOAN DIEM (mac dinh, Cai dat doi duoc), App nhac truoc 3 ngay; lich su diem co dong \"Doi <qua>\"; khoa gui chong doi 2 lan. Hop dong /api/kh: GET /kho-qua (khong token), POST /doi-diem, GET /qua-cua-toi. [T] Opus, CUOI danh sach (lam noi tiep, khong cho), sau VOUCHER-2",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #146",
+      "commit": "9b0824e5",
+      "ngay": "2026-12-04"
     },
     {
       "ma": "QUET-2",
       "ten": "Khach tu quet ma cua quan (cach B, chu quan 11.11): man khach hien QR cua don dang thu (ma mot lan, song ngan); khach quet bang camera dien thoai -> App KH (da dang nhap) hoi \"Gan vao don nay?\" -> may quay hien khach; khach chon voucher / phieu qua trong App ap vao don; POS + hop dong /api/kh (lam cung chat App KH). [T] Opus, CUOI danh sach (lam noi tiep, khong cho), sau DOI-DIEM-1",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #156",
+      "commit": "8806f73e",
+      "ngay": "2026-12-05"
     },
     {
       "ma": "ND-API-1",
@@ -1547,28 +1567,28 @@
       "ma": "CHU-KHACH-1",
       "ten": "Ra chu POS gui toi KHACH (thu App KH 11.11 a muc 3): man nhan vien KHONG mo sua chu; moi chu khach doc (hoa don, tem ly, tin Zalo, noi dung CK QR, loi moi danh gia Google, cau mo ta voucher / chuong trinh) nam trong Cai dat POS co xem truoc; cau POS tra cho App ma khach doc nguyen van (thong_bao_tien_ve, ly_do…) -> POS tra MA, App lay chu tu danh muc noi dung App (giu truong cau cu de tuong thich). Buoc 1: lap danh sach cho con viet cung. [Th] Sonnet, CUOI danh sach (lam noi tiep, khong cho)",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #203",
+      "commit": "af67ebd7",
+      "ngay": "2026-12-09"
     },
     {
       "ma": "NHATKY-CAIDAT-1",
       "ten": "Nhat ky thay doi Cai dat (thu App KH 11.11 a muc 3): moi man Cai dat ghi ai · luc · cu -> moi (nhat la gia, Gio vang, voucher, goi, quyen); man tien quan trong co \"khoi phuc gia tri cu\". [T] Opus, CUOI danh sach (lam noi tiep, khong cho)",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #217",
+      "commit": "ff7d40f2",
+      "ngay": "2026-12-11"
     },
     {
       "ma": "KET-NOI-1",
       "ten": "Ket noi Turso ben vung (chu quan 12.11, TRUOC khai truong; goc: Cai dat bao \"socket hang up\" khi Render goi Turso — database.js query/run nem loi ngay, khong thu lai): (1) DOC (query / queryOne ngoai giao dich) gap loi mang (socket hang up, ECONNRESET, fetch failed…) -> tu thu lai toi da 2 lan, cho ngan; (2) GHI TIEN (thu tien / tao don o quay, dat don App, nap tien — ke hoach liet ke DU moi duong) gan \"ma luot bam\": DUNG LAI khuon ma_gui cua Kho (kho/duong.js khiTrung: khoa duy nhat, trung -> tra ban ghi da co); man hinh rot mang thi tu gui lai CUNG ma -> khong bao gio ra don doi, bam 2 lan cung chi 1 don; (3) GHI KHAC rot mang -> bao loi ro, KHONG tu ghi lai; (4) dem + ghi nhat ky moi lan rot ket noi. Khong doi thu vien. Mo SAU khi VOUCHER-2 gop (cung sua duong tao don); so buoc nang cap cap luc viet phieu. [T] Opus lan 1, truoc MATKHAU-1",
       "tang": 1,
-      "trang_thai": "dang_mo",
-      "patch": null,
-      "commit": null,
-      "ngay": null
+      "trang_thai": "xong",
+      "patch": "PR #99",
+      "commit": "c8d0c7d0",
+      "ngay": "2026-11-17"
     },
     {
       "ma": "DANG-NHAP-2",
@@ -1583,15 +1603,1104 @@
       "ma": "BAO-MAT-POS-1",
       "ten": "Hai lo nho bao mat POS (chat ban 36 phat hien 14.11): (1) doi mat khau POS (PUT /auth/password) + dat PIN chu quan (datPinChuQuan) chua gioi han so lan sai (can dang nhap truoc) -> dung chung ham dem cua DANG-NHAP-2; (2) vai tro co quyen \"Quan ly phan quyen\" tu sua duoc quyen cua CHINH minh (nut Luu phan quyen chay that tu ND-API-1) -> chi chu quan luu duoc Phan quyen. Tam thoi: chi chu quan co quyen \"Quan ly phan quyen\" (khong tick cho Quan ly). [Th] Sonnet, SAU khai truong, sau DANG-NHAP-2",
       "tang": 1,
+      "trang_thai": "xong",
+      "patch": "PR #132",
+      "commit": "b8344881",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "VOUCHER-3",
+      "ten": "Don sau VOUCHER-2 (ra-soat lan 3 VOUCHER-2 phat hien 14.11): (1) gioi han so voucher / don lech ba noi (orders 20 / donApp 10 / Cai dat 1-10) -> MOT hang so; (2) MauVoucher: luu N doi quyen manage_settings — xem lai quyen dung; (3) phien chuyen khoan chua xet used_count cua ma; (4) them bat bien tung don cho voucher (gia_lap/bat_bien.js). [T] Opus — chat xep lich (truoc / sau khai truong) khi VOUCHER-2 gop, sau khi doc bao cao 7 muc | 15.11 (bao cao 7 muc VOUCHER-2): (5) hai voucher theo mon cung mon — so giam phu thuoc thu tu mon trong gio; (6) voucher % giam ra 0d bao \"khong con mon de giam\" — doi cau cho dung; (7) thu_gia_lap.js mot ca chap chon khi chay song song; (8) de xuat skill: goc cong = main. LICH: SAU khai truong (khong lech tien; so voucher / don Cai dat chan 1-10)",
+      "tang": 1,
+      "trang_thai": "xong",
+      "patch": "PR #216",
+      "commit": "b5ae0ed1",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "GIAO-3",
+      "ten": "Ahamove sau luot thu 16–18.11: Doi soat khong ket, \"Thuc thu\" dung, phi Ahamove khong ve 0, ly do that bai + hang tra ve quan, hop ly do thay hop thoai trinh duyet",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #101",
+      "commit": "e1a89bb3",
+      "ngay": "2026-11-18"
+    },
+    {
+      "ma": "KHO-3a",
+      "ten": "Ngat han SX: menu lay tu san pham POS, ban tru kho POS",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #102",
+      "commit": "7da9ba9a",
+      "ngay": "2026-11-20"
+    },
+    {
+      "ma": "DOISOAT-NHANH",
+      "ten": "Doi soat tren may chu that TREO mai o cung mot buoc: tim cho treo, sua, va khong bao gio treo nua",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #103",
+      "commit": "9a5defdf",
+      "ngay": "2026-11-26"
+    },
+    {
+      "ma": "TIEN-KHOA-2",
+      "ten": "Bit 3 loi doi tien khong qua PIN / QR (sau BO-MAN-CU-1)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #104",
+      "commit": "acc88921",
+      "ngay": "2026-11-26"
+    },
+    {
+      "ma": "GIAO-4",
+      "ten": "Ahamove bao phi 0d (hoac am) thi CHAN, quay bam Tinh phi lai — loi Ahamove khong bien thanh khach duoc mien phi giao",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #105",
+      "commit": "b29c1e0c",
+      "ngay": "2026-11-26"
+    },
+    {
+      "ma": "NHOM-MON-1",
+      "ten": "Mot danh sach nhom mon dung chung cho quay, App KH va Kho (sua ten, thu tu, bat / tat hien o quay / App KH)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #107",
+      "commit": "aa9eff80",
+      "ngay": "2026-11-27"
+    },
+    {
+      "ma": "ANH-MON-1",
+      "ten": "Anh nho cho mon va topping (quay + App KH), tu thu nho khi tai len",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #109",
+      "commit": "c4b370cc",
+      "ngay": "2026-11-28"
+    },
+    {
+      "ma": "KHO-GON-1",
+      "ten": "Viec hom nay o dau Kho: viec co dinh + phat sinh, nhan ban giao dau ngay / kiem ke cuoi ngay, chinh ton tay, dien bien cho chu quan",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #110",
+      "commit": "aa9785f5",
+      "ngay": "2026-11-28"
+    },
+    {
+      "ma": "GIAO-DIEN-3",
+      "ten": "Man hinh vua khit moi thiet bi (dien thoai · may tinh bang · may tinh): het tran ngang",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #111",
+      "commit": "885b40d2",
+      "ngay": "2026-11-28"
+    },
+    {
+      "ma": "GIAO-DIEN-4",
+      "ten": "Lam dep POS theo mau chu quan duyet: giu mau do · vang · kem, son mai + bill giay, icon thay emoji",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #112",
+      "commit": "47094277",
+      "ngay": "2026-11-29"
+    },
+    {
+      "ma": "KHO-GON-2",
+      "ten": "Pha che theo danh muc (− / +, toi da theo kho, dun theo noi) va Nhan hang gon co chup hoa don",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #113",
+      "commit": "d4f446a9",
+      "ngay": "2026-11-29"
+    },
+    {
+      "ma": "GIAO-DIEN-4b",
+      "ten": "Lam dep dot 1b: man Kho theo mau, vai tro tieng Viet, chip nhom mot hang tren dien thoai, bo emoji o cac man hay dung",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #115",
+      "commit": "7daacb2e",
+      "ngay": "2026-11-30"
+    },
+    {
+      "ma": "TOPPING-2",
+      "ten": "Bo gioi han \"toi da 3 phan moi topping\": so phan toi da nam trong Cai dat, mac dinh 10 (coi nhu khong gioi han)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #117",
+      "commit": "10fa29c5",
+      "ngay": "2026-11-30"
+    },
+    {
+      "ma": "KHO-DON-VI-1",
+      "ten": "Chon don vi khi go so kho (g / kg · ml / lit · goi / chai…) + quy cach dong goi tung nguyen lieu",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #118",
+      "commit": "0acad71f",
+      "ngay": "2026-11-30"
+    },
+    {
+      "ma": "KHO-MON-1",
+      "ten": "Mon & cong thuc gon: mot loai nhom, Topping la mot nhom co dinh, mot man sua mon mot nut Luu, Kho hai tang, nut ← o moi man con cua Kho",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #119",
+      "commit": "ace9f2cd",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "HAO-HUT-1",
+      "ten": "Hao hut cho phep khi kiem ke cuoi ngay: trong nguong may tu ghi, vuot nguong moi bao; bang hao hut quy ra tien",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #120",
+      "commit": "7e14544c",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "SO-QUYET-DINH-1",
+      "ten": "ghi so quyet dinh chu quan 17.11 → 01.12.2026 (chat ban 44)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #121",
+      "commit": "db8a0cca",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "ANH-MON-2",
+      "ten": "Anh mon 1000 × 1000 (≤ 200 KB) + `co_pin` o `GET /api/kh/toi` (thu App 30.11, can truoc khai truong)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #122",
+      "commit": "42fe28e4",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "GIAO-TOA-DO-1",
+      "ten": "Bao phi giao tra them toa do ghim (`toa_do`) de App KH cho khach \"Xem cho ghim\" truoc khi dat",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #123",
+      "commit": "fb52abd9",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "GON-MENU-1",
+      "ten": "Gon Quan ly / Kho: mon · nhom · gia ve KHO › Thiet lap; Quan ly chi con nguoi · tien · khuyen mai · cai dat quan",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #124",
+      "commit": "00ce1438",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "SO-QUYET-DINH-2",
+      "ten": "hop dong /api/kh muc \"Da hen\" ban chot (XOA-TK-1 · THONG-BAO-1 · WALLET-1) + ghi so quyet dinh chu quan 01.12 chieu (chat ban 44)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #125",
+      "commit": "4d9852bb",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "KHO-THE-1",
+      "ten": "Moi nguyen lieu mot the: them / sua / nhap / lo / lich su o MOT cho; don vi va nha cung cap \"them mot lan thanh lua chon san\"; anh nguyen lieu; mon tao nguyen lieu ngay trong cong thuc",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #126",
+      "commit": "159e8aed",
+      "ngay": "2026-12-01"
+    },
+    {
+      "ma": "GIAO-LOI-1",
+      "ten": "Loi bao loi Ahamove dung nguyen nhan (\"May chu Ahamove dang ban…\" = \"kiem tra dia chi\") + dong \"Ahamove hieu\" → \"Cach quan X km\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #127",
+      "commit": "f5cc05f9",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "GON-MENU-2",
+      "ten": "Moi thu MOT cho: nhom mon chi o Mon & cong thuc · bo loi trung o Quan ly · Kho hai tang tach bach (⚙ Thiet lap / ← Viec hang ngay)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #128",
+      "commit": "e0a7d965",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "SO-QUYET-DINH-3",
+      "ten": "ghi so quyet dinh chu quan 01.12 toi – 02.12 sang (chat ban 44)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #129",
+      "commit": "d8212c2d",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "AM-THANH-1",
+      "ten": "Tieng bao o quay: chu quan tai tieng rieng len, gan cho tung viec, quan ly mot cho (Quan ly › Am thanh)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #130",
+      "commit": "6c23afb4",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "GIAO-DIEN-5",
+      "ten": "Nut ← chung o moi man con ngoai Kho + ra chup MOI trang POS o 3 co man, sua loi hien thi mot luot",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #131",
+      "commit": "9d63f722",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "AM-THANH-SUA-1",
+      "ten": "Tai tieng len: bao dung loi \"tep nang qua\" (khong bao nham \"dai qua\")",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #133",
+      "commit": "e098d91a",
+      "ngay": "2026-12-02"
+    },
+    {
+      "ma": "KHO-SUA-LOAT-1",
+      "ten": "Sua nguyen lieu tung cai hoac ca loat (bang kieu Excel), nha cung cap; ai sua cung co ly do + nhat ky; quyen Kho gom ve \"Ai duoc lam gi\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #134",
+      "commit": "d5717a18",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "DONG-Y-1",
+      "ten": "Ghi lai khach dong y Chinh sach rieng tu khi dang ky App (ND 356/2025): mot bang chi them dong + 2 truong + 1 cua",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #135",
+      "commit": "4ee48ad1",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "BUOC-KHOA-1",
+      "ten": "Khoa trung so buoc nang cap du lieu: bo kiem chan truoc khi gop + bo chay dung on ao thay vi bo qua im lang",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #136",
+      "commit": "425d9dcd",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "MAN-KHACH-MENU-1",
+      "ten": "Man khach luc ranh: trang \"Thuc don\" dep, co anh mon; sua loi chan man in ma nhom; bo topping, an mon het hang",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #137",
+      "commit": "9d1e38ef",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "SO-QUYET-DINH-4",
+      "ten": "ghi so quyet dinh chu quan 02.12 chieu – 03.12 trua (chat ban 45)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #138",
+      "commit": "7a875f04",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "KHO-SUA-LOAT-2",
+      "ten": "Bang sua hang loat nguyen lieu: sua duoc \"Dang co\" (chinh ton hang loat) + o \"Chon tat ca\" + bam tieu de \"Ten\" de sap A→Z / Z→A",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #139",
+      "commit": "e92ff18f",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "BAO-MAT-POS-2",
+      "ten": "Hai lo BAO-MAT-POS-1 phat hien: (1) may chu tu tao lai admin / admin123 quyen chu quan; (2) gui object vao cau SQL lam SAP may chu",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #140",
+      "commit": "883f2375",
+      "ngay": "2026-12-03"
+    },
+    {
+      "ma": "NGHI-LE-1",
+      "ten": "Gio mo cua: nghi \"tu ngay – den ngay\" (mot dong) + \"ngay gio dac biet\" (mo muon / dong som) + bao truoc N ngay tren App",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #141",
+      "commit": "4548dd81",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "GIAO-MA-TAI-1",
+      "ten": "Duong goi Ahamove bao dung loi: khoa / tai khoan Ahamove sai, bao phi thieu so, loi may chu quan khong doi ten Ahamove",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #142",
+      "commit": "cd3e3a92",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "DANH-GIA-1",
+      "ten": "Moi danh gia Google: lam san ha tang, mac dinh TAT (cho quan co bien bang / ho so Google Maps)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #143",
+      "commit": "830af0dc",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "HO-SO-2",
+      "ten": "Ho so khach day du: luu ket qua trac nghiem (ban rut gon, khi khach dong y), email, gioi tinh; thong tin xuat hoa don lam san nhung AN",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #144",
+      "commit": "e4c5aee5",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "VI-QUA-1",
+      "ten": "Qua chao mung trong vi: tien tang MOT lan khi mo tai khoan lan dau, co han, tru TRUOC, doi soat rieng",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #147",
+      "commit": "fb36fcf5",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "HUONG-DAN-PHA-1",
+      "ten": "Cach pha cho tung mon: ghi o Kho › Mon & cong thuc, nhan vien xem nhanh luc pha",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #148",
+      "commit": "eb5eab8c",
+      "ngay": "2026-12-04"
+    },
+    {
+      "ma": "TRAM-IN-TEM-1",
+      "ten": "Kho tem cai duoc o man Tram in (mac dinh 50 × 30 mm, khe 2 mm) thay cho so cung 40 × 30",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #149",
+      "commit": "493e22a0",
+      "ngay": "2026-12-05"
+    },
+    {
+      "ma": "VI-QUA-2",
+      "ten": "/api/kh bao phan tra bang Qua chao mung (bao gia + don) de App hien dong \"Tra bang Qua chao mung\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #151",
+      "commit": "01ab1eba",
+      "ngay": "2026-12-05"
+    },
+    {
+      "ma": "TU-THU-1",
+      "ten": "May tu chay thu toan bo POS nhu nguoi: trinh duyet that bam moi man / nut chinh tren kho tam, chup anh tung buoc, bao cho hong",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #152",
+      "commit": "e44e5393",
+      "ngay": "2026-12-05"
+    },
+    {
+      "ma": "LOGO-CHO-1",
+      "ten": "Tai logo khong bao gio lam treo man (gioi han thoi gian cho) — loi gap o quay",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #153",
+      "commit": "98c5a8cb",
+      "ngay": "2026-12-05"
+    },
+    {
+      "ma": "TRAM-2MAY-1",
+      "ten": "Che do 2 may: phieu pha che in ra MAY BILL (khong chan ca lenh in)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #154",
+      "commit": "96fdefbc",
+      "ngay": "2026-12-05"
+    },
+    {
+      "ma": "PHA-CHE-GON-1",
+      "ten": "Kho › Pha che: the mon xep theo viec can lam, cong thuc & cach pha nhan theo so phan, So cach pha",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #157",
+      "commit": "03362bc7",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "TRAM-KHOA-1",
+      "ten": "Tram Windows doc duoc khoa da luu (khay.ps1) + bao ro ly do khi khong doc duoc",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #159",
+      "commit": "174d1320",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "LOGO-TAI-1",
+      "ten": "Tai logo len luon xong hoac bao loi ro; logo thu nho truoc khi gui",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #160",
+      "commit": "c11f9d6b",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "KHO-TOPPING-HIEN-1",
+      "ten": "Man sua mon: khoi Topping hien san (ban rieng, gia rieng, mon duoc them); nhac khi tat \"Dang ban\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #161",
+      "commit": "2f1cb628",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "XOA-MON-1",
+      "ten": "Xoa mon (vao \"Mon da xoa\", khoi phuc duoc) · xoa nhom kem mon",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #163",
+      "commit": "35fc471c",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "KHO-DON-VI-2",
+      "ten": "Don vi nguyen lieu thong nhat: khoi luong luon HIEN g, the tich luon HIEN ml; o so hieu \"1,5kg\" / \"1.500\" / \"2l\"; gia giu d/kg, d/lit",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #164",
+      "commit": "bd520f9b",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "DON-DEP-1",
+      "ten": "Don: bai thu cu dung kiem so buoc, dot bien cu AM-THANH-1, khoi dong bot luot goi Turso, bai thu_gia_lap do that thuong",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #165",
+      "commit": "ed47b492",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "BAO-MAT-POS-3",
+      "ten": "Quan ly khong tu tao quan ly / tu dat lai mat khau qua duong quan tri; dang nhap va phan quyen khong lo loi noi bo",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #166",
+      "commit": "23454f9c",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "ANH-TAI-1",
+      "ten": "Nut \"Tai anh ve\" o man sua mon",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #167",
+      "commit": "62f70768",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "NHU-CAU-1",
+      "ten": "Nhu cau mon tuy chinh (ten, anh, them / an / xoa / thu tu) + bang tick nhanh o Cai dat quan › App khach hang",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #168",
+      "commit": "22cb508b",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "DT-LUI-1",
+      "ten": "Dien thoai: man nao cung co nut ← quay lai + iPhone khong tu phong to khi cham o nhap",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #169",
+      "commit": "4c2a0f5d",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "THONG-BAO-1",
+      "ten": "Thong bao \"Don da san sang\" ve dien thoai khach (App iPhone: APNs · App web: Web Push)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #170",
+      "commit": "b664f9f7",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "TB-XEP-1",
+      "ten": "Xep thong bao: moi loai mot cho co dinh, khong chong len nhau + 🔔 xem lai",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #171",
+      "commit": "872e600e",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "BAN-THU-1",
+      "ten": "Cong tac tam \"Ban khong kiem kho\" (chu quan bat de moi mon sang, ban thu truoc khi nhap du cong thuc / hang)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #172",
+      "commit": "7129559f",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "KHO-CHAM-1",
+      "ten": "Tim nguyen nhan goc: may chu cham / treo khi doc kho Turso (anh mon lon treo, loi goi > 20 giay)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #173",
+      "commit": "ffcea107",
+      "ngay": "2026-12-06"
+    },
+    {
+      "ma": "DT-DINH-1",
+      "ten": "iPhone: phan tren cung (duoi gio / pin) khong bi mo khi cuon",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #174",
+      "commit": "2706a628",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "QUYEN-RA-1",
+      "ten": "\"Ai duoc lam gi\" day du, dung nghia, khop may chu (ra toan bo quyen)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #175",
+      "commit": "1bc8479d",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "DON-GOP-1",
+      "ten": "Mot muc \"📦 Don\": don quay + don App + don giao trong MOT danh sach theo gio nhan",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #176",
+      "commit": "d9f39df2",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "KHUNG-GIO-1",
+      "ten": "Cong PR: job `cong-chay` duoc chay toi da 30 phut (truoc 20)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #177",
+      "commit": "acb30874",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "XOA-TK-1",
+      "ten": "Khach tu xoa tai khoan tren App (Apple 5.1.1): xem truoc nhung gi mat → xac nhan lai → an danh hoa moi bang; Doi soat co dong rieng",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #178",
+      "commit": "b121eaed",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "LAM-MOI-1",
+      "ten": "Man Ban hang tu lam moi mon con / het (khong phai bam tai lai)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #179",
+      "commit": "4304155b",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "IN-THU-1",
+      "ten": "Nut \"In thu\" cho tung loai to (khong tao don that)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #180",
+      "commit": "1fa6bbfb",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "HAN-CHO-1",
+      "ten": "Khong co loi goi nao cho mai: han cho cho MOI cau kho (Turso) va MOI loi goi cua quay + phep kiem khoa lai",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #181",
+      "commit": "0707b820",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "ANH-THE-1",
+      "ten": "Anh cho Nap tien · Gift card · The thanh vien · Nhom mon (nhu anh mon)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #182",
+      "commit": "1d1a37c6",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "DON-HOP-1",
+      "ten": "Dien thoai: hop noi khong bi thanh duoi che · nut \"Mo Huy don\" · dong Phi giao trong chi tiet don",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #183",
+      "commit": "3cc50d8b",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "VIEC-DUYET-1",
+      "ten": "Muc \"✅ Viec\": hop Can duyet (xin in lai gift card tu xa) · giao viec · ai duyet + am thanh theo loai",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #184",
+      "commit": "a2309be0",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "WALLET-1",
+      "ten": "The hoi vien trong Vi Apple (`GET /api/kh/the-vi` → tep .pkpass: ten khach + ma QR thanh vien)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #185",
+      "commit": "7842b1fe",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "GIAM-CHO-1",
+      "ten": "`/api/kh` don App CHUA tra: `giam` dung so da giam (dang luon 0)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #186",
+      "commit": "bfa1f538",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "TRAM-MAC-1",
+      "ten": "Tram in tu tim may in theo MAC khi so IP doi (bat len la chay, cam cong nao trong mang quan cung chay)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #187",
+      "commit": "04662b5e",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "GIAO-MA-DAU-1",
+      "ten": "May chu TU dua ma vi tri (Plus Code) len DAU dia chi giao truoc khi hoi Ahamove (khong phu thuoc nhan vien / App nho)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #188",
+      "commit": "c5d6f058",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "THONG-TIN-MON-1",
+      "ten": "Khoi \"Thong tin cho khach (App)\" ngay trong trang mon o Kho + gioi thieu dai + link video YouTube (hop dong /api/kh ban moi)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #189",
+      "commit": "37a7d676",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "ANH-APP-1",
+      "ten": "Anh & thong tin quan tu POS tu sang App KH (\"them o POS la App tu co\") + anh 3 o co dinh o man Ban hang (gop ANH-O-1)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #190",
+      "commit": "4240f480",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "CHUONG-KEO-1",
+      "ten": "Nut chuong 🔔 noi tren dien thoai keo di duoc toi cho chu quan thich (nho vi tri tren may do)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #191",
+      "commit": "859bd683",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "NHAN-RO-1",
+      "ten": "Chu tren man noi ro MUC DICH: doi \"Thong tin cho khach (App)\" → \"Mo ta hien thi tren web\" + ra soat moi tieu de / nhan kho hieu",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #192",
+      "commit": "5f16d550",
+      "ngay": "2026-12-07"
+    },
+    {
+      "ma": "IN-CHU-1",
+      "ten": "Man cai dat in bill: tieu de khoi noi ro \"in tren bill\" (bo chu tieng Anh HEADER / FOOTER)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #193",
+      "commit": "e358c360",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "WALLET-2",
+      "ten": "`GET /api/kh/toi` them `khach.the_vi` (true khi the Vi Apple dung duoc) de App an / hien nut \"Them vao Vi Apple\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #194",
+      "commit": "f17fa62e",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "QUAN-TT-1",
+      "ten": "Hop \"Thong tin quan\" o Cai dat: mot cho sua ten / dia chi / SDT / Zalo / email / link chi duong, tich chon hien tren web · in hoa don",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #195",
+      "commit": "b2fb2e33",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "TRAM-GON-1",
+      "ten": "Man Tram in: \"Da xong gan day\" gon theo don (mo ra xem chi tiet) + nut \"Hoc lai kho tem\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #196",
+      "commit": "8121bc8c",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "HUY-LIEN-1",
+      "ten": "Hop Huy don: go ly do la nut Huy sang (tu chon \"Khac\")",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #197",
+      "commit": "0510d94e",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "CHONG-TRUNG-1",
+      "ten": "Ma chong bam hai lan cho moi lenh GHI TIEN o quay (nap / dieu chinh vi, hoan, don quay…)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #198",
+      "commit": "b641593f",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "ANH-XEM-1",
+      "ten": "Moi anh o man quan ly: bam vao xem to + nut \"Tai anh ve\" (mot khuon chung)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #199",
+      "commit": "65ad9eaf",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "NHU-CAU-BANG-1",
+      "ten": "Bang \"Gan nhu cau cho mon\": tieu de / cot ten dinh, o sat ten, loc nhom, xep, \"chi mon chua gan\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #200",
+      "commit": "8a1b696f",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "GIAO-VIEC-1",
+      "ten": "Giao viec cho nhan vien: nut (+), giao mot nguoi / ca ca, ai xem duoc, can anh, can kiem lai, nhac + qua han tren POS, viec lap lai",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #201",
+      "commit": "2bb62f36",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "TRAM-HOC-2",
+      "ten": "\"Hoc lai kho tem\": may tem Xprinter that khong chay → them cac cach hoc khac, chu quan thu tung cach tren may that",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #202",
+      "commit": "57c0a7d5",
+      "ngay": "2026-12-08"
+    },
+    {
+      "ma": "XOA-TB-1",
+      "ten": "Xoa tai khoan xoa luon may nhan thong bao + bao truoc \"qua doi diem cho nhan\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #204",
+      "commit": "2defe08e",
+      "ngay": "2026-12-10"
+    },
+    {
+      "ma": "QUAN-TT-2",
+      "ten": "Thong tin phap ly cua ho kinh doanh trong \"Thong tin quan\" (chan trang web theo Luat TMDT 2025 / ND 248/2026)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #205",
+      "commit": "194b4f39",
+      "ngay": "2026-12-10"
+    },
+    {
+      "ma": "THONG-BAO-POS-1",
+      "ten": "Bao ve dien thoai chu quan / quan ly / nhan vien ke ca khi da dong POS: co yeu cau Can duyet moi · co don App moi · (sau GIAO-VIEC-1) viec giao / qua han",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #206",
+      "commit": "44558fdd",
+      "ngay": "2026-12-10"
+    },
+    {
+      "ma": "SO-QUYET-DINH-5b",
+      "ten": "ghi so quyet dinh chu quan 10.12 + lich khai truong T2 14.12 (chat ban 50)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #208",
+      "commit": "9f8471d9",
+      "ngay": "2026-12-10"
+    },
+    {
+      "ma": "CAN-DUYET-2",
+      "ten": "Dua 3 viec dang doi PIN chu quan vao muc Can duyet: chinh so du vi bang tay · cap / thu hoi hang Kim Cuong · huy gift card",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #209",
+      "commit": "1ea7b8cb",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "TAM-DUNG-BH-1",
+      "ten": "Nut \"Tam dung in don App\" ngay o man Ban hang (khong phai sang Tram in)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #210",
+      "commit": "c2d3cb08",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "SO-DIA-CHI-1",
+      "ten": "So dia chi giao hang cua khach (≤ 5 dia chi co ten, ghi chu cho shipper) + the khach gon co ▾ mo rong + dong nhat chu App ↔ POS",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #211",
+      "commit": "3176ef0c",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "HUY-LIEN-2",
+      "ten": "Hop Huy don biet truoc cach huy don giao + chu quan \"Huy — da hoan tien ngoai may\"",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #212",
+      "commit": "f979f04f",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "SO-QUYET-DINH-6",
+      "ten": "ghi so quyet dinh chu quan 11.12 (chat ban 50)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #213",
+      "commit": "917cf544",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "THONG-BAO-KM-1",
+      "ten": "Bang gui thong bao cho khach (khuyen mai, mon moi, nhac voucher, ngay le): soan · xem truoc · gui thu · gui ngay / hen gio · lich su",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #214",
+      "commit": "ef5fe010",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "DONG-Y-2",
+      "ten": "Bat BAT BUOC dong y Chinh sach rieng tu (ma `CHUA_DONG_Y` da hen o hop dong v39)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #215",
+      "commit": "2f48ca76",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "NHAN-MON-1",
+      "ten": "Nhan mon (Moi · Hot · Ban chay · Dac biet): tich o trang mon, hien o quay, App va web",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #218",
+      "commit": "96d543b4",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "THONG-BAO-KM-2",
+      "ten": "Thong bao uu dai buoc 3–4: bao cao tung tin, goi y hom nay, Gio vang tu gui, MA SAN SALE + B11 xoa hop tin khi xoa tai khoan",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #219",
+      "commit": "2f968e30",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "GIAM-DOT-1",
+      "ten": "Giam gia theo dot: bang dieu khien dot, % giam tung mon, tich \"+ Hang the\", loc \"Uu dai nhieu nhat\" tren App",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #220",
+      "commit": "d5e969a5",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "CO-LY-1",
+      "ten": "Co ly (Thuong · Lon …): moi mon ban nhieu co, gia rieng tung co, tru kho theo he so, chon mot cham o quay, App dat theo co",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #221",
+      "commit": "9709e6bf",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "DON-THU-2",
+      "ten": "Nut \"Danh dau don thu\" (chi chu quan + PIN): don khong tinh doanh thu, tra vi / diem / goi / kho nhu huy, giu dau vet",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #222",
+      "commit": "7e250489",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "SDC-MA-1",
+      "ten": "So dia chi quay: dan ma vi tri (Plus Code) vao o chu khi THEM / SUA → may chu tach ma, luu lam VI TRI cua dia chi (khong xoa im lang)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #223",
+      "commit": "d03494df",
+      "ngay": "2026-12-11"
+    },
+    {
+      "ma": "KH-CO-2",
+      "ten": "`/api/kh` v56: `co[].uu_dai` (gia uu dai tung co: dot + Gio vang) va `mon[].co` o `GET /don/:ma` (Dat lai dung co)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #224",
+      "commit": "62b965ac",
+      "ngay": "2026-12-12"
+    },
+    {
+      "ma": "HIEN-THI-1",
+      "ten": "iPhone: thanh \"Xem gio\" o man Ban hang bi thanh dieu huong day + nut gio tron che; ra soat hien thi moi man tren dien thoai",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #225",
+      "commit": "d07ab23b",
+      "ngay": "2026-12-12"
+    },
+    {
+      "ma": "SO-QUYET-DINH-7",
+      "ten": "ghi so quyet dinh chu quan 11.12 chieu – 12.12 (chat ban 50)",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #226",
+      "commit": "1d2c6d6a",
+      "ngay": "2026-12-12"
+    },
+    {
+      "ma": "TAM-DUNG-BH-2",
+      "ten": "nut tam dung in don App o man Ban hang: ghi ro DANG o trang thai nao + bam de lam gi",
+      "tang": null,
+      "trang_thai": "xong",
+      "patch": "PR #227",
+      "commit": "961212f3",
+      "ngay": "2026-12-12"
+    },
+    {
+      "ma": "DOI-QUA-TAT-1",
+      "ten": "Cong tac \"Cho khach doi diem lay qua tren App\" o Cai dat › App khach hang (thu App KH 12.12b, chu quan chot 21:46): TAT → GET /api/kh/qua tra [], POST /qua/:id/doi 403 DOI_QUA_TAT; /qua-da-doi giu. Hop dong /api/kh tang PHIEN_BAN",
+      "tang": null,
       "trang_thai": "dang_mo",
       "patch": null,
       "commit": null,
       "ngay": null
     },
     {
-      "ma": "VOUCHER-3",
-      "ten": "Don sau VOUCHER-2 (ra-soat lan 3 VOUCHER-2 phat hien 14.11): (1) gioi han so voucher / don lech ba noi (orders 20 / donApp 10 / Cai dat 1-10) -> MOT hang so; (2) MauVoucher: luu N doi quyen manage_settings — xem lai quyen dung; (3) phien chuyen khoan chua xet used_count cua ma; (4) them bat bien tung don cho voucher (gia_lap/bat_bien.js). [T] Opus — chat xep lich (truoc / sau khai truong) khi VOUCHER-2 gop, sau khi doc bao cao 7 muc | 15.11 (bao cao 7 muc VOUCHER-2): (5) hai voucher theo mon cung mon — so giam phu thuoc thu tu mon trong gio; (6) voucher % giam ra 0d bao \"khong con mon de giam\" — doi cau cho dung; (7) thu_gia_lap.js mot ca chap chon khi chay song song; (8) de xuat skill: goc cong = main. LICH: SAU khai truong (khong lech tien; so voucher / don Cai dat chan 1-10)",
-      "tang": 1,
+      "ma": "HOAN-TIEN-2",
+      "ten": "Hoan tien mat / chuyen khoan co ghi so, chu quan hoac quan ly duyet (quyet dinh 11.12 12:55 — Dieu kien giao dich chung). SAU khai truong",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "HAO-HUT-DS-1",
+      "ten": "Hao hut kho (tien theo gia luc kiem) vao man Doi soat (quyet dinh 29–30.11). SAU khai truong",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "DIA-CHI-HN-1",
+      "ten": "May chu tu noi \", Ha Noi\" vao dia chi giao khi thieu + don ma cho khoa goi y (quyet dinh 30.11). SAU khai truong",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "LAM-DEP-2",
+      "ten": "Lam dep dot 2: bo cuc tung man, sua ban mau ban_mau_pos/ truoc (quyet dinh 17.11–01.12). SAU khai truong",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "AM-THANH-2",
+      "ten": "Tieng tren App + khach tu ghi am — cho chat iPhone",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "SUC-KHOE-1",
+      "ten": "UptimeRobot bao khi POS sap + bao khi sap can nang goi Render / Turso — chu quan dan de CUOI danh sach",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "TANG-TAY-1",
+      "ten": "Nut tang diem / voucher bang tay cho khach (phat hien 12.12 khi lam tai khoan thu Apple) — CHO chu quan quyet",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "GV-TRUOC-1",
+      "ten": "Gio vang: App hien gia truoc gio chay (uu_dai_sap_toi) — CHO chu quan quyet (12.12)",
+      "tang": null,
+      "trang_thai": "dang_mo",
+      "patch": null,
+      "commit": null,
+      "ngay": null
+    },
+    {
+      "ma": "DIEM-HESO-2",
+      "ten": "He so diem theo mon (vd ×2) — CHO chu quan quyet (12.12)",
+      "tang": null,
       "trang_thai": "dang_mo",
       "patch": null,
       "commit": null,
