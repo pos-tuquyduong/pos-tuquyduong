@@ -1,6 +1,6 @@
 # DOI-QUA-TAT-1 — bằng chứng ĐỎ
 # Lệnh:  node cong_cu/thu_DOIQUATAT1.js --may-chu <bản xuất git archive 97e8e59: server/ + client/src/ của phiếu, CHƯA sửa>/server
-# Bài thử bản cuối = commit 0d0f6bb (sửa hai ca C2b, C5c sau lượt đỏ đầu 74d0610) — chạy lại trên gốc 97e8e59 sau khi sửa bài (cổng A16).
+# Bài thử bản cuối = commit 0ae1649 (vòng sửa 1: thêm ca C11d, siết C5d; trước đó 0d0f6bb sửa C2b, C5c) — chạy lại trên gốc 97e8e59 sau khi sửa bài (cổng A16).
 # Kết quả trên code CHƯA sửa (dòng ✗ sao nguyên văn từ lượt chạy, cắt ở 230 ký tự):
   ✗ C1b quầy đọc kho quà: doi_qua_bat === true (khoá vắng)  — {"st":200}
   ✗ C2a quản lý (có manage_settings) đổi doi_qua_bat → 403 CHI_CHU_QUAN, khoá vẫn vắng  — HTTP 200 · 0
@@ -18,8 +18,9 @@
   ✗ C7b khách CHƯA đồng ý chính sách + công tắc TẮT → 403 CHUA_DONG_Y  — (đỏ vì sổ đã bị đổi ở C7 trên gốc)
   ✗ C16 chủ quán bật lại → 200; App thấy quà rẻ trước; đổi App 200, đổi quầy 200; quầy doi_qua_bat true  — quầy chưa có doi_qua_bat
   ✗ C5d công tắc: nhãn "Cho khách đổi điểm lấy quà (quầy và App)"; tải GET /settings/doi_qua_bat; lưu PUT /settings với 1 | 0
+  ✗ C11d kho quà ĐANG MỞ rồi quán tắt đổi quà → kho quà tự đóng (ca mới vòng sửa 1: gỡ dòng setMo(false) thì đỏ)
   ✗ C11a TẮT: nút "Đổi quà" KHÔNG bấm được + có câu "tạm dừng đổi quà"; "Quà chờ nhận / Đã giao quà" vẫn hiện; mở không ra kho quà
-10 đạt · 17 hỏng · tổng 27
+10 đạt · 18 hỏng · tổng 28
 # 10 ca xanh trên gốc là ca "luồng hợp lệ phải KHÔNG bị chặn" (C1a, C5a, C5c, C6b, C11b, C11c, C12–C15) — đúng chủ đích (K5), không phải ca vô giá trị.
-# Trên code ĐÃ SỬA (cùng lệnh, không --may-chu): 27 đạt · 0 hỏng · tổng 27
-SỐ CA thu_DOIQUATAT1.js: 27
+# Trên code ĐÃ SỬA (cùng lệnh, không --may-chu): 28 đạt · 0 hỏng · tổng 28
+SỐ CA thu_DOIQUATAT1.js: 28
