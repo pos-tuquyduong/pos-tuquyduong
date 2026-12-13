@@ -23,4 +23,4 @@
 10 đạt · 18 hỏng · tổng 28
 # 10 ca xanh trên gốc là ca "luồng hợp lệ phải KHÔNG bị chặn" (C1a, C5a, C5c, C6b, C11b, C11c, C12–C15) — đúng chủ đích (K5), không phải ca vô giá trị.
 # Trên code ĐÃ SỬA (cùng lệnh, không --may-chu): 28 đạt · 0 hỏng · tổng 28
-SỐ CA thu_DOIQUATAT1.js: 28
+SỐ CA cong_cu/thu_DOIQUATAT1.js: 28
