@@ -12,7 +12,7 @@ const taoMaBam = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() :
 
 export default function DoiQua({ sdt, onDoi }) {
   const [mo, setMo] = useState(false);
-  const [ds, setDs] = useState(null);                 // { diem, data, da_doi } từ GET /loyalty/qua/:phone
+  const [ds, setDs] = useState(null);                 // { diem, data, da_doi, doi_qua_bat } từ GET /loyalty/qua/:phone
   const [chon, setChon] = useState(null);             // { qua, maBam, kieu: 'nhap' | 'dat', loi }
   const [dangGui, setDangGui] = useState(false);
   const [ketQua, setKetQua] = useState(null);
