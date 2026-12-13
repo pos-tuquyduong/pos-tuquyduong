@@ -22,7 +22,7 @@ const TIEN = new Set(['price', 'gia_ban_rieng', 'khach_tra', 'vao_tk', 'max_disc
   'kho_han_muc_noi_bo']);
 // Cửa có "Khôi phục" (chủ quán duyệt 10.12, Q2 + Q3: Giờ vàng từng khoá) → mục nào khôi phục được.
 const KHOI_PHUC_DUOC = {
-  cai_dat: (k) => k.startsWith('flash_') || k === require('./doiQua').KHOA_DOI_QUA,   // + công tắc đổi điểm lấy quà (DOI-QUA-TAT-1); nạp lười: doiQua nạp database
+  cai_dat: (k) => k.startsWith('flash_') || k === 'doi_qua_bat',   // + công tắc đổi điểm lấy quà (DOI-QUA-TAT-1)
   tiers: (k) => !k.startsWith('tier_') && k !== 'is_active', goi_nap: () => true, menh_gia: () => true, mau_voucher: () => true, quyen: () => true,
   gia_loat: (k) => k === 'price', mon: (k) => k === 'price' || k === 'gia_ban_rieng',
 };
