@@ -58,7 +58,7 @@ export default function DonThu() {
   const gl = ketQua?.giu_lai || { vi: [], sdt: [], don: [] };
   return (
     <div>
-      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Eraser} ten="Dọn dữ liệu thử" /></div></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={Eraser} ten="Dọn dữ liệu thử" /></div></header>
       <div className="page-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 820 }}>
         <div className="card" style={{ padding: '1rem' }}>
           Chạy <b>một lần</b> trước khai trương. Xoá đơn / điểm / voucher của giai đoạn thử. <b>Không</b> xoá: SĐT còn tiền ví, đơn có

@@ -87,7 +87,7 @@ export default function Settings() {
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán · Giờ mở cửa', amThanh: 'Âm thanh',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán & giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
     chuKhach: 'Chữ gửi khách', coLy: 'Cỡ ly',
   };
@@ -837,7 +837,7 @@ export default function Settings() {
 
   return (
     <>
-      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></div></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Chưa có mục nào'} /></div></header>
       <div className="page-content">
         {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>

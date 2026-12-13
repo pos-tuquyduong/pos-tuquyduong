@@ -68,7 +68,7 @@ export default function CaiDatKho({ vaiTro }) {
         {[1, 2].map((s) => <button key={s} className={`btn ${cd.so_ca === s ? 'btn-primary' : 'btn-outline'}`} disabled={!chuQuan || dang}
           onClick={() => ghi(() => api.put('/kho/cai-dat-viec', { so_ca: s }), 'đổi số ca', 'Đã đổi số ca')}>{s === 1 ? '1 ca (một người cả ngày)' : '2 ca (sáng / tối)'}</button>)}
       </div>
-      <p className="kho-nho">Quyền kho (sửa nguyên liệu, chỉnh tồn tay, xuất không cần duyệt) ở <Link to="/settings?the=permissions">Quản lý › Ai được làm gì</Link>.</p>
+      <p className="kho-nho">Quyền kho (sửa nguyên liệu, chỉnh tồn tay, xuất không cần duyệt) ở <Link to="/settings?the=permissions">Cài đặt › Ai được làm gì</Link>.</p>
       {!chuQuan && <p className="kho-nho">Chỉ chủ quán đổi số ca.</p>}
 
       {hh && (<>

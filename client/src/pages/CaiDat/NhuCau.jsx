@@ -109,7 +109,7 @@ export default function NhuCau() {
   const dongAnh = ds.find((r) => r.k === moAnh);
 
   return (
-    <div style={{ marginTop: '1.5rem' }}>
+    <div className="nc-goc" style={{ marginTop: '1.5rem' }}>   {/* GIAO-DIEN-6: khối cha của khung bảng dính (index.css .nc-goc) */}
       <div className="card-title" style={{ marginBottom: '0.5rem' }}>Nhu cầu món — App khách lọc món theo các nhu cầu này</div>
       {ds.map((r, i) => (
         <div key={r.k}>
