@@ -264,9 +264,9 @@ async function main() {
   {
     const doc = (...p) => { try { return fs.readFileSync(path.join(CLIENT_SRC, ...p), 'utf8'); } catch { return ''; } };
     const ch = doc('pages', 'CaiDat', 'AppKhachHang.jsx');
-    k('C5d công tắc: nhãn "Cho khách đổi điểm lấy quà (quầy và App)"; tải GET /settings/doi_qua_bat (404 → BẬT, lỗi khác → ẩn); lưu PUT /settings với 1 | 0',
+    k('C5d công tắc: nhãn "Cho khách đổi điểm lấy quà (quầy và App)"; tải GET /settings/doi_qua_bat (value '0' → TẮT, vắng → BẬT, lỗi khác → ẩn); lưu PUT /settings với 1 | 0',
       ch.includes('Cho khách đổi điểm lấy quà (quầy và App)') && /api\.get\('\/settings\/doi_qua_bat'\)/.test(ch) && /e\.status === 404 \? setDoiQua\(true\)/.test(ch)
-      && /doi_qua_bat: bat \? '1' : '0'/.test(ch) && /\{doiQua !== null && \(/.test(ch));
+      && /setDoiQua\(r\.data\?\.value !== '0'\)/.test(ch) && /doi_qua_bat: bat \? '1' : '0'/.test(ch) && /\{doiQua !== null && \(/.test(ch));
     const dq = doc('components', 'DoiQua.jsx');
     k('C11b lỗi đổi quà ngoài PIN (kể cả 403 DOI_QUA_TAT giữa chừng) đi baoLoiTu có sẵn + tải lại kho quà; không fetch trần', /baoLoiTu\('đổi quà', e\); await tai\(\)/.test(dq) && !/\bfetch\(/.test(dq));
     const { chay } = khungDoiQua(imLang, noiLai);
@@ -274,8 +274,12 @@ async function main() {
     const tat = await chay(CLIENT_SRC, mau);
     const bat = await chay(CLIENT_SRC, { ...mau, doi_qua_bat: true, data: [{ id: 1, ten: 'Voucher A', loai: 'voucher', diem: 100, du_diem: true, con: null }] });
     const cu = await chay(CLIENT_SRC, { diem: 900, data: [], da_doi: [] });
+    const dangMo = await chay(CLIENT_SRC, { ...mau, doi_qua_bat: true, data: [{ id: 1, ten: 'Voucher A', loai: 'voucher', diem: 100, du_diem: true, con: null }] });
+    const sauTat = await dangMo.doiTaiVoi(mau);
     k('C11a TẮT: nút "Đổi quà" KHÔNG bấm được + có câu "tạm dừng đổi quà"; "Quà chờ nhận / Đã giao quà" vẫn hiện; mở không ra kho quà',
       tat.nutDoiQua && tat.nutDoiQua.disabled === true && /tạm dừng đổi quà/.test(tat.chu) && /Quà chờ nhận \(1\)/.test(tat.chu) && tat.coNutGiao && !/Kho quà/.test(tat.chuSauBam), js({ tat: tat.chu.slice(0, 160), dis: tat.nutDoiQua && tat.nutDoiQua.disabled }));
+    k('C11d kho quà ĐANG MỞ rồi quán tắt đổi quà (tải lại thấy doi_qua_bat false) → kho quà tự đóng: hết "Kho quà" / "Chưa có quà", còn câu "tạm dừng", nút mờ',
+      /Kho quà/.test(dangMo.chuSauBam) && !/Kho quà|Chưa có quà/.test(sauTat) && /tạm dừng đổi quà/.test(sauTat), js({ truoc: dangMo.chuSauBam.slice(0, 80), sau: sauTat.slice(0, 120) }));
     k('C11c BẬT: nút "🎫 Đổi quà" bấm được, bấm → ra kho quà có nút Đổi; khoá VẮNG (bản cũ / dữ liệu cũ) cũng bấm được (K5)',
       bat.nutDoiQua && !bat.nutDoiQua.disabled && /Kho quà/.test(bat.chuSauBam) && !/tạm dừng/.test(bat.chu) && cu.nutDoiQua && !cu.nutDoiQua.disabled, js({ bat: bat.chuSauBam.slice(0, 120), cu: cu.chu.slice(0, 80) }));
   }
@@ -309,6 +313,7 @@ function khungDoiQua(imLang, noiLai) {
 
   async function chay(clientSrc, ds) {
     globalThis.__DQT_DS = ds;
+    let sdt = '0901000001';
     let hien = null, lai = false;
     const slot = (dau) => { const i = hien.i++; if (!(i in hien.s)) hien.s[i] = dau(); return hien.s[i]; };
     const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
@@ -348,7 +353,7 @@ function khungDoiQua(imLang, noiLai) {
     const veLai = async () => {
       for (let n = 0; n < 30; n++) {
         lai = false;
-        cay = ve(tao(Man, { sdt: '0901000001' }), '')[0];
+        cay = ve(tao(Man, { sdt }), '')[0];
         for (const x of may.values()) { const fx = x.fx; x.fx = []; for (const f of fx) f(); }
         await doi(5);
         if (!lai) break;
@@ -362,6 +367,8 @@ function khungDoiQua(imLang, noiLai) {
     const ra = { chu: chu(cay), nutDoiQua: nut && { disabled: !!nut.props.disabled }, coNutGiao: !!tat(cay).find((n) => n.type === 'button' && chu(n).trim() === 'Đã giao quà') };
     if (nut && !nut.props.disabled && nut.props.onClick) { nut.props.onClick({}); await veLai(); await doi(20); await veLai(); }
     ra.chuSauBam = chu(cay);
+    // Đổi SĐT khách → effect [sdt] chạy lại tai() với ds MỚI (mô phỏng: kho quà đang mở thì quán tắt đổi quà).
+    ra.doiTaiVoi = async (dsMoi) => { globalThis.__DQT_DS = dsMoi; sdt = '0901000002'; await veLai(); await doi(20); await veLai(); return chu(cay); };
     return ra;
   }
   return { chay };
