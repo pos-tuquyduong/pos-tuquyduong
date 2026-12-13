@@ -35,7 +35,7 @@
 | menu.js máy tính "Cài đặt" | BV-MENU-MAY-TINH · VS-MENU-DOI-DUONG | A1 (A7) |
 | menu.js ngăn Thêm | BV-MENU-NGAN-THEM | A2 |
 | QuanLy.jsx tiêu đề | BV-TIEU-DE-TRANG | A3 |
-| 6 nút ← | BV-NUTLUI-SETTINGS · -HOA-DON · -MA-GIAM-GIA · -THONG-BAO · -DON-THU · -NHAT-KY | A4 |
+| 6 nút ← | BV-NUTLUI-SETTINGS · BV-NUTLUI-HOA-DON · BV-NUTLUI-MA-GIAM-GIA · BV-NUTLUI-THONG-BAO · BV-NUTLUI-DON-THU · BV-NUTLUI-NHAT-KY | A4 |
 | 2 câu chỉ đường | BV-CHI-DUONG-KHO · BV-CHI-DUONG-THONG-BAO | A5 |
 | tên vai trò giữ | VS-DOI-NHAM-VAI-TRO-LAYOUT · VS-DOI-NHAM-VAI-TRO-SETTINGS | A6 |
 | không lặp chữ | VS-TIEU-DE-LAP-HOA-DON · VS-TIEU-DE-LAP-DU-PHONG | A8 · B4 |
@@ -117,4 +117,6 @@ BỎ
 2. Kho nông làm `thu_BH2` G1 đỏ (`bad revision`) — `git fetch --unshallow` giải quyết, lỗi môi trường.
 3. Người gác chặn lệnh ghép / `sleep` / vòng `until` / `git checkout <sha> -- file` — đã làm theo hướng dẫn, không lỗi mã.
 
-HEAD ĐÃ KIỂM: fc474384
+Chat POS bàn 51 (13.12, sau báo cáo của máy): gộp `origin/main` (#229 DOI-QUA-TAT-1, #230 KHACH-LOI-1, #231 DIA-CHI-HN-1) vào nhánh — chỉ trùng `client/dist`, đã xoá và `npm run build` lại (commit `1779b36`); ghi đủ 6 tên `BV-NUTLUI-*` cho cổng A17. Máy chat không cài được gói gốc (mạng chặn `cdn.sheetjs.com`) nên `npm test` / `--day-du` đầy đủ sau khi gộp giao cho cổng `cong-chay` trên GitHub.
+
+HEAD ĐÃ KIỂM: 1779b36
