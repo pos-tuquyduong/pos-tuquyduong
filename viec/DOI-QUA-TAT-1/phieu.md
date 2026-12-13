@@ -55,3 +55,10 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi đường dùng quà / voucher đã đổi. Không đổi luật đổi quà khi BẬT. Nếu đổi quà ở quầy nằm trong `ban_mau_pos/` (bản vẽ đã chốt) → KHÔNG sửa bản mẫu, chỉ ẩn bằng điều kiện ở client thật và ghi Phát hiện.
+
+## Chat POS bàn 51 duyệt kế hoạch (13.12.2026 15:55) — theo luật chủ quán đã chốt, không cần hỏi thêm
+- Kế hoạch 38c6d9a: ĐỒNG Ý toàn bộ (P1 phương án A — một dòng chặn đầu `doiQua()` trước PIN; P2 cổng chủ quán + nhật ký; P3 giao diện; P4 hợp đồng 57 tạm; P5 bài mới `thu_DOIQUATAT1.js`; 12 đột biến).
+- Câu (1): CÓ mở khôi phục cho đúng khoá `doi_qua_bat`; CHẤP NHẬN giới hạn lần tắt đầu tiên không khôi phục được (bật lại bằng công tắc). KHÔNG thêm bước nâng cấp (giữ "Đổi cấu trúc DB: không").
+- Câu (2): tên khoá `doi_qua_bat` — đồng ý.
+- Ngân sách vượt ~250 dòng (bài thử + đột biến bắt buộc) — chấp nhận.
+- Chủ quán đã lùi khai trương 1 tuần (13.12 15:15) → không còn hạn gấp; làm đủ, gộp khi cổng xanh.
