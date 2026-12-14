@@ -90,6 +90,7 @@ a { color: #DC2626; }
 button, input, select, textarea { font-family: inherit; }
 input, select, textarea { color: var(--chu); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--do); }   /* GIAO-DIEN-5 B2/E: ô tick, nút chọn, thanh trượt theo màu của quán (không xanh dương mặc định) */
+input[type=time] { min-width: 9.5em; }   /* GIO-O-1: trình duyệt kiểu 12 giờ hiện "07:00 SA" — ô hẹp cắt mất SA / CH; min-width thắng width viết tay ở từng màn */
 input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .app-layout { display: flex; min-height: 100vh; min-height: calc(100vh - env(safe-area-inset-top)); }
