@@ -1,8 +1,10 @@
 // GIO-O-1: ô chọn giờ (input type=time) đủ rộng để hiện cả "SA / CH" khi trình duyệt dùng kiểu 12 giờ.
-// Chạy: node cong_cu/thu_GIOO1.js — in "SỐ CA: n · ĐẠT: a · HỎNG: h", thoát 1 nếu có ca hỏng.
+// Chạy: node cong_cu/thu_GIOO1.js [--goc <thư mục>] — in "n đạt · m hỏng" + "SỐ CA: n", thoát 1 nếu có ca hỏng.
+// --goc: đọc client/src/index.css + client/dist/assets/*.css từ thư mục khác (dot_bien.py dùng bản sao đã đột biến).
 const fs = require('fs');
 const path = require('path');
-const goc = path.join(__dirname, '..');
+const iGoc = process.argv.indexOf('--goc');
+const goc = iGoc > 0 ? path.resolve(process.argv[iGoc + 1]) : path.join(__dirname, '..');
 let dat = 0, hong = 0;
 const ca = (ten, ok) => { ok ? dat++ : hong++; console.log(`  ${ok ? '✓' : '✗'} ${ten}`); };
 
@@ -29,5 +31,6 @@ ca('G2 client/dist (bản quầy đang chạy) cũng có luật đó — đã bu
 ca('G3 tự kiểm hàm đo: min-width 6em → không đạt', minWidthEm('input[type=time]{min-width:6em}') < 9);
 ca('G4 tự kiểm hàm đo: chỉ có width → không đạt', minWidthEm('input[type=time]{width:110px}') < 9);
 
-console.log(`SỐ CA: ${dat + hong} · ĐẠT: ${dat} · HỎNG: ${hong}`);
+console.log(`  ${dat} đạt · ${hong} hỏng`);
+console.log(`SỐ CA: ${dat + hong}`);
 process.exit(hong ? 1 : 0);
