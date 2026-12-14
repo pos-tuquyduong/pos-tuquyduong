@@ -1,0 +1,11 @@
+# GIO-O-1 — bằng chứng đỏ trên code CHƯA vá (14.12.2026)
+# Gốc = origin/main 17ddec8 + bài thử mới (chưa có luật CSS, dist cũ)
+
+## thu_GIOO1.js trên gốc — 2 đạt · 2 hỏng
+  ✗ G1 client/src/index.css có luật input[type=time] { min-width ≥ 9em }
+  ✗ G2 client/dist (bản quầy đang chạy) cũng có luật đó — đã build lại
+  ✓ G3 / G4 tự kiểm hàm đo (xanh cả trước lẫn sau — khoá hàm đo không nhận nhầm luật thiếu)
+
+## Sau vá — 4 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_GIOO1.js: 4
