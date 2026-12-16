@@ -306,7 +306,7 @@ async function main() {
   const cdJsx = doc(path.join(CD, 'ManKhach.jsx'));
   k('C6 thẻ Màn khách gọi lamSach khi Lưu (không còn tự chép 5 trường), kiemMuc trước khi lưu, maAnhBiXoa sau khi lưu xong', /lamSach\(trang\)/.test(cdJsx) && /kiemMuc\(trang\)/.test(cdJsx) && /maAnhBiXoa\(/.test(cdJsx) && !/\.map\(\(t\) => \(\{ loai: t\.loai, bat: !!t\.bat/.test(cdJsx), '');
   k('C7 thẻ có nút + Ảnh và + Video; ảnh tải qua anhTheApi.tai(mk, moi, …) (một đường tải, thu nhỏ ở máy); bộ chọn tệp chỉ nhận ảnh',
-    /Ảnh/.test(cdJsx) && /Video/.test(cdJsx) && /anhTheApi\.tai\('mk', 'moi'/.test(cdJsx) && /accept="image\/\*"/.test(cdJsx));
+    /Ảnh/.test(cdJsx) && /Video/.test(cdJsx) && /anhTheApi\.tai\('mk', [^)]*'moi'[^)]*, tep, true\)/.test(cdJsx) && /accept="image\/\*"/.test(cdJsx));
   k('C8 lỗi xoá ảnh cũ KHÔNG bị nuốt im lặng (không .catch(() => {}) trong thẻ Màn khách): báo "Đã lưu, nhưng n ảnh cũ chưa xoá"', !/\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(cdJsx) && /allSettled/.test(cdJsx) && /chưa xoá/.test(cdJsx));
   k('C10 thẻ: dòng ảnh cũ chưa có mã đổi ảnh bằng `moi` (không gửi /undefined/); nút ↑ ↓ xoá khoá trong lúc tải (chỉ số dòng không lệch); kết quả ghi vào đúng dòng; chỉ chủ quán thấy nút tải ảnh và gọi xoá ảnh',
     /'mk', i === undefined \|\| trang\[i\]\.ma == null \? 'moi' : trang\[i\]\.ma/.test(cdJsx) && (cdJsx.match(/disabled=\{dangTaiAnh\} aria-label="(Lên|Xuống|Xoá)"/g) || []).length === 3

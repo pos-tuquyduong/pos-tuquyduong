@@ -104,7 +104,7 @@ DOT_BIEN = [
   ('VS-KHONG-XOA-ANH', [(JSX, "const bo = maAnhBiXoa(daLuu.current, trang);", "const bo = [];", 1)], r'✗ C6 '),
   ('VS-NUOT-LOI', [(JSX, "const kq = await Promise.allSettled(bo.map((ma) => anhTheApi.xoa('mk', ma)));", "await Promise.all(bo.map((ma) => anhTheApi.xoa('mk', ma).catch(() => {}))); const kq = [];", 1)], r'✗ C8 '),
   ('BV-NUT-ANH', [(JSX, 'accept="image/*"', "", 2)], r'✗ C7 '),
-  ('VS-TAI-DUONG-KHAC', [(JSX, "anhTheApi.tai('mk', 'moi', tep, true)", "anhTheApi.tai('mk', trang.length, tep, true)", 1)], r'✗ C7 '),
+  ('VS-TAI-DUONG-KHAC', [(JSX, "anhTheApi.tai('mk', i === undefined || trang[i].ma == null ? 'moi' : trang[i].ma, tep, true)", "anhTheApi.tai('mk', trang.length, tep, true)", 1)], r'✗ C7 '),
   ('VS-MA-GIU-CHO-CLIENT', [(CD, "(?!videoseries$)", "", 1)], r'✗ C3b '),
   ('VS-MA-GIU-CHO-MAN', [(CT, "(?!videoseries$)", "", 1)], r'✗ U4 '),
   ('VS-DOI-ANH-KHONG-MOI', [(JSX, "i === undefined || trang[i].ma == null ? 'moi' : trang[i].ma", "i === undefined ? 'moi' : trang[i].ma", 1)], r'✗ C10 '),
