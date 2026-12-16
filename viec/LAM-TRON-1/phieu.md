@@ -77,6 +77,7 @@ Chủ quán 17:31: quà khách mới = **nhân x điểm đơn đầu** (KHÔNG 
 
 ## Phạm vi
 - viec/LAM-TRON-1/**
+- cong_cu/gia_lap/**
 - server/**
 - client/src/pages/BanHang/**
 - client/src/pages/CaiDat/**
@@ -107,3 +108,14 @@ có
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tính tiền theo số màn hình gửi (máy chủ tự tính làm tròn). Không đổi luật điểm hiện có. Không tạo khách ở quầy.
 - `ban_mau_pos/` là bản vẽ đã chốt: kế hoạch nêu thay đổi bản mẫu cần có; KHÔNG sửa bản mẫu trước khi chủ quán duyệt kế hoạch.
+
+## Chủ quán DUYỆT kế hoạch dc2e73a2 (16.12.2026 19:50, chat POS bàn 51 ghi) — LUẬT
+- **Bỏ nút "Không cộng ví" (chủ quán 19:49):** khách có tài khoản trả tiền mặt LUÔN làm tròn lên, phần lẻ vào ví ngay — không ngoại lệ. Bỏ mọi nhánh `cho` của khách có SĐT
+  (kế hoạch mục 6: ca `refunds.js:166` "đơn cho của khách bấm Không cộng ví" không còn). Thay mục 3 phiếu.
+- X1 ngưỡng 501 lên (theo phiếu) · X3 điểm trên tổng tiền hàng · X4 huỷ: phần đã vào ví để nguyên, hoàn phần còn lại · X5 · X6 đơn thử thu hồi phần lẻ đã vào ví (ví có thể âm)
+  · X7 CK → TM không làm tròn · X8 · X9 nạp / gift card KHÔNG làm tròn · X11 mã 8 số · X12 xoá đơn giữ như cũ · X13 in mã cho mọi đơn (trừ nạp / gift).
+- **X10:** thêm `cong_cu/gia_lap/**` vào Phạm vi (đã thêm trên) + bất biến I21; **chủ quán đồng ý đổi phép đếm loại ví 9 → 11** trong `kiem_tra_truoc_khi_giao.js` (CLAUDE.md §6 — đã hỏi).
+- **X14 chia việc:** phiếu này làm **LAM-TRON-1a** (làm tròn + ví + bill + két + màn quầy / khách + huỷ / hoàn + đối soát + bỏ ô làm tròn giá hạng). **LAM-TRON-1b** (cửa
+  `POST /api/kh/nhap-ma-bill`, mã 8 số, hợp đồng) là phiếu riêng sau khi 1a gộp. 1a vẫn ghi `tien_le_trang_thai = cho` cho vãng lai lẻ ≥ 501 để 1b nhận.
+- **Code chỉ bắt đầu SAU khi KENH-1a gộp vào main** — chat gửi `tiep` lúc đó; khi bắt đầu, ghép `origin/main` vào nhánh trước.
+
