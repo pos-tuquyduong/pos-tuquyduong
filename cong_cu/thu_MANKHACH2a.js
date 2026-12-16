@@ -111,6 +111,7 @@ async function main() {
   const quay = (await goi('POST', '/man-khach/quay/mo', {}, tkNv)).j;
   phien.khoa = (await goi('POST', '/man-khach/ghep', { ma: quay.ma, ten: 'Màn thử' })).j.khoa;
   const noiDung = () => goi('GET', '/man-khach/noi-dung', undefined, null, { 'X-Man-Khach-Khoa': phien.khoa });
+  const datCaiDat = (key, value) => db.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [key, String(value), getNow()]);
   const demMan = () => so("SELECT COUNT(*) AS n FROM pos_settings WHERE key LIKE 'man_khach_%'");
   const bangTien = ['pos_orders', 'pos_order_items', 'pos_phien_thanh_toan', 'pos_balance_transactions', 'pos_wallets'];
   const truocTien = []; for (const b of bangTien) truocTien.push(await so(`SELECT COUNT(*) AS n FROM ${b}`));
@@ -195,7 +196,8 @@ async function main() {
   for (const g of [2, 121, 10.5, '30', null]) dGiay.push(await luuTrang([muc1({ link: LINK_VIDEO, giay: g })]));
   k('D5 số giây của mục phát: 3 và 120 lưu được; 2 · 121 · 10,5 · "30" · null → 400', la(dBien, 200) && dGiay.every((r) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), [dBien, ...dGiay].map(mt).join(' | '));
   const anhSai = [['ảnh BẬT không kèm mã', { loai: 'anh', bat: true, giay: 10 }], ['mã 0', anhMuc(a1n, { ma: 0 })], ['mã âm', anhMuc(a1n, { ma: -1 })], ['mã lẻ', anhMuc(a1n, { ma: 1.5 })], ['mã là chuỗi', anhMuc(a1n, { ma: String(a1n.j.ma) })],
-    ['đường dẫn ảnh là địa chỉ ngoài', anhMuc(a1n, { anh: 'https://evil.example/x.png' })], ['đường dẫn ảnh javascript:', anhMuc(a1n, { anh: 'javascript:alert(1)' })], ['đường dẫn ảnh của số KHÁC', anhMuc(a1n, { anh: a2.j.anh })]];
+    ['đường dẫn ảnh là địa chỉ ngoài', anhMuc(a1n, { anh: 'https://evil.example/x.png' })], ['đường dẫn ảnh javascript:', anhMuc(a1n, { anh: 'javascript:alert(1)' })], ['đường dẫn ảnh của số KHÁC', anhMuc(a1n, { anh: a2.j.anh })],
+    ['địa chỉ ngoài đứng TRƯỚC đường dẫn đúng', anhMuc(a1n, { anh: 'https://evil.example' + a1n.j.anh })], ['đuôi thừa SAU đường dẫn đúng', anhMuc(a1n, { anh: a1n.j.anh + '/x' })]];
   const kqAnh = [];
   for (const [ten, m] of anhSai) kqAnh.push([ten, await luuTrang([m])]);
   k(`D6 ${anhSai.length} kiểu mục ảnh sai → 400 CAI_DAT_KHONG_HOP_LE`, kqAnh.every(([, r]) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), kqAnh.filter(([, r]) => !la(r, 400, 'CAI_DAT_KHONG_HOP_LE')).map(([t, r]) => `${t}:${mt(r)}`).join(' | '));
@@ -221,6 +223,10 @@ async function main() {
   k('A9 chủ quán xoá ảnh → 200, đường dẫn cũ 404; xoá lần nữa KHÔNG sập (404 KHONG_THAY hoặc 200)', la(xChu, 200) && (await goi('GET', a2.j.anh)).status === 404 && [200, 404].includes(xLai.status), mt(xChu) + ' | ' + mt(xLai));
   const khoa = await goi('GET', '/man-khach/noi-dung'), khoaSai = await goi('GET', '/man-khach/noi-dung', undefined, null, { 'X-Man-Khach-Khoa': 'khoa-la' });
   k('N3 nội dung rảnh vẫn cần khoá màn khách (không khoá / khoá lạ → 401), không lộ danh sách cho người ngoài', la(khoa, 401) && la(khoaSai, 401), mt(khoa) + ' | ' + mt(khoaSai));
+  await datCaiDat('man_khach_trang', JSON.stringify([{ loai: 'video', bat: true, giay: 10, link: 'https://vimeo.com/1' }, { loai: 'video', bat: true, giay: 10 }, { loai: 'anh', bat: true, giay: 10 },
+    { loai: 'anh', bat: true, giay: 10, ma: 'x' }, { loai: 'chu', bat: true, giay: 5, tieu_de: 'còn', noi_dung: '' }]));
+  const n5 = await noiDung();
+  k('N4 K5 dữ liệu CŨ / hỏng nằm sẵn trong kho (không qua cổng kiểm): video link lạ / vắng, ảnh không mã / mã chữ → màn khách BỎ QUA từng mục, vẫn 200, trang khác còn', la(n5, 200) && js(n5.j.trang.map((t) => t.loai)) === js(['chu']), js(n5.j.trang));
   const chuoi = js(n3);
   k('N8 mục tiêu 4: nội dung rảnh KHÔNG có trường tiếng / âm lượng nào (máy chủ không có chỗ để bật tiếng)', !/tieng|am_luong|mute|volume|sound/i.test(chuoi), chuoi.slice(0, 200));
   const sauTien = []; for (const b of bangTien) sauTien.push(await so(`SELECT COUNT(*) AS n FROM ${b}`));
@@ -282,6 +288,10 @@ async function main() {
   const loiMuc = ds2.kiemMuc([{ loai: 'menu', bat: true, giay: 5 }, { loai: 'video', bat: true, giay: 5, link: 'https://vimeo.com/1' }, { loai: 'video', bat: true, giay: 5, link: '' }, { loai: 'video', bat: false, giay: 5, link: '' },
     { loai: 'video', bat: true, giay: 5, link: LINK_VIDEO }, { loai: 'anh', bat: true, giay: 5 }, { loai: 'anh', bat: true, giay: 5, ma: 3 }]);
   k('C3 báo đỏ ĐÚNG dòng: link sai (dòng 1) · link rỗng khi bật (2) · ảnh chưa có (5); video tắt rỗng · link đúng · ảnh có mã → không báo', js(Object.keys(loiMuc).sort()) === js(['anh5', 'link1', 'link2']), js(loiMuc));
+  const dungHet = ds2.kiemMuc(KIEU.map(([link]) => ({ loai: 'video', bat: true, giay: 5, link })));
+  const saiLink = LINK_SAI.filter(([, l]) => typeof l === 'string' && l);
+  const saiHet = ds2.kiemMuc(saiLink.map(([, link]) => ({ loai: 'video', bat: true, giay: 5, link })));
+  k(`C3b luật link phía quầy KHỚP máy chủ: ${KIEU.length} kiểu hợp lệ → không báo; ${saiLink.length} kiểu sai → báo đỏ ĐỦ từng dòng`, Object.keys(dungHet).length === 0 && Object.keys(saiHet).length === saiLink.length, js(dungHet) + ' | ' + Object.keys(saiHet).length + '/' + saiLink.length);
   const xoa = ds2.maAnhBiXoa([{ loai: 'anh', ma: 1 }, { loai: 'anh', ma: 2 }, { loai: 'video', link: 'x' }, { loai: 'anh', ma: 3 }], [{ loai: 'anh', ma: 2 }, { loai: 'menu' }]);
   k('C4 sau Lưu thành công chỉ xoá khỏi kho những ảnh ĐÃ BỊ BỎ khỏi danh sách (ảnh 1, 3), không đụng ảnh còn dùng (2) và không đụng video', js([...xoa].sort()) === js([1, 3]), js(xoa));
   const vd = ds2.maAnhBiXoa([], [{ loai: 'anh', ma: 9 }]), cnt = ds2.maAnhBiXoa([{ loai: 'anh', ma: 4 }], [{ loai: 'anh', ma: 4 }]);
