@@ -55,6 +55,17 @@ Chủ quán 17:31: quà khách mới = **nhân x điểm đơn đầu** (KHÔNG 
   Có dòng tiền thừa / điểm chờ nhận khi có. QR in kèm chữ "Quét để tải App".
 - Ca thử thêm: thành công một phần; gửi lại cùng khách → cùng kết quả, ví / điểm không đổi; khách khác → MA_DA_DUNG; 429; mã đúng định dạng nhưng không có.
 
+### App KH trả lời 16.12 18:05 (`claude/TRA_LOI_APPKH_GUI_POS_16122026.md`) — chat POS ĐỒNG Ý cả 7 điểm, máy làm theo
+1. **Dạng mã ghi trong hợp đồng + máy chủ trả cấu hình** (vd trong `GET /api/kh/quan` hoặc cửa cấu hình: `ma_bill { do_dai, nhom: [4,4] }`) — App không ghi cứng.
+   Đề xuất mã mới **8 chữ số, in 2 nhóm 4** (`4821 7730`); kế hoạch tính xác suất đoán trúng với trần thử. **Mã cũ chữ + số (bill đã in) vẫn nhập được** trong đợt chuyển tiếp.
+2. **QR bill mới = `tuquyduong.com/tai` KHÔNG kèm `?ma=`** (chủ quán: QR chỉ để tải App). Bill cũ còn `?ma=` thì App tự điền sẵn ô mã — POS không phải làm gì.
+3. **429 trả thêm `thu_lai_sau`** (số giây, số nguyên) bên cạnh `error`.
+4. **`ly_do_diem`:** liệt kê ĐỦ các `code` có thể có + câu tiếng Việt trong hợp đồng.
+5. **`het_han_luc`** dạng giờ VN `YYYY-MM-DDTHH:mm:ss` (getNow); **`tien_thua`** số nguyên đồng, `0` khi không có (không null); **`he_so`** = `1` khi không nhân.
+6. **Câu mô tả lịch sử do máy chủ ghi sẵn:** "Tiền thừa đơn #…", "Tiền lẻ đơn #…", "Điểm đơn #… (×2)" trong `GET /vi/lich-su` và lịch sử điểm (App không tự ghép).
+7. Ảnh bill mẫu (che SĐT) — chat POS gửi App KH SAU khi gộp (không phải việc của máy).
+- Cửa cũ `/nhan-diem`, `/nhan-ma-bill` giữ song song (App bỏ nút "Nhận ưu đãi khách mới" CÙNG lúc POS gộp). Đổi chữ bill / App đồng thời lúc gộp.
+
 ## Ca thử bắt buộc (số mong đợi viết TAY)
 - Bộ số lẻ: 42.750 / 42.250 / 42.500 / 42.501 / 42.000 / 999 / 1.000 — cả vãng lai lẫn có tài khoản; ca ngay trên + ngay dưới 500 và 501 (K3 ngưỡng).
 - CK / QR / ví: không làm tròn (đột biến "làm tròn mọi cách trả" phải BẮT).
