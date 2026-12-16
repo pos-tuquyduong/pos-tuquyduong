@@ -36,6 +36,7 @@ const theNguyenLieu = require('./theNguyenLieu');   // KHO-GON-2
 const quyCach = require('./quyCach');   // KHO-DON-VI-1
 const ghiNguyenLieu = require('./ghiNguyenLieu');   // KHO-THE-1
 const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
+const loDaDung = require('./loDaDung');   // KHO-2c
 const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
 const viecTinh = require('../viec/tinh');   // VIEC-DUYET-1: ai duyệt phiếu kho theo Cài đặt việc
@@ -219,7 +220,7 @@ async function traPhieu(req, res, id, them = {}) {
   const p = await duLieu.docPhieu(csdl, id, getNow().slice(0, 10));
   if (!p) return res.status(404).json({ error: 'Không thấy phiếu', code: 'KHONG_THAY' });
   if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in
-  traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), ...them });   // KHO-GON-2 B4: danh sách ảnh (không byte)
+  traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), phan_da_dung: await loDaDung.tomTat(csdl, id), ...them });   // KHO-GON-2 B4: ảnh (không byte) · KHO-2c: đã dùng (rỗng = huỷ được)
 }
 
 /**
@@ -365,7 +366,7 @@ router.post('/phieu/:id/huy', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
 
 // Sửa = huỷ phiếu cũ + phiếu MỚI thay_cho_id tự duyệt. Rẽ theo loại TRƯỚC khi kiểm thân — thân sai loại → 400, rollback (phiếu cũ còn nguyên).
 // DH / PN / PS: chỉ sửa phiếu ĐÃ duyệt (chủ quán chốt 31.10 cho phiếu nhận; DH / PS cùng luật — vòng sửa 1: sửa phiếu chờ duyệt sẽ tự duyệt,
-// vòng qua luật người KHÁC duyệt / hạn mức). Huỷ / sửa bị chặn khi lô thành phẩm đã bị phiếu khác trừ (duLieu.huyPhieu). Trường không gửi
+// vòng qua luật người KHÁC duyệt / hạn mức). KHO-2c: lô đã bị dùng → HUỶ bị chặn (duLieu.huyPhieu), SỬA được — phần đã dùng chuyển sang lô mới. Trường không gửi
 // (ghi chú = số hoá đơn, nhà cung cấp, loại chuyện) lấy của phiếu cũ.
 router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
   const id = Number(req.params.id);
@@ -380,16 +381,19 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
   if (!TAO[cu.loai]) return { loi: [400, { error: 'Loại phiếu này không sửa được', code: 'KHONG_SUA_DUOC' }] };
   if (cu.trang_thai === 'cho_duyet') return { loi: [409, { error: 'Chỉ sửa phiếu đã duyệt — phiếu chờ duyệt thì từ chối / huỷ rồi tạo lại', code: 'PHIEU_CHUA_DUYET' }] };
   // phiếu đã huỷ: huyPhieu trả 409 PHIEU_DA_XU_LY — cùng mã với phiếu xuất (LUAT §2)
-  const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc);
+  const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc, { choSua: true });
   if (huy.loi) return huy;
   await viec.canhBaoSauChot(tx, id, req.user.username, luc);   // KHO-GON-1 Q4: sửa = huỷ phiếu cũ
   // KHO-THE-1 (vòng soát 2): phiếu nhận sửa giữ giờ NHẬN THẬT của lô cũ (ngày nhập, hạn mặc định, 1A hạn theo ngày) — như suaPhieu giữ giờ làm phiếu xuất
   const lucLo = cu.loai === 'PN' ? (await tx.queryOne('SELECT MIN(tao_luc) AS t FROM kho_lo WHERE phieu_id = ?', [id]))?.t || luc : luc;
   const moi = await TAO[cu.loai](tx, { ...THAN[cu.loai]({ nha_cung_cap_id: cu.nha_cung_cap_id, ghi_chu: cu.ghi_chu, su_co: cu.su_co, ...req.body }), donId: cu.don_id == null ? null : Number(cu.don_id), ...(await nguoiCua(req, tx, luc)), maGui: null,
     thayCho: id, lyDo: lyDoCua(req), ep: true, lucLo });
-  if (!moi.loi) await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
-  if (!moi.loi && cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới
-  if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);   // KHO-THE-1 1A (vòng soát 1): nguyên liệu bị bỏ khỏi phiếu sửa → giá theo lô còn lại
+  if (moi.loi) return moi;
+  const chuyen = await loDaDung.chuyenPhanDaDung(tx, id, moi.id, { nguoi: req.user.username, luc });   // KHO-2c: còn lại = số mới − phần đã dùng
+  if (chuyen.loi) return chuyen;
+  await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
+  if (cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới
+  if (cu.loai === 'PN') await capNhatGiaPhieu(tx, id);   // KHO-THE-1 1A (vòng soát 1): nguyên liệu bị bỏ khỏi phiếu sửa → giá theo lô còn lại
   return moi;
 }));
 
