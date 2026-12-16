@@ -22,6 +22,7 @@ const {
   normalizePhone,
 } = require("../utils/helpers");
 const banHang = require("../kho/banHang");   // KHO-3a: bán trừ kho POS trong giao dịch đơn, trả kho khi huỷ / xoá
+const kenhDuLieu = require("../kenh/duLieu");   // KENH-1a: đơn sàn — một vị từ laDonKenh cho huỷ / xoá
 const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
 const { ghiVi, loiGhi, ghiHoan, khaDungVi, trongGiaoDich } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
@@ -1866,13 +1867,16 @@ async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
 
 // HUY-1 (C): lý do huỷ — MỘT danh sách cho máy chủ, màn quầy (GET /orders/ly-do-huy) và App (nhãn, utils/donApp.js).
 const LY_DO_HUY = { pha_nham: 'Pha nhầm món', bam_nham: 'Bấm nhầm', het_nguyen_lieu: 'Hết nguyên liệu', khach_doi_y: 'Khách đổi ý', khac: 'Khác' };
-/** Thân huỷ → { ma, chu } hoặc null (thiếu / mã lạ / "khác" mà không ghi thêm). Thân cũ { reason } (màn Giao hàng) = "khác" + ghi thêm = reason. */
-function docLyDoHuy(body) {
+// KENH-1a: lý do CHỈ của đơn sàn — hằng riêng, không thêm vào LY_DO_HUY (danh sách đó trả nguyên cho quầy + App ở GET /ly-do-huy, donApp.js).
+const LY_DO_SAN_HUY = { san_huy: 'Sàn huỷ' };
+/** Thân huỷ → { ma, chu } hoặc null (thiếu / mã lạ / "khác" mà không ghi thêm). Thân cũ { reason } (màn Giao hàng) = "khác" + ghi thêm = reason.
+ *  ds = danh sách lý do của đơn (mặc định LY_DO_HUY; đơn sàn thêm LY_DO_SAN_HUY). */
+function docLyDoHuy(body, ds = LY_DO_HUY) {
   const moi = body?.ly_do_ma != null;
   const ma = moi ? String(body.ly_do_ma) : 'khac';
   const them = String((moi ? body.ghi_them : body?.reason) ?? '').trim().slice(0, 300);
-  if (!Object.hasOwn(LY_DO_HUY, ma) || (ma === 'khac' && !them)) return null;
-  return { ma, chu: ma === 'khac' ? them : them ? `${LY_DO_HUY[ma]} · ${them}` : LY_DO_HUY[ma] };
+  if (!Object.hasOwn(ds, ma) || (ma === 'khac' && !them)) return null;
+  return { ma, chu: ma === 'khac' ? them : them ? `${ds[ma]} · ${them}` : ds[ma] };
 }
 
 const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
@@ -1898,7 +1902,6 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (!(await coQuyenHuy(tx, user.role))) {
     return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
   }
-  const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body);   // DON-THU-2: đơn thử — lý do cố định (mã không nằm trong LY_DO_HUY)
   let order, huyGiao, hoan;
   order = await tx.queryOne("SELECT * FROM pos_orders WHERE id = ?", [orderId]);
   if (!order) {
@@ -1907,6 +1910,9 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
+  // KENH-1a: đơn sàn (có dòng pos_don_kenh — không đọc payment_method) nhận thêm lý do "Sàn huỷ" + chọn đồ đã pha; tiền: sàn giữ (đơn không có cột tiền nào → không hoàn)
+  const donSan = await kenhDuLieu.laDonKenh(tx, order.id);
+  const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body, donSan ? { ...LY_DO_HUY, ...LY_DO_SAN_HUY } : LY_DO_HUY);   // DON-THU-2: đơn thử — lý do cố định
   if (thu) {   // DON-THU-2: tiền qua cổng thanh toán; đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
     const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
     if (chan) return chan;
@@ -1955,6 +1961,8 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (huyGiao) await giaoHang.chotHuyGiao(tx, huyGiao, { ...order, cancelled_reason: lyDo.chu }, user, now);   // GIAO-1: chuyến → huy, "Bỏ đi" → hàng hỏng
   if (thu) await giaoHang.dongChuyenKhiHoan(tx, order.id, now, lyDo.chu);   // DON-THU-2: chuyến chưa gọi xe / đã huỷ chuyến / giao lỗi → đóng (huy), nhả mã; chuyến xong giữ nguyên; phí chuyến đã chạy vẫn tính (daChay)
   // KHO-3a B5: trả kho đúng lô (phiếu bán → huy) — đồ đã pha bỏ đi thì giữ phiếu, ghi hao hụt. Sau cổng trạng thái đơn: một lần.
+  // KENH-1a: đơn sàn (không có chuyến giao — kiemHuyDonGiao trả null) chọn đồ đã pha như đơn giao: "bo_di" → giữ phiếu, ghi hao hụt; khác → hàng về kho
+  if (donSan && !huyGiao) huyGiao = { doDaPha: body?.do_da_pha === 'bo_di' ? 'bo_di' : null };
   await banHang.huyPhieuBan(tx, order.id, { doDaPha: huyGiao?.doDaPha, nguoi: user.username, luc: now, lyDo: `Huỷ đơn ${order.code}: ${lyDo.chu}` });
 
   // GOI-2 (A4): gói của đơn đã kết thúc ở Báo cáo → Gói SP → tiền đã chốt theo gói, không huỷ (= không hoàn lần hai).
@@ -2137,6 +2145,10 @@ router.delete("/:id", authenticate, async (req, res) => {
       if (await laDonNap(tx, order.id)) {   // NAP-1 (D): đơn nạp không xoá — xoá là hoàn tiền nạp + mất dấu tiền vào két
         await tx.rollback();
         return res.status(400).json(LOI_NAP_KHONG_HOAN);
+      }
+      if (await kenhDuLieu.laDonKenh(tx, order.id)) {   // KENH-1a: đơn sàn là sổ tiền sàn trả sau — không xoá, chỉ huỷ
+        await tx.rollback();
+        return res.status(409).json({ error: 'Đơn sàn không xoá được — dùng Huỷ (lý do "Sàn huỷ")', code: 'DON_SAN_DUNG_HUY' });
       }
       // GIAO-1: đơn còn chuyến ở Ahamove không xoá; được xoá thì xoá chuyến + nhả báo phí (cùng giao dịch).
       const chanGiao = await giaoHang.xoaDonGiao(tx, order.id);
