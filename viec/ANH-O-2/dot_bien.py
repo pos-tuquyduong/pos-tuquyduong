@@ -75,6 +75,8 @@ DOT_BIEN = [
   ('VS-O-ANH-TEN-RONG', [(NM, 'ma={ma} anh={anhO[ma]} ten={ten} laChu', 'ma={ma} anh={anhO[ma]} ten="" laChu', 1)], r'✗ G14 '),
   ('VS-SO-NGAY-LOI-TAI-HIEN-7', [(NM, 'e.status === 404 ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu(', 'true ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu(', 1)], r'✗ G15 '),
   ('VS-SO-NGAY-LUU-KHONG-KHOA', [(NM, 'disabled={!/^\\d+$/.test(soNgay.trim())} onClick={luuSoNgay}', 'disabled={false} onClick={luuSoNgay}', 1)], r'✗ G16 '),
+  ('VS-XOA-HOI-KHONG-NOI-ANH', [(NM, "{r.ma_he_thong ? ' Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo.' : ''}", "", 1)], r'✗ G17 '),
+  ('VS-XOA-HOI-NHAC-ANH-LUON', [(NM, "{r.ma_he_thong ? ' Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo.' : ''}", "{' Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo.'}", 1)], r'✗ G17b '),
   ('VS-LY-DO-NHAN-CU', [(NHM, "LY_DO = 'Cài đặt quán › Nhãn món';", "LY_DO = 'Cài đặt quán › App khách hàng › Nhãn món';", 1)], r'✗ L1 '),
   ('VS-LY-DO-NHU-CAU-CU', [(NCU, "LY_DO = 'Cài đặt quán › Nhu cầu món';", "LY_DO = 'Cài đặt quán › App khách hàng › Nhu cầu';", 1)], r'✗ L1 '),
   ('VS-MAN-ANH-O-CU', [(U, "o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)'", "o: 'Kho › Ảnh ô bán hàng'", 1)], r'✗ L2 '),
