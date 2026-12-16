@@ -1,7 +1,7 @@
 # ANH-O-2 — bằng chứng đỏ trên code CHƯA vá (16.12.2026)
 # Gốc = 166b93f (commit PHIEU: ANH-O-2) + bài thử HIỆN TẠI chép đè (python3 viec/ANH-O-2/dot_bien.py --cay-goc 166b93f)
 
-## thu_ANHO2.js (bài MỚI, sau vòng sửa 1) trên gốc — 8 đạt · 30 hỏng (bài sập ở khối G tại G4 trên gốc, nên G5–G16 không chạy tới)
+## thu_ANHO2.js (bài MỚI, sau vòng sửa 1) trên gốc — 9 đạt · 30 hỏng (bài sập ở khối G tại G4 trên gốc, nên G5–G16 không chạy tới)
   ✗ S1 chưa tải gì → o_co_dinh ĐÚNG 8 khoá …  — {"tat_ca":null,"nap":null,"the":null}
   ✗ S2 chủ quán tải ảnh `hot` → 200 …  — HTTP 404 · KHONG_THAY
   ✗ S3 · S5 · S6 (4 mã) · S7 · S8 · S9 · S11 (2 vai) — mã mới chưa có, 404
@@ -20,9 +20,9 @@
   thu_NHANMON1.js  gốc 100 đạt · 1 hỏng (B6g: Nhãn món sang thẻ riêng)
   thu_NHUCAU1.js   gốc 152 đạt · 1 hỏng (A5f: Nhu cầu + ô số ngày sang thẻ riêng)
 
-## Sau vá — thu_ANHO2.js 50 đạt · 0 hỏng; 56/56 đột biến BẮT (viec/ANH-O-2/dot_bien.py)
+## Sau vá — thu_ANHO2.js 53 đạt · 0 hỏng; 58/58 đột biến BẮT (viec/ANH-O-2/dot_bien.py)
 
-SỐ CA cong_cu/thu_ANHO2.js: 50
+SỐ CA cong_cu/thu_ANHO2.js: 53
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
 SỐ CA cong_cu/thu_GIAODIEN2.js: 123
 SỐ CA cong_cu/thu_GONMENU1.js: 79

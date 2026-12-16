@@ -1,6 +1,6 @@
 # ANH-O-2 — kế hoạch
 
-Đọc code thật (lượt này): server/utils/anhThe.js:23 `O_CO_DINH`, :39 `LOI.o.tim` (Object.hasOwn), :104 `anhOCoDinh` (cả quầy products.js:330 lẫn App kh/index.js:219 đều gọi hàm này);
+Đọc code thật (lượt này): server/utils/anhThe.js:19 `O_CO_DINH`, :32 `LOI.o.tim` (Object.hasOwn), :99 `anhOCoDinh` (cả quầy products.js:330 lẫn App kh/index.js:219 đều gọi hàm này);
 bảng pos_anh_the_them KHÔNG CHECK loại / mã (nang_cap/074) → không cần bước nâng cấp; client NhanMon.jsx (ma_he_thong có ở danh sách), AppKhachHang.jsx:161-162 đang gắn NhanMon + NhuCau
 và giữ ô "số ngày Mới" (soNgay, luuSoNgay), Settings.jsx TEN_THE:88 + chuỗi `tab === ...`:1751-1766, CaiDat/theCaiDat.js QUYEN_THE, QuanLy/menu.js nhóm "Cài đặt quán".
 
