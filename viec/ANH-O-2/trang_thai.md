@@ -9,7 +9,7 @@ f0a7bce Merge pull request #234 from pos-tuquyduong/viec/GIO-O-1
 ```
 Model phiên này: Sonnet 5.5 (không đổi giữa phiên tính tới lúc ghi).
 
-## Bảng chỗ vá → đột biến (viec/ANH-O-2/dot_bien.py — 45 đột biến, cả 45 BẮT, đối chứng bản chưa đột biến XANH 40 · 0)
+## Bảng chỗ vá → đột biến (viec/ANH-O-2/dot_bien.py — 58 đột biến, cả 58 BẮT, đối chứng bản chưa đột biến XANH 53 · 0 — đếm bằng `--liet-ke`)
 | Chỗ vá | Đột biến |
 |---|---|
 | server/utils/anhThe.js `O_CO_DINH` 5 mã mới | BV-MA-BAN-CHAY · BV-MA-MOI · BV-MA-HOT · BV-MA-DAC-BIET · BV-MA-UU-DAI · VS-UU-DAI-TRUNG-SO-THE · VS-HOT-TRUNG-SO-MOI · VS-DOI-SO-CU · VS-MA-LA-KE-THUA · VS-QUYEN-MO-QUAN-LY · VS-ANH-O-CHI-3-KHOA |
@@ -20,13 +20,19 @@ Model phiên này: Sonnet 5.5 (không đổi giữa phiên tính tới lúc ghi)
 | theCaiDat.js + Settings.jsx hai thẻ | BV-THE-NHAN-MON · VS-THE-NHU-CAU-QUYEN-RONG · BV-TEN-THE-NHAN-MON · VS-TEN-THE-NHU-CAU-LECH · BV-MOUNT-NHAN-MON · BV-MOUNT-NHU-CAU |
 | HOP_DONG_API_KH.md v58 | BV-HD-PHIEN-BAN · BV-HD-NHAT-KY · BV-HD-MAY-DOC-UU-DAI · BV-HD-MAY-DOC-HOT · BV-HD-BANG-MENU |
 | client/dist build lại | BV-QUEN-BUILD |
+| nhanMon.js `xoa()` xoá luôn ảnh nhóm (vòng sửa 1) | BV-XOA-NHAN-GIU-ANH · VS-XOA-NHAN-XOA-SAI-O · VS-XOA-NHAN-TU-THEM-XOA-ANH |
+| NhanMon.jsx nhánh lỗi tải ảnh ô / số ngày + tên ô (vòng sửa 1) | VS-O-ANH-VE-MA-LA · VS-O-ANH-LOI-TAI-VAN-VE · VS-O-ANH-TEN-RONG · VS-SO-NGAY-LOI-TAI-HIEN-7 · VS-SO-NGAY-LUU-KHONG-KHOA |
+| chữ nhật ký (LY_DO nhãn / nhu cầu, MAN_ANH.o) (vòng sửa 1) | VS-LY-DO-NHAN-CU · VS-LY-DO-NHU-CAU-CU · VS-MAN-ANH-O-CU |
+| NhanMon.jsx câu hỏi xoá nhãn báo mất ảnh nhóm (vòng sửa 2) | VS-XOA-HOI-KHONG-NOI-ANH · VS-XOA-HOI-NHAC-ANH-LUON |
 
 ## Câu hỏi
 (chưa có)
 
 ## Phát hiện
 - ANH-O-2 tự chọn: tách Nhãn món + Nhu cầu ra KHỎI thẻ "App khách hàng" (mỗi việc một chỗ) thay vì giữ ở cả hai nơi — phiếu nói "mở THẲNG tới khối", không nói gỡ khỏi thẻ cũ. Chat soát xác nhận lại; quay về giữ cả hai chỗ chỉ cần thêm lại `<NhanMon />` `<NhuCau />` vào AppKhachHang.jsx (và trả hai bài NHANMON1 B6g / NHUCAU1 A5f).
-- Ẩn / xoá một nhãn món KHÔNG xoá ảnh nhóm đã tải (bảng pos_anh_the_them không biết nhãn): `o_co_dinh.hot` vẫn trả đường dẫn cũ dù nhãn Hot đã xoá; App ẩn nhóm theo `nhan[]` nên không hiện, chỉ còn một dòng ảnh mồ côi. Ghi ở "Ghi chú v58". Muốn dọn: móc `xoaTheoMa(tx, 'o', id)` vào bước xoá nhãn (utils/nhanMon.js) — việc riêng, đụng đường nhãn.
+- ĐÃ XỬ LÝ (vòng sửa 1): ảnh nhóm đi theo nhãn — ẨN nhãn giữ ảnh (hiện lại là có lại), XOÁ HẲN nhãn có mã cố định thì xoá luôn ảnh trong CÙNG giao dịch (server/utils/nhanMon.js `xoa`, ca S13a–c, G17); câu hỏi xác nhận xoá nói rõ ảnh cũng mất. Còn một đường nhỏ ngoài phiên này: khôi phục sao lưu (server/utils/khoiPhuc.js `DELETE FROM pos_nhan_mon` rồi nạp từ Excel; bảng `pos_anh_the_them` không nằm trong sao lưu) có thể để lại ảnh mồ côi — hiếm, giống nhóm và quà hiện có; việc riêng nếu chủ quán muốn.
+- Chú thích ngoài Phạm vi còn ghi "ba ô cố định": client/src/utils/api.js:474, client/src/pages/BanHang/BanHangMoi.jsx:62 (chỉ chú thích, không ảnh hưởng chạy).
+- viec/ANH-APP-1/dot_bien.py:30 (đột biến VS-O-SAI-SO) neo chuỗi `{ tat_ca: 1, nap: 2, the: 3 }` đã không còn trong anhThe.js (nay viết nhiều dòng) → đột biến cũ khớp 0 lần, chết im lặng; file việc cũ, ngoài Phạm vi — đề xuất sửa neo ở việc sau.
 - cong_cu/thu_ANHAPP1.js B1e (đếm 6 bảng, thật là 7 từ NHATKY-CAIDAT-1) và B3i đỏ SẴN trên gốc 166b93f (không liên quan ANH-O-2); bài này không nằm trong `npm test`. Đề xuất việc nhỏ: sửa hai ca hoặc đưa bài vào bộ kiểm.
 - server/utils/nhatKyCaiDat.js:34 xếp khoá `so_ngay_mon_moi` vào nhóm nhật ký "App khách hàng" — ô số ngày nay đứng ở Nhãn món; chỉ lệch nhãn nhóm trong nhật ký, chưa đổi.
 - Chữ chỉ đường cũ còn lại ngoài Phạm vi: client/src/index.css:1081 (chú thích), client/src/utils/thongTinMon.js:4 (chú thích), server/thong_bao/... không liên quan. Đã đổi LY_DO nhật ký ở server/utils/nhanMon.js + nhuCau.js (ghi "Cài đặt quán › Nhãn món" / "› Nhu cầu món") và hai câu trong HOP_DONG_API_KH.md (ghi chú v52, v37).
