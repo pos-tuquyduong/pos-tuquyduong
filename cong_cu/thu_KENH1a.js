@@ -336,7 +336,7 @@ async function main() {
     const gfQ = (await goi('GET', '/kenh', null, tk.staff)).data?.find((x) => x.tien_to === 'GF');
     const gioQ = [{ ...mon(TRA, 2), unit_price: 1, price: 1, customer_phone: '0900' }, mon(CF)];
     const tq = KQ.tienKenh ? KQ.tienKenh(gfQ?.bang_gia, gioQ, 10000, gfQ) : null;
-    k('K7d quầy hiện đúng số máy chủ: tổng giá kênh 102.000 · khách trả 92.000 · phí 25.500 · thuế 4.590 · về 61.910',
+    k('K7e quầy hiện đúng số máy chủ: tổng giá kênh 102.000 · khách trả 92.000 · phí 25.500 · thuế 4.590 · về 61.910',
       js(tq) === js({ tongKenh: 102000, giam: 10000, tong: 92000, phi: 25500, thue: 4590, ve: 61910 }), KQ.loiNap || js(tq));
     const than = KQ.thanDonKenh ? KQ.thanDonKenh({ kenh: gfQ || {}, gio: gioQ, maSan: ' gf-1 ', tenKhach: '', giamGo: '' }) : null;
     k('K19c quầy gửi thân danh sách trắng: chỉ kenh_id · ma_san · ten_khach · giam_quan · items; dòng không mang unit_price / price / SĐT',
