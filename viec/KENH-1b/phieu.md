@@ -6,6 +6,19 @@
 
 **CHỜ DUYỆT KẾ HOẠCH** — máy đọc code, viết `ke_hoach.md`, push, DỪNG.
 
+## SỬA TRƯỚC — lỗ còn lại của KENH-1a (đã gộp #236 17.12; soát vòng cuối ghi ở viec/KENH-1/trang_thai.md "NGHI NGỜ" + Q12) — làm ĐẦU TIÊN, có ca + đột biến
+- **Q12 · bất biến I6 + I21 (chặn):** `cong_cu/gia_lap/bat_bien.js:102-107` (I6) chưa cộng `pos_orders.san_tra` → từ đơn sàn đầu tiên màn Đối soát đỏ vĩnh viễn (doiSoat.js:21).
+  Chat duyệt thêm `cong_cu/gia_lap/**` vào Phạm vi (đã có `cong_cu/**`): I6 cộng `san_tra`; thêm **I21** (quy tắc đối soát riêng đơn sàn: tổng giá kênh − giảm quán chịu − phí − thuế = dự kiến về,
+  đơn "Sàn huỷ" không vào doanh thu). Sửa luôn chú thích `server/nang_cap/089_ban_kenh.js:8` cho đúng.
+- **Ô giá kênh gõ "28.000" ra 28đ** (`client/src/pages/BanHang/kenh.js:11` soDong dùng Number()): nhận dấu chấm / phẩy ngàn như ô tiền khác của quầy (dùng hàm đọc số tiền có sẵn,
+  không viết mới); ca "28.000" → 28000, "28,000" → 28000, "28" → 28.
+- **Tem + phiếu pha chế đơn sàn** (`client/src/utils/inPhieu.js:180,199`): in thêm số nội bộ (vd GF0007) nhỏ bên dưới mã sàn, đúng Q6 đã duyệt.
+- **Xem trước ≠ in thật khi `invoice_so_to = 1`** (`GioKenh.jsx:147` ép 2 tờ, `ManKetThuc.jsx:29` in theo cài đặt): đơn sàn LUÔN in 2 tờ (bill túi + bill nội bộ "KHÔNG ĐƯA KHÁCH"),
+  không phụ thuộc cài đặt số tờ của đơn quầy — xem trước và in thật cùng một hàm.
+- Mẫu in cũ `InvoicePreview.jsx:459-473` in chữ thô "san": thêm nhãn "Sàn" cho cách trả này.
+- Bài thử K26d / K26e của 1a chỉ dò chuỗi (soát vòng cuối mục 2) → thêm ca khoá nhánh vẽ.
+Chủ quán CHƯA bật kênh nào (mặc định tắt) — chat đã dặn chủ quán không bật Kênh bán tới khi phiếu này gộp.
+
 ## Nghiệm thu (theo kế hoạch KENH-1 mục 3 đã duyệt)
 1. Bước nâng cấp kế tiếp (`090_kenh_chuyen.js` hoặc số trống kế tiếp): bảng `pos_kenh_chuyen` chỉ thêm; sửa số = thêm dòng mới, dòng mới nhất là số dùng.
 2. `GET /kenh/bao-cao?tu&den&nhom=ngay|tuan|thang&kenh_id` (quyền view_reports): mỗi kỳ × kênh — số đơn, tổng giá kênh, giảm quán chịu, phí, thuế, dự kiến về, sàn đã chuyển, lệch,
