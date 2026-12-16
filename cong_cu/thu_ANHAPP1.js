@@ -224,7 +224,7 @@ async function main() {
     const cu = await db.queryOne("SELECT sql FROM sqlite_master WHERE name = 'pos_anh_the'");
     k('B1d bảng cũ pos_anh_the giữ nguyên (CHECK 4 loại — không dựng lại)', /CHECK \(loai IN \('nap', 'gift', 'hang', 'nhom'\)\)/.test(cu?.sql || ''), cu?.sql);
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng (thêm pos_anh_the_them; GIAO-VIEC-1 thêm kho_anh_viec) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec'\];/.test(bk));
+    k('B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 7 bảng (thêm pos_anh_the_them; GIAO-VIEC-1 thêm kho_anh_viec; NHATKY-CAIDAT-1 thêm pos_nhat_ky_cai_dat) — so BẰNG', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them', 'kho_anh_viec', 'pos_nhat_ky_cai_dat'\];/.test(bk));
     k('B1f lý do ghi cạnh (dòng chú thích nhắc pos_anh_the_them + Excel)', /\/\/[^\n]*pos_anh_the_them[^\n]*Excel/.test(bk));
   });
 
@@ -307,9 +307,9 @@ async function main() {
     k('B3h2 xoá quà mã KHÔNG phải số → 404 KHONG_TIM_THAY (không 500 vì câu xoá ảnh nhận NaN)', la(maLa, 404, 'KHONG_TIM_THAY'), moTa(maLa));
     const rw = doc(path.join(MAY_CHU, 'routes', 'rewards.js'));
     const thanXoa = rw.slice(rw.indexOf("router.delete('/:id'"), rw.indexOf('module.exports'));
-    k('B3i xoá quà: ẩn + xoá ảnh trong CÙNG giao dịch (trongGiaoDich của wallets.js: UPDATE rồi xoaTheoMa(tx, \'qua\') trên CÙNG tx)',
-      /await trongGiaoDich\(async \(tx\) => \{\s*await tx\.run\('UPDATE pos_reward_catalog SET is_active = 0[^\n]*\n\s*await anhThe\.xoaTheoMa\(tx, 'qua', id\);\s*\}\);/.test(thanXoa)
-      && /const \{ loiGhi, trongGiaoDich \} = require\('\.\/wallets'\)/.test(rw), thanXoa.slice(0, 200));
+    k('B3i xoá quà: ẩn + xoá ảnh trong CÙNG giao dịch (nk.ghi của NHATKY-CAIDAT-1 bọc giao dịch: UPDATE rồi xoaTheoMa(tx, \'qua\') trên CÙNG tx)',
+      /await nk\.ghi\(req, nkQua\(id\), async \(tx\) => \{\s*await tx\.run\('UPDATE pos_reward_catalog SET is_active = 0[^\n]*\n\s*await anhThe\.xoaTheoMa\(tx, 'qua', id\);\s*\}\);/.test(thanXoa)
+      && /const \{ loiGhi \} = require\('\.\/wallets'\)/.test(rw), thanXoa.slice(0, 200));
     await db.run('UPDATE pos_reward_catalog SET is_active = 1 WHERE id = ?', [q3]);
   });
 
