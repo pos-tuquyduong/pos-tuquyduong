@@ -511,10 +511,14 @@ async function main() {
   await ghiDb("UPDATE kho_phieu SET ghi_chu = 'sau sao lưu' WHERE id = 1");
   const truocSL = await chup();
   // SUA-SL-1 (chat 05.11): HANG-1 chặn khôi phục trang "Hạng thành viên" — bỏ trang đó khỏi file trước khi khôi phục.
+  // KENH-1a: bước 089 gieo 4 kênh → trang "Kênh bán" luôn có dòng, cũng bị chặn — bỏ cùng chỗ (cả hai trang kênh còn lại).
+  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn'];
+  k('H4a file sao lưu có trang "Kênh bán" (KENH-1a — trang bị chặn khôi phục, bỏ trước khi khôi phục như "Hạng thành viên")', wb.SheetNames.includes('Kênh bán'),
+    wb.SheetNames.slice(-6).join(' | '));
   let tepKP = tep;
-  if (wb.SheetNames.includes('Hạng thành viên')) {
+  if (wb.SheetNames.some((s) => TRANG_CHAN.includes(s))) {
     const m = XLSX.utils.book_new();
-    for (const s of wb.SheetNames) if (s !== 'Hạng thành viên') XLSX.utils.book_append_sheet(m, wb.Sheets[s], s);
+    for (const s of wb.SheetNames) if (!TRANG_CHAN.includes(s)) XLSX.utils.book_append_sheet(m, wb.Sheets[s], s);
     tepKP = XLSX.write(m, { type: 'buffer', bookType: 'xlsx' });
   }
   const f = new FormData();
