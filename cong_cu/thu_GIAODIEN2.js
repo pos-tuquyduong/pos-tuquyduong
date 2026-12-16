@@ -52,6 +52,8 @@ const BANG = [
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
+  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', 'chi_chu_quan'],   // ANH-O-2 (A1 thư App KH 13.12)
+  ['Cài đặt quán', 'Nhu cầu món', '/settings?the=nhuCau', 'chi_chu_quan'],   // ANH-O-2
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
   ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
 ];

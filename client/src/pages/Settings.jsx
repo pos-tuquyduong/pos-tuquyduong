@@ -27,6 +27,8 @@ import GioiThieu from './CaiDat/GioiThieu';   // GIOI-THIEU-1: giới thiệu b�
 import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng trong ví (chỉ chủ quán sửa)
 import CoLy from './CaiDat/CoLy';   // CO-LY-1
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
+import NhanMon from './CaiDat/NhanMon';   // ANH-O-2: thẻ riêng — nút "Nhãn món" ở Cài đặt quán
+import NhuCau from './CaiDat/NhuCau';   // ANH-O-2: thẻ riêng — nút "Nhu cầu món"
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
 import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
@@ -90,6 +92,7 @@ export default function Settings() {
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán & giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
     chuKhach: 'Chữ gửi khách', coLy: 'Cỡ ly',
+    nhanMon: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', nhuCau: 'Nhu cầu món',   // ANH-O-2: chữ = chữ nút ở QuanLy/menu.js
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
@@ -1762,6 +1765,10 @@ export default function Settings() {
             <PinChuQuan />
           ) : tab === 'danhGia' ? (
             <DanhGiaGoogle />
+          ) : tab === 'nhanMon' ? (
+            <NhanMon />
+          ) : tab === 'nhuCau' ? (
+            <NhuCau />
           ) : tab === 'appKh' ? (
             <AppKhachHang />
           ) : tab === 'goiNap' ? (

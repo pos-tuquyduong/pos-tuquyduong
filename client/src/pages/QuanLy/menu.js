@@ -73,7 +73,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
-    { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
+    { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
     { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
@@ -81,6 +81,8 @@ const NHOM_QUAN_LY = [
     { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
+    { ten: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', to: '/settings?the=nhanMon', quyen: 'chi_chu_quan', tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'] },   // ANH-O-2: chữ nút = TEN_THE.nhanMon
+    { ten: 'Nhu cầu món', to: '/settings?the=nhuCau', quyen: 'chi_chu_quan', tuKhoa: ['nhu cau', 'gan nhu cau', 'bang tick'] },   // ANH-O-2
     { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: 'chi_chu_quan', tuKhoa: ['app', 'noi dung app'] },
     { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'chi_chu_quan', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
   ] },

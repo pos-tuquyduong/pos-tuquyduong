@@ -78,7 +78,7 @@ export function NutTab({ chon, anh, onClick, children }) {
  * Ô ảnh tròn ở màn Cài đặt (khuôn `.nc-anh-tron` của NHU-CAU-1). ANH-XEM-1: bấm ảnh = xem to (BamXemAnh); chủ quán đổi ảnh bằng nút riêng
  * "Đổi ảnh" / "Chọn ảnh" → `api.tai` (thu nhỏ ở máy như ảnh món rồi gửi máy chủ); có ảnh thì "Xoá ảnh" (`api.xoa`, chủ quán) + "Tải ảnh về" (mọi người,
  * qua `layTep` = api.taiTep màn đưa vào). Người khác xem + tải. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
- * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the). onDoi(đường dẫn mới | null).
+ * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the | ban_chay | moi | hot | dac_biet | uu_dai). onDoi(đường dẫn mới | null).
  */
 const NHAN_LOAI = { nap: 'gói nạp', gift: 'gift card', hang: 'hạng', nhom: 'nhóm', qua: 'quà' };   // ANH-XEM-1: tên ảnh trong hộp xem + tên tệp tải về
 export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi, layTep }) {
@@ -112,7 +112,7 @@ export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi, layTep }) {
   );
 }
 
-/** ANH-APP-1: ảnh một ô cố định màn Bán hàng (`ma` = tat_ca | nap | the) — tự đọc ảnh hiện tại (`api.oCoDinh`), sửa qua OAnhThe loại "o". Đọc lỗi → chưa ảnh. */
+/** ANH-APP-1: ảnh một ô cố định màn Bán hàng (`ma` = một trong 8 mã ô cố định) — tự đọc ảnh hiện tại (`api.oCoDinh`), sửa qua OAnhThe loại "o". Đọc lỗi → chưa ảnh. */
 export function OAnhCoDinh({ api, ma, ten, laChu, layTep }) {
   const [anh, setAnh] = useState(undefined);
   useEffect(() => { api.oCoDinh().then((o) => setAnh(o[ma] ?? null), () => setAnh(null)); }, [api, ma]);
