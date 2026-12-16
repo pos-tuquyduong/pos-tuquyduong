@@ -554,6 +554,10 @@ SOÁT BẢO MẬT: ĐẠT
   `mcp__claude-artifacts__read_artifact` ("công cụ không có trong danh sách cho phép"); đề xuất chat chép demo vào `thiet_ke/demo_kenh.html`.
 
 ## Phát hiện
+- (16.12, cổng bước 11.4) `node kiem_tra_truoc_khi_giao.js --day-du` chạy riêng trên máy mây này mất ~18 phút (12:19:11 → xong trước 12:37:13,
+  XANH: Tổng phép kiểm 227, "✓ Qua hết") — vượt hạn 900 s mà `tu_chay/cong.js:322` đặt cho lệnh A13 → cổng báo `✗ [A13] … đỏ:` với phần đuôi
+  RỖNG (bị cắt giờ, không phải lỗi mã). Nhánh này không đổi `kiem_tra_truoc_khi_giao.js` (diff rỗng; 141 bài chạy thật có sẵn); bài của việc này
+  `thu_KENH1a.js` chạy 4 s. Không nới hạn, không sửa `tu_chay/` (đóng băng, ngoài Phạm vi) — chủ quán xem cổng trên GitHub Actions (cong.yml).
 - (soát vòng 2) Ô số trên tem / phiếu pha chế chỉ có "GF <mã sàn>", không kèm số nội bộ GF0007 (`client/src/utils/inPhieu.js` oSoDon). Kế hoạch Q6
   (`ke_hoach.md`) viết "bill / tem / phiếu … số nội bộ in nhỏ bên dưới", còn bản mẫu đã chốt (`ban_mau_pos.html`, `DAC_TA.md`) chỉ in số nội bộ trên bill —
   code theo bản mẫu (CLAUDE.md §9). Chủ quán xác nhận một lần khi thử tay; muốn thêm thì sửa bản mẫu trước.
@@ -632,3 +636,21 @@ Nghiệm thu (đếm đủ, phiếu `## Nghiệm thu`):
   hook. Ví dụ thật: KENH-1 vòng 2 ghi "biểu tượng thay bằng khối giả" trong khi chỉ api + AuthContext bị thay và useState bị bọc.
 - BỎ: người gác chặn `node --check` trên file có cụm bí mật của bài thử ([B-BIMAT-CHU]) và lệnh nối `node --check … && git diff` ([B-PHANTICH]) — luật đã có
   trong skill (commit trước rồi chạy), lỡ tay một lần.
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . 91bd550^ HEAD viec/KENH-1`
+Chạy ở HEAD 6c8a8b08, cây sạch. Kết quả chép nguyên văn:
+
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+
+- Truy nguyên (K2 — đỏ thì truy trước): phần đuôi lỗi RỖNG. Cùng lệnh chạy riêng ngay sau đó ở cùng HEAD → XANH ("Tổng phép kiểm: 227 · ✓ Qua hết"),
+  mất ~18 phút (12:19:11 → 12:37:13), vượt hạn 900 s của cổng (`tu_chay/cong.js:322`) → A13 đỏ vì quá giờ, không phải vì mã. `npm test` (cũng A13) qua;
+  A11 / A12 / A16 / A17 / A18 / A19 / A20 không có dòng ✗.
+- Nhánh không đổi bộ kiểm; bài của việc chạy 4 s. Không nới hạn, không sửa `tu_chay/` (đóng băng tới khai trương, ngoài Phạm vi) — ghi ở Phát hiện.
+  Chủ quán xem kết quả cổng trên GitHub Actions (cong.yml) khi mở PR; đỏ ở đó vì quá giờ thì cần quyết về hạn A13.
+- Thêm vào CHƯA KIỂM của báo cáo 7 mục: cổng `chay` trên máy mây này chưa ĐẠT trọn — chỉ còn A13 quá giờ (đo được), chưa có lần cổng XANH.
+
+HEAD ĐÃ KIỂM: 6c8a8b08
