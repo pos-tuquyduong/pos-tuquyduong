@@ -112,7 +112,7 @@ export default function NhanMon() {
             </div>
             {hoiXoa === r.k && (
               <div className="nc-hoi" data-viec="hoi-xoa">
-                Xoá nhãn &quot;{r.ten}&quot;? Đang gắn ở {r.so_mon || 0} món — xoá sẽ gỡ khỏi cả {r.so_mon || 0} món, không lấy lại được.
+                Xoá nhãn &quot;{r.ten}&quot;? Đang gắn ở {r.so_mon || 0} món — xoá sẽ gỡ khỏi cả {r.so_mon || 0} món, không lấy lại được.{r.ma_he_thong ? ' Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo.' : ''}
                 {Number(r.hien) ? ' Muốn tạm không hiện thì chọn Ẩn.' : ''}
                 <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                   {!!Number(r.hien) && <button type="button" className="btn btn-outline" data-viec="an-thay-xoa" disabled={dang} onClick={() => { suaDong(r.k, { hien: 0 }); setHoiXoa(null); }}>Ẩn thay vì xoá</button>}

@@ -468,7 +468,7 @@ async function main() {
   const tepMan = path.join(CLIENT, 'pages', 'CaiDat', 'NhuCau.jsx');
   const coMan = fs.existsSync(tepMan);
 
-  muc('[A2/A3 màn] Cài đặt quán › App khách hàng › Nhu cầu (NhuCau.jsx dựng thật)');
+  muc('[A2/A3 màn] Cài đặt quán › Nhu cầu món (NhuCau.jsx dựng thật)');
   await chay('Màn', async () => {
     if (!coMan) { k('A2h NhuCau.jsx có mặt', false); return; }
     const M = await (await chayMan(tepMan))({}, traMan(false));

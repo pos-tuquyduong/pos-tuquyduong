@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ════════════════════════════════════════════════════════════════════════
- *  THỬ NHAN-MON-1 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) là DỮ LIỆU (pos_nhan_mon, bước 077): sửa ở Cài đặt › App khách hàng › Nhãn món
+ *  THỬ NHAN-MON-1 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) là DỮ LIỆU (pos_nhan_mon, bước 077): sửa ở Cài đặt quán › Nhãn món
  *  (CHỈ chủ quán), tích ở trang món (PUT /products/thong-tin, tối đa 2), MỘT hàm quyết nhãn (server/utils/nhanMon.js) cho quầy (nhan_hien) và
  *  App (/api/kh/menu nhan[]), chip ở màn Bán hàng.
  * ════════════════════════════════════════════════════════════════════════
@@ -262,7 +262,7 @@ async function main() {
     k('A6b dựng lại bảng cho các mục sau: 4 nhãn gieo đủ mã', bang((await dsCsdl()).map((r) => r.ma_he_thong), GIEO_MA), js(await dsCsdl()));
   });
 
-  muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
+  muc('[B] Cài đặt quán › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
   await chay('B', async () => {
     const d = await docCaiDat();
     k('B1 GET trả danh sách theo thứ tự + bảng màu ĐÚNG đỏ / vàng / kem (phiếu A — không màu khác, không đen) có tên + toi_da = 2', bang((d.nhan || []).map((x) => x.ten), GIEO_TEN)
@@ -468,7 +468,7 @@ async function main() {
       && /overflow:\s*hidden/.test(chipCss) && /text-overflow:\s*ellipsis/.test(chipCss), `.bh-nhan-mon{${khoiCss}} .bh-chip-nhan{${chipCss}}`);
   });
 
-  muc('[B6] Màn Cài đặt › App khách hàng › Nhãn món (NhanMon.jsx)');
+  muc('[B6] Màn Cài đặt quán › Nhãn món (NhanMon.jsx)');
   const DS_MAN = [{ id: 1, ten: 'Mới', mau: 'vang', thu_tu: 1, hien: 1, ma_he_thong: 'moi', so_mon: 0 }, { id: 2, ten: 'Hot', mau: 'do', thu_tu: 2, hien: 1, ma_he_thong: null, so_mon: 3 },
     { id: 3, ten: 'Bán chạy', mau: 'kem', thu_tu: 3, hien: 1, ma_he_thong: null, so_mon: 0 }, { id: 4, ten: 'Đặc biệt', mau: 'do', thu_tu: 4, hien: 0, ma_he_thong: null, so_mon: 1 }];
   const MAU_MAN = [{ ma: 'do', ten: 'Đỏ', nen: '#b91c1c', chu: '#ffffff' }, { ma: 'vang', ten: 'Vàng', nen: '#f59e0b', chu: '#7f1d1d' }, { ma: 'kem', ten: 'Kem', nen: '#fef3c7', chu: '#92400e' }];

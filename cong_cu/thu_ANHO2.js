@@ -197,7 +197,7 @@ async function main() {
     const oc3 = await ocKh();
     k('S9 chủ quán xoá ảnh `uu_dai` → 200, chỉ khoá đó về null, 7 khoá còn lại giữ', la(xoa, 200) && oc3.uu_dai === null && TAT_CA_KHOA.filter((ma) => ma !== 'uu_dai').every((ma) => oc3[ma] === duong[ma]), `${moTa(xoa)} ${js(oc3)}`);
     const truoc = await soHang();
-    for (const ma of ['abc', 'constructor', 'tat_ca2']) {
+    for (const ma of ['abc', 'constructor', '__proto__', 'tat_ca2']) {
       const r = await tai(ma, png(3000, 'la'));
       k(`S10 mã lạ "${ma}" → 404 KHONG_THAY như hôm nay, không ghi dòng nào`, la(r, 404, 'KHONG_THAY') && (await soHang()) === truoc, moTa(r));
     }
@@ -288,6 +288,11 @@ async function main() {
     const luuBtn = M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0];
     o.props.onChange({ target: { value: 'abc' } });
     k('G16 gõ "abc" → nút Lưu số ngày KHOÁ; gõ 10 → mở', M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0].props.disabled === true && (o.props.onChange({ target: { value: '10' } }), M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0].props.disabled === false) && !!luuBtn);
+    const bamXoa = async (i) => { await M.tim((e) => e.props['data-viec'] === 'xoa')[i].props.onClick(); return chuCay(M.cay()); };
+    const chuXoaHot = await bamXoa(1);
+    k('G17 hỏi xoá nhãn Hot (có ô ảnh nhóm) → câu hỏi nói rõ "Ảnh nhóm đã tải … cũng bị xoá theo" (không mất ảnh mà không báo)', /Xoá nhãn "Hot"/.test(chuXoaHot) && /Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo/.test(chuXoaHot), chuXoaHot.slice(0, 200));
+    const chuXoaTuThem = await bamXoa(4);
+    k('G17b hỏi xoá nhãn tự thêm (không có ô ảnh) → KHÔNG nhắc ảnh nhóm', /Xoá nhãn "Mùa đông"/.test(chuXoaTuThem) && !/Ảnh nhóm đã tải/.test(chuXoaTuThem), chuXoaTuThem.slice(0, 200));
     const ak = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
     const A = await (await chayMan(ak))(traMan({}), { role: 'owner' });
     await A.cho();
