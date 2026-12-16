@@ -45,6 +45,8 @@ const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
 const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const MAU_GIO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+// Phần quầy (client/src — ES module, nạp thẳng bằng import của Node như thu_CKNOIDUNG1): tờ in dựng từ dữ liệu THẬT của máy chủ trong bài này.
+const napQuay = async (...p) => { try { return await import(require('url').pathToFileURL(path.join(GOC, 'client', 'src', ...p)).href); } catch (e) { return { loiNap: e.message }; } };
 
 async function main() {
   imLang();
@@ -315,6 +317,31 @@ async function main() {
     const qd = await tienMat([mon(TRA)]);
     const hqd = (await goi('GET', `/hoa-don/${qd.order?.id}`, null, tk.staff)).hoa_don || {};
     k('K24c đơn quầy tiền mặt: hoá đơn không có khoá kenh, thanh toán tiền mặt 25.000 (y bố cục cũ)', !('kenh' in hqd) && js(hqd.thanh_toan) === js([{ loai: 'tien_mat', so_tien: 25000 }]), js(hqd.thanh_toan));
+    // quầy: hai tờ của đơn sàn dựng bằng client/src/utils/hoaDon.js từ hoá đơn THẬT ở trên (số tay như K24)
+    const HQ = await napQuay('utils', 'hoaDon.js');
+    const [tui, nb] = HQ.danhSachTo ? HQ.danhSachTo(h, { invoice_kh_url: 'https://app.vd/' }, { soTo: 2 }) : [];
+    const cap = (ds) => js((ds || []).map((x) => [x.ten, x.tien]));
+    k('K24d bill túi (quầy): tiền chỉ "Giảm (quán tặng)" −10.000đ + TỔNG 92.000đ; "Đã thanh toán qua GrabFood" 92.000đ; không ô mã; khách "Chị Lan"; ô số GF GF-4821; KHÔNG dòng nội bộ',
+      js((tui?.tien || []).map((x) => [x.khoa, x.tien])) === js([['giam_quan', '−10.000đ'], ['tong', '92.000đ']]) && cap(tui?.thanh_toan) === js([['Đã thanh toán qua GrabFood', '92.000đ']])
+      && tui?.ma_diem === null && tui?.dau?.khach === 'Chị Lan' && tui?.kenh?.o_so === 'GF GF-4821' && tui?.kenh?.noi_bo === null, HQ.loiNap || `${cap(tui?.tien)} ${cap(tui?.thanh_toan)} ${js(tui?.kenh)}`);
+    k('K24e bill nội bộ (quầy): nhãn "BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH"; dòng tổng giá 102.000đ · giảm −10.000đ · khách trả 92.000đ · phí 25% −25.500đ · thuế 4,5% −4.590đ · DỰ KIẾN VỀ 61.910đ',
+      nb?.nhan === 'BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH' && cap(nb?.kenh?.noi_bo) === js([['Tổng giá GrabFood', '102.000đ'], ['Giảm quán chịu', '−10.000đ'], ['Khách trả GrabFood', '92.000đ'],
+        ['Phí sàn 25%', '−25.500đ'], ['Thuế sàn trừ 4,5%', '−4.590đ'], ['DỰ KIẾN VỀ', '61.910đ']]), HQ.loiNap || `${nb?.nhan} ${cap(nb?.kenh?.noi_bo)}`);
+    const [qk, ql] = HQ.danhSachTo ? HQ.danhSachTo(hqd, {}, { soTo: 2 }) : [];
+    k('K24f tờ đơn QUẦY (quầy) không đổi: không khoá kenh ở cả hai tờ, tờ lưu không mang nhãn nội bộ, có tiêu đề thanh toán + dòng tiền mặt 25.000đ',
+      !!qk && !('kenh' in qk) && !('kenh' in ql) && ql.nhan !== 'BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH' && qk.thanh_toan?.[0]?.khoa === 'tieu_de_tt'
+      && (qk.thanh_toan || []).some((x) => x.tien === '25.000đ'), HQ.loiNap || `${ql?.nhan} ${cap(qk?.thanh_toan)}`);
+    // quầy: phép tính HIỂN THỊ (client/src/pages/BanHang/kenh.js) trên bảng giá THẬT của GET /kenh ra đúng số máy chủ đã ghi
+    const KQ = await napQuay('pages', 'BanHang', 'kenh.js');
+    const gfQ = (await goi('GET', '/kenh', null, tk.staff)).data?.find((x) => x.tien_to === 'GF');
+    const gioQ = [{ ...mon(TRA, 2), unit_price: 1, price: 1, customer_phone: '0900' }, mon(CF)];
+    const tq = KQ.tienKenh ? KQ.tienKenh(gfQ?.bang_gia, gioQ, 10000, gfQ) : null;
+    k('K7d quầy hiện đúng số máy chủ: tổng giá kênh 102.000 · khách trả 92.000 · phí 25.500 · thuế 4.590 · về 61.910',
+      js(tq) === js({ tongKenh: 102000, giam: 10000, tong: 92000, phi: 25500, thue: 4590, ve: 61910 }), KQ.loiNap || js(tq));
+    const than = KQ.thanDonKenh ? KQ.thanDonKenh({ kenh: gfQ || {}, gio: gioQ, maSan: ' gf-1 ', tenKhach: '', giamGo: '' }) : null;
+    k('K19c quầy gửi thân danh sách trắng: chỉ kenh_id · ma_san · ten_khach · giam_quan · items; dòng không mang unit_price / price / SĐT',
+      js(Object.keys(than || {})) === js(['kenh_id', 'ma_san', 'ten_khach', 'giam_quan', 'items']) && than.ma_san === 'gf-1' && than.ten_khach === null && than.giam_quan === 0
+      && js(Object.keys(than.items[0])) === js(['product_id', 'sx_product_type', 'sx_product_id', 'quantity', 'note']), KQ.loiNap || js(than));
     const in0 = await goi('POST', '/in/lenh', { order_id: o1?.id, loai: ['pha_che', 'tem'] }, tk.staff);
     k('K25 trạm in chưa bật → lệnh in báo lỗi, đơn sàn VẪN còn (completed)', in0.status === 409 && (await don(o1?.id))?.status === 'completed', moTa(in0));
     await db.run("INSERT OR REPLACE INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi) VALUES (1, 'x', ?, 'thu')", [getNow()]).catch(() => {});
@@ -431,6 +458,13 @@ async function main() {
     const dong = (ds.orders || []).find((x) => x.id === o1?.id);
     k('K38 danh sách đơn: đơn sàn nguồn "san" kèm kênh (tên, tiền tố, màu, mã sàn); đơn quầy nguồn "quay", không khoá kenh', dong?.nguon === 'san'
       && dong?.kenh?.tien_to === 'GF' && dong?.kenh?.ma_san === 'gf-482 1' && (ds.orders || []).filter((x) => !x.kenh).every((x) => x.nguon !== 'san'), js(dong?.kenh));
+    // quầy: tem + phiếu pha chế (client/src/utils/inPhieu.js) của đơn sàn trong danh sách THẬT mang ô số tiền tố kênh; đơn quầy giữ mã rút gọn cũ
+    const IQ = await napQuay('utils', 'inPhieu.js');
+    const quay = (ds.orders || []).find((x) => !x.kenh);
+    const ly = [{ product_id: 1, product_name: 'Trà', quantity: 1 }];
+    const ma = (d) => (IQ.dungTem ? [IQ.dungTem({ ...d, items: ly }, {}, { khong_pha: [] })[0]?.ma, IQ.dungPhieuPhaChe({ ...d, items: ly }, {}, { khong_pha: [] }).ma] : []);
+    k('K23c tem + phiếu pha chế đơn sàn: ô số "GF GF-4821"; đơn quầy: tem = đuôi mã, phiếu = mã đơn (y cũ)', js(ma(dong)) === js(['GF GF-4821', 'GF GF-4821'])
+      && js(ma(quay)) === js([String(quay?.code).split('-').pop(), String(quay?.code)]), IQ.loiNap || `${js(ma(dong))} ${js(ma(quay))}`);
   }
 
   {   // K28c (chạy cuối — lùi ngày một đơn sàn): dọn dữ liệu thử CHẠY THẬT trên kho có đơn sàn — bảng theo đơn phải gom được dòng pos_don_kenh
