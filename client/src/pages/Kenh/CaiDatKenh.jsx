@@ -9,12 +9,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
-import { phanTram } from '../BanHang/kenh';
+import { bangGiaIn, phanTram } from '../BanHang/kenh';
+import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TRONG = { ten: '', tien_to: '', mau: '#0f766e', cong: '', phi: '', thue: '', thu_tu: 0 };
 const veChu = (pn) => String(Number(pn) / 10).replace('.', ',');                     // 45 → "4,5"
-const raPn = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return null; const n = Math.round(Number(s) * 10); return Number.isFinite(Number(s)) ? n : null; };
+// "4,5" → 45; quá một chữ số sau dấu phẩy ("4,55") → null (báo lỗi, KHÔNG làm tròn im lặng)
+const raPn = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return null; const x = Number(s) * 10; return Number.isFinite(x) && Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : null; };
 
 export default function CaiDatKenh() {
   const { user } = useAuth();
@@ -49,7 +51,7 @@ export default function CaiDatKenh() {
   const luu = () => {
     setLoiForm('');
     if (!String(form.ten).trim()) { setLoiForm('Nhập tên kênh'); return; }
-    if ([form.cong, form.phi, form.thue].some((v) => raPn(v) === null)) { setLoiForm('Gõ đủ + giá %, phí sàn %, thuế % (vd 25 hoặc 4,5)'); return; }
+    if ([form.cong, form.phi, form.thue].some((v) => raPn(v) === null)) { setLoiForm('Gõ đủ + giá %, phí sàn %, thuế % (vd 25 hoặc 4,5 — tối đa một chữ số sau dấu phẩy)'); return; }
     setHoiPin({ tieuDe: 'Lưu kênh bán — gõ PIN chủ quán', ten: 'lưu kênh bán', viec: luuThat });
   };
   const batTat = (k) => setHoiPin({ tieuDe: `${k.bat ? 'Tắt' : 'Bật'} kênh ${k.ten} — gõ PIN chủ quán`, ten: `${k.bat ? 'tắt' : 'bật'} kênh`,
@@ -107,7 +109,7 @@ export default function CaiDatKenh() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             <b>Bảng giá kênh:</b>
             {ds.map((k) => <button key={k.id} className="btn btn-outline" style={k.id === kenh.id ? { background: k.mau, color: '#fff', borderColor: k.mau } : { color: k.mau, borderColor: k.mau }} onClick={() => setChon(k.id)}>{k.ten}</button>)}
-            <button className="btn btn-outline" onClick={() => window.print()}><Printer size={14} /> In bảng giá</button>
+            <button className="btn btn-outline" onClick={() => inQuaIframe(taiLieuIn('Bảng giá kênh', bangGiaIn(kenh, mon), 'a4')).catch((e) => baoLoiTu('in bảng giá', e))}><Printer size={14} /> In bảng giá</button>
           </div>
           <LoiO loi={loiLuu} />
           <table style={{ width: '100%', marginTop: 8, borderCollapse: 'collapse', fontSize: 14 }}>
