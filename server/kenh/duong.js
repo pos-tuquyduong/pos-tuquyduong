@@ -61,23 +61,17 @@ function kiemKenh(g) {
   return { kenh: { ...g, ten, tien_to: tienTo, bat: g.bat === true || g.bat === 1 ? 1 : 0 } };
 }
 
-router.get('/', authenticate, async (req, res) => {
+/** Danh sách kênh kèm bảng giá: chiBat = chỉ kênh đang bật (màn Bán hàng) · false = mọi kênh (Cài đặt). */
+const traKenh = (chiBat) => async (req, res) => {
   try {
-    const ds = await duLieu.dsKenh(csdl, true);
+    const ds = await duLieu.dsKenh(csdl, chiBat);
     res.json({ data: await Promise.all(ds.map(async (k) => ({ ...k, bang_gia: await duLieu.bangGia(csdl, k) }))) });
   } catch (err) {
     loiMayChu(res, err, 'đọc kênh bán');
   }
-});
-
-router.get('/tat-ca', authenticate, checkPermission('manage_products'), async (req, res) => {
-  try {
-    const ds = await duLieu.dsKenh(csdl, false);
-    res.json({ data: await Promise.all(ds.map(async (k) => ({ ...k, bang_gia: await duLieu.bangGia(csdl, k) }))) });
-  } catch (err) {
-    loiMayChu(res, err, 'đọc kênh bán');
-  }
-});
+};
+router.get('/', authenticate, traKenh(true));
+router.get('/tat-ca', authenticate, checkPermission('manage_products'), traKenh(false));
 
 router.post('/', authenticate, chiChuQuan, async (req, res) => {
   try {
@@ -153,7 +147,7 @@ function kiemThanDon(b) {
     return [400, 'TEN_KHACH_SAI', `Tên khách tối đa ${TEN_KHACH_TOI_DA} ký tự`];
   }
   if (b.giam_quan !== undefined && !tinh.soNguyenKhongAm(b.giam_quan)) return [400, 'GIAM_QUAN_SAI', 'Giảm quán chịu là số đồng nguyên từ 0'];
-  if (!Number.isInteger(b.kenh_id)) return [400, 'KENH_TAT', 'Chọn kênh đang bật'];
+  if (!Number.isInteger(b.kenh_id)) return [400, 'KENH_SAI', 'Kênh không hợp lệ — chọn lại kênh'];
   return null;
 }
 
