@@ -124,6 +124,9 @@ DOT_BIEN = [
   ('VS-SO-SACH-SAN-AN', [(QSS, '<Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />',
     '{false && <Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />}', 1)], r'✗ K26e ', B),
   ('VS-SO-SACH-SAN-SAI-SO', [(QSS, 'so={vnd(kq.ban_hang.trong_do_san)}', 'so={vnd(kq.ban_hang.tong_ban)}', 1)], r'✗ K26e ', B),
+  # vòng sửa 4 (soát vòng 3: K40 dò chữ — chốt chết vẫn xanh): K40 chạy thật thân hàm
+  ('VS-DOI-KENH-CHOT-CHET', [(QBH, '    if (xong && !daIn) return;\n    batDauDonMoi(); setKenhId(id);', '    if (false) { if (xong && !daIn) return; }\n    batDauDonMoi(); setKenhId(id);', 1)], r'✗ K40 ', B),
+  ('VS-CHAM-MON-CHOT-CHET', [(QBH, '    if (xong) { if (!daIn) return; batDauDonMoi(); }        // chạm món', '    if (xong) { if (false && !daIn) return; batDauDonMoi(); }        // chạm món', 1)], r'✗ K40 ', B),
 ]
 
 

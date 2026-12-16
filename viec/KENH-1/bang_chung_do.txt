@@ -67,6 +67,15 @@ Vòng sửa 2 (soát độc lập vòng 2 KHÔNG ĐẠT, 16.12 — commit 86a274
   VS-MA-TRUNG-CHI-KIEM-TRUOC (gỡ UNIQUE + kiểm-trước, đột biến R3 của người soát) → K17b · VS-DOI-SOAT-SAN-AN-THE (R1) / VS-DOI-SOAT-SAN-LUON-HIEN → K26d ·
   VS-SO-SACH-SAN-AN (R2) / VS-SO-SACH-SAN-SAI-SO → K26e. (Lần chạy đầu trên gốc SẬP ở dọn dòng K17b — "no such table" — đã thêm .catch, chạy lại như trên.)
   Trên code đã vá: THỬ KENH-1a: 97 đạt · 0 hỏng.
+Vòng sửa 4 (soát vòng 3 chỉ còn lỗi NHẸ — LUAT §6.5, commit 4953cc14): K40 thôi dò chữ — CHẠY thân thật từng hàm của BanHangMoi.jsx gọi batDauDonMoi
+  trong môi trường giả (xong / daIn theo ca; batDauDonMoi, setKenhId là gián điệp đếm). Số ca không đổi (K40 vẫn một ca).
+  Chạy lại trên cây gốc goc2/ (bài đã commit chép vào goc2/cong_cu/):
+  THỬ KENH-1a: 9 đạt · 88 hỏng   (9 ca xanh = 9 ca K5 như vòng 1)
+  ✗ K40 … — 4 lời gọi / 4 hàm [{"ten":"chamMon","chua":0,"daIn":1},{"ten":"chamNap","chua":0,"daIn":1},{"ten":"chamGiftQuay","chua":0,"daIn":1},
+    {"ten":"chamThe","chua":0,"daIn":1}] doiKenh: null null   (gốc chưa có doiKenh; bốn hàm cũ cho thấy khung chạy tới lời gọi khi đã In — đối chứng)
+  Bằng chứng đỏ trên bản vá vòng 2 = đột biến chốt chết của người soát (R3-K40-CHOT-CHET) = VS-DOI-KENH-CHOT-CHET → BẮT ở K40; thêm VS-CHAM-MON-CHOT-CHET
+  (chốt chết ở chamMon) → BẮT; BV-DOI-KENH-CHOT, VS-DOI-KENH-CHOT-SAU vẫn BẮT.
+  Trên code đã vá: THỬ KENH-1a: 97 đạt · 0 hỏng.
 SỐ CA cong_cu/thu_KENH1a.js: 97
 
 == 3. Bài cũ đổi vì hành vi đã duyệt (LUAT §6 mục 8–9: bản GỐC của bài chạy trên code mới ĐỎ → bài sửa thường, thêm ca đỏ trên gốc) ==

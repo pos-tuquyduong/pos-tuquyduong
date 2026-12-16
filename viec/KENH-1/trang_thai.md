@@ -88,8 +88,9 @@
 | vòng sửa 2 · `BanHangMoi.jsx` doiKenh: chốt màn kết thúc chưa In | BV-DOI-KENH-CHOT (K40), VS-DOI-KENH-CHOT-SAU (K40) |
 | vòng sửa 2 · 089 UNIQUE mã sàn là chốt thật (không phải kiểm-trước) | VS-MA-TRUNG-CHI-KIEM-TRUOC (K17b) |
 | vòng sửa 2 · nhánh vẽ màn Đối soát / Sổ sách (vẽ thật) | VS-DOI-SOAT-SAN-AN-THE (K26d), VS-DOI-SOAT-SAN-LUON-HIEN (K26d), VS-SO-SACH-SAN-AN (K26e), VS-SO-SACH-SAN-SAI-SO (K26e) |
+| vòng sửa 4 · K40 chạy thật thân hàm (chốt chết phải bị bắt) | VS-DOI-KENH-CHOT-CHET (K40), VS-CHAM-MON-CHOT-CHET (K40) |
 
-Tên đủ 66 đột biến (49 + 10 của vòng sửa 1 + 7 của vòng sửa 2): BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
+Tên đủ 68 đột biến (49 + 10 của vòng sửa 1 + 7 của vòng sửa 2 + 2 của vòng sửa 4): BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
 VS-QUAY-NHAN-GIA-SUA · VS-KENH-TRANG-THEM-PHONE · BV-KENH-KHONG-NHAN · VS-GIAM-LON-HON-TONG · VS-GIAM-TONG-CONG-1 · BV-GIAM-QUAN ·
 VS-PHI-TREN-TONG-SAU-GIAM · VS-LAM-TRON-XUONG · VS-SAN-TRA-0 · BV-TRU-KHO · VS-CHU-QUAN-CHO-QUAN-LY · BV-PIN · VS-NHAT-KY-SAI-CUA ·
 VS-SAN-HUY-MOI-DON · VS-SAN-HUY-VAO-LY-DO-CHUNG · BV-SAN-HUY · BV-SAN-HUY-TRA-KHO · BV-XOA-DON-SAN · BV-DEN-DON-SAN ·
@@ -99,7 +100,8 @@ VS-NOI-BO-CA-TO-KHACH · BV-NHAN-NOI-BO · VS-NHAN-NOI-BO-MOI-DON · BV-O-SO-TEM
 BV-CACH-TRA-SAN · VS-HUY-SAN-KHONG-BAT-DO · VS-SAN-HUY-CA-DON-QUAY · BV-MENU-KENH ·
 BV-TRAM-KENH · VS-TRAM-KENH-THIEU-MA · BV-DOI-SOAT-SAN-MAN · VS-DOI-SOAT-SAN-VE-LA-TONG · BV-SO-SACH-SAN-MAN · VS-GIA-SUA-KHONG-TRAN ·
 VS-KENH-ID-LA-TAT · VS-BANG-GIA-KHONG-THOAT · BV-BANG-GIA-LOC · VS-DON-QUAY-TAT-DIEM · BV-DOI-KENH-CHOT · VS-DOI-KENH-CHOT-SAU ·
-VS-MA-TRUNG-CHI-KIEM-TRUOC · VS-DOI-SOAT-SAN-AN-THE · VS-DOI-SOAT-SAN-LUON-HIEN · VS-SO-SACH-SAN-AN · VS-SO-SACH-SAN-SAI-SO
+VS-MA-TRUNG-CHI-KIEM-TRUOC · VS-DOI-SOAT-SAN-AN-THE · VS-DOI-SOAT-SAN-LUON-HIEN · VS-SO-SACH-SAN-AN · VS-SO-SACH-SAN-SAI-SO ·
+VS-DOI-KENH-CHOT-CHET · VS-CHAM-MON-CHOT-CHET
 
 Kết quả (16.12): đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 88) → **TỔNG 49 đột biến · BẮT 49 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
@@ -308,7 +310,8 @@ BÀI HỌC:
    (cùng chốt với chamMon / chamNap / chamGiftQuay / chamThe). Ca K40 quét MỌI hàm của màn gọi `batDauDonMoi()` (theo đối tượng, K4): đủ 5 hàm, mỗi hàm có
    chốt TRƯỚC lời gọi · BV-DOI-KENH-CHOT, VS-DOI-KENH-CHOT-SAU.
 2. K26d / K26e chỉ dò chuỗi (vòng sửa 1 ghi "khoá chỗ vá" là SAI — người soát cài R1 / R2 thì sống) → nay VẼ THẬT `DoiSoat.jsx` / `SoSach.jsx` (hàm `veMan`
-   trong bài: esbuild + React thật + react-dom/server; chỉ thay `utils/api` và `contexts/AuthContext`; kq = câu trả THẬT của GET /reports/doi-soat,
+   trong bài: esbuild + React thật + react-dom/server; chỉ thay `utils/api` và `contexts/AuthContext`, và bọc useState để lời gọi useState(null) đầu
+   tiên nhận kq — sửa ở vòng sửa 4; kq = câu trả THẬT của GET /reports/doi-soat,
    /reports/so-sach). K26d còn khoá chiều ngược (kỳ không đơn sàn → không thẻ). R1 = VS-DOI-SOAT-SAN-AN-THE, R2 = VS-SO-SACH-SAN-AN, thêm
    VS-DOI-SOAT-SAN-LUON-HIEN, VS-SO-SACH-SAN-SAI-SO — đều BẮT.
 3. K17 không phân biệt UNIQUE thật với kiểm-trước (lỗi vòng 1 số 5 phần K17 bị sót ở vòng sửa 1) → K17b: câu ghi THẲNG một mã chuẩn đã có ở cùng kênh vào
