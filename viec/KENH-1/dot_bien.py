@@ -21,6 +21,8 @@ B = 'thu_KENH1a.js'
 QH, QI, QK, QG = 'client/src/utils/hoaDon.js', 'client/src/utils/inPhieu.js', 'client/src/pages/BanHang/kenh.js', 'client/src/pages/Orders/donGop.js'
 B2 = 'thu_DONGOP1.js'
 QY, QM = 'client/src/components/HopHuyDon.jsx', 'client/src/pages/QuanLy/menu.js'
+HI, QDS = 'server/utils/hangDoiIn.js', 'client/src/components/DoiSoat.jsx'
+QDF, QSS = 'client/src/components/doiSoatSan.js', 'client/src/components/SoSach.jsx'
 TAT = "if (!kenh || Number(kenh.bat) !== 1) return { huy: true, status: 400"
 GIAM = 'if (giam > tien.tong_gia_kenh) {'
 DS_LY_DO = 'docLyDoHuy(body, donSan ? { ...LY_DO_HUY, ...LY_DO_SAN_HUY } : LY_DO_HUY)'
@@ -98,6 +100,19 @@ DOT_BIEN = [
   ('VS-HUY-SAN-KHONG-BAT-DO', [(QY, ' && (!laSan || !!doDaPha);', ';', 1)], r'✗ H9a ', 'thu_HUYLIEN1.js'),
   ('VS-SAN-HUY-CA-DON-QUAY', [(QY, 'const dsHien = laSan ? [LY_DO_SAN, ...dsLyDo] : dsLyDo;', 'const dsHien = [LY_DO_SAN, ...dsLyDo];', 1)], r'✗ H9c ', 'thu_HUYLIEN1.js'),
   ('BV-MENU-KENH', [(QM, "    { ten: 'Kênh bán', to: '/settings?the=kenh',", "    { ten: 'Kênh bán (bỏ)', to: '/settings?the=kenh',", 1)], r'✗ A3c ', 'thu_GONMENU1.js'),
+  # ── vòng sửa 1 (soát độc lập): trạm in · màn Đối soát / Sổ sách · trần giá sửa · mã kênh sai · tờ In bảng giá · đơn quầy (K5) ──
+  ('BV-TRAM-KENH', [(HI, '...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {})', '', 1)], r'✗ K23d ', B),
+  ('VS-TRAM-KENH-THIEU-MA', [(HI, '...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {})', '...(hoaDon.kenh ? { kenh: { ten: hoaDon.kenh.ten } } : {})', 1)], r'✗ K23d ', B),
+  ('BV-DOI-SOAT-SAN-MAN', [(QDS, '{dongDonSan(t.don_san).map((s) => <div key={s}>{s}</div>)}', '{null}', 1)], r'✗ K26d ', B),
+  ('VS-DOI-SOAT-SAN-VE-LA-TONG', [(QDF, 'dự kiến về ${tien(d.du_kien_ve)}', 'dự kiến về ${tien(d.tong)}', 1)], r'✗ K26d ', B),
+  ('BV-SO-SACH-SAN-MAN', [(QSS, '<Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />', '', 1)], r'✗ K26e ', B),
+  ('VS-GIA-SUA-KHONG-TRAN', [(KT, 'Number.isSafeInteger(x)', 'Number.isInteger(x)', 1)], r'✗ K8c gia_sua 1e21 ', B),
+  ('VS-KENH-ID-LA-TAT', [(KD, "Number.isInteger(b.kenh_id)) return [400, 'KENH_SAI', 'Kênh không hợp lệ — chọn lại kênh']",
+    "Number.isInteger(b.kenh_id)) return [400, 'KENH_TAT', 'Chọn kênh đang bật']", 1)], r'✗ K2d ', B),
+  ('VS-BANG-GIA-KHONG-THOAT', [(QK, '<td style="padding:2mm 0">${thoat(p.name)}</td>', '<td style="padding:2mm 0">${p.name}</td>', 1)], r'✗ K6d ', B),
+  ('BV-BANG-GIA-LOC', [(QK, '.filter((p) => kenh.bang_gia?.mon?.[p.id] != null)', '', 1)], r'✗ K6d ', B),
+  ('VS-DON-QUAY-TAT-DIEM', [(O, "if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap && !giftBan;",
+    "if (false) coDiem = !goiNap && !giftBan;", 1)], r'✗ K30 ', B),
 ]
 
 

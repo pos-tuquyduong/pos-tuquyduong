@@ -522,7 +522,7 @@ async function main() {
       && js(ma(quay)) === js([String(quay?.code).split('-').pop(), String(quay?.code)]), IQ.loiNap || `${js(ma(dong))} ${js(ma(quay))}`);
   }
 
-  {   // K28c (chạy cuối — lùi ngày một đơn sàn): dọn dữ liệu thử CHẠY THẬT trên kho có đơn sàn — bảng theo đơn phải gom được dòng pos_don_kenh
+  {   // K28c (chạy cuối — lùi ngày một đơn sàn): bước LIỆT KÊ của dọn dữ liệu thử (POST /don-thu/liet-ke — không xoá gì) chạy thật trên kho có đơn sàn — bảng theo đơn phải gom được dòng pos_don_kenh
     const ngay = (n) => new Date(Date.parse(getToday() + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
     await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [ngay(2) + 'T10:00:00', o1?.id]);
     const lk = await goi('POST', '/don-thu/liet-ke', { truoc_ngay: ngay(1) }, tk.owner);
