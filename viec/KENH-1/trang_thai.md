@@ -653,4 +653,6 @@ Chạy ở HEAD 6c8a8b08, cây sạch. Kết quả chép nguyên văn:
   Chủ quán xem kết quả cổng trên GitHub Actions (cong.yml) khi mở PR; đỏ ở đó vì quá giờ thì cần quyết về hạn A13.
 - Thêm vào CHƯA KIỂM của báo cáo 7 mục: cổng `chay` trên máy mây này chưa ĐẠT trọn — chỉ còn A13 quá giờ (đo được), chưa có lần cổng XANH.
 
-HEAD ĐÃ KIỂM: 6c8a8b08
+Chat POS bàn 51 (16.12 20:25): gộp origin/main (#235 ANH-O-2) — xung đột 4 file chữ / bài thử menu (theCaiDat.js, Settings.jsx TEN_THE, thu_GONMENU1 A3c, thu_GONMENU2 B2c / B3a) ghép CẢ HAI bên (Kênh bán + Nhãn món + Nhu cầu món: Cài đặt quán 13 nút, 21 nút /settings?the=); client/dist build lại. thu_GONMENU2 63/0; thu_GONMENU1 phần client đạt (phần máy chủ cần node_modules gốc — giao cổng cong-chay).
+
+HEAD ĐÃ KIỂM: f80435a1
