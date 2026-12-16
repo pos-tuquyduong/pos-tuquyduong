@@ -49,6 +49,88 @@ const nap = (ten) => { try { return require(path.join(MAY_CHU, ten)); } catch (e
 const gan = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-9;
 const js = (x) => JSON.stringify(x);
 
+/** Màn XemPhieu.jsx THẬT (bản trong MAY_CHU/../client/src — đột biến dùng bản sao) dựng bằng esbuild, chạy với React GIẢ — chép khuôn thu_ANHXEM1:
+ *  hook theo từng component (khoá = đường đi trong cây), setState vẽ lại cả cây ở vi tác vụ, effect chạy sau mỗi lần vẽ (deps so như React).
+ *  utils/api · thongBaoKho là bản giả ghi lời gọi (G.api); window.prompt trả lý do cố định. Không jsdom. */
+async function veManXemPhieu() {
+  const FRAG = Symbol('frag');
+  let CUR = null;
+  const R = {
+    Fragment: FRAG,
+    jsx: (type, props, key) => ({ type, props: props || {}, key: key ?? null }),
+    createElement: (type, props, ...ch) => ({ type, props: { ...(props || {}), ...(ch.length ? { children: ch.length === 1 ? ch[0] : ch } : {}) }, key: props?.key ?? null }),
+    useState(d) { const h = CUR, i = h.i++; if (!(i in h.s)) h.s[i] = { v: typeof d === 'function' ? d() : d }; const o = h.s[i]; return [o.v, (x) => { o.v = typeof x === 'function' ? x(o.v) : x; h.lai(); }]; },
+    useEffect(fn, deps) {
+      const h = CUR, i = h.i++; const o = h.s[i] || (h.s[i] = { don: null });
+      if (!('deps' in o) || !deps || deps.length !== o.deps.length || deps.some((x, j) => !Object.is(x, o.deps[j]))) {
+        o.deps = deps || []; h.fx.push(() => { if (typeof o.don === 'function') o.don(); o.don = fn(); });
+      }
+    },
+    useRef(d) { const h = CUR, i = h.i++; return h.s[i] || (h.s[i] = { current: d }); },
+    useMemo(fn) { return fn(); }, useCallback: (f) => f, useId: () => ':r1:',
+    createContext: (d) => ({ _d: d, Provider: ({ children }) => children }), useContext: (c) => c._d, memo: (f) => f, forwardRef: (f) => (p) => f(p, null),
+  };
+  R.jsxs = R.jsx; R.useLayoutEffect = R.useEffect;
+  const ve = (goc) => {
+    const kho = new Map(); const fx = []; let hen = false; const man = { cay: [] };
+    // vẽ lại ở tác vụ SAU (như bộ lập lịch của React: mọi setState trong cùng chuỗi await gom một lần vẽ); vẽ sập → ghi man.loi (ca kiểm), không làm sập bài
+    const lai = () => { if (!hen) { hen = true; setTimeout(() => { hen = false; try { man.ve(); } catch (e) { man.loi = man.loi || e; } }, 0); } };
+    const bung = (el, p, cha) => {
+      if (el == null || typeof el === 'boolean') return [];
+      if (Array.isArray(el)) return el.flatMap((x, i) => bung(x, `${p}.${x && x.key != null ? 'k' + x.key : i}`, cha));
+      if (typeof el !== 'object') return [String(el)];
+      if (el.type === FRAG) return bung(el.props.children, p + '.f', cha);
+      if (typeof el.type === 'function') {
+        const id = `${p}/${el.type.name}`;
+        let h = kho.get(id); if (!h) kho.set(id, (h = { s: [], fx, lai }));
+        h.dung = true; h.i = 0; CUR = h;
+        let ra; try { ra = el.type(el.props); } finally { CUR = null; }
+        return bung(ra, id, cha);
+      }
+      const n = { type: el.type, props: el.props, cha, kids: [] };
+      n.kids = bung(el.props.children, `${p}/${el.type}`, n);
+      return [n];
+    };
+    man.ve = () => {
+      for (const h of kho.values()) h.dung = false;
+      man.cay = bung(goc(), '', null);
+      for (const [id, h] of kho) if (!h.dung) { for (const o of h.s) if (o && typeof o.don === 'function') o.don(); kho.delete(id); }
+      for (const f of fx.splice(0)) f();
+    };
+    man.ve();
+    man.tim = (f) => { const ra = []; const d = (ns) => { for (const n of ns) if (typeof n === 'object') { if (f(n)) ra.push(n); d(n.kids); } }; d(man.cay); return ra; };
+    return man;
+  };
+  const chu = (n) => (typeof n === 'string' ? n : n.kids.map(chu).join(''));
+  const cho = () => new Promise((ok) => setTimeout(ok, 5));
+  const bam = async (n) => { if (!n) throw new Error('không thấy nút để bấm'); for (let x = n; x; x = x.cha) if (typeof x.props.onClick === 'function') { await x.props.onClick({ stopPropagation() {}, preventDefault() {}, target: n }); break; } await cho(); };
+  const G = { api: [], get: () => ({}), post: () => ({}) };
+  const goi = (ten) => async (u, b) => { G.api.push([ten, u, b]); return (G[ten] || (() => ({})))(u, b); };
+  const VO = {
+    api: { api: { get: goi('get'), post: goi('post'), put: goi('put'), delete: goi('delete'), request: goi('request'), taiTep: goi('taiTep') } },
+    thongBaoKho: { baoXong: () => {}, baoLoiTu: (t, e) => { G.api.push(['loi', t, e && e.message]); }, baoLoi: () => {}, lyDoLoi: (e) => (e && e.message) || 'lỗi' },
+  };
+  const VO_MAU = /(?:^|[\\/])(utils[\\/]api|thongBaoKho)(\.jsx?)?$/;
+  const nghe = { addEventListener() {}, removeEventListener() {} };
+  globalThis.window = { ...nghe, prompt: () => 'nhập sai giá', print() {}, location: { pathname: '/', href: '' }, innerWidth: 390, innerHeight: 844 };
+  globalThis.document = { ...nghe, head: { appendChild() {} }, body: { appendChild() {} }, createElement: () => ({ remove() {}, click() {} }) };
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = await esbuild.build({
+    stdin: { contents: `export { default as XemPhieu } from ${js(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'XemPhieu.jsx'))};`,
+      resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', packages: 'external', keepNames: true, logLevel: 'silent',
+    loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}' },
+    plugins: [{ name: 'vo-kho2c', setup(b) { b.onResolve({ filter: VO_MAU }, (a) => ({ path: `vo:${a.path.match(VO_MAU)[1].split(/[\\/]/).pop()}`, external: true })); } }],
+  });
+  const RONG = new Proxy({}, { get: (_, n) => (n === '__esModule' ? false : () => null) });
+  const nap = (ten) => (ten === 'react' || ten === 'react/jsx-runtime' || ten === 'react/jsx-dev-runtime' ? R
+    : ten === 'react-dom' ? { createPortal: (x) => x } : ten.startsWith('vo:') ? VO[ten.slice(3)] : RONG);
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, nap);
+  return { XemPhieu: mo.exports.XemPhieu, R, ve, chu, cho, bam, G };
+}
+
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -358,7 +440,6 @@ async function main() {
     js(r1.dong) === js([{ lo_id: 1, khoa: 'nl:1', luong: 3 }, { lo_id: 9, khoa: 'nl:1', luong: -3 }]) && r2.thieu?.khoa === 'nl:1' && gan(r2.thieu?.luong, 3)
     && js(r3.dong?.slice(1)) === js([{ lo_id: 9, khoa: 'nl:1', luong: -2 }, { lo_id: 10, khoa: 'nl:1', luong: -1 }]) && r4.thieu?.khoa === 'nl:1' && js(r5.dong) === '[]',
   js([r1, r2, r3, r4, r5]));
-  const xp = doc(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'XemPhieu.jsx'));
   // Thân gửi máy chủ: CHẠY hàm thuần của màn (pages/Kho/suaPhieu.js) — không dò chữ (soát vòng 2). Số mong đợi tính tay.
   let SP = {};
   try { SP = await import(require('url').pathToFileURL(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'suaPhieu.js')).href); } catch (e) { SP = { loiNap: e.message }; }
@@ -383,17 +464,82 @@ async function main() {
       { nguyen_lieu_id: 6, luong: 2, gia: '5', don_vi_gia: 'kg', han_dung: '2026-12-31' }]), js(b2));
   const b3 = chay(() => SP.thanSua(dlPN, soMoi, { ...t0, ghi_chu: 'HĐ 999' }));
   k('C21b đổi ghi chú → gửi ghi_chu "HĐ 999"', b3?.ghi_chu === 'HĐ 999', js(b3));
-  const chuDD = chay(() => [SP.chuDaDung(dlPN, dlPN.dong[0]), SP.chuDaDung(dlPN, dlPN.dong[1])]);
-  k('C21g chữ "đã dùng": dòng Gừng (id 5) → " · đã dùng 300 g"; dòng chưa dùng → ""', js(chuDD) === js([' · đã dùng 300 g', '']), js(chuDD));
-  // Phần JSX (không chạy được ở đây — thao tác tay): neo chuỗi MỚI, RIÊNG, mỗi neo có đột biến (dot_bien.py)
-  k('C21d màn: mở Sửa phiếu nhận dựng ô từ themBanDau; ô giá / hạn / ghi chú gắn value + onChange; hiện chuDaDung; nút Huỷ ẩn khi phan_da_dung có phần tử; '
-    + 'phiếu kiểm kê không chỉ sang "sửa"; đổi phiếu → đóng ô sửa', /setThem\(p\.loai === 'PN' \? themBanDau\(dl\) : null\)/.test(xp)
-    && /placeholder="giá" value=\{them\[d\.id\]\.gia\}\s*onChange=\{\(e\) => setThem\(\{ \.\.\.them, \[d\.id\]: \{ \.\.\.them\[d\.id\], gia: e\.target\.value \} \}\)\}/.test(xp)
-    && /type="date" value=\{them\[d\.id\]\.han\} onChange=\{\(e\) => setThem\(\{ \.\.\.them, \[d\.id\]: \{ \.\.\.them\[d\.id\], han: e\.target\.value \} \}\)\}/.test(xp)
-    && /value=\{them\.ghi_chu\} onChange=\{\(e\) => setThem\(\{ \.\.\.them, ghi_chu: e\.target\.value \}\)\}/.test(xp)
-    && /\{chuDaDung\(dl, d\)\}/.test(xp) && /\{chuDaDung\(dl, m\)\}/.test(xp) && /thanSua\(dl, sua, them\)/.test(xp)
-    && /phan_da_dung\?\.length\s*\?/.test(xp) && /không huỷ được\{p\.loai === 'KK' \? '' : ', chỉ sửa số được'\}/.test(xp)
-    && /useEffect\(\(\) => \{ setDl\(null\); setSua\(null\); tai\(\); \}, \[id\]\)/.test(xp), '');
+  const b4 = chay(() => SP.thanSua(dlPN, soMoi, { ...t0, ghi_chu: '' }));
+  k('C21b2 xoá trắng ghi chú → gửi ghi_chu "" (không lấy lại ghi chú cũ)', b4?.ghi_chu === '', js(b4));
+  const dlPX = { phieu: { loai: 'PX' }, phan_da_dung: [{ san_pham_id: 9, luong_hien: 3, don_vi: 'phần' }] };
+  const chuDD = chay(() => [SP.chuDaDung(dlPN, dlPN.dong[0]), SP.chuDaDung(dlPN, dlPN.dong[1]), SP.chuDaDung(dlPX, { san_pham_id: 9 }), SP.chuDaDung(dlPX, { san_pham_id: 8 })]);
+  k('C21g chữ "đã dùng": nguyên liệu Gừng (id 5) → " · đã dùng 300 g"; nguyên liệu chưa dùng → ""; món thành phẩm 9 → " · đã dùng 3 phần"; món 8 → ""',
+    js(chuDD) === js([' · đã dùng 300 g', '', ' · đã dùng 3 phần', '']), js(chuDD));
+  const bDH = chay(() => SP.thanSua({ phieu: { loai: 'DH' }, dong: [{ id: 1, nguyen_lieu_id: 5, luong: 1, luong_hien: 1000 }, { id: 2, nguyen_lieu_id: 6, luong: 1, luong_hien: 1 }] },
+    { 1: '500', 2: '0' }, null));
+  const bPS = chay(() => SP.thanSua({ phieu: { loai: 'PS', su_co: 'het_han', ghi_chu: 'mốc' }, dong: [{ id: 1, nguyen_lieu_id: 5, lo_id: 7, luong: 1, luong_hien: 1000 },
+    { id: 2, san_pham_id: 9, luong: 2, luong_hien: 2 }] }, { 1: '200', 2: '1' }, null));
+  k('C21n (đường cũ dời sang suaPhieu.js) DH → { nguyen_lieu: [5: 0,5] } (dòng số 0 bỏ); PS hết hạn → { su_co, ghi_chu, muc: [lô 7: 0,2 · món 9: 1] }',
+    js(bDH) === js({ nguyen_lieu: [{ nguyen_lieu_id: 5, luong: 0.5 }] })
+    && js(bPS) === js({ su_co: 'het_han', ghi_chu: 'mốc', muc: [{ lo_id: 7, luong: 0.2 }, { san_pham_id: 9, luong: 1 }] }), `${js(bDH)} ${js(bPS)}`);
+  // ════════ I — màn XemPhieu VẼ THẬT (soát vòng 3: không dò chữ) — khuôn thu_ANHXEM1: esbuild + React giả (hook theo component, setState vẽ lại) ════════
+  muc('I · màn XemPhieu vẽ thật: mở Sửa phiếu nhận lô đã dùng, gõ ô, Lưu, đổi phiếu khi đang sửa, phiếu kiểm kê');
+  const M = await veManXemPhieu();
+  const PHIEU = {
+    1: { phieu: { id: 1, loai: 'PN', trang_thai: 'da_duyet', so_phieu: 'PN-1', ghi_chu: 'HĐ 1', thay_cho_id: 2, nguoi_tao: 'ql', tao_luc: '2026-12-10T09:00:00' },
+      dong: [{ id: 11, nguyen_lieu_id: 5, ten: 'Gừng', loai: 'nhap', luong: 1, luong_hien: 1000, don_vi: 'g', don_gia: 10000, han_dung: '2026-12-20T23:59:59' }],
+      tong: [], theo_mon: [], anh: [], phan_da_dung: [{ nguyen_lieu_id: 5, ten: 'Gừng', luong_hien: 300, don_vi: 'g' }] },
+    2: { phieu: { id: 2, loai: 'PN', trang_thai: 'huy', so_phieu: 'PN-0', ghi_chu: 'HĐ 0', thay_bang_id: 1, nguoi_tao: 'ql', tao_luc: '2026-12-09T09:00:00' },
+      dong: [{ id: 21, nguyen_lieu_id: 5, ten: 'Gừng', loai: 'nhap', luong: 1.1, luong_hien: 1100, don_vi: 'g', don_gia: 10000, han_dung: null }], tong: [], theo_mon: [], anh: [], phan_da_dung: [] },
+    3: { phieu: { id: 3, loai: 'KK', trang_thai: 'da_duyet', so_phieu: 'KK-1', nguoi_tao: 'chu', tao_luc: '2026-12-10T09:00:00' },
+      dong: [{ id: 31, nguyen_lieu_id: 5, ten: 'Gừng', loai: 'kiem_ke', tang: true, luong: 0.2, luong_hien: 200, don_vi: 'g' }], tong: [], theo_mon: [], anh: [],
+      phan_da_dung: [{ nguyen_lieu_id: 5, ten: 'Gừng', luong_hien: 100, don_vi: 'g' }] },
+    4: { phieu: { id: 4, loai: 'PN', trang_thai: 'da_duyet', so_phieu: 'PN-2', ghi_chu: 'HĐ 4', nguoi_tao: 'ql', tao_luc: '2026-12-10T09:00:00' },
+      dong: [{ id: 41, nguyen_lieu_id: 6, ten: 'Chanh', loai: 'nhap', luong: 1, luong_hien: 1, don_vi: 'kg', don_gia: 20000, han_dung: null }], tong: [], theo_mon: [], anh: [], phan_da_dung: [] },
+  };
+  M.G.get = (u) => { const m = /\/kho\/phieu\/(\d+)$/.exec(u); return m ? JSON.parse(js(PHIEU[m[1]])) : { data: {} }; };
+  M.G.post = (u) => (/\/sua$/.test(u) ? JSON.parse(js(PHIEU[4])) : {});
+  const moMan = (id) => { const pr = { id, vaiTro: 'owner', duyetDuoc: true, tenDangNhap: 'chu', dong() {} }; const m = M.ve(() => M.R.jsx(M.XemPhieu, pr));
+    pr.moPhieu = (x) => { pr.id = x; m.ve(); }; return m; };
+  const thu = async (ten, f) => { try { await f(); } catch (e) { k(ten, false, `bài vẽ sập: ${String(e && e.message).slice(0, 160)}`); } };
+  const nutCo = (m, ten) => m.tim((n) => n.type === 'button' && M.chu(n).trim() === ten)[0];
+  const oGia = (m) => m.tim((n) => n.type === 'input' && n.props.placeholder === 'giá')[0];
+  const oHan = (m) => m.tim((n) => n.type === 'input' && n.props.type === 'date')[0];
+  const oGhiChu = (m) => m.tim((n) => n.type === 'input' && !n.props.type && n.props.className === 'input')[0];
+  const go = async (o, v) => { o?.props.onChange?.({ target: { value: v } }); await M.cho(); };
+  await thu('C21h màn phiếu nhận lô đã dùng', async () => {
+    const m = moMan(1); await M.cho();
+    const ch = m.cay.map(M.chu).join('');
+    k('C21h mở phiếu nhận lô đã dùng: KHÔNG nút "Huỷ phiếu", có "Đã dùng 300 g Gừng — không huỷ được, chỉ sửa số được", có nút "Sửa", chưa có ô giá',
+      !nutCo(m, 'Huỷ phiếu') && /Đã dùng 300 g Gừng — không huỷ được, chỉ sửa số được/.test(ch) && !!nutCo(m, 'Sửa') && !oGia(m), ch.slice(0, 200));
+    await M.bam(nutCo(m, 'Sửa'));
+    const ch2 = m.cay.map(M.chu).join('');
+    k('C21i bấm Sửa → ô giá "10" (đ/g), ô hạn kiểu ngày "2026-12-20", ô ghi chú "HĐ 1", chữ "đã dùng 300 g" cạnh dòng', oGia(m)?.props.value === '10'
+      && oHan(m)?.props.value === '2026-12-20' && oGhiChu(m)?.props.value === 'HĐ 1' && / · đã dùng 300 g/.test(ch2),
+    js([oGia(m)?.props.value, oHan(m)?.props.value, oGhiChu(m)?.props.value]));
+    await go(oGia(m), '12'); await go(oHan(m), '2026-12-31'); await go(oGhiChu(m), 'HĐ 9');
+    k('C21j gõ giá "12", hạn "2026-12-31", ghi chú "HĐ 9" → mỗi ô hiện đúng chữ vừa gõ', oGia(m)?.props.value === '12' && oHan(m)?.props.value === '2026-12-31'
+      && oGhiChu(m)?.props.value === 'HĐ 9', js([oGia(m)?.props.value, oHan(m)?.props.value, oGhiChu(m)?.props.value]));
+    M.G.api = [];
+    await M.bam(nutCo(m, 'Lưu thành phiếu mới')); await M.cho();
+    const gui = M.G.api.find((x) => x[0] === 'post');
+    k('C21o bấm "Lưu thành phiếu mới" → POST /kho/phieu/1/sua { ly_do, ghi_chu "HĐ 9", dòng Gừng 1 kg: gia "12" + don_vi_gia "g", hạn "2026-12-31" }; mở phiếu mới, ô sửa đóng',
+      gui?.[1] === '/kho/phieu/1/sua' && js(gui?.[2]) === js({ ly_do: 'nhập sai giá', ghi_chu: 'HĐ 9', dong: [{ nguyen_lieu_id: 5, luong: 1, gia: '12', don_vi_gia: 'g', han_dung: '2026-12-31' }] })
+      && !m.loi && !oGia(m) && /PN-2/.test(m.cay.map(M.chu).join('')), m.loi ? `vẽ sập: ${m.loi.message}` : js(gui));
+  });
+  await thu('C21k đổi phiếu khi đang sửa', async () => {
+    const m = moMan(1); await M.cho();
+    await M.bam(nutCo(m, 'Sửa'));
+    const coO = !!oGia(m);
+    await M.bam(nutCo(m, 'Thay cho phiếu cũ')); await M.cho();
+    k('C21k đang sửa bấm "Thay cho phiếu cũ" → mở PN-0, KHÔNG sập, ô sửa ĐÓNG (không ô giá của phiếu trước)', coO && !m.loi && !oGia(m)
+      && /PN-0/.test(m.cay.map(M.chu).join('')), m.loi ? `vẽ sập: ${m.loi.message}` : m.cay.map(M.chu).join('').slice(0, 120));
+  });
+  await thu('C21l phiếu kiểm kê', async () => {
+    const m = moMan(3); await M.cho();
+    const ch = m.cay.map(M.chu).join('');
+    k('C21l phiếu kiểm kê lô đã dùng: "— không huỷ được", KHÔNG "chỉ sửa số được", không nút "Huỷ phiếu"', /Đã dùng 100 g Gừng — không huỷ được/.test(ch)
+      && !/chỉ sửa số được/.test(ch) && !nutCo(m, 'Huỷ phiếu'), ch.slice(0, 200));
+  });
+  await thu('C21m phiếu nhận chưa dùng', async () => {
+    const m = moMan(4); await M.cho();
+    k('C21m (K5) phiếu nhận lô CHƯA dùng → vẫn có nút "Huỷ phiếu", không chữ "không huỷ được"', !!nutCo(m, 'Huỷ phiếu') && !/không huỷ được/.test(m.cay.map(M.chu).join('')));
+  });
   const kt = doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'));
   k('K1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_KHO2c\.js'\)/.test(kt));
 
