@@ -86,6 +86,8 @@ async function main() {
   const tkChu = jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1h' });
   const taoNv = async (ten, vaiTro) => jwt.sign({ userId: Number((await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)', [ten, 'x', ten, vaiTro])).lastInsertRowid) }, KHOA_NV, { expiresIn: '1h' });
   const tkNv = await taoNv('nv_thu', 'staff'), tkQl = await taoNv('ql_thu', 'manager');
+  await db.run("DELETE FROM pos_permissions WHERE role = 'manager' AND permission = 'manage_settings'");
+  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");   // quán thật cấp quyền cài đặt cho quản lý; kho thử trắng nên cấp tay
   const so = async (sql, p = []) => Number((await db.queryOne(sql, p).catch(() => null))?.n ?? -1);
 
   const goi = async (method, url, body, tk, them = {}) => {
@@ -131,7 +133,9 @@ async function main() {
   k('A4 kiểu ảnh theo BYTE THẬT (tệp .exe / SVG khai là image/png) → 400 ANH_KHONG_HOP_LE; quá 200 KB → 413 ANH_QUA_LON',
     la(aExe, 400, 'ANH_KHONG_HOP_LE') && la(aSvg, 400, 'ANH_KHONG_HOP_LE') && la(aLon, 413, 'ANH_QUA_LON'), [aExe, aSvg, aLon].map(mt).join(' | '));
   const aLa = await guiAnh(99999, ANH1), aChu = await guiAnh('abc', ANH1);
-  k('A5 số chưa có ảnh / không phải số → 404 KHONG_THAY (chỉ `moi` mới tạo)', la(aLa, 404, 'KHONG_THAY') && la(aChu, 404, 'KHONG_THAY'), mt(aLa) + ' | ' + mt(aChu));
+  const xMoi = await goi('DELETE', '/man-khach/muc/moi/anh', undefined, tkChu);
+  k('A5 số chưa có ảnh / không phải số → 404 KHONG_THAY (chỉ `moi` mới tạo); XOÁ `moi` cũng 404 (không cấp số, không ghi nhật ký "đã xoá")',
+    la(aLa, 404, 'KHONG_THAY') && la(aChu, 404, 'KHONG_THAY') && la(xMoi, 404, 'KHONG_THAY'), mt(aLa) + ' | ' + mt(aChu) + ' | ' + mt(xMoi));
   const g1 = await goi('GET', a3.j.anh);
   k('A6 đọc ảnh CÔNG KHAI (không đăng nhập): đúng byte + kiểu + nosniff + nhớ lâu', g1.status === 200 && g1.buf.equals(ANH3) && g1.h.get('content-type') === 'image/png'
     && g1.h.get('x-content-type-options') === 'nosniff' && /immutable/.test(g1.h.get('cache-control') || ''), `HTTP ${g1.status} ${g1.h.get('content-type')}`);
