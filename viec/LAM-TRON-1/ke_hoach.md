@@ -1,4 +1,13 @@
-# LAM-TRON-1 — Kế hoạch (CHỜ DUYỆT)
+# LAM-TRON-1 — Kế hoạch (ĐÃ DUYỆT 16.12 19:50 — làm phần 1a)
+
+> **Chủ quán duyệt (phiếu `27111bc`, mục "Chủ quán DUYỆT kế hoạch") — thắng mọi chỗ khác trong file này:**
+> - **Bỏ nút "Không cộng ví":** khách có SĐT trả tiền mặt LUÔN tròn lên, lẻ vào ví. `vaoVi` = đơn có SĐT (không cờ). Bỏ mọi ca / nhánh "Không cộng ví" ở mục
+>   3, 4 (T1 `khong_cong_vi`), 6 (duyệt hoàn `refunds.js` đơn `cho` của khách có SĐT — không còn), 8 (nút ở ThuTien / BanHangMoi), 11 (ca "Không cộng ví",
+>   ca `BILL_SDT_KHAC` của bill có SĐT chờ nhận). Trạng thái `cho` chỉ còn ở khách vãng lai.
+> - X1–X14 theo đề xuất; X10: `cong_cu/gia_lap/**` đã vào Phạm vi + I21, đổi phép đếm loại ví 9 → 11 được phép.
+> - **Phiếu này chỉ làm 1a** (mục 15): làm tròn + ví + bill + két + màn quầy / khách + huỷ / hoàn + đối soát + bỏ ô làm tròn giá hạng. Mục 5 (cửa
+>   `nhap-ma-bill`, mã 8 số) và mục 9 (hợp đồng) là **LAM-TRON-1b**, phiếu riêng — 1a vẫn ghi `tien_le_trang_thai = 'cho'` cho vãng lai lẻ ≥ 501.
+> - Bắt đầu code sau khi KENH-1a vào main và main đã được ghép vào nhánh (trang_thai.md Q1).
 
 > Viết 16.12.2026 trên phiếu `7d38e2f` (gồm mục "Nhập mã voucher trong App — UI và logic chuẩn" của `024d808` + 7 điểm App KH). Số dòng đọc trong
 > lượt này; sau khi KENH-1a gộp sẽ trôi — lúc làm `grep` lại. Đã qua MỘT vòng soát kế hoạch của agent phụ chỉ đọc (mục 14).
