@@ -117,7 +117,7 @@ cong_cu/thu_GIAODIEN2.js — bảng B1 thêm "Kênh bán" (/settings?the=kenh, m
   ✗ B1 nút "Kênh bán" → /settings?the=kenh · quyền manage_products
   ✗ B1 "Kênh bán": route /settings có trong App.jsx · thẻ kenh có trong Settings, quyền thẻ = manage_products  — quyền thẻ=undefined
   118 đạt · 3 hỏng → code đã vá: 121 đạt · 0 hỏng
-SỐ CA cong_cu/thu_GIAODIEN2.js: 121
+SỐ CA cong_cu/thu_GIAODIEN2.js: 125
 cong_cu/thu_GIAODIEN4.js — D5d danh sách import API của BanHangMoi thêm kenhApi
   ✗ D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: … (+ kenhApi KENH-1a)
   108 đạt · 2 hỏng (✗ A3a do bản sao) → code đã vá: 110 đạt · 0 hỏng
