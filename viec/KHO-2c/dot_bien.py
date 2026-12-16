@@ -20,8 +20,10 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHO2c.js'
 T, L, DL, D = 'server/kho/tinh.js', 'server/kho/loDaDung.js', 'server/kho/duLieu.js', 'server/kho/duong.js'
 XP = 'client/src/pages/Kho/XemPhieu.jsx'
+LN = 'server/kho/loNguyenLieu.js'
 CHAN = "    if (manh.some((m) => m.lo_id == null)) return { thieu: { khoa, luong: can } };\n"
-HUY = "  if (!choSua && (await loDaDung.phanDaDung(tx, id)).length) {"
+CON = "['cho_duyet', 'da_duyet'].includes(cu?.trang_thai) && "
+HUY = "  if (!choSua && " + CON + "(await loDaDung.phanDaDung(tx, id)).length) {"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -40,8 +42,13 @@ DOT_BIEN = [
   ('VS-KHONG-TINH-GIU', [(L, "p.trang_thai IN ('da_duyet', 'cho_duyet') AND p.loai <> 'DH'", "p.trang_thai = 'da_duyet' AND p.loai <> 'DH'", 1)], r'✗ C23 '),
   # ── chặn huỷ (duLieu.huyPhieu) ──
   ('BV-CHAN-HUY', [(DL, HUY, "  if (false && (await loDaDung.phanDaDung(tx, id)).length) {", 1)], r'✗ C9 '),
-  ('VS-HUY-CHI-THANH-PHAM', [(DL, HUY, "  if (!choSua && (await loDaDung.phanDaDung(tx, id)).filter((d) => d.khoa.startsWith('sp:')).length) {", 1)], r'✗ C9 '),
-  ('VS-HUY-KHONG-CHUOI', [(DL, HUY, "  if (!choSua && (await loDaDung.phanDaDung(tx, id)).filter((d) => d.phieu_id === id).length) {", 1)], r'✗ C9b '),
+  ('VS-HUY-CHI-THANH-PHAM', [(DL, HUY, "  if (!choSua && " + CON + "(await loDaDung.phanDaDung(tx, id)).filter((d) => d.khoa.startsWith('sp:')).length) {", 1)], r'✗ C9 '),
+  ('VS-HUY-KHONG-CHUOI', [(DL, HUY, "  if (!choSua && " + CON + "(await loDaDung.phanDaDung(tx, id)).filter((d) => d.phieu_id === id).length) {", 1)], r'✗ C9b '),
+  ('BV-HUY-DA-HUY', [(DL, CON, '', 1)], r'✗ C9c '),   # vòng sửa 1: phiếu đã huỷ → PHIEU_DA_XU_LY
+  ('BV-LOI-KK', [(DL, "${cu.loai === 'KK' ? '' : '; sửa số được", "${false ? '' : '; sửa số được", 1)], r'✗ C24 '),
+  ('VS-LOI-KHONG-CHI-SUA', [(DL, "${cu.loai === 'KK' ? '' : '; sửa số được", "${true ? '' : '; sửa số được", 1)], r'✗ C9 '),
+  # ── thẻ nguyên liệu: dòng chuyển không phải lần dùng (vòng sửa 1) ──
+  ('BV-TRU-CUOI', [(LN, "\n      AND COALESCE(x.loai, '') <> 'chuyen_lo' AND ${DA_DUYET}) AS tru_cuoi", " AND ${DA_DUYET}) AS tru_cuoi", 1)], r'✗ C18b '),
   # ── đường sửa: mỗi chỗ gọi (K4) ──
   ('VS-SUA-CUNG-CHAN', [(D, "const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc, { choSua: true });",
     "const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc);", 1)], r'✗ C1 '),
@@ -52,8 +59,13 @@ DOT_BIEN = [
   ('BV-LOC-DONG', [(DL, "WHERE phieu_id = ? AND COALESCE(loai, '') <> 'chuyen_lo' ORDER BY id", "WHERE phieu_id = ? ORDER BY id", 1)], r'✗ C17 '),
   ('BV-DA-DUNG-DOC', [(D, "phan_da_dung: await loDaDung.tomTat(csdl, id), ", "", 1)], r'✗ C17 '),
   # ── màn (đọc nguồn — phần bấm thật: thao tác tay) ──
-  ('BV-AN-NUT-HUY', [(XP, "{dl.phan_da_dung?.length ? <span", "{false ? <span", 1)], r'✗ C21 '),
-  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21 '),
+  ('BV-AN-NUT-HUY', [(XP, "{dl.phan_da_dung?.length ? <span", "{false ? <span", 1)], r'✗ C21d '),
+  ('BV-LOI-KK-MAN', [(XP, "{p.loai === 'KK' ? '' : ', chỉ sửa số được'}", ", chỉ sửa số được", 1)], r'✗ C21d '),
+  ('VS-GIA-MAN-DOI', [(XP, "{ gia: them[d.id].gia, don_vi_gia: d.don_vi }", "{ don_gia: Math.round(Number(them[d.id].gia) / (d.luong / d.luong_hien || 1)) }", 1)], r'✗ C21a '),
+  ('BV-O-GIA', [(XP, 'placeholder="giá" value={them[d.id].gia}', 'value={them[d.id].gia}', 1)], r'✗ C21a '),
+  ('BV-O-GHI-CHU', [(XP, '<input className="input" value={them.ghi_chu}', '<input className="input"', 1)], r'✗ C21b '),
+  ('BV-GUI-GHI-CHU', [(XP, 'ghi_chu: them.ghi_chu', 'ghi_chu: p.ghi_chu', 1)], r'✗ C21b '),
+  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21c '),
 ]
 
 
