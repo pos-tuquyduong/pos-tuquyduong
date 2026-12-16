@@ -264,7 +264,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setTrang('mon'); setLoi(''); setCheDoGiao(false); setGiao(null);
   };
   // KENH-1a: đổi kênh = bắt đầu đơn mới (MỘT chỗ đặt lại: giỏ, khách, mã, voucher, giao) rồi đặt kênh. Kênh vừa bị tắt → về Tại quầy.
+  // Màn kết thúc chưa In → chip kênh không làm gì (cùng chốt với mọi lối chạm khác — lệnh in không bao giờ mất, luật thiết kế 5).
   const doiKenh = (id) => {
+    if (xong && !daIn) return;
     batDauDonMoi(); setKenhId(id);
     if ([NHOM_NAP, NHOM_GIFT, NHOM_THE].includes(nhom)) setNhom('all');
   };
