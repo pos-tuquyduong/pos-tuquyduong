@@ -74,16 +74,16 @@ export default function CaiDatManKhach() {
     setLoiO(l);
     if (Object.keys(l).length) { baoLoi('Chưa lưu màn khách được', 'Sửa các ô báo đỏ rồi bấm Lưu lại.'); return; }
     setDangLuu(true);
+    const bo = maAnhBiXoa(daLuu.current, trang);   // ảnh đã bị bỏ khỏi danh sách → dọn khỏi kho SAU khi Lưu xong (lỗi dọn không làm hỏng lần Lưu, nhưng KHÔNG im lặng)
     try {
       await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(lamSach(trang)), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
-      const bo = maAnhBiXoa(daLuu.current, trang);   // ảnh đã bị bỏ khỏi danh sách → dọn khỏi kho (lỗi dọn không làm hỏng lần Lưu, nhưng KHÔNG im lặng)
+      await tai();
       if (bo.length && laChu) {   // quản lý không xoá được ảnh trong kho (chỉ chủ quán) — không gọi để khỏi báo lỗi oan
         const kq = await Promise.allSettled(bo.map((ma) => anhTheApi.xoa('mk', ma)));
         const hong = kq.filter((r) => r.status === 'rejected' && r.reason?.status !== 404).length;
         if (hong) baoLoi(`Đã lưu, nhưng ${hong} ảnh cũ chưa xoá khỏi kho`, 'Không ảnh hưởng màn khách.');
       }
-      await tai();
     } catch (e) { setLoiO({ luu: lyDoLoi(e) }); baoLoiTu('lưu màn khách', e); }
     setDangLuu(false);
   };
