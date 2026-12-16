@@ -269,7 +269,7 @@ export default function DiscountCodes() {
   return (
     <>
       <header className="page-header">
-        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Ticket} ten="Mã chiết khấu" /></div>
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={Ticket} ten="Mã giảm giá" /></div>
         <button className="btn btn-primary" onClick={() => openModal()}>
           <Plus size={18} /> Tạo mã
         </button>

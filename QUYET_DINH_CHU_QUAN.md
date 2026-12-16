@@ -511,6 +511,31 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 12.12 18:46 · **Nút tạm dừng in đơn App (TAM-DUNG-BH-2):** ghi rõ trạng thái + việc khi bấm — "Đang in · bấm để tạm dừng" / "Đang tạm dừng · bấm để in"
   (đổi bản mẫu `ban_mau_pos/` cho đúng nút này). 19:56: **đổi luôn** chữ nút ở trang Trạm in cho khớp.
 
+## Đợt quyết định 13.12 – 14.12.2026 (chat bàn 51 — SO-QUYET-DINH-8)
+- 13.12 15:15 · **Lùi khai trương 1 tuần → thứ Hai 21.12.** Các việc trước để "sau khai trương" làm luôn; xong việc nào gộp ngay việc đó.
+- 13.12 15:30 · **Việc còn lại sau khai trương (trả lời 10 câu):** hết lượt dùng thì chờ lượt mới (thứ Tư 16:00) rồi tự chạy tiếp mọi việc
+  đang chờ · KENH-1 (bán trên sàn) chạy từ thứ Tư, 10 câu K2–K11 chọn theo đề xuất A.
+- 13.12 15:30 · **Hoàn tiền (HOAN-TIEN-2, DIEMHOAN-1):** thu lại điểm theo tỉ lệ phần tiền hoàn, không bao giờ âm, có ghi nhật ký · yêu cầu hoàn
+  vào "Cần duyệt" + PIN; người gửi CHỌN người duyệt (không phải mọi quản lý cùng thấy), chủ quán thấy hết.
+- 13.12 15:30 · **Tặng điểm / voucher bằng tay (TANG-TAY-1):** quản lý làm được nếu được trao quyền tự quyết; không có quyền thì gửi yêu cầu tới
+  chủ quán; mọi lần đều ghi nhật ký.
+- 13.12 15:30 · **Hệ số điểm theo món (DIEM-HESO-2):** ×1 tới ×5 từng món, có ô cài đặt để chỉnh.
+- 13.12 15:30 · **Giờ vàng hiện trước (GV-TRUOC-1):** App cho khách thấy món sắp có giá Giờ vàng, hiện mờ + "Mở lúc HH:MM"; KHÔNG làm nút "Nhắc
+  tôi". Tới giờ chỉ món còn hàng sáng lên, món đã hết hiện mờ "Đã bán hết" (theo số còn thật lúc đó). Đồng bộ quầy · App KH · iPhone.
+- 13.12 15:30 · **Mã trên bill (P20d):** giữ như hiện tại; bỏ luật ghi 02.10.
+- 13.12 15:30 · **Nhiều hộ kinh doanh (DONVI-1):** làm sẵn (sau này chỉ điền thông tin) + cài đặt tự đổi hộ theo khung giờ (vd 06:00–11:59 hộ 1,
+  12:00–19:00 hộ 2), nối liền nhau, không có khoảng trống.
+- 13.12 15:39 · **Tên trong quầy (GIAO-DIEN-6):** tab "Quản lý" đổi thành tab **"Cài đặt"**; nút "Giờ mở cửa" thành **"Thông tin quán & giờ mở
+  cửa"**; bảng "Gắn nhu cầu cho món" giữ hàng tiêu đề đứng yên khi kéo trang.
+- 13.12 16:26 · **Địa chỉ trong Chính sách riêng tư và Điều kiện giao dịch chung** theo giấy chứng nhận ATTP: "Nhà liền kề 4, ngõ 129D đường
+  Trương Định, phường Tương Mai, thành phố Hà Nội".
+- 13.12 17:12 · **Ô "Hiện trên web" của Thông tin quán (thông báo website online.gov.vn):** Tên hộ kinh doanh CÓ · Địa chỉ quán CÓ (đúng chữ trên
+  giấy ĐKHKD) · Mã số thuế CÓ (chấp nhận đây là số định danh 12 số của chủ hộ) · Số GCN ĐKHKD KHÔNG (cùng số với mã số thuế, không hiện hai
+  lần) · Ngày cấp, Nơi cấp CÓ (chủ quán muốn thì tắt) · Người đại diện (tên chủ hộ) KHÔNG — Sở Công Thương yêu cầu thì chủ quán tích lại, không
+  sửa code. Web / App không bao giờ hiện ngày sinh, ảnh giấy tờ hay thông tin cá nhân khác của chủ hộ. Ô bỏ tích thì web không để chỗ trống.
+- 13.12 17:12 · **Sửa Thông tin quán sau khi website đã được xác nhận** (bật thêm ô hiện web hoặc đổi nội dung): chat nhắc chủ quán làm thủ tục
+  sửa đổi thông báo trên online.gov.vn trong 20 ngày làm việc.
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).

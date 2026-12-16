@@ -18,7 +18,7 @@ const KHOA_SO_NGAY = 'so_ngay_mon_moi';   // nhãn "Mới" của App: món tạo
 const SO_NGAY_MAC_DINH = 7;
 const SO_NGAY_TOI_DA = 365;
 const MAU_MA = /^[a-z0-9_]{1,40}$/;
-const LY_DO = 'Cài đặt quán › App khách hàng › Nhu cầu';
+const LY_DO = 'Cài đặt quán › Nhu cầu món';
 
 const loi = (status, code, chu) => ({ huy: true, loi: [status, code, chu] });
 const duongAnh = (ma, phienBan) => `/api/pos/products/nhu-cau/anh/${ma}/${phienBan}`;

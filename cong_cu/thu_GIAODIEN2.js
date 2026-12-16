@@ -44,7 +44,7 @@ const BANG = [
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
   ['Nhân viên', 'Nhật ký Cài đặt', '/nhat-ky-cai-dat', 'xem_nhat_ky_cai_dat'],   // NHATKY-CAIDAT-1: cùng cổng máy chủ GET /nhat-ky-cai-dat
-  ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
+  ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
   ['Cài đặt quán', 'Kênh bán', '/settings?the=kenh', 'manage_products'],   // KENH-1a: xem bảng giá kênh (GET /kenh/tat-ca cùng quyền); sửa chỉ chủ quán + PIN
@@ -53,6 +53,8 @@ const BANG = [
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
+  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', 'chi_chu_quan'],   // ANH-O-2 (A1 thư App KH 13.12)
+  ['Cài đặt quán', 'Nhu cầu món', '/settings?the=nhuCau', 'chi_chu_quan'],   // ANH-O-2
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
   ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
 ];
@@ -101,7 +103,7 @@ async function main() {
   k('A1d nhân viên thường: GON-MENU-1 — không còn nút nào không đòi quyền (Món / Khách hàng đã ở menu chính), mọi nhóm hết nút bị ẩn',
     bang(tenNut(luoi(khongQuyen)), []) && bang(luoi(khongQuyen).map((g) => g.ten), []));
   const ql = tenNut(luoi(QUAN_LY));
-  k('A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)', ql.includes('Giờ mở cửa') && ql.includes('Hạng thành viên') && !ql.includes('PIN chủ quán') && !ql.includes('App khách hàng') && !ql.includes('Đánh giá Google'), ql.join('|'));   // DANH-GIA-1: Đánh giá Google cũng chỉ chủ quán
+  k('A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)', ql.includes('Thông tin quán & giờ mở cửa') && ql.includes('Hạng thành viên') && !ql.includes('PIN chủ quán') && !ql.includes('App khách hàng') && !ql.includes('Đánh giá Google'), ql.join('|'));   // DANH-GIA-1: Đánh giá Google cũng chỉ chủ quán
   k('A1f chủ quán thấy cả PIN chủ quán + App khách hàng', tenNut(day).includes('PIN chủ quán') && tenNut(day).includes('App khách hàng'));
   k('A1g GON-MENU-2: không còn nút Đối soát tiền / Hoàn tiền / Báo cáo doanh thu cho BẤT KỲ quyền nào (kể cả chủ quán); chỉ có view_reports + approve_refund → lưới trống',
     !tenNut(day).some((t) => ['Đối soát tiền', 'Hoàn tiền', 'Báo cáo doanh thu'].includes(t)) && !day.some((g) => g.ten === 'Tiền & báo cáo') && luoi(chiQuyen('view_reports', 'approve_refund')).length === 0);
@@ -111,7 +113,7 @@ async function main() {
   const tim = (c, q = tatCa) => { try { return f(M, 'timMuc')(c, q); } catch (e) { return []; } };
   const ten = (c, q) => tenNut(tim(c, q));
   k('A2a "pin" → chỉ PIN chủ quán', bang(ten('pin'), ['PIN chủ quán']), ten('pin').join('|'));
-  k('A2b "gio mo cua" → Giờ mở cửa', bang(ten('gio mo cua'), ['Giờ mở cửa']), ten('gio mo cua').join('|'));
+  k('A2b "gio mo cua" → Thông tin quán & giờ mở cửa', bang(ten('gio mo cua'), ['Thông tin quán & giờ mở cửa']), ten('gio mo cua').join('|'));
   k('A2c "hang vang" và "kim cuong" → Hạng thành viên', bang(ten('hang vang'), ['Hạng thành viên']) && bang(ten('kim cuong'), ['Hạng thành viên']));
   k('A2d "may in" → chỉ In bill & tem (GON-MENU-2: ô tìm chỉ tìm nút của Quản lý — In phiếu kho ở Kho)', bang(ten('may in'), ['In bill & tem']), ten('may in').join('|'));
   k('A2e "vi" và "so du" → KHÔNG ra Danh sách khách (GON-MENU-2: Khách hàng mở ở menu chính, không qua ô tìm của Quản lý)', !ten('vi').includes('Danh sách khách') && !ten('so du').includes('Danh sách khách'));
@@ -119,7 +121,7 @@ async function main() {
   k('A2g có dấu + hoa thường như nhau: "PIN", "Giờ Mở Cửa", "HẠNG VÀNG"', bang(ten('PIN'), ten('pin')) && bang(ten('Giờ Mở Cửa'), ten('gio mo cua')) && bang(ten('HẠNG VÀNG'), ten('hang vang')));
   k('A2h rỗng / chỉ khoảng trắng → đủ 4 nhóm', bang(tim('', tatCa).map((g) => g.ten), NHOM_TEN) && bang(tim('   ', tatCa).map((g) => g.ten), NHOM_TEN));
   k('A2i không khớp → danh sách rỗng', bang(tim('zzzqqq', tatCa), []));
-  k('A2j kết quả lọc giữ cả quyền: quản lý gõ "pin" → không thấy gì', bang(ten('pin', QUAN_LY), []) && bang(ten('gio', QUAN_LY).sort(), ['Giờ mở cửa', 'Giờ vàng'].sort()), ten('gio', QUAN_LY).join('|'));
+  k('A2j kết quả lọc giữ cả quyền: quản lý gõ "pin" → không thấy gì', bang(ten('pin', QUAN_LY), []) && bang(ten('gio', QUAN_LY).sort(), ['Thông tin quán & giờ mở cửa', 'Giờ vàng'].sort()), ten('gio', QUAN_LY).join('|'));
   k('A2k kết quả giữ dạng nhóm (có `ten` nhóm + `nut`) — lưới chỉ còn nút khớp', (() => { const r = tim('pin'); return Array.isArray(r) && r.length === 1 && r[0].ten === 'Cài đặt quán' && r[0].nut.length === 1; })());
   const dn = (c) => { try { return f(M, 'nutDuyNhat')(tim(c)); } catch (e) { return 'LỖI ' + e.message; } };
   k('A2l Enter: còn đúng 1 nút → trả nút đó; còn 2+ hoặc 0 → null', dn('pin')?.ten === 'PIN chủ quán' && dn('gio') === null && dn('zzzqqq') === null && dn('') === null, JSON.stringify(dn('pin')));
@@ -149,7 +151,7 @@ async function main() {
     const ok = duongApp.has(duong) && (!theM || (quyenThe[theM[1]] === quyen && new RegExp(`tab === '${theM[1]}'`).test(st)));
     k(`B1 "${ten}": route ${duong} có trong App.jsx${theM ? ` · thẻ ${theM[1]} có trong Settings, quyền thẻ = ${quyen}` : ''}`, ok, theM ? `quyền thẻ=${quyenThe[theM[1]]}` : '');
   }
-  k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Quản lý"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Quản lý"/.test(st));   // GIAO-DIEN-5 A2: nút ← chung thay Link chữ nhỏ
+  k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Cài đặt"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Cài đặt"/.test(st));   // GIAO-DIEN-5 A2: nút ← chung thay Link chữ nhỏ
   k('B1b GON-MENU-2: không có ?the= (hoặc thẻ lạ) → /quan-ly (App.jsx); Settings.jsx không còn hàng nhóm (NHOM_THE) của trang Cài đặt cũ', /laTheCaiDat\(the\) \? <Settings \/> : <Navigate to="\/quan-ly" replace \/>/.test(app) && !/nhomHienDuoc|NHOM_THE/.test(st));
   k('B1c thẻ packages (tạm ngưng) KHÔNG xoá: vẫn có `tab === \'packages\'` trong Settings, không nút nào trỏ tới', /tab === 'packages'/.test(st) && !BANG.some((b) => /the=packages/.test(b[2])));
   k('B1d Điểm & quà: trên màn có lối sang rewards + signup (moThe)', /moThe\(t\)/.test(st) && /\['rewards', '[^']*', 'manage_promotions'\]/.test(st) && /\['signup', '[^']*', 'manage_settings'\]/.test(st)

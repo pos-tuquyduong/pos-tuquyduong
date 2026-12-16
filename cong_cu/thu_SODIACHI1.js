@@ -521,7 +521,7 @@ async function main() {
     const c1b = await goi('POST', '/kh/giao/bao-phi', { dia_chi: 'Số 3 Phố Cũ, Hà Nội' }, kh.tk, kh.ip);
     cachMot = false;
     k('S53 cách 1 (gợi ý) đang bật + dia_chi_id → báo phí được, không đòi ma_goi_y', la(c1, 200) && guiAha[0] === `${MA}, Toà B tầng 5`, `${moTa(c1)} ${J(guiAha)}`);
-    k('S53b đối chứng: cách 1 + chữ trần → vẫn 400 DIA_CHI_PHAI_CHON_GOI_Y như cũ', la(c1b, 400, 'DIA_CHI_PHAI_CHON_GOI_Y'), moTa(c1b));
+    k('S53b (DIA-CHI-HN-1 lật ca) cách gợi ý đã bỏ: dù máy giả báo "gợi ý bật", chữ trần → 200 như cách chữ (không còn 400 DIA_CHI_PHAI_CHON_GOI_Y)', la(c1b, 200), moTa(c1b));
     const sai = await goi('POST', '/kh/giao/bao-phi', { dia_chi_id: 'abc' }, kh.tk, kh.ip);
     k('S32c dia_chi_id không phải số → 404 DIA_CHI_KHONG_CO', la(sai, 404, 'DIA_CHI_KHONG_CO'), moTa(sai));
     await db.run("INSERT INTO pos_order_items (order_id, product_name, quantity) VALUES (?, 'Trà gừng', 2)", [o36]).catch(() => null);

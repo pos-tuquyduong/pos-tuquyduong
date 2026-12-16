@@ -22,7 +22,7 @@ const TIEN = new Set(['price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_t
   'kho_han_muc_noi_bo']);
 // Cửa có "Khôi phục" (chủ quán duyệt 10.12, Q2 + Q3: Giờ vàng từng khoá) → mục nào khôi phục được.
 const KHOI_PHUC_DUOC = {
-  cai_dat: (k) => k.startsWith('flash_'),
+  cai_dat: (k) => k.startsWith('flash_') || k === 'doi_qua_bat',   // + công tắc đổi điểm lấy quà (DOI-QUA-TAT-1)
   tiers: (k) => !k.startsWith('tier_') && k !== 'is_active', goi_nap: () => true, menh_gia: () => true, mau_voucher: () => true, quyen: () => true,
   gia_loat: (k) => k === 'price', mon: (k) => k === 'price' || k === 'gia_ban_rieng',
 };
@@ -31,7 +31,7 @@ const MAN_THEO_KHOA = [
   [/^flash_/, 'Giờ vàng'], [/^gio_hd_/, 'Giờ mở cửa'], [/^man_khach_/, 'Màn khách'], [/^giao_/, 'Giao hàng'], [/^(invoice_|store_logo$)/, 'In bill & tem'],
   [/^store_/, 'Thông tin quán'], [/^danh_gia_/, 'Đánh giá Google'], [/^qua_chao_mung_/, 'Quà chào mừng'], [/^gioi_thieu_/, 'Giới thiệu bạn bè'],
   [/^(nhandiem_|signup_|uudai_)/, 'Điểm & quà'], [/^voucher_/, 'Mẫu voucher'], [/^tb_/, 'Thông báo khách'], [/^(kho_|in_phieu_|topping_)/, 'Kho › Thiết lập'],
-  [/^(am_thanh_|chuong_|don_app_chuong_)/, 'Âm thanh'], [/^(the_vi_bat|hoa_don_hien|so_ngay_mon_moi|kh_cho_xoa_tai_khoan)$/, 'App khách hàng'],
+  [/^(am_thanh_|chuong_|don_app_chuong_)/, 'Âm thanh'], [/^(the_vi_bat|hoa_don_hien|so_ngay_mon_moi|kh_cho_xoa_tai_khoan|doi_qua_bat)$/, 'App khách hàng'],
   [/^(tier_)/, 'Hạng thành viên'], [/^(ct_tuoi_)/, 'Chương trình'], [/^quang_cao_/, 'Quảng cáo trên App'],
 ];
 const manCuaKhoa = (k) => (MAN_THEO_KHOA.find(([re]) => re.test(k)) || [null, 'Cài đặt chung'])[1];
@@ -88,7 +88,7 @@ const TEN_COT = {
   flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
   tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
-  zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email',
+  zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);

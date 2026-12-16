@@ -1,5 +1,5 @@
 /**
- * NHU-CAU-1 — Cài đặt quán › App khách hàng › Nhu cầu (chỉ chủ quán ghi; máy chủ kiểm quyền).
+ * NHU-CAU-1 — Cài đặt quán › Nhu cầu món (ANH-O-2: thẻ riêng /settings?the=nhuCau; chỉ chủ quán ghi; máy chủ kiểm quyền).
  *  1. Danh sách: ↑ ↓ thứ tự · ảnh tròn (bấm → 9 biểu tượng vẽ sẵn / tải ảnh riêng) · tên · số món đang gắn · Ẩn/Hiện · Xoá
  *     (hỏi ngay trong màn, nói số món sẽ bị gỡ, gợi ý Ẩn thay vì xoá). Sửa tên / thứ tự / biểu tượng / ẩn hiện → "Lưu danh sách" (MỘT yêu cầu).
  *     Ảnh riêng và Xoá ghi ngay (đường riêng của máy chủ).
@@ -109,7 +109,7 @@ export default function NhuCau() {
   const dongAnh = ds.find((r) => r.k === moAnh);
 
   return (
-    <div style={{ marginTop: '1.5rem' }}>
+    <div className="nc-goc" style={{ marginTop: '1.5rem' }}>   {/* GIAO-DIEN-6: khối cha của khung bảng dính (index.css .nc-goc) */}
       <div className="card-title" style={{ marginBottom: '0.5rem' }}>Nhu cầu món — App khách lọc món theo các nhu cầu này</div>
       {ds.map((r, i) => (
         <div key={r.k}>

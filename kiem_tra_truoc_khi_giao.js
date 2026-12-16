@@ -550,6 +550,7 @@ chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả to
 chayBaiThat('cong_cu/thu_SODIACHI1.js');   // SO-DIA-CHI-1: sổ địa chỉ khách — trần 5, một mặc định, vị trí-hoặc-chữ (App + quầy một hàm), theo token, nâng cấp 077, giao về, xoá TK / sao lưu
 chayBaiThat('cong_cu/thu_SODIACHI1_GD.js');   // SO-DIA-CHI-1: màn quầy — thẻ khách gọn dùng chung, khung giao chọn từ sổ, không hiện mã vị trí, bill "Giao về"
 chayBaiThat('cong_cu/thu_GIAOMADAU1.js');   // GIAO-MA-DAU-1: máy chủ tự đưa mã vị trí (Plus Code) lên đầu chữ địa chỉ giao (cách 2) — gửi Ahamove = lưu = trả; gợi ý ở ô quầy
+chayBaiThat('cong_cu/thu_DIACHIHN1.js');   // DIA-CHI-HN-1: máy chủ nối ", Hà Nội" vào địa chỉ GỬI Ahamove khi thiếu (chữ lưu giữ nguyên) + cách gợi ý địa chỉ đã bỏ
 chayBaiThat('cong_cu/thu_GIAOLOI1.js');   // GIAO-LOI-1: lỗi Ahamove đúng nguyên nhân — 5xx / 429 / 408 / hết giờ = "Máy chủ Ahamove đang bận…", 4xx khác = "không nhận địa chỉ", màn "Cách quán X km"
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
 chayBaiThat('cong_cu/thu_HANCHO1.js');   // HAN-CHO-1 (chạy riêng ~39 s): mọi câu kho + lời gọi quầy có hạn chờ, ghi quá hạn "chưa biết đã ghi", màn "Máy chủ chậm — Thử lại", luồng dài không bị chặn
@@ -990,6 +991,8 @@ chayBaiThat('cong_cu/thu_ANHTHE1.js');   // ANH-THE-1: ảnh gói nạp / mệnh
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
 chayBaiThat('cong_cu/thu_NHANMON1.js');   // NHAN-MON-1: nhãn món là dữ liệu (085, Cài đặt danh sách + ẩn / xoá, tích ở màn món, chip quầy, /api/kh/menu nhan[] { ma, ten, mau, mau_chu })
 chayBaiThat('cong_cu/thu_TRAMGON1.js');   // TRAM-GON-1: Trạm in "Đã xong gần đây" một đơn một dòng (gom theo đơn, 5 đơn + Xem tất cả, máy chủ trả theo 30 đơn) + nút Học lại khổ tem (lệnh thử hoc_kho, chỉ trạm báo ho_tro, TSPL GAPDETECT); màn thật Chromium ngoài dòng tổng
+chayBaiThat('cong_cu/thu_GIAODIEN6.js');   // GIAO-DIEN-6: tab Quản lý → Cài đặt (vai trò "Quản lý" giữ), nút "Thông tin quán & giờ mở cửa", nút ↔ tiêu đề trang, bảng nhu cầu đứng yên tiêu đề khi kéo cả trang (Chromium)
+chayBaiThat('cong_cu/thu_ANHO2.js');   // ANH-O-2: ảnh 5 nhóm đặc biệt Menu App (O_CO_DINH 8 mã, /api/kh/menu o_co_dinh 8 khoá), ô ảnh ở Nhãn món + ô số ngày Mới, hai nút Nhãn món / Nhu cầu món ở Cài đặt, hợp đồng v58, dist
 chayBaiThat('cong_cu/thu_NHUCAUBANG1.js');   // NHU-CAU-BANG-1: bảng Gắn nhu cầu — lọc nhóm, 4 kiểu xếp, chỉ món chưa gắn, số món mỗi cột, tô hàng–cột, thay đổi chưa lưu còn khi lọc; Chromium đo đầu cột / cột tên dính, 390 px
 chayBaiThat('cong_cu/thu_TRAMHOC2.js');   // TRAM-HOC-2: học khổ tem nhiều cách (danh sách trắng gapdetect_so · gapdetect · autodetect ở trạm / máy chủ / màn, mặc định MỘT hằng số máy chủ, trạm cũ không nhận cách) + dòng gập "Thử cách khác"; Chromium ngoài dòng tổng
 chayBaiThat('cong_cu/thu_THONGBAOPOS1.js');   // THONG-BAO-POS-1: tin báo về điện thoại nhân viên — máy chỉ của mình, Cần duyệt đúng người duyệt, đơn App mới, một sự kiện một tin, móc quét trước mọi route /api, sw.js push / chạm tin (vm)

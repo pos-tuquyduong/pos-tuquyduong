@@ -90,6 +90,7 @@ a { color: #DC2626; }
 button, input, select, textarea { font-family: inherit; }
 input, select, textarea { color: var(--chu); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--do); }   /* GIAO-DIEN-5 B2/E: ô tick, nút chọn, thanh trượt theo màu của quán (không xanh dương mặc định) */
+input[type=time] { min-width: 9.5em; }   /* GIO-O-1: trình duyệt kiểu 12 giờ hiện "07:00 SA" — ô hẹp cắt mất SA / CH; min-width thắng width viết tay ở từng màn */
 input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .app-layout { display: flex; min-height: 100vh; min-height: calc(100vh - env(safe-area-inset-top)); }
@@ -1089,9 +1090,12 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 /* NHU-CAU-BANG-1: bảng tick trong khung cuộn riêng — đầu cột dính trên, cột tên dính trái (ô góc dính cả hai); bảng rộng theo nội dung nên ô đứng
    ngay sau tên. Điện thoại cũng là bảng cuộn ngang (phiếu A7) — bỏ kiểu thẻ có nhãn trong ô vì đầu cột dính luôn thấy. Ô dính cần nền đặc: món ẩn / cột
    ẩn mờ phần NỘI DUNG, không mờ cả ô (mờ cả ô thì chữ cuộn bên dưới lộ qua). */
+/* GIAO-DIEN-6: chính khung `.nc-bang` cũng `position: sticky` — kéo CẢ TRANG thì khung dính đỉnh màn hình (đầu cột + cột tên vẫn thấy). Sticky chỉ trượt trong khối cha, mà khung là con CUỐI của khối cha → cho chỗ trượt: `.nc-goc` (khối cha) có thêm MỘT phần tử con cao --nc-dinh (::after) + lề ngoài dưới ÂM bằng đúng thế: không để trống, khung dính đỉnh thêm một khung-cao khi kéo qua rồi trôi đi (lề / đệm của khung hay của khối cha KHÔNG tạo chỗ trượt — sticky chỉ trượt trong ô NỘI DUNG của khối cha, đã đo bằng Chromium). Khung dính chồng lên khối phía sau nên PHẢI có nền đặc (`background`), không thì chữ khối sau lộ xuyên qua phần khung bên phải bảng. Bỏ khung cuộn thì thead dính theo trang nhưng cột trái mất (overflow-x ép overflow-y), nên giữ khung. */
 .nc-cong-cu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .nc-tich { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
-.nc-bang { overflow: auto; max-height: 65vh; border: 1px solid var(--vien); border-radius: 8px; }
+.nc-goc { --nc-dinh: 65vh; margin-bottom: calc(-1 * var(--nc-dinh)); }
+.nc-goc::after { content: ""; display: block; height: var(--nc-dinh); }
+.nc-bang { position: sticky; top: 0; top: env(safe-area-inset-top); overflow: auto; max-height: var(--nc-dinh); background: var(--trang); border: 1px solid var(--vien); border-radius: 8px; }
 .nc-bang table { border-collapse: separate; border-spacing: 0; }
 .nc-bang th, .nc-bang td { padding: 4px; border-bottom: 1px solid var(--vien); background: var(--trang); }
 .nc-bang thead th { position: sticky; top: 0; z-index: 2; font-size: 12px; font-weight: 400; color: var(--phu); vertical-align: bottom; }
