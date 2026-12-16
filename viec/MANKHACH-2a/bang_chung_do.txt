@@ -10,10 +10,11 @@ Lệnh: python3 viec/MANKHACH-2a/dot_bien.py --cay-goc cc55bce2 --bai cong_cu/th
    ✗ A4 kiểu ảnh theo BYTE THẬT (tệp .exe / SVG khai là image/png) → 400 ANH_KHONG_HOP_LE; quá 200 KB → 413 ANH_QUA_LON  — HTTP 404 | HTTP 404 | HTTP 404
    ✗ A5 số chưa có ảnh / không phải số → 404 KHONG_THAY (chỉ `moi` mới tạo); XOÁ `moi` cũng 404 (không cấp số, không ghi nhật ký "đã xoá")  — HTTP 404 | HTTP 404 | HTTP 404
    ✗ A6 đọc ảnh CÔNG KHAI (không đăng nhập): đúng byte + kiểu + nosniff + nhớ lâu  — HTTP 404 text/html; charset=utf-8
-   … (+40 dòng: A7–A9, L1–L6, D1–D8, Q2–Q3, N1–N8, T1, U0–U9, V1–V7, C0–C9, T2–T3, S1–S4 — mọi ca về ảnh / video / thẻ cài đặt / màn khách / mã nguồn mới đều đỏ; các ca xanh là ca "phải từ chối" và ca giữ luồng cũ)
-   TỔNG: 18 đạt · 47 hỏng
+   … (+41 dòng: A7–A9, L1–L6, D1–D8, Q2–Q3, N1–N8, T1, U0–U9, V1–V7, C0–C9, C10, T2–T3, S1–S4 — mọi ca về ảnh / video / thẻ cài đặt / màn khách / mã nguồn mới đều đỏ; các ca xanh là ca "phải từ chối" và ca giữ luồng cũ)
+   TỔNG: 18 đạt · 48 hỏng
 
-SỐ CA cong_cu/thu_MANKHACH2a.js: 65
+SỐ CA cong_cu/thu_MANKHACH2a.js: 66
 
-Trên code ĐÃ VÁ: 65 đạt · 0 hỏng (số ca gốc 18 + 47 = 65 = số ca bản vá — bài không sập trên bản chưa vá).
-Bộ đột biến: python3 viec/MANKHACH-2a/dot_bien.py → 74 đột biến · BẮT 74 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng bản chưa đột biến XANH 65 · 0).
+Trên code ĐÃ VÁ: 66 đạt · 0 hỏng (số ca gốc 18 + 48 = 66 = số ca bản vá — bài không sập trên bản chưa vá).
+Bộ đột biến: python3 viec/MANKHACH-2a/dot_bien.py → 84 đột biến · BẮT 84 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng bản chưa đột biến XANH 66 · 0).
+Vòng sửa 1 (sau /ra-soat): bài mới chạy trên cây TRƯỚC vòng sửa (be09408c) → 61 đạt · 5 hỏng, ĐỎ ở L3 (videoseries), U4, C3b, C10 (bước nối thẻ Cài đặt).
