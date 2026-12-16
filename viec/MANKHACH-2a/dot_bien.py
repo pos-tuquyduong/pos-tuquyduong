@@ -69,7 +69,7 @@ DOT_BIEN = [
   ('BV-BO-QUA-VIDEO-HONG', [(MK, "return maYoutube(t.link) ? [{ loai: 'video'", "return true ? [{ loai: 'video'", 1)], r'✗ N4 '),
   ('VS-VIDEO-TRA-LINK', [(MK, "video: maYoutube(t.link) }]", "video: t.link }]", 1)], r'✗ L[12] '),
   ('VS-SO-GIAY', [(MK, "{ loai: 'anh', giay: t.giay,", "{ loai: 'anh', giay: 10,", 1)], r'✗ D2 '),
-  ('VS-ANH-DUONG-CU', [(MK, "[{ loai: 'anh', giay: t.giay, anh: anhCua.get(t.ma) }] : [];", "[{ loai: 'anh', giay: t.giay, anh: t.anh }] : [];", 1)], r'✗ (D2|N5) '),
+  ('VS-ANH-DUONG-CU', [(MK, "[{ loai: 'anh', giay: t.giay, anh: anhCua.get(t.ma) }] : [];", "[{ loai: 'anh', giay: t.giay, anh: t.anh }] : [];", 1)], r'✗ D2b '),
   # ── U / V. màn khách ──
   ('BV-CHIA-ANH', [(CT, "else if (t.loai === 'anh' && DUONG_ANH.test(t.anh || '')) ra.push(t);", "else if (false) ra.push(t);", 1)], r'✗ U[12] '),
   ('BV-CHIA-VIDEO', [(CT, "else if (t.loai === 'video' && MA_VIDEO.test(t.video || '')) ra.push(t);", "else if (false) ra.push(t);", 1)], r'✗ U[12] '),
