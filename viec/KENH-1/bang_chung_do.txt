@@ -41,7 +41,20 @@ Bổ sung ca QUẦY (16.12, commit 7de304b + a02ed37 — client/src dựng tờ 
   ✗ K19c quầy gửi thân danh sách trắng: … — Cannot find module '…/client/src/pages/BanHang/kenh.js'
   ✗ K23c tem + phiếu pha chế đơn sàn: ô số "GF GF-4821"; … — ["",""] ["HD0004","ORD-20261216-HD0004"]
   Trên code đã vá: THỬ KENH-1a: 88 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_KENH1a.js: 88
+Vòng sửa 1 (soát độc lập KHÔNG ĐẠT, 16.12 — commit b4f6f0e, 8dc2ff1, 4ef5ed1): thêm K2d, K6d, K8c "1e21" (K8c nay gửi hai dòng: Trà mang giá sai, Cà phê đúng),
+  K23d (Trạm in), K26d (màn Đối soát), K26e (màn Sổ sách), K30 (K5: đơn quầy khách Vàng trả ví — giá / giảm hạng / ví / điểm / thẻ y cũ).
+  Chạy lại trên cây gốc goc2/ (bài đã commit chép vào goc2/cong_cu/):
+  THỬ KENH-1a: 9 đạt · 86 hỏng   (9 ca xanh trên gốc = 8 ca K5 ở trên + K30 — ca K5 mới, xanh trên gốc là đúng: luồng cũ không được đổi)
+  ✗ K2d kenh_id dạng chuỗi / thiếu → 400 KENH_SAI … — HTTP 404 · HTTP 404
+  ✗ K6d tờ In bảng giá … — Cannot find module '…/client/src/pages/BanHang/kenh.js'
+  ✗ K23d in qua TRẠM IN: tem + phiếu pha chế đơn sàn … mang ô số "GF GF-4821" — [] [null,null]
+  ✗ K26d MÀN Đối soát … — Cannot find module '…/client/src/components/doiSoatSan.js'
+  ✗ K26e MÀN Sổ sách vẽ dòng "Trong đó sàn thu hộ" từ ban_hang.trong_do_san
+  Bằng chứng đỏ trên bản vá CŨ (trước vòng sửa 1) = 10 đột biến đưa đúng lỗi cũ trở lại, đều BẮT (trang_thai.md, bảng đột biến):
+  BV-TRAM-KENH → K23d · VS-GIA-SUA-KHONG-TRAN → K8c 1e21 · VS-KENH-ID-LA-TAT → K2d · BV-DOI-SOAT-SAN-MAN / VS-DOI-SOAT-SAN-VE-LA-TONG → K26d ·
+  BV-SO-SACH-SAN-MAN → K26e · BV-BANG-GIA-LOC / VS-BANG-GIA-KHONG-THOAT → K6d · VS-TRAM-KENH-THIEU-MA → K23d · VS-DON-QUAY-TAT-DIEM → K30.
+  Trên code đã vá: THỬ KENH-1a: 95 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KENH1a.js: 95
 
 == 3. Bài cũ đổi vì hành vi đã duyệt (LUAT §6 mục 8–9: bản GỐC của bài chạy trên code mới ĐỎ → bài sửa thường, thêm ca đỏ trên gốc) ==
 cong_cu/thu_KHO1.js — bản gốc của bài trên code mới: ✗ J3 / J5 / J6 … HTTP 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN "File có trang dính tiền (Kênh bán)" (npm test).
