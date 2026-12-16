@@ -11,6 +11,7 @@ import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemGiay } from '../../components/kiemCaiDat.js';
+import { useAuth } from '../../contexts/AuthContext';
 import { kiemMuc, lamSach, maAnhBiXoa } from './manKhachDanhSach';
 
 const LOAI = { menu: 'Thực đơn (giá, hết hàng tự cập nhật)', flash: 'Giờ vàng (chỉ hiện khi đang chạy)', qr_app: 'QR tải App / tích điểm', chu: 'Chữ giới thiệu', anh: 'Ảnh (hiện trọn ảnh)', video: 'Video YouTube (luôn tắt tiếng)' };
@@ -20,6 +21,8 @@ const GIAY_VIDEO = 30;
 const docJson = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
 
 export default function CaiDatManKhach() {
+  const { user } = useAuth();
+  const laChu = user?.role === 'owner';   // chỉ chủ quán tải / xoá ảnh (quản lý vẫn xếp, bật tắt, đổi giây, đổi link)
   const [trang, setTrang] = useState(MAC_DINH);
   const [diaChi, setDiaChi] = useState('');
   const [hienTen, setHienTen] = useState(false);
@@ -58,9 +61,9 @@ export default function CaiDatManKhach() {
     if (!tep) return;
     setDangTaiAnh(true);
     try {
-      const r = i === undefined ? await anhTheApi.tai('mk', 'moi', tep, true) : await anhTheApi.tai('mk', trang[i].ma, tep, true);
+      const r = await anhTheApi.tai('mk', i === undefined || trang[i].ma == null ? 'moi' : trang[i].ma, tep, true);
       if (i === undefined) setTrang((cu) => [...cu, { loai: 'anh', bat: true, giay: GIAY_MAC_DINH, ma: r.ma, anh: r.anh }]);
-      else sua(i, 'anh', r.anh);
+      else setTrang((cu) => cu.map((t, j) => (j === i ? { ...t, ma: r.ma, anh: r.anh } : t)));
     } catch (e) { baoLoiTu('tải ảnh màn khách', e); }
     setDangTaiAnh(false);
   };
@@ -75,7 +78,7 @@ export default function CaiDatManKhach() {
       await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(lamSach(trang)), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
       const bo = maAnhBiXoa(daLuu.current, trang);   // ảnh đã bị bỏ khỏi danh sách → dọn khỏi kho (lỗi dọn không làm hỏng lần Lưu, nhưng KHÔNG im lặng)
-      if (bo.length) {
+      if (bo.length && laChu) {   // quản lý không xoá được ảnh trong kho (chỉ chủ quán) — không gọi để khỏi báo lỗi oan
         const kq = await Promise.allSettled(bo.map((ma) => anhTheApi.xoa('mk', ma)));
         const hong = kq.filter((r) => r.status === 'rejected' && r.reason?.status !== 404).length;
         if (hong) baoLoi(`Đã lưu, nhưng ${hong} ảnh cũ chưa xoá khỏi kho`, 'Không ảnh hưởng màn khách.');
@@ -112,24 +115,26 @@ export default function CaiDatManKhach() {
           <div style={{ flex: '1 1 220px', fontWeight: 500 }}>{LOAI[t.loai] || t.loai}</div>
           <input type="number" className="input" style={{ width: 80 }} min={3} max={120} value={t.giay} onChange={(e) => sua(i, 'giay', e.target.value)} aria-label="Số giây" /> giây
           <div style={{ flexBasis: '100%' }}><LoiO loi={loiO[`giay${i}`]} /></div>
-          <button className="btn btn-outline" onClick={() => doi(i, -1)} aria-label="Lên"><ArrowUp size={14} /></button>
-          <button className="btn btn-outline" onClick={() => doi(i, 1)} aria-label="Xuống"><ArrowDown size={14} /></button>
-          <button className="btn btn-outline" onClick={() => setTrang((cu) => cu.filter((_, j) => j !== i))} aria-label="Xoá"><Trash2 size={14} /></button>
+          <button className="btn btn-outline" onClick={() => doi(i, -1)} disabled={dangTaiAnh} aria-label="Lên"><ArrowUp size={14} /></button>
+          <button className="btn btn-outline" onClick={() => doi(i, 1)} disabled={dangTaiAnh} aria-label="Xuống"><ArrowDown size={14} /></button>
+          <button className="btn btn-outline" onClick={() => setTrang((cu) => cu.filter((_, j) => j !== i))} disabled={dangTaiAnh} aria-label="Xoá"><Trash2 size={14} /></button>
           {(t.loai === 'chu' || t.loai === 'qr_app') && (
             <div style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input className="input" style={{ flex: '1 1 200px' }} maxLength={80} placeholder="Tiêu đề" value={t.tieu_de || ''} onChange={(e) => sua(i, 'tieu_de', e.target.value)} />
               <textarea className="input" style={{ flex: '2 1 300px' }} maxLength={500} rows={2} placeholder="Nội dung" value={t.noi_dung || ''} onChange={(e) => sua(i, 'noi_dung', e.target.value)} />
             </div>
           )}
-          {t.loai === 'anh' && (
+          {t.loai === 'anh' && laChu && (
             <div style={{ flexBasis: '100%' }}>
               <label className="btn btn-outline" style={{ cursor: dangTaiAnh ? 'wait' : 'pointer' }}>
                 <ImagePlus size={14} /> {dangTaiAnh ? 'Đang tải…' : 'Đổi ảnh'}
                 <input type="file" accept="image/*" hidden disabled={dangTaiAnh} onChange={chonTep(i)} />
               </label>
+              <div style={{ color: 'var(--phu)', fontSize: 12 }}>Ảnh mới thay ngay khi chọn (màn khách thấy luôn, không chờ bấm Lưu)</div>
               <LoiO loi={loiO[`anh${i}`]} />
             </div>
           )}
+          {t.loai === 'anh' && !laChu && <LoiO loi={loiO[`anh${i}`]} />}
           {t.loai === 'video' && (
             <div style={{ flexBasis: '100%' }}>
               <input className="input" style={{ width: '100%' }} maxLength={300} placeholder="Dán link YouTube (https://youtu.be/… hoặc https://www.youtube.com/watch?v=…)" value={t.link || ''} onChange={(e) => sua(i, 'link', e.target.value)} aria-label="Link YouTube" />
@@ -142,10 +147,12 @@ export default function CaiDatManKhach() {
       <div style={{ ...hang, gap: 6 }}>
         <Plus size={14} />
         {['menu', 'flash', 'qr_app', 'chu'].map((l) => <button key={l} className="btn btn-outline" onClick={() => them(l)}>{LOAI[l].split(' (')[0]}</button>)}
-        <label className="btn btn-outline" style={{ cursor: dangTaiAnh ? 'wait' : 'pointer' }}>
-          <ImagePlus size={14} /> {dangTaiAnh ? 'Đang tải…' : 'Ảnh'}
-          <input type="file" accept="image/*" hidden disabled={dangTaiAnh} onChange={chonTep(undefined)} />
-        </label>
+        {laChu && (
+          <label className="btn btn-outline" style={{ cursor: dangTaiAnh ? 'wait' : 'pointer' }}>
+            <ImagePlus size={14} /> {dangTaiAnh ? 'Đang tải…' : 'Ảnh'}
+            <input type="file" accept="image/*" hidden disabled={dangTaiAnh} onChange={chonTep(undefined)} />
+          </label>
+        )}
         <button className="btn btn-outline" onClick={() => them('video')}><Video size={14} /> Video</button>
       </div>
 

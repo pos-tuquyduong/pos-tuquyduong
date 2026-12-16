@@ -1,6 +1,6 @@
 // MANKHACH-2a — hàm thuần của thẻ Cài đặt › Màn khách (danh sách trang có ảnh / video). Máy chủ vẫn kiểm lại hết (utils/danhSachPhat.js);
 // đây chỉ để báo đỏ ngay dưới ô trước khi Lưu, và để Lưu KHÔNG làm rơi trường của ảnh / video (lamSach chép đủ trường theo từng loại).
-const MA_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = chỗ giữ của danh sách phát YouTube, không phải mã một video
 const TEN_MIEN_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];   // khớp thongTinMon.js (máy chủ)
 
 /** Link YouTube (watch?v= · youtu.be · shorts · embed · live) → mã video 11 ký tự, hoặc null. Cùng luật máy chủ. */
