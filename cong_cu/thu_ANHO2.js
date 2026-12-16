@@ -190,7 +190,7 @@ async function main() {
     }
     const oc2 = await ocKh();
     const duong = Object.fromEntries(Object.keys(O_TAT_CA).map((ma) => [ma, dg(ma, anhCu[ma] || anhMoi[ma])]));
-    k('S7 tải đủ 8 → /api/kh/menu mỗi khoá đúng đường dẫn của MÌNH (không chéo mã, 8 số lưu khác nhau)', js(oc2) === js(Object.fromEntries(TAT_CA_KHOA.map((ma) => [ma, duong[ma]]))) && (await soHang()) === 8, js(oc2));
+    k('S7 tải đủ 8 → /api/kh/menu mỗi khoá đúng đường dẫn của MÌNH (không chéo mã, 8 số lưu khác nhau)', js(Object.keys(oc2).sort()) === js(TAT_CA_KHOA) && TAT_CA_KHOA.every((ma) => oc2[ma] === duong[ma]) && (await soHang()) === 8, js(oc2));
     const q = await ocQuay();
     k('S8 quầy GET /products/nhom: o_co_dinh CÙNG 8 khoá, CÙNG giá trị với App', js(Object.keys(q).sort()) === js(TAT_CA_KHOA) && js(q) === js(oc2), js(q));
     const xoa = await goi('DELETE', '/api/pos/products/o/uu_dai/anh', { tk: tk.chu });
@@ -225,7 +225,7 @@ async function main() {
   };
   await chay('G', async () => {
     const tepNM = path.join(CLIENT, 'pages', 'CaiDat', 'NhanMon.jsx');
-    const M = await (await chayMan(tepNM))(traMan({ hot: '/anh/hot', moi: null }), { role: 'owner' });
+    const M = await (await chayMan(tepNM))(traMan({ ...Object.fromEntries(TAT_CA_KHOA.map((ma) => [ma, null])), hot: '/anh/hot' }), { role: 'owner' });
     await M.cho();
     const dong = M.tim((e) => e.props['data-dong-nhan'] !== undefined);
     const oTrong = (d) => M.duyet(d, (e) => typeof e.type === 'function' && e.type.name === 'OAnhThe');
