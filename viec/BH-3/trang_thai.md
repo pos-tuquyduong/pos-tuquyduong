@@ -128,4 +128,6 @@ Không áp dụng (phiếu `## Soát bảo mật: không`).
 ## Nghiệm thu — đếm lần cuối
 1 ✔ S1–S7, U1–U2, U5, U7/U7b · 2 ✔ (kiểm lại) B1–B5, và 'gạch giá gốc ở nút cỡ' chờ chủ quán · 3 ✔ S8–S8d, S3, S6c, B4 · 4 ✔ diff 0 dòng, S11, S10. → 4/4 có bằng chứng; điểm chờ chủ quán ở mục 2 nêu trên.
 
-HEAD ĐÃ KIỂM: 62d133a6
+Chat POS bàn 51 (17.12): gộp origin/main (#235 ANH-O-2, #236 KENH-1a) — chỉ xung đột client/dist, build lại. Bộ kiểm đầy đủ giao cổng cong-chay.
+
+HEAD ĐÃ KIỂM: c0dc160b
