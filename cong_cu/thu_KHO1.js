@@ -377,15 +377,23 @@ async function main() {
   k('J2 BACKUP_TABLES cha trước con: nguyên liệu → công thức; phiếu, lô → dòng phiếu', vt('kho_nguyen_lieu') > 0 && vt('kho_cong_thuc') > vt('kho_nguyen_lieu')
     && vt('kho_phieu_dong') > vt('kho_lo') && vt('kho_lo') > vt('kho_phieu') && vt('kho_san_pham') > vt('kho_nhom_cong_thuc'));
   // SUA-SL-1 (chat 05.11): HANG-1 chặn khôi phục trang "Hạng thành viên" (chỉ sửa ở Cài đặt có PIN) — bỏ trang đó khỏi file trước khi khôi phục.
+  // KENH-1a: bước 089 gieo 4 kênh → trang "Kênh bán" luôn có dòng, cũng bị chặn (chỉ chủ quán + PIN sửa) — bỏ cùng chỗ (cả hai trang kênh còn lại).
+  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn'];
   const boHang = (tep) => {
     if (!tep || !tep.length) return Buffer.alloc(0);
     const w = XLSX.read(tep, { type: 'buffer' });
-    if (!w.SheetNames.includes('Hạng thành viên')) return tep;
+    if (!w.SheetNames.some((s) => TRANG_CHAN.includes(s))) return tep;
     const m = XLSX.utils.book_new();
-    for (const s of w.SheetNames) if (s !== 'Hạng thành viên') XLSX.utils.book_append_sheet(m, w.Sheets[s], s);
+    for (const s of w.SheetNames) if (!TRANG_CHAN.includes(s)) XLSX.utils.book_append_sheet(m, w.Sheets[s], s);
     return XLSX.write(m, { type: 'buffer', bookType: 'xlsx' });
   };
   const tepKP = boHang(xuat.tep);
+  {   // KENH-1a: file NGUYÊN (chưa bỏ trang) bị chặn và lời báo nêu cả trang "Kênh bán" — lý do phải bỏ trang trước khi khôi phục
+    const f = new FormData(); f.append('file', new Blob([xuat.tep || Buffer.alloc(0)]), 'sl.xlsx');
+    const kp0 = await goi('POST', '/backup/restore', f);
+    k('J2b khôi phục file nguyên → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, nêu "Hạng thành viên" + "Kênh bán" (KENH-1a)', kp0.status === 400
+      && kp0.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && ['Hạng thành viên', 'Kênh bán'].every((t) => (kp0.bang || []).includes(t)), `${moTa(kp0)} · ${JSON.stringify(kp0.bang)}`);
+  }
   const khoiPhuc = async () => { const f = new FormData(); f.append('file', new Blob([tepKP]), 'sl.xlsx'); return goi('POST', '/backup/restore', f); };
   await ghiDb("INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, tao_luc) VALUES ('Sau sao lưu', 'sau sao lưu', 'kg', 'x')").catch(() => {});
   await ghiDb("INSERT INTO pos_nang_cap (so, ten, luc) VALUES (999, '999_sau_sao_luu', 'x')").catch(() => {});

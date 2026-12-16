@@ -198,15 +198,22 @@ async function tongHop(tu, den) {
       (SELECT json_group_array(json_object('dot_id', dot_id, 'ten', ten, 'so_tien', so_tien, 'so_dong', so_dong)) FROM (
         SELECT oi.dot_id, oi.ten_dot AS ten, SUM(ROUND((oi.unit_price - oi.dot_unit_price) * oi.quantity)) AS so_tien, COUNT(*) AS so_dong
         FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE oi.dot_unit_price IS NOT NULL AND o.status = 'completed'
-          AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY oi.dot_id, oi.ten_dot ORDER BY MIN(oi.id))) AS dot`,
-    Array.from({ length: 11 }, () => [tu, den]).flat()),
+          AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY oi.dot_id, oi.ten_dot ORDER BY MIN(oi.id))) AS dot,
+      -- KENH-1a: "Đơn sàn (sàn trả sau)" — đơn sàn còn completed tạo trong kỳ, theo kênh: số đơn, tổng (khách trả sàn), dự kiến về. KHÔNG vào két (cột tiền
+      -- mặt / CK của đơn sàn = 0). Cùng câu với voucher (H2 khoá số câu).
+      (SELECT json_group_array(json_object('kenh_id', kenh_id, 'ten', ten, 'so_don', so_don, 'tong', tong, 'du_kien_ve', ve)) FROM (
+        SELECT k.id AS kenh_id, k.ten, COUNT(*) AS so_don, SUM(o.total) AS tong, SUM(dk.du_kien_ve) AS ve FROM pos_don_kenh dk
+        JOIN pos_orders o ON o.id = dk.order_id JOIN pos_kenh k ON k.id = dk.kenh_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
+        GROUP BY k.id, k.ten ORDER BY MIN(k.thu_tu), k.id)) AS san`,
+    Array.from({ length: 12 }, () => [tu, den]).flat()),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
-    dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })) };   // GIAM-DOT-1
+    dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
+    don_san: JSON.parse(vc[0].san || '[]').map((d) => ({ kenh_id: d.kenh_id, ten: d.ten, so_don: so(d.so_don), tong: so(d.tong), du_kien_ve: so(d.du_kien_ve) })) };   // KENH-1a
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───
@@ -228,7 +235,7 @@ async function soSach(tu, den) {
       WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),   // QUA-TANG-1: đơn gift nằm trong dải nạp → tách cột `gift`
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND order_id IS NULL
       AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // cùng vị từ két
-    chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n FROM pos_orders o WHERE o.status = 'completed' AND NOT ${sqlDonNap('o')}
+    chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n, COALESCE(SUM(COALESCE(o.san_tra, 0)), 0) AS san FROM pos_orders o WHERE o.status = 'completed' AND NOT ${sqlDonNap('o')}
       AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(-SUM(thuong), 0) AS n, COALESCE(-SUM(qua), 0) AS qua FROM pos_balance_transactions WHERE order_id IS NOT NULL
       AND type IN ('purchase', 'refund', 'compensation') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
@@ -242,7 +249,8 @@ async function soSach(tu, den) {
   return {
     tu, den,
     tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) - so(napDon[0].gift) + so(napTay[0].n), trong_do_gift: so(napDon[0].gift) },
-    ban_hang: { tong_ban: tongBan, thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, doanh_thu_that: tongBan - daDung - quaDung },
+    // KENH-1a: trong_do_san = phần tổng bán do sàn thu hộ (trả sau — chưa vào két / tài khoản quán); doanh thu thật không đổi công thức
+    ban_hang: { tong_ban: tongBan, trong_do_san: so(ban[0].san), thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, doanh_thu_that: tongBan - daDung - quaDung },
     giu_ho: { tong, tien_nap: tong - th - qua, thuong_nap: th, qua_chao_mung: qua },
   };
 }

@@ -57,10 +57,10 @@ async function napHop() {
   return m.exports.default;
 }
 
-function dung(Hop) {
+function dung(Hop, donThem = {}) {
   const ds = new Map();
   let cay = null, dangVe = false, lai = false;
-  const Goc = function Goc() { return tao(Hop, { don: { id: 7, code: 'ORD-THU', ten_khach: 'Khách thử', co_tai_khoan: true }, dong: () => {}, xong: () => {} }); };
+  const Goc = function Goc() { return tao(Hop, { don: { id: 7, code: 'ORD-THU', ten_khach: 'Khách thử', co_tai_khoan: true, ...donThem }, dong: () => {}, xong: () => {} }); };
   const veNut = (el, duong, gap) => {
     if (el == null || typeof el === 'boolean') return [];
     if (Array.isArray(el)) return el.flatMap((c, i) => veNut(c, `${duong}.${c?.key ?? i}`, gap));
@@ -108,9 +108,9 @@ function dung(Hop) {
   };
 }
 
-async function moi(Hop) {
+async function moi(Hop, donThem) {
   globalThis.__HL1_GUI.length = 0;
-  const h = dung(Hop);
+  const h = dung(Hop, donThem);
   for (let i = 0; i < 100 && !h.nut('Khác'); i++) await ngu(5);   // chờ danh sách lý do (useEffect → lyDoHuy)
   return h;
 }
@@ -169,7 +169,8 @@ async function main() {
   console.log('\n[A2] Một vị từ cho "nút sáng" và "gửi được"');
   {
     const s = fs.readFileSync(FILE, 'utf8');
-    const m = s.match(/const (\w+) = !!ma && \(ma !== 'khac' \|\| !!ghiThem\.trim\(\)\);/g) || [];
+    // KENH-1a: vị từ được thêm ĐÚNG một vế đơn sàn "đã chọn đồ đã pha chưa" — vẫn MỘT vị từ cho nút và hàm gửi (hành vi khoá ở H9)
+    const m = s.match(/const (\w+) = !!ma && \(ma !== 'khac' \|\| !!ghiThem\.trim\(\)\)(?: && \(!laSan \|\| !!doDaPha\))?;/g) || [];
     const ten = (m[0] || '').match(/const (\w+)/)?.[1] || '';
     const nutDung = new RegExp(`disabled=\\{!${ten} \\|\\| dangGui\\}`).test(s), guiDung = new RegExp(`if \\(!${ten} \\|\\| dangGui\\) return;`).test(s);
     k('H6 đúng MỘT vị từ "đủ lý do"; nút Huỷ đơn (disabled) và hàm gửi cùng dùng nó', m.length === 1 && nutDung && guiDung,
@@ -199,6 +200,27 @@ async function main() {
     await h.bam('Huỷ đơn');
     k('H8 gõ từng phím "đang t" (không bấm ô nào) → ô giữ "đang t" (dấu cách giữa không mất); gửi { ly_do_ma: "khac", ghi_them: "đang t" }',
       o === 'đang t' && gui() === '[{"ly_do_ma":"khac","ghi_them":"đang t"}]', `ô="${o}" ${gui()}`);
+  }
+
+  console.log('\n[KENH-1a] Đơn sàn: thêm "Sàn huỷ" + bắt buộc chọn đồ đã pha chưa; đơn quầy không thấy "Sàn huỷ"');
+  const KENH = { kenh: { ten: 'GrabFood', tien_to: 'GF', ma_san: 'GF-1' } };
+  {
+    const h = await moi(Hop, KENH);
+    const coNut = !!h.nut('Sàn huỷ');
+    if (coNut) await h.bam('Sàn huỷ');
+    const tat = h.nutHuyTat();
+    const b = h.nut('Huỷ đơn'); if (b) { b.props.onClick(); await ngu(5); }
+    k('H9a đơn sàn: có ô "Sàn huỷ"; chọn nó mà CHƯA chọn đồ đã pha → nút Huỷ đơn mờ; bấm thẳng → KHÔNG gửi', coNut && tat && gui() === '[]', `có=${coNut} tắt=${tat} ${gui()}`);
+    const chua = h.nut('Chưa pha — nguyên liệu về kho');
+    if (chua) await h.bam('Chưa pha — nguyên liệu về kho');
+    const tat2 = h.nutHuyTat();
+    if (h.nut('Huỷ đơn')) await h.bam('Huỷ đơn');
+    k('H9b … chọn "Chưa pha" → nút sáng; gửi { ly_do_ma: "san_huy", ghi_them: "", do_da_pha: "chua_pha" }', !!chua && !tat2
+      && gui() === '[{"ly_do_ma":"san_huy","ghi_them":"","do_da_pha":"chua_pha"}]', `tắt=${tat2} ${gui()}`);
+  }
+  {
+    const h = await moi(Hop);
+    k('H9c đơn QUẦY: KHÔNG có ô "Sàn huỷ", không hỏi đồ đã pha chưa (y cũ)', !h.nut('Sàn huỷ') && !h.nut('Chưa pha — nguyên liệu về kho'));
   }
 
   console.log(`\nHUY-LIEN-1: ${dat} đạt · ${hong} hỏng`);

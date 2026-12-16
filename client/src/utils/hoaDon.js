@@ -222,18 +222,21 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   if (phiGoc > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien(phiGoc)));
   if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: chuKhach(settings, 'ma_ahamove'), tien: '−' + dinhDangTien(giamAha), dam: false });
   if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: chuKhach(settings, 'giam_ship'), tien: '−' + dinhDangTien(giamShip), dam: false });
+  const kenh = hd?.kenh || null;   // KENH-1a: đơn sàn — tiền theo giá kênh: chỉ "Giảm (quán tặng)" nếu có rồi TỔNG (không giá gốc / hạng / mã / phí)
+  if (kenh) dongTien.splice(0, dongTien.length, ...(kenh.giam_quan > 0 ? [{ khoa: 'giam_quan', ten: 'Giảm (quán tặng)', tien: '−' + dinhDangTien(kenh.giam_quan), dam: false }] : []));
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
 
   const tt = [];
   const loai = { tai_khoan: 'tu_tk', tai_khoan_me: 'tu_tk_me', chuyen_khoan: 'ck', tien_mat: 'tm', ghi_no: 'ghi_no' };
   for (const t of hd?.thanh_toan || []) {
+    if (t.loai === 'san') { tt.push({ khoa: 'san', ten: `Đã thanh toán qua ${t.ten || kenh?.ten || 'sàn'}`, tien: dinhDangTien(t.so_tien), dam: true }); continue; }   // KENH-1a
     const k = loai[t.loai];
     if (k && hien(k)) tt.push(dong(k, dinhDangTien(t.so_tien)));
   }
   if (hd?.khach_dua > 0 && hien('dua_tra')) tt.push(dong('dua_tra', `${dinhDangTien(hd.khach_dua)} / ${dinhDangTien(hd.tra_lai)}`));
   // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn ở chu_khach_ma_gd (CHU-KHACH-1) — không thêm khoá invoice_chu_* (khoá chữ seed ở database.js).
   if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: chuKhach(settings, 'ma_gd'), tien: String(hd.don.ma_gd), dam: false });
-  if (tt.length) tt.unshift(dong('tieu_de_tt', ''));   // không dòng nào (đơn 0đ lấy hết từ gói) → không in tiêu đề trơ trọi
+  if (tt.length && !kenh) tt.unshift(dong('tieu_de_tt', ''));   // không dòng nào (đơn 0đ lấy hết từ gói) → không in tiêu đề trơ trọi
 
   const dg = [];
   const diem = hd?.diem;
@@ -248,7 +251,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   // Ô mã: N > 0 → hứa điểm; N = 0 → chỉ còn ưu đãi khách mới (nếu bật); không có gì → không in ô
   const m = hd?.ma_nhan_diem;
   let maDiem = null;
-  if (m?.ma) {
+  if (m?.ma && !kenh) {   // KENH-1a: đơn sàn không tích điểm — không ô mã (Q4)
     if (m.diem > 0 && hien('ma_diem')) maDiem = { chu: d('ma_diem'), ma: m.ma };
     else if (!(m.diem > 0) && m.uu_dai && hien('ma_uu_dai')) maDiem = { chu: dienChu(chu.ma_uu_dai, { ...mau, gio: m.han_gio_uu_dai ?? 24 }), ma: m.ma };
   }
@@ -262,16 +265,16 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const trangThai = hd?.don?.trang_thai;
   const canhBao = trangThai === 'cancelled' && hien('da_huy') ? d('da_huy') : trangThai === 'refunded' && hien('da_hoan') ? d('da_hoan') : null;
   // QR mang mã chỉ khi mã còn dùng được (hứa điểm hoặc còn ưu đãi); mã đã dùng / hết hạn / đơn huỷ → QR trần, không `?ma=` chết
-  const maDung = m?.ma && (m.diem > 0 || m.uu_dai) ? m.ma : null;
+  const maDung = !kenh && m?.ma && (m.diem > 0 || m.uu_dai) ? m.ma : null;   // KENH-1a: QR trang App trần (không mã)
 
   return {
     lien,
-    nhan: hien(laKhach ? 'lien_khach' : 'lien_luu') ? d(laKhach ? 'lien_khach' : 'lien_luu') : '',
+    nhan: kenh && !laKhach ? NHAN_NOI_BO : hien(laKhach ? 'lien_khach' : 'lien_luu') ? d(laKhach ? 'lien_khach' : 'lien_luu') : '',
     dau: {
       ten_quan: d('ten_quan'), dia_chi: hien('dia_chi') ? d('dia_chi') : '', chu_so_bill: d('so_bill'), so_bill: hd?.don?.so_bill ?? '',
       nhan_khach: hien('nhan_khach') ? d('nhan_khach') : '', nhan_nv: hien('nhan_nv') ? d('nhan_nv') : '',
       qr: duongQr(settings?.[KHOA_DIA_CHI_KH], maDung), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
-      gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: khach.la_khach_le === false ? khach.ten
+      gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: kenh ? kenh.ten_khach || kenh.ten : khach.la_khach_le === false ? khach.ten
         : (khach.ten && khach.ten !== TEN_KHACH_LE_LUU ? khach.ten : chuKhach(settings, 'khach_le')),   // tên gõ tay giữ; đơn không tên → chữ cài đặt
       giao: hd?.giao?.dia_chi ? chuDien(settings, 'giao_hang', { dia_chi: diaChiHien(hd.giao.dia_chi) }) : '',   // GIAO-1: đơn giao Ahamove — SO-DIA-CHI-1: không in mã vị trí
       giao_ve: hd?.giao?.giao_ve ? `Giao về: ${hd.giao.giao_ve}` : '',   // SO-DIA-CHI-1: tên địa chỉ chụp lúc tạo đơn
@@ -287,7 +290,25 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     tien: dongTien, thanh_toan: tt, diem: dg, ma_diem: maDiem, chan,
     in_lai: inLai ? d('in_lai') : null,
     canh_bao: canhBao,
+    ...(kenh ? { kenh: { ten: kenh.ten, o_so: kenh.o_so, mau: kenh.mau, noi_bo: laKhach ? null : dongNoiBo(kenh) } } : {}),
   };
+}
+
+/** KENH-1a — tờ lưu của đơn sàn = bill nội bộ: dòng sửa giá (kèm người sửa) rồi tổng giá kênh, giảm quán chịu, phí, thuế, DỰ KIẾN VỀ (số chụp lúc bán). */
+export const NHAN_NOI_BO = 'BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH';
+/** % kênh lưu PHẦN NGHÌN số nguyên (45) → chữ "4,5%". Một hàm cho bill nội bộ, giỏ đơn sàn, Cài đặt kênh (BanHang/kenh.js xuất lại). */
+export const phanTram = (pn) => `${(Number(pn) / 10).toLocaleString('vi-VN')}%`;
+function dongNoiBo(k) {
+  const d = (khoa, ten, tien, dam = false) => ({ khoa, ten, tien, dam });
+  return [
+    ...(k.dong_sua || []).map((x, i) => d(`sua_${i}`, `${x.ten}: giá ${k.ten} ${dinhDangTien(x.gia_kenh)} → ${dinhDangTien(x.gia)} (sửa: ${x.nguoi})`, '')),
+    d('tong_kenh', `Tổng giá ${k.ten}`, dinhDangTien(k.tong_gia_kenh)),
+    d('giam_quan', 'Giảm quán chịu', '−' + dinhDangTien(k.giam_quan)),
+    d('khach_tra', `Khách trả ${k.ten}`, dinhDangTien(k.tong_gia_kenh - k.giam_quan)),
+    d('phi', `Phí sàn ${phanTram(k.phi_pn)}`, '−' + dinhDangTien(k.phi)),
+    d('thue', `Thuế sàn trừ ${phanTram(k.thue_pn)}`, '−' + dinhDangTien(k.thue)),
+    d('ve', 'DỰ KIẾN VỀ', dinhDangTien(k.du_kien_ve), true),
+  ];
 }
 
 /** Các tờ của một lần in: [khách, lưu] (hoặc chỉ khách khi soTo = 1). `soTo` thiếu → theo cài đặt. */

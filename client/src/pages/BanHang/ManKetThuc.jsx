@@ -27,7 +27,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
   const [loiHd, setLoiHd] = useState(false);
   const [tab, setTab] = useState('khach');
   const [soTo, setSoTo] = useState(() => soToTuCaiDat(caiDatHoaDon));
-  const [moIn, setMoIn] = useState(false);
+  const [moIn, setMoIn] = useState(!!don.tuIn);   // KENH-1a: đơn sàn — bấm "In · ghi đơn" ở màn xem trước là in luôn
 
   useEffect(() => {
     let huy = false;
@@ -42,7 +42,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
 
   return (
     <div className="bh-xong">
-      <h2>Đã thanh toán · đơn #{soDon}</h2>
+      <h2>{order.kenh ? `Đã ghi đơn ${order.kenh.ten} · #${soDon}` : `Đã thanh toán · đơn #${soDon}`}</h2>
       <div>{order.customer_name} · Tổng {vnd(order.total)}</div>
       {successInfo.paymentMethod === 'cash' && (
         <div className="bh-tra-lai">Trả lại khách<b>{vnd(successInfo.change)}</b></div>
