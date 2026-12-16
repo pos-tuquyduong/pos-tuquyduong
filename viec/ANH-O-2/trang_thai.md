@@ -97,6 +97,7 @@ SOÁT BẢO MẬT: ĐẠT
 - thu_NDAPI1.js A2 — ĐỎ CẢ TRÊN GỐC 166b93f (`dot_bien.py --cay-goc 166b93f --bai cong_cu/thu_NDAPI1.js` → 89 đạt · 1 hỏng, đúng ca A2).
 - thu_INCHU1.js S1 — bài đọc `git log --name-only --grep=^IN-CHU-1:` (thu_INCHU1.js:97) rồi coi mọi file của các commit đó là "đổi"; trong bản chụp nông, commit đó là commit đáy chứa cả cây (1906 file, liệt kê cả file không liên quan như CLAUDE.md, .gitignore) nên báo đỏ. Chạy trên cây gốc dựng từ `git archive` (không có lịch sử) thì xanh 15 · 0. Do kho nông, không do file nào của nhánh này.
 Mọi bài thử ANH-O-2 và bài cũ bị đổi đều xanh trong lần chạy này. Hai CẢNH BÁO là dòng cảnh báo có sẵn của bộ kiểm, không do nhánh này thêm.
+SAU ĐÓ: chạy `git fetch -q --unshallow origin viec/ANH-O-2` (skill bước 1.3 cho phép — chỉ tải thêm lịch sử, không đổi file) → kho đầy đủ; bốn bài trên chạy lại đều XANH (thu_INCHU1 S1 "10 file" · thu_BH2 100 · 0 · thu_NDAPI1 90 · 0 · thu_SAOLUUDEM1 40 · 0) — xác nhận bốn đỏ là do kho nông, không do nhánh này. Cổng `cong.js chay` bên dưới chạy lại `--day-du` trên kho đầy đủ và ĐẠT.
 
 ## Thử tay trên điện thoại (1–3 thao tác cho chủ quán)
 1. Quản lý → Cài đặt quán → nút "Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)": phải thấy 4 nhãn, mỗi nhãn một ô ảnh nhỏ + dòng "Ảnh nhóm Nhiều ưu đãi nhất" + ô "số ngày Mới". Tải thử một ảnh cho "Hot" rồi mở Menu App: nhóm Hot hiện ảnh đó (App KH chưa nâng cấp thì chưa đổi — phần App KH ngoài việc này).
@@ -134,7 +135,7 @@ BÀI THỬ:     cong_cu/thu_ANHO2.js chạy trên gốc 166b93f → ĐỎ (9 đ�
              grep neo `viec/*/dot_bien.py` → ANH-APP-1 và NHU-CAU-1 chết im lặng (ghi Phát hiện); grep `Object.hasOwn` trong client/src → 0 (đã đổi hasOwnProperty.call)
 CHƯA KIỂM:   không thử trên điện thoại / Chromium thật (giao diện chỉ dựng bằng esbuild + hook giả, bố cục dòng nhãn có thêm ô ảnh chưa nhìn bằng mắt); phía App KH (vẽ ảnh nhóm, tự ẩn nhóm khi mã vắng khỏi nhan[]) POS không kiểm được;
              không chạy trên Turso thật; `npm test`: 4 bài đỏ do kho nông của máy mây (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 đỏ cả trên gốc, INCHU1 S1) — không do nhánh này nhưng chưa chạy được trên kho đầy đủ; thu_ANHAPP1 B1e/B3i đỏ sẵn đã sửa cho khớp code thật (bài ngoài `npm test`, chỉ cổng A11 chạy nó); khôi phục sao lưu có thể để ảnh mồ côi (hiếm); PHIEN_BAN 58 là số tạm (chat đánh số lại khi merge)
-GIT:         24 commit trên viec/ANH-O-2 từ PHIEU 166b93f (xem log cuối câu trả lời); chưa merge, không PR
+GIT:         28 commit trên viec/ANH-O-2 từ PHIEU 166b93f (kể cả commit hồ sơ cuối) (xem log cuối câu trả lời); chưa merge, không PR
 BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 (đề xuất ngoài Phạm vi) · BỎ 2 — chi tiết ở ## Bài học
 ```
 
@@ -146,3 +147,11 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 (đề xuất ngoài Phạm vi) · B�
 5. Hợp đồng: 5 khoá, PHIEN_BAN 58, nhật ký cuối: HOP_DONG_API_KH.md, ca H1–H3 · thu_HOPDONG_KH 220 · 0. ✓
 6. Ảnh / số cũ không đổi, 3 ô cũ chạy (K5): ca S4 · S7, đột biến VS-DOI-SO-CU. ✓
 Ca thử bắt buộc: 8 khoá + null trước khi tải + tải `hot` chỉ `hot` có đường dẫn (S1–S4) ✓ · mã lạ `abc` bị từ chối (S10) ✓ · nhân viên không quyền → 403 (S11) ✓ · bài cũ ANH-APP-1 (B2j, B4d, B4o sửa đúng danh sách; B1e/B3i đỏ sẵn trên gốc) / ANH-THE-1 / NHAN-MON-1 / NHU-CAU-1 xanh ✓* · nút mở đúng khối + đột biến mỗi chỗ vá (N1–N7, 58 đột biến) ✓. (*) ANH-APP-1: 2 ca (B1e, B3i) đã đỏ sẵn trên gốc từ NHATKY-CAIDAT-1 — đã sửa cho khớp code thật để bài xanh 88 · 0 như phiếu bắt (commit 7fb3b7d, ghi ở Phát hiện).
+
+## Cổng chạy (cong.js chay)
+Lần 1 (kho nông) ĐỎ 3 lý do: [A13] `--day-du` đỏ vì 4 bài đọc lịch sử git (xem trên); [A11] cong_cu/thu_ANHAPP1.js đỏ (B1e, B3i đỏ sẵn từ NHATKY-CAIDAT-1 — đã sửa, commit 7fb3b7d, bài 88 · 0). Sau khi sửa và tải đủ lịch sử, lần 2 trên HEAD 0940a1d:
+· CẢNH BÁO A16: `cong_cu/thu_ANHO2.js` chạy trên gốc in 39 ca ≠ 53 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+(Cảnh báo A16 là đúng dự kiến: trên gốc khối G của bài sập ở G4 vì `cu('hot')` không có, nên chỉ in 39 ca; bang_chung_do.txt đã ghi rõ "bài sập ở khối G tại G4 trên gốc".)
+
+HEAD ĐÃ KIỂM: 0940a1d
