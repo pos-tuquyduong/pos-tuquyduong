@@ -11,7 +11,7 @@
 
 ## Tình trạng: LÀM XONG — chờ chủ quán thử tay rồi Merge (máy KHÔNG gộp, không mở PR)
 
-## Chỗ vá → đột biến (viec/MANKHACH-2a/dot_bien.py — 84 đột biến, BẮT 84 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng bản chưa đột biến XANH 66 · 0)
+## Chỗ vá → đột biến (viec/MANKHACH-2a/dot_bien.py — 87 đột biến, BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng bản chưa đột biến XANH 67 · 0)
 | Chỗ vá | Đột biến (VS- = vá sai · BV- = bỏ vá) | Ca bắt |
 |---|---|---|
 | anhThe.js loại `mk`: `moi` cấp số kế tiếp, chỉ khi PUT | BV-MOI-CAP-SO · VS-MOI-DELETE · VS-MOI-KHONG-CONG-1 · VS-TIM-KHONG-KIEM-TON-TAI · BV-MA-TRA-VE | A1, A2, A5 |
@@ -24,7 +24,7 @@
 | TrangRanh.jsx + CSS: tắt tiếng, host cố định, hộp cát, ảnh trọn khung | BV-MUTE · VS-MUTE-0 · BV-AUTOPLAY · VS-HOST-YOUTUBE · VS-IFRAME-LINK-THO · BV-SANDBOX · VS-FULLSCREEN · BV-PHU-CLASS · BV-ANH-IMG · VS-ANH-OBJECT-FIT · BV-CSS-PHU · VS-16-9 | V1–V5, S2 |
 | ManChay.jsx (KHÔNG sửa, chỉ canh): trang rảnh chỉ ở nhánh rảnh | VS-RANH-LUC-THU | T2 |
 | manKhachDanhSach.js: lamSach · kiemMuc · maAnhBiXoa | BV-LAMSACH-ANH · BV-LAMSACH-VIDEO · VS-LAMSACH-KHONG-CAT · VS-KIEM-LINK-RONG · VS-KIEM-ANH · VS-XOA-ANH-CON-DUNG · BV-XOA-ANH · VS-MA-YT-CLIENT · VS-TEN-MIEN-CLIENT · VS-MA-GIU-CHO-CLIENT | C1, C3, C3b, C4 |
-| ManKhach.jsx (thẻ Cài đặt) | BV-LUU-LAMSACH · VS-KIEM-MUC-QUAY · VS-KHONG-XOA-ANH · VS-NUOT-LOI · BV-NUT-ANH · VS-TAI-DUONG-KHAC · VS-DOI-ANH-KHONG-MOI · VS-NUT-XEP-KHONG-KHOA · VS-GHI-ANH-THEO-CHI-SO-CU · VS-QUAN-LY-THAY-NUT-ANH · VS-QUAN-LY-NUT-THEM-ANH · VS-QUAN-LY-XOA-ANH-KHO · BV-BO-LAC-CHU | C6–C8, C10 |
+| ManKhach.jsx (thẻ Cài đặt) | BV-LUU-LAMSACH · VS-KIEM-MUC-QUAY · VS-KHONG-XOA-ANH · VS-NUOT-LOI · BV-NUT-ANH · VS-TAI-DUONG-KHAC · VS-DOI-ANH-KHONG-MOI · VS-NUT-XEP-KHONG-KHOA · VS-GHI-ANH-THEO-CHI-SO-CU · VS-QUAN-LY-THAY-NUT-ANH · VS-QUAN-LY-NUT-THEM-ANH · VS-QUAN-LY-XOA-ANH-KHO · BV-BO-LAC-CHU · BV-NAP-LAI-DA-LUU · VS-XOA-ANH-TRUOC-KHI-LUU · VS-XOA-ANH-BO-LOC-404 | C6–C8, C10, C11 |
 | api.js: đường ảnh `mk`, cờ giữ khung | BV-DUONG-MK · VS-TAI-MAC-DINH | C9 |
 
 Lưu ý trung thực: các ca C6–C10 (thẻ Cài đặt) và T2/T3 (ManChay) là dò mã nguồn bằng regex, KHÔNG chạy giao diện thật. Kế hoạch mục 5 hứa dựng ManChay thật với `che_do` thu / cảm ơn / chọn voucher — mình đổi sang dò mã nguồn vì ManChay kéo theo hẹn giờ + gọi mạng khó dựng trong bài thử; điểm này ghi ở CHƯA KIỂM.
@@ -39,7 +39,8 @@ Lỗi và cách xử lý:
 6. Lời "chưa có hiệu lực tới khi Lưu" sai cho Đổi ảnh → **Đã sửa lời**: dưới nút hiện "Ảnh mới thay ngay khi chọn (màn khách thấy luôn, không chờ bấm Lưu)". Hành vi (đè ảnh ngay) giữ nguyên, ghi CHƯA KIỂM.
 7. Comment dính ở api.js → đã tách dòng. Không sửa: `kemAnh` chạy 1 câu SELECT mỗi nhịp, link video không có trần độ dài ở máy chủ (client có maxLength 300), trùng tên `kiemMuc` server / client — nhẹ, ghi Phát hiện.
 - Hai lỗ "xanh oan" người soát nêu: (A) thẻ Cài đặt chỉ dò regex → thêm ca C10 + 9 đột biến cho bước nối; (B) ManChay chỉ dò regex → ghi rõ ở trên và ở CHƯA KIỂM.
-- Chưa dựng thêm đột biến cho: xoá `daLuu.current = trangMoi`, dời bước xoá ảnh lên trước `api.put`, bỏ lọc 404 — ghi CHƯA KIỂM (người soát vòng 1 nêu; vòng sửa 1 chỉ vá các lỗi nêu).
+- Ba đột biến người soát nêu mà bài chưa bắt (xoá `daLuu.current = trangMoi`, dời bước xoá ảnh lên trước `api.put`, bỏ lọc 404) đã có ca C11 + BV-NAP-LAI-DA-LUU, VS-XOA-ANH-TRUOC-KHI-LUU, VS-XOA-ANH-BO-LOC-404 (đều BẮT).
+- Bộ kiểm đầy đủ lần 1 sau vòng sửa 1: 229 đạt · 1 đỏ — `thu_BAO1b` E1 (thẻ Màn khách: sau `api.put('/settings'` phải có `await tai()` trong 600 ký tự; mã xoá ảnh cũ chen vào giữa làm quá khoảng). Đã sửa bằng cách tính `bo` trước lệnh Lưu và dời bước xoá ảnh ra SAU `await tai()` (không sửa bài BAO-1b); BAO-1b 130 đạt · 0 hỏng. 2 cảnh báo của bộ kiểm chưa đọc kỹ (xem CHƯA KIỂM).
 
 ## Soát bảo mật
 Điều phối: một subagent độc lập đọc diff `41264f24^..HEAD` (server + client/src), 0 lỗi trước lọc → không cần bước lọc (bước 3).
