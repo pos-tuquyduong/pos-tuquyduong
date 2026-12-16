@@ -246,6 +246,59 @@ Từng lỗi người soát nêu → đã làm gì → ca thử (đỏ trên g�
 - Bài thử: `thu_KENH1a.js` gốc 9 đạt · 86 hỏng → vá 95 · 0 (`bang_chung_do.txt`).
 - Kiểm: `npm test -- --day-du` → PASS 227 · FAIL 0 · CẢNH BÁO 3 (3 cảnh báo cũ, mục Phát hiện). Đột biến đủ bộ: đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 95) → **TỔNG 59 đột biến · BẮT 59 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
+## Soát độc lập — vòng 2 (/ra-soat, 16.12, HEAD 174aafde) — chép nguyên văn
+
+```
+Lời thường: Mình đã soát vòng 2 cả nhánh viec/KENH-1 trên code thật (57 file, gốc 91bd550). Hầu hết lỗi vòng 1 đã được vá đúng trong code, và tiền đơn sàn vẫn do máy chủ tự tính. Nhưng vẫn còn 1 lỗi giao diện thật ở màn Bán hàng, cùng 2 bài thử vẫn xanh khi phần cần khoá bị gỡ khỏi màn. Phiếu cần thêm một vòng sửa ngắn trước khi chuyển sang /soat-bao-mat.
+
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/BanHang/BanHangMoi.jsx:267 (doiKenh) — handler này thiếu chốt `if (xong) { if (!daIn) return; … }`. Mọi handler khác cùng màn đều có chốt đó (dòng 283, 305, 312, 318). HangKenh nằm ngoài vùng khoá (dòng 463, `onDoi={doiKenh}`). Hậu quả: ở màn kết thúc, CHƯA bấm In, chạm một chip kênh thì `batDauDonMoi()` bỏ luôn màn kết thúc. Đơn đã được ghi, nhưng bill, tem và phiếu pha chế không in, và không có thông báo nào. Luật thiết kế 5 bị vi phạm ("lệnh in không bao giờ mất"). Khuôn K4 (đường song song quên chốt). Không có bài thử hay đột biến nào phủ chỗ này.
+2. cong_cu/thu_KENH1a.js:462-466 (K26d, K26e) — lỗi vòng 1 số 1 (màn Đối soát / Sổ sách không vẽ dữ liệu sàn) đã được vá trong code (DoiSoat.jsx:270-275, SoSach.jsx:48). Nhưng hai ca này chỉ dò chuỗi trong mã nguồn JSX bằng regex. Mình đã thử hai đột biến bằng dot_bien.chay và cả hai SỐNG (bài vẫn 95/0):
+   - R1: đổi thành `{false && dongDonSan(t?.don_san).length > 0 && (` trong DoiSoat.jsx.
+   - R2: bọc dòng "Trong đó sàn thu hộ" ở SoSach.jsx trong `{false && …}`.
+   Như vậy là trái luật KHUON_LOI bổ sung 11.11 (BAO-1a): bài thử giao diện phải khoá nhánh vẽ, không được chỉ dò chuỗi. trang_thai "Vòng sửa 1" ghi K26d/K26e khoá chỗ vá — sai. Khuôn K3 (xanh oan).
+3. cong_cu/thu_KENH1a.js:272 (K17) — lỗi vòng 1 số 5 có hai phần; phần K17 (đột biến VS-MA-TRUNG-CHI-KIEM-TRUOC đã có trong kế hoạch nhưng bị bỏ) không được xử lý và không được nhắc trong "Vòng sửa 1". Mình thử đột biến R3: gỡ UNIQUE(kenh_id, ma_san_chuan) và thay bằng SELECT-trước-INSERT. Kết quả SỐNG, nghĩa là K17 không phân biệt được khoá UNIQUE thật với kiểm-trước (có kẽ đua). Khuôn K3 + K4 (một lỗi vòng 1 sửa nửa).
+4. server/nang_cap/089_ban_kenh.js:8 — chú thích ghi "pos_orders.san_tra … — bất biến I6 cộng cột này". Sai: I6 ở cong_cu/gia_lap/bat_bien.js:102-107 không cộng san_tra (việc này chờ Q12). Khuôn K1 (chú thích là khẳng định, TU-CHAY-6).
+5. viec/KENH-1/trang_thai.md:43 (nhẹ) — câu "đường xoá thật của đơn sàn CHƯA chạy, xem CHƯA KIỂM" trỏ tới một mục không có (các tiêu đề ở dòng 1-259 không có "CHƯA KIỂM"; dòng 203 thuộc bản chép báo cáo vòng 1). Khuôn K1.
+
+NGHI NGỜ:
+- Ô số trên tem và phiếu pha chế: client/src/utils/inPhieu.js:180, 199 chỉ in `oSoDon(don)`, không in số nội bộ GF0007. Kế hoạch Q6 (ke_hoach.md:267-268, đã duyệt "theo đề xuất") ghi rõ "bill / tem / phiếu pha chế … số nội bộ GF0007 in nhỏ bên dưới". Còn bản mẫu (ban_mau_pos.html:500) và DAC_TA.md:154-156 chỉ có số nội bộ trên bill. Code khớp bản mẫu nên mình không coi là lỗi chắc chắn. Chủ quán cần xác nhận một lần, rồi chat ghi vào QUYET_DINH.
+- Khi invoice_so_to = 1: xem trước ở GioKenh.jsx:147 ép `{ soTo: 2 }` nên hiện cả tờ nội bộ, nhưng ManKetThuc.jsx:29 in theo cài đặt nên chỉ ra 1 tờ. Xem trước và in thật lệch nhau, tờ nội bộ (phí, thuế, dự kiến về) mất. Mặc định là 2 (hangDoiIn.js:154, database.js:1215) nên hôm nay chưa lộ.
+- Q12 / I6: Đối soát chạy I6 trên dữ liệu thật (doiSoat.js:21), nên từ đơn sàn đầu tiên sẽ đỏ vĩnh viễn. Đây là điều kiện chặn gộp; đã ghi ở Câu hỏi, chờ chủ quán. Hiện chưa có quy tắc đối soát riêng cho đơn sàn (I21), trái LUAT_XAY_APP §5 "tính năng tiền mới phải kèm quy tắc đối soát" cho tới khi Q12 xong.
+- duLieu.js:60-61: số lượng chỉ kiểm `Number.isInteger(sl) && sl>=1`, không có trần an toàn (1e21 vẫn qua). Đường quầy cũ cũng vậy, nên không phải lỗi mới.
+- client/src/pages/BanHang/kenh.js:11 soDong dùng Number(), nên gõ "28.000" ra 28đ. Bản mẫu cũng vậy. Có nguy cơ nhân viên gõ dấu chấm ngàn khi sửa giá.
+- Đổi tiền tố kênh thì in lại bill cũ sẽ ra tiền tố mới (hoaDon.js đọc pos_kenh HIỆN TẠI; chú thích đã nói đúng như vậy). Chấp nhận được nếu chủ quán biết.
+- Kế hoạch 2c.4 ghi "nhật ký đơn tao" nhưng không làm (nhatKyDon chủ ý không ghi lúc tạo). Hồ sơ cũ, chưa sửa.
+
+Theo đủ 8 mục soát:
+- K3: 11/11 đột biến của vòng sửa 1 BẮT, có đối chứng 95/0. R1, R2, R3 do mình tự cài thì SỐNG (lỗi 2, 3).
+- K4: lỗi 1. laDonKenh là một vị từ dùng đủ ở huỷ / xoá (orders.js:1914, 2149), hoàn hỏng (damages.js:212) và hoaDon. Trạm in đã gắn kenh (hangDoiIn.js:235-237). Đối soát / Sổ sách / báo cáo / donQuay / donThu / sao lưu đều có chỗ cho đơn sàn.
+- K5: không thấy chặn oan. Đã xem: đơn quầy không đổi (K30), huỷ đơn sàn bằng lý do cũ, hàng hỏng loại "none", cùng mã sàn ở hai kênh khác nhau, bán không kiểm kho, kênh tắt thì quay về quầy.
+- K1: lỗi 4, 5.
+- Đường tiền: máy chủ tự tra giá kênh, tự tính phí / thuế theo phần nghìn số nguyên và san_tra = tổng. Từ client chỉ nhận gia_sua (soNguyenKhongAm, tinh.js:45, có ghi sua_gia_boi) và giam_quan (≤ tong_gia_kenh, trong giao dịch). Đơn quầy gửi payment_method 'san' thì không đường nào đọc là đơn sàn (K24b). Đạt.
+- P1: build lại vào thư mục nháp ra index-DnL0-KpR.js và index-D3-E-KVn.css, cmp trùng khít client/dist. Đạt.
+- Đơn giản: reports.js:40/140/156 trả san_revenue / san / total_san nhưng không màn nào đọc (Reports.jsx chỉ đọc total / cash / transfer). Hoặc bỏ, hoặc dùng. Ô số vẫn tính ở hai nơi (khoiKenh phía máy chủ, oSoDon ở inPhieu.js:125). Tạm chấp nhận vì công thức giống nhau và có K23d.
+
+NGHIỆM THU: 21/24 mục có bằng chứng (không tính ý 6 và ý 9, đã chuyển KENH-1b; không tính I6/I21/K26c, chờ Q12; /soat-bao-mat (bước 8b) và cong.js (bước 11): chưa tới bước) · mục thiếu:
+(a) dòng "Đơn sàn" ở màn Đối soát và dòng "Trong đó sàn thu hộ" ở Sổ sách chưa được khoá bằng bài thử thật (lỗi 2);
+(b) chống trùng mã sàn chưa khoá ở tầng UNIQUE (lỗi 3);
+(c) màn kết thúc không mất lệnh in khi chạm chip kênh (lỗi 1).
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy đủ 59 đột biến, chỉ 11 của vòng sửa 1 và 3 của mình.
+- Chưa chạy `--day-du` và `bash ban_mau_pos/chay_thu.sh` (người gác chặn bash). Đã chạy: kiem_tra_truoc_khi_giao.js thường (PASS 223 · FAIL 0 · 2 cảnh báo), thu_KENH1a.js 95/0, thu/thu_kenh.js 53/0.
+- Chưa thử Turso thật (UNIQUE trong giao dịch, chongTrung).
+- Chưa xem giao diện thật trên iPhone.
+- Chưa soát từng dòng ban_mau_pos.html so với demo 13.12 (máy không đọc được demo).
+- Chưa chạy bản GỐC của các bài cũ đã sửa; đối chiếu bằng bang_chung_do.txt.
+
+BÀI HỌC:
+- KHOÁ: (1) Bài thử màn Đối soát / Sổ sách phải dựng thành phần (hoặc giả lập vẽ) và có đột biến "luôn trả null / {false && …}" BẮT, không dò regex mã nguồn. (2) Đột biến "gỡ chốt xong && !daIn" cho mỗi handler của màn Bán hàng, kể cả doiKenh. (3) Đột biến VS-MA-TRUNG-CHI-KIEM-TRUOC (gỡ UNIQUE, kiểm-trước) phải BẮT ở K17.
+- NGUYÊN TẮC (KHUON_LOI): K4: thêm một handler / nút mới vào màn Bán hàng thì chép đúng chốt `xong && !daIn` như mọi handler cùng màn, và grep `if (xong)` trước khi viết. K1: chú thích nhắc một bất biến (I6, I21…) phải khớp cong_cu/gia_lap/bat_bien.js tại commit đó; bất biến còn chờ chủ quán thì ghi "chờ Q…", không ghi như đã có. K3: "vòng sửa" phải trả lời TỪNG phần của mỗi lỗi vòng trước; lỗi có hai phần mà chỉ sửa một là sửa nửa.
+```
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
