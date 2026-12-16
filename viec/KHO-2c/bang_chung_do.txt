@@ -1,0 +1,45 @@
+KHO-2c — bằng chứng đỏ (16.12.2026)
+
+Lệnh: python3 viec/KHO-2c/dot_bien.py --cay-goc 4bdf455
+(chạy bài thử ở HEAD trên cây GỐC 4bdf455 = code chưa vá; dòng dài cắt ở 260 ký tự)
+
+== CÂY GỐC 4bdf455 · cong_cu/thu_KHO2b.js: thoát 1
+   ✗ E6 thành phẩm đã bị phiếu phát sinh trừ 1: huỷ phiếu xuất → 409 LO_DA_BI_TRU; sửa (2 phần) → 200, tồn Trà gừng 2 − 1 = 1; huỷ phát sinh trước rồi huỷ phiếu đã sửa → được, tồn 0  — HTTP 409 · LO
+   ✗ F6 (đổi KHO-2c — chủ quán 31.10) huỷ phiếu nhận mà lô đã bị trừ → 409 LO_DA_BI_TRU, tồn Gừng không đổi  — HTTP 200
+   77 đạt · 2 hỏng
+   TỔNG: 77 đạt · 2 hỏng
+   (bài cũ đổi vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi — luật 31.10 + duyệt kế hoạch 4bdf455; đỏ trên gốc → bài sửa thường, LUAT_XAY_APP §6 mục 8)
+== CÂY GỐC 4bdf455 · cong_cu/thu_KHO2c.js: thoát 1
+   ✗ C2 còn lại = số mới − đã dùng: lô mới 0,5 kg, lô cũ 0; tồn Gừng A = Σ sổ = Σ lô = 0,5  — lô mới 0.8 · lô cũ -0.30000000000000004 · tồn 0.5 · sổ 0.5 · Σ lô 0.8 · lô âm 1 (mong 0.5)
+   ✗ C17 xem phiếu mới: KHÔNG có dòng chuyển (chỉ dòng nhận), phan_da_dung = 300 g Gừng A  — ["nhap"] []
+   ✗ C7 sửa lần 2: đã dùng 0,3 (lô gốc) + 0,1 (lô sửa) = 0,4 → sửa 0,399 bị 409; sửa 0,9 → lô mới nhất 0,5, mọi lô cũ 0, tồn 0,5  — HTTP 200 | HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại đ
+   ✗ C9b huỷ phiếu ĐÃ sửa khi phần đã dùng nằm ở lô CŨ → 409 LO_DA_BI_TRU, phiếu còn, tồn vẫn 0,5  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại · tồn -0.0010000000000000
+   ✗ C4 sửa 299 g (nhỏ hơn đã dùng 1 g, gõ theo đơn vị hiện) → 409 DUOI_PHAN_DA_DUNG, lời có "300 g Gừng B"; phiếu cũ còn, không phiếu mới, tồn 0,7  — HTTP 200 · tồn -0.0010000000000000564 · sổ -0.001000
+   ✗ C5 sửa 301 g → 200, lô mới còn 1 g  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem lô 0
+   ✗ C3 sửa ĐÚNG bằng phần đã dùng (300 g) → 200, lô mới 0, tồn 0  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại
+   ✗ C6 sửa bỏ hẳn nguyên liệu đã dùng (chỉ còn Chanh) → 409, lời có "Cam C"; tồn Cam 0,7  — HTTP 200
+   ✗ C8 hai dòng cùng nguyên liệu khác hạn: phần đã dùng 0,3 trừ vào lô mới hạn GẦN (22.12) → 0,2; lô 30.12 giữ 0,5  — HTTP 200 22.12=0.5 30.12=0.5
+   ✗ C9 huỷ phiếu nhận lô đã dùng → 409 LO_DA_BI_TRU, phiếu còn, tồn 0,8  — HTTP 200
+   ✗ C12 phiếu làm 10 phần, phát sinh trừ 3 → sửa thành 8 → 200, lô mới 5, tồn Trà T 5  — HTTP 409 · LO_DA_BI_TRU · Thành phẩm của phiếu này đã bị phiếu khác trừ (vd phiếu phát sinh) — huỷ / sửa phiếu đó
+   ✗ C12b lô Gừng T của phiếu NHẬN không bị chuyển gì: còn 5 − 0,8 = 4,2  — 4
+   ✗ C12c sửa 2 phần (< đã dùng 3) → 409 lời "3 phần Trà T"; sửa đúng 3 → 200, lô 0, tồn 0  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại | HTTP 500 · LOI_MAY_CHU · Lỗi m
+   ✗ C12d huỷ phiếu làm đã dùng (đã sửa) → 409 LO_DA_BI_TRU  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại
+   ✗ C13 thành phẩm đã BÁN 2 rồi sửa phiếu làm 5 → 4: lô mới 2, tồn Trà S 2  — HTTP 409 · LO_DA_BI_TRU · Thành phẩm của phiếu này đã bị phiếu khác trừ (vd phiếu phát sinh) — huỷ / sửa phiếu đó trước l
+   ✗ C23 phát sinh "hết hạn" chờ duyệt giữ 0,1 kg lô cũ → sửa phiếu nhận (1 kg) → lô mới 0,6; duyệt phiếu chờ → 200, lô cũ 0, tồn 0,6  — HTTP 200 | duyệt HTTP 409 · KHONG_DU_TON · Thành phẩm không còn đủ
+   ✗ C23b lô đang bị phiếu chờ giữ → huỷ phiếu nhận 409  — HTTP 200
+   ✗ C24 (Q1) phiếu kiểm kê thừa tạo lô, lô đã dùng → huỷ 409 LO_DA_BI_TRU, tồn 0,8  — HTTP 200 | HTTP 200
+   ✗ C16 mỗi lượt: một bên thua 409, tồn = Σ sổ = Σ lô còn hàng, không lô âm (sửa thắng → 0,1; xuất thắng → 0,5)  — sửa HTTP 200 · xuất HTTP 409 · THIEU_NGUYEN_LIEU · Thiếu nguyên liệu: Gừng R0 (cần 0.2,
+   ✗ C22 chiaPhanDaDung: bằng → +3 lô cũ / −3 lô mới · thiếu 0,001 → thieu · hai lô → −2 rồi −1 · khác nguyên liệu → thieu · rỗng → không dòng  — [{"loi":"tinh.chiaPhanDaDung is not a function"},{"loi":"
+   ✗ C21 màn sửa phiếu nhận có ô giá (don_gia), hạn (type="date" → han_dung), ghi chú (ghi_chu); hiện "đã dùng"; nút Huỷ ẩn khi phan_da_dung có phần tử
+   ✗ K1 bộ kiểm chạy bài này
+   9 đạt · 22 hỏng
+   TỔNG: 9 đạt · 22 hỏng
+   XANH TRÊN GỐC: C1 · C14 · C15 · C18 · C14b · C10 · C11 · C19 · C20
+   (9 ca xanh trên gốc là hành vi GIỮ NGUYÊN, đúng ý: C10/C11/C19/C20 ca K5 "phải KHÔNG bị chặn"; C1 gốc đã cho sửa nguyên liệu (lô cũ âm — C2 bắt);
+    C14 Q2 giá theo lô mới nhất; C15 Q3 giá vốn lịch sử; C18 thẻ nguyên liệu; C14b chỉ chủ quán)
+
+Sau vá (HEAD): thu_KHO2c.js 31 đạt · 0 hỏng; thu_KHO2b.js 79 đạt · 0 hỏng (npm test).
+
+Lệnh: python3 viec/KHO-2c/dot_bien.py --so-ca 4bdf455
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHO2c.js: 31
