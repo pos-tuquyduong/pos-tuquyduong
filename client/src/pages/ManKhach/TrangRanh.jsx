@@ -1,12 +1,14 @@
 /**
  * Nội dung lúc rảnh: chạy vòng các "trang" quán đã cài (cách chia trang ở chiaTrang.js). Trang "Thực đơn" (MAN-KHACH-MENU-1): lưới ô món
- * 4 × 2 (ngang) / 2 × 4 (dọc), mỗi ô ảnh · tên · giá; chưa có ảnh hoặc ảnh lỗi → khung kem + chữ cái đầu. Trang "ảnh" chờ KH-SP-2: chưa vẽ.
+ * 4 × 2 (ngang) / 2 × 4 (dọc), mỗi ô ảnh · tên · giá; chưa có ảnh hoặc ảnh lỗi → khung kem + chữ cái đầu.
+ * MANKHACH-2a: trang "ảnh" (hiện trọn ảnh trên nền tối) và "video" (khung YouTube nhúng, LUÔN TẮT TIẾNG, dựng từ MÃ video — không nhận link thô).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { qrSvg } from '../../utils/veQr';
 import { dungDanhSach } from './chiaTrang';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+const duongVideo = (ma) => `https://www.youtube-nocookie.com/embed/${ma}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${ma}&rel=0&modestbranding=1`;
 const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 
 /** Một ô món. Ảnh lỗi / mạng chậm không vỡ trang: onError → chữ cái đầu (ảnh tải lười). */
@@ -21,6 +23,12 @@ function OMon({ m }) {
       <div className="mk-mon-gia">{vnd(m.gia)}</div>
     </div>
   );
+}
+
+/** Ảnh danh sách phát: lỗi tải / mạng chậm không vỡ trang — hiện nền tối rồi sang trang kế theo số giây. */
+function AnhPhu({ anh }) {
+  const [hong, setHong] = useState(false);
+  return hong ? null : <img className="mk-phu-anh" src={anh} alt="" onError={() => setHong(true)} />;
 }
 
 export default function TrangRanh({ nd }) {
@@ -40,7 +48,7 @@ export default function TrangRanh({ nd }) {
 
   if (!cur) return <div className="mk-giua"><div className="mk-to">Xin chào quý khách</div></div>;
   return (
-    <div className={cur.loai === 'menu' ? 'mk-trang mk-trang-menu' : 'mk-trang'} key={i}>
+    <div className={cur.loai === 'menu' ? 'mk-trang mk-trang-menu' : cur.loai === 'anh' || cur.loai === 'video' ? 'mk-trang mk-trang-phu' : 'mk-trang'} key={i}>
       {cur.loai === 'menu' && (
         <>
           <div className="mk-to">{cur.nhom || 'Thực đơn'}</div>
@@ -60,6 +68,11 @@ export default function TrangRanh({ nd }) {
           {svgApp && <div className="mk-qr-app" dangerouslySetInnerHTML={{ __html: svgApp }} />}
           {cur.noi_dung && <div className="mk-vua mk-mo">{cur.noi_dung}</div>}
         </div>
+      )}
+      {cur.loai === 'anh' && <AnhPhu anh={cur.anh} />}
+      {cur.loai === 'video' && (
+        <iframe className="mk-phu-video" src={duongVideo(cur.video)} title="Video của quán" allow="autoplay; encrypted-media"
+          sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" />
       )}
       {cur.loai === 'chu' && (
         <div className="mk-giua">

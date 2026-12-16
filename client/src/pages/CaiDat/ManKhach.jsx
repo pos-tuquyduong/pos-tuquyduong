@@ -1,18 +1,22 @@
 // MANKHACH-1 (D) — thẻ Cài đặt "Màn khách": danh sách trang chạy lúc rảnh, địa chỉ QR App, hiện tên khách, các màn đã ghép + thu hồi.
 // Lưu ba khoá man_khach_* qua PUT /settings (máy chủ kiểm bằng utils/manKhach.kiemCaiDat — sai một khoá thì không ghi khoá nào).
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu"; lưu xong nạp lại số máy chủ giữ.
-import { useEffect, useState } from 'react';
-import { Save, Plus, Trash2, ArrowUp, ArrowDown, Monitor } from 'lucide-react';
-import { api, manKhachApi } from '../../utils/api';
+// MANKHACH-2a: thêm dòng ẢNH (tải lên, chỉ chủ quán) và VIDEO (link YouTube, luôn tắt tiếng) vào CÙNG danh sách; ảnh bị bỏ khỏi danh sách thì xoá khỏi kho
+// SAU KHI Lưu thành công. Chép trường theo từng loại ở manKhachDanhSach.js (lamSach) — không tự chép ở đây.
+import { useEffect, useRef, useState } from 'react';
+import { Save, Plus, Trash2, ArrowUp, ArrowDown, Monitor, ImagePlus, Video } from 'lucide-react';
+import { api, anhTheApi, manKhachApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemGiay } from '../../components/kiemCaiDat.js';
+import { kiemMuc, lamSach, maAnhBiXoa } from './manKhachDanhSach';
 
-const LOAI = { menu: 'Thực đơn (giá, hết hàng tự cập nhật)', flash: 'Giờ vàng (chỉ hiện khi đang chạy)', qr_app: 'QR tải App / tích điểm', chu: 'Chữ giới thiệu', anh: 'Ảnh (chờ có chỗ lưu ảnh)' };
+const LOAI = { menu: 'Thực đơn (giá, hết hàng tự cập nhật)', flash: 'Giờ vàng (chỉ hiện khi đang chạy)', qr_app: 'QR tải App / tích điểm', chu: 'Chữ giới thiệu', anh: 'Ảnh (hiện trọn ảnh)', video: 'Video YouTube (luôn tắt tiếng)' };
 const MAC_DINH = [{ loai: 'menu', bat: true, giay: 15 }, { loai: 'flash', bat: true, giay: 10 }, { loai: 'qr_app', bat: true, giay: 10 }];
 const GIAY_MAC_DINH = 10;
+const GIAY_VIDEO = 30;
 const docJson = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
 
 export default function CaiDatManKhach() {
@@ -23,8 +27,10 @@ export default function CaiDatManKhach() {
   const [may, setMay] = useState([]);
   const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được cài đặt → KHÔNG cho Lưu (Lưu ghi đè cả danh sách)
   const [dangLuu, setDangLuu] = useState(false);
-  const [loiO, setLoiO] = useState({});   // tai / giay{i} / diaChi / luu / may → câu lỗi hiện dưới chỗ đó
+  const [dangTaiAnh, setDangTaiAnh] = useState(false);   // MANKHACH-2a: đang tải một ảnh lên
+  const [loiO, setLoiO] = useState({});   // tai / giay{i} / link{i} / anh{i} / diaChi / luu / may → câu lỗi hiện dưới chỗ đó
   const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen, choChon });
+  const daLuu = useRef([]);   // danh sách trang máy chủ đang giữ (lần nạp cuối) — để biết ảnh nào bị bỏ sau khi Lưu
 
   const tai = async () => {
     try {
@@ -35,6 +41,7 @@ export default function CaiDatManKhach() {
       const hienTenMoi = s.man_khach_hien_ten === '1';
       const choChonMoi = s.man_khach_chon_voucher !== '0';
       setTrang(trangMoi); setDiaChi(diaChiMoi); setHienTen(hienTenMoi); setChoChon(choChonMoi);
+      daLuu.current = trangMoi;
       chup({ trang: trangMoi, diaChi: diaChiMoi, hienTen: hienTenMoi, choChon: choChonMoi });
       setTaiLoi(false); setLoiO({});
     } catch (e) { setTaiLoi(true); setLoiO({ tai: lyDoLoi(e) }); baoLoiTu('tải cài đặt màn khách', e); }
@@ -44,18 +51,35 @@ export default function CaiDatManKhach() {
 
   const sua = (i, truong, v) => setTrang((cu) => cu.map((t, j) => (j === i ? { ...t, [truong]: v } : t)));
   const doi = (i, d) => setTrang((cu) => { const j = i + d; if (j < 0 || j >= cu.length) return cu; const m = [...cu]; [m[i], m[j]] = [m[j], m[i]]; return m; });
-  const them = (loai) => setTrang((cu) => [...cu, { loai, bat: loai !== 'anh', giay: GIAY_MAC_DINH }]);
+  const them = (loai) => setTrang((cu) => [...cu, { loai, bat: true, giay: loai === 'video' ? GIAY_VIDEO : GIAY_MAC_DINH, ...(loai === 'video' ? { link: '' } : {}) }]);
+
+  /** Chọn tệp ảnh: i = dòng cần ĐỔI ảnh; không có i = THÊM dòng ảnh mới ở cuối. Máy thu nhỏ rồi tải lên; dòng chỉ có hiệu lực sau khi Lưu. */
+  const chonAnh = async (tep, i) => {
+    if (!tep) return;
+    setDangTaiAnh(true);
+    try {
+      const r = i === undefined ? await anhTheApi.tai('mk', 'moi', tep, true) : await anhTheApi.tai('mk', trang[i].ma, tep, true);
+      if (i === undefined) setTrang((cu) => [...cu, { loai: 'anh', bat: true, giay: GIAY_MAC_DINH, ma: r.ma, anh: r.anh }]);
+      else sua(i, 'anh', r.anh);
+    } catch (e) { baoLoiTu('tải ảnh màn khách', e); }
+    setDangTaiAnh(false);
+  };
 
   const luu = async () => {
     if (taiLoi) return;   // cùng chốt với nút Lưu chính: chưa nạp được cài đặt thì KHÔNG ghi đè (thanh chưa lưu cũng gọi hàm này)
-    const l = kiemGiay(trang);
+    const l = { ...kiemGiay(trang), ...kiemMuc(trang) };
     setLoiO(l);
     if (Object.keys(l).length) { baoLoi('Chưa lưu màn khách được', 'Sửa các ô báo đỏ rồi bấm Lưu lại.'); return; }
     setDangLuu(true);
     try {
-      const sach = trang.map((t) => ({ loai: t.loai, bat: !!t.bat, giay: Number(t.giay), ...(t.tieu_de ? { tieu_de: t.tieu_de } : {}), ...(t.noi_dung ? { noi_dung: t.noi_dung } : {}) }));
-      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(sach), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
+      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(lamSach(trang)), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
+      const bo = maAnhBiXoa(daLuu.current, trang);   // ảnh đã bị bỏ khỏi danh sách → dọn khỏi kho (lỗi dọn không làm hỏng lần Lưu, nhưng KHÔNG im lặng)
+      if (bo.length) {
+        const kq = await Promise.allSettled(bo.map((ma) => anhTheApi.xoa('mk', ma)));
+        const hong = kq.filter((r) => r.status === 'rejected' && r.reason?.status !== 404).length;
+        if (hong) baoLoi(`Đã lưu, nhưng ${hong} ảnh cũ chưa xoá khỏi kho`, 'Không ảnh hưởng màn khách.');
+      }
       await tai();
     } catch (e) { setLoiO({ luu: lyDoLoi(e) }); baoLoiTu('lưu màn khách', e); }
     setDangLuu(false);
@@ -68,6 +92,7 @@ export default function CaiDatManKhach() {
   };
 
   const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap' };
+  const chonTep = (i) => (e) => { const tep = e.target.files?.[0]; e.target.value = ''; chonAnh(tep, i); };
   return (
     <>
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Monitor className="ic" size="1em" /> Màn khách</div>
@@ -77,12 +102,13 @@ export default function CaiDatManKhach() {
       </p>
       <LoiO loi={loiO.tai && `Chưa tải được cài đặt — tải lại trang trước khi sửa: ${loiO.tai}`} />
 
-      <div style={{ fontWeight: 600 }}>Các trang lúc rảnh (chạy từ trên xuống)</div>
+      <div style={{ fontWeight: 600 }}>Các trang lúc rảnh (chạy từ trên xuống, hết vòng quay lại đầu)</div>
       {trang.map((t, i) => (
         <div key={i} style={hang}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 90 }}>
-            <input type="checkbox" checked={!!t.bat} disabled={t.loai === 'anh'} onChange={(e) => sua(i, 'bat', e.target.checked)} /> Bật
+            <input type="checkbox" checked={!!t.bat} onChange={(e) => sua(i, 'bat', e.target.checked)} /> Bật
           </label>
+          {t.loai === 'anh' && t.anh && <img src={t.anh} alt="" style={{ width: 64, height: 48, objectFit: 'contain', background: 'var(--kem)', borderRadius: 6 }} />}
           <div style={{ flex: '1 1 220px', fontWeight: 500 }}>{LOAI[t.loai] || t.loai}</div>
           <input type="number" className="input" style={{ width: 80 }} min={3} max={120} value={t.giay} onChange={(e) => sua(i, 'giay', e.target.value)} aria-label="Số giây" /> giây
           <div style={{ flexBasis: '100%' }}><LoiO loi={loiO[`giay${i}`]} /></div>
@@ -95,11 +121,32 @@ export default function CaiDatManKhach() {
               <textarea className="input" style={{ flex: '2 1 300px' }} maxLength={500} rows={2} placeholder="Nội dung" value={t.noi_dung || ''} onChange={(e) => sua(i, 'noi_dung', e.target.value)} />
             </div>
           )}
+          {t.loai === 'anh' && (
+            <div style={{ flexBasis: '100%' }}>
+              <label className="btn btn-outline" style={{ cursor: dangTaiAnh ? 'wait' : 'pointer' }}>
+                <ImagePlus size={14} /> {dangTaiAnh ? 'Đang tải…' : 'Đổi ảnh'}
+                <input type="file" accept="image/*" hidden disabled={dangTaiAnh} onChange={chonTep(i)} />
+              </label>
+              <LoiO loi={loiO[`anh${i}`]} />
+            </div>
+          )}
+          {t.loai === 'video' && (
+            <div style={{ flexBasis: '100%' }}>
+              <input className="input" style={{ width: '100%' }} maxLength={300} placeholder="Dán link YouTube (https://youtu.be/… hoặc https://www.youtube.com/watch?v=…)" value={t.link || ''} onChange={(e) => sua(i, 'link', e.target.value)} aria-label="Link YouTube" />
+              <div style={{ color: 'var(--phu)', fontSize: 12 }}>Luôn tắt tiếng · video dài hơn số giây thì cắt, ngắn hơn thì chạy lại từ đầu</div>
+              <LoiO loi={loiO[`link${i}`]} />
+            </div>
+          )}
         </div>
       ))}
       <div style={{ ...hang, gap: 6 }}>
         <Plus size={14} />
         {['menu', 'flash', 'qr_app', 'chu'].map((l) => <button key={l} className="btn btn-outline" onClick={() => them(l)}>{LOAI[l].split(' (')[0]}</button>)}
+        <label className="btn btn-outline" style={{ cursor: dangTaiAnh ? 'wait' : 'pointer' }}>
+          <ImagePlus size={14} /> {dangTaiAnh ? 'Đang tải…' : 'Ảnh'}
+          <input type="file" accept="image/*" hidden disabled={dangTaiAnh} onChange={chonTep(undefined)} />
+        </label>
+        <button className="btn btn-outline" onClick={() => them('video')}><Video size={14} /> Video</button>
       </div>
 
       <div style={{ ...hang, flexDirection: 'column', alignItems: 'stretch' }}>

@@ -1,0 +1,45 @@
+// MANKHACH-2a — hàm thuần của thẻ Cài đặt › Màn khách (danh sách trang có ảnh / video). Máy chủ vẫn kiểm lại hết (utils/danhSachPhat.js);
+// đây chỉ để báo đỏ ngay dưới ô trước khi Lưu, và để Lưu KHÔNG làm rơi trường của ảnh / video (lamSach chép đủ trường theo từng loại).
+const MA_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+const TEN_MIEN_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];   // khớp thongTinMon.js (máy chủ)
+
+/** Link YouTube (watch?v= · youtu.be · shorts · embed · live) → mã video 11 ký tự, hoặc null. Cùng luật máy chủ. */
+export function maYoutube(link) {
+  const s = String(link ?? '').trim();
+  if (!s || /[\s\\]/.test(s)) return null;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port || !TEN_MIEN_YOUTUBE.includes(u.hostname)) return null;
+  let ma;
+  if (u.hostname === 'youtu.be') ma = u.pathname.split('/')[1];
+  else if (u.pathname === '/watch') ma = u.searchParams.get('v');
+  else ma = (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)$/) || [])[1];
+  return MA_VIDEO.test(ma || '') ? ma : null;
+}
+
+/** Danh sách đang sửa → danh sách gửi máy chủ: mỗi loại giữ ĐỦ và CHỈ các trường của nó. */
+export function lamSach(trang) {
+  return trang.map((t) => {
+    const g = { loai: t.loai, bat: !!t.bat, giay: Number(t.giay) };
+    if (t.loai === 'anh') return { ...g, ...(t.ma != null ? { ma: Number(t.ma) } : {}), ...(t.anh ? { anh: t.anh } : {}) };
+    if (t.loai === 'video') return { ...g, link: String(t.link ?? '').trim() };
+    return { ...g, ...(t.tieu_de ? { tieu_de: t.tieu_de } : {}), ...(t.noi_dung ? { noi_dung: t.noi_dung } : {}) };
+  });
+}
+
+/** Danh sách đang sửa → { 'link<i>' | 'anh<i>': câu lỗi }. Rỗng = hợp lệ. */
+export function kiemMuc(trang) {
+  const l = {};
+  trang.forEach((t, i) => {
+    if (t.loai === 'video') {
+      const link = String(t.link ?? '').trim();
+      if (link ? !maYoutube(link) : t.bat) l[`link${i}`] = link ? 'Đây không phải link YouTube (youtube.com hoặc youtu.be)' : 'Dán link YouTube vào ô';
+    } else if (t.loai === 'anh' && t.bat && !(Number(t.ma) >= 1)) l[`anh${i}`] = 'Chưa có ảnh — bấm Đổi ảnh để chọn';
+  });
+  return l;
+}
+
+const maAnh = (ds) => new Set(ds.filter((t) => t.loai === 'anh' && Number(t.ma) >= 1).map((t) => Number(t.ma)));
+
+/** Ảnh có trong danh sách ĐÃ LƯU (`truoc`) mà danh sách vừa lưu (`sau`) không còn → xoá khỏi kho cho đỡ rác. */
+export const maAnhBiXoa = (truoc, sau) => { const con = maAnh(sau); return [...maAnh(truoc)].filter((m) => !con.has(m)); };
