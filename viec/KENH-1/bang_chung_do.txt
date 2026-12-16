@@ -54,7 +54,20 @@ Vòng sửa 1 (soát độc lập KHÔNG ĐẠT, 16.12 — commit b4f6f0e, 8dc2f
   BV-TRAM-KENH → K23d · VS-GIA-SUA-KHONG-TRAN → K8c 1e21 · VS-KENH-ID-LA-TAT → K2d · BV-DOI-SOAT-SAN-MAN / VS-DOI-SOAT-SAN-VE-LA-TONG → K26d ·
   BV-SO-SACH-SAN-MAN → K26e · BV-BANG-GIA-LOC / VS-BANG-GIA-KHONG-THOAT → K6d · VS-TRAM-KENH-THIEU-MA → K23d · VS-DON-QUAY-TAT-DIEM → K30.
   Trên code đã vá: THỬ KENH-1a: 95 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_KENH1a.js: 95
+Vòng sửa 2 (soát độc lập vòng 2 KHÔNG ĐẠT, 16.12 — commit 86a274a, 1aee3c3, dd98798): K26d / K26e nay VẼ THẬT màn DoiSoat.jsx / SoSach.jsx (esbuild + React +
+  react-dom/server, kq = câu trả thật của GET /reports/doi-soat, /reports/so-sach) thay vì dò chuỗi mã nguồn; thêm K17b (câu ghi thẳng mã trùng → CSDL từ chối
+  UNIQUE, có đối chứng mã mới ghi được) và K40 (mọi lối chạm màn Bán hàng gọi batDauDonMoi có chốt "kết thúc chưa In" trước lời gọi — gồm doiKenh).
+  Chạy lại trên cây gốc goc2/ (bài đã commit chép vào goc2/cong_cu/):
+  THỬ KENH-1a: 9 đạt · 88 hỏng   (9 ca xanh = 9 ca K5 như vòng 1)
+  ✗ K17b câu ghi THẲNG vào pos_don_kenh … — SQLITE_ERROR: no such table: pos_don_kenh
+  ✗ K40 màn Bán hàng: mọi lối chạm gọi batDauDonMoi (gồm chip kênh doiKenh) … — ["chamMon:chốt","chamNap:chốt","chamGiftQuay:chốt","chamThe:chốt"] (không có doiKenh)
+  ✗ K26d MÀN Đối soát (vẽ thật): thẻ "Đơn sàn (sàn trả sau — không vào két)" …
+  ✗ K26e MÀN Sổ sách (vẽ thật): … — HTTP 200 0đ
+  Bằng chứng đỏ trên bản vá vòng 1 = đột biến đưa đúng lỗi cũ trở lại, đều BẮT: BV-DOI-KENH-CHOT / VS-DOI-KENH-CHOT-SAU → K40 ·
+  VS-MA-TRUNG-CHI-KIEM-TRUOC (gỡ UNIQUE + kiểm-trước, đột biến R3 của người soát) → K17b · VS-DOI-SOAT-SAN-AN-THE (R1) / VS-DOI-SOAT-SAN-LUON-HIEN → K26d ·
+  VS-SO-SACH-SAN-AN (R2) / VS-SO-SACH-SAN-SAI-SO → K26e. (Lần chạy đầu trên gốc SẬP ở dọn dòng K17b — "no such table" — đã thêm .catch, chạy lại như trên.)
+  Trên code đã vá: THỬ KENH-1a: 97 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KENH1a.js: 97
 
 == 3. Bài cũ đổi vì hành vi đã duyệt (LUAT §6 mục 8–9: bản GỐC của bài chạy trên code mới ĐỎ → bài sửa thường, thêm ca đỏ trên gốc) ==
 cong_cu/thu_KHO1.js — bản gốc của bài trên code mới: ✗ J3 / J5 / J6 … HTTP 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN "File có trang dính tiền (Kênh bán)" (npm test).

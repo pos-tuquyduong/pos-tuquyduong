@@ -40,7 +40,7 @@
   thu_kenh (gốc sập ReferenceError → 326 · 0), bài cũ đổi vì hành vi đã duyệt: thu_KHO1 (J2b), thu_KHO2b (H4a), thu_NDAPI1 (A2 34 → 35),
   thu_DONGOP1 (A9 + A9b). Mỗi bài một dòng `SỐ CA`.
 - `npm test` lần đầu sau máy chủ lộ "no such column: id" (dọn dữ liệu thử gom bảng theo đơn bằng `SELECT id`) → `pos_don_kenh` thêm cột `id`
-  + ca K28c chạy THẬT bước liệt kê của dọn dữ liệu thử (`/don-thu/liet-ke` — không xoá; đường xoá thật của đơn sàn CHƯA chạy, xem CHƯA KIỂM) (đỏ trên bản vá cũ 81/1). Kho nông → `git fetch -q --unshallow origin viec/KENH-1` (bước 1.3), NDAPI1 / SAOLUUDEM1 mới chạy được.
+  + ca K28c chạy THẬT bước liệt kê của dọn dữ liệu thử (`/don-thu/liet-ke` — không xoá; đường xoá thật của đơn sàn CHƯA chạy — ghi ở mục CHƯA KIỂM của báo cáo 7 mục cuối file) (đỏ trên bản vá cũ 81/1). Kho nông → `git fetch -q --unshallow origin viec/KENH-1` (bước 1.3), NDAPI1 / SAOLUUDEM1 mới chạy được.
 - Máy chủ: `server/nang_cap/089_ban_kenh.js`, `server/kenh/{tinh,duLieu,duong}.js`, gắn `/api/pos/kenh` ở `server/index.js`; nhánh đơn sàn trong
   `orders.js` (huỷ "Sàn huỷ", xoá → 409), `damages.js` (đền → 400), `hoaDon.js` (khối kenh, thanh toán "san"), `donQuay.js` (nguồn san), `doiSoat.js`
   + `reports.js` (dòng Đơn sàn, san_revenue), `backup.js` (3 trang, không khôi phục), `donThu.js`, `nhatKyCaiDat.js`.
