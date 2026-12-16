@@ -18,10 +18,10 @@ import ManPin from './ManPin';
 import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
-import NutTamDungApp from './NutTamDungApp';
+import NutTamDungApp from './NutTamDungApp';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
 import HangKenh from './HangKenh';   // KENH-1a: chip kênh trên ô Tìm khách
 import GioKenh from './GioKenh';     // KENH-1a: giỏ đơn sàn (mã sàn, giảm quán chịu, xem trước → In mới ghi)
-import { giaMonKenh, giaTpKenh } from './kenh';   // TAM-DUNG-BH-1: tạm dừng / in tiếp đơn App ngay ở hàng trên
+import { giaMonKenh, giaTpKenh } from './kenh';   // KENH-1a: giá kênh (chỉ hiện — máy chủ tính lại)
 import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
