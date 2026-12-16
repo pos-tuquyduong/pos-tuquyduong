@@ -537,3 +537,23 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - **BỎ** — màn tự đổi giá theo đơn vị (vòng 1): đã có luật "một quy tắc — một hàm" (LUAT §2) + KHO-THE-1 A4; lỗi do không đọc nhapHang.js trước, đã sửa.
 - **BỎ** — người gác chặn lệnh ghép / chạy bài có cụm bí mật chưa commit (B-PHANTICH, B-BIMAT-CHU): luật skill đã ghi, làm theo hướng dẫn, không lặp lại.
 - **BỎ** — kho nông làm 4 bài cũ đỏ: skill bước 1.3 đã có `--unshallow`; chạy một lần là hết.
+
+## Cổng `node tu_chay/cong.js chay . 0bbbfc7^ HEAD viec/KHO-2c` (HEAD 1a342074, cây sạch)
+- Lần 1 (chạy một mình):
+  ```
+  ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+  ✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+  ```
+- Lần 2 (chạy một mình, không gì song song, xong 15:11:39): y hệt lần 1 — dòng ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ: (đuôi rỗng) ·
+  `✗ CỔNG ĐỎ (CHẠY) — 1 lý do`.
+- Truy nguyên (K2, K8 — không nới phép): A13 chạy `--day-du` với hạn 900 s (`tu_chay/cong.js:322`, `timeout: 900000`), mà
+  `kiem_tra_truoc_khi_giao.js` chỉ in kết quả ở cuối, nên khi bị cắt giờ thì đuôi rỗng. Đã đo riêng cùng lệnh trên cùng HEAD: bắt đầu 14:25:50, xong
+  trước 14:42:30 (≈ 1000 s > 900 s). Kết quả `ĐẾM (không đoán):  PASS 230  ·  FAIL 0  ·  CẢNH BÁO 2` · `✓ Qua hết`, mã thoát 0 → không phép nào hỏng.
+  Bài của việc này (`thu_KHO2c.js`) chạy riêng ≈ 6 s (14:25:27 → 14:25:33), nên không phải nguyên nhân chính. Bộ kiểm đã sát / vượt hạn từ trước:
+  CO-LY-1 ≈ 901 s (gốc ≈ 870 s), DON-THU-2 ≈ 926 s (viec/DON-THU-2/trang_thai.md:615). Mọi phép khác của cổng (Phạm vi, A11, A12, A16, A17, A18, A19, A20…)
+  không báo gì — "1 lý do" là A13.
+- Phát hiện cho chủ quán (ngoài Phạm vi — `tu_chay/` là file luật, máy không đổi): cổng PR trên GitHub có thể đỏ A13 vì quá giờ. Khi đó bấm chạy lại
+  check; nếu vẫn đỏ thì cần một việc riêng nâng hạn A13 hoặc chia `--day-du` (đã đề xuất ở CO-LY-1 KHOÁ 4, DON-THU-2 K-5) — chủ quán quyết.
+
+HEAD ĐÃ KIỂM: 1a342074
