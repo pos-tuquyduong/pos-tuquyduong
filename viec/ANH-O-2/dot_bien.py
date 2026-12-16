@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_ANHO2.js'
 U, P, KH = 'server/utils/anhThe.js', 'server/routes/products.js', 'server/routes/kh/index.js'
+NHM, NCU = 'server/utils/nhanMon.js', 'server/utils/nhuCau.js'
 NM, AK, ST = 'client/src/pages/CaiDat/NhanMon.jsx', 'client/src/pages/CaiDat/AppKhachHang.jsx', 'client/src/pages/Settings.jsx'
 MN, TH, HD, DIST = 'client/src/pages/QuanLy/menu.js', 'client/src/pages/CaiDat/theCaiDat.js', 'HOP_DONG_API_KH.md', 'client/dist/assets/*.js'
 OANH = "{r.ma_he_thong && oAnh(r.ma_he_thong, `nhóm ${r.ten.trim()}`)}"
@@ -65,6 +66,18 @@ DOT_BIEN = [
   ('VS-TEN-THE-NHU-CAU-LECH', [(ST, "nhuCau: 'Nhu cầu món'", "nhuCau: 'Nhu cầu'", 1)], r'✗ N6 '),
   ('BV-MOUNT-NHAN-MON', [(ST, "tab === 'nhanMon' ? (\n            <NhanMon />", "tab === 'nhanMon' ? (\n            <NhuCau />", 1)], r'✗ N7 '),
   ('BV-MOUNT-NHU-CAU', [(ST, "tab === 'nhuCau' ? (\n            <NhuCau />", "tab === 'nhuCau' ? (\n            <NhanMon />", 1)], r'✗ N7 '),
+  # ── Vòng sửa 1 (soát): xoá nhãn ↔ ảnh, nhánh lỗi, chữ nhật ký ──
+  ('BV-XOA-NHAN-GIU-ANH', [(NHM, "await anhThe.xoaTheoMa(tx, 'o', anhThe.O_CO_DINH[r.ma_he_thong]);", '', 1)], r'✗ S13c '),
+  ('VS-XOA-NHAN-XOA-SAI-O', [(NHM, 'anhThe.O_CO_DINH[r.ma_he_thong]);', 'anhThe.O_CO_DINH.uu_dai);', 1)], r'✗ S13c '),
+  ('VS-XOA-NHAN-TU-THEM-XOA-ANH', [(NHM, 'Object.prototype.hasOwnProperty.call(anhThe.O_CO_DINH, r.ma_he_thong)', 'true', 1), (NHM, 'anhThe.O_CO_DINH[r.ma_he_thong]);', "anhThe.O_CO_DINH[r.ma_he_thong || 'the']);", 1)], r'✗ S13b '),
+  ('VS-O-ANH-VE-MA-LA', [(NM, 'const coO = (ma) => Object.prototype.hasOwnProperty.call(anhO, ma);', 'const coO = () => true;', 1)], r'✗ G12 '),
+  ('VS-O-ANH-LOI-TAI-VAN-VE', [(NM, "anhTheApi.oCoDinh().then(setAnhO, (e) => baoLoiTu('tải ảnh nhóm', e));", "anhTheApi.oCoDinh().then(setAnhO, () => setAnhO({ hot: null, moi: null, uu_dai: null }));", 1)], r'✗ G13 '),
+  ('VS-O-ANH-TEN-RONG', [(NM, 'ma={ma} anh={anhO[ma]} ten={ten} laChu', 'ma={ma} anh={anhO[ma]} ten="" laChu', 1)], r'✗ G14 '),
+  ('VS-SO-NGAY-LOI-TAI-HIEN-7', [(NM, 'e.status === 404 ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu(', 'true ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu(', 1)], r'✗ G15 '),
+  ('VS-SO-NGAY-LUU-KHONG-KHOA', [(NM, 'disabled={!/^\\d+$/.test(soNgay.trim())} onClick={luuSoNgay}', 'disabled={false} onClick={luuSoNgay}', 1)], r'✗ G16 '),
+  ('VS-LY-DO-NHAN-CU', [(NHM, "LY_DO = 'Cài đặt quán › Nhãn món';", "LY_DO = 'Cài đặt quán › App khách hàng › Nhãn món';", 1)], r'✗ L1 '),
+  ('VS-LY-DO-NHU-CAU-CU', [(NCU, "LY_DO = 'Cài đặt quán › Nhu cầu món';", "LY_DO = 'Cài đặt quán › App khách hàng › Nhu cầu';", 1)], r'✗ L1 '),
+  ('VS-MAN-ANH-O-CU', [(U, "o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)'", "o: 'Kho › Ảnh ô bán hàng'", 1)], r'✗ L2 '),
   # ── Hợp đồng + dist ──
   ('BV-HD-PHIEN-BAN', [(HD, 'PHIEN_BAN: 58', 'PHIEN_BAN: 57', 1)], r'✗ H1 '),
   ('BV-HD-NHAT-KY', [(HD, '· ANH-O-2 (chat POS bàn 51; thư App KH 13.12 mục A2): `GET /menu`', '· (chat POS bàn 51; thư App KH 13.12 mục A2): `GET /menu`', 1)], r'✗ H1 '),
