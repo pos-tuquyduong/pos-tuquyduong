@@ -129,7 +129,7 @@ async function main() {
   const KC = await themHang('Kim Cương', 10, 7, 20, 1, 'chi_cap');
   const VANG = await themHang('Vàng', 5, 3, 10, 1, 'ban');
   const AN = await themHang('Ẩn', 30, 30, 30, 0, 'ban');
-  const SAP_XOA = await themHang('Sắp xoá', 15, 15, 15, 1, 'ban');
+  const SAP_XOA = await themHang('Sắp xoá', 15, 15, 15, 0, 'ban');   // bật ở S8, rồi xoá mềm
 
   const ds = await db.query('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 5');
   const [TRA, CAM, DB_, LE, TRONG] = ds;
@@ -177,8 +177,9 @@ async function main() {
     k('S7 đổi giá 45.000 → 50.000 (PUT thật) rồi hỏi lại: Vàng 47.500 · Kim Cương 45.000', luuGia.status === 200 && hangCua(sg) === 'Vàng:47500|Kim Cương:45000', `${moTa(luuGia)} · ${hangCua(sg)}`);
 
     // hạng ẩn / đã xoá
+    await db.run('UPDATE pos_membership_tiers SET is_active = 1 WHERE id = ?', [SAP_XOA]);
     const truoc = await gia(TRA.id);
-    k('S8 trước khi xoá: hạng "Sắp xoá" 15 % CÓ mặt (29.750), hạng "Ẩn" (tắt từ đầu) KHÔNG có', hangCua(truoc).includes('Sắp xoá:29750') && !hangCua(truoc).includes('Ẩn'), hangCua(truoc));
+    k('S8trước khi xoá: hạng "Sắp xoá" 15 % CÓ mặt (29.750), hạng "Ẩn" (tắt từ đầu) KHÔNG có', hangCua(truoc).includes('Sắp xoá:29750') && !hangCua(truoc).includes('Ẩn'), hangCua(truoc));
     await db.run('UPDATE pos_membership_tiers SET is_active = 0 WHERE id = ?', [SAP_XOA]);   // xoá mềm — đúng thứ DELETE /tiers/:id ghi (tiers.js)
     const sau = await gia(TRA.id);
     k('S8b sau khi xoá hạng: chỉ còn Vàng + Kim Cương (hạng đã xoá không hiện)', hangCua(sau) === 'Vàng:33250|Kim Cương:31500', hangCua(sau));
@@ -243,7 +244,7 @@ async function main() {
     const sp = doc('pages', 'Kho', 'SanPham.jsx');
     const iGia = sp.indexOf('id="kho-o-gia"'), iDong = sp.indexOf('<GiaTheoHang'), iDonVi = sp.indexOf('Bán theo (mặc định');
     k('U7 SanPham.jsx nạp GiaTheoHang và đặt NGAY dưới ô giá (sau id="kho-o-gia", trước khối "Bán theo")', /import GiaTheoHang from '\.\/GiaTheoHang'/.test(sp) && iDong > iGia && iGia > 0 && iDong < iDonVi, `${iGia} ${iDong} ${iDonVi}`);
-    k('U7b truyền dl (hỏi lại sau Lưu) + id món ĐÃ LƯU', /<GiaTheoHang[^>]*spId=\{sp\?\.id\}[^>]*dl=\{dl\}|<GiaTheoHang[^>]*dl=\{dl\}[^>]*spId=\{sp\?\.id\}/.test(sp), '');
+    k('U7b truyền dl (hỏi lại sau Lưu) + id món ĐÃ LƯU', /<GiaTheoHang[^>]*spId=\{sp\.id\}[^>]*dl=\{dl\}/.test(sp), '');
     k('U8 client KHÔNG chép công thức giá hạng (không % hạng thô, không Math.round / "1 -", không giaLuatB / giaHang)', !/discount_percent|Math\.(round|floor|ceil)|\*\s*\(\s*1\s*-|giaLuatB|giaHang\s*\(|phanTramHang/.test(nguon), '');
   });
 
