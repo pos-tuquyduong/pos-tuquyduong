@@ -1,0 +1,83 @@
+# LAM-TRON-1 — Làm tròn tiền mặt tới 1.000đ + tiền thừa vào ví (ngay, hoặc qua mã voucher trên bill)
+
+<!-- Phiếu do chat POS bàn 51 soạn 16.12.2026 17:40 (main f0a7bce, hợp đồng v57; ANH-O-2 #235 sẽ là v58). Việc TIỀN + VÍ + ĐIỂM → **CHỜ DUYỆT KẾ HOẠCH**.
+     Model: **Opus**. Chủ quán chốt 16.12 17:18–17:34 (chat bàn 51 — luật dưới là lời chủ quán, không đổi).
+     Thay việc LAMTRON-HANG-1 (ô "Làm tròn giá hạng" chỉ để xem trước, máy chủ không dùng — tiers.js đầu file).
+     Đọc trước: server/routes/orders.js (đường thu tiền: payment_method, cash_received, change_amount, total), server/utils/uuDai.js (tinhUuDai — giá
+     sau mọi giảm), ví (grep pos_balance_transactions, utils ví / wallets.js), mã bill: server/routes/signup-codes.js (nhanDiemMaBill, docCauHinhNhanDiem
+     — nhandiem_he_so / nhandiem_han_gio / nhandiem_chi_lan_dau / nhandiem_enabled), server/utils/nhanDiem.js, routes/kh/index.js (/nhan-diem, /nhan-ma-bill),
+     client/src/pages/BanHang/ThuTien.jsx + BanHangMoi.jsx + ManKetThuc.jsx, màn khách (ManKhach), client/src/utils/hoaDon.js + components/InvoicePreview.jsx,
+     đối soát (grep doiSoat), routes/tiers.js + CaiDat/HangThe.jsx (ô round_to / round_mode). Vùng huỷ / hoàn của orders.js CHƯA rà (CLAUDE.md §8) — rà trước. -->
+
+**CHỜ DUYỆT KẾ HOẠCH** — máy đọc code, viết `ke_hoach.md` (lời thường + bảng ca), push, DỪNG.
+Code chỉ bắt đầu SAU khi KENH-1a gộp (cùng `orders.js` / màn Bán hàng) — kế hoạch ghi rõ chỗ đè.
+
+## Nghiệm thu — luật chủ quán đã chốt (không đổi)
+1. **Chỉ áp khi trả TIỀN MẶT.** Chuyển khoản / QR / ví / gift card thu đúng số lẻ, không làm tròn. Đơn trả kết hợp: chỉ làm tròn PHẦN tiền mặt cuối cùng.
+   Làm tròn MỘT lần trên số tiền mặt phải thu cuối cùng, SAU mọi giảm (hạng, đợt, Giờ vàng, mã, ví…), không bao giờ từng món.
+2. **Đơn vị 1.000đ.** Phần lẻ = (số tiền mặt phải thu) mod 1.000.
+3. **Khách có tài khoản gắn đơn (chọn khách ở quầy):** luôn làm tròn LÊN tới 1.000đ; phần dư (1–999đ) **cộng vào ví khách** trong CÙNG giao dịch với đơn
+   (sổ ví chỉ thêm, loại riêng, ghi mã đơn). Quầy có nút "Không cộng ví" → đơn đó xử lý như khách vãng lai (mục 4). (Đề xuất của chat, chủ quán đi tiếp không phản đối —
+   kế hoạch nêu lại để chủ quán xác nhận khi duyệt.)
+4. **Khách vãng lai:** lẻ **1–500đ → làm tròn XUỐNG** (quán bớt, ghi "làm tròn −xđ"); lẻ **501–999đ → làm tròn LÊN**, phần dư là **"tiền thừa chờ nhận"** gắn với
+   **mã voucher trên bill** (mã bill hiện có — pos_signup_codes).
+5. **Bill có 2 thứ, vai trò TÁCH:** **QR = quét để TẢI APP** (QR-TAI-1, không đổi); **mã voucher (số)** = khách NHẬP trong tài khoản App để nhận **điểm thưởng
+   × hệ số** (cài đặt có sẵn: Điểm & quà › Nhân điểm từ mã bill) **và tiền thừa**. Hạn nhận = **24 giờ** (dùng chung `nhandiem_han_gio`, chủ quán: "chỉ nên để 24h").
+   - Nhập mã → máy chủ làm trong MỘT giao dịch: điểm (luật hiện nay) + tiền thừa vào ví + đánh dấu đã nhận (chống nhận 2 lần, khuôn `… IS NULL` + kiểm changes).
+   - **Tiền thừa nhận được kể cả khi** điểm không được cộng (chỉ lần đầu đã dùng, nhân điểm đang tắt, đơn Giờ vàng 0 điểm) — đó là tiền của khách.
+   - Đơn có tiền thừa chờ nhận thì bill **luôn in mã voucher** (kể cả khi nhân điểm đang tắt).
+   - Quá hạn không nhận → khoản đó thành "làm tròn" của quán (ghi Đối soát), không xoá dấu vết.
+6. **Bill tiền mặt** (khoá bằng ca): "Tổng tiền hàng 42.750" · "Làm tròn (tiền mặt) +250" hoặc "−250" · "THANH TOÁN 43.000" · tiền khách đưa · trả lại;
+   khách có tài khoản: "Tiền lẻ cộng vào ví +250" + "Số dư ví sau đơn"; vãng lai làm tròn lên: "Tiền thừa +250đ — nhập mã voucher trong App để nhận vào ví (24 giờ)".
+   Tổng tròn sẵn → KHÔNG in dòng làm tròn. Bill CK / QR: như hôm nay.
+7. **Màn quầy + màn khách:** chọn "Tiền mặt" là hiện ngay số đã làm tròn ("Tiền mặt: 43.000đ (làm tròn +250đ)") trước khi thu.
+8. **Lưu đơn:** tổng tiền hàng (chưa làm tròn), số làm tròn (±), số tiền mặt thực thu, phần vào ví / chờ nhận. Doanh thu báo cáo = tổng tiền hàng; làm tròn là dòng
+   điều chỉnh tiền mặt riêng. Két tiền mặt = số thực thu.
+9. **Đối soát (ngày / tuần / tháng):** dòng "Làm tròn tiền mặt (±)", "Tiền lẻ vào ví", "Tiền thừa chờ nhận / đã nhận / hết hạn". Két khớp từng đồng.
+10. **Huỷ / hoàn:** tổng khách nhận lại (tiền mặt + ví) = đúng số khách đã trả; phần đã vào ví / chờ nhận phải thu hồi / huỷ trong cùng giao dịch — không ai được hai lần
+    (K4: mọi đường hoàn, kể cả HOAN-TIEN-2 sắp làm). Kế hoạch đề xuất cách, chủ quán duyệt.
+11. **Bỏ ô "Làm tròn tới" / "Cách làm tròn"** ở Cài đặt › Hạng thẻ (tier_round_to / tier_round_mode): màn chỉ hiện đúng số khách trả; khoá cũ để nguyên trong CSDL.
+12. Hợp đồng `HOP_DONG_API_KH.md`: kết quả nhập mã có thêm số tiền thừa đã vào ví; lịch sử ví có loại mới (tiền lẻ / tiền thừa đơn #…). Chỉ THÊM; số PHIEN_BAN tạm, chat
+    đánh lại lúc gộp + thư App KH.
+
+## Ca thử bắt buộc (số mong đợi viết TAY)
+- Bộ số lẻ: 42.750 / 42.250 / 42.500 / 42.501 / 42.000 / 999 / 1.000 — cả vãng lai lẫn có tài khoản; ca ngay trên + ngay dưới 500 và 501 (K3 ngưỡng).
+- CK / QR / ví: không làm tròn (đột biến "làm tròn mọi cách trả" phải BẮT).
+- Đơn trả kết hợp ví + tiền mặt: chỉ phần tiền mặt làm tròn.
+- Nhập mã: điểm + tiền thừa một lần; nhập lại → từ chối, ví không đổi; quá 24 giờ → từ chối, khoản sang làm tròn; chỉ-lần-đầu chặn điểm nhưng tiền thừa vẫn vào; đua 2 lần cùng lúc.
+- Huỷ / hoàn đơn đã làm tròn (có ví / chờ nhận / làm tròn xuống): tổng trả lại = đã trả.
+- Đối soát khớp két trên ngày có đủ các loại.
+- K5: đơn tiền mặt tròn sẵn, đơn không tiền mặt, đơn cũ trước bản này — y như hôm nay.
+
+## Phạm vi
+- viec/LAM-TRON-1/**
+- server/**
+- client/src/pages/BanHang/**
+- client/src/pages/CaiDat/**
+- client/src/pages/Settings.jsx
+- client/src/pages/ManKhach/**
+- client/src/pages/DoiSoat/**
+- client/src/pages/Orders.jsx
+- client/src/components/**
+- client/src/utils/**
+- client/dist/**
+- ban_mau_pos/**
+- HOP_DONG_API_KH.md
+- cong_cu/thu_*.js
+- kiem_tra_truoc_khi_giao.js
+
+## Ngân sách
+Vừa (ước ~900 dòng gồm bài thử). Vượt 1.500 → dừng, đề xuất chia.
+
+## Đổi cấu trúc DB
+có — bước nâng cấp số kế tiếp (chỉ THÊM cột / loại ví; tự sao lưu bảng cũ).
+
+## Thư viện mới
+không
+
+## Soát bảo mật
+có
+
+## Cấm
+- KHÔNG gộp, KHÔNG đụng main. Không tính tiền theo số màn hình gửi (máy chủ tự tính làm tròn). Không đổi luật điểm hiện có. Không tạo khách ở quầy.
+- `ban_mau_pos/` là bản vẽ đã chốt: kế hoạch nêu thay đổi bản mẫu cần có; KHÔNG sửa bản mẫu trước khi chủ quán duyệt kế hoạch.
