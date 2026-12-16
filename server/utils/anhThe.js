@@ -6,7 +6,7 @@
  * - Đọc công khai: đường dẫn mang phiên bản (băm nội dung) → nhớ lâu; phiên bản lệch → 404; kho lỗi → loiMayChu (mất mạng → 503).
  * - Danh sách (kemAnh): MỘT câu chỉ cột loai, ma, phien_ban — KHÔNG đọc du_lieu. Kho ảnh hỏng → anh null, danh sách vẫn trả.
  * - 'nhom': URL mang MÃ nhóm (như mọi route nhóm), bảng lưu pos_nhom_mon.id; xoá nhóm gọi xoaTheoMa trong CÙNG giao dịch.
- * - ANH-APP-1: 'o' = ba ô cố định màn Bán hàng (URL mang mã có tên trong O_CO_DINH, bảng lưu số cố định); 'qua' = quà đổi điểm (pos_reward_catalog.id,
+ * - ANH-APP-1: 'o' = các ô cố định (ba ô màn Bán hàng + ảnh 5 nhóm đặc biệt của Menu App — ANH-O-2) (URL mang mã có tên trong O_CO_DINH, bảng lưu số cố định); 'qua' = quà đổi điểm (pos_reward_catalog.id,
  *   xoá quà gọi xoaTheoMa trong CÙNG giao dịch). Hai loại này ở bảng pos_anh_the_them (bước 074 — CHECK của bảng 071 đóng 4 loại).
  */
 const crypto = require('crypto');
@@ -16,7 +16,11 @@ const { getNow } = require('./helpers');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
 const nk = require('./nhatKyCaiDat');
 
-const O_CO_DINH = { tat_ca: 1, nap: 2, the: 3 };   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
+const O_CO_DINH = {   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
+  tat_ca: 1, nap: 2, the: 3,
+  ban_chay: 4, moi: 5, hot: 6, dac_biet: 7,   // ANH-O-2: ảnh nhóm của 4 nhãn món cố định (trùng `ma` nhãn — pos_nhan_mon.ma_he_thong)
+  uu_dai: 8,                                  // ANH-O-2: nhóm "Nhiều ưu đãi nhất"
+};
 const BANG_071 = 'pos_anh_the';
 const BANG_THEM = 'pos_anh_the_them';
 /** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL; bang = bảng ảnh (thiếu = bảng 071). */
@@ -91,7 +95,7 @@ async function kemAnh(db, loai, ds) {
   return ds.map((x) => ({ ...x, anh: ban.has(Number(x.id)) ? duongAnh(loai, x.id, ban.get(Number(x.id))) : null }));
 }
 
-/** ANH-APP-1: ảnh ba ô cố định → { tat_ca, nap, the } (đường dẫn | null) — quầy (GET /products/nhom) và App (/api/kh/menu) cùng gọi. */
+/** ANH-APP-1 + ANH-O-2: ảnh các ô cố định → { <mã trong O_CO_DINH>: đường dẫn | null } — quầy (GET /products/nhom) và App (/api/kh/menu) cùng gọi. */
 async function anhOCoDinh(db) {
   const ds = await kemAnh(db, 'o', Object.entries(O_CO_DINH).map(([ma, id]) => ({ ma, id })));
   return Object.fromEntries(ds.map((x) => [x.ma, x.anh]));
