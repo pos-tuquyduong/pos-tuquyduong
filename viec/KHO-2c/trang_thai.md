@@ -142,6 +142,125 @@ BÀI HỌC:
   `tomTat` ở mọi phản hồi — Phát hiện; chọn đơn vị giá kg/g trên màn sửa — ngoài phiếu.
 - Sau sửa: thu_KHO2c 37 đạt · 0 hỏng; bộ đột biến 30/30 BẮT; build `client` → `index-CDZPgqsX.js`.
 
+## Soát độc lập — vòng 2 (`/ra-soat`, agent độc lập, HEAD 8115e5d) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: phía máy chủ đúng. Mình rà lại chuyển lô, chặn huỷ, phép so "số mới ≥ đã dùng" và điều kiện `trang_thai` mới, không thấy lỗi tồn kho hay tiền. Tự chạy `node cong_cu/thu_KHO2c.js` (đứng một mình) ra 37 đạt · 0 hỏng. Build lại client ra thư mục tạm cũng cho đúng tên `index-CDZPgqsX.js` đang commit. Còn 2 lỗi, đều ở màn sửa phiếu nhận.
+- Lỗi 1: các ca C21a–d mới chỉ dò chữ trong file. Mình dựng 6 đột biến làm hỏng hành vi thật, cả 6 đều còn xanh, trong đó có đột biến làm sửa phiếu nhận sập hẳn và đột biến làm màn bỏ qua giá đã sửa.
+- Lỗi 2: có một đường mới làm sập màn.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KHO2c.js:363–368 (C21a–d) — bài thử màn chỉ dò chuỗi, không khoá hành vi. Khuôn K3, và trái luật có sẵn KHUON_LOI "Bổ sung 11.11": "bài thử giao diện phải khoá nhánh vẽ (đột biến luôn trả null), không chỉ dò chuỗi" (K6).
+   - Mình chạy đúng các regex của C21 trên XemPhieu.jsx đã đột biến (/tmp/claude-0/s/994473512959/scratchpad/c21.js). Cả 6 đột biến dưới đây vẫn cho C21a–d XANH cả bốn:
+     (a) `them[d.id].gia === giaHien(d) ?` → `true ?`: màn bỏ qua giá đã sửa, gửi giá cũ. Đây là giá vốn.
+     (b) `: them[d.id].han || null` → `: d.han_dung`: màn bỏ qua hạn đã sửa.
+     (c) `setThem(p.loai === 'PN' ? themBanDau(dl) : null)` → `setThem(null)`: ô giá / hạn / ghi chú không hiện, và bấm "Lưu" ném TypeError ở `them.ghi_chu` (XemPhieu.jsx:117). Sửa phiếu nhận hỏng hoàn toàn mà bài vẫn 37/37.
+     (d) bỏ `onChange` của ô giá; (e) bỏ `onChange` của ô ghi chú; (f) `chuDaDung` luôn false.
+   - Tên C21a hứa "giá đổi thì gửi { gia, don_vi_gia }", nhưng máy chỉ kiểm chuỗi đó CÓ trong file. C21c chỉ kiểm tiền tố `han_dung: them[d.id].han ===`.
+   - Cách sửa gọn: `giaHien / ngayHan / themBanDau / thanSua` là hàm thuần ở đỉnh file (XemPhieu.jsx:104–123). Bài thử cắt đoạn đó ra rồi chạy bằng `new Function`. Mình đã làm thử ~10 dòng (/tmp/claude-0/s/994473512959/scratchpad/than.js) và chạy được. Kiểm thân gửi đi trong 4 tình huống:
+     - không đổi → `don_gia` cũ, `han_dung` cũ;
+     - đổi giá → `gia` + `don_vi_gia`, không có `don_gia`;
+     - đổi hạn;
+     - đổi ghi chú.
+     Thêm một ca neo `setThem(p.loai === 'PN' ? themBanDau(dl)`, và đột biến a, b, c vào dot_bien.py.
+
+2. client/src/pages/Kho/XemPhieu.jsx:269–271 kèm :137 — đường sập màn MỚI. Khuôn K4/K7.
+   - `them` khoá theo id dòng của phiếu lúc bấm Sửa. `useEffect(..., [id])` (dòng 137) không xoá `sua` / `them` khi đổi phiếu.
+   - Cách tái hiện: chủ quán mở phiếu nhận B (đã thay cho A), bấm Sửa, rồi bấm "Thay cho phiếu cũ" (dòng 194, vẫn hiện khi đang sửa) → `moPhieu(A)`. Phiếu A tải xong thì `sua` vẫn còn, form vẽ `them[d.id].gia` với id dòng của A → TypeError → ErrorBoundary của màn (Layout.jsx:261).
+   - Trước KHO-2c chỗ này chỉ là `sua[d.id]` = undefined, không sập.
+   - Sửa gọn: thêm `setSua(null)` vào effect `[id]` (dòng 137). Cách này bịt luôn lỗi cũ là form sửa dính sang phiếu khác.
+
+NGHI NGỜ:
+- XemPhieu.jsx:119 — xoá trắng ô hạn gửi `null`; máy chủ (nhapHang.js:46, 77) đặt hạn MẶC ĐỊNH = giờ nhận + hạn của nguyên liệu, không phải "không hạn". Giống màn Nhận hàng (NhanHang.jsx:67) nên chấp nhận được, nhưng không ca nào ghi lại ý này.
+- Xoá trắng ô giá gửi `{gia:'', don_vi_gia}` → quyCach.js:79 cho `gia: null` → lô không có giá. Giá nhập của nguyên liệu không bị kéo về null nhờ loNguyenLieu.js:61 (lô mới nhất CÓ giá). Đúng, nhưng không có ca.
+- C1b (thu_KHO2c.js:181) gửi `gia: 15` dạng số; màn gửi chuỗi (`them[d.id].gia`). Máy chủ nhận cả hai (quyCach.js:19 `laSo`), nhưng ca "thân màn gửi" nên gửi `'15'`. C1b đỏ trên gốc chỉ vì chuỗi phiếu trước sập (500), không phải vì thiếu tính năng: máy chủ đã nhận `gia + don_vi_gia` từ KHO-THE-1. Ca này là K5, không phải bằng chứng đỏ.
+- Dữ liệu nguyên liệu cũ có `don_vi_hien` trùng `don_vi_luu` (hoặc trống) mà `he_so_doi` ≠ 1: màn hiện giá theo `luong/luong_hien` (XemPhieu.jsx:104), còn máy chủ đổi theo `heSoVeLuu`, so đơn vị lưu trước (tinh.js:287) → hai bên lệch. Màn Nhận hàng có cùng lỗ (có từ trước); cotNguyenLieu (duLieu.js:29–35) không chặn cấu hình này.
+- C16 (đua): vẫn chưa có bằng chứng nhánh "xuất thắng". trang_thai.md:141 đã ghi CHƯA KIỂM — đúng.
+- duong.js:223, chú thích "(rỗng = huỷ được)" sai với phiếu đã huỷ / phiếu bán. Nhẹ, K1.
+- trang_thai.md: kết quả `npm test --day-du` ghi ở HEAD 89df831, TRƯỚC vòng sửa 1; chưa có kết quả `node tu_chay/cong.js chay` (LUAT §6.3). Phiên chính đang chạy — cần ghi lại số mới.
+
+K5 — luồng hợp lệ qua điều kiện mới (đã rà):
+- huyPhieu `['cho_duyet','da_duyet'].includes(trang_thai)` (duLieu.js:306):
+  - phiếu đã duyệt, chưa dùng → qua (C10);
+  - đã duyệt, đã dùng → chặn (C9, C24);
+  - đã huỷ → PHIEU_DA_XU_LY (C9c);
+  - phiếu chờ DH / PS / PX → không có kho_lo (lô chỉ tạo khi duyệt: nhapHang.js:88, duLieu.js:231; KK luôn tự duyệt: kiemKe.js:103) → không bao giờ bị chặn oan;
+  - phiếu bán → PHIEU_BAN_HANG như cũ (huỷ đơn bán đi banHang.js:141, không qua đây);
+  - từ chối phiếu chờ (duLieu.js:291) không qua huyPhieu, không có lô.
+  Không thấy chặn oan.
+- Thân sửa phiếu nhận mới (đã chạy thật thanSua):
+  - giữ nguyên ô giá → gửi `don_gia` cũ;
+  - đổi giá → máy chủ đổi đơn vị;
+  - xoá trắng → giá null;
+  - ghi chú không đổi → giống cũ; xoá → null (duong.js:288 `chuHoacNull`);
+  - nguyên liệu có quy cách → giá theo đơn vị hiện, `heSoVeLuu` trả `he_so_doi` trước khi tra quy cách (tinh.js:288).
+  Không chặn oan. Có lệch với dữ liệu cũ (xem NGHI NGỜ).
+
+K4 — mình đã rà:
+- Mọi chỗ đọc `kho_phieu_dong` trong server/ (49 chỗ, 13 file): chỉ `loNguyenLieu.js:75` coi dòng âm là lần dùng, đã lọc `chuyen_lo`.
+- haoHut.js:66 lọc theo `loai`; theNguyenLieu.js:38 cộng theo phiếu (triệt tiêu); viec.js:122 có danh sách loại cố định; kiemKe.js:30/92 cộng theo thứ / phiếu chờ (triệt tiêu / không dính); docConLaiDon (duLieu.js:425) chỉ đọc `nhap`.
+- Chỉ có 2 chỗ gọi huyPhieu (duong.js:361, 384) + suaPhieu (duLieu.js:316); cả hai đường sửa đều gọi chuyenPhanDaDung.
+- Chuỗi "sửa số được": 2 chỗ, đã xử lý đủ.
+- Chỗ còn sót là lỗi 2: state `them` mới không được reset khi đổi phiếu.
+
+Đường tiền (P3/P4):
+- Không trường tiền nào bị tin. Giá nhập là số chủ quán gõ; máy chủ tự đổi đơn vị (quyCach.js:76–84 → tinh.giaVeLuu), màn không còn tự làm tròn (đã kiểm: không còn `Math.round` trong thanSua).
+- Dòng chuyển có `don_gia` NULL (loDaDung.js:51–52).
+- Giá vốn thành phẩm do máy chủ tính (duLieu.js:230).
+
+P1:
+- client/dist/index.html → `assets/index-CDZPgqsX.js`, file có trong git. Build lại vào thư mục tạm ra đúng `index-CDZPgqsX.js` + `index-_w-ShTsn.css`, khớp src HEAD. Cây vẫn sạch sau khi build.
+
+NGHIỆM THU: 5/6 mục có bằng chứng · thiếu: NT1 phần MÀN (ô giá / hạn / ghi chú có ca nhưng không khoá hành vi — lỗi 1)
+- NT1: máy chủ có (C1 thu_KHO2c.js:142, C12 :271, C1b :183). Màn chỉ dò chuỗi; đột biến "them luôn null" và "bỏ qua giá đã sửa" vẫn sống → thiếu.
+- NT2: C2 :148, C3 :203, C4 :194 (lời "300 g Gừng B"), C5 :199, C6 :216, C7 :172, C8 :224 → có.
+- NT3: C9 :231, C9b :177, C9c :239, C12d :280, C23b :316, C24 :327 + thu_KHO2b F6 → có.
+- NT4: C12, C12b, C12c, C13 (:271–289) → có.
+- NT5: C1 `trang_thai === 'da_duyet'`, C12; Q2 → C14 :151 → có.
+- NT6: C15 :153 → có. Chỉ kiểm dòng xuất nguyên liệu; dòng bán thành phẩm (C13) không so giá vốn — nhẹ.
+- Ca thử phiếu đòi: bằng (C3, C12c) · thiếu 1 đơn vị (C4) · lớn hơn (C5) · huỷ chặn (C9) · thành phẩm (C12) đều có. Đua (C16) yếu, đã ghi CHƯA KIỂM. "Đột biến mỗi vế": 30 đột biến phía máy chủ đủ; phía màn thiếu đột biến cho nhánh gửi của thanSua (lỗi 1).
+
+Đơn giản (mục 8):
+- XemPhieu.jsx:104 và :114: `d.luong / d.luong_hien || 1` lặp hai chỗ. Vòng sửa 1 bỏ `heSo` vì "dùng một lần", nay lại dùng hai lần → nên giữ một hàm nhỏ.
+- duong.js:223: `tomTat` chạy ở mọi phản hồi phiếu, kể cả phản hồi ghi. Đã ghi Phát hiện. Gọn hơn: chỉ tính ở GET.
+- loDaDung.js:16, :28: hai chỗ `require('./duLieu')` muộn vì vòng phụ thuộc. Chấp nhận được.
+- Phần còn lại gọn, đúng chỗ (file mới `loDaDung.js` 58 dòng, phép thuần ở tinh.js). Không lan ra ngoài phiếu.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `npm test`, `--day-du`, `dot_bien.py`, `node tu_chay/cong.js chay` (phiên chính dặn không chạy). Con số 30/30 BẮT là tin bang_chung_do.txt / trang_thai.md.
+- Chưa bấm thật trên điện thoại. Lỗi 2 suy từ code (dòng 137, 194, 269–271), chưa tái hiện trên trình duyệt.
+- Chưa kiểm hành vi đua trên Turso thật.
+- Chưa soát bảo mật (phần việc riêng, phiếu ghi "có").
+
+BÀI HỌC:
+- KHOÁ: bài thử cho màn có hàm thuần (dựng thân gửi máy chủ) phải CHẠY hàm đó, cắt từ file nguồn rồi gọi, và so thân gửi đi theo từng ô đổi / không đổi. Dò chuỗi chỉ dùng cho phần JSX. Đột biến bắt buộc: "luôn nhánh không đổi" cho mỗi ô, và "state mở form = null".
+- KHOÁ (gợi ý cổng): với mỗi ca đọc nguồn màn, dot_bien.py nên có ít nhất một đột biến đổi HÀNH VI mà giữ nguyên chuỗi neo. Ca vẫn xanh thì đánh dấu "ca dò chữ — không phải phép".
+- NGUYÊN TẮC (KHUON_LOI K4): thêm state khoá theo id dòng của một bản ghi → rà mọi đường đổi bản ghi khi state còn sống (đổi `id` prop, liên kết trong màn); reset ở effect `[id]` hoặc đọc có `?.`.
+- NGUYÊN TẮC (K3): tên ca "giá đổi thì gửi X" phải kiểm đúng lúc đổi thì gửi X. Có chuỗi X trong file không phải là bằng chứng (lần 2 cùng ca C21, sau vòng 1).
+```
+
+## Vòng sửa 2 (sau soát vòng 2)
+- Kiểm lại trong code trước khi sửa: đúng cả 2 lỗi (`XemPhieu.jsx` effect `[id]` chỉ `setDl(null); tai();`; nút "Thay cho phiếu cũ" gọi `moPhieu` khi ô sửa đang mở).
+- Sửa:
+  1. Hàm thuần của màn sửa phiếu (`heSoHien`, `giaHien`, `ngayHan`, `themBanDau`, `chuDaDung`, `thanSua`) tách sang file mới `client/src/pages/Kho/suaPhieu.js`
+     (Phạm vi `client/src/pages/Kho/**`) — bài thử nạp bằng `import()` (khuôn thu_BH2) và CHẠY: C21e ô ban đầu · C21f không đổi gì → giá / hạn / ghi chú cũ
+     · C21a đổi giá → `{ gia, don_vi_gia }`, không `don_gia` · C21c đổi hạn, xoá trắng hạn → null, xoá trắng giá → `{ gia: '' }` · C21b đổi ghi chú · C21g chữ
+     "đã dùng". `d.luong / d.luong_hien || 1` gom về một hàm `heSoHien` (người soát mục 8).
+  2. JSX (không chạy được trong bài) — C21d neo chuỗi riêng từng chỗ: mở Sửa dựng ô từ `themBanDau`, ô giá / hạn / ghi chú có `value` + `onChange`, chữ "đã dùng",
+     ẩn Huỷ, lời kiểm kê, đóng ô sửa khi đổi phiếu. Mỗi neo một đột biến.
+  3. `XemPhieu.jsx` effect `[id]` thêm `setSua(null)` — đổi phiếu thì đóng ô sửa (bịt cả lỗi cũ ô sửa dính sang phiếu khác). Ca C21d + BV-DONG-SUA-KHI-DOI-PHIEU.
+  4. C1b gửi `gia: '15'` (chữ, đúng dạng màn gửi). Chú thích `duong.js` / `loDaDung.js` "(rỗng = huỷ được)" → "(rỗng = lô chưa ai dùng)".
+  5. `dot_bien.py`: chép thêm `client/package.json` vào bản sao (`"type": "module"` cho `import()`); 6 đột biến của người soát (a–f) thành VS-BO-QUA-GIA,
+     VS-BO-QUA-HAN, VS-MO-SUA-KHONG-O, VS-O-GIA-KHONG-GO, VS-O-GHI-CHU-KHONG-GO, VS-AN-CHU-DA-DUNG / VS-CHU-DA-DUNG-RONG — đều BẮT.
+- Bài mới chạy trên cây vòng sửa 1 (8115e5d): 33 đạt · 7 hỏng (C21a/b/c/d/e/f/g) — đỏ đúng chỗ. Sau sửa: 40 đạt · 0 hỏng. Đột biến 38/38 BẮT.
+- Không làm (ghi lý do): C16 đua — CHƯA KIỂM; `tomTat` ở mọi phản hồi — Phát hiện; nguyên liệu cũ `don_vi_hien` trùng `don_vi_luu` mà `he_so_doi` ≠ 1
+  — lỗ có từ trước ở cả màn Nhận hàng, ghi Phát hiện; giá vốn dòng bán thành phẩm (C13) chưa so — giá vốn chỉ ghi lúc trừ, không đổi bởi việc này (chuyển lô không giá).
+
+## Phát hiện (vòng 2)
+- (có từ trước, cả màn Nhận hàng) Nguyên liệu có `don_vi_hien` trùng `don_vi_luu` (hoặc trống) mà `he_so_doi` ≠ 1: màn quy giá theo `luong / luong_hien`, máy chủ
+  theo `tinh.heSoVeLuu` (so đơn vị lưu trước) → hai bên lệch. Cấu hình này không bị chặn khi lưu nguyên liệu (`duLieu.js` `cotNguyenLieu`). Không sửa (ngoài việc).
+
 ## Chỗ vá → đột biến (`viec/KHO-2c/dot_bien.py`, chạy từng tên được, có ĐỐI CHỨNG)
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
@@ -160,13 +279,17 @@ BÀI HỌC:
 | `duLieu.js` `suaPhieu` (PX/làm) — không chặn khi sửa + chuyển | VS-SUA-PX-CUNG-CHAN (C12) · BV-CHUYEN-PX (C12) |
 | `duLieu.js` `docPhieu` — ẩn dòng chuyển | BV-LOC-DONG (C17) |
 | `duong.js` xem phiếu — `phan_da_dung` | BV-DA-DUNG-DOC (C17) |
-| `XemPhieu.jsx` — ô giá gửi theo đơn vị (vòng sửa 1) | VS-GIA-MAN-DOI (C21a) · BV-O-GIA (C21a) |
-| `XemPhieu.jsx` — ô ghi chú | BV-O-GHI-CHU (C21b) · BV-GUI-GHI-CHU (C21b) |
-| `XemPhieu.jsx` — ô hạn kiểu ngày | BV-O-HAN (C21c) |
-| `XemPhieu.jsx` — ẩn nút Huỷ, lời phiếu kiểm kê | BV-AN-NUT-HUY (C21d) · BV-LOI-KK-MAN (C21d) |
+| `suaPhieu.js` `thanSua` — giá đổi gửi theo đơn vị, máy chủ đổi | VS-GIA-MAN-DOI (C21a) · VS-BO-QUA-GIA (C21a) |
+| `suaPhieu.js` `thanSua` — hạn đổi / xoá trắng | VS-BO-QUA-HAN (C21c) |
+| `suaPhieu.js` `thanSua` — ghi chú đổi | BV-GUI-GHI-CHU (C21b) |
+| `suaPhieu.js` `giaHien` — ô giá ban đầu theo đơn vị hiện | VS-GIA-HIEN-DON-VI-LUU (C21e) |
+| `suaPhieu.js` `chuDaDung` — chữ "đã dùng" | VS-CHU-DA-DUNG-RONG (C21g) |
+| `XemPhieu.jsx` — mở Sửa dựng ô; ô giá / hạn / ghi chú gõ được; hiện "đã dùng"; ẩn Huỷ; lời kiểm kê; đóng ô sửa khi đổi phiếu | VS-MO-SUA-KHONG-O · BV-O-GIA · VS-O-GIA-KHONG-GO · BV-O-HAN · VS-O-GHI-CHU-KHONG-GO · VS-AN-CHU-DA-DUNG · BV-AN-NUT-HUY · BV-LOI-KK-MAN · BV-DONG-SUA-KHI-DOI-PHIEU (đều C21d) |
 
-Đủ 30 tên: VS-CHAN-CA-BANG · VS-SAI-SO-RONG · BV-CHAN-DUOI · VS-CHIA-KHAC-LOAI · BV-CHUYEN · VS-CHI-BU-LO-CU · VS-LO-MOI-SAI-THU-TU · VS-BO-CHUOI ·
+Đủ 38 tên: VS-CHAN-CA-BANG · VS-SAI-SO-RONG · BV-CHAN-DUOI · VS-CHIA-KHAC-LOAI · BV-CHUYEN · VS-CHI-BU-LO-CU · VS-LO-MOI-SAI-THU-TU · VS-BO-CHUOI ·
 VS-CHI-NGUYEN-LIEU · VS-KHONG-TINH-GIU · BV-CHAN-HUY · VS-HUY-CHI-THANH-PHAM · VS-HUY-KHONG-CHUOI · BV-HUY-DA-HUY · BV-LOI-KK · VS-LOI-KHONG-CHI-SUA ·
-BV-TRU-CUOI · VS-SUA-CUNG-CHAN · BV-CHUYEN-PN · VS-SUA-PX-CUNG-CHAN · BV-CHUYEN-PX · BV-LOC-DONG · BV-DA-DUNG-DOC · BV-AN-NUT-HUY · BV-LOI-KK-MAN ·
-VS-GIA-MAN-DOI · BV-O-GIA · BV-O-GHI-CHU · BV-GUI-GHI-CHU · BV-O-HAN.
-Kết quả `python3 viec/KHO-2c/dot_bien.py` (HEAD b3dc39c): ĐỐI CHỨNG (bản chưa đột biến) XANH 37 đạt · 0 hỏng · TỔNG: 30/30 BẮT.
+BV-TRU-CUOI · VS-SUA-CUNG-CHAN · BV-CHUYEN-PN · VS-SUA-PX-CUNG-CHAN · BV-CHUYEN-PX · BV-LOC-DONG · BV-DA-DUNG-DOC · VS-GIA-MAN-DOI · VS-BO-QUA-GIA ·
+VS-BO-QUA-HAN · BV-GUI-GHI-CHU · VS-GIA-HIEN-DON-VI-LUU · VS-CHU-DA-DUNG-RONG · BV-AN-NUT-HUY · BV-LOI-KK-MAN · VS-MO-SUA-KHONG-O · BV-O-GIA ·
+VS-O-GIA-KHONG-GO · VS-O-GHI-CHU-KHONG-GO · BV-O-HAN · VS-AN-CHU-DA-DUNG · BV-DONG-SUA-KHI-DOI-PHIEU.
+(Vòng sửa 2 bỏ BV-O-GHI-CHU: ô ghi chú nay neo cả `value` + `onChange` trong C21d, VS-O-GHI-CHU-KHONG-GO thay.)
+Kết quả `python3 viec/KHO-2c/dot_bien.py` (HEAD d70cfc1): ĐỐI CHỨNG (bản chưa đột biến) XANH 40 đạt · 0 hỏng · TỔNG: 38/38 BẮT.

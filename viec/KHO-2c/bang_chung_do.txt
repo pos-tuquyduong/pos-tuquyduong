@@ -1,4 +1,4 @@
-KHO-2c — bằng chứng đỏ (16.12.2026; chạy lại sau vòng sửa 1 — bài thu_KHO2c.js thêm C1b, C9c, C18b, C21a–d, siết C9/C24)
+KHO-2c — bằng chứng đỏ (16.12.2026; chạy lại sau vòng sửa 2 — vòng 1 thêm C1b, C9c, C18b, siết C9/C24; vòng 2: C21 chạy hàm thuần suaPhieu.js — C21a/b/c/e/f/g + neo JSX C21d)
 
 Lệnh: python3 viec/KHO-2c/dot_bien.py --cay-goc 4bdf455
 (chạy bài thử ở HEAD trên cây GỐC 4bdf455 = code chưa vá; dòng dài cắt ở 260 ký tự)
@@ -14,7 +14,7 @@ Lệnh: python3 viec/KHO-2c/dot_bien.py --cay-goc 4bdf455
    ✗ C17 xem phiếu mới: KHÔNG có dòng chuyển (chỉ dòng nhận), phan_da_dung = 300 g Gừng A  — ["nhap"] []
    ✗ C7 sửa lần 2: đã dùng 0,3 (lô gốc) + 0,1 (lô sửa) = 0,4 → sửa 0,399 bị 409; sửa 0,9 → lô mới nhất 0,5, mọi lô cũ 0, tồn 0,5  — HTTP 200 | HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại đ
    ✗ C9b huỷ phiếu ĐÃ sửa khi phần đã dùng nằm ở lô CŨ → 409 LO_DA_BI_TRU, phiếu còn, tồn vẫn 0,5  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại · tồn -0.0010000000000000
-   ✗ C1b (K5 — thân màn gửi) giá gõ theo đơn vị hiện { gia: 15, don_vi_gia: "g" } → máy chủ đổi: dòng nhận 15.000 đ/kg  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại unde
+   ✗ C1b (K5 — thân màn gửi) giá gõ theo đơn vị hiện { gia: "15", don_vi_gia: "g" } → máy chủ đổi: dòng nhận 15.000 đ/kg  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại unde
    ✗ C4 sửa 299 g (nhỏ hơn đã dùng 1 g, gõ theo đơn vị hiện) → 409 DUOI_PHAN_DA_DUNG, lời có "300 g Gừng B"; phiếu cũ còn, không phiếu mới, tồn 0,7  — HTTP 200 · tồn -0.0010000000000000564 · sổ -0.001000
    ✗ C5 sửa 301 g → 200, lô mới còn 1 g  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem lô 0
    ✗ C3 sửa ĐÚNG bằng phần đã dùng (300 g) → 200, lô mới 0, tồn 0  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại
@@ -32,20 +32,24 @@ Lệnh: python3 viec/KHO-2c/dot_bien.py --cay-goc 4bdf455
    ✗ C24 (Q1) phiếu kiểm kê thừa tạo lô, lô đã dùng → huỷ 409 LO_DA_BI_TRU, lời KHÔNG chỉ sang "sửa" (phiếu kiểm kê không sửa được), tồn 0,8  — HTTP 200 | HTTP 200
    ✗ C16 mỗi lượt: một bên thua 409, tồn = Σ sổ = Σ lô còn hàng, không lô âm (sửa thắng → 0,1; xuất thắng → 0,5)  — sửa HTTP 200 · xuất HTTP 409 · THIEU_NGUYEN_LIEU · Thiếu nguyên liệu: Gừng R0 (cần 0.2,
    ✗ C22 chiaPhanDaDung: bằng → +3 lô cũ / −3 lô mới · thiếu 0,001 → thieu · hai lô → −2 rồi −1 · khác nguyên liệu → thieu · rỗng → không dòng  — [{"loi":"tinh.chiaPhanDaDung is not a function"},{"loi":"
-   ✗ C21a ô giá: có ô placeholder="giá" theo đơn vị hiện; giá đổi thì gửi { gia, don_vi_gia } cho máy chủ đổi — màn KHÔNG tự chia / làm tròn giá
-   ✗ C21b ô ghi chú (số hoá đơn) và gửi ghi_chu: them.ghi_chu
-   ✗ C21c ô hạn kiểu ngày (type="date" → han_dung)
-   ✗ C21d hiện "đã dùng"; nút Huỷ ẩn khi phan_da_dung có phần tử; phiếu kiểm kê không được chỉ sang "sửa"
+   ✗ C21e ô ban đầu: giá theo đơn vị HIỆN (10.000 đ/kg → "10" đ/g; không giá → ""), hạn "2026-12-20", ghi chú "HĐ 1"  — {"nem":"SP.themBanDau is not a function"}Cannot find module '/tmp/dotbien_kho2c_cay
+   ✗ C21f KHÔNG đổi ô nào → gửi đúng giá cũ (don_gia 10.000, không gia / don_vi_gia), hạn cũ nguyên giờ, ghi chú cũ; lượng 800 g → 0,8  — {"nem":"SP.thanSua is not a function"}
+   ✗ C21a đổi giá "12" (đ/g) → gửi { gia: "12", don_vi_gia: "g" } cho máy chủ đổi, KHÔNG gửi don_gia (màn không tự đổi / làm tròn)  — {"nem":"SP.thanSua is not a function"}
+   ✗ C21c đổi hạn "2026-12-31" → han_dung "2026-12-31"; xoá trắng hạn → null (máy chủ đặt hạn mặc định như màn Nhận hàng); xoá trắng giá → { gia: "" } (máy chủ: không giá)  — {"nem":"SP.thanSua is not a
+   ✗ C21b đổi ghi chú → gửi ghi_chu "HĐ 999"  — {"nem":"SP.thanSua is not a function"}
+   ✗ C21g chữ "đã dùng": dòng Gừng (id 5) → " · đã dùng 300 g"; dòng chưa dùng → ""  — {"nem":"SP.chuDaDung is not a function"}
+   ✗ C21d màn: mở Sửa phiếu nhận dựng ô từ themBanDau; ô giá / hạn / ghi chú gắn value + onChange; hiện chuDaDung; nút Huỷ ẩn khi phan_da_dung có phần tử; phiếu kiểm kê không chỉ sang "sửa"; đổi phiếu →
    ✗ K1 bộ kiểm chạy bài này
-   10 đạt · 27 hỏng
-   TỔNG: 10 đạt · 27 hỏng
+   … (+1 dòng)
+   TỔNG: 10 đạt · 30 hỏng
    XANH TRÊN GỐC: C1 · C14 · C15 · C18 · C14b · C9c · C10 · C11 · C19 · C20
    (10 ca xanh trên gốc là hành vi GIỮ NGUYÊN, đúng ý: C10/C11/C19/C20 ca K5 "phải KHÔNG bị chặn"; C1 gốc đã cho sửa nguyên liệu (lô cũ âm — C2 bắt);
     C14 Q2 giá theo lô mới nhất; C15 Q3 giá vốn lịch sử; C18 thẻ nguyên liệu; C14b chỉ chủ quán; C9c gốc trả đúng PHIEU_DA_XU_LY — ca canh lỗi do
     BẢN VÁ vòng đầu gây ra (người soát bắt), đỏ trên bản vá trước vòng sửa 1 (f96d95d: 32 đạt · 5 hỏng — C18b, C9c, C24, C21a, C21d))
+   Vòng sửa 2 — bài mới chạy trên CÂY vòng sửa 1 (`--cay-goc 8115e5da --bai cong_cu/thu_KHO2c.js`): 33 đạt · 7 hỏng (C21e, C21f, C21a, C21c, C21b, C21g, C21d).
 
-Sau vá (HEAD): thu_KHO2c.js 37 đạt · 0 hỏng; thu_KHO2b.js 79 đạt · 0 hỏng.
+Sau vá (HEAD): thu_KHO2c.js 40 đạt · 0 hỏng; thu_KHO2b.js 79 đạt · 0 hỏng.
 
 Lệnh: python3 viec/KHO-2c/dot_bien.py --so-ca 4bdf455
 SỐ CA cong_cu/thu_KHO2b.js: 79
-SỐ CA cong_cu/thu_KHO2c.js: 37
+SỐ CA cong_cu/thu_KHO2c.js: 40
