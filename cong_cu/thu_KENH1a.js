@@ -417,13 +417,43 @@ async function main() {
       js(Object.keys(than || {})) === js(['kenh_id', 'ma_san', 'ten_khach', 'giam_quan', 'items']) && than.ma_san === 'gf-1' && than.ten_khach === null && than.giam_quan === 0
       && js(Object.keys(than.items[0])) === js(['product_id', 'sx_product_type', 'sx_product_id', 'quantity', 'note']), KQ.loiNap || js(than));
     // K40 (K4 — luật thiết kế 5 "lệnh in không bao giờ mất"): MỌI lối chạm của màn Bán hàng gọi batDauDonMoi() (bỏ màn kết thúc) phải qua chốt
-    // "màn kết thúc chưa In → không làm gì" TRƯỚC lời gọi — quét theo ĐỐI TƯỢNG (mọi hàm `const x = (…) => {` của BanHangMoi.jsx), không chỉ doiKenh.
+    // "màn kết thúc chưa In → không làm gì" — theo ĐỐI TƯỢNG (mọi hàm `const x = (…) => {` nhiều dòng của BanHangMoi.jsx gọi batDauDonMoi), không chỉ doiKenh.
+    // CHẠY THẬT thân từng hàm (không dò chữ): mọi tên ngoài tham số / biến toàn cục lấy từ môi trường giả — xong, daIn đặt theo ca; batDauDonMoi,
+    // setKenhId là gián điệp đếm lời gọi; còn lại là khối giả gọi được (trả undefined). Ca daIn = true là đối chứng: hàm phải TỚI được lời gọi.
+    // Nút "Đơn mới" của màn kết thúc (ManKetThuc onDonMoi={batDauDonMoi}) là lối thoát CHỦ Ý — không thuộc ca này.
     const bhm = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
-    const hamBH = [...bhm.matchAll(/\n {2}const (\w+) = (?:async )?\([^)]*\) => \{[^\n]*\n([\s\S]*?)\n {2}\};/g)].map((m) => ({ ten: m[1], than: m[2] }));
-    const coChot = (than) => { const i = than.indexOf('batDauDonMoi()'); const c = than.search(/if \(xong\) \{ if \(!daIn\) return;|if \(xong && !daIn\) return;/); return c >= 0 && c < i; };
-    const lo = hamBH.filter((h) => h.ten !== 'batDauDonMoi' && h.than.includes('batDauDonMoi()'));
-    k('K40 màn Bán hàng: mọi lối chạm gọi batDauDonMoi (gồm chip kênh doiKenh) có chốt "kết thúc chưa In → bỏ qua" TRƯỚC lời gọi',
-      lo.length >= 5 && lo.some((h) => h.ten === 'doiKenh') && lo.every((h) => coChot(h.than)), js(lo.map((h) => `${h.ten}:${coChot(h.than) ? 'chốt' : 'THIẾU'}`)));
+    const hamBH = [...bhm.matchAll(/\n {2}const (\w+) = (async )?\(([^)]*)\) => \{(?![^\n]*\};)[^\n]*\n([\s\S]*?)\n {2}\};/g)]
+      .map((m) => ({ ten: m[1], dau: m[2] || '', thamSo: m[3], than: m[4] }));
+    const khoiGia = new Proxy(function () {}, { get: (t, p) => (p === Symbol.toPrimitive ? () => '' : typeof p === 'symbol' ? undefined : khoiGia), apply: () => undefined });
+    const chayHam = (h, giaTri, doiSo) => {
+      const dem = { batDauDonMoi: 0, setKenhId: [] };
+      const env = new Proxy({}, {
+        has: (t, p) => typeof p === 'string' && p !== '__doiSo' && !(p in globalThis),
+        get: (t, p) => {
+          if (typeof p === 'symbol') return undefined;
+          if (p === 'batDauDonMoi') return () => { dem.batDauDonMoi++; };
+          if (p === 'setKenhId') return (v) => { dem.setKenhId.push(v); };
+          return p in giaTri ? giaTri[p] : khoiGia;
+        },
+      });
+      try {
+        // eslint-disable-next-line no-new-func
+        new Function('env', '__doiSo', `with (env) { return (${h.dau}(${h.thamSo}) => {\n${h.than}\n})(...__doiSo); }`)(env, doiSo);
+      } catch { /* sau lời gọi có thể ném trên khối giả — chỉ đếm lời gọi */ }
+      return dem;
+    };
+    const lo = hamBH.filter((h) => h.ten !== 'batDauDonMoi' && h.than.includes('batDauDonMoi('));
+    const doiSoGia = (h) => h.thamSo.split(',').filter((x) => x.trim()).map(() => khoiGia);
+    const kqLo = lo.map((h) => ({ ten: h.ten, chua: chayHam(h, { xong: {}, daIn: false }, doiSoGia(h)).batDauDonMoi, daIn: chayHam(h, { xong: {}, daIn: true }, doiSoGia(h)).batDauDonMoi }));
+    const dkH = lo.find((h) => h.ten === 'doiKenh');
+    const dkMo = dkH ? chayHam(dkH, { xong: null, daIn: false, nhom: 'all' }, [7]) : null;
+    const dkChua = dkH ? chayHam(dkH, { xong: {}, daIn: false, nhom: 'all' }, [7]) : null;
+    const soGoi = (bhm.match(/batDauDonMoi\(/g) || []).length;
+    k('K40 màn Bán hàng: mọi lối chạm gọi batDauDonMoi (gồm chip kênh doiKenh) — CHẠY thân thật: màn kết thúc chưa In → 0 lời gọi; đã In → có gọi;'
+      + ' doiKenh ngoài màn kết thúc → đơn mới + đặt kênh (nút "Đơn mới" của màn kết thúc là lối thoát chủ ý, ngoài ca)',
+      lo.length >= 5 && soGoi === lo.reduce((n, h) => n + h.than.split('batDauDonMoi(').length - 1, 0) && !!dkH && kqLo.every((x) => x.chua === 0 && x.daIn >= 1)
+      && dkMo.batDauDonMoi === 1 && js(dkMo.setKenhId) === js([7]) && dkChua.setKenhId.length === 0,
+      `${soGoi} lời gọi / ${lo.length} hàm ${js(kqLo)} doiKenh: ${js(dkMo)} ${js(dkChua)}`);
     const in0 = await goi('POST', '/in/lenh', { order_id: o1?.id, loai: ['pha_che', 'tem'] }, tk.staff);
     k('K25 trạm in chưa bật → lệnh in báo lỗi, đơn sàn VẪN còn (completed)', in0.status === 409 && (await don(o1?.id))?.status === 'completed', moTa(in0));
     await db.run("INSERT OR REPLACE INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi) VALUES (1, 'x', ?, 'thu')", [getNow()]).catch(() => {});
@@ -503,7 +533,8 @@ async function main() {
     k('K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 40.300 (trên 60.000: phí 20% 12.000, thuế 4,5% 2.700); két tiền mặt KHÔNG đổi', l.status === 200
       && dongLS?.so_don === 1 && dongLS?.tong === 55000 && dongLS?.du_kien_ve === 40300 && js(th.tien_mat) === js(tm0), `${moTa(l)} ${js(th.don_san)}`);
     // MÀN Đối soát / Sổ sách VẼ THẬT (khoá nhánh vẽ — K3, BAO-1a): dựng DoiSoat.jsx / SoSach.jsx bằng esbuild + react-dom/server, trạng thái kq = câu trả
-    // THẬT của GET /reports/doi-soat và /reports/so-sach ngay lúc này (api, đăng nhập, biểu tượng thay bằng khối giả; React thật).
+    // THẬT của GET /reports/doi-soat và /reports/so-sach ngay lúc này (veMan: chỉ `utils/api` và `contexts/AuthContext` thay bằng khối giả;
+    // React thật nhưng useState được bọc để lời gọi useState(null) ĐẦU TIÊN nhận kq — biểu tượng và mọi thành phần khác là mã thật).
     const rDS = await goi('GET', '/reports/doi-soat?kieu=ngay', null, tk.owner);
     const rSS = await goi('GET', `/reports/so-sach?tu=${ngay}&den=${ngay}`, null, tk.owner);
     const veDS = await veMan('DoiSoat.jsx'), veSS = await veMan('SoSach.jsx');
