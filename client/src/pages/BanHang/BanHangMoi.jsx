@@ -263,9 +263,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setXong(null); setDaIn(false); setGio([]); setKhach(null); setHang(null); datLaiCach(); setMa(''); setMaGo(''); boVoucher();
     setTrang('mon'); setLoi(''); setCheDoGiao(false); setGiao(null);
   };
-  // KENH-1a: đổi kênh = giỏ trống + bỏ khách / mã / voucher / giao (đơn sàn không có các thứ đó). Kênh vừa bị tắt → về Tại quầy.
+  // KENH-1a: đổi kênh = bắt đầu đơn mới (MỘT chỗ đặt lại: giỏ, khách, mã, voucher, giao) rồi đặt kênh. Kênh vừa bị tắt → về Tại quầy.
   const doiKenh = (id) => {
-    setKenhId(id); setGio([]); setKhach(null); setHang(null); datLaiCach(); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); setLoi('');
+    batDauDonMoi(); setKenhId(id);
     if ([NHOM_NAP, NHOM_GIFT, NHOM_THE].includes(nhom)) setNhom('all');
   };
   useEffect(() => { if (kenhId && !kenh) { setKenhId(null); setGio([]); } }, [kenhId, kenh]);
@@ -518,13 +518,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           </div>
         ))}
         {nhom !== NHOM_NAP && nhom !== NHOM_GIFT && nhom !== NHOM_THE && dsMon.map((s) => {
-          const gk = kenh ? giaMonKenh(bang, s.id) : null;   // KENH-1a: giá kênh (chỉ hiện; máy chủ tính lại) — món không có giá kênh thì mờ
+          const gk = kenh ? giaMonKenh(bang, s.id) : null;   // KENH-1a: giá kênh (chỉ hiện; máy chủ tính lại) — món không có giá kênh: chạm báo lỗi (chamMon)
           const g = kenh ? gk ?? 0 : coGia(s) ? giaMotLy(s) : 0;
           const het = !s.khong_quan_kho && s.stock_quantity === 0;
           const chuaCT = !!s.chua_cong_thuc;   // KHO-3a B3: món chưa có công thức — mờ, không thêm vào giỏ
           return (
             <div key={s.id} className={`bh-mon-bao${s.co ? ' bh-co-bao' : ''}`}>
-              <button className="bh-mon" disabled={het || chuaCT || !coGia(s) || (kenh && gk == null)} onClick={() => chamMon(s)}>
+              <button className="bh-mon" disabled={het || chuaCT || !coGia(s)} onClick={() => chamMon(s)}>
                 <span className="bh-hinh" style={{ background: mauNhom(s.category).nen }}>
                   <AnhMon anh={s.anh} nhom={s.category} kich={96} />
                   {nhanTon(s) && <span className="bh-nhan-ton">{nhanTon(s)}</span>}
@@ -534,7 +534,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                   {s.code && <span className="bh-mon-ma">{s.code}</span>}
                   <span className="bh-mon-ten">{s.name}<ChipNhan ds={s.nhan_hien} /></span>
                   {coGia(s) && s.co ? null : coGia(s)
-                    ? kenh ? <span><span className="bh-gia" style={{ color: kenh.mau }}>{vnd(g)}</span> <span className="bh-mon-ton">quầy {nghin(s.price)}</span></span>
+                    ? kenh ? gk == null ? <span className="bh-mon-ton">Chưa có giá {kenh.ten}</span>
+                      : <span><span className="bh-gia" style={{ color: kenh.mau }}>{vnd(g)}</span> <span className="bh-mon-ton">quầy {nghin(s.price)}</span></span>
                       : <span>{g < s.price && <span className="bh-gia-goc">{vnd(s.price)}</span>}<span className="bh-gia">{vnd(g)}</span></span>
                     : <span className="bh-mon-ton">Chưa có giá</span>}
                   {chuaCT && <span className="bh-mon-ton">Chưa có công thức</span>}
