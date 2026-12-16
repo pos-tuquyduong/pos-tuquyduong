@@ -54,7 +54,7 @@ async function main() {
   const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
   const db = require(path.join(MAY_CHU, 'database.js'));
   await db.initDatabase();
-  const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
+  const { getNow, getToday } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
 
   // ── món thử: 3 món đầu đang bán → Trà / Cà phê (cỡ L) / Trân châu (topping, bán riêng) — đặt TRƯỚC dungMonThu để món có kho ──
   const sp = await db.query('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 4');
@@ -73,7 +73,7 @@ async function main() {
   const moCua = (duong, tep) => { try { app.use('/api/pos/' + duong, require(path.join(MAY_CHU, ...tep))); return true; } catch (e) { return e.message; } };
   const coKenh = moCua('kenh', ['kenh', 'duong.js']);
   moCua('orders', ['routes', 'don-mo-rong.js']);
-  for (const r of ['orders', 'refunds', 'damages', 'reports', 'backup']) moCua(r, ['routes', r + '.js']);
+  for (const r of ['orders', 'refunds', 'damages', 'reports', 'backup', 'don-thu']) moCua(r, ['routes', r + '.js']);
   moCua('hoa-don', ['routes', 'hoaDon.js']);
   moCua('in', ['routes', 'in.js']);
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
@@ -431,6 +431,15 @@ async function main() {
     const dong = (ds.orders || []).find((x) => x.id === o1?.id);
     k('K38 danh sách đơn: đơn sàn nguồn "san" kèm kênh (tên, tiền tố, màu, mã sàn); đơn quầy nguồn "quay", không khoá kenh', dong?.nguon === 'san'
       && dong?.kenh?.tien_to === 'GF' && dong?.kenh?.ma_san === 'gf-482 1' && (ds.orders || []).filter((x) => !x.kenh).every((x) => x.nguon !== 'san'), js(dong?.kenh));
+  }
+
+  {   // K28c (chạy cuối — lùi ngày một đơn sàn): dọn dữ liệu thử CHẠY THẬT trên kho có đơn sàn — bảng theo đơn phải gom được dòng pos_don_kenh
+    const ngay = (n) => new Date(Date.parse(getToday() + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+    await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [ngay(2) + 'T10:00:00', o1?.id]);
+    const lk = await goi('POST', '/don-thu/liet-ke', { truoc_ngay: ngay(1) }, tk.owner);
+    const coO1 = (lk.don || []).some((x) => x.id === o1?.id);
+    k('K28c dọn dữ liệu thử (liệt kê) trên kho có đơn sàn → 200; đơn sàn cũ nằm trong danh sách, kéo theo đúng 1 dòng pos_don_kenh', lk.status === 200 && coO1
+      && lk.so_dong?.pos_don_kenh === 1, `${lk.status} ${lk.error || ''} có đơn ${coO1} · ${js(lk.so_dong?.pos_don_kenh)} · giữ ${js((lk.giu_lai?.don || []).map((x) => x.ly_do))}`);
   }
 
   sv.close();
