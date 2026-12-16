@@ -42,6 +42,6 @@ function kiemTienTo(s) {
 }
 
 /** Số nguyên ≥ 0 (giá sửa, giảm quán chịu, % phần nghìn) — số thật, không chuỗi. */
-const soNguyenKhongAm = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+const soNguyenKhongAm = (x) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;   // số nguyên AN TOÀN (1e21 không qua — tiền phải cộng nhân đúng)
 
 module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm };
