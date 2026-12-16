@@ -556,4 +556,6 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - Phát hiện cho chủ quán (ngoài Phạm vi — `tu_chay/` là file luật, máy không đổi): cổng PR trên GitHub có thể đỏ A13 vì quá giờ. Khi đó bấm chạy lại
   check; nếu vẫn đỏ thì cần một việc riêng nâng hạn A13 hoặc chia `--day-du` (đã đề xuất ở CO-LY-1 KHOÁ 4, DON-THU-2 K-5) — chủ quán quyết.
 
-HEAD ĐÃ KIỂM: 1a342074
+Chat POS bàn 51 (17.12): gộp origin/main (#235 ANH-O-2, #236 KENH-1a, #237 BH-3) — chỉ xung đột client/dist, build lại. Bộ kiểm đầy đủ giao cổng cong-chay.
+
+HEAD ĐÃ KIỂM: 8c5a6239
