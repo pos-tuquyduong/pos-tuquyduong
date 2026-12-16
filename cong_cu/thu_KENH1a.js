@@ -316,8 +316,10 @@ async function main() {
   {   // K17b: chống trùng nằm ở KHOÁ của bảng (UNIQUE kenh_id + mã chuẩn), không chỉ ở phép kiểm-trước của mã — câu ghi thẳng cũng bị chặn
     const ghiThang = (orderId, kenhId, chuan) => db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, tong_gia_kenh, giam_quan, phi_pn, thue_pn, phi, thue, du_kien_ve, luc)
       VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?)`, [orderId, kenhId, chuan, chuan, getNow()]).then(() => 'ghi được', (e) => String(e.message || e));
+    imLang();   // database.js in lỗi câu ghi ra console — lỗi UNIQUE ở đây là điều bài chờ
     const doiChung = await ghiThang(990001, GF?.id, 'K17B-MOI');   // đối chứng: cùng câu, mã CHƯA có → ghi được (câu đúng cột — lỗi dưới chỉ do khoá)
     const trung = await ghiThang(990002, GF?.id, 'GF-4821');
+    noiLai();
     await db.run('DELETE FROM pos_don_kenh WHERE order_id IN (990001, 990002)');
     k('K17b câu ghi THẲNG vào pos_don_kenh một mã chuẩn đã có ở cùng kênh (GF-4821) → CSDL từ chối (UNIQUE); mã mới cùng câu → ghi được',
       doiChung === 'ghi được' && /UNIQUE/i.test(trung), `${doiChung} · ${trung}`);
@@ -417,7 +419,7 @@ async function main() {
     // K40 (K4 — luật thiết kế 5 "lệnh in không bao giờ mất"): MỌI lối chạm của màn Bán hàng gọi batDauDonMoi() (bỏ màn kết thúc) phải qua chốt
     // "màn kết thúc chưa In → không làm gì" TRƯỚC lời gọi — quét theo ĐỐI TƯỢNG (mọi hàm `const x = (…) => {` của BanHangMoi.jsx), không chỉ doiKenh.
     const bhm = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
-    const hamBH = [...bhm.matchAll(/\n {2}const (\w+) = (?:async )?\([^)]*\) => \{\n([\s\S]*?)\n {2}\};/g)].map((m) => ({ ten: m[1], than: m[2] }));
+    const hamBH = [...bhm.matchAll(/\n {2}const (\w+) = (?:async )?\([^)]*\) => \{[^\n]*\n([\s\S]*?)\n {2}\};/g)].map((m) => ({ ten: m[1], than: m[2] }));
     const coChot = (than) => { const i = than.indexOf('batDauDonMoi()'); const c = than.search(/if \(xong\) \{ if \(!daIn\) return;|if \(xong && !daIn\) return;/); return c >= 0 && c < i; };
     const lo = hamBH.filter((h) => h.ten !== 'batDauDonMoi' && h.than.includes('batDauDonMoi()'));
     k('K40 màn Bán hàng: mọi lối chạm gọi batDauDonMoi (gồm chip kênh doiKenh) có chốt "kết thúc chưa In → bỏ qua" TRƯỚC lời gọi',
