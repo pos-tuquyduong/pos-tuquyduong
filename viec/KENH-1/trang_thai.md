@@ -78,15 +78,24 @@
 | quầy `Orders/donGop.js` lọc Sàn, cách trả | VS-QUAY-GOM-SAN (DONGOP1 A9), BV-CACH-TRA-SAN (DONGOP1 A9b) |
 | quầy `HopHuyDon.jsx` Sàn huỷ + đồ đã pha | VS-HUY-SAN-KHONG-BAT-DO (HUYLIEN1 H9a), VS-SAN-HUY-CA-DON-QUAY (HUYLIEN1 H9c) |
 | quầy `QuanLy/menu.js` mục Kênh bán | BV-MENU-KENH (GONMENU1 A3c) |
+| vòng sửa 1 · `hangDoiIn.js` duLieuVe mang khối kenh (Trạm in) | BV-TRAM-KENH (K23d), VS-TRAM-KENH-THIEU-MA (K23d) |
+| vòng sửa 1 · màn Đối soát `doiSoatSan.js` + `DoiSoat.jsx` | BV-DOI-SOAT-SAN-MAN (K26d), VS-DOI-SOAT-SAN-VE-LA-TONG (K26d) |
+| vòng sửa 1 · màn Sổ sách `SoSach.jsx` | BV-SO-SACH-SAN-MAN (K26e) |
+| vòng sửa 1 · `kenh/tinh.js` số nguyên AN TOÀN | VS-GIA-SUA-KHONG-TRAN (K8c 1e21) |
+| vòng sửa 1 · `kenh/duong.js` kenh_id sai dạng → KENH_SAI | VS-KENH-ID-LA-TAT (K2d) |
+| vòng sửa 1 · quầy `BanHang/kenh.js` bangGiaIn (In bảng giá A4) | VS-BANG-GIA-KHONG-THOAT (K6d), BV-BANG-GIA-LOC (K6d) |
+| vòng sửa 1 · K5 đơn quầy giữ điểm / ví / hạng | VS-DON-QUAY-TAT-DIEM (K30) |
 
-Tên đủ 49 đột biến: BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
+Tên đủ 59 đột biến (49 + 10 của vòng sửa 1): BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
 VS-QUAY-NHAN-GIA-SUA · VS-KENH-TRANG-THEM-PHONE · BV-KENH-KHONG-NHAN · VS-GIAM-LON-HON-TONG · VS-GIAM-TONG-CONG-1 · BV-GIAM-QUAN ·
 VS-PHI-TREN-TONG-SAU-GIAM · VS-LAM-TRON-XUONG · VS-SAN-TRA-0 · BV-TRU-KHO · VS-CHU-QUAN-CHO-QUAN-LY · BV-PIN · VS-NHAT-KY-SAI-CUA ·
 VS-SAN-HUY-MOI-DON · VS-SAN-HUY-VAO-LY-DO-CHUNG · BV-SAN-HUY · BV-SAN-HUY-TRA-KHO · BV-XOA-DON-SAN · BV-DEN-DON-SAN ·
 VS-MA-GUI-KHONG-BAT-BUOC · BV-MA-GUI · VS-HD-THEO-PAYMENT-METHOD · VS-HD-DON-TIEN-MAT · BV-KHOI-KENH · VS-DOI-SOAT-DEM-DON-HUY ·
 BV-SO-SACH-SAN · BV-BAO-CAO-SAN · BV-SAO-LUU-KHONG-KHOI-PHUC · BV-DON-THU-KENH · BV-DON-KENH-KHONG-ID · BV-NGUON-SAN · BV-BILL-TUI-TIEN ·
 VS-NOI-BO-CA-TO-KHACH · BV-NHAN-NOI-BO · VS-NHAN-NOI-BO-MOI-DON · BV-O-SO-TEM · VS-PHI-SAU-GIAM-QUAY · VS-THAN-GUI-GIA · VS-QUAY-GOM-SAN ·
-BV-CACH-TRA-SAN · VS-HUY-SAN-KHONG-BAT-DO · VS-SAN-HUY-CA-DON-QUAY · BV-MENU-KENH
+BV-CACH-TRA-SAN · VS-HUY-SAN-KHONG-BAT-DO · VS-SAN-HUY-CA-DON-QUAY · BV-MENU-KENH ·
+BV-TRAM-KENH · VS-TRAM-KENH-THIEU-MA · BV-DOI-SOAT-SAN-MAN · VS-DOI-SOAT-SAN-VE-LA-TONG · BV-SO-SACH-SAN-MAN · VS-GIA-SUA-KHONG-TRAN ·
+VS-KENH-ID-LA-TAT · VS-BANG-GIA-KHONG-THOAT · BV-BANG-GIA-LOC · VS-DON-QUAY-TAT-DIEM
 
 Kết quả (16.12): đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 88) → **TỔNG 49 đột biến · BẮT 49 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
@@ -216,6 +225,27 @@ BÀI HỌC:
 ```
 
 
+## Vòng sửa 1 (16.12 — sau soát độc lập vòng 1 KHÔNG ĐẠT)
+Từng lỗi người soát nêu → đã làm gì → ca thử (đỏ trên gốc / đột biến đưa lỗi cũ trở lại):
+1. Màn Đối soát / Sổ sách không hiện phần sàn → thẻ "Đơn sàn (sàn trả sau — không vào két)" ở `DoiSoat.jsx` (hàm thuần `components/doiSoatSan.js`),
+   dòng "Trong đó sàn thu hộ (trả sau)" ở `SoSach.jsx`. Ca K26d, K26e · BV-DOI-SOAT-SAN-MAN, VS-DOI-SOAT-SAN-VE-LA-TONG, BV-SO-SACH-SAN-MAN.
+2. Trạm in: tem / phiếu pha chế đơn sàn in mã đơn thường → `hangDoiIn.js` `duLieuVe` gắn khối `kenh` của hoá đơn vào `order`. Ca K23d (gọi
+   `tramNhan` thật, dựng tem + phiếu bằng `client/src/utils/inPhieu.js` trên `du_lieu.order`) · BV-TRAM-KENH, VS-TRAM-KENH-THIEU-MA.
+3. Thiếu ca K5 đơn quầy giữ điểm / ví / hạng → K30: khách Vàng (20 %) trả ví qua thân `taoDonGoc` (đường phiên PIN, như thu_HUY1) — số tay:
+   giá dòng 25.000, giảm hạng 5.000, tổng 20.000, ví 100.000 → 80.000, +20 điểm, vẫn 1 thẻ. Xanh trên gốc (ca K5). VS-DON-QUAY-TAT-DIEM BẮT.
+4. /soat-bao-mat + cổng → bước 8b / 11 (chưa tới).
+5. K8c một dòng → nay hai dòng (Trà giá sai + Cà phê đúng) + ca 1e21; `soNguyenKhongAm` dùng `Number.isSafeInteger`. VS-GIA-SUA-KHONG-TRAN.
+6. Chú thích lệch: trả chú thích NutTamDungApp (`BanHangMoi.jsx`) và GoiNap NAP-1 (`Settings.jsx`) về chỗ cũ; `khoiKenh` (`hoaDon.js`) nói đúng
+   số chụp lúc bán / tên-tiền tố hiện tại; dòng K28c ở mục Bước 4–7 và chú thích bài nay nói đúng "chỉ liệt kê, không xoá".
+7. Nhỏ: kenh_id sai dạng → `KENH_SAI` (ca K2d, VS-KENH-ID-LA-TAT); % "4,55" ở Cài đặt kênh báo lỗi thay vì làm tròn im lặng (`CaiDatKenh.jsx` raPn —
+   CHƯA có ca máy: hàm nằm trong file JSX, thử tay).
+- Gọn hơn (mục "Đơn giản" của người soát): GET / và /tat-ca → một hàm `traKenh(chiBat)`; một hàm `phanTram` (quầy `utils/hoaDon.js`, `BanHang/kenh.js`
+  xuất lại); "In bảng giá" in tờ A4 riêng (`bangGiaIn` + `taiLieuIn(…, 'a4')`) thay `window.print()` cả trang — ca K6d · VS-BANG-GIA-KHONG-THOAT, BV-BANG-GIA-LOC.
+- Chưa làm theo gợi ý "một nguồn ô số" (tem đọc `hoa_don.kenh.o_so`): giữ `oSoDon` của quầy vì đường in trình duyệt (GET /orders) không có `hoa_don`;
+  hai đường nay cùng mang `order.kenh` (K23c + K23d khoá cả hai).
+- Bài thử: `thu_KENH1a.js` gốc 9 đạt · 86 hỏng → vá 95 · 0 (`bang_chung_do.txt`).
+- Kiểm: `npm test -- --day-du` → PASS 227 · FAIL 0 · CẢNH BÁO 3 (3 cảnh báo cũ, mục Phát hiện). Đột biến đủ bộ: đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 95) → **TỔNG 59 đột biến · BẮT 59 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
@@ -227,6 +257,11 @@ BÀI HỌC:
   `mcp__claude-artifacts__read_artifact` ("công cụ không có trong danh sách cho phép"); đề xuất chat chép demo vào `thiet_ke/demo_kenh.html`.
 
 ## Phát hiện
+- (soát vòng 1) Bill nội bộ đơn sàn chỉ in khi cài đặt số tờ bill = 2 (`invoice_so_to`, mặc định 2); quán đặt 1 tờ thì đơn sàn chỉ ra bill túi.
+  Chưa đổi (đụng cài đặt in chung) — chủ quán xem khi thử tay; muốn đơn sàn luôn 2 tờ thì mở việc sau.
+- (soát vòng 1) `client/src/components/InvoicePreview.jsx:468-473` mẫu in cũ: cách trả lạ rơi về chữ thô `data.payment_method` → đơn sàn in "san"
+  nếu đường in cũ còn dùng (màn mới in qua `utils/hoaDon.js` — K24a/K24d).
+- (soát vòng 1) `GET /orders` `todayStats` (`server/routes/orders.js:144-150`) cộng `SUM(total)` cả đơn huỷ — có từ trước việc này, không sửa.
 - `npm test` có 3 cảnh báo không thuộc việc này: `packages.js:201` route GET có lệnh ghi; 6 chú thích trỏ số dòng cứng (server/kho/tinh.js,
   thu_P20, thu_P26c ×3, thu_THONGBAOKM2); `thu_gia_lap.js` chạy 97,3 s > 80 % hạn 120 s (không nới hạn — báo chủ quán).
 - `ban_mau_pos/DAC_TA.md` §7 ghi 266 phép, `CLAUDE.md` §3/§9 ghi 186 phép — thực tế 273 (đo 13.12). Không sửa (CLAUDE.md ngoài Phạm vi; DAC_TA cập nhật khi làm bản mẫu).
