@@ -10,7 +10,7 @@ const TIEN_TRINH_APP = ['', 'dang_lam', 'xong'];
 const NHAN_DON_HUY = { cancelled: 'Đã huỷ', refunded: 'Đã hoàn tiền', refund_pending: 'Chờ hoàn tiền' };   // pos_orders.status khác 'completed'
 const NHAN_THANH_TOAN = { paid: 'Đã thu', pending: 'Chưa thu', partial: 'Nợ' };
 const NHAN_CACH_TRA = { cash: 'Tiền mặt', transfer: 'Chuyển khoản', balance: 'Ví' };
-export const LOC_HOP_LE = ['tatca', 'quay', 'app', 'giao'];
+export const LOC_HOP_LE = ['tatca', 'quay', 'app', 'giao', 'san'];   // KENH-1a: 🛍 Sàn = đơn sàn (nguon 'san' — máy chủ donQuay gắn)
 
 /** Đơn đã huỷ / hoàn (không còn việc phải làm, không tính tiền). */
 const laHuy = (d) => d?.status === 'cancelled' || d?.status === 'refunded';
@@ -31,7 +31,7 @@ export function buocCua(d) {
 }
 
 /** Cách trả của đơn QUẦY đã thu (nhỏ dưới nhãn "Đã thu"); đơn App / giao / huỷ / chưa thu / nợ → "". */
-export const cachTra = (d) => (d.nguon === 'app' || d.giao || laHuy(d) || d.payment_status !== 'paid' ? '' : NHAN_CACH_TRA[d.payment_method] || '');
+export const cachTra = (d) => (d.nguon === 'san' && !laHuy(d) ? `Qua ${d.kenh?.ten || 'sàn'}` : d.nguon === 'app' || d.giao || laHuy(d) || d.payment_status !== 'paid' ? '' : NHAN_CACH_TRA[d.payment_method] || '');
 
 /** Còn việc phải làm? App chưa xong · thẻ giao chưa Đã giao / chưa huỷ / chưa đóng (giao lỗi CHƯA đóng còn chờ; giao.dong = máy chủ báo thẻ đã đóng) · bill chưa thu. */
 export function dangCho(d) {
@@ -44,8 +44,8 @@ export function dangCho(d) {
 /** Đơn App còn ở bước đầu — chờ quầy nhận (App lấy: tien_trinh_quay ''; App giao: thẻ còn "Chờ quán nhận"). */
 export const choNhan = (d) => d.nguon === 'app' && !laHuy(d) && (d.giao ? d.giao.buoc === 'cho_quan_nhan' : !d.tien_trinh_quay);
 
-/** Nguồn chồng nhau: 🏪 Quầy = đơn tạo ở quầy · 📱 App = đơn App (đến lấy lẫn giao) · 🛵 Giao = mọi đơn có thẻ giao. */
-const khopNguon = (d, loc) => loc === 'tatca' || (loc === 'quay' && d.nguon !== 'app') || (loc === 'app' && d.nguon === 'app') || (loc === 'giao' && !!d.giao);
+/** Nguồn chồng nhau: 🏪 Quầy = đơn tạo ở quầy (trừ đơn sàn) · 📱 App = đơn App (đến lấy lẫn giao) · 🛵 Giao = mọi đơn có thẻ giao · 🛍 Sàn = đơn sàn. */
+const khopNguon = (d, loc) => loc === 'tatca' || (loc === 'quay' && d.nguon !== 'app' && d.nguon !== 'san') || (loc === 'san' && d.nguon === 'san') || (loc === 'app' && d.nguon === 'app') || (loc === 'giao' && !!d.giao);
 export const locHopLe = (loc) => (LOC_HOP_LE.includes(loc) ? loc : 'tatca');
 
 /** Lọc theo nút nguồn + "Chỉ đơn đang chờ" + ô tìm (mã đơn · SĐT · tên). */

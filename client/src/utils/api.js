@@ -431,6 +431,17 @@ export const goiNapApi = {
   sua: (id, d) => api.put(`/goi-nap/${id}`, d)
 };
 
+// KENH-1a: kênh bán (GrabFood · ShopeeFood · …) — quầy đọc kênh BẬT + bảng giá kênh (chỉ hiển thị); Cài đặt (manage_products) đọc tất cả;
+// thêm / sửa / giá riêng CHỈ chủ quán + PIN (máy chủ chặn). Tạo đơn sàn mang mã lượt bấm (ghiTien): bấm lại sau mất mạng không ghi đơn thứ hai.
+export const kenhApi = {
+  dsBat: () => api.get('/kenh'),
+  tatCa: () => api.get('/kenh/tat-ca'),
+  them: (d) => api.post('/kenh', d),
+  sua: (id, d) => api.put(`/kenh/${id}`, d),
+  giaRieng: (id, d) => api.put(`/kenh/${id}/gia-rieng`, d),
+  taoDon: (d) => api.ghiTien('/kenh/don', d),
+};
+
 // LOGO-TAI-1: logo cửa hàng — tải / xoá CÓ hạn (không bao giờ treo im lặng). Ảnh đã thu nhỏ ở máy (utils/thuNhoAnh.js), máy chủ không trả ảnh về.
 export const HAN_LOGO_MS = 20000;
 export const logoApi = {

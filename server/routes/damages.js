@@ -13,6 +13,7 @@ const { getNow, getToday } = require('../utils/helpers');
 const { ghiVi, loiGhi } = require('./wallets');
 const { motLan } = require('../utils/chongTrung');   // CHONG-TRUNG-1: mã lượt bấm — bấm lại không đền hai lần
 const { tienDaTraTheoDong } = require('../utils/tienDaTra');
+const { laDonKenh } = require('../kenh/duLieu');   // KENH-1a: đơn sàn — sàn giữ tiền, không đền tiền ở quán
 const { laDonNap } = require('../utils/viKhach');   // QUAY-UI-1 D: MỘT vị từ "đơn nạp" (cùng dải product_id với NAP-1)
 const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (3)): đền vào tài khoản trừ điểm như duyệt hoàn
 
@@ -208,6 +209,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
       if (action === 'refund') {
         if (order.status !== 'completed') return loi(400, 'Đơn đã huỷ / đã hoàn — không đền tiền được', 'DON_KHONG_DEN_DUOC');
         if (order.payment_status !== 'paid') return loi(400, 'Đơn chưa thu đủ — thu tiền đơn trước rồi mới đền', 'DON_CHUA_THU');
+        if (await laDonKenh(tx, order.id)) return loi(400, 'Đơn sàn: sàn giữ tiền khách trả — không đền tiền ở quán (chọn "Chỉ ghi nhận")', 'DON_SAN_KHONG_HOAN');
         if (!(soGui > 0)) return loi(400, 'Hoàn tiền phải có số tiền lớn hơn 0 — không hoàn thì chọn "Chỉ ghi nhận"', 'TIEN_DEN_PHAI_LON_HON_0');
         // P26c (Q2): trần theo số khách ĐÃ TRẢ cho các dòng cùng mã (sau flash / hạng / giảm đơn), không theo giá gốc.
         // TOPPING-1 (Q7): đã trả của một ly = dòng ly + mọi dòng topping trỏ về nó.

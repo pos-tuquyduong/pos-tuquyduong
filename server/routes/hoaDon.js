@@ -15,6 +15,7 @@ const { docCauHinhNhanDiem } = require('./signup-codes');
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
+const { laDonKenh } = require('../kenh/duLieu');            // KENH-1a: đơn sàn — một vị từ (dòng pos_don_kenh, không đọc payment_method)
 
 const router = express.Router();
 
@@ -31,9 +32,10 @@ const KHONG_AN_DUOC = [
 const so = (v) => Math.round(Number(v) || 0);
 const cheSdt = (p) => { const s = String(p || '').replace(/\D/g, ''); return s.length >= 7 ? `${s.slice(0, 4)} ••• ${s.slice(-3)}` : s; };
 
-/** Các dòng thanh toán có thật của đơn; tổng luôn bằng tổng hoá đơn. */
-function dungThanhToan(o) {
+/** Các dòng thanh toán có thật của đơn; tổng luôn bằng tổng hoá đơn. KENH-1a: đơn sàn (dk = dòng pos_don_kenh) → MỘT dòng "san" (sàn thu hộ), không dồn vào tiền mặt. */
+function dungThanhToan(o, dk = null) {
   const tong = so(o.total);
+  if (dk) return tong > 0 ? [{ loai: 'san', so_tien: tong, ten: dk.kenh_ten }] : [];
   const t = { tien_mat: so(o.cash_amount), chuyen_khoan: so(o.transfer_amount), tai_khoan: so(o.balance_amount), tai_khoan_me: so(o.parent_balance_amount), ghi_no: so(o.debt_amount) };
   let lech = tong - Object.values(t).reduce((s, x) => s + x, 0);
   const chinh = o.payment_method === 'transfer' ? 'chuyen_khoan' : o.payment_method === 'balance' ? 'tai_khoan' : 'tien_mat';
@@ -123,6 +125,7 @@ async function dungHoaDon(o) {
   const phiGiao = so(o.shipping_fee);
   const soLan = await demLanIn(o.id);
   const dot = tongTheoDot(items);
+  const dk = await laDonKenh({ queryOne }, o.id);   // KENH-1a: khối `kenh` CHỈ có ở đơn sàn — đơn khác (và App KH) giữ y bố cục cũ
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -147,13 +150,25 @@ async function dungHoaDon(o) {
     tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
       // VOUCHER-2: hai trường mới CHỈ có khi đơn dùng voucher / voucher ship — đơn không voucher giữ y bố cục cũ (K5).
       ...(vouchers.length ? { vouchers } : {}), phi_giao: phiGiao, ...(giamShip ? { giam_ship: giamShip } : {}), tong: tongDon },
-    thanh_toan: dungThanhToan(o),
+    thanh_toan: dungThanhToan(o, dk),
     khach_dua: o.payment_method === 'cash' ? so(o.cash_received) : 0,
     tra_lai: o.payment_method === 'cash' ? so(o.change_amount) : 0,
     diem: await dungDiem(o),
     ma_nhan_diem: await dungMaNhanDiem(o),
     so_lan_in: soLan,
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
+    ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
+  };
+}
+
+/** KENH-1a: khối đơn sàn cho bill gắn túi + bill nội bộ. SỐ TIỀN và % là số chụp lúc bán (pos_don_kenh); tên / tiền tố / màu kênh đọc từ pos_kenh
+ *  HIỆN TẠI (đổi tiền tố thì tờ in lại của đơn cũ mang tiền tố mới). Ô số = tiền tố + 10 ký tự cuối mã sàn chuẩn (Q6). */
+function khoiKenh(dk, items) {
+  return {
+    ten: dk.kenh_ten, tien_to: dk.tien_to, mau: dk.mau, ma_san: dk.ma_san, o_so: `${dk.tien_to} ${String(dk.ma_san_chuan).slice(-10)}`,
+    ten_khach: dk.ten_khach || null, tong_gia_kenh: so(dk.tong_gia_kenh), giam_quan: so(dk.giam_quan), phi_pn: so(dk.phi_pn), thue_pn: so(dk.thue_pn),
+    phi: so(dk.phi), thue: so(dk.thue), du_kien_ve: so(dk.du_kien_ve),
+    dong_sua: items.filter((m) => m.sua_gia_boi != null).map((m) => ({ ten: m.product_name, gia_kenh: so(m.gia_kenh), gia: so(m.unit_price), nguoi: m.sua_gia_boi })),
   };
 }
 

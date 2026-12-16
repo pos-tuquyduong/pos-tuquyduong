@@ -18,6 +18,7 @@ import DanhSachMon from './DanhSachMon';
 import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
 import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
+import GiaTheoHang from './GiaTheoHang';   // BH-3: dòng "Giá theo hạng" dưới ô giá — số do máy chủ tính
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import { coChuaLuu } from '../../components/thayDoiKho.js';
@@ -272,6 +273,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
           )}
           <label>{laTp ? 'Giá thêm vào ly (đồng / phần)' : 'Giá bán (đồng)'}
             <input className="input" id="kho-o-gia" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
+          {sp && <GiaTheoHang spId={sp.id} dl={dl} coDoi={khac('price') || khac('co_nhieu') || khac('co')} />}
         </div>
         {chiTiet && <>
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>

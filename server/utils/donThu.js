@@ -38,6 +38,7 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_giao_chuyen', 'pos_giao_bao_phi',   // GIAO-1: chuyến + báo phí đi theo đơn
   'pos_ma_ahamove_dung',   // GIAO-MA-1: lượt dùng mã đi theo đơn (xoá đơn thử → mã dùng lại được); kho mã pos_ma_ahamove không gắn đơn / SĐT nên không vào
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
+  'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
   'pos_hoan_tien_mat'];   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
 const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at', true], ['pos_voucher_grants', 'customer_phone', 'granted_at', false],

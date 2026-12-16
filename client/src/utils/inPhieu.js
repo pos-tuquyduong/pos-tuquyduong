@@ -121,6 +121,8 @@ const soLy = (m) => Math.max(0, Math.floor(Number(m.quantity)) || 0);
 const cat = (s) => (s.length > TEM_TOI_DA_KY_TU ? s.slice(0, TEM_TOI_DA_KY_TU - 1) + '…' : s);
 const gioHHmm = (s) => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
 const rutGonMa = (code) => String(code || '').split('-').pop();
+/** KENH-1a: ô số đơn sàn "GF <10 ký tự cuối mã sàn chuẩn>" (Q6) — đơn mang `kenh` (GET /orders gắn); đơn khác → null. */
+export const oSoDon = (don) => { const k = don?.kenh; const m = String(k?.ma_san ?? '').replace(/\s+/g, '').toUpperCase(); return k && m ? `${k.tien_to} ${m.slice(-10)}` : null; };
 
 /** Món là đồ uống phải pha? Gói / thẻ: không. Nhóm bị tắt: không. Tra không ra nhóm: có (mặc định bật). */
 function laMonPha(m, nhomTheoMa, cfg) {
@@ -175,7 +177,7 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
     for (let i = 1; i <= n; i++) {
       tem.push({
         kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
+        ma: oSoDon(don) || rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
   }
@@ -194,7 +196,7 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null)
     dong.sl += sl;
     gop.set(khoa, dong);
   }
-  return { kieu: 'pha_che', ma: String(don?.code || ''), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}) };
+  return { kieu: 'pha_che', ma: oSoDon(don) || String(don?.code || ''), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}) };
 }
 
 /**
