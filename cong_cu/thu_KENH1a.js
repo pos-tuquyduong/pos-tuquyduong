@@ -307,7 +307,10 @@ async function main() {
       VALUES (?, ?, 'Vàng', 0, NULL, '2026-01-01T00:00:00', '2099-01-01T00:00:00')`, [sdt, V?.id]);
     await db.run('INSERT INTO pos_wallets (phone, balance, thuong, total_topup, total_spent, created_at, updated_at) VALUES (?, 100000, 0, 100000, 0, ?, ?)', [sdt, getNow(), getNow()]);
     for (const [kh, gt] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '1000']]) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [kh, gt]);
-    const q = await goi('POST', '/orders', { customer_name: 'Khách K30', customer_phone: sdt, items: [mon(TRA)], payment_method: 'balance', balance_amount: 20000 }, tk.staff);
+    // trừ ví ở quầy đi qua phiên PIN → thân taoDonGoc (BO-MAN-CU-1); bài thử gọi ĐÚNG thân đó như thu_HUY1 (gia_lap/donCu.js — tự kiểm đường thẳng vẫn chặn)
+    imLang();
+    const q = await require('./gia_lap/donCu').donCu(MAY_CHU, { customer_name: 'Khách K30', customer_phone: sdt, items: [mon(TRA)], payment_method: 'balance', balance_amount: 20000 })
+      .then((x) => ({ ...x.body, status: x.status }), (e) => ({ status: 0, error: e.message })).finally(noiLai);
     const o = q.order?.id ? await don(q.order.id) : null;
     const dq = o ? await mot('SELECT unit_price FROM pos_order_items WHERE order_id = ?', [o.id]) : null;
     const vi = await so('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]);
