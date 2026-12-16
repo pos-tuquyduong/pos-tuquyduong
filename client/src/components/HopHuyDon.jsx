@@ -15,6 +15,8 @@ import HoiPin from './HoiPin';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 const DO_DA_PHA = [['dung_lai', 'Dùng đồ đã pha cho đơn khác'], ['bo_di', 'Bỏ đi']];
+const DO_DA_PHA_SAN = [['chua_pha', 'Chưa pha — nguyên liệu về kho'], ['bo_di', 'Đã pha — bỏ đi (ghi hao hụt)']];   // KENH-1a: máy chủ nhận do_da_pha 'bo_di'
+const LY_DO_SAN = { ma: 'san_huy', nhan: 'Sàn huỷ' };   // KENH-1a: CHỈ đơn sàn (máy chủ chặn mã này ở đơn khác)
 const CACH_HOAN = [['tien_mat', 'Tiền mặt (từ két)'], ['chuyen_khoan', 'Chuyển khoản (từ tài khoản quán)']];
 const chon = { background: '#fee2e2', borderColor: '#dc2626' };
 
@@ -70,7 +72,7 @@ function HoiMatKhau({ tieuDe, chay, dong, loiKhac }) {
   );
 }
 
-/** don = { id (pos_orders.id), code, ten_khach, co_tai_khoan, giao (khối giao của danh sách / chi tiết — có cach_huy) }; dong() đóng hộp;
+/** don = { id (pos_orders.id), code, ten_khach, co_tai_khoan, giao (khối giao của danh sách / chi tiết — có cach_huy), kenh (đơn sàn) }; dong() đóng hộp;
  *  xong() chạy sau khi huỷ được (tải lại danh sách); moSuCo(ghiChu) mở hộp Xử lý sự cố của đơn (null = người xem không có quyền). */
 export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
   const [dsLyDo, setDsLyDo] = useState([]);
@@ -90,7 +92,9 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
     ordersApi.lyDoHuy().then((r) => setDsLyDo(r.data || [])).catch((e) => setLoi('Chưa tải được lý do huỷ: ' + lyDoLoi(e)));
   }, []);
 
-  const du = !!ma && (ma !== 'khac' || !!ghiThem.trim());
+  const laSan = !!don.kenh;   // KENH-1a: đơn sàn — thêm "Sàn huỷ" + hỏi đồ đã pha; sàn giữ tiền, quán không hoàn
+  const dsHien = laSan ? [LY_DO_SAN, ...dsLyDo] : dsLyDo;
+  const du = !!ma && (ma !== 'khac' || !!ghiThem.trim()) && (!laSan || !!doDaPha);
   const tenKhach = don.ten_khach || 'khách';
   const nhanh = cach?.cach || 'huy';
   const thanHuy = (them = {}) => ({ ly_do_ma: ma, ghi_them: ghiThem.trim(), ...them });
@@ -159,12 +163,18 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
         ) : (
           <>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {dsLyDo.map((l) => nut(l.nhan, () => setMa(l.ma), ma === l.ma))}
+              {dsHien.map((l) => nut(l.nhan, () => setMa(l.ma), ma === l.ma))}
             </div>
             <input className="input" style={{ width: '100%', marginTop: 8, boxSizing: 'border-box' }} value={ghiThem} maxLength={300}
               placeholder={!ma ? 'Ghi lý do (gõ vào đây hoặc chọn ô trên)' : ma === 'khac' ? 'Ghi rõ lý do (bắt buộc)' : 'Ghi thêm (không bắt buộc)'}
               onChange={(e) => { const v = e.target.value; setGhiThem(v); if (!ma && v.trim()) setMa('khac'); }} />
             {chonDo}
+            {laSan && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                <span style={{ fontSize: 13, alignSelf: 'center' }}>Đồ đã pha chưa?</span>
+                {DO_DA_PHA_SAN.map(([m, c]) => nut(c, () => setDoDaPha(m), doDaPha === m))}
+              </div>
+            )}
             {nhanh === 'hoan_ngoai_may' && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                 <span style={{ fontSize: 13, alignSelf: 'center' }}>Đã hoàn cho khách bằng:</span>
@@ -172,7 +182,8 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
               </div>
             )}
             <div style={{ fontSize: 13, color: '#7f1d1d', margin: '8px 0' }}>
-              {nhanh === 'xu_ly_su_co' ? <>Tài xế đã lấy hàng — đơn không huỷ được. Món có vấn đề → <b>Xử lý sự cố</b>.</>
+              {laSan ? `Đơn ${don.kenh.ten}: sàn giữ tiền — quán không hoàn tiền, không trừ két. Đơn rời Đối soát / báo cáo. Không hoàn tác được.`
+                : nhanh === 'xu_ly_su_co' ? <>Tài xế đã lấy hàng — đơn không huỷ được. Món có vấn đề → <b>Xử lý sự cố</b>.</>
                 : xinDuyet ? 'Đơn giao khách chưa có tài khoản — chủ quán duyệt huỷ. Chọn cách đã hoàn cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.'
                 : nhanh === 'hoan_ngoai_may' ? 'Đơn giao khách chưa có tài khoản: máy tự tính số hoàn = toàn bộ khách đã trả, ghi vào sổ hoàn (Đối soát trừ đúng két / tài khoản quán); trả hàng về kho. Không hoàn tác được.'
                   : <>{nhanh === 'huy_chuyen_truoc' && 'Huỷ chuyến Ahamove (phí huỷ chuyến nếu có quán chịu) rồi huỷ đơn. '}
@@ -186,7 +197,7 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={dong} disabled={dangGui}>
             {khongDuoc || nhanh === 'xu_ly_su_co' ? 'Đóng' : 'Không huỷ'}</button>
           {!khongDuoc && nhanh === 'huy' && (
-            <button type="button" className="btn" style={nutDo} disabled={!du || dangGui} onClick={() => gui({})}>{dangGui ? 'Đang huỷ…' : 'Huỷ đơn'}</button>
+            <button type="button" className="btn" style={nutDo} disabled={!du || dangGui} onClick={() => gui(laSan ? { do_da_pha: doDaPha } : {})}>{dangGui ? 'Đang huỷ…' : 'Huỷ đơn'}</button>
           )}
           {!khongDuoc && nhanh === 'chon_do_da_pha' && DO_DA_PHA.map(([m, c]) => (
             <button key={m} type="button" className="btn" style={nutDo} disabled={!du || dangGui} onClick={() => gui({ do_da_pha: m })}>{c}</button>
