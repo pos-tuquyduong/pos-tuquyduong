@@ -52,6 +52,8 @@ Lỗi và cách xử lý:
 
 Điểm mình lưu ý thêm: người soát nói chưa đọc đủ diff hai file giao diện của thẻ Cài đặt; hai file này không có đường ghi dữ liệu nhạy cảm (chỉ gọi `/settings` và `anhTheApi` đã kiểm quyền ở máy chủ), và `routes/settings.js` không đổi trong nhánh này (`git diff --name-only 41264f24^ HEAD` không có file đó).
 
+SOÁT BẢO MẬT: ĐẠT
+
 ## Phát hiện (ngoài mục tiêu — không sửa)
 - Ảnh mồ côi: tải ảnh rồi xoá dòng / "Bỏ thay đổi" / tải lại trang thì ảnh `moi` ở lại trong kho Turso (≤ 200 KB mỗi ảnh, chỉ chủ quán tải). Chưa có việc dọn ảnh không dòng nào dùng.
 - Đua `moi` từ hai trình duyệt cùng lúc có thể cấp trùng số (ảnh sau đè ảnh trước im lặng); cách rẻ nếu muốn đóng: nhánh `moi` dùng INSERT không upsert và thử số kế tiếp khi trùng.
@@ -65,3 +67,64 @@ Không có. (4 câu nghiệp vụ đã được chủ quán duyệt theo đề x
 - Người gác chặn `sed -i` (SED-I), ghép lệnh sau script (B-PHANTICH) và đọc bí mật: mình đổi sang Edit / Write và tách lệnh. Không phải sự cố.
 - Không thấy thông báo đổi model giữa phiên.
 - `npm test` lượt 1 (chỉ thêm file .md): 221 đạt · 4 đỏ do kho nông (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1, thu_INCHU1) — sau `--unshallow` chạy riêng từng bài đều xanh.
+
+## Kiểm cuối (sau vòng sửa 1)
+- Bài mới `thu_MANKHACH2a.js`: **67 đạt · 0 hỏng** (cây gốc `cc55bce2`: 18 đạt · 49 hỏng). Bộ đột biến: **87 đột biến · BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy nền, không giới hạn giờ): **PASS 230 · FAIL 0 · CẢNH BÁO 2** (`dist` khớp `src`). Hai cảnh báo đều ở file mình KHÔNG đụng: `packages.js:201` route GET có lệnh ghi; 6 chú thích trỏ số dòng cứng (`server/kho/tinh.js:232`, `thu_P20.js`, `thu_P26c.js`, `thu_THONGBAOKM2.js`).
+- `--day-du` lần đầu (trước khi sửa) FAIL 1: `thu_BAO1b` E1 — đã sửa mã thẻ (không sửa bài BAO-1b), nay 130 đạt · 0 hỏng.
+- Bài cũ chạy riêng sau khi vá: `thu_MANKHACH1` 53·0, `thu_MANKHACHMENU1` 43·0, `thu_QUET2b` 41·0, `thu_ANHTHE1` 187·0 (trước vòng sửa 1; vòng sửa 1 chỉ đổi thẻ Cài đặt + `videoseries`, cả bốn nằm trong `--day-du` xanh ở trên).
+
+## Cổng `node tu_chay/cong.js chay . 41264f24^ HEAD viec/MANKHACH-2a`
+Chạy ở HEAD `caf86715`, cây sạch. Kết quả NGUYÊN VĂN:
+```
+✗ [A20] phiếu ghi Soát bảo mật: có mà dòng "SOÁT BẢO MẬT: …" cuối của viec/MANKHACH-2a/trang_thai.md chưa có — cần "SOÁT BẢO MẬT: ĐẠT" (skill bước 8b)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+- `[A20]`: lúc chạy cổng mình chưa ghi dòng kết luận; nay đã ghi `SOÁT BẢO MẬT: ĐẠT` (mục Soát bảo mật ở trên), kiểm lại bằng `node tu_chay/cong.js tinh`.
+- `[A13]`: phần lỗi RỖNG (không dòng ✗ nào) — dấu hiệu cổng bị **quá giờ 900 s** của một lệnh (máy mây chậm: cùng bộ kiểm chạy nền không giới hạn thì tự chạy hết trong khoảng 20–25 phút, kết quả 230 đạt · 0 đỏ như trên). Mình KHÔNG khẳng định đây là nguyên nhân chắc chắn — chưa chứng minh được bằng số đo thời gian của chính cổng. Cổng A13 trên máy chủ GitHub (nhanh hơn) mới là phép đo cuối.
+
+## Báo cáo 7 mục
+```
+VIỆC:        MANKHACH-2a — Màn khách lúc rảnh: danh sách phát ảnh / video do quán tự cài
+ĐÃ SỬA:      server/utils/danhSachPhat.js (mới: kiemMuc, maYoutube, hằng số) · server/utils/manKhach.js (kiemCaiDat: hai trần đếm riêng, kiểm mục ảnh / video, chặn hai mục chung ảnh; noiDung: dựng mục ảnh từ kho, video → mã) · server/utils/anhThe.js (loại 'mk': `moi` cấp số, chỉ chủ quán) · server/utils/thongTinMon.js (xuất linkYoutube) · server/routes/man-khach.js (gắn route ảnh) · client/src/pages/CaiDat/ManKhach.jsx + manKhachDanhSach.js (thẻ: thêm ảnh / video, làm sạch, xoá ảnh bỏ sau khi Lưu) · client/src/pages/ManKhach/{chiaTrang.js,TrangRanh.jsx,manKhach.css} (trang ảnh trọn khung, khung video tắt tiếng) · client/src/utils/api.js (đường ảnh mk, giữ khung) · client/dist (build lại)
+BÀI THỬ:     cong_cu/thu_MANKHACH2a.js — chạy trên cây gốc cc55bce2 → ĐỎ (18 đạt · 49 hỏng; A1 HTTP 404 vì chưa có route ảnh, L1/L3, D1–D8, U1–U4, V1–V7, C0–C11…); sau khi vá → XANH 67 đạt · 0 hỏng. Đột biến 87/87 BẮT (viec/MANKHACH-2a/dot_bien.py). Đăng ký trong kiem_tra_truoc_khi_giao.js (chayBaiThat).
+ĐÃ RÀ K4:    grep man_khach_trang → manKhach.js (kiemCaiDat + noiDung), ManKhach.jsx, 2 bài thử (4 chỗ, đã xử lý; settings.js chỉ gọi kiemManKhach) · grep anhThe.gan / tim( → 1 chỗ gọi mới, các loại cũ bỏ qua tham số pt · grep "loai = 'mk'" → mọi câu SQL của mk đều có điều kiện loại · maYoutube có 2 bản (máy chủ / quầy) — bài C3b canh khớp, lỗi videoseries vá cả hai + chiaTrang.js
+CHƯA KIỂM:   (1) video YouTube THẬT trên máy tính bảng thật: bài chỉ dựng khung iframe và kiểm địa chỉ, không phát; chưa biết video bị chủ tắt nhúng, bị chặn theo vùng, có quảng cáo chen, hay máy tính bảng yếu có giật không. (2) Playwright chỉ chụp được khung video trống — không thấy hình thật. (3) ManChay: bài chỉ dò mã nguồn (T2/T3), không dựng ManChay thật với che_do thu / cảm ơn / chọn voucher như kế hoạch mục 5 đã hứa — đổi vì ManChay kéo theo hẹn giờ + gọi mạng. (4) Thẻ Cài đặt (C6–C11) cũng chỉ dò mã nguồn bằng regex, chưa chạy giao diện thật; chưa thử chọn ảnh thật từ điện thoại (ảnh nhiều chi tiết có thể vẫn > 200 KB sau khi thu nhỏ → báo "ảnh vẫn lớn"). (5) Đua `moi` từ hai trình duyệt cùng lúc có thể cấp trùng số (ghi ở Phát hiện). (6) "Đổi ảnh" trên dòng đã lưu đè ảnh trong kho NGAY, kể cả khi chưa bấm Lưu và "Bỏ thay đổi" không khôi phục (đã ghi chú trên giao diện). (7) Ảnh mồ côi trong kho khi bỏ dở trước lúc Lưu. (8) Cổng PR `cong.js chay` ở máy này đỏ [A13] rỗng (nghi quá giờ) — chưa có kết quả cổng xanh. (9) Hai cảnh báo của bộ kiểm là cũ, không thuộc việc này. (10) Người soát bảo mật không đọc đủ hai file thẻ Cài đặt và không mở routes/settings.js.
+GIT:         git log --oneline -2 → xem cuối mục này (đã push `git push -u origin viec/MANKHACH-2a`, `git log origin/viec/MANKHACH-2a..HEAD` rỗng)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm từng mục nghiệm thu (phiếu không có mục Nghiệm thu riêng — tách theo Mục tiêu 1–4 + 4 câu đã duyệt)
+1. **Mục tiêu 1 — cài đặt thêm / xoá / xếp / giây / bật tắt ảnh (tải lên) và video:** A1–A9 (tải / thay / đọc / xoá), L1–L6 (link), D1–D8 (danh sách, trần, giây 3–120), Q2, C0–C11 (thẻ) — CÓ.
+2. **Mục tiêu 2 — lúc rảnh xoay vòng trang thực đơn + mục phát:** D1, U1, U2, V1–V3, S1 — CÓ.
+3. **Mục tiêu 3 — lúc thu tiền màn khách KHÔNG đổi:** T1 (đếm bảng đơn / phiên / ví trước = sau), T2 (TrangRanh chỉ ở nhánh rảnh của ManChay), T3 (ManThu / ManChonVoucher / MaGhep không nhắc ảnh / video) — CÓ nhưng chỉ dò mã nguồn, xem CHƯA KIỂM (3).
+4. **Mục tiêu 4 — không phát tiếng tự động:** V4 (mute=1, autoplay, controls=0…), V5 (không toàn màn hình), N8 (máy chủ không có trường tiếng) — CÓ.
+5. **Câu 1 (mỗi ảnh / video một dòng, xếp ↑↓ chung danh sách):** U2 + D1 — CÓ.
+6. **Câu 2 (YouTube luôn tắt tiếng, giây 3–120):** V4, D5 — CÓ.
+7. **Câu 3 (ảnh hiện trọn nền tối):** V2 + S2 (object-fit: contain, regex CSS) — CÓ.
+8. **Câu 4 (tải / xoá ảnh CHỈ chủ quán; quản lý bật tắt · xếp · giây · link; tối đa 20 mục + 12 trang cũ):** Q1, Q2, Q3, D3, D4, C10 — CÓ.
+9. **Phạm vi / Cấm:** `git diff --name-only 41264f24^ HEAD` — mọi file trong Phạm vi, không đụng `ban_mau_pos/`, ManThu / ManChonVoucher / MaGhep, `main` — CÓ.
+10. **Soát bảo mật + soát độc lập:** có (xem hai mục trên) — CÓ.
+
+### 1–3 thao tác thử tay cho chủ quán (trên điện thoại / máy tính bảng)
+1. Đăng nhập tài khoản **chủ quán** → Cài đặt › Màn khách → bấm **+ Ảnh**, chọn một ảnh quảng cáo; bấm **+ Video**, dán một link YouTube (vd: `https://youtu.be/…`); bấm **Lưu**.
+2. Mở trang `/man-khach` trên máy tính bảng đã ghép (lúc quầy rảnh): đợi các trang xoay vòng — ảnh hiện **trọn khung** (không cắt), video tự chạy và **không có tiếng**.
+3. Ở quầy tạo một đơn và bấm thu bằng mã QR: màn khách phải đổi sang mã QR + món + tổng, **khung video biến mất** (không phát phía sau).
+
+## Bài học
+- **KHOÁ 1** — `thu_MANKHACH2a` ca L3/C3b/U4: link `embed/videoseries?list=…` (đủ 11 ký tự) bị từ chối ở máy chủ, quầy và màn khách; đột biến VS-MA-GIU-CHO / -CLIENT / -MAN (BẮT).
+- **KHOÁ 2** — ca C10: bước nối thẻ Cài đặt (đổi ảnh dòng cũ bằng `moi`, khoá nút lúc tải, quản lý không thấy nút ảnh) + 9 đột biến.
+- **KHOÁ 3** — ca C11: danh sách "đã lưu" nạp lại sau mỗi lần tải, xoá ảnh cũ chỉ SAU lệnh Lưu, lọc 404; BV-NAP-LAI-DA-LUU, VS-XOA-ANH-TRUOC-KHI-LUU, VS-XOA-ANH-BO-LOC-404.
+- **KHOÁ 4** — ca D2b: ảnh trong kho đổi phiên bản mà danh sách không lưu lại → màn khách nhận ngay đường dẫn mới (VS-ANH-DUONG-CU từng SỐNG vì bài chưa có ca đó); cùng đợt: mã ảnh sai KHÔNG kèm đường dẫn (VS-MA-ANH-SO-LE / -0 từng SỐNG vì luật đường dẫn che luật mã), mục TẮT có link đúng (VS-TAT-VAN-PHAT), fullscreen trong `allow=` (VS-FULLSCREEN).
+- **NGUYÊN TẮC 1 (đề xuất, ngoài Phạm vi — chat soát duyệt)** — K4: bộ rút mã bằng regex "11 ký tự" phải có ca cho TỪNG dạng đường dẫn đặc biệt của chính dịch vụ (`videoseries`, mã giữ chỗ), cùng loại với `youtube.com.evil.com` đã chặn.
+- **NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi)** — K3 / K6: bài cũ dò mã nguồn bằng KHOẢNG CÁCH ký tự (`thu_BAO1b` E1: `api.put … await tai()` trong 600 ký tự) sẽ đỏ khi mã mới chen vào giữa; sửa thẻ giao diện thì chạy `--day-du` SỚM, không đợi cuối; và khi kế hoạch hứa một ca dựng thật (ManChay) mà bài chuyển sang dò chuỗi thì báo cáo phải ghi chỗ đổi.
+- **BỎ 1** — Người gác chặn `sed -i`, ghép lệnh sau script: chỉ lệnh lẻ, đã đổi sang Edit / Write.
+- **BỎ 2** — Bộ kiểm lần đầu 4 đỏ do kho nông (đã xử lý bằng `--unshallow` từ lượt 1).
+
+## Ghi chú cuối
+- Cảnh báo cổng [A13] ở trên: xem mục Cổng.
+- Chưa dọn việc "ảnh mồ côi trong kho" — ghi ở Phát hiện, chủ quán quyết có mở việc dọn không.
+
+SOÁT BẢO MẬT: ĐẠT
+HEAD ĐÃ KIỂM: caf86715
