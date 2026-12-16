@@ -4,6 +4,7 @@ import { Eye, Trash2 } from 'lucide-react';
 import { locDon, demLoc, tongHien, chuNutNhan, hanhDong, choNhan } from './donGop.js';
 import { ThanhBuoc } from './PhanBuoc.jsx';
 import { laDonThu } from '../../components/viTuDonThu.js';   // DON-THU-2: nhãn "Đơn thử" trong danh sách
+import { oSoDon } from '../../utils/inPhieu.js';   // KENH-1a: chip màu kênh + ô số đơn sàn
 
 const NGUON = [['tatca', 'Tất cả'], ['quay', '🏪 Quầy'], ['app', '📱 App'], ['giao', '🛵 Giao']];
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -19,7 +20,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
   return (
     <>
       <div className="dg-loc">
-        {NGUON.map(([k, ten]) => (
+        {[...NGUON, ...(dem.san > 0 || loc === 'san' ? [['san', '🛍 Sàn']] : [])].map(([k, ten]) => (   // KENH-1a: nút Sàn khi có đơn sàn
           <button key={k} data-loc={k} className={loc === k ? 'dg-nut-loc bat' : 'dg-nut-loc'} onClick={() => doiLoc(k)}>{ten} ({dem[k]})</button>
         ))}
         <label className="dg-cho-tick"><input type="checkbox" id="chi-cho" checked={chiCho} onChange={(e) => doiChiCho(e.target.checked)} /> Chỉ đơn đang chờ</label>
@@ -37,7 +38,8 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
                 return (
                   <div key={o.id} className={`dg-dong${choNhan(o) ? ' dg-cho' : ''}${huy ? ' dg-huy' : ''}`} onClick={() => mo(o)}>
                     <div className="dg-ma" title={o.code}><strong style={{ fontSize: '1.15rem' }}>{soHd(o.code)}</strong>
-                      <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}</small></div>
+                      <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}
+                        {o.nguon === 'san' && o.kenh && <> · <span style={{ background: o.kenh.mau, color: '#fff', borderRadius: 6, padding: '0 5px' }}>🛍 {oSoDon(o)}</span></>}</small></div>
                     <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
                       {o.mon_tom ? <small className="dg-mon">{o.mon_tom}</small> : null}</div>
                     <div className="dg-tien">{tien(o.total)}</div>

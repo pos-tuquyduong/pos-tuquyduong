@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ════════════════════════════════════════════════════════════════════════
- *  THỬ NHAN-MON-1 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) là DỮ LIỆU (pos_nhan_mon, bước 077): sửa ở Cài đặt › App khách hàng › Nhãn món
+ *  THỬ NHAN-MON-1 — nhãn món (Mới · Hot · Bán chạy · Đặc biệt) là DỮ LIỆU (pos_nhan_mon, bước 077): sửa ở Cài đặt quán › Nhãn món
  *  (CHỈ chủ quán), tích ở trang món (PUT /products/thong-tin, tối đa 2), MỘT hàm quyết nhãn (server/utils/nhanMon.js) cho quầy (nhan_hien) và
  *  App (/api/kh/menu nhan[]), chip ở màn Bán hàng.
  * ════════════════════════════════════════════════════════════════════════
@@ -67,6 +67,7 @@ async function chayMan(tep, tenXuat = 'default') {
   const apiGia = `const g = (ten) => (...a) => { globalThis.__NM.goi.push([ten, ...a]); return globalThis.__NM.tra(ten, ...a); };
     export const api = { get: g('get'), put: g('put'), post: g('post'), delete: g('delete'), request: g('request'), taiTep: g('taiTep') };
     export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
+    export const anhTheApi = { oCoDinh: g('anhThe.oCoDinh') };   // ANH-O-2: NhanMon đọc ảnh các ô cố định
     export const productsApi = { updateThongTin: g('updateThongTin') };
     export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };
     export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };`;
@@ -75,6 +76,8 @@ async function chayMan(tep, tenXuat = 'default') {
     '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_NGUYEN_LIEU = {};',
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     'react-dom': 'export const createPortal = (x) => x;',
+    '/contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "owner" } });',   // ANH-O-2: NhanMon cần biết ai là chủ quán (ô ảnh)
+    '/BanHang/AnhMon': 'export function OAnhThe() { return null; }',   // ANH-O-2: ô ảnh thật thử ở thu_ANHO2.js
     '/components/ThongTinMon': 'export const quenNhuCau = () => { globalThis.__NM.goi.push(["quenNhuCau"]); };',
     react: 'module.exports = globalThis.__NM.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NM.R;' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
@@ -259,7 +262,7 @@ async function main() {
     k('A6b dựng lại bảng cho các mục sau: 4 nhãn gieo đủ mã', bang((await dsCsdl()).map((r) => r.ma_he_thong), GIEO_MA), js(await dsCsdl()));
   });
 
-  muc('[B] Cài đặt › App khách hàng › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
+  muc('[B] Cài đặt quán › Nhãn món — GET / PUT / DELETE /pos/products/nhan-mon');
   await chay('B', async () => {
     const d = await docCaiDat();
     k('B1 GET trả danh sách theo thứ tự + bảng màu ĐÚNG đỏ / vàng / kem (phiếu A — không màu khác, không đen) có tên + toi_da = 2', bang((d.nhan || []).map((x) => x.ten), GIEO_TEN)
@@ -465,7 +468,7 @@ async function main() {
       && /overflow:\s*hidden/.test(chipCss) && /text-overflow:\s*ellipsis/.test(chipCss), `.bh-nhan-mon{${khoiCss}} .bh-chip-nhan{${chipCss}}`);
   });
 
-  muc('[B6] Màn Cài đặt › App khách hàng › Nhãn món (NhanMon.jsx)');
+  muc('[B6] Màn Cài đặt quán › Nhãn món (NhanMon.jsx)');
   const DS_MAN = [{ id: 1, ten: 'Mới', mau: 'vang', thu_tu: 1, hien: 1, ma_he_thong: 'moi', so_mon: 0 }, { id: 2, ten: 'Hot', mau: 'do', thu_tu: 2, hien: 1, ma_he_thong: null, so_mon: 3 },
     { id: 3, ten: 'Bán chạy', mau: 'kem', thu_tu: 3, hien: 1, ma_he_thong: null, so_mon: 0 }, { id: 4, ten: 'Đặc biệt', mau: 'do', thu_tu: 4, hien: 0, ma_he_thong: null, so_mon: 1 }];
   const MAU_MAN = [{ ma: 'do', ten: 'Đỏ', nen: '#b91c1c', chu: '#ffffff' }, { ma: 'vang', ten: 'Vàng', nen: '#f59e0b', chu: '#7f1d1d' }, { ma: 'kem', ten: 'Kem', nen: '#fef3c7', chu: '#92400e' }];
@@ -503,8 +506,10 @@ async function main() {
     const g = M.goi().find((x) => x[0] === 'nhuCau.luuNhan');
     k('B6f Lưu danh sách → MỘT lần nhuCauApi.luuNhan: đổi tên, màu, thứ tự, dòng mới id null', !!g && bang(g[1], [{ id: 1, ten: 'Mới về', mau: 'vang', hien: 1 }, { id: 4, ten: 'Đặc biệt', mau: 'do', hien: 0 },
       { id: 3, ten: 'Bán chạy', mau: 'vang', hien: 1 }, { id: null, ten: 'Mùa đông', mau: 'do', hien: 1 }]), js(g && g[1]));
-    const A = await (await chayMan(path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx')))({}, traMan);
-    k('B6g thẻ App khách hàng có màn Nhãn món', A.tim((e) => typeof e.type === 'function' && /^NhanMon/.test(e.type.name)).length === 1);
+    // ANH-O-2 (chủ quán duyệt nút riêng): màn Nhãn món dời khỏi thẻ App khách hàng sang thẻ riêng `nhanMon` của Settings.jsx
+    const st = fs.readFileSync(path.join(CLIENT, 'pages', 'Settings.jsx'), 'utf8');
+    k('B6g thẻ Cài đặt `nhanMon` mở màn Nhãn món (NhanMon.jsx), thẻ App khách hàng không còn gắn nó', /tab === 'nhanMon' \? \(\s*<NhanMon \/>/.test(st)
+      && !/<NhanMon\b/.test(fs.readFileSync(path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx'), 'utf8')));
   });
 
   muc('[C5] Form "Mô tả hiển thị trên web" — hàng ô tích Nhãn món, tối đa 2');

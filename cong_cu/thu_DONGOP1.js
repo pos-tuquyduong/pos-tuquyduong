@@ -179,9 +179,13 @@ async function main() {
     const ids = (loc) => f('locDon')(ds, { loc }).map((d) => d.id).join(',');
     return ids('tatca') === '1,2,3,4' && ids('quay') === '1,4' && ids('app') === '2,3' && ids('giao') === '3,4';
   });
-  thu('A9 đếm từng nút: { tatca, quay, app, giao } = 4 · 2 · 2 · 2 ; loc lạ → tất cả', () => {
-    const ds = [don({}), appLay(''), appGiao('dang_pha'), quayGiao('dang_pha')].map((d, i) => ({ ...d, id: i + 1 }));
-    return js(f('demLoc')(ds)) === js({ tatca: 4, quay: 2, app: 2, giao: 2 }) && f('locHopLe')('app') === 'app' && f('locHopLe')('xyz') === 'tatca' && f('locHopLe')(null) === 'tatca';
+  thu('A9 đếm từng nút: { tatca, quay, app, giao, san } = 5 · 2 · 2 · 2 · 1 (KENH-1a: đơn sàn KHÔNG vào Quầy, chỉ ở Sàn); loc lạ → tất cả', () => {
+    const ds = [don({}), appLay(''), appGiao('dang_pha'), quayGiao('dang_pha'), don({ nguon: 'san', kenh: { ten: 'GrabFood', tien_to: 'GF', ma_san: 'GF-1' } })].map((d, i) => ({ ...d, id: i + 1 }));
+    return js(f('demLoc')(ds)) === js({ tatca: 5, quay: 2, app: 2, giao: 2, san: 1 }) && f('locHopLe')('app') === 'app' && f('locHopLe')('san') === 'san' && f('locHopLe')('xyz') === 'tatca' && f('locHopLe')(null) === 'tatca';
+  });
+  thu('A9b cột cách trả của đơn sàn = "Qua GrabFood"; đơn sàn đã huỷ → trống (KENH-1a)', () => {
+    const san = { ...don({ nguon: 'san', kenh: { ten: 'GrabFood', tien_to: 'GF', ma_san: 'GF-1' } }), payment_method: 'san', payment_status: 'paid' };
+    return f('cachTra')(san) === 'Qua GrabFood' && f('cachTra')({ ...san, status: 'cancelled' }) === '';
   });
   thu('A10 "Chỉ đơn đang chờ" + ô tìm (mã / SĐT / tên) chạy CÙNG lúc với lọc nguồn', () => {
     const ds = [don({ id: 1, code: 'AB1' }), { ...appLay(''), id: 2, code: 'CD2', customer_phone: '0912000111', customer_name: 'Lan' }, { ...appLay('xong'), id: 3, code: 'CD3', customer_phone: '0912000111' }];
