@@ -36,5 +36,21 @@
 - Phiếu ghi lịch sử ví ở `GET /vi/lich-su`; cửa thật là `GET /vi` (`server/routes/kh/index.js:496`) — kế hoạch dùng `GET /vi`.
 - `cong_cu/gia_lap/bat_bien.js:20` giữ BẢN CHÉP `LOAI_TINH_VAO_VI` (phép S3 đòi khớp) — thêm loại ví mới buộc sửa file ngoài Phạm vi → câu X10.
 
+## Phiên `tiep` 16.12 (sau duyệt)
+- Hook mở phiên kéo `dc2e73a → 27111bc`. Bước 1: nhánh `viec/LAM-TRON-1`, cây sạch, HEAD `27111bc` = FETCH_HEAD `27111bc`.
+  ```
+  27111bc PHIEU: LAM-TRON-1 — chủ quán duyệt kế hoạch (bỏ nút Không cộng ví, X1–X14, làm 1a)
+  dc2e73a LAM-TRON-1: trạng thái — bản chụp git, phát hiện, câu hỏi chờ duyệt
+  0aced33 LAM-TRON-1: kế hoạch chờ duyệt — làm tròn tiền mặt, ví, cửa nhập mã bill App, huỷ/hoàn, đối soát
+  ```
+- Phiếu (mục duyệt): "khi bắt đầu, ghép `origin/main` vào nhánh trước". Máy thử:
+  - `git fetch origin main` → người gác `[GIT-KEO]`: chỉ được `git fetch origin viec/LAM-TRON-1`.
+  - `gh api …/commits?sha=main` (chỉ để xem KENH-1a đã gộp chưa) → người gác `[B-CHUONGTRINH]`: "cần thì ghi mục Câu hỏi".
+  - `git merge` bị cấm (CLAUDE.md §6, người gác). → Không ghép được, không kiểm được KENH-1a đã gộp chưa. Chưa sửa code, chưa viết bài thử.
+
 ## Câu hỏi
-(các điểm cần chủ quán xác nhận nằm ở `ke_hoach.md` mục 12, X1–X14; X10 xin THÊM `cong_cu/gia_lap/bat_bien.js` vào Phạm vi — trả lời khi duyệt kế hoạch)
+- **Q1 (16.12, phiên `tiep`) — cần chat / chủ quán ghép main vào nhánh.** Máy không được ghép `origin/main` vào `viec/LAM-TRON-1` (người gác `[GIT-KEO]` + cấm
+  `git merge`) và không xem được main (`[B-CHUONGTRINH]` chặn `gh`). Đề xuất: sau khi KENH-1a đã gộp vào main, chủ quán bấm **"Update branch"** trên GitHub cho
+  nhánh `viec/LAM-TRON-1` (hoặc chat ghép giúp), rồi gửi lại `/lam-viec LAM-TRON-1 tiep`. Hook mở phiên sẽ tự kéo bản đã ghép; máy bắt đầu từ bước 4
+  (bài thử đỏ trước) theo kế hoạch 1a.
+- (Các câu X1–X14 đã được chủ quán trả lời ở mục duyệt của phiếu `27111bc`.)
