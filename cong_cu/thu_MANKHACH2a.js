@@ -179,11 +179,15 @@ async function main() {
   const anhMuc = (r, o = {}) => ({ loai: 'anh', bat: true, giay: 12, ma: r.j.ma, anh: r.j.anh, ...o });
   const a1n = await guiAnh(a1.j.ma, ANH1);   // ảnh một đặt lại nội dung ban đầu; lấy đường dẫn mới nhất
   const ds = [{ loai: 'menu', bat: true, giay: 15 }, anhMuc(a1n), gioiHan[0], { loai: 'chu', bat: true, giay: 8, tieu_de: 'Chào', noi_dung: 'Xin chào' },
-    anhMuc(a2, { bat: false }), { loai: 'qr_app', bat: true, giay: 10 }];
+    anhMuc(a2, { bat: false }), muc1({ bat: false, link: LINK_VIDEO }), { loai: 'chu', bat: false, giay: 9, tieu_de: 'Tắt', noi_dung: 'không hiện' }, { loai: 'qr_app', bat: true, giay: 10 }];
   const dLuu = await luuTrang(ds);
   const nd2 = (await noiDung()).j;
   k('D1 lưu danh sách xen menu · ảnh · video · chữ · ảnh TẮT · QR → 200; màn khách đọc ĐÚNG thứ tự, trang tắt bị bỏ', la(dLuu, 200) && js((nd2.trang || []).map((t) => t.loai)) === js(['menu', 'anh', 'video', 'chu', 'qr_app']), mt(dLuu) + ' ' + js((nd2.trang || []).map((t) => t.loai)));
   k('D2 mục ảnh mang đường dẫn ảnh HIỆN CÓ (phiên bản mới nhất của kho), mục video mang mã, số giây theo từng mục', nd2.trang?.[1]?.anh === a1n.j.anh && nd2.trang?.[1]?.giay === 12 && nd2.trang?.[2]?.video === ID && nd2.trang?.[2]?.giay === 45, js(nd2.trang?.slice(1, 3)));
+  const a1x = await guiAnh(a1.j.ma, ANH3);   // ảnh một bị thay nội dung; danh sách đã lưu vẫn giữ đường dẫn CŨ
+  const nd2x = (await noiDung()).j;
+  k('D2b ảnh trong kho đổi phiên bản mà danh sách không lưu lại → màn khách nhận ngay đường dẫn MỚI (không dính đường dẫn cũ)', la(a1x, 200) && a1x.j.anh !== a1n.j.anh && nd2x.trang?.[1]?.anh === a1x.j.anh, js([a1n.j.anh, a1x.j.anh, nd2x.trang?.[1]?.anh]));
+  await guiAnh(a1.j.ma, ANH1);   // đặt lại nội dung ban đầu (cùng nội dung → cùng phiên bản với a1n)
   const dVuot = await luuTrang([...Array.from({ length: 12 }, () => ({ loai: 'menu', bat: true, giay: 10 })), ...Array.from({ length: 20 }, (_, i) => muc1({ link: `https://youtu.be/${ID.slice(0, 10)}${i % 10}` }))]);
   k('D3 đúng 12 trang loại cũ + 20 mục ảnh / video → lưu được (hai trần ĐẾM RIÊNG)', la(dVuot, 200), mt(dVuot));
   const d13 = await luuTrang(Array.from({ length: 13 }, () => ({ loai: 'menu', bat: true, giay: 10 })));
@@ -197,7 +201,10 @@ async function main() {
   k('D5 số giây của mục phát: 3 và 120 lưu được; 2 · 121 · 10,5 · "30" · null → 400', la(dBien, 200) && dGiay.every((r) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), [dBien, ...dGiay].map(mt).join(' | '));
   const anhSai = [['ảnh BẬT không kèm mã', { loai: 'anh', bat: true, giay: 10 }], ['mã 0', anhMuc(a1n, { ma: 0 })], ['mã âm', anhMuc(a1n, { ma: -1 })], ['mã lẻ', anhMuc(a1n, { ma: 1.5 })], ['mã là chuỗi', anhMuc(a1n, { ma: String(a1n.j.ma) })],
     ['đường dẫn ảnh là địa chỉ ngoài', anhMuc(a1n, { anh: 'https://evil.example/x.png' })], ['đường dẫn ảnh javascript:', anhMuc(a1n, { anh: 'javascript:alert(1)' })], ['đường dẫn ảnh của số KHÁC', anhMuc(a1n, { anh: a2.j.anh })],
-    ['địa chỉ ngoài đứng TRƯỚC đường dẫn đúng', anhMuc(a1n, { anh: 'https://evil.example' + a1n.j.anh })], ['đuôi thừa SAU đường dẫn đúng', anhMuc(a1n, { anh: a1n.j.anh + '/x' })]];
+    ['địa chỉ ngoài đứng TRƯỚC đường dẫn đúng', anhMuc(a1n, { anh: 'https://evil.example' + a1n.j.anh })], ['đuôi thừa SAU đường dẫn đúng', anhMuc(a1n, { anh: a1n.j.anh + '/x' })],
+    ['mã 0, không kèm đường dẫn', { loai: 'anh', bat: true, giay: 10, ma: 0 }], ['mã âm, không kèm đường dẫn', { loai: 'anh', bat: true, giay: 10, ma: -1 }],
+    ['mã lẻ, không kèm đường dẫn', { loai: 'anh', bat: true, giay: 10, ma: 1.5 }], ['mã là chuỗi, không kèm đường dẫn', { loai: 'anh', bat: true, giay: 10, ma: '7' }],
+    ['mã null, không kèm đường dẫn', { loai: 'anh', bat: true, giay: 10, ma: null }], ['ảnh TẮT mà mã 0', { loai: 'anh', bat: false, giay: 10, ma: 0 }]];
   const kqAnh = [];
   for (const [ten, m] of anhSai) kqAnh.push([ten, await luuTrang([m])]);
   k(`D6 ${anhSai.length} kiểu mục ảnh sai → 400 CAI_DAT_KHONG_HOP_LE`, kqAnh.every(([, r]) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), kqAnh.filter(([, r]) => !la(r, 400, 'CAI_DAT_KHONG_HOP_LE')).map(([t, r]) => `${t}:${mt(r)}`).join(' | '));
@@ -267,7 +274,7 @@ async function main() {
   k('V3 trang video: đúng MỘT <iframe> trỏ https://www.youtube-nocookie.com/embed/<mã> — host CỐ ĐỊNH, mã lấy từ máy chủ', (hV.match(/<iframe /g) || []).length === 1 && !!u && u.origin === 'https://www.youtube-nocookie.com' && u.pathname === `/embed/${ID}`, src);
   const q = (t) => (u ? u.searchParams.get(t) : null);
   k('V4 mục tiêu 4 — LUÔN TẮT TIẾNG: mute=1 + tự chạy + không nút điều khiển + chạy trong khung (playsinline) + lặp lại', q('mute') === '1' && q('autoplay') === '1' && q('controls') === '0' && q('playsinline') === '1' && q('loop') === '1' && q('playlist') === ID, src);
-  k('V5 khung video có quyền tự chạy tối thiểu (allow autoplay), hộp cát, tiêu đề, không toàn màn hình; không nhận đường link thô nào khác', /<iframe[^>]*allow="autoplay[^"]*"/.test(hV) && /<iframe[^>]*sandbox="[^"]*allow-scripts[^"]*"/.test(hV) && /<iframe[^>]*title="[^"]+"/.test(hV) && !/allowfullscreen/i.test(hV) && !/watch\?v=/.test(hV), hV.slice(0, 260));
+  k('V5 khung video có quyền tự chạy tối thiểu (allow autoplay), hộp cát, tiêu đề, không toàn màn hình; không nhận đường link thô nào khác', /<iframe[^>]*allow="autoplay[^"]*"/.test(hV) && /<iframe[^>]*sandbox="[^"]*allow-scripts[^"]*"/.test(hV) && /<iframe[^>]*title="[^"]+"/.test(hV) && !/fullscreen/i.test(hV) && !/watch\?v=/.test(hV), hV.slice(0, 260));
   const hMenu = ve({ nd: nd([{ loai: 'menu', giay: 15 }], { menu: [monGia[0]] }) });
   k('V6 trang Thực đơn VẪN vẽ như cũ (một ô món, tiêu đề nhóm), không lẫn khung ảnh / video', /class="mk-mon"/.test(hMenu) && !/<iframe|mk-phu-anh/.test(hMenu), hMenu.slice(0, 120));
   const hRong = ve({ nd: nd([A({ anh: null }), V({ video: '' })]) });
