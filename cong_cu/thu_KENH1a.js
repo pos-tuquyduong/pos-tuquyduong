@@ -353,7 +353,7 @@ async function main() {
     const id = e.order?.id;
     const r32 = await goi('POST', '/refunds', { order_id: id, reason: 'thử KENH1a' }, tk.manager);
     k('K32 yêu cầu hoàn tiền đơn sàn → 400 (đơn không trả bằng số dư)', r32.status === 400, moTa(r32));
-    const dm = (action, them = {}) => goi('POST', '/damages', { order_id: id, product_code: TRA.code, quantity: 1, reason: 'quality', action, ma_gui: maGui(), ...them }, tk.manager);
+    const dm = (action, them = {}) => goi('POST', '/damages', { order_id: id, product_code: TRA.code, quantity: 1, reason: 'quality', action, ma_gui: maGui(), ...them }, tk.owner);
     const r33 = await dm('refund', { refund_amount: 1000 });
     const r33b = await dm('none');
     k('K33 đền tiền (sự cố "Hoàn tiền") đơn sàn → 400 DON_SAN_KHONG_HOAN; "Chỉ ghi nhận" → 200', r33.status === 400 && r33.code === 'DON_SAN_KHONG_HOAN' && r33b.status === 200,
@@ -361,7 +361,7 @@ async function main() {
     const r34 = await goi('POST', `/orders/${id}/doi-cach-tra`, { sang: 'cash', ly_do: 'thử' }, tk.manager);
     k('K34 đổi cách trả đơn sàn → 409 TRA_KET_HOP', r34.status === 409 && r34.code === 'TRA_KET_HOP', moTa(r34));
     const r35 = await goi('POST', `/orders/${id}/pay-debt`, { payment_method: 'cash', cash_amount: 1000 }, tk.manager);
-    k('K35 thu nợ đơn sàn → 409 DA_THU_ROI', r35.status === 409 && r35.code === 'DA_THU_ROI', moTa(r35));
+    k('K35 thu nợ đơn sàn → 400 DA_THU_ROI (đơn sàn đã thu đủ — sàn thu hộ)', r35.status === 400 && r35.code === 'DA_THU_ROI', moTa(r35));
     const r36 = await goi('DELETE', `/orders/${id}`, null, tk.owner);
     k('K36 xoá đơn sàn (chủ quán) → 409 DON_SAN_DUNG_HUY, đơn còn', r36.status === 409 && r36.code === 'DON_SAN_DUNG_HUY' && !!(await don(id)), moTa(r36));
     const q = await tienMat([mon(TRA)]);
@@ -380,8 +380,8 @@ async function main() {
     const l = await donSan({ kenh_id: LS?.id, ma_san: 'LS-1', giam_quan: 5000, items: [mon(TRA, 2)] });   // Loship +20%: Trà 30.000 × 2 = 60.000 − 5.000 = 55.000
     const th = await doiSoat.tongHop(ngay, ngay);
     const dongLS = (th.don_san || []).find((x) => x.ten === 'Loship');
-    k('K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 42.300 (phí 20% 12.000, thuế 4,5% 2.700); két tiền mặt KHÔNG đổi', l.status === 200
-      && dongLS?.so_don === 1 && dongLS?.tong === 55000 && dongLS?.du_kien_ve === 42300 && js(th.tien_mat) === js(tm0), `${moTa(l)} ${js(th.don_san)}`);
+    k('K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 40.300 (trên 60.000: phí 20% 12.000, thuế 4,5% 2.700); két tiền mặt KHÔNG đổi', l.status === 200
+      && dongLS?.so_don === 1 && dongLS?.tong === 55000 && dongLS?.du_kien_ve === 40300 && js(th.tien_mat) === js(tm0), `${moTa(l)} ${js(th.don_san)}`);
     const ss1 = await doiSoat.soSach(ngay, ngay);
     k('K26b Sổ sách: tổng bán +55.000, "trong đó sàn" +55.000, tiền vào (tiền mặt / CK) không đổi', ss1.ban_hang.tong_ban - ss0.ban_hang.tong_ban === 55000
       && (ss1.ban_hang.trong_do_san ?? NaN) - (ss0.ban_hang.trong_do_san ?? 0) === 55000 && js(ss1.tien_vao) === js(ss0.tien_vao), `${js(ss0.ban_hang)} → ${js(ss1.ban_hang)}`);
