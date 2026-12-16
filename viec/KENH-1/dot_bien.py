@@ -23,6 +23,7 @@ B2 = 'thu_DONGOP1.js'
 QY, QM = 'client/src/components/HopHuyDon.jsx', 'client/src/pages/QuanLy/menu.js'
 HI, QDS = 'server/utils/hangDoiIn.js', 'client/src/components/DoiSoat.jsx'
 QDF, QSS = 'client/src/components/doiSoatSan.js', 'client/src/components/SoSach.jsx'
+QBH = 'client/src/pages/BanHang/BanHangMoi.jsx'
 TAT = "if (!kenh || Number(kenh.bat) !== 1) return { huy: true, status: 400"
 GIAM = 'if (giam > tien.tong_gia_kenh) {'
 DS_LY_DO = 'docLyDoHuy(body, donSan ? { ...LY_DO_HUY, ...LY_DO_SAN_HUY } : LY_DO_HUY)'
@@ -113,6 +114,16 @@ DOT_BIEN = [
   ('BV-BANG-GIA-LOC', [(QK, '.filter((p) => kenh.bang_gia?.mon?.[p.id] != null)', '', 1)], r'✗ K6d ', B),
   ('VS-DON-QUAY-TAT-DIEM', [(O, "if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap && !giftBan;",
     "if (false) coDiem = !goiNap && !giftBan;", 1)], r'✗ K30 ', B),
+  # ── vòng sửa 2 (soát độc lập vòng 2): chốt màn kết thúc ở chip kênh · khoá UNIQUE mã sàn · nhánh vẽ màn Đối soát / Sổ sách ──
+  ('BV-DOI-KENH-CHOT', [(QBH, '    if (xong && !daIn) return;\n    batDauDonMoi(); setKenhId(id);', '    batDauDonMoi(); setKenhId(id);', 1)], r'✗ K40 ', B),
+  ('VS-DOI-KENH-CHOT-SAU', [(QBH, '    if (xong && !daIn) return;\n    batDauDonMoi(); setKenhId(id);', '    batDauDonMoi(); setKenhId(id);\n    if (xong && !daIn) return;', 1)], r'✗ K40 ', B),
+  ('VS-MA-TRUNG-CHI-KIEM-TRUOC', [(NC, ',\n    UNIQUE (kenh_id, ma_san_chuan))`);', ')`);', 1),
+    (KL, '  try {   // UNIQUE (kenh_id, ma_san_chuan)', '  if (await donCuaMaSan(tx, kenh.id, maSanChuan)) return { trung: true };\n  try {   // UNIQUE (kenh_id, ma_san_chuan)', 1)], r'✗ K17b ', B),
+  ('VS-DOI-SOAT-SAN-AN-THE', [(QDS, '{dongDonSan(t?.don_san).length > 0 && (', '{false && dongDonSan(t?.don_san).length > 0 && (', 1)], r'✗ K26d ', B),
+  ('VS-DOI-SOAT-SAN-LUON-HIEN', [(QDS, '{dongDonSan(t?.don_san).length > 0 && (', '{(dongDonSan(t?.don_san).length > 0 || true) && (', 1)], r'✗ K26d ', B),
+  ('VS-SO-SACH-SAN-AN', [(QSS, '<Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />',
+    '{false && <Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />}', 1)], r'✗ K26e ', B),
+  ('VS-SO-SACH-SAN-SAI-SO', [(QSS, 'so={vnd(kq.ban_hang.trong_do_san)}', 'so={vnd(kq.ban_hang.tong_ban)}', 1)], r'✗ K26e ', B),
 ]
 
 

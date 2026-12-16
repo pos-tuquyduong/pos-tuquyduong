@@ -320,7 +320,7 @@ async function main() {
     const doiChung = await ghiThang(990001, GF?.id, 'K17B-MOI');   // đối chứng: cùng câu, mã CHƯA có → ghi được (câu đúng cột — lỗi dưới chỉ do khoá)
     const trung = await ghiThang(990002, GF?.id, 'GF-4821');
     noiLai();
-    await db.run('DELETE FROM pos_don_kenh WHERE order_id IN (990001, 990002)');
+    await db.run('DELETE FROM pos_don_kenh WHERE order_id IN (990001, 990002)').catch(() => {});   // code gốc chưa có bảng — bài không được sập
     k('K17b câu ghi THẲNG vào pos_don_kenh một mã chuẩn đã có ở cùng kênh (GF-4821) → CSDL từ chối (UNIQUE); mã mới cùng câu → ghi được',
       doiChung === 'ghi được' && /UNIQUE/i.test(trung), `${doiChung} · ${trung}`);
   }
