@@ -259,8 +259,8 @@ async function main() {
     k('B2i tệp giả (PDF khai image/png) → 400 ANH_KHONG_HOP_LE', la(gia, 400, 'ANH_KHONG_HOP_LE'), moTa(gia));
     const nhom = await goi('GET', '/api/pos/products/nhom', { tk: tk.nhan_vien });
     const oc = nhom.j.o_co_dinh || {};
-    k('B2j GET /products/nhom (quầy) có o_co_dinh { tat_ca, nap, the } đúng đường hiện tại', la(nhom, 200) && js(Object.keys(oc).sort()) === js(['nap', 'tat_ca', 'the'])
-      && oc.nap === DUONG_O(2, phienBan(png(GIOI_HAN, 'dt'))) && oc.tat_ca === DUONG_O(1, phienBan(jpeg(4000, 'o2_tat_ca'))) && oc.the === DUONG_O(3, phienBan(jpeg(4000, 'o2_the'))), js(oc));
+    k('B2j GET /products/nhom (quầy) có o_co_dinh { tat_ca, nap, the + 5 khoá ANH-O-2 = null } đúng đường hiện tại', la(nhom, 200) && js(Object.keys(oc).sort()) === js(['ban_chay', 'dac_biet', 'hot', 'moi', 'nap', 'tat_ca', 'the', 'uu_dai'])   // ANH-O-2 (LUAT §6.7): danh sách khoá 3 → 8
+      && ['ban_chay', 'dac_biet', 'hot', 'moi', 'uu_dai'].every((ma) => oc[ma] === null) && oc.nap === DUONG_O(2, phienBan(png(GIOI_HAN, 'dt'))) && oc.tat_ca === DUONG_O(1, phienBan(jpeg(4000, 'o2_tat_ca'))) && oc.the === DUONG_O(3, phienBan(jpeg(4000, 'o2_the'))), js(oc));
     const xoa = await goi('DELETE', '/api/pos/products/o/the/anh', { tk: tkChu });
     const xoaQl = await goi('DELETE', '/api/pos/products/o/nap/anh', { tk: tk.quan_ly });
     const sau = (await goi('GET', '/api/pos/products/nhom', { tk: tkChu })).j.o_co_dinh || {};
@@ -328,8 +328,8 @@ async function main() {
     k('B4b mỗi phần tử nhom_ds ĐÚNG 4 khoá { ma, ten, anh, thu_tu } (không lộ id / công tắc)', Array.isArray(nd) && nd.length > 0 && nd.every((x) => js(Object.keys(x).sort()) === js(['anh', 'ma', 'ten', 'thu_tu'])), js(nd && nd[0]));
     k('B4c nhóm tắt "hiện trên App" (nm_an) và nhóm không món (nm_trong) KHÔNG ra', Array.isArray(nd) && !nd.some((x) => ['nm_an', 'nm_trong'].includes(x.ma)));
     const oc = m.j.o_co_dinh;
-    k('B4d /menu o_co_dinh { tat_ca, nap, the } — cùng giá trị quầy (the đã xoá → null)', !!oc && js(Object.keys(oc).sort()) === js(['nap', 'tat_ca', 'the'])
-      && oc.tat_ca === DUONG_O(1, phienBan(jpeg(4000, 'o2_tat_ca'))) && oc.nap === DUONG_O(2, phienBan(png(GIOI_HAN, 'dt'))) && oc.the === null, js(oc));
+    k('B4d /menu o_co_dinh { tat_ca, nap, the + 5 khoá ANH-O-2 = null } — cùng giá trị quầy (the đã xoá → null)', !!oc && js(Object.keys(oc).sort()) === js(['ban_chay', 'dac_biet', 'hot', 'moi', 'nap', 'tat_ca', 'the', 'uu_dai'])   // ANH-O-2 (LUAT §6.7)
+      && ['ban_chay', 'dac_biet', 'hot', 'moi', 'uu_dai'].every((ma) => oc[ma] === null) && oc.tat_ca === DUONG_O(1, phienBan(jpeg(4000, 'o2_tat_ca'))) && oc.nap === DUONG_O(2, phienBan(png(GIOI_HAN, 'dt'))) && oc.the === null, js(oc));
     k('B4e /menu trường cũ giữ nguyên (data[], topping_toi_da_phan, nhu_cau_ds)', Array.isArray(m.j.data) && m.j.data.length === 3 && 'topping_toi_da_phan' in m.j && Array.isArray(m.j.nhu_cau_ds), js(Object.keys(m.j)));
     // nhóm mới thêm ở POS (chỉ dữ liệu, không sửa code) → tự có; nhóm hết món → tự mất
     await themNhom('nm_moi', 10);
@@ -380,7 +380,7 @@ async function main() {
     const [mL, hL, gL, qL] = [await goi('GET', '/api/kh/menu'), await goi('GET', '/api/kh/hang'), await goi('GET', '/api/kh/goi-nap'), await goi('GET', '/api/kh/qua', { tk: tkKhach })];
     dieu.gay = false;
     k('B4o kho ảnh hỏng → /menu /hang /goi-nap /qua VẪN 200, mọi anh null (nhom_ds, o_co_dinh, hạng, gói, quà)',
-      [mL, hL, gL, qL].every((r) => la(r, 200)) && (mL.j.nhom_ds || []).length === 3 && mL.j.nhom_ds.every((x) => x.anh === null) && js(mL.j.o_co_dinh) === js({ tat_ca: null, nap: null, the: null })
+      [mL, hL, gL, qL].every((r) => la(r, 200)) && (mL.j.nhom_ds || []).length === 3 && mL.j.nhom_ds.every((x) => x.anh === null) && js(mL.j.o_co_dinh) === js({ tat_ca: null, nap: null, the: null, ban_chay: null, moi: null, hot: null, dac_biet: null, uu_dai: null })   // ANH-O-2: 8 khoá
       && [hL, gL, qL].every((r) => (r.j.data || []).length > 0 && r.j.data.every((x) => x.anh === null)), js([mL.status, hL.status, gL.status, qL.status]));
     const docDuLieu = sqlDoc.filter((s) => /pos_anh_the/.test(s) && /du_lieu/.test(s) && !/phien_ban = \?/.test(s));
     k('B4p danh sách KHÔNG đọc du_lieu (byte ảnh) — chỉ đường đọc công khai đọc', docDuLieu.length === 0, docDuLieu.join(' | ').slice(0, 120));

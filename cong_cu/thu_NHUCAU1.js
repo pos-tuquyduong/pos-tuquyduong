@@ -622,14 +622,10 @@ async function main() {
   await chay('Màn App khách hàng', async () => {
     const tep = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
     const M = await (await chayMan(tep))({}, traMan(false));
-    const o = M.viec('so-ngay')[0];
-    k('A5f thẻ App khách hàng có ô số ngày "Mới" (mặc định 7 khi chưa cài) + gắn màn Nhu cầu', !!o && String(o.props.value) === '7'
-      && M.tim((e) => typeof e.type === 'function' && e.type.name === 'NhuCau').length === 1, o ? String(o.props.value) : 'không có ô');
-    if (!o) return;
-    await M.bam(o, { target: { value: '10' } });
-    await M.bam(M.viec('luu-so-ngay')[0]);
-    const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
-    k('A5f2 đổi 10 rồi Lưu → gửi { so_ngay_mon_moi: "10" }', g.length === 1 && g[0][2]?.settings?.so_ngay_mon_moi === '10', js(g));
+    // ANH-O-2 (chủ quán duyệt nút riêng): Nhu cầu + ô số ngày "Mới" dời khỏi thẻ App khách hàng — ô số ngày sang màn Nhãn món (thử ở thu_ANHO2.js G8–G9), Nhu cầu sang thẻ `nhuCau`
+    const st = fs.readFileSync(path.join(CLIENT, 'pages', 'Settings.jsx'), 'utf8');
+    k('A5f thẻ Cài đặt `nhuCau` mở màn Nhu cầu (NhuCau.jsx); thẻ App khách hàng KHÔNG còn ô số ngày "Mới" lẫn màn Nhu cầu', /tab === 'nhuCau' \? \(\s*<NhuCau \/>/.test(st)
+      && M.viec('so-ngay').length === 0 && M.tim((e) => typeof e.type === 'function' && e.type.name === 'NhuCau').length === 0, `${M.viec('so-ngay').length}`);
     // WALLET-1 (ghép main b121eaed): thẻ cùng màn có mục "Thẻ Ví Apple" — trạng thái đọc qua theViApi (api giả: chưa cài chứng chỉ, công tắc tắt). ĐỎ trên code gốc b121eaed (chưa có mục này).
     await cho();
     const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
