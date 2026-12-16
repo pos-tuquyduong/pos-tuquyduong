@@ -67,3 +67,13 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi đường tạo đơn quầy / App (ngoài nhánh kênh). Không gọi API thật của sàn (đợt sau).
+
+## Chat POS bàn 51 duyệt kế hoạch (chủ quán trả lời 13.12.2026 15:30, ghi 16.12) — LUẬT, không hỏi lại
+- Kế hoạch a58726d: ĐỒNG Ý. Q2–Q11 = theo ĐỀ XUẤT của máy (chủ quán chọn A cho cả 10 câu K2–K11).
+- Q1 (demo 13.12): chat KHÔNG chép demo vào kho. Máy làm theo demo 01.11 + 9 câu chủ quán 14:38 + **sửa bản mẫu `ban_mau_pos/` TRƯỚC**,
+  chạy `bash ban_mau_pos/chay_thu.sh` (số phép không giảm), push, ghi một dòng "chờ chủ quán xem bản mẫu" vào trang_thai.md rồi mới code màn quầy
+  (không dừng chờ — chủ quán xem khi gộp; lệch thì sửa ở vòng sau).
+- Q11: phiếu này làm **KENH-1a** (mục 2 kế hoạch). KENH-1b (báo cáo + đối soát tuần) là phiếu riêng sau khi 1a gộp.
+- main đã đi tiếp (hiện f0a7bce, hợp đồng v57, bước nâng cấp kế tiếp 089) — ghép `origin/main` vào nhánh trước khi code; số hợp đồng chat đánh lại lúc gộp.
+- Chủ quán đã lùi khai trương sang T2 21.12 → xong là gộp ngay khi cổng xanh.
+
