@@ -40,3 +40,8 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa sổ kho cũ (chỉ thêm dòng).
+
+## Chat POS bàn 51 duyệt kế hoạch (16.12.2026 19:05) — theo luật chủ quán, chủ quán bảo "triển khai nốt tất cả" (17:46)
+- Kế hoạch 801537b9: ĐỒNG Ý toàn bộ, theo đề xuất của máy:
+  Q1 một luật chung "lô đã dùng thì không huỷ" cho mọi phiếu có lô · Q2 giữ KHO-THE-1 1A (sổ quyết định 01.12 thắng phiếu) · Q3 giá vốn lịch sử giữ nguyên · Q4 chấp nhận, ghi Phát hiện.
+- Làm tới hết (bài thử đỏ → vá → đột biến → soát → báo cáo 7 mục), push, KHÔNG gộp.
