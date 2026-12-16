@@ -101,6 +101,121 @@ Kết quả (16.12): đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 
    GrabFood", không phí; tờ 2 "BILL NỘI BỘ", có DỰ KIẾN VỀ → "In · ghi đơn". Nhập lại đúng mã đó lần nữa → báo trùng, không ra đơn.
 3. **Máy tính:** 📦 Đơn → nút 🛍 Sàn → mở đơn vừa ghi → Huỷ → "Sàn huỷ" + "Chưa pha" → Huỷ đơn. Hôm nay › Đối soát: tiền mặt két KHÔNG đổi vì đơn sàn.
 
+## Soát độc lập — vòng 1 (/ra-soat, 16.12, HEAD d8c5cd05) — chép nguyên văn
+
+```
+KHÔNG ĐẠT
+
+Nói ngắn gọn: phần máy chủ (đường tiền, chặn trùng mã, danh sách trắng, huỷ "Sàn huỷ", một giao dịch) chắc chắn và bài thử có giá trị thật. Còn 2 lỗi chặn gộp. Một là màn Đối soát chưa hiện dòng "Đơn sàn": máy chủ đã trả dữ liệu nhưng không màn nào đọc. Hai là tem và phiếu pha chế in qua Trạm in thiếu ô mã sàn. Ngoài ra còn 2 mục nghiệm thu chưa có bằng chứng: ca đơn quầy giữ nguyên điểm / ví / hạng (ca K30 kế hoạch hứa), và soát bảo mật.
+
+Mình đã chạy ở HEAD d8c5cd05:
+- `node cong_cu/thu_KENH1a.js` → 88 đạt · 0 hỏng.
+- `node thu/thu_kenh.js` (bản mẫu) → 53 · 0.
+- `python3 viec/KENH-1/dot_bien.py BV-MA-TRUNG BV-O-SO-TEM VS-GIA-SUA-AM` → đối chứng xanh, BẮT 3/3.
+- Build client ra thư mục nháp → `index-C5K37-Q2.js`, TRÙNG tên băm với `client/dist/assets/` (P1 đạt).
+
+LỖI TÌM ĐƯỢC:
+1. `client/src/components/DoiSoat.jsx` (không có chỗ nào đọc `don_san`) + `client/src/components/SoSach.jsx:47-50` (không đọc `trong_do_san`) — máy chủ đã thêm hai trường này:
+   - `don_san` ở `server/utils/doiSoat.js:201-206,241`;
+   - `trong_do_san` ở `server/utils/doiSoat.js:253`.
+   Grep cả `client/src` tìm `don_san|trong_do_san|san_revenue` → 0 chỗ.
+   Hậu quả: phiếu đòi "Đối soát ngày tách dòng Đơn sàn (sàn trả sau)" (và LUAT §5: tính năng tiền mới phải đưa vào màn Đối soát), nhưng chủ quán KHÔNG nhìn thấy dòng này. Sổ sách cũng chỉ hiện "Tổng bán" gồm cả tiền sàn mà không có dòng tách. Trước khi KENH-1b có đối soát tuần, tiền sàn không có chỗ đối soát nào trên màn hình. Kế hoạch mục 1a ghi rõ phần này thuộc 1a.
+   Khuôn: K4 (dữ liệu làm một nửa, không ai đọc) + K6 (LUAT §5).
+2. Tem và phiếu pha chế in qua Trạm in thiếu ô mã sàn.
+   - `server/utils/hangDoiIn.js:228-235` (`duLieuVe`) gửi cho trạm `order: { ...o, items }` là dòng `pos_orders` thô — không gọi `ganThongTinDon`, nên đơn không có khoá `kenh`.
+   - `client/src/pages/TramIn/VeTrang.jsx:58` gọi `dungBoIn(d.order, …)` → `client/src/utils/inPhieu.js:125` `oSoDon` trả null → tem in "GF0012" (dòng 180), phiếu pha chế in "ORD-…-GF0012" (dòng 199), thay vì "GF <mã sàn>" như Q6 đã duyệt.
+   - Trạm in là đường in CHÍNH khi trạm bật (`InvoicePrint.jsx:28,199` gửi POST /in/lenh). Riêng đường in qua trình duyệt thì đúng, nên hai đường cho kết quả khác nhau.
+   - Ca K23c chỉ dựng dữ liệu từ GET /orders (`thu_KENH1a.js:423-427`), nên không bắt được.
+   - Bill gửi trạm vẫn đúng, vì `hoa_don.kenh` có ô số.
+   Khuôn: K4 (đường in song song).
+3. Thiếu ca K5 "đơn quầy y nguyên (giá, điểm, ví, hạng)" mà phiếu ghi ở mục Nghiệm thu, kế hoạch hứa là K30 (`ke_hoach.md:204`). Grep `K30` trong `cong_cu/thu_KENH1a.js` → 0 chỗ. Hiện chỉ có K9 (giá đơn quầy trả tiền mặt), K24c / K24f (tờ in), K12, K36b; điểm, ví, hạng chỉ dựa vào bài cũ.
+   Khuôn: K5.
+4. Chưa có dòng `SOÁT BẢO MẬT` và chưa có kết quả `node tu_chay/cong.js chay` trong `trang_thai.md` (phiếu "/soat-bao-mat"; LUAT §6.3). Có thể là bước sau — nhưng chưa có thì chưa xong.
+   Khuôn: K6.
+5. K3 — ca K8c gia_sua −1 dùng đơn MỘT dòng (`thu_KENH1a.js:211-214`), nên vi phạm HAI phép cùng lúc (giá sửa < 0, và tổng −1 < giảm 0).
+   - Đã đo: đột biến VS-GIA-SUA-AM bị bắt nhờ lỗi `GIAM_QUAN_SAI` chứ không phải phép giá sửa.
+   - Cách sửa: thêm một dòng giá dương vào ca để chỉ còn đúng phép giá sửa bị vi phạm.
+   - K17 cũng không phân biệt được UNIQUE trong câu ghi với "SELECT kiểm trước", vì giao dịch đã xếp hàng nên kiểu nào cũng xanh. Kế hoạch có đột biến VS-MA-TRUNG-CHI-KIEM-TRUOC nhưng đã bỏ.
+   - K23c thử một đường in, bỏ đường trạm (xem lỗi 2).
+6. K1 — chú thích sai:
+   - `client/src/pages/BanHang/BanHangMoi.jsx:24` mang chú thích "TAM-DUNG-BH-1: tạm dừng…" (bị dời từ dòng 21).
+   - `client/src/pages/Settings.jsx:22` mang "// NAP-1: thẻ Gói nạp tiền" (bị dời từ dòng 21).
+   - `trang_thai.md:43` ghi "ca K28c chạy dọn thật", nhưng ca chỉ gọi `/don-thu/liet-ke` (`thu_KENH1a.js:432`) — đường xoá thật của đơn sàn chưa chạy.
+   - `server/routes/hoaDon.js:164` ghi "số đã chụp lúc bán", nhưng `ten`, `tien_to`, `mau`, `o_so` đọc từ `pos_kenh` HIỆN TẠI (JOIN ở `server/kenh/duLieu.js:17-18`): đổi tiền tố / tên kênh thì in lại bill cũ ra tiền tố mới, lệch với mã đơn.
+7. Nhỏ:
+   - `server/kenh/duong.js:148` — `gia_sua` không có trần (`Number.isInteger(1e21)` vẫn qua) → `total_price` vượt số nguyên an toàn.
+   - `server/kenh/duong.js:156` — `kenh_id` không phải số nguyên trả mã `KENH_TAT` (sai nghĩa).
+   - `CaiDatKenh.jsx:17` — "4,55" bị làm tròn im lặng thành 4,6%.
+
+NGHI NGỜ:
+- Bill nội bộ chỉ in khi cài đặt `invoice_so_to = 2`: `ManKetThuc.jsx:29` lấy số tờ theo cài đặt, `hangDoiIn.js:154` cũng vậy. Quán đặt 1 tờ thì đơn sàn chỉ ra bill túi, mất bill "KHÔNG ĐƯA KHÁCH" mà phiếu bắt buộc. Mặc định là 2 nên chưa kết luận là lỗi — cần biết cài đặt thật của quán.
+- Q12 / bất biến I6: `cong_cu/gia_lap/bat_bien.js:102-107` chạy trên MỌI đơn, nên từ đơn sàn đầu tiên Đối soát sẽ đỏ vĩnh viễn. `trang_thai.md` đã ghi rõ ở Q12 — chờ chủ quán, KHÔNG tính là máy bỏ sót, nhưng đây là điều kiện chặn gộp.
+- Trước khi có 1b (đối soát tuần), đơn sàn với mã tự bịa là lối "thu tiền mặt rồi ghi như đơn sàn". Lối này chỉ hở khi chủ quán đã bật kênh (mặc định tắt). Kế hoạch mục 11 đã nêu, nhưng lỗi 1 làm mất luôn chỗ nhìn thấy.
+- `client/src/components/InvoicePreview.jsx:459-473` (mẫu in cũ) sẽ in chữ thô "san" nếu đường in cũ còn được dùng.
+
+NGHIỆM THU: 21/25 mục có bằng chứng (không tính ý 6 và ý 9 — chủ quán duyệt chuyển sang KENH-1b; không tính I6/I21/K26c — chờ chủ quán Q12).
+
+Mục có bằng chứng:
+
+| Mục | Bằng chứng |
+|---|---|
+| Ý 1 | K1, K1b, K2, K2b, K2c, K3 |
+| Ý 2 | K4, K5, K6, K6a–c; nút In bảng giá chỉ có ở bản mẫu K18b — mã thật là `window.print()` in cả trang |
+| Ý 3 | K7 |
+| Ý 4 | K8, K8b, K8c, K8g, K9 |
+| Ý 5 | K10, K11, K12, K12b, K12c, K13b |
+| Ý 7 | thu_kenh; HangKenh đặt trên ThanhKhach (`BanHangMoi.jsx` diff) |
+| Ý 8 | 326 phép ≥ 273, bản mẫu commit trước |
+| Mã sàn bắt buộc / không trùng | K14–K17 |
+| Tên khách tuỳ chọn, giảm quán chịu | K7c, K8d, K8e |
+| Không điểm / ví / voucher / khách | K19, K19b, K19c, K20 |
+| Trừ kho | K21, K21b, K22 |
+| Không Ahamove | K20 |
+| Không nút thu, In mới ghi | bản mẫu + GioKenh |
+| Bill túi | K24, K24a, K24d |
+| Bill nội bộ | K24e |
+| Lỗi máy in không rollback | K25 |
+| Không vào két | K26a, K26 (phía máy chủ) |
+| Bước 089, sao lưu, khôi phục | K27, K27b, K28, K28a, K28c, SAOLUU2 F1b, KHO1 J2b |
+| Một giao dịch, chống bấm hai lần, getNow | K15, K18, K18b, K18c, K29 |
+| Đột biến | 49 tên, kiểm lại 3/3 BẮT |
+| Không đổi /api/kh | diff không chạm `server/routes/kh/` |
+| Thử tay | `trang_thai.md` mục Thử tay |
+
+Mục thiếu:
+- (a) Dòng "Đơn sàn" ở MÀN Đối soát — lỗi 1.
+- (b) Tem và phiếu pha chế "như đơn thường" khi in qua Trạm in — lỗi 2.
+- (c) Ca K5 đơn quầy giữ nguyên điểm / ví / hạng (K30) — lỗi 3.
+- (d) /soat-bao-mat (+ cổng cong.js) — lỗi 4.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy đủ 49 đột biến (chỉ kiểm lại 3).
+- Chưa chạy `npm test --day-du` toàn bộ và `bash ban_mau_pos/chay_thu.sh` — người gác chặn `bash` / `for`; mình chỉ chạy riêng thu_kenh.js.
+- Chưa thử Turso thật (K17 / K18b chạy trên libsql tệp cục bộ; chongTrung.js tự ghi "Turso CHƯA KIỂM").
+- Chưa xem giao diện thật trên iPhone.
+- Chưa soát chi tiết từng dòng của `ban_mau_pos/ban_mau_pos.html` (269 dòng đổi) so với demo 13.12 — máy cũng không đọc được demo này.
+- Chưa chạy bản GỐC của 9 bài cũ đã sửa — đối chiếu bằng `bang_chung_do.txt`.
+
+ĐƠN GIẢN (mục 8):
+- Ô số được tính ở HAI nơi: `server/routes/hoaDon.js` (khoiKenh `o_so`) và `client/src/utils/inPhieu.js:125` (`oSoDon`). Lỗi 2 sinh ra chính từ đó. Gọn hơn: tem / phiếu đọc `hoa_don.kenh.o_so` (trạm đã có `d.hoa_don`), hoặc `duLieuVe` gọi `ganThongTinDon([o])` — một nguồn.
+- `client/src/utils/hoaDon.js` hàm `phanNghin(pn)` chép lại `phanTram` ở `client/src/pages/BanHang/kenh.js:13`, lại TRÙNG TÊN với `phanNghin(tien, pn)` ở `server/kenh/tinh.js` nhưng khác nghĩa → dùng lại `phanTram`.
+- `server/kenh/duong.js:64-80` — GET / và GET /tat-ca có thân giống hệt nhau → một hàm `traKenh(chiBat)`.
+- Nút "In bảng giá" (`CaiDatKenh.jsx:110`) gọi `window.print()`, in cả trang Cài đặt (form, ô nhập) chứ không phải bảng giá A4 như kế hoạch.
+- Hai trường `don_san` / `trong_do_san` hiện là dữ liệu không ai đọc (code chết) cho tới khi có màn hiển thị.
+
+Ngoài việc này (có từ trước): `server/routes/orders.js:143-148` todayStats `SUM(total)` cộng cả đơn đã huỷ.
+
+BÀI HỌC:
+- KHOÁ (đề xuất):
+  - (1) Bài thử đường TRẠM: dựng `duLieuVe(orderId)` của đơn sàn rồi gọi `dungBoIn` → tem / phiếu phải mang "GF <mã sàn>". Đột biến: bỏ `kenh` khỏi `d.order`.
+  - (2) Bài thử màn: `DoiSoat.jsx` vẽ khối `don_san` (đột biến "không vẽ") — trường máy chủ thêm cho một màn phải có ca dò chính màn đó.
+  - (3) K8c thêm dòng giá dương để ca chỉ vi phạm đúng phép giá sửa.
+- NGUYÊN TẮC (KHUON_LOI K4): "Dữ liệu in có ≥ 2 đường dựng đơn (GET /orders gắn `ganThongTinDon` · `duLieuVe` của trạm đọc thẳng pos_orders) — thêm khoá vào đơn cho tờ in thì grep MỌI nơi dựng `order` cho `dungBoIn` / `danhSachTo`."
+- NGUYÊN TẮC (K4 / LUAT §5): "Thêm trường cho Đối soát / Sổ sách ở máy chủ → cùng phiếu sửa màn đọc trường đó; grep `client/src` theo tên trường phải ≥ 1 chỗ."
+- BỎ: không có.
+```
+
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
