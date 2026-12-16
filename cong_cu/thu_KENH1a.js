@@ -134,6 +134,10 @@ async function main() {
     k('K2b nhập đơn vào kênh TẮT (ShopeeFood) → 400 KENH_TAT, không đơn', r.status === 400 && r.code === 'KENH_TAT' && (await soDon()) === n0, moTa(r));
     const r2 = await donSan({ kenh_id: 999999, ma_san: 'X1', items: [mon(TRA)] });
     k('K2c kênh không tồn tại → 400 KENH_TAT, không đơn', r2.status === 400 && r2.code === 'KENH_TAT' && (await soDon()) === n0, moTa(r2));
+    const r3 = await donSan({ kenh_id: String(GF?.id), ma_san: 'X2', items: [mon(TRA)] });
+    const r4 = await donSan({ ma_san: 'X3', items: [mon(TRA)] });
+    k('K2d kenh_id dạng chuỗi / thiếu → 400 KENH_SAI (không phải "kênh tắt"), không đơn', r3.status === 400 && r3.code === 'KENH_SAI' && r4.status === 400 && r4.code === 'KENH_SAI'
+      && (await soDon()) === n0, `${moTa(r3)} · ${moTa(r4)}`);
   }
   {
     const them = await goi('POST', '/kenh', { ten: 'Loship', tien_to: 'ls', mau: '#123456', cong_pn: 200, phi_pn: 200, thue_pn: 45, bat: 1, pin: PIN });
@@ -172,6 +176,13 @@ async function main() {
     const bo = await goi('PUT', `/kenh/${GF?.id}/gia-rieng`, { product_id: TRA.id, gia: null, pin: PIN });
     const b4 = (await goi('GET', '/kenh', null, tk.staff)).data?.find((x) => x.tien_to === 'GF')?.bang_gia || {};
     k('K6c bỏ giá riêng (gia null) → Trà về 31.000', bo.status === 200 && b4.mon?.[TRA.id] === 31000, `${moTa(bo)} ${b4.mon?.[TRA.id]}`);
+    // quầy: tờ "In bảng giá" (A4) dựng từ bảng giá THẬT — đúng món + giá kênh, tên thoát HTML
+    const KQ6 = await napQuay('pages', 'BanHang', 'kenh.js');
+    const gf6 = (await goi('GET', '/kenh', null, tk.staff)).data?.find((x) => x.tien_to === 'GF');
+    const to6 = KQ6.bangGiaIn ? KQ6.bangGiaIn(gf6 || {}, [{ id: TRA.id, name: 'Trà <b>KENH</b>' }, { id: CF.id, name: 'Cà phê KENH' }, { id: -1, name: 'Món không có giá' }]) : '';
+    k('K6d tờ In bảng giá: "Bảng giá GrabFood", Trà 31.000đ, Cà phê 40.000đ; món không có giá kênh không in; tên thoát HTML (&lt;b&gt;)',
+      /Bảng giá GrabFood/.test(to6) && /Trà &lt;b&gt;KENH&lt;\/b&gt;<\/td><td[^>]*>31\.000đ/.test(to6) && /Cà phê KENH<\/td><td[^>]*>40\.000đ/.test(to6)
+      && !/Món không có giá/.test(to6) && !/<b>KENH/.test(to6), KQ6.loiNap || to6.slice(0, 400));
   }
 
   // ═══ B · đơn sàn ═══
@@ -210,9 +221,10 @@ async function main() {
       && hd.hoa_don?.tien?.tong === 68000, js(hd.hoa_don?.kenh));
     const r0 = await donSan({ kenh_id: GF?.id, ma_san: 'S8B', items: [mon(TRA, 1, { gia_sua: 0 })] });
     k('K8b gia_sua 0 (sàn tặng món) → 200, tổng 0', r0.status === 200 && Number((await don(r0.order?.id))?.total) === 0, moTa(r0));
-    for (const [ten, v] of [['−1', -1], ['1,5', 1.5], ['"abc"', 'abc'], ['"28000" (chuỗi)', '28000']]) {
+    // hai dòng: dòng Trà mang gia_sua sai, dòng Cà phê đúng — chỉ vi phạm đúng phép gia_sua (K3), 1e21 = số nguyên nhưng không an toàn (cộng nhân sai)
+    for (const [ten, v] of [['−1', -1], ['1,5', 1.5], ['"abc"', 'abc'], ['"28000" (chuỗi)', '28000'], ['1e21 (quá số nguyên an toàn)', 1e21]]) {
       const n0 = await soDon();
-      const x = await donSan({ kenh_id: GF?.id, ma_san: 'S8C' + soGui, items: [mon(TRA, 1, { gia_sua: v })] });
+      const x = await donSan({ kenh_id: GF?.id, ma_san: 'S8C' + soGui, items: [mon(TRA, 1, { gia_sua: v }), mon(CF)] });
       k(`K8c gia_sua ${ten} → 400 GIA_SUA_SAI, không đơn`, x.status === 400 && x.code === 'GIA_SUA_SAI' && (await soDon()) === n0, moTa(x));
     }
     const bang = await donSan({ kenh_id: GF?.id, ma_san: 'S8D', giam_quan: 31000, items: [mon(TRA)] });
@@ -286,6 +298,26 @@ async function main() {
     const x = await donSan({ kenh_id: GF?.id, ma_san: 'D19D' + soGui, items: [mon(TRA, 1, them)] });
     k(`K19b dòng món kèm ${ten} → 400 KENH_KHONG_NHAN`, x.status === 400 && x.code === 'KENH_KHONG_NHAN', moTa(x));
   }
+  {   // K30 (K5): đơn QUẦY của khách hạng Vàng trả bằng ví, lúc đang có kênh bật → giá / giảm hạng / ví / điểm / hạng y như cũ (số tay)
+    const sdt = '0937300030';
+    const V = await mot("SELECT id FROM pos_membership_tiers WHERE name = 'Vàng'");
+    await db.run('UPDATE pos_membership_tiers SET discount_percent = 20 WHERE id = ?', [V?.id]);   // Trà 25.000 − 20% = 20.000 (chẵn nghìn — làm tròn nào cũng không che)
+    await db.run("INSERT INTO pos_customers (phone, name, sx_status, created_at, updated_at) VALUES (?, 'Khách K30', 'active', ?, ?)", [sdt, getNow(), getNow()]);
+    await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
+      VALUES (?, ?, 'Vàng', 0, NULL, '2026-01-01T00:00:00', '2099-01-01T00:00:00')`, [sdt, V?.id]);
+    await db.run('INSERT INTO pos_wallets (phone, balance, thuong, total_topup, total_spent, created_at, updated_at) VALUES (?, 100000, 0, 100000, 0, ?, ?)', [sdt, getNow(), getNow()]);
+    for (const [kh, gt] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '1000']]) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [kh, gt]);
+    const q = await goi('POST', '/orders', { customer_name: 'Khách K30', customer_phone: sdt, items: [mon(TRA)], payment_method: 'balance', balance_amount: 20000 }, tk.staff);
+    const o = q.order?.id ? await don(q.order.id) : null;
+    const dq = o ? await mot('SELECT unit_price FROM pos_order_items WHERE order_id = ?', [o.id]) : null;
+    const vi = await so('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]);
+    const diem = o ? await so("SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [o.id]) : NaN;
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('loyalty_enabled', 'false')");
+    k('K30 đơn quầy khách Vàng (20%) trả ví: giá dòng 25.000, giảm hạng 5.000, tổng 20.000; ví 100.000 → 80.000; +20 điểm (1 điểm / 1.000đ); vẫn 1 thẻ Vàng; không dòng sàn',
+      q.status === 200 && Number(dq?.unit_price) === 25000 && Number(o?.tier_discount) === 5000 && Number(o?.total) === 20000 && vi === 80000 && diem === 20
+      && o?.payment_method === 'balance' && (await so('SELECT COUNT(*) FROM pos_membership_purchases WHERE customer_phone = ?', [sdt])) === 1 && !(await dk(o?.id)),
+      `${moTa(q)} giá ${dq?.unit_price} giảm hạng ${o?.tier_discount} tổng ${o?.total} ví ${vi} điểm ${diem} ${o?.payment_method}`);
+  }
 
   // ═══ E · kho ═══
   muc('[E] Kho — trừ kho như đơn quầy; hết hàng không ghi đơn; "Bán không kiểm kho" vẫn nhập được');
@@ -347,6 +379,17 @@ async function main() {
     await db.run("INSERT OR REPLACE INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi) VALUES (1, 'x', ?, 'thu')", [getNow()]).catch(() => {});
     const in1 = await goi('POST', '/in/lenh', { order_id: o1?.id, loai: ['pha_che', 'tem', 'bill'] }, tk.staff);
     k('K23b trạm bật → đơn sàn tạo lệnh in phiếu pha chế + tem + bill như đơn quầy', in1.status === 200 && (in1.ids || []).length >= 3, `${moTa(in1)} ${js(in1.ids)}`);
+    // K23d: TRẠM IN nhận lệnh (POST /in/may/nhan → tramNhan) — tem + phiếu pha chế dựng từ du_lieu.order THẬT (món thật của đơn) như màn Trạm in
+    const HDI = require(path.join(MAY_CHU, 'utils', 'hangDoiIn.js'));
+    const IQ = await napQuay('utils', 'inPhieu.js');
+    const sanSang = Object.fromEntries(Object.values(HDI.MAY_CUA || {}).map((m) => [m, 'san_sang']));
+    const nhan = {};
+    imLang();
+    try { for (let i = 0; i < 4; i++) { const l = (await HDI.tramNhan(sanSang, null, [])).lenh; if (!l) break; if (l.du_lieu?.order?.id === o1?.id) nhan[l.loai] = l.du_lieu; } } finally { noiLai(); }
+    const cfgKP = { khong_pha: [] };
+    const maTram = [nhan.tem && IQ.dungTem ? IQ.dungTem(nhan.tem.order, {}, cfgKP)[0]?.ma : null, nhan.pha_che && IQ.dungPhieuPhaChe ? IQ.dungPhieuPhaChe(nhan.pha_che.order, {}, cfgKP).ma : null];
+    k('K23d in qua TRẠM IN: tem + phiếu pha chế đơn sàn (du_lieu trạm nhận) mang ô số "GF GF-4821"', js(maTram) === js(['GF GF-4821', 'GF GF-4821']),
+      IQ.loiNap || `${js(Object.keys(nhan))} ${js(maTram)}`);
   }
 
   // ═══ G · huỷ / xoá / đường tiền song song ═══
@@ -409,6 +452,15 @@ async function main() {
     const dongLS = (th.don_san || []).find((x) => x.ten === 'Loship');
     k('K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 40.300 (trên 60.000: phí 20% 12.000, thuế 4,5% 2.700); két tiền mặt KHÔNG đổi', l.status === 200
       && dongLS?.so_don === 1 && dongLS?.tong === 55000 && dongLS?.du_kien_ve === 40300 && js(th.tien_mat) === js(tm0), `${moTa(l)} ${js(th.don_san)}`);
+    // MÀN Đối soát (client/src/components/DoiSoat.jsx) vẽ dòng "Đơn sàn" từ tongHop().don_san THẬT ở trên qua hàm thuần doiSoatSan.js
+    const DSQ = await napQuay('components', 'doiSoatSan.js');
+    const dongMan = DSQ.dongDonSan ? DSQ.dongDonSan(th.don_san) : [];
+    const manDS = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'DoiSoat.jsx'), 'utf8');
+    k('K26d MÀN Đối soát: dòng "Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ"; DoiSoat.jsx vẽ dongDonSan(t.don_san)',
+      dongMan.includes('Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ') && /dongDonSan\(t\.don_san\)\.map\(/.test(manDS)
+      && js(DSQ.dongDonSan ? DSQ.dongDonSan([]) : null) === '[]', DSQ.loiNap || js(dongMan));
+    const manSS = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'SoSach.jsx'), 'utf8');
+    k('K26e MÀN Sổ sách vẽ dòng "Trong đó sàn thu hộ" từ ban_hang.trong_do_san', /<Dong ten="Trong đó sàn thu hộ[^"]*" so=\{vnd\(kq\.ban_hang\.trong_do_san\)\}/.test(manSS));
     const ss1 = await doiSoat.soSach(ngay, ngay);
     k('K26b Sổ sách: tổng bán +55.000, "trong đó sàn" +55.000, tiền vào (tiền mặt / CK) không đổi', ss1.ban_hang.tong_ban - ss0.ban_hang.tong_ban === 55000
       && (ss1.ban_hang.trong_do_san ?? NaN) - (ss0.ban_hang.trong_do_san ?? 0) === 55000 && js(ss1.tien_vao) === js(ss0.tien_vao), `${js(ss0.ban_hang)} → ${js(ss1.ban_hang)}`);
