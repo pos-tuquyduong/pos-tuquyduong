@@ -13,7 +13,7 @@
   (xanh trên gốc, là ca "phải KHÔNG đổi": S4 ba khoá cũ · S10 mã lạ abc / constructor / tat_ca2 → 404 · S12 không token → 401 · N3 người không phải chủ quán không thấy nút)
 
 ## Bài CŨ sửa (hành vi chủ quán duyệt đổi — LUAT §6.7 danh sách khoá, §6.8) — bản mới ĐỎ trên gốc, XANH sau vá
-  thu_ANHAPP1.js  gốc 83 đạt · 5 hỏng  (B2j · B4d · B4o đỏ vì khoá 3 → 8; B1e · B3i đỏ SẴN trên main, không liên quan — ghi Phát hiện)
+  thu_ANHAPP1.js  gốc 85 đạt · 3 hỏng  (B2j · B4d · B4o đỏ vì khoá 3 → 8). Ngoài ra B1e (6 → 7 bảng) · B3i (nk.ghi) đỏ SẴN trên gốc với bản cũ của bài (từ NHATKY-CAIDAT-1) — nay sửa đúng thực tế để bài xanh 88 · 0 như phiếu bắt (cổng A11)
   thu_GIAODIEN2.js gốc 118 đạt · 5 hỏng (A1c + 4 ca B1: nút / thẻ mới)
   thu_GONMENU1.js  gốc 78 đạt · 1 hỏng  (A3c)
   thu_GONMENU2.js  gốc 61 đạt · 2 hỏng  (B2c 12 nút · B3a 20 nút)
