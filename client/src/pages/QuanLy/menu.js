@@ -76,6 +76,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
     { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
+    { ten: 'Kênh bán', to: '/settings?the=kenh', quyen: 'manage_products', tuKhoa: ['grab', 'shopee', 'be', 'xanh sm', 'kenh ban', 'san'] },   // KENH-1a
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
     { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1

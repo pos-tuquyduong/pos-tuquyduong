@@ -232,7 +232,9 @@ async function duLieuVe(orderId) {
   const ma = [...new Set(items.map((m) => m.product_code).filter(Boolean))];
   const nhom = ma.length ? Object.fromEntries((await query(`SELECT code, category FROM pos_products WHERE code IN (${ma.map(() => '?').join(',')})`, ma))
     .map((p) => [p.code, p.category])) : {};
-  return { order: { ...o, items }, hoa_don: await dungHoaDon(o), settings, nhom };
+  const hoaDon = await dungHoaDon(o);
+  // KENH-1a: đơn sàn mang khối `kenh` của hoá đơn (tiền tố + mã sàn) — tem / phiếu pha chế in ô số "GF <mã sàn>" như đường in trình duyệt (GET /orders)
+  return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}) }, hoa_don: hoaDon, settings, nhom };
 }
 
 const ipNoiBo = (ip) => typeof ip === 'string' && net.isIPv4(ip) && NOI_BO.test(ip);

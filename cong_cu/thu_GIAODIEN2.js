@@ -47,6 +47,7 @@ const BANG = [
   ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
+  ['Cài đặt quán', 'Kênh bán', '/settings?the=kenh', 'manage_products'],   // KENH-1a: xem bảng giá kênh (GET /kenh/tat-ca cùng quyền); sửa chỉ chủ quán + PIN
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
