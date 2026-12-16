@@ -40,6 +40,21 @@ Code chỉ bắt đầu SAU khi KENH-1a gộp (cùng `orders.js` / màn Bán hà
 12. Hợp đồng `HOP_DONG_API_KH.md`: kết quả nhập mã có thêm số tiền thừa đã vào ví; lịch sử ví có loại mới (tiền lẻ / tiền thừa đơn #…). Chỉ THÊM; số PHIEN_BAN tạm, chat
     đánh lại lúc gộp + thư App KH.
 
+## Nhập mã voucher trong App — UI và logic chuẩn (chủ quán 16.12 17:41: "cần UI và logic chuẩn")
+Chủ quán 17:31: quà khách mới = **nhân x điểm đơn đầu** (KHÔNG còn mã khuyến mãi khách mới từ QR); QR = tải App; MỘT mã số trên bill cho mọi thứ.
+- **MỘT cửa** cho App: `POST /api/kh/nhap-ma-bill` `{ ma }` (tên chính xác máy đề xuất), SĐT lấy từ token. Trong MỘT giao dịch: điểm × hệ số (luật hiện nay của
+  nhanDiemMaBill) + tiền thừa vào ví + đánh dấu đã nhận. Cửa cũ `/nhan-diem`, `/nhan-ma-bill` giữ chạy song song ít nhất một đợt (luật hợp đồng), ghi "sắp bỏ".
+- **Thành công một phần là THÀNH CÔNG:** điểm bị chặn (chỉ lần đầu, nhân điểm tắt, đơn Giờ vàng) mà có tiền thừa → 200, `diem_cong: 0` + `ly_do_diem` (mã + câu
+  tiếng Việt), tiền thừa vẫn vào ví. Chỉ lỗi khi KHÔNG có gì để nhận.
+- **Gửi lại an toàn (mạng chập chờn):** cùng khách nhập lại mã MÌNH đã nhận → 200 với đúng số đã nhận lần trước (`da_nhan_truoc: true`), không cộng lần hai.
+  Khách KHÁC nhập mã đã nhận → 409 `MA_DA_DUNG`.
+- **Trả về:** `diem_cong`, `he_so`, `ly_do_diem?`, `tien_thua`, `so_du_vi`, `diem_hien_co`, `ma_don` (hiện "#…"), `da_nhan_truoc`.
+- **Lỗi có `code` + câu dễ hiểu:** mã sai / không có · quá 24 giờ (câu nói rõ giờ hết hạn) · mã đã dùng · đơn đã huỷ / hoàn · thử quá nhiều lần (429, nói số phút) · chưa đồng ý
+  chính sách (cổng có sẵn). Giữ giới hạn lượt thử theo SĐT + IP (giuLuotNhanMa). Mã phải đủ khó đoán — kế hoạch ghi độ dài / số tổ hợp và trần thử.
+- **Bill:** in mã thành nhóm dễ đọc (vd `4821 7730`) + câu "Nhập mã trong App › Nhập mã bill — trước HH:MM DD/MM" (giờ hết hạn THẬT, không ghi "24 giờ").
+  Có dòng tiền thừa / điểm chờ nhận khi có. QR in kèm chữ "Quét để tải App".
+- Ca thử thêm: thành công một phần; gửi lại cùng khách → cùng kết quả, ví / điểm không đổi; khách khác → MA_DA_DUNG; 429; mã đúng định dạng nhưng không có.
+
 ## Ca thử bắt buộc (số mong đợi viết TAY)
 - Bộ số lẻ: 42.750 / 42.250 / 42.500 / 42.501 / 42.000 / 999 / 1.000 — cả vãng lai lẫn có tài khoản; ca ngay trên + ngay dưới 500 và 501 (K3 ngưỡng).
 - CK / QR / ví: không làm tròn (đột biến "làm tròn mọi cách trả" phải BẮT).
