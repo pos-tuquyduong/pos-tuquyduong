@@ -21,6 +21,7 @@ BAI = 'cong_cu/thu_KHO2c.js'
 T, L, DL, D = 'server/kho/tinh.js', 'server/kho/loDaDung.js', 'server/kho/duLieu.js', 'server/kho/duong.js'
 XP = 'client/src/pages/Kho/XemPhieu.jsx'
 LN = 'server/kho/loNguyenLieu.js'
+SP = 'client/src/pages/Kho/suaPhieu.js'
 CHAN = "    if (manh.some((m) => m.lo_id == null)) return { thieu: { khoa, luong: can } };\n"
 CON = "['cho_duyet', 'da_duyet'].includes(cu?.trang_thai) && "
 HUY = "  if (!choSua && " + CON + "(await loDaDung.phanDaDung(tx, id)).length) {"
@@ -59,13 +60,23 @@ DOT_BIEN = [
   ('BV-LOC-DONG', [(DL, "WHERE phieu_id = ? AND COALESCE(loai, '') <> 'chuyen_lo' ORDER BY id", "WHERE phieu_id = ? ORDER BY id", 1)], r'✗ C17 '),
   ('BV-DA-DUNG-DOC', [(D, "phan_da_dung: await loDaDung.tomTat(csdl, id), ", "", 1)], r'✗ C17 '),
   # ── màn (đọc nguồn — phần bấm thật: thao tác tay) ──
+  # ── thân gửi máy chủ (suaPhieu.js — hàm thuần, bài thử CHẠY nó: C21a/b/c/e/f/g) ──
+  ('VS-GIA-MAN-DOI', [(SP, "{ gia: them[d.id].gia, don_vi_gia: d.don_vi }", "{ don_gia: Math.round(Number(them[d.id].gia) / heSoHien(d)) }", 1)], r'✗ C21a '),
+  ('VS-BO-QUA-GIA', [(SP, "them[d.id].gia === giaHien(d) ?", "true ?", 1)], r'✗ C21a '),
+  ('VS-BO-QUA-HAN', [(SP, ": them[d.id].han || null", ": d.han_dung", 1)], r'✗ C21c '),
+  ('BV-GUI-GHI-CHU', [(SP, "return { ghi_chu: them.ghi_chu, dong:", "return { ghi_chu: p.ghi_chu, dong:", 1)], r'✗ C21b '),
+  ('VS-GIA-HIEN-DON-VI-LUU', [(SP, "String(Number((d.don_gia * heSoHien(d)).toFixed(3)))", "String(d.don_gia)", 1)], r'✗ C21e '),
+  ('VS-CHU-DA-DUNG-RONG', [(SP, "return x ? ` · đã dùng ${x.luong_hien} ${x.don_vi}` : '';", "return '';", 1)], r'✗ C21g '),
+  # ── màn (JSX — phần bấm thật: thao tác tay; neo chuỗi riêng) ──
   ('BV-AN-NUT-HUY', [(XP, "{dl.phan_da_dung?.length ? <span", "{false ? <span", 1)], r'✗ C21d '),
   ('BV-LOI-KK-MAN', [(XP, "{p.loai === 'KK' ? '' : ', chỉ sửa số được'}", ", chỉ sửa số được", 1)], r'✗ C21d '),
-  ('VS-GIA-MAN-DOI', [(XP, "{ gia: them[d.id].gia, don_vi_gia: d.don_vi }", "{ don_gia: Math.round(Number(them[d.id].gia) / (d.luong / d.luong_hien || 1)) }", 1)], r'✗ C21a '),
-  ('BV-O-GIA', [(XP, 'placeholder="giá" value={them[d.id].gia}', 'value={them[d.id].gia}', 1)], r'✗ C21a '),
-  ('BV-O-GHI-CHU', [(XP, '<input className="input" value={them.ghi_chu}', '<input className="input"', 1)], r'✗ C21b '),
-  ('BV-GUI-GHI-CHU', [(XP, 'ghi_chu: them.ghi_chu', 'ghi_chu: p.ghi_chu', 1)], r'✗ C21b '),
-  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21c '),
+  ('VS-MO-SUA-KHONG-O', [(XP, "setThem(p.loai === 'PN' ? themBanDau(dl) : null)", "setThem(null)", 1)], r'✗ C21d '),
+  ('BV-O-GIA', [(XP, 'placeholder="giá" value={them[d.id].gia}', 'value={them[d.id].gia}', 1)], r'✗ C21d '),
+  ('VS-O-GIA-KHONG-GO', [(XP, "onChange={(e) => setThem({ ...them, [d.id]: { ...them[d.id], gia: e.target.value } })}", "", 1)], r'✗ C21d '),
+  ('VS-O-GHI-CHU-KHONG-GO', [(XP, " onChange={(e) => setThem({ ...them, ghi_chu: e.target.value })}", "", 1)], r'✗ C21d '),
+  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21d '),
+  ('VS-AN-CHU-DA-DUNG', [(XP, "{chuDaDung(dl, d)}", "{''}", 1)], r'✗ C21d '),
+  ('BV-DONG-SUA-KHI-DOI-PHIEU', [(XP, "setDl(null); setSua(null); tai();", "setDl(null); tai();", 1)], r'✗ C21d '),
 ]
 
 
@@ -74,6 +85,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_kho2c_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copy(os.path.join(GOC, 'client', 'package.json'), os.path.join(tmp, 'client', 'package.json'))   # "type": "module" cho import() suaPhieu.js
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
