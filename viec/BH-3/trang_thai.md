@@ -33,16 +33,16 @@ Kết quả: 27/27 BẮT (lần đầu 24 BẮT + 1 SỐNG `VS-DONG-SAI-CHO` —
 1. **Trang món hiện "Giá theo hạng: Vàng … · Kim Cương …" (mỗi cỡ một dòng), dùng ĐÚNG `giaCacHang`, sửa giá → lưu → cập nhật** — ca S1–S7, S4 (số trả = `giaCacHang` gọi trực tiếp), S6 (2 cỡ), S7 (đổi giá bằng PUT thật), U1–U2, U5 (hỏi lại khi `dl` đổi), U7/U7b (gắn dưới ô giá); số tay 35.000 Vàng 5 % = 33.250, 45.000 Kim Cương 10 % = 40.500, 33.333 → 31.666 / 30.000. `node cong_cu/thu_BH3.js` 38 đạt · 0 hỏng.
 2. **Màn Bán hàng: thẻ món hiện giá hạng (gạch giá gốc), đúng mọi cỡ ly + đợt giảm** — ĐÃ CÓ sẵn (`BanHangMoi.jsx:496-525`); chỉ kiểm: B1 lưới 864 bộ client = máy chủ, B2/B2b/B2c số tay luật B, B3 cỡ ly, B4 hạng không dùng được, B5 gạch giá gốc + nút cỡ; khớp 100 % → KHÔNG đổi mã Bán hàng.
 3. **Hạng ẩn / hạng đã xoá không hiện; món nhóm đặc biệt theo `tiLeHangMon`** — S8/S8b/S8d (hạng `is_active = 0` biến mất; xoá mềm đúng thứ `DELETE /tiers/:id` ghi), S3/S6c (% riêng nhóm đặc biệt), B4 + B1 phía Bán hàng.
-4. **Không đổi cách tính tiền, không đổi /api/kh** — chỉ THÊM một route đọc ở `products.js`; `git diff e94d7d1 HEAD -- server/routes/kh server/utils HOP_DONG_API_KH.md` rỗng (xem mục GIT); S11 `/api/kh/menu` cho cùng giá hạng với route mới.
+4. **Không đổi cách tính tiền, không đổi /api/kh** — chỉ THÊM một route đọc ở `products.js`; `git diff --stat e94d7d1 HEAD -- server/routes/kh server/utils HOP_DONG_API_KH.md ban_mau_pos server/routes/orders.js` in 0 dòng (đã chạy ở HEAD `62d133a6`); S11 `/api/kh/menu` cho cùng giá hạng với route mới.
 
 ## Báo cáo 7 mục
 VIỆC:        BH-3 — Màn món hiện giá từng hạng thẻ
 ĐÃ SỬA:      server/routes/products.js (import `giaCacHang` ở dòng 23; route `GET /:id/gia-hang` ngay trước `PUT /:id/anh`) — trả giá từng hạng đang bật + từng cỡ ly bằng `giaCacHang` · client/src/pages/Kho/GiaTheoHang.jsx (mới, 31 dòng) — dòng chữ chỉ đọc, số do máy chủ trả · client/src/pages/Kho/SanPham.jsx (import + 1 dòng dưới ô giá) · client/dist/** (build) · kiem_tra_truoc_khi_giao.js (THÊM một dòng nối `thu_BH3.js`) · cong_cu/thu_BH3.js (mới, 38 ca) · viec/BH-3/dot_bien.py (27 đột biến). Màn Bán hàng: không đổi mã (đã đúng).
 BÀI THỬ:     chạy trên bản chưa vá (cây f0a7bce) → ĐỎ ở S1–S10 (route 404) + U0 (chưa có GiaTheoHang.jsx): 7 đạt · 20 hỏng; sau khi vá → XANH 38 đạt · 0 hỏng (SỐ CA 38). `--day-du` (chạy tay, trước vòng sửa 1 — vòng sửa chỉ đổi bài thử): PASS 230 · FAIL 0 · CẢNH BÁO 2. Đột biến 27/27 BẮT.
 ĐÃ RÀ K4:    grep "giaCacHang" trong server/ → giaHang.js:24 (định nghĩa), kh/index.js:82,86,104 (App — giữ nguyên), products.js (route mới) · grep "giaLuatB|phanTramHang|discount_percent" trong client/src → tinh.js, BanHangMoi.jsx:250,521 (Bán hàng — đã kiểm B1), HangThe.jsx:108 (ngoài Phạm vi — ghi Phát hiện) · grep `catch(() => {})` trong phần mới → 0 (lỗi tải hiện chữ "Chưa tải được giá theo hạng", ca U6)
-CHƯA KIỂM:   (1) Thử tay trên trình duyệt thật: dòng chữ có vừa khung ở điện thoại / máy tính bảng không (bài thử dựng cây React giả, không vẽ pixel) (2) `SuaMon` trong SanPham.jsx không dựng được trong bài — vị trí dòng chỉ kiểm bằng quét cấu trúc U7/U7b (đột biến bắt cả bỏ dòng lẫn `{false && …}`), chưa chạy React thật (3) "Sửa giá → bấm Lưu → dòng cập nhật" ở trình duyệt: ca U5 chứng minh thành phần hỏi lại khi `dl` đổi, ca S7 chứng minh máy chủ trả số mới; chưa chạy cả chuỗi bấm thật (4) Giá trong Kho là giá NIÊM YẾT theo hạng (không đợt, không Giờ vàng) — phiếu ghi "món có đợt giảm" chỉ ở phần Bán hàng; nếu chủ quán muốn dòng ở Kho cũng hiện giá đợt thì cần quyết (5) Nút cỡ ly ở Bán hàng chỉ hiện giá hạng, KHÔNG gạch giá gốc, thẻ món nhiều cỡ không hiện giá ở thẻ (`BanHangMoi.jsx` nhánh `coGia(s) && s.co ? null`): phiếu dặn màn Bán hàng chỉ KIỂM, đổi bố cục thì ghi Phát hiện; grep `ban_mau_pos/` không thấy bản mẫu quy định nút cỡ — nên đây là việc chờ chủ quán quyết, không phải 'bản mẫu cấm' (6) Cổng `node tu_chay/cong.js chay` KHÔNG đạt trên máy mây này — xem mục `## Cổng` (nguyên văn); nguyên nhân `--day-du` quá hạn 900 s chỉ là SUY ĐOÁN (thông báo cổng không in tín hiệu) (7) Hai CẢNH BÁO của bộ kiểm — tên đầy đủ ở mục Phát hiện; so với cây gốc chưa làm
-GIT:         xem `git log --oneline -2` ở cuối mục này (cập nhật sau commit cuối)
-BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 2 — chi tiết ở mục `## Bài học`
+CHƯA KIỂM:   (1) Thử tay trên trình duyệt thật: dòng chữ có vừa khung ở điện thoại / máy tính bảng không (bài thử dựng cây React giả, không vẽ pixel) (2) `SuaMon` trong SanPham.jsx không dựng được trong bài — vị trí dòng chỉ kiểm bằng quét cấu trúc U7/U7b (đột biến bắt cả bỏ dòng lẫn `{false && …}`), chưa chạy React thật (3) "Sửa giá → bấm Lưu → dòng cập nhật" ở trình duyệt: ca U5 chứng minh thành phần hỏi lại khi `dl` đổi, ca S7 chứng minh máy chủ trả số mới; chưa chạy cả chuỗi bấm thật (4) Giá trong Kho là giá NIÊM YẾT theo hạng (không đợt, không Giờ vàng) — phiếu ghi "món có đợt giảm" chỉ ở phần Bán hàng; nếu chủ quán muốn dòng ở Kho cũng hiện giá đợt thì cần quyết (5) Nút cỡ ly ở Bán hàng chỉ hiện giá hạng, KHÔNG gạch giá gốc, thẻ món nhiều cỡ không hiện giá ở thẻ (`BanHangMoi.jsx` nhánh `coGia(s) && s.co ? null`): phiếu dặn màn Bán hàng chỉ KIỂM, đổi bố cục thì ghi Phát hiện; grep `ban_mau_pos/` không thấy bản mẫu quy định nút cỡ; căn cứ đúng cho 'chờ chủ quán' là `ban_mau_pos/DAC_TA.md:152` ② ('tuỳ chỉnh nào làm đổi giá (cỡ ly, topping)' — CHƯA CHỐT) (6) Cổng `node tu_chay/cong.js chay` KHÔNG đạt trên máy mây này — xem mục `## Cổng` (nguyên văn); nguyên nhân `--day-du` quá hạn 900 s chỉ là SUY ĐOÁN (thông báo cổng không in tín hiệu) (7) Hai CẢNH BÁO của bộ kiểm — tên đầy đủ ở mục Phát hiện; so với cây gốc chưa làm
+GIT:         `git log --oneline -2` ở HEAD đã kiểm: `62d133a6 BH-3: vòng sửa 1 — bằng chứng đỏ nguyên văn, trang_thai (cổng, soát lần 1)` · `d675f108 BH-3: vòng sửa 1 — S8 tên ca, S9b id hệ 16 trỏ món thật, S9c món ẩn, +2 đột biến` (commit ghi trạng thái cuối chỉ đổi file trong viec/BH-3/; xem cuối file)
+BÀI HỌC:     KHOÁ 2 (1 làm trong Phạm vi, 1 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 1 (đề xuất, ngoài Phạm vi) · BỎ 2 — chi tiết ở mục `## Bài học`
 
 ## Phát hiện (không sửa — ngoài Phạm vi hoặc chờ chủ quán)
 - `client/src/pages/CaiDat/HangThe.jsx:108` tự tính giá hạng xem trước bằng số cứng `50500 * (1 - discount_percent / 100)` — một chỗ chép công thức nữa (chỉ để xem trước ở Cài đặt hạng). Đề xuất việc sau: cho trang này gọi cùng nguồn máy chủ.
@@ -52,8 +52,10 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 2 — chi tiết ở mục `#
 - Kho môi trường mây mở dạng nông: bài `thu_INCHU1.js` S1 đỏ oan cho tới khi `--unshallow` (đã làm, chạy lại xanh).
 
 ## Bài học
-- **KHOÁ** (đã làm trong Phạm vi): `cong_cu/thu_BH3.js` khoá "client xem trước giá hạng (tinh.js) = hàm máy chủ" trên lưới 864 bộ — trước đây chỉ rải rác ở thu_KHAPI2; có 5 đột biến riêng. Lý do: giá hạng ở quầy là bản sao công thức luật B, lệch một đồng là khách thấy giá khác bill.
-- **BỎ**: phép U7b quá lỏng lần đầu (SỐNG) — chỉ một lần, đã siết ngay trong việc. **BỎ**: `thu_INCHU1.js` đỏ oan do kho nông — lỗi môi trường mây, chỉ cần `--unshallow`.
+- **KHOÁ 1 (đã làm, trong Phạm vi)**: `cong_cu/thu_BH3.js` khoá "bản xem trước giá hạng ở quầy (tinh.js) = hàm máy chủ" trên lưới 864 bộ (trước đây rải rác ở thu_KHAPI2), 5 đột biến riêng. Lý do: lệch một đồng là khách thấy giá khác bill. Và ca S9b (id `0x<hex món có thật>` → 404) + S9c (món ẩn vẫn ra giá hạng) khoá hai lớp mà vòng 1 bỏ sót (`soMon`, lọc `is_active`) — mỗi lớp có đột biến BV-BO-SOMON / VS-CHI-MON-DANG-BAN.
+- **KHOÁ 2 (ĐỀ XUẤT, ngoài Phạm vi — chat soát duyệt)**: file `tu_chay/cong.js:321-324` — thông báo `A13 … đỏ:` phải in tín hiệu / "quá hạn" khi `r.status === null` (hiện in 20 dòng cuối RỖNG vì `kiem_tra_truoc_khi_giao.js:30-47` gom mọi dòng vào mảng `dong` rồi mới in). Ca đỏ: lệnh ngủ vượt `timeout` → cổng phải ghi "quá hạn", không ghi "đỏ:" trống. Lý do: BH-3 mất hai lượt cổng + cả giờ chỉ để SUY ĐOÁN nguyên nhân.
+- **NGUYÊN TẮC 1 (ĐỀ XUẤT, `KHUON_LOI.md` ngoài Phạm vi)**, bổ sung K3: "ca TỪ CHỐI phải tới được nhánh bị khoá — id lạ / không tồn tại pass oan khi lớp bảo vệ bị gỡ (BH-3 S9b: `0x9` vẫn 404 dù gỡ `soMon`); dùng id đổi dạng nhưng trỏ vào bản ghi CÓ THẬT, kèm đột biến gỡ lớp đó". Cùng đợt: mục báo cáo 'xem dòng bên dưới' thì dòng đó phải có trong cùng commit; bằng chứng đỏ dán nguyên văn, không sửa tay; lý do 'bản mẫu quy định' kèm file:dòng.
+- **BỎ**: phép U7b quá lỏng lần đầu (SỐNG) — một lần, đã siết trong việc. **BỎ**: `thu_INCHU1.js` đỏ oan do kho nông — lỗi môi trường mây, `--unshallow` là hết.
 - Chưa có điều gì cần mở khuôn K9.
 
 ## Cổng `node tu_chay/cong.js chay . f0a7bce HEAD viec/BH-3` — lần 1 (chạy ở HEAD `f47a42c5`, bài thử còn 37 ca), NGUYÊN VĂN
@@ -101,3 +103,29 @@ BÀI HỌC (của agent soát): KHOÁ — lớp bảo vệ "chỉ chữ số" (s
 - Lỗi 2: `thu_BH3.js` S9b dùng `0x<id hệ 16 của món có thật>`; thêm đột biến `BV-BO-SOMON` (BẮT, ca S9b); thêm ca S9c món đang ẩn vẫn ra giá hạng + đột biến `VS-CHI-MON-DANG-BAN` (BẮT, ca S9c). Bài: 38 ca xanh; đột biến 27/27 BẮT (đã chạy riêng hai đột biến mới + lần chạy đầu 25).
 - Lỗi 3: sửa tên ca S8 (dấu cách); `bang_chung_do.txt` chạy lại và dán nguyên văn (7 đạt · 20 hỏng trên gốc; SỐ CA 38).
 - Nghi ngờ nhận: CẢNH BÁO 2 đã nêu tên; nghiệm thu 2 ghi lại đúng (chờ chủ quán, không đổ cho bản mẫu); `coDoi` cỡ và cờ `if (con)` chưa khoá — NHẸ, ghi nhận, không sửa thêm (ngoài nghiệm thu).
+
+## Cổng lần 2 — chạy ở HEAD `62d133a6` (bài thử 38 ca), NGUYÊN VĂN
+```
+· CẢNH BÁO A16: `cong_cu/thu_BH3.js` chạy trên gốc in 27 ca ≠ 38 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+- Kết quả y hệt lần 1. Cơ chế nghi ngờ (có căn cứ cấu trúc, chưa có tín hiệu trực tiếp): `tu_chay/cong.js:322` `spawnSync(... timeout: 900000)` cho từng lệnh; `kiem_tra_truoc_khi_giao.js:30-47` chỉ in sau cùng nên bị kill giữa chừng thì phần đuôi trống — khớp thông báo trống. Con số "~19 phút" là đo bằng thời gian chờ, không có đồng hồ riêng.
+- CỔNG KHÔNG ĐẠT trên máy này → theo `LUAT_XAY_APP.md` §6.3 CHƯA đủ điều kiện "ĐẠT". Cần chủ quán: chạy cổng ở GitHub Actions (cong.yml) hoặc cho phép nới hạn 900 s — mình KHÔNG tự nới (K8). Chưa chạy `--day-du` kèm đồng hồ nên chưa loại được khả năng A13 đỏ vì lý do khác; nhưng hai lần chạy tay đều PASS 230 · FAIL 0 — cả hai TRƯỚC vòng sửa 1; sau vòng sửa 1 KHÔNG chạy lại `--day-du` bằng tay (vòng sửa chỉ đổi `thu_BH3.js`, `dot_bien.py`, đã chạy riêng `thu_BH3.js` 38 xanh + 27 đột biến BẮT).
+
+## Soát độc lập — lần 2 (báo cáo nguyên văn rút gọn phần chi tiết đã nêu ở lần 1)
+ĐẠT (về mã, bài thử, đột biến, dist). Còn 3 việc giấy tờ và cổng. Đã chạy `thu_BH3.js` 38/0; toàn bộ 27 đột biến chia 3 đợt (mỗi đợt đối chứng xanh 38/0): 27 BẮT · 0 SỐNG · 0 LẠC; `--cay-goc f0a7bce --het` khớp từng dòng với `bang_chung_do.txt` (20 dòng ✗, 7 đạt · 20 hỏng, SỐ CA 38).
+- Ba lỗi lần 1 sửa đúng: S9b (BV-BO-SOMON làm S9b đỏ), S9c (VS-CHI-MON-DANG-BAN làm S9c đỏ), mục Cổng có.
+- NGHI NGỜ: (1) cổng chưa ĐẠT, chưa chạy lại sau vòng sửa 1 [đã chạy lại: lần 2 ở trên]; nên dẫn `cong.js:322` và `kiem_tra_truoc_khi_giao.js:30-47` [đã dẫn]. (2) mục GIT là chỗ giữ chỗ [đã điền]. (3) mục Bài học chưa cập nhật [đã cập nhật]. (4) nhẹ, không sửa: `coDoi` chỉ khoá tới `dl={dl}`; `if (con)` chưa có đột biến; route không lọc `da_xoa` (chỉ đọc, không lộ giá vốn); `key={d.nhan}` trùng nếu hai cỡ cùng `ten_ngan` (SuaMon có `key={chon}` nên không lẫn).
+- NGHIỆM THU 4/4. Mục 2 chấp nhận được (phiếu cho "chỉ kiểm lại"); nên dẫn `ban_mau_pos/DAC_TA.md:152` ② làm căn cứ 'chờ chủ quán' [đã dẫn].
+- CHƯA SOÁT ĐƯỢC: `npm test` / `--day-du` / `cong.js chay` (không được chạy); so băm dist với bản build lại; hai CẢNH BÁO so với cây gốc; dòng chữ vừa khung điện thoại; con số "~19 phút".
+- BÀI HỌC: khoá đủ; sau mỗi vòng sửa phải chạy lại cổng, giữ lần cũ có nhãn; mục GIT / BÀI HỌC điền xong trước khi báo xong; dẫn file:dòng chứng minh cơ chế thay vì chỉ ghi "nghi".
+
+## Soát bảo mật
+Không áp dụng (phiếu `## Soát bảo mật: không`).
+
+## Nghiệm thu — đếm lần cuối
+1 ✔ S1–S7, U1–U2, U5, U7/U7b · 2 ✔ (kiểm lại) B1–B5, và 'gạch giá gốc ở nút cỡ' chờ chủ quán · 3 ✔ S8–S8d, S3, S6c, B4 · 4 ✔ diff 0 dòng, S11, S10. → 4/4 có bằng chứng; điểm chờ chủ quán ở mục 2 nêu trên.
+
+HEAD ĐÃ KIỂM: 62d133a6
