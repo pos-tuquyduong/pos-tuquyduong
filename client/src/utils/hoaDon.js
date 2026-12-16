@@ -296,7 +296,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
 /** KENH-1a — tờ lưu của đơn sàn = bill nội bộ: dòng sửa giá (kèm người sửa) rồi tổng giá kênh, giảm quán chịu, phí, thuế, DỰ KIẾN VỀ (số chụp lúc bán). */
 export const NHAN_NOI_BO = 'BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH';
-const phanNghin = (pn) => `${(Number(pn) / 10).toLocaleString('vi-VN')}%`;
+/** % kênh lưu PHẦN NGHÌN số nguyên (45) → chữ "4,5%". Một hàm cho bill nội bộ, giỏ đơn sàn, Cài đặt kênh (BanHang/kenh.js xuất lại). */
+export const phanTram = (pn) => `${(Number(pn) / 10).toLocaleString('vi-VN')}%`;
 function dongNoiBo(k) {
   const d = (khoa, ten, tien, dam = false) => ({ khoa, ten, tien, dam });
   return [
@@ -304,8 +305,8 @@ function dongNoiBo(k) {
     d('tong_kenh', `Tổng giá ${k.ten}`, dinhDangTien(k.tong_gia_kenh)),
     d('giam_quan', 'Giảm quán chịu', '−' + dinhDangTien(k.giam_quan)),
     d('khach_tra', `Khách trả ${k.ten}`, dinhDangTien(k.tong_gia_kenh - k.giam_quan)),
-    d('phi', `Phí sàn ${phanNghin(k.phi_pn)}`, '−' + dinhDangTien(k.phi)),
-    d('thue', `Thuế sàn trừ ${phanNghin(k.thue_pn)}`, '−' + dinhDangTien(k.thue)),
+    d('phi', `Phí sàn ${phanTram(k.phi_pn)}`, '−' + dinhDangTien(k.phi)),
+    d('thue', `Thuế sàn trừ ${phanTram(k.thue_pn)}`, '−' + dinhDangTien(k.thue)),
     d('ve', 'DỰ KIẾN VỀ', dinhDangTien(k.du_kien_ve), true),
   ];
 }
