@@ -161,7 +161,8 @@ async function dungHoaDon(o) {
   };
 }
 
-/** KENH-1a: khối đơn sàn cho bill gắn túi + bill nội bộ (số đã chụp lúc bán ở pos_don_kenh). Ô số = tiền tố + 10 ký tự cuối mã sàn (Q6). */
+/** KENH-1a: khối đơn sàn cho bill gắn túi + bill nội bộ. SỐ TIỀN và % là số chụp lúc bán (pos_don_kenh); tên / tiền tố / màu kênh đọc từ pos_kenh
+ *  HIỆN TẠI (đổi tiền tố thì tờ in lại của đơn cũ mang tiền tố mới). Ô số = tiền tố + 10 ký tự cuối mã sàn chuẩn (Q6). */
 function khoiKenh(dk, items) {
   return {
     ten: dk.kenh_ten, tien_to: dk.tien_to, mau: dk.mau, ma_san: dk.ma_san, o_so: `${dk.tien_to} ${String(dk.ma_san_chuan).slice(-10)}`,
