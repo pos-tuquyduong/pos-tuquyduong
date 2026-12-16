@@ -1,0 +1,19 @@
+MANKHACH-2a — bằng chứng ĐỎ trên cây gốc cc55bce2 (commit "PHIEU: MANKHACH-2a — chat duyệt kế hoạch", trước khi sửa code), bài thử HIỆN TẠI chạy trong cây đó
+Lệnh: python3 viec/MANKHACH-2a/dot_bien.py --cay-goc cc55bce2 --bai cong_cu/thu_MANKHACH2a.js
+
+== CÂY GỐC cc55bce2 · cong_cu/thu_MANKHACH2a.js: thoát 1
+   ✗ A1 chủ quán tải ảnh mới (ma = moi) → 200, máy chủ cấp số `ma` nguyên ≥ 1 + đường dẫn có phiên bản  — HTTP 404 {}
+   ✗ A2 ảnh mới thứ hai → số KHÁC (không đè ảnh một)  — HTTP 404 {}
+   ✗ A3 tải lên một số ĐÃ CÓ → thay ảnh: cùng `ma`, phiên bản KHÁC (nội dung khác)  — HTTP 404 {}
+   ✗ A3b kho ảnh có đúng 2 dòng loại mk (ảnh thay chỗ, không thêm dòng)  — 0
+   ✗ Q1 CHỈ chủ quán tải ảnh: nhân viên 403 · quản lý 403 · không đăng nhập 401  — HTTP 404 | HTTP 404 | HTTP 404
+   ✗ A4 kiểu ảnh theo BYTE THẬT (tệp .exe / SVG khai là image/png) → 400 ANH_KHONG_HOP_LE; quá 200 KB → 413 ANH_QUA_LON  — HTTP 404 | HTTP 404 | HTTP 404
+   ✗ A5 số chưa có ảnh / không phải số → 404 KHONG_THAY (chỉ `moi` mới tạo); XOÁ `moi` cũng 404 (không cấp số, không ghi nhật ký "đã xoá")  — HTTP 404 | HTTP 404 | HTTP 404
+   ✗ A6 đọc ảnh CÔNG KHAI (không đăng nhập): đúng byte + kiểu + nosniff + nhớ lâu  — HTTP 404 text/html; charset=utf-8
+   … (+40 dòng: A7–A9, L1–L6, D1–D8, Q2–Q3, N1–N8, T1, U0–U9, V1–V7, C0–C9, T2–T3, S1–S4 — mọi ca về ảnh / video / thẻ cài đặt / màn khách / mã nguồn mới đều đỏ; các ca xanh là ca "phải từ chối" và ca giữ luồng cũ)
+   TỔNG: 18 đạt · 47 hỏng
+
+SỐ CA cong_cu/thu_MANKHACH2a.js: 65
+
+Trên code ĐÃ VÁ: 65 đạt · 0 hỏng (số ca gốc 18 + 47 = 65 = số ca bản vá — bài không sập trên bản chưa vá).
+Bộ đột biến: python3 viec/MANKHACH-2a/dot_bien.py → 74 đột biến · BẮT 74 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng bản chưa đột biến XANH 65 · 0).
