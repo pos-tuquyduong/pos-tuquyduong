@@ -240,7 +240,10 @@ async function main() {
     k('G4 ô nhận ảnh hiện tại từ o_co_dinh (hot có ảnh, moi chưa) và đúng quyền: chủ quán laChu = true, đổi ảnh gọi anhTheApi (api.tai / api.xoa)',
       cu('hot').props.anh === '/anh/hot' && !cu('moi').props.anh && tatCa.every((e) => e.props.laChu === true && typeof e.props.api?.tai === 'function' && typeof e.props.onDoi === 'function'), js(tatCa.map((e) => [e.props.ma, e.props.anh, e.props.laChu])));
     cu('hot').props.onDoi('/anh/hot2');
-    k('G5 onDoi cập nhật ĐÚNG ô đó (hot → ảnh mới, ô khác giữ)', M.ten('OAnhThe').find((e) => e.props.ma === 'hot').props.anh === '/anh/hot2' && M.ten('OAnhThe').find((e) => e.props.ma === 'uu_dai').props.anh == null);
+    cu('moi').props.onDoi('/anh/moi2');
+    const sau = (ma) => M.ten('OAnhThe').find((e) => e.props.ma === ma).props.anh;
+    k('G5 onDoi cập nhật ĐÚNG ô đó (hot → /anh/hot2, moi → /anh/moi2 — không chéo; ô khác giữ)', sau('hot') === '/anh/hot2' && sau('moi') === '/anh/moi2' && sau('uu_dai') == null && sau('ban_chay') == null,
+      js(['hot', 'moi', 'uu_dai', 'ban_chay'].map(sau)));
     const chu = chuCay(M.cay());
     k('G6 có dòng chữ "Ảnh nhóm Nhiều ưu đãi nhất"', chu.includes('Ảnh nhóm Nhiều ưu đãi nhất'), chu.slice(0, 200));
     const nv = await (await chayMan(tepNM))(traMan(Object.fromEntries(TAT_CA_KHOA.map((ma) => [ma, null]))), { role: 'manager' });

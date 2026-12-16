@@ -70,7 +70,7 @@ DOT_BIEN = [
   ('BV-HD-NHAT-KY', [(HD, '· ANH-O-2 (chat POS bàn 51; thư App KH 13.12 mục A2): `GET /menu`', '· (chat POS bàn 51; thư App KH 13.12 mục A2): `GET /menu`', 1)], r'✗ H1 '),
   ('BV-HD-MAY-DOC-UU-DAI', [(HD, '"o_co_dinh.uu_dai", ', '', 1)], r'✗ H2 '),
   ('BV-HD-MAY-DOC-HOT', [(HD, '"o_co_dinh.hot", ', '', 1)], r'✗ H2 '),
-  ('BV-HD-BANG-MENU', [(HD, 'o_co_dinh { tat_ca, nap, the, ban_chay, moi, hot, dac_biet, uu_dai } (v43; 5 khoá', 'o_co_dinh { tat_ca, nap, the } (v43; 5 khoá', 1)], r'✗ H3 '),
+  ('BV-HD-BANG-MENU', [(HD, 'o_co_dinh { tat_ca, nap, the, ban_chay, moi, hot, dac_biet, uu_dai }` (v43; 5 khoá', 'o_co_dinh { tat_ca, nap, the }` (v43; 5 khoá', 1)], r'✗ H3 '),
   ('BV-QUEN-BUILD', [(DIST, 'Ảnh nhóm Nhiều ưu đãi nhất', 'Anh nhom', 1)], r'✗ H4 '),
 ]
 
