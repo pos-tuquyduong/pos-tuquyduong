@@ -160,7 +160,7 @@ async function main() {
   const nd1 = await noiDung();
   k('L2 màn khách KHÔNG nhận link thô: dòng video chỉ có loai · giay · video (mã)', js(Object.keys(nd1.j.trang?.[0] || {}).sort()) === js(['giay', 'loai', 'video']) && !/youtube\.com|youtu\.be|https?:/.test(js(nd1.j.trang)), js(nd1.j.trang));
   const LINK_SAI = [['Vimeo', 'https://vimeo.com/123456789'], ['javascript:', 'javascript:alert(1)'], ['tên miền giả đuôi', `https://youtube.com.evil.com/watch?v=${ID}`], ['tên miền giả đầu', `https://evilyoutube.com/watch?v=${ID}`],
-    ['mã ngắn', 'https://www.youtube.com/watch?v=short'], ['mã dài', `https://www.youtube.com/watch?v=${ID}XYZ`], ['mã gài thuộc tính', `https://www.youtube.com/watch?v=${ID.slice(0, 5)}"onload="x`], ['http không mã hoá', `http://youtu.be/${ID}`],
+    ['mã ngắn', 'https://www.youtube.com/watch?v=short'], ['mã dài', `https://www.youtube.com/watch?v=${ID}XYZ`], ['mã gài thuộc tính (đủ 11 ký tự)', 'https://www.youtube.com/watch?v=a"onload=x<'], ['http không mã hoá', `http://youtu.be/${ID}`],
     ['có userinfo', `https://user:pw@youtu.be/${ID}`], ['có cổng', `https://youtu.be:8443/${ID}`], ['có khoảng trắng', `https://youtu.be/${ID} thêm`], ['kênh không có mã', 'https://www.youtube.com/@quan'],
     ['trang chủ', 'https://www.youtube.com/'], ['link rỗng khi BẬT', ''], ['không có link khi BẬT', undefined], ['không phải chuỗi', 12345]];
   const truoc = await demMan();
