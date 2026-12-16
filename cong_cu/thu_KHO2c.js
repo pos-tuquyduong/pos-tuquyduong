@@ -178,6 +178,10 @@ async function main() {
     && (await ttCua(pA2)) === 'da_duyet' && kA3.dung, `${moTa(hA2)} · ${kA3.mo}`);
   k('C14b chỉ chủ quán: quản lý gọi sửa / huỷ → 403', (await sua(pA2, { dong: [{ nguyen_lieu_id: gA, luong: 1 }] }, 'ql')).status === 403
     && (await huy(pA2, 'ql')).status === 403);
+  const sA3 = await sua(pA2, { dong: [{ nguyen_lieu_id: gA, luong: 0.9, gia: 15, don_vi_gia: 'g' }] });
+  const dA3 = (await q("SELECT don_gia FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'nhap'", [Number(sA3.phieu?.id) || 0]))[0];
+  k('C1b (K5 — thân màn gửi) giá gõ theo đơn vị hiện { gia: 15, don_vi_gia: "g" } → máy chủ đổi: dòng nhận 15.000 đ/kg', sA3.status === 200
+    && Number(dA3?.don_gia) === 15000, `${moTa(sA3)} ${js(dA3)}`);
 
   // ════════ B — ranh giới ════════
   muc('B · ranh giới: Gừng B nhận 1 kg, dùng 0,3 kg');
@@ -193,9 +197,13 @@ async function main() {
   const sB301 = await sua(pB.phieu?.id, { dong: [{ nguyen_lieu_id: gB, so: 301, don_vi: 'g', don_gia: 10000 }] });
   const [loB1] = await loCua(sB301.phieu?.id);
   k('C5 sửa 301 g → 200, lô mới còn 1 g', sB301.status === 200 && gan(await conLo(loB1), 0.001) && (await khopNL(gB, 0.001)).dung, `${moTa(sB301)} lô ${await conLo(loB1)}`);
+  datGio('2026-12-11T08:00:00');
   const sB300 = await sua(sB301.phieu?.id, { dong: [{ nguyen_lieu_id: gB, luong: 0.3, don_gia: 10000 }] });
   const [loB2] = await loCua(sB300.phieu?.id);
   k('C3 sửa ĐÚNG bằng phần đã dùng (300 g) → 200, lô mới 0, tồn 0', sB300.status === 200 && gan(await conLo(loB2), 0) && (await khopNL(gB, 0)).dung, moTa(sB300));
+  const loThe = ((await goi('chu', 'GET', `/kho/nguyen-lieu/${gB}/the`)).lich_su_lo || []).find((l) => l.id === loB2);
+  k('C18b thẻ: lô mới về 0 chỉ do dòng chuyển → KHÔNG ghi "dùng hết" lúc sửa (11.12) — dòng chuyển không phải lần dùng', loThe != null && gan(loThe.con, 0)
+    && loThe.dung_het == null, js(loThe));
 
   // ════════ C — nhiều dòng, huỷ, luồng không đổi ════════
   muc('C · bỏ nguyên liệu đã dùng · hạn gần trước · huỷ');
@@ -220,8 +228,15 @@ async function main() {
   const pE = await nhan([{ nguyen_lieu_id: gE, luong: 1 }]);
   await xuat(mE, 2);
   const hE = await huy(pE.phieu?.id);
-  k('C9 huỷ phiếu nhận lô đã dùng → 409 LO_DA_BI_TRU, phiếu còn, tồn 0,8', hE.status === 409 && hE.code === 'LO_DA_BI_TRU' && (await ttCua(pE.phieu?.id)) === 'da_duyet'
-    && (await khopNL(gE, 0.8)).dung, moTa(hE));
+  k('C9 huỷ phiếu nhận lô đã dùng → 409 LO_DA_BI_TRU (lời chỉ sang "sửa số được"), phiếu còn, tồn 0,8', hE.status === 409 && hE.code === 'LO_DA_BI_TRU'
+    && /sửa số được/.test(hE.error || '') && (await ttCua(pE.phieu?.id)) === 'da_duyet' && (await khopNL(gE, 0.8)).dung, moTa(hE));
+  const gE2 = await themNL('Gừng E2');
+  const mE2 = await themMon('Trà E2', gE2);
+  const pE2 = await nhan([{ nguyen_lieu_id: gE2, luong: 1 }]);
+  await xuat(mE2, 2);
+  await ghiDb("UPDATE kho_phieu SET trang_thai = 'huy' WHERE id = ?", [pE2.phieu?.id || 0]);   // dữ liệu cũ: huỷ ở bản trước khi lô đã dùng
+  const hE2 = await huy(pE2.phieu?.id);
+  k('C9c (dữ liệu cũ) huỷ lại phiếu ĐÃ huỷ mà lô đã dùng → 409 PHIEU_DA_XU_LY (không phải LO_DA_BI_TRU)', hE2.status === 409 && hE2.code === 'PHIEU_DA_XU_LY', moTa(hE2));
   const gF = await themNL('Gừng F');
   const pF = await nhan([{ nguyen_lieu_id: gF, luong: 1 }]);
   const hF = await huy(pF.phieu?.id);
@@ -309,7 +324,8 @@ async function main() {
   const kk = Number((await mot("SELECT id FROM kho_phieu WHERE loai = 'KK' ORDER BY id DESC LIMIT 1"))?.id);
   await xuat(mK, 2);
   const hK = await huy(kk);
-  k('C24 (Q1) phiếu kiểm kê thừa tạo lô, lô đã dùng → huỷ 409 LO_DA_BI_TRU, tồn 0,8', ctK.status === 200 && hK.status === 409 && hK.code === 'LO_DA_BI_TRU'
+  k('C24 (Q1) phiếu kiểm kê thừa tạo lô, lô đã dùng → huỷ 409 LO_DA_BI_TRU, lời KHÔNG chỉ sang "sửa" (phiếu kiểm kê không sửa được), tồn 0,8',
+    ctK.status === 200 && hK.status === 409 && hK.code === 'LO_DA_BI_TRU' && /không huỷ được/.test(hK.error || '') && !/sửa/.test(hK.error || '')
     && (await khopNL(gK, 0.8)).dung, `${moTa(ctK)} | ${moTa(hK)}`);
 
   // ════════ G — đua: sửa phiếu nhận và xuất cùng lúc ════════
@@ -343,8 +359,13 @@ async function main() {
     && js(r3.dong?.slice(1)) === js([{ lo_id: 9, khoa: 'nl:1', luong: -2 }, { lo_id: 10, khoa: 'nl:1', luong: -1 }]) && r4.thieu?.khoa === 'nl:1' && js(r5.dong) === '[]',
   js([r1, r2, r3, r4, r5]));
   const xp = doc(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'XemPhieu.jsx'));
-  k('C21 màn sửa phiếu nhận có ô giá (don_gia), hạn (type="date" → han_dung), ghi chú (ghi_chu); hiện "đã dùng"; nút Huỷ ẩn khi phan_da_dung có phần tử',
-    /type="date"/.test(xp) && /ghi_chu/.test(xp) && /đã dùng/.test(xp) && /phan_da_dung\?\.length\s*\?/.test(xp) && /không huỷ được/.test(xp), '');
+  // mỗi mẫu là chuỗi MỚI, RIÊNG của một ô — không khớp trên gốc 0bbbfc7 (kiểm bằng dot_bien.py --cay-goc)
+  k('C21a ô giá: có ô placeholder="giá" theo đơn vị hiện; giá đổi thì gửi { gia, don_vi_gia } cho máy chủ đổi — màn KHÔNG tự chia / làm tròn giá',
+    /placeholder="giá" value=\{them\[d\.id\]\.gia\}/.test(xp) && /gia: them\[d\.id\]\.gia, don_vi_gia: d\.don_vi/.test(xp) && !/Math\.round\(Number\(them/.test(xp), '');
+  k('C21b ô ghi chú (số hoá đơn) và gửi ghi_chu: them.ghi_chu', /value=\{them\.ghi_chu\}/.test(xp) && /ghi_chu: them\.ghi_chu/.test(xp), '');
+  k('C21c ô hạn kiểu ngày (type="date" → han_dung)', /type="date" value=\{them\[d\.id\]\.han\}/.test(xp) && /han_dung: them\[d\.id\]\.han ===/.test(xp), '');
+  k('C21d hiện "đã dùng"; nút Huỷ ẩn khi phan_da_dung có phần tử; phiếu kiểm kê không được chỉ sang "sửa"', /đã dùng \{x\.luong_hien\}/.test(xp)
+    && /phan_da_dung\?\.length\s*\?/.test(xp) && /không huỷ được\{p\.loai === 'KK' \? '' : ', chỉ sửa số được'\}/.test(xp), '');
   const kt = doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'));
   k('K1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_KHO2c\.js'\)/.test(kt));
 
