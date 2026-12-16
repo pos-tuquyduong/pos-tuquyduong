@@ -243,7 +243,7 @@ async function main() {
     k('G5 onDoi cập nhật ĐÚNG ô đó (hot → ảnh mới, ô khác giữ)', M.ten('OAnhThe').find((e) => e.props.ma === 'hot').props.anh === '/anh/hot2' && M.ten('OAnhThe').find((e) => e.props.ma === 'uu_dai').props.anh == null);
     const chu = chuCay(M.cay());
     k('G6 có dòng chữ "Ảnh nhóm Nhiều ưu đãi nhất"', chu.includes('Ảnh nhóm Nhiều ưu đãi nhất'), chu.slice(0, 200));
-    const nv = await (await chayMan(tepNM))(traMan({}), { role: 'manager' });
+    const nv = await (await chayMan(tepNM))(traMan(Object.fromEntries(TAT_CA_KHOA.map((ma) => [ma, null]))), { role: 'manager' });
     await nv.cho();
     k('G7 người không phải chủ quán → ô ảnh laChu = false (chỉ xem + tải về)', nv.ten('OAnhThe').length === 5 && nv.ten('OAnhThe').every((e) => e.props.laChu === false));
     const o = M.tim((e) => e.props['data-viec'] === 'so-ngay')[0];
