@@ -39,3 +39,8 @@ có (tải tệp lên)
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa màn khách lúc thu tiền. Không sửa `ban_mau_pos/`.
+
+## Chat POS bàn 51 duyệt kế hoạch (16.12.2026 19:05) — chủ quán bảo "triển khai nốt tất cả" (17:46)
+- Kế hoạch 74947056: ĐỒNG Ý, phương án A, 4 câu theo đề xuất: (1) mỗi ảnh / video là một dòng trong cùng danh sách, chủ quán xếp ↑↓;
+  (2) YouTube luôn tắt tiếng, số giây chủ quán đặt 3–120; (3) ảnh hiện trọn trên nền tối; (4) tải / xoá ảnh chỉ chủ quán, quản lý bật / tắt · xếp · đổi giây · đổi link; tối đa 20 mục.
+- Làm tới hết, push, KHÔNG gộp. Ghi 1–3 thao tác thử tay cho chủ quán.
