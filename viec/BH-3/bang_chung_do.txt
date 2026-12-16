@@ -1,6 +1,4 @@
-BH-3 — bằng chứng ĐỎ trên code chưa vá (cây f0a7bce = cha của commit PHIEU: BH-3; bài thử HIỆN TẠI chép đè vào cây đó)
-Lệnh: python3 viec/BH-3/dot_bien.py --cay-goc f0a7bce --het
-
+Lệnh: python3 viec/BH-3/dot_bien.py --cay-goc f0a7bce --het     (cây gốc f0a7bce = cha của commit PHIEU: BH-3; bài thử HIỆN TẠI chép đè vào cây đó; dán NGUYÊN VĂN)
 == CÂY GỐC f0a7bce · cong_cu/thu_BH3.js: thoát 1
    ✗ S1 Trà 35.000: Vàng 5 % = 33.250 · Kim Cương 10 % = 31.500 (tính tay; Vàng đứng trước Kim Cương dù id lớn hơn)  — HTTP 404 ·
    ✗ S1b Món 45.000: Vàng 42.750 · Kim Cương 40.500 (tính tay)  — HTTP 404 ·
@@ -16,14 +14,14 @@ Lệnh: python3 viec/BH-3/dot_bien.py --cay-goc f0a7bce --het
    ✗ S8b sau khi xoá hạng: chỉ còn Vàng + Kim Cương (hạng đã xoá không hiện)
    ✗ S8c hạng chỉ chủ quán cấp (Kim Cương, chi_cap) VẪN hiện — là hạng đang bật
    ✗ S8d không hạng nào đang bật → hang rỗng (không vẽ dòng)
-   ✗ S9 không đăng nhập → 401; nhân viên (chỉ xem) → 200 — HTTP 404 · HTTP 404
-   ✗ S9b id không có → 404 KHONG_THAY; id không phải số → 404 — HTTP 404 · HTTP 404
-   ✗ S10 danh sách trắng trường — []
-   ✗ S — nhóm ca sập giữa chừng — Cannot read properties of undefined (reading 'map')
+   ✗ S9 không đăng nhập → 401; nhân viên (chỉ xem) → 200 (K5: ai đăng nhập cũng thấy giá hạng như quầy)  — HTTP 404 · HTTP 404
+   ✗ S9b id không có → 404 KHONG_THAY; id dạng 0x… của món CÓ thật → 404 (không trỏ sang món khác)  — HTTP 404 · HTTP 404
+   ✗ S9c món đang tắt bán (is_active = 0) vẫn ra giá hạng — Kho vẫn mở món ẩn để sửa (K5)  — HTTP 404 ·
+   ✗ S10 danh sách trắng trường (không giá vốn / % hạng thô / trường lạ)  — []
+   ✗ S — nhóm ca sập giữa chừng  — Cannot read properties of undefined (reading 'map')
    ✗ U0 có file Kho/GiaTheoHang.jsx
-   THỬ BH-3: 7 đạt · 19 hỏng (tổng 26 ca)
+   THỬ BH-3: 7 đạt · 20 hỏng (tổng 27 ca)
+   TỔNG: THỬ BH-3: 7 đạt · 20 hỏng (tổng 27 ca)
 
-(7 ca đạt trên gốc = nhóm [B] màn Bán hàng: bản xem trước client ĐÃ khớp máy chủ sẵn — nghiệm thu 2 chỉ là "kiểm lại", không có gì để vá ở đó;
- ca [B] được giữ làm khoá chống lệch về sau và có 5 đột biến bắt riêng.)
-
-SỐ CA cong_cu/thu_BH3.js: 37
+Lệnh: python3 viec/BH-3/dot_bien.py --so-ca f0a7bce     (chạy trên code ĐÃ VÁ)
+SỐ CA cong_cu/thu_BH3.js: 38
