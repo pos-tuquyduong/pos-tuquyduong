@@ -1,0 +1,29 @@
+BH-3 — bằng chứng ĐỎ trên code chưa vá (cây f0a7bce = cha của commit PHIEU: BH-3; bài thử HIỆN TẠI chép đè vào cây đó)
+Lệnh: python3 viec/BH-3/dot_bien.py --cay-goc f0a7bce --het
+
+== CÂY GỐC f0a7bce · cong_cu/thu_BH3.js: thoát 1
+   ✗ S1 Trà 35.000: Vàng 5 % = 33.250 · Kim Cương 10 % = 31.500 (tính tay; Vàng đứng trước Kim Cương dù id lớn hơn)  — HTTP 404 ·
+   ✗ S1b Món 45.000: Vàng 42.750 · Kim Cương 40.500 (tính tay)  — HTTP 404 ·
+   ✗ S2 33.333 (qua phân số lẻ): Vàng 5 % = 31.666 · Kim Cương 10 % = 30.000 (tính tay: 31.666,35 · 29.999,7)
+   ✗ S3 nhóm đặc biệt 40.000 dùng % riêng: Vàng 3 % = 38.800 · Kim Cương 7 % = 37.200
+   ✗ S4 số trả ra = giaCacHang gọi trực tiếp (cùng hạng, cùng thứ tự, cùng id hạng)
+   ✗ S5 món chưa có giá → 200, hang rỗng, co null (không bịa số)  — {}
+   ✗ S6 món 2 cỡ: co[] có 2 phần tử, cỡ gốc đứng đầu 35.000 → Vàng 33.250 · Kim Cương 31.500; cỡ Lớn 45.000 → 42.750 · 40.500  — HTTP 200 · undefined
+   ✗ S6b món 1 cỡ (Món 45.000): co = null; giá món Trà giữ 35.000  — {}
+   ✗ S6c cỡ của món nhóm đặc biệt cũng dùng % riêng (50.000: Vàng 3 % = 48.500 · Kim Cương 7 % = 46.500)
+   ✗ S7 đổi giá 45.000 → 50.000 (PUT thật) rồi hỏi lại: Vàng 47.500 · Kim Cương 45.000  — HTTP 200 ·
+   ✗ S8 trước khi xoá: hạng "Sắp xoá" 15 % CÓ mặt (29.750), hạng "Ẩn" (tắt từ đầu) KHÔNG có
+   ✗ S8b sau khi xoá hạng: chỉ còn Vàng + Kim Cương (hạng đã xoá không hiện)
+   ✗ S8c hạng chỉ chủ quán cấp (Kim Cương, chi_cap) VẪN hiện — là hạng đang bật
+   ✗ S8d không hạng nào đang bật → hang rỗng (không vẽ dòng)
+   ✗ S9 không đăng nhập → 401; nhân viên (chỉ xem) → 200 — HTTP 404 · HTTP 404
+   ✗ S9b id không có → 404 KHONG_THAY; id không phải số → 404 — HTTP 404 · HTTP 404
+   ✗ S10 danh sách trắng trường — []
+   ✗ S — nhóm ca sập giữa chừng — Cannot read properties of undefined (reading 'map')
+   ✗ U0 có file Kho/GiaTheoHang.jsx
+   THỬ BH-3: 7 đạt · 19 hỏng (tổng 26 ca)
+
+(7 ca đạt trên gốc = nhóm [B] màn Bán hàng: bản xem trước client ĐÃ khớp máy chủ sẵn — nghiệm thu 2 chỉ là "kiểm lại", không có gì để vá ở đó;
+ ca [B] được giữ làm khoá chống lệch về sau và có 5 đột biến bắt riêng.)
+
+SỐ CA cong_cu/thu_BH3.js: 37
