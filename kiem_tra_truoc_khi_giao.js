@@ -923,6 +923,7 @@ chayBaiThat('cong_cu/thu_DOISOAT1.js');   // DOI-SOAT-1: màn Đối soát (bấ
 chayBaiThat('cong_cu/thu_KHO1.js');   // KHO-1: bảng kho, nâng cấp dữ liệu đánh số, nhập SX, đường /api/pos/kho
 chayBaiThat('cong_cu/thu_KHO2a.js');   // KHO-2a: pha chế, phiếu xuất có duyệt, thành phẩm vào kho, tồn, danh sách phiếu
 chayBaiThat('cong_cu/thu_KHO2b.js');   // KHO-2b: đặt hàng có hạn mức, nhận hàng người khác duyệt, xử lý phát sinh, tồn
+chayBaiThat('cong_cu/thu_KHO2c.js');   // KHO-2c: sửa phiếu khi lô đã dùng bớt (còn = mới − đã dùng), lô đã dùng không huỷ
 chayBaiThat('cong_cu/thu_KHO3a.js');   // KHO-3a: menu từ POS, bán trừ kho POS cùng giao dịch, giữ hàng, lưới an toàn, gỡ SX
 chayBaiThat('cong_cu/thu_KHOGON1.js');   // KHO-GON-1: việc hôm nay, kiểm kê tối đếm mù / bàn giao sáng (phiếu KK), chỉnh tồn tay, diễn biến
 chayBaiThat('cong_cu/thu_KHOGON2.js');   // KHO-GON-2: pha chế theo kho (tối đa, chặn thiếu, món nồi, trừ lô gói), ảnh hoá đơn phiếu nhận, thẻ nguyên liệu, nhận cộng ngay

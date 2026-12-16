@@ -451,16 +451,16 @@ async function main() {
   const tonE5d = await tonTat();
   const e5d = await goi('chu', 'POST', `/kho/phieu/${a7a.phieu?.id}/huy`, { ly_do: 'Không đặt nữa' });
   k('E5d huỷ đơn đã duyệt → huỷ, tồn không đổi', e5d.status === 200 && e5d.phieu?.trang_thai === 'huy' && bang(await tonTat(), tonE5d), moTa(e5d));
-  // E6 (soát lần 2): lô THÀNH PHẨM của phiếu xuất đã bị phiếu phát sinh trừ → huỷ / sửa phiếu xuất bị chặn (không thì tồn thành phẩm ≠ Σ dòng)
+  // E6 (soát lần 2; đổi KHO-2c — chủ quán 31.10): lô THÀNH PHẨM của phiếu xuất đã bị phiếu phát sinh trừ → HUỶ bị chặn; SỬA được, còn = mới − đã dùng
   const px6 = await goi('ql', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: s2, so_phan: 2 }], ma_gui: 'g-px6' });
   const ps6 = await taoPS('ql', { su_co: 'hong', muc: [{ san_pham_id: s2, luong: 1 }] }, 'g-ps6');
   const e6 = [await goi('chu', 'POST', `/kho/phieu/${px6.phieu?.id}/huy`, { ly_do: 'x' }),
     await goi('chu', 'POST', `/kho/phieu/${px6.phieu?.id}/sua`, { ly_do: 'x', mon: [{ san_pham_id: s2, so_phan: 2 }] })];
   const tp6 = await tonTP(s2);
-  const e6b = [await goi('chu', 'POST', `/kho/phieu/${ps6.phieu?.id}/huy`, { ly_do: 'nhầm' }), await goi('chu', 'POST', `/kho/phieu/${px6.phieu?.id}/huy`, { ly_do: 'x' })];
-  k('E6 thành phẩm đã bị phiếu phát sinh trừ: huỷ / sửa phiếu xuất → 409 LO_DA_BI_TRU, tồn Trà gừng giữ 1; huỷ phát sinh trước rồi huỷ xuất → được, tồn 0',
-    px6.status === 200 && ps6.phieu?.trang_thai === 'da_duyet' && e6.every((r) => r.status === 409 && r.code === 'LO_DA_BI_TRU') && gan(tp6, 1)
-    && (await ttCua(px6.phieu?.id)) === 'huy' && e6b.every((r) => r.status === 200) && gan(await tonTP(s2), 0),
+  const e6b = [await goi('chu', 'POST', `/kho/phieu/${ps6.phieu?.id}/huy`, { ly_do: 'nhầm' }), await goi('chu', 'POST', `/kho/phieu/${e6[1].phieu?.id}/huy`, { ly_do: 'x' })];
+  k('E6 thành phẩm đã bị phiếu phát sinh trừ 1: huỷ phiếu xuất → 409 LO_DA_BI_TRU; sửa (2 phần) → 200, tồn Trà gừng 2 − 1 = 1; huỷ phát sinh trước rồi huỷ phiếu đã sửa → được, tồn 0',
+    px6.status === 200 && ps6.phieu?.trang_thai === 'da_duyet' && e6[0].status === 409 && e6[0].code === 'LO_DA_BI_TRU' && e6[1].status === 200 && gan(tp6, 1)
+    && (await ttCua(px6.phieu?.id)) === 'huy' && e6b.every((r) => r.status === 200) && (await ttCua(e6[1].phieu?.id)) === 'huy' && gan(await tonTP(s2), 0),
   `${e6.map(moTa).join(' | ')} · tồn ${tp6} · ${e6b.map(moTa).join(' | ')}`);
   // F — đua + tồn
   const dua = async (tao, goiA, goiB) => {
@@ -491,7 +491,8 @@ async function main() {
   await nvKhongDuyet(0);
   const f6t = await ton(n4);
   const f6 = await goi('chu', 'POST', `/kho/phieu/${pn1id}/huy`, { ly_do: 'Nhập nhầm nhà cung cấp' });
-  k('F6 huỷ phiếu nhận mà lô đã bị trừ → tồn = Σ dòng còn hiệu lực (Gừng −0.6), không lỗi', f6.status === 200 && gan(await ton(n4), f6t - 0.6), moTa(f6));
+  k('F6 (đổi KHO-2c — chủ quán 31.10) huỷ phiếu nhận mà lô đã bị trừ → 409 LO_DA_BI_TRU, tồn Gừng không đổi', f6.status === 409 && f6.code === 'LO_DA_BI_TRU'
+    && gan(await ton(n4), f6t), moTa(f6));
   k('F1 tồn = Σ dòng phiếu đã duyệt: Gừng tính lại từ sổ khớp /ton', gan(await ton(n4), await so(`SELECT COALESCE(SUM(d.so_luong), 0) FROM kho_phieu_dong d JOIN kho_phieu p
     ON p.id = d.phieu_id WHERE d.nguyen_lieu_id = ? AND p.trang_thai = 'da_duyet' AND p.loai <> 'DH'`, [n4])));
 
