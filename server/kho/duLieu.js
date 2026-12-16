@@ -298,11 +298,13 @@ async function tuChoiPhieu(tx, id, nguoi, lyDo, luc) {
  *  phần đã dùng chuyển sang lô mới (loDaDung.chuyenPhanDaDung). */
 async function huyPhieu(tx, id, lyDo, nguoi, luc, { choSua = false } = {}) {
   // KHO-3a (Câu 4): phiếu bán chỉ huỷ theo đơn (huỷ / xoá đơn — kho/banHang.js huyPhieuBan); sửa phiếu đã bán để KHO-3b. Sửa phiếu nào cũng qua đây trước.
-  if ((await tx.queryOne('SELECT su_co FROM kho_phieu WHERE id = ?', [id]))?.su_co === 'ban_hang') {
+  const cu = await tx.queryOne('SELECT su_co, loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
+  if (cu?.su_co === 'ban_hang') {
     return { loi: [409, { error: 'Phiếu bán hàng chỉ đổi theo đơn — huỷ đơn để trả kho', code: 'PHIEU_BAN_HANG' }] };
   }
-  if (!choSua && (await loDaDung.phanDaDung(tx, id)).length) {
-    return { loi: [409, { error: 'Lô của phiếu này đã dùng — không huỷ được; sửa số được (không nhỏ hơn phần đã dùng)', code: 'LO_DA_BI_TRU' }] };
+  // chỉ phiếu còn hiệu lực (phiếu đã huỷ → PHIEU_DA_XU_LY như cũ); phiếu kiểm kê không sửa được → lời không chỉ sang sửa
+  if (!choSua && ['cho_duyet', 'da_duyet'].includes(cu?.trang_thai) && (await loDaDung.phanDaDung(tx, id)).length) {
+    return { loi: [409, { error: `Lô của phiếu này đã dùng — không huỷ được${cu.loai === 'KK' ? '' : '; sửa số được (không nhỏ hơn phần đã dùng)'}`, code: 'LO_DA_BI_TRU' }] };
   }
   const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'huy', ly_do = ?, nguoi_huy = ?, huy_luc = ? WHERE id = ?
     AND trang_thai IN ('cho_duyet', 'da_duyet')`, [lyDo, nguoi, luc, id]);
