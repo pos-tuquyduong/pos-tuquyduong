@@ -85,8 +85,11 @@
 | vòng sửa 1 · `kenh/duong.js` kenh_id sai dạng → KENH_SAI | VS-KENH-ID-LA-TAT (K2d) |
 | vòng sửa 1 · quầy `BanHang/kenh.js` bangGiaIn (In bảng giá A4) | VS-BANG-GIA-KHONG-THOAT (K6d), BV-BANG-GIA-LOC (K6d) |
 | vòng sửa 1 · K5 đơn quầy giữ điểm / ví / hạng | VS-DON-QUAY-TAT-DIEM (K30) |
+| vòng sửa 2 · `BanHangMoi.jsx` doiKenh: chốt màn kết thúc chưa In | BV-DOI-KENH-CHOT (K40), VS-DOI-KENH-CHOT-SAU (K40) |
+| vòng sửa 2 · 089 UNIQUE mã sàn là chốt thật (không phải kiểm-trước) | VS-MA-TRUNG-CHI-KIEM-TRUOC (K17b) |
+| vòng sửa 2 · nhánh vẽ màn Đối soát / Sổ sách (vẽ thật) | VS-DOI-SOAT-SAN-AN-THE (K26d), VS-DOI-SOAT-SAN-LUON-HIEN (K26d), VS-SO-SACH-SAN-AN (K26e), VS-SO-SACH-SAN-SAI-SO (K26e) |
 
-Tên đủ 59 đột biến (49 + 10 của vòng sửa 1): BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
+Tên đủ 66 đột biến (49 + 10 của vòng sửa 1 + 7 của vòng sửa 2): BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
 VS-QUAY-NHAN-GIA-SUA · VS-KENH-TRANG-THEM-PHONE · BV-KENH-KHONG-NHAN · VS-GIAM-LON-HON-TONG · VS-GIAM-TONG-CONG-1 · BV-GIAM-QUAN ·
 VS-PHI-TREN-TONG-SAU-GIAM · VS-LAM-TRON-XUONG · VS-SAN-TRA-0 · BV-TRU-KHO · VS-CHU-QUAN-CHO-QUAN-LY · BV-PIN · VS-NHAT-KY-SAI-CUA ·
 VS-SAN-HUY-MOI-DON · VS-SAN-HUY-VAO-LY-DO-CHUNG · BV-SAN-HUY · BV-SAN-HUY-TRA-KHO · BV-XOA-DON-SAN · BV-DEN-DON-SAN ·
@@ -95,7 +98,8 @@ BV-SO-SACH-SAN · BV-BAO-CAO-SAN · BV-SAO-LUU-KHONG-KHOI-PHUC · BV-DON-THU-KEN
 VS-NOI-BO-CA-TO-KHACH · BV-NHAN-NOI-BO · VS-NHAN-NOI-BO-MOI-DON · BV-O-SO-TEM · VS-PHI-SAU-GIAM-QUAY · VS-THAN-GUI-GIA · VS-QUAY-GOM-SAN ·
 BV-CACH-TRA-SAN · VS-HUY-SAN-KHONG-BAT-DO · VS-SAN-HUY-CA-DON-QUAY · BV-MENU-KENH ·
 BV-TRAM-KENH · VS-TRAM-KENH-THIEU-MA · BV-DOI-SOAT-SAN-MAN · VS-DOI-SOAT-SAN-VE-LA-TONG · BV-SO-SACH-SAN-MAN · VS-GIA-SUA-KHONG-TRAN ·
-VS-KENH-ID-LA-TAT · VS-BANG-GIA-KHONG-THOAT · BV-BANG-GIA-LOC · VS-DON-QUAY-TAT-DIEM
+VS-KENH-ID-LA-TAT · VS-BANG-GIA-KHONG-THOAT · BV-BANG-GIA-LOC · VS-DON-QUAY-TAT-DIEM · BV-DOI-KENH-CHOT · VS-DOI-KENH-CHOT-SAU ·
+VS-MA-TRUNG-CHI-KIEM-TRUOC · VS-DOI-SOAT-SAN-AN-THE · VS-DOI-SOAT-SAN-LUON-HIEN · VS-SO-SACH-SAN-AN · VS-SO-SACH-SAN-SAI-SO
 
 Kết quả (16.12): đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 88) → **TỔNG 49 đột biến · BẮT 49 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
@@ -299,6 +303,22 @@ BÀI HỌC:
 - NGUYÊN TẮC (KHUON_LOI): K4: thêm một handler / nút mới vào màn Bán hàng thì chép đúng chốt `xong && !daIn` như mọi handler cùng màn, và grep `if (xong)` trước khi viết. K1: chú thích nhắc một bất biến (I6, I21…) phải khớp cong_cu/gia_lap/bat_bien.js tại commit đó; bất biến còn chờ chủ quán thì ghi "chờ Q…", không ghi như đã có. K3: "vòng sửa" phải trả lời TỪNG phần của mỗi lỗi vòng trước; lỗi có hai phần mà chỉ sửa một là sửa nửa.
 ```
 
+## Vòng sửa 2 (16.12 — sau soát độc lập vòng 2 KHÔNG ĐẠT)
+1. Chip kênh ở màn kết thúc chưa In bỏ màn kết thúc (mất lệnh in) → `BanHangMoi.jsx` doiKenh thêm `if (xong && !daIn) return;` trước `batDauDonMoi()`
+   (cùng chốt với chamMon / chamNap / chamGiftQuay / chamThe). Ca K40 quét MỌI hàm của màn gọi `batDauDonMoi()` (theo đối tượng, K4): đủ 5 hàm, mỗi hàm có
+   chốt TRƯỚC lời gọi · BV-DOI-KENH-CHOT, VS-DOI-KENH-CHOT-SAU.
+2. K26d / K26e chỉ dò chuỗi (vòng sửa 1 ghi "khoá chỗ vá" là SAI — người soát cài R1 / R2 thì sống) → nay VẼ THẬT `DoiSoat.jsx` / `SoSach.jsx` (hàm `veMan`
+   trong bài: esbuild + React thật + react-dom/server; chỉ thay `utils/api` và `contexts/AuthContext`; kq = câu trả THẬT của GET /reports/doi-soat,
+   /reports/so-sach). K26d còn khoá chiều ngược (kỳ không đơn sàn → không thẻ). R1 = VS-DOI-SOAT-SAN-AN-THE, R2 = VS-SO-SACH-SAN-AN, thêm
+   VS-DOI-SOAT-SAN-LUON-HIEN, VS-SO-SACH-SAN-SAI-SO — đều BẮT.
+3. K17 không phân biệt UNIQUE thật với kiểm-trước (lỗi vòng 1 số 5 phần K17 bị sót ở vòng sửa 1) → K17b: câu ghi THẲNG một mã chuẩn đã có ở cùng kênh vào
+   `pos_don_kenh` → CSDL từ chối UNIQUE (đối chứng: cùng câu, mã mới → ghi được). R3 = VS-MA-TRUNG-CHI-KIEM-TRUOC (gỡ UNIQUE + thêm SELECT kiểm-trước) BẮT.
+4. Chú thích `089_ban_kenh.js` "I6 cộng cột này" sai → nay ghi I6 CHƯA cộng, chờ Q12.
+5. `trang_thai.md` dòng K28c trỏ "xem CHƯA KIỂM" (mục không có) → trỏ mục CHƯA KIỂM của báo cáo 7 mục cuối file.
+- NGHI NGỜ của người soát → mục Phát hiện (không đổi code: bản mẫu đã chốt hoặc có từ trước).
+- Bài thử: `thu_KENH1a.js` gốc 9 đạt · 88 hỏng → vá 97 · 0 (`bang_chung_do.txt`).
+- Kiểm: `npm test -- --day-du` → PASS 227 · FAIL 0 · CẢNH BÁO 3 (3 cảnh báo cũ). Đột biến đủ bộ: đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 97) → **TỔNG 66 đột biến · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
@@ -310,6 +330,17 @@ BÀI HỌC:
   `mcp__claude-artifacts__read_artifact` ("công cụ không có trong danh sách cho phép"); đề xuất chat chép demo vào `thiet_ke/demo_kenh.html`.
 
 ## Phát hiện
+- (soát vòng 2) Ô số trên tem / phiếu pha chế chỉ có "GF <mã sàn>", không kèm số nội bộ GF0007 (`client/src/utils/inPhieu.js` oSoDon). Kế hoạch Q6
+  (`ke_hoach.md`) viết "bill / tem / phiếu … số nội bộ in nhỏ bên dưới", còn bản mẫu đã chốt (`ban_mau_pos.html`, `DAC_TA.md`) chỉ in số nội bộ trên bill —
+  code theo bản mẫu (CLAUDE.md §9). Chủ quán xác nhận một lần khi thử tay; muốn thêm thì sửa bản mẫu trước.
+- (soát vòng 2) Cài đặt số tờ bill = 1: màn xem trước đơn sàn (`GioKenh.jsx:81` ép soTo 2) hiện 2 tờ nhưng in thật theo cài đặt ra 1 tờ — lệch xem trước / in.
+  Mặc định 2 nên hôm nay không lộ; gộp với dòng "bill nội bộ chỉ in khi số tờ = 2" ở dưới — một việc sau.
+- (soát vòng 2) Ô sửa giá / giảm quán (`BanHang/kenh.js` soDong) gõ "28.000" (dấu chấm ngàn) ra 28đ — bản mẫu cũng vậy. Máy chủ nhận số nhỏ đó là hợp lệ
+  (có người sửa ghi lại). Đề xuất: ô gõ bỏ dấu chấm / phẩy ngàn — sửa bản mẫu trước, chủ quán quyết.
+- (soát vòng 2) `reports.js` trả `san_revenue` / `san` / `total_san` nhưng màn Báo cáo (`Reports.jsx`) chưa đọc — doanh thu tổng đã cộng phần sàn (K13);
+  hiện riêng dòng sàn ở màn Báo cáo để việc sau (KENH-1b đối soát sàn).
+- (soát vòng 2) Số lượng món ở đơn sàn (`kenh/duLieu.js`) như đường quầy: số nguyên ≥ 1, không trần số nguyên an toàn — khuôn có từ trước, không sửa ở đây.
+- (soát vòng 2) Kế hoạch 2c.4 ghi "nhật ký đơn tao" — không làm: nhật ký đơn chủ ý không ghi lúc tạo đơn (`server/utils/nhatKyDon.js:4-6`, giống đơn quầy). Hồ sơ kế hoạch lệch, không phải lỗi code.
 - (soát vòng 1) Bill nội bộ đơn sàn chỉ in khi cài đặt số tờ bill = 2 (`invoice_so_to`, mặc định 2); quán đặt 1 tờ thì đơn sàn chỉ ra bill túi.
   Chưa đổi (đụng cài đặt in chung) — chủ quán xem khi thử tay; muốn đơn sàn luôn 2 tờ thì mở việc sau.
 - (soát vòng 1) `client/src/components/InvoicePreview.jsx:468-473` mẫu in cũ: cách trả lạ rơi về chữ thô `data.payment_method` → đơn sàn in "san"
