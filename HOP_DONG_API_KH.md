@@ -83,7 +83,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - `GET /menu` → `o_co_dinh` thêm 5 khoá: `ban_chay`, `moi`, `hot`, `dac_biet` (CÙNG `ma` với nhãn món cố định — `nhan[].ma`, v52) và `uu_dai` (nhóm "Nhiều ưu đãi nhất"). Mỗi khoá là `anh`
   (đường dẫn công khai, cùng dạng với `tat_ca`, `nap`, `the`) hoặc `null` khi chủ quán chưa tải ảnh — khoá LUÔN có mặt (đủ 8 khoá). Ba khoá cũ không đổi.
 - Chủ quán tải / xoá ảnh ở POS: Cài đặt quán › Nhãn món (mỗi nhãn có mã cố định có ô ảnh + dòng "Ảnh nhóm Nhiều ưu đãi nhất"). Nhãn chủ quán tự thêm (`ma: null`) không có ảnh nhóm.
-  Ẩn / xoá một nhãn KHÔNG xoá ảnh đã tải: App tự ẩn nhóm khi mã vắng khỏi `nhan[]` (như v52), ảnh vẫn nằm đó cho tới khi chủ quán xoá.
+  Chủ quán ẨN nhãn thì ảnh giữ nguyên (hiện lại nhãn là có lại ảnh); XOÁ HẲN nhãn thì ảnh nhóm của nhãn đó cũng bị xoá (khoá về `null`). App tự ẩn nhóm khi mã vắng khỏi `nhan[]` (như v52).
 - Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên (chỉ THÊM khoá).
 
 ### Ghi chú v57 — công tắc "Cho khách đổi điểm lấy quà" (DOI-QUA-TAT-1, thư App KH 12.12b; chủ quán chốt 12.12 21:46)
@@ -285,7 +285,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - Nhãn **"Mới" tự động:** món tạo trong N ngày (cùng số ngày của trường `moi` — Cài đặt `so_ngay_mon_moi`, 0 = tắt) tự có nhãn "Mới" nếu món chưa đủ 2 nhãn
   tích ĐANG HIỆN (nhãn ẩn không chiếm chỗ); chủ quán tích tay "Mới" thì giữ tới khi bỏ tích; nhãn "Mới" bị Ẩn / Xoá thì không tự thêm. Trường `moi` cũ GIỮ NGUYÊN (App cũ chạy nguyên) — App
   mới nên vẽ theo `nhan` và bỏ huy hiệu riêng từ `moi` để khỏi hiện "Mới" hai lần.
-- Chủ quán sửa danh sách ở Cài đặt › Cài đặt quán › Nhãn món (thêm, đổi tên, đổi màu, thứ tự, ẩn, xoá) và tích cho món ở trang món (Kho) — App thấy
+- Chủ quán sửa danh sách ở Cài đặt quán › Nhãn món (thêm, đổi tên, đổi màu, thứ tự, ẩn, xoá) và tích cho món ở trang món (Kho) — App thấy
   ngay ở lần đọc `/menu` sau. Không cửa mới, không mã lỗi mới của `/api/kh`, không xoá / đổi tên trường.
 
 ### Ghi chú v45 — thông tin quán sửa được ở POS, tích "Hiện trên web", link chỉ đường (QUAN-TT-1, chủ quán 08.12 06:23–07:54)

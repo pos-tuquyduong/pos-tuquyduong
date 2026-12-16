@@ -10,6 +10,7 @@
 const { getNow } = require('./helpers');
 const { TOI_DA_NHAN_MON, docId } = require('./thongTinMon');
 const { hamLaMoi, moNhatKy } = require('./nhuCau');
+const anhThe = require('./anhThe');   // ANH-O-2: xoá nhãn có mã cố định → xoá luôn ảnh nhóm của mã đó (cùng khuôn xoá nhóm / quà ở anhThe.js)
 
 const TEN_TOI_DA = 20;
 const MA_MOI = 'moi';
@@ -84,6 +85,7 @@ async function xoa(tx, idGui, ai) {
     await nk('mon', Number(m.id), m.name, 'nhan', JSON.stringify(cu), JSON.stringify(con));
   }
   await tx.run('DELETE FROM pos_nhan_mon WHERE id = ?', [id]);
+  if (Object.prototype.hasOwnProperty.call(anhThe.O_CO_DINH, r.ma_he_thong)) await anhThe.xoaTheoMa(tx, 'o', anhThe.O_CO_DINH[r.ma_he_thong]);   // ANH-O-2: Ẩn giữ ảnh, Xoá hẳn bỏ ảnh (không để ảnh mồ côi không ai xoá được)
   await nk('nhan_mon', id, r.ten, 'xoa', r.ten, null);
   return { so_mon: mon.length };
 }

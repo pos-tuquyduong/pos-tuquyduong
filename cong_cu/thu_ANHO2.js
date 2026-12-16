@@ -208,6 +208,22 @@ async function main() {
     }
     const r401 = await tai('hot', png(3000, 'x'), { tk: null });
     k('S12 không token → 401', la(r401, 401), moTa(r401));
+    // S13 (soát vòng 1): ẨN nhãn giữ ảnh · XOÁ HẲN nhãn có mã cố định xoá ảnh nhóm của mã đó (không để ảnh mồ côi) · nhãn tự thêm xoá không đụng ảnh nào
+    const dsNhan = async () => (await goi('GET', '/api/pos/products/nhan-mon', { tk: tk.chu })).j.nhan || [];
+    const luuNhan = (ds) => goi('PUT', '/api/pos/products/nhan-mon', { tk: tk.chu, kieu: 'application/json', than: js({ ds: ds.map(({ id, ten, mau, hien }) => ({ id: id ?? null, ten, mau, hien })) }) });
+    const idMa = async (ma) => (await dsNhan()).find((x) => x.ma_he_thong === ma)?.id;
+    const truocXoa = await ocKh();
+    const an = await luuNhan((await dsNhan()).map((x) => (x.ma_he_thong === 'moi' ? { ...x, hien: 0 } : x)));
+    k('S13a ẨN nhãn Mới → 200, ảnh `moi` vẫn còn (hiện lại là có lại)', la(an, 200) && (await ocKh()).moi === duong.moi, moTa(an));
+    await luuNhan([...(await dsNhan()), { ten: 'Tự thêm', mau: 'do', hien: 1 }]);
+    const idTuThem = (await dsNhan()).find((x) => x.ma_he_thong === null && x.ten === 'Tự thêm')?.id;
+    const xTu = await goi('DELETE', `/api/pos/products/nhan-mon/${idTuThem}`, { tk: tk.chu });
+    k('S13b XOÁ nhãn tự thêm (ma null) → 200, KHÔNG ảnh nào mất (7 khoá có ảnh giữ nguyên)', la(xTu, 200) && js(await ocKh()) === js(truocXoa), `${moTa(xTu)} ${js(await ocKh())}`);
+    const idHot = await idMa('hot');
+    const xHot = await goi('DELETE', `/api/pos/products/nhan-mon/${idHot}`, { tk: tk.chu });
+    const sauXoa = await ocKh();
+    k('S13c XOÁ HẲN nhãn Hot → 200, `hot` về null (ảnh bị xoá, bảng không còn dòng); 6 khoá còn lại giữ', la(xHot, 200) && sauXoa.hot === null && (await soHang()) === 6
+      && TAT_CA_KHOA.filter((ma) => ma !== 'hot' && ma !== 'uu_dai').every((ma) => sauXoa[ma] === truocXoa[ma]), `${moTa(xHot)} ${js(sauXoa)}`);
   });
 
   // ═══ [G] Giao diện ═══
@@ -216,10 +232,10 @@ async function main() {
     { id: 1, ten: 'Mới', mau: 'vang', thu_tu: 1, hien: 1, so_mon: 2, ma_he_thong: 'moi' }, { id: 2, ten: 'Hot', mau: 'do', thu_tu: 2, hien: 1, so_mon: 0, ma_he_thong: 'hot' },
     { id: 3, ten: 'Bán chạy', mau: 'kem', thu_tu: 3, hien: 1, so_mon: 0, ma_he_thong: 'ban_chay' }, { id: 4, ten: 'Đặc biệt', mau: 'do', thu_tu: 4, hien: 0, so_mon: 0, ma_he_thong: 'dac_biet' },
     { id: 5, ten: 'Mùa đông', mau: 'kem', thu_tu: 5, hien: 1, so_mon: 1, ma_he_thong: null }];
-  const traMan = (ocAnh) => async (ten, ...a) => {
+  const traMan = (ocAnh, loiNgay) => async (ten, ...a) => {
     if (ten === 'nhuCau.nhan') return { nhan: NHAN, mau: [{ ma: 'do', ten: 'Đỏ', nen: '#fff', chu: '#000' }, { ma: 'vang', ten: 'Vàng', nen: '#fff', chu: '#000' }, { ma: 'kem', ten: 'Kem', nen: '#fff', chu: '#000' }], toi_da: 2 };
-    if (ten === 'anhThe.oCoDinh') return ocAnh;
-    if (ten === 'get' && /so_ngay_mon_moi/.test(a[0])) { const e = new Error('không có'); e.status = 404; throw e; }
+    if (ten === 'anhThe.oCoDinh') { if (ocAnh instanceof Error) throw ocAnh; return ocAnh; }
+    if (ten === 'get' && /so_ngay_mon_moi/.test(a[0])) { const e = new Error(loiNgay ? 'máy chủ lỗi' : 'không có'); e.status = loiNgay ? 500 : 404; throw e; }
     if (ten === 'get') { const e = new Error('không có'); e.status = 404; throw e; }
     return {};
   };
@@ -257,6 +273,21 @@ async function main() {
       const p = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
       k('G9 đổi 10 rồi Lưu → gửi { so_ngay_mon_moi: "10" }', p.length === 1 && p[0][2]?.settings?.so_ngay_mon_moi === '10', js(p));
     }
+    k('G14 tên ô ảnh nói rõ nhóm nào (dùng cho tên tệp "Tải ảnh về" + câu báo): hot → "nhóm Hot", uu_dai → "nhóm Nhiều ưu đãi nhất"', cu('hot').props.ten === 'nhóm Hot' && cu('uu_dai').props.ten === 'nhóm Nhiều ưu đãi nhất',
+      js(tatCa.map((e) => e.props.ten)));
+    const Mt = await (await chayMan(tepNM))(traMan({ hot: null }), { role: 'owner' });
+    await Mt.cho();
+    k('G12 máy chủ chỉ báo ô `hot` → chỉ MỘT ô ảnh (mã máy chủ không có thì không vẽ nút tải — nút sẽ ra 404)', Mt.ten('OAnhThe').length === 1 && Mt.ten('OAnhThe')[0].props.ma === 'hot', js(Mt.ten('OAnhThe').map((e) => e.props.ma)));
+    const Ml = await (await chayMan(tepNM))(traMan(new Error('mất mạng')), { role: 'owner' });
+    await Ml.cho();
+    k('G13 không tải được ảnh các ô → KHÔNG ô ảnh nào (không vẽ "chưa ảnh" sai), danh sách 5 nhãn vẫn dùng được + có báo lỗi',
+      Ml.ten('OAnhThe').length === 0 && Ml.tim((e) => e.props['data-dong-nhan'] !== undefined).length === 5 && Ml.goi().length > 0, js(Ml.ten('OAnhThe').length));
+    const Mn = await (await chayMan(tepNM))(traMan({}, true), { role: 'owner' });
+    await Mn.cho();
+    k('G15 đọc số ngày "Mới" lỗi 500 → KHÔNG vẽ ô (không hiện "7" sai rồi bấm Lưu ghi đè)', Mn.tim((e) => e.props['data-viec'] === 'so-ngay').length === 0);
+    const luuBtn = M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0];
+    o.props.onChange({ target: { value: 'abc' } });
+    k('G16 gõ "abc" → nút Lưu số ngày KHOÁ; gõ 10 → mở', M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0].props.disabled === true && (o.props.onChange({ target: { value: '10' } }), M.tim((e) => e.props['data-viec'] === 'luu-so-ngay')[0].props.disabled === false) && !!luuBtn);
     const ak = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
     const A = await (await chayMan(ak))(traMan({}), { role: 'owner' });
     await A.cho();
@@ -264,6 +295,13 @@ async function main() {
     k('G10 thẻ App khách hàng KHÔNG còn Nhãn món / Nhu cầu / ô số ngày (mỗi việc MỘT chỗ — đã dời sang hai thẻ riêng)', !/<NhanMon\b/.test(nguon) && !/<NhuCau\b/.test(nguon) && !/so-ngay|so_ngay_mon_moi/.test(nguon)
       && A.tim((e) => e.props['data-viec'] === 'so-ngay').length === 0, `${/<NhanMon\b/.test(nguon)} ${/<NhuCau\b/.test(nguon)}`);
     k('G11 ô ảnh dùng lại đúng thành phần OAnhThe của AnhMon.jsx (không chép code)', /import \{[^}]*\bOAnhThe\b[^}]*\} from '\.\.\/BanHang\/AnhMon'/.test(sach(doc(tepNM))));
+  });
+
+  muc('[L] Chữ chỉ đường ghi vào nhật ký Cài đặt (nay nói đúng chỗ sửa)');
+  await chay('L', async () => {
+    const nhan = sach(doc(path.join(MAY_CHU, 'utils', 'nhanMon.js'))), nc = sach(doc(path.join(MAY_CHU, 'utils', 'nhuCau.js'))), an = sach(doc(path.join(MAY_CHU, 'utils', 'anhThe.js')));
+    k('L1 nhật ký Nhãn món ghi "Cài đặt quán › Nhãn món", Nhu cầu ghi "Cài đặt quán › Nhu cầu món" (không còn "› App khách hàng ›")', nhan.includes("LY_DO = 'Cài đặt quán › Nhãn món';") && nc.includes("LY_DO = 'Cài đặt quán › Nhu cầu món';"));
+    k('L2 nhật ký ảnh ô cố định không còn nhãn "Kho › Ảnh ô bán hàng" (ảnh nhóm nay tải ở Nhãn món)', !an.includes('Kho › Ảnh ô bán hàng') && an.includes("o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)'"));
   });
 
   muc('[N] Hai nút ở Cài đặt › "Cài đặt quán" mở THẲNG đúng khối + tiêu đề trang = chữ nút');

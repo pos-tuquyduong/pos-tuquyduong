@@ -34,7 +34,7 @@ const LOAI = {
 };
 const bang = (loai) => LOAI[loai].bang || BANG_071;
 // NHATKY-CAIDAT-1: ghi / xoá ảnh vào nhật ký Cài đặt ("đã đổi" / "đã xoá" — không byte), cùng giao dịch.
-const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Kho › Ảnh ô bán hàng', qua: 'Kho quà' };
+const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)', qua: 'Kho quà' };
 const nkAnh = (loai, id) => ({ cua: `anh_${loai}`, man: MAN_ANH[loai], chup: async (tx) => ({ [`${loai}:${id}`]: { ten: `Ảnh ${loai} #${id}`,
   cot: { phien_ban: (await tx.queryOne(`SELECT phien_ban FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]))?.phien_ban ?? null } } }) });
 
@@ -104,4 +104,4 @@ async function anhOCoDinh(db) {
 /** Xoá ảnh của dòng gốc đã xoá (nhóm xoá cứng, quà ẩn) — gọi trong giao dịch xoá. */
 const xoaTheoMa = (tx, loai, id) => tx.run(`DELETE FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]);
 
-module.exports = { gan, kemAnh, anhOCoDinh, xoaTheoMa, duongAnh };
+module.exports = { gan, kemAnh, anhOCoDinh, xoaTheoMa, duongAnh, O_CO_DINH };
