@@ -114,6 +114,9 @@ DOT_BIEN = [
   ('VS-QUAN-LY-NUT-THEM-ANH', [(JSX, "{laChu && (\n          <label", "{(\n          <label", 1)], r'✗ C10 '),
   ('VS-QUAN-LY-XOA-ANH-KHO', [(JSX, "if (bo.length && laChu)", "if (bo.length)", 1)], r'✗ C10 '),
   ('BV-BO-LAC-CHU', [(JSX, "const laChu = user?.role === 'owner';", "const laChu = true;", 1)], r'✗ C10 '),
+  ('BV-NAP-LAI-DA-LUU', [(JSX, "daLuu.current = trangMoi;", "", 1)], r'✗ C11 '),
+  ('VS-XOA-ANH-TRUOC-KHI-LUU', [(JSX, "await api.put('/settings'", "await Promise.allSettled(bo.map((ma) => anhTheApi.xoa('mk', ma))); await api.put('/settings'", 1)], r'✗ C11 '),
+  ('VS-XOA-ANH-BO-LOC-404', [(JSX, " && r.reason?.status !== 404", "", 1)], r'✗ C11 '),
   ('BV-DUONG-MK', [(API, "mk: (ma) => `/man-khach/muc/${ma}/anh` }", "mk: (ma) => `/man-khach/${ma}/anh` }", 1)], r'✗ C9 '),
   ('VS-TAI-MAC-DINH', [(API, "giuKhung = false", "giuKhung = true", 1)], r'✗ C9 '),
 ]

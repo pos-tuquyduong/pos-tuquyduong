@@ -311,6 +311,8 @@ async function main() {
   k('C10 thẻ: dòng ảnh cũ chưa có mã đổi ảnh bằng `moi` (không gửi /undefined/); nút ↑ ↓ xoá khoá trong lúc tải (chỉ số dòng không lệch); kết quả ghi vào đúng dòng; chỉ chủ quán thấy nút tải ảnh và gọi xoá ảnh',
     /'mk', i === undefined \|\| trang\[i\]\.ma == null \? 'moi' : trang\[i\]\.ma/.test(cdJsx) && (cdJsx.match(/disabled=\{dangTaiAnh\} aria-label="(Lên|Xuống|Xoá)"/g) || []).length === 3
     && /j === i \? \{ \.\.\.t, ma: r\.ma, anh: r\.anh \}/.test(cdJsx) && /t\.loai === 'anh' && laChu && \(/.test(cdJsx) && /\{laChu && \(\s*<label/.test(cdJsx) && /if \(bo\.length && laChu\)/.test(cdJsx) && /laChu = user\?\.role === 'owner'/.test(cdJsx));
+  k('C11 thẻ: danh sách "đã lưu" nạp lại sau mỗi lần tải (daLuu.current = trangMoi); xoá ảnh cũ CHỈ SAU lệnh Lưu (không có anhTheApi.xoa trước api.put); lỗi 404 khi xoá bị bỏ qua, lỗi khác được báo',
+    /daLuu\.current = trangMoi/.test(cdJsx) && !/anhTheApi\.xoa[\s\S]*api\.put\('\/settings'/.test(cdJsx) && /anhTheApi\.xoa\('mk'/.test(cdJsx) && /r\.status === 'rejected' && r\.reason\?\.status !== 404/.test(cdJsx));
   const api = doc(path.join(CLIENT, 'utils', 'api.js'));
   k('C9 api.js: đường ảnh mk trỏ /man-khach/muc/<ma>/anh trong DUONG_ANH_THE; anhTheApi.tai nhận cờ giữ khung (mặc định VẪN là ảnh vuông như cũ)', /mk:\s*\(ma\)\s*=>\s*`\/man-khach\/muc\/\$\{ma\}\/anh`/.test(api) && /tai:\s*async\s*\(loai,\s*ma,\s*tep,\s*giuKhung\s*=\s*false\)/.test(api) && /giuKhung\s*\?/.test(api));
 
