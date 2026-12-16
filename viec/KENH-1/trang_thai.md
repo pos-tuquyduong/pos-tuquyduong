@@ -52,6 +52,55 @@
   (bản mẫu hiện khi có kênh bật).
 - Người gác chặn: `bash <script>` ([B-CHUONGTRINH]) → commit từng file bằng lệnh git nối `&&`; `grep` có chữ bí mật ([B-BIMAT-CHU]) → dùng Grep.
 
+## Đột biến — chỗ vá → đột biến (`python3 viec/KENH-1/dot_bien.py`, có đối chứng trước mỗi bài)
+| Chỗ vá | Đột biến (ca phải bắt) |
+|---|---|
+| `089` UNIQUE (kenh_id, ma_san_chuan) — chặn trùng trong câu ghi | BV-MA-TRUNG (K15) |
+| `kenh/duLieu.js` ghi mã sàn CHUẨN | VS-MA-KHONG-CHUAN (K15) |
+| `kenh/duong.js` kênh tắt → 400 | BV-KENH-TAT, VS-KENH-TAT-CHI-KIEM-TON-TAI (K2b) |
+| giá sửa số nguyên ≥ 0, ghi người sửa | VS-GIA-SUA-AM (K8c), BV-GIA-SUA-BO-NGUOI (K8) |
+| `orders.js` đường quầy KHÔNG nhận gia_sua | VS-QUAY-NHAN-GIA-SUA (K9) |
+| danh sách trắng khoá thân đơn sàn | VS-KENH-TRANG-THEM-PHONE (K19), BV-KENH-KHONG-NHAN (K19) |
+| giảm quán chịu ≤ tổng giá kênh | VS-GIAM-LON-HON-TONG (K8d), VS-GIAM-TONG-CONG-1 (K8e), BV-GIAM-QUAN (K8e) |
+| `kenh/tinh.js` phí / thuế trên tổng TRƯỚC giảm, làm tròn 1.000 | VS-PHI-TREN-TONG-SAU-GIAM (K7c), VS-LAM-TRON-XUONG (K6) |
+| san_tra = khách trả sàn; trừ kho | VS-SAN-TRA-0 (K7b), BV-TRU-KHO (K21) |
+| chỉ chủ quán + PIN + nhật ký cửa "kenh" | VS-CHU-QUAN-CHO-QUAN-LY (K4), BV-PIN (K4), VS-NHAT-KY-SAI-CUA (K5) |
+| `orders.js` "Sàn huỷ" chỉ đơn sàn, trả kho khi chưa pha, xoá → 409 | VS-SAN-HUY-MOI-DON (K12), VS-SAN-HUY-VAO-LY-DO-CHUNG (K12b), BV-SAN-HUY (K10), BV-SAN-HUY-TRA-KHO (K11), BV-XOA-DON-SAN (K36) |
+| `damages.js` không đền đơn sàn | BV-DEN-DON-SAN (K33) |
+| chống bấm hai lần (ma_gui bắt buộc + motLan) | VS-MA-GUI-KHONG-BAT-BUOC (K18c), BV-MA-GUI (K18) |
+| `hoaDon.js` máy chủ: khối kenh theo dòng pos_don_kenh, thanh toán "san" | VS-HD-THEO-PAYMENT-METHOD (K24b), VS-HD-DON-TIEN-MAT (K24a), BV-KHOI-KENH (K24) |
+| `doiSoat.js` / `reports.js` dòng Đơn sàn, sổ sách, san_revenue | VS-DOI-SOAT-DEM-DON-HUY (K13b), BV-SO-SACH-SAN (K26b), BV-BAO-CAO-SAN (K13) |
+| `backup.js` / `donThu.js` / 089 cột id | BV-SAO-LUU-KHONG-KHOI-PHUC (K28a), BV-DON-THU-KENH (K28b), BV-DON-KENH-KHONG-ID (K28c) |
+| `donQuay.js` nguồn "san" | BV-NGUON-SAN (K38) |
+| quầy `utils/hoaDon.js` bill túi + bill nội bộ | BV-BILL-TUI-TIEN (K24d), VS-NOI-BO-CA-TO-KHACH (K24d), BV-NHAN-NOI-BO (K24e), VS-NHAN-NOI-BO-MOI-DON (K24f) |
+| quầy `utils/inPhieu.js` ô số tem | BV-O-SO-TEM (K23c) |
+| quầy `BanHang/kenh.js` số hiển thị + thân gửi | VS-PHI-SAU-GIAM-QUAY (K7e), VS-THAN-GUI-GIA (K19c) |
+| quầy `Orders/donGop.js` lọc Sàn, cách trả | VS-QUAY-GOM-SAN (DONGOP1 A9), BV-CACH-TRA-SAN (DONGOP1 A9b) |
+| quầy `HopHuyDon.jsx` Sàn huỷ + đồ đã pha | VS-HUY-SAN-KHONG-BAT-DO (HUYLIEN1 H9a), VS-SAN-HUY-CA-DON-QUAY (HUYLIEN1 H9c) |
+| quầy `QuanLy/menu.js` mục Kênh bán | BV-MENU-KENH (GONMENU1 A3c) |
+
+Tên đủ 49 đột biến: BV-MA-TRUNG · VS-MA-KHONG-CHUAN · BV-KENH-TAT · VS-KENH-TAT-CHI-KIEM-TON-TAI · VS-GIA-SUA-AM · BV-GIA-SUA-BO-NGUOI ·
+VS-QUAY-NHAN-GIA-SUA · VS-KENH-TRANG-THEM-PHONE · BV-KENH-KHONG-NHAN · VS-GIAM-LON-HON-TONG · VS-GIAM-TONG-CONG-1 · BV-GIAM-QUAN ·
+VS-PHI-TREN-TONG-SAU-GIAM · VS-LAM-TRON-XUONG · VS-SAN-TRA-0 · BV-TRU-KHO · VS-CHU-QUAN-CHO-QUAN-LY · BV-PIN · VS-NHAT-KY-SAI-CUA ·
+VS-SAN-HUY-MOI-DON · VS-SAN-HUY-VAO-LY-DO-CHUNG · BV-SAN-HUY · BV-SAN-HUY-TRA-KHO · BV-XOA-DON-SAN · BV-DEN-DON-SAN ·
+VS-MA-GUI-KHONG-BAT-BUOC · BV-MA-GUI · VS-HD-THEO-PAYMENT-METHOD · VS-HD-DON-TIEN-MAT · BV-KHOI-KENH · VS-DOI-SOAT-DEM-DON-HUY ·
+BV-SO-SACH-SAN · BV-BAO-CAO-SAN · BV-SAO-LUU-KHONG-KHOI-PHUC · BV-DON-THU-KENH · BV-DON-KENH-KHONG-ID · BV-NGUON-SAN · BV-BILL-TUI-TIEN ·
+VS-NOI-BO-CA-TO-KHACH · BV-NHAN-NOI-BO · VS-NHAN-NOI-BO-MOI-DON · BV-O-SO-TEM · VS-PHI-SAU-GIAM-QUAY · VS-THAN-GUI-GIA · VS-QUAY-GOM-SAN ·
+BV-CACH-TRA-SAN · VS-HUY-SAN-KHONG-BAT-DO · VS-SAN-HUY-CA-DON-QUAY · BV-MENU-KENH
+
+Kết quả (16.12): đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 88) → **TỔNG 49 đột biến · BẮT 49 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+
+## Kiểm (bước 6, 16.12)
+- `npm test -- --day-du` (lần 1 sau quầy): PASS 220 · FAIL 7 → 2 lỗi của MÃ (QUAYUI1 B4b, GIAODIEN4 D1f — sửa mã, bài giữ) + 5 bài khoá danh sách
+  (sửa thường, đỏ trên gốc — `bang_chung_do.txt` mục 4). Lần 2: **PASS 227 · FAIL 0 · CẢNH BÁO 3** (3 cảnh báo không thuộc file việc này — Phát hiện).
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG: 326 đạt · 0 hỏng.
+
+## Thử tay (chủ quán — iPhone + máy tính)
+1. **Máy tính:** Quản lý › Cài đặt quán › **Kênh bán** → bật GrabFood (nhập PIN) → bảng giá hiện giá kênh làm tròn nghìn → bấm "In bảng giá".
+2. **iPhone:** Bán hàng → chạm chip **GrabFood** (ngay trên ô Tìm khách) → thêm 2 món → gõ mã đơn Grab → "Xem trước & In": tờ 1 "Đã thanh toán qua
+   GrabFood", không phí; tờ 2 "BILL NỘI BỘ", có DỰ KIẾN VỀ → "In · ghi đơn". Nhập lại đúng mã đó lần nữa → báo trùng, không ra đơn.
+3. **Máy tính:** 📦 Đơn → nút 🛍 Sàn → mở đơn vừa ghi → Huỷ → "Sàn huỷ" + "Chưa pha" → Huỷ đơn. Hôm nay › Đối soát: tiền mặt két KHÔNG đổi vì đơn sàn.
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
@@ -63,4 +112,6 @@
   `mcp__claude-artifacts__read_artifact` ("công cụ không có trong danh sách cho phép"); đề xuất chat chép demo vào `thiet_ke/demo_kenh.html`.
 
 ## Phát hiện
+- `npm test` có 3 cảnh báo không thuộc việc này: `packages.js:201` route GET có lệnh ghi; 6 chú thích trỏ số dòng cứng (server/kho/tinh.js,
+  thu_P20, thu_P26c ×3, thu_THONGBAOKM2); `thu_gia_lap.js` chạy 97,3 s > 80 % hạn 120 s (không nới hạn — báo chủ quán).
 - `ban_mau_pos/DAC_TA.md` §7 ghi 266 phép, `CLAUDE.md` §3/§9 ghi 186 phép — thực tế 273 (đo 13.12). Không sửa (CLAUDE.md ngoài Phạm vi; DAC_TA cập nhật khi làm bản mẫu).
