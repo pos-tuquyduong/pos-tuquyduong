@@ -8,12 +8,15 @@
  * - 'nhom': URL mang MÃ nhóm (như mọi route nhóm), bảng lưu pos_nhom_mon.id; xoá nhóm gọi xoaTheoMa trong CÙNG giao dịch.
  * - ANH-APP-1: 'o' = ba ô cố định màn Bán hàng (URL mang mã có tên trong O_CO_DINH, bảng lưu số cố định); 'qua' = quà đổi điểm (pos_reward_catalog.id,
  *   xoá quà gọi xoaTheoMa trong CÙNG giao dịch). Hai loại này ở bảng pos_anh_the_them (bước 074 — CHECK của bảng 071 đóng 4 loại).
+ * - MANKHACH-2a: 'mk' = ảnh trong danh sách phát của màn khách (bảng pos_anh_the_them, KHÔNG có dòng gốc): `moi` ở PUT = máy chủ cấp số kế tiếp,
+ *   số đã có = thay ảnh; phản hồi PUT có thêm `ma`. Mục nào dùng ảnh nào do khoá man_khach_trang giữ (utils/danhSachPhat.js).
  */
 const crypto = require('crypto');
 const express = require('express');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('./helpers');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
+const { GOC_ANH: GOC_ANH_MK } = require('./danhSachPhat');
 const nk = require('./nhatKyCaiDat');
 
 const O_CO_DINH = { tat_ca: 1, nap: 2, the: 3 };   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
@@ -27,10 +30,14 @@ const LOAI = {
   nhom: { goc: '/api/pos/products/nhom', tien: '/nhom', tim: (db, p) => db.queryOne('SELECT id FROM pos_nhom_mon WHERE ma = ?', [p]) },
   o: { goc: '/api/pos/products/o', tien: '/o', bang: BANG_THEM, tim: (db, p) => Object.hasOwn(O_CO_DINH, p) && { id: O_CO_DINH[p] } },
   qua: { goc: '/api/pos/rewards', tien: '', bang: BANG_THEM, tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_reward_catalog WHERE id = ?', [Number(p)]) },
+  mk: { goc: GOC_ANH_MK, tien: '/muc', bang: BANG_THEM, tim: async (db, p, pt) => {   // pt = PUT | DELETE: `moi` chỉ có nghĩa khi TẢI LÊN
+    if (p === 'moi' && pt === 'PUT') return { id: Number((await db.queryOne("SELECT COALESCE(MAX(ma), 0) + 1 AS n FROM pos_anh_the_them WHERE loai = 'mk'")).n) };
+    return /^\d{1,9}$/.test(p) && db.queryOne("SELECT ma AS id FROM pos_anh_the_them WHERE loai = 'mk' AND ma = ?", [Number(p)]);
+  } },
 };
 const bang = (loai) => LOAI[loai].bang || BANG_071;
 // NHATKY-CAIDAT-1: ghi / xoá ảnh vào nhật ký Cài đặt ("đã đổi" / "đã xoá" — không byte), cùng giao dịch.
-const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Kho › Ảnh ô bán hàng', qua: 'Kho quà' };
+const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Kho › Ảnh ô bán hàng', qua: 'Kho quà', mk: 'Màn khách › Danh sách phát' };
 const nkAnh = (loai, id) => ({ cua: `anh_${loai}`, man: MAN_ANH[loai], chup: async (tx) => ({ [`${loai}:${id}`]: { ten: `Ảnh ${loai} #${id}`,
   cot: { phien_ban: (await tx.queryOne(`SELECT phien_ban FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]))?.phien_ban ?? null } } }) });
 
@@ -54,18 +61,18 @@ function gan(router, loai, { db, loiGhi }) {
     const kieu = Buffer.isBuffer(req.body) ? loaiAnh(req.body) : null;   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khai
     if (!kieu) return res.status(400).json({ error: 'Ảnh phải là JPEG, PNG hoặc WebP thật', code: 'ANH_KHONG_HOP_LE' });
     try {
-      const goc = await tim(db, req.params.ma);
+      const goc = await tim(db, req.params.ma, 'PUT');
       if (!goc) return khongThay(res);
       const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
       await nk.ghi(req, nkAnh(loai, goc.id), (tx) => tx.run(`INSERT INTO ${B} (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(loai, ma) DO UPDATE SET kieu = excluded.kieu, du_lieu = excluded.du_lieu, co = excluded.co, phien_ban = excluded.phien_ban, sua_luc = excluded.sua_luc`,
       [loai, Number(goc.id), kieu, req.body.toString('base64'), req.body.length, phienBan, getNow()]));
-      res.json({ success: true, anh: duongAnh(loai, goc.id, phienBan), co: req.body.length });
+      res.json({ success: true, anh: duongAnh(loai, goc.id, phienBan), co: req.body.length, ma: Number(goc.id) });
     } catch (err) { loiGhi(res, err); }
   });
   router.delete(`${tien}/:ma/anh`, ...chuQuan, async (req, res) => {   // chưa có ảnh cũng 200: lặp lại được
     try {
-      const goc = await tim(db, req.params.ma);
+      const goc = await tim(db, req.params.ma, 'DELETE');
       if (!goc) return khongThay(res);
       await nk.ghi(req, nkAnh(loai, goc.id), (tx) => tx.run(`DELETE FROM ${B} WHERE loai = ? AND ma = ?`, [loai, Number(goc.id)]));
       res.json({ success: true });
