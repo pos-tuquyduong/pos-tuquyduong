@@ -37,6 +37,8 @@ DOT_BIEN = [
   ('VS-LO-TRUONG', [(PR, "res.json({ success: true, id: p.id, gia:", "res.json({ success: true, id: p.id, gia_von: 1, gia:", 1)], r'✗ S10 '),
   ('BV-KHONG-THAY-MON', [(PR, "    if (!p) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });\n    const dsHang = await query('SELECT * FROM pos_membership_tiers",
                           "    const dsHang = await query('SELECT * FROM pos_membership_tiers", 1)], r'✗ S9b '),
+  ('BV-BO-SOMON', [(PR, "router.get('/:id/gia-hang', soMon, authenticate,", "router.get('/:id/gia-hang', authenticate,", 1)], r'✗ S9b '),
+  ('VS-CHI-MON-DANG-BAN', [(PR, "SELECT id, price, is_special_group FROM pos_products WHERE id = ?", "SELECT id, price, is_special_group FROM pos_products WHERE is_active = 1 AND id = ?", 1)], r'✗ S9c '),
   # ── giao diện Kho ──
   ('BV-DONG-GIA-HANG-UI', [(SP, "          {sp && <GiaTheoHang spId={sp.id} dl={dl} coDoi={khac('price') || khac('co_nhieu') || khac('co')} />}\n", "", 1)], r'✗ U7'),
   ('VS-KHONG-HOI-LAI-SAU-LUU', [(GT, "}, [spId, dl]);", "}, [spId]);", 1)], r'✗ U5 '),

@@ -180,7 +180,7 @@ async function main() {
     // hạng ẩn / đã xoá
     await db.run('UPDATE pos_membership_tiers SET is_active = 1 WHERE id = ?', [SAP_XOA]);
     const truoc = await gia(TRA.id);
-    k('S8trước khi xoá: hạng "Sắp xoá" 15 % CÓ mặt (29.750), hạng "Ẩn" (tắt từ đầu) KHÔNG có', hangCua(truoc).includes('Sắp xoá:29750') && !hangCua(truoc).includes('Ẩn'), hangCua(truoc));
+    k('S8 trước khi xoá: hạng "Sắp xoá" 15 % CÓ mặt (29.750), hạng "Ẩn" (tắt từ đầu) KHÔNG có', hangCua(truoc).includes('Sắp xoá:29750') && !hangCua(truoc).includes('Ẩn'), hangCua(truoc));
     await db.run('UPDATE pos_membership_tiers SET is_active = 0 WHERE id = ?', [SAP_XOA]);   // xoá mềm — đúng thứ DELETE /tiers/:id ghi (tiers.js)
     const sau = await gia(TRA.id);
     k('S8b sau khi xoá hạng: chỉ còn Vàng + Kim Cương (hạng đã xoá không hiện)', hangCua(sau) === 'Vàng:33250|Kim Cương:31500', hangCua(sau));
@@ -194,9 +194,13 @@ async function main() {
     const khongToken = await goi(null, 'GET', `/pos/products/${TRA.id}/gia-hang`);
     const nv = await goi('nv', 'GET', `/pos/products/${TRA.id}/gia-hang`);
     const idLa = await goi('chu', 'GET', '/pos/products/999999/gia-hang');
-    const idChu = await goi('chu', 'GET', '/pos/products/0x9/gia-hang');
+    const idChu = await goi('chu', 'GET', `/pos/products/0x${Number(TRA.id).toString(16)}/gia-hang`);   // id hệ 16 trỏ vào món CÓ THẬT — chỉ soMon (chữ số) chặn được
     k('S9 không đăng nhập → 401; nhân viên (chỉ xem) → 200 (K5: ai đăng nhập cũng thấy giá hạng như quầy)', khongToken.status === 401 && nv.status === 200 && hangCua(nv) === 'Vàng:33250|Kim Cương:31500', `${moTa(khongToken)} · ${moTa(nv)}`);
-    k('S9b id không có → 404 KHONG_THAY; id không phải số → 404', idLa.status === 404 && idLa.j.code === 'KHONG_THAY' && idChu.status === 404, `${moTa(idLa)} · ${moTa(idChu)}`);
+    k('S9b id không có → 404 KHONG_THAY; id dạng 0x… của món CÓ thật → 404 (không trỏ sang món khác)', idLa.status === 404 && idLa.j.code === 'KHONG_THAY' && idChu.status === 404, `${moTa(idLa)} · ${moTa(idChu)}`);
+    await db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [CAM.id]);
+    const an = await gia(CAM.id);
+    k('S9c món đang tắt bán (is_active = 0) vẫn ra giá hạng — Kho vẫn mở món ẩn để sửa (K5)', an.status === 200 && hangCua(an) === 'Vàng:47500|Kim Cương:45000', `${moTa(an)} · ${hangCua(an)}`);
+    await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [CAM.id]);
     const t = nv.j;
     k('S10 danh sách trắng trường (không giá vốn / % hạng thô / trường lạ)', js(Object.keys(t).sort()) === js(['co', 'gia', 'hang', 'id', 'success'])
       && t.hang.every((h) => js(Object.keys(h).sort()) === js(['gia', 'hang_id', 'ten'])), js(Object.keys(t)));
