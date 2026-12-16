@@ -474,6 +474,75 @@ BÀI HỌC:
 ```
 ````
 
+## Vòng sửa 4 (16.12 — LUAT_XAY_APP §6.5: hết 3 vòng soát, lần soát cuối chỉ còn lỗi NHẸ → sửa luôn, không gọi agent soát nữa)
+Chỉ sửa đúng hai lỗi soát vòng 3 nêu (không đụng server/ hay client/src/):
+1. K40 dò chữ — chốt chết `if (false) { if (xong && !daIn) return; }` vẫn xanh (R3-K40-CHOT-CHET) → `cong_cu/thu_KENH1a.js` K40 nay CHẠY THẬT thân từng
+   hàm nhiều dòng của `BanHangMoi.jsx` có gọi `batDauDonMoi(` (`new Function` + `with` trên môi trường giả: xong / daIn theo ca; batDauDonMoi, setKenhId là
+   gián điệp đếm; tên khác là khối giả gọi được). Mỗi hàm: kết thúc chưa In → 0 lời gọi; đã In → ≥ 1 (đối chứng: khung chạy tới lời gọi). doiKenh ngoài màn
+   kết thúc → đơn mới đúng 1 lần + setKenhId(7); trong màn kết thúc chưa In → không đặt kênh. Tổng số lời gọi `batDauDonMoi(` của file phải bằng số lời gọi
+   nằm trong các hàm đã chạy (không lối gọi nào lọt ngoài phép). Tên ca ghi rõ nút "Đơn mới" của màn kết thúc (ManKetThuc onDonMoi={batDauDonMoi}) là lối
+   thoát CHỦ Ý, ngoài ca. Đột biến mới: VS-DOI-KENH-CHOT-CHET (= R3 của người soát), VS-CHAM-MON-CHOT-CHET — đều BẮT; BV-DOI-KENH-CHOT, VS-DOI-KENH-CHOT-SAU
+   vẫn BẮT. Trên gốc goc2/: K40 đỏ (doiKenh chưa có), 9 đạt · 88 hỏng như cũ; code đã vá 97 đạt · 0 hỏng (bang_chung_do.txt, khối "Vòng sửa 4").
+2. Chú thích khung vẽ màn (`thu_KENH1a.js` gần K26d) và trang_thai "Vòng sửa 2" mục 2 tả sai thứ bị thay → nay ghi đúng: chỉ `utils/api` và
+   `contexts/AuthContext` thay bằng khối giả; React thật nhưng useState bọc để lời gọi useState(null) đầu tiên nhận kq; biểu tượng là mã thật.
+- Kiểm: `npm test -- --day-du` → ĐẾM PASS 227 · FAIL 0 · CẢNH BÁO 3 (3 cảnh báo cũ, mục Phát hiện). Đột biến đủ bộ `python3 viec/KENH-1/dot_bien.py`:
+  đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 97) → **TỔNG 68 đột biến · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- Commit: 4953cc14 (bài thử), 59fba5ff (đột biến + hồ sơ).
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+
+`/soat-bao-mat` (16.12, HEAD 59fba5ff, mốc 91bd550^ → HEAD; diff 4.710 dòng, trừ client/dist là bản dựng của client/src). Subagent độc lập, chỉ đọc,
+nộp bằng SubagentHandback. Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được lỗ hổng nào → không cần bước 3 lọc báo nhầm).
+Báo cáo chép nguyên văn:
+
+````
+# Security review: viec/KENH-1 (base 91bd550^ → HEAD)
+
+**I found no vulnerabilities.** Nothing in this PR reaches the 0.8 confidence bar for a new, exploitable issue.
+
+## What I checked
+
+**New endpoints in `server/kenh/duong.js`, mounted at `/api/pos/kenh` (`server/index.js`)**
+- **Who can call them:**
+  - `GET /` requires a staff JWT (`authenticate`), which re-reads `pos_users` on every request. Customer tokens do not reach it.
+  - `GET /tat-ca` also needs `checkPermission('manage_products')`.
+  - `POST /`, `PUT /:id` and `PUT /:id/gia-rieng` need `role === 'owner'` (`chiChuQuan`) plus `kiemPinChuQuan`, the existing owner-PIN check. The PIN is checked after the input is validated.
+  - The settings log (`nk.ghi`) stores row snapshots, not `req.body`, so the PIN is never logged.
+- **`POST /don` has the same permission as `POST /orders`:** both use `authenticate` only (orders.js:1568).
+- **Request body allowlist:** `KHOA_THAN` and `KHOA_DONG` reject any key not on the list, including a `__proto__` key that `JSON.parse` creates. Platform orders therefore cannot carry a phone number, wallet, points, voucher, code, package, gift card or delivery fields.
+- **Server looks up prices itself:** `dungDong` reads `pos_products` with `is_active = 1` and uses `traCo`, `giaBanRieng` and `dongTopping`. The channel price is computed on the server from `cong_pn`. The only staff-entered money is `gia_sua` (per-line price override) and `giam_quan` (discount the shop absorbs). Both are validated as safe integers ≥ 0, and `giam_quan` must not exceed the channel total.
+  - Any staff member can override prices on platform orders. That is the owner's recorded decision (phieu.md:17; ke_hoach.md:293-294), each override is logged with who made it, and it is not allowed on counter orders. It is design, not a vulnerability.
+- **One transaction:** all writes go through `chongTrung.motLan` with a mandatory `ma_gui` (format checked against `MAU_MA_GUI`). The UNIQUE key `(kenh_id, ma_san_chuan)` blocks duplicate platform order codes inside the insert itself. `pos_so_hoa_don.order_id` is bound with a `changes` check.
+- **SQL:** every query is parameterized. The only interpolations are constants (`COT_KENH`, the `chiBat` WHERE clause).
+
+**Money exit paths for platform orders** (these orders have no phone, all cash/transfer/wallet columns at 0, `san_tra` = total)
+- **Cancel** (`huyDonTrongGiaoDich` → `hoanVi` / `chiaHoan`, orders.js:1842-1866): the refund base is wallet + parent + cash + transfer = 0, so `ngoaiVi` = 0. No `pos_hoan_tien_mat` row is written, so no cash leaves the drawer.
+- **Damages "refund":** explicitly blocked for platform orders (`DON_SAN_KHONG_HOAN`, damages.js:212).
+- **Refund approval** (refunds.js:160): requires `customer_phone`, so it cannot run on platform orders.
+- **Delete:** blocked with 409 `DON_SAN_DUNG_HUY`.
+- **Points / signup codes:** only created in `POST /orders` (orders.js:1486), never for platform orders. `tien_hang_diem` = 0 and `tich_diem` = 0.
+- **Backup restore:** `pos_kenh`, `pos_gia_kenh` and `pos_don_kenh` are in `BANG_KHONG_KHOI_PHUC`, so an old backup file cannot bypass the PIN.
+- **Reports and reconciliation:** they read `san_tra` and `pos_don_kenh`, not the client-supplied `payment_method`, so a counter order sent with `payment_method: 'san'` cannot pose as a platform order.
+
+**XSS in printing and rendering**
+- `bangGiaIn` (client/src/pages/BanHang/kenh.js) escapes the channel name and product names with `thoat()`; prices go through number formatting.
+- `hoaDon.js` and `inPhieu.js` return data structures, which React renders (`InvoicePreview` `HoaDonTo`, `InPhieu`). The print iframe and print station read `innerHTML` that React has already escaped.
+- No new `dangerouslySetInnerHTML` except the existing QR SVG.
+- The channel colour (`mau`) is checked against `#RRGGBB` on the server and only used in React style objects.
+- `ma_san` is limited to `[A-Z0-9#-]{1,30}`; `ten_khach` (customer name) is capped at 60 characters and rendered by React.
+
+**Data exposure**
+- The channel list and price table returned to staff contain no cost prices, keys or tokens.
+- The 409 for a duplicate platform order code exposes only an order code and time, to staff.
+- `hoa_don.kenh` is only returned for platform orders, which have no phone, so they are not linked to any customer account in App KH.
+
+No findings to report.
+````
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
@@ -504,3 +573,62 @@ BÀI HỌC:
 - `npm test` có 3 cảnh báo không thuộc việc này: `packages.js:201` route GET có lệnh ghi; 6 chú thích trỏ số dòng cứng (server/kho/tinh.js,
   thu_P20, thu_P26c ×3, thu_THONGBAOKM2); `thu_gia_lap.js` chạy 97,3 s > 80 % hạn 120 s (không nới hạn — báo chủ quán).
 - `ban_mau_pos/DAC_TA.md` §7 ghi 266 phép, `CLAUDE.md` §3/§9 ghi 186 phép — thực tế 273 (đo 13.12). Không sửa (CLAUDE.md ngoài Phạm vi; DAC_TA cập nhật khi làm bản mẫu).
+
+## Báo cáo 7 mục (16.12 — sau vòng sửa 4)
+
+```
+VIỆC:        KENH-1 — KENH-1a: bán qua sàn (GrabFood · ShopeeFood · beFood · Xanh SM Ngon) — bảng giá kênh, nhập đơn sàn ở quầy, in, huỷ, đối soát
+ĐÃ SỬA:      server/nang_cap/089_ban_kenh.js — bước 089 chỉ THÊM 3 bảng pos_kenh · pos_gia_kenh · pos_don_kenh (UNIQUE kenh_id + ma_san_chuan), sao lưu trước
+             server/kenh/{tinh,duLieu,duong}.js — phép tính giá kênh / phí / thuế / về (số nguyên), đọc-ghi CSDL, đường /api/pos/kenh (GET, PIN chủ quán
+               khi sửa, POST /don một giao dịch chongTrung.motLan + ma_gui, thân danh sách trắng, máy chủ tự tra giá); server/index.js gắn đường
+             server/routes/{orders,damages,hoaDon,reports,backup}.js + server/utils/{donQuay,doiSoat,donThu,hangDoiIn,nhatKyCaiDat}.js — nhánh đơn sàn:
+               huỷ "Sàn huỷ", xoá → 409, đền → 400, khối kenh ở hoá đơn, Đối soát / Sổ sách tách dòng sàn (không vào két), 3 bảng không khôi phục,
+               Trạm in mang ô số kênh
+             client/src/pages/BanHang/{kenh.js,HangKenh.jsx,GioKenh.jsx,BanHangMoi.jsx,ManKetThuc.jsx}, utils/{hoaDon,inPhieu,api}.js,
+               components/{InvoicePreview,HopHuyDon,DoiSoat,SoSach}.jsx + doiSoatSan.js, pages/Orders*, pages/Kenh/CaiDatKenh.jsx, Cài đặt / menu;
+               client/dist dựng lại (index-om1uDb8R.js)
+             ban_mau_pos/ban_mau_pos.html + DAC_TA.md + thu/thu_kenh.js — bản mẫu sửa TRƯỚC (Q1)
+             (chi tiết: mục "Bước 4–7", "Vòng sửa 1", "Vòng sửa 2", "Vòng sửa 4" ở trên)
+BÀI THỬ:     cong_cu/thu_KENH1a.js chạy trên cây gốc goc2/ → ĐỎ 9 đạt · 88 hỏng (9 ca xanh đều là ca K5 "đơn quầy không đổi"); sau vá → XANH 97 đạt · 0 hỏng.
+             Bài cũ đổi vì hành vi đã duyệt (KHO1, KHO2b, NDAPI1, DONGOP1, GIAODIEN2, GIAODIEN4, GONMENU1, GONMENU2, HUYLIEN1, SAOLUU2): đỏ trên gốc,
+             xanh sau vá, mỗi bài một dòng SỐ CA (bang_chung_do.txt). Bản mẫu thu_kenh: gốc sập → 53 · 0.
+             Đột biến: TỔNG 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH cả 4 bài). npm test --day-du: PASS 227 · FAIL 0 · CẢNH BÁO 3 (cũ).
+ĐÃ RÀ K4:    grep "batDauDonMoi(" trong BanHangMoi.jsx → 5 lời gọi trong 5 hàm (doiKenh, chamMon, chamNap, chamGiftQuay, chamThe), cả 5 có chốt —
+               K40 chạy thật từng hàm + so tổng lời gọi; lối thứ 6 onDonMoi={batDauDonMoi} (ManKetThuc nút "Đơn mới") là lối thoát chủ ý.
+             Lối tiền ra của đơn sàn: huỷ (hoanVi / chiaHoan = 0), đền (DON_SAN_KHONG_HOAN), xoá (409 DON_SAN_DUNG_HUY), hoàn tiền (cần SĐT), điểm /
+               mã đăng ký (chỉ ở POST /orders) — đủ 5 đường, mỗi đường một ca: K10 / K11 (huỷ), K33 (đền), K36 (xoá), K32 (hoàn), K20 (điểm / mã)
+               — kèm đột biến trong bảng Đột biến.
+             Nơi đọc tiền ngày: Đối soát, Sổ sách, báo cáo, Trạm in, hoá đơn — cùng đọc san_tra / pos_don_kenh, không tin payment_method client.
+CHƯA KIỂM:   - Đường XOÁ THẬT của dọn dữ liệu thử với đơn sàn chưa chạy (K28c chỉ chạy bước liệt kê, không xoá).
+             - Chưa chạy trên Turso thật (UNIQUE trong giao dịch, chongTrung.motLan) — chỉ SQLite kho thử.
+             - Chưa xem giao diện thật trên iPhone (3 thao tác thử tay ở mục "Thử tay").
+             - raPn (ô nhập phần nghìn ở CaiDatKenh.jsx, chặn > 1 chữ số thập phân) không có ca tự động.
+             - Chưa so ban_mau_pos.html với demo 13.12 (artifact — máy không đọc được).
+             - Q12 chưa có trả lời: bất biến I6 / I21 ở cong_cu/gia_lap/bat_bien.js chưa sửa → giả lập Đối soát trên dữ liệu thật có đơn sàn sẽ báo
+               ĐỎ I6 tới khi phiếu thêm đúng tên file đó vào Phạm vi.
+             - K40 chạy thân hàm trong môi trường giả: mọi tên ngoài xong / daIn / batDauDonMoi / setKenhId là khối giả — không phải React thật.
+GIT:         59fba5ff KENH-1: vòng sửa 4 — đột biến chốt chết K40, bằng chứng đỏ, chú thích veMan trong hồ sơ
+             4953cc14 KENH-1: vòng sửa 4 — K40 chạy thật thân từng hàm chạm (không dò chữ); sửa chú thích veMan
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu (đếm đủ, phiếu `## Nghiệm thu`):
+1. Bước 089 chỉ THÊM, sao lưu, bảng mới trong BACKUP_TABLES + khôi phục an toàn — K27, K27b, K28, K28a, K28c, thu_SAOLUU2 F1b · có.
+2. Mọi lệnh ghi tiền / kho trong MỘT giao dịch, chống bấm hai lần, getNow — K15, K18, K18c, K29, K17b (UNIQUE thật) · có.
+3. Đột biến VS-/BV- cho mọi điều kiện chặn — 68 tên, BẮT 68 (mục Đột biến + Vòng sửa 4) · có.
+4. Ca K5 đơn quầy không đổi — K30 (khách Vàng: giá / giảm hạng / ví / điểm / thẻ y cũ) + 8 ca K5 xanh trên gốc · có.
+5. /soat-bao-mat chạy; /api/kh không đổi — mục "Soát bảo mật" (ĐẠT, 0 lỗi); diff không chạm server/routes/kh, khachAuth · có.
+6. 1–3 thao tác thử tay — mục "Thử tay" · có.
+
+## Bài học
+- KHOÁ (đã làm, trong Phạm vi): K40 thôi dò chữ — chạy thật thân từng hàm chạm của màn Bán hàng trong môi trường giả + so tổng lời gọi
+  `batDauDonMoi(` của file; đột biến "chốt trong nhánh chết" VS-DOI-KENH-CHOT-CHET, VS-CHAM-MON-CHOT-CHET BẮT. Lý do: lỗi chỉ lộ khi người soát cài
+  đột biến R3 — bài dò chữ cho chốt chết đi qua.
+- KHOÁ (đề xuất, làm sau — ngoài lượt sửa 4): gom chốt "màn kết thúc chưa In → bỏ qua" về MỘT hàm trong `BanHangMoi.jsx` (vd `boQuaKhiChuaIn()`),
+  5 lối chạm gọi hàm đó; bài thử gọi hàm với (xong, daIn) × 4 tổ hợp. Lý do: một quy tắc — một hàm (LUAT §2); hiện 5 bản chép.
+- NGUYÊN TẮC (đề xuất KHUON_LOI K3, ngoài Phạm vi): bài thử khoá một CHỐT trong hàm giao diện phải CHẠY thân hàm (hoặc vẽ thật), không dò chuỗi
+  `if (…) return;` — đột biến bắt buộc: "chốt trong nhánh chết" (`if (false) { … }`). Ví dụ thật: KENH-1 K40 vòng 2 xanh với R3-K40-CHOT-CHET.
+- NGUYÊN TẮC (đề xuất KHUON_LOI K1, ngoài Phạm vi): chú thích tả khung thử ("thay gì bằng khối giả") liệt kê ĐÚNG mọi thứ bị thay, kể cả lớp bọc
+  hook. Ví dụ thật: KENH-1 vòng 2 ghi "biểu tượng thay bằng khối giả" trong khi chỉ api + AuthContext bị thay và useState bị bọc.
+- BỎ: người gác chặn `node --check` trên file có cụm bí mật của bài thử ([B-BIMAT-CHU]) và lệnh nối `node --check … && git diff` ([B-PHANTICH]) — luật đã có
+  trong skill (commit trước rồi chạy), lỡ tay một lần.
