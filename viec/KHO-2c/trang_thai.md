@@ -417,3 +417,123 @@ VS-HET-HAN-BO-LO · VS-LOC-SO-0 · BV-AN-NUT-HUY · BV-LOI-KK-MAN · VS-MO-SUA-K
 VS-AN-CHU-DA-DUNG · BV-DONG-SUA-KHI-DOI-PHIEU · VS-GIAU-O · VS-LUU-THAN-CU.
 (Vòng sửa 2 bỏ BV-O-GHI-CHU: ô ghi chú neo cả `value` + `onChange`, VS-O-GHI-CHU-KHONG-GO thay.)
 Kết quả `python3 viec/KHO-2c/dot_bien.py` (HEAD 3e4c38c): ĐỐI CHỨNG (bản chưa đột biến) XANH 48 đạt · 0 hỏng · TỔNG: 45/45 BẮT.
+
+## Kiểm (sau vòng sửa 4)
+- `npm test -- --day-du` ở cf84bfe (mã chạy thật y như HEAD — vòng sửa 4 chỉ đổi bài thử / đột biến / hồ sơ): `ĐẾM (không đoán):  PASS 230  ·  FAIL 0  ·  CẢNH BÁO 2`.
+- `npm test -- --day-du` ở 2b92ece (HEAD, có bài thử 48 ca mới): Tổng phép kiểm 230 · ✓ Qua hết (mã thoát 0) — chạy ở 2b92ece
+- `node cong_cu/thu_KHO2c.js`: 48 đạt · 0 hỏng. `python3 viec/KHO-2c/dot_bien.py`: ĐỐI CHỨNG 48/0 · 45/45 BẮT.
+- client/dist: không đổi `client/src/` sau d08ec3c; `--day-du` so băm dist với src — xanh.
+
+## Thao tác tay cho chủ quán (điện thoại, 3 bước)
+1. Kho → mở một phiếu NHẬN mà nguyên liệu của nó đã được dùng bớt (đã bán / đã xuất một ít) → cuối phiếu thấy chữ "Đã dùng … — không huỷ được, chỉ sửa số được", KHÔNG có nút Huỷ.
+2. Bấm Sửa trên phiếu đó → mỗi dòng có ô số, ô giá, ô hạn dùng, ô ghi chú và chữ nhỏ "· đã dùng X". Gõ số NHỎ HƠN phần đã dùng → Lưu báo "Đã dùng X … — số mới phải từ X trở lên"; gõ số lớn hơn → Lưu được, phiếu mới tự duyệt, tồn = số mới − đã dùng.
+3. Đang ở ô Sửa, bấm "Thay cho phiếu cũ" (hoặc mở phiếu khác) → màn chuyển phiếu bình thường, không trắng màn.
+
+## Soát bảo mật (`/soat-bao-mat`, subagent độc lập chỉ đọc, HEAD 2b92ece) — chép nguyên văn
+Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được lỗ hổng nào → không cần bước 3 lọc báo nhầm).
+```
+# Soát bảo mật KHO-2c (0bbbfc7^..2b92ece5): không thấy lỗ hổng nào đủ tin cậy
+
+Mình chỉ đọc, không sửa file, không commit. Mình đã đọc hết bản diff mã chạy thật (bewyq3fye.txt). Mình cũng đọc thêm phần xung quanh trong `server/kho/duong.js`: dòng 40–112, 195–240, 300–420, và `duLieu.chuoiDon` ở `server/kho/duLieu.js:413-418`.
+
+## Đã soát (file:dòng)
+
+**1. Phân quyền các đường ghi** — đúng
+- `POST /phieu/:id/sua` (`server/kho/duong.js:370`) và `POST /phieu/:id/huy` (`duong.js:362`) đều có `CHU_QUAN = checkRole('owner')` (`duong.js:47`), sau `router.use(authenticate)` (`duong.js:51`).
+- Đường sửa phiếu xuất đi qua `duLieu.suaPhieu`, cũng sau cổng `CHU_QUAN`.
+- Cờ `{ choSua: true }` (bỏ phép chặn huỷ khi lô đã dùng) chỉ được truyền ở mã máy chủ: `duong.js:384` và `duLieu.js suaPhieu`. Nó không đọc từ `req.body`, nên người gọi không tự bật được để huỷ phiếu có lô đã dùng qua `/huy`.
+
+**2. Đường đọc** — không lộ dữ liệu nhạy cảm
+- `GET /phieu/:id` (`NHAN_VIEN`, `duong.js:312`) giờ trả thêm `phan_da_dung` từ `loDaDung.tomTat`.
+- Mỗi phần tử chỉ có `nguyen_lieu_id`, `san_pham_id`, `ten`, `don_vi`, `luong`, `luong_hien` (`loDaDung.js` hàm `moTa`). Không có giá vốn hay đơn giá.
+- Toàn bộ kết quả vẫn qua `traVe`, tức `tinh.boGia` với vai không phải chủ quán / quản lý (`duong.js:205`).
+- Nhân viên vốn đã xem được phiếu và tên nguyên liệu, nên không có gì mới bị lộ.
+
+**3. Chèn lệnh SQL** — không có
+- `loDaDung.phanDaDung`: danh sách `IN (...)` sinh dấu `?` theo độ dài mảng `chuoi`. `chuoi` là các id số lấy từ CSDL qua `chuoiDon`. Mọi giá trị đều truyền bằng tham số.
+- `TINH_DUNG` là chuỗi cố định.
+- `chuyenPhanDaDung`: tên cột chọn bằng toán tử ba ngôi giữa hai hằng (`nguyen_lieu_id` / `san_pham_id`). Giá trị chèn đều là tham số.
+- `docPhieu` (`duLieu.js`) và `lichSuLo` (`loNguyenLieu.js`) chỉ thêm điều kiện hằng `COALESCE(loai,'') <> 'chuyen_lo'`.
+
+**4. Tin số máy khách gửi lên**
+- Màn sửa phiếu nhận gửi `{ gia, don_vi_gia }` (`client/src/pages/Kho/suaPhieu.js`). Máy chủ tự đổi về đ / đơn vị lưu (`nhapHang.js:51-52`, có từ KHO-THE-1 A4, PR này không đổi).
+- Đây là giá nhập do chính chủ quán gõ trên đường chỉ chủ quán vào được, không phải giá bán hay tiền khách. Vì vậy không vi phạm luật "máy chủ không tin giá máy khách".
+- Lượng chuyển lô (`luong` trong dòng `chuyen_lo`) máy chủ tự tính từ sổ (`phanDaDung` + `tinh.chiaPhanDaDung`), không lấy từ thân yêu cầu.
+- Dòng chuyển không có cột giá, nên không vào phần tính tiền.
+
+**5. Giao diện (XSS)**
+- `XemPhieu.jsx` và `suaPhieu.js` là React thuần: hiện tên / số qua JSX, không có `dangerouslySetInnerHTML`.
+- `client/dist/index.html` chỉ đổi tên tệp bản build.
+
+**6. Sổ chỉ thêm, giao dịch**
+- Sửa phiếu vẫn là huỷ phiếu cũ + phiếu mới + THÊM dòng `chuyen_lo`. Không có lệnh UPDATE / DELETE nào lên dòng sổ.
+- Lỗi `DUOI_PHAN_DA_DUNG` trả `{ loi }`, nên `ghiPhieu` rollback cả giao dịch (`duong.js` `ghiPhieu`, cờ `huy: true`).
+
+**7. Lời báo lỗi**
+- Các lỗi mới (`LO_DA_BI_TRU`, `DUOI_PHAN_DA_DUNG`) chỉ chứa tên nguyên liệu / món và số lượng; không có khoá, token hay chi tiết lỗi nội bộ.
+
+## Ngoài phạm vi soát
+Bản build `client/dist/assets/*.js`, các bài thử `cong_cu/thu_KHO2b.js` / `cong_cu/thu_KHO2c.js` và hồ sơ `viec/KHO-2c/*` không được soát từng dòng; chúng là bản dịch của src, bài thử và tài liệu, thuộc loại trừ của lời nhắc.
+
+Một điểm nhỏ, không phải lỗ hổng: vòng lặp `chuoiDon` không tự chặn chuỗi `thay_cho_id` bị vòng tròn. Nhưng `thay_cho_id` chỉ do máy chủ ghi, không ai đặt được qua API, và đây là dạng DoS nên đã loại theo lời nhắc.
+```
+SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm đủ 6/6 (kèm ca)
+1. Lô đã dùng bớt vẫn sửa số / giá / hạn / ghi chú: C1, C1b (giá theo đơn vị), C12 (thành phẩm); màn vẽ thật C21i (ô giá / hạn / ghi chú hiện), C21j (gõ được), C21o (Lưu gửi đúng thân); hàm thân C21a/b/b2/c/e/f.
+2. Còn = mới − đã dùng, chặn nhỏ hơn, báo "đã dùng X": C2, C3 (bằng = ranh giới), C4 (nhỏ hơn 1 đơn vị → "300 g Gừng B"), C5 (lớn hơn), C6, C7, C8, C12c; màn C21g / C21i (chữ "đã dùng X").
+3. Lô đã dùng không huỷ: C9, C9b, C9c (phiếu đã huỷ giữ PHIEU_DA_XU_LY), C12d, C23b, C24 (kiểm kê); thu_KHO2b E6, F6; màn C21h (ẩn Huỷ), C21l (kiểm kê); K5: C21m (chưa dùng → vẫn có Huỷ), C10, C11, C19, C20.
+4. Cả nguyên liệu và thành phẩm: C12, C12b, C12c, C12d, C13; màn C21g (món thành phẩm " · đã dùng 3 phần").
+5. Phiếu sửa tự duyệt; không tự đổi giá nhập ở màn Nguyên liệu: C1 (`da_duyet`), C14 (Q2 — KHO-THE-1 1A).
+6. Giá vốn lịch sử giữ nguyên: C15.
+Ca phiếu đòi: ranh giới C3 / C12c · nhỏ hơn C4 · lớn hơn C5 · huỷ bị chặn C9 · thành phẩm C12, C13 · đua sửa + xuất C16 (nhánh "sửa thắng"; nhánh "xuất thắng" CHƯA KIỂM) · đột biến 45/45.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-2c — Sửa phiếu nhận hàng khi lô đã bị dùng bớt
+ĐÃ SỬA:      server/kho/loDaDung.js (mới, 58 dòng) — phanDaDung (phần đã dùng theo cả chuỗi phiếu sửa, tính cả phiếu chờ duyệt trừ DH),
+               tomTat, chuyenPhanDaDung (chặn 409 DUOI_PHAN_DA_DUNG "Đã dùng X — số mới phải từ X trở lên"; THÊM dòng 'chuyen_lo')
+             server/kho/tinh.js:121 — chiaPhanDaDung (chia phần đã dùng sang lô mới, hạn gần trước)
+             server/kho/duLieu.js:299-320 — huyPhieu: lô đã dùng → 409 LO_DA_BI_TRU cho MỌI phiếu có lô (Q1), chỉ phiếu còn hiệu lực,
+               lời kiểm kê không chỉ sang "sửa"; suaPhieu (phiếu xuất) dùng choSua + chuyển phần đã dùng; :383 docPhieu ẩn dòng chuyển
+             server/kho/duong.js:223 — xem phiếu trả phan_da_dung; :384-392 đường /sua (DH / PN / PS) dùng choSua + chuyenPhanDaDung
+             server/kho/loNguyenLieu.js:76 — thẻ lô: "dùng hết lúc" bỏ dòng chuyển
+             client/src/pages/Kho/suaPhieu.js (mới, 31 dòng) — thân sửa phiếu (gửi {gia, don_vi_gia} cho máy chủ đổi), chữ "đã dùng X"
+             client/src/pages/Kho/XemPhieu.jsx — ô giá / hạn / ghi chú khi sửa, "đã dùng X", ẩn Huỷ khi lô đã dùng, đóng ô sửa khi đổi phiếu
+             client/dist (build index-Zr2JNYmZ.js) · kiem_tra_truoc_khi_giao.js +1 dòng đăng ký thu_KHO2c
+             Mã chạy thật ≈ +200 dòng (ngân sách ~500); bài thử thu_KHO2c 558 dòng.
+BÀI THỬ:     cong_cu/thu_KHO2c.js trên gốc 4bdf455 → ĐỎ 37/48 (11 ca xanh trên gốc là ca K5 / ranh giới cũ, liệt kê ở bang_chung_do.txt);
+             cong_cu/thu_KHO2b.js trên gốc → ĐỎ ở E6, F6 (luật 31.10 đổi hành vi — bài sửa thường, LUAT §6.8);
+             sau vá → thu_KHO2c 48 đạt · 0 hỏng, thu_KHO2b 79 đạt; đột biến 45/45 BẮT (đối chứng 48/0);
+             npm test -- --day-du: Tổng phép kiểm 230 · ✓ Qua hết (mã thoát 0) — chạy ở 2b92ece
+ĐÃ RÀ K4:    grep "huyPhieu(" server/ → 3 chỗ gọi (duong.js:361 /huy chặn; duong.js:384 và duLieu.js:316 đường sửa choSua) — đủ;
+             grep "kho_phieu_dong" server/kho → 37 câu đọc sổ: tồn / FEFO / lô cộng có dấu nên dòng chuyển đúng tự nhiên; chỗ tách riêng
+               phải bỏ dòng chuyển: docPhieu (duLieu.js:383) và tru_cuoi thẻ lô (loNguyenLieu.js:76) — đã xử lý;
+             đường sửa song song: /sua DH-PN-PS (duong.js) và suaPhieu PX (duLieu.js) — cả hai chuyển phần đã dùng (BV-CHUYEN-PN, BV-CHUYEN-PX);
+             màn: grep "thanSua|chuDaDung|themBanDau" → chỉ suaPhieu.js + XemPhieu.jsx, không còn bản chép.
+CHƯA KIỂM:   - Đua sửa + xuất cùng lúc trên Turso thật: C16 chỉ chứng nhánh "sửa thắng" trên libsql tệp; nhánh "xuất thắng" chưa dựng được tất định.
+             - Chưa bấm thật trên điện thoại (màn chỉ dựng bằng React giả trong bài thử) — 3 thao tác tay ở trên.
+             - luuSua dựa vào React gom các lần đổi state sau await (React 19) — C21o chạy với React giả có gom; chưa đo trên trình duyệt thật.
+             - Phiếu cũ có don_vi_hien == don_vi_luu mà he_so_doi ≠ 1 (Phát hiện vòng 2) — chưa có dữ liệu thật để thử.
+             - Ô "Khác" (nhap) của phiếu làm không xoá khi đổi phiếu — có từ trước, chưa sửa (Phát hiện vòng 3).
+GIT:         2b92ece5 KHO-2c: báo cáo soát vòng 3 + vòng sửa 4, bảng đột biến 45/45 · 80025e2d KHO-2c: vòng sửa 4 — bằng chứng đỏ / SỐ CA chạy lại (48 ca) — mã cuối cùng: dòng HEAD ĐÃ KIỂM
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Bài học
+- **KHOÁ** — màn dò chữ JSX không phải phép (soát vòng 1–3 cùng màn C21: dò chữ có sẵn trên gốc → thân gửi → nhánh vẽ giấu vẫn xanh). Trong Phạm vi đã làm:
+  thu_KHO2c dựng XemPhieu.jsx thật (esbuild + React giả) + đột biến VS-GIAU-O `{false && <>` BẮT. Ngoài Phạm vi — đề xuất: `tu_chay/cong.js` thêm phép
+  "bài thử có neo chữ file .jsx thì dot_bien.py phải có ít nhất một đột biến giấu nhánh vẽ (`{false &&` / `return null`) của file đó", ca đỏ: phiếu có bài dò
+  chữ .jsx mà không đột biến giấu nhánh.
+- **KHOÁ** — hàm hiển thị hai nhánh (nguyên liệu / thành phẩm) chỉ có ca một nhánh (soát vòng 3 lỗi 2). Trong Phạm vi đã làm: C21g có món thành phẩm +
+  VS-CHU-DA-DUNG-THANH-PHAM. Không cần phép chung.
+- **NGUYÊN TẮC (K1)** — "không chạy được trong bài, để thao tác tay" là một khẳng định: kho đã có khung dựng component (thu_ANHXEM1, thu_HANCHO1) mà kế hoạch
+  vẫn đẩy JSX sang thao tác tay. Đề xuất thêm vào K1 KHUON_LOI.md (ngoài Phạm vi): "Chặn: trước khi ghi 'thao tác tay' cho component, grep `esbuild` trong
+  cong_cu/thu_*.js tìm khung dựng có sẵn".
+- **NGUYÊN TẮC (K4)** — sửa lỗi "state cũ còn sống khi đổi id" (vòng 2: sập màn) mới chỉ đóng `sua`, còn `nhap` cùng khuôn (vòng 3 nghi ngờ). Đề xuất thêm vào
+  K4: "bịt state theo id → rà MỌI useState khoá theo id trong component". Lỗ `nhap` ghi Phát hiện.
+- **NGUYÊN TẮC (K5)** — phép chặn mới đặt TRƯỚC phép cũ đổi mã lỗi của đầu vào phép cũ đã bắt (vòng 1: huỷ phiếu ĐÃ huỷ trả LO_DA_BI_TRU thay vì
+  PHIEU_DA_XU_LY). Đề xuất thêm vào K5: "thêm phép chặn ở đầu hàm → mỗi phép chặn đứng sau có một ca giữ nguyên mã lỗi cũ" (ví dụ C9c).
+- **BỎ** — màn tự đổi giá theo đơn vị (vòng 1): đã có luật "một quy tắc — một hàm" (LUAT §2) + KHO-THE-1 A4; lỗi do không đọc nhapHang.js trước, đã sửa.
+- **BỎ** — người gác chặn lệnh ghép / chạy bài có cụm bí mật chưa commit (B-PHANTICH, B-BIMAT-CHU): luật skill đã ghi, làm theo hướng dẫn, không lặp lại.
+- **BỎ** — kho nông làm 4 bài cũ đỏ: skill bước 1.3 đã có `--unshallow`; chạy một lần là hết.
