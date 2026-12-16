@@ -13,7 +13,7 @@ const { DO_DAI_PHIEN_BAN } = require('./anhMon');
 const LOAI_PHAT = ['anh', 'video'];
 const TOI_DA_MUC_PHAT = 20;                      // chủ quán 16.12: tối đa 20 ảnh + video trong danh sách (trần 12 trang loại cũ đếm riêng)
 const GOC_ANH = '/api/pos/man-khach/muc';        // đường dẫn gốc của ảnh màn khách — anhThe.js (loại mk) và bài kiểm đều lấy từ đây
-const MA_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = chỗ giữ của danh sách phát YouTube, không phải mã một video
 
 const laSoDuong = (n) => Number.isInteger(n) && n >= 1;
 
