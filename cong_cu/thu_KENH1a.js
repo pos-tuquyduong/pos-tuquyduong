@@ -47,6 +47,34 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const MAU_GIO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 // Phần quầy (client/src — ES module, nạp thẳng bằng import của Node như thu_CKNOIDUNG1): tờ in dựng từ dữ liệu THẬT của máy chủ trong bài này.
 const napQuay = async (...p) => { try { return await import(require('url').pathToFileURL(path.join(GOC, 'client', 'src', ...p)).href); } catch (e) { return { loiNap: e.message }; } };
+// VẼ THẬT một màn của quầy (client/src/components/<tep>): esbuild + React thật + react-dom/server (khuôn thu_ANHMON1 H7). Chỉ thay utils/api (hàm treo — lượt vẽ
+// máy chủ không chạy useEffect) và contexts/AuthContext (chủ quán). `useState(null)` ĐẦU TIÊN của lượt vẽ (= kq của màn) nhận dữ liệu bài đưa vào. → { ve(kq) } | { loi }.
+const veMan = async (tep) => {
+  try {
+    const QUAY = path.join(GOC, 'client');
+    const esbuild = require(path.join(QUAY, 'node_modules', 'esbuild'));
+    const REACT = require.resolve('react', { paths: [QUAY] });
+    const tenApi = [...fs.readFileSync(path.join(QUAY, 'src', 'utils', 'api.js'), 'utf8').matchAll(/^export (?:const|function|async function) (\w+)/gm)].map((m) => m[1]);
+    const kq = await esbuild.build({
+      stdin: { contents: `import C from ${JSON.stringify(path.join(QUAY, 'src', 'components', tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
+        export const ve = (kq) => { globalThis.__kqMan = kq; globalThis.__kqCon = 1; try { return renderToStaticMarkup(createElement(C)); } finally { globalThis.__kqCon = 0; } };`,
+      resolveDir: QUAY, loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(QUAY, 'node_modules')],
+      define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+      plugins: [{ name: 'gia', setup(b) {
+        b.onResolve({ filter: /^react$/ }, (a) => (a.importer.startsWith(path.join(QUAY, 'src')) ? { path: 'react', namespace: 'gia' } : undefined));
+        b.onResolve({ filter: /utils\/api(\.js)?$|contexts\/AuthContext(\.jsx?)?$/ }, (a) => ({ path: a.path, namespace: 'gia' }));
+        b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ loader: 'js', resolveDir: QUAY, contents: a.path === 'react'
+          ? `const R = require(${JSON.stringify(REACT)}); module.exports = { ...R, useState: (v) => (v === null && globalThis.__kqCon > 0 ? (globalThis.__kqCon--, R.useState(globalThis.__kqMan)) : R.useState(v)) };`
+          : /AuthContext/.test(a.path) ? `module.exports = { useAuth: () => ({ hasPermission: () => true, user: { role: 'owner', username: 'thu' } }) };`
+            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: () => treo, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
+      } }],
+    });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    return { ve: mo.exports.ve };
+  } catch (e) { return { loi: 'không dựng được màn ' + tep + ': ' + String(e.message).slice(0, 300) }; }
+};
 
 async function main() {
   imLang();
@@ -285,6 +313,15 @@ async function main() {
     const f = await goi('POST', '/kenh/don', { kenh_id: GF?.id, ma_san: 'KMG', items: [mon(TRA)] }, tk.staff);
     k('K18c thiếu ma_gui → 400 KHOA_GUI_SAI, không đơn', f.status === 400 && f.code === 'KHOA_GUI_SAI' && (await soDon()) === n0 + 3, moTa(f));
   }
+  {   // K17b: chống trùng nằm ở KHOÁ của bảng (UNIQUE kenh_id + mã chuẩn), không chỉ ở phép kiểm-trước của mã — câu ghi thẳng cũng bị chặn
+    const ghiThang = (orderId, kenhId, chuan) => db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, tong_gia_kenh, giam_quan, phi_pn, thue_pn, phi, thue, du_kien_ve, luc)
+      VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?)`, [orderId, kenhId, chuan, chuan, getNow()]).then(() => 'ghi được', (e) => String(e.message || e));
+    const doiChung = await ghiThang(990001, GF?.id, 'K17B-MOI');   // đối chứng: cùng câu, mã CHƯA có → ghi được (câu đúng cột — lỗi dưới chỉ do khoá)
+    const trung = await ghiThang(990002, GF?.id, 'GF-4821');
+    await db.run('DELETE FROM pos_don_kenh WHERE order_id IN (990001, 990002)');
+    k('K17b câu ghi THẲNG vào pos_don_kenh một mã chuẩn đã có ở cùng kênh (GF-4821) → CSDL từ chối (UNIQUE); mã mới cùng câu → ghi được',
+      doiChung === 'ghi được' && /UNIQUE/i.test(trung), `${doiChung} · ${trung}`);
+  }
 
   // ═══ D · danh sách trắng ═══
   muc('[D] Đơn sàn không nhận khách / ví / điểm / mã / voucher / gói (danh sách trắng khoá)');
@@ -377,6 +414,14 @@ async function main() {
     k('K19c quầy gửi thân danh sách trắng: chỉ kenh_id · ma_san · ten_khach · giam_quan · items; dòng không mang unit_price / price / SĐT',
       js(Object.keys(than || {})) === js(['kenh_id', 'ma_san', 'ten_khach', 'giam_quan', 'items']) && than.ma_san === 'gf-1' && than.ten_khach === null && than.giam_quan === 0
       && js(Object.keys(than.items[0])) === js(['product_id', 'sx_product_type', 'sx_product_id', 'quantity', 'note']), KQ.loiNap || js(than));
+    // K40 (K4 — luật thiết kế 5 "lệnh in không bao giờ mất"): MỌI lối chạm của màn Bán hàng gọi batDauDonMoi() (bỏ màn kết thúc) phải qua chốt
+    // "màn kết thúc chưa In → không làm gì" TRƯỚC lời gọi — quét theo ĐỐI TƯỢNG (mọi hàm `const x = (…) => {` của BanHangMoi.jsx), không chỉ doiKenh.
+    const bhm = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
+    const hamBH = [...bhm.matchAll(/\n {2}const (\w+) = (?:async )?\([^)]*\) => \{\n([\s\S]*?)\n {2}\};/g)].map((m) => ({ ten: m[1], than: m[2] }));
+    const coChot = (than) => { const i = than.indexOf('batDauDonMoi()'); const c = than.search(/if \(xong\) \{ if \(!daIn\) return;|if \(xong && !daIn\) return;/); return c >= 0 && c < i; };
+    const lo = hamBH.filter((h) => h.ten !== 'batDauDonMoi' && h.than.includes('batDauDonMoi()'));
+    k('K40 màn Bán hàng: mọi lối chạm gọi batDauDonMoi (gồm chip kênh doiKenh) có chốt "kết thúc chưa In → bỏ qua" TRƯỚC lời gọi',
+      lo.length >= 5 && lo.some((h) => h.ten === 'doiKenh') && lo.every((h) => coChot(h.than)), js(lo.map((h) => `${h.ten}:${coChot(h.than) ? 'chốt' : 'THIẾU'}`)));
     const in0 = await goi('POST', '/in/lenh', { order_id: o1?.id, loai: ['pha_che', 'tem'] }, tk.staff);
     k('K25 trạm in chưa bật → lệnh in báo lỗi, đơn sàn VẪN còn (completed)', in0.status === 409 && (await don(o1?.id))?.status === 'completed', moTa(in0));
     await db.run("INSERT OR REPLACE INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi) VALUES (1, 'x', ?, 'thu')", [getNow()]).catch(() => {});
@@ -455,15 +500,20 @@ async function main() {
     const dongLS = (th.don_san || []).find((x) => x.ten === 'Loship');
     k('K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 40.300 (trên 60.000: phí 20% 12.000, thuế 4,5% 2.700); két tiền mặt KHÔNG đổi', l.status === 200
       && dongLS?.so_don === 1 && dongLS?.tong === 55000 && dongLS?.du_kien_ve === 40300 && js(th.tien_mat) === js(tm0), `${moTa(l)} ${js(th.don_san)}`);
-    // MÀN Đối soát (client/src/components/DoiSoat.jsx) vẽ dòng "Đơn sàn" từ tongHop().don_san THẬT ở trên qua hàm thuần doiSoatSan.js
-    const DSQ = await napQuay('components', 'doiSoatSan.js');
-    const dongMan = DSQ.dongDonSan ? DSQ.dongDonSan(th.don_san) : [];
-    const manDS = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'DoiSoat.jsx'), 'utf8');
-    k('K26d MÀN Đối soát: dòng "Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ"; DoiSoat.jsx vẽ dongDonSan(t.don_san)',
-      dongMan.includes('Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ') && /dongDonSan\(t\.don_san\)\.map\(/.test(manDS)
-      && js(DSQ.dongDonSan ? DSQ.dongDonSan([]) : null) === '[]', DSQ.loiNap || js(dongMan));
-    const manSS = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'SoSach.jsx'), 'utf8');
-    k('K26e MÀN Sổ sách vẽ dòng "Trong đó sàn thu hộ" từ ban_hang.trong_do_san', /<Dong ten="Trong đó sàn thu hộ[^"]*" so=\{vnd\(kq\.ban_hang\.trong_do_san\)\}/.test(manSS));
+    // MÀN Đối soát / Sổ sách VẼ THẬT (khoá nhánh vẽ — K3, BAO-1a): dựng DoiSoat.jsx / SoSach.jsx bằng esbuild + react-dom/server, trạng thái kq = câu trả
+    // THẬT của GET /reports/doi-soat và /reports/so-sach ngay lúc này (api, đăng nhập, biểu tượng thay bằng khối giả; React thật).
+    const rDS = await goi('GET', '/reports/doi-soat?kieu=ngay', null, tk.owner);
+    const rSS = await goi('GET', `/reports/so-sach?tu=${ngay}&den=${ngay}`, null, tk.owner);
+    const veDS = await veMan('DoiSoat.jsx'), veSS = await veMan('SoSach.jsx');
+    const hDS = veDS.ve ? veDS.ve(rDS) : '', hDS0 = veDS.ve ? veDS.ve({ ...rDS, tien: { ...rDS.tien, don_san: [] } }) : '';
+    k('K26d MÀN Đối soát (vẽ thật): thẻ "Đơn sàn (sàn trả sau — không vào két)" có dòng "Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ"; kỳ không đơn sàn → không thẻ',
+      rDS.status === 200 && hDS.includes('Đơn sàn (sàn trả sau — không vào két)') && hDS.includes('Loship · 1 đơn · khách trả sàn 55.000đ · dự kiến về 40.300đ')
+      && !!hDS0 && !hDS0.includes('Đơn sàn (sàn trả sau'), veDS.loi || `${moTa(rDS)} ${hDS.length} ký tự · ${js((rDS.tien?.don_san || []).map((x) => x.ten))}`);
+    const soSan = (Number(rSS.ban_hang?.trong_do_san) || 0).toLocaleString('vi-VN') + 'đ';
+    const hSS = veSS.ve ? veSS.ve(rSS) : '';
+    k('K26e MÀN Sổ sách (vẽ thật): dòng "Trong đó sàn thu hộ (trả sau)" hiện đúng số máy chủ (≥ 55.000đ của đơn Loship)', rSS.status === 200
+      && Number(rSS.ban_hang?.trong_do_san) >= 55000 && new RegExp(`Trong đó sàn thu hộ \\(trả sau\\)</span><span>${soSan.replace(/\./g, '\\.')}</span>`).test(hSS),
+      veSS.loi || `${moTa(rSS)} ${soSan} · ${(hSS.match(/Trong đó sàn[^]{0,80}/) || [''])[0]}`);
     const ss1 = await doiSoat.soSach(ngay, ngay);
     k('K26b Sổ sách: tổng bán +55.000, "trong đó sàn" +55.000, tiền vào (tiền mặt / CK) không đổi', ss1.ban_hang.tong_ban - ss0.ban_hang.tong_ban === 55000
       && (ss1.ban_hang.trong_do_san ?? NaN) - (ss0.ban_hang.trong_do_san ?? 0) === 55000 && js(ss1.tien_vao) === js(ss0.tien_vao), `${js(ss0.ban_hang)} → ${js(ss1.ban_hang)}`);
