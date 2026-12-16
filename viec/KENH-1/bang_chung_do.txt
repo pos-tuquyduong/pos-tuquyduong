@@ -1,0 +1,108 @@
+KENH-1 — bằng chứng bài thử ĐỎ trên code gốc (16.12.2026)
+
+== 1. Bản mẫu: ban_mau_pos/thu/thu_kenh.js ==
+Gốc: ban_mau_pos/ban_mau_pos.html ở df599d7 (bản lưu trong nháp), bài thử bản mới chép vào cùng cây.
+  $ node thu/thu_kenh.js   (cây gốc)
+  ReferenceError: KENH is not defined        → SẬP = đỏ (chay_thu.sh tính bài sập là hỏng)
+Sau khi vá bản mẫu: 53 đạt · 0 hỏng; bash ban_mau_pos/chay_thu.sh → TỔNG: 326 đạt · 0 hỏng (trước: 273).
+(thu_kenh.js nằm ngoài thư mục bài thử của cổng (cong_cu/) — không cần dòng SỐ CA; ghi để đối chiếu.)
+
+== 2. Máy chủ: cong_cu/thu_KENH1a.js ==
+Gốc: `git archive HEAD server cong_cu …` ở 72d0bfb (server/ chưa vá — bản vá máy chủ chưa commit) vào nháp goc2/, node_modules nối symlink.
+  $ node cong_cu/thu_KENH1a.js   (cây gốc)
+  THỬ KENH-1a: 7 đạt · 75 hỏng
+  Trích các dòng ✗ (đủ 75 dòng trong lượt chạy; đỏ vì chưa có /api/pos/kenh — HTTP 404 — chưa có bảng pos_kenh / pos_don_kenh):
+  ✗ K1 kho mới: 4 kênh GrabFood GF · ShopeeFood SF · beFood BE · Xanh SM Ngon XS, đều TẮT
+  ✗ K2b nhập đơn vào kênh TẮT (ShopeeFood) → 400 KENH_TAT, không đơn  — HTTP 404
+  ✗ K7c dòng pos_don_kenh: mã sàn chuẩn GF-4821, phí 25.500, thuế 4.590, dự kiến về 61.910
+  ✗ K8c gia_sua −1 → 400 GIA_SUA_SAI, không đơn  — HTTP 404
+  ✗ K15 trùng mã (khác hoa thường / khoảng trắng) → 409 MA_SAN_TRUNG
+  ✗ K17 hai quầy cùng gõ một mã, cùng lúc (mã gửi khác) → đúng một 200, một 409 MA_SAN_TRUNG
+  ✗ K19 thân kèm customer_phone → 400 KENH_KHONG_NHAN, không đơn  — HTTP 404
+  ✗ K24 GET /hoa-don đơn sàn: khối kenh (GrabFood, ô số "GF GF-4821", …)
+  ✗ K10 huỷ đơn sàn "Sàn huỷ", chưa pha → 200; lý do "Sàn huỷ"; KHÔNG dòng ví / hoàn tiền
+  ✗ K33 đền tiền (sự cố "Hoàn tiền") đơn sàn → 400 DON_SAN_KHONG_HOAN
+  ✗ K36 xoá đơn sàn (chủ quán) → 409 DON_SAN_DUNG_HUY, đơn còn  — HTTP 404
+  ✗ K26 Đối soát ngày: dòng "Đơn sàn" Loship 1 đơn · 55.000 · dự kiến về 40.300
+  ✗ K13 Báo cáo ngày: san_revenue +55.000
+  ✗ K28 sao lưu Excel có 3 trang "Kênh bán", "Giá riêng theo kênh", "Đơn sàn"
+  ✗ K28c dọn dữ liệu thử (liệt kê) trên kho có đơn sàn → 200; đơn sàn cũ nằm trong danh sách, kéo theo đúng 1 dòng pos_don_kenh
+  ✗ K38 danh sách đơn: đơn sàn nguồn "san" kèm kênh
+  7 ca xanh trên gốc là ca K5 (luồng cũ phải KHÔNG đổi): K26a, K9, K24b, K24c, K12b, K12, K36b.
+Sau khi vá: THỬ KENH-1a: 82 đạt · 0 hỏng.
+Ghi chú K28c: thêm sau khi `npm test` lộ lỗi "no such column: id" (dọn dữ liệu thử) — trên bản vá CŨ (pos_don_kenh khoá chính order_id) K28c đỏ:
+  ✗ K28c … — 500 Lỗi máy chủ khi liệt kê — chưa dọn gì   (THỬ KENH-1a: 81 đạt · 1 hỏng) → vá: pos_don_kenh có cột id → 82 đạt · 0 hỏng.
+Bổ sung ca QUẦY (16.12, commit 7de304b + a02ed37 — client/src dựng tờ in / phép tính từ dữ liệu THẬT của máy chủ trong bài): K24d, K24e, K24f, K7e, K19c, K23c.
+  Chạy lại trên cây gốc (goc2/ có thêm client/src gốc 6efaa35, bài đã commit chép vào goc2/cong_cu/):
+  THỬ KENH-1a: 8 đạt · 80 hỏng   (8 ca xanh trên gốc = 7 ca K5 ở trên + K24f "tờ đơn QUẦY không đổi" — cũng là ca K5)
+  ✗ K24d bill túi (quầy): … — [["Giá gốc","0đ"],["TỔNG HÓA …
+  ✗ K24e bill nội bộ (quầy): … — LƯU QUẦY []
+  ✗ K7e quầy hiện đúng số máy chủ: … — Cannot find module '…/client/src/pages/BanHang/kenh.js'
+  ✗ K19c quầy gửi thân danh sách trắng: … — Cannot find module '…/client/src/pages/BanHang/kenh.js'
+  ✗ K23c tem + phiếu pha chế đơn sàn: ô số "GF GF-4821"; … — ["",""] ["HD0004","ORD-20261216-HD0004"]
+  Trên code đã vá: THỬ KENH-1a: 88 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KENH1a.js: 88
+
+== 3. Bài cũ đổi vì hành vi đã duyệt (LUAT §6 mục 8–9: bản GỐC của bài chạy trên code mới ĐỎ → bài sửa thường, thêm ca đỏ trên gốc) ==
+cong_cu/thu_KHO1.js — bản gốc của bài trên code mới: ✗ J3 / J5 / J6 … HTTP 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN "File có trang dính tiền (Kênh bán)" (npm test).
+  Bản mới trên cây gốc (goc2/):  ✗ J2b khôi phục file nguyên → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, nêu "Hạng thành viên" + "Kênh bán"
+    — HTTP 400 · … (Hạng thành viên)   [các ✗ A5 khác trên goc2/ do bản sao không có client/ — không liên quan]
+  Bản mới trên code đã vá: 82 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KHO1.js: 82
+cong_cu/thu_KHO2b.js — bản gốc của bài trên code mới: ✗ H4 … 400 (npm test).
+  Bản mới trên cây gốc (goc2/):  ✗ H4a file sao lưu có trang "Kênh bán"   [✗ G1/G2/C3/G3b/D7 trên goc2/ do không có client/]
+  Bản mới trên code đã vá: 80 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KHO2b.js: 80
+cong_cu/thu_NDAPI1.js — A2 so BẰNG số dòng index.js thêm so với mốc ND-API-1: bản gốc của bài (=== 34) trên code mới
+  ✗ A2 … — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 35; bản mới (=== 35) trên cây gốc: index.js gốc thêm 34 ≠ 35 → ĐỎ
+  (bản sao goc2/ không có .git nên không chạy được phép git của A2 — đo bằng: gốc = 34 là chính hằng số cũ đã xanh ở main).
+  Bản mới trên code đã vá: 90 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+cong_cu/thu_DONGOP1.js — A9 khoá ĐÚNG danh sách nút lọc (so BẰNG js(demLoc)); KENH-1a thêm nút Sàn → bản gốc A9 ({tatca,quay,app,giao}) trên code mới
+  ĐỎ (demLoc có thêm san:0) → bài sửa thường. Bản mới trên cây gốc (goc2/ có client/src gốc 6efaa35, `--goc`):
+  ✗ A9 đếm từng nút: { tatca, quay, app, giao, san } = 5 · 2 · 2 · 2 · 1 (KENH-1a: đơn sàn KHÔNG vào Quầy, chỉ ở Sàn); loc lạ → tất cả
+  ✗ 79 đạt · 1 hỏng
+  Bản mới trên code đã vá: ✓ 80 đạt · 0 hỏng
+  Thêm A9b (cột cách trả đơn sàn "Qua GrabFood", huỷ → trống) — chạy lại trên cây gốc:
+  ✗ A9 đếm từng nút: …
+  ✗ A9b cột cách trả của đơn sàn = "Qua GrabFood"; đơn sàn đã huỷ → trống (KENH-1a)
+  ✗ 79 đạt · 2 hỏng
+  Trên code đã vá: ✓ 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DONGOP1.js: 81
+
+== 4. Bài cũ đỏ ở `npm test -- --day-du` (16.12, sau quầy): bản GỐC của bài trên code mới ĐỎ → bài sửa thường (LUAT §6 mục 7–9) ==
+Lượt `npm test -- --day-du` trên code mới (bài gốc): PASS 220 · FAIL 7 — SAOLUU2 F1 (400 trang Kênh bán), QUAYUI1 B4b, GIAODIEN2 A1c, GIAODIEN4 D1f + D5d,
+GONMENU1 A3c + A3f, GONMENU2 B2c (+ B3a), HUYLIEN1 H6.
+- QUAYUI1 B4b (datLaiCach đúng 4 chỗ) và GIAODIEN4 D1f (nút món `disabled` y cũ): LỖI CỦA MÃ, bài đúng (K8) → sửa mã: đổi kênh gọi
+  `batDauDonMoi()` (một chỗ đặt lại), bỏ vế `kenh && gk == null` khỏi `disabled` (chamMon đã chặn + báo "Món chưa có giá <kênh>"). Bài KHÔNG đổi.
+- Còn lại: bài khoá ĐÚNG danh sách (menu / nút / API / vị từ / trang khôi phục) → thêm đúng phần phiếu duyệt, vẫn so BẰNG. Bản mới trên cây gốc
+  (goc2/ — server/ gốc 72d0bfb + client/src gốc 6efaa35; ✗ ESLint / A3a do bản sao thiếu eslint.config.js / index.html — không liên quan):
+cong_cu/thu_GIAODIEN2.js — bảng B1 thêm "Kênh bán" (/settings?the=kenh, manage_products)
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm (bảng B1 + 2 nút phiếu thêm)
+  ✗ B1 nút "Kênh bán" → /settings?the=kenh · quyền manage_products
+  ✗ B1 "Kênh bán": route /settings có trong App.jsx · thẻ kenh có trong Settings, quyền thẻ = manage_products  — quyền thẻ=undefined
+  118 đạt · 3 hỏng → code đã vá: 121 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAODIEN2.js: 121
+cong_cu/thu_GIAODIEN4.js — D5d danh sách import API của BanHangMoi thêm kenhApi
+  ✗ D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: … (+ kenhApi KENH-1a)
+  108 đạt · 2 hỏng (✗ A3a do bản sao) → code đã vá: 110 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAODIEN4.js: 110
+cong_cu/thu_GONMENU1.js — A3c thêm "Kênh bán" sau Giao hàng; A3f manage_products thấy thêm "Kênh bán"
+  ✗ A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · Kênh bán · …
+  ✗ A3f chỉ có manage_products: thấy "Gói nạp tiền" (K5 — quyền cũ giữ) + "Kênh bán" …
+  76 đạt · 3 hỏng (✗ B7a ESLint do bản sao) → code đã vá: 79 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+cong_cu/thu_GONMENU2.js — B2c Cài đặt quán 10 → 11; B3a 18 → 19 nút trỏ thẻ Cài đặt
+  ✗ B2c số nút giữ: … Cài đặt quán 11 …
+  ✗ B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (… 19 nút …)  — [] · 18
+  60 đạt · 3 hỏng (✗ D2a ESLint do bản sao) → code đã vá: 63 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+cong_cu/thu_HUYLIEN1.js — H6 vị từ "đủ lý do" nhận ĐÚNG thêm vế `&& (!laSan || !!doDaPha)` (vẫn MỘT vị từ cho nút + hàm gửi); ca mới H9a–H9c
+  ✗ H9a đơn sàn: có ô "Sàn huỷ"; chọn nó mà CHƯA chọn đồ đã pha → nút Huỷ đơn mờ; bấm thẳng → KHÔNG gửi  — có=false tắt=true []
+  ✗ H9b … chọn "Chưa pha" → nút sáng; gửi { ly_do_ma: "san_huy", ghi_them: "", do_da_pha: "chua_pha" }  — tắt=true []
+  HUY-LIEN-1: 18 đạt · 2 hỏng → code đã vá: 20 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUYLIEN1.js: 20
+cong_cu/thu_SAOLUU2.js — F1 bỏ ba trang kênh trước khi khôi phục (như trang tiền); ca mới F1b
+  ✗ F1b file sao lưu có đủ ba trang kênh: "Kênh bán" · "Giá riêng theo kênh" · "Đơn sàn" (KENH-1a)  — []
+  40 đạt · 1 hỏng → code đã vá: 41 đạt · 0 hỏng
+SỐ CA cong_cu/thu_SAOLUU2.js: 41
