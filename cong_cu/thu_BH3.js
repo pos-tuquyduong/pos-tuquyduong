@@ -106,6 +106,7 @@ async function main() {
   const mot = (sql, a = []) => db.queryOne(sql, a).catch(() => null);
   const chu = await mot("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
   const idNv = Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('nv_bh3', 'x', 'nv_bh3', 'staff', 1)")).lastInsertRowid);
+  await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");   // nhân viên KHÔNG sửa được món — vẫn phải thấy giá hạng
   const the = { chu: jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1d' }), nv: jwt.sign({ userId: idNv }, KHOA_NV, { expiresIn: '1d' }) };
   const goi = async (ai, method, url, body) => {
     imLang();

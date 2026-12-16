@@ -20,7 +20,7 @@ const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh nhóm món
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 const { docDotChay } = require('../utils/dotGiam');   // GIAM-DOT-1: đợt đang chạy theo kênh
-const { giaHangMon } = require('../utils/giaHang');   // GIAM-DOT-1: giá đợt — cùng hàm với đơn
+const { giaHangMon, giaCacHang } = require('../utils/giaHang');   // GIAM-DOT-1: giá đợt — cùng hàm với đơn
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
 // Nhật ký Cài đặt của cửa món / nhóm: ảnh chụp chung (kho/mon.js nkMon); nhóm món cả bảng, mọi cột (`*`: cột thêm ở bước sau — vd % lệch — tự có mặt);
 // thông tin App và ảnh món theo một món.
@@ -490,6 +490,21 @@ router.get('/:id/thong-tin', soMon, authenticate, async (req, res) => {
     if (!h) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
     res.json({ success: true, id: h.id, sx_product_type: h.sx_product_type, sx_product_id: h.sx_product_id, name: h.name, code: h.code, ...docThongTin(h) });
   } catch (err) { loiMayChu(res, err, 'GET /products/:id/thong-tin'); }
+});
+
+/** GET /api/pos/products/:id/gia-hang (BH-3) — Kho › Món & công thức: dòng "Giá theo hạng" dưới ô giá. Đọc món ĐÃ LƯU; giá từng hạng = giaCacHang (CÙNG hàm với
+ *  /api/kh/menu — không chép công thức), giá niêm yết (không đợt, không Giờ vàng). Hạng = hạng đang bật, thứ bậc thấp → cao (như hangDangBat ở kh/index.js);
+ *  hạng ẩn / đã xoá (is_active = 0) không có mặt. Món nhiều cỡ: co[] mỗi cỡ một bảng (cỡ gốc đứng đầu). Chỉ đọc, ai đăng nhập cũng thấy (như giá hạng ở quầy). */
+router.get('/:id/gia-hang', soMon, authenticate, async (req, res) => {
+  try {
+    const p = await queryOne('SELECT id, price, is_special_group FROM pos_products WHERE id = ?', [Number(req.params.id)]);
+    if (!p) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
+    const dsHang = await query('SELECT * FROM pos_membership_tiers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC');
+    const theoHang = (gia) => giaCacHang(gia, !!p.is_special_group, dsHang).map((g, i) => ({ hang_id: g.hang_id, ten: dsHang[i].name, gia: g.gia }));
+    const co = (await docCoMon({ query, queryOne }, [p], p.id)).get(p.id);
+    res.json({ success: true, id: p.id, gia: p.price ?? null, hang: theoHang(p.price),
+      co: co ? co.map((c) => ({ ma: c.ma, ten_ngan: c.ten_ngan, gia: c.gia, hang: theoHang(c.gia) })) : null });
+  } catch (err) { loiMayChu(res, err, 'GET /products/:id/gia-hang'); }
 });
 
 /** PUT /api/pos/products/:id/anh — thân = byte ảnh (JPEG / PNG / WebP thật). Tải lại = thay. */
