@@ -99,9 +99,9 @@ function BangDong({ dl, kho }) {
   );
 }
 
-/** KHO-2c: sửa phiếu nhận — giá (đ / đơn vị hiện) và hạn (ngày) từng dòng, ghi chú phiếu; ô không đổi thì gửi nguyên số cũ (không làm tròn lại). */
-const heSo = (d) => d.luong / d.luong_hien || 1;
-const giaHien = (d) => (d.don_gia == null ? '' : String(Number((d.don_gia * heSo(d)).toFixed(3))));
+/** KHO-2c: sửa phiếu nhận — giá (đ / đơn vị hiện) và hạn (ngày) từng dòng, ghi chú phiếu; ô không đổi thì gửi nguyên số cũ. Giá đổi → gửi { gia, don_vi_gia },
+ *  máy chủ đổi về đ / đơn vị lưu (quyCach.js — cùng đường màn Nhận hàng, KHO-THE-1 A4). */
+const giaHien = (d) => (d.don_gia == null ? '' : String(Number((d.don_gia * (d.luong / d.luong_hien || 1)).toFixed(3))));   // chỉ để hiện
 const ngayHan = (d) => String(d.han_dung || '').slice(0, 10);
 const themBanDau = (dl) => ({ ghi_chu: dl.phieu.ghi_chu || '', ...Object.fromEntries(dl.dong.map((d) => [d.id, { gia: giaHien(d), han: ngayHan(d) }])) });
 /** "đã dùng X" của dòng / món (máy chủ: phan_da_dung — cùng hàm với phép chặn huỷ). */
@@ -115,7 +115,7 @@ function thanSua(dl, sua, them) {
   if (p.loai === 'DH') return { nguyen_lieu: dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi })) };
   if (p.loai === 'PN') {
     return { ghi_chu: them.ghi_chu, dong: dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi,
-      don_gia: them[d.id].gia === giaHien(d) ? d.don_gia ?? null : them[d.id].gia === '' ? null : Math.round(Number(them[d.id].gia) / heSo(d)),
+      ...(them[d.id].gia === giaHien(d) ? { don_gia: d.don_gia ?? null } : { gia: them[d.id].gia, don_vi_gia: d.don_vi }),
       han_dung: them[d.id].han === ngayHan(d) ? d.han_dung : them[d.id].han || null })) };
   }
   return { su_co: p.su_co, ghi_chu: p.ghi_chu, muc: dong.map((d) => (p.su_co === 'het_han' && d.lo_id ? { lo_id: d.lo_id, luong: d.moi }
@@ -299,7 +299,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
           <>
             {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => { setThem(p.loai === 'PN' ? themBanDau(dl) : null);
               setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)])) : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)]))); }}>Sửa</button>}
-            {dl.phan_da_dung?.length ? <span className="kho-thieu">Đã dùng {dl.phan_da_dung.map((x) => `${x.luong_hien} ${x.don_vi} ${x.ten}`).join(', ')} — không huỷ được, chỉ sửa số được</span>
+            {dl.phan_da_dung?.length ? <span className="kho-thieu">Đã dùng {dl.phan_da_dung.map((x) => `${x.luong_hien} ${x.don_vi} ${x.ten}`).join(', ')} — không huỷ được{p.loai === 'KK' ? '' : ', chỉ sửa số được'}</span>
               : <button className="btn btn-outline" disabled={dangGhi} onClick={huy}>Huỷ phiếu</button>}
           </>
         )}
