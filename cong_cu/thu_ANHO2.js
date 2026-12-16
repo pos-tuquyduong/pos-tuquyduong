@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ ANH-O-2 — ảnh cho 5 nhóm đặc biệt (Bán chạy · Mới · Hot · Đặc biệt · Nhiều ưu đãi nhất) ở Menu App + hai nút "Nhãn món" / "Nhu cầu món" ở Cài đặt
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (O_CO_DINH mới 3 mã; chưa ô ảnh ở Nhãn món; chưa hai thẻ nanhMon / nhuCau). Xanh ngay từ đầu = vô giá trị (K3).
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (O_CO_DINH mới 3 mã; chưa ô ảnh ở Nhãn món; chưa hai thẻ nhanMon / nhuCau). Xanh ngay từ đầu = vô giá trị (K3).
  *  Chạy ở GỐC kho:  node cong_cu/thu_ANHO2.js [--may-chu <thư mục server>]   (viec/ANH-O-2/dot_bien.py dùng --may-chu; giao diện đọc <may-chu>/../client/src, hợp đồng <may-chu>/../)
  *  Cách kiểm (nói thẳng): máy chủ = database.js thật + libsql thật trên file kho TẠM (khuôn thu_ANHAPP1.js); giao diện = NhanMon.jsx / AppKhachHang.jsx dựng thật bằng esbuild
  *  với bộ hook tối giản (KHÔNG trình duyệt, KHÔNG điện thoại thật — chủ quán thử tay); menu.js / theCaiDat.js nạp THẬT; Settings.jsx + dist đọc nguồn.
@@ -192,7 +192,7 @@ async function main() {
     const duong = Object.fromEntries(Object.keys(O_TAT_CA).map((ma) => [ma, dg(ma, anhCu[ma] || anhMoi[ma])]));
     k('S7 tải đủ 8 → /api/kh/menu mỗi khoá đúng đường dẫn của MÌNH (không chéo mã, 8 số lưu khác nhau)', js(oc2) === js(Object.fromEntries(TAT_CA_KHOA.map((ma) => [ma, duong[ma]]))) && (await soHang()) === 8, js(oc2));
     const q = await ocQuay();
-    k('S8 quầy GET /products/nhom: o_co_dinh CÙNG 8 khoá, CÙNG giá trị với App', js(q) === js(oc2), js(q));
+    k('S8 quầy GET /products/nhom: o_co_dinh CÙNG 8 khoá, CÙNG giá trị với App', js(Object.keys(q).sort()) === js(TAT_CA_KHOA) && js(q) === js(oc2), js(q));
     const xoa = await goi('DELETE', '/api/pos/products/o/uu_dai/anh', { tk: tk.chu });
     const oc3 = await ocKh();
     k('S9 chủ quán xoá ảnh `uu_dai` → 200, chỉ khoá đó về null, 7 khoá còn lại giữ', la(xoa, 200) && oc3.uu_dai === null && TAT_CA_KHOA.filter((ma) => ma !== 'uu_dai').every((ma) => oc3[ma] === duong[ma]), `${moTa(xoa)} ${js(oc3)}`);
