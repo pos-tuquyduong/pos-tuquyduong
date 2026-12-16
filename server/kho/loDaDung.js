@@ -29,7 +29,7 @@ async function moTa(csdl, khoa, luong) {
   return { nguyen_lieu_id: id, san_pham_id: null, ten: n?.ten, don_vi: n?.don_vi_hien || n?.don_vi_luu, luong, luong_hien: Number(tinh.doiDonVi(luong, n?.he_so_doi || 1).toFixed(3)) };
 }
 
-/** Màn xem phiếu: phần đã dùng gom theo nguyên liệu / món (rỗng = huỷ được). CÙNG hàm với phép chặn huỷ và phép chuyển khi sửa. */
+/** Màn xem phiếu: phần đã dùng gom theo nguyên liệu / món (rỗng = lô chưa ai dùng — lô không chặn huỷ). CÙNG hàm với phép chặn huỷ và phép chuyển khi sửa. */
 async function tomTat(csdl, phieuId) {
   const gop = new Map();
   for (const d of await phanDaDung(csdl, phieuId)) gop.set(d.khoa, (gop.get(d.khoa) || 0) + d.luong);
