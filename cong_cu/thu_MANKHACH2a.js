@@ -162,7 +162,7 @@ async function main() {
   const LINK_SAI = [['Vimeo', 'https://vimeo.com/123456789'], ['javascript:', 'javascript:alert(1)'], ['tên miền giả đuôi', `https://youtube.com.evil.com/watch?v=${ID}`], ['tên miền giả đầu', `https://evilyoutube.com/watch?v=${ID}`],
     ['mã ngắn', 'https://www.youtube.com/watch?v=short'], ['mã dài', `https://www.youtube.com/watch?v=${ID}XYZ`], ['mã gài thuộc tính (đủ 11 ký tự)', 'https://www.youtube.com/watch?v=a"onload=x<'], ['http không mã hoá', `http://youtu.be/${ID}`],
     ['có userinfo', `https://user:pw@youtu.be/${ID}`], ['có cổng', `https://youtu.be:8443/${ID}`], ['có khoảng trắng', `https://youtu.be/${ID} thêm`], ['kênh không có mã', 'https://www.youtube.com/@quan'],
-    ['trang chủ', 'https://www.youtube.com/'], ['link rỗng khi BẬT', ''], ['không có link khi BẬT', undefined], ['không phải chuỗi', 12345]];
+    ['trang chủ', 'https://www.youtube.com/'], ['mã giữ chỗ danh sách phát (videoseries)', 'https://www.youtube.com/embed/videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'], ['link rỗng khi BẬT', ''], ['không có link khi BẬT', undefined], ['không phải chuỗi', 12345]];
   const truoc = await demMan();
   const kqSai = [];
   for (const [ten, link] of LINK_SAI) kqSai.push([ten, await luuTrang([{ loai: 'video', bat: true, giay: 30, ...(link === undefined ? {} : { link }) }])]);
@@ -256,7 +256,7 @@ async function main() {
   k('U2 ảnh ĐỨNG TRƯỚC menu, video đứng sau → thứ tự do chủ quán xếp, không dồn ảnh / video về cuối', js(dao.map((t) => t.loai)) === js(['anh', 'menu', 'video']), js(dao.map((t) => t.loai)));
   const thieu = cc.dungDanhSach(nd([A({ anh: null }), V({ video: '' }), A({ anh: undefined }), V({ video: undefined }), { loai: 'chu', giay: 5, tieu_de: 'còn', noi_dung: '' }]));
   k('U3 mục ảnh không có đường dẫn / video không có mã → BỎ QUA (như Giờ vàng chưa chạy), trang khác vẫn hiện', js(thieu.map((t) => t.loai)) === js(['chu']), js(thieu.map((t) => t.loai)));
-  const gai = cc.dungDanhSach(nd([A({ anh: 'https://evil.example/x.png' }), A({ anh: 'javascript:alert(1)' }), A({ anh: '/api/pos/products/anh/1/abc' }), V({ video: 'x" onload="alert(1)' }), V({ video: 'https://youtu.be/dQw4w9WgXcQ' }), V({ video: 'short' })]));
+  const gai = cc.dungDanhSach(nd([A({ anh: 'https://evil.example/x.png' }), A({ anh: 'javascript:alert(1)' }), A({ anh: '/api/pos/products/anh/1/abc' }), V({ video: 'x" onload="alert(1)' }), V({ video: 'https://youtu.be/dQw4w9WgXcQ' }), V({ video: 'short' }), V({ video: 'videoseries' })]));
   k('U4 phòng thủ chiều sâu: màn khách chỉ nhận ảnh từ kho màn khách (/api/pos/man-khach/muc/anh/…) và mã video đúng 11 ký tự — dữ liệu gài (địa chỉ ngoài, javascript:, thuộc tính, link thô) bị bỏ', gai.length === 0, js(gai.map((t) => t.anh || t.video)));
   let ve = null, loiVe = '';
   try {
@@ -308,6 +308,9 @@ async function main() {
   k('C7 thẻ có nút + Ảnh và + Video; ảnh tải qua anhTheApi.tai(mk, moi, …) (một đường tải, thu nhỏ ở máy); bộ chọn tệp chỉ nhận ảnh',
     /Ảnh/.test(cdJsx) && /Video/.test(cdJsx) && /anhTheApi\.tai\('mk', 'moi'/.test(cdJsx) && /accept="image\/\*"/.test(cdJsx));
   k('C8 lỗi xoá ảnh cũ KHÔNG bị nuốt im lặng (không .catch(() => {}) trong thẻ Màn khách): báo "Đã lưu, nhưng n ảnh cũ chưa xoá"', !/\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(cdJsx) && /allSettled/.test(cdJsx) && /chưa xoá/.test(cdJsx));
+  k('C10 thẻ: dòng ảnh cũ chưa có mã đổi ảnh bằng `moi` (không gửi /undefined/); nút ↑ ↓ xoá khoá trong lúc tải (chỉ số dòng không lệch); kết quả ghi vào đúng dòng; chỉ chủ quán thấy nút tải ảnh và gọi xoá ảnh',
+    /'mk', i === undefined \|\| trang\[i\]\.ma == null \? 'moi' : trang\[i\]\.ma/.test(cdJsx) && (cdJsx.match(/disabled=\{dangTaiAnh\} aria-label="(Lên|Xuống|Xoá)"/g) || []).length === 3
+    && /j === i \? \{ \.\.\.t, ma: r\.ma, anh: r\.anh \}/.test(cdJsx) && /t\.loai === 'anh' && laChu && \(/.test(cdJsx) && /\{laChu && \(\s*<label/.test(cdJsx) && /if \(bo\.length && laChu\)/.test(cdJsx) && /laChu = user\?\.role === 'owner'/.test(cdJsx));
   const api = doc(path.join(CLIENT, 'utils', 'api.js'));
   k('C9 api.js: đường ảnh mk trỏ /man-khach/muc/<ma>/anh trong DUONG_ANH_THE; anhTheApi.tai nhận cờ giữ khung (mặc định VẪN là ảnh vuông như cũ)', /mk:\s*\(ma\)\s*=>\s*`\/man-khach\/muc\/\$\{ma\}\/anh`/.test(api) && /tai:\s*async\s*\(loai,\s*ma,\s*tep,\s*giuKhung\s*=\s*false\)/.test(api) && /giuKhung\s*\?/.test(api));
 
