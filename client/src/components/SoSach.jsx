@@ -45,6 +45,7 @@ export default function SoSach() {
           <div className="card">
             <div className="card-title"><Receipt className="ic" size="1em" /> Bán được bao nhiêu</div>
             <Dong ten="Tổng bán (không gồm nạp, gift card)" so={vnd(kq.ban_hang.tong_ban)} />
+            <Dong ten="Trong đó sàn thu hộ (trả sau)" so={vnd(kq.ban_hang.trong_do_san)} phu />   {/* KENH-1a: phần tổng bán sàn giữ — chưa vào két / tài khoản */}
             <Dong ten="Thưởng nạp đã dùng" so={'−' + vnd(kq.ban_hang.thuong_nap_da_dung)} />
             <Dong ten="Quà chào mừng đã dùng" so={'−' + vnd(kq.ban_hang.qua_chao_mung_da_dung)} />
             <Dong ten="Doanh thu thật" so={vnd(kq.ban_hang.doanh_thu_that)} dam />

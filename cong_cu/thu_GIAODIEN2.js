@@ -47,11 +47,14 @@ const BANG = [
   ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
+  ['Cài đặt quán', 'Kênh bán', '/settings?the=kenh', 'manage_products'],   // KENH-1a: xem bảng giá kênh (GET /kenh/tat-ca cùng quyền); sửa chỉ chủ quán + PIN
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
+  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', 'chi_chu_quan'],   // ANH-O-2 (A1 thư App KH 13.12)
+  ['Cài đặt quán', 'Nhu cầu món', '/settings?the=nhuCau', 'chi_chu_quan'],   // ANH-O-2
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
   ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
 ];

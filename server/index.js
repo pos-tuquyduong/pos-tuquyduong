@@ -130,6 +130,7 @@ app.use('/api/pos/so-no', soNoRoutes);   // POS-DODNO-v1
 app.use('/api/pos/am-thanh', require('./routes/am-thanh'));   // AM-THANH-1: tiếng báo ở quầy (tải lên, gán cho việc; GET :id/:phienBan công khai)
 app.use('/api/pos/doi-chieu', sxDaNgat);   // POS-DOICHIEU-v1 (vân tay SX) — KHO-3a: SX đã ngắt
 app.use('/api/pos/kho', require('./kho/duong'));   // KHO-1: mục kho (server/kho/)
+app.use('/api/pos/kenh', require('./kenh/duong'));   // KENH-1a: bán theo kênh (GrabFood…) — Cài đặt kênh, bảng giá, nhập đơn sàn
 app.use('/api/pos/hoa-don', require('./routes/hoaDon'));   // HD-1: một cửa dữ liệu hoá đơn (chỉ đọc)
 app.use('/api/pos/in', require('./routes/in'));   // P17: hàng đợi in + trạm in (khoá trạm riêng cho /may/*)
 app.use('/api/pos/man-khach', require('./routes/man-khach'));   // MANKHACH-1: màn khách ghép máy quầy (chỉ hiển thị)

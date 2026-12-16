@@ -858,7 +858,7 @@ export default function Orders() {
       )}
 
       {huyDon && (
-        <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao }}
+        <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao, kenh: huyDon.kenh }}
           moSuCo={coQuyenSuCo && !laDonNap(huyDon) ? (ghiChu) => moSuCoTuHuy(huyDon, ghiChu) : null}
           dong={() => setHuyDon(null)}
           xong={() => { setHuyDon(null); setShowDetailModal(false); setSelectedOrder(null); loadOrders(); }} />
