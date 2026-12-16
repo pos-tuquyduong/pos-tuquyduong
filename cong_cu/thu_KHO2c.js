@@ -178,9 +178,9 @@ async function main() {
     && (await ttCua(pA2)) === 'da_duyet' && kA3.dung, `${moTa(hA2)} · ${kA3.mo}`);
   k('C14b chỉ chủ quán: quản lý gọi sửa / huỷ → 403', (await sua(pA2, { dong: [{ nguyen_lieu_id: gA, luong: 1 }] }, 'ql')).status === 403
     && (await huy(pA2, 'ql')).status === 403);
-  const sA3 = await sua(pA2, { dong: [{ nguyen_lieu_id: gA, luong: 0.9, gia: 15, don_vi_gia: 'g' }] });
+  const sA3 = await sua(pA2, { dong: [{ nguyen_lieu_id: gA, luong: 0.9, gia: '15', don_vi_gia: 'g' }] });   // đúng dạng màn gửi (chữ trong ô)
   const dA3 = (await q("SELECT don_gia FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'nhap'", [Number(sA3.phieu?.id) || 0]))[0];
-  k('C1b (K5 — thân màn gửi) giá gõ theo đơn vị hiện { gia: 15, don_vi_gia: "g" } → máy chủ đổi: dòng nhận 15.000 đ/kg', sA3.status === 200
+  k('C1b (K5 — thân màn gửi) giá gõ theo đơn vị hiện { gia: "15", don_vi_gia: "g" } → máy chủ đổi: dòng nhận 15.000 đ/kg', sA3.status === 200
     && Number(dA3?.don_gia) === 15000, `${moTa(sA3)} ${js(dA3)}`);
 
   // ════════ B — ranh giới ════════
@@ -359,13 +359,41 @@ async function main() {
     && js(r3.dong?.slice(1)) === js([{ lo_id: 9, khoa: 'nl:1', luong: -2 }, { lo_id: 10, khoa: 'nl:1', luong: -1 }]) && r4.thieu?.khoa === 'nl:1' && js(r5.dong) === '[]',
   js([r1, r2, r3, r4, r5]));
   const xp = doc(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'XemPhieu.jsx'));
-  // mỗi mẫu là chuỗi MỚI, RIÊNG của một ô — không khớp trên gốc 0bbbfc7 (kiểm bằng dot_bien.py --cay-goc)
-  k('C21a ô giá: có ô placeholder="giá" theo đơn vị hiện; giá đổi thì gửi { gia, don_vi_gia } cho máy chủ đổi — màn KHÔNG tự chia / làm tròn giá',
-    /placeholder="giá" value=\{them\[d\.id\]\.gia\}/.test(xp) && /gia: them\[d\.id\]\.gia, don_vi_gia: d\.don_vi/.test(xp) && !/Math\.round\(Number\(them/.test(xp), '');
-  k('C21b ô ghi chú (số hoá đơn) và gửi ghi_chu: them.ghi_chu', /value=\{them\.ghi_chu\}/.test(xp) && /ghi_chu: them\.ghi_chu/.test(xp), '');
-  k('C21c ô hạn kiểu ngày (type="date" → han_dung)', /type="date" value=\{them\[d\.id\]\.han\}/.test(xp) && /han_dung: them\[d\.id\]\.han ===/.test(xp), '');
-  k('C21d hiện "đã dùng"; nút Huỷ ẩn khi phan_da_dung có phần tử; phiếu kiểm kê không được chỉ sang "sửa"', /đã dùng \{x\.luong_hien\}/.test(xp)
-    && /phan_da_dung\?\.length\s*\?/.test(xp) && /không huỷ được\{p\.loai === 'KK' \? '' : ', chỉ sửa số được'\}/.test(xp), '');
+  // Thân gửi máy chủ: CHẠY hàm thuần của màn (pages/Kho/suaPhieu.js) — không dò chữ (soát vòng 2). Số mong đợi tính tay.
+  let SP = {};
+  try { SP = await import(require('url').pathToFileURL(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'suaPhieu.js')).href); } catch (e) { SP = { loiNap: e.message }; }
+  const chay = (f) => { try { return f(); } catch (e) { return { nem: e.message }; } };
+  const dlPN = { phieu: { loai: 'PN', ghi_chu: 'HĐ 1' }, phan_da_dung: [{ nguyen_lieu_id: 5, luong_hien: 300, don_vi: 'g' }], dong: [
+    { id: 1, nguyen_lieu_id: 5, luong: 1, luong_hien: 1000, don_vi: 'g', don_gia: 10000, han_dung: '2026-12-20T23:59:59' },
+    { id: 2, nguyen_lieu_id: 6, luong: 2, luong_hien: 2, don_vi: 'kg', don_gia: null, han_dung: null }] };
+  const t0 = chay(() => SP.themBanDau(dlPN));
+  const soMoi = { 1: '800', 2: '2' };
+  k('C21e ô ban đầu: giá theo đơn vị HIỆN (10.000 đ/kg → "10" đ/g; không giá → ""), hạn "2026-12-20", ghi chú "HĐ 1"', js(t0)
+    === js({ ghi_chu: 'HĐ 1', 1: { gia: '10', han: '2026-12-20' }, 2: { gia: '', han: '' } }), js(t0) + (SP.loiNap || ''));
+  const b0 = chay(() => SP.thanSua(dlPN, soMoi, t0));
+  k('C21f KHÔNG đổi ô nào → gửi đúng giá cũ (don_gia 10.000, không gia / don_vi_gia), hạn cũ nguyên giờ, ghi chú cũ; lượng 800 g → 0,8',
+    js(b0) === js({ ghi_chu: 'HĐ 1', dong: [{ nguyen_lieu_id: 5, luong: 0.8, don_gia: 10000, han_dung: '2026-12-20T23:59:59' },
+      { nguyen_lieu_id: 6, luong: 2, don_gia: null, han_dung: null }] }), js(b0));
+  const b1 = chay(() => SP.thanSua(dlPN, soMoi, { ...t0, 1: { gia: '12', han: '2026-12-20' } }));
+  k('C21a đổi giá "12" (đ/g) → gửi { gia: "12", don_vi_gia: "g" } cho máy chủ đổi, KHÔNG gửi don_gia (màn không tự đổi / làm tròn)',
+    js(b1?.dong?.[0]) === js({ nguyen_lieu_id: 5, luong: 0.8, gia: '12', don_vi_gia: 'g', han_dung: '2026-12-20T23:59:59' }), js(b1));
+  const b2 = chay(() => SP.thanSua(dlPN, soMoi, { ...t0, 1: { gia: '', han: '' }, 2: { gia: '5', han: '2026-12-31' } }));
+  k('C21c đổi hạn "2026-12-31" → han_dung "2026-12-31"; xoá trắng hạn → null (máy chủ đặt hạn mặc định như màn Nhận hàng); xoá trắng giá → { gia: "" } (máy chủ: không giá)',
+    js(b2?.dong) === js([{ nguyen_lieu_id: 5, luong: 0.8, gia: '', don_vi_gia: 'g', han_dung: null },
+      { nguyen_lieu_id: 6, luong: 2, gia: '5', don_vi_gia: 'kg', han_dung: '2026-12-31' }]), js(b2));
+  const b3 = chay(() => SP.thanSua(dlPN, soMoi, { ...t0, ghi_chu: 'HĐ 999' }));
+  k('C21b đổi ghi chú → gửi ghi_chu "HĐ 999"', b3?.ghi_chu === 'HĐ 999', js(b3));
+  const chuDD = chay(() => [SP.chuDaDung(dlPN, dlPN.dong[0]), SP.chuDaDung(dlPN, dlPN.dong[1])]);
+  k('C21g chữ "đã dùng": dòng Gừng (id 5) → " · đã dùng 300 g"; dòng chưa dùng → ""', js(chuDD) === js([' · đã dùng 300 g', '']), js(chuDD));
+  // Phần JSX (không chạy được ở đây — thao tác tay): neo chuỗi MỚI, RIÊNG, mỗi neo có đột biến (dot_bien.py)
+  k('C21d màn: mở Sửa phiếu nhận dựng ô từ themBanDau; ô giá / hạn / ghi chú gắn value + onChange; hiện chuDaDung; nút Huỷ ẩn khi phan_da_dung có phần tử; '
+    + 'phiếu kiểm kê không chỉ sang "sửa"; đổi phiếu → đóng ô sửa', /setThem\(p\.loai === 'PN' \? themBanDau\(dl\) : null\)/.test(xp)
+    && /placeholder="giá" value=\{them\[d\.id\]\.gia\}\s*onChange=\{\(e\) => setThem\(\{ \.\.\.them, \[d\.id\]: \{ \.\.\.them\[d\.id\], gia: e\.target\.value \} \}\)\}/.test(xp)
+    && /type="date" value=\{them\[d\.id\]\.han\} onChange=\{\(e\) => setThem\(\{ \.\.\.them, \[d\.id\]: \{ \.\.\.them\[d\.id\], han: e\.target\.value \} \}\)\}/.test(xp)
+    && /value=\{them\.ghi_chu\} onChange=\{\(e\) => setThem\(\{ \.\.\.them, ghi_chu: e\.target\.value \}\)\}/.test(xp)
+    && /\{chuDaDung\(dl, d\)\}/.test(xp) && /\{chuDaDung\(dl, m\)\}/.test(xp) && /thanSua\(dl, sua, them\)/.test(xp)
+    && /phan_da_dung\?\.length\s*\?/.test(xp) && /không huỷ được\{p\.loai === 'KK' \? '' : ', chỉ sửa số được'\}/.test(xp)
+    && /useEffect\(\(\) => \{ setDl\(null\); setSua\(null\); tai\(\); \}, \[id\]\)/.test(xp), '');
   const kt = doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'));
   k('K1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_KHO2c\.js'\)/.test(kt));
 
