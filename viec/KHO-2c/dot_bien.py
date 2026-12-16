@@ -67,16 +67,23 @@ DOT_BIEN = [
   ('BV-GUI-GHI-CHU', [(SP, "return { ghi_chu: them.ghi_chu, dong:", "return { ghi_chu: p.ghi_chu, dong:", 1)], r'✗ C21b '),
   ('VS-GIA-HIEN-DON-VI-LUU', [(SP, "String(Number((d.don_gia * heSoHien(d)).toFixed(3)))", "String(d.don_gia)", 1)], r'✗ C21e '),
   ('VS-CHU-DA-DUNG-RONG', [(SP, "return x ? ` · đã dùng ${x.luong_hien} ${x.don_vi}` : '';", "return '';", 1)], r'✗ C21g '),
-  # ── màn (JSX — phần bấm thật: thao tác tay; neo chuỗi riêng) ──
-  ('BV-AN-NUT-HUY', [(XP, "{dl.phan_da_dung?.length ? <span", "{false ? <span", 1)], r'✗ C21d '),
-  ('BV-LOI-KK-MAN', [(XP, "{p.loai === 'KK' ? '' : ', chỉ sửa số được'}", ", chỉ sửa số được", 1)], r'✗ C21d '),
-  ('VS-MO-SUA-KHONG-O', [(XP, "setThem(p.loai === 'PN' ? themBanDau(dl) : null)", "setThem(null)", 1)], r'✗ C21d '),
-  ('BV-O-GIA', [(XP, 'placeholder="giá" value={them[d.id].gia}', 'value={them[d.id].gia}', 1)], r'✗ C21d '),
-  ('VS-O-GIA-KHONG-GO', [(XP, "onChange={(e) => setThem({ ...them, [d.id]: { ...them[d.id], gia: e.target.value } })}", "", 1)], r'✗ C21d '),
-  ('VS-O-GHI-CHU-KHONG-GO', [(XP, " onChange={(e) => setThem({ ...them, ghi_chu: e.target.value })}", "", 1)], r'✗ C21d '),
-  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21d '),
-  ('VS-AN-CHU-DA-DUNG', [(XP, "{chuDaDung(dl, d)}", "{''}", 1)], r'✗ C21d '),
-  ('BV-DONG-SUA-KHI-DOI-PHIEU', [(XP, "setDl(null); setSua(null); tai();", "setDl(null); tai();", 1)], r'✗ C21d '),
+  ('VS-CHU-DA-DUNG-THANH-PHAM', [(SP, ": y.san_pham_id === d.san_pham_id", ": false", 1)], r'✗ C21g '),   # vòng sửa 4
+  ('VS-GHI-CHU-RONG-LAY-CU', [(SP, "return { ghi_chu: them.ghi_chu, dong:", "return { ghi_chu: them.ghi_chu || p.ghi_chu, dong:", 1)], r'✗ C21b2 '),
+  ('VS-DH-THANH-PS', [(SP, "  if (p.loai === 'DH') return", "  if (false) return", 1)], r'✗ C21n '),
+  ('VS-HET-HAN-BO-LO', [(SP, "p.su_co === 'het_han' && d.lo_id ?", "false ?", 1)], r'✗ C21n '),
+  ('VS-LOC-SO-0', [(SP, "Number(sua[d.id]) > 0", "Number(sua[d.id]) >= 0", 1)], r'✗ C21n '),
+  # ── màn XemPhieu VẼ THẬT (React giả — vòng sửa 4; mỗi đột biến bắt bằng hành vi, không dò chữ) ──
+  ('BV-AN-NUT-HUY', [(XP, "{dl.phan_da_dung?.length ? <span", "{false ? <span", 1)], r'✗ C21h '),
+  ('BV-LOI-KK-MAN', [(XP, "{p.loai === 'KK' ? '' : ', chỉ sửa số được'}", ", chỉ sửa số được", 1)], r'✗ C21l '),
+  ('VS-MO-SUA-KHONG-O', [(XP, "setThem(p.loai === 'PN' ? themBanDau(dl) : null)", "setThem(null)", 1)], r'✗ C21i '),
+  ('BV-O-GIA', [(XP, 'placeholder="giá" value={them[d.id].gia}', 'value={them[d.id].gia}', 1)], r'✗ C21i '),
+  ('VS-O-GIA-KHONG-GO', [(XP, "onChange={(e) => setThem({ ...them, [d.id]: { ...them[d.id], gia: e.target.value } })}", "", 1)], r'✗ C21j '),
+  ('VS-O-GHI-CHU-KHONG-GO', [(XP, " onChange={(e) => setThem({ ...them, ghi_chu: e.target.value })}", "", 1)], r'✗ C21j '),
+  ('BV-O-HAN', [(XP, '<input className="input" type="date" value={them[d.id].han}', '<input className="input" value={them[d.id].han}', 1)], r'✗ C21i '),
+  ('VS-AN-CHU-DA-DUNG', [(XP, "{chuDaDung(dl, d)}", "{''}", 1)], r'✗ C21i '),
+  ('BV-DONG-SUA-KHI-DOI-PHIEU', [(XP, "setDl(null); setSua(null); tai();", "setDl(null); tai();", 1)], r'✗ C21k '),
+  ('VS-GIAU-O', [(XP, "{them && <>", "{false && <>", 1)], r'✗ C21i '),   # đột biến của người soát vòng 3
+  ('VS-LUU-THAN-CU', [(XP, "thanSua(dl, sua, them)", "thanSua(dl, sua, themBanDau(dl))", 1)], r'✗ C21o '),
 ]
 
 
