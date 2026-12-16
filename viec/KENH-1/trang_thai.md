@@ -319,6 +319,158 @@ BÀI HỌC:
 - Bài thử: `thu_KENH1a.js` gốc 9 đạt · 88 hỏng → vá 97 · 0 (`bang_chung_do.txt`).
 - Kiểm: `npm test -- --day-du` → PASS 227 · FAIL 0 · CẢNH BÁO 3 (3 cảnh báo cũ). Đột biến đủ bộ: đối chứng XANH cả 4 bài (DONGOP1 81 · GONMENU1 79 · HUYLIEN1 20 · KENH1a 97) → **TỔNG 66 đột biến · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
+## Soát độc lập — vòng 3 (/ra-soat, 16.12, HEAD 81cf6895) — chép nguyên văn
+
+````
+Lời thường: Mình đã soát vòng 3 trên code thật ở HEAD 81cf6895. Cả 3 lỗi vòng 2 và các lỗi vòng 1 đều đã được sửa thật trong code. Đường tiền đơn sàn vẫn do máy chủ tự tính, và bộ kiểm đầy đủ xanh. Còn 2 lỗi NHẸ, không đụng tiền, điểm, ví hay bảo mật: một bài thử còn dò chữ trong mã nên để lọt một kiểu vá suông, và một câu chú thích tả khung thử chưa đúng. Theo LUAT_XAY_APP §6.5, máy tự làm vòng sửa 4 cho đúng 2 lỗi này rồi đi tiếp, không cần hỏi chủ quán.
+
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ → vòng sửa 4 theo LUAT_XAY_APP §6.5, không hỏi chủ quán)
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KENH1a.js:421-426 (K40) — bài vẫn chỉ dò chữ trong mã nguồn BanHangMoi.jsx. Hàm coChot (dòng 423) chỉ xem chuỗi
+   `if (xong && !daIn) return;` có đứng trước `batDauDonMoi()` hay không.
+   - Mình tự cài đột biến R3-K40-CHOT-CHET: đổi thành `if (false) { if (xong && !daIn) return; }` → bài XANH trọn (SỐNG), trong khi
+     chip kênh lại bỏ được màn kết thúc chưa In.
+   - Đây đúng là nhánh "marker suông" mà K3 bắt phải phá thử. Hai đột biến BV-/VS-DOI-KENH-CHOT của máy có BẮT, nhưng chỉ phủ hai kiểu gỡ.
+   Khuôn K3 — NHẸ (giao diện; code thật ở BanHangMoi.jsx:268-272 đã đúng).
+2. cong_cu/thu_KENH1a.js:506 — chú thích ghi "(api, đăng nhập, biểu tượng thay bằng khối giả; React thật)". Sai hai chỗ:
+   - Không có biểu tượng nào bị thay: plugin chỉ đổi `react`, `utils/api`, `contexts/AuthContext` (dòng 65-66).
+   - React không "thật" trọn: useState bị bọc để nhét kq (dòng 68).
+   Cùng lỗi ở viec/KENH-1/trang_thai.md:310-311: "chỉ thay `utils/api` và `contexts/AuthContext`" mà không nhắc lớp bọc useState
+   (dòng 51-52 của bài thì có nói đúng).
+   Khuôn K1 (TU-CHAY-6: chú thích là khẳng định) — NHẸ.
+
+Đã kiểm lại từng lỗi của hai vòng trước (đọc code + chạy):
+- V2-1 · chip kênh ở màn kết thúc chưa In: BanHangMoi.jsx:269 `if (xong && !daIn) return;` đứng trước batDauDonMoi() → ĐÃ SỬA.
+  Trong BanHangMoi.jsx, mọi lời gọi batDauDonMoi() trong hàm (285, 307, 314, 320, 270) đều có chốt.
+- V2-2 · K26d/K26e: nay vẽ thật bằng esbuild + react-dom/server. Chạy lại VS-DOI-SOAT-SAN-AN-THE (= R1), VS-SO-SACH-SAN-AN (= R2),
+  VS-DOI-SOAT-SAN-LUON-HIEN, VS-SO-SACH-SAN-SAI-SO → BẮT cả 4 → ĐÃ SỬA.
+- V2-3 · K17b: VS-MA-TRUNG-CHI-KIEM-TRUOC (= R3) BẮT. Mình cài thêm hai đột biến, đều BẮT:
+  - UNIQUE chỉ theo ma_san_chuan → bị K16 bắt (K5: cùng mã ở kênh khác phải 200);
+  - bỏ dòng bắt lỗi UNIQUE ở duLieu.js:113 → bị K15 bắt.
+  → ĐÃ SỬA.
+- V2-4 · 089_ban_kenh.js:8-9 nay ghi "I6 CHƯA cộng — chờ Q12". Khớp bat_bien.js:102-107: I6 không cộng san_tra → ĐÃ SỬA.
+- V2-5 · trang_thai.md:43 trỏ "mục CHƯA KIỂM của báo cáo 7 mục cuối file". Báo cáo cuối chưa viết; chấp nhận như lời hẹn → ĐÃ SỬA.
+- Lỗi vòng 1:
+  - Màn Đối soát: DoiSoat.jsx:270-275. Màn Sổ sách: SoSach.jsx:48.
+  - Trạm in: hangDoiIn.js:235-237.
+  - K30: xanh khi chạy.
+  - K8c: dùng hai dòng + ca 1e21; tinh.js:45 dùng isSafeInteger.
+  - Kênh sai dạng trả KENH_SAI: duong.js:150.
+  - Chú thích hoaDon.js:164-166 nói đúng.
+  - In bảng giá: dùng bangGiaIn ở kenh.js:21-24.
+  - Mã ô số vẫn tính ở 2 nơi (máy đã giải thích; K23c và K23d khoá cả hai đường).
+
+NGHI NGỜ:
+- Nút "Đơn mới" (client/src/pages/BanHang/ManKetThuc.jsx:76, `onClick={onDonMoi}` = batDauDonMoi) bỏ được màn kết thúc khi CHƯA In, không có chốt.
+  - Nút này có từ trước (không nằm trong diff) và là thao tác chủ ý, nên mình không tính là lỗi của nhánh.
+  - Nhưng tên ca K40 ("mọi lối chạm gọi batDauDonMoi") và chú thích BanHangMoi.jsx:267 ("lệnh in không bao giờ mất") hứa rộng hơn thực tế.
+- Q12 / I6: Đối soát chạy I6 trên dữ liệu thật (doiSoat.js:21; bat_bien.js:103-104 không cộng san_tra), nên mỗi đơn sàn sẽ báo đỏ.
+  Đây là CHỜ CHỦ QUÁN (thêm `cong_cu/gia_lap/bat_bien.js` vào Phạm vi), và chặn gộp. Chưa có quy tắc đối soát I21 cho đơn sàn
+  (LUAT §5) cho tới khi Q12 xong.
+- duong.js:160 lưu `ma_san` thô (chỉ trim), không giới hạn độ dài trước khi bỏ khoảng trắng (mẫu ≤ 30 chỉ áp sau khi chuẩn hoá).
+  Chỉ nhân viên đã đăng nhập gửi được, không ra tiền — rất nhẹ.
+- trang_thai ghi "CẢNH BÁO 3"; lần mình chạy --day-du ra 2. Cảnh báo thứ ba là thời gian thu_gia_lap (lần này 91,3 s), tuỳ lúc chạy, không phải lỗi.
+- Vẫn như vòng 2 (đã ghi Phát hiện): đặt số tờ = 1 thì mất bill nội bộ, xem trước (GioKenh.jsx:81 ép 2 tờ) lệch với in thật;
+  gõ "28.000" ra 28đ (kenh.js:11 soDong).
+
+Theo 8 mục:
+1. K3 — bài thử:
+   - Chạy thu_KENH1a.js mới trên code gốc 91bd550^ (bản tách từ git archive) → 9 đạt · 88 hỏng. ĐỎ ở K17b ("no such table"),
+     K40, K26d, K26e, khớp bang_chung_do.txt:61-65. Trên HEAD: 97 · 0.
+   - Đột biến: 7/7 của vòng sửa 2 BẮT, có đối chứng XANH 97/0.
+   - 4 đột biến của mình: 3 BẮT, 1 SỐNG (lỗi 1).
+   - Các ca chính kiểm SỰ VẮNG mặt của mẫu nguy hiểm (K9 đơn quầy kèm gia_sua mà giá không đổi; K19 thân lạ → 400; K24b đơn quầy
+     gửi "san" thì không có khối kenh) — đạt. Riêng K40 vẫn kiểm sự có mặt của marker.
+2. K4 — đường song song:
+   - `grep batDauDonMoi` trong BanHangMoi.jsx → 7 chỗ: định nghĩa 262, 5 hàm có chốt, onDonMoi 570 (nút cũ, xem NGHI NGỜ).
+   - `setXong(` → 3 chỗ (93, 279, 342), không chỗ nào thoát màn kết thúc.
+   - Các đường tiền song song với đơn sàn đều chặn được:
+     - huỷ đơn: hoanVi ra 0 vì mọi cột tiền = 0;
+     - xoá đơn: 409 (orders.js:2149);
+     - đền tiền: 400 (damages.js:212);
+     - đổi cách trả: chặn TRA_KET_HOP vì tm = ck = 0 (don-mo-rong.js:139-141);
+     - yêu cầu hoàn: chặn vì balance_amount = 0 (refunds.js:123).
+3. K5 — các luồng hợp lệ đi qua chốt `xong && !daIn` ở doiKenh:
+   - đang chọn món (xong = null): chip chạy bình thường;
+   - màn kết thúc ĐÃ In: chip mở đơn mới ở kênh đó;
+   - đơn sàn vừa ghi (tuIn tự mở In): in xong là chip mở;
+   - máy in lỗi, không In được: chip im, còn lối "Đơn mới" (ManKetThuc:76) nên không kẹt;
+   - hộp hỏi "Đổi" của HangKenh khi giỏ có món: lúc ở màn kết thúc thì giỏ trống, chốt giữ đúng.
+   Không có luồng nào bị chặn oan. Phía máy chủ thì K16 (cùng mã ở kênh khác → 200), K30 và K36b (đơn quầy y cũ) đều xanh.
+4. K1: lỗi 2. Các câu khác của vòng sửa 2 đối chiếu đúng code (BanHangMoi.jsx:268-270, 089:8-9, dot_bien.py:117-126).
+5. Đường tiền:
+   - Máy chủ tự tra giá kênh: duLieu.js:62-73 → tinh.giaKenhDong.
+   - Phí và thuế máy chủ tự tính: tinh.js:23-29.
+   - Từ client chỉ nhận gia_sua (soNguyenKhongAm, có ghi sua_gia_boi ở duLieu.js:53) và giam_quan (≤ tổng giá kênh, kiểm trong
+     giao dịch ở duong.js:171).
+   - Thân đơn và từng dòng theo danh sách trắng: duong.js:23-24, 133-151.
+   Không có trường tiền nào máy chủ tin client. Đạt.
+6. P1: build `client` ra thư mục nháp (node vite.js build --outDir) → index-om1uDb8R.js; cmp TRÙNG KHÍT client/dist/assets/index-om1uDb8R.js
+   và index.html. Đạt.
+7. Nghiệm thu: bên dưới.
+8. Đơn giản:
+   (a) Chốt "kết thúc chưa In" đang chép tay ở 5 hàm (BanHangMoi.jsx:269, 285, 307, 314, 320). Gọn hơn: MỘT hàm
+       `const moDonMoi = () => { if (xong && !daIn) return false; if (xong) batDauDonMoi(); return true; }` cho mọi lối chạm (K4 "một vị từ").
+       Khi đó K40 kiểm một hàm thay vì quét chuỗi, và đóng luôn lỗi 1.
+   (b) reports.js:40, 140, 156 trả san_revenue / san / total_san nhưng chưa màn nào đọc (Reports.jsx) — dữ liệu chết tới KENH-1b
+       (đã ghi Phát hiện).
+   (c) Ô số vẫn tính ở hai nơi: hoaDon.js khoiKenh và inPhieu.js:125 oSoDon. Chấp nhận (có K23c/K23d).
+   (d) Quy tắc đối soát tiền mới: có dòng "Đơn sàn" ở Đối soát ngày; I21 và đối soát tuần chờ Q12 / KENH-1b.
+
+NGHIỆM THU: 24/24 mục có bằng chứng · không còn mục thiếu.
+(Không tính: ý 6 và ý 9 → KENH-1b theo Q11; I6 / I21 / K26c → CHỜ CHỦ QUÁN Q12; /soat-bao-mat bước 8b và cong.js bước 11 → chưa tới bước.)
+ 1. Ý1 bốn kênh gieo TẮT, kênh tắt không hiện — 089:13-18, K1–K3, K2b/K2d
+ 2. Ý2 % kênh, giá riêng, chỉ chủ quán + PIN, nhật ký, In bảng giá A4 — K4, K5, K6, K6d
+ 3. Ý3 mọi nhân viên nhập — K7
+ 4. Ý4 sửa giá chỉ đơn sàn, ghi người sửa — K8, K8c, K9
+ 5. Ý5 Sàn huỷ, không hoàn, trả kho khi chưa pha — K10–K12b, orders.js:1914-1966
+ 6. Ý7 chip kênh trên ô Tìm khách — BanHangMoi.jsx:465-466; thu_kenh.js 53/0
+ 7. Ý8 bản mẫu sửa trước — commit 04e94eb / 593b2eb đứng trước mã quầy; 326 ≥ 273 (bang_chung)
+ 8. Mã sàn bắt buộc, không trùng (UNIQUE trong câu ghi) — K14–K17b
+ 9. Tên khách tuỳ chọn, giảm quán chịu — K7c, K8d, K8e
+10. Không điểm / ví / voucher / khách — K19, K19b, K19c
+11. Trừ kho — K21
+12. Không Ahamove — K20
+13. Không nút thu, In mới ghi đơn — GioKenh.jsx:65-74, 151
+14. Bill túi — K24, K24d
+15. Bill nội bộ — K24e
+16. Tem + phiếu pha chế (trình duyệt + Trạm in) — K23c, K23d
+17. Lỗi máy in không rollback — K25
+18. Không vào két; Đối soát / Sổ sách tách dòng sàn — K26, K26a, K26b, K26d, K26e
+19. Bước 089 chỉ THÊM, sao lưu, không khôi phục — K27, K27b, K28, K28a, K28c, SAOLUU2 F1b
+20. Một giao dịch, chống bấm hai lần, getNow — K15, K18, K18c, K29
+21. Đột biến VS-/BV- + ca K5 đơn quầy — 66 tên (mình chạy lại 7) + K30
+22. Không đổi /api/kh — diff không chạm server/routes/kh, khachAuth
+23. Thử tay 1–3 thao tác — trang_thai.md:111-115
+24. Màn kết thúc không mất lệnh in khi chạm chip (mục c vòng 2) — BanHangMoi.jsx:269
+
+Đã chạy:
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 227 · FAIL 0 · CẢNH BÁO 2.
+- thu_KENH1a 97/0; thu_kenh 53/0.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy lại đủ 66 đột biến (chỉ 7 của vòng sửa 2 + 4 của mình).
+- Chưa chạy `bash ban_mau_pos/chay_thu.sh` (người gác chặn bash) — chỉ chạy thu_kenh.js.
+- Chưa thử Turso thật (UNIQUE trong giao dịch, motLan).
+- Chưa xem giao diện thật trên iPhone.
+- Chưa so ban_mau_pos.html với demo 13.12 (máy không đọc được demo).
+- Chưa chạy bản GỐC của các bài cũ đã sửa (dựa vào bang_chung_do.txt mục 4).
+- /soat-bao-mat và cong.js: chưa tới bước.
+
+BÀI HỌC:
+- KHOÁ:
+  (1) Chốt "màn kết thúc chưa In" gom về MỘT hàm; bài thử gọi hàm đó với (xong, daIn) × 4 tổ hợp, và có đột biến "chốt trong nhánh chết"
+      (`if (false) {…}`) phải BẮT.
+  (2) Đột biến marker suông cho mọi bài dò chữ còn lại trong thu_KENH1a.js.
+- NGUYÊN TẮC (KHUON_LOI K1, TU-CHAY-6): chú thích tả khung thử ("thay gì bằng khối giả") phải liệt kê ĐÚNG mọi thứ bị thay, kể cả lớp bọc
+  hook. Sai thì người sau tin rằng màn được vẽ "thật trọn".
+- NGUYÊN TẮC (K3): ca tên "MỌI lối …" phải đếm cả lối truyền tham chiếu (onDonMoi={batDauDonMoi}), không chỉ hàm `const x = () => {`;
+  bỏ một lối thì ghi rõ lý do ngay trong tên ca.
+```
+````
+
 ## Câu hỏi
 - **Q12 (16.12 — Phạm vi, cần trước khi gộp):** kế hoạch đã duyệt (mục 2d, ca K26c, đột biến `VS-I6-BO-SAN-TRA` / `BV-I21`) sửa
   `cong_cu/gia_lap/bat_bien.js` (I6 cộng tiền sàn thu hộ + bất biến mới I21 cho đơn sàn). File này là **file luật** (`cau_hinh.json` `file_luat`
