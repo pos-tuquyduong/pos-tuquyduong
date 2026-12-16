@@ -10,7 +10,15 @@ export const chuanMaSan = (v) => { const s = String(v ?? '').replace(/\s+/g, '')
 /** Số nguyên đồng từ ô gõ; trống → 0; sai → null. */
 export const soDong = (v) => { const s = String(v ?? '').trim(); if (s === '') return 0; const n = Number(s); return Number.isInteger(n) && n >= 0 ? n : null; };
 /** % phần nghìn → chữ "25%" / "4,5%". */
-export const phanTram = (pn) => `${(Number(pn) / 10).toLocaleString('vi-VN')}%`;
+export { phanTram } from '../../utils/hoaDon.js';   // một hàm "% phần nghìn → chữ" (bill nội bộ dùng chung)
+
+const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+/** Tờ "In bảng giá" (A4) của một kênh: món có giá kênh trong bang_gia.mon (đã gồm giá riêng), theo thứ tự `mon`. Chữ thoát HTML. */
+export const bangGiaIn = (kenh, mon) => `<div class="trang" style="padding:10mm;font-family:sans-serif"><h2 style="margin-bottom:6mm">Bảng giá ${thoat(kenh.ten)}</h2>`
+  + `<table style="width:100%;border-collapse:collapse;font-size:15px">${(mon || []).filter((p) => kenh.bang_gia?.mon?.[p.id] != null)
+    .map((p) => `<tr style="border-top:1px solid #ccc"><td style="padding:2mm 0">${thoat(p.name)}</td><td style="text-align:right;font-weight:700">${dong(kenh.bang_gia.mon[p.id])}</td></tr>`)
+    .join('')}</table></div>`;
 
 /** Giá kênh một ly của món ở cỡ `co` (mã cỡ; cỡ gốc / không cỡ → giá dòng mon, đã gồm giá riêng). Món không có trong bảng → null (không bán ở kênh). */
 export const giaMonKenh = (bang, id, co) => (bang ? bang.co?.[`${id}:${co}`] ?? bang.mon?.[id] ?? null : null);
