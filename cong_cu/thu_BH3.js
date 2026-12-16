@@ -245,7 +245,7 @@ async function main() {
     const sp = doc('pages', 'Kho', 'SanPham.jsx');
     const iGia = sp.indexOf('id="kho-o-gia"'), iDong = sp.indexOf('<GiaTheoHang'), iDonVi = sp.indexOf('Bán theo (mặc định');
     k('U7 SanPham.jsx nạp GiaTheoHang và đặt NGAY dưới ô giá (sau id="kho-o-gia", trước khối "Bán theo")', /import GiaTheoHang from '\.\/GiaTheoHang'/.test(sp) && iDong > iGia && iGia > 0 && iDong < iDonVi, `${iGia} ${iDong} ${iDonVi}`);
-    k('U7b truyền dl (hỏi lại sau Lưu) + id món ĐÃ LƯU', /<GiaTheoHang[^>]*spId=\{sp\.id\}[^>]*dl=\{dl\}/.test(sp), '');
+    k('U7b truyền dl (hỏi lại sau Lưu) + id món ĐÃ LƯU', /\{sp && <GiaTheoHang spId=\{sp\.id\} dl=\{dl\}/.test(sp), '');
     k('U8 client KHÔNG chép công thức giá hạng (không % hạng thô, không Math.round / "1 -", không giaLuatB / giaHang)', !/discount_percent|Math\.(round|floor|ceil)|\*\s*\(\s*1\s*-|giaLuatB|giaHang\s*\(|phanTramHang/.test(nguon), '');
   });
 
