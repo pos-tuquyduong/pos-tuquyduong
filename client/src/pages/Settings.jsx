@@ -18,8 +18,8 @@ import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
 import { QUYEN_THE, laTheCaiDat } from './CaiDat/theCaiDat';   // GON-MENU-2: bảng thẻ + quyền, dùng chung với App.jsx
 import QuangCao from './CaiDat/QuangCao';   // QC-APP-1: thẻ Quảng cáo trên App (dải + banner theo ngày / khung giờ)
 import HangThe from './CaiDat/HangThe';   // HANG-1: thẻ Hạng thành viên (hạng, thứ bậc, gói, PIN chủ quán)
-import GoiNap from './CaiDat/GoiNap';
-import CaiDatKenh from './Kenh/CaiDatKenh';   // KENH-1a: thẻ Kênh bán   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
+import GoiNap from './CaiDat/GoiNap';   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
+import CaiDatKenh from './Kenh/CaiDatKenh';   // KENH-1a: thẻ Kênh bán
 import GiftCard from './CaiDat/GiftCard';   // QUA-TANG-1: khối Gift card trong thẻ Gói nạp tiền (cùng bản chất: khách trả X → vào tài khoản Y)
 import TichDiem from './CaiDat/TichDiem';   // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng
 import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao lưu tự động lên Google Drive (chỉ chủ quán)
