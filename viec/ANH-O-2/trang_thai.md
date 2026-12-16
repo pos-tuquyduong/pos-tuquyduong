@@ -102,3 +102,47 @@ Mọi bài thử ANH-O-2 và bài cũ bị đổi đều xanh trong lần chạy
 1. Quản lý → Cài đặt quán → nút "Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)": phải thấy 4 nhãn, mỗi nhãn một ô ảnh nhỏ + dòng "Ảnh nhóm Nhiều ưu đãi nhất" + ô "số ngày Mới". Tải thử một ảnh cho "Hot" rồi mở Menu App: nhóm Hot hiện ảnh đó (App KH chưa nâng cấp thì chưa đổi — phần App KH ngoài việc này).
 2. Cũng ở đó: bấm xem to ảnh vừa tải và "Tải ảnh về"; bấm thùng rác ở nhãn Hot → câu hỏi phải nói "Ảnh nhóm đã tải cho nhãn này cũng bị xoá theo"; bấm "Thôi" để giữ.
 3. Vào nút "Nhu cầu món": phải mở thẳng bảng nhu cầu (tiêu đề đúng chữ nút). Ô tìm nhanh gõ "ma so thue" phải ra "Thông tin quán".
+
+## Bài học
+KHOÁ (đã thành bài thử trong Phạm vi, đỏ trên gốc trước — không còn việc đề xuất):
+- Ảnh gắn theo dòng dữ liệu → hỏi "xoá dòng thì ảnh đi đâu": ca S13a–c (ẩn giữ ảnh, xoá nhãn tự thêm không đụng ảnh, xoá Hot xoá ảnh `hot`) + đột biến BV-XOA-NHAN-GIU-ANH / VS-XOA-NHAN-XOA-SAI-O / VS-XOA-NHAN-TU-THEM-XOA-ANH. Lý do: vòng soát 1 bắt lỗi ảnh mồ côi mà bài thử đầu không phủ.
+- Bài giao diện dựng hook giả cần ca nhánh lỗi / thiếu khoá: G12–G13, G15 (tải ô lỗi → không vẽ ô; đọc số ngày lỗi → không vẽ ô). Lý do: soát vòng 1 báo bài chỉ phủ đường thuận.
+- Chữ trong nhật ký và lời cảnh báo phải có ca + đột biến: L1/L2 (LY_DO, MAN_ANH.o), G17/G17b (câu hỏi xoá nhãn báo mất ảnh), cùng 5 đột biến VS-LY-DO-* / VS-MAN-ANH-O-CU / VS-XOA-HOI-*.
+NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi nên máy KHÔNG tự sửa — chat soát duyệt):
+- K1/K4: một bản vá đổi một sự thật hồ sơ ("ẩn/xoá nhãn không xoá ảnh" → "xoá hẳn thì xoá ảnh") phải `grep` MỌI câu cùng nghĩa trong hồ sơ, kể cả `## Phát hiện`, và chạy lại `dot_bien.py --liet-ke | wc -l` / `--so-ca` để sửa MỌI con số sau mỗi vòng sửa. Đã gây: vòng 2 bắt `trang_thai.md` ghi "45 đột biến" khi thật là 56.
+- K4: gỡ một khối giao diện khỏi file cũ thì grep neo của MỌI `viec/*/dot_bien.py`, không chỉ việc liền kề (ANH-APP-1 và NHU-CAU-1 đều neo chuỗi đã bị gỡ — chết im lặng, khớp 0 lần). Đã gây: vòng 3 mới thấy NHU-CAU-1 sau khi vòng 2 đã thấy ANH-APP-1.
+- K5: lời cảnh báo cho người dùng ("ảnh đã tải … bị xoá") chỉ hiện khi điều kiện thật sự đúng (có ảnh), không chỉ dựa vào "nhãn có mã cố định".
+- K1: số dòng trích trong `ke_hoach.md` ghi rõ là số của commit nào (gốc 166b93f) — tệp trộn số gốc và số hiện tại làm người sau đối chiếu sai.
+- K7 (kho nông): máy mây mở từ bản chụp nông (`git rev-parse --is-shallow-repository` = true) nên bốn bài đọc lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2, thu_INCHU1 S1) đỏ ở `npm test` mà không liên quan việc đang làm; ghi sẵn trong báo cáo, và chạy `git fetch --unshallow` ở bước 1 nếu muốn bộ kiểm sạch.
+BỎ (chỉ xảy ra một lần):
+- Lệnh bị người gác chặn vì gộp `python3 … && git …` / heredoc có tên file được bảo vệ: chỉ là cách gõ lệnh, tách lệnh là xong.
+- Ca G1 đầu tiên sập khối G trên gốc (G4 gọi `cu('hot')` undefined): đỏ đúng chỗ, không đổi gì thêm.
+DỌN: chưa thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đã có phép kiểm làm thay trong việc này (không đề xuất xoá).
+
+## Báo cáo 7 mục
+```
+VIỆC:        ANH-O-2 — ảnh 5 nhóm đặc biệt Menu App (ban_chay · moi · hot · dac_biet · uu_dai) + nút "Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)" và "Nhu cầu món" ở Cài đặt quán
+ĐÃ SỬA:      server/utils/anhThe.js:19-23 (O_CO_DINH 3 → 8 mã, số lưu 4–8); server/utils/nhanMon.js:88 (xoá hẳn nhãn xoá luôn ảnh nhóm, cùng giao dịch); LY_DO ở nhanMon.js / nhuCau.js;
+             client/src/pages/CaiDat/NhanMon.jsx (ô ảnh mỗi nhãn có mã + dòng "Nhiều ưu đãi nhất" + ô số ngày "Mới" dời từ thẻ App khách hàng + câu xoá báo mất ảnh);
+             AppKhachHang.jsx (bỏ NhanMon / NhuCau / số ngày — lựa chọn riêng của mình, chờ chủ quán xác nhận); menu.js:84-85 (hai nút) + từ khoá; theCaiDat.js; Settings.jsx (hai thẻ mở thẳng khối);
+             HOP_DONG_API_KH.md v58 (5 khoá mới o_co_dinh.*, ghi chú, nhật ký — số 58 là tạm); client/dist build lại; kiem_tra_truoc_khi_giao.js (chỉ THÊM dòng chayBaiThat thu_ANHO2.js)
+BÀI THỬ:     cong_cu/thu_ANHO2.js chạy trên gốc 166b93f → ĐỎ (9 đạt · 30 hỏng: S1–S3, S5–S9, S11, S13a, S13c, G1, G3, L1, L2, N1, N2, N4–N7, H1–H4…); sau vá → XANH 53 · 0; 58/58 đột biến BẮT, đối chứng xanh;
+             bài cũ đổi (ANHAPP1 · GIAODIEN2 · GONMENU1 · GONMENU2 · NHANMON1 · NHUCAU1) đỏ trên gốc, xanh sau vá (bang_chung_do.txt, có dòng SỐ CA); thu_ANHAPP1 B1e, B3i đỏ sẵn trên gốc (ngoài npm test, đã ghi Phát hiện)
+ĐÃ RÀ K4:    grep `O_CO_DINH|anhOCoDinh|o_co_dinh` toàn server/ và client/src/ → mọi chỗ gọi đều đi qua anhOCoDinh (products.js:328 · kh/index.js:212,219), 2 chỗ chú thích ngoài Phạm vi ghi Phát hiện;
+             grep `DELETE FROM pos_nhan_mon` → nhanMon.js:87 (đã xoá ảnh kèm) + khoiPhuc.js:70 (ghi Phát hiện);
+             grep `<NhanMon|<NhuCau|so_ngay_mon_moi` ở client/src/pages/CaiDat → chỉ còn Settings.jsx / NhanMon.jsx;
+             grep neo `viec/*/dot_bien.py` → ANH-APP-1 và NHU-CAU-1 chết im lặng (ghi Phát hiện); grep `Object.hasOwn` trong client/src → 0 (đã đổi hasOwnProperty.call)
+CHƯA KIỂM:   không thử trên điện thoại / Chromium thật (giao diện chỉ dựng bằng esbuild + hook giả, bố cục dòng nhãn có thêm ô ảnh chưa nhìn bằng mắt); phía App KH (vẽ ảnh nhóm, tự ẩn nhóm khi mã vắng khỏi nhan[]) POS không kiểm được;
+             không chạy trên Turso thật; `npm test`: 4 bài đỏ do kho nông của máy mây (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 đỏ cả trên gốc, INCHU1 S1) — không do nhánh này nhưng chưa chạy được trên kho đầy đủ; thu_ANHAPP1 B1e/B3i đỏ sẵn; khôi phục sao lưu có thể để ảnh mồ côi (hiếm); PHIEN_BAN 58 là số tạm (chat đánh số lại khi merge)
+GIT:         24 commit trên viec/ANH-O-2 từ PHIEU 166b93f (xem log cuối câu trả lời); chưa merge, không PR
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 (đề xuất ngoài Phạm vi) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Nghiệm thu — đếm từng mục
+1. 5 mã vào O_CO_DINH, số lưu mới, không bảng / cửa / bước nâng cấp mới: anhThe.js:19-23, ca S6 · S7. ✓
+2. `/api/kh/menu` có 8 khoá, chỉ thêm khoá: kh/index.js:212,219 qua anhOCoDinh, ca S1–S4 · S8. ✓
+3. Ô ảnh ở Nhãn món + dòng "Nhiều ưu đãi nhất", nhãn tự thêm không ô, xem to + "Tải ảnh về": NhanMon.jsx:102,127-131, ca G1–G7 · G11 · G14. ✓
+4. Hai nút trong "Cài đặt quán" mở thẳng khối + từ khoá Thông tin quán: menu.js:76,84-85, theCaiDat.js, Settings.jsx, ca N1–N7 · G8–G10. ✓
+5. Hợp đồng: 5 khoá, PHIEN_BAN 58, nhật ký cuối: HOP_DONG_API_KH.md, ca H1–H3 · thu_HOPDONG_KH 220 · 0. ✓
+6. Ảnh / số cũ không đổi, 3 ô cũ chạy (K5): ca S4 · S7, đột biến VS-DOI-SO-CU. ✓
+Ca thử bắt buộc: 8 khoá + null trước khi tải + tải `hot` chỉ `hot` có đường dẫn (S1–S4) ✓ · mã lạ `abc` bị từ chối (S10) ✓ · nhân viên không quyền → 403 (S11) ✓ · bài cũ ANH-APP-1 (B2j, B4d, B4o sửa đúng danh sách; B1e/B3i đỏ sẵn trên gốc) / ANH-THE-1 / NHAN-MON-1 / NHU-CAU-1 xanh ✓* · nút mở đúng khối + đột biến mỗi chỗ vá (N1–N7, 58 đột biến) ✓. (*) phiếu ghi "ANH-APP-1 xanh" nhưng 2 ca đỏ sẵn trên gốc, ghi để chủ quán biết.
