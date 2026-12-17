@@ -18,6 +18,7 @@ const { sqlDonNap, ID_NAP_TU } = require('../utils/viKhach');   // NAP-1: đơn 
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền vẫn ở ngày bán, phần hoàn trừ ở NGÀY HOÀN
 const DT = sqlTinhDoanhThu('pos_orders');
+const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tên o (top món, sản phẩm, voucher)
 
 const router = express.Router();
 
@@ -42,7 +43,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN ${DT} THEN COALESCE(san_tra, 0) ELSE 0 END) as san_revenue,
         SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount,
         SUM(CASE WHEN ${DT} THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
-        SUM(CASE WHEN status = 'completed' AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
+        SUM(CASE WHEN ${DT} AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
       FROM pos_orders
       WHERE DATE(created_at) = ? AND (customer_package_id IS NULL OR total > 0) AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `, [date]);
@@ -74,7 +75,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(oi.total_price) as total_revenue
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
-      WHERE DATE(o.created_at) = ? AND o.status = 'completed' AND (o.customer_package_id IS NULL OR o.total > 0) AND oi.product_id > 0
+      WHERE DATE(o.created_at) = ? AND ${DT_O} AND (o.customer_package_id IS NULL OR o.total > 0) AND oi.product_id > 0
       GROUP BY oi.product_id, COALESCE(oi.co_ma, '')
       ORDER BY total_quantity DESC
       LIMIT 10
@@ -207,7 +208,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
         COUNT(DISTINCT oi.order_id) as order_count
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
-      WHERE o.status = 'completed' AND oi.product_id > ${ID_NAP_TU}
+      WHERE ${DT_O} AND oi.product_id > ${ID_NAP_TU}
     `;   // NAP-1: gói nạp không phải sản phẩm bán
     const params = [];
 
@@ -340,10 +341,10 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
     const summary = await queryOne(`
       SELECT 
         COUNT(CASE WHEN discount > 0 THEN 1 END) as total_orders_with_discount,
-        SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount_amount,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping_fee,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(giam_ship, 0) ELSE 0 END) as total_ship_discount,
-        AVG(CASE WHEN status = 'completed' AND discount > 0 THEN discount END) as avg_discount_per_order
+        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount_amount,
+        SUM(CASE WHEN ${DT} THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping_fee,
+        SUM(CASE WHEN ${DT} THEN COALESCE(giam_ship, 0) ELSE 0 END) as total_ship_discount,
+        AVG(CASE WHEN ${DT} AND discount > 0 THEN discount END) as avg_discount_per_order
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND ${sqlKhongThu('pos_orders')}
     `, [from, to]);
@@ -357,7 +358,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ?
         AND discount_code IS NOT NULL
-        AND status = 'completed'
+        AND ${DT}
       GROUP BY discount_code
       ORDER BY usage_count DESC
     `, [from, to]);
@@ -366,7 +367,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
     const byVoucher = await query(`
       SELECT g.code, g.nguon, COUNT(*) as usage_count, SUM(COALESCE(g.so_tien_giam, 0)) as total_discount
       FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
-      WHERE DATE(o.created_at) >= ? AND DATE(o.created_at) <= ? AND o.status = 'completed'
+      WHERE DATE(o.created_at) >= ? AND DATE(o.created_at) <= ? AND ${DT_O}
         AND UPPER(g.code) <> UPPER(COALESCE(o.discount_code, ''))   -- voucher ở ô mã đã nằm trong by_code
       GROUP BY g.code, g.nguon
       ORDER BY usage_count DESC, g.code
@@ -377,8 +378,8 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
       SELECT 
         DATE(created_at) as date,
         COUNT(*) as order_count,
-        SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping
+        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount,
+        SUM(CASE WHEN ${DT} THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND ${sqlKhongThu('pos_orders')}
       GROUP BY DATE(created_at)
