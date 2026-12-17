@@ -3,8 +3,15 @@ Code gốc: 7df80bf (origin/main ghép vào nhánh; server/, client/src/ chưa �
   git archive 7df80bf (server, client/src, cong_cu, …) ra thư mục tạm, chép BẢN MỚI của từng bài thử vào cong_cu/ của bản gốc, chạy `node cong_cu/<bài>.js`.
   Thư mục tạm không phải kho git → ca đọc lịch sử git của thu_BH2 (G1) không chạy ở bản gốc (HEAD 100 ca, gốc 99 ca — chênh do môi trường, không do nội dung bài).
 
-SỐ CA cong_cu/thu_LAMTRON1.js: 75
-Kết quả trên gốc (lần 5, 17.12 tối — soát vòng 2 thêm B11d, I6b, I7b, I7c; I6 thành hàm thuần soDuSauDon; I7 vẽ THẬT InvoicePrint): LAM-TRON-1: 12 đạt · 63 hỏng
+SỐ CA cong_cu/thu_LAMTRON1.js: 82
+Kết quả trên gốc (lần 6, 17.12 khuya — vòng sửa 4 sau soát vòng 3 thêm I6c, I7d, I7e, I8–I8d): LAM-TRON-1: 14 đạt · 68 hỏng
+  ✗ I6c chỉ trừ ví mẹ → "còn" 30.250 — null (gốc chưa có soDuSauDon)
+  ✗ I7e tờ dự phòng "Tiền lẻ cộng vào ví: +250" — ["(không có)",false]
+  ✗ I8 / I8b / I8c ThuTien dòng "Tiền mặt … (làm tròn ± … đuôi)" — (không có)
+  ✓ I7d (K5 tròn sẵn 0) · ✓ I8d (K5 giỏ nạp không dòng làm tròn) — xanh trên gốc (ca "giữ như cũ"); đột biến VS-IN-DU-PHONG-TRON-SAN → I7d đỏ,
+    VS-THU-TIEN-NAP-VAN-TRON → I8d đỏ.
+  Trên code vòng sửa 2 (HEAD 3a42af78, bài mới): 79 đạt · 3 hỏng (I7e, I8, I8b). Trên HEAD da9849d5 (code vòng sửa 4): 82 đạt · 0 hỏng.
+Kết quả trên gốc lần 5 (bài 75 ca, 17.12 tối — soát vòng 2 thêm B11d, I6b, I7b, I7c; I6 thành hàm thuần soDuSauDon; I7 vẽ THẬT InvoicePrint): LAM-TRON-1: 12 đạt · 63 hỏng
   ✗ B11d POST /orders khách đưa 42.999 (thiếu 1đ so với 43.000) → 400 — HTTP 200
   ✗ I6 "còn" = số dư sau trừ + lẻ vào ví — null (gốc chưa có soDuSauDon) · ✗ I6b (K5) không trừ tài khoản → undefined (không có hàm)
   ✗ I7 tờ dự phòng +250 / 43.000 — ["(không có)","(không có)"] · ✗ I7b −250 / 42.000 — ["(không có)","(không có)"]
@@ -76,6 +83,7 @@ Kết quả trên gốc: 129 đạt · 1 hỏng
 SỐ CA cong_cu/thu_GIAODIEN2.js: 125
 Kết quả trên gốc: 124 đạt · 1 hỏng
   ✗ E1d ô "Làm tròn giá" đã BỎ — gốc còn ô
+  (chạy lại 17.12 khuya sau khi đổi tên ca E2 — bỏ chữ "lamTron", soát vòng 3 lỗi 6: gốc 124 · 1 hỏng (E1d), HEAD da9849d5 125 · 0)
 
 Bản GỐC của 6 bài cũ trên code mới (trước khi sửa, npm test 17.12): BH2 S20 đỏ · UUDAI1 K3b đỏ (TIEN_KHACH_DUA_THIEU) · HD1 A32 đỏ (dòng cuối 46.000đ) ·
 DOISOAT1 A1 (20/20) + H2 (72 câu > 70) đỏ · BAO1b G2c đỏ · GIAODIEN2 E1d đỏ → không thuộc "## Bài thử cũ sửa".
