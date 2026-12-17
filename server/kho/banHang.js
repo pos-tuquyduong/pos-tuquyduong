@@ -100,9 +100,10 @@ async function xetDu(csdl, items, ctx) {
 }
 
 /** Kiểm đủ hàng cho items TRONG giao dịch ghi: tạo phiên (giuCho) — tồn − phần đang giữ của các phiên khác ≥ cần.
- *  theoCongTac (BAN-THU-1, mặc định tắt — Việc hôm nay gọi không tham số, giữ nguyên): công tắc bật → không chặn. */
-const kiemDuHang = async (csdl, items, { bayGio, theoCongTac = false }) => (theoCongTac && await dangBanKhongKiem(csdl) ? null
-  : xetDu(csdl, items, await docKhaNang(csdl, { bayGio })));
+ *  theoCongTac (BAN-THU-1, mặc định tắt — Việc hôm nay gọi không tham số, giữ nguyên): công tắc bật → không chặn.
+ *  ctx (LAM-LAI-1, mặc định không có): ngữ cảnh docKhaNang chỗ gọi đã đọc trong CÙNG giao dịch — khỏi đọc lại. */
+const kiemDuHang = async (csdl, items, { bayGio, theoCongTac = false, ctx = null }) => (theoCongTac && await dangBanKhongKiem(csdl) ? null
+  : xetDu(csdl, items, ctx || await docKhaNang(csdl, { bayGio })));
 
 /**
  * Trừ kho cho đơn VỪA ghi — TRONG giao dịch đơn (taoDonGoc). items = orderItems (product_id > 0 = món thật; gói / thẻ / nạp âm → bỏ).
