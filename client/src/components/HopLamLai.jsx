@@ -10,10 +10,10 @@ import { lamLaiApi } from '../utils/api';
 import { dungBoIn } from '../utils/inPhieu';
 import { VungTrang, taiLieuIn, inQuaIframe } from './InPhieu';
 import { baoXong, baoLoi, lyDoLoi } from './thongBaoKho.js';
-import { LY_DO_LAM_LAI, GHI_CHU_TOI_DA, TEN_TRANG_THAI, conLamLai, doiTich, doiSoLy, chonHopLe, thanGui } from '../utils/lamLai';
+import { LY_DO_LAM_LAI, GHI_CHU_TOI_DA, TEN_TRANG_THAI, conLamLai, doiTich, doiSoLy, chonHopLe, thanGui, coNutIn } from '../utils/lamLai';
 
-const nut = (chu, bam, chon = false) => (
-  <button key={chu} type="button" className="btn btn-outline" onClick={bam}
+const nut = (chu, bam, chon = false, tat = false) => (
+  <button key={chu} type="button" className="btn btn-outline" onClick={bam} disabled={tat}
     style={{ padding: '4px 10px', fontSize: 13, ...(chon ? { background: '#ffedd5', borderColor: '#ea580c' } : {}) }}>{chu}</button>
 );
 
@@ -55,10 +55,15 @@ export default function HopLamLai({ order, dong: dongHop }) {
     dangIn.current = true;
     try {
       const k = await lamLaiApi.toIn(id);
-      const d = k.du_lieu;
-      const viec = (k.to || []).flatMap((t) => dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: [t.loai], inLai: t.in_lai, lan: t.in_lai ? t.lan : null }));
-      if (viec.length) { setInTo({ viec }); return; }
-      baoXong('Cài đặt in đang tắt cả phiếu pha chế lẫn tem — không có tờ nào để in');
+      if (k.tram) {   // trạm bật mà lượt chưa có lệnh → máy chủ xếp lệnh cho trạm, không in ở đây
+        baoXong(k.khong_to ? 'Cài đặt in đang tắt cả phiếu pha chế lẫn tem — không có tờ nào để in' : 'Đã gửi tờ làm lại tới trạm in');
+        tai();
+      } else {
+        const d = k.du_lieu;
+        const viec = (k.to || []).flatMap((t) => dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: [t.loai], inLai: t.in_lai, lan: t.in_lai ? t.lan : null }));
+        if (viec.length) { setInTo({ viec }); return; }
+        baoXong('Cài đặt in đang tắt cả phiếu pha chế lẫn tem — không có tờ nào để in');
+      }
     } catch (e) { baoLoi('Chưa lấy được phiếu làm lại', lyDoLoi(e)); }
     dangIn.current = false;
     if (dongSauIn.current) dongHop();
@@ -148,7 +153,8 @@ export default function HopLamLai({ order, dong: dongHop }) {
             {du.luot.map((l) => (
               <div key={l.id} style={{ display: 'flex', gap: 6, alignItems: 'center', borderTop: '1px solid #fed7aa', padding: '4px 0' }}>
                 <span style={{ flex: 1 }}>{l.luc.slice(11, 16)} · {l.nguoi} · {l.so_ly} ly · {TEN_TRANG_THAI[l.trang_thai] || l.trang_thai}</span>
-                {l.trang_thai === 'da_lam' && !du.tram && nut('In', () => inLuot(l.id))}
+                {/* khoá khi đang gửi lượt mới: lượt mới in ngay sau đó, bấm In lượt cũ lúc này sẽ chặn mất lần in của lượt mới */}
+                {coNutIn(l, du.tram) && nut('In', () => inLuot(l.id), false, dang)}
               </div>
             ))}
           </div>
