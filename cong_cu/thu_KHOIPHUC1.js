@@ -465,14 +465,15 @@ async function main() {
     await J.datPin(PIN_B);
     const tepCanXem = sua(TEP, (wb, dong, dat) => dat('Mã chiết khấu', [{ id: 1, code: 'KPCX', discount_type: 'percent', discount_value: 10, usage_limit: 1,
       used_count: 2, is_active: 1, created_by: 'chu', created_at: NGAY + 'T08:00:00' }]));
-    // soát vòng 3 lỗi 2: tên tệp do người dùng đặt đi vào nhật ký — có ký tự điều khiển (BEL, ESC) và dài 126 ký tự → nhật ký giữ 80 ký tự đầu
-    // SAU khi bỏ ký tự điều khiển (tính tay: 'POS-' + 76 chữ x)
-    const xj = await J.gui(tepCanXem, { ten: 'POS\x07\x1b-' + 'x'.repeat(117) + '.xlsx' });
+    // soát vòng 3 lỗi 2: tên tệp do người dùng đặt đi vào nhật ký — có ký tự điều khiển và dài 128 ký tự → nhật ký giữ 80 ký tự đầu SAU khi bỏ
+    // ký tự điều khiển (tính tay: 'POS-' + 76 chữ x). Dùng TAB: busboy (multipart.js FIELD_VCHAR) chỉ nhận TAB trong nhóm 0–31 — BEL / ESC làm
+    // hỏng phần đầu tệp ("Malformed part header", 500 trước khi vào route — đo ở vòng sửa 4)
+    const xj = await J.gui(tepCanXem, { ten: 'POS\t\t-' + 'x'.repeat(117) + '.xlsx' });
     const nkJ = await J.db.query("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_so_tien'");
     k('T6e mã chiết khấu dùng quá lượt (I13 — CẦN XEM) → 200, so_sach.can_xem = I13 của mã KPCX, so_can_xem 1, cu 0, nhật ký "lệch cũ 0, cần xem 1"',
       xj.status === 200 && xj.so_sach?.do === 0 && xj.so_sach?.so_can_xem === 1 && xj.so_sach?.so_cu === 0 && xj.so_sach.can_xem[0]?.bat_bien === 'I13'
       && /KPCX/.test(xj.so_sach.can_xem[0]?.mo_ta) && /lệch cũ 0, cần xem 1\b/.test(String(nkJ[0]?.moi)), `${moTa(xj)} · ${JSON.stringify(xj.so_sach)} · ${JSON.stringify(nkJ)}`);
-    k('T17b tên tệp có ký tự điều khiển + dài 126 ký tự → nhật ký ghi đúng "POS-" + 76 chữ x (bỏ ký tự điều khiển, cắt 80)',
+    k('T17b tên tệp có ký tự điều khiển (TAB) + dài 128 ký tự → nhật ký ghi đúng "POS-" + 76 chữ x (bỏ ký tự điều khiển, cắt 80)',
       nkJ.length === 1 && String(nkJ[0]?.moi).includes(`từ tệp ${'POS-' + 'x'.repeat(76)} (ngày đơn cuối`), JSON.stringify(nkJ));
     J.sv.close();
   }
