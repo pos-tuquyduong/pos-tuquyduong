@@ -47,7 +47,7 @@
 - Kho nông: thu_INCHU1 S1 đỏ vì commit gốc của bản chụp (432c437 không cha → `--name-only` ra 1905 file) — không phải lỗi code; `git fetch -q --unshallow origin viec/KENH-1b`
   (KHUNG-KEO-1) → S1 xanh (10 file).
 - Đột biến `viec/KENH-1b/dot_bien.py`: đối chứng thu_KENH1b / thu_gia_lap / thu_DOISOAT1 XANH; **55/55 BẮT** (lần chạy đầu: đối chứng thu_gia_lap đỏ 9 ca C3 vì bản sao
-  thiếu `kiem_tra_truoc_khi_giao.js` — chép thêm vào bản sao, chạy lại). Vòng sửa 1 thêm 5 → **60/60 BẮT**.
+  thiếu `kiem_tra_truoc_khi_giao.js` — chép thêm vào bản sao, chạy lại). Vòng sửa 1 thêm 5 → 60/60; vòng sửa 2 thêm 7 → chạy lại CẢ BỘ trên 3950db3: **TỔNG 67 đột biến · BẮT 67 · SỐNG 0 · HỎNG 0 · LẠC 0**.
   Tên: BV-I6-SAN-TRA · VS-I6-SAN-TRA-THAY-TONG · BV-I6-SAN-TRA-THAT · BV-I21 · VS-I21-BO-VE-TIEN · VS-I21-BO-SAN-TRA-BANG-TONG · VS-I21-BO-SDT · VS-I21-BO-VE-TONG ·
   VS-I21-BO-VE-VE · VS-I21-LECH-1D · VS-I21-QUAY-SAN-TRA · VS-I21-BO-SAN-HUY · VS-I21-BO-HOAN-VI · VS-I21-BO-HOAN-TM · VS-KHOA-I21-TOAN-SO · BV-SO-DONG ·
   VS-SO-DONG-PHAY-LE · VS-SO-DONG-LOC-HET · BV-SO-NOI-BO · VS-SO-NOI-BO-MOI-DON · BV-SO-NOI-BO-VE · BV-HAI-TO · VS-HAI-TO-CHI-KHI-KHONG-TRUYEN · VS-HAI-TO-MOI-DON ·
@@ -55,7 +55,8 @@
   VS-THANG-THEO-NGAY-CHUYEN · VS-THANG-LECH-TRIET-TIEU · VS-TUAN-BAT-DAU-CN · VS-HUY-VAO-TIEN · VS-THU-VAO-HUY · VS-THU-THEO-CHUOI-CU · VS-BAO-CAO-KHONG-QUYEN ·
   VS-CHUYEN-UPDATE · VS-CHUYEN-DONG-DAU · VS-MA-GUI-KHONG-BAT-BUOC · BV-MA-GUI · VS-TUAN-TU-KHONG-THU-HAI · BV-TUAN-TUONG-LAI · BV-QUYEN-DOI-SOAT · BV-KHOA-CHUYEN ·
   BV-SAO-LUU-CHUYEN-KHONG-KHOI-PHUC · BV-DS-TUAN-SAN · VS-DS-TUAN-KHONG-LECH · VS-DS-TUAN-CHI-KENH-CO-DON · BV-DS-TUAN-MAN · VS-DS-TUAN-MAN-LECH-KHONG-DAU ·
-  BV-TAB-KENH · BV-THE-SAN-DAILY · (vòng 1) BV-GIA-RIENG-DAU-NGAN · VS-GIA-RIENG-SAI-LA-BO · VS-GIA-RIENG-NHAN-0 · BV-CDK-GIA-RIENG · BV-XOA-TK-CHUYEN.
+  BV-TAB-KENH · BV-THE-SAN-DAILY · (vòng 1) BV-GIA-RIENG-DAU-NGAN · VS-GIA-RIENG-SAI-LA-BO · VS-GIA-RIENG-NHAN-0 · BV-CDK-GIA-RIENG · BV-XOA-TK-CHUYEN ·
+  (vòng 2) VS-CDK-GIA-PARSEINT · VS-I21-BO-CK · VS-I21-BO-VI · VS-I21-BO-VI-ME · VS-MKT-CHI-THEO-ORDER · VS-DON-THU-XOA-CHUYEN · VS-MA-LOI-SO-TIEN-RIENG.
 
 ## Soát độc lập — vòng 1 (agent general-purpose, báo cáo nguyên văn)
 ```
@@ -106,7 +107,82 @@ BÀI HỌC: KHOÁ — phép tĩnh trong kiem_tra cấm Number( đọc thẳng ô
 - Lỗi 3: `kiem_tra_truoc_khi_giao.js` thêm `chayBaiThat('cong_cu/thu_KENH1b.js', MT_SACH);` (MT_SACH vì Đối soát nạp bất biến giả lập). thu_KENH1a chưa đăng ký — việc của 1a, ghi Phát hiện.
 - Lỗi 6: `.catch((e) => baoLoiTu('tải danh sách kênh', e))`.
 - Lỗi 7: `xoaTaiKhoan.js` CHU_TU_DO thêm `pos_kenh_chuyen: ['ghi_chu']`; ca B3c (đỏ gốc), đột biến BV-XOA-TK-CHUYEN BẮT.
-- Nghi ngờ: ghi ở `## Phát hiện` (không đổi hành vi tiền ngoài kế hoạch đã duyệt).
+- Nghi ngờ: ghi ở `## Phát hiện` (cuối file, cùng commit với vòng sửa 2 — vòng 2 bắt lời hứa này chưa có mục).
+
+## Soát độc lập — vòng 2 (agent general-purpose, báo cáo nguyên văn)
+```
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ. Không thấy lỗi tiền, điểm, ví hay bảo mật trong code chạy thật. Vòng sửa 1 đã sửa đủ 7 lỗi của vòng 1 và không sinh
+lỗi chạy mới. Còn hai chỗ bài thử canh chưa đủ chặt trên đường tiền, và lời trong trang_thai hứa "ghi ở Phát hiện" nhưng mục đó chưa có.
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KENH1b.js:236-239 (Q15) — chỉ dò chuỗi; không khoá giá trị gửi ở kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin }) (CaiDatKenh.jsx:64).
+   Đổi gia thành parseInt(rieng[p.id], 10) thì Q15 vẫn ĐẠT ("28.000" lại thành 28đ). BV-CDK-GIA-RIENG chỉ đưa lại mẫu Number( cũ — K3 (marker suông,
+   đường tiền) — NHẸ (code hiện đúng).
+2. cong_cu/thu_gia_lap.js:711-713 — vế (a) I21 ([r.tm, r.ck, r.vi, r.vi_me, r.no].some) chỉ có ca tiền mặt 1đ và nợ 1đ; không ca CK / ví / ví mẹ →
+   đột biến bỏ một cột SỐNG (I6 ±1đ không đỡ). Trái K3 bổ sung 11.11 "đột biến cho TỪNG vế" — NHẸ. (Suy từ danh sách ca, chưa chạy đột biến.)
+3. viec/KENH-1b/trang_thai.md:106, :109 — hứa "ghi Phát hiện" nhưng không có mục ## Phát hiện; Bước 4–7 / báo cáo soát / Vòng sửa 1 CHƯA commit
+   (9 commit chưa push) — K1/K6 — NHẸ.
+4. server/kenh/duLieu.js (chú thích ghiChuyen "sổ chỉ thêm — không có hàm sửa / xoá") + thu_KENH1b.js:332-338 (B26): vòng sửa 1 đưa pos_kenh_chuyen
+   vào CHU_TU_DO → cauChu (xoaTaiKhoan.js:147) chạy UPDATE pos_kenh_chuyen SET ghi_chu = REPLACE(...) bằng tên bảng động, B26 không thấy. Hành vi chấp
+   nhận được (chỉ chữ) nhưng chú thích + B26 khẳng định sai, chưa ghi giới hạn "không theo SQL động" (TU-CHAY-6) — K1/K4 — NHẸ.
+5. Hai vị từ "đơn sàn luôn 2 tờ": ManKetThuc.jsx:31 order.kenh · hoaDon.js:317 hd.kenh. ordersApi.get lỗi → BanHangMoi.jsx:277-278 lấy dong không
+   kenh → màn hiện chip "1 tờ", nút "(1 tờ)", ẩn tab Tờ lưu, trong khi danhSachTo vẫn in 2 tờ — K4 (BAN-HANG-1) — NHẸ, đường hỏng.
+6. "Dự kiến về của tuần" 3 chỗ 3 biểu thức (kenh/tinh.js veTuan · kenh/duong.js:253-254 · doiSoat.js:206-210 don_san chỉ lọc completed). Hôm nay
+   cùng số (đơn thử luôn cancelled) nhưng trái LUAT §2 "một quy tắc — một hàm"; vòng sửa 1 hứa ghi Phát hiện mà chưa — K4 — NHẸ.
+7. Mã lỗi chưa đồng bộ: kenh/duong.js SO_TIEN_SAI vs doiSoat.js:554 DOI_SOAT_SO_TIEN_SAI cùng tình huống — NHẸ.
+8. client/src/pages/Kenh/BaoCaoKenh.jsx:130 kq?.lech_to_do ?? 1000 — số cứng trùng LECH_TO_DO — NHẸ.
+NGHI NGỜ:
+- Dọn dữ liệu thử theo ngày (donThu.js, /api/pos/don-thu index.js:145): xoá đơn trước ngày X kể cả đơn sàn thật + pos_don_kenh (BANG_THEO_DON :41)
+  nhưng giữ pos_kenh_chuyen → tuần đã ghi thành "về 0, lệch +X, ĐỎ"; két có giữ đơn (ngayKet :221), sổ sàn chuyển không.
+- hoaDon.js:315-316 "mọi đường in … qua hàm này" — bản in dự phòng (InvoicePrint.jsx:570) 1 tờ; câu chú thích nói quá (K1).
+- tuan_tu = "tuần của đơn" — màn không nói rõ; kế hoạch §7.6 (B24b "tiền về muộn") ngầm hiểu "tuần tiền về"; màn không có ô cho tuần không dòng.
+- CaiDatKenh.jsx:41 productsApi.list()...catch(() => {}) nuốt lỗi (từ 1a, file KENH-1b có sửa).
+- Thanh tab Reports.jsx 6 nút display:flex không wrap — có thể tràn 390px. Chưa đo.
+ĐÃ ĐỌC + CHẠY LẠI — KHÔNG LỖI: thu_KENH1b 103·0 · thu_gia_lap 207·0 · thu_DOISOAT1 140·0 (chạy lại); BV-CDK-GIA-RIENG BẮT; vòng sửa 1 đủ 7 lỗi
+  (kenh.js:22-26, CaiDatKenh.jsx:60-61, BaoCaoKenh.jsx:4/:37/:130, inPhieu.js:123-126, kiem_tra:1108, xoaTaiKhoan.js:73); K4 Number( hết; K5 (Q14c, Q14d/e,
+  I21 COALESCE + DEFAULT 0, san_huy chỉ đơn sàn orders.js:1915, B19, tuần hiện tại, số 0); đường tiền (máy chủ tự tính, danh sách trắng, motLan bắt buộc
+  ma_gui chongTrung.js:47-52, ghiTien giữ mã api.js:273-287, chỉ INSERT, getNow, TRAN_KET, lechSan một hàm); đường in trạm (VeTrang.jsx:53, :58),
+  GET /orders/:id gắn kenh (orders.js:192, donQuay.js:55), sao lưu (backup.js:87, :255); P1 index-f4SM9FBT.js có chuỗi mới.
+NGHIỆM THU: 19/19 (Sửa trước 6/6 · Nghiệm thu 6/6 · Ca thử 7/7 — "đột biến mỗi vế" còn hở ở I21 (a) và Q15). Ngoài nghiệm thu: soát bảo mật chưa có.
+CHƯA SOÁT ĐƯỢC: npm test / --day-du / cong.js chay · 59 đột biến còn lại · đột biến I21 (a) CK/ví/ví mẹ · /soat-bao-mat · Turso thật · tem 7pt trên
+  máy in thật · tab Báo cáo + bảng 14 cột trên điện thoại · thời gian thu_KENH1b trong bộ kiểm · chay_thu.sh.
+BÀI HỌC: KHOÁ — bài thử ô tiền gõ tay khoá GIÁ TRỊ gửi lên API (vẽ màn / tách hàm dựng thân thuần) hoặc phép tĩnh cấm Number( / parseInt / parseFloat /
+  + một ngôi trên state ô nhập ở pages/Kenh/** và BanHang/{GioKenh,kenh}. NGUYÊN TẮC (K3) — bất biến "các cột X1…Xn đều = 0" mỗi cột một ca.
+  NGUYÊN TẮC (K1/K6) — trang_thai viết "ghi ở ## <mục>" thì mục đó có trong CÙNG commit. NGUYÊN TẮC (K4) — đưa bảng "chỉ thêm" vào danh sách SQL động
+  thì sửa luôn phép quét "không UPDATE / DELETE" và chú thích "chỉ thêm".
+```
+
+## Vòng sửa 2 (17.12.2026)
+- Lỗi 1: Q15 khoá giá trị gửi — `gia` gán ĐÚNG MỘT LẦN từ `docGiaRieng(rieng[p.id])`, lời gọi `kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin })`
+  nguyên dạng, không `gia =` / `gia:` khác, không Number( / parseInt / parseFloat / + một ngôi. Đột biến VS-CDK-GIA-PARSEINT (đúng ví dụ của người soát) BẮT.
+- Lỗi 2: thu_gia_lap thêm 3 ca I21 (a) CK / ví / ví mẹ 1đ (so BẰNG cả câu); VS-I21-BO-CK · VS-I21-BO-VI · VS-I21-BO-VI-ME BẮT.
+- Lỗi 3: mục `## Phát hiện` dưới đây; trang_thai commit cùng vòng sửa 2 (vòng 1 đã commit + push 7d230f4).
+- Lỗi 4: chú thích ghiChuyen ghi rõ ngoại lệ (xoá tài khoản thay SĐT trong ghi_chu); bài thử ghi giới hạn "B26 không theo SQL động" và thêm B26b khoá NƠI
+  tên bảng xuất hiện (4 file, xoaTaiKhoan đúng một lần đúng cột ghi_chu). VS-DON-THU-XOA-CHUYEN (đưa bảng vào BANG_THEO_DON của donThu) BẮT.
+- Lỗi 5: ManKetThuc một vị từ `laDonSan = !!(hd?.kenh || order.kenh)` cho chip / tab / nút / bản in (gồm vị từ của danhSachTo). Ca T6 (đơn thiếu kenh,
+  hoá đơn có kenh) đỏ trên gốc; VS-MKT-CHI-THEO-ORDER (vị từ cũ) BẮT.
+- Lỗi 6: `kenh/tinh.js` `vaoTien(d)` — một vị từ cho gomBaoCao và POST /kenh/doi-soat. doiSoat.js tongHop `don_san` (SQL của KENH-1a) → Phát hiện.
+- Lỗi 7: POST /kenh/doi-soat trả `DOI_SOAT_SO_TIEN_SAI` (cùng mã sổ két); ca B16 đổi theo (đỏ gốc); VS-MA-LOI-SO-TIEN-RIENG BẮT.
+- Lỗi 8: lời dưới bảng chỉ vẽ khi có kq, dùng `kq.lech_to_do` (máy chủ) — không số cứng.
+- Nghi ngờ đã sửa luôn (nhẹ, trong Phạm vi): chú thích hoaDon.js ghi rõ bản in dự phòng không qua danhSachTo; CaiDatKenh productsApi `.catch` báo lỗi.
+- Bài thử: thu_KENH1b gốc 15·90 → head 105·0 · thu_gia_lap gốc 188·22 → head 210·0 (`bang_chung_do.txt` mục 7).
+
+## Phát hiện
+- **thu_KENH1a.js chưa đăng ký trong `kiem_tra_truoc_khi_giao.js`** (có từ KENH-1a — soát vòng 1 lỗi 3). KENH-1b chỉ đăng ký bài của mình; bài 1a xanh 97·0
+  (chạy tay lượt này). Đề xuất: đăng ký ở việc kế tiếp chạm KENH.
+- **Dự kiến về tuần ở Đối soát (`doiSoat.js` tongHop `don_san`, SQL KENH-1a) chỉ lọc `status = 'completed'`, không gọi `sqlKhongThu`** — hôm nay khớp
+  `kenh/tinh.vaoTien` vì đơn thử luôn `cancelled` (danhDauThu). Đổi SQL 1a nằm ngoài kế hoạch đã duyệt; đề xuất gom về một vị từ khi chạm Đối soát.
+- **Dọn dữ liệu thử theo ngày (`server/utils/donThu.js`) không đụng `pos_kenh_chuyen`** (cố ý — sổ tiền, B26b khoá): sau khi dọn, tuần đã ghi số chuyển mà
+  đơn sàn của tuần bị dọn sẽ thành "về 0, lệch +X, ĐỎ". Chỉ chủ quán chạy, một lần trước khai trương; trước khai trương chưa có đơn sàn thật. Cách an toàn: dọn
+  dữ liệu thử TRƯỚC khi ghi số sàn chuyển đầu tiên.
+- **Ô "Sàn đã chuyển" chỉ có trên dòng đã có** (kênh có đơn hoặc đã ghi số trong tuần). Kênh không đơn + chưa ghi → không dòng → chưa nhập được trên màn
+  (máy chủ nhận — B24b). Sàn thường chỉ chuyển khi có đơn; nếu cần thì thêm dòng trống cho mọi kênh đang bật ở việc sau.
+- **`tuan_tu` = tuần của ĐƠN** (lệch so với dự kiến về của đơn tạo trong tuần — Q2 của kế hoạch). Màn ghi "Tuần" theo cột Kỳ; nếu sàn chuyển gộp nhiều tuần thì
+  chủ quán ghi số theo tuần đơn (lời giải thích dưới bảng).
+- **Thanh tab Báo cáo có 6 nút** (`Reports.jsx`, flex không xuống dòng) — chưa đo trên 390px; chủ quán thử tay (bước thử ở báo cáo).
+- **Cảnh báo bộ kiểm có từ trước** (không do KENH-1b): "route GET có lệnh ghi (1) — packages.js:201"; "chú thích trỏ số dòng cứng 6 > 5" (kho/tinh.js,
+  thu_P20, thu_P26c ×3, thu_THONGBAOKM2). Dòng ✓ "route ghi không qua loiGhi = 37 → HẠ NGUONG_ROUTE_GHI_KHONG_LOIGHI xuống 37" — CLAUDE.md chỉ cho máy hạ
+  NGUONG_FETCH, nên không hạ; chủ quán quyết.
+- Chú thích I6 trỏ `orders.js:751` (có từ trước, trôi) → đổi thành mẫu grep `Math.abs(paymentSum - total) > 1` (7d230f4).
 
 ## Câu hỏi
 - (đã trả lời 17.12 — chat ghép main vào nhánh, commit 39a51ac) nhánh chưa có code KENH-1a.

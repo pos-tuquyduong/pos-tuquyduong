@@ -122,14 +122,14 @@ Sau khi vá bản mẫu: 64 đạt · 0 hỏng; bash ban_mau_pos/chay_thu.sh →
   ✗ U4b báo cáo kênh THÁNG: không ô nhập (chỉ xem), vẫn có cột đã chuyển / lệch
 
 == 5. Sau khi vá (HEAD) ==
-  node cong_cu/thu_KENH1b.js   → THỬ KENH-1b: 103 đạt · 0 hỏng (92 + 11 ca vòng sửa 1, mục 6)
-  node cong_cu/thu_gia_lap.js  → 207 đạt · 0 hỏng
+  node cong_cu/thu_KENH1b.js   → THỬ KENH-1b: 105 đạt · 0 hỏng (92 + 11 ca vòng sửa 1 + 2 ca vòng sửa 2, mục 6–7)
+  node cong_cu/thu_gia_lap.js  → 210 đạt · 0 hỏng (207 + 3 ca vòng sửa 2, mục 7)
   node cong_cu/thu_DOISOAT1.js → 140 đạt · 0 hỏng
   node cong_cu/thu_KENH1a.js   → THỬ KENH-1a: 97 đạt · 0 hỏng (không đổi bài — đối chứng đường KENH-1a)
   bash ban_mau_pos/chay_thu.sh → TỔNG: 337 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_KENH1b.js: 103
-SỐ CA cong_cu/thu_gia_lap.js: 207
+SỐ CA cong_cu/thu_KENH1b.js: 105
+SỐ CA cong_cu/thu_gia_lap.js: 210
 SỐ CA cong_cu/thu_DOISOAT1.js: 140
 
 == 6. Vòng sửa 1 (soát độc lập vòng 1): ô Giá riêng ở Cài đặt › Kênh bán · ghi chú sổ chuyển khi xoá tài khoản ==
@@ -149,3 +149,20 @@ Bài thu_KENH1b.js thêm 11 ca (commit be3a345, trước khi vá), chép vào c�
   ✗ B3c xoá tài khoản khách: ghi chú sổ sàn chuyển (chữ tự do) nằm trong CHU_TU_DO như pos_doi_soat_ghi (soát vòng 1)
 Sau vá (36a9c30): THỬ KENH-1b: 103 đạt · 0 hỏng. Đột biến vòng 1: 5/5 BẮT (BV-GIA-RIENG-DAU-NGAN, VS-GIA-RIENG-SAI-LA-BO, VS-GIA-RIENG-NHAN-0,
 BV-CDK-GIA-RIENG, BV-XOA-TK-CHUYEN).
+
+== 7. Vòng sửa 2 (soát độc lập vòng 2) ==
+Bài thử đổi trước khi vá (commit 2e2657d), chép vào cây gốc 55278a2 rồi chạy:
+  $ node cong_cu/thu_KENH1b.js   (cây gốc)
+  THỬ KENH-1b: 15 đạt · 90 hỏng   (thêm T6, B26b; Q15 / B16 đổi điều kiện — vẫn đỏ)
+  ✗ Q15 CaiDatKenh luuRieng: gia = docGiaRieng(rieng[p.id]) (gán một lần) và gửi nguyên { product_id: p.id, gia, pin }; không Number( / parseInt / parseFloat / + một ngôi; …
+  ✗ T6 VẼ THẬT màn kết thúc: đơn thiếu `kenh` (đọc đơn lỗi) mà hoá đơn là đơn sàn → KHÔNG chip "1 tờ", nút "In hoá đơn (2 tờ)", có tab "Tờ lưu"
+  ✗ B26b tên pos_kenh_chuyen chỉ ở bước 090 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) — không danh sách SQL động nào khác
+  ✗ B16 so_tien -1 → 400 DOI_SOAT_SO_TIEN_SAI (cùng mã sổ két — LUAT §2)  — HTTP 404   (×6 ca B16)
+  $ node cong_cu/thu_gia_lap.js  (cây gốc)
+  188 đạt · 22 hỏng   (thêm 3 ca)
+  ✗ I21 (a) đơn sàn ghi CK 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn ghi ví 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn ghi ví mẹ 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+T6 bắt đúng code vòng sửa 1 (36a9c30 — màn chỉ đọc order.kenh): đột biến VS-MKT-CHI-THEO-ORDER đưa lại vị từ đó → ✗ T6 (BẮT).
+Sau vá (3950db3): THỬ KENH-1b 105 đạt · 0 hỏng · thu_gia_lap 210 đạt · 0 hỏng. Đột biến vòng 2: 9/9 BẮT (VS-CDK-GIA-PARSEINT, VS-I21-BO-CK, VS-I21-BO-VI,
+VS-I21-BO-VI-ME, VS-MKT-CHI-THEO-ORDER, VS-DON-THU-XOA-CHUYEN, VS-MA-LOI-SO-TIEN-RIENG + chạy lại BV-MKT-AN-CHIP, BV-HAI-TO sau khi đổi neo).
