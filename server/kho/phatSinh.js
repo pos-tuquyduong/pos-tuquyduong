@@ -82,6 +82,14 @@ async function daDungNoiBo(tx, nguoi, ngay) {
   return tinh.tongTien(ds.map((d) => ({ so_luong: Number(d.so_luong), don_gia: Number(d.don_gia) })));
 }
 
+/** LAM-LAI-1: hạn mức dùng nội bộ CHUNG — phiếu nội bộ + giá vốn các lượt làm lại CÒN GIỮ (duLieu.LAM_LAI_CON_GIU; cả lượt "Bán không kiểm kho") của
+ *  người đó trong ngày. MỘT hàm cho tạo phiếu nội bộ và làm lại (hai chiều). Lượt thiếu giá không cộng (lượt đó đã phải chờ duyệt). */
+async function daDungHanMuc(tx, nguoi, ngay, luc) {
+  const ll = await tx.queryOne(`SELECT COALESCE(SUM(l.gia_von), 0) AS n FROM kho_lam_lai l WHERE l.nguoi = ? AND substr(l.luc, 1, 10) = ?
+    AND l.gia_von IS NOT NULL AND ${duLieu.LAM_LAI_CON_GIU}`, [nguoi, ngay, luc]);
+  return (await daDungNoiBo(tx, nguoi, ngay)) + Number(ll?.n || 0);
+}
+
 async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
   if (!tinh.SU_CO.includes(suCo)) return loi(400, 'SU_CO_SAI', 'Chọn chuyện gì xảy ra');
   if (suCo === 'khac' && !ghiChu) return loi(400, 'THIEU_GHI_CHU', 'Chuyện "khác" cần ghi rõ là chuyện gì');
@@ -107,7 +115,7 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui
   const r = await lapDong(tx, ds);
   if (r.loi) return r;
   const tong = tinh.tongTien(r.dong.map((d) => ({ so_luong: d.luong, don_gia: d.don_gia })));
-  const vuot = suCo === 'noi_bo' && !tinh.trongHanMuc(tong == null ? null : tong + await daDungNoiBo(tx, nguoi, luc.slice(0, 10)),
+  const vuot = suCo === 'noi_bo' && !tinh.trongHanMuc(tong == null ? null : tong + await daDungHanMuc(tx, nguoi, luc.slice(0, 10), luc),
     await duLieu.docHanMuc(tx, duLieu.KHOA_HAN_MUC_NOI_BO));
   const tuDuyet = ep || (!vuot && (quanLy || await quyenKho.co(tx, vaiTro, quyenKho.XUAT_KHONG_DUYET)));   // KHO-SUA-LOAT-1 B2: quyền ở "Ai được làm gì"
   const id = await duLieu.themPhieu(tx, { loai: 'PS', tuDuyet, nguoi, luc, ghiChu, suCo, thayCho, lyDo, maGui });
@@ -152,4 +160,4 @@ async function ghiKhoPhatSinh(tx, id) {
   return {};
 }
 
-module.exports = { goiY, taoPhatSinh, ghiKhoPhatSinh };
+module.exports = { goiY, taoPhatSinh, ghiKhoPhatSinh, daDungHanMuc };

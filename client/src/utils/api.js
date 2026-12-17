@@ -721,7 +721,16 @@ export const reportsApi = {
     return api.get(`/reports/discounts${query ? '?' + query : ''}`, DAI);
   },
   // NAP-1: sổ sách tiền nạp (tiền thật vào quán · bán hàng trừ thưởng nạp đã dùng · quán đang giữ hộ khách)
-  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI)
+  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI),
+  // LAM-LAI-1: khối Hao hụt của Đối soát (làm lại ly · phát sinh khác · đồ đã pha bỏ đi · kiểm kê)
+  haoHut: (tu, den) => api.get(`/reports/doi-soat/hao-hut?tu=${tu}&den=${den}`, DAI),
+};
+
+// LAM-LAI-1: làm lại ly hỏng (📦 Đơn). POST qua ghiTien: mã lượt bấm — bấm hai lần / rớt mạng gửi lại → máy chủ ghi MỘT lượt
+export const lamLaiApi = {
+  docDon: (orderId) => api.get(`/kho/lam-lai/don/${orderId}`),
+  tao: (d) => api.ghiTien('/kho/lam-lai', d),
+  toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
 };
 
 // Discount Codes API - Phase B

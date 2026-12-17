@@ -164,20 +164,26 @@ function khachTem(don) {
 /** CO-LY-1: tên dòng đơn "Trà (L)" → "Trà" (bỏ đúng hậu tố cỡ của dòng); tem / phiếu pha chế in "Trà · LỚN" cho người pha. Dòng không cỡ giữ nguyên. */
 export const boHauToCo = (ten, coTenNgan) => (coTenNgan && ten.endsWith(` (${coTenNgan})`) ? ten.slice(0, -(coTenNgan.length + 3)) : ten);
 const tenPha = (m) => { const ten = String(m.product_name || ''); return m.co_ten ? `${boHauToCo(ten, m.co_ten_ngan)} · ${String(m.co_ten).toUpperCase()}` : ten; };
+// LAM-LAI-1: đơn mang `lam_lai` (máy chủ — hangDoiIn.duLieuLamLai: items = chỉ các ly làm lại) → tờ ghi "↻ LÀM LẠI" như bản mẫu (DAC_TA): phiếu pha chế
+// có dải "↻ LÀM LẠI · người · giờ làm lại" + chân "Không thu thêm tiền", lý do từng món; tem "↻ LÀM LẠI · lý do", giờ làm lại.
+const LAM_LAI = '↻ LÀM LẠI';
+const lyDoLamLai = (don, m) => (don?.lam_lai?.dong || []).find((d) => Number(d.dong_id) === Number(m.id))?.ly_do_chu || '';
+const gioDon = (don) => gioHHmm(don?.lam_lai ? don.lam_lai.luc : don?.created_at);
 const nhanLan = (chu, lan, settings) => (lan ? `${chu} · ${chuDien(settings, 'tem_lan', { lan })}` : chu);   // CHU-KHACH-1: "LẦN {lan}" ở cài đặt
 export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null) {
   const tem = [];
   const tenKhach = String(don?.customer_name || '').trim() === KHACH_LE ? '' : String(don?.customer_name || '').trim();
-  const dau = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
+  const dauDon = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
   const chan = settings ? chuTem(settings, 'tem_chan', tenKhach) : '';
   const { rong, cao } = docKhoTem(cfg?.tem);   // lời gọi cũ truyền cfg chỉ có { khong_pha } → khổ mặc định, không ném
   for (const m of dongLy(don?.items)) {
     if (!laMonPha(m, nhomTheoMa, cfg)) continue;
     const n = soLy(m);
+    const dau = don?.lam_lai ? cat([LAM_LAI, lyDoLamLai(don, m)].filter(Boolean).join(' · ')) : dauDon;
     for (let i = 1; i <= n; i++) {
       tem.push({
         kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: oSoDon(don) || rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
+        ma: oSoDon(don) || rutGonMa(don.code), gio: gioDon(don), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
   }
@@ -190,13 +196,15 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null)
   for (const m of dongLy(don?.items)) {
     const sl = laMonPha(m, nhomTheoMa, cfg) ? soLy(m) : 0;
     if (!sl) continue;
-    const ghiChu = ghiChuMon(m);
+    const ghiChu = [ghiChuMon(m), don?.lam_lai ? `↻ ${lyDoLamLai(don, m)}` : ''].filter(Boolean).join(' · ');
     const khoa = `${m.product_code || m.product_name}\u0000${m.co_ma || ''}\u0000${ghiChu}\u0000${m.tp.join('\u0001')}`;   // TOPPING-1: khác topping = dòng riêng · CO-LY-1: khác cỡ = dòng riêng
     const dong = gop.get(khoa) || { sl: 0, ten: tenPha(m), ghiChu, ...(m.tp.length ? { topping: m.tp } : {}) };
     dong.sl += sl;
     gop.set(khoa, dong);
   }
-  return { kieu: 'pha_che', ma: oSoDon(don) || String(don?.code || ''), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}) };
+  const ma = oSoDon(don) || String(don?.code || '');
+  return { kieu: 'pha_che', ma, gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}),
+    ...(don?.lam_lai ? { dai: `${LAM_LAI} · ${don.lam_lai.nguoi} · ${gioDon(don)}`, chan: 'Không thu thêm tiền' } : {}) };
 }
 
 /**

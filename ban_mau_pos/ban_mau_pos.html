@@ -102,6 +102,7 @@
   .nk div{position:relative;font-size:.8rem;padding:4px 0} .nk small{color:var(--mo)}
   .nk div::before{content:'';position:absolute;left:-18px;top:9px;width:10px;height:10px;border-radius:50%;background:#94a3b8}
   .nk .c::before{background:#0284c7} .nk .d::before{background:#16a34a} .nk .h::before{background:#64748b} .nk .dc::before{background:#7c3aed} .nk .i::before{background:#475569}
+  .ll-dau{text-align:center;font-size:.62rem;font-weight:800;background:#ea580c;color:#fff;border-radius:3px;margin-bottom:4px} .ll-tem{font-size:.6rem;font-weight:800;color:#9a3412}
   .phu-quet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:70;padding:14px}
   .hop-quet{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:380px}
   .khung-cam{margin:10px 0;height:190px;border-radius:10px;background:linear-gradient(135deg,#1f2937,#374151);position:relative;display:flex;align-items:flex-end;justify-content:center;color:#cbd5e1;font-size:.72rem;padding-bottom:8px}
@@ -497,7 +498,7 @@ function quayLai(){ S.buoc='chon'; S.kieu=null; S.loiSan=null; ve(); }
 
 function temCua(d){
   const tong=soLy(d.mon); let i=0; const ra=[];
-  d.mon.forEach(g=>{ for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',
+  d.mon.forEach(g=>{ for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',ll:g.lyLL,
     tp:(g.tps||[]).map(x=>`+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}`)}); } });   // TOPPING-1: mỗi ly một tem, topping in trên tem của ly
   return ra;
 }
@@ -523,7 +524,8 @@ function inLaiLenh(id){ const l=S.lenh.find(x=>x.id===id); if(!l) return;
 function inLaiLoi(m){ const ds=S.lenh.filter(x=>x.m===m&&x.tt==='loi'); S.ra={}; S.den={};
   ds.forEach(l=>{ l.tt='bo'; const g=l.giay.loai==='tem'?{...l.giay,x:{...l.giay.x,lan:(l.giay.x.lan||1)+1}}:{...l.giay,lan:(l.giay.lan||1)+1}; guiLenh(m,g); });
   thongBao(`Đã in lại ${ds.length} lệnh lỗi ở ${tenMay(m)}`); setTimeout(()=>{S.den={};ve();},1400); }
-function soLanIn(so,loai,i){ return S.lenh.filter(l=>l.so===so&&l.giay.loai===loai&&(loai!=='tem'||l.giay.x.i===i)&&l.tt==='da').length; }
+function soLanIn(so,loai,i){ return S.lenh.filter(l=>l.so===so&&l.giay.loai===loai&&(loai!=='tem'||l.giay.x.i===i)&&l.tt==='da'&&!laLL(l.giay)).length; }
+const laLL=g=>!!((g.d&&g.d.lamLai)||(g.x&&g.x.ll));   // LAM-LAI-1: tờ làm lại không phải "lần in" của đơn
 // In lại theo đơn: chọn từng tờ, từng tem
 function moInLai(so){ S.inLai=so; S.chonLai={}; ve(); }
 function inLaiChon(){ const d=S.don.find(x=>x.so===S.inLai); if(!d) return; S.ra={}; S.den={}; let n=0;
@@ -675,10 +677,12 @@ function dauInLai(lan){ return lan>1?`<div style="text-align:center;font-size:.6
 function billGiay(d,loai,lan){
   if(loai==='nb') return billNoiBo(d,lan); if(d.kenh&&loai==='khach') return billTui(d,lan);   // KENH-1: đơn sàn = bill gắn túi + bill nội bộ
   if(loai==='pc') return `<div class="bill pc">${dauInLai(lan)}
+    ${d.lamLai?`<div class="ll-dau">↻ LÀM LẠI · ${d.lamLai.nv} · ${gio(d.lamLai.luc)}</div>`:''}
     <div style="text-align:center;font-weight:800">PHIẾU PHA CHẾ${d.kenh?` · ${d.kenh.ten}`:''}</div>
     <div class="to">${soTo(d)}</div><div style="text-align:center;font-size:.6rem;color:#64748b">${gio(d.tao)} · ${soLy(d.mon)} ly</div>
     <div class="kc"></div>
-    ${d.mon.map(g=>`<div class="d"><b>${g.sl} × ${g.ten}</b></div>${(g.tps||[]).map(x=>`<div class="gc tp-in">+ ${tpCua(x.ma).ten} x${x.so}</div>`).join('')}${chonCua(g)?`<div class="gc" style="color:#b91c1c;font-weight:700">↳ ${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc" style="color:#fff;background:#b91c1c;font-weight:700;font-style:normal;border-radius:3px;margin:1px 0 1px 8px;padding:0 4px">✎ ${g.rieng}</div>`:''}`).join('')}
+    ${d.mon.map(g=>`<div class="d"><b>${g.sl} × ${g.ten}</b></div>${(g.tps||[]).map(x=>`<div class="gc tp-in">+ ${tpCua(x.ma).ten} x${x.so}</div>`).join('')}${chonCua(g)?`<div class="gc" style="color:#b91c1c;font-weight:700">↳ ${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc" style="color:#fff;background:#b91c1c;font-weight:700;font-style:normal;border-radius:3px;margin:1px 0 1px 8px;padding:0 4px">✎ ${g.rieng}</div>`:''}${g.lyLL?`<div class="gc" style="font-weight:700">↻ ${g.lyLL}</div>`:''}`).join('')}
+    ${d.lamLai?'<div class="kc"></div><div style="text-align:center;font-size:.62rem;font-weight:800">Không thu thêm tiền</div>':''}
   </div>`;
   const tt = d.tt==='da'
     ? `<div style="text-align:center;font-weight:800;color:#16a34a;margin-top:4px">ĐÃ THANH TOÁN</div>
@@ -712,7 +716,7 @@ function billGiay(d,loai,lan){
 }
 function temGiay(x){ return `<div class="tem">
   <div class="h"><b>${x.san||so3(x.so)}</b><span>${x.i}/${x.tong}</span></div>
-  <div class="ten">${x.ten}</div>${(x.tp||[]).map(s=>`<div class="tp-tem">${s}</div>`).join('')}
+  ${x.ll?`<div class="ll-tem">↻ LÀM LẠI · ${x.ll}</div>`:''}<div class="ten">${x.ten}</div>${(x.tp||[]).map(s=>`<div class="tp-tem">${s}</div>`).join('')}
   <div class="tc">${x.chon||(x.rieng?'':'<span style="color:#94a3b8;font-weight:400">— bình thường —</span>')}
     ${x.rieng?`<div class="rg">✎ ${x.rieng.length>TEM_TOI_DA?x.rieng.slice(0,TEM_TOI_DA-1)+'…':x.rieng}</div>`:''}</div>
   <div class="ch"><span>${gio(x.luc)}</span><span>${x.lan>1?'<b style="color:#1f2937">IN LẠI '+x.lan+'</b>':x.app?'📱 APP':x.san?'🛍 '+x.kenhTen:'Tứ Quý Đường'}</span></div></div>`; }
@@ -1154,12 +1158,67 @@ function khungBuoc(d){
     ${d.ship.b!=='xong'?`<button class="nv" onclick="buocGiaoKe(${d.so})">Giả lập: Ahamove báo bước kế</button>`:''}</div>`:'';
   return `<div id="khung-buoc" style="margin:6px 0">${ds}</div>${theo}`;
 }
+// ─── LAM-LAI-1 (chủ quán duyệt 12.2026): làm lại ly hỏng — nút ở ĐẦU ngăn đơn (màn 📦 Đơn). Không thu thêm tiền, tiền / điểm đơn
+// KHÔNG đổi; máy chủ trừ kho như bán và ghi hao hụt. Một lần In = MỘT phiếu pha chế + mỗi ly một tem có chữ LÀM LẠI. Trần mỗi dòng =
+// số ly − số ly đã làm lại. Vượt hạn mức dùng nội bộ trong ngày (chung với Phát sinh) → "Gửi quản lý duyệt", người gửi chọn người duyệt.
+const LY_DO_LL=[['pha_nham','Pha nhầm'],['lam_do','Làm đổ'],['doi_y','Khách đổi ý'],['khac','Khác']];
+const DUYET_LL=['Chủ quán','Quản lý Minh'];             // giả — máy thật: chủ quán + quản lý đang làm, trừ người gửi
+S.hanMucLL=50000; S.dungLL=0;                           // giả — máy thật: Cài đặt kho (han_muc_noi_bo) + đã dùng hôm nay
+const vonLy=g=>Math.round(g.gia*0.35/1000)*1000;         // giá vốn giả — máy thật tính từ công thức + lô, màn KHÔNG thấy số này
+const coLL=d=>d.tt!=='huy'&&!choNhan(d);                // đơn App chưa "Nhận" = chưa pha gì
+const conLL=(d,i)=>d.mon[i].sl-((d.daLL||{})[i]||0);
+const lyChu=c=>c.ly==='khac'?`Khác: ${c.ghi.trim()}`:(LY_DO_LL.find(x=>x[0]===c.ly)||[])[1];
+const llDuoc=()=>{ const ds=Object.values((S.ll||{}).chon||{}); return ds.length>0&&ds.every(c=>c.ly&&(c.ly!=='khac'||!!c.ghi.trim())); };
+const vonLL=d=>Object.entries(S.ll.chon).reduce((s,[i,c])=>s+vonLy(d.mon[i])*c.sl,0);
+const vuotLL=d=>S.dungLL+vonLL(d)>S.hanMucLL;
+function moLamLai(so){ const d=S.don.find(x=>x.so===so); if(!d||!coLL(d)) return;
+  S.ll={so,chon:{},duyet:DUYET_LL[0]}; S.inLai=null; S.huyDon=null; S.doi=null; ve(); }
+function chonLL(i){ const d=S.ll&&S.don.find(x=>x.so===S.ll.so); if(!d) return;
+  if(S.ll.chon[i]) delete S.ll.chon[i]; else if(conLL(d,i)>0) S.ll.chon[i]={sl:1,ly:null,ghi:''}; ve(); }
+function soLL(i,dd){ const d=S.ll&&S.don.find(x=>x.so===S.ll.so); if(!d) return; const c=S.ll.chon[i];
+  if(!c){ chonLL(i); return; } c.sl=Math.max(1,Math.min(conLL(d,i),c.sl+dd)); ve(); }
+function lyLL(i,ma){ const c=S.ll&&S.ll.chon[i]; if(c){ c.ly=ma; ve(); } }
+function ghiLL(i,v){ const c=S.ll&&S.ll.chon[i]; if(!c) return; c.ghi=String(v).replace(/\s+/g,' ').slice(0,80);   // 80 = máy chủ cắt
+  ['in-lam-lai','gui-duyet-ll'].forEach(id=>{ const b=document.getElementById(id); if(b) b.disabled=!llDuoc(); }); }
+// Giữ chỗ số ly ngay khi in / gửi duyệt (máy chủ: lượt "chờ duyệt" còn hạn cũng tính vào trần) — bấm lần hai không còn hộp để in.
+function ghiLL_(d){ const ds=Object.entries(S.ll.chon); d.daLL=d.daLL||{};
+  ds.forEach(([i,c])=>{ d.daLL[i]=(d.daLL[i]||0)+c.sl; }); return ds.reduce((s,[,c])=>s+c.sl,0); }
+function inLamLai(){ const d=S.ll&&S.don.find(x=>x.so===S.ll.so); if(!d||!llDuoc()||vuotLL(d)) return;
+  const von=vonLL(d), mon=Object.entries(S.ll.chon).map(([i,c])=>({...d.mon[i],sl:c.sl,lyLL:lyChu(c)}));
+  const dl={...d,mon,lamLai:{nv:NV,luc:Date.now()}}, n=ghiLL_(d); S.dungLL+=von; S.ll=null; S.ra={}; S.den={};
+  guiLenh(S.cai.may.pc,{loai:'pc',d:dl});
+  temCua(dl).forEach(x=>guiLenh(S.cai.may.tem,{loai:'tem',x}));
+  ghi(d,'i',`Làm lại ${n} ly · ${mon.map(g=>`${g.sl} × ${g.ten} (${g.lyLL})`).join(', ')} · không thu thêm tiền`);
+  setTimeout(()=>{ S.den={}; ve(); },1400);
+  thongBao(`${so3(d.so)}: đang in phiếu làm lại ${n} ly`); }
+function guiDuyetLL(){ const d=S.ll&&S.don.find(x=>x.so===S.ll.so); if(!d||!llDuoc()) return;
+  const ai=S.ll.duyet, n=ghiLL_(d); S.ll=null;
+  ghi(d,'c',`Gửi duyệt làm lại ${n} ly · chờ ${ai} duyệt (vượt hạn mức dùng nội bộ hôm nay)`);
+  thongBao(`${so3(d.so)}: đã gửi ${ai} duyệt làm lại ${n} ly — duyệt xong mới in`); }
+function khungLamLai(d){ const vuot=vuotLL(d), duoc=llDuoc();
+  return `<div id="hop-lam-lai" style="background:#fff7ed;border-radius:10px;padding:10px">
+    <div style="font-size:.8rem;font-weight:800;color:#9a3412;margin-bottom:6px">↻ Làm lại ${so3(d.so)} — tích ly cần làm lại, chọn lý do</div>
+    ${d.mon.map((g,i)=>{ const c=S.ll.chon[i], con=conLL(d,i), da=g.sl-con;
+      return `<div style="border-top:1px solid #fed7aa;padding:6px 0">
+        <label style="display:flex;gap:6px;align-items:center;font-size:.85rem;${con>0?'':'color:var(--mo)'}"><input type="checkbox" ${c?'checked':''} ${con>0||c?'':'disabled'} onchange="chonLL(${i})">
+          <b>${g.ten}</b> ×${g.sl}${da?` <small>· đã làm lại ${da}</small>`:''}</label>
+        ${c?`<div style="display:flex;gap:5px;align-items:center;margin:5px 0 0 22px"><button class="nv" onclick="soLL(${i},-1)">−</button><b>${c.sl} ly</b><button class="nv" onclick="soLL(${i},1)">+</button></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 0 22px">${LY_DO_LL.map(([ma,nhan])=>`<button class="nv" style="${c.ly===ma?'background:#ffedd5;border-color:#ea580c':''}" onclick="lyLL(${i},'${ma}')">${nhan}</button>`).join('')}</div>
+          ${c.ly==='khac'?`<input id="ghi-ll-${i}" placeholder="Ghi rõ lý do (bắt buộc)" maxlength="80" value="${c.ghi.replace(/"/g,'&quot;')}" oninput="ghiLL(${i},this.value)" style="width:calc(100% - 22px);margin:5px 0 0 22px;padding:6px;border:1px solid #fed7aa;border-radius:8px;box-sizing:border-box">`:''}`:''}</div>`; }).join('')}
+    <div style="font-size:.74rem;color:#7c2d12;margin:7px 0">Không thu thêm tiền · tiền và điểm của đơn không đổi · trừ kho như bán, ghi vào hao hụt.</div>
+    ${vuot?`<div style="font-size:.76rem;background:#fef2f2;color:#991b1b;border-radius:8px;padding:6px 8px;margin-bottom:6px">Vượt hạn mức dùng nội bộ hôm nay — cần quản lý duyệt. Duyệt xong mới in.</div>
+      <label style="font-size:.78rem">Người duyệt <select id="nguoi-duyet-ll" onchange="S.ll.duyet=this.value">${DUYET_LL.map(x=>`<option ${S.ll.duyet===x?'selected':''}>${x}</option>`).join('')}</select></label>`:''}
+    <div style="display:flex;gap:6px;margin-top:7px"><button class="nut xam" style="flex:1" onclick="S.ll=null;ve()">Thôi</button>
+      ${vuot?`<button id="gui-duyet-ll" class="nut" style="flex:1.4;background:#ea580c" ${duoc?'':'disabled'} onclick="guiDuyetLL()">Gửi quản lý duyệt</button>`
+            :`<button id="in-lam-lai" class="nut" style="flex:1.4;background:#ea580c" ${duoc?'':'disabled'} onclick="inLamLai()">🖨 In phiếu làm lại</button>`}</div></div>`;
+}
 function ngan(){
   if(S.man!=='ls'||!S.chon) return '';
   const d=S.don.find(x=>x.so===S.chon); if(!d) return '';
   const coDoi=d.tt==='da'&&d.nguon!=='app'&&d.nguon!=='san'&&!d.dangDoi;
   let chan='';
   if(S.inLai===d.so) chan=khungInLai(d);
+  else if(S.ll&&S.ll.so===d.so) chan=khungLamLai(d);
   else if(S.huyDon===d.so) chan=khungHuyDon(d);
   else if(S.doi===d.so) chan=`<div style="background:#faf5ff;border-radius:10px;padding:10px">
       <div style="font-size:.8rem;font-weight:800;margin-bottom:6px">Đổi cách trả</div>
@@ -1177,7 +1236,7 @@ function ngan(){
       ${d.tt==='da'&&d.nguon!=='san'?`<button class="nut xam">↩ Hoàn tiền <small style="font-weight:400">(đã có trong POS)</small></button>`:''}
       ${d.tt==='da'?`<button class="nut" style="background:#fef2f2;color:#b91c1c" onclick="moHuyDon(${d.so})">✕ Huỷ đơn</button>`:''}</div>`;
   return `<div class="ngan">
-    <div class="hd"><b style="font-size:1.4rem">${so3(d.so)}${d.nguon==='app'?' 📱':''}</b><span style="cursor:pointer;font-size:1.2rem;padding:4px 8px" onclick="S.chon=null;S.doi=null;S.inLai=null;ve()">✕</span></div>
+    <div class="hd"><b style="font-size:1.4rem">${so3(d.so)}${d.nguon==='app'?' 📱':''}</b><span style="display:flex;gap:6px;align-items:center">${coLL(d)?`<button class="nv" style="background:#fff7ed;border-color:#fdba74;color:#9a3412" onclick="moLamLai(${d.so})">↻ Làm lại</button>`:''}<span style="cursor:pointer;font-size:1.2rem;padding:4px 8px" onclick="S.chon=null;S.doi=null;S.inLai=null;S.ll=null;ve()">✕</span></span></div>
     <div class="bd">
       <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>${d.tt==='da'?(d.cach==='san'?`🛍 Đã thanh toán qua ${d.kenh.ten}`:d.cach==='cash'?'💵 Đã thu tiền mặt':QR(13,2)+' Đã thu chuyển khoản'):d.tt==='cho'?'🧾 Chưa thu':'✕ Đã huỷ'}</span><b style="color:var(--lam);font-size:1.15rem">${t(d.tong)}</b></div>
       ${khungBuoc(d)}
