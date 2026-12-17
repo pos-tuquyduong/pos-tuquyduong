@@ -2,7 +2,8 @@
  * LAM-LAI-1 — hộp "↻ Làm lại" của chi tiết đơn (📦 Đơn). Hành vi chép bản mẫu ban_mau_pos.html khungLamLai (bản vẽ đã chốt):
  * tích ly · −/+ số ly (≤ số ly còn) · lý do mỗi món (Khác: ghi rõ, ≤ 80) → "🖨 In phiếu làm lại". Máy chủ trả 409 VUOT_HAN_MUC → hộp đổi sang
  * "Gửi quản lý duyệt" + chọn người duyệt. Không thu thêm tiền: hộp không gửi / không hiện số tiền nào.
- * Trạm in bật → máy chủ xếp lệnh (không in ở đây). Trạm chưa bật → máy chủ trả `du_lieu` → in qua trình duyệt (dungBoIn — cùng tờ trạm vẽ).
+ * Trạm in bật → máy chủ xếp lệnh (không in ở đây). Trạm chưa bật → POST /kho/lam-lai/:id/in (máy chủ đếm lần in, chọn loại tờ theo Cài đặt in)
+ * → in qua trình duyệt (dungBoIn — cùng tờ trạm vẽ; lần sau ghi "IN LẠI · LẦN n"). Gửi xong hộp đóng (in trình duyệt: đóng sau khi in).
  */
 import { useEffect, useRef, useState } from 'react';
 import { lamLaiApi } from '../utils/api';
@@ -26,6 +27,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
   const [loi, setLoi] = useState('');
   const [inTo, setInTo] = useState(null);     // { viec[] } đang chờ vẽ để in trình duyệt
   const vung = useRef({});
+  const dongSauIn = useRef(false);   // gửi xong khi trạm chưa bật: in xong mới đóng hộp (VungTrang nằm trong hộp)
 
   const tai = () => lamLaiApi.docDon(order.id).then((r) => { setDu(r); setNguoiDuyet((c) => c || r.nguoi_duyet?.[0]?.username || ''); })
     .catch((e) => setLoiTai(lyDoLoi(e)));
@@ -39,18 +41,20 @@ export default function HopLamLai({ order, dong: dongHop }) {
       for (const v of inTo.viec) {
         try { await inQuaIframe(taiLieuIn(`Làm lại ${order.code}`, vung.current[v.loai]?.innerHTML || '', v.kho)); } catch (e) { hong.push(lyDoLoi(e)); }
       }
-      if (hong.length) baoLoi('Chưa in được phiếu làm lại (lượt đã ghi, kho đã trừ) — bấm In ở dòng lượt để in lại', hong.join('; '));
+      if (hong.length) baoLoi('Chưa in được phiếu làm lại (lượt đã ghi, kho đã trừ) — mở lại Làm lại, bấm In ở dòng lượt', hong.join('; '));
       setInTo(null);
+      if (dongSauIn.current) dongHop();
     })();
-  }, [inTo, order.code]);
+  }, [inTo, order.code]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inTrinhDuyet = (d, inLai = false) => {
-    const viec = dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: ['pha_che', 'tem'], inLai });
-    if (viec.length) setInTo({ viec });
-  };
-  // lượt tự làm (không qua duyệt) đã in lúc bấm → in từ danh sách là IN LẠI (luật 4); lượt vừa được duyệt chưa in ở máy này → tờ đầu
-  const inLuot = async (l) => {
-    try { inTrinhDuyet((await lamLaiApi.toIn(l.id)).du_lieu, !l.nguoi_duyet); } catch (e) { baoLoi('Chưa lấy được phiếu làm lại', lyDoLoi(e)); }
+  // máy chủ ghi lần in + chọn loại tờ (Cài đặt in) → lần 2 trở đi là "IN LẠI · LẦN n" (luật 4), cả lượt vừa được duyệt
+  const inLuot = async (id) => {
+    try {
+      const k = await lamLaiApi.toIn(id);
+      const viec = dungBoIn(k.du_lieu.order, k.du_lieu.settings || {}, { nhomTheoMa: k.du_lieu.nhom || {}, loai: k.loai, inLai: k.in_lai, lan: k.in_lai ? k.lan : null });
+      if (viec.length) { setInTo({ viec }); return; }
+    } catch (e) { baoLoi('Chưa lấy được phiếu làm lại', lyDoLoi(e)); }
+    if (dongSauIn.current) dongHop();
   };
 
   const gui = async () => {
@@ -58,14 +62,15 @@ export default function HopLamLai({ order, dong: dongHop }) {
     setDang(true); setLoi('');
     try {
       const r = await lamLaiApi.tao(thanGui(order.id, chon, vuot ? nguoiDuyet : null));
+      setChon({});   // nút khoá ngay — bấm lần hai không ghi / in thêm
       if (r.lam_lai?.trang_thai === 'cho_duyet') {
         const ten = du.nguoi_duyet.find((n) => n.username === nguoiDuyet)?.ten || nguoiDuyet;
         baoXong(`Đã gửi ${ten} duyệt làm lại — duyệt xong mới in`);
       } else {
         baoXong(r.tram ? `Đã gửi phiếu làm lại ${order.code} tới trạm in` : `Đang in phiếu làm lại ${order.code}`);
-        if (r.du_lieu) inTrinhDuyet(r.du_lieu);
+        if (!r.tram) { dongSauIn.current = true; inLuot(r.lam_lai.id); return; }
       }
-      setChon({}); setVuot(false); tai();
+      dongHop();
     } catch (e) {
       if (e.code === 'VUOT_HAN_MUC') setVuot(true);
       else setLoi(lyDoLoi(e));
@@ -134,7 +139,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
             {du.luot.map((l) => (
               <div key={l.id} style={{ display: 'flex', gap: 6, alignItems: 'center', borderTop: '1px solid #fed7aa', padding: '4px 0' }}>
                 <span style={{ flex: 1 }}>{l.luc.slice(11, 16)} · {l.nguoi} · {l.so_ly} ly · {TEN_TRANG_THAI[l.trang_thai] || l.trang_thai}</span>
-                {l.trang_thai === 'da_lam' && !du.tram && nut(l.nguoi_duyet ? 'In' : 'In lại', () => inLuot(l))}
+                {l.trang_thai === 'da_lam' && !du.tram && nut('In', () => inLuot(l.id))}
               </div>
             ))}
           </div>
