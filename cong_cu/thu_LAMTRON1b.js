@@ -104,6 +104,22 @@ async function main() {
   const sxGia = async () => ({ ok: true });
   require.cache[duongSX].exports = { ...sxThat, isSxConfigured: () => true, checkStock: async () => ({ sufficient: true, stock: 999 }),
     outStockFIFO: sxGia, inStockReturn: sxGia, callSxApi: sxGia };
+  // Đua THẬT, tất định (khuôn thu_P20.js): Promise.all trên kho cục bộ chạy tuần tự — người sau luôn bị phép ĐỌC chặn, không bao giờ tới câu ghi.
+  // Móc chạy MỘT lần ngay trước beginTransaction kế tiếp rồi tự gỡ: người thứ hai làm TRỌN yêu cầu sau khi người thứ nhất đã đọc xong, trước khi nó ghi.
+  // Gắn TRƯỚC khi nạp route (kh/nhapMaBill.js, orders.js lấy beginTransaction lúc nạp).
+  let mocTruocTx = null;
+  const txGoc = db.beginTransaction;
+  db.beginTransaction = async (...thamSo) => {
+    const moc = mocTruocTx; mocTruocTx = null;
+    if (moc) await moc();
+    return txGoc(...thamSo);
+  };
+  /** Chen `chen()` vào giữa đọc và ghi của `chinh()` → [kq chinh, kq chen] (kq chen null = móc không chạy → ca đỏ). */
+  const chenGiua = async (chinh, chen) => {
+    let rChen = null;
+    mocTruocTx = async () => { rChen = await chen(); };
+    try { return [await chinh(), rChen]; } finally { mocTruocTx = null; }
+  };
   const R = (f) => path.join(MAY_CHU, 'routes', f);
   const app = express();
   app.set('trust proxy', 1);
@@ -307,24 +323,24 @@ async function main() {
     c12.map(moTa).join(' | '));
   // đua
   const k9 = await khach(), k10 = await khach(), k11 = await khach();
-  const d1 = await Promise.all([nhap(k9, don.dua1.ma), nhap(k9, don.dua1.ma)]);
+  const d1 = await chenGiua(() => nhap(k9, don.dua1.ma), () => nhap(k9, don.dua1.ma));
   const soDong = async (id, type) => so('SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE order_id = ? AND type = ?', [id, type]);
   const soEarn = async (id) => so("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [id]);
-  k('C13 đua: 2 lần cùng khách cùng lúc → cả hai 200 (một da_nhan_truoc), đúng MỘT dòng ví +499, MỘT dòng điểm', d1.every((r) => r.status === 200)
-    && d1.filter((r) => r.da_nhan_truoc === true).length === 1 && (await soDong(don.dua1.id, 'tien_thua')) === 1 && (await soEarn(don.dua1.id)) === 1
+  k('C13 đua: 2 lần cùng khách (lần 2 chen giữa đọc và ghi của lần 1) → cả hai 200 (một da_nhan_truoc), đúng MỘT dòng ví +499, MỘT dòng điểm', d1.every((r) => r?.status === 200)
+    && d1.filter((r) => r?.da_nhan_truoc === true).length === 1 && (await soDong(don.dua1.id, 'tien_thua')) === 1 && (await soEarn(don.dua1.id)) === 1
     && (await soDu(k9.sdt)) === 499, d1.map(moTa).join(' | '));
-  const d2 = await Promise.all([nhap(k10, don.dua2.ma), nhap(k11, don.dua2.ma)]);
-  k('C13b đua 2 khách khác nhau → một 200, một 409 MA_DA_DUNG; tổng ví hai người = 499', J(d2.map((r) => r.status).sort()) === J([200, 409])
+  const d2 = await chenGiua(() => nhap(k10, don.dua2.ma), () => nhap(k11, don.dua2.ma));
+  k('C13b đua 2 khách khác nhau (chen giữa đọc và ghi) → một 200, một 409 MA_DA_DUNG; tổng ví hai người = 499', J(d2.map((r) => r?.status).sort()) === J([200, 409])
     && (await soDu(k10.sdt)) + (await soDu(k11.sdt)) === 499 && (await soDong(don.dua2.id, 'tien_thua')) === 1, d2.map(moTa).join(' | '));
   const k10b = await khach(), k11b = await khach();
-  const d3 = await Promise.all([nhap(k10b, don.duaFlash.ma), nhap(k11b, don.duaFlash.ma)]);
+  const d3 = await chenGiua(() => nhap(k10b, don.duaFlash.ma), () => nhap(k11b, don.duaFlash.ma));
   k('C13c đua 2 khách khác nhau trên đơn 0 điểm (chỉ tiền thừa) → một 200, một 409 MA_DA_DUNG; tổng ví = 499, MỘT dòng tien_thua',
-    J(d3.map((r) => r.status).sort()) === J([200, 409]) && (await soDu(k10b.sdt)) + (await soDu(k11b.sdt)) === 499
+    J(d3.map((r) => r?.status).sort()) === J([200, 409]) && (await soDu(k10b.sdt)) + (await soDu(k11b.sdt)) === 499
     && (await soDong(don.duaFlash.id, 'tien_thua')) === 1, d3.map(moTa).join(' | '));
   const k12 = await khach();
-  const [huyR, nhapR] = await Promise.all([goi('PUT', `/pos/orders/${don.huyDua.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager), nhap(k12, don.huyDua.ma)]);
+  const [nhapR, huyR] = await chenGiua(() => nhap(k12, don.huyDua.ma), () => goi('PUT', `/pos/orders/${don.huyDua.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager));
   const hoanTM = await so("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ? AND cach = 'tien_mat'", [don.huyDua.id]);
-  k('C14 đua huỷ đơn ↔ nhập mã → khách có lại đúng 43.000 (tiền mặt hoàn + ví)', huyR.status === 200 && hoanTM + (await soDu(k12.sdt)) === 43000,
+  k('C14 đua huỷ đơn ↔ nhập mã → khách có lại đúng 43.000 (tiền mặt hoàn + ví)', huyR?.status === 200 && hoanTM + (await soDu(k12.sdt)) === 43000,
     `${moTa(huyR)} | ${moTa(nhapR)} | hoàn TM ${hoanTM} + ví ${await soDu(k12.sdt)}`);
   // cửa cũ /nhan-diem ↔ cửa mới
   const k13 = await khach(), k14 = await khach();
@@ -426,8 +442,8 @@ async function main() {
     k('G1 đơn thử có tiền thừa ĐÃ nhận → dòng tien_thua −499 vào ví người nhận (ví 0), đơn huy', n1.status === 200 && r.status === 200 && J(dl.map((d) => d.amount)) === J([499, -499])
       && (await soDu(kT.sdt)) === 0 && (await tt(don.thu.id)) === 'huy', moTa(n1) + ' | ' + moTa(r) + ' ' + J(dl));
     const kTD = await khach();
-    const [rT, nT] = await Promise.all([goi('PUT', `/pos/orders/${don.thuDua.id}/don-thu`, { pin: PIN }, tk.owner), nhap(kTD, don.thuDua.ma)]);
-    k('G2 (S5) đua đánh dấu thử ↔ nhập mã → ví người nhập về 0, đơn huy', rT.status === 200 && (await soDu(kTD.sdt)) === 0 && (await tt(don.thuDua.id)) === 'huy',
+    const [nT, rT] = await chenGiua(() => nhap(kTD, don.thuDua.ma), () => goi('PUT', `/pos/orders/${don.thuDua.id}/don-thu`, { pin: PIN }, tk.owner));
+    k('G2 (S5) đua đánh dấu thử ↔ nhập mã → ví người nhập về 0, đơn huy', rT?.status === 200 && (await soDu(kTD.sdt)) === 0 && (await tt(don.thuDua.id)) === 'huy',
       `${moTa(rT)} | ${moTa(nT)} | ví ${await soDu(kTD.sdt)} · ${await tt(don.thuDua.id)}`);
     const kX = await khach();
     await nhap(kX, don.xoa.ma);
