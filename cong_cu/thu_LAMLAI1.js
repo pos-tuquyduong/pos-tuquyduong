@@ -233,7 +233,7 @@ async function main() {
     k('B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại);'
       + ' màn dùng đúng hai hàm này', !!TI && JSON.stringify(TI.donChoIn(dsL).map((l) => l.order_id)) === '[12]' && TI.lenhChoCuaDon(dsL, 11).length === 0
       && JSON.stringify(TI.lenhChoCuaDon(dsL, 12).map((l) => l.id)) === '[3]' && /lenhChoCuaDon\(ds, orderId\)/.test(tramMan) && /donChoIn\(ds\)/.test(tramMan)
-      && !/\['cho', 'loi'\]\.includes\(l\.trang_thai\)/.test(tramMan), JSON.stringify(TI ? [TI.donChoIn(dsL).map((l) => l.order_id), TI.lenhChoCuaDon(dsL, 11).length] : null));
+      && !/ds\.filter\(\(l\) => l\.order_id === orderId/.test(tramMan) && !/new Map\(ds\.filter\(/.test(tramMan), JSON.stringify(TI ? [TI.donChoIn(dsL).map((l) => l.order_id), TI.lenhChoCuaDon(dsL, 11).length] : null));
     const L = await import(pathToFileURL(path.join(KHACH_SRC, 'utils', 'lamLai.js')).href).catch(() => null);
     if (!L) { k('A4 utils/lamLai.js nạp được', false, 'không có file'); return; }
     const dg = { dong_id: 7, so_ly: 3, da_lam_lai: 1 };
