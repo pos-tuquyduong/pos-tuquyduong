@@ -224,6 +224,8 @@ async function main() {
   await db.run('UPDATE pos_orders SET flash_discount = 1000 WHERE id IN (?, ?)', [don.flash.id, don.flash0.id]);
   const kCoTK = await khach();
   don.coTK = await ban(42501, kCoTK.sdt);
+  don.duaFlash = await ban(42501);   // C13c: đơn 0 điểm (Flash) chỉ có tiền thừa — đua chỉ còn khoá đôi chốt mã + cổng 'cho' chặn
+  await db.run('UPDATE pos_orders SET flash_discount = 1000 WHERE id IN (?, ?)', [don.duaFlash.id, don.xoa.id]);   // G3: đơn xoá cũng 0 điểm — mã chỉ còn giữ nhờ nhap_luc
   datGio('2026-12-17T09:00:00');
   don.bien = await ban(42501);   // đơn in lúc 09:00:00 — ranh giới đối soát
   datGio('2026-12-17T12:00:00');
@@ -314,6 +316,11 @@ async function main() {
   const d2 = await Promise.all([nhap(k10, don.dua2.ma), nhap(k11, don.dua2.ma)]);
   k('C13b đua 2 khách khác nhau → một 200, một 409 MA_DA_DUNG; tổng ví hai người = 499', J(d2.map((r) => r.status).sort()) === J([200, 409])
     && (await soDu(k10.sdt)) + (await soDu(k11.sdt)) === 499 && (await soDong(don.dua2.id, 'tien_thua')) === 1, d2.map(moTa).join(' | '));
+  const k10b = await khach(), k11b = await khach();
+  const d3 = await Promise.all([nhap(k10b, don.duaFlash.ma), nhap(k11b, don.duaFlash.ma)]);
+  k('C13c đua 2 khách khác nhau trên đơn 0 điểm (chỉ tiền thừa) → một 200, một 409 MA_DA_DUNG; tổng ví = 499, MỘT dòng tien_thua',
+    J(d3.map((r) => r.status).sort()) === J([200, 409]) && (await soDu(k10b.sdt)) + (await soDu(k11b.sdt)) === 499
+    && (await soDong(don.duaFlash.id, 'tien_thua')) === 1, d3.map(moTa).join(' | '));
   const k12 = await khach();
   const [huyR, nhapR] = await Promise.all([goi('PUT', `/pos/orders/${don.huyDua.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager), nhap(k12, don.huyDua.ma)]);
   const hoanTM = await so("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ? AND cach = 'tien_mat'", [don.huyDua.id]);
@@ -425,7 +432,7 @@ async function main() {
     const kX = await khach();
     await nhap(kX, don.xoa.ma);
     const rX = await goi('DELETE', `/pos/orders/${don.xoa.id}`, undefined, tk.owner);
-    k('G3 xoá đơn có mã đã nhận qua cửa mới → dòng mã còn (vết)', rX.status === 200 && !!(await dongMa(don.xoa.ma)), moTa(rX));
+    k('G3 xoá đơn 0 điểm có mã đã nhận tiền thừa qua cửa mới (không diem_nhan_luc) → dòng mã còn (vết)', rX.status === 200 && !!(await dongMa(don.xoa.ma)), moTa(rX));
     const XT = napCjs(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'));
     imLang();
     const xr = typeof XT.xoaTaiKhoan === 'function' ? await XT.xoaTaiKhoan({ id: k3.id, phone: k3.sdt }).catch((e) => ({ loi: e.message })) : { loi: 'không có hàm' };
