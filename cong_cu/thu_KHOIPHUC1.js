@@ -125,6 +125,8 @@ async function dungDuLieuA(A) {
   // trang LUÔN BỎ có dòng (bảng mục 3 kế hoạch) + một dòng sổ tin đã gửi (Q3: CHÉP)
   await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'webpush', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
   await r(`INSERT INTO tb_da_gui (ma_don, loai_tin, luc, so_may, so_thanh_cong) VALUES ('KP-A3', 'xong', ?, 1, 1)`, [t('11:05:00')]);
+  // nguyên liệu lưu kg mà chủ quán CHỌN hiện kg (sau bước 065) — khôi phục vào máy mới phải giữ y nguyên (không đổi sang g)
+  await r(`INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, don_vi_hien, he_so_doi, tao_luc) VALUES ('Bột kg', 'bot kg', 'kg', 'kg', 1, ?)`, [t('07:00:00')]);
   // mã Ahamove + một lượt đã dùng hết — tên trang > 31 ký tự (Excel cắt): trang phải được nhận ra và chép (mã đã dùng không sống lại)
   const aha = (await r(`INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, tao_luc) VALUES ('KPAHA1', 'ship', 'tien', 10000, 1, ?)`, [t('08:00:00')])).lastInsertRowid;
   await r(`INSERT INTO pos_ma_ahamove_dung (ma_id, order_id, trang_thai, luc, che_do) VALUES (?, ?, 'da_dung', ?, 'quan_giu')`, [aha, o1, t('10:00:02')]);
@@ -280,6 +282,9 @@ async function main() {
       'Giao hàng - Kho mã giảm phí Aha', 'Giao hàng - Lượt dùng mã Ahamov'];   // hai tên trang đã bị Excel cắt ở 31 ký tự
     k(`T1c các trang tiền + khách được chép và BẰNG máy A từng ô (${can.length} trang chính)`, can.every((s) => daChep.includes(s)) && !lech.length,
       `thiếu: ${can.filter((s) => !daChep.includes(s)).join(', ')} · lệch: ${lech.join(', ')}`);
+    const nl = await B.db.queryOne("SELECT don_vi_hien, he_so_doi FROM kho_nguyen_lieu WHERE ten = 'Bột kg'");
+    k('T20 tệp mới (sổ nâng cấp trong tệp có bước 65) vào máy mới → nguyên liệu "hiện kg" giữ kg / hệ số 1 (không đổi oan sang g)',
+      nl?.don_vi_hien === 'kg' && Number(nl?.he_so_doi) === 1, JSON.stringify(nl));
     const lechB = await lechCua(B);
     k('T1d bất biến trên B sau khôi phục: 0 lệch', !lechB.length, lechB.join(' | '));
     const kq = Object.fromEntries((x1.results || []).map((r) => [r.sheet, r]));
