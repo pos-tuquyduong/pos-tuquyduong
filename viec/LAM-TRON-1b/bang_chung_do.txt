@@ -57,7 +57,7 @@ Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng khô
 Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
 
 SỐ CA cong_cu/thu_LAMTRON1b.js: 81
-SỐ CA cong_cu/thu_gia_lap.js: 190
+SỐ CA cong_cu/thu_gia_lap.js: 210
 SỐ CA cong_cu/thu_DIEMMON1.js: 33
 SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
 SỐ CA cong_cu/thu_GIAODIEN2.js: 125
@@ -68,7 +68,7 @@ SỐ CA cong_cu/thu_NAP1.js: 91
 SỐ CA cong_cu/thu_P20.js: 180
 SỐ CA cong_cu/thu_P2223.js: 45
 SỐ CA cong_cu/thu_P24.js: 36
-SỐ CA cong_cu/thu_P26c.js: 161
+SỐ CA cong_cu/thu_P26c.js: 162
 SỐ CA cong_cu/thu_QUANTT1.js: 191
 SỐ CA cong_cu/thu_VOUCHER2.js: 195
 SỐ CA cong_cu/thu_LAMTRON1.js: 82
