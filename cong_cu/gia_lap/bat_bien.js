@@ -34,6 +34,16 @@ const so = (x) => Number(x || 0);
 const tien = (x) => so(x).toLocaleString('vi-VN') + 'đ';
 // Dòng hoàn KHÔNG phải tiền đã chi từ ví (I11, I18): phần tiền mặt / CK đưa vào ví — đơn mua gói (P26c) và huỷ đơn (HUY-1, wallets.js ghiHoan).
 const NGOAI_VI = "('hoan_goi', 'huy_tien_mat', 'huy_ck')";
+// HOAN-TIEN-2: cấu trúc kho cho I8 + I19 đọc MỘT câu mỗi lượt, giữ trong ctx (dùng chung giữa các bất biến của một lượt — Đối soát H2 khoá
+// số câu SQL). qua: bước 061 (pos_orders.qua_amount) · tron: bước 090 (pos_orders.lam_tron) · hoan: bước 093 (sổ pos_hoan_tien).
+async function cauTruc(q, ctx = {}) {
+  if (!ctx.cauTrucKho) {
+    const r = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%qua_amount%') AS qua, SUM(name = 'pos_orders' AND sql LIKE '%lam_tron%') AS tron,
+      SUM(name = 'pos_hoan_tien') AS hoan FROM sqlite_master WHERE type = 'table'`))[0] || {};
+    ctx.cauTrucKho = { qua: so(r.qua) > 0, tron: so(r.tron) > 0, hoan: so(r.hoan) > 0 };
+  }
+  return ctx.cauTrucKho;
+}
 
 const BAT_BIEN = {
   // I1 — mã bill chỉ dùng trên đơn đã thu, chưa huỷ. Huỷ/hoàn SAU lúc dùng là hợp lệ (>= vì getNow theo giây).
@@ -151,10 +161,10 @@ const BAT_BIEN = {
     // lưu, cờ dòng gói và tiền đền của món tắt. Kho dữ liệu tay (không cột) → như trước.
     const coMonDiem = so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%tien_hang_diem%'`))[0]?.n);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
-    const coQua = coSo && so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%qua_amount%'`))[0]?.n);
-    const truQua = coQua ? ' - qua' : '';
     // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
-    const coHoanNgoai = so((await q("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_hoan_tien'"))[0]?.n) > 0;
+    const { qua: coQuaCot, hoan: coHoanNgoai } = await cauTruc(q, ctx);
+    const coQua = coSo && coQuaCot;
+    const truQua = coQua ? ' - qua' : '';
     const ngoai = coHoanNgoai ? "(SELECT COALESCE(SUM(hn.so_tien), 0) FROM pos_hoan_tien hn WHERE hn.order_id = o.id AND hn.cach <> 'vao_vi')" : '0';
     const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat' : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat';
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
@@ -439,9 +449,8 @@ const BAT_BIEN = {
   // I19 (B5, Q4, H2, H4) — mỗi đơn CÒN: tổng khách nhận lại (hoàn + đền, mọi ví) ≤ số khách đã trả (tổng − nợ còn lại).
   // HOAN-TIEN-2: + khoản hoàn tiền mặt / CK có duyệt (pos_hoan_tien — 'vao_vi' đã ở sổ ví); đã trả gồm phần làm tròn khách thật đưa (LAM-TRON-1: tròn lên mà
   // phần lẻ chưa vào ví / chưa nhận thì khách đã đưa thêm phần đó; tròn xuống thì đưa ít hơn).
-  async I19(q) {
-    const coCot = async (bang, cot) => so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = '${bang}' AND sql LIKE '%${cot}%'`))[0]?.n) > 0;
-    const coHoan = await coCot('pos_hoan_tien', 'so_tien'), coTron = await coCot('pos_orders', 'lam_tron');
+  async I19(q, ctx = {}) {
+    const { hoan: coHoan, tron: coTron } = await cauTruc(q, ctx);
     const ds = await q(`SELECT o.code, o.total - COALESCE(o.debt_amount, 0) AS da_tra,
         ${coTron ? "CASE WHEN COALESCE(o.lam_tron, 0) > 0 AND o.tien_le_trang_thai IN ('vao_vi', 'da_nhan') THEN 0 ELSE COALESCE(o.lam_tron, 0) END" : '0'} AS tron,
         (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('refund', 'compensation'))
