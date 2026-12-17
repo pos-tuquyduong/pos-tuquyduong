@@ -1,0 +1,29 @@
+LAM-TRON-1a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
+Code gốc: 3e0db34 (= 7df80bf + bài thử; server/ và client/src/ chưa đụng). Lệnh: node cong_cu/thu_LAMTRON1.js
+
+SỐ CA cong_cu/thu_LAMTRON1.js: 57
+Kết quả trên gốc: LAM-TRON-1: 8 đạt · 49 hỏng
+
+Đỏ ở (trích):
+  ✗ A0 nạp được hàm máy chủ + hàm quầy  — Cannot find module '.../server/utils/lamTron.js'   (A1–A5 đỏ theo)
+  ✗ B1 vãng lai 42.750: /phien báo con_lai 42.750 + lam_tron +250 — phiên không có lam_tron
+  ✗ B1c chốt không gửi tiền khách đưa → khách đưa 43.000, trả lại 0 — [42750,0]
+  ✗ B2 vãng lai 42.250, khách đưa 42.000 → chốt 200 — HTTP 400 · TIEN_KHACH_DUA_THIEU
+  ✗ B4 vãng lai 42.750, khách đưa 42.750 (thiếu so với 43.000) → 400 — HTTP 200
+  ✗ B5 có TK 42.750: lam_tron +250 vao_vi, ví +250, MỘT dòng tien_le — [null,null,0,[]]
+  ✗ B8 ví 30.000 + tiền mặt 12.750 → +250 — [12750,null,0]
+  ✗ B11 POST /orders thẳng, vãng lai 42.750 → lam_tron +250 cho
+  ✗ C1 / C1b / C3 hoá đơn: không khối lam_tron, tờ không dòng "Làm tròn (tiền mặt)", tiền mặt 42.750đ, không ô mã
+  ✗ D1 két tiền mặt "bán" tăng đúng tổng tiền thật thu — [null,581751,669250]
+  ✗ D2–D4 tongHop không có khối lam_tron
+  ✗ E1 huỷ vãng lai +250 chờ nhận → hoàn két 43.000 — [42750,null]
+  ✗ E3 huỷ có TK → ví 43.000 — ví 42.750
+  ✗ E4 két "trả ra" +85.000 — 42.750
+  ✗ E5 đơn thử có TK: thu hồi dòng tien_le −250 — [0,[]]
+  ✗ F1 màn cảm ơn: so_tien 43.000 — 42750
+  ✗ G1 PUT /tiers không gửi round_to → khoá cũ vẫn 1000 / down — ["500","nearest"]
+  ✗ G2 màn Hạng thẻ còn ô làm tròn — useState({ round_to: 500, round_mode: 'nearest' })
+  ✗ H1 LOAI_TINH_VAO_VI chưa có tien_le / tien_thua
+  ✗ H2 chưa có bất biến I21 (H3–H5 đỏ theo)
+Xanh trên gốc (luồng phải KHÔNG đổi — K5): B1d (một mã bill), B9 (CK), B10 (trả đủ tài khoản), B12 (nạp tiền mặt), C4 ×3 (tròn sẵn / CK / đơn cũ
+không dòng làm tròn), E8 (đơn tròn lên: đã trả theo dòng = tiền hàng).
