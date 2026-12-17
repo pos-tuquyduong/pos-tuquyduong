@@ -474,6 +474,46 @@ async function main() {
       && ss.ban_hang.doanh_thu_that === ss.ban_hang.tong_ban - ss.ban_hang.thuong_nap_da_dung - ss.ban_hang.qua_chao_mung_da_dung - ss.ban_hang.hoan_tra, JSON.stringify(ss.ban_hang));
   });
 
+  // ═══ H32 · H33 — đường song song (K4): dọn dữ liệu thử · khách tự xoá tài khoản ═══
+  muc('[H32 · H33] Dọn dữ liệu thử mang theo khoản hoàn (két đã đếm giữ đơn) · xoá tài khoản: chặn khi còn yêu cầu hoàn chờ (Q7), ẩn danh sổ hoàn');
+  await chay('H32', async () => {
+    const donThu = require(path.join(MAY_CHU, 'utils', 'donThu.js'));
+    datGio('2026-12-14T10:00:00');
+    const sdt = sdtMoi();
+    const d = await ban(30000, { sdt });
+    datGio(`${HOM_NAY}T20:30:00`);
+    const h = await lamThang({ order_id: d.id, so_tien: 10000, cach: 'tien_mat' });
+    const coDon = (lk) => (lk.don || []).some((o) => Number(o.id) === Number(d.id));
+    const lk = await donThu.lietKe({ sdt: [sdt] });
+    k('H32a dọn dữ liệu thử theo SĐT: dòng hoàn đi theo đơn (pos_hoan_tien 1 dòng), đơn trong danh sách dọn', la(h, 200) && lk.so_dong?.pos_hoan_tien === 1 && coDon(lk),
+      JSON.stringify({ h: h.status, sd: lk.so_dong, don: coDon(lk) }));
+    // két đếm 15.12 (sau ngày bán, trước ngày hoàn) + hôm nay: tiền BÁN 14.12 thuộc lần đếm đầu (chưa có mốc → không lệch); tiền mặt HOÀN hôm nay
+    // thuộc két hôm nay (đã có mốc 15.12) → xoá đơn làm lệch két đã đếm → đơn phải GIỮ (donThu.js tienMatTheoNgay)
+    for (const ky of ['2026-12-15', HOM_NAY]) await db.run("INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, nguoi, luc) VALUES ('ket', ?, 0, 0, 'thu_ht2', ?)", [ky, ky + 'T22:00:00']);
+    const lk2 = await donThu.lietKe({ sdt: [sdt] });
+    await db.run("DELETE FROM pos_doi_soat_ghi WHERE nguoi = 'thu_ht2'");
+    k('H32b két hôm nay đã đếm có khoản hoàn tiền mặt của đơn → đơn GIỮ lại, không dọn', !coDon(lk2) && (lk2.giu_lai?.don || []).some((o) => o.code === d.code),
+      JSON.stringify(lk2.giu_lai?.don));
+  });
+  await chay('H33', async () => {
+    const xoaTK = require(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'));
+    datGio(`${HOM_NAY}T21:00:00`);
+    const sdt = sdtMoi();
+    await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách xoá HT2', ?)", [sdt, `${HOM_NAY}T21:00:00`]);
+    const d = await ban(40000, { sdt });
+    const ck = await lamThang({ order_id: d.id, so_tien: 10000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '9876543210', ngan_hang: 'ACB', ten: 'TRAN THI B' } });
+    const cho = await xin('nv', { order_id: d.id, so_tien: 5000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    const khach = () => mot('SELECT * FROM pos_customers WHERE phone = ?', [sdt]);
+    const kq1 = await xoaTK.xoaTaiKhoan(await khach());
+    k('H33a còn yêu cầu hoàn đang chờ → xoá tài khoản bị chặn CON_DON_DANG_LAM (Q7), sổ hoàn còn nguyên', la(ck, 200) && la(cho, 200) && kq1?.loi === 'CON_DON_DANG_LAM'
+      && (await soHoan(d.id))[0]?.khach_sdt === sdt, `${moTa(ck)} · ${moTa(cho)} · ${JSON.stringify(kq1)}`);
+    datGio('2026-12-18T03:00:00');   // yêu cầu hết hạn (4 giờ) → không còn chặn
+    const kq2 = await xoaTK.xoaTaiKhoan(await khach());
+    const s = await soHoan(d.id);
+    k('H33b yêu cầu đã hết hạn → xoá được; sổ hoàn không còn SĐT, không còn số tài khoản', kq2?.daXoa === true && s.length === 1 && s[0].khach_sdt !== sdt
+      && s[0].tai_khoan === null && Number(s[0].so_tien) === 10000, JSON.stringify({ kq2, s: s.map((x) => [x.khach_sdt, x.tai_khoan, x.so_tien]) }));
+  });
+
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
   sv.close();
   process.exit(hong ? 1 : 0);
