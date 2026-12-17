@@ -36,3 +36,26 @@ Trên code đã vá (cùng bài 483638d): TỔNG: 94 đạt · 0 hỏng.
 
 Lần 1 (16–17.12, bài f6edcd6 → 23cd3c1, 79 ca): gốc 5 đạt · 74 hỏng. Bài đổi sau đó (e3209b0 đổi điểm bằng đổi quà thật; dfcf194 H31; ad14ffc H32–H33;
 d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35) → chạy lại trên gốc ở trên (lần 3).
+
+── Bài thử CŨ phải sửa (bản gốc của bài ĐỎ trên code mới — LUAT §6.8/6.9: bài sửa thường, không phải "## Bài thử cũ sửa") ──
+Cây gốc: <nháp>/goc (eae3188 server + cong_cu) + client/src của eae3188 (`git archive eae3188 client/src`), chép BẢN MỚI của bài vào <nháp>/goc/cong_cu/.
+
+cong_cu/thu_CANDUYET2.js — C1a khoá ĐÚNG danh sách LOAI (so BẰNG; LUAT §6.7 — thêm hoan_tien). Bản gốc của bài trên code mới (npm test 17.12):
+  ✗ C1a LOAI đúng 8 loại … — ["in_gift",…,"lam_lai","hoan_tien","giao_viec"]
+  Bản mới (d3c7e585) trên cây gốc: CAN-DUYET-2: 89 đạt · 1 hỏng — ✗ C1a LOAI đúng 9 loại … (gốc không có hoan_tien)
+  Bản mới trên code đã vá: CAN-DUYET-2: 90 đạt · 0 hỏng · tổng 90 ca
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
+
+cong_cu/thu_NDAPI1.js — A2 so BẰNG số dòng index.js thêm so với mốc ND-API-1 (LUAT §6.7 — thêm 1 dòng gắn /api/pos/hoan). Bản gốc của bài (=== 35) trên code mới:
+  ✗ A2 … — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 36; bản mới (=== 36, 3bd493d8) trên cây gốc: index.js gốc thêm 35 (chính hằng số cũ đã xanh ở
+  eae3188) ≠ 36 → ĐỎ. Cây <nháp>/goc không có .git nên phép git của A2 ra "cũ 0" — đỏ ở đó không phải bằng chứng; đo bằng hằng số cũ (cùng cách KENH-1).
+  Bản mới trên code đã vá: 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+cong_cu/thu_P26c.js — D2b dựng "đơn cũ lưu mã mà không áp" bằng cách xoá loại / trị giá; MA-GIAM-2 thêm cột discount_code_id (đơn cũ NULL) nên bản gốc của
+bài trên code mới: ✗ D2b … huỷ KHÔNG trả lượt — đã dùng 0 (đơn dựng vẫn mang id mã — dữ liệu không thể có ở đơn cũ). Sửa: D2b xoá cả discount_code_id
+khi kho có cột (đúng đơn cũ); thêm D2e (luật mới: đơn lưu id → mã đổi chữ + trị giá sau khi bán → huỷ vẫn trả đúng mã).
+  Bản mới (7f2546d4) trên cây gốc: 160 đạt · 1 hỏng — ✗ D2e (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả
+  ĐÚNG lượt mã đó  — HTTP 200 / HTTP 200 · giảm 5000 · đã dùng 1
+  Bản mới trên code đã vá: 161 đạt · 0 hỏng
+SỐ CA cong_cu/thu_P26c.js: 161
