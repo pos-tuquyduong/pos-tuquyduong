@@ -305,9 +305,11 @@ async function main() {
     k('T6 VẼ THẬT màn kết thúc: đơn thiếu `kenh` (đọc đơn lỗi) mà hoá đơn là đơn sàn → KHÔNG chip "1 tờ", nút "In hoá đơn (2 tờ)", có tab "Tờ lưu"', !!hSan?.kenh
       && !/>1 tờ</.test(hL) && hL.includes('In hoá đơn (2 tờ)') && />Tờ lưu</.test(hL), MK.loi || hL.slice(0, 600));
     // soát vòng 3 lỗi 3: tiêu đề cùng vị từ (đường song song sót ở vòng sửa 2) — tên kênh từ hoá đơn khi dòng giỏ không có `kenh`.
-    k('T6b VẼ THẬT tiêu đề màn kết thúc đơn thiếu `kenh` mà hoá đơn là đơn sàn: "Đã ghi đơn GrabFood · #GF0001", không "Đã thanh toán"; đơn quầy giữ "Đã thanh toán · đơn #001" (K5)',
-      hL.includes('Đã ghi đơn GrabFood · #GF0001') && !hL.includes('Đã thanh toán') && hQ.includes('Đã thanh toán · đơn #001') && hS.includes('Đã ghi đơn GrabFood · #GF0001'),
-      `${(hL.match(/<h2>[^<]*<\/h2>/) || [''])[0]} | ${(hQ.match(/<h2>[^<]*<\/h2>/) || [''])[0]}`);
+    // so ĐÚNG thẻ <h2> (bản hoá đơn sàn có dòng thật "Đã thanh toán qua GrabFood" — không dò cả màn)
+    const h2 = (h) => (h.match(/<h2>([^<]*)<\/h2>/) || [])[1];
+    k('T6b VẼ THẬT tiêu đề màn kết thúc đơn thiếu `kenh` mà hoá đơn là đơn sàn: <h2> "Đã ghi đơn GrabFood · #GF0001"; đơn sàn đủ `kenh` cùng tiêu đề; đơn quầy giữ "Đã thanh toán · đơn #001" (K5)',
+      h2(hL) === 'Đã ghi đơn GrabFood · #GF0001' && h2(hS) === 'Đã ghi đơn GrabFood · #GF0001' && h2(hQ) === 'Đã thanh toán · đơn #001',
+      `${h2(hL)} | ${h2(hS)} | ${h2(hQ)}`);
   }
 
   // ═══ N · nhãn "Sàn" ở mẫu in cũ (bản in dự phòng) ═══
