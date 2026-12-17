@@ -706,7 +706,7 @@ async function duLieuTay() {
     // soát vòng 2 VOUCHER-3: duyệt hoàn (refunds.js đổi 'refunded'; traLuotMa gỡ used_order_id của voucher, giữ giam_ship) — đơn hoàn KHÔNG xét.
     ['I20 đơn đã hoàn (refunded) còn giảm phí giao 8.000, voucher ship đã gỡ → KHÔNG báo', 'I20', 'I20',
       ["INSERT INTO pos_orders VALUES (7, 'D7', 'refunded', NULL, 0, 0, 0, 8000)"], null, {}],
-    // KENH-1b — I6 cộng tiền sàn thu hộ (san_tra); ±1đ như mọi đơn (orders.js:751).
+    // KENH-1b — I6 cộng tiền sàn thu hộ (san_tra); ±1đ như mọi đơn (orders.js POST /: `Math.abs(paymentSum - total) > 1`).
     ['I6 sạch: đơn quầy tiền mặt + đơn sàn (cột quầy 0, san_tra = tổng 92.000)', 'I6', 'I6', [], null, {}],
     ['I6 đơn sàn san_tra 92.001 (lệch 1đ — trong ±1) → không báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92001 WHERE id = 2'], null, {}],
     ['I6 đơn sàn san_tra 92.002 (lệch 2đ) → báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92002 WHERE id = 2'], /^đơn S1: đã ghi 92\.002đ ≠ tổng 92\.000đ, lệch 2đ$/, {}],
