@@ -11,7 +11,7 @@ import NutLui from '../../components/NutLui';   // DT-LUI-1
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
-import { dangInLai, lenhDaIn, lyCuaLenh, TEN_NGAN } from '../../utils/tramIn';
+import { dangInLai, lenhDaIn, lyCuaLenh, lenhChoCuaDon, donChoIn, TEN_NGAN } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 import { DaXong } from './DaXong';   // TRAM-GON-1
@@ -64,7 +64,7 @@ export default function TramIn() {
   // Hộp in xong → HỎI "đã ra giấy đủ chưa" (trình duyệt không phân biệt in và huỷ) → mới đánh dấu in_tay ĐÚNG các lệnh đã in (lenhDaIn).
   // Đóng hộp in / huỷ / bỏ chọn tờ → lệnh vẫn chờ trạm (lệnh in không bao giờ mất).
   const inBangMayNay = (orderId) => lam(async () => {
-    const cho = ds.filter((l) => l.order_id === orderId && ['cho', 'loi'].includes(l.trang_thai));
+    const cho = lenhChoCuaDon(ds, orderId);   // LAM-LAI-1: không gồm lệnh làm lại (tờ riêng — chờ trạm)
     const [order, st, logo] = await Promise.all([ordersApi.get(orderId), api.get('/settings'), getLogo()]);
     setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) }, cho,
       loai: [...new Set(cho.map((l) => l.loai))], inLai: cho.some((l) => l.in_lai || l.trang_thai === 'loi'), ly: lyCuaLenh(cho) });
@@ -80,7 +80,7 @@ export default function TramIn() {
   const loi = ds.filter((l) => l.trang_thai === 'loi');
   const dangMo = ds.filter((l) => l.trang_thai === 'cho' || l.trang_thai === 'dang_in');
   const xong = ds.filter((l) => !['loi', 'cho', 'dang_in'].includes(l.trang_thai));
-  const donCho = [...new Map(ds.filter((l) => ['cho', 'loi'].includes(l.trang_thai) && l.nguon !== 'thu').map((l) => [l.order_id, l])).values()];
+  const donCho = donChoIn(ds);
 
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
