@@ -624,8 +624,8 @@ async function main() {
     datGio(`${HOM_NAY}T14:00:00`);
     const OG = await banTM([mon(CAM, 1)]);
     const dGh = await goc_(OG.id, CAM);
-    await ghiDb(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, phi_khach) VALUES (?, 'Khách giao', '0900000002', '1 Đường A', 'bike', 'dang_giao', 15000)`,
-      [OG.id]);
+    await ghiDb(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, phi_khach, tao_luc)
+      VALUES (?, 'Khách giao', '0900000002', '1 Đường A', 'bike', 'dang_giao', 15000, ?)`, [OG.id, getNow()]);
     const anhG = async () => JSON.stringify([await mot('SELECT * FROM pos_orders WHERE id = ?', [OG.id]), await mot('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [OG.id])]);
     const g0 = await anhG();
     const gGet = await docDon('nv', OG.id);
