@@ -473,7 +473,7 @@ async function main() {
     const rI5 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
     const dI5 = rI5.order?.id ? await goi('PUT', `/orders/${rI5.order.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
     const t3 = await tongLT();
-    k('I5 lam_tron.tong: bán vãng lai +250 rồi đánh dấu đơn thử → không đổi (đơn thử không tính)', dI5.status === 200 && t3 === t2, J([t2, t3, dI5.status]));
+    k('I5 lam_tron.tong: bán vãng lai +250 rồi đánh dấu đơn thử → không đổi (đơn thử không tính)', dI5.status === 200 && typeof t3 === 'number' && t3 === t2, J([t2, t3, dI5.status]));
 
     // màn quầy + tờ dự phòng (giao diện — chỉ soi tĩnh, thử tay ghi ở trang_thai.md)
     const bhm = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
