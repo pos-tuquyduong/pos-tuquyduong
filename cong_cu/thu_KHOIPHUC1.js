@@ -122,7 +122,7 @@ async function dungDuLieuA(A) {
   await r("INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, created_by, created_at) VALUES ('0901000001', 'earn', 3, ?, 'chu', ?)", [o3, t('11:00:00')]);
   await r(`INSERT INTO pos_signup_codes (code, order_id, issued_at, claimed_at, claimed_phone) VALUES ('KPMA01', ?, ?, ?, '0903000003')`, [o1, t('10:00:00'), t('10:05:00')]);
   // trang LUÔN BỎ có dòng (bảng mục 3 kế hoạch) + một dòng sổ tin đã gửi (Q3: CHÉP)
-  await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'web', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
+  await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'webpush', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
   await r(`INSERT INTO tb_da_gui (ma_don, loai_tin, luc, so_may, so_thanh_cong) VALUES ('KP-A3', 'xong', ?, 1, 1)`, [t('11:05:00')]);
   await r(`INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'hoa_don', 1, 1, 1, 0, 'quay', 'cho', ?, 'chu')`, [o1, t('10:00:01')]);
   return { xoa };
