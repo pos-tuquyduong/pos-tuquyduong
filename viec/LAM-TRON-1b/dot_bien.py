@@ -40,7 +40,9 @@ DOT_BIEN = [
   ('BV-MA-TRUNG-MA-GIAM', [(MB, "    if (await q.queryOne('SELECT id FROM pos_discount_codes WHERE UPPER(code) = ?', [ma])) continue;\n", '', 1)], r'✗ A9 ', B),
   # ── cửa nhập mã App (routes/kh/nhapMaBill.js) ──
   ('BV-HAN-NHAP-MA', [(NB, "if (!conHanMa(dong.issued_at, ch.hanGio, getNow())) return", 'if (false) return', 1)], r'✗ C6b ', B),
-  ('BV-KIEM-DON-NHAP-MA', [(NB, 'if (kqDon.loi) return loi(', 'if (false) return loi(', 1)], r'✗ C12 ', B),
+  # soát v2: bỏ kiểm đơn mà KHÔNG sập (đơn vẫn đọc được) — chỉ còn câu chốt EXISTS chặn → C12 bắt ở mã lỗi, không qua 500
+  ('BV-KIEM-DON-NHAP-MA', [(NB, 'const kqDon = await kiemDonCuaMa(dong);',
+                           "const kqDon = { don: await queryOne('SELECT * FROM pos_orders WHERE id = ?', [dong.order_id]) };", 1)], r'✗ C12 ', B),
   ('BV-BILL-SDT-KHAC', [(NB, 'if (billSdtKhac(dong, phone)) return', 'if (false) return', 1)], r'✗ C11 ', B),
   ('BV-DON-DA-TICH-DIEM', [(NB, 'if (dong.order_customer_phone) return', 'if (false) return', 1)], r'✗ C11 ', B),
   ('BV-S4-CUA-CU-NGUOI-KHAC', [(NB, 'if (dong.diem_nhan_luc && dong.diem_nhan_phone !== phone) return', 'if (false) return', 1)], r'✗ C15 ', B),
@@ -91,7 +93,9 @@ DOT_BIEN = [
   # ── bất biến giả lập I8 ──
   ('BV-I8-HE-SO-NHAP', [(BB, 'const kk = r.hs_nhap == null ? k :', 'const kk = true ? k :', 1)], r'✗ F3 ', B),
   # soát vòng 1: đơn không tiền thừa vẫn nhận điểm (K5); bất biến I1/I2 biết nhap_luc (đối soát)
-  ('VS-CHI-NHAN-KHI-CO-TIEN-THUA', [(NB, 'if (!diemCong && !tienThua) return loi(', 'if (!diemCong || !tienThua) return loi(', 1)], r'✗ C1c ', B),
+  # soát v2: vá sai trả 400 RÕ (không sập 500 vì lyDo null) — ca phải bắt ở CÂU KẾT LUẬN, không qua lỗi máy chủ
+  ('VS-CHI-NHAN-KHI-CO-TIEN-THUA', [(NB, 'if (!diemCong && !tienThua) return loi(400, lyDo.code, lyDo.error);',
+                                    "if (!diemCong || !tienThua) return loi(400, lyDo?.code || 'KHONG_CO_GI', lyDo?.error || 'Không có gì để nhận');", 1)], r'✗ C1c ', B),
   ('BV-I2-NHAP-LUC', [(BB, 'AND s.diem_nhan_luc IS NULL AND s.nhap_luc IS NULL`);', 'AND s.diem_nhan_luc IS NULL`);', 1)], r'✗ G3b ', B),
   ('BV-I1-WHERE-NHAP-LUC', [(BB, 'OR s.diem_nhan_luc IS NOT NULL OR s.nhap_luc IS NOT NULL`);', 'OR s.diem_nhan_luc IS NOT NULL`);', 1)], r'✗ G3c ', B),
   ('VS-I1-LUC-BO-NHAP', [(BB, "COALESCE(s.nhap_luc, '9999')) AS luc_dung", "'9999') AS luc_dung", 1)], r'✗ G3c ', B),
@@ -109,6 +113,15 @@ DOT_BIEN = [
   ('BV-CAI-DAT-THE-CU', [(QST, 'Mã giảm giá khách mới (chương trình cũ — đã tắt)', 'Ưu đãi khách mới', 1)], r'✗ I2 ', B),
   ('BV-THEM-KHACH-CLAIM', [(QKH, BAO_XONG, "await api.post('/signup-codes/claim', { code: '', phone: formData.phone }).catch(() => null);\n      " + BAO_XONG, 1)],
    r'✗ I3 ', B),
+  # ── soát vòng 2 ──
+  ('BV-HOAN-TM-DA-NHAN', [(O, "['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai)", "['vao_vi'].includes(order.tien_le_trang_thai)", 1)], r'✗ C14b ', B),
+  ('BV-NHAN-DIEM-CHUAN-MA', [(SC, 'const maGoc = chuanMa(req.body.code);', "const maGoc = String(req.body.code || '').trim().toUpperCase();", 1)], r'✗ C15 ', B),
+  ('BV-DS-I1-NHAP-LUC', [(DS, "SELECT k, NULLIF(MAX(COALESCE(d, ''), COALESCE(n, '')), '') AS d FROM", 'SELECT k, d FROM', 1)], r'✗ G3d ', B),
+  ('VS-DS-I1-MIN-NHAP', [(DS, "NULLIF(MAX(COALESCE(d, ''), COALESCE(n, '')), '')", "NULLIF(MIN(COALESCE(d, ''), COALESCE(n, '')), '')", 1)], r'✗ G3d ', B),
+  ('VS-MAU-XEM-MA-CU', [(QH, "ma_nhan_diem: { ma: '48217730', diem: 7,", "ma_nhan_diem: { ma: 'TQD-XXXXXXXXXXXX', diem: 7,", 1)], r'✗ B6c ', B),
+  ('BV-MAU-XEM-HET-HAN', [(QH, "diem: 7, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' }", 'diem: 7, han_gio: 24 }', 1)], r'✗ B6c ', B),
+  ('BV-IP-CAU-DU-PHONG-CU', [(QIP, "{data.signup_loi && <div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi}</div>}",
+                             "<div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi || 'Tạo tài khoản app trong 24h để nhận ưu đãi'}</div>", 1)], r'✗ I1c ', B),
 ]
 
 
