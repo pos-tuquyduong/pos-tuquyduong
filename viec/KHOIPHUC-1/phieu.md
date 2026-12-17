@@ -60,3 +60,14 @@ có
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không nới chặn trang tiền cho máy đang có dữ liệu. Không đổi /api/kh. Không xoá dữ liệu ngoài giao dịch khôi phục.
 - Không sửa `bat_bien.js` (chỉ GỌI); cần sửa thì ghi ## Câu hỏi.
+
+## Chat duyệt kế hoạch 3be4b472 (17.12.2026 17:35, chat POS bàn 51) — LUẬT
+Duyệt phương án A ở mọi phần (§2). Trả lời:
+- **Q1: b** — chỉ chặn nhóm ĐỎ như màn Đối soát; "LỆCH CŨ" / "CẦN XEM" vẫn khôi phục và liệt kê trong kết quả + dòng nhật ký. Lý do: đây là đường cứu hộ lúc Turso hỏng —
+  không được để một dòng lệch cũ (quán chưa khai trương, sổ đang có dữ liệu thử) chặn mất đường dựng lại. Phần xếp nhóm GỌI lại hàm của Đối soát, không chép.
+- **Q2:** đúng đề xuất — gộp SAU KENH-1b (I6 + san_tra). Ca diễn tập có đơn sàn ghi CHƯA KIỂM; chat thêm lúc ghép.
+- **Q3:** theo đề xuất — CHÉP `tb_da_gui`, `nv_tb_da_gui`; BỎ `pos_lenh_in`; bảng mục 3 giữ nguyên.
+- **Q4:** theo đề xuất — "máy trống" đếm thêm voucher đã phát, gói khách, thẻ đã mua, gift card đã bán (MỘT vị từ `mayTrong`).
+- **Q5:** chat ĐÃ GHÉP main (có LAM-TRON-1a #242, LAM-LAI-1 #241) → viết luôn ca "tiền thừa chờ nhận quá hạn vẫn quá hạn" và diễn tập có làm tròn + làm lại; I21 tự vào.
+- **Q6: a** — chép y tệp; hướng dẫn 5 bước dặn "xem lại việc đang chờ trước khi duyệt".
+- Bước nâng cấp nếu cần: 094. Code bắt đầu ngay.
