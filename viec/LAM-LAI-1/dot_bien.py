@@ -17,6 +17,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LL, DL, PS, BH = 'server/kho/lamLai.js', 'server/kho/duongLamLai.js', 'server/kho/phatSinh.js', 'server/kho/banHang.js'
 KD, VD, HD, RP = 'server/kho/duLieu.js', 'server/viec/duLieu.js', 'server/utils/hangDoiIn.js', 'server/routes/reports.js'
 CL, IP = 'client/src/utils/lamLai.js', 'client/src/utils/inPhieu.js'
+KC, XP = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/XemPhieu.jsx'
 HUY_BAN = "  return tx.run(`UPDATE kho_phieu SET trang_thai = 'huy', ly_do = ?, nguoi_huy = ?, huy_luc = ? WHERE don_hang_id = ? AND su_co = ? AND trang_thai = 'da_duyet'`,"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -66,7 +67,18 @@ DOT_BIEN = [
   ('VS-to-so-lenh-sau', [(HD, '(m.to_so = ${L}.to_so OR (m.to_so = 0 AND ${L}.to_so >= 0))', '(m.to_so = ${L}.to_so OR m.to_so = 0)', 1)], r'✗ B4b '),
   ('BV-don-app-to-so', [(HD, 'l.${KHONG_GIFT} AND l.to_so >= 0)', 'l.${KHONG_GIFT})', 1)], r'✗ B7 '),
   ('BV-tram-to-lam-lai', [(HD, ': so(l.to_so) < 0 ? await duLieuLamLai(-so(l.to_so)) : await duLieuVe(l.order_id);', ': await duLieuVe(l.order_id);', 1)], r'✗ B2 '),
-  ('BV-in-lai-lan', [(HD, 'soLanIn: so(l.to_so) < 0 ? so(l.lan) : await demLanIn(l.order_id) });', 'soLanIn: await demLanIn(l.order_id) });', 1)], r'✗ B4c '),
+  ('BV-in-lai-lan', [(HD, 'nguoi, toSo < 0 ? cu : soLanIn]);', 'nguoi, soLanIn]);', 1)], r'✗ B4[cd] '),
+  # ── vòng sửa 1 (soát độc lập lần 1) ──
+  ('BV-dong-trung', [(LL, "  if (new Set(dong.map((d) => d.dong_id)).size !== dong.length) return", '  if (false) return', 1)], r'✗ A3 '),
+  ('BV-nguoi-duyet-sai', [(LL, 'if (vuot && !duyet) return huy(400,', 'if (false) return huy(400,', 1)], r'✗ E2 '),
+  ('BV-nguoi-duyet-cai-dat', [(LL, '.filter((n) => viecTinh.duocDuyet(n.role, cd));', ';', 1)], r'✗ E11 '),
+  ('BV-nhat-ky-don', [(LL, '  await ghiNhatKy(orderId, SU_CO, vuot ?', '  if (false) await ghiNhatKy(orderId, SU_CO, vuot ?', 1)], r'✗ (C7|E2c) '),
+  ('BV-loai-lam-lai-tram', [(HD, 'for (const loai of await loaiLamLai(tx))', "for (const loai of ['pha_che', 'tem'])", 1)], r'✗ B8 '),
+  ('BV-loai-lam-lai-trinh-duyet', [(HD, 'const loai = await loaiLamLai({ queryOne });', "const loai = ['pha_che', 'tem'];", 1)], r'✗ B8 '),
+  ('BV-dem-lan-trinh-duyet', [(HD, 'for (const t of loai) {', 'for (const t of []) {', 1)], r'✗ (B6a|B6c) '),
+  ('BV-tram-dang-bat', [(DL, 'if (id && (await H.docTram()).ma_bam) return', 'if (false) return', 1)], r'✗ B8 '),
+  ('BV-su-co-khong-sua', [(KC, "SU_CO_KHONG_SUA = ['ban_hang', 'lam_lai'];", "SU_CO_KHONG_SUA = ['ban_hang'];", 1)], r'✗ A6 '),
+  ('VS-xem-phieu-so-rieng', [(XP, '!SU_CO_KHONG_SUA.includes(p.su_co)', "p.su_co !== 'ban_hang'", 1)], r'✗ A6 '),
   ('BV-in-chi-ly-lam-lai', [(HD, 'return cha ? [{ ...cha, quantity: Number(d.so_ly) },', 'return cha ? [{ ...cha },', 1)], r'✗ (B6a|B2) '),
   ('BV-tem-lam-lai', [(IP, "const dau = don?.lam_lai ? cat([LAM_LAI, lyDoLamLai(don, m)].filter(Boolean).join(' · ')) : dauDon;", 'const dau = dauDon;', 1)],
    r'✗ (B6b|B2) '),
