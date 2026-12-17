@@ -107,6 +107,10 @@ const tenSanPham = async (csdl, ids) => {
 
 // ═════════════════════════════ KHO-2a ═════════════════════════════
 const DA_DUYET = "p.trang_thai = 'da_duyet' AND p.loai <> 'DH'";   // KHO-2b: đơn đặt hàng không đổi tồn
+/** LAM-LAI-1: MỘT vị từ "lượt làm lại còn giữ số ly + hạn mức" (bảng kho_lam_lai bí danh `l`; MỘT dấu ? = lúc xét) cho câu chặn số ly, hạn mức dùng
+ *  nội bộ chung (phatSinh.daDungHanMuc) và Đối soát: đã làm, hoặc đang chờ duyệt mà yêu cầu còn chờ, còn hạn — từ chối / hết hạn tự nhả, không cần ai ghi. */
+const LAM_LAI_CON_GIU = `(l.trang_thai = 'da_lam' OR (l.trang_thai = 'cho_duyet' AND EXISTS (SELECT 1 FROM pos_yeu_cau y WHERE y.loai = 'lam_lai'
+  AND y.doi_tuong_id = l.id AND y.trang_thai = 'cho' AND y.het_han > ?)))`;
 const KHOA_HAN_MUC_DAT_HANG = 'kho_han_muc_dat_hang';
 const KHOA_HAN_MUC_NOI_BO = 'kho_han_muc_noi_bo';
 const theoId = (ds, khoa = 'id') => new Map(ds.map((r) => [Number(r[khoa]), r]));
@@ -301,6 +305,9 @@ async function huyPhieu(tx, id, lyDo, nguoi, luc, { choSua = false } = {}) {
   const cu = await tx.queryOne('SELECT su_co, loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
   if (cu?.su_co === 'ban_hang') {
     return { loi: [409, { error: 'Phiếu bán hàng chỉ đổi theo đơn — huỷ đơn để trả kho', code: 'PHIEU_BAN_HANG' }] };
+  }
+  if (cu?.su_co === 'lam_lai') {   // LAM-LAI-1: sổ làm lại chỉ thêm — huỷ lẻ phiếu làm Đối soát (Hao hụt) lệch kho
+    return { loi: [409, { error: 'Phiếu làm lại ly không huỷ / sửa được — ly đã pha bỏ đi', code: 'PHIEU_LAM_LAI' }] };
   }
   // chỉ phiếu còn hiệu lực (phiếu đã huỷ → PHIEU_DA_XU_LY như cũ); phiếu kiểm kê không sửa được → lời không chỉ sang sửa
   if (!choSua && ['cho_duyet', 'da_duyet'].includes(cu?.trang_thai) && (await loDaDung.phanDaDung(tx, id)).length) {
@@ -516,7 +523,8 @@ async function docTon(csdl, bayGio) {
   };
 }
 
-module.exports = { docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
+module.exports = {
+  LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
   demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
   KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };
