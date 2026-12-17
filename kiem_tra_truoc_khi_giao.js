@@ -1107,6 +1107,7 @@ chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);   // IN-CHU-1: màn Cài đặt h
 chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH);   // HIEN-THI-1: điện thoại — màn Bán hàng co giãn (khung chính cột flex cao đúng màn, .bh lấy phần còn lại): thanh "Xem giỏ" / khung giỏ / nút cuối nằm trọn trên thanh đáy + nút tròn dù có 0 / 1 / 2 dải phía trên; tấm chọn món chừa vạch Home; phần đo Chromium chạy khi có trình duyệt
 chayBaiThat('cong_cu/thu_CANDUYET2.js', MT_SACH);   // CAN-DUYET-2: chỉnh ví · cấp / thu hồi Kim Cương · huỷ gift card qua Cần duyệt (một yêu cầu chờ, duyệt một lần, kiểm lại lúc duyệt, quản lý mật khẩu khi cài ql)
 chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH);   // LAM-TRON-1: tiền mặt làm tròn 1.000đ — bảng viết tay, phiên + POST /orders, ví lẻ cùng giao dịch, mã bill trong giao dịch, huỷ / đơn thử, két + khối đối soát, I21
+chayBaiThat('cong_cu/thu_KHOIPHUC1.js', MT_SACH);   // KHOIPHUC-1: khôi phục sổ tiền CHỈ vào máy trống (một vị từ đo trong giao dịch) — PIN chủ quán, tất cả hoặc không, kiểm sổ bất biến chặn nhóm ĐỎ, không hồi sinh máy cũ / phiên / khách đã xoá, nhật ký Cài đặt; diễn tập A → B ở --day-du
 chayBaiThat('cong_cu/thu_LAMLAI1.js', MT_SACH);   // LAM-LAI-1: làm lại ly — kho như bán (phiếu lam_lai, cỡ + topping), tiền đơn không đổi, in LÀM LẠI (to_so âm), hạn mức nội bộ CHUNG + người duyệt được chọn, trần số ly, huỷ đơn không trả phần làm lại, Đối soát Hao hụt
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
@@ -1143,6 +1144,8 @@ const NGUONG_BAT_BIEN = 18;   // 10 → 16: LUOI-1 thêm I12–I17; 16 → 18: P
     chac(`bánh cóc giả lập: ≥ ${NGUONG_KICH_BAN} kịch bản, ≥ ${NGUONG_BAT_BIEN} bất biến`,
       !!m && +m[1] >= NGUONG_KICH_BAN && +m[2] >= NGUONG_BAT_BIEN, m ? m[0] : 'không thấy dòng tổng của giả lập');
     chayBaiThat('cong_cu/thu_gia_lap.js', MT_SACH, 120000, true);
+    // KHOIPHUC-1 (chủ quán nghiệm thu 9): máy A bán thật 4 lượt giả lập → tệp → máy B trống → khôi phục → sổ sạch + từng trang bằng A
+    chayBaiThat('cong_cu/thu_KHOIPHUC1_dien_tap.js', MT_SACH, 120000, true);
   }
   // S3 — I4/I5 chép danh sách trắng ví (wallets.js không export): hai bản phải đi cùng nhau
   const dsVi = (p) => {
