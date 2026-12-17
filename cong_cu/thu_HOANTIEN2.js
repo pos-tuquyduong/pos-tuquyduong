@@ -289,6 +289,12 @@ async function main() {
     await db.run('UPDATE pos_hoan_tien SET nguoi = ? WHERE id = ?', [ten.nv, ckNv]);
     const a5 = await goi('nv', 'POST', `/hoan/${ckNv}/anh`, jpg, 'image/jpeg');
     k('H8e nhân viên LÀ người duyệt khoản → gắn ảnh 200', !!ckNv && la(a5, 200), moTa(a5));
+    // C5 (chat 17.12, vòng sửa 4): người XEM ảnh biên lai = người được GẮN ảnh (cùng vị từ: người duyệt khoản / quản lý / chủ quán); người khác → 403
+    const [v0, v1, v2, v3] = [await goi('nv', 'GET', `/hoan/${ckId}/anh`), await goi('ql2', 'GET', `/hoan/${ckId}/anh`), await goi('chu', 'GET', `/hoan/${ckId}/anh`),
+      await goi('nv', 'GET', `/hoan/${ckNv}/anh`)];
+    k('H8f xem ảnh biên lai: nhân viên không duyệt khoản → 403 KHONG_QUYEN_ANH, không có ảnh trong trả lời; quản lý, chủ quán → 200; nhân viên LÀ người duyệt → 200',
+      la(v0, 403, 'KHONG_QUYEN_ANH') && !v0.j.anh && la(v1, 200) && /^data:image\/jpeg;base64,/.test(v1.j.anh || '') && la(v2, 200) && la(v3, 200) && !!v3.j.anh,
+      `${moTa(v0)} ${moTa(v1)} ${moTa(v2)} ${moTa(v3)}`);
     const a4 = await goi('ql1', 'POST', `/hoan/${tmId}/anh`, jpg, 'image/jpeg');
     k('H8c ảnh biên lai chỉ cho khoản chuyển khoản → 409 KHONG_PHAI_CK', la(a4, 409, 'KHONG_PHAI_CK'), moTa(a4));
     const p1 = await goi('nv', 'POST', `/hoan/${tmId}/in`);
@@ -906,6 +912,15 @@ async function main() {
     const coX = (h) => (h.j.da_xu_ly || []).some((t) => t.id === yId(x4));
     k('H37f hoàn CK (có số TK) đã duyệt: "Đã xử lý hôm nay" của ql2 (không được chọn) KHÔNG có, không lộ số TK; ql1 và chủ quán có', la(x4, 200) && la(dy4, 200)
       && la(h2, 200) && !coX(h2) && !JSON.stringify(h2.j).includes('5556667778') && coX(h1) && coX(hc), `${moTa(x4)} ${moTa(dy4)} ql2 ${coX(h2)} ql1 ${coX(h1)} chủ ${coX(hc)}`);
+    // H37g (soát vòng 3 lỗi 1 — C4): chủ quán LÀM THẲNG hoàn CK → người duyệt = chính chủ quán (không để trống) → chỉ chủ quán thấy, mọi quản lý KHÔNG thấy số TK
+    const d5 = await ban(50000, { sl: 2 });
+    const x5 = await lamThang({ order_id: d5.id, so_tien: 3000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '4443332221', ngan_hang: 'ACB', ten: 'PHAM THI D' } });
+    const [g1, g2, gc] = [await goi('ql1', 'GET', '/viec/hop'), await goi('ql2', 'GET', '/viec/hop'), await goi('chu', 'GET', '/viec/hop')];
+    const coY = (h) => (h.j.da_xu_ly || []).some((t) => t.id === yId(x5));
+    const chon5 = await db.queryOne("SELECT nguoi_duyet_chon AS c FROM pos_yeu_cau WHERE id = ?", [yId(x5)]);
+    k('H37g chủ quán làm thẳng hoàn CK: người duyệt ghi = chủ quán; "Đã xử lý hôm nay" của ql1 và ql2 KHÔNG có, không lộ số TK; chủ quán có', la(x5, 200)
+      && chon5?.c === ten.chu && la(g1, 200) && la(g2, 200) && !coY(g1) && !coY(g2) && !JSON.stringify(g1.j).includes('4443332221')
+      && !JSON.stringify(g2.j).includes('4443332221') && coY(gc), `${moTa(x5)} chọn ${chon5?.c} ql1 ${coY(g1)} ql2 ${coY(g2)} chủ ${coY(gc)}`);
   });
 
   // ═══ H38 (soát vòng 2 lỗi 4) — nhật ký "hết hạn" / "hết hiệu lực" chỉ cho dòng đổi THẬT; nhật ký hỏng ngoài giao dịch không làm hỏng hộp / duyệt ═══
