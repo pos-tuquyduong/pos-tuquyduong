@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ KHOIPHUC-1 — khôi phục SỔ TIỀN từ tệp sao lưu vào máy TRỐNG (chủ quán + PIN, một giao dịch, tự kiểm sổ)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:
+ *      node cong_cu/thu_KHOIPHUC1.js [--may-chu <thư mục server>]
+ *  Khuôn thu_SAOLUU2.js: database.js thật + libsql thật trên kho TẠM, route backup thật. Máy A (nguồn, dữ liệu dựng bằng SQL đúng sổ — bài
+ *  tự kiểm A sạch bằng chính các bất biến trước khi dùng), tệp = /export-all THẬT của A; các máy trống B.. là đích. Ca: viec/KHOIPHUC-1/ke_hoach.md
+ *  mục 5 + 11.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_khoiphuc1_'));
+const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+const express = require(path.join(GOC, 'node_modules', 'express'));
+const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+process.env.JWT_SECRET = 'thu_khoiphuc1_' + Date.now();
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const moTa = (r) => `HTTP ${r.status}${r.code ? ' · ' + r.code : ''}${r.error ? ' · ' + r.error : ''}`.slice(0, 400);
+const LOI_MAY_CO = 'Máy đang có dữ liệu bán hàng — chỉ khôi phục sổ tiền vào máy trống';
+const PIN_A = '1111', PIN_B = '2468';
+const NGAY = '2026-12-10';   // mọi dòng sổ "mới" — sau mọi mốc AP_DUNG_TU của Đối soát (lệch ở ngày này là ĐỎ)
+
+/** Một máy chủ trên kho tạm riêng (khuôn thu_SAOLUU2.dungMay). moc: hàm chạy MỘT lần ngay trước giao dịch ghi kế tiếp (khuôn giả lập KB11). */
+async function dungMay(ten) {
+  const file = path.join(THU_MUC, ten + '.db');
+  for (const m of Object.keys(require.cache)) if (m.startsWith(MAY_CHU + path.sep)) delete require.cache[m];
+  const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+  require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
+    exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + file } }), diaChiSX: () => '', FILE_THU: file } };
+  imLang();
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  await db.initDatabase();
+  const may = { moc: null };
+  const txGoc = db.beginTransaction;
+  db.beginTransaction = async (...a) => { const m = may.moc; may.moc = null; if (m) await m(); return txGoc(...a); };   // TRƯỚC khi route nạp
+  const app = express();
+  app.use(express.json());
+  app.use('/api/pos/backup', require(path.join(MAY_CHU, 'routes', 'backup.js')));
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const doiSoat = require(path.join(MAY_CHU, 'utils', 'doiSoat.js'));
+  const diemKhach = require(path.join(MAY_CHU, 'utils', 'diemKhach.js'));
+  noiLai();
+  const goc = `http://127.0.0.1:${sv.address().port}/api/pos/backup`;
+  const chu = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
+  const them = async (role) => Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)",
+    [`${role}_${ten}`, role, role])).lastInsertRowid);
+  const the = { chu: jwt.sign({ userId: chu.id }, process.env.JWT_SECRET), ql: jwt.sign({ userId: await them('manager') }, process.env.JWT_SECRET),
+    nv: jwt.sign({ userId: await them('staff') }, process.env.JWT_SECRET) };
+  const goi = async (method, url, body, ai = 'chu') => {
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers: { Authorization: 'Bearer ' + the[ai] }, body });
+      const kieu = r.headers.get('content-type') || '';
+      if (!kieu.includes('json')) return { status: r.status, tep: Buffer.from(await r.arrayBuffer()) };
+      let j = {}; try { j = await r.json(); } catch { /* không phải JSON */ }
+      return { ...j, status: r.status };
+    } finally { noiLai(); }
+  };
+  const gui = (tep, { duong = '/restore', ai = 'chu', pin = PIN_B, ten: tenTep = 'POS-backup-2026-12-10.xlsx' } = {}) => {
+    const f = new FormData();
+    f.append('file', new Blob([tep]), tenTep);
+    if (pin != null) f.append('pin', pin);
+    return goi('POST', duong, f, ai);
+  };
+  const bam = async () => {   // băm MỌI bảng (trừ sqlite_*) — "không đổi gì"
+    const h = crypto.createHash('sha1');
+    for (const { name } of await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")) {
+      h.update(name + JSON.stringify(await db.query(`SELECT * FROM ${name} ORDER BY rowid`)));
+    }
+    return h.digest('hex');
+  };
+  const datPin = async (pin) => db.run(`INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'chu', ?)
+    ON CONFLICT(id) DO UPDATE SET pin_bam = excluded.pin_bam, sai = 0, khoa_den = NULL`, [bcrypt.hashSync(pin, 4), NGAY + 'T08:00:00']);
+  return { ten, db, sv, may, goi, gui, bam, datPin, doiSoat, diemKhach };
+}
+
+/** Máy A — sổ nhỏ ĐÚNG luật (bài tự kiểm bằng bất biến ở [A0]): khách + ví nạp, khách cũ (sổ ví ngày cũ), đơn vãng lai có mã bill đã dùng, đơn
+ *  vãng lai tiền thừa CHỜ (hết hạn — tạo trước hôm nay > 24 giờ), đơn khách có điểm, khách đã tự xoá TK, vài trang LUÔN BỎ có dòng. */
+async function dungDuLieuA(A) {
+  const r = (sql, a = []) => A.db.run(sql, a);
+  const t = (gio) => `${NGAY}T${gio}`;
+  await A.datPin(PIN_A);
+  await r("UPDATE pos_settings SET value = 'true' WHERE key = 'loyalty_enabled'");
+  await r("UPDATE pos_settings SET value = '10000' WHERE key = 'loyalty_earn_per_amount'");
+  await r("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0901000001', 'Khách Một', ?)", [t('08:00:00')]);
+  await r("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0901000002', 'Khách Cũ', '2026-09-01T08:00:00')");
+  const xoa = Number((await r("INSERT INTO pos_customers (phone, name, created_at, phien_so) VALUES ('tam', 'tam', ?, 1)", [t('08:00:00')])).lastInsertRowid);
+  await r('UPDATE pos_customers SET phone = ?, name = ? WHERE id = ?', [`XOA-${xoa}`, `Khách đã xoá #${xoa}`, xoa]);
+  await r(`INSERT INTO pos_xoa_tai_khoan (khach_id, luc, so_du_bo, diem_bo, so_voucher, so_goi, gia_tri_goi, so_the, phien_so)
+    VALUES (?, ?, 0, 0, 0, 0, 0, 0, 1)`, [xoa, t('09:00:00')]);
+  // ví: Khách Một nạp 50.000 (mới); Khách Cũ nạp 20.000 ngày 01.09 (trước mốc I4 của Đối soát → lệch ở đây là LỆCH CŨ)
+  for (const [sdt, tien, luc] of [['0901000001', 50000, t('09:00:00')], ['0901000002', 20000, '2026-09-01T09:00:00']]) {
+    await r(`INSERT INTO pos_wallets (phone, balance, total_topup, total_spent, created_at, updated_at, thuong, qua) VALUES (?, ?, ?, 0, ?, ?, 0, 0)`, [sdt, tien, tien, luc, luc]);
+    await r(`INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, balance_before, balance_after, payment_method, created_by, created_at, thuong, qua)
+      VALUES (?, 'Khách', 'topup', ?, 0, ?, 'cash', 'chu', ?, 0, 0)`, [sdt, tien, tien, luc]);
+  }
+  const don = async (code, gio, them = {}) => Number((await r(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, discount, total, payment_method,
+      cash_amount, transfer_amount, balance_amount, status, payment_status, debt_amount, created_by, created_at, lam_tron, tien_le_trang_thai)
+    VALUES (?, ?, ?, ?, 0, ?, 'cash', ?, 0, 0, 'completed', 'paid', 0, 'chu', ?, ?, ?)`,
+  [code, them.sdt ?? null, them.ten ?? null, them.tong, them.tong, them.tong, t(gio), them.lamTron ?? null, them.tt ?? null])).lastInsertRowid);
+  const o1 = await don('KP-A1', '10:00:00', { tong: 45000 });
+  await don('KP-A2', '10:30:00', { tong: 45400, lamTron: 600, tt: 'cho' });   // tiền thừa 600 CHỜ nhận — tạo 10.12, hạn 24 giờ → đã hết hạn
+  const o3 = await don('KP-A3', '11:00:00', { tong: 30000, sdt: '0901000001', ten: 'Khách Một' });
+  await r("INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, created_by, created_at) VALUES ('0901000001', 'earn', 3, ?, 'chu', ?)", [o3, t('11:00:00')]);
+  await r(`INSERT INTO pos_signup_codes (code, order_id, issued_at, claimed_at, claimed_phone) VALUES ('KPMA01', ?, ?, ?, '0903000003')`, [o1, t('10:00:00'), t('10:05:00')]);
+  // trang LUÔN BỎ có dòng (bảng mục 3 kế hoạch) + một dòng sổ tin đã gửi (Q3: CHÉP)
+  await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'web', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
+  await r(`INSERT INTO tb_da_gui (ma_don, loai_tin, luc, so_may, so_thanh_cong) VALUES ('KP-A3', 'xong', ?, 1, 1)`, [t('11:05:00')]);
+  await r(`INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'hoa_don', 1, 1, 1, 0, 'quay', 'cho', ?, 'chu')`, [o1, t('10:00:01')]);
+  return { xoa };
+}
+
+/** Lệch của A theo ĐÚNG lời gọi của Đối soát (ctx.thuc, bỏ BO_QUA = I7) — gốc phải sạch thì các ca mới có nghĩa. */
+async function lechCua(M) {
+  const BB = M.doiSoat.BAT_BIEN;
+  const q = (sql, a = []) => M.db.query(sql, a);
+  const ra = [];
+  for (const ten of Object.keys(BB)) if (ten !== 'I7') for (const l of await BB[ten](q, { thuc: true })) ra.push(`${ten}: ${l}`);
+  return ra;
+}
+
+const docTep = (tep) => XLSX.read(tep, { type: 'buffer' });
+const ghiTep = (wb) => XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+/** Chép tệp rồi sửa: sua(wb, dongCua(nhãn), datDong(nhãn, dòng)). */
+function sua(tep, fn) {
+  const wb = docTep(tep);
+  const dongCua = (nhan) => XLSX.utils.sheet_to_json(wb.Sheets[nhan], { defval: null });
+  const datDong = (nhan, dong) => { wb.Sheets[nhan] = XLSX.utils.json_to_sheet(dong); };
+  fn(wb, dongCua, datDong);
+  return ghiTep(wb);
+}
+const boTrang = (tep, ...nhan) => sua(tep, (wb) => { for (const n of nhan) { wb.SheetNames = wb.SheetNames.filter((s) => s !== n); delete wb.Sheets[n]; } });
+const oCua = (wb, s) => JSON.stringify(XLSX.utils.sheet_to_json(wb.Sheets[s] || {}, { header: 1, defval: '∅' }));
+
+async function main() {
+  console.log('\nTHỬ KHOIPHUC-1 — khôi phục sổ tiền vào máy trống');
+  const A = await dungMay('a');
+  const { xoa } = await dungDuLieuA(A);
+
+  muc('[A0] máy A sạch sổ (điều kiện để mọi ca dưới có nghĩa)');
+  const lechA = await lechCua(A);
+  k('A0 máy A: 0 lệch bất biến (ctx.thuc, bỏ I7 như Đối soát)', !lechA.length, lechA.join(' | '));
+  const xa = await A.goi('GET', '/export-all');
+  const TEP = xa.tep;
+  k('A0b /export-all của A ra tệp', xa.status === 200 && !!TEP, moTa(xa));
+  const wbA = docTep(TEP);
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[K5] máy ĐANG BÁN (A) — như hôm nay');
+  {
+    const truoc = await A.bam();
+    const x = await A.gui(TEP, { pin: null });
+    k('T11b tệp có trang tiền, máy đang bán, KHÔNG gửi PIN → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN (không hỏi PIN trước), còn trường bang, lời "Máy đang có dữ liệu…"',
+      x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && Array.isArray(x.bang) && x.bang.length > 0 && String(x.error).includes(LOI_MAY_CO)
+      && (await A.bam()) === truoc, moTa(x));
+    const x2 = await A.gui(TEP, { pin: PIN_A });
+    k('T2 máy có đơn + PIN đúng → vẫn 400 "Máy đang có dữ liệu…", kho không đổi', x2.status === 400 && x2.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN'
+      && String(x2.error).includes(LOI_MAY_CO) && (await A.bam()) === truoc, moTa(x2));
+    const xp = await A.gui(TEP, { duong: '/preview-restore', pin: null });
+    k('T12b xem trước trên máy có dữ liệu → 400 cùng lời', xp.status === 400 && xp.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && String(xp.error).includes(LOI_MAY_CO), moTa(xp));
+    const danhMuc = sua(TEP, (wb) => { wb.SheetNames = wb.SheetNames.filter((s) => ['_Metadata', 'Sản phẩm', 'Cài đặt'].includes(s)); });
+    const x3 = await A.gui(danhMuc, { pin: null });
+    const conDon = Number((await A.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n);
+    k('T11 tệp chỉ danh mục (Sản phẩm, Cài đặt), máy đang bán, KHÔNG PIN → 200 như hôm nay; đơn giữ nguyên', x3.status === 200 && conDon === 3, `${moTa(x3)} · đơn ${conDon}`);
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B] máy TRỐNG — các ca bị chặn (máy B phải còn y nguyên)');
+  const B = await dungMay('b');
+  await B.datPin(PIN_B);
+  await B.db.run("INSERT INTO pos_settings (key, value, updated_at) VALUES ('khoa_sao_luu_pos', 'bam_khoa_cua_B', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [NGAY + 'T07:00:00']);
+  await B.db.run("INSERT INTO pos_wallets (phone, balance, total_topup, total_spent, created_at, updated_at, thuong, qua) VALUES ('0988000000', 0, 0, 0, ?, ?, 0, 0)", [NGAY + 'T07:00:00', NGAY + 'T07:00:00']);   // ví rỗng: vẫn là máy trống (K5)
+  const bamB0 = await B.bam();
+  const giu = async (ten, x, dk) => k(ten, dk(x) && (await B.bam()) === bamB0, moTa(x));
+  await giu('T4 quản lý → 403 (khôi phục)', await B.gui(TEP, { ai: 'ql' }), (x) => x.status === 403);
+  await giu('T4b nhân viên → 403 (khôi phục)', await B.gui(TEP, { ai: 'nv' }), (x) => x.status === 403);
+  await giu('T4c quản lý → 403 (xem trước)', await B.gui(TEP, { duong: '/preview-restore', ai: 'ql' }), (x) => x.status === 403);
+  await giu('T5 thiếu PIN → 400 PIN_CHU_QUAN_SAI (cổng PIN chủ quán)', await B.gui(TEP, { pin: null }), (x) => x.status === 400 && x.code === 'PIN_CHU_QUAN_SAI');
+  await giu('T5b sai PIN → 400 PIN_CHU_QUAN_SAI', await B.gui(TEP, { pin: '9999' }), (x) => x.status === 400 && x.code === 'PIN_CHU_QUAN_SAI');
+  await B.db.run('UPDATE pos_pin_chu_quan SET sai = 0');
+  // mỗi vế của "máy trống" một ca: thêm ĐÚNG một thứ, chặn, gỡ ra
+  const veTrong = [
+    ['T3a 0 đơn, 1 dòng sổ ví', "INSERT INTO pos_balance_transactions (customer_phone, type, amount, created_at, thuong, qua) VALUES ('0977', 'topup', 0, '2026-12-01T00:00:00', 0, 0)", 'pos_balance_transactions'],
+    ['T3b 0 đơn 0 sổ, 1 ví số dư ≠ 0', "UPDATE pos_wallets SET balance = 1000 WHERE phone = '0988000000'", null],
+    ['T3c chỉ 1 dòng điểm', "INSERT INTO pos_point_transactions (customer_phone, type, points, created_at) VALUES ('0977', 'earn', 1, '2026-12-01T00:00:00')", 'pos_point_transactions'],
+    ['T3d chỉ 1 đơn', "INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('KP-B1', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')", 'pos_orders'],
+    ['T3e (Q4) chỉ 1 voucher đã phát', "INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, nguon) VALUES ('KPVC', '0977', 'active', '2026-12-01T00:00:00', 'gioi_thieu')", 'pos_voucher_grants'],
+    ['T3f (Q4) chỉ 1 gói khách', "INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty, created_at) VALUES ('0977', 1, 1, '2026-12-01T00:00:00')", 'pos_customer_packages'],
+    ['T3g (Q4) chỉ 1 dòng mua thẻ', "INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, purchased_at, expires_at, loai) VALUES ('0977', 1, 'Vàng', 0, '2026-12-01T00:00:00', '2027-12-01T00:00:00', 'mua')", 'pos_membership_purchases'],
+    ['T3h (Q4) chỉ 1 gift card đã bán', "INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, khuyen_mai, order_id, mua_luc, het_han_nhap, lan_in) VALUES ('KPGC', 1, 'Thẻ', 100000, 100000, 0, 1, '2026-12-01T00:00:00', '2027-12-01T00:00:00', 0)", 'pos_gift_card'],
+  ];
+  for (const [ten, sql, bang] of veTrong) {
+    let chen = null;
+    try { await B.db.run(sql); chen = true; } catch (e) { chen = e.message; }
+    if (chen !== true) { k(`${ten} → (dựng ca hỏng: ${String(chen).slice(0, 120)})`, false); continue; }
+    const truoc = await B.bam();
+    const x = await B.gui(TEP);
+    k(`${ten} → 400 "Máy đang có dữ liệu…", kho không đổi`, x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && String(x.error).includes(LOI_MAY_CO)
+      && (await B.bam()) === truoc, moTa(x));
+    if (bang) await B.db.run(`DELETE FROM ${bang}`); else await B.db.run("UPDATE pos_wallets SET balance = 0 WHERE phone = '0988000000'");
+  }
+  k('T3 sau các ca vế: máy B về y trạng thái đầu', (await B.bam()) === bamB0);
+
+  const tepLech = sua(TEP, (wb, dong, dat) => { const d = dong('Giao dịch số dư'); d.find((x) => x.customer_phone === '0901000001').amount = 40000; dat('Giao dịch số dư', d); });
+  {
+    const x = await B.gui(tepLech);
+    await giu('T6 tệp sửa tay 1 dòng sổ ví (mới) lệch số dư → 400 KHOI_PHUC_SO_LECH nêu I4, máy vẫn trống', x,
+      (y) => y.status === 400 && y.code === 'KHOI_PHUC_SO_LECH' && (y.lech || []).some((l) => l.bat_bien === 'I4' && /0901000001/.test(l.mo_ta)));
+  }
+  const tepTrung = sua(TEP, (wb, dong, dat) => { const d = dong('Đơn hàng'); d.push({ ...d[0] }); dat('Đơn hàng', d); });
+  await giu('T6b dòng hỏng (trùng khoá) ở trang Đơn hàng → 400 KHOI_PHUC_DONG_HONG nêu trang + dòng, không ghi gì', await B.gui(tepTrung),
+    (x) => x.status === 400 && x.code === 'KHOI_PHUC_DONG_HONG' && x.trang === 'Đơn hàng' && Number(x.dong) > 1);
+  const tepHongDM = sua(TEP, (wb, dong, dat) => { const d = dong('Sổ nợ kho'); d.push({ id: 1 }, { id: 1 }); dat('Sổ nợ kho', d); });
+  await giu('T6c dòng hỏng ở trang SAU các trang tiền (Sổ nợ kho) → 400, không còn dòng tiền nào (tất cả hoặc không)', await B.gui(tepHongDM),
+    (x) => x.status === 400 && x.code === 'KHOI_PHUC_DONG_HONG' && x.trang === 'Sổ nợ kho');
+  await giu('T18 tệp MỘT bảng (khuôn /export/:table — Đơn hàng) → 400 KHOI_PHUC_TEP_KHONG_DU',
+    await B.gui(sua(TEP, (wb) => { wb.SheetNames = ['Đơn hàng', '_Metadata']; wb.Sheets._Metadata = XLSX.utils.json_to_sheet([{ backup_date: NGAY + 'T12:00:00', tables: 'pos_orders' }]); })),
+    (x) => x.status === 400 && x.code === 'KHOI_PHUC_TEP_KHONG_DU');
+  await giu('T18b tệp toàn bộ bị xoá trang "Giao dịch số dư" → 400 KHOI_PHUC_TEP_KHONG_DU nêu trang thiếu', await B.gui(boTrang(TEP, 'Giao dịch số dư')),
+    (x) => x.status === 400 && x.code === 'KHOI_PHUC_TEP_KHONG_DU' && JSON.stringify(x.thieu || []).includes('Giao dịch số dư'));
+  const tepKhachLo = sua(TEP, (wb, dong, dat) => { const d = dong('Khách hàng'); d.find((x) => Number(x.id) === xoa).phone = '0909999999'; dat('Khách hàng', d); });
+  await giu('T14b tệp đưa SĐT thật trở lại cho khách đã tự xoá → 400 KHOI_PHUC_KHACH_DA_XOA', await B.gui(tepKhachLo),
+    (x) => x.status === 400 && x.code === 'KHOI_PHUC_KHACH_DA_XOA');
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B] xem trước + khôi phục thành công');
+  {
+    const xp = await B.gui(TEP, { duong: '/preview-restore', pin: null });
+    const t = xp.tom_tat || {};
+    k('T12 xem trước máy trống → 200 + tóm tắt = số TÍNH TAY: 3 đơn · ví 70.000 · điểm còn hạn 3 · ngày đơn cuối 10.12 11:00 · ngày sao lưu có',
+      xp.status === 200 && t.so_don === 3 && t.tong_vi === 70000 && t.tong_diem === 3 && t.ngay_don_cuoi === NGAY + 'T11:00:00' && !!t.ngay_sao_luu,
+      `${moTa(xp)} · ${JSON.stringify(t)}`);
+    k('T12c xem trước không ghi gì', (await B.bam()) === bamB0);
+  }
+  const pinB0 = (await B.db.queryOne('SELECT pin_bam FROM pos_pin_chu_quan WHERE id = 1')).pin_bam;
+  const x1 = await B.gui(TEP, { ten: 'POS-backup-2026-12-10.xlsx' });
+  k('T1 máy trống + tệp đủ + PIN → 200', x1.status === 200 && x1.success === true, moTa(x1));
+  k('T1b kiểm sổ: 0 dòng ĐỎ (so_sach.do = 0)', x1.so_sach && x1.so_sach.do === 0, JSON.stringify(x1.so_sach));
+  {
+    const xb = await B.goi('GET', '/export-all');
+    const wbB = docTep(xb.tep);
+    const daChep = (x1.results || []).filter((r) => r.status === 'restored').map((r) => r.sheet);
+    const lech = daChep.filter((s) => s !== 'Cài đặt' && oCua(wbA, s) !== oCua(wbB, s));
+    const can = ['Khách hàng', 'Số dư', 'Đơn hàng', 'Giao dịch số dư', 'Giao dịch điểm thưởng', 'Mã ưu đãi khách mới', 'Khách tự xoá tài khoản', 'App - Tin đã gửi'];
+    k(`T1c các trang tiền + khách được chép và BẰNG máy A từng ô (${can.length} trang chính)`, can.every((s) => daChep.includes(s)) && !lech.length,
+      `thiếu: ${can.filter((s) => !daChep.includes(s)).join(', ')} · lệch: ${lech.join(', ')}`);
+    const lechB = await lechCua(B);
+    k('T1d bất biến trên B sau khôi phục: 0 lệch', !lechB.length, lechB.join(' | '));
+    const kq = Object.fromEntries((x1.results || []).map((r) => [r.sheet, r]));
+    k('T13 trang LUÔN BỎ (PIN chủ quán, Máy nhận thông báo, Lệnh in) → skipped, không chặn cả tệp', ['PIN chủ quán', 'App - Máy nhận thông báo', 'Lệnh in (trạm in)']
+      .every((s) => kq[s]?.status === 'skipped'), JSON.stringify(['PIN chủ quán', 'App - Máy nhận thông báo', 'Lệnh in (trạm in)'].map((s) => kq[s])));
+    const pinB1 = (await B.db.queryOne('SELECT pin_bam FROM pos_pin_chu_quan WHERE id = 1'))?.pin_bam;
+    const dem = async (b) => Number((await B.db.queryOne(`SELECT COUNT(*) AS n FROM ${b}`)).n);
+    k('T13b PIN của B giữ nguyên; máy nhận thông báo / lệnh in của A không sang B', pinB1 === pinB0 && (await dem('tb_thiet_bi')) === 0 && (await dem('pos_lenh_in')) === 0);
+    const khoa = await B.db.queryOne("SELECT value FROM pos_settings WHERE key = 'khoa_sao_luu_pos'");
+    k('T13c khoá sao lưu tự động của B giữ nguyên', khoa?.value === 'bam_khoa_cua_B', JSON.stringify(khoa));
+    const kh = await B.db.queryOne('SELECT phone, phien_so FROM pos_customers WHERE id = ?', [xoa]);
+    k('T14 khách đã tự xoá vẫn ẩn danh (XOA-), phien_so = tệp; nhật ký xoá chép theo', kh?.phone === `XOA-${xoa}` && Number(kh?.phien_so) === 1
+      && (await dem('pos_xoa_tai_khoan')) === 1, JSON.stringify(kh));
+    const ma = await B.db.queryOne("SELECT claimed_at, claimed_phone FROM pos_signup_codes WHERE code = 'KPMA01'");
+    k('T15 mã bill đã dùng vẫn là đã dùng', ma?.claimed_at === NGAY + 'T10:05:00' && ma?.claimed_phone === '0903000003', JSON.stringify(ma));
+    imLang();
+    const diemA = await A.diemKhach.layDiemKhach('0901000001'), diemB = await B.diemKhach.layDiemKhach('0901000001');
+    const lt = (await B.doiSoat.tongHop(NGAY, NGAY)).lam_tron;
+    noiLai();
+    k('T16 điểm đọc bằng hàm của /api/kh (layDiemKhach) trên B = A', diemB?.points === 3 && diemA?.points === 3, `${JSON.stringify(diemA?.points)} / ${JSON.stringify(diemB?.points)}`);
+    k('T19 tiền thừa CHỜ nhận đã quá hạn trong tệp vẫn quá hạn ở B (Đối soát: hết hạn 600đ, chờ 0đ)', lt?.het_han === 600 && lt?.cho === 0, JSON.stringify(lt));
+    const nk = await B.db.query("SELECT ai, moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_so_tien'");
+    k('T17 nhật ký: đúng MỘT dòng "Khôi phục sổ tiền từ tệp POS-backup-2026-12-10.xlsx (ngày đơn cuối …)", người = chủ quán', nk.length === 1
+      && /Khôi phục sổ tiền từ tệp POS-backup-2026-12-10\.xlsx \(ngày đơn cuối 2026-12-10/.test(String(nk[0].moi)) && !!nk[0].ai, JSON.stringify(nk));
+  }
+  {
+    const truoc = await B.bam();
+    const x = await B.gui(TEP);
+    k('T8 khôi phục lần 2 (máy đã có dữ liệu) → 400, không đổi gì', x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && (await B.bam()) === truoc, moTa(x));
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[C] hai lần bấm cùng lúc');
+  {
+    const C = await dungMay('c');
+    await C.datPin(PIN_B);
+    const [p, q] = await Promise.all([C.gui(TEP), C.gui(TEP)]);
+    const ma = [p.status, q.status].sort();
+    const n = Number((await C.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n);
+    k('T9 đua: đúng MỘT 200, lần kia 400 / 409; đơn = 3 (không nhân đôi)', ma[0] === 200 && [400, 409].includes(ma[1]) && n === 3, `${moTa(p)} | ${moTa(q)} · đơn ${n}`);
+  }
+
+  muc('[D] máy trống lúc xem, có đơn chen vào TRƯỚC giao dịch ghi');
+  {
+    const D = await dungMay('d');
+    await D.datPin(PIN_B);
+    D.may.moc = () => D.db.run("INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('KP-CHEN', 0, 'cash', 'completed', 'paid', '2026-12-11T00:00:00')");
+    const x = await D.gui(TEP);
+    const n = Number((await D.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n);
+    k('T10 đo máy trống TRONG giao dịch: đơn chen vào sau phép đo sớm → 400, chỉ còn đúng đơn chen', x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && n === 1, `${moTa(x)} · đơn ${n}`);
+  }
+
+  muc('[E] tệp cũ ghi trước GIO-VN-1 (giờ UTC đuôi Z)');
+  {
+    const E = await dungMay('e');
+    await E.datPin(PIN_B);
+    const tepCu = sua(TEP, (wb, dong, dat) => {
+      const m = dong('_Metadata'); m[0].backup_date = '2026-12-10T05:00:00.000Z'; dat('_Metadata', m);
+      const d = dong('Đơn hàng'); for (const o of d) o.created_at = '2026-12-10T03:00:00.000Z'; dat('Đơn hàng', d);
+    });
+    const x = await E.gui(tepCu);
+    const gio = (await E.db.query('SELECT DISTINCT created_at FROM pos_orders')).map((r) => r.created_at);
+    k('T7 tệp cũ → 200; giờ đơn đổi như bước 012 (03:00Z → 2026-12-10T10:00:00)', x.status === 200 && gio.length === 1 && gio[0] === '2026-12-10T10:00:00', `${moTa(x)} · ${gio}`);
+  }
+
+  muc('[F] lệch CŨ (Q1 = b): vẫn khôi phục, liệt kê');
+  {
+    const F = await dungMay('f');
+    await F.datPin(PIN_B);
+    const tepCuLech = sua(TEP, (wb, dong, dat) => { const d = dong('Giao dịch số dư'); d.find((x) => x.customer_phone === '0901000002').amount = 15000; dat('Giao dịch số dư', d); });
+    const x = await F.gui(tepCuLech);
+    const nk = await F.db.query("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_so_tien'");
+    k('T6d sổ ví ngày 01.09 (trước mốc I4) lệch → 200, so_sach.cu nêu ví 0901000002, nhật ký ghi số lệch cũ', x.status === 200 && x.so_sach?.do === 0
+      && (x.so_sach?.cu || []).some((l) => l.bat_bien === 'I4' && /0901000002/.test(l.mo_ta)) && /lệch cũ 1/.test(String(nk[0]?.moi)), `${moTa(x)} · ${JSON.stringify(x.so_sach)} · ${JSON.stringify(nk)}`);
+  }
+
+  for (const m of [A, B]) m.sv.close();
+  console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => {
+  noiLai();
+  console.error(`\n✖ Bài thử sập: ${e.stack || e.message}\n`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(2);
+});
