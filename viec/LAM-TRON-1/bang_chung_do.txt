@@ -1,24 +1,26 @@
 LAM-TRON-1a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
-Code gốc: 3e0db34 (= 7df80bf + bài thử; server/ và client/src/ chưa đụng). Lệnh: node cong_cu/thu_LAMTRON1.js
+Code gốc: 7df80bf (origin/main ghép vào nhánh; server/, client/src/ chưa đụng). Cách chạy (17.12, lần 2 — bài đã đổi sau lần ghi đầu 568c90b):
+  git archive 7df80bf (server, client/src, cong_cu, …) ra thư mục tạm, chép BẢN MỚI của từng bài thử vào cong_cu/ của bản gốc, chạy `node cong_cu/<bài>.js`.
+  Thư mục tạm không phải kho git → ca đọc lịch sử git của thu_BH2 (G1) không chạy ở bản gốc (HEAD 100 ca, gốc 99 ca — chênh do môi trường, không do nội dung bài).
 
-SỐ CA cong_cu/thu_LAMTRON1.js: 57
-Kết quả trên gốc: LAM-TRON-1: 8 đạt · 49 hỏng
-
+SỐ CA cong_cu/thu_LAMTRON1.js: 59
+Kết quả trên gốc: LAM-TRON-1: 8 đạt · 51 hỏng
 Đỏ ở (trích):
-  ✗ A0 nạp được hàm máy chủ + hàm quầy  — Cannot find module '.../server/utils/lamTron.js'   (A1–A5 đỏ theo)
+  ✗ A0 nạp được hàm máy chủ + hàm quầy  — Cannot find module '…/server/utils/lamTron.js'   (A1–A6 đỏ theo)
   ✗ B1 vãng lai 42.750: /phien báo con_lai 42.750 + lam_tron +250 — phiên không có lam_tron
   ✗ B1c chốt không gửi tiền khách đưa → khách đưa 43.000, trả lại 0 — [42750,0]
   ✗ B2 vãng lai 42.250, khách đưa 42.000 → chốt 200 — HTTP 400 · TIEN_KHACH_DUA_THIEU
   ✗ B4 vãng lai 42.750, khách đưa 42.750 (thiếu so với 43.000) → 400 — HTTP 200
   ✗ B5 có TK 42.750: lam_tron +250 vao_vi, ví +250, MỘT dòng tien_le — [null,null,0,[]]
+  ✗ B5d GET /vi (lichSuVi): MỘT dòng loai tien_le +250 — []
   ✗ B8 ví 30.000 + tiền mặt 12.750 → +250 — [12750,null,0]
-  ✗ B11 POST /orders thẳng, vãng lai 42.750 → lam_tron +250 cho
+  ✗ B11 POST /orders thẳng, vãng lai 42.750 → lam_tron +250 cho — [null,null,0]
   ✗ C1 / C1b / C3 hoá đơn: không khối lam_tron, tờ không dòng "Làm tròn (tiền mặt)", tiền mặt 42.750đ, không ô mã
   ✗ D1 két tiền mặt "bán" tăng đúng tổng tiền thật thu — [null,581751,669250]
   ✗ D2–D4 tongHop không có khối lam_tron
   ✗ E1 huỷ vãng lai +250 chờ nhận → hoàn két 43.000 — [42750,null]
   ✗ E3 huỷ có TK → ví 43.000 — ví 42.750
-  ✗ E4 két "trả ra" +85.000 — 42.750
+  ✗ E4 két "trả ra" +85.000 — [null,42750]
   ✗ E5 đơn thử có TK: thu hồi dòng tien_le −250 — [0,[]]
   ✗ F1 màn cảm ơn: so_tien 43.000 — 42750
   ✗ G1 PUT /tiers không gửi round_to → khoá cũ vẫn 1000 / down — ["500","nearest"]
@@ -27,3 +29,36 @@ Kết quả trên gốc: LAM-TRON-1: 8 đạt · 49 hỏng
   ✗ H2 chưa có bất biến I21 (H3–H5 đỏ theo)
 Xanh trên gốc (luồng phải KHÔNG đổi — K5): B1d (một mã bill), B9 (CK), B10 (trả đủ tài khoản), B12 (nạp tiền mặt), C4 ×3 (tròn sẵn / CK / đơn cũ
 không dòng làm tròn), E8 (đơn tròn lên: đã trả theo dòng = tiền hàng).
+
+── Bài cũ sửa vì hành vi chủ quán ĐÃ DUYỆT đổi (luật §6.8): bản GỐC của bài chạy trên code mới ĐỎ; bản mới đỏ trên gốc, xanh trên code mới ──
+SỐ CA cong_cu/thu_BH2.js: 100
+Kết quả trên gốc: BH-2: 98 đạt · 1 hỏng
+  ✗ S20 hoanTat dự phòng: tiền thối = khách đưa − (còn lại + làm tròn) — gốc còn `khachDua - anh.phaiTra`
+
+SỐ CA cong_cu/thu_UUDAI1.js: 89
+Kết quả trên gốc: 88 đạt · 1 hỏng
+  ✗ K3c (LAM-TRON-1) đơn 70.200 có tài khoản: lam_tron +800 vào ví, trả lại 0 — [70200,null,null,800]
+  (K3b đổi khách đưa 70.200 → 71.000: vẫn xanh trên gốc → thêm K3c đỏ trên gốc, luật §6.9)
+
+SỐ CA cong_cu/thu_HD1.js: 159
+Kết quả trên gốc: 158 đạt · 1 hỏng
+  ✗ A32 dòng tổng 45.500đ, làm tròn +500đ, THANH TOÁN 46.000đ cuối — gốc: dòng cuối là tổng, không dòng làm tròn
+
+SỐ CA cong_cu/thu_DOISOAT1.js: 138
+Kết quả trên gốc: 137 đạt · 1 hỏng
+  ✗ A1 danh sách = Object.keys(BAT_BIEN) (20 — LAM-TRON-1 thêm I21) — 19/19 · chạy 18
+  (H2 nền trần câu SQL 54 → 56 — 2 câu CỐ ĐỊNH: I21 + đọc hạn nhận tiền thừa; xanh cả gốc lẫn mới, A1 cùng bài đỏ trên gốc)
+
+SỐ CA cong_cu/thu_BAO1b.js: 130
+Kết quả trên gốc: 129 đạt · 1 hỏng
+  ✗ G2c HangThe: không còn ô làm tròn giá hạng — gốc còn setLamTron / round_to
+
+SỐ CA cong_cu/thu_GIAODIEN2.js: 125
+Kết quả trên gốc: 124 đạt · 1 hỏng
+  ✗ E1d ô "Làm tròn giá" đã BỎ — gốc còn ô
+
+Bản GỐC của 6 bài cũ trên code mới (trước khi sửa, npm test 17.12): BH2 S20 đỏ · UUDAI1 K3b đỏ (TIEN_KHACH_DUA_THIEU) · HD1 A32 đỏ (dòng cuối 46.000đ) ·
+DOISOAT1 A1 (20/20) + H2 (72 câu > 70) đỏ · BAO1b G2c đỏ · GIAODIEN2 E1d đỏ → không thuộc "## Bài thử cũ sửa".
+
+CHÚ Ý (17.12): trên HEAD hiện tại thu_LAMTRON1 H2–H5 và thu_DOISOAT1 A1 còn ĐỎ — phần bất biến I21 (cong_cu/gia_lap/bat_bien.js) bị người gác G-LUAT
+chặn (file luật, Phạm vi chỉ ghi glob) → chờ chủ quán, xem trang_thai.md ## Câu hỏi Q2. Bản sửa đã soạn: de_xuat_file_luat.patch.
