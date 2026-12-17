@@ -32,7 +32,7 @@
   [HỎNG] LY_DO_LL đúng bốn mã pha_nham · lam_do · doi_y · khac
   3 đạt · 22 hỏng
 
-## cong_cu/thu_LAMLAI1.js — trên máy chủ + client/src GỐC (cây d597ba7, trước mọi sửa server/client), `node cong_cu/thu_LAMLAI1.js --may-chu <goc>/server` (bài thử bản ea849cd2)
+## cong_cu/thu_LAMLAI1.js — trên máy chủ + client/src GỐC (cây d597ba7, trước mọi sửa server/client), `node cong_cu/thu_LAMLAI1.js --may-chu <goc>/server` (bài thử bản 8d780f93)
 
 THỬ LAM-LAI-1 — làm lại ly: kho như bán · in LÀM LẠI · tiền không đổi · hạn mức chung · người duyệt được chọn · Đối soát Hao hụt
 
@@ -43,7 +43,7 @@ THỬ LAM-LAI-1 — làm lại ly: kho như bán · in LÀM LẠI · tiền khô
   ✗ A3 số ly 0 / 1,5 · dòng topping · dòng đơn khác · CÙNG một dòng hai lần (lách trần số ly) → 400 DONG_SAI; thiếu ma_gui → 400 MA_GUI_SAI; không lượt nào ghi  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · trùng HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
   ✗ A6 màn Kho không cho Sửa / Huỷ phiếu "lam_lai" và "ban_hang": SU_CO_KHONG_SUA đúng hai sự cố; XemPhieu.jsx dùng nó, không còn so riêng "ban_hang"
   ✗ A7 nút "↻ Làm lại" ẩn ở đơn App CHƯA Nhận (bản mẫu coLL): Orders.jsx xét !choNhan(selectedOrder); choNhan đúng cho App lấy / App giao / đơn quầy  — true
-  ✗ B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại); màn dùng đúng hai hàm này  — "không có hàm donChoIn / lenhChoCuaDon"
+  ✗ B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại); lệnh thử vẫn trong donChoIn, màn tự bỏ; màn dùng đúng hai hàm này  — "không có hàm donChoIn / lenhChoCuaDon"
   ✗ A4 utils/lamLai.js nạp được  — không có file
 
 [NT3 · NT4 · NT2] Làm lại trong hạn mức: kho như bán (cỡ L + topping), tiền đơn không đổi, tờ in LÀM LẠI (trạm chưa bật)
@@ -132,8 +132,15 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ F5 "đồ đã pha bỏ đi" của đơn huỷ hiện ở khối Hao hụt (1 đơn)
   ✗ F3 nhân viên không có quyền báo cáo → 403; khoảng ngày sai → 400 NGAY_SAI  — HTTP 404 · HTTP 404
   ✗ F1b ngày khác (hôm qua) → 0 ly  — HTTP 404
+Run error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ F: bài chạy hết mục  — LibsqlError: SQLITE_ERROR: no such table: kho_lam_lai |     at mapSqliteError (/home/user/pos-tuquyduong/node_modules/@libsql/client/lib-cjs/sqlite3.js:334:16)
 
-4 đạt · 67 hỏng
+[NT2] Lượt làm lúc trạm CHƯA bật, rồi bật trạm — tờ không bị kẹt (luật in 5)
+  ✗ B10a trạm vừa bật: GET đơn báo lượt chưa in chua_in = true, lượt đã in trình duyệt chua_in = false
+  ✗ B10b In lượt chưa in khi trạm bật (hai lần bấm đua) → 200 { tram: true } (ít nhất một), ĐÚNG MỘT bộ lệnh pha_che + tem, lần 1, đang chờ  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · []
+  ✗ B10c đã có lệnh → In lần nữa 409 TRAM_DANG_BAT (in lại ở màn Trạm in); lượt đã in trình duyệt → 409, KHÔNG xếp lệnh chờ mới; lượt CHỜ DUYỆT → 409, không lệnh  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+
+4 đạt · 71 hỏng
 
 ## cong_cu/thu_LAMLAI1.js — VÒNG SỬA 1: trên server + client/src của ea9cee1 (bản vá TRƯỚC vòng sửa 1), bài thử bản 2edbde3
 `node cong_cu/thu_LAMLAI1.js --may-chu <v0>/server` — chỉ dòng hỏng + dòng tổng (ca mới đỏ đúng lỗi người soát nêu; A3 dòng trùng xanh vì kiemThan đã chặn — đột biến BV-dong-trung canh)
@@ -174,11 +181,19 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ F1c theo NGƯỜI đúng sổ tay (chủ 3 ly 6.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 28  — [["admin",[3,6000]],["nv2_ll1",[3,6000]],["nv4_ll1",[3,6000]],["nv_ll1",[19,50550]],["ql2_ll1",[1,2000]]] · tay [["admin",[3,6000]],["nv2_ll1",[2,4000]],["nv4_ll1",[3,6000]],["nv_ll1",[19,50550]],["ql2_ll1",[1,2000]]]
 66 đạt · 8 hỏng
 
+## cong_cu/thu_LAMLAI1.js — VÒNG SỬA 4: trên server + client/src của 27835683 (bản vá TRƯỚC vòng sửa 4), bài thử bản 8d780f93
+`node cong_cu/thu_LAMLAI1.js --may-chu <v3>/server` — chỉ dòng hỏng + dòng tổng. A4b đỏ đúng lỗi 1 của soát lần 4 (nút In ở dòng lượt không khoá khi đang gửi); B10a / B10b / B10c đỏ đúng lỗi 2 (lượt làm lúc trạm chưa bật, bật trạm rồi không còn đường in — POST /in 409). B9 (hợp đồng lệnh thử, lỗi 3) và F6 (Đối soát nhiều ngày, lỗi 4) là phép KHOÁ hành vi đã đúng — xanh trên bản này; đột biến VS-tram-in-loc-thu-trong-vi-tu, VS-doi-soat-mot-ngay, VS-doi-soat-bien-dau canh. Lỗi 5 (đọc ngữ cảnh kho một lần) là gọn code, không đổi hành vi — cả bài xanh là phép
+  ✗ A4b nút In ở dòng lượt: trạm chưa bật → có (lượt đã làm); trạm bật → CHỈ lượt chưa có lệnh; lượt chưa làm → không. Hộp dùng coNutIn và KHOÁ nút khi đang gửi (dang)  — null
+  ✗ B10a trạm vừa bật: GET đơn báo lượt chưa in chua_in = true, lượt đã in trình duyệt chua_in = false  — [{"id":32,"trang_thai":"da_lam","nguoi":"nv_ll1","luc":"2026-12-17T21:00:00","nguoi_duyet":null,"so_ly":1},{"id":33,"trang_thai":"da_lam","nguoi":"nv_ll1","luc":"2026-12-17T21:00:00","nguoi_duyet":null,"so_ly":1},{"id":34,"trang_thai":"cho_duyet","nguoi":"nv_ll1","luc":"2026-12-17T21:00:00","nguoi_duyet":null,"so_ly":1}]
+  ✗ B10b In lượt chưa in khi trạm bật (hai lần bấm đua) → 200 { tram: true } (ít nhất một), ĐÚNG MỘT bộ lệnh pha_che + tem, lần 1, đang chờ  — HTTP 409 · TRAM_DANG_BAT · Trạm in đang bật — tờ làm lại đã vào hàng in của trạm · HTTP 409 · TRAM_DANG_BAT · Trạm in đang bật — tờ làm lại đã vào hàng in của trạm · []
+  ✗ B10c đã có lệnh → In lần nữa 409 TRAM_DANG_BAT (in lại ở màn Trạm in); lượt đã in trình duyệt → 409, KHÔNG xếp lệnh chờ mới; lượt CHỜ DUYỆT → 409, không lệnh  — HTTP 409 · TRAM_DANG_BAT · Trạm in đang bật — tờ làm lại đã vào hàng in của trạm · HTTP 409 · TRAM_DANG_BAT · Trạm in đang bật — tờ làm lại đã vào hàng in của trạm · HTTP 200 · HTTP 409 · TRAM_DANG_BAT · Trạm in đang bật — tờ làm lại đã vào hàng in của trạm
+75 đạt · 4 hỏng
+
 ## cong_cu/thu_CANDUYET2.js (bài cũ sửa thường — LUAT §6.7: danh sách trắng LOAI thêm "lam_lai") — trên code GỐC, `node cong_cu/thu_CANDUYET2.js --may-chu <goc>/server --src <goc>/client/src` (bài bản 3bc7ebf)
   ✗ C1a LOAI đúng 8 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1)  — ["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","giao_viec"]
 CAN-DUYET-2: 89 đạt · 1 hỏng · tổng 90 ca
 Trên code đã vá: CAN-DUYET-2: 90 đạt · 0 hỏng · tổng 90 ca
 
 SỐ CA ban_mau_pos/thu/thu_lamlai.js: 25
-SỐ CA cong_cu/thu_LAMLAI1.js: 74
+SỐ CA cong_cu/thu_LAMLAI1.js: 79
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
