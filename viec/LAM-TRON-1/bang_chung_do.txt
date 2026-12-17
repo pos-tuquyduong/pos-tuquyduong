@@ -85,6 +85,13 @@ Kết quả trên gốc: 124 đạt · 1 hỏng
   ✗ E1d ô "Làm tròn giá" đã BỎ — gốc còn ô
   (chạy lại 17.12 khuya sau khi đổi tên ca E2 — bỏ chữ "lamTron", soát vòng 3 lỗi 6: gốc 124 · 1 hỏng (E1d), HEAD da9849d5 125 · 0)
 
+SỐ CA cong_cu/thu_TOPPING1.js: 106
+Kết quả trên gốc (17.12 khuya — bài đổi vì cổng "khách đưa đủ số đã tròn" ở POST /orders thẳng, vòng sửa 1): 105 đạt · 1 hỏng
+  ✗ T24c (LAM-TRON-1) đơn topping vãng lai 150.030, khách đưa 151.000 → lam_tron −30, trả lại 1.000 — [150030,null,0]
+  (banTM đổi khách đưa = số chưa tròn → tờ chẵn nghìn: vẫn xanh trên gốc → thêm T24c đỏ trên gốc, luật §6.9 — cùng tiền lệ UUDAI1 K3b/K3c)
+  Bản GỐC bài này trên code mới (`npm test -- --day-du` 17.12 khuya, HEAD 20d98b74): ĐỎ — T24 / T25 / T25b / T28g / T09d nhận 400 TIEN_KHACH_DUA_THIEU
+  (khách đưa đúng số chưa tròn, thiếu so với số đã tròn lên) → bài sửa thường (§6.8–6.9), không thuộc "## Bài thử cũ sửa". HEAD f6807d15: 106 · 0.
+
 Bản GỐC của 6 bài cũ trên code mới (trước khi sửa, npm test 17.12): BH2 S20 đỏ · UUDAI1 K3b đỏ (TIEN_KHACH_DUA_THIEU) · HD1 A32 đỏ (dòng cuối 46.000đ) ·
 DOISOAT1 A1 (20/20) + H2 (72 câu > 70) đỏ · BAO1b G2c đỏ · GIAODIEN2 E1d đỏ → không thuộc "## Bài thử cũ sửa".
 
