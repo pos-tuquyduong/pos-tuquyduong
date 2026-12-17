@@ -195,6 +195,11 @@ async function main() {
   moTa(t1.chot) + ' ' + J([t1.order?.lam_tron, t1.order?.tien_le_trang_thai, await soDu(a1), dl1]));
   k('B5b có TK: trả lại 7.000 (50.000 − 43.000), không mã bill tiền thừa bắt buộc', t1.order?.change_amount === 7000, J(t1.order?.change_amount));
   k('B5c kết quả chốt mang so_du_vi_sau = 250', t1.chot?.order?.so_du_vi_sau === 250, J(t1.chot?.order?.so_du_vi_sau));
+  const lsv = napCjs(path.join(MAY_CHU, 'utils', 'lichSuVi.js'));
+  const ls = typeof lsv.lichSuVi === 'function' ? await lsv.lichSuVi(a1, 1).catch((e) => ({ loi: e.message })) : { loi: lsv.loiNap };
+  const ls1 = (ls.data || []).filter((d) => d.so_tien === 250);
+  k('B5d GET /vi (lichSuVi) của khách: MỘT dòng loai tien_le +250 "Tiền lẻ làm tròn đơn tiền mặt", ma_don = mã đơn', ls1.length === 1 && ls1[0].loai === 'tien_le'
+    && ls1[0].ghi_chu === 'Tiền lẻ làm tròn đơn tiền mặt' && !!t1.order?.code && ls1[0].ma_don === t1.order.code, J(ls.loi || ls.data));
   for (const [g, lt] of [[42250, 750], [42500, 500], [42501, 499], [999, 1]]) {
     const a = await khach();
     const t = await ban(g, { sdt: a });
