@@ -27,6 +27,16 @@ const LY_DO_TOI_DA = 240;   // lý do xin huỷ: docLyDoHuy cắt lý do đơn �
 const DON_DA_DOI = ['DANG_GIAO_KHONG_HUY', 'HUY_CHUYEN_TRUOC', 'CHON_DO_DA_PHA', 'DON_KHONG_HUY_DUOC', 'KHONG_HOAN_NGOAI_MAY'];
 const thanHuy = (y) => ({ ly_do_ma: y.ly_do_ma, ghi_them: y.ly_do || '', hoan_ngoai_may: y.cach_hoan, ...(y.do_da_pha ? { do_da_pha: y.do_da_pha } : {}) });
 
+/** LAM-LAI-1 (chat duyệt Q3 — MỘT hàm cho mọi loại "người gửi chọn người duyệt", HOAN-TIEN-2 gọi lại): chủ quán + quản lý đang làm, trừ người gửi —
+ *  chỉ người DUYỆT ĐƯỢC `loai` theo Cài đặt việc (cùng vị từ tinh.duocDuyet của cổng duyệt: "Chỉ chủ quán" → không liệt kê quản lý). */
+async function nguoiDuyetChon(csdl, loai, nguoi) {
+  const cd = (await docCaiDat(csdl))[loai];
+  return (await csdl.query(`SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
+    AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi])).filter((n) => tinh.duocDuyet(n.role, cd));
+}
+/** Người gửi chọn `chon` → đúng người trong nguoiDuyetChon | null (chọn sai / không được duyệt loại này). */
+const timNguoiDuyetChon = async (csdl, loai, nguoi, chon) => (await nguoiDuyetChon(csdl, loai, nguoi)).find((n) => n.username === chon) || null;
+
 async function docCaiDat(csdl) {
   return tinh.gopCaiDat(await csdl.query('SELECT * FROM pos_viec_cai_dat'));
 }
@@ -143,9 +153,9 @@ async function lamViec(tx, y, nguoi, luc) {
     return {};
   }
   if (y.loai === 'huy_gift') return G.huyThe(tx, { id: Number(y.doi_tuong_id), lyDo: y.ly_do + kem, nguoi, luc });
-  if (y.loai === 'lam_lai') {   // LAM-LAI-1: trừ kho + lệnh in của lượt, cùng giao dịch câu chốt. Đơn đã huỷ / xoá → hết hiệu lực (khuôn duyetHuy)
+  if (y.loai === 'lam_lai') {   // LAM-LAI-1: trừ kho + lệnh in của lượt, cùng giao dịch câu chốt. Đơn đã huỷ / xoá, món nay không bán → hết hiệu lực (khuôn duyetHuy)
     const r = await require('../kho/lamLai').thucHien(tx, Number(y.doi_tuong_id), { nguoi, luc });
-    if (r.loi?.[1] === 'DON_DA_HUY') return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
+    if (['DON_DA_HUY', 'MON_KHONG_CON_BAN'].includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
     return r.loi ? r : {};
   }
   return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có — không làm gì');   // loại lạ (dòng cũ / việc khác chưa gộp): KHÔNG có nhánh mặc định làm việc thật
@@ -412,4 +422,4 @@ async function choThe(csdl, ids, luc) {
   return kq;
 }
 
-module.exports = { docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
+module.exports = { nguoiDuyetChon, timNguoiDuyetChon, docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
