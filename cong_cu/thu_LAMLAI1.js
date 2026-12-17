@@ -266,6 +266,7 @@ async function main() {
     const g = await docDon('nv', O1.id);
     k('G3 dòng 2 ly đã làm lại 2 → xin thêm 1 → 409 VUOT_SO_LY, không ghi; GET hiện đã làm lại 2', la(r3, 409, 'VUOT_SO_LY') && (await so('SELECT COUNT(*) FROM kho_lam_lai')) === 2
       && g.j.dong?.find((d) => d.dong_id === Number(d1Tra.id))?.da_lam_lai === 2, moTa(r3));
+    k('G3b GET khi đơn ĐÃ có lượt: nhân viên vẫn KHÔNG nhận giá vốn / hạn mức', la(g, 200) && (g.j.luot || []).length >= 2 && !/"gia|han_muc/.test(g.tho), g.tho.slice(0, 200));
     const OG = await banTM([mon(TRA, 2)]);
     const dG = await goc_(OG.id, TRA);
     const [x, y] = await Promise.all([lamLai('nv', OG.id, [{ dong_id: dG.id, so_ly: 2, ly_do: 'pha_nham' }]), lamLai('nv3', OG.id, [{ dong_id: dG.id, so_ly: 2, ly_do: 'lam_do' }])]);
@@ -396,6 +397,25 @@ async function main() {
     const sau = await lamLai('nv4', OE.id, [{ dong_id: dE.id, so_ly: 1, ly_do: 'pha_nham' }]);   // 4.000 + 2.000 ≤ 6.000 chỉ khi lượt hết hạn thôi tính
     k('E8 yêu cầu hết hạn (31 phút, không ai mở hộp) → lượt hiện "het_han", trả lại số ly + hạn mức', la(h, 200) && daH === daSau + 1 + 2 && daHH === daSau + 1
       && luotH?.trang_thai === 'het_han' && la(sau, 200), `${moTa(h)} · ${daH}/${daHH} · ${luotH?.trang_thai} · ${moTa(sau)}`);
+  });
+
+  await chay('E10', async () => {
+    datGio(`${HOM_NAY}T11:40:00`);
+    await hanMuc(1000);   // 1 ly cam 2.000 > 1.000 → phải gửi duyệt
+    const OD = await banTM([mon(CAM, 1)]);
+    const dD = await goc_(OD.id, CAM);
+    const g = await lamLai('nv2', OD.id, [{ dong_id: dD.id, so_ly: 1, ly_do: 'lam_do' }], { nguoi_duyet: ten.ql });
+    const yc = await mot("SELECT * FROM pos_yeu_cau WHERE loai = 'lam_lai' AND doi_tuong_id = ?", [g.j.lam_lai?.id]);
+    const huyDon = await goi('chu', 'PUT', `/pos/orders/${OD.id}/cancel`, { reason: 'khách bỏ về (thử)' });
+    const cam0 = await tonNL(NL.cam), soPhieu0 = (await phieuLL()).length;
+    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { mat_khau: MK.ql });
+    const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [g.j.lam_lai?.id]);
+    const y2 = await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yc?.id]);
+    k('E10 lượt chờ duyệt, đơn bị huỷ trước khi duyệt → duyệt 409 HET_HIEU_LUC: không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực',
+      la(g, 200) && la(huyDon, 200) && la(d, 409, 'HET_HIEU_LUC') && gan(await tonNL(NL.cam), cam0) && (await phieuLL()).length === soPhieu0
+      && (await lenhCua(OD.id)).filter((x) => Number(x.to_so) < 0).length === 0 && l?.trang_thai !== 'da_lam' && y2?.trang_thai === 'het_hieu_luc',
+    `${moTa(g)} · ${moTa(huyDon)} · ${moTa(d)} · ${l?.trang_thai} · ${y2?.trang_thai}`);
+    await hanMuc(1000000);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
