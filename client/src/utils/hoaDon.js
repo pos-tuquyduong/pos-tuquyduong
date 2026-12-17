@@ -25,19 +25,33 @@ export const KHONG_AN = [
 // LAM-TRON-1: chữ các dòng làm tròn tiền mặt — dòng tiền, không ẩn / không sửa được (như dòng sàn KENH-1a), nên không vào bộ invoice_chu_*.
 export const CHU_LAM_TRON = {
   lam_tron: 'Làm tròn (tiền mặt)', phai_tra: 'THANH TOÁN', tien_le_vi: 'Tiền lẻ cộng vào ví', so_du_vi: 'Số dư ví sau đơn',
-  tien_thua: (tien, gio) => `Tiền thừa +${tien} — nhập mã voucher trong App để nhận vào ví (${gio} giờ)`,
-  ma_tien_thua: (tien, gio) => `MÃ VOUCHER · tiền thừa +${tien} (nhập trong ${gio} giờ)`,
+  // LAM-TRON-1b: mã bill 8 số nhận cả điểm lẫn tiền thừa trong App; han = "trước 10:05 18/12" (hanMa)
+  tien_thua: (tien, han) => `Tiền thừa +${tien} — nhập mã bill trong App ${han}`,
+  ma_tien_thua: (tien) => `MÃ NHẬN TIỀN THỪA +${tien}`,
+  nhap_ma: (han) => `Nhập mã trong App ${han}`,   // dòng riêng dưới mã trong ô (bản mẫu) — dòng tiêu đề ô giữ ≤ 42 ký tự
 };
+
+/** LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" (dễ đọc, dễ gõ); mã khác (6 ký tự cũ) giữ nguyên. */
+export const nhomMa = (ma) => {
+  const s = String(ma ?? '');
+  return /^\d{8}$/.test(s) ? `${s.slice(0, 4)} ${s.slice(4)}` : s;
+};
+/** "2026-12-18T10:05:30" → "10:05 18/12" (giờ VN máy chủ trả, không đổi múi). Không đọc được → ''. */
+export const gioHetHan = (s) => {
+  const m = /^\d{4}-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(s || ''));
+  return m ? `${m[3]}:${m[4]} ${m[2]}/${m[1]}` : '';
+};
+const hanMa = (m) => (gioHetHan(m?.het_han_luc) ? `trước ${gioHetHan(m.het_han_luc)}` : `trong ${m?.han_gio ?? 24} giờ`);
 
 export const CHU_MAC_DINH = {
   ten_quan: 'TỨ QUÝ ĐƯỜNG', dia_chi: '', so_bill: 'SỐ BILL', lien_khach: 'GIAO KHÁCH', lien_luu: 'LƯU QUẦY',
-  chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn',
+  chu_qr: 'Quét để tải App Tứ Quý Đường',
   gia_goc: 'Giá gốc', giam_hang: 'Giảm hạng {hang} {phan_tram}%', giam_flash: 'Giảm Flash sale', giam_ma: 'Giảm mã / quà',
   phi_giao: 'Phí giao Ahamove', tong: 'TỔNG HÓA ĐƠN',
   tieu_de_tt: 'THANH TOÁN', tu_tk: 'Từ tài khoản', tu_tk_me: 'Từ tài khoản mẹ', ck: 'Chuyển khoản (payOS)', tm: 'Tiền mặt',
   ghi_no: 'Ghi nợ', dua_tra: 'Khách đưa / Trả lại',
   tieu_de_diem: 'ĐIỂM THƯỞNG', diem_truoc: 'Điểm trước đơn', diem_doi: 'Đổi quà', diem_cong: 'Cộng đơn này', diem_co: 'Điểm hiện có',
-  ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)', ma_uu_dai: 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)',
+  ma_diem: 'MÃ NHẬN ĐIỂM +{diem} điểm', ma_uu_dai: 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)',
   cam_on: 'Cảm ơn {ten_khach}!', chinh_sach: 'Ly có vấn đề? Báo quầy trong ngày để đổi.', ghi_chu: '',
   da_huy: 'ĐƠN ĐÃ HUỶ', da_hoan: 'ĐƠN ĐÃ HOÀN TIỀN', in_lai: 'IN LẠI · LẦN {lan}', nhan_khach: 'Khách', nhan_nv: 'NV',
   tem_dau: '', tem_chan: '', tem_in_lai: 'IN LẠI',
@@ -115,16 +129,16 @@ export function soToTuCaiDat(settings) {
   return n === 1 ? 1 : n === 2 ? 2 : SO_TO_MAC_DINH;
 }
 
-/** Điền {ten_khach} {hang} {phan_tram} {diem} {gio} {ma} {lan}; trường thiếu → rỗng. */
+/** Điền {ten_khach} {hang} {phan_tram} {diem} {gio} {het_han} {ma} {lan}; trường thiếu → rỗng. */
 export function dienChu(text, mau = {}) {
   const khongCoPhanTram = mau.phan_tram === undefined || mau.phan_tram === null || mau.phan_tram === '';   // nhãn "Giảm hạng Vàng 10%" → "Giảm hạng Vàng"
-  return String(khongCoPhanTram ? String(text ?? '').replace(/ *\{phan_tram\} *%?/g, ' ') : text ?? '').replace(/\{(ten_khach|hang|phan_tram|diem|gio|ma|lan)\}/g, (_, k) => (mau[k] === undefined || mau[k] === null ? '' : String(mau[k])))
+  return String(khongCoPhanTram ? String(text ?? '').replace(/ *\{phan_tram\} *%?/g, ' ') : text ?? '').replace(/\{(ten_khach|hang|phan_tram|diem|gio|het_han|ma|lan)\}/g, (_, k) => (mau[k] === undefined || mau[k] === null ? '' : String(mau[k])))
     .replace(/[ \t]{2,}/g, ' ').replace(/ +([%,.!])/g, '$1').trim();
 }
 
 // Chữ cạnh QR nằm trong cột hẹp dưới QR và tự xuống dòng → không có giới hạn một dòng.
 export const gioiHanChu = (khoa) => (khoa === 'chu_qr' ? Infinity : String(khoa).startsWith('tem_') ? GIOI_HAN_TEM : GIOI_HAN_CHU);
-const MAU_DEM = { ten_khach: 'Chị Hoa', hang: 'Vàng', phan_tram: 10, diem: 7, gio: 24, lan: 2 };
+const MAU_DEM = { ten_khach: 'Chị Hoa', hang: 'Vàng', phan_tram: 10, diem: 7, gio: 24, het_han: 'trước 10:05 18/12', lan: 2 };
 
 /** Đếm ký tự của dòng sau khi điền chữ tự điền mẫu: quá giới hạn → báo đỏ (giấy 58 mm = 42). */
 export function demChu(text, gioiHan = GIOI_HAN_CHU) {
@@ -205,7 +219,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const lan = soLanInLai(hd);
   const mau = {
     ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : chuKhach(settings, 'quy_khach'),
-    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24, lan,
+    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24,
+    het_han: hanMa(hd?.ma_nhan_diem), lan,   // LAM-TRON-1b: "trước 10:05 18/12" (thiếu giờ → "trong 24 giờ")
   };
   const hien = (k) => !an[k] && String(chu[k] ?? '').trim().length > 0;
   const d = (k) => dienChu(chu[k], mau);
@@ -252,7 +267,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     if (lt.so_du_vi_sau != null) tt.push({ khoa: 'so_du_vi', ten: CHU_LAM_TRON.so_du_vi, tien: dinhDangTien(lt.so_du_vi_sau), dam: false });
   }
   if (lt?.trang_thai === 'cho' && hd?.ma_nhan_diem?.tien_thua > 0) {   // vãng lai tròn lên, còn hạn nhận
-    tt.push({ khoa: 'tien_thua', ten: CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien), lt.han_gio ?? 24), tien: '', dam: false });
+    tt.push({ khoa: 'tien_thua', ten: CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien), hanMa(hd.ma_nhan_diem)), tien: '', dam: false });
   }
   // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn ở chu_khach_ma_gd (CHU-KHACH-1) — không thêm khoá invoice_chu_* (khoá chữ seed ở database.js).
   if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: chuKhach(settings, 'ma_gd'), tien: String(hd.don.ma_gd), dam: false });
@@ -272,10 +287,11 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const m = hd?.ma_nhan_diem;
   let maDiem = null;
   if (m?.ma && !kenh) {   // KENH-1a: đơn sàn không tích điểm — không ô mã (Q4)
-    if (m.diem > 0 && hien('ma_diem')) maDiem = { chu: d('ma_diem'), ma: m.ma };
-    else if (!(m.diem > 0) && m.uu_dai && hien('ma_uu_dai')) maDiem = { chu: dienChu(chu.ma_uu_dai, { ...mau, gio: m.han_gio_uu_dai ?? 24 }), ma: m.ma };
+    if (m.diem > 0 && hien('ma_diem')) maDiem = { chu: d('ma_diem'), ma: nhomMa(m.ma) };
+    else if (!(m.diem > 0) && m.uu_dai && hien('ma_uu_dai')) maDiem = { chu: dienChu(chu.ma_uu_dai, { ...mau, gio: m.han_gio_uu_dai ?? 24 }), ma: nhomMa(m.ma) };
     // LAM-TRON-1: có tiền thừa chờ nhận → ô mã LUÔN in (kể cả khi ẩn ô điểm / nhân điểm tắt) — mã là chìa khoá nhận tiền của khách
-    if (!maDiem && m.tien_thua > 0) maDiem = { chu: CHU_LAM_TRON.ma_tien_thua(dinhDangTien(m.tien_thua), m.han_gio ?? 24), ma: m.ma };
+    if (!maDiem && m.tien_thua > 0) maDiem = { chu: CHU_LAM_TRON.ma_tien_thua(dinhDangTien(m.tien_thua)), ma: nhomMa(m.ma) };
+    if (maDiem) maDiem.han = CHU_LAM_TRON.nhap_ma(hanMa(m));   // LAM-TRON-1b: "Nhập mã trong App trước 10:05 18/12"
   }
 
   const laKhach = lien === 'khach';
@@ -286,8 +302,6 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
   const trangThai = hd?.don?.trang_thai;
   const canhBao = trangThai === 'cancelled' && hien('da_huy') ? d('da_huy') : trangThai === 'refunded' && hien('da_hoan') ? d('da_hoan') : null;
-  // QR mang mã chỉ khi mã còn dùng được (hứa điểm hoặc còn ưu đãi); mã đã dùng / hết hạn / đơn huỷ → QR trần, không `?ma=` chết
-  const maDung = !kenh && m?.ma && (m.diem > 0 || m.uu_dai) ? m.ma : null;   // KENH-1a: QR trang App trần (không mã)
 
   return {
     lien,
@@ -295,7 +309,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     dau: {
       ten_quan: d('ten_quan'), dia_chi: hien('dia_chi') ? d('dia_chi') : '', chu_so_bill: d('so_bill'), so_bill: hd?.don?.so_bill ?? '',
       nhan_khach: hien('nhan_khach') ? d('nhan_khach') : '', nhan_nv: hien('nhan_nv') ? d('nhan_nv') : '',
-      qr: duongQr(settings?.[KHOA_DIA_CHI_KH], maDung), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
+      // LAM-TRON-1b: QR = trang tải App, KHÔNG mang mã (khách gõ mã trong App)
+      qr: duongQr(settings?.[KHOA_DIA_CHI_KH]), chu_qr: hien('chu_qr') ? d('chu_qr') : '',
       gio: gioHienThi(hd?.don?.gio), nhan_vien: hd?.don?.nhan_vien || '', khach: kenh ? kenh.ten_khach || kenh.ten : khach.la_khach_le === false ? khach.ten
         : (khach.ten && khach.ten !== TEN_KHACH_LE_LUU ? khach.ten : chuKhach(settings, 'khach_le')),   // tên gõ tay giữ; đơn không tên → chữ cài đặt
       giao: hd?.giao?.dia_chi ? chuDien(settings, 'giao_hang', { dia_chi: diaChiHien(hd.giao.dia_chi) }) : '',   // GIAO-1: đơn giao Ahamove — SO-DIA-CHI-1: không in mã vị trí
@@ -369,14 +384,14 @@ export const HOA_DON_MAU_LE = {
   mon: [{ so_luong: 2, ten: 'Trà gừng', ghi_chu: '', gia_goc: 36000, gia_hang: null, thanh_tien_goc: 72000, thanh_tien: 72000 }],
   tien: { gia_goc: 72000, giam_hang: 0, giam_flash: 0, giam_ma: 0, ma_giam: null, phi_giao: 23000, tong: 95000 },
   thanh_toan: [{ loai: 'tien_mat', so_tien: 95000 }], khach_dua: 100000, tra_lai: 5000,
-  diem: null, ma_nhan_diem: { ma: 'TQD-XXXXXXXXXXXX', diem: 7, uu_dai: true, han_gio: 24 },
+  diem: null, ma_nhan_diem: { ma: '48217730', diem: 7, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' },   // LAM-TRON-1b: mã 8 số + giờ hết hạn
 };
-// Đơn Flash (có thêm mã giảm) của khách lẻ: có mã nhưng N = 0 (không hứa điểm), còn ưu đãi khách mới
+// Đơn Flash (có thêm mã giảm) của khách lẻ: N = 0, không tiền thừa → không ô mã (ưu đãi khách mới đã tắt — LAM-TRON-1b)
 const HOA_DON_MAU_FLASH = {
   ...HOA_DON_MAU_LE,
   tien: { gia_goc: 72000, giam_hang: 0, giam_flash: 7000, giam_ma: 3000, ma_giam: 'GIAM3K', phi_giao: 23000, tong: 85000 },
   thanh_toan: [{ loai: 'tien_mat', so_tien: 85000 }], khach_dua: 100000, tra_lai: 15000,
-  ma_nhan_diem: { ma: 'TQD-XXXXXXXXXXXX', diem: 0, uu_dai: true, han_gio: 24 },
+  ma_nhan_diem: { ma: '48217730', diem: 0, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' },
 };
 // Khách quen trả bằng tài khoản + tài khoản mẹ + chuyển khoản + ghi nợ (không tiền mặt)
 const HOA_DON_MAU_ME = {

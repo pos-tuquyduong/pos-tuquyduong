@@ -198,8 +198,9 @@ async function main() {
   const lsv = napCjs(path.join(MAY_CHU, 'utils', 'lichSuVi.js'));
   const ls = typeof lsv.lichSuVi === 'function' ? await lsv.lichSuVi(a1, 1).catch((e) => ({ loi: e.message })) : { loi: lsv.loiNap };
   const ls1 = (ls.data || []).filter((d) => d.so_tien === 250);
-  k('B5d GET /vi (lichSuVi) của khách: MỘT dòng loai tien_le +250 "Tiền lẻ làm tròn đơn tiền mặt", ma_don = mã đơn', ls1.length === 1 && ls1[0].loai === 'tien_le'
-    && ls1[0].ghi_chu === 'Tiền lẻ làm tròn đơn tiền mặt' && !!t1.order?.code && ls1[0].ma_don === t1.order.code, J(ls.loi || ls.data));
+  // LAM-TRON-1b (chủ quán duyệt): câu lịch sử ví máy chủ viết sẵn "Tiền lẻ đơn #<số bill>" (số bill = đuôi mã đơn)
+  k('B5d GET /vi (lichSuVi) của khách: MỘT dòng loai tien_le +250 "Tiền lẻ đơn #<số bill>", ma_don = mã đơn', ls1.length === 1 && ls1[0].loai === 'tien_le'
+    && !!t1.order?.code && ls1[0].ghi_chu === `Tiền lẻ đơn #${t1.order.code.split('-').pop()}` && ls1[0].ma_don === t1.order.code, J(ls.loi || ls.data));
   for (const [g, lt] of [[42250, 750], [42500, 500], [42501, 499], [999, 1]]) {
     const a = await khach();
     const t = await ban(g, { sdt: a });
@@ -287,10 +288,11 @@ async function main() {
     const h = await hd(v1.order.id), t = to(h);
     k('C1 máy chủ: vãng lai +250 → lam_tron { so_tien 250, thanh_toan 43.000, trang_thai cho }, ô mã tien_thua 250', h.lam_tron?.so_tien === 250
       && h.lam_tron?.thanh_toan === 43000 && h.lam_tron?.trang_thai === 'cho' && h.ma_nhan_diem?.tien_thua === 250, J([h.lam_tron, h.ma_nhan_diem]));
-    k('C1b tờ: "Làm tròn (tiền mặt) +250đ", "THANH TOÁN 43.000đ", tiền mặt 43.000đ, dòng tiền thừa, ô mã in dù không điểm / không ưu đãi', !!t
+    // LAM-TRON-1b (chủ quán duyệt): dòng tiền thừa ghi giờ hết hạn thật "trước HH:mm dd/mm"; ô mã in 2 nhóm 4 số
+    k('C1b tờ: "Làm tròn (tiền mặt) +250đ", "THANH TOÁN 43.000đ", tiền mặt 43.000đ, dòng tiền thừa (giờ hết hạn), ô mã in dù không điểm / không ưu đãi', !!t
       && dongCo(t, 'lam_tron')?.tien === '+250đ' && /Làm tròn \(tiền mặt\)/.test(dongCo(t, 'lam_tron')?.ten || '') && dongCo(t, 'phai_tra')?.tien === '43.000đ'
-      && dongCo(t, 'tm')?.tien === '43.000đ' && /Tiền thừa \+250đ/.test(dongCo(t, 'tien_thua')?.ten || '') && /24 giờ/.test(dongCo(t, 'tien_thua')?.ten || '')
-      && t.ma_diem?.ma === h.ma_nhan_diem?.ma, J(t && { tien: t.tien, tt: t.thanh_toan, ma: t.ma_diem }));
+      && dongCo(t, 'tm')?.tien === '43.000đ' && /Tiền thừa \+250đ/.test(dongCo(t, 'tien_thua')?.ten || '') && /trước \d{2}:\d{2} \d{2}\/\d{2}/.test(dongCo(t, 'tien_thua')?.ten || '')
+      && String(t.ma_diem?.ma).replace(' ', '') === h.ma_nhan_diem?.ma, J(t && { tien: t.tien, tt: t.thanh_toan, ma: t.ma_diem }));
   } else khong('C1', 'C1b');
   if (v2.order) {
     const h = await hd(v2.order.id), t = to(h);

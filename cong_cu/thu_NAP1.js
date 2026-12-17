@@ -646,7 +646,9 @@ async function main() {
     const e16 = await ban({ customer_phone: s16, payment_method: 'cash', cash_amount: 21000 });
     const d16 = e16.order ? await den(e16.order, 10500) : e16;
     const b16a = e16.order ? (await goi('GET', `/hoa-don/${e16.order.id}`)).hoa_don?.diem : null;
-    const n16 = e16.order ? await goi('POST', '/signup-codes/nhan-diem', { code: e16.order.signup_code, phone: s16 }) : e16;
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+    k('E16s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', !!e16.order && !e16.order.signup_code && !!(await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16.order.id]))?.code, String(e16.order?.signup_code));
+    const n16 = e16.order ? await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16.order.id]))?.code, phone: s16 }) : e16;
     const v16 = e16.order ? await diemDon(e16.order.id) : NaN;
     const b16b = e16.order ? (await goi('GET', `/hoa-don/${e16.order.id}`)).hoa_don?.diem : null;
     const l16 = e16.order ? (await lechBB(['I8'])).filter((x) => x.includes(e16.order.code)) : ['không có đơn'];
@@ -655,7 +657,7 @@ async function main() {
         && b16b?.hien_co === b16b?.truoc + 21 && l16.length === 0,
       `${moTa(d16)} · bill trước ${JSON.stringify(b16a)} · ${moTa(n16)} cộng ${n16.diem_cong} · điểm ${v16} · bill sau ${JSON.stringify(b16b)} · ${l16.join(' | ')}`);
     const e16b = await ban({ customer_phone: s16b, payment_method: 'cash', cash_amount: 21000 });
-    const n16b = e16b.order ? await goi('POST', '/signup-codes/nhan-diem', { code: e16b.order.signup_code, phone: s16b }) : e16b;
+    const n16b = e16b.order ? await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16b.order.id]))?.code, phone: s16b }) : e16b;
     const b16c = e16b.order ? (await goi('GET', `/hoa-don/${e16b.order.id}`)).hoa_don?.diem : null;
     const t16b = e16b.order ? await so("SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [e16b.order.id]) : NaN;
     k('E16b K5 đơn chưa đền: nhận mã ×2 → +21 như cũ (42), không dòng trừ, bill ghi cộng 42',
@@ -666,8 +668,8 @@ async function main() {
     const e16c = await ban({ customer_phone: s16c, payment_method: 'cash', cash_amount: 21000 });
     const d16c = e16c.order ? await den(e16c.order, 21000) : e16c;
     const dong16c = e16c.order ? await so('SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ?', [e16c.order.id]) : NaN;
-    const n16c = e16c.order ? await goi('POST', '/signup-codes/nhan-diem', { code: e16c.order.signup_code, phone: s16c }) : e16c;
-    const ma16c = e16c.order ? await mot('SELECT diem_nhan_luc, diem_nhan_phone FROM pos_signup_codes WHERE code = ?', [e16c.order.signup_code]) : null;
+    const n16c = e16c.order ? await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16c.order.id]))?.code, phone: s16c }) : e16c;
+    const ma16c = e16c.order ? await mot('SELECT diem_nhan_luc, diem_nhan_phone FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16c.order.id]) : null;
     const dong16c2 = e16c.order ? await so('SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ?', [e16c.order.id]) : NaN;
     k('E16c đền trọn 21.000 rồi nhận mã → 400 KHONG_THEM_DIEM, mã chưa bị dùng (không ghi SĐT), không thêm dòng điểm, điểm đơn vẫn 0',
       d16c.status === 200 && n16c.status === 400 && n16c.code === 'KHONG_THEM_DIEM' && ma16c && ma16c.diem_nhan_luc === null && ma16c.diem_nhan_phone === null
@@ -681,7 +683,7 @@ async function main() {
     const cp16d = e16d.order ? await mot('SELECT id FROM pos_customer_packages WHERE order_id = ?', [e16d.order.id]) : null;
     const kt16d = cp16d ? await goi('PUT', `/packages/customer-packages/${cp16d.id}/cancel`, { reason: 'thử NAP-1 mã bill sau kết thúc gói', hoan: true }) : { status: 0 };
     const b16d = e16d.order ? (await goi('GET', `/hoa-don/${e16d.order.id}`)).hoa_don?.diem : null;
-    const n16d = e16d.order ? await goi('POST', '/signup-codes/nhan-diem', { code: e16d.order.signup_code, phone: s16d }) : e16d;
+    const n16d = e16d.order ? await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16d.order.id]))?.code, phone: s16d }) : e16d;
     const b16e = e16d.order ? (await goi('GET', `/hoa-don/${e16d.order.id}`)).hoa_don?.diem : null;
     const l16d = e16d.order ? (await lechBB(['I8'])).filter((x) => x.includes(e16d.order.code)) : ['không có đơn'];
     k('E16d kết thúc gói hoàn 30.000 (51 → 21, bill ghi cộng 21); nhận mã ×2 → báo cộng 21, điểm 42, bill ghi cộng 42; I8 = 0 lệch',
@@ -692,7 +694,7 @@ async function main() {
     const s16g = sdtMoi();
     const e16g = await ban({ customer_phone: s16g, payment_method: 'cash', cash_amount: 21000 });
     const d16g = e16g.order ? await den(e16g.order, 20000) : e16g;
-    const n16g = e16g.order ? await goi('POST', '/signup-codes/nhan-diem', { code: e16g.order.signup_code, phone: s16g }) : e16g;
+    const n16g = e16g.order ? await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [e16g.order.id]))?.code, phone: s16g }) : e16g;
     k('E16g ngay trên ngưỡng: đền 20.000 (21 → 1), nhận mã ×2 → 200, báo cộng 1, điểm 2',
       d16g.status === 200 && n16g.status === 200 && n16g.diem_cong === 1 && (e16g.order ? await diemDon(e16g.order.id) : NaN) === 2,
       `${moTa(d16g)} · ${moTa(n16g)} cộng ${n16g.diem_cong} · điểm ${e16g.order ? await diemDon(e16g.order.id) : NaN}`);

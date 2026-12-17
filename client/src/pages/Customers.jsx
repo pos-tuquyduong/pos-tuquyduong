@@ -78,8 +78,7 @@ export default function Customers() {
     parent_phone: '',
     relationship: '',
     requested_product: 'Nước ép',
-    requested_cycles: 1,
-    ma_bill: ''   // VOUCHER-2 (Q9): mã in trên bill của lần mua đầu — khách mới đăng ký tại quầy nhận ưu đãi khách mới
+    requested_cycles: 1
   });
   const [submitting, setSubmitting] = useState(false);
   const [khachTrung, setKhachTrung] = useState(null);   // QUAY-UI-1 C: khách đã có ngay khi gõ đủ SĐT (máy chủ vẫn chặn 409 khi lưu)
@@ -176,27 +175,15 @@ export default function Customers() {
         requested_product: formData.requested_product,
         requested_cycles: formData.requested_cycles
       });
-
-      // VOUCHER-2 (Q2 · Q9): có mã trên bill → nhận ưu đãi khách mới qua ĐÚNG cửa /claim (cùng hàm App). Khách ĐÃ lưu; mã lỗi chỉ báo, không bỏ khách.
-      let phat = '';
-      const maBill = String(formData.ma_bill || '').trim();
-      if (maBill) {
-        try {
-          const r = await api.post('/signup-codes/claim', { code: maBill, phone: formData.phone });
-          phat = ` Đã phát voucher ${r.data?.voucher_code || ''}${r.data?.mo_ta ? ` (${r.data.mo_ta})` : ''} vào tài khoản.`;
-        } catch (eMa) {
-          baoLoiTu('nhận mã trên bill (khách đã lưu)', eMa);
-        }
-      }
-      baoXong(`Đã thêm khách ${formData.name || formData.phone}.${phat}`);
+      // LAM-TRON-1b: bỏ ô "mã trên bill" — ưu đãi khách mới qua mã bill đã tắt; khách tự nhập mã bill trong App (điểm + tiền thừa).
+      baoXong(`Đã thêm khách ${formData.name || formData.phone}.`);
       setShowModal(false);
       setFormData({
         phone: '', name: '', notes: '',
         parent_phone: '',
         relationship: '',
         requested_product: 'Nước ép',
-        requested_cycles: 1,
-    ma_bill: ''   // VOUCHER-2 (Q9): mã in trên bill của lần mua đầu — khách mới đăng ký tại quầy nhận ưu đãi khách mới
+        requested_cycles: 1
       });
       loadCustomers();
     } catch (err) {
@@ -581,18 +568,6 @@ export default function Customers() {
                     value={formData.notes}
                     onChange={(e) => setFormData({...formData, notes: e.target.value})}
                     placeholder="Ghi chú thêm..."
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Mã trên bill (nếu có)</label>
-                  <input
-                    type="text"
-                    className="input"
-                    value={formData.ma_bill}
-                    onChange={(e) => setFormData({...formData, ma_bill: e.target.value})}
-                    placeholder="Mã in trên bill lần mua đầu — nhận ưu đãi khách mới"
-                    maxLength={20}
                   />
                 </div>
 

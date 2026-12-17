@@ -131,7 +131,8 @@ async function main() {
   const vi = (sdt) => so('SELECT COALESCE((SELECT balance FROM pos_wallets WHERE phone = ?), 0)', [sdt]);
   const huy = (id) => goi('PUT', `/orders/${id}/cancel`, { reason: 'thử P24' });
   const xoa = (id) => goi('DELETE', `/orders/${id}`);
-  const nhan = (don, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: don.signup_code, phone: sdt });
+  // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+  const nhan = async (don, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [don.id]))?.code, phone: sdt });
   const diemDon = (id) => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [id]);
   const soDong = (id, loai) => so('SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ? AND type = ?', [id, loai]);
   const dongTru = (id) => db.query("SELECT customer_phone, points, expires_at, reason FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust' ORDER BY id", [id]);
@@ -151,6 +152,8 @@ async function main() {
     k('A1 tiền mặt 25.000 có SĐT (earn lúc tạo) → huỷ 200; đúng 1 dòng adjust −25 cho đúng SĐT, lý do có mã đơn; earn giữ nguyên',
       h1.status === 200 && t1.length === 1 && t1[0].points === -25 && t1[0].customer_phone === s1 && String(t1[0].reason).includes(d1.code)
       && JSON.stringify(await dongEarn(d1.id)) === earn1 && await diemDon(d1.id) === 0, `${moTa(h1)} · ${JSON.stringify(t1)}`);
+    k('A1s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho',
+      !d1.signup_code && !!(await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [d1.id]))?.code, String(d1.signup_code));
 
     const s2 = sdtMoi();
     const d2 = await ban({ customer_phone: s2, items: [mon(2)], payment_method: 'debt', debt_amount: 50000 });
@@ -257,7 +260,7 @@ async function main() {
     const n2 = await nhan(d2, sdtMoi());
     k('D2 huỷ chen ĐÚNG lúc nhận điểm (qua phép kiểm ngoài giao dịch, huỷ xong mới ghi) → huỷ 200, nhận 400 DON_DA_HUY, 0 earn, mã chưa bị tiêu',
       h2?.status === 200 && n2.status === 400 && n2.code === 'DON_DA_HUY' && await soDong(d2.id, 'earn') === 0 && await diemDon(d2.id) === 0
-      && (await mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE code = ?', [d2.signup_code]))?.diem_nhan_luc === null,
+      && (await mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [d2.id]))?.diem_nhan_luc === null,
     `${moTa(h2)} / ${moTa(n2)} · earn ${await soDong(d2.id, 'earn')} · điểm ${await diemDon(d2.id)}`);
     const d3 = await tienMat(null);
     const n3 = await nhan(d3, sdtMoi());

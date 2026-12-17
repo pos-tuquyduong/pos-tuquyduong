@@ -230,10 +230,11 @@ async function tongHop(tu, den) {
       (SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0 AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_bot,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'vao_vi' AND DATE(created_at) BETWEEN ? AND ?) AS lt_vi,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'da_nhan' AND DATE(created_at) BETWEEN ? AND ?) AS lt_nhan,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) > ?) AS lt_cho,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) <= ?) AS lt_het`,
+      -- LAM-TRON-1b: chỉ đơn còn completed (đơn duyệt hoàn không còn "chờ nhận" — X9); còn hạn khi hết hạn ≥ bây giờ — CÙNG vị từ cửa nhận (maBill.conHanMa).
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) >= ?) AS lt_cho,
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) < ?) AS lt_het`,
     [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
@@ -324,8 +325,10 @@ const donMoiNhat = lo((ph) => `SELECT o.code AS k, MAX(o.created_at, COALESCE(o.
   FROM pos_orders o WHERE o.code IN (${ph})`);
 const viMoiNhat = lo((ph) => `SELECT customer_phone AS k, MAX(created_at) AS d FROM pos_balance_transactions WHERE customer_phone IN (${ph}) GROUP BY customer_phone`);
 const KHOA = {
-  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT code AS k, CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
-    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
+  // LAM-TRON-1b: lần dùng mới nhất, cả nhập qua App (nhap_luc) — khối CASE cũ giữ nguyên (neo đột biến VS-DS-I1-MIN của viec/DOI-SOAT-1)
+  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT k, NULLIF(MAX(COALESCE(d, ''), COALESCE(n, '')), '') AS d FROM (SELECT code AS k, nhap_luc AS n,
+    CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
+    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph}))`)]],
   I2: [[/^mã (\S+) mồ côi/, 'toan_so', lo((ph) => `SELECT code AS k, issued_at AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
   I3: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
   I4: [[/^ví (\S+): số dư/, 'toan_so', viMoiNhat]],

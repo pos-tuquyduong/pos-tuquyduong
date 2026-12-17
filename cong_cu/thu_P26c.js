@@ -770,7 +770,10 @@ async function main() {
     const s3 = sdtMoi();
     const b3 = await ban(s3, 2, 50000);
     const luc = await diem(s3);
-    const n3 = await goi('POST', '/signup-codes/nhan-diem', { code: b3.order?.signup_code, phone: s3 });
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+    const ma3 = (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [b3.order?.id]))?.code;
+    k('L3s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', b3.status === 200 && !b3.order?.signup_code && !!ma3, String(b3.order?.signup_code));
+    const n3 = await goi('POST', '/signup-codes/nhan-diem', { code: ma3, phone: s3 });
     k('L3a bán 50.000 có SĐT (5 điểm lúc bán) → nhận điểm mã bill 200, tổng 5 × 2 = 10', b3.status === 200 && luc === 5 && n3.status === 200
       && await diem(s3) === 10, `${moTa(b3)} · lúc bán ${luc} / ${moTa(n3)} · tổng ${await diem(s3)}`);
     // LUOI-5 N1 (A3L-nhandiem-he-so-mac-dinh) — chưa cài hệ số (nhandiem_he_so) → mặc định 2 (signup-codes.js docCauHinhNhanDiem). Ca KHÔNG truyền
@@ -779,7 +782,7 @@ async function main() {
     const s8 = sdtMoi();
     const b8 = await ban(s8, 2, 50000);
     const luc8 = await diem(s8);
-    const n8 = await goi('POST', '/signup-codes/nhan-diem', { code: b8.order?.signup_code, phone: s8 });
+    const n8 = await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [b8.order?.id]))?.code, phone: s8 });
     k('L8a chưa cài hệ số nhân điểm: bán 50.000 có SĐT (5 điểm lúc bán) → nhận điểm mã bill 200, tổng 5 × 2 = 10', b8.status === 200 && luc8 === 5
       && n8.status === 200 && await diem(s8) === 10, `${moTa(b8)} · lúc bán ${luc8} / ${moTa(n8)} · tổng ${await diem(s8)}`);
     for (const key of KHOA) await db.run('DELETE FROM pos_settings WHERE key = ?', [key]);

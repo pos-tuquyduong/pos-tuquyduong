@@ -145,6 +145,18 @@ async function giuLuotNhanMa(sdt, ip, loai) {
   return kq.changes === 1;
 }
 
+/** LAM-TRON-1b (X1) — hết lượt nhận mã: số giây tới khi lượt CŨ NHẤT của trần đang đầy ra khỏi cửa sổ 1 giờ (theo SĐT, theo IP — lấy số lớn hơn), ≥ 1.
+ *  Cùng cửa sổ + cùng loại lượt với giuLuotNhanMa. Giờ qua getNow (bayGio). */
+async function giayChoNhanMa(sdt, ip) {
+  const now = bayGio();
+  const cho = async (cot, giaTri, tran) => {   // cot: hằng viết trong code ('sdt' | 'ip')
+    const r = await queryOne(`SELECT COUNT(*) AS n, MIN(tao_luc) AS cu FROM pos_kh_lan_thu WHERE loai <> ? AND ${cot} = ? AND tao_luc > ${GIO}`,
+      [LOAI_SAI_MAT_KHAU, giaTri, now, '-1 hour']);
+    return Number(r?.n) >= tran && r.cu ? Math.ceil((Date.parse(r.cu + 'Z') + 3600e3 - Date.parse(now + 'Z')) / 1000) : 0;
+  };
+  return Math.max(1, await cho('sdt', sdt, GIOI_HAN.NHAN_SDT_GIO), await cho('ip', ip, GIOI_HAN.NHAN_IP_GIO));
+}
+
 /** MATKHAU-1 — giữ MỘT lượt so mật khẩu TRƯỚC khi so (bcrypt chậm): hai trần + chèn trong MỘT câu (khuôn giuLuotNhanMa) → gửi dồn cùng lúc
  *  cũng chỉ so tối đa MK_SAI_SDT lượt. Đếm theo SĐT kể cả SĐT không có tài khoản (không lộ). Đúng mật khẩu → xoaDemMatKhau. → true | false. */
 async function giuLuotMatKhau(sdt, ip) {
@@ -236,5 +248,5 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
   }
 }
 
-module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa,
+module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, giayChoNhanMa,
   giuLuotMatKhau, xoaDemMatKhau, xacMinhMa };

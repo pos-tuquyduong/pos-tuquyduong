@@ -113,8 +113,9 @@ async function main() {
   const soEarn = (id) => so("SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [id]);
   const diemDon = (id) => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [id]);
   const thu = (id, soTien, cach = 'cash') => goi('POST', `/orders/${id}/pay-debt`, { payment_method: cach, amount: soTien });
-  const nhan = (r, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: r.order?.signup_code, phone: sdt });
-  const daNhan = (r) => mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE code = ?', [r.order?.signup_code]);
+  // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+  const nhan = async (r, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order?.id]))?.code, phone: sdt });
+  const daNhan = (r) => mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order?.id]);
   // Flash 20 % trên món 0 (25.000 → 20.000), chỉ bật quanh lệnh `f` — khuôn thu_P2223.
   const trongFlash = async (f) => {
     const gio = Number(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(11, 13));
@@ -251,6 +252,7 @@ async function main() {
     const s2 = await coVi(10000);
     const d2 = await ban({ customer_phone: s2, payment_method: 'cash', balance_amount: 10000, cash_amount: 15000 });
     const n2 = await nhan(d2, s2);
+    k('D2s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', d2.status === 200 && !d2.order?.signup_code && !!(await daNhan(d2)), String(d2.order?.signup_code));
     k('D2 đơn có SĐT ví 10.000 + tiền mặt 15.000 (25 điểm lúc bán) → /nhan-diem bù đủ 25 × 2 = 50', n2.status === 200
       && await diemDon(d2.order.id) === 50, `${moTa(n2)} · ${d2.order && await diemDon(d2.order.id)}`);
 

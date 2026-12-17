@@ -36,7 +36,10 @@ const v1=A.S.don[0];
 k('đơn ghi: tổng 42.750 (tiền hàng), lamTron +250', v1.tong===42750 && v1.lamTron===250, JSON.stringify([v1.tong,v1.lamTron]));
 k('bill: TỔNG 42.750đ → "Làm tròn (tiền mặt) +250đ" → "THANH TOÁN 43.000đ"', /TỔNG<\/span><span>42\.750đ/.test(bill()) && /data-lt="dong"><span>Làm tròn \(tiền mặt\)<\/span><span>\+250đ/.test(bill()) && /data-lt="tt"><span>THANH TOÁN<\/span><span>43\.000đ/.test(bill()));
 k('bill: tiền thối 7.000đ (50.000 − 43.000)', /Tiền thối<\/span><span>7\.000đ/.test(bill()));
-k('bill vãng lai: dòng "Tiền thừa +250đ — nhập mã voucher trong App …", không dòng ví', bill().includes('data-lt="thua">Tiền thừa +250đ — nhập mã voucher trong App để nhận vào ví (24 giờ)') && !bill().includes('data-lt="vi"'));
+k('bill vãng lai: dòng "Tiền thừa +250đ — nhập mã bill trong App trước HH:mm dd/mm", không chữ voucher, không dòng ví (LAM-TRON-1b)',
+  /data-lt="thua">Tiền thừa \+250đ — nhập mã bill trong App trước \d{2}:\d{2} \d{2}\/\d{2}</.test(bill()) && !/voucher/i.test(bill()) && !bill().includes('data-lt="vi"'));
+k('bill vãng lai: ô mã "Quét để tải App" + "Nhập mã trong App trước …" + tiền thừa (LAM-TRON-1b)', !!v1.ma
+  && bill().includes(`>${v1.ma}<`) && /data-ma="han">Quét để tải App Tứ Quý Đường<br>Nhập mã trong App trước \d{2}:\d{2} \d{2}\/\d{2}<br>[^<]*<b>\d+ điểm<\/b>[^<]*\+ tiền thừa 250đ/.test(bill()), v1.ma);
 A.S.man='ls'; A.S.chon=null; VE();
 k('két "Tiền mặt đã thu" = 43.000đ (tiền thật, gồm làm tròn)', /Tiền mặt đã thu<\/small><b[^>]*>43\.000đ/.test(app()));
 A.S.man='ban'; VE();

@@ -1,0 +1,97 @@
+BẰNG CHỨNG ĐỎ — LAM-TRON-1b
+Bài: cong_cu/thu_LAMTRON1b.js (commit trước khi sửa code — cây gốc = 87660cb + chỉ bài thử)
+Lệnh: node cong_cu/thu_LAMTRON1b.js   (ở gốc kho POS, code CHƯA vá)
+Ngày chạy: 17.12.2026 (đồng hồ giả trong bài: 2026-12-17T10:05:30 giờ VN)
+
+Kết quả trên GỐC: 5 đạt · 61 hỏng (SỐ CA 66) — thoát 1
+Chạy lại 17.12 (sau khi thêm C13c, C17b, đổi G3 sang đơn 0 điểm, đua chen giữa đọc / ghi) trên cây git archive b088728^: 3 đạt · 65 hỏng (68 ca) — thoát 1;
+  ✗ C13 / C13b / C13c HTTP 404 (cửa chưa có) · ✗ C17b 400 DON_FLASH_KHONG_DIEM (cửa cũ chưa biết nhap_luc) · ✗ G3 xoá đơn mất dòng mã.
+Chạy lại 17.12 sau soát độc lập vòng 1 (thêm C1c/C1d K5, G3b/G3c bất biến I1/I2, B6b, I1b; G2 đổi tên; B6/B10/H2/G13 dòng riêng "Nhập mã trong App
+  trước …") trên cùng cây git archive b088728^: 3 đạt · 71 hỏng (74 ca) — thoát 1; ca mới đều ✗ (C1c/C1d 404 cửa chưa có; G3b/G3c không có dòng mã / nhap_luc;
+  B6b ô mã cũ không {het_han}; I1b tờ thật không có dòng "Nhập mã trong App").
+  Đỏ trên code NGAY TRƯỚC vá vòng 1 (HEAD có bài mới, code cũ): G3b ✗ "mã … mồ côi (order_id 50)", G3c ✗ [false,false] (bat_bien.js I1/I2 chưa biết
+  nhap_luc); B6 / B10 / H2 / I1b ✗ (ô mã một dòng dài, không dòng riêng); HD1 G13 + G44 ✗ (chữ mặc định 58 ký tự > 42).
+Các ca ĐỎ chính (dòng rút gọn từ đầu ra):
+  ✗ A1–A9 (không có server/utils/maBill.js)
+  ✗ B1 30 đơn → mã ^\d{8}$  — ["H2NAKS","RY5UNS","CRR9CW","W63ZBN"]   (mã cũ 6 ký tự)
+  ✗ B3 POST /orders ma_bill_het_han / "MÃ NHẬN ĐIỂM" / "Nhập mã trong App trước 10:05 18/12"  — [null,"Ma nhan diem","Tao tai khoan trong 1 ngay ..."]
+  ✗ B4 (S7) đơn có tài khoản: POST /orders vẫn trả mã  — ["HTTP 200","JNPNH2","JNPNH2"]
+  ✗ B5 ma_nhan_diem thiếu het_han_luc, mã 6 ký tự
+  ✗ B6 ô mã không nhóm 2 cụm, không giờ hết hạn  — {"chu":"MÃ NHẬN ĐIỂM · +84 điểm (nhập trong 24 giờ)","ma":"A7MRKS"}
+  ✗ B7 dòng tiền thừa còn chữ "voucher"  — Tiền thừa +499đ — nhập mã voucher trong App để nhận vào ví (24 giờ)
+  ✗ B8 QR còn ?ma=<mã>, chữ QR cũ
+  ✗ B9 (S6) nhân điểm tắt → bill hứa 0 điểm (diem 0)
+  ✗ B10 ô mã tiền thừa còn "MÃ VOUCHER"
+  ✗ C1–C13b, C15–C17, C19, C20  — HTTP 404 · KHONG_TIM_THAY (cửa POST /api/kh/nhap-ma-bill chưa có)
+  ✗ C8b (S1) — 0 dòng diem_nhan_phone (chưa nhận được gì)
+  ✗ D1–D3 429 + thu_lai_sau_giay — HTTP 404 / thu_lai_sau_giay undefined
+  ✗ E1 /quan thiếu ma_bill; E2 /vi không dòng tien_thua; E3 "Tiền lẻ làm tròn đơn tiền mặt"; E4 /diem không "Điểm đơn #…"
+  ✗ F1 đối soát ranh giới: đúng 24:00:00 đã đếm "hết hạn" (cho 15968 cả hai mốc, het_han 499 cả hai)
+  ✗ F2 (X9) đơn "chờ" duyệt hoàn vẫn đếm "chờ" (cho 16467 → 16467)
+  ✗ G1 đơn thử thu hồi tiền thừa đã nhận; G3 xoá đơn giữ mã; G4 nhap_phone ẩn danh (cột chưa có: -1); G5 donThu.js chưa biết nhap_phone
+  ✗ H1 pos_signup_codes chưa có nhap_luc / nhap_phone / nhap_kq; H2–H4 chưa có bước 095
+  ✗ I1 tờ dự phòng in "48217730" liền; I2 Settings.jsx còn "Ưu đãi khách mới"; I3 Customers.jsx còn gọi /signup-codes/claim
+Ca XANH trên gốc (luồng hợp lệ / bất biến phải giữ — không phải bằng chứng đỏ): B2, C18, F3 (lần chạy đầu thêm C14, G2 — nay đua chen giữa, đỏ trên gốc).
+
+──────────────────────────────────────────────────────────────────────────
+BÀI THỬ CŨ SỬA (hành vi chủ quán duyệt đổi — LUAT §6.8: bài sửa thường, đỏ trên gốc, xanh trên code mới)
+Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài thử của HEAD vào cong_cu/ rồi chạy `node cong_cu/<bài>` (17.12.2026).
+  thu_LAMTRON1b.js  gốc 3 đạt · 78 hỏng                    · code mới 81 đạt · 0 hỏng   (soát v2: thêm C14b, C15 chữ in, G3d, B6c, I1c; soát v3: B3c, B3d, I1d, I2 thêm vế)
+  thu_DIEMMON1.js   gốc 32 · 1   — ✗ T13s (S7) POST /orders có SĐT vẫn trả signup_code "D55T5T"     · mới 33 · 0
+  thu_DIEMTHAT1.js  gốc 36 · 1   — ✗ D2s (S7) vẫn trả "2GXATQ"                                    · mới 37 · 0
+  thu_GIAODIEN2.js  gốc 124 · 1  — ✗ C1b Customers.jsx còn gọi /signup-codes/claim                  · mới 125 · 0
+  thu_HD1.js        gốc 152 · 7 (soát v2 thêm ✗ G75 mẫu Flash còn ô mã)  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)", chưa có dòng riêng "Nhập mã trong App …"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
+  thu_HOPDONG_KH.js gốc 220 · 2  — ✗ v60: cửa POST /nhap-ma-bill chưa có (phien_ban 59); ✗ v60b (soát v2) mã lỗi chưa có câu trong Ghi chú v60 · mới 225 · 0
+  thu_KH1.js        gốc 157 · 1  — ✗ Q11s (S7) vẫn trả ["FR3EER",…]                               · mới 158 · 0
+  thu_NAP1.js       gốc 90 · 1   — ✗ E16s (S7) vẫn trả "86EF2V"                                    · mới 91 · 0
+  thu_P20.js        gốc 179 · 1  — ✗ (S7) vẫn trả "WU9QEJ"                                         · mới 180 · 0
+  thu_P2223.js      gốc 43 · 2   — ✗ E1c (S7) đơn Flash có SĐT; ✗ E1d bill vãng lai chưa có "Nhập mã trong App trước …" · mới 45 · 0
+  thu_P24.js        gốc 35 · 1   — ✗ A1s (S7) vẫn trả "SXJPA6"                                     · mới 36 · 0
+  thu_P26c.js       gốc 160 · 1  — ✗ L3s (S7) vẫn trả "PUS68B"                                     · mới 161 · 0
+  thu_QUANTT1.js    gốc 190 · 1  — ✗ B5 /quan thiếu ma_bill (13 khoá)                               · mới 191 · 0
+  thu_VOUCHER2.js   gốc 193 · 2  — ✗ Q2k form khách còn ô "Mã trên bill"; ✗ Q18s (S7) vẫn trả mã    · mới 195 · 0
+  thu_LAMTRON1.js   gốc 80 · 2   — ✗ B5d câu ví cũ "Tiền lẻ làm tròn đơn tiền mặt"; ✗ C1b dòng tiền thừa "24 giờ", ô mã liền   · mới 82 · 0
+  thu_gia_lap.js    gốc 188 · 2 — ✗ I2 kho tay: "mã DUNG3 mồ côi (order_id 98)" (mã chỉ nhập qua App, đơn đã xoá) · mới 190 · 0
+                    (soát v1: bảng tay thiếu cột nhap_luc → bài sập "no such column: s.nhap_luc" sau khi I1/I2 biết nhap_luc)
+Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
+Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
+
+SỐ CA cong_cu/thu_LAMTRON1b.js: 81
+SỐ CA cong_cu/thu_gia_lap.js: 210
+SỐ CA cong_cu/thu_DIEMMON1.js: 33
+SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
+SỐ CA cong_cu/thu_GIAODIEN2.js: 125
+SỐ CA cong_cu/thu_HD1.js: 159
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 225
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_NAP1.js: 91
+SỐ CA cong_cu/thu_P20.js: 180
+SỐ CA cong_cu/thu_P2223.js: 45
+SỐ CA cong_cu/thu_P24.js: 36
+SỐ CA cong_cu/thu_P26c.js: 162
+SỐ CA cong_cu/thu_QUANTT1.js: 191
+SỐ CA cong_cu/thu_VOUCHER2.js: 195
+SỐ CA cong_cu/thu_LAMTRON1.js: 82
+
+──────────────────────────────────────────────────────────────────
+SOÁT VÒNG 2 — ca mới chạy trên code TRƯỚC vá vòng 2 (HEAD 8be70ea, 17.12.2026), rồi trên code đã vá
+  thu_LAMTRON1b.js  trước vá v2: 73 đạt · 5 hỏng — ✗ B6c mẫu xem trước còn "TQD-XXXXXXXXXXXX" + ô ưu đãi; ✗ C15 /nhan-diem cũ
+                    trả 404 với mã có khoảng trắng "4821 7730"; ✗ C16 (kéo theo C15); ✗ G3d dòng I1 mã chỉ nhập qua App không có ngày
+                    (trôi sang kỳ 01.12); ✗ I1c tờ dự phòng in "Tạo tài khoản app trong 24h để nhận ưu đãi"  · sau vá 78 · 0
+                    C14b (nhập mã rồi huỷ thật) XANH trên code trước vá v2 — code đã đúng; khoá bằng đột biến BV-HOAN-TM-DA-NHAN (BẮT)
+  thu_HD1.js        trước vá v2: 158 · 1 — ✗ G75 mẫu Flash còn ô mã (ma_diem khác null)                         · sau vá 159 · 0
+  thu_HOPDONG_KH.js v60b XANH trên code trước vá v2 (vòng 1 đã ghi đủ câu) — phá tay một câu ("Mã không tồn tại") → ✗ v60b; đỏ trên gốc (11 cặp)
+Đột biến mới / sửa (python3 viec/LAM-TRON-1b/dot_bien.py <tên>): 9 · BẮT 9 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 78 · 0)
+viec/DOI-SOAT-1/dot_bien.py VS-DS-I1-MIN vẫn khớp neo và BẮT ở C7e (đối chứng 138 · 0)
+
+──────────────────────────────────────────────────────────────────
+SOÁT VÒNG 3 → VÒNG SỬA 4 (LUAT §6.5, 17.12.2026)
+  thu_LAMTRON1b.js  trước vá v4 (HEAD 34d8443): 78 đạt · 2 hỏng — ✗ B3c đơn 500đ: tờ dự phòng vẫn "MÃ NHẬN ĐIỂM" + "Nhập mã trong App trước …" trong khi
+                    bill chính không ô; ✗ B3d đơn 501đ: tờ dự phòng "MÃ NHẬN ĐIỂM" thay vì "MÃ NHẬN TIỀN THỪA"  · sau vá 81 · 0
+                    I1d (có mã, không chữ ô → tờ không in ô): ĐỎ trên gốc; khoá bằng BV-IP-O-MA-KHI-KHONG-CHU (BẮT). I2 thêm vế "không signup_enabled":
+                    đỏ trên gốc; khoá bằng VS-CAI-DAT-CONG-TAC (BẮT).
+  thu_HOPDONG_KH.js v60b bắt thêm câu template literal (MA_HET_HAN) + đếm lời gọi: HEAD 225 · 0 (23 cặp, gọi 11 · bắt 11); phá tay câu MA_HET_HAN →
+                    ✗ v60b "MA_HET_HAN "Mã quá hạn từ""; đổi một câu sang String(…) → ✗ v60b "gọi 11 · bắt 10"; gốc 220 · 2 (v60, v60b 11 cặp)
+  Lần vá đầu đặt signup_code: null → npm test ĐỎ thu_HD1 A12 / A13 (157 · 2) — bỏ trường đang dùng; sửa giữ trường → HD1 159 · 0
+Đột biến vòng sửa 4: VS-HAN-DATE-NOW-TRAN (BẮT A7) · VS-DU-PHONG-HUA-KHI-KHONG-CO, BV-DU-PHONG-MA-DON-HANG (B3c) · VS-DU-PHONG-LUON-DIEM (B3d) ·
+  VS-CAI-DAT-CONG-TAC (I2) · BV-IP-O-MA-KHI-KHONG-CHU (I1d) · dời neo VS-CAU-BILL-KHONG-GIO, BV-HET-HAN-POST-ORDERS (B3) — đủ bộ: TỔNG 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 81 · 0)

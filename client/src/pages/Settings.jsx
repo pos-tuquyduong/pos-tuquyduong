@@ -117,7 +117,7 @@ export default function Settings() {
     loyalty_expiry_mode: 'none',
   });
 
-  // Bước 4 — Cấu hình "Ưu đãi khách mới" (dùng chung cơ chế /api/pos/settings key-value)
+  // Bước 4 — Cấu hình mã giảm giá khách mới (chương trình cũ, LAM-TRON-1b đã tắt — dùng chung /api/pos/settings key-value)
   // POS-NHANDIEM-UI-v1: 4 thong so cua chuong trinh nhan diem. Dung chung
   // duong /api/pos/settings nhu signupCfg, chi khac tien to key.
   const [nhanDiemCfg, setNhanDiemCfg] = useState({
@@ -128,7 +128,6 @@ export default function Settings() {
   });
 
   const [signupCfg, setSignupCfg] = useState({
-    signup_enabled: 'false',
     signup_scope: 'order',      // 'order' | 'item'
     signup_discount_type: 'fixed',
     signup_discount_value: '20000',
@@ -348,7 +347,7 @@ export default function Settings() {
     }
   };
 
-  // Bước 4 — Ưu đãi khách mới: dùng chung endpoint /api/pos/settings, chỉ khác tiền tố key
+  // Bước 4 — mã giảm giá khách mới (đã tắt): dùng chung endpoint /api/pos/settings, chỉ khác tiền tố key
   // POS-NHANDIEM-UI-v1: nap va luu 4 thong so nhan diem.
   // Luu RIENG khoi signupCfg: hai chuong trinh doc lap, bat/tat rieng, nen
   // luu cai nay KHONG duoc dong cham cai kia.
@@ -395,7 +394,6 @@ export default function Settings() {
     if (data.success) {
       const s = data.data || {};
       setSignupCfg(prev => ({
-        signup_enabled: s.signup_enabled ?? prev.signup_enabled,
         signup_scope: s.signup_scope ?? prev.signup_scope,
         signup_discount_type: s.signup_discount_type ?? prev.signup_discount_type,
         signup_discount_value: s.signup_discount_value ?? prev.signup_discount_value,
@@ -414,7 +412,6 @@ export default function Settings() {
       const minOrder = signupCfg.signup_scope === 'order' ? (parseInt(signupCfg.signup_min_order) || 0) : 0;
       const data = await pkgApi('PUT', '/api/pos/settings', {
         settings: {
-          signup_enabled: signupCfg.signup_enabled === 'true' || signupCfg.signup_enabled === true ? 'true' : 'false',
           signup_scope: signupCfg.signup_scope === 'item' ? 'item' : 'order',
           signup_discount_type: signupCfg.signup_discount_type === 'percent' ? 'percent' : 'fixed',
           signup_discount_value: String(value),
@@ -1339,24 +1336,11 @@ export default function Settings() {
 
               <div style={{ borderTop: '1px solid var(--vien)', marginBottom: 20 }} />
 
-              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Target className="ic" size="1em" /> Ưu đãi khách mới</div>
+              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Target className="ic" size="1em" /> Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Chương trình CŨ: đổi mã lấy phiếu giảm giá. Dùng CHUNG mã in trên bill với chương trình
-                nhân điểm ở trên, nhưng bật tắt và lưu riêng.
-                Bỏ qua nếu SĐT đơn đó đã từng đổi ưu đãi này trước đây.
-                <br />
-                <b>Từ 18.09:</b> tạo tài khoản lần đầu vốn đã có mã giảm giá riêng, nên chương trình này
-                sẽ tắt khi App khách hàng xong. Giữ lại để không có khoảng trống.
+                Mã in trên bill nay chỉ để khách nhập trong App nhận điểm + tiền thừa. Chương trình đổi mã lấy phiếu giảm giá đã TẮT
+                (không bật lại ở đây); phần dưới giữ để xem / dọn dữ liệu cũ.
               </p>
-
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 14 }}>
-                <input
-                  type="checkbox"
-                  checked={signupCfg.signup_enabled === 'true' || signupCfg.signup_enabled === true}
-                  onChange={e => setSignupCfg({ ...signupCfg, signup_enabled: e.target.checked ? 'true' : 'false' })}
-                />
-                Bật chương trình (in mã trên bill)
-              </label>
 
               <div style={{ marginBottom: 16 }}>
                 <p style={{ fontSize: 13, color: 'var(--phu)', margin: '0 0 6px' }}>Kiểu khuyến mãi</p>
