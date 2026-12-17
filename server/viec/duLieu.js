@@ -25,6 +25,9 @@ const HUY = 'huy_hoan_ngoai_may';
 const LY_DO_TOI_DA = 240;   // lý do xin huỷ: docLyDoHuy cắt lý do đơn ở 300 — chừa chỗ cho "· xin: <người xin>" lúc duyệt
 // Lỗi của hàm huỷ lúc duyệt mà nghĩa là ĐƠN ĐÃ ĐỔI (không phải người duyệt sai) → yêu cầu "hết hiệu lực", đơn giữ nguyên (chủ quán chốt 10.12 câu 2).
 const DON_DA_DOI = ['DANG_GIAO_KHONG_HUY', 'HUY_CHUYEN_TRUOC', 'CHON_DO_DA_PHA', 'DON_KHONG_HUY_DUOC', 'KHONG_HOAN_NGOAI_MAY'];
+const HOAN = 'hoan_tien';   // HOAN-TIEN-2
+// Lỗi của khoản hoàn lúc duyệt mà nghĩa là ĐƠN ĐÃ ĐỔI từ lúc xin → yêu cầu "hết hiệu lực" (khuôn DON_DA_DOI)
+const HOAN_DA_DOI = ['KHONG_THAY_DON', 'DON_KHONG_HOAN_DUOC', 'VUOT_TRAN', 'DON_DA_HOAN_HET', 'DON_GIAO_DANG_CHAY', 'DON_CO_GOI', 'DON_CHUA_THU'];
 const thanHuy = (y) => ({ ly_do_ma: y.ly_do_ma, ghi_them: y.ly_do || '', hoan_ngoai_may: y.cach_hoan, ...(y.do_da_pha ? { do_da_pha: y.do_da_pha } : {}) });
 
 /** LAM-LAI-1 (chat duyệt Q3 — MỘT hàm cho mọi loại "người gửi chọn người duyệt", HOAN-TIEN-2 gọi lại): chủ quán + quản lý đang làm, trừ người gửi —
@@ -156,6 +159,11 @@ async function lamViec(tx, y, nguoi, luc) {
   if (y.loai === 'lam_lai') {   // LAM-LAI-1: trừ kho + lệnh in của lượt, cùng giao dịch câu chốt. Đơn đã huỷ / xoá, món nay không bán → hết hiệu lực (khuôn duyetHuy)
     const r = await require('../kho/lamLai').thucHien(tx, Number(y.doi_tuong_id), { nguoi, luc });
     if (['DON_DA_HUY', 'MON_KHONG_CON_BAN'].includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
+    return r.loi ? r : {};
+  }
+  if (y.loai === HOAN) {   // HOAN-TIEN-2: khoản hoàn cùng giao dịch câu chốt; đơn đã đổi (hoàn / huỷ / đền / chuyến giao) → hết hiệu lực
+    const r = await require('../hoan/duLieu').thucHien(tx, y, { nguoi, luc });
+    if (HOAN_DA_DOI.includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
     return r.loi ? r : {};
   }
   return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có — không làm gì');   // loại lạ (dòng cũ / việc khác chưa gộp): KHÔNG có nhánh mặc định làm việc thật
@@ -301,9 +309,10 @@ async function duyetHuy(tx, ai, y) {
 const ghiHetHieuLuc = (csdl, ai, lyDo) => csdl.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
   WHERE id = ? AND trang_thai = 'cho'`, [String(lyDo).slice(0, 200), ai.nguoi, ai.luc, ai.id]);
 
-/** Đơn vừa huỷ / xoá ở quầy (giao dịch của nơi gọi — orders.js): yêu cầu huỷ CÒN CHỜ, còn hạn của đơn → het_hieu_luc (khuôn A4 của yêu cầu hoàn). */
+/** Đơn vừa huỷ / xoá ở quầy (giao dịch của nơi gọi — orders.js) hoặc vừa hoàn hết: yêu cầu huỷ / hoàn tiền (HOAN-TIEN-2) CÒN CHỜ, còn hạn của đơn →
+ *  het_hieu_luc (khuôn A4 của yêu cầu hoàn). */
 const dongYeuCauHuy = (tx, orderId, nguoi, luc, lyDo) => tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
-  WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [lyDo, nguoi, luc, HUY, orderId, luc]);
+  WHERE loai IN (?, ?) AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [lyDo, nguoi, luc, HUY, HOAN, orderId, luc]);
 
 async function tuChoi(tx, ai, lyDo) {
   const k = await kiemDuyet(tx, ai);
@@ -390,7 +399,8 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   const biet = vaiTro === 'owner' ? loaiYc.filter((ma) => cd[ma].de_biet === 1) : [];
   const deBiet = biet.length
     ? await csdl.query(`SELECT id, loai, ma_cuoi, khach_sdt, du_lieu, nguoi_xu_ly, xu_ly_luc, lan_in, cach_hoan,
-        (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE pos_yeu_cau.loai = '${HUY}' AND h.order_id = pos_yeu_cau.doi_tuong_id) AS so_tien
+        CASE WHEN loai = '${HOAN}' THEN (SELECT h.so_tien FROM pos_hoan_tien h WHERE h.yeu_cau_id = pos_yeu_cau.id)
+          ELSE (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE pos_yeu_cau.loai = '${HUY}' AND h.order_id = pos_yeu_cau.doi_tuong_id) END AS so_tien
       FROM pos_yeu_cau WHERE ${dsLoai(biet)} AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang' AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`,
     [...biet, nguoi, luc.slice(0, 10) + 'T00:00:00'])
     : [];
@@ -422,4 +432,4 @@ async function choThe(csdl, ids, luc) {
   return kq;
 }
 
-module.exports = { nguoiDuyetChon, timNguoiDuyetChon, docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
+module.exports = { nguoiDuyetChon, timNguoiDuyetChon, ghiHetHan, docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
