@@ -766,6 +766,11 @@ async function main() {
       const c = await claim(b.ma);
       k('H3l claim → 200', c.status === 200, moTa(c));
       await veDangCu(b.ma);   // VOUCHER-2 Q11: ca của dữ liệu cũ (voucher cùng chữ mã bill)
+      // LAM-TRON-1b: mã mới chỉ có số (LOWER không đổi gì) → dựng mã DẠNG CŨ có chữ cho cả dòng mã lẫn voucher, như dữ liệu cũ trên quầy
+      const cu = 'HLCU-' + b.ma.slice(0, 4);
+      await db.run('UPDATE pos_signup_codes SET code = ? WHERE UPPER(code) = ?', [cu, hoa(b.ma)]);
+      await db.run('UPDATE pos_discount_codes SET code = ? WHERE UPPER(code) = ?', [cu, hoa(b.ma)]);
+      b.ma = cu;
       await db.run('UPDATE pos_discount_codes SET code = LOWER(code), used_count = 1 WHERE UPPER(code) = ?', [hoa(b.ma)]);
       const tho = await db.queryOne('SELECT code FROM pos_discount_codes WHERE UPPER(code) = ?', [hoa(b.ma)]);
       k('H3l dữ liệu nền: mã voucher khác hoa thường mã bill', !!tho && tho.code !== hoa(b.ma), tho ? tho.code : '(không voucher)');
