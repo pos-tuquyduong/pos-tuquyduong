@@ -84,6 +84,7 @@ const BACKUP_TABLES = [
   { name: 'pos_kenh', label: 'Kênh bán', key: 'id' },   // KENH-1a: % kênh / giá riêng / đơn sàn — xuất được, KHÔNG khôi phục (dưới)
   { name: 'pos_gia_kenh', label: 'Giá riêng theo kênh', key: 'rowid' },   // khoá chính hai cột → trang theo rowid (khuôn pos_mon_co)
   { name: 'pos_don_kenh', label: 'Đơn sàn', key: 'id' },
+  { name: 'pos_kenh_chuyen', label: 'Sàn đã chuyển', key: 'id' },   // KENH-1b: sổ tiền sàn chuyển về theo tuần — xuất được, KHÔNG khôi phục
   { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục (như gói nạp)
   { name: 'pos_gift_card_cai_dat', label: 'Cài đặt gift card', key: 'id' },
   { name: 'pos_gift_card', label: 'Gift card đã bán', key: 'id' },
@@ -251,7 +252,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1: cùng lý do — máy nhân viên (tệp không mang khoá máy), tin đã báo (khoá chống trùng)
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
-  'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh',   // KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
+  'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat'];   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */

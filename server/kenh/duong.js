@@ -6,12 +6,16 @@
  * - POST /don          tạo đơn sàn — mọi nhân viên đăng nhập (chủ quán 01.11: ai nhập cũng được). Thân / dòng chỉ nhận DANH SÁCH TRẮNG khoá: không
  *                      SĐT, ví, điểm, voucher, mã, gói, nạp, gift, giao… (khoá lạ → 400 KENH_KHONG_NHAN — tự chặn cả khoá thêm sau này).
  *                      MỘT giao dịch qua chongTrung.motLan — `ma_gui` BẮT BUỘC (bấm hai lần / mạng chập gửi lại → kết quả lần đầu, không đơn thứ hai).
+ * - GET  /bao-cao      KENH-1b: báo cáo kênh kỳ × kênh (ngày / tuần / tháng) — view_reports.
+ * - POST /doi-soat     KENH-1b: ghi số "sàn đã chuyển" của một kênh trong một tuần — view_reports (cùng quyền ghi sổ két). Sổ CHỈ THÊM (sửa = dòng mới),
+ *                      `ma_gui` BẮT BUỘC (motLan), danh sách trắng khoá thân. Kênh đã tắt vẫn ghi được (tiền tuần cũ vẫn về).
  */
 const express = require('express');
 const csdl = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { loiGhi } = require('../routes/wallets');
-const { getNow } = require('../utils/helpers');
+const { getNow, getToday, addDaysToDateString } = require('../utils/helpers');
+const { tinhKy, TRAN_KET } = require('../utils/doiSoat');   // KENH-1b: kỳ tuần thứ Hai–CN + trần số tiền nhập tay (một chỗ)
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { motLan } = require('../utils/chongTrung');
 const { laTrungKhoa } = require('../kho/tinh');
@@ -180,6 +184,77 @@ router.post('/don', authenticate, async (req, res) => {
         }
         if (r.loi) return { huy: true, ...r.loi };
         return { status: 200, body: { success: true, order: r.order } };
+      });
+    return res.status(kq.status).json(kq.body);
+  } catch (err) {
+    return loiGhi(res, err);
+  }
+});
+
+// ─── KENH-1b — báo cáo kênh + sổ "sàn đã chuyển" ───
+const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng báo cáo dài nhất (ngày) — chặn một yêu cầu đọc cả sổ
+const GHI_CHU_TOI_DA = 200;
+const KHOA_CHUYEN = ['kenh_id', 'tuan_tu', 'so_tien', 'ghi_chu', 'ma_gui'];
+const MAU_NGAY = /^\d{4}-\d{2}-\d{2}$/;
+const ngayDung = (s) => typeof s === 'string' && MAU_NGAY.test(s) && addDaysToDateString(s, 0) === s;   // 2026-02-30 → không
+const soNgay = (tu, den) => Math.round((Date.parse(den + 'T00:00:00Z') - Date.parse(tu + 'T00:00:00Z')) / 864e5) + 1;
+
+router.get('/bao-cao', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const hom = getToday();
+    const { nhom = 'tuan', tu = hom, den = hom, kenh_id: kenhGo } = req.query;
+    if (!['ngay', 'tuan', 'thang'].includes(nhom)) return loi(res, 400, 'BAO_CAO_SAI', 'Nhóm chỉ nhận ngay, tuan hoặc thang');
+    if (!ngayDung(tu) || !ngayDung(den) || tu > den) return loi(res, 400, 'BAO_CAO_SAI', 'Ngày không đúng dạng YYYY-MM-DD (từ ≤ đến)');
+    if (soNgay(tu, den) > BAO_CAO_TOI_DA_NGAY) return loi(res, 400, 'BAO_CAO_SAI', `Khoảng báo cáo tối đa ${BAO_CAO_TOI_DA_NGAY} ngày`);
+    if (kenhGo !== undefined && kenhGo !== '' && !/^\d+$/.test(String(kenhGo))) return loi(res, 400, 'BAO_CAO_SAI', 'Kênh không hợp lệ');
+    const kenhId = kenhGo === undefined || kenhGo === '' ? null : Number(kenhGo);
+    const kyTu = tinhKy(nhom, tu).tu, kyDen = tinhKy(nhom, den).den;
+    // tháng: tuần cuối bắt đầu trong tháng vắt sang tháng sau — đọc đơn tới hết tuần đó để tính dự kiến về của tuần
+    const docDen = nhom === 'thang' ? addDaysToDateString(kyDen, 6) : kyDen;
+    const don = await duLieu.donBaoCao(csdl, kyTu, docDen, kenhId);
+    const chuyen = nhom === 'ngay' ? [] : await duLieu.chuyenTrongKhoang(csdl, kyTu, kyDen, kenhId);
+    const dong = tinh.gomBaoCao(don, chuyen, { nhom, tu: kyTu, den: kyDen, kyCua: (n) => tinhKy(nhom, n), tuanCua: (n) => tinhKy('tuan', n) });
+    if (nhom === 'ngay') for (const d of dong) for (const x of ['da_chuyen', 'lech', 'do', 'chua_ghi']) delete d[x];
+    return res.json({ nhom, tu: kyTu, den: kyDen, lech_to_do: tinh.LECH_TO_DO, dong });
+  } catch (err) {
+    return loiMayChu(res, err, 'đọc báo cáo kênh');
+  }
+});
+
+/** Lỗi thân POST /doi-soat trước giao dịch → [status, code, lời] | null. */
+function kiemThanChuyen(b) {
+  if (!laDoiTuong(b)) return [400, 'CHUYEN_KHONG_NHAN', 'Dữ liệu không hợp lệ'];
+  const la = khoaLa(b, KHOA_CHUYEN);
+  if (la.length) return [400, 'CHUYEN_KHONG_NHAN', `Không nhận: ${la.join(', ')}`];
+  if (b.ma_gui === undefined || b.ma_gui === null) return [400, 'KHOA_GUI_SAI', 'Mã lượt bấm không hợp lệ'];
+  if (!Number.isInteger(b.kenh_id)) return [400, 'KENH_SAI', 'Kênh không hợp lệ'];
+  if (!ngayDung(b.tuan_tu) || tinhKy('tuan', b.tuan_tu).tu !== b.tuan_tu || b.tuan_tu > getToday()) {
+    return [400, 'TUAN_SAI', 'Tuần ghi bằng ngày THỨ HAI (YYYY-MM-DD) của một tuần đã bắt đầu'];
+  }
+  if (!tinh.soNguyenKhongAm(b.so_tien) || b.so_tien > TRAN_KET) {
+    return [400, 'SO_TIEN_SAI', `Số tiền là số đồng nguyên từ 0 đến ${TRAN_KET.toLocaleString('vi-VN')}`];
+  }
+  if (b.ghi_chu != null && (typeof b.ghi_chu !== 'string' || b.ghi_chu.trim().length > GHI_CHU_TOI_DA)) {
+    return [400, 'GHI_CHU_SAI', `Ghi chú tối đa ${GHI_CHU_TOI_DA} ký tự`];
+  }
+  return null;
+}
+
+router.post('/doi-soat', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const b = req.body;
+    const sai = kiemThanChuyen(b);
+    if (sai) return loi(res, ...sai);
+    const ghiChu = b.ghi_chu ? b.ghi_chu.trim() || null : null;
+    const nguoi = req.user.username;
+    const kq = await motLan({ ma: b.ma_gui, duong: 'kenh/doi-soat', nguoi, than: { kenh_id: b.kenh_id, tuan_tu: b.tuan_tu, so_tien: b.so_tien, ghi_chu: ghiChu } },
+      async (tx) => {
+        if (!(await duLieu.docKenh(tx, b.kenh_id))) return { huy: true, status: 400, body: { error: 'Kênh không tồn tại', code: 'KENH_SAI' } };
+        const chuyen = await duLieu.ghiChuyen(tx, { kenhId: b.kenh_id, tuanTu: b.tuan_tu, soTien: b.so_tien, ghiChu, nguoi, luc: getNow() });
+        const den = addDaysToDateString(b.tuan_tu, 6);
+        const ve = (await duLieu.donBaoCao(tx, b.tuan_tu, den, b.kenh_id))
+          .filter((d) => d.trang_thai === 'completed' && !Number(d.la_thu)).reduce((s, d) => s + Number(d.du_kien_ve), 0);
+        return { status: 200, body: { success: true, chuyen, du_kien_ve: ve, ...tinh.lechSan(chuyen.so_tien, ve) } };
       });
     return res.status(kq.status).json(kq.body);
   } catch (err) {

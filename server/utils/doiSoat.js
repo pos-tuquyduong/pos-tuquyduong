@@ -15,6 +15,8 @@ const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, congCuaKhoa, TEN_CONG } = require('./cong
 const { doiSoatGiao } = require('./giaoHang');   // GIAO-1 (K)
 const { sqlDonNap, sqlDonGift, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ · QUA-TANG-1: đơn gift (dải con)
 const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift card — MỘT hàm (soLieu)
+const kenhDuLieu = require('../kenh/duLieu');   // KENH-1b: sổ "sàn đã chuyển" (đọc — một hàm với báo cáo kênh)
+const kenhTinh = require('../kenh/tinh');
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -51,6 +53,7 @@ const AP_DUNG_TU = {
   I18: '2026-10-14',  // P26c
   I19: '2026-10-14',  // P26c
   I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
+  I21: null,          // KENH-1b — đơn sàn: kênh mặc định tắt, chưa đơn sàn nào trên quầy thật trước bất biến này → không có dữ liệu cũ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
   CK: null,           // P3 — bảng mới, không có dòng cũ
@@ -316,6 +319,7 @@ const KHOA = {
   I18: [[/^ví (\S+): tổng nạp/, 'toan_so', viMoiNhat]],
   I19: [[/^đơn (\S+): khách nhận lại/, 'ky', donMoiNhat]],
   I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
+  I21: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.
@@ -506,7 +510,17 @@ async function chayLuot(l, kieu, ky, boBatBien) {
     }
   }
   if (kieu === 'tuan') {
-    kq.sao_ke = (await buoc(l, 'sao_ke', () => chiDoc('SELECT * FROM pos_doi_soat_ghi WHERE loai = ? AND ky = ? ORDER BY id DESC LIMIT 1', ['sao_ke', ky.tu])))[0] || null;
+    // KENH-1b: tiền sàn chuyển về của tuần — đọc CHUNG bước sao_ke (danh sách bước của tuần không đổi). Một câu đọc dòng mới nhất mỗi kênh (cùng hàm
+    // của báo cáo kênh); dự kiến về = tien.don_san (đơn sàn hoàn tất của tuần). Kênh có số chuyển mà không đơn vẫn hiện. Lệch > 1.000đ → dòng ĐỎ (Q2).
+    const [sk, chuyen] = await buoc(l, 'sao_ke', () => Promise.all([
+      chiDoc('SELECT * FROM pos_doi_soat_ghi WHERE loai = ? AND ky = ? ORDER BY id DESC LIMIT 1', ['sao_ke', ky.tu]),
+      kenhDuLieu.chuyenTrongKhoang({ query: chiDoc }, ky.tu, ky.tu, null)]));
+    kq.sao_ke = sk[0] || null;
+    kq.san_tuan = sanTuan(kq.tien.don_san, chuyen);
+    for (const s of kq.san_tuan.filter((x) => x.do)) {
+      them('do', { bat_bien: 'SAN', ngay: ky.tu, pham_vi: 'ky',
+        mo_ta: `Sàn ${s.ten} tuần ${ky.tu}: chuyển ${tien(s.da_chuyen)}, dự kiến về ${tien(s.du_kien_ve)}, lệch ${s.lech > 0 ? '+' : s.lech < 0 ? '-' : ''}${tien(Math.abs(s.lech))}` });
+    }
   }
   if (kieu === 'thang') kq.nhac_kho = NHAC_KHO;
   kq.do = dong.do; kq.can_xem = dong.can_xem; kq.cu = dong.cu;
@@ -514,6 +528,16 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   kq.ket_qua = dem.do > 0 ? 'DO' : 'XANH';
   console.log(`[DOISOAT] ${kieu} ${ky.tu} · ${Date.now() - t0}ms · ${l.cau} câu`);   // GIAO-3 D4: đo trên Render thật (F-LOI-1); câu của RIÊNG lượt này
   return kq;
+}
+
+// KENH-1b: tiền sàn chuyển về của một tuần — HỢP kênh có đơn sàn (donSan = tongHop().don_san) và kênh có số chuyển (dòng mới nhất). Hàm lệch chung kenh/tinh.
+function sanTuan(donSan, chuyen) {
+  const ds = new Map((donSan || []).map((d) => [d.kenh_id, { kenh_id: d.kenh_id, ten: d.ten, du_kien_ve: so(d.du_kien_ve) }]));
+  for (const c of chuyen) if (!ds.has(c.kenh_id)) ds.set(c.kenh_id, { kenh_id: c.kenh_id, ten: c.ten, du_kien_ve: 0 });
+  return [...ds.values()].map((d) => {
+    const c = chuyen.find((x) => x.kenh_id === d.kenh_id);
+    return c ? { ...d, da_chuyen: so(c.so_tien), ...kenhTinh.lechSan(c.so_tien, d.du_kien_ve), chua_ghi: false } : { ...d, da_chuyen: null, lech: null, do: false, chua_ghi: true };
+  });
 }
 
 // ─── Ghi: kiểm đầu vào, rồi THÊM một dòng (không bao giờ sửa dòng cũ) ───

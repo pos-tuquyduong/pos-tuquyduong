@@ -5,8 +5,8 @@
  * - pos_gia_kenh   "Giá riêng" một món ở một kênh (cỡ Thường) — không có dòng = giá tự tính theo %.
  * - pos_don_kenh   một dòng mỗi đơn sàn: mã đơn của sàn (UNIQUE theo kênh, chuẩn hoá — chặn trùng ngay trong câu ghi), % chụp lúc bán, phí / thuế / dự kiến về.
  * - pos_order_items.gia_kenh / sua_gia_boi   giá kênh máy tính + người sửa giá dòng (NULL = không sửa / đơn quầy).
- * - pos_orders.san_tra                        tiền sàn thu hộ (= tổng đơn sàn; 0 với đơn quầy). Bất biến I6 (cong_cu/gia_lap/bat_bien.js) CHƯA cộng cột này —
- *                                             chờ Q12 (viec/KENH-1/trang_thai.md): file luật ngoài Phạm vi KENH-1a.
+ * - pos_orders.san_tra                        tiền sàn thu hộ (= tổng đơn sàn; 0 với đơn quầy). Bất biến I6 (cong_cu/gia_lap/bat_bien.js) cộng cột này;
+ *                                             I21 canh riêng đơn sàn (cột quầy = 0, san_tra = tổng, dự kiến về, không hoàn) — KENH-1b.
  */
 const { getNow } = require('../utils/helpers');
 
