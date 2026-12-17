@@ -13,7 +13,7 @@ const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { authenticate, checkPermission } = require("../middleware/auth");
 const { generateVoucherCode, xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
-const { lamTronTienMat } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
+const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
 const {
   generateOrderCode,
@@ -1120,7 +1120,11 @@ async function taoDonGoc(req, res, phien = null) {
     }
     // LAM-TRON-1: làm tròn PHẦN tiền mặt (một hàm — utils/lamTron.js, phiên tính cùng hàm). cash_amount giữ số chưa tròn; tiền mặt thật thu =
     // cash_amount + lam_tron. Khách có SĐT → lẻ vào ví (cùng giao dịch, dưới); nạp / gift không tròn; đơn không tiền mặt → NULL.
-    const tron = Number(cash_amount) > 0 && !goiNap && !giftBan ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;
+    const tron = Number(cash_amount) > 0 && !donKhongLamTron({ goi_nap_id, gift_card }) ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;
+    // Cùng cổng chốt phiên (thanh-toan.js TIEN_KHACH_DUA_THIEU): có ghi tiền khách đưa thì phải đủ số ĐÃ TRÒN — không ghi trả lại âm.
+    if (tron && tron.lam_tron !== 0 && Number(cash_received) > 0 && Number(cash_received) < Number(cash_amount) + tron.lam_tron) {
+      return res.status(400).json({ error: 'Tiền khách đưa chưa đủ', code: 'TIEN_KHACH_DUA_THIEU' });
+    }
     const tienTraLai = tron && tron.lam_tron !== 0 && Number(cash_received) > 0
       ? Number(cash_received) - (Number(cash_amount) + tron.lam_tron) : change_amount;   // đường thẳng: trả lại theo số đã tròn (phiên đã tính sẵn)
     let soDuViSau = null;
