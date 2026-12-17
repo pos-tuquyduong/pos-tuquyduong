@@ -12,7 +12,7 @@ const { query, queryOne } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
 const { ghiVi, loiGhi } = require('./wallets');
 const { motLan } = require('../utils/chongTrung');   // CHONG-TRUNG-1: mã lượt bấm — bấm lại không đền hai lần
-const { tienDaTraTheoDong } = require('../utils/tienDaTra');
+const { tienDaTraTheoDong, daTraSauHoan } = require('../utils/tienDaTra');   // HOAN-TIEN-2: trần cả đơn sau khoản hoàn có duyệt
 const { laDonKenh } = require('../kenh/duLieu');   // KENH-1a: đơn sàn — sàn giữ tiền, không đền tiền ở quán
 const { laDonNap } = require('../utils/viKhach');   // QUAY-UI-1 D: MỘT vị từ "đơn nạp" (cùng dải product_id với NAP-1)
 const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (3)): đền vào tài khoản trừ điểm như duyệt hoàn
@@ -222,9 +222,14 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         }
         const tranLan = Math.floor(soLuong * Math.max(...tra.map((d) => d.da_tra / Number(d.quantity))));
         const tranTong = tra.reduce((t, d) => t + d.da_tra, 0) - Number(da.tien);
+        // HOAN-TIEN-2: đơn đã có khoản hoàn có duyệt → không đền quá phần khách đã trả còn lại (trừ mọi lần đền của đơn)
+        const sau = await daTraSauHoan(tx, order);
+        const tranDon = sau == null ? Infinity : sau - Number((await tx.queryOne(`SELECT COALESCE(SUM(refund_amount), 0) AS n FROM pos_damage_logs
+          WHERE order_id = ? AND action = 'refund'`, [order.id])).n);
         if (finalRefund > tranLan || finalRefund > tranTong) {
           return loi(400, `Tiền đền tối đa: ${Math.max(0, Math.min(tranLan, tranTong)).toLocaleString()}đ`, 'VUOT_GIA');
         }
+        if (finalRefund > tranDon) return loi(400, `Đơn đã hoàn tiền — tiền đền tối đa: ${Math.max(0, tranDon).toLocaleString()}đ`, 'VUOT_GIA');
       }
       // DIEM-MON-1: ghi dòng sự cố TRƯỚC khi trừ điểm — truDiemHoan đọc pos_damage_logs để biết lần đền này thuộc món nào (CÁCH 2).
       await ghiHangHong(tx, { order, product_code, coMa, ten: dong.ten, soLuong, gia, reason, reason_note, action, refund: finalRefund, user: req.user });

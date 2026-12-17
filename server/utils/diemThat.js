@@ -84,7 +84,9 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
   // VI-QUA-1 (B5): phần QUÀ trả lại (cột qua) chưa từng sinh điểm → bỏ khỏi tiền hoàn / đền (cùng đơn vị với tienTraDon đã trừ qua_amount).
   const so = await tx.queryOne(`SELECT COALESCE(SUM(amount - qua), 0) AS n, COALESCE(SUM(CASE WHEN type = 'refund' THEN amount - qua ELSE 0 END), 0) AS hoan
     FROM pos_balance_transactions WHERE order_id = ? AND type IN ('refund', 'compensation')`, [d.id]);
-  const hoan = Number(so?.hoan || 0), den = Number(so?.n || 0) - hoan;
+  // HOAN-TIEN-2: khoản hoàn tiền mặt / CK có duyệt (sổ pos_hoan_tien — 'vao_vi' đã nằm ở sổ ví) cộng vào phần hoàn không gắn dòng
+  const ngoai = Number((await tx.queryOne("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ? AND cach <> 'vao_vi'", [d.id]))?.n || 0);
+  const hoan = Number(so?.hoan || 0) + ngoai, den = Number(so?.n || 0) - Number(so?.hoan || 0);
   const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price
     FROM pos_order_items WHERE order_id = ?`, [d.id]);
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
@@ -125,7 +127,7 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
  * (luật tiêu ví có điểm); dòng cũ tích theo luật "ví 0 điểm" → không trừ (LUAT §6.6). Dòng 'adjust' gắn đơn như huỷ (P24, I8 canh); số dư điểm
  * được âm. Trừ nhóm hạn xa nhất trước (không hạn → hạn muộn → hạn sớm). Mốc theo TÊN bước, không theo số.
  */
-async function truDiemHoan(tx, don, nguoi, luc, lyDo) {
+async function truDiemHoan(tx, don, nguoi, luc, lyDo, { khongAm = false, duoi = 'trừ điểm phần trả vào tài khoản' } = {}) {
   const moc = (await tx.queryOne("SELECT luc FROM pos_nang_cap WHERE ten = '014_nap'"))?.luc;
   if (!moc) return 0;
   const tienDiem = tienTinhDiem(don);
@@ -136,13 +138,18 @@ async function truDiemHoan(tx, don, nguoi, luc, lyDo) {
   const diem = nhom.reduce((t, r) => t + Number(r.diem || 0), 0);
   let conTru = diemTruKhiHoan(diem, hoan.tu, tienDiem, hoan.mau) - (diem -nhom.reduce((t, r) => t + Number(r.con || 0), 0));
   let daTru = 0;
+  const soDu = {};   // HOAN-TIEN-2 (DIEMHOAN-1, chủ quán duyệt): khongAm → không trừ quá số điểm khách đang có (điểm đã tiêu không đòi lại)
   for (const r of nhom) {
-    const tru = Math.min(conTru, Number(r.con || 0));
+    if (khongAm && !(r.customer_phone in soDu)) {
+      soDu[r.customer_phone] = Math.max(0, Number((await tx.queryOne(require('./diemKhach').BALANCE_SQL, [r.customer_phone, luc]))?.points || 0));
+    }
+    const tru = Math.min(conTru, Number(r.con || 0), khongAm ? soDu[r.customer_phone] : Infinity);
     if (!(tru > 0)) continue;
     conTru -= tru;
     daTru += tru;
+    if (khongAm) soDu[r.customer_phone] -= tru;
     await tx.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
-      VALUES (?, 'adjust', ?, ?, ?, ?, ?, ?)`, [r.customer_phone, -tru, don.id, r.expires_at, `${lyDo} — trừ điểm phần trả vào tài khoản`, nguoi, luc]);
+      VALUES (?, 'adjust', ?, ?, ?, ?, ?, ?)`, [r.customer_phone, -tru, don.id, r.expires_at, `${lyDo} — ${duoi}`, nguoi, luc]);
   }
   return daTru;
 }
