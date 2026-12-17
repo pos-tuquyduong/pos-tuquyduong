@@ -58,6 +58,7 @@ const BANG_AN_DANH = [
   { bang: 'pos_don_app', sdt: ['phone'], json: ['than', [['$.giao.dia_chi', '']]] },
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
+  { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },   // HOAN-TIEN-2: SĐT + số tài khoản ngân hàng khách nhận hoàn CK
   { bang: 'pos_doi_qua', sdt: ['customer_phone'] },   // DOI-DIEM-1 phiếu đổi quà (dòng hoan_qua cùng SĐT với phiếu — bất biến B5)
   { bang: 'pos_gioi_thieu', sdt: ['duoc_moi', 'nguoi_moi'] },   // GIOI-THIEU-1: khách là người được mời / người mời
   { bang: 'pos_gift_card', sdt: ['mua_sdt', 'nhap_sdt'] },   // QUA-TANG-1: người mua / người nhập — trạng thái thẻ KHÔNG đổi (## Câu hỏi Q12)
@@ -85,8 +86,9 @@ const SQL_DANG_LAM = `(SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE trang_tha
       WHERE a.phone = ? AND p.trang_thai = 'da_thu' AND o.status NOT IN ('cancelled', 'refunded') AND a.tien_trinh_quay <> 'xong')
   + (SELECT COUNT(*) FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id
       WHERE o.customer_phone = ? AND c.trang_thai NOT IN ('xong', 'huy', 'da_dong'))
-  + (SELECT COUNT(*) FROM pos_refund_requests WHERE customer_phone = ? AND status = 'pending')`;
-const thamDangLam = (p, now) => [now, p, p, p, p, p];
+  + (SELECT COUNT(*) FROM pos_refund_requests WHERE customer_phone = ? AND status = 'pending')
+  + (SELECT COUNT(*) FROM pos_yeu_cau WHERE khach_sdt = ? AND loai = 'hoan_tien' AND trang_thai = 'cho' AND het_han > ?)`;   // HOAN-TIEN-2: cùng Q7 — yêu cầu hoàn đang chờ
+const thamDangLam = (p, now) => [now, p, p, p, p, p, p, now];
 // XOA-TB-1: MỘT vị từ "phiếu quà hiện vật sẽ huỷ khi xoá" (tham số: SĐT) cho xem trước (tinhTrang) và câu huỷ (boGiaTri).
 const DK_QUA_CHO_NHAN = "customer_phone = ? AND loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL";
 // Đang dùng ví người khác (parent_phone của chính khách) hoặc là chủ ví gia đình (khách khác trỏ parent_phone về P).
