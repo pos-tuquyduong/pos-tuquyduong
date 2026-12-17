@@ -127,4 +127,6 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài 
 - Chưa dọn việc "ảnh mồ côi trong kho" — ghi ở Phát hiện, chủ quán quyết có mở việc dọn không.
 
 SOÁT BẢO MẬT: ĐẠT
-HEAD ĐÃ KIỂM: caf86715
+Chat POS bàn 51 (17.12): gộp origin/main (#235 ANH-O-2, #236 KENH-1a, #237 BH-3) — xung đột client/dist + `server/utils/anhThe.js` MAN_ANH (ghép chữ ô cố định của ANH-O-2 + loại mk). Chạy lại: thu_MANKHACH2a 67/0, thu_ANHAPP1 88/0, thu_ANHO2 53/0.
+
+HEAD ĐÃ KIỂM: 3b0e71bd
