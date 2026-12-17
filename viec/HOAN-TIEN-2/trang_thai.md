@@ -1066,3 +1066,12 @@ BỎ:
     khi mở PR, hoặc quyết nới hạn.
 
 HEAD ĐÃ KIỂM: 23cb9a4f
+
+**Chat soát thay vòng sửa 4 (17.12 21:55, LUAT §6.5):** đọc diff c0111a2e..23cb9a4f — `xin` làm thẳng ghi `nguoi_duyet_chon = duyetBoi` (chính chủ quán, không
+còn dòng trống người duyệt → không lộ số TK ở "Đã xử lý hôm nay"); `duocAnh` MỘT vị từ cho gắn + xem ảnh (QUYEN_ANH owner / manager hoặc người duyệt khoản),
+`docAnh` nhận `user` → 403 `KHONG_QUYEN_ANH`; `nguoiDuyetChon` đọc quyền một lần mỗi vai trò; `roiChoHoan` đối số có tên. Đột biến 130/130, đối chứng 134·0. ĐẠT.
+Chat ghép main (#243 KENH-1b): xung đột 3 file (kiem_tra giữ cả hai dòng chayBaiThat, doiSoat.js giữ cả hai require, xoaTaiKhoan giữ pos_yeu_cau + pos_kenh_chuyen).
+Chạy lại trên bản ghép: thu_HOANTIEN2 134·0 · thu_DOISOAT1 140·0 · thu_KENH1b 109·0 · thu_LAMTRON1 82·0 · thu_LAMLAI1 79·0 · thu_XOATK1 111·0 · thu_HOPDONG_KH 220·0 ·
+thu_CANDUYET2 90·0 · thu_P26c 161·0. thu_NDAPI1 82·8 trên máy chat CẢ ở main gốc (môi trường máy chat thiếu gói xử lý ảnh) — để cổng GitHub chạy.
+HEAD ĐÃ KIỂM: 96f0dfa5
+
