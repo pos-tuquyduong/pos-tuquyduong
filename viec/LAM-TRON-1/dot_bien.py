@@ -19,10 +19,11 @@ DT, HD, MK = 'server/utils/donThu.js', 'server/routes/hoaDon.js', 'server/utils/
 TI, WA, LS = 'server/routes/tiers.js', 'server/routes/wallets.js', 'server/utils/lichSuVi.js'
 BB = 'cong_cu/gia_lap/bat_bien.js'
 QT, QTT, QH, QHT = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/utils/hoaDon.js', 'client/src/pages/CaiDat/HangThe.jsx'
+QBM, QIP = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/components/InvoicePreview.jsx'
 B = 'thu_LAMTRON1.js'
 
 NGUONG = 'if (le <= NGUONG_TRON_XUONG) return { lam_tron: -le, trang_thai: null };'
-TRON_O = 'const tron = Number(cash_amount) > 0 && !goiNap && !giftBan ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;'
+TRON_O = 'const tron = Number(cash_amount) > 0 && !donKhongLamTron({ goi_nap_id, gift_card }) ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -38,15 +39,22 @@ DOT_BIEN = [
   ('BV-PHIEN-TIEN-MAT-THU', [(GC, 'const tienMatThu = (p) => p.con_lai + lamTronPhien(p);', 'const tienMatThu = (p) => p.con_lai;', 1)], r'✗ B4 ', B),
   ('VS-TOM-PHIEN-0', [(GC, 'lam_tron: lamTronPhien(p), het_han', 'lam_tron: 0, het_han', 1)], r'✗ B1 ', B),
   ('VS-CHOT-KHACH-DUA-THO', [(GC, 'Number(them.khachDua ?? thu)', 'Number(them.khachDua ?? phien.con_lai)', 1)], r'✗ B1c ', B),
+  ('VS-TRON-MOI-CACH-TRA', [(GC, "(p.cach === 'tien_mat' && !donKhongLamTron", "(true && !donKhongLamTron", 1)], r'✗ B9 ', B),
+  ('VS-PHIEN-NAP-VAN-TRON', [(GC, "p.cach === 'tien_mat' && !donKhongLamTron(JSON.parse(p.than || '{}'))", "p.cach === 'tien_mat'", 1)], r'✗ B12b ', B),
+  ('VS-KHONG-TRON-BO-NAP', [(LT, 'don?.gift_card != null || don?.goi_nap_id != null', 'don?.gift_card != null', 1)], r'✗ B12b? ', B),
+  ('VS-KHONG-TRON-BO-GIFT', [(LT, 'don?.gift_card != null || don?.goi_nap_id != null', 'don?.goi_nap_id != null', 1)], r'✗ B12c ', B),
   ('BV-THANH-TOAN-KIEM', [(TT, '>= tienMatThu(p)))', '>= p.con_lai))', 1)], r'✗ B4 ', B),
   # ── ghi đơn (taoDonGoc) ──
   ('BV-TAO-DON-TRON', [(O, TRON_O, 'const tron = null;', 1)], r'✗ B1b ', B),
-  ('VS-TAO-DON-NAP-TRON', [(O, TRON_O, TRON_O.replace(' && !goiNap', ''), 1)], r'✗ B12 ', B),
+  ('VS-TAO-DON-NAP-TRON', [(O, TRON_O, TRON_O.replace(' && !donKhongLamTron({ goi_nap_id, gift_card })', ''), 1)], r'✗ B12 ', B),
   ('VS-TAO-DON-VAO-VI-SAI', [(O, TRON_O, TRON_O.replace('{ vaoVi: !!phone }', '{ vaoVi: false }'), 1)], r'✗ B5 ', B),
   ('BV-GHI-VI-LE', [(O, "if (tron?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'✗ B5 ', B),
   ('BV-MA-BILL-CHO', [(O, "if (tron?.trang_thai === 'cho') signupCode = await ghiMaBill(tx", 'if (false) signupCode = await ghiMaBill(tx', 1)], r'✗ I1 ', B),
   ('VS-TRA-LAI-THO', [(O, '? Number(cash_received) - (Number(cash_amount) + tron.lam_tron) : change_amount;', '? Number(cash_received) - Number(cash_amount) : change_amount;', 1)],
    r'✗ B11 ', B),
+  ('BV-THANG-KHACH-DUA', [(O, 'Number(cash_received) > 0 && Number(cash_received) < Number(cash_amount) + tron.lam_tron)', 'false)', 1)], r'✗ B11b ', B),
+  ('VS-THANG-SO-THO', [(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount))', 1)], r'✗ B11b ', B),
+  ('VS-THANG-SIET', [(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount) + Math.abs(tron.lam_tron))', 1)], r'✗ B11c ', B),
   # ── huỷ / hoàn / đơn thử ──
   ('BV-HOAN-THEO-LAM-TRON', [(O, 'tienMat = tienMatHoan(order)', "tienMat = Number(order.cash_amount || 0)", 1)], r'✗ E1 ', B),
   ('VS-HOAN-GOM-LE-VI', [(O, 'return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);', 'return Number(order.cash_amount || 0) + lt;', 1)], r'✗ E3 ', B),
@@ -60,6 +68,12 @@ DOT_BIEN = [
    r'✗ D2 ', B),
   ('VS-CHO-HET-HAN-DAO', [(DS, '> ?) AS lt_cho', '<= ?) AS lt_cho', 1)], r'✗ D2 ', B),
   ('BV-DON-THU-KET', [(DT, 'DATE(o.created_at) AS ngay, o.cash_amount + COALESCE(o.lam_tron, 0)', 'DATE(o.created_at) AS ngay, o.cash_amount', 1)], r'✗ I3 ', B),
+  ('VS-LT-TONG-DOI-DAU', [(DS, "(SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')}",
+    "(SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')}", 1)], r'✗ D2 ', B),
+  ('VS-LT-TONG-GOM-HUY', [(DS, "FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
+    "FROM pos_orders o WHERE ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ I4 ', B),
+  ('VS-LT-TONG-GOM-THU', [(DS, "FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
+    "FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ I5 ', B),
   # ── hoá đơn ──
   ('BV-DUNG-LAM-TRON', [(HD, 'const lamTron = await dungLamTron(o);', 'const lamTron = null;', 1)], r'✗ C1 ', B),
   ('VS-THANH-TOAN-THO', [(HD, 'thanh_toan: so(o.total) + lt', 'thanh_toan: so(o.total)', 1)], r'✗ C1 ', B),
@@ -67,6 +81,8 @@ DOT_BIEN = [
   ('BV-DONG-LAM-TRON-BILL', [(QH, "  if (lt) {\n    dongTien.push({ khoa: 'lam_tron'", "  if (false) {\n    dongTien.push({ khoa: 'lam_tron'", 1)], r'✗ C1b ', B),
   ('VS-TM-THO', [(QH, "(k === 'tm' && lt ? lt.so_tien : 0)", '(false ? lt.so_tien : 0)', 1)], r'✗ C1b ', B),
   ('BV-TIEN-LE-VI-BILL', [(QH, "if (lt?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'✗ C3 ', B),
+  ('BV-KET-THUC-VI-LE', [(QBM, " + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0)", '', 1)], r'✗ I6 ', B),
+  ('BV-IN-DU-PHONG-LAM-TRON', [(QIP, '{Number(data.lam_tron) ? (', '{false ? (', 1)], r'✗ I7 ', B),
   # ── màn khách · hạng thẻ · loại ví · lịch sử ví · bất biến ──
   ('BV-CAM-ON', [(MK, "cam_on: { so_tien: require('./giuCho').tienMatThu(p) }", 'cam_on: { so_tien: p.con_lai }', 1)], r'✗ F1 ', B),
   ('VS-TIERS-GHI-ROUND', [(TI, 'const { tiers } = req.body || {};',
