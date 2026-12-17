@@ -598,7 +598,11 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     }
     // KHO-DON-VI-2 A3: bản sao lưu ghi TRƯỚC lúc bước 065 chạy (không ngày / ngày cũ hơn) → nguyên liệu kg / lít hiện trống / = lưu, hệ số 1 → hiện g / ml,
     // 0,001 — CÙNG hàm bước 065, cùng lần chèn. Bản ghi sau 065 khôi phục y nguyên. Tệp thiếu cột hiện / hệ số → thêm cột (khuôn pos_settings trên).
-    const trangNL = keHoach.find((m) => m.table === 'kho_nguyen_lieu' && m.status === 'se_khoi_phuc');
+    // KHOIPHUC-1: tệp TỰ mang sổ nâng cấp có bước 65 → ghi sau 065, khôi phục y nguyên. Máy mới chạy 065 lúc dựng — luôn SAU ngày sao lưu, nên
+    // so ngày với mốc của máy nhận sẽ đổi oan đơn vị hiện mà chủ quán đã chọn (diễn tập: trang Nguyên liệu B ≠ A). Tệp không có trang đó → so ngày như cũ.
+    const trangNC = wb.Sheets[tenTrang(BACKUP_TABLES.find((t) => t.name === 'pos_nang_cap'))];
+    const tepQua065 = !!trangNC && docTrang(trangNC).some((d) => Number(d.so) === 65);
+    const trangNL = !tepQua065 && keHoach.find((m) => m.table === 'kho_nguyen_lieu' && m.status === 'se_khoi_phuc');
     const moc065 = trangNL && (await query('SELECT luc FROM pos_nang_cap WHERE so = 65'))[0]?.luc;
     if (trangNL && (!ngaySao || !moc065 || ngaySao < moc065)) {
       for (const [c, macDinh] of [['don_vi_hien', null], ['he_so_doi', 1]]) if (!trangNL.cot.includes(c)) { trangNL.cot.push(c); for (const d of trangNL.dong) d[c] = macDinh; }
