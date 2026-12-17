@@ -393,5 +393,7 @@ thu_gia_lap "21 bất biến"; thu_DOISOAT1 A1 21/20 và trần SQL nền 57 = 5
 inPhieu.js số nội bộ + giờ làm lại; bản mẫu tem có số nội bộ + dòng LÀM LẠI — chay_thu.sh 381 · 0). Bước `090_kenh_chuyen.js` → `092_kenh_chuyen.js` (+ thu_KENH1b B1/B1b/B26b).
 Chạy lại trên bản ghép: thu_KENH1b 109·0 · thu_gia_lap 210·0 · thu_DOISOAT1 140·0 · thu_KENH1a 97·0 · thu_LAMTRON1 82·0 · thu_LAMLAI1 79·0 · thu_HD1 159·0 · thu_SAOLUU2 41·0 ·
 thu_INTHU1 53·0 · thu_TOPPING1 106·0.
+Tên đột biến sau khi đổi I21 → I22 (214f64f7, dot_bien.py — cùng đột biến, chỉ đổi tên): BV-I22 · VS-I22-BO-VE-TIEN · VS-I22-BO-SAN-TRA-BANG-TONG · VS-I22-BO-SDT · VS-I22-BO-VE-TONG ·
+VS-I22-BO-VE-VE · VS-I22-LECH-1D · VS-I22-QUAY-SAN-TRA · VS-I22-BO-SAN-HUY · VS-I22-BO-HOAN-VI · VS-I22-BO-HOAN-TM · VS-KHOA-I22-TOAN-SO · VS-I22-BO-CK · VS-I22-BO-VI · VS-I22-BO-VI-ME.
 HEAD ĐÃ KIỂM: c8bdb980
 
