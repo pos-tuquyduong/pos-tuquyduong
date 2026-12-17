@@ -110,6 +110,7 @@
   Soát bảo mật (8b): 0 lỗ hổng — ĐẠT. **SOÁT LẦN CUỐI: chat soát thay** (LUAT §6.5, chat C4) — máy không gọi agent soát độc lập nữa.
 
 ## Kiểm (bước 6)
+- **Vòng sửa 4** — `node tu_chay/cong.js chay`: ✗ chỉ A13 quá hạn 900 s (đo 1020 s, thoát 0) — chi tiết `## Kiểm cổng` cuối file.
 - **Vòng sửa 4** — `npm test -- --day-du` (17.12, HEAD f1bcccd3, chạy SAU bộ đột biến, không chạy chung): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (cùng hai
   cảnh báo có từ trước: `packages.js:201` route GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 — cùng 6 chỗ). Bài huỷ đơn cũ (K5 "huỷ đơn như cũ") nằm trong bộ này.
 - **Vòng sửa 2** — `npm test -- --day-du` (17.12, HEAD ca1efc25): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo
@@ -972,8 +973,9 @@ CHƯA KIỂM:   - Hai người cùng duyệt / cùng bấm trên Turso thật (b
              - Giao diện quầy, in phiếu chi trên máy in thật, chụp ảnh biên lai trên điện thoại: chưa có (2b).
              - Mốc dò đột biến của việc cũ bị trôi: đếm theo chuỗi, có thể sót (## Phát hiện); không chạy lại bộ đột biến của các việc đó.
              - Dữ liệu thật trên production (đơn cũ hoàn qua refunds.js giữ cách tính cũ — §6.6).
-GIT:         (xem ## Kiểm / dòng HEAD ĐÃ KIỂM ở cuối file)
-BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+GIT:         23cb9a4f HOAN-TIEN-2: trạng thái vòng sửa 4 — 134 ca, đột biến 130/130, npm 236·0, soát bảo mật ĐẠT, báo cáo 7 mục, bài học
+             f1bcccd3 HOAN-TIEN-2: bằng chứng đỏ vòng sửa 4 — 134 ca; gốc 10·108; trước vòng 4 132·2 (H8f, H37g)
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
 ## Bài học (bước 11)
@@ -988,6 +990,9 @@ KHOÁ (thành bài thử / phép kiểm — có ca đỏ trước):
    `## Phát hiện` thì ĐỎ (vòng này 3/4 rồi ~15 neo trôi lọt hồ sơ). Ca đỏ: PR đổi một dòng là neo của việc cũ, không ghi Phát hiện.
 4. Đề xuất ngoài Phạm vi (`kiem_tra_truoc_khi_giao.js` hoặc cổng): mỗi `return loi(` trong hàm chặn mới của PR có một tên đột biến trong `dot_bien.py`
    (soát vòng 1 + 2 cùng nêu). Ca đỏ: thêm một vế chặn không có đột biến.
+5. Đề xuất ngoài Phạm vi (`tu_chay/cong.js:322`, nhắc lại KHOÁ 2 của BH-3): A13 quá hạn phải in "QUÁ HẠN <n> s" (khi `status === null` / có `signal`) thay vì
+   "đỏ:" rỗng. Số đo của việc này: `--day-du` chạy riêng 1020 s > hạn 900 s trên máy mây. Ca đỏ: lệnh `sleep` vượt hạn → thông báo phải có chữ quá hạn.
+   Hạn 900 s chủ quán / chat quyết — máy KHÔNG nới (K8).
 
 NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi, máy không sửa):
 1. K4 · Dùng lại một vị từ có sẵn để vá lộ thông tin → đọc MỌI vế của nó (CHON có vế "NULL = ai cũng thấy" mở lại đúng lỗ vừa vá — vòng 2 → vòng 3), và
@@ -1005,3 +1010,59 @@ BỎ:
    sau dùng Edit. Nếu lặp lại thì đề xuất người gác soi script python mở file `thu_*.js` có cụm bí mật.
 
 ## Kiểm cổng (bước 11.4)
+Đứng ở HEAD 23cb9a4f, cây sạch.
+- Lần 1 — đúng lệnh skill `node tu_chay/cong.js chay . 68661115^ HEAD viec/HOAN-TIEN-2`, NGUYÊN VĂN:
+```
+· CẢNH BÁO A16: `cong_cu/thu_ANHO2.js` chạy trên gốc in 39 ca ≠ 53 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_BH3.js` chạy trên gốc in 27 ca ≠ 38 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_HOANTIEN2.js` chạy trên gốc in 113 ca ≠ 134 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_LAMLAI1.js` chạy trên gốc in 75 ca ≠ 79 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHAPP1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHO2.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BAO1b.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH2.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH3.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DOISOAT1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DONGOP1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN2.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN4.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU2.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_HD1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_HUYLIEN1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KENH1a.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO2b.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO2c.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_LAMLAI1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_LAMTRON1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_MANKHACH2a.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHANMON1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHUCAU1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_SAOLUU2.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_TOPPING1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_UUDAI1.js: <N>"
+✗ [A16] viec/HOAN-TIEN-2/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_gia_lap.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 27 lý do
+```
+  26 dòng ✗ A16 là bài thử của các việc khác do chat ghép main vào nhánh (`d921b620 GOP-HOAN-TIEN-2`, cha thứ hai `62fefec9`) — mốc `68661115^` kéo cả
+  chúng vào. Tiền lệ ANH-MON-1 / ANH-MON-2: dùng mốc = chính commit main đã ghép. Máy KHÔNG ghi SỐ CA của bài việc khác vào bằng chứng việc này.
+- Lần 2 — `node tu_chay/cong.js chay . 62fefec9 HEAD viec/HOAN-TIEN-2` (mốc = main đã ghép, chỉ phần của việc này), NGUYÊN VĂN:
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOANTIEN2.js` chạy trên gốc in 118 ca ≠ 134 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+  - CẢNH BÁO A16 (118 ≠ 134): đúng dự đoán — trên gốc các khối H8, H13, H22, H33, H38 sập giữa chừng (118 dòng in = 113 ca + 5 dòng sập; bằng chứng ở
+    `bang_chung_do.txt`, `SỐ CA … 134`).
+  - ✗ A13 KHÔNG phải bộ kiểm đỏ: `tu_chay/cong.js:322` chạy lệnh bằng `spawnSync(..., { timeout: 900000 })`; ĐO bằng đồng hồ (script nháp gọi đúng lệnh
+    `bash -c 'node kiem_tra_truoc_khi_giao.js --day-du'` ở cây kho, chạy một mình): **thoát 0 · 1020 s · PASS 236 · FAIL 0 · CẢNH BÁO 2** — 1020 s > 900 s
+    nên cổng giết lệnh giữa chừng, đuôi in rỗng (khớp thông báo trống). Cùng hiện tượng BH-3 (trước việc này, mốc f0a7bce: ~19 phút, chưa có đồng hồ).
+  - **CỔNG CHƯA ĐẠT trên máy mây này** chỉ vì A13 quá hạn. Máy KHÔNG nới hạn 900 s (K8). Cần chủ quán / chat: chạy cổng ở GitHub Actions (`cong.yml`)
+    khi mở PR, hoặc quyết nới hạn.
+
+HEAD ĐÃ KIỂM: 23cb9a4f
