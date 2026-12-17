@@ -59,6 +59,8 @@ const BANG_AN_DANH = [
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
   { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },   // HOAN-TIEN-2: SĐT + số tài khoản ngân hàng khách nhận hoàn CK
+  // HOAN-TIEN-2 (soát vòng 1): yêu cầu (mọi loại) mang SĐT khách; yêu cầu hoàn CK chép số tài khoản vào du_lieu.tai_khoan → null
+  { bang: 'pos_yeu_cau', sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },
   { bang: 'pos_doi_qua', sdt: ['customer_phone'] },   // DOI-DIEM-1 phiếu đổi quà (dòng hoan_qua cùng SĐT với phiếu — bất biến B5)
   { bang: 'pos_gioi_thieu', sdt: ['duoc_moi', 'nguoi_moi'] },   // GIOI-THIEU-1: khách là người được mời / người mời
   { bang: 'pos_gift_card', sdt: ['mua_sdt', 'nhap_sdt'] },   // QUA-TANG-1: người mua / người nhập — trạng thái thẻ KHÔNG đổi (## Câu hỏi Q12)
@@ -70,7 +72,7 @@ const CHU_TU_DO = {
   pos_damage_logs: ['reason_note'], pos_phien_thanh_toan: ['than', 'noi_dung'], pos_don_app: ['than'], pos_nhat_ky_pin: ['ly_do'],
   pos_promotions: ['applicable_customers'], pos_discount_codes: ['notes'], pos_sync_logs: ['details'], pos_order_log: ['noi_dung', 'chi_tiet'],
   pos_payos_su_kien: ['du_lieu'], pos_hoan_tien_mat: ['ly_do'], pos_doi_soat_ghi: ['ghi_chu'], pos_export_logs: ['notes'],
-  pos_gift_card: ['huy_ly_do'],
+  pos_gift_card: ['huy_ly_do'], pos_yeu_cau: ['ly_do', 'ly_do_tu_choi'],   // HOAN-TIEN-2
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
 const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
