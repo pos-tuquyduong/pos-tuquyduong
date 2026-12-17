@@ -3,8 +3,13 @@ Code gốc: 7df80bf (origin/main ghép vào nhánh; server/, client/src/ chưa �
   git archive 7df80bf (server, client/src, cong_cu, …) ra thư mục tạm, chép BẢN MỚI của từng bài thử vào cong_cu/ của bản gốc, chạy `node cong_cu/<bài>.js`.
   Thư mục tạm không phải kho git → ca đọc lịch sử git của thu_BH2 (G1) không chạy ở bản gốc (HEAD 100 ca, gốc 99 ca — chênh do môi trường, không do nội dung bài).
 
-SỐ CA cong_cu/thu_LAMTRON1.js: 59
-Kết quả trên gốc: LAM-TRON-1: 8 đạt · 51 hỏng
+SỐ CA cong_cu/thu_LAMTRON1.js: 63
+Kết quả trên gốc (lần 3, 17.12 tối — bài thêm E8b, I1, I2, I3 sau khi đột biến báo 3 SỐNG): LAM-TRON-1: 11 đạt · 52 hỏng
+  ✗ I1 vãng lai 42.750 (+250 chờ nhận) mà ghi mã bill hỏng → đơn KHÔNG tạo — HTTP 200 · (gốc không có cột tien_le_trang_thai)
+  ✓ E8b / I2 / I3 xanh trên gốc (gốc chưa có lam_tron: trần theo dòng đúng sẵn, mã ngoài giao dịch như cũ, két không có phần lẻ) — là ca canh VÁ SAI:
+    đột biến VS-TIEN-DA-TRA-CONG-LEN → E8b đỏ, BV-MA-BILL-CHO → I1 đỏ, BV-DON-THU-KET → I3 đỏ (dot_bien.py); I2 = K5 của I1.
+  Trên HEAD ee105488: 63 đạt · 0 hỏng.
+Kết quả trên gốc lần 2 (bài 59 ca): LAM-TRON-1: 8 đạt · 51 hỏng
 Đỏ ở (trích):
   ✗ A0 nạp được hàm máy chủ + hàm quầy  — Cannot find module '…/server/utils/lamTron.js'   (A1–A6 đỏ theo)
   ✗ B1 vãng lai 42.750: /phien báo con_lai 42.750 + lam_tron +250 — phiên không có lam_tron
