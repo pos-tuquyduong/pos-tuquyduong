@@ -261,14 +261,9 @@ async function duLieuLamLai(id) {
   const l = await queryOne('SELECT * FROM kho_lam_lai WHERE id = ?', [id]);
   const ve = l ? await duLieuVe(l.don_hang_id) : null;
   if (!ve) return null;
-  const { LY_DO } = require('../kho/lamLai');   // nạp muộn: kho/lamLai nạp file này
+  const { LY_DO, lyLamLai } = require('../kho/lamLai');   // nạp muộn: kho/lamLai nạp file này
   const dong = await query('SELECT * FROM kho_lam_lai_dong WHERE lam_lai_id = ? ORDER BY id', [id]);
-  const goc = ve.order.items;
-  const items = dong.flatMap((d) => {
-    const cha = goc.find((i) => Number(i.id) === Number(d.dong_id));
-    return cha ? [{ ...cha, quantity: Number(d.so_ly) }, ...goc.filter((c) => Number(c.dong_cha_id) === Number(cha.id))
-      .map((c) => ({ ...c, quantity: (Number(c.quantity) / Number(cha.quantity)) * Number(d.so_ly) }))] : [];
-  });
+  const items = lyLamLai(dong, ve.order.items);   // MỘT công thức với phần trừ kho
   const lamLai = { id: Number(l.id), nguoi: l.nguoi, luc: l.duyet_luc || l.luc, dong: dong.map((d) => ({ dong_id: Number(d.dong_id), ten: d.ten_mon,
     so_ly: Number(d.so_ly), ly_do: d.ly_do, ly_do_chu: d.ly_do === 'khac' ? d.ghi_chu : LY_DO[d.ly_do], ghi_chu: d.ghi_chu })) };
   return { ...ve, order: { ...ve.order, items, lam_lai: lamLai } };
