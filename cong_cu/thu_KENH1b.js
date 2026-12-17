@@ -226,6 +226,17 @@ async function main() {
     k('Q12 ô giảm quán "1,5" → nút In không sáng (ghiDuocKenh false); "1.000" → sáng (K5)', duoc('1,5') === false && duoc('1.000') === true, `${duoc('1,5')} ${duoc('1.000')}`);
     k('Q12b lỗi ô giảm "1,5" = "Giảm quán chịu là số đồng nguyên từ 0"; "10.000" trên tổng 31.000 → không lỗi', KQ.loiGiam?.('1,5', 31000) === 'Giảm quán chịu là số đồng nguyên từ 0'
       && KQ.loiGiam?.('10.000', 31000) === '', `${KQ.loiGiam?.('1,5', 31000)} | ${KQ.loiGiam?.('10.000', 31000)}`);
+    // soát vòng 1: ô "Giá riêng" ở Cài đặt › Kênh bán (CaiDatKenh.jsx) — ô tiền thứ hai của kênh, cùng lỗi "28.000" → 28đ (K4)
+    const LOI_GR = { loi: 'Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)' };
+    const gr = (v) => (KQ.docGiaRieng ? KQ.docGiaRieng(v) : 'không có docGiaRieng');
+    for (const [ten, v, mong] of [['Q14', '28.000', { gia: 28000 }], ['Q14b', '1,500,000', { gia: 1500000 }], ['Q14c', '28000', { gia: 28000 }],
+      ['Q14d', '', { gia: null }], ['Q14e', '   ', { gia: null }], ['Q14f', '0', LOI_GR], ['Q14g', '1,5', LOI_GR], ['Q14h', 'abc', LOI_GR], ['Q14i', '28.00', LOI_GR]]) {
+      k(`${ten} docGiaRieng(${js(v)}) → ${js(mong)}`, js(gr(v)) === js(mong), KQ.loiNap || js(gr(v)));
+    }
+    const cdk = fs.readFileSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'CaiDatKenh.jsx'), 'utf8');
+    const thanLuu = (cdk.match(/const luuRieng = \(p\) => \{([\s\S]*?)\n  \};/) || [])[1] || '';
+    k('Q15 CaiDatKenh luuRieng đọc ô bằng docGiaRieng(rieng[p.id]), không Number( trên ô; lỗi → setLoiLuu, không hỏi PIN', /docGiaRieng\(rieng\[p\.id\]\)/.test(thanLuu)
+      && !/Number\(/.test(thanLuu) && /if \(loi\) \{ setLoiLuu\(loi\); return; \}/.test(thanLuu), thanLuu.slice(0, 300) || 'không thấy luuRieng');
   }
 
   // ═══ P · tem / phiếu pha chế đơn sàn có số nội bộ ═══
@@ -489,6 +500,9 @@ async function main() {
     const bk = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
     const khong = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[([\s\S]*?)\];/) || [])[1] || '';
     k('B3b pos_kenh_chuyen nằm trong danh sách KHÔNG khôi phục bằng file (sổ tiền)', khong.includes("'pos_kenh_chuyen'"));
+    const xtk = fs.readFileSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'), 'utf8');
+    const chuTuDo = (xtk.match(/const CHU_TU_DO = \{([\s\S]*?)\n\};/) || [])[1] || '';
+    k('B3c xoá tài khoản khách: ghi chú sổ sàn chuyển (chữ tự do) nằm trong CHU_TU_DO như pos_doi_soat_ghi (soát vòng 1)', /\bpos_kenh_chuyen: \['ghi_chu'\]/.test(chuTuDo), chuTuDo.slice(-200));
   }
 
   // ═══ D · Đối soát tuần ═══
