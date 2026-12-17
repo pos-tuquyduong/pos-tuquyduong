@@ -19,6 +19,7 @@ QK, QI, QH = 'client/src/pages/BanHang/kenh.js', 'client/src/utils/inPhieu.js', 
 QMK, QIP, QPV = 'client/src/pages/BanHang/ManKetThuc.jsx', 'client/src/components/InPhieu.jsx', 'client/src/components/InvoicePreview.jsx'
 QPR, QRP, QDS = 'client/src/components/InvoicePrint.jsx', 'client/src/pages/Reports.jsx', 'client/src/components/DoiSoat.jsx'
 QDF = 'client/src/components/doiSoatSan.js'
+QCK, XTK = 'client/src/pages/Kenh/CaiDatKenh.jsx', 'server/utils/xoaTaiKhoan.js'
 B, G, D = 'thu_KENH1b.js', 'thu_gia_lap.js', 'thu_DOISOAT1.js'
 
 I6 = '+ COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders'
@@ -104,6 +105,12 @@ DOT_BIEN = [
   # ── màn Báo cáo ──
   ('BV-TAB-KENH', [(QRP, "        {activeTab === 'kenh' && <BaoCaoKenh />}\n", '', 1)], r'✗ U1 ', B),
   ('BV-THE-SAN-DAILY', [(QRP, 'Number(report?.order_stats?.san_revenue) > 0 && (', 'false && (', 1)], r'✗ U2 ', B),
+  # ── vòng sửa 1 (soát độc lập vòng 1): ô Giá riêng ở Cài đặt › Kênh bán · ghi chú sổ chuyển khi xoá tài khoản ──
+  ('BV-GIA-RIENG-DAU-NGAN', [(QK, '  const n = soDong(v);\n  return n > 0 ?', '  const n = Number(String(v).trim());\n  return Number.isInteger(n) && n > 0 ?', 1)], r'✗ Q14 ', B),
+  ('VS-GIA-RIENG-SAI-LA-BO', [(QK, '  const n = soDong(v);\n  return n > 0 ?', '  const n = soDong(v);\n  if (n === null) return { gia: null };\n  return n > 0 ?', 1)], r'✗ Q14g ', B),
+  ('VS-GIA-RIENG-NHAN-0', [(QK, '  return n > 0 ? { gia: n }', '  return n >= 0 ? { gia: n }', 1)], r'✗ Q14f ', B),
+  ('BV-CDK-GIA-RIENG', [(QCK, "    const { gia, loi } = docGiaRieng(rieng[p.id]);", "    const s = String(rieng[p.id] ?? '').trim(); const gia = s === '' ? null : Number(s); const loi = gia !== null && !(Number.isInteger(gia) && gia > 0) ? 'sai' : '';", 1)], r'✗ Q15 ', B),
+  ('BV-XOA-TK-CHUYEN', [(XTK, "  pos_kenh_chuyen: ['ghi_chu'],", '', 1)], r'✗ B3c ', B),
 ]
 
 

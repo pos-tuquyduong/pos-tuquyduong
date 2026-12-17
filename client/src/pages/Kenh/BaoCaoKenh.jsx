@@ -1,7 +1,7 @@
 // KENH-1b — Báo cáo › Kênh bán: báo cáo từng sàn theo ngày / tuần / tháng (máy chủ tính: GET /kenh/bao-cao) — số đơn, đơn huỷ, tổng giá kênh,
 // giảm quán chịu, phí, thuế, DỰ KIẾN VỀ; tuần / tháng thêm "sàn đã chuyển" + lệch (đỏ khi lệch quá 1.000đ — máy chủ quyết `do`).
 // Ô "Sàn đã chuyển" CHỈ ở chế độ tuần, CHỈ ở màn này (một việc một chỗ — Đối soát chỉ hiện). Sổ chỉ thêm: gõ lại = thêm dòng, số mới nhất là số dùng.
-// Ô tiền đọc bằng soDong của đơn sàn (nhận "83.765" / "83,765") — một hàm đọc tiền cho mọi ô của kênh.
+// Ô tiền đọc bằng soDong của đơn sàn (nhận "83.765" / "83,765") — cùng hàm với ô giá / giảm quán của đơn sàn và ô Giá riêng (docGiaRieng).
 import { useEffect, useState } from 'react';
 import { Store } from 'lucide-react';
 import { kenhApi } from '../../utils/api';
@@ -34,7 +34,7 @@ export default function BaoCaoKenh() {
     } catch (e) { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo kênh', e); }
   };
   useEffect(() => { tai(); }, [nhom, tu, den, kenhLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { kenhApi.dsBat().then((r) => setDsKenh(r.data || [])).catch(() => {}); }, []);
+  useEffect(() => { kenhApi.dsBat().then((r) => setDsKenh(r.data || [])).catch((e) => baoLoiTu('tải danh sách kênh', e)); }, []);   // lỗi không nuốt im lặng — báo cáo vẫn chạy (lọc kênh để trống)
 
   const homNay = ngayVN();
   const luu = async (d) => {
@@ -127,7 +127,7 @@ export default function BaoCaoKenh() {
           </table>
         </div>
       )}
-      {coChuyen && <div className="text-muted" style={{ marginTop: '0.5rem' }}>Lệch = sàn đã chuyển − dự kiến về; đỏ khi lệch quá {vnd(kq?.lech_to_do ?? 1000)}. {nhomKq === 'thang' ? 'Tháng gồm các tuần BẮT ĐẦU trong tháng; tháng đỏ khi có tuần đỏ.' : 'Gõ lại số của tuần = thêm dòng mới, máy dùng số mới nhất.'}</div>}
+      {coChuyen && <div className="text-muted" style={{ marginTop: '0.5rem' }}>Lệch = sàn đã chuyển − dự kiến về; đỏ khi lệch quá {vnd(kq?.lech_to_do ?? 1000)}. {nhomKq === 'thang' ? 'Tháng: "Dự kiến về" = đơn tạo trong tháng; "Đã chuyển" và "Lệch" = các tuần BẮT ĐẦU trong tháng, lệch tính theo dự kiến về CỦA TỪNG TUẦN (tuần cuối có thể vắt sang tháng sau) — hai cột có thể khác nhau mà không lệch; tháng đỏ khi có tuần đỏ.' : 'Gõ lại số của tuần = thêm dòng mới, máy dùng số mới nhất.'}</div>}
     </div>
   );
 }

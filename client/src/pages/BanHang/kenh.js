@@ -17,6 +17,13 @@ export const soDong = (v) => {
   const n = /^\d+$/.test(b) ? Number(b) : NaN;
   return Number.isSafeInteger(n) ? n : null;
 };
+/** KENH-1b (soát vòng 1): ô "Giá riêng" ở Cài đặt › Kênh bán — đọc bằng soDong ("28.000" → 28000). Trống → { gia: null } (bỏ giá riêng, về giá theo %);
+ *  số đồng nguyên > 0 → { gia }; sai / 0 → { loi } (KHÔNG coi ô sai là "bỏ giá riêng"). */
+export const docGiaRieng = (v) => {
+  if (String(v ?? '').trim() === '') return { gia: null };
+  const n = soDong(v);
+  return n > 0 ? { gia: n } : { loi: 'Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)' };
+};
 /** % phần nghìn → chữ "25%" / "4,5%". */
 export { phanTram } from '../../utils/hoaDon.js';   // một hàm "% phần nghìn → chữ" (bill nội bộ dùng chung)
 

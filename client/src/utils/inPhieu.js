@@ -122,9 +122,9 @@ const cat = (s) => (s.length > TEM_TOI_DA_KY_TU ? s.slice(0, TEM_TOI_DA_KY_TU - 
 const gioHHmm = (s) => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
 const rutGonMa = (code) => String(code || '').split('-').pop();
 /** KENH-1a: ô số đơn sàn "GF <10 ký tự cuối mã sàn chuẩn>" (Q6) — đơn mang `kenh` (GET /orders gắn); đơn khác → null. */
+export const oSoDon = (don) => { const k = don?.kenh; const m = String(k?.ma_san ?? '').replace(/\s+/g, '').toUpperCase(); return k && m ? `${k.tien_to} ${m.slice(-10)}` : null; };
 /** KENH-1b: đơn sàn — số nội bộ (đuôi mã đơn, vd GF0007) in nhỏ dưới ô số sàn trên tem / phiếu pha chế (như bill); đơn quầy: không khoá nào. */
 const soNoiBo = (don) => (oSoDon(don) ? { soNoiBo: rutGonMa(don.code) } : {});
-export const oSoDon = (don) => { const k = don?.kenh; const m = String(k?.ma_san ?? '').replace(/\s+/g, '').toUpperCase(); return k && m ? `${k.tien_to} ${m.slice(-10)}` : null; };
 
 /** Món là đồ uống phải pha? Gói / thẻ: không. Nhóm bị tắt: không. Tra không ra nhóm: có (mặc định bật). */
 function laMonPha(m, nhomTheoMa, cfg) {

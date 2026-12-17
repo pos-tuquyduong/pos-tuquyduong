@@ -70,6 +70,7 @@ const CHU_TU_DO = {
   pos_promotions: ['applicable_customers'], pos_discount_codes: ['notes'], pos_sync_logs: ['details'], pos_order_log: ['noi_dung', 'chi_tiet'],
   pos_payos_su_kien: ['du_lieu'], pos_hoan_tien_mat: ['ly_do'], pos_doi_soat_ghi: ['ghi_chu'], pos_export_logs: ['notes'],
   pos_gift_card: ['huy_ly_do'],
+  pos_kenh_chuyen: ['ghi_chu'],   // KENH-1b: ghi chú sổ "sàn đã chuyển" (chữ tự do — cùng khuôn pos_doi_soat_ghi)
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
 const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
