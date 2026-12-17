@@ -80,7 +80,7 @@ export default function TramIn() {
   const loi = ds.filter((l) => l.trang_thai === 'loi');
   const dangMo = ds.filter((l) => l.trang_thai === 'cho' || l.trang_thai === 'dang_in');
   const xong = ds.filter((l) => !['loi', 'cho', 'dang_in'].includes(l.trang_thai));
-  const donCho = donChoIn(ds);
+  const donCho = donChoIn(ds).filter((l) => l.nguon !== 'thu');   // lệnh thử: không có đơn để in bằng máy này
 
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
