@@ -212,6 +212,8 @@ async function main() {
     k('B6 tờ: ô mã "MÃ NHẬN ĐIỂM +84 điểm" + mã 2 nhóm "xxxx xxxx" + dòng riêng "Nhập mã trong App trước 10:05 18/12" (mỗi dòng ≤ 42 ký tự)',
       /^\d{4} \d{4}$/.test(t?.ma_diem?.ma || '') && t.ma_diem.ma.replace(' ', '') === v.ma && t.ma_diem.chu === 'MÃ NHẬN ĐIỂM +84 điểm'
       && t.ma_diem.han === 'Nhập mã trong App trước 10:05 18/12', J(t?.ma_diem));
+    const tc = to(h, { invoice_kh_url: 'https://tuquyduong.com/tai', invoice_chu_ma_diem: 'Mã +{diem} · {het_han}' });
+    k('B6b chữ ô mã chủ quán tự gõ có {het_han} → điền "trước 10:05 18/12"', tc?.ma_diem?.chu === 'Mã +84 · trước 10:05 18/12', J(tc?.ma_diem));
     k('B7 tờ: dòng "Tiền thừa +499đ — nhập mã bill trong App trước 10:05 18/12", không chữ "voucher"',
       /Tiền thừa \+499đ/.test(dongTT(t, 'tien_thua')?.ten || '') && /nhập mã bill trong App trước 10:05 18\/12/.test(dongTT(t, 'tien_thua')?.ten || '')
       && !/voucher/i.test(dongTT(t, 'tien_thua')?.ten || ''), dongTT(t, 'tien_thua')?.ten);
@@ -516,7 +518,7 @@ async function main() {
     if (typeof B.chay === 'function') {
       const a = await chay({ signup_enabled: '1', invoice_kh_url: '', invoice_chu_chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn',
         invoice_chu_ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)' });
-      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · {het_han}"',
+      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "MÃ NHẬN ĐIỂM +{diem} điểm" (giờ in dòng riêng)',
         a.signup_enabled === '0' && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường'
         && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm', J(a));
       const b = await chay({ invoice_kh_url: 'https://abc.vn/dk?ma={ma}' });
