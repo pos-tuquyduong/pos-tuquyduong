@@ -54,13 +54,21 @@ async function conA(k, d) {
     const gb = await c.goi('chu', 'POST', '/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 2 }, payment_method: 'cash',
       cash_amount: 200000, cash_received: 200000, customer_phone: '0900000001', customer_name: 'Khách diễn tập' });
     if (gb.status !== 200 && gb.status !== 201) ra(`  ✗ A1 bán gift card qua route thật: HTTP ${gb.status} ${gb.code || ''}`);
+    // kế hoạch §5: đơn App KH + chuyến giao Ahamove cần dịch vụ ngoài (khách App / Ahamove) giả lập chưa có → CHÈN SQL một dòng mỗi loại gắn đơn vãng
+    // lai vừa bán (không tiền mới — sổ A vẫn phải sạch), để trang của chúng có dòng mà khôi phục phải chép + so từng ô.
+    await A.db.run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tao_luc) VALUES ('DT-APP-1', '0900000001', 'dien-tap', 'bam', '{}', NULL, 1, '2026-12-17T09:00:00')`);
+    await A.db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, nhan_luc, xong_luc, tao_luc)
+      VALUES (?, 'Khách diễn tập', '0900000001', '1 Phố Diễn Tập, Hà Nội', 'HAN-BIKE', 'xong', '2026-12-17T09:00:00', '2026-12-17T09:30:00', '2026-12-17T09:00:00')`, [le.id]);
   }
   const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(A.db.query);
   const dem = async (sql) => Number((await A.db.queryOne(sql)).n);
   const tom = { don: await dem('SELECT COUNT(*) AS n FROM pos_orders'), so_vi: await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions'),
     diem: await dem('SELECT COUNT(*) AS n FROM pos_point_transactions'), lam_tron: await dem('SELECT COUNT(*) AS n FROM pos_orders WHERE lam_tron <> 0'),
     lam_lai: await dem('SELECT COUNT(*) AS n FROM kho_lam_lai'), gift: await dem('SELECT COUNT(*) AS n FROM pos_gift_card'),
-    vi_me: await dem("SELECT COUNT(*) AS n FROM pos_orders WHERE parent_balance_amount > 0") };
+    vi_me: await dem("SELECT COUNT(*) AS n FROM pos_orders WHERE parent_balance_amount > 0"), vi: await dem('SELECT COUNT(*) AS n FROM pos_wallets'),
+    goi: await dem('SELECT COUNT(*) AS n FROM pos_customer_packages'), voucher: await dem('SELECT COUNT(*) AS n FROM pos_voucher_grants'),
+    the: await dem('SELECT COUNT(*) AS n FROM pos_membership_purchases'), app: await dem('SELECT COUNT(*) AS n FROM pos_don_app'),
+    giao: await dem('SELECT COUNT(*) AS n FROM pos_giao_chuyen') };
   const r = await fetch(A.goc + '/backup/export-all', { headers: { Authorization: 'Bearer ' + c.token.chu } });
   fs.writeFileSync(path.join(d, 'tep.xlsx'), Buffer.from(await r.arrayBuffer()));
   fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: so.do.map((x) => `${x.bat_bien}: ${x.mo_ta}`), tom, xuat: r.status }));
@@ -107,8 +115,10 @@ async function conB(k, d) {
   k1(`B${k} ${chep.length} trang được chép — trang nào cũng BẰNG máy A từng ô`, chep.length > 0 && !lech.length, `lệch: ${lech.join(', ')}`);
   const boLa = kq.filter((x) => x.status === 'skipped' && !(BO_DUOC.has(x.code) && (x.code !== 'GAN_VOI_MAY_CU' || TRANG_GAN_MAY.has(x.sheet)))
     && !(x.code === 'BANG_LA' && x.sheet === TRANG_ND));
-  k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp)`, !boLa.length,
-    boLa.map((x) => `${x.sheet} (${x.code})`).join(', '));
+  // chiều ngược ("cho phép bỏ" ≠ "đòi phải bỏ"): trang gắn máy cũ / tin ưu đãi / nhân viên KHÔNG BAO GIỜ được chép
+  const chepLa = kq.filter((x) => x.status !== 'skipped' && (TRANG_GAN_MAY.has(x.sheet) || /^tb_km_/.test(x.table) || x.table === 'pos_users'));
+  k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp) — và trang luôn bỏ không trang nào được chép`,
+    !boLa.length && !chepLa.length, [...boLa.map((x) => `bỏ lạ ${x.sheet} (${x.code})`), ...chepLa.map((x) => `chép lạ ${x.sheet}`)].join(', '));
   const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(db.query);
   k1(`B${k} kiểm sổ toàn bộ trên B sau khôi phục: 0 ĐỎ`, !so.do.length, so.do.slice(0, 3).map((x) => `${x.bat_bien}: ${x.mo_ta}`).join(' | '));
   k1(`B${k} B không còn "trống" (khôi phục lần hai sẽ bị chặn)`, !(await mayTrong(db.query)));
@@ -151,8 +161,16 @@ async function cha() {
     return dong + '\n' + (bd.length ? bd.join('\n') : `  ✗ B${k} sập (thoát ${b.ma}): ${b.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`);
   }));
   for (const s of ket) { ra(s); dem(s); }
+  // nghiệm thu 9: 4 lượt GỘP lại phải phủ đủ loại dữ liệu kế hoạch §5 hứa (mỗi lượt khôi phục riêng — một loại rỗng ở mọi lượt = chưa diễn tập loại đó)
+  const tong = {};
+  for (const d of tam) { try { for (const [x, n] of Object.entries(JSON.parse(fs.readFileSync(path.join(d, 'a.json'), 'utf8')).tom)) tong[x] = (tong[x] || 0) + n; } catch { /* A sập — đã báo */ } }
+  const LOAI = { don: 'đơn quầy', so_vi: 'sổ ví', vi: 'ví', vi_me: 'trừ ví mẹ', diem: 'điểm', goi: 'gói', the: 'thẻ hội viên', voucher: 'voucher', gift: 'gift card',
+    lam_tron: 'làm tròn', lam_lai: 'làm lại', app: 'đơn App (chèn SQL)', giao: 'chuyến giao (chèn SQL)' };
+  const thieu = Object.keys(LOAI).filter((x) => !(tong[x] > 0));
+  const phu = `  ${thieu.length ? '✗' : '✓'} 4 lượt gộp phủ đủ loại dữ liệu: ${Object.entries(LOAI).map(([x, t]) => `${t} ${tong[x] || 0}`).join(' · ')}${thieu.length ? '  — thiếu: ' + thieu.map((x) => LOAI[x]).join(', ') : ''}`;
+  ra('\n' + phu); dem(phu);
   ra('\n  CHƯA KIỂM đơn sàn (đơn kênh, tiền sàn thu hộ): I6 chưa tính san_tra (KENH-1 Q12) — chủ quán Q2: thêm vào diễn tập lúc ghép sau KENH-1b');
-  ra('  CHƯA KIỂM đơn App KH và đơn giao Ahamove: giả lập chưa có khách App / Ahamove giả — trang của chúng vẫn được chép + so từng ô như mọi trang');
+  ra('  CHƯA KIỂM đơn App KH và chuyến giao Ahamove qua route THẬT: giả lập chưa có khách App / Ahamove giả — mỗi loại một dòng chèn SQL (lượt 1), chép + so từng ô');
   for (const d of tam) fs.rmSync(d, { recursive: true, force: true });
   ra(`\n  ${dat} đạt · ${hong} hỏng\n`);
   process.exit(hong || !dat ? 1 : 0);

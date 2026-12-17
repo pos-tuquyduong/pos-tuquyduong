@@ -48,9 +48,12 @@ async function dungMay(ten) {
   imLang();
   const db = require(path.join(MAY_CHU, 'database.js'));
   await db.initDatabase();
-  const may = { moc: null };
+  const may = { moc: null, sauDoc: null };
   const txGoc = db.beginTransaction;
   db.beginTransaction = async (...a) => { const m = may.moc; may.moc = null; if (m) await m(); return txGoc(...a); };   // TRƯỚC khi route nạp
+  // sauDoc(sql): chạy sau MỖI câu đọc qua kết nối NGOÀI giao dịch (db.query) — ca T10b chen câu ghi ngay sau một phép đo ngoài giao dịch
+  const qGoc = db.query;
+  db.query = async (...a) => { const kq = await qGoc(...a); if (may.sauDoc) await may.sauDoc(String(a[0])); return kq; };
   const app = express();
   app.use(express.json());
   app.use('/api/pos/backup', require(path.join(MAY_CHU, 'routes', 'backup.js')));
@@ -121,6 +124,9 @@ async function dungDuLieuA(A) {
   await don('KP-A2', '10:30:00', { tong: 45400, lamTron: 600, tt: 'cho' });   // tiền thừa 600 CHỜ nhận — tạo 10.12, hạn 24 giờ → đã hết hạn
   const o3 = await don('KP-A3', '11:00:00', { tong: 30000, sdt: '0901000001', ten: 'Khách Một' });
   await r("INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, created_by, created_at) VALUES ('0901000001', 'earn', 3, ?, 'chu', ?)", [o3, t('11:00:00')]);
+  // điểm ĐÃ HẾT HẠN (không đơn — thưởng tay): tóm tắt "điểm còn hạn" phải lọc nó ra — số tính tay vẫn 3 (soát vòng 1, lỗi 2)
+  await r(`INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at, expires_at)
+    VALUES ('0901000001', 'earn', 5, 'thưởng tay đã hết hạn', 'chu', ?, '2026-12-05T00:00:00')`, [t('08:30:00')]);
   await r(`INSERT INTO pos_signup_codes (code, order_id, issued_at, claimed_at, claimed_phone) VALUES ('KPMA01', ?, ?, ?, '0903000003')`, [o1, t('10:00:00'), t('10:05:00')]);
   // trang LUÔN BỎ có dòng (bảng mục 3 kế hoạch) + một dòng sổ tin đã gửi (Q3: CHÉP)
   await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'webpush', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
@@ -295,6 +301,9 @@ async function main() {
     k('T13b PIN của B giữ nguyên; máy nhận thông báo / lệnh in của A không sang B', pinB1 === pinB0 && (await dem('tb_thiet_bi')) === 0 && (await dem('pos_lenh_in')) === 0);
     const khoa = await B.db.queryOne("SELECT value FROM pos_settings WHERE key = 'khoa_sao_luu_pos'");
     k('T13c khoá sao lưu tự động của B giữ nguyên', khoa?.value === 'bam_khoa_cua_B', JSON.stringify(khoa));
+    const km = (x1.results || []).filter((r) => /^tb_km_/.test(r.table));
+    k('T13d chế độ sổ tiền vẫn BỎ trang tin ưu đãi App (tin hẹn giờ không sống lại): có trang tb_km_* bỏ với TIN_KM_KHONG_KHOI_PHUC, không trang nào được chép',
+      km.some((r) => r.code === 'TIN_KM_KHONG_KHOI_PHUC') && km.every((r) => r.status === 'skipped'), JSON.stringify(km.map((r) => [r.table, r.status, r.code])));
     const kh = await B.db.queryOne('SELECT phone, phien_so FROM pos_customers WHERE id = ?', [xoa]);
     k('T14 khách đã tự xoá vẫn ẩn danh (XOA-), phien_so = tệp; nhật ký xoá chép theo', kh?.phone === `XOA-${xoa}` && Number(kh?.phien_so) === 1
       && (await dem('pos_xoa_tai_khoan')) === 1, JSON.stringify(kh));
@@ -335,6 +344,23 @@ async function main() {
     const x = await D.gui(TEP);
     const n = Number((await D.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n);
     k('T10 đo máy trống TRONG giao dịch: đơn chen vào sau phép đo sớm → 400, chỉ còn đúng đơn chen', x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && n === 1, `${moTa(x)} · đơn ${n}`);
+    // soát vòng 1 lỗi 1: đo bằng kết nối NGOÀI sau khi mở giao dịch (BEGIN lười chưa giữ khoá) để hở một khe — đơn ghi vào khe đó bị lệnh xoá của khôi phục
+    // xoá mất, không ai biết. Móc chen một đơn NGAY SAU mọi lần đo "máy trống" qua kết nối ngoài kể từ lúc mở giao dịch ghi.
+    const H = await dungMay('h');
+    await H.datPin(PIN_B);
+    let moGD = false, daChen = false;
+    H.may.moc = async () => { moGD = true; };
+    H.may.sauDoc = async (sql) => {
+      if (!moGD || daChen || !/pos_membership_purchases/.test(sql)) return;
+      daChen = true;
+      await H.db.run("INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('KP-CHEN2', 0, 'cash', 'completed', 'paid', '2026-12-11T00:00:00')");
+    };
+    const xh = await H.gui(TEP);
+    H.may.sauDoc = null;
+    const ma = (await H.db.query('SELECT code FROM pos_orders ORDER BY id')).map((d) => d.code);
+    k('T10b phép đo quyết định là câu ĐẦU của chính giao dịch ghi (không đo qua kết nối ngoài sau khi mở giao dịch — đơn chen vào khe sẽ bị xoá mất) → 200, đúng 3 đơn của tệp',
+      xh.status === 200 && !daChen && ma.length === 3 && !ma.includes('KP-CHEN2'), `${moTa(xh)} · đo ngoài sau BEGIN: ${daChen} · đơn ${ma.join(',')}`);
+    H.sv.close();
   }
 
   muc('[E] tệp cũ ghi trước GIO-VN-1 (giờ UTC đuôi Z)');
