@@ -508,7 +508,10 @@ async function main() {
         VALUES (?, 1, 'Vàng', 0, ?, ?, '2027-12-17T00:00:00')`, [d.customer_phone, d.id, `${HOM_NAY}T09:00:00`]),
       (d) => db.run('DELETE FROM pos_membership_purchases WHERE order_id = ?', [d.id]));
     await veChan('H27e đơn có gói (pos_customer_packages)', 'DON_CO_GOI',
-      (d) => db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty) VALUES (?, 1, ?, 5)', [d.customer_phone, d.id]),
+      async (d) => {
+        const goiId = Number((await db.run("INSERT INTO pos_packages (code, name, price, total_qty) VALUES (?, 'Gói HT2', 100000, 5)", ['HT2G' + d.id])).lastInsertRowid);
+        await db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty) VALUES (?, ?, ?, 5)', [d.customer_phone, goiId, d.id]);
+      },
       (d) => db.run('DELETE FROM pos_customer_packages WHERE order_id = ?', [d.id]));
     await veChan('H27f đơn chưa thu đủ (payment_status partial, nợ 0)', 'DON_CHUA_THU',
       (d) => db.run("UPDATE pos_orders SET payment_status = 'partial' WHERE id = ?", [d.id]),
