@@ -316,6 +316,9 @@ async function main() {
     k('H12a tiền đề: đơn 13.500 được 13 điểm', await diemDon(e.id) === 13, String(await diemDon(e.id)));
     await lamThang({ order_id: e.id, so_tien: 2076, cach: 'chuyen_khoan', tai_khoan: { so_tk: '99887766', ngan_hang: 'ACB' } });
     k('H12b hoàn 2.076 → trừ ⌈13 × 2.076 / 13.500⌉ = 2 (tính tay), đơn còn 11', await diemDon(e.id) === 11, String(await diemDon(e.id)));
+    const hd = await require(path.join(MAY_CHU, 'routes', 'hoaDon.js')).dungHoaDon(await don(e.id));
+    k('H12c in lại hoá đơn của đơn hoàn một phần (vẫn completed): điểm cộng RÒNG 11, không hứa 13', (await don(e.id)).status === 'completed' && hd?.diem?.cong === 11,
+      JSON.stringify(hd?.diem));
     const c = await mot("SELECT reason FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [e.id]);
     k('H11e CK: lý do điểm ghi "hoàn chuyển khoản"', /hoàn chuyển khoản/i.test(c?.reason || ''), c?.reason);
     // H11f (K5 — giá trị MẶC ĐỊNH là hành vi): đền bù vào tài khoản (damages.js gọi truDiemHoan KHÔNG truyền khongAm) giữ luật cũ — trừ đủ dù âm
@@ -518,6 +521,24 @@ async function main() {
     await db.run("DELETE FROM pos_doi_soat_ghi WHERE nguoi = 'thu_ht2'");
     k('H32b két hôm nay đã đếm có khoản hoàn tiền mặt của đơn → đơn GIỮ lại, không dọn', !coDon(lk2) && (lk2.giu_lai?.don || []).some((o) => o.code === d.code),
       JSON.stringify(lk2.giu_lai?.don));
+    // H32c (MA-GIAM-2): dọn đơn completed có mã đã ĐỔI CHỮ → trả lượt theo id và ảnh chụp nhật ký có dòng mã theo id (không phải mã mới trùng chữ)
+    const luot = (i) => so('SELECT used_count FROM pos_discount_codes WHERE id = ?', [i]);
+    const mCu = Number((await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('HTDT', 'fixed', 10000, 0, 0, 1)")).lastInsertRowid);
+    const sdtM = sdtMoi();
+    datGio('2026-12-14T11:00:00');
+    const g = await ban(50000, { sdt: sdtM, sl: 2, discount_code: 'HTDT', cash_amount: 90000 });
+    datGio(`${HOM_NAY}T20:40:00`);
+    await db.run("UPDATE pos_discount_codes SET code = 'HTDT-CU' WHERE id = ?", [mCu]);
+    const mMoi = Number((await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('HTDT', 'fixed', 10000, 0, 3, 1)")).lastInsertRowid);
+    const lk3 = await donThu.lietKe({ sdt: [sdtM] });
+    const kq = await donThu.donDuLieuThu({ sdt: [sdtM], go_xac_nhan: donThu.CHU_XAC_NHAN, ma_xac_nhan: lk3.ma_xac_nhan }, 'thu_ht2');
+    const chup = (await q("SELECT details FROM pos_sync_logs WHERE type = 'don_thu_chup' AND file_name = ? ORDER BY record_count", [`don_thu#${kq?.nhat_ky_id}`]))
+      .map((r) => r.details).join('');
+    let sua = [];
+    try { sua = JSON.parse(chup).sua_truoc.pos_discount_codes || []; } catch { sua = []; }
+    k('H32c dọn đơn dùng mã đã đổi chữ → mã cũ trả lượt (1 → 0), mã mới trùng chữ giữ 3, ảnh chụp có dòng mã cũ (theo id)', Number(kq?.da_don) > 0
+      && await luot(mCu) === 0 && await luot(mMoi) === 3 && sua.some((r) => Number(r.id) === mCu), JSON.stringify({ da: kq?.da_don, cu: await luot(mCu), moi: await luot(mMoi),
+        chup: sua.map((r) => r.id), g: g.total }));
   });
   await chay('H33', async () => {
     const xoaTK = require(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'));
@@ -538,6 +559,19 @@ async function main() {
       && s[0].tai_khoan === null && Number(s[0].so_tien) === 10000, JSON.stringify({ kq2, s: s.map((x) => [x.khach_sdt, x.tai_khoan, x.so_tien]) }));
   });
 
+  await chay('H35', async () => {
+    // duyệt hoàn ví CŨ (refunds.js) đưa đơn sang 'refunded' → yêu cầu hoàn tiền đang chờ của đơn hết hiệu lực NGAY (cùng hàm đóng của huỷ)
+    const sdt = sdtMoi();
+    await goi('chu', 'POST', '/wallets/topup', { phone: sdt, amount: 50000, customer_name: 'Khách HT2', payment_method: 'cash' });
+    const d = await ban(50000, { sdt, sl: 2, cash_amount: 50000, balance_amount: 50000, payment_method: 'mixed' });
+    const x = await xin('nv', { order_id: d.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    const rq = await goi('nv', 'POST', '/refunds', { order_id: d.id, reason: 'Khách đổi ý' });
+    const rid = rq.j?.refund_id;
+    const ap = await goi('chu', 'POST', `/refunds/${rid}/approve`, {});
+    const tt = (await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yId(x)]))?.trang_thai;
+    k('H35 duyệt hoàn ví cũ (đơn → refunded) → yêu cầu hoàn tiền đang chờ của đơn het_hieu_luc ngay', la(x, 200) && la(ap, 200) && (await don(d.id)).status === 'refunded'
+      && tt === 'het_hieu_luc', `${moTa(x)} ${moTa(rq)} ${JSON.stringify(rq.j).slice(0, 120)} ${moTa(ap)} ${tt}`);
+  });
   await chay('H34', async () => {
     // khuôn thu_SAOLUU2 D1: bảng tiền xuất được nhưng file cũ không ghi đè (xoá dòng hoàn = mở lại trần → hoàn lần hai); ảnh nhị phân không vào ô Excel
     const bk = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
