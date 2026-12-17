@@ -169,8 +169,12 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru
       FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
+    // HOAN-TIEN-2 (soát vòng 2): dòng ví 'refund' của khoản hoàn "vào tài khoản" có duyệt (đã ở dòng hoan_tien.vao_vi cùng ngày) trừ ra — đơn hoàn một phần
+    // rồi huỷ không đếm khoản đó hai lần.
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
-        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
+        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?)
+      - (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h JOIN pos_orders o ON o.id = h.order_id WHERE h.cach = 'vao_vi' AND o.status = 'cancelled'
+        AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(h.luc) BETWEEN ? AND ?) AS tk,
       (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND DATE(luc) BETWEEN ? AND ?) AS tm,
       (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'chuyen_khoan' AND DATE(luc) BETWEEN ? AND ?) AS ck,
       -- HOAN-TIEN-2: "Hoàn tiền (có duyệt)" theo ngày duyệt, từng cách. Cùng câu (H2 khoá số câu).
@@ -181,7 +185,7 @@ async function tongHop(tu, den) {
       -- tạo, phần thu nợ theo NGÀY THU (tienTheoSo) → thu nợ rơi kỳ khác thì dòng này không khớp từng đồng với két của kỳ (màn ghi rõ). Cùng câu (H2 khoá số câu).
       thu.so_don, thu.tien_mat, thu.chuyen_khoan FROM (SELECT COUNT(*) AS so_don, COALESCE(SUM(cash_amount + COALESCE(lam_tron, 0)), 0) AS tien_mat,
         COALESCE(SUM(transfer_amount), 0) AS chuyen_khoan FROM pos_orders o WHERE NOT (${sqlKhongThu('o')}) AND DATE(o.created_at) BETWEEN ? AND ?) thu`,
-    [tu, den, tu, den, tu, den, tu, den, tu, den]),
+    [tu, den, tu, den, tu, den, tu, den, tu, den, tu, den]),
     // VOUCHER-2 Q19 (chủ quán 13.11): "Tiền voucher đã giảm" = số ghi lúc tiêu (pos_voucher_grants.so_tien_giam) của voucher giảm MÓN trên đơn còn
     // completed trong kỳ (đơn huỷ / hoàn đã trả voucher về; mã khuyến mãi chung không phải voucher); "Giảm phí giao" = cột giam_ship (voucher ship — quán
     // bù) của cùng các đơn đó. Voucher ship không cộng vào dòng đầu (khỏi đếm hai lần). Cùng cột nguồn (so_tien_giam,
