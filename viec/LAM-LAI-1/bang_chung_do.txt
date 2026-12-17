@@ -1,0 +1,33 @@
+# LAM-LAI-1 — bằng chứng đỏ (bài thử chạy trên code / bản mẫu CHƯA sửa)
+
+## ban_mau_pos/thu/thu_lamlai.js — trên bản mẫu gốc (HEAD bee9fd2), `cd ban_mau_pos && node thu/thu_lamlai.js`
+── nút ở đầu đơn ──
+  [HỎNG] đơn đã thu: nút "↻ Làm lại" nằm ở ĐẦU ngăn (dòng tiêu đề số đơn)
+  [HỎNG] bill chưa thu (đang pha) cũng có nút Làm lại
+  [ĐẠT] đơn App CHƯA "Nhận" → KHÔNG có nút Làm lại (chưa pha gì)
+  [HỎNG] đơn App đã "Nhận" → có nút Làm lại
+── hộp làm lại ──
+  [HỎNG] hộp liệt kê MỌI món của đơn (2 dòng: Dưỡng Nhan Lộ ×2, Cà Phê Đen ×1)
+  [HỎNG] chưa tích món nào → nút "In phiếu làm lại" khoá
+  [HỎNG] tích món mà CHƯA chọn lý do → nút vẫn khoá
+  [HỎNG] đủ bốn lý do: Pha nhầm · Làm đổ · Khách đổi ý · Khác
+  [HỎNG] món 2 ly: −/+ không vượt quá 2 (bấm + ba lần vẫn 2)
+  [HỎNG] − không xuống dưới 1
+  [HỎNG] lý do "Khác" mà chưa ghi chú → nút khoá
+  [HỎNG] Khác + ghi chú → nút mở
+  [HỎNG] tích thêm món thứ hai chưa lý do → nút khoá lại (mọi món đã tích phải có lý do)
+── in một lần ──
+  [HỎNG] MỘT phiếu pha chế + mỗi ly một tem (1 + 1 ly = 2 tem), không bill khách
+  [HỎNG] phiếu pha chế: chữ LÀM LẠI + người làm + lý do từng món + "Không thu thêm tiền"
+  [HỎNG] phiếu pha chế chỉ có các ly làm lại (1 × Dưỡng Nhan Lộ, 1 × Cà Phê Đen)
+  [HỎNG] tem có chữ LÀM LẠI + lý do
+  [ĐẠT] tiền đơn KHÔNG đổi, không thêm đơn
+  [HỎNG] nhật ký đơn ghi một dòng "Làm lại 2 ly"
+  [ĐẠT] bấm In lần hai → không thêm lệnh nào (hộp đã đóng)
+  [HỎNG] mở lại: Dưỡng Nhan Lộ đã làm lại 1/2 → trần còn 1 ly
+  [HỎNG] Cà Phê Đen đã làm lại 1/1 → không tích được nữa
+── hạn mức ──
+  [HỎNG] vượt hạn mức → nút thành "Gửi quản lý duyệt" + chọn người duyệt
+  [HỎNG] gửi duyệt: KHÔNG in, nhật ký ghi "Gửi duyệt làm lại"
+  [HỎNG] LY_DO_LL đúng bốn mã pha_nham · lam_do · doi_y · khac
+  3 đạt · 22 hỏng
