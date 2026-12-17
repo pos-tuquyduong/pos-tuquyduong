@@ -225,16 +225,6 @@ async function main() {
       /\{!\['cancelled', 'refunded'\]\.includes\(selectedOrder\.status\) && !choNhan\(selectedOrder\) && \(/.test(don) && !!DG && DG.choNhan({ nguon: 'app', status: 'completed', tien_trinh_quay: '' }) === true
       && DG.choNhan({ nguon: 'app', status: 'completed', tien_trinh_quay: 'dang_lam' }) === false && DG.choNhan({ nguon: 'quay', status: 'completed' }) === false,
     String(!!DG));
-    // Q2 (chat duyệt): bill CHƯA THU vẫn làm lại được — luồng hợp lệ phải KHÔNG bị chặn (K5). Quầy nay thu đủ rồi mới in; đơn còn nợ là dữ liệu cũ
-    const OCT = await banTM([mon(CAM, 1)]);
-    await ghiDb("UPDATE pos_orders SET payment_status = 'pending', debt_amount = total WHERE id = ?", [OCT.id]);
-    const dCT = await goc_(OCT.id, CAM);
-    const gCT = await docDon('nv', OCT.id);
-    const a8 = await lamLai('chu', OCT.id, [{ dong_id: dCT?.id, so_ly: 1, ly_do: 'khac', ghi_chu: 'khách chưa trả' }]);
-    ghiSo(a8, 'chu', ['khac', 1, GIA.cam]);
-    k('A8 bill CHƯA THU (đơn còn nợ) → GET báo làm lại được; làm lại 200 "đã làm" (không chặn như đơn huỷ)', la(gCT, 200) && gCT.j.don?.lam_lai_duoc === true
-      && la(a8, 200) && a8.j.lam_lai?.trang_thai === 'da_lam' && (await mot('SELECT payment_status FROM pos_orders WHERE id = ?', [OCT.id]))?.payment_status === 'pending',
-    `${moTa(gCT)} · ${gCT.j.don?.lam_lai_duoc} · ${moTa(a8)}`);
     const TI = await import(pathToFileURL(path.join(KHACH_SRC, 'utils', 'tramIn.js')).href).catch(() => null);
     let tramMan = ''; try { tramMan = fs.readFileSync(path.join(KHACH_SRC, 'pages', 'TramIn', 'index.jsx'), 'utf8'); } catch { /* không có file */ }
     const dsL = [{ id: 1, order_id: 11, loai: 'pha_che', to_so: -5, trang_thai: 'cho', nguon: 'quay' }, { id: 2, order_id: 11, loai: 'tem', to_so: -5, trang_thai: 'loi', nguon: 'quay' },
@@ -736,6 +726,20 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
+  await chay('A8', async () => {
+    // Q2 (chat duyệt): bill CHƯA THU vẫn làm lại được — luồng hợp lệ phải KHÔNG bị chặn (K5). Quầy nay thu đủ rồi mới in; đơn còn nợ là dữ liệu cũ.
+    // Đặt cuối (trước Đối soát): phiếu làm lại của ca này không làm lệch số phiếu các ca trên
+    const OCT = await banTM([mon(CAM, 1)]);
+    await ghiDb("UPDATE pos_orders SET payment_status = 'pending', debt_amount = total WHERE id = ?", [OCT.id]);
+    const dCT = await goc_(OCT.id, CAM);
+    const gCT = await docDon('nv', OCT.id);
+    const a8 = await lamLai('chu', OCT.id, [{ dong_id: dCT?.id, so_ly: 1, ly_do: 'khac', ghi_chu: 'khách chưa trả' }]);
+    ghiSo(a8, 'chu', ['khac', 1, GIA.cam]);
+    k('A8 bill CHƯA THU (đơn còn nợ) → GET báo làm lại được; làm lại 200 "đã làm" (không chặn như đơn huỷ)', la(gCT, 200) && gCT.j.don?.lam_lai_duoc === true
+      && la(a8, 200) && a8.j.lam_lai?.trang_thai === 'da_lam' && (await mot('SELECT payment_status FROM pos_orders WHERE id = ?', [OCT.id]))?.payment_status === 'pending',
+    `${moTa(gCT)} · ${gCT.j.don?.lam_lai_duoc} · ${moTa(a8)}`);
+  });
+
   muc('[NT6] Đối soát — khối Hao hụt (số tay)');
   await chay('F', async () => {
     datGio(`${HOM_NAY}T20:00:00`);
