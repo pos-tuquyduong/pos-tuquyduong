@@ -719,3 +719,6 @@ Không nới ngưỡng, không sửa `cong.js` (khung đóng băng, ngoài Phạ
   nâng `timeout` A13 trong `tu_chay/cong.js:322` hoặc tách / làm nhanh bộ kiểm — máy không tự nới.
 
 HEAD ĐÃ KIỂM: f7377a9f
+
+Chat ghép main (#238–#241, gồm KHO-2c · MANKHACH-2a · LAM-LAI-1) vào nhánh — xung đột chỉ ở client/dist (build lại) và kiem_tra_truoc_khi_giao.js (giữ cả dòng thu_LAMTRON1 lẫn thu_LAMLAI1). SỐ CA chạy lại: 8 bài khớp; thu_gia_lap / thu_TOPPING1 không chạy được trên máy chat (thiếu gói xlsx) — để cổng GitHub chạy.
+HEAD ĐÃ KIỂM: 2950c373
