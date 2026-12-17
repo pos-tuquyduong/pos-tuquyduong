@@ -43,6 +43,10 @@ nhân viên không quyền xem Đối soát → 403. Đột biến mỗi vế.
 - ban_mau_pos/**
 - cong_cu/**
 - kiem_tra_truoc_khi_giao.js
+- client/src/pages/TramIn/index.jsx
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/thu/thu_lamlai.js
 
 ## Ngân sách
 Vừa (~700 dòng gồm bài thử).
@@ -58,3 +62,17 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi tiền / điểm / doanh thu đơn. `ban_mau_pos/` (màn Đơn đã chốt): kế hoạch nêu thay đổi bản mẫu cần có, sửa bản mẫu SAU khi được duyệt.
+
+## Chat duyệt kế hoạch 517dc6e2 (17.12.2026 09:25, chat POS bàn 51) — LUẬT
+Kế hoạch khớp luật chủ quán duyệt 17.12 (sổ SO-QUYET-DINH-9 mục "Làm lại"). Duyệt phương án A ở 2.1 / 2.4 / 3. Trả lời:
+- **Q1:** chỉ đặt nút ở màn 📦 Đơn (`Orders.jsx`) — chủ quán xem demo với nút ở đầu đơn. Không làm ô ở Pha chế.
+- **Q2:** theo đề xuất — mọi đơn chưa huỷ / chưa hoàn, kể cả bill chưa thu; đơn App chỉ sau khi quầy đã "Nhận".
+- **Q3:** theo đề xuất — cột `pos_yeu_cau.nguoi_duyet_chon`, danh sách = chủ quán + quản lý đang làm (trừ người gửi), chỉ người được chọn + chủ quán thấy / duyệt.
+  Viết thành MỘT hàm dùng chung (đặt ở `server/viec/`) để HOAN-TIEN-2 gọi lại, không chép.
+- **Q4:** theo đề xuất — thiếu nguyên liệu thì chặn như đường bán (trừ món "bán khi thiếu").
+- **Q5:** làm một phiếu, ngân sách nâng lên ~1.200 dòng.
+- **Phạm vi:** thêm `pages/TramIn/index.jsx` (nhãn "Làm lại" cho lệnh `to_so < 0`) và đúng tên 3 file bản mẫu (người gác không mở file luật bằng glob). Bản mẫu được
+  sửa đúng phần nút / hộp Làm lại / tờ in "LÀM LẠI" như §5 — chủ quán đã duyệt demo. Bài bản mẫu chạy ĐỎ trên bản mẫu gốc trước.
+- **Số bước nâng cấp:** LAM-TRON-1 đang dùng `090_lam_tron.js`. Dùng số TRỐNG kế tiếp SAU khi chat ghép main mới nhất (dự kiến `091_lam_lai.js`); trùng số là
+  BUOC-KHOA-1 chặn. Nếu lúc code main chưa có 090 thì vẫn đặt 091 để khỏi đụng LAM-TRON-1.
+- Code bắt đầu ngay (KHO-2c đã gộp #238; chat đã ghép main tới #240).
