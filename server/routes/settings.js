@@ -220,7 +220,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
     }
 
-    // NHU-CAU-1 (A5): số ngày nhãn "Mới" trên App — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–365 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
+    // NHU-CAU-1 (A5): số ngày nhãn "Mới" trên App — ô nằm ở khối Nhãn món (Cài đặt quán), CHỈ chủ quán; số nguyên 0–365 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
     if (KHOA_SO_NGAY in settings) {
       if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
       if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {

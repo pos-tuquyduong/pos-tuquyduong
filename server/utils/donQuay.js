@@ -23,7 +23,7 @@ const marks = (ids) => ids.map(() => '?').join(',');
 const { conPhut, gopCaiDat } = require('../viec/tinh');
 /** Cách huỷ nhánh hoan_ngoai_may + yêu cầu đang chờ (id, còn n phút) — chỉ nhánh đó mới có lối "Gửi chủ quán duyệt". */
 const denYeuCau = (k, y) => (k?.cach === 'hoan_ngoai_may' && y ? { ...k, yeu_cau: y } : k);
-/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng;
+/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'san' | 'quay'; đơn sàn thêm kenh { ten, tien_to, mau, ma_san }), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng;
  *  HUY-LIEN-2: giao.cach_huy = giaoHang.cachHuyDon theo vai trò `user` — hộp Huỷ đơn mở đúng nhánh). Sửa tại chỗ. */
 async function ganThongTinDon(orders, user = null) {
   const { GIAO_APP, CO_TAI_XE } = require('./donApp');
@@ -31,8 +31,12 @@ async function ganThongTinDon(orders, user = null) {
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id);
   const app = new Map();
-  for (const a of await query(`SELECT p.order_id, a.id AS app_id, a.ma AS ma_app, a.tien_trinh_quay, a.nguoi_lam, a.luc_lam, a.nguoi_xong, a.luc_xong
-      FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.trang_thai = 'da_thu' AND p.order_id IN (${marks(ids)})`, ids)) app.set(a.order_id, a);
+  const san = new Map();   // KENH-1a: đơn sàn (dòng pos_don_kenh) — CÙNG câu với đơn App (UNION ALL: cả trang vẫn 2 truy vấn)
+  for (const a of await query(`SELECT 'app' AS loai, p.order_id, a.id AS app_id, a.ma AS ma_app, a.tien_trinh_quay, a.nguoi_lam, a.luc_lam, a.nguoi_xong, a.luc_xong,
+      NULL AS kenh_ten, NULL AS tien_to, NULL AS mau, NULL AS ma_san
+      FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.trang_thai = 'da_thu' AND p.order_id IN (${marks(ids)})
+    UNION ALL SELECT 'san', dk.order_id, NULL, NULL, NULL, NULL, NULL, NULL, NULL, k.ten, k.tien_to, k.mau, dk.ma_san
+      FROM pos_don_kenh dk JOIN pos_kenh k ON k.id = dk.kenh_id WHERE dk.order_id IN (${marks(ids)})`, [...ids, ...ids])) (a.loai === 'san' ? san : app).set(a.order_id, a);
   // HUY-LIEN-2 B6 — CÙNG câu đọc thẻ giao (cả trang ≤ 2 truy vấn): ai tự huỷ đơn giao khách chưa tài khoản (Cài đặt việc) + yêu cầu "Gửi chủ quán duyệt"
   // đang chờ của đơn (khoá ux_yeu_cau_cho: tối đa một dòng chờ mỗi đơn — LEFT JOIN không nhân dòng) → hộp hiện "Đã gửi, chờ duyệt"
   const luc = getNow();
@@ -46,7 +50,9 @@ async function ganThongTinDon(orders, user = null) {
   const cd = gopCaiDat([{ loai: 'huy_hoan_ngoai_may', ai_duyet: aiDuyet }]).huy_hoan_ngoai_may;
   for (const o of orders) {
     const a = app.get(o.id), c = giao.get(o.id);
-    o.nguon = a ? 'app' : 'quay';
+    const sk = san.get(o.id);
+    o.nguon = a ? 'app' : sk ? 'san' : 'quay';
+    if (sk) o.kenh = { ten: sk.kenh_ten, tien_to: sk.tien_to, mau: sk.mau, ma_san: sk.ma_san };   // chỉ đơn sàn có khoá này
     o.app_id = a?.app_id ?? null; o.ma_app = a?.ma_app ?? null; o.tien_trinh_quay = a ? a.tien_trinh_quay : null;
     o.nguoi_lam = a?.nguoi_lam ?? null; o.luc_lam = a?.luc_lam ?? null; o.nguoi_xong = a?.nguoi_xong ?? null; o.luc_xong = a?.luc_xong ?? null;
     o.giao = c ? {
