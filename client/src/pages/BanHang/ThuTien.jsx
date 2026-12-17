@@ -53,7 +53,7 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
       )}
       <div className="bh-tien-dong bh-tong"><span>{trongTK ? 'Còn lại phải trả' : 'Phải trả'}</span><span>{coSo ? vnd(phaiTra) : 'Đang tính…'}</span></div>
       {coSo && cach === 'tien_mat' && lt !== 0 && nhanh !== 'het' && (
-        <div className="bh-tien-dong bh-tong"><span>Tiền mặt</span><span>{vnd(tm)} <small>(làm tròn {lt > 0 ? '+' : '−'}{vnd(Math.abs(lt))})</small></span></div>
+        <div className="bh-tien-dong bh-tong"><span>Tiền mặt</span><span>{vnd(tm)} <small>(làm tròn {lt > 0 ? '+' : '−'}{vnd(Math.abs(lt))}{lt > 0 ? (khach?.phone ? ' · vào ví khách' : ' · tiền thừa chờ nhận') : ''})</small></span></div>
       )}
 
       {nhanh === 'cho' ? null : nhanh === 'het' ? (
