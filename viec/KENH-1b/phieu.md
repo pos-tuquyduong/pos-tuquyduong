@@ -75,3 +75,6 @@ có
   đơn huỷ khác lý do đếm cột huỷ, đơn thử không đếm; I21 thêm vế d + e).
 - Làm tới hết, push, KHÔNG gộp. Nhánh đã ghép main tới #237; chat sẽ ghép thêm khi gộp.
 
+
+## Chat ghi thêm (17.12.2026, ghi lại sau khi đưa nhánh về 7d230f4e theo phép chủ quán 17:37)
+- Bất biến của KENH-1b là `I22` (LAM-TRON-1 giữ `I21`) — máy đã đổi (214f64f7). Bước nâng cấp đổi `090_kenh_chuyen.js` → `092_kenh_chuyen.js` lúc chat ghép main (090 = LAM-TRON-1, 091 = LAM-LAI-1).
