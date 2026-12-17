@@ -411,10 +411,16 @@ async function main() {
     const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { mat_khau: MK.ql });
     const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [g.j.lam_lai?.id]);
     const y2 = await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yc?.id]);
-    k('E10 lượt chờ duyệt, đơn bị huỷ trước khi duyệt → duyệt 409 HET_HIEU_LUC: không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực',
+    const gD = await docDon('nv', OD.id);
+    const lD = (gD.j.luot || []).find((x) => x.id === g.j.lam_lai?.id);
+    k('E10 lượt chờ duyệt, đơn bị huỷ trước khi duyệt → duyệt 409 HET_HIEU_LUC: không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly',
       la(g, 200) && la(huyDon, 200) && la(d, 409, 'HET_HIEU_LUC') && gan(await tonNL(NL.cam), cam0) && (await phieuLL()).length === soPhieu0
-      && (await lenhCua(OD.id)).filter((x) => Number(x.to_so) < 0).length === 0 && l?.trang_thai !== 'da_lam' && y2?.trang_thai === 'het_hieu_luc',
-    `${moTa(g)} · ${moTa(huyDon)} · ${moTa(d)} · ${l?.trang_thai} · ${y2?.trang_thai}`);
+      && (await lenhCua(OD.id)).filter((x) => Number(x.to_so) < 0).length === 0 && l?.trang_thai !== 'da_lam' && y2?.trang_thai === 'het_hieu_luc'
+      && gD.j.dong?.[0]?.da_lam_lai === 0 && lD?.trang_thai === 'het_han',
+    `${moTa(g)} · ${moTa(huyDon)} · ${moTa(d)} · ${l?.trang_thai} · ${y2?.trang_thai} · ${gD.j.dong?.[0]?.da_lam_lai} · ${lD?.trang_thai}`);
+    const sauHuy = await lamLai('nv', OD.id, [{ dong_id: dD.id, so_ly: 1, ly_do: 'lam_do' }]);
+    k('E10b đơn đã huỷ → làm lại 409 DON_DA_HUY, không lượt mới; GET báo không làm lại được', la(sauHuy, 409, 'DON_DA_HUY') && gD.j.don?.lam_lai_duoc === false
+      && (await so('SELECT COUNT(*) FROM kho_lam_lai WHERE don_hang_id = ?', [OD.id])) === 1, moTa(sauHuy));
     await hanMuc(1000000);
   });
 
