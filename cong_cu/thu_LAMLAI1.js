@@ -277,9 +277,10 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[NT3] Công tắc "Bán không kiểm kho", thiếu nguyên liệu, món ngừng bán, hồi quy đơn bán');
   await chay('C2', async () => {
-    // "Trà bán thiếu" dùng chung nguyên liệu hiếm (5 g) → phải bật "bán khi thiếu" TRƯỚC khi bán, nếu không đơn bán bị chặn
+    // "Trà bán thiếu" dùng chung nguyên liệu hiếm (5 g, tồn đúng 1 ly): bán Trà hiếm trước (hết hiếm), rồi bật "bán khi thiếu" và bán đơn riêng
+    const OC = await banTM([mon(CAM, 3), mon(HIEM, 1)]);
     await ghiDb('UPDATE kho_san_pham SET cho_ban_thieu = 1 WHERE pos_product_id = ?', [THIEU.id]);
-    const OC = await banTM([mon(CAM, 3), mon(HIEM, 1), mon(THIEU, 1)]);
+    const OT = await banTM([mon(THIEU, 1)]);
     const dCam = await goc_(OC.id, CAM);
     await datCaiDat(banHang.KHOA_BAN_KHONG_KIEM || 'ban_khong_kiem_kho', '1');
     const soPhieu0 = (await phieuLL()).length, cam0 = await tonNL(NL.cam);
@@ -288,9 +289,9 @@ async function main() {
     await datCaiDat(banHang.KHOA_BAN_KHONG_KIEM || 'ban_khong_kiem_kho', '0');
     k('C2 công tắc bật → 200, KHÔNG phiếu, tồn không đổi, lượt bo_qua_kho = 1, giá vốn 2.000 vẫn ghi (đếm hạn mức)', la(r, 200) && (await phieuLL()).length === soPhieu0
       && gan(await tonNL(NL.cam), cam0) && Number(l?.bo_qua_kho) === 1 && Number(l?.gia_von) === 2000, moTa(r));
-    const dHiem = await goc_(OC.id, HIEM), dThieu = await goc_(OC.id, THIEU);
+    const dHiem = await goc_(OC.id, HIEM), dThieu = await goc_(OT.id, THIEU);
     const c3 = await lamLai('nv', OC.id, [{ dong_id: dHiem.id, so_ly: 1, ly_do: 'pha_nham' }]);
-    const c3b = await lamLai('nv', OC.id, [{ dong_id: dThieu.id, so_ly: 1, ly_do: 'pha_nham' }]);
+    const c3b = await lamLai('nv', OT.id, [{ dong_id: dThieu.id, so_ly: 1, ly_do: 'pha_nham' }]);
     k('C3 hết nguyên liệu (đã bán hết phần hiếm) → 400 THIEU_NGUYEN_LIEU, không lượt; món "bán khi thiếu" → 200', la(c3, 400, 'THIEU_NGUYEN_LIEU') && la(c3b, 200)
       && (await so('SELECT COUNT(*) FROM kho_lam_lai_dong WHERE dong_id = ?', [dHiem.id])) === 0, `${moTa(c3)} · ${moTa(c3b)}`);
     await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [CAM.id]);
