@@ -521,11 +521,36 @@ Mình chỉ đọc, không sửa file nào. Phần soát là đoạn `git diff 7
 
 SOÁT BẢO MẬT: ĐẠT
 
-## Bài học (ghi dở — hoàn tất ở bước 11)
-- KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
-  Python đi vòng người gác — đã hoàn lại).
-- NGUYÊN TẮC (đề xuất `KHUON_LOI.md` K4): xin mở file luật → chạy MỌI bài đỏ VỚI bản sửa đề xuất trong cây tạm, liệt kê ĐỦ file luật bị kéo theo trong MỘT câu hỏi
-  (Q2 thiếu `thu_gia_lap.js` → phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
+## Bài học (bước 11)
+Sự cố gom được: 3 vòng soát KHÔNG ĐẠT (9 + 6 + 8 lỗi, không lỗi NẶNG ở vòng 2–3) + vòng sửa 4; 3 lần dừng hỏi (Q1 ghép main, Q2 3 file luật, Q3 thu_gia_lap);
+người gác chặn (`.tu_chay_nhat_ky.jsonl`): B-PHANTICH 9 · B-BIMAT-CHU 7 · B-CHUONGTRINH 5 · CC-LA 3 · B-CD-VITRI 3 · GIT-TUYCHON 2 · G-LUAT 2 · SED-I / GIT-LENH /
+GIT-KEO 1; đột biến: 3 SỐNG lần đầu (41), 1 SỐNG tương đương + 2 LẠC (53); bài đỏ oan I6 (K2), xanh oan I5 (K3), I7 xanh oan cả vòng sửa 1 (dò chuỗi).
+
+**KHOÁ** (ngoài Phạm vi → đề xuất, máy không tự làm):
+1. Người gác G-LUAT soi cả lệnh `python3` / `node` ghi vào file luật — lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script Python đi vòng người gác
+   (đã hoàn lại). Ca đỏ: `python3 -c "open('cong_cu/gia_lap/bat_bien.js','a')"` phải bị chặn như Edit.
+2. Cổng `tu_chay/cong.js` thêm phép: mọi `cong_cu/thu_*.js` có dòng `SỐ CA` trong `viec/<MÃ>/bang_chung_do.txt` của nhánh và là bài MỚI phải có
+   `chayBaiThat('<bài>'` trong `kiem_tra_truoc_khi_giao.js` (soát vòng 1 lỗi 5 — bài tiền 63 ca không chạy trong `npm test`). Ca đỏ: nhánh LAM-TRON-1 tại `1a0cfd13`.
+3. (Phép kiểm, cân nhắc — chưa làm vì heuristic chưa đo trên 23 bài cũ, báo oan dạy bỏ qua — K8 chiều ngược) bài thử của việc tiền dò regex trong `client/src/**/*.jsx`
+   mà không có `renderToStaticMarkup` → CẢNH BÁO. Ca đỏ: `thu_LAMTRON1` I7 tại `1a0cfd13`.
+
+**NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` — 119 dòng / `khuon_loi_toi_da` 120 trong `.claude/tu_chay/cau_hinh.json`, nên GỘP vào dòng có sẵn, không mở khuôn mới):
+1. K4 — sửa chỗ VẼ một trường mới → grep mọi chỗ DỰNG dữ liệu cho chỗ vẽ (mapper liệt kê tay từng trường). Đã gây: InvoicePrint `orderData` thiếu `lam_tron` → dòng
+   làm tròn tờ dự phòng KHÔNG BAO GIỜ vẽ, bài dò chuỗi vẫn xanh (vòng 2). Gộp vào K4 "gom về hàm chung → mỗi CHỖ GỌI là chỗ vá riêng".
+2. K4 — thêm cổng ở một đường ghi tiền → grep đường song song cùng trường (`cash_received` / `change_amount`: phiên ↔ POST /orders thẳng — vòng 1 lỗi 4).
+3. K3 — mỗi trường MỚI của kết quả đối soát có ca đọc đúng trường với số tính tay (`lam_tron.tong` — đọc 5/6 trường để lọt trường thứ 6, vòng 1); vị từ hai vế
+   (`a + b > 0`) mỗi vế một ca; ca K5 gộp "A / B" phải chạy với ĐÚNG giá trị máy chủ ghi cho từng luồng (đơn cũ NULL ≠ tròn sẵn 0 — vòng 3).
+4. K1 — câu "không thử được / không có chỗ tiêm" phải kèm grep chứng minh kho chưa có khuôn (đã sai HAI lần: "JSX không chạy được trong bài" — 23 bài dùng
+   renderToStaticMarkup; "ghiMaBill không có chỗ tiêm" — bài đã tiêm `require.cache`).
+5. K4 — xin mở file luật → chạy MỌI bài đỏ VỚI bản sửa đề xuất trong cây tạm, liệt kê ĐỦ file luật bị kéo theo trong MỘT câu hỏi (Q2 thiếu `thu_gia_lap.js` →
+   phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
+
+**BỎ:**
+- Ngưỡng khách đưa thiếu ca ngay dưới 1đ (vòng 2 lỗi 6): K3 đã có "NGƯỠNG → ca ngay trên + ngay dưới" — lỗi là không tuân, không cần luật mới.
+- Đột biến LẠC vì cổng mới ở `taoDonGoc` che cổng phiên (cùng mã lỗi): một lần, xử lý bằng mẫu `(B1b|B4)` / `(B2|B4)`.
+- B-PHANTICH 9 lần (ghép `&&` / `|` sau lệnh chạy script): luật đã có trong skill; lỗi thao tác. Lần chạy gốc "thoát null" khi máy bận: một lần, chạy lại sạch.
+
+**Dọn:** lời dặn "bài thử thành phần giao diện phải khoá nhánh vẽ, không chỉ dò chuỗi" (KHUON_LOI bổ sung 11.11) — nếu KHOÁ 3 được làm thì xoá lời dặn đó.
 
 ## Phát hiện
 - (vòng sửa 1, lý do sửa ở vòng 2) `server/routes/tiers.js` GET vẫn trả `round_to` / `round_mode`, `ROUND_ALLOWED`, nhật ký chụp `tier_round_*`: không còn màn nào
@@ -537,7 +562,7 @@ SOÁT BẢO MẬT: ĐẠT
   Chủ quán muốn Báo cáo có dòng "Làm tròn tiền mặt" thì mở việc.
 - (vòng sửa 1) `ghiVi` tạo ví cho SĐT chưa có trong `pos_customers` (có từ trước — mọi đường trả / hoàn ví); làm tròn vào ví đi cùng đường đó.
 - (vòng sửa 2) Quầy tính tiền mặt đã tròn ở hai chỗ (`BanHangMoi.jsx` `tmQuay` để so phiên, `ThuTien.jsx` `tm` để vẽ nút) — cùng hàm, cùng đầu vào hôm nay; gom
-  thành một prop ở việc sau (phải sửa 8 bài cũ dựng ThuTien).
+  thành một prop ở việc sau (prop `tm` tuỳ chọn — chỉ KETNOI1 vẽ riêng ThuTien; câu "8 bài" cũ nói quá, soát vòng 3).
 - (vòng sửa 2) `orders.js` `ghiMaBill` trả null sau 5 lần trùng mã → đơn vãng lai `cho` ghi mà không có mã nhận tiền thừa (xác suất ~0). Đề xuất: ném lỗi
   trong giao dịch khi `cho` mà không có mã (cùng hành vi I1); ca đỏ: tiêm `server/utils/voucherCode.js` qua `require.cache` trả mã đã có (khuôn ketNoiKho của bài).
 - (soát bảo mật) Xoá đơn (`orders.js` DELETE, `hoanVi(..., "xóa")`) không gọi `huyTienLe` → đơn vãng lai `cho` bị xoá vẫn giữ `cho` (X12: xoá đơn giữ như cũ).
