@@ -183,7 +183,8 @@ async function phanG() {
     if (to.dau.ten_quan) hien.add('ten_quan'); if (to.dau.chu_so_bill) hien.add('so_bill'); if (to.dau.chu_qr) hien.add('chu_qr');
     if (to.dau.nhan_khach) hien.add('nhan_khach'); if (to.dau.nhan_nv) hien.add('nhan_nv');
   }
-  const KHONG_CAN = ['dia_chi', 'ghi_chu', 'tem_dau', 'tem_chan', 'tem_in_lai'];   // mặc định rỗng (gõ chữ vào là hiện) / có ô xem trước tem riêng (F9)
+  const KHONG_CAN = ['dia_chi', 'ghi_chu', 'tem_dau', 'tem_chan', 'tem_in_lai',   // mặc định rỗng (gõ chữ vào là hiện) / có ô xem trước tem riêng (F9)
+    'ma_uu_dai'];   // LAM-TRON-1b (X4 chủ quán duyệt): ưu đãi khách mới qua mã bill đã tắt, không chỗ bật lại — bill thật không còn ô này
   const thieuXem = Object.keys(CHU_MAC_DINH).filter((kh) => !KHONG_CAN.includes(kh) && !hien.has(kh));
   k('G80 PHỦ KHOÁ: mọi khoá chữ của bill hiện ở ít nhất một trong 7 mẫu xem trước (kể cả Giảm mã / quà, Chuyển khoản, Đổi quà)', thieuXem.length === 0, 'không hiện ở mẫu nào: ' + thieuXem.join());
   const ssi = P.sanSangIn || (() => true);
