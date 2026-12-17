@@ -318,6 +318,14 @@ async function main() {
     k('H12b hoàn 2.076 → trừ ⌈13 × 2.076 / 13.500⌉ = 2 (tính tay), đơn còn 11', await diemDon(e.id) === 11, String(await diemDon(e.id)));
     const c = await mot("SELECT reason FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [e.id]);
     k('H11e CK: lý do điểm ghi "hoàn chuyển khoản"', /hoàn chuyển khoản/i.test(c?.reason || ''), c?.reason);
+    // H11f (K5 — giá trị MẶC ĐỊNH là hành vi): đền bù vào tài khoản (damages.js gọi truDiemHoan KHÔNG truyền khongAm) giữ luật cũ — trừ đủ dù âm
+    const sdt3 = sdtMoi();
+    const f = await ban(50000, { sdt: sdt3, sl: 2 });
+    imLang();
+    const dq3 = await require(path.join(MAY_CHU, 'utils', 'doiQua.js')).doiQua({ phone: sdt3, rewardId: quaId, canPin: false, nguoi: 'thu' }).finally(noiLai);
+    const den = await goi('chu', 'POST', '/damages', { order_id: f.id, product_code: sp.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 50000 });
+    k('H11f đền bù 50.000 (đường cũ, không truyền khongAm) → vẫn trừ đủ 50 điểm khi khách chỉ còn 4 → số dư −46 như trước', dq3?.status === 200 && la(den, 200)
+      && await diemKhach(sdt3) === -46, `${dq3?.status} ${moTa(den)} ${await diemKhach(sdt3)}`);
   });
 
   // ═══ H13 · H14 · H14b · H15 — mã giảm theo id, một lần ═══
