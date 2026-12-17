@@ -34,6 +34,15 @@ tháng có tuần vắt qua 2 tháng; quyền (nhân viên không view_reports �
 
 ## Phạm vi
 - viec/KENH-1b/**
+- cong_cu/gia_lap/bat_bien.js
+- cong_cu/thu_gia_lap.js
+- client/src/pages/BanHang/kenh.js
+- client/src/pages/BanHang/ManKetThuc.jsx
+- client/src/utils/hoaDon.js
+- client/src/utils/inPhieu.js
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_kenh.js
+- ban_mau_pos/DAC_TA.md
 - server/**
 - client/src/pages/Reports.jsx
 - client/src/pages/Kenh/**
@@ -58,3 +67,11 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi luật tạo đơn sàn của 1a. Không gọi API thật của sàn.
+
+## Chat POS bàn 51 duyệt kế hoạch 7d4a7759 (17.12.2026 08:25) — chủ quán bảo "triển khai nốt tất cả … sync với toàn hệ thống"
+- **Q1:** đã thêm 9 file vào Phạm vi (trên). Bản mẫu `ban_mau_pos/` được sửa TRƯỚC đúng 2 điểm chủ quán đã duyệt (ô giá nhận dấu ngàn — sửa lỗi; tem có số nội bộ — Q6 13.12),
+  `bash ban_mau_pos/chay_thu.sh` số phép chỉ tăng.
+- **Q2–Q7:** theo đề xuất (tuần lệch > 1.000đ → đỏ, tuần chưa ghi không đỏ; tháng đỏ nếu có tuần đỏ; ô giá nhận "28.000" / "28,000" / "1.500.000", "1,5" báo lỗi; K26d/e đã xong;
+  đơn huỷ khác lý do đếm cột huỷ, đơn thử không đếm; I21 thêm vế d + e).
+- Làm tới hết, push, KHÔNG gộp. Nhánh đã ghép main tới #237; chat sẽ ghép thêm khi gộp.
+
