@@ -86,6 +86,11 @@ DOT_BIEN = [
   ('BV-NHAT-KY', [(BK, 'await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 'if (false) await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 1)], r'✗ T17 ', B),
   ('VS-NHAT-KY-DONG-CU', [(BK, 'await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 'await nk.boc(tx, req, NK_KHOI_PHUC, ', 1)], r'✗ T17 ', B),
   ('VS-NHAT-KY-KHONG-LECH', [(BK, 'const lech = soSach.cu.length || soSach.can_xem.length ?', 'const lech = false ?', 1)], r'✗ T6d ', B),
+  ('VS-TEN-TEP-KHONG-CAT', [(BK, r".replace(/[\x00-\x1f\x7f]/g, '').slice(0, 80);", r".replace(/[\x00-\x1f\x7f]/g, '');", 1)], r'✗ T17b ', B),   # soát vòng 3 lỗi 2
+  ('VS-TEN-TEP-KHONG-LOC', [(BK, r".replace(/[\x00-\x1f\x7f]/g, '').slice(0, 80);", '.slice(0, 80);', 1)], r'✗ T17b ', B),   # soát vòng 3 lỗi 2
+  # ── soát vòng 3: _Metadata kê bảng ĐÃ XUẤT (K5) · ngày sao lưu đúng tệp ──
+  ('BV-META-DANH-SACH-CO-DINH', [(BK, "themTrangMeta(wb, co.map((t) => t.name).join(', '));", "themTrangMeta(wb, BACKUP_TABLES.map((t) => t.name).join(', '));", 1)], r'✗ T18d ', B),
+  ('VS-NGAY-SAO-LUU-SAI', [(KP, 'ngay_sao_luu: docMeta(wb).backup_date ?? null,', 'ngay_sao_luu: docMeta(wb).system ?? null,', 1)], r'✗ T12g? ', B),
   # ── tên trang Excel 31 ký tự (trang mã Ahamove) ──
   ('BV-TEN-TRANG-CHAN', [(BK, 'BACKUP_TABLES.find((t) => tenTrang(t) === s)?.name', 'BACKUP_TABLES.find((t) => t.label === s)?.name', 1)], r'✗ T11c ', B),
   ('BV-TEN-TRANG-DOC', [(KP, 'bangSaoLuu.findIndex((t) => tenTrang(t) === sheet)', 'bangSaoLuu.findIndex((t) => t.label === sheet)', 1)], r'✗ T1c? ', B),
