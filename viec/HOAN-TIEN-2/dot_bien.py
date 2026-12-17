@@ -113,6 +113,49 @@ DOT_BIEN = [
   ('BV-I19-HOAN-NGOAI', [(BB, "${coHoan ? \"+ (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h WHERE h.order_id = o.id AND h.cach <> 'vao_vi')\" : ''}", '', 1)],
    r'✗ H30c ', B),
   ('BV-I8-HOAN-NGOAI', [(BB, 'if (so(r.diem) <= dungBan - truKhong) return [];', '', 1)], r'✗ H30a ', B),
+  # ══ soát vòng 1 (17.12) — mỗi chỗ vá mới một VS + một BV ══
+  # ── lỗi 3: mỗi vế chặn của chanDon ──
+  ('BV-CHAN-NAP', [(HD, 'if (await laDonNap(tx, o.id)) return', 'if (false) return', 1)], r'✗ H27b ', B),
+  ('VS-CHAN-NAP-SAI-COT', [(HD, 'laDonNap(tx, o.id))', 'laDonNap(tx, o.code))', 1)], r'✗ H27b ', B),
+  ('BV-CHAN-SAN', [(HD, 'if (await laDonKenh(tx, o.id)) return', 'if (false) return', 1)], r'✗ H27c ', B),
+  ('VS-CHAN-SAN-SAI-COT', [(HD, 'laDonKenh(tx, o.id))', 'laDonKenh(tx, -o.id))', 1)], r'✗ H27c ', B),
+  ('BV-CHAN-GOI', [(HD, "if (await coGoi(tx, o.id)) return loi(400, 'DON_CO_GOI'", "if (false) return loi(400, 'DON_CO_GOI'", 1)], r'✗ H27[de] ', B),
+  ('VS-GOI-BO-THE', [(TD, ' UNION ALL SELECT 1 FROM pos_membership_purchases WHERE order_id = ? LIMIT 1`,\n  [orderId, orderId]', ' LIMIT 1`,\n  [orderId]', 1)], r'✗ H27d ', B),
+  ('BV-CHAN-CHUA-THU-PS', [(HD, " || (o.payment_status && o.payment_status !== 'paid')) return", ') return', 1)], r'✗ H27f ', B),
+  ('VS-CHUA-THU-CHI-UNPAID', [(HD, "o.payment_status !== 'paid')) return", "o.payment_status === 'unpaid')) return", 1)], r'✗ H27f ', B),
+  # ── lỗi 4: quyền gắn ảnh (Q10) ──
+  ('BV-ANH-QUYEN', [(HD, 'if (!QUYEN_ANH.includes(user.role) && h.nguoi !== nguoi) return', 'if (false) return', 1)], r'✗ H8d ', B),
+  ('VS-ANH-QUYEN-NHAN-VIEN', [(HD, "const QUYEN_ANH = ['owner', 'manager'];", "const QUYEN_ANH = ['owner', 'manager', 'staff'];", 1)], r'✗ H8d ', B),
+  ('BV-ANH-NGUOI-DUYET', [(HD, ' && h.nguoi !== nguoi) return', ') return', 1)], r'✗ H8e ', B),
+  # ── lỗi 2: đơn đi cả hai đường hoàn ──
+  ('BV-DON-DA-HOAN-TIEN-TAO', [(RF, '      if (await hoanNgoaiDaGhi(tx, order.id) > 0) return DON_DA_HOAN_TIEN;\n', '', 1)], r'✗ H36a ', B),
+  ('VS-DON-DA-HOAN-TIEN-MOI-DON', [(RF, 'hoanNgoaiDaGhi(tx, order.id) > 0) return DON_DA_HOAN_TIEN', 'hoanNgoaiDaGhi(tx, order.id) >= 0) return DON_DA_HOAN_TIEN', 1)], r'✗ H36d ', B),
+  ('BV-DON-DA-HOAN-TIEN-DUYET', [(RF, '      if (await hoanNgoaiDaGhi(tx, refund.order_id) > 0) return DON_DA_HOAN_TIEN;\n', '', 1)], r'✗ H36c ', B),
+  # ── lỗi 6: khoản hoàn mới từ chối yêu cầu hoàn ví cũ đang chờ ──
+  ('BV-TU-CHOI-HOAN-VI-CU', [(HD, "await tx.run(`UPDATE pos_refund_requests SET status = 'rejected'", "0 && await tx.run(`UPDATE pos_refund_requests SET status = 'rejected'", 1)], r'✗ H36b ', B),
+  ('VS-TU-CHOI-HOAN-VI-CU-SAI-DON', [(HD, "AND status = 'pending'`, [nguoi, luc, o.id]);", "AND status = 'pending'`, [nguoi, luc, -o.id]);", 1)], r'✗ H36b ', B),
+  # ── lỗi 13: đơn trả bằng ví — lời đúng ──
+  ('BV-LOI-TRA-BANG-VI', [(HD, "return await hoanNgoaiDaGhi(tx, o.id) > 0 ? loi(409, 'DON_DA_HOAN_HET'", "return true ? loi(409, 'DON_DA_HOAN_HET'", 1)], r'✗ H36e ', B),
+  ('VS-LOI-TRA-BANG-VI-DAO', [(HD, "hoanNgoaiDaGhi(tx, o.id) > 0 ? loi(409, 'DON_DA_HOAN_HET'", "hoanNgoaiDaGhi(tx, o.id) === 0 ? loi(409, 'DON_DA_HOAN_HET'", 1)], r'✗ H(22c|36e) ', B),
+  # ── lỗi 1: xoá tài khoản ẩn pos_yeu_cau ──
+  ('BV-XOATK-YEU-CAU', [(XT, "  { bang: 'pos_yeu_cau', sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },\n", '', 1)], r'✗ H33c ', B),
+  ('VS-XOATK-YEU-CAU-GIU-SO-TK', [(XT, "sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },", "sdt: ['khach_sdt'] },", 1)], r'✗ H33c ', B),
+  # ── lỗi 5: nhật ký đơn mọi bước ──
+  ('BV-NHAT-KY-TU-CHOI', [(VD, 'if (k.y.loai === HOAN) {', 'if (false) {', 1)], r'✗ H29b ', B),
+  ('BV-NHAT-KY-HET-HAN', [(VD, "  await nhatKyHoanRoi(csdl, 'het_han <= ?'", "  0 && await nhatKyHoanRoi(csdl, 'het_han <= ?'", 1)], r'✗ H29b ', B),
+  ('BV-NHAT-KY-DONG-YEU-CAU', [(VD, "  await nhatKyHoanRoi(tx, 'doi_tuong_id = ? AND het_han > ?'", "  0 && await nhatKyHoanRoi(tx, 'doi_tuong_id = ? AND het_han > ?'", 1)], r'✗ H29b ', B),
+  ('BV-NHAT-KY-HET-HIEU-LUC', [(VD, "  await nhatKyHoanRoi(csdl, 'id = ?'", "  0 && await nhatKyHoanRoi(csdl, 'id = ?'", 1)], r'✗ H18d ', B),
+  ('VS-NHAT-KY-SAI-LOAI', [(VD, "AND ${dk}`, [HOAN, ...thamSo]);", "AND ${dk}`, [HUY, ...thamSo]);", 1)], r'✗ H(18d|29b) ', B),
+  # ── lỗi 7: I1 lúc hoàn của sổ mới (Q9) ──
+  ('BV-I1-LUC-HOAN-MOI', [(BB, "const lucMoi = coHoan ? '(SELECT MAX(h.luc) FROM pos_hoan_tien h WHERE h.order_id = o.id)' : 'NULL';", "const lucMoi = 'NULL';", 1)], r'✗ H30d ', B),
+  ('VS-I1-NULL-CHO-QUA', [(BB, "r.luc_hoan != null && String(r.luc_hoan)", 'String(r.luc_hoan)', 1)], r'✗ H30d ', B),
+  # ── lỗi 8: báo cáo món / sản phẩm / chiết khấu theo vị từ doanh thu (Q13) ──
+  ('BV-TOP-MON-DT', [(RP, 'AND ${DT_O} AND (o.customer_package_id IS NULL', "AND o.status = 'completed' AND (o.customer_package_id IS NULL", 1)], r'✗ Q13g ', B),
+  ('BV-SAN-PHAM-DT', [(RP, 'WHERE ${DT_O} AND oi.product_id > ${ID_NAP_TU}', "WHERE o.status = 'completed' AND oi.product_id > ${ID_NAP_TU}", 1)], r'✗ Q13g ', B),
+  ('BV-CHIET-KHAU-DT', [(RP, 'SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount_amount', "SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount_amount", 1)],
+   r'✗ Q13g ', B),
+  ('BV-CHIET-KHAU-MA-DT', [(RP, '        AND discount_code IS NOT NULL\n        AND ${DT}\n', "        AND discount_code IS NOT NULL\n        AND status = 'completed'\n", 1)], r'✗ Q13g ', B),
+  ('VS-DT-O-SAI-BANG', [(RP, "const DT_O = sqlTinhDoanhThu('o');", "const DT_O = sqlTinhDoanhThu('pos_orders');", 1)], r'✗ Q13g ', B),
 ]
 
 
