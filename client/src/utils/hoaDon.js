@@ -27,7 +27,7 @@ export const CHU_LAM_TRON = {
   lam_tron: 'Làm tròn (tiền mặt)', phai_tra: 'THANH TOÁN', tien_le_vi: 'Tiền lẻ cộng vào ví', so_du_vi: 'Số dư ví sau đơn',
   // LAM-TRON-1b: mã bill 8 số nhận cả điểm lẫn tiền thừa trong App; han = "trước 10:05 18/12" (hanMa)
   tien_thua: (tien, han) => `Tiền thừa +${tien} — nhập mã bill trong App ${han}`,
-  ma_tien_thua: (tien, han) => `MÃ NHẬN TIỀN THỪA · tiền thừa +${tien} ${han}`,
+  ma_tien_thua: (tien, han) => `MÃ NHẬN TIỀN THỪA · tiền thừa +${tien} · Nhập mã trong App ${han}`,
 };
 
 /** LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" (dễ đọc, dễ gõ); mã khác (6 ký tự cũ) giữ nguyên. */
@@ -50,7 +50,7 @@ export const CHU_MAC_DINH = {
   tieu_de_tt: 'THANH TOÁN', tu_tk: 'Từ tài khoản', tu_tk_me: 'Từ tài khoản mẹ', ck: 'Chuyển khoản (payOS)', tm: 'Tiền mặt',
   ghi_no: 'Ghi nợ', dua_tra: 'Khách đưa / Trả lại',
   tieu_de_diem: 'ĐIỂM THƯỞNG', diem_truoc: 'Điểm trước đơn', diem_doi: 'Đổi quà', diem_cong: 'Cộng đơn này', diem_co: 'Điểm hiện có',
-  ma_diem: 'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}', ma_uu_dai: 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)',
+  ma_diem: 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}', ma_uu_dai: 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)',
   cam_on: 'Cảm ơn {ten_khach}!', chinh_sach: 'Ly có vấn đề? Báo quầy trong ngày để đổi.', ghi_chu: '',
   da_huy: 'ĐƠN ĐÃ HUỶ', da_hoan: 'ĐƠN ĐÃ HOÀN TIỀN', in_lai: 'IN LẠI · LẦN {lan}', nhan_khach: 'Khách', nhan_nv: 'NV',
   tem_dau: '', tem_chan: '', tem_in_lai: 'IN LẠI',

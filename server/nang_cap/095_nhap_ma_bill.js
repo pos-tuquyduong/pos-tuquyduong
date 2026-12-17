@@ -12,7 +12,7 @@ const DUONG_TAI_APP = 'https://tuquyduong.com/tai';
 const CHU_QR_CU = 'Quét để đăng ký tài khoản — mã điểm điền sẵn';
 const CHU_QR_MOI = 'Quét để tải App Tứ Quý Đường';
 const CHU_MA_DIEM_CU = 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)';
-const CHU_MA_DIEM_MOI = 'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}';
+const CHU_MA_DIEM_MOI = 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}';
 
 module.exports.chay = async (tx, { themCot }) => {
   // kho thử chỉ có bảng kho (không bảng POS) → bỏ qua, như 090
