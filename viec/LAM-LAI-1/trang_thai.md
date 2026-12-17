@@ -56,6 +56,14 @@
   - Vòng sửa 2: bài máy chủ **71 ca** — gốc d597ba7 **4 đạt · 63 hỏng**; bản vá TRƯỚC vòng sửa 2 (d2610ce) **60 đạt · 10 hỏng** (ca mới đỏ đúng
     lỗi người soát nêu; bài dừng ở B9 vì hàm mới chưa có); đã vá **71 đạt · 0 hỏng**. Đột biến **62/62 bắt** (54 cũ, sửa neo BV-dem-lan-trinh-duyet +
     BV-loai-lam-lai-trinh-duyet, thêm 8), đối chứng 71 đạt · 0 hỏng.
+  - `npm test -- --day-du` trên b7ffde8 (sau vòng sửa 2): **PASS 233 · FAIL 1** — `thu_INTHU1` C3 (màn Trạm in phải tự lọc lệnh thử `nguon !== 'thu'`):
+    vòng sửa 2 đã dời phép lọc đó vào `tramIn.js` — lỗi của mã việc này (K8: bài cũ đúng), sửa ở vòng sửa 3 (trả phép lọc về chỗ cũ trong màn).
+  - Bước 8 soát độc lập lần 3: **KHÔNG ĐẠT** (1 lỗi đụng kho + 6 nhẹ, nghiệm thu 8/8) → vòng sửa 3 (vòng cuối cho phép).
+  - Vòng sửa 3: bài máy chủ **74 ca** — gốc d597ba7 **4 đạt · 67 hỏng**; bản vá TRƯỚC vòng sửa 3 (b7ffde8) **66 đạt · 8 hỏng** (E10c + F1 / F1c: duyệt
+    khi món đã tắt vẫn "đã làm"; B6b / B6c / B2 / B4c / B4d: tờ chưa theo bản mẫu); đã vá **74 đạt · 0 hỏng**; `thu_INTHU1` 53 đạt · 0 hỏng.
+    Đột biến **66/66 bắt** (62 cũ, sửa neo 9, thêm 4), đối chứng 74 đạt · 0 hỏng. Lần chạy đầu BV-mon-khong-con-ban SỐNG (phép ở `tao` nay có
+    phép thứ hai ở `thucHien` che cho C4) → thêm ca C4b (vượt hạn mức + món ngừng bán: chặn NGAY lúc tạo, không lượt chờ duyệt) → bắt.
+    `npm test -- --day-du` trên HEAD sau vòng 3: **PASS 234 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo có từ trước, không do việc này: packages.js GET-ghi; chú thích số dòng cứng ở tinh.js / thu_P20 / thu_P26c / thu_THONGBAOKM2).
 
 ## Quyết định lệch kế hoạch (ghi để chat soát)
 - Giá vốn lượt = Σ giá vốn từng dòng (mỗi dòng làm tròn một lần) thay vì "làm tròn một lần cả lượt" — để Đối soát theo lý do / theo người cộng
@@ -79,6 +87,9 @@
 - Gợi ý "bỏ `l.id <> ?` ở câu ghi trần số ly" (soát lần 1, Gọn hơn): KHÔNG làm — câu ghi đó là chặn kho đã có ca + đột biến (G2 / G3,
   BV-chan-so-ly); vế trùng món nay có ca A3 + BV-dong-trung. Đổi câu ghi ngoài lỗi nêu → để chat soát quyết.
 
+- (Vòng sửa 3, soát lần 3 Lỗi 2) Hàm người duyệt được chọn trước đây nằm ở `kho/lamLai.js`, lệch luật chat duyệt Q3 ("MỘT hàm dùng chung đặt ở
+  `server/viec/`"), mà Tiến độ chép Q3 như đã làm đúng. Nay `viec/duLieu.nguoiDuyetChon(csdl, loai, nguoi)` + `timNguoiDuyetChon` — HOAN-TIEN-2 gọi lại.
+
 ## Chỗ vá → đột biến (`python3 viec/LAM-LAI-1/dot_bien.py [tên…]`)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
@@ -89,11 +100,11 @@
 | `lamLai.tao`: chỉ dòng gốc | BV-dong-topping | A3 |
 | `lamLai.tao`: đơn huỷ / hoàn | BV-don-huy-khi-tao | E10b |
 | `lamLai.tao`: đơn App chưa Nhận | BV-app-chua-nhan | A5 |
-| `lamLai.tao`: món ngừng bán | BV-mon-khong-con-ban | C4 |
+| `lamLai.tao`: món ngừng bán (chặn ngay lúc tạo, cả khi vượt hạn mức) | BV-mon-khong-con-ban | C4b |
 | `lamLai.tao`: trần số ly trong câu ghi | BV-chan-so-ly | G3 / G2 |
-| `lamLai.itemsCua`: số ly làm lại | VS-so-ly-tru-nham | C1 |
+| `lamLai.lyLamLai` (một công thức kho + tờ in): số ly làm lại | VS-so-ly-tru-nham | C1 |
 | `lamLai.itemsCua`: cỡ ly | BV-he-so-co | C1 |
-| `lamLai.itemsCua`: topping theo tỉ lệ | BV-topping | C1 |
+| `lamLai.lyLamLai`: topping theo tỉ lệ | BV-topping | C1 |
 | `lamLai.thucHien`: phiếu không gắn đơn | BV-phieu-gan-don | C1 |
 | `banHang.huyPhieuBan` chỉ phiếu bán | VS-huy-don-tra-kho | G4 |
 | `banHang.truKhoDon` công tắc chung | VS-bo-qua-kho-van-tru | C2 |
@@ -110,16 +121,16 @@
 | `viec/duLieu.hop` | BV-hop-chon | E9 |
 | `viec/duLieu.tomTat` | BV-tom-tat-chon | E9 |
 | `viec/duLieu.lamViec` nhánh lam_lai | BV-duyet-lam-viec | E6b |
-| `viec/duLieu.lamViec` đơn huỷ → hết hiệu lực | BV-duyet-het-hieu-luc | E10 |
+| `viec/duLieu.lamViec` đơn huỷ / món không bán → hết hiệu lực | BV-duyet-het-hieu-luc | E10 / E10c |
 | `viec/duLieu.tuChoi` lượt → tu_choi | BV-tu-choi-luot | E7 |
 | `lamLai.thucHien` lệnh in trạm | BV-tram-lenh-lam-lai | B1 |
 | `hangDoiIn.lenhSauCungTo` to_so âm | VS-to-so-lenh-sau | B4b |
 | `hangDoiIn.themDonApp` to_so ≥ 0 | BV-don-app-to-so | B7 |
 | `hangDoiIn.tramNhan` tờ làm lại | BV-tram-to-lam-lai | B2 |
 | `hangDoiIn.themMot` tờ làm lại đếm lần in theo chính nó | BV-in-lai-lan | B4c / B4d |
-| `hangDoiIn.duLieuLamLai` chỉ ly làm lại | BV-in-chi-ly-lam-lai | B6a / B2 |
+| `hangDoiIn.duLieuLamLai` chỉ ly làm lại (gọi `lyLamLai`) | BV-in-chi-ly-lam-lai | B6a / B2 |
 | `inPhieu` tem LÀM LẠI | BV-tem-lam-lai | B6b / B2 |
-| `inPhieu` phiếu pha chế LÀM LẠI | BV-phieu-pha-che-lam-lai | B6b |
+| `inPhieu` phiếu pha chế chân "Không thu thêm tiền" | BV-phieu-pha-che-lam-lai | B6b |
 | `utils/lamLai.doiSoLy` trần ở quầy | VS-tran-so-ly-khach | A4 |
 | `utils/lamLai.chonHopLe` Khác cần ghi chú | BV-khac-ghi-chu-khach | A4 |
 | `reports` quyền xem báo cáo | BV-quyen-doi-soat | F3 |
@@ -128,7 +139,7 @@
 | `lamLai.docDon` không giá vốn | BV-an-gia-von | G3b |
 | `lamLai.kiemThan` mỗi món một dòng (vòng 1) | BV-dong-trung | A3 |
 | `lamLai.tao` người duyệt phải trong danh sách (vòng 1) | BV-nguoi-duyet-sai | E2 |
-| `lamLai.dsNguoiDuyet` theo Cài đặt việc (vòng 1) | BV-nguoi-duyet-cai-dat | E11 |
+| `viec/duLieu.nguoiDuyetChon` theo Cài đặt việc (vòng 1; vòng 3 dời về `server/viec/` — Q3) | BV-nguoi-duyet-cai-dat | E11 |
 | `lamLai.tao` nhật ký đơn một dòng (vòng 1) | BV-nhat-ky-don | C7 / E2c |
 | `hangDoiIn.themLenhLamLai` theo Cài đặt in (vòng 1) | BV-loai-lam-lai-tram | B8 |
 | `hangDoiIn.inTrinhDuyetLamLai` theo Cài đặt in (vòng 1) | BV-loai-lam-lai-trinh-duyet | B8 |
@@ -143,9 +154,13 @@
 | `tramIn.choInMayNay` bỏ lệnh làm lại (vòng 2) | BV-tram-in-loc-lam-lai | B9 |
 | `TramIn/index.jsx` In bằng máy này dùng `lenhChoCuaDon` (vòng 2) | VS-tram-in-loc-rieng | B9 |
 | `TramIn/index.jsx` danh sách đơn chờ dùng `donChoIn` (vòng 2) | VS-tram-in-don-cho-rieng | B9 |
+| `lamLai.thucHien` món không còn bán lúc DUYỆT (vòng 3) | BV-mon-khi-duyet | E10c |
+| `viec/duLieu.lamViec` MON_KHONG_CON_BAN → hết hiệu lực (vòng 3) | BV-het-hieu-luc-mon | E10c |
+| `lamLai.tao` bill chưa thu KHÔNG bị chặn (vòng 3 — ca "phải không chặn") | VS-chan-bill-chua-thu | A8 |
+| `inPhieu` dải "↻ LÀM LẠI · người · giờ" ở phiếu pha chế (vòng 3) | BV-dai-lam-lai | B6b / B4d |
 | `Orders.jsx` nút ẩn ở đơn App chưa Nhận (vòng 2) | BV-nut-app-chua-nhan | A7 |
 
-Tên đột biến (62): BV-ma-gui · BV-chong-trung · BV-ly-do · VS-ghi-chu-khoang-trang · BV-dong-topping · BV-don-huy-khi-tao · BV-app-chua-nhan ·
+Tên đột biến (66): BV-ma-gui · BV-chong-trung · BV-ly-do · VS-ghi-chu-khoang-trang · BV-dong-topping · BV-don-huy-khi-tao · BV-app-chua-nhan ·
 BV-mon-khong-con-ban · BV-chan-so-ly · VS-so-ly-tru-nham · BV-he-so-co · BV-topping · BV-phieu-gan-don · VS-huy-don-tra-kho · VS-bo-qua-kho-van-tru ·
 BV-ghi-bo-qua-kho · BV-chan-huy-phieu-lam-lai · BV-han-muc-chung · BV-han-muc-chung-phieu · VS-han-muc-nhan-hon · VS-thieu-gia-qua · BV-chu-lam-lai ·
 BV-het-han-tra-so-ly · BV-het-hieu-luc-tra-so-ly · BV-kiem-duyet-chon · BV-hop-chon · BV-tom-tat-chon · BV-duyet-lam-viec · BV-duyet-het-hieu-luc ·
@@ -154,7 +169,7 @@ BV-tem-lam-lai · BV-phieu-pha-che-lam-lai · VS-tran-so-ly-khach · BV-khac-ghi
 VS-doi-soat-lan-lam-lai · BV-an-gia-von · BV-dong-trung · BV-nguoi-duyet-sai · BV-nguoi-duyet-cai-dat · BV-nhat-ky-don · BV-loai-lam-lai-tram ·
 BV-loai-lam-lai-trinh-duyet · BV-dem-lan-trinh-duyet · BV-tram-dang-bat · BV-su-co-khong-sua · VS-xem-phieu-so-rieng · VS-dem-lan-moi-loai ·
 BV-in-chi-luot-da-lam · BV-thieu-hang-truoc-han-muc · BV-khong-to · BV-tram-in-loc-lam-lai · VS-tram-in-loc-rieng · VS-tram-in-don-cho-rieng ·
-BV-nut-app-chua-nhan
+BV-nut-app-chua-nhan · BV-mon-khi-duyet · BV-het-hieu-luc-mon · VS-chan-bill-chua-thu · BV-dai-lam-lai
 
 ## Câu hỏi
 Năm câu Q1–Q5 ở `ke_hoach.md` §8 — chat đã trả lời (`033ec28`). Lượt làm tiếp chưa có câu hỏi mới.
@@ -181,11 +196,19 @@ Năm câu Q1–Q5 ở `ke_hoach.md` §8 — chat đã trả lời (`033ec28`). L
 - Từ soát lần 2 (NGHI NGỜ / Gọn hơn) — KHÔNG sửa:
   - GET /reports/doi-soat/hao-hut gác bằng `view_reports` (kế hoạch đã duyệt) trả giá vốn làm lại; bảng Hao hụt của Kho gác QUAN_LY. Chủ quán
     bật "Xem báo cáo" cho nhân viên thì nhân viên thấy giá vốn. Cần chủ quán xác nhận cổng này (đề xuất: giữ như kế hoạch, hoặc gác QUAN_LY).
-  - Phiếu pha chế: bản mẫu có dải đầu "↻ LÀM LẠI · người · giờ"; mã thật để người ở dòng chân. Đủ nội dung, khác bố cục.
+  - (Đã sửa ở vòng sửa 3) Phiếu pha chế / tem nay theo bản mẫu: dải "↻ LÀM LẠI · người · giờ", tem "↻ LÀM LẠI · lý do".
   - `inLaiLenh` vẫn gọi `demLanIn` cho tờ âm rồi `themMot` bỏ đi; `lamLai.tao` đọc Cài đặt việc hai lần — gọn hơn được, không đổi hành vi.
   - Đối soát chưa có phép đối chiếu Σ giá vốn lượt làm lại với Σ phiếu kho `lam_lai` trong "Các phép đã chạy" (lần 1 đã nêu) — để việc sau.
   - Hai điều lần 2 nêu đã HẾT sau vòng sửa 2: hai bộ đếm "LẦN n" (nay cả trạm lẫn trình duyệt đếm theo từng loại tờ — B8d) và khoá "trạm
     đang bật" kiểm hai lần (nay chỉ ở đường `duongLamLai.js`, BV-tram-dang-bat).
+- Từ soát lần 3 (NGHI NGỜ / Gọn hơn) — KHÔNG sửa:
+  - Lượt đã làm khi trạm CHƯA bật mà chưa in lần nào (vd duyệt lúc trạm chưa bật), sau đó trạm được bật → không còn đường in (hộp ẩn nút In khi trạm
+    bật, POST /in trả 409, màn Trạm in không có dòng để "In lại"). Hiếm, trái luật in 5 "lệnh không bao giờ mất". Đề xuất việc sau (gộp với "in dự
+    phòng cho tờ làm lại" ở trên): trạm đang bật mà lượt chưa có lệnh nào → POST /in xếp lệnh cho trạm thay vì 409.
+  - Món làm sẵn hết lô khi BẬT "Bán không kiểm kho": `giaVonCua` trả null (không có lô để lấy giá) → coi như vượt hạn mức → nhân viên phải xin duyệt,
+    trong khi đường bán cho qua. Thiếu giá = vượt là luật kế hoạch đã duyệt; cần chủ quán quyết có nới riêng trường hợp này không.
+  - `inTrinhDuyetLamLai` là bộ đếm "lần in" thứ ba bên cạnh `themMot` / `themThu` — gọn hơn: `themMot` nhận trạng thái 'in_tay' và tự tính lần trong câu ghi.
+  - (Đã sửa ở vòng sửa 3) Hộp: gửi lượt mới lúc lượt trước đang in → lượt mới không in. Nay hộp báo "Đang in tờ làm lại trước — in xong rồi bấm lại".
 
 ## Soát độc lập
 ### Lần 1 — `/ra-soat` (agent độc lập), nguyên văn
@@ -443,3 +466,166 @@ BÀI HỌC:
 6. Lỗi 6 → `thucHien` trả `khong_to` khi Cài đặt in tắt cả hai loại tờ; hộp báo "không có tờ nào để in" (đường trạm lẫn trình duyệt). Ca B8c.
 - Commit: bài thử 4e45737 · 8a8829f · 4644e41; mã b2b54a8 · c720a78 · f100fbf · 454147d · f2e2ff8 · 70392fb; dist d82da53 (`index-Dkoft6Ok.js`);
   bằng chứng b8fef46; đột biến 30acf58.
+
+### Lần 3 — `/ra-soat` (agent độc lập), nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt dễ hiểu: Mình đã đọc lại code thật. Cả 6 lỗi của lần soát 2 đều đã sửa thật. Bài thử máy chủ mình chạy lại trên HEAD được **71 đạt · 0 hỏng**. Đường tiền vẫn sạch: không có câu nào ghi vào đơn, điểm hay ví.
+
+Nhưng vẫn còn một lỗ ở đường song song của phần kho, mình xếp NẶNG theo định nghĩa của bạn vì nó đụng kho, dù ít khi xảy ra. Ở bước **duyệt** một lượt làm lại, máy chủ không kiểm lại xem món còn bán không. Nếu món bị tắt trong lúc chờ duyệt, kho trừ thiếu (có thể trừ 0) mà tờ "LÀM LẠI" vẫn in ra. Ngoài ra còn 6 lỗi nhẹ: lệch luật chat duyệt Q3, một công thức viết hai chỗ, thiếu ca "bill chưa thu", vài bài thử chỉ dò chữ trong file, tờ in lệch bản mẫu, và một chú thích sai.
+
+Lưu ý: danh sách phải dừng ở LUAT §6.5 (tiền / điểm / ví / bảo mật / ngoài Phạm vi) KHÔNG có "kho". Nên theo luật §6.5 lỗi 1 không bắt dừng hỏi chủ quán — phiên chính tự cân nhắc.
+
+**(a) KIỂM 6 LỖI LẦN 2 — đọc code, không tin hồ sơ**
+- **Lỗi 1: đã sửa.**
+  - `client/src/utils/tramIn.js:69` có một vị từ `choInMayNay` (lọc `to_so >= 0`).
+  - `TramIn/index.jsx:66` dùng `lenhChoCuaDon`, `:83` dùng `donChoIn`.
+  - Ca B9 ở `thu_LAMLAI1.js:230–236`.
+- **Lỗi 2: đã sửa.**
+  - `hangDoiIn.js:293` chỉ nhận lượt `trang_thai = 'da_lam'`.
+  - Ca E2d ở `thu_LAMLAI1.js:413–415`; đột biến ở `dot_bien.py:86`.
+- **Lỗi 3: đã sửa.**
+  - `hangDoiIn.js:298–301` dùng MỘT câu `INSERT … SELECT MAX(lan)+1` cho từng loại tờ.
+  - Ca B6e ở `:307–310`; `HopLamLai.jsx:54` có khoá `dangIn`.
+- **Lỗi 4: đã sửa.**
+  - `lamLai.js:105–107` gọi `kiemDuHang` TRƯỚC khi xét hạn mức (`:111`). Ca C3c ở `:365–374`.
+- **Lỗi 5: đã sửa.** `Orders.jsx:488` có `!choNhan(selectedOrder)`. Ca A7.
+- **Lỗi 6: đã sửa.** `lamLai.js:157` trả `khong_to`; `HopLamLai.jsx:77,79` báo rõ. Ca B8c.
+
+**LỖI TÌM ĐƯỢC:**
+
+1. `server/kho/lamLai.js:143–152` (`thucHien` — đường DUYỆT) — **K4** — **NẶNG** theo định nghĩa (kho), ít xảy ra
+   - Chặn "món không còn bán" (`MON_KHONG_CON_BAN`) chỉ có ở `tao` (`:101–102`), không có ở `thucHien`.
+   - Kịch bản: lượt chờ duyệt (≤ 30 phút). Trong lúc đó món / topping bị tắt (`kho/mon.js:70` sửa `is_active`) hoặc xoá (`:375`).
+   - Lúc duyệt, `banHang.canCuaItems` (`banHang.js:69` — `if (!p …) continue`) bỏ qua món đó mà không báo gì.
+   - Hậu quả: phiếu `lam_lai` trừ thiếu (hoặc không dòng nào), nhưng `themLenhLamLai` vẫn xếp lệnh in tờ LÀM LẠI.
+   - Đây đúng là điều kế hoạch §2.1 dặn phải chặn ("làm lại trừ 0 nguyên liệu mà vẫn in").
+   - Không có ca thử: C4 chỉ thử lúc tạo. Không có đột biến.
+   - Cách sửa gọn: dời phép `timMon` vào `thucHien` (một chỗ cho cả tạo lẫn duyệt). Lúc duyệt thì trả `HET_HIEU_LUC` như nhánh đơn huỷ.
+
+2. `server/kho/lamLai.js:44–50, 114–115` (`dsNguoiDuyet` + kiểm người được chọn) — **lệch LUẬT chat duyệt Q3** (`phieu.md:70–71`) — K1/K6 — NHẸ
+   - Q3 viết: "Viết thành MỘT hàm dùng chung (đặt ở `server/viec/`) để HOAN-TIEN-2 gọi lại, không chép."
+   - Thực tế chỉ vị từ lọc `CHON` nằm ở `viec/duLieu.js:23`. Hàm danh sách người duyệt + kiểm người được chọn nằm ở `kho/`, cứng loại `'lam_lai'` (`LOAI_VIEC`).
+   - HOAN-TIEN-2 sau này sẽ phải chép lại.
+   - `trang_thai.md:24–25` chép lại Q3 như thể đã làm đúng. Mục "Quyết định lệch kế hoạch" không ghi chỗ lệch này.
+
+3. `server/kho/lamLai.js:82–86` (`itemsCua`) và `server/utils/hangDoiIn.js:267–270` (`duLieuLamLai`) — K4 / LUAT §2 "một quy tắc — một hàm" — NHẸ
+   - Cùng một công thức "dòng × số ly + topping theo tỉ lệ SL con / SL cha" viết hai lần: một cho trừ kho, một cho tờ in.
+   - Đổi một chỗ là kho và tờ in lệch nhau.
+   - Gọn hơn: một hàm (ví dụ trong lamLai.js) trả các dòng; `duLieuLamLai` gọi lại hàm đó trên `ve.order.items`.
+
+4. Thiếu ca "phải KHÔNG bị chặn" cho **bill chưa thu** — K5 — NHẸ
+   - Q2 đã chốt cho làm lại cả bill chưa thu; `ke_hoach.md:151–152` liệt kê luồng này là "luồng hợp lệ phải KHÔNG bị chặn".
+   - `grep -n "pending\|chưa thu" cong_cu/thu_LAMLAI1.js` ra 0 dòng.
+   - Đọc code thì `lamLai.tao:94` chỉ chặn `cancelled` / `refunded`, nên luồng này đi qua — nhưng không có ca nào khoá nó.
+
+5. `cong_cu/thu_LAMLAI1.js:225` (A7) và `:235–236` (nửa màn hình của B9) — K3 — NHẸ
+   - Cả hai chỉ dò chữ trong file nguồn.
+   - A7 còn bắt buộc chuỗi có chú thích `/* LAM-LAI-1` ngay sau `&& (`. Một chú thích "suông" chứa đúng chuỗi đó cũng làm A7 xanh mà không cần hành vi đúng.
+   - B9 chỉ cấm đúng hai dạng viết cũ; viết cách khác thì lọt.
+   - Bằng chứng đỏ của B9 trên bản trước vòng 2 (`bang_chung_do.txt:149`) là bài SẬP (TypeError), không phải phép kiểm báo đỏ. Chỉ đột biến mới thật sự khoá B9.
+
+6. `client/src/utils/inPhieu.js` — chỗ dựng `dau` của tem và hàm `dungPhieuPhaChe` (dòng trả `ma` / `chan`) — K6 (CLAUDE.md §9) — NHẸ
+   - Tờ in lệch bản vẽ `[CHẮC]` ở `DAC_TA.md:174`.
+   - Bản mẫu: phiếu pha chế có dải đầu "↻ LÀM LẠI · người · giờ"; tem có "↻ LÀM LẠI · lý do".
+   - Code: đầu phiếu là "LÀM LẠI · <mã>", tên người nằm ở dòng chân; tem không có "↻".
+   - Lệch này chỉ được ghi ở Phát hiện (`trang_thai.md:184`). Luật §9: hoặc chép đúng bản mẫu, hoặc hỏi chủ quán để sửa bản mẫu trước.
+
+7. `server/nang_cap/091_lam_lai.js:3` — K1 — NHẸ
+   - Chú thích ghi `trang_thai` có giá trị `het_han`, nhưng code không bao giờ ghi giá trị này. "Quyết định lệch" (`trang_thai.md:63–64`) cũng nói vậy. Trạng thái `het_han` chỉ được tính lúc đọc (`lamLai.js:67`).
+
+**NGHI NGỜ:**
+- **Một lượt có thể không in được nữa.**
+  - Lượt đã làm khi trạm CHƯA bật nhưng chưa có lần in nào (ví dụ: duyệt lúc trạm chưa bật), sau đó trạm được bật.
+  - Lúc đó không còn đường in: không có lệnh trong hàng (`themLenhLamLai` chỉ chạy trong `thucHien`); hộp ẩn nút In (`HopLamLai.jsx:150`, `!du.tram`); POST `/in` trả 409 (`duongLamLai.js:33`); màn Trạm in không có dòng nào để bấm "In lại".
+  - Nếu lượt đã từng in trình duyệt thì vẫn in lại được ở màn Trạm in (dòng `in_tay`).
+  - Hiếm, nhưng trái luật in 5 ("lệnh in không bao giờ mất").
+- **Lượt mới có thể không in khi đang in lượt cũ.**
+  - `HopLamLai.jsx:54/79`: nếu lần In của một lượt cũ chưa xong, gửi lượt mới (trạm chưa bật) thì `inLuot` dừng ngay ở `:54`. Lượt mới không in, dù quầy vẫn báo "Đang in…"; hộp đóng khi lần in cũ xong.
+- **Món làm sẵn hết lô khi bật "Bán không kiểm kho".**
+  - `banHang.js:141–143` `giaVonCua` trả null → nhân viên luôn phải xin duyệt, trong khi đường bán cho qua.
+  - C3c chỉ thử lúc công tắc tắt.
+- **Còn treo, cần chủ quán quyết:** GET `/reports/doi-soat/hao-hut` gác bằng quyền `view_reports` (`reports.js:404`) và trả giá vốn (`trang_thai.md:182–183`).
+- **LUAT §5:** chưa có phép đối chiếu "Σ giá vốn lượt làm lại" với "Σ phiếu `lam_lai`" trong "Các phép đã chạy". Hiện chỉ ghi Phát hiện "để việc sau".
+- **Phát hiện đã ghi, vẫn mở:**
+  - duyệt lúc trạm chưa bật thì không ai được báo để in;
+  - giá vốn là số chụp lúc tạo lượt;
+  - "đồ đã pha bỏ đi" nhận ra bằng `LIKE` trên ghi chú;
+  - ca D1 chạy khi tích điểm đang tắt.
+
+**NGHIỆM THU:** 8/8 mục có bằng chứng · mục thiếu: không có. Nhưng NT1 thiếu ca bill chưa thu (Lỗi 4), NT3 có lỗ ở đường duyệt (Lỗi 1).
+- **NT1 (nút + hộp; quầy / App / giao / sàn):** A1–A4, A3 trùng dòng, A5, A7, H1, H2; bản mẫu `thu_lamlai.js`. Bill chưa thu: không có ca.
+- **NT2 (in một lần, hàng đợi, không tự in lại):** B1, B2, B4a–d, B6a–e, B8, B8c, B8d, B9. B5 ghi CHƯA KIỂM.
+- **NT3 (kho như bán):** C1, C1b, C2, C3, C3c, C4, C5, C6, C6b. Đường duyệt: Lỗi 1.
+- **NT4 (tiền / điểm không đổi):** D1, H1, H2.
+- **NT5 (hạn mức chung, người duyệt được chọn):** E1, E1b, E2–E2d, E3, E4, E5, E5b, E6a, E6b, E7–E11.
+- **NT6 (Đối soát):** F1, F1b, F1c, F2–F5, G4d (so số tay). Kỳ tuần / tháng: CHƯA KIỂM.
+- **NT7 (bấm hai lần / trần số ly / huỷ đơn):** G1, G2, G3, G3b, G4, G4b, G4c, G5.
+- **NT8 (đồng bộ):** `git diff --name-only bee9fd2 HEAD` không có file nào dưới `server/routes/kh`; bước nâng cấp 091; không đụng LAM-TRON / HOAN-TIEN; H2 đơn sàn.
+
+**Trả lời 8 mục:**
+1. **K3:**
+   - Bài đỏ thật trên gốc: `bang_chung_do.txt:131` "4 đạt · 63 hỏng"; bản trước vòng 2: `:158` "60 đạt · 10 hỏng".
+   - Bài kiểm hành vi qua HTTP + CSDL thật. Riêng A6, A7, nửa B9 chỉ dò chữ (Lỗi 5).
+   - Mình chạy `node cong_cu/thu_LAMLAI1.js` trên HEAD: 71 đạt · 0 hỏng.
+2. **K4:**
+   - Chặn "món không còn bán": 2 chỗ cần (tạo, duyệt), mới có 1 (Lỗi 1).
+   - Công thức dựng ly làm lại: 2 chỗ viết riêng (Lỗi 3).
+   - `to_so` phía màn: `tramIn.js` 3 chỗ, đã vá hết; `grep "'cho', 'loi'"` trong `client/src` còn `TramIn/index.jsx:103` — chỉ để ẩn màn, vô hại.
+   - `pos_lenh_in` ở máy chủ ngoài `hangDoiIn.js`: `viec/duLieu.js` (chỉ đọc lệnh `gift`), `donThu.js`, `backup.js` — không cần sửa.
+   - Vị từ `CHON` dùng 4 chỗ (`viec/duLieu.js:202, 222, 338, 377`) — đủ.
+3. **K5:** các điều kiện mới không chặn luồng cũ:
+   - `lenhSauCungTo` / `themDonApp` chỉ đổi khi `to_so < 0` (B7, B4b);
+   - `truKhoDon` giữ mặc định (C5);
+   - `CHON` với giá trị NULL như cũ (CANDUYET2);
+   - `huyPhieu` chỉ thêm chặn cho `lam_lai`;
+   - hạn mức chung có ca đối chứng E5b;
+   - `kiemDuHang` cho qua món "bán khi thiếu" (C3, C3e) và khi bật công tắc (C2).
+   - Còn thiếu ca cho bill chưa thu (Lỗi 4).
+4. **K1:** Lỗi 2 (`trang_thai.md:24–25` ghi Q3 như đã làm đúng) và Lỗi 7 (chú thích bước 091). Các chú thích khác khớp code: `lamLai.js:2–10`, `hangDoiIn.js:50, 288–291`, `banHang.js:11–12`, `backup.js:187`.
+5. **Đường tiền: Đạt.** Quầy chỉ gửi `dong_id` / `so_ly` / `ly_do` / `ghi_chu` / `nguoi_duyet` (`duongLamLai.js:42–49`). Giá vốn máy chủ tự tra (`banHang.js:141–153`). Không câu nào ghi vào `pos_orders` / điểm / ví.
+6. **P1:**
+   - `git log d82da53..HEAD -- client/` rỗng; `index.html` trỏ `index-Dkoft6Ok.js`.
+   - Bundle có các chuỗi "không có tờ nào để in", " · Làm lại", "Không thu thêm tiền · ".
+   - Chưa so băm.
+7. **Nghiệm thu:** ở trên.
+8. **Gọn hơn:**
+   - (a) Lỗi 3 — gộp công thức.
+   - (b) `hangDoiIn.js:298–301` là bộ đếm "lần in" thứ ba, bên cạnh `themMot:70–74` và `themThu:108`. Gọn hơn: `themMot` nhận tham số trạng thái `in_tay` và tự tính `lan` trong câu ghi.
+   - (c) `dsNguoiDuyet` dời sang `server/viec/`, nhận tham số loại (Lỗi 2).
+   - (d) Chặn món còn bán đặt trong `thucHien` thì bỏ được bản ở `tao` (Lỗi 1).
+   - Tính năng giá vốn mới chưa có quy tắc đối soát chéo (LUAT §5) — xem NGHI NGỜ.
+
+**CHƯA SOÁT ĐƯỢC:**
+- Không chạy `npm test`, `--day-du`, `dot_bien.py` (theo dặn), cũng không chạy `chay_thu.sh` của bản mẫu. Các số "62/62 bắt" và "351 đạt" lấy theo hồ sơ.
+- Chưa so băm dist với src.
+- Lỗi 1 kết luận từ đọc code (`lamLai.js:143–152`, `banHang.js:69`, `kho/mon.js:70`), chưa dựng ca chạy.
+- Chưa thử trên điện thoại (HopLamLai, KhoiHaoHut), máy in thật, hay Turso đua thật.
+
+**BÀI HỌC:**
+- **KHOÁ (bài thử):** mỗi phép chặn ở bước TẠO của một việc có bước DUYỆT phải có ca "điều kiện đổi trong lúc chờ duyệt → duyệt bị chặn", kèm đột biến (Lỗi 1).
+- **KHOÁ (bài thử):** luồng hợp lệ mà chat đã chốt trong câu trả lời Q (ở đây: bill chưa thu) phải có một ca "phải KHÔNG bị chặn" (Lỗi 4).
+- **NGUYÊN TẮC (K4):** việc có "tạo → chờ duyệt → làm" thì đặt mọi phép kiểm điều kiện thế giới trong hàm "làm" chung, không đặt ở hàm "tạo".
+- **NGUYÊN TẮC (K1):** điều kiện chat ghi ở mục "LUẬT" của phiếu (vị trí hàm, dùng chung cho việc sau) là ràng buộc — lệch thì ghi vào "Quyết định lệch kế hoạch", không chép lại như đã làm (Lỗi 2).
+- **NGUYÊN TẮC (K3):** bằng chứng đỏ do bài SẬP không thay được phép kiểm đỏ; cùng một mốc phải có lần chạy bài báo đỏ đúng câu kết luận (B9).
+- **Bộ nhớ:** không dùng gì từ bộ nhớ; không có gì mới cần lưu.
+```
+
+### Vòng sửa 3 (theo lần soát 3 — vòng cuối cho phép)
+1. Lỗi 1 (kho) → `lamLai.monKhongBan`: MỘT phép "món / topping nay không bán" gọi ở `tao` VÀ `thucHien` (đường duyệt); `viec/duLieu` lúc duyệt đổi
+   MON_KHONG_CON_BAN thành 409 HET_HIEU_LUC (khuôn đơn huỷ) — không trừ thiếu, không in, thôi giữ số ly. Ca E10c; đột biến BV-mon-khi-duyet, BV-het-hieu-luc-mon.
+2. Lỗi 2 → `viec/duLieu.nguoiDuyetChon` / `timNguoiDuyetChon` (tham số loại) — chat duyệt Q3; ghi ở Quyết định lệch. Ca E11, A1, E2 (không đổi hành vi).
+3. Lỗi 3 → `lamLai.lyLamLai` MỘT công thức; `itemsCua` (kho) và `hangDoiIn.duLieuLamLai` (tờ in) gọi nó. Ca C1, B6a, B2.
+4. Lỗi 4 → ca A8: bill chưa thu (đơn còn nợ) làm lại được; đột biến VS-chan-bill-chua-thu.
+5. Lỗi 5 → A7 dò ĐÚNG biểu thức điều kiện của nút (không cần chú thích); B9 kiểm hàm có trước khi gọi (bản thiếu hàm → ca đỏ đúng câu kết luận,
+   bài không sập). Phần dò chữ còn lại của A6 / A7 / B9 được canh bằng đột biến VS-xem-phieu-so-rieng, BV-nut-app-chua-nhan, VS-tram-in-loc-rieng,
+   VS-tram-in-don-cho-rieng.
+6. Lỗi 6 → tờ theo bản mẫu: phiếu pha chế có dải "↻ LÀM LẠI · người · giờ làm lại", mã + giờ đơn như phiếu thường, chân "Không thu thêm tiền";
+   tem "↻ LÀM LẠI · lý do". Ca B6b, B6c, B2, B4c, B4d; đột biến BV-dai-lam-lai, BV-phieu-pha-che-lam-lai, BV-tem-lam-lai.
+7. Lỗi 7 → chú thích bước 091 đúng code (hết hạn / hết hiệu lực không ghi vào `kho_lam_lai`).
+- Nghi ngờ "lượt mới không in khi đang in lượt cũ" → sửa ở hộp (không gửi khi đang in, báo rõ). Màn JSX — chưa có bài thử (CHƯA KIỂM).
+- `thu_INTHU1` C3 (đỏ ở `--day-du` sau vòng 2) → `tramIn.choInMayNay` chỉ bỏ lệnh làm lại; lệnh thử lọc ngay ở màn như trước LAM-LAI-1.
+- Ca C4b (vượt hạn mức + món ngừng bán → chặn ngay lúc tạo) thêm để đột biến BV-mon-khong-con-ban có ca bắt (bảng đột biến: C4 → C4b).
+- Commit: bài thử f039068 · 0773a4b · ea849cd; mã 23a03a5 · 53ad7ce · c899027 · 0601251 · d66dd52 · 9c017dc · 2734830 · 7acdb51 · 0e6102e; dist bc49410
+  (`index-C4PtjPzZ.js`); bằng chứng 1fefa64 · 9c95c2e; đột biến ab0fc73 · fa6f31d.
