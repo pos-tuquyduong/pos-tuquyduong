@@ -68,9 +68,14 @@ async function main() {
     k('A2 không truyền vaoVi = khách vãng lai (+250 chờ nhận) — giá trị mặc định khoá', md.lam_tron === 250 && md.trang_thai === 'cho', J(md));
     k('A3 tiền mặt 0 → không làm tròn', hamMC(0, { vaoVi: true }).lam_tron === 0 && hamMC(0).lam_tron === 0, J(hamMC(0)));
     k('A4 hằng số có tên một chỗ: DON_VI_LAM_TRON 1000, NGUONG_TRON_XUONG 500', LT.DON_VI_LAM_TRON === 1000 && LT.NGUONG_TRON_XUONG === 500, J([LT.DON_VI_LAM_TRON, LT.NGUONG_TRON_XUONG]));
-    k('A5 tờ tiền gợi ý ở quầy theo số ĐÃ tròn (43.000 có tờ 50.000, không có tờ 42.750)', typeof T.danhSachTo === 'function'
-      && T.danhSachTo(43000).includes(50000) && !T.danhSachTo(43000).includes(42750), J(T.danhSachTo?.(43000)));
-  } else khong('A1', 'A2', 'A3', 'A4', 'A5');
+    const tmQ = typeof T.tienMatQuay === 'function' ? T.tienMatQuay : null;
+    const to = tmQ && typeof T.danhSachTo === 'function' ? T.danhSachTo(tmQ(42750, { vaoVi: true })).map((t) => t.dua) : null;
+    k('A5 tiền mặt quầy: 42.750 có TK → tờ [43.000 đúng tiền, 50.000, 100.000, 200.000]; vãng lai 42.250 → 42.000; nạp / gift (khongTron) 42.750 giữ nguyên',
+      J(to) === J([43000, 50000, 100000, 200000]) && tmQ(42250) === 42000 && tmQ(42750, { khongTron: true }) === 42750, J([to, tmQ && tmQ(42250), tmQ && tmQ(42750, { khongTron: true })]));
+    const thuTien = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'ThuTien.jsx'), 'utf8');
+    k('A6 ThuTien.jsx: tờ tiền / đủ tiền / trả lại theo số đã tròn (tienMatQuay → tm), không còn theo phaiTra thô',
+      /tienMatQuay\(phaiTra/.test(thuTien) && /danhSachTo\(tm\)/.test(thuTien) && !/(danhSachTo|duDuoc|traLai|conThieu)\(phaiTra/.test(thuTien), (thuTien.match(/.{0,20}(danhSachTo|duDuoc)\([a-zA-Z]+.{0,10}/g) || []).join(' | '));
+  } else khong('A1', 'A2', 'A3', 'A4', 'A5', 'A6');
 
   // ── Dựng máy chủ thật trên kho tạm ──
   imLang();
