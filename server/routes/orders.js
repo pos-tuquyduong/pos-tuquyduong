@@ -1548,7 +1548,7 @@ async function taoDonGoc(req, res, phien = null) {
             const m = don && await dungMaNhanDiem(don);
             if (!m) return {};
             const thua = m.tien_thua || 0;
-            if (!m.diem && !thua) return { signup_code: null, ma_bill_het_han: m.het_han_luc };   // không có gì để nhận → như bill chính: không ô mã
+            if (!m.diem && !thua) return { ma_bill_het_han: m.het_han_luc };   // không có gì để nhận → không chữ ô mã → tờ không in ô (như bill chính)
             return { signup_nhan: m.diem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: m.het_han_luc,
               signup_loi: `Nhập mã trong App trước ${gioHetChu(m.het_han_luc)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') };
           } catch (e) {

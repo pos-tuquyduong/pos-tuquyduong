@@ -65,7 +65,7 @@ DOT_BIEN = [
   # ── tạo đơn / huỷ / xoá (routes/orders.js) ──
   ('BV-S7-TRA-MA', [(O, 'signup_code: phone ? null : signupCode,', 'signup_code: signupCode,', 1)], r'✗ B4 ', B),
   ('VS-CAU-BILL-KHONG-GIO', [(O, CAU_BILL, 'signup_loi: `Nhập mã trong App trong 24 giờ`', 1)], r'✗ B3 ', B),
-  ('BV-HET-HAN-POST-ORDERS', [(O, 'signup_code: null, ma_bill_het_han: m.het_han_luc }', 'signup_code: null }', 1),
+  ('BV-HET-HAN-POST-ORDERS', [(O, 'return { ma_bill_het_han: m.het_han_luc };', 'return {};', 1),
                               (O, "'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: m.het_han_luc,", "'MÃ NHẬN TIỀN THỪA',", 1)],
    r'✗ B3 ', B),
   ('BV-DON-THU-THU-HOI-DA-NHAN', [(O, "if (thu && order.tien_le_trang_thai === 'da_nhan') {", 'if (false) {', 1)], r'✗ G1 ', B),
@@ -126,13 +126,14 @@ DOT_BIEN = [
   # kế hoạch §8 hứa "hạn đo bằng Date.now trần": Render chạy UTC, giờ lưu là giờ VN không hậu tố → mã sống thêm 7 giờ
   ('VS-HAN-DATE-NOW-TRAN', [(MB, CON_HAN, 'return !!het && Date.now() <= msGio(het);', 1)], r'✗ (A7|C6) ', B),
   # tờ dự phòng: CÙNG vị từ ô mã với bill chính (dungMaNhanDiem)
-  ('VS-DU-PHONG-HUA-KHI-KHONG-CO', [(O, 'if (!m.diem && !thua) return { signup_code: null', 'if (false) return { signup_code: null', 1)], r'✗ B3c ', B),
-  ('BV-DU-PHONG-MA-DON-HANG', [(O, 'signup_code: null, ma_bill_het_han: m.het_han_luc }', "signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: m.het_han_luc }", 1)],
+  ('VS-DU-PHONG-HUA-KHI-KHONG-CO', [(O, 'if (!m.diem && !thua) return { ma_bill', 'if (false) return { ma_bill', 1)], r'✗ B3c ', B),
+  ('BV-DU-PHONG-MA-DON-HANG', [(O, 'return { ma_bill_het_han: m.het_han_luc };', "return { signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: m.het_han_luc };", 1)],
    r'✗ B3c ', B),
   ('VS-DU-PHONG-LUON-DIEM', [(O, "signup_nhan: m.diem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA'", "signup_nhan: 'MÃ NHẬN ĐIỂM'", 1)], r'✗ B3d ', B),
   # Cài đặt không còn công tắc bật lại chương trình ưu đãi
   ('VS-CAI-DAT-CONG-TAC', [(QST, 'Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>',
                            'Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>{String(signupCfg.signup_enabled)}', 1)], r'✗ I2 ', B),
+  ('BV-IP-O-MA-KHI-KHONG-CHU', [(QIP, '{data.signup_code && data.signup_nhan && (', '{data.signup_code && (', 1)], r'✗ I1d ', B),
 ]
 
 

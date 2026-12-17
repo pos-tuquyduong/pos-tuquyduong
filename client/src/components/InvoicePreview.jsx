@@ -623,11 +623,12 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
           có sinh mã hay không, xem orders.js). Không có config bật/tắt riêng ở đây vì việc
           bật/tắt tính năng nằm ở phía server (Bước sau sẽ có cờ bật/tắt trong Cài đặt).
       ═══════════════════════════════════════════════════════════════════════════ */}
-      {data.signup_code && (
+      {/* LAM-TRON-1b: ô mã CHỈ khi máy chủ gửi chữ ô (signup_nhan) — cùng vị từ bill chính (hoaDon.js dungMaNhanDiem); không có gì để nhận thì không ô */}
+      {data.signup_code && data.signup_nhan && (
         <>
           <div style={{ borderTop: `1px dashed #ccc`, margin: '2mm 0' }} />
           <div style={{ textAlign: 'center', fontSize: '0.9em' }}>
-            <div style={{ color: '#666', marginBottom: '1mm' }}>{data.signup_nhan || 'Mã ưu đãi khách mới'}</div>
+            <div style={{ color: '#666', marginBottom: '1mm' }}>{data.signup_nhan}</div>
             <div style={{ fontWeight: 'bold', fontSize: '1.3em', letterSpacing: '2px', marginBottom: '1mm' }}>
               {nhomMa(data.signup_code)}{/* LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" */}
             </div>
