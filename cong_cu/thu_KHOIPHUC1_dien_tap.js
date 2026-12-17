@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  DIỄN TẬP KHOIPHUC-1 (nghiệm thu 9) — máy A bán THẬT (giả lập) → tệp sao lưu → máy B TRỐNG → khôi phục → B = A, sổ sạch
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  Chạy ở GỐC kho POS (bộ kiểm chạy ở --day-du):   node cong_cu/thu_KHOIPHUC1_dien_tap.js
+ *  Mỗi lượt của giả lập (LUOT, gia_lap/kich_ban.js) một cặp tiến trình — gia_lap/chay.js main() chỉ dựng được MỘT máy mỗi tiến trình:
+ *    1. con A: máy chủ THẬT (index.js) + dữ liệu mẫu, chạy ĐÚNG các kịch bản của lượt (luồng bán thật, không tự chèn số), lượt 1 thêm đơn làm
+ *       tròn (tiền lẻ chờ + vào ví) và một lượt làm lại ly (LAM-TRON-1, LAM-LAI-1 — chủ quán Q5); A phải SẠCH (cùng phép kiểm sổ của khôi phục),
+ *       rồi /export-all THẬT ra tệp.
+ *    2. con B: máy TRỐNG (initDatabase mới + route sao lưu thật), đặt PIN chủ quán, khôi phục tệp → 200, kiểm sổ trên B = 0 ĐỎ, mọi trang
+ *       được chép BẰNG trang của A từng ô, trang có dòng mà bị bỏ chỉ là trang LUÔN BỎ (mã lý do), B không còn "trống".
+ *  CHƯA KIỂM (in ra): đơn sàn — I6 chưa tính tiền sàn thu hộ (KENH-1 Q12), chủ quán Q2: chat thêm lúc ghép sau KENH-1b.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const GOC = path.join(__dirname, '..');
+const MAY_CHU = path.join(GOC, 'server');
+const thamSo = (ten) => { const i = process.argv.indexOf(ten); return i > 0 ? process.argv[i + 1] : null; };
+const ra = (s) => process.stdout.write(s + '\n');   // giả lập tắt console.log của tiến trình con
+const PIN = '2468';
+const BO_DUOC = new Set(['GAN_VOI_MAY_CU', 'NHAN_VIEN_KHONG_KHOI_PHUC', 'TIN_KM_KHONG_KHOI_PHUC', 'NANG_CAP_KHONG_KHOI_PHUC', 'TRANG_TRONG']);
+const TRANG_ND = 'Nội dung App (JSON)';   // nội dung App không đi qua /restore (khôi phục riêng ở /admin) — bỏ qua dạng BANG_LA
+
+/** Con A: bán thật lượt k, tự kiểm sạch, xuất tệp vào thư mục `d`. */
+async function conA(k, d) {
+  const { main } = require('./gia_lap/chay.js');   // phép an toàn A1 của giả lập chạy ngay đây (biến máy thật → thoát 3)
+  const A = await main({ thuMuc: d });
+  const { KICH_BAN, LUOT } = require('./gia_lap/kich_ban.js');
+  const c = A.ctx;
+  for (const n of LUOT[k - 1]) {
+    c.http = [];
+    try { await KICH_BAN[n - 1].chay(c); } catch (e) { c.http.push('sập: ' + e.message); }
+    if (c.http.length) ra(`  ✗ A${k} KB${n} chạy lệch: ${c.http.join(' | ').slice(0, 200)}`);
+  }
+  if (k === 1) {   // chủ quán Q5: diễn tập có làm tròn + làm lại — qua route thật
+    await A.db.run('UPDATE pos_products SET price = 42750 WHERE id = ?', [c.sp[0].id]);
+    const le = await c.taoDon('làm tròn — tiền lẻ chờ', { items: [c.mon(0, 1)], payment_method: 'cash', cash_amount: 42750, cash_received: 43000 }, 'nv');
+    await c.taoDon('làm tròn — tiền lẻ vào ví', { items: [c.mon(0, 1)], payment_method: 'cash', cash_amount: 42750, cash_received: 43000, customer_phone: '0900000001' }, 'nv');
+    const dong = await A.db.queryOne('SELECT id FROM pos_order_items WHERE order_id = ? AND dong_cha_id IS NULL ORDER BY id LIMIT 1', [le.id]);
+    const ll = await c.goi('nv', 'POST', '/kho/lam-lai', { order_id: le.id, dong: [{ dong_id: dong.id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: 'dien-tap-1' });
+    if (ll.status !== 200 && ll.status !== 201) ra(`  ✗ A1 làm lại ly qua route thật: HTTP ${ll.status} ${ll.code || ''}`);
+  }
+  const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(A.db.query);
+  const dem = async (sql) => Number((await A.db.queryOne(sql)).n);
+  const tom = { don: await dem('SELECT COUNT(*) AS n FROM pos_orders'), so_vi: await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions'),
+    diem: await dem('SELECT COUNT(*) AS n FROM pos_point_transactions'), lam_tron: await dem('SELECT COUNT(*) AS n FROM pos_orders WHERE lam_tron <> 0'),
+    lam_lai: await dem('SELECT COUNT(*) AS n FROM kho_lam_lai') };
+  const r = await fetch(A.goc + '/backup/export-all', { headers: { Authorization: 'Bearer ' + c.token.chu } });
+  fs.writeFileSync(path.join(d, 'tep.xlsx'), Buffer.from(await r.arrayBuffer()));
+  fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: so.do.map((x) => `${x.bat_bien}: ${x.mo_ta}`), tom, xuat: r.status }));
+}
+
+/** Con B: máy trống (initDatabase mới, route sao lưu thật), khôi phục tệp của A, so. */
+async function conB(k, d) {
+  const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  process.env.JWT_SECRET = 'dien_tap_khoiphuc1_' + Date.now();
+  const kn = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+  const file = path.join(d, 'b.db');
+  require.cache[kn] = { id: kn, filename: kn, loaded: true,
+    exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + file } }), diaChiSX: () => '', FILE_THU: file } };
+  console.log = () => {}; console.warn = () => {}; console.error = () => {};
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  await db.initDatabase();
+  const app = express();
+  app.use('/api/pos/backup', require(path.join(MAY_CHU, 'routes', 'backup.js')));
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api/pos/backup`;
+  const the = jwt.sign({ userId: (await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1")).id }, process.env.JWT_SECRET);
+  await db.run("INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, dat_boi, dat_luc) VALUES (1, ?, 0, 'chu', '2026-12-17T08:00:00')", [bcrypt.hashSync(PIN, 4)]);
+  const { mayTrong } = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js'));
+  const k1 = (ten, dung, them = '') => ra(`  ${dung ? '✓' : '✗'} ${ten}${!dung && them ? '  — ' + them : ''}`);
+  const trongTruoc = await mayTrong(db.query);
+
+  const tepA = fs.readFileSync(path.join(d, 'tep.xlsx'));
+  const f = new FormData();
+  f.append('file', new Blob([tepA]), 'POS-backup-dien-tap.xlsx');
+  f.append('pin', PIN);
+  const r = await fetch(goc + '/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + the }, body: f });
+  const j = await r.json().catch(() => ({}));
+  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach.do = 0`, trongTruoc && r.status === 200 && j.so_sach?.do === 0,
+    `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)}`);
+  const xb = await fetch(goc + '/export-all', { headers: { Authorization: 'Bearer ' + the } });
+  const wbA = XLSX.read(tepA, { type: 'buffer' }), wbB = XLSX.read(Buffer.from(await xb.arrayBuffer()), { type: 'buffer' });
+  const o = (wb, s) => JSON.stringify(wb.Sheets[s] ? XLSX.utils.sheet_to_json(wb.Sheets[s], { defval: null }) : null);
+  const kq = j.results || [];
+  const chep = kq.filter((x) => x.status === 'restored').map((x) => x.sheet);
+  const lech = chep.filter((s) => o(wbA, s) !== o(wbB, s));
+  k1(`B${k} ${chep.length} trang được chép — trang nào cũng BẰNG máy A từng ô`, chep.length > 0 && !lech.length, `lệch: ${lech.join(', ')}`);
+  const boLa = kq.filter((x) => x.status === 'skipped' && !BO_DUOC.has(x.code) && !(x.code === 'BANG_LA' && x.sheet === TRANG_ND));
+  k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp)`, !boLa.length,
+    boLa.map((x) => `${x.sheet} (${x.code})`).join(', '));
+  const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(db.query);
+  k1(`B${k} kiểm sổ toàn bộ trên B sau khôi phục: 0 ĐỎ`, !so.do.length, so.do.slice(0, 3).map((x) => `${x.bat_bien}: ${x.mo_ta}`).join(' | '));
+  k1(`B${k} B không còn "trống" (khôi phục lần hai sẽ bị chặn)`, !(await mayTrong(db.query)));
+  sv.close();
+}
+
+/** Cha: mỗi lượt một cặp con (A rồi B), các lượt chạy song song. */
+function chayCon(vai, k, d) {
+  return new Promise((ok) => {
+    const p = spawn(process.execPath, [__filename, '--vai', vai, '--luot-dt', String(k), '--thu-muc', d], { cwd: GOC, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    p.stdout.on('data', (b) => { out += b; });
+    p.stderr.on('data', (b) => { out += b; });
+    const han = setTimeout(() => p.kill('SIGKILL'), 240000);
+    p.on('close', (ma) => { clearTimeout(han); ok({ ma, out }); });
+  });
+}
+
+async function cha() {
+  ra('DIỄN TẬP KHOIPHUC-1 — máy A bán thật → tệp → máy B trống → khôi phục → so');
+  const { LUOT } = require('./gia_lap/kich_ban.js');
+  let dat = 0, hong = 0;
+  const dem = (s) => { for (const l of s.split('\n')) { if (/^\s*✓/.test(l)) dat++; if (/^\s*✗/.test(l)) hong++; } };
+  const tam = [];
+  const ket = await Promise.all(LUOT.map(async (luot, i) => {
+    const k = i + 1;
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), `dien_tap_kp1_${k}_`));
+    tam.push(d);
+    const a = await chayCon('A', k, d);
+    let dong = `\n[lượt ${k}] KB ${luot.join(',')}\n` + a.out.split('\n').filter((l) => /^\s*✗/.test(l)).join('\n');
+    let aj = null;
+    try { aj = JSON.parse(fs.readFileSync(path.join(d, 'a.json'), 'utf8')); } catch { /* A sập */ }
+    if (!aj) return dong + `\n  ✗ A${k} sập (thoát ${a.ma}): ${a.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`;
+    const t = aj.tom;
+    const coDu = t.don > 0 && t.so_vi > 0 && t.diem > 0 && (k !== 1 || (t.lam_tron >= 2 && t.lam_lai >= 1));
+    dong += `\n  ${!aj.do.length && aj.xuat === 200 && coDu ? '✓' : '✗'} A${k} sạch sổ (0 ĐỎ) + có dữ liệu tiền (${t.don} đơn · ${t.so_vi} dòng sổ ví · ${t.diem} dòng điểm`
+      + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
+    const b = await chayCon('B', k, d);
+    const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l));
+    return dong + '\n' + (bd.length ? bd.join('\n') : `  ✗ B${k} sập (thoát ${b.ma}): ${b.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`);
+  }));
+  for (const s of ket) { ra(s); dem(s); }
+  ra('\n  CHƯA KIỂM đơn sàn (đơn kênh, tiền sàn thu hộ): I6 chưa tính san_tra (KENH-1 Q12) — chủ quán Q2: thêm vào diễn tập lúc ghép sau KENH-1b');
+  for (const d of tam) fs.rmSync(d, { recursive: true, force: true });
+  ra(`\n  ${dat} đạt · ${hong} hỏng\n`);
+  process.exit(hong || !dat ? 1 : 0);
+}
+
+const vai = thamSo('--vai');
+if (!vai) cha().catch((e) => { ra('✖ Diễn tập sập: ' + (e && e.stack)); process.exit(2); });
+else (vai === 'A' ? conA : conB)(Number(thamSo('--luot-dt')), thamSo('--thu-muc'))
+  .then(() => process.exit(0)).catch((e) => { ra(`  ✗ ${vai}${thamSo('--luot-dt')} sập: ${String(e && e.stack).slice(0, 400)}`); process.exit(1); });

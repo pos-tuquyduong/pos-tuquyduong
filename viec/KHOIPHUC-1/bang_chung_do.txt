@@ -1,0 +1,77 @@
+KHOIPHUC-1 — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
+Code gốc: server/ của commit 1043039 (bản chưa vá của backup.js, khoiPhuc.js, doiSoat.js chép từ HEAD vào thư mục nháp, đặt tạm vào kho để chạy,
+rồi chép bản vá trở lại). Bài thử: bản đã commit ở 1043039. Lệnh: node cong_cu/thu_KHOIPHUC1.js
+
+SỐ CA cong_cu/thu_KHOIPHUC1.js: 46
+Kết quả trên gốc: 12 đạt · 34 hỏng — đỏ đúng chỗ: chưa có chế độ sổ tiền → mọi tệp có trang tiền bị chặn bằng lời cũ (không lời "Máy đang có dữ
+liệu…", không hỏi PIN, không tóm tắt, không chép); T11c: trang mã Ahamove (tên bị Excel cắt 31 ký tự) lọt qua phép chặn trang tiền.
+Ca xanh trên gốc (ca "giữ như cũ" — K5 / chặn có sẵn): A0, A0b, T11, T4, T4b, T4c, T3, T12c, T1d, T13b, T13c, T8.
+
+── nguyên văn lần chạy trên gốc ──
+
+THỬ KHOIPHUC-1 — khôi phục sổ tiền vào máy trống
+
+[A0] máy A sạch sổ (điều kiện để mọi ca dưới có nghĩa)
+  ✓ A0 máy A: 0 lệch bất biến (ctx.thuc, bỏ I7 như Đối soát)
+  ✓ A0b /export-all của A ra tệp
+
+[K5] máy ĐANG BÁN (A) — như hôm nay
+  ✗ T11b tệp có trang tiền, máy đang bán, KHÔNG gửi PIN → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN (không hỏi PIN trước), còn trường bang, lời "Máy đang có dữ liệu…"  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T2 máy có đơn + PIN đúng → vẫn 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T12b xem trước trên máy có dữ liệu → 400 cùng lời  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✓ T11 tệp chỉ danh mục (Sản phẩm, Cài đặt), máy đang bán, KHÔNG PIN → 200 như hôm nay; đơn giữ nguyên
+  ✗ T11c tệp danh mục + trang "Giao hàng - Kho mã giảm phí Aha" (tên cắt 31 ký tự) có dòng, máy đang bán → 400, bang nêu trang đó, kho không đổi  — HTTP 200
+
+[B] máy TRỐNG — các ca bị chặn (máy B phải còn y nguyên)
+  ✓ T4 quản lý → 403 (khôi phục)
+  ✓ T4b nhân viên → 403 (khôi phục)
+  ✓ T4c quản lý → 403 (xem trước)
+  ✗ T5 thiếu PIN → 400 PIN_CHU_QUAN_SAI (cổng PIN chủ quán), bộ đếm sai = 1, bảng khác y nguyên  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T5b sai PIN → 400 PIN_CHU_QUAN_SAI, bộ đếm sai = 2, bảng khác y nguyên  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3a 0 đơn, 1 dòng sổ ví → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3b 0 đơn 0 sổ, 1 ví số dư ≠ 0 → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3c chỉ 1 dòng điểm → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3d chỉ 1 đơn → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3e (Q4) chỉ 1 voucher đã phát → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3f (Q4) chỉ 1 gói khách → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3g (Q4) chỉ 1 dòng mua thẻ → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T3h (Q4) chỉ 1 gift card đã bán → 400 "Máy đang có dữ liệu…", kho không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✓ T3 sau các ca vế: máy B về y trạng thái đầu
+  ✗ T6 tệp sửa tay 1 dòng sổ ví (mới) lệch số dư → 400 KHOI_PHUC_SO_LECH nêu I4, máy vẫn trống  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T6b dòng hỏng (trùng khoá) ở trang Đơn hàng → 400 KHOI_PHUC_DONG_HONG nêu trang + dòng, không ghi gì  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T6c dòng hỏng ở trang SAU các trang tiền (Sổ nợ kho) → 400, không còn dòng tiền nào (tất cả hoặc không)  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T18 tệp MỘT bảng (khuôn /export/:table — Đơn hàng) → 400 KHOI_PHUC_TEP_KHONG_DU  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Đơn hàng) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T18b tệp toàn bộ bị xoá trang "Giao dịch số dư" → 400 KHOI_PHUC_TEP_KHONG_DU nêu trang thiếu  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T14b tệp đưa SĐT thật trở lại cho khách đã tự xoá → 400 KHOI_PHUC_KHACH_DA_XOA  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+
+[B] xem trước + khôi phục thành công
+  ✗ T12 xem trước máy trống → 200 + tóm tắt = số TÍNH TAY: 3 đơn · ví 70.000 · điểm còn hạn 3 · ngày đơn cuối 10.12 11:00 · ngày sao lưu có  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · {}
+  ✓ T12c xem trước không ghi gì
+  ✗ T1 máy trống + tệp đủ + PIN → 200  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+  ✗ T1b kiểm sổ: 0 dòng ĐỎ (so_sach.do = 0)
+  ✗ T1c các trang tiền + khách được chép và BẰNG máy A từng ô (10 trang chính)  — thiếu: Khách hàng, Số dư, Đơn hàng, Giao dịch số dư, Giao dịch điểm thưởng, Mã ưu đãi khách mới, Khách tự xoá tài khoản, App - Tin đã gửi, Giao hàng - Kho mã giảm phí Aha, Giao hàng - Lượt dùng mã Ahamov · lệch: 
+  ✓ T1d bất biến trên B sau khôi phục: 0 lệch
+  ✗ T13 trang LUÔN BỎ (PIN chủ quán, Máy nhận thông báo, Lệnh in) → skipped, không chặn cả tệp  — [null,null,null]
+  ✓ T13b PIN của B giữ nguyên; máy nhận thông báo / lệnh in của A không sang B
+  ✓ T13c khoá sao lưu tự động của B giữ nguyên
+  ✗ T14 khách đã tự xoá vẫn ẩn danh (XOA-), phien_so = tệp; nhật ký xoá chép theo  — null
+  ✗ T15 mã bill đã dùng vẫn là đã dùng  — null
+  ✗ T16 điểm đọc bằng hàm của /api/kh (layDiemKhach) trên B = A  — 3 / 0
+  ✗ T19 tiền thừa CHỜ nhận đã quá hạn trong tệp vẫn quá hạn ở B (Đối soát: hết hạn 600đ, chờ 0đ)  — {"tong":0,"quan_bot":0,"vao_vi":0,"cho":0,"het_han":0,"da_nhan":0}
+  ✗ T17 nhật ký: đúng MỘT dòng "Khôi phục sổ tiền từ tệp POS-backup-2026-12-10.xlsx (ngày đơn cuối …)", người = chủ quán  — []
+  ✓ T8 khôi phục lần 2 (máy đã có dữ liệu) → 400, không đổi gì
+
+[C] hai lần bấm cùng lúc
+  ✗ T9 đua: đúng MỘT 200, lần kia 400 / 409; đơn = 3 (không nhân đôi)  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại | HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · đơn 0
+
+[D] máy trống lúc xem, có đơn chen vào TRƯỚC giao dịch ghi
+  ✗ T10 đo máy trống TRONG giao dịch: đơn chen vào sau phép đo sớm → 400, chỉ còn đúng đơn chen  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · đơn 0
+
+[E] tệp cũ ghi trước GIO-VN-1 (giờ UTC đuôi Z)
+  ✗ T7 tệp cũ → 200; giờ đơn đổi như bước 012 (03:00Z → 2026-12-10T10:00:00)  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · 
+
+[F] lệch CŨ (Q1 = b): vẫn khôi phục, liệt kê
+  ✗ T6d sổ ví ngày 01.09 (trước mốc I4 / I18) lệch → 200, so_sach.cu = I4 + I18 của ví 0901000002, nhật ký "lệch cũ 2, cần xem 0"  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · undefined · []
+
+  12 đạt · 34 hỏng
+
