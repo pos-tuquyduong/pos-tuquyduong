@@ -1,13 +1,16 @@
 HOAN-TIEN-2a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
-Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 3 — bài đã đổi sau lần 1 và 2):
+Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 4 — bài đã đổi sau lần 1, 2 và 3):
   git archive -o <nháp>/goc.tar eae3188 server cong_cu package.json → giải ra <nháp>/goc, nối node_modules (symlink), chép BẢN MỚI cong_cu/thu_HOANTIEN2.js
-  (HEAD 483638d) vào <nháp>/goc/cong_cu/, chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
+  (HEAD a76ff30c) vào <nháp>/goc/cong_cu/ (lần 4 thêm client/src của eae3188 — `git archive eae3188 client/src`), chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
 
-SỐ CA cong_cu/thu_HOANTIEN2.js: 94
+SỐ CA cong_cu/thu_HOANTIEN2.js: 97
 
-Kết quả trên gốc (lần 3, 17.12): TỔNG: 7 đạt · 87 hỏng
-  Xanh trên gốc (7): tiền đề H1a, H11a0, H11a, H12a, H13a, H21a + H11f (K5 "giữ như cũ": đền bù không truyền khongAm vẫn trừ đủ điểm dù âm — đột biến
-  VS-KHONG-AM-MAC-DINH bắt ca này trên code mới).
+Kết quả trên gốc (lần 4, 17.12): TỔNG: 8 đạt · 89 hỏng
+  Xanh trên gốc (8): tiền đề H1a, H11a0, H11a, H12a, H13a, H21a + H11f (K5 "giữ như cũ": đền bù không truyền khongAm vẫn trừ đủ điểm dù âm — đột biến
+  VS-KHONG-AM-MAC-DINH bắt ca này trên code mới) + Q13f (K5 "giữ như cũ": đơn hoàn qua yêu cầu hoàn ví cũ vẫn rút khỏi tiền bán ngày bán —
+  đột biến VS-DOANH-THU-MOI-DON-HOAN bắt ca này trên code mới).
+  ✗ H18d chuyến Ahamove đang giao (gọi sau lúc xin) → duyệt 409 HET_HIEU_LUC, sổ hoàn trống  — HTTP 404 HTTP 404 · KHONG_THAY
+  ✗ H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó  — SQLITE_ERROR: no such table: pos_hoan_tien
   Đỏ tiêu biểu:
   ✗ H0 đường /api/pos/hoan có (server/hoan/duong.js)
   ✗ H1c nhân viên xin 30.000 tiền mặt chọn ql1 → 200, yêu cầu chờ  — HTTP 404
@@ -32,10 +35,11 @@ Kết quả trên gốc (lần 3, 17.12): TỔNG: 7 đạt · 87 hỏng
   ✗ Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau … · ✗ Q13b–Q13e (không có "Hoàn trả" / doanh thu thuần)
   (đủ 87 dòng ✗ ở lần chạy; phần lớn còn lại là 404 vì gốc chưa có đường /api/pos/hoan)
 
-Trên code đã vá (cùng bài 483638d): TỔNG: 94 đạt · 0 hỏng.
+Trên code đã vá (cùng bài a76ff30c): TỔNG: 97 đạt · 0 hỏng.
 
 Lần 1 (16–17.12, bài f6edcd6 → 23cd3c1, 79 ca): gốc 5 đạt · 74 hỏng. Bài đổi sau đó (e3209b0 đổi điểm bằng đổi quà thật; dfcf194 H31; ad14ffc H32–H33;
-d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35) → chạy lại trên gốc ở trên (lần 3).
+d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35 — gốc lần 3: 7 đạt · 87 hỏng;
+8e3850fa + a76ff30c H18d H30c Q13f — thêm sau khi chạy đột biến: 3 đột biến SỐNG) → chạy lại trên gốc ở trên (lần 4).
 
 ── Bài thử CŨ phải sửa (bản gốc của bài ĐỎ trên code mới — LUAT §6.8/6.9: bài sửa thường, không phải "## Bài thử cũ sửa") ──
 Cây gốc: <nháp>/goc (eae3188 server + cong_cu) + client/src của eae3188 (`git archive eae3188 client/src`), chép BẢN MỚI của bài vào <nháp>/goc/cong_cu/.
