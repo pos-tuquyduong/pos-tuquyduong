@@ -67,6 +67,7 @@ function PhieuPhaChe({ p, kho }) {
           <b>{d.sl} × {d.ten}</b>{(d.topping || []).map((x) => <div key={x} style={{ paddingLeft: '4mm' }}>{x}</div>)}{d.ghiChu &&<div style={{ paddingLeft: '4mm', whiteSpace: 'pre-line' }}>— {d.ghiChu}</div>}
         </div>
       ))}
+      {p.chan && <div style={{ textAlign: 'center', borderTop: '1px dashed #000', paddingTop: '1.5mm', marginTop: '1.5mm' }}>{p.chan}</div>}
     </div>
   );
 }
