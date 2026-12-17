@@ -32,7 +32,7 @@
   [HỎNG] LY_DO_LL đúng bốn mã pha_nham · lam_do · doi_y · khac
   3 đạt · 22 hỏng
 
-## cong_cu/thu_LAMLAI1.js — trên máy chủ + client/src GỐC (cây d597ba7, trước mọi sửa server/client), `node cong_cu/thu_LAMLAI1.js --may-chu <goc>/server` (bài thử bản 4644e416)
+## cong_cu/thu_LAMLAI1.js — trên máy chủ + client/src GỐC (cây d597ba7, trước mọi sửa server/client), `node cong_cu/thu_LAMLAI1.js --may-chu <goc>/server` (bài thử bản 0773a4b1)
 
 THỬ LAM-LAI-1 — làm lại ly: kho như bán · in LÀM LẠI · tiền không đổi · hạn mức chung · người duyệt được chọn · Đối soát Hao hụt
 
@@ -43,7 +43,8 @@ THỬ LAM-LAI-1 — làm lại ly: kho như bán · in LÀM LẠI · tiền khô
   ✗ A3 số ly 0 / 1,5 · dòng topping · dòng đơn khác · CÙNG một dòng hai lần (lách trần số ly) → 400 DONG_SAI; thiếu ma_gui → 400 MA_GUI_SAI; không lượt nào ghi  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · trùng HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
   ✗ A6 màn Kho không cho Sửa / Huỷ phiếu "lam_lai" và "ban_hang": SU_CO_KHONG_SUA đúng hai sự cố; XemPhieu.jsx dùng nó, không còn so riêng "ban_hang"
   ✗ A7 nút "↻ Làm lại" ẩn ở đơn App CHƯA Nhận (bản mẫu coLL): Orders.jsx xét !choNhan(selectedOrder); choNhan đúng cho App lấy / App giao / đơn quầy  — true
-  ✗ A: bài chạy hết mục  — TypeError: TI.donChoIn is not a function |     at /home/user/pos-tuquyduong/cong_cu/thu_LAMLAI1.js:234:65
+  ✗ B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại); màn dùng đúng hai hàm này  — "không có hàm donChoIn / lenhChoCuaDon"
+  ✗ A4 utils/lamLai.js nạp được  — không có file
 
 [NT3 · NT4 · NT2] Làm lại trong hạn mức: kho như bán (cỡ L + topping), tiền đơn không đổi, tờ in LÀM LẠI (trạm chưa bật)
   ✗ C1 200 da_lam → MỘT phiếu PS "lam_lai" đã duyệt, không gắn đơn; trà −14 g · sữa −140 ml (L ×1,4) · nếp −30 g · cam −20 g; đơn giá = giá nhập; dòng "phat_sinh"  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · phiếu 0 · []
@@ -89,11 +90,13 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai
 Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ E10 lượt chờ duyệt, đơn bị huỷ trước khi duyệt → duyệt 409 HET_HIEU_LUC: không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 200 · HTTP 404 · KHONG_THAY · Không thấy yêu cầu · undefined · undefined · undefined · undefined
   ✗ E10b đơn đã huỷ → làm lại 409 DON_DA_HUY, không lượt mới; GET báo không làm lại được  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ E10c món bị TẮT trong lúc chờ duyệt → duyệt 409 HET_HIEU_LUC "không còn bán" (không trừ thiếu mà vẫn in): không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 404 · KHONG_THAY · Không thấy yêu cầu · undefined · undefined · undefined
   ✗ E11 Cài đặt việc "Làm lại" = Chỉ chủ quán → danh sách người duyệt CHỈ chủ quán; chọn quản lý → 400 NGUOI_DUYET_SAI (không lượt); chọn chủ → 200 chờ duyệt  — undefined · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
 
 [NT2] Trạm in bật — 2 lệnh to_so âm, tờ chỉ các ly làm lại, lệnh lỗi không tự in, in lại "LẦN 2", đơn App
   ✗ B1 trạm bật → 200 tram, không gửi tờ trình duyệt; đúng 2 lệnh pha_che + tem, to_so = −id, lần 1, không "in lại", đang chờ  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
-  ✗ B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "LÀM LẠI · Làm đổ"  — []
+  ✗ B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "↻ LÀM LẠI · Làm đổ"  — []
   ✗ B4a lệnh tem lỗi → KHÔNG tự sinh lệnh mới (vẫn 2 lệnh, tem "loi")
   ✗ B4b in lại tem CẢ ĐƠN và in xong → lệnh tem làm lại lỗi vẫn "loi" (không bị coi là đã có tờ thay)  — {"ids":[1]}
   ✗ B4c In lại lệnh tem làm lại → lệnh mới to_so −id, lần 2, "in lại", số lần in đã có = 1 → tờ "IN LẠI · LẦN 2", vẫn LÀM LẠI  — {"moi":null}
@@ -115,12 +118,13 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai_dong
 [NT1 · NT8] Đơn giao hàng và đơn sàn — làm lại như đơn quầy, chuyến giao / sổ tiền sàn không đổi
   ✗ H1 đơn GIAO HÀNG: làm lại được (GET lam_lai_duoc) → 200 đã làm; đơn + chuyến giao (phí, trạng thái) không đổi  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
   ✗ H2 đơn SÀN (KENH-1): làm lại như đơn quầy → 200 đã làm; đơn + sổ tiền sàn (giá kênh, phí, dự kiến về) không đổi  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ A8 bill CHƯA THU (đơn còn nợ) → GET báo làm lại được; làm lại 200 "đã làm" (không chặn như đơn huỷ)  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · undefined · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
 
 [NT6] Đối soát — khối Hao hụt (số tay)
 Query error: SQLITE_ERROR: no such table: kho_lam_lai
-  ✗ F1 Đối soát khớp SỐ TÍNH TAY: tổng 27 ly · 66.550đ, không ly chưa giá; theo lý do đúng từng dòng; sổ tay từng lượt cộng đúng bảng tay  — HTTP 404 · undefined · undefined · [] · tay []
-  ✗ F1c theo NGƯỜI đúng sổ tay (chủ 2 ly 4.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 27  — [] · tay []
-  ✗ G4d đơn đã XOÁ vẫn hiện trong Đối soát (mã đơn chụp, lý do "Khách đổi ý")  — ORD-20261217-HD0015
+  ✗ F1 Đối soát khớp SỐ TÍNH TAY: tổng 28 ly · 68.550đ, không ly chưa giá; theo lý do đúng từng dòng; sổ tay từng lượt cộng đúng bảng tay  — HTTP 404 · undefined · undefined · [] · tay []
+  ✗ F1c theo NGƯỜI đúng sổ tay (chủ 3 ly 6.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 28  — [] · tay []
+  ✗ G4d đơn đã XOÁ vẫn hiện trong Đối soát (mã đơn chụp, lý do "Khách đổi ý")  — ORD-20261217-HD0016
 Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ F4 lượt chờ duyệt / từ chối / hết hạn KHÔNG đếm (có NaN ly như thế trong sổ)
   ✗ F2 phát sinh khác: có "noi_bo", KHÔNG lẫn "lam_lai" / "ban_hang"; kiểm kê = bảng Hao hụt của Kho  — []
@@ -128,7 +132,7 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ F3 nhân viên không có quyền báo cáo → 403; khoảng ngày sai → 400 NGAY_SAI  — HTTP 404 · HTTP 404
   ✗ F1b ngày khác (hôm qua) → 0 ly  — HTTP 404
 
-4 đạt · 63 hỏng
+4 đạt · 66 hỏng
 
 ## cong_cu/thu_LAMLAI1.js — VÒNG SỬA 1: trên server + client/src của ea9cee1 (bản vá TRƯỚC vòng sửa 1), bài thử bản 2edbde3
 `node cong_cu/thu_LAMLAI1.js --may-chu <v0>/server` — chỉ dòng hỏng + dòng tổng (ca mới đỏ đúng lỗi người soát nêu; A3 dòng trùng xanh vì kiemThan đã chặn — đột biến BV-dong-trung canh)
@@ -157,11 +161,23 @@ Query error: SQLITE_ERROR: no such table: kho_lam_lai
   ✗ B8d trạm tắt rồi In trình duyệt lượt đã in ở trạm → mỗi loại tờ tiếp số của CHÍNH nó: pha chế lần 4, tem lần 3 (không nhảy số)  — HTTP 200 · undefined
 60 đạt · 10 hỏng
 
+## cong_cu/thu_LAMLAI1.js — VÒNG SỬA 3: trên server + client/src của b7ffde8 (bản vá TRƯỚC vòng sửa 3), bài thử bản 0773a4b1
+`node cong_cu/thu_LAMLAI1.js --may-chu <v2>/server` — chỉ dòng hỏng + dòng tổng. E10c đỏ đúng lỗi 1 của soát lần 3 (duyệt khi món đã tắt vẫn "đã làm" — kéo theo F1 / F1c: lượt trừ 0 vẫn vào Đối soát); B6b / B6c / B2 / B4c / B4d đỏ vì tờ chưa theo bản mẫu (lỗi 6). A8 (bill chưa thu — phải KHÔNG bị chặn), A7 và B9 (siết phép) xanh trên bản này — đột biến VS-chan-bill-chua-thu, BV-nut-app-chua-nhan, BV-tram-in-loc-lam-lai canh
+  ✗ B6c bấm In lần hai (trình duyệt) → mỗi loại tờ "in lại", lần 2; tờ ghi "IN LẠI · LẦN 2" và vẫn LÀM LẠI; 4 lệnh "in_tay"  — HTTP 200 · [{"loai":"pha_che","lan":2,"in_lai":true},{"loai":"tem","lan":2,"in_lai":true}] · [["LÀM LẠI · Pha nhầm","IN LẠI · LẦN 2"],["LÀM LẠI · rơi ly","IN LẠI · LẦN 2"]]
+  ✗ B6b phiếu pha chế như bản mẫu: dải "↻ LÀM LẠI · <người> · 09:10", mã + giờ đơn (09:00) như phiếu thường, dòng ghi lý do, chân "Không thu thêm tiền"; 2 tem "↻ LÀM LẠI · Pha nhầm" / "↻ LÀM LẠI · rơi ly", giờ làm lại  — {"pc":{"kieu":"pha_che","ma":"LÀM LẠI · ORD-20261217-HD0001","gio":"09:10","dong":[{"sl":1,"ten":"Trà Sữa LL1 · LỚN","ghiChu":"↻ Pha nhầm","topping":["+ Nếp LL1"]},{"sl":1,"ten":"Nước Cam LL1","ghiChu":"↻ rơi ly"}],"inLai":false,"chan":"Không thu thêm tiền · nv_ll1"},"tem":["LÀM LẠI · Pha nhầm","LÀM LẠI · rơi ly"]}
+  ✗ E10c món bị TẮT trong lúc chờ duyệt → duyệt 409 HET_HIEU_LUC "không còn bán" (không trừ thiếu mà vẫn in): không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly  — HTTP 200 · HTTP 200 · da_lam · duyet · 1
+  ✗ B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "↻ LÀM LẠI · Làm đổ"  — ["LÀM LẠI · Làm đổ","LÀM LẠI · Làm đổ","LÀM LẠI · Làm đổ"]
+  ✗ B4c In lại lệnh tem làm lại → lệnh mới to_so −id, lần 2, "in lại", số lần in đã có = 1 → tờ "IN LẠI · LẦN 2", vẫn LÀM LẠI  — {"moi":{"id":22,"order_id":11,"loai":"tem","to_so":-18,"so_lien":1,"lan":2,"in_lai":1,"nguon":"quay","trang_thai":"cho","ma_loi":null,"tao_luc":"2026-12-17T12:00:00","tao_boi":"nv_ll1","nhan_luc":null,"xong_luc":null,"xu_ly_boi":null,"so_lan_in":1},"chu":"IN LẠI · LẦN 2"}
+  ✗ B4d In lại lệnh pha chế làm lại GỐC hai lần → lần 2 rồi lần 3 (tờ "IN LẠI · LẦN 2" rồi "LẦN 3", vẫn LÀM LẠI), không lặp số lần  — [[2,1,2],[3,2,3]]
+  ✗ F1 Đối soát khớp SỐ TÍNH TAY: tổng 28 ly · 68.550đ, không ly chưa giá; theo lý do đúng từng dòng; sổ tay từng lượt cộng đúng bảng tay  — HTTP 200 · 29 · 70550 · [["doi_y",[4,8000]],["khac",[2,4000]],["lam_do",[11,33000]],["pha_nham",[12,25550]]] · tay [["doi_y",[4,8000]],["khac",[2,4000]],["lam_do",[10,31000]],["pha_nham",[12,25550]]]
+  ✗ F1c theo NGƯỜI đúng sổ tay (chủ 3 ly 6.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 28  — [["admin",[3,6000]],["nv2_ll1",[3,6000]],["nv4_ll1",[3,6000]],["nv_ll1",[19,50550]],["ql2_ll1",[1,2000]]] · tay [["admin",[3,6000]],["nv2_ll1",[2,4000]],["nv4_ll1",[3,6000]],["nv_ll1",[19,50550]],["ql2_ll1",[1,2000]]]
+65 đạt · 8 hỏng
+
 ## cong_cu/thu_CANDUYET2.js (bài cũ sửa thường — LUAT §6.7: danh sách trắng LOAI thêm "lam_lai") — trên code GỐC, `node cong_cu/thu_CANDUYET2.js --may-chu <goc>/server --src <goc>/client/src` (bài bản 3bc7ebf)
   ✗ C1a LOAI đúng 8 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1)  — ["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","giao_viec"]
 CAN-DUYET-2: 89 đạt · 1 hỏng · tổng 90 ca
 Trên code đã vá: CAN-DUYET-2: 90 đạt · 0 hỏng · tổng 90 ca
 
 SỐ CA ban_mau_pos/thu/thu_lamlai.js: 25
-SỐ CA cong_cu/thu_LAMLAI1.js: 71
+SỐ CA cong_cu/thu_LAMLAI1.js: 73
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
