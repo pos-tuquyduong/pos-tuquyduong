@@ -357,6 +357,10 @@ async function main() {
   const c17q = await goi('POST', '/pos/signup-codes/nhan-diem', { code: don.cuNguoc.ma, phone: k15.sdt }, tk.staff);
   k('C17 nhận qua cửa mới rồi /nhan-diem cũ (App + quầy) cùng mã → 400 MA_DA_NHAN_DIEM; điểm vẫn 84', c17a.status === 200 && c17.status === 400
     && c17.code === 'MA_DA_NHAN_DIEM' && c17q.code === 'MA_DA_NHAN_DIEM' && (await diem(k15.sdt)) === 84, `${moTa(c17a)} | ${moTa(c17)} | ${moTa(c17q)}`);
+  // S8: mã chỉ nhận tiền thừa qua cửa mới (đơn Flash ở C9 — không có diem_nhan_luc) → cửa cũ vẫn nhận ra "đã nhận" nhờ nhap_luc, không rơi xuống lời Flash
+  const c17f = await goi('POST', '/kh/nhan-diem', { ma: don.flash.ma }, k7.tk);
+  k('C17b mã đơn 0 điểm đã nhận tiền thừa qua cửa mới → /nhan-diem cũ 400 MA_DA_NHAN_DIEM (theo nhap_luc, không phải lời Flash)', c17f.status === 400
+    && c17f.code === 'MA_DA_NHAN_DIEM', moTa(c17f));
   const c18 = await goi('POST', '/kh/nhan-ma-bill', { ma: don.ds.ma }, k15.tk);
   const c18q = await goi('POST', '/pos/signup-codes/claim', { code: don.ds.ma, phone: k15.sdt }, tk.staff);
   k('C18 ưu đãi khách mới đã tắt (bước 095): /nhan-ma-bill App + /claim quầy → 400 UU_DAI_DANG_TAT, không 500', c18.status === 400 && c18.code === 'UU_DAI_DANG_TAT'

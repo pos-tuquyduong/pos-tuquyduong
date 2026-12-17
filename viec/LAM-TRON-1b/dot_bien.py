@@ -45,7 +45,7 @@ DOT_BIEN = [
   ('BV-DON-DA-TICH-DIEM', [(NB, 'if (dong.order_customer_phone) return', 'if (false) return', 1)], r'✗ C11 ', B),
   ('BV-S4-CUA-CU-NGUOI-KHAC', [(NB, 'if (dong.diem_nhan_luc && dong.diem_nhan_phone !== phone) return', 'if (false) return', 1)], r'✗ C15 ', B),
   # khoá đôi chống đua: chốt mã (nhap_luc IS NULL) + cổng tiền thừa (= 'cho') — mỗi tầng một mình chặn được cả hai đường ghi lặp (gỡ MỘT tầng: bài
-  # vẫn xanh, đo 17.12), nên đột biến gỡ CẢ HAI; từng chuỗi vẫn bị phép tĩnh E9b (kiem_tra_truoc_khi_giao.js) khoá riêng.
+  # vẫn xanh kể cả ca đua chen giữa C13–C13c, đo 17.12), nên đột biến gỡ CẢ HAI; từng chuỗi vẫn bị phép tĩnh E9b (kiem_tra_truoc_khi_giao.js) khoá riêng.
   ('BV-KHOA-DOI-CHOT-VA-CHO', [(NB, CHOT, CHOT.replace(' AND nhap_luc IS NULL', ''), 1),
                               (NB, "AND tien_le_trang_thai = 'cho' AND status = 'completed'\", [don.id]", "AND status = 'completed'\", [don.id]", 1)],
    r'✗ C13c ', B),
@@ -56,7 +56,7 @@ DOT_BIEN = [
   # ── hàm chung với cửa cũ (routes/signup-codes.js) ──
   # cửa cũ biết mã đã nhập qua App ở HAI tầng (phép đọc + câu chiếm trong ghiDiemMaBill) — tầng nào cũng trả MA_DA_NHAN_DIEM; gỡ cả hai
   ('BV-CUA-CU-BIET-NHAP-LUC', [(SC, 'if (dong.diem_nhan_luc || dong.nhap_luc) {', 'if (dong.diem_nhan_luc) {', 1),
-                              (SC, "      ' AND (? = 1 OR nhap_luc IS NULL)',", "      '',", 1)], r'✗ C17 ', B),
+                              (SC, "      ' AND (? = 1 OR nhap_luc IS NULL)',", "      '',", 1)], r'✗ C17b? ', B),
   ('BV-HE-SO-NHAN-TAT', [(SC, "  if (!ch.bat) return { heSo: 1, lyDo: 'NHANDIEM_DANG_TAT', ghiSdt: true };\n", '', 1)], r'✗ (C7|B9) ', B),
   ('BV-HE-SO-CHI-LAN-DAU', [(SC, 'if (ch.chiLanDau && daNhanTruoc) return', 'if (false) return', 1)], r'✗ C8 ', B),
   ('VS-LAN-X1-GHI-SDT', [(SC, "lyDo: 'SDT_DA_NHAN', ghiSdt: false", "lyDo: 'SDT_DA_NHAN', ghiSdt: true", 1)], r'✗ C8 ', B),   # chiếm chỉ-lần-đầu hỏng → 409 (C8)
