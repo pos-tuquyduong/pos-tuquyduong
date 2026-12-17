@@ -62,3 +62,12 @@ DOISOAT1 A1 (20/20) + H2 (72 câu > 70) đỏ · BAO1b G2c đỏ · GIAODIEN2 E1
 
 CHÚ Ý (17.12): trên HEAD hiện tại thu_LAMTRON1 H2–H5 và thu_DOISOAT1 A1 còn ĐỎ — phần bất biến I21 (cong_cu/gia_lap/bat_bien.js) bị người gác G-LUAT
 chặn (file luật, Phạm vi chỉ ghi glob) → chờ chủ quán, xem trang_thai.md ## Câu hỏi Q2. Bản sửa đã soạn: de_xuat_file_luat.patch.
+(Q2 đã duyệt ở phiếu b76935e3 — xem dưới.)
+
+SỐ CA ban_mau_pos/thu/thu_lamtron.js: 19
+Kết quả trên bản mẫu GỐC (ban_mau_pos.html tại b76935e3, chưa áp patch): 4 đạt · 15 hỏng — không sập (hàm chưa có → NaN, từng ca đỏ riêng)
+  ✗ 18 ca bảng luật (lamTron chưa có) · ✗ tiền mặt thu 43.000 (NaN) · ✗ ô "Tiền mặt: 43.000đ (làm tròn +250đ …)" · ✗ nút Đúng tiền 43.000đ
+  ✗ đưa 42.750 vẫn sang xem trước · ✗ đơn lamTron +250 (null) · ✗ bill Làm tròn / THANH TOÁN · ✗ tiền thối 7.000đ · ✗ dòng Tiền thừa
+  ✗ két 43.000đ · ✗ 42.250 → 42.000 (2 ca) · ✗ khách có TK tròn lên / "vào ví khách" / dòng Tiền lẻ cộng vào ví
+  ✓ đưa 50.000 sang xem trước · ✓ (K5) chuyển khoản không làm tròn · ✓ (K5) tròn sẵn 42.000 không ô làm tròn · ✓ (K5) tròn sẵn bill không dòng
+  (4 ca xanh trên gốc là ca "giữ như cũ" — đúng ý: chúng khoá luồng không được đổi)
