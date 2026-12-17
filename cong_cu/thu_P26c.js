@@ -654,7 +654,7 @@ async function main() {
     const dm = await dung('MA_DOI', sdt);
     await db.run("UPDATE pos_discount_codes SET code = 'MA_DOI_MOI', discount_value = 7000 WHERE code = 'MA_DOI'");   // chủ quán sửa mã SAU khi bán
     const he = await huy(dm.order?.id);
-    k('D2c (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả ĐÚNG lượt mã đó', dm.status === 200
+    k('D2e (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả ĐÚNG lượt mã đó', dm.status === 200
       && Number(dm.order?.discount_amount) === 5000 && he.status === 200 && await daDung('MA_DOI_MOI') === 0,
     `${moTa(dm)} / ${moTa(he)} · giảm ${dm.order?.discount_amount} · đã dùng ${await daDung('MA_DOI_MOI')}`);
 
