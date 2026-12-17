@@ -10,6 +10,7 @@ const { capSoHoaDon } = require('../utils/helpers');
 const banHang = require('../kho/banHang');
 const { laTrungKhoa } = require('../kho/tinh');
 const tinh = require('./tinh');
+const { sqlKhongThu } = require('../utils/danhDauThu');   // KENH-1b: đơn thử không vào báo cáo kênh
 
 const COT_KENH = 'id, ten, tien_to, mau, bat, cong_pn, phi_pn, thue_pn, thu_tu';
 
@@ -122,4 +123,32 @@ async function ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong, ti
 const donCuaMaSan = (q, kenhId, maSanChuan) => q.queryOne(`SELECT dk.luc, o.code FROM pos_don_kenh dk JOIN pos_orders o ON o.id = dk.order_id
   WHERE dk.kenh_id = ? AND dk.ma_san_chuan = ?`, [kenhId, maSanChuan]);
 
-module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, bangGia, dungDong, ghiDonSan, donCuaMaSan };
+// ─── KENH-1b — báo cáo kênh + sổ "sàn đã chuyển" (pos_kenh_chuyen, chỉ thêm) ───
+const COT_KENH_BC = 'k.id AS kenh_id, k.ten, k.tien_to, k.mau, k.thu_tu';
+
+/** Đơn sàn tạo trong [tu, den] (ngày VN, theo created_at) — MỘT câu: tiền của dòng pos_don_kenh + dòng sửa giá (số dòng, Σ (giá kênh − giá bán) × SL).
+ *  `la_thu` = đơn thử (danhDauThu.sqlKhongThu — một vị từ, không viết cứng mã lý do). `kenhId` null = mọi kênh. */
+const donBaoCao = (q, tu, den, kenhId) => q.query(`SELECT ${COT_KENH_BC}, DATE(o.created_at) AS ngay, o.status AS trang_thai,
+    CASE WHEN ${sqlKhongThu('o')} THEN 0 ELSE 1 END AS la_thu, o.total AS tong, dk.tong_gia_kenh, dk.giam_quan, dk.phi, dk.thue, dk.du_kien_ve,
+    (SELECT COUNT(*) FROM pos_order_items i WHERE i.order_id = o.id AND i.sua_gia_boi IS NOT NULL) AS sua_dong,
+    (SELECT COALESCE(SUM((i.gia_kenh - i.unit_price) * i.quantity), 0) FROM pos_order_items i WHERE i.order_id = o.id AND i.sua_gia_boi IS NOT NULL) AS sua_chenh
+  FROM pos_don_kenh dk JOIN pos_orders o ON o.id = dk.order_id JOIN pos_kenh k ON k.id = dk.kenh_id
+  WHERE DATE(o.created_at) BETWEEN ? AND ?${kenhId == null ? '' : ' AND dk.kenh_id = ?'} ORDER BY o.created_at, o.id`, kenhId == null ? [tu, den] : [tu, den, kenhId]);
+
+/** Số "sàn đã chuyển" dùng của mỗi (kênh, tuần) có tuan_tu trong [tu, den]: dòng MỚI NHẤT (id lớn nhất) — MỘT câu, cho báo cáo và Đối soát tuần. */
+const chuyenTrongKhoang = (q, tu, den, kenhId) => q.query(`SELECT ${COT_KENH_BC}, c.id, c.tuan_tu, c.so_tien, c.ghi_chu, c.nguoi, c.luc
+  FROM pos_kenh_chuyen c JOIN pos_kenh k ON k.id = c.kenh_id
+  WHERE c.tuan_tu BETWEEN ? AND ?${kenhId == null ? '' : ' AND c.kenh_id = ?'}
+    AND c.id = (SELECT MAX(x.id) FROM pos_kenh_chuyen x WHERE x.kenh_id = c.kenh_id AND x.tuan_tu = c.tuan_tu)
+  ORDER BY c.tuan_tu, k.thu_tu, k.id`, kenhId == null ? [tu, den] : [tu, den, kenhId]);
+
+/** THÊM một dòng sổ chuyển (sổ chỉ thêm — không hàm sửa / xoá số tiền). Hai đường SQL động đổi CHỮ, không đổi so_tien: xoá tài khoản khách thay SĐT trong
+ *  ghi_chu (xoaTaiKhoan CHU_TU_DO — bài thử B26b khoá theo tên bảng); utils/chuanHoaGio (bước 012 + khôi phục bản sao lưu cũ) lấy MỌI bảng từ sqlite_master và
+ *  đổi giá trị TEXT đúng dạng giờ đuôi Z sang giờ VN (luc ghi bằng getNow nên không đuôi Z) — B26b dò tên bảng nên không thấy đường này. → dòng vừa ghi. */
+async function ghiChuyen(q, { kenhId, tuanTu, soTien, ghiChu, nguoi, luc }) {
+  const kq = await q.run('INSERT INTO pos_kenh_chuyen (kenh_id, tuan_tu, so_tien, ghi_chu, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)',
+    [kenhId, tuanTu, soTien, ghiChu, nguoi, luc]);
+  return { id: Number(kq.lastInsertRowid), kenh_id: kenhId, tuan_tu: tuanTu, so_tien: soTien, ghi_chu: ghiChu, nguoi, luc };
+}
+
+module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, bangGia, dungDong, ghiDonSan, donCuaMaSan, donBaoCao, chuyenTrongKhoang, ghiChuyen };

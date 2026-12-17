@@ -304,6 +304,7 @@ export default function InvoicePrint({
     shipping: order.shipping_fee || 0,
     total: order.total || 0,
     payment_method: order.payment_method,
+    kenh: order.kenh || null,   // KENH-1b: nhãn "🛍 Sàn <kênh>" ở bản in dự phòng
     cash_amount: order.cash_amount,   // LAM-TRON-1: tiền mặt thật thu = cash_amount + lam_tron (dòng làm tròn của tờ dự phòng)
     lam_tron: order.lam_tron,
     tien_le_trang_thai: order.tien_le_trang_thai,   // vao_vi → dòng "Tiền lẻ cộng vào ví" (cùng chữ tờ HD-1)
