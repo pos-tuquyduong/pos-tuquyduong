@@ -461,6 +461,17 @@ async function main() {
       const dX = await dongMa(don.xoa.ma);
       const vuong = [...(await bb('I1')), ...(await bb('I2'))].filter((d) => !dX || d.includes(dX.code) || d.startsWith('lỗi') || d.startsWith('không có'));
       k('G3b bất biến I1 + I2 (đối soát) không báo mã đã nhận tiền thừa của đơn bị xoá là mồ côi / dùng sai', !!dX && vuong.length === 0, J([dX?.code, vuong.slice(0, 3)]));
+      // G3c: I1 tính lúc dùng theo nhap_luc — mã chỉ nhập qua App, đơn (tạm) huỷ TRƯỚC lúc nhập → báo; huỷ SAU lúc nhập → không báo. Trả đơn về như cũ.
+      const m = await mot(`SELECT s.code, o.id, o.status, o.cancelled_at FROM pos_signup_codes s JOIN pos_orders o ON o.id = s.order_id
+        WHERE s.nhap_luc IS NOT NULL AND s.claimed_at IS NULL AND s.diem_nhan_luc IS NULL AND o.payment_status = 'paid' ORDER BY s.id LIMIT 1`).catch(() => null);
+      const i1Co = async (luc) => {
+        await db.run("UPDATE pos_orders SET status = 'cancelled', cancelled_at = ? WHERE id = ?", [luc, m.id]);
+        return (await bb('I1')).some((d) => d.includes(m.code) || d.startsWith('lỗi') || d.startsWith('không có'));
+      };
+      const truoc = m ? await i1Co('2000-01-01T00:00:00') : null;
+      const sau = m ? await i1Co('2999-01-01T00:00:00') : null;
+      if (m) await db.run('UPDATE pos_orders SET status = ?, cancelled_at = ? WHERE id = ?', [m.status, m.cancelled_at, m.id]);
+      k('G3c bất biến I1 với mã chỉ nhập qua App: đơn huỷ trước lúc nhập → báo; huỷ sau lúc nhập → không báo', !!m && truoc === true && sau === false, J([m?.code, truoc, sau]));
     }
     const XT = napCjs(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'));
     imLang();
