@@ -421,7 +421,8 @@ async function main() {
       const cu = addDaysToDateString(homNay, -5), sdtThu = '0937999001';
       await db.run('UPDATE pos_orders SET customer_phone = ?, created_at = ?, cancelled_at = ? WHERE id = ?', [sdtThu, cu + 'T10:00:00', cu + 'T11:00:00', idI3]);
       await db.run('UPDATE pos_hoan_tien_mat SET luc = ? WHERE order_id = ?', [cu + 'T11:00:00', idI3]);
-      await db.run("INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, nguoi, luc) VALUES ('ket', ?, 0, 'thu', ?)", [addDaysToDateString(homNay, -3), getNow()]);
+      // két đếm TRƯỚC ngày đơn (mốc) + két đếm SAU (két chứa tiền ngày đơn) — ketBiDoi chỉ tính két có mốc trước nó
+      for (const lui of [-7, -3]) await db.run("INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, nguoi, luc) VALUES ('ket', ?, 0, 'thu', ?)", [addDaysToDateString(homNay, lui), getNow()]);
       const kq = await lietKe({ sdt: [sdtThu] });
       const ma = (await don(idI3)).code;
       k('I3 dọn đơn thử: đơn vãng lai +250 đã huỷ ở ngày két đã đếm (két +43.000 − 43.000 = 0) → được dọn, không giữ',
