@@ -26,13 +26,13 @@ module.exports = (loiGhiKho) => {
     } catch (e) { loiMayChu(res, e, 'đọc làm lại'); }
   });
 
-  // Tờ in trình duyệt của một lượt ĐÃ làm (trạm chưa bật, hoặc lượt vừa được duyệt) — không giá, không mã gì ngoài đơn.
-  router.get('/lam-lai/:id/in', NHAN_VIEN, async (req, res) => {
+  // Trạm chưa bật: quầy in tờ của một lượt ĐÃ làm bằng trình duyệt — mỗi lần gọi ghi một lần in (tờ sau ghi "IN LẠI · LẦN n"). Không giá.
+  router.post('/lam-lai/:id/in', NHAN_VIEN, async (req, res) => {
     try {
       const id = soId(req.params.id);
-      const l = id ? await csdl.queryOne("SELECT id FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'", [id]) : null;
-      const du = l ? await H.duLieuLamLai(id) : null;
-      return du ? res.json({ du_lieu: du }) : tra(res, [404, 'KHONG_THAY_LUOT', 'Không thấy lượt làm lại đã làm']);
+      if (id && (await H.docTram()).ma_bam) return tra(res, [409, 'TRAM_DANG_BAT', 'Trạm in đang bật — tờ làm lại đã vào hàng in của trạm']);
+      const kq = id ? await H.inTrinhDuyetLamLai(id, req.user.username) : null;
+      return kq ? res.json(kq) : tra(res, [404, 'KHONG_THAY_LUOT', 'Không thấy lượt làm lại đã làm']);
     } catch (e) { loiMayChu(res, e, 'đọc tờ làm lại'); }
   });
 
@@ -47,10 +47,7 @@ module.exports = (loiGhiKho) => {
       const nguoiDuyet = typeof b.nguoi_duyet === 'string' && b.nguoi_duyet ? b.nguoi_duyet : null;
       const kq = await motLan({ ma: b.ma_gui, duong: 'kho/lam-lai', nguoi: req.user.username, than: { order_id: orderId, dong: k.dong, nguoi_duyet: nguoiDuyet } },
         (tx) => lamLai.tao(tx, { orderId, dong: k.dong, nguoiDuyet, user: req.user, luc: getNow() }));
-      const body = kq.body || {};
-      // tờ trình duyệt đính SAU chongTrung (không lưu vào sổ chống trùng) — bấm lần hai cũng nhận lại tờ
-      if (kq.status === 200 && body.lam_lai?.trang_thai === 'da_lam' && !body.tram) body.du_lieu = await H.duLieuLamLai(body.lam_lai.id);
-      return res.status(kq.status).json(body);
+      return res.status(kq.status).json(kq.body || {});   // trạm chưa bật: quầy gọi POST /lam-lai/:id/in để in (đếm lần in)
     } catch (e) { loiGhiKho(res, e); }
   });
 
