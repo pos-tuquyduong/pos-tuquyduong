@@ -22,6 +22,7 @@ cùng đơn · K5: huỷ đơn hiện nay vẫn chạy như cũ. Đột biến V
 
 ## Phạm vi
 - viec/HOAN-TIEN-2/**
+- cong_cu/gia_lap/**
 - server/**
 - client/src/pages/**
 - client/src/components/**
@@ -46,3 +47,19 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi luật huỷ đơn đang chạy ngoài phần phiếu nêu. `ban_mau_pos/` chỉ sửa sau khi kế hoạch được duyệt.
+
+## Chủ quán DUYỆT kế hoạch a0af54bb (17.12.2026 07:56, chat POS bàn 51 ghi) — LUẬT. Chủ quán: "đảm bảo logic chuẩn và phải sync với toàn hệ thống"
+- **Q1 (đổi):** hộp hoàn có **3 cách: Tiền mặt · Chuyển khoản · Vào tài khoản** (cách thứ 3 CHỈ hiện khi đơn có khách có tài khoản; tiền vào ví ngay, két không trừ, dòng ví
+  "Hoàn tiền đơn #…" do máy chủ ghi sẵn câu). Phần khách trả bằng VÍ vẫn chỉ hoàn về ví. Trần tiền mặt / CK = phần khách trả tiền mặt + CK (trừ đã hoàn / đã đền); trần "vào tài khoản"
+  = phần tiền mặt + CK còn hoàn được (khách đổi tiền mặt thành tiền ví — không ngược lại).
+- **Q2:** chủ quán tự làm thẳng bằng PIN; quản lý và nhân viên gửi yêu cầu + chọn người duyệt (cả 3 cách, một luồng). **Q3** như Cần duyệt hiện nay. **Q4** danh sách người duyệt như đề xuất.
+- **Q5:** trả lượt mã giảm chỉ khi hoàn HẾT hoặc huỷ. **Q6** phiếu chi in trình duyệt 80 mm, "IN LẠI · LẦN n". **Q7** két trừ lúc DUYỆT (cách Tiền mặt).
+- **Q8 · Q10 · Q11:** theo đề xuất. **Q9:** thêm `cong_cu/gia_lap/**` vào Phạm vi (đã thêm), sửa I19 · I8 · I1 như đề xuất (+ khoản hoàn vào ví).
+- **Q12:** App KH thấy khoản hoàn: thêm trường mới (vd `hoan_ngoai` + cách hoàn) vào đơn trên App, không đổi trường cũ; hợp đồng + PHIEN_BAN; chat báo App KH khi gộp.
+- **Q13 (đổi — cách B, chủ quán xem demo 17.12 03:40):** báo cáo doanh thu trừ khoản hoàn vào **NGÀY HOÀN**: mỗi ngày 3 dòng "Tiền bán · Hoàn trả (đơn #, ngày bán) · Doanh thu thuần".
+  Ngày bán đã chốt KHÔNG sửa. Áp mọi chỗ ra doanh thu: reports.js `/daily` · `/sales` · `/staff`, doiSoat `soSach`, màn Báo cáo / Hôm nay; hoàn hết = cũng ghi vào ngày hoàn
+  (đơn KHÔNG còn bị rút khỏi doanh thu ngày bán) — kế hoạch nêu đơn cũ đã hoàn trước bản này xử lý thế nào (giữ như cũ, ghi Phát hiện).
+- **Đồng bộ toàn hệ thống (K4):** mọi đường ra tiền khách cùng một vị từ "khách nhận lại ≤ đã trả": huỷ đơn, duyệt hoàn cũ (refunds.js), đền bù, kết thúc gói, Sàn huỷ (KENH-1a),
+  và LAM-TRON-1a (tiền lẻ vào ví / làm tròn — `tienDaTraTheoDong` có `lam_tron`). Kế hoạch lập bảng từng đường.
+- **Thứ tự:** code SAU khi LAM-TRON-1a gộp (cùng vùng huỷ / hoàn + tienDaTra). Chat ghép main vào nhánh rồi gửi `tiep` (máy mây không tự ghép main được).
+
