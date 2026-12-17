@@ -387,3 +387,11 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
 - **BỎ** — người gác chặn merge / rebase khi chat sửa phiếu song song: chủ ý của khung ("gộp là việc của chủ quán"); chat xử lý phía GitHub.
 
 HEAD ĐÃ KIỂM: 1bd7ce70
+
+Chat ghép main (#238–#242: KHO-2c · MANKHACH-2a · LAM-LAI-1 · LAM-TRON-1a) vào nhánh 17.12 tối. Xung đột 11 file, giải: giữ CẢ HAI phía (I21 LAM-TRON + I22 KENH-1b → 21 bất biến;
+thu_gia_lap "21 bất biến"; thu_DOISOAT1 A1 21/20 và trần SQL nền 57 = 54 + I21 + đọc hạn tiền thừa + I22; backup.js thêm cả pos_kenh_chuyen lẫn kho_lam_lai*; doiSoat.js I21 + I22;
+inPhieu.js số nội bộ + giờ làm lại; bản mẫu tem có số nội bộ + dòng LÀM LẠI — chay_thu.sh 381 · 0). Bước `090_kenh_chuyen.js` → `092_kenh_chuyen.js` (+ thu_KENH1b B1/B1b/B26b).
+Chạy lại trên bản ghép: thu_KENH1b 109·0 · thu_gia_lap 210·0 · thu_DOISOAT1 140·0 · thu_KENH1a 97·0 · thu_LAMTRON1 82·0 · thu_LAMLAI1 79·0 · thu_HD1 159·0 · thu_SAOLUU2 41·0 ·
+thu_INTHU1 53·0 · thu_TOPPING1 106·0.
+HEAD ĐÃ KIỂM: c8bdb980
+
