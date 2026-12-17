@@ -55,6 +55,8 @@ mới y như 1a, đơn CK không có tiền thừa. Đột biến mỗi vế (b�
 - ban_mau_pos/thu/thu_lamtron.js
 - kiem_tra_truoc_khi_giao.js
 - client/src/pages/Customers.jsx
+- cong_cu/gia_lap/kich_ban.js
+- cong_cu/thu_P20.js
 
 ## Ngân sách
 Vừa (~800 dòng gồm bài thử). Vượt 1.200 → dừng, đề xuất chia.
@@ -81,3 +83,7 @@ khách mới qua QR bill) và 7 đề nghị App KH. Duyệt §2–§7 phương 
 - **X9** sửa luôn trong 1b (điều kiện `status = 'completed'` ở 2 câu đếm `doiSoat.js`, có ca thử + đột biến).
 - Bước nâng cấp **095**; bất biến mới (nếu có) `I24`. Hợp đồng **v60** — nếu lúc gộp main đã có v60 của việc khác, chat đánh lại số.
 - Phải gộp TRƯỚC 21.12. Code bắt đầu ngay.
+
+## Chat ghi thêm (18.12.2026 sáng, lúc ghép) — Phạm vi
+- Thêm ĐÚNG TÊN `cong_cu/gia_lap/kich_ban.js` và `cong_cu/thu_P20.js` (file luật, cổng A6): hai chỗ chỉ đổi cách đọc mã bill từ kho vì S7 (đơn có SĐT không trả
+  `signup_code`) + dựng mã dạng cũ trong bài P20 — hành vi đã duyệt ở §12 S7, có ca thử. Không đổi gì khác.
