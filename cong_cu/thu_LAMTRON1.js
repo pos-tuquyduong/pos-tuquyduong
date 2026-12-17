@@ -302,9 +302,9 @@ async function main() {
     k('E1 huỷ vãng lai +250 chờ nhận → hoàn két 43.000, trạng thái cho → huy', r.status === 200 && (await hoanTM(v1.order.id)) === 43000 && o.tien_le_trang_thai === 'huy',
       moTa(r) + ' ' + J([await hoanTM(v1.order.id), o.tien_le_trang_thai]));
   } else khong('E1');
-  if (v2.order) {
-    const r = await huy(v2.order.id);
-    k('E2 huỷ vãng lai −250 → hoàn két 42.000 (đúng số khách đưa)', r.status === 200 && (await hoanTM(v2.order.id)) === 42000, moTa(r) + ' ' + J(await hoanTM(v2.order.id)));
+  if (v4.order) {   // −499 (không dùng đơn −250: cặp +250 / −250 bù nhau làm E4 xanh oan khi chưa vá huỷ)
+    const r = await huy(v4.order.id);
+    k('E2 huỷ vãng lai 42.499 tròn −499 → hoàn két 42.000 (đúng số khách đưa)', r.status === 200 && (await hoanTM(v4.order.id)) === 42000, moTa(r) + ' ' + J(await hoanTM(v4.order.id)));
   } else khong('E2');
   if (t1.order) {
     const r = await huy(t1.order.id);
