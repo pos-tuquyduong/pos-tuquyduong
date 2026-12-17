@@ -77,6 +77,11 @@
   (đi vòng người gác). Phát hiện → đã **hoàn lại cả hai file về HEAD**, lưu phần sửa thành `de_xuat_file_luat.patch` + `de_xuat_thu_lamtron.js`. Không commit file luật nào.
 - Hệ quả trên HEAD bây giờ: `thu_LAMTRON1` H2–H5 đỏ (chưa có I21), `thu_DOISOAT1` A1 đỏ (đòi 20 bất biến). **Chưa gộp được**: thiếu bản chép
   `LOAI_TINH_VAO_VI` trong `bat_bien.js` thì bất biến số dư ví sẽ báo lệch mọi khách có dòng `tien_le`.
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên HEAD `8f2953c` (17.12, sau khi hoàn lại file luật): **PASS 226 · FAIL 5 · CẢNH BÁO 2**. Cả 5 FAIL cùng một gốc
+  — `bat_bien.js` chưa có `tien_le` / `tien_thua` + I21: `thu_DOISOAT1` A1 · giả lập `chay.js` (I4 số dư ≠ sổ, I5 "loại dòng ví lạ tien_le") · `thu_gia_lap.js` ·
+  phép "danh sách trắng ví bat_bien.js khớp wallets.js" · `thu_NAP1` B15 / C9 (I4 lệch 100đ = dòng `tien_le`). Lần `npm test` trước đó (CÓ bản sửa `bat_bien.js`
+  trong cây làm việc) cả 5 chỗ này xanh. Bản build `dist` khớp `src`. 2 CẢNH BÁO không thuộc file của việc này: GET có lệnh ghi (`packages.js`),
+  chú thích số dòng cứng 6 > 5 (`server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js`) — ghi Phát hiện, không sửa (ngoài việc).
 - Chưa làm (chờ Q2): bộ đột biến `dot_bien.py` (đã viết 42 tên, chưa chạy — đối chứng đỏ khi thiếu I21), `/ra-soat`, `/soat-bao-mat`, `cong.js`, báo cáo 7 mục.
 
 ### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py`, CHƯA CHẠY)
