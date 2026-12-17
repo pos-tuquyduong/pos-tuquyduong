@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { qrSvg } from '../utils/veQr';
-import { tienDuPhong } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
+import { tienDuPhong, nhomMa } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
 import { diaChiHien } from '../utils/diaChi';   // SO-DIA-CHI-1: không in mã vị trí làm chữ
 
 // Sample data for preview
@@ -629,7 +629,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
           <div style={{ textAlign: 'center', fontSize: '0.9em' }}>
             <div style={{ color: '#666', marginBottom: '1mm' }}>{data.signup_nhan || 'Mã ưu đãi khách mới'}</div>
             <div style={{ fontWeight: 'bold', fontSize: '1.3em', letterSpacing: '2px', marginBottom: '1mm' }}>
-              {data.signup_code}
+              {nhomMa(data.signup_code)}{/* LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" */}
             </div>
             {/* POS-NHANDIEM-UI-v1: chu do MAY CHU dung san (orders.js) roi gui kem
                 ma. Bill chi in, khong tu tinh — doi chuong trinh thi sua MOT cho.
