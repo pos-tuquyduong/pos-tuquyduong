@@ -118,7 +118,8 @@ async function main() {
   const datCo = async (bang, id, bat) => { try { await db.run(`UPDATE ${bang} SET tich_diem = ? WHERE id = ?`, [bat ? 1 : 0, id]); } catch { /* gốc chưa có cột → ca đỏ */ } };
   const napTay = (sdt, tien) => goi('POST', '/pos/wallets/topup', { phone: sdt, amount: tien, customer_name: 'Khách DIEM-MON-1', payment_method: 'cash' });
   const den = (o, p, tien, sl = 1) => goi('POST', '/pos/damages', { order_id: o.id, product_code: p.code, quantity: sl, reason: 'damaged', action: 'refund', refund_amount: tien });
-  const nhanMa = (o, sdt) => goi('POST', '/pos/signup-codes/nhan-diem', { code: o.signup_code, phone: sdt });
+  // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+  const nhanMa = async (o, sdt) => goi('POST', '/pos/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [o.id]))?.code, phone: sdt });
   const q = (sql, a) => db.query(sql, a);
   const lechI8 = async () => { try { return await BAT_BIEN.I8(q, {}); } catch (e) { return [`I8 sập: ${e.message}`]; } };
   const tatCaDon = [];
@@ -321,6 +322,7 @@ async function main() {
   const s13c = sdtMoi();
   const t13c = ghi(await ban({ customer_phone: s13c, items: X2Y, cash_amount: 160000 }));
   const r13c = t13c.order ? await den(t13c.order, Y, 30000) : t13c;
+  k('T13s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', !!t13c.order && !t13c.order.signup_code && !!(await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [t13c.order.id]))?.code, String(t13c.order?.signup_code));
   const n13c = t13c.order ? await nhanMa(t13c.order, s13c) : t13c;
   k('T13c đơn có SĐT (120), đền Y 30.000 → 90; nhận mã ×2: +120, trừ thêm 30 cùng lúc → 180 (báo cộng 90)',
     r13c.status === 200 && n13c.status === 200 && n13c.diem_cong === 90 && (await diemCua(t13c)) === 180, `${moTa(r13c)} · ${moTa(n13c)} cộng ${n13c.diem_cong} · ${await diemCua(t13c)}`);

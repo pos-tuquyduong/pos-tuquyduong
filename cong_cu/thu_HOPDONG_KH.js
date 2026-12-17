@@ -461,7 +461,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idDiaChi = null, idTinKm = null;
+  let tk = null, maBill = null, maDiem = null, maNhap = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idDiaChi = null, idTinKm = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -473,6 +473,7 @@ async function main() {
     'POST /toi/dong-y': () => ({ phien_ban: 1 }),   // v39 (DONG-Y-1)
     'POST /nhan-ma-bill': () => ({ ma: maBill }),
     'POST /nhan-diem': () => ({ ma: maDiem }),
+    'POST /nhap-ma-bill': () => ({ ma: maNhap }),   // v60 (LAM-TRON-1b): mã 8 số của một đơn vãng lai riêng (chuanBi)
     'PUT /pin': () => ({ pin: '1234', pin_lai: '1234' }),
     'POST /gio/bao-gia': gioMau,
     'POST /don': datMau,
@@ -519,6 +520,7 @@ async function main() {
       created_at) VALUES (?, 'topup', 80000, 0, 0, 80000, NULL, 'cash', NULL, 'thu', ?)`, [SDT, getNow()]);
     maBill = (await don()).signup_code;
     maDiem = (await don()).signup_code;
+    maNhap = (await don()).signup_code;
     // VOUCHER-2 Q11(a) (chủ quán Q2 11.11 + Q9 12.11): nhận mã bill phát voucher theo MẪU (y cấu hình trên: 10 % cả đơn) và chỉ cho tài khoản tạo SAU
     // lúc in bill — khách mẫu đăng nhập trước khi có bill, nên ghi giờ in của mã bill mẫu = giờ tạo tài khoản (cùng giây vẫn nhận).
     await datCaiDat('signup_mau_voucher_id', Number((await db.run(`INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay,

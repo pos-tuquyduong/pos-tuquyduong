@@ -103,8 +103,9 @@ async function phanG() {
   k('G11 món có hạng: giá gốc gạch ngang + giá hạng (và dạng chữ cho máy in thô)', q.mon[0].tien === '43.200đ' && q.mon[0].tien_goc === '48.000đ' && q.mon[0].chu_giam === 'Giá gốc 48.000 → 43.200' && q.mon[0].ghi_chu === 'Ít đường', JSON.stringify(q.mon[0]));
   const le = dungHoaDon(HD_LE, CD, { lien: 'khach' });
   k('G12 khách lẻ không hạng: không dòng giảm hạng, không mục điểm, món không gạch giá', !khoa(le.tien).includes('giam_hang') && le.diem.length === 0 && le.mon[0].tien_goc === '' && le.mon[0].chu_giam === '');
-  k('G13 khách lẻ có mã N=7: ô "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)" + mã', le.ma_diem?.chu === 'MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)' && le.ma_diem.ma === 'TQD-ABCDEFGHJKMN', JSON.stringify(le.ma_diem));
-  k('G14 QR của khách lẻ có mã: mã điền sẵn vào đường dẫn', le.dau.qr === 'https://app.example.vn/?ma=TQD-ABCDEFGHJKMN', le.dau.qr);
+  // LAM-TRON-1b: ô mã ghi hạn ("trước HH:mm dd/mm"; dữ liệu thiếu giờ hết hạn → "trong N giờ"); QR = trang tải App, KHÔNG mang mã
+  k('G13 khách lẻ có mã N=7: ô "MÃ NHẬN ĐIỂM +7 điểm · trong 24 giờ" + mã', le.ma_diem?.chu === 'MÃ NHẬN ĐIỂM +7 điểm · trong 24 giờ' && le.ma_diem.ma === 'TQD-ABCDEFGHJKMN', JSON.stringify(le.ma_diem));
+  k('G14 QR của khách lẻ có mã: QR trang App KHÔNG mang mã (mẫu có {ma} vẫn bỏ)', le.dau.qr === 'https://app.example.vn/', le.dau.qr);
   k('G15 QR của khách quen (không mã): bỏ phần ?ma=…', dungHoaDon(HD_QUEN, CD).dau.qr === 'https://app.example.vn/', dungHoaDon(HD_QUEN, CD).dau.qr);
   k('G16 Ô địa chỉ App KH trống → KHÔNG QR (không in QR chết)', dungHoaDon(HD_LE, {}).dau.qr === '' && dungHoaDon(HD_LE, { invoice_kh_url: '   ' }).dau.qr === '');
   const n0 = (o) => dungHoaDon({ ...HD_LE, ma_nhan_diem: { ma: 'TQD-X', diem: 0, uu_dai: false, han_gio: 24, ...o } }, CD);
@@ -158,8 +159,8 @@ async function phanG() {
   const nhan = dungHoaDon(HD_QUEN, { invoice_chu_nhan_khach: 'Quý khách', invoice_chu_nhan_nv: 'Thu ngân' });
   k('G71 nhãn "Khách:" / "NV:" trên bill sửa được (không còn chữ cứng); mặc định "Khách" / "NV"', nhan.dau.nhan_khach === 'Quý khách' && nhan.dau.nhan_nv === 'Thu ngân' && dungHoaDon(HD_QUEN, {}).dau.nhan_khach === 'Khách' && dungHoaDon(HD_QUEN, {}).dau.nhan_nv === 'NV');
   const qr0 = (o) => dungHoaDon({ ...HD_LE, ma_nhan_diem: { ma: 'TQD-X', diem: 0, uu_dai: false, han_gio: 24, ...o } }, CD).dau.qr;
-  k('G72 mã không còn dùng được (N = 0, không ưu đãi: đã dùng / hết hạn / đơn huỷ) → QR trần, KHÔNG `?ma=` chết; còn ưu đãi → QR mang mã',
-    qr0({}) === 'https://app.example.vn/' && qr0({ uu_dai: true }) === 'https://app.example.vn/?ma=TQD-X' && qr0({ diem: 3 }) === 'https://app.example.vn/?ma=TQD-X', qr0({}));
+  k('G72 QR luôn trần (LAM-TRON-1b): mã đã dùng / còn ưu đãi / còn điểm đều KHÔNG `?ma=`',
+    qr0({}) === 'https://app.example.vn/' && qr0({ uu_dai: true }) === 'https://app.example.vn/' && qr0({ diem: 3 }) === 'https://app.example.vn/', [qr0({}), qr0({ uu_dai: true }), qr0({ diem: 3 })].join(' | '));
   const cong0 = dungHoaDon({ ...HD_QUEN, diem: { truoc: 320, doi_qua: 0, cong: 0, hien_co: 320 } }, {});
   k('G73 khách quen đơn 0 điểm (Flash / huỷ): KHÔNG in dòng "Cộng đơn này +0"; vẫn có điểm trước và hiện có', bang(khoa(cong0.diem), ['tieu_de_diem', 'diem_truoc', 'diem_co']), khoa(cong0.diem));
   const cm = P.chuMacDinhCuaQuan || (() => ({}));   // gốc chưa có hàm → ca đỏ, không sập
@@ -450,9 +451,10 @@ async function phanA(P) {
   await datCaiDat('nhandiem_enabled', 0);
   const rTat = await ban({ payment_method: 'cash', cash_amount: 25000 });
   const aTat = await hd(rTat.order.id);
-  k('A15 chương trình nhận điểm TẮT: có mã, N = 0, ưu đãi khách mới tắt → client không in ô', aTat.h?.ma_nhan_diem?.diem === 0 && aTat.h.ma_nhan_diem.uu_dai === false, JSON.stringify(aTat.h?.ma_nhan_diem));
+  // LAM-TRON-1b (S6): nhân điểm TẮT → bill hứa điểm ×1 (cùng hệ số cửa nhập mã App) — không còn N = 0
+  k('A15 chương trình nhận điểm TẮT: có mã, N = 25 (×1), ưu đãi khách mới tắt', aTat.h?.ma_nhan_diem?.diem === 25 && aTat.h.ma_nhan_diem.uu_dai === false, JSON.stringify(aTat.h?.ma_nhan_diem));
   await datCaiDat('signup_enabled', 'true');
-  k('A16 ưu đãi khách mới bật: cờ uu_dai = true (N vẫn 0)', (await hd(rTat.order.id)).h?.ma_nhan_diem?.uu_dai === true && (await hd(rTat.order.id)).h.ma_nhan_diem.diem === 0);
+  k('A16 ưu đãi khách mới bật: cờ uu_dai = true (N vẫn 25 — ×1)', (await hd(rTat.order.id)).h?.ma_nhan_diem?.uu_dai === true && (await hd(rTat.order.id)).h.ma_nhan_diem.diem === 25);
   await datCaiDat('nhandiem_enabled', 1); await datCaiDat('signup_enabled', 'false');
   await datCaiDat('loyalty_enabled', 'false');
   k('A17 tích điểm TẮT: N = 0', (await hd((await ban({ payment_method: 'cash', cash_amount: 25000 })).order.id)).h?.ma_nhan_diem?.diem === 0);
@@ -634,7 +636,7 @@ async function phanA(P) {
       && dong.tien.at(-2)?.khoa === 'lam_tron' && dong.tien.at(-2)?.tien === '+500đ' && dong.tien.at(-1)?.khoa === 'phai_tra' && dong.tien.at(-1)?.tien === '46.000đ'
       && dong.dau.qr === 'https://app.example.vn/' && dong.dau.so_bill === H.don.so_bill, JSON.stringify(dong.tien));
     const dongLe = P.dungHoaDon(a1.h, { invoice_kh_url: 'https://app.example.vn/?ma={ma}' });
-    k('A33 khách lẻ thật: QR mang đúng mã nhận điểm của đơn; chữ N = 50', dongLe.dau.qr === `https://app.example.vn/?ma=${r1.order.signup_code}` && dongLe.ma_diem?.chu.includes('+50 điểm'), `${dongLe.dau.qr} · ${dongLe.ma_diem?.chu}`);
+    k('A33 khách lẻ thật: QR trang App KHÔNG mang mã (LAM-TRON-1b); ô mã đúng mã của đơn; chữ N = 50', dongLe.dau.qr === 'https://app.example.vn/' && dongLe.ma_diem?.ma.replace(' ', '') === r1.order.signup_code && dongLe.ma_diem?.chu.includes('+50 điểm'), `${dongLe.dau.qr} · ${dongLe.ma_diem?.chu}`);
   }
 
   // cài đặt: máy chủ từ chối khoá ẩn mục bắt buộc

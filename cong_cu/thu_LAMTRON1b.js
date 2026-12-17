@@ -454,9 +454,9 @@ async function main() {
     if (typeof B.chay === 'function') {
       const a = await chay({ signup_enabled: '1', invoice_kh_url: '', invoice_chu_chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn',
         invoice_chu_ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)' });
-      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · trước {het_han}"',
+      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · {het_han}"',
         a.signup_enabled === '0' && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường'
-        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · trước {het_han}', J(a));
+        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}', J(a));
       const b = await chay({ invoice_kh_url: 'https://abc.vn/dk?ma={ma}' });
       const c = await chay({ invoice_kh_url: 'https://abc.vn/app', invoice_chu_chu_qr: 'Quét mã của quán', invoice_chu_ma_diem: 'Mã điểm của quán ({gio} giờ)' });
       k('H3 URL còn {ma} → .../tai; URL chủ quán gõ khác + chữ đã sửa (QR, ô mã) → giữ nguyên', b.invoice_kh_url === 'https://tuquyduong.com/tai' && c.invoice_kh_url === 'https://abc.vn/app'

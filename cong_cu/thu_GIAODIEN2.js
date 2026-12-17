@@ -171,7 +171,9 @@ async function main() {
   muc('C1 · Customers.jsx hết chữ / thẻ đồng bộ SX');
   const cu = SX('pages', 'Customers.jsx');
   k('C1a hết "đồng bộ", "Gói đăng ký", "Gói đang dùng", "Ghi chú SX", "hệ thống SX", cờ is_synced / is_pending', !/đồng bộ|Gói đăng ký|Gói đang dùng|Ghi chú SX|hệ thống SX|is_synced|is_pending|\bSX\b/.test(cu));
-  k('C1b câu sau khi thêm khách: "Đã thêm khách <tên>." (giữ phần voucher), vẫn gọi registrationsApi.create (K5)', /Đã thêm khách \$\{[^}]+\}\.\$\{phat\}/.test(cu) && /registrationsApi\.create\(/.test(cu));
+  // LAM-TRON-1b (X11): bỏ ô "mã trên bill" + phần voucher của câu — ưu đãi khách mới qua mã bill đã tắt
+  k('C1b câu sau khi thêm khách: "Đã thêm khách <tên>." (không còn phần voucher / gọi /signup-codes/claim), vẫn gọi registrationsApi.create (K5)',
+    /Đã thêm khách \$\{[^}]+\}\.`/.test(cu) && !/signup-codes\/claim/.test(cu) && /registrationsApi\.create\(/.test(cu));
   k('C1c "Ghi chú:" thay "Ghi chú SX:"; câu khách chưa có SĐT mới', /Ghi chú: \{/.test(cu) && /Khách chưa có SĐT — sửa thông tin khách để thêm SĐT trước/.test(cu));
   k('C1d chú thích đầu file không còn nói "khách từ SX"', !/từ SX|\bSX\b/.test((DOC('client', 'src', 'pages', 'Customers.jsx').match(/^\/\*\*[\s\S]*?\*\//) || [''])[0]));
   muc('C2 · Orders.jsx');

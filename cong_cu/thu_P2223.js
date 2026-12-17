@@ -376,21 +376,24 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[E] nhận điểm bằng mã bill (/nhan-diem): Flash 0 điểm · hệ số MỘT hàm · bill chưa thu');
-  const nhan = (r, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: r.order?.signup_code, phone: sdt });
-  const daNhan = (r) => mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE code = ?', [r.order?.signup_code]);
+  // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+  const nhan = async (r, sdt) => goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order?.id]))?.code, phone: sdt });
+  const daNhan = (r) => mot('SELECT diem_nhan_luc FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order?.id]);
   {
     const s1 = sdtMoi();
     const b1 = await trongFlash(() => ban({ customer_phone: s1, items: [mon(0)], payment_method: 'cash', cash_amount: 20000 }));
     const n1 = await nhan(b1, s1);
-    k('E1c bill đơn Flash KHÔNG hứa điểm (nhân điểm đang bật, voucher tắt → bill in "Ma don hang", không lời hứa)', b1.status === 200
-      && b1.order.signup_nhan === 'Ma don hang' && b1.order.signup_loi === null, `bill "${b1.order?.signup_nhan}" · "${b1.order?.signup_loi}"`);
+    k('E1c (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho — đơn Flash: không mã, không chữ ô mã', b1.status === 200
+      && !b1.order.signup_code && !b1.order.signup_nhan && !b1.order.signup_loi && !!(await daNhan(b1)), `bill "${b1.order?.signup_code}" · "${b1.order?.signup_nhan}" · "${b1.order?.signup_loi}"`);
     k('E1 đơn Flash đã thu → /nhan-diem 400 DON_FLASH_KHONG_DIEM, 0 dòng điểm, mã chưa bị tiêu', b1.status === 200 && Number(b1.order.flash_discount) > 0
       && n1.status === 400 && n1.code === 'DON_FLASH_KHONG_DIEM' && await diemDon(b1.order.id) === 0 && (await daNhan(b1))?.diem_nhan_luc === null,
     `${moTa(b1)} / ${moTa(n1)} · điểm ${await diemDon(b1.order?.id)}`);
     const s1b = sdtMoi();
     const b1b = await ban({ customer_phone: s1b, items: [mon(2)], payment_method: 'cash', cash_amount: 50000 });
     const n1b = await nhan(b1b, s1b);
-    k('E1d (K5) bill đơn thường vẫn hứa "gap 2 diem"', String(b1b.order?.signup_loi).includes('gap 2 diem'), `bill "${b1b.order?.signup_loi}"`);
+    const bl = await ban({ items: [mon(2)], payment_method: 'cash', cash_amount: 50000 });   // LAM-TRON-1b: tờ dự phòng chỉ in ô mã cho đơn vãng lai
+    k('E1d (K5) bill đơn thường vãng lai vẫn in "MÃ NHẬN ĐIỂM" + "Nhập mã trong App trước …"', bl.order?.signup_nhan === 'MÃ NHẬN ĐIỂM'
+      && String(bl.order?.signup_loi).startsWith('Nhập mã trong App trước '), `bill "${bl.order?.signup_nhan}" · "${bl.order?.signup_loi}"`);
     k('E1b (K5) đơn thường đã thu 50.000 (50 điểm lúc bán) → /nhan-diem 200, tổng 50 × 2 = 100', n1b.status === 200 && await diemDon(b1b.order.id) === 100,
       `${moTa(n1b)} · ${await diemDon(b1b.order?.id)}`);
     const s3 = sdtMoi();
@@ -440,8 +443,9 @@ async function main() {
       const s = sdtMoi();
       const b = await ban({ customer_phone: s, items: [mon(2)], payment_method: 'cash', cash_amount: 50000 });
       const n = await nhan(b, s);
-      k(`${ten} → bill hứa "gap ${dung} diem" VÀ /nhan-diem cộng tổng 50 × ${dung} = ${50 * dung}`, b.status === 200
-        && String(b.order.signup_loi).includes(`gap ${dung} diem`) && n.status === 200 && await diemDon(b.order.id) === 50 * dung,
+      // LAM-TRON-1b: tờ dự phòng không còn in số hệ số (đơn có SĐT không in ô mã — S7); hệ số do MỘT hàm (heSoNhapMa) cho bill HD-1 và cửa nhập mã
+      k(`${ten} → /nhan-diem cộng tổng 50 × ${dung} = ${50 * dung}`, b.status === 200
+        && n.status === 200 && await diemDon(b.order.id) === 50 * dung,
       `${moTa(b)} · bill "${b.order?.signup_loi}" / ${moTa(n)} · ${await diemDon(b.order?.id)}`);
     }
     await datCaiDat('nhandiem_he_so', 2);

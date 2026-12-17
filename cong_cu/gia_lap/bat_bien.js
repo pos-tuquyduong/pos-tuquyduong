@@ -149,10 +149,17 @@ const BAT_BIEN = {
     const coSo = so((await q("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_balance_transactions'"))[0]?.n);
     // DIEM-MON-1: kho đã chạy bước 024 (pos_orders có tien_hang_diem — cùng bước thêm pos_order_items.tich_diem) → đọc phần tiền tích điểm đã
     // lưu, cờ dòng gói và tiền đền của món tắt. Kho dữ liệu tay (không cột) → như trước.
-    const coMonDiem = so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%tien_hang_diem%'`))[0]?.n);
+    // LAM-TRON-1b: CÙNG câu dò bước 095 (pos_signup_codes.nhap_kq) — không thêm câu SQL (DOI-SOAT-1 H2 canh số câu).
+    const cauTruc = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk
+      FROM sqlite_master WHERE type = 'table'`))[0] || {};
+    const coMonDiem = so(cauTruc.md);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
     const coQua = coSo && so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%qua_amount%'`))[0]?.n);
     const truQua = coQua ? ' - qua' : '';
+    // LAM-TRON-1b: kho đã chạy bước 095 (pos_signup_codes.nhap_kq) → mã nhận qua cửa App mới lưu hệ số đã dùng (1 khi SĐT đã nhận lần đầu / nhân điểm tắt). Chỉ
+    // mã nhận ĐIỂM qua cửa mới (diem > 0) — mã nhận điểm cửa cũ rồi nhập tiền thừa qua cửa mới (diem 0) vẫn theo k.
+    const coNhap = so(cauTruc.nk);
+    const hsNhap = coNhap ? ", MAX(CASE WHEN nhap_luc IS NOT NULL AND json_extract(nhap_kq, '$.diem') > 0 THEN json_extract(nhap_kq, '$.he_so') END) AS hs" : ', NULL AS hs';
     const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat' : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat';
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
@@ -161,10 +168,10 @@ const BAT_BIEN = {
     // DOI-SOAT-1: gộp trước rồi JOIN (không câu lồng theo order_id — pos_signup_codes.order_id không chỉ mục: 20.000 đơn mất 12 s).
     const ds = await q(`SELECT o.code, o.total, o.cash_amount, o.transfer_amount, o.shipping_fee, o.balance_amount, o.parent_balance_amount, o.customer_phone, COALESCE(o.flash_discount, 0) AS flash, o.payment_status, o.created_at,
         o.status, o.cancelled_at, ${napSql} AS nap, ${coQua ? 'COALESCE(o.qua_amount, 0)' : '0'} AS qua,
-        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, COALESCE(h.hoan, 0) AS hoan, COALESCE(h.hoan_r, 0) AS hoan_r, ${cotMonDiem}
+        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, s.hs AS hs_nhap, COALESCE(h.hoan, 0) AS hoan, COALESCE(h.hoan_r, 0) AS hoan_r, ${cotMonDiem}
       FROM pos_orders o
       LEFT JOIN (SELECT order_id, SUM(points) AS diem FROM pos_point_transactions GROUP BY order_id) t ON t.order_id = o.id
-      LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM pos_signup_codes WHERE diem_nhan_luc IS NOT NULL GROUP BY order_id) s ON s.order_id = o.id
+      LEFT JOIN (SELECT order_id, COUNT(*) AS n${hsNhap} FROM pos_signup_codes WHERE diem_nhan_luc IS NOT NULL GROUP BY order_id) s ON s.order_id = o.id
       ${coSo ? `LEFT JOIN (SELECT order_id, SUM(amount${truQua}) AS hoan, SUM(CASE WHEN type = 'refund' THEN amount${truQua} ELSE 0 END) AS hoan_r
         FROM pos_balance_transactions WHERE type IN ('refund', 'compensation') GROUP BY order_id) h ON h.order_id = o.id`
     : 'LEFT JOIN (SELECT NULL AS order_id, 0 AS hoan, 0 AS hoan_r) h ON 0'}
@@ -183,7 +190,9 @@ const BAT_BIEN = {
           && (luatCu || r.payment_status === 'paid');
         if (!so(r.da_nhan)) return coDiem ? goc : 0;
         if (!luatCu && so(r.flash) > 0) return 0;
-        return coDiem ? goc + Math.round(goc * (k - 1)) : Math.round(goc * k);
+        // LAM-TRON-1b: cửa App mới — hệ số đã lưu CHỈ được là 1 hoặc k (lệch khác → NaN → báo lệch).
+        const kk = r.hs_nhap == null ? k : [1, k].includes(Number(r.hs_nhap)) ? Number(r.hs_nhap) : NaN;
+        return coDiem ? goc + Math.round(goc * (kk - 1)) : Math.round(goc * kk);
       };
       // Huỷ trước mốc (hoặc dữ liệu cũ không cancelled_at): ngày gộp lẫn hai luật → nhận cả "giữ điểm" (cũ) lẫn tổng 0 (P24).
       const huyCu = ctx.thuc && r.status === 'cancelled' && (r.cancelled_at == null || String(r.cancelled_at) < HUY_TRU_DIEM_TU);

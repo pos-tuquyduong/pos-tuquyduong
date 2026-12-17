@@ -966,9 +966,12 @@ async function main() {
 
     // Q18 (Q21 chủ quán 14.11): hồ sơ tạo TRƯỚC bill vẫn là khách mới khi đủ CẢ BA — bill là đơn của chính SĐT · SĐT chưa có đơn nào trước đơn
     // in bill · hồ sơ tạo trong vòng 30 phút TRƯỚC lúc in (mốc tính tay: 29:00 · 30:00 nhận; 30:01 · 31:00 không). Thiếu một điều → như Q9.
+    const loiS7 = [];
     const billCua = async (sdt) => {
       const r = await ban({ items: [mon(2)], customer_phone: sdt }, 20000);
-      const s = r.order?.signup_code ? await mot('SELECT * FROM pos_signup_codes WHERE code = ?', [r.order.signup_code]) : null;
+      // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+      if (r.order?.signup_code) loiS7.push(r.order.signup_code);
+      const s = r.order ? await mot('SELECT * FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order.id]) : null;
       if (!s) throw new Error('đơn không có mã bill: ' + moTa(r));
       return s;
     };
@@ -1041,13 +1044,14 @@ async function main() {
         && !(await grantBill(b)), moTa(r));
     });
 
-    await chay('Q2k', async () => {   // MÀN THẬT: Customers.jsx + utils/api.js thật → /registrations + /signup-codes/claim của máy chủ thử (lỗi soát (1))
+    // LAM-TRON-1b (X11, chủ quán duyệt): ô "Mã trên bill" ở Thêm khách đã bỏ — ưu đãi khách mới qua mã bill tắt; khách tự nhập mã bill trong App.
+    await chay('Q2k', async () => {   // MÀN THẬT: Customers.jsx + utils/api.js thật → /registrations của máy chủ thử, KHÔNG còn /signup-codes/claim
       const KH = await man.nap(path.join(MAY_CHU, '..', 'client', 'src'), ['pages', 'Customers.jsx'], theCua.chu);
       const luuKhach = async (sdt, ma) => {
         const m = man.dung(KH, {}, ['Customers']);
         const nut = m.tim((n) => n.type === 'button' && m.chu(n).includes('Thêm khách'))[0];
         nut?.props.onClick();
-        const form = () => m.tim((n) => n.type === 'form' && m.chu(n).includes('Mã trên bill (nếu có)'))[0];   // màn còn form Tìm — chọn đúng form Thêm khách
+        const form = () => m.tim((n) => n.type === 'form' && m.chu(n).includes('Tên KH *'))[0];   // màn còn form Tìm — chọn đúng form Thêm khách
         await m.doi(() => !!form());
         const o = (ph) => m.tim((n) => n.type === 'input' && String(n.props.placeholder || '').startsWith(ph))[0];
         for (const [ph, v] of [['0901234567', sdt], ['Nguyễn Thị A', 'Khách ' + sdt], ['Mã in trên bill', ma]]) {   // như gõ thật: mỗi ô một nhịp vẽ lại
@@ -1062,13 +1066,11 @@ async function main() {
       const b = await bill(), s = sdtQ2();
       const a = await luuKhach(s, ' ' + b.code.toLowerCase() + ' ');
       const g = await grantBill(b);
-      k('Q2k Thêm khách (màn thật) có ô "Mã trên bill" → lưu khách (hồ sơ tạo SAU bill) rồi nhận mã: 1 grant khach_moi đúng SĐT, báo xong nêu mã voucher mới',
-        a.o && !!(await mot('SELECT id FROM pos_customers WHERE phone = ?', [s])) && !!g && g.customer_phone === s
-        && a.bao.some(([kq, c]) => kq === 'xong' && c.includes(g.code)), JSON.stringify(a));
-      const s2k = sdtQ2();
-      const a2 = await luuKhach(s2k, 'KHONGCO1');
-      k('Q2k mã trên bill sai → khách VẪN được lưu, báo lỗi nêu lý do máy chủ (không phát gì)', !!(await mot('SELECT id FROM pos_customers WHERE phone = ?', [s2k]))
-        && a2.bao.some(([kq]) => kq === 'loi') && !(await mot('SELECT id FROM pos_voucher_grants WHERE customer_phone = ?', [s2k])), JSON.stringify(a2.bao));
+      k('Q2k Thêm khách (màn thật) KHÔNG còn ô "Mã trên bill" → lưu khách, báo "Đã thêm khách …", mã bill KHÔNG bị nhận (không grant)',
+        !!a.nut && !a.o && !!(await mot('SELECT id FROM pos_customers WHERE phone = ?', [s])) && !g
+        && a.bao.some(([kq, c]) => kq === 'xong' && c.startsWith('Đã thêm khách')), JSON.stringify(a));
+      k('Q18s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho (mọi bill của Q18)',
+        loiS7.length === 0, JSON.stringify(loiS7));
     });
 
     await chay('Q2m', async () => {   // MÀN THẬT: MauVoucher.jsx — chọn "Mẫu cho ưu đãi khách mới" (lỗi soát (1))

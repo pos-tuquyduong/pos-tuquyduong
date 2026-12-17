@@ -184,11 +184,15 @@ async function main() {
     return r;
   };
   // BO-MAN-CU-1: đơn nợ / chờ thu = ĐƠN CŨ (đường thẳng nay chặn) → dựng bằng thân taoDonGoc, như dữ liệu đang có trên quầy.
+  const loiS7 = [];
   const taoDon = async (body) => {
     const r = laDonCu(body) ? await donCu(path.join(GOC, 'server'), body).then((x) => ({ status: x.status, j: x.body }))
       : await goi('POST', '/pos/orders', body, { tk: tkChu });
     if (!r.j.success) throw new Error(`không tạo được đơn: ${r.status} ${r.j.error || ''}`);
-    return { id: r.j.order.id, ma: r.j.order.signup_code, code: r.j.order.code };
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+    const m = await db.queryOne('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.j.order.id]);
+    if (body.customer_phone && r.j.order.signup_code) loiS7.push(r.j.order.signup_code);
+    return { id: r.j.order.id, ma: m?.code, code: r.j.order.code };
   };
   const donThu = (sdt) => taoDon({ items: [mon()], payment_method: 'cash', cash_amount: 25000, ...(sdt ? { customer_phone: sdt, customer_name: 'K' } : {}) });
   // Mỗi mục bắt đầu với bảng đếm lần nhận mã (Q9) trống — mọi ca chạy chung một IP; trần Q9 chỉ thử ở mục Q9.
@@ -583,6 +587,7 @@ async function main() {
     const khac = await goi('POST', '/kh/nhan-ma-bill', { ma: dP.ma }, { tk: Q.tk });
     const mP = await db.queryOne('SELECT claimed_at FROM pos_signup_codes WHERE code = ?', [dP.ma]);
     k('Q11 nhận mã của bill ghi SĐT khác → 400 BILL_SDT_KHAC, mã KHÔNG bị nhận', la(khac, 400, 'BILL_SDT_KHAC') && !!mP && mP.claimed_at === null, moTa(khac));
+    k('Q11s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', !!dP.ma && loiS7.length === 0, JSON.stringify(loiS7));
     const chinh = await goi('POST', '/kh/nhan-ma-bill', { ma: dP.ma }, { tk: P.tk });
     k('Q11 chính khách của bill nhận mã → 200', la(chinh, 200), moTa(chinh));
     const sR = sdtMoi(); const dR = await donThu(sR);
@@ -808,7 +813,7 @@ async function main() {
     }
     const loi = thanKh.filter((x) => x.status >= 400);
     const la_ = loi.filter((x) => typeof x.j.code !== 'string' || !x.j.code || typeof x.j.error !== 'string'
-      || !Object.keys(x.j).every((kk) => ['error', 'code', 'success'].includes(kk)));
+      || !Object.keys(x.j).every((kk) => ['error', 'code', 'success'].includes(kk) || (kk === 'thu_lai_sau_giay' && x.j.code === 'QUA_NHIEU_LAN')));   // LAM-TRON-1b (X1)
     k(`G mọi thân lỗi /kh (${loi.length}) có error + code, ngoài ra chỉ success`, loi.length > 0 && la_.length === 0, la_.slice(0, 3).map((x) => x.url + ' ' + x.tho).join(' | '));
     const bam = (await db.query('SELECT ma_bam FROM pos_kh_ma_dang_nhap')).map((x) => x.ma_bam).filter((x) => x !== 'x');
     const loBam = thanKh.filter((x) => bam.some((b) => x.tho.includes(b)));
