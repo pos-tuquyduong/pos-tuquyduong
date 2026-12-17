@@ -5,7 +5,7 @@
  * Màn chỉ chọn cách — máy chủ tính, giữ và chốt tiền (BanHangMoi → phiên). Nút thu CHỈ sáng khi có số máy chủ cho đúng giỏ này (`coSo`).
  */
 import { useState } from 'react';
-import { KHONG_TRU_GIFT, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, traLai } from './tinh';
+import { KHONG_TRU_GIFT, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, tienMatQuay, traLai } from './tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'];
@@ -24,7 +24,9 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
   const cach = trongTK ? cachConLai : (cachTra === 'chuyen_khoan' ? 'chuyen_khoan' : 'tien_mat');   // cách trả phần tiền thật
   const coMe = (khach?.parent_balance || 0) > 0;
   const bam = (p) => setDua((n) => (p === '⌫' ? Math.floor(n / 10) : Number(String(n === 0 ? '' : n) + p)));
-  const sang = (c, d = 0) => nutThuSang({ coSo, dangGui, cach: c, phaiTra, dua: d });
+  const tm = tienMatQuay(phaiTra, { vaoVi: !!khach?.phone, khongTron: laNap || laGift });   // LAM-TRON-1: tiền mặt thu thật (máy chủ tự tính lại khi chốt)
+  const lt = tm - phaiTra;
+  const sang = (c, d = 0) => nutThuSang({ coSo, dangGui, cach: c, phaiTra: c === 'tien_mat' ? tm : phaiTra, dua: d });
   const nhanh = nhanhNutThu({ coSo, phaiTra });   // KET-NOI-1 E1: chưa có số máy chủ → không vẽ nút thu (kể cả "Đơn 0đ")
   const chonCach = (c) => { setDua(0); setMoPhim(false); onCachTra(c); };
 
@@ -50,6 +52,9 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
         </>
       )}
       <div className="bh-tien-dong bh-tong"><span>{trongTK ? 'Còn lại phải trả' : 'Phải trả'}</span><span>{coSo ? vnd(phaiTra) : 'Đang tính…'}</span></div>
+      {coSo && cach === 'tien_mat' && lt !== 0 && nhanh !== 'het' && (
+        <div className="bh-tien-dong bh-tong"><span>Tiền mặt</span><span>{vnd(tm)} <small>(làm tròn {lt > 0 ? '+' : '−'}{vnd(Math.abs(lt))})</small></span></div>
+      )}
 
       {nhanh === 'cho' ? null : nhanh === 'het' ? (
         <button className="bh-nut bh-xanh bh-lon" disabled={!sang('tai_khoan')} onClick={() => onThu({ cach: 'tai_khoan' })}>
@@ -66,7 +71,7 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
           {cach === 'tien_mat' ? (
             <>
               <div className="bh-to">
-                {danhSachTo(phaiTra).map((t) => (
+                {danhSachTo(tm).map((t) => (
                   <button key={t.dua} className={`bh-nut bh-phu${dua === t.dua ? ' bh-chon' : ''}`} onClick={() => { setDua(t.dua); setMoPhim(false); }}>
                     {t.dungTien ? 'Đúng tiền' : vnd(t.dua)}
                     <small>{t.dungTien ? vnd(t.dua) : `trả lại ${vnd(t.traLai)}`}</small>
@@ -81,11 +86,11 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
                 </>
               )}
               {dua > 0 && (
-                <div className={`bh-bao ${duDuoc(phaiTra, dua) ? 'bh-du' : 'bh-thieu'}`}>
-                  {duDuoc(phaiTra, dua) ? `Trả lại ${vnd(traLai(phaiTra, dua))}` : `Còn thiếu ${vnd(conThieu(phaiTra, dua))}`}
+                <div className={`bh-bao ${duDuoc(tm, dua) ? 'bh-du' : 'bh-thieu'}`}>
+                  {duDuoc(tm, dua) ? `Trả lại ${vnd(traLai(tm, dua))}` : `Còn thiếu ${vnd(conThieu(tm, dua))}`}
                 </div>
               )}
-              <button className="bh-nut bh-xanh bh-lon" disabled={dangGui || !duDuoc(phaiTra, dua) || !sang('tien_mat', dua)} onClick={() => onThu({ cach: 'tien_mat', khachDua: dua })}>Đã nhận tiền</button>
+              <button className="bh-nut bh-xanh bh-lon" disabled={dangGui || !duDuoc(tm, dua) || !sang('tien_mat', dua)} onClick={() => onThu({ cach: 'tien_mat', khachDua: dua })}>Đã nhận tiền</button>
             </>
           ) : (
             <button className="bh-nut bh-xanh bh-lon" disabled={!sang('chuyen_khoan')} onClick={() => onThu({ cach: 'chuyen_khoan' })}>Hiện mã QR · {vnd(phaiTra)}</button>
