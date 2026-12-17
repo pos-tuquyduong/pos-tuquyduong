@@ -304,6 +304,8 @@ export default function InvoicePrint({
     shipping: order.shipping_fee || 0,
     total: order.total || 0,
     payment_method: order.payment_method,
+    cash_amount: order.cash_amount,   // LAM-TRON-1: tiền mặt thật thu = cash_amount + lam_tron (dòng làm tròn của tờ dự phòng)
+    lam_tron: order.lam_tron,
     cash_received: order.cash_received,
     change_amount: order.change_amount,
     debt_amount: order.debt_amount,
