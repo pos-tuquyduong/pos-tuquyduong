@@ -449,16 +449,18 @@ async function main() {
       await datCai(o);
       const tx = await db.beginTransaction();
       try { await B.chay(tx, { themCot: async () => {} }); await tx.commit(); } catch (e) { await tx.rollback(); return { loi: e.message }; }
-      return Object.fromEntries((await db.query("SELECT key, value FROM pos_settings WHERE key IN ('signup_enabled', 'invoice_kh_url', 'invoice_chu_chu_qr')")).map((r) => [r.key, r.value]));
+      return Object.fromEntries((await db.query("SELECT key, value FROM pos_settings WHERE key IN ('signup_enabled', 'invoice_kh_url', 'invoice_chu_chu_qr', 'invoice_chu_ma_diem')")).map((r) => [r.key, r.value]));
     };
     if (typeof B.chay === 'function') {
-      const a = await chay({ signup_enabled: '1', invoice_kh_url: '', invoice_chu_chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn' });
-      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường"', a.signup_enabled === '0'
-        && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường', J(a));
+      const a = await chay({ signup_enabled: '1', invoice_kh_url: '', invoice_chu_chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn',
+        invoice_chu_ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)' });
+      k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · trước {het_han}"',
+        a.signup_enabled === '0' && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường'
+        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · trước {het_han}', J(a));
       const b = await chay({ invoice_kh_url: 'https://abc.vn/dk?ma={ma}' });
-      const c = await chay({ invoice_kh_url: 'https://abc.vn/app', invoice_chu_chu_qr: 'Quét mã của quán' });
-      k('H3 URL còn {ma} → .../tai; URL chủ quán gõ khác + chữ đã sửa → giữ nguyên', b.invoice_kh_url === 'https://tuquyduong.com/tai' && c.invoice_kh_url === 'https://abc.vn/app'
-        && c.invoice_chu_chu_qr === 'Quét mã của quán', J([b, c]));
+      const c = await chay({ invoice_kh_url: 'https://abc.vn/app', invoice_chu_chu_qr: 'Quét mã của quán', invoice_chu_ma_diem: 'Mã điểm của quán ({gio} giờ)' });
+      k('H3 URL còn {ma} → .../tai; URL chủ quán gõ khác + chữ đã sửa (QR, ô mã) → giữ nguyên', b.invoice_kh_url === 'https://tuquyduong.com/tai' && c.invoice_kh_url === 'https://abc.vn/app'
+        && c.invoice_chu_chu_qr === 'Quét mã của quán' && c.invoice_chu_ma_diem === 'Mã điểm của quán ({gio} giờ)', J([b, c]));
       k('H4 đổi dữ liệu có bảng sao lưu _sao_luu_095_pos_settings', (await so("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = '_sao_luu_095_pos_settings'")) === 1);
     } else khong('H2', 'H3', 'H4');
   }
