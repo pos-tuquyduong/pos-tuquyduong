@@ -17,7 +17,7 @@
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
-const { getNow, isValidPhone } = require('./helpers');
+const { getNow, isValidPhone, TIEN_TO_XOA_TK } = require('./helpers');
 const { BALANCE_SQL } = require('./diemKhach');   // MỘT vị từ "điểm còn hạn" với /diem
 const { ghiVi, chotQuaHetHan } = require('../routes/wallets');
 const { hanCacHang } = require('./membershipStatus');
@@ -26,7 +26,7 @@ const { ghiDongThe } = require('../routes/membership');
 const { soTienHoanGoi } = require('./tienDaTra');
 
 const KHOA_CONG_TAC = 'kh_cho_xoa_tai_khoan';   // pos_settings: '0' = tắt (hai cửa App 404); thiếu / khác = bật (mặc định BẬT)
-const TIEN_TO = 'XOA-';
+const TIEN_TO = TIEN_TO_XOA_TK;   // một chỗ — utils/helpers.js (cùng vị từ coTaiKhoan)
 const LY_DO = 'khách tự xoá tài khoản';
 const NGUOI = 'app_kh';
 const khoaAnDanh = (id) => `${TIEN_TO}${id}`;
@@ -52,12 +52,15 @@ const BANG_AN_DANH = [
   { bang: 'pos_orders', sdt: ['customer_phone', 'parent_phone'], ten: ['customer_name'] },
   { bang: 'pos_damage_logs', sdt: ['customer_phone'], ten: ['customer_name'] },
   { bang: 'pos_registrations', sdt: ['phone', 'parent_phone'], ten: ['name'], xoa: ['notes', 'relationship', 'requested_product'] },
-  { bang: 'pos_signup_codes', sdt: ['order_customer_phone', 'claimed_phone', 'diem_nhan_phone'] },
+  { bang: 'pos_signup_codes', sdt: ['order_customer_phone', 'claimed_phone', 'diem_nhan_phone', 'nhap_phone'] },   // LAM-TRON-1b (S2): người nhập mã App
   { bang: 'pos_phien_thanh_toan', sdt: ['phone', 'phone_me'],
     json: ['than', [['$.customer_name', 'TEN'], ['$.giao.ten', ''], ['$.giao.sdt', ''], ['$.giao.ghi_chu', null]]] },
   { bang: 'pos_don_app', sdt: ['phone'], json: ['than', [['$.giao.dia_chi', '']]] },
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
+  { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },   // HOAN-TIEN-2: SĐT + số tài khoản ngân hàng khách nhận hoàn CK
+  // HOAN-TIEN-2 (soát vòng 1): yêu cầu (mọi loại) mang SĐT khách; yêu cầu hoàn CK chép số tài khoản vào du_lieu.tai_khoan → null
+  { bang: 'pos_yeu_cau', sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },
   { bang: 'pos_doi_qua', sdt: ['customer_phone'] },   // DOI-DIEM-1 phiếu đổi quà (dòng hoan_qua cùng SĐT với phiếu — bất biến B5)
   { bang: 'pos_gioi_thieu', sdt: ['duoc_moi', 'nguoi_moi'] },   // GIOI-THIEU-1: khách là người được mời / người mời
   { bang: 'pos_gift_card', sdt: ['mua_sdt', 'nhap_sdt'] },   // QUA-TANG-1: người mua / người nhập — trạng thái thẻ KHÔNG đổi (## Câu hỏi Q12)
@@ -69,7 +72,8 @@ const CHU_TU_DO = {
   pos_damage_logs: ['reason_note'], pos_phien_thanh_toan: ['than', 'noi_dung'], pos_don_app: ['than'], pos_nhat_ky_pin: ['ly_do'],
   pos_promotions: ['applicable_customers'], pos_discount_codes: ['notes'], pos_sync_logs: ['details'], pos_order_log: ['noi_dung', 'chi_tiet'],
   pos_payos_su_kien: ['du_lieu'], pos_hoan_tien_mat: ['ly_do'], pos_doi_soat_ghi: ['ghi_chu'], pos_export_logs: ['notes'],
-  pos_gift_card: ['huy_ly_do'],
+  pos_gift_card: ['huy_ly_do'], pos_yeu_cau: ['ly_do', 'ly_do_tu_choi'],   // HOAN-TIEN-2
+  pos_kenh_chuyen: ['ghi_chu'],   // KENH-1b: ghi chú sổ "sàn đã chuyển" (chữ tự do — cùng khuôn pos_doi_soat_ghi)
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
 const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
@@ -85,8 +89,9 @@ const SQL_DANG_LAM = `(SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE trang_tha
       WHERE a.phone = ? AND p.trang_thai = 'da_thu' AND o.status NOT IN ('cancelled', 'refunded') AND a.tien_trinh_quay <> 'xong')
   + (SELECT COUNT(*) FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id
       WHERE o.customer_phone = ? AND c.trang_thai NOT IN ('xong', 'huy', 'da_dong'))
-  + (SELECT COUNT(*) FROM pos_refund_requests WHERE customer_phone = ? AND status = 'pending')`;
-const thamDangLam = (p, now) => [now, p, p, p, p, p];
+  + (SELECT COUNT(*) FROM pos_refund_requests WHERE customer_phone = ? AND status = 'pending')
+  + (SELECT COUNT(*) FROM pos_yeu_cau WHERE khach_sdt = ? AND loai = 'hoan_tien' AND trang_thai = 'cho' AND het_han > ?)`;   // HOAN-TIEN-2: cùng Q7 — yêu cầu hoàn đang chờ
+const thamDangLam = (p, now) => [now, p, p, p, p, p, p, now];
 // XOA-TB-1: MỘT vị từ "phiếu quà hiện vật sẽ huỷ khi xoá" (tham số: SĐT) cho xem trước (tinhTrang) và câu huỷ (boGiaTri).
 const DK_QUA_CHO_NHAN = "customer_phone = ? AND loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL";
 // Đang dùng ví người khác (parent_phone của chính khách) hoặc là chủ ví gia đình (khách khác trỏ parent_phone về P).

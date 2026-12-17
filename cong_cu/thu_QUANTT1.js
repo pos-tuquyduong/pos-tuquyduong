@@ -276,7 +276,7 @@ async function main() {
     await datTho(DU);
     const q1 = await quan();
     k('B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (12 trường đúng giá trị)', la(q1, 200) && bang(Object.keys(KHOA).map((t) => q1.j[t]), Object.values(DU)), js(q1.j));
-    k('B5 đúng 13 khoá: 12 trường (gồm ban_do + 6 ô pháp lý) + success', bang(Object.keys(q1.j).sort(), ['ban_do', 'dia_chi', 'dien_thoai', 'email', 'ma_so_thue', 'ngay_cap_dkhkd',
+    k('B5 đúng 14 khoá: 12 trường (gồm ban_do + 6 ô pháp lý) + ma_bill (LAM-TRON-1b) + success', bang(Object.keys(q1.j).sort(), ['ban_do', 'dia_chi', 'dien_thoai', 'email', 'ma_bill', 'ma_so_thue', 'ngay_cap_dkhkd',
       'nguoi_dai_dien', 'noi_cap_dkhkd', 'so_dkhkd', 'success', 'ten', 'ten_ho_kd', 'zalo']), js(Object.keys(q1.j)));
     for (const t of Object.keys(KHOA)) {
       await datTho({ [`store_web_an_${t}`]: '1' });

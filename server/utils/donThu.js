@@ -39,7 +39,8 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_ma_ahamove_dung',   // GIAO-MA-1: lượt dùng mã đi theo đơn (xoá đơn thử → mã dùng lại được); kho mã pos_ma_ahamove không gắn đơn / SĐT nên không vào
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
-  'pos_hoan_tien_mat'];   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
+  'pos_hoan_tien_mat',   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
+  'pos_hoan_tien'];   // HOAN-TIEN-2: khoản hoàn đã duyệt — cùng khuôn: khoản TIỀN MẶT ra két nằm trong tienMatTheoNgay
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
 const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at', true], ['pos_voucher_grants', 'customer_phone', 'granted_at', false],
   ['pos_kh_ma_dang_nhap', 'sdt', 'tao_luc', false], ['pos_kh_lan_thu', 'sdt', 'tao_luc', false],
@@ -47,14 +48,14 @@ const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at
 // Theo SĐT: [bảng, các cột SĐT, có order_id] — số có dòng gắn đơn KHÔNG dọn thì cả số được giữ (chiaGiu).
 const BANG_THEO_SDT = [['pos_customers', ['phone'], false], ['pos_wallets', ['phone'], false], ['pos_registrations', ['phone'], false],
   ['pos_voucher_grants', ['customer_phone'], false], ['pos_kh_ma_dang_nhap', ['sdt'], false], ['pos_kh_lan_thu', ['sdt'], false],
-  ['pos_signup_codes', ['claimed_phone', 'diem_nhan_phone'], false], ['pos_point_transactions', ['customer_phone'], true],
+  ['pos_signup_codes', ['claimed_phone', 'diem_nhan_phone', 'nhap_phone'], false], ['pos_point_transactions', ['customer_phone'], true],
   ['pos_balance_transactions', ['customer_phone'], true], ['pos_customer_packages', ['customer_phone'], true],
   ['pos_membership_purchases', ['customer_phone'], true], ['pos_doi_qua', ['customer_phone'], false],
   ['pos_khach_hoa_don', ['phone'], false]];   // HO-SO-2: thông tin hoá đơn đi theo khách
 // Dòng gắn đơn có cột SĐT — [bảng, cột]. Dòng của SĐT KHÁC chủ đơn (vd khách nhận mã bill in trên đơn thử) → giữ đơn (chiaGiu).
 const DONG_CON_CO_SDT = [['pos_point_transactions', 'customer_phone'], ['pos_balance_transactions', 'customer_phone'],
   ['pos_customer_packages', 'customer_phone'], ['pos_membership_purchases', 'customer_phone'], ['pos_signup_codes', 'claimed_phone'],
-  ['pos_signup_codes', 'diem_nhan_phone']];
+  ['pos_signup_codes', 'diem_nhan_phone'], ['pos_signup_codes', 'nhap_phone']];   // LAM-TRON-1b: người nhập mã bill trong App
 // Bảng có cột SĐT / order_id mà công cụ KHÔNG BAO GIỜ xoá (chỉ dùng để giữ lại) — bài thử dò PRAGMA canh danh sách này.
 const BANG_KHONG_DON = ['pos_stock_pending', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_nhat_ky_pin', 'kho_nha_cung_cap',
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm-dòng (như nhật ký PIN) — dọn dữ liệu thử không xoá
@@ -92,6 +93,7 @@ const tienMatTheoNgay = (q, idDon, sdt) => q.query(`SELECT 'd' || o.id AS khoa, 
   UNION ALL SELECT 'd' || o.id, DATE(o.cancelled_at), -(o.cash_amount + COALESCE(o.lam_tron, 0)) FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL
     AND o.id IN ${trong(idDon)} AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)
   UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
+  UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
   UNION ALL SELECT 's' || customer_phone, DATE(created_at), amount FROM pos_balance_transactions WHERE type = 'topup'
     AND COALESCE(payment_method, 'cash') = 'cash' AND customer_phone IN (${dau(sdt)})`, sdt);
 /** Dòng tiền → các khoá (gom theo `khoa(dòng, két)`) có tổng khác 0 trong một két đã đếm. Tiền ngày e thuộc lần đếm ĐẦU TIÊN từ e,
@@ -307,8 +309,10 @@ async function donDuLieuThu(than, nguoi) {
     const traMa = (banChup.pos_orders || []).filter((o) => o.status === 'completed');
     const suaTruoc = {
       // VOUCHER-2: traLuotMa trả lượt cả mã của các voucher đơn đã tiêu (grant used_order_id) — chụp luôn các mã đó.
+      // HOAN-TIEN-2 (MA-GIAM-2): đơn có discount_code_id → traLuotMa trả theo id (mã có thể đã đổi chữ) — chụp theo id nữa
       pos_discount_codes: await tx.query(`SELECT * FROM pos_discount_codes WHERE UPPER(code) IN (${dau(traMa)})
-        OR UPPER(code) IN (SELECT UPPER(code) FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))})`,
+        OR UPPER(code) IN (SELECT UPPER(code) FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))})
+        OR id IN ${trong(traMa.map((o) => o.discount_code_id).filter((x) => x != null))}`,
       traMa.map((o) => String(o.discount_code || '').toUpperCase())),
       pos_voucher_grants: await tx.query(`SELECT * FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))}`),
     };

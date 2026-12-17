@@ -12,10 +12,12 @@
 const express = require('express');
 const { query, queryOne, run } = require('../../database');
 const { canCauHinhKhach, xacThucKhach, tuyChonKhach, kyTokenKhach, phienSo, hanTokenKhach } = require('../../middleware/khachAuth');
-const { chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotMenu, giuLuotGiaHan, xinMaGui, giuLuotNhanMa, xacMinhMa } = require('../../utils/maKhach');
+const { chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotMenu, giuLuotGiaHan, xinMaGui, giuLuotNhanMa, giayChoNhanMa, xacMinhMa } = require('../../utils/maKhach');
 const { layDiemKhach, layVoucherKhach, layMaKhachMoi } = require('../../utils/diemKhach');
 const { getNow, sinhQrKhongTrung, QR_TIEN_TO } = require('../../utils/helpers');
 const { nhanMaUuDai, nhanDiemMaBill } = require('../signup-codes');
+const { nhapMaBill } = require('./nhapMaBill');   // LAM-TRON-1b: cửa nhập mã bill 8 số
+const { MA_BILL } = require('../../utils/maBill');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
@@ -233,7 +235,7 @@ async function dsNhomAnh() {
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    res.json({ success: true, ...(await thongTinQuan.choWeb(query)) });
+    res.json({ success: true, ...(await thongTinQuan.choWeb(query)), ma_bill: MA_BILL });   // LAM-TRON-1b: App dựng ô nhập mã bill theo đây
   } catch (err) {
     loiMayChu(res, err, 'kh quan');
   }
@@ -555,7 +557,9 @@ router.post('/don/:ma/huy', async (req, res) => {
 const quaToken = (req) => ({ body: { code: (req.body || {}).ma, phone: req.khach.phone }, khach: req.khach, user: { username: 'app_kh' } });
 const nhanQuaToken = (ham, loai) => async (req, res) => {
   try {
-    if (!(await giuLuotNhanMa(req.khach.phone, req.ip || '', loai))) return bao(res, 'QUA_NHIEU_LAN');
+    if (!(await giuLuotNhanMa(req.khach.phone, req.ip || '', loai))) {
+      return bao(res, 'QUA_NHIEU_LAN', { thu_lai_sau_giay: await giayChoNhanMa(req.khach.phone, req.ip || '') });   // LAM-TRON-1b (X1): số giây tới lượt kế
+    }
   } catch (err) {
     return loiMayChu(res, err, `kh ${loai}`);
   }
@@ -563,6 +567,8 @@ const nhanQuaToken = (ham, loai) => async (req, res) => {
 };
 router.post('/nhan-ma-bill', chanChuaDongY, nhanQuaToken(nhanMaUuDai, 'nhan_ma_bill'));   // DONG-Y-2: cổng TRƯỚC giữ lượt
 router.post('/nhan-diem', chanChuaDongY, nhanQuaToken(nhanDiemMaBill, 'nhan_diem'));
+// LAM-TRON-1b: nhập mã 8 số trên bill → điểm × hệ số + tiền thừa vào ví (chung trần lượt với hai cửa trên)
+router.post('/nhap-ma-bill', chanChuaDongY, nhanQuaToken(nhapMaBill, 'nhap_ma_bill'));
 
 // P3 (Q6): khách đặt / đổi PIN của CHÍNH mình — SĐT từ token. MATKHAU-1: ĐỔI cần pin_cu hoặc vừa xác minh mã (routes/kh/matKhau.js).
 router.put('/pin', matKhau.doiPin);

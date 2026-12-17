@@ -375,6 +375,8 @@ const diemCua=tong=>Math.floor(tong/MOI_DIEM);
 const sdtDep=x=>x.replace(/(\d{4})(\d{3})(\d{3})/,'$1 $2 $3');
 function maNhan(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let m=''; for(let i=0;i<8;i++) m+=c[Math.floor(Math.random()*c.length)];
   return m.slice(0,4)+'-'+m.slice(4); }
+// LAM-TRON-1b: hạn mã = giờ in + HAN_GIO, in "trước HH:mm dd/mm". (Dạng mã 8 số "4821 7730" chưa vẽ: thu/thu_kh.js khoá dạng cũ — ngoài Phạm vi việc.)
+const hetHan=d=>{ const x=new Date(d.tao+HAN_GIO*3600e3), h=n=>String(n).padStart(2,'0'); return `${h(x.getHours())}:${h(x.getMinutes())} ${h(x.getDate())}/${h(x.getMonth()+1)}`; };
 const tenMay=id=>(MAY.find(m=>m.id===id)||{}).ten||'—';                                                         // tem 40×30mm in được khoảng chừng này ký tự
 const chonCua=g=>(g.chon||[]).join(', ');
 const coGhiChu=g=>(g.chon&&g.chon.length)||g.rieng;
@@ -502,7 +504,7 @@ function quayLai(){ S.buoc='chon'; S.kieu=null; S.loiSan=null; ve(); }
 
 function temCua(d){
   const tong=soLy(d.mon); let i=0; const ra=[];
-  d.mon.forEach(g=>{ for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',ll:g.lyLL,
+  d.mon.forEach(g=>{ for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,noiBo:d.kenh?maNoiBo(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',ll:g.lyLL,
     tp:(g.tps||[]).map(x=>`+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}`)}); } });   // TOPPING-1: mỗi ly một tem, topping in trên tem của ly
   return ra;
 }
@@ -684,7 +686,7 @@ function billGiay(d,loai,lan){
   if(loai==='pc') return `<div class="bill pc">${dauInLai(lan)}
     ${d.lamLai?`<div class="ll-dau">↻ LÀM LẠI · ${d.lamLai.nv} · ${gio(d.lamLai.luc)}</div>`:''}
     <div style="text-align:center;font-weight:800">PHIẾU PHA CHẾ${d.kenh?` · ${d.kenh.ten}`:''}</div>
-    <div class="to">${soTo(d)}</div><div style="text-align:center;font-size:.6rem;color:#64748b">${gio(d.tao)} · ${soLy(d.mon)} ly</div>
+    <div class="to">${soTo(d)}</div>${d.kenh?`<div class="so-noi-bo" style="text-align:center;font-size:.6rem;color:#475569">${maNoiBo(d)}</div>`:''}<div style="text-align:center;font-size:.6rem;color:#64748b">${gio(d.tao)} · ${soLy(d.mon)} ly</div>
     <div class="kc"></div>
     ${d.mon.map(g=>`<div class="d"><b>${g.sl} × ${g.ten}</b></div>${(g.tps||[]).map(x=>`<div class="gc tp-in">+ ${tpCua(x.ma).ten} x${x.so}</div>`).join('')}${chonCua(g)?`<div class="gc" style="color:#b91c1c;font-weight:700">↳ ${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc" style="color:#fff;background:#b91c1c;font-weight:700;font-style:normal;border-radius:3px;margin:1px 0 1px 8px;padding:0 4px">✎ ${g.rieng}</div>`:''}${g.lyLL?`<div class="gc" style="font-weight:700">↻ ${g.lyLL}</div>`:''}`).join('')}
     ${d.lamLai?'<div class="kc"></div><div style="text-align:center;font-size:.62rem;font-weight:800">Không thu thêm tiền</div>':''}
@@ -694,7 +696,7 @@ function billGiay(d,loai,lan){
        <div class="d" style="font-size:.64rem"><span>${d.cach==='cash'?'Tiền mặt':'Chuyển khoản'}</span><span>${t(d.cach==='cash'&&d.dua?d.dua:d.tong+(d.cach==='cash'?ltCua(d):0))}</span></div>
        ${d.cach==='cash'&&d.dua>d.tong+ltCua(d)?`<div class="d" style="font-size:.64rem"><span>Tiền thối</span><span>${t(d.dua-d.tong-ltCua(d))}</span></div>`:''}
        ${ltCua(d)>0&&d.khach?`<div class="d" style="font-size:.64rem" data-lt="vi"><span>Tiền lẻ cộng vào ví</span><span>+${t(ltCua(d))}</span></div>`:''}
-       ${ltCua(d)>0&&!d.khach?`<div class="gc" data-lt="thua">Tiền thừa +${t(ltCua(d))} — nhập mã voucher trong App để nhận vào ví (24 giờ)</div>`:''}`
+       ${ltCua(d)>0&&!d.khach?`<div class="gc" data-lt="thua">Tiền thừa +${t(ltCua(d))} — nhập mã bill trong App trước ${hetHan(d)}</div>`:''}`
     : `<div style="text-align:center;font-weight:800;color:#ea580c;margin-top:4px">CHƯA THANH TOÁN</div><div class="qr">QR payOS<br>(sau P3)</div>`;
   return `<div class="bill">${dauInLai(lan)}
     <div style="text-align:center;font-weight:800">TỨ QUÝ ĐƯỜNG</div>
@@ -719,11 +721,11 @@ function billGiay(d,loai,lan){
       <div style="text-align:center;font-size:.62rem;color:#475569">🎁 MÃ NHẬN ĐIỂM</div>
       <div style="text-align:center;font-size:1.05rem;font-weight:900;letter-spacing:2px">${d.ma}</div>
       <div class="qr" style="width:54px;height:54px">QR<br>nhận điểm</div>
-      <div style="text-align:center;font-size:.6rem;color:#475569;margin-top:3px;line-height:1.3">Tạo tài khoản trong ${HAN_GIO} giờ<br>để nhận <b>${d.diemMa} điểm</b> (gấp ${HE_SO}) của đơn này</div>`:''}
+      <div style="text-align:center;font-size:.6rem;color:#475569;margin-top:3px;line-height:1.3" data-ma="han">Quét để tải App Tứ Quý Đường<br>Nhập mã trong App trước ${hetHan(d)}<br>để nhận <b>${d.diemMa} điểm</b> (gấp ${HE_SO})${ltCua(d)>0?` + tiền thừa ${t(ltCua(d))}`:''}</div>`:''}
   </div>`;
 }
 function temGiay(x){ return `<div class="tem">
-  <div class="h"><b>${x.san||so3(x.so)}</b><span>${x.i}/${x.tong}</span></div>
+  <div class="h"><b>${x.san||so3(x.so)}</b><span>${x.i}/${x.tong}</span></div>${x.noiBo?`<div class="so-noi-bo" style="font-size:.55rem;color:#475569">${x.noiBo}</div>`:''}
   ${x.ll?`<div class="ll-tem">↻ LÀM LẠI · ${x.ll}</div>`:''}<div class="ten">${x.ten}</div>${(x.tp||[]).map(s=>`<div class="tp-tem">${s}</div>`).join('')}
   <div class="tc">${x.chon||(x.rieng?'':'<span style="color:#94a3b8;font-weight:400">— bình thường —</span>')}
     ${x.rieng?`<div class="rg">✎ ${x.rieng.length>TEM_TOI_DA?x.rieng.slice(0,TEM_TOI_DA-1)+'…':x.rieng}</div>`:''}</div>
@@ -741,7 +743,9 @@ function chonKenh(id){ if((S.kenh||0)===id){ S.hoiKenh=null; ve(); return; } if(
 function doiKenh(id){ Object.assign(S,{kenh:id||null,hoiKenh:null,gio:[],maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,khach:null,timKH:'',giao:null,maKM:'',maGo:'',moTM:false});
   boVoucher(); ve(); }
 // Giảm quán chịu: số nguyên 0 ≤ giảm ≤ tổng giá kênh (máy chủ: GIAM_QUAN_SAI). Trống = 0.
-const giamSo=()=>S.giamQuan.trim()===''?0:Number(S.giamQuan.trim());
+// KENH-1b: ô tiền của đơn sàn nhận dấu ngàn đúng mẫu ("28.000", "28,000", "1.500.000" → 28000…); "1,5" / "28.00" → NaN (báo lỗi, không đoán). Trống = 0.
+const soDongGo=v=>{ const s=String(v??'').trim(); if(s==='') return 0; const b=/^[1-9]\d{0,2}(\.\d{3})+$|^[1-9]\d{0,2}(,\d{3})+$/.test(s)?s.replace(/[.,]/g,''):s; return /^\d+$/.test(b)?Number(b):NaN; };
+const giamSo=()=>soDongGo(S.giamQuan);
 const giamLoi=()=>{ const g=giamSo(); return !Number.isInteger(g)||g<0?'Giảm quán chịu phải là số nguyên ≥ 0 (đồng)':g>tongGio()?'Giảm quán chịu không được lớn hơn tổng giá kênh':''; };
 // MỘT vị từ cho "nút In sáng" và "được ghi" (K4 BAN-HANG-1): có món + mã sàn hợp lệ + giảm hợp lệ.
 const kenhSan=()=>!!S.kenh&&S.gio.length>0&&maSanHopLe(S.maSan)&&!giamLoi();
@@ -769,8 +773,8 @@ const oSuaGia=g=>{ const k=kenhCua(g.kenh);
   return S.suaGia===g.k?`<div class="o-rieng" style="background:#fff7ed;border-color:#fed7aa"><span style="color:#b45309">✎</span><input id="sua-gia-${g.k}" inputmode="numeric" placeholder="Giá ${k.ten} mới cho 1 ly (đồng)" value="${g.giaSua!=null?g.giaSua:''}" onkeydown="if(event.key==='Enter')this.blur()" onblur="datGiaSua(${g.k},this.value)"></div>`
     :`<button class="sua-gia" id="nut-sua-gia-${g.k}" onclick="S.suaGia=${g.k};ve()">✎ giá</button>${g.giaSua!=null?` <span class="da-sua" id="da-sua-${g.k}">đã sửa · giá ${k.ten} <s>${t(g.gia)}</s> → ${t(g.giaSua)} (${g.suaBoi})</span>`:''}`; };
 function datGiaSua(k,v){ const c=S.gio.find(g=>g.k===k); S.suaGia=null; if(!c||!c.kenh){ ve(); return; } v=String(v).trim();
-  if(v===''||Number(v)===c.gia){ delete c.giaSua; delete c.suaBoi; ve(); return; }
-  const n=Number(v); if(!Number.isInteger(n)||n<0) return thongBao('Giá phải là số nguyên ≥ 0 (đồng) — dòng chưa đổi');
+  if(v===''||soDongGo(v)===c.gia){ delete c.giaSua; delete c.suaBoi; ve(); return; }
+  const n=soDongGo(v); if(!Number.isInteger(n)||n<0) return thongBao('Giá phải là số nguyên ≥ 0 (đồng) — dòng chưa đổi');
   c.giaSua=n; c.suaBoi=NV; ve(); }
 // Đơn sàn dựng từ giỏ — % chụp lúc bán (chủ quán đổi % sau không làm đổi đơn cũ).
 function donSan(so){ const k=kenhCua(S.kenh);

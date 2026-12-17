@@ -15,6 +15,9 @@ const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, congCuaKhoa, TEN_CONG } = require('./cong
 const { doiSoatGiao } = require('./giaoHang');   // GIAO-1 (K)
 const { sqlDonNap, sqlDonGift, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ · QUA-TANG-1: đơn gift (dải con)
 const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift card — MỘT hàm (soLieu)
+const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền ở ngày bán, hoàn trả theo ngày hoàn
+const kenhDuLieu = require('../kenh/duLieu');   // KENH-1b: sổ "sàn đã chuyển" (đọc — một hàm với báo cáo kênh)
+const kenhTinh = require('../kenh/tinh');
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -52,6 +55,7 @@ const AP_DUNG_TU = {
   I19: '2026-10-14',  // P26c
   I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
   I21: null,          // LAM-TRON-1 — cột mới, đơn cũ NULL (không dòng ví lẻ) không lệch
+  I22: null,          // KENH-1b — đơn sàn: kênh mặc định tắt, chưa đơn sàn nào trên quầy thật trước bất biến này → không có dữ liệu cũ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
   CK: null,           // P3 — bảng mới, không có dòng cũ
@@ -149,10 +153,12 @@ async function tienTheoSo(tu, den, cach) {
     // (product_id = −pkg.id), KHÔNG theo gói khách: huỷ đơn mua gói xoá luôn gói khách chưa giao lượt nào (orders.js, route huỷ).
     // HUY-1: đơn huỷ có mã lý do hoàn toàn bộ vào ví khách → két không ra; khách lẻ → khoản pos_hoan_tien_mat theo ngày ghi — HUY-LIEN-2: cột cach
     // ('tien_mat' ra két / 'chuyen_khoan' ra tài khoản quán — chủ quán "đã hoàn tiền ngoài máy") trừ đúng sổ của nó.
-    chiDoc(`SELECT COALESCE(SUM(o.${cot}), 0) + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?) AS n
+    // HOAN-TIEN-2: khoản hoàn có duyệt tiền mặt (ra két lúc DUYỆT — chủ quán Q7) / chuyển khoản (ra tài khoản quán) theo ngày duyệt; 'vao_vi' không ra đâu
+    chiDoc(`SELECT COALESCE(SUM(o.${cot}), 0) + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?)
+        + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?) AS n
       FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL AND DATE(o.cancelled_at) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)`,
-    [cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, tu, den]),
+    [cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, tu, den]),
   ]);
   const t = { ban: so(ban[0].n), thu_no: so(thuNo[0].n), nap_vi: so(napVi[0].n), tra_ra: so(traRa[0].n) };
   return { ...t, rong: t.ban + t.thu_no + t.nap_vi - t.tra_ra };
@@ -169,15 +175,23 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru
       FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
+    // HOAN-TIEN-2 (soát vòng 2): dòng ví 'refund' của khoản hoàn "vào tài khoản" có duyệt (đã ở dòng hoan_tien.vao_vi cùng ngày) trừ ra — đơn hoàn một phần
+    // rồi huỷ không đếm khoản đó hai lần.
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
-        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
+        WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?)
+      - (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h JOIN pos_orders o ON o.id = h.order_id WHERE h.cach = 'vao_vi' AND o.status = 'cancelled'
+        AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(h.luc) BETWEEN ? AND ?) AS tk,
       (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND DATE(luc) BETWEEN ? AND ?) AS tm,
       (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = 'chuyen_khoan' AND DATE(luc) BETWEEN ? AND ?) AS ck,
+      -- HOAN-TIEN-2: "Hoàn tiền (có duyệt)" theo ngày duyệt, từng cách. Cùng câu (H2 khoá số câu).
+      (SELECT json_object('tien_mat', COALESCE(SUM(CASE WHEN cach = 'tien_mat' THEN so_tien END), 0), 'chuyen_khoan', COALESCE(SUM(CASE WHEN cach = 'chuyen_khoan'
+        THEN so_tien END), 0), 'vao_vi', COALESCE(SUM(CASE WHEN cach = 'vao_vi' THEN so_tien END), 0), 'so_khoan', COUNT(*))
+        FROM pos_hoan_tien WHERE DATE(luc) BETWEEN ? AND ?) AS hoan_tien,
       -- DON-THU-2 (LUAT §5 — quy tắc đối soát): đơn thử TẠO trong kỳ — số đơn + tiền mặt / CK GHI TRÊN ĐƠN (cột tiền gồm cả thu nợ). Két bỏ phần bán theo ngày
       -- tạo, phần thu nợ theo NGÀY THU (tienTheoSo) → thu nợ rơi kỳ khác thì dòng này không khớp từng đồng với két của kỳ (màn ghi rõ). Cùng câu (H2 khoá số câu).
       thu.so_don, thu.tien_mat, thu.chuyen_khoan FROM (SELECT COUNT(*) AS so_don, COALESCE(SUM(cash_amount + COALESCE(lam_tron, 0)), 0) AS tien_mat,
         COALESCE(SUM(transfer_amount), 0) AS chuyen_khoan FROM pos_orders o WHERE NOT (${sqlKhongThu('o')}) AND DATE(o.created_at) BETWEEN ? AND ?) thu`,
-    [tu, den, tu, den, tu, den, tu, den]),
+    [tu, den, tu, den, tu, den, tu, den, tu, den, tu, den]),
     // VOUCHER-2 Q19 (chủ quán 13.11): "Tiền voucher đã giảm" = số ghi lúc tiêu (pos_voucher_grants.so_tien_giam) của voucher giảm MÓN trên đơn còn
     // completed trong kỳ (đơn huỷ / hoàn đã trả voucher về; mã khuyến mãi chung không phải voucher); "Giảm phí giao" = cột giam_ship (voucher ship — quán
     // bù) của cùng các đơn đó. Voucher ship không cộng vào dòng đầu (khỏi đếm hai lần). Cùng cột nguồn (so_tien_giam,
@@ -219,13 +233,15 @@ async function tongHop(tu, den) {
       (SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0 AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_bot,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'vao_vi' AND DATE(created_at) BETWEEN ? AND ?) AS lt_vi,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'da_nhan' AND DATE(created_at) BETWEEN ? AND ?) AS lt_nhan,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) > ?) AS lt_cho,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) <= ?) AS lt_het`,
+      -- LAM-TRON-1b: chỉ đơn còn completed (đơn duyệt hoàn không còn "chờ nhận" — X9); còn hạn khi hết hạn ≥ bây giờ — CÙNG vị từ cửa nhận (maBill.conHanMa).
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) >= ?) AS lt_cho,
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) < ?) AS lt_het`,
     [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
+    hoan_tien: (({ tien_mat: a, chuyen_khoan: b, vao_vi: c, so_khoan: d }) => ({ tien_mat: so(a), chuyen_khoan: so(b), vao_vi: so(c), so_khoan: so(d) }))(JSON.parse(huy[0].hoan_tien)),   // HOAN-TIEN-2
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
@@ -254,8 +270,10 @@ async function soSach(tu, den) {
       WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),   // QUA-TANG-1: đơn gift nằm trong dải nạp → tách cột `gift`
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND order_id IS NULL
       AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // cùng vị từ két
-    chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n, COALESCE(SUM(COALESCE(o.san_tra, 0)), 0) AS san FROM pos_orders o WHERE o.status = 'completed' AND NOT ${sqlDonNap('o')}
-      AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),
+    // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền có duyệt vẫn ở ngày bán; "Hoàn trả" theo NGÀY HOÀN cùng câu (không thêm câu)
+    chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n, COALESCE(SUM(COALESCE(o.san_tra, 0)), 0) AS san,
+        (SELECT COALESCE(SUM(h.so_tien), 0) FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ?) AS hoan
+      FROM pos_orders o WHERE ${sqlTinhDoanhThu('o')} AND NOT ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den, tu, den]),
     chiDoc(`SELECT COALESCE(-SUM(thuong), 0) AS n, COALESCE(-SUM(qua), 0) AS qua FROM pos_balance_transactions WHERE order_id IS NOT NULL
       AND type IN ('purchase', 'refund', 'compensation') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong, COALESCE(SUM(qua), 0) AS qua FROM pos_balance_transactions
@@ -263,13 +281,14 @@ async function soSach(tu, den) {
     chiDoc(`SELECT COALESCE(SUM(t.qua), 0) AS n FROM pos_balance_transactions t JOIN pos_wallets w ON w.phone = t.customer_phone
       WHERE ${sqlQuaHetHan('w.')} AND t.qua <> 0 AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),
   ]);
-  const tongBan = so(ban[0].n), daDung = so(thuong[0].n), quaDung = so(thuong[0].qua), het = so(hetChuaGhi[0].n);
+  const tongBan = so(ban[0].n), daDung = so(thuong[0].n), quaDung = so(thuong[0].qua), het = so(hetChuaGhi[0].n), hoanTra = so(ban[0].hoan);
   const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;
   return {
     tu, den,
     tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) - so(napDon[0].gift) + so(napTay[0].n), trong_do_gift: so(napDon[0].gift) },
     // KENH-1a: trong_do_san = phần tổng bán do sàn thu hộ (trả sau — chưa vào két / tài khoản quán); doanh thu thật không đổi công thức
-    ban_hang: { tong_ban: tongBan, trong_do_san: so(ban[0].san), thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, doanh_thu_that: tongBan - daDung - quaDung },
+    ban_hang: { tong_ban: tongBan, trong_do_san: so(ban[0].san), thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, hoan_tra: hoanTra,
+      doanh_thu_that: tongBan - daDung - quaDung - hoanTra },
     giu_ho: { tong, tien_nap: tong - th - qua, thuong_nap: th, qua_chao_mung: qua },
   };
 }
@@ -309,8 +328,10 @@ const donMoiNhat = lo((ph) => `SELECT o.code AS k, MAX(o.created_at, COALESCE(o.
   FROM pos_orders o WHERE o.code IN (${ph})`);
 const viMoiNhat = lo((ph) => `SELECT customer_phone AS k, MAX(created_at) AS d FROM pos_balance_transactions WHERE customer_phone IN (${ph}) GROUP BY customer_phone`);
 const KHOA = {
-  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT code AS k, CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
-    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
+  // LAM-TRON-1b: lần dùng mới nhất, cả nhập qua App (nhap_luc) — khối CASE cũ giữ nguyên (neo đột biến VS-DS-I1-MIN của viec/DOI-SOAT-1)
+  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT k, NULLIF(MAX(COALESCE(d, ''), COALESCE(n, '')), '') AS d FROM (SELECT code AS k, nhap_luc AS n,
+    CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
+    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph}))`)]],
   I2: [[/^mã (\S+) mồ côi/, 'toan_so', lo((ph) => `SELECT code AS k, issued_at AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
   I3: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
   I4: [[/^ví (\S+): số dư/, 'toan_so', viMoiNhat]],
@@ -336,6 +357,7 @@ const KHOA = {
   I19: [[/^đơn (\S+): khách nhận lại/, 'ky', donMoiNhat]],
   I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
   I21: [[/^đơn (\S+): /, 'ky', donMoiNhat]],   // LAM-TRON-1
+  I22: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.
@@ -546,7 +568,17 @@ async function chayLuot(l, kieu, ky, boBatBien) {
     }
   }
   if (kieu === 'tuan') {
-    kq.sao_ke = (await buoc(l, 'sao_ke', () => chiDoc('SELECT * FROM pos_doi_soat_ghi WHERE loai = ? AND ky = ? ORDER BY id DESC LIMIT 1', ['sao_ke', ky.tu])))[0] || null;
+    // KENH-1b: tiền sàn chuyển về của tuần — đọc CHUNG bước sao_ke (danh sách bước của tuần không đổi). Một câu đọc dòng mới nhất mỗi kênh (cùng hàm
+    // của báo cáo kênh); dự kiến về = tien.don_san (đơn sàn hoàn tất của tuần). Kênh có số chuyển mà không đơn vẫn hiện. Lệch > 1.000đ → dòng ĐỎ (Q2).
+    const [sk, chuyen] = await buoc(l, 'sao_ke', () => Promise.all([
+      chiDoc('SELECT * FROM pos_doi_soat_ghi WHERE loai = ? AND ky = ? ORDER BY id DESC LIMIT 1', ['sao_ke', ky.tu]),
+      kenhDuLieu.chuyenTrongKhoang({ query: chiDoc }, ky.tu, ky.tu, null)]));
+    kq.sao_ke = sk[0] || null;
+    kq.san_tuan = sanTuan(kq.tien.don_san, chuyen);
+    for (const s of kq.san_tuan.filter((x) => x.do)) {
+      them('do', { bat_bien: 'SAN', ngay: ky.tu, pham_vi: 'ky',
+        mo_ta: `Sàn ${s.ten} tuần ${ky.tu}: chuyển ${tien(s.da_chuyen)}, dự kiến về ${tien(s.du_kien_ve)}, lệch ${s.lech > 0 ? '+' : s.lech < 0 ? '-' : ''}${tien(Math.abs(s.lech))}` });
+    }
   }
   if (kieu === 'thang') kq.nhac_kho = NHAC_KHO;
   kq.do = dong.do; kq.can_xem = dong.can_xem; kq.cu = dong.cu;
@@ -554,6 +586,16 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   kq.ket_qua = dem.do > 0 ? 'DO' : 'XANH';
   console.log(`[DOISOAT] ${kieu} ${ky.tu} · ${Date.now() - t0}ms · ${l.cau} câu`);   // GIAO-3 D4: đo trên Render thật (F-LOI-1); câu của RIÊNG lượt này
   return kq;
+}
+
+// KENH-1b: tiền sàn chuyển về của một tuần — HỢP kênh có đơn sàn (donSan = tongHop().don_san) và kênh có số chuyển (dòng mới nhất). Hàm lệch chung kenh/tinh.
+function sanTuan(donSan, chuyen) {
+  const ds = new Map((donSan || []).map((d) => [d.kenh_id, { kenh_id: d.kenh_id, ten: d.ten, du_kien_ve: so(d.du_kien_ve) }]));
+  for (const c of chuyen) if (!ds.has(c.kenh_id)) ds.set(c.kenh_id, { kenh_id: c.kenh_id, ten: c.ten, du_kien_ve: 0 });
+  return [...ds.values()].map((d) => {
+    const c = chuyen.find((x) => x.kenh_id === d.kenh_id);
+    return c ? { ...d, da_chuyen: so(c.so_tien), ...kenhTinh.lechSan(c.so_tien, d.du_kien_ve), chua_ghi: false } : { ...d, da_chuyen: null, lech: null, do: false, chua_ghi: true };
+  });
 }
 
 // ─── Ghi: kiểm đầu vào, rồi THÊM một dòng (không bao giờ sửa dòng cũ) ───

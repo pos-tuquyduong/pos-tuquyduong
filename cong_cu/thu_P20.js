@@ -134,8 +134,10 @@ async function main() {
     const r = laDonCu(body) ? await donCu(path.join(GOC, 'server'), body).then((x) => ({ status: x.status, ...x.body })) : await goi('POST', '/orders', body);
     if (!r.success) throw new Error(`Không tạo được đơn "${ten}": ${r.status} ${r.error || ''}`);
     const o = await db.queryOne('SELECT id, payment_status, status FROM pos_orders WHERE id = ?', [r.order.id]);
-    if (!r.order.signup_code) throw new Error(`Đơn "${ten}" không được phát mã in bill`);
-    return { id: o.id, ma: r.order.signup_code, trangThaiTien: o.payment_status };
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả mã (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+    const m = await db.queryOne('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [o.id]);
+    if (!m) throw new Error(`Đơn "${ten}" không được phát mã in bill`);
+    return { id: o.id, ma: m.code, trangThaiTien: o.payment_status, traMa: r.order.signup_code ?? null };
   };
   // VOUCHER-2 Q11(a) (Q2 + Q9 12.11): chỉ SĐT có tài khoản tạo SAU lúc in bill mới nhận được — tạo hồ sơ khách ngay trước khi nhận (mọi bill
   // của bài đã in trước đó). Phép đang thử của từng ca không đổi; ca "tài khoản có trước bill" nằm ở thu_VOUCHER2 [Q2].
@@ -180,6 +182,7 @@ async function main() {
       customer_phone: sdt3, customer_name: 'Khách nợ', items: [mon()], payment_method: 'debt',
       balance_amount: 10000, debt_amount: 15000 });
     k('đơn trả kết hợp còn nợ có payment_status = partial', d3.trangThaiTien === 'partial', d3.trangThaiTien);
+    k('(LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code, mã vẫn ghi trong kho', d3.traMa === null && !!d3.ma, String(d3.traMa));
     const r3 = await claim(d3.ma);
     k('/claim với đơn kết hợp còn nợ → 400 BILL_CHUA_THANH_TOAN', r3.status === 400 && r3.code === 'BILL_CHUA_THANH_TOAN', moTa(r3));
 
@@ -763,6 +766,11 @@ async function main() {
       const c = await claim(b.ma);
       k('H3l claim → 200', c.status === 200, moTa(c));
       await veDangCu(b.ma);   // VOUCHER-2 Q11: ca của dữ liệu cũ (voucher cùng chữ mã bill)
+      // LAM-TRON-1b: mã mới chỉ có số (LOWER không đổi gì) → dựng mã DẠNG CŨ có chữ cho cả dòng mã lẫn voucher, như dữ liệu cũ trên quầy
+      const cu = 'HLCU-' + b.ma.slice(0, 4);
+      await db.run('UPDATE pos_signup_codes SET code = ? WHERE UPPER(code) = ?', [cu, hoa(b.ma)]);
+      await db.run('UPDATE pos_discount_codes SET code = ? WHERE UPPER(code) = ?', [cu, hoa(b.ma)]);
+      b.ma = cu;
       await db.run('UPDATE pos_discount_codes SET code = LOWER(code), used_count = 1 WHERE UPPER(code) = ?', [hoa(b.ma)]);
       const tho = await db.queryOne('SELECT code FROM pos_discount_codes WHERE UPPER(code) = ?', [hoa(b.ma)]);
       k('H3l dữ liệu nền: mã voucher khác hoa thường mã bill', !!tho && tho.code !== hoa(b.ma), tho ? tho.code : '(không voucher)');

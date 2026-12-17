@@ -502,6 +502,31 @@ chac('orders.js chặn sản phẩm chưa có giá',
   }
 }
 
+// E9b — LAM-TRON-1b: cửa App POST /api/kh/nhap-ma-bill (điểm + tiền thừa từ mã bill 8 số). Cùng khuôn E9: kiểm đơn của mã TRƯỚC lệnh ghi,
+// chốt mã bằng UPDATE ... AND nhap_luc IS NULL + kiểm changes TRƯỚC khi cộng ví / điểm, tiền thừa chỉ cộng khi chuyển ĐÚNG từ 'cho'.
+// Mã bill sinh bằng crypto.randomInt (không đoán được — LUAT_XAY_APP §4). Bài chạy thật: node cong_cu/thu_LAMTRON1b.js
+{
+  const k = boGhiChu(doc('server/routes/kh/nhapMaBill.js'));
+  const m = k.match(/const\s+(\w+)\s*=\s*await\s+kiemDonCuaMa\(/);
+  const ghiDau = k.indexOf('beginTransaction(');
+  const chan = m ? k.search(new RegExp(`if\\s*\\(\\s*${m[1]}\\.loi\\s*\\)\\s*\\{?\\s*return\\b`)) : -1;
+  chac('kh/nhap-ma-bill: DÙNG kết quả kiemDonCuaMa (if (X.loi) return) TRƯỚC lệnh ghi',
+    k !== '' && ghiDau >= 0 && chan >= 0 && chan < ghiDau, 'khách nhập mã của bill chưa trả tiền / đã huỷ vẫn nhận điểm + tiền thừa');
+  const c = k.match(/const\s+(\w+)\s*=\s*await\s+tx\.run\(\s*['`]UPDATE pos_signup_codes SET nhap_luc[^'`]*\bAND\s+nhap_luc\s+IS\s+NULL\b/);
+  const sau = c ? c.index + c[0].length : -1;
+  const chanChot = c ? k.slice(sau).search(new RegExp(
+    `if\\s*\\(\\s*!\\s*${c[1]}\\s*\\|\\|\\s*${c[1]}\\.changes\\s*(?:===\\s*0|!==\\s*1)\\s*\\)\\s*\\{\\s*await\\s+tx\\.rollback\\(\\s*\\)\\s*;\\s*return\\b`)) : -1;
+  const ghiTien = c ? [k.slice(sau).indexOf('ghiVi('), k.slice(sau).indexOf('ghiDiemMaBill(')] : [-1];
+  chac('kh/nhap-ma-bill: chốt mã UPDATE ... AND nhap_luc IS NULL rồi if (!X || X.changes !== 1) { rollback; return } TRƯỚC khi cộng ví / điểm',
+    !!c && chanChot >= 0 && ghiTien.every((i) => i >= 0 && chanChot < i), 'hai người nhập cùng một mã cùng lúc đều được cộng');
+  chac("kh/nhap-ma-bill: tiền thừa chỉ cộng khi UPDATE ... tien_le_trang_thai = 'cho' đổi đúng 1 dòng",
+    /UPDATE pos_orders SET tien_le_trang_thai = 'da_nhan' WHERE id = \? AND tien_le_trang_thai = 'cho'[^"]*"[^)]*\);\s*if\s*\(\s*(\w+)\.changes\s*===\s*1\s*\)\s*\{\s*await\s+ghiVi\(/.test(k),
+    'tiền thừa đã vào ví / đã huỷ vẫn cộng lần nữa');
+  const mb = boGhiChu(doc('server/utils/maBill.js'));
+  chac('maBill.js: mã bill sinh bằng crypto.randomInt, không Math.random', /crypto\.randomInt\(/.test(mb) && !/Math\.random/.test(mb),
+    'mã bill đoán được — người lạ dò mã nhận tiền thừa của khách');
+}
+
 // E11 — POS-P20-v2: bài thử CHẠY THẬT trong bộ kiểm (cũng là pre-commit và
 // hook Stop). Phép tĩnh chỉ soi chữ; bài thật tạo đơn, huỷ, hoàn tiền rồi gọi
 // route. Hết giờ hoặc sập = hỏng. canhGan (HOC-2b C3: giả lập + thu_gia_lap; TU-CHAY-7 A1: + thu_cong): xanh mà quá 80 % hạn → CẢNH BÁO
@@ -1109,6 +1134,8 @@ chayBaiThat('cong_cu/thu_CANDUYET2.js', MT_SACH);   // CAN-DUYET-2: chỉnh ví 
 chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH);   // LAM-TRON-1: tiền mặt làm tròn 1.000đ — bảng viết tay, phiên + POST /orders, ví lẻ cùng giao dịch, mã bill trong giao dịch, huỷ / đơn thử, két + khối đối soát, I21
 chayBaiThat('cong_cu/thu_KHOIPHUC1.js', MT_SACH);   // KHOIPHUC-1: khôi phục sổ tiền CHỈ vào máy trống (một vị từ đo trong giao dịch) — PIN chủ quán, tất cả hoặc không, kiểm sổ bất biến chặn nhóm ĐỎ, không hồi sinh máy cũ / phiên / khách đã xoá, nhật ký Cài đặt; diễn tập A → B ở --day-du
 chayBaiThat('cong_cu/thu_LAMLAI1.js', MT_SACH);   // LAM-LAI-1: làm lại ly — kho như bán (phiếu lam_lai, cỡ + topping), tiền đơn không đổi, in LÀM LẠI (to_so âm), hạn mức nội bộ CHUNG + người duyệt được chọn, trần số ly, huỷ đơn không trả phần làm lại, Đối soát Hao hụt
+chayBaiThat('cong_cu/thu_KENH1b.js', MT_SACH);   // KENH-1b: báo cáo từng sàn (ngày / tuần / tháng), sổ "sàn đã chuyển" chỉ thêm + ma_gui, lệch > 1.000đ đỏ, Đối soát tuần; I6 cộng san_tra + I22 trên đơn sàn thật; ô tiền nhận dấu ngàn (soDong / docGiaRieng); tem có số nội bộ; đơn sàn luôn 2 tờ; nhãn Sàn — MT_SACH vì Đối soát nạp bất biến của giả lập
+chayBaiThat('cong_cu/thu_HOANTIEN2.js', MT_SACH);   // HOAN-TIEN-2: hoàn tiền mặt / CK / vào tài khoản có duyệt — trần hoàn, người duyệt được chọn, điểm không âm, trả lượt mã theo id, két + Đối soát, doanh thu theo ngày hoàn (Q13 B), App KH hoan_ngoai, bất biến I8 · I19 · I1
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

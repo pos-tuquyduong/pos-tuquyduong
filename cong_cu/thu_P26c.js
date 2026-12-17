@@ -644,8 +644,19 @@ async function main() {
     await ma('MA_CU');
     const c = await dung('MA_CU', sdt);
     await db.run("UPDATE pos_orders SET discount_type = NULL, discount_value = 0 WHERE id = ?", [c.order?.id]);   // đơn cũ: mã lưu mà không áp
+    // HOAN-TIEN-2 (MA-GIAM-2): đơn CŨ không có id mã (cột thêm ở bước 093 — đơn trước đó NULL) → dựng đúng dữ liệu cũ khi kho đã có cột
+    if ((await db.query("SELECT 1 FROM pragma_table_info('pos_orders') WHERE name = 'discount_code_id'")).length) {
+      await db.run('UPDATE pos_orders SET discount_code_id = NULL WHERE id = ?', [c.order?.id]);
+    }
     await huy(c.order?.id);
     k('D2b (K5 dữ liệu cũ) đơn lưu mã mà loại / trị giá không khớp mã → huỷ KHÔNG trả lượt', await daDung('MA_CU') === 1, `đã dùng ${await daDung('MA_CU')}`);
+    await ma('MA_DOI');
+    const dm = await dung('MA_DOI', sdt);
+    await db.run("UPDATE pos_discount_codes SET code = 'MA_DOI_MOI', discount_value = 7000 WHERE code = 'MA_DOI'");   // chủ quán sửa mã SAU khi bán
+    const he = await huy(dm.order?.id);
+    k('D2e (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả ĐÚNG lượt mã đó', dm.status === 200
+      && Number(dm.order?.discount_amount) === 5000 && he.status === 200 && await daDung('MA_DOI_MOI') === 0,
+    `${moTa(dm)} / ${moTa(he)} · giảm ${dm.order?.discount_amount} · đã dùng ${await daDung('MA_DOI_MOI')}`);
 
     await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, valid_to, is_active) VALUES ('MA_HET_HAN', 'fixed', 5000, 1, 0, '2000-01-01', 1)");
     const e = await goi('POST', '/orders', { customer_phone: sdt, items: [mon(0)], discount_code: 'MA_HET_HAN', payment_method: 'balance', balance_amount: 25000 });
@@ -759,7 +770,10 @@ async function main() {
     const s3 = sdtMoi();
     const b3 = await ban(s3, 2, 50000);
     const luc = await diem(s3);
-    const n3 = await goi('POST', '/signup-codes/nhan-diem', { code: b3.order?.signup_code, phone: s3 });
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho.
+    const ma3 = (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [b3.order?.id]))?.code;
+    k('L3s (LAM-TRON-1b S7) đơn có SĐT: POST /orders không trả signup_code (tờ dự phòng không in ô mã), mã vẫn ghi trong kho', b3.status === 200 && !b3.order?.signup_code && !!ma3, String(b3.order?.signup_code));
+    const n3 = await goi('POST', '/signup-codes/nhan-diem', { code: ma3, phone: s3 });
     k('L3a bán 50.000 có SĐT (5 điểm lúc bán) → nhận điểm mã bill 200, tổng 5 × 2 = 10', b3.status === 200 && luc === 5 && n3.status === 200
       && await diem(s3) === 10, `${moTa(b3)} · lúc bán ${luc} / ${moTa(n3)} · tổng ${await diem(s3)}`);
     // LUOI-5 N1 (A3L-nhandiem-he-so-mac-dinh) — chưa cài hệ số (nhandiem_he_so) → mặc định 2 (signup-codes.js docCauHinhNhanDiem). Ca KHÔNG truyền
@@ -768,7 +782,7 @@ async function main() {
     const s8 = sdtMoi();
     const b8 = await ban(s8, 2, 50000);
     const luc8 = await diem(s8);
-    const n8 = await goi('POST', '/signup-codes/nhan-diem', { code: b8.order?.signup_code, phone: s8 });
+    const n8 = await goi('POST', '/signup-codes/nhan-diem', { code: (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [b8.order?.id]))?.code, phone: s8 });
     k('L8a chưa cài hệ số nhân điểm: bán 50.000 có SĐT (5 điểm lúc bán) → nhận điểm mã bill 200, tổng 5 × 2 = 10', b8.status === 200 && luc8 === 5
       && n8.status === 200 && await diem(s8) === 10, `${moTa(b8)} · lúc bán ${luc8} / ${moTa(n8)} · tổng ${await diem(s8)}`);
     for (const key of KHOA) await db.run('DELETE FROM pos_settings WHERE key = ?', [key]);

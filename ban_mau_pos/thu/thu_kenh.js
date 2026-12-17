@@ -49,6 +49,9 @@ k('K8b giảm 100.001 (> tổng 100.000) → báo lỗi, nút mờ', app().inclu
 A.goGiam('100000'); VE();
 k('K8c giảm = tổng 100.000 → hợp lệ (khách trả 0đ, nút sáng)', !app().includes('id="giam-loi"') && !/id="xem-san"[^>]*disabled/.test(app()) && tom().includes('Khách trả GrabFood 0đ'), tom());
 for(const v of ['-1','1.5','abc']){ A.goGiam(v); VE(); k(`K8d giảm "${v}" → báo lỗi số nguyên ≥ 0, nút mờ`, app().includes('id="giam-loi"') && /id="xem-san"[^>]*disabled/.test(app())); }
+// KENH-1b (chủ quán duyệt 17.12): ô tiền nhận dấu ngàn đúng mẫu — "10.000" / "10,000" = 10.000đ; "1,5" / "10.00" / "010.000" báo lỗi (không đoán).
+for(const v of ['10.000','10,000']){ A.goGiam(v); VE(); k(`K8e giảm "${v}" → 10.000đ (nhận dấu ngàn), nút sáng`, !app().includes('id="giam-loi"') && tom().includes('Giảm quán chịu −10.000đ') && tom().includes('Dự kiến về 60.500đ'), tom()); }
+for(const v of ['1,5','10.00','010.000','10.000,5']){ A.goGiam(v); VE(); k(`K8f giảm "${v}" → báo lỗi, nút mờ`, app().includes('id="giam-loi"') && /id="xem-san"[^>]*disabled/.test(app())); }
 A.goGiam('10000'); VE();
 
 console.log('\n── ✎ sửa giá: chỉ dòng đơn sàn, ghi người + giá kênh gốc ──');
@@ -60,6 +63,12 @@ A.datGiaSua(kCF,'-1'); VE();
 k('K9c giá sửa −1 → không nhận, dòng giữ 20.000', S.gio.find(g=>g.k===kCF).giaSua===20000);
 A.datGiaSua(kCF,'1500.5'); VE();
 k('K9d giá sửa 1500.5 → không nhận', S.gio.find(g=>g.k===kCF).giaSua===20000);
+A.datGiaSua(kCF,'21.000'); VE();
+k('K9e giá sửa "21.000" → 21.000đ (dấu chấm ngàn, không phải 21đ)', S.gio.find(g=>g.k===kCF).giaSua===21000, S.gio.find(g=>g.k===kCF).giaSua);
+A.datGiaSua(kCF,'20,000'); VE();
+k('K9f giá sửa "20,000" → 20.000đ (dấu phẩy ngàn)', S.gio.find(g=>g.k===kCF).giaSua===20000, S.gio.find(g=>g.k===kCF).giaSua);
+A.datGiaSua(kCF,'1,5'); VE();
+k('K9g giá sửa "1,5" → không nhận, dòng giữ 20.000 (không thành 15đ)', S.gio.find(g=>g.k===kCF).giaSua===20000, S.gio.find(g=>g.k===kCF).giaSua);
 
 console.log('\n── đổi kênh khi giỏ có món: hỏi, Thôi giữ, Đổi làm trống ──');
 bam('kenh-2');
@@ -76,6 +85,12 @@ k('K11c bill gắn túi KHÔNG phí / thuế / dự kiến về, KHÔNG mã nh�
 k('K11d bill nội bộ "KHÔNG ĐƯA KHÁCH": tổng giá 96.000 · giảm 10.000 · khách trả 86.000 · phí 24.000 · thuế 4.320 · DỰ KIẾN VỀ 57.680 · dòng sửa giá (sửa: Hoa)', ['BILL NỘI BỘ — KHÔNG ĐƯA KHÁCH','Tổng giá GrabFood 96.000đ','Giảm quán chịu −10.000đ','Khách trả GrabFood 86.000đ','Phí sàn 25% −24.000đ','Thuế sàn trừ 4,5% −4.320đ','DỰ KIẾN VỀ 57.680đ','Giá GrabFood 24.000đ → 20.000đ (sửa: Hoa)'].every(c=>to('nb').includes(c)), to('nb'));
 BAM("S.inPC=true"); VE();   // phiếu pha chế theo Cài đặt in (mặc định tắt như đơn quầy) — tick ở màn xem trước
 k('K11e phiếu pha chế + tem: ô số "GF GF-482" (không phải số #…)', /<div class="bill pc">[^]*?<div class="to"><span class="o-so-kenh">GF GF-482<\/span><\/div>/.test(xem()) && (xem().match(/<div class="h"><b>GF GF-482<\/b>/g)||[]).length===3, (xem().match(/<div class="h"><b>[^<]*/g)||[]).join(','));
+const noiBo=(/Mã GrabFood: GF-482 · (GF\d{4})/.exec(to('nb'))||[])[1];
+k('K11f tem (3) + phiếu pha chế (1) đơn sàn in thêm SỐ NỘI BỘ nhỏ dưới ô số — đúng số trên bill nội bộ (Q6, chủ quán duyệt 17.12)', !!noiBo
+  && (xem().match(new RegExp(`<div class="so-noi-bo"[^>]*>${noiBo}</div>`,'g'))||[]).length===4
+  && new RegExp(`<div class="bill pc">[^]*?<div class="to"><span class="o-so-kenh">GF GF-482</span></div><div class="so-noi-bo"[^>]*>${noiBo}</div>`).test(xem()), `${noiBo} · ${(xem().match(/so-noi-bo[^<]*/g)||[]).join(',')}`);
+const temQuay=BAM("temCua({so:7,mon:[{ma:'CF01',ten:'Cà Phê Đen',sl:2,tps:[]}],tao:Date.now()})");
+k('K11g tem đơn QUẦY không có số nội bộ (noiBo null, giấy không có so-noi-bo)', temQuay.length===2 && temQuay.every(x=>x.noiBo===null) && !temQuay.map(x=>BAM('temGiay')(x)).join('').includes('so-noi-bo'), JSON.stringify(temQuay[0]));
 const soDon=S.don.length;
 bam('xem-quay-lai');
 k('K12 ← Quay lại: KHÔNG ghi đơn, giỏ còn nguyên, vẫn GrabFood + mã đã gõ', S.don.length===soDon && S.buoc==='chon' && S.kenh===1 && S.gio.length===2 && S.maSan==='gf-482 ');

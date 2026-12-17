@@ -95,27 +95,21 @@ async function authenticate(req, res, next) {
   }
 }
 
+/** Vai trò có quyền `permission` — MỘT vị từ cho middleware dưới và các cổng trong thân hàm (huỷ đơn, mục Việc — HOAN-TIEN-2 C2). Chủ quán luôn có.
+ *  `csdl` = module database hoặc giao dịch (cùng query). */
+async function coQuyen(csdl, role, permission) {
+  if (role === 'owner') return true;
+  const perm = (await csdl.query('SELECT allowed FROM pos_permissions WHERE role = ? AND permission = ?', [role, permission]))[0];
+  return !!perm?.allowed;
+}
+
 /**
  * Middleware kiểm tra quyền (ASYNC cho Turso)
  */
 function checkPermission(permission) {
   return async (req, res, next) => {
     try {
-      const { role } = req.user;
-      
-      // Admin có tất cả quyền
-      if (role === 'owner') {
-        return next();
-      }
-
-      // Kiểm tra quyền trong database - THÊM await
-      const perms = await query(
-        'SELECT allowed FROM pos_permissions WHERE role = ? AND permission = ?',
-        [role, permission]
-      );
-      const perm = perms[0];
-
-      if (!perm || !perm.allowed) {
+      if (!(await coQuyen({ query }, req.user.role, permission))) {
         return res.status(403).json({ 
           error: 'Bạn không có quyền thực hiện thao tác này',
           code: 'PERMISSION_DENIED',
@@ -186,5 +180,6 @@ module.exports = {
   authenticate,
   authenticateServiceOrUser,
   checkPermission,
-  checkRole
+  checkRole,
+  coQuyen
 };

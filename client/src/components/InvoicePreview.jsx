@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { qrSvg } from '../utils/veQr';
-import { tienDuPhong } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
+import { tienDuPhong, nhomMa } from '../utils/hoaDon';   // GIAM-DOT-1: tiền hàng / chiết khấu — một hàm, có bài thử
 import { diaChiHien } from '../utils/diaChi';   // SO-DIA-CHI-1: không in mã vị trí làm chữ
 
 // Sample data for preview
@@ -470,7 +470,8 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                data.payment_method === 'balance' ? '💰 Số dư' :
                data.payment_method === 'debt' ? '📝 Ghi nợ' :
                data.payment_method === 'cho_thu' ? '🧾 Chưa thu' :
-               data.payment_method === 'combined' ? '🔀 Kết hợp' : data.payment_method}
+               data.payment_method === 'combined' ? '🔀 Kết hợp' :
+               data.payment_method === 'san' ? `🛍 Sàn${data.kenh?.ten ? ' ' + data.kenh.ten : ''}` : data.payment_method}{/* KENH-1b: nhãn đơn sàn (không tính tiền) */}
             </span>
           </div>
 
@@ -623,21 +624,20 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
           có sinh mã hay không, xem orders.js). Không có config bật/tắt riêng ở đây vì việc
           bật/tắt tính năng nằm ở phía server (Bước sau sẽ có cờ bật/tắt trong Cài đặt).
       ═══════════════════════════════════════════════════════════════════════════ */}
-      {data.signup_code && (
+      {/* LAM-TRON-1b: ô mã CHỈ khi máy chủ gửi chữ ô (signup_nhan) — cùng vị từ bill chính (hoaDon.js dungMaNhanDiem); không có gì để nhận thì không ô */}
+      {data.signup_code && data.signup_nhan && (
         <>
           <div style={{ borderTop: `1px dashed #ccc`, margin: '2mm 0' }} />
           <div style={{ textAlign: 'center', fontSize: '0.9em' }}>
-            <div style={{ color: '#666', marginBottom: '1mm' }}>{data.signup_nhan || 'Mã ưu đãi khách mới'}</div>
+            <div style={{ color: '#666', marginBottom: '1mm' }}>{data.signup_nhan}</div>
             <div style={{ fontWeight: 'bold', fontSize: '1.3em', letterSpacing: '2px', marginBottom: '1mm' }}>
-              {data.signup_code}
+              {nhomMa(data.signup_code)}{/* LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" */}
             </div>
             {/* POS-NHANDIEM-UI-v1: chu do MAY CHU dung san (orders.js) roi gui kem
                 ma. Bill chi in, khong tu tinh — doi chuong trinh thi sua MOT cho.
-                Khong co chu gui sang (don cu, hoac may chu chua cap nhat) thi giu
-                nguyen chu cu, KHONG bao gio de trong. */}
-            <div style={{ color: '#666', fontSize: '0.85em' }}>
-              {data.signup_loi || 'Tạo tài khoản app trong 24h để nhận ưu đãi'}
-            </div>
+                LAM-TRON-1b: khong co chu (don khong diem, khong tien thua) thi KHONG in
+                cau nao — uu dai khach moi da tat, cau du phong cu se hua sai. */}
+            {data.signup_loi && <div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi}</div>}
           </div>
         </>
       )}
@@ -751,6 +751,7 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         <div style={{ border: '1px dashed #000', padding: 4, marginTop: 6, textAlign: 'center' }}>
           <div style={{ fontWeight: 700 }}>{to.ma_diem.chu}</div>
           <div style={{ fontFamily: 'monospace', fontSize: '1.3em', letterSpacing: 1 }}>{to.ma_diem.ma}</div>
+          {to.ma_diem.han && <div style={{ fontSize: '0.85em' }}>{to.ma_diem.han}</div>}
         </div>
       )}
       {to.chan.length > 0 && (
