@@ -54,6 +54,7 @@ mới y như 1a, đơn CK không có tiền thừa. Đột biến mỗi vế (b�
 - ban_mau_pos/DAC_TA.md
 - ban_mau_pos/thu/thu_lamtron.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/pages/Customers.jsx
 
 ## Ngân sách
 Vừa (~800 dòng gồm bài thử). Vượt 1.200 → dừng, đề xuất chia.
@@ -70,3 +71,13 @@ có (cửa khách mới, mã không đoán được, khách chỉ thấy dữ li
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tính tiền theo số App gửi. Không đổi / xoá trường đang dùng của /api/kh (chỉ THÊM). Không đổi luật điểm lúc bán.
 - `ban_mau_pos/`: chỉ dòng mã 8 số + giờ hết hạn + QR tải App trên bill (luật chủ quán 16.12); không đổi gì khác.
+
+## Chat duyệt kế hoạch e48b26a5 (17.12.2026 18:20, chat POS bàn 51) — LUẬT
+Kế hoạch khớp luật chủ quán 16.12 (sổ SO-QUYET-DINH-9: bill = QR tải App + mã 8 số 24 giờ; quà khách mới = nhân điểm đơn đầu, KHÔNG còn mã khuyến mãi
+khách mới qua QR bill) và 7 đề nghị App KH. Duyệt §2–§7 phương án A + mọi sửa ở §12 (S1–S13). Trả lời X:
+- **X1** `thu_lai_sau_giay` (một tên mọi cửa). **X2** duyệt. **X3** duyệt. **X4** duyệt (đúng luật 16.12). **X5** duyệt. **X6** duyệt (`MA_SAI_DANG` + hợp đồng).
+- **X7** duyệt. **X8** duyệt. **X10** giữ như hôm nay (hạn theo cài đặt hiện tại) — ghi Phát hiện.
+- **X11** thêm `client/src/pages/Customers.jsx` vào Phạm vi (đã thêm trên) — bỏ ô "mã bill" ở màn thêm khách.
+- **X9** sửa luôn trong 1b (điều kiện `status = 'completed'` ở 2 câu đếm `doiSoat.js`, có ca thử + đột biến).
+- Bước nâng cấp **095**; bất biến mới (nếu có) `I24`. Hợp đồng **v60** — nếu lúc gộp main đã có v60 của việc khác, chat đánh lại số.
+- Phải gộp TRƯỚC 21.12. Code bắt đầu ngay.
