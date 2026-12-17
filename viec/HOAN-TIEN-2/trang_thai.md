@@ -35,8 +35,29 @@
   Bài thử `cong_cu/thu_HOANTIEN2.js` 94 ca: gốc `eae3188` 7 đạt · 87 hỏng → đã vá 94 · 0 (`bang_chung_do.txt`).
   **Lệch kế hoạch 11.3:** chủ quán bấm hoàn luôn đi thẳng (nhập PIN), không có mã lỗi `TU_LAM_DUOC`.
 - 2b (bản mẫu `ban_mau_pos/` + màn quầy + `dist`) CHƯA làm — hỏi ở `## Câu hỏi`.
+- 17.12 · Soát độc lập vòng 1: **KHÔNG ĐẠT** (13 lỗi — báo cáo nguyên văn ở dưới). **Vòng sửa 1** (bf00f809 → 8d0518b5), từng lỗi:
+  1. `xoaTaiKhoan.js`: `pos_yeu_cau` vào `BANG_AN_DANH` (SĐT + `du_lieu.tai_khoan` → null) và `CHU_TU_DO` (`ly_do`, `ly_do_tu_choi`) — ca H33c dò số TK + SĐT
+     trong MỌI bảng sau khi xoá.
+  2. `refunds.js`: đơn đã có khoản hoàn có duyệt → đường hoàn ví cũ chặn ở CẢ tạo lẫn duyệt (`DON_DA_HOAN_TIEN` 409) — H36a, H36c; K5 H36d.
+  3. Mỗi vế chặn của `chanDon` một ca (H27b nạp · H27c sàn · H27d thẻ · H27e gói · H27f `payment_status`) + VS/BV mỗi vế.
+  4. Ảnh biên lai (Q10): chỉ người duyệt khoản / quản lý / chủ quán (`KHONG_QUYEN_ANH` 403) — H8d; K5 H8e (nhân viên là người duyệt); H8a đổi sang ql1.
+  5. Nhật ký đơn đủ bước: từ chối (`tuChoi`), hết hạn (`ghiHetHan`), hết hiệu lực (`ghiHetHieuLuc`, `dongYeuCauHuy`) qua MỘT hàm `nhatKyHoanRoi`
+     (`server/viec/duLieu.js`) — H29b (đủ 9 dòng, đúng lời), H18d.
+  6. Khoản hoàn mới từ chối yêu cầu hoàn ví cũ đang chờ của đơn (cùng giao dịch) — H36b.
+  7. I1: lúc hoàn = yêu cầu ví cũ đã duyệt HOẶC khoản hoàn cuối ở sổ mới; NULL là LỆCH — H30d (dùng sau → báo · dùng trước → không · không lúc hoàn → báo).
+  8. `reports.js`: top món (`/daily`), `/products`, `/discounts` (tổng, theo mã, theo voucher, theo ngày), `orders_with_discount_code` dùng cùng vị từ
+     doanh thu Q13 — Q13g.
+  9. Chú thích: `backup.js` (HUY-1 về dòng `pos_hoan_tien_mat`), `hoan/duLieu.js` (require lười), `tienDaTra.js` (chú thích `soTienHoan`).
+  10. `## Câu hỏi`, `## Phát hiện` viết lại (dưới).
+  11. `tienMatHoan` + `coGoi` dời về `server/utils/tienDaTra.js` (orders.js, refunds.js, hoan/duLieu.js cùng gọi).
+  12. Q13c–e so BẰNG phần tăng (100.000), H19 tiêm lỗi giữa giao dịch (trigger CSDL làm hỏng câu ghi ví SAU khi đã ghi sổ hoàn + yêu cầu → 5xx, rollback
+      hết, bấm lại hoàn đúng một lần). H34 vẫn chỉ dò chữ trong `backup.js` — **CHƯA KIỂM** chạy sao lưu thật (bài `thu_SAOLUU2` phủ khung sao lưu).
+  13. Đơn trả 100% bằng ví (chưa hoàn đồng nào): `DON_TRA_BANG_VI` "trả lại ví bằng Huỷ đơn" thay vì "không còn tiền để hoàn" — H36e.
+  Bài thử 114 ca: gốc 9 đạt · 99 hỏng (lần 5) → đã vá 114 · 0. Đột biến 99 (33 VS · 66 BV): BẮT 99.
 
 ## Kiểm (bước 6)
+- **Vòng sửa 1** — `npm test -- --day-du` (17.12, cây = HEAD 8d0518b5 + bài 25812a06): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo có từ trước:
+  `packages.js:201` route GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 — `server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js`).
 - `npm test -- --day-du` (17.12, HEAD c0d3e483): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo có từ trước: `packages.js` route GET có lệnh ghi;
   chú thích trỏ số dòng cứng 6 > 5 — cùng 6 chỗ ở lần chạy trước khi sửa `thu_P26c.js`, chỉ số dòng trôi).
 - Lần chạy đầu (HEAD f1b3eb7) FAIL 8 — đã xử lý hết:
@@ -49,7 +70,8 @@
     (luật mới MA-GIAM-2, đỏ trên gốc). Bằng chứng ba bài cũ sửa ở `bang_chung_do.txt`.
 
 ## Đột biến (bước 4 — cổng A17 / A18)
-`python3 viec/HOAN-TIEN-2/dot_bien.py` (17.12, bài a76ff30c): **ĐỐI CHỨNG XANH 97 · 0 — TỔNG 67 đột biến (21 VS · 46 BV) · BẮT 67 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+`python3 viec/HOAN-TIEN-2/dot_bien.py` (17.12, vòng sửa 1, bài 25812a06 · code 8d0518b5): **ĐỐI CHỨNG XANH 114 · 0 — TỔNG 99 đột biến (33 VS · 66 BV) · BẮT 99 · SỐNG 0 · HỎNG 0 · LẠC 0.** Neo: `kiem_neo` 99 · 0 lỗi neo.
+Trước soát (bài a76ff30c): ĐỐI CHỨNG 97 · 0 — 67 đột biến (21 VS · 46 BV) · BẮT 67.
 Lần chạy đầu (bài 483638d): BẮT 64 · SỐNG 3 (BV-DUYET-CHAN-DON, VS-DOANH-THU-MOI-DON-HOAN, BV-I19-HOAN-NGOAI) → thêm ca H18d, Q13f, H30c (đỏ trên gốc trừ
 Q13f là ca K5 "giữ như cũ"), đổi mẫu bắt → cả 3 BẮT. Neo: `kiem_neo` 67 đột biến · 0 lỗi neo.
 
@@ -122,6 +144,38 @@ Q13f là ca K5 "giữ như cũ"), đổi mẫu bắt → cả 3 BẮT. Neo: `kie
 | `server/routes/refunds.js` | BV-DUYET-HOAN-CU-DONG-YEU-CAU | BẮT H35 |
 | `cong_cu/gia_lap/bat_bien.js` | BV-I19-HOAN-NGOAI | BẮT H30c |
 | `cong_cu/gia_lap/bat_bien.js` | BV-I8-HOAN-NGOAI | BẮT H30a |
+| `server/hoan/duLieu.js` | BV-CHAN-NAP | BẮT H27b (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-CHAN-NAP-SAI-COT | BẮT H27b (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-CHAN-SAN | BẮT H27c (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-CHAN-SAN-SAI-COT | BẮT H27c (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-CHAN-GOI | BẮT H27d (soát vòng 1) |
+| `server/utils/tienDaTra.js` | VS-GOI-BO-THE | BẮT H27d (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-CHAN-CHUA-THU-PS | BẮT H27f (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-CHUA-THU-CHI-UNPAID | BẮT H27f (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-ANH-QUYEN | BẮT H8d (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-ANH-QUYEN-NHAN-VIEN | BẮT H8d (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-ANH-NGUOI-DUYET | BẮT H8e (soát vòng 1) |
+| `server/routes/refunds.js` | BV-DON-DA-HOAN-TIEN-TAO | BẮT H36a (soát vòng 1) |
+| `server/routes/refunds.js` | VS-DON-DA-HOAN-TIEN-MOI-DON | BẮT H36d (soát vòng 1) |
+| `server/routes/refunds.js` | BV-DON-DA-HOAN-TIEN-DUYET | BẮT H36c (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-TU-CHOI-HOAN-VI-CU | BẮT H36b (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-TU-CHOI-HOAN-VI-CU-SAI-DON | BẮT H36b (soát vòng 1) |
+| `server/hoan/duLieu.js` | BV-LOI-TRA-BANG-VI | BẮT H36e (soát vòng 1) |
+| `server/hoan/duLieu.js` | VS-LOI-TRA-BANG-VI-DAO | BẮT H22c (soát vòng 1) |
+| `server/utils/xoaTaiKhoan.js` | BV-XOATK-YEU-CAU | BẮT H33c (soát vòng 1) |
+| `server/utils/xoaTaiKhoan.js` | VS-XOATK-YEU-CAU-GIU-SO-TK | BẮT H33c (soát vòng 1) |
+| `server/viec/duLieu.js` | BV-NHAT-KY-TU-CHOI | BẮT H29b (soát vòng 1) |
+| `server/viec/duLieu.js` | BV-NHAT-KY-HET-HAN | BẮT H29b (soát vòng 1) |
+| `server/viec/duLieu.js` | BV-NHAT-KY-DONG-YEU-CAU | BẮT H29b (soát vòng 1) |
+| `server/viec/duLieu.js` | BV-NHAT-KY-HET-HIEU-LUC | BẮT H18d (soát vòng 1) |
+| `server/viec/duLieu.js` | VS-NHAT-KY-SAI-LOAI | BẮT H18d (soát vòng 1) |
+| `cong_cu/gia_lap/bat_bien.js` | BV-I1-LUC-HOAN-MOI | BẮT H30d (soát vòng 1) |
+| `cong_cu/gia_lap/bat_bien.js` | VS-I1-NULL-CHO-QUA | BẮT H30d (soát vòng 1) |
+| `server/routes/reports.js` | BV-TOP-MON-DT | BẮT Q13g (soát vòng 1) |
+| `server/routes/reports.js` | BV-SAN-PHAM-DT | BẮT Q13g (soát vòng 1) |
+| `server/routes/reports.js` | BV-CHIET-KHAU-DT | BẮT Q13g (soát vòng 1) |
+| `server/routes/reports.js` | BV-CHIET-KHAU-MA-DT | BẮT Q13g (soát vòng 1) |
+| `server/routes/reports.js` | VS-DT-O-SAI-BANG | BẮT Q13g (soát vòng 1) |
 
 ## Soát độc lập — vòng 1 (17.12, /ra-soat, HEAD f2685be9)
 Báo cáo nguyên văn của agent soát:
@@ -287,17 +341,31 @@ Thiếu (5):
 
 
 ## Câu hỏi
-Xem mục "Câu hỏi cho chủ quán" cuối `ke_hoach.md` (Q1–Q13, mỗi câu có đề xuất sẵn).
+(Q1–Q13 của `ke_hoach.md` chủ quán đã trả lời 17.12 — không hỏi lại.)
+- **C1 · Phần 2b (bản mẫu `ban_mau_pos/` + màn quầy + build `client/dist`):** làm tiếp trên nhánh này hay mở phiếu mới `HOAN-TIEN-2b`?
+  Đề xuất: **phiếu mới** — phần máy chủ 2a đã lớn (máy chủ + bất biến: 22 file, +627 / −91 dòng; bài thử 797 dòng, 114 ca; 99 đột biến); gộp 2a trước cho chủ quán soát gọn, 2b đọc API đã chốt
+  (`GET /hoan/don/:id`, `POST /hoan`, `/viec/yeu-cau/:id/duyet`). Ghi chú cho 2b: duyệt chung (`server/viec/duLieu.js` `duyet`) chưa trả `hoan`
+  (id khoản vừa làm) — màn in phiếu chi ngay sau duyệt cần thêm một dòng ở đó (người soát vòng 1 nêu).
+- **C2 · Quyền duyệt hoàn tiền mới có cần quyền "Duyệt hoàn tiền" (`approve_refund`) không?** Hôm nay: người được chọn (quản lý / chủ quán theo cài đặt
+  mục Việc) duyệt được, KHÔNG xét quyền `approve_refund` — quyền đó chỉ đang chặn đường hoàn ví cũ (`refunds.js`). Quản lý bị chủ quán tắt quyền
+  "duyệt hoàn" vẫn duyệt được hoàn tiền mặt / CK mới.
+  Đề xuất: **có** — người không có `approve_refund` không hiện trong danh sách người duyệt hoàn tiền và không duyệt được (mỗi quy tắc một chỗ).
+- **C3 · Điểm "không âm" và lần hoàn sau:** khách đã tiêu bớt điểm → lần hoàn đầu chỉ trừ được phần còn (vd 4 thay vì 50). Điểm tính lại CỘNG DỒN theo
+  tổng đã hoàn (Q8), nên lần hoàn SAU của cùng đơn (khi khách đã có điểm mới) sẽ trừ nốt phần lần trước chưa trừ được — tổng trừ không vượt tỉ lệ
+  đã hoàn, điểm không bao giờ âm. Đề xuất: **giữ như vậy** (đúng tỉ lệ, không âm); nếu chủ quán muốn "tha luôn phần thiếu" thì báo để sửa.
 
 ## Phát hiện
 - `server/routes/damages.js:229` — đền bù "Hoàn tiền" cho đơn KHÔNG có SĐT: ghi `refund_amount` vào sổ sự cố nhưng không ghi khoản tiền ra nào
   (không ví, không két). Két cuối ngày sẽ thiếu đúng số đó mà Đối soát không biết. Ngoài phiếu — không sửa.
 - `cong_cu/gia_lap/bat_bien.js:426–433` I19 ("khách nhận lại ≤ đã trả") chỉ đọc sổ ví + sổ đền; khoản hoàn tiền mặt / CK mới sẽ không được
-  soát, và I8 (điểm từng đơn) sẽ báo đỏ oan, nếu file này không được thêm vào Phạm vi (xem Q9).
-- Báo cáo doanh thu: đơn hoàn MỘT PHẦN vẫn tính đủ tổng đơn (như đền bù hôm nay) — Q13.
+  soát, và I8 (điểm từng đơn) sẽ báo đỏ oan, nếu file này không được thêm vào Phạm vi (xem Q9). → ĐÃ XỬ LÝ trong phiếu (Q9 duyệt): I19 cộng sổ hoàn
+  (H30c), I8 tính điểm theo khoản hoàn (H30a), I1 lấy lúc hoàn sổ mới (H30d).
+- Báo cáo doanh thu: đơn hoàn MỘT PHẦN vẫn tính đủ tổng đơn (như đền bù hôm nay) — Q13. → ĐÃ XỬ LÝ (Q13 cách B: tiền bán ở ngày bán, "Hoàn trả" trừ
+  ở ngày hoàn — Q13a–g).
 - `server/utils/xoaTaiKhoan.js`: `pos_yeu_cau.khach_sdt` có thể chưa được ẩn khi xoá tài khoản (soát kế hoạch nêu; máy chưa đọc kỹ `anDanh`). Ngoài phiếu.
   17.12 đã đọc: `BANG_AN_DANH` không có `pos_yeu_cau` — `pos_yeu_cau.khach_sdt` và `du_lieu` (số TK của yêu cầu hoàn CK) KHÔNG được ẩn khi xoá
-  tài khoản. Khuôn có từ trước (yêu cầu huỷ cũng vậy). Ngoài phiếu — không sửa; đề xuất việc sau thêm `pos_yeu_cau` vào `BANG_AN_DANH`.
+  tài khoản. Khuôn có từ trước (yêu cầu huỷ cũng vậy). → Soát vòng 1: ĐÃ SỬA trong phiếu (việc này sinh bản chép số TK mới) — `pos_yeu_cau` vào
+  `BANG_AN_DANH` + `CHU_TU_DO`, ca H33c dò mọi bảng.
 - Đơn đã `refunded` TRƯỚC HOAN-TIEN-2 (đường hoàn cũ `refunds.js`) giữ cách tính doanh thu cũ (bỏ khỏi doanh thu); chỉ đơn hoàn qua
   `pos_hoan_tien` mới theo Q13 cách B (an toàn nhất: hiện đúng như dữ liệu cũ — LUAT_XAY_APP §6.6).
 - Hoàn MỘT PHẦN đơn còn tiền thừa trạng thái `cho` → tiền thừa chuyển `huy` (`huyTienLe`, cùng luật huỷ đơn LAM-TRON-1). Hoàn phần mà khách
@@ -309,3 +377,13 @@ Xem mục "Câu hỏi cho chủ quán" cuối `ke_hoach.md` (Q1–Q13, mỗi câ
 - Hai người cùng duyệt / cùng bấm trên Turso thật: bài thử chạy libsql tệp cục bộ (một tiến trình); điều kiện chặn đua nằm trong câu ghi
   (`changes`), nhưng tranh chấp thật trên Turso chưa đo được.
 - Giao diện quầy cho kết quả việc `hoan_tien` (ViecNoi, màn hoàn, in phiếu chi, chụp ảnh CK) là phần 2b — chưa làm.
+- (soát vòng 1, nghi ngờ) Huỷ đơn SAU khi đã hoàn một phần: đơn huỷ rút khỏi tiền bán ngày bán (luật huỷ có từ trước) và dòng "Hoàn trả" của
+  ngày hoàn cũng rút theo (`SQL_HOAN_TRA` lọc đơn còn tính doanh thu) — tổng hai ngày đúng, nhưng con số của ngày đã qua đổi. Cùng tính chất với huỷ
+  đơn hôm nay (huỷ đơn ngày trước cũng rút tiền bán ngày trước). Không sửa; chủ quán biết.
+- (soát vòng 1, nghi ngờ) App KH: trường `hoan_ngoai` chỉ có khoản hoàn tiền mặt / CK (Q12); khoản "vào tài khoản" một phần hiện ở lịch sử ví của
+  khách (dòng "Hoàn tiền đơn …"), không ở thẻ đơn. Đúng hợp đồng v60.
+- (soát vòng 1, nghi ngờ) Chưa thêm bất biến riêng I23 (khoản `vao_vi` ↔ dòng ví 'refund', khoản hoàn ↔ yêu cầu `duyet`): đối soát hôm nay có dòng
+  `tongHop.hoan_tien` + I19 (khách nhận lại ≤ đã trả, cộng sổ hoàn) + I8 (điểm theo khoản hoàn). Bài `thu_DOISOAT1` H2 khoá trần câu SQL của Đối
+  soát = 72 và đang đúng 72 — thêm I23 cần gộp câu đọc. Đề xuất việc sau (có thể cùng 2b).
+- (soát vòng 1, nghi ngờ) I8 chấp nhận khoảng điểm trên đơn có khoản hoàn (dung sai làm tròn qua nhiều lần hoàn) — lỗi trừ thiếu NHỎ trong khoảng đó
+  I8 không bắt; phần trừ điểm có ca riêng H10a–b, H11b–d, H12b (số tính tay).
