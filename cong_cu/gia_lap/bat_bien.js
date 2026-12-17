@@ -99,7 +99,7 @@ const BAT_BIEN = {
     return ds.map((r) => `loại dòng ví lạ "${r.type}": ${r.n} dòng`);
   },
   // I6 — mỗi đơn thu đúng một lần: tiền mặt + CK + ví + ví mẹ + nợ còn lại + tiền sàn thu hộ (san_tra — đơn sàn KENH-1a; đơn quầy 0 / NULL)
-  // = tổng đơn (±1đ như orders.js POST /: `Math.abs(paymentSum - total) > 1`). Luật riêng của đơn sàn (cột quầy = 0, san_tra = tổng…) canh ở I21.
+  // = tổng đơn (±1đ như orders.js POST /: `Math.abs(paymentSum - total) > 1`). Luật riêng của đơn sàn (cột quầy = 0, san_tra = tổng…) canh ở I22.
   async I6(q) {
     const ds = await q(`SELECT code, total, COALESCE(cash_amount, 0) + COALESCE(transfer_amount, 0) + COALESCE(balance_amount, 0)
       + COALESCE(parent_balance_amount, 0) + COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders`);
@@ -460,11 +460,11 @@ const BAT_BIEN = {
       return lech;
     });
   },
-  // I21 (KENH-1b) — đơn sàn (có dòng pos_don_kenh — không đọc payment_method, như server/kenh/duLieu.js laDonKenh). MỘT câu cố định.
+  // I22 (KENH-1b) — đơn sàn (có dòng pos_don_kenh — không đọc payment_method, như server/kenh/duLieu.js laDonKenh). MỘT câu cố định.
   // (a) đơn sàn: tiền mặt = CK = ví = ví mẹ = nợ = 0, san_tra = tổng, không SĐT khách; (b) tổng = tổng giá kênh − giảm quán chịu;
   // (c) dự kiến về = tổng − phí − thuế — (b)(c) số nguyên tất định → so BẰNG; (d) đơn KHÔNG sàn: san_tra = 0 và không lý do huỷ "Sàn huỷ"
   // (mã 'san_huy' — LY_DO_SAN_HUY ở server/routes/orders.js); (e) đơn sàn không dòng sổ ví gắn đơn, không dòng hoàn tiền mặt / CK (sàn giữ tiền).
-  async I21(q) {
+  async I22(q) {
     const ds = await q(`SELECT o.code, o.total, o.customer_phone, o.huy_ly_do_ma, COALESCE(o.san_tra, 0) AS san_tra, COALESCE(o.cash_amount, 0) AS tm,
         COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.balance_amount, 0) AS vi, COALESCE(o.parent_balance_amount, 0) AS vi_me, COALESCE(o.debt_amount, 0) AS no,
         dk.id AS dk_id, dk.tong_gia_kenh, dk.giam_quan, dk.phi, dk.thue, dk.du_kien_ve,

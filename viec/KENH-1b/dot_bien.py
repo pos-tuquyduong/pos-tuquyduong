@@ -42,23 +42,23 @@ SAN_TUAN = '    return c ? { ...d, da_chuyen: so(c.so_tien), ...kenhTinh.lechSan
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
-  # ── SỬA TRƯỚC (a): I6 cộng san_tra · I21 đơn sàn (giả lập + màn Đối soát trên dữ liệu thật) ──
+  # ── SỬA TRƯỚC (a): I6 cộng san_tra · I22 đơn sàn (giả lập + màn Đối soát trên dữ liệu thật) ──
   ('BV-I6-SAN-TRA', [(BB, I6, '+ COALESCE(debt_amount, 0) AS da_ghi FROM pos_orders', 1)], r'✗ I6 sạch', G),
   ('VS-I6-SAN-TRA-THAY-TONG', [(BB, I6, '+ COALESCE(debt_amount, 0) + COALESCE(total, 0) AS da_ghi FROM pos_orders', 1)], r'✗ I6 sạch', G),
   ('BV-I6-SAN-TRA-THAT', [(BB, I6, '+ COALESCE(debt_amount, 0) AS da_ghi FROM pos_orders', 1)], r'✗ S1 ', B),
-  ('BV-I21', [(BB, '  async I21(q) {\n', '  async I21(q) { return [];\n', 1)], r'✗ S2 ', B),
-  ('VS-I21-BO-VE-TIEN', [(BB, 'if ([r.tm, r.ck, r.vi, r.vi_me, r.no].some(', 'if ([r.tm, r.ck, r.vi, r.vi_me].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi nợ', G),
-  ('VS-I21-BO-SAN-TRA-BANG-TONG', [(BB, 'if (so(r.san_tra) !== so(r.total)) lech.push', 'if (false) lech.push', 1)], r'✗ I21 \(a\) đơn sàn san_tra', G),
-  ('VS-I21-BO-SDT', [(BB, "if (String(r.customer_phone ?? '').trim() !== '') lech.push", 'if (false) lech.push', 1)], r'✗ I21 \(a\) đơn sàn có SĐT', G),
-  ('VS-I21-BO-VE-TONG', [(BB, 'if (so(r.total) !== so(r.tong_gia_kenh) - so(r.giam_quan)) {', 'if (false) {', 1)], r'✗ I21 \(b\) ', G),
-  ('VS-I21-BO-VE-VE', [(BB, 'if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {', 'if (false) {', 1)], r'✗ I21 \(c\) ', G),
-  ('VS-I21-LECH-1D', [(BB, 'if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {',
-    'if (Math.abs(so(r.du_kien_ve) - (so(r.total) - so(r.phi) - so(r.thue))) > 1) {', 1)], r'✗ I21 \(c\) ', G),
-  ('VS-I21-QUAY-SAN-TRA', [(BB, '...(so(r.san_tra) !== 0 ? [', '...(false ? [', 1)], r'✗ I21 \(d\) đơn quầy có san_tra', G),
-  ('VS-I21-BO-SAN-HUY', [(BB, "...(r.huy_ly_do_ma === 'san_huy' ? [", '...(false ? [', 1)], r'✗ I21 \(d\) lý do', G),
-  ('VS-I21-BO-HOAN-VI', [(BB, 'if (so(r.n_vi)) lech.push', 'if (false) lech.push', 1)], r'✗ I21 \(e\) đơn sàn có dòng sổ ví', G),
-  ('VS-I21-BO-HOAN-TM', [(BB, 'if (so(r.n_hoan)) lech.push', 'if (false) lech.push', 1)], r'✗ I21 \(e\) đơn sàn có dòng hoàn tiền', G),
-  ('VS-KHOA-I21-TOAN-SO', [(DS, "I21: [[/^đơn (\\S+): /, 'ky', donMoiNhat]]", "I21: [[/^đơn (\\S+): /, 'toan_so', donMoiNhat]]", 1)], r'✗ C4 I21 ', D),
+  ('BV-I22', [(BB, '  async I22(q) {\n', '  async I22(q) { return [];\n', 1)], r'✗ S2 ', B),
+  ('VS-I22-BO-VE-TIEN', [(BB, 'if ([r.tm, r.ck, r.vi, r.vi_me, r.no].some(', 'if ([r.tm, r.ck, r.vi, r.vi_me].some(', 1)], r'✗ I22 \(a\) đơn sàn ghi nợ', G),
+  ('VS-I22-BO-SAN-TRA-BANG-TONG', [(BB, 'if (so(r.san_tra) !== so(r.total)) lech.push', 'if (false) lech.push', 1)], r'✗ I22 \(a\) đơn sàn san_tra', G),
+  ('VS-I22-BO-SDT', [(BB, "if (String(r.customer_phone ?? '').trim() !== '') lech.push", 'if (false) lech.push', 1)], r'✗ I22 \(a\) đơn sàn có SĐT', G),
+  ('VS-I22-BO-VE-TONG', [(BB, 'if (so(r.total) !== so(r.tong_gia_kenh) - so(r.giam_quan)) {', 'if (false) {', 1)], r'✗ I22 \(b\) ', G),
+  ('VS-I22-BO-VE-VE', [(BB, 'if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {', 'if (false) {', 1)], r'✗ I22 \(c\) ', G),
+  ('VS-I22-LECH-1D', [(BB, 'if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {',
+    'if (Math.abs(so(r.du_kien_ve) - (so(r.total) - so(r.phi) - so(r.thue))) > 1) {', 1)], r'✗ I22 \(c\) ', G),
+  ('VS-I22-QUAY-SAN-TRA', [(BB, '...(so(r.san_tra) !== 0 ? [', '...(false ? [', 1)], r'✗ I22 \(d\) đơn quầy có san_tra', G),
+  ('VS-I22-BO-SAN-HUY', [(BB, "...(r.huy_ly_do_ma === 'san_huy' ? [", '...(false ? [', 1)], r'✗ I22 \(d\) lý do', G),
+  ('VS-I22-BO-HOAN-VI', [(BB, 'if (so(r.n_vi)) lech.push', 'if (false) lech.push', 1)], r'✗ I22 \(e\) đơn sàn có dòng sổ ví', G),
+  ('VS-I22-BO-HOAN-TM', [(BB, 'if (so(r.n_hoan)) lech.push', 'if (false) lech.push', 1)], r'✗ I22 \(e\) đơn sàn có dòng hoàn tiền', G),
+  ('VS-KHOA-I22-TOAN-SO', [(DS, "I22: [[/^đơn (\\S+): /, 'ky', donMoiNhat]]", "I22: [[/^đơn (\\S+): /, 'toan_so', donMoiNhat]]", 1)], r'✗ C4 I22 ', D),
   # ── SỬA TRƯỚC (b): ô giá nhận dấu ngàn ──
   ('BV-SO-DONG', [(QK, LOC_SO, 'const b = s;', 1)], r'✗ Q1 ', B),
   ('VS-SO-DONG-PHAY-LE', [(QK, '|^[1-9]\\d{0,2}(?:,\\d{3})+$/;', '/;', 1)], r'✗ Q2 ', B),
@@ -113,11 +113,11 @@ DOT_BIEN = [
   ('VS-GIA-RIENG-NHAN-0', [(QK, '  return n > 0 ? { gia: n }', '  return n >= 0 ? { gia: n }', 1)], r'✗ Q14f ', B),
   ('BV-CDK-GIA-RIENG', [(QCK, "    const { gia, loi } = docGiaRieng(rieng[p.id]);", "    const s = String(rieng[p.id] ?? '').trim(); const gia = s === '' ? null : Number(s); const loi = gia !== null && !(Number.isInteger(gia) && gia > 0) ? 'sai' : '';", 1)], r'✗ Q15 ', B),
   ('BV-XOA-TK-CHUYEN', [(XTK, "  pos_kenh_chuyen: ['ghi_chu'],", '', 1)], r'✗ B3c ', B),
-  # ── vòng sửa 2 (soát độc lập vòng 2): giá trị gửi của ô Giá riêng · từng cột tiền quầy của I21 (a) · một vị từ 2 tờ · SQL động · mã lỗi ──
+  # ── vòng sửa 2 (soát độc lập vòng 2): giá trị gửi của ô Giá riêng · từng cột tiền quầy của I22 (a) · một vị từ 2 tờ · SQL động · mã lỗi ──
   ('VS-CDK-GIA-PARSEINT', [(QCK, '{ product_id: p.id, gia, pin }', '{ product_id: p.id, gia: parseInt(rieng[p.id], 10), pin }', 1)], r'✗ Q15 ', B),
-  ('VS-I21-BO-CK', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.vi, r.vi_me, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi CK', G),
-  ('VS-I21-BO-VI', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi_me, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi ví 1đ', G),
-  ('VS-I21-BO-VI-ME', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi ví mẹ', G),
+  ('VS-I22-BO-CK', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.vi, r.vi_me, r.no].some(', 1)], r'✗ I22 \(a\) đơn sàn ghi CK', G),
+  ('VS-I22-BO-VI', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi_me, r.no].some(', 1)], r'✗ I22 \(a\) đơn sàn ghi ví 1đ', G),
+  ('VS-I22-BO-VI-ME', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi, r.no].some(', 1)], r'✗ I22 \(a\) đơn sàn ghi ví mẹ', G),
   ('VS-MKT-CHI-THEO-ORDER', [(QMK, 'const laDonSan = !!(hd?.kenh || order.kenh);', 'const laDonSan = !!order.kenh;', 1)], r'✗ T6 ', B),
   ('VS-DON-THU-XOA-CHUYEN', [(DTH, "  'pos_don_kenh',", "  'pos_don_kenh', 'pos_kenh_chuyen',", 1)], r'✗ B26b ', B),
   ('VS-MA-LOI-SO-TIEN-RIENG', [(KD, "return [400, 'DOI_SOAT_SO_TIEN_SAI'", "return [400, 'SO_TIEN_SAI'", 1)], r'✗ B16 ', B),

@@ -2,7 +2,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ KENH-1b — báo cáo từng sàn (ngày / tuần / tháng), sổ "sàn đã chuyển" theo tuần (chỉ thêm, chống bấm hai lần, lệch > 1.000đ đỏ),
- *  Đối soát tuần có tiền sàn chuyển về; và năm lỗ còn lại của KENH-1a: I6 cộng san_tra + I21 trên dữ liệu thật, ô giá nhận dấu ngàn,
+ *  Đối soát tuần có tiền sàn chuyển về; và năm lỗ còn lại của KENH-1a: I6 cộng san_tra + I22 trên dữ liệu thật, ô giá nhận dấu ngàn,
  *  tem / phiếu pha chế đơn sàn có số nội bộ, đơn sàn luôn 2 tờ, nhãn "Sàn" ở mẫu in cũ.
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:
@@ -185,25 +185,25 @@ async function main() {
   const ma = async (id) => (await mot('SELECT code FROM pos_orders WHERE id = ?', [id]))?.code;
   const maG1 = await ma(G1);
 
-  // ═══ S · SỬA TRƯỚC: bất biến I6 / I21 trên dữ liệu thật ═══
-  muc('[S] I6 cộng san_tra · I21 đơn sàn — chạy trên đơn sàn THẬT (đường POST /kenh/don, huỷ "Sàn huỷ", đơn thử)');
+  // ═══ S · SỬA TRƯỚC: bất biến I6 / I22 trên dữ liệu thật ═══
+  muc('[S] I6 cộng san_tra · I22 đơn sàn — chạy trên đơn sàn THẬT (đường POST /kenh/don, huỷ "Sàn huỷ", đơn thử)');
   const BB = doiSoat.BAT_BIEN;
   const chayBB = async (ten) => { try { return typeof BB[ten] === 'function' ? await BB[ten]((sql, a = []) => db.query(sql, a), {}) : [`không có ${ten}`]; } catch (e) { return ['SẬP: ' + e.message]; } };
   {
-    const i6 = await chayBB('I6'), i21 = await chayBB('I21');
-    k('S1 đơn sàn thật (hoàn tất · "Sàn huỷ" · đơn thử · sửa giá) + đơn quầy tiền mặt → I6 không dòng, I21 không dòng', i6.length === 0 && i21.length === 0, `I6 ${js(i6.slice(0, 3))} · I21 ${js(i21.slice(0, 3))}`);
+    const i6 = await chayBB('I6'), i22 = await chayBB('I22');
+    k('S1 đơn sàn thật (hoàn tất · "Sàn huỷ" · đơn thử · sửa giá) + đơn quầy tiền mặt → I6 không dòng, I22 không dòng', i6.length === 0 && i22.length === 0, `I6 ${js(i6.slice(0, 3))} · I22 ${js(i22.slice(0, 3))}`);
     await db.run('UPDATE pos_orders SET cash_amount = 1 WHERE id = ?', [G1]);   // K26c của 1a: sửa tay tiền quầy của một đơn sàn
     const r = await goi('GET', '/reports/doi-soat?kieu=thang&ngay=2026-12-01', null, tk.owner);
-    const dong = (r.do || []).find((l) => l.bat_bien === 'I21');
-    k('S2 sửa tay cash_amount = 1 trên đơn sàn → Đối soát tháng 12 ĐỎ: dòng I21 "đơn <mã>: đơn sàn ghi tiền quầy (tiền mặt 1đ …)", có ngày, phạm vi kỳ',
+    const dong = (r.do || []).find((l) => l.bat_bien === 'I22');
+    k('S2 sửa tay cash_amount = 1 trên đơn sàn → Đối soát tháng 12 ĐỎ: dòng I22 "đơn <mã>: đơn sàn ghi tiền quầy (tiền mặt 1đ …)", có ngày, phạm vi kỳ',
       r.status === 200 && r.ket_qua === 'DO' && !!dong && dong.mo_ta.startsWith(`đơn ${maG1}: đơn sàn ghi tiền quầy (tiền mặt 1đ`) && !!dong.ngay && dong.pham_vi === 'ky',
       `${moTa(r)} ${js(dong)} · đỏ: ${(r.do || []).slice(0, 3).map((l) => l.bat_bien + ' ' + l.mo_ta).join(' | ')}`);
     await db.run('UPDATE pos_orders SET cash_amount = 0 WHERE id = ?', [G1]);
     const r2 = await goi('GET', '/reports/doi-soat?kieu=thang&ngay=2026-12-01', null, tk.owner);
-    k('S3 hoàn lại → Đối soát tháng 12 không còn dòng I6 / I21 nào', r2.status === 200 && ![...(r2.do || []), ...(r2.cu || []), ...(r2.can_xem || [])].some((l) => ['I6', 'I21'].includes(l.bat_bien)),
+    k('S3 hoàn lại → Đối soát tháng 12 không còn dòng I6 / I22 nào', r2.status === 200 && ![...(r2.do || []), ...(r2.cu || []), ...(r2.can_xem || [])].some((l) => ['I6', 'I22'].includes(l.bat_bien)),
       `${moTa(r2)} ${(r2.do || []).map((l) => l.bat_bien + ' ' + l.mo_ta).join(' | ').slice(0, 300)}`);
     const c089 = fs.readFileSync(path.join(MAY_CHU, 'nang_cap', '089_ban_kenh.js'), 'utf8');
-    k('S4 chú thích bước 089 không còn "I6 … CHƯA cộng cột này" (chú thích là khẳng định — K1)', !/CHƯA cộng/.test(c089) && /I21/.test(c089));
+    k('S4 chú thích bước 089 không còn "I6 … CHƯA cộng cột này" (chú thích là khẳng định — K1)', !/CHƯA cộng/.test(c089) && /I22/.test(c089));
   }
 
   // ═══ Q · ô giá / giảm quán nhận dấu ngàn ═══

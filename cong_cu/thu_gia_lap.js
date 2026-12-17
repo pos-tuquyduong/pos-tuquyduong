@@ -522,9 +522,9 @@ async function duLieuTay() {
   KHUNG.I6 = ['CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT, total REAL, cash_amount REAL, transfer_amount REAL, balance_amount REAL,'
       + ' parent_balance_amount REAL, debt_amount REAL, san_tra INTEGER DEFAULT 0)',
     "INSERT INTO pos_orders VALUES (1, 'Q1', 25000, 25000, 0, 0, 0, 0, 0), (2, 'S1', 92000, 0, 0, 0, 0, 0, 92000)"];
-  // KENH-1b I21 (đơn sàn) — số TAY: S1 GrabFood 2 Trà + 1 Cà phê = giá kênh 102.000, giảm quán 10.000 → tổng 92.000, phí 25.500, thuế 4.590, về 61.910.
+  // KENH-1b I22 (đơn sàn) — số TAY: S1 GrabFood 2 Trà + 1 Cà phê = giá kênh 102.000, giảm quán 10.000 → tổng 92.000, phí 25.500, thuế 4.590, về 61.910.
   // S2 đơn sàn "Sàn huỷ" 31.000 (phí 7.750, thuế 1.395, về 21.855) — không hoàn. Q1 đơn quầy tiền mặt có SĐT, có dòng ví, đã huỷ hoàn tiền mặt (không xét).
-  KHUNG.I21 = ['CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT, total REAL, cash_amount REAL, transfer_amount REAL, balance_amount REAL,'
+  KHUNG.I22 = ['CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT, total REAL, cash_amount REAL, transfer_amount REAL, balance_amount REAL,'
       + ' parent_balance_amount REAL, debt_amount REAL, san_tra INTEGER DEFAULT 0, customer_phone TEXT, status TEXT, huy_ly_do_ma TEXT)',
     'CREATE TABLE pos_don_kenh (id INTEGER PRIMARY KEY, order_id INTEGER UNIQUE, kenh_id INTEGER, tong_gia_kenh INTEGER, giam_quan INTEGER, phi INTEGER, thue INTEGER, du_kien_ve INTEGER)',
     'CREATE TABLE pos_balance_transactions (id INTEGER PRIMARY KEY, customer_phone TEXT, type TEXT, amount REAL, order_id INTEGER)',
@@ -711,29 +711,29 @@ async function duLieuTay() {
     ['I6 đơn sàn san_tra 92.001 (lệch 1đ — trong ±1) → không báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92001 WHERE id = 2'], null, {}],
     ['I6 đơn sàn san_tra 92.002 (lệch 2đ) → báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92002 WHERE id = 2'], /^đơn S1: đã ghi 92\.002đ ≠ tổng 92\.000đ, lệch 2đ$/, {}],
     ['I6 đơn sàn san_tra 0 (mất tiền sàn) → báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 0 WHERE id = 2'], /^đơn S1: đã ghi 0đ ≠ tổng 92\.000đ/, {}],
-    // KENH-1b — I21 đơn sàn: mỗi ca CHỈ vi phạm một vế (K3). (b)(c) số nguyên tất định → so BẰNG: lệch 1đ là lệch, cả hai phía.
-    ['I21 sạch: đơn sàn completed + đơn "Sàn huỷ" không hoàn + đơn quầy có SĐT / ví / hoàn tiền mặt (không xét)', 'I21', 'I21', [], null, {}],
-    ['I21 (a) đơn sàn ghi tiền mặt 1đ', 'I21', 'I21', ['UPDATE pos_orders SET cash_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 1đ · CK 0đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
-    ['I21 (a) đơn sàn ghi nợ 1đ', 'I21', 'I21', ['UPDATE pos_orders SET debt_amount = 1 WHERE id = 3'], /^đơn S2: đơn sàn ghi tiền quầy \(.*nợ 1đ\)$/, {}],
+    // KENH-1b — I22 đơn sàn: mỗi ca CHỈ vi phạm một vế (K3). (b)(c) số nguyên tất định → so BẰNG: lệch 1đ là lệch, cả hai phía.
+    ['I22 sạch: đơn sàn completed + đơn "Sàn huỷ" không hoàn + đơn quầy có SĐT / ví / hoàn tiền mặt (không xét)', 'I22', 'I22', [], null, {}],
+    ['I22 (a) đơn sàn ghi tiền mặt 1đ', 'I22', 'I22', ['UPDATE pos_orders SET cash_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 1đ · CK 0đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi nợ 1đ', 'I22', 'I22', ['UPDATE pos_orders SET debt_amount = 1 WHERE id = 3'], /^đơn S2: đơn sàn ghi tiền quầy \(.*nợ 1đ\)$/, {}],
     // soát vòng 2: mỗi cột tiền quầy một ca (I6 cho ±1đ nên không đỡ được ca 1đ — đột biến bỏ từng cột phải đỏ)
-    ['I21 (a) đơn sàn ghi CK 1đ', 'I21', 'I21', ['UPDATE pos_orders SET transfer_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 1đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
-    ['I21 (a) đơn sàn ghi ví 1đ', 'I21', 'I21', ['UPDATE pos_orders SET balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 1đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
-    ['I21 (a) đơn sàn ghi ví mẹ 1đ', 'I21', 'I21', ['UPDATE pos_orders SET parent_balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 0đ · ví mẹ 1đ · nợ 0đ\)$/, {}],
-    ['I21 (a) đơn sàn san_tra 91.999 ≠ tổng 92.000', 'I21', 'I21', ['UPDATE pos_orders SET san_tra = 91999 WHERE id = 2'], /^đơn S1: đơn sàn san_tra 91\.999đ ≠ tổng 92\.000đ$/, {}],
-    ['I21 (a) đơn sàn có SĐT khách', 'I21', 'I21', ["UPDATE pos_orders SET customer_phone = '0900000009' WHERE id = 2"], /^đơn S1: đơn sàn gắn SĐT khách 0900000009$/, {}],
-    ['I21 (b) tổng giá kênh 102.001 (ngay trên) → tổng ≠ giá kênh − giảm', 'I21', 'I21', ['UPDATE pos_don_kenh SET tong_gia_kenh = 102001 WHERE order_id = 2'],
+    ['I22 (a) đơn sàn ghi CK 1đ', 'I22', 'I22', ['UPDATE pos_orders SET transfer_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 1đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi ví 1đ', 'I22', 'I22', ['UPDATE pos_orders SET balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 1đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi ví mẹ 1đ', 'I22', 'I22', ['UPDATE pos_orders SET parent_balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 0đ · ví mẹ 1đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn san_tra 91.999 ≠ tổng 92.000', 'I22', 'I22', ['UPDATE pos_orders SET san_tra = 91999 WHERE id = 2'], /^đơn S1: đơn sàn san_tra 91\.999đ ≠ tổng 92\.000đ$/, {}],
+    ['I22 (a) đơn sàn có SĐT khách', 'I22', 'I22', ["UPDATE pos_orders SET customer_phone = '0900000009' WHERE id = 2"], /^đơn S1: đơn sàn gắn SĐT khách 0900000009$/, {}],
+    ['I22 (b) tổng giá kênh 102.001 (ngay trên) → tổng ≠ giá kênh − giảm', 'I22', 'I22', ['UPDATE pos_don_kenh SET tong_gia_kenh = 102001 WHERE order_id = 2'],
       /^đơn S1: tổng 92\.000đ ≠ tổng giá kênh 102\.001đ − giảm quán chịu 10\.000đ$/, {}],
-    ['I21 (b) giảm quán chịu 10.001 (ngay dưới phía tổng) → lệch', 'I21', 'I21', ['UPDATE pos_don_kenh SET giam_quan = 10001 WHERE order_id = 2'],
+    ['I22 (b) giảm quán chịu 10.001 (ngay dưới phía tổng) → lệch', 'I22', 'I22', ['UPDATE pos_don_kenh SET giam_quan = 10001 WHERE order_id = 2'],
       /^đơn S1: tổng 92\.000đ ≠ tổng giá kênh 102\.000đ − giảm quán chịu 10\.001đ$/, {}],
-    ['I21 (c) dự kiến về 61.911 (ngay trên)', 'I21', 'I21', ['UPDATE pos_don_kenh SET du_kien_ve = 61911 WHERE order_id = 2'],
+    ['I22 (c) dự kiến về 61.911 (ngay trên)', 'I22', 'I22', ['UPDATE pos_don_kenh SET du_kien_ve = 61911 WHERE order_id = 2'],
       /^đơn S1: dự kiến về 61\.911đ ≠ tổng 92\.000đ − phí 25\.500đ − thuế 4\.590đ$/, {}],
-    ['I21 (c) dự kiến về 21.854 (ngay dưới, đơn Sàn huỷ)', 'I21', 'I21', ['UPDATE pos_don_kenh SET du_kien_ve = 21854 WHERE order_id = 3'],
+    ['I22 (c) dự kiến về 21.854 (ngay dưới, đơn Sàn huỷ)', 'I22', 'I22', ['UPDATE pos_don_kenh SET du_kien_ve = 21854 WHERE order_id = 3'],
       /^đơn S2: dự kiến về 21\.854đ ≠ tổng 31\.000đ − phí 7\.750đ − thuế 1\.395đ$/, {}],
-    ['I21 (d) đơn quầy có san_tra 1đ', 'I21', 'I21', ['UPDATE pos_orders SET san_tra = 1 WHERE id = 1'], /^đơn Q1: không phải đơn sàn mà ghi tiền sàn thu hộ 1đ$/, {}],
-    ['I21 (d) lý do "Sàn huỷ" trên đơn quầy', 'I21', 'I21', ["UPDATE pos_orders SET huy_ly_do_ma = 'san_huy' WHERE id = 1"], /^đơn Q1: lý do "Sàn huỷ" trên đơn không phải đơn sàn$/, {}],
-    ['I21 (e) đơn sàn có dòng sổ ví gắn đơn (hoàn vào ví)', 'I21', 'I21', ["INSERT INTO pos_balance_transactions VALUES (2, '0900000002', 'refund', 31000, 3)"],
+    ['I22 (d) đơn quầy có san_tra 1đ', 'I22', 'I22', ['UPDATE pos_orders SET san_tra = 1 WHERE id = 1'], /^đơn Q1: không phải đơn sàn mà ghi tiền sàn thu hộ 1đ$/, {}],
+    ['I22 (d) lý do "Sàn huỷ" trên đơn quầy', 'I22', 'I22', ["UPDATE pos_orders SET huy_ly_do_ma = 'san_huy' WHERE id = 1"], /^đơn Q1: lý do "Sàn huỷ" trên đơn không phải đơn sàn$/, {}],
+    ['I22 (e) đơn sàn có dòng sổ ví gắn đơn (hoàn vào ví)', 'I22', 'I22', ["INSERT INTO pos_balance_transactions VALUES (2, '0900000002', 'refund', 31000, 3)"],
       /^đơn S2: đơn sàn có 1 dòng sổ ví gắn đơn \(sàn giữ tiền — không hoàn\)$/, {}],
-    ['I21 (e) đơn sàn có dòng hoàn tiền mặt / CK', 'I21', 'I21', ["INSERT INTO pos_hoan_tien_mat VALUES (2, 3, 0, 'san_huy')"],
+    ['I22 (e) đơn sàn có dòng hoàn tiền mặt / CK', 'I22', 'I22', ["INSERT INTO pos_hoan_tien_mat VALUES (2, 3, 0, 'san_huy')"],
       /^đơn S2: đơn sàn có 1 dòng hoàn tiền mặt \/ CK \(sàn giữ tiền — không hoàn\)$/, {}],
   ];
   for (const [i, [tenCa, bb, khung, them, mau, ctx]] of CA.entries()) {

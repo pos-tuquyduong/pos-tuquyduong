@@ -53,7 +53,7 @@ const AP_DUNG_TU = {
   I18: '2026-10-14',  // P26c
   I19: '2026-10-14',  // P26c
   I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
-  I21: null,          // KENH-1b — đơn sàn: kênh mặc định tắt, chưa đơn sàn nào trên quầy thật trước bất biến này → không có dữ liệu cũ
+  I22: null,          // KENH-1b — đơn sàn: kênh mặc định tắt, chưa đơn sàn nào trên quầy thật trước bất biến này → không có dữ liệu cũ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
   CK: null,           // P3 — bảng mới, không có dòng cũ
@@ -319,7 +319,7 @@ const KHOA = {
   I18: [[/^ví (\S+): tổng nạp/, 'toan_so', viMoiNhat]],
   I19: [[/^đơn (\S+): khách nhận lại/, 'ky', donMoiNhat]],
   I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
-  I21: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
+  I22: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.
