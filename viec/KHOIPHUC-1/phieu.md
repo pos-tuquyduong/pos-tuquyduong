@@ -43,7 +43,6 @@ tệp có 1 dòng sổ ví sửa tay lệch số dư → rollback, máy vẫn tr
 - client/dist/**
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
-- cong_cu/gia_lap/bat_bien.js
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
