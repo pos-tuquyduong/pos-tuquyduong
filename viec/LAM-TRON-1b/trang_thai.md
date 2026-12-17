@@ -72,6 +72,109 @@ Kết quả 17.12: TỔNG 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 �
 - Khoá đôi: gỡ MỘT tầng (chỉ `AND nhap_luc IS NULL` hoặc chỉ `= 'cho'`; chỉ một trong hai chỗ cửa cũ biết `nhap_luc`) → bài vẫn xanh kể cả khi đua chen giữa —
   mỗi tầng một mình chặn đủ. Đột biến gỡ CẢ HAI tầng (BẮT ở C13c / C17b); từng chuỗi chốt vẫn bị phép tĩnh E9b khoá riêng.
 
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, chép nguyên văn)
+
+KHÔNG ĐẠT
+
+Nói ngắn: đường tiền của cửa mới `POST /api/kh/nhap-ma-bill` chắc. Chốt mã, cổng `'cho'`, ghi ví, ghi điểm và `nhap_kq` nằm trong MỘT giao dịch BEGIN IMMEDIATE và đều kiểm `changes`. Bài thử chính đỏ thật trên gốc. Nhưng còn 1 lỗi K4 làm Đối soát thật báo ĐỎ oan, 2 mục nghiệm thu chưa đủ (mục 4 và một phần mục 1), và 2 lỗ trong bài thử (K3, K5).
+
+Đã chạy:
+- `node cong_cu/thu_LAMTRON1b.js` trên HEAD → 68 đạt · 0 hỏng.
+- Cùng bài đó với `--may-chu` trỏ vào cây `git archive b088728^` → 3 đạt · 65 hỏng. Ba ca xanh trên gốc là B2, C18, F3, khớp `bang_chung_do.txt`.
+- `python3 viec/LAM-TRON-1b/dot_bien.py BV-KHOA-DOI-CHOT-VA-CHO VS-HAN-RANH-GIOI BV-GHI-VI-TIEN-THUA` → đối chứng xanh, BẮT 3/3.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: "dist đã commit KHỚP với src hiện tại" ✓. Còn 4 bài ✗: thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1, thu_INCHU1. Cả 4 cần lịch sử git, mà kho đang nông (`trang_thai.md` có ghi Phát hiện).
+
+LỖI TÌM ĐƯỢC:
+1. `/home/user/pos-tuquyduong/cong_cu/gia_lap/bat_bien.js:56-57` (bất biến I2) — vẫn chỉ coi mã "đã dùng" khi có `claimed_at` / `diem_nhan_luc`.
+   - Việc này sửa `server/routes/orders.js:2256` để xoá đơn thì GIỮ dòng mã có `nhap_luc`.
+   - Mã chỉ nhận tiền thừa (đơn Flash, đơn không đủ điểm, tích điểm tắt — khi đó `ghiDiemMaBill` không chạy, `diem_nhan_luc` NULL) mà đơn bị xoá → I2 báo "mã … mồ côi".
+   - Đối soát thật chạy chính BAT_BIEN này (`server/utils/doiSoat.js:21`, khoá I2 ở `:312`) → ĐỎ oan trên production.
+   - G3 dựng đúng tình huống này, nhưng F3 chỉ chạy I8 + I21 nên không thấy.
+   - I1 (`bat_bien.js:42-48`) cũng chưa biết `nhap_luc`: không báo oan, chỉ hở, mã dùng qua cửa App không được canh.
+   - Khuôn K4. Hệ quả kiểu K8: báo oan dạy người ta bỏ qua cảnh báo.
+2. `/home/user/pos-tuquyduong/HOP_DONG_API_KH.md:91-98` — Nghiệm thu 4 yêu cầu "mọi code lỗi + mọi ly_do_diem kèm câu tiếng Việt máy chủ gửi". Hiện thiếu:
+   - Danh sách `ly_do_diem` kết thúc bằng "…": không liệt kê `CAU_HINH_DIEM_SAI`, `KHONG_THEM_DIEM` (đều có thể ra từ `server/utils/nhanDiem.js`).
+   - Không có câu của `NHANDIEM_DANG_TAT` / `SDT_DA_NHAN` / `MA_DA_NHAN_DIEM` (`LY_DO_DIEM`, `server/routes/signup-codes.js` khối mới ngay sau `docCauHinhNhanDiem`).
+   - Không có câu của `MA_DA_DUNG` ("Mã này đã được sử dụng" / "Mã này vừa được sử dụng", `server/routes/kh/nhapMaBill.js:27,31,110`), `MA_KHONG_TON_TAI`, `BILL_SDT_KHAC`.
+   - Grep chữ "Chương trình nhân điểm đang tắt" và "Mã này đã được sử dụng" trong hợp đồng → 0 chỗ.
+   - Khuôn K4: tài liệu hứa "mọi" nhưng chỉ phủ một phần.
+3. `/home/user/pos-tuquyduong/cong_cu/thu_LAMTRON1b.js` ca G2 (đặt tên "(S5) đua đánh dấu thử ↔ nhập mã") — bài không đi qua nhánh nó mang tên.
+   - `chenGiua(chinh = nhập mã, chen = đơn thử)`: đơn thử chạy TRỌN trước (`'cho'→'huy'`, changes 1). Nhánh S5 — đọc lại rồi rơi xuống thu hồi, `server/routes/orders.js:1880-1882` — không bao giờ chạy.
+   - `viec/LAM-TRON-1b/dot_bien.py` không có đột biến nào cho nhánh này. `BV-DON-THU-THU-HOI-DA-NHAN` ở dòng 69 chỉ đo G1.
+   - Thêm nữa, nhánh này không thể tới: huỷ / đơn thử đọc đơn TRONG giao dịch (`orders.js:1941`), giao dịch là BEGIN IMMEDIATE (`server/database.js:1759`). Nên "lỗi S5" ở `ke_hoach.md` §12 và `trang_thai.md` là khẳng định chưa có căn cứ.
+   - Khuôn K3 (tên ca một đằng, máy kiểm một nẻo) + K1.
+4. `/home/user/pos-tuquyduong/cong_cu/thu_LAMTRON1b.js` — thiếu ca K5 cho luồng hợp lệ phổ biến nhất: đơn vãng lai KHÔNG có tiền thừa (tiền mặt chẵn 42.000 hoặc chuyển khoản) nhập mã chỉ để nhận điểm → 200.
+   - Mọi ca C dùng đơn 42.501 (có tiền thừa); riêng `flash0` thì mong 400.
+   - Một đột biến kiểu `if (!tienThua) return loi(...)` trong `nhapMaBill.js` sẽ SỐNG.
+   - Ca "đơn CK không có tiền thừa" của phiếu cũng vắng (grep `transfer` trong bài → 0).
+   - Khuôn K5 / K3.
+5. Ô mã trên bill chính lệch Nghiệm thu 1 và `ke_hoach.md` §6.
+   - Chữ mặc định `'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}'` (`client/src/utils/hoaDon.js:53`, `server/database.js:1239`, `server/nang_cap/095_nhap_ma_bill.js:16`) in ra "… · trước 10:05 18/12".
+   - Không có "Nhập mã trong App trước HH:mm dd/mm" như phiếu ghi. Chỉ tờ dự phòng có câu đó.
+   - B6 chỉ kiểm "trước 10:05 18/12". Có thể do giới hạn 42 ký tự, nhưng không ghi Phát hiện.
+   - Khuôn K1 / K3.
+6. S12 đã duyệt ("thêm trường `ma_bill_het_han` vào bản chép `InvoicePrint.jsx:314–316`") chưa làm: `client/src/components/InvoicePrint.jsx` không có trong diff.
+   - `ma_bill_het_han` mà POST /orders trả về (`orders.js`, khối `signup_loi`) không màn nào dùng, chỉ bài B3 đọc.
+   - Hoặc làm theo S12, hoặc bỏ trường và ghi lại.
+7. `/home/user/pos-tuquyduong/viec/LAM-TRON-1b/trang_thai.md` chưa ghi kết quả `npm test` / `--day-du` / `node tu_chay/cong.js chay` (LUAT_XAY_APP §6.3). `--day-du` lúc này có 4 ✗ (do kho nông) → chưa nói "xanh" được. Khuôn K6.
+
+NGHI NGỜ:
+- `server/routes/orders.js:1842` `tienMatHoan` với `'da_nhan'` (code của 1a, tới 1b mới chạy tới được). Huỷ THẬT sau khi khách đã nhận tiền thừa: hoàn tiền mặt = `cash_amount`, khách giữ 499 trong ví, điểm nhận qua App bị trừ theo P24 — không có ca nào. C14 chỉ thử thứ tự huỷ trước, nhập sau.
+  - Mình đọc code thấy hợp lý nhưng chưa chạy được: người gác chặn mọi script có chữ khoá môi trường nếu nằm ngoài kho.
+- `nhapMaBill.js:79` (rongAm) rollback cả phần tiền thừa → đơn đã trả lại trọn vào tài khoản thì tiền thừa không bao giờ nhận được. S11 đã duyệt là "gần như không xảy ra"; hợp đồng có ghi.
+- C18 xanh ngay trên gốc (bộ dữ liệu thử mặc định đã tắt ưu đãi) — tên ghi "(bước 095)" nhưng không chứng minh 095. Phần đó do H2 làm.
+- Bất biến I8 nhận `hs_nhap` ∈ {1, k} mà không kiểm ×1 có đúng lý do (SĐT đã nhận trước / nhân điểm tắt) hay không.
+
+NGHIỆM THU: 8/10 mục có đủ bằng chứng · mục thiếu: **4** (câu tiếng Việt + danh sách ly_do_diem đủ), **1** (một phần: câu "Nhập mã trong App trước…" trên bill chính).
+- 1 (một phần): A1–A9, B1, B3, B6, C20 — mã 8 số, `crypto.randomInt`, mã cũ, tờ dự phòng có câu; bill chính thiếu chữ (lỗi 5).
+- 2 ✓ B8, H2, H3.
+- 3 ✓ C1–C14, C11, C12, C17.
+- 4 ✗ — 429 + `thu_lai_sau_giay` có (D1–D3), hợp đồng thiếu câu (lỗi 2).
+- 5 ✓ E1.
+- 6 ✓ E2–E4.
+- 7 ✓ C15–C18, C17b.
+- 8 ✓ C3b, F1, F2, F3.
+- 9 ✓ I1 + B3.
+- 10 ✓ phần máy: v60 + nhật ký `HOP_DONG_API_KH.md:1215`, thu_HOPDONG_KH ca v60. Gửi thư App KH là việc của chat.
+
+Năm mục soát còn lại:
+- K3: bài kiểm sự VẮNG của mẫu nguy hiểm (đua C13/C13b/C13c với móc chen giữa đọc và ghi; đột biến khoá đôi BẮT). Marker suông không làm xanh được: E9b + bài chạy thật. Lỗ duy nhất là G2 (lỗi 3).
+- K4: tiền thừa / ví nằm trong một giao dịch; 48/48 đột biến khớp danh sách ở `trang_thai.md`. Phần K4 còn hở là lỗi 1.
+- K5: 095 chỉ đổi chữ khi chữ còn đúng câu mặc định cũ (H3). S7 đã sửa giả lập. Lỗ là lỗi 4.
+- Đường tiền: không trường tiền nào lấy từ client — App chỉ gửi `ma`, `ghiVi` lấy `lam_tron` từ CSDL.
+- P1 (dist): khớp với src.
+
+ĐƠN GIẢN:
+- `client/src/utils/hoaDon.js:167-170`: tham số `ma` của `duongQr` nay là code chết (chỉ thu_HD1 G45 còn gọi).
+- Nhánh `uu_dai` / `ma_uu_dai` (`server/routes/hoaDon.js:75-83`, `client/src/utils/hoaDon.js:290`) chết sau bước 095.
+- `client/src/pages/Settings.jsx` (khoảng dòng 1339): thẻ "Mã giảm giá khách mới (đã tắt)" vẫn cho sửa các ô không còn tác dụng → gọn hơn là bỏ hẳn thẻ.
+- `huyTienLe` (`orders.js:1880-1882`): nhánh phòng thủ không thể tới (lỗi 3) → ghi rõ là phòng thủ, hoặc bỏ.
+- Đối soát tiền mới có I21 + khối `lam_tron.da_nhan`: đủ.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy được ca thử tự viết (huỷ thật sau khi đã nhận; I2 sau G3) — người gác chặn script ngoài kho có chữ khoá môi trường. Lỗi 1 kết luận từ đọc code: `bat_bien.js:56-57` + G3 + `orders.js:2256` + `doiSoat.js:21`.
+- Chưa chạy `node tu_chay/cong.js chay`, `npm test` riêng, `bash ban_mau_pos/chay_thu.sh`, và 45 đột biến còn lại.
+- Chưa đọc project doc `TRA_LOI_APPKH_GUI_POS_16122026.md` (không có trong kho).
+- Hành vi Turso thật (BEGIN IMMEDIATE trên mây) chỉ suy từ `database.js:1744-1760`.
+
+BÀI HỌC (đầu vào bước 11):
+- KHOÁ: mỗi vị từ "mã đã dùng" (`claimed_at` / `diem_nhan_luc` / `nhap_luc`) phải có MỘT hàm / chuỗi chung, cho cả câu xoá đơn, bất biến I1/I2 và hoá đơn. Thêm phép tĩnh grep `cong_cu/gia_lap/bat_bien.js` khi `server/` thêm cột "đã dùng" mới.
+- KHOÁ: bài thử có ca đua phải ghi rõ thứ tự chen. Nhánh "đọc lại sau khi thua đua" phải có đột biến riêng, không thì ghi "không thể tới (BEGIN IMMEDIATE + đọc trong giao dịch)".
+- NGUYÊN TẮC (KHUON_LOI K5): cửa nhận nhiều phần (điểm + tiền) phải có ca cho TỪNG phần đi riêng, nhất là luồng phổ biến nhất (đơn không có tiền thừa).
+- NGUYÊN TẮC (K4): nghiệm thu nói "mọi … kèm câu tiếng Việt" → bài HOPDONG phải so cả CÂU (lấy từ hằng số của code), không chỉ mã.
+- Ghi chú môi trường (cho phiên chính, không phải về chủ quán): người gác chặn chạy script ngoài kho nếu nội dung có chữ khoá môi trường. Mình không tìm cách lách.
+- Bản soát này không dùng gì từ bộ nhớ.
+
+File liên quan:
+- /home/user/pos-tuquyduong/server/routes/kh/nhapMaBill.js
+- /home/user/pos-tuquyduong/server/utils/maBill.js
+- /home/user/pos-tuquyduong/server/routes/signup-codes.js
+- /home/user/pos-tuquyduong/server/routes/orders.js
+- /home/user/pos-tuquyduong/cong_cu/gia_lap/bat_bien.js
+- /home/user/pos-tuquyduong/cong_cu/thu_LAMTRON1b.js
+- /home/user/pos-tuquyduong/HOP_DONG_API_KH.md
+- /home/user/pos-tuquyduong/viec/LAM-TRON-1b/trang_thai.md
+
 ## Câu hỏi
 - (Phiên đầu) X1–X11 ở `ke_hoach.md` mục 10 — ĐÃ TRẢ LỜI ở `87660cb` (duyệt theo đề xuất, X11 thêm `Customers.jsx`, X9 sửa luôn). Không còn câu mở.
 
