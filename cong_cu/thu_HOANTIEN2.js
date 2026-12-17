@@ -247,6 +247,17 @@ async function main() {
       && String(dongVi?.notes || '').startsWith(`Hoàn tiền đơn ${d.code}`) && await traRa('cash') === tmTruoc, `${moTa(vv)} ${dongVi?.notes}`);
     const g = await xem(d.id);
     k('H7e còn hoàn được 100.000 − 40.000 − 10.000 = 50.000', g.j.tran === 50000, JSON.stringify(g.j.tran));
+    // H31 (Q12): App KH thấy khoản hoàn NGOÀI tài khoản ở trường MỚI hoan_ngoai — đúng một khoản CK 40.000 (khoản vào tài khoản không vào đây);
+    // không lộ số tài khoản; trường cũ không đổi (đơn chưa huỷ → hoan_vao_tai_khoan null). Đơn chưa hoàn → [] (mặc định).
+    const donApp = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
+    const ct = await donApp.chiTietDon(sdt, d.code);
+    const dsApp = (await donApp.dsDon(sdt, 1, 20)).data.find((x) => x.ma === d.code);
+    const sdt0 = sdtMoi(), chuaHoan = await ban(10000, { sdt: sdt0 });
+    const ct0 = await donApp.chiTietDon(sdt0, chuaHoan.code);
+    const motKhoan = (h) => Array.isArray(h) && h.length === 1 && h[0].so_tien === 40000 && h[0].cach === 'chuyen_khoan' && typeof h[0].luc === 'string';
+    k('H31 App KH: /don/:ma và /don có hoan_ngoai = [CK 40.000] · không lộ số TK · hoan_vao_tai_khoan vẫn null · đơn chưa hoàn → []',
+      motKhoan(ct?.hoan_ngoai) && motKhoan(dsApp?.hoan_ngoai) && !JSON.stringify(ct).includes('0123456789') && ct.hoan_vao_tai_khoan === null
+      && Array.isArray(ct0?.hoan_ngoai) && ct0.hoan_ngoai.length === 0, JSON.stringify({ a: ct?.hoan_ngoai, b: dsApp?.hoan_ngoai, c: ct0?.hoan_ngoai, h: ct?.hoan_vao_tai_khoan }));
     const le = await ban(50000);
     const vl = await lamThang({ order_id: le.id, so_tien: 1000, cach: 'vao_vi' });
     const gl = await xem(le.id);
