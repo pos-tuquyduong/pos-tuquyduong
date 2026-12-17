@@ -49,12 +49,18 @@ async function conA(k, d) {
     // chủ quán: không vướng hạn mức dùng nội bộ (lamLai.js — nhân viên vượt → 409 chờ duyệt)
     const ll = await c.goi('chu', 'POST', '/kho/lam-lai', { order_id: le.id, dong: [{ dong_id: dong.id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: 'dien-tap-1' });
     if (ll.status !== 200 && ll.status !== 201) ra(`  ✗ A1 làm lại ly qua route thật: HTTP ${ll.status} ${ll.code || ''}`);
+    // nghiệm thu 9: gift card bán ở quầy (mệnh giá là danh mục — chèn thẳng; bán qua route thật, thẻ vào tài khoản khách)
+    const mg = await A.db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift diễn tập', 100000, 110000, 1, 0, '2026-12-17T08:00:00', '2026-12-17T08:00:00')");
+    const gb = await c.goi('chu', 'POST', '/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 2 }, payment_method: 'cash',
+      cash_amount: 200000, cash_received: 200000, customer_phone: '0900000001', customer_name: 'Khách diễn tập' });
+    if (gb.status !== 200 && gb.status !== 201) ra(`  ✗ A1 bán gift card qua route thật: HTTP ${gb.status} ${gb.code || ''}`);
   }
   const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(A.db.query);
   const dem = async (sql) => Number((await A.db.queryOne(sql)).n);
   const tom = { don: await dem('SELECT COUNT(*) AS n FROM pos_orders'), so_vi: await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions'),
     diem: await dem('SELECT COUNT(*) AS n FROM pos_point_transactions'), lam_tron: await dem('SELECT COUNT(*) AS n FROM pos_orders WHERE lam_tron <> 0'),
-    lam_lai: await dem('SELECT COUNT(*) AS n FROM kho_lam_lai') };
+    lam_lai: await dem('SELECT COUNT(*) AS n FROM kho_lam_lai'), gift: await dem('SELECT COUNT(*) AS n FROM pos_gift_card'),
+    vi_me: await dem("SELECT COUNT(*) AS n FROM pos_orders WHERE parent_balance_amount > 0") };
   const r = await fetch(A.goc + '/backup/export-all', { headers: { Authorization: 'Bearer ' + c.token.chu } });
   fs.writeFileSync(path.join(d, 'tep.xlsx'), Buffer.from(await r.arrayBuffer()));
   fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: so.do.map((x) => `${x.bat_bien}: ${x.mo_ta}`), tom, xuat: r.status }));
@@ -137,15 +143,16 @@ async function cha() {
     try { aj = JSON.parse(fs.readFileSync(path.join(d, 'a.json'), 'utf8')); } catch { /* A sập */ }
     if (!aj) return dong + `\n  ✗ A${k} sập (thoát ${a.ma}): ${a.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`;
     const t = aj.tom;
-    const coDu = t.don > 0 && t.so_vi > 0 && t.diem > 0 && (k !== 1 || (t.lam_tron >= 2 && t.lam_lai >= 1));
+    const coDu = t.don > 0 && t.so_vi > 0 && t.diem > 0 && (k !== 1 || (t.lam_tron >= 2 && t.lam_lai >= 1 && t.gift >= 2 && t.vi_me >= 1));
     dong += `\n  ${!aj.do.length && aj.xuat === 200 && coDu ? '✓' : '✗'} A${k} sạch sổ (0 ĐỎ) + có dữ liệu tiền (${t.don} đơn · ${t.so_vi} dòng sổ ví · ${t.diem} dòng điểm`
-      + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
+      + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại · ${t.gift} gift card · ${t.vi_me} đơn trừ ví mẹ) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
     const b = await chayCon('B', k, d);
     const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l));
     return dong + '\n' + (bd.length ? bd.join('\n') : `  ✗ B${k} sập (thoát ${b.ma}): ${b.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`);
   }));
   for (const s of ket) { ra(s); dem(s); }
   ra('\n  CHƯA KIỂM đơn sàn (đơn kênh, tiền sàn thu hộ): I6 chưa tính san_tra (KENH-1 Q12) — chủ quán Q2: thêm vào diễn tập lúc ghép sau KENH-1b');
+  ra('  CHƯA KIỂM đơn App KH và đơn giao Ahamove: giả lập chưa có khách App / Ahamove giả — trang của chúng vẫn được chép + so từng ô như mọi trang');
   for (const d of tam) fs.rmSync(d, { recursive: true, force: true });
   ra(`\n  ${dat} đạt · ${hong} hỏng\n`);
   process.exit(hong || !dat ? 1 : 0);
