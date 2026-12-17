@@ -413,8 +413,10 @@ async function main() {
     await db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, tao_luc)
       VALUES (?, 'Khách giao HT2', '0900000001', 'Số 1', 'bike', 'dang_giao', ?)`, [e3.id, `${HOM_NAY}T09:00:00`]);
     const dy3 = await duyet(yId(x3), 'ql1');
-    k('H18d chuyến Ahamove đang giao (gọi sau lúc xin) → duyệt 409 HET_HIEU_LUC, sổ hoàn trống', la(x3, 200) && la(dy3, 409, 'HET_HIEU_LUC')
-      && (await soHoan(e3.id)).length === 0, `${moTa(x3)} ${moTa(dy3)}`);
+    const nk3 = (await q("SELECT noi_dung FROM pos_order_log WHERE order_id = ? AND loai = 'hoan_tien'", [e3.id])).map((r) => r.noi_dung);
+    k('H18d chuyến Ahamove đang giao (gọi sau lúc xin) → duyệt 409 HET_HIEU_LUC, sổ hoàn trống, nhật ký đơn có dòng "hết hiệu lực"', la(x3, 200) && la(dy3, 409, 'HET_HIEU_LUC')
+      && (await soHoan(e3.id)).length === 0 && nk3.filter((t) => /^Yêu cầu hoàn 10\.000đ tiền mặt — hết hiệu lực: /.test(t)).length === 1,
+    `${moTa(x3)} ${moTa(dy3)} ${JSON.stringify(nk3)}`);
     const f = await ban(50000, { sl: 2 });
     const ma = maGui();
     const g1 = await goi('nv', 'POST', '/hoan', { order_id: f.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1, ly_do: 'x', ma_gui: ma });
