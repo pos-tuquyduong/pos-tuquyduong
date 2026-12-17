@@ -120,14 +120,19 @@ async function main() {
     lay(nb, /loi\(\d+, '([A-Z_]+)', '([^']+)'\)/g, 1, 2);
     lay(nb, /error: '([^']+)', code: '([A-Z_]+)'/g, 2, 1);
     lay(nd, /loi\(\d+, '([A-Z_]+)', '([^']+)'\)/g, 1, 2);
+    // soát v3: câu viết bằng template literal (MA_HET_HAN `... ${gio}`) — so phần chữ TRƯỚC ${ }, cả hai phía dồn khoảng trắng
+    for (const src of [nb, nd]) for (const m of src.matchAll(/loi\(\d+, '([A-Z_]+)', `([^`]+)`\)/g)) cap.push([m[1], m[2].split('${')[0].trim()]);
+    // mọi lời gọi loi(<số>, '<MÃ>', ...) của hai file phải đã được bắt ở trên — câu viết kiểu khác không lọt khỏi phép so
+    const soGoi = [nb, nd].reduce((n, src) => n + [...src.matchAll(/loi\(\d+, '[A-Z_]+', /g)].length, 0);
+    const soBat = [nb, nd].reduce((n, src) => n + [...src.matchAll(/loi\(\d+, '[A-Z_]+', (?:'[^']+'|`[^`]+`)\)/g)].length, 0);
     const ham = sc.slice(sc.indexOf('async function kiemDonCuaMa'), sc.indexOf('\n}\n', sc.indexOf('async function kiemDonCuaMa')));
     lay(ham, /code: '([A-Z_]+)', error: '([^']+)'/g, 1, 2);
     lay(sc.slice(sc.indexOf('const LY_DO_DIEM = {'), sc.indexOf('};', sc.indexOf('const LY_DO_DIEM = {'))), /^ {2}([A-Z_]+): '([^']+)'/gm, 1, 2);
     lay(sc, /LOI_RONG_AM = \{ error: '([^']+)', code: '([A-Z_]+)'/g, 2, 1);
     const v60 = cat(md, '### Ghi chú v60', '- **429').replace(/\s+/g, ' ');
     const thieu = cap.filter(([ma, cau]) => !v60.includes('`' + ma + '`') || !v60.includes(cau.replace(/\s+/g, ' ')));
-    k(`v60b: mọi (mã, câu) của /nhap-ma-bill trong code có trong Ghi chú v60 (${cap.length} cặp, ≥ 20)`, cap.length >= 20 && thieu.length === 0,
-      thieu.map(([m, c]) => m + ' "' + c + '"').join(' · ').slice(0, 300));
+    k(`v60b: mọi (mã, câu) của /nhap-ma-bill trong code có trong Ghi chú v60 (${cap.length} cặp, ≥ 20)`, cap.length >= 20 && thieu.length === 0 && soGoi === soBat,
+      `gọi ${soGoi} · bắt ${soBat} · ` + thieu.map(([m, c]) => m + ' "' + c + '"').join(' · ').slice(0, 300));
   }
   const bangChu = cat(md, '## Các cửa', '## Mã lỗi');
   const thieuDong = HD.cua.filter((c) => !bangChu.includes('`' + ten(c) + '`'));

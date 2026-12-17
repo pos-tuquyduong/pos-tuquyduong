@@ -205,6 +205,17 @@ async function main() {
   const hd = async (id) => (await goi('GET', `/pos/hoa-don/${id}`, undefined, tk.staff)).hoa_don || {};
   const to = (h, caiDat = { invoice_kh_url: 'https://tuquyduong.com/tai?ma={ma}' }) => (typeof H.dungHoaDon === 'function' ? H.dungHoaDon(h, caiDat, { lien: 'khach' }) : null);
   const dongTT = (t, khoa) => [...(t?.tien || []), ...(t?.thanh_toan || [])].find((d) => d.khoa === khoa);
+  {   // B3c (soát v3, K4): tờ dự phòng (POST /orders) dùng CÙNG vị từ ô mã với bill chính — không hứa điểm khi đơn dưới mức tích điểm
+    const n0 = await ban(500), n1 = await ban(501);   // 500đ: không điểm, không tiền thừa · 501đ: không điểm, tiền thừa 499
+    const t0 = to(await hd(n0.id)), t1 = to(await hd(n1.id));
+    k('B3c đơn 500đ (dưới mức tích điểm, không tiền thừa): bill chính KHÔNG ô mã → tờ dự phòng cũng không (không signup_code / signup_nhan / signup_loi)',
+      n0.r.status === 200 && !t0?.ma_diem && !n0.r.order?.signup_code && !n0.r.order?.signup_nhan && !n0.r.order?.signup_loi,
+      J([t0?.ma_diem, n0.r.order?.signup_code, n0.r.order?.signup_nhan, n0.r.order?.signup_loi]));
+    k('B3d đơn 501đ (không điểm, tiền thừa 499): bill chính "MÃ NHẬN TIỀN THỪA +499đ" → tờ dự phòng "MÃ NHẬN TIỀN THỪA", câu có "Tiền thừa +499đ"',
+      n1.r.status === 200 && t1?.ma_diem?.chu === 'MÃ NHẬN TIỀN THỪA +499đ' && n1.r.order?.signup_code === n1.ma && n1.r.order?.signup_nhan === 'MÃ NHẬN TIỀN THỪA'
+      && /^Nhập mã trong App trước 10:05 18\/12 · Tiền thừa \+499đ$/.test(n1.r.order?.signup_loi || ''),
+      J([t1?.ma_diem, n1.r.order?.signup_nhan, n1.r.order?.signup_loi]));
+  }
   {
     const h = await hd(v.id), t = to(h);
     k('B5 máy chủ: ma_nhan_diem { ma 8 số, diem 84, tien_thua 499, het_han_luc "2026-12-18T10:05:30" }', h.ma_nhan_diem?.ma === v.ma && h.ma_nhan_diem?.diem === 84
