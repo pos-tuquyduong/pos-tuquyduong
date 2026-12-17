@@ -84,20 +84,24 @@
   chú thích số dòng cứng 6 > 5 (`server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js`) — ghi Phát hiện, không sửa (ngoài việc).
 - Chưa làm (chờ Q2): bộ đột biến `dot_bien.py` (đã viết 42 tên, chưa chạy — đối chứng đỏ khi thiếu I21), `/ra-soat`, `/soat-bao-mat`, `cong.js`, báo cáo 7 mục.
 
-### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py`, CHƯA CHẠY)
+### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py`, 41 tên — kết quả chạy ở phiên 17.12 tối; 3 dòng đổi ca bắt: xem dưới bảng)
 | Chỗ vá | Đột biến | Ca phải bắt |
 |---|---|---|
 | `lamTron.js` ngưỡng 500 / vào ví / mặc định / thân | VS-NGUONG-500-TRON-LEN · VS-VAO-VI-TRON-XUONG · VS-MAC-DINH-VAO-VI · BV-LAM-TRON-MAY-CHU | A1 · A1 · A2 · A1 |
 | `tinh.js` bản sao + `tienMatQuay` · `ThuTien.jsx` | VS-QUAY-NGUONG · VS-QUAY-NAP-VAN-TRON · VS-THU-TIEN-TO-THO | A1 · A5 · A6 |
 | `giuCho.js` tienMatThu / tomPhien / khách đưa · `thanh-toan.js` | BV-PHIEN-TIEN-MAT-THU · VS-TOM-PHIEN-0 · VS-CHOT-KHACH-DUA-THO · BV-THANH-TOAN-KIEM | B4 · B1 · B1c · B4 |
-| `orders.js` taoDonGoc | BV-TAO-DON-TRON · VS-TAO-DON-NAP-TRON · VS-TAO-DON-VAO-VI-SAI · BV-GHI-VI-LE · BV-MA-BILL-CHO · VS-TRA-LAI-THO | B1b · B12 · B5 · B5 · B1d · B11 |
+| `orders.js` taoDonGoc | BV-TAO-DON-TRON · VS-TAO-DON-NAP-TRON · VS-TAO-DON-VAO-VI-SAI · BV-GHI-VI-LE · BV-MA-BILL-CHO · VS-TRA-LAI-THO | B1b · B12 · B5 · B5 · I1 · B11 |
 | `orders.js` huỷ (tienMatHoan / huyTienLe) | BV-HOAN-THEO-LAM-TRON · VS-HOAN-GOM-LE-VI · BV-HUY-TIEN-LE · VS-DON-THU-KHONG-THU-HOI | E1 · E3 · E1 · E5 |
-| `tienDaTra.js` | BV-TIEN-DA-TRA · VS-TIEN-DA-TRA-CONG-LEN | E7 · E8 |
-| `doiSoat.js` két + khối · `donThu.js` | BV-KET-THEO-LAM-TRON · VS-QUAN-BOT-SAI-DAU · VS-CHO-HET-HAN-DAO · BV-DON-THU-KET | D1 · D2 · D2 · E4 |
+| `tienDaTra.js` | BV-TIEN-DA-TRA · VS-TIEN-DA-TRA-CONG-LEN | E7 · E8b |
+| `doiSoat.js` két + khối · `donThu.js` | BV-KET-THEO-LAM-TRON · VS-QUAN-BOT-SAI-DAU · VS-CHO-HET-HAN-DAO · BV-DON-THU-KET | D1 · D2 · D2 · I3 |
 | `hoaDon.js` máy chủ · `utils/hoaDon.js` quầy | BV-DUNG-LAM-TRON · VS-THANH-TOAN-THO · BV-MA-TIEN-THUA · BV-DONG-LAM-TRON-BILL · VS-TM-THO · BV-TIEN-LE-VI-BILL | C1 · C1 · C1b · C1b · C1b · C3 |
 | `manKhach.js` · `tiers.js` · `HangThe.jsx` | BV-CAM-ON · VS-TIERS-GHI-ROUND · VS-HANG-THE-CON-O | F1 · G1 · G2 |
 | `wallets.js` · `lichSuVi.js` | BV-LOAI-VI · VS-LICH-SU-VI-DIEU-CHINH | H1 / B5d · B5d |
-| `bat_bien.js` I21 (chờ Q2) | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
+| `bat_bien.js` I21 | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
+**Kết quả cuối (17.12 tối, HEAD ea0aaaea): ĐỐI CHỨNG thu_LAMTRON1 XANH 63/0 · TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+Đổi ca bắt sau lần chạy đầu (17.12 tối: 38 BẮT · 3 SỐNG): BV-MA-BILL-CHO → **I1** (B1d xanh vì đơn vãng lai luôn được sinh mã ở khối sau giao dịch — chỉ khác
+khi ghi mã hỏng); VS-TIEN-DA-TRA-CONG-LEN → **E8b** (E8 không bắt: trần `Math.min(tong, …)` che phần lẻ khi không có giảm); BV-DON-THU-KET → **I3** (E4 là két
+đối soát, không phải dọn dữ liệu thử). Bài thêm 4 ca E8b · I1 · I2 (K5) · I3.
 Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.jsx` (so `phien.lam_tron`, dự phòng trả lại — chỉ phép tĩnh `thu_BH2` S20), `Orders.jsx`, `DoiSoat.jsx`
 (khối mới), `nhatKyCaiDat.js` (dọn — máy chủ bỏ qua `round_to`), `signup-codes.js` tham số đọc (`thu_DOISOATNHANH` A1 canh số câu), câu cổng `= 'cho'` của `huyTienLe`
 (chỉ có tác dụng khi 1b có đường nhận tiền thừa — chưa có bài đua).
@@ -126,7 +130,16 @@ Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.j
   cùng lúc, máy gộp hết vào "do bat_bien" mà không chạy lại bài với bản sửa) — xem `## Bài học`.
 - `npm test -- --day-du` trên `0c7672f1`: **PASS 230 · FAIL 1 · CẢNH BÁO 2**. FAIL duy nhất = `thu_gia_lap.js` (3 ca "19 bất biến" ở trên). 5 FAIL cũ của Q2 đã hết.
   2 CẢNH BÁO như cũ, không thuộc việc này (GET có lệnh ghi `packages.js`; chú thích số dòng cứng).
-- DỪNG ở Q3. Còn lại sau Q3: sửa `thu_gia_lap.js` + `SỐ CA`, chạy `dot_bien.py` (42 tên), `/ra-soat`, `/soat-bao-mat`, cổng `cong.js`, báo cáo 7 mục.
+- DỪNG ở Q3 (đã giải — xem phiên dưới). Còn lại sau Q3: sửa `thu_gia_lap.js` + `SỐ CA`, chạy `dot_bien.py` (42 tên), `/ra-soat`, `/soat-bao-mat`, cổng `cong.js`, báo cáo 7 mục.
+
+## Phiên `tiep` 17.12 tối (sau khi chat duyệt Q3)
+- Hook mở phiên kéo `89f4e9d1 → 339f6505`. Bước 1: nhánh `viec/LAM-TRON-1`, cây sạch, HEAD `339f6505` = FETCH_HEAD `339f6505`.
+  ```
+  339f6505 PHIEU: LAM-TRON-1 — chat duyệt Q3 (thu_gia_lap.js vào Phạm vi, 19 → 20 bất biến)
+  89f4e9d1 LAM-TRON-1: trạng thái — Q2 áp xong (bản mẫu 345/0, --day-du 230 · 1 hỏng), DỪNG ở Q3 (thu_gia_lap.js cần đúng tên trong Phạm vi)
+  9f1b4b0a LAM-TRON-1: đề xuất sửa thu_gia_lap.js (19 → 20 bất biến) chờ Q3
+  ```
+- `cong_cu/thu_gia_lap.js`: 19 → 20 ở đúng 5 chỗ khoá (bằng Edit, `13659c2a`). Gốc (cây 7df80bf + bài mới) 187 · 3 hỏng (đúng 3 ca "19 bất biến"); HEAD 190/0.
 
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
