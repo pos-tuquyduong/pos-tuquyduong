@@ -29,6 +29,15 @@ const TRANG_GAN_MAY = new Set(['PIN chủ quán', 'App - Máy nhận thông báo
   'Màn khách - Máy đã ghép', 'Trạm in - Cấu hình', 'Lệnh in (trạm in)']);
 const TRANG_ND = 'Nội dung App (JSON)';   // nội dung App không đi qua /restore (khôi phục riêng ở /admin) — bỏ qua dạng BANG_LA
 
+/** Trọng tài ĐỘC LẬP (soát vòng 3 lỗi 5): lặp thẳng BAT_BIEN (trừ I7 — như Đối soát), KHÔNG qua lechToanSo đang thử; mọi lệch, mọi nhóm
+ *  (đỏ / lệch cũ / cần xem) — "mọi bất biến ĐẠT" của nghiệm thu 9 nghĩa là danh sách này rỗng. */
+async function lechMoiNhom(q) {
+  const BB = require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).BAT_BIEN;
+  const ra = [];
+  for (const ten of Object.keys(BB)) if (ten !== 'I7') for (const l of await BB[ten](q, { thuc: true })) ra.push(`${ten}: ${l}`);
+  return ra;
+}
+
 /** Con A: bán thật lượt k, tự kiểm sạch, xuất tệp vào thư mục `d`. */
 async function conA(k, d) {
   const { main } = require('./gia_lap/chay.js');   // phép an toàn A1 của giả lập chạy ngay đây (biến máy thật → thoát 3)
@@ -61,7 +70,7 @@ async function conA(k, d) {
     await A.db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, nhan_luc, xong_luc, tao_luc)
       VALUES (?, 'Khách diễn tập', '0900000001', '1 Phố Diễn Tập, Hà Nội', 'HAN-BIKE', 'xong', '2026-12-17T09:00:00', '2026-12-17T09:30:00', '2026-12-17T09:00:00')`, [le.id]);
   }
-  const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(A.db.query);
+  const lechA = await lechMoiNhom(A.db.query);
   const dem = async (sql) => Number((await A.db.queryOne(sql)).n);
   const tom = { don: await dem('SELECT COUNT(*) AS n FROM pos_orders'), so_vi: await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions'),
     diem: await dem('SELECT COUNT(*) AS n FROM pos_point_transactions'), lam_tron: await dem('SELECT COUNT(*) AS n FROM pos_orders WHERE lam_tron <> 0'),
@@ -72,7 +81,7 @@ async function conA(k, d) {
     giao: await dem('SELECT COUNT(*) AS n FROM pos_giao_chuyen') };
   const r = await fetch(A.goc + '/backup/export-all', { headers: { Authorization: 'Bearer ' + c.token.chu } });
   fs.writeFileSync(path.join(d, 'tep.xlsx'), Buffer.from(await r.arrayBuffer()));
-  fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: so.do.map((x) => `${x.bat_bien}: ${x.mo_ta}`), tom, xuat: r.status }));
+  fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: lechA, tom, xuat: r.status }));
 }
 
 /** Con B: máy trống (initDatabase mới, route sao lưu thật), khôi phục tệp của A, so. */
@@ -105,8 +114,8 @@ async function conB(k, d) {
   f.append('pin', PIN);
   const r = await fetch(goc + '/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + the }, body: f });
   const j = await r.json().catch(() => ({}));
-  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach.do = 0`, trongTruoc && r.status === 200 && j.so_sach?.do === 0,
-    `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)}`);
+  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · 0 cần xem`, trongTruoc && r.status === 200 && j.so_sach?.do === 0
+    && j.so_sach?.so_cu === 0 && j.so_sach?.so_can_xem === 0, `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)} ${JSON.stringify(j.so_sach || {})}`);
   const xb = await fetch(goc + '/export-all', { headers: { Authorization: 'Bearer ' + the } });
   const wbA = XLSX.read(tepA, { type: 'buffer' }), wbB = XLSX.read(Buffer.from(await xb.arrayBuffer()), { type: 'buffer' });
   const o = (wb, s) => JSON.stringify(wb.Sheets[s] ? XLSX.utils.sheet_to_json(wb.Sheets[s], { defval: null }) : null);
@@ -120,8 +129,8 @@ async function conB(k, d) {
   const chepLa = kq.filter((x) => x.status !== 'skipped' && (TRANG_GAN_MAY.has(x.sheet) || /^tb_km_/.test(x.table) || x.table === 'pos_users'));
   k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp) — và trang luôn bỏ không trang nào được chép`,
     !boLa.length && !chepLa.length, [...boLa.map((x) => `bỏ lạ ${x.sheet} (${x.code})`), ...chepLa.map((x) => `chép lạ ${x.sheet}`)].join(', '));
-  const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(db.query);
-  k1(`B${k} kiểm sổ toàn bộ trên B sau khôi phục: 0 ĐỎ`, !so.do.length, so.do.slice(0, 3).map((x) => `${x.bat_bien}: ${x.mo_ta}`).join(' | '));
+  const lechB = await lechMoiNhom(db.query);
+  k1(`B${k} trọng tài độc lập (BAT_BIEN trực tiếp, trừ I7) trên B sau khôi phục: 0 lệch mọi nhóm`, !lechB.length, lechB.slice(0, 3).join(' | '));
   k1(`B${k} B không còn "trống" (khôi phục lần hai sẽ bị chặn)`, !(await mayTrong(db.query)));
   sv.close();
 }
@@ -155,7 +164,7 @@ async function cha() {
     if (!aj) return dong + `\n  ✗ A${k} sập (thoát ${a.ma}): ${a.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`;
     const t = aj.tom;
     const coDu = t.don > 0 && t.so_vi > 0 && t.diem > 0 && (k !== 1 || (t.lam_tron >= 2 && t.lam_lai >= 1 && t.gift >= 2 && t.vi_me >= 1));
-    dong += `\n  ${!aj.do.length && aj.xuat === 200 && coDu ? '✓' : '✗'} A${k} sạch sổ (0 ĐỎ) + có dữ liệu tiền (${t.don} đơn · ${t.so_vi} dòng sổ ví · ${t.diem} dòng điểm`
+    dong += `\n  ${!aj.do.length && aj.xuat === 200 && coDu ? '✓' : '✗'} A${k} sạch sổ (trọng tài độc lập: 0 lệch mọi nhóm) + có dữ liệu tiền (${t.don} đơn · ${t.so_vi} dòng sổ ví · ${t.diem} dòng điểm`
       + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại · ${t.gift} gift card · ${t.vi_me} đơn trừ ví mẹ) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
     const b = await chayCon('B', k, d);
     const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l));
