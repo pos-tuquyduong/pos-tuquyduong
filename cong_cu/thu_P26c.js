@@ -651,12 +651,12 @@ async function main() {
     await huy(c.order?.id);
     k('D2b (K5 dữ liệu cũ) đơn lưu mã mà loại / trị giá không khớp mã → huỷ KHÔNG trả lượt', await daDung('MA_CU') === 1, `đã dùng ${await daDung('MA_CU')}`);
     await ma('MA_DOI');
-    const e = await dung('MA_DOI', sdt);
+    const dm = await dung('MA_DOI', sdt);
     await db.run("UPDATE pos_discount_codes SET code = 'MA_DOI_MOI', discount_value = 7000 WHERE code = 'MA_DOI'");   // chủ quán sửa mã SAU khi bán
-    const he = await huy(e.order?.id);
-    k('D2c (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả ĐÚNG lượt mã đó', e.status === 200
-      && Number(e.order?.discount_amount) === 5000 && he.status === 200 && await daDung('MA_DOI_MOI') === 0,
-    `${moTa(e)} / ${moTa(he)} · giảm ${e.order?.discount_amount} · đã dùng ${await daDung('MA_DOI_MOI')}`);
+    const he = await huy(dm.order?.id);
+    k('D2c (MA-GIAM-2) đơn mới lưu id mã → chủ quán đổi chữ + trị giá mã sau khi bán → huỷ vẫn trả ĐÚNG lượt mã đó', dm.status === 200
+      && Number(dm.order?.discount_amount) === 5000 && he.status === 200 && await daDung('MA_DOI_MOI') === 0,
+    `${moTa(dm)} / ${moTa(he)} · giảm ${dm.order?.discount_amount} · đã dùng ${await daDung('MA_DOI_MOI')}`);
 
     await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, valid_to, is_active) VALUES ('MA_HET_HAN', 'fixed', 5000, 1, 0, '2000-01-01', 1)");
     const e = await goi('POST', '/orders', { customer_phone: sdt, items: [mon(0)], discount_code: 'MA_HET_HAN', payment_method: 'balance', balance_amount: 25000 });
