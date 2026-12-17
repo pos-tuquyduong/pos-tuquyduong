@@ -21,6 +21,7 @@ QPR, QRP, QDS = 'client/src/components/InvoicePrint.jsx', 'client/src/pages/Repo
 QDF = 'client/src/components/doiSoatSan.js'
 QCK, XTK = 'client/src/pages/Kenh/CaiDatKenh.jsx', 'server/utils/xoaTaiKhoan.js'
 DTH = 'server/utils/donThu.js'
+QBC = 'client/src/pages/Kenh/BaoCaoKenh.jsx'
 B, G, D = 'thu_KENH1b.js', 'thu_gia_lap.js', 'thu_DOISOAT1.js'
 
 I6 = '+ COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders'
@@ -120,6 +121,16 @@ DOT_BIEN = [
   ('VS-MKT-CHI-THEO-ORDER', [(QMK, 'const laDonSan = !!(hd?.kenh || order.kenh);', 'const laDonSan = !!order.kenh;', 1)], r'✗ T6 ', B),
   ('VS-DON-THU-XOA-CHUYEN', [(DTH, "  'pos_don_kenh',", "  'pos_don_kenh', 'pos_kenh_chuyen',", 1)], r'✗ B26b ', B),
   ('VS-MA-LOI-SO-TIEN-RIENG', [(KD, "return [400, 'DOI_SOAT_SO_TIEN_SAI'", "return [400, 'SO_TIEN_SAI'", 1)], r'✗ B16 ', B),
+  # vòng sửa 4 (soát vòng 3): vị từ vào tiền ở chỗ gọi POST · nguồn docGiaRieng + số lời gọi · tiêu đề màn kết thúc · ngưỡng lệch từ máy chủ
+  ('VS-POST-VE-GOM-HUY', [(KD, '.filter(tinh.vaoTien)', '.filter((d) => !Number(d.la_thu))', 1)], r'✗ B2b ', B),
+  ('VS-POST-VE-MOI-DON', [(KD, '.filter(tinh.vaoTien)', '.filter(() => true)', 1)], r'✗ B2b ', B),
+  ('VS-CDK-GIA-BONG', [(QCK, "import { bangGiaIn, phanTram, docGiaRieng } from '../BanHang/kenh';",
+    "import { bangGiaIn, phanTram } from '../BanHang/kenh';\nconst docGiaRieng = (v) => ({ gia: Number(v) });", 1)], r'✗ Q15b ', B),
+  ('VS-CDK-GOI-HAI', [(QCK, 'await kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin });',
+    'await kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin });\n        await kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin });', 1)], r'✗ Q15b ', B),
+  ('VS-MKT-TIEU-DE-ORDER', [(QMK, '<h2>{laDonSan ? `Đã ghi đơn ${tenSan}', '<h2>{order.kenh ? `Đã ghi đơn ${order.kenh.ten}', 1)], r'✗ T6b ', B),
+  ('VS-MKT-TEN-SAN-CHI-ORDER', [(QMK, 'const tenSan = hd?.kenh?.ten || order.kenh?.ten;', 'const tenSan = order.kenh?.ten;', 1)], r'✗ T6b ', B),
+  ('VS-BAOCAO-LECH-CUNG', [(QBC, 'vnd(kq.lech_to_do)', 'vnd(1000)', 1)], r'✗ U4c ', B),
 ]
 
 

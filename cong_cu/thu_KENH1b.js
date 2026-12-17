@@ -355,12 +355,14 @@ async function main() {
     k('B26 server/: có câu INSERT INTO pos_kenh_chuyen; không câu UPDATE / DELETE / REPLACE nào trên sổ chuyển', ghiThem.length > 0 && sai.length === 0, `thêm ${js(ghiThem)} · sai ${js(sai)}`);
     // B26 dò câu SQL viết thẳng — KHÔNG theo SQL dựng động (tên bảng trong danh sách: xoaTaiKhoan CHU_TU_DO, donThu BANG_THEO_DON…). Vì vậy khoá luôn
     // NƠI tên bảng xuất hiện: chỉ bước 090, kenh/duLieu.js, sao lưu, và xoá tài khoản ĐÚNG cột ghi_chu (ẩn danh chữ — không đụng tiền, soát vòng 2).
+    // GIỚI HẠN (soát vòng 3): phép này dò TÊN bảng — không thấy đường lấy danh sách bảng từ sqlite_master (utils/chuanHoaGio: đổi giá trị TEXT đuôi Z sang
+    // giờ VN, không đụng so_tien INTEGER) và không thấy tên ghép chuỗi.
     const coTen = [];
     const quet2 = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') quet2(p); } else if (/\.js$/.test(e.name)
       && fs.readFileSync(p, 'utf8').includes('pos_kenh_chuyen')) coTen.push(path.relative(MAY_CHU, p).split(path.sep).join('/')); } };
     quet2(MAY_CHU);
     const xtk26 = fs.existsSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js')) ? fs.readFileSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'), 'utf8') : '';
-    k('B26b tên pos_kenh_chuyen chỉ ở bước 090 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) — không danh sách SQL động nào khác',
+    k('B26b tên pos_kenh_chuyen chỉ ở bước 090 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) — không danh sách SQL động THEO TÊN nào khác (chuanHoaGio theo sqlite_master: ngoài phép dò)',
       js(coTen.sort()) === js(['kenh/duLieu.js', 'nang_cap/090_kenh_chuyen.js', 'routes/backup.js', 'utils/xoaTaiKhoan.js'])
       && (xtk26.match(/pos_kenh_chuyen/g) || []).length === 1 && /\bpos_kenh_chuyen: \['ghi_chu'\],/.test(xtk26), js(coTen));
   }

@@ -31,6 +31,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
   // KENH-1b: đơn sàn luôn 2 tờ (bill túi + bill nội bộ) — không chọn 1 tờ. MỘT vị từ cho chip / tab / nút / bản in, gồm cả hoá đơn máy chủ (`hd.kenh` —
   // vị từ của danhSachTo): đọc đơn lỗi thì `order` là dòng giỏ không `kenh`, hoá đơn vẫn nói là đơn sàn.
   const laDonSan = !!(hd?.kenh || order.kenh);
+  const tenSan = hd?.kenh?.ten || order.kenh?.ten;   // tiêu đề — cùng nguồn với vị từ trên (soát vòng 3)
   const soToDung = laDonSan ? 2 : soTo;
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
 
   return (
     <div className="bh-xong">
-      <h2>{order.kenh ? `Đã ghi đơn ${order.kenh.ten} · #${soDon}` : `Đã thanh toán · đơn #${soDon}`}</h2>
+      <h2>{laDonSan ? `Đã ghi đơn ${tenSan} · #${soDon}` : `Đã thanh toán · đơn #${soDon}`}</h2>
       <div>{order.customer_name} · Tổng {vnd(order.total)}</div>
       {successInfo.paymentMethod === 'cash' && (
         <div className="bh-tra-lai">Trả lại khách<b>{vnd(successInfo.change)}</b></div>

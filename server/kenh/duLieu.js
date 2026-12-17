@@ -142,8 +142,9 @@ const chuyenTrongKhoang = (q, tu, den, kenhId) => q.query(`SELECT ${COT_KENH_BC}
     AND c.id = (SELECT MAX(x.id) FROM pos_kenh_chuyen x WHERE x.kenh_id = c.kenh_id AND x.tuan_tu = c.tuan_tu)
   ORDER BY c.tuan_tu, k.thu_tu, k.id`, kenhId == null ? [tu, den] : [tu, den, kenhId]);
 
-/** THÊM một dòng sổ chuyển (sổ chỉ thêm — không hàm sửa / xoá số tiền; ngoại lệ duy nhất: xoá tài khoản khách thay SĐT trong ghi_chu — xoaTaiKhoan CHU_TU_DO,
- *  bài thử B26b khoá). → dòng vừa ghi. */
+/** THÊM một dòng sổ chuyển (sổ chỉ thêm — không hàm sửa / xoá số tiền). Hai đường SQL động đổi CHỮ, không đổi so_tien: xoá tài khoản khách thay SĐT trong
+ *  ghi_chu (xoaTaiKhoan CHU_TU_DO — bài thử B26b khoá theo tên bảng); utils/chuanHoaGio (bước 012 + khôi phục bản sao lưu cũ) lấy MỌI bảng từ sqlite_master và
+ *  đổi giá trị TEXT đúng dạng giờ đuôi Z sang giờ VN (luc ghi bằng getNow nên không đuôi Z) — B26b dò tên bảng nên không thấy đường này. → dòng vừa ghi. */
 async function ghiChuyen(q, { kenhId, tuanTu, soTien, ghiChu, nguoi, luc }) {
   const kq = await q.run('INSERT INTO pos_kenh_chuyen (kenh_id, tuan_tu, so_tien, ghi_chu, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)',
     [kenhId, tuanTu, soTien, ghiChu, nguoi, luc]);
