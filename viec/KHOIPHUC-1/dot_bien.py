@@ -27,6 +27,7 @@ DOT_BIEN = [
   # ── nghiệm thu 1: MỘT vị từ máy trống, đo TRONG giao dịch ──
   ('BV-TRONG', [(KP, 'return Number(r[0].n) === 0;', 'return true;', 1)], r'✗ (T11b|T2|T12b|T3[a-h]?|T8|T9|T10) ', B),
   ('VS-TRONG-NGOAI-GD', [(BK, TRUOC, 'truocKhi: false ? async (tx) =>', 1)], r'✗ (T9|T10) ', B),
+  ('VS-TRONG-KET-NOI-NGOAI', [(BK, 'if (!(await mayTrong(tx.query)))', 'if (!(await mayTrong(query)))', 1)], r'✗ T10b ', B),   # soát vòng 1 lỗi 1
   ('VS-TRONG-HOI-PIN-TRUOC', [(BK, '  if (!(await mayTrong(query))) { traMayCo(res, bang); return false; }\n', '', 1)], r'✗ (T11b|T12b) ', B),
   ('VS-TRONG-BO-DON', [(KP, VE, VE.replace("'pos_orders', ", ''), 1)], r'✗ T3d ', B),
   ('VS-TRONG-BO-SO-VI', [(KP, VE, VE.replace("'pos_balance_transactions', ", ''), 1)], r'✗ T3a ', B),
@@ -58,6 +59,8 @@ DOT_BIEN = [
   ('VS-LUON-BO-PIN', [(BK, LUON_BO, LUON_BO.replace("'pos_pin_chu_quan', ", ''), 1)], r'✗ T13b? ', B),
   ('VS-LUON-BO-THIET-BI', [(BK, LUON_BO, LUON_BO.replace("'tb_thiet_bi', ", ''), 1)], r'✗ T13b? ', B),
   ('VS-LUON-BO-LENH-IN', [(BK, LUON_BO, LUON_BO.replace(", 'pos_lenh_in'", ''), 1)], r'✗ T13b? ', B),
+  ('VS-TIN-KM-SO-TIEN', [(BK, "if (BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", "if (!soTien && BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", 1)],
+   r'✗ T13d ', B),   # soát vòng 1 lỗi 3
   ('BV-KHACH-XOA', [(BK, '    if (khachLo.length) {', '    if (false) {', 1)], r'✗ T14b ', B),
   # ── nghiệm thu 8: nhật ký Cài đặt ──
   ('BV-NHAT-KY', [(BK, 'await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 'if (false) await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 1)], r'✗ T17 ', B),
@@ -73,6 +76,8 @@ DOT_BIEN = [
   ('VS-QUA-065-MOI-BUOC', [(BK, 'docTrang(trangNC).some((d) => Number(d.so) === 65)', 'docTrang(trangNC).length > 0', 1)], r'✗ T20b ', B),
   # ── nghiệm thu 9: diễn tập A → B ──
   ('BV-QUA-065-DIEN-TAP', [(BK, QUA065, 'const trangNL = keHoach.find(', 1)], r'✗ B\d ', D),
+  ('VS-DIEN-TAP-CHEP-TIN-KM', [(BK, "if (BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", "if (!soTien && BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", 1)],
+   r'✗ B\d ', D),   # soát vòng 1 lỗi 3: diễn tập ĐÒI trang luôn bỏ không được chép
   ('VS-DIEN-TAP-BO-TRANG-DIEM', [(BK, LUON_BO, LUON_BO.replace("'pos_lenh_in']", "'pos_lenh_in', 'pos_point_transactions']"), 1)], r'✗ B\d ', D),
 ]
 
