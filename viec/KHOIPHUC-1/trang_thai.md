@@ -13,8 +13,8 @@
 
 ## Đang ở
 Phiên kế hoạch: bước 3 xong, dừng chờ duyệt. Chat duyệt `8139b05` (Q1 b, Q2–Q6 theo đề xuất). Phiên `tiep` (dưới): code + bài thử + diễn tập + đột biến
-xong, soát độc lập vòng 1 KHÔNG ĐẠT → vòng sửa 1 xong → soát vòng 2 KHÔNG ĐẠT (chỉ lỗi nhẹ) → vòng sửa 2 xong → soát vòng 3.
-Soát bảo mật: ĐẠT (0 lỗi). Gộp: SAU KENH-1b (Q2).
+xong, soát độc lập vòng 1 KHÔNG ĐẠT → vòng sửa 1 xong → soát vòng 2 KHÔNG ĐẠT (chỉ lỗi nhẹ) → vòng sửa 2 xong → soát vòng 3 KHÔNG ĐẠT (chỉ lỗi
+NHẸ) → vòng sửa 4 trong phiếu (LUAT §6.5, chat soát thay) → soát bảo mật lần 2 (phủ HEAD sau vòng sửa 4) → bước 11. Gộp: SAU KENH-1b (Q2).
 
 ## Soát kế hoạch
 Agent phụ chỉ đọc soát 4 câu (phạm vi · cách ngắn hơn · ca thiếu · đường song song): 10 điểm, đã đưa vào `ke_hoach.md` mục 11 (tệp phải là
@@ -66,7 +66,9 @@ Xem `ke_hoach.md` mục 9 (Q1–Q5) và cuối mục 11 (Q6) — mỗi câu có 
 - Ca T5 "thiếu PIN" trả `PIN_CHU_QUAN_SAI` (đúng cổng `kiemPinChuQuan` hiện có), phiếu ghi "401/403 như cổng PIN" — giữ cổng có sẵn.
 
 ### Đột biến (`viec/KHOIPHUC-1/dot_bien.py`) — chỗ vá → đột biến
-Bảng dưới là 44 tên tới vòng sửa 1; 15 tên thêm ở vòng sửa 2 ghi ở bảng "Vòng sửa 2" (tổng 59).
+Bảng dưới là 44 tên tới vòng sửa 1; 15 tên thêm ở vòng sửa 2 ghi ở bảng "Vòng sửa 2" (tổng 59); 4 tên thêm ở vòng sửa 4 (tổng 63):
+VS-TEN-TEP-KHONG-CAT, VS-TEN-TEP-KHONG-LOC, BV-META-DANH-SACH-CO-DINH, VS-NGAY-SAO-LUU-SAI — chạy riêng 4 tên (có đối chứng 61/0): BẮT 4 · SỐNG 0.
+Lần chạy cả bộ sau vòng sửa 4: ghi ở mục "Vòng sửa 4".
 **Lần chạy sau vòng sửa 2 (HEAD 99d13d07): TỔNG 59 · BẮT 59 · SỐNG 0 · HỎNG 0 · LẠC 0**, có ĐỐI CHỨNG (bản chưa đột biến 58/0 và 25/0).
 Tên thêm ở vòng 2: VS-TRONG-VI-AM, VS-PIN-QUAN-LY, VS-K5-DOI-PIN, VS-KIEM-SO-SAU-COMMIT, VS-K5-CAN-XEM-CHAN, VS-K5-TEP-CU-KE, BV-TONG-VI-QUA,
 VS-TONG-VI-QUA-LUON-TRU, VS-XEM-TRUOC-KE-HOACH, BV-GIO-CU, VS-LUON-BO-MAY-NV, VS-LUON-BO-MAN-QUAY, VS-LUON-BO-MAN-MAY, VS-LUON-BO-TRAM-IN,
@@ -97,8 +99,9 @@ Chỉ dùng khi kho dữ liệu chính (Turso) hỏng hẳn và quán đã có m
 3. **Xem trước.** Cài đặt › thẻ "Sao lưu & Khôi phục (Excel)" › ô "Khôi phục từ file Excel" → chọn tệp. Màn hiện khung "Tệp có sổ tiền": ngày sao lưu, số đơn, ngày đơn cuối, tổng tiền ví
    (số khách dùng được — không tính quà chào mừng đã hết hạn), tổng điểm còn hạn. Đối chiếu với điều bạn nhớ (đơn cuối có đúng hôm qua không). Sai tệp → bấm Huỷ, chưa có gì được ghi.
 4. **Khôi phục.** Bấm "Khôi phục sổ tiền vào máy trống" → gõ PIN chủ quán → chờ. Thời gian trên Turso CHƯA ĐO (mỗi dòng tệp là một lệnh ghi; màn chờ
-   tối đa 5 phút). Màn báo hết giờ / lỗi mạng → bấm khôi phục lại MỘT lần: lần trước đã xong thì máy báo "Máy đang có dữ liệu…" (không chép hai lần),
-   chưa xong thì chạy lại từ đầu. Kết quả:
+   tối đa 5 phút, nhưng lớp mạng đứng trước Render có thể cắt sớm hơn — khoảng 100 giây — dù máy chủ vẫn đang chép). Màn báo hết giờ / lỗi mạng →
+   ĐỢI vài phút rồi mới bấm khôi phục lại MỘT lần: lần trước đã xong thì máy báo "Máy đang có dữ liệu…" (không chép hai lần); lần trước còn đang chạy
+   thì máy báo bận — đợi thêm rồi bấm lại; lần trước hỏng thì chạy lại từ đầu (máy vẫn trống). Kết quả:
    - Thành công: báo số dòng từng trang; nếu có "chỗ lệch cũ / cần xem" thì ghi rõ số — xem ở Đối soát. Nhật ký Cài đặt có một dòng
      "Khôi phục sổ tiền từ tệp … (ngày đơn cuối …)".
    - Bị từ chối (máy đang có dữ liệu · tệp không đủ trang · dòng hỏng ở trang X dòng Y · sổ lệch ở bất biến Z): KHÔNG có gì được ghi, máy vẫn trống —
@@ -355,7 +358,6 @@ chúng bắt). Sau vá (`41a0a4cf`): **58 đạt · 0 hỏng**.
   xoá khỏi trang Khách hàng mà giữ SĐT ở bảng tiền thì lọt. Cần tệp sửa tay.
 - **Máy đã có kho:** chế độ sổ tiền vẫn bỏ trang `kho_*` (KHO_CO_DU_LIEU, khoiPhuc.js:85) kể cả `kho_lam_lai*` — hướng dẫn bước 2 dặn chưa nhập kho; chưa có ca.
 - **Tên tệp tiếng Việt trong nhật ký** (`tenTep`, multer `originalname`) có thể lỗi chữ (latin1). Tệp đêm tên ASCII — không ảnh hưởng đường chính.
-- **`backup.js` chứa luật nghiệp vụ** (LUAT §3): tách theo mục sau khai trương (cần dời `BACKUP_TABLES` ra một tệp riêng trước, tránh vòng nạp).
 - **Kho nông làm đỏ 4 bài lịch sử git** (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2, thu_INCHU1 S1) — `--unshallow` xong thì xanh. Khung: mở phiên từ bản chụp
   nông thì `npm test` đỏ oan.
 - **Người gác chặn công cụ trí nhớ** (`mcp__memory__*`, CC-LA) trong khi hook mở phiên đòi gọi `memory_list` — ghi cho chat khung.
@@ -442,23 +444,26 @@ Ghi chú của phiên chính: ghi chú dưới ngưỡng thứ nhất (`pos_yeu_
 
 SOÁT BẢO MẬT: ĐẠT
 
-## Nghiệm thu — đếm đủ 9 mục (mỗi mục một dòng, bằng chứng — sau vòng sửa 2)
+## Nghiệm thu — đếm đủ 9 mục (mỗi mục một dòng, bằng chứng — sau vòng sửa 4)
 1. Chỉ máy TRỐNG, MỘT vị từ đo trong giao dịch — `khoiPhuc.js` `mayTrong` (câu đầu giao dịch qua `truocKhi`); ca T2, T11b, T12b, T3a–T3h + T3b2 (ví âm),
    T3, T8, T9 (đua), T10 (đơn chen sau phép đo sớm → 400), T10b (không đo qua kết nối ngoài sau khi mở giao dịch); K5: T11 (danh mục trên máy đang bán 200),
    T1 (ví số dư 0 + đồ gắn máy của B vẫn là máy trống). Đột biến BV-TRONG, VS-TRONG-*, VS-K5-VI-RONG-LA-CO.
 2. Chỉ chủ quán + PIN — ca T4/T4b/T4c (403), T5/T5b (thiếu / sai PIN → 400 PIN_CHU_QUAN_SAI, bộ đếm sai tăng đúng 1, bảng khác y nguyên); K5 T12 (xem trước
    không đòi PIN), T11 (danh mục không đòi PIN). Đột biến BV-PIN, VS-PIN-QUAN-LY, VS-K5-XEM-TRUOC-DOI-PIN, VS-K5-DOI-PIN.
 3. Tất cả hoặc không — ca T6b (dòng hỏng trang Đơn hàng → trang + dòng + lý do, không ghi gì), T6c (dòng hỏng ở trang SAU trang tiền → không còn dòng tiền nào),
-   T18/T18b (tệp không đủ), K5 T18c (tệp code cũ không bị "không đủ"). Đột biến BV-TEP-DU, VS-TEP-DU-*, VS-K5-TEP-CU-KE.
+   T18/T18b (tệp không đủ), K5 T18c (tệp code cũ không bị "không đủ"), K5 T18d (máy nguồn thiếu bảng tiền — `_Metadata` kê bảng ĐÃ XUẤT).
+   Đột biến BV-TEP-DU, VS-TEP-DU-*, VS-K5-TEP-CU-KE, BV-META-DANH-SACH-CO-DINH.
 4. Kiểm sổ trong giao dịch, rollback, nêu bất biến — ca T6 (sổ ví sửa tay → 400 KHOI_PHUC_SO_LECH nêu I4, máy vẫn trống), T6d (Q1 = b: LỆCH CŨ vẫn 200,
    liệt kê), T6e (Q1 = b: CẦN XEM vẫn 200, liệt kê), T1b, T1d. Gọi `lechToanSo` (doiSoat.js — cùng `phanLoai` + `xepDong` của màn Đối soát, không chép).
    Đột biến BV-KIEM-SO, VS-KIEM-SO-NGOAI-GD, VS-KIEM-SO-SAU-COMMIT, VS-KIEM-SO-BO-I4, VS-K5-LECH-CU-CHAN, VS-K5-CAN-XEM-CHAN, VS-XEP-NHOM-TOAN-DO.
-5. Xem trước: số dòng từng trang + tổng ví + tổng điểm + số đơn + ngày đơn cuối — ca T12 (số TÍNH TAY: 3 đơn · 70.000 · 3 điểm còn hạn · đơn cuối 10.12 11:00),
-   T12d/T12e (quà hết hạn / còn hạn), T12f (trạng thái 7 trang gắn máy ở xem trước), T12c (không ghi gì); màn `Settings.jsx` khung "Tệp có sổ tiền".
-   Đột biến BV-TOM-TAT, VS-TOM-TAT-*, BV-TONG-VI-QUA, VS-TONG-VI-QUA-LUON-TRU, VS-XEM-TRUOC-KE-HOACH.
+5. Xem trước: số dòng từng trang + tổng ví + tổng điểm + số đơn + ngày đơn cuối — ca T12 (số TÍNH TAY: 3 đơn · 70.000 · 3 điểm còn hạn · đơn cuối 10.12 11:00
+   · ngày sao lưu = `backup_date` của tệp), T12g (tệp ghi 2026-12-09T23:30:00 → đúng chuỗi đó), T12d/T12e (quà hết hạn / còn hạn), T12f (trạng thái 7 trang
+   gắn máy ở xem trước), T12c (không ghi gì); màn `Settings.jsx` khung "Tệp có sổ tiền".
+   Đột biến BV-TOM-TAT, VS-TOM-TAT-*, BV-TONG-VI-QUA, VS-TONG-VI-QUA-LUON-TRU, VS-XEM-TRUOC-KE-HOACH, VS-NGAY-SAO-LUU-SAI.
 6. Không làm sống lại thứ đã đóng — tin ưu đãi hẹn giờ: T13d + diễn tập "trang luôn bỏ không được chép"; thiết bị: T13 (7 trang gắn máy — PIN, máy App,
    máy NV, màn khách ×2, trạm in, lệnh in — đều `skipped GAN_VOI_MAY_CU`, A có dòng ở mỗi bảng), T13b (PIN của B, máy App / lệnh in của A không sang),
-   T13e (máy NV / màn khách / trạm in của B y nguyên); khoá sao lưu: T13c; khách đã xoá: T14, T14b, T14c (xem trước chặn cùng cổng); mã bill đã dùng: T15;
+   T13e (máy NV / màn khách / trạm in của B y nguyên); khoá sao lưu: T13c; khách đã xoá: T14, T14b, T14c (xem trước chặn cùng cổng); mã bill đã dùng: T15
+   (cột `claimed_*`; cột đã nhận điểm `diem_nhan_*` cùng trang "Mã ưu đãi khách mới" chỉ phủ GIÁN TIẾP — diễn tập so trang đó từng ô, máy A bài nhanh không có dòng `diem_nhan_*`);
    tiền thừa "chờ" quá hạn vẫn quá hạn: T19. Phiên đăng nhập: nhân viên — trang Tài khoản nhân viên luôn bỏ (diễn tập `chepLa`), JWT quầy không nằm trong
    kho; khách App — token kiểm `pv = phien_so` (`khachAuth.js`), tệp mang `phien_so` LÚC SAO LƯU: phiên đã đóng TRƯỚC giờ sao lưu vẫn đóng (T14
    `phien_so` = tệp), phiên đóng SAU giờ sao lưu sống lại tới hạn token → Phát hiện + hướng dẫn 5d (chủ quán quyết có tăng `phien_so` không).
@@ -466,7 +471,370 @@ SOÁT BẢO MẬT: ĐẠT
 7. /api/kh không đổi — `git diff 992d96ff HEAD -- server/routes/kh server/middleware/khachAuth.js HOP_DONG_API_KH.md` rỗng; ca T16 (điểm đọc bằng `layDiemKhach`
    của /api/kh trên B = A).
 8. Nhật ký Cài đặt một dòng — ca T17 (đúng MỘT dòng "Khôi phục sổ tiền từ tệp POS-backup-2026-12-10.xlsx (ngày đơn cuối …)", người = chủ quán), T6d / T6e
-   (đuôi "lệch cũ 2, cần xem 0" / "lệch cũ 0, cần xem 1"). Đột biến BV-NHAT-KY, VS-NHAT-KY-*.
+   (đuôi "lệch cũ 2, cần xem 0" / "lệch cũ 0, cần xem 1"), T17b (tên tệp có TAB + dài 128 → "POS-" + 76 chữ x). Đột biến BV-NHAT-KY, VS-NHAT-KY-*,
+   VS-TEN-TEP-KHONG-CAT, VS-TEN-TEP-KHONG-LOC.
 9. Diễn tập A → tệp → B trống → bất biến đạt + bảng bằng A — `thu_KHOIPHUC1_dien_tap.js` 25 ca (4 lượt giả lập; ca gộp đòi đủ 13 loại: đơn, sổ ví, ví, ví mẹ,
-   điểm, gói, thẻ, voucher, gift, làm tròn, làm lại, App, giao); hướng dẫn 5 bước ở trên. CHƯA KIỂM: đơn sàn (Q2 — chat duyệt), đơn App / chuyến giao
+   điểm, gói, thẻ, voucher, gift, làm tròn, làm lại, App, giao); "mọi bất biến ĐẠT" đo bằng trọng tài ĐỘC LẬP (`lechMoiNhom` lặp thẳng BAT_BIEN trừ I7,
+   không qua `lechToanSo` đang thử) = 0 lệch MỌI nhóm trên A và B, và kết quả khôi phục 0 đỏ · 0 lệch cũ · 0 cần xem (vòng sửa 4);
+   hướng dẫn 5 bước ở trên. CHƯA KIỂM: đơn sàn (Q2 — chat duyệt), đơn App / chuyến giao
    qua route thật (chèn SQL). Đột biến BV-QUA-065-DIEN-TAP, VS-DIEN-TAP-CHEP-TIN-KM, VS-DIEN-TAP-BO-TRANG-DIEM.
+
+## Soát độc lập — vòng 3 (`/ra-soat`, HEAD 3e713e8e, nguyên văn báo cáo agent)
+
+**KHÔNG ĐẠT. Chỉ còn lỗi NHẸ. Theo LUAT §6.5 được làm vòng sửa 4 ngay trong phiếu.**
+
+Tóm tắt: mọi lỗi của vòng 2 đã được sửa thật, chỗ nào không sửa đều có lý do chấp nhận được. Đường tiền và bảo mật không có lỗi mới. Mình tự chạy lại: bài nhanh 58 đạt / 0 hỏng, diễn tập 25 đạt / 0 hỏng (khoảng 11 giây). Mình tự dựng 4 đột biến mới thì **3 SỐNG** (1 trong 3 là đột biến "gài chết" ngày, không tính là lỗ thật). Soát lại từ đầu còn ra một lỗ chặn oan K5 hiếm gặp, một chú thích cũ bị sót, và vài khoá hoặc ghi chép thiếu so với luật.
+
+---
+
+### Kiểm từng lỗi vòng 2
+
+| Lỗi vòng 2 | Kết quả kiểm |
+|---|---|
+| 1 | Đã sửa. A có dòng ở cả 4 bảng (`thu_KHOIPHUC1.js:142-146`), B có đồ của mình (`:215-222`). Có T13, T13e và 4 đột biến VS-LUON-BO-* (`dot_bien.py:77-80`). |
+| 2 | Đã sửa. Có T6e (`:441-453`) và VS-K5-CAN-XEM-CHAN. |
+| 3 | Đã sửa. Một hàm `traKhachLo` (`backup.js:302-309`) được gọi ở xem trước (`:549`) và ở khôi phục (`:585`). Có T12f, T14c. |
+| 4 | Đã sửa. Có T18c và VS-K5-TEP-CU-KE. |
+| 5 | Đã sửa. Có T3b2 và VS-TRONG-VI-AM. |
+| 6 | Đã sửa. `khoiPhuc.js:45` dùng `quaConHan`, cùng vị từ với `wallets.js:79`. Có T12d/T12e. |
+| 7 | Không sửa, đã ghi Phát hiện. Lý do chấp nhận được: máy đang được khôi phục thì thực tế không có ai ghi kho chen vào. |
+| 8 | Đã sửa phần được nêu, nhưng **sót một chỗ cùng khuôn** (xem lỗi 3 bên dưới). |
+| 9, 10 | Đã xử lý (Phát hiện; bước 5c của hướng dẫn). |
+| Gộp `dongSeChep` | Đã làm (`khoiPhuc.js:33`). |
+
+---
+
+### LỖI TÌM ĐƯỢC (tất cả NHẸ)
+
+1. **`server/routes/backup.js:281-282` (`trangThieu`) đặt cạnh `:407` (`themTrangMeta(wb, BACKUP_TABLES.map(...))`) — NHẸ — khuôn K5.**
+   - Trang `_Metadata.tables` luôn kê **danh sách bảng cố định**, không kê bảng thật đã xuất. Các trang thì chỉ lấy từ `bangDangCo()` (`:344-347`).
+   - Máy nguồn có bước nâng cấp hỏng thì vẫn chạy tiếp (`database.js:58-59`, `nangCapHong`) và thiếu các bảng sau bước đó. Khi ấy tệp đêm thiếu trang tiền tương ứng, trong khi `_Metadata` vẫn kê bảng đó.
+   - Hậu quả: máy mới có đủ bảng sẽ báo `KHOI_PHUC_TEP_KHONG_DU` → đường cứu hộ bị chặn oan, dù tệp đúng với máy nguồn.
+   - Không ghi sai tiền, hiếm gặp.
+   - Cách gọn: `themTrangMeta` kê `co.map(t => t.name)`. Thêm một ca K5 "nguồn thiếu bảng tiền → không bị không đủ" và một đột biến tương ứng.
+
+2. **`backup.js:473` (`tenTep`) — NHẸ — khuôn K3.**
+   - Kế hoạch §2 hứa "cắt 80 ký tự, bỏ ký tự điều khiển", nhưng không có ca nào khoá việc này.
+   - Đột biến tự dựng D1 gỡ `.replace(...).slice(0, 80)` → **SỐNG** (58/0). T17 chỉ dùng một tên tệp ASCII ngắn.
+
+3. **`server/nang_cap/048_dong_y_chinh_sach.js:5` — NHẸ — khuôn K4 / K1 (chú thích là khẳng định).**
+   - Câu "khôi phục bằng file bị chặn (BANG_KHONG_KHOI_PHUC…)" nay sai ở chế độ sổ tiền: `pos_kh_dong_y` được chép vào máy trống.
+   - Vòng sửa 2 đã sửa `046` cùng khuôn mà sót `048`. Lệnh `grep -rn "BANG_KHONG_KHOI_PHUC" server/nang_cap` ra đúng 2 chỗ, mới xử lý 1.
+
+4. **`khoiPhuc.js:42` · `thu_KHOIPHUC1.js:299` — NHẸ — khuôn K3.**
+   - Kế hoạch §5 T12 hứa `tom_tat` có "ngày sao lưu" là số tính tay, nhưng ca chỉ kiểm `!!t.ngay_sao_luu`.
+   - Đột biến D16 `ngay_sao_luu: docMeta(wb).system` → **SỐNG**.
+   - Đây là con số chủ quán dùng để nhận ra "tệp của ngày nào". Nên so bằng `backup_date` của tệp A.
+
+5. **`cong_cu/thu_KHOIPHUC1_dien_tap.js:64, 123-124` — NHẸ — khuôn K3 (trọng tài chép cùng công thức).**
+   - Nghiệm thu 9 ghi "mọi bất biến ĐẠT". Diễn tập chỉ đòi `so.do.length === 0`, và đo bằng chính `lechToanSo` là hàm đang thử.
+   - Lệch CẦN XEM hoặc LỆCH CŨ mới phát sinh trên B sẽ lọt qua diễn tập. Bài nhanh T1d có `lechCua` độc lập nhưng chỉ trên máy nhỏ.
+   - Mình chạy bản chép có in thêm số lệch: cả 4 lượt, trên A và B đều ra `cu/can_xem = 0/0`. Vậy siết thành "0 lệch mọi nhóm" hoặc "B có đúng tập lệch như A" là an toàn.
+
+6. **`viec/KHOIPHUC-1/trang_thai.md:358` đối với `:378` — NHẸ — khuôn K1 / K4 (hồ sơ).**
+   - Hai gạch Phát hiện cùng nói về `backup.js` và mâu thuẫn nhau: gạch 358 vẫn ghi "tránh vòng nạp", gạch 378 nói lý do vòng nạp là SAI.
+   - Đây đúng khuôn "sửa một câu thì grep cả file". Nên xoá gạch 358.
+
+7. **`trang_thai.md` thiếu hai thứ luật đòi — NHẸ — khuôn K6 (vi phạm luật có sẵn).**
+   - LUAT §6.3: chưa ghi kết quả `--day-du` và `node tu_chay/cong.js chay`. Vòng 2 đã nêu, bảng vòng sửa 2 chưa đáp.
+   - LUAT §6.4: màn Cài đặt có đổi nhưng chưa có mục "1–3 thao tác để chủ quán thử tay trên điện thoại".
+   - Mình chạy `node tu_chay/cong.js tinh . 62fefec9 3e713e8e viec/KHOIPHUC-1` → chỉ đỏ A19 (thiếu dòng "HEAD ĐÃ KIỂM"). Đây là việc của bước 11.
+
+---
+
+### NGHI NGỜ
+
+- **Hướng dẫn bước 4 (`trang_thai.md:99-101`) có thể không đúng ngoài đời:**
+  - Câu "màn chờ tối đa 5 phút" chỉ dựa vào `api.js:96` (300 s). KHUON_LOI ghi Render luôn có Cloudflare đứng trước, và Cloudflare thường cắt yêu cầu ở khoảng 100 s.
+  - Phần "bấm lại một lần" chỉ kể hai kết quả. Nếu lần đầu còn đang chạy (đang giữ khoá ghi), lần bấm lại sẽ chờ BEGIN tối đa khoảng 1,55 s (`database.js:1755-1767`), rồi ra lỗi bận (`loiGhi` → 409) chứ không phải "Máy đang có dữ liệu". Trên Turso thật thì chưa rõ.
+  - Đi kèm rủi ro lớn hơn: chép cả sổ, mỗi dòng một câu, trong một giao dịch tương tác trên Turso. Chưa ai đo, có thể không chạy nổi trong 100 s.
+- **Soát bảo mật chạy ở HEAD 9d5edae4**, trước vòng sửa 2. Commit 41a0a4cf sau đó đã đổi đường xem trước (`backup.js:549`, trả mã khách) và `khoiPhuc.js`. Rủi ro thấp, nhưng lần soát không phủ HEAD.
+- **Q1 = b "như màn Đối soát":** kiểm sổ chỉ chạy BAT_BIEN, không chạy các phép phụ D1 / CK / DC / DEN / XNT. Đã ghi Phát hiện; chủ quán nên xác nhận (ba vòng đều nêu).
+- **`thieuTrangKhach` (`xoaTaiKhoan.js:277-292`)** đọc nhật ký xoá của MÁY, mà máy trống thì không có gì. Phần khách đã xoá ở chế độ sổ tiền chỉ còn `khachXoaConSo` canh. Đã ghi Phát hiện.
+- **"Mã nhận điểm đã dùng" (nghiệm thu 6)** chỉ được phủ gián tiếp qua diễn tập: trang "Mã ưu đãi khách mới" được so từng ô, và giả lập có gọi nhận điểm. Máy A của bài nhanh không có dòng `diem_nhan_*` nào. T15 chỉ kiểm `claimed_*`.
+- **Mục `## Nghiệm thu`, dòng 6:** không nhắc mã nhận điểm.
+
+---
+
+### NGHIỆM THU: 9/9 mục có bằng chứng
+
+1. **Máy trống:** `khoiPhuc.js:24-29` (một vị từ), câu đầu giao dịch tại `backup.js:621` và `khoiPhuc.js:112`. Ca T2, T3a–h, T3b2, T8, T9, T10, T10b, T11b, T12b — mình chạy, đều xanh.
+2. **Chủ quán + PIN:** T4 / T4b / T4c trả 403; T5 / T5b trả 400 `PIN_CHU_QUAN_SAI`, đúng cổng PIN hiện có (không phải 401/403 như chữ phiếu — đã ghi Lệch). Có thêm J2c.
+3. **Tất cả hoặc không:** T6b, T6c, T18, T18b.
+4. **Kiểm sổ trong giao dịch:** T6 (nêu I4), T6d, T6e, T1b, T1d; `lechToanSo(tx.query)` tại `khoiPhuc.js:58`.
+5. **Xem trước:** T12, T12d / e / f, khung giao diện `Settings.jsx`. Vế "ngày sao lưu" thì khoá yếu (lỗi 4).
+6. **Không làm sống lại thứ đã đóng:** T13, T13b–e, T14, T14b, T14c, T15, T19; diễn tập `chepLa`. Phiên App sau giờ sao lưu: đã ghi Phát hiện.
+7. **Không đổi cửa `/api/kh`:** `git diff 992d96ff HEAD -- server/routes/kh server/middleware/khachAuth.js HOP_DONG_API_KH.md` rỗng; có T16.
+8. **Nhật ký:** T17; T6d / T6e có phần đuôi lệch.
+9. **Diễn tập:** 25/25, phủ đủ 13 loại dữ liệu; có hướng dẫn 5 bước. Đơn sàn ghi CHƯA KIỂM (Q2 đã duyệt); đơn App và chuyến giao là chèn SQL (kế hoạch §5).
+
+**Mục thiếu:** không có (lỗi 4 và 5 là khoá yếu bên trong mục 5 và 9).
+
+---
+
+### Đáp từng mục soát
+
+- **K3:**
+  - Bài nhanh đỏ trên gốc (13 đạt · 45 hỏng, `bang_chung_do.txt`). Diễn tập trên gốc thì sập chứ không đỏ thật; đã ghi nhận, phần đỏ thật nằm ở bài nhanh.
+  - Bài kiểm hành vi qua route thật và băm kho, không có marker nào — marker suông không làm bài xanh được.
+  - Đột biến tự dựng: D2 (đơn cuối thành đơn đầu) bị BẮT ở T12; D1, D16 SỐNG; D18 SỐNG nhưng là đột biến gài chết ngày nên không tính.
+- **K4:**
+  - `grep "substring(0, 31)\|label ===" server` chỉ còn 1 chỗ, chính là `tenTrang` (`khoiPhuc.js:19`).
+  - Chú thích "không khôi phục": `grep -rn BANG_KHONG_KHOI_PHUC server/nang_cap` ra 2 chỗ, còn 1 chỗ chưa sửa (lỗi 3).
+  - Cùng khuôn "lặp số / chép hàm": `backup.js:640` và `:652` (xem mục Đơn giản).
+- **K5 — các luồng hợp lệ đã có ca:**
+
+  | Luồng hợp lệ | Ca |
+  |---|---|
+  | Tệp danh mục vào máy đang bán | T11 |
+  | Máy đang bán, không gửi PIN | T11b |
+  | Ví số dư 0 trên máy trống | T1 |
+  | Đồ gắn máy của B | T1 / T13e |
+  | Xem trước không hỏi PIN | T12 |
+  | Tệp GIO-VN-1 cũ | T7 |
+  | Tệp trước bước 065 | T20b |
+  | Tệp code cũ | T18c |
+  | LỆCH CŨ | T6d |
+  | CẦN XEM | T6e |
+
+  Còn chặn oan đúng một chỗ: tệp từ máy nguồn có bước nâng cấp hỏng (lỗi 1).
+- **Đường tiền:** không có trường tiền nào tin từ client. Tóm tắt do máy chủ tính từ tệp, PIN qua `kiemPinChuQuan`, kiểm sổ dưới khoá ghi.
+- **P1:** `client/src` và `client/dist` cùng ở commit 4f5cace3, sau đó không commit nào đụng `client/src`. Chuỗi "Khôi phục sổ tiền vào máy trống" có trong `client/dist/assets/index-DjK4cNQs.js`.
+
+---
+
+### ĐƠN GIẢN
+
+- `backup.js:640` chép lại nguyên logic `gon20` của `:652` (`slice(0, 20).map(({ bat_bien, mo_ta }))`). Số 20 còn rải ở `:306`. Nên làm một hàm cấp module và một hằng có tên (LUAT §3 "không rải số"; `doiSoat.js:24` đã có `TRAN_DONG` làm mẫu).
+- `backup.js` 660 dòng, chứa cả danh sách lẫn luật. Đã có Phát hiện tách sang `server/saoLuu/` sau khai trương — đồng ý. Chỉ cần xoá gạch trùng (lỗi 6).
+
+---
+
+### CHƯA SOÁT ĐƯỢC
+
+- Thời gian thật trên Turso và giới hạn khoảng 100 s của Cloudflare.
+- Ô PIN nổi chồng lên khung khôi phục trên điện thoại.
+- Chưa chạy lại cả bộ `dot_bien.py` (khoảng 20 phút; chỉ tin số 59/59 của phiên chính), `npm test --day-du`, và `cong.js chay` (bước npm ci).
+- Tên tệp tiếng Việt qua multer có thể ra mojibake (latin1) — đã có trong Phát hiện, chưa thử.
+
+---
+
+### BÀI HỌC
+
+- **KHOÁ:**
+  - Chuỗi người dùng đặt mà đi vào nhật ký (tên tệp) phải có ca ký tự điều khiển và ca dài hơn trần, kèm đột biến gỡ phần lọc (D1).
+  - Ô "ngày" trong tóm tắt phải so bằng số tính tay, không dùng `!!` (D16).
+  - Diễn tập "mọi bất biến ĐẠT" phải dùng trọng tài độc lập (lặp BAT_BIEN trực tiếp như `lechCua`) và đòi 0 lệch ở MỌI nhóm.
+- **NGUYÊN TẮC (K5):** điều kiện chặn đọc siêu dữ liệu thì trước hết kiểm siêu dữ liệu ghi điều THẬT (bảng đã xuất) hay chỉ là danh sách cố định (lỗi 1).
+- **NGUYÊN TẮC (K4):** người soát đưa danh sách chỗ cần sửa thì vẫn grep lại cả kho (sót 048). Sửa một câu hồ sơ thì grep tìm câu cùng nghĩa (lỗi 6).
+- **NGUYÊN TẮC:** vòng sửa có đổi `server/` sau lần soát bảo mật thì chạy lại soát bảo mật, hoặc ghi rõ HEAD mà lần soát đã phủ.
+
+---
+
+Không dùng trí nhớ (không có ghi chú nào). Không sửa file nào trong kho, không commit. File nháp mình để ở `/tmp/claude-0/s/222519452565/scratchpad/v3/` (bản chép diễn tập có in thêm số lệch) và `/tmp/claude-0/s/222519452565/scratchpad/dot3.py` (đột biến D0, D1, D2, D16, D18; đối chứng D0 xanh 58/0).
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ: không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+
+SOÁT LẦN CUỐI: chat soát thay
+
+| Lỗi vòng 3 | Sửa | Ca (đỏ trên code trước vòng 4 → xanh sau) | Đột biến |
+|---|---|---|---|
+| 1 — `_Metadata` kê danh sách cố định (K5) | `backup.js` `dungTepSaoLuu`: `themTrangMeta(wb, co.map((t) => t.name)…)` — kê đúng bảng ĐÃ XUẤT (`bangDangCo`); tệp xuất MỘT bảng (`themTrangMeta(wb, tableDef.name)`) vốn đã đúng | T18d (máy nguồn M thiếu `nv_tb_da_gui` → xuất → B trống xem trước 200, `_Metadata` không kê bảng đó): ĐỎ trước vá (`400 KHOI_PHUC_TEP_KHONG_DU … tệp thiếu: POS - Tin đã báo nhân viên`) → XANH | BV-META-DANH-SACH-CO-DINH |
+| 2 — `tenTep` không có ca (K3) | không đổi code (đã đúng) — thêm ca | T17b (tên có TAB + dài 128 → nhật ký "POS-" + 76 chữ x). Xanh trên code trước vòng 4 (code đúng, chỉ chưa khoá); ĐỎ trên gốc của việc (chưa có nhật ký). Đo thêm: BEL / ESC trong tên tệp bị busboy từ chối TRƯỚC route (`Malformed part header`, 500 HTML) — bảng `FIELD_VCHAR` (`node_modules/busboy/lib/types/multipart.js:634`) chỉ nhận TAB trong nhóm 0–31 → ca dùng TAB | VS-TEN-TEP-KHONG-CAT, VS-TEN-TEP-KHONG-LOC |
+| 3 — chú thích bước 048 sai (K4/K1) | `nang_cap/048_dong_y_chinh_sach.js:5` nói rõ "vào máy đang bán bị chặn … máy trống: chép cùng sổ tiền, KHOIPHUC-1". Rà K4: `grep -rn BANG_KHONG_KHOI_PHUC server` ngoài `backup.js` → 3 chỗ (046, 048, `xoaTaiKhoan.js:15`); `xoaTaiKhoan.js` nói về `tb_thiet_bi` (luôn bỏ) và trang tin ưu đãi (bỏ cả ở chế độ sổ tiền — T13d) → vẫn đúng | (chú thích) | — |
+| 4 — ngày sao lưu chỉ kiểm `!!` (K3) | không đổi code — siết ca | T12 so `ngay_sao_luu` = `backup_date` của tệp A (và đúng dạng giờ VN); T12g tệp ghi `2026-12-09T23:30:00` → đúng chuỗi đó. Xanh trên code trước vòng 4; ĐỎ trên gốc (không có tóm tắt) | VS-NGAY-SAO-LUU-SAI |
+| 5 — diễn tập đo bằng hàm đang thử (K3) | `thu_KHOIPHUC1_dien_tap.js`: `lechMoiNhom` lặp thẳng BAT_BIEN (trừ I7), đòi 0 lệch MỌI nhóm trên A và B; kết quả khôi phục đòi `so_cu = 0` và `so_can_xem = 0` | 25/25 xanh sau sửa; trên gốc vẫn sập (thiếu `lechToanSo` ở khôi phục) | không đột biến riêng: dữ liệu diễn tập sạch, đột biến phải vừa làm hỏng dữ liệu chép vừa giấu khỏi `lechToanSo` → CHƯA KIỂM |
+| 6 — hai gạch Phát hiện mâu thuẫn | xoá gạch "tránh vòng nạp" (giữ gạch nói lý do vòng nạp SAI); grep "vòng nạp" cả file: còn ở bảng vòng 1 (đã chú SAI), báo cáo nguyên văn vòng 2, bảng vòng sửa 2 và gạch Phát hiện đúng | — | — |
+| 7 — thiếu `--day-du` / cổng / thử tay | ghi mục "Kiểm" và "Thử tay trên điện thoại" dưới đây; cổng `chay` ghi ở bước 11 | — | — |
+| NGHI NGỜ — hướng dẫn bước 4 | sửa lời: lớp mạng trước Render có thể cắt ~100 giây dù máy chủ vẫn chép; ĐỢI vài phút rồi mới bấm lại; lần trước còn chạy thì máy báo bận | — | — |
+| NGHI NGỜ — soát bảo mật không phủ HEAD | chạy soát bảo mật lần 2 (lần cuối) trên cả nhánh ở HEAD sau vòng sửa 4 — mục "Soát bảo mật — lần 2" | — | — |
+| NGHI NGỜ — mã nhận điểm | ghi rõ ở Nghiệm thu 6: `diem_nhan_*` chỉ phủ gián tiếp (diễn tập so trang "Mã ưu đãi khách mới" từng ô) | — | — |
+| ĐƠN GIẢN — `gon20` / số 20 | KHÔNG làm ở vòng 4 (vòng 4 chỉ sửa đúng các LỖI lần soát nêu) — ghi Phát hiện | — | — |
+
+Đột biến sau vòng sửa 4 (cả bộ, HEAD 19684367): **TỔNG 63 · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0**, có ĐỐI CHỨNG (bản chưa đột biến 61/0 và 25/0).
+Bằng chứng chạy lại lần 5 (`bang_chung_do.txt`): bài nhanh gốc 13 · 48 / trước vòng 4 60 · 1 (T18d) / HEAD 61 · 0; diễn tập gốc 5 · 4 (B sập) / HEAD 25 · 0.
+
+Phát hiện thêm (vòng sửa 4):
+- `backup.js` `gon20` của `/restore` chép lại `slice(0, 20).map(({ bat_bien, mo_ta }))` của nhánh `soLech`, số 20 rải ba chỗ — gom một hàm + hằng có tên (mẫu `TRAN_DONG` của `doiSoat.js`) khi tách `backup.js` sau khai trương.
+- Tệp xuất bằng code TRƯỚC vòng sửa 4 từ máy có bước nâng cấp hỏng vẫn kê bảng thiếu trong `_Metadata` → vẫn bị "không đủ" ở máy mới; tệp đêm kế tiếp (code mới) thì đúng.
+- Tên tệp có BEL / ESC (hiếm — trình duyệt không đặt) bị multer / busboy ném lỗi trước route; ở máy thật bộ bắt lỗi chung `server/index.js:223`
+  trả 500 `{ error: 'Internal server error' }` (không `code`; bài thử dựng express trần nên thấy 500 HTML) — có từ trước việc này, mọi cửa tải tệp đều vậy.
+
+## Thử tay trên điện thoại (LUAT §6.4 — chủ quán làm, máy không làm được)
+1. Máy ĐANG BÁN (quầy thật): Cài đặt › thẻ "Sao lưu & Khôi phục (Excel)" › "Khôi phục từ file Excel" → chọn tệp đêm → thấy lời "Máy đang có dữ liệu bán
+   hàng — chỉ khôi phục sổ tiền vào máy trống", KHÔNG hiện ô PIN, không có gì đổi.
+2. Máy TRỐNG (Replit — kho thử mới, đã đặt PIN chủ quán): chọn cùng tệp → khung "Tệp có sổ tiền" hiện ngày sao lưu, số đơn, ngày đơn cuối, tổng ví, tổng
+   điểm còn hạn — đọc được trọn trên màn điện thoại, chữ không tràn; bấm Huỷ → không có gì được ghi.
+3. Cùng máy trống: bấm "Khôi phục sổ tiền vào máy trống" → ô PIN nổi lên TRÊN khung (không bị che, bàn phím số không che nút xác nhận) → gõ PIN → báo
+   số dòng từng trang; bấm lại lần nữa → "Máy đang có dữ liệu…".
+
+## Soát bảo mật — lần 2 (lần cuối; `/soat-bao-mat`, cả nhánh `5921e581^..HEAD` ở HEAD 19684367 — phủ vòng sửa 2 và 4)
+Số lỗi: trước lọc 4 · sau lọc (điểm ≥ 8) 0. Lệch so với bước 3 của lệnh: bước lọc báo nhầm do CHÍNH subagent soát làm (dặn tự áp FALSE POSITIVE
+FILTERING + "Tiền lệ của kho này" và chấm điểm từng ứng viên) — không khởi chạy subagent lọc riêng cho từng ứng viên; cả 4 ứng viên đều được chấm 1–2/10,
+đều cần vai trò chủ quán + PIN + máy trống. Phiên chính không tự soát. Báo cáo nguyên văn:
+
+### Kết quả ngắn
+Mình đã soát lần 2 (lần cuối) toàn bộ nhánh `viec/KHOIPHUC-1` ở HEAD **19684367** và **không tìm thấy lỗ hổng nào**. Phần đổi sau lần soát 1 (9d5edae4..HEAD) cũng sạch. Việc soát chỉ đọc code: mình không sửa file, không commit, không chạy lệnh ghi nào. Mình chưa chạy thử để kiểm, kết luận dựa trên việc đọc code.
+
+# Kết luận: 0 lỗ hổng
+
+### Đã soát những gì (file:dòng ở HEAD 19684367)
+
+**Phân quyền và PIN chủ quán**
+- `server/routes/backup.js:532–561` (`/preview-restore`) và `:567–659` (`/restore`): cả hai qua `authenticate` rồi kiểm `req.user.role !== 'owner'` → trả 403 (dòng 537, 569), và kiểm này chạy trước mọi xử lý tệp.
+- `backup.js:291–300` (`congSoTien`): thứ tự kiểm là máy trống → tệp toàn bộ → PIN. Có `canPin=true` thì hàm trả lời hứa của `quaPin` (dòng 475–480), chỗ gọi `await` nên nhận được giá trị đúng/sai, không có đường né.
+- `server/utils/pinChuQuan.js` (`kiemPinChuQuan`): mỗi lượt thử ghi giữ chỗ bằng một câu, so tương đối, sai 5 lần thì khoá 15 phút. Đường khôi phục dùng chung bộ đếm này, nên PIN 4–6 số không dò được qua cửa mới. Xem trước không hỏi PIN và không tiêu lượt.
+- Tệp không vượt được PIN hay tài khoản nhân viên: `LUON_BO_SO_TIEN` (dòng 269) luôn bỏ `pos_pin_chu_quan`, `pos_tram_in` (băm khoá trạm), `pos_lenh_in`, máy nhận thông báo và màn khách. `pos_users` luôn bỏ (dòng 325).
+
+**Đường né "trang tiền" (nạp sổ tiền mà không qua PIN)**
+- `trangTien` (`backup.js:273`) và `lapKeHoach` (`khoiPhuc.js:75`) cùng đổi tên trang sang tên bảng bằng `tenTrang` (cắt 31 ký tự). Mình kiểm 117 bảng trong `BACKUP_TABLES`: không có hai nhãn nào trùng sau khi cắt. Chỉ có `pos_ma_ahamove` và `pos_ma_ahamove_dung` là dài hơn 31 ký tự, và hai tên cắt ra khác nhau. Vì vậy dù `trangTien` tìm trong `BACKUP_TABLES` còn `lapKeHoach` tìm trong `BANG_KHOI_PHUC` (không có bảng nd), một tờ tính không thể bị bên này coi là "không phải tiền" mà bên kia lại chép vào bảng tiền.
+- Trang trống bị bỏ qua giống nhau ở cả hai (`TRANG_TRONG`).
+- Việc nhận ra hai trang Ahamove làm phép chặn chặt hơn trước (trước đây bị bỏ qua là "bảng lạ"), không lỏng hơn.
+
+**Chèn SQL**
+- `khoiPhuc.js:94`: `PRAGMA table_info(${bang.name})` lấy tên bảng từ `BACKUP_TABLES` cố định.
+- `khoiPhuc.js:121`: cột là phần giao giữa cột của trang và cột thật của bảng (lấy từ PRAGMA), giá trị đi qua tham số `?`.
+- `mayTrong` (`khoiPhuc.js:26`): tên bảng lấy từ hằng `VE_TRONG`.
+- `lechToanSo` (`doiSoat.js:489`) bọc mọi câu bằng `kiemChiDoc` (`doiSoat.js:78`, chỉ cho đọc).
+
+**Chạy đua giữa đo và ghi**
+- Phép đo máy trống lặp lại ở câu đầu của giao dịch (`truocKhi`, `backup.js:624`; `khoiPhuc.js:109`). `trongGiaoDich` mở `db.transaction("write")` (`database.js:1759`), nên đơn chen vào hay bấm hai lần không lọt. Phép đo ngoài giao dịch chỉ để báo sớm.
+
+**Lộ thông tin**
+- Xem trước trả `tom_tat`, tính từ chính tệp vừa tải lên (`khoiPhuc.js:37`), cộng số dòng của từng bảng, và chỉ chủ quán xem được.
+- Lỗi `KHOI_PHUC_SO_LECH` / `KHOI_PHUC_KHACH_DA_XOA` chỉ trả mã bất biến, mô tả và mã khách lấy từ tệp, cho chủ quán.
+- Lỗi khác đi qua `loiGhi`, không lộ câu SQLite (`LY_DO` / `lyDo`, `khoiPhuc.js`).
+- Dòng nhật ký ghi tên tệp đã lọc ký tự điều khiển và cắt 80 ký tự (`tenTep`, `backup.js:474`). Không ghi PIN.
+
+**XSS**
+- Tên tệp, tóm tắt và danh sách lệch hiển thị qua React (`client/src/pages/Settings.jsx`). Phần diff không thêm `dangerouslySetInnerHTML` nào, mình đã grep cả `client/src`.
+
+**Dữ liệu khách đã xoá tài khoản**
+- `khachXoaConSo` (`khoiPhuc.js:51`) và `traKhachLo` (`backup.js:303`) chặn ở cả xem trước lẫn khôi phục khi tệp còn số điện thoại thật của khách đã tự xoá. `chayLaiAnDanh` vẫn chạy trong cùng giao dịch.
+
+**Phần đổi sau lần soát 1**
+- `_Metadata.tables` chỉ kê các bảng đã xuất (`backup.js:404–409`). Danh sách này là dữ liệu trong tệp do chủ quán tự tạo, chỉ dùng cho phép kiểm "tệp đủ trang" chứ không phải ranh giới bảo mật; PIN và phép đo máy trống vẫn giữ nguyên.
+- `traKhachLo` được gộp chung cho hai cửa.
+- `tomTat` bớt phần quà đã hết hạn (`quaConHan`).
+- Bước 065 nhận ra qua sổ nâng cấp trong tệp (`backup.js:611–613`). Nó chỉ quyết định có đổi đơn vị hiện của nguyên liệu hay không, không mở quyền gì.
+- Các thay đổi ở `046`/`048` chỉ là chú thích.
+
+**Phần LAM-TRON-1 có trong diff do ghép từ main** (`orders.js`, `giuCho.js`, `thanh-toan.js`, `hoaDon.js`, `lamTron.js`, `tiers.js`, `doiSoat.js tongHop`, `tienDaTra.js`): mình đã đọc lướt.
+- Làm tròn do máy chủ tự tính từ phần tiền mặt (`lamTronTienMat`), không nhận số từ màn hình.
+- Mã bill sinh trong giao dịch.
+- `PUT /tiers` vẫn đòi PIN.
+
+Mình không thấy điểm nào mới đáng báo ở phần này.
+
+### Các ứng viên đã cân nhắc rồi loại
+1. **Đổi tệp cũ để chép đè cài đặt, mức hạng, gói nạp, mệnh giá gift card…** Loại: chỉ làm được khi có vai trò chủ quán, PIN chủ quán và máy trống. Đây là tính năng đúng như thiết kế (điểm 2/10).
+2. **Danh sách `tables` trong `_Metadata` do tệp khai, có thể khai thiếu để qua phép kiểm "tệp đủ trang".** Loại: đây là phép kiểm toàn vẹn dữ liệu, không phải ranh giới bảo mật, và người làm được vẫn phải là chủ quán có PIN (2/10).
+3. **Khôi phục một tệp cũ hơn lúc khách xoá tài khoản vào máy trống làm số điện thoại cũ quay lại.** Loại: điều này vốn có ở mọi lần khôi phục sao lưu, cần chủ quán và PIN, không phải lỗ người ngoài khai thác được (2/10).
+4. **Biết máy có trống hay không trước khi hỏi PIN.** Loại: người hỏi đã là chủ quán, thông tin này không có giá trị (1/10).
+
+---
+SỐ LỖI TRƯỚC LỌC: 4 · SAU LỌC (điểm ≥ 8): 0
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học (bước 11)
+### 11.1 Gom sự cố
+- Bài thử đỏ bất ngờ: diễn tập lộ 2 lỗi THẬT có từ trước (Ahamove 31 ký tự; bước 065 so ngày trên máy mới); diễn tập SẬP trong bản sao đột biến (thiếu
+  `tu_chay/cau_hinh.json`); bán gift qua route thật lỗi GIFT_KM_HET_LUOT (mệnh giá khuyến mãi); `--day-du` C3f đỏ (mình đăng ký diễn tập với cờ gần hạn);
+  `--day-du` lần 2 đỏ `thu_DONHOP1` D5 khi máy đang chạy song song agent soát — chạy riêng 3/3 xanh, lần `--day-du` sau (máy rảnh) xanh.
+- Người gác chặn (`.tu_chay_nhat_ky.jsonl`, cả hai phiên, 51 lần): B-BIMAT-CHU 11 · B-PHANTICH 10 · B-CHUONGTRINH 9 · B-CD-VITRI 8 · CC-LA 5 · GIT-LENH 3 ·
+  GIT-TUYCHON 2 · GIT-CHECKOUT 1 · B-TENCHU 1 · B-DICHCHU 1. Phần lớn là lệnh ghép (`cd` giữa lệnh, chạy script kèm lệnh khác, `for`, `pgrep`, `ps e`)
+  — tách lệnh thì qua. CC-LA: hook mở phiên (và hook sau tóm tắt ngữ cảnh) đòi `memory_list` nhưng người gác chặn công cụ trí nhớ.
+- Ca mới vòng sửa 4 đỏ bất ngờ: T17b với tên tệp có BEL / ESC → 500 trước route (busboy `Malformed part header`) — tên tệp có ký tự điều khiển
+  (trừ TAB) không bao giờ tới `tenTep`; ca đổi sang TAB.
+- Lỗi agent soát bắt: vòng 1 — 6 lỗi (1 NẶNG: đo máy trống qua kết nối ngoài không bị bài bắt; điểm hết hạn không có trong dữ liệu; "bỏ tin ưu đãi" chỉ là
+  "được bỏ"; bằng chứng cũ; diễn tập phủ thiếu; thiếu hướng dẫn). Vòng 2 — 10 lỗi NHẸ (4/7 bảng gắn máy rỗng nên phép bỏ không được thử; CẦN XEM không ca;
+  xem trước không khoá trạng thái trang + không chạy cổng khách xoá; tệp code cũ; ví âm; Tổng ví tính quà hết hạn; khoTrong; hồ sơ sai; LUAT §5; thiếu ý
+  mật khẩu App). Vòng 3 — 7 lỗi NHẸ (`_Metadata` kê danh sách cố định → chặn oan tệp từ máy thiếu bảng; `tenTep` không ca; chú thích 048 sót; ngày sao
+  lưu chỉ `!!`; diễn tập đo bằng hàm đang thử; hai gạch Phát hiện mâu thuẫn; thiếu `--day-du` / cổng / thử tay) → vòng sửa 4 trong phiếu.
+  Soát bảo mật: lần 1 (HEAD 9d5edae4) 0 lỗi; lần 2 (HEAD 19684367, phủ vòng sửa 2 + 4) 0 lỗi sau lọc.
+- Vượt ngân sách? Phiếu ~700 dòng, trần 1200: code + bài thử (không tính hồ sơ / dist) +951 −77 trên 13 tệp — trong trần, quá mức ước ~250 dòng; phần máy
+  chủ + màn chỉ +238 −75 (7 tệp), phần còn lại là bài thử (`thu_KHOIPHUC1.js` 492, diễn tập 192) mọc qua 3 vòng soát (`git diff --shortstat 992d96ff HEAD`).
+- Phải hỏi / dừng: dừng một lần đúng luật (chờ duyệt kế hoạch). Không câu hỏi mới ở phiên `tiep`.
+- Lệnh phải làm lại: chạy lại bằng chứng 3 lần (A16) vì đổi bài sau khi ghi; `--day-du` 3 lần.
+
+### 11.2 Xếp ngăn
+**KHOÁ** (trong Phạm vi → đã làm trong việc này):
+1. Danh sách "luôn bỏ" phải có MỘT dòng dữ liệu cho TỪNG phần tử ở máy nguồn + một đột biến gỡ TỪNG phần tử (T13 / T13e + VS-LUON-BO-* ×7) — bảng rỗng
+   thì TRANG_TRONG che phép bỏ (vòng 2: 4/7 SỐNG).
+2. Mỗi nhóm chủ quán nói "không chặn" có MỘT ca + đột biến "nhóm đó thành chặn" (T6d + VS-K5-LECH-CU-CHAN; T6e + VS-K5-CAN-XEM-CHAN).
+3. Xem trước và khôi phục dùng chung kế hoạch → bài so cả `preview[].status` (T12f + VS-XEM-TRUOC-KE-HOACH) và chạy chung cổng (`traKhachLo`, T14c).
+4. Phép đo "dưới khoá ghi" có đột biến "đo qua kết nối ngoài NGAY trong móc giao dịch" (T10b + VS-TRONG-KET-NOI-NGOAI), không chỉ gỡ móc.
+5. Tổng có điều kiện lọc (điểm còn hạn, quà còn hạn) → dữ liệu thử có dòng bị lọc ra + ca hai phía (T12, T12d/T12e).
+6. Diễn tập đòi "trang luôn bỏ KHÔNG được chép" (chiều phải bỏ), không chỉ "được phép bỏ".
+6b. (vòng sửa 4) Diễn tập "mọi bất biến ĐẠT" đo bằng trọng tài ĐỘC LẬP (`lechMoiNhom` lặp thẳng BAT_BIEN) và đòi 0 lệch MỌI nhóm — không đo bằng hàm
+   đang thử. Chuỗi người dùng đặt vào nhật ký có ca ký tự điều khiển + dài hơn trần (T17b + VS-TEN-TEP-KHONG-CAT / -KHONG-LOC). Ô ngày trong tóm tắt so
+   BẰNG chuỗi tính tay (T12g + VS-NGAY-SAO-LUU-SAI). Siêu dữ liệu mà phép chặn đọc phải ghi điều THẬT: ca máy nguồn thiếu bảng (T18d + BV-META-DANH-SACH-CO-DINH).
+**KHOÁ — đề xuất ngoài Phạm vi** (máy không tự làm):
+7. `tu_chay/` (người gác / hook mở phiên): hook SessionStart đòi `memory_list` mà người gác CC-LA chặn → hoặc cho `mcp__memory__memory_list` qua người
+   gác, hoặc bỏ câu đòi trong hook. Ca đỏ: phiên mở có hook → gọi memory_list → bị chặn.
+8. `kiem_tra_truoc_khi_giao.js` (trong Phạm vi nhưng là việc khung): phép "bài chạy thật" đỏ khi máy bận (DONHOP1 D5 −1) — đề xuất ghi số lần chạy lại /
+   cảnh báo "máy bận" thay vì FAIL; KHÔNG làm ở đây (K8: chưa đo đủ để biết là bắt oan).
+**NGUYÊN TẮC** (`KHUON_LOI.md` — ngoài Phạm vi, đề xuất cho chat):
+9. K4 — "như màn X" / "cùng quy tắc với Y" trong câu trả lời của chủ quán → liệt kê MỌI nguồn của nhóm đó ở X (bất biến + phép phụ D1 / CK / DC) và mọi
+   tổng cùng màn có hạn (điểm → quà ví). Đã gây: KHOIPHUC-1 vòng 1 (điểm hết hạn) + vòng 2 (quà ví hết hạn).
+10. K1 — đổi bộ kiểm (gỡ cờ) hay mở khoá một nhóm bảng → grep `trang_thai.md` + MỌI chú thích "KHÔNG khôi phục" của nhóm đó. Đã gây: KHOIPHUC-1 vòng 2
+   (chú thích cờ gần hạn; 9 chú thích "KHÔNG khôi phục").
+11. K1 — lý do "không làm được" (vòng nạp) cũng là khẳng định về code: chạy thử / đọc chữ ký hàm trước khi viết. Đã gây: vòng 1 ghi "dời là vòng nạp",
+   vòng 2 chỉ ra `lapKeHoach(wb, bangSaoLuu)` nhận danh sách qua tham số.
+12. K3 — đột biến hứa trong kế hoạch §8 phải có tên trong `dot_bien.py` trước lần soát đầu (máy tự đối chiếu danh sách). Đã gây: 4 tên thiếu tới vòng 2.
+12b. K5 — phép chặn đọc SIÊU DỮ LIỆU (danh sách bảng trong `_Metadata`) → trước hết kiểm siêu dữ liệu ghi điều THẬT (bảng đã xuất) hay chỉ chép một
+   danh sách cố định. Đã gây: KHOIPHUC-1 vòng 3 lỗi 1 (máy nguồn có bước nâng cấp hỏng → tệp đúng mà bị "không đủ").
+12c. K4 — người soát đưa danh sách chỗ cần sửa vẫn phải tự grep cả kho cùng khuôn; vòng sửa đổi `server/` SAU lần soát bảo mật thì soát bảo mật lại (hoặc
+   ghi rõ HEAD lần soát đã phủ). Đã gây: KHOIPHUC-1 vòng sửa 2 sửa 046 mà sót 048; soát bảo mật lần 1 không phủ vòng sửa 2.
+**BỎ**:
+13. GIFT_KM_HET_LUOT trong diễn tập — chọn nhầm mệnh giá khuyến mãi, chỉ một lần.
+14. Diễn tập sập trong bản sao vì thiếu `cau_hinh.json` — khuôn `ban_sao` của việc này, đã sửa; các bộ đột biến khác không chạy giả lập.
+15. T17b đỏ 500 với BEL / ESC — giới hạn của busboy (chỉ TAB qua), đo một lần, ghi ở chú thích ca + Phát hiện.
+
+### 11.3 Dọn
+Không đề xuất xoá lời dặn nào: chưa có phép máy mới thay hẳn một lời dặn trong `KHUON_LOI.md` / `CLAUDE.md`.
+
+## Kiểm (LUAT §6.3 — sau vòng sửa 4)
+- `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD d2209683, máy rảnh — không chạy chung việc nặng khác): **PASS 237 · FAIL 0 · CẢNH BÁO 2**;
+  "dist đã commit KHỚP với src hiện tại". Hai cảnh báo có từ trước, không ở tệp của việc này: `packages.js:201` route GET có lệnh ghi; chú thích trỏ số
+  dòng cứng 6 > 5 (`server/kho/tinh.js:246`, `thu_P20.js:493`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js:327`). Lần `--day-du` trước (sau vòng sửa 2) có
+  thêm cảnh báo giả lập quầy gần hạn (97,2 s) — đo riêng gốc 93 s / HEAD 91 s → có từ trước; lần này không hiện.
+- Bài nhanh `thu_KHOIPHUC1.js` 61 · 0; diễn tập 25 · 0; đột biến 63 / 63 BẮT (mục "Vòng sửa 4").
+- Cổng `node tu_chay/cong.js chay . 5921e58^ HEAD viec/KHOIPHUC-1`: ghi ở cuối file (chạy trên HEAD sạch sau commit hồ sơ này).
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHOIPHUC-1 — khôi phục sổ tiền từ tệp sao lưu đêm vào máy TRỐNG (Cài đặt › Sao lưu)
+ĐÃ SỬA:      server/utils/khoiPhuc.js — mayTrong (MỘT vị từ máy trống: 7 bảng + ví số dư ≠ 0), tomTat (số đơn · đơn cuối · tổng ví trừ quà hết hạn ·
+             điểm còn hạn · ngày sao lưu), khachXoaConSo, kiemSo (lechToanSo trong giao dịch), tenTrang (tên trang Excel cắt 31), dongSeChep;
+             server/utils/doiSoat.js — lechToanSo + xepDong dùng chung với màn Đối soát, kiemChiDoc;
+             server/routes/backup.js — trangTien (một vị từ cho xem trước + khôi phục), congSoTien (máy trống → tệp toàn bộ → PIN chủ quán, PIN trước
+             giao dịch), trangThieu, LUON_BO_SO_TIEN (7 bảng gắn máy), traKhachLo, đo máy trống câu ĐẦU giao dịch (truocKhi), kiểm sổ trước commit
+             (sauKhi), nhật ký khoi_phuc_so_tien, so_sach (lệch cũ / cần xem không chặn — Q1 b), tệp mang bước 065, _Metadata kê bảng ĐÃ XUẤT (vòng 4);
+             server/utils/xoaTaiKhoan.js — cho khôi phục dùng chung; nang_cap/046, 048 — chú thích;
+             client/src/pages/Settings.jsx — khung "Tệp có sổ tiền" + nút + ô PIN (HoiPin), build client/dist;
+             cong_cu/thu_SAOLUU2.js, thu_KHO1.js, thu_DONGY1.js — bài cũ sửa (hành vi chủ quán duyệt đổi); kiem_tra_truoc_khi_giao.js — đăng ký 2 bài mới.
+BÀI THỬ:     thu_KHOIPHUC1.js (61 ca) trên gốc 992d96f → ĐỎ 13 đạt · 48 hỏng (mọi tệp có trang tiền bị chặn lời cũ, không tóm tắt / PIN / chép / nhật
+             ký); sau vá → XANH 61 · 0. thu_KHOIPHUC1_dien_tap.js (25 ca) trên gốc → 5 · 4 (máy B sập: chưa có mayTrong) → XANH 25 · 0. Bài cũ sửa:
+             SAOLUU2 41·1 → 42·0, KHO1 82·1 → 83·0, DONGY1 39·1 → 40·0. Đột biến 63 / 63 BẮT (đối chứng 61/0 · 25/0). --day-du PASS 237 · FAIL 0.
+ĐÃ RÀ K4:    grep "BANG_KHONG_KHOI_PHUC" server → backup.js + 046 + 048 + xoaTaiKhoan.js:15, chú thích sai đã sửa (046, 048; backup.js 8 chỗ + đầu danh
+             sách), xoaTaiKhoan vẫn đúng; grep "substring(0, 31)\|label ===" server → chỉ còn tenTrang; grep "themTrangMeta(" → 2 chỗ gọi (toàn bộ: đã sửa;
+             một bảng: vốn đúng); xem trước + khôi phục cùng trangTien / lapKeHoachBoKhoa / traKhachLo; mọi tổng có hạn (điểm, quà ví) lọc bằng hàm có sẵn.
+CHƯA KIỂM:   (1) thời gian thật trên Turso và giới hạn ~100 s của lớp mạng trước Render — chép cả sổ trong MỘT giao dịch, mỗi dòng một câu: chưa đo, có thể
+             không kịp với sổ lớn; (2) đơn sàn (Q2 — ghép sau KENH-1b); (3) đơn App KH và chuyến giao Ahamove qua route thật (diễn tập chèn SQL);
+             (4) ô PIN / khung tóm tắt trên điện thoại thật (3 thao tác ở mục "Thử tay"); (5) phiên App đóng SAU giờ sao lưu sống lại tới hạn token
+             (Phát hiện — chủ quán quyết tăng phien_so hay không); (6) khoTrong đo ngoài giao dịch (khuôn KHO-1, Phát hiện); (7) diem_nhan_* chỉ phủ gián
+             tiếp qua diễn tập; (8) trọng tài độc lập của diễn tập không có đột biến riêng (dữ liệu diễn tập sạch); (9) tên tệp tiếng Việt qua multer
+             (latin1) chưa thử; (10) cổng PR (`cong.js chay`) — kết quả ở cuối file.
+GIT:         (trước commit hồ sơ này) d2209683 KHOIPHUC-1: bằng chứng chạy lại lần 5 (sau vòng sửa 4) — gốc 13·48 và 5·4, HEAD 61·0 và 25·0
+             323a8b4c KHOIPHUC-1: đột biến vòng sửa 4 (+4 tên; cả bộ 63/63 BẮT, đối chứng 61/0 · 25/0)
+             Commit cuối + HEAD ĐÃ KIỂM ở dòng cuối file; nhánh đã push origin/viec/KHOIPHUC-1.
+BÀI HỌC:     KHOÁ 7 (6 + 6b đã làm) · đề xuất KHOÁ 2 · NGUYÊN TẮC 6 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Chủ quán cần quyết (gom — không chặn việc)
+1. LUAT §5 "tính năng tiền mới phải kèm quy tắc đối soát": khôi phục KHÔNG thêm quy tắc đối soát riêng — mốc là dòng nhật ký Cài đặt "Khôi phục sổ tiền từ
+   tệp … (ngày đơn cuối …)"; đề xuất: Đối soát hiện dòng đó làm mốc "sổ bắt đầu từ tệp" (việc sau).
+2. Phiên App đóng sau giờ sao lưu: đề xuất tăng `phien_so` mọi khách ở chế độ sổ tiền (buộc đăng nhập lại) — đổi bảng B ≠ A nên diễn tập phải nới đúng cột đó.
+3. Gộp nhánh này SAU KENH-1b (Q2), rồi thêm đơn sàn vào diễn tập.
