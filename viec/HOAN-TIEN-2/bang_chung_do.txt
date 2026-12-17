@@ -1,0 +1,38 @@
+HOAN-TIEN-2a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
+Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 3 — bài đã đổi sau lần 1 và 2):
+  git archive -o <nháp>/goc.tar eae3188 server cong_cu package.json → giải ra <nháp>/goc, nối node_modules (symlink), chép BẢN MỚI cong_cu/thu_HOANTIEN2.js
+  (HEAD 483638d) vào <nháp>/goc/cong_cu/, chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
+
+SỐ CA cong_cu/thu_HOANTIEN2.js: 94
+
+Kết quả trên gốc (lần 3, 17.12): TỔNG: 7 đạt · 87 hỏng
+  Xanh trên gốc (7): tiền đề H1a, H11a0, H11a, H12a, H13a, H21a + H11f (K5 "giữ như cũ": đền bù không truyền khongAm vẫn trừ đủ điểm dù âm — đột biến
+  VS-KHONG-AM-MAC-DINH bắt ca này trên code mới).
+  Đỏ tiêu biểu:
+  ✗ H0 đường /api/pos/hoan có (server/hoan/duong.js)
+  ✗ H1c nhân viên xin 30.000 tiền mặt chọn ql1 → 200, yêu cầu chờ  — HTTP 404
+  ✗ H1f két hôm nay "trả ra" tăng đúng 30.000  — 0
+  ✗ H10a điểm: trừ 30 (100 × 30.000 / 100.000) → đơn còn 70  — 100
+  ✗ H4a ql2 (không được chọn) KHÔNG thấy thẻ, KHÔNG có id trong chuông  — HTTP 200 []
+  ✗ H13b đơn lưu discount_code_id = id mã  — undefined
+  ✗ H14b huỷ đơn đã hoàn hết → bị chặn, lượt mã không trả lần hai  — HTTP 200
+  ✗ H15 huỷ (sau hoàn một phần) đơn có mã đã đổi tên → trả đúng id: cũ 0, mới giữ 7  — HTTP 200 1/6
+  ✗ H18b huỷ đơn → yêu cầu hoàn đang chờ của đơn đóng NGAY (het_hieu_luc), không đợi ai bấm duyệt  — HTTP 200 undefined
+  ✗ H22b huỷ sau khi đã hoàn 50.000 tiền mặt → ví nhận 50.000 (không 100.000)  — HTTP 200 100000
+  ✗ H23 khách lẻ: hoàn 30.000 rồi huỷ → két trả thêm 70.000 (không 100.000)  — {"so_tien":100000}
+  ✗ H24 đền 20.000 sau khi đã hoàn 90.000 (đơn 100.000) → 400 VUOT_GIA  — HTTP 200
+  ✗ H25 đơn đã hoàn tiền → đánh dấu đơn thử 409 DON_THU_DA_HOAN  — HTTP 200
+  ✗ H31 App KH: /don/:ma và /don có hoan_ngoai = [CK 40.000] · không lộ số TK · hoan_vao_tai_khoan vẫn null · đơn chưa hoàn → []  — {"h":null}
+  ✗ H12c in lại hoá đơn của đơn hoàn một phần (vẫn completed): điểm cộng RÒNG 11, không hứa 13  — {"cong":13,…}
+  ✗ H32c dọn đơn dùng mã đã đổi chữ → mã cũ trả lượt, mã mới trùng chữ giữ 3 …  — {"cu":1,"moi":2,"chup":[9]} (gốc trả lượt NHẦM mã mới)
+  ✗ H35 duyệt hoàn ví cũ (đơn → refunded) → yêu cầu hoàn tiền đang chờ của đơn het_hieu_luc ngay  — HTTP 404 …
+  ✗ H32b két hôm nay đã đếm có khoản hoàn tiền mặt của đơn → đơn GIỮ lại, không dọn  — []
+  ✗ H33a còn yêu cầu hoàn đang chờ → xoá tài khoản bị chặn CON_DON_DANG_LAM (Q7), sổ hoàn còn nguyên  — … {"daXoa":true}
+  ✗ H34 sao lưu: pos_hoan_tien xuất được (bỏ cột ảnh) và nằm trong danh sách KHÔNG khôi phục bằng file  — khongKP false
+  ✗ Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau … · ✗ Q13b–Q13e (không có "Hoàn trả" / doanh thu thuần)
+  (đủ 87 dòng ✗ ở lần chạy; phần lớn còn lại là 404 vì gốc chưa có đường /api/pos/hoan)
+
+Trên code đã vá (cùng bài 483638d): TỔNG: 94 đạt · 0 hỏng.
+
+Lần 1 (16–17.12, bài f6edcd6 → 23cd3c1, 79 ca): gốc 5 đạt · 74 hỏng. Bài đổi sau đó (e3209b0 đổi điểm bằng đổi quà thật; dfcf194 H31; ad14ffc H32–H33;
+d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35) → chạy lại trên gốc ở trên (lần 3).
