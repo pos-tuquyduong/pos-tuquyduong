@@ -208,8 +208,8 @@ async function main() {
   {   // B3c (soát v3, K4): tờ dự phòng (POST /orders) dùng CÙNG vị từ ô mã với bill chính — không hứa điểm khi đơn dưới mức tích điểm
     const n0 = await ban(500), n1 = await ban(501);   // 500đ: không điểm, không tiền thừa · 501đ: không điểm, tiền thừa 499
     const t0 = to(await hd(n0.id)), t1 = to(await hd(n1.id));
-    k('B3c đơn 500đ (dưới mức tích điểm, không tiền thừa): bill chính KHÔNG ô mã → tờ dự phòng cũng không (không signup_code / signup_nhan / signup_loi)',
-      n0.r.status === 200 && !t0?.ma_diem && !n0.r.order?.signup_code && !n0.r.order?.signup_nhan && !n0.r.order?.signup_loi,
+    k('B3c đơn 500đ (dưới mức tích điểm, không tiền thừa): bill chính KHÔNG ô mã → tờ dự phòng cũng không (mã vẫn trả trong signup_code; không signup_nhan / signup_loi → tờ không in ô, I1d)',
+      n0.r.status === 200 && !t0?.ma_diem && n0.r.order?.signup_code === n0.ma && !n0.r.order?.signup_nhan && !n0.r.order?.signup_loi,
       J([t0?.ma_diem, n0.r.order?.signup_code, n0.r.order?.signup_nhan, n0.r.order?.signup_loi]));
     k('B3d đơn 501đ (không điểm, tiền thừa 499): bill chính "MÃ NHẬN TIỀN THỪA +499đ" → tờ dự phòng "MÃ NHẬN TIỀN THỪA", câu có "Tiền thừa +499đ"',
       n1.r.status === 200 && t1?.ma_diem?.chu === 'MÃ NHẬN TIỀN THỪA +499đ' && n1.r.order?.signup_code === n1.ma && n1.r.order?.signup_nhan === 'MÃ NHẬN TIỀN THỪA'
@@ -599,7 +599,13 @@ async function main() {
         signup_code: '48217731', signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null }, settings: {} });
       k('I1c (soát v2) tờ dự phòng đơn không điểm, không tiền thừa (signup_loi null): KHÔNG in câu hứa "ưu đãi" (chương trình đã tắt)', h0.includes('4821 7731')
         && !/ưu đãi/i.test(h0), (h0.match(/.{0,40}ưu đãi.{0,20}/i) || ['(không có)'])[0]);
-    } else khong('I1', 'I1c');
+      // I1d (soát v3): máy chủ gửi mã nhưng KHÔNG gửi chữ ô (đơn không có gì để nhận — cùng vị từ bill chính) → tờ dự phòng KHÔNG in ô mã
+      const h1 = veIP({ order: { id: 3, code: 'ORD-20261217-HD0003', created_at: '2026-12-17T10:05:30', created_by: 'nv', customer_name: 'Khách lẻ',
+        items: [{ product_name: 'Trà', quantity: 1, unit_price: 500 }], subtotal: 500, total: 500, payment_method: 'cash', cash_amount: 500,
+        signup_code: '48217732', ma_bill_het_han: '2026-12-18T10:05:30' }, settings: {} });
+      k('I1d (soát v3) tờ dự phòng: có mã mà không có chữ ô (không gì để nhận) → KHÔNG in ô mã (như bill chính)', !!h1 && !h1.includes('4821 7732')
+        && !h1.includes('48217732') && !/ưu đãi/i.test(h1), (h1.match(/.{0,40}4821.{0,40}/) || ['(không có)'])[0]);
+    } else khong('I1', 'I1c', 'I1d');
     const veTo = await veThat(path.join(CLIENT, 'components', 'InvoicePreview.jsx'), 'HoaDonTo');
     if (veTo) {   // tờ thật (in khi đọc được hoá đơn máy chủ): dòng "Nhập mã trong App trước …" nằm dưới mã
       const h = veTo({ to: to(await hd(v.id)) });
