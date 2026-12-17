@@ -54,8 +54,9 @@ async function conA(k, d) {
     const gb = await c.goi('chu', 'POST', '/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 2 }, payment_method: 'cash',
       cash_amount: 200000, cash_received: 200000, customer_phone: '0900000001', customer_name: 'Khách diễn tập' });
     if (gb.status !== 200 && gb.status !== 201) ra(`  ✗ A1 bán gift card qua route thật: HTTP ${gb.status} ${gb.code || ''}`);
-    // kế hoạch §5: đơn App KH + chuyến giao Ahamove cần dịch vụ ngoài (khách App / Ahamove) giả lập chưa có → CHÈN SQL một dòng mỗi loại gắn đơn vãng
-    // lai vừa bán (không tiền mới — sổ A vẫn phải sạch), để trang của chúng có dòng mà khôi phục phải chép + so từng ô.
+    // kế hoạch §5: đơn App KH + chuyến giao Ahamove cần dịch vụ ngoài (khách App / Ahamove) giả lập chưa có → CHÈN SQL một dòng mỗi loại (chuyến giao
+    // gắn đơn vãng lai vừa bán; dòng đơn App không gắn phiên — phien_id NULL), không tiền mới — sổ A vẫn phải sạch; trang của chúng có dòng mà khôi
+    // phục phải chép + so từng ô.
     await A.db.run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tao_luc) VALUES ('DT-APP-1', '0900000001', 'dien-tap', 'bam', '{}', NULL, 1, '2026-12-17T09:00:00')`);
     await A.db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, nhan_luc, xong_luc, tao_luc)
       VALUES (?, 'Khách diễn tập', '0900000001', '1 Phố Diễn Tập, Hà Nội', 'HAN-BIKE', 'xong', '2026-12-17T09:00:00', '2026-12-17T09:30:00', '2026-12-17T09:00:00')`, [le.id]);

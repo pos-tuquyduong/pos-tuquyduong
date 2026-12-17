@@ -38,9 +38,14 @@ DOT_BIEN = [
   ('VS-TRONG-BO-GIFT', [(KP, VE, VE.replace(", 'pos_gift_card'", ''), 1)], r'✗ T3h ', B),
   ('VS-TRONG-BO-SO-DU', [(KP, ' + (SELECT COUNT(*) FROM pos_wallets WHERE balance <> 0) AS n', ' AS n', 1)], r'✗ T3b ', B),
   ('VS-K5-VI-RONG-LA-CO', [(KP, 'FROM pos_wallets WHERE balance <> 0)', 'FROM pos_wallets)', 1)], r'✗ (T12|T1) ', B),   # ví số dư 0 vẫn là máy trống
+  ('VS-TRONG-VI-AM', [(KP, 'FROM pos_wallets WHERE balance <> 0)', 'FROM pos_wallets WHERE balance > 0)', 1)], r'✗ T3b2 ', B),   # soát vòng 2 lỗi 5
   # ── nghiệm thu 2: PIN chủ quán ──
   ('BV-PIN', [(BK, 'return !canPin || quaPin(req, res);', 'return true;', 1)], r'✗ T5b? ', B),
   ('VS-K5-XEM-TRUOC-DOI-PIN', [(BK, 'congSoTien(req, res, wb, bangTien, false)', 'congSoTien(req, res, wb, bangTien, true)', 1)], r'✗ T12 ', B),
+  ('VS-PIN-QUAN-LY', [(BK, "    if (req.user.role !== 'owner') {\n      return res.status(403).json({ error: 'Chỉ owner mới có quyền khôi phục' });",
+    "    if (!['owner', 'manager'].includes(req.user.role)) {\n      return res.status(403).json({ error: 'Chỉ owner mới có quyền khôi phục' });", 1)], r'✗ T4 ', B),   # kế hoạch §8
+  ('VS-K5-DOI-PIN', [(BK, '    if (soTien && !(await congSoTien(req, res, wb, bangTien, true))) return;',
+    '    if (!soTien && !(await quaPin(req, res))) return;\n    if (soTien && !(await congSoTien(req, res, wb, bangTien, true))) return;', 1)], r'✗ T11 ', B),   # kế hoạch §8
   # ── nghiệm thu 3 + 4: tệp toàn bộ, kiểm sổ trong giao dịch, nhóm ĐỎ chặn ──
   ('BV-TEP-DU', [(BK, '  if (thieu) {\n    res.status(400).json({ code: \'KHOI_PHUC_TEP_KHONG_DU\'', '  if (false) {\n    res.status(400).json({ code: \'KHOI_PHUC_TEP_KHONG_DU\'', 1)], r'✗ T18b? ', B),
   ('VS-TEP-DU-MOT-BANG', [(BK, 'if (ke.length < 2) return', 'if (ke.length < 1) return', 1)], r'✗ T18 ', B),
@@ -48,20 +53,35 @@ DOT_BIEN = [
   ('BV-KIEM-SO', [(KP, 'if (so.do.length) throw', 'if (false) throw', 1)], r'✗ T6 ', B),
   ('VS-KIEM-SO-NGOAI-GD', [(KP, "require('./doiSoat').lechToanSo(tx.query)", "require('./doiSoat').lechToanSo(query)", 1)], r'✗ T6 ', B),
   ('VS-KIEM-SO-BO-I4', [(DS, '    if (BO_QUA[ten]) continue;', "    if (BO_QUA[ten] || ten === 'I4') continue;", 1)], r'✗ T6 ', B),
+  ('VS-KIEM-SO-SAU-COMMIT', [(BK, '            soSach = await kiemSo(tx);',
+    '            soSach = { do: [], cu: [], can_xem: [] }; setTimeout(() => kiemSo({ query }).catch(() => {}), 0);', 1)], r'✗ T6 ', B),   # kế hoạch §8
   ('VS-K5-LECH-CU-CHAN', [(KP, 'if (so.do.length) throw', 'if (so.do.length || so.cu.length) throw', 1)], r'✗ T6d ', B),
+  ('VS-K5-CAN-XEM-CHAN', [(KP, 'if (so.do.length) throw', 'if (so.do.length || so.can_xem.length) throw', 1)], r'✗ T6e ', B),   # soát vòng 2 lỗi 2
+  ('VS-K5-TEP-CU-KE', [(BK, 'BANG_TIEN_CHEP.includes(t.name) && ke.includes(t.name) && ', 'BANG_TIEN_CHEP.includes(t.name) && ', 1)], r'✗ T18c ', B),   # soát vòng 2 lỗi 4
   ('VS-XEP-NHOM-TOAN-DO', [(DS, '      nhom[x.nhom].push(x.dong);', '      nhom.do.push(x.dong);', 1)], r'✗ T6d ', B),
   # ── nghiệm thu 5: tóm tắt xem trước ──
   ('BV-TOM-TAT', [(BK, '...(bangTien.length ? { tom_tat: tomTat(keHoach, wb) } : {})', '...{}', 1)], r'✗ T12 ', B),
   ('VS-TOM-TAT-DIEM-HET-HAN', [(KP, ".filter((d) => d.expires_at === null || String(d.expires_at) > now)", '.filter(() => true)', 1)], r'✗ T12 ', B),
   ('VS-TOM-TAT-VI', [(KP, 's + Number(d.balance || 0)', 's + Math.max(0, Number(d.balance || 0) - 10000)', 1)], r'✗ T12 ', B),
+  ('BV-TONG-VI-QUA', [(KP, ' - (quaConHan(d, now) ? 0 : Number(d.qua || 0))', '', 1)], r'✗ T12d ', B),   # soát vòng 2 lỗi 6
+  ('VS-TONG-VI-QUA-LUON-TRU', [(KP, '(quaConHan(d, now) ? 0 : Number(d.qua || 0))', 'Number(d.qua || 0)', 1)], r'✗ T12e ', B),
+  ('VS-XEM-TRUOC-KE-HOACH', [(BK, 'const keHoach = await lapKeHoachBoKhoa(wb, { soTien: bangTien.length > 0 });', 'const keHoach = await lapKeHoachBoKhoa(wb, { soTien: false });', 1)],
+   r'✗ T12f ', B),   # soát vòng 2 lỗi 3
+  ('BV-GIO-CU', [(BK, 'await thucHien(keHoach, { banCu: !', 'await thucHien(keHoach, { banCu: false && !', 1)], r'✗ T7 ', B),   # kế hoạch §8
   # ── nghiệm thu 6: không hồi sinh máy cũ / khách đã xoá ──
   ('BV-LUON-BO', [(BK, "if (soTien && LUON_BO_SO_TIEN.includes(m.table) && m.status === 'se_khoi_phuc') {", 'if (false) {', 1)], r'✗ T13 ', B),
   ('VS-LUON-BO-PIN', [(BK, LUON_BO, LUON_BO.replace("'pos_pin_chu_quan', ", ''), 1)], r'✗ T13b? ', B),
   ('VS-LUON-BO-THIET-BI', [(BK, LUON_BO, LUON_BO.replace("'tb_thiet_bi', ", ''), 1)], r'✗ T13b? ', B),
   ('VS-LUON-BO-LENH-IN', [(BK, LUON_BO, LUON_BO.replace(", 'pos_lenh_in'", ''), 1)], r'✗ T13b? ', B),
+  # soát vòng 2 lỗi 1: bốn bảng gắn máy còn lại — A có dòng ở mỗi bảng, B có của mình (T13e)
+  ('VS-LUON-BO-MAY-NV', [(BK, LUON_BO, LUON_BO.replace("'nv_tb_may', ", ''), 1)], r'✗ (T1|T13e?) ', B),   # tệp không mang khoá máy → chép là dòng hỏng
+  ('VS-LUON-BO-MAN-QUAY', [(BK, LUON_BO, LUON_BO.replace("'pos_man_khach_quay', ", ''), 1)], r'✗ T13e? ', B),
+  ('VS-LUON-BO-MAN-MAY', [(BK, LUON_BO, LUON_BO.replace("'pos_man_khach_may', ", ''), 1)], r'✗ T13e? ', B),
+  ('VS-LUON-BO-TRAM-IN', [(BK, LUON_BO, LUON_BO.replace("'pos_tram_in', ", ''), 1)], r'✗ T13e? ', B),
   ('VS-TIN-KM-SO-TIEN', [(BK, "if (BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", "if (!soTien && BANG_TIN_KM.includes(m.table) && m.status === 'se_khoi_phuc') {", 1)],
    r'✗ T13d ', B),   # soát vòng 1 lỗi 3
-  ('BV-KHACH-XOA', [(BK, '    if (khachLo.length) {', '    if (false) {', 1)], r'✗ T14b ', B),
+  ('BV-KHACH-XOA', [(BK, '    if (soTien && traKhachLo(res, keHoach)) return undefined;', '    if (false) return undefined;', 1)], r'✗ T14b ', B),
+  ('BV-XEM-TRUOC-KHACH-XOA', [(BK, '    if (bangTien.length && traKhachLo(res, keHoach)) return;\n', '', 1)], r'✗ T14c ', B),   # soát vòng 2 lỗi 3
   # ── nghiệm thu 8: nhật ký Cài đặt ──
   ('BV-NHAT-KY', [(BK, 'await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 'if (false) await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 1)], r'✗ T17 ', B),
   ('VS-NHAT-KY-DONG-CU', [(BK, 'await nk.boc(tx, req, NK_KHOI_PHUC_SO, ', 'await nk.boc(tx, req, NK_KHOI_PHUC, ', 1)], r'✗ T17 ', B),
