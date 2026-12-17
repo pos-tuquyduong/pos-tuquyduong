@@ -6,6 +6,11 @@ Ngày chạy: 17.12.2026 (đồng hồ giả trong bài: 2026-12-17T10:05:30 gi�
 Kết quả trên GỐC: 5 đạt · 61 hỏng (SỐ CA 66) — thoát 1
 Chạy lại 17.12 (sau khi thêm C13c, C17b, đổi G3 sang đơn 0 điểm, đua chen giữa đọc / ghi) trên cây git archive b088728^: 3 đạt · 65 hỏng (68 ca) — thoát 1;
   ✗ C13 / C13b / C13c HTTP 404 (cửa chưa có) · ✗ C17b 400 DON_FLASH_KHONG_DIEM (cửa cũ chưa biết nhap_luc) · ✗ G3 xoá đơn mất dòng mã.
+Chạy lại 17.12 sau soát độc lập vòng 1 (thêm C1c/C1d K5, G3b/G3c bất biến I1/I2, B6b, I1b; G2 đổi tên; B6/B10/H2/G13 dòng riêng "Nhập mã trong App
+  trước …") trên cùng cây git archive b088728^: 3 đạt · 71 hỏng (74 ca) — thoát 1; ca mới đều ✗ (C1c/C1d 404 cửa chưa có; G3b/G3c không có dòng mã / nhap_luc;
+  B6b ô mã cũ không {het_han}; I1b tờ thật không có dòng "Nhập mã trong App").
+  Đỏ trên code NGAY TRƯỚC vá vòng 1 (HEAD có bài mới, code cũ): G3b ✗ "mã … mồ côi (order_id 50)", G3c ✗ [false,false] (bat_bien.js I1/I2 chưa biết
+  nhap_luc); B6 / B10 / H2 / I1b ✗ (ô mã một dòng dài, không dòng riêng); HD1 G13 + G44 ✗ (chữ mặc định 58 ký tự > 42).
 Các ca ĐỎ chính (dòng rút gọn từ đầu ra):
   ✗ A1–A9 (không có server/utils/maBill.js)
   ✗ B1 30 đơn → mã ^\d{8}$  — ["H2NAKS","RY5UNS","CRR9CW","W63ZBN"]   (mã cũ 6 ký tự)
@@ -31,11 +36,11 @@ Ca XANH trên gốc (luồng hợp lệ / bất biến phải giữ — không p
 ──────────────────────────────────────────────────────────────────────────
 BÀI THỬ CŨ SỬA (hành vi chủ quán duyệt đổi — LUAT §6.8: bài sửa thường, đỏ trên gốc, xanh trên code mới)
 Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài thử của HEAD vào cong_cu/ rồi chạy `node cong_cu/<bài>` (17.12.2026).
-  thu_LAMTRON1b.js  gốc 3 đạt · 65 hỏng                    · code mới 68 đạt · 0 hỏng
+  thu_LAMTRON1b.js  gốc 3 đạt · 71 hỏng                    · code mới 74 đạt · 0 hỏng
   thu_DIEMMON1.js   gốc 32 · 1   — ✗ T13s (S7) POST /orders có SĐT vẫn trả signup_code "D55T5T"     · mới 33 · 0
   thu_DIEMTHAT1.js  gốc 36 · 1   — ✗ D2s (S7) vẫn trả "2GXATQ"                                    · mới 37 · 0
   thu_GIAODIEN2.js  gốc 124 · 1  — ✗ C1b Customers.jsx còn gọi /signup-codes/claim                  · mới 125 · 0
-  thu_HD1.js        gốc 153 · 6  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
+  thu_HD1.js        gốc 153 · 6  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)", chưa có dòng riêng "Nhập mã trong App …"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
   thu_HOPDONG_KH.js gốc 220 · 1  — ✗ v60: cửa POST /nhap-ma-bill chưa có (phien_ban 59)              · mới 224 · 0
   thu_KH1.js        gốc 157 · 1  — ✗ Q11s (S7) vẫn trả ["FR3EER",…]                               · mới 158 · 0
   thu_NAP1.js       gốc 90 · 1   — ✗ E16s (S7) vẫn trả "86EF2V"                                    · mới 91 · 0
@@ -49,7 +54,7 @@ Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài
 Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
 Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
 
-SỐ CA cong_cu/thu_LAMTRON1b.js: 68
+SỐ CA cong_cu/thu_LAMTRON1b.js: 74
 SỐ CA cong_cu/thu_DIEMMON1.js: 33
 SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
 SỐ CA cong_cu/thu_GIAODIEN2.js: 125
