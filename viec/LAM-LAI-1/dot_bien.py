@@ -19,6 +19,7 @@ KD, VD, HD, RP = 'server/kho/duLieu.js', 'server/viec/duLieu.js', 'server/utils/
 CL, IP = 'client/src/utils/lamLai.js', 'client/src/utils/inPhieu.js'
 KC, XP = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/XemPhieu.jsx'
 TI, TM, OD = 'client/src/utils/tramIn.js', 'client/src/pages/TramIn/index.jsx', 'client/src/pages/Orders.jsx'
+HL = 'client/src/components/HopLamLai.jsx'
 HUY_BAN = "  return tx.run(`UPDATE kho_phieu SET trang_thai = 'huy', ly_do = ?, nguoi_huy = ?, huy_luc = ? WHERE don_hang_id = ? AND su_co = ? AND trang_thai = 'da_duyet'`,"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -76,13 +77,14 @@ DOT_BIEN = [
   ('BV-loai-lam-lai-tram', [(HD, 'for (const loai of await loaiLamLai(tx))', "for (const loai of ['pha_che', 'tem'])", 1)], r'✗ B8 '),
   ('BV-loai-lam-lai-trinh-duyet', [(HD, 'for (const loai of await loaiLamLai({ queryOne }))', "for (const loai of ['pha_che', 'tem'])", 1)], r'✗ B8 '),
   ('BV-dem-lan-trinh-duyet', [(HD, 'to.push({ loai, lan, in_lai: lan > 1 });', 'to.push({ loai, lan: 1, in_lai: false });', 1)], r'✗ (B6c|B8d) '),
-  ('BV-tram-dang-bat', [(DL, 'if (id && (await H.docTram()).ma_bam) return', 'if (false) return', 1)], r'✗ B8 '),
+  ('BV-tram-dang-bat', [(DL, 'if (id && (await H.docTram()).ma_bam) {', 'if (false) {', 1)], r'✗ B8 '),
   ('BV-su-co-khong-sua', [(KC, "SU_CO_KHONG_SUA = ['ban_hang', 'lam_lai'];", "SU_CO_KHONG_SUA = ['ban_hang'];", 1)], r'✗ A6 '),
   ('VS-xem-phieu-so-rieng', [(XP, '!SU_CO_KHONG_SUA.includes(p.su_co)', "p.su_co !== 'ban_hang'", 1)], r'✗ A6 '),
   # ── vòng sửa 2 (soát độc lập lần 2) ──
   ('VS-dem-lan-moi-loai', [(HD, 'WHERE order_id = ? AND loai = ? AND to_so = ?)`,', "WHERE order_id = ? AND ? <> '' AND to_so = ?)`,", 1)],
    r'✗ (B6c|B6e|B8d) '),
-  ('BV-in-chi-luot-da-lam', [(HD, "FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'\", [id]);", 'FROM kho_lam_lai WHERE id = ?", [id]);', 1)], r'✗ E2d '),
+  ('BV-in-chi-luot-da-lam', [(HD, "FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'\", [id]);\n  const du = l ?",
+    'FROM kho_lam_lai WHERE id = ?", [id]);\n  const du = l ?', 1)], r'✗ E2d '),
   ('BV-thieu-hang-truoc-han-muc', [(LL, '  if (thieu) return huy(thieu.status,', '  if (false) return huy(thieu.status,', 1)], r'✗ C3c '),
   ('BV-khong-to', [(LL, 'khong_to: !(await H.loaiLamLai(tx)).length', 'khong_to: false', 1)], r'✗ B8c '),
   ('BV-tram-in-loc-lam-lai', [(TI, 'includes(l.trang_thai) && Number(l.to_so) >= 0;', 'includes(l.trang_thai);', 1)], r'✗ B9 '),
@@ -102,6 +104,18 @@ DOT_BIEN = [
   ('BV-tem-lam-lai', [(IP, "const dau = don?.lam_lai ? cat([LAM_LAI, lyDoLamLai(don, m)].filter(Boolean).join(' · ')) : dauDon;", 'const dau = dauDon;', 1)],
    r'✗ (B6b|B2) '),
   ('BV-phieu-pha-che-lam-lai', [(IP, "chan: 'Không thu thêm tiền' }", "chan: '' }", 1)], r'✗ B6b '),
+  # ── vòng sửa 4 (soát độc lập lần 4 — chat soát thay) ──
+  ('BV-xep-lenh-khi-tram-bat', [(DL, 'const xep = await H.xepLenhLamLaiChuaIn(id, req.user.username);', 'const xep = null;', 1)], r'✗ B10b '),
+  ('VS-xep-lenh-ca-luot-da-in', [(HD, "if (!l || await queryOne('SELECT 1 AS c FROM pos_lenh_in WHERE order_id = ? AND to_so = ? LIMIT 1', [l.don_hang_id, -id])) return null;",
+    'if (!l) return null;', 1)], r'✗ B10c '),
+  ('BV-xep-chi-luot-da-lam', [(HD, "FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'\", [id]);\n  if (!l || await",
+    'FROM kho_lam_lai WHERE id = ?", [id]);\n  if (!l || await', 1)], r'✗ B10c '),
+  ('BV-chua-in', [(LL, 'chua_in: !!Number(l.chua_in) }))', 'chua_in: false }))', 1)], r'✗ B10a '),
+  ('VS-nut-in-chua-in', [(CL, '(!tram || !!l.chua_in)', '!tram', 1)], r'✗ A4b '),
+  ('BV-nut-in-khoa', [(HL, "nut('In', () => inLuot(l.id), false, dang)", "nut('In', () => inLuot(l.id))", 1)], r'✗ A4b '),
+  ('VS-tram-in-loc-thu-trong-vi-tu', [(TI, 'includes(l.trang_thai) && Number(l.to_so) >= 0;', "includes(l.trang_thai) && Number(l.to_so) >= 0 && l.nguon !== 'thu';", 1)], r'✗ B9 '),
+  ('VS-doi-soat-mot-ngay', [(LL, 'ORDER BY l.luc, d.id`, [tu, den]);', 'ORDER BY l.luc, d.id`, [den, den]);', 1)], r'✗ F6 '),
+  ('VS-doi-soat-bien-dau', [(LL, "substr(l.luc, 1, 10) BETWEEN ? AND ? ORDER BY l.luc, d.id", "substr(l.luc, 1, 10) BETWEEN date(?, '+1 day') AND ? ORDER BY l.luc, d.id", 1)], r'✗ F6 '),
   # ── hộp làm lại ở quầy (phép thuần) ──
   ('VS-tran-so-ly-khach', [(CL, 'Math.max(1, Math.min(conLamLai(dong), c.so_ly + buoc))', 'Math.max(1, Math.min(Number(dong.so_ly), c.so_ly + buoc))', 1)], r'✗ A4 '),
   ('BV-khac-ghi-chu-khach', [(CL, "(c.ly_do !== 'khac' || !!String(c.ghi_chu || '').trim())", 'true', 1)], r'✗ A4 '),
