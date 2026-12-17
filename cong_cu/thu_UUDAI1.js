@@ -418,10 +418,13 @@ async function main() {
     const ph = await goi('POST', '/thanh-toan/phien', { don: than, cach: 'tien_mat' });
     k('K3a payOS / phiên: tổng phiên = tinh-thu = 70.200 (chọn hạng)', ph.status === 200 && ph.phien?.tong === 70200 && tt.total === 70200,
       `${moTa(ph)} · phiên ${ph.phien?.tong} · tinh-thu ${tt.total}`);
-    const ch = ph.phien ? await goi('POST', `/thanh-toan/phien/${ph.phien.id}/chot`, { cash_received: 70200 }) : {};
+    // LAM-TRON-1 (chủ quán duyệt 27111bc): khách có tài khoản → tiền mặt tròn LÊN 71.000 (800đ vào ví); khách đưa 71.000 là đủ
+    const ch = ph.phien ? await goi('POST', `/thanh-toan/phien/${ph.phien.id}/chot`, { cash_received: 71000 }) : {};
     const dch = ch.order?.id ? await donDb(ch.order.id) : (ph.phien ? await mot('SELECT o.* FROM pos_orders o JOIN pos_phien_thanh_toan p ON p.order_id = o.id WHERE p.id = ?', [ph.phien.id]) : null);
     k('K3b chốt phiên (taoDon chạy lại đủ) → đơn 70.200, không ghi mã, mã không tiêu', ch.status === 200 && !!dch && Number(dch.total) === 70200
       && !dch.discount_code && await daDung(mp) === 0, `${moTa(ch)} · ${dch ? dch.total + '/' + dch.discount_code : 'không đơn'} · dùng ${await daDung(mp)}`);
+    k('K3c (LAM-TRON-1) đơn 70.200 có tài khoản: tổng không đổi, lam_tron +800 vào ví, trả lại 0', !!dch && Number(dch.total) === 70200 && dch.lam_tron === 800
+      && dch.tien_le_trang_thai === 'vao_vi' && Number(dch.change_amount) === 0, dch ? JSON.stringify([dch.total, dch.lam_tron, dch.tien_le_trang_thai, dch.change_amount]) : 'không đơn');
   });
 
   // Vòng soát 3: mỗi trường gói / thẻ của danh sách trắng tinh-thu có một ca "phải KHÔNG bị chặn" (tinh-thu = POST, đúng số tính tay).
