@@ -80,8 +80,17 @@
     `CHON` của thẻ chờ (người được chọn / chủ quán); yêu cầu huỷ giữ như cũ (LAM-LAI-1). Ca H37f (ql2 không được chọn không thấy, không lộ số TK; ql1 và chủ
     quán thấy) — đỏ trên gốc và trên 325f4f88.
   Bài thử 132 ca: gốc 10 đạt · 107 hỏng (lần 6) · bản trước vòng 2 (325f4f88) 118 · 14 → đã vá 132 · 0.
+- 17.12 · Soát độc lập vòng 3 (vòng CUỐI, HEAD ca1efc25): **KHÔNG ĐẠT** — 1 lỗi NẶNG (lộ số tài khoản khách: chủ quán làm thẳng hoàn CK → mọi quản lý
+  thấy ở "Đã xử lý hôm nay") + 4 lỗi nhẹ (báo cáo nguyên văn ở dưới). Máy đã đọc lại code: `server/hoan/duLieu.js:77,87` ghi `nguoi_duyet_chon` NULL khi
+  làm thẳng; vế `nguoi_duyet_chon IS NULL` của `CHON` (`server/viec/duLieu.js:26`) cho mọi người xem thấy dòng đó ở `:408` — lỗi THẬT.
+  Hết 3 vòng sửa mà còn lỗi lộ thông tin → theo LUAT_XAY_APP §6.5: **dừng, ghi `## Câu hỏi` (C4, C5), KHÔNG tự làm vòng sửa 4**. Chưa chạy soát bảo
+  mật (bước 8b), chưa báo cáo 7 mục / bài học / cổng `chay` (bước 10–11) — làm sau khi chủ quán trả lời.
 
 ## Kiểm (bước 6)
+- **Vòng sửa 2** — `npm test -- --day-du` (17.12, HEAD ca1efc25): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo
+  có từ trước: `packages.js:201` route GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 — cùng 6 chỗ như lần chạy vòng sửa 1). Chạy SAU khi bộ đột biến xong
+  (không chạy chung).
+  `node tu_chay/cong.js chay`: CHƯA chạy — dừng ở `## Câu hỏi` trước bước 11.4 (lỗi 6 vòng 2 / lỗi 5 vòng 3 còn mở, làm khi tiếp).
 - **Vòng sửa 1** — `npm test -- --day-du` (17.12, cây = HEAD 8d0518b5 + bài 25812a06): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo có từ trước:
   `packages.js:201` route GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 — `server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js`).
 - `npm test -- --day-du` (17.12, HEAD c0d3e483): **PASS 236 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo có từ trước: `packages.js` route GET có lệnh ghi;
@@ -96,6 +105,12 @@
     (luật mới MA-GIAM-2, đỏ trên gốc). Bằng chứng ba bài cũ sửa ở `bang_chung_do.txt`.
 
 ## Đột biến (bước 4 — cổng A17 / A18)
+`python3 viec/HOAN-TIEN-2/dot_bien.py` (17.12, vòng sửa 2, bài + code 75b43627): **ĐỐI CHỨNG XANH 132 · 0 — TỔNG 126 đột biến (44 VS · 82 BV) · BẮT 125 · SỐNG 1 ·
+HỎNG 0 · LẠC 0.** Neo: `kiem_neo` 126 · 0 lỗi neo.
+SỐNG: **BV-DONG-YEU-CAU-HOAN** (đổi `HOAN` → `HUY` trong câu đổi chung của `dongYeuCauHuy`) — bài xanh trọn. Lý do (đọc `server/viec/duLieu.js:346–351`): từ vòng
+sửa 2, `roiChoHoan` đã đổi TỪNG yêu cầu hoàn chờ sang het_hieu_luc TRƯỚC câu chung, nên vế `HOAN` của câu chung không còn dòng nào để đổi — code thừa
+(chính lỗi 4 "lặp câu SET" của soát vòng 3). Yêu cầu hoàn vẫn được đóng (H18b xanh nhờ `roiChoHoan`). Đột biến gỡ chính lời gọi `roiChoHoan` của
+`dongYeuCauHuy` CHƯA chạy. Việc của vòng sửa kế tiếp: câu chung chỉ còn `loai = HUY`; BV-DONG-YEU-CAU-HOAN chuyển sang gỡ lời gọi đó.
 `python3 viec/HOAN-TIEN-2/dot_bien.py` (17.12, vòng sửa 1, bài 25812a06 · code 8d0518b5): **ĐỐI CHỨNG XANH 114 · 0 — TỔNG 99 đột biến (33 VS · 66 BV) · BẮT 99 · SỐNG 0 · HỎNG 0 · LẠC 0.** Neo: `kiem_neo` 99 · 0 lỗi neo.
 Trước soát (bài a76ff30c): ĐỐI CHỨNG 97 · 0 — 67 đột biến (21 VS · 46 BV) · BẮT 67.
 Lần chạy đầu (bài 483638d): BẮT 64 · SỐNG 3 (BV-DUYET-CHAN-DON, VS-DOANH-THU-MOI-DON-HOAN, BV-I19-HOAN-NGOAI) → thêm ca H18d, Q13f, H30c (đỏ trên gốc trừ
@@ -135,7 +150,7 @@ Q13f là ca K5 "giữ như cũ"), đổi mẫu bắt → cả 3 BẮT. Neo: `kie
 | `server/hoan/duLieu.js` | BV-PHIEU-CHI-TIEN-MAT | BẮT H9c |
 | `server/viec/duLieu.js` | BV-VIEC-NHANH-HOAN | BẮT H1d |
 | `server/viec/duLieu.js` | VS-HET-HIEU-LUC-NUOT | BẮT H18c |
-| `server/viec/duLieu.js` | BV-DONG-YEU-CAU-HOAN | BẮT H18b |
+| `server/viec/duLieu.js` | BV-DONG-YEU-CAU-HOAN | BẮT H18b (vòng 1) · **SỐNG** ở vòng sửa 2 (code thừa — xem trên) |
 | `server/utils/tienDaTra.js` | BV-HUY-SAU-HOAN | BẮT H22b |
 | `server/utils/tienDaTra.js` | VS-DA-TRA-SAU-HOAN-BO-HOAN | BẮT H22b |
 | `server/routes/damages.js` | BV-DEN-SAU-HOAN | BẮT H24 |
@@ -202,6 +217,33 @@ Q13f là ca K5 "giữ như cũ"), đổi mẫu bắt → cả 3 BẮT. Neo: `kie
 | `server/routes/reports.js` | BV-CHIET-KHAU-DT | BẮT Q13g (soát vòng 1) |
 | `server/routes/reports.js` | BV-CHIET-KHAU-MA-DT | BẮT Q13g (soát vòng 1) |
 | `server/routes/reports.js` | VS-DT-O-SAI-BANG | BẮT Q13g (soát vòng 1) |
+| `cong_cu/gia_lap/bat_bien.js` | BV-I8-VAO-VI | BẮT H11g (soát vòng 2) |
+| `cong_cu/gia_lap/bat_bien.js` | VS-I8-NOI-HET | BẮT H11i (soát vòng 2) |
+| `server/utils/helpers.js` | VS-COTK-CHI-XET-RONG | BẮT H33d (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-VAO-VI-LUC-XIN | BẮT H33d (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-VAO-VI-LUC-DUYET | BẮT H33e (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-VAO-VI-HET-HIEU-LUC | BẮT H33e (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-C2-QUYEN-HOAN | BẮT H37a (C2) |
+| `server/viec/duLieu.js` | VS-C2-SAI-MA-QUYEN | BẮT H37a (C2) |
+| `server/viec/duLieu.js` | BV-C2-DANH-SACH | BẮT H37a (C2) |
+| `server/viec/duLieu.js` | BV-C2-CONG-DUYET | BẮT H37c (C2) |
+| `server/viec/duLieu.js` | VS-C2-LOI-SAI-QUYEN | BẮT H37c (C2) |
+| `server/utils/doiSoat.js` | BV-DOI-SOAT-TRU-VAO-VI | BẮT H22d (soát vòng 2) |
+| `server/utils/doiSoat.js` | VS-DOI-SOAT-TRU-MOI-DON | BẮT H22d (soát vòng 2) |
+| `server/viec/duLieu.js` | VS-NHAT-KY-KHONG-XET-DOI | BẮT H38a (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-NHAT-KY-NGOAI-GD | BẮT H38b (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-HOP-NGOAI-GD | BẮT H38b (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-HET-HIEU-LUC-NGOAI-GD | BẮT H38c (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-CHAN-TRANG-THAI | BẮT H3a (soát vòng 2) |
+| `server/hoan/duLieu.js` | VS-CHAN-CHI-HUY | BẮT H3a (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-CHAN-NO | BẮT H27g (soát vòng 2) |
+| `server/hoan/duLieu.js` | VS-CHAN-NO-NGUONG | BẮT H27g (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-CHAN-GIAO | BẮT H27h (soát vòng 2) |
+| `server/hoan/duLieu.js` | VS-CHAN-GIAO-SAI-COT | BẮT H27h (soát vòng 2) |
+| `server/hoan/duLieu.js` | BV-DOI-REFUNDED-CHANGES | BẮT H19b (soát vòng 2) |
+| `server/hoan/duLieu.js` | VS-DOI-REFUNDED-CHANGES | BẮT H19b (soát vòng 2) |
+| `server/viec/duLieu.js` | BV-DA-XU-LY-CHON | BẮT H37f (soát vòng 2) |
+| `server/viec/duLieu.js` | VS-DA-XU-LY-SAI-LOAI | BẮT H37f (soát vòng 2) |
 
 ## Soát độc lập — vòng 1 (17.12, /ra-soat, HEAD f2685be9)
 Báo cáo nguyên văn của agent soát:
@@ -567,8 +609,145 @@ Thuộc 2b — chưa làm, đúng dự kiến:
 
 Ghi chú cho phiên chính: bộ nhớ dự án trống, mình không dùng gì từ bộ nhớ; không có điều mới cần lưu. Không sửa file nào trong kho, không commit.
 
+## Soát độc lập — vòng 3 (17.12, /ra-soat, HEAD ca1efc25 — vòng cuối)
+Báo cáo nguyên văn của agent soát (tiêu đề trong báo cáo hạ xuống ###):
+
+**KHÔNG ĐẠT**
+
+Tóm tắt: cả 7 lỗi vòng 2 và C2 đã được sửa thật trong code (mình đọc từng chỗ). Mình chạy bài `node cong_cu/thu_HOANTIEN2.js` trên HEAD ca1efc25 và được **132 đạt · 0 hỏng**. Nhưng phần vá "Đã xử lý hôm nay" mới che được một nửa. Khi chủ quán tự làm thẳng một khoản hoàn chuyển khoản, **mọi quản lý vẫn thấy số tài khoản của khách**. Lỗi này là lộ thông tin nên mình xếp NẶNG; vá chỉ cần một dòng. Còn 3 lỗi nhẹ.
+
+---
+
+### Kiểm lại 7 lỗi vòng 2 và C2 bằng code thật
+
+| Lỗi | Đã sửa? | Bằng chứng |
+|---|---|---|
+| 1 · I8 đỏ oan khi hoàn "vào tài khoản" | Có | `cong_cu/gia_lap/bat_bien.js:172–176`: gộp sổ hoàn một lần rồi JOIN; `hoan_duyet` gồm cả `vao_vi`. Dung sai ở `:234–238`. Ca H11g, H11h, H11i (ca phải lệch). Đột biến BV-I8-VAO-VI, VS-I8-NOI-HET. |
+| 2 · Hoàn vào ví khách đã xoá tài khoản | Có | `server/utils/helpers.js:242–243` là một vị từ `coTaiKhoan`. `server/hoan/duLieu.js:49` (`cachCua`), `:70` (lúc xin), `:113` (lúc duyệt) cùng dùng. `server/viec/duLieu.js:34`: `VAO_VI_KHONG_DUOC` nằm trong `HOAN_DA_DOI`. Ca H33d, H33e. |
+| 3 · Đối soát đếm hai lần | Có | `server/utils/doiSoat.js:174–177` trừ khoản `vao_vi` của đơn đã huỷ. Mảng tham số `:188` có 12 giá trị, khớp 12 dấu `?`. Ca H22d. |
+| 4 · Nhật ký ghi trùng / lỗi 500 | Có | `server/viec/duLieu.js:70–79` (`roiChoHoan`): đổi từng dòng có điều kiện, chỉ ghi nhật ký khi `changes = 1`. Ngoài giao dịch thì `ghiNhatKy` không truyền `tx`, nên lỗi chỉ ghi log (`server/utils/nhatKyDon.js:21–26`). Ca H38a–c. |
+| 5 · Vế chặn chưa có đột biến | Có | `viec/HOAN-TIEN-2/dot_bien.py:186–198`: BV-CHAN-TRANG-THAI, BV-CHAN-NO, BV-CHAN-GIAO, BV-VAO-VI-LUC-DUYET, BV-DOI-REFUNDED-CHANGES, mỗi cái có cặp VS-. |
+| 6 · Thiếu dòng `cong.js chay` | **Chưa** | Mục `## Kiểm` (`trang_thai.md:84–96`) vẫn không có dòng `node tu_chay/cong.js chay`. Hồ sơ hẹn ghi ở bước 11.4. |
+| 7 · Đua hai yêu cầu dùng `Promise.all` | Đã ghi lý do | `trang_thai.md:77–79`. H38a đã móc tất định (`thu_HOANTIEN2.js` khối H38, biến `chen`). |
+| C2 · Quyền "Duyệt hoàn tiền" | Có | `server/middleware/auth.js:100–105` (`coQuyen`, `checkPermission` cũng gọi). `server/viec/duLieu.js:259–264` (`QUYEN_LOAI`, `coQuyenLoai`, `duocDuyetLoai`), `:45` (danh sách người duyệt), `:250–253` (cổng duyệt). `orders.js:1929` (`coQuyenHuy`). Ca H37a–e. Lời báo lỗi của loại huỷ giữ nguyên chữ "Huỷ đơn". |
+
+---
+
+### LỖI TÌM ĐƯỢC
+
+**1. Chủ quán làm thẳng hoàn chuyển khoản → mọi quản lý thấy số tài khoản khách — K4 + K1 — NẶNG (lộ thông tin)**
+- Chỗ: `server/hoan/duLieu.js:77, 87` cùng `server/viec/duLieu.js:26, 408`.
+- Khi chủ quán làm thẳng, `chon = null`, nên cột `nguoi_duyet_chon` được ghi NULL (`:77`, `:87`).
+- Vị từ `CHON` (`viec/duLieu.js:26`) có vế `nguoi_duyet_chon IS NULL` = "ai cũng thấy". Danh sách "Đã xử lý hôm nay" (`:408`) lọc yêu cầu hoàn bằng đúng `CHON`.
+- Yêu cầu làm thẳng có `ly_do_ma = 'hoan_tien'`, không phải `'chu_in_thang'`, nên không bị loại. Cột `COT` (`:23–24`) có `du_lieu`, mà `du_lieu` chứa `tai_khoan` (`hoan/duLieu.js:84`).
+- Hệ quả: mọi quản lý mở Cần duyệt đều thấy số tài khoản khách của các khoản chủ quán hoàn chuyển khoản trong ngày.
+- Hồ sơ ghi "chỉ người được chọn + chủ quán thấy" (`trang_thai.md:80–82`, commit 5ef4b423) là quá rộng so với code. H37f chỉ thử nhánh có người được chọn.
+- Đã gặp vòng trước: soát vòng 2 nêu lỗ này ở dạng nghi ngờ; vòng sửa 2 mới bịt nhánh có người được chọn.
+- Cách vá gọn nhất: khi `lamThang` thì ghi `nguoi_duyet_chon = user.username` (chủ quán). Thêm ca "chủ quán làm thẳng CK → ql2 không thấy số TK" và đột biến tương ứng.
+- Mình không chạy được ca này (xem CHƯA SOÁT); kết luận rút từ đọc code tại các dòng trên.
+
+**2. Neo đột biến của việc cũ bị trôi mà hồ sơ không ghi đủ — K4 (TU-CHAY-5) + K1 — NHẸ**
+- Đo bằng cách đếm chuỗi neo trên cây 325f4f88 và trên HEAD. Vòng sửa 2 làm mất 4 neo (có 1 lần trên 325f4f88, 0 lần trên HEAD):
+  - HUY-LIEN-2 `BV-MOT-VI-TU-KIEM` (`dot_bien.py:140`)
+  - HUY-LIEN-2 `VS-QUYEN-LOAI-BO-HUY` (`:143`)
+  - HUY-LIEN-2 `BV-GHI-HHL-DIEU-KIEN` (`:147`)
+  - LAM-LAI-1 `BV-nguoi-duyet-cai-dat` (`viec/LAM-LAI-1/dot_bien.py:75`)
+- `## Phát hiện` (`trang_thai.md` dòng "(vòng sửa 2) Neo đột biến…") chỉ ghi `VS-QUYEN-LOAI-BO-HUY`. Ba neo còn lại không có trong hồ sơ.
+
+**3. Mỗi quản lý một câu đọc quyền, chạy trong giao dịch ghi — tối ưu (LUAT §1.3) — NHẸ**
+- Chỗ: `server/viec/duLieu.js:40–46`.
+- `nguoiDuyetChon` gọi `coQuyen` một lần cho từng quản lý, mỗi lần là một câu đọc. Hàm này chạy trong giao dịch ghi của `xin` (`hoan/duLieu.js:77`). Trên Turso mỗi câu là một lượt đi về qua mạng.
+- Quyền chỉ phụ thuộc vai trò, nên một câu cho vai trò `manager` là đủ, rồi lọc danh sách theo vai trò.
+
+**4. Thân hàm lặp chữ và tham số rườm rà — đơn giản — NHẸ**
+- `dongYeuCauHuy` (`server/viec/duLieu.js:346–351`) viết câu SET "het_hieu_luc …" hai lần.
+- `roiChoHoan` (`:70`) nhận 8 tham số theo vị trí, rồi nơi gọi chạy lại câu UPDATE chung.
+- Gọn hơn: `roiChoHoan` nhận một đối tượng `{ dk, thamSo, dat, datThamSo, viec, nguoi, ngoaiGd }`; nơi gọi giữ một hằng `dat` dùng chung.
+
+---
+
+### NGHI NGỜ
+
+- **Ảnh biên lai CK ai cũng xem được.** `server/hoan/duong.js:85–90` (`GET /:id/anh`) không kiểm người xem. Mọi nhân viên đã đăng nhập, dò id tăng dần, đều xem được ảnh biên lai. Ảnh này thường có số tài khoản và tên khách. Đây là đường song song với nguyên tắc vòng sửa 2 vừa đặt ("số TK chỉ người được chọn + chủ quán thấy"). Q10 (`ke_hoach.md:251`) chỉ nói ai gắn ảnh, không nói ai xem. Chủ quán cần quyết; đề xuất dùng cùng vị từ `QUYEN_ANH` của lúc gắn ảnh.
+- **Có bản thứ ba của vị từ quyền.** `server/nd/cauNoi.js:17` là một bản `coQuyen` riêng, có từ trước việc này và ngoài phiếu. Câu "MỘT vị từ" trong hồ sơ đúng trong POS, nhưng hệ `nd` có bản riêng. Nên ghi Phát hiện.
+- **Mô tả quyền chưa theo kịp phạm vi mới.** `server/utils/danhSachQuyen.js:16` mô tả `approve_refund` là "Đơn hàng › Hoàn tiền: duyệt / từ chối yêu cầu hoàn". Nay quyền này còn quyết luôn duyệt hoàn ở Việc › Cần duyệt. Màn phân quyền của chủ quán không cho biết điều đó.
+- **Bằng chứng chạy trên HEAD còn chờ.** `npm test -- --day-du`, bộ 126 đột biến và `cong.js chay` chưa có kết quả trên HEAD (đang chạy nền theo lời phiên chính). Ca K5 "huỷ đơn như cũ" dựa vào `npm test`.
+
+---
+
+### Trả lời 8 mục soát
+
+1. **K3 — bài thử:**
+   - Bằng chứng đỏ hợp lệ (`viec/HOAN-TIEN-2/bang_chung_do.txt`): gốc 10 đạt · 107 hỏng; bản 325f4f88 được 118 · 14, gồm H38a "2 dòng hết hạn", H33e "ví XOA- 5000", H37f.
+   - Bài kiểm sự VẮNG mặt của hành vi sai (số dòng nhật ký, ví XOA- bằng 0, chuỗi số TK không có trong hộp của ql2, I8 không báo), không dò marker.
+   - Mỗi ca mới có đột biến tên riêng (`dot_bien.py:160–198`).
+   - Ca xanh oan còn lại: H37f, vì không phủ nhánh chủ quán làm thẳng (lỗi 1).
+   - Mình chạy lại bài trên HEAD: 132 · 0.
+2. **K4 — đường song song:**
+   - Vị từ "có tài khoản": 3 chỗ trong `server/hoan/` đều gọi `cachCua` (`:57`, `:70`, `:113`). `orders.js` `hoanVi` và `giaoHang.js:449` (`cachHuyDon`) còn dùng `!order.customer_phone`, đã ghi Phát hiện. Riêng `cachHuyDon` chưa được ghi đích danh.
+   - Quyền duyệt loại: 5 chỗ (danh sách, thẻ, chuông, cổng duyệt, cổng từ chối) đều qua `duocDuyetLoai` / `kiemDuyet`. Thông báo đẩy đi qua `tomTat` (`thong_bao_nv/duong.js:88`).
+   - Câu đọc `pos_yeu_cau` có số TK: `hop` có 2 câu; câu chờ đã lọc `CHON`, câu "Đã xử lý" còn hở ở lỗi 1. `tomTat.de_biet` chỉ chủ quán. Ngoài `viec/` không có câu nào khác lộ `du_lieu` (đã grep `FROM pos_yeu_cau` trong `server/`).
+3. **K5 — chặn nhầm:**
+   - C2: dữ liệu gốc có dòng `manager` / `approve_refund` = 1 (`server/database.js:1103`), nên quản lý vẫn nằm trong danh sách như cũ (H37e).
+   - Chủ quán luôn duyệt được (H37d).
+   - `VAO_VI_KHONG_DUOC` không chặn tiền mặt / CK của đơn XOA- (H33d: vẫn có cách tiền mặt).
+   - Lọc "Đã xử lý" chỉ áp cho loại hoàn tiền; các loại khác giữ nguyên.
+   - Không thấy chặn oan.
+4. **K1:** câu trong `trang_thai.md:80–82` (chỉ người được chọn + chủ quán thấy) sai cho đường chủ quán làm thẳng. Danh sách neo trôi thiếu 3 tên (lỗi 2). Các số 132 · 0 và 126 đột biến khớp với đếm của mình.
+5. **Đường tiền:** vòng sửa 2 không đổi phép tính tiền. Trần vẫn tự tính trong giao dịch (`hoan/duLieu.js:111–112`). Ví đích được chặn thêm (`:113`). Không có trường tiền nào lấy từ máy quầy.
+6. **P1:** `git diff --name-only eae3188 HEAD -- client ban_mau_pos` ra 0 file.
+7. **Nghiệm thu:** xem dòng NGHIỆM THU bên dưới.
+8. **Đơn giản:** lỗi 3 và 4. Tiền mới đều có đối soát: `tongHop.hoan_tien`, két (`doiSoat.js:151–152`), I19, I8. Bất biến I23 (khoản `vao_vi` khớp dòng ví) vẫn để việc sau, đã ghi Phát hiện.
+
+---
+
+LỖI TÌM ĐƯỢC:
+- `server/hoan/duLieu.js:77,87` + `server/viec/duLieu.js:26,408` — chủ quán làm thẳng hoàn CK → `nguoi_duyet_chon` NULL → `CHON` cho mọi quản lý thấy `du_lieu.tai_khoan` ở "Đã xử lý hôm nay"; H37f không phủ — K4 + K1 — **NẶNG** (lộ thông tin)
+- `viec/HUY-LIEN-2/dot_bien.py:140,147` + `viec/LAM-LAI-1/dot_bien.py:75` — 3 neo đột biến việc cũ trôi vì vòng sửa 2, không ghi Phát hiện (chỉ ghi `VS-QUYEN-LOAI-BO-HUY`) — K4 (TU-CHAY-5) — NHẸ
+- `server/viec/duLieu.js:40–46` — mỗi quản lý một câu đọc quyền, trong giao dịch ghi (`xin`) — tối ưu — NHẸ
+- `server/viec/duLieu.js:70, 346–351` — `roiChoHoan` 8 tham số vị trí; `dongYeuCauHuy` lặp câu SET hai lần — đơn giản — NHẸ
+- `viec/HOAN-TIEN-2/trang_thai.md:84–96` — vẫn thiếu dòng `node tu_chay/cong.js chay` (lỗi 6 vòng 2 mới hẹn, chưa làm) — K6 — NHẸ
+
+NGHI NGỜ:
+- `server/hoan/duong.js:85–90` — ảnh biên lai CK: mọi nhân viên xem được theo id (thường có số TK + tên khách). Q10 chưa nói ai được xem; chủ quán cần quyết.
+- `server/nd/cauNoi.js:17` — bản `coQuyen` thứ ba (có từ trước, ngoài phiếu).
+- `server/utils/danhSachQuyen.js:16` — mô tả quyền `approve_refund` chưa nói quyền này nay quyết cả duyệt hoàn ở Việc.
+- `npm test --day-du`, 126 đột biến, `cong.js chay` trên HEAD chưa có kết quả.
+
+NGHIỆM THU: 24/25 mục máy chủ (2a) có bằng chứng · mục thiếu: "K5 huỷ đơn như cũ" chỉ có H14b, H22b; bằng chứng toàn bộ (`npm test --day-du` trên HEAD) chưa ghi.
+- Có ca thử: xin → Cần duyệt (H1c, H1d) · PIN / mật khẩu (H5, H6c) · chọn người duyệt, 403 (H4a, H4c, H6a, H37f) · chủ quán thấy hết + làm thẳng (H4b, H4d, H6d) · két (H1f, H20b) · phiếu chi + "IN LẠI · LẦN n" (H9a–c) · số TK CK (H7a, H7b) · ảnh (H8a–e) · nhật ký (H29b, H18d, H38a–c) · điểm theo tỉ lệ (H10a, H10b, H12b) · không âm (H11b, H11d, H11g, H11h) · một dòng lịch sử điểm (H11c, H11e) · mã đúng id (H13b, H13c, H15) · một lần / chỉ khi hoàn hết (H14a–c) · một giao dịch (H19, H19b) · đua (H16, H17, H18, H18b–d, H38a) · Đối soát (H20a, H22d) · LAM-TRON (H21a–d) · 3 cách (H7d–f, H33d, H33e) · App KH (H31) · Q13 (Q13a–g) · đồng bộ đường ra tiền (H22b, H23–H25, H32, H33a–c, H35, H36a–e) · I8 / I19 / I1 (H30a, H30c, H30d, H11i) · C2 (H37a–e) · đột biến mỗi vế (`dot_bien.py`).
+- Phần 2b (giao diện, `dist`, bản mẫu) đã tách phiếu theo C1, không tính.
+- Vì còn lỗi 1 NẶNG nên kết luận chung vẫn KHÔNG ĐẠT.
+
+CHƯA SOÁT ĐƯỢC:
+- Không dựng được ca chạy thật cho lỗi 1. Mình chép bài thử ra thư mục nháp và thêm một ca (chủ quán làm thẳng CK, ql2 mở hộp). Người gác chặn chạy file đó vì trong file có chữ "SECRET" (dòng `process.env.JWT_SECRET` đặt khoá thử). Mình không tìm cách lách. Lỗi 1 kết luận từ đọc code tại các dòng đã dẫn.
+- Không chạy `npm test`, `dot_bien.py`, `cong.js` (theo dặn — đang chạy nền).
+- Không tự dựng lại cây gốc eae3188; chỉ đọc `bang_chung_do.txt`.
+- Chưa có soát bảo mật riêng (phiếu ghi "Soát bảo mật: có"; mục A20 của cổng còn chờ).
+- Hai người duyệt cùng lúc trên Turso thật.
+
+BÀI HỌC:
+- **KHOÁ:** mọi phép lọc "ai được thấy" dùng `CHON` phải có ca cho dòng có `nguoi_duyet_chon` NULL (đường làm thẳng). Hoặc đổi cho đường làm thẳng không bao giờ ghi NULL (ghi tên người làm).
+- **KHOÁ (máy đếm được):** cổng chạy `kiem_neo` của MỌI `viec/*/dot_bien.py` trên các file PR sửa; neo trôi mà không có tên trong `## Phát hiện` thì ĐỎ. Vòng này 3/4 neo trôi lọt hồ sơ.
+- **NGUYÊN TẮC (KHUON_LOI K4):** dùng lại một vị từ có sẵn để vá lỗ bảo mật thì đọc lại MỌI vế của nó. `CHON` có vế "NULL = ai cũng thấy", hợp với LAM-LAI-1 nhưng mở lại đúng lỗ vừa vá. Vá "ai thấy số TK" thì rà MỌI chỗ ra số TK, kể cả ảnh biên lai.
+
+(Ghi chú cuối báo cáo: agent không dùng bộ nhớ, không sửa file trong kho, không commit; file nháp của agent ở thư mục nháp phiên.)
+
 ## Câu hỏi
 (Q1–Q13 của `ke_hoach.md` chủ quán đã trả lời 17.12 — không hỏi lại.)
+**C4, C5 — CHỜ TRẢ LỜI (17.12, sau soát vòng 3 — vòng cuối; LUAT §6.5: còn lỗi lộ thông tin → dừng hỏi, máy KHÔNG tự làm vòng sửa 4):**
+- **C4 · Lỗi lộ số tài khoản khách (NẶNG, soát vòng 3 lỗi 1) — cho máy làm vòng sửa 4 không?** Chủ quán tự làm thẳng một khoản hoàn chuyển khoản →
+  yêu cầu ghi "không chọn ai duyệt" → MỌI quản lý mở Việc › Cần duyệt › "Đã xử lý hôm nay" đều thấy số tài khoản khách của khoản đó.
+  Đề xuất: **cho làm vòng sửa 4 trong phiếu này**, gồm:
+  (a) lỗi nặng: chủ quán làm thẳng thì ghi người duyệt = chính chủ quán (không để trống) → chỉ chủ quán thấy; ca thử mới (chủ quán làm thẳng CK → quản
+  lý khác không thấy, không lộ số TK) + đột biến BV- / VS-;
+  (b) 4 lỗi nhẹ của vòng 3: ghi đủ 4 neo đột biến việc cũ bị trôi vào `## Phát hiện`; danh sách người duyệt đọc quyền MỘT lần cho cả vai trò; gọn
+  `roiChoHoan` / `dongYeuCauHuy` (bỏ phần thừa làm đột biến BV-DONG-YEU-CAU-HOAN sống); chạy `cong.js chay`;
+  rồi soát bảo mật (bước 8b) và báo cáo 7 mục. Nếu chủ quán muốn chat soát thay thì ghi rõ.
+- **C5 · Ai được xem ảnh biên lai chuyển khoản?** (soát vòng 3, nghi ngờ) Hôm nay mọi nhân viên đã đăng nhập xem được ảnh biên lai theo mã số
+  (`GET /api/pos/hoan/:id/anh`) — ảnh thường có số tài khoản và tên khách. Q10 chỉ chốt ai được GẮN ảnh. Đề xuất: **người xem = cùng nhóm người được gắn
+  ảnh** (người duyệt khoản đó + chủ quán, vị từ `QUYEN_ANH` có sẵn) — làm cùng vòng sửa 4 nếu C4 đồng ý.
+
 **C1–C3 ĐÃ TRẢ LỜI (chat POS, 17.12 — chat ghi phiếu sau, máy không sửa phiếu):**
 - C1 — đồng ý: phiếu này = 2a (máy chủ + bất biến), gộp trước; chat mở phiếu `HOAN-TIEN-2b` (bản mẫu + màn quầy + in phiếu chi; duyệt chung
   trả `hoan`) ngay sau khi 2a gộp.
@@ -634,5 +813,10 @@ Câu hỏi gốc (giữ để đối chiếu):
 - (soát vòng 2, nghi ngờ) Nhân viên không tự rút yêu cầu hoàn gửi nhầm (đơn khoá `DANG_CHO_DUYET` tới khi duyệt / từ chối / hết 240 phút). Đề xuất 2b.
 - (soát vòng 2, nghi ngờ) `chanDon` không xét đơn App còn đang làm (`tien_trinh`). Chưa đọc kỹ đường App — đề xuất việc sau.
 - (vòng sửa 2) Neo đột biến của việc CŨ trôi thêm: HUY-LIEN-2 `VS-QUYEN-LOAI-BO-HUY` (dòng `coQuyenLoai` viết lại thành bảng `QUYEN_LOAI`).
+  Soát vòng 3 đếm thêm 3 neo trôi chưa ghi: HUY-LIEN-2 `BV-MOT-VI-TU-KIEM`, `BV-GHI-HHL-DIEU-KIEN`; LAM-LAI-1 `BV-nguoi-duyet-cai-dat` (máy chưa tự đếm
+  lại — làm ở vòng sửa 4 nếu C4 đồng ý).
+- (soát vòng 3, nghi ngờ) `server/routes/giaoHang.js` `cachHuyDon` còn xét "có tài khoản" bằng `!order.customer_phone` (cùng lỗ `hoanVi` ở trên). Ngoài phiếu.
+- (soát vòng 3, nghi ngờ) `server/nd/cauNoi.js` có bản `coQuyen` riêng (có từ trước, ngoài phiếu); `server/utils/danhSachQuyen.js` mô tả `approve_refund` chưa
+  nói quyền này nay quyết cả duyệt hoàn ở Việc › Cần duyệt (màn phân quyền của chủ quán).
 - (soát vòng 1, nghi ngờ) I8 chấp nhận khoảng điểm trên đơn có khoản hoàn (dung sai làm tròn qua nhiều lần hoàn) — lỗi trừ thiếu NHỎ trong khoảng đó
   I8 không bắt; phần trừ điểm có ca riêng H10a–b, H11b–d, H12b (số tính tay).
