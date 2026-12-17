@@ -285,20 +285,23 @@ async function themLenhLamLai(tx, { orderId, id, nguoi }) {
   return true;
 }
 
-/** LAM-LAI-1: trạm CHƯA bật — mỗi lần quầy in tờ làm lại bằng trình duyệt ghi một lần in (lệnh 'in_tay', to_so = −id) để tờ sau ghi đúng
- *  "IN LẠI · LẦN n" (luật 4) — cùng bộ đếm với đường trạm. Lượt chưa làm / trạm đang bật → null. → { du_lieu, loai, in_lai, lan }. */
+/** LAM-LAI-1: trạm CHƯA bật (đường gọi kiểm — duongLamLai) — mỗi lần quầy in tờ làm lại bằng trình duyệt ghi một lần in mỗi loại tờ (lệnh 'in_tay',
+ *  to_so = −id) để tờ sau ghi đúng "IN LẠI · LẦN n" (luật 4). Đếm THEO TỪNG LOẠI TỜ như trạm (themMot: order_id + loai + to_so); lần in tính NGAY trong
+ *  câu ghi (một câu = nguyên tử) → hai lần bấm đua nhau ra hai lần khác nhau, không trùng. Chỉ lượt ĐÃ LÀM → khác: null.
+ *  → { du_lieu, to: [{ loai, lan, in_lai }] } (loại tờ đang bật ở Cài đặt in; tắt cả → to rỗng). */
 async function inTrinhDuyetLamLai(id, nguoi) {
   const l = await queryOne("SELECT id, don_hang_id FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'", [id]);
-  if (!l || (await docTram()).ma_bam) return null;
-  const du = await duLieuLamLai(id);
+  const du = l ? await duLieuLamLai(id) : null;
   if (!du) return null;
-  const loai = await loaiLamLai({ queryOne });
-  const lan = so((await queryOne('SELECT MAX(lan) AS m FROM pos_lenh_in WHERE order_id = ? AND to_so = ?', [l.don_hang_id, -id]))?.m) + 1;
-  for (const t of loai) {
-    await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in, trang_thai, xu_ly_boi, xong_luc)
-      VALUES (?, ?, ?, 1, ?, ?, 'quay', ?, ?, ?, 'in_tay', ?, ?)`, [l.don_hang_id, t, -id, lan, lan > 1 ? 1 : 0, getNow(), nguoi, lan - 1, nguoi, getNow()]);
+  const to = [];
+  for (const loai of await loaiLamLai({ queryOne })) {
+    const r = await run(`INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in, trang_thai, xu_ly_boi, xong_luc)
+      SELECT ?, ?, ?, 1, m + 1, m > 0, 'quay', ?, ?, m, 'in_tay', ?, ? FROM (SELECT COALESCE(MAX(lan), 0) AS m FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND to_so = ?)`,
+      [l.don_hang_id, loai, -id, getNow(), nguoi, nguoi, getNow(), l.don_hang_id, loai, -id]);
+    const lan = so((await queryOne('SELECT lan FROM pos_lenh_in WHERE id = ?', [Number(r.lastInsertRowid)]))?.lan);
+    to.push({ loai, lan, in_lai: lan > 1 });
   }
-  return { du_lieu: du, loai, in_lai: lan > 1, lan };
+  return { du_lieu: du, to };
 }
 
 /** VIEC-DUYET-1: lệnh in MỘT tờ gift card đã duyệt, TRONG giao dịch duyệt (tx) — duyệt và lệnh in cùng thành / cùng huỷ. → id lệnh. */
@@ -485,4 +488,4 @@ async function danhSach() {
 }
 
 module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
-  docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, duLieuLamLai, inTrinhDuyetLamLai };
+  docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, duLieuLamLai, inTrinhDuyetLamLai, loaiLamLai };
