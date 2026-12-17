@@ -31,7 +31,7 @@ DOT_BIEN = [
   ('BV-dong-topping', [(LL, 'i.dong_cha_id == null && Number(i.product_id) > 0))) {', 'Number(i.product_id) > 0))) {', 1)], r'✗ A3 '),
   ('BV-don-huy-khi-tao', [(LL, "  if (DON_HONG.includes(o.status)) return huy(409, 'DON_DA_HUY'", "  if (false) return huy(409, 'DON_DA_HUY'", 1)], r'✗ E10b '),
   ('BV-app-chua-nhan', [(LL, "  if (await appChuaNhan(tx, orderId)) return huy(409, 'CHUA_NHAN'", "  if (false) return huy(409, 'CHUA_NHAN'", 1)], r'✗ A5 '),
-  ('BV-mon-khong-con-ban', [(LL, "  if (mat) return huy(409, 'MON_KHONG_CON_BAN'", "  if (false) return huy(409, 'MON_KHONG_CON_BAN'", 1)], r'✗ C4 '),
+  ('BV-mon-khong-con-ban', [(LL, "  if (mat) return huy(409, 'MON_KHONG_CON_BAN'", "  if (false) return huy(409, 'MON_KHONG_CON_BAN'", 1)], r'✗ C4b '),
   # ── trần số ly ──
   ('BV-chan-so-ly', [(LL, '+ ? <= i.quantity`', '+ ? <= i.quantity + 99`', 1)], r'✗ G[23] '),
   # ── trừ kho như bán ──
