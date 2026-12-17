@@ -68,3 +68,5 @@ có
 - LAM-LAI-1 (đang code) làm cơ chế "người gửi chọn người duyệt": cột `pos_yeu_cau.nguoi_duyet_chon` + MỘT hàm dùng chung ở `server/viec/` (thẻ, chuông, cổng duyệt).
   HOAN-TIEN-2 **dùng lại đúng cột và hàm đó**, không làm cơ chế thứ hai. Nếu lúc code LAM-LAI-1 chưa gộp: hỏi trong `## Câu hỏi`, đừng tự dựng song song.
 - Bước nâng cấp: LAM-TRON-1 dùng 090, LAM-LAI-1 dùng 091 → HOAN-TIEN-2 dùng số trống kế tiếp sau khi chat ghép main.
+- (17.12 15:10) LAM-LAI-1 đã gộp (#241) — cột `pos_yeu_cau.nguoi_duyet_chon` + hàm chọn người duyệt đã có ở main (`server/viec/`): GỌI lại. LAM-TRON-1a đã gộp (#242):
+  đường hoàn tiền mặt phải theo `tienMatHoan` / `huyTienLe` của LAM-TRON (phần lẻ đã vào ví để nguyên ở ví; tiền thừa 'cho' không hoàn hai lần). Bước nâng cấp dùng 093.
