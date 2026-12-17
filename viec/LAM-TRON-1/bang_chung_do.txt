@@ -71,3 +71,12 @@ Kết quả trên bản mẫu GỐC (ban_mau_pos.html tại b76935e3, chưa áp 
   ✗ két 43.000đ · ✗ 42.250 → 42.000 (2 ca) · ✗ khách có TK tròn lên / "vào ví khách" / dòng Tiền lẻ cộng vào ví
   ✓ đưa 50.000 sang xem trước · ✓ (K5) chuyển khoản không làm tròn · ✓ (K5) tròn sẵn 42.000 không ô làm tròn · ✓ (K5) tròn sẵn bill không dòng
   (4 ca xanh trên gốc là ca "giữ như cũ" — đúng ý: chúng khoá luồng không được đổi)
+
+SỐ CA cong_cu/thu_gia_lap.js: 190
+Kết quả trên gốc (cây 7df80bf + bài mới, Q3 duyệt 339f6505): 187 đạt · 3 hỏng
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 20 bất biến · ĐẠT" — thoát 0 · Giả lập: 33 kịch bản · 19 bất biến · ĐẠT
+  ✗ T0 --den-kb 0 … "Giả lập: 0 kịch bản · 20 bất biến · ĐẠT" — thoát 0 · Giả lập: 0 kịch bản · 19 bất biến · ĐẠT
+  ✗ T9c --luot 4 --den-kb 0 (biên) … "Lượt 4: KB  · 20 bất biến · ĐẠT" — thoát 0 · Lượt 4: KB  · 19 bất biến · ĐẠT
+  (Lần chạy gốc đầu tiên: ca tổng "thoát null" — lượt đầy đủ bị ngắt lúc máy bận, không đúng lý do → chạy lại, lần 2 sạch như trên.)
+Bản GỐC bài này trên code mới: 187 · 3 hỏng (cùng 3 ca, in "20" mà bài đòi "19") → bài sửa thường (§6.8), không thuộc "## Bài thử cũ sửa".
+Trên HEAD 13659c2a: 190 đạt · 0 hỏng.
