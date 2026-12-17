@@ -44,7 +44,7 @@ DOT_BIEN = [
   ('VS-TAO-DON-NAP-TRON', [(O, TRON_O, TRON_O.replace(' && !goiNap', ''), 1)], r'✗ B12 ', B),
   ('VS-TAO-DON-VAO-VI-SAI', [(O, TRON_O, TRON_O.replace('{ vaoVi: !!phone }', '{ vaoVi: false }'), 1)], r'✗ B5 ', B),
   ('BV-GHI-VI-LE', [(O, "if (tron?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'✗ B5 ', B),
-  ('BV-MA-BILL-CHO', [(O, "if (tron?.trang_thai === 'cho') signupCode = await ghiMaBill(tx", 'if (false) signupCode = await ghiMaBill(tx', 1)], r'✗ B1d ', B),
+  ('BV-MA-BILL-CHO', [(O, "if (tron?.trang_thai === 'cho') signupCode = await ghiMaBill(tx", 'if (false) signupCode = await ghiMaBill(tx', 1)], r'✗ I1 ', B),
   ('VS-TRA-LAI-THO', [(O, '? Number(cash_received) - (Number(cash_amount) + tron.lam_tron) : change_amount;', '? Number(cash_received) - Number(cash_amount) : change_amount;', 1)],
    r'✗ B11 ', B),
   # ── huỷ / hoàn / đơn thử ──
@@ -53,13 +53,13 @@ DOT_BIEN = [
   ('BV-HUY-TIEN-LE', [(O, '  await huyTienLe(tx, order, { thu, nguoi: user.username, now });', '', 1)], r'✗ E1 ', B),
   ('VS-DON-THU-KHONG-THU-HOI', [(O, "if (thu && order.tien_le_trang_thai === 'vao_vi'", "if (false && order.tien_le_trang_thai === 'vao_vi'", 1)], r'✗ E5 ', B),
   ('BV-TIEN-DA-TRA', [(TD, ' + Math.min(0, Number(order.lam_tron || 0))', '', 1)], r'✗ E7 ', B),
-  ('VS-TIEN-DA-TRA-CONG-LEN', [(TD, 'Math.min(0, Number(order.lam_tron || 0))', 'Number(order.lam_tron || 0)', 1)], r'✗ E8 ', B),
+  ('VS-TIEN-DA-TRA-CONG-LEN', [(TD, 'Math.min(0, Number(order.lam_tron || 0))', 'Number(order.lam_tron || 0)', 1)], r'✗ E8b ', B),
   # ── đối soát két + khối làm tròn ──
   ('BV-KET-THEO-LAM-TRON', [(DS, "'cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount'", "'cash_amount' : 'transfer_amount'", 1)], r'✗ D1 ', B),
   ('VS-QUAN-BOT-SAI-DAU', [(DS, 'COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0', 'COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0', 1)],
    r'✗ D2 ', B),
   ('VS-CHO-HET-HAN-DAO', [(DS, '> ?) AS lt_cho', '<= ?) AS lt_cho', 1)], r'✗ D2 ', B),
-  ('BV-DON-THU-KET', [(DT, 'DATE(o.created_at) AS ngay, o.cash_amount + COALESCE(o.lam_tron, 0)', 'DATE(o.created_at) AS ngay, o.cash_amount', 1)], r'✗ E4 ', B),
+  ('BV-DON-THU-KET', [(DT, 'DATE(o.created_at) AS ngay, o.cash_amount + COALESCE(o.lam_tron, 0)', 'DATE(o.created_at) AS ngay, o.cash_amount', 1)], r'✗ I3 ', B),
   # ── hoá đơn ──
   ('BV-DUNG-LAM-TRON', [(HD, 'const lamTron = await dungLamTron(o);', 'const lamTron = null;', 1)], r'✗ C1 ', B),
   ('VS-THANH-TOAN-THO', [(HD, 'thanh_toan: so(o.total) + lt', 'thanh_toan: so(o.total)', 1)], r'✗ C1 ', B),
