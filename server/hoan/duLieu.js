@@ -76,6 +76,8 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
   if (k.soTien > tran) return loi(400, 'VUOT_TRAN', `Chỉ hoàn được tối đa ${tinh.tien(tran)}`);
   const chon = lamThang ? null : await V().timNguoiDuyetChon(tx, LOAI, user.username, nguoiDuyet);
   if (!lamThang && !chon) return loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
+  // soát vòng 3 (C4): làm thẳng → người duyệt = chính chủ quán (KHÔNG để trống: trống = "ai cũng thấy" của CHON → lộ số TK khách ở "Đã xử lý hôm nay")
+  const duyetBoi = lamThang ? user.username : chon.username;
   await V().ghiHetHan(tx, luc);
   if (lamThang && await tx.queryOne("SELECT 1 AS c FROM pos_yeu_cau WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho'", [LOAI, o.id])) {
     return loi(409, 'DANG_CHO_DUYET', 'Đơn này đang có yêu cầu hoàn chờ duyệt — duyệt hoặc từ chối nó ở Việc › Cần duyệt');
@@ -84,7 +86,7 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
   const duLieu = JSON.stringify({ so_tien: k.soTien, cach: k.cach, tai_khoan: k.taiKhoan, ma_don: o.code });
   const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, du_lieu, nguoi_duyet_chon,
     trang_thai, nguoi_xu_ly, xu_ly_luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-  [LOAI, o.id, o.customer_phone || null, o.code, LOAI, k.lyDo, user.username, luc, lamThang ? luc : viecTinh.congPhut(luc, phut), duLieu, chon?.username ?? null,
+  [LOAI, o.id, o.customer_phone || null, o.code, LOAI, k.lyDo, user.username, luc, lamThang ? luc : viecTinh.congPhut(luc, phut), duLieu, duyetBoi,
     lamThang ? 'duyet' : 'cho', lamThang ? user.username : null, lamThang ? luc : null]);
   if (r.changes !== 1) return loi(409, 'DANG_CHO_DUYET', 'Đơn này đang có yêu cầu hoàn chờ duyệt — chờ người duyệt, không gửi lại');
   const id = Number(r.lastInsertRowid);
@@ -155,13 +157,16 @@ async function inPhieuChi(tx, id, nguoi, luc) {
 }
 
 /** Ảnh biên lai chuyển khoản — gắn MỘT lần (câu ghi có điều kiện `anh IS NULL`). */
-/** Q10: chỉ người duyệt khoản (pos_hoan_tien.nguoi) hoặc quản lý / chủ quán gắn ảnh — ảnh gắn một lần, nhân viên gắn nhầm là khoá mất chỗ ảnh thật. */
+/** Q10: chỉ người duyệt khoản (pos_hoan_tien.nguoi) hoặc quản lý / chủ quán gắn ảnh — ảnh gắn một lần, nhân viên gắn nhầm là khoá mất chỗ ảnh thật.
+ *  C5 (chat 17.12): người XEM ảnh (thường có số TK + tên khách) = người được gắn — MỘT vị từ cho gắn + xem. */
 const QUYEN_ANH = ['owner', 'manager'];
+const duocAnh = (user, h) => QUYEN_ANH.includes(user.role) || h.nguoi === user.username;
+const KHONG_QUYEN_ANH = [403, 'KHONG_QUYEN_ANH'];
 async function ganAnh(tx, id, anh, user, luc) {
   const nguoi = user.username;
   const h = await docKhoan(tx, id);
   if (!h) return loi(404, 'KHONG_THAY', 'Không thấy khoản hoàn');
-  if (!QUYEN_ANH.includes(user.role) && h.nguoi !== nguoi) return loi(403, 'KHONG_QUYEN_ANH', 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán gắn ảnh biên lai');
+  if (!duocAnh(user, h)) return loi(...KHONG_QUYEN_ANH, 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán gắn ảnh biên lai');
   if (h.cach !== 'chuyen_khoan') return loi(409, 'KHONG_PHAI_CK', 'Ảnh biên lai chỉ cho khoản hoàn chuyển khoản');
   const u = await tx.run('UPDATE pos_hoan_tien SET anh = ?, anh_kieu = ?, anh_nguoi = ?, anh_luc = ? WHERE id = ? AND anh IS NULL', [anh.buf, anh.kieu, nguoi, luc, id]);
   if (u.changes !== 1) return loi(409, 'DA_CO_ANH', 'Khoản này đã có ảnh biên lai');
@@ -169,8 +174,9 @@ async function ganAnh(tx, id, anh, user, luc) {
   return { ok: true };
 }
 
-async function docAnh(csdl, id) {
-  const h = await csdl.queryOne('SELECT anh, anh_kieu FROM pos_hoan_tien WHERE id = ?', [id]);
+async function docAnh(csdl, id, user) {
+  const h = await csdl.queryOne('SELECT nguoi, anh, anh_kieu FROM pos_hoan_tien WHERE id = ?', [id]);
+  if (h && !duocAnh(user, h)) return loi(...KHONG_QUYEN_ANH, 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán xem ảnh biên lai');
   if (!h?.anh) return loi(404, 'KHONG_CO_ANH', 'Khoản này chưa có ảnh biên lai');
   return { anh: `data:${h.anh_kieu};base64,${Buffer.from(h.anh).toString('base64')}` };
 }
