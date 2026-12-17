@@ -290,7 +290,35 @@ Những gì mình đã soát trong các commit KENH-1b (55278a2..HEAD, không t�
 ```
 SOÁT BẢO MẬT: ĐẠT
 
+## Đổi bất biến I21 → I22 (phiếu ce86b7e — chat ghi 17.12)
+- Đổi ĐỦ: `cong_cu/gia_lap/bat_bien.js` (hàm `async I22`, 2 chú thích), `server/utils/doiSoat.js` (AP_DUNG_TU, KHOA), `server/nang_cap/089_ban_kenh.js`
+  (chú thích), bộ kiểm trước khi giao (chú thích dòng đăng ký), bài thử thu_gia_lap / thu_KENH1b / thu_DOISOAT1, neo + tên đột biến (VS-I22-*).
+  grep "I21" ngoài `viec/` → 0 chỗ. Số "N bất biến" để theo nhánh (chat cộng lúc ghép). Bước 090_kenh_chuyen.js trùng số LAM-TRON-1 — KHÔNG đổi (chat đổi lúc ghép).
+- Sau đổi (214f64f): thu_KENH1b 109·0 · thu_DOISOAT1 140·0 · thu_gia_lap 210·0 · thu_KENH1a 97·0; gốc giữ 15·94 / 138·2 / 188·22; đột biến 74/74 BẮT
+  (đối chứng XANH cả ba bài) — `bang_chung_do.txt` mục 9.
+
+## Kiểm cuối (HEAD 1bd7ce7)
+- Đột biến: `python3 viec/KENH-1b/dot_bien.py` → TỔNG 74 · BẮT 74 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Bộ kiểm `--day-du` (chạy MỘT MÌNH, 05:12:38 → 05:33:00 = 20 phút 22 giây) → PASS 233 · FAIL 0 · CẢNH BÁO 2 (hai cảnh báo có từ trước — mục Phát hiện);
+  thu_KENH1b 2,9 s · thu_gia_lap 88,0–90,8 s.
+- Cổng, mốc `2c1f2df^` (cha commit PHIEU đầu) → CỔNG ĐỎ (CHẠY) — 14 lý do:
+  ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:   (đầu ra rỗng — hết giờ 900 s của cổng)
+  ✗ [A16] viec/KENH-1b/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH3.js: <N>"   (và 12 dòng cùng dạng: thu_DONGOP1, thu_GIAODIEN2, thu_GIAODIEN4,
+  thu_GONMENU1, thu_GONMENU2, thu_HUYLIEN1, thu_KENH1a, thu_KHO1, thu_KHO2b, thu_KHO2c, thu_NDAPI1, thu_SAOLUU2 — bài của việc KHÁC, vào khoảng này do chat ghép
+  main 39a51ac / 55278a22 vào nhánh)
+- Cổng, mốc `55278a2` (bản main ghép gần nhất — đúng phần PR so với main) → CỔNG ĐỎ (CHẠY) — 1 lý do:
+  ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:   (đầu ra rỗng — hết giờ 900 s; chạy riêng 20 phút 22 giây, XANH PASS 233)
+  Mọi phép khác của cổng qua. A13 hết giờ do TỔNG thời gian bộ kiểm trên máy mây này, không do phép nào hỏng (KENH-1b góp 2,9 s) — Phát hiện.
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Phát hiện
+- **Cổng A13 hết giờ trên máy mây** (timeout 900 s của cổng): `--day-du` chạy một mình 20 phút 22 giây (bài chậm nhất: thu_gia_lap 90,8 s · thu_HIENTHI1 35,4 s ·
+  thu_TRAMMAC1 34,9 s · thu_cong 33,5 s …). Khung đóng băng → không sửa; đề xuất: đo lại trên máy CI của PR, nâng giới hạn A13 hoặc chạy bài thật song song ở việc
+  khung sau.
+- **thu_gia_lap gần hạn khi chạy chồng**: một mình 88–91 s; chạy cùng lúc bộ đột biến từng ra 108,4 s và cảnh báo "gần hạn" — không nới (K8), chỉ ghi để chủ quán biết.
+- **Bước nâng cấp 090 trùng số với LAM-TRON-1** (`090_kenh_chuyen.js` / `090_lam_tron.js`) — chat ghi sẽ đổi lúc ghép; máy không đổi.
+- **Khoá trùng tên bất biến** (vụ I21): `BAT_BIEN` là một đối tượng JS — hai nhánh cùng thêm `async I21` thì bản sau ĐÈ bản trước im lặng. Đề xuất KHOÁ ngoài Phạm
+  vi: thêm phép vào bộ kiểm trước khi giao, đếm mỗi `async I<n>(` trong `cong_cu/gia_lap/bat_bien.js` đúng một lần (ca đỏ: chép một hàm I6 thành hai).
 - **thu_KENH1a.js chưa đăng ký trong `kiem_tra_truoc_khi_giao.js`** (có từ KENH-1a — soát vòng 1 lỗi 3). KENH-1b chỉ đăng ký bài của mình; bài 1a xanh 97·0
   (chạy tay lượt này). Đề xuất: đăng ký ở việc kế tiếp chạm KENH.
 - **Dự kiến về tuần ở Đối soát (`doiSoat.js` tongHop `don_san`, SQL KENH-1a) chỉ lọc `status = 'completed'`, không gọi `sqlKhongThu`** — hôm nay khớp
@@ -312,3 +340,50 @@ SOÁT BẢO MẬT: ĐẠT
 - (đã trả lời 17.12 — chat ghép main vào nhánh, commit 39a51ac) nhánh chưa có code KENH-1a.
 - **Q1–Q7 ở `ke_hoach.md` mục 9** (mỗi câu có đề xuất). **Q1 cần trước khi làm**: thêm 9 file vào `## Phạm vi` (2 file luật ghi đúng tên: `cong_cu/gia_lap/bat_bien.js`,
   `cong_cu/thu_gia_lap.js`; 4 file giao diện ngoài Phạm vi; 3 file bản mẫu). Không có Q1 thì I6/I21, ô giá, tem, 2 tờ đều không làm được.
+- **Push bị từ chối, người gác chặn rebase (GIT-LENH) — chờ chat xử lý phía GitHub.** GitHub `viec/KENH-1b` = 7d230f4 + ce86b7e (phiếu "Chat ghi thêm"); máy = 7d230f4 +
+  các commit 2e2657d … 1bd7ce7 và commit ghi sổ này (chưa push — việc I22 đã làm trong 214f64f). Đề xuất: chat đưa nhánh GitHub về 7d230f4 (ghi chú I22 đã làm theo)
+  để máy push tua thẳng, rồi chat ghi lại mục "Chat ghi thêm" vào phieu.md — hoặc cách khác chat chọn.
+
+## Thử tay trên điện thoại (chủ quán)
+1. Báo cáo › nút "Kênh bán" › chọn Tuần (tuần có đơn sàn) › gõ số sàn đã chuyển vào ô "Sàn đã chuyển" của một dòng › Lưu → lệch hiện ngay; lệch quá 1.000đ thì chữ
+   lệch đỏ; gõ lại số khác → sổ thêm dòng mới, báo cáo dùng số mới nhất.
+2. Cài đặt › Kênh bán › bảng giá kênh › ô "Giá riêng" của một món gõ "28.000" › Lưu (PIN chủ quán) → giá kênh của món hiện 28.000đ (trước đây thành 28đ).
+3. Báo cáo › Đối soát › Tuần → có thẻ "Sàn chuyển về (tuần)"; thanh 6 nút của màn Báo cáo không tràn trên điện thoại.
+
+## Báo cáo 7 mục
+VIỆC:        KENH-1b — báo cáo từng sàn (ngày / tuần / tháng) + đối soát tiền sàn chuyển theo tuần + SỬA TRƯỚC (lỗ còn lại của KENH-1a)
+ĐÃ SỬA:      server/kenh/duong.js — GET /kenh/bao-cao (view_reports, BAO_CAO_SAI, ≤ 366 ngày) + POST /kenh/doi-soat (danh sách trắng, ma_gui + motLan, chỉ INSERT,
+             DOI_SOAT_SO_TIEN_SAI, du_kien_ve theo tinh.vaoTien) · server/kenh/tinh.js — LECH_TO_DO, lechSan, vaoTien, gomBaoCao · server/kenh/duLieu.js — donBaoCao,
+             chuyenTrongKhoang (dòng mới nhất), ghiChuyen · server/nang_cap/090_kenh_chuyen.js — bảng pos_kenh_chuyen · routes/backup.js — sao lưu + không khôi phục ·
+             utils/xoaTaiKhoan.js — CHU_TU_DO ghi_chu · utils/doiSoat.js — I22 + "sàn chuyển về" theo tuần · cong_cu/gia_lap/bat_bien.js — I6 cộng san_tra, I22 đơn sàn ·
+             client: Reports.jsx (tab Kênh bán, thẻ "Sàn (trả sau)"), Kenh/BaoCaoKenh.jsx, Kenh/CaiDatKenh.jsx (docGiaRieng), BanHang/kenh.js (soDong, docGiaRieng),
+             BanHang/ManKetThuc.jsx (đơn sàn luôn 2 tờ — một vị từ, tiêu đề), utils/hoaDon.js, utils/inPhieu.js + InPhieu.jsx (số nội bộ trên tem / phiếu pha chế),
+             InvoicePreview / InvoicePrint (nhãn "Sàn <kênh>"), DoiSoat.jsx + doiSoatSan.js, utils/api.js (kenhApi.baoCao / ghiChuyen) · client/dist build lại.
+BÀI THỬ:     chạy trên gốc 55278a2 → ĐỎ: thu_KENH1b 15 đạt · 94 hỏng · thu_gia_lap 188 · 22 · thu_DOISOAT1 138 · 2 (bang_chung_do.txt mục 4, 7, 8, 9);
+             sau khi vá (HEAD 1bd7ce7) → XANH: thu_KENH1b 109·0 · thu_gia_lap 210·0 · thu_DOISOAT1 140·0 · thu_KENH1a 97·0 · bản mẫu 337·0; đột biến 74/74 BẮT;
+             --day-du PASS 233 · FAIL 0; cổng (mốc 55278a2) chỉ đỏ A13 hết giờ 900 s.
+ĐÃ RÀ K4:    grep "order.kenh" ManKetThuc.jsx → 2 chỗ (vị từ, tên) — một nguồn; grep "pos_kenh_chuyen" server/ → 4 file (B26b) + đường sqlite_master chuanHoaGio (ghi
+             chú, không đụng so_tien); grep "vaoTien" → gomBaoCao + POST (B2b + 2 đột biến); grep "SO_TIEN_SAI" → 2 chỗ mã chung; grep "I21" ngoài viec/ → 0;
+             grep "docGiaRieng" CaiDatKenh.jsx → 2 (import + gọi), "kenhApi.giaRieng(" → 1.
+CHƯA KIỂM:   dữ liệu Turso thật (AP_DUNG_TU.I22 = null dựa trên "chưa đơn sàn nào trên quầy thật"); tem 7pt trên máy in thật; bảng 14 cột + thanh 6 nút trên điện thoại
+             390px; đường chuanHoaGio trên pos_kenh_chuyen không có đột biến (chỉ đọc code); A13 của cổng hết giờ — --day-du chỉ xanh khi chạy riêng (20 phút 22 giây);
+             CHƯA PUSH các commit sau 7d230f4 (người gác chặn rebase — chờ chat).
+GIT:         1bd7ce70 KENH-1b: bang chung do muc 9 — doi I21 -> I22, so do tren goc khong doi
+             214f64f7 KENH-1b: doi bat bien I21 -> I22 (phieu ce86b7e: trung ten voi LAM-TRON-1) — ham, chu thich, khoa doi soat, bai thu, neo dot bien
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+
+## Bài học
+- **KHOÁ (đã làm, trong Phạm vi)** — gom N chỗ về MỘT vị từ thì mỗi CHỖ GỌI có một ca mà hai vị từ cho số khác nhau + đột biến thay vị từ ở chỗ gọi đó: B2b (tuần có
+  đơn "Sàn huỷ") + VS-POST-VE-GOM-HUY / VS-POST-VE-MOI-DON. Lý do: soát vòng 3 dựng đột biến SỐNG trên POST /kenh/doi-soat.
+- **KHOÁ (đề xuất, ngoài Phạm vi)** — bộ kiểm trước khi giao: mỗi `async I<n>(` trong `cong_cu/gia_lap/bat_bien.js` đúng một lần; ca đỏ: hai hàm cùng tên. Lý do:
+  hai nhánh song song cùng thêm I21, đối tượng JS đè im lặng — chỉ lộ nhờ chat đọc chéo.
+- **NGUYÊN TẮC (K3, đề xuất KHUON_LOI.md)** — phép dò mã nguồn cho một lời gọi hàm phải khoá NGUỒN của hàm (dòng import) và SỐ lời gọi, không chỉ "có một lời gọi đúng
+  dạng". Đã gây: Q15 xanh với hàm `docGiaRieng` giả khai báo trong file (VS-CDK-GIA-BONG). Dấu hiệu: regex chỉ soi thân một hàm.
+- **NGUYÊN TẮC (K1/K4, đề xuất KHUON_LOI.md)** — khẳng định "duy nhất / không SQL động nào khác" về một bảng phải grep cả đường lấy danh sách bảng theo sqlite_master
+  (chuanHoaGio, khôi phục), không chỉ grep tên bảng. Đã gây: chú thích ghiChuyen + tên ca B26b sai ở vòng sửa 2.
+- **NGUYÊN TẮC (K2, đề xuất KHUON_LOI.md)** — ca giao diện "không có chữ X" so ĐÚNG phần tử (thẻ h2), không dò cả màn: T6b đỏ oan sau vá vì hoá đơn sàn có dòng thật
+  "Đã thanh toán qua GrabFood". Đã truy nguyên trước khi sửa (in chuỗi thật), sửa phép không sửa code.
+- **BỎ** — 7 lần B-PHANTICH / 4 B-CHUONGTRINH (gộp lệnh chạy script với lệnh khác, vòng for): luật đã có trong skill, lỗi thao tác của máy; một dòng: tách lệnh.
+- **BỎ** — người gác chặn merge / rebase khi chat sửa phiếu song song: chủ ý của khung ("gộp là việc của chủ quán"); chat xử lý phía GitHub.
+
+HEAD ĐÃ KIỂM: 1bd7ce70
