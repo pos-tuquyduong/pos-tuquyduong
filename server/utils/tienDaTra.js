@@ -35,15 +35,20 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
   return dong.map((d, i) => ({ ...d, da_tra: du[i] ? gia[i] : tongMon > 0 ? Math.floor((gia[i] * Math.max(0, tra)) / tongMon) : 0 }));
 }
 
-/**
- * Khoản hoàn VÍ khi huỷ / xoá / duyệt hoàn → { me, con, coGoi }.
- * - Đơn có gói mua: khách đã trả (total − nợ) − giá trị gói đã dùng (giá đã trả gói × lượt đã lấy ÷ tổng lượt) — Q4, H2.
- *   Đơn khác: `viDaTra` (phần đơn đã trả bằng ví — như trước P26c).
- * - Trừ số đã đền của đơn (báo sự cố "Hoàn tiền"), không dưới 0 — H4.
- * - Ví mẹ nhận trước, tối đa phần mẹ đã trả; phần còn lại vào ví khách của đơn.
- */
-/** LAM-TRON-1 — hàm ở routes/orders.js (require lười: orders.js nạp file này). */
-const tienMatHoan = (order) => require('../routes/orders').tienMatHoan(order);
+/** LAM-TRON-1: tiền mặt khách thật đã đưa mà còn phải trả lại khi huỷ = cash_amount + lam_tron, trừ phần lẻ đã vào ví / đã nhận qua mã (để nguyên trong
+ *  ví — chủ quán X4). Vãng lai −250 → 42.000; chờ nhận (cho / huy) → 43.000; có TK vào ví → 42.750. Đơn cũ (NULL) = cash_amount.
+ *  HOAN-TIEN-2: MỘT hàm cho huỷ (orders.js chiaHoan), trần hoàn có duyệt (server/hoan/) và trần soTienHoan — dời từ routes/orders.js về đây. */
+function tienMatHoan(order) {
+  const lt = Number(order.lam_tron || 0);
+  const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
+  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);
+}
+
+/** P26b (Q8): đơn có gói / thẻ hội viên → không hoàn qua yêu cầu (dùng Huỷ đơn). HOAN-TIEN-2: MỘT vị từ cho duyệt hoàn cũ (refunds.js) và hoàn có duyệt
+ *  (server/hoan/) — dời từ routes/refunds.js về đây. */
+const coGoi = async (tx, orderId) => !!(await tx.queryOne(
+  `SELECT 1 FROM pos_customer_packages WHERE order_id = ? UNION ALL SELECT 1 FROM pos_membership_purchases WHERE order_id = ? LIMIT 1`,
+  [orderId, orderId]));
 
 /** HOAN-TIEN-2 — Σ khoản hoàn có duyệt (pos_hoan_tien, MỌI cách) của đơn. */
 async function hoanNgoaiDaGhi(tx, orderId) {
@@ -58,6 +63,13 @@ async function daTraSauHoan(tx, order) {
     ? Number(order.total || 0) - Number(order.debt_amount || 0) + tienMatHoan(order) - Number(order.cash_amount || 0) - hoanNgoai : null;
 }
 
+/**
+ * Khoản hoàn VÍ khi huỷ / xoá / duyệt hoàn → { me, con, coGoi }.
+ * - Đơn có gói mua: khách đã trả (total − nợ) − giá trị gói đã dùng (giá đã trả gói × lượt đã lấy ÷ tổng lượt) — Q4, H2.
+ *   Đơn khác: `viDaTra` (phần đơn đã trả bằng ví — như trước P26c).
+ * - Trừ số đã đền của đơn (báo sự cố "Hoàn tiền"), không dưới 0 — H4.
+ * - Ví mẹ nhận trước, tối đa phần mẹ đã trả; phần còn lại vào ví khách của đơn.
+ */
 async function soTienHoan(tx, order, viDaTra) {
   const goi = await tx.query('SELECT package_id, total_qty, delivered_qty FROM pos_customer_packages WHERE order_id = ?', [order.id]);
   let tong = viDaTra;
@@ -126,4 +138,4 @@ async function soTienHoanGoi(tx, cp) {
   return { tong, me, vi, tien_mat: tong - me - vi, don };
 }
 
-module.exports = { tienDaTraTheoDong, tienMatHoan, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };
+module.exports = { tienDaTraTheoDong, tienMatHoan, coGoi, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };
