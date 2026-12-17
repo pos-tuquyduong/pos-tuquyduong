@@ -35,6 +35,34 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
   return dong.map((d, i) => ({ ...d, da_tra: du[i] ? gia[i] : tongMon > 0 ? Math.floor((gia[i] * Math.max(0, tra)) / tongMon) : 0 }));
 }
 
+/** LAM-TRON-1: tiền mặt khách thật đã đưa mà còn phải trả lại khi huỷ = cash_amount + lam_tron, trừ phần lẻ đã vào ví / đã nhận qua mã (để nguyên trong
+ *  ví — chủ quán X4). Vãng lai −250 → 42.000; chờ nhận (cho / huy) → 43.000; có TK vào ví → 42.750. Đơn cũ (NULL) = cash_amount.
+ *  HOAN-TIEN-2: MỘT hàm cho huỷ (orders.js chiaHoan), trần hoàn có duyệt (server/hoan/) và trần soTienHoan — dời từ routes/orders.js về đây. */
+function tienMatHoan(order) {
+  const lt = Number(order.lam_tron || 0);
+  const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
+  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);
+}
+
+/** P26b (Q8): đơn có gói / thẻ hội viên → không hoàn qua yêu cầu (dùng Huỷ đơn). HOAN-TIEN-2: MỘT vị từ cho duyệt hoàn cũ (refunds.js) và hoàn có duyệt
+ *  (server/hoan/) — dời từ routes/refunds.js về đây. */
+const coGoi = async (tx, orderId) => !!(await tx.queryOne(
+  `SELECT 1 FROM pos_customer_packages WHERE order_id = ? UNION ALL SELECT 1 FROM pos_membership_purchases WHERE order_id = ? LIMIT 1`,
+  [orderId, orderId]));
+
+/** HOAN-TIEN-2 — Σ khoản hoàn có duyệt (pos_hoan_tien, MỌI cách) của đơn. */
+async function hoanNgoaiDaGhi(tx, orderId) {
+  return Number((await tx.queryOne('SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ?', [orderId])).n);
+}
+
+/** HOAN-TIEN-2 — phần khách đã trả THẬT (tổng − nợ, tiền mặt theo tienMatHoan) còn lại sau các khoản hoàn có duyệt; null = đơn chưa có khoản nào (đường cũ
+ *  y nguyên — K5). MỘT trần cho huỷ / xoá / duyệt hoàn cũ (soTienHoan) và đền bù (damages.js). Chưa trừ phần đã đền. */
+async function daTraSauHoan(tx, order) {
+  const hoanNgoai = await hoanNgoaiDaGhi(tx, order.id);
+  return hoanNgoai > 0
+    ? Number(order.total || 0) - Number(order.debt_amount || 0) + tienMatHoan(order) - Number(order.cash_amount || 0) - hoanNgoai : null;
+}
+
 /**
  * Khoản hoàn VÍ khi huỷ / xoá / duyệt hoàn → { me, con, coGoi }.
  * - Đơn có gói mua: khách đã trả (total − nợ) − giá trị gói đã dùng (giá đã trả gói × lượt đã lấy ÷ tổng lượt) — Q4, H2.
@@ -54,6 +82,9 @@ async function soTienHoan(tx, order, viDaTra) {
     }
     tong = Number(order.total || 0) - Number(order.debt_amount || 0) - Math.ceil(daDung);
   }
+  // HOAN-TIEN-2: đơn đã có khoản hoàn có duyệt → không trả quá phần còn lại (đã trả THẬT − đã hoàn); đơn không có khoản nào đi y đường cũ (K5)
+  const sau = await daTraSauHoan(tx, order);
+  if (sau != null) tong = Math.min(tong, sau);
   const den = await tx.queryOne(`SELECT COALESCE(SUM(refund_amount), 0) AS n FROM pos_damage_logs WHERE order_id = ? AND action = 'refund'`,
     [order.id]);
   tong = Math.max(0, tong - Number(den.n));
@@ -68,7 +99,9 @@ async function soTienHoan(tx, order, viDaTra) {
  * `discount_code`: đơn cũ dùng quà đổi điểm ở ô mã, đã trả ở câu đầu), rồi mọi grant về `available`.
  */
 async function traLuotMa(tx, order) {
-  if (order.discount_code) {
+  if (order.discount_code_id) {   // MA-GIAM-2: đơn từ HOAN-TIEN-2 lưu id mã đã tiêu → trả ĐÚNG mã đó (kể cả khi mã đã đổi chữ / loại / trị giá)
+    await tx.run('UPDATE pos_discount_codes SET used_count = MAX(0, used_count - 1) WHERE id = ?', [order.discount_code_id]);
+  } else if (order.discount_code) {
     await tx.run(`UPDATE pos_discount_codes SET used_count = MAX(0, used_count - 1)
       WHERE UPPER(code) = UPPER(?) AND discount_type = ? AND discount_value = ?`, [order.discount_code, order.discount_type, order.discount_value]);
   }
@@ -105,4 +138,4 @@ async function soTienHoanGoi(tx, cp) {
   return { tong, me, vi, tien_mat: tong - me - vi, don };
 }
 
-module.exports = { tienDaTraTheoDong, soTienHoan, soTienHoanGoi, traLuotMa };
+module.exports = { tienDaTraTheoDong, tienMatHoan, coGoi, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };

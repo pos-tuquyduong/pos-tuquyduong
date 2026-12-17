@@ -54,7 +54,7 @@ process.on('exit', () => { try { fs.rmSync(TAM, { recursive: true, force: true }
 const CHE_CON = { '--con-het': 'het', '--con-nem': 'nem' }[process.argv[2]];
 if (CHE_CON) { console.log('TAM ' + TAM); if (CHE_CON === 'nem') throw new Error('nem thu'); process.exit(0); }
 const SO_KB = 33;   // P26c: + KB30–KB32 · UUDAI-1: + KB33
-const DONG_DAT = `Giả lập: ${SO_KB} kịch bản · 20 bất biến · ĐẠT`;
+const DONG_DAT = `Giả lập: ${SO_KB} kịch bản · 21 bất biến · ĐẠT`;
 
 let dat = 0;
 const hong = [];
@@ -348,8 +348,8 @@ async function main() {
       && !r.conSong.length && !r.sot.length,
     `${moTaT(r)} · đóng: ${dong.join(',') || '(không có)'}`);
   }
-  k('T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 20 bất biến · ĐẠT"',
-    rongKb.status === 0 && cuoi(rongKb) === 'Giả lập: 0 kịch bản · 20 bất biến · ĐẠT', moTa(rongKb));
+  k('T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 21 bất biến · ĐẠT"',
+    rongKb.status === 0 && cuoi(rongKb) === 'Giả lập: 0 kịch bản · 21 bất biến · ĐẠT', moTa(rongKb));
   k('T5 cha bị SIGKILL (như hẹn 110 s) → mọi con tự thoát trong 15 s, không sót gia_lap_*', t5.daXet && !t5.conSong.length && !t5.sot.length, moTaT(t5));
   k('T6 SIGTERM mọi lượt ngay khi kho đầu tiên vừa tạo → cha thoát 2, dòng cuối là dòng SẬP, mọi con đã chết, không sót gia_lap_*',
     t6.daXet && t6.status === 2 && SAP.test(cuoi(t6)) && !t6.conSong.length && !t6.sot.length, moTaT(t6));
@@ -368,8 +368,8 @@ async function main() {
   ['0', 'x', '(thiếu)'].forEach((g, i) => k(`T9 --luot ${g} → thoát 3, TỪ CHỐI nêu --luot, không sinh lượt nào (không rơi về chế độ cha)`,
     tuChoiLuot(luotHong[i]), moTa(luotHong[i])));
   k(`T9b --luot ${SO_LUOT + 1} (vượt ${SO_LUOT} lượt) → thoát 3, TỪ CHỐI nêu --luot, không sinh lượt nào`, tuChoiLuot(luotVuot), moTa(luotVuot));
-  k(`T9c --luot ${SO_LUOT} --den-kb 0 (biên) → thoát 0, "Lượt ${SO_LUOT}: KB  · 20 bất biến · ĐẠT"`,
-    luotBien.status === 0 && cuoi(luotBien) === `Lượt ${SO_LUOT}: KB  · 20 bất biến · ĐẠT`, moTa(luotBien));
+  k(`T9c --luot ${SO_LUOT} --den-kb 0 (biên) → thoát 0, "Lượt ${SO_LUOT}: KB  · 21 bất biến · ĐẠT"`,
+    luotBien.status === 0 && cuoi(luotBien) === `Lượt ${SO_LUOT}: KB  · 21 bất biến · ĐẠT`, moTa(luotBien));
   // T10 (chat soát thay vòng 4): kich_ban.js nạp hỏng → SẬP thoát 2 như mọi lỗi nạp — không văng thô (node thoát 1 = nhầm KHÔNG ĐẠT).
   const GL_HONG = path.join(TAM, 'gl_hong');
   fs.cpSync(GL, GL_HONG, { recursive: true });
@@ -520,6 +520,21 @@ async function duLieuTay() {
       + " (3, 'D3', 'completed', 'VA', 7000, 0, 0, 0), (4, 'D4', 'cancelled', NULL, 0, 0, 0, 5000), (5, 'D5', 'completed', NULL, 9000, 0, 0, 0), (6, 'D6', 'completed', NULL, 0, 0, 0, 0)",
     "INSERT INTO pos_discount_codes VALUES ('V1', 0), ('V2', 0), ('VS', 1), ('V3', 0), ('VA', 0), ('VC', 0), ('KM', 0)",
     "INSERT INTO pos_voucher_grants (code, used_order_id, so_tien_giam) VALUES ('V1', 1, 20000), ('V2', 1, 5000), ('VS', 1, 8000), ('V3', 2, 10000), ('VA', 3, 7000), ('VC', 5, NULL)"];
+  // KENH-1b I6 (đơn sàn: tiền sàn thu hộ san_tra là một cột tiền của đơn) — Q1 đơn quầy tiền mặt 25.000; S1 đơn sàn 92.000 (cột quầy 0, san_tra 92.000).
+  KHUNG.I6 = ['CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT, total REAL, cash_amount REAL, transfer_amount REAL, balance_amount REAL,'
+      + ' parent_balance_amount REAL, debt_amount REAL, san_tra INTEGER DEFAULT 0)',
+    "INSERT INTO pos_orders VALUES (1, 'Q1', 25000, 25000, 0, 0, 0, 0, 0), (2, 'S1', 92000, 0, 0, 0, 0, 0, 92000)"];
+  // KENH-1b I22 (đơn sàn) — số TAY: S1 GrabFood 2 Trà + 1 Cà phê = giá kênh 102.000, giảm quán 10.000 → tổng 92.000, phí 25.500, thuế 4.590, về 61.910.
+  // S2 đơn sàn "Sàn huỷ" 31.000 (phí 7.750, thuế 1.395, về 21.855) — không hoàn. Q1 đơn quầy tiền mặt có SĐT, có dòng ví, đã huỷ hoàn tiền mặt (không xét).
+  KHUNG.I22 = ['CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT, total REAL, cash_amount REAL, transfer_amount REAL, balance_amount REAL,'
+      + ' parent_balance_amount REAL, debt_amount REAL, san_tra INTEGER DEFAULT 0, customer_phone TEXT, status TEXT, huy_ly_do_ma TEXT)',
+    'CREATE TABLE pos_don_kenh (id INTEGER PRIMARY KEY, order_id INTEGER UNIQUE, kenh_id INTEGER, tong_gia_kenh INTEGER, giam_quan INTEGER, phi INTEGER, thue INTEGER, du_kien_ve INTEGER)',
+    'CREATE TABLE pos_balance_transactions (id INTEGER PRIMARY KEY, customer_phone TEXT, type TEXT, amount REAL, order_id INTEGER)',
+    'CREATE TABLE pos_hoan_tien_mat (id INTEGER PRIMARY KEY, order_id INTEGER UNIQUE, so_tien INTEGER, ly_do_ma TEXT)',
+    "INSERT INTO pos_orders VALUES (1, 'Q1', 25000, 25000, 0, 0, 0, 0, 0, '0900000001', 'cancelled', 'khach_doi_y'),"
+      + " (2, 'S1', 92000, 0, 0, 0, 0, 0, 92000, NULL, 'completed', NULL), (3, 'S2', 31000, 0, 0, 0, 0, 0, 31000, '', 'cancelled', 'san_huy')",
+    'INSERT INTO pos_don_kenh VALUES (1, 2, 1, 102000, 10000, 25500, 4590, 61910), (2, 3, 1, 31000, 0, 7750, 1395, 21855)',
+    "INSERT INTO pos_balance_transactions VALUES (1, '0900000001', 'purchase', -5000, 1)", "INSERT INTO pos_hoan_tien_mat VALUES (1, 1, 25000, 'khach_doi_y')"];
   KHUNG.I12 = KHUNG.I8.slice(2).concat(['CREATE TABLE pos_discount_codes (code TEXT, discount_type TEXT, discount_value REAL, usage_limit INTEGER, max_discount REAL)',
     "INSERT INTO pos_discount_codes VALUES ('MA1', 'fixed', 5000, 1, 2000)"]);
   // P22-23 (I8 luật thu đủ): P1 thu đủ 5 điểm · N1 ghi nợ 0 điểm · F1 Flash đã thu, đã nhận mã, 0 điểm. 10.000đ/điểm, hệ số mặc định 2.
@@ -693,6 +708,35 @@ async function duLieuTay() {
     // soát vòng 2 VOUCHER-3: duyệt hoàn (refunds.js đổi 'refunded'; traLuotMa gỡ used_order_id của voucher, giữ giam_ship) — đơn hoàn KHÔNG xét.
     ['I20 đơn đã hoàn (refunded) còn giảm phí giao 8.000, voucher ship đã gỡ → KHÔNG báo', 'I20', 'I20',
       ["INSERT INTO pos_orders VALUES (7, 'D7', 'refunded', NULL, 0, 0, 0, 8000)"], null, {}],
+    // KENH-1b — I6 cộng tiền sàn thu hộ (san_tra); ±1đ như mọi đơn (orders.js POST /: `Math.abs(paymentSum - total) > 1`).
+    ['I6 sạch: đơn quầy tiền mặt + đơn sàn (cột quầy 0, san_tra = tổng 92.000)', 'I6', 'I6', [], null, {}],
+    ['I6 đơn sàn san_tra 92.001 (lệch 1đ — trong ±1) → không báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92001 WHERE id = 2'], null, {}],
+    ['I6 đơn sàn san_tra 92.002 (lệch 2đ) → báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 92002 WHERE id = 2'], /^đơn S1: đã ghi 92\.002đ ≠ tổng 92\.000đ, lệch 2đ$/, {}],
+    ['I6 đơn sàn san_tra 0 (mất tiền sàn) → báo', 'I6', 'I6', ['UPDATE pos_orders SET san_tra = 0 WHERE id = 2'], /^đơn S1: đã ghi 0đ ≠ tổng 92\.000đ/, {}],
+    // KENH-1b — I22 đơn sàn: mỗi ca CHỈ vi phạm một vế (K3). (b)(c) số nguyên tất định → so BẰNG: lệch 1đ là lệch, cả hai phía.
+    ['I22 sạch: đơn sàn completed + đơn "Sàn huỷ" không hoàn + đơn quầy có SĐT / ví / hoàn tiền mặt (không xét)', 'I22', 'I22', [], null, {}],
+    ['I22 (a) đơn sàn ghi tiền mặt 1đ', 'I22', 'I22', ['UPDATE pos_orders SET cash_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 1đ · CK 0đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi nợ 1đ', 'I22', 'I22', ['UPDATE pos_orders SET debt_amount = 1 WHERE id = 3'], /^đơn S2: đơn sàn ghi tiền quầy \(.*nợ 1đ\)$/, {}],
+    // soát vòng 2: mỗi cột tiền quầy một ca (I6 cho ±1đ nên không đỡ được ca 1đ — đột biến bỏ từng cột phải đỏ)
+    ['I22 (a) đơn sàn ghi CK 1đ', 'I22', 'I22', ['UPDATE pos_orders SET transfer_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 1đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi ví 1đ', 'I22', 'I22', ['UPDATE pos_orders SET balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 1đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn ghi ví mẹ 1đ', 'I22', 'I22', ['UPDATE pos_orders SET parent_balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 0đ · ví mẹ 1đ · nợ 0đ\)$/, {}],
+    ['I22 (a) đơn sàn san_tra 91.999 ≠ tổng 92.000', 'I22', 'I22', ['UPDATE pos_orders SET san_tra = 91999 WHERE id = 2'], /^đơn S1: đơn sàn san_tra 91\.999đ ≠ tổng 92\.000đ$/, {}],
+    ['I22 (a) đơn sàn có SĐT khách', 'I22', 'I22', ["UPDATE pos_orders SET customer_phone = '0900000009' WHERE id = 2"], /^đơn S1: đơn sàn gắn SĐT khách 0900000009$/, {}],
+    ['I22 (b) tổng giá kênh 102.001 (ngay trên) → tổng ≠ giá kênh − giảm', 'I22', 'I22', ['UPDATE pos_don_kenh SET tong_gia_kenh = 102001 WHERE order_id = 2'],
+      /^đơn S1: tổng 92\.000đ ≠ tổng giá kênh 102\.001đ − giảm quán chịu 10\.000đ$/, {}],
+    ['I22 (b) giảm quán chịu 10.001 (ngay dưới phía tổng) → lệch', 'I22', 'I22', ['UPDATE pos_don_kenh SET giam_quan = 10001 WHERE order_id = 2'],
+      /^đơn S1: tổng 92\.000đ ≠ tổng giá kênh 102\.000đ − giảm quán chịu 10\.001đ$/, {}],
+    ['I22 (c) dự kiến về 61.911 (ngay trên)', 'I22', 'I22', ['UPDATE pos_don_kenh SET du_kien_ve = 61911 WHERE order_id = 2'],
+      /^đơn S1: dự kiến về 61\.911đ ≠ tổng 92\.000đ − phí 25\.500đ − thuế 4\.590đ$/, {}],
+    ['I22 (c) dự kiến về 21.854 (ngay dưới, đơn Sàn huỷ)', 'I22', 'I22', ['UPDATE pos_don_kenh SET du_kien_ve = 21854 WHERE order_id = 3'],
+      /^đơn S2: dự kiến về 21\.854đ ≠ tổng 31\.000đ − phí 7\.750đ − thuế 1\.395đ$/, {}],
+    ['I22 (d) đơn quầy có san_tra 1đ', 'I22', 'I22', ['UPDATE pos_orders SET san_tra = 1 WHERE id = 1'], /^đơn Q1: không phải đơn sàn mà ghi tiền sàn thu hộ 1đ$/, {}],
+    ['I22 (d) lý do "Sàn huỷ" trên đơn quầy', 'I22', 'I22', ["UPDATE pos_orders SET huy_ly_do_ma = 'san_huy' WHERE id = 1"], /^đơn Q1: lý do "Sàn huỷ" trên đơn không phải đơn sàn$/, {}],
+    ['I22 (e) đơn sàn có dòng sổ ví gắn đơn (hoàn vào ví)', 'I22', 'I22', ["INSERT INTO pos_balance_transactions VALUES (2, '0900000002', 'refund', 31000, 3)"],
+      /^đơn S2: đơn sàn có 1 dòng sổ ví gắn đơn \(sàn giữ tiền — không hoàn\)$/, {}],
+    ['I22 (e) đơn sàn có dòng hoàn tiền mặt / CK', 'I22', 'I22', ["INSERT INTO pos_hoan_tien_mat VALUES (2, 3, 0, 'san_huy')"],
+      /^đơn S2: đơn sàn có 1 dòng hoàn tiền mặt \/ CK \(sàn giữ tiền — không hoàn\)$/, {}],
   ];
   for (const [i, [tenCa, bb, khung, them, mau, ctx]] of CA.entries()) {
     let ten = tenCa;

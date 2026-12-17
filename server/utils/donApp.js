@@ -505,6 +505,11 @@ async function tomTatDonThat(rows) {
   // HUY-1 (H): tiền đã hoàn vào tài khoản CHÍNH khách của đơn (SĐT đơn = SĐT token; ví mẹ không tính)
   for (const h of await query(`SELECT t.order_id, SUM(t.amount) AS n FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id AND o.customer_phone = t.customer_phone
       WHERE t.type = 'refund' AND t.order_id IN (${cho}) GROUP BY t.order_id`, ids)) Object.assign(kq.get(h.order_id) || {}, { hoan: Number(h.n) });
+  // HOAN-TIEN-2 (Q12): khoản hoàn đã duyệt trả NGOÀI tài khoản (tiền mặt / chuyển khoản) — danh sách trắng: không số tài khoản, không người duyệt
+  for (const h of await query(`SELECT order_id, so_tien, cach, luc FROM pos_hoan_tien WHERE cach <> 'vao_vi' AND order_id IN (${cho}) ORDER BY id`, ids)) {
+    const e = kq.get(h.order_id);
+    if (e) (e.hoanNgoai ||= []).push({ so_tien: Number(h.so_tien), cach: h.cach, luc: h.luc });
+  }
   // KH-MUA-2: chuyến giao của các đơn (một câu cho cả trang) — giaoChoApp chỉ lấy danh sách trắng
   for (const c of await query(`SELECT * FROM pos_giao_chuyen WHERE order_id IN (${cho})`, ids)) Object.assign(kq.get(c.order_id) || {}, { c });
   return kq;
@@ -540,6 +545,7 @@ function tomDon(r, ext) {
     // HUY-1 (H): đơn đã huỷ → số đã hoàn vào tài khoản khách + CHỈ nhãn lý do (không "ghi thêm" của nhân viên); đơn khác → null
     hoan_vao_tai_khoan: tt === 'da_huy' ? (ext?.hoan ?? 0) : null,
     ly_do_huy: tt === 'da_huy' ? (LY_DO_HUY[ext?.o?.huy_ly_do_ma] ?? null) : null,
+    hoan_ngoai: ext?.hoanNgoai ?? [],   // HOAN-TIEN-2 (Q12, v60): khoản hoàn tiền mặt / CK đã duyệt — mọi trạng thái đơn, chưa có → []
     ...cachTraCua(r),
     ...tomTat(r, ext),
     giao: giaoChoApp(r, tt, ext?.c, ext?.o),   // KH-MUA-2

@@ -51,8 +51,10 @@ async function dungDiem(o) {
   // Cộng RÒNG (earn + 'adjust' gắn đơn) — bill không hứa điểm đã bị trừ: đơn rời 'completed' (huỷ / xoá — orders.js truDiemDon; duyệt hoàn), và
   // NAP-1 (chủ quán 07.11) đơn còn 'completed' mà có tiền trả vào tài khoản (sổ ví 'refund' / 'compensation' — CÙNG tập loại với utils/diemThat.js
   // truDiemHoan: đền bù, kết thúc gói, kèm phần trừ ngay sau nhận điểm mã bill). Đơn hoàn tất không có khoản đó: chỉ dòng earn như trước.
+  // HOAN-TIEN-2: khoản hoàn có duyệt (pos_hoan_tien — mọi cách) cũng trừ điểm của đơn còn 'completed' (diemThat.truDiemHoan) → bill in lại tính ròng
   const traTK = o.status !== 'completed' || !!(await queryOne(
-    "SELECT 1 AS c FROM pos_balance_transactions WHERE order_id = ? AND type IN ('refund', 'compensation') LIMIT 1", [o.id]));
+    "SELECT 1 AS c FROM pos_balance_transactions WHERE order_id = ? AND type IN ('refund', 'compensation') UNION ALL SELECT 1 FROM pos_hoan_tien WHERE order_id = ? LIMIT 1",
+    [o.id, o.id]));
   const loaiCong = traTK ? "type IN ('earn', 'adjust')" : "type = 'earn'";
   const cong = so((await queryOne(`SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ? AND customer_phone = ? AND ${loaiCong}`, [o.id, o.customer_phone]))?.n);
   // VOUCHER-2: quà của đơn = grant mang mã ở ô mã (đơn cũ) HOẶC grant đơn đã tiêu (used_order_id — nhiều voucher); mỗi grant đếm một lần.

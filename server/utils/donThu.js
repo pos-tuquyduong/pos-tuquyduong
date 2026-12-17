@@ -39,7 +39,8 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_ma_ahamove_dung',   // GIAO-MA-1: lượt dùng mã đi theo đơn (xoá đơn thử → mã dùng lại được); kho mã pos_ma_ahamove không gắn đơn / SĐT nên không vào
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
-  'pos_hoan_tien_mat'];   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
+  'pos_hoan_tien_mat',   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
+  'pos_hoan_tien'];   // HOAN-TIEN-2: khoản hoàn đã duyệt — cùng khuôn: khoản TIỀN MẶT ra két nằm trong tienMatTheoNgay
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
 const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at', true], ['pos_voucher_grants', 'customer_phone', 'granted_at', false],
   ['pos_kh_ma_dang_nhap', 'sdt', 'tao_luc', false], ['pos_kh_lan_thu', 'sdt', 'tao_luc', false],
@@ -92,6 +93,7 @@ const tienMatTheoNgay = (q, idDon, sdt) => q.query(`SELECT 'd' || o.id AS khoa, 
   UNION ALL SELECT 'd' || o.id, DATE(o.cancelled_at), -(o.cash_amount + COALESCE(o.lam_tron, 0)) FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL
     AND o.id IN ${trong(idDon)} AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)
   UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
+  UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
   UNION ALL SELECT 's' || customer_phone, DATE(created_at), amount FROM pos_balance_transactions WHERE type = 'topup'
     AND COALESCE(payment_method, 'cash') = 'cash' AND customer_phone IN (${dau(sdt)})`, sdt);
 /** Dòng tiền → các khoá (gom theo `khoa(dòng, két)`) có tổng khác 0 trong một két đã đếm. Tiền ngày e thuộc lần đếm ĐẦU TIÊN từ e,
@@ -307,8 +309,10 @@ async function donDuLieuThu(than, nguoi) {
     const traMa = (banChup.pos_orders || []).filter((o) => o.status === 'completed');
     const suaTruoc = {
       // VOUCHER-2: traLuotMa trả lượt cả mã của các voucher đơn đã tiêu (grant used_order_id) — chụp luôn các mã đó.
+      // HOAN-TIEN-2 (MA-GIAM-2): đơn có discount_code_id → traLuotMa trả theo id (mã có thể đã đổi chữ) — chụp theo id nữa
       pos_discount_codes: await tx.query(`SELECT * FROM pos_discount_codes WHERE UPPER(code) IN (${dau(traMa)})
-        OR UPPER(code) IN (SELECT UPPER(code) FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))})`,
+        OR UPPER(code) IN (SELECT UPPER(code) FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))})
+        OR id IN ${trong(traMa.map((o) => o.discount_code_id).filter((x) => x != null))}`,
       traMa.map((o) => String(o.discount_code || '').toUpperCase())),
       pos_voucher_grants: await tx.query(`SELECT * FROM pos_voucher_grants WHERE used_order_id IN ${trong(traMa.map((o) => o.id))}`),
     };

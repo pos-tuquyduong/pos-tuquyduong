@@ -1,5 +1,5 @@
 /**
- * GIẢ LẬP QUẦY (TU-CHAY-4) — 20 bất biến sổ sách (LAM-TRON-1 thêm I21). SQL CHỈ ĐỌC trên kho tạm.
+ * GIẢ LẬP QUẦY (TU-CHAY-4) — 21 bất biến sổ sách (LAM-TRON-1 thêm I21, KENH-1b thêm I22). SQL CHỈ ĐỌC trên kho tạm.
  *
  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
@@ -34,20 +34,34 @@ const so = (x) => Number(x || 0);
 const tien = (x) => so(x).toLocaleString('vi-VN') + 'đ';
 // Dòng hoàn KHÔNG phải tiền đã chi từ ví (I11, I18): phần tiền mặt / CK đưa vào ví — đơn mua gói (P26c) và huỷ đơn (HUY-1, wallets.js ghiHoan).
 const NGOAI_VI = "('hoan_goi', 'huy_tien_mat', 'huy_ck')";
+// HOAN-TIEN-2: cấu trúc kho cho I8 + I19 đọc MỘT câu mỗi lượt, giữ trong ctx (dùng chung giữa các bất biến của một lượt — Đối soát H2 khoá
+// số câu SQL). qua: bước 061 (pos_orders.qua_amount) · tron: bước 090 (pos_orders.lam_tron) · hoan: bước 093 (sổ pos_hoan_tien).
+async function cauTruc(q, ctx = {}) {
+  if (!ctx.cauTrucKho) {
+    const r = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%qua_amount%') AS qua, SUM(name = 'pos_orders' AND sql LIKE '%lam_tron%') AS tron,
+      SUM(name = 'pos_hoan_tien') AS hoan FROM sqlite_master WHERE type = 'table'`))[0] || {};
+    ctx.cauTrucKho = { qua: so(r.qua) > 0, tron: so(r.tron) > 0, hoan: so(r.hoan) > 0 };
+  }
+  return ctx.cauTrucKho;
+}
 
 const BAT_BIEN = {
   // I1 — mã bill chỉ dùng trên đơn đã thu, chưa huỷ. Huỷ/hoàn SAU lúc dùng là hợp lệ (>= vì getNow theo giây).
   // Nhánh 'refunded': KB13 (P26b) phủ — dùng mã rồi hoàn qua yêu cầu + duyệt. Đổi nhánh này thành false → KB13 → I1 lệch
   // (viec/P26b/dot_bien.py chạy thử). KB12 KHÔNG phủ (không dùng mã).
-  async I1(q) {
+  // HOAN-TIEN-2 (Q9): đơn hoàn hết qua sổ hoàn có duyệt (pos_hoan_tien) → lúc hoàn = khoản hoàn CUỐI (khoản đưa đơn sang 'refunded'). Không có lúc hoàn
+  // nào (NULL) là LỆCH — trước đây String(null) = 'null' lớn hơn mọi ngày nên phép so lặng lẽ cho qua.
+  async I1(q, ctx = {}) {
+    const { hoan: coHoan } = await cauTruc(q, ctx);
+    const lucMoi = coHoan ? '(SELECT MAX(h.luc) FROM pos_hoan_tien h WHERE h.order_id = o.id)' : 'NULL';
     const ds = await q(`SELECT s.code, o.code AS don, o.status, o.payment_status, o.cancelled_at,
         MIN(COALESCE(s.claimed_at, '9999'), COALESCE(s.diem_nhan_luc, '9999'), COALESCE(s.nhap_luc, '9999')) AS luc_dung,
-        (SELECT MAX(r.processed_at) FROM pos_refund_requests r WHERE r.order_id = o.id AND r.status = 'approved') AS luc_hoan
+        COALESCE((SELECT MAX(r.processed_at) FROM pos_refund_requests r WHERE r.order_id = o.id AND r.status = 'approved'), ${lucMoi}) AS luc_hoan
       FROM pos_signup_codes s JOIN pos_orders o ON o.id = s.order_id
       WHERE s.claimed_at IS NOT NULL OR s.diem_nhan_luc IS NOT NULL OR s.nhap_luc IS NOT NULL`);
     return ds.filter((r) => !(r.payment_status === 'paid' && (r.status === 'completed'
       || (r.status === 'cancelled' && String(r.cancelled_at) >= String(r.luc_dung))
-      || (r.status === 'refunded' && String(r.luc_hoan) >= String(r.luc_dung)))))
+      || (r.status === 'refunded' && r.luc_hoan != null && String(r.luc_hoan) >= String(r.luc_dung)))))
       .map((r) => `mã ${r.code} đã dùng trên đơn ${r.don} (${r.status} · ${r.payment_status})`);
   },
   // I2 — không có mã bill CHƯA dùng mồ côi (không gắn đơn, hoặc đơn không còn). P26c (H5): xoá đơn giữ mã ĐÃ dùng làm vết.
@@ -98,10 +112,11 @@ const BAT_BIEN = {
       WHERE type NOT IN (${IN([...LOAI_TINH_VAO_VI, 'debt_payment'])}) GROUP BY type`);
     return ds.map((r) => `loại dòng ví lạ "${r.type}": ${r.n} dòng`);
   },
-  // I6 — mỗi đơn thu đúng một lần: tiền mặt + CK + ví + ví mẹ + nợ còn lại = tổng đơn (±1đ như orders.js:751).
+  // I6 — mỗi đơn thu đúng một lần: tiền mặt + CK + ví + ví mẹ + nợ còn lại + tiền sàn thu hộ (san_tra — đơn sàn KENH-1a; đơn quầy 0 / NULL)
+  // = tổng đơn (±1đ như orders.js POST /: `Math.abs(paymentSum - total) > 1`). Luật riêng của đơn sàn (cột quầy = 0, san_tra = tổng…) canh ở I22.
   async I6(q) {
     const ds = await q(`SELECT code, total, COALESCE(cash_amount, 0) + COALESCE(transfer_amount, 0) + COALESCE(balance_amount, 0)
-      + COALESCE(parent_balance_amount, 0) + COALESCE(debt_amount, 0) AS da_ghi FROM pos_orders`);
+      + COALESCE(parent_balance_amount, 0) + COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders`);
     return ds.filter((r) => Math.abs(so(r.da_ghi) - so(r.total)) > 1)
       .map((r) => `đơn ${r.code}: đã ghi ${tien(r.da_ghi)} ≠ tổng ${tien(r.total)}, lệch ${tien(so(r.da_ghi) - so(r.total))}`);
   },
@@ -153,12 +168,19 @@ const BAT_BIEN = {
       FROM sqlite_master WHERE type = 'table'`))[0] || {};
     const coMonDiem = so(cauTruc.md);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
-    const coQua = coSo && so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%qua_amount%'`))[0]?.n);
+    // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
+    const { qua: coQuaCot, hoan: coHoanNgoai } = await cauTruc(q, ctx);
+    const coQua = coSo && coQuaCot;
     const truQua = coQua ? ' - qua' : '';
     // LAM-TRON-1b: kho đã chạy bước 095 (pos_signup_codes.nhap_kq) → mã nhận qua cửa App mới lưu hệ số đã dùng (1 khi SĐT đã nhận lần đầu / nhân điểm tắt). Chỉ
     // mã nhận ĐIỂM qua cửa mới (diem > 0) — mã nhận điểm cửa cũ rồi nhập tiền thừa qua cửa mới (diem 0) vẫn theo k.
     const coNhap = so(cauTruc.nk);
     const hsNhap = coNhap ? ", MAX(CASE WHEN nhap_luc IS NOT NULL AND json_extract(nhap_kq, '$.diem') > 0 THEN json_extract(nhap_kq, '$.he_so') END) AS hs" : ', NULL AS hs';
+    // Soát vòng 2: gộp sổ hoàn MỘT lần rồi JOIN (DOI-SOAT-1: không câu lồng theo order_id). `ngoai` = tiền mặt / CK (không ở sổ ví); `duyet` = mọi khoản
+    // hoàn có duyệt, CẢ 'vao_vi' — cả 3 cách trừ điểm không âm (hoan/duLieu.js thucHien → truDiemHoan khongAm) → phần dung sai dưới tính trên `duyet`.
+    const ngoai = coHoanNgoai ? 'COALESCE(hd.ngoai, 0)' : '0';
+    const noiHoan = coHoanNgoai ? `LEFT JOIN (SELECT order_id, SUM(CASE WHEN cach <> 'vao_vi' THEN so_tien ELSE 0 END) AS ngoai, SUM(so_tien) AS duyet
+        FROM pos_hoan_tien GROUP BY order_id) hd ON hd.order_id = o.id` : '';
     const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat' : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat';
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
@@ -167,8 +189,10 @@ const BAT_BIEN = {
     // DOI-SOAT-1: gộp trước rồi JOIN (không câu lồng theo order_id — pos_signup_codes.order_id không chỉ mục: 20.000 đơn mất 12 s).
     const ds = await q(`SELECT o.code, o.total, o.cash_amount, o.transfer_amount, o.shipping_fee, o.balance_amount, o.parent_balance_amount, o.customer_phone, COALESCE(o.flash_discount, 0) AS flash, o.payment_status, o.created_at,
         o.status, o.cancelled_at, ${napSql} AS nap, ${coQua ? 'COALESCE(o.qua_amount, 0)' : '0'} AS qua,
-        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, s.hs AS hs_nhap, COALESCE(h.hoan, 0) AS hoan, COALESCE(h.hoan_r, 0) AS hoan_r, ${cotMonDiem}
+        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, s.hs AS hs_nhap, COALESCE(h.hoan, 0) + ${ngoai} AS hoan, COALESCE(h.hoan_r, 0) + ${ngoai} AS hoan_r, ${cotMonDiem},
+        ${coHoanNgoai ? 'COALESCE(hd.duyet, 0)' : '0'} AS hoan_duyet
       FROM pos_orders o
+      ${noiHoan}
       LEFT JOIN (SELECT order_id, SUM(points) AS diem FROM pos_point_transactions GROUP BY order_id) t ON t.order_id = o.id
       LEFT JOIN (SELECT order_id, COUNT(*) AS n${hsNhap} FROM pos_signup_codes WHERE diem_nhan_luc IS NOT NULL GROUP BY order_id) s ON s.order_id = o.id
       ${coSo ? `LEFT JOIN (SELECT order_id, SUM(amount${truQua}) AS hoan, SUM(CASE WHEN type = 'refund' THEN amount${truQua} ELSE 0 END) AS hoan_r
@@ -213,6 +237,15 @@ const BAT_BIEN = {
         ? Math.min(dungBan, Number((tuDiem + mauDiem - 1n) / mauDiem)) : 0;
       const dung = dungBan - truHoan;
       if (so(r.diem) === dung || (huyCu && so(r.diem) === 0)) return [];
+      // HOAN-TIEN-2 (DIEMHOAN-1): khoản hoàn có duyệt — CẢ 3 cách, đều đã nằm trong hoan_r (tiền mặt / CK cộng ở câu SQL, vào tài khoản ở sổ ví) — trừ
+      // điểm KHÔNG ÂM: khách đã tiêu điểm thì chỉ trừ tới số đang có → điểm đơn được nằm giữa "trừ đủ" (dung) và "chưa trừ phần hoàn có duyệt" (bỏ phần đó
+      // khỏi tu — không gắn dòng nên chỉ vế sau của tu đổi)
+      if (so(r.hoan_duyet) > 0 && so(r.diem) > dung) {
+        const tuKhong = tu - (!coGoi && conTra > 0 ? N(so(r.hoan_duyet)) * N(Math.max(0, tienDiem - denBat)) : 0n);
+        const truKhong = r.status !== 'cancelled' && dungBan > 0 && tuKhong > 0n && tienDiem > 0
+          ? Math.min(dungBan, Number((N(dungBan) * tuKhong + mauDiem - 1n) / mauDiem)) : 0;
+        if (so(r.diem) <= dungBan - truKhong) return [];
+      }
       const cu = ctx.thuc && (huyCu || r.status !== 'cancelled');
       if (cu && String(r.created_at) < DIEM_VI_TU && so(r.diem) === diemDung(false, gThat)) return [];   // NAP-1: luật DIEM-THAT-1 (ví 0 điểm)
       if (cu && String(r.created_at) < DIEM_THAT_TU && so(r.diem) === diemDung(false, gCu)) return [];   // DIEM-THAT-1: luật P22-23
@@ -433,10 +466,16 @@ const BAT_BIEN = {
       .map((r) => `ví ${r.phone}: tổng nạp ${tien(r.total_topup)} (sổ ${tien(r.nap)}), tổng chi ${tien(r.total_spent)} (sổ ${tien(r.tieu)})`);
   },
   // I19 (B5, Q4, H2, H4) — mỗi đơn CÒN: tổng khách nhận lại (hoàn + đền, mọi ví) ≤ số khách đã trả (tổng − nợ còn lại).
-  async I19(q) {
+  // HOAN-TIEN-2: + khoản hoàn tiền mặt / CK có duyệt (pos_hoan_tien — 'vao_vi' đã ở sổ ví); đã trả gồm phần làm tròn khách thật đưa (LAM-TRON-1: tròn lên mà
+  // phần lẻ chưa vào ví / chưa nhận thì khách đã đưa thêm phần đó; tròn xuống thì đưa ít hơn).
+  async I19(q, ctx = {}) {
+    const { hoan: coHoan, tron: coTron } = await cauTruc(q, ctx);
     const ds = await q(`SELECT o.code, o.total - COALESCE(o.debt_amount, 0) AS da_tra,
-        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('refund', 'compensation')) AS nhan
+        ${coTron ? "CASE WHEN COALESCE(o.lam_tron, 0) > 0 AND o.tien_le_trang_thai IN ('vao_vi', 'da_nhan') THEN 0 ELSE COALESCE(o.lam_tron, 0) END" : '0'} AS tron,
+        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('refund', 'compensation'))
+          ${coHoan ? "+ (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h WHERE h.order_id = o.id AND h.cach <> 'vao_vi')" : ''} AS nhan
       FROM pos_orders o`);
+    for (const r of ds) r.da_tra = so(r.da_tra) + so(r.tron);
     return ds.filter((r) => so(r.nhan) > so(r.da_tra) + 0.5)
       .map((r) => `đơn ${r.code}: khách nhận lại ${tien(r.nhan)} > đã trả ${tien(r.da_tra)}`);
   },
@@ -481,6 +520,41 @@ const BAT_BIEN = {
       const lech = [];
       if (Math.abs(lt) > 999) lech.push(`đơn ${r.code}: làm tròn ${tien(lt)} vượt ±999đ`);
       if (Math.abs(so(r.vi) - phai) > 0.5) lech.push(`đơn ${r.code}: dòng ví lẻ ${tien(r.vi)} ≠ ${tien(phai)} (trạng thái ${r.tt || 'trống'}, làm tròn ${tien(lt)})`);
+      return lech;
+    });
+  },
+  // I22 (KENH-1b) — đơn sàn (có dòng pos_don_kenh — không đọc payment_method, như server/kenh/duLieu.js laDonKenh). MỘT câu cố định.
+  // (a) đơn sàn: tiền mặt = CK = ví = ví mẹ = nợ = 0, san_tra = tổng, không SĐT khách; (b) tổng = tổng giá kênh − giảm quán chịu;
+  // (c) dự kiến về = tổng − phí − thuế — (b)(c) số nguyên tất định → so BẰNG; (d) đơn KHÔNG sàn: san_tra = 0 và không lý do huỷ "Sàn huỷ"
+  // (mã 'san_huy' — LY_DO_SAN_HUY ở server/routes/orders.js); (e) đơn sàn không dòng sổ ví gắn đơn, không dòng hoàn tiền mặt / CK (sàn giữ tiền).
+  async I22(q) {
+    const ds = await q(`SELECT o.code, o.total, o.customer_phone, o.huy_ly_do_ma, COALESCE(o.san_tra, 0) AS san_tra, COALESCE(o.cash_amount, 0) AS tm,
+        COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.balance_amount, 0) AS vi, COALESCE(o.parent_balance_amount, 0) AS vi_me, COALESCE(o.debt_amount, 0) AS no,
+        dk.id AS dk_id, dk.tong_gia_kenh, dk.giam_quan, dk.phi, dk.thue, dk.du_kien_ve,
+        CASE WHEN dk.id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM pos_balance_transactions b WHERE b.order_id = o.id) END AS n_vi,
+        CASE WHEN dk.id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM pos_hoan_tien_mat h WHERE h.order_id = o.id) END AS n_hoan
+      FROM pos_orders o LEFT JOIN pos_don_kenh dk ON dk.order_id = o.id
+      WHERE dk.id IS NOT NULL OR COALESCE(o.san_tra, 0) <> 0 OR o.huy_ly_do_ma = 'san_huy'`);
+    return ds.flatMap((r) => {
+      const d = `đơn ${r.code}: `;
+      if (r.dk_id == null) {
+        return [...(so(r.san_tra) !== 0 ? [`${d}không phải đơn sàn mà ghi tiền sàn thu hộ ${tien(r.san_tra)}`] : []),
+          ...(r.huy_ly_do_ma === 'san_huy' ? [`${d}lý do "Sàn huỷ" trên đơn không phải đơn sàn`] : [])];
+      }
+      const lech = [];
+      if ([r.tm, r.ck, r.vi, r.vi_me, r.no].some((x) => so(x) !== 0)) {
+        lech.push(`${d}đơn sàn ghi tiền quầy (tiền mặt ${tien(r.tm)} · CK ${tien(r.ck)} · ví ${tien(r.vi)} · ví mẹ ${tien(r.vi_me)} · nợ ${tien(r.no)})`);
+      }
+      if (so(r.san_tra) !== so(r.total)) lech.push(`${d}đơn sàn san_tra ${tien(r.san_tra)} ≠ tổng ${tien(r.total)}`);
+      if (String(r.customer_phone ?? '').trim() !== '') lech.push(`${d}đơn sàn gắn SĐT khách ${r.customer_phone}`);
+      if (so(r.total) !== so(r.tong_gia_kenh) - so(r.giam_quan)) {
+        lech.push(`${d}tổng ${tien(r.total)} ≠ tổng giá kênh ${tien(r.tong_gia_kenh)} − giảm quán chịu ${tien(r.giam_quan)}`);
+      }
+      if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {
+        lech.push(`${d}dự kiến về ${tien(r.du_kien_ve)} ≠ tổng ${tien(r.total)} − phí ${tien(r.phi)} − thuế ${tien(r.thue)}`);
+      }
+      if (so(r.n_vi)) lech.push(`${d}đơn sàn có ${so(r.n_vi)} dòng sổ ví gắn đơn (sàn giữ tiền — không hoàn)`);
+      if (so(r.n_hoan)) lech.push(`${d}đơn sàn có ${so(r.n_hoan)} dòng hoàn tiền mặt / CK (sàn giữ tiền — không hoàn)`);
       return lech;
     });
   },

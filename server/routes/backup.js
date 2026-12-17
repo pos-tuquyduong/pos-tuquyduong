@@ -84,6 +84,7 @@ const BACKUP_TABLES = [
   { name: 'pos_kenh', label: 'Kênh bán', key: 'id' },   // KENH-1a: % kênh / giá riêng / đơn sàn — xuất được, KHÔNG khôi phục (dưới)
   { name: 'pos_gia_kenh', label: 'Giá riêng theo kênh', key: 'rowid' },   // khoá chính hai cột → trang theo rowid (khuôn pos_mon_co)
   { name: 'pos_don_kenh', label: 'Đơn sàn', key: 'id' },
+  { name: 'pos_kenh_chuyen', label: 'Sàn đã chuyển', key: 'id' },   // KENH-1b: sổ tiền sàn chuyển về theo tuần — xuất được, KHÔNG khôi phục
   { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục (như gói nạp)
   { name: 'pos_gift_card_cai_dat', label: 'Cài đặt gift card', key: 'id' },
   { name: 'pos_gift_card', label: 'Gift card đã bán', key: 'id' },
@@ -156,6 +157,8 @@ const BACKUP_TABLES = [
   { name: 'pos_damage_logs', label: 'Hàng hỏng', key: 'id' },
   { name: 'pos_quang_cao', label: 'Quảng cáo trên App', key: 'id' },   // QC-APP-1 (bước 028): cấu hình dải quảng cáo — khôi phục được như chương trình
   { name: 'pos_hoan_tien_mat', label: 'Hoàn tiền mặt khách lẻ', key: 'id' },   // HUY-1 (bước 025): tiền mặt ra két khi huỷ đơn khách lẻ
+  // HOAN-TIEN-2 (bước 093): sổ hoàn tiền đã duyệt — ảnh biên lai CK (nhị phân, tới GIOI_HAN_ANH) vượt ô Excel nên KHÔNG xuất cột ảnh
+  { name: 'pos_hoan_tien', label: 'Hoàn tiền đã duyệt', key: 'id', boCot: ['anh'] },
   { name: 'pos_promotion_usage', label: 'Lịch sử dùng khuyến mãi', key: 'id' },
   { name: 'pos_invoice_logs', label: 'Nhật ký hoá đơn', key: 'id' },
 
@@ -249,12 +252,13 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
+  'pos_hoan_tien',   // HOAN-TIEN-2: sổ tiền trả ra khi hoàn — file cũ xoá dòng thì trần hoàn mở lại (hoàn lần hai)
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
   'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1: cùng lý do — máy nhân viên (tệp không mang khoá máy), tin đã báo (khoá chống trùng)
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
-  'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh',   // KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
+  'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong'];   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
 

@@ -237,6 +237,11 @@ function addMonthsSafe(date, months) {
   return d;
 }
 
+// XOA-TK-1: khách tự xoá tài khoản → SĐT trên đơn / sổ đổi thành khoá ẩn danh `XOA-<id>` (utils/xoaTaiKhoan.js). HOAN-TIEN-2 (soát vòng 2): MỘT vị từ
+// "SĐT này còn là tài khoản khách" — rỗng hoặc khoá ẩn danh thì không (tiền vào ví ẩn danh không ai dùng được).
+const TIEN_TO_XOA_TK = 'XOA-';
+const coTaiKhoan = (sdt) => !!sdt && !String(sdt).startsWith(TIEN_TO_XOA_TK);
+
 module.exports = {
   generateOrderCode,
   taoMaDonTheoSo, // POS-MADON-v1 → CK-NOIDUNG-1
@@ -261,5 +266,7 @@ module.exports = {
   parseCSVLine,
   escapeCSVField,
   generateCSV,
-  addMonthsSafe
+  addMonthsSafe,
+  TIEN_TO_XOA_TK,
+  coTaiKhoan
 };

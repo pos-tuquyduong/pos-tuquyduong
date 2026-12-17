@@ -46,4 +46,11 @@ async function chanGoiDaLay(tx, orderId) {
     code: 'DON_THU_GOI_DA_LAY' } } } : null;
 }
 
-module.exports = { MA_THU, LY_DO_THU, sqlKhongThu, laDonThu, chanTienCong, chanDaDen, chanGoiDaLay };
+/** HOAN-TIEN-2: đơn đã có khoản hoàn có duyệt (pos_hoan_tien) → không đánh dấu đơn thử — tiền đã ra két / tài khoản quán / ví thật; dùng Huỷ đơn
+ *  (huỷ trả đúng phần còn lại). Trả { loi } hoặc null. */
+async function chanDaHoan(tx, orderId) {
+  const co = await tx.queryOne('SELECT 1 AS co FROM pos_hoan_tien WHERE order_id = ? LIMIT 1', [orderId]);
+  return co ? { loi: { status: 409, body: { error: 'Đơn đã hoàn tiền cho khách — không đánh dấu đơn thử, dùng Huỷ đơn', code: 'DON_THU_DA_HOAN' } } } : null;
+}
+
+module.exports = { MA_THU, LY_DO_THU, sqlKhongThu, laDonThu, chanTienCong, chanDaDen, chanGoiDaLay, chanDaHoan };

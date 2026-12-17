@@ -123,6 +123,8 @@ const gioHHmm = (s) => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); re
 const rutGonMa = (code) => String(code || '').split('-').pop();
 /** KENH-1a: ô số đơn sàn "GF <10 ký tự cuối mã sàn chuẩn>" (Q6) — đơn mang `kenh` (GET /orders gắn); đơn khác → null. */
 export const oSoDon = (don) => { const k = don?.kenh; const m = String(k?.ma_san ?? '').replace(/\s+/g, '').toUpperCase(); return k && m ? `${k.tien_to} ${m.slice(-10)}` : null; };
+/** KENH-1b: đơn sàn — số nội bộ (đuôi mã đơn, vd GF0007) in nhỏ dưới ô số sàn trên tem / phiếu pha chế (như bill); đơn quầy: không khoá nào. */
+const soNoiBo = (don) => (oSoDon(don) ? { soNoiBo: rutGonMa(don.code) } : {});
 
 /** Món là đồ uống phải pha? Gói / thẻ: không. Nhóm bị tắt: không. Tra không ra nhóm: có (mặc định bật). */
 function laMonPha(m, nhomTheoMa, cfg) {
@@ -183,7 +185,7 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
     for (let i = 1; i <= n; i++) {
       tem.push({
         kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: oSoDon(don) || rutGonMa(don.code), gio: gioDon(don), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
+        ma: oSoDon(don) || rutGonMa(don.code), ...soNoiBo(don), gio: gioDon(don), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
   }
@@ -203,7 +205,7 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null)
     gop.set(khoa, dong);
   }
   const ma = oSoDon(don) || String(don?.code || '');
-  return { kieu: 'pha_che', ma, gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}),
+  return { kieu: 'pha_che', ma, ...soNoiBo(don), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}),
     ...(don?.lam_lai ? { dai: `${LAM_LAI} · ${don.lam_lai.nguoi} · ${gioDon(don)}`, chan: 'Không thu thêm tiền' } : {}) };
 }
 

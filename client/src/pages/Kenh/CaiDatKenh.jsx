@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
-import { bangGiaIn, phanTram } from '../BanHang/kenh';
+import { bangGiaIn, phanTram, docGiaRieng } from '../BanHang/kenh';
 import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -39,7 +39,7 @@ export default function CaiDatKenh() {
   };
   useEffect(() => {
     tai();
-    productsApi.list().then((r) => setMon((Array.isArray(r) ? r : r?.data || []).filter((p) => !p.la_topping || p.gia_ban_rieng > 0))).catch(() => {});
+    productsApi.list().then((r) => setMon((Array.isArray(r) ? r : r?.data || []).filter((p) => !p.la_topping || p.gia_ban_rieng > 0))).catch((e) => baoLoiTu('tải danh sách món', e));   // KENH-1b: không nuốt lỗi im lặng
   }, []);
   const kenh = ds.find((k) => k.id === chon) || ds[0] || null;
 
@@ -57,9 +57,8 @@ export default function CaiDatKenh() {
   const batTat = (k) => setHoiPin({ tieuDe: `${k.bat ? 'Tắt' : 'Bật'} kênh ${k.ten} — gõ PIN chủ quán`, ten: `${k.bat ? 'tắt' : 'bật'} kênh`,
     viec: async (pin) => { await kenhApi.sua(k.id, { bat: k.bat ? 0 : 1, pin }); baoXong(`Đã ${k.bat ? 'tắt' : 'bật'} kênh ${k.ten}`); await tai(); } });
   const luuRieng = (p) => {
-    const s = String(rieng[p.id] ?? '').trim();
-    const gia = s === '' ? null : Number(s);
-    if (gia !== null && !(Number.isInteger(gia) && gia > 0)) { setLoiLuu('Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)'); return; }
+    const { gia, loi } = docGiaRieng(rieng[p.id]);   // KENH-1b: "28.000" → 28000 (trước: Number → 28đ)
+    if (loi) { setLoiLuu(loi); return; }
     setLoiLuu('');
     setHoiPin({ tieuDe: `Giá riêng ${p.name} ở ${kenh.ten} — gõ PIN chủ quán`, ten: 'lưu giá riêng',
       viec: async (pin) => {
