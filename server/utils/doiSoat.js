@@ -307,8 +307,10 @@ const donMoiNhat = lo((ph) => `SELECT o.code AS k, MAX(o.created_at, COALESCE(o.
   FROM pos_orders o WHERE o.code IN (${ph})`);
 const viMoiNhat = lo((ph) => `SELECT customer_phone AS k, MAX(created_at) AS d FROM pos_balance_transactions WHERE customer_phone IN (${ph}) GROUP BY customer_phone`);
 const KHOA = {
-  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT code AS k, CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
-    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
+  // LAM-TRON-1b: lần dùng mới nhất, cả nhập qua App (nhap_luc) — khối CASE cũ giữ nguyên (neo đột biến VS-DS-I1-MIN của viec/DOI-SOAT-1)
+  I1: [[/^mã (\S+) đã dùng trên đơn/, 'ky', lo((ph) => `SELECT k, NULLIF(MAX(COALESCE(d, ''), COALESCE(n, '')), '') AS d FROM (SELECT code AS k, nhap_luc AS n,
+    CASE WHEN claimed_at IS NULL THEN diem_nhan_luc
+    WHEN diem_nhan_luc IS NULL THEN claimed_at ELSE MAX(claimed_at, diem_nhan_luc) END AS d FROM pos_signup_codes WHERE code IN (${ph}))`)]],
   I2: [[/^mã (\S+) mồ côi/, 'toan_so', lo((ph) => `SELECT code AS k, issued_at AS d FROM pos_signup_codes WHERE code IN (${ph})`)]],
   I3: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
   I4: [[/^ví (\S+): số dư/, 'toan_so', viMoiNhat]],

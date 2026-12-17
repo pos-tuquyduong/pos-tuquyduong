@@ -382,14 +382,14 @@ export const HOA_DON_MAU_LE = {
   mon: [{ so_luong: 2, ten: 'Trà gừng', ghi_chu: '', gia_goc: 36000, gia_hang: null, thanh_tien_goc: 72000, thanh_tien: 72000 }],
   tien: { gia_goc: 72000, giam_hang: 0, giam_flash: 0, giam_ma: 0, ma_giam: null, phi_giao: 23000, tong: 95000 },
   thanh_toan: [{ loai: 'tien_mat', so_tien: 95000 }], khach_dua: 100000, tra_lai: 5000,
-  diem: null, ma_nhan_diem: { ma: 'TQD-XXXXXXXXXXXX', diem: 7, uu_dai: true, han_gio: 24 },
+  diem: null, ma_nhan_diem: { ma: '48217730', diem: 7, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' },   // LAM-TRON-1b: mã 8 số + giờ hết hạn
 };
-// Đơn Flash (có thêm mã giảm) của khách lẻ: có mã nhưng N = 0 (không hứa điểm), còn ưu đãi khách mới
+// Đơn Flash (có thêm mã giảm) của khách lẻ: N = 0, không tiền thừa → không ô mã (ưu đãi khách mới đã tắt — LAM-TRON-1b)
 const HOA_DON_MAU_FLASH = {
   ...HOA_DON_MAU_LE,
   tien: { gia_goc: 72000, giam_hang: 0, giam_flash: 7000, giam_ma: 3000, ma_giam: 'GIAM3K', phi_giao: 23000, tong: 85000 },
   thanh_toan: [{ loai: 'tien_mat', so_tien: 85000 }], khach_dua: 100000, tra_lai: 15000,
-  ma_nhan_diem: { ma: 'TQD-XXXXXXXXXXXX', diem: 0, uu_dai: true, han_gio: 24 },
+  ma_nhan_diem: { ma: '48217730', diem: 0, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' },
 };
 // Khách quen trả bằng tài khoản + tài khoản mẹ + chuyển khoản + ghi nợ (không tiền mặt)
 const HOA_DON_MAU_ME = {

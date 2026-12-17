@@ -633,11 +633,9 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             </div>
             {/* POS-NHANDIEM-UI-v1: chu do MAY CHU dung san (orders.js) roi gui kem
                 ma. Bill chi in, khong tu tinh — doi chuong trinh thi sua MOT cho.
-                Khong co chu gui sang (don cu, hoac may chu chua cap nhat) thi giu
-                nguyen chu cu, KHONG bao gio de trong. */}
-            <div style={{ color: '#666', fontSize: '0.85em' }}>
-              {data.signup_loi || 'Tạo tài khoản app trong 24h để nhận ưu đãi'}
-            </div>
+                LAM-TRON-1b: khong co chu (don khong diem, khong tien thua) thi KHONG in
+                cau nao — uu dai khach moi da tat, cau du phong cu se hua sai. */}
+            {data.signup_loi && <div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi}</div>}
           </div>
         </>
       )}

@@ -1338,7 +1338,7 @@ export default function Settings() {
 
               <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Target className="ic" size="1em" /> Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                LAM-TRON-1b: mã in trên bill nay chỉ để khách nhập trong App nhận điểm + tiền thừa. Chương trình đổi mã lấy phiếu giảm giá đã TẮT
+                Mã in trên bill nay chỉ để khách nhập trong App nhận điểm + tiền thừa. Chương trình đổi mã lấy phiếu giảm giá đã TẮT
                 (không bật lại ở đây); phần dưới giữ để xem / dọn dữ liệu cũ.
               </p>
 

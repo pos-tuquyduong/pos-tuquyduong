@@ -26,7 +26,7 @@ const { tienTinhDiem, truDiemHoan } = require('../utils/diemThat'); // DIEM-THAT
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem'); // HD-1: cùng hàm với hoá đơn
 const { phatVoucher, moTaVoucher, laPhanTram, laShip } = require('../utils/voucherCode'); // VOUCHER-2 (Q2): mã bill → voucher theo mẫu
 const { coDonChuaHuy } = require('../utils/khachMoi');   // VI-QUA-1 (Q1): luật "SĐT đã từng mua" chung với quà chào mừng
-const { conHanMa } = require('../utils/maBill');   // LAM-TRON-1b: MỘT vị từ hạn mã bill
+const { conHanMa, chuanMa } = require('../utils/maBill');   // LAM-TRON-1b: MỘT vị từ hạn mã bill + MỘT hàm chuẩn hoá mã
 
 const router = express.Router();
 
@@ -188,7 +188,7 @@ function heSoNhapMa(ch, daNhanTruoc) {
 router.post('/nhan-diem', authenticateServiceOrUser, nhanDiemMaBill);
 async function nhanDiemMaBill(req, res) {
   try {
-    const maGoc = String(req.body.code || '').trim().toUpperCase();
+    const maGoc = chuanMa(req.body.code);   // LAM-TRON-1b: bill in "4821 7730" — bỏ khoảng trắng / gạch như cửa /nhap-ma-bill
     const phone = normalizePhone(req.body.phone);
 
     if (!maGoc) return res.status(400).json({ success: false, error: 'Thiếu mã trên bill', code: 'THIEU_MA' });
