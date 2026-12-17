@@ -730,7 +730,7 @@ export const reportsApi = {
 export const lamLaiApi = {
   docDon: (orderId) => api.get(`/kho/lam-lai/don/${orderId}`),
   tao: (d) => api.ghiTien('/kho/lam-lai', d),
-  toIn: (id) => api.get(`/kho/lam-lai/${id}/in`),
+  toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
 };
 
 // Discount Codes API - Phase B
