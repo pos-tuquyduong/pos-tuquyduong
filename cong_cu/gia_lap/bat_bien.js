@@ -164,9 +164,9 @@ const BAT_BIEN = {
     // DIEM-MON-1: kho đã chạy bước 024 (pos_orders có tien_hang_diem — cùng bước thêm pos_order_items.tich_diem) → đọc phần tiền tích điểm đã
     // lưu, cờ dòng gói và tiền đền của món tắt. Kho dữ liệu tay (không cột) → như trước.
     // LAM-TRON-1b: CÙNG câu dò bước 095 (pos_signup_codes.nhap_kq) — không thêm câu SQL (DOI-SOAT-1 H2 canh số câu).
-    const cauTruc = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk
+    const ctMon = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk
       FROM sqlite_master WHERE type = 'table'`))[0] || {};
-    const coMonDiem = so(cauTruc.md);
+    const coMonDiem = so(ctMon.md);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
     // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
     const { qua: coQuaCot, hoan: coHoanNgoai } = await cauTruc(q, ctx);
@@ -174,7 +174,7 @@ const BAT_BIEN = {
     const truQua = coQua ? ' - qua' : '';
     // LAM-TRON-1b: kho đã chạy bước 095 (pos_signup_codes.nhap_kq) → mã nhận qua cửa App mới lưu hệ số đã dùng (1 khi SĐT đã nhận lần đầu / nhân điểm tắt). Chỉ
     // mã nhận ĐIỂM qua cửa mới (diem > 0) — mã nhận điểm cửa cũ rồi nhập tiền thừa qua cửa mới (diem 0) vẫn theo k.
-    const coNhap = so(cauTruc.nk);
+    const coNhap = so(ctMon.nk);
     const hsNhap = coNhap ? ", MAX(CASE WHEN nhap_luc IS NOT NULL AND json_extract(nhap_kq, '$.diem') > 0 THEN json_extract(nhap_kq, '$.he_so') END) AS hs" : ', NULL AS hs';
     // Soát vòng 2: gộp sổ hoàn MỘT lần rồi JOIN (DOI-SOAT-1: không câu lồng theo order_id). `ngoai` = tiền mặt / CK (không ở sổ ví); `duyet` = mọi khoản
     // hoàn có duyệt, CẢ 'vao_vi' — cả 3 cách trừ điểm không âm (hoan/duLieu.js thucHien → truDiemHoan khongAm) → phần dung sai dưới tính trên `duyet`.

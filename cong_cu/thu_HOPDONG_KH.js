@@ -108,11 +108,11 @@ async function main() {
   const pb = (md.match(/^PHIEN_BAN: (\d+)$/m) || [])[1];
   k(`PHIEN_BAN: ${pb} = phien_ban ${HD.phien_ban}`, Number(pb) === HD.phien_ban);
   k(`nhật ký có dòng "- v${HD.phien_ban} ·"`, new RegExp(`^- v${HD.phien_ban} ·`, 'm').test(cat(md, '## Nhật ký')));
-  // v60 (LAM-TRON-1b): cửa nhập mã bill 8 số có ở CẢ code lẫn khối máy đọc (cùng hai mã lỗi mới) — bài sửa thường: đỏ trên gốc v59
-  k('v60: cửa POST /nhap-ma-bill có trong kh/index.js và khối máy đọc; ma_loi có MA_SAI_DANG, DON_DA_TICH_DIEM',
+  // v61 (LAM-TRON-1b): cửa nhập mã bill 8 số có ở CẢ code lẫn khối máy đọc (cùng hai mã lỗi mới) — bài sửa thường: đỏ trên gốc v59
+  k('v61: cửa POST /nhap-ma-bill có trong kh/index.js và khối máy đọc; ma_loi có MA_SAI_DANG, DON_DA_TICH_DIEM',
     doc('server/routes/kh/index.js').includes("router.post('/nhap-ma-bill'") && HD.cua.some((c) => ten(c) === 'POST /nhap-ma-bill')
     && ['MA_SAI_DANG', 'DON_DA_TICH_DIEM'].every((m) => HD.ma_loi.includes(m)), String(HD.phien_ban));
-  {   // v60b (soát v2 — NT4): mỗi (code, câu) cửa /nhap-ma-bill trả — lấy từ code — có trong "Ghi chú v60" (dồn khoảng trắng), không chỉ mã
+  {   // v61b (soát v2 — NT4): mỗi (code, câu) cửa /nhap-ma-bill trả — lấy từ code — có trong "Ghi chú v61" (dồn khoảng trắng), không chỉ mã
     const docTry = (f) => { try { return doc(f); } catch { return ''; } };
     const nb = docTry('server/routes/kh/nhapMaBill.js'), sc = docTry('server/routes/signup-codes.js'), nd = docTry('server/utils/nhanDiem.js');
     const cap = [];
@@ -129,9 +129,9 @@ async function main() {
     lay(ham, /code: '([A-Z_]+)', error: '([^']+)'/g, 1, 2);
     lay(sc.slice(sc.indexOf('const LY_DO_DIEM = {'), sc.indexOf('};', sc.indexOf('const LY_DO_DIEM = {'))), /^ {2}([A-Z_]+): '([^']+)'/gm, 1, 2);
     lay(sc, /LOI_RONG_AM = \{ error: '([^']+)', code: '([A-Z_]+)'/g, 2, 1);
-    const v60 = cat(md, '### Ghi chú v60', '- **429').replace(/\s+/g, ' ');
-    const thieu = cap.filter(([ma, cau]) => !v60.includes('`' + ma + '`') || !v60.includes(cau.replace(/\s+/g, ' ')));
-    k(`v60b: mọi (mã, câu) của /nhap-ma-bill trong code có trong Ghi chú v60 (${cap.length} cặp, ≥ 20)`, cap.length >= 20 && thieu.length === 0 && soGoi === soBat,
+    const v61 = cat(md, '### Ghi chú v61', '- **429').replace(/\s+/g, ' ');
+    const thieu = cap.filter(([ma, cau]) => !v61.includes('`' + ma + '`') || !v61.includes(cau.replace(/\s+/g, ' ')));
+    k(`v61b: mọi (mã, câu) của /nhap-ma-bill trong code có trong Ghi chú v61 (${cap.length} cặp, ≥ 20)`, cap.length >= 20 && thieu.length === 0 && soGoi === soBat,
       `gọi ${soGoi} · bắt ${soBat} · ` + thieu.map(([m, c]) => m + ' "' + c + '"').join(' · ').slice(0, 300));
   }
   const bangChu = cat(md, '## Các cửa', '## Mã lỗi');
@@ -499,7 +499,7 @@ async function main() {
     'POST /toi/dong-y': () => ({ phien_ban: 1 }),   // v39 (DONG-Y-1)
     'POST /nhan-ma-bill': () => ({ ma: maBill }),
     'POST /nhan-diem': () => ({ ma: maDiem }),
-    'POST /nhap-ma-bill': () => ({ ma: maNhap }),   // v60 (LAM-TRON-1b): mã 8 số của một đơn vãng lai riêng (chuanBi)
+    'POST /nhap-ma-bill': () => ({ ma: maNhap }),   // v61 (LAM-TRON-1b): mã 8 số của một đơn vãng lai riêng (chuanBi)
     'PUT /pin': () => ({ pin: '1234', pin_lai: '1234' }),
     'POST /gio/bao-gia': gioMau,
     'POST /don': datMau,
