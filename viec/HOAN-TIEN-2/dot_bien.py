@@ -53,7 +53,7 @@ DOT_BIEN = [
    r'✗ H16b ', B),
   ('BV-MOT-YEU-CAU-CHO', [(HD, "if (r.changes !== 1) return loi(409, 'DANG_CHO_DUYET'", "if (false) return loi(409, 'DANG_CHO_DUYET'", 1)], r'✗ H16 ', B),
   # ── làm khoản hoàn lúc duyệt (thucHien) ──
-  ('BV-DUYET-CHAN-DON', [(HD, '  if (chan) return chan;\n  // LAM-TRON-1: tiền thừa', '  // LAM-TRON-1: tiền thừa', 1)], r'✗ H18 ', B),
+  ('BV-DUYET-CHAN-DON', [(HD, '  if (chan) return chan;\n  // LAM-TRON-1: tiền thừa', '  // LAM-TRON-1: tiền thừa', 1)], r'✗ H18d ', B),
   ('BV-HUY-TIEN-LE', [(HD, "if (o.tien_le_trang_thai === 'cho') await O().huyTienLe(", 'if (false) await O().huyTienLe(', 1)], r'✗ H21d ', B),
   ('BV-VAO-VI-GHI-VI', [(HD, '    await ghiHoan(tx, o, {', '    if (0) await ghiHoan(tx, o, {', 1)], r'✗ H7d ', B),
   ('BV-DIEM-HOAN', [(HD, 'const diem = await truDiemHoan(', 'const diem = 0 && await truDiemHoan(', 1)], r'✗ H10a ', B),
@@ -85,7 +85,7 @@ DOT_BIEN = [
   ('BV-TONG-HOP-HOAN-CK', [(DS, "COALESCE(SUM(CASE WHEN cach = 'chuyen_khoan'\n", "COALESCE(SUM(CASE WHEN cach = 'x'\n", 1)], r'✗ H20a ', B),
   ('BV-SO-SACH-HOAN', [(DS, 'doanh_thu_that: tongBan - daDung - quaDung - hoanTra', 'doanh_thu_that: tongBan - daDung - quaDung', 1)], r'✗ Q13e ', B),
   ('BV-DOANH-THU-NGAY-BAN', [(HT, "OR (${o}.status = 'refunded' AND EXISTS", 'OR (0 AND EXISTS', 1)], r'✗ Q13a ', B),
-  ('VS-DOANH-THU-MOI-DON-HOAN', [(HT, "OR (${o}.status = 'refunded' AND EXISTS", "OR (${o}.status = 'refunded' OR EXISTS", 1)], r'✗ (Q13|H30)', B),
+  ('VS-DOANH-THU-MOI-DON-HOAN', [(HT, "OR (${o}.status = 'refunded' AND EXISTS", "OR (${o}.status = 'refunded' OR EXISTS", 1)], r'✗ Q13f ', B),
   ('BV-BAO-CAO-HOAN-TRA', [(RP, 'doanh_thu_thuan: Number(orderStats?.total_revenue || 0) - tongHoan,', 'doanh_thu_thuan: Number(orderStats?.total_revenue || 0),', 1)], r'✗ Q13b ', B),
   ('BV-SALES-HOAN-TRA', [(RP, 'hoan_tra: hoanKy.get(r.period) || 0, doanh_thu_thuan', 'hoan_tra: 0, doanh_thu_thuan', 1)], r'✗ Q13c ', B),
   ('BV-STAFF-HOAN-TRA', [(RP, 'hoan_tra: hoanNguoi.get(r.staff) || 0,', 'hoan_tra: 0,', 1)], r'✗ Q13d ', B),
@@ -109,9 +109,9 @@ DOT_BIEN = [
   ('BV-DON-THU-CHUP-MA-ID', [(DTH, '\n        OR id IN ${trong(traMa.map((o) => o.discount_code_id).filter((x) => x != null))}`', '`', 1)], r'✗ H32c ', B),
   ('BV-DUYET-HOAN-CU-DONG-YEU-CAU', [(RF, "await require('../viec/duLieu').dongYeuCauHuy(tx, refund.order_id,", "0 && await require('../viec/duLieu').dongYeuCauHuy(tx, refund.order_id,", 1)],
    r'✗ H35 ', B),
-  # ── bất biến (cong_cu/gia_lap/bat_bien.js) — gỡ phần HOAN-TIEN-2 → bất biến đỏ oan trên dữ liệu đúng ──
+  # ── bất biến (cong_cu/gia_lap/bat_bien.js) — I19 gỡ phần sổ hoàn → bỏ lọt dòng vượt (H30c); I8 gỡ phần dung sai → đỏ oan trên dữ liệu đúng (H30a) ──
   ('BV-I19-HOAN-NGOAI', [(BB, "${coHoan ? \"+ (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h WHERE h.order_id = o.id AND h.cach <> 'vao_vi')\" : ''}", '', 1)],
-   r'✗ H30a ', B),
+   r'✗ H30c ', B),
   ('BV-I8-HOAN-NGOAI', [(BB, 'if (so(r.diem) <= dungBan - truKhong) return [];', '', 1)], r'✗ H30a ', B),
 ]
 
