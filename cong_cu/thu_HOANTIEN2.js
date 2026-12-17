@@ -396,6 +396,14 @@ async function main() {
     const dy2 = await duyet(yId(x2), 'ql1');
     k('H18c đền 20.000 chen giữa xin 90.000 và duyệt → duyệt 409 HET_HIEU_LUC, sổ hoàn trống', la(x2, 200) && la(den, 200) && la(dy2, 409, 'HET_HIEU_LUC')
       && (await soHoan(e2.id)).length === 0, `${moTa(x2)} ${moTa(den)} ${moTa(dy2)}`);
+    // H18d chặn đơn kiểm lại LÚC DUYỆT: xe Ahamove được gọi SAU lúc xin (chuyến đang giao — không đường nào đóng yêu cầu) → duyệt hết hiệu lực
+    const e3 = await ban(50000, { sl: 2 });
+    const x3 = await xin('nv', { order_id: e3.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    await db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, tao_luc)
+      VALUES (?, 'Khách giao HT2', '0900000001', 'Số 1', 'bike', 'dang_giao', ?)`, [e3.id, `${HOM_NAY}T09:00:00`]);
+    const dy3 = await duyet(yId(x3), 'ql1');
+    k('H18d chuyến Ahamove đang giao (gọi sau lúc xin) → duyệt 409 HET_HIEU_LUC, sổ hoàn trống', la(x3, 200) && la(dy3, 409, 'HET_HIEU_LUC')
+      && (await soHoan(e3.id)).length === 0, `${moTa(x3)} ${moTa(dy3)}`);
     const f = await ban(50000, { sl: 2 });
     const ma = maGui();
     const g1 = await goi('nv', 'POST', '/hoan', { order_id: f.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1, ly_do: 'x', ma_gui: ma });
@@ -474,6 +482,13 @@ async function main() {
     const lech = [...await B.I19(ql), ...await B.I8(ql), ...await B.I1(ql)];
     const soKhoan = await so('SELECT COUNT(*) FROM pos_hoan_tien');
     k('H30a I19 · I8 · I1 không có dòng lệch sau mọi khoản hoàn của bài (≥ 15 khoản)', soKhoan >= 15 && lech.length === 0, `${soKhoan} khoản · ${lech.slice(0, 3).join(' | ')}`);
+    // H30c I19 CỘNG khoản hoàn tiền mặt / CK: dòng sổ hoàn dựng tay vượt số khách đã trả → I19 báo đúng đơn đó (gỡ dòng ngay sau khi đo)
+    const vuot = await ban(20000);
+    const idV = Number((await db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, so_tien, cach, nguoi, luc)
+      VALUES (?, -990001, ?, 25000, 'tien_mat', 'thu_ht2', ?)`, [vuot.id, vuot.code, `${HOM_NAY}T09:00:00`])).lastInsertRowid);
+    const l19 = await B.I19(ql);
+    await db.run('DELETE FROM pos_hoan_tien WHERE id = ?', [idV]);
+    k('H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó', l19.some((x) => x.startsWith(`đơn ${vuot.code}:`)), l19.join(' | ').slice(0, 200));
     datGio(`${NGAY_BAN}T10:00:00`);
     const d = await ban(50000, { sl: 2 });
     const truocBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
@@ -499,6 +514,18 @@ async function main() {
     const ss = await doiSoat.soSach(HOM_NAY, HOM_NAY);
     k('Q13e sổ sách: ban_hang.hoan_tra ≥ 100.000, doanh thu thật đã trừ', Number(ss.ban_hang?.hoan_tra) >= 100000
       && ss.ban_hang.doanh_thu_that === ss.ban_hang.tong_ban - ss.ban_hang.thuong_nap_da_dung - ss.ban_hang.qua_chao_mung_da_dung - ss.ban_hang.hoan_tra, JSON.stringify(ss.ban_hang));
+    // Q13f (K5): đơn hoàn qua yêu cầu hoàn VÍ cũ (refunds.js) giữ cách tính cũ — RÚT khỏi tiền bán ngày bán (Q13 cách B chỉ cho sổ pos_hoan_tien)
+    datGio(`${NGAY_BAN}T11:00:00`);
+    const sdtC = sdtMoi();
+    await goi('chu', 'POST', '/wallets/topup', { phone: sdtC, amount: 70000, customer_name: 'Khách Q13f', payment_method: 'cash' });
+    const c = await ban(35000, { sdt: sdtC, sl: 2, cash_amount: 0, balance_amount: 70000, payment_method: 'balance' });
+    const truocCu = tb(await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`));
+    datGio(`${HOM_NAY}T20:10:00`);
+    const rq = await goi('nv', 'POST', '/refunds', { order_id: c.id, reason: 'Khách đổi ý' });
+    const ap = await goi('chu', 'POST', `/refunds/${rq.j?.refund_id}/approve`, {});
+    const sauCu = tb(await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`));
+    k('Q13f (K5) đơn hoàn qua yêu cầu hoàn ví cũ → rút khỏi tiền bán ngày bán như trước (giảm đúng 70.000)', la(ap, 200)
+      && (await don(c.id)).status === 'refunded' && truocCu - sauCu === 70000, `${moTa(rq)} ${moTa(ap)} ${truocCu} → ${sauCu}`);
   });
 
   // ═══ H32 · H33 — đường song song (K4): dọn dữ liệu thử · khách tự xoá tài khoản ═══
