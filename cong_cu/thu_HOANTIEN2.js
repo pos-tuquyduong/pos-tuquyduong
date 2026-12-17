@@ -734,11 +734,13 @@ async function main() {
     // H33d · H33e (soát vòng 2 lỗi 2): khách ĐÃ XOÁ tài khoản (SĐT trên đơn = khoá XOA-<id>) → không có "vào tài khoản" (tiền vào ví ẩn danh = mất)
     const dX = await don(d.id);
     const gX = await xem(d.id);
+    const soYc = () => so("SELECT COUNT(*) FROM pos_yeu_cau WHERE loai = 'hoan_tien' AND doi_tuong_id = ?", [d.id]);
+    const ycTruoc = await soYc();
     const xX = await xin('nv', { order_id: d.id, so_tien: 1000, cach: 'vao_vi', nguoi_duyet: ten.ql1 });
-    const choX = await so("SELECT COUNT(*) FROM pos_yeu_cau WHERE loai = 'hoan_tien' AND doi_tuong_id = ? AND trang_thai = 'cho'", [d.id]);
-    k('H33d đơn của khách đã xoá TK → hộp không có vao_vi (vẫn có tiền mặt); nhân viên xin vào tài khoản → 400 VAO_VI_KHONG_DUOC, không yêu cầu chờ',
+    const ycMoi = await soYc() - ycTruoc;
+    k('H33d đơn của khách đã xoá TK → hộp không có vao_vi (vẫn có tiền mặt); nhân viên xin vào tài khoản → 400 VAO_VI_KHONG_DUOC, không thêm yêu cầu',
       String(dX.customer_phone).startsWith('XOA-') && la(gX, 200) && !(gX.j.cach || []).includes('vao_vi') && (gX.j.cach || []).includes('tien_mat')
-      && la(xX, 400, 'VAO_VI_KHONG_DUOC') && choX === 0, `${dX.customer_phone} ${JSON.stringify(gX.j.cach)} ${moTa(xX)} chờ ${choX}`);
+      && la(xX, 400, 'VAO_VI_KHONG_DUOC') && ycMoi === 0, `${dX.customer_phone} ${JSON.stringify(gX.j.cach)} ${moTa(xX)} thêm ${ycMoi}`);
     // lúc DUYỆT: xin "vào tài khoản" khi khách còn tài khoản, SĐT đơn thành khoá ẩn danh trước lúc duyệt (dựng thẳng — đường xoá thật bị chặn khi còn yêu cầu
     // chờ, H33a) → duyệt 409 HET_HIEU_LUC, không sổ hoàn, ví ẩn danh không có tiền
     const sdtE = sdtMoi();
