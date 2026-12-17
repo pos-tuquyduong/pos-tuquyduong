@@ -190,11 +190,11 @@ async function main() {
     const hopChu = await goi('chu', 'GET', '/viec/hop');
     k('H4b ql1 có id trong chuông · chủ quán thấy thẻ (loại hoan_tien, có số tiền)', (tt1.j.cho_ids || []).includes(y)
       && (hopChu.j.cho || []).some((t) => t.id === y && t.loai === 'hoan_tien' && /100\.000/.test(t.mo_ta || '')), JSON.stringify((hopChu.j.cho || []).map((t) => [t.id, t.loai, t.mo_ta])));
-    const d2 = await duyet(y, 'ql2');
-    k('H4c ql2 duyệt → 403 NGUOI_DUYET_KHAC', la(d2, 403, 'NGUOI_DUYET_KHAC'), moTa(d2));
-    const s1 = await duyet(y, 'ql1', { mat_khau: 'sai-' + ngauNhien() });
-    const s2 = await duyet(y, 'chu', { pin: '0000' });
-    k('H5 ql1 sai mật khẩu / chủ quán sai PIN → không 200, sổ hoàn trống', s1.status >= 400 && s2.status >= 400 && (await soHoan(e.id)).length === 0, `${moTa(s1)} | ${moTa(s2)}`);
+    const q2 = await duyet(y, 'ql2');
+    k('H4c ql2 duyệt → 403 NGUOI_DUYET_KHAC', la(q2, 403, 'NGUOI_DUYET_KHAC'), moTa(q2));
+    const sai1 = await duyet(y, 'ql1', { mat_khau: 'sai-' + ngauNhien() });
+    const sai2 = await duyet(y, 'chu', { pin: '0000' });
+    k('H5 ql1 sai mật khẩu / chủ quán sai PIN → không 200, sổ hoàn trống', sai1.status >= 400 && sai2.status >= 400 && (await soHoan(e.id)).length === 0, `${moTa(sai1)} | ${moTa(sai2)}`);
     const dc = await duyet(y, 'chu');
     k('H4d chủ quán duyệt yêu cầu đã chọn ql1 bằng PIN → 200, đơn refunded', la(dc, 200) && (await don(e.id)).status === 'refunded' && await tongHoan(e.id) === 100000, moTa(dc));
   });
