@@ -489,7 +489,7 @@ async function main() {
     const NAP = require(path.join(MAY_CHU, 'utils', 'viKhach.js'));
     const kenhId = await so('SELECT MIN(id) FROM pos_kenh');
     const veChan = async (ten_, code, dat, go) => {
-      const d = await ban(30000, { sdt: sdtMoi() });
+      const d = await don((await ban(30000, { sdt: sdtMoi() })).id);   // dòng CSDL (có customer_phone)
       await dat(d);
       const r1 = await lamThang({ order_id: d.id, so_tien: 1000, cach: 'tien_mat' });
       await go(d);
@@ -712,7 +712,7 @@ async function main() {
     const donVi = async () => {
       const sdt = sdtMoi();
       await goi('chu', 'POST', '/wallets/topup', { phone: sdt, amount: 50000, customer_name: 'Khách HT2', payment_method: 'cash' });
-      return ban(50000, { sdt, sl: 2, cash_amount: 50000, balance_amount: 50000, payment_method: 'mixed' });
+      return don((await ban(50000, { sdt, sl: 2, cash_amount: 50000, balance_amount: 50000, payment_method: 'mixed' })).id);
     };
     const a = await donVi();
     const h = await lamThang({ order_id: a.id, so_tien: 50000, cach: 'tien_mat' });
@@ -747,7 +747,7 @@ async function main() {
     const x = await lamThang({ order_id: f.id, so_tien: 1000, cach: 'tien_mat' });
     k('H36e đơn trả 100% bằng ví → 409 DON_TRA_BANG_VI (không DON_DA_HOAN_HET)', la(x, 409, 'DON_TRA_BANG_VI'), moTa(x));
     // H19 (kế hoạch; soát vòng 1 — trước chỉ có bằng chứng đọc code): lỗi GIỮA giao dịch — ghi ví hỏng SAU khi đã ghi sổ hoàn + yêu cầu → rollback hết
-    const g = await ban(30000, { sdt: sdtMoi() });
+    const g = await don((await ban(30000, { sdt: sdtMoi() })).id);
     await db.run(`CREATE TRIGGER ht2_loi_giua BEFORE INSERT ON pos_balance_transactions WHEN NEW.order_id = ${Number(g.id)} BEGIN SELECT RAISE(ABORT, 'HT2 loi giua'); END`);
     const viG = await vi(g.customer_phone);
     let lg;
