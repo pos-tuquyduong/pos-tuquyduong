@@ -1,13 +1,67 @@
 KHOIPHUC-1 — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
-Code gốc: server/ của commit 1043039 (bản chưa vá của backup.js, khoiPhuc.js, doiSoat.js chép từ HEAD vào thư mục nháp, đặt tạm vào kho để chạy,
-rồi chép bản vá trở lại). Bài thử: bản đã commit ở 1043039. Lệnh: node cong_cu/thu_KHOIPHUC1.js
+Code gốc: server/ của commit 992d96f (ghép main, ngay trước mọi sửa của việc này). Bốn file máy chủ việc này đổi (routes/backup.js,
+utils/doiSoat.js, utils/khoiPhuc.js, utils/xoaTaiKhoan.js) lấy bằng `git show 992d96ff:<file>` vào thư mục nháp, chép tạm vào kho để
+chạy, rồi `git checkout -- <file>` trả bản vá. Bài thử: bản đã commit ở HEAD 4f5cace (lần chạy lại 17.12 sau khi thêm T20 + ca bài cũ).
 
-SỐ CA cong_cu/thu_KHOIPHUC1.js: 46
-Kết quả trên gốc: 12 đạt · 34 hỏng — đỏ đúng chỗ: chưa có chế độ sổ tiền → mọi tệp có trang tiền bị chặn bằng lời cũ (không lời "Máy đang có dữ
-liệu…", không hỏi PIN, không tóm tắt, không chép); T11c: trang mã Ahamove (tên bị Excel cắt 31 ký tự) lọt qua phép chặn trang tiền.
+SỐ CA cong_cu/thu_KHOIPHUC1.js: 47
+Kết quả trên gốc: 12 đạt · 35 hỏng — đỏ đúng chỗ: chưa có chế độ sổ tiền → mọi tệp có trang tiền bị chặn bằng lời cũ (không lời "Máy đang
+có dữ liệu…", không hỏi PIN, không tóm tắt, không chép); T11c: trang mã Ahamove (tên bị Excel cắt 31 ký tự) lọt qua phép chặn trang tiền;
+T20: đơn vị hiện nguyên liệu (kg) trong tệp bị bước 065 đổi sang g.
 Ca xanh trên gốc (ca "giữ như cũ" — K5 / chặn có sẵn): A0, A0b, T11, T4, T4b, T4c, T3, T12c, T1d, T13b, T13c, T8.
+Trên code đã vá (HEAD): 47 đạt · 0 hỏng.
 
-── nguyên văn lần chạy trên gốc ──
+SỐ CA cong_cu/thu_KHOIPHUC1_dien_tap.js: 24
+Kết quả trên gốc: 0 đạt · 8 hỏng — bài SẬP ngay ở máy A vì gốc chưa có hàm kiểm sổ toàn bộ `lechToanSo` (doiSoat.js) mà bài dùng để
+đo A sạch sổ. Đỏ thật của đường khôi phục (gốc chặn mọi trang tiền) đã có ở thu_KHOIPHUC1 T1/T1b/T1c; bài diễn tập là bài mới, không ca nào
+xanh trên gốc. Trên code đã vá (HEAD): 24 đạt · 0 hỏng (4 lượt × [A sạch sổ + 5 phép ở B]).
+
+SỐ CA cong_cu/thu_SAOLUU2.js: 42
+Kết quả trên gốc: 41 đạt · 1 hỏng — C3b (máy trống, tệp một trang tiền → gốc trả lời chặn cũ KHOI_PHUC_TRANG_TIEN_BI_CHAN, bản vá trả
+KHOI_PHUC_TEP_KHONG_DU). C3, E1, E4 sửa: chèn đơn tạm trước để máy ĐANG BÁN (hành vi chặn cũ chỉ còn ở máy có dữ liệu — chủ quán duyệt).
+Trên code đã vá: 42 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_KHO1.js: 83
+Kết quả trên gốc: 82 đạt · 1 hỏng — J2c (máy trống, chưa đặt PIN chủ quán → bản vá 400 CHUA_CO_PIN_CHU_QUAN; gốc chặn trang tiền).
+J2b sửa: chèn đơn tạm để máy đang bán. Trên code đã vá: 83 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_DONGY1.js: 40
+Kết quả trên gốc: 39 đạt · 1 hỏng — T6b (máy trống → bản vá KHOI_PHUC_TEP_KHONG_DU; gốc chặn trang tiền).
+T6a sửa: chèn đơn tạm để máy đang bán. Trên code đã vá: 40 đạt · 0 hỏng.
+
+── nguyên văn: thu_SAOLUU2 · thu_KHO1 · thu_DONGY1 trên gốc (dòng hỏng + dòng tổng) ──
+goc_SAOLUU2.txt:  ✗ C3b (KHOIPHUC-1) cùng tệp một trang tiền, máy TRỐNG → 400 KHOI_PHUC_TEP_KHONG_DU (sổ tiền chỉ từ tệp "Sao lưu toàn bộ")  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+goc_SAOLUU2.txt:  41 đạt · 1 hỏng
+goc_KHO1.txt:  ✗ J2c (KHOIPHUC-1) cùng tệp nguyên, máy TRỐNG, chưa đặt PIN chủ quán → 400 CHUA_CO_PIN_CHU_QUAN (cổng PIN), không ghi gì  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Kênh bán, Hạng thành viên) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
+goc_KHO1.txt:  82 đạt · 1 hỏng
+goc_DONGY1.txt:  ✗ T6b (KHOIPHUC-1) cùng tệp, máy TRỐNG → 400 KHOI_PHUC_TEP_KHONG_DU (sổ tiền chỉ từ tệp "Sao lưu toàn bộ"), số dòng trong sổ không đổi  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · dòng 19 → 19
+goc_DONGY1.txt:  39 đạt · 1 hỏng
+
+── nguyên văn lần chạy thu_KHOIPHUC1_dien_tap.js trên gốc ──
+DIỄN TẬP KHOIPHUC-1 — máy A bán thật → tệp → máy B trống → khôi phục → so
+
+[lượt 1] KB 2,15,17,28,30,31,33
+  ✗ A1 sập: TypeError: require(...).lechToanSo is not a function
+  ✗ A1 sập (thoát 1):     at conA (/home/user/pos-tuquyduong/cong_cu/thu_KHOIPHUC1_dien_tap.js:50:71) ·     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[lượt 2] KB 3,10,16,18,21,32
+  · A2 KB10 ghi chú: hai lệnh thu chồng nhau → đúng một 200 + một 409 DA_THU_ROI: HTTP 200 / HTTP 400 · DA_THU_ROI · Đơn hàng đã được thanh toán đầy đủ | trễ kho đang bật (trung vị một lệnh của KB10 ≥ 35 ms): trung vị 0 m
+  ✗ A2 sập: TypeError: require(...).lechToanSo is not a function
+  ✗ A2 sập (thoát 1):     at conA (/home/user/pos-tuquyduong/cong_cu/thu_KHOIPHUC1_dien_tap.js:50:71) ·     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[lượt 3] KB 1,4,5,6,7,8,14,23,24,25,26,27
+  ✗ A3 sập: TypeError: require(...).lechToanSo is not a function
+  ✗ A3 sập (thoát 1):     at conA (/home/user/pos-tuquyduong/cong_cu/thu_KHOIPHUC1_dien_tap.js:50:71) ·     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[lượt 4] KB 9,11,12,13,19,20,22,29
+  ✗ A4 sập: TypeError: require(...).lechToanSo is not a function
+  ✗ A4 sập (thoát 1):     at conA (/home/user/pos-tuquyduong/cong_cu/thu_KHOIPHUC1_dien_tap.js:50:71) ·     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+  CHƯA KIỂM đơn sàn (đơn kênh, tiền sàn thu hộ): I6 chưa tính san_tra (KENH-1 Q12) — chủ quán Q2: thêm vào diễn tập lúc ghép sau KENH-1b
+
+  0 đạt · 8 hỏng
+
+
+── nguyên văn lần chạy thu_KHOIPHUC1.js trên gốc ──
 
 THỬ KHOIPHUC-1 — khôi phục sổ tiền vào máy trống
 
@@ -50,6 +104,7 @@ THỬ KHOIPHUC-1 — khôi phục sổ tiền vào máy trống
   ✗ T1 máy trống + tệp đủ + PIN → 200  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại
   ✗ T1b kiểm sổ: 0 dòng ĐỎ (so_sach.do = 0)
   ✗ T1c các trang tiền + khách được chép và BẰNG máy A từng ô (10 trang chính)  — thiếu: Khách hàng, Số dư, Đơn hàng, Giao dịch số dư, Giao dịch điểm thưởng, Mã ưu đãi khách mới, Khách tự xoá tài khoản, App - Tin đã gửi, Giao hàng - Kho mã giảm phí Aha, Giao hàng - Lượt dùng mã Ahamov · lệch: 
+  ✗ T20 tệp mới (sổ nâng cấp trong tệp có bước 65) vào máy mới → nguyên liệu "hiện kg" giữ kg / hệ số 1 (không đổi oan sang g)  — null
   ✓ T1d bất biến trên B sau khôi phục: 0 lệch
   ✗ T13 trang LUÔN BỎ (PIN chủ quán, Máy nhận thông báo, Lệnh in) → skipped, không chặn cả tệp  — [null,null,null]
   ✓ T13b PIN của B giữ nguyên; máy nhận thông báo / lệnh in của A không sang B
@@ -73,5 +128,5 @@ THỬ KHOIPHUC-1 — khôi phục sổ tiền vào máy trống
 [F] lệch CŨ (Q1 = b): vẫn khôi phục, liệt kê
   ✗ T6d sổ ví ngày 01.09 (trước mốc I4 / I18) lệch → 200, so_sach.cu = I4 + I18 của ví 0901000002, nhật ký "lệch cũ 2, cần xem 0"  — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN · File có trang dính tiền (Số dư, Đơn hàng, Giao dịch số dư, Khách tự xoá tài khoản, Mã ưu đãi khách mới, Kênh bán, Giao dịch điểm thưởng, Hạng thành viên, PIN chủ quán, Lệnh in (trạm in), App - Máy nhận thông báo, App - Tin đã gửi) — trang tiền không khôi phục bằng file. Xoá các trang đó khỏi file rồi khôi phục lại phần còn lại · undefined · []
 
-  12 đạt · 34 hỏng
+  12 đạt · 35 hỏng
 
