@@ -493,6 +493,12 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                 <span>  Tiền mặt thu:</span>
                 <span>{formatCurrency(Number(data.cash_amount) + Number(data.lam_tron))}</span>
               </div>
+              {data.tien_le_trang_thai === 'vao_vi' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
+                  <span>  Tiền lẻ cộng vào ví:</span>
+                  <span>+{formatCurrency(Number(data.lam_tron))}</span>
+                </div>
+              )}
             </>
           ) : null}
 
