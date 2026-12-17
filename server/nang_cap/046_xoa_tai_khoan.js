@@ -2,7 +2,7 @@
  * Bước 046 (XOA-TK-1; viết là 044, đổi 046 khi ghép main ed47b492 — 044 đã là 044_am_thanh, 046 dành sẵn ở 049_sua_nguyen_lieu.js): khách tự xoá tài khoản trên App. Chỉ THÊM; chạy lại không đổi gì.
  * - pos_xoa_tai_khoan — nhật ký xoá: id khách + số đã bỏ, KHÔNG SĐT / tên. Dùng cho Đối soát (utils/doiSoat.js), danh sách "Khách đã xoá" ở quầy
  *   (routes/customers-v2.js) và chạy lại ẩn danh sau khi khôi phục sao lưu cũ (utils/xoaTaiKhoan.js chayLaiAnDanh). Có trong sao lưu, KHÔNG khôi phục
- *   bằng file (backup.js BANG_KHONG_KHOI_PHUC — mất nhật ký = SĐT cũ quay lại vĩnh viễn).
+ *   bằng file vào máy đang bán (backup.js BANG_KHONG_KHOI_PHUC — mất nhật ký = SĐT cũ quay lại vĩnh viễn; máy trống: chép cùng sổ tiền, KHOIPHUC-1).
  *   phien_so = số phiên của khách lúc xoá — khôi phục file cũ đặt số lớn hơn, token App cũ không sống lại.
  * - pos_settings `kh_cho_xoa_tai_khoan` = '1' (công tắc mặc định BẬT — hợp đồng "Đã hẹn").
  */

@@ -75,19 +75,19 @@ const BACKUP_TABLES = [
   { name: 'pos_refund_requests', label: 'Yêu cầu hoàn tiền', key: 'id' },
   { name: 'pos_promotions', label: 'Khuyến mãi', key: 'id' },
   { name: 'pos_settings', label: 'Cài đặt', key: 'key' },
-  { name: 'pos_xoa_tai_khoan', label: 'Khách tự xoá tài khoản', key: 'id' },   // XOA-TK-1 (bước 046): nhật ký xoá — sao lưu được, KHÔNG khôi phục
+  { name: 'pos_xoa_tai_khoan', label: 'Khách tự xoá tài khoản', key: 'id' },   // XOA-TK-1 (bước 046): nhật ký xoá — sao lưu được, KHÔNG khôi phục vào máy đang bán (máy trống: KHOIPHUC-1)
   // Thêm 09.08.2026 — 4 bảng của tính năng "Ưu đãi khách mới" (Bước 1-4), trước đây
   // chưa có trong backup nên toàn bộ dữ liệu SĐT đã claim KHÔNG được sao lưu.
   { name: 'pos_signup_codes', label: 'Mã ưu đãi khách mới', key: 'id' },
   { name: 'pos_discount_codes', label: 'Mã chiết khấu', key: 'id' },
-  { name: 'pos_goi_nap', label: 'Gói nạp tiền', key: 'id' },   // NAP-1: danh mục gói — xuất được, KHÔNG khôi phục (chỉ sửa có PIN chủ quán)
-  { name: 'pos_kenh', label: 'Kênh bán', key: 'id' },   // KENH-1a: % kênh / giá riêng / đơn sàn — xuất được, KHÔNG khôi phục (dưới)
+  { name: 'pos_goi_nap', label: 'Gói nạp tiền', key: 'id' },   // NAP-1: danh mục gói — xuất được, KHÔNG khôi phục vào máy đang bán (chỉ sửa có PIN chủ quán)
+  { name: 'pos_kenh', label: 'Kênh bán', key: 'id' },   // KENH-1a: % kênh / giá riêng / đơn sàn — xuất được, KHÔNG khôi phục vào máy đang bán (dưới)
   { name: 'pos_gia_kenh', label: 'Giá riêng theo kênh', key: 'rowid' },   // khoá chính hai cột → trang theo rowid (khuôn pos_mon_co)
   { name: 'pos_don_kenh', label: 'Đơn sàn', key: 'id' },
-  { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục (như gói nạp)
+  { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục vào máy đang bán (như gói nạp)
   { name: 'pos_gift_card_cai_dat', label: 'Cài đặt gift card', key: 'id' },
   { name: 'pos_gift_card', label: 'Gift card đã bán', key: 'id' },
-  { name: 'pos_yeu_cau', label: 'Yêu cầu duyệt · sổ in gift card', key: 'id' },   // VIEC-DUYET-1: xuất được, KHÔNG khôi phục
+  { name: 'pos_yeu_cau', label: 'Yêu cầu duyệt · sổ in gift card', key: 'id' },   // VIEC-DUYET-1: xuất được, KHÔNG khôi phục vào máy đang bán
   { name: 'pos_viec_cai_dat', label: 'Cài đặt việc', key: 'loai' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
@@ -142,8 +142,8 @@ const BACKUP_TABLES = [
   { name: 'pos_lenh_in', label: 'Lệnh in (trạm in)', key: 'id' },   // P17 (bước 059): hàng đợi in
   { name: 'pos_tram_in', label: 'Trạm in - Cấu hình', key: 'id', boCot: ['ma_bam'] },   // P17 (bước 059): KHÔNG xuất băm khoá trạm
   { name: 'pos_chuong_trinh', label: 'Chương trình đặc biệt', key: 'id' },   // CT-1a (bước 017): cấu hình chương trình
-  { name: 'pos_ngay_sinh_sua', label: 'Sổ sửa ngày sinh', key: 'id' },   // CT-1a (bước 017): sổ chỉ-thêm — không khôi phục bằng file
-  { name: 'pos_kh_dong_y', label: 'Sổ đồng ý chính sách App', key: 'id' },   // DONG-Y-1 (bước 048): bằng chứng đồng ý — sổ chỉ-thêm, không khôi phục bằng file
+  { name: 'pos_ngay_sinh_sua', label: 'Sổ sửa ngày sinh', key: 'id' },   // CT-1a (bước 017): sổ chỉ-thêm — không khôi phục bằng file vào máy đang bán
+  { name: 'pos_kh_dong_y', label: 'Sổ đồng ý chính sách App', key: 'id' },   // DONG-Y-1 (bước 048): bằng chứng đồng ý — sổ chỉ-thêm, không khôi phục bằng file vào máy đang bán
   { name: 'pos_khach_hoa_don', label: 'Khách - Thông tin hoá đơn', key: 'phone' },   // HO-SO-2 (bước 062)
   { name: 'pos_khach_dia_chi', label: 'Khách - Sổ địa chỉ', key: 'id' },   // SO-DIA-CHI-1 (bước 079)
   { name: 'pos_giao_bao_phi', label: 'Giao hàng - Báo phí', key: 'id' },   // GIAO-1 (bước 021) — không chứa khoá Ahamove
@@ -184,7 +184,7 @@ const BACKUP_TABLES = [
   { name: 'kho_dien_bien', label: 'Kho - Diễn biến', key: 'id' },
   { name: 'kho_dien_bien_xem', label: 'Kho - Đã xem diễn biến', key: 'nguoi' },
   { name: 'kho_chot', label: 'Kho - Chốt kiểm kê', key: 'id' },
-  // LAM-LAI-1 (bước 091): lượt làm lại ly + từng ly — xuất để xem / đối soát; khôi phục BỎ (danh sách bảng không khôi phục bên dưới)
+  // LAM-LAI-1 (bước 091): lượt làm lại ly + từng ly — xuất để xem / đối soát; máy đang bán: chặn (danh sách bảng không khôi phục bên dưới); máy trống: chép (KHOIPHUC-1)
   { name: 'kho_lam_lai', label: 'Kho - Làm lại ly', key: 'id' },
   { name: 'kho_lam_lai_dong', label: 'Kho - Làm lại ly (từng món)', key: 'id' },
 
@@ -228,7 +228,8 @@ const TRANG_ND = 'Nội dung App (JSON)';
 const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
-// P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file (chặn 400):
+// P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file vào máy ĐANG BÁN
+// (chặn 400; KHOIPHUC-1: máy TRỐNG + tệp toàn bộ + PIN chủ quán → chế độ sổ tiền chép cả danh sách, trừ LUON_BO_SO_TIEN):
 // ví, đơn, chi tiết đơn, sổ ví, yêu cầu hoàn · điểm, gói khách, thẻ, voucher, đền bù (hàng hỏng), lượt mã giảm · mã ưu đãi khách mới
 // (cổng chống nhận điểm / voucher hai lần), nhật ký đơn (sổ thu tiền), lượt dùng khuyến mãi.
 const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'pos_balance_transactions', 'pos_refund_requests',
@@ -296,6 +297,15 @@ async function congSoTien(req, res, wb, bang, canPin) {
     return false;
   }
   return !canPin || quaPin(req, res);
+}
+
+/** KHOIPHUC-1 — cổng "khách đã xoá còn SĐT thật" chung cho xem trước + khôi phục (chủ quán biết ngay lúc xem). Trả true khi đã trả lời lỗi. */
+function traKhachLo(res, keHoach) {
+  const khachLo = khachXoaConSo(keHoach, TIEN_TO_XOA);
+  if (!khachLo.length) return false;
+  res.status(400).json({ code: 'KHOI_PHUC_KHACH_DA_XOA', khach: khachLo.slice(0, 20),
+    error: `Trang "Khách hàng" của tệp còn số điện thoại thật của khách đã tự xoá tài khoản (mã ${khachLo.slice(0, 5).join(', ')}) — dùng tệp máy xuất, không sửa tay` });
+  return true;
 }
 
 /**
@@ -536,6 +546,7 @@ router.post('/preview-restore', authenticate, upload.single('file'), async (req,
     if (bangTien.length && !(await congSoTien(req, res, wb, bangTien, false))) return;
     // SAOLUU-2 (C): cùng kế hoạch với /restore — cột bỏ qua, trang bỏ qua (mã + lý do), số dòng đọc cùng một cách.
     const keHoach = await lapKeHoachBoKhoa(wb, { soTien: bangTien.length > 0 });
+    if (bangTien.length && traKhachLo(res, keHoach)) return;
     const preview = [];
     for (const { dong, viTri, cot, ...m } of keHoach) {
       const dem = m.recognized ? await demDong(m.table).catch(() => [{ count: 0 }]) : [{ count: 0 }];   // KHO-1: bảng chưa có
@@ -571,11 +582,7 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     if (soTien && !(await congSoTien(req, res, wb, bangTien, true))) return;
     // SAOLUU-2: kế hoạch (kho_* chỉ khi kho trống, pos_nang_cap không bao giờ, cột ∩ bảng) rồi MỘT giao dịch — dòng hỏng → không đổi gì.
     const keHoach = await lapKeHoachBoKhoa(wb, { soTien });
-    const khachLo = soTien ? khachXoaConSo(keHoach, TIEN_TO_XOA) : [];
-    if (khachLo.length) {
-      return res.status(400).json({ code: 'KHOI_PHUC_KHACH_DA_XOA', khach: khachLo.slice(0, 20),
-        error: `Trang "Khách hàng" của tệp còn số điện thoại thật của khách đã tự xoá tài khoản (mã ${khachLo.slice(0, 5).join(', ')}) — dùng tệp máy xuất, không sửa tay` });
-    }
+    if (soTien && traKhachLo(res, keHoach)) return undefined;
     // SAOLUU-DEM-1: khôi phục xoá rồi chèn lại cả bảng pos_settings — chèn thêm dòng khoá HIỆN TẠI vào kế hoạch để cùng giao dịch giữ nguyên khoá.
     const trangCaiDat = keHoach.find((m) => m.table === 'pos_settings' && m.status === 'se_khoi_phuc');
     const dongKhoa = trangCaiDat && await khoaTuDong.dongHienTai();

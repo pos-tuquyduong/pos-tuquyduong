@@ -11,6 +11,7 @@ const { query } = require('../database');
 const { trongGiaoDich } = require('../routes/wallets');   // cùng khuôn giuCho.js: một giao dịch, lỗi thì rollback rồi ném tiếp
 const { chuanHoaGio } = require('./chuanHoaGio');   // GIO-VN-1: bản sao lưu cũ còn giờ UTC → đổi giờ VN như bước 012
 const { getNow } = require('./helpers');
+const { quaConHan } = require('./viKhach');
 
 const docTrang = (ws) => XLSX.utils.sheet_to_json(ws, { defval: null });
 const docMeta = (wb) => (wb.Sheets._Metadata ? docTrang(wb.Sheets._Metadata)[0] || {} : {});
@@ -28,25 +29,28 @@ async function mayTrong(q) {
 }
 const LOI_MAY_CO = 'Máy đang có dữ liệu bán hàng — chỉ khôi phục sổ tiền vào máy trống';
 
-/** Tóm tắt cho chủ quán (xem trước + dòng nhật ký) — đọc từ kế hoạch: điểm CÒN HẠN cùng điều kiện BALANCE_SQL (diemKhach.js). */
+/** Các dòng tệp sẽ chép của bảng `b` (rỗng nếu trang bị bỏ / không có). */
+const dongSeChep = (keHoach, b) => keHoach.find((m) => m.table === b && m.status === 'se_khoi_phuc')?.dong || [];
+
+/** Tóm tắt cho chủ quán (xem trước + dòng nhật ký) — đọc từ kế hoạch: điểm CÒN HẠN cùng điều kiện BALANCE_SQL (diemKhach.js); ví = số khách DÙNG
+ *  ĐƯỢC: bớt quà chào mừng đã hết hạn chưa chốt, CÙNG vị từ quaConHan của ví (wallets.js khaDungVi). */
 function tomTat(keHoach, wb) {
-  const dong = (b) => keHoach.find((m) => m.table === b && m.status === 'se_khoi_phuc')?.dong || [];
+  const dong = (b) => dongSeChep(keHoach, b);
   const now = getNow();
   const don = dong('pos_orders');
   return {
     ngay_sao_luu: docMeta(wb).backup_date ?? null,
     so_don: don.length,
     ngay_don_cuoi: don.reduce((a, d) => (String(d.created_at ?? '') > a ? String(d.created_at) : a), '') || null,
-    tong_vi: dong('pos_wallets').reduce((s, d) => s + Number(d.balance || 0), 0),
+    tong_vi: dong('pos_wallets').reduce((s, d) => s + Number(d.balance || 0) - (quaConHan(d, now) ? 0 : Number(d.qua || 0)), 0),
     tong_diem: dong('pos_point_transactions').filter((d) => d.expires_at === null || String(d.expires_at) > now).reduce((s, d) => s + Number(d.points || 0), 0),
   };
 }
 
 /** Khách có trong nhật ký xoá của TỆP mà dòng khách của tệp còn SĐT thật (tệp sửa tay) → chặn: không để anDanh viết lại sổ tiền vừa chép. */
 function khachXoaConSo(keHoach, tienTo) {
-  const dong = (b) => keHoach.find((m) => m.table === b && m.status === 'se_khoi_phuc')?.dong || [];
-  const daXoa = new Set(dong('pos_xoa_tai_khoan').map((d) => Number(d.khach_id)));
-  return dong('pos_customers').filter((d) => daXoa.has(Number(d.id)) && !String(d.phone ?? '').startsWith(tienTo)).map((d) => Number(d.id));
+  const daXoa = new Set(dongSeChep(keHoach, 'pos_xoa_tai_khoan').map((d) => Number(d.khach_id)));
+  return dongSeChep(keHoach, 'pos_customers').filter((d) => daXoa.has(Number(d.id)) && !String(d.phone ?? '').startsWith(tienTo)).map((d) => Number(d.id));
 }
 
 /** Kiểm sổ TRONG giao dịch (chủ quán Q1 = b): nhóm ĐỎ → ném (rollback); LỆCH CŨ / CẦN XEM trả về để liệt kê. */
