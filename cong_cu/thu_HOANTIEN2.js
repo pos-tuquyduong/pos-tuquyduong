@@ -273,12 +273,23 @@ async function main() {
   muc('[H8 · H9 · H29] Ảnh biên lai CK gắn một lần · phiếu chi tiền mặt "IN LẠI · LẦN n" · nhật ký đơn');
   await chay('H8', async () => {
     const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(64, 1), Buffer.from([0xff, 0xd9])]);
-    const a3 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, Buffer.from('khong phai anh'), 'image/jpeg');   // TRƯỚC khi có ảnh — chỉ phép kiểm byte chặn được
-    const a1 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
-    const a2 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
-    k('H8a gắn ảnh JPEG → 200; lần hai → 409 DA_CO_ANH', la(a1, 200) && la(a2, 409, 'DA_CO_ANH'), `${moTa(a1)} | ${moTa(a2)}`);
+    const a3 = await goi('ql1', 'POST', `/hoan/${ckId}/anh`, Buffer.from('khong phai anh'), 'image/jpeg');   // TRƯỚC khi có ảnh — chỉ phép kiểm byte chặn được
+    // Q10 (soát vòng 1): nhân viên KHÔNG phải người duyệt khoản → 403, khoản vẫn chưa có ảnh (không khoá chỗ ảnh thật)
+    const a0 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
+    const coAnh0 = await so('SELECT COUNT(*) FROM pos_hoan_tien WHERE id = ? AND anh IS NOT NULL', [ckId]);
+    const a1 = await goi('ql1', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
+    const a2 = await goi('chu', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
+    k('H8d nhân viên (không duyệt khoản này) gắn ảnh → 403 KHONG_QUYEN_ANH, khoản chưa có ảnh', la(a0, 403, 'KHONG_QUYEN_ANH') && coAnh0 === 0, moTa(a0));
+    k('H8a quản lý gắn ảnh JPEG → 200; chủ quán gắn lần hai → 409 DA_CO_ANH', la(a1, 200) && la(a2, 409, 'DA_CO_ANH'), `${moTa(a1)} | ${moTa(a2)}`);
     k('H8b byte giả (khai image/jpeg, khoản chưa có ảnh) → 400 ANH_KHONG_HOP_LE', la(a3, 400, 'ANH_KHONG_HOP_LE'), moTa(a3));
-    const a4 = await goi('nv', 'POST', `/hoan/${tmId}/anh`, jpg, 'image/jpeg');
+    // K5: người duyệt khoản là nhân viên (chủ quán cài nhân viên được duyệt) → gắn được
+    const dNv = await ban(20000);
+    await lamThang({ order_id: dNv.id, so_tien: 5000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '0123456789', ngan_hang: 'VCB', ten: 'NGUYEN VAN A' } });
+    const ckNv = (await soHoan(dNv.id))[0]?.id;
+    await db.run('UPDATE pos_hoan_tien SET nguoi = ? WHERE id = ?', [ten.nv, ckNv]);
+    const a5 = await goi('nv', 'POST', `/hoan/${ckNv}/anh`, jpg, 'image/jpeg');
+    k('H8e nhân viên LÀ người duyệt khoản → gắn ảnh 200', !!ckNv && la(a5, 200), moTa(a5));
+    const a4 = await goi('ql1', 'POST', `/hoan/${tmId}/anh`, jpg, 'image/jpeg');
     k('H8c ảnh biên lai chỉ cho khoản chuyển khoản → 409 KHONG_PHAI_CK', la(a4, 409, 'KHONG_PHAI_CK'), moTa(a4));
     const p1 = await goi('nv', 'POST', `/hoan/${tmId}/in`);
     const p2 = await goi('nv', 'POST', `/hoan/${tmId}/in`);
@@ -473,6 +484,36 @@ async function main() {
     const cn = await lamThang({ order_id: no.id, so_tien: 1000, cach: 'tien_mat' });
     k('H27 đơn còn nợ → 400 DON_CHUA_THU', la(cn, 400, 'DON_CHUA_THU'), moTa(cn));
   });
+  await chay('H27b', async () => {
+    // soát vòng 1: MỖI vế chặn của chanDon một ca — đơn bình thường gắn đúng MỘT dấu hiệu → chặn đúng mã; gỡ dấu hiệu → cùng yêu cầu hoàn được (K5)
+    const NAP = require(path.join(MAY_CHU, 'utils', 'viKhach.js'));
+    const kenhId = await so('SELECT MIN(id) FROM pos_kenh');
+    const veChan = async (ten_, code, dat, go) => {
+      const d = await ban(30000, { sdt: sdtMoi() });
+      await dat(d);
+      const r1 = await lamThang({ order_id: d.id, so_tien: 1000, cach: 'tien_mat' });
+      await go(d);
+      const r2 = await lamThang({ order_id: d.id, so_tien: 1000, cach: 'tien_mat' });
+      k(`${ten_} → 400 ${code}; gỡ dấu hiệu → hoàn được`, la(r1, 400, code) && la(r2, 200) && (await soHoan(d.id)).length === 1, `${moTa(r1)} · ${moTa(r2)}`);
+    };
+    await veChan('H27b đơn nạp (món dải nạp)', 'NAP_KHONG_HOAN',
+      (d) => db.run('UPDATE pos_order_items SET product_id = ? WHERE order_id = ?', [NAP.ID_NAP_TU, d.id]),
+      (d) => db.run('UPDATE pos_order_items SET product_id = ? WHERE order_id = ?', [sp.id, d.id]));
+    await veChan('H27c đơn sàn (pos_don_kenh)', 'DON_SAN_KHONG_HOAN',
+      (d) => db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, tong_gia_kenh, phi_pn, thue_pn, phi, thue, du_kien_ve, luc)
+        VALUES (?, ?, ?, ?, 30000, 0, 0, 0, 0, 30000, ?)`, [d.id, kenhId, 'HT2-' + d.id, 'HT2' + d.id, `${HOM_NAY}T09:00:00`]),
+      (d) => db.run('DELETE FROM pos_don_kenh WHERE order_id = ?', [d.id]));
+    await veChan('H27d đơn có thẻ hội viên (pos_membership_purchases)', 'DON_CO_GOI',
+      (d) => db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
+        VALUES (?, 1, 'Vàng', 0, ?, ?, '2027-12-17T00:00:00')`, [d.customer_phone, d.id, `${HOM_NAY}T09:00:00`]),
+      (d) => db.run('DELETE FROM pos_membership_purchases WHERE order_id = ?', [d.id]));
+    await veChan('H27e đơn có gói (pos_customer_packages)', 'DON_CO_GOI',
+      (d) => db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty) VALUES (?, 1, ?, 5)', [d.customer_phone, d.id]),
+      (d) => db.run('DELETE FROM pos_customer_packages WHERE order_id = ?', [d.id]));
+    await veChan('H27f đơn chưa thu đủ (payment_status partial, nợ 0)', 'DON_CHUA_THU',
+      (d) => db.run("UPDATE pos_orders SET payment_status = 'partial' WHERE id = ?", [d.id]),
+      (d) => db.run('UPDATE pos_orders SET payment_status = ? WHERE id = ?', [d.payment_status ?? null, d.id]));
+  });
 
   // ═══ H30 · Q13 — bất biến không đỏ oan · doanh thu theo NGÀY HOÀN ═══
   muc('[H30 · Q13] Bất biến I19 / I8 / I1 không lệch · doanh thu: ngày bán giữ nguyên, ngày hoàn có dòng "Hoàn trả" + "Doanh thu thuần"');
@@ -493,31 +534,73 @@ async function main() {
     if (idV) await db.run('DELETE FROM pos_hoan_tien WHERE id = ?', [idV]);
     k('H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó', !loiV && l19.some((x) => x.startsWith(`đơn ${vuot.code}:`)),
       loiV || l19.join(' | ').slice(0, 200));
+    // H30d (soát vòng 1, Q9): I1 với đơn hoàn hết qua sổ hoàn mới — mã bill dùng SAU lúc hoàn → PHẢI báo; dùng TRƯỚC → không báo (K5);
+    // đơn 'refunded' không có lúc hoàn nào → PHẢI báo (không để NULL lặng lẽ cho qua). Gỡ dòng ngay sau khi đo.
+    const maI1 = [];
+    const ganMa = async (o, luc) => { const c = 'HT2I1' + o.id; maI1.push(c); await db.run('INSERT INTO pos_signup_codes (code, order_id, claimed_at) VALUES (?, ?, ?)', [c, o.id, luc]); return c; };
+    const sau = await ban(20000), truoc = await ban(20000), khong = await ban(20000);
+    const hs = await lamThang({ order_id: sau.id, so_tien: 20000, cach: 'tien_mat' });
+    const ht1 = await lamThang({ order_id: truoc.id, so_tien: 20000, cach: 'tien_mat' });
+    const lucH = async (o) => (await mot('SELECT MAX(luc) AS l FROM pos_hoan_tien WHERE order_id = ?', [o.id]))?.l || `${HOM_NAY}T08:00:00`;
+    await db.run("UPDATE pos_orders SET status = 'refunded' WHERE id = ?", [khong.id]);   // đơn refunded không qua đường hoàn nào
+    const mSau = await ganMa(sau, (await lucH(sau)).slice(0, 10) + 'T23:59:00');
+    const mTruoc = await ganMa(truoc, (await lucH(truoc)).slice(0, 10) + 'T00:00:01');
+    const mKhong = await ganMa(khong, `${HOM_NAY}T08:00:00`);
+    const l1 = await B.I1(ql);
+    for (const c of maI1) await db.run('DELETE FROM pos_signup_codes WHERE code = ?', [c]);
+    await db.run("UPDATE pos_orders SET status = 'completed' WHERE id = ?", [khong.id]);
+    const baoMa = (c) => l1.some((x) => x.startsWith(`mã ${c} `));
+    k('H30d I1: hoàn hết qua sổ mới rồi mã dùng SAU → báo; dùng TRƯỚC → không báo; refunded không lúc hoàn → báo', la(hs, 200) && la(ht1, 200)
+      && (await don(sau.id)).status === 'refunded' && baoMa(mSau) && !baoMa(mTruoc) && baoMa(mKhong), `${moTa(hs)} · ${l1.join(' | ').slice(0, 300)}`);
     datGio(`${NGAY_BAN}T10:00:00`);
     const d = await ban(50000, { sl: 2 });
+    // Q13g: đơn mang chiết khấu (ghi thẳng cột — tổng đơn không đổi) để báo cáo chiết khấu có số của đơn này
+    await db.run("UPDATE pos_orders SET discount = 5000, discount_code = 'HT2Q13G' WHERE id = ?", [d.id]);
     const truocBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
+    const kyBan = `from=${NGAY_BAN}&to=${NGAY_BAN}`;
+    const spTruoc = await goi('chu', 'GET', `/reports/products?${kyBan}`), ckTruoc = await goi('chu', 'GET', `/reports/discounts?${kyBan}`);
     datGio(`${HOM_NAY}T20:00:00`);
     const truocHoan = await goi('chu', 'GET', `/reports/daily?date=${HOM_NAY}`);
+    // số TRƯỚC của /sales · /staff · sổ sách — Q13c–e so BẰNG phần tăng (soát vòng 1: số tất định, không so "≥")
+    const kyHn = (r) => (r.j.sales || []).find((x) => x.period === HOM_NAY) || {};
+    const s0 = await goi('chu', 'GET', `/reports/sales?from=${NGAY_BAN}&to=${HOM_NAY}`);
+    const nvChu = (r) => (Array.isArray(r.j) ? r.j : []).find((x) => x.staff === ten.chu) || {};
+    const st0 = await goi('chu', 'GET', `/reports/staff?from=${HOM_NAY}&to=${HOM_NAY}`);
+    const ss0 = await doiSoat.soSach(HOM_NAY, HOM_NAY);
     const hh = await lamThang({ order_id: d.id, so_tien: 100000, cach: 'tien_mat' });
     k('Q13 tiền đề: hoàn hết ngày sau → 200, đơn refunded', la(hh, 200) && (await don(d.id)).status === 'refunded', moTa(hh));
     const sauBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
     const sauHoan = await goi('chu', 'GET', `/reports/daily?date=${HOM_NAY}`);
     const tb = (r) => Number(r.j.order_stats?.total_revenue || 0);
     k('Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau (đơn không rút khỏi ngày bán)', la(hh, 200) && tb(sauBan) === tb(truocBan) && tb(truocBan) >= 100000, `${tb(truocBan)} → ${tb(sauBan)}`);
+    // Q13g (soát vòng 1): top món /daily, /products, /discounts của NGÀY BÁN không đổi khi đơn hoàn hết ngày sau (cùng vị từ doanh thu)
+    const spSau = await goi('chu', 'GET', `/reports/products?${kyBan}`), ckSau = await goi('chu', 'GET', `/reports/discounts?${kyBan}`);
+    const slTop = (r) => Number((r.j.top_products || []).find((x) => x.product_code === sp.code)?.total_quantity || 0);
+    const slSp = (r) => Number((Array.isArray(r.j) ? r.j : []).find((x) => Number(x.product_id) === Number(sp.id))?.total_quantity || 0);
+    const maCk = (r) => Number((r.j.by_code || []).find((x) => x.discount_code === 'HT2Q13G')?.usage_count || 0);
+    const ckTong = (r) => Number(r.j.summary?.total_discount_amount || 0);
+    k('Q13g ngày bán: top món, báo cáo sản phẩm, chiết khấu (tổng + theo mã) KHÔNG đổi khi đơn hoàn hết ngày sau', la(hh, 200) && slTop(truocBan) >= 2
+      && slTop(sauBan) === slTop(truocBan) && slSp(spTruoc) >= 2 && slSp(spSau) === slSp(spTruoc) && maCk(ckTruoc) === 1 && maCk(ckSau) === 1
+      && ckTong(ckTruoc) >= 5000 && ckTong(ckSau) === ckTong(ckTruoc),
+    JSON.stringify({ top: [slTop(truocBan), slTop(sauBan)], sp: [slSp(spTruoc), slSp(spSau)], ma: [maCk(ckTruoc), maCk(ckSau)], ck: [ckTong(ckTruoc), ckTong(ckSau)] }));
     const ht = (r) => r.j.hoan_tra || {};
     k('Q13b ngày hoàn: "Hoàn trả" +100.000 (có đơn #, ngày bán), doanh thu thuần = tiền bán − hoàn trả', Number(ht(sauHoan).tong) - Number(ht(truocHoan).tong || 0) === 100000
       && (ht(sauHoan).dong || []).some((x) => x.ma_don === d.code && x.ngay_ban === NGAY_BAN)
       && Number(sauHoan.j.doanh_thu_thuan) === tb(sauHoan) - Number(ht(sauHoan).tong), JSON.stringify({ ht: ht(sauHoan).tong, dtt: sauHoan.j.doanh_thu_thuan, tb: tb(sauHoan) }));
     const s = await goi('chu', 'GET', `/reports/sales?from=${NGAY_BAN}&to=${HOM_NAY}`);
     const ky = (p) => (s.j.sales || []).find((x) => x.period === p) || {};
-    k('Q13c /sales: ngày hoàn có hoan_tra ≥ 100.000 và doanh_thu_thuan = revenue − hoan_tra; tổng có total_hoan_tra', Number(ky(HOM_NAY).hoan_tra) >= 100000
+    k('Q13c /sales: hoan_tra ngày hoàn tăng ĐÚNG 100.000, revenue ngày hoàn không đổi, doanh_thu_thuan = revenue − hoan_tra; total_hoan_tra tăng đúng 100.000',
+      Number(ky(HOM_NAY).hoan_tra) - Number(kyHn(s0).hoan_tra || 0) === 100000 && Number(ky(HOM_NAY).revenue || 0) === Number(kyHn(s0).revenue || 0)
       && Number(ky(HOM_NAY).doanh_thu_thuan) === Number(ky(HOM_NAY).revenue || 0) - Number(ky(HOM_NAY).hoan_tra)
-      && Number(s.j.totals?.total_hoan_tra) >= 100000, JSON.stringify(ky(HOM_NAY)));
+      && Number(s.j.totals?.total_hoan_tra) - Number(s0.j.totals?.total_hoan_tra || 0) === 100000, `${JSON.stringify(kyHn(s0))} → ${JSON.stringify(ky(HOM_NAY))}`);
     const st = await goi('chu', 'GET', `/reports/staff?from=${HOM_NAY}&to=${HOM_NAY}`);
-    k('Q13d /staff: người bán có hoan_tra theo ngày hoàn', (st.j || []).some?.((x) => x.staff === ten.chu && Number(x.hoan_tra) >= 100000), JSON.stringify(st.j).slice(0, 300));
+    k('Q13d /staff: hoan_tra của người bán (chủ quán) tăng ĐÚNG 100.000 theo ngày hoàn', Number(nvChu(st).hoan_tra) - Number(nvChu(st0).hoan_tra || 0) === 100000,
+      `${JSON.stringify(nvChu(st0))} → ${JSON.stringify(nvChu(st))}`);
     const ss = await doiSoat.soSach(HOM_NAY, HOM_NAY);
-    k('Q13e sổ sách: ban_hang.hoan_tra ≥ 100.000, doanh thu thật đã trừ', Number(ss.ban_hang?.hoan_tra) >= 100000
-      && ss.ban_hang.doanh_thu_that === ss.ban_hang.tong_ban - ss.ban_hang.thuong_nap_da_dung - ss.ban_hang.qua_chao_mung_da_dung - ss.ban_hang.hoan_tra, JSON.stringify(ss.ban_hang));
+    k('Q13e sổ sách: ban_hang.hoan_tra tăng ĐÚNG 100.000, tiền bán không đổi, doanh thu thật đã trừ', Number(ss.ban_hang?.hoan_tra) - Number(ss0.ban_hang?.hoan_tra || 0) === 100000
+      && ss.ban_hang.tong_ban === ss0.ban_hang?.tong_ban
+      && ss.ban_hang.doanh_thu_that === ss.ban_hang.tong_ban - ss.ban_hang.thuong_nap_da_dung - ss.ban_hang.qua_chao_mung_da_dung - ss.ban_hang.hoan_tra,
+    `${JSON.stringify(ss0.ban_hang)} → ${JSON.stringify(ss.ban_hang)}`);
     // Q13f (K5): đơn hoàn qua yêu cầu hoàn VÍ cũ (refunds.js) giữ cách tính cũ — RÚT khỏi tiền bán ngày bán (Q13 cách B chỉ cho sổ pos_hoan_tien)
     datGio(`${NGAY_BAN}T11:00:00`);
     const sdtC = sdtMoi();
@@ -588,6 +671,17 @@ async function main() {
     const s = await soHoan(d.id);
     k('H33b yêu cầu đã hết hạn → xoá được; sổ hoàn không còn SĐT, không còn số tài khoản', kq2?.daXoa === true && s.length === 1 && s[0].khach_sdt !== sdt
       && s[0].tai_khoan === null && Number(s[0].so_tien) === 10000, JSON.stringify({ kq2, s: s.map((x) => [x.khach_sdt, x.tai_khoan, x.so_tien]) }));
+    // H33c (soát vòng 1): dò GIÁ TRỊ trong MỌI bảng (không chỉ sổ hoàn) — yêu cầu hoàn CK chép số tài khoản vào pos_yeu_cau.du_lieu
+    const bang = (await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'")).map((r) => r.name);
+    const con = [];
+    for (const b of bang) {
+      const cot = (await db.query(`PRAGMA table_info("${b}")`)).map((c) => c.name);
+      const dk = cot.map((c) => `CAST("${c}" AS TEXT) LIKE ? OR CAST("${c}" AS TEXT) LIKE ?`).join(' OR ');
+      const n = (await db.queryOne(`SELECT COUNT(*) AS n FROM "${b}" WHERE ${dk}`, cot.flatMap(() => ['%9876543210%', `%${sdt}%`]))).n;
+      if (Number(n) > 0) con.push(`${b}:${n}`);
+    }
+    k('H33c sau khi xoá: KHÔNG bảng nào còn số tài khoản 9876543210 hay SĐT khách (dò cả pos_yeu_cau)', bang.length > 20 && bang.includes('pos_yeu_cau')
+      && con.length === 0, `${bang.length} bảng · còn: ${con.join(', ')}`);
   });
 
   await chay('H35', async () => {
@@ -609,6 +703,85 @@ async function main() {
     const dau = bk.indexOf('const BANG_KHONG_KHOI_PHUC'), khongKP = dau < 0 ? '' : bk.slice(dau, bk.indexOf('];', dau));
     k('H34 sao lưu: pos_hoan_tien xuất được (bỏ cột ảnh) và nằm trong danh sách KHÔNG khôi phục bằng file',
       /\{ name: 'pos_hoan_tien', [^}]*boCot: \['anh'\] \}/.test(bk) && khongKP.includes("'pos_hoan_tien'"), `khongKP ${khongKP.includes("'pos_hoan_tien'")}`);
+  });
+
+  // ═══ H36 (soát vòng 1) — đơn đi cả đường hoàn mới lẫn đường hoàn ví cũ · đơn trả bằng ví ═══
+  muc('[H36] Đơn đã có khoản hoàn có duyệt → đường hoàn ví cũ chặn (tạo + duyệt) · khoản hoàn mới từ chối yêu cầu ví cũ đang chờ · đơn trả bằng ví → lời đúng');
+  await chay('H36', async () => {
+    datGio('2026-12-18T03:10:00');
+    const donVi = async () => {
+      const sdt = sdtMoi();
+      await goi('chu', 'POST', '/wallets/topup', { phone: sdt, amount: 50000, customer_name: 'Khách HT2', payment_method: 'cash' });
+      return ban(50000, { sdt, sl: 2, cash_amount: 50000, balance_amount: 50000, payment_method: 'mixed' });
+    };
+    const a = await donVi();
+    const h = await lamThang({ order_id: a.id, so_tien: 50000, cach: 'tien_mat' });
+    const rq = await goi('nv', 'POST', '/refunds', { order_id: a.id, reason: 'Khách đổi ý' });
+    k('H36a đơn đã hoàn 50.000 tiền mặt có duyệt → tạo yêu cầu hoàn ví cũ 409 DON_DA_HOAN_TIEN, đơn vẫn completed', la(h, 200) && la(rq, 409, 'DON_DA_HOAN_TIEN')
+      && (await don(a.id)).status === 'completed', `${moTa(h)} · ${moTa(rq)}`);
+    const b = await donVi();
+    const rq2 = await goi('nv', 'POST', '/refunds', { order_id: b.id, reason: 'Khách đổi ý' });
+    const h2 = await lamThang({ order_id: b.id, so_tien: 10000, cach: 'tien_mat' });
+    const r2 = await mot('SELECT status, rejection_reason FROM pos_refund_requests WHERE id = ?', [rq2.j?.refund_id]);
+    const ap2 = await goi('chu', 'POST', `/refunds/${rq2.j?.refund_id}/approve`, {});
+    k('H36b yêu cầu hoàn ví cũ đang chờ + khoản hoàn mới → yêu cầu cũ rejected ngay (không treo), duyệt nó → 400, đơn vẫn completed', la(rq2, 200) && la(h2, 200)
+      && r2?.status === 'rejected' && /hoàn tiền có duyệt/.test(r2?.rejection_reason || '') && la(ap2, 400) && (await don(b.id)).status === 'completed',
+    `${moTa(rq2)} · ${moTa(h2)} · ${JSON.stringify(r2)} · ${moTa(ap2)}`);
+    // dữ liệu cũ: yêu cầu ví cũ còn chờ cùng lúc với khoản hoàn mới (tạo trước bản vá) → duyệt bị chặn, ví không đổi
+    const c = await donVi();
+    await lamThang({ order_id: c.id, so_tien: 10000, cach: 'tien_mat' });
+    const rid = Number((await db.run(`INSERT INTO pos_refund_requests (order_id, customer_phone, order_total, balance_paid, refund_amount, status, requested_by, requested_at, reason)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 'cũ')`, [c.id, c.customer_phone, c.total, c.balance_amount, c.balance_amount, ten.nv, '2026-12-18T03:10:00'])).lastInsertRowid);
+    const viTruoc = await vi(c.customer_phone);
+    const ap3 = await goi('chu', 'POST', `/refunds/${rid}/approve`, {});
+    k('H36c yêu cầu ví cũ còn chờ (dữ liệu cũ) của đơn đã có khoản hoàn → duyệt 409 DON_DA_HOAN_TIEN, ví không đổi, đơn completed', la(ap3, 409, 'DON_DA_HOAN_TIEN')
+      && await vi(c.customer_phone) === viTruoc && (await don(c.id)).status === 'completed', moTa(ap3));
+    // K5: đơn chưa có khoản hoàn mới → đường hoàn ví cũ vẫn chạy (Q13f / H35 phủ duyệt; đây phủ tạo)
+    const e = await donVi();
+    const rq4 = await goi('nv', 'POST', '/refunds', { order_id: e.id, reason: 'Khách đổi ý' });
+    k('H36d K5: đơn chưa hoàn tiền mới → tạo yêu cầu hoàn ví cũ 200', la(rq4, 200), moTa(rq4));
+    // đơn trả 100% bằng ví: trần 0 nhưng CHƯA hoàn đồng nào → lời chỉ đường Huỷ đơn, không phải "đã hoàn hết"
+    const sdt = sdtMoi();
+    await goi('chu', 'POST', '/wallets/topup', { phone: sdt, amount: 50000, customer_name: 'Khách HT2', payment_method: 'cash' });
+    const f = await ban(30000, { sdt, cash_amount: 0, balance_amount: 30000, payment_method: 'balance' });
+    const x = await lamThang({ order_id: f.id, so_tien: 1000, cach: 'tien_mat' });
+    k('H36e đơn trả 100% bằng ví → 409 DON_TRA_BANG_VI (không DON_DA_HOAN_HET)', la(x, 409, 'DON_TRA_BANG_VI'), moTa(x));
+    // H19 (kế hoạch; soát vòng 1 — trước chỉ có bằng chứng đọc code): lỗi GIỮA giao dịch — ghi ví hỏng SAU khi đã ghi sổ hoàn + yêu cầu → rollback hết
+    const g = await ban(30000, { sdt: sdtMoi() });
+    await db.run(`CREATE TRIGGER ht2_loi_giua BEFORE INSERT ON pos_balance_transactions WHEN NEW.order_id = ${Number(g.id)} BEGIN SELECT RAISE(ABORT, 'HT2 loi giua'); END`);
+    const viG = await vi(g.customer_phone);
+    let lg;
+    try { imLang(); lg = await lamThang({ order_id: g.id, so_tien: 10000, cach: 'vao_vi' }); } finally { noiLai(); await db.run('DROP TRIGGER IF EXISTS ht2_loi_giua'); }
+    const lai = await lamThang({ order_id: g.id, so_tien: 10000, cach: 'vao_vi' });
+    k('H19 lỗi giữa giao dịch → 5xx; không sổ hoàn, không yêu cầu, ví + đơn y nguyên; bấm lại (mã mới) → hoàn được', lg?.status >= 500 && lg?.status < 600
+      && await so("SELECT COUNT(*) FROM pos_yeu_cau WHERE loai = 'hoan_tien' AND doi_tuong_id = ?", [g.id]) === 1 && la(lai, 200)
+      && (await soHoan(g.id)).length === 1 && await vi(g.customer_phone) - viG === 10000, `${moTa(lg)} · ${moTa(lai)}`);
+  });
+
+  // ═══ H29b (soát vòng 1) — nhật ký đơn đủ MỌI bước của yêu cầu hoàn: xin · từ chối · hết hạn · hết hiệu lực · duyệt · ảnh ═══
+  muc('[H29b] Nhật ký đơn: xin · bị từ chối · hết hạn · hết hiệu lực (huỷ đơn) · duyệt · gắn ảnh — mỗi bước một dòng loại hoan_tien');
+  await chay('H29b', async () => {
+    datGio('2026-12-18T04:00:00');
+    const d = await ban(50000, { sl: 2 });
+    const nk = async () => (await db.query("SELECT noi_dung FROM pos_order_log WHERE order_id = ? AND loai = 'hoan_tien' ORDER BY id", [d.id])).map((r) => r.noi_dung);
+    const x1 = await xin('nv', { order_id: d.id, so_tien: 3000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    const tc = await goi('ql1', 'POST', `/viec/yeu-cau/${yId(x1)}/tu-choi`, { ly_do: 'Sai số tiền' });
+    const x2 = await xin('nv', { order_id: d.id, so_tien: 4000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    datGio('2026-12-18T09:00:00');   // quá 4 giờ → hết hạn khi hộp Cần duyệt mở
+    const hop = await goi('ql1', 'GET', '/viec/hop');
+    const x3 = await xin('nv', { order_id: d.id, so_tien: 5000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '0123456789', ngan_hang: 'VCB', ten: 'NGUYEN VAN A' }, nguoi_duyet: ten.ql1 });
+    const dy = await duyet(yId(x3), 'ql1');
+    const hoanId = (await soHoan(d.id))[0]?.id;
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(64, 1), Buffer.from([0xff, 0xd9])]);
+    const anh = await goi('ql1', 'POST', `/hoan/${hoanId}/anh`, jpg, 'image/jpeg');
+    const x4 = await xin('nv', { order_id: d.id, so_tien: 6000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    const huy = await goi('chu', 'PUT', `/orders/${d.id}/cancel`, { ly_do_ma: 'pha_nham' });
+    const dong = await nk();
+    const co = (re) => dong.filter((t) => re.test(t)).length;
+    k('H29b đủ 6 bước, mỗi bước đúng một dòng: 4 lần xin · từ chối (kèm lý do) · hết hạn · duyệt · ảnh · hết hiệu lực (đơn huỷ)',
+      [x1, tc, x2, hop, x3, dy, anh, x4, huy].every((r) => la(r, 200)) && co(/^Xin hoàn/) === 4 && co(/^Yêu cầu hoàn 3\.000đ tiền mặt — bị từ chối: Sai số tiền$/) === 1
+      && co(/^Yêu cầu hoàn 4\.000đ tiền mặt — hết hạn/) === 1 && co(/^Yêu cầu hoàn 6\.000đ tiền mặt — hết hiệu lực: Đơn đã huỷ ở quầy$/) === 1
+      && co(/^Gắn ảnh biên lai/) === 1 && co(/^Hoàn 5\.000đ chuyển khoản · duyệt: ql1_ht2$/) === 1 && dong.length === 9,`${[x1, tc, x2, hop, x3, dy, anh, x4, huy].map((r) => r?.status).join(',')} · ${JSON.stringify(dong)}`);
   });
 
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
