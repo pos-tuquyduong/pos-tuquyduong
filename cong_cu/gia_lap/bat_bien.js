@@ -153,6 +153,9 @@ const BAT_BIEN = {
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
     const coQua = coSo && so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_orders' AND sql LIKE '%qua_amount%'`))[0]?.n);
     const truQua = coQua ? ' - qua' : '';
+    // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
+    const coHoanNgoai = so((await q("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_hoan_tien'"))[0]?.n) > 0;
+    const ngoai = coHoanNgoai ? "(SELECT COALESCE(SUM(hn.so_tien), 0) FROM pos_hoan_tien hn WHERE hn.order_id = o.id AND hn.cach <> 'vao_vi')" : '0';
     const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat' : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat';
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
@@ -161,7 +164,8 @@ const BAT_BIEN = {
     // DOI-SOAT-1: gộp trước rồi JOIN (không câu lồng theo order_id — pos_signup_codes.order_id không chỉ mục: 20.000 đơn mất 12 s).
     const ds = await q(`SELECT o.code, o.total, o.cash_amount, o.transfer_amount, o.shipping_fee, o.balance_amount, o.parent_balance_amount, o.customer_phone, COALESCE(o.flash_discount, 0) AS flash, o.payment_status, o.created_at,
         o.status, o.cancelled_at, ${napSql} AS nap, ${coQua ? 'COALESCE(o.qua_amount, 0)' : '0'} AS qua,
-        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, COALESCE(h.hoan, 0) AS hoan, COALESCE(h.hoan_r, 0) AS hoan_r, ${cotMonDiem}
+        COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, COALESCE(h.hoan, 0) + ${ngoai} AS hoan, COALESCE(h.hoan_r, 0) + ${ngoai} AS hoan_r, ${cotMonDiem},
+        ${ngoai} AS hoan_ngoai
       FROM pos_orders o
       LEFT JOIN (SELECT order_id, SUM(points) AS diem FROM pos_point_transactions GROUP BY order_id) t ON t.order_id = o.id
       LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM pos_signup_codes WHERE diem_nhan_luc IS NOT NULL GROUP BY order_id) s ON s.order_id = o.id
@@ -205,6 +209,14 @@ const BAT_BIEN = {
         ? Math.min(dungBan, Number((tuDiem + mauDiem - 1n) / mauDiem)) : 0;
       const dung = dungBan - truHoan;
       if (so(r.diem) === dung || (huyCu && so(r.diem) === 0)) return [];
+      // HOAN-TIEN-2 (DIEMHOAN-1): khoản hoàn có duyệt (đã cộng vào hoan_r ở câu SQL) trừ điểm KHÔNG ÂM — khách đã tiêu điểm thì chỉ trừ tới số đang có →
+      // điểm đơn được nằm giữa "trừ đủ" (dung) và "chưa trừ phần hoàn có duyệt" (bỏ phần đó khỏi tu — không gắn dòng nên chỉ vế sau của tu đổi)
+      if (so(r.hoan_ngoai) > 0 && so(r.diem) > dung) {
+        const tuKhong = tu - (!coGoi && conTra > 0 ? N(so(r.hoan_ngoai)) * N(Math.max(0, tienDiem - denBat)) : 0n);
+        const truKhong = r.status !== 'cancelled' && dungBan > 0 && tuKhong > 0n && tienDiem > 0
+          ? Math.min(dungBan, Number((N(dungBan) * tuKhong + mauDiem - 1n) / mauDiem)) : 0;
+        if (so(r.diem) <= dungBan - truKhong) return [];
+      }
       const cu = ctx.thuc && (huyCu || r.status !== 'cancelled');
       if (cu && String(r.created_at) < DIEM_VI_TU && so(r.diem) === diemDung(false, gThat)) return [];   // NAP-1: luật DIEM-THAT-1 (ví 0 điểm)
       if (cu && String(r.created_at) < DIEM_THAT_TU && so(r.diem) === diemDung(false, gCu)) return [];   // DIEM-THAT-1: luật P22-23
@@ -425,10 +437,17 @@ const BAT_BIEN = {
       .map((r) => `ví ${r.phone}: tổng nạp ${tien(r.total_topup)} (sổ ${tien(r.nap)}), tổng chi ${tien(r.total_spent)} (sổ ${tien(r.tieu)})`);
   },
   // I19 (B5, Q4, H2, H4) — mỗi đơn CÒN: tổng khách nhận lại (hoàn + đền, mọi ví) ≤ số khách đã trả (tổng − nợ còn lại).
+  // HOAN-TIEN-2: + khoản hoàn tiền mặt / CK có duyệt (pos_hoan_tien — 'vao_vi' đã ở sổ ví); đã trả gồm phần làm tròn khách thật đưa (LAM-TRON-1: tròn lên mà
+  // phần lẻ chưa vào ví / chưa nhận thì khách đã đưa thêm phần đó; tròn xuống thì đưa ít hơn).
   async I19(q) {
+    const coCot = async (bang, cot) => so((await q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = '${bang}' AND sql LIKE '%${cot}%'`))[0]?.n) > 0;
+    const coHoan = await coCot('pos_hoan_tien', 'so_tien'), coTron = await coCot('pos_orders', 'lam_tron');
     const ds = await q(`SELECT o.code, o.total - COALESCE(o.debt_amount, 0) AS da_tra,
-        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('refund', 'compensation')) AS nhan
+        ${coTron ? "CASE WHEN COALESCE(o.lam_tron, 0) > 0 AND o.tien_le_trang_thai IN ('vao_vi', 'da_nhan') THEN 0 ELSE COALESCE(o.lam_tron, 0) END" : '0'} AS tron,
+        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('refund', 'compensation'))
+          ${coHoan ? "+ (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h WHERE h.order_id = o.id AND h.cach <> 'vao_vi')" : ''} AS nhan
       FROM pos_orders o`);
+    for (const r of ds) r.da_tra = so(r.da_tra) + so(r.tron);
     return ds.filter((r) => so(r.nhan) > so(r.da_tra) + 0.5)
       .map((r) => `đơn ${r.code}: khách nhận lại ${tien(r.nhan)} > đã trả ${tien(r.da_tra)}`);
   },
