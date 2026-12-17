@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('VS-VUOT-TRAN-BANG', [(HD, 'if (k.soTien > tran) return', 'if (k.soTien >= tran) return', 1)], r'✗ H3c ', B),
   ('BV-VUOT-TRAN-LUC-DUYET', [(HD, 'if (!(d.so_tien > 0) || d.so_tien > tran) return', 'if (false) return', 1)], r'✗ H18c ', B),
   ('BV-NGUOI-DUYET-CHON', [(HD, "if (!lamThang && !chon) return loi(400, 'NGUOI_DUYET_SAI'", "if (false) return loi(400, 'NGUOI_DUYET_SAI'", 1)], r'✗ H6a ', B),
-  ('VS-BO-NGUOI-DUYET-CHON', [(HD, 'duLieu, chon?.username ?? null,', 'duLieu, null,', 1)], r'✗ H4a ', B),
+  ('VS-BO-NGUOI-DUYET-CHON', [(HD, 'duLieu, duyetBoi,', 'duLieu, null,', 1)], r'✗ H4a ', B),
   ('BV-CHU-DANG-CHO', [(HD, 'if (lamThang && await tx.queryOne("SELECT 1 AS c FROM pos_yeu_cau', 'if (false && await tx.queryOne("SELECT 1 AS c FROM pos_yeu_cau', 1)],
    r'✗ H16b ', B),
   ('BV-MOT-YEU-CAU-CHO', [(HD, "if (r.changes !== 1) return loi(409, 'DANG_CHO_DUYET'", "if (false) return loi(409, 'DANG_CHO_DUYET'", 1)], r'✗ H16 ', B),
@@ -69,7 +69,7 @@ DOT_BIEN = [
   # ── mục Việc (duyệt chung) ──
   ('BV-VIEC-NHANH-HOAN', [(VD, 'if (y.loai === HOAN) {', 'if (false) {', 1)], r'✗ H1d ', B),
   ('VS-HET-HIEU-LUC-NUOT', [(VD, 'if (HOAN_DA_DOI.includes(r.loi?.[1])) return', 'if (false) return', 1)], r'✗ H18c? ', B),
-  ('BV-DONG-YEU-CAU-HOAN', [(VD, '[lyDo, nguoi, luc, HUY, HOAN, orderId, luc]', '[lyDo, nguoi, luc, HUY, HUY, orderId, luc]', 1)], r'✗ H18b ', B),
+  ('BV-DONG-YEU-CAU-HOAN', [(VD, "dk: 'doi_tuong_id = ? AND het_han > ?', thamSo: [orderId, luc]", "dk: 'doi_tuong_id = ? AND het_han > ? AND 0', thamSo: [orderId, luc]", 1)], r'✗ H18b ', B),
   # ── đường song song: huỷ / đền / đơn thử / mã giảm ──
   ('BV-HUY-SAU-HOAN', [(TD, 'if (sau != null) tong = Math.min(tong, sau);', '', 1)], r'✗ H2[23]b? ', B),
   ('VS-DA-TRA-SAU-HOAN-BO-HOAN', [(TD, '- Number(order.cash_amount || 0) - hoanNgoai : null', '- Number(order.cash_amount || 0) : null', 1)], r'✗ H2[234]b? ', B),
@@ -125,9 +125,9 @@ DOT_BIEN = [
   ('BV-CHAN-CHUA-THU-PS', [(HD, " || (o.payment_status && o.payment_status !== 'paid')) return", ') return', 1)], r'✗ H27f ', B),
   ('VS-CHUA-THU-CHI-UNPAID', [(HD, "o.payment_status !== 'paid')) return", "o.payment_status === 'unpaid')) return", 1)], r'✗ H27f ', B),
   # ── lỗi 4: quyền gắn ảnh (Q10) ──
-  ('BV-ANH-QUYEN', [(HD, 'if (!QUYEN_ANH.includes(user.role) && h.nguoi !== nguoi) return', 'if (false) return', 1)], r'✗ H8d ', B),
+  ('BV-ANH-QUYEN', [(HD, "  if (!duocAnh(user, h)) return loi(...KHONG_QUYEN_ANH, 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán gắn", "  if (false) return loi(...KHONG_QUYEN_ANH, 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán gắn", 1)], r'✗ H8d ', B),
   ('VS-ANH-QUYEN-NHAN-VIEN', [(HD, "const QUYEN_ANH = ['owner', 'manager'];", "const QUYEN_ANH = ['owner', 'manager', 'staff'];", 1)], r'✗ H8d ', B),
-  ('BV-ANH-NGUOI-DUYET', [(HD, ' && h.nguoi !== nguoi) return', ') return', 1)], r'✗ H8e ', B),
+  ('BV-ANH-NGUOI-DUYET', [(HD, ' || h.nguoi === user.username;', ';', 1)], r'✗ H8e ', B),
   # ── lỗi 2: đơn đi cả hai đường hoàn ──
   ('BV-DON-DA-HOAN-TIEN-TAO', [(RF, '      if (await hoanNgoaiDaGhi(tx, order.id) > 0) return DON_DA_HOAN_TIEN;\n', '', 1)], r'✗ H36a ', B),
   ('VS-DON-DA-HOAN-TIEN-MOI-DON', [(RF, 'hoanNgoaiDaGhi(tx, order.id) > 0) return DON_DA_HOAN_TIEN', 'hoanNgoaiDaGhi(tx, order.id) >= 0) return DON_DA_HOAN_TIEN', 1)], r'✗ H36d ', B),
@@ -143,9 +143,9 @@ DOT_BIEN = [
   ('VS-XOATK-YEU-CAU-GIU-SO-TK', [(XT, "sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },", "sdt: ['khach_sdt'] },", 1)], r'✗ H33c ', B),
   # ── lỗi 5: nhật ký đơn mọi bước ──
   ('BV-NHAT-KY-TU-CHOI', [(VD, 'if (k.y.loai === HOAN) {', 'if (false) {', 1)], r'✗ H29b ', B),
-  ('BV-NHAT-KY-HET-HAN', [(VD, "  await roiChoHoan(csdl, 'het_han <= ?'", "  0 && await roiChoHoan(csdl, 'het_han <= ?'", 1)], r'✗ H29b ', B),
-  ('BV-NHAT-KY-DONG-YEU-CAU', [(VD, "  await roiChoHoan(tx, 'doi_tuong_id = ? AND het_han > ?'", "  0 && await roiChoHoan(tx, 'doi_tuong_id = ? AND het_han > ?'", 1)], r'✗ H29b ', B),
-  ('BV-NHAT-KY-HET-HIEU-LUC', [(VD, "  await roiChoHoan(csdl, 'id = ?'", "  0 && await roiChoHoan(csdl, 'id = ?'", 1)], r'✗ H18d ', B),
+  ('BV-NHAT-KY-HET-HAN', [(VD, "  await roiChoHoan(csdl, { dk: 'het_han <= ?'", "  0 && await roiChoHoan(csdl, { dk: 'het_han <= ?'", 1)], r'✗ H29b ', B),
+  ('BV-NHAT-KY-DONG-YEU-CAU', [(VD, "  await roiChoHoan(tx, { dk: 'doi_tuong_id = ? AND het_han > ?'", "  0 && await roiChoHoan(tx, { dk: 'doi_tuong_id = ? AND het_han > ?'", 1)], r'✗ H29b ', B),
+  ('BV-NHAT-KY-HET-HIEU-LUC', [(VD, "  await roiChoHoan(csdl, { dk: 'id = ?'", "  0 && await roiChoHoan(csdl, { dk: 'id = ?'", 1)], r'✗ H18d ', B),
   ('VS-NHAT-KY-SAI-LOAI', [(VD, "AND ${dk}`, [HOAN, ...thamSo]);", "AND ${dk}`, [HUY, ...thamSo]);", 1)], r'✗ H(18d|29b) ', B),
   # ── lỗi 7: I1 lúc hoàn của sổ mới (Q9) ──
   ('BV-I1-LUC-HOAN-MOI', [(BB, "const lucMoi = coHoan ? '(SELECT MAX(h.luc) FROM pos_hoan_tien h WHERE h.order_id = o.id)' : 'NULL';", "const lucMoi = 'NULL';", 1)], r'✗ H30d ', B),
@@ -170,7 +170,7 @@ DOT_BIEN = [
   # ── C2 (chủ quán 17.12): quyền "Duyệt hoàn tiền" — danh sách + cổng một vị từ ──
   ('BV-C2-QUYEN-HOAN', [(VD, ", [HOAN]: ['approve_refund', 'Duyệt hoàn tiền'] };", ' };', 1)], r'✗ H37a ', B),
   ('VS-C2-SAI-MA-QUYEN', [(VD, "[HOAN]: ['approve_refund',", "[HOAN]: ['cancel_order',", 1)], r'✗ H37a ', B),
-  ('BV-C2-DANH-SACH', [(VD, 'if (await duocDuyetLoai(csdl, n.role, cd, loai)) duoc.push(n);', 'if (tinh.duocDuyet(n.role, cd[loai])) duoc.push(n);', 1)], r'✗ H37a ', B),
+  ('BV-C2-DANH-SACH', [(VD, 'duoc[vt] = await duocDuyetLoai(csdl, vt, cd, loai);', 'duoc[vt] = tinh.duocDuyet(vt, cd[loai]);', 1)], r'✗ H37a ', B),
   ('BV-C2-CONG-DUYET', [(VD, 'if (!(await coQuyenLoai(csdl, vaiTro, y.loai))) {', 'if (false) {', 1)], r'✗ H37c ', B),
   ('VS-C2-LOI-SAI-QUYEN', [(VD, 'const [ma, ten] = QUYEN_LOAI[y.loai];', 'const [ma, ten] = QUYEN_LOAI[HUY];', 1)], r'✗ H37c ', B),
   # ── lỗi 3: Đối soát — khoản vào tài khoản của đơn huỷ sau đó không đếm hai lần; đơn chưa huỷ không bị trừ ──
@@ -181,7 +181,7 @@ DOT_BIEN = [
   ('VS-NHAT-KY-KHONG-XET-DOI', [(VD, '[...datThamSo, y.id])).changes !== 1) continue;', '[...datThamSo, y.id])).changes !== 1 && false) continue;', 1)], r'✗ H38a ', B),
   ('BV-NHAT-KY-NGOAI-GD', [(VD, '      ngoaiGd ? undefined : csdl);', '      csdl);', 1)], r'✗ H38b ', B),
   ('BV-HOP-NGOAI-GD', [(VD, '  await ghiHetHan(csdl, luc, true);', '  await ghiHetHan(csdl, luc);', 1)], r'✗ H38b ', B),
-  ('BV-HET-HIEU-LUC-NGOAI-GD', [(VD, 'ai.nguoi, true);   // nơi gọi', 'ai.nguoi, false);   // nơi gọi', 1)], r'✗ H38c ', B),
+  ('BV-HET-HIEU-LUC-NGOAI-GD', [(VD, '    ngoaiGd: true });   // nơi gọi', '    ngoaiGd: false });   // nơi gọi', 1)], r'✗ H38c ', B),
   # ── lỗi 5: vế chặn còn thiếu tên — trạng thái · nợ · chuyến giao lúc xin · đổi refunded không đổi dòng ──
   ('BV-CHAN-TRANG-THAI', [(HD, "if (o.status !== 'completed') return loi(409, 'DON_KHONG_HOAN_DUOC'", "if (false) return loi(409, 'DON_KHONG_HOAN_DUOC'", 1)], r'✗ H(3a|14c) ', B),
   ('VS-CHAN-CHI-HUY', [(HD, "if (o.status !== 'completed') return loi(409, 'DON_KHONG_HOAN_DUOC'", "if (o.status === 'cancelled') return loi(409, 'DON_KHONG_HOAN_DUOC'", 1)],
@@ -194,6 +194,11 @@ DOT_BIEN = [
   # ── soát vòng 2 (nghi ngờ "lộ thông tin"): "Đã xử lý hôm nay" — yêu cầu hoàn chỉ người được chọn + chủ quán thấy ──
   ("BV-DA-XU-LY-CHON", [(VD, "(loai <> '${HOAN}' OR ${CHON})", "(loai <> '${HOAN}' OR ${CHON} OR 1)", 1)], r'✗ H37f ', B),
   ("VS-DA-XU-LY-SAI-LOAI", [(VD, "(loai <> '${HOAN}' OR ${CHON})", "(loai <> '${HUY}' OR ${CHON})", 1)], r'✗ H37f ', B),
+  # ── soát vòng 3 / vòng sửa 4: C4 chủ quán làm thẳng → người duyệt = chủ quán · C5 người xem ảnh = người được gắn ──
+  ('BV-LAM-THANG-CHON-RONG', [(HD, 'const duyetBoi = lamThang ? user.username : chon.username;', 'const duyetBoi = lamThang ? null : chon.username;', 1)], r'✗ H37g ', B),
+  ('VS-LAM-THANG-CHON-VAI-TRO', [(HD, 'const duyetBoi = lamThang ? user.username : chon.username;', 'const duyetBoi = lamThang ? user.role : chon.username;', 1)], r'✗ H37g ', B),
+  ('BV-XEM-ANH-QUYEN', [(HD, '  if (h && !duocAnh(user, h)) return', '  if (false) return', 1)], r'✗ H8f ', B),
+  ('VS-XEM-ANH-CHI-VAI-TRO', [(HD, '  if (h && !duocAnh(user, h)) return', '  if (h && !QUYEN_ANH.includes(user.role)) return', 1)], r'✗ H8f ', B),
   ('VS-DOI-REFUNDED-CHANGES', [(HD, "if (u.changes !== 1) return loi(409, 'DON_KHONG_HOAN_DUOC'", "if (u.changes > 1) return loi(409, 'DON_KHONG_HOAN_DUOC'", 1)], r'✗ H19b ', B),
 ]
 
