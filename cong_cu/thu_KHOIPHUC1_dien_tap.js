@@ -43,7 +43,8 @@ async function conA(k, d) {
     const le = await c.taoDon('làm tròn — tiền lẻ chờ', { items: [c.mon(0, 1)], payment_method: 'cash', cash_amount: 42750, cash_received: 43000 }, 'nv');
     await c.taoDon('làm tròn — tiền lẻ vào ví', { items: [c.mon(0, 1)], payment_method: 'cash', cash_amount: 42750, cash_received: 43000, customer_phone: '0900000001' }, 'nv');
     const dong = await A.db.queryOne('SELECT id FROM pos_order_items WHERE order_id = ? AND dong_cha_id IS NULL ORDER BY id LIMIT 1', [le.id]);
-    const ll = await c.goi('chu', 'POST', '/kho/lam-lai',   // chủ quán: không vướng hạn mức dùng nội bộ (lamLai.js — nhân viên vượt → 409 chờ duyệt) { order_id: le.id, dong: [{ dong_id: dong.id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: 'dien-tap-1' });
+    // chủ quán: không vướng hạn mức dùng nội bộ (lamLai.js — nhân viên vượt → 409 chờ duyệt)
+    const ll = await c.goi('chu', 'POST', '/kho/lam-lai', { order_id: le.id, dong: [{ dong_id: dong.id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: 'dien-tap-1' });
     if (ll.status !== 200 && ll.status !== 201) ra(`  ✗ A1 làm lại ly qua route thật: HTTP ${ll.status} ${ll.code || ''}`);
   }
   const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(A.db.query);
