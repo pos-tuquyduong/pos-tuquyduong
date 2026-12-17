@@ -51,10 +51,13 @@ Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài
   thu_QUANTT1.js    gốc 190 · 1  — ✗ B5 /quan thiếu ma_bill (13 khoá)                               · mới 191 · 0
   thu_VOUCHER2.js   gốc 193 · 2  — ✗ Q2k form khách còn ô "Mã trên bill"; ✗ Q18s (S7) vẫn trả mã    · mới 195 · 0
   thu_LAMTRON1.js   gốc 80 · 2   — ✗ B5d câu ví cũ "Tiền lẻ làm tròn đơn tiền mặt"; ✗ C1b dòng tiền thừa "24 giờ", ô mã liền   · mới 82 · 0
+  thu_gia_lap.js    gốc 188 · 2 — ✗ I2 kho tay: "mã DUNG3 mồ côi (order_id 98)" (mã chỉ nhập qua App, đơn đã xoá) · mới 190 · 0
+                    (soát v1: bảng tay thiếu cột nhap_luc → bài sập "no such column: s.nhap_luc" sau khi I1/I2 biết nhap_luc)
 Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
 Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
 
 SỐ CA cong_cu/thu_LAMTRON1b.js: 74
+SỐ CA cong_cu/thu_gia_lap.js: 190
 SỐ CA cong_cu/thu_DIEMMON1.js: 33
 SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
 SỐ CA cong_cu/thu_GIAODIEN2.js: 125

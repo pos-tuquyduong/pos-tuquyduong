@@ -29,7 +29,10 @@
     Tách file riêng thay vì viết thêm vào `signup-codes.js` (file đã dài) — cùng hàm ghi điểm `ghiDiemMaBill` với cửa cũ.
   - `server/routes/signup-codes.js` — `ghiDiemMaBill` (một đường ghi điểm cho mọi mã), `heSoNhapMa`, `LY_DO_DIEM`, cửa cũ biết `nhap_luc` (S8).
   - `server/routes/orders.js` — mã sinh ở `maBill.js`; S7 (đơn có SĐT không trả `signup_code`); chữ tờ dự phòng "Nhập mã trong App trước HH:mm dd/mm";
-    đơn thử thu hồi tiền thừa ĐÃ nhận (S5); xoá đơn giữ dòng mã đã nhập qua App.
+    đơn thử thu hồi tiền thừa ĐÃ nhận (G1 — khách nhập trước, quầy đánh dấu thử sau); xoá đơn giữ dòng mã đã nhập qua App.
+    (Sửa sau soát vòng 1: nhánh "đọc lại `'da_nhan'` sau khi thua đua" trong `huyTienLe` — `orders.js` ngay sau câu `UPDATE … 'huy'` — KHÔNG thể tới:
+    `huyDonTrongGiaoDich` đọc đơn TRONG giao dịch ghi (`orders.js:1941`), `beginTransaction` là `db.transaction("write")` (`server/database.js:1759`).
+    Giữ như phòng thủ, chú thích đã ghi đúng; câu "lỗi S5" trước đây là khẳng định chưa có căn cứ.)
   - `server/routes/hoaDon.js` (`het_han_luc`, hệ số S6), `server/utils/doiSoat.js` (ranh giới `>=` / `<` + `status = 'completed'` — X9),
     `server/utils/maKhach.js` (`giayChoNhanMa` — X1 `thu_lai_sau_giay`), `server/utils/lichSuVi.js` (câu "Tiền thừa đơn #…" / "Tiền lẻ đơn #…"),
     `server/utils/xoaTaiKhoan.js` + `server/utils/donThu.js` (cột `nhap_phone` — S2), `server/database.js` (chữ mặc định bill mới).
@@ -46,10 +49,11 @@
   Danh sách trắng QUANTT1 B5 thêm `ma_bill` (§6.7). Không bài nào cần `## Bài thử cũ sửa` (bản mới của mọi bài đều đỏ trên gốc — đã chạy, §6.9).
   Giả lập: `cong_cu/gia_lap/kich_ban.js` `c.taoDon` đọc mã từ kho (S7); `cong_cu/gia_lap/bat_bien.js` I8 đọc hệ số đã dùng của mã nhập qua App (gộp câu dò để
   DOISOAT1 H2 — trần số câu SQL — vẫn đạt).
-- Ca đua: `Promise.all` trên kho cục bộ chạy TUẦN TỰ (đã ghi ở `thu_P20.js`) — C13 / C13b / C13c / C14 / G2 đổi sang móc chen giữa đọc và ghi (khuôn P20),
+- Ca đua: `Promise.all` trên kho cục bộ chạy TUẦN TỰ (đã ghi ở `thu_P20.js`) — C13 / C13b / C13c / C14 / G2 đổi sang móc chen giữa đọc và ghi (khuôn P20;
+  `chenGiua(chinh, chen)`: `chen` chạy TRỌN trong lúc `chinh` đã đọc xong, ngay trước khi `chinh` mở giao dịch — G2: đơn thử chen, lần nhập thua),
   tất định; đo được nhờ đột biến khoá đôi (dưới).
 
-## Đột biến — chỗ vá → đột biến (`python3 viec/LAM-TRON-1b/dot_bien.py`, đối chứng 68 · 0 xanh)
+## Đột biến — chỗ vá → đột biến (`python3 viec/LAM-TRON-1b/dot_bien.py`, đối chứng 74 · 0 xanh)
 | Chỗ vá | Đột biến |
 |---|---|
 | maBill.js sinh mã an toàn, đệm 0 | VS-MA-MATH-RANDOM · VS-MA-KHONG-DEM-0 |
@@ -57,6 +61,7 @@
 | nhapMaBill.js hạn · đơn · bill SĐT khác · đơn đã tích điểm · S4 | BV-HAN-NHAP-MA · BV-KIEM-DON-NHAP-MA · BV-BILL-SDT-KHAC · BV-DON-DA-TICH-DIEM · BV-S4-CUA-CU-NGUOI-KHAC |
 | nhapMaBill.js chốt mã + cổng `'cho'` (khoá đôi) | BV-KHOA-DOI-CHOT-VA-CHO |
 | nhapMaBill.js ghi ví · hệ số · S1 · lưu kết quả | BV-GHI-VI-TIEN-THUA · VS-HE-SO-THO · VS-GHI-SDT-MOI-LAN · BV-LUU-NHAP-KQ |
+| nhapMaBill.js đơn không tiền thừa vẫn nhận điểm (K5, soát v1) | VS-CHI-NHAN-KHI-CO-TIEN-THUA |
 | signup-codes.js cửa cũ biết `nhap_luc` (S8) | BV-CUA-CU-BIET-NHAP-LUC |
 | signup-codes.js `heSoNhapMa` | BV-HE-SO-NHAN-TAT · BV-HE-SO-CHI-LAN-DAU · VS-LAN-X1-GHI-SDT |
 | orders.js S7 · chữ bill · giờ hết hạn · đơn thử · xoá đơn | BV-S7-TRA-MA · VS-CAU-BILL-KHONG-GIO · BV-HET-HAN-POST-ORDERS · BV-DON-THU-THU-HOI-DA-NHAN · BV-XOA-DON-GIU-MA |
@@ -65,10 +70,13 @@
 | kh/index.js `/quan`, 429 · maKhach.js | BV-QUAN-MA-BILL · VS-THU-LAI-CO-DINH · VS-THU-LAI-BO-IP |
 | lichSuVi.js · xoaTaiKhoan.js · donThu.js | BV-CHU-TIEN-THUA-VI · BV-XOA-TK-NHAP-PHONE · BV-DON-THU-NHAP-PHONE |
 | 095_nhap_ma_bill.js | BV-095-TAT-UU-DAI · BV-095-SAO-LUU · VS-095-DE-CHU-DA-SUA · VS-095-URL-GIU-MA |
-| gia_lap/bat_bien.js I8 | BV-I8-HE-SO-NHAP |
+| gia_lap/bat_bien.js I8 · I1 / I2 biết `nhap_luc` (soát v1) | BV-I8-HE-SO-NHAP · BV-I2-NHAP-LUC · BV-I1-WHERE-NHAP-LUC · VS-I1-LUC-BO-NHAP |
 | client hoaDon.js · InvoicePreview · Settings · Customers | BV-O-MA-NHOM · BV-O-MA-GIO-HET-HAN · VS-DONG-TIEN-THUA-KHONG-GIO · VS-QR-MANG-MA · VS-O-MA-TIEN-THUA-KHONG-GIO · BV-IN-DU-PHONG-NHOM · BV-CAI-DAT-THE-CU · BV-THEM-KHACH-CLAIM |
+| client hoaDon.js + InvoicePreview dòng riêng "Nhập mã trong App trước …" (soát v1) | BV-O-MA-DONG-NHAP-MA · VS-O-MA-NHAP-MA-KHONG-GIO · BV-IP-DONG-NHAP-MA |
 
 Kết quả 17.12: TỔNG 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
+Sau vòng sửa 1 (17.12): TỔNG 55 đột biến · BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 74 · 0). VS-O-MA-TIEN-THUA-KHONG-GIO nay neo dòng giờ của ô
+  (`if (maDiem) maDiem.han` → chỉ khi có điểm — BẮT ở B10); BV-O-MA-GIO-HET-HAN nay BẮT ở B6b (chữ tự gõ có `{het_han}`).
 - Khoá đôi: gỡ MỘT tầng (chỉ `AND nhap_luc IS NULL` hoặc chỉ `= 'cho'`; chỉ một trong hai chỗ cửa cũ biết `nhap_luc`) → bài vẫn xanh kể cả khi đua chen giữa —
   mỗi tầng một mình chặn đủ. Đột biến gỡ CẢ HAI tầng (BẮT ở C13c / C17b); từng chuỗi chốt vẫn bị phép tĩnh E9b khoá riêng.
 
@@ -175,10 +183,48 @@ File liên quan:
 - /home/user/pos-tuquyduong/HOP_DONG_API_KH.md
 - /home/user/pos-tuquyduong/viec/LAM-TRON-1b/trang_thai.md
 
+## Vòng sửa 1 (sau soát độc lập vòng 1) — từng lỗi người soát nêu
+
+1. `cong_cu/gia_lap/bat_bien.js` I1 / I2 biết `nhap_luc`: I1 `luc_dung` = sớm nhất của `claimed_at` / `diem_nhan_luc` / `nhap_luc` và WHERE thêm
+   `OR s.nhap_luc IS NOT NULL`; I2 thêm `AND s.nhap_luc IS NULL`. Không thêm câu SQL (DOISOAT1 138 · 0). Ca G3b (I1 + I2 không báo mã chỉ nhận tiền thừa của
+   đơn bị xoá) và G3c (I1: đơn huỷ TRƯỚC lúc nhập → báo; SAU → không báo). Trên `bat_bien.js` cũ: G3b ✗ "mã … mồ côi", G3c ✗ [false,false].
+2. `HOP_DONG_API_KH.md` v60: đủ danh sách `ly_do_diem` (cả `CAU_HINH_DIEM_SAI`, `KHONG_THEM_DIEM`) kèm câu tiếng Việt; mọi mã lỗi của `/nhap-ma-bill` kèm câu
+   (chép từ `nhapMaBill.js:23-107`, `signup-codes.js:50-75, :169-173, :295`, `server/utils/nhanDiem.js:31-43`). HOPDONG_KH 224 · 0.
+3. G2 đổi tên đúng việc nó làm: đơn thử chen giữa lúc khách đọc mã và lúc ghi → lần nhập thua (thêm kiểm `nT.status !== 200`), ví 0, đơn `huy`.
+   Nhánh S5 của `huyTienLe` ghi rõ "phòng thủ, không thể tới" (lý do ở Bước 5 phía trên); không đột biến cho nhánh không thể tới.
+4. Ca K5 C1c (tiền mặt chẵn 42.000) + C1d (chuyển khoản 42.000, dựng bằng `cong_cu/gia_lap/donCu.js` — đường thẳng chặn CK, CK thật đi QR): 200 chỉ điểm 84,
+   `tien_thua` 0, ví 0. Đột biến VS-CHI-NHAN-KHI-CO-TIEN-THUA BẮT ở C1c.
+5. Ô mã bill: câu "Nhập mã trong App trước HH:mm dd/mm" là DÒNG RIÊNG dưới mã (`maDiem.han`, `client/src/utils/hoaDon.js` + `InvoicePreview.jsx`), như bản
+   mẫu đã chốt (`ban_mau_pos/ban_mau_pos.html:724`). Lần đầu mình nhồi câu vào dòng tiêu đề → `thu_HD1` G44 ĐỎ (chữ mặc định 58 ký tự > 42 một dòng giấy —
+   phép kiểm đúng, K8): tách dòng, tiêu đề mặc định "MÃ NHẬN ĐIỂM +{diem} điểm" (`hoaDon.js`, `server/database.js`, bước 095), ô chỉ tiền thừa
+   "MÃ NHẬN TIỀN THỪA +499đ". Ca B6 / B10 / B6b / I1b (vẽ `HoaDonTo` thật) / HD1 G13. Build `client/dist`.
+6. S12 — KHÔNG thêm `ma_bill_het_han` vào bản chép của `InvoicePrint.jsx`: không chỗ nào ở quầy đọc trường này (`grep -rn ma_bill_het_han client/src` → 0 dòng);
+   giờ hết hạn của tờ dự phòng đã nằm trong `signup_loi` (`orders.js:1552`) và ca I1 khoá ("trước 10:05 18/12" trên tờ dự phòng). Thêm vào = trường chết
+   (LUAT_XAY_APP §3). Kế hoạch §S12 ghi thừa — xem Phát hiện.
+7. Kết quả kiểm ghi ở mục "Kiểm sau vòng sửa 1" dưới.
+
+### Kiểm sau vòng sửa 1 (17.12.2026)
+- `node cong_cu/thu_LAMTRON1b.js` 74 đạt · 0 hỏng; trên cây gốc `git archive b088728^` 3 · 71 (thoát 1).
+- `thu_HD1` 159 · 0 · `thu_HOPDONG_KH` 224 · 0 · `thu_DOISOAT1` 138 · 0 · `thu_LAMTRON1` 82 · 0 · `thu_gia_lap` 190 · 0 (gốc 188 · 2).
+- `python3 viec/LAM-TRON-1b/dot_bien.py` → đối chứng 74 · 0; TỔNG 55 · BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `(cd client && npm run build)` → commit `b8c783f`.
+- `npm test -- --day-du` (lần 1 sau sửa): FAIL 5 — thêm `thu_gia_lap.js` SẬP "no such column: s.nhap_luc" (bảng tay `thu_gia_lap.js:433` thiếu cột
+  của bước 095 — K4 của chính bản sửa I1/I2): đã sửa bảng tay + mã DUNG3 (chỉ nhập qua App) trong bộ sạch I2; đỏ trên gốc 188 · 2.
+- `npm test -- --day-du` (lần 2): **PASS 235 · FAIL 4 · CẢNH BÁO 2** — "dist đã commit KHỚP với src hiện tại" ✓. 4 FAIL: `thu_BH2` G1, `thu_SAOLUUDEM1` B3,
+  `thu_NDAPI1` A2, `thu_INCHU1` S1 — cả 4 đọc lịch sử git (`git log cbbb809..HEAD`, so commit cũ) mà kho máy mây nông (commit sâu nhất `5f16d55`); việc
+  này không đổi `server/index.js` và không đổi file của các phiếu đó. 2 CẢNH BÁO có từ trước (`packages.js:201`; chú thích số dòng cứng — việc này không thêm).
+  → CHƯA nói "xanh" được ở máy mây; cổng PR (GitHub, kho đủ lịch sử) là chỗ đo thật.
+- `node tu_chay/cong.js chay` — chạy ở bước 11.4 (sau soát bảo mật).
+
 ## Câu hỏi
 - (Phiên đầu) X1–X11 ở `ke_hoach.md` mục 10 — ĐÃ TRẢ LỜI ở `87660cb` (duyệt theo đề xuất, X11 thêm `Customers.jsx`, X9 sửa luôn). Không còn câu mở.
 
 ## Phát hiện
+- (soát v1) Tờ dự phòng, đơn KHÔNG điểm và KHÔNG tiền thừa: máy chủ trả `signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null` (`server/routes/orders.js:1550`),
+  tờ in câu dự phòng "Tạo tài khoản app trong 24h để nhận ưu đãi" (`client/src/components/InvoicePreview.jsx:639`) — hứa ưu đãi đúng lúc không có ưu đãi.
+  Có từ trước việc này (gốc `orders.js:1578` `'Ma don hang', signup_loi: null`). Không sửa — đề xuất việc sau: chỉ in câu khi `signup_loi` có.
+- (soát v1) `ma_bill_het_han` trong lời `POST /orders` (`orders.js:1550-1551`) quầy không đọc ở đâu (grep `client/src` → 0); ca B3 khoá nó. Kế hoạch §S12
+  định chép sang `InvoicePrint.jsx` nhưng tờ dự phòng đã lấy giờ từ `signup_loi`. Có thể bỏ trường ở việc sau (đổi B3 + đột biến BV-HET-HAN-POST-ORDERS).
 - Project doc `claude/TRA_LOI_APPKH_GUI_POS_16122026.md` (7 đề nghị App KH, phiếu dẫn) KHÔNG có trong kho — máy chưa đọc được; kế hoạch theo chữ phiếu.
   Tên trường 429: phiếu ghi `thu_lai_sau`; hợp đồng đang có `thu_lai_sau_giay` (`POST /don`, `server/utils/donApp.js:365`) → câu X1.
 - `server/utils/doiSoat.js:219–222`: tiền thừa `cho` đếm "còn hạn" khi `created_at + hạn > bây giờ`, còn cửa nhận mã (`signup-codes.js` `daQua > hanGio`) và bill
