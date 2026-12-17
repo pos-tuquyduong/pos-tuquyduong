@@ -809,11 +809,13 @@ async function main() {
     datGio(`${HOM_NAY}T21:00:00`);
     await hanMuc(1000000);
     await khoaTram.thuHoiKhoa();
-    const O10 = await banTM([mon(CAM, 2)]);
+    const O10 = await banTM([mon(CAM, 3)]);
     const d10 = await goc_(O10.id, CAM);
     const r1 = await lamLai('nv', O10.id, [{ dong_id: d10.id, so_ly: 1, ly_do: 'pha_nham' }]);
     const r2 = await lamLai('nv', O10.id, [{ dong_id: d10.id, so_ly: 1, ly_do: 'lam_do' }]);
-    const id1 = r1.j.lam_lai?.id, id2 = r2.j.lam_lai?.id;
+    await hanMuc(1);
+    const r3 = await lamLai('nv', O10.id, [{ dong_id: d10.id, so_ly: 1, ly_do: 'khac', ghi_chu: 'chờ duyệt' }], { nguoi_duyet: ten.ql });   // lượt CHỜ DUYỆT
+    const id1 = r1.j.lam_lai?.id, id2 = r2.j.lam_lai?.id, id3 = r3.j.lam_lai?.id;
     const daInTay = await inTrinhDuyet('nv', id2);   // lượt 2 đã in bằng trình duyệt lúc trạm chưa bật
     await khoaTram.taoKhoa('thu');
     const g = await docDon('nv', O10.id);
@@ -828,9 +830,11 @@ async function main() {
     `${dua.map(moTa).join(' · ')} · ${JSON.stringify(l1.map((l) => [l.loai, l.trang_thai, l.lan]))}`);
     const lai = await inTrinhDuyet('nv', id1);
     const tay = await inTrinhDuyet('nv', id2);
-    k('B10c đã có lệnh → In lần nữa 409 TRAM_DANG_BAT (in lại ở màn Trạm in); lượt đã in trình duyệt → 409, KHÔNG xếp lệnh chờ mới',
-      la(lai, 409, 'TRAM_DANG_BAT') && la(tay, 409, 'TRAM_DANG_BAT') && (await lenhCua(O10.id)).filter((l) => Number(l.to_so) < 0).length === 2 + (daInTay.j.to || []).length
-      && !(await lenhCua(O10.id)).some((l) => Number(l.to_so) === -id2 && l.trang_thai === 'cho'), `${moTa(lai)} · ${moTa(tay)}`);
+    const choD = await inTrinhDuyet('nv', id3);
+    k('B10c đã có lệnh → In lần nữa 409 TRAM_DANG_BAT (in lại ở màn Trạm in); lượt đã in trình duyệt → 409, KHÔNG xếp lệnh chờ mới; lượt CHỜ DUYỆT → 409, không lệnh',
+      la(lai, 409, 'TRAM_DANG_BAT') && la(tay, 409, 'TRAM_DANG_BAT') && r3.j.lam_lai?.trang_thai === 'cho_duyet' && la(choD, 409, 'TRAM_DANG_BAT')
+      && (await lenhCua(O10.id)).filter((l) => Number(l.to_so) < 0).length === 2 + (daInTay.j.to || []).length
+      && !(await lenhCua(O10.id)).some((l) => Number(l.to_so) === -id2 && l.trang_thai === 'cho'), `${moTa(lai)} · ${moTa(tay)} · ${moTa(r3)} · ${moTa(choD)}`);
     await khoaTram.thuHoiKhoa();
   });
 
