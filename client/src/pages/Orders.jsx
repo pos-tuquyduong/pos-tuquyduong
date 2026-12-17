@@ -13,7 +13,7 @@ import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan, cauDaGhi } from '../u
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
-import { locHopLe, chuNutNhan, hanhDong } from './Orders/donGop.js';
+import { locHopLe, chuNutNhan, hanhDong, choNhan } from './Orders/donGop.js';
 import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
 import { getLogo } from '../utils/logoCache';
@@ -485,7 +485,7 @@ export default function Orders() {
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
                 <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
               </h2>
-              {!['cancelled', 'refunded'].includes(selectedOrder.status) && (   /* LAM-LAI-1: nút ở đầu ngăn đơn (bản mẫu); máy chủ xét đơn App chưa Nhận */
+              {!['cancelled', 'refunded'].includes(selectedOrder.status) && !choNhan(selectedOrder) && (   /* LAM-LAI-1: nút ở đầu ngăn đơn; đơn App chưa Nhận không có nút (bản mẫu coLL) — máy chủ chặn lại lần nữa */
                 <button type="button" className="btn btn-outline" style={{ marginLeft: 'auto', marginRight: 8, color: 'var(--vang-dam)', borderColor: 'var(--vang)' }}
                   onClick={() => setLamLai(selectedOrder)}>↻ Làm lại</button>
               )}
