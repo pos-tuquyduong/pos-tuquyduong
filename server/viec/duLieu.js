@@ -12,6 +12,8 @@ const H = require('../utils/hangDoiIn');
 const kho = require('../kho/duLieu');
 const V = require('../routes/wallets');      // CAN-DUYET-2: kiemChinhVi / chinhVi / khaDungVi — luật ví MỘT chỗ
 const M = require('../routes/membership');   // CAN-DUYET-2: kiemHang / ghiDongThe — luật hạng MỘT chỗ
+const { ghiNhatKy } = require('../utils/nhatKyDon');
+const { tien: tienHoan, TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: lời nhật ký đơn của yêu cầu hoàn
 
 const loi = (http, code, error) => ({ loi: [http, code, error] });
 const gioPhut = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
@@ -56,8 +58,21 @@ async function luuCaiDat(tx, thay, nguoi, luc) {
   }
 }
 
+/** HOAN-TIEN-2 (nghiệm thu "mọi bước có nhật ký đơn"): yêu cầu HOÀN TIỀN còn chờ khớp `dk` sắp rời 'cho' → một dòng nhật ký đơn mỗi yêu cầu.
+ *  Gọi TRƯỚC câu đổi trạng thái, cùng `csdl` (giao dịch thì cùng giao dịch). */
+async function nhatKyHoanRoi(csdl, dk, thamSo, viec, nguoi) {
+  const ds = await csdl.query(`SELECT id, doi_tuong_id, du_lieu FROM pos_yeu_cau WHERE loai = ? AND trang_thai = 'cho' AND ${dk}`, [HOAN, ...thamSo]);
+  for (const y of ds) {
+    const d = docJson(y.du_lieu) || {};
+    await ghiNhatKy(Number(y.doi_tuong_id), HOAN, `Yêu cầu hoàn ${tienHoan(d.so_tien)} ${TEN_CACH[d.cach] || ''} ${viec}`, nguoi, { yeu_cau_id: Number(y.id) }, csdl);
+  }
+}
+
 /** Ghi hết hạn các yêu cầu chờ đã quá mốc (để khoá "một thẻ một yêu cầu chờ" nhả ra, và hộp có dòng "hết hạn"). */
-const ghiHetHan = (csdl, luc) => csdl.run("UPDATE pos_yeu_cau SET trang_thai = 'het_han', xu_ly_luc = het_han WHERE trang_thai = 'cho' AND het_han <= ?", [luc]);
+async function ghiHetHan(csdl, luc) {
+  await nhatKyHoanRoi(csdl, 'het_han <= ?', [luc], '— hết hạn, chưa ai duyệt', null);
+  return csdl.run("UPDATE pos_yeu_cau SET trang_thai = 'het_han', xu_ly_luc = het_han WHERE trang_thai = 'cho' AND het_han <= ?", [luc]);
+}
 
 /** Trạng thái lệnh trạm của lượt duyệt (cột phụ lenh_tt) → cho (chờ / đang in) · loi · da_in | null (bỏ: đã có tờ khác thay — không phải việc cần làm). */
 const LENH_TT = '(SELECT l.trang_thai FROM pos_lenh_in l WHERE l.id = pos_yeu_cau.lenh_in_id) AS lenh_tt';
@@ -306,13 +321,19 @@ async function duyetHuy(tx, ai, y) {
 }
 
 /** Sau khi giao dịch duyệt đã rollback vì đơn đổi: yêu cầu còn chờ → het_hieu_luc + lý do (câu ghi có điều kiện — đơn giữ nguyên). */
-const ghiHetHieuLuc = (csdl, ai, lyDo) => csdl.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
-  WHERE id = ? AND trang_thai = 'cho'`, [String(lyDo).slice(0, 200), ai.nguoi, ai.luc, ai.id]);
+async function ghiHetHieuLuc(csdl, ai, lyDo) {
+  await nhatKyHoanRoi(csdl, 'id = ?', [ai.id], `— hết hiệu lực: ${String(lyDo).slice(0, 200)}`, ai.nguoi);
+  return csdl.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
+    WHERE id = ? AND trang_thai = 'cho'`, [String(lyDo).slice(0, 200), ai.nguoi, ai.luc, ai.id]);
+}
 
 /** Đơn vừa huỷ / xoá ở quầy (giao dịch của nơi gọi — orders.js) hoặc vừa hoàn hết: yêu cầu huỷ / hoàn tiền (HOAN-TIEN-2) CÒN CHỜ, còn hạn của đơn →
  *  het_hieu_luc (khuôn A4 của yêu cầu hoàn). */
-const dongYeuCauHuy = (tx, orderId, nguoi, luc, lyDo) => tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
-  WHERE loai IN (?, ?) AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [lyDo, nguoi, luc, HUY, HOAN, orderId, luc]);
+async function dongYeuCauHuy(tx, orderId, nguoi, luc, lyDo) {
+  await nhatKyHoanRoi(tx, 'doi_tuong_id = ? AND het_han > ?', [orderId, luc], `— hết hiệu lực: ${lyDo}`, nguoi);
+  return tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'het_hieu_luc', ly_do_tu_choi = ?, nguoi_xu_ly = ?, xu_ly_luc = ?
+    WHERE loai IN (?, ?) AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [lyDo, nguoi, luc, HUY, HOAN, orderId, luc]);
+}
 
 async function tuChoi(tx, ai, lyDo) {
   const k = await kiemDuyet(tx, ai);
@@ -321,6 +342,10 @@ async function tuChoi(tx, ai, lyDo) {
   if (l) return l;
   if (k.y.loai === 'lam_lai') await tx.run("UPDATE kho_lam_lai SET trang_thai = 'tu_choi', nguoi_duyet = ?, duyet_luc = ? WHERE id = ? AND trang_thai = 'cho_duyet'",
     [ai.nguoi, ai.luc, Number(k.y.doi_tuong_id)]);   // LAM-LAI-1: lượt bị từ chối thôi giữ số ly
+  if (k.y.loai === HOAN) {   // HOAN-TIEN-2: nhật ký đơn (yêu cầu đã chốt — không còn 'cho', ghi thẳng)
+    const d = docJson(k.y.du_lieu) || {};
+    await ghiNhatKy(Number(k.y.doi_tuong_id), HOAN, `Yêu cầu hoàn ${tienHoan(d.so_tien)} ${TEN_CACH[d.cach] || ''} — bị từ chối: ${lyDo}`, ai.nguoi, { yeu_cau_id: Number(ai.id) }, tx);
+  }
   return { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc) };
 }
 
