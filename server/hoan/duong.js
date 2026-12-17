@@ -4,7 +4,7 @@
  *   POST /             { order_id, so_tien, cach, tai_khoan?, ly_do, ma_gui, nguoi_duyet } → yêu cầu chờ người được chọn duyệt (Việc › Cần duyệt)
  *                      chủ quán + `pin` → làm thẳng. `ma_gui` BẮT BUỘC: gửi lại cùng mã trả kết quả lần đầu, tra TRƯỚC mọi phép kiểm (CHONG-TRUNG-1)
  *   POST /:id/in       phiếu chi khoản tiền mặt (lần 2 trở đi "IN LẠI · LẦN n")
- *   POST /:id/anh      ảnh biên lai khoản chuyển khoản (thân = byte ảnh, một lần) · GET /:id/anh xem ảnh
+ *   POST /:id/anh      ảnh biên lai khoản chuyển khoản (thân = byte ảnh, một lần; người duyệt khoản / quản lý / chủ quán) · GET /:id/anh xem ảnh
  * Duyệt / từ chối đi đường chung của mục Việc (/api/pos/viec/yeu-cau/:id/duyet — loại 'hoan_tien').
  */
 const express = require('express');
@@ -80,7 +80,7 @@ const nhanAnh = (req, res, next) => express.raw({ type: 'image/*', limit: GIOI_H
 router.post('/:id/anh', nhanAnh, (req, res) => {
   const kieu = Buffer.isBuffer(req.body) ? loaiAnh(req.body) : null;   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khai
   if (!kieu) return traLoi(res, [400, 'ANH_KHONG_HOP_LE', 'Ảnh phải là JPEG, PNG hoặc WebP thật']);
-  return ghi(res, (tx) => duLieu.ganAnh(tx, soId(req.params.id), { kieu, buf: req.body }, req.user.username, getNow()));
+  return ghi(res, (tx) => duLieu.ganAnh(tx, soId(req.params.id), { kieu, buf: req.body }, req.user, getNow()));
 });
 router.get('/:id/anh', async (req, res) => {
   try {
