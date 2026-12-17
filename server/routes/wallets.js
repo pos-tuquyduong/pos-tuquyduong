@@ -299,7 +299,7 @@ router.get('/:phone/transactions', authenticate, async (req, res) => {
  * muốn tính phải thêm vào đây, có chủ quán duyệt.
  */
 // XOA-TK-1 (chủ quán Q1 01.12): 'xoa_tai_khoan' = khách tự xoá tài khoản — số dư bỏ (−số dư), ví về 0 (utils/xoaTaiKhoan.js).
-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card
+const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan', 'tien_le', 'tien_thua'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card · LAM-TRON-1: tiền lẻ làm tròn (lúc bán) · tiền thừa nhận qua mã bill (1b)
 const DK_LOAI_VI = `type IN (${LOAI_TINH_VAO_VI.map(() => '?').join(', ')})`;
 
 /**

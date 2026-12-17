@@ -1,0 +1,14 @@
+ĐỀ XUẤT (Q3) — sửa cong_cu/thu_gia_lap.js khi chủ quán ghi đúng tên file này vào ## Phạm vi.
+
+Lý do: bài khoá ĐÚNG số bất biến bằng chuỗi cố định "19 bất biến" (so BẰNG — đúng luật K3, hằng số tất định).
+LAM-TRON-1 thêm I21 (chủ quán duyệt X10, Q2) → giả lập in "20 bất biến · ĐẠT" → 3 ca đỏ dù giả lập ĐẠT thật:
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 19 bất biến · ĐẠT" — thoát 0 · Giả lập: 33 kịch bản · 20 bất biến · ĐẠT
+  ✗ T0 --den-kb 0 … "Giả lập: 0 kịch bản · 19 bất biến · ĐẠT" — thoát 0 · Giả lập: 0 kịch bản · 20 bất biến · ĐẠT
+  ✗ T9c --luot 4 --den-kb 0 (biên) … "Lượt 4: KB  · 19 bất biến · ĐẠT" — thoát 0 · Lượt 4: KB  · 20 bất biến · ĐẠT
+
+Sửa (5 chỗ, chỉ đổi số 19 → 20, vẫn so BẰNG — không nới):
+  dòng 57      const DONG_DAT = `Giả lập: ${SO_KB} kịch bản · 19 bất biến · ĐẠT`;            → 20
+  dòng 351–352 tên ca T0 + so `'Giả lập: 0 kịch bản · 19 bất biến · ĐẠT'`                   → 20 (cả tên ca lẫn phép so)
+  dòng 371–372 tên ca T9c + so `` `Lượt ${SO_LUOT}: KB  · 19 bất biến · ĐẠT` ``              → 20 (cả tên ca lẫn phép so)
+
+Bản gốc bài này đỏ trên code mới (3 ca trên) và bản mới đỏ trên gốc (gốc in 19) → bài sửa thường (LUAT_XAY_APP §6.8), ghi SỐ CA, không thuộc "## Bài thử cũ sửa".

@@ -148,8 +148,8 @@ async function maBillCuaVoucher(code) {
 //  chu quan bat ca hai.
 // ═══════════════════════════════════════════════════════════════════════════
 
-async function docCauHinhNhanDiem() {
-  const rows = await query(
+async function docCauHinhNhanDiem(q = query) {   // q: đối soát truyền chiDoc (câu đếm + hạn giờ của lượt — LAM-TRON-1)
+  const rows = await q(
     "SELECT key, value FROM pos_settings WHERE key LIKE 'nhandiem_%'",
   );
   const c = {};

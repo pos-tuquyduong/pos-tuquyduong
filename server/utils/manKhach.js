@@ -212,7 +212,7 @@ async function trangThai(quayId) {
     return { ...goc, che_do: 'thu', thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong, con_lai: p.con_lai, tru_tai_khoan: p.giu_vi + p.giu_vi_me,
       con_giay: Math.max(0, Math.round(epoch(p.het_han) - epoch(bay))), mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], ten_khach: (await hienTenKhach()) ? h.ten_khach_goc : null } };
   }
-  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: { so_tien: p.con_lai } };
+  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: { so_tien: require('./giuCho').tienMatThu(p) } };   // LAM-TRON-1: tiền mặt = số đã tròn (require lười)
   const S = laySong(quayId);
   if (!S || !S.ds.length) return goc;
   const choCham = !S.khoa && await choKhachCham();

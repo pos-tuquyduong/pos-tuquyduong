@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 58
-NGAY: 2026-12-16
+PHIEN_BAN: 59
+NGAY: 2026-12-17
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -78,6 +78,18 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v59 — làm tròn tiền mặt tới 1.000đ (LAM-TRON-1a; chủ quán duyệt phiếu 27111bc)
+- Chỉ đơn QUẦY trả tiền mặt (đơn App trả ví / QR không làm tròn; đơn nạp / gift card không làm tròn). Khách có tài khoản: luôn tròn LÊN, phần lẻ vào tài khoản ngay
+  trong cùng giao dịch ghi đơn. Khách vãng lai: lẻ 1–500 tròn xuống (quán bớt), lẻ 501–999 tròn lên (tiền thừa chờ nhận — cửa nhận là việc 1b, chưa có ở v59).
+- **`GET /vi`:** `loai` thêm `tien_le` — `so_tien` + với `ghi_chu` "Tiền lẻ làm tròn đơn tiền mặt" (`ma_don` = mã bill của đơn); `so_tien` − với `ghi_chu`
+  "Thu hồi tiền lẻ đơn thử" (quán huỷ đơn thử). Huỷ / hoàn đơn thật KHÔNG thu lại tiền lẻ (phần đã vào tài khoản giữ nguyên).
+- **`GET /don/:ma` → `hoa_don[]`:** đơn có làm tròn thêm 2 dòng ngay sau `tong`: `lam_tron` (trai "Làm tròn (tiền mặt)", phai "+x đ" / "−x đ") và `phai_tra`
+  (trai "THANH TOÁN", phai = tổng + làm tròn, `dam: true`); dòng `tm` in tiền mặt THẬT thu (đã gồm làm tròn). Sau `dua_tra`: `tien_le_vi` (trai "Tiền lẻ cộng vào ví",
+  phai "+x đ") + `so_du_vi` (trai "Số dư ví sau đơn") cho khách có tài khoản; `tien_thua` (trai = câu hướng dẫn nhận tiền thừa, phai rỗng) cho khách vãng lai còn hạn.
+  Các dòng này luôn in (không tắt được ở Cài đặt hoá đơn). Đơn không làm tròn và đơn cũ: không có dòng nào mới.
+- `tong`, `da_tra`, `giam` của đơn KHÔNG đổi (vẫn là tiền hàng); điểm vẫn tính trên tiền hàng. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ
+  chạy nguyên (bỏ qua `loai` lạ, vẫn vẽ `trai` / `phai`).
 
 ### Ghi chú v58 — ảnh cho 5 nhóm đặc biệt của Menu App (ANH-O-2, thư App KH 13.12 mục A2; chủ quán: "các tag có thể có ảnh và App KH hiển thị như vậy")
 - `GET /menu` → `o_co_dinh` thêm 5 khoá: `ban_chay`, `moi`, `hot`, `dac_biet` (CÙNG `ma` với nhãn món cố định — `nhan[].ma`, v52) và `uu_dai` (nhóm "Nhiều ưu đãi nhất"). Mỗi khoá là `anh`
@@ -611,7 +623,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
   App chưa tạo được) · `tra_don` (trả đơn; kể cả tài khoản của bạn trả hộ đơn người thân) · `hoan_don` (hoàn / đền) · `dieu_chinh` (quán điều chỉnh / trừ tay).
   `so_tien`, `thuong` có dấu (+ vào, − ra; `thuong` = phần thuộc thưởng nạp); `ngay` giờ VN. `ma_don` = mã mở được bằng `GET /don/:ma` của chính khách
   (mã đơn App hoặc mã bill); đơn của người khác (trả hộ) → `null`. `ghi_chu` = câu cố định POS dựng theo loại (không chứa ghi chú nhân viên). `qua_chao_mung` /
-  `qua_het_han` thêm ở v32 (xem "Ghi chú v32").
+  `qua_het_han` thêm ở v32 (xem "Ghi chú v32"); `tien_le` thêm ở v59 (xem "Ghi chú v59").
 - **Mã mới:** `THE_KHONG_TRA_VI` · `NAP_KHONG_GOP` · `NAP_CHI_TIEN_MAT_QR` · `GOI_NAP_KHONG_CO` (đều 400, cùng mã quầy).
 
 ### Ghi chú v16 — dải quảng cáo + banner Trang chủ (QC-APP-1, thư POS 09.11)
@@ -739,8 +751,8 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   (chữ, có thể rỗng), `dam` (true = in đậm cả dòng), `gach` (chữ gạch ngang — giá gốc của món có giá hạng, còn lại rỗng), `ghi_chu` (ghi chú của món).
   `loai`: `canh_bao` (đơn huỷ / hoàn) · `ten_quan` · `dia_chi` · `so_bill` (trai = chữ "SỐ BILL", phai = số bill) · `nhan` · `gio` (trai = giờ, phai = nhân viên — RỖNG với đơn App, chủ quán 03.11)
   · `khach` (trai = nhãn, phai = tên) · `mon` (trai = "SL x tên", phai = thành tiền) · dòng tiền `gia_goc` `giam_hang` `giam_flash` `giam_ma` `voucher` (v15)
-  `phi_giao` `ma_ahamove` (v33 — chỉ đơn giao có mã giảm phí Ahamove "cho khách"; trai = "Mã Ahamove", phai = "−x đ"; đứng giữa `phi_giao` và `giam_ship`) `giam_ship` (v15) `tong`
-  · `tieu_de` (đầu mục THANH TOÁN / ĐIỂM THƯỞNG) · dòng trả `tu_tk` `tu_tk_me` `ck` `tm` `ghi_no` `dua_tra` `ma_gd` (v11: trai = "Mã GD", phai = mã giao dịch ngân hàng) · dòng điểm `diem_truoc` `diem_doi` `diem_cong`
+  `phi_giao` `ma_ahamove` (v33 — chỉ đơn giao có mã giảm phí Ahamove "cho khách"; trai = "Mã Ahamove", phai = "−x đ"; đứng giữa `phi_giao` và `giam_ship`) `giam_ship` (v15) `tong` `lam_tron` `phai_tra` (v59)
+  · `tieu_de` (đầu mục THANH TOÁN / ĐIỂM THƯỞNG) · dòng trả `tu_tk` `tu_tk_me` `ck` `tm` `ghi_no` `dua_tra` `ma_gd` (v11: trai = "Mã GD", phai = mã giao dịch ngân hàng) `tien_le_vi` `so_du_vi` `tien_thua` (v59) · dòng điểm `diem_truoc` `diem_doi` `diem_cong`
   `diem_co` · `chan` (lời cảm ơn, chính sách, ghi chú). App bỏ qua `loai` lạ nhưng vẫn vẽ `trai` / `phai`. KHÔNG có QR, mã nhận điểm, SĐT. Đơn App chưa
   có đơn thật (đang chờ trả, hoặc huỷ TRƯỚC khi trả) hoặc máy chủ không dựng được tờ → `[]` (App tự vẽ từ `mon[]`).
 
@@ -913,7 +925,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 58,
+  "phien_ban": 59,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1169,3 +1181,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v57 · 13.12.2026 · DOI-QUA-TAT-1 (chat POS bàn 51; thư App KH 12.12b): công tắc "Cho khách đổi điểm lấy quà" ở POS — TẮT thì `GET /qua` trả `data: []`, `POST /qua/:id/doi` 403 `DOI_QUA_TAT`
   "Quán đang tạm dừng đổi quà." (mã mới). Không cửa mới, không xoá / đổi tên trường — App cũ chạy nguyên. `GET /qua-da-doi`, quà đã đổi, hoàn điểm quá hạn không đổi. Xem "Ghi chú v57".
 - v58 · 16.12.2026 · ANH-O-2 (chat POS bàn 51; thư App KH 13.12 mục A2): `GET /menu` → `o_co_dinh` thêm 5 khoá `ban_chay`, `moi`, `hot`, `dac_biet`, `uu_dai` (ảnh nhóm đặc biệt; `anh` | `null`). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v58". (Số v58 là số tạm — chat đánh lại lúc gộp.)
+- v59 · 17.12.2026 · LAM-TRON-1a (phiếu duyệt 27111bc): đơn quầy tiền mặt làm tròn tới 1.000đ — `GET /vi` thêm `loai` `tien_le` (+ tiền lẻ vào tài khoản; − thu hồi khi huỷ đơn thử); `GET /don/:ma` `hoa_don[]` thêm dòng `lam_tron`, `phai_tra`, `tien_le_vi`, `so_du_vi`, `tien_thua`; dòng `tm` in tiền mặt thật thu. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v59". (Số v59 là số tạm — chat đánh lại lúc gộp.)

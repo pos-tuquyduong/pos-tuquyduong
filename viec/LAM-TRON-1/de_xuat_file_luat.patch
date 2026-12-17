@@ -1,0 +1,138 @@
+diff --git a/ban_mau_pos/ban_mau_pos.html b/ban_mau_pos/ban_mau_pos.html
+index ec57b378..3627db16 100644
+--- a/ban_mau_pos/ban_mau_pos.html
++++ b/ban_mau_pos/ban_mau_pos.html
+@@ -422,6 +422,10 @@ function tinhGiam(ds=S.vc){
+   return {dong,loi,maLoi,giam:tongGio()-con};
+ }
+ const phaiTra=()=>tongGio()-tinhGiam().giam+(S.giao?PHI_GIAO:0);
++// LAM-TRON-1: tiền mặt làm tròn tới 1.000đ. Khách có tài khoản: luôn tròn LÊN, phần lẻ vào ví. Vãng lai: lẻ 1–500 tròn xuống, 501–999 tròn lên (tiền thừa chờ nhận qua mã).
++const DON_VI_LAM_TRON=1000, NGUONG_TRON_XUONG=500;
++function lamTron(T,coTK){ const le=T%DON_VI_LAM_TRON; if(le<=0) return 0; if(coTK) return DON_VI_LAM_TRON-le; return le<=NGUONG_TRON_XUONG?-le:DON_VI_LAM_TRON-le; }
++const tienMatThu=()=>phaiTra()+lamTron(phaiTra(),!!S.khach);
+ function latVoucher(ma){ const i=S.vc.indexOf(ma);
+   if(i>=0){ S.vc.splice(i,1); delete S.vcLoi[ma]; ve(); return; }
+   if(S.vc.length>=VOUCHER_TOI_DA) return;                      // đủ N: chip còn lại mờ, bấm không thêm
+@@ -486,7 +490,7 @@ function tach(k){ const c=S.gio.find(g=>g.k===k); if(c.sl<2) return; c.sl--;
+   S.gio.splice(S.gio.indexOf(c)+1,0,{...c,k:++S.khoa,sl:1,chon:[],rieng:'',tps:(c.tps||[]).map(x=>({...x}))}); S.moGC=S.khoa; ve(); }   // ly tách giữ topping
+ 
+ // ─── bước 1: chọn cách trả → bước 2: xem trước ───
+-function xemTruoc(kieu,dua){ if(kieu==='cash'&&!(dua>=phaiTra())) return; if(giaoThieu()) return;   // tiền mặt thiếu thì không cho đi tiếp
++function xemTruoc(kieu,dua){ if(kieu==='cash'&&!(dua>=tienMatThu())) return; if(giaoThieu()) return;   // tiền mặt thiếu thì không cho đi tiếp
+   if(kieu==='san'?!kenhSan():!!S.kenh) return;                // KENH-1: đơn sàn không có nút thu tiền; thiếu mã sàn thì không xem trước
+   S.kieu=kieu; S.dua=dua||0; S.buoc='xem'; S.moTM=false;
+   const md=S.cai[kieu==='cho'?'ngoai':'quay'];                 // mặc định lấy từ Cài đặt in
+@@ -536,8 +540,8 @@ function inVaGhi(){
+   S.so++;
+   const T=phaiTra();
+   const d={so:S.so,mon:S.gio.map(g=>({...g})),tong:T,giam:tinhGiam().dong,tt:S.kieu==='cho'?'cho':'da',
+-    cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),nk:[],...giaoCua()};
+-  ghi(d,S.kieu==='cho'?'c':'d', S.kieu==='cho'?'Bán · in bill mang ra bàn':`Bán tại quầy · ${S.kieu==='cash'?'tiền mặt'+(S.dua>T?' · khách đưa '+t(S.dua)+', thối '+t(S.dua-T):''):'chuyển khoản'} ${t(T)}`);
++    cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),nk:[],...giaoCua(),lamTron:S.kieu==='cash'?lamTron(T,!!S.khach):0};
++  ghi(d,S.kieu==='cho'?'c':'d', S.kieu==='cho'?'Bán · in bill mang ra bàn':`Bán tại quầy · ${S.kieu==='cash'?'tiền mặt'+(S.dua>T+d.lamTron?' · khách đưa '+t(S.dua)+', thối '+t(S.dua-T-d.lamTron):''):'chuyển khoản'} ${t(S.kieu==='cash'?T+d.lamTron:T)}`);
+   const diem=diemCua(d.tong);
+   if(S.khach){ S.khach.diem+=diem; d.khach={ten:S.khach.ten,sdt:S.khach.sdt,cong:diem,tong:S.khach.diem}; }
+   else if(diem>0){ d.ma=maNhan(); d.diemMa=diem*HE_SO; }
+@@ -672,6 +676,7 @@ function datLai(){ Object.assign(S,{kenh:null,hoiKenh:null,loiSan:null,maSan:'',
+ 
+ // ─── giấy in ───
+ function dauInLai(lan){ return lan>1?`<div style="text-align:center;font-size:.62rem;font-weight:800;background:#1f2937;color:#fff;border-radius:3px;margin-bottom:4px">IN LẠI · LẦN ${lan}</div>`:''; }
++const ltCua=d=>d.cach==='cash'?(d.lamTron||0):0;   // LAM-TRON-1: chỉ đơn đang là tiền mặt (đổi sang CK thì không còn làm tròn)
+ function billGiay(d,loai,lan){
+   if(loai==='nb') return billNoiBo(d,lan); if(d.kenh&&loai==='khach') return billTui(d,lan);   // KENH-1: đơn sàn = bill gắn túi + bill nội bộ
+   if(loai==='pc') return `<div class="bill pc">${dauInLai(lan)}
+@@ -682,8 +687,10 @@ function billGiay(d,loai,lan){
+   </div>`;
+   const tt = d.tt==='da'
+     ? `<div style="text-align:center;font-weight:800;color:#16a34a;margin-top:4px">ĐÃ THANH TOÁN</div>
+-       <div class="d" style="font-size:.64rem"><span>${d.cach==='cash'?'Tiền mặt':'Chuyển khoản'}</span><span>${t(d.cach==='cash'&&d.dua?d.dua:d.tong)}</span></div>
+-       ${d.cach==='cash'&&d.dua>d.tong?`<div class="d" style="font-size:.64rem"><span>Tiền thối</span><span>${t(d.dua-d.tong)}</span></div>`:''}`
++       <div class="d" style="font-size:.64rem"><span>${d.cach==='cash'?'Tiền mặt':'Chuyển khoản'}</span><span>${t(d.cach==='cash'&&d.dua?d.dua:d.tong+(d.cach==='cash'?ltCua(d):0))}</span></div>
++       ${d.cach==='cash'&&d.dua>d.tong+ltCua(d)?`<div class="d" style="font-size:.64rem"><span>Tiền thối</span><span>${t(d.dua-d.tong-ltCua(d))}</span></div>`:''}
++       ${ltCua(d)>0&&d.khach?`<div class="d" style="font-size:.64rem" data-lt="vi"><span>Tiền lẻ cộng vào ví</span><span>+${t(ltCua(d))}</span></div>`:''}
++       ${ltCua(d)>0&&!d.khach?`<div class="gc" data-lt="thua">Tiền thừa +${t(ltCua(d))} — nhập mã voucher trong App để nhận vào ví (24 giờ)</div>`:''}`
+     : `<div style="text-align:center;font-weight:800;color:#ea580c;margin-top:4px">CHƯA THANH TOÁN</div><div class="qr">QR payOS<br>(sau P3)</div>`;
+   return `<div class="bill">${dauInLai(lan)}
+     <div style="text-align:center;font-weight:800">TỨ QUÝ ĐƯỜNG</div>
+@@ -696,6 +703,7 @@ function billGiay(d,loai,lan){
+     ${(d.giam||[]).map(x=>`<div class="d"><span>${x.nhan}</span><span>−${t(x.tien)}</span></div>`).join('')}
+     ${d.phiGiao?`<div class="d"><span>Phí giao</span><span>${t(d.phiGiao)}</span></div>${d.giamAha?`<div class="d"><span>Mã Ahamove</span><span>−${t(d.giamAha)}</span></div>`:''}${d.giamShip?`<div class="d"><span>Giảm phí giao</span><span>−${t(d.giamShip)}</span></div>`:''}`:''}
+     <div class="d" style="font-weight:800"><span>TỔNG</span><span>${t(d.tong)}</span></div>
++    ${ltCua(d)?`<div class="d" data-lt="dong"><span>Làm tròn (tiền mặt)</span><span>${ltCua(d)>0?'+':'−'}${t(Math.abs(ltCua(d)))}</span></div><div class="d" style="font-weight:800" data-lt="tt"><span>THANH TOÁN</span><span>${t(d.tong+ltCua(d))}</span></div>`:''}
+     ${tt}
+     ${d.giaoChu?`<div class="kc"></div><div class="giao-in"><b>GIAO HÀNG:</b> ${d.giaoChu}</div>
+       ${d.giaoVe?`<div class="giao-in">Giao về: ${d.giaoVe}</div>`:''}${d.giaoGc?`<div class="giao-in">Ghi chú cho shipper: ${d.giaoGc}</div>`:''}`:''}
+@@ -939,8 +947,8 @@ function khungChon(){
+       <button class="nutto" style="background:var(--luc)" ${co?'':'disabled'} onclick="S.moTM=!S.moTM;ve()">💵 Tiền mặt<small>chọn tờ khách đưa</small></button>
+       <button class="nutto" style="background:var(--tim)" ${co?'':'disabled'} onclick="xemTruoc('transfer')">${QR(20,5)} Chuyển khoản<small>quét QR · thấy tiền về</small></button>
+     </div>
+-    ${S.moTM&&co?`<div class="hop-xanh"><div class="lb">Khách đưa bao nhiêu?</div><div class="ds">${goiTien(T).map((v,i)=>
+-      `<button class="${i?'':'dung'}" onclick="xemTruoc('cash',${v})">${i?t(v)+`<br><small style="font-weight:600;color:#166534">thối ${t(v-T)}</small>`:'Đúng tiền<br><small style="font-weight:600">'+t(T)+'</small>'}</button>`).join('')}</div></div>`:''}
++    ${S.moTM&&co?(()=>{ const TM=tienMatThu(), lt=TM-T; return `<div class="hop-xanh">${lt?`<div class="lb" id="tm-tron">Tiền mặt: <b>${t(TM)}</b> (làm tròn ${lt>0?'+':'−'}${t(Math.abs(lt))}${lt>0?(S.khach?' · vào ví khách':' · tiền thừa chờ nhận'):''})</div>`:''}<div class="lb">Khách đưa bao nhiêu?</div><div class="ds">${goiTien(TM).map((v,i)=>
++      `<button class="${i?'':'dung'}" onclick="xemTruoc('cash',${v})">${i?t(v)+`<br><small style="font-weight:600;color:#166534">thối ${t(v-TM)}</small>`:'Đúng tiền<br><small style="font-weight:600">'+t(TM)+'</small>'}</button>`).join('')}</div></div>`; })():''}
+     <div class="nhan">Khách ngồi bàn</div>
+     <button class="nutto" style="background:var(--duong)" ${co?'':'disabled'} onclick="xemTruoc('cho')">🧾 In bill · mang ra bàn<small>thu tiền khi đưa bill cho khách</small></button>
+     ${(()=>{ const vb=S.don.filter(d=>d.tt==='da'&&d.nguon!=='app'&&d.nguon!=='san'&&!d.dangDoi).sort((a,b)=>b.tao-a.tao)[0];
+@@ -953,7 +961,8 @@ function khungChon(){
+ function khungXem(){
+   if(S.kieu==='san') return khungXemSan();
+   const T=phaiTra(), soSau=S.so+1;
+-  const gia={so:soSau,mon:S.gio,tong:T,giam:tinhGiam().dong,tt:S.kieu==='cho'?'cho':'da',cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),...giaoCua()};
++  const gia={so:soSau,mon:S.gio,tong:T,giam:tinhGiam().dong,tt:S.kieu==='cho'?'cho':'da',cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),...giaoCua(),
++    lamTron:S.kieu==='cash'?lamTron(T,!!S.khach):0};
+   if(S.khach) gia.khach={ten:S.khach.ten,sdt:S.khach.sdt,cong:diemCua(T),tong:S.khach.diem+diemCua(T)};
+   else if(diemCua(T)>0){ gia.ma='••••-••••'; gia.diemMa=diemCua(T)*HE_SO; }
+   const tems=temCua(gia);
+@@ -1116,7 +1125,7 @@ function donGiao(app){ donApp(); const d=S.don[0]; d.ship={b:app?'moi':'pha',xe:
+ function manLS(){
+   const all=S.don.filter(d=>!d.dangThu), loc=all.filter(khopLoc);
+   const da=all.filter(d=>d.tt==='da');
+-  const tm=da.filter(d=>d.cach==='cash').reduce((a,d)=>a+d.tong,0), ck=da.filter(d=>d.cach==='transfer').reduce((a,d)=>a+d.tong,0);
++  const tm=da.filter(d=>d.cach==='cash').reduce((a,d)=>a+d.tong+ltCua(d),0), ck=da.filter(d=>d.cach==='transfer').reduce((a,d)=>a+d.tong,0);
+   const cho=all.filter(d=>d.tt==='cho'), san=all.filter(d=>d.nguon==='san'&&d.tt==='da');
+   return `
+   <div class="dau"><h1>📦 Đơn</h1><span style="font-size:.8rem;color:var(--mo)">quầy · App · giao — theo giờ nhận · in lại · đổi cách trả · hoàn tiền</span></div>
+diff --git a/cong_cu/gia_lap/bat_bien.js b/cong_cu/gia_lap/bat_bien.js
+index 97bbe370..a2c5b0f1 100644
+--- a/cong_cu/gia_lap/bat_bien.js
++++ b/cong_cu/gia_lap/bat_bien.js
+@@ -1,5 +1,5 @@
+ /**
+- * GIẢ LẬP QUẦY (TU-CHAY-4) — 19 bất biến sổ sách. SQL CHỈ ĐỌC trên kho tạm.
++ * GIẢ LẬP QUẦY (TU-CHAY-4) — 20 bất biến sổ sách (LAM-TRON-1 thêm I21). SQL CHỈ ĐỌC trên kho tạm.
+  *
+  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
+  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
+@@ -17,7 +17,8 @@
+  */
+ 
+ // Chép wallets.js (không require). Bộ kiểm nhóm S so khớp hai bản — sửa một bên là đỏ. VI-QUA-1: hai loại quà chào mừng. XOA-TK-1: xoa_tai_khoan.
+-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan'];
++// LAM-TRON-1: tien_le (phần lẻ làm tròn tiền mặt vào ví lúc bán), tien_thua (nhận qua mã bill — 1b).
++const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan', 'tien_le', 'tien_thua'];
+ // P22-23: ngày đầu luật "thu đủ mới có điểm" chạy trọn = ngày gộp + 1 (khuôn AP_DUNG_TU của doiSoat.js). Chat sửa đúng ngày lúc duyệt PR.
+ const DIEM_KHI_THU_TU = '2026-10-23';
+ // P24: ngày đầu "huỷ đơn trừ điểm" chạy trọn (ghi tạm — chat sửa đúng ngày gộp + 1 lúc duyệt PR).
+@@ -459,6 +460,22 @@ const BAT_BIEN = {
+       return lech;
+     });
+   },
++  // I21 (LAM-TRON-1, chủ quán 16.12) — làm tròn tiền mặt của mỗi đơn: |lam_tron| ≤ 999đ; Σ dòng ví lẻ của đơn ('tien_le' lúc bán / thu hồi đơn thử,
++  // 'tien_thua' nhận qua mã bill) = lam_tron khi trạng thái 'vao_vi' / 'da_nhan', = 0 với mọi trạng thái khác ('cho', 'huy' — đơn thử: dòng + và dòng −
++  // bù nhau, tròn xuống, tròn sẵn, đơn cũ NULL). Huỷ đơn có tài khoản giữ 'vao_vi' (phần lẻ để nguyên trong ví — X4).
++  async I21(q) {
++    const ds = await q(`SELECT o.code, o.lam_tron, o.tien_le_trang_thai AS tt,
++        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('tien_le', 'tien_thua')) AS vi
++      FROM pos_orders o WHERE o.lam_tron IS NOT NULL
++        OR EXISTS (SELECT 1 FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('tien_le', 'tien_thua'))`);
++    return ds.flatMap((r) => {
++      const lt = so(r.lam_tron), phai = r.tt === 'vao_vi' || r.tt === 'da_nhan' ? lt : 0;
++      const lech = [];
++      if (Math.abs(lt) > 999) lech.push(`đơn ${r.code}: làm tròn ${tien(lt)} vượt ±999đ`);
++      if (Math.abs(so(r.vi) - phai) > 0.5) lech.push(`đơn ${r.code}: dòng ví lẻ ${tien(r.vi)} ≠ ${tien(phai)} (trạng thái ${r.tt || 'trống'}, làm tròn ${tien(lt)})`);
++      return lech;
++    });
++  },
+ };
+ 
+ module.exports = { BAT_BIEN, LOAI_TINH_VAO_VI, DIEM_KHI_THU_TU, HUY_TRU_DIEM_TU, DIEM_THAT_TU, DIEM_VI_TU };

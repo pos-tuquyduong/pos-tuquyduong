@@ -261,6 +261,15 @@ export default function DoiSoat() {
             </div>
           )}
 
+          {t?.lam_tron && (t.lam_tron.tong || t.lam_tron.quan_bot || t.lam_tron.vao_vi || t.lam_tron.cho || t.lam_tron.het_han || t.lam_tron.da_nhan) ? (
+            <div className="card mb-1">   {/* LAM-TRON-1: số máy chủ tính (doiSoat.tongHop) — làm tròn đã nằm trong "bán" tiền mặt ở trên */}
+              <b>Làm tròn tiền mặt</b>
+              <div>Chênh do làm tròn đã tính vào két (đơn còn hoàn tất, cộng trừ bù nhau): <b>{dong(t.lam_tron.tong)}</b> · quán bớt cho khách vãng lai {dong(t.lam_tron.quan_bot)}</div>
+              <div>Tiền lẻ vào ví khách: {dong(t.lam_tron.vao_vi)} · tiền thừa khách đã nhận vào ví: {dong(t.lam_tron.da_nhan)}</div>
+              <div>Tiền thừa chờ khách nhận: <b>{dong(t.lam_tron.cho)}</b> · hết hạn (thành của quán): {dong(t.lam_tron.het_han)}</div>
+            </div>
+          ) : null}
+
           {dongDot(t?.dot).length > 0 && (
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
               <b>Giảm theo đợt</b>

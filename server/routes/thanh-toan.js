@@ -9,7 +9,7 @@ const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, chuoiSoHd } = require('../utils/helpers');
 const { loiGhi, ghiVi, trongGiaoDich } = require('./wallets');
-const { taoPhien, chotPhien, tomPhien } = require('../utils/giuCho');
+const { taoPhien, chotPhien, tomPhien, tienMatThu } = require('../utils/giuCho');
 const LOI_KHO = ['HET_HANG', 'THIEU_NGUYEN_LIEU', 'CHUA_CO_CONG_THUC'];   // KHO-3a: mã chặn bán theo kho (kho/banHang.js)
 
 // KHO-3a B3c — MỘT vị từ "dòng hoàn của phiên" (soát vòng 3): vào ví HOẶC yêu cầu HOÀN TIỀN TAY (khách không ví), của đường TAY (khoá `tay:<phiên>`)
@@ -106,7 +106,7 @@ router.post('/phien/:id/chot', authenticate, async (req, res) => {
       return loi(res, 400, 'PHIEN_KHONG_CHOT_TAY', 'Phiên chuyển khoản chỉ chốt khi tiền về (hoặc chủ quán / quản lý xác nhận tay)');
     }
     const khachDua = (req.body || {}).cash_received;
-    if (p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= p.con_lai)) {
+    if (p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
       return loi(res, 400, 'TIEN_KHACH_DUA_THIEU', 'Tiền khách đưa chưa đủ');
     }
     tra(res, await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi

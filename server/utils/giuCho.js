@@ -16,6 +16,7 @@ const { taoDon } = require('../routes/orders');
 const { ghiNhatKy, tien } = require('./nhatKyDon');
 const { kiemPin } = require('./pinKhach');
 const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
+const { lamTronTienMat, donKhongLamTron } = require('./lamTron');   // LAM-TRON-1
 const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
 const { noiDungQr } = require('./chuKhach');   // CHU-KHACH-1: mẫu nội dung CK trong QR (khoá đọc ngược ở đó)
 const { voucherDangGiu, CACH_GIU_VOUCHER, voucherDaDung } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
@@ -37,9 +38,13 @@ const gomRes = () => ({ statusCode: 200, body: undefined, status(c) { this.statu
 // KHO-3a B3c: phiên hỏng vì KHO (ly_do "<mã kho>: <món>") — chỉ nêu món; đã hoàn vào ví hay phải hoàn tay do GET /phien/:id tra dòng hoàn THẬT (thanh-toan.js).
 const MAU_HET_HANG = /^(?:HET_HANG|THIEU_NGUYEN_LIEU|CHUA_CO_CONG_THUC): (.+)$/;
 const hetHangCua = (p) => { const m = p.trang_thai === 'loi' && MAU_HET_HANG.exec(String(p.ly_do || '')); return m ? { mon: m[1] } : null; };
+/** LAM-TRON-1: làm tròn phần tiền mặt của phiên tiền mặt — CÙNG hàm taoDonGoc ghi đơn (khách có SĐT → vào ví; nạp / gift không tròn). Phiên khác → 0. */
+const lamTronPhien = (p) => (p.cach === 'tien_mat' && !donKhongLamTron(JSON.parse(p.than || '{}')) ? lamTronTienMat(p.con_lai, { vaoVi: !!p.phone }).lam_tron : 0);
+/** Tiền mặt quầy thu thật của phiên = còn lại + làm tròn (chốt, màn khách). */
+const tienMatThu = (p) => p.con_lai + lamTronPhien(p);
 const tomPhien = (p, order = null) => ({
   id: p.id, cach: p.cach, trang_thai: p.trang_thai === 'cho' && p.het_han <= getNow() ? 'het_han' : p.trang_thai,
-  tong: p.tong, giu_vi: p.giu_vi, giu_vi_me: p.giu_vi_me, con_lai: p.con_lai, het_han: p.het_han,
+  tong: p.tong, giu_vi: p.giu_vi, giu_vi_me: p.giu_vi_me, con_lai: p.con_lai, lam_tron: lamTronPhien(p), het_han: p.het_han,
   noi_dung: p.noi_dung, qr: p.qr, checkout_url: p.checkout_url, order, het_hang: hetHangCua(p),
 });
 
@@ -177,10 +182,11 @@ async function chotPhien(phien, nguon, them = {}) {
   const conChot = muon ? ['cho', 'huy'].includes(phien.trang_thai) : phien.trang_thai === 'cho' && phien.het_han > getNow();
   if (!conChot) return loi(409, 'PHIEN_DA_CHOT', 'Phiên thanh toán đã chốt, đã huỷ hoặc đã hết hạn');
   const cachTra = phien.cach === 'tien_mat' ? 'cash' : phien.cach === 'tai_khoan' ? 'balance' : 'transfer';
-  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? phien.con_lai) : 0;
+  const thu = tienMatThu(phien);   // LAM-TRON-1: khách đưa / trả lại theo số ĐÃ tròn; cash_amount giữ số chưa tròn (taoDonGoc tự làm tròn lại)
+  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? thu) : 0;
   const body = { ...JSON.parse(phien.than), payment_method: cachTra, balance_amount: phien.giu_vi, parent_balance_amount: phien.giu_vi_me,
     cash_amount: cachTra === 'cash' ? phien.con_lai : 0, transfer_amount: cachTra === 'transfer' ? phien.con_lai : 0,
-    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - phien.con_lai : 0 };
+    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - thu : 0 };
   // GIAM-DOT-1: kênh của phiên = có dòng đơn App trỏ tới (donApp ghi phien_id TRƯỚC khi chốt) — không theo tên người chốt (nhân viên xác nhận tay đơn App).
   const kenh = (await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay';
   const r = gomRes();
@@ -214,4 +220,4 @@ async function chotPhien(phien, nguon, them = {}) {
   return { status: r.statusCode, body: r.body };
 }
 
-module.exports = { taoPhien, chotPhien, tomPhien, gomRes, HAN_PHUT };
+module.exports = { taoPhien, chotPhien, tomPhien, tienMatThu, gomRes, HAN_PHUT };
