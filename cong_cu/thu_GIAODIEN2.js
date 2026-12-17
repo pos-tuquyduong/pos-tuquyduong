@@ -238,7 +238,7 @@ async function main() {
   k('E1c hai nút chọn "Mua ở quầy / trên App" | "Chỉ chủ quán cấp"; gói: ☐ Đang bán; "+ Thêm gói"', /Mua ở quầy \/ trên App/.test(hang) && /Chỉ chủ quán cấp/.test(hang) && /Đang bán/.test(hang) && /\+ Thêm gói/.test(hang));
   k('E1d mọi trường hạng GIỮ: tên, thứ bậc ▲▼, % giảm thường / đặc biệt, quyền lợi, xoá hạng; ô "Làm tròn giá" đã BỎ (LAM-TRON-1, chủ quán duyệt 27111bc)', /Tên hạng/.test(hang) && /Lên bậc/.test(hang) && /special_discount_percent/.test(hang) && /quyen_loi/.test(hang) && !/Làm tròn giá/.test(hang) && /xoa\(/.test(hang));
   k('E1e thanh dính đáy: dùng ThanhLuu sẵn có (phiếu E1) + useThayDoi, nút Lưu vẫn khoá khi đang lưu', /<ThanhLuu id="hang-the"/.test(hang) && /useThayDoi/.test(hang) && /onClick=\{batLuu\} disabled=\{dangLuu\}/.test(hang));
-  k('E2 cách lưu / API / PIN không đổi: hangApi.luu có pin, hangApi.xoa có pin, ds + lamTron cùng một lần lưu', /hangApi\.luu\(\{[\s\S]*pin: pinLuu/.test(hang) && /hangApi\.xoa\(h\.id, pinSua\)/.test(hang));
+  k('E2 cách lưu / API / PIN không đổi: hangApi.luu có pin, hangApi.xoa có pin, ds cùng một lần lưu', /hangApi\.luu\(\{[\s\S]*pin: pinLuu/.test(hang) && /hangApi\.xoa\(h\.id, pinSua\)/.test(hang));
 
   // ═══ F · chữ Thực thu ════════════════════════════════════════════════════
   muc('F1 · Reports.jsx');
