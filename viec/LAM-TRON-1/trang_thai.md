@@ -99,7 +99,7 @@
 | `wallets.js` · `lichSuVi.js` | BV-LOAI-VI · VS-LICH-SU-VI-DIEU-CHINH | H1 / B5d · B5d |
 | (vòng sửa 1) `giuCho.js` lamTronPhien · `lamTron.js` donKhongLamTron | VS-TRON-MOI-CACH-TRA · VS-PHIEN-NAP-VAN-TRON · VS-KHONG-TRON-BO-NAP · VS-KHONG-TRON-BO-GIFT | B9 · B12b · B12 / B12b · B12c |
 | (vòng sửa 1) `orders.js` cổng khách đưa đường thẳng | BV-THANG-KHACH-DUA · VS-THANG-SO-THO · VS-THANG-SIET | B11b · B11b · B11c |
-| (vòng sửa 1) `doiSoat.js` lt_tong | VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY · VS-LT-TONG-GOM-THU | D2 · I4 · I5 |
+| (vòng sửa 1) `doiSoat.js` lt_tong | VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY | D2 · I4 (I5 giữ làm ca K5 — đơn thử không đổi tổng) |
 | (vòng sửa 1) `BanHangMoi.jsx` còn · `InvoicePreview.jsx` | BV-KET-THUC-VI-LE · BV-IN-DU-PHONG-LAM-TRON | I6 · I7 |
 | `bat_bien.js` I21 | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
 **Kết quả cuối (17.12 tối, HEAD ea0aaaea): ĐỐI CHỨNG thu_LAMTRON1 XANH 63/0 · TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
@@ -219,6 +219,12 @@ BÀI HỌC:
 - Bài thêm 8 ca (63 → 71): gốc 11 · 60 hỏng; HEAD 71/0. Lần đầu I6 đỏ oan (mẫu dò 1 dòng, code 2 dòng — K2) → sửa mẫu; I5 xanh oan trên gốc
   (undefined === undefined — K3) → thêm `typeof number`.
 - Mẫu `TRON_O` trong `dot_bien.py` đổi theo dòng mới của `orders.js` (K4 TU-CHAY-5: đổi code → neo đột biến).
+- Đột biến lần 3 (HEAD `138b8833`, 53 tên): BẮT 50 · SỐNG 1 · LẠC 2.
+  - SỐNG VS-LT-TONG-GOM-THU: đột biến TƯƠNG ĐƯƠNG — đơn thử luôn là đơn `cancelled` (`danhDauThu.js` `sqlKhongThu`), lọc `o.status = 'completed'` đã loại.
+    Vế `${sqlKhongThu('o')}` trong `lt_tong` / `lt_bot` là thừa → BỎ (`d9477092`, đơn giản hơn, cùng kết quả) và bỏ tên đột biến; I5 giữ làm ca K5.
+  - LẠC BV-PHIEN-TIEN-MAT-THU (đỏ ở B1b/B1c/B1d, không ở B4) và BV-THANH-TOAN-KIEM (đỏ ở B2/B2b/B3): cổng mới ở `taoDonGoc` (lỗi soát 4) chặn cùng
+    mã `TIEN_KHACH_DUA_THIEU` trước khi tới cổng phiên → B4 không còn phân biệt được hai cổng. Mẫu đổi thành `✗ (B1b|B4) ` / `✗ (B2|B4) ` (`ac68c2c3`) —
+    vẫn là đúng ca của chỗ vá (B1b: két ghi theo số tròn; B2: tròn xuống không bị chặn oan).
 
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
@@ -247,7 +253,7 @@ BÀI HỌC:
 - (17.12) `refunds.js` (duyệt hoàn) không đổi: không còn `cho` của khách có SĐT. `don-mo-rong.js` đổi CK → TM không làm tròn (X7 — không đi qua `taoDonGoc`), chưa có bài thử riêng.
 
 ## Câu hỏi
-- **Q3 (17.12 chiều) — cần chủ quán ghi ĐÚNG TÊN thêm 1 file luật vào `## Phạm vi`:**
+- **Q3 (17.12 chiều) — đã giải** (chat `339f6505`; máy sửa `13659c2a`). Nguyên văn câu hỏi cũ: cần chủ quán ghi ĐÚNG TÊN thêm 1 file luật vào `## Phạm vi`:
   ```
   - cong_cu/thu_gia_lap.js
   ```
