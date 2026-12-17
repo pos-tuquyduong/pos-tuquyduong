@@ -257,3 +257,55 @@ Việc này sửa `orders.js` ÍT: (a) câu INSERT đơn (:1192–1215) thêm c�
   làm trong việc này (App hiện như hôm nay) → việc sau.
 - **Q13 · Báo cáo doanh thu:** **giữ như hôm nay trong việc này** (hoàn một phần không trừ doanh thu ngày bán — như đền bù; hoàn hết thì đơn rời doanh thu như
   duyệt hoàn cũ); Đối soát ngày có dòng hoàn riêng. Muốn doanh thu trừ khoản hoàn → việc sau (reports.js `/daily` · `/sales` · `/staff`, doiSoat `soSach`).
+
+## 11. Cập nhật sau duyệt (17.12, máy làm tiếp trên `eae3188` — main đã có KENH-1a, LAM-LAI-1, LAM-TRON-1a)
+Chủ quán đã duyệt (mục "Chủ quán DUYỆT" của phiếu) — đây là các chỗ kế hoạch ĐỔI theo lời duyệt và theo code mới gộp. Mục 1–10 giữ làm nền; chỗ nào lệch thì mục này thắng.
+
+### 11.1 Dùng lại cái đã có (không dựng cái thứ hai)
+| Việc | Dùng lại | Chỗ đọc |
+|---|---|---|
+| Người gửi chọn người duyệt | cột `pos_yeu_cau.nguoi_duyet_chon` + `nguoiDuyetChon` / `timNguoiDuyetChon` + vị từ `CHON` (thẻ · chuông · cổng) | `server/viec/duLieu.js:23, :32–38, :212, :231–232, :348, :386–387` |
+| Duyệt / từ chối / hết hiệu lực | `duLieu.duyet` → `lamViec` thêm MỘT nhánh `hoan_tien` (khuôn `lam_lai` :156–160) | `server/viec/duLieu.js:140–162, :240–257` |
+| Chủ quán PIN · quản lý mật khẩu | `xacNhanNguoiDuyet` | `server/utils/xacNhanDuyet.js` |
+| Chống gửi trùng | `motLan` + `MAU_MA_GUI` (khuôn `kho/duongLamLai.js:45–55`) | `server/utils/chongTrung.js` |
+| Tiền mặt trả lại theo làm tròn | `tienMatHoan` (DỜI từ `orders.js:1866` sang `tienDaTra.js`, `orders.js` gọi lại — không chép) · `huyTienLe` (cho → huy) | `server/routes/orders.js:1866–1870, :1900–1918` |
+| Ghi ví "Vào tài khoản" | `ghiHoan` (cách `huy_tien_mat` / `huy_ck` — tiền chưa từng chi từ ví, không giảm `total_spent`, I11 đã hiểu) | `server/routes/wallets.js:156–167` |
+| Mã việc | bước nâng cấp **093** (phiếu) · bất biến mới (nếu cần) **I23** | phiếu |
+
+### 11.2 Ba cách hoàn (Q1 đổi) — một trần
+- `tien_mat` · `chuyen_khoan` · `vao_vi` (CHỈ khi đơn có `customer_phone` — cùng vị từ "khách lẻ" của `hoanVi`, `orders.js:1883`). Dòng ví do máy chủ ghi: `Hoàn tiền đơn <mã>`.
+- Đã trả của đơn: `daTra = total − debt_amount + (tienMatHoan(order) − cash_amount)` (gồm phần làm tròn khách thật đưa, trừ phần lẻ đã vào ví / đã nhận).
+- `soTienHoan` thêm MỘT vế: có khoản hoàn ngoài (Σ `pos_hoan_tien`, mọi cách) → `tong = min(tong, daTra − hoàn ngoài)` trước khi trừ đền. Đơn không có khoản
+  hoàn ngoài đi y đường cũ (K5e). Huỷ / xoá / duyệt hoàn cũ / sau đó đều tự đúng (refunds.js truyền chỉ phần ví → `min` giữ nguyên phần ví khi hoàn ngoài là tiền mặt).
+- Trần của hộp (cả 3 cách) = `min(me + con của chiaHoan(huỷ), tienMatHoan + transfer_amount − hoàn ngoài)` — một hàm `tranHoan` ở `server/hoan/duLieu.js`, gọi `chiaHoan`
+  có sẵn. Hoàn hết ⇔ `me + con − số này = 0`.
+- LAM-TRON: lúc DUYỆT, đơn có tiền thừa `cho` → `huyTienLe` (cho → huy, câu có điều kiện) TRƯỚC khi tính trần — như huỷ: tiền thừa nằm trong trần, không còn
+  nhận qua mã bill nữa (không hoàn hai lần). Phần lẻ `vao_vi` / `da_nhan` không vào trần (để ở ví).
+
+### 11.3 Bố trí code (LUAT §3 "mục nghiệp vụ mới")
+- `server/nang_cap/093_hoan_tien.js` — bảng `pos_hoan_tien` (id, order_id, yeu_cau_id UNIQUE, ma_don, ngay_ban, khach_sdt, so_tien, cach, tai_khoan, nguoi, luc, diem_tru,
+  het, lan_in, anh, anh_kieu, anh_nguoi, anh_luc) + `pos_orders.discount_code_id`.
+- `server/hoan/tinh.js` (kiểm thân thuần), `server/hoan/duLieu.js` (trần, xin, làm thẳng PIN, thucHien lúc duyệt, đọc khoản của đơn, in phiếu chi, gắn ảnh,
+  doanh thu theo ngày hoàn), `server/hoan/duong.js` (mount `/api/pos/hoan`). `viec/tinh.js` thêm loại `hoan_tien` (`am: 'duyet_tien'`, ai_duyet `ql`, để biết 1,
+  hết hạn 240'); `viec/duLieu.js` chỉ thêm nhánh gọi.
+- Q2: chủ quán làm thẳng bằng PIN (một giao dịch: dòng yêu cầu 'duyet' + thucHien); quản lý / nhân viên BẮT BUỘC chọn người duyệt (`timNguoiDuyetChon` — không có
+  chính mình). Chủ quán gửi đường xin → 409 `TU_LAM_DUOC`.
+
+### 11.4 Q13 cách B — doanh thu theo NGÀY HOÀN
+- MỘT nguồn: `server/hoan/duLieu.js` xuất `DON_TINH_DOANH_THU` (đơn `completed` HOẶC `refunded` có khoản `pos_hoan_tien` — đơn hoàn theo đường mới KHÔNG rút khỏi ngày bán)
+  và `hoanTheoNgay(csdl, tu, den[, nguoi])` (Σ `pos_hoan_tien` theo `DATE(luc)`, kèm danh sách đơn #, ngày bán).
+- `reports.js` `/daily` · `/sales` · `/staff` và `doiSoat.soSach`: thay `status = 'completed'` của các cột doanh thu bằng vị từ trên + thêm `hoan_tra`, `doanh_thu_thuan`.
+  Đơn `refunded` CŨ (duyệt hoàn ví trước bản này, không có dòng `pos_hoan_tien`) giữ như cũ: rời doanh thu ngày bán — ghi Phát hiện.
+
+### 11.5 Ngân sách lại — VƯỢT 1.500 → đề xuất chia (phiếu "Vượt 1.500 → đề xuất chia"; mục 3 "dừng, đề xuất chia 2a / 2b")
+| Phần | Dòng |
+|---|---|
+| Máy chủ (093, hoan/*, tienDaTra, diemThat, viec/*, orders, refunds, damages, danhDauThu, doiSoat, donThu, backup, xoaTaiKhoan, hoaDon, donApp) | ~520 |
+| Q13 máy chủ (reports, soSach) | ~70 |
+| bat_bien.js I19 · I8 · I1 + HOP_DONG_API_KH.md | ~45 |
+| Bài thử `cong_cu/thu_HOANTIEN2.js` + `dot_bien.py` | ~650 |
+| Bản mẫu `ban_mau_pos/` + phép thử | ~200 |
+| Giao diện (`HopHoanTien`, `PhieuChi`, `Orders`, `HopDuyet`, `DoiSoat`, Báo cáo / Hôm nay, `api.js`) + dist | ~320 |
+| **Tổng** | **~1.800** |
+**Đề xuất:** HOAN-TIEN-2a = máy chủ + bài thử + Q13 máy chủ + bất biến + hợp đồng App KH (~1.285) — máy làm NGAY trên nhánh này (phần này cần cho cả hai cách chia);
+HOAN-TIEN-2b = bản mẫu + giao diện + dist (~520). Hết 2a máy DỪNG, hỏi chủ quán: làm 2b tiếp trên nhánh này hay phiếu mới.
