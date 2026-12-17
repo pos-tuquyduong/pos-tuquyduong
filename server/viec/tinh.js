@@ -15,6 +15,8 @@ const LOAI = {
   // HUY-LIEN-2 B6 (chủ quán 08.12): ai tự huỷ đơn giao khách chưa tài khoản "đã hoàn tiền ngoài máy" = ai duyệt loại này (utils/giaoHang.js cachHuyDon)
   huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
+  // LAM-LAI-1: làm lại ly vượt hạn mức dùng nội bộ — người gửi CHỌN người duyệt (pos_yeu_cau.nguoi_duyet_chon); duyệt = kho/lamLai.thucHien
+  lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift'];   // loại có nút cũ làm thẳng (route cũ) — xin qua POST /viec/yeu-cau { loai }
@@ -79,6 +81,7 @@ function moTa(y) {
     return d.viec === 'cap' ? `Cấp hạng ${d.ten_hang} ${d.so_thang ? `${d.so_thang} tháng` : 'không thời hạn'} cho ${y.khach_sdt}` : `Thu hồi hạng ${d.ten_hang} của ${y.khach_sdt}`;
   }
   if (y.loai === 'huy_gift') return `Huỷ gift card ••••${y.ma_cuoi}`;
+  if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
   return `${LOAI[y.loai]?.ten || y.loai} ••••${y.ma_cuoi}`;
 }
 
