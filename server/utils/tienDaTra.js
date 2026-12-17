@@ -42,6 +42,22 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
  * - Trừ số đã đền của đơn (báo sự cố "Hoàn tiền"), không dưới 0 — H4.
  * - Ví mẹ nhận trước, tối đa phần mẹ đã trả; phần còn lại vào ví khách của đơn.
  */
+/** LAM-TRON-1 — hàm ở routes/orders.js (require lười: orders.js nạp file này). */
+const tienMatHoan = (order) => require('../routes/orders').tienMatHoan(order);
+
+/** HOAN-TIEN-2 — Σ khoản hoàn có duyệt (pos_hoan_tien, MỌI cách) của đơn. */
+async function hoanNgoaiDaGhi(tx, orderId) {
+  return Number((await tx.queryOne('SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ?', [orderId])).n);
+}
+
+/** HOAN-TIEN-2 — phần khách đã trả THẬT (tổng − nợ, tiền mặt theo tienMatHoan) còn lại sau các khoản hoàn có duyệt; null = đơn chưa có khoản nào (đường cũ
+ *  y nguyên — K5). MỘT trần cho huỷ / xoá / duyệt hoàn cũ (soTienHoan) và đền bù (damages.js). Chưa trừ phần đã đền. */
+async function daTraSauHoan(tx, order) {
+  const hoanNgoai = await hoanNgoaiDaGhi(tx, order.id);
+  return hoanNgoai > 0
+    ? Number(order.total || 0) - Number(order.debt_amount || 0) + tienMatHoan(order) - Number(order.cash_amount || 0) - hoanNgoai : null;
+}
+
 async function soTienHoan(tx, order, viDaTra) {
   const goi = await tx.query('SELECT package_id, total_qty, delivered_qty FROM pos_customer_packages WHERE order_id = ?', [order.id]);
   let tong = viDaTra;
@@ -54,6 +70,9 @@ async function soTienHoan(tx, order, viDaTra) {
     }
     tong = Number(order.total || 0) - Number(order.debt_amount || 0) - Math.ceil(daDung);
   }
+  // HOAN-TIEN-2: đơn đã có khoản hoàn có duyệt → không trả quá phần còn lại (đã trả THẬT − đã hoàn); đơn không có khoản nào đi y đường cũ (K5)
+  const sau = await daTraSauHoan(tx, order);
+  if (sau != null) tong = Math.min(tong, sau);
   const den = await tx.queryOne(`SELECT COALESCE(SUM(refund_amount), 0) AS n FROM pos_damage_logs WHERE order_id = ? AND action = 'refund'`,
     [order.id]);
   tong = Math.max(0, tong - Number(den.n));
@@ -68,7 +87,9 @@ async function soTienHoan(tx, order, viDaTra) {
  * `discount_code`: đơn cũ dùng quà đổi điểm ở ô mã, đã trả ở câu đầu), rồi mọi grant về `available`.
  */
 async function traLuotMa(tx, order) {
-  if (order.discount_code) {
+  if (order.discount_code_id) {   // MA-GIAM-2: đơn từ HOAN-TIEN-2 lưu id mã đã tiêu → trả ĐÚNG mã đó (kể cả khi mã đã đổi chữ / loại / trị giá)
+    await tx.run('UPDATE pos_discount_codes SET used_count = MAX(0, used_count - 1) WHERE id = ?', [order.discount_code_id]);
+  } else if (order.discount_code) {
     await tx.run(`UPDATE pos_discount_codes SET used_count = MAX(0, used_count - 1)
       WHERE UPPER(code) = UPPER(?) AND discount_type = ? AND discount_value = ?`, [order.discount_code, order.discount_type, order.discount_value]);
   }
@@ -105,4 +126,4 @@ async function soTienHoanGoi(tx, cp) {
   return { tong, me, vi, tien_mat: tong - me - vi, don };
 }
 
-module.exports = { tienDaTraTheoDong, soTienHoan, soTienHoanGoi, traLuotMa };
+module.exports = { tienDaTraTheoDong, tienMatHoan, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };
