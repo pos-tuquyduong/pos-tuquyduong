@@ -22,6 +22,7 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
+import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
@@ -83,6 +84,7 @@ export default function Orders() {
   const [loiXoa, setLoiXoa] = useState('');   // DON-HOP-1: lời máy chủ khi Xoá hẳn đơn đã gọi xe Ahamove — hiện NGAY TRONG hộp, kèm nút Mở Huỷ đơn
   const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip } của đơn đang xem (từ GET /hoa-don/:id)
   const huyDuoc = (o) => o?.status === 'completed' && !laDonNap(o) && hienNutHuy(user, hasPermission, o.created_at);   // HUY-1 + DON-HOP-1: MỘT vị từ cho nút Huỷ của chi tiết và nút Mở Huỷ đơn ở hộp Xoá hẳn
+  const [lamLai, setLamLai] = useState(null);   // LAM-LAI-1: đơn đang mở hộp Làm lại
   const [huyDon, setHuyDon] = useState(null);   // HUY-1: đơn đang mở hộp Huỷ đơn
   const [deleting, setDeleting] = useState(false);
 
@@ -483,6 +485,10 @@ export default function Orders() {
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
                 <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
               </h2>
+              {!['cancelled', 'refunded'].includes(selectedOrder.status) && (   /* LAM-LAI-1: nút ở đầu ngăn đơn (bản mẫu); máy chủ xét đơn App chưa Nhận */
+                <button type="button" className="btn btn-outline" style={{ marginLeft: 'auto', marginRight: 8, color: '#c2410c', borderColor: '#fdba74' }}
+                  onClick={() => setLamLai(selectedOrder)}>↻ Làm lại</button>
+              )}
               <button
                 onClick={() => setShowDetailModal(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
@@ -856,6 +862,8 @@ export default function Orders() {
           </div>
         </div>
       )}
+
+      {lamLai && <HopLamLai order={lamLai} dong={() => setLamLai(null)} />}
 
       {huyDon && (
         <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao, kenh: huyDon.kenh }}
