@@ -210,10 +210,10 @@ async function tongHop(tu, den) {
         SELECT k.id AS kenh_id, k.ten, COUNT(*) AS so_don, SUM(o.total) AS tong, SUM(dk.du_kien_ve) AS ve FROM pos_don_kenh dk
         JOIN pos_orders o ON o.id = dk.order_id JOIN pos_kenh k ON k.id = dk.kenh_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
         GROUP BY k.id, k.ten ORDER BY MIN(k.thu_tu), k.id)) AS san,
-      -- LAM-TRON-1: làm tròn tiền mặt của đơn tạo trong kỳ (két đã gồm — tienTheoSo). ± của đơn còn completed (không đơn thử); quán bớt (tròn xuống);
-      -- tiền lẻ vào ví; tiền thừa chờ nhận (còn hạn) / hết hạn (quá nhandiem_han_gio kể từ lúc bán — thành làm tròn của quán) / đã nhận. Cùng câu (H2).
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong,
-      (SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0 AND o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_bot,
+      -- LAM-TRON-1: làm tròn tiền mặt của đơn tạo trong kỳ (két đã gồm — tienTheoSo). ± của đơn còn completed (đơn thử là đơn cancelled — đã ra
+      -- ngoài); quán bớt (tròn xuống); tiền lẻ vào ví; tiền thừa chờ nhận (còn hạn) / hết hạn (quá nhandiem_han_gio kể từ lúc bán — thành làm tròn của quán) / đã nhận. Cùng câu (H2).
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong,
+      (SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0 AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_bot,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'vao_vi' AND DATE(created_at) BETWEEN ? AND ?) AS lt_vi,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'da_nhan' AND DATE(created_at) BETWEEN ? AND ?) AS lt_nhan,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
