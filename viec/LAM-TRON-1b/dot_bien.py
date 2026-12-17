@@ -90,6 +90,11 @@ DOT_BIEN = [
   ('VS-095-URL-GIU-MA', [(NC, " || String(url).includes('{ma}')", '', 1)], r'✗ H3 ', B),
   # ── bất biến giả lập I8 ──
   ('BV-I8-HE-SO-NHAP', [(BB, 'const kk = r.hs_nhap == null ? k :', 'const kk = true ? k :', 1)], r'✗ F3 ', B),
+  # soát vòng 1: đơn không tiền thừa vẫn nhận điểm (K5); bất biến I1/I2 biết nhap_luc (đối soát)
+  ('VS-CHI-NHAN-KHI-CO-TIEN-THUA', [(NB, 'if (!diemCong && !tienThua) return loi(', 'if (!diemCong || !tienThua) return loi(', 1)], r'✗ C1c ', B),
+  ('BV-I2-NHAP-LUC', [(BB, 'AND s.diem_nhan_luc IS NULL AND s.nhap_luc IS NULL`);', 'AND s.diem_nhan_luc IS NULL`);', 1)], r'✗ G3b ', B),
+  ('BV-I1-WHERE-NHAP-LUC', [(BB, 'OR s.diem_nhan_luc IS NOT NULL OR s.nhap_luc IS NOT NULL`);', 'OR s.diem_nhan_luc IS NOT NULL`);', 1)], r'✗ G3c ', B),
+  ('VS-I1-LUC-BO-NHAP', [(BB, "COALESCE(s.nhap_luc, '9999')) AS luc_dung", "'9999') AS luc_dung", 1)], r'✗ G3c ', B),
   # ── bill quầy (client/src) ──
   ('BV-O-MA-NHOM', [(QH, "maDiem = { chu: d('ma_diem'), ma: nhomMa(m.ma) };", "maDiem = { chu: d('ma_diem'), ma: m.ma };", 1)], r'✗ B6 ', B),
   ('BV-O-MA-GIO-HET-HAN', [(QH, 'het_han: hanMa(hd?.ma_nhan_diem), lan,', "het_han: '', lan,", 1)], r'✗ B6 ', B),
