@@ -1,0 +1,66 @@
+BẰNG CHỨNG ĐỎ — LAM-TRON-1b
+Bài: cong_cu/thu_LAMTRON1b.js (commit trước khi sửa code — cây gốc = 87660cb + chỉ bài thử)
+Lệnh: node cong_cu/thu_LAMTRON1b.js   (ở gốc kho POS, code CHƯA vá)
+Ngày chạy: 17.12.2026 (đồng hồ giả trong bài: 2026-12-17T10:05:30 giờ VN)
+
+Kết quả trên GỐC: 5 đạt · 61 hỏng (SỐ CA 66) — thoát 1
+Chạy lại 17.12 (sau khi thêm C13c, C17b, đổi G3 sang đơn 0 điểm, đua chen giữa đọc / ghi) trên cây git archive b088728^: 3 đạt · 65 hỏng (68 ca) — thoát 1;
+  ✗ C13 / C13b / C13c HTTP 404 (cửa chưa có) · ✗ C17b 400 DON_FLASH_KHONG_DIEM (cửa cũ chưa biết nhap_luc) · ✗ G3 xoá đơn mất dòng mã.
+Các ca ĐỎ chính (dòng rút gọn từ đầu ra):
+  ✗ A1–A9 (không có server/utils/maBill.js)
+  ✗ B1 30 đơn → mã ^\d{8}$  — ["H2NAKS","RY5UNS","CRR9CW","W63ZBN"]   (mã cũ 6 ký tự)
+  ✗ B3 POST /orders ma_bill_het_han / "MÃ NHẬN ĐIỂM" / "Nhập mã trong App trước 10:05 18/12"  — [null,"Ma nhan diem","Tao tai khoan trong 1 ngay ..."]
+  ✗ B4 (S7) đơn có tài khoản: POST /orders vẫn trả mã  — ["HTTP 200","JNPNH2","JNPNH2"]
+  ✗ B5 ma_nhan_diem thiếu het_han_luc, mã 6 ký tự
+  ✗ B6 ô mã không nhóm 2 cụm, không giờ hết hạn  — {"chu":"MÃ NHẬN ĐIỂM · +84 điểm (nhập trong 24 giờ)","ma":"A7MRKS"}
+  ✗ B7 dòng tiền thừa còn chữ "voucher"  — Tiền thừa +499đ — nhập mã voucher trong App để nhận vào ví (24 giờ)
+  ✗ B8 QR còn ?ma=<mã>, chữ QR cũ
+  ✗ B9 (S6) nhân điểm tắt → bill hứa 0 điểm (diem 0)
+  ✗ B10 ô mã tiền thừa còn "MÃ VOUCHER"
+  ✗ C1–C13b, C15–C17, C19, C20  — HTTP 404 · KHONG_TIM_THAY (cửa POST /api/kh/nhap-ma-bill chưa có)
+  ✗ C8b (S1) — 0 dòng diem_nhan_phone (chưa nhận được gì)
+  ✗ D1–D3 429 + thu_lai_sau_giay — HTTP 404 / thu_lai_sau_giay undefined
+  ✗ E1 /quan thiếu ma_bill; E2 /vi không dòng tien_thua; E3 "Tiền lẻ làm tròn đơn tiền mặt"; E4 /diem không "Điểm đơn #…"
+  ✗ F1 đối soát ranh giới: đúng 24:00:00 đã đếm "hết hạn" (cho 15968 cả hai mốc, het_han 499 cả hai)
+  ✗ F2 (X9) đơn "chờ" duyệt hoàn vẫn đếm "chờ" (cho 16467 → 16467)
+  ✗ G1 đơn thử thu hồi tiền thừa đã nhận; G3 xoá đơn giữ mã; G4 nhap_phone ẩn danh (cột chưa có: -1); G5 donThu.js chưa biết nhap_phone
+  ✗ H1 pos_signup_codes chưa có nhap_luc / nhap_phone / nhap_kq; H2–H4 chưa có bước 095
+  ✗ I1 tờ dự phòng in "48217730" liền; I2 Settings.jsx còn "Ưu đãi khách mới"; I3 Customers.jsx còn gọi /signup-codes/claim
+Ca XANH trên gốc (luồng hợp lệ / bất biến phải giữ — không phải bằng chứng đỏ): B2, C18, F3 (lần chạy đầu thêm C14, G2 — nay đua chen giữa, đỏ trên gốc).
+
+──────────────────────────────────────────────────────────────────────────
+BÀI THỬ CŨ SỬA (hành vi chủ quán duyệt đổi — LUAT §6.8: bài sửa thường, đỏ trên gốc, xanh trên code mới)
+Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài thử của HEAD vào cong_cu/ rồi chạy `node cong_cu/<bài>` (17.12.2026).
+  thu_LAMTRON1b.js  gốc 3 đạt · 65 hỏng                    · code mới 68 đạt · 0 hỏng
+  thu_DIEMMON1.js   gốc 32 · 1   — ✗ T13s (S7) POST /orders có SĐT vẫn trả signup_code "D55T5T"     · mới 33 · 0
+  thu_DIEMTHAT1.js  gốc 36 · 1   — ✗ D2s (S7) vẫn trả "2GXATQ"                                    · mới 37 · 0
+  thu_GIAODIEN2.js  gốc 124 · 1  — ✗ C1b Customers.jsx còn gọi /signup-codes/claim                  · mới 125 · 0
+  thu_HD1.js        gốc 153 · 6  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
+  thu_HOPDONG_KH.js gốc 220 · 1  — ✗ v60: cửa POST /nhap-ma-bill chưa có (phien_ban 59)              · mới 224 · 0
+  thu_KH1.js        gốc 157 · 1  — ✗ Q11s (S7) vẫn trả ["FR3EER",…]                               · mới 158 · 0
+  thu_NAP1.js       gốc 90 · 1   — ✗ E16s (S7) vẫn trả "86EF2V"                                    · mới 91 · 0
+  thu_P20.js        gốc 179 · 1  — ✗ (S7) vẫn trả "WU9QEJ"                                         · mới 180 · 0
+  thu_P2223.js      gốc 43 · 2   — ✗ E1c (S7) đơn Flash có SĐT; ✗ E1d bill vãng lai chưa có "Nhập mã trong App trước …" · mới 45 · 0
+  thu_P24.js        gốc 35 · 1   — ✗ A1s (S7) vẫn trả "SXJPA6"                                     · mới 36 · 0
+  thu_P26c.js       gốc 160 · 1  — ✗ L3s (S7) vẫn trả "PUS68B"                                     · mới 161 · 0
+  thu_QUANTT1.js    gốc 190 · 1  — ✗ B5 /quan thiếu ma_bill (13 khoá)                               · mới 191 · 0
+  thu_VOUCHER2.js   gốc 193 · 2  — ✗ Q2k form khách còn ô "Mã trên bill"; ✗ Q18s (S7) vẫn trả mã    · mới 195 · 0
+  thu_LAMTRON1.js   gốc 80 · 2   — ✗ B5d câu ví cũ "Tiền lẻ làm tròn đơn tiền mặt"; ✗ C1b dòng tiền thừa "24 giờ", ô mã liền   · mới 82 · 0
+Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
+Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
+
+SỐ CA cong_cu/thu_LAMTRON1b.js: 68
+SỐ CA cong_cu/thu_DIEMMON1.js: 33
+SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
+SỐ CA cong_cu/thu_GIAODIEN2.js: 125
+SỐ CA cong_cu/thu_HD1.js: 159
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 224
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_NAP1.js: 91
+SỐ CA cong_cu/thu_P20.js: 180
+SỐ CA cong_cu/thu_P2223.js: 45
+SỐ CA cong_cu/thu_P24.js: 36
+SỐ CA cong_cu/thu_P26c.js: 161
+SỐ CA cong_cu/thu_QUANTT1.js: 191
+SỐ CA cong_cu/thu_VOUCHER2.js: 195
+SỐ CA cong_cu/thu_LAMTRON1.js: 82
