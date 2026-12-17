@@ -2,9 +2,9 @@
  * LAM-LAI-1 — làm lại ly hỏng (pha nhầm · làm đổ · khách đổi ý · khác). Không thu thêm tiền: KHÔNG một câu ghi nào vào đơn, điểm, ví, gói.
  * - Một lượt = kho_lam_lai + dòng kho_lam_lai_dong (cột chụp: xoá đơn không mất dòng Đối soát). Bấm hai lần: chongTrung.motLan ở đường.
  * - Trừ kho bằng CHÍNH banHang.truKhoDon (phiếu PS 'lam_lai', không gắn đơn — huỷ đơn không trả phần đã làm lại; công tắc "Bán không kiểm kho" bật →
- *   không phiếu, bo_qua_kho = 1). Thiếu hàng → đúng mã của bán; món / topping nay không bán → 409 MON_KHONG_CON_BAN.
+ *   không phiếu, bo_qua_kho = 1). Thiếu hàng → đúng mã của bán; món / topping nay không bán → 409 MON_KHONG_CON_BAN (lúc tạo VÀ lúc duyệt — monKhongBan).
  * - Giá vốn lượt đếm vào hạn mức dùng nội bộ CHUNG (phatSinh.daDungHanMuc). Vượt (thiếu giá = vượt) → không người duyệt: 409 VUOT_HAN_MUC; có → lượt
- *   cho_duyet + yêu cầu 'lam_lai' (người gửi chọn người duyệt — pos_yeu_cau.nguoi_duyet_chon). Chủ quán không qua hạn mức.
+ *   cho_duyet + yêu cầu 'lam_lai' (người gửi chọn người duyệt — pos_yeu_cau.nguoi_duyet_chon; danh sách = viec/duLieu.nguoiDuyetChon). Chủ quán không qua hạn mức.
  * - Trần số ly mỗi dòng chặn NGAY trong câu ghi (Σ lượt còn giữ + số ly mới ≤ số ly dòng) — hai người cùng bấm chỉ một lượt qua.
  * - In: trạm bật → lệnh 'pha_che' + 'tem' to_so = −id lượt (hangDoiIn.themLenhLamLai); trạm chưa bật → màn in trình duyệt bằng duLieuLamLai.
  * Nhân viên KHÔNG nhận giá vốn (đường trả qua tinh.boGia không áp ở đây: docDon / tao không trả số tiền nào).
@@ -24,6 +24,7 @@ const SU_CO = 'lam_lai';
 const LOAI_VIEC = 'lam_lai';
 const DON_HONG = ['cancelled', 'refunded'];
 const huy = (status, code, error) => ({ huy: true, status, body: { error, code } });
+const V = () => require('../viec/duLieu');   // nạp muộn: viec/duLieu nạp file này
 
 /** Thân POST → { dong: [{ dong_id, so_ly, ly_do, ghi_chu }] } | { loi: [status, code, error] }. Không đọc CSDL. */
 function kiemThan(b) {
@@ -40,14 +41,6 @@ function kiemThan(b) {
   if (new Set(dong.map((d) => d.dong_id)).size !== dong.length) return { loi: [400, 'DONG_SAI', 'Mỗi món một dòng'] };
   return { dong };
 }
-
-/** Người được chọn duyệt: chủ quán + quản lý đang làm, trừ người gửi — chỉ người DUYỆT ĐƯỢC loại 'lam_lai' theo Cài đặt việc (cùng vị từ
- *  viecTinh.duocDuyet của cổng duyệt: "Chỉ chủ quán" → không liệt kê quản lý). */
-const dsNguoiDuyet = async (csdl, nguoi) => {
-  const cd = (await require('../viec/duLieu').docCaiDat(csdl))[LOAI_VIEC];   // nạp muộn: viec/duLieu nạp file này
-  return (await csdl.query(`SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
-    AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi])).filter((n) => viecTinh.duocDuyet(n.role, cd));
-};
 
 /** Đơn App chưa "Nhận" (Đang làm) — chưa pha gì để làm lại. */
 const appChuaNhan = async (csdl, orderId) => !!(await csdl.queryOne(`SELECT 1 AS c FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id
@@ -73,17 +66,25 @@ async function docDon(csdl, orderId, { nguoi, luc }) {
       so_ly: Number(i.quantity), da_lam_lai: da.get(Number(i.id)) || 0,
       topping: items.filter((c) => Number(c.dong_cha_id) === Number(i.id)).map((c) => c.product_name) })),
     luot: luot.map((l) => ({ ...l, id: Number(l.id), so_ly: Number(l.so_ly || 0) })),
-    nguoi_duyet: await dsNguoiDuyet(csdl, nguoi),
+    nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI_VIEC, nguoi),
     tram: !!(await csdl.queryOne('SELECT ma_bam FROM pos_tram_in WHERE id = 1'))?.ma_bam,   // trạm chưa bật → hộp có nút In (trình duyệt) ở dòng lượt
   };
 }
 
-/** Dòng làm lại → items phẳng cùng dạng orderItems: dòng gốc (số ly, cỡ) + mỗi dòng topping con theo tỉ lệ (SL con / SL cha × số ly). */
-const itemsCua = (dong, items) => dong.flatMap((d) => {
+/** MỘT công thức ly làm lại (kho — itemsCua — và tờ in — hangDoiIn.duLieuLamLai): mỗi dòng { dong_id, so_ly } → dòng gốc của đơn với số ly làm lại
+ *  + mỗi dòng topping con theo tỉ lệ (SL con / SL cha × số ly). Giữ nguyên các cột của dòng đơn; dòng gốc không còn → bỏ. */
+const lyLamLai = (dong, items) => dong.flatMap((d) => {
   const cha = items.find((i) => Number(i.id) === Number(d.dong_id));
-  return [{ product_id: cha.product_id, quantity: d.so_ly, co_ma: cha.co_ma },
-    ...items.filter((c) => Number(c.dong_cha_id) === Number(cha.id)).map((c) => ({ product_id: c.product_id, quantity: (Number(c.quantity) / Number(cha.quantity)) * d.so_ly }))];
+  return cha ? [{ ...cha, quantity: Number(d.so_ly) }, ...items.filter((c) => Number(c.dong_cha_id) === Number(cha.id))
+    .map((c) => ({ ...c, quantity: (Number(c.quantity) / Number(cha.quantity)) * Number(d.so_ly) }))] : [];
 });
+/** Ly làm lại → items cho kho (cùng dạng orderItems của đường bán): món, số lượng, cỡ của dòng gốc. */
+const itemsCua = (dong, items) => lyLamLai(dong, items).map((i) => ({ product_id: i.product_id, quantity: i.quantity, ...(i.dong_cha_id == null ? { co_ma: i.co_ma } : {}) }));
+/** Món / topping của các ly nay không còn bán → lời báo | null. MỘT phép cho lúc TẠO và lúc DUYỆT (món bị tắt / xoá trong lúc chờ duyệt). */
+const monKhongBan = (ctx, dong, items) => {
+  const mat = itemsCua(dong, items).find((i) => !banHang.timMon(ctx.mon, i));
+  return mat ? `Món nay không còn bán: ${items.find((i) => Number(i.product_id) === Number(mat.product_id))?.product_name || '#' + mat.product_id}` : null;
+};
 
 /**
  * POST một lượt (TRONG giao dịch của motLan). user = req.user. → { status, body } | { huy, status, body }.
@@ -98,8 +99,8 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
     return huy(400, 'DONG_SAI', 'Món không thuộc đơn này');
   }
   const ctx = await banHang.docKhaNang(tx, { bayGio: luc });
-  const mat = itemsCua(dong, items).find((i) => !banHang.timMon(ctx.mon, i));
-  if (mat) return huy(409, 'MON_KHONG_CON_BAN', `Món nay không còn bán: ${items.find((i) => Number(i.product_id) === Number(mat.product_id))?.product_name || '#' + mat.product_id}`);
+  const mat = monKhongBan(ctx, dong, items);
+  if (mat) return huy(409, 'MON_KHONG_CON_BAN', mat);
   // thiếu hàng chặn NGAY như đường bán (Q4: trừ món "bán khi thiếu"; công tắc "Bán không kiểm kho" bật → không chặn), TRƯỚC hạn mức: thành phẩm hết lô
   // không thành "thiếu giá → vượt hạn mức", không có lượt chờ duyệt giữ số ly + hạn mức cho thứ không làm được
   const thieu = await banHang.kiemDuHang(tx, itemsCua(dong, items).map((i) => ({ product_id: i.product_id, quantity: i.quantity, co: i.co_ma })),
@@ -111,7 +112,7 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
   const vuot = user.role !== 'owner' && !tinh.trongHanMuc(tong == null ? null : tong + await phatSinh.daDungHanMuc(tx, user.username, luc.slice(0, 10), luc),
     await duLieu.docHanMuc(tx, duLieu.KHOA_HAN_MUC_NOI_BO));
   if (vuot && !nguoiDuyet) return huy(409, 'VUOT_HAN_MUC', 'Vượt hạn mức dùng nội bộ hôm nay — gửi quản lý duyệt');
-  const duyet = vuot ? (await dsNguoiDuyet(tx, user.username)).find((n) => n.username === nguoiDuyet) : null;
+  const duyet = vuot ? await V().timNguoiDuyetChon(tx, LOAI_VIEC, user.username, nguoiDuyet) : null;
   if (vuot && !duyet) return huy(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách');
   const id = Number((await tx.run(`INSERT INTO kho_lam_lai (don_hang_id, ma_don, trang_thai, gia_von, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)`,
     [orderId, o.code, vuot ? 'cho_duyet' : 'da_lam', tong, user.username, luc])).lastInsertRowid);
@@ -131,7 +132,7 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
     const r = await thucHien(tx, id, { nguoi: user.username, luc });
     return r.loi ? huy(r.loi[0], r.loi[1], r.loi[2]) : { status: 200, body: { success: true, ...r } };
   }
-  const cd = (await require('../viec/duLieu').docCaiDat(tx))[LOAI_VIEC];
+  const cd = (await V().docCaiDat(tx))[LOAI_VIEC];
   const moTa = dong.map((d) => `${d.so_ly} × ${items.find((i) => Number(i.id) === d.dong_id).product_name} (${d.ly_do === 'khac' ? d.ghi_chu : LY_DO[d.ly_do]})`).join(', ');
   const y = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, du_lieu, nguoi_duyet_chon)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [LOAI_VIEC, id, o.code, LOAI_VIEC, moTa.slice(0, 240), user.username, luc, viecTinh.congPhut(luc, cd.het_han_phut),
@@ -146,6 +147,8 @@ async function thucHien(tx, id, { nguoi, luc }) {
   if (!o || DON_HONG.includes(o.status)) return { loi: [409, 'DON_DA_HUY', 'Đơn đã huỷ / hoàn / xoá — không làm lại'] };
   const items = await tx.query('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [l.don_hang_id]);
   const dong = (await tx.query('SELECT dong_id, so_ly FROM kho_lam_lai_dong WHERE lam_lai_id = ?', [id])).map((d) => ({ dong_id: Number(d.dong_id), so_ly: Number(d.so_ly) }));
+  const mat = monKhongBan(await banHang.docKhaNang(tx, { bayGio: luc }), dong, items);   // lúc DUYỆT: món tắt trong lúc chờ → không trừ thiếu mà vẫn in
+  if (mat) return { loi: [409, 'MON_KHONG_CON_BAN', mat] };
   const kho = await banHang.truKhoDon(tx, { orderId: l.don_hang_id, items: itemsCua(dong, items), nguoi: l.nguoi, luc, suCo: SU_CO, donHangId: null, loaiDong: 'phat_sinh',
     ghiChu: `Làm lại đơn ${l.ma_don} · lượt #${id}`, giaLo: true });
   if (kho.loi) return { loi: [kho.loi.status, kho.loi.body.code, kho.loi.body.error] };
@@ -182,4 +185,4 @@ async function doiSoat(csdl, { tu, den }) {
   };
 }
 
-module.exports = { LY_DO, LOAI_VIEC, kiemThan, docDon, tao, thucHien, doiSoat };
+module.exports = { lyLamLai, LY_DO, LOAI_VIEC, kiemThan, docDon, tao, thucHien, doiSoat };
