@@ -88,14 +88,24 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **`POST /nhap-ma-bill` (MỚI, token, SĐT từ token):** gửi `{ ma }` — App gửi nguyên chữ khách gõ, máy chủ tự bỏ khoảng trắng / gạch nối. Một lần nhập nhận
   CÙNG LÚC hai phần: (1) điểm của đơn × hệ số (`he_so` = hệ số Cài đặt; = 1 khi chương trình nhân điểm tắt hoặc SĐT đã nhận nhân điểm từ một mã trước và quán
   bật "mỗi SĐT một lần" — kèm `ly_do_diem`); (2) tiền thừa làm tròn của đơn vãng lai (phần lẻ 501–999đ chờ nhận, v59) vào ví. Thành công 200:
-  `diem` (điểm vừa cộng, 0 nếu phần điểm không có), `he_so`, `ly_do_diem` (`null` hoặc `{ code, error }` — vì sao điểm ít hơn hứa / bằng 0: `NHANDIEM_DANG_TAT`,
-  `SDT_DA_NHAN`, `MA_DA_NHAN_DIEM`, `DON_FLASH_KHONG_DIEM`, `TICH_DIEM_DANG_TAT`, `DON_KHONG_DU_DIEM`…; App hiện nguyên `error` dưới số điểm), `tien_thua` (đồng
-  vừa vào ví, 0 nếu không có), `so_du_vi`, `tong_diem` (sau giao dịch), `het_han_luc` (giờ VN), `da_nhan_truoc` (true = khách gửi lại mã CHÍNH MÌNH đã nhận:
-  trả y kết quả lần trước, không cộng thêm), `ma_don` (mã bill của đơn).
-- **Lỗi** (mã KHÔNG bị tiêu, không ghi gì): 400 `MA_SAI_DANG` "Mã gồm 8 chữ số in trên bill" (mới) · 404 `MA_KHONG_TON_TAI` · 409 `MA_DA_DUNG` (người khác đã
-  nhập / đã nhận điểm mã này) · 400 `MA_HET_HAN` "Mã đã hết hạn lúc HH:mm dd/mm" · 409 `DON_DA_TICH_DIEM` "Đơn này đã tích điểm vào tài khoản lúc mua" (mới)
-  · 400 `BILL_SDT_KHAC` · lỗi đơn của mã như `/nhan-diem` (`MA_KHONG_GAN_DON`, `DON_DA_HUY`, `DON_DA_HOAN`, `DON_KHONG_HOP_LE`, `BILL_CHUA_THANH_TOAN`) · không có
-  gì để nhận (0 điểm và 0 tiền thừa) → 400 với `code` của `ly_do_diem` · tiền đơn đã trả lại hết → 400 `KHONG_THEM_DIEM` · 403 `CHUA_DONG_Y`.
+  `diem` (điểm vừa cộng, 0 nếu phần điểm không có), `he_so`, `ly_do_diem` (`null` hoặc `{ code, error }` — vì sao điểm ít hơn hứa / bằng 0; App hiện nguyên
+  `error` dưới số điểm), `tien_thua` (đồng vừa vào ví, 0 nếu không có), `so_du_vi`, `tong_diem` (sau giao dịch), `het_han_luc` (giờ VN), `da_nhan_truoc` (true =
+  khách gửi lại mã CHÍNH MÌNH đã nhận: trả y kết quả lần trước, không cộng thêm), `ma_don` (mã bill của đơn).
+- **`ly_do_diem` — đủ danh sách** (`code` · `error` máy chủ trả):
+  - Điểm ×1 thay vì × hệ số (vẫn cộng): `NHANDIEM_DANG_TAT` "Chương trình nhân điểm đang tắt — đơn này cộng điểm thường (×1)." · `SDT_DA_NHAN` "Bạn đã nhận
+    điểm nhân từ một mã bill trước — đơn này cộng điểm thường (×1)."
+  - Điểm bằng 0: `MA_DA_NHAN_DIEM` "Mã này đã được dùng để nhận điểm rồi." (chính SĐT này đã nhận điểm qua `/nhan-diem` — còn tiền thừa thì vẫn nhận) ·
+    `DON_FLASH_KHONG_DIEM` "Đơn có giảm Flash sale không được cộng điểm." · `TICH_DIEM_DANG_TAT` "Chương trình tích điểm đang tắt." · `CAU_HINH_DIEM_SAI`
+    "Cấu hình tích điểm chưa hợp lệ." · `DON_KHONG_DU_DIEM` "Đơn này không đủ để tính điểm." · `KHONG_THEM_DIEM` "Hệ số hiện tại không cộng thêm điểm nào cho
+    đơn này."
+- **Lỗi** (mã KHÔNG bị tiêu, không ghi gì; `code` · `error`): 400 `MA_SAI_DANG` "Mã gồm 8 chữ số in trên bill" (mới) · 404 `MA_KHONG_TON_TAI` "Mã không tồn
+  tại" · 409 `MA_DA_DUNG` "Mã này đã được sử dụng" (người khác đã nhập / đã nhận điểm mã này) hoặc "Mã này vừa được sử dụng" (thua đua hai lần liền) · 400
+  `MA_HET_HAN` "Mã đã hết hạn lúc HH:mm dd/mm" · 409 `DON_DA_TICH_DIEM` "Đơn này đã tích điểm vào tài khoản lúc mua" (mới) · 400 `BILL_SDT_KHAC` "Mã này thuộc
+  bill của số điện thoại khác." · lỗi đơn của mã như `/nhan-diem`: 400 `MA_KHONG_GAN_DON` "Mã này không gắn với đơn nào." · 404 `KHONG_THAY_DON` "Không tìm thấy
+  đơn của mã này." · 400 `DON_DA_HUY` "Đơn của mã này đã bị huỷ, mã không dùng được." · 400 `DON_DA_HOAN` "Đơn của mã này đã được hoàn tiền, mã không dùng
+  được." · 400 `DON_KHONG_HOP_LE` "Đơn của mã này không ở trạng thái dùng được mã." · 400 `BILL_CHUA_THANH_TOAN` "Mã dùng được sau khi bill được thanh toán." ·
+  không có gì để nhận (0 điểm và 0 tiền thừa) → 400 với đúng `code` + `error` của `ly_do_diem` ở trên · tiền đơn đã trả lại vào tài khoản → 400
+  `KHONG_THEM_DIEM` "Tiền đơn này đã được trả lại vào tài khoản, mã không cộng thêm điểm nào." · 403 `CHUA_DONG_Y` và 429 `QUA_NHIEU_LAN` như các cửa khác.
 - **429 `QUA_NHIEU_LAN` của ba cửa mã bill** (`/nhap-ma-bill`, `/nhan-diem`, `/nhan-ma-bill`) thêm `thu_lai_sau_giay` (số nguyên ≥ 1) — App đếm ngược, không cho
   bấm lại trước. Trường mới, App cũ bỏ qua được.
 - **`GET /vi`:** `loai` thêm `tien_thua` — `so_tien` + với `ghi_chu` "Tiền thừa đơn #<số bill>"; `so_tien` − "Thu hồi tiền thừa đơn thử" (quán đánh dấu đơn thử
