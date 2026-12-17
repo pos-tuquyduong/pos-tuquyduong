@@ -92,6 +92,9 @@ Chủ quán 17:31: quà khách mới = **nhân x điểm đơn đầu** (KHÔNG 
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/gia_lap/bat_bien.js
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_lamtron.js
 
 ## Ngân sách
 Vừa (ước ~900 dòng gồm bài thử). Vượt 1.500 → dừng, đề xuất chia.
@@ -119,3 +122,11 @@ có
   `POST /api/kh/nhap-ma-bill`, mã 8 số, hợp đồng) là phiếu riêng sau khi 1a gộp. 1a vẫn ghi `tien_le_trang_thai = cho` cho vãng lai lẻ ≥ 501 để 1b nhận.
 - **Code chỉ bắt đầu SAU khi KENH-1a gộp vào main** — chat gửi `tiep` lúc đó; khi bắt đầu, ghép `origin/main` vào nhánh trước.
 
+
+## Chat duyệt Q2 (17.12.2026 09:20, chat POS bàn 51) — LUẬT
+- **Q2:** thêm đúng tên 3 file luật vào Phạm vi (đã thêm trên). Căn cứ: X10 chủ quán đã duyệt bất biến I21 + đổi đếm loại ví; dòng bill "Làm tròn (tiền mặt) ±" và màn
+  tiền mặt là luật chủ quán đã duyệt 16.12 (sổ SO-QUYET-DINH-9) nên bản mẫu được sửa đúng phần đó, không thêm gì khác. Áp `de_xuat_file_luat.patch` bằng Edit; bài
+  bản mẫu `thu_lamtron.js` phải chạy ĐỎ trên bản mẫu GỐC trước rồi mới áp; `chay_thu.sh` phải đạt hết, số phép không giảm.
+- **Gộp 1a trước 1b — được:** quán chưa khai trương (21.12), chưa có bill thật của khách vãng lai. Chat mở LAM-TRON-1b ngay khi 1a gộp; 1b phải gộp trước 21.12.
+  Không cần đổi bill tạm.
+- **Màn khách lúc giỏ chưa hiện số đã tròn:** để nguyên như máy đề xuất (chỉ màn "cảm ơn"); ghi Phát hiện, làm ở MANKHACH-2b (màn khách khi thu).
