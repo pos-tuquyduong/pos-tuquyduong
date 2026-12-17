@@ -83,6 +83,8 @@ def ban_sao(thay):
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'), ignore=shutil.ignore_patterns('node_modules'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  os.makedirs(os.path.join(tmp, 'tu_chay'))   # phép an toàn A1 của giả lập đọc ten_mien_production (bài diễn tập)
+  shutil.copy(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay', 'cau_hinh.json'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
