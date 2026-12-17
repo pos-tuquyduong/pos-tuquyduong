@@ -708,3 +708,11 @@ BỎ:
 Dọn: không đề xuất xoá lời dặn nào (chưa có phép máy làm thay cho NGUYÊN TẮC 1–5).
 
 HEAD ĐÃ KIỂM: c856c5d
+
+Chat ghép main (#244 HOAN-TIEN-2) 18.12 sáng: xung đột HOP_DONG (HOAN-TIEN-2 đã lấy v60 → LAM-TRON-1b đánh lại **v61**: PHIEN_BAN, khối máy đọc, Ghi chú v61, nhật ký,
+thu_HOPDONG_KH đọc "Ghi chú v61"), bat_bien.js I1 (luc_dung gồm nhap_luc + luc_hoan có sổ hoàn) và I8 (giữ hs_nhap + tiền hoàn ngoài; biến cục bộ `cauTruc` đổi tên
+`ctMon` vì che hàm `cauTruc` của HOAN-TIEN-2 — bản ghép đầu làm Đối soát 500), orders.js (coQuyen + bỏ generateVoucherCode), client/dist build lại, bản mẫu 382.
+Chạy lại trên bản ghép: LAMTRON1b 81·0 · LAMTRON1 82·0 · HOANTIEN2 134·0 · HOPDONG_KH 225·0 · DOISOAT1 140·0 · gia_lap 210·0 · XOATK1 111·0 · KENH1b 109·0 · LAMLAI1 79·0 ·
+SAOLUU2 41·0 · TOPPING1 106·0 · HD1 159·0 · chay_thu.sh 382·0; so_ca.py chạy đủ 16 bài SỐ CA.
+HEAD ĐÃ KIỂM: 369f4a6d
+
