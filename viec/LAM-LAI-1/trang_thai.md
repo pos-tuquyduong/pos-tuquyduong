@@ -192,6 +192,12 @@ VS-doi-soat-mot-ngay · VS-doi-soat-bien-dau
 ## Câu hỏi
 Năm câu Q1–Q5 ở `ke_hoach.md` §8 — chat đã trả lời (`033ec28`). Lượt làm tiếp chưa có câu hỏi mới.
 
+**Câu G (cổng, sau vòng sửa 4) — xin chủ quán xác nhận mốc cổng.** Nhánh này đã được ghép `main` hai lần (`388d0cae` #238 KHO-2c; `bee9fd26`
+#239 + #240 MANKHACH-2a). Mốc skill chỉ (`5a5f169^`, trước lần ghép) kéo cả bài thử của KHO-2b / KHO-2c / MANKHACH-2a vào phần so → cổng đỏ 3
+dòng A16 đòi `SỐ CA` của ba bài đó (bài của việc khác, đã có bằng chứng ở `viec/KHO-2b`, `viec/KHO-2c`, `viec/MANKHACH-2a`). Với mốc SAU lần ghép
+cuối (`bee9fd26` — `git diff --name-only bee9fd26 HEAD` chỉ còn file của LAM-LAI-1, đúng phần PR so với `main`) cổng ĐẠT. Đề xuất: nhận mốc
+`bee9fd26` như việc GIAO-MA-1 (Câu E, mốc sau gộp main `0afcf28b^`). Máy KHÔNG tự thêm dòng `SỐ CA` cho bài của việc khác (sẽ là bằng chứng giả).
+
 ## Phát hiện
 - Phạm vi ghi `client/src/pages/Don/**` — thư mục không có; màn Đơn thật là `client/src/pages/Orders.jsx` (trong Phạm vi) + `pages/Orders/**` (ngoài, kế hoạch không cần).
 - Màn Trạm in (`client/src/pages/TramIn/index.jsx` 88, ngoài Phạm vi) sẽ hiện lệnh làm lại là "Pha chế" / "Tem", không có nhãn "Làm lại".
@@ -925,3 +931,24 @@ Gom sự cố: lần soát 1–4 và nhật ký người gác — 40 lệnh bị
 2. Kho nông làm 4 bài cũ đỏ (thiếu lịch sử git) — do phiên mở từ bản chụp, skill đã có cách xử lý (`--unshallow`).
 
 Dọn: không có lời dặn nào trong khuôn lỗi / luật kho mà việc này biến thành phép máy.
+
+## Cổng chạy (bước 11.4 — đứng ở HEAD `ceb6784f`, cây sạch)
+`node tu_chay/cong.js chay . 5a5f169^ HEAD viec/LAM-LAI-1` (mốc skill — trước hai lần ghép `main`):
+```
+· CẢNH BÁO A16: `cong_cu/thu_LAMLAI1.js` chạy trên gốc in 75 ca ≠ 79 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số
+✗ [A16] viec/LAM-LAI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO2b.js: <N>"
+✗ [A16] viec/LAM-LAI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO2c.js: <N>"
+✗ [A16] viec/LAM-LAI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_MANKHACH2a.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 3 lý do
+```
+Ba bài đỏ là bài của việc khác, vào phần so qua các lần ghép `main` — xem `## Câu hỏi` Câu G.
+`node tu_chay/cong.js chay . bee9fd26 HEAD viec/LAM-LAI-1` (mốc SAU lần ghép `main` cuối — phần PR thật so với `main`):
+```
+· CẢNH BÁO A16: `cong_cu/thu_LAMLAI1.js` chạy trên gốc in 75 ca ≠ 79 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo 75 ≠ 79: so mã ca của lần chạy gốc với HEAD — trên gốc KHÔNG chạy A4b, B6c, B6d, B6e, F6 (cụm thoát sớm khi chưa có file / đường mới,
+vd không có `client/src/utils/lamLai.js` → cụm A dừng ở ca "A4 nạp được"); bài dừng sớm trên gốc, bằng chứng đỏ đã ghi đủ (`bang_chung_do.txt`,
+gốc 4 đạt · 71 hỏng).
+
+HEAD ĐÃ KIỂM: ceb6784f
