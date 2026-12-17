@@ -35,6 +35,10 @@ export function lamTronTienMat(tienMat, { vaoVi = false } = {}) {
 export const tienMatQuay = (phaiTra, { vaoVi = false, khongTron = false } = {}) =>
   so(phaiTra) + (khongTron ? 0 : lamTronTienMat(phaiTra, { vaoVi }).lam_tron);
 
+/** Màn kết thúc — "còn" trong tài khoản khi đơn có trừ tài khoản: số dư sau trừ + tiền lẻ vào ví (đọc đơn vừa ghi). Không trừ → undefined (không vẽ). */
+export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => (kh && soDuDung + soDuMeDung > 0
+  ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) : undefined);
+
 /** "Đúng tiền" + các tờ LỚN HƠN số phải trả, mỗi nút ghi sẵn trả lại. */
 export function danhSachTo(phaiTra) {
   const can = so(phaiTra);
