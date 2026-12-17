@@ -1145,7 +1145,7 @@ const NGUONG_BAT_BIEN = 18;   // 10 → 16: LUOI-1 thêm I12–I17; 16 → 18: P
       !!m && +m[1] >= NGUONG_KICH_BAN && +m[2] >= NGUONG_BAT_BIEN, m ? m[0] : 'không thấy dòng tổng của giả lập');
     chayBaiThat('cong_cu/thu_gia_lap.js', MT_SACH, 120000, true);
     // KHOIPHUC-1 (chủ quán nghiệm thu 9): máy A bán thật 4 lượt giả lập → tệp → máy B trống → khôi phục → sổ sạch + từng trang bằng A
-    chayBaiThat('cong_cu/thu_KHOIPHUC1_dien_tap.js', MT_SACH, 120000, true);
+    chayBaiThat('cong_cu/thu_KHOIPHUC1_dien_tap.js', MT_SACH);
   }
   // S3 — I4/I5 chép danh sách trắng ví (wallets.js không export): hai bản phải đi cùng nhau
   const dsVi = (p) => {
