@@ -156,6 +156,7 @@ async function main() {
   const banTM = async (items) => {
     const tong = Number((await goi('chu', 'POST', '/pos/orders/tinh-thu', { items })).j.total);
     const r = await goi('chu', 'POST', '/pos/orders', { items, payment_method: 'cash', cash_amount: tong, cash_received: tong });
+    if (r.status !== 200 && r.status !== 201) throw new Error(`bán thử hỏng: ${moTa(r)}`);
     return r.j.order || r.j.data || r.j;
   };
   const dongDon = (id) => q('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [id]);
@@ -276,6 +277,8 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[NT3] Công tắc "Bán không kiểm kho", thiếu nguyên liệu, món ngừng bán, hồi quy đơn bán');
   await chay('C2', async () => {
+    // "Trà bán thiếu" dùng chung nguyên liệu hiếm (5 g) → phải bật "bán khi thiếu" TRƯỚC khi bán, nếu không đơn bán bị chặn
+    await ghiDb('UPDATE kho_san_pham SET cho_ban_thieu = 1 WHERE pos_product_id = ?', [THIEU.id]);
     const OC = await banTM([mon(CAM, 3), mon(HIEM, 1), mon(THIEU, 1)]);
     const dCam = await goc_(OC.id, CAM);
     await datCaiDat(banHang.KHOA_BAN_KHONG_KIEM || 'ban_khong_kiem_kho', '1');
@@ -287,7 +290,6 @@ async function main() {
       && gan(await tonNL(NL.cam), cam0) && Number(l?.bo_qua_kho) === 1 && Number(l?.gia_von) === 2000, moTa(r));
     const dHiem = await goc_(OC.id, HIEM), dThieu = await goc_(OC.id, THIEU);
     const c3 = await lamLai('nv', OC.id, [{ dong_id: dHiem.id, so_ly: 1, ly_do: 'pha_nham' }]);
-    await ghiDb('UPDATE kho_san_pham SET cho_ban_thieu = 1 WHERE pos_product_id = ?', [THIEU.id]);
     const c3b = await lamLai('nv', OC.id, [{ dong_id: dThieu.id, so_ly: 1, ly_do: 'pha_nham' }]);
     k('C3 hết nguyên liệu (đã bán hết phần hiếm) → 400 THIEU_NGUYEN_LIEU, không lượt; món "bán khi thiếu" → 200', la(c3, 400, 'THIEU_NGUYEN_LIEU') && la(c3b, 200)
       && (await so('SELECT COUNT(*) FROM kho_lam_lai_dong WHERE dong_id = ?', [dHiem.id])) === 0, `${moTa(c3)} · ${moTa(c3b)}`);
@@ -364,7 +366,8 @@ async function main() {
     const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [luotE2]);
     const lenh = await lenhCua(OE.id);
     k('E6b người được chọn duyệt → lượt đã làm (người duyệt ghi), trừ 20 g cam, phiếu lam_lai, 2 lệnh in to_so = −id', la(ok, 200) && l?.trang_thai === 'da_lam'
-      && l.nguoi_duyet === ten.ql && gan(cam0 - await tonNL(NL.cam), 20) && !!l.phieu_id && lenh.length === 2 && lenh.every((x) => Number(x.to_so) === -luotE2), moTa(ok));
+      && l.nguoi_duyet === ten.ql && gan(cam0 - await tonNL(NL.cam), 20) && !!l.phieu_id && lenh.length === 2 && lenh.every((x) => Number(x.to_so) === -luotE2),
+      `${moTa(ok)} · ${l?.trang_thai} · ${l?.nguoi_duyet} · cam −${cam0 - await tonNL(NL.cam)} · phiếu ${l?.phieu_id} · ${lenh.map((x) => `${x.loai}/${x.to_so}`).join(',')}`);
   });
 
   await chay('E7', async () => {
