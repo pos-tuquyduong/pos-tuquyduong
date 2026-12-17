@@ -884,3 +884,10 @@ bài của PR khác vào A16). Đề xuất: `tu_chay/skill_lam_viec.md` + `/ra-
 (hoặc `git merge-base` với main); ca đỏ: nhánh có commit ghép main sau PHIEU → cổng mốc cũ đỏ A16 ở bài không thuộc việc.
 
 HEAD ĐÃ KIỂM: f1e00057
+
+Chat ghép main (#243 KENH-1b · #244 HOAN-TIEN-2 · #245 LAM-TRON-1b) 18.12 sáng: xung đột backup.js (giữ pos_kenh_chuyen + chữ "vào máy đang bán") + client/dist
+(build lại). Chạy lại trên bản ghép: thu_KHOIPHUC1 61·0 · diễn tập 25·0 · SAOLUU2 42·0 · KHO1 83·0 · DONGY1 40·0 · HOANTIEN2 134·0 · LAMTRON1b 81·0 · KENH1b 109·0 ·
+XOATK1 111·0 · DOISOAT1 140·0. Kiểm sổ sau khôi phục lặp mọi bất biến nên I22 (đơn sàn) tự vào. CHƯA KIỂM (để phiếu nhỏ KHOIPHUC-1b): diễn tập chưa có
+đơn sàn, khoản hoàn tiền mặt / CK (pos_hoan_tien), mã bill nhập qua App (nhap_luc) — ba loại dữ liệu gộp sau khi nhánh này viết diễn tập.
+HEAD ĐÃ KIỂM: 70133eec
+
