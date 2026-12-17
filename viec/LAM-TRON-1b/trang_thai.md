@@ -77,6 +77,10 @@
 | signup-codes.js `/nhan-diem` chuẩn hoá mã chữ in (soát v2) | BV-NHAN-DIEM-CHUAN-MA |
 | doiSoat.js KHOA I1 biết `nhap_luc` (soát v2) | BV-DS-I1-NHAP-LUC · VS-DS-I1-MIN-NHAP |
 | client hoaDon.js mẫu xem trước · InvoicePreview tờ dự phòng (soát v2) | VS-MAU-XEM-MA-CU · BV-MAU-XEM-HET-HAN · BV-IP-CAU-DU-PHONG-CU |
+| maBill.js hạn đo bằng `Date.now` trần (kế hoạch §8, soát v3) | VS-HAN-DATE-NOW-TRAN |
+| orders.js tờ dự phòng cùng vị từ ô mã với bill chính (soát v3) | VS-DU-PHONG-HUA-KHI-KHONG-CO · BV-DU-PHONG-MA-DON-HANG · VS-DU-PHONG-LUON-DIEM |
+| Settings.jsx không công tắc bật lại (soát v3) | VS-CAI-DAT-CONG-TAC |
+| InvoicePreview.jsx tờ dự phòng chỉ in ô khi có chữ ô (soát v3) | BV-IP-O-MA-KHI-KHONG-CHU |
 
 Kết quả 17.12: TỔNG 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
 Sau vòng sửa 1 (17.12): TỔNG 55 đột biến · BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 74 · 0). VS-O-MA-TIEN-THUA-KHONG-GIO nay neo dòng giờ của ô
@@ -336,7 +340,10 @@ File liên quan:
 1. NẶNG — nhập mã RỒI quầy huỷ thật: thêm ca C14b (`thu_LAMTRON1b.js`, đơn `huySau` 42.501 tiền mặt): khách nhập mã (499 vào ví, đơn `'da_nhan'`) → quầy huỷ
    thật → `pos_hoan_tien_mat` tiền mặt 42.501, ví giữ 499 (khách có lại đúng 43.000). Code `orders.js` `tienMatHoan` ĐÃ đúng (`['vao_vi', 'da_nhan']`) — C14b
    xanh trên code trước vá v2; khoá bằng đột biến BV-HOAN-TM-DA-NHAN (bỏ `'da_nhan'`) → BẮT ở C14b. Đã grep mọi chỗ đọc `'da_nhan'` của cột
-   `tien_le_trang_thai`: `orders.js` `tienMatHoan` (C14b) + `huyTienLe` (C14, G2), `doiSoat.js` khối `lam_tron.da_nhan` (F1/F2), `donThu.js` (G1).
+   `tien_le_trang_thai`: `orders.js` `tienMatHoan` (C14b) + `huyTienLe` (C14, G2; nhánh đơn thử thu hồi — G1), `doiSoat.js` khối `lam_tron.da_nhan` (F1/F2).
+   [sửa ở vòng sửa 4 — soát v3 lỗi 3: bản trước ghi nhầm `donThu.js` (G1); `donThu.js` không đọc cột này.] Lệnh: `grep -rn "'da_nhan'" server/` →
+   `orders.js:1843` (tienMatHoan), `:1886` + `:1889` (huyTienLe, đơn thử), `doiSoat.js:218`, `kh/nhapMaBill.js:65` (chỗ ghi), `nang_cap/090_lam_tron.js:6`
+   (chú thích); `doiQua.js:103, :183` là cột khác (`pos_doi_qua.trang_thai`).
 2. NẶNG — `/nhan-diem` cũ nhận mã đúng chữ in: `signup-codes.js` `nhanDiemMaBill` dùng `chuanMa` của `utils/maBill.js` (MỘT hàm chuẩn hoá cho cả hai cửa).
    Ca C15 nay gửi "xxxx xxxx" (đúng chữ in) — trước vá ✗ C15 404. Đột biến BV-NHAN-DIEM-CHUAN-MA → BẮT. `/claim` (ưu đãi khách mới) để nguyên: nó trả
    `UU_DAI_DANG_TAT` trước khi tra mã. Hợp đồng dòng `/nhan-diem` ghi thêm "gửi nguyên chữ in — máy chủ bỏ khoảng trắng / gạch nối" (chỉ THÊM câu, không đổi
@@ -466,6 +473,102 @@ File liên quan:
 - /home/user/pos-tuquyduong/server/routes/kh/nhapMaBill.js
 - /home/user/pos-tuquyduong/server/routes/signup-codes.js
 
+## Vòng sửa 4 (LUAT_XAY_APP §6.5 — lần soát cuối chỉ còn lỗi NHẸ: sửa ngay trong phiếu, không gọi soát nữa)
+
+1. Lỗi 1 (K3 — khoá so câu hở): `cong_cu/thu_HOPDONG_KH.js` ca v60b bắt thêm câu viết bằng template literal (so phần chữ trước `${`, vd MA_HET_HAN
+   "Mã đã hết hạn lúc") và ĐẾM mọi lời gọi `loi(<số>, '<MÃ>', …)` của `nhapMaBill.js` + `nhanDiem.js`: số gọi phải BẰNG số bắt được (câu viết kiểu khác
+   không lọt). HEAD 225 · 0 (23 cặp, gọi 11 · bắt 11). Phá tay (rồi trả lại bằng `git show HEAD:… >`): đổi câu MA_HET_HAN → ✗ v60b "MA_HET_HAN "Mã quá hạn
+   từ""; đổi một câu sang `String('…')` → ✗ v60b "gọi 11 · bắt 10". Gốc 220 · 2 (v60, v60b). Không có đột biến tự động: `dot_bien.py` không chép
+   `HOP_DONG_API_KH.md` vào bản sao (ghi ở CHƯA KIỂM).
+2. Lỗi 2 (kế hoạch §8 hứa "hạn đo bằng `Date.now` trần"): thêm VS-HAN-DATE-NOW-TRAN (`conHanMa` so `Date.now()` với giờ VN không hậu tố → mã sống thêm
+   7 giờ) → BẮT ở A7 `[true,true,true]` (24:00:01 vẫn "còn").
+3. Lỗi 3 (K1): câu "`donThu.js` (G1)" ở Vòng sửa 2 mục 1 sửa tại chỗ, kèm đúng lệnh grep và kết quả.
+4. Lỗi 4 (K1): chú thích `server/nang_cap/095_nhap_ma_bill.js:5` nay ghi đúng — Cài đặt bỏ công tắc bật, thẻ cũ còn và đổi tên. Ca I2 đổi tên đúng việc nó
+   kiểm và kiểm THÊM đúng lời hứa "không chỗ bật lại": Cài đặt không có `signup_enabled` (`grep -c signup_enabled client/src/pages/Settings.jsx` → 0).
+   Đột biến VS-CAI-DAT-CONG-TAC (đưa `signupCfg.signup_enabled` vào thẻ) → BẮT ở I2. Gốc ✗ I2.
+5. Lỗi 5 (K4 — hai biểu thức cho một vị từ): tờ dự phòng (`server/routes/orders.js`, lời `POST /orders`) nay gọi CÙNG hàm với bill chính —
+   `dungMaNhanDiem` của `server/routes/hoaDon.js` (đã xuất thêm) trên dòng đơn vừa tạo: có điểm → "MÃ NHẬN ĐIỂM"; chỉ tiền thừa → "MÃ NHẬN TIỀN THỪA";
+   không có gì để nhận → KHÔNG gửi chữ ô (`signup_nhan` / `signup_loi`), `signup_code` VẪN trả (trường đang dùng); `InvoicePreview.jsx` chỉ in ô mã khi có
+   CẢ mã lẫn chữ ô → không ô (như bill chính, cả ô "MÃ ĐƠN HÀNG" cũ). Bỏ biểu thức riêng `coDiem` + import `hetHanMa`, `docCauHinhNhanDiem` không còn dùng ở
+   `orders.js`. Ca B3c (đơn 500đ: dưới mức tích điểm, không tiền thừa — bill chính không ô; lời POST có mã, không chữ ô), B3d (đơn 501đ: không điểm, tiền
+   thừa 499 — cả hai "MÃ NHẬN TIỀN THỪA") và I1d (vẽ tờ dự phòng thật: có mã, không chữ ô → không in mã). Trước vá ✗ B3c "MÃ NHẬN ĐIỂM", ✗ B3d; gốc ✗ B3c,
+   B3d, I1d. Đột biến VS-DU-PHONG-HUA-KHI-KHONG-CO, BV-DU-PHONG-MA-DON-HANG (đưa ô "MÃ ĐƠN HÀNG" cũ trở lại) → BẮT ở B3c; VS-DU-PHONG-LUON-DIEM → BẮT ở
+   B3d; BV-IP-O-MA-KHI-KHONG-CHU (tờ in ô khi chỉ có mã) → BẮT ở I1d. Neo của VS-CAU-BILL-KHONG-GIO, BV-HET-HAN-POST-ORDERS dời theo code mới — vẫn BẮT ở B3.
+   - Lần vá đầu xoá luôn `signup_code` (`signup_code: null`) → `npm test` ĐỎ `thu_HD1` A12 / A13 (bài lấy mã đơn Flash từ lời POST /orders). Phép kiểm đúng
+     (K8): bản vá đã bỏ một trường đang dùng. Sửa: giữ trường, tờ dự phòng quyết định ô theo chữ ô. HD1 159 · 0, P2223 45 · 0.
+   - K5 — luồng hợp lệ qua chỗ đổi: vãng lai có điểm + tiền thừa (B3 "MÃ NHẬN ĐIỂM", câu "· Tiền thừa +499đ"); vãng lai thường (`thu_P2223` E1d); Flash có
+     SĐT (E1c) và đơn có tài khoản (B4) — không mã như cũ (nhánh `phone` đứng trước); chỉ tiền thừa (B3d); đơn nạp / gift không mã (nhánh `signupCode`
+     trống, không đổi). Đơn chưa thu (nợ) nay không ô mã — đúng như bill chính (`hoaDon.js` `donHopLe`).
+   - Đổi thêm: `POST /orders` của đơn vãng lai đọc thêm dòng đơn + các câu của `dungMaNhanDiem` (mã, cấu hình, dữ liệu điểm) — SAU khi đơn đã ghi, trong
+     `try/catch` trả `{}` (lỗi không làm hỏng đơn — luật cũ giữ nguyên).
+6. NGHI NGỜ của người soát (EXISTS trong câu chốt `nhapMaBill.js` không có đột biến riêng): chưa đo — ghi Phát hiện. `rongAm`, I8: đã có ở Phát hiện.
+7. ĐƠN GIẢN (2 gợi ý mới: gộp câu đọc `lam_tron` vào `kiemDonCuaMa`; không sinh mã bill cho đơn có SĐT) — ghi vào việc dọn ở Phát hiện, không làm ở
+   vòng sửa (mỗi chỗ kéo theo bài / đột biến đang khoá nó).
+
+### Kiểm sau vòng sửa 4 (17.12.2026)
+- `thu_LAMTRON1b` 81 · 0 (trước vá v4 78 · 2: ✗ B3c, ✗ B3d; gốc 3 · 78) · `thu_HOPDONG_KH` 225 · 0 (gốc 220 · 2).
+- `thu_HD1` 159 · 0 · `thu_P2223` 45 · 0 · `bash ban_mau_pos/chay_thu.sh` 371 · 0.
+- Đột biến vòng 4 chạy riêng: 8 · BẮT 8 (hai đợt); đủ bộ `python3 viec/LAM-TRON-1b/dot_bien.py`: đối chứng 81 · 0, TỔNG 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `(cd client && npm run build)` → commit `1956649`.
+- `npm test -- --day-du`: PASS 235 · FAIL 4 · CẢNH BÁO 2 — "dist đã commit KHỚP với src hiện tại" ✓; 4 FAIL là cùng 4 bài đọc lịch sử git (kho máy mây
+  nông: `thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2, `thu_INCHU1` S1). Lần chạy trước đó (bản vá đầu, `signup_code: null`) FAIL 5 — thêm `thu_HD1` A12.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (`/soat-bao-mat`, bước 8b — agent độc lập chỉ đọc, chép nguyên văn)
+
+Số lỗi bước 2 (tìm): 0 · sau lọc (bước 3): 0 — bước 2 không tìm được lỗ hổng nên không có bước lọc.
+
+# Soát bảo mật nhánh `viec/LAM-TRON-1b` (b088728^..HEAD, bỏ qua client/dist)
+
+**Kết luận: Không tìm thấy lỗ hổng** nào đạt ngưỡng tin cậy ≥ 0,8 (mức HIGH hoặc MEDIUM).
+
+Tôi chỉ đọc code (git diff, grep, đọc file). Không sửa file, không commit, không chạy bài thử.
+
+## Các đường đã soát (file:dòng đọc trong lượt này)
+
+### 1. Xác thực, phân quyền, nguồn SĐT
+- `server/routes/kh/index.js:571`: `POST /nhap-ma-bill` gắn sau `router.use(xacThucKhach)` (dòng 304), rồi tới `chanChuaDongY`, rồi `nhanQuaToken` (giữ lượt trước khi vào hàm).
+- `nhapMaBill.js:100`: SĐT lấy từ `req.khach.phone` (token). Thân yêu cầu chỉ mang `code`. Ví và điểm đều ghi cho SĐT trong token (dòng 67, 73).
+- Lời trả `traLoi` (`nhapMaBill.js:90-96`) chỉ đọc ví và điểm của chính SĐT trong token. Không lộ SĐT người khác.
+- Gửi lại mã đã dùng: SĐT khác nhận 409 `MA_DA_DUNG` (dòng 27). Chỉ đúng người đã nhập mới được 200 kèm kết quả lưu trong `nhap_kq`. `nhap_kq` không chứa SĐT.
+
+### 2. Đoán mã 8 số (theo tiền lệ của kho, đây là lỗi xác thực)
+- Mã sinh bằng `crypto.randomInt` (`server/utils/maBill.js:13`), không đoán được.
+- Mỗi lần thử, kể cả lần sai, đều qua `giuLuotNhanMa`. Hàm này chèn lượt và kiểm trần trong một câu SQL: tối đa 10 lần / SĐT / giờ và 30 lần / IP / giờ (`server/utils/maKhach.js:26-27, 136-146`). Trần dùng chung với `/nhan-diem` và `/nhan-ma-bill`.
+- Không gian mã là 10⁸, mỗi mã hạn 24 giờ. Muốn trúng phải cần số tài khoản (mỗi tài khoản cần SĐT có xác minh mã) cỡ hàng chục nghìn. Vì vậy không có đường dò mã khả thi.
+- Cửa cũ `/api/pos/signup-codes/nhan-diem` và `/claim` đều cần JWT nhân viên hoặc khoá dịch vụ (`signup-codes.js:188, 339`). Không có cửa công khai nào dò được mã.
+- QR trên bill không còn mang mã (`client/src/utils/hoaDon.js`: `duongQr` không còn tham số mã).
+- `giayChoNhanMa` (`maKhach.js:150-158`): tên cột `${cot}` là hằng viết sẵn trong code, không phải chuỗi người dùng gửi. Không có SQL injection.
+
+### 3. Tiền và điểm: nhận hai lần, nhận chéo, đua
+- Phần tiền thừa: số tiền lấy từ `pos_orders.lam_tron` do máy chủ tính (`nhapMaBill.js:40-41`). Câu ghi có cổng `tien_le_trang_thai = 'cho' AND status='completed'` và kiểm `changes === 1` (dòng 65-66).
+- Chốt mã: `nhap_luc IS NULL` cùng điều kiện đơn còn `completed`, kiểm `changes` (dòng 61-63). Thua đua thì rollback và đọc lại.
+- Phần điểm đi qua `ghiDiemMaBill` (`signup-codes.js:~313-335`): chiếm `diem_nhan_luc IS NULL`, có chốt "lần đầu" ngay trong câu, đơn còn `completed`, và `(cuaMoi OR nhap_luc IS NULL)`. Nhờ vậy cửa cũ không chiếm được mã đã nhập qua App. Thêm vào đó, `nhanDiemMaBill` chặn sớm `diem_nhan_luc || nhap_luc` (dòng ~212).
+- Khi `chiemHong` hoặc `rongAm`, hàm đã rollback, nên khoản tiền thừa đã ghi trong cùng giao dịch cũng bị huỷ. Không có lần ghi ví mồ côi.
+- Đi chéo giữa cửa cũ và cửa mới với hai SĐT khác nhau đều bị chặn: dòng 26-31 ở cửa mới, cột `nhap_luc` ở cửa cũ.
+- Hệ số nhân điểm do máy chủ tự tính (`heSoNhapMa`, `signup-codes.js:~175-180`). Khách không gửi được hệ số, điểm hay tiền.
+- Đơn có SĐT (`order_customer_phone`) bị từ chối (`DON_DA_TICH_DIEM` / `BILL_SDT_KHAC`, dòng 35-36). Đơn huỷ, hoàn hoặc chưa thu bị chặn qua `kiemDonCuaMa`.
+- Huỷ đơn: `tienMatHoan` trừ phần `da_nhan` (`orders.js:1841-1845`), nên không hoàn tiền mặt hai lần. Đơn thử thu hồi tiền thừa từ đúng SĐT đã nhận qua dòng ví âm (`orders.js:1886-1895`), có cổng `= 'da_nhan'` và kiểm `changes`.
+- Xoá đơn giữ lại mã đã nhập qua App (`orders.js:~2258`).
+
+### 4. Dữ liệu cá nhân và xoá tài khoản
+- Cột `nhap_phone` đã thêm vào danh sách ẩn danh (`server/utils/xoaTaiKhoan.js:55`) và danh sách dọn đơn thử (`server/utils/donThu.js:50, 57`).
+
+### 5. Injection và XSS
+- Mọi câu SQL mới đều dùng tham số `?`: `nhapMaBill.js`, `maBill.js:37-39`, `doiSoat.js` (I1), bước `095_nhap_ma_bill.js`.
+- Phía client (`InvoicePreview.jsx`, `hoaDon.js`) hiển thị bằng React. Chuỗi mới (`het_han_luc`, `nhomMa`) do máy chủ dựng từ số và giờ. Không có chỗ mới đưa thẳng HTML ra màn hình hay giấy in.
+
+## Ghi nhận nhỏ (dưới ngưỡng, không xếp là lỗ hổng)
+- **`/claim` không kiểm `nhap_luc`** (`signup-codes.js:366`). Mã đã nhập qua App vẫn có thể bị người khác dùng để nhận voucher khách mới nếu `signup_enabled` được bật lại. Hiện bước 095 đã tắt công tắc này và màn Cài đặt đã bỏ nút bật, nên chưa khai thác được. Tin cậy 3/10.
+- **Lời báo `MA_HET_HAN` để lộ giờ in của một mã tồn tại** (`nhapMaBill.js:32`). Mỗi lần dò vẫn bị giới hạn lượt, nên tác động rất thấp. Tin cậy 2/10.
+
+## Ghi chú cho phiên chính
+- Bộ nhớ của kho không có ghi chú nào. Không dùng dữ liệu bộ nhớ trong báo cáo này.
+- Không có điều gì mới cần lưu vào bộ nhớ.
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Câu hỏi
 - (Phiên đầu) X1–X11 ở `ke_hoach.md` mục 10 — ĐÃ TRẢ LỜI ở `87660cb` (duyệt theo đề xuất, X11 thêm `Customers.jsx`, X9 sửa luôn). Không còn câu mở.
 
@@ -505,3 +608,18 @@ File liên quan:
   đang khoá nó → đề xuất MỘT việc dọn riêng.
 - (soát v2) Bất biến I8 (`cong_cu/gia_lap/bat_bien.js`) nhận `hs_nhap` ∈ {1, k} mà không kiểm vì sao ×1 (lần đầu / tắt hệ số) — đủ để chặn số lạ, chưa đủ để
   bắt nhầm nhánh. Đề xuất việc sau nếu cần.
+- (soát v3, việc dọn — thêm vào mục dọn ở trên) `server/routes/kh/nhapMaBill.js` đọc lại `lam_tron, tien_le_trang_thai` ngay sau `kiemDonCuaMa` (thêm 2 cột vào
+  câu đó thì bớt một lượt gọi Turso); `orders.js` vẫn sinh mã bill cho đơn có SĐT dù S7 ẩn mã ở mọi lối in và cửa mới từ chối (DON_DA_TICH_DIEM) — mỗi đơn
+  có tài khoản một dòng chết + 2–3 câu SQL.
+- (soát v3, NGHI NGỜ chưa đo) Câu chốt mã của cửa mới (`nhapMaBill.js`, phần `EXISTS (… status = 'completed')`) không có đột biến riêng; đọc code thì hai lớp
+  sau (cổng `= 'cho' AND status = 'completed'` của đơn và EXISTS trong `ghiDiemMaBill`) vẫn chặn khi đua huỷ. Đề xuất việc sau: đột biến gỡ cả ba lớp.
+- (vòng sửa 4, K4 — ngoài Phạm vi, KHÔNG sửa) Neo đột biến của các việc ĐÃ XONG khớp trên gốc `b088728^` mà nay không còn, vì việc này (đã được duyệt)
+  đổi / bỏ đúng đoạn code chúng neo. Đo bằng `ast` lấy mọi chuỗi ≥ 12 ký tự của `viec/*/dot_bien.py`, đếm trên gốc và HEAD ở các file nhánh này đổi
+  (bỏ chuỗi chung như `return null;`, khoảng trắng): AUDIT-1, AUDIT-4, P20b, LUOI-5, GIAO-DIEN-2, VOUCHER-2 (ô mã bill ở Thêm khách — X11 bỏ);
+  HD-1 (`gioDaQua <= ch.hanGio`, nhánh `uu_dai` — nay `conHanMa`); P22-23 (khối chữ tờ dự phòng cũ `docCauHinhNhanDiem` / `nhandiem_enabled`); P26c (xoá
+  mã khi xoá đơn — nay giữ mã đã nhập); NAP-1, KH-API-2, GIO-VN-1, BH-2 (`/nhan-diem` cũ — `conHanMa`, `chuanMa`); KH-API-1, QUAN-TT-1 (`kh/index.js`);
+  LAM-TRON-1 (`doiSoat.js` `> ?) AS lt_cho`); P20c (`orders.js` `WHERE code = ?'`). Các bộ đó chạy lại sẽ báo HỎNG / LẠC ở những tên này — không phải
+  lỗi code mà neo cũ. `viec/<việc khác>/dot_bien.py` ngoài Phạm vi (phiếu ghi rõ). Đề xuất: một việc dọn neo (hoặc đánh dấu "đã thay bởi LAM-TRON-1b").
+- (soát bảo mật, dưới ngưỡng 3/10) `/api/pos/signup-codes/claim` (`server/routes/signup-codes.js`) không kiểm `nhap_luc`: nếu sau này BẬT LẠI ưu đãi khách mới,
+  mã đã nhập qua App vẫn đổi được voucher. Hôm nay không khai thác được (bước 095 tắt `signup_enabled`, Cài đặt không còn công tắc — ca I2). Bật lại thì
+  phải thêm `nhap_luc IS NULL` vào cổng `/claim` cùng lúc.

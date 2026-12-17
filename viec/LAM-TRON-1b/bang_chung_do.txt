@@ -36,7 +36,7 @@ Ca XANH trên gốc (luồng hợp lệ / bất biến phải giữ — không p
 ──────────────────────────────────────────────────────────────────────────
 BÀI THỬ CŨ SỬA (hành vi chủ quán duyệt đổi — LUAT §6.8: bài sửa thường, đỏ trên gốc, xanh trên code mới)
 Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài thử của HEAD vào cong_cu/ rồi chạy `node cong_cu/<bài>` (17.12.2026).
-  thu_LAMTRON1b.js  gốc 3 đạt · 75 hỏng                    · code mới 78 đạt · 0 hỏng   (soát v2: thêm C14b, C15 chữ in, G3d, B6c, I1c)
+  thu_LAMTRON1b.js  gốc 3 đạt · 78 hỏng                    · code mới 81 đạt · 0 hỏng   (soát v2: thêm C14b, C15 chữ in, G3d, B6c, I1c; soát v3: B3c, B3d, I1d, I2 thêm vế)
   thu_DIEMMON1.js   gốc 32 · 1   — ✗ T13s (S7) POST /orders có SĐT vẫn trả signup_code "D55T5T"     · mới 33 · 0
   thu_DIEMTHAT1.js  gốc 36 · 1   — ✗ D2s (S7) vẫn trả "2GXATQ"                                    · mới 37 · 0
   thu_GIAODIEN2.js  gốc 124 · 1  — ✗ C1b Customers.jsx còn gọi /signup-codes/claim                  · mới 125 · 0
@@ -56,7 +56,7 @@ Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài
 Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
 Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
 
-SỐ CA cong_cu/thu_LAMTRON1b.js: 78
+SỐ CA cong_cu/thu_LAMTRON1b.js: 81
 SỐ CA cong_cu/thu_gia_lap.js: 190
 SỐ CA cong_cu/thu_DIEMMON1.js: 33
 SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
@@ -83,3 +83,15 @@ SOÁT VÒNG 2 — ca mới chạy trên code TRƯỚC vá vòng 2 (HEAD 8be70ea,
   thu_HOPDONG_KH.js v60b XANH trên code trước vá v2 (vòng 1 đã ghi đủ câu) — phá tay một câu ("Mã không tồn tại") → ✗ v60b; đỏ trên gốc (11 cặp)
 Đột biến mới / sửa (python3 viec/LAM-TRON-1b/dot_bien.py <tên>): 9 · BẮT 9 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 78 · 0)
 viec/DOI-SOAT-1/dot_bien.py VS-DS-I1-MIN vẫn khớp neo và BẮT ở C7e (đối chứng 138 · 0)
+
+──────────────────────────────────────────────────────────────────
+SOÁT VÒNG 3 → VÒNG SỬA 4 (LUAT §6.5, 17.12.2026)
+  thu_LAMTRON1b.js  trước vá v4 (HEAD 34d8443): 78 đạt · 2 hỏng — ✗ B3c đơn 500đ: tờ dự phòng vẫn "MÃ NHẬN ĐIỂM" + "Nhập mã trong App trước …" trong khi
+                    bill chính không ô; ✗ B3d đơn 501đ: tờ dự phòng "MÃ NHẬN ĐIỂM" thay vì "MÃ NHẬN TIỀN THỪA"  · sau vá 81 · 0
+                    I1d (có mã, không chữ ô → tờ không in ô): ĐỎ trên gốc; khoá bằng BV-IP-O-MA-KHI-KHONG-CHU (BẮT). I2 thêm vế "không signup_enabled":
+                    đỏ trên gốc; khoá bằng VS-CAI-DAT-CONG-TAC (BẮT).
+  thu_HOPDONG_KH.js v60b bắt thêm câu template literal (MA_HET_HAN) + đếm lời gọi: HEAD 225 · 0 (23 cặp, gọi 11 · bắt 11); phá tay câu MA_HET_HAN →
+                    ✗ v60b "MA_HET_HAN "Mã quá hạn từ""; đổi một câu sang String(…) → ✗ v60b "gọi 11 · bắt 10"; gốc 220 · 2 (v60, v60b 11 cặp)
+  Lần vá đầu đặt signup_code: null → npm test ĐỎ thu_HD1 A12 / A13 (157 · 2) — bỏ trường đang dùng; sửa giữ trường → HD1 159 · 0
+Đột biến vòng sửa 4: VS-HAN-DATE-NOW-TRAN (BẮT A7) · VS-DU-PHONG-HUA-KHI-KHONG-CO, BV-DU-PHONG-MA-DON-HANG (B3c) · VS-DU-PHONG-LUON-DIEM (B3d) ·
+  VS-CAI-DAT-CONG-TAC (I2) · BV-IP-O-MA-KHI-KHONG-CHU (I1d) · dời neo VS-CAU-BILL-KHONG-GIO, BV-HET-HAN-POST-ORDERS (B3) — đủ bộ: TỔNG 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 81 · 0)
