@@ -628,7 +628,11 @@ async function phanA(P) {
   // đúng hình dạng cho hàm thuần
   if (P) {
     const dong = P.dungHoaDon(H, { invoice_kh_url: 'https://app.example.vn/?ma={ma}' });
-    k('A32 dữ liệu máy chủ thật đi qua dungHoaDon: dòng tổng = 45.500đ, thanh toán cân, QR không mã', dong.tien.at(-1).tien === '45.500đ' && dong.dau.qr === 'https://app.example.vn/' && dong.dau.so_bill === H.don.so_bill, JSON.stringify(dong.tien));
+    // LAM-TRON-1 (chủ quán duyệt 27111bc): tiền mặt 25.500 của khách có tài khoản tròn LÊN +500 → sau dòng tổng có "Làm tròn" + "THANH TOÁN 46.000đ"
+    const dongTong = dong.tien.find((d) => d.khoa === 'tong');
+    k('A32 dữ liệu máy chủ thật đi qua dungHoaDon: dòng tổng = 45.500đ, làm tròn +500đ, THANH TOÁN 46.000đ cuối, QR không mã', dongTong?.tien === '45.500đ'
+      && dong.tien.at(-2)?.khoa === 'lam_tron' && dong.tien.at(-2)?.tien === '+500đ' && dong.tien.at(-1)?.khoa === 'phai_tra' && dong.tien.at(-1)?.tien === '46.000đ'
+      && dong.dau.qr === 'https://app.example.vn/' && dong.dau.so_bill === H.don.so_bill, JSON.stringify(dong.tien));
     const dongLe = P.dungHoaDon(a1.h, { invoice_kh_url: 'https://app.example.vn/?ma={ma}' });
     k('A33 khách lẻ thật: QR mang đúng mã nhận điểm của đơn; chữ N = 50', dongLe.dau.qr === `https://app.example.vn/?ma=${r1.order.signup_code}` && dongLe.ma_diem?.chu.includes('+50 điểm'), `${dongLe.dau.qr} · ${dongLe.ma_diem?.chu}`);
   }

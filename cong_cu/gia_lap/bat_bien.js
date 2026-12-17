@@ -1,5 +1,5 @@
 /**
- * GIẢ LẬP QUẦY (TU-CHAY-4) — 19 bất biến sổ sách. SQL CHỈ ĐỌC trên kho tạm.
+ * GIẢ LẬP QUẦY (TU-CHAY-4) — 20 bất biến sổ sách (LAM-TRON-1 thêm I21). SQL CHỈ ĐỌC trên kho tạm.
  *
  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
@@ -17,7 +17,8 @@
  */
 
 // Chép wallets.js (không require). Bộ kiểm nhóm S so khớp hai bản — sửa một bên là đỏ. VI-QUA-1: hai loại quà chào mừng. XOA-TK-1: xoa_tai_khoan.
-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan'];
+// LAM-TRON-1: tien_le (phần lẻ làm tròn tiền mặt vào ví lúc bán), tien_thua (nhận qua mã bill — 1b).
+const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan', 'tien_le', 'tien_thua'];
 // P22-23: ngày đầu luật "thu đủ mới có điểm" chạy trọn = ngày gộp + 1 (khuôn AP_DUNG_TU của doiSoat.js). Chat sửa đúng ngày lúc duyệt PR.
 const DIEM_KHI_THU_TU = '2026-10-23';
 // P24: ngày đầu "huỷ đơn trừ điểm" chạy trọn (ghi tạm — chat sửa đúng ngày gộp + 1 lúc duyệt PR).
@@ -456,6 +457,22 @@ const BAT_BIEN = {
       if (!r.discount_code || so(r.o_ma)) {
         if (Math.abs(con - so(r.mon)) > 0.5) lech.push(`đơn ${r.code}: ${cau} ≠ voucher món ${tien(r.mon)} (không mã chung)`);
       } else if (so(r.mon) > con + 0.5) lech.push(`đơn ${r.code}: voucher món ${tien(r.mon)} > ${cau} (có mã chung ${r.discount_code})`);
+      return lech;
+    });
+  },
+  // I21 (LAM-TRON-1, chủ quán 16.12) — làm tròn tiền mặt của mỗi đơn: |lam_tron| ≤ 999đ; Σ dòng ví lẻ của đơn ('tien_le' lúc bán / thu hồi đơn thử,
+  // 'tien_thua' nhận qua mã bill) = lam_tron khi trạng thái 'vao_vi' / 'da_nhan', = 0 với mọi trạng thái khác ('cho', 'huy' — đơn thử: dòng + và dòng −
+  // bù nhau, tròn xuống, tròn sẵn, đơn cũ NULL). Huỷ đơn có tài khoản giữ 'vao_vi' (phần lẻ để nguyên trong ví — X4).
+  async I21(q) {
+    const ds = await q(`SELECT o.code, o.lam_tron, o.tien_le_trang_thai AS tt,
+        (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('tien_le', 'tien_thua')) AS vi
+      FROM pos_orders o WHERE o.lam_tron IS NOT NULL
+        OR EXISTS (SELECT 1 FROM pos_balance_transactions t WHERE t.order_id = o.id AND t.type IN ('tien_le', 'tien_thua'))`);
+    return ds.flatMap((r) => {
+      const lt = so(r.lam_tron), phai = r.tt === 'vao_vi' || r.tt === 'da_nhan' ? lt : 0;
+      const lech = [];
+      if (Math.abs(lt) > 999) lech.push(`đơn ${r.code}: làm tròn ${tien(lt)} vượt ±999đ`);
+      if (Math.abs(so(r.vi) - phai) > 0.5) lech.push(`đơn ${r.code}: dòng ví lẻ ${tien(r.vi)} ≠ ${tien(phai)} (trạng thái ${r.tt || 'trống'}, làm tròn ${tien(lt)})`);
       return lech;
     });
   },

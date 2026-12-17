@@ -86,7 +86,20 @@ async function dungMaNhanDiem(o) {
     const kq = tinhDiemNhanMa({ don: o, tienDiem: tienTinhDiem(o), ch, loy, daCong });
     diem = kq.loi ? 0 : kq.diemCong;
   }
-  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio };
+  // LAM-TRON-1: tiền thừa chờ nhận (vãng lai tròn lên) còn hạn → ô mã LUÔN in (kể cả nhân điểm tắt); cùng hạn mã bill
+  const tienThua = o.tien_le_trang_thai === 'cho' && o.status === 'completed' && gioDaQua <= ch.hanGio ? so(o.lam_tron) : 0;
+  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio, ...(tienThua > 0 ? { tien_thua: tienThua } : {}) };
+}
+
+/** LAM-TRON-1: khối làm tròn tiền mặt của đơn (chỉ khi lam_tron ≠ 0 — đơn khác giữ y bố cục cũ). thanh_toan = tổng + làm tròn (số khách thật trả);
+ *  so_du_vi_sau = số dư sau dòng ví 'tien_le' của đơn (in lại không đổi theo số dư lúc in). */
+async function dungLamTron(o) {
+  const lt = so(o.lam_tron);
+  if (!lt) return null;
+  const vi = o.tien_le_trang_thai === 'vao_vi' && o.customer_phone ? await queryOne(
+    "SELECT balance_after FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_le' AND amount > 0 ORDER BY id LIMIT 1", [o.id]) : null;
+  return { so_tien: lt, thanh_toan: so(o.total) + lt, trang_thai: o.tien_le_trang_thai || null, ...(vi ? { so_du_vi_sau: so(vi.balance_after) } : {}),
+    ...(o.tien_le_trang_thai === 'cho' ? { han_gio: (await docCauHinhNhanDiem()).hanGio } : {}) };
 }
 
 /** Các khoản giảm của MỘT đơn (dòng pos_orders): hoá đơn và tóm tắt đơn của App KH (utils/donApp.js) cùng gọi hàm này.
@@ -126,6 +139,7 @@ async function dungHoaDon(o) {
   const soLan = await demLanIn(o.id);
   const dot = tongTheoDot(items);
   const dk = await laDonKenh({ queryOne }, o.id);   // KENH-1a: khối `kenh` CHỈ có ở đơn sàn — đơn khác (và App KH) giữ y bố cục cũ
+  const lamTron = await dungLamTron(o);   // LAM-TRON-1: khối `lam_tron` CHỈ khi đơn có làm tròn tiền mặt
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -158,6 +172,7 @@ async function dungHoaDon(o) {
     so_lan_in: soLan,
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
     ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
+    ...(lamTron ? { lam_tron: lamTron } : {}),
   };
 }
 

@@ -647,7 +647,7 @@ export default function Orders() {
                   {selectedOrder.cash_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                       <span><Banknote className="ic" size="1em" /> Tiền mặt:</span>
-                      <span>{formatPrice(selectedOrder.cash_amount)}</span>
+                      <span>{formatPrice(selectedOrder.cash_amount + (Number(selectedOrder.lam_tron) || 0))}{Number(selectedOrder.lam_tron) ? ` (làm tròn ${selectedOrder.lam_tron > 0 ? '+' : '−'}${formatPrice(Math.abs(selectedOrder.lam_tron))})` : ''}</span>
                     </div>
                   )}
                   

@@ -234,7 +234,9 @@ async function main() {
   const lay = moi('BanHangMoi.jsx');
   k('S12 lưới khoá tới khi In (bh-khoa khi xong && !daIn); chống bấm đôi dangGuiRef', /xong && !daIn \? ' bh-khoa'/.test(lay) && /if \(dangGuiRef\.current \|\| !coSo\)/.test(lay));
   k('S19 KHACH-CK-1: ThuTien sáng theo đúng coSo (không còn khoá chanChietKhau theo hồ sơ khách)', /coSo=\{coSo\}/.test(lay) && !/chanChietKhau|coChietKhauRieng/.test(lay));
-  k('S20 hoanTat dự phòng: tiền thối = khách đưa − còn lại (cùng công thức máy chủ), tổng từ phiên — không "Trả lại 0đ" khi đọc đơn hỏng', /change_amount: cach === 'tien_mat' \? Math\.max\(0, khachDua - anh\.phaiTra\)/.test(lay) && /total: anh\.tong/.test(lay));
+  // LAM-TRON-1 (chủ quán duyệt 27111bc): tiền mặt thu = còn lại + làm tròn → dự phòng trừ số ĐÃ tròn (anh.tm = tienMatQuay), cùng công thức máy chủ chotPhien
+  k('S20 hoanTat dự phòng: tiền thối = khách đưa − (còn lại + làm tròn) (cùng công thức máy chủ), tổng từ phiên — không "Trả lại 0đ" khi đọc đơn hỏng', /change_amount: cach === 'tien_mat' \? Math\.max\(0, khachDua - anh\.tm\)/.test(lay) && /total: anh\.tong/.test(lay)
+    && /tm: tmQuay/.test(lay) && /const tmQuay = tienMatQuay\(phaiTra, \{ vaoVi: !!khach\?\.phone, khongTron: donRieng \}\)/.test(lay));
   k('S21 số dư lệch giữ tiền → nạp lại số dư (lamMoiSoDu) trước khi báo', /await lamMoiSoDu\(\)/.test(lay));
   // KET-NOI-1 B5 (chủ quán duyệt 16.11): câu MỘT chỗ ở tinh.js (CAU_CHUA_BIET_DON); nhánh quyết định là xuLyThuHong (thu_KETNOI1.js B3d thử hàm).
   k('S22 chốt hỏng mà hỏi lại phiên cũng hỏng → báo "chưa biết đơn đã ghi chưa" (CAU_CHUA_BIET_DON), không nhả phiên',

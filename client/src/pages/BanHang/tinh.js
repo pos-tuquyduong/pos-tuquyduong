@@ -18,6 +18,27 @@ export const traLai = (phaiTra, dua) => Math.max(0, so(dua) - so(phaiTra));
 export const conThieu = (phaiTra, dua) => Math.max(0, so(phaiTra) - so(dua));
 export const duDuoc = (phaiTra, dua) => so(dua) >= so(phaiTra);   // phải trả 0đ (giảm hết) vẫn thu được
 
+// ── Làm tròn tiền mặt (LAM-TRON-1) — BẢN SAO y hệt server/utils/lamTron.js; máy chủ vẫn tự tính lại khi chốt ──
+export const DON_VI_LAM_TRON = 1000;
+export const NGUONG_TRON_XUONG = 500;                       // lẻ ≤ số này: vãng lai tròn xuống; > số này: tròn lên
+
+/** Khách có tài khoản (vaoVi): luôn tròn lên, phần lẻ vào ví. Vãng lai: lẻ ≤ 500 tròn xuống, lẻ ≥ 501 tròn lên (tiền thừa chờ nhận). */
+export function lamTronTienMat(tienMat, { vaoVi = false } = {}) {
+  const le = Math.round(so(tienMat)) % DON_VI_LAM_TRON;
+  if (le <= 0) return { lam_tron: 0, trang_thai: null };
+  if (vaoVi) return { lam_tron: DON_VI_LAM_TRON - le, trang_thai: 'vao_vi' };
+  if (le <= NGUONG_TRON_XUONG) return { lam_tron: -le, trang_thai: null };
+  return { lam_tron: DON_VI_LAM_TRON - le, trang_thai: 'cho' };
+}
+
+/** Số tiền mặt quầy thu thật = phải trả + làm tròn. Nạp / gift card (khongTron) không làm tròn. */
+export const tienMatQuay = (phaiTra, { vaoVi = false, khongTron = false } = {}) =>
+  so(phaiTra) + (khongTron ? 0 : lamTronTienMat(phaiTra, { vaoVi }).lam_tron);
+
+/** Màn kết thúc — "còn" trong tài khoản khi đơn có trừ tài khoản: số dư sau trừ + tiền lẻ vào ví (đọc đơn vừa ghi). Không trừ → undefined (không vẽ). */
+export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => (kh && soDuDung + soDuMeDung > 0
+  ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) : undefined);
+
 /** "Đúng tiền" + các tờ LỚN HƠN số phải trả, mỗi nút ghi sẵn trả lại. */
 export function danhSachTo(phaiTra) {
   const can = so(phaiTra);
