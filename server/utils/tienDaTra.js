@@ -20,7 +20,8 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
   const tongDu = gia.reduce((a, b, i) => a + (du[i] ? b : 0), 0);
-  const tra = Math.min(tong, Math.max(0, Number(order.total || 0) - Number(order.shipping_fee || 0))) - tongDu;
+  // LAM-TRON-1: đơn tròn XUỐNG (lam_tron âm — quán bớt) khách trả ít hơn tổng → trần theo tiền thật; tròn LÊN không phải tiền hàng (đã vào ví / chờ nhận)
+  const tra = Math.min(tong, Math.max(0, Number(order.total || 0) - Number(order.shipping_fee || 0) + Math.min(0, Number(order.lam_tron || 0)))) - tongDu;
   const ma = chanTren && order.discount_code
     ? await tx.queryOne('SELECT discount_scope FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [order.discount_code]) : null;
   if (ma?.discount_scope === 'item') {

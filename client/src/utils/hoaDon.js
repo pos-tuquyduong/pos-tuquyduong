@@ -22,6 +22,13 @@ export const KHONG_AN = [
   'tem_in_lai',
 ];
 
+// LAM-TRON-1: chữ các dòng làm tròn tiền mặt — dòng tiền, không ẩn / không sửa được (như dòng sàn KENH-1a), nên không vào bộ invoice_chu_*.
+export const CHU_LAM_TRON = {
+  lam_tron: 'Làm tròn (tiền mặt)', phai_tra: 'THANH TOÁN', tien_le_vi: 'Tiền lẻ cộng vào ví', so_du_vi: 'Số dư ví sau đơn',
+  tien_thua: (tien, gio) => `Tiền thừa +${tien} — nhập mã voucher trong App để nhận vào ví (${gio} giờ)`,
+  ma_tien_thua: (tien, gio) => `MÃ VOUCHER · tiền thừa +${tien} (nhập trong ${gio} giờ)`,
+};
+
 export const CHU_MAC_DINH = {
   ten_quan: 'TỨ QUÝ ĐƯỜNG', dia_chi: '', so_bill: 'SỐ BILL', lien_khach: 'GIAO KHÁCH', lien_luu: 'LƯU QUẦY',
   chu_qr: 'Quét để đăng ký tài khoản — mã điểm điền sẵn',
@@ -225,15 +232,28 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const kenh = hd?.kenh || null;   // KENH-1a: đơn sàn — tiền theo giá kênh: chỉ "Giảm (quán tặng)" nếu có rồi TỔNG (không giá gốc / hạng / mã / phí)
   if (kenh) dongTien.splice(0, dongTien.length, ...(kenh.giam_quan > 0 ? [{ khoa: 'giam_quan', ten: 'Giảm (quán tặng)', tien: '−' + dinhDangTien(kenh.giam_quan), dam: false }] : []));
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
+  // LAM-TRON-1: đơn có làm tròn tiền mặt (máy chủ chỉ gửi khối lam_tron khi ≠ 0) — "Làm tròn (tiền mặt) ±x" rồi "THANH TOÁN" = số khách thật trả. Luôn in.
+  const lt = hd?.lam_tron || null;
+  if (lt) {
+    dongTien.push({ khoa: 'lam_tron', ten: CHU_LAM_TRON.lam_tron, tien: (lt.so_tien > 0 ? '+' : '') + dinhDangTien(lt.so_tien), dam: false });
+    dongTien.push({ khoa: 'phai_tra', ten: CHU_LAM_TRON.phai_tra, tien: dinhDangTien(lt.thanh_toan), dam: true });
+  }
 
   const tt = [];
   const loai = { tai_khoan: 'tu_tk', tai_khoan_me: 'tu_tk_me', chuyen_khoan: 'ck', tien_mat: 'tm', ghi_no: 'ghi_no' };
   for (const t of hd?.thanh_toan || []) {
     if (t.loai === 'san') { tt.push({ khoa: 'san', ten: `Đã thanh toán qua ${t.ten || kenh?.ten || 'sàn'}`, tien: dinhDangTien(t.so_tien), dam: true }); continue; }   // KENH-1a
     const k = loai[t.loai];
-    if (k && hien(k)) tt.push(dong(k, dinhDangTien(t.so_tien)));
+    if (k && hien(k)) tt.push(dong(k, dinhDangTien(t.so_tien + (k === 'tm' && lt ? lt.so_tien : 0))));   // LAM-TRON-1: tiền mặt in số thật thu
   }
   if (hd?.khach_dua > 0 && hien('dua_tra')) tt.push(dong('dua_tra', `${dinhDangTien(hd.khach_dua)} / ${dinhDangTien(hd.tra_lai)}`));
+  if (lt?.trang_thai === 'vao_vi') {   // LAM-TRON-1: khách có tài khoản — phần lẻ đã vào ví cùng đơn
+    tt.push({ khoa: 'tien_le_vi', ten: CHU_LAM_TRON.tien_le_vi, tien: '+' + dinhDangTien(lt.so_tien), dam: false });
+    if (lt.so_du_vi_sau != null) tt.push({ khoa: 'so_du_vi', ten: CHU_LAM_TRON.so_du_vi, tien: dinhDangTien(lt.so_du_vi_sau), dam: false });
+  }
+  if (lt?.trang_thai === 'cho' && hd?.ma_nhan_diem?.tien_thua > 0) {   // vãng lai tròn lên, còn hạn nhận
+    tt.push({ khoa: 'tien_thua', ten: CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien), lt.han_gio ?? 24), tien: '', dam: false });
+  }
   // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn ở chu_khach_ma_gd (CHU-KHACH-1) — không thêm khoá invoice_chu_* (khoá chữ seed ở database.js).
   if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: chuKhach(settings, 'ma_gd'), tien: String(hd.don.ma_gd), dam: false });
   if (tt.length && !kenh) tt.unshift(dong('tieu_de_tt', ''));   // không dòng nào (đơn 0đ lấy hết từ gói) → không in tiêu đề trơ trọi
@@ -254,6 +274,8 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   if (m?.ma && !kenh) {   // KENH-1a: đơn sàn không tích điểm — không ô mã (Q4)
     if (m.diem > 0 && hien('ma_diem')) maDiem = { chu: d('ma_diem'), ma: m.ma };
     else if (!(m.diem > 0) && m.uu_dai && hien('ma_uu_dai')) maDiem = { chu: dienChu(chu.ma_uu_dai, { ...mau, gio: m.han_gio_uu_dai ?? 24 }), ma: m.ma };
+    // LAM-TRON-1: có tiền thừa chờ nhận → ô mã LUÔN in (kể cả khi ẩn ô điểm / nhân điểm tắt) — mã là chìa khoá nhận tiền của khách
+    if (!maDiem && m.tien_thua > 0) maDiem = { chu: CHU_LAM_TRON.ma_tien_thua(dinhDangTien(m.tien_thua), m.han_gio ?? 24), ma: m.ma };
   }
 
   const laKhach = lien === 'khach';

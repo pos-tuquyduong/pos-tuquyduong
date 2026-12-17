@@ -191,7 +191,8 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
   const ht3 = CD('HangThe'), gh3 = CD('GiaoHang');
   k('G2a HangThe.tai nhận { giu } và khi giu thì ghép bằng ghepSauTai, không setDs(moi) đè', /const tai = async \(\{ giu \} = \{\}\) =>/.test(ht3) && /ghepSauTai\(/.test(ht3) && /giu \? setDs\(\(cu\) => ghepSauTai\(cu, moi\)\)/.test(ht3));
   k('G2b HangThe: xoá hạng nạp lại bằng tai({ giu: true }); lưu cả danh sách vẫn tai() thường', /hangApi\.xoa\([^;]*;[^;]*;\s*await tai\(\{ giu: true \}\)/.test(ht3) && /baoXong\(`Đã lưu \$\{ds\.length\}[^\n]*\n\s*await tai\(\);/.test(ht3));
-  k('G2c HangThe: khi giu thì không đè ô làm tròn đang gõ (setLamTron chỉ khi !giu)', /if \(!giu\) setLamTron\(/.test(ht3));
+  // LAM-TRON-1 (chủ quán duyệt 27111bc): ô làm tròn giá hạng đã bỏ → không còn ô nào để giữ khi giu; khoá việc ô KHÔNG quay lại
+  k('G2c HangThe: không còn ô làm tròn giá hạng (LAM-TRON-1) — tai không đọc / chụp round_to, không setLamTron', !/setLamTron|round_to|round_mode/.test(ht3));
   k('G3a GiaoHang.tai nhận { giu }; giu thì KHÔNG setO(moi) đè ô đang gõ nhưng vẫn chụp số máy chủ', /const tai = async \(\{ giu \} = \{\}\) =>/.test(gh3) && /if \(!giu\) setO\(moi\);\s*chup\(moi\)/.test(gh3));
   k('G3b GiaoHang: lưu điểm lấy hàng nạp lại bằng tai({ giu: true }); lưu cài đặt vẫn tai() thường', /giaoHangApi\.diemLay\(than\)[^\n]*await tai\(\{ giu: true \}\)/.test(gh3) && /baoXong\('Đã lưu cài đặt giao hàng'\); await tai\(\);/.test(gh3));
   let TB;

@@ -1,8 +1,8 @@
 /**
  * POS System - Membership Tier Routes (TIER-1a-v2, HANG-1)
  * Cài đặt hạng thành viên: tên, thứ bậc (sort_order — lớn = cao), % giảm thường / nhóm đặc biệt, cách có hạng (bán theo gói | chỉ cấp),
- * danh sách GÓI của hạng bán (số tháng 1–60, giá — trống thì chưa bán, bật / tắt) + mức làm tròn giá hạng (tier_round_to / tier_round_mode — chỉ màn Cài đặt hạng
- * dùng để xem trước; máy chủ KHÔNG dùng để tính giá đơn).
+ * danh sách GÓI của hạng bán (số tháng 1–60, giá — trống thì chưa bán, bật / tắt). LAM-TRON-1 (chủ quán 16.12): bỏ ô làm tròn giá hạng — PUT không ghi
+ * tier_round_to / tier_round_mode nữa (khoá cũ để nguyên trong CSDL, GET vẫn đọc); làm tròn chỉ còn ở tiền mặt lúc thu (utils/lamTron.js).
  * Hạng lên theo MUA GÓI ở quầy (orders.js) hoặc chủ quán CẤP (membership.js). card_price thôi dùng (giữ cột, không đọc / ghi).
  * MỌI thay đổi (PUT / DELETE) phải kèm PIN chủ quán `pin` (chủ quán 04.11 — cùng khoá sai 5 lần với cấp hạng): sửa %, giá gói, thứ bậc,
  * thêm hạng, đổi bán ↔ chỉ cấp đều là đường tới quyền lợi của hạng chỉ cấp — phiên đăng nhập (kể cả chủ quán) không đủ.
@@ -35,8 +35,6 @@ const QUYEN_LOI_TOI_DA_DONG = 10;      // KH-THE-1: quyền lợi hạng (App KH
 const QUYEN_LOI_TOI_DA_KY_TU = 120;    // mỗi dòng
 
 const baoPin = (res, [status, code, error]) => res.status(status).json({ error, code });
-const caiDat = (khoa, giaTri, now) => [`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
-  ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`, [khoa, giaTri, now]];
 
 // GET /api/pos/tiers — danh sách hạng đang bật (theo thứ bậc) + gói + cấu hình làm tròn
 router.get('/', authenticate, async (req, res) => {
@@ -98,11 +96,11 @@ function kiemHang(t) {
   return { hang: { id, name, sort_order: thuBac, discount_percent: pct, special_discount_percent: specialPct, cach_co: cachCo, goi, quyen_loi: quyenLoi } };
 }
 
-// PUT /api/pos/tiers — lưu các hạng (có id → sửa, không id → THÊM) + cấu hình làm tròn. Kiểm HẾT trước, ghi trong MỘT giao dịch.
+// PUT /api/pos/tiers — lưu các hạng (có id → sửa, không id → THÊM). Kiểm HẾT trước, ghi trong MỘT giao dịch. round_to / round_mode gửi lên: bỏ qua (LAM-TRON-1).
 router.put('/', authenticate, checkPermission('manage_promotions'), nk.choKhoiPhuc('tiers'), async (req, res) => {
   const sai = (error) => res.status(400).json({ error, code: 'HANG_KHONG_HOP_LE' });
   try {
-    const { tiers, round_to, round_mode } = req.body || {};
+    const { tiers } = req.body || {};
     if (!Array.isArray(tiers)) return sai('Thiếu danh sách hạng');
     const ds = [];
     for (const t of tiers) {
@@ -133,9 +131,6 @@ router.put('/', authenticate, checkPermission('manage_promotions'), nk.choKhoiPh
         [h.name, h.discount_percent, h.special_discount_percent, h.sort_order, h.cach_co, goi, h.quyen_loi, now, h.id]);
         if (r.changes !== 1) return { huy: true, loi: `Hạng ${h.name} không còn (đã xoá) — tải lại trang` };
       }
-      const rt = ROUND_ALLOWED.includes(parseInt(round_to, 10)) ? String(parseInt(round_to, 10)) : '500';
-      await tx.run(...caiDat('tier_round_to', rt, now));
-      await tx.run(...caiDat('tier_round_mode', round_mode === 'down' ? 'down' : 'nearest', now));
       return {};
     });
     if (kq.huy) return sai(kq.loi);

@@ -54,7 +54,7 @@ process.on('exit', () => { try { fs.rmSync(TAM, { recursive: true, force: true }
 const CHE_CON = { '--con-het': 'het', '--con-nem': 'nem' }[process.argv[2]];
 if (CHE_CON) { console.log('TAM ' + TAM); if (CHE_CON === 'nem') throw new Error('nem thu'); process.exit(0); }
 const SO_KB = 33;   // P26c: + KB30–KB32 · UUDAI-1: + KB33
-const DONG_DAT = `Giả lập: ${SO_KB} kịch bản · 20 bất biến · ĐẠT`;
+const DONG_DAT = `Giả lập: ${SO_KB} kịch bản · 21 bất biến · ĐẠT`;
 
 let dat = 0;
 const hong = [];
@@ -348,8 +348,8 @@ async function main() {
       && !r.conSong.length && !r.sot.length,
     `${moTaT(r)} · đóng: ${dong.join(',') || '(không có)'}`);
   }
-  k('T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 20 bất biến · ĐẠT"',
-    rongKb.status === 0 && cuoi(rongKb) === 'Giả lập: 0 kịch bản · 20 bất biến · ĐẠT', moTa(rongKb));
+  k('T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 21 bất biến · ĐẠT"',
+    rongKb.status === 0 && cuoi(rongKb) === 'Giả lập: 0 kịch bản · 21 bất biến · ĐẠT', moTa(rongKb));
   k('T5 cha bị SIGKILL (như hẹn 110 s) → mọi con tự thoát trong 15 s, không sót gia_lap_*', t5.daXet && !t5.conSong.length && !t5.sot.length, moTaT(t5));
   k('T6 SIGTERM mọi lượt ngay khi kho đầu tiên vừa tạo → cha thoát 2, dòng cuối là dòng SẬP, mọi con đã chết, không sót gia_lap_*',
     t6.daXet && t6.status === 2 && SAP.test(cuoi(t6)) && !t6.conSong.length && !t6.sot.length, moTaT(t6));
@@ -368,8 +368,8 @@ async function main() {
   ['0', 'x', '(thiếu)'].forEach((g, i) => k(`T9 --luot ${g} → thoát 3, TỪ CHỐI nêu --luot, không sinh lượt nào (không rơi về chế độ cha)`,
     tuChoiLuot(luotHong[i]), moTa(luotHong[i])));
   k(`T9b --luot ${SO_LUOT + 1} (vượt ${SO_LUOT} lượt) → thoát 3, TỪ CHỐI nêu --luot, không sinh lượt nào`, tuChoiLuot(luotVuot), moTa(luotVuot));
-  k(`T9c --luot ${SO_LUOT} --den-kb 0 (biên) → thoát 0, "Lượt ${SO_LUOT}: KB  · 20 bất biến · ĐẠT"`,
-    luotBien.status === 0 && cuoi(luotBien) === `Lượt ${SO_LUOT}: KB  · 20 bất biến · ĐẠT`, moTa(luotBien));
+  k(`T9c --luot ${SO_LUOT} --den-kb 0 (biên) → thoát 0, "Lượt ${SO_LUOT}: KB  · 21 bất biến · ĐẠT"`,
+    luotBien.status === 0 && cuoi(luotBien) === `Lượt ${SO_LUOT}: KB  · 21 bất biến · ĐẠT`, moTa(luotBien));
   // T10 (chat soát thay vòng 4): kich_ban.js nạp hỏng → SẬP thoát 2 như mọi lỗi nạp — không văng thô (node thoát 1 = nhầm KHÔNG ĐẠT).
   const GL_HONG = path.join(TAM, 'gl_hong');
   fs.cpSync(GL, GL_HONG, { recursive: true });

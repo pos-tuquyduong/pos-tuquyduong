@@ -398,6 +398,20 @@ router.get('/doi-soat', authenticate, checkPermission('view_reports'), async (re
 });
 
 /**
+ * LAM-LAI-1 — GET /api/pos/reports/doi-soat/hao-hut?tu=YYYY-MM-DD&den=YYYY-MM-DD (hoặc so_ngay; cùng khoảng ngày với bảng Hao hụt của Kho): khối Hao hụt
+ * của Đối soát — làm lại ly (theo lý do, theo người, từng ly), phát sinh khác, đồ đã pha bỏ đi của đơn huỷ, kiểm kê. Chỉ đọc (kho/lamLai.doiSoat).
+ */
+router.get('/doi-soat/hao-hut', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const k = require('../kho/haoHut').khoangNgay(req.query || {}, getToday());
+    if (!k) return res.status(400).json({ error: 'Chọn 7 ngày, 30 ngày hoặc khoảng ngày (từ ≤ đến, tối đa 366 ngày)', code: 'NGAY_SAI' });
+    res.json(await require('../kho/lamLai').doiSoat(require('../database'), k));
+  } catch (err) {
+    loiDoiSoat(res, err);
+  }
+});
+
+/**
  * NAP-1 — GET /api/pos/reports/so-sach?tu=YYYY-MM-DD&den=YYYY-MM-DD (không có = hôm nay): tiền thật vào quán (trong đó tiền nạp), bán hàng
  * trừ "Thưởng nạp đã dùng" = doanh thu thật, "Quán đang giữ hộ khách" cuối kỳ tách tiền nạp / thưởng nạp. Logic ở utils/doiSoat.js soSach (chỉ đọc).
  */

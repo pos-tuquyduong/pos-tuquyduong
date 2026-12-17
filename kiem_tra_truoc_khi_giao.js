@@ -741,8 +741,8 @@ function quetChuThichNuotPhep(docFile, tenFile) { // → ['file:dòng']
   const src = boGhiChu(doc('server/routes/wallets.js'));
   const m = src.match(/const LOAI_TINH_VAO_VI\s*=\s*\[([^\]]*)\]/);
   const ds = m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort().join(',') : '';
-  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 9 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card; XOA-TK-1 Q1 01.12 thêm xoa_tai_khoan), không có debt_payment',
-    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup,xoa_tai_khoan',
+  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 11 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card; XOA-TK-1 Q1 01.12 thêm xoa_tai_khoan; LAM-TRON-1 X10 16.12 thêm tien_le, tien_thua), không có debt_payment',
+    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,tien_le,tien_thua,topup,xoa_tai_khoan',
     'danh sách đang là: ' + (ds || '(không có)'));
   const a = src.indexOf('async function reconcileWallet');
   const than = a < 0 ? '' : src.slice(a, src.indexOf('\n}', a));
@@ -941,6 +941,7 @@ chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới
 chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho (80mm / A5 / A4, số bản), ô khổ hoá đơn mặc định ghi đúng khoá
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
+chayBaiThat('cong_cu/thu_MANKHACH2a.js');   // MANKHACH-2a: màn khách lúc rảnh — danh sách phát ảnh (tải lên) / video YouTube (tắt tiếng), xen kẽ với trang cũ, chỉ chủ quán tải / xoá ảnh
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
@@ -1105,6 +1106,8 @@ chayBaiThat('cong_cu/thu_CHUKHACH1.js');   // CHU-KHACH-1: chữ gửi khách tr
 chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);   // IN-CHU-1: màn Cài đặt hoá đơn — 7 tiêu đề khối "… — in trên bill" (hết HEADER / FOOTER), đuôi không gãy dòng ở 390 px; Chromium đo khi có trình duyệt
 chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH);   // HIEN-THI-1: điện thoại — màn Bán hàng co giãn (khung chính cột flex cao đúng màn, .bh lấy phần còn lại): thanh "Xem giỏ" / khung giỏ / nút cuối nằm trọn trên thanh đáy + nút tròn dù có 0 / 1 / 2 dải phía trên; tấm chọn món chừa vạch Home; phần đo Chromium chạy khi có trình duyệt
 chayBaiThat('cong_cu/thu_CANDUYET2.js', MT_SACH);   // CAN-DUYET-2: chỉnh ví · cấp / thu hồi Kim Cương · huỷ gift card qua Cần duyệt (một yêu cầu chờ, duyệt một lần, kiểm lại lúc duyệt, quản lý mật khẩu khi cài ql)
+chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH);   // LAM-TRON-1: tiền mặt làm tròn 1.000đ — bảng viết tay, phiên + POST /orders, ví lẻ cùng giao dịch, mã bill trong giao dịch, huỷ / đơn thử, két + khối đối soát, I21
+chayBaiThat('cong_cu/thu_LAMLAI1.js', MT_SACH);   // LAM-LAI-1: làm lại ly — kho như bán (phiếu lam_lai, cỡ + topping), tiền đơn không đổi, in LÀM LẠI (to_so âm), hạn mức nội bộ CHUNG + người duyệt được chọn, trần số ly, huỷ đơn không trả phần làm lại, Đối soát Hao hụt
 chayBaiThat('cong_cu/thu_KENH1b.js', MT_SACH);   // KENH-1b: báo cáo từng sàn (ngày / tuần / tháng), sổ "sàn đã chuyển" chỉ thêm + ma_gui, lệch > 1.000đ đỏ, Đối soát tuần; I6 cộng san_tra + I22 trên đơn sàn thật; ô tiền nhận dấu ngàn (soDong / docGiaRieng); tem có số nội bộ; đơn sàn luôn 2 tờ; nhãn Sàn — MT_SACH vì Đối soát nạp bất biến của giả lập
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.

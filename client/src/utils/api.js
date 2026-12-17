@@ -471,15 +471,19 @@ export const giftCardApi = {
 };
 
 // ANH-THE-1: ảnh gói Nạp tiền / mệnh giá Gift card / hạng thẻ / nhóm món — MỘT khuôn; ghi CHỈ chủ quán (máy chủ chặn); ảnh đọc qua đường dẫn `anh` trong danh sách.
+const CANH_MAN_KHACH = 1280;   // MANKHACH-2a: máy tính bảng màn khách 1280 × 720
 const DUONG_ANH_THE = { nap: (ma) => `/goi-nap/${ma}/anh`, gift: (ma) => `/gift-card/menh-gia/${ma}/anh`, hang: (ma) => `/tiers/${ma}/anh`,
   nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh`,
-  o: (ma) => `/products/o/${ma}/anh`, qua: (ma) => `/rewards/${ma}/anh` };   // ANH-APP-1: ô cố định màn Bán hàng (tat_ca | nap | the) · quà đổi điểm
+  o: (ma) => `/products/o/${ma}/anh`, qua: (ma) => `/rewards/${ma}/anh`,
+  mk: (ma) => `/man-khach/muc/${ma}/anh` };   // MANKHACH-2a: ảnh danh sách phát màn khách (ma = số ảnh | moi)
+// ANH-APP-1: ô cố định màn Bán hàng (tat_ca | nap | the) · quà đổi điểm
 export const anhTheApi = {
   gui: (loai, ma, khoi) => api.request(DUONG_ANH_THE[loai](ma), { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
   // thu nhỏ ở máy như ảnh món (cùng ANH_MON) rồi gửi — nhập lười để AnhMon.jsx không kéo Kho/anh vào bó của nó
-  tai: async (loai, ma, tep) => {
-    const { thuNhoAnh, ANH_MON } = await import('../pages/Kho/anh');
-    const khoi = await thuNhoAnh(tep, ANH_MON);
+  // MANKHACH-2a: giuKhung (mặc định TẮT = ảnh vuông như cũ) → giữ khung ảnh, cạnh dài ≤ CANH_MAN_KHACH (ảnh quảng cáo hiện trọn trên màn khách)
+  tai: async (loai, ma, tep, giuKhung = false) => {
+    const { thuNhoAnh, ANH_MON, ANH_VIEC } = await import('../pages/Kho/anh');
+    const khoi = await thuNhoAnh(tep, giuKhung ? { ...ANH_VIEC, canh: CANH_MAN_KHACH } : ANH_MON);
     if (!khoi) throw new Error('Máy không thu nhỏ được ảnh này — chọn ảnh khác');
     return anhTheApi.gui(loai, ma, khoi);
   },
@@ -719,7 +723,16 @@ export const reportsApi = {
     return api.get(`/reports/discounts${query ? '?' + query : ''}`, DAI);
   },
   // NAP-1: sổ sách tiền nạp (tiền thật vào quán · bán hàng trừ thưởng nạp đã dùng · quán đang giữ hộ khách)
-  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI)
+  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI),
+  // LAM-LAI-1: khối Hao hụt của Đối soát (làm lại ly · phát sinh khác · đồ đã pha bỏ đi · kiểm kê)
+  haoHut: (tu, den) => api.get(`/reports/doi-soat/hao-hut?tu=${tu}&den=${den}`, DAI),
+};
+
+// LAM-LAI-1: làm lại ly hỏng (📦 Đơn). POST qua ghiTien: mã lượt bấm — bấm hai lần / rớt mạng gửi lại → máy chủ ghi MỘT lượt
+export const lamLaiApi = {
+  docDon: (orderId) => api.get(`/kho/lam-lai/don/${orderId}`),
+  tao: (d) => api.ghiTien('/kho/lam-lai', d),
+  toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
 };
 
 // Discount Codes API - Phase B

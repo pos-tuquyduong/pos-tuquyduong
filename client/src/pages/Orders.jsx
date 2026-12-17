@@ -13,7 +13,7 @@ import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan, cauDaGhi } from '../u
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
-import { locHopLe, chuNutNhan, hanhDong } from './Orders/donGop.js';
+import { locHopLe, chuNutNhan, hanhDong, choNhan } from './Orders/donGop.js';
 import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
 import { getLogo } from '../utils/logoCache';
@@ -22,6 +22,7 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
+import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
@@ -83,6 +84,7 @@ export default function Orders() {
   const [loiXoa, setLoiXoa] = useState('');   // DON-HOP-1: lời máy chủ khi Xoá hẳn đơn đã gọi xe Ahamove — hiện NGAY TRONG hộp, kèm nút Mở Huỷ đơn
   const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip } của đơn đang xem (từ GET /hoa-don/:id)
   const huyDuoc = (o) => o?.status === 'completed' && !laDonNap(o) && hienNutHuy(user, hasPermission, o.created_at);   // HUY-1 + DON-HOP-1: MỘT vị từ cho nút Huỷ của chi tiết và nút Mở Huỷ đơn ở hộp Xoá hẳn
+  const [lamLai, setLamLai] = useState(null);   // LAM-LAI-1: đơn đang mở hộp Làm lại
   const [huyDon, setHuyDon] = useState(null);   // HUY-1: đơn đang mở hộp Huỷ đơn
   const [deleting, setDeleting] = useState(false);
 
@@ -483,6 +485,10 @@ export default function Orders() {
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
                 <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
               </h2>
+              {!['cancelled', 'refunded'].includes(selectedOrder.status) && !choNhan(selectedOrder) && (   /* LAM-LAI-1: nút ở đầu ngăn đơn; đơn App chưa Nhận không có nút (bản mẫu coLL) — máy chủ chặn lại lần nữa */
+                <button type="button" className="btn btn-outline" style={{ marginLeft: 'auto', marginRight: 8, color: 'var(--vang-dam)', borderColor: 'var(--vang)' }}
+                  onClick={() => setLamLai(selectedOrder)}>↻ Làm lại</button>
+              )}
               <button
                 onClick={() => setShowDetailModal(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
@@ -641,7 +647,7 @@ export default function Orders() {
                   {selectedOrder.cash_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                       <span><Banknote className="ic" size="1em" /> Tiền mặt:</span>
-                      <span>{formatPrice(selectedOrder.cash_amount)}</span>
+                      <span>{formatPrice(selectedOrder.cash_amount + (Number(selectedOrder.lam_tron) || 0))}{Number(selectedOrder.lam_tron) ? ` (làm tròn ${selectedOrder.lam_tron > 0 ? '+' : '−'}${formatPrice(Math.abs(selectedOrder.lam_tron))})` : ''}</span>
                     </div>
                   )}
                   
@@ -856,6 +862,8 @@ export default function Orders() {
           </div>
         </div>
       )}
+
+      {lamLai && <HopLamLai order={lamLai} dong={() => setLamLai(null)} />}
 
       {huyDon && (
         <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao, kenh: huyDon.kenh }}

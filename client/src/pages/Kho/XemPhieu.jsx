@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO } from './chung';
+import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, SU_CO_KHONG_SUA } from './chung';
 import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm thuần, có bài thử
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
@@ -273,7 +273,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         {daDuyet && thuTuNutIn(mac.kho).map((k, i) => (
           <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => (mau ? setKho(k) : inRa(k))}>{(mau ? NHAN_NUT_THU : NHAN_NUT_IN)[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
         ))}
-        {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && p.su_co !== 'ban_hang' && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn
+        {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && !SU_CO_KHONG_SUA.includes(p.su_co) && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn · LAM-LAI-1: phiếu làm lại
           <>
             {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => { setThem(p.loai === 'PN' ? themBanDau(dl) : null);
               setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)])) : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)]))); }}>Sửa</button>}

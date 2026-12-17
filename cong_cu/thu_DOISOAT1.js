@@ -232,7 +232,7 @@ async function main() {
     const goc = Object.keys(BAT_BIEN).sort();
     const chay = (r.bat_bien || []).filter((b) => /^I\d+$/.test(b.ten) && b.trang_thai !== 'bo').length;
     const bo = (r.bat_bien || []).filter((b) => b.trang_thai === 'bo').map((b) => b.ten + ':' + (b.ly_do ? 'có lý do' : 'THIẾU lý do'));
-    k('A1 danh sách = Object.keys(BAT_BIEN) (20 — KENH-1b thêm I22); chạy 19, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 20 && chay === 19 && bo.join() === 'I7:có lý do',
+    k('A1 danh sách = Object.keys(BAT_BIEN) (21 — VOUCHER-3 thêm I20, LAM-TRON-1 thêm I21, KENH-1b thêm I22); chạy 20, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 21 && chay === 20 && bo.join() === 'I7:có lý do',
       `${ten.length}/${goc.length} · chạy ${chay} · bỏ ${bo.join()}`);
     const truoc = await bam();
     ghi.bat = true; ghi.sql = []; ghi.dong = 0;
@@ -733,8 +733,8 @@ async function main() {
     // không phải câu theo dòng (cùng 3000 dòng, mỗi nhánh riêng vẫn 66).
     // Nền 52 → 53 (QUA-TANG-1, 05.12): tongHop thêm 1 câu CỐ ĐỊNH (giftCard.soLieu — đối soát gift card, D1); vẫn không câu theo dòng.
     // Nền 53 → 54 (VOUCHER-3 I20, 11.12): bất biến I20 là 1 câu SELECT CỐ ĐỊNH (lượt sạch 60 → 61, lệch 69 → 70); không câu theo dòng.
-    // Nền 54 → 55 (KENH-1b I22, 17.12): bất biến I22 là 1 câu SELECT CỐ ĐỊNH; không câu theo dòng.
-    const tran = 55 + 2 * Math.ceil(N / 400);
+    // Nền 54 → 57 (LAM-TRON-1 I21 + đọc hạn nhận tiền thừa: 2 câu CỐ ĐỊNH; KENH-1b I22: 1 câu CỐ ĐỊNH — 17.12, chat ghép): không câu theo dòng.
+    const tran = 57 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);

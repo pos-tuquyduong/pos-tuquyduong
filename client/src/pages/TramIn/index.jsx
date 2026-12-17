@@ -11,7 +11,7 @@ import NutLui from '../../components/NutLui';   // DT-LUI-1
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
-import { dangInLai, lenhDaIn, lyCuaLenh, TEN_NGAN } from '../../utils/tramIn';
+import { dangInLai, lenhDaIn, lyCuaLenh, lenhChoCuaDon, donChoIn, TEN_NGAN } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
 import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 import { DaXong } from './DaXong';   // TRAM-GON-1
@@ -64,7 +64,7 @@ export default function TramIn() {
   // Hộp in xong → HỎI "đã ra giấy đủ chưa" (trình duyệt không phân biệt in và huỷ) → mới đánh dấu in_tay ĐÚNG các lệnh đã in (lenhDaIn).
   // Đóng hộp in / huỷ / bỏ chọn tờ → lệnh vẫn chờ trạm (lệnh in không bao giờ mất).
   const inBangMayNay = (orderId) => lam(async () => {
-    const cho = ds.filter((l) => l.order_id === orderId && ['cho', 'loi'].includes(l.trang_thai));
+    const cho = lenhChoCuaDon(ds, orderId);   // LAM-LAI-1: không gồm lệnh làm lại (tờ riêng — chờ trạm)
     const [order, st, logo] = await Promise.all([ordersApi.get(orderId), api.get('/settings'), getLogo()]);
     setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) }, cho,
       loai: [...new Set(cho.map((l) => l.loai))], inLai: cho.some((l) => l.in_lai || l.trang_thai === 'loi'), ly: lyCuaLenh(cho) });
@@ -80,12 +80,12 @@ export default function TramIn() {
   const loi = ds.filter((l) => l.trang_thai === 'loi');
   const dangMo = ds.filter((l) => l.trang_thai === 'cho' || l.trang_thai === 'dang_in');
   const xong = ds.filter((l) => !['loi', 'cho', 'dang_in'].includes(l.trang_thai));
-  const donCho = [...new Map(ds.filter((l) => ['cho', 'loi'].includes(l.trang_thai) && l.nguon !== 'thu').map((l) => [l.order_id, l])).values()];
+  const donCho = donChoIn(ds).filter((l) => l.nguon !== 'thu');   // lệnh thử: không có đơn để in bằng máy này
 
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
       <td>{l.nguon === 'thu' ? <b style={{ color: '#0f766e' }}>In thử</b> : (l.code || `#${l.order_id}`)}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
-      <td>{TEN_TO[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
+      <td>{TEN_TO[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.to_so < 0 ? ' · Làm lại' : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
       <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{dangInLai(l) ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
       <td style={{ textAlign: 'right' }}>

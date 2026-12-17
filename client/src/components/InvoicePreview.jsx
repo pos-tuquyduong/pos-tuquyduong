@@ -483,6 +483,26 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             </div>
           )}
 
+          {/* LAM-TRON-1: tiền mặt làm tròn (±) — tiền mặt thật thu = cash_amount + lam_tron (tờ HD-1 có đủ dòng; đây là tờ dự phòng) */}
+          {Number(data.lam_tron) ? (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
+                <span>  Làm tròn (tiền mặt):</span>
+                <span>{Number(data.lam_tron) > 0 ? '+' : '−'}{formatCurrency(Math.abs(Number(data.lam_tron)))}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm', fontWeight: '600' }}>
+                <span>  Tiền mặt thu:</span>
+                <span>{formatCurrency(Number(data.cash_amount) + Number(data.lam_tron))}</span>
+              </div>
+              {data.tien_le_trang_thai === 'vao_vi' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
+                  <span>  Tiền lẻ cộng vào ví:</span>
+                  <span>+{formatCurrency(Number(data.lam_tron))}</span>
+                </div>
+              )}
+            </>
+          ) : null}
+
           {/* Tiền mặt khách đưa + tiền thối */}
           {data.payment_method === 'cash' && data.cash_received > 0 && (
             <>

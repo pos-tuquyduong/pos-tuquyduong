@@ -61,6 +61,7 @@ function Tem({ t }) {
 function PhieuPhaChe({ p, kho }) {
   return (
     <div className="trang" style={{ ...chuKieu, width: kho === '58mm' ? '52mm' : '72mm', padding: '2mm', fontSize: '11pt', pageBreakAfter: 'always' }}>
+      {p.dai && <div style={{ textAlign: 'center', fontWeight: 'bold', border: '1px solid #000', marginBottom: '1mm' }}>{p.dai}</div>}
       <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' }}>PHIẾU PHA CHẾ{p.inLai && nhanInLai(p.lan ? `IN LẠI · LẦN ${p.lan}` : undefined)}</div>
       <div style={{ textAlign: 'center', borderBottom: '1px dashed #000', paddingBottom: '1.5mm', marginBottom: '1.5mm' }}>{p.ma} · {p.gio}
         {p.soNoiBo && <div className="so-noi-bo" style={{ fontSize: '8pt' }}>{p.soNoiBo}</div>}</div>
@@ -69,6 +70,7 @@ function PhieuPhaChe({ p, kho }) {
           <b>{d.sl} × {d.ten}</b>{(d.topping || []).map((x) => <div key={x} style={{ paddingLeft: '4mm' }}>{x}</div>)}{d.ghiChu &&<div style={{ paddingLeft: '4mm', whiteSpace: 'pre-line' }}>— {d.ghiChu}</div>}
         </div>
       ))}
+      {p.chan && <div style={{ textAlign: 'center', borderTop: '1px dashed #000', paddingTop: '1.5mm', marginTop: '1.5mm' }}>{p.chan}</div>}
     </div>
   );
 }

@@ -25,6 +25,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Ô mã khuyến mãi + hàng chip voucher + dòng giảm trên giỏ / bill | **VOUCHER-2** | Một mã chung + tối đa N voucher của khách (chủ quán Q14 12.11) |
 | **Thẻ khách gọn** (Bán hàng · ngăn Đơn) + **khung giao rút gọn** + khối giao trên bill | **SO-DIA-CHI-1** | Sổ địa chỉ ≤ 5, một mặc định; chủ quán duyệt 10.12 |
 | Hàng chip **kênh bán** trên ô khách + khung đơn sàn + bill gắn túi / bill nội bộ + lọc 🛍 Sàn + mục **🛍 Kênh bán** | **KENH-1** | GrabFood · ShopeeFood · beFood · Xanh SM Ngon; chủ quán 01–02.11 + 13.12 |
+| Nút **↻ Làm lại** ở đầu ngăn đơn + hộp làm lại + phiếu pha chế / tem "LÀM LẠI" | **LAM-LAI-1** | Làm lại ly hỏng, không thu tiền, trừ kho như bán; chat duyệt kế hoạch 12.2026 |
 
 ## 2 · API THẬT ĐÃ CÓ (P19 xong) — bản mẫu mô phỏng đúng những đường này
 
@@ -164,6 +165,21 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Mục **🛍 Kênh bán** (Cài đặt): bảng kênh (bật / tắt, tiền tố, màu, %) + bảng giá kênh (giá quầy · giá kênh tự tính · ô Giá riêng) + nút
   **🖨 In bảng giá kênh**. Máy thật: chỉ chủ quán sửa, hỏi PIN, ghi Nhật ký Cài đặt; đổi % không làm đổi đơn đã bán. Tắt kênh đang chọn → về Tại quầy.
 
+**Làm lại ly hỏng (LAM-LAI-1, chat duyệt kế hoạch — phiếu mục "Chat duyệt kế hoạch")** — `thu/thu_lamlai.js`
+- `[CHẮC]` Nút **↻ Làm lại** CHỈ ở màn **📦 Đơn**, nằm ở **đầu ngăn đơn** (cạnh số đơn). Có ở mọi đơn chưa huỷ / chưa hoàn tiền — kể cả bill chưa thu đang
+  pha; đơn App chỉ có SAU khi bấm "Nhận" (chưa nhận = chưa pha gì). Không có ở màn Pha chế.
+- `[CHẮC]` Hộp làm lại liệt kê mọi món của đơn: tích món · **−/+** số ly (từ 1 tới số ly của dòng **trừ số ly đã làm lại**; dòng đã làm lại hết thì không tích
+  được) · lý do từng món: **Pha nhầm · Làm đổ · Khách đổi ý · Khác** — "Khác" bắt ghi chú (≤ 80 ký tự). Nút **🖨 In phiếu làm lại** mờ tới khi mọi món đã tích
+  có lý do. Dòng "Không thu thêm tiền · tiền và điểm của đơn không đổi".
+- `[CHẮC]` Bấm In = **một** phiếu pha chế (dải "↻ LÀM LẠI · người · giờ", chỉ các ly làm lại, lý do từng món, chân "Không thu thêm tiền") + **mỗi ly một
+  tem** có dòng "↻ LÀM LẠI · lý do". Không bill khách, không thêm đơn, tổng tiền đơn không đổi; nhật ký đơn một dòng "Làm lại N ly · …". Hộp đóng ngay —
+  bấm lần hai không in thêm. Tờ làm lại **không** tính vào "IN LẠI · LẦN n" của đơn (máy thật: lệnh in mang `to_so` âm).
+- `[CHẮC]` Vượt **hạn mức dùng nội bộ trong ngày** (chung với Phát sinh dùng nội bộ, ở Cài đặt kho): nút thành **Gửi quản lý duyệt** + ô **Người duyệt** do
+  người gửi chọn (chủ quán + quản lý đang làm, trừ người gửi). Gửi = KHÔNG in; nhật ký "Gửi duyệt làm lại N ly · chờ … duyệt". Số ly đã gửi giữ chỗ trong trần.
+  Duyệt xong (ở Cần duyệt) mới trừ kho + in. Chủ quán làm lại thì không qua hạn mức.
+- `[CHẮC]` Máy chủ: trừ kho như bán (thiếu nguyên liệu thì chặn như bán, trừ món được phép bán khi thiếu); huỷ đơn **không** trả kho phần đã làm lại; khối
+  **Hao hụt** ở Đối soát (làm lại theo lý do, theo người, từng ly + kiểm kê + phát sinh khác). Màn không thấy giá vốn.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -178,7 +194,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 337 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; KENH-1b: +11 → 337)
+bash chay_thu.sh          # phải: TỔNG: 381 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

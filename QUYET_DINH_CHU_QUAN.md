@@ -536,6 +536,26 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 13.12 17:12 · **Sửa Thông tin quán sau khi website đã được xác nhận** (bật thêm ô hiện web hoặc đổi nội dung): chat nhắc chủ quán làm thủ tục
   sửa đổi thông báo trên online.gov.vn trong 20 ngày làm việc.
 
+## Đợt quyết định 16.12 – 17.12.2026 (chat bàn 51 — SO-QUYET-DINH-9)
+- 16.12 17:18–19:50 · **Làm tròn tiền mặt (LAM-TRON-1):** chỉ khi trả TIỀN MẶT (CK / QR / ví / gift card thu đúng số lẻ; đơn nạp và mua gift card không làm tròn); làm tròn MỘT lần
+  trên tổng cuối (sau mọi giảm) tới 1.000đ. Khách có tài khoản: luôn làm tròn LÊN, phần lẻ vào ví ngay — **không có nút "Không cộng ví"** (bỏ 19:49). Khách vãng lai: lẻ 1–500đ làm tròn
+  xuống (quán bớt), lẻ 501–999đ làm tròn lên → phần dư là tiền thừa của khách, nhận qua mã bill trong 24 giờ, quá hạn thành làm tròn của quán. Doanh thu + điểm tính trên tổng tiền
+  hàng (trước làm tròn); két theo tiền mặt thực thu; bill có dòng "Làm tròn (tiền mặt) ±"; Đối soát có dòng làm tròn / tiền lẻ vào ví / tiền thừa chờ – đã nhận – hết hạn.
+  Huỷ: khách nhận lại đúng số đã trả, phần lẻ đã vào ví để nguyên; đơn thử thu hồi phần lẻ đã cộng ví. Bỏ ô "Làm tròn giá hạng" (chỉ để xem trước, gây nhầm).
+- 16.12 17:31–17:34 · **Bill có 2 thứ:** QR = quét để TẢI APP; **mã số 8 chữ số** (in 2 nhóm, kèm giờ hết hạn thật) = khách NHẬP trong App để nhận điểm × hệ số (Cài đặt › Điểm & quà ›
+  Nhân điểm từ mã bill) + tiền thừa vào ví; hạn **24 giờ**. Quà khách mới = nhân x điểm đơn đầu (không còn mã khuyến mãi khách mới qua QR bill). Chủ quán: "cần UI và logic chuẩn" —
+  chuẩn màn nhập mã: `THONG_BAO_POS_GUI_APPKH_16122026.md` mục 3 + 7 điểm App KH (`TRA_LOI_APPKH_GUI_POS_16122026.md`).
+- 17.12 03:38–07:56 · **Hoàn tiền (HOAN-TIEN-2):** 3 cách — Tiền mặt (trừ két lúc duyệt, phiếu chi khách ký) · Chuyển khoản (số TK khách + ảnh biên lai không bắt buộc) · **Vào tài khoản**
+  (chỉ khi khách có tài khoản, két không trừ). Phần khách trả bằng ví chỉ hoàn về ví. Chủ quán tự hoàn bằng PIN; quản lý / nhân viên gửi yêu cầu và chọn người duyệt; chủ quán thấy hết.
+  Trả lượt mã giảm chỉ khi hoàn hết / huỷ. Điểm thu lại theo tỉ lệ tiền hoàn, không âm. App thấy dòng "đã hoàn". **Doanh thu: trừ vào NGÀY HOÀN** (Tiền bán · Hoàn trả · Doanh thu thuần),
+  ngày bán đã chốt không sửa.
+- 17.12 07:40–07:56 · **Nút "Làm lại" (LAM-LAI-1):** pha nhầm / làm đổ / khách đổi ý không phải hoàn tiền — một nút ở đầu đơn, tích món + số ly + lý do từng món, in một phiếu pha chế
+  + tem có chữ "LÀM LẠI", kho tự trừ nguyên liệu (phiếu phát sinh), tiền / điểm đơn không đổi; hạn mức dùng chung hạn mức nội bộ 50.000đ giá vốn / người / ngày, vượt thì gửi duyệt;
+  Đối soát có dòng "Làm lại" theo lý do và theo người, cùng khối hao hụt kho.
+- 16.12 19:05 · Chat duyệt theo luật: **KHO-2c** — một luật "lô đã dùng thì không huỷ" cho mọi phiếu có lô, giữ KHO-THE-1 1A (giá nhập theo lô nhận mới nhất), giá vốn lịch sử giữ nguyên;
+  **MANKHACH-2a** — ảnh / video là dòng trong danh sách màn khách, YouTube tắt tiếng, ảnh hiện trọn, tải / xoá ảnh chỉ chủ quán, tối đa 20 mục.
+- 16.12 19:40 · Tên trường App (chat POS nhận đề nghị App KH): GV-TRUOC-1 `uu_dai_gv_sap`; DIEM-HESO-2 `he_so_diem` + `diem_du_kien` ở xem trước giỏ.
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).
