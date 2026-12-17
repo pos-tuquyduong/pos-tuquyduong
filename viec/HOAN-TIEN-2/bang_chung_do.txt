@@ -1,12 +1,12 @@
 HOAN-TIEN-2a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
-Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 6 — bài đã đổi sau lần 1–5):
+Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 7 — bài đã đổi sau lần 1–6):
   git archive -o <nháp>/goc.tar eae3188 server cong_cu package.json → giải ra <nháp>/goc, nối node_modules (symlink), chép BẢN MỚI cong_cu/thu_HOANTIEN2.js
-  (HEAD b4b94299) vào <nháp>/goc/cong_cu/ (từ lần 4 thêm client/src của eae3188 — `git archive eae3188 client/src`), chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
+  (HEAD d788c651) vào <nháp>/goc/cong_cu/ (từ lần 4 thêm client/src của eae3188 — `git archive eae3188 client/src`), chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
 
-SỐ CA cong_cu/thu_HOANTIEN2.js: 132
+SỐ CA cong_cu/thu_HOANTIEN2.js: 134
 
-Kết quả trên gốc (lần 6, 17.12, bài b4b94299 — chạy lại sau khi siết H22d và thêm H37f): TỔNG: 10 đạt · 107 hỏng (117 dòng in — khối H8, H13, H22, H33, H38 sập giữa chừng trên gốc vì chưa
-  có bảng / cột / hàm / đường, nên 20 ca sau chỗ sập không in; dòng "bài chạy hết mục" của khối là ✗)
+Kết quả trên gốc (lần 7, 17.12, bài d788c651 — chạy lại sau khi thêm H8f, H37g của vòng sửa 4): TỔNG: 10 đạt · 108 hỏng (118 dòng in — khối H8, H13, H22, H33, H38 sập giữa chừng trên gốc vì chưa
+  có bảng / cột / hàm / đường, nên 21 ca sau chỗ sập không in (118 dòng = 113 ca + 5 dòng "bài chạy hết mục"); dòng "bài chạy hết mục" của khối là ✗)
   Xanh trên gốc (10): H11i (ca PHẢI lệch của I8 — gốc báo mọi lệch; đột biến VS-I8-NOI-HET bắt ca này trên code mới) + H36d (K5 "không chặn oan": đơn chưa có khoản hoàn mới vẫn tạo được yêu cầu hoàn ví cũ — đột biến VS-DON-DA-HOAN-TIEN-MOI-DON
   bắt ca này trên code mới) + tiền đề H1a, H11a0, H11a, H12a, H13a, H21a + H11f (K5 "giữ như cũ": đền bù không truyền khongAm vẫn trừ đủ điểm dù âm — đột biến
   VS-KHONG-AM-MAC-DINH bắt ca này trên code mới) + Q13f (K5 "giữ như cũ": đơn hoàn qua yêu cầu hoàn ví cũ vẫn rút khỏi tiền bán ngày bán —
@@ -26,6 +26,12 @@ Kết quả trên gốc (lần 6, 17.12, bài b4b94299 — chạy lại sau khi 
   ✗ H37e K5: bật lại quyền → chọn ql1 được, ql1 duyệt 200  — HTTP 404 HTTP 404 · KHONG_THAY · Không thấy yêu cầu
   ✗ H37f hoàn CK (có số TK) đã duyệt: "Đã xử lý hôm nay" của ql2 (không được chọn) KHÔNG có, không lộ số TK; ql1 và chủ quán có  — HTTP 404 …
   ✗ H38: bài chạy hết mục  — TypeError: VD.ghiHetHan is not a function (gốc chưa có — H38a–c không in)
+  Ca thêm ở vòng sửa 4 (soát vòng 3 + chat C4 / C5, bài d788c651):
+  ✗ H37g chủ quán làm thẳng hoàn CK: người duyệt ghi = chủ quán; "Đã xử lý hôm nay" của ql1 và ql2 KHÔNG có, không lộ số TK; chủ quán có  — HTTP 404 chọn undefined …
+  H8f không in trên gốc (khối H8 sập trước — như H8e). Trên bản TRƯỚC vòng sửa 4 (HEAD c0111a2e + bài d788c651, chạy ngay trong kho trước khi vá):
+  TỔNG 132 đạt · 2 hỏng — đúng hai ca mới:
+  ✗ H8f xem ảnh biên lai: nhân viên không duyệt khoản → 403 KHONG_QUYEN_ANH, …  — HTTP 200 HTTP 200 HTTP 200 HTTP 200 (nhân viên xem được ảnh)
+  ✗ H37g chủ quán làm thẳng hoàn CK: …  — HTTP 200 chọn null ql1 true ql2 true chủ true (mọi quản lý thấy số TK khách)
   H22d, H33d, H33e không in trên gốc (khối H22 / H33 sập trước). Cả 13 ca sửa lỗi của soát vòng 2 ĐỎ trên bản TRƯỚC vòng sửa 2 (cây 325f4f88 + bài
   b4b94299, lần chạy riêng): TỔNG 118 đạt · 14 hỏng — ✗ H11g, H11h, H22d (huỷ 100000 thay 80000), H30a (I8 báo 2 đơn H11g/H11h), H33d (cách có vao_vi),
   H33e (duyệt 200, ví XOA- 5000), H37a–d (danh sách có ql1, duyệt 200), H38a (2 dòng "hết hạn"), H38b / H38c (HTTP 500 LOI_MAY_CHU), H37f (ql2 thấy yêu cầu hoàn đã xử lý của ql1). H11i, H19b, H27g, H27h,
@@ -66,13 +72,13 @@ Kết quả trên gốc (lần 6, 17.12, bài b4b94299 — chạy lại sau khi 
   ✗ Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau … · ✗ Q13b–Q13e (không có "Hoàn trả" / doanh thu thuần)
   (đủ 87 dòng ✗ ở lần chạy; phần lớn còn lại là 404 vì gốc chưa có đường /api/pos/hoan)
 
-Trên code đã vá (cùng bài b4b94299): TỔNG: 132 đạt · 0 hỏng. (Vòng 1, bài 25812a06: 114 đạt · 0 hỏng.)
+Trên code đã vá (cùng bài d788c651, code 99c9bec6): TỔNG: 134 đạt · 0 hỏng. (Vòng 2, bài b4b94299: 132 · 0; vòng 1, bài 25812a06: 114 · 0.)
 
 Lần 1 (16–17.12, bài f6edcd6 → 23cd3c1, 79 ca): gốc 5 đạt · 74 hỏng. Bài đổi sau đó (e3209b0 đổi điểm bằng đổi quà thật; dfcf194 H31; ad14ffc H32–H33;
 d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35 — gốc lần 3: 7 đạt · 87 hỏng;
 8e3850fa + a76ff30c H18d H30c Q13f — thêm sau khi chạy đột biến: 3 đột biến SỐNG — gốc lần 4: 8 đạt · 89 hỏng, 97 ca; soát vòng 1: bf00f809 +
 ea4342fa + df811a3d + 25812a06 H8d H8e H19 H27b–f H29b H30d H33c H36a–e Q13g, Q13c–e so bằng, H18d thêm nhật ký — gốc lần 5: 9 đạt · 99 hỏng;
-soát vòng 2: 47f7f377 + f625b509 + d4a47276 + b4b94299 H11g–i H19b H22d H27g–h H33d–e H37a–f H38a–c) → chạy lại trên gốc ở trên (lần 6).
+soát vòng 2: 47f7f377 + f625b509 + d4a47276 + b4b94299 H11g–i H19b H22d H27g–h H33d–e H37a–f H38a–c — gốc lần 6: 10 đạt · 107 hỏng; vòng sửa 4: d788c651 H8f H37g) → chạy lại trên gốc ở trên (lần 7).
 
 ── Bài thử CŨ phải sửa (bản gốc của bài ĐỎ trên code mới — LUAT §6.8/6.9: bài sửa thường, không phải "## Bài thử cũ sửa") ──
 Cây gốc: <nháp>/goc (eae3188 server + cong_cu) + client/src của eae3188 (`git archive eae3188 client/src`), chép BẢN MỚI của bài vào <nháp>/goc/cong_cu/.
