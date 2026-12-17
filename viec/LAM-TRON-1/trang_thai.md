@@ -140,6 +140,62 @@ Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.j
   9f1b4b0a LAM-TRON-1: đề xuất sửa thu_gia_lap.js (19 → 20 bất biến) chờ Q3
   ```
 - `cong_cu/thu_gia_lap.js`: 19 → 20 ở đúng 5 chỗ khoá (bằng Edit, `13659c2a`). Gốc (cây 7df80bf + bài mới) 187 · 3 hỏng (đúng 3 ca "19 bất biến"); HEAD 190/0.
+- Đột biến 41/41 BẮT (sau khi thêm E8b · I1 · I2 · I3). `npm test -- --day-du` trên `1a0cfd13`: **PASS 231 · FAIL 0 · CẢNH BÁO 2** (2 cảnh báo cũ, không thuộc việc).
+
+## Soát độc lập — vòng 1 (`/ra-soat`, HEAD 1a0cfd13, nguyên văn báo cáo agent)
+```
+KHÔNG ĐẠT
+
+Nói ngắn: phần tiền chính (làm tròn, ví, huỷ/hoàn, két, bill) mình đọc code thật thấy ĐÚNG luật chủ quán. Mình tự chạy lại: thu_LAMTRON1 ra 63/0, bản mẫu 345/0, và tự build client thì ra đúng `index-CmDufLDV.js` (dist khớp src). Không đạt vì bài thử còn hai lỗ ở đường tiền: một đột biến mình tự cài vẫn SỐNG, và một dòng đối soát chưa có ca nào. Ngoài ra còn vài lỗi nhẹ. Đều sửa được trong một vòng.
+
+LỖI TÌM ĐƯỢC:
+1. `server/utils/giuCho.js:42` (`lamTronPhien` … `!donKhongLamTron(JSON.parse(p.than…))`) — chỗ vá "phiên nạp / gift card KHÔNG làm tròn" (X9) không có ca thử, cũng không có đột biến. Mình đã kiểm trên bản sao ở scratchpad: xoá vế `!donKhongLamTron(...)` thì thu_LAMTRON1 vẫn **63/0** (SỐNG). thu_NAP1 90/0 và thu_KHNAP1 66/0 cũng xanh, vì giá nạp trong bài đều tròn (100.000). Lỗ thật: phiên tiền mặt bán gói nạp 100.500 sẽ đòi khách đưa 101.000 mà không bài nào kêu. B12 chỉ thử đường thẳng POST /orders, không thử phiên. — K3 (+ LUAT §6.2: mỗi chỗ vá phải có VS-/BV-).
+2. `server/utils/doiSoat.js:215` + `:232` (`lt_tong` → `lam_tron.tong`) — đây là dòng "Làm tròn tiền mặt (±)" của Nghiệm thu 9, màn `DoiSoat.jsx` in nó đậm. Không bài nào đọc `lam_tron.tong` (grep `lam_tron.tong|lt_tong` trong `cong_cu/` = 0 chỗ). D2 (`thu_LAMTRON1.js:289`) và D3 bỏ qua trường này. Đột biến bỏ lọc trạng thái / đơn thử / đổi dấu ở câu này sẽ sống. — K3.
+3. `viec/LAM-TRON-1/dot_bien.py` — phiếu "Ca thử bắt buộc" đòi rõ đột biến "làm tròn mọi cách trả" phải BẮT, nhưng danh sách 41 tên không có. Mình tự cài trên bản sao (`(p.cach === 'tien_mat' ? lamTronTienMat` → `(true ? …`): B9 bắt được (62 đạt · 1 hỏng, `[null,250]`). Hành vi có khoá, nhưng phép phiếu đòi chưa nằm trong bộ đột biến. Cổng QR/webhook (payos) cũng chưa có ca nào, chỉ có `ck_tay`. — K3.
+4. `server/routes/orders.js:1123-1125`, `:1235` — trên đường thẳng POST /orders, máy chủ không kiểm tiền khách đưa ≥ số đã tròn. Bộ số: vãng lai `cash_amount 42750, cash_received 42750` → ghi `change_amount = −250` (âm), `lam_tron +250`. Két đếm 43.000 trong khi khách chỉ đưa 42.750. Đường phiên có chặn này (`thanh-toan.js:109`, TIEN_KHACH_DUA_THIEU), đường song song thì không. Hiện client không gọi POST /orders (grep `client/src` không thấy), nhưng nhân viên đã đăng nhập gọi API thẳng được. B11 chỉ thử 43.000. — K4 (đường song song của cổng chốt) + LUAT §2 (máy chủ tự kiểm).
+5. `kiem_tra_truoc_khi_giao.js` — `thu_LAMTRON1.js` không được gọi `chayBaiThat` (grep `LAMTRON` = 0). Vậy `npm test` / hook / các PR sau sẽ không chạy bài này, đường tiền làm tròn có thể hỏng lặng lẽ. (thu_KENH1a cũng chưa đăng ký — có thể chat đăng ký lúc gộp; cần xác nhận.) — K6.
+6. `server/utils/giuCho.js:42` (`donKhongLamTron(than)`), `server/routes/orders.js:1123` (`!goiNap && !giftBan`), `client/src/pages/BanHang/BanHangMoi.jsx:249` (`donRieng`) / `ThuTien.jsx` (`laNap || laGift`) — ba vị từ khác nhau cho cùng luật "nạp/gift không tròn". Hôm nay kết quả bằng nhau, nhưng trái K4 "MỘT vị từ cho cả có-gì-để-làm và làm". `lamTron.js` có hàm chung nhưng `taoDonGoc` không gọi. — K4 (nhẹ).
+7. `client/src/components/InvoicePreview.jsx:485-498` (bill dự phòng khi không lấy được `hoa_don`) — tờ này in TỔNG 42.750, khách đưa 50.000, thối 7.000 (số thối đã tính theo số tròn), không có dòng làm tròn / THANH TOÁN / tiền thừa nên số trên tờ không cộng khớp. trang_thai có ghi "lệch kế hoạch", nhưng kế hoạch §8 đã hứa sửa. — K4 (nhẹ, đường in song song).
+8. `client/src/pages/BanHang/BanHangMoi.jsx:350` + `ManKetThuc.jsx:51` — màn kết thúc của đơn ví + tiền mặt ghi "Trừ tài khoản 30.000 · còn 0". Đúng ra còn 250 (vì tiền lẻ đã vào ví), nên lệch với dòng "Số dư ví sau đơn" trên bill. Máy chủ đã trả `so_du_vi_sau` mà màn không dùng. — K4 (nhẹ, UI).
+9. `server/routes/tiers.js:25, 29, 43-49` — code còn sót: GET /tiers vẫn trả `round_to/round_mode`, nhật ký vẫn chụp `tier_round_*`, `ROUND_ALLOWED` chỉ còn GET dùng. `server/utils/doiSoat.js:161` thì cho utils `require('../routes/signup-codes')`, ngược hướng tầng (LUAT §3). Thư mục `viec/LAM-TRON-1/de_xuat_*` (3 file nháp đã áp) còn để lại. — nhẹ (đơn giản).
+
+NGHI NGỜ:
+- `server/routes/reports.js:37, :137, :153` + `client/src/pages/Reports.jsx:206` — Báo cáo ngày ô "Tiền mặt" vẫn = `cash_amount` chưa tròn, nên lệch két đúng bằng Σ lam_tron mà không có dòng điều chỉnh. Phiếu mục 8 nói "làm tròn là dòng điều chỉnh tiền mặt riêng"; máy chỉ làm ở Đối soát. Cần chủ quán nói báo cáo có cần dòng này không.
+- `orders.js` `huyTienLe` (thu hồi −250 của đơn thử) gọi `ghiVi` không truyền `thuong`, nên phần trừ chia theo tỉ lệ thưởng nạp (`wallets.js` `thuongKhiTru`). Lúc cộng +250 thì thưởng = 0. Khách có thưởng nạp sẽ bị lệch vài đồng giữa ngăn thưởng và ngăn nạp. Chưa thấy bất biến nào bắt.
+- `vaoVi: !!phone` (`orders.js:1123`) không đối chiếu `pos_customers`. `ghiVi` tự tạo `pos_wallets` cho SĐT lạ. Quầy chỉ chọn khách có sẵn nên chưa thành lỗi, nhưng nhân viên gọi API thẳng thì tạo được ví cho SĐT bất kỳ.
+- `thu_DOISOAT1` H2 nâng trần câu SQL 54 → 56 (nới một phép hiệu năng). Lý do ghi rõ (2 câu cố định), mình thấy hợp lý, ghi lại để chat biết.
+- Có sẵn từ trước, không thuộc việc này: `thu_QUATANG1.js` trên HEAD còn 115 · 3 hỏng (D1, D2 "PHIEN_BAN 35", M2) và không đăng ký trong `npm test`.
+
+Phần đã soát (căn cứ):
+- K3: thu_LAMTRON1 chạy trên máy chủ thật, kho tạm, số viết tay (bảng `BANG` dòng 45-50, banTay D1). Đỏ trên gốc 11·52 (`bang_chung_do.txt`). Kiểm hành vi, không kiểm marker, chỉ A6 / G2 dò chuỗi tĩnh. Có ca K5 "phải KHÔNG đổi" (B9, B10, B12, C4×3, I2). Lỗ nêu ở mục lỗi 1–3.
+- K4 `cash_amount`: 43 chỗ trong server/. Đã xử lý: doiSoat két + đơn thử, donThu, tienDaTra, chiaHoan / tienMatHoan (kể cả `viec/duLieu.js:318`), hoaDon. Cố ý giữ: diemThat, signup-codes (X3 — điểm), giftCard (X9), don-mo-rong (X7, `:149-155`), danhDauThu, giaoHang:451. Chưa xử lý: reports.js ×3 (nghi ngờ), InvoicePreview (lỗi 7). Đường huỷ: `huyDonTrongGiaoDich` gọi `huyTienLe` sau cổng trạng thái (`:2007`); refunds.js chỉ cho đơn có SĐT (`:158`), nên không có trạng thái `cho`; DELETE xoá mã chưa dùng (`:2265`, X12).
+- K5: chốt với khách đưa đúng số tròn xuống (B2) qua; CK (B9), trả đủ ví (B10), ví + tiền mặt (B8), nạp (B12), tròn sẵn (B7), đơn cũ NULL (B13/C4), hạng (UUDAI1 K3c) đều qua. Không thấy chặn oan.
+- Đường tiền: không nhận `lam_tron` từ client (TRUONG_DON `giuCho.js:31-32`, phần tách biến `orders.js:255-291`). Ví (`ghiVi` `:1249`) + đơn + mã (`ghiMaBill` trong tx `:1253`) cùng một giao dịch; I1 chứng minh lỗi mã thì rollback. `huyTienLe` có cổng `= 'cho'` + kiểm `changes`.
+- P1: tự build ra `index-CmDufLDV.js`, trùng `client/dist/index.html`. Bundle có "Làm tròn (tiền mặt)", không còn "Làm tròn giá".
+- Đối soát mới đã có khối trên màn (`DoiSoat.jsx:263-270`) và bất biến I21 (`bat_bien.js`). Ngân sách code + bài thử (bỏ dist / viec): +826 / −115, trong mức 1.500.
+
+NGHIỆM THU:    11/12 mục có bằng chứng · mục thiếu: mục 9 (dòng "Làm tròn tiền mặt (±)" = `lam_tron.tong` chưa có ca; "đã nhận" luôn 0 vì thuộc 1b).
+- 1: B8, B9, B10, A1, UUDAI1 K3c (sau giảm hạng).
+- 2: A1.
+- 3: B5, B5c, B6 (nút "Không cộng ví" đã bỏ).
+- 4: B1, B1d, B2, B3 (ngưỡng 499 / 500 / 501).
+- 5 (phần 1a): C1, C1b (ô mã luôn in khi có tiền thừa), D4 (hết hạn → của quán).
+- 6: C1, C1b, C2, C3, C4×3.
+- 7: `ThuTien.jsx:55-57` (chỉ A6 dò tĩnh) + màn cảm ơn F1; màn giỏ để MANKHACH-2b.
+- 8: B1b, D1; doanh thu = `total` (`reports.js:36` không đổi, chưa có ca báo cáo).
+- 10: E1–E8b.
+- 11: G1, G2.
+- 12 (phần 1a): B5d + hợp đồng v59.
+Ca thử bắt buộc thuộc 1a: 5/6 đủ (bộ số, kết hợp, huỷ/hoàn, đối soát, K5). Thiếu: đột biến "làm tròn mọi cách trả" trong dot_bien.py (B9 bắt khi mình tự cài) và ca QR/webhook.
+
+CHƯA SOÁT ĐƯỢC: không chạy lại `npm test -- --day-du` (~25 phút), `dot_bien.py` 41/41, `thu_gia_lap`, `thu_HOPDONG_KH`, `tu_chay/cong.js chay`. Chưa thử trên Turso thật (đối soát truyền tham số `?` làm modifier của `strftime` — mới chỉ chạy trên libsql file). Chưa thử tay trên điện thoại (màn Thu tiền, bill in thật). Chưa soát bảo mật riêng (/soat-bao-mat). Hai đột biến trên chỉ cài ở bản sao `/tmp/claude-0/s/510139474365/scratchpad/dbx`, kho thật không đụng.
+
+BÀI HỌC:
+- KHOÁ: dot_bien.py phải có một tên cho MỖI vế điều kiện của mỗi chỗ vá tiền (vế `donKhongLamTron` ở phiên sống vì chỉ có đột biến cho vế ở `taoDonGoc`). Cổng nên đối chiếu danh sách "Ca thử bắt buộc" của phiếu với tên đột biến.
+- KHOÁ: bài thử mới của việc tiền phải có `chayBaiThat` trong `kiem_tra_truoc_khi_giao.js` (phép kiểm: mọi `cong_cu/thu_*.js` có SỐ CA trong `viec/*/bang_chung_do.txt` của nhánh phải được gọi).
+- NGUYÊN TẮC (K3, đưa vào KHUON_LOI.md): mỗi trường MỚI trong kết quả đối soát (`lam_tron.tong`) phải có ca đọc đúng trường đó với số tính tay — đọc 5/6 trường của khối là để lọt trường thứ 6.
+- NGUYÊN TẮC (K4): thêm cổng "khách đưa đủ" ở đường phiên thì grep mọi đường ghi `cash_received` / `change_amount` (đường thẳng POST /orders) và thêm cùng cổng hoặc chặn đường đó.
+```
 
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
