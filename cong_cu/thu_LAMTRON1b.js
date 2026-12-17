@@ -430,8 +430,10 @@ async function main() {
     imLang();
     const xr = typeof XT.xoaTaiKhoan === 'function' ? await XT.xoaTaiKhoan({ id: k3.id, phone: k3.sdt }).catch((e) => ({ loi: e.message })) : { loi: 'không có hàm' };
     noiLai();
-    k('G4 (S2) xoá tài khoản người đã nhập mã → nhap_phone ẩn danh (không còn SĐT)', !xr?.loi && (await so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE nhap_phone = ?', [k3.sdt])) === 0,
-      J(xr?.loi || '') + ' còn ' + (await so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE nhap_phone = ?', [k3.sdt])));
+    const conSdt = () => so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE nhap_phone = ?', [k3.sdt]).catch(() => -1);   // gốc chưa có cột → -1, không sập
+    const daNhap = await so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE nhap_luc IS NOT NULL AND order_id IN (?, ?)', [don.gach.id, don.cach.id]).catch(() => -1);
+    k('G4 (S2) xoá tài khoản người đã nhập 2 mã → 2 dòng mã còn, nhap_phone ẩn danh (không còn SĐT)', !xr?.loi && daNhap === 2 && (await conSdt()) === 0,
+      J(xr?.loi || '') + ` mã đã nhập ${daNhap}, còn SĐT ${await conSdt()}`);
     const dt = docTep(path.join(MAY_CHU, 'utils', 'donThu.js'));
     k('G5 (S2) dọn dữ liệu thử biết cột nhap_phone (BANG_THEO_SDT + DONG_CON_CO_SDT)', /\['pos_signup_codes', \[[^\]]*'nhap_phone'[^\]]*\]/.test(dt)
       && /\['pos_signup_codes', 'nhap_phone'\]/.test(dt));
