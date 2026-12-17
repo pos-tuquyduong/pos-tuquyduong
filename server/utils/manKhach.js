@@ -17,20 +17,22 @@ const { readFlashState } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
 const { tenCo } = require('./coLy');   // CO-LY-1
+const { LOAI_PHAT, TOI_DA_MUC_PHAT, maYoutube, kiemMuc } = require('./danhSachPhat');   // MANKHACH-2a: mục ảnh / video của danh sách trang
+const { kemAnh } = require('./anhThe');
 
 const SO_CHU_SO_MA = 6;
 const HAN_MA_PHUT = 10;              // mã ghép sống bao lâu; quầy mở lại màn là được mã mới
 const CAM_ON_GIAY = 8;               // "Cảm ơn" hiện bao lâu sau khi chốt
 const TOI_DA_SAI = 5;                // số lần nhập sai mã / cửa sổ / IP
 const CUA_SO_SAI_PHUT = 10;
-const TOI_DA_TRANG = 12;
+const TOI_DA_TRANG = 12;                // trang loại cũ (menu, Giờ vàng, QR App, chữ); ảnh / video đếm riêng: TOI_DA_MUC_PHAT
 const GIAY_TOI_THIEU = 3;
 const GIAY_TOI_DA = 120;
 const TIEU_DE_TOI_DA = 80;
 const NOI_DUNG_TOI_DA = 500;
 const TEN_MAY_TOI_DA = 40;
 const DIA_CHI_TOI_DA = 300;
-const LOAI_TRANG = ['menu', 'flash', 'qr_app', 'chu', 'anh'];
+const LOAI_TRANG = ['menu', 'flash', 'qr_app', 'chu', ...LOAI_PHAT];
 const TRANG_MAC_DINH = [{ loai: 'menu', giay: 15 }, { loai: 'flash', giay: 10 }, { loai: 'qr_app', giay: 10 }];
 
 // QUET-2: chọn voucher trên màn khách trước lúc thu — trạng thái giữ trong BỘ NHỚ (chủ quán 05.12 câu 3: không ghi SĐT vào kho)
@@ -340,12 +342,20 @@ function kiemCaiDat(settings) {
   }
   if ('man_khach_trang' in settings) {
     const ds = docJson(String(settings.man_khach_trang ?? ''));
-    if (!Array.isArray(ds) || ds.length > TOI_DA_TRANG) return `Danh sách trang màn khách phải là danh sách tối đa ${TOI_DA_TRANG} trang`;
+    const soPhat = Array.isArray(ds) ? ds.filter((t) => t && LOAI_PHAT.includes(t.loai)).length : 0;
+    if (!Array.isArray(ds) || ds.length - soPhat > TOI_DA_TRANG) return `Danh sách trang màn khách phải là danh sách tối đa ${TOI_DA_TRANG} trang`;
+    if (soPhat > TOI_DA_MUC_PHAT) return `Tối đa ${TOI_DA_MUC_PHAT} ảnh / video trong danh sách màn khách`;
+    const anhDaDung = new Set();
     for (const t of ds) {
       if (!t || typeof t !== 'object' || !LOAI_TRANG.includes(t.loai)) return 'Có trang màn khách thuộc loại không biết';
       if (typeof t.bat !== 'boolean') return 'Mỗi trang màn khách phải có bật / tắt';
       if (!Number.isInteger(t.giay) || t.giay < GIAY_TOI_THIEU || t.giay > GIAY_TOI_DA) return `Số giây mỗi trang từ ${GIAY_TOI_THIEU} đến ${GIAY_TOI_DA}`;
-      if (t.loai === 'anh' && t.bat) return 'Trang ảnh chưa dùng được (chờ chỗ lưu ảnh) — để tắt';
+      const loiPhat = LOAI_PHAT.includes(t.loai) ? kiemMuc(t) : null;
+      if (loiPhat) return loiPhat;
+      if (t.loai === 'anh' && t.ma !== undefined) {   // hai dòng chung một ảnh: xoá một dòng sẽ xoá nhầm ảnh của dòng kia
+        if (anhDaDung.has(t.ma)) return 'Hai mục ảnh không được dùng chung một ảnh';
+        anhDaDung.add(t.ma);
+      }
       if (t.tieu_de != null && (typeof t.tieu_de !== 'string' || t.tieu_de.length > TIEU_DE_TOI_DA)) return `Tiêu đề tối đa ${TIEU_DE_TOI_DA} ký tự`;
       if (t.noi_dung != null && (typeof t.noi_dung !== 'string' || t.noi_dung.length > NOI_DUNG_TOI_DA)) return `Nội dung tối đa ${NOI_DUNG_TOI_DA} ký tự`;
     }
@@ -356,7 +366,13 @@ function kiemCaiDat(settings) {
 async function noiDung() {
   const cai = Object.fromEntries((await query("SELECT key, value FROM pos_settings WHERE key IN ('man_khach_trang', 'man_khach_dia_chi_app')")).map((r) => [r.key, r.value]));
   const ds = Array.isArray(docJson(cai.man_khach_trang)) ? docJson(cai.man_khach_trang) : TRANG_MAC_DINH.map((t) => ({ ...t, bat: true }));
-  const trang = ds.filter((t) => t.bat).map((t) => ({ loai: t.loai, giay: t.giay, tieu_de: t.tieu_de || '', noi_dung: t.noi_dung || '' }));
+  // MANKHACH-2a: mục ảnh → đường dẫn HIỆN CÓ trong kho (một truy vấn cột nhỏ); mục video → mã YouTube; mục thiếu ảnh / mã hỏng thì BỎ QUA (như Giờ vàng chưa chạy)
+  const anhCua = new Map((await kemAnh({ query }, 'mk', ds.filter((t) => t.bat && t.loai === 'anh').map((t) => ({ id: t.ma })))).map((x) => [x.id, x.anh]));
+  const trang = ds.filter((t) => t.bat).flatMap((t) => {
+    if (t.loai === 'anh') return anhCua.get(t.ma) ? [{ loai: 'anh', giay: t.giay, anh: anhCua.get(t.ma) }] : [];
+    if (t.loai === 'video') return maYoutube(t.link) ? [{ loai: 'video', giay: t.giay, video: maYoutube(t.link) }] : [];
+    return [{ loai: t.loai, giay: t.giay, tieu_de: t.tieu_de || '', noi_dung: t.noi_dung || '' }];
+  });
   const menu = await layMenu();
   const f = await readFlashState(query, getNow);
   const dangChay = !!(f.is_flash_now && f.percent > 0 && f.product_keys.length);

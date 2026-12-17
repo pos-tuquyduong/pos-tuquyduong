@@ -79,4 +79,4 @@ function docThongTin(hang) {
   };
 }
 
-module.exports = { THE_CHAT, GIOI_HAN, COT_THONG_TIN, TOI_DA_NHAN_MON, chuanThongTin, docThongTin, docMang, docId };
+module.exports = { THE_CHAT, GIOI_HAN, COT_THONG_TIN, TOI_DA_NHAN_MON, chuanThongTin, docThongTin, docMang, docId, linkYoutube };   // MANKHACH-2a: màn khách dùng lại luật link

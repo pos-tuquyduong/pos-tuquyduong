@@ -9,6 +9,9 @@ const express = require('express');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const mk = require('../utils/manKhach');
 const nk = require('../utils/nhatKyCaiDat');
+const anhThe = require('../utils/anhThe');   // MANKHACH-2a: ảnh danh sách phát — luật MỘT chỗ
+const { queryOne, run } = require('../database');
+const { loiGhi } = require('./wallets');
 
 const router = express.Router();
 const loiRa = (res, { status, error, code, ...them }) => res.status(status).json({ error, code, ...them });
@@ -57,5 +60,8 @@ router.post('/ghep', bao(async (req) => mk.ghep(req.body?.ma, req.body?.ten, req
 router.get('/trang-thai', canKhoaMan, bao((req) => mk.trangThai(req.manKhach.quay_id)));
 router.get('/noi-dung', canKhoaMan, bao(() => mk.noiDung()));
 router.post('/voucher', canKhoaMan, bao((req) => mk.latTuMan(req.manKhach, req.body?.id)));   // QUET-2: khách chạm thẻ voucher (quầy lấy từ khoá)
+
+// ── MANKHACH-2a: ảnh danh sách phát — PUT / DELETE /muc/:ma/anh (chỉ chủ quán; `moi` = số mới) + GET công khai /muc/anh/:id/:phienBan (chỉ byte ảnh) ──
+anhThe.gan(router, 'mk', { db: { queryOne, run }, loiGhi });
 
 module.exports = router;
