@@ -24,6 +24,9 @@ const thamSo = (ten) => { const i = process.argv.indexOf(ten); return i > 0 ? pr
 const ra = (s) => process.stdout.write(s + '\n');   // giả lập tắt console.log của tiến trình con
 const PIN = '2468';
 const BO_DUOC = new Set(['GAN_VOI_MAY_CU', 'NHAN_VIEN_KHONG_KHOI_PHUC', 'TIN_KM_KHONG_KHOI_PHUC', 'NANG_CAP_KHONG_KHOI_PHUC', 'TRANG_TRONG']);
+// GAN_VOI_MAY_CU chỉ hợp lệ ở ĐÚNG 7 trang này (phiếu nghiệm thu 6 + chủ quán Q3) — trang tiền mà bị bỏ bằng mã đó là lỗi, không phải "luôn bỏ"
+const TRANG_GAN_MAY = new Set(['PIN chủ quán', 'App - Máy nhận thông báo', 'POS - Máy NV nhận thông báo', 'Màn khách - Máy quầy',
+  'Màn khách - Máy đã ghép', 'Trạm in - Cấu hình', 'Lệnh in (trạm in)']);
 const TRANG_ND = 'Nội dung App (JSON)';   // nội dung App không đi qua /restore (khôi phục riêng ở /admin) — bỏ qua dạng BANG_LA
 
 /** Con A: bán thật lượt k, tự kiểm sạch, xuất tệp vào thư mục `d`. */
@@ -96,7 +99,8 @@ async function conB(k, d) {
   const chep = kq.filter((x) => x.status === 'restored').map((x) => x.sheet);
   const lech = chep.filter((s) => o(wbA, s) !== o(wbB, s));
   k1(`B${k} ${chep.length} trang được chép — trang nào cũng BẰNG máy A từng ô`, chep.length > 0 && !lech.length, `lệch: ${lech.join(', ')}`);
-  const boLa = kq.filter((x) => x.status === 'skipped' && !BO_DUOC.has(x.code) && !(x.code === 'BANG_LA' && x.sheet === TRANG_ND));
+  const boLa = kq.filter((x) => x.status === 'skipped' && !(BO_DUOC.has(x.code) && (x.code !== 'GAN_VOI_MAY_CU' || TRANG_GAN_MAY.has(x.sheet)))
+    && !(x.code === 'BANG_LA' && x.sheet === TRANG_ND));
   k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp)`, !boLa.length,
     boLa.map((x) => `${x.sheet} (${x.code})`).join(', '));
   const so = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).lechToanSo(db.query);
