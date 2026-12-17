@@ -184,3 +184,12 @@ Bản cuối chép vào cây gốc 55278a2 rồi chạy:
 Sau vá: THỬ KENH-1b 109 đạt · 0 hỏng. Đột biến vòng sửa 4 (chạy từng tên, đối chứng XANH 109·0): 7/7 BẮT
   VS-POST-VE-GOM-HUY (a 111…) · VS-POST-VE-MOI-DON (a 133…) → ✗ B2b · VS-CDK-GIA-BONG · VS-CDK-GOI-HAI → ✗ Q15b
   VS-MKT-TIEU-DE-ORDER · VS-MKT-TEN-SAN-CHI-ORDER → ✗ T6b · VS-BAOCAO-LECH-CUNG → ✗ U4c
+
+== 9. Đổi bất biến I21 → I22 (phiếu ce86b7e — chat ghi 17.12: trùng tên với LAM-TRON-1) ==
+Các dòng "I21" ở mục 2–7 là bằng chứng CHẠY LÚC ĐÓ (tên cũ), không sửa lại. Sau đổi tên (214f64f), bản bài thử mới chép vào cây gốc 55278a2:
+  $ node cong_cu/thu_DOISOAT1.js  (cây gốc) → 138 đạt · 2 hỏng
+    ✗ A1 danh sách = Object.keys(BAT_BIEN) (20 — KENH-1b thêm I22); chạy 19, bỏ I7 có lý do  — 19/19 · chạy 18 · bỏ I7:có lý do
+    ✗ C4 I22 đơn ORD-20261104-HD0001: lý do "Sàn huỷ": dòng ở nhóm do, phạm vi ky, có ngày  — không thấy
+  $ node cong_cu/thu_gia_lap.js   (cây gốc) → 188 đạt · 22 hỏng
+  $ node cong_cu/thu_KENH1b.js    (cây gốc) → 15 đạt · 94 hỏng
+HEAD 214f64f: thu_KENH1b 109·0 · thu_DOISOAT1 140·0 · thu_KENH1a 97·0 (số ca không đổi — SỐ CA ở mục 5 giữ nguyên).
