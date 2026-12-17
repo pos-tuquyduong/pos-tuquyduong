@@ -430,12 +430,14 @@ async function duLieuTay() {
   const kho = createClient({ url: 'file:' + path.join(TAM, 'i2.db') });
   const q = async (sql, a = []) => (await kho.execute({ sql, args: a })).rows;
   await q('CREATE TABLE pos_orders (id INTEGER PRIMARY KEY, code TEXT)');
-  await q('CREATE TABLE pos_signup_codes (id INTEGER PRIMARY KEY, code TEXT, order_id INTEGER, claimed_at TEXT, diem_nhan_luc TEXT)');
+  await q('CREATE TABLE pos_signup_codes (id INTEGER PRIMARY KEY, code TEXT, order_id INTEGER, claimed_at TEXT, diem_nhan_luc TEXT, nhap_luc TEXT)');   // nhap_luc: bước 095
   await q("INSERT INTO pos_orders (id, code) VALUES (1, 'D1')");
   await q("INSERT INTO pos_signup_codes (code, order_id) VALUES ('MA1', 1)");
   // P26c (H5): xoá đơn giữ mã ĐÃ dùng làm vết — không tính mồ côi (đã claim / đã nhân điểm).
   await q("INSERT INTO pos_signup_codes (code, order_id, claimed_at) VALUES ('DUNG1', 98, '2026-10-12')");
   await q("INSERT INTO pos_signup_codes (code, order_id, diem_nhan_luc) VALUES ('DUNG2', 98, '2026-10-12')");
+  // LAM-TRON-1b: mã chỉ nhận tiền thừa qua App (nhap_luc, không diem_nhan_luc) — xoá đơn cũng giữ làm vết
+  await q("INSERT INTO pos_signup_codes (code, order_id, nhap_luc) VALUES ('DUNG3', 98, '2026-12-17T10:05:30')");
   const { BAT_BIEN, DIEM_KHI_THU_TU: MOC, HUY_TRU_DIEM_TU: MOC_HUY, DIEM_THAT_TU: MOC_THAT } = require(path.join(GL, 'bat_bien.js'));
   const sach = await BAT_BIEN.I2(q, {});
   k('mã gắn đơn có thật; mã ĐÃ dùng của đơn đã xoá → I2 ra 0 dòng', sach.length === 0, JSON.stringify(sach));
