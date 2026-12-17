@@ -66,13 +66,14 @@ async function capNhatGiaHan(tx, nlIds) {
   }
 }
 
-/** Thẻ: lịch sử lô (mới nhất trên, ẩn lô của phiếu đã huỷ) + điền sẵn theo lô nhận trước. nl = { id, he_so_doi, don_vi_hien, don_vi_luu }, qc = quy cách bật.
+/** Thẻ: lịch sử lô (mới nhất trên, ẩn lô của phiếu đã huỷ) + điền sẵn theo lô nhận trước. tru_cuoi bỏ dòng chuyển lô (KHO-2c — sửa phiếu, không phải lần dùng). nl = { id, he_so_doi, don_vi_hien, don_vi_luu }, qc = quy cách bật.
  *  Khoá giá dùng tên trong tinh.KHOA_GIA (gia_von, don_gia) → nhân viên được gỡ bằng boGia. */
 async function lichSuLo(csdl, nl, qc) {
   const so = await soLo(csdl, [nl.id]);
   const ds = await csdl.query(`SELECT l.*, p.trang_thai, p.nguoi_tao, c.ten AS nha_cung_cap, d.so_go, d.don_vi_go,
     (SELECT COALESCE(SUM(x.so_luong), 0) FROM kho_phieu_dong x JOIN kho_phieu p ON p.id = x.phieu_id WHERE x.lo_id = l.id AND ${DA_DUYET}) AS con,
-    (SELECT MAX(COALESCE(x.luc, p.tao_luc)) FROM kho_phieu_dong x JOIN kho_phieu p ON p.id = x.phieu_id WHERE x.lo_id = l.id AND x.so_luong < 0 AND ${DA_DUYET}) AS tru_cuoi
+    (SELECT MAX(COALESCE(x.luc, p.tao_luc)) FROM kho_phieu_dong x JOIN kho_phieu p ON p.id = x.phieu_id WHERE x.lo_id = l.id AND x.so_luong < 0
+      AND COALESCE(x.loai, '') <> 'chuyen_lo' AND ${DA_DUYET}) AS tru_cuoi
     FROM kho_lo l LEFT JOIN kho_phieu p ON p.id = l.phieu_id LEFT JOIN kho_nha_cung_cap c ON c.id = p.nha_cung_cap_id
     LEFT JOIN kho_phieu_dong d ON d.lo_id = l.id AND d.loai = 'nhap' WHERE l.nguyen_lieu_id = ? AND COALESCE(p.trang_thai, '') <> 'huy'`, [nl.id]);
   const hien = (x) => tinh.doiDonVi(Number(x), nl.he_so_doi || 1);

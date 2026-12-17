@@ -924,6 +924,7 @@ chayBaiThat('cong_cu/thu_DOISOAT1.js');   // DOI-SOAT-1: màn Đối soát (bấ
 chayBaiThat('cong_cu/thu_KHO1.js');   // KHO-1: bảng kho, nâng cấp dữ liệu đánh số, nhập SX, đường /api/pos/kho
 chayBaiThat('cong_cu/thu_KHO2a.js');   // KHO-2a: pha chế, phiếu xuất có duyệt, thành phẩm vào kho, tồn, danh sách phiếu
 chayBaiThat('cong_cu/thu_KHO2b.js');   // KHO-2b: đặt hàng có hạn mức, nhận hàng người khác duyệt, xử lý phát sinh, tồn
+chayBaiThat('cong_cu/thu_KHO2c.js');   // KHO-2c: sửa phiếu khi lô đã dùng bớt (còn = mới − đã dùng), lô đã dùng không huỷ
 chayBaiThat('cong_cu/thu_KHO3a.js');   // KHO-3a: menu từ POS, bán trừ kho POS cùng giao dịch, giữ hàng, lưới an toàn, gỡ SX
 chayBaiThat('cong_cu/thu_KHOGON1.js');   // KHO-GON-1: việc hôm nay, kiểm kê tối đếm mù / bàn giao sáng (phiếu KK), chỉnh tồn tay, diễn biến
 chayBaiThat('cong_cu/thu_KHOGON2.js');   // KHO-GON-2: pha chế theo kho (tối đa, chặn thiếu, món nồi, trừ lô gói), ảnh hoá đơn phiếu nhận, thẻ nguyên liệu, nhận cộng ngay
@@ -940,6 +941,7 @@ chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới
 chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho (80mm / A5 / A4, số bản), ô khổ hoá đơn mặc định ghi đúng khoá
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
+chayBaiThat('cong_cu/thu_MANKHACH2a.js');   // MANKHACH-2a: màn khách lúc rảnh — danh sách phát ảnh (tải lên) / video YouTube (tắt tiếng), xen kẽ với trang cũ, chỉ chủ quán tải / xoá ảnh
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
@@ -1105,6 +1107,7 @@ chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);   // IN-CHU-1: màn Cài đặt h
 chayBaiThat('cong_cu/thu_HIENTHI1.js', MT_SACH);   // HIEN-THI-1: điện thoại — màn Bán hàng co giãn (khung chính cột flex cao đúng màn, .bh lấy phần còn lại): thanh "Xem giỏ" / khung giỏ / nút cuối nằm trọn trên thanh đáy + nút tròn dù có 0 / 1 / 2 dải phía trên; tấm chọn món chừa vạch Home; phần đo Chromium chạy khi có trình duyệt
 chayBaiThat('cong_cu/thu_CANDUYET2.js', MT_SACH);   // CAN-DUYET-2: chỉnh ví · cấp / thu hồi Kim Cương · huỷ gift card qua Cần duyệt (một yêu cầu chờ, duyệt một lần, kiểm lại lúc duyệt, quản lý mật khẩu khi cài ql)
 chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH);   // LAM-TRON-1: tiền mặt làm tròn 1.000đ — bảng viết tay, phiên + POST /orders, ví lẻ cùng giao dịch, mã bill trong giao dịch, huỷ / đơn thử, két + khối đối soát, I21
+chayBaiThat('cong_cu/thu_LAMLAI1.js', MT_SACH);   // LAM-LAI-1: làm lại ly — kho như bán (phiếu lam_lai, cỡ + topping), tiền đơn không đổi, in LÀM LẠI (to_so âm), hạn mức nội bộ CHUNG + người duyệt được chọn, trần số ly, huỷ đơn không trả phần làm lại, Đối soát Hao hụt
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
