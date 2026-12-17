@@ -2,7 +2,7 @@
  * Bước 095 (LAM-TRON-1b): khách vãng lai nhập mã 8 số trên bill vào App (POST /api/kh/nhap-ma-bill). Chạy lại không đổi gì.
  * - pos_signup_codes.nhap_luc / nhap_phone / nhap_kq: lần nhận qua cửa mới — lúc, SĐT người nhận (token), kết quả JSON { diem, he_so, ly_do_diem,
  *   tien_thua } (gửi lại trả y nguyên; bất biến I8 đọc he_so). Không chứa SĐT trong nhap_kq.
- * - Tắt "ưu đãi khách mới qua mã bill" (chủ quán duyệt X4): signup_enabled = '0' (thẻ ở Cài đặt đã bỏ — không chỗ bật lại).
+ * - Tắt "ưu đãi khách mới qua mã bill" (chủ quán duyệt X4): signup_enabled = '0'. Cài đặt bỏ công tắc bật (không chỗ bật lại); thẻ cũ còn, đổi tên "chương trình cũ — đã tắt".
  * - QR trên bill = trang tải App, không mang mã (X5): invoice_kh_url = DUONG_TAI_APP CHỈ khi ô đang trống hoặc còn `{ma}`; chữ cạnh QR và chữ ô mã
  *   (giờ hết hạn in dòng riêng dưới mã ở quầy; câu cũ "nhập trong {gio} giờ" bỏ) đổi CHỈ khi còn đúng câu mặc định cũ (chủ quán chưa sửa). Đổi dữ liệu → chép _sao_luu_095_pos_settings trước (khuôn bước 004).
  */

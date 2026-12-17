@@ -607,7 +607,8 @@ async function main() {
         (h.match(/.{0,60}Nhập mã trong App.{0,30}/s) || ['(không có dòng)'])[0]);
     } else khong('I1b');
     const st = docTep(path.join(CLIENT, 'pages', 'Settings.jsx')), kh = docTep(path.join(CLIENT, 'pages', 'Customers.jsx'));
-    k('I2 Cài đặt không còn thẻ "Ưu đãi khách mới" (không chỗ bật lại)', !!st && !/Ưu đãi khách mới/.test(st), (st.match(/.{0,40}Ưu đãi khách mới.{0,20}/) || [''])[0]);
+    k('I2 Cài đặt: thẻ cũ không còn chữ "Ưu đãi khách mới" và không còn công tắc signup_enabled (không chỗ bật lại)', !!st && !/Ưu đãi khách mới/.test(st)
+      && !/signup_enabled/.test(st), (st.match(/.{0,40}Ưu đãi khách mới.{0,20}/) || [''])[0]);
     k('I3 Thêm khách không còn ô mã bill (không gọi /signup-codes/claim)', !!kh && !/signup-codes\/claim/.test(kh), (kh.match(/.{0,40}signup-codes\/claim.{0,20}/) || [''])[0]);
   }
 

@@ -25,7 +25,7 @@ B = 'thu_LAMTRON1b.js'
 CON_HAN = 'return !!het && msGio(bayGio) <= msGio(het);'
 CHOT = "WHERE id = ? AND nhap_luc IS NULL\n      AND EXISTS (SELECT 1 FROM pos_orders WHERE id = ? AND status = 'completed')"
 GHI_VI_THUA = "if (r.changes === 1) {\n        await ghiVi(tx, { phone, ten: null, loai: 'tien_thua'"
-CAU_BILL = 'signup_loi: `Nhập mã trong App trước ${gioHetChu(het)}`'
+CAU_BILL = 'signup_loi: `Nhập mã trong App trước ${gioHetChu(m.het_han_luc)}`'
 CHO_DS = "tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at)"
 BAO_XONG = 'baoXong(`Đã thêm khách ${formData.name || formData.phone}.`);'
 
@@ -64,9 +64,9 @@ DOT_BIEN = [
   ('VS-LAN-X1-GHI-SDT', [(SC, "lyDo: 'SDT_DA_NHAN', ghiSdt: false", "lyDo: 'SDT_DA_NHAN', ghiSdt: true", 1)], r'✗ C8 ', B),   # chiếm chỉ-lần-đầu hỏng → 409 (C8)
   # ── tạo đơn / huỷ / xoá (routes/orders.js) ──
   ('BV-S7-TRA-MA', [(O, 'signup_code: phone ? null : signupCode,', 'signup_code: signupCode,', 1)], r'✗ B4 ', B),
-  ('VS-CAU-BILL-KHONG-GIO', [(O, CAU_BILL, 'signup_loi: `Nhập mã trong App trong ${ch.hanGio} giờ`', 1)], r'✗ B3 ', B),
-  ('BV-HET-HAN-POST-ORDERS', [(O, "signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: het }", "signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null }", 1),
-                              (O, "signup_nhan: coDiem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: het,", "signup_nhan: coDiem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA',", 1)],
+  ('VS-CAU-BILL-KHONG-GIO', [(O, CAU_BILL, 'signup_loi: `Nhập mã trong App trong 24 giờ`', 1)], r'✗ B3 ', B),
+  ('BV-HET-HAN-POST-ORDERS', [(O, 'signup_code: null, ma_bill_het_han: m.het_han_luc }', 'signup_code: null }', 1),
+                              (O, "'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: m.het_han_luc,", "'MÃ NHẬN TIỀN THỪA',", 1)],
    r'✗ B3 ', B),
   ('BV-DON-THU-THU-HOI-DA-NHAN', [(O, "if (thu && order.tien_le_trang_thai === 'da_nhan') {", 'if (false) {', 1)], r'✗ G1 ', B),
   ('BV-XOA-DON-GIU-MA', [(O, 'AND diem_nhan_luc IS NULL AND nhap_luc IS NULL", [order.id]', 'AND diem_nhan_luc IS NULL", [order.id]', 1)], r'✗ G3 ', B),
@@ -122,6 +122,17 @@ DOT_BIEN = [
   ('BV-MAU-XEM-HET-HAN', [(QH, "diem: 7, han_gio: 24, het_han_luc: '2026-01-02T09:30:00' }", 'diem: 7, han_gio: 24 }', 1)], r'✗ B6c ', B),
   ('BV-IP-CAU-DU-PHONG-CU', [(QIP, "{data.signup_loi && <div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi}</div>}",
                              "<div style={{ color: '#666', fontSize: '0.85em' }}>{data.signup_loi || 'Tạo tài khoản app trong 24h để nhận ưu đãi'}</div>", 1)], r'✗ I1c ', B),
+  # ── soát vòng 3 (vòng sửa 4) ──
+  # kế hoạch §8 hứa "hạn đo bằng Date.now trần": Render chạy UTC, giờ lưu là giờ VN không hậu tố → mã sống thêm 7 giờ
+  ('VS-HAN-DATE-NOW-TRAN', [(MB, CON_HAN, 'return !!het && Date.now() <= msGio(het);', 1)], r'✗ (A7|C6) ', B),
+  # tờ dự phòng: CÙNG vị từ ô mã với bill chính (dungMaNhanDiem)
+  ('VS-DU-PHONG-HUA-KHI-KHONG-CO', [(O, 'if (!m.diem && !thua) return { signup_code: null', 'if (false) return { signup_code: null', 1)], r'✗ B3c ', B),
+  ('BV-DU-PHONG-MA-DON-HANG', [(O, 'signup_code: null, ma_bill_het_han: m.het_han_luc }', "signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: m.het_han_luc }", 1)],
+   r'✗ B3c ', B),
+  ('VS-DU-PHONG-LUON-DIEM', [(O, "signup_nhan: m.diem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA'", "signup_nhan: 'MÃ NHẬN ĐIỂM'", 1)], r'✗ B3d ', B),
+  # Cài đặt không còn công tắc bật lại chương trình ưu đãi
+  ('VS-CAI-DAT-CONG-TAC', [(QST, 'Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>',
+                           'Mã giảm giá khách mới (chương trình cũ — đã tắt)</div>{String(signupCfg.signup_enabled)}', 1)], r'✗ I2 ', B),
 ]
 
 

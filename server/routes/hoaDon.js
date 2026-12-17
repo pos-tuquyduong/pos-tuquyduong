@@ -205,5 +205,6 @@ router.get('/:id', authenticate, async (req, res) => {
 module.exports = router;
 module.exports.KHONG_AN_DUOC = KHONG_AN_DUOC;
 module.exports.dungHoaDon = dungHoaDon;
+module.exports.dungMaNhanDiem = dungMaNhanDiem;   // LAM-TRON-1b: tờ dự phòng (POST /orders) dùng CÙNG vị từ ô mã
 module.exports.dungThanhToan = dungThanhToan;
 module.exports.tinhGiam = tinhGiam;

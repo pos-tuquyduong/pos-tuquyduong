@@ -38,8 +38,9 @@ const { readFlashState } = require("../utils/flashState");
 const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
 const coLy = require("../utils/coLy");   // CO-LY-1: giá theo (món, cỡ) — một hàm cho mọi đường tạo đơn
 const { getMembershipStatus, isTierUsable, goiBanDuoc, hanSauDong } = require("../utils/membershipStatus");
-const { kiemDonCuaMa, docCauHinhNhanDiem, maBillCuaVoucher } = require("./signup-codes"); // P20b: voucher từ mã bill — cùng phép kiểm với /claim, /nhan-diem; P22-23: hệ số nhân điểm
-const { ghiMaBill, hetHanMa, gioHetChu } = require("../utils/maBill");   // LAM-TRON-1b: mã bill 8 chữ số — một chỗ sinh + hạn
+const { kiemDonCuaMa, maBillCuaVoucher } = require("./signup-codes"); // P20b: voucher từ mã bill — cùng phép kiểm với /claim, /nhan-diem
+const { dungMaNhanDiem } = require("./hoaDon");   // LAM-TRON-1b: tờ dự phòng — CÙNG vị từ ô mã với bill chính
+const { ghiMaBill, gioHetChu } = require("../utils/maBill");   // LAM-TRON-1b: mã bill 8 chữ số — một chỗ sinh + hạn
 
 const router = express.Router();
 
@@ -1539,17 +1540,17 @@ async function taoDonGoc(req, res, phien = null) {
         so_du_vi_sau: soDuViSau,
         // POS-NHANDIEM-UI-v1 → LAM-TRON-1b: chữ ô mã của tờ dự phòng dựng sẵn ở máy chủ — khách vãng lai nhập mã 8 số trong App trước giờ hết hạn để
         // nhận điểm (× hệ số, hoặc ×1 khi nhân điểm tắt) + tiền thừa. Ưu đãi khách mới qua mã bill đã tắt (bước 095).
+        // Có ô hay không: CÙNG vị từ với bill chính (hoaDon.js dungMaNhanDiem — đơn đủ điểm, đã thu, Flash, tiền thừa chờ) — không dựng biểu thức riêng.
         ...(await (async () => {
           try {
             if (!signupCode || phone) return {};
-            const ch = await docCauHinhNhanDiem();
-            const het = hetHanMa(now, ch.hanGio);
-            const loy = (await queryOne("SELECT value FROM pos_settings WHERE key = 'loyalty_enabled'"))?.value;
-            const coDiem = (loy === '1' || loy === 'true') && !flashApplied;   // P22-23: đơn Flash 0 điểm — bill không hứa điểm
-            const thua = tron?.trang_thai === 'cho' ? tron.lam_tron : 0;
-            if (!coDiem && !thua) return { signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: het };
-            return { signup_nhan: coDiem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: het,
-              signup_loi: `Nhập mã trong App trước ${gioHetChu(het)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') };
+            const don = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
+            const m = don && await dungMaNhanDiem(don);
+            if (!m) return {};
+            const thua = m.tien_thua || 0;
+            if (!m.diem && !thua) return { signup_code: null, ma_bill_het_han: m.het_han_luc };   // không có gì để nhận → như bill chính: không ô mã
+            return { signup_nhan: m.diem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: m.het_han_luc,
+              signup_loi: `Nhập mã trong App trước ${gioHetChu(m.het_han_luc)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') };
           } catch (e) {
             return {};   // lỗi đọc cấu hình KHÔNG được làm hỏng việc tạo đơn
           }
