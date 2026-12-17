@@ -41,11 +41,10 @@ const BAT_BIEN = {
   // (viec/P26b/dot_bien.py chạy thử). KB12 KHÔNG phủ (không dùng mã).
   async I1(q) {
     const ds = await q(`SELECT s.code, o.code AS don, o.status, o.payment_status, o.cancelled_at,
-        CASE WHEN s.claimed_at IS NULL THEN s.diem_nhan_luc WHEN s.diem_nhan_luc IS NULL THEN s.claimed_at
-             ELSE MIN(s.claimed_at, s.diem_nhan_luc) END AS luc_dung,
+        MIN(COALESCE(s.claimed_at, '9999'), COALESCE(s.diem_nhan_luc, '9999'), COALESCE(s.nhap_luc, '9999')) AS luc_dung,
         (SELECT MAX(r.processed_at) FROM pos_refund_requests r WHERE r.order_id = o.id AND r.status = 'approved') AS luc_hoan
       FROM pos_signup_codes s JOIN pos_orders o ON o.id = s.order_id
-      WHERE s.claimed_at IS NOT NULL OR s.diem_nhan_luc IS NOT NULL`);
+      WHERE s.claimed_at IS NOT NULL OR s.diem_nhan_luc IS NOT NULL OR s.nhap_luc IS NOT NULL`);
     return ds.filter((r) => !(r.payment_status === 'paid' && (r.status === 'completed'
       || (r.status === 'cancelled' && String(r.cancelled_at) >= String(r.luc_dung))
       || (r.status === 'refunded' && String(r.luc_hoan) >= String(r.luc_dung)))))
@@ -54,7 +53,7 @@ const BAT_BIEN = {
   // I2 — không có mã bill CHƯA dùng mồ côi (không gắn đơn, hoặc đơn không còn). P26c (H5): xoá đơn giữ mã ĐÃ dùng làm vết.
   async I2(q) {
     const ds = await q(`SELECT s.code, s.order_id FROM pos_signup_codes s LEFT JOIN pos_orders o ON o.id = s.order_id
-      WHERE o.id IS NULL AND s.claimed_at IS NULL AND s.diem_nhan_luc IS NULL`);
+      WHERE o.id IS NULL AND s.claimed_at IS NULL AND s.diem_nhan_luc IS NULL AND s.nhap_luc IS NULL`);
     return ds.map((r) => `mã ${r.code} mồ côi (order_id ${r.order_id})`);
   },
   // I3 — không có đơn ở trạng thái lạ; trạng thái tiền khớp số nợ.
