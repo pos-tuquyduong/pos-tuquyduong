@@ -108,6 +108,10 @@ async function main() {
   const pb = (md.match(/^PHIEN_BAN: (\d+)$/m) || [])[1];
   k(`PHIEN_BAN: ${pb} = phien_ban ${HD.phien_ban}`, Number(pb) === HD.phien_ban);
   k(`nhật ký có dòng "- v${HD.phien_ban} ·"`, new RegExp(`^- v${HD.phien_ban} ·`, 'm').test(cat(md, '## Nhật ký')));
+  // v60 (LAM-TRON-1b): cửa nhập mã bill 8 số có ở CẢ code lẫn khối máy đọc (cùng hai mã lỗi mới) — bài sửa thường: đỏ trên gốc v59
+  k('v60: cửa POST /nhap-ma-bill có trong kh/index.js và khối máy đọc; ma_loi có MA_SAI_DANG, DON_DA_TICH_DIEM',
+    doc('server/routes/kh/index.js').includes("router.post('/nhap-ma-bill'") && HD.cua.some((c) => ten(c) === 'POST /nhap-ma-bill')
+    && ['MA_SAI_DANG', 'DON_DA_TICH_DIEM'].every((m) => HD.ma_loi.includes(m)), String(HD.phien_ban));
   const bangChu = cat(md, '## Các cửa', '## Mã lỗi');
   const thieuDong = HD.cua.filter((c) => !bangChu.includes('`' + ten(c) + '`'));
   k(`mỗi cửa của khối máy đọc có một dòng trong bảng chữ (${HD.cua.length} cửa)`, thieuDong.length === 0, thieuDong.map(ten).join(', '));
