@@ -114,8 +114,9 @@ Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.j
 ### Lệch kế hoạch (ghi để chủ quán biết)
 - Màn GIỎ của màn khách (`ke_hoach.md` §8 dòng màn khách) **chưa** hiện số đã tròn khi quầy chọn Tiền mặt — phải gửi cách trả qua `baoGio` (đụng khung QUET-2);
   máy để nguyên cho gọn. Màn khách chỉ có màn "cảm ơn" hiện số đã tròn (F1). Khách có tài khoản luôn tròn LÊN và phần lẻ vào ví — không mất tiền.
-- `InvoicePrint` / `InvoicePreview` bố cục CŨ (dự phòng) không thêm dòng làm tròn: dòng "Tiền thối" dùng `change_amount` máy chủ (đã đúng số thật); tờ mới HD-1
-  (`dungHoaDon`) có đủ dòng.
+- ~~`InvoicePrint` / `InvoicePreview` bố cục CŨ (dự phòng) không thêm dòng làm tròn~~ — đã làm ở vòng sửa 1 + 2 (dòng "Làm tròn (tiền mặt)" + "Tiền mặt thu", I7).
+- Lịch sử ví (App KH) ghi nhãn "Tiền lẻ làm tròn đơn tiền mặt" + `ma_don`, không phải chuỗi "Tiền lẻ đơn #…" như `ke_hoach.md` — cùng thông tin, hợp đồng v59 ghi
+  đúng nhãn đang có (soát vòng 2).
 
 ## Phiên `tiep` 17.12 chiều (sau khi chat duyệt Q2)
 - Hook mở phiên kéo `1c30f40f → b76935e3`. Bước 1: nhánh `viec/LAM-TRON-1`, cây sạch, HEAD `b76935e3` = FETCH_HEAD `b76935e3`.
@@ -211,9 +212,9 @@ BÀI HỌC:
 | 4 POST /orders không kiểm khách đưa | `orders.js` cùng cổng `TIEN_KHACH_DUA_THIEU` khi có làm tròn ≠ 0 và có ghi tiền khách đưa (không ghi → như cũ; tròn sẵn → như cũ) | B11b · B11c (K5 tròn xuống) — BV-THANG-KHACH-DUA · VS-THANG-SO-THO · VS-THANG-SIET |
 | 5 thu_LAMTRON1 chưa vào `npm test` | `kiem_tra_truoc_khi_giao.js` thêm `chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH)` (THÊM phép, §6) | `npm test` |
 | 6 ba vị từ nạp / gift | máy chủ: `taoDonGoc` gọi `donKhongLamTron({ goi_nap_id, gift_card })` — một hàm cho phiên + đơn. Quầy (`BanHangMoi` / `ThuTien`) chỉ hiển thị, giữ cờ sẵn có của màn (không import được hàm máy chủ) | VS-TAO-DON-NAP-TRON (mẫu mới) |
-| 7 tờ dự phòng `InvoicePreview` | thêm dòng "Làm tròn (tiền mặt) ±" + "Tiền mặt thu" khi `lam_tron` ≠ 0 | I7 (soi tĩnh — JSX không chạy được trong bài, như thu_GIAMDOT1 C12b) — BV-IN-DU-PHONG-LAM-TRON |
+| 7 tờ dự phòng `InvoicePreview` | thêm dòng "Làm tròn (tiền mặt) ±" + "Tiền mặt thu" khi `lam_tron` ≠ 0 | I7 (soi tĩnh) — BV-IN-DU-PHONG-LAM-TRON. **[Sửa ở vòng 2]** câu cũ "JSX không chạy được trong bài" là SAI: kho đã có khuôn vẽ thật (thu_SODIACHI1_GD `napThat`, 23 bài dùng renderToStaticMarkup); sửa chỗ vẽ mà quên chỗ truyền (InvoicePrint `orderData`) — xem vòng sửa 2 |
 | 8 màn kết thúc "còn 0" | `BanHangMoi` cộng `lam_tron` khi `tien_le_trang_thai = 'vao_vi'` (đọc đơn vừa ghi) | I6 (soi tĩnh) — BV-KET-THUC-VI-LE |
-| 9 `tiers.js` GET còn round_to · doiSoat require routes · de_xuat_* | KHÔNG sửa trong việc này — GET /tiers trả round_to được 6 bài cũ dùng làm dữ liệu giả (thu_ANHAPP1 / ANHTHE1 / ANHXEM1 / HANG1 / KHTHE1) + NHATKYCAIDAT1 T11g khoá chụp `tier_round_to`: dọn là đổi 6 bài ngoài mục tiêu → Phát hiện. 3 file `de_xuat_*` giữ làm hồ sơ (chat đã duyệt theo đúng file đó) | — |
+| 9 `tiers.js` GET còn round_to · doiSoat require routes · de_xuat_* | KHÔNG sửa trong việc này. **[Lý do sửa ở vòng 2 — câu cũ nói quá]** ANHAPP1 / ANHTHE1 / ANHXEM1 chỉ dùng round_to làm dữ liệu giả phía quầy, HANG1 / KHTHE1 gửi round_to mà máy chủ bỏ qua — 5 bài đó KHÔNG đỏ khi dọn; lý do thật duy nhất: NHATKYCAIDAT1 T11g khoá chụp `tier_round_*` (nhật ký cài đặt) → dọn GET + nhật ký cùng nhau ở việc sau → Phát hiện. 3 file `de_xuat_*` giữ làm hồ sơ (chat đã duyệt theo đúng file đó) | — |
 | nghi ngờ thưởng nạp ở thu hồi tiền lẻ | giữ chia theo tỉ lệ: bất biến ví (bat_bien.js "thưởng trong 0…số dư") được giữ bởi chính cách chia này; ép `thuong: 0` có thể làm thưởng > số dư khi ví về âm (X6) → Phát hiện | — |
 | nghi ngờ báo cáo ngày "Tiền mặt" | không đổi — phiếu mục 8: doanh thu báo cáo = tiền hàng; két = Đối soát → Phát hiện (chủ quán quyết có thêm dòng ở Báo cáo) | — |
 | nghi ngờ ví cho SĐT lạ | `ghiVi` tạo ví cho SĐT chưa có từ trước việc này (trả ví / hoàn); quầy chỉ chọn khách có sẵn → Phát hiện | — |
@@ -314,6 +315,23 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3): cổng so ngưỡng tiền (khách đưa ≥ số tròn) luôn có ca ngay dưới 1đ và ca đúng bằng.
 ```
 
+### Vòng sửa 2 (17.12 tối)
+| Lỗi soát vòng 2 | Xử lý | Ca / đột biến |
+|---|---|---|
+| 1 tờ dự phòng không in dòng làm tròn (InvoicePrint `orderData` thiếu trường) | `InvoicePrint.jsx` `orderData` thêm `cash_amount` + `lam_tron` (`6edb8975`); build `0c271d2a` | I7 · I7b · I7c — BV-IN-DU-PHONG-TRUYEN · VS-IN-DU-PHONG-THIEU-TM · VS-IN-DU-PHONG-DAU · VS-IN-DU-PHONG-LUON-VE (+ BV-IN-DU-PHONG-LAM-TRON giữ) |
+| 2 I6 / I7 xanh oan (dò chuỗi) | I7 vẽ THẬT `InvoicePrint` (esbuild + renderToStaticMarkup, khuôn thu_SODIACHI1_GD `napThat`): +250 / 43.000, −250 / 42.000, K5 NULL không dòng. I6: phép tính "còn" rút thành hàm thuần `soDuSauDon` (`BanHang/tinh.js`, `28da3793`), bài chạy hàm với 3 bộ số viết tay + I6b (K5 không trừ tài khoản → không vẽ); màn gọi đúng hàm (`bfe1c127`) | I6 · I6b — BV-KET-THUC-VI-LE (neo tinh.js) · BV-KET-THUC-GOI-HAM · VS-KET-THUC-LUON-VE |
+| 3 câu "JSX không chạy được trong bài" sai | sửa trong bảng vòng sửa 1 (ghi rõ sai) | — |
+| 4 lý do không dọn round_to nói quá | sửa câu lý do (bảng vòng sửa 1 + Phát hiện): chỉ NHATKYCAIDAT1 T11g là lý do thật | — |
+| 5 ThuTien / BanHangMoi tính `tienMatQuay` hai chỗ | KHÔNG đổi giao diện prop: hai chỗ gọi CÙNG hàm `tienMatQuay` với CÙNG đầu vào — `laNap` / `laGift` / `khach` của ThuTien là đúng prop BanHangMoi truyền (`BanHangMoi.jsx` dòng `<ThuTien … laNap={laNap} … laGift={laGift}`; `donRieng = laNap \|\| laGift`). Chuyển `tm` thành prop phải sửa 8 bài cũ dựng ThuTien (BH2, GIAODIEN4, KETNOI1, KHACHCK1, KHNAP1, QUATANG1, QUAYUI1, VOUCHER2) — ngoài mục tiêu; lệch hai bên thì nút thu không sáng / phiên "tính lại" (không thu sai tiền — máy chủ tự tính) → Phát hiện | A5 · A6 · B1 (phiên so `tmQuay`) |
+| 6 ngưỡng khách đưa thiếu ca ngay dưới | B11d: đưa 42.999 → 400 (B11 = đúng bằng 43.000 → qua) | B11d — VS-THANG-NGUONG-1D |
+| nghi ngờ câu lịch sử ví "Tiền lẻ đơn #…" | lịch sử ví trả nhãn "Tiền lẻ làm tròn đơn tiền mặt" + `ma_don` = mã đơn (`lichSuVi.js`, B5d) — cùng thông tin, hợp đồng v59 ghi đúng câu này; dòng ví vẫn ghi chú `Tiền lẻ đơn <mã>` (`orders.js` `ghiVi`) → ghi "Lệch kế hoạch" | B5d |
+| nghi ngờ `ghiMaBill` trả null sau 5 lần trùng | xác suất ~0 (887 triệu tổ hợp); không dựng được ca đỏ tất định (sinh mã ngẫu nhiên, không có chỗ tiêm) → KHÔNG sửa mù (luật: bài đỏ trước) → Phát hiện | — |
+| nghi ngờ cổng đường thẳng chỉ khi lam_tron ≠ 0 | có từ trước (đường thẳng không cổng khách đưa khi không làm tròn); quầy không gọi POST /orders → Phát hiện | — |
+| nghi ngờ màn kết thúc khi `ordersApi.get` hỏng | hiếm (đơn đã ghi, chỉ là số "còn" trên màn — bill in tải lại theo id) → Phát hiện | — |
+- Bài 71 → 75 ca (B11d, I6b, I7b, I7c; I6 / I7 viết lại). Trên code vòng sửa 1 (bài mới `1ab04a47`): 71 · 4 hỏng (I6, I6b, I7, I7b) — đỏ đúng lỗi soát. Sau vá: 75/0.
+  Gốc: 12 · 63 hỏng (`bang_chung_do.txt`).
+- Đột biến mới chạy riêng (HEAD `3cb839e3`): đối chứng 75/0 · 9 tên · BẮT 9.
+
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
   Python đi vòng người gác — đã hoàn lại).
@@ -321,14 +339,20 @@ BÀI HỌC:
   (Q2 thiếu `thu_gia_lap.js` → phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
 
 ## Phát hiện
-- (vòng sửa 1) `server/routes/tiers.js` GET vẫn trả `round_to` / `round_mode`, `ROUND_ALLOWED`, nhật ký chụp `tier_round_*`: không còn màn nào dùng; dọn ở việc
-  sau (kéo theo dữ liệu giả của thu_ANHAPP1 / ANHTHE1 / ANHXEM1 / HANG1 / KHTHE1 và NHATKYCAIDAT1 T11g).
+- (vòng sửa 1, lý do sửa ở vòng 2) `server/routes/tiers.js` GET vẫn trả `round_to` / `round_mode`, `ROUND_ALLOWED`, nhật ký chụp `tier_round_*`: không còn màn nào
+  dùng (code chết — LUAT §3); dọn ở việc sau cùng NHATKYCAIDAT1 T11g (khoá chụp `tier_round_*`). 5 bài ANHAPP1 / ANHTHE1 / ANHXEM1 / HANG1 / KHTHE1 không bị kéo theo.
 - (vòng sửa 1) `server/utils/doiSoat.js` require `../routes/signup-codes` (docCauHinhNhanDiem) — ngược tầng (LUAT §3); chuyển hàm sang utils ở việc sau.
 - (vòng sửa 1) Thu hồi tiền lẻ đơn thử (`huyTienLe`) chia phần trừ theo tỉ lệ thưởng nạp của ví (`ghiVi` mặc định) trong khi lúc cộng là tiền nạp — lệch vài đồng
   giữa ngăn thưởng / nạp ở khách có thưởng; giữ vì bất biến "thưởng trong 0…số dư". Chủ quán muốn khác thì mở việc.
 - (vòng sửa 1) Báo cáo ngày (`reports.js`, `Reports.jsx`) ô "Tiền mặt" = `cash_amount` (tiền hàng phần tiền mặt), không gồm làm tròn; két thật ở màn Đối soát.
   Chủ quán muốn Báo cáo có dòng "Làm tròn tiền mặt" thì mở việc.
 - (vòng sửa 1) `ghiVi` tạo ví cho SĐT chưa có trong `pos_customers` (có từ trước — mọi đường trả / hoàn ví); làm tròn vào ví đi cùng đường đó.
+- (vòng sửa 2) Quầy tính tiền mặt đã tròn ở hai chỗ (`BanHangMoi.jsx` `tmQuay` để so phiên, `ThuTien.jsx` `tm` để vẽ nút) — cùng hàm, cùng đầu vào hôm nay; gom
+  thành một prop ở việc sau (phải sửa 8 bài cũ dựng ThuTien).
+- (vòng sửa 2) `orders.js` `ghiMaBill` trả null sau 5 lần trùng mã → đơn vãng lai `cho` ghi mà không có mã nhận tiền thừa (xác suất ~0). Đề xuất: ném lỗi
+  trong giao dịch khi `cho` mà không có mã (cùng hành vi I1), cần chỗ tiêm bộ sinh mã để có ca đỏ.
+- (vòng sửa 2, có từ trước) POST /orders thẳng chỉ kiểm "khách đưa đủ" khi có làm tròn ≠ 0; cổng phiên kiểm cả khi tròn sẵn. Quầy không gọi POST /orders.
+- (vòng sửa 2) Màn kết thúc: nếu đọc lại đơn (`ordersApi.get`) hỏng, dòng dự phòng không có `tien_le_trang_thai` → "còn" thiếu phần lẻ vào ví (chỉ hiển thị).
 - (vòng sửa 1, có từ trước) `thu_QUATANG1.js` trên HEAD 115 · 3 hỏng (D1, D2 "PHIEN_BAN 35", M2), không trong `npm test` — agent soát báo.
 - (17.12 chiều) Số phép bản mẫu thật là 326 (nay 345), không phải 186 như `CLAUDE.md` §3 / §9 ghi — `CLAUDE.md` máy không sửa; chat sửa khi ghi sổ.
 - (17.12 chiều) Chat chốt (b76935e3): 1a gộp trước 1b được (chưa khai trương 21.12; 1b phải gộp trước 21.12). Màn giỏ của màn khách chưa hiện số đã tròn →
