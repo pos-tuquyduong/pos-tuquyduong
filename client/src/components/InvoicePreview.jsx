@@ -751,6 +751,7 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         <div style={{ border: '1px dashed #000', padding: 4, marginTop: 6, textAlign: 'center' }}>
           <div style={{ fontWeight: 700 }}>{to.ma_diem.chu}</div>
           <div style={{ fontFamily: 'monospace', fontSize: '1.3em', letterSpacing: 1 }}>{to.ma_diem.ma}</div>
+          {to.ma_diem.han && <div style={{ fontSize: '0.85em' }}>{to.ma_diem.han}</div>}
         </div>
       )}
       {to.chan.length > 0 && (

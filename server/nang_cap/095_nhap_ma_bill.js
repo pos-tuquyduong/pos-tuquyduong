@@ -4,7 +4,7 @@
  *   tien_thua } (gửi lại trả y nguyên; bất biến I8 đọc he_so). Không chứa SĐT trong nhap_kq.
  * - Tắt "ưu đãi khách mới qua mã bill" (chủ quán duyệt X4): signup_enabled = '0' (thẻ ở Cài đặt đã bỏ — không chỗ bật lại).
  * - QR trên bill = trang tải App, không mang mã (X5): invoice_kh_url = DUONG_TAI_APP CHỈ khi ô đang trống hoặc còn `{ma}`; chữ cạnh QR và chữ ô mã
- *   (giờ hết hạn: {het_han} = "trước HH:mm dd/mm") đổi CHỈ khi còn đúng câu mặc định cũ (chủ quán chưa sửa). Đổi dữ liệu → chép _sao_luu_095_pos_settings trước (khuôn bước 004).
+ *   (giờ hết hạn in dòng riêng dưới mã ở quầy; câu cũ "nhập trong {gio} giờ" bỏ) đổi CHỈ khi còn đúng câu mặc định cũ (chủ quán chưa sửa). Đổi dữ liệu → chép _sao_luu_095_pos_settings trước (khuôn bước 004).
  */
 const { getNow } = require('../utils/helpers');
 
@@ -12,7 +12,7 @@ const DUONG_TAI_APP = 'https://tuquyduong.com/tai';
 const CHU_QR_CU = 'Quét để đăng ký tài khoản — mã điểm điền sẵn';
 const CHU_QR_MOI = 'Quét để tải App Tứ Quý Đường';
 const CHU_MA_DIEM_CU = 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)';
-const CHU_MA_DIEM_MOI = 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}';
+const CHU_MA_DIEM_MOI = 'MÃ NHẬN ĐIỂM +{diem} điểm';
 
 module.exports.chay = async (tx, { themCot }) => {
   // kho thử chỉ có bảng kho (không bảng POS) → bỏ qua, như 090

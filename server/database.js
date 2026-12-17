@@ -1236,7 +1236,7 @@ async function seedDefaultData() {
       ['invoice_chu_diem_doi', 'Đổi quà'],
       ['invoice_chu_diem_cong', 'Cộng đơn này'],
       ['invoice_chu_diem_co', 'Điểm hiện có'],
-      ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}'],   // LAM-TRON-1b: giờ hết hạn của mã
+      ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM +{diem} điểm'],   // LAM-TRON-1b: giờ hết hạn in dòng riêng dưới mã (quầy)
       ['invoice_chu_ma_uu_dai', 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)'],
       ['invoice_chu_cam_on', 'Cảm ơn {ten_khach}!'],
       ['invoice_chu_chinh_sach', 'Ly có vấn đề? Báo quầy trong ngày để đổi.'],
