@@ -122,12 +122,30 @@ Sau khi vá bản mẫu: 64 đạt · 0 hỏng; bash ban_mau_pos/chay_thu.sh →
   ✗ U4b báo cáo kênh THÁNG: không ô nhập (chỉ xem), vẫn có cột đã chuyển / lệch
 
 == 5. Sau khi vá (HEAD) ==
-  node cong_cu/thu_KENH1b.js   → THỬ KENH-1b: 92 đạt · 0 hỏng
+  node cong_cu/thu_KENH1b.js   → THỬ KENH-1b: 103 đạt · 0 hỏng (92 + 11 ca vòng sửa 1, mục 6)
   node cong_cu/thu_gia_lap.js  → 207 đạt · 0 hỏng
   node cong_cu/thu_DOISOAT1.js → 140 đạt · 0 hỏng
   node cong_cu/thu_KENH1a.js   → THỬ KENH-1a: 97 đạt · 0 hỏng (không đổi bài — đối chứng đường KENH-1a)
   bash ban_mau_pos/chay_thu.sh → TỔNG: 337 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_KENH1b.js: 92
+SỐ CA cong_cu/thu_KENH1b.js: 103
 SỐ CA cong_cu/thu_gia_lap.js: 207
 SỐ CA cong_cu/thu_DOISOAT1.js: 140
+
+== 6. Vòng sửa 1 (soát độc lập vòng 1): ô Giá riêng ở Cài đặt › Kênh bán · ghi chú sổ chuyển khi xoá tài khoản ==
+Bài thu_KENH1b.js thêm 11 ca (commit be3a345, trước khi vá), chép vào cây gốc 55278a2 rồi chạy:
+  $ node cong_cu/thu_KENH1b.js   (cây gốc)
+  THỬ KENH-1b: 15 đạt · 88 hỏng   (77 dòng ✗ ở mục 4 + 11 dòng dưới)
+  ✗ Q14 docGiaRieng("28.000") → {"gia":28000}  — "không có docGiaRieng"
+  ✗ Q14b docGiaRieng("1,500,000") → {"gia":1500000}  — "không có docGiaRieng"
+  ✗ Q14c docGiaRieng("28000") → {"gia":28000}  — "không có docGiaRieng"
+  ✗ Q14d docGiaRieng("") → {"gia":null}  — "không có docGiaRieng"
+  ✗ Q14e docGiaRieng("   ") → {"gia":null}  — "không có docGiaRieng"
+  ✗ Q14f docGiaRieng("0") → {"loi":"Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)"}  — "không có docGiaRieng"
+  ✗ Q14g docGiaRieng("1,5") → {"loi":"Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)"}  — "không có docGiaRieng"
+  ✗ Q14h docGiaRieng("abc") → {"loi":"Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)"}  — "không có docGiaRieng"
+  ✗ Q14i docGiaRieng("28.00") → {"loi":"Giá riêng là số đồng nguyên lớn hơn 0 (để trống = theo %)"}  — "không có docGiaRieng"
+  ✗ Q15 CaiDatKenh luuRieng đọc ô bằng docGiaRieng(rieng[p.id]), không Number( trên ô; lỗi → setLoiLuu, không hỏi PIN  — (gốc: const gia = s === '' ? null : Number(s))
+  ✗ B3c xoá tài khoản khách: ghi chú sổ sàn chuyển (chữ tự do) nằm trong CHU_TU_DO như pos_doi_soat_ghi (soát vòng 1)
+Sau vá (36a9c30): THỬ KENH-1b: 103 đạt · 0 hỏng. Đột biến vòng 1: 5/5 BẮT (BV-GIA-RIENG-DAU-NGAN, VS-GIA-RIENG-SAI-LA-BO, VS-GIA-RIENG-NHAN-0,
+BV-CDK-GIA-RIENG, BV-XOA-TK-CHUYEN).
