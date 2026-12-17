@@ -11,7 +11,7 @@
 
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
-const { authenticate, checkPermission } = require("../middleware/auth");
+const { authenticate, checkPermission, coQuyen } = require("../middleware/auth");
 const { generateVoucherCode, xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
@@ -1924,13 +1924,9 @@ function docLyDoHuy(body, ds = LY_DO_HUY) {
 
 const dongYeuCauHuy = (...a) => require("../viec/duLieu").dongYeuCauHuy(...a);   // require lười: viec/duLieu cũng gọi lại file này
 
-/** Vai trò có quyền "Huỷ đơn" (cancel_order — cùng phép checkPermission của route; chủ quán luôn có). MỘT vị từ cho hàm huỷ và mục Việc
- *  (nút Duyệt, chuông, kiểm trước mật khẩu — server/viec/duLieu.js). */
-async function coQuyenHuy(csdl, role) {
-  if (role === "owner") return true;
-  const q = await csdl.queryOne("SELECT allowed FROM pos_permissions WHERE role = ? AND permission = 'cancel_order'", [role]);
-  return !!q?.allowed;
-}
+/** Vai trò có quyền "Huỷ đơn" (cancel_order) — CÙNG vị từ coQuyen của checkPermission (chủ quán luôn có); mục Việc (nút Duyệt, chuông, kiểm trước
+ *  mật khẩu — server/viec/duLieu.js coQuyenLoai) gọi cùng coQuyen với cùng mã quyền. */
+const coQuyenHuy = (csdl, role) => coQuyen(csdl, role, "cancel_order");
 
 /**
  * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
@@ -2286,5 +2282,4 @@ module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (ut
 module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
 module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
 module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
-module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn
 module.exports.huyTienLe = huyTienLe;   // HOAN-TIEN-2: khoản hoàn có duyệt đóng tiền thừa chờ nhận — cùng hàm huỷ
