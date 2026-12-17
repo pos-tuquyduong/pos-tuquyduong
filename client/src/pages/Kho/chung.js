@@ -32,7 +32,7 @@ export const soSanh = (moi, cu, dv) => (Math.abs(moi - cu) <= 1e-9 ? '(không đ
 export const doiGan = (ds, soLuu, dvHien) => { const d = (ds || []).find((y) => !y.goi && y.don_vi !== dvHien); return d ? ` = ${so(soLuu / d.so_luu)} ${d.don_vi}` : ''; };
 export const SU_CO = { hong: 'Hỏng', do_vo: 'Đổ vỡ', het_han: 'Hết hạn', noi_bo: 'Dùng nội bộ', khac: 'Khác' };
 // KHO-3a: nhãn để ĐỌC — thêm phiếu bán (máy ghi khi bán; không có trong danh sách chọn của màn Phát sinh)
-export const TEN_SU_CO = { ...SU_CO, ban_hang: 'Bán hàng' };
+export const TEN_SU_CO = { ...SU_CO, ban_hang: 'Bán hàng', lam_lai: 'Làm lại' };   // LAM-LAI-1: nhãn ĐỌC (phiếu máy chủ ghi) — không vào SU_CO (danh sách chọn)
 
 // ── KHO-MON-1: màn sửa món (SanPham.jsx) — hàm thuần, bài thử thu_KHOMON1 gọi thật ──
 export const DON_VI_MON_MOI = 'ly';
