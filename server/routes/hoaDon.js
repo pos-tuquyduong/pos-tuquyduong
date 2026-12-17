@@ -11,7 +11,8 @@ const { authenticate } = require('../middleware/auth');
 const { getNow, soHdCuaMa } = require('../utils/helpers');   // số in to trên bill = so_hd của cửa App (một hàm)
 const { tienTinhDiem } = require('../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
-const { docCauHinhNhanDiem } = require('./signup-codes');
+const { docCauHinhNhanDiem, heSoNhapMa } = require('./signup-codes');
+const { hetHanMa, conHanMa } = require('../utils/maBill');   // LAM-TRON-1b
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
@@ -68,27 +69,29 @@ async function dungDiem(o) {
 /** Mã in trên bill + số điểm mã sẽ cộng (0 nếu không cộng được / đã dùng / hết hạn). Khách có SĐT → null (mã gắn SĐT, không in ô). */
 async function dungMaNhanDiem(o) {
   if (o.customer_phone) return null;
-  const m = await queryOne('SELECT code, issued_at, diem_nhan_luc, claimed_at FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [o.id]);
+  const m = await queryOne('SELECT code, issued_at, diem_nhan_luc, claimed_at, nhap_luc FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [o.id]);
   if (!m) return null;
   const ch = await docCauHinhNhanDiem();
   const cfg = {};
   for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('signup_enabled')")) cfg[r.key] = r.value;
   const uuDai = cfg.signup_enabled === 'true' || cfg.signup_enabled === '1';
-  const gioDaQua = (new Date(getNow().replace(' ', 'T') + 'Z') - new Date(String(m.issued_at).replace(' ', 'T') + 'Z')) / 3600000;
+  const conHan = conHanMa(m.issued_at, ch.hanGio, getNow());   // LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã
   // Đơn phải hoàn tất + đã thu (cùng danh sách trắng với signup-codes.js kiemDonCuaMa). Mỗi loại ưu đãi có cột "đã dùng" và hạn RIÊNG,
-  // đúng như đường dùng nó: điểm (/nhan-diem) = diem_nhan_luc + hạn cấu hình; ưu đãi khách mới (/claim) = claimed_at + CÙNG hạn cấu hình (KH-API-2 Q1 a: /claim theo cài đặt).
+  // đúng như đường dùng nó: điểm = diem_nhan_luc / nhap_luc (cửa nhập mã App) + hạn cấu hình; ưu đãi khách mới (/claim) = claimed_at + CÙNG hạn.
   const donHopLe = o.status === 'completed' && o.payment_status === 'paid';
-  const dungDuocDiem = donHopLe && !m.diem_nhan_luc && gioDaQua <= ch.hanGio;
-  const dungDuocUuDai = donHopLe && !m.claimed_at && gioDaQua <= ch.hanGio;
+  const dungDuocDiem = donHopLe && !m.diem_nhan_luc && !m.nhap_luc && conHan;
+  const dungDuocUuDai = donHopLe && !m.claimed_at && conHan;
   let diem = 0;
-  if (ch.bat && dungDuocDiem) {
+  if (dungDuocDiem) {
+    // S6: CÙNG hệ số cửa nhập mã (nhân điểm tắt → ×1). Bill không biết ai sẽ nhập → hứa như người nhận lần đầu.
     const { loy, daCong } = await docDuLieuNhanDiem(o.id);
-    const kq = tinhDiemNhanMa({ don: o, tienDiem: tienTinhDiem(o), ch, loy, daCong });
+    const kq = tinhDiemNhanMa({ don: o, tienDiem: tienTinhDiem(o), ch: { ...ch, heSo: heSoNhapMa(ch, false).heSo }, loy, daCong });
     diem = kq.loi ? 0 : kq.diemCong;
   }
   // LAM-TRON-1: tiền thừa chờ nhận (vãng lai tròn lên) còn hạn → ô mã LUÔN in (kể cả nhân điểm tắt); cùng hạn mã bill
-  const tienThua = o.tien_le_trang_thai === 'cho' && o.status === 'completed' && gioDaQua <= ch.hanGio ? so(o.lam_tron) : 0;
-  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio, ...(tienThua > 0 ? { tien_thua: tienThua } : {}) };
+  const tienThua = o.tien_le_trang_thai === 'cho' && o.status === 'completed' && conHan ? so(o.lam_tron) : 0;
+  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio, het_han_luc: hetHanMa(m.issued_at, ch.hanGio),
+    ...(tienThua > 0 ? { tien_thua: tienThua } : {}) };
 }
 
 /** LAM-TRON-1: khối làm tròn tiền mặt của đơn (chỉ khi lam_tron ≠ 0 — đơn khác giữ y bố cục cũ). thanh_toan = tổng + làm tròn (số khách thật trả);

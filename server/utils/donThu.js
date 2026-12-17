@@ -47,14 +47,14 @@ const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at
 // Theo SĐT: [bảng, các cột SĐT, có order_id] — số có dòng gắn đơn KHÔNG dọn thì cả số được giữ (chiaGiu).
 const BANG_THEO_SDT = [['pos_customers', ['phone'], false], ['pos_wallets', ['phone'], false], ['pos_registrations', ['phone'], false],
   ['pos_voucher_grants', ['customer_phone'], false], ['pos_kh_ma_dang_nhap', ['sdt'], false], ['pos_kh_lan_thu', ['sdt'], false],
-  ['pos_signup_codes', ['claimed_phone', 'diem_nhan_phone'], false], ['pos_point_transactions', ['customer_phone'], true],
+  ['pos_signup_codes', ['claimed_phone', 'diem_nhan_phone', 'nhap_phone'], false], ['pos_point_transactions', ['customer_phone'], true],
   ['pos_balance_transactions', ['customer_phone'], true], ['pos_customer_packages', ['customer_phone'], true],
   ['pos_membership_purchases', ['customer_phone'], true], ['pos_doi_qua', ['customer_phone'], false],
   ['pos_khach_hoa_don', ['phone'], false]];   // HO-SO-2: thông tin hoá đơn đi theo khách
 // Dòng gắn đơn có cột SĐT — [bảng, cột]. Dòng của SĐT KHÁC chủ đơn (vd khách nhận mã bill in trên đơn thử) → giữ đơn (chiaGiu).
 const DONG_CON_CO_SDT = [['pos_point_transactions', 'customer_phone'], ['pos_balance_transactions', 'customer_phone'],
   ['pos_customer_packages', 'customer_phone'], ['pos_membership_purchases', 'customer_phone'], ['pos_signup_codes', 'claimed_phone'],
-  ['pos_signup_codes', 'diem_nhan_phone']];
+  ['pos_signup_codes', 'diem_nhan_phone'], ['pos_signup_codes', 'nhap_phone']];   // LAM-TRON-1b: người nhập mã bill trong App
 // Bảng có cột SĐT / order_id mà công cụ KHÔNG BAO GIỜ xoá (chỉ dùng để giữ lại) — bài thử dò PRAGMA canh danh sách này.
 const BANG_KHONG_DON = ['pos_stock_pending', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_nhat_ky_pin', 'kho_nha_cung_cap',
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm-dòng (như nhật ký PIN) — dọn dữ liệu thử không xoá

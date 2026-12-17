@@ -216,10 +216,11 @@ async function tongHop(tu, den) {
       (SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE lam_tron < 0 AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_bot,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'vao_vi' AND DATE(created_at) BETWEEN ? AND ?) AS lt_vi,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'da_nhan' AND DATE(created_at) BETWEEN ? AND ?) AS lt_nhan,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) > ?) AS lt_cho,
-      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) <= ?) AS lt_het`,
+      -- LAM-TRON-1b: chỉ đơn còn completed (đơn duyệt hoàn không còn "chờ nhận" — X9); còn hạn khi hết hạn ≥ bây giờ — CÙNG vị từ cửa nhận (maBill.conHanMa).
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) >= ?) AS lt_cho,
+      (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) < ?) AS lt_het`,
     [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },

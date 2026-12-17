@@ -12,7 +12,7 @@
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { authenticate, checkPermission } = require("../middleware/auth");
-const { generateVoucherCode, xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
+const { xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
 const {
@@ -39,6 +39,7 @@ const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1
 const coLy = require("../utils/coLy");   // CO-LY-1: giá theo (món, cỡ) — một hàm cho mọi đường tạo đơn
 const { getMembershipStatus, isTierUsable, goiBanDuoc, hanSauDong } = require("../utils/membershipStatus");
 const { kiemDonCuaMa, docCauHinhNhanDiem, maBillCuaVoucher } = require("./signup-codes"); // P20b: voucher từ mã bill — cùng phép kiểm với /claim, /nhan-diem; P22-23: hệ số nhân điểm
+const { ghiMaBill, hetHanMa, gioHetChu } = require("../utils/maBill");   // LAM-TRON-1b: mã bill 8 chữ số — một chỗ sinh + hạn
 
 const router = express.Router();
 
@@ -213,18 +214,6 @@ router.get("/:id", authenticate, async (req, res) => {
  *     (hoặc xác nhận tay), không ghi nợ / chờ thu ("Không công nợ").
  *   Thân `taoDonGoc` giữ nguyên; ngoài cửa chặn chỉ bài thử dựng "đơn cũ" gọi thẳng nó (cong_cu/gia_lap/donCu.js) — thu_BOMANCU1 K1 khoá.
  */
-/** Mã in bill của đơn (pos_signup_codes) — một chỗ sinh. q: tx (LAM-TRON-1: đơn chờ nhận tiền thừa, trong giao dịch đơn) hoặc { queryOne, run }.
- *  Chống trùng: thử tối đa 5 lần (~887 triệu tổ hợp). Trả mã hoặc null. */
-async function ghiMaBill(q, orderId, phone, now) {
-  for (let lan = 0; lan < 5; lan++) {
-    const ma = generateVoucherCode();
-    if (await q.queryOne('SELECT id FROM pos_signup_codes WHERE code = ?', [ma])) continue;
-    await q.run('INSERT INTO pos_signup_codes (code, order_id, order_customer_phone, issued_at) VALUES (?, ?, ?, ?)', [ma, orderId, phone || null, now]);
-    return ma;
-  }
-  return null;
-}
-
 async function taoDon(req, res, phien = null) {
   const b = req.body || {};
   if (b.package_buy || b.customer_package_id || (Array.isArray(b.items) && b.items.some((i) => i && i.from_package))) {
@@ -1544,40 +1533,25 @@ async function taoDonGoc(req, res, phien = null) {
         payment_status: finalPaymentStatus,
         created_by: req.user.display_name || req.user.username,
         created_at: now,
-        signup_code: signupCode,
+        signup_code: phone ? null : signupCode,   // LAM-TRON-1b (S7): đơn có tài khoản đã tích điểm lúc bán — tờ dự phòng không in ô mã (bill chính cũng không)
         lam_tron: tron ? tron.lam_tron : null,   // LAM-TRON-1: ± làm tròn phần tiền mặt; quầy in "Làm tròn (tiền mặt)"
         tien_le_trang_thai: tron?.trang_thai ?? null,
         so_du_vi_sau: soDuViSau,
-        // POS-NHANDIEM-UI-v1: dung san CHU cho bill ngay tai day. Bill khong
-        // phai biet chuong trinh nao dang bat — doi chuong trinh thi sua MOT cho.
+        // POS-NHANDIEM-UI-v1 → LAM-TRON-1b: chữ ô mã của tờ dự phòng dựng sẵn ở máy chủ — khách vãng lai nhập mã 8 số trong App trước giờ hết hạn để
+        // nhận điểm (× hệ số, hoặc ×1 khi nhân điểm tắt) + tiền thừa. Ưu đãi khách mới qua mã bill đã tắt (bước 095).
         ...(await (async () => {
           try {
-            if (!signupCode) return {};
-            const rows = await query(
-              "SELECT key, value FROM pos_settings WHERE key IN ('nhandiem_enabled','nhandiem_han_gio','signup_enabled')",
-            );
-            const c = {};
-            for (const r of rows) c[r.key] = r.value;
-            const coNhanDiem = c.nhandiem_enabled === '1' && !flashApplied;   // P22-23: đơn Flash 0 điểm (/nhan-diem từ chối) — bill không hứa điểm
-            const batVoucher = c.signup_enabled === 'true' || c.signup_enabled === '1';
-            const { heSo } = await docCauHinhNhanDiem();   // P22-23: CÙNG hệ số /nhan-diem cộng (hệ số < 1 → 2 ở cả hai)
-            const gio = Number(c.nhandiem_han_gio) || 24;
-            const hanChu = gio >= 24 && gio % 24 === 0 ? (gio / 24) + ' ngay' : gio + ' gio';
-            if (coNhanDiem && batVoucher) {
-              return { signup_nhan: 'Ma uu dai',
-                signup_loi: `Tao tai khoan trong ${hanChu} de nhan uu dai va gap ${heSo} diem cua don nay` };
-            }
-            if (coNhanDiem) {
-              return { signup_nhan: 'Ma nhan diem',
-                signup_loi: `Tao tai khoan trong ${hanChu} de nhan gap ${heSo} diem cua don nay` };
-            }
-            if (batVoucher) {
-              return { signup_nhan: 'Ma uu dai khach moi',
-                signup_loi: `Tao tai khoan app trong ${hanChu} de nhan uu dai` };
-            }
-            return { signup_nhan: 'Ma don hang', signup_loi: null };
+            if (!signupCode || phone) return {};
+            const ch = await docCauHinhNhanDiem();
+            const het = hetHanMa(now, ch.hanGio);
+            const loy = (await queryOne("SELECT value FROM pos_settings WHERE key = 'loyalty_enabled'"))?.value;
+            const coDiem = (loy === '1' || loy === 'true') && !flashApplied;   // P22-23: đơn Flash 0 điểm — bill không hứa điểm
+            const thua = tron?.trang_thai === 'cho' ? tron.lam_tron : 0;
+            if (!coDiem && !thua) return { signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null, ma_bill_het_han: het };
+            return { signup_nhan: coDiem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: het,
+              signup_loi: `Nhập mã trong App trước ${gioHetChu(het)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') };
           } catch (e) {
-            return {};   // loi doc cau hinh KHONG duoc lam hong viec tao don
+            return {};   // lỗi đọc cấu hình KHÔNG được làm hỏng việc tạo đơn
           }
         })()),
       },
@@ -1902,8 +1876,19 @@ async function huyTienLe(tx, order, { thu, nguoi, now }) {
   if (!(lt > 0)) return;
   if (order.tien_le_trang_thai === 'cho') {
     const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'cho'", [order.id]);
-    if (r.changes === 1) order.tien_le_trang_thai = 'huy';
-    else order.tien_le_trang_thai = (await tx.queryOne('SELECT tien_le_trang_thai FROM pos_orders WHERE id = ?', [order.id]))?.tien_le_trang_thai ?? null;
+    if (r.changes === 1) { order.tien_le_trang_thai = 'huy'; return; }
+    // nhập mã chen trước ('da_nhan') → rơi xuống nhánh thu hồi bên dưới (LAM-TRON-1b S5: đơn thử vẫn thu hồi tiền thừa đã nhận)
+    order.tien_le_trang_thai = (await tx.queryOne('SELECT tien_le_trang_thai FROM pos_orders WHERE id = ?', [order.id]))?.tien_le_trang_thai ?? null;
+  }
+  // LAM-TRON-1b: đơn thử có tiền thừa khách vãng lai ĐÃ nhận qua mã bill → dòng 'tien_thua' âm vào ví NGƯỜI đã nhận (SĐT của dòng ví) — cùng luật X6
+  if (thu && order.tien_le_trang_thai === 'da_nhan') {
+    const nhan = await tx.queryOne("SELECT customer_phone FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_thua' AND amount > 0 ORDER BY id LIMIT 1", [order.id]);
+    if (!nhan) return;
+    const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'da_nhan'", [order.id]);
+    if (r.changes !== 1) return;
+    await ghiVi(tx, { phone: nhan.customer_phone, ten: null, loai: "tien_thua", soTien: -lt, orderId: order.id, cachTra: "cash",
+      ghiChu: `Thu hồi tiền thừa đơn thử ${order.code}`, nguoi, luc: now });
+    order.tien_le_trang_thai = 'huy';
     return;
   }
   if (thu && order.tien_le_trang_thai === 'vao_vi' && order.customer_phone) {
@@ -2268,7 +2253,7 @@ router.delete("/:id", authenticate, async (req, res) => {
       await tx.run("DELETE FROM pos_invoice_logs WHERE order_id = ?", [order.id]);
       await tx.run("DELETE FROM pos_membership_purchases WHERE order_id = ?", [order.id]);   // P26c (C5): như huỷ đơn
       // P26c (C2, H5): mã bill CHƯA dùng của đơn bị xoá theo; mã ĐÃ dùng giữ làm vết (orders.js tra claimed_phone).
-      await tx.run("DELETE FROM pos_signup_codes WHERE order_id = ? AND claimed_at IS NULL AND diem_nhan_luc IS NULL", [order.id]);
+      await tx.run("DELETE FROM pos_signup_codes WHERE order_id = ? AND claimed_at IS NULL AND diem_nhan_luc IS NULL AND nhap_luc IS NULL", [order.id]);   // LAM-TRON-1b: mã nhận qua App giữ làm vết
       await tx.run("DELETE FROM pos_orders WHERE id = ?", [order.id]);
 
       await tx.commit();

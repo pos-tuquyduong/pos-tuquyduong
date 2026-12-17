@@ -8,6 +8,7 @@
 const { query } = require('../database');
 const { LOAI_TINH_VAO_VI } = require('../routes/wallets');
 const { TEN_CONG } = require('./congQr');
+const { soHdCuaMa } = require('./helpers');
 
 const MOI_TRANG = 20;
 const CONG = Object.keys(TEN_CONG);   // vaoVi (thanh-toan.js) ghi created_by = tên cổng: tiền QR về muộn / đơn App không tạo được
@@ -28,7 +29,10 @@ function phanLoai(t) {
   if (t.type === 'qua_chao_mung') return { loai: 'qua_chao_mung', ghi_chu: 'Quà chào mừng' };   // VI-QUA-1 (hợp đồng QUA-1)
   if (t.type === 'qua_het_han') return { loai: 'qua_het_han', ghi_chu: 'Quà chào mừng hết hạn' };
   if (t.type === 'gift_card') return { loai: 'gift_card', ghi_chu: 'Nhập gift card' };   // QUA-TANG-1
-  if (t.type === 'tien_le') return { loai: 'tien_le', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền lẻ đơn thử' : 'Tiền lẻ làm tròn đơn tiền mặt' };   // LAM-TRON-1 (âm: đơn thử thu hồi)
+  // LAM-TRON-1 / 1b (X8): "Đơn #<số bill in to>" — số đơn đọc từ đơn của dòng ví (đơn đã xoá → câu không số); âm = đơn thử thu hồi
+  const soDon = t.code ? ` #${soHdCuaMa(t.code)}` : '';
+  if (t.type === 'tien_le') return { loai: 'tien_le', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền lẻ đơn thử' : `Tiền lẻ đơn${soDon}` };
+  if (t.type === 'tien_thua') return { loai: 'tien_thua', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền thừa đơn thử' : `Tiền thừa đơn${soDon}` };
   return { loai: 'dieu_chinh', ghi_chu: 'Quán điều chỉnh số dư' };   // adjust (±)
 }
 

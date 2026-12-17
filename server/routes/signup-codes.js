@@ -26,6 +26,7 @@ const { tienTinhDiem, truDiemHoan } = require('../utils/diemThat'); // DIEM-THAT
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem'); // HD-1: cùng hàm với hoá đơn
 const { phatVoucher, moTaVoucher, laPhanTram, laShip } = require('../utils/voucherCode'); // VOUCHER-2 (Q2): mã bill → voucher theo mẫu
 const { coDonChuaHuy } = require('../utils/khachMoi');   // VI-QUA-1 (Q1): luật "SĐT đã từng mua" chung với quà chào mừng
+const { conHanMa } = require('../utils/maBill');   // LAM-TRON-1b: MỘT vị từ hạn mã bill
 
 const router = express.Router();
 
@@ -164,6 +165,20 @@ async function docCauHinhNhanDiem(q = query) {   // q: đối soát truyền chi
   };
 }
 
+// LAM-TRON-1b — lý do điểm không nhân (hoặc không có) khi nhập mã bill qua App: `ly_do_diem` { code, error } của POST /api/kh/nhap-ma-bill.
+const LY_DO_DIEM = {
+  NHANDIEM_DANG_TAT: 'Chương trình nhân điểm đang tắt — đơn này cộng điểm thường (×1).',
+  SDT_DA_NHAN: 'Bạn đã nhận điểm nhân từ một mã bill trước — đơn này cộng điểm thường (×1).',
+  MA_DA_NHAN_DIEM: 'Mã này đã được dùng để nhận điểm rồi.',
+};
+/** MỘT hàm hệ số cho cửa nhập mã App và bill (S6): nhân điểm tắt → ×1; chỉ-lần-đầu mà SĐT đã nhận qua mã khác → ×1; còn lại × hệ số cài đặt.
+ *  ghiSdt: lần này có tính là "lần đầu" của SĐT không (ghi diem_nhan_phone — X3: lần ×1 lúc nhân điểm tắt cũng là lần đầu). */
+function heSoNhapMa(ch, daNhanTruoc) {
+  if (ch.chiLanDau && daNhanTruoc) return { heSo: 1, lyDo: 'SDT_DA_NHAN', ghiSdt: false };
+  if (!ch.bat) return { heSo: 1, lyDo: 'NHANDIEM_DANG_TAT', ghiSdt: true };
+  return { heSo: ch.heSo, lyDo: null, ghiSdt: true };
+}
+
 // KH-API-1 (E6, E7): thân /nhan-diem và /claim là HÀM CÓ TÊN đặt NGAY dưới dòng gắn route — /api/kh gọi CÙNG hàm với SĐT lấy từ
 // token khách. Đừng dời hàm đi chỗ khác: phép E9 / E14 của bộ kiểm cắt khối từ dòng gắn route tới route kế tiếp. Mọi lỗi 4xx có
 // `code` (G); có req.khach (gọi từ App) thì lỗi máy chủ qua loiMayChu như mọi route /api/kh; route cũ trả lời báo như trước.
@@ -194,7 +209,7 @@ async function nhanDiemMaBill(req, res) {
     );
     if (!dong) return res.status(404).json({ success: false, error: 'Mã không tồn tại', code: 'MA_KHONG_TON_TAI' });
 
-    if (dong.diem_nhan_luc) {
+    if (dong.diem_nhan_luc || dong.nhap_luc) {   // LAM-TRON-1b (S8): mã đã nhận qua cửa nhập mã App → cũng là "đã nhận điểm"
       return res.status(400).json({
         success: false,
         error: 'Mã này đã được dùng để nhận điểm rồi.',
@@ -202,11 +217,8 @@ async function nhanDiemMaBill(req, res) {
       });
     }
 
-    // Hạn tính bằng GIỜ kể từ lúc in bill — so bằng mili-giây, không phụ thuộc chuỗi.
-    const lucIn = new Date(String(dong.issued_at).replace(' ', 'T') + 'Z').getTime();
-    const bayGio = new Date(getNow().replace(' ', 'T') + 'Z').getTime();
-    const daQua = (bayGio - lucIn) / (1000 * 60 * 60);
-    if (!Number.isFinite(daQua) || daQua > ch.hanGio) {
+    // Hạn tính bằng GIỜ kể từ lúc in bill — LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã, bill, đối soát (conHanMa).
+    if (!conHanMa(dong.issued_at, ch.hanGio, getNow())) {
       return res.status(400).json({
         success: false,
         error: `Mã đã hết hạn (quá ${ch.hanGio} giờ kể từ lúc in bill).`,
@@ -243,59 +255,21 @@ async function nhanDiemMaBill(req, res) {
     const { diemGoc, diemCong } = kqDiem;
 
     const now = getNow();
-
-    // Han diem PHAI theo dung luat cua diem ban hang (orders.js ~787): che do
-    // 'quarter' thi diem het han dau quy tuong ung nam sau. De NULL thi diem tu
-    // ma bill song vinh vien trong khi diem ban hang het han — cung mot bang,
-    // hai luat khac nhau.
-    let hanDiem = null;
-    if (loy.loyalty_expiry_mode === 'quarter') {
-      const y = parseInt(now.slice(0, 4), 10);
-      const m = parseInt(now.slice(5, 7), 10);
-      const qStart = m <= 3 ? 1 : m <= 6 ? 4 : m <= 9 ? 7 : 10;
-      const mm = qStart < 10 ? '0' + qStart : '' + qStart;
-      hanDiem = (y + 1) + '-' + mm + '-01T00:00:00';
-    }
+    const hanDiem = hanDiemMaBill(loy, now);
+    const nguoi = (req.user && req.user.username) || 'service';
 
     let diemTru = 0;
     const tx = await beginTransaction();
     try {
-      // CHIEM MA TRUOC, cong diem sau. `AND diem_nhan_luc IS NULL` la cho then
-      // chot: hai nguoi nhap cung mot ma cung luc thi ca hai deu thay ma chua
-      // dung (phep kiem o tren nam NGOAI giao dich), nhung chi MOT nguoi UPDATE
-      // duoc — nguoi kia thay changes = 0 va bi chan. Khong co no thi ca hai
-      // cung duoc cong diem.
-      // P20c: chiLanDau — SĐT chưa nhận qua mã KHÁC cũng chốt NGAY trong câu này (phép kiểm SĐT ở trên nằm
-      // ngoài giao dịch). Nối SAU chuỗi cũ: chuỗi `… AND diem_nhan_luc IS NULL` đang bị phép kiểm + đột biến neo.
-      const chiem = await tx.run(
-        `UPDATE pos_signup_codes SET diem_nhan_luc = ?, diem_nhan_phone = ?
-          WHERE id = ? AND diem_nhan_luc IS NULL` +
-          ' AND (? = 0 OR NOT EXISTS (SELECT 1 FROM pos_signup_codes WHERE diem_nhan_phone = ? AND id <> ?))' +
-          // P24 (D): đơn còn 'completed' NGAY trong câu chiếm — phép kiểm đơn ở trên nằm ngoài giao dịch; huỷ chen giữa thì không ghi earn.
-          " AND EXISTS (SELECT 1 FROM pos_orders WHERE id = ? AND status = 'completed')",
-        [now, phone, dong.id, ch.chiLanDau ? 1 : 0, phone, dong.id, don.id],
-      );
-      if (!chiem || chiem.changes === 0) {
-        await tx.rollback();
+      // LAM-TRON-1b: phần chiếm mã + cộng điểm là ghiDiemMaBill (ngay dưới) — CÙNG hàm với cửa nhập mã App (một đường ghi điểm cho mọi mã).
+      const g = await ghiDiemMaBill(tx, { dongId: dong.id, don, phone, sdtGhi: phone, chanLanDau: ch.chiLanDau, cuaMoi: false, diemCong, hanDiem, nguoi, now,
+        lyDo: `Nhân ${ch.heSo} điểm từ mã bill ${maGoc} (đơn ${don.code})`, ghiChuTru: `Nhận điểm mã bill ${maGoc}` });
+      if (g.chiemHong) {
         return baoChiemHong(res, dong.id, 'diem_nhan_luc',
           { status: 400, code: 'MA_DA_NHAN_DIEM', error: 'Mã này vừa được dùng để nhận điểm.' }, dong);
       }
-      await tx.run(
-        `INSERT INTO pos_point_transactions
-           (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
-         VALUES (?, 'earn', ?, ?, ?, ?, ?, ?)`,
-        [phone, diemCong, don.id, hanDiem,
-         `Nhân ${ch.heSo} điểm từ mã bill ${maGoc} (đơn ${don.code})`,
-         (req.user && req.user.username) || 'service', now],
-      );
-      // NAP-1 (chủ quán 07.11): đơn đã được đền / kết thúc gói (tiền trả vào tài khoản) → trừ ngay phần điểm tương ứng, CÙNG giao dịch, đúng
-      // hàm của duyệt hoàn / đền bù. Báo khách số điểm cộng RÒNG (không đổi tên trường).
-      diemTru = await truDiemHoan(tx, don, (req.user && req.user.username) || 'service', now, `Nhận điểm mã bill ${maGoc}`);
-      // Đơn đã trả lại vào tài khoản TRỌN → ròng 0: huỷ cả giao dịch (mã và quyền nhận lần đầu không bị tiêu), cùng mã lỗi "không cộng thêm".
-      if (diemCong - diemTru <= 0) {
-        await tx.rollback();
-        return res.status(400).json({ success: false, error: 'Tiền đơn này đã được trả lại vào tài khoản, mã không cộng thêm điểm nào.', code: 'KHONG_THEM_DIEM' });
-      }
+      if (g.rongAm) return res.status(400).json({ success: false, ...LOI_RONG_AM });
+      diemTru = g.diemTru;
       await tx.commit();
     } catch (e) {
       try { await tx.rollback(); } catch {}
@@ -316,6 +290,48 @@ async function nhanDiemMaBill(req, res) {
     if (req.khach) return loiMayChu(res, err, 'kh nhan-diem');
     res.status(500).json({ success: false, error: err.message });
   }
+}
+
+const LOI_RONG_AM = { error: 'Tiền đơn này đã được trả lại vào tài khoản, mã không cộng thêm điểm nào.', code: 'KHONG_THEM_DIEM' };
+
+// Hạn điểm PHẢI theo đúng luật của điểm bán hàng: chế độ 'quarter' thì điểm hết hạn đầu quý tương ứng năm sau. Để NULL thì điểm từ mã bill
+// sống vĩnh viễn trong khi điểm bán hàng hết hạn — cùng một bảng, hai luật khác nhau.
+function hanDiemMaBill(loy, now) {
+  if (loy.loyalty_expiry_mode !== 'quarter') return null;
+  const m = parseInt(now.slice(5, 7), 10);
+  const qStart = m <= 3 ? 1 : m <= 6 ? 4 : m <= 9 ? 7 : 10;
+  return (parseInt(now.slice(0, 4), 10) + 1) + '-' + String(qStart).padStart(2, '0') + '-01T00:00:00';
+}
+
+/**
+ * LAM-TRON-1b — MỘT đường ghi điểm cho mọi mã bill (/nhan-diem quầy + App cũ, cửa nhập mã App), trong giao dịch `tx` của nơi gọi.
+ * CHIẾM MÃ TRƯỚC, cộng điểm sau: `AND diem_nhan_luc IS NULL` là chốt — hai người nhập cùng mã cùng lúc đều qua phép kiểm ngoài giao dịch, chỉ MỘT
+ * người UPDATE được. P20c: chanLanDau — SĐT chưa nhận qua mã KHÁC cũng chốt NGAY trong câu này. Nối SAU chuỗi cũ: chuỗi `… AND diem_nhan_luc IS NULL`
+ * bị phép kiểm E9 + đột biến neo. sdtGhi: SĐT ghi vào diem_nhan_phone — null khi lần nhận ×1 vì SĐT đã nhận trước (S1: không thêm dòng cho phép D1).
+ * cuaMoi: false → mã đã nhận qua cửa nhập mã (nhap_luc) thì không chiếm được. → { diemTru } | { chiemHong } | { rongAm } (hai cái sau ĐÃ rollback).
+ */
+async function ghiDiemMaBill(tx, { dongId, don, phone, sdtGhi, chanLanDau, cuaMoi, diemCong, hanDiem, nguoi, now, lyDo, ghiChuTru }) {
+  const chiem = await tx.run(
+    `UPDATE pos_signup_codes SET diem_nhan_luc = ?, diem_nhan_phone = ?
+      WHERE id = ? AND diem_nhan_luc IS NULL` +
+      ' AND (? = 0 OR NOT EXISTS (SELECT 1 FROM pos_signup_codes WHERE diem_nhan_phone = ? AND id <> ?))' +
+      // P24 (D): đơn còn 'completed' NGAY trong câu chiếm — phép kiểm đơn nằm ngoài giao dịch; huỷ chen giữa thì không ghi earn.
+      " AND EXISTS (SELECT 1 FROM pos_orders WHERE id = ? AND status = 'completed')" +
+      ' AND (? = 1 OR nhap_luc IS NULL)',
+    [now, sdtGhi, dongId, chanLanDau ? 1 : 0, phone, dongId, don.id, cuaMoi ? 1 : 0],
+  );
+  if (!chiem || chiem.changes === 0) { await tx.rollback(); return { chiemHong: true }; }
+  await tx.run(
+    `INSERT INTO pos_point_transactions
+       (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
+     VALUES (?, 'earn', ?, ?, ?, ?, ?, ?)`,
+    [phone, diemCong, don.id, hanDiem, lyDo, nguoi, now],
+  );
+  // NAP-1 (chủ quán 07.11): đơn đã được đền / kết thúc gói (tiền trả vào tài khoản) → trừ ngay phần điểm tương ứng, CÙNG giao dịch, đúng hàm của
+  // duyệt hoàn / đền bù. Đơn đã trả lại TRỌN → ròng ≤ 0: huỷ cả giao dịch (mã và quyền nhận lần đầu không bị tiêu).
+  const diemTru = await truDiemHoan(tx, don, nguoi, now, ghiChuTru);
+  if (diemCong - diemTru <= 0) { await tx.rollback(); return { rongAm: true }; }
+  return { diemTru };
 }
 
 // POST /api/pos/signup-codes/claim
@@ -354,10 +370,7 @@ async function nhanMaUuDai(req, res) {
     // Hạn rolling từ lúc in — KH-API-2 (chủ quán chốt 29.10, Q1 a): số giờ = cài đặt hạn mã, ĐÚNG số bill in (orders.js), cùng
     // docCauHinhNhanDiem với /nhan-diem. So sánh bằng mili-giây, không phụ thuộc múi giờ chuỗi.
     const { hanGio } = await docCauHinhNhanDiem();
-    const issuedMs = new Date(signupRow.issued_at.replace(' ', 'T') + 'Z').getTime();
-    const nowMs = new Date(now.replace(' ', 'T') + 'Z').getTime();
-    const hoursPassed = (nowMs - issuedMs) / (1000 * 60 * 60);
-    if (!Number.isFinite(hoursPassed) || hoursPassed > hanGio) {
+    if (!conHanMa(signupRow.issued_at, hanGio, now)) {   // LAM-TRON-1b: MỘT vị từ hạn
       return res.status(400).json({ success: false, error: `Mã đã hết hạn (quá ${hanGio} giờ kể từ lúc in)`, code: 'MA_HET_HAN' });
     }
 
@@ -535,3 +548,5 @@ module.exports.maBillCuaVoucher = maBillCuaVoucher; // VOUCHER-2 P20b: voucher �
 module.exports.nhanMaUuDai = nhanMaUuDai;     // KH-API-1: /api/kh/nhan-ma-bill
 module.exports.nhanDiemMaBill = nhanDiemMaBill; // KH-API-1: /api/kh/nhan-diem
 module.exports.docCauHinhNhanDiem = docCauHinhNhanDiem; // P22-23: bill in hệ số CÙNG hàm với /nhan-diem
+// LAM-TRON-1b: cửa nhập mã App (routes/kh/nhapMaBill.js) dùng CÙNG phép kiểm + đường ghi điểm; bill dùng CÙNG hệ số
+Object.assign(module.exports, { billSdtKhac, ghiDiemMaBill, heSoNhapMa, hanDiemMaBill, LY_DO_DIEM, LOI_RONG_AM });

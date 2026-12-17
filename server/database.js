@@ -1217,7 +1217,7 @@ async function seedDefaultData() {
       ['invoice_chu_so_bill', 'SỐ BILL'],
       ['invoice_chu_lien_khach', 'GIAO KHÁCH'],
       ['invoice_chu_lien_luu', 'LƯU QUẦY'],
-      ['invoice_chu_chu_qr', 'Quét để đăng ký tài khoản — mã điểm điền sẵn'],
+      ['invoice_chu_chu_qr', 'Quét để tải App Tứ Quý Đường'],   // LAM-TRON-1b: QR = trang tải App (không mang mã)
       ['invoice_chu_gia_goc', 'Giá gốc'],
       ['invoice_chu_giam_hang', 'Giảm hạng {hang} {phan_tram}%'],
       ['invoice_chu_giam_flash', 'Giảm Flash sale'],
@@ -1236,7 +1236,7 @@ async function seedDefaultData() {
       ['invoice_chu_diem_doi', 'Đổi quà'],
       ['invoice_chu_diem_cong', 'Cộng đơn này'],
       ['invoice_chu_diem_co', 'Điểm hiện có'],
-      ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)'],
+      ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}'],   // LAM-TRON-1b: giờ hết hạn của mã
       ['invoice_chu_ma_uu_dai', 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)'],
       ['invoice_chu_cam_on', 'Cảm ơn {ten_khach}!'],
       ['invoice_chu_chinh_sach', 'Ly có vấn đề? Báo quầy trong ngày để đổi.'],
