@@ -27,10 +27,14 @@ module.exports = (loiGhiKho) => {
   });
 
   // Trạm chưa bật: quầy in tờ của một lượt ĐÃ làm bằng trình duyệt — mỗi lần gọi ghi một lần in (tờ sau ghi "IN LẠI · LẦN n"). Không giá.
+  // Trạm đang bật: lượt chưa có lệnh nào (làm lúc trạm chưa bật) → xếp lệnh cho trạm; có lệnh rồi → 409 (in lại ở màn Trạm in).
   router.post('/lam-lai/:id/in', NHAN_VIEN, async (req, res) => {
     try {
       const id = soId(req.params.id);
-      if (id && (await H.docTram()).ma_bam) return tra(res, [409, 'TRAM_DANG_BAT', 'Trạm in đang bật — tờ làm lại đã vào hàng in của trạm']);
+      if (id && (await H.docTram()).ma_bam) {
+        const xep = await H.xepLenhLamLaiChuaIn(id, req.user.username);
+        return xep ? res.json({ tram: true, khong_to: !xep.so_to }) : tra(res, [409, 'TRAM_DANG_BAT', 'Trạm in đang bật — tờ làm lại đã vào hàng in của trạm']);
+      }
       const kq = id ? await H.inTrinhDuyetLamLai(id, req.user.username) : null;
       return kq ? res.json(kq) : tra(res, [404, 'KHONG_THAY_LUOT', 'Không thấy lượt làm lại đã làm']);
     } catch (e) { loiMayChu(res, e, 'đọc tờ làm lại'); }
