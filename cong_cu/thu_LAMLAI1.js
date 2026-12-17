@@ -379,6 +379,14 @@ async function main() {
     const c4 = await lamLai('nv', OC.id, [{ dong_id: dCam.id, so_ly: 1, ly_do: 'pha_nham' }]);
     await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [CAM.id]);
     k('C4 món đã ngừng bán → 409 MON_KHONG_CON_BAN (không lượt "trừ 0" mà vẫn in)', la(c4, 409, 'MON_KHONG_CON_BAN'), moTa(c4));
+    // vượt hạn mức + món ngừng bán (kèm người duyệt): chặn NGAY lúc tạo — không có lượt chờ duyệt giữ số ly + hạn mức cho món không làm được
+    await hanMuc(1000);
+    await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [CAM.id]);
+    const c4b = await lamLai('nv', OC.id, [{ dong_id: dCam.id, so_ly: 1, ly_do: 'pha_nham' }], { nguoi_duyet: ten.ql });
+    await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [CAM.id]);
+    await hanMuc(1000000);
+    k('C4b vượt hạn mức + món ngừng bán (kèm người duyệt) → 409 MON_KHONG_CON_BAN ngay lúc tạo, không lượt chờ duyệt', la(c4b, 409, 'MON_KHONG_CON_BAN')
+      && (await so("SELECT COUNT(*) FROM kho_lam_lai WHERE trang_thai = 'cho_duyet' AND don_hang_id = ?", [OC.id])) === 0, moTa(c4b));
     const OB = await banTM([mon(TRA, 1, 'lon', [[NEP, 2]])]);
     const pb = await q("SELECT * FROM kho_phieu WHERE su_co = 'ban_hang' AND don_hang_id = ?", [OB.id]);
     const db_ = pb.length ? await q('SELECT * FROM kho_phieu_dong WHERE phieu_id = ?', [pb[0].id]) : [];
