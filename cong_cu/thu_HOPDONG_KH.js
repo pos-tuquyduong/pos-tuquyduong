@@ -112,6 +112,23 @@ async function main() {
   k('v60: cửa POST /nhap-ma-bill có trong kh/index.js và khối máy đọc; ma_loi có MA_SAI_DANG, DON_DA_TICH_DIEM',
     doc('server/routes/kh/index.js').includes("router.post('/nhap-ma-bill'") && HD.cua.some((c) => ten(c) === 'POST /nhap-ma-bill')
     && ['MA_SAI_DANG', 'DON_DA_TICH_DIEM'].every((m) => HD.ma_loi.includes(m)), String(HD.phien_ban));
+  {   // v60b (soát v2 — NT4): mỗi (code, câu) cửa /nhap-ma-bill trả — lấy từ code — có trong "Ghi chú v60" (dồn khoảng trắng), không chỉ mã
+    const docTry = (f) => { try { return doc(f); } catch { return ''; } };
+    const nb = docTry('server/routes/kh/nhapMaBill.js'), sc = docTry('server/routes/signup-codes.js'), nd = docTry('server/utils/nhanDiem.js');
+    const cap = [];
+    const lay = (src, re, iMa, iCau) => { for (const m of src.matchAll(re)) cap.push([m[iMa], m[iCau]]); };
+    lay(nb, /loi\(\d+, '([A-Z_]+)', '([^']+)'\)/g, 1, 2);
+    lay(nb, /error: '([^']+)', code: '([A-Z_]+)'/g, 2, 1);
+    lay(nd, /loi\(\d+, '([A-Z_]+)', '([^']+)'\)/g, 1, 2);
+    const ham = sc.slice(sc.indexOf('async function kiemDonCuaMa'), sc.indexOf('\n}\n', sc.indexOf('async function kiemDonCuaMa')));
+    lay(ham, /code: '([A-Z_]+)', error: '([^']+)'/g, 1, 2);
+    lay(sc.slice(sc.indexOf('const LY_DO_DIEM = {'), sc.indexOf('};', sc.indexOf('const LY_DO_DIEM = {'))), /^ {2}([A-Z_]+): '([^']+)'/gm, 1, 2);
+    lay(sc, /LOI_RONG_AM = \{ error: '([^']+)', code: '([A-Z_]+)'/g, 2, 1);
+    const v60 = cat(md, '### Ghi chú v60', '- **429').replace(/\s+/g, ' ');
+    const thieu = cap.filter(([ma, cau]) => !v60.includes('`' + ma + '`') || !v60.includes(cau.replace(/\s+/g, ' ')));
+    k(`v60b: mọi (mã, câu) của /nhap-ma-bill trong code có trong Ghi chú v60 (${cap.length} cặp, ≥ 20)`, cap.length >= 20 && thieu.length === 0,
+      thieu.map(([m, c]) => m + ' "' + c + '"').join(' · ').slice(0, 300));
+  }
   const bangChu = cat(md, '## Các cửa', '## Mã lỗi');
   const thieuDong = HD.cua.filter((c) => !bangChu.includes('`' + ten(c) + '`'));
   k(`mỗi cửa của khối máy đọc có một dòng trong bảng chữ (${HD.cua.length} cửa)`, thieuDong.length === 0, thieuDong.map(ten).join(', '));

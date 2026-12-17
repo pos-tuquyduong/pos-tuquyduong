@@ -217,8 +217,8 @@ async function phanG() {
   k('G74 xem trước đủ 7 mẫu: quen · lẻ · Flash · tài khoản mẹ · huỷ · hoàn · in lại', bang(mauXem.map((x) => x.khoa), ['quen', 'le', 'flash', 'me', 'huy', 'hoan', 'in_lai']), mauXem.map((x) => x.khoa).join());
   const dung = mauXem.map((x) => ({ x, to: dungHoaDon(x.hd, CD, { inLai: x.inLai }) }));
   const tt = (m) => dung.find((d) => d.x.khoa === m)?.to || { tien: [], thanh_toan: [], ma_diem: null, canh_bao: null, in_lai: null };   // thiếu mẫu → ca đỏ, không sập
-  k('G75 mẫu Flash có dòng Giảm Flash và không hứa điểm; mẫu tài khoản mẹ có dòng Từ tài khoản mẹ + Ghi nợ; huỷ / hoàn có chữ trạng thái; in lại có dòng IN LẠI',
-    khoa(tt('flash').tien).includes('giam_flash') && tt('flash').ma_diem?.chu.startsWith('MÃ ƯU ĐÃI') && khoa(tt('me').thanh_toan).includes('tu_tk_me') && khoa(tt('me').thanh_toan).includes('ghi_no')
+  k('G75 mẫu Flash có dòng Giảm Flash, không hứa điểm và không ô ưu đãi (LAM-TRON-1b đã tắt); mẫu tài khoản mẹ có dòng Từ tài khoản mẹ + Ghi nợ; huỷ / hoàn có chữ trạng thái; in lại có dòng IN LẠI',
+    khoa(tt('flash').tien).includes('giam_flash') && tt('flash').ma_diem === null && khoa(tt('me').thanh_toan).includes('tu_tk_me') && khoa(tt('me').thanh_toan).includes('ghi_no')
     && tt('huy').canh_bao === 'ĐƠN ĐÃ HUỶ' && tt('hoan').canh_bao === 'ĐƠN ĐÃ HOÀN TIỀN' && tt('in_lai').in_lai === 'IN LẠI · LẦN 2' && tt('quen').in_lai === null);
   k('G76 MỌI mẫu xem trước: tổng các dòng thanh toán = TỔNG HÓA ĐƠN và giá gốc − giảm + phí giao = tổng (chuỗi cân trên giấy)',
     dung.every(({ to }) => tinhTong(to.thanh_toan) === tien(to.tien.at(-1).tien) && tien(to.tien[0].tien) + tinhTong(to.tien.slice(1)) === tien(to.tien.at(-1).tien)),

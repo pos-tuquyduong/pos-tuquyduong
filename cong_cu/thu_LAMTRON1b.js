@@ -214,6 +214,11 @@ async function main() {
       && t.ma_diem.han === 'Nhập mã trong App trước 10:05 18/12', J(t?.ma_diem));
     const tc = to(h, { invoice_kh_url: 'https://tuquyduong.com/tai', invoice_chu_ma_diem: 'Mã +{diem} · {het_han}' });
     k('B6b chữ ô mã chủ quán tự gõ có {het_han} → điền "trước 10:05 18/12"', tc?.ma_diem?.chu === 'Mã +84 · trước 10:05 18/12', J(tc?.ma_diem));
+    const mau = (kh) => (H.MAU_XEM_TRUOC || []).find((x) => x.khoa === kh);
+    const tLe = mau('le') ? to(mau('le').hd, {}) : null, tFl = mau('flash') ? to(mau('flash').hd, {}) : null;
+    k('B6c (soát v2) mẫu xem trước ở Cài đặt: khách lẻ in mã 8 số "4821 7730" + "Nhập mã trong App trước 09:30 02/01"; đơn Flash không ô ưu đãi (đã tắt)',
+      tLe?.ma_diem?.chu === 'MÃ NHẬN ĐIỂM +7 điểm' && tLe.ma_diem.ma === '4821 7730' && tLe.ma_diem.han === 'Nhập mã trong App trước 09:30 02/01'
+      && !!tFl && tFl.ma_diem === null, J([tLe?.ma_diem, tFl?.ma_diem]));
     k('B7 tờ: dòng "Tiền thừa +499đ — nhập mã bill trong App trước 10:05 18/12", không chữ "voucher"',
       /Tiền thừa \+499đ/.test(dongTT(t, 'tien_thua')?.ten || '') && /nhập mã bill trong App trước 10:05 18\/12/.test(dongTT(t, 'tien_thua')?.ten || '')
       && !/voucher/i.test(dongTT(t, 'tien_thua')?.ten || ''), dongTT(t, 'tien_thua')?.ten);
@@ -241,6 +246,7 @@ async function main() {
   }
   don.flash0 = await ban(42000);
   don.chan = await ban(42000);   // C1c (K5): tiền mặt chẵn — không tiền thừa, chỉ có điểm
+  don.huySau = await ban(42501);   // C14b: khách nhận tiền thừa qua mã RỒI quầy huỷ thật
   {   // C1d (K5): đơn chuyển khoản (dựng bằng thân taoDonGoc như đơn CK qua QR đã ghi) — không tiền thừa, chỉ có điểm
     await db.run('UPDATE pos_products SET price = ? WHERE id = ?', [42000, sp.id]);
     const { donCu } = require(path.join(GOC, 'cong_cu', 'gia_lap', 'donCu.js'));
@@ -359,11 +365,20 @@ async function main() {
   const hoanTM = await so("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ? AND cach = 'tien_mat'", [don.huyDua.id]);
   k('C14 đua huỷ đơn ↔ nhập mã → khách có lại đúng 43.000 (tiền mặt hoàn + ví)', huyR?.status === 200 && hoanTM + (await soDu(k12.sdt)) === 43000,
     `${moTa(huyR)} | ${moTa(nhapR)} | hoàn TM ${hoanTM} + ví ${await soDu(k12.sdt)}`);
+  {   // C14b (soát v2): thứ tự ngược C14 — nhập mã TRƯỚC (499 vào ví, 'da_nhan'), quầy huỷ thật SAU → tiền mặt hoàn = tiền mặt khách đưa − phần đã vào ví
+    const k16 = await khach();
+    const n16 = await nhap(k16, don.huySau.ma);
+    const h16 = await goi('PUT', `/pos/orders/${don.huySau.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager);
+    const tm16 = await so("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ? AND cach = 'tien_mat'", [don.huySau.id]);
+    k('C14b khách nhập mã (499 vào ví) RỒI quầy huỷ thật → hoàn tiền mặt 42.501, ví giữ 499 (khách có lại đúng 43.000, không 43.499)', n16.status === 200
+      && n16.tien_thua === 499 && h16?.status === 200 && tm16 === 42501 && (await soDu(k16.sdt)) === 499,
+      `${moTa(n16)} | ${moTa(h16)} | hoàn TM ${tm16} + ví ${await soDu(k16.sdt)}`);
+  }
   // cửa cũ /nhan-diem ↔ cửa mới
   const k13 = await khach(), k14 = await khach();
-  const cu1 = await goi('POST', '/kh/nhan-diem', { ma: don.cuS4.ma }, k13.tk);
+  const cu1 = await goi('POST', '/kh/nhan-diem', { ma: String(don.cuS4.ma).slice(0, 4) + ' ' + String(don.cuS4.ma).slice(4) }, k13.tk);   // App cũ gửi đúng chữ in
   const c15 = await nhap(k14, don.cuS4.ma);
-  k('C15 (S4) A nhận điểm qua cửa cũ, B (SĐT khác) nhập cửa mới → 409 MA_DA_DUNG, B không nhận tiền thừa, đơn còn cho', cu1.status === 200 && c15.status === 409
+  k('C15 (S4) A nhận điểm qua cửa cũ (gửi đúng chữ in "xxxx xxxx" — soát v2), B (SĐT khác) nhập cửa mới → 409 MA_DA_DUNG, B không nhận tiền thừa, đơn còn cho', cu1.status === 200 && c15.status === 409
     && c15.code === 'MA_DA_DUNG' && (await soDu(k14.sdt)) === 0 && (await tt(don.cuS4.id)) === 'cho', moTa(cu1) + ' | ' + moTa(c15));
   const c16 = await nhap(k13, don.cuS4.ma);
   k('C16 A (đã nhận điểm cửa cũ) nhập cửa mới → 200 diem 0 + MA_DA_NHAN_DIEM, tiền thừa 499 vào; tổng điểm đúng MỘT lần (84)', c16.status === 200 && c16.diem === 0
@@ -486,6 +501,22 @@ async function main() {
         return (await bb('I1')).some((d) => d.includes(m.code) || d.startsWith('lỗi') || d.startsWith('không có'));
       };
       const truoc = m ? await i1Co('2000-01-01T00:00:00') : null;
+      // G3d (soát v2): đối soát thật (chayDoiSoat) tra NGÀY của dòng I1 theo nhap_luc — kỳ chứa ngày nhập có dòng, kỳ khác không (không "trôi" mọi kỳ)
+      const nhapNgay = m ? String((await mot('SELECT nhap_luc FROM pos_signup_codes WHERE code = ?', [m.code]))?.nhap_luc || '').slice(0, 10) : '';
+      const dongI1 = async (ngay) => {
+        const kq = await doiSoat.chayDoiSoat({ kieu: 'ngay', ngay }, { I1: BBx.I1 }).catch((e) => ({ loi: e.message }));
+        const ra = [];
+        const tim = (o) => {
+          if (Array.isArray(o)) o.forEach(tim);
+          else if (o && typeof o === 'object') { if (o.bat_bien === 'I1' && String(o.mo_ta).includes(m.code)) ra.push(o); Object.values(o).forEach(tim); }
+        };
+        tim(kq);
+        return { loi: kq.loi, ra };
+      };
+      const dTrong = m && nhapNgay ? await dongI1(nhapNgay) : null;
+      const dNgoai = m ? await dongI1('2026-12-01') : null;
+      k('G3d đối soát: dòng I1 của mã chỉ nhập qua App mang NGÀY nhập — kỳ chứa ngày nhập có dòng, kỳ 01.12 không', !!dTrong && !dTrong.loi && dTrong.ra.length >= 1
+        && dTrong.ra.every((d) => d.ngay === nhapNgay) && !!dNgoai && !dNgoai.loi && dNgoai.ra.length === 0, J([nhapNgay, dTrong, dNgoai]).slice(0, 400));
       const sau = m ? await i1Co('2999-01-01T00:00:00') : null;
       if (m) await db.run('UPDATE pos_orders SET status = ?, cancelled_at = ? WHERE id = ?', [m.status, m.cancelled_at, m.id]);
       k('G3c bất biến I1 với mã chỉ nhập qua App: đơn huỷ trước lúc nhập → báo; huỷ sau lúc nhập → không báo', !!m && truoc === true && sau === false, J([m?.code, truoc, sau]));
@@ -552,7 +583,12 @@ async function main() {
         signup_code: '48217730', signup_nhan: 'MÃ NHẬN ĐIỂM', signup_loi: 'Nhập mã trong App trước 10:05 18/12 · Tiền thừa +499đ', ma_bill_het_han: '2026-12-18T10:05:30' }, settings: {} });
       k('I1 tờ dự phòng (InvoicePrint → InvoicePreview): mã in "4821 7730" + câu giờ hết hạn', h.includes('4821 7730') && !h.includes('48217730') && h.includes('trước 10:05 18/12'),
         (h.match(/.{0,40}4821.{0,60}/) || [''])[0]);
-    } else khong('I1');
+      const h0 = veIP({ order: { id: 2, code: 'ORD-20261217-HD0002', created_at: '2026-12-17T10:05:30', created_by: 'nv', customer_name: 'Khách lẻ',
+        items: [{ product_name: 'Trà', quantity: 1, unit_price: 42000 }], subtotal: 42000, total: 42000, payment_method: 'cash', cash_amount: 42000,
+        signup_code: '48217731', signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null }, settings: {} });
+      k('I1c (soát v2) tờ dự phòng đơn không điểm, không tiền thừa (signup_loi null): KHÔNG in câu hứa "ưu đãi" (chương trình đã tắt)', h0.includes('4821 7731')
+        && !/ưu đãi/i.test(h0), (h0.match(/.{0,40}ưu đãi.{0,20}/i) || ['(không có)'])[0]);
+    } else khong('I1', 'I1c');
     const veTo = await veThat(path.join(CLIENT, 'components', 'InvoicePreview.jsx'), 'HoaDonTo');
     if (veTo) {   // tờ thật (in khi đọc được hoá đơn máy chủ): dòng "Nhập mã trong App trước …" nằm dưới mã
       const h = veTo({ to: to(await hd(v.id)) });
