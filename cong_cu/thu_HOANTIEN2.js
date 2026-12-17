@@ -494,11 +494,13 @@ async function main() {
     const dd = await ban(50000, { sdt: sdtD, sl: 2 });
     const th0 = await doiSoat.tongHop(ngay, ngay);
     const vd = await lamThang({ order_id: dd.id, so_tien: 20000, cach: 'vao_vi' });
+    const thGiua = await doiSoat.tongHop(ngay, ngay);   // đơn còn completed: dòng huỷ KHÔNG đổi (không trừ khoản của đơn chưa huỷ)
     const hd = await goi('chu', 'PUT', `/orders/${dd.id}/cancel`, { ly_do_ma: 'pha_nham' });
     const th1 = await doiSoat.tongHop(ngay, ngay);
-    k('H22d hoàn 20.000 vào tài khoản rồi huỷ → Đối soát: huỷ-hoàn-vào-tài-khoản +80.000, hoàn-có-duyệt-vào-tài-khoản +20.000 (không đếm hai lần)', la(vd, 200)
-      && la(hd, 200) && await vi(sdtD) === 100000 && th1.huy_don.hoan_tai_khoan - th0.huy_don.hoan_tai_khoan === 80000 && th1.hoan_tien.vao_vi - th0.hoan_tien.vao_vi === 20000,
-    `${moTa(vd)} ${moTa(hd)} ví ${await vi(sdtD)} huỷ ${th1.huy_don.hoan_tai_khoan - th0.huy_don.hoan_tai_khoan} hoàn ${th1.hoan_tien.vao_vi - th0.hoan_tien.vao_vi}`);
+    k('H22d hoàn 20.000 vào tài khoản (dòng huỷ chưa đổi) rồi huỷ → Đối soát: huỷ-hoàn-vào-tài-khoản +80.000, hoàn-có-duyệt-vào-tài-khoản +20.000 (không đếm hai lần)',
+      la(vd, 200) && la(hd, 200) && await vi(sdtD) === 100000 && thGiua.huy_don.hoan_tai_khoan === th0.huy_don.hoan_tai_khoan
+      && th1.huy_don.hoan_tai_khoan - th0.huy_don.hoan_tai_khoan === 80000 && th1.hoan_tien.vao_vi - th0.hoan_tien.vao_vi === 20000,
+    `${moTa(vd)} ${moTa(hd)} ví ${await vi(sdtD)} giữa ${thGiua.huy_don.hoan_tai_khoan - th0.huy_don.hoan_tai_khoan} huỷ ${th1.huy_don.hoan_tai_khoan - th0.huy_don.hoan_tai_khoan} hoàn ${th1.hoan_tien.vao_vi - th0.hoan_tien.vao_vi}`);
     const e = await ban(50000, { sl: 2 });
     await lamThang({ order_id: e.id, so_tien: 30000, cach: 'tien_mat' });
     await goi('chu', 'PUT', `/orders/${e.id}/cancel`, { ly_do_ma: 'pha_nham' });
