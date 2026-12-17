@@ -2,6 +2,7 @@
  * VIEC-DUYET-1 — phép tính THUẦN của mục Việc (không đọc / ghi CSDL): loại yêu cầu, mặc định cài đặt, ai được duyệt, lý do, mốc hết hạn.
  * Bài thử cong_cu/thu_VIECDUYET1.js gọi thẳng. Giờ = chuỗi giờ VN 'YYYY-MM-DDTHH:mm:ss' (getNow) — cộng / so bằng phép UTC thuần trên chuỗi đó.
  */
+const { TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: tên cách hoàn — một nguồn
 
 // Loại xin quyết. `am` = mã việc kêu ở utils/amThanh.js VIEC (tiếng theo loại — một nguồn với màn Âm thanh). Thêm loại = thêm một dòng.
 const LOAI = {
@@ -17,6 +18,8 @@ const LOAI = {
   // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
   // LAM-LAI-1: làm lại ly vượt hạn mức dùng nội bộ — người gửi CHỌN người duyệt (pos_yeu_cau.nguoi_duyet_chon); duyệt = kho/lamLai.thucHien
   lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
+  // HOAN-TIEN-2 (chủ quán duyệt Q2 17.12): hoàn tiền mặt / CK / vào tài khoản — người gửi CHỌN người duyệt; duyệt = hoan/duLieu.thucHien
+  hoan_tien: { ten: 'Hoàn tiền', am: 'duyet_tien', macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift'];   // loại có nút cũ làm thẳng (route cũ) — xin qua POST /viec/yeu-cau { loai }
@@ -82,6 +85,7 @@ function moTa(y) {
   }
   if (y.loai === 'huy_gift') return `Huỷ gift card ••••${y.ma_cuoi}`;
   if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
+  if (y.loai === 'hoan_tien') return `Hoàn ${tien(d.so_tien)} ${TEN_CACH[d.cach] || ''} · đơn ${d.ma_don || y.ma_cuoi}`;
   return `${LOAI[y.loai]?.ten || y.loai} ••••${y.ma_cuoi}`;
 }
 
