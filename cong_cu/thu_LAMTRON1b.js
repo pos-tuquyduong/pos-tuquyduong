@@ -237,6 +237,14 @@ async function main() {
     don[ten] = await ban(42501);
   }
   don.flash0 = await ban(42000);
+  don.chan = await ban(42000);   // C1c (K5): tiền mặt chẵn — không tiền thừa, chỉ có điểm
+  {   // C1d (K5): đơn chuyển khoản (dựng bằng thân taoDonGoc như đơn CK qua QR đã ghi) — không tiền thừa, chỉ có điểm
+    await db.run('UPDATE pos_products SET price = ? WHERE id = ?', [42000, sp.id]);
+    const { donCu } = require(path.join(GOC, 'cong_cu', 'gia_lap', 'donCu.js'));
+    const r = await donCu(MAY_CHU, { customer_name: 'Khách 1b', items: mon(), payment_method: 'transfer', transfer_amount: 42000 }).catch((e) => ({ loi: e.message }));
+    const id = r.body?.order?.id;
+    don.ck = { r, id, ma: id ? (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ?', [id]))?.code : null };
+  }
   await db.run('UPDATE pos_orders SET flash_discount = 1000 WHERE id IN (?, ?)', [don.flash.id, don.flash0.id]);
   const kCoTK = await khach();
   don.coTK = await ban(42501, kCoTK.sdt);
@@ -258,6 +266,12 @@ async function main() {
   k('C1b ví +499 (MỘT dòng tien_thua gắn đơn), điểm 84, đơn cho → da_nhan, mã ghi nhap_phone', (await soDu(k1.sdt)) === 499 && dongVi.length === 1
     && dongVi[0].type === 'tien_thua' && dongVi[0].amount === 499 && dongVi[0].order_id === don.chinh.id && (await diem(k1.sdt)) === 84
     && (await tt(don.chinh.id)) === 'da_nhan' && (await dongMa(don.chinh.ma))?.nhap_phone === k1.sdt, J([await soDu(k1.sdt), dongVi, await diem(k1.sdt), await tt(don.chinh.id)]));
+  for (const [ten, d, mo] of [['C1c', don.chan, 'tiền mặt chẵn 42.000'], ['C1d', don.ck, 'chuyển khoản 42.000']]) {   // K5: phần tiền thừa vắng không chặn phần điểm
+    const kk = await khach();
+    const rr = await nhap(kk, d.ma);
+    k(`${ten} (K5) vãng lai ${mo} (không tiền thừa) nhập mã → 200 chỉ điểm: diem 84, tien_thua 0, ví 0, điểm khách 84`, rr.status === 200 && rr.diem === 84
+      && rr.tien_thua === 0 && (await soDu(kk.sdt)) === 0 && (await diem(kk.sdt)) === 84, moTa(rr) + ' ' + J([d.ma, d.r?.loi || d.r?.status]));
+  }
   const c2 = await nhap(k1, don.chinh.ma);
   k('C2 cùng khách gửi lại → 200 y số lần trước + da_nhan_truoc true; ví / điểm không đổi', c2.status === 200 && c2.tien_thua === 499 && c2.diem === 84 && c2.he_so === 2
     && c2.da_nhan_truoc === true && (await soDu(k1.sdt)) === 499 && (await diem(k1.sdt)) === 84, moTa(c2) + ' ' + J(c2));
