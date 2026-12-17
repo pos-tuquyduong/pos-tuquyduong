@@ -32,6 +32,11 @@ cùng đơn · K5: huỷ đơn hiện nay vẫn chạy như cũ. Đột biến V
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/gia_lap/bat_bien.js
+- cong_cu/thu_gia_lap.js
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/thu/thu_hoantien.js
 
 ## Ngân sách
 Vừa (~1.000 dòng gồm bài thử). Vượt 1.500 → đề xuất chia.
@@ -70,3 +75,6 @@ có
 - Bước nâng cấp: LAM-TRON-1 dùng 090, LAM-LAI-1 dùng 091 → HOAN-TIEN-2 dùng số trống kế tiếp sau khi chat ghép main.
 - (17.12 15:10) LAM-LAI-1 đã gộp (#241) — cột `pos_yeu_cau.nguoi_duyet_chon` + hàm chọn người duyệt đã có ở main (`server/viec/`): GỌI lại. LAM-TRON-1a đã gộp (#242):
   đường hoàn tiền mặt phải theo `tienMatHoan` / `huyTienLe` của LAM-TRON (phần lẻ đã vào ví để nguyên ở ví; tiền thừa 'cho' không hoàn hai lần). Bước nâng cấp dùng 093.
+- (17.12 15:15) Thêm ĐÚNG TÊN các file luật vào Phạm vi (người gác không mở file luật bằng glob — bài học LAM-TRON-1 Q2/Q3). Bất biến mới (nếu có) đặt tên `I23` (I21 LAM-TRON,
+  I22 KENH-1b đã giữ chỗ). Q9 / Q12 đã trả lời ở mục duyệt trên. Code bắt đầu NGAY (KENH-1a, LAM-TRON-1a, LAM-LAI-1 đều đã gộp; chat đã ghép main d921b620).
+  Câu "Phát hiện ngoài phiếu" (đền bù khách không SĐT không vào sổ): ghi Phát hiện, KHÔNG sửa trong phiếu này.
