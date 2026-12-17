@@ -486,7 +486,7 @@ export default function Orders() {
                 <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
               </h2>
               {!['cancelled', 'refunded'].includes(selectedOrder.status) && (   /* LAM-LAI-1: nút ở đầu ngăn đơn (bản mẫu); máy chủ xét đơn App chưa Nhận */
-                <button type="button" className="btn btn-outline" style={{ marginLeft: 'auto', marginRight: 8, color: '#c2410c', borderColor: '#fdba74' }}
+                <button type="button" className="btn btn-outline" style={{ marginLeft: 'auto', marginRight: 8, color: 'var(--vang-dam)', borderColor: 'var(--vang)' }}
                   onClick={() => setLamLai(selectedOrder)}>↻ Làm lại</button>
               )}
               <button
