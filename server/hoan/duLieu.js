@@ -16,6 +16,7 @@ const { laDonKenh } = require('../kenh/duLieu');
 const { donGiaoDangChay, dongChuyenKhiHoan } = require('../utils/giaoHang');
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const viecTinh = require('../viec/tinh');
+const { coTaiKhoan } = require('../utils/helpers');
 // require lười (vòng): viec/duLieu nạp file này (thucHien); routes/orders nạp viec/duLieu
 const O = () => require('../routes/orders');
 const V = () => require('../viec/duLieu');
@@ -44,7 +45,8 @@ async function tranHoan(tx, o) {
   return { tran: Math.max(0, Math.min(me + con, tienMatHoan(o) + Number(o.transfer_amount || 0) - await hoanNgoaiDaGhi(tx, o.id))), conLai: me + con };
 }
 
-const cachCua = (o) => [...tinh.CACH.filter((c) => c !== 'vao_vi'), ...(o.customer_phone ? ['vao_vi'] : [])];
+/** Cách hoàn được chọn của đơn — MỘT vị từ cho hộp (GET), lúc xin và lúc duyệt: "vào tài khoản" chỉ khi khách CÒN tài khoản (không SĐT trống / khoá XOA-). */
+const cachCua = (o) => [...tinh.CACH.filter((c) => c !== 'vao_vi'), ...(coTaiKhoan(o.customer_phone) ? ['vao_vi'] : [])];
 
 /** GET /hoan/don/:id — số còn hoàn được, cách được chọn, người duyệt người xem chọn được, các khoản đã hoàn. Đơn không hoàn được → tran 0 + lý do. */
 async function docDon(csdl, orderId, nguoi) {
@@ -65,7 +67,7 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
   const o = await tx.queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   const chan = await chanDon(tx, o);
   if (chan) return chan;
-  if (k.cach === 'vao_vi' && !o.customer_phone) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không có tài khoản — chọn Tiền mặt hoặc Chuyển khoản');
+  if (!cachCua(o).includes(k.cach)) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không có tài khoản — chọn Tiền mặt hoặc Chuyển khoản');
   const { tran } = await tranHoan(tx, o);
   if (tran <= 0) {   // chưa hoàn đồng nào mà trần 0 = khách trả bằng ví / quà — tiền đó chỉ về ví qua Huỷ đơn
     return await hoanNgoaiDaGhi(tx, o.id) > 0 ? loi(409, 'DON_DA_HOAN_HET', 'Đơn không còn tiền để hoàn')
@@ -108,7 +110,7 @@ async function thucHien(tx, y, { nguoi, luc }) {
   const daHoan = await hoanNgoaiDaGhi(tx, o.id);
   const { tran, conLai } = await tranHoan(tx, o);
   if (!(d.so_tien > 0) || d.so_tien > tran) return loi(400, 'VUOT_TRAN', `Đơn đã đổi — chỉ còn hoàn được ${tinh.tien(tran)}`);
-  if (d.cach === 'vao_vi' && !o.customer_phone) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không có tài khoản');
+  if (!cachCua(o).includes(d.cach)) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không còn tài khoản — chọn Tiền mặt hoặc Chuyển khoản');
   const h = await tx.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, nguoi_ban, khach_sdt, so_tien, cach, tai_khoan, nguoi, luc)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [o.id, Number(y.id), o.code, String(o.created_at || '').slice(0, 10), o.created_by || null, o.customer_phone || null,
     d.so_tien, d.cach, d.tai_khoan || null, nguoi, luc]);
