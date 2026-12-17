@@ -345,6 +345,11 @@ async function main() {
     const dt = await tienDaTraTheoDong(db, await don(v3.order.id));
     k('E8 (K5) đơn tròn LÊN 42.501 → đã trả theo dòng vẫn 42.501 (phần lẻ không phải tiền hàng)', dt.reduce((s, d) => s + d.da_tra, 0) === 42501, J(dt.map((d) => d.da_tra)));
   } else khong('E8');
+  if (v3.order) {   // cùng đơn 42.501 (+499) nhưng như thể có giảm 1.000: tổng 41.501 < giá dòng 42.501 → trần không che phần lẻ (K3)
+    const dt = await tienDaTraTheoDong(db, { ...(await don(v3.order.id)), total: 41501 });
+    k('E8b đơn tròn LÊN +499 có giảm 1.000 (tổng 41.501) → đã trả theo dòng 41.501 (phần lẻ không cộng vào tiền hàng)', dt.reduce((s, d) => s + d.da_tra, 0) === 41501,
+      J(dt.map((d) => d.da_tra)));
+  } else khong('E8b');
 
   // ── [F] Màn khách: màn cảm ơn hiện số thật thu ──
   muc('[F] Màn khách — màn cảm ơn phiên tiền mặt = số đã tròn');
@@ -389,6 +394,39 @@ async function main() {
       const sai3 = await i21(q, {}).catch((e) => ['loi ' + e.message]);
       k('H5 I21 bắt lam_tron ngoài −999…999', Array.isArray(sai3) && sai3.some((x) => x.includes(v7.order?.code)), J(sai3));
     } else khong('H3', 'H4', 'H5');
+  }
+
+  // ── [I] Mã bill trong giao dịch · dọn đơn thử theo két ──
+  muc('[I] Mã bill tiền thừa sinh CÙNG giao dịch đơn; dọn dữ liệu thử tính két theo tiền thật');
+  {
+    // Không ghi được mã bill (giả lỗi kho bằng trigger) — đơn chờ nhận tiền thừa phải KHÔNG tạo (mã là chìa khoá nhận tiền)
+    await db.run("CREATE TRIGGER thu_ma_hong BEFORE INSERT ON pos_signup_codes BEGIN SELECT RAISE(ABORT, 'thu ma hong'); END");
+    const moCoi = "SELECT COUNT(*) AS n FROM pos_orders o WHERE o.tien_le_trang_thai = 'cho' AND NOT EXISTS (SELECT 1 FROM pos_signup_codes s WHERE s.order_id = o.id)";
+    await gia(42750);
+    const rI1 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
+    const moCoiSau = Number((await mot(moCoi).catch(() => ({ n: -1 }))).n);
+    k('I1 vãng lai 42.750 (+250 chờ nhận) mà ghi mã bill hỏng → đơn KHÔNG tạo, không đơn "cho" nào thiếu mã', rI1.status !== 200 && moCoiSau === 0,
+      moTa(rI1) + ' · đơn cho thiếu mã ' + moCoiSau);
+    await gia(42000);
+    const rI2 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42000, cash_received: 42000 });
+    k('I2 (K5) cùng lỗi mã bill, đơn tròn sẵn 42.000 → vẫn tạo (mã ngoài giao dịch: lỗi chỉ ghi log như cũ)', rI2.status === 200 && !!rI2.order?.id, moTa(rI2));
+    await db.run('DROP TRIGGER thu_ma_hong');
+
+    // Dọn đơn thử: đơn vãng lai +250 đã huỷ (két: bán +43.000, hoàn −43.000 = 0) ở ngày đã đếm két → dọn được, không giữ vì "két đã đếm"
+    const { lietKe } = napCjs(path.join(MAY_CHU, 'utils', 'donThu.js'));
+    await gia(42750);
+    const rI3 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
+    const idI3 = rI3.order?.id;
+    if (idI3 && typeof lietKe === 'function' && (await huy(idI3)).status === 200) {
+      const cu = addDaysToDateString(homNay, -5), sdtThu = '0937999001';
+      await db.run('UPDATE pos_orders SET customer_phone = ?, created_at = ?, cancelled_at = ? WHERE id = ?', [sdtThu, cu + 'T10:00:00', cu + 'T11:00:00', idI3]);
+      await db.run('UPDATE pos_hoan_tien_mat SET luc = ? WHERE order_id = ?', [cu + 'T11:00:00', idI3]);
+      await db.run("INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, nguoi, luc) VALUES ('ket', ?, 0, 'thu', ?)", [addDaysToDateString(homNay, -3), getNow()]);
+      const kq = await lietKe({ sdt: [sdtThu] });
+      const ma = (await don(idI3)).code;
+      k('I3 dọn đơn thử: đơn vãng lai +250 đã huỷ ở ngày két đã đếm (két +43.000 − 43.000 = 0) → được dọn, không giữ',
+        !kq.loi && (kq.don || []).some((d) => d.code === ma) && !(kq.giu_lai?.don || []).some((d) => d.code === ma), J(kq.loi || kq.giu_lai?.don));
+    } else khong('I3');
   }
 
   sv.close();
