@@ -209,8 +209,8 @@ async function main() {
     const h = await hd(v.id), t = to(h);
     k('B5 máy chủ: ma_nhan_diem { ma 8 số, diem 84, tien_thua 499, het_han_luc "2026-12-18T10:05:30" }', h.ma_nhan_diem?.ma === v.ma && h.ma_nhan_diem?.diem === 84
       && h.ma_nhan_diem?.tien_thua === 499 && h.ma_nhan_diem?.het_han_luc === '2026-12-18T10:05:30', J(h.ma_nhan_diem));
-    k('B6 tờ: ô mã in 2 nhóm "xxxx xxxx" + "trước 10:05 18/12"', /^\d{4} \d{4}$/.test(t?.ma_diem?.ma || '') && t.ma_diem.ma.replace(' ', '') === v.ma
-      && /trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), J(t?.ma_diem));
+    k('B6 tờ: ô mã in 2 nhóm "xxxx xxxx" + "Nhập mã trong App trước 10:05 18/12"', /^\d{4} \d{4}$/.test(t?.ma_diem?.ma || '') && t.ma_diem.ma.replace(' ', '') === v.ma
+      && /Nhập mã trong App trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), J(t?.ma_diem));
     k('B7 tờ: dòng "Tiền thừa +499đ — nhập mã bill trong App trước 10:05 18/12", không chữ "voucher"',
       /Tiền thừa \+499đ/.test(dongTT(t, 'tien_thua')?.ten || '') && /nhập mã bill trong App trước 10:05 18\/12/.test(dongTT(t, 'tien_thua')?.ten || '')
       && !/voucher/i.test(dongTT(t, 'tien_thua')?.ten || ''), dongTT(t, 'tien_thua')?.ten);
@@ -228,7 +228,7 @@ async function main() {
   {
     const t = to(await hd(vF.id));
     k('B10 đơn Flash có tiền thừa (0 điểm): ô mã chữ tiền thừa không "VOUCHER", có giờ hết hạn', /tiền thừa \+499đ/i.test(t?.ma_diem?.chu || '') && !/VOUCHER/i.test(t?.ma_diem?.chu || '')
-      && /trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), t?.ma_diem?.chu);
+      && /Nhập mã trong App trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), t?.ma_diem?.chu);
   }
 
   // ── Đơn dùng cho các ca nhận (in lúc 10:05:30) ──
@@ -517,7 +517,7 @@ async function main() {
         invoice_chu_ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)' });
       k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · {het_han}"',
         a.signup_enabled === '0' && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường'
-        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · {het_han}', J(a));
+        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}', J(a));
       const b = await chay({ invoice_kh_url: 'https://abc.vn/dk?ma={ma}' });
       const c = await chay({ invoice_kh_url: 'https://abc.vn/app', invoice_chu_chu_qr: 'Quét mã của quán', invoice_chu_ma_diem: 'Mã điểm của quán ({gio} giờ)' });
       k('H3 URL còn {ma} → .../tai; URL chủ quán gõ khác + chữ đã sửa (QR, ô mã) → giữ nguyên', b.invoice_kh_url === 'https://tuquyduong.com/tai' && c.invoice_kh_url === 'https://abc.vn/app'
