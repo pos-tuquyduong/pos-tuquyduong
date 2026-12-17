@@ -4,7 +4,7 @@
  *   POST /             { order_id, so_tien, cach, tai_khoan?, ly_do, ma_gui, nguoi_duyet } → yêu cầu chờ người được chọn duyệt (Việc › Cần duyệt)
  *                      chủ quán + `pin` → làm thẳng. `ma_gui` BẮT BUỘC: gửi lại cùng mã trả kết quả lần đầu, tra TRƯỚC mọi phép kiểm (CHONG-TRUNG-1)
  *   POST /:id/in       phiếu chi khoản tiền mặt (lần 2 trở đi "IN LẠI · LẦN n")
- *   POST /:id/anh      ảnh biên lai khoản chuyển khoản (thân = byte ảnh, một lần; người duyệt khoản / quản lý / chủ quán) · GET /:id/anh xem ảnh
+ *   POST /:id/anh      ảnh biên lai khoản chuyển khoản (thân = byte ảnh, một lần; người duyệt khoản / quản lý / chủ quán) · GET /:id/anh xem ảnh (cùng người được gắn — C5)
  * Duyệt / từ chối đi đường chung của mục Việc (/api/pos/viec/yeu-cau/:id/duyet — loại 'hoan_tien').
  */
 const express = require('express');
@@ -84,7 +84,7 @@ router.post('/:id/anh', nhanAnh, (req, res) => {
 });
 router.get('/:id/anh', async (req, res) => {
   try {
-    const r = await duLieu.docAnh(csdl, soId(req.params.id));
+    const r = await duLieu.docAnh(csdl, soId(req.params.id), req.user);
     return r.loi ? traLoi(res, r.loi) : res.json({ success: true, ...r });
   } catch (e) { return loiGhi(res, e); }
 });
