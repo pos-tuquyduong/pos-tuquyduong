@@ -50,7 +50,7 @@ async function conA(k, d) {
     const ll = await c.goi('chu', 'POST', '/kho/lam-lai', { order_id: le.id, dong: [{ dong_id: dong.id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: 'dien-tap-1' });
     if (ll.status !== 200 && ll.status !== 201) ra(`  ✗ A1 làm lại ly qua route thật: HTTP ${ll.status} ${ll.code || ''}`);
     // nghiệm thu 9: gift card bán ở quầy (mệnh giá là danh mục — chèn thẳng; bán qua route thật, thẻ vào tài khoản khách)
-    const mg = await A.db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift diễn tập', 100000, 110000, 1, 0, '2026-12-17T08:00:00', '2026-12-17T08:00:00')");
+    const mg = await A.db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift diễn tập', 100000, 100000, 1, 0, '2026-12-17T08:00:00', '2026-12-17T08:00:00')");
     const gb = await c.goi('chu', 'POST', '/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 2 }, payment_method: 'cash',
       cash_amount: 200000, cash_received: 200000, customer_phone: '0900000001', customer_name: 'Khách diễn tập' });
     if (gb.status !== 200 && gb.status !== 201) ra(`  ✗ A1 bán gift card qua route thật: HTTP ${gb.status} ${gb.code || ''}`);
