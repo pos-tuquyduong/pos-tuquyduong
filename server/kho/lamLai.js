@@ -100,6 +100,11 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
   const ctx = await banHang.docKhaNang(tx, { bayGio: luc });
   const mat = itemsCua(dong, items).find((i) => !banHang.timMon(ctx.mon, i));
   if (mat) return huy(409, 'MON_KHONG_CON_BAN', `Món nay không còn bán: ${items.find((i) => Number(i.product_id) === Number(mat.product_id))?.product_name || '#' + mat.product_id}`);
+  // thiếu hàng chặn NGAY như đường bán (Q4: trừ món "bán khi thiếu"; công tắc "Bán không kiểm kho" bật → không chặn), TRƯỚC hạn mức: thành phẩm hết lô
+  // không thành "thiếu giá → vượt hạn mức", không có lượt chờ duyệt giữ số ly + hạn mức cho thứ không làm được
+  const thieu = await banHang.kiemDuHang(tx, itemsCua(dong, items).map((i) => ({ product_id: i.product_id, quantity: i.quantity, co: i.co_ma })),
+    { bayGio: luc, theoCongTac: true });
+  if (thieu) return huy(thieu.status, thieu.body.code, thieu.body.error);
   const giaDong = [];
   for (const d of dong) giaDong.push(await banHang.giaVonCua(tx, itemsCua([d], items), ctx, luc));
   const tong = giaDong.some((g) => g == null) ? null : giaDong.reduce((t, g) => t + g, 0);   // lượt = Σ dòng: Đối soát theo lý do / người cộng đúng tổng
@@ -148,7 +153,8 @@ async function thucHien(tx, id, { nguoi, luc }) {
   await tx.run(`UPDATE kho_lam_lai SET trang_thai = 'da_lam', phieu_id = ?, bo_qua_kho = ?, nguoi_duyet = ?, duyet_luc = ? WHERE id = ?`,
     [kho.id || null, kho.bo_qua_kho ? 1 : 0, l.trang_thai === 'cho_duyet' ? nguoi : null, l.trang_thai === 'cho_duyet' ? luc : null, id]);
   const tram = await H.themLenhLamLai(tx, { orderId: Number(l.don_hang_id), id, nguoi });
-  return { lam_lai: { id, trang_thai: 'da_lam', bo_qua_kho: !!kho.bo_qua_kho }, tram };
+  // Cài đặt in tắt cả phiếu pha chế lẫn tem → không tờ nào: quầy báo rõ thay vì "đã gửi tới trạm" / hộp in rỗng
+  return { lam_lai: { id, trang_thai: 'da_lam', bo_qua_kho: !!kho.bo_qua_kho }, tram, khong_to: !(await H.loaiLamLai(tx)).length };
 }
 
 /** Khối Hao hụt của Đối soát [tu, den] (YYYY-MM-DD, giờ VN). Làm lại: lượt đã làm (cột chụp); phát sinh khác; đồ đã pha bỏ đi của đơn huỷ; kiểm kê. */
