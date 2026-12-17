@@ -36,14 +36,14 @@ DOT_BIEN = [
   ('VS-QUAY-NAP-VAN-TRON', [(QT, '(khongTron ? 0 :', '(false ? 0 :', 1)], r'✗ A5 ', B),
   ('VS-THU-TIEN-TO-THO', [(QTT, '{danhSachTo(tm).map(', '{danhSachTo(phaiTra).map(', 1)], r'✗ A6 ', B),
   # ── phiên thanh toán ──
-  ('BV-PHIEN-TIEN-MAT-THU', [(GC, 'const tienMatThu = (p) => p.con_lai + lamTronPhien(p);', 'const tienMatThu = (p) => p.con_lai;', 1)], r'✗ B4 ', B),
+  ('BV-PHIEN-TIEN-MAT-THU', [(GC, 'const tienMatThu = (p) => p.con_lai + lamTronPhien(p);', 'const tienMatThu = (p) => p.con_lai;', 1)], r'✗ (B1b|B4) ', B),   # cổng taoDonGoc (vòng sửa 1) chặn trước → B1b đỏ
   ('VS-TOM-PHIEN-0', [(GC, 'lam_tron: lamTronPhien(p), het_han', 'lam_tron: 0, het_han', 1)], r'✗ B1 ', B),
   ('VS-CHOT-KHACH-DUA-THO', [(GC, 'Number(them.khachDua ?? thu)', 'Number(them.khachDua ?? phien.con_lai)', 1)], r'✗ B1c ', B),
   ('VS-TRON-MOI-CACH-TRA', [(GC, "(p.cach === 'tien_mat' && !donKhongLamTron", "(true && !donKhongLamTron", 1)], r'✗ B9 ', B),
   ('VS-PHIEN-NAP-VAN-TRON', [(GC, "p.cach === 'tien_mat' && !donKhongLamTron(JSON.parse(p.than || '{}'))", "p.cach === 'tien_mat'", 1)], r'✗ B12b ', B),
   ('VS-KHONG-TRON-BO-NAP', [(LT, 'don?.gift_card != null || don?.goi_nap_id != null', 'don?.gift_card != null', 1)], r'✗ B12b? ', B),
   ('VS-KHONG-TRON-BO-GIFT', [(LT, 'don?.gift_card != null || don?.goi_nap_id != null', 'don?.goi_nap_id != null', 1)], r'✗ B12c ', B),
-  ('BV-THANH-TOAN-KIEM', [(TT, '>= tienMatThu(p)))', '>= p.con_lai))', 1)], r'✗ B4 ', B),
+  ('BV-THANH-TOAN-KIEM', [(TT, '>= tienMatThu(p)))', '>= p.con_lai))', 1)], r'✗ (B2|B4) ', B),   # B4 được cổng taoDonGoc che (cùng mã lỗi) → B2 (tròn xuống bị chặn oan) bắt
   # ── ghi đơn (taoDonGoc) ──
   ('BV-TAO-DON-TRON', [(O, TRON_O, 'const tron = null;', 1)], r'✗ B1b ', B),
   ('VS-TAO-DON-NAP-TRON', [(O, TRON_O, TRON_O.replace(' && !donKhongLamTron({ goi_nap_id, gift_card })', ''), 1)], r'✗ B12 ', B),
@@ -68,12 +68,10 @@ DOT_BIEN = [
    r'✗ D2 ', B),
   ('VS-CHO-HET-HAN-DAO', [(DS, '> ?) AS lt_cho', '<= ?) AS lt_cho', 1)], r'✗ D2 ', B),
   ('BV-DON-THU-KET', [(DT, 'DATE(o.created_at) AS ngay, o.cash_amount + COALESCE(o.lam_tron, 0)', 'DATE(o.created_at) AS ngay, o.cash_amount', 1)], r'✗ I3 ', B),
-  ('VS-LT-TONG-DOI-DAU', [(DS, "(SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')}",
-    "(SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')}", 1)], r'✗ D2 ', B),
-  ('VS-LT-TONG-GOM-HUY', [(DS, "FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
-    "FROM pos_orders o WHERE ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ I4 ', B),
-  ('VS-LT-TONG-GOM-THU', [(DS, "FROM pos_orders o WHERE o.status = 'completed' AND ${sqlKhongThu('o')} AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
-    "FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ I5 ', B),
+  ('VS-LT-TONG-DOI-DAU', [(DS, "(SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
+    "(SELECT COALESCE(-SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ D2 ', B),
+  ('VS-LT-TONG-GOM-HUY', [(DS, "FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong",
+    "FROM pos_orders o WHERE DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong", 1)], r'✗ I4 ', B),
   # ── hoá đơn ──
   ('BV-DUNG-LAM-TRON', [(HD, 'const lamTron = await dungLamTron(o);', 'const lamTron = null;', 1)], r'✗ C1 ', B),
   ('VS-THANH-TOAN-THO', [(HD, 'thanh_toan: so(o.total) + lt', 'thanh_toan: so(o.total)', 1)], r'✗ C1 ', B),
