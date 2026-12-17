@@ -148,7 +148,7 @@ async function main() {
   await luuKho(THIEU, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: NL.hiem, luong: 5 }] });
   await luuKho(KG, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: NL.khongGia, luong: 5 }] });
   // món LÀM SẴN (thành phẩm theo lô): đúng 1 cái, lô có giá vốn 5.000 — bán 1 là hết lô (C3c)
-  const BANH = await taoMon('Bánh LL1', 20000, 'food');
+  const BANH = await taoMon('Bánh LL1', 20000);
   await luuKho(BANH, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: NL.nep, luong: 10 }] });
   {
     const ph = Number((await ghiDb(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc, nguoi_duyet, duyet_luc) VALUES ('PX', ?, 'da_duyet', 'nen', ?, 'nen', ?)`,
