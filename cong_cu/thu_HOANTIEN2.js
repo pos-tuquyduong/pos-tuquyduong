@@ -286,7 +286,12 @@ async function main() {
   await chay('H11', async () => {
     const sdt = sdtMoi();
     const d = await ban(50000, { sdt, sl: 2 });
-    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'adjust', -96, 'Chỉnh tay thử', 'thu', ?)", [sdt, getNow()]);
+    // khách đã TIÊU 96 điểm bằng đường đổi quà thật (utils/doiQua.js) — dòng 'redeem' có quà trỏ tới, bất biến I8 không coi là dòng lạ
+    await datCaiDat('doi_qua_bat', '1');
+    const quaId = Number((await db.run("INSERT INTO pos_reward_catalog (name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, loai) VALUES ('Quà HT2', 96, 'fixed', 5000, 0, 30, 1, 'voucher')")).lastInsertRowid);
+    imLang();
+    const dq = await require(path.join(MAY_CHU, 'utils', 'doiQua.js')).doiQua({ phone: sdt, rewardId: quaId, canPin: false, nguoi: 'thu' }).finally(noiLai);
+    k('H11a0 tiền đề: đổi quà 96 điểm thành công', dq?.status === 200, JSON.stringify(dq).slice(0, 200));
     k('H11a tiền đề: khách còn 4 điểm', await diemKhach(sdt) === 4, String(await diemKhach(sdt)));
     const r1 = await lamThang({ order_id: d.id, so_tien: 50000, cach: 'tien_mat' });
     const adj = await q("SELECT points, reason FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [d.id]);
