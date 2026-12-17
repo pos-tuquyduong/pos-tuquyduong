@@ -231,6 +231,17 @@ async function main() {
   const o11 = r11.order?.id ? await don(r11.order.id) : null;
   k('B11 POST /orders thẳng, vãng lai 42.750 → lam_tron +250 cho, trả lại 0', o11?.lam_tron === 250 && o11?.tien_le_trang_thai === 'cho' && o11?.change_amount === 0,
     moTa(r11) + ' ' + J(o11 && [o11.lam_tron, o11.tien_le_trang_thai, o11.change_amount]));
+  // B11b đường thẳng cùng cổng "khách đưa đủ số ĐÃ TRÒN" của chốt phiên (soát vòng 1: trả lại −250); B11c (K5) đưa đúng số tròn xuống thì qua
+  const soDon = async () => Number((await mot('SELECT COUNT(*) AS n FROM pos_orders')).n);
+  const truocB11b = await soDon();
+  const r11b = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 42750 });
+  k('B11b POST /orders vãng lai 42.750, khách đưa 42.750 (thiếu so với 43.000) → 400 TIEN_KHACH_DUA_THIEU, không đơn nào ghi',
+    r11b.status === 400 && r11b.code === 'TIEN_KHACH_DUA_THIEU' && (await soDon()) === truocB11b, moTa(r11b));
+  await gia(42250);
+  const r11c = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42250, cash_received: 42000 });
+  const o11c = r11c.order?.id ? await don(r11c.order.id) : null;
+  k('B11c (K5) POST /orders vãng lai 42.250, khách đưa 42.000 (đúng số tròn xuống) → 200, trả lại 0', r11c.status === 200 && o11c?.lam_tron === -250 && o11c?.change_amount === 0,
+    moTa(r11c) + ' ' + J(o11c && [o11c.lam_tron, o11c.change_amount]));
   // B12 đơn nạp tiền mặt không làm tròn (X9)
   const nId = Number((await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Nạp lẻ', 100500, 100500, 1, 0, ?, ?)", [getNow(), getNow()])).lastInsertRowid);
   const a12 = await khach();
@@ -238,10 +249,27 @@ async function main() {
   const o12 = r12.order?.id ? await don(r12.order.id) : null;
   k('B12 (K5) nạp 100.500 tiền mặt: đơn tạo, lam_tron NULL, ví = 100.500 đúng gói', r12.status === 200 && o12?.lam_tron == null && (await soDu(a12)) === 100500,
     moTa(r12) + ' ' + J([o12?.lam_tron, await soDu(a12)]));
+  // B12b / B12c (X9, soát vòng 1): PHIÊN tiền mặt bán gói nạp / gift card giá lẻ — không làm tròn ở phiên (cùng vị từ donKhongLamTron với taoDonGoc)
+  const banPhien = async (d, khachDua) => {
+    const p = await goi('POST', '/thanh-toan/phien', { cach: 'tien_mat', don: d });
+    const c = p.status === 200 ? await goi('POST', `/thanh-toan/phien/${p.phien.id}/chot`, { cash_received: khachDua }) : null;
+    return { phien: p, chot: c, order: c?.order?.id ? await don(c.order.id) : null };
+  };
+  const a12b = await khach();
+  const p12b = await banPhien({ customer_name: 'Khách LT', customer_phone: a12b, goi_nap_id: nId, items: [] }, 100500);
+  k('B12b (X9) phiên tiền mặt nạp 100.500 (có TK): /phien lam_tron 0, khách đưa 100.500 → chốt 200, đơn lam_tron NULL, ví 100.500',
+    p12b.phien.phien?.lam_tron === 0 && p12b.chot?.status === 200 && p12b.order?.lam_tron == null && (await soDu(a12b)) === 100500,
+    moTa(p12b.chot || p12b.phien) + ' ' + J([p12b.phien.phien?.lam_tron, p12b.order?.lam_tron, await soDu(a12b)]));
+  const mgId = Number((await db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift lẻ', 100500, 100500, 1, 0, ?, ?)",
+    [getNow(), getNow()])).lastInsertRowid);
+  const p12c = await banPhien({ customer_name: 'Khách LT', gift_card: { menh_gia_id: mgId, so_luong: 1 }, items: [] }, 100500);
+  k('B12c (X9) phiên tiền mặt gift card 100.500 (vãng lai): /phien lam_tron 0, khách đưa 100.500 → chốt 200, đơn lam_tron NULL',
+    p12c.phien.phien?.lam_tron === 0 && p12c.chot?.status === 200 && !!p12c.order && p12c.order.lam_tron == null,
+    moTa(p12c.chot || p12c.phien) + ' ' + J([p12c.phien.phien?.lam_tron, p12c.order?.lam_tron]));
   // B13 đơn cũ (trước làm tròn) đọc như cũ
   await gia(42750);
   // đơn ghi trước làm tròn: hai cột mới NULL (dựng bằng đơn thường rồi xoá hai cột — gốc chưa có cột thì bỏ qua)
-  const r13 = await goi('POST', '/orders', { customer_name: 'Khách cũ', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 42750 });
+  const r13 = await goi('POST', '/orders', { customer_name: 'Khách cũ', items: mon(), payment_method: 'cash', cash_amount: 42750 });
   if (r13.order?.id) await db.run('UPDATE pos_orders SET lam_tron = NULL, tien_le_trang_thai = NULL, change_amount = 0 WHERE id = ?', [r13.order.id]).catch(() => {});
   const o13 = r13.order?.id ? await don(r13.order.id) : null;
 
@@ -281,13 +309,16 @@ async function main() {
   muc('[D] Đối soát — két tiền mặt = tiền thật thu; khối làm tròn');
   const ds1 = await ky();
   // Tiền mặt bán từ ds0 tới đây (viết tay): v1 43.000 + v2 42.000 + v3 43.000 + v4 42.000 + o5 43.000 + t1 43.000 + B6 (43.000 + 43.000 + 43.000 + 1.000)
-  //   + t7 42.000 + v7 42.000 + t8 13.000 + B11 43.000 + B12 100.500 + đơn cũ 42.750 (không cột lam_tron) = 693.250
-  const banTay = 43000 + 42000 + 43000 + 42000 + 43000 + 43000 + 43000 + 43000 + 43000 + 1000 + 42000 + 42000 + 13000 + 43000 + 100500 + 42750;
+  //   + t7 42.000 + v7 42.000 + t8 13.000 + B11 43.000 + B11c 42.000 + B12 100.500 + B12b 100.500 + B12c 100.500 + đơn cũ 42.750 (không cột lam_tron) = 936.250
+  //   (B11b bị chặn — không đơn)
+  const banTay = 43000 + 42000 + 43000 + 42000 + 43000 + 43000 + 43000 + 43000 + 43000 + 1000 + 42000 + 42000 + 13000 + 43000 + 42000 + 100500 + 100500 + 100500
+    + 42750;
   k('D1 két tiền mặt "bán" tăng đúng tổng tiền thật thu (viết tay)', !ds0.loi && !ds1.loi && ds1.tien_mat.ban - ds0.tien_mat.ban === banTay,
     J([ds0.loi || ds1.loi, ds1.tien_mat?.ban - ds0.tien_mat?.ban, banTay]));
-  // Khối làm tròn (viết tay): quán bớt 250 + 499 = 749; vào ví 250+750+500+499+1+250 = 2.250; chờ nhận v1 250 + v3 499 + o5 250 + B11 250 = 1.249
-  k('D2 khối lam_tron: quan_bot 749, vao_vi 2.250, cho 1.249, het_han 0, da_nhan 0', ds1.lam_tron?.quan_bot === 749 && ds1.lam_tron?.vao_vi === 2250
-    && ds1.lam_tron?.cho === 1249 && ds1.lam_tron?.het_han === 0 && ds1.lam_tron?.da_nhan === 0, J(ds1.lam_tron));
+  // Khối làm tròn (viết tay): quán bớt 250 + 499 + B11c 250 = 999; vào ví 250+750+500+499+1+250 = 2.250; chờ nhận v1 250 + v3 499 + o5 250 + B11 250 = 1.249
+  // + B11c quán bớt 250 → quan_bot 999; tong (±, đơn còn bán) = vào ví 2.250 + chờ 1.249 − quán bớt 999 = 2.500
+  k('D2 khối lam_tron: tong 2.500, quan_bot 999, vao_vi 2.250, cho 1.249, het_han 0, da_nhan 0', ds1.lam_tron?.tong === 2500 && ds1.lam_tron?.quan_bot === 999
+    && ds1.lam_tron?.vao_vi === 2250 && ds1.lam_tron?.cho === 1249 && ds1.lam_tron?.het_han === 0 && ds1.lam_tron?.da_nhan === 0, J(ds1.lam_tron));
   for (const kieu of ['tuan', 'thang']) {
     const kk = doiSoat.tinhKy(kieu, homNay);
     const d = await doiSoat.tongHop(kk.tu, kk.den).catch((e) => ({ loi: e.message }));
@@ -428,6 +459,30 @@ async function main() {
       k('I3 dọn đơn thử: đơn vãng lai +250 đã huỷ ở ngày két đã đếm (két +43.000 − 43.000 = 0) → được dọn, không giữ',
         !kq.loi && (kq.don || []).some((d) => d.code === ma) && !(kq.giu_lai?.don || []).some((d) => d.code === ma), J(kq.loi || kq.giu_lai?.don));
     } else khong('I3');
+
+    // Dòng "Làm tròn tiền mặt (±)" (lam_tron.tong) chỉ tính đơn còn bán, không đơn thử — đo CHÊNH quanh từng thao tác (số viết tay)
+    const tongLT = async () => (await ky()).lam_tron?.tong;
+    await gia(42750);
+    const t0 = await tongLT();
+    const rI4 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
+    const t1 = await tongLT();
+    const hI4 = rI4.order?.id ? await huy(rI4.order.id) : { status: 0 };
+    const t2 = await tongLT();
+    k('I4 lam_tron.tong: bán vãng lai 42.750 → +250; huỷ đơn đó → về như trước (đơn huỷ không tính)', t1 - t0 === 250 && hI4.status === 200 && t2 === t0,
+      J([t0, t1, t2, hI4.status]));
+    const rI5 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
+    const dI5 = rI5.order?.id ? await goi('PUT', `/orders/${rI5.order.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
+    const t3 = await tongLT();
+    k('I5 lam_tron.tong: bán vãng lai +250 rồi đánh dấu đơn thử → không đổi (đơn thử không tính)', dI5.status === 200 && t3 === t2, J([t2, t3, dI5.status]));
+
+    // màn quầy + tờ dự phòng (giao diện — chỉ soi tĩnh, thử tay ghi ở trang_thai.md)
+    const bhm = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
+    k('I6 màn kết thúc đơn ví + tiền mặt: "còn" = số dư sau trừ + phần lẻ vào ví (khớp "Số dư ví sau đơn" trên bill)',
+      /balanceAfter:[^\n]*tien_le_trang_thai === 'vao_vi'/.test(bhm), (bhm.match(/balanceAfter:[^\n]{0,120}/) || [''])[0]);
+    const ivp = fs.readFileSync(path.join(CLIENT, 'components', 'InvoicePreview.jsx'), 'utf8');
+    k('I7 tờ in dự phòng (InvoicePreview): dòng "Làm tròn (tiền mặt)" + "Tiền mặt thu" = cash_amount + lam_tron',
+      /\{Number\(data\.lam_tron\) \? \(\s*<>[\s\S]{0,200}Làm tròn \(tiền mặt\):/.test(ivp) && /Number\(data\.cash_amount\) \+ Number\(data\.lam_tron\)/.test(ivp),
+      (ivp.match(/.{0,40}Làm tròn \(tiền mặt\).{0,10}/) || ['(không có)'])[0]);
   }
 
   sv.close();
