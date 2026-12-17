@@ -116,6 +116,20 @@ function chiaTheoLo(can, lo) {
   return manh;
 }
 
+/** KHO-2c (chủ quán 31.10): phần đã dùng của lô cũ [{ lo_id, khoa, luong }] → dòng chuyển: +luong bù lô cũ về 0, −(tổng theo khoa) chia vào lô MỚI cùng khoa
+ *  ([{ id, khoa, con }] đã xếp hạn gần trước). Lô mới không chứa đủ (số mới < phần đã dùng) → { thieu: { khoa, luong } }. */
+function chiaPhanDaDung(daDung, loMoi) {
+  const dong = [];
+  for (const khoa of [...new Set(daDung.map((d) => d.khoa))]) {
+    const cua = daDung.filter((d) => d.khoa === khoa);
+    const can = cua.reduce((t, d) => t + d.luong, 0);
+    const manh = chiaTheoLo([{ khoa, luong: can }], loMoi.filter((l) => l.khoa === khoa));
+    if (manh.some((m) => m.lo_id == null)) return { thieu: { khoa, luong: can } };
+    dong.push(...cua.map((d) => ({ lo_id: d.lo_id, khoa, luong: d.luong })), ...manh.map((m) => ({ lo_id: m.lo_id, khoa, luong: -m.luong })));
+  }
+  return { dong };
+}
+
 /** Số phiếu kế tiếp trong ngày: PX-YYMMDD-NNN. soCuoi = số phiếu cuối cùng của ngày đó (hoặc null). */
 function soPhieuKe(loai, ngay, soCuoi) {
   const n = soCuoi ? Number(String(soCuoi).split('-').pop()) + 1 : 1;
@@ -332,7 +346,7 @@ function donViChon(nl, quyCach = []) {
 }
 
 module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
-  canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
+  canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, chiaPhanDaDung, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
   TEN_QUY_CACH, TEN_DON_VI_TOI_DA, tenQuyCachHopLe, tenQuyCachThemDuoc, chuanDonVi, LAM_TRON_GIA, giaVeLuu, donViTuChip, hienChuan, tenKhongDau, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
