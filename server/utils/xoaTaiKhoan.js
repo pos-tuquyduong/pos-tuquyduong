@@ -292,7 +292,8 @@ async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
 }
 
 /** B5b — sau khi khôi phục file (CÙNG giao dịch, khoiPhuc.thucHien): khách trong nhật ký xoá mà dòng vừa khôi phục còn SĐT thật → ẩn danh lại
- *  CHỈ trên các bảng vừa khôi phục (bảng tiền không khôi phục bằng file — không ghi ví / điểm lần nữa); tăng phien_so (token cũ không sống lại). */
+ *  CHỈ trên các bảng vừa khôi phục; tăng phien_so (token cũ không sống lại). Bảng tiền chỉ được chép ở chế độ sổ tiền (KHOIPHUC-1, máy trống) — ở đó
+ *  khách đã xoá mà tệp còn SĐT thật bị chặn TRƯỚC (KHOI_PHUC_KHACH_DA_XOA), nên hàm này không viết lại ví / điểm vừa chép. */
 async function chayLaiAnDanh(tx, bangKhoiPhuc) {
   const chiBang = new Set(bangKhoiPhuc);
   if (![...chiBang].some((b) => BANG_CO_KHACH.has(b))) return;
