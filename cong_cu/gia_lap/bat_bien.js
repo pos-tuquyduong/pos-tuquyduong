@@ -169,7 +169,11 @@ const BAT_BIEN = {
     const { qua: coQuaCot, hoan: coHoanNgoai } = await cauTruc(q, ctx);
     const coQua = coSo && coQuaCot;
     const truQua = coQua ? ' - qua' : '';
-    const ngoai = coHoanNgoai ? "(SELECT COALESCE(SUM(hn.so_tien), 0) FROM pos_hoan_tien hn WHERE hn.order_id = o.id AND hn.cach <> 'vao_vi')" : '0';
+    // Soát vòng 2: gộp sổ hoàn MỘT lần rồi JOIN (DOI-SOAT-1: không câu lồng theo order_id). `ngoai` = tiền mặt / CK (không ở sổ ví); `duyet` = mọi khoản
+    // hoàn có duyệt, CẢ 'vao_vi' — cả 3 cách trừ điểm không âm (hoan/duLieu.js thucHien → truDiemHoan khongAm) → phần dung sai dưới tính trên `duyet`.
+    const ngoai = coHoanNgoai ? 'COALESCE(hd.ngoai, 0)' : '0';
+    const noiHoan = coHoanNgoai ? `LEFT JOIN (SELECT order_id, SUM(CASE WHEN cach <> 'vao_vi' THEN so_tien ELSE 0 END) AS ngoai, SUM(so_tien) AS duyet
+        FROM pos_hoan_tien GROUP BY order_id) hd ON hd.order_id = o.id` : '';
     const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat' : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat';
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
@@ -179,8 +183,9 @@ const BAT_BIEN = {
     const ds = await q(`SELECT o.code, o.total, o.cash_amount, o.transfer_amount, o.shipping_fee, o.balance_amount, o.parent_balance_amount, o.customer_phone, COALESCE(o.flash_discount, 0) AS flash, o.payment_status, o.created_at,
         o.status, o.cancelled_at, ${napSql} AS nap, ${coQua ? 'COALESCE(o.qua_amount, 0)' : '0'} AS qua,
         COALESCE(t.diem, 0) AS diem, COALESCE(s.n, 0) AS da_nhan, COALESCE(h.hoan, 0) + ${ngoai} AS hoan, COALESCE(h.hoan_r, 0) + ${ngoai} AS hoan_r, ${cotMonDiem},
-        ${ngoai} AS hoan_ngoai
+        ${coHoanNgoai ? 'COALESCE(hd.duyet, 0)' : '0'} AS hoan_duyet
       FROM pos_orders o
+      ${noiHoan}
       LEFT JOIN (SELECT order_id, SUM(points) AS diem FROM pos_point_transactions GROUP BY order_id) t ON t.order_id = o.id
       LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM pos_signup_codes WHERE diem_nhan_luc IS NOT NULL GROUP BY order_id) s ON s.order_id = o.id
       ${coSo ? `LEFT JOIN (SELECT order_id, SUM(amount${truQua}) AS hoan, SUM(CASE WHEN type = 'refund' THEN amount${truQua} ELSE 0 END) AS hoan_r
@@ -223,10 +228,11 @@ const BAT_BIEN = {
         ? Math.min(dungBan, Number((tuDiem + mauDiem - 1n) / mauDiem)) : 0;
       const dung = dungBan - truHoan;
       if (so(r.diem) === dung || (huyCu && so(r.diem) === 0)) return [];
-      // HOAN-TIEN-2 (DIEMHOAN-1): khoản hoàn có duyệt (đã cộng vào hoan_r ở câu SQL) trừ điểm KHÔNG ÂM — khách đã tiêu điểm thì chỉ trừ tới số đang có →
-      // điểm đơn được nằm giữa "trừ đủ" (dung) và "chưa trừ phần hoàn có duyệt" (bỏ phần đó khỏi tu — không gắn dòng nên chỉ vế sau của tu đổi)
-      if (so(r.hoan_ngoai) > 0 && so(r.diem) > dung) {
-        const tuKhong = tu - (!coGoi && conTra > 0 ? N(so(r.hoan_ngoai)) * N(Math.max(0, tienDiem - denBat)) : 0n);
+      // HOAN-TIEN-2 (DIEMHOAN-1): khoản hoàn có duyệt — CẢ 3 cách, đều đã nằm trong hoan_r (tiền mặt / CK cộng ở câu SQL, vào tài khoản ở sổ ví) — trừ
+      // điểm KHÔNG ÂM: khách đã tiêu điểm thì chỉ trừ tới số đang có → điểm đơn được nằm giữa "trừ đủ" (dung) và "chưa trừ phần hoàn có duyệt" (bỏ phần đó
+      // khỏi tu — không gắn dòng nên chỉ vế sau của tu đổi)
+      if (so(r.hoan_duyet) > 0 && so(r.diem) > dung) {
+        const tuKhong = tu - (!coGoi && conTra > 0 ? N(so(r.hoan_duyet)) * N(Math.max(0, tienDiem - denBat)) : 0n);
         const truKhong = r.status !== 'cancelled' && dungBan > 0 && tuKhong > 0n && tienDiem > 0
           ? Math.min(dungBan, Number((N(dungBan) * tuKhong + mauDiem - 1n) / mauDiem)) : 0;
         if (so(r.diem) <= dungBan - truKhong) return [];
