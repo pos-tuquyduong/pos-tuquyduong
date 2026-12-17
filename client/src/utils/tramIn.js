@@ -64,6 +64,12 @@ export function lenhDaIn(cho, daIn) {
     && (l.loai !== 'tem' || (Number(l.to_so) > 0 ? !lyBo.has(Number(l.to_so)) : lyBo.size === 0))).map((l) => Number(l.id));
 }
 
+/** "In bằng máy này" (pages/TramIn): lệnh chờ / lỗi của ĐƠN — không lệnh thử, không lệnh làm lại (to_so < 0: tờ riêng, hộp in đơn không vẽ được —
+ *  mở hộp in cho nó là in phiếu pha chế + tem của CẢ đơn → quầy pha lại cả đơn). MỘT vị từ cho danh sách đơn chờ và lệnh của một đơn (LAM-LAI-1). */
+const choInMayNay = (l) => ['cho', 'loi'].includes(l.trang_thai) && l.nguon !== 'thu' && Number(l.to_so) >= 0;
+export const lenhChoCuaDon = (ds, orderId) => ds.filter((l) => l.order_id === orderId && choInMayNay(l));
+export const donChoIn = (ds) => [...new Map(ds.filter(choInMayNay).map((l) => [l.order_id, l])).values()];
+
 /** Các ly của lệnh tem chờ (tem in lại từng ly). Có lệnh tem cả đơn / không có tem → undefined (in mọi ly). */
 export function lyCuaLenh(cho) {
   const tem = cho.filter((l) => l.loai === 'tem' && Number(l.to_so) >= 0);   // LAM-LAI-1: tem làm lại không phải tem của đơn
