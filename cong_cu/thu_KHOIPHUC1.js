@@ -80,9 +80,10 @@ async function dungMay(ten) {
     if (pin != null) f.append('pin', pin);
     return goi('POST', duong, f, ai);
   };
-  const bam = async () => {   // băm MỌI bảng (trừ sqlite_*) — "không đổi gì"
+  const bam = async (bo = []) => {   // băm MỌI bảng (trừ sqlite_* và bảng trong `bo`) — "không đổi gì"
     const h = crypto.createHash('sha1');
     for (const { name } of await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")) {
+      if (bo.includes(name)) continue;
       h.update(name + JSON.stringify(await db.query(`SELECT * FROM ${name} ORDER BY rowid`)));
     }
     return h.digest('hex');
@@ -124,6 +125,9 @@ async function dungDuLieuA(A) {
   // trang LUÔN BỎ có dòng (bảng mục 3 kế hoạch) + một dòng sổ tin đã gửi (Q3: CHÉP)
   await r(`INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung, uu_dai) VALUES (1, 'webpush', 'https://may.thu/x', 1, ?, ?, 0)`, [t('09:00:00'), t('09:00:00')]);
   await r(`INSERT INTO tb_da_gui (ma_don, loai_tin, luc, so_may, so_thanh_cong) VALUES ('KP-A3', 'xong', ?, 1, 1)`, [t('11:05:00')]);
+  // mã Ahamove + một lượt đã dùng hết — tên trang > 31 ký tự (Excel cắt): trang phải được nhận ra và chép (mã đã dùng không sống lại)
+  const aha = (await r(`INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, tao_luc) VALUES ('KPAHA1', 'ship', 'tien', 10000, 1, ?)`, [t('08:00:00')])).lastInsertRowid;
+  await r(`INSERT INTO pos_ma_ahamove_dung (ma_id, order_id, trang_thai, luc, che_do) VALUES (?, ?, 'da_dung', ?, 'quan_giu')`, [aha, o1, t('10:00:02')]);
   await r(`INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'hoa_don', 1, 1, 1, 0, 'quay', 'cho', ?, 'chu')`, [o1, t('10:00:01')]);
   return { xoa };
 }
@@ -180,6 +184,11 @@ async function main() {
     const x3 = await A.gui(danhMuc, { pin: null });
     const conDon = Number((await A.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n);
     k('T11 tệp chỉ danh mục (Sản phẩm, Cài đặt), máy đang bán, KHÔNG PIN → 200 như hôm nay; đơn giữ nguyên', x3.status === 200 && conDon === 3, `${moTa(x3)} · đơn ${conDon}`);
+    // tên trang bị Excel cắt (31 ký tự) vẫn là trang tiền: máy đang bán + tệp danh mục kèm trang mã Ahamove có dòng → chặn, không lặng lẽ bỏ qua
+    const truoc2 = await A.bam();
+    const x4 = await A.gui(sua(TEP, (wb) => { wb.SheetNames = wb.SheetNames.filter((s) => ['_Metadata', 'Sản phẩm', 'Giao hàng - Kho mã giảm phí Aha'].includes(s)); }), { pin: null });
+    k('T11c tệp danh mục + trang "Giao hàng - Kho mã giảm phí Aha" (tên cắt 31 ký tự) có dòng, máy đang bán → 400, bang nêu trang đó, kho không đổi',
+      x4.status === 400 && x4.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && (x4.bang || []).includes('Giao hàng - Kho mã giảm phí Aha') && (await A.bam()) === truoc2, moTa(x4));
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -193,8 +202,14 @@ async function main() {
   await giu('T4 quản lý → 403 (khôi phục)', await B.gui(TEP, { ai: 'ql' }), (x) => x.status === 403);
   await giu('T4b nhân viên → 403 (khôi phục)', await B.gui(TEP, { ai: 'nv' }), (x) => x.status === 403);
   await giu('T4c quản lý → 403 (xem trước)', await B.gui(TEP, { duong: '/preview-restore', ai: 'ql' }), (x) => x.status === 403);
-  await giu('T5 thiếu PIN → 400 PIN_CHU_QUAN_SAI (cổng PIN chủ quán)', await B.gui(TEP, { pin: null }), (x) => x.status === 400 && x.code === 'PIN_CHU_QUAN_SAI');
-  await giu('T5b sai PIN → 400 PIN_CHU_QUAN_SAI', await B.gui(TEP, { pin: '9999' }), (x) => x.status === 400 && x.code === 'PIN_CHU_QUAN_SAI');
+  // sai PIN: cổng PIN tự đếm lần sai (khoá sau 5 lần) — đó là việc của cổng; mọi bảng KHÁC phải y nguyên, bộ đếm tăng đúng 1
+  const bamB0KhongPin = await B.bam(['pos_pin_chu_quan']);
+  const sai = async () => Number((await B.db.queryOne('SELECT sai FROM pos_pin_chu_quan WHERE id = 1')).sai);
+  for (const [ten, pin, n] of [['T5 thiếu PIN → 400 PIN_CHU_QUAN_SAI (cổng PIN chủ quán)', null, 1], ['T5b sai PIN → 400 PIN_CHU_QUAN_SAI', '9999', 2]]) {
+    const x = await B.gui(TEP, { pin });
+    k(`${ten}, bộ đếm sai = ${n}, bảng khác y nguyên`, x.status === 400 && x.code === 'PIN_CHU_QUAN_SAI' && (await sai()) === n
+      && (await B.bam(['pos_pin_chu_quan'])) === bamB0KhongPin, moTa(x));
+  }
   await B.db.run('UPDATE pos_pin_chu_quan SET sai = 0');
   // mỗi vế của "máy trống" một ca: thêm ĐÚNG một thứ, chặn, gỡ ra
   const veTrong = [
@@ -261,7 +276,8 @@ async function main() {
     const wbB = docTep(xb.tep);
     const daChep = (x1.results || []).filter((r) => r.status === 'restored').map((r) => r.sheet);
     const lech = daChep.filter((s) => s !== 'Cài đặt' && oCua(wbA, s) !== oCua(wbB, s));
-    const can = ['Khách hàng', 'Số dư', 'Đơn hàng', 'Giao dịch số dư', 'Giao dịch điểm thưởng', 'Mã ưu đãi khách mới', 'Khách tự xoá tài khoản', 'App - Tin đã gửi'];
+    const can = ['Khách hàng', 'Số dư', 'Đơn hàng', 'Giao dịch số dư', 'Giao dịch điểm thưởng', 'Mã ưu đãi khách mới', 'Khách tự xoá tài khoản', 'App - Tin đã gửi',
+      'Giao hàng - Kho mã giảm phí Aha', 'Giao hàng - Lượt dùng mã Ahamov'];   // hai tên trang đã bị Excel cắt ở 31 ký tự
     k(`T1c các trang tiền + khách được chép và BẰNG máy A từng ô (${can.length} trang chính)`, can.every((s) => daChep.includes(s)) && !lech.length,
       `thiếu: ${can.filter((s) => !daChep.includes(s)).join(', ')} · lệch: ${lech.join(', ')}`);
     const lechB = await lechCua(B);
@@ -336,8 +352,11 @@ async function main() {
     const tepCuLech = sua(TEP, (wb, dong, dat) => { const d = dong('Giao dịch số dư'); d.find((x) => x.customer_phone === '0901000002').amount = 15000; dat('Giao dịch số dư', d); });
     const x = await F.gui(tepCuLech);
     const nk = await F.db.query("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_so_tien'");
-    k('T6d sổ ví ngày 01.09 (trước mốc I4) lệch → 200, so_sach.cu nêu ví 0901000002, nhật ký ghi số lệch cũ', x.status === 200 && x.so_sach?.do === 0
-      && (x.so_sach?.cu || []).some((l) => l.bat_bien === 'I4' && /0901000002/.test(l.mo_ta)) && /lệch cũ 1/.test(String(nk[0]?.moi)), `${moTa(x)} · ${JSON.stringify(x.so_sach)} · ${JSON.stringify(nk)}`);
+    // tính tay: sổ ví 0901000002 còn 15.000 ≠ số dư 20.000 (I4) và ≠ tổng nạp 20.000 (I18) — cả hai mốc sau 01.09 → đúng 2 dòng LỆCH CŨ, 0 cần xem
+    const cu = (x.so_sach?.cu || []).map((l) => l.bat_bien).sort().join(',');
+    k('T6d sổ ví ngày 01.09 (trước mốc I4 / I18) lệch → 200, so_sach.cu = I4 + I18 của ví 0901000002, nhật ký "lệch cũ 2, cần xem 0"', x.status === 200
+      && x.so_sach?.do === 0 && cu === 'I18,I4' && (x.so_sach.cu || []).every((l) => /0901000002/.test(l.mo_ta))
+      && /lệch cũ 2, cần xem 0\b/.test(String(nk[0]?.moi)) && nk.length === 1, `${moTa(x)} · ${JSON.stringify(x.so_sach)} · ${JSON.stringify(nk)}`);
   }
 
   for (const m of [A, B]) m.sv.close();
