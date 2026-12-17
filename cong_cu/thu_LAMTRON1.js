@@ -478,7 +478,7 @@ async function main() {
     // màn quầy + tờ dự phòng (giao diện — chỉ soi tĩnh, thử tay ghi ở trang_thai.md)
     const bhm = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
     k('I6 màn kết thúc đơn ví + tiền mặt: "còn" = số dư sau trừ + phần lẻ vào ví (khớp "Số dư ví sau đơn" trên bill)',
-      /balanceAfter:[^\n]*tien_le_trang_thai === 'vao_vi'/.test(bhm), (bhm.match(/balanceAfter:[^\n]{0,120}/) || [''])[0]);
+      /balanceAfter:[\s\S]{0,160}\+ \(dong\.tien_le_trang_thai === 'vao_vi' \? Number\(dong\.lam_tron \|\| 0\) : 0\)/.test(bhm), (bhm.match(/balanceAfter:[\s\S]{0,160}/) || [''])[0]);
     const ivp = fs.readFileSync(path.join(CLIENT, 'components', 'InvoicePreview.jsx'), 'utf8');
     k('I7 tờ in dự phòng (InvoicePreview): dòng "Làm tròn (tiền mặt)" + "Tiền mặt thu" = cash_amount + lam_tron',
       /\{Number\(data\.lam_tron\) \? \(\s*<>[\s\S]{0,200}Làm tròn \(tiền mặt\):/.test(ivp) && /Number\(data\.cash_amount\) \+ Number\(data\.lam_tron\)/.test(ivp),
