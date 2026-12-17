@@ -7,6 +7,7 @@
 const { addDaysToDateString } = require('../utils/helpers');
 const { docDs, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // KHO-MON-1
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
+const loDaDung = require('./loDaDung');   // KHO-2c
 const { docCo } = require('../utils/coLy');   // CO-LY-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
@@ -106,6 +107,10 @@ const tenSanPham = async (csdl, ids) => {
 
 // ═════════════════════════════ KHO-2a ═════════════════════════════
 const DA_DUYET = "p.trang_thai = 'da_duyet' AND p.loai <> 'DH'";   // KHO-2b: đơn đặt hàng không đổi tồn
+/** LAM-LAI-1: MỘT vị từ "lượt làm lại còn giữ số ly + hạn mức" (bảng kho_lam_lai bí danh `l`; MỘT dấu ? = lúc xét) cho câu chặn số ly, hạn mức dùng
+ *  nội bộ chung (phatSinh.daDungHanMuc) và Đối soát: đã làm, hoặc đang chờ duyệt mà yêu cầu còn chờ, còn hạn — từ chối / hết hạn tự nhả, không cần ai ghi. */
+const LAM_LAI_CON_GIU = `(l.trang_thai = 'da_lam' OR (l.trang_thai = 'cho_duyet' AND EXISTS (SELECT 1 FROM pos_yeu_cau y WHERE y.loai = 'lam_lai'
+  AND y.doi_tuong_id = l.id AND y.trang_thai = 'cho' AND y.het_han > ?)))`;
 const KHOA_HAN_MUC_DAT_HANG = 'kho_han_muc_dat_hang';
 const KHOA_HAN_MUC_NOI_BO = 'kho_han_muc_noi_bo';
 const theoId = (ds, khoa = 'id') => new Map(ds.map((r) => [Number(r[khoa]), r]));
@@ -292,19 +297,21 @@ async function tuChoiPhieu(tx, id, nguoi, lyDo, luc) {
   return kq.changes ? {} : viSaoKhongDoi(tx, id, nguoi);
 }
 
-/** KHO-2b: lô THÀNH PHẨM của phiếu đã bị phiếu KHÁC (đã duyệt — vd phát sinh) trừ? Huỷ / sửa lúc đó làm lô cũ âm và biến khỏi tồn thành phẩm
- * (tồn thành phẩm = Σ lô còn hàng) → chặn. Nguyên liệu giữ luật KHO-2a: tồn = Σ dòng, âm thì báo đỏ. */
-const loThanhPhamDaBiTru = (tx, id) => tx.queryOne(`SELECT 1 AS co FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id JOIN kho_lo l ON l.id = d.lo_id
-  WHERE l.phieu_id = ? AND l.san_pham_id IS NOT NULL AND d.phieu_id <> ? AND ${DA_DUYET} LIMIT 1`, [id, id]);
-
-/** Chủ quán huỷ (cũng là bước đầu của sửa). GIỮ mọi dòng — phiếu huy rơi khỏi tồn. Ghi người / giờ huỷ, giữ người đã duyệt. */
-async function huyPhieu(tx, id, lyDo, nguoi, luc) {
+/** Chủ quán huỷ (cũng là bước đầu của sửa). GIỮ mọi dòng — phiếu huy rơi khỏi tồn. Ghi người / giờ huỷ, giữ người đã duyệt.
+ *  KHO-2c (chủ quán 31.10): lô của phiếu (cả chuỗi phiếu nó thay) đã bị dùng → KHÔNG huỷ (mọi phiếu có lô — Q1). Đường SỬA truyền choSua: không chặn,
+ *  phần đã dùng chuyển sang lô mới (loDaDung.chuyenPhanDaDung). */
+async function huyPhieu(tx, id, lyDo, nguoi, luc, { choSua = false } = {}) {
   // KHO-3a (Câu 4): phiếu bán chỉ huỷ theo đơn (huỷ / xoá đơn — kho/banHang.js huyPhieuBan); sửa phiếu đã bán để KHO-3b. Sửa phiếu nào cũng qua đây trước.
-  if ((await tx.queryOne('SELECT su_co FROM kho_phieu WHERE id = ?', [id]))?.su_co === 'ban_hang') {
+  const cu = await tx.queryOne('SELECT su_co, loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
+  if (cu?.su_co === 'ban_hang') {
     return { loi: [409, { error: 'Phiếu bán hàng chỉ đổi theo đơn — huỷ đơn để trả kho', code: 'PHIEU_BAN_HANG' }] };
   }
-  if (await loThanhPhamDaBiTru(tx, id)) {
-    return { loi: [409, { error: 'Thành phẩm của phiếu này đã bị phiếu khác trừ (vd phiếu phát sinh) — huỷ / sửa phiếu đó trước', code: 'LO_DA_BI_TRU' }] };
+  if (cu?.su_co === 'lam_lai') {   // LAM-LAI-1: sổ làm lại chỉ thêm — huỷ lẻ phiếu làm Đối soát (Hao hụt) lệch kho
+    return { loi: [409, { error: 'Phiếu làm lại ly không huỷ / sửa được — ly đã pha bỏ đi', code: 'PHIEU_LAM_LAI' }] };
+  }
+  // chỉ phiếu còn hiệu lực (phiếu đã huỷ → PHIEU_DA_XU_LY như cũ); phiếu kiểm kê không sửa được → lời không chỉ sang sửa
+  if (!choSua && ['cho_duyet', 'da_duyet'].includes(cu?.trang_thai) && (await loDaDung.phanDaDung(tx, id)).length) {
+    return { loi: [409, { error: `Lô của phiếu này đã dùng — không huỷ được${cu.loai === 'KK' ? '' : '; sửa số được (không nhỏ hơn phần đã dùng)'}`, code: 'LO_DA_BI_TRU' }] };
   }
   const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'huy', ly_do = ?, nguoi_huy = ?, huy_luc = ? WHERE id = ?
     AND trang_thai IN ('cho_duyet', 'da_duyet')`, [lyDo, nguoi, luc, id]);
@@ -313,10 +320,12 @@ async function huyPhieu(tx, id, lyDo, nguoi, luc) {
 
 /** Sửa = huỷ phiếu cũ + phiếu MỚI thay_cho_id, tự duyệt, hạn lô theo giờ làm THẬT của phiếu cũ. */
 async function suaPhieu(tx, id, mon, nguoi, lyDo, luc) {
-  const huy = await huyPhieu(tx, id, lyDo, nguoi, luc);
+  const huy = await huyPhieu(tx, id, lyDo, nguoi, luc, { choSua: true });
   if (huy.loi) return huy;
   const cu = await tx.queryOne('SELECT duyet_luc FROM kho_phieu WHERE id = ?', [id]);
-  return taoPhieuXuat(tx, { mon, nguoi, tuDuyet: true, thayCho: id, lyDo, luc, lucLam: cu.duyet_luc || luc });
+  const moi = await taoPhieuXuat(tx, { mon, nguoi, tuDuyet: true, thayCho: id, lyDo, luc, lucLam: cu.duyet_luc || luc });
+  const chuyen = moi.loi ? moi : await loDaDung.chuyenPhanDaDung(tx, id, moi.id, { nguoi, luc });   // KHO-2c: thành phẩm đã dùng → lô mới
+  return chuyen.loi ? chuyen : moi;
 }
 
 // KHO-MON-1 Q1a: % lệch theo NHÓM MÓN của món (bước 041 chép số cũ của nhóm công thức sang).
@@ -377,7 +386,8 @@ async function docPhieu(csdl, id, homNay) {
   const p = await csdl.queryOne(`SELECT p.*, (SELECT t.id FROM kho_phieu t WHERE t.thay_cho_id = p.id ORDER BY t.id DESC LIMIT 1) AS thay_bang_id
     FROM kho_phieu p WHERE p.id = ?`, [id]);
   if (!p) return null;
-  const dong = await csdl.query('SELECT * FROM kho_phieu_dong WHERE phieu_id = ? ORDER BY id', [id]);
+  // KHO-2c: dòng chuyển phần đã dùng không hiện / không in / không vào form sửa (màn đọc phan_da_dung riêng — duong.js traPhieu)
+  const dong = await csdl.query("SELECT * FROM kho_phieu_dong WHERE phieu_id = ? AND COALESCE(loai, '') <> 'chuyen_lo' ORDER BY id", [id]);
   if (p.loai !== 'PX') return docPhieuNhap(csdl, p, dong);
   const nlIds = [...new Set(dong.filter((d) => d.nguyen_lieu_id != null).map((d) => Number(d.nguyen_lieu_id)))];
   const nl = theoId(nlIds.length ? await csdl.query(`SELECT l.id, l.ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, ${COT_TON_NL} AS ton
@@ -513,7 +523,8 @@ async function docTon(csdl, bayGio) {
   };
 }
 
-module.exports = { docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
+module.exports = {
+  LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
   demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
-  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon };
+  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };

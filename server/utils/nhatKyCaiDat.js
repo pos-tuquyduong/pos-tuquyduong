@@ -18,7 +18,7 @@ const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
 const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
 const ANH = new Set(['phien_ban', 'store_logo', 'am_thanh']);
-const TIEN = new Set(['price', 'gia_ban_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
+const TIEN = new Set(['price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
   'kho_han_muc_noi_bo']);
 // Cửa có "Khôi phục" (chủ quán duyệt 10.12, Q2 + Q3: Giờ vàng từng khoá) → mục nào khôi phục được.
 const KHOI_PHUC_DUOC = {
@@ -62,6 +62,8 @@ async function chupDong(tx, sql, thamSo = []) {
 // Tên đời thường của cột / khoá cho dòng "Màn › Mục: cũ → mới" (N2/N5: "Hồng Tân Sinh · giá: 25.000 → 27.000"). PHỦ MỌI CỘT các bộ chụp đọc
 // (bài thử T15a dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
 const TEN_COT = {
+  // KENH-1a: Kênh bán — % lưu PHẦN NGHÌN (25% = 250)
+  tien_to: 'tiền tố', mau: 'màu', cong_pn: 'cộng giá (phần nghìn)', phi_pn: 'phí sàn (phần nghìn)', thue_pn: 'thuế (phần nghìn)', gia_rieng: 'giá riêng',
   ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
   can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', category: 'nhóm', che_do: 'chế độ',
   chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu: 'chữ', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',
@@ -192,10 +194,9 @@ async function yeuCauKhoiPhuc(d, csdl) {
       const t = await csdl.queryOne(`SELECT id, name, discount_percent, special_discount_percent, sort_order, cach_co, goi, quyen_loi FROM pos_membership_tiers
         WHERE id = ? AND is_active = 1`, [Number(id)]);
       if (!t) return null;
-      const cd = Object.fromEntries((await csdl.query("SELECT key, value FROM pos_settings WHERE key IN ('tier_round_to', 'tier_round_mode')")).map((r) => [r.key, r.value]));
       let goi = [];
       try { goi = JSON.parse(t.goi || '[]'); } catch (e) { goi = []; }
-      return put('/tiers', { tiers: [{ ...t, goi, [d.khoa]: v }], round_to: cd.tier_round_to, round_mode: cd.tier_round_mode });
+      return put('/tiers', { tiers: [{ ...t, goi, [d.khoa]: v }] });   // LAM-TRON-1: PUT /tiers không còn nhận round_to / round_mode
     }
     default: return null;
   }

@@ -7,8 +7,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 0 · CÁCH DÙNG BỘ NÀY
 
 - `ban_mau_pos.html` — **mở bằng trình duyệt, bấm thử được**. Đây là **bản vẽ đã chốt với chủ quán**, không phải gợi ý.
-- `thu/` + `chay_thu.sh` — **156 phép thử** chạy trên chính bản mẫu (`bash chay_thu.sh`).
-- Luật làm việc: **đổi thiết kế thì sửa bản mẫu trước**, chạy lại 156 phép, rồi mới sửa mã thật. Bản mẫu và mã thật lệch nhau là mất điểm tựa.
+- `thu/` + `chay_thu.sh` — bộ phép thử chạy trên chính bản mẫu (`bash chay_thu.sh`; số phép hiện tại ở mục 7).
+- Luật làm việc: **đổi thiết kế thì sửa bản mẫu trước**, chạy lại toàn bộ phép (số không được giảm), rồi mới sửa mã thật. Bản mẫu và mã thật lệch nhau là mất điểm tựa.
 - Bản mẫu **chỉ là giao diện**: dữ liệu bên trong là giả, không gọi API. Đừng chép mã của nó vào `client/src` — chép **hành vi**, không chép mã.
 
 ## 1 · NĂM MÀN / KHỐI TRONG BẢN MẪU, ỨNG VỚI VIỆC NÀO
@@ -24,6 +24,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Thẻ 📱 đơn app + chuông | *(khi làm App KH)* | Tự in, chuông nhắc 15 giây tới khi mở thẻ |
 | Ô mã khuyến mãi + hàng chip voucher + dòng giảm trên giỏ / bill | **VOUCHER-2** | Một mã chung + tối đa N voucher của khách (chủ quán Q14 12.11) |
 | **Thẻ khách gọn** (Bán hàng · ngăn Đơn) + **khung giao rút gọn** + khối giao trên bill | **SO-DIA-CHI-1** | Sổ địa chỉ ≤ 5, một mặc định; chủ quán duyệt 10.12 |
+| Hàng chip **kênh bán** trên ô khách + khung đơn sàn + bill gắn túi / bill nội bộ + lọc 🛍 Sàn + mục **🛍 Kênh bán** | **KENH-1** | GrabFood · ShopeeFood · beFood · Xanh SM Ngon; chủ quán 01–02.11 + 13.12 |
+| Nút **↻ Làm lại** ở đầu ngăn đơn + hộp làm lại + phiếu pha chế / tem "LÀM LẠI" | **LAM-LAI-1** | Làm lại ly hỏng, không thu tiền, trừ kho như bán; chat duyệt kế hoạch 12.2026 |
 
 ## 2 · API THẬT ĐÃ CÓ (P19 xong) — bản mẫu mô phỏng đúng những đường này
 
@@ -140,6 +142,44 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Chip **không có nút riêng**: chạm chip = chạm món (vào giỏ / mở khung topping như thường). Món không nhãn → không có khối chip. Màu nền chip từ
   bộ đỏ / vàng / kem, không đen.
 
+**Bán theo kênh (KENH-1, chủ quán 01–02.11 + trả lời demo 13.12 14:38; chat bàn 51 duyệt kế hoạch 16.12)** — `thu/thu_kenh.js`
+- `[CHẮC]` Hàng chip **[🏪 Tại quầy] [GrabFood] …** — CHỈ kênh đang bật (chủ quán bật ở **🛍 Kênh bán**; máy thật 4 kênh làm sẵn, mặc định TẮT; không
+  kênh nào bật → không có hàng) — đứng **ngay TRÊN ô "Tìm khách"**, cùng chỗ ở điện thoại, máy tính bảng, máy tính (ý 7 + Q2). Màu chip = màu kênh.
+- `[CHẮC]` Chọn kênh: lưới hiện **giá kênh** = giá niêm yết × (1 + % cộng), **tròn 1.000đ** (số nguyên), kèm dòng nhỏ "quầy …"; món có **Giá riêng** (cỡ
+  Thường — Q5) thì dùng giá riêng; topping theo %. Ẩn ô khách, mã khuyến mãi, voucher, giao hàng, nút Tiền mặt / Chuyển khoản / mang ra bàn; nhãn đợt giảm không hiện.
+  Đổi kênh khi giỏ có món → hỏi một câu ("… sẽ làm trống giỏ") → **Đổi** làm trống giỏ / **Thôi** giữ nguyên.
+- `[CHẮC]` Khung đơn sàn dưới giỏ: **Mã đơn <sàn> (bắt buộc)** — nút "Xem trước & In" mờ khi trống / sai dạng (chữ, số, `-`, `#`, ≤ 30 ký tự); **Tên khách**
+  (không bắt buộc); **Giảm quán chịu** (số nguyên 0 … tổng giá kênh; mã do sàn chịu thì bỏ qua); tóm tắt **Tổng giá kênh · Giảm quán chịu · Khách trả ·
+  Phí sàn x% · Thuế sàn trừ y% · Dự kiến về** — phí + thuế tính trên tổng giá kênh TRƯỚC giảm (Q3), làm tròn tới đồng; "Đã thanh toán qua <sàn>".
+- `[CHẮC]` **✎ giá** CHỈ trên dòng của đơn sàn (đơn quầy không có nút): gõ giá mới một ly (số nguyên ≥ 0) → dòng "đã sửa · giá <sàn> ~~gốc~~ → mới (người sửa)".
+- `[CHẮC]` Xem trước 4 tờ: **bill gắn túi** (ô số **tiền tố + mã đơn sàn** đóng khung góc phải — 10 ký tự cuối, Q6; số nội bộ `GF0014` in nhỏ; tổng theo giá
+  kênh; "ĐÃ THANH TOÁN QUA <SÀN>"; QR trang App + câu "quà chào mừng", **KHÔNG mã nhận điểm** — Q4; không phí / thuế) · **bill nội bộ "KHÔNG ĐƯA KHÁCH"**
+  (tổng giá kênh, giảm quán chịu, khách trả, phí, thuế, **DỰ KIẾN VỀ**, dòng sửa giá kèm người sửa) · **phiếu pha chế** + **tem** (ô số tiền tố + mã sàn) —
+  tick mặc định theo Cài đặt in như đơn quầy. **Bấm In mới ghi** (luật 1); Quay lại = chưa ghi gì.
+- `[CHẮC]` Mã đơn sàn **không trùng trong cùng kênh** (so sau khi bỏ khoảng trắng + chữ hoa; máy thật chặn trong câu ghi — 409): trùng → ở lại màn xem trước,
+  báo đỏ "đã nhập lúc … (đơn …)", không ghi đơn thứ hai. Cùng mã ở kênh khác → được. In xong → về **Tại quầy**.
+- `[CHẮC]` Đơn sàn: không khách, không điểm, không mã, không ví / voucher; **không vào két** (ô tiền mặt / CK không cộng); 📦 Đơn có nút lọc **🛍 Sàn** (đếm
+  riêng — 🏪 Quầy không đếm đơn sàn), dòng có chip màu kênh + mã, cột Bước "🛍 Qua <sàn>", dòng "Đơn sàn (sàn trả sau): n đơn · tiền · dự kiến về".
+- `[CHẮC]` Ngăn đơn sàn: không ⇄ Đổi cách trả, không ↩ Hoàn tiền. **✕ Huỷ đơn** thêm lý do **"Sàn huỷ"** (CHỈ đơn sàn — đơn quầy / App không có) và hỏi
+  **"Đã pha chưa?"**: chưa pha → trả hàng về kho; đã pha → đồ bỏ đi (hao hụt). Không hoàn tiền (sàn giữ tiền), không tính doanh thu.
+- `[CHẮC]` Mục **🛍 Kênh bán** (Cài đặt): bảng kênh (bật / tắt, tiền tố, màu, %) + bảng giá kênh (giá quầy · giá kênh tự tính · ô Giá riêng) + nút
+  **🖨 In bảng giá kênh**. Máy thật: chỉ chủ quán sửa, hỏi PIN, ghi Nhật ký Cài đặt; đổi % không làm đổi đơn đã bán. Tắt kênh đang chọn → về Tại quầy.
+
+**Làm lại ly hỏng (LAM-LAI-1, chat duyệt kế hoạch — phiếu mục "Chat duyệt kế hoạch")** — `thu/thu_lamlai.js`
+- `[CHẮC]` Nút **↻ Làm lại** CHỈ ở màn **📦 Đơn**, nằm ở **đầu ngăn đơn** (cạnh số đơn). Có ở mọi đơn chưa huỷ / chưa hoàn tiền — kể cả bill chưa thu đang
+  pha; đơn App chỉ có SAU khi bấm "Nhận" (chưa nhận = chưa pha gì). Không có ở màn Pha chế.
+- `[CHẮC]` Hộp làm lại liệt kê mọi món của đơn: tích món · **−/+** số ly (từ 1 tới số ly của dòng **trừ số ly đã làm lại**; dòng đã làm lại hết thì không tích
+  được) · lý do từng món: **Pha nhầm · Làm đổ · Khách đổi ý · Khác** — "Khác" bắt ghi chú (≤ 80 ký tự). Nút **🖨 In phiếu làm lại** mờ tới khi mọi món đã tích
+  có lý do. Dòng "Không thu thêm tiền · tiền và điểm của đơn không đổi".
+- `[CHẮC]` Bấm In = **một** phiếu pha chế (dải "↻ LÀM LẠI · người · giờ", chỉ các ly làm lại, lý do từng món, chân "Không thu thêm tiền") + **mỗi ly một
+  tem** có dòng "↻ LÀM LẠI · lý do". Không bill khách, không thêm đơn, tổng tiền đơn không đổi; nhật ký đơn một dòng "Làm lại N ly · …". Hộp đóng ngay —
+  bấm lần hai không in thêm. Tờ làm lại **không** tính vào "IN LẠI · LẦN n" của đơn (máy thật: lệnh in mang `to_so` âm).
+- `[CHẮC]` Vượt **hạn mức dùng nội bộ trong ngày** (chung với Phát sinh dùng nội bộ, ở Cài đặt kho): nút thành **Gửi quản lý duyệt** + ô **Người duyệt** do
+  người gửi chọn (chủ quán + quản lý đang làm, trừ người gửi). Gửi = KHÔNG in; nhật ký "Gửi duyệt làm lại N ly · chờ … duyệt". Số ly đã gửi giữ chỗ trong trần.
+  Duyệt xong (ở Cần duyệt) mới trừ kho + in. Chủ quán làm lại thì không qua hạn mức.
+- `[CHẮC]` Máy chủ: trừ kho như bán (thiếu nguyên liệu thì chặn như bán, trừ món được phép bán khi thiếu); huỷ đơn **không** trả kho phần đã làm lại; khối
+  **Hao hụt** ở Đối soát (làm lại theo lý do, theo người, từng ly + kiểm kê + phát sinh khác). Màn không thấy giá vốn.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -154,7 +194,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 266 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266)
+bash chay_thu.sh          # phải: TỔNG: 351 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

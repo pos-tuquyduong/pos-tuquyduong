@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, veLuu } from './chung';
+import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, SU_CO_KHONG_SUA } from './chung';
+import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm thuần, có bài thử
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
@@ -99,16 +100,6 @@ function BangDong({ dl, kho }) {
   );
 }
 
-/** Thân sửa theo loại: số mới từng dòng (đơn vị hiện) → đúng dạng thân của đường tạo phiếu loại đó. */
-function thanSua(dl, sua) {
-  const p = dl.phieu;
-  const dong = dl.dong.filter((d) => Number(sua[d.id]) > 0).map((d) => ({ ...d, moi: veLuu(sua[d.id], d.luong / d.luong_hien || 1) }));
-  if (p.loai === 'DH') return { nguyen_lieu: dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi })) };
-  if (p.loai === 'PN') return { dong: dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi, don_gia: d.don_gia ?? null, han_dung: d.han_dung })) };
-  return { su_co: p.su_co, ghi_chu: p.ghi_chu, muc: dong.map((d) => (p.su_co === 'het_han' && d.lo_id ? { lo_id: d.lo_id, luong: d.moi }
-    : d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi, cho_mon_id: d.cho_mon_id } : { san_pham_id: d.san_pham_id, luong: d.moi })) };
-}
-
 /** `mau` (IN-THU-1): phiếu mẫu có sẵn (utils/inPhieu.js PHIEU_MAU) — không tải, không gọi POST /in (không đếm lần in), chỉ có nút In thử. */
 export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, moPhieu, dong, mau }) {
   const [dl, setDl] = useState(null);
@@ -118,9 +109,10 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const [caiDat, setCaiDat] = useState({});   // khổ + số bản mặc định (in_phieu_*); không tải được → mặc định A5, 1 bản
   const [nhap, setNhap] = useState({});   // san_pham_id → { so_thuc, ghi_chu } đang sửa
   const [sua, setSua] = useState(null);   // chủ quán sửa: san_pham_id → số phần
+  const [them, setThem] = useState(null);   // KHO-2c: sửa phiếu nhận — { ghi_chu, [dòng id]: { gia, han } }
 
   const tai = () => (mau ? Promise.resolve(setDl(mau)) : api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message)));
-  useEffect(() => { setDl(null); tai(); }, [id]);
+  useEffect(() => { setDl(null); setSua(null); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa của phiếu trước
   useEffect(() => { api.get('/settings').then((r) => setCaiDat(r.data || {})).catch(() => {}); }, []);
   useEffect(() => {
     if (dl?.phieu.trang_thai !== 'cho_duyet') return undefined;
@@ -148,7 +140,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const luuSua = async () => {
     const l = hoiLyDo('Lý do sửa phiếu?');
     if (!l) return;
-    const than = dl.phieu.loai === 'PX' ? { mon: Object.entries(sua).map(([sp, sl]) => ({ san_pham_id: Number(sp), so_phan: Number(sl) })) } : thanSua(dl, sua);
+    const than = dl.phieu.loai === 'PX' ? { mon: Object.entries(sua).map(([sp, sl]) => ({ san_pham_id: Number(sp), so_phan: Number(sl) })) } : thanSua(dl, sua, them);
     const r = await ghi(() => api.post(`/kho/phieu/${id}/sua`, { ly_do: l, ...than }), 'sửa phiếu', 'Đã sửa phiếu — phiếu mới thay phiếu cũ');
     if (r?.phieu) { setSua(null); moPhieu(r.phieu.id); }
   };
@@ -250,12 +242,20 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         <div className="card kho-khong-in" style={{ padding: '0.75rem', marginTop: '0.75rem' }}>
           {!laPX && dl.dong.map((d) => (
             <div key={d.id} className="kho-dong"><span style={{ flex: 1 }}>{d.ten}</span>
-              <input className="input kho-hep" type="number" min="0" step="any" value={sua[d.id]} onChange={(e) => setSua({ ...sua, [d.id]: e.target.value })} /> {d.don_vi}</div>
+              <input className="input kho-hep" type="number" min="0" step="any" value={sua[d.id]} onChange={(e) => setSua({ ...sua, [d.id]: e.target.value })} /> {d.don_vi}
+              {them && <>
+                <input className="input kho-hep" type="number" min="0" step="any" placeholder="giá" value={them[d.id].gia}
+                  onChange={(e) => setThem({ ...them, [d.id]: { ...them[d.id], gia: e.target.value } })} /> đ/{d.don_vi}
+                <input className="input" type="date" value={them[d.id].han} onChange={(e) => setThem({ ...them, [d.id]: { ...them[d.id], han: e.target.value } })} />
+              </>}
+              <span className="kho-nho">{chuDaDung(dl, d)}</span></div>
           ))}
+          {them && <div className="kho-dong"><span style={{ flex: 1 }}>Ghi chú (số hoá đơn)</span>
+            <input className="input" value={them.ghi_chu} onChange={(e) => setThem({ ...them, ghi_chu: e.target.value })} /></div>}
           {dl.theo_mon.map((m) => (
             <div key={m.san_pham_id} className="kho-dong"><span style={{ flex: 1 }}>{m.ten}</span>
               <input className="input" type="number" min="0" step="any" style={{ maxWidth: '6rem' }} value={sua[m.san_pham_id]}
-                onChange={(e) => setSua({ ...sua, [m.san_pham_id]: e.target.value })} /> phần</div>
+                onChange={(e) => setSua({ ...sua, [m.san_pham_id]: e.target.value })} /> phần<span className="kho-nho">{chuDaDung(dl, m)}</span></div>
           ))}
           <div className="kho-hang"><button className="btn btn-primary" disabled={dangGhi} onClick={luuSua}>Lưu thành phiếu mới</button>
             <button className="btn btn-outline" onClick={() => setSua(null)}>Thôi</button></div>
@@ -273,11 +273,12 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         {daDuyet && thuTuNutIn(mac.kho).map((k, i) => (
           <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => (mau ? setKho(k) : inRa(k))}>{(mau ? NHAN_NUT_THU : NHAN_NUT_IN)[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
         ))}
-        {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && p.su_co !== 'ban_hang' && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn
+        {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && !SU_CO_KHONG_SUA.includes(p.su_co) && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn · LAM-LAI-1: phiếu làm lại
           <>
-            {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)]))
-              : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)])))}>Sửa</button>}
-            <button className="btn btn-outline" disabled={dangGhi} onClick={huy}>Huỷ phiếu</button>
+            {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => { setThem(p.loai === 'PN' ? themBanDau(dl) : null);
+              setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)])) : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)]))); }}>Sửa</button>}
+            {dl.phan_da_dung?.length ? <span className="kho-thieu">Đã dùng {dl.phan_da_dung.map((x) => `${x.luong_hien} ${x.don_vi} ${x.ten}`).join(', ')} — không huỷ được{p.loai === 'KK' ? '' : ', chỉ sửa số được'}</span>
+              : <button className="btn btn-outline" disabled={dangGhi} onClick={huy}>Huỷ phiếu</button>}
           </>
         )}
       </div>

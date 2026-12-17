@@ -482,6 +482,26 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             </div>
           )}
 
+          {/* LAM-TRON-1: tiền mặt làm tròn (±) — tiền mặt thật thu = cash_amount + lam_tron (tờ HD-1 có đủ dòng; đây là tờ dự phòng) */}
+          {Number(data.lam_tron) ? (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
+                <span>  Làm tròn (tiền mặt):</span>
+                <span>{Number(data.lam_tron) > 0 ? '+' : '−'}{formatCurrency(Math.abs(Number(data.lam_tron)))}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm', fontWeight: '600' }}>
+                <span>  Tiền mặt thu:</span>
+                <span>{formatCurrency(Number(data.cash_amount) + Number(data.lam_tron))}</span>
+              </div>
+              {data.tien_le_trang_thai === 'vao_vi' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1mm' }}>
+                  <span>  Tiền lẻ cộng vào ví:</span>
+                  <span>+{formatCurrency(Number(data.lam_tron))}</span>
+                </div>
+              )}
+            </>
+          ) : null}
+
           {/* Tiền mặt khách đưa + tiền thối */}
           {data.payment_method === 'cash' && data.cash_received > 0 && (
             <>
@@ -678,7 +698,8 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
           <div style={{ fontSize: co.bill, fontWeight: 900, lineHeight: 1 }}>{dau.so_bill}</div>
           {to.nhan && <div style={{ display: 'inline-block', border: '2px solid #000', padding: '1px 6px', fontWeight: 700, marginTop: 4 }}>{to.nhan}</div>}
         </div>
-        {svg && (
+        {to.kenh ? <div style={{ border: '2px solid #000', padding: '2px 6px', fontWeight: 900, fontSize: '1.15em', whiteSpace: 'nowrap' }}>{to.kenh.o_so}</div>   /* KENH-1a: ô số đóng khung góc phải (Q6) */
+          : svg && (
           <div style={{ textAlign: 'center', width: co.qr }}>
             <div style={{ width: co.qr, height: co.qr }} dangerouslySetInnerHTML={{ __html: svg }} />
             {dau.chu_qr && <div style={{ fontSize: '0.7em' }}>{dau.chu_qr}</div>}
@@ -715,6 +736,17 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
       {to.diem.map((d) => (d.khoa === 'tieu_de_diem'
         ? <div key={d.khoa} style={tieuDe}><span>{d.ten}</span></div>
         : <div key={d.khoa} style={d.dam ? { ...hang, fontWeight: 700 } : hang}><span>{d.ten}</span><span>{d.tien}</span></div>))}
+      {to.kenh?.noi_bo && (   // KENH-1a: bill nội bộ (tờ lưu đơn sàn) — không đưa khách
+        <div style={{ borderTop: '1px dashed #888', paddingTop: 4, marginTop: 4 }}>
+          {to.kenh.noi_bo.map((d) => <div key={d.khoa} style={d.dam ? { ...hang, fontWeight: 900 } : hang}><span>{d.ten}</span><span>{d.tien}</span></div>)}
+        </div>
+      )}
+      {to.kenh && !to.kenh.noi_bo && svg && (   // KENH-1a: bill túi — QR trang App xuống chân (ô số chiếm góc phải)
+        <div style={{ textAlign: 'center', marginTop: 6 }}>
+          <div style={{ width: co.qr, height: co.qr, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: svg }} />
+          <div style={{ fontSize: '0.75em' }}>Quét để tải App Tứ Quý Đường, tạo tài khoản nhận quà chào mừng</div>
+        </div>
+      )}
       {to.ma_diem && (
         <div style={{ border: '1px dashed #000', padding: 4, marginTop: 6, textAlign: 'center' }}>
           <div style={{ fontWeight: 700 }}>{to.ma_diem.chu}</div>

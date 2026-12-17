@@ -37,6 +37,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as cash_revenue,
         SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as transfer_revenue,
         SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as balance_revenue,
+        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as san_revenue,
         SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount,
         SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
         SUM(CASE WHEN status = 'completed' AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
@@ -136,6 +137,7 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as cash,
         SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as transfer,
         SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as balance,
+        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as san,
         SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as discount
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
@@ -150,7 +152,8 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as total_revenue,
         SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as total_cash,
         SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as total_transfer,
-        SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as total_balance
+        SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as total_balance,
+        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as total_san
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `, [from, to]);
@@ -389,6 +392,20 @@ router.get('/doi-soat', authenticate, checkPermission('view_reports'), async (re
     const bo = new AbortController();
     res.on('close', () => bo.abort());
     res.json(await doiSoat.chayDoiSoat({ kieu: req.query.kieu || 'ngay', ngay: req.query.ngay, tinHieu: bo.signal }));
+  } catch (err) {
+    loiDoiSoat(res, err);
+  }
+});
+
+/**
+ * LAM-LAI-1 — GET /api/pos/reports/doi-soat/hao-hut?tu=YYYY-MM-DD&den=YYYY-MM-DD (hoặc so_ngay; cùng khoảng ngày với bảng Hao hụt của Kho): khối Hao hụt
+ * của Đối soát — làm lại ly (theo lý do, theo người, từng ly), phát sinh khác, đồ đã pha bỏ đi của đơn huỷ, kiểm kê. Chỉ đọc (kho/lamLai.doiSoat).
+ */
+router.get('/doi-soat/hao-hut', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const k = require('../kho/haoHut').khoangNgay(req.query || {}, getToday());
+    if (!k) return res.status(400).json({ error: 'Chọn 7 ngày, 30 ngày hoặc khoảng ngày (từ ≤ đến, tối đa 366 ngày)', code: 'NGAY_SAI' });
+    res.json(await require('../kho/lamLai').doiSoat(require('../database'), k));
   } catch (err) {
     loiDoiSoat(res, err);
   }

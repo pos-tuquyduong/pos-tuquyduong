@@ -9,6 +9,8 @@ import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
+import { dongDonSan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
+import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
 import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
@@ -259,10 +261,26 @@ export default function DoiSoat() {
             </div>
           )}
 
+          {t?.lam_tron && (t.lam_tron.tong || t.lam_tron.quan_bot || t.lam_tron.vao_vi || t.lam_tron.cho || t.lam_tron.het_han || t.lam_tron.da_nhan) ? (
+            <div className="card mb-1">   {/* LAM-TRON-1: số máy chủ tính (doiSoat.tongHop) — làm tròn đã nằm trong "bán" tiền mặt ở trên */}
+              <b>Làm tròn tiền mặt</b>
+              <div>Chênh do làm tròn đã tính vào két (đơn còn hoàn tất, cộng trừ bù nhau): <b>{dong(t.lam_tron.tong)}</b> · quán bớt cho khách vãng lai {dong(t.lam_tron.quan_bot)}</div>
+              <div>Tiền lẻ vào ví khách: {dong(t.lam_tron.vao_vi)} · tiền thừa khách đã nhận vào ví: {dong(t.lam_tron.da_nhan)}</div>
+              <div>Tiền thừa chờ khách nhận: <b>{dong(t.lam_tron.cho)}</b> · hết hạn (thành của quán): {dong(t.lam_tron.het_han)}</div>
+            </div>
+          ) : null}
+
           {dongDot(t?.dot).length > 0 && (
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
               <b>Giảm theo đợt</b>
               {dongDot(t.dot).map((s) => <div key={s}>{s}</div>)}
+            </div>
+          )}
+
+          {dongDonSan(t?.don_san).length > 0 && (
+            <div className="card mb-1">   {/* KENH-1a: đơn sàn còn hoàn tất của kỳ — tiền sàn thu hộ, trả sau, KHÔNG nằm trong két / chuyển khoản ở trên */}
+              <b>Đơn sàn (sàn trả sau — không vào két)</b>
+              {dongDonSan(t.don_san).map((s) => <div key={s}>{s}</div>)}
             </div>
           )}
 
@@ -301,6 +319,7 @@ export default function DoiSoat() {
           )}
 
           {(user?.role === 'owner' || user?.role === 'manager') && kq.tu && kq.den && <SoInKy key={`${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} />}
+          {kq.tu && kq.den && <KhoiHaoHut key={`hh|${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} />}
 
           <details className="card mb-1">
             <summary>Các phép đã chạy ({kq.bat_bien.length})</summary>

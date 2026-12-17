@@ -47,11 +47,14 @@ const BANG = [
   ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
+  ['Cài đặt quán', 'Kênh bán', '/settings?the=kenh', 'manage_products'],   // KENH-1a: xem bảng giá kênh (GET /kenh/tat-ca cùng quyền); sửa chỉ chủ quán + PIN
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
+  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', 'chi_chu_quan'],   // ANH-O-2 (A1 thư App KH 13.12)
+  ['Cài đặt quán', 'Nhu cầu món', '/settings?the=nhuCau', 'chi_chu_quan'],   // ANH-O-2
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
   ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
 ];
@@ -233,9 +236,9 @@ async function main() {
   k('E1a HangThe: một hạng mở để sửa (dangSua), hạng khác thu gọn + nút "Sửa", "+ Thêm hạng" ở cuối', /dangSua/.test(hang) && />Sửa</.test(hang) && /\+ Thêm hạng/.test(hang) && /· đang sửa/.test(hang));
   k('E1b sửa hạng khác khi còn thay đổi chưa lưu → hỏi (window.confirm) như doiThe', /if \(coDoi && !window\.confirm\([^\n]*chưa lưu/.test(hang) && /const moHangKhac = async \(khoa\) =>/.test(hang) && /onClick=\{\(\) => moHangKhac\(h\.khoa\)\}/.test(hang));
   k('E1c hai nút chọn "Mua ở quầy / trên App" | "Chỉ chủ quán cấp"; gói: ☐ Đang bán; "+ Thêm gói"', /Mua ở quầy \/ trên App/.test(hang) && /Chỉ chủ quán cấp/.test(hang) && /Đang bán/.test(hang) && /\+ Thêm gói/.test(hang));
-  k('E1d mọi trường hạng GIỮ: tên, thứ bậc ▲▼, % giảm thường / đặc biệt, quyền lợi, làm tròn giá, xoá hạng', /Tên hạng/.test(hang) && /Lên bậc/.test(hang) && /special_discount_percent/.test(hang) && /quyen_loi/.test(hang) && /Làm tròn giá/.test(hang) && /xoa\(/.test(hang));
+  k('E1d mọi trường hạng GIỮ: tên, thứ bậc ▲▼, % giảm thường / đặc biệt, quyền lợi, xoá hạng; ô "Làm tròn giá" đã BỎ (LAM-TRON-1, chủ quán duyệt 27111bc)', /Tên hạng/.test(hang) && /Lên bậc/.test(hang) && /special_discount_percent/.test(hang) && /quyen_loi/.test(hang) && !/Làm tròn giá/.test(hang) && /xoa\(/.test(hang));
   k('E1e thanh dính đáy: dùng ThanhLuu sẵn có (phiếu E1) + useThayDoi, nút Lưu vẫn khoá khi đang lưu', /<ThanhLuu id="hang-the"/.test(hang) && /useThayDoi/.test(hang) && /onClick=\{batLuu\} disabled=\{dangLuu\}/.test(hang));
-  k('E2 cách lưu / API / PIN không đổi: hangApi.luu có pin, hangApi.xoa có pin, ds + lamTron cùng một lần lưu', /hangApi\.luu\(\{[\s\S]*pin: pinLuu/.test(hang) && /hangApi\.xoa\(h\.id, pinSua\)/.test(hang));
+  k('E2 cách lưu / API / PIN không đổi: hangApi.luu có pin, hangApi.xoa có pin, ds cùng một lần lưu', /hangApi\.luu\(\{[\s\S]*pin: pinLuu/.test(hang) && /hangApi\.xoa\(h\.id, pinSua\)/.test(hang));
 
   // ═══ F · chữ Thực thu ════════════════════════════════════════════════════
   muc('F1 · Reports.jsx');
