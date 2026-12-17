@@ -490,33 +490,62 @@ async function main() {
       J(kq6) === J([250, 20750, 0]) && /balanceAfter: soDuSauDon\(\{ kh, soDuDung: anh\.soDuDung, soDuMeDung: anh\.soDuMeDung, dong \}\)/.test(bhm), J(kq6));
     k('I6b (K5) không trừ tài khoản → không vẽ "còn" (undefined), kể cả có lẻ vào ví',
       !!sd && sd({ kh: { balance: 30000 }, soDuDung: 0, soDuMeDung: 0, dong: { tien_le_trang_thai: 'vao_vi', lam_tron: 250 } }) === undefined);
+    k('I6c chỉ trừ ví mẹ 20.000 (ví khách 30.000 không trừ) + lẻ vào ví 250 → vẫn vẽ "còn" = 30.250 (vế soDuMeDung riêng — soát vòng 3)',
+      !!sd && sd({ kh: { balance: 30000 }, soDuDung: 0, soDuMeDung: 20000, dong: { tien_le_trang_thai: 'vao_vi', lam_tron: 250 } }) === 30250,
+      J(sd && sd({ kh: { balance: 30000 }, soDuDung: 0, soDuMeDung: 20000, dong: { tien_le_trang_thai: 'vao_vi', lam_tron: 250 } })));
 
-    // tờ in dự phòng: VẼ THẬT InvoicePrint (điểm vào thật — hoá đơn máy chủ chưa về → InvoicePreview) bằng esbuild + react-dom/server (khuôn thu_SODIACHI1_GD napThat)
-    let veIn = null;
-    try {
-      const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
-      const kqb = await esbuild.build({ stdin: { resolveDir: path.join(CLIENT, '..'), loader: 'js', contents: `import IPR from ${J(path.join(CLIENT, 'components', 'InvoicePrint.jsx'))};
-        import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(IPR, p));` },
-        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
-        define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.png': 'empty', '.svg': 'empty' } });
-      const mo = { exports: {} };
-      globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-      new Function('module', 'exports', 'require', kqb.outputFiles[0].text)(mo, mo.exports, require);
-      veIn = (o) => mo.exports.ve({ order: { id: 1, code: 'ORD-LT', created_at: '2026-12-17T10:00:00', created_by: 'nv', customer_name: 'Khách lẻ',
-        items: [{ product_name: 'Trà', quantity: 1, unit_price: o.cash_amount }], subtotal: o.cash_amount, total: o.cash_amount, payment_method: 'cash', ...o }, settings: {} });
-    } catch (e) { console.log('  (I7: không vẽ được InvoicePrint — ' + String(e.message).split('\n')[0] + ')'); }
+    // VẼ THẬT thành phần quầy bằng esbuild + react-dom/server (khuôn thu_SODIACHI1_GD napThat) — khoá nhánh vẽ, không dò chuỗi
+    const veThat = async (tep) => {
+      try {
+        const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+        const kqb = await esbuild.build({ stdin: { resolveDir: path.join(CLIENT, '..'), loader: 'js', contents: `import C from ${J(tep)};
+          import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));` },
+          bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+          define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.png': 'empty', '.svg': 'empty' } });
+        const mo = { exports: {} };
+        globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+        new Function('module', 'exports', 'require', kqb.outputFiles[0].text)(mo, mo.exports, require);
+        return mo.exports.ve;
+      } catch (e) { console.log(`  (không vẽ được ${path.basename(tep)} — ${String(e.message).split('\n')[0]})`); return null; }
+    };
+    const nhanDong = (h, nhan) => (h.match(new RegExp(`${nhan}</span><span>([^<]*)</span>`)) || [])[1] || '(không có)';
+
+    // tờ in dự phòng: điểm vào thật InvoicePrint (hoá đơn máy chủ chưa về → InvoicePreview)
+    const veIP = await veThat(path.join(CLIENT, 'components', 'InvoicePrint.jsx'));
+    const veIn = veIP && ((o) => veIP({ order: { id: 1, code: 'ORD-LT', created_at: '2026-12-17T10:00:00', created_by: 'nv', customer_name: 'Khách lẻ',
+      items: [{ product_name: 'Trà', quantity: 1, unit_price: o.cash_amount }], subtotal: o.cash_amount, total: o.cash_amount, payment_method: 'cash', ...o }, settings: {} }));
     if (veIn) {
       const h7 = veIn({ cash_amount: 42750, lam_tron: 250, tien_le_trang_thai: 'cho', cash_received: 50000, change_amount: 7000 });
       const h7b = veIn({ cash_amount: 42250, lam_tron: -250, cash_received: 50000, change_amount: 8000 });
       const h7c = veIn({ cash_amount: 42000, lam_tron: null, cash_received: 50000, change_amount: 8000 });
-      const dong = (h, nhan) => (h.match(new RegExp(`${nhan}</span><span>([^<]*)</span>`)) || [])[1] || '(không có)';
+      const h7d = veIn({ cash_amount: 42000, lam_tron: 0, cash_received: 50000, change_amount: 8000 });
+      const h7e = veIn({ customer_name: 'Chị Lan', customer_phone: '0937000111', cash_amount: 42750, lam_tron: 250, tien_le_trang_thai: 'vao_vi', cash_received: 43000, change_amount: 0 });
+      const LT7 = 'Làm tròn \\(tiền mặt\\):', TM7 = 'Tiền mặt thu:', VI7 = 'Tiền lẻ cộng vào ví:';
       k('I7 tờ in dự phòng (InvoicePrint → InvoicePreview) vãng lai 42.750: "Làm tròn (tiền mặt): +250" + "Tiền mặt thu: 43.000" (cộng khớp trả lại 7.000)',
-        /^\+250/.test(dong(h7, 'Làm tròn \\(tiền mặt\\):')) && /^43\.000/.test(dong(h7, 'Tiền mặt thu:')), J([dong(h7, 'Làm tròn \\(tiền mặt\\):'), dong(h7, 'Tiền mặt thu:')]));
+        /^\+250/.test(nhanDong(h7, LT7)) && /^43\.000/.test(nhanDong(h7, TM7)), J([nhanDong(h7, LT7), nhanDong(h7, TM7)]));
       k('I7b tờ dự phòng tròn xuống 42.250: "Làm tròn (tiền mặt): −250" + "Tiền mặt thu: 42.000"',
-        /^−250/.test(dong(h7b, 'Làm tròn \\(tiền mặt\\):')) && /^42\.000/.test(dong(h7b, 'Tiền mặt thu:')), J([dong(h7b, 'Làm tròn \\(tiền mặt\\):'), dong(h7b, 'Tiền mặt thu:')]));
-      k('I7c (K5) đơn không làm tròn (lam_tron NULL — đơn cũ / tròn sẵn) → không dòng làm tròn, tờ vẫn vẽ (có "Trà")',
+        /^−250/.test(nhanDong(h7b, LT7)) && /^42\.000/.test(nhanDong(h7b, TM7)), J([nhanDong(h7b, LT7), nhanDong(h7b, TM7)]));
+      k('I7c (K5) đơn cũ (lam_tron NULL) → không dòng làm tròn, tờ vẫn vẽ (có "Trà")',
         !h7c.includes('Làm tròn (tiền mặt)') && !h7c.includes('Tiền mặt thu:') && h7c.includes('Trà'));
-    } else khong('I7', 'I7b', 'I7c');
+      k('I7d (K5) đơn tròn sẵn 42.000 (máy chủ ghi lam_tron 0) → không dòng làm tròn (không in "−0"), tờ vẫn vẽ',
+        !h7d.includes('Làm tròn (tiền mặt)') && !h7d.includes('Tiền mặt thu:') && h7d.includes('Trà'));
+      k('I7e tờ dự phòng có TK +250 vào ví: "Tiền lẻ cộng vào ví: +250" (cùng chữ tờ HD-1); vãng lai chờ nhận (I7) KHÔNG có dòng này',
+        /^\+250/.test(nhanDong(h7e, VI7)) && !h7.includes('Tiền lẻ cộng vào ví'), J([nhanDong(h7e, VI7), h7.includes('Tiền lẻ cộng vào ví')]));
+    } else khong('I7', 'I7b', 'I7c', 'I7d', 'I7e');
+
+    // màn Thu tiền (ThuTien) — dòng "Tiền mặt 43.000đ (làm tròn +250đ · vào ví khách / · tiền thừa chờ nhận)" như bản mẫu đã chốt (ban_mau_pos.html #tm-tron)
+    const veTT = await veThat(path.join(CLIENT, 'pages', 'BanHang', 'ThuTien.jsx'));
+    const thu8 = veTT && ((p) => veTT({ coSo: true, tong: p.phaiTra, phaiTra: p.phaiTra, khach: p.khach || null, soDuDung: 0, soDuMeDung: 0, cachTra: 'tien_mat',
+      onCachTra: () => {}, cachConLai: 'tien_mat', onCachConLai: () => {}, laNap: !!p.laNap, laThe: false, laGift: false, dungMe: false, onDungMe: () => {}, dangGui: false, onThu: () => {} }));
+    if (thu8) {
+      const dongTM = (h) => (h.match(/<span>Tiền mặt<\/span><span>([^<]*)<small>([^<]*)<\/small>/) || []).slice(1).join('|') || '(không có)';
+      const a = dongTM(thu8({ phaiTra: 42750, khach: { name: 'Chị Lan', phone: '0937000111', balance: 0 } }));
+      const b = dongTM(thu8({ phaiTra: 42750 })), c = dongTM(thu8({ phaiTra: 42250 })), d = dongTM(thu8({ phaiTra: 42750, laNap: true }));
+      k('I8 ThuTien có TK 42.750: "Tiền mặt 43.000đ (làm tròn +250đ · vào ví khách)"', /^43\.000đ \|\(làm tròn \+250đ · vào ví khách\)$/.test(a), a);
+      k('I8b ThuTien vãng lai 42.750: "Tiền mặt 43.000đ (làm tròn +250đ · tiền thừa chờ nhận)"', /^43\.000đ \|\(làm tròn \+250đ · tiền thừa chờ nhận\)$/.test(b), b);
+      k('I8c ThuTien vãng lai 42.250 tròn xuống: "Tiền mặt 42.000đ (làm tròn −250đ)" — không đuôi', /^42\.000đ \|\(làm tròn −250đ\)$/.test(c), c);
+      k('I8d (K5) ThuTien giỏ nạp 42.750 → không dòng làm tròn', d === '(không có)', d);
+    } else khong('I8', 'I8b', 'I8c', 'I8d');
   }
 
   sv.close();
