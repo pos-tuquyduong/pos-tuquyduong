@@ -16,6 +16,7 @@ const phatSinh = require('./phatSinh');
 const viec = require('./viec');
 const H = require('../utils/hangDoiIn');
 const viecTinh = require('../viec/tinh');
+const { ghiNhatKy } = require('../utils/nhatKyDon');
 
 const LY_DO = { pha_nham: 'Pha nhầm', lam_do: 'Làm đổ', doi_y: 'Khách đổi ý', khac: 'Khác' };
 const GHI_CHU_TOI_DA = 80;
@@ -40,9 +41,13 @@ function kiemThan(b) {
   return { dong };
 }
 
-/** Người được chọn duyệt: chủ quán + quản lý đang làm, trừ người gửi. */
-const dsNguoiDuyet = (csdl, nguoi) => csdl.query(`SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
-  AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi]);
+/** Người được chọn duyệt: chủ quán + quản lý đang làm, trừ người gửi — chỉ người DUYỆT ĐƯỢC loại 'lam_lai' theo Cài đặt việc (cùng vị từ
+ *  viecTinh.duocDuyet của cổng duyệt: "Chỉ chủ quán" → không liệt kê quản lý). */
+const dsNguoiDuyet = async (csdl, nguoi) => {
+  const cd = (await require('../viec/duLieu').docCaiDat(csdl))[LOAI_VIEC];   // nạp muộn: viec/duLieu nạp file này
+  return (await csdl.query(`SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
+    AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi])).filter((n) => viecTinh.duocDuyet(n.role, cd));
+};
 
 /** Đơn App chưa "Nhận" (Đang làm) — chưa pha gì để làm lại. */
 const appChuaNhan = async (csdl, orderId) => !!(await csdl.queryOne(`SELECT 1 AS c FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id
@@ -101,7 +106,8 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
   const vuot = user.role !== 'owner' && !tinh.trongHanMuc(tong == null ? null : tong + await phatSinh.daDungHanMuc(tx, user.username, luc.slice(0, 10), luc),
     await duLieu.docHanMuc(tx, duLieu.KHOA_HAN_MUC_NOI_BO));
   if (vuot && !nguoiDuyet) return huy(409, 'VUOT_HAN_MUC', 'Vượt hạn mức dùng nội bộ hôm nay — gửi quản lý duyệt');
-  if (vuot && !(await dsNguoiDuyet(tx, user.username)).some((n) => n.username === nguoiDuyet)) return huy(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách');
+  const duyet = vuot ? (await dsNguoiDuyet(tx, user.username)).find((n) => n.username === nguoiDuyet) : null;
+  if (vuot && !duyet) return huy(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách');
   const id = Number((await tx.run(`INSERT INTO kho_lam_lai (don_hang_id, ma_don, trang_thai, gia_von, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)`,
     [orderId, o.code, vuot ? 'cho_duyet' : 'da_lam', tong, user.username, luc])).lastInsertRowid);
   for (const [k, d] of dong.entries()) {
@@ -113,6 +119,9 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
     [id, d.so_ly, d.ly_do, d.ghi_chu, giaDong[k], d.dong_id, orderId, id, luc, d.so_ly]);
     if (r.changes !== 1) return huy(409, 'VUOT_SO_LY', 'Số ly làm lại vượt số ly của món (đã làm lại trước đó) — tải lại');
   }
+  const soLy = dong.reduce((t, d) => t + d.so_ly, 0);
+  // nhật ký đơn một dòng (bản mẫu DAC_TA §4) — trong giao dịch: lượt và dòng nhật ký cùng thành / cùng huỷ
+  await ghiNhatKy(orderId, SU_CO, vuot ? `Gửi duyệt làm lại ${soLy} ly · chờ ${duyet.ten || nguoiDuyet} duyệt` : `Làm lại ${soLy} ly`, user.username, { lam_lai_id: id }, tx);
   if (!vuot) {
     const r = await thucHien(tx, id, { nguoi: user.username, luc });
     return r.loi ? huy(r.loi[0], r.loi[1], r.loi[2]) : { status: 200, body: { success: true, ...r } };
@@ -121,7 +130,7 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
   const moTa = dong.map((d) => `${d.so_ly} × ${items.find((i) => Number(i.id) === d.dong_id).product_name} (${d.ly_do === 'khac' ? d.ghi_chu : LY_DO[d.ly_do]})`).join(', ');
   const y = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, du_lieu, nguoi_duyet_chon)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [LOAI_VIEC, id, o.code, LOAI_VIEC, moTa.slice(0, 240), user.username, luc, viecTinh.congPhut(luc, cd.het_han_phut),
-    JSON.stringify({ ma_don: o.code, so_ly: dong.reduce((t, d) => t + d.so_ly, 0) }), nguoiDuyet]);
+    JSON.stringify({ ma_don: o.code, so_ly: soLy }), nguoiDuyet]);
   return { status: 200, body: { success: true, lam_lai: { id, trang_thai: 'cho_duyet' }, yeu_cau_id: Number(y.lastInsertRowid) } };
 }
 
