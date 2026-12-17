@@ -52,5 +52,5 @@ Lệnh: python3 viec/KHO-2c/dot_bien.py --cay-goc 4bdf455
 Sau vá (HEAD): thu_KHO2c.js 48 đạt · 0 hỏng; thu_KHO2b.js 79 đạt · 0 hỏng.
 
 Lệnh: python3 viec/KHO-2c/dot_bien.py --so-ca 4bdf455
-SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHO2b.js: 80
 SỐ CA cong_cu/thu_KHO2c.js: 48
