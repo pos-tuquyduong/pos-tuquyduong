@@ -27,7 +27,6 @@ const docVe = (t) => ({ ...t, khoa: 'h' + t.id, quyen_loi: t.quyen_loi || '', go
 export default function HangThe() {
   const { user, hasPermission } = useAuth();
   const [ds, setDs] = useState(null);   // xếp thứ bậc CAO trước
-  const [lamTron, setLamTron] = useState({ round_to: 500, round_mode: 'nearest' });
   const [xoaCho, setXoaCho] = useState(null);
   const [dangLuu, setDangLuu] = useState(false);
   const [taiLoi, setTaiLoi] = useState('');
@@ -36,17 +35,15 @@ export default function HangThe() {
   const [hoiPin, setHoiPin] = useState(null);   // null = đóng; { tieuDe, viec(pin), ten } = đang hỏi PIN
   const [anhDoi, setAnhDoi] = useState({});   // ANH-THE-1: id hạng → ảnh vừa đổi (máy chủ đã lưu — tách khỏi `ds` để không báo "thay đổi chưa lưu")
   const [dangSua, setDangSua] = useState(null);   // khoá hạng đang mở để sửa (null → hạng đầu)
-  const [coDoi, chup] = useThayDoi({ ds, lamTron });
+  const [coDoi, chup] = useThayDoi({ ds });
 
   // giu = nạp lại sau thao tác ghi cục bộ (xoá hạng): KHÔNG đè phần đang gõ dở ở chỗ khác; ảnh chụp vẫn là số máy chủ giữ
   const tai = async ({ giu } = {}) => {
     try {
       const r = await hangApi.ds();
       const moi = (r.data?.tiers || []).map(docVe).sort((a, b) => b.sort_order - a.sort_order);
-      const tron = { round_to: r.data?.round_to ?? 500, round_mode: r.data?.round_mode || 'nearest' };
       giu ? setDs((cu) => ghepSauTai(cu, moi)) : setDs(moi);
-      if (!giu) setLamTron(tron);
-      chup({ ds: moi, lamTron: tron }); if (!giu) { setLoiHang({}); setLoiLuu(''); } setTaiLoi('');
+      chup({ ds: moi }); if (!giu) { setLoiHang({}); setLoiLuu(''); } setTaiLoi('');
     } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải danh sách hạng', e); }
   };
   useEffect(() => { tai(); }, []);
@@ -88,7 +85,7 @@ export default function HangThe() {
         tiers: ds.map((h) => ({ id: h.id, name: h.name, sort_order: h.sort_order, discount_percent: h.discount_percent,
           special_discount_percent: h.special_discount_percent, cach_co: h.cach_co, quyen_loi: h.quyen_loi,
           goi: h.cach_co === 'ban' ? h.goi.map((g) => ({ so_thang: Number(g.so_thang), gia: g.gia === '' ? null : Number(g.gia), bat: g.bat })) : [] })),
-        round_to: lamTron.round_to, round_mode: lamTron.round_mode, pin: pinLuu,
+        pin: pinLuu,
       });
       baoXong(`Đã lưu ${ds.length} hạng thành viên: ${ds.map((h) => h.name).join(', ')}`);
       await tai();
@@ -105,9 +102,7 @@ export default function HangThe() {
   const dong = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 };
   const nho = { padding: '2px 10px', fontSize: 13 };
   const giaXem = (h) => {
-    let p = 50500 * (1 - (Number(h.discount_percent) || 0) / 100);
-    const rt = lamTron.round_to;
-    if (rt > 0) p = lamTron.round_mode === 'down' ? Math.floor(p / rt) * rt : Math.round(p / rt) * rt;
+    const p = Math.round(50500 * (1 - (Number(h.discount_percent) || 0) / 100));   // LAM-TRON-1: giá hạng không làm tròn — chỉ tiền mặt lúc thu
     return p.toLocaleString('vi-VN');
   };
   const khoaMo = ds.some((h) => h.khoa === dangSua) ? dangSua : ds[0]?.khoa;
@@ -193,18 +188,6 @@ export default function HangThe() {
         </div>
       )))}
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap', gap: 8 }}>
-        <div><div style={{ fontWeight: 600 }}>Làm tròn giá</div>
-          <div style={{ fontSize: 12, color: 'var(--phu)' }}>Giá sau giảm được làm tròn cho đẹp</div></div>
-        <select className="input" style={{ width: 200 }} value={`${lamTron.round_to}_${lamTron.round_mode}`}
-          onChange={(e) => { const [rt, rm] = e.target.value.split('_'); setLamTron({ round_to: parseInt(rt, 10), round_mode: rm }); }}>
-          <option value="500_nearest">Gần nhất tới 500đ</option>
-          <option value="1000_nearest">Gần nhất tới 1.000đ</option>
-          <option value="500_down">Tròn xuống tới 500đ (lợi khách)</option>
-          <option value="1000_down">Tròn xuống tới 1.000đ (lợi khách)</option>
-          <option value="0_nearest">Không làm tròn</option>
-        </select>
-      </div>
       <div style={{ display: 'flex', gap: 8, marginTop: '0.5rem', flexWrap: 'wrap' }}>
         <button className="btn btn-outline" onClick={them}>+ Thêm hạng</button>
         <button className="btn btn-primary" onClick={batLuu} disabled={dangLuu}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
