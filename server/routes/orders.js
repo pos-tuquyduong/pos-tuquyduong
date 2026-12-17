@@ -1877,7 +1877,8 @@ async function huyTienLe(tx, order, { thu, nguoi, now }) {
   if (order.tien_le_trang_thai === 'cho') {
     const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'cho'", [order.id]);
     if (r.changes === 1) { order.tien_le_trang_thai = 'huy'; return; }
-    // nhập mã chen trước ('da_nhan') → rơi xuống nhánh thu hồi bên dưới (LAM-TRON-1b S5: đơn thử vẫn thu hồi tiền thừa đã nhận)
+    // phòng thủ, không thể tới: `order` đọc trong cùng giao dịch ghi (huyDonTrongGiaoDich, BEGIN IMMEDIATE) nên không lần nhập mã nào chen được
+    // giữa lúc đọc và câu UPDATE trên; vẫn đọc lại để chiaHoan không hoàn tiền mặt theo trạng thái cũ
     order.tien_le_trang_thai = (await tx.queryOne('SELECT tien_le_trang_thai FROM pos_orders WHERE id = ?', [order.id]))?.tien_le_trang_thai ?? null;
   }
   // LAM-TRON-1b: đơn thử có tiền thừa khách vãng lai ĐÃ nhận qua mã bill → dòng 'tien_thua' âm vào ví NGƯỜI đã nhận (SĐT của dòng ví) — cùng luật X6

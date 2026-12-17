@@ -447,12 +447,21 @@ async function main() {
       && (await soDu(kT.sdt)) === 0 && (await tt(don.thu.id)) === 'huy', moTa(n1) + ' | ' + moTa(r) + ' ' + J(dl));
     const kTD = await khach();
     const [nT, rT] = await chenGiua(() => nhap(kTD, don.thuDua.ma), () => goi('PUT', `/pos/orders/${don.thuDua.id}/don-thu`, { pin: PIN }, tk.owner));
-    k('G2 (S5) đua đánh dấu thử ↔ nhập mã → ví người nhập về 0, đơn huy', rT?.status === 200 && (await soDu(kTD.sdt)) === 0 && (await tt(don.thuDua.id)) === 'huy',
+    k('G2 đua: đánh dấu thử chen giữa lúc khách đọc mã và lúc ghi → lần nhập thua (không 200), ví 0, đơn huy', rT?.status === 200 && nT?.status !== 200
+      && (await soDu(kTD.sdt)) === 0 && (await tt(don.thuDua.id)) === 'huy',
       `${moTa(rT)} | ${moTa(nT)} | ví ${await soDu(kTD.sdt)} · ${await tt(don.thuDua.id)}`);
     const kX = await khach();
     await nhap(kX, don.xoa.ma);
     const rX = await goi('DELETE', `/pos/orders/${don.xoa.id}`, undefined, tk.owner);
     k('G3 xoá đơn 0 điểm có mã đã nhận tiền thừa qua cửa mới (không diem_nhan_luc) → dòng mã còn (vết)', rX.status === 200 && !!(await dongMa(don.xoa.ma)), moTa(rX));
+    {   // G3b: đối soát thật chạy BAT_BIEN (server/utils/doiSoat.js) — mã chỉ nhận qua cửa mới (nhap_luc) là mã ĐÃ dùng, không mồ côi (I2), có lúc dùng (I1)
+      const BBx = napCjs(path.join(GOC, 'cong_cu', 'gia_lap', 'bat_bien.js')).BAT_BIEN || {};
+      const qx = (sql, a = []) => db.query(sql, a);
+      const bb = async (ten) => (typeof BBx[ten] === 'function' ? BBx[ten](qx, {}).catch((e) => ['lỗi ' + e.message]) : ['không có ' + ten]);
+      const dX = await dongMa(don.xoa.ma);
+      const vuong = [...(await bb('I1')), ...(await bb('I2'))].filter((d) => !dX || d.includes(dX.code) || d.startsWith('lỗi') || d.startsWith('không có'));
+      k('G3b bất biến I1 + I2 (đối soát) không báo mã đã nhận tiền thừa của đơn bị xoá là mồ côi / dùng sai', !!dX && vuong.length === 0, J([dX?.code, vuong.slice(0, 3)]));
+    }
     const XT = napCjs(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'));
     imLang();
     const xr = typeof XT.xoaTaiKhoan === 'function' ? await XT.xoaTaiKhoan({ id: k3.id, phone: k3.sdt }).catch((e) => ({ loi: e.message })) : { loi: 'không có hàm' };
