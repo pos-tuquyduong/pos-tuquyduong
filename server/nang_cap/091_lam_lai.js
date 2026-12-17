@@ -1,6 +1,7 @@
 /**
  * Bước 091 (LAM-LAI-1 — 090 đã dành cho LAM-TRON-1): làm lại ly hỏng. Chỉ THÊM; chạy lại không đổi gì.
- * - kho_lam_lai       MỘT lượt bấm "In phiếu làm lại" (chống bấm hai lần: chongTrung.motLan). trang_thai cho_duyet · da_lam · tu_choi · het_han.
+ * - kho_lam_lai       MỘT lượt bấm "In phiếu làm lại" (chống bấm hai lần: chongTrung.motLan). trang_thai cho_duyet · da_lam · tu_choi ("hết hạn" / hết hiệu lực
+ *                     KHÔNG ghi vào đây — đọc từ yêu cầu lúc xem: duLieu.LAM_LAI_CON_GIU).
  *                     Phiếu kho của lượt = phiếu PS su_co 'lam_lai' (phieu_id) — KHÔNG dùng kho_phieu.don_hang_id (khoá duy nhất bước 031).
  *                     gia_von = giá vốn lượt (đếm vào hạn mức dùng nội bộ chung); NULL = có dòng thiếu giá. bo_qua_kho = công tắc "Bán không kiểm kho".
  * - kho_lam_lai_dong  mỗi món của lượt; ma_don / ten_mon / co_ten CHỤP lúc ghi — xoá đơn không làm mất dòng Đối soát. dong_id = pos_order_items.id gốc.
