@@ -806,3 +806,48 @@ BÀI HỌC:
   đột biến 85582c0; bằng chứng 1d2b12c.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b, phiếu ghi `Soát bảo mật: có`) trên `git diff 5a5f169^ HEAD` (HEAD eb0fc9f, sau vòng sửa 4). Bước 2: một subagent độc lập
+(chỉ đọc) — **0 lỗ hổng trước lọc** → bước 3 (lọc báo nhầm) không cần chạy → **0 lỗ hổng sau lọc**. Báo cáo nguyên văn (chỉ hạ cấp tiêu đề
+markdown `#`/`##` thành `###`/`####` để không chen mục của file này):
+
+### Soát bảo mật nhánh viec/LAM-LAI-1 (git diff 5a5f169^ HEAD)
+
+**Kết quả: không tìm thấy lỗ hổng nào đủ tin cậy (≥ 8/10) để báo.**
+
+Mình chỉ đọc, không sửa file, không chạy lệnh ghi. Code đọc trực tiếp gồm: `server/kho/duongLamLai.js`, `server/kho/lamLai.js` (toàn bộ), `server/viec/duLieu.js` dòng 140–320, `server/routes/orders.js` 180–198, `server/routes/hoaDon.js` 95–189, `server/kho/duong.js` 45–75, cùng các đoạn diff của banHang, duLieu (kho), phatSinh, tinh, 091_lam_lai, backup, reports, anhThe, danhSachPhat, hangDoiIn, manKhach, viec/tinh, loDaDung, TrangRanh/chiaTrang, HopLamLai. Diff này có cả các phần gộp từ KHO-2c và MANKHACH-2a, mình soát luôn.
+
+#### Đã soát và thấy an toàn
+- **Đăng nhập và vai trò.** `duongLamLai` được gắn trong `kho/duong.js:115`, sau `router.use(authenticate, …)` (dòng 51) và trước "đường lạ → 403" (dòng 526). Mọi đường đều qua `checkRole('owner','manager','staff')`. Tham số id được kiểm bằng `/^\d+$/`.
+- **Tiền và giá vốn do máy chủ tự tính.**
+  - Thân yêu cầu chỉ nhận `order_id`, `dong_id`, `so_ly`, `ly_do`, `ghi_chu` và `nguoi_duyet`.
+  - Giá vốn do `banHang.giaVonCua` tự tra.
+  - Hạn mức do `phatSinh.daDungHanMuc` tính theo `req.user.username`. Chỉ chủ quán được bỏ qua hạn mức, dựa trên `user.role` lấy từ JWT.
+  - Số ly bị chặn ngay trong câu INSERT…SELECT (`lamLai.js:122-127`) và phải kiểm `changes`. Dòng được làm lại phải thuộc đúng đơn (`i.order_id = ?`).
+- **Người duyệt.**
+  - `nguoi_duyet` phải khớp danh sách `timNguoiDuyetChon`: chỉ chủ quán hoặc quản lý đang làm, trừ chính người gửi, và phải duyệt được theo Cài đặt việc.
+  - `kiemDuyet` vẫn chặn `TU_DUYET`, và thêm vị từ `CHON` vào cả `kiemDuyet` lẫn câu chốt `chot` (có điều kiện, nên chặn được hai người bấm cùng lúc).
+  - Không có đường nào tạo yêu cầu loại `lam_lai` từ bên ngoài: `POST /viec/yeu-cau` chỉ nhận `LOAI_LAM = ['chinh_vi','kim_cuong','huy_gift']` (`viec/duong.js:87`). Vì vậy không có cách cài yêu cầu trỏ vào một lượt đã làm để bắt trừ kho hoặc in thêm lần nữa.
+  - File sao lưu cũ không làm sống lại lượt hay yêu cầu: `kho_lam_lai`, `kho_lam_lai_dong` và `pos_yeu_cau` đều nằm trong danh sách bảng không khôi phục.
+- **Lộ dữ liệu.**
+  - `docDon` và `tao` không trả giá vốn.
+  - `POST /lam-lai/:id/in` trả `duLieuVe` của đơn (đơn, các món, hoá đơn). Mức này bằng đúng những gì nhân viên đã xem được qua `GET /orders/:id` và `GET /hoa-don/:id` (cả hai chỉ cần đăng nhập), nên không mở thêm gì. Các cột của `pos_order_items` không chứa giá vốn.
+  - `GET /reports/doi-soat/hao-hut` có trả giá vốn, nhưng được canh bằng `checkPermission('view_reports')`. Quyền này mặc định tắt với nhân viên (`database.js:1086`), giống `/doi-soat` sẵn có.
+- **Chèn SQL.** Mọi giá trị đều đi qua tham số `?`. Chỗ ghép chuỗi chỉ là hằng (`LAM_LAI_CON_GIU`, `CHON`, `TINH_DUNG`, tên cột chọn từ hai giá trị cố định trong `loDaDung`).
+- **Chèn mã vào trang (XSS).**
+  - Hộp Làm lại và tờ in vẽ bằng JSX của React. Phần in lấy `innerHTML` của vùng React đã vẽ, nên chữ đã được thoát sẵn.
+  - Tiêu đề trong `taiLieuIn` là `order.code` do máy chủ sinh.
+  - Màn khách chỉ nhận mã YouTube đúng 11 ký tự, kiểm cả ở máy chủ lẫn ở màn hình. Khung video được dựng từ mã đó, có `sandbox`.
+  - Đường dẫn ảnh màn khách do máy chủ dựng lại từ kho ảnh. Riêng đường `PUT/DELETE /muc/:ma/anh` (MANKHACH-2a) chỉ chủ quán dùng được.
+- **Sửa / huỷ phiếu kho (KHO-2c).** Vẫn chỉ chủ quán (`CHU_QUAN`). Phiếu làm lại bị chặn huỷ / sửa bằng 409 `PHIEU_LAM_LAI`.
+
+#### Nhận xét thấp, không tính là lỗ hổng
+- Một lượt chờ duyệt giữ chỗ số ly của món cho tới khi yêu cầu hết hạn (mặc định 30 phút). Nhân viên có thể gửi lượt để chiếm chỗ số ly. Đây là dạng làm nghẽn (DoS), nằm trong loại trừ nên không báo.
+- `taiLieuIn` ghép thẳng `tieuDe` vào `<title>` mà không thoát. Hiện chỉ truyền mã đơn do máy chủ sinh nên không khai thác được; ghi lại để chỗ gọi sau này không truyền chữ do người dùng gõ.
+
+#### Ghi chú cho phiên chính
+- Không dùng dữ liệu nào từ bộ nhớ (memory) trong lượt soát này.
+- Không có gì mới cần lưu vào bộ nhớ.
+
+SOÁT BẢO MẬT: ĐẠT
