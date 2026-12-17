@@ -623,3 +623,88 @@ SOÁT BẢO MẬT: ĐẠT
 - (soát bảo mật, dưới ngưỡng 3/10) `/api/pos/signup-codes/claim` (`server/routes/signup-codes.js`) không kiểm `nhap_luc`: nếu sau này BẬT LẠI ưu đãi khách mới,
   mã đã nhập qua App vẫn đổi được voucher. Hôm nay không khai thác được (bước 095 tắt `signup_enabled`, Cài đặt không còn công tắc — ca I2). Bật lại thì
   phải thêm `nhap_luc IS NULL` vào cổng `/claim` cùng lúc.
+
+## Cổng (`node tu_chay/cong.js chay . b088728^ HEAD viec/LAM-TRON-1b`, 17.12.2026, HEAD c856c5d — cây sạch)
+    · CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 222 ca ≠ 225 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+    ✗ [A13] `npm test` đỏ:
+    ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+    ✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+- Đọc kết quả: các dòng ✗ [A13] là `npm test` / `--day-du` đỏ vì đúng 4 bài đọc lịch sử git (`thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2,
+  `thu_INCHU1` S1) — kho máy mây nông (`git rev-parse --is-shallow-repository` = true). Không do việc này (ghi ở Phát hiện từ phiên `tiep`). Cổng PR trên
+  GitHub (kho đủ lịch sử) là chỗ đo thật. Cảnh báo A16 `thu_HOPDONG_KH`: gốc 222 ca (220 đạt · 2 hỏng — khớp `bang_chung_do.txt`) ≠ 225 ở head: bản head có 3
+  ca chỉ chạy khi cửa v60 có (bài dừng nhánh đó trên gốc v59), không phải đổi bài sau khi ghi bằng chứng.
+
+## Báo cáo
+
+Lời thường: mình đã làm xong việc "khách vãng lai nhập mã 8 số trên bill vào App để nhận điểm và tiền thừa". Ba vòng soát độc lập, vòng cuối chỉ còn 5 lỗi
+nhẹ nên mình sửa luôn (vòng 4, theo luật §6.5); soát bảo mật không thấy lỗ hổng. Bạn cần: xem cổng PR trên GitHub (máy mây không đo được 4 bài cần lịch sử
+git), rồi thử tay 3 thao tác ở cuối báo cáo trên điện thoại / máy in quầy trước khi gộp.
+
+VIỆC:        LAM-TRON-1b — khách vãng lai nhập mã 8 số in trên bill vào App, nhận cùng lúc điểm × hệ số + tiền thừa làm tròn vào ví (mã hạn 24 giờ)
+ĐÃ SỬA:      server/utils/maBill.js — mã 8 chữ số `crypto.randomInt`, chuẩn hoá, hạn `conHanMa` (MỘT vị từ), `ghiMaBill` chống trùng
+             server/routes/kh/nhapMaBill.js (mới) + kh/index.js — cửa `POST /api/kh/nhap-ma-bill`: token khách, đồng ý, giữ lượt SĐT + IP; MỘT giao dịch:
+               chốt mã `nhap_luc IS NULL` + đơn completed, tiền thừa cổng `= 'cho'` → ví `tien_thua`, điểm qua `ghiDiemMaBill`, kiểm `changes`
+             server/routes/signup-codes.js — cửa cũ `/nhan-diem` biết `nhap_luc`, dùng `chuanMa` + `conHanMa`; `heSoNhapMa`; `/claim` tắt an toàn
+             server/routes/orders.js — S7 ẩn mã đơn có tài khoản; tờ dự phòng dùng CÙNG `dungMaNhanDiem` với bill chính; huỷ thật trừ phần đã vào ví
+               (`'vao_vi','da_nhan'`); đơn thử thu hồi tiền thừa đã nhận; xoá đơn giữ mã đã nhập
+             server/routes/hoaDon.js — ô mã: hạn `conHanMa`, `het_han_luc`, tiền thừa, `nhap_luc`; xuất `dungMaNhanDiem`
+             server/utils/doiSoat.js — khối làm tròn `da_nhan` / ranh giới hạn; KHOA I1 tra ngày theo `nhap_luc`
+             server/utils/{donThu,xoaTaiKhoan,lichSuVi,maKhach}.js — cột `nhap_phone` (dọn / ẩn danh), câu ví "Tiền thừa đơn #…", 429 `thu_lai_sau_giay`
+             server/nang_cap/095_nhap_ma_bill.js — cột `nhap_luc/nhap_phone/nhap_kq`, tắt ưu đãi khách mới, QR không mã (sao lưu trước)
+             client/src/utils/hoaDon.js, components/InvoicePreview.jsx — mã 2 nhóm "4821 7730" + dòng "Nhập mã trong App trước HH:mm dd/mm"; QR không mã;
+               mẫu xem trước mã 8 số; tờ dự phòng chỉ in ô khi có chữ ô; Settings.jsx bỏ công tắc; Customers.jsx bỏ ô mã bill; client/dist build
+             HOP_DONG_API_KH.md v60 (+ nhật ký, đủ câu lỗi); ban_mau_pos (dòng mã 8 số + giờ hết hạn + QR tải App); cong_cu/gia_lap bất biến I1/I2/I8
+             Cỡ: mã chạy thật + hợp đồng + bản mẫu +483 / −216 dòng (ngân sách ~800); bài thử +768 / −62.
+BÀI THỬ:     cong_cu/thu_LAMTRON1b.js: gốc (git archive b088728^) 3 đạt · 78 hỏng → HEAD 81 · 0 (3 ca xanh trên gốc B2, C18, F3 là luồng phải giữ).
+             15 bài cũ sửa vì hành vi đã duyệt (§6.8) đều đỏ trên gốc, xanh trên HEAD — bảng ở bang_chung_do.txt (SỐ CA từng bài).
+             Đột biến `python3 viec/LAM-TRON-1b/dot_bien.py`: 68 · BẮT 68 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 81 · 0).
+             `npm test -- --day-du` PASS 235 · FAIL 4 (4 bài lịch sử git, kho nông) · dist KHỚP src; `bash ban_mau_pos/chay_thu.sh` 371 · 0.
+ĐÃ RÀ K4:    grep "'da_nhan'" server/ → orders.js:1843, :1886, :1889, doiSoat.js:218, kh/nhapMaBill.js:65 (+ chú thích 090) — mỗi chỗ có ca (C14b, C14, G1, F1/F2);
+             grep "nhap_luc" → hoaDon.js, orders.js (xoá đơn), signup-codes.js (cửa cũ, ghiDiemMaBill), doiSoat.js KHOA I1, bat_bien.js I1/I2/I8, donThu.js,
+             xoaTaiKhoan.js — đã xử lý hết (ca G3b–G3d, G3–G5, C15–C17b); lối in mã: bill chính, tờ dự phòng, mẫu xem trước, bản mẫu — đủ 4 (+ HD1 G75)
+CHƯA KIỂM:   - 4 bài đọc lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2, thu_INCHU1 S1) — kho máy mây nông; cổng PR mới đo thật.
+             - BEGIN IMMEDIATE trên Turso thật (ca đua chạy trên kho cục bộ bằng móc chen giữa) — chỉ suy từ database.js.
+             - App KH cũ: ô nhập có nhận 8 số / dấu cách không — không có ở kho này. Thư gửi App KH + ảnh bill mẫu là việc của chat.
+             - Ca v60b không có đột biến tự động (dot_bien.py không chép HOP_DONG_API_KH.md) — chỉ phá tay 2 kiểu (đều đỏ).
+             - Câu chốt mã `EXISTS (… status='completed')` của cửa mới không có đột biến riêng (hai lớp sau chặn khi đọc code).
+             - Neo đột biến của 17 việc cũ khớp trên gốc mà nay không còn (Phát hiện) — các bộ đó chạy lại sẽ báo HỎNG / LẠC; ngoài Phạm vi, chưa chạy.
+             - In giấy thật trên máy in quầy và nhìn tờ trên điện thoại: máy không làm được — 3 thao tác thử tay dưới.
+GIT:         c856c5d LAM-TRON-1b: vòng sửa 4 (chat soát thay) + soát bảo mật ĐẠT — trạng thái, bằng chứng (81 · 0, đột biến 68/68)
+             1956649 LAM-TRON-1b: vòng sửa 4 — POST /orders GIỮ signup_code (trường đang dùng), bỏ chữ ô khi không gì để nhận; tờ dự phòng chỉ in ô khi có chữ ô; build dist
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học
+
+Thử tay (chủ quán, sau khi gộp và Render chạy bản mới):
+1. Bán một ly cho khách lẻ (không SĐT), tiền mặt lẻ (vd 42.501 → khách đưa 50.000): bill có ô "MÃ NHẬN ĐIỂM +… điểm", mã 2 nhóm "xxxx xxxx", dòng
+   "Nhập mã trong App trước HH:mm dd/mm", dòng tiền thừa; QR mở trang tải App (không có mã trong đường dẫn).
+2. Màn Cài đặt, phần xem trước hoá đơn: khách lẻ in mã 8 số + "Nhập mã trong App trước 09:30 02/01"; đơn Flash không có ô mã. Thẻ "Mã giảm giá khách mới (chương
+   trình cũ — đã tắt)" không có nút bật.
+3. Trong App (tài khoản thử), nhập mã của bill ở bước 1: ví +499đ "Tiền thừa đơn #…", điểm "Điểm đơn #… (×2)"; nhập lại lần hai báo đã nhận (không cộng thêm).
+
+## Bài học
+Nguồn: lỗi agent soát bắt (3 vòng), bài đỏ bất ngờ, lệnh người gác chặn (nhật ký `.tu_chay_nhat_ky.jsonl` cả phiên: B-PHANTICH 16, B-BIMAT-CHU 8,
+B-CHUONGTRINH 3, B-CD-VITRI 3, CC-LA 3, GIT-LENH 2).
+
+KHOÁ (đã làm trong Phạm vi):
+1. Trạng thái tiền lần đầu chạy tới được (`'da_nhan'`) → mỗi chỗ đọc nó một ca + một đột biến (C14b + BV-HOAN-TM-DA-NHAN). Vòng 1 người soát nêu ở NGHI NGỜ,
+   mình không trả lời — vòng 2 bắt thành lỗi NẶNG.
+2. Ca so câu hợp đồng (v60b) lấy (mã, câu) từ code, bắt cả template literal và ĐẾM lời gọi `loi(` (gọi = bắt) — câu viết kiểu khác không lọt.
+3. Tờ dự phòng gọi CÙNG `dungMaNhanDiem` với bill chính (B3c/B3d/I1d + 4 đột biến) — một vị từ "có gì để nhận" cho mọi lối in.
+
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt):
+1. K4 — thêm cột "đã dùng" (`nhap_luc`) → grep cả bảng KHOA của `server/utils/doiSoat.js`, không chỉ `bat_bien.js` (lỗi 3 vòng 2).
+2. K5 — cửa cũ giữ cho App cũ phải nhận DẠNG MÃ MỚI đúng chữ in ("4821 7730"); ca thử gửi chữ in thật, không chỉ chuỗi liền (lỗi 2 vòng 2).
+3. K4 — mẫu xem trước trong Cài đặt (`HOA_DON_MAU_*`) là một lối in; đếm đủ lối in khi đổi ô mã (lỗi 4 vòng 2).
+4. K3 — đột biến bị bắt qua HTTP 500 (TypeError) không chứng minh câu kết luận: vá sai phải trả lời rõ, ca bắt ở mã / câu mong đợi (nghi ngờ vòng 2).
+5. K1 / K7 — "bỏ chữ trên tờ" ≠ "xoá trường trong lời API": lần vá đầu đặt `signup_code: null` làm đỏ `thu_HD1` A12 (bài đúng — K8). Muốn đổi cái in ra thì
+   đổi chỗ vẽ, giữ trường đang dùng. Câu "đã grep mọi chỗ" trong trạng thái phải dán lệnh + kết quả (lỗi 3 vòng 3).
+Đề xuất KHOÁ ngoài Phạm vi: (a) người gác / cổng so danh sách đột biến kế hoạch §8 hứa với `dot_bien.py --liet-ke` (lỗi 2 vòng 3 — kế hoạch hứa `Date.now`
+trần mà thiếu); (b) phép kiểm neo đột biến mọi `viec/*/dot_bien.py` trên HEAD (như `viec/HOC-2b/kiem_neo.py` nhưng đủ bộ) chạy ở cổng — vụ 17 việc cũ lạc neo
+chỉ lộ khi mình tự viết công cụ đo.
+
+BỎ:
+1. Bảng tay `thu_gia_lap.js` thiếu cột `nhap_luc` → bài sập (chỉ một lần, đã sửa trong vòng 1).
+2. Lệnh bị người gác chặn (chạy bài có chữ bí mật trước khi commit; nối lệnh sau script; heredoc) — luật đã có, chỉ cần commit trước / tách lệnh.
+
+Dọn: không đề xuất xoá lời dặn nào (chưa có phép máy làm thay cho NGUYÊN TẮC 1–5).
+
+HEAD ĐÃ KIỂM: c856c5d
