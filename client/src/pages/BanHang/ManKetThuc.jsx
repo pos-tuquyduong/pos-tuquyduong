@@ -28,7 +28,10 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
   const [tab, setTab] = useState('khach');
   const [soTo, setSoTo] = useState(() => soToTuCaiDat(caiDatHoaDon));
   const [moIn, setMoIn] = useState(!!don.tuIn);   // KENH-1a: đơn sàn — bấm "In · ghi đơn" ở màn xem trước là in luôn
-  const soToDung = order.kenh ? 2 : soTo;   // KENH-1b: đơn sàn luôn 2 tờ (bill túi + bill nội bộ) — không chọn 1 tờ
+  // KENH-1b: đơn sàn luôn 2 tờ (bill túi + bill nội bộ) — không chọn 1 tờ. MỘT vị từ cho chip / tab / nút / bản in, gồm cả hoá đơn máy chủ (`hd.kenh` —
+  // vị từ của danhSachTo): đọc đơn lỗi thì `order` là dòng giỏ không `kenh`, hoá đơn vẫn nói là đơn sàn.
+  const laDonSan = !!(hd?.kenh || order.kenh);
+  const soToDung = laDonSan ? 2 : soTo;
 
   useEffect(() => {
     let huy = false;
@@ -70,7 +73,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
           ? <div className="bh-ghi-chu-ngu">{soTem} tem — mỗi ly một tem, in cùng hoá đơn.</div>
           : <div className="bh-ghi-chu-ngu">Đơn này không có tem ly.</div>)}
       </div>
-      {!order.kenh && (
+      {!laDonSan && (
         <div className="bh-chip-hang">
           {[2, 1].map((n) => <button key={n} className={`bh-chip${soTo === n ? ' bh-chon' : ''}`} onClick={() => setSoTo(n)}>{n} tờ</button>)}
         </div>

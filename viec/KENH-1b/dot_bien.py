@@ -20,6 +20,7 @@ QMK, QIP, QPV = 'client/src/pages/BanHang/ManKetThuc.jsx', 'client/src/component
 QPR, QRP, QDS = 'client/src/components/InvoicePrint.jsx', 'client/src/pages/Reports.jsx', 'client/src/components/DoiSoat.jsx'
 QDF = 'client/src/components/doiSoatSan.js'
 QCK, XTK = 'client/src/pages/Kenh/CaiDatKenh.jsx', 'server/utils/xoaTaiKhoan.js'
+DTH = 'server/utils/donThu.js'
 B, G, D = 'thu_KENH1b.js', 'thu_gia_lap.js', 'thu_DOISOAT1.js'
 
 I6 = '+ COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders'
@@ -70,7 +71,7 @@ DOT_BIEN = [
   ('VS-HAI-TO-CHI-KHI-KHONG-TRUYEN', [(QH, SO_TO, 'const n = soTo === 1 || soTo === 2 ? soTo : hd?.kenh ? 2 : soToTuCaiDat(settings);', 1)], r'✗ T2 ', B),
   ('VS-HAI-TO-MOI-DON', [(QH, SO_TO, 'const n = 2;', 1)], r'✗ T3 ', B),
   ('VS-MKT-TAB-LUU-THEO-SOTO', [(QMK, "TAB.filter(([ma]) => !(ma === 'luu' && soToDung === 1))", "TAB.filter(([ma]) => !(ma === 'luu' && soTo === 1))", 1)], r'✗ T4 ', B),
-  ('BV-MKT-AN-CHIP', [(QMK, '      {!order.kenh && (\n        <div className="bh-chip-hang">', '      {true && (\n        <div className="bh-chip-hang">', 1)], r'✗ T4 ', B),
+  ('BV-MKT-AN-CHIP', [(QMK, '      {!laDonSan && (\n        <div className="bh-chip-hang">', '      {true && (\n        <div className="bh-chip-hang">', 1)], r'✗ T4 ', B),
   # ── SỬA TRƯỚC (e): nhãn "Sàn" ở mẫu in cũ ──
   ('BV-NHAN-SAN', [(QPV, "data.payment_method === 'san' ? ", 'false ? ', 1)], r'✗ N1b ', B),
   ('BV-NHAN-SAN-KENH', [(QPR, '    kenh: order.kenh || null,', '', 1)], r'✗ N1 ', B),
@@ -111,6 +112,14 @@ DOT_BIEN = [
   ('VS-GIA-RIENG-NHAN-0', [(QK, '  return n > 0 ? { gia: n }', '  return n >= 0 ? { gia: n }', 1)], r'✗ Q14f ', B),
   ('BV-CDK-GIA-RIENG', [(QCK, "    const { gia, loi } = docGiaRieng(rieng[p.id]);", "    const s = String(rieng[p.id] ?? '').trim(); const gia = s === '' ? null : Number(s); const loi = gia !== null && !(Number.isInteger(gia) && gia > 0) ? 'sai' : '';", 1)], r'✗ Q15 ', B),
   ('BV-XOA-TK-CHUYEN', [(XTK, "  pos_kenh_chuyen: ['ghi_chu'],", '', 1)], r'✗ B3c ', B),
+  # ── vòng sửa 2 (soát độc lập vòng 2): giá trị gửi của ô Giá riêng · từng cột tiền quầy của I21 (a) · một vị từ 2 tờ · SQL động · mã lỗi ──
+  ('VS-CDK-GIA-PARSEINT', [(QCK, '{ product_id: p.id, gia, pin }', '{ product_id: p.id, gia: parseInt(rieng[p.id], 10), pin }', 1)], r'✗ Q15 ', B),
+  ('VS-I21-BO-CK', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.vi, r.vi_me, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi CK', G),
+  ('VS-I21-BO-VI', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi_me, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi ví 1đ', G),
+  ('VS-I21-BO-VI-ME', [(BB, '[r.tm, r.ck, r.vi, r.vi_me, r.no].some(', '[r.tm, r.ck, r.vi, r.no].some(', 1)], r'✗ I21 \(a\) đơn sàn ghi ví mẹ', G),
+  ('VS-MKT-CHI-THEO-ORDER', [(QMK, 'const laDonSan = !!(hd?.kenh || order.kenh);', 'const laDonSan = !!order.kenh;', 1)], r'✗ T6 ', B),
+  ('VS-DON-THU-XOA-CHUYEN', [(DTH, "  'pos_don_kenh',", "  'pos_don_kenh', 'pos_kenh_chuyen',", 1)], r'✗ B26b ', B),
+  ('VS-MA-LOI-SO-TIEN-RIENG', [(KD, "return [400, 'DOI_SOAT_SO_TIEN_SAI'", "return [400, 'SO_TIEN_SAI'", 1)], r'✗ B16 ', B),
 ]
 
 

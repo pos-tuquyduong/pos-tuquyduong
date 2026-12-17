@@ -53,6 +53,9 @@ const lechSan = (daChuyen, duKienVe) => {
   return { lech, do: Math.abs(lech) > LECH_TO_DO };
 };
 
+/** MỘT vị từ "đơn vào tiền của kênh" (dự kiến về): hoàn tất và không phải đơn thử — cho gomBaoCao và lần ghi sổ chuyển (POST /kenh/doi-soat). */
+const vaoTien = (d) => d.trang_thai === 'completed' && !Number(d.la_thu);
+
 const COT_TIEN = ['tong_gia_kenh', 'giam_quan', 'tong', 'phi', 'thue', 'du_kien_ve'];
 const dongRong = (kenh, ky) => ({ ky_tu: ky.tu, ky_den: ky.den, kenh_id: kenh.kenh_id, ten: kenh.ten, tien_to: kenh.tien_to, mau: kenh.mau,
   so_don: 0, so_huy: 0, ...Object.fromEntries(COT_TIEN.map((c) => [c, 0])), sua_gia: { so_dong: 0, chenh: 0 } });
@@ -79,7 +82,7 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
   const veTuan = new Map();   // `${tuan_tu}|${kenh_id}` → dự kiến về của tuần (đơn hoàn tất)
   for (const d of don) {
     if (Number(d.la_thu)) continue;
-    const xong = d.trang_thai === 'completed';
+    const xong = vaoTien(d);
     if (xong) {
       const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
       veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
@@ -115,4 +118,4 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
     || thuTu(a.kenh_id)[0] - thuTu(b.kenh_id)[0] || thuTu(a.kenh_id)[1] - thuTu(b.kenh_id)[1]);
 }
 
-module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, gomBaoCao };
+module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, vaoTien, gomBaoCao };

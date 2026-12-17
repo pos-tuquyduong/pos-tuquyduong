@@ -127,7 +127,7 @@ export default function BaoCaoKenh() {
           </table>
         </div>
       )}
-      {coChuyen && <div className="text-muted" style={{ marginTop: '0.5rem' }}>Lệch = sàn đã chuyển − dự kiến về; đỏ khi lệch quá {vnd(kq?.lech_to_do ?? 1000)}. {nhomKq === 'thang' ? 'Tháng: "Dự kiến về" = đơn tạo trong tháng; "Đã chuyển" và "Lệch" = các tuần BẮT ĐẦU trong tháng, lệch tính theo dự kiến về CỦA TỪNG TUẦN (tuần cuối có thể vắt sang tháng sau) — hai cột có thể khác nhau mà không lệch; tháng đỏ khi có tuần đỏ.' : 'Gõ lại số của tuần = thêm dòng mới, máy dùng số mới nhất.'}</div>}
+      {coChuyen && kq && <div className="text-muted" style={{ marginTop: '0.5rem' }}>Lệch = sàn đã chuyển − dự kiến về; đỏ khi lệch quá {vnd(kq.lech_to_do)}. {nhomKq === 'thang' ? 'Tháng: "Dự kiến về" = đơn tạo trong tháng; "Đã chuyển" và "Lệch" = các tuần BẮT ĐẦU trong tháng, lệch tính theo dự kiến về CỦA TỪNG TUẦN (tuần cuối có thể vắt sang tháng sau) — hai cột có thể khác nhau mà không lệch; tháng đỏ khi có tuần đỏ.' : 'Gõ lại số của tuần = thêm dòng mới, máy dùng số mới nhất.'}</div>}
     </div>
   );
 }

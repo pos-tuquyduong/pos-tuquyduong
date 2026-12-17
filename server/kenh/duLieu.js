@@ -142,7 +142,8 @@ const chuyenTrongKhoang = (q, tu, den, kenhId) => q.query(`SELECT ${COT_KENH_BC}
     AND c.id = (SELECT MAX(x.id) FROM pos_kenh_chuyen x WHERE x.kenh_id = c.kenh_id AND x.tuan_tu = c.tuan_tu)
   ORDER BY c.tuan_tu, k.thu_tu, k.id`, kenhId == null ? [tu, den] : [tu, den, kenhId]);
 
-/** THÊM một dòng sổ chuyển (sổ chỉ thêm — không có hàm sửa / xoá). → dòng vừa ghi. */
+/** THÊM một dòng sổ chuyển (sổ chỉ thêm — không hàm sửa / xoá số tiền; ngoại lệ duy nhất: xoá tài khoản khách thay SĐT trong ghi_chu — xoaTaiKhoan CHU_TU_DO,
+ *  bài thử B26b khoá). → dòng vừa ghi. */
 async function ghiChuyen(q, { kenhId, tuanTu, soTien, ghiChu, nguoi, luc }) {
   const kq = await q.run('INSERT INTO pos_kenh_chuyen (kenh_id, tuan_tu, so_tien, ghi_chu, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)',
     [kenhId, tuanTu, soTien, ghiChu, nguoi, luc]);

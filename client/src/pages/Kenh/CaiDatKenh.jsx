@@ -39,7 +39,7 @@ export default function CaiDatKenh() {
   };
   useEffect(() => {
     tai();
-    productsApi.list().then((r) => setMon((Array.isArray(r) ? r : r?.data || []).filter((p) => !p.la_topping || p.gia_ban_rieng > 0))).catch(() => {});
+    productsApi.list().then((r) => setMon((Array.isArray(r) ? r : r?.data || []).filter((p) => !p.la_topping || p.gia_ban_rieng > 0))).catch((e) => baoLoiTu('tải danh sách món', e));   // KENH-1b: không nuốt lỗi im lặng
   }, []);
   const kenh = ds.find((k) => k.id === chon) || ds[0] || null;
 

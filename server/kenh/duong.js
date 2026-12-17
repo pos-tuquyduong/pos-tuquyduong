@@ -232,7 +232,7 @@ function kiemThanChuyen(b) {
     return [400, 'TUAN_SAI', 'Tuần ghi bằng ngày THỨ HAI (YYYY-MM-DD) của một tuần đã bắt đầu'];
   }
   if (!tinh.soNguyenKhongAm(b.so_tien) || b.so_tien > TRAN_KET) {
-    return [400, 'SO_TIEN_SAI', `Số tiền là số đồng nguyên từ 0 đến ${TRAN_KET.toLocaleString('vi-VN')}`];
+    return [400, 'DOI_SOAT_SO_TIEN_SAI', `Số tiền là số đồng nguyên từ 0 đến ${TRAN_KET.toLocaleString('vi-VN')}`];
   }
   if (b.ghi_chu != null && (typeof b.ghi_chu !== 'string' || b.ghi_chu.trim().length > GHI_CHU_TOI_DA)) {
     return [400, 'GHI_CHU_SAI', `Ghi chú tối đa ${GHI_CHU_TOI_DA} ký tự`];
@@ -253,7 +253,7 @@ router.post('/doi-soat', authenticate, checkPermission('view_reports'), async (r
         const chuyen = await duLieu.ghiChuyen(tx, { kenhId: b.kenh_id, tuanTu: b.tuan_tu, soTien: b.so_tien, ghiChu, nguoi, luc: getNow() });
         const den = addDaysToDateString(b.tuan_tu, 6);
         const ve = (await duLieu.donBaoCao(tx, b.tuan_tu, den, b.kenh_id))
-          .filter((d) => d.trang_thai === 'completed' && !Number(d.la_thu)).reduce((s, d) => s + Number(d.du_kien_ve), 0);
+          .filter(tinh.vaoTien).reduce((s, d) => s + Number(d.du_kien_ve), 0);
         return { status: 200, body: { success: true, chuyen, du_kien_ve: ve, ...tinh.lechSan(chuyen.so_tien, ve) } };
       });
     return res.status(kq.status).json(kq.body);
