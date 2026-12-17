@@ -404,10 +404,11 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
     const t = y.loai === 'in_gift' || y.loai === 'huy_gift' ? await G.docTheXin(csdl, y.doi_tuong_id, nguoi, luc) : null;   // loại theo SĐT: không có thẻ
     the.push({ ...choMan(y, luc), the_trang_thai: t?.trang_thai || null, the_lan_in: Number(t?.lan_in || 0), ...duoc });
   }
-  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang'
+  // HOAN-TIEN-2 (soát vòng 2): yêu cầu hoàn đã xử lý mang số tài khoản khách → chỉ người được chọn / chủ quán thấy (cùng vị từ CHON của thẻ chờ)
+  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang' AND (loai <> '${HOAN}' OR ${CHON})
     AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT l.id FROM pos_lenh_in l JOIN pos_gift_card g ON g.id = l.to_so
       WHERE l.trang_thai = 'loi' AND (${G.sqlTrangThai}) = 'chua_nhap'))   -- lệnh lỗi của thẻ CÒN in được hiện tới khi có người xin lại / in thẳng (thẻ nhập / huỷ / hết hạn → thôi, như mọi dòng khác)
-    ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00', luc]);
+    ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, nguoi, vaiTro, luc.slice(0, 10) + 'T00:00:00', luc]);
   return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
     da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
 }
