@@ -35,6 +35,7 @@ const k = (ten, dung, them = '') => {
   if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
 };
 const muc = (t) => console.log('\n' + t);
+const khong = (...ten) => ten.forEach((t) => k(`${t} (không có đơn / hàm để soi)`, false));
 const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
 const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
@@ -69,7 +70,7 @@ async function main() {
     k('A4 hằng số có tên một chỗ: DON_VI_LAM_TRON 1000, NGUONG_TRON_XUONG 500', LT.DON_VI_LAM_TRON === 1000 && LT.NGUONG_TRON_XUONG === 500, J([LT.DON_VI_LAM_TRON, LT.NGUONG_TRON_XUONG]));
     k('A5 tờ tiền gợi ý ở quầy theo số ĐÃ tròn (43.000 có tờ 50.000, không có tờ 42.750)', typeof T.danhSachTo === 'function'
       && T.danhSachTo(43000).includes(50000) && !T.danhSachTo(43000).includes(42750), J(T.danhSachTo?.(43000)));
-  }
+  } else khong('A1', 'A2', 'A3', 'A4', 'A5');
 
   // ── Dựng máy chủ thật trên kho tạm ──
   imLang();
@@ -248,18 +249,18 @@ async function main() {
       && dongCo(t, 'lam_tron')?.tien === '+250đ' && /Làm tròn \(tiền mặt\)/.test(dongCo(t, 'lam_tron')?.ten || '') && dongCo(t, 'phai_tra')?.tien === '43.000đ'
       && dongCo(t, 'tm')?.tien === '43.000đ' && /Tiền thừa \+250đ/.test(dongCo(t, 'tien_thua')?.ten || '') && /24 giờ/.test(dongCo(t, 'tien_thua')?.ten || '')
       && t.ma_diem?.ma === h.ma_nhan_diem?.ma, J(t && { tien: t.tien, tt: t.thanh_toan, ma: t.ma_diem }));
-  }
+  } else khong('C1', 'C1b');
   if (v2.order) {
     const h = await hd(v2.order.id), t = to(h);
     k('C2 vãng lai −250: "Làm tròn (tiền mặt) −250đ", THANH TOÁN 42.000đ, tiền mặt 42.000đ, không dòng tiền thừa', h.lam_tron?.so_tien === -250 && !!t
       && dongCo(t, 'lam_tron')?.tien === '−250đ' && dongCo(t, 'phai_tra')?.tien === '42.000đ' && dongCo(t, 'tm')?.tien === '42.000đ' && !dongCo(t, 'tien_thua'),
     J([h.lam_tron, t?.tien, t?.thanh_toan]));
-  }
+  } else khong('C2');
   if (t1.order) {
     const h = await hd(t1.order.id), t = to(h);
     k('C3 có TK: "Tiền lẻ cộng vào ví +250đ" + "Số dư ví sau đơn 250đ"', h.lam_tron?.trang_thai === 'vao_vi' && h.lam_tron?.so_du_vi_sau === 250 && !!t
       && dongCo(t, 'tien_le_vi')?.tien === '+250đ' && dongCo(t, 'so_du_vi')?.tien === '250đ', J([h.lam_tron, t?.thanh_toan]));
-  }
+  } else khong('C3');
   for (const [ten, o] of [['tròn sẵn 42.000', v7.order], ['CK', t9.order], ['đơn cũ', o13]]) {
     if (!o) { k(`C4 (K5) ${ten}: có đơn để soi`, false, 'không tạo được đơn'); continue; }
     const h = await hd(o.id), t = to(h);
@@ -288,7 +289,7 @@ async function main() {
     const d = await doiSoat.tongHop(addDaysToDateString(homNay, -2), homNay).catch((e) => ({ loi: e.message }));
     k('D4 tiền thừa quá 24 giờ chưa nhận → "hết hạn" 250 (thành làm tròn của quán), "chờ nhận" còn 999', d.lam_tron?.het_han === 250 && d.lam_tron?.cho === 999, J(d.lam_tron || d.loi));
     await db.run("UPDATE pos_orders SET created_at = strftime('%Y-%m-%dT%H:%M:%S', created_at, '+25 hours') WHERE id = ?", [o5.id]);
-  }
+  } else khong('D4');
 
   // ── [E] Huỷ / đơn thử / đền ──
   muc('[E] Huỷ — khách nhận lại đúng số đã trả; đơn thử thu hồi phần lẻ; trần đền theo tiền thật');
@@ -300,16 +301,16 @@ async function main() {
     const o = await don(v1.order.id);
     k('E1 huỷ vãng lai +250 chờ nhận → hoàn két 43.000, trạng thái cho → huy', r.status === 200 && (await hoanTM(v1.order.id)) === 43000 && o.tien_le_trang_thai === 'huy',
       moTa(r) + ' ' + J([await hoanTM(v1.order.id), o.tien_le_trang_thai]));
-  }
+  } else khong('E1');
   if (v2.order) {
     const r = await huy(v2.order.id);
     k('E2 huỷ vãng lai −250 → hoàn két 42.000 (đúng số khách đưa)', r.status === 200 && (await hoanTM(v2.order.id)) === 42000, moTa(r) + ' ' + J(await hoanTM(v2.order.id)));
-  }
+  } else khong('E2');
   if (t1.order) {
     const r = await huy(t1.order.id);
     k('E3 huỷ có TK +250 vào ví → hoàn 42.750 vào ví, ví = 250 + 42.750 = 43.000; trạng thái vẫn vao_vi', r.status === 200 && (await soDu(a1)) === 43000
       && (await don(t1.order.id)).tien_le_trang_thai === 'vao_vi', moTa(r) + ' ' + J([await soDu(a1), r.hoan]));
-  }
+  } else khong('E3');
   const dsH1 = await ky();
   k('E4 két "trả ra" tăng 43.000 + 42.000 = 85.000 (huỷ có TK không ra két)', !dsH1.loi && dsH1.tien_mat.tra_ra - dsH0.tien_mat.tra_ra === 85000,
     J([dsH1.loi, dsH1.tien_mat?.tra_ra - dsH0.tien_mat?.tra_ra]));
@@ -329,11 +330,11 @@ async function main() {
     const dt = await tienDaTraTheoDong(db, await don(v4.order.id));
     const tong = dt.reduce((s, d) => s + d.da_tra, 0);
     k('E7 tienDaTraTheoDong đơn vãng lai 42.499 tròn −499 → đã trả 42.000 (trần đền)', tong === 42000, String(tong));
-  }
+  } else khong('E7');
   if (v3.order) {
     const dt = await tienDaTraTheoDong(db, await don(v3.order.id));
     k('E8 (K5) đơn tròn LÊN 42.501 → đã trả theo dòng vẫn 42.501 (phần lẻ không phải tiền hàng)', dt.reduce((s, d) => s + d.da_tra, 0) === 42501, J(dt.map((d) => d.da_tra)));
-  }
+  } else khong('E8');
 
   // ── [F] Màn khách: màn cảm ơn hiện số thật thu ──
   muc('[F] Màn khách — màn cảm ơn phiên tiền mặt = số đã tròn');
@@ -377,7 +378,7 @@ async function main() {
       await db.run("UPDATE pos_orders SET lam_tron = 1000 WHERE id = ?", [v7.order?.id]);
       const sai3 = await i21(q, {}).catch((e) => ['loi ' + e.message]);
       k('H5 I21 bắt lam_tron ngoài −999…999', Array.isArray(sai3) && sai3.some((x) => x.includes(v7.order?.code)), J(sai3));
-    }
+    } else khong('H3', 'H4', 'H5');
   }
 
   sv.close();
