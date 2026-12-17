@@ -229,11 +229,12 @@ async function main() {
     let tramMan = ''; try { tramMan = fs.readFileSync(path.join(KHACH_SRC, 'pages', 'TramIn', 'index.jsx'), 'utf8'); } catch { /* không có file */ }
     const dsL = [{ id: 1, order_id: 11, loai: 'pha_che', to_so: -5, trang_thai: 'cho', nguon: 'quay' }, { id: 2, order_id: 11, loai: 'tem', to_so: -5, trang_thai: 'loi', nguon: 'quay' },
       { id: 3, order_id: 12, loai: 'bill', to_so: 0, trang_thai: 'cho', nguon: 'quay' }, { id: 4, order_id: 12, loai: 'tem', to_so: -7, trang_thai: 'cho', nguon: 'quay' },
-      { id: 5, order_id: 13, loai: 'bill', to_so: 0, trang_thai: 'da_in', nguon: 'quay' }];
+      { id: 5, order_id: 13, loai: 'bill', to_so: 0, trang_thai: 'da_in', nguon: 'quay' }, { id: 6, order_id: 14, loai: 'bill', to_so: 0, trang_thai: 'cho', nguon: 'thu' }];
     // hàm chưa có (bản trước vòng sửa 2) → ca ĐỎ đúng câu kết luận, bài không sập
+    // hợp đồng (vòng sửa 4): vị từ chỉ bỏ lệnh làm lại — lệnh thử (nguon 'thu') vẫn trong donChoIn, MÀN tự bỏ (thu_INTHU1 C3 đọc màn)
     k('B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại);'
-      + ' màn dùng đúng hai hàm này', typeof TI?.donChoIn === 'function' && typeof TI.lenhChoCuaDon === 'function' && JSON.stringify(TI.donChoIn(dsL).map((l) => l.order_id)) === '[12]' && TI.lenhChoCuaDon(dsL, 11).length === 0
-      && JSON.stringify(TI.lenhChoCuaDon(dsL, 12).map((l) => l.id)) === '[3]' && /lenhChoCuaDon\(ds, orderId\)/.test(tramMan) && /donChoIn\(ds\)/.test(tramMan)
+      + ' lệnh thử vẫn trong donChoIn, màn tự bỏ; màn dùng đúng hai hàm này', typeof TI?.donChoIn === 'function' && typeof TI.lenhChoCuaDon === 'function' && JSON.stringify(TI.donChoIn(dsL).map((l) => l.order_id)) === '[12,14]' && TI.lenhChoCuaDon(dsL, 11).length === 0
+      && JSON.stringify(TI.lenhChoCuaDon(dsL, 12).map((l) => l.id)) === '[3]' && /lenhChoCuaDon\(ds, orderId\)/.test(tramMan) && /donChoIn\(ds\)\.filter\(\(l\) => l\.nguon !== 'thu'\)/.test(tramMan)
       && !/ds\.filter\(\(l\) => l\.order_id === orderId/.test(tramMan) && !/new Map\(ds\.filter\(/.test(tramMan), JSON.stringify(typeof TI?.donChoIn === 'function' && typeof TI.lenhChoCuaDon === 'function'
         ? [TI.donChoIn(dsL).map((l) => l.order_id), TI.lenhChoCuaDon(dsL, 11).length] : 'không có hàm donChoIn / lenhChoCuaDon'));
     const L = await import(pathToFileURL(path.join(KHACH_SRC, 'utils', 'lamLai.js')).href).catch(() => null);
@@ -249,6 +250,12 @@ async function main() {
     const het = L.doiTich({}, { dong_id: 8, so_ly: 2, da_lam_lai: 2 });
     k('A4 utils/lamLai: chưa lý do khoá nút · "Khác" rỗng khoá · đủ mở; trần +/− = [1, số ly − đã làm lại] (3 − 1 = 2); dòng hết ly không tích',
       !moChuaLyDo && !khacRong && L.chonHopLe(c) && tren === 2 && duoi === 1 && !het[8], JSON.stringify({ moChuaLyDo, khacRong, tren, duoi, het }));
+    let hop = ''; try { hop = fs.readFileSync(path.join(KHACH_SRC, 'components', 'HopLamLai.jsx'), 'utf8'); } catch { /* không có file */ }
+    const nIn = typeof L.coNutIn === 'function' ? [[{ trang_thai: 'da_lam', chua_in: false }, false], [{ trang_thai: 'da_lam', chua_in: true }, true],
+      [{ trang_thai: 'da_lam', chua_in: false }, true], [{ trang_thai: 'cho_duyet', chua_in: true }, true], [{ trang_thai: 'cho_duyet', chua_in: true }, false]].map(([l, t]) => L.coNutIn(l, t)) : null;
+    k('A4b nút In ở dòng lượt: trạm chưa bật → có (lượt đã làm); trạm bật → CHỈ lượt chưa có lệnh; lượt chưa làm → không. Hộp dùng coNutIn và KHOÁ nút khi đang gửi (dang)',
+      JSON.stringify(nIn) === '[true,true,false,false,false]' && /coNutIn\(l, du\.tram\) && nut\('In', \(\) => inLuot\(l\.id\), false, dang\)/.test(hop)
+      && /onClick=\{bam\} disabled=\{tat\}/.test(hop), JSON.stringify(nIn));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -783,6 +790,48 @@ async function main() {
     k('F3 nhân viên không có quyền báo cáo → 403; khoảng ngày sai → 400 NGAY_SAI', nv.status === 403 && la(ngaySai, 400, 'NGAY_SAI'), `${moTa(nv)} · ${moTa(ngaySai)}`);
     const homQua = await goi('chu', 'GET', '/pos/reports/doi-soat/hao-hut?tu=2026-12-16&den=2026-12-16');
     k('F1b ngày khác (hôm qua) → 0 ly', la(homQua, 200) && homQua.j.lam_lai?.so_ly === 0, moTa(homQua));
+    // F6 khoảng NHIỀU ngày (đặt cuối F: chèn lượt ngày cũ không làm lệch F1–F5): 10.12 NGOÀI · 11.12 = biên đầu (trong) · 14.12 giữa khoảng
+    for (const [ngay, soLyC, gv] of [['2026-12-10', 5, 900], ['2026-12-11', 2, 1000], ['2026-12-14', 3, 1500]]) {
+      const idC = Number((await ghiDb(`INSERT INTO kho_lam_lai (don_hang_id, ma_don, trang_thai, gia_von, nguoi, luc) VALUES (?, 'CU-${ngay}', 'da_lam', ?, ?, ?)`,
+        [O1.id, soLyC * gv, ten.nv, `${ngay}T10:00:00`])).lastInsertRowid);
+      await ghiDb("INSERT INTO kho_lam_lai_dong (lam_lai_id, dong_id, ten_mon, so_ly, ly_do, gia_von) VALUES (?, ?, 'Món cũ', ?, 'lam_do', ?)", [idC, d1Cam.id, soLyC, soLyC * gv]);
+    }
+    const nhieu = await goi('chu', 'GET', `/pos/reports/doi-soat/hao-hut?tu=2026-12-11&den=${HOM_NAY}`);
+    const lN = nhieu.j.lam_lai || {};
+    k('F6 khoảng 11.12–17.12: hôm nay 28 ly · 68.550 + ngày 11 (biên đầu) 2 ly · 2.000 + ngày 14 3 ly · 4.500 = 33 ly · 75.050; ngày 10 (ngay ngoài) không đếm',
+      la(nhieu, 200) && lN.so_ly === 33 && lN.gia_von === 75050 && !(lN.dong || []).some((d) => d.ma_don === 'CU-2026-12-10')
+      && ['CU-2026-12-11', 'CU-2026-12-14'].every((m) => (lN.dong || []).some((d) => d.ma_don === m)), `${moTa(nhieu)} · ${lN.so_ly} · ${lN.gia_von}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[NT2] Lượt làm lúc trạm CHƯA bật, rồi bật trạm — tờ không bị kẹt (luật in 5)');
+  await chay('B10', async () => {
+    datGio(`${HOM_NAY}T21:00:00`);
+    await hanMuc(1000000);
+    await khoaTram.thuHoiKhoa();
+    const O10 = await banTM([mon(CAM, 2)]);
+    const d10 = await goc_(O10.id, CAM);
+    const r1 = await lamLai('nv', O10.id, [{ dong_id: d10.id, so_ly: 1, ly_do: 'pha_nham' }]);
+    const r2 = await lamLai('nv', O10.id, [{ dong_id: d10.id, so_ly: 1, ly_do: 'lam_do' }]);
+    const id1 = r1.j.lam_lai?.id, id2 = r2.j.lam_lai?.id;
+    const daInTay = await inTrinhDuyet('nv', id2);   // lượt 2 đã in bằng trình duyệt lúc trạm chưa bật
+    await khoaTram.taoKhoa('thu');
+    const g = await docDon('nv', O10.id);
+    const lt = (id) => (g.j.luot || []).find((l) => l.id === id);
+    k('B10a trạm vừa bật: GET đơn báo lượt chưa in chua_in = true, lượt đã in trình duyệt chua_in = false', la(r1, 200) && !r1.j.tram && la(daInTay, 200)
+      && lt(id1)?.chua_in === true && lt(id2)?.chua_in === false, JSON.stringify(g.j.luot));
+    const dua = await Promise.all([inTrinhDuyet('nv', id1), inTrinhDuyet('nv', id1)]);
+    const l1 = (await lenhCua(O10.id)).filter((l) => Number(l.to_so) === -id1);
+    k('B10b In lượt chưa in khi trạm bật (hai lần bấm đua) → 200 { tram: true } (ít nhất một), ĐÚNG MỘT bộ lệnh pha_che + tem, lần 1, đang chờ',
+      dua.some((x) => la(x, 200) && x.j.tram === true && x.j.khong_to === false) && dua.every((x) => la(x, 200) || la(x, 409, 'TRAM_DANG_BAT'))
+      && l1.length === 2 && JSON.stringify(l1.map((l) => l.loai).sort()) === '["pha_che","tem"]' && l1.every((l) => l.trang_thai === 'cho' && Number(l.lan) === 1),
+    `${dua.map(moTa).join(' · ')} · ${JSON.stringify(l1.map((l) => [l.loai, l.trang_thai, l.lan]))}`);
+    const lai = await inTrinhDuyet('nv', id1);
+    const tay = await inTrinhDuyet('nv', id2);
+    k('B10c đã có lệnh → In lần nữa 409 TRAM_DANG_BAT (in lại ở màn Trạm in); lượt đã in trình duyệt → 409, KHÔNG xếp lệnh chờ mới',
+      la(lai, 409, 'TRAM_DANG_BAT') && la(tay, 409, 'TRAM_DANG_BAT') && (await lenhCua(O10.id)).filter((l) => Number(l.to_so) < 0).length === 2 + (daInTay.j.to || []).length
+      && !(await lenhCua(O10.id)).some((l) => Number(l.to_so) === -id2 && l.trang_thai === 'cho'), `${moTa(lai)} · ${moTa(tay)}`);
+    await khoaTram.thuHoiKhoa();
   });
 
   noiLai();
