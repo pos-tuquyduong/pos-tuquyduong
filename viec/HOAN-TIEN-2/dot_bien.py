@@ -191,6 +191,9 @@ DOT_BIEN = [
   ('BV-CHAN-GIAO', [(HD, 'if (await donGiaoDangChay(tx, o.id)) return', 'if (false) return', 1)], r'✗ H27h ', B),
   ('VS-CHAN-GIAO-SAI-COT', [(HD, 'donGiaoDangChay(tx, o.id))', 'donGiaoDangChay(tx, -o.id))', 1)], r'✗ H27h ', B),
   ('BV-DOI-REFUNDED-CHANGES', [(HD, "if (u.changes !== 1) return loi(409, 'DON_KHONG_HOAN_DUOC'", "if (false) return loi(409, 'DON_KHONG_HOAN_DUOC'", 1)], r'✗ H19b ', B),
+  # ── soát vòng 2 (nghi ngờ "lộ thông tin"): "Đã xử lý hôm nay" — yêu cầu hoàn chỉ người được chọn + chủ quán thấy ──
+  ("BV-DA-XU-LY-CHON", [(VD, "(loai <> '${HOAN}' OR ${CHON})", "(loai <> '${HOAN}' OR ${CHON} OR 1)", 1)], r'✗ H37f ', B),
+  ("VS-DA-XU-LY-SAI-LOAI", [(VD, "(loai <> '${HOAN}' OR ${CHON})", "(loai <> '${HUY}' OR ${CHON})", 1)], r'✗ H37f ', B),
   ('VS-DOI-REFUNDED-CHANGES', [(HD, "if (u.changes !== 1) return loi(409, 'DON_KHONG_HOAN_DUOC'", "if (u.changes > 1) return loi(409, 'DON_KHONG_HOAN_DUOC'", 1)], r'✗ H19b ', B),
 ]
 
