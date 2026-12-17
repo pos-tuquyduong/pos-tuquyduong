@@ -470,7 +470,8 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                data.payment_method === 'balance' ? '💰 Số dư' :
                data.payment_method === 'debt' ? '📝 Ghi nợ' :
                data.payment_method === 'cho_thu' ? '🧾 Chưa thu' :
-               data.payment_method === 'combined' ? '🔀 Kết hợp' : data.payment_method}
+               data.payment_method === 'combined' ? '🔀 Kết hợp' :
+               data.payment_method === 'san' ? `🛍 Sàn${data.kenh?.ten ? ' ' + data.kenh.ten : ''}` : data.payment_method}{/* KENH-1b: nhãn đơn sàn (không tính tiền) */}
             </span>
           </div>
 

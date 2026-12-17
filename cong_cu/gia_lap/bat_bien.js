@@ -1,5 +1,5 @@
 /**
- * GIẢ LẬP QUẦY (TU-CHAY-4) — 20 bất biến sổ sách (LAM-TRON-1 thêm I21). SQL CHỈ ĐỌC trên kho tạm.
+ * GIẢ LẬP QUẦY (TU-CHAY-4) — 21 bất biến sổ sách (LAM-TRON-1 thêm I21, KENH-1b thêm I22). SQL CHỈ ĐỌC trên kho tạm.
  *
  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
@@ -113,10 +113,11 @@ const BAT_BIEN = {
       WHERE type NOT IN (${IN([...LOAI_TINH_VAO_VI, 'debt_payment'])}) GROUP BY type`);
     return ds.map((r) => `loại dòng ví lạ "${r.type}": ${r.n} dòng`);
   },
-  // I6 — mỗi đơn thu đúng một lần: tiền mặt + CK + ví + ví mẹ + nợ còn lại = tổng đơn (±1đ như orders.js:751).
+  // I6 — mỗi đơn thu đúng một lần: tiền mặt + CK + ví + ví mẹ + nợ còn lại + tiền sàn thu hộ (san_tra — đơn sàn KENH-1a; đơn quầy 0 / NULL)
+  // = tổng đơn (±1đ như orders.js POST /: `Math.abs(paymentSum - total) > 1`). Luật riêng của đơn sàn (cột quầy = 0, san_tra = tổng…) canh ở I22.
   async I6(q) {
     const ds = await q(`SELECT code, total, COALESCE(cash_amount, 0) + COALESCE(transfer_amount, 0) + COALESCE(balance_amount, 0)
-      + COALESCE(parent_balance_amount, 0) + COALESCE(debt_amount, 0) AS da_ghi FROM pos_orders`);
+      + COALESCE(parent_balance_amount, 0) + COALESCE(debt_amount, 0) + COALESCE(san_tra, 0) AS da_ghi FROM pos_orders`);
     return ds.filter((r) => Math.abs(so(r.da_ghi) - so(r.total)) > 1)
       .map((r) => `đơn ${r.code}: đã ghi ${tien(r.da_ghi)} ≠ tổng ${tien(r.total)}, lệch ${tien(so(r.da_ghi) - so(r.total))}`);
   },
@@ -511,6 +512,41 @@ const BAT_BIEN = {
       const lech = [];
       if (Math.abs(lt) > 999) lech.push(`đơn ${r.code}: làm tròn ${tien(lt)} vượt ±999đ`);
       if (Math.abs(so(r.vi) - phai) > 0.5) lech.push(`đơn ${r.code}: dòng ví lẻ ${tien(r.vi)} ≠ ${tien(phai)} (trạng thái ${r.tt || 'trống'}, làm tròn ${tien(lt)})`);
+      return lech;
+    });
+  },
+  // I22 (KENH-1b) — đơn sàn (có dòng pos_don_kenh — không đọc payment_method, như server/kenh/duLieu.js laDonKenh). MỘT câu cố định.
+  // (a) đơn sàn: tiền mặt = CK = ví = ví mẹ = nợ = 0, san_tra = tổng, không SĐT khách; (b) tổng = tổng giá kênh − giảm quán chịu;
+  // (c) dự kiến về = tổng − phí − thuế — (b)(c) số nguyên tất định → so BẰNG; (d) đơn KHÔNG sàn: san_tra = 0 và không lý do huỷ "Sàn huỷ"
+  // (mã 'san_huy' — LY_DO_SAN_HUY ở server/routes/orders.js); (e) đơn sàn không dòng sổ ví gắn đơn, không dòng hoàn tiền mặt / CK (sàn giữ tiền).
+  async I22(q) {
+    const ds = await q(`SELECT o.code, o.total, o.customer_phone, o.huy_ly_do_ma, COALESCE(o.san_tra, 0) AS san_tra, COALESCE(o.cash_amount, 0) AS tm,
+        COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.balance_amount, 0) AS vi, COALESCE(o.parent_balance_amount, 0) AS vi_me, COALESCE(o.debt_amount, 0) AS no,
+        dk.id AS dk_id, dk.tong_gia_kenh, dk.giam_quan, dk.phi, dk.thue, dk.du_kien_ve,
+        CASE WHEN dk.id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM pos_balance_transactions b WHERE b.order_id = o.id) END AS n_vi,
+        CASE WHEN dk.id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM pos_hoan_tien_mat h WHERE h.order_id = o.id) END AS n_hoan
+      FROM pos_orders o LEFT JOIN pos_don_kenh dk ON dk.order_id = o.id
+      WHERE dk.id IS NOT NULL OR COALESCE(o.san_tra, 0) <> 0 OR o.huy_ly_do_ma = 'san_huy'`);
+    return ds.flatMap((r) => {
+      const d = `đơn ${r.code}: `;
+      if (r.dk_id == null) {
+        return [...(so(r.san_tra) !== 0 ? [`${d}không phải đơn sàn mà ghi tiền sàn thu hộ ${tien(r.san_tra)}`] : []),
+          ...(r.huy_ly_do_ma === 'san_huy' ? [`${d}lý do "Sàn huỷ" trên đơn không phải đơn sàn`] : [])];
+      }
+      const lech = [];
+      if ([r.tm, r.ck, r.vi, r.vi_me, r.no].some((x) => so(x) !== 0)) {
+        lech.push(`${d}đơn sàn ghi tiền quầy (tiền mặt ${tien(r.tm)} · CK ${tien(r.ck)} · ví ${tien(r.vi)} · ví mẹ ${tien(r.vi_me)} · nợ ${tien(r.no)})`);
+      }
+      if (so(r.san_tra) !== so(r.total)) lech.push(`${d}đơn sàn san_tra ${tien(r.san_tra)} ≠ tổng ${tien(r.total)}`);
+      if (String(r.customer_phone ?? '').trim() !== '') lech.push(`${d}đơn sàn gắn SĐT khách ${r.customer_phone}`);
+      if (so(r.total) !== so(r.tong_gia_kenh) - so(r.giam_quan)) {
+        lech.push(`${d}tổng ${tien(r.total)} ≠ tổng giá kênh ${tien(r.tong_gia_kenh)} − giảm quán chịu ${tien(r.giam_quan)}`);
+      }
+      if (so(r.du_kien_ve) !== so(r.total) - so(r.phi) - so(r.thue)) {
+        lech.push(`${d}dự kiến về ${tien(r.du_kien_ve)} ≠ tổng ${tien(r.total)} − phí ${tien(r.phi)} − thuế ${tien(r.thue)}`);
+      }
+      if (so(r.n_vi)) lech.push(`${d}đơn sàn có ${so(r.n_vi)} dòng sổ ví gắn đơn (sàn giữ tiền — không hoàn)`);
+      if (so(r.n_hoan)) lech.push(`${d}đơn sàn có ${so(r.n_hoan)} dòng hoàn tiền mặt / CK (sàn giữ tiền — không hoàn)`);
       return lech;
     });
   },
