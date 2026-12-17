@@ -63,3 +63,8 @@ có
   và LAM-TRON-1a (tiền lẻ vào ví / làm tròn — `tienDaTraTheoDong` có `lam_tron`). Kế hoạch lập bảng từng đường.
 - **Thứ tự:** code SAU khi LAM-TRON-1a gộp (cùng vùng huỷ / hoàn + tienDaTra). Chat ghép main vào nhánh rồi gửi `tiep` (máy mây không tự ghép main được).
 
+
+## Chat ghi thêm (17.12.2026 09:30) — đồng bộ với LAM-LAI-1
+- LAM-LAI-1 (đang code) làm cơ chế "người gửi chọn người duyệt": cột `pos_yeu_cau.nguoi_duyet_chon` + MỘT hàm dùng chung ở `server/viec/` (thẻ, chuông, cổng duyệt).
+  HOAN-TIEN-2 **dùng lại đúng cột và hàm đó**, không làm cơ chế thứ hai. Nếu lúc code LAM-LAI-1 chưa gộp: hỏi trong `## Câu hỏi`, đừng tự dựng song song.
+- Bước nâng cấp: LAM-TRON-1 dùng 090, LAM-LAI-1 dùng 091 → HOAN-TIEN-2 dùng số trống kế tiếp sau khi chat ghép main.
