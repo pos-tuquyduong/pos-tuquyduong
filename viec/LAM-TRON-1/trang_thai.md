@@ -447,6 +447,12 @@ BÀI HỌC:
 | 7 bảng chỗ vá → đột biến cũ ("41 tên", thiếu dòng vòng 2) | sửa tiêu đề + thêm dòng vòng 2 / 4, BV-KET-THUC-VI-LE neo tinh.js | — |
 | 8 `orders.js` vị từ viết hai lần | `const coKiemDua` dùng cho cổng + tiền trả lại (`983b62d1`); neo BV-THANG-KHACH-DUA đổi theo | B11b · B11 · B11c (không đổi hành vi) |
 - Bài 75 → 82 ca. Bài mới trên code vòng sửa 2 (`3a42af78`): 79 · 3 hỏng (I7e, I8, I8b) — đỏ đúng lỗi soát. Sau vá: 82/0. Gốc 14 · 68 hỏng.
+- Đột biến đầy đủ (HEAD `41bb33a3`): **ĐỐI CHỨNG 82/0 · TỔNG 67 · BẮT 67 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+- `npm test -- --day-du` (HEAD `20d98b74`): **PASS 231 · FAIL 1 · CẢNH BÁO 2** — FAIL = `thu_TOPPING1` (T24 / T25 / T25b / T28g / T09d nhận 400 TIEN_KHACH_DUA_THIEU):
+  bài cũ bán qua POST /orders thẳng với khách đưa = số CHƯA tròn (vd 52.505 khi phải thu 53.000) — đúng loại "trả lại âm" mà cổng vòng sửa 1 chặn (không phải
+  chặn oan luồng quầy: quầy không gọi POST /orders; phiên đã chặn y như vậy từ trước — B4). Cổng chặn TRƯỚC kiểm tồn nên che cả HET_HANG của T24 / T25.
+  Sửa bài (§6.8–6.9, tiền lệ UUDAI1 K3b/K3c): `banTM` khách đưa tờ chẵn nghìn + T24c (đơn topping 150.030 → −30, trả lại 1.000) đỏ trên gốc (`f6807d15`).
+  Bài này lẽ ra lộ từ vòng sửa 1 — máy đã DỪNG `--day-du` hai lần vì code sắp đổi (vòng 1 → 2, 2 → 3) nên cổng mới chưa từng qua bộ kiểm đầy đủ (Bài học).
 
 #### Thử tay (LUAT §6.4 — chủ quán thử trên điện thoại, máy không làm được)
 1. Bán hàng → chọn một món sao cho tổng lẻ (vd 42.750đ), KHÔNG chọn khách → bấm **Tiền mặt**: thấy "Tiền mặt 43.000đ (làm tròn +250đ · tiền thừa chờ nhận)",
@@ -542,7 +548,9 @@ GIT-KEO 1; đột biến: 3 SỐNG lần đầu (41), 1 SỐNG tương đương 
    (`a + b > 0`) mỗi vế một ca; ca K5 gộp "A / B" phải chạy với ĐÚNG giá trị máy chủ ghi cho từng luồng (đơn cũ NULL ≠ tròn sẵn 0 — vòng 3).
 4. K1 — câu "không thử được / không có chỗ tiêm" phải kèm grep chứng minh kho chưa có khuôn (đã sai HAI lần: "JSX không chạy được trong bài" — 23 bài dùng
    renderToStaticMarkup; "ghiMaBill không có chỗ tiêm" — bài đã tiêm `require.cache`).
-5. K4 — xin mở file luật → chạy MỌI bài đỏ VỚI bản sửa đề xuất trong cây tạm, liệt kê ĐỦ file luật bị kéo theo trong MỘT câu hỏi (Q2 thiếu `thu_gia_lap.js` →
+5. K5 — thêm / siết một cổng ở máy chủ (vòng sửa) thì chạy `--day-du` ĐẾN HẾT trước khi gọi soát vòng sau; dừng giữa chừng vì "code sắp đổi" làm cổng mới
+   chưa từng qua bộ kiểm đầy đủ (vòng sửa 1 thêm TIEN_KHACH_DUA_THIEU ở POST /orders; `thu_TOPPING1` đỏ chỉ lộ ở vòng 4). Gộp vào K5 "liệt kê mọi luồng".
+6. K4 — xin mở file luật → chạy MỌI bài đỏ VỚI bản sửa đề xuất trong cây tạm, liệt kê ĐỦ file luật bị kéo theo trong MỘT câu hỏi (Q2 thiếu `thu_gia_lap.js` →
    phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
 
 **BỎ:**
