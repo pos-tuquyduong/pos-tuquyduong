@@ -49,16 +49,20 @@ const BAT_BIEN = {
   // I1 — mã bill chỉ dùng trên đơn đã thu, chưa huỷ. Huỷ/hoàn SAU lúc dùng là hợp lệ (>= vì getNow theo giây).
   // Nhánh 'refunded': KB13 (P26b) phủ — dùng mã rồi hoàn qua yêu cầu + duyệt. Đổi nhánh này thành false → KB13 → I1 lệch
   // (viec/P26b/dot_bien.py chạy thử). KB12 KHÔNG phủ (không dùng mã).
-  async I1(q) {
+  // HOAN-TIEN-2 (Q9): đơn hoàn hết qua sổ hoàn có duyệt (pos_hoan_tien) → lúc hoàn = khoản hoàn CUỐI (khoản đưa đơn sang 'refunded'). Không có lúc hoàn
+  // nào (NULL) là LỆCH — trước đây String(null) = 'null' lớn hơn mọi ngày nên phép so lặng lẽ cho qua.
+  async I1(q, ctx = {}) {
+    const { hoan: coHoan } = await cauTruc(q, ctx);
+    const lucMoi = coHoan ? '(SELECT MAX(h.luc) FROM pos_hoan_tien h WHERE h.order_id = o.id)' : 'NULL';
     const ds = await q(`SELECT s.code, o.code AS don, o.status, o.payment_status, o.cancelled_at,
         CASE WHEN s.claimed_at IS NULL THEN s.diem_nhan_luc WHEN s.diem_nhan_luc IS NULL THEN s.claimed_at
              ELSE MIN(s.claimed_at, s.diem_nhan_luc) END AS luc_dung,
-        (SELECT MAX(r.processed_at) FROM pos_refund_requests r WHERE r.order_id = o.id AND r.status = 'approved') AS luc_hoan
+        COALESCE((SELECT MAX(r.processed_at) FROM pos_refund_requests r WHERE r.order_id = o.id AND r.status = 'approved'), ${lucMoi}) AS luc_hoan
       FROM pos_signup_codes s JOIN pos_orders o ON o.id = s.order_id
       WHERE s.claimed_at IS NOT NULL OR s.diem_nhan_luc IS NOT NULL`);
     return ds.filter((r) => !(r.payment_status === 'paid' && (r.status === 'completed'
       || (r.status === 'cancelled' && String(r.cancelled_at) >= String(r.luc_dung))
-      || (r.status === 'refunded' && String(r.luc_hoan) >= String(r.luc_dung)))))
+      || (r.status === 'refunded' && r.luc_hoan != null && String(r.luc_hoan) >= String(r.luc_dung)))))
       .map((r) => `mã ${r.code} đã dùng trên đơn ${r.don} (${r.status} · ${r.payment_status})`);
   },
   // I2 — không có mã bill CHƯA dùng mồ côi (không gắn đơn, hoặc đơn không còn). P26c (H5): xoá đơn giữ mã ĐÃ dùng làm vết.
