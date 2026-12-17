@@ -1,0 +1,389 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ LAM-TRON-1a — làm tròn TIỀN MẶT tới 1.000đ (chủ quán 16.12): khách có tài khoản luôn tròn LÊN, phần lẻ vào ví (loại `tien_le`, gắn đơn)
+ *  CÙNG giao dịch; khách vãng lai lẻ 1–500 tròn XUỐNG (quán bớt), 501–999 tròn LÊN = "tiền thừa chờ nhận" (`cho`, mã bill in sẵn). Chỉ phần tiền
+ *  mặt cuối cùng; CK / QR / ví / nạp / gift không làm tròn. Huỷ: khách nhận lại đúng số đã trả (phần đã vào ví để nguyên). Két = tiền thật thu.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có utils/lamTron.js, cột lam_tron / tien_le_trang_thai, loại ví tien_le). Xanh ngay từ đầu = vô giá trị (K3).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_LAMTRON1.js [--may-chu <thư mục server>]
+ *  --may-chu: chạy trên bản sao (viec/LAM-TRON-1/dot_bien.py) — phần quầy đọc <may-chu>/../client/src.
+ *  Khuôn thu_HUYLIEN2.js (database.js + libsql thật trên kho TẠM, SX giả). Mọi số mong đợi viết TAY (42.750 → 43.000 …) — không chép công thức (K3).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const CLIENT = path.join(MAY_CHU, '..', 'client', 'src');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_lamtron1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+process.env.JWT_SECRET = 'thu_lamtron1_' + Date.now();
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const J = (x) => String(JSON.stringify(x) ?? 'undefined');
+const PIN = '4826';
+const nap = async (p) => { try { return await import(pathToFileURL(p).href); } catch (e) { return { loiNap: e.message }; } };
+const napCjs = (p) => { try { return require(p); } catch (e) { return { loiNap: e.message }; } };
+
+// Bảng làm tròn viết TAY: [tiền mặt, vào ví?, lam_tron, trạng thái]
+const BANG = [
+  [42750, true, 250, 'vao_vi'], [42250, true, 750, 'vao_vi'], [42500, true, 500, 'vao_vi'], [42501, true, 499, 'vao_vi'], [999, true, 1, 'vao_vi'],
+  [42000, true, 0, null], [1000, true, 0, null],
+  [42750, false, 250, 'cho'], [42250, false, -250, null], [42500, false, -500, null], [42501, false, 499, 'cho'], [42499, false, -499, null],
+  [999, false, 1, 'cho'], [500, false, -500, null], [501, false, 499, 'cho'], [1, false, -1, null], [42000, false, 0, null], [1000, false, 0, null],
+];
+
+async function main() {
+  // ── [A] Hàm thuần: máy chủ + bản sao quầy cho cùng kết quả trên bảng viết tay ──
+  muc('[A] lamTronTienMat — máy chủ (utils/lamTron.js) và quầy (BanHang/tinh.js) đúng bảng viết tay');
+  const LT = napCjs(path.join(MAY_CHU, 'utils', 'lamTron.js'));
+  const T = await nap(path.join(CLIENT, 'pages', 'BanHang', 'tinh.js'));
+  const hamMC = typeof LT.lamTronTienMat === 'function' ? LT.lamTronTienMat : null;
+  const hamQ = typeof T.lamTronTienMat === 'function' ? T.lamTronTienMat : null;
+  k('A0 nạp được hàm máy chủ + hàm quầy', !!hamMC && !!hamQ, `${LT.loiNap || ''} ${T.loiNap || ''} mc=${!!hamMC} q=${!!hamQ}`);
+  if (hamMC && hamQ) {
+    const sai = BANG.filter(([tm, vi, lt, tt]) => { const a = hamMC(tm, { vaoVi: vi }), b = hamQ(tm, { vaoVi: vi });
+      return a.lam_tron !== lt || a.trang_thai !== tt || b.lam_tron !== lt || b.trang_thai !== tt; });
+    k(`A1 ${BANG.length} ca (ngưỡng 500 / 501, 999, 1.000, tròn sẵn) — máy chủ = quầy = số viết tay`, sai.length === 0, J(sai.slice(0, 3)));
+    const md = hamMC(42750);
+    k('A2 không truyền vaoVi = khách vãng lai (+250 chờ nhận) — giá trị mặc định khoá', md.lam_tron === 250 && md.trang_thai === 'cho', J(md));
+    k('A3 tiền mặt 0 → không làm tròn', hamMC(0, { vaoVi: true }).lam_tron === 0 && hamMC(0).lam_tron === 0, J(hamMC(0)));
+    k('A4 hằng số có tên một chỗ: DON_VI_LAM_TRON 1000, NGUONG_TRON_XUONG 500', LT.DON_VI_LAM_TRON === 1000 && LT.NGUONG_TRON_XUONG === 500, J([LT.DON_VI_LAM_TRON, LT.NGUONG_TRON_XUONG]));
+    k('A5 tờ tiền gợi ý ở quầy theo số ĐÃ tròn (43.000 có tờ 50.000, không có tờ 42.750)', typeof T.danhSachTo === 'function'
+      && T.danhSachTo(43000).includes(50000) && !T.danhSachTo(43000).includes(42750), J(T.danhSachTo?.(43000)));
+  }
+
+  // ── Dựng máy chủ thật trên kho tạm ──
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  await db.initDatabase();
+  await require('./gia_lap/monThu').dungMonThu(db);
+  const { getNow, addDaysToDateString } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
+  const duongSX = require.resolve(path.join(MAY_CHU, 'utils', 'sxApi.js'));
+  const sxThat = require(duongSX);
+  const sxGia = async () => ({ ok: true });
+  require.cache[duongSX].exports = { ...sxThat, isSxConfigured: () => true, checkStock: async () => ({ sufficient: true, stock: 999 }),
+    outStockFIFO: sxGia, inStockReturn: sxGia, callSxApi: sxGia };
+  const app = express();
+  app.use(express.json());
+  for (const [u, f] of [['orders', 'orders'], ['wallets', 'wallets'], ['thanh-toan', 'thanh-toan'], ['hoa-don', 'hoaDon'], ['tiers', 'tiers']]) {
+    app.use('/api/pos/' + u, require(path.join(MAY_CHU, 'routes', f + '.js')));
+  }
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api/pos`;
+  const doiSoat = require(path.join(MAY_CHU, 'utils', 'doiSoat.js'));
+  const { tienDaTraTheoDong } = require(path.join(MAY_CHU, 'utils', 'tienDaTra.js'));
+  const manKhach = require(path.join(MAY_CHU, 'utils', 'manKhach.js'));
+  noiLai();
+
+  const mot = (sql, a = []) => db.queryOne(sql, a);
+  const tk = {};
+  tk.owner = jwt.sign({ userId: (await mot("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1")).id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  for (const v of ['manager', 'staff']) {
+    const id = Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", ['lt1_' + v, 'lt1_' + v, v])).lastInsertRowid);
+    tk[v] = jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  }
+  await db.run(`INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', ?)`, [await bcrypt.hash(PIN, 4), getNow()]);
+  const goi = async (method, url, body, the = tk.staff) => {
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + the } });
+      let j = {}; try { j = await r.json(); } catch { /* không phải JSON */ }
+      return { ...j, status: r.status };
+    } finally { noiLai(); }
+  };
+  const moTa = (r) => `HTTP ${r?.status}${r?.code ? ' · ' + r.code : ''}${r?.error ? ' · ' + r.error : ''}`;
+  for (const [key, v] of [['loyalty_enabled', 'false'], ['flash_enabled', 'false'], ['thanh_toan_payos_bat_buoc', '0'], ['signup_enabled', '0'],
+    ['nhandiem_enabled', '0'], ['nhandiem_han_gio', '24']]) {
+    await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, v]);
+  }
+  const sp = await mot('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
+  const gia = (g) => db.run('UPDATE pos_products SET price = ? WHERE id = ?', [g, sp.id]);
+  const mon = () => [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }];
+  let soSdt = 0;
+  const khach = async (napVi = 0) => {
+    const sdt = '0937' + String(700000 + (++soSdt));
+    await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sdt, 'Khách ' + sdt, getNow()]);
+    if (napVi) await goi('POST', '/wallets/topup', { phone: sdt, amount: napVi }, tk.owner);
+    await goi('POST', '/thanh-toan/pin', { phone: sdt, pin: '1357', pin_lai: '1357' });
+    return sdt;
+  };
+  const soDu = async (sdt) => Number((await mot('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance || 0);
+  const don = (id) => mot('SELECT * FROM pos_orders WHERE id = ?', [id]);
+  const dongLe = (id) => db.query("SELECT type, amount, balance_after, customer_phone FROM pos_balance_transactions WHERE order_id = ? AND type IN ('tien_le', 'tien_thua') ORDER BY id", [id]);
+  const soMa = async (id) => Number((await mot('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE order_id = ?', [id])).n);
+  /** Bán một ly giá `g` qua phiên quầy. o: { sdt, cach ('tien_mat' | 'ck_tay' | 'tai_khoan'), truTK, khachDua (undefined = không gửi) } → { phien, chot, order }. */
+  const ban = async (g, o = {}) => {
+    await gia(g);
+    const cach = o.cach || 'tien_mat';
+    const p = await goi('POST', '/thanh-toan/phien', { cach, don: { customer_name: 'Khách LT', ...(o.sdt ? { customer_phone: o.sdt } : {}), items: mon() },
+      ...(o.truTK ? { tru_tai_khoan: true, pin: '1357' } : {}) });
+    if (p.status !== 200) return { phien: p, chot: null, order: null };
+    let c;
+    if (cach === 'ck_tay') c = await goi('POST', `/thanh-toan/phien/${p.phien.id}/xac-nhan-tay`, { ly_do: 'Khách CK, đã thấy tiền về tài khoản' }, tk.manager);
+    else c = await goi('POST', `/thanh-toan/phien/${p.phien.id}/chot`, o.khachDua === undefined ? {} : { cash_received: o.khachDua });
+    return { phien: p, chot: c, order: c?.order?.id ? await don(c.order.id) : null };
+  };
+
+  // ── [B] Bán ──
+  muc('[B] Bán qua phiên quầy — làm tròn phần tiền mặt, ghi đơn + ví cùng giao dịch');
+  const homNay = getNow().slice(0, 10);
+  const ky = async () => (await doiSoat.tongHop(homNay, homNay).catch((e) => ({ loi: e.message })));
+  const ds0 = await ky();
+
+  // B1 vãng lai 42.750 → +250 chờ nhận, chốt KHÔNG gửi cash_received
+  const v1 = await ban(42750);
+  k('B1 vãng lai 42.750: /phien báo con_lai 42.750 + lam_tron +250 (quầy vẽ 43.000)', v1.phien.phien?.con_lai === 42750 && v1.phien.phien?.lam_tron === 250, J(v1.phien.phien));
+  k('B1b đơn: total 42.750, cash_amount 42.750, lam_tron +250, trạng thái cho', v1.order?.total === 42750 && v1.order?.cash_amount === 42750
+    && v1.order?.lam_tron === 250 && v1.order?.tien_le_trang_thai === 'cho', moTa(v1.chot) + ' ' + J(v1.order && { t: v1.order.total, c: v1.order.cash_amount, l: v1.order.lam_tron, s: v1.order.tien_le_trang_thai }));
+  k('B1c chốt không gửi tiền khách đưa → khách đưa 43.000, trả lại 0 (không âm)', v1.order?.cash_received === 43000 && v1.order?.change_amount === 0,
+    J(v1.order && [v1.order.cash_received, v1.order.change_amount]));
+  k('B1d đơn chờ nhận có ĐÚNG một mã bill', v1.order && (await soMa(v1.order.id)) === 1, String(v1.order && await soMa(v1.order.id)));
+  k('B1e kết quả chốt mang lam_tron + tien_le_trang_thai cho quầy in', v1.chot?.order?.lam_tron === 250 && v1.chot?.order?.tien_le_trang_thai === 'cho', J(v1.chot?.order && { l: v1.chot.order.lam_tron, s: v1.chot.order.tien_le_trang_thai }));
+
+  // B2 vãng lai 42.250 → −250, khách đưa đúng 42.000 phải QUA
+  const v2 = await ban(42250, { khachDua: 42000 });
+  k('B2 vãng lai 42.250, khách đưa 42.000 → chốt 200 (gốc chặn TIEN_KHACH_DUA_THIEU)', v2.chot?.status === 200, moTa(v2.chot));
+  k('B2b đơn: cash_amount 42.250, lam_tron −250, trạng thái null, không mã thêm, trả lại 0', v2.order?.cash_amount === 42250 && v2.order?.lam_tron === -250
+    && v2.order?.tien_le_trang_thai === null && v2.order?.change_amount === 0, J(v2.order && [v2.order.cash_amount, v2.order.lam_tron, v2.order.tien_le_trang_thai, v2.order.change_amount]));
+  // B3 ngưỡng ngay trên / dưới 501
+  const v3 = await ban(42501), v4 = await ban(42499, { khachDua: 42000 });
+  k('B3 vãng lai 42.501 → +499 chờ; 42.499 → −499 (ngưỡng ngay trên / dưới)', v3.order?.lam_tron === 499 && v3.order?.tien_le_trang_thai === 'cho'
+    && v4.order?.lam_tron === -499 && v4.order?.tien_le_trang_thai === null, J([v3.order?.lam_tron, v3.order?.tien_le_trang_thai, v4.order?.lam_tron, moTa(v4.chot)]));
+  // B4 khách đưa thiếu theo số tròn
+  await gia(42750);
+  const p5 = await goi('POST', '/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: 'Khách LT', items: mon() } });
+  const c5 = await goi('POST', `/thanh-toan/phien/${p5.phien?.id}/chot`, { cash_received: 42750 });
+  k('B4 vãng lai 42.750, khách đưa 42.750 (thiếu so với 43.000) → 400 TIEN_KHACH_DUA_THIEU', c5.status === 400 && c5.code === 'TIEN_KHACH_DUA_THIEU', moTa(c5));
+  const c5b = await goi('POST', `/thanh-toan/phien/${p5.phien?.id}/chot`, { cash_received: 50000 });
+  const o5 = c5b.order?.id ? await don(c5b.order.id) : null;
+  k('B4b cùng phiên, khách đưa 50.000 → 200, trả lại 7.000', c5b.status === 200 && o5?.change_amount === 7000 && o5?.cash_received === 50000, moTa(c5b) + ' ' + J(o5 && [o5.cash_received, o5.change_amount]));
+
+  // B5 khách có tài khoản: tròn LÊN, lẻ vào ví cùng giao dịch
+  const a1 = await khach();
+  const t1 = await ban(42750, { sdt: a1, khachDua: 50000 });
+  const dl1 = t1.order ? await dongLe(t1.order.id) : [];
+  k('B5 có TK 42.750: lam_tron +250 vao_vi, ví +250, MỘT dòng tien_le +250 gắn đơn', t1.order?.lam_tron === 250 && t1.order?.tien_le_trang_thai === 'vao_vi'
+    && (await soDu(a1)) === 250 && dl1.length === 1 && dl1[0].type === 'tien_le' && dl1[0].amount === 250 && dl1[0].customer_phone === a1,
+  moTa(t1.chot) + ' ' + J([t1.order?.lam_tron, t1.order?.tien_le_trang_thai, await soDu(a1), dl1]));
+  k('B5b có TK: trả lại 7.000 (50.000 − 43.000), không mã bill tiền thừa bắt buộc', t1.order?.change_amount === 7000, J(t1.order?.change_amount));
+  k('B5c kết quả chốt mang so_du_vi_sau = 250', t1.chot?.order?.so_du_vi_sau === 250, J(t1.chot?.order?.so_du_vi_sau));
+  for (const [g, lt] of [[42250, 750], [42500, 500], [42501, 499], [999, 1]]) {
+    const a = await khach();
+    const t = await ban(g, { sdt: a });
+    k(`B6 có TK ${g.toLocaleString('vi-VN')} → +${lt} vào ví (ví = ${lt})`, t.order?.lam_tron === lt && t.order?.tien_le_trang_thai === 'vao_vi' && (await soDu(a)) === lt,
+      moTa(t.chot) + ' ' + J([t.order?.lam_tron, await soDu(a)]));
+  }
+  // B7 tròn sẵn
+  const a7 = await khach();
+  const t7 = await ban(42000, { sdt: a7 }), v7 = await ban(42000);
+  k('B7 tròn sẵn 42.000 (có TK + vãng lai): lam_tron 0, không dòng ví, ví 0', t7.order?.lam_tron === 0 && v7.order?.lam_tron === 0 && t7.order?.tien_le_trang_thai === null
+    && (await dongLe(t7.order?.id)).length === 0 && (await soDu(a7)) === 0, J([t7.order?.lam_tron, v7.order?.lam_tron, await soDu(a7)]));
+  // B8 ví + tiền mặt: chỉ phần tiền mặt làm tròn
+  const a8 = await khach(30000);
+  const t8 = await ban(42750, { sdt: a8, truTK: true });
+  k('B8 ví 30.000 + tiền mặt 12.750 → làm tròn +250 trên phần tiền mặt; ví sau = 250', t8.phien.phien?.con_lai === 12750 && t8.phien.phien?.lam_tron === 250
+    && t8.order?.cash_amount === 12750 && t8.order?.lam_tron === 250 && (await soDu(a8)) === 250, moTa(t8.phien) + ' ' + moTa(t8.chot) + ' ' + J([t8.order?.cash_amount, t8.order?.lam_tron, await soDu(a8)]));
+  // B9 không tiền mặt: CK xác nhận tay, trả đủ tài khoản
+  const a9 = await khach();
+  const t9 = await ban(42750, { sdt: a9, cach: 'ck_tay' });
+  k('B9 CK (xác nhận tay) 42.750: phiên lam_tron 0, đơn lam_tron NULL, ví không đổi', t9.chot?.status === 200 && t9.order?.lam_tron == null
+    && !t9.phien.phien?.lam_tron && (await soDu(a9)) === 0, moTa(t9.chot) + ' ' + J([t9.order?.lam_tron, t9.phien.phien?.lam_tron]));
+  const a10 = await khach(50000);
+  const t10 = await ban(42750, { sdt: a10, cach: 'tai_khoan', truTK: true });
+  k('B10 trả đủ tài khoản 42.750: lam_tron NULL, ví còn 7.250 (K5)', t10.chot?.status === 200 && t10.order?.lam_tron == null && (await soDu(a10)) === 7250,
+    moTa(t10.chot) + ' ' + J([t10.order?.lam_tron, await soDu(a10)]));
+  // B11 đường thẳng POST /orders (tiền mặt) đi CÙNG chỗ làm tròn
+  await gia(42750);
+  const r11 = await goi('POST', '/orders', { customer_name: 'Khách LT', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 43000 });
+  const o11 = r11.order?.id ? await don(r11.order.id) : null;
+  k('B11 POST /orders thẳng, vãng lai 42.750 → lam_tron +250 cho, trả lại 0', o11?.lam_tron === 250 && o11?.tien_le_trang_thai === 'cho' && o11?.change_amount === 0,
+    moTa(r11) + ' ' + J(o11 && [o11.lam_tron, o11.tien_le_trang_thai, o11.change_amount]));
+  // B12 đơn nạp tiền mặt không làm tròn (X9)
+  const nId = Number((await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Nạp lẻ', 100500, 100500, 1, 0, ?, ?)", [getNow(), getNow()])).lastInsertRowid);
+  const a12 = await khach();
+  const r12 = await goi('POST', '/orders', { customer_name: 'Khách LT', customer_phone: a12, goi_nap_id: nId, items: [], payment_method: 'cash', cash_amount: 100500 });
+  const o12 = r12.order?.id ? await don(r12.order.id) : null;
+  k('B12 (K5) nạp 100.500 tiền mặt: đơn tạo, lam_tron NULL, ví = 100.500 đúng gói', r12.status === 200 && o12?.lam_tron == null && (await soDu(a12)) === 100500,
+    moTa(r12) + ' ' + J([o12?.lam_tron, await soDu(a12)]));
+  // B13 đơn cũ (trước làm tròn) đọc như cũ
+  await gia(42750);
+  // đơn ghi trước làm tròn: hai cột mới NULL (dựng bằng đơn thường rồi xoá hai cột — gốc chưa có cột thì bỏ qua)
+  const r13 = await goi('POST', '/orders', { customer_name: 'Khách cũ', items: mon(), payment_method: 'cash', cash_amount: 42750, cash_received: 42750 });
+  if (r13.order?.id) await db.run('UPDATE pos_orders SET lam_tron = NULL, tien_le_trang_thai = NULL, change_amount = 0 WHERE id = ?', [r13.order.id]).catch(() => {});
+  const o13 = r13.order?.id ? await don(r13.order.id) : null;
+
+  // ── [C] Hoá đơn ──
+  muc('[C] Hoá đơn — dòng làm tròn, THANH TOÁN, tiền lẻ vào ví / tiền thừa, ô mã luôn in khi có tiền thừa');
+  const hd = async (id) => (await goi('GET', `/hoa-don/${id}`)).hoa_don || {};
+  const H = await nap(path.join(CLIENT, 'utils', 'hoaDon.js'));
+  const to = (h) => (typeof H.dungHoaDon === 'function' ? H.dungHoaDon(h, {}, { lien: 'khach' }) : null);
+  const dongCo = (t, khoa) => [...(t?.tien || []), ...(t?.thanh_toan || [])].find((d) => d.khoa === khoa);
+  if (v1.order) {
+    const h = await hd(v1.order.id), t = to(h);
+    k('C1 máy chủ: vãng lai +250 → lam_tron { so_tien 250, thanh_toan 43.000, trang_thai cho }, ô mã tien_thua 250', h.lam_tron?.so_tien === 250
+      && h.lam_tron?.thanh_toan === 43000 && h.lam_tron?.trang_thai === 'cho' && h.ma_nhan_diem?.tien_thua === 250, J([h.lam_tron, h.ma_nhan_diem]));
+    k('C1b tờ: "Làm tròn (tiền mặt) +250đ", "THANH TOÁN 43.000đ", tiền mặt 43.000đ, dòng tiền thừa, ô mã in dù không điểm / không ưu đãi', !!t
+      && dongCo(t, 'lam_tron')?.tien === '+250đ' && /Làm tròn \(tiền mặt\)/.test(dongCo(t, 'lam_tron')?.ten || '') && dongCo(t, 'phai_tra')?.tien === '43.000đ'
+      && dongCo(t, 'tm')?.tien === '43.000đ' && /Tiền thừa \+250đ/.test(dongCo(t, 'tien_thua')?.ten || '') && /24 giờ/.test(dongCo(t, 'tien_thua')?.ten || '')
+      && t.ma_diem?.ma === h.ma_nhan_diem?.ma, J(t && { tien: t.tien, tt: t.thanh_toan, ma: t.ma_diem }));
+  }
+  if (v2.order) {
+    const h = await hd(v2.order.id), t = to(h);
+    k('C2 vãng lai −250: "Làm tròn (tiền mặt) −250đ", THANH TOÁN 42.000đ, tiền mặt 42.000đ, không dòng tiền thừa', h.lam_tron?.so_tien === -250 && !!t
+      && dongCo(t, 'lam_tron')?.tien === '−250đ' && dongCo(t, 'phai_tra')?.tien === '42.000đ' && dongCo(t, 'tm')?.tien === '42.000đ' && !dongCo(t, 'tien_thua'),
+    J([h.lam_tron, t?.tien, t?.thanh_toan]));
+  }
+  if (t1.order) {
+    const h = await hd(t1.order.id), t = to(h);
+    k('C3 có TK: "Tiền lẻ cộng vào ví +250đ" + "Số dư ví sau đơn 250đ"', h.lam_tron?.trang_thai === 'vao_vi' && h.lam_tron?.so_du_vi_sau === 250 && !!t
+      && dongCo(t, 'tien_le_vi')?.tien === '+250đ' && dongCo(t, 'so_du_vi')?.tien === '250đ', J([h.lam_tron, t?.thanh_toan]));
+  }
+  for (const [ten, o] of [['tròn sẵn 42.000', v7.order], ['CK', t9.order], ['đơn cũ', o13]]) {
+    if (!o) { k(`C4 (K5) ${ten}: có đơn để soi`, false, 'không tạo được đơn'); continue; }
+    const h = await hd(o.id), t = to(h);
+    k(`C4 (K5) ${ten}: không khoá lam_tron, tờ không dòng làm tròn / THANH TOÁN`, !('lam_tron' in h) && !!t && !dongCo(t, 'lam_tron') && !dongCo(t, 'phai_tra'), J(h.lam_tron));
+  }
+
+  // ── [D] Đối soát két ──
+  muc('[D] Đối soát — két tiền mặt = tiền thật thu; khối làm tròn');
+  const ds1 = await ky();
+  // Tiền mặt bán từ ds0 tới đây (viết tay): v1 43.000 + v2 42.000 + v3 43.000 + v4 42.000 + o5 43.000 + t1 43.000 + B6 (43.000 + 43.000 + 43.000 + 1.000)
+  //   + t7 42.000 + v7 42.000 + t8 13.000 + B11 43.000 + B12 100.500 + đơn cũ 42.750 (không cột lam_tron) = 693.250
+  const banTay = 43000 + 42000 + 43000 + 42000 + 43000 + 43000 + 43000 + 43000 + 43000 + 1000 + 42000 + 42000 + 13000 + 43000 + 100500 + 42750;
+  k('D1 két tiền mặt "bán" tăng đúng tổng tiền thật thu (viết tay)', !ds0.loi && !ds1.loi && ds1.tien_mat.ban - ds0.tien_mat.ban === banTay,
+    J([ds0.loi || ds1.loi, ds1.tien_mat?.ban - ds0.tien_mat?.ban, banTay]));
+  // Khối làm tròn (viết tay): quán bớt 250 + 499 = 749; vào ví 250+750+500+499+1+250 = 2.250; chờ nhận v1 250 + v3 499 + o5 250 + B11 250 = 1.249
+  k('D2 khối lam_tron: quan_bot 749, vao_vi 2.250, cho 1.249, het_han 0, da_nhan 0', ds1.lam_tron?.quan_bot === 749 && ds1.lam_tron?.vao_vi === 2250
+    && ds1.lam_tron?.cho === 1249 && ds1.lam_tron?.het_han === 0 && ds1.lam_tron?.da_nhan === 0, J(ds1.lam_tron));
+  for (const kieu of ['tuan', 'thang']) {
+    const kk = doiSoat.tinhKy(kieu, homNay);
+    const d = await doiSoat.tongHop(kk.tu, kk.den).catch((e) => ({ loi: e.message }));
+    k(`D3 kỳ ${kieu}: khối lam_tron cùng số của ngày (mọi đơn bán hôm nay)`, d.lam_tron?.vao_vi === 2250 && d.lam_tron?.cho === 1249, J(d.lam_tron || d.loi));
+  }
+  // hết hạn: đẩy giờ tạo của o5 lùi 25 giờ (hạn 24 giờ) — đọc kỳ 2 ngày
+  if (o5) {
+    await db.run("UPDATE pos_orders SET created_at = strftime('%Y-%m-%dT%H:%M:%S', created_at, '-25 hours') WHERE id = ?", [o5.id]);
+    const d = await doiSoat.tongHop(addDaysToDateString(homNay, -2), homNay).catch((e) => ({ loi: e.message }));
+    k('D4 tiền thừa quá 24 giờ chưa nhận → "hết hạn" 250 (thành làm tròn của quán), "chờ nhận" còn 999', d.lam_tron?.het_han === 250 && d.lam_tron?.cho === 999, J(d.lam_tron || d.loi));
+    await db.run("UPDATE pos_orders SET created_at = strftime('%Y-%m-%dT%H:%M:%S', created_at, '+25 hours') WHERE id = ?", [o5.id]);
+  }
+
+  // ── [E] Huỷ / đơn thử / đền ──
+  muc('[E] Huỷ — khách nhận lại đúng số đã trả; đơn thử thu hồi phần lẻ; trần đền theo tiền thật');
+  const huy = (id, the = tk.manager) => goi('PUT', `/orders/${id}/cancel`, { ly_do_ma: 'khach_doi_y' }, the);
+  const hoanTM = async (id) => Number((await mot("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien_mat WHERE order_id = ? AND cach = 'tien_mat'", [id])).n);
+  const dsH0 = await ky();
+  if (v1.order) {
+    const r = await huy(v1.order.id);
+    const o = await don(v1.order.id);
+    k('E1 huỷ vãng lai +250 chờ nhận → hoàn két 43.000, trạng thái cho → huy', r.status === 200 && (await hoanTM(v1.order.id)) === 43000 && o.tien_le_trang_thai === 'huy',
+      moTa(r) + ' ' + J([await hoanTM(v1.order.id), o.tien_le_trang_thai]));
+  }
+  if (v2.order) {
+    const r = await huy(v2.order.id);
+    k('E2 huỷ vãng lai −250 → hoàn két 42.000 (đúng số khách đưa)', r.status === 200 && (await hoanTM(v2.order.id)) === 42000, moTa(r) + ' ' + J(await hoanTM(v2.order.id)));
+  }
+  if (t1.order) {
+    const r = await huy(t1.order.id);
+    k('E3 huỷ có TK +250 vào ví → hoàn 42.750 vào ví, ví = 250 + 42.750 = 43.000; trạng thái vẫn vao_vi', r.status === 200 && (await soDu(a1)) === 43000
+      && (await don(t1.order.id)).tien_le_trang_thai === 'vao_vi', moTa(r) + ' ' + J([await soDu(a1), r.hoan]));
+  }
+  const dsH1 = await ky();
+  k('E4 két "trả ra" tăng 43.000 + 42.000 = 85.000 (huỷ có TK không ra két)', !dsH1.loi && dsH1.tien_mat.tra_ra - dsH0.tien_mat.tra_ra === 85000,
+    J([dsH1.loi, dsH1.tien_mat?.tra_ra - dsH0.tien_mat?.tra_ra]));
+  // đơn thử có TK: phần lẻ đã vào ví bị thu hồi (ví có thể âm), tiền mặt coi như chưa thu
+  const aT = await khach();
+  const tT = await ban(42750, { sdt: aT });
+  const rT = tT.order ? await goi('PUT', `/orders/${tT.order.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
+  const dlT = tT.order ? await dongLe(tT.order.id) : [];
+  k('E5 đơn thử có TK +250: thu hồi bằng dòng tien_le −250 → ví 0, tổng dòng lẻ của đơn = 0, trạng thái huy', rT.status === 200 && (await soDu(aT)) === 0
+    && dlT.length === 2 && dlT[1].amount === -250 && (await don(tT.order.id)).tien_le_trang_thai === 'huy', moTa(rT) + ' ' + J([await soDu(aT), dlT]));
+  const vT = await ban(42750);
+  const rT2 = vT.order ? await goi('PUT', `/orders/${vT.order.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
+  k('E6 đơn thử vãng lai chờ nhận → trạng thái huy, không hoàn két', rT2.status === 200 && (await don(vT.order.id)).tien_le_trang_thai === 'huy' && (await hoanTM(vT.order.id)) === 0,
+    moTa(rT2) + ' ' + J(vT.order && (await don(vT.order.id)).tien_le_trang_thai));
+  // trần đền / hoàn theo dòng: vãng lai −250 chỉ trả 42.000
+  if (v4.order) {
+    const dt = await tienDaTraTheoDong(db, await don(v4.order.id));
+    const tong = dt.reduce((s, d) => s + d.da_tra, 0);
+    k('E7 tienDaTraTheoDong đơn vãng lai 42.499 tròn −499 → đã trả 42.000 (trần đền)', tong === 42000, String(tong));
+  }
+  if (v3.order) {
+    const dt = await tienDaTraTheoDong(db, await don(v3.order.id));
+    k('E8 (K5) đơn tròn LÊN 42.501 → đã trả theo dòng vẫn 42.501 (phần lẻ không phải tiền hàng)', dt.reduce((s, d) => s + d.da_tra, 0) === 42501, J(dt.map((d) => d.da_tra)));
+  }
+
+  // ── [F] Màn khách: màn cảm ơn hiện số thật thu ──
+  muc('[F] Màn khách — màn cảm ơn phiên tiền mặt = số đã tròn');
+  {
+    await gia(42750);
+    const p = await goi('POST', '/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: 'Khách LT', items: mon() } });
+    await db.run("INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, phien_id, hien, tao_luc) VALUES ('lt1', '000000', ?, ?, '{}', ?)", [getNow(), p.phien?.id, getNow()]);
+    await goi('POST', `/thanh-toan/phien/${p.phien?.id}/chot`, {});
+    const tt = await manKhach.trangThai('lt1').catch((e) => ({ loi: e.message }));
+    k('F1 màn cảm ơn: so_tien 43.000 (không phải 42.750)', tt.che_do === 'cam_on' && tt.cam_on?.so_tien === 43000, J(tt));
+  }
+
+  // ── [G] Cài đặt › Hạng thẻ: bỏ ô làm tròn, khoá cũ để nguyên ──
+  muc('[G] Hạng thẻ — PUT /tiers không ghi đè khoá làm tròn cũ');
+  {
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('tier_round_to', '1000')");
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('tier_round_mode', 'down')");
+    const g = await goi('GET', '/tiers', undefined, tk.owner);
+    const r = await goi('PUT', '/tiers', { tiers: g.data?.tiers || [], pin: PIN }, tk.owner);
+    const rt = (await mot("SELECT value FROM pos_settings WHERE key = 'tier_round_to'"))?.value, rm = (await mot("SELECT value FROM pos_settings WHERE key = 'tier_round_mode'"))?.value;
+    k('G1 lưu hạng (không gửi round_to) → 200, khoá cũ vẫn 1000 / down', r.status === 200 && rt === '1000' && rm === 'down', moTa(r) + ' ' + J([rt, rm]));
+    const man = fs.readFileSync(path.join(CLIENT, 'pages', 'CaiDat', 'HangThe.jsx'), 'utf8');
+    k('G2 màn Hạng thẻ không còn ô "Làm tròn" (round_to / round_mode)', !/round_to|round_mode|Làm tròn/.test(man), (man.match(/.{0,30}(round_to|round_mode|Làm tròn).{0,30}/) || [''])[0]);
+  }
+
+  // ── [H] Bất biến đối soát + loại ví ──
+  muc('[H] Loại ví mới + bất biến I21');
+  {
+    const loai = napCjs(path.join(MAY_CHU, 'routes', 'wallets.js')).LOAI_TINH_VAO_VI || [];
+    k('H1 sổ ví tính tiền giữ hộ có tien_le + tien_thua', loai.includes('tien_le') && loai.includes('tien_thua'), J(loai));
+    const i21 = doiSoat.BAT_BIEN?.I21;
+    const q = (sql, a = []) => db.query(sql, a);
+    k('H2 có bất biến I21 (|lam_tron| ≤ 999; dòng ví lẻ của đơn = lam_tron khi vao_vi / da_nhan, = 0 khi khác)', typeof i21 === 'function', J(Object.keys(doiSoat.BAT_BIEN || {})));
+    if (typeof i21 === 'function') {
+      const sai = await i21(q, {}).catch((e) => ['loi ' + e.message]);
+      k('H3 I21 sạch trên toàn bộ đơn của bài (kể cả huỷ, đơn thử)', Array.isArray(sai) && sai.length === 0, J(sai));
+      await db.run("INSERT INTO pos_balance_transactions (customer_phone, type, amount, balance_before, balance_after, order_id, created_at) VALUES (?, 'tien_le', 1, 0, 1, ?, ?)",
+        [a7, t7.order?.id, getNow()]);
+      const sai2 = await i21(q, {}).catch((e) => ['loi ' + e.message]);
+      k('H4 I21 bắt dòng ví lẻ gắn đơn tròn sẵn (lam_tron 0) — đúng một dòng lệch nêu mã đơn', Array.isArray(sai2) && sai2.length === 1 && sai2[0].includes(t7.order?.code), J(sai2));
+      await db.run("UPDATE pos_orders SET lam_tron = 1000 WHERE id = ?", [v7.order?.id]);
+      const sai3 = await i21(q, {}).catch((e) => ['loi ' + e.message]);
+      k('H5 I21 bắt lam_tron ngoài −999…999', Array.isArray(sai3) && sai3.some((x) => x.includes(v7.order?.code)), J(sai3));
+    }
+  }
+
+  sv.close();
+  console.log(`\nSỐ CA thu_LAMTRON1: ${dat + hong}`);
+  console.log(`LAM-TRON-1: ${dat} đạt · ${hong} hỏng`);
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => { noiLai(); console.log('  ✗ bài thử sập: ' + (e && e.stack || e)); console.log(`LAM-TRON-1: ${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });

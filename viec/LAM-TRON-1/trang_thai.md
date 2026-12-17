@@ -48,6 +48,15 @@
   - `gh api …/commits?sha=main` (chỉ để xem KENH-1a đã gộp chưa) → người gác `[B-CHUONGTRINH]`: "cần thì ghi mục Câu hỏi".
   - `git merge` bị cấm (CLAUDE.md §6, người gác). → Không ghép được, không kiểm được KENH-1a đã gộp chưa. Chưa sửa code, chưa viết bài thử.
 
+## Phiên `tiep` 17.12 (sau khi chat ghép main)
+- Bước 1: nhánh `viec/LAM-TRON-1`, cây sạch, HEAD `7df80bf` = FETCH_HEAD `7df80bf`.
+  ```
+  7df80bf GOP-LAM-TRON-1: ghép origin/main (KENH-1a #236, BH-3 #237) cho máy làm tiếp
+  06653ca Merge pull request #237 from pos-tuquyduong/viec/BH-3
+  db42164 LAM-TRON-1: kế hoạch — ghi phần chủ quán duyệt (bỏ Không cộng ví, chỉ làm 1a)
+  ```
+- Q1 đã được chat giải (ghép `7df80bf`). Bước nâng cấp dữ liệu của mình là `090_lam_tron.js` (089 là `089_ban_kenh.js` của KENH-1a).
+
 ## Câu hỏi
 - **Q1 (16.12, phiên `tiep`) — cần chat / chủ quán ghép main vào nhánh.** Máy không được ghép `origin/main` vào `viec/LAM-TRON-1` (người gác `[GIT-KEO]` + cấm
   `git merge`) và không xem được main (`[B-CHUONGTRINH]` chặn `gh`). Đề xuất: sau khi KENH-1a đã gộp vào main, chủ quán bấm **"Update branch"** trên GitHub cho
