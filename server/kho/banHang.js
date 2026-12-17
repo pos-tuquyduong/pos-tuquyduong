@@ -8,6 +8,8 @@
  * - Phần ĐANG GIỮ = Σ cần của các phiên thanh toán 'cho' còn hạn (khuôn giữ ví / voucher: không cột "đã giữ", nhả = đổi trạng thái / hết hạn).
  *   "Còn bán được" = tồn − phần giữ của phiên KHÁC — quầy, App, màn khách cùng một con số.
  * - Phiếu bán = phiếu PS su_co 'ban_hang', da_duyet, don_hang_id = đơn (khoá duy nhất — bước 031). Huỷ đơn = phiếu → 'huy' → hàng về đúng lô.
+ * - LAM-LAI-1: làm lại ly hỏng trừ kho bằng CHÍNH truKhoDon (tuỳ chọn suCo / donHangId / loaiDong / giaLo) — phiếu PS 'lam_lai' không gắn đơn, huỷ đơn
+ *   không đụng nó (huyPhieuBan chỉ phiếu 'ban_hang'). giaVonCua: giá vốn trước khi ghi (xét hạn mức dùng nội bộ).
  */
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
@@ -109,7 +111,7 @@ const kiemDuHang = async (csdl, items, { bayGio, theoCongTac = false }) => (theo
  * của chính phiên đang chốt đã không còn tính — chỉ phần giữ của phiên KHÁC. Thành phẩm không bao giờ âm: kiểm và chia lô đọc CÙNG một câu lô
  * (conLaiTheoLo còn hạn), đủ ở bước kiểm là đủ lô. Trả { loi } → chỗ gọi rollback.
  */
-async function truKhoDon(tx, { orderId, items, nguoi, luc }) {
+async function truKhoDon(tx, { orderId, items, nguoi, luc, suCo = SU_CO_BAN, donHangId = orderId, loaiDong = 'ban', ghiChu = `Đơn #${orderId}`, giaLo = false }) {
   const that = (items || []).filter((i) => Number(i.product_id) > 0).map((i) => ({ product_id: i.product_id, quantity: i.quantity, co: i.co_ma }));   // CO-LY-1: cỡ đi theo dòng
   if (!that.length) return {};
   if (await dangBanKhongKiem(tx)) return { bo_qua_kho: true };   // BAN-THU-1: bán lúc công tắc bật — không phiếu bán, không trừ; huỷ sau này không có gì để trả
@@ -117,12 +119,12 @@ async function truKhoDon(tx, { orderId, items, nguoi, luc }) {
   const thieu = await xetDu(tx, that, ctx);
   if (thieu) return { loi: thieu };
   const can = canCuaItems(that, ctx);
-  const id = await duLieu.themPhieu(tx, { loai: 'PS', tuDuyet: true, nguoi, luc, suCo: SU_CO_BAN, ghiChu: `Đơn #${orderId}`, donHangId: orderId });
-  const ghi = (cot, ma, loId, so, donGia) => tx.run(`INSERT INTO kho_phieu_dong (phieu_id, ${cot}, lo_id, so_luong, don_gia, loai, nguoi, luc) VALUES (?, ?, ?, ?, ?, 'ban', ?, ?)`,
-    [id, ma, loId, -so, donGia, nguoi, luc]);
+  const id = await duLieu.themPhieu(tx, { loai: 'PS', tuDuyet: true, nguoi, luc, suCo, ghiChu, donHangId });
+  const ghi = (cot, ma, loId, so, donGia) => tx.run(`INSERT INTO kho_phieu_dong (phieu_id, ${cot}, lo_id, so_luong, don_gia, loai, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, ma, loId, -so, donGia, loaiDong, nguoi, luc]);
   for (const [spId, sl] of can.thanhPham) {
     const lo = await duLieu.conLaiTheoLo(tx, 'l.san_pham_id = ? AND (l.han_dung IS NULL OR l.han_dung > ?)', [spId, luc], LO_FEFO);
-    for (const m of tinh.chiaTheoLo([{ khoa: spId, luong: sl }], lo)) await ghi('san_pham_id', spId, m.lo_id, m.luong, null);
+    for (const m of tinh.chiaTheoLo([{ khoa: spId, luong: sl }], lo)) await ghi('san_pham_id', spId, m.lo_id, m.luong, giaLo ? giaLoCua(lo, m.lo_id) : null);   // bán: null như cũ
   }
   for (const [nlId, luong] of can.nguyenLieu) {
     const gia = (await tx.queryOne('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [nlId]))?.gia_nhap ?? null;
@@ -130,6 +132,24 @@ async function truKhoDon(tx, { orderId, items, nguoi, luc }) {
     for (const m of tinh.chiaTheoLo([{ khoa: nlId, luong }], lo)) await ghi('nguyen_lieu_id', nlId, m.lo_id, m.luong, gia);
   }
   return { id };
+}
+
+const giaLoCua = (lo, loId) => lo.find((l) => Number(l.id) === Number(loId))?.gia_von ?? null;
+
+/** LAM-LAI-1: giá vốn của items (cùng dạng truKhoDon, ctx = docKhaNang) — nguyên liệu × gia_nhap, thành phẩm × giá vốn lô FEFO còn hạn (cùng câu chia lô).
+ *  Món chưa sẵn sàng / dòng thiếu giá / thành phẩm thiếu lô → null (thiếu giá = vượt hạn mức — chủ quán chốt 31.10). */
+async function giaVonCua(csdl, items, ctx, luc) {
+  const can = canCuaItems((items || []).map((i) => ({ product_id: i.product_id, quantity: i.quantity, co: i.co_ma })), ctx);
+  if (can.chua.length) return null;
+  const dong = [];
+  for (const [nlId, luong] of can.nguyenLieu) {
+    dong.push({ so_luong: luong, don_gia: (await csdl.queryOne('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [nlId]))?.gia_nhap ?? null });
+  }
+  for (const [spId, sl] of can.thanhPham) {
+    const lo = await duLieu.conLaiTheoLo(csdl, 'l.san_pham_id = ? AND (l.han_dung IS NULL OR l.han_dung > ?)', [spId, luc], LO_FEFO);
+    for (const m of tinh.chiaTheoLo([{ khoa: spId, luong: sl }], lo)) dong.push({ so_luong: m.luong, don_gia: m.lo_id ? giaLoCua(lo, m.lo_id) : null });
+  }
+  return tinh.tongTien(dong);
 }
 
 /** Huỷ / xoá đơn (trong giao dịch, SAU cổng trạng thái đơn): phiếu bán → 'huy' (hàng về đúng lô). Đồ đã pha bỏ đi → giữ phiếu, ghi hao hụt. Một lần: câu ghi khoá da_duyet. */
@@ -178,4 +198,4 @@ async function monChuaSan(csdl, bayGio) {
   return { mon, so: mon.length };
 }
 
-module.exports = { SU_CO_BAN, KHOA_BAN_KHONG_KIEM, dangBanKhongKiem, chuaSan, timMon, kiemDuHang, truKhoDon, huyPhieuBan, tonMenu, monChuaSan };
+module.exports = { SU_CO_BAN, KHOA_BAN_KHONG_KIEM, dangBanKhongKiem, chuaSan, timMon, docKhaNang, kiemDuHang, truKhoDon, giaVonCua, huyPhieuBan, tonMenu, monChuaSan };
