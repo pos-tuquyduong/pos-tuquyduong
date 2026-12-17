@@ -112,6 +112,7 @@ router.get('/nha-cung-cap/:id/nhat-ky', QUAN_LY, nhatKyQua('nha_cung_cap'));
 
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
 router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
+router.use(require('./duongLamLai')(loiGhiKho));   // LAM-LAI-1: /lam-lai (mọi nhân viên quầy)
 router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu, trạng thái món
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn THÊM; SỬA chỉ còn nhóm (nhà cung cấp sửa qua ghiNguyenLieu.sua ở trên — KHO-SUA-LOAT-1 E2) ──
