@@ -286,7 +286,7 @@ async function main() {
   await chay('H11', async () => {
     const sdt = sdtMoi();
     const d = await ban(50000, { sdt, sl: 2 });
-    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'redeem', -96, 'Đổi quà thử', 'thu', ?)", [sdt, getNow()]);
+    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'adjust', -96, 'Chỉnh tay thử', 'thu', ?)", [sdt, getNow()]);
     k('H11a tiền đề: khách còn 4 điểm', await diemKhach(sdt) === 4, String(await diemKhach(sdt)));
     const r1 = await lamThang({ order_id: d.id, so_tien: 50000, cach: 'tien_mat' });
     const adj = await q("SELECT points, reason FROM pos_point_transactions WHERE order_id = ? AND type = 'adjust'", [d.id]);
@@ -436,11 +436,12 @@ async function main() {
     const truocBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
     datGio(`${HOM_NAY}T20:00:00`);
     const truocHoan = await goi('chu', 'GET', `/reports/daily?date=${HOM_NAY}`);
-    await lamThang({ order_id: d.id, so_tien: 100000, cach: 'tien_mat' });
+    const hh = await lamThang({ order_id: d.id, so_tien: 100000, cach: 'tien_mat' });
+    k('Q13 tiền đề: hoàn hết ngày sau → 200, đơn refunded', la(hh, 200) && (await don(d.id)).status === 'refunded', moTa(hh));
     const sauBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
     const sauHoan = await goi('chu', 'GET', `/reports/daily?date=${HOM_NAY}`);
     const tb = (r) => Number(r.j.order_stats?.total_revenue || 0);
-    k('Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau (đơn không rút khỏi ngày bán)', tb(sauBan) === tb(truocBan) && tb(truocBan) >= 100000, `${tb(truocBan)} → ${tb(sauBan)}`);
+    k('Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau (đơn không rút khỏi ngày bán)', la(hh, 200) && tb(sauBan) === tb(truocBan) && tb(truocBan) >= 100000, `${tb(truocBan)} → ${tb(sauBan)}`);
     const ht = (r) => r.j.hoan_tra || {};
     k('Q13b ngày hoàn: "Hoàn trả" +100.000 (có đơn #, ngày bán), doanh thu thuần = tiền bán − hoàn trả', Number(ht(sauHoan).tong) - Number(ht(truocHoan).tong || 0) === 100000
       && (ht(sauHoan).dong || []).some((x) => x.ma_don === d.code && x.ngay_ban === NGAY_BAN)
