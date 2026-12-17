@@ -10,15 +10,27 @@
   2ed8ddb Merge pull request #235 from pos-tuquyduong/viec/ANH-O-2
   ```
 
-## Câu hỏi
-1. **Nhánh `viec/KENH-1b` chưa có code KENH-1a (PR #236).** Nhánh được tách từ `2ed8ddb` (gộp #235), tức là TRƯỚC #236. Mình kiểm trong lượt này:
-   - `ls server/kenh` → không có thư mục; `ls viec/KENH-1` → không có (phiếu bảo đọc `viec/KENH-1/ke_hoach.md` mục 3 + 9);
-   - `ls server/nang_cap` → bước cuối là `088_co_ly.js`, không có `089_ban_kenh.js`;
-   - `grep -rln "san_tra\|GioKenh\|pos_kenh" server client/src cong_cu` → 0 file.
-   
-   Mọi mục "SỬA TRƯỚC" (I6 `san_tra`, `kenh.js`, `inPhieu.js` đơn sàn, `GioKenh.jsx`, `ManKetThuc.jsx`, `089_ban_kenh.js`) và cả phần báo cáo (`server/kenh/`, `san_revenue`)
-   đều nằm trong code 1a mà máy không thấy. Phiếu dặn "ghép main trước", nhưng máy KHÔNG được ghép: người gác chặn `git fetch origin main` ([GIT-KEO]) và `gh` ([B-CHUONGTRINH]);
-   CLAUDE.md §6 cũng cấm `git merge`. Viết kế hoạch khi chưa đọc được code 1a là vi phạm K1 (khẳng định khi chưa đọc code), nên mình dừng ở đây, chưa viết `ke_hoach.md`.
+## Bước 1 (làm tiếp — 17.12.2026)
+- Nhánh `viec/KENH-1b`, cây sạch. Hook mở phiên đã kéo `cc73fba → 39a51ac` (chat ghép origin/main: KENH-1a #236 + BH-3 #237).
+- `git fetch origin viec/KENH-1b` → HEAD `39a51ac` · FETCH_HEAD `39a51ac` (bằng nhau).
+- `git log --oneline -3`:
+  ```
+  39a51ac GOP-KENH-1b: ghép origin/main (KENH-1a #236, BH-3 #237) cho máy làm tiếp
+  06653ca Merge pull request #237 from pos-tuquyduong/viec/BH-3
+  cc73fba KENH-1b: câu hỏi — nhánh chưa có code KENH-1a (#236), máy không ghép được main
+  ```
 
-   **Đề xuất:** bạn (hoặc chat) đưa `main` (đã có #236) vào nhánh `viec/KENH-1b` — trên GitHub mở so sánh `main...viec/KENH-1b` rồi bấm "Update branch" nếu có PR,
-   hoặc chat đẩy một commit ghép `main` vào nhánh này. Xong thì gõ lại `/lam-viec KENH-1b tiep`; máy sẽ kéo bằng `git pull --ff-only` rồi viết kế hoạch.
+## Bước 2–3 — đọc + kế hoạch (17.12.2026)
+- Đã đọc: phiếu, `viec/KENH-1/ke_hoach.md` mục 2–3, 9; `viec/KENH-1/trang_thai.md` (soát vòng 1–3, vòng sửa 4, Q12, Phát hiện); code `server/kenh/*`,
+  `server/utils/doiSoat.js`, `cong_cu/gia_lap/bat_bien.js`, `server/nang_cap/089_ban_kenh.js`, `server/routes/reports.js`, `backup.js`, `client/src/pages/BanHang/{kenh.js,GioKenh.jsx,ManKetThuc.jsx}`,
+  `client/src/utils/{hoaDon.js,inPhieu.js,soLuong.js}`, `components/InvoicePreview.jsx`, `pages/TramIn/VeTrang.jsx`, `Reports.jsx`, `thu_gia_lap.js`, `thu_DOISOAT1.js`, `tu_chay/cau_hinh.json`.
+- Chạy: `python3 viec/KENH-1/dot_bien.py VS-DOI-SOAT-SAN-AN-THE VS-DOI-SOAT-SAN-LUON-HIEN VS-SO-SACH-SAN-AN VS-SO-SACH-SAN-SAI-SO` → đối chứng XANH 97 · 0, BẮT 4 · SỐNG 0
+  (mục K26d / K26e của phiếu đã xong ở 1a).
+- Soát kế hoạch (agent phụ chỉ đọc, 17.12): 5 PHẢI SỬA + 5 NÊN SỬA — đã sửa vào `ke_hoach.md` (mục 12). Ba số dòng agent cho là lệch đã kiểm lại: kế hoạch đúng
+  (`doiSoat.js:21`, H2 `thu_DOISOAT1.js:736`, `motLan` `kenh/duong.js:164`) — chỉ sửa `:20` → `:21`.
+- Kế hoạch: `ke_hoach.md`. Phiếu dặn **CHỜ DUYỆT KẾ HOẠCH** → commit, push, DỪNG.
+
+## Câu hỏi
+- (đã trả lời 17.12 — chat ghép main vào nhánh, commit 39a51ac) nhánh chưa có code KENH-1a.
+- **Q1–Q7 ở `ke_hoach.md` mục 9** (mỗi câu có đề xuất). **Q1 cần trước khi làm**: thêm 9 file vào `## Phạm vi` (2 file luật ghi đúng tên: `cong_cu/gia_lap/bat_bien.js`,
+  `cong_cu/thu_gia_lap.js`; 4 file giao diện ngoài Phạm vi; 3 file bản mẫu). Không có Q1 thì I6/I21, ô giá, tem, 2 tờ đều không làm được.
