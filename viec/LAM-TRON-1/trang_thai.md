@@ -665,3 +665,57 @@ Nghiệm thu (phiếu, phần 1a) — đếm đủ 12 mục:
 10. Huỷ / hoàn không ai được hai lần — E1–E8b, I3 (đơn thử). ✓
 11. Bỏ ô làm tròn Hạng thẻ — G1, G2, GIAODIEN2 E1d, BAO1b G2c. ✓
 12. Hợp đồng — B5d + HOP_DONG v59 (loại tien_le / tien_thua; phần nhập mã = 1b). ✓ (phần 1a)
+
+GIT (`git log --oneline -2`, lúc chạy cổng):
+```
+f7377a9f LAM-TRON-1: trạng thái — kết quả kiểm cuối (--day-du 232/0, đột biến 67/67), SOÁT LẦN CUỐI, báo cáo 7 mục + nghiệm thu 12 mục
+eccb8c36 LAM-TRON-1: trạng thái — đột biến 67/67, --day-du lộ thu_TOPPING1 (cổng đường thẳng) và cách sửa, bài học K5
+```
+
+## Cổng (bước 11.4) — trên HEAD `f7377a9f`, cây sạch
+Lần 1 — đúng lệnh của skill `node tu_chay/cong.js chay . 7b5369b^ HEAD viec/LAM-TRON-1` (05:59–06:45):
+```
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHAPP1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHO2.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH3.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DONGOP1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN4.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GONMENU2.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_HUYLIEN1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KENH1a.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHO2b.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NDAPI1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHANMON1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHUCAU1.js: <N>"
+✗ [A16] viec/LAM-TRON-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_SAOLUU2.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 15 lý do
+```
+Truy nguyên (K2): cả 15 bài là của việc KHÁC (BH-3, KENH-1a, ANH-O-2…), đi vào nhánh qua commit ghép main `7df80bf` (cha `db42164` + `06653ca` = main #237).
+`git log 7b5369b^..HEAD -- cong_cu/thu_KHO1.js cong_cu/thu_BH3.js` chỉ ra commit BH-3 / KENH-1; việc này không đụng các file đó. Các phép khác (A11, A12, A13, A17,
+A18, A20…) lần này ĐẠT.
+
+Lần 2 — mốc = main đã ghép `06653ca` (cùng cách PR so với main; `git diff --name-only 06653ca HEAD -- cong_cu/` chỉ còn 10 file của việc này)
+`node tu_chay/cong.js chay . 06653ca HEAD viec/LAM-TRON-1` (06:46–07:11):
+```
+· CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên (K2): A13 chạy lệnh với `timeout: 900000` (`tu_chay/cong.js:322`), phần đuôi in ra RỖNG. Chạy riêng ngay sau trên HEAD, máy không chạy việc gì khác:
+`npm test -- --day-du` 07:12:50 → 07:28:02 = **15 phút 12 giây**, **PASS 232 · FAIL 0 · CẢNH BÁO 2** → A13 đỏ vì QUÁ GIỜ 15 phút, không phải phép hỏng. Lần 1
+cùng phép này lọt dưới ngưỡng. Cảnh báo A16 BH2 (99 ≠ 100): cây gốc không phải kho git nên ca G1 (đọc lịch sử git) không chạy — đã ghi ở `bang_chung_do.txt` dòng 4; `SỐ CA` 100 ở dòng 61.
+Không nới ngưỡng, không sửa `cong.js` (khung đóng băng, ngoài Phạm vi; K8: sát ngưỡng thì báo chủ quán).
+→ Gộp hai lần: mọi phép đều ĐẠT ít nhất một lần trên cùng HEAD; phần đỏ còn lại là do mốc ghép main (lần 1) và quá giờ 15 phút (lần 2). **Cổng CHƯA in
+`✓ CỔNG CHẠY ĐẠT`** — chủ quán xem Phát hiện dưới.
+
+## Phát hiện (cổng)
+- **Mốc cổng khi nhánh đã ghép main:** skill bước 11.4 lấy mốc = cha của `PHIEU:` đầu tiên (`7b5369b^`). Nhánh này được chat ghép main giữa chừng (`7df80bf`),
+  nên A16 đòi `SỐ CA` cho 15 bài của việc khác. Cổng ở PR (so với main) không gặp. Đề xuất (khung, làm sau khai trương): mốc = `git merge-base` với commit ghép
+  main cuối, hoặc A16 bỏ file mà mốc main đã có y hệt.
+- **A13 sát ngưỡng 15 phút:** `--day-du` của kho đã tới 15 phút 12 giây khi chạy riêng (vượt 900 s). Mọi việc sau sẽ gặp cổng đỏ oan ở A13. Cần chủ quán quyết:
+  nâng `timeout` A13 trong `tu_chay/cong.js:322` hoặc tách / làm nhanh bộ kiểm — máy không tự nới.
+
+HEAD ĐÃ KIỂM: f7377a9f
