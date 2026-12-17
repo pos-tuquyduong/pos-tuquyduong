@@ -404,7 +404,8 @@ async function dungTepSaoLuu() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dong), TRANG_ND);
   }
 
-  themTrangMeta(wb, BACKUP_TABLES.map(t => t.name).join(', '));
+  // KHOIPHUC-1 (soát vòng 3): kê đúng bảng ĐÃ XUẤT — máy có bước nâng cấp hỏng thiếu bảng thì tệp không kê bảng đó (trangThieu đọc danh sách này)
+  themTrangMeta(wb, co.map((t) => t.name).join(', '));
 
   const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   const filename = `POS-backup-${getToday()}.xlsx`;
