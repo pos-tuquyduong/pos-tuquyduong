@@ -97,6 +97,10 @@
 | `hoaDon.js` máy chủ · `utils/hoaDon.js` quầy | BV-DUNG-LAM-TRON · VS-THANH-TOAN-THO · BV-MA-TIEN-THUA · BV-DONG-LAM-TRON-BILL · VS-TM-THO · BV-TIEN-LE-VI-BILL | C1 · C1 · C1b · C1b · C1b · C3 |
 | `manKhach.js` · `tiers.js` · `HangThe.jsx` | BV-CAM-ON · VS-TIERS-GHI-ROUND · VS-HANG-THE-CON-O | F1 · G1 · G2 |
 | `wallets.js` · `lichSuVi.js` | BV-LOAI-VI · VS-LICH-SU-VI-DIEU-CHINH | H1 / B5d · B5d |
+| (vòng sửa 1) `giuCho.js` lamTronPhien · `lamTron.js` donKhongLamTron | VS-TRON-MOI-CACH-TRA · VS-PHIEN-NAP-VAN-TRON · VS-KHONG-TRON-BO-NAP · VS-KHONG-TRON-BO-GIFT | B9 · B12b · B12 / B12b · B12c |
+| (vòng sửa 1) `orders.js` cổng khách đưa đường thẳng | BV-THANG-KHACH-DUA · VS-THANG-SO-THO · VS-THANG-SIET | B11b · B11b · B11c |
+| (vòng sửa 1) `doiSoat.js` lt_tong | VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY · VS-LT-TONG-GOM-THU | D2 · I4 · I5 |
+| (vòng sửa 1) `BanHangMoi.jsx` còn · `InvoicePreview.jsx` | BV-KET-THUC-VI-LE · BV-IN-DU-PHONG-LAM-TRON | I6 · I7 |
 | `bat_bien.js` I21 | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
 **Kết quả cuối (17.12 tối, HEAD ea0aaaea): ĐỐI CHỨNG thu_LAMTRON1 XANH 63/0 · TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
 Đổi ca bắt sau lần chạy đầu (17.12 tối: 38 BẮT · 3 SỐNG): BV-MA-BILL-CHO → **I1** (B1d xanh vì đơn vãng lai luôn được sinh mã ở khối sau giao dịch — chỉ khác
@@ -197,6 +201,25 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4): thêm cổng "khách đưa đủ" ở đường phiên thì grep mọi đường ghi `cash_received` / `change_amount` (đường thẳng POST /orders) và thêm cùng cổng hoặc chặn đường đó.
 ```
 
+### Vòng sửa 1 (17.12 tối)
+| Lỗi soát | Xử lý | Ca / đột biến |
+|---|---|---|
+| 1 phiên nạp / gift không tròn chưa có ca | thêm ca phiên tiền mặt nạp 100.500 (có TK) + gift 100.500 (vãng lai) | B12b · B12c — VS-PHIEN-NAP-VAN-TRON · VS-KHONG-TRON-BO-NAP · VS-KHONG-TRON-BO-GIFT |
+| 2 `lam_tron.tong` chưa có ca | D2 thêm tong 2.500 (viết tay 2.250 + 1.249 − 999); đo chênh quanh bán / huỷ / đơn thử | D2 · I4 · I5 — VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY · VS-LT-TONG-GOM-THU |
+| 3 đột biến "làm tròn mọi cách trả" | thêm vào bộ đột biến | B9 — VS-TRON-MOI-CACH-TRA |
+| 4 POST /orders không kiểm khách đưa | `orders.js` cùng cổng `TIEN_KHACH_DUA_THIEU` khi có làm tròn ≠ 0 và có ghi tiền khách đưa (không ghi → như cũ; tròn sẵn → như cũ) | B11b · B11c (K5 tròn xuống) — BV-THANG-KHACH-DUA · VS-THANG-SO-THO · VS-THANG-SIET |
+| 5 thu_LAMTRON1 chưa vào `npm test` | `kiem_tra_truoc_khi_giao.js` thêm `chayBaiThat('cong_cu/thu_LAMTRON1.js', MT_SACH)` (THÊM phép, §6) | `npm test` |
+| 6 ba vị từ nạp / gift | máy chủ: `taoDonGoc` gọi `donKhongLamTron({ goi_nap_id, gift_card })` — một hàm cho phiên + đơn. Quầy (`BanHangMoi` / `ThuTien`) chỉ hiển thị, giữ cờ sẵn có của màn (không import được hàm máy chủ) | VS-TAO-DON-NAP-TRON (mẫu mới) |
+| 7 tờ dự phòng `InvoicePreview` | thêm dòng "Làm tròn (tiền mặt) ±" + "Tiền mặt thu" khi `lam_tron` ≠ 0 | I7 (soi tĩnh — JSX không chạy được trong bài, như thu_GIAMDOT1 C12b) — BV-IN-DU-PHONG-LAM-TRON |
+| 8 màn kết thúc "còn 0" | `BanHangMoi` cộng `lam_tron` khi `tien_le_trang_thai = 'vao_vi'` (đọc đơn vừa ghi) | I6 (soi tĩnh) — BV-KET-THUC-VI-LE |
+| 9 `tiers.js` GET còn round_to · doiSoat require routes · de_xuat_* | KHÔNG sửa trong việc này — GET /tiers trả round_to được 6 bài cũ dùng làm dữ liệu giả (thu_ANHAPP1 / ANHTHE1 / ANHXEM1 / HANG1 / KHTHE1) + NHATKYCAIDAT1 T11g khoá chụp `tier_round_to`: dọn là đổi 6 bài ngoài mục tiêu → Phát hiện. 3 file `de_xuat_*` giữ làm hồ sơ (chat đã duyệt theo đúng file đó) | — |
+| nghi ngờ thưởng nạp ở thu hồi tiền lẻ | giữ chia theo tỉ lệ: bất biến ví (bat_bien.js "thưởng trong 0…số dư") được giữ bởi chính cách chia này; ép `thuong: 0` có thể làm thưởng > số dư khi ví về âm (X6) → Phát hiện | — |
+| nghi ngờ báo cáo ngày "Tiền mặt" | không đổi — phiếu mục 8: doanh thu báo cáo = tiền hàng; két = Đối soát → Phát hiện (chủ quán quyết có thêm dòng ở Báo cáo) | — |
+| nghi ngờ ví cho SĐT lạ | `ghiVi` tạo ví cho SĐT chưa có từ trước việc này (trả ví / hoàn); quầy chỉ chọn khách có sẵn → Phát hiện | — |
+- Bài thêm 8 ca (63 → 71): gốc 11 · 60 hỏng; HEAD 71/0. Lần đầu I6 đỏ oan (mẫu dò 1 dòng, code 2 dòng — K2) → sửa mẫu; I5 xanh oan trên gốc
+  (undefined === undefined — K3) → thêm `typeof number`.
+- Mẫu `TRON_O` trong `dot_bien.py` đổi theo dòng mới của `orders.js` (K4 TU-CHAY-5: đổi code → neo đột biến).
+
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
   Python đi vòng người gác — đã hoàn lại).
@@ -204,6 +227,15 @@ BÀI HỌC:
   (Q2 thiếu `thu_gia_lap.js` → phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
 
 ## Phát hiện
+- (vòng sửa 1) `server/routes/tiers.js` GET vẫn trả `round_to` / `round_mode`, `ROUND_ALLOWED`, nhật ký chụp `tier_round_*`: không còn màn nào dùng; dọn ở việc
+  sau (kéo theo dữ liệu giả của thu_ANHAPP1 / ANHTHE1 / ANHXEM1 / HANG1 / KHTHE1 và NHATKYCAIDAT1 T11g).
+- (vòng sửa 1) `server/utils/doiSoat.js` require `../routes/signup-codes` (docCauHinhNhanDiem) — ngược tầng (LUAT §3); chuyển hàm sang utils ở việc sau.
+- (vòng sửa 1) Thu hồi tiền lẻ đơn thử (`huyTienLe`) chia phần trừ theo tỉ lệ thưởng nạp của ví (`ghiVi` mặc định) trong khi lúc cộng là tiền nạp — lệch vài đồng
+  giữa ngăn thưởng / nạp ở khách có thưởng; giữ vì bất biến "thưởng trong 0…số dư". Chủ quán muốn khác thì mở việc.
+- (vòng sửa 1) Báo cáo ngày (`reports.js`, `Reports.jsx`) ô "Tiền mặt" = `cash_amount` (tiền hàng phần tiền mặt), không gồm làm tròn; két thật ở màn Đối soát.
+  Chủ quán muốn Báo cáo có dòng "Làm tròn tiền mặt" thì mở việc.
+- (vòng sửa 1) `ghiVi` tạo ví cho SĐT chưa có trong `pos_customers` (có từ trước — mọi đường trả / hoàn ví); làm tròn vào ví đi cùng đường đó.
+- (vòng sửa 1, có từ trước) `thu_QUATANG1.js` trên HEAD 115 · 3 hỏng (D1, D2 "PHIEN_BAN 35", M2), không trong `npm test` — agent soát báo.
 - (17.12 chiều) Số phép bản mẫu thật là 326 (nay 345), không phải 186 như `CLAUDE.md` §3 / §9 ghi — `CLAUDE.md` máy không sửa; chat sửa khi ghi sổ.
 - (17.12 chiều) Chat chốt (b76935e3): 1a gộp trước 1b được (chưa khai trương 21.12; 1b phải gộp trước 21.12). Màn giỏ của màn khách chưa hiện số đã tròn →
   làm ở MANKHACH-2b.
