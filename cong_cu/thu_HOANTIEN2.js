@@ -484,11 +484,15 @@ async function main() {
     k('H30a I19 · I8 · I1 không có dòng lệch sau mọi khoản hoàn của bài (≥ 15 khoản)', soKhoan >= 15 && lech.length === 0, `${soKhoan} khoản · ${lech.slice(0, 3).join(' | ')}`);
     // H30c I19 CỘNG khoản hoàn tiền mặt / CK: dòng sổ hoàn dựng tay vượt số khách đã trả → I19 báo đúng đơn đó (gỡ dòng ngay sau khi đo)
     const vuot = await ban(20000);
-    const idV = Number((await db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, so_tien, cach, nguoi, luc)
-      VALUES (?, -990001, ?, 25000, 'tien_mat', 'thu_ht2', ?)`, [vuot.id, vuot.code, `${HOM_NAY}T09:00:00`])).lastInsertRowid);
-    const l19 = await B.I19(ql);
-    await db.run('DELETE FROM pos_hoan_tien WHERE id = ?', [idV]);
-    k('H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó', l19.some((x) => x.startsWith(`đơn ${vuot.code}:`)), l19.join(' | ').slice(0, 200));
+    let l19 = [], idV = null, loiV = '';   // kho chưa có sổ (code gốc) → ca ĐỎ kèm lỗi, khối H30 chạy tiếp tới các ca Q13
+    try {
+      idV = Number((await db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, so_tien, cach, nguoi, luc)
+        VALUES (?, -990001, ?, 25000, 'tien_mat', 'thu_ht2', ?)`, [vuot.id, vuot.code, `${HOM_NAY}T09:00:00`])).lastInsertRowid);
+      l19 = await B.I19(ql);
+    } catch (e) { loiV = e.message; }
+    if (idV) await db.run('DELETE FROM pos_hoan_tien WHERE id = ?', [idV]);
+    k('H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó', !loiV && l19.some((x) => x.startsWith(`đơn ${vuot.code}:`)),
+      loiV || l19.join(' | ').slice(0, 200));
     datGio(`${NGAY_BAN}T10:00:00`);
     const d = await ban(50000, { sl: 2 });
     const truocBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
