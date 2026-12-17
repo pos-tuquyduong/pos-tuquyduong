@@ -66,7 +66,9 @@ async function dungDuLieu(c) {
   c.taoDon = async (ten, body, ai = 'chu') => {
     const r = await donQuay(ai, body);
     if (!r.success) throw new Error(`không tạo được đơn "${ten}": HTTP ${r.status} ${r.error || ''}`);
-    return { ...(await db.queryOne('SELECT * FROM pos_orders WHERE id = ?', [r.order.id])), ma: r.order.signup_code };
+    // LAM-TRON-1b (S7, chủ quán duyệt): đơn có SĐT — POST /orders KHÔNG trả signup_code (tờ dự phòng không in ô mã); mã vẫn ghi trong kho → đọc từ kho
+    const ma = (await db.queryOne('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [r.order.id]))?.code ?? null;
+    return { ...(await db.queryOne('SELECT * FROM pos_orders WHERE id = ?', [r.order.id])), ma };
   };
   c.thu = async (ai, id, cach, soTien) => {
     const r = await goi(ai, 'POST', `/orders/${id}/pay-debt`, { payment_method: cach, amount: soTien });
