@@ -17,7 +17,7 @@
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
-const { getNow, isValidPhone } = require('./helpers');
+const { getNow, isValidPhone, TIEN_TO_XOA_TK } = require('./helpers');
 const { BALANCE_SQL } = require('./diemKhach');   // MỘT vị từ "điểm còn hạn" với /diem
 const { ghiVi, chotQuaHetHan } = require('../routes/wallets');
 const { hanCacHang } = require('./membershipStatus');
@@ -26,7 +26,7 @@ const { ghiDongThe } = require('../routes/membership');
 const { soTienHoanGoi } = require('./tienDaTra');
 
 const KHOA_CONG_TAC = 'kh_cho_xoa_tai_khoan';   // pos_settings: '0' = tắt (hai cửa App 404); thiếu / khác = bật (mặc định BẬT)
-const TIEN_TO = 'XOA-';
+const TIEN_TO = TIEN_TO_XOA_TK;   // một chỗ — utils/helpers.js (cùng vị từ coTaiKhoan)
 const LY_DO = 'khách tự xoá tài khoản';
 const NGUOI = 'app_kh';
 const khoaAnDanh = (id) => `${TIEN_TO}${id}`;
