@@ -838,3 +838,49 @@ BÀI HỌC:     KHOÁ 7 (6 + 6b đã làm) · đề xuất KHOÁ 2 · NGUYÊN T�
    tệp … (ngày đơn cuối …)"; đề xuất: Đối soát hiện dòng đó làm mốc "sổ bắt đầu từ tệp" (việc sau).
 2. Phiên App đóng sau giờ sao lưu: đề xuất tăng `phien_so` mọi khách ở chế độ sổ tiền (buộc đăng nhập lại) — đổi bảng B ≠ A nên diễn tập phải nới đúng cột đó.
 3. Gộp nhánh này SAU KENH-1b (Q2), rồi thêm đơn sàn vào diễn tập.
+4. Cổng PR mục A13 cho mỗi lệnh kiểm 15 phút (`tu_chay/cong.js`, `timeout: 900000`); `--day-du` trên máy mây này mất ~17,7 phút (đo dưới) — đề xuất: đo
+   lại trên máy chạy cổng thật (GitHub), nếu cũng sát / vượt thì chủ quán quyết nâng hạn hoặc tách bộ kiểm (máy KHÔNG tự nới — K8).
+
+## Cổng (`node tu_chay/cong.js chay`, bước 11.4 — HEAD f1e00057, cây sạch)
+**Lần 1 — mốc theo skill `5921e58^`:**
+```
+✗ [A13] `npm test` đỏ:
+> pos-system-turso@2.3.0 test
+> node kiem_tra_truoc_khi_giao.js
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BAO1b.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BH2.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DOISOAT1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN2.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_HD1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_LAMTRON1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_TOPPING1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_UUDAI1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_gia_lap.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 11 lý do
+```
+Truy nguyên (K2 — truy trước, sửa sau): nhánh ghép main ở `992d96f` (cha: `8139b05` + `62fefec9`) SAU commit PHIEU, nên mốc `5921e58^` kéo cả bài thử
+của PR #241 / #242 vào diff — `git diff --name-only 5921e58^ 62fefec9 -- cong_cu | grep thu_` ra đúng 9 tệp trên (không tệp nào của việc này).
+Mốc đúng là phía main của commit ghép `62fefec9` (cổng thật trên GitHub so với main; người soát vòng 3 cũng dùng mốc này).
+
+**Lần 2 — mốc `62fefec9`:**
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOIPHUC1_dien_tap.js` chạy trên gốc in 9 ca ≠ 25 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên A13 (đo, không đoán — K1): lời đỏ không có dòng nào của bộ kiểm (bộ kiểm chỉ in ở cuối) — khớp với bị CẮT ở hạn 900 s của `cong.js` A13.
+Đo trên cùng HEAD, máy không chạy việc khác: `node kiem_tra_truoc_khi_giao.js --day-du` → **PASS 237 · FAIL 0 · CẢNH BÁO 2**, dist KHỚP, thời gian
+**1064 s (~17,7 phút)** (`date +%s` 1797521132 → giờ ghi tệp kết quả 1797522196). Phần của việc này trong đó: bài nhanh 15 s + diễn tập 6 s (đo riêng)
+→ không có việc này vẫn ~17,4 phút > 15 phút: vượt hạn là của máy mây (chậm), có từ trước, không do mã. `npm test` (lần 1 cũng bị cắt) chạy tay sau đó:
+PASS 232 · FAIL 0 (~19 phút lúc máy còn tiến trình con của cổng); ở lần 2 nó qua trong hạn. Cảnh báo A16 của diễn tập: trên gốc máy B sập (chưa có
+`mayTrong`) nên chỉ in 9 ca — đúng "bài dừng sớm trên gốc" (bằng chứng ở `bang_chung_do.txt`). KHÔNG nới hạn cổng (K8) — chủ quán quyết (mục 4 trên).
+Kết luận: cổng CHƯA ĐẠT trên máy mây này — lần 2 chỉ còn đúng một ✗ (A13 `--day-du` quá giờ); không có ✗ nào khác.
+
+Phát hiện (khung — ngoài Phạm vi, đề xuất KHOÁ cho chat): skill bước 4 / 11.4 lấy mốc `<PHIEU đầu>^` — sai khi nhánh đã ghép main sau PHIEU (kéo
+bài của PR khác vào A16). Đề xuất: `tu_chay/skill_lam_viec.md` + `/ra-soat` + `/soat-bao-mat` dùng mốc = phía main của commit ghép mới nhất khi có
+(hoặc `git merge-base` với main); ca đỏ: nhánh có commit ghép main sau PHIEU → cổng mốc cũ đỏ A16 ở bài không thuộc việc.
+
+HEAD ĐÃ KIỂM: f1e00057
