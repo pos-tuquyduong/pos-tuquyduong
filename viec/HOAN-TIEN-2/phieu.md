@@ -78,3 +78,12 @@ có
 - (17.12 15:15) Thêm ĐÚNG TÊN các file luật vào Phạm vi (người gác không mở file luật bằng glob — bài học LAM-TRON-1 Q2/Q3). Bất biến mới (nếu có) đặt tên `I23` (I21 LAM-TRON,
   I22 KENH-1b đã giữ chỗ). Q9 / Q12 đã trả lời ở mục duyệt trên. Code bắt đầu NGAY (KENH-1a, LAM-TRON-1a, LAM-LAI-1 đều đã gộp; chat đã ghép main d921b620).
   Câu "Phát hiện ngoài phiếu" (đền bù khách không SĐT không vào sổ): ghi Phát hiện, KHÔNG sửa trong phiếu này.
+
+## Chat trả lời C1–C5 (17.12.2026 19:40, chat POS bàn 51) — LUẬT
+- **C1** phiếu này = 2a (máy chủ + bất biến), gộp trước; chat mở `HOAN-TIEN-2b` (bản mẫu + màn quầy + in phiếu chi; duyệt chung trả `hoan`) sau khi 2a gộp.
+- **C2** CÓ — người không có `approve_refund` không hiện trong danh sách người duyệt hoàn tiền và không duyệt được (một vị từ cho danh sách + cổng; chủ quán luôn được).
+- **C3** giữ: điểm thu lại cộng dồn theo tỉ lệ đã hoàn, không bao giờ âm.
+- **C4** ĐỒNG Ý vòng sửa 4 trong phiếu này, đúng (a) + (b) máy đề xuất: chủ quán làm thẳng → người duyệt = chính chủ quán, chỉ chủ quán thấy số tài khoản; ca thử +
+  đột biến BV- / VS-; 4 lỗi nhẹ; `cong.js chay`; soát bảo mật (8b); báo cáo 7 mục. Sau vòng 4: **chat soát thay** (không gọi agent soát nữa) — LUAT §6.5.
+- **C5** ĐỒNG Ý — người xem ảnh biên lai = người được gắn ảnh (người duyệt khoản đó + chủ quán, vị từ `QUYEN_ANH` có sẵn); người khác → 403. Ca thử + đột biến.
+  (Lý do chat quyết thay: cả hai là vá lộ thông tin khách theo hướng CHẶT hơn, không đổi luật tiền chủ quán đã duyệt; chủ quán muốn khác thì báo chat.)
