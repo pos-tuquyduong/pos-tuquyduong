@@ -16,6 +16,8 @@ const { getToday } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
 const { sqlDonNap, ID_NAP_TU } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
+const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền vẫn ở ngày bán, phần hoàn trừ ở NGÀY HOÀN
+const DT = sqlTinhDoanhThu('pos_orders');
 
 const router = express.Router();
 
@@ -33,13 +35,13 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         COUNT(*) as total_orders,
         SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_orders,
         SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_orders,
-        SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as total_revenue,
-        SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as cash_revenue,
-        SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as transfer_revenue,
-        SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as balance_revenue,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as san_revenue,
-        SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as total_discount,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
+        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as total_revenue,
+        SUM(CASE WHEN ${DT} THEN cash_amount ELSE 0 END) as cash_revenue,
+        SUM(CASE WHEN ${DT} THEN transfer_amount ELSE 0 END) as transfer_revenue,
+        SUM(CASE WHEN ${DT} THEN balance_amount ELSE 0 END) as balance_revenue,
+        SUM(CASE WHEN ${DT} THEN COALESCE(san_tra, 0) ELSE 0 END) as san_revenue,
+        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount,
+        SUM(CASE WHEN ${DT} THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
         SUM(CASE WHEN status = 'completed' AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
       FROM pos_orders
       WHERE DATE(created_at) = ? AND (customer_package_id IS NULL OR total > 0) AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
@@ -87,6 +89,10 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
       ORDER BY o.created_at DESC
     `, [date]);
 
+    // HOAN-TIEN-2 Q13 cách B: "Hoàn trả" theo NGÀY HOÀN (đơn #, ngày bán) → "Doanh thu thuần" = tiền bán − hoàn trả
+    const hoanTra = await query(`SELECT h.ma_don, h.ngay_ban, h.so_tien, h.cach, h.nguoi, h.luc, h.nguoi_ban FROM ${SQL_HOAN_TRA} AND DATE(h.luc) = ? ORDER BY h.id`, [date]);
+    const tongHoan = hoanTra.reduce((t, h) => t + Number(h.so_tien), 0);
+
     // GIAO-3 G1: "Thực thu" = tiền thật quán nhận trong ngày — ĐÚNG hàm soSach của Đối soát (tiền mặt ròng + chuyển khoản ròng); màn chỉ hiện.
     const { tien_vao: vao } = await doiSoat.soSach(date, date);
 
@@ -94,6 +100,8 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
       date,
       thuc_thu: vao.tien_mat + vao.chuyen_khoan,
       order_stats: orderStats,
+      hoan_tra: { tong: tongHoan, dong: hoanTra.map((h) => ({ ...h, so_tien: Number(h.so_tien) })) },
+      doanh_thu_thuan: Number(orderStats?.total_revenue || 0) - tongHoan,
       package_stats: packageStats,
       balance_stats: balanceStats,
       top_products: topProducts,
@@ -133,12 +141,12 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
       SELECT 
         strftime('${dateFormat}', created_at) as period,
         COUNT(*) as order_count,
-        SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as revenue,
-        SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as cash,
-        SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as transfer,
-        SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as balance,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as san,
-        SUM(CASE WHEN status = 'completed' THEN discount ELSE 0 END) as discount
+        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
+        SUM(CASE WHEN ${DT} THEN cash_amount ELSE 0 END) as cash,
+        SUM(CASE WHEN ${DT} THEN transfer_amount ELSE 0 END) as transfer,
+        SUM(CASE WHEN ${DT} THEN balance_amount ELSE 0 END) as balance,
+        SUM(CASE WHEN ${DT} THEN COALESCE(san_tra, 0) ELSE 0 END) as san,
+        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as discount
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
       GROUP BY period
@@ -149,21 +157,31 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
     const totals = await queryOne(`
       SELECT 
         COUNT(*) as total_orders,
-        SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as total_revenue,
-        SUM(CASE WHEN status = 'completed' THEN cash_amount ELSE 0 END) as total_cash,
-        SUM(CASE WHEN status = 'completed' THEN transfer_amount ELSE 0 END) as total_transfer,
-        SUM(CASE WHEN status = 'completed' THEN balance_amount ELSE 0 END) as total_balance,
-        SUM(CASE WHEN status = 'completed' THEN COALESCE(san_tra, 0) ELSE 0 END) as total_san
+        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as total_revenue,
+        SUM(CASE WHEN ${DT} THEN cash_amount ELSE 0 END) as total_cash,
+        SUM(CASE WHEN ${DT} THEN transfer_amount ELSE 0 END) as total_transfer,
+        SUM(CASE WHEN ${DT} THEN balance_amount ELSE 0 END) as total_balance,
+        SUM(CASE WHEN ${DT} THEN COALESCE(san_tra, 0) ELSE 0 END) as total_san
       FROM pos_orders
       WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
     `, [from, to]);
+
+    // HOAN-TIEN-2 Q13: hoàn trả theo kỳ của NGÀY HOÀN; kỳ chỉ có hoàn (không bán) vẫn có dòng
+    const hoan = await query(`SELECT strftime('${dateFormat}', h.luc) AS period, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}
+      AND DATE(h.luc) >= ? AND DATE(h.luc) <= ? GROUP BY period`, [from, to]);
+    const theoKy = new Map(sales.map((r) => [r.period, r]));
+    for (const h of hoan) if (!theoKy.has(h.period)) theoKy.set(h.period, { period: h.period, order_count: 0, revenue: 0, cash: 0, transfer: 0, balance: 0, san: 0, discount: 0 });
+    const hoanKy = new Map(hoan.map((h) => [h.period, Number(h.n)]));
+    const dsKy = [...theoKy.values()].sort((a, b) => String(a.period).localeCompare(String(b.period)))
+      .map((r) => ({ ...r, hoan_tra: hoanKy.get(r.period) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (hoanKy.get(r.period) || 0) }));
+    const tongHoan = hoan.reduce((t, h) => t + Number(h.n), 0);
 
     res.json({
       from,
       to,
       group_by,
-      sales,
-      totals
+      sales: dsKy,
+      totals: { ...totals, total_hoan_tra: tongHoan, total_doanh_thu_thuan: Number(totals?.total_revenue || 0) - tongHoan }
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -275,7 +293,7 @@ router.get('/staff', authenticate, checkPermission('view_reports'), async (req, 
       SELECT 
         created_by as staff,
         COUNT(*) as order_count,
-        SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END) as revenue,
+        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
         SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_count
       FROM pos_orders
       WHERE NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
@@ -294,8 +312,13 @@ router.get('/staff', authenticate, checkPermission('view_reports'), async (req, 
     sql += ` GROUP BY created_by ORDER BY revenue DESC`;
 
     const staffStats = await query(sql, params);
+    // HOAN-TIEN-2 Q13: hoàn trả của đơn người đó bán, theo NGÀY HOÀN trong kỳ
+    const hoan = await query(`SELECT o.created_by AS staff, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}${from ? ' AND DATE(h.luc) >= ?' : ''}${to ? ' AND DATE(h.luc) <= ?' : ''}
+      GROUP BY o.created_by`, params);
+    const hoanNguoi = new Map(hoan.map((h) => [h.staff, Number(h.n)]));
+    for (const h of hoan) if (!staffStats.some((r) => r.staff === h.staff)) staffStats.push({ staff: h.staff, order_count: 0, revenue: 0, cancelled_count: 0 });
 
-    res.json(staffStats);
+    res.json(staffStats.map((r) => ({ ...r, hoan_tra: hoanNguoi.get(r.staff) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (hoanNguoi.get(r.staff) || 0) })));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
