@@ -26,7 +26,7 @@ const banHang = require("../kho/banHang");   // KHO-3a: bán trừ kho POS trong
 const kenhDuLieu = require("../kenh/duLieu");   // KENH-1a: đơn sàn — một vị từ laDonKenh cho huỷ / xoá
 const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
 const { ghiVi, loiGhi, ghiHoan, khaDungVi, trongGiaoDich } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
-const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
+const { soTienHoan, traLuotMa, tienMatHoan } = require("../utils/tienDaTra"); // P26c · HOAN-TIEN-2: tienMatHoan (LAM-TRON-1) dời về đây
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
@@ -1861,14 +1861,6 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
 // pos_hoan_tien_mat: tiền mặt từ két (lối duy nhất lấy tiền mặt ra khỏi két) hoặc — HUY-LIEN-2, chủ quán "đã hoàn tiền ngoài máy" đơn giao
 // (`huy.hoanNgoai`) — chuyển khoản từ tài khoản quán (cột cach). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat, chuyen_khoan }.
 /** Phép chia khoản hoàn của huỷ (`huy` khác null) / xoá đơn — CHỈ ĐỌC. hoanVi ghi theo nó; HUY-LIEN-2 B6: hộp Cần duyệt hiện số hoàn ngoài máy (`ngoaiVi`). */
-/** LAM-TRON-1: tiền mặt khách thật đã đưa mà còn phải trả lại khi huỷ = cash_amount + lam_tron, trừ phần lẻ đã vào ví / đã nhận qua mã (để nguyên trong
- *  ví — chủ quán X4). Vãng lai −250 → 42.000; chờ nhận (cho / huy) → 43.000; có TK vào ví → 42.750. Đơn cũ (NULL) = cash_amount.
- *  HOAN-TIEN-2: MỘT hàm cho huỷ, trần hoàn có duyệt và trần soTienHoan (utils/tienDaTra.js gọi lười). */
-function tienMatHoan(order) {
-  const lt = Number(order.lam_tron || 0);
-  const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
-  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);
-}
 async function chiaHoan(tx, order, huy = null) {
   const meTra = order.parent_phone ? Number(order.parent_balance_amount || 0) : 0;
   const viCon = Number(order.balance_amount || 0), tienMat = tienMatHoan(order), ck = Number(order.transfer_amount || 0);
@@ -2296,4 +2288,3 @@ module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: du
 module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
 module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn
 module.exports.huyTienLe = huyTienLe;   // HOAN-TIEN-2: khoản hoàn có duyệt đóng tiền thừa chờ nhận — cùng hàm huỷ
-module.exports.tienMatHoan = tienMatHoan;   // HOAN-TIEN-2: tiền mặt khách đưa còn trả lại — MỘT hàm (utils/tienDaTra.js, server/hoan/)
