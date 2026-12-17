@@ -456,6 +456,71 @@ BÀI HỌC:
    có "quán bớt cho khách vãng lai" tăng 250đ (`DoiSoat.jsx` khối LAM-TRON-1).
    (Bước 1: ô mã in "MÃ VOUCHER · tiền thừa +250đ …" — `utils/hoaDon.js` `ma_tien_thua`.)
 
+## Soát bảo mật
+`/soat-bao-mat` lần 1 (17.12 khuya, HEAD `b89bc875` + trạng thái vòng sửa 4; diff `7b5369b^..HEAD` bỏ `client/dist`). Bước 2 (tìm lỗ hổng): **0 lỗ hổng** trước lọc
+→ không có bước 3 (lọc báo nhầm) → **0 sau lọc**. Nguyên văn báo cáo subagent (trong khung để tiêu đề của báo cáo không tách mục của trang này):
+
+```markdown
+## Kết quả: Không tìm thấy lỗ hổng nào đủ tin cậy (≥ 0,7)
+
+Mình chỉ đọc, không sửa file nào. Phần soát là đoạn `git diff 7df80bf HEAD -- server client/src`: 24 file code. Các commit LAM-TRON-1 trước bản ghép main chỉ có kế hoạch và trạng thái. Phần do ghép main (7df80bf và cha thứ hai) mình không soát, chỉ xem chỗ nó tương tác với LAM-TRON-1.
+
+### Những bề mặt đã soát và vì sao không phải lỗi
+
+**1. Tiền do máy khách gửi lên — `server/routes/orders.js` (taoDonGoc, khoảng dòng 1107–1131)**
+- `tron` được tính từ `cash_amount`, và `cash_amount` đã qua cổng có sẵn: tổng tiền trả phải khớp `total` do máy chủ tự tính, lệch tối đa ±1 (dòng 1108–1119), cộng cổng `TRA_KET_HOP` ở dòng 294.
+- Số làm tròn do máy chủ tự tính bằng `utils/lamTron.js`, không đọc số làm tròn nào máy khách gửi.
+- Khách có tài khoản được cộng tối đa 999đ vào ví. Đó đúng là phần tiền mặt khách đã đưa thêm, nên không ai được lợi.
+  - Dòng ví loại `tien_le` không phải `topup`, nên không ăn thưởng nạp.
+  - Điểm vẫn tính trên `cash_amount` chưa làm tròn.
+- `tienTraLai` (tiền trả lại khách) giờ do máy chủ tự tính khi có `cash_received`. Đây là siết thêm, không nới.
+
+**2. Phiên tiền mặt — `server/utils/giuCho.js` (dòng 41–44, 183–189) và `server/routes/thanh-toan.js:109`**
+- `tienMatThu(p)` dùng cùng hàm làm tròn.
+- Phiên tiền mặt chỉ chốt được qua `POST /phien/:id/chot` (có `authenticate`) hoặc xác nhận tay.
+- Webhook tiền về chỉ tìm phiên có `cach = 'payos'` (thanh-toan.js khoảng dòng 197–199). Vì vậy một khoản chuyển khoản không thể chốt phiên tiền mặt rồi kéo theo tiền lẻ được cộng vào ví.
+
+**3. Huỷ và hoàn tiền — `orders.js` (`tienMatHoan` ở 1866, `huyTienLe` ở 1900, gọi ở 2012 trước `hoanVi` ở 2024)**
+- Cả hai câu chuyển trạng thái `'cho'→'huy'` và `'vao_vi'→'huy'` đều có điều kiện ngay trong câu ghi và kiểm `changes`.
+- Đã tính tay ba trường hợp: khách vãng lai tròn xuống, khách vãng lai đang chờ nhận tiền thừa, khách có tài khoản. Cả ba hoàn đúng số khách đã trả, không có đường hoàn hai lần.
+- Thu hồi tiền lẻ của đơn thử nằm trong cùng giao dịch.
+
+**4. Lộ mã bill (mã này sẽ thành "chìa khoá nhận tiền thừa" ở 1b)**
+- `dungMaNhanDiem` (hoaDon.js:69) trả `null` cho mọi đơn có SĐT. Trạng thái `'cho'` chỉ có ở đơn vãng lai (không SĐT).
+- App KH chỉ dựng hoá đơn cho đơn của chính khách (`donApp.js:572–578` → `dongHoaDonKhach`), nên không lộ mã của đơn người khác.
+- `GET /hoa-don/:id` cần JWT nhân viên.
+- Trong diff chưa có đường nào cho khách nhận tiền thừa (grep `'tien_thua'` / `da_nhan` của đơn ra 0 chỗ ghi). Bề mặt đoán mã để rút tiền chưa tồn tại ở nhánh này.
+
+**5. SQL injection — `server/utils/doiSoat.js`**
+- `cot` là hằng số.
+- `hanLe` (từ cài đặt `nhandiem_han_gio`) và `bayGio` đều truyền qua tham số `?`.
+- `docCauHinhNhanDiem(q)` chỉ được gọi nội bộ, không route nào nhận `q` từ yêu cầu.
+
+**6. Hạng thẻ — `server/routes/tiers.js` và `server/utils/nhatKyCaiDat.js`**
+- Chỉ bỏ phần ghi `tier_round_*`. Cổng `authenticate` + `checkPermission('manage_promotions')` + PIN vẫn còn nguyên.
+
+**7. Client — `client/src` (BanHang, InvoicePrint, InvoicePreview, DoiSoat, Orders, HangThe, utils/hoaDon.js)**
+- Toàn bộ là React, chỉ hiển thị. Không có `dangerouslySetInnerHTML`, không thêm `fetch` trần.
+- Mọi số tiền màn hình tính ra đều được máy chủ tính lại.
+
+**8. Còn lại**
+- `lichSuVi.js` và `LOAI_TINH_VAO_VI` trong `wallets.js` chỉ để phân loại và đối soát.
+- `manKhach.js` chỉ hiện số tiền mặt đã làm tròn trên màn khách.
+- Bước nâng cấp `090` chỉ thêm cột.
+
+### Ghi chú về tính đúng (không phải bảo mật, chưa đánh giá kỹ)
+Đường xoá đơn (`orders.js:2222`, `hoanVi(..., "xóa")` không truyền `huy`) không gọi `huyTienLe`. Đơn vãng lai đang ở trạng thái `'cho'` mà bị xoá thì vẫn giữ `'cho'` nếu bản ghi đơn còn. Hiện vô hại vì `dungMaNhanDiem` lọc `status === 'completed'`, và chưa có đường nhận tiền thừa. Phần 1b (cửa nhập mã nhận tiền thừa) nên chốt lại chỗ này.
+
+### Chưa kiểm
+- Mình không chạy bài thử hay dựng máy chủ — mọi kết luận ở trên đều từ đọc code.
+- Không soát phần thay đổi do ghép main (KENH-1a, BH-3, ANH-O-2).
+- Không soát `client/dist`.
+```
+
+(Phiên chính: ghi chú "xoá đơn giữ `cho`" là X12 chủ quán duyệt "xoá đơn giữ như cũ" — đưa vào Phát hiện cho 1b.)
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
   Python đi vòng người gác — đã hoàn lại).
@@ -475,6 +540,8 @@ BÀI HỌC:
   thành một prop ở việc sau (phải sửa 8 bài cũ dựng ThuTien).
 - (vòng sửa 2) `orders.js` `ghiMaBill` trả null sau 5 lần trùng mã → đơn vãng lai `cho` ghi mà không có mã nhận tiền thừa (xác suất ~0). Đề xuất: ném lỗi
   trong giao dịch khi `cho` mà không có mã (cùng hành vi I1); ca đỏ: tiêm `server/utils/voucherCode.js` qua `require.cache` trả mã đã có (khuôn ketNoiKho của bài).
+- (soát bảo mật) Xoá đơn (`orders.js` DELETE, `hoanVi(..., "xóa")`) không gọi `huyTienLe` → đơn vãng lai `cho` bị xoá vẫn giữ `cho` (X12: xoá đơn giữ như cũ).
+  Hiện vô hại (`dungMaNhanDiem` lọc `completed`, chưa có cửa nhận tiền thừa) — 1b phải chặn nhận tiền thừa của đơn không còn `completed`.
 - (vòng sửa 4) Tờ in dự phòng (InvoicePreview — chỉ khi tải hoá đơn máy chủ hỏng) của đơn vãng lai `cho` không in MÃ nhận tiền thừa: `GET /orders/:id`
   (`SELECT * FROM pos_orders`) không có `signup_code`. Có từ trước (mã ưu đãi cũng vậy). In lại từ Lịch sử đơn đi đường HD-1 có đủ mã. Thuộc 1b (cửa nhận
   tiền thừa) — máy KHÔNG tự đặt câu mới in cho khách trên bill (màn In là bản vẽ đã chốt, `CLAUDE.md` §9). "Số dư ví sau đơn" cũng không có trong dòng đơn.
