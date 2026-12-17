@@ -1224,9 +1224,9 @@ async function taoDonGoc(req, res, phien = null) {
           cash_received, change_amount,
           payment_status, due_date,
           customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount, giam_dot,
-          lam_tron, tien_le_trang_thai,
+          lam_tron, tien_le_trang_thai, discount_code_id,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1240,7 +1240,7 @@ async function taoDonGoc(req, res, phien = null) {
           cash_received || 0, tienTraLai || 0,
           finalPaymentStatus, due_date || null,
           customer_package_id || null, tienHangDiemDon, giamShip, quaDon, giamDot,
-          tron ? tron.lam_tron : null, tron?.trang_thai ?? null,
+          tron ? tron.lam_tron : null, tron?.trang_thai ?? null, discountCodeId || null,   // MA-GIAM-2: id mã đã tiêu (traLuotMa trả theo id)
           notes || null, req.user.username, now,
         ],
       );
@@ -1862,7 +1862,8 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
 // (`huy.hoanNgoai`) — chuyển khoản từ tài khoản quán (cột cach). Xoá đơn không truyền `huy` → y như cũ (K5). Trả { tai_khoan, tien_mat, chuyen_khoan }.
 /** Phép chia khoản hoàn của huỷ (`huy` khác null) / xoá đơn — CHỈ ĐỌC. hoanVi ghi theo nó; HUY-LIEN-2 B6: hộp Cần duyệt hiện số hoàn ngoài máy (`ngoaiVi`). */
 /** LAM-TRON-1: tiền mặt khách thật đã đưa mà còn phải trả lại khi huỷ = cash_amount + lam_tron, trừ phần lẻ đã vào ví / đã nhận qua mã (để nguyên trong
- *  ví — chủ quán X4). Vãng lai −250 → 42.000; chờ nhận (cho / huy) → 43.000; có TK vào ví → 42.750. Đơn cũ (NULL) = cash_amount. */
+ *  ví — chủ quán X4). Vãng lai −250 → 42.000; chờ nhận (cho / huy) → 43.000; có TK vào ví → 42.750. Đơn cũ (NULL) = cash_amount.
+ *  HOAN-TIEN-2: MỘT hàm cho huỷ, trần hoàn có duyệt và trần soTienHoan (utils/tienDaTra.js gọi lười). */
 function tienMatHoan(order) {
   const lt = Number(order.lam_tron || 0);
   const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
@@ -1964,7 +1965,8 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   const donSan = await kenhDuLieu.laDonKenh(tx, order.id);
   const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body, donSan ? { ...LY_DO_HUY, ...LY_DO_SAN_HUY } : LY_DO_HUY);   // DON-THU-2: đơn thử — lý do cố định
   if (thu) {   // DON-THU-2: tiền qua cổng thanh toán; đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
-    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
+    const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaHoan(tx, order.id)   // HOAN-TIEN-2: đã hoàn tiền có duyệt
+      || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
     if (chan) return chan;
     if (await giaoHang.donGiaoDangChay(tx, order.id)) {
       return { loi: { status: 409, body: { error: "Đơn đang có chuyến Ahamove — huỷ chuyến trước", code: "HUY_CHUYEN_TRUOC" } } };
@@ -2293,3 +2295,5 @@ module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm 
 module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
 module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi
 module.exports.coQuyenHuy = coQuyenHuy;   // HUY-LIEN-2: mục Việc dùng cùng vị từ quyền Huỷ đơn
+module.exports.huyTienLe = huyTienLe;   // HOAN-TIEN-2: khoản hoàn có duyệt đóng tiền thừa chờ nhận — cùng hàm huỷ
+module.exports.tienMatHoan = tienMatHoan;   // HOAN-TIEN-2: tiền mặt khách đưa còn trả lại — MỘT hàm (utils/tienDaTra.js, server/hoan/)
