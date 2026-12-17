@@ -128,7 +128,7 @@ Sau khi vá bản mẫu: 64 đạt · 0 hỏng; bash ban_mau_pos/chay_thu.sh →
   node cong_cu/thu_KENH1a.js   → THỬ KENH-1a: 97 đạt · 0 hỏng (không đổi bài — đối chứng đường KENH-1a)
   bash ban_mau_pos/chay_thu.sh → TỔNG: 337 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_KENH1b.js: 105
+SỐ CA cong_cu/thu_KENH1b.js: 109
 SỐ CA cong_cu/thu_gia_lap.js: 210
 SỐ CA cong_cu/thu_DOISOAT1.js: 140
 
@@ -166,3 +166,21 @@ Bài thử đổi trước khi vá (commit 2e2657d), chép vào cây gốc 55278
 T6 bắt đúng code vòng sửa 1 (36a9c30 — màn chỉ đọc order.kenh): đột biến VS-MKT-CHI-THEO-ORDER đưa lại vị từ đó → ✗ T6 (BẮT).
 Sau vá (3950db3): THỬ KENH-1b 105 đạt · 0 hỏng · thu_gia_lap 210 đạt · 0 hỏng. Đột biến vòng 2: 9/9 BẮT (VS-CDK-GIA-PARSEINT, VS-I21-BO-CK, VS-I21-BO-VI,
 VS-I21-BO-VI-ME, VS-MKT-CHI-THEO-ORDER, VS-DON-THU-XOA-CHUYEN, VS-MA-LOI-SO-TIEN-RIENG + chạy lại BV-MKT-AN-CHIP, BV-HAI-TO sau khi đổi neo).
+
+== 8. Vòng sửa 4 (soát độc lập vòng 3 — chỉ lỗi NHẸ, LUAT §6.5) ==
+Bài thử đổi trước khi vá (commit 830c34c), chạy trên HEAD chưa vá (6a8e210 + bài mới):
+  $ node cong_cu/thu_KENH1b.js
+  THỬ KENH-1b: 108 đạt · 1 hỏng
+  ✗ T6b VẼ THẬT tiêu đề màn kết thúc đơn thiếu `kenh` mà hoá đơn là đơn sàn: … — <h2>Đã thanh toán · đơn #GF0001</h2> | <h2>Đã thanh toán · đơn #001</h2>
+  (B2b, Q15b, U4c là KHOÁ chặn hồi quy — code đã đúng; giá trị chứng bằng đột biến dưới.)
+Sửa phép T6b (K2 — so cả màn bắt oan: bản hoá đơn sàn có dòng thật "Đã thanh toán qua GrabFood", client/src/utils/hoaDon.js:232) → so đúng thẻ <h2> (commit c11c28d).
+Bản cuối chép vào cây gốc 55278a2 rồi chạy:
+  $ node cong_cu/thu_KENH1b.js   (cây gốc)
+  THỬ KENH-1b: 15 đạt · 94 hỏng   (thêm B2b, Q15b, T6b, U4c — cả 4 ĐỎ)
+  ✗ Q15b CaiDatKenh: docGiaRieng lấy từ import '../BanHang/kenh' (không hàm cùng tên trong file — đúng 2 lần: import + gọi); kenhApi.giaRieng( đúng 1 lần
+  ✗ T6b VẼ THẬT tiêu đề màn kết thúc đơn thiếu `kenh` mà hoá đơn là đơn sàn: <h2> "Đã ghi đơn GrabFood · #GF0001"; …
+  ✗ B2b lần ghi GF tuần 07.12 (tuần có đơn "Sàn huỷ"): POST trả du_kien_ve 83.765 · 80.000 → lệch −3.765 đỏ; 83.765 → lệch 0 không đỏ
+  ✗ U4c lời dưới bảng: máy chủ trả lech_to_do 1000 → "đỏ khi lệch quá 1.000đ"; vẽ với lech_to_do 2500 → "đỏ khi lệch quá 2.500đ" (không 1.000đ)
+Sau vá: THỬ KENH-1b 109 đạt · 0 hỏng. Đột biến vòng sửa 4 (chạy từng tên, đối chứng XANH 109·0): 7/7 BẮT
+  VS-POST-VE-GOM-HUY (a 111…) · VS-POST-VE-MOI-DON (a 133…) → ✗ B2b · VS-CDK-GIA-BONG · VS-CDK-GOI-HAI → ✗ Q15b
+  VS-MKT-TIEU-DE-ORDER · VS-MKT-TEN-SAN-CHI-ORDER → ✗ T6b · VS-BAOCAO-LECH-CUNG → ✗ U4c

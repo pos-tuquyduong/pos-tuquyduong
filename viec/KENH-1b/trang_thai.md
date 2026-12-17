@@ -247,6 +247,20 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4): sửa "MỘT vị từ" cho một màn thì grep MỌI chỗ đọc vị từ cũ trong file (ManKetThuc.jsx:49, tiêu đề).
 ```
 
+## Vòng sửa 4 (17.12.2026 — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ → sửa luôn, không gọi soát nữa)
+- Lỗi 1: ca B2b — hai lần ghi GF tuần 07.12 (tuần có 1 đơn "Sàn huỷ" + 1 đơn thử) so `du_kien_ve` 83.765 (= B4, số tay G1 + G2) và lệch −3.765 đỏ / 0 không đỏ
+  mà POST trả về. VS-POST-VE-GOM-HUY · VS-POST-VE-MOI-DON (hai đột biến người soát dựng) BẮT.
+- Lỗi 2: ca Q15b — `docGiaRieng` đúng một tên trong dòng `import { … } from '../BanHang/kenh';`, xuất hiện đúng 2 lần trong file (import + gọi), `kenhApi.giaRieng(`
+  đúng 1 lần. VS-CDK-GIA-BONG (hàm cùng tên trong file trả Number) · VS-CDK-GOI-HAI (lời gọi thứ hai) BẮT.
+- Lỗi 3: `ManKetThuc.jsx` tiêu đề dùng `laDonSan` + `tenSan = hd?.kenh?.ten || order.kenh?.ten` (cùng nguồn với vị từ). grep `order.kenh` trong file → 2 chỗ (vị từ, tên),
+  không còn chỗ đọc riêng. Ca T6b (so đúng thẻ <h2>) đỏ trên HEAD chưa vá; VS-MKT-TIEU-DE-ORDER · VS-MKT-TEN-SAN-CHI-ORDER BẮT. Lần đầu T6b dò cả màn tìm
+  "Đã thanh toán" → đỏ oan sau vá vì hoá đơn sàn có dòng thật "Đã thanh toán qua GrabFood" (`hoaDon.js:232`) — K2, sửa phép, không sửa code.
+- Lỗi 4: chú thích `ghiChuyen` (`server/kenh/duLieu.js`) ghi đủ HAI đường SQL động đổi chữ (xoaTaiKhoan CHU_TU_DO; utils/chuanHoaGio theo sqlite_master — chỉ giá trị TEXT
+  đúng dạng giờ đuôi Z, không đụng so_tien); chú thích + tên ca B26b ghi giới hạn "dò theo tên bảng". Không dựng đột biến cho chuanHoaGio (đường có từ GIO-VN-1, đúng
+  theo thiết kế — CHƯA KIỂM bằng đột biến).
+- Lỗi 5: ca U4c — vẽ BaoCaoKenh với `lech_to_do` 2500 → "đỏ khi lệch quá 2.500đ"; máy chủ trả 1000 → "1.000đ". VS-BAOCAO-LECH-CUNG BẮT.
+- Bài thử: thu_KENH1b gốc 15·94 (B2b, Q15b, T6b, U4c đỏ) → head 109·0 (`bang_chung_do.txt` mục 8).
+
 ## Soát bảo mật (/soat-bao-mat — subagent general-purpose, 17.12.2026)
 Phạm vi: commit KENH-1b sau 55278a2 (phần ghép main 39a51ac / 55278a22 đã soát ở PR riêng), bỏ client/dist. Số lỗ hổng trước lọc: 0 · sau lọc (≥ 8): 0
 → không cần bước lọc từng lỗ hổng. Báo cáo nguyên văn:
