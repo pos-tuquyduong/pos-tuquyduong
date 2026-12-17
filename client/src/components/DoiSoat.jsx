@@ -9,7 +9,7 @@ import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
-import { dongDonSan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
+import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
@@ -271,6 +271,13 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* KENH-1a: đơn sàn còn hoàn tất của kỳ — tiền sàn thu hộ, trả sau, KHÔNG nằm trong két / chuyển khoản ở trên */}
               <b>Đơn sàn (sàn trả sau — không vào két)</b>
               {dongDonSan(t.don_san).map((s) => <div key={s}>{s}</div>)}
+            </div>
+          )}
+
+          {dongSanTuan(kq.san_tuan).length > 0 && (
+            <div className="card mb-1">   {/* KENH-1b: tiền sàn chuyển về của tuần — ghi số ở Báo cáo › Kênh bán; lệch > 1.000đ đỏ */}
+              <b>Sàn chuyển về (tuần)</b>
+              {dongSanTuan(kq.san_tuan).map((s) => <div key={s.chu} style={s.do ? { color: 'var(--do)', fontWeight: 600 } : undefined}>{s.chu}</div>)}
             </div>
           )}
 

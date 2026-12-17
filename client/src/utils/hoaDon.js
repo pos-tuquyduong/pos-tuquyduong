@@ -311,9 +311,10 @@ function dongNoiBo(k) {
   ];
 }
 
-/** Các tờ của một lần in: [khách, lưu] (hoặc chỉ khách khi soTo = 1). `soTo` thiếu → theo cài đặt. */
+/** Các tờ của một lần in: [khách, lưu] (hoặc chỉ khách khi soTo = 1). `soTo` thiếu → theo cài đặt.
+ *  KENH-1b: đơn sàn (hd.kenh) LUÔN 2 tờ — bill túi + bill nội bộ — mọi đường in (xem trước, màn kết thúc, in trình duyệt, trạm in) qua hàm này. */
 export function danhSachTo(hd, settings, { inLai = false, soTo } = {}) {
-  const n = soTo === 1 || soTo === 2 ? soTo : soToTuCaiDat(settings);
+  const n = hd?.kenh ? 2 : soTo === 1 || soTo === 2 ? soTo : soToTuCaiDat(settings);
   return ['khach', 'luu'].slice(0, n).map((lien) => dungHoaDon(hd, settings, { lien, inLai }));
 }
 

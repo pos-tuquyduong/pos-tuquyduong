@@ -440,6 +440,8 @@ export const kenhApi = {
   sua: (id, d) => api.put(`/kenh/${id}`, d),
   giaRieng: (id, d) => api.put(`/kenh/${id}/gia-rieng`, d),
   taoDon: (d) => api.ghiTien('/kenh/don', d),
+  baoCao: ({ nhom, tu, den, kenh_id }) => api.get(`/kenh/bao-cao?${new URLSearchParams({ nhom, tu, den, ...(kenh_id ? { kenh_id } : {}) })}`),   // KENH-1b
+  ghiChuyen: (d) => api.ghiTien('/kenh/doi-soat', d),   // KENH-1b: số sàn chuyển (sổ chỉ thêm) — mã lượt bấm
 };
 
 // LOGO-TAI-1: logo cửa hàng — tải / xoá CÓ hạn (không bao giờ treo im lặng). Ảnh đã thu nhỏ ở máy (utils/thuNhoAnh.js), máy chủ không trả ảnh về.

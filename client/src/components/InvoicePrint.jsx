@@ -304,6 +304,7 @@ export default function InvoicePrint({
     shipping: order.shipping_fee || 0,
     total: order.total || 0,
     payment_method: order.payment_method,
+    kenh: order.kenh || null,   // KENH-1b: nhãn "🛍 Sàn <kênh>" ở bản in dự phòng
     cash_received: order.cash_received,
     change_amount: order.change_amount,
     debt_amount: order.debt_amount,

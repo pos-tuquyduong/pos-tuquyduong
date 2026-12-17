@@ -7,8 +7,16 @@ export const MAU_MA_SAN = /^[A-Z0-9#-]{1,30}$/;   // cùng mẫu chuanMaSan máy
 
 /** Mã đơn sàn chuẩn: bỏ khoảng trắng, chữ hoa; sai mẫu → ''. */
 export const chuanMaSan = (v) => { const s = String(v ?? '').replace(/\s+/g, '').toUpperCase(); return MAU_MA_SAN.test(s) ? s : ''; };
-/** Số nguyên đồng từ ô gõ; trống → 0; sai → null. */
-export const soDong = (v) => { const s = String(v ?? '').trim(); if (s === '') return 0; const n = Number(s); return Number.isInteger(n) && n >= 0 ? n : null; };
+// KENH-1b: dấu ngàn đúng mẫu — chấm HOẶC phẩy (một loại), nhóm 3 số, số đầu không 0 ("28.000", "1,500,000"). "1,5" / "28.00" / "028.000" không khớp → null (không đoán).
+const MAU_DAU_NGAN = /^[1-9]\d{0,2}(?:\.\d{3})+$|^[1-9]\d{0,2}(?:,\d{3})+$/;
+/** Số nguyên đồng từ ô gõ (mọi ô tiền của đơn sàn + báo cáo kênh); trống → 0; sai → null. */
+export const soDong = (v) => {
+  const s = String(v ?? '').trim();
+  if (s === '') return 0;
+  const b = MAU_DAU_NGAN.test(s) ? s.replace(/[.,]/g, '') : s;
+  const n = /^\d+$/.test(b) ? Number(b) : NaN;
+  return Number.isSafeInteger(n) ? n : null;
+};
 /** % phần nghìn → chữ "25%" / "4,5%". */
 export { phanTram } from '../../utils/hoaDon.js';   // một hàm "% phần nghìn → chữ" (bill nội bộ dùng chung)
 

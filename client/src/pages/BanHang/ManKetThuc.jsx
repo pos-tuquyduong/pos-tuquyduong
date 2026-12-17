@@ -28,6 +28,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
   const [tab, setTab] = useState('khach');
   const [soTo, setSoTo] = useState(() => soToTuCaiDat(caiDatHoaDon));
   const [moIn, setMoIn] = useState(!!don.tuIn);   // KENH-1a: đơn sàn — bấm "In · ghi đơn" ở màn xem trước là in luôn
+  const soToDung = order.kenh ? 2 : soTo;   // KENH-1b: đơn sàn luôn 2 tờ (bill túi + bill nội bộ) — không chọn 1 tờ
 
   useEffect(() => {
     let huy = false;
@@ -35,10 +36,10 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
     return () => { huy = true; };
   }, [order.id]);
 
-  const cacTo = useMemo(() => (hd ? danhSachTo(hd, caiDatHoaDon, { inLai: daIn, soTo }) : []), [hd, caiDatHoaDon, daIn, soTo]);
+  const cacTo = useMemo(() => (hd ? danhSachTo(hd, caiDatHoaDon, { inLai: daIn, soTo: soToDung }) : []), [hd, caiDatHoaDon, daIn, soToDung]);
   const soTem = useMemo(() => dungBoIn(order, caiDatHoaDon, { nhomTheoMa, loai: ['tem'] })[0]?.trang.length || 0, [order, caiDatHoaDon, nhomTheoMa]);
   const soDon = order.invoice_number || order.code;
-  const tabDangXem = tab === 'luu' && soTo === 1 ? 'khach' : tab;
+  const tabDangXem = tab === 'luu' && soToDung === 1 ? 'khach' : tab;
 
   return (
     <div className="bh-xong">
@@ -57,7 +58,7 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
         </div>
       )}
       <div className="bh-chip-hang">
-        {TAB.filter(([ma]) => !(ma === 'luu' && soTo === 1)).map(([ma, ten]) => (
+        {TAB.filter(([ma]) => !(ma === 'luu' && soToDung === 1)).map(([ma, ten]) => (
           <button key={ma} className={`bh-chip${tabDangXem === ma ? ' bh-chon' : ''}`} onClick={() => setTab(ma)}>{ten}</button>
         ))}
       </div>
@@ -69,16 +70,18 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
           ? <div className="bh-ghi-chu-ngu">{soTem} tem — mỗi ly một tem, in cùng hoá đơn.</div>
           : <div className="bh-ghi-chu-ngu">Đơn này không có tem ly.</div>)}
       </div>
-      <div className="bh-chip-hang">
-        {[2, 1].map((n) => <button key={n} className={`bh-chip${soTo === n ? ' bh-chon' : ''}`} onClick={() => setSoTo(n)}>{n} tờ</button>)}
-      </div>
-      <button className="bh-nut" onClick={() => setMoIn(true)}>{daIn ? 'Xem / In lại hoá đơn' : `In hoá đơn (${soTo} tờ) + ${soTem} tem`}</button>
+      {!order.kenh && (
+        <div className="bh-chip-hang">
+          {[2, 1].map((n) => <button key={n} className={`bh-chip${soTo === n ? ' bh-chon' : ''}`} onClick={() => setSoTo(n)}>{n} tờ</button>)}
+        </div>
+      )}
+      <button className="bh-nut" onClick={() => setMoIn(true)}>{daIn ? 'Xem / In lại hoá đơn' : `In hoá đơn (${soToDung} tờ) + ${soTem} tem`}</button>
       <button className="bh-nut bh-phu" onClick={onDonMoi}>Đơn mới</button>
       {!daIn && <div className="bh-ghi-chu-ngu">Bấm In để mở lại lưới món. Đơn đã ghi rồi.</div>}
       {moIn && (
         <InvoicePrint
           order={order}
-          settings={caiDatLanIn(caiDatHoaDon, soTo)}
+          settings={caiDatLanIn(caiDatHoaDon, soToDung)}
           nhomTheoMa={nhomTheoMa}
           successInfo={daIn ? undefined : successInfo}
           inLai={daIn}

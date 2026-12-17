@@ -4,6 +4,7 @@ import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
+import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, hienNgay } from '../utils/ngayVN';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
@@ -25,7 +26,7 @@ export default function Reports() {
   const { pathname } = useLocation();
   const goiLoc = Number(searchParams.get('goi')) || null;
   const { hasPermission } = useAuth();
-  const [activeTab, setActiveTab] = useState(['packages', 'doisoat'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
+  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
 
   // GOI-2 (Q1, Q2): máy chủ gom MỖI KHÁCH MỘT DÒNG (`theo-khach`) + lọc Đang dùng / Lâu chưa lấy / Đã xong; ?goi= (từ Cài đặt) và ?phone=
   // (từ chi tiết khách) lọc sẵn; tìm tên / SĐT tại màn. Gói: Đã xong (lấy đủ) · Đã kết thúc (chủ quán kết thúc, Q4).
@@ -165,6 +166,10 @@ export default function Reports() {
           >
             <CreditCard className="ic" size="1em" /> Sổ sách
           </button>
+          <button
+            className={`btn ${activeTab === 'kenh' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setActiveTab('kenh')}
+          >Kênh bán</button>
         </div>
       </header>
 
@@ -172,6 +177,7 @@ export default function Reports() {
         {/* Tab: Đối soát (DOI-SOAT-1) — chỉ báo, không tự sửa số */}
         {activeTab === 'doisoat' && <DoiSoat />}
         {activeTab === 'sosach' && <SoSach />}
+        {activeTab === 'kenh' && <BaoCaoKenh />}
 
         {/* Tab: Báo cáo hàng ngày */}
         {activeTab === 'daily' && (
@@ -210,6 +216,9 @@ export default function Reports() {
                     <div className="stat-label">Chuyển khoản</div>
                     <div className="stat-value">{formatPrice(report?.order_stats?.transfer_revenue)}</div>
                   </div>
+                  {Number(report?.order_stats?.san_revenue) > 0 && (   /* KENH-1b: tiền sàn giữ, trả sau — không vào két */
+                    <div className="stat-card"><div className="stat-label">Sàn (trả sau)</div><div className="stat-value">{formatPrice(Number(report.order_stats.san_revenue))}</div></div>
+                  )}
                 </div>
 
                 {/* Phase B: Thêm thống kê chiết khấu + shipping */}
