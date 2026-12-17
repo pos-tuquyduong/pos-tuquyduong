@@ -194,10 +194,9 @@ async function yeuCauKhoiPhuc(d, csdl) {
       const t = await csdl.queryOne(`SELECT id, name, discount_percent, special_discount_percent, sort_order, cach_co, goi, quyen_loi FROM pos_membership_tiers
         WHERE id = ? AND is_active = 1`, [Number(id)]);
       if (!t) return null;
-      const cd = Object.fromEntries((await csdl.query("SELECT key, value FROM pos_settings WHERE key IN ('tier_round_to', 'tier_round_mode')")).map((r) => [r.key, r.value]));
       let goi = [];
       try { goi = JSON.parse(t.goi || '[]'); } catch (e) { goi = []; }
-      return put('/tiers', { tiers: [{ ...t, goi, [d.khoa]: v }], round_to: cd.tier_round_to, round_mode: cd.tier_round_mode });
+      return put('/tiers', { tiers: [{ ...t, goi, [d.khoa]: v }] });   // LAM-TRON-1: PUT /tiers không còn nhận round_to / round_mode
     }
     default: return null;
   }
