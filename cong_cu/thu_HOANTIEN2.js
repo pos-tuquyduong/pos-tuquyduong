@@ -897,6 +897,15 @@ async function main() {
     const x3 = await xin('nv', { order_id: d3.id, so_tien: 1000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
     const dy3 = await duyet(yId(x3), 'ql1');
     k('H37e K5: bật lại quyền → chọn ql1 được, ql1 duyệt 200', la(x3, 200) && la(dy3, 200) && (await soHoan(d3.id)).length === 1, `${moTa(x3)} ${moTa(dy3)}`);
+    // H37f (soát vòng 2, nghi ngờ "lộ thông tin"): yêu cầu hoàn đã duyệt mang số TK khách → "Đã xử lý hôm nay" chỉ người được chọn + chủ quán thấy
+    const d4 = await ban(50000, { sl: 2 });
+    const x4 = await xin('nv', { order_id: d4.id, so_tien: 2000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '5556667778', ngan_hang: 'TCB', ten: 'LE VAN C' },
+      nguoi_duyet: ten.ql1 });
+    const dy4 = await duyet(yId(x4), 'ql1');
+    const [h1, h2, hc] = [await goi('ql1', 'GET', '/viec/hop'), await goi('ql2', 'GET', '/viec/hop'), await goi('chu', 'GET', '/viec/hop')];
+    const coX = (h) => (h.j.da_xu_ly || []).some((t) => t.id === yId(x4));
+    k('H37f hoàn CK (có số TK) đã duyệt: "Đã xử lý hôm nay" của ql2 (không được chọn) KHÔNG có, không lộ số TK; ql1 và chủ quán có', la(x4, 200) && la(dy4, 200)
+      && la(h2, 200) && !coX(h2) && !JSON.stringify(h2.j).includes('5556667778') && coX(h1) && coX(hc), `${moTa(x4)} ${moTa(dy4)} ql2 ${coX(h2)} ql1 ${coX(h1)} chủ ${coX(hc)}`);
   });
 
   // ═══ H38 (soát vòng 2 lỗi 4) — nhật ký "hết hạn" / "hết hiệu lực" chỉ cho dòng đổi THẬT; nhật ký hỏng ngoài giao dịch không làm hỏng hộp / duyệt ═══
