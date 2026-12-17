@@ -222,18 +222,30 @@ async function main() {
     let don = ''; try { don = fs.readFileSync(path.join(KHACH_SRC, 'pages', 'Orders.jsx'), 'utf8'); } catch { /* không có file */ }
     const DG = await import(pathToFileURL(path.join(KHACH_SRC, 'pages', 'Orders', 'donGop.js')).href).catch(() => null);
     k('A7 nút "↻ Làm lại" ẩn ở đơn App CHƯA Nhận (bản mẫu coLL): Orders.jsx xét !choNhan(selectedOrder); choNhan đúng cho App lấy / App giao / đơn quầy',
-      /!choNhan\(selectedOrder\)\s*&&\s*\(\s*\/\*\s*LAM-LAI-1/.test(don) && !!DG && DG.choNhan({ nguon: 'app', status: 'completed', tien_trinh_quay: '' }) === true
+      /\{!\['cancelled', 'refunded'\]\.includes\(selectedOrder\.status\) && !choNhan\(selectedOrder\) && \(/.test(don) && !!DG && DG.choNhan({ nguon: 'app', status: 'completed', tien_trinh_quay: '' }) === true
       && DG.choNhan({ nguon: 'app', status: 'completed', tien_trinh_quay: 'dang_lam' }) === false && DG.choNhan({ nguon: 'quay', status: 'completed' }) === false,
     String(!!DG));
+    // Q2 (chat duyệt): bill CHƯA THU vẫn làm lại được — luồng hợp lệ phải KHÔNG bị chặn (K5). Quầy nay thu đủ rồi mới in; đơn còn nợ là dữ liệu cũ
+    const OCT = await banTM([mon(CAM, 1)]);
+    await ghiDb("UPDATE pos_orders SET payment_status = 'pending', debt_amount = total WHERE id = ?", [OCT.id]);
+    const dCT = await goc_(OCT.id, CAM);
+    const gCT = await docDon('nv', OCT.id);
+    const a8 = await lamLai('chu', OCT.id, [{ dong_id: dCT?.id, so_ly: 1, ly_do: 'khac', ghi_chu: 'khách chưa trả' }]);
+    ghiSo(a8, 'chu', ['khac', 1, GIA.cam]);
+    k('A8 bill CHƯA THU (đơn còn nợ) → GET báo làm lại được; làm lại 200 "đã làm" (không chặn như đơn huỷ)', la(gCT, 200) && gCT.j.don?.lam_lai_duoc === true
+      && la(a8, 200) && a8.j.lam_lai?.trang_thai === 'da_lam' && (await mot('SELECT payment_status FROM pos_orders WHERE id = ?', [OCT.id]))?.payment_status === 'pending',
+    `${moTa(gCT)} · ${gCT.j.don?.lam_lai_duoc} · ${moTa(a8)}`);
     const TI = await import(pathToFileURL(path.join(KHACH_SRC, 'utils', 'tramIn.js')).href).catch(() => null);
     let tramMan = ''; try { tramMan = fs.readFileSync(path.join(KHACH_SRC, 'pages', 'TramIn', 'index.jsx'), 'utf8'); } catch { /* không có file */ }
     const dsL = [{ id: 1, order_id: 11, loai: 'pha_che', to_so: -5, trang_thai: 'cho', nguon: 'quay' }, { id: 2, order_id: 11, loai: 'tem', to_so: -5, trang_thai: 'loi', nguon: 'quay' },
       { id: 3, order_id: 12, loai: 'bill', to_so: 0, trang_thai: 'cho', nguon: 'quay' }, { id: 4, order_id: 12, loai: 'tem', to_so: -7, trang_thai: 'cho', nguon: 'quay' },
-      { id: 5, order_id: 13, loai: 'bill', to_so: 0, trang_thai: 'da_in', nguon: 'quay' }, { id: 6, order_id: null, loai: 'bill', to_so: 0, trang_thai: 'cho', nguon: 'thu' }];
+      { id: 5, order_id: 13, loai: 'bill', to_so: 0, trang_thai: 'da_in', nguon: 'quay' }];
+    // hàm chưa có (bản trước vòng sửa 2) → ca ĐỎ đúng câu kết luận, bài không sập
     k('B9 màn Trạm in "In bằng máy này": đơn CHỈ còn lệnh làm lại (to_so âm) KHÔNG hiện, đơn có lệnh thường chỉ lấy lệnh thường (không in cả đơn thay tờ làm lại);'
-      + ' màn dùng đúng hai hàm này', !!TI && JSON.stringify(TI.donChoIn(dsL).map((l) => l.order_id)) === '[12]' && TI.lenhChoCuaDon(dsL, 11).length === 0
+      + ' màn dùng đúng hai hàm này', typeof TI?.donChoIn === 'function' && typeof TI.lenhChoCuaDon === 'function' && JSON.stringify(TI.donChoIn(dsL).map((l) => l.order_id)) === '[12]' && TI.lenhChoCuaDon(dsL, 11).length === 0
       && JSON.stringify(TI.lenhChoCuaDon(dsL, 12).map((l) => l.id)) === '[3]' && /lenhChoCuaDon\(ds, orderId\)/.test(tramMan) && /donChoIn\(ds\)/.test(tramMan)
-      && !/ds\.filter\(\(l\) => l\.order_id === orderId/.test(tramMan) && !/new Map\(ds\.filter\(/.test(tramMan), JSON.stringify(TI ? [TI.donChoIn(dsL).map((l) => l.order_id), TI.lenhChoCuaDon(dsL, 11).length] : null));
+      && !/ds\.filter\(\(l\) => l\.order_id === orderId/.test(tramMan) && !/new Map\(ds\.filter\(/.test(tramMan), JSON.stringify(typeof TI?.donChoIn === 'function' && typeof TI.lenhChoCuaDon === 'function'
+        ? [TI.donChoIn(dsL).map((l) => l.order_id), TI.lenhChoCuaDon(dsL, 11).length] : 'không có hàm donChoIn / lenhChoCuaDon'));
     const L = await import(pathToFileURL(path.join(KHACH_SRC, 'utils', 'lamLai.js')).href).catch(() => null);
     if (!L) { k('A4 utils/lamLai.js nạp được', false, 'không có file'); return; }
     const dg = { dong_id: 7, so_ly: 3, da_lam_lai: 1 };
@@ -300,7 +312,7 @@ async function main() {
     const tem2 = t2.find((v) => v.loai === 'tem')?.trang || [];
     k('B6c bấm In lần hai (trình duyệt) → mỗi loại tờ "in lại", lần 2; tờ ghi "IN LẠI · LẦN 2" và vẫn LÀM LẠI; 4 lệnh "in_tay"', la(in2, 200)
       && (in2.j.to || []).length === 2 && in2.j.to.every((t) => t.in_lai === true && t.lan === 2)
-      && tem2.length === 2 && tem2.every((t) => /LẦN 2/.test(t.chuInLai || '') && /^LÀM LẠI · /.test(t.dau)) && (await lenhCua(O1.id)).filter((l) => l.trang_thai === 'in_tay').length === 4,
+      && tem2.length === 2 && tem2.every((t) => /LẦN 2/.test(t.chuInLai || '') && /^↻ LÀM LẠI · /.test(t.dau)) && (await lenhCua(O1.id)).filter((l) => l.trang_thai === 'in_tay').length === 4,
     `${moTa(in2)} · ${JSON.stringify(in2.j.to)} · ${JSON.stringify(tem2.map((t) => [t.dau, t.chuInLai]))}`);
     const in404 = await inTrinhDuyet('nv', 999999);
     k('B6d lượt không có → 404 KHONG_THAY_LUOT', la(in404, 404, 'KHONG_THAY_LUOT'), moTa(in404));
@@ -311,10 +323,11 @@ async function main() {
     const viec = P.dungBoIn(du.order, du.settings || {}, { nhomTheoMa: du.nhom || {}, loai: (in1.j.to || []).map((t) => t.loai) });
     const pc = viec.find((v) => v.loai === 'pha_che')?.trang[0];
     const tem = viec.find((v) => v.loai === 'tem')?.trang || [];
-    k('B6b phiếu pha chế "LÀM LẠI · <mã>", giờ 09:10, dòng ghi lý do, chân "Không thu thêm tiền · <người>"; 2 tem "LÀM LẠI · Pha nhầm" / "LÀM LẠI · rơi ly"',
-      /^LÀM LẠI · /.test(pc?.ma || '') && pc.gio === '09:10' && pc.dong.length === 2 && pc.dong.some((d) => /Pha nhầm/.test(d.ghiChu)) && pc.dong.some((d) => /rơi ly/.test(d.ghiChu))
-      && /Không thu thêm tiền/.test(pc.chan || '') && pc.chan.includes(ten.nv) && tem.length === 2 && tem.some((t) => t.dau === 'LÀM LẠI · Pha nhầm')
-      && tem.some((t) => t.dau === 'LÀM LẠI · rơi ly') && tem.every((t) => t.gio === '09:10'), JSON.stringify({ pc, tem: tem.map((t) => t.dau) }));
+    k('B6b phiếu pha chế như bản mẫu: dải "↻ LÀM LẠI · <người> · 09:10", mã + giờ đơn (09:00) như phiếu thường, dòng ghi lý do, chân "Không thu thêm tiền";'
+      + ' 2 tem "↻ LÀM LẠI · Pha nhầm" / "↻ LÀM LẠI · rơi ly", giờ làm lại',
+      pc?.dai === `↻ LÀM LẠI · ${ten.nv} · 09:10` && !/LÀM LẠI/.test(pc.ma || '') && pc.gio === '09:00' && pc.dong.length === 2 && pc.dong.some((d) => /Pha nhầm/.test(d.ghiChu))
+      && pc.dong.some((d) => /rơi ly/.test(d.ghiChu)) && pc.chan === 'Không thu thêm tiền' && tem.length === 2 && tem.some((t) => t.dau === '↻ LÀM LẠI · Pha nhầm')
+      && tem.some((t) => t.dau === '↻ LÀM LẠI · rơi ly') && tem.every((t) => t.gio === '09:10'), JSON.stringify({ pc, tem: tem.map((t) => t.dau) }));
   });
 
   await chay('G', async () => {
@@ -514,6 +527,29 @@ async function main() {
     await hanMuc(1000000);
   });
 
+  await chay('E10c', async () => {
+    datGio(`${HOM_NAY}T11:45:00`);
+    await hanMuc(1000);   // 1 ly cam 2.000 > 1.000 → phải gửi duyệt
+    const OM = await banTM([mon(CAM, 1)]);
+    const dM = await goc_(OM.id, CAM);
+    const g = await lamLai('nv2', OM.id, [{ dong_id: dM.id, so_ly: 1, ly_do: 'lam_do' }], { nguoi_duyet: ten.ql });
+    const yc = await mot("SELECT * FROM pos_yeu_cau WHERE loai = 'lam_lai' AND doi_tuong_id = ?", [g.j.lam_lai?.id]);
+    await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [CAM.id]);   // món bị tắt TRONG LÚC chờ duyệt
+    const cam0 = await tonNL(NL.cam), soPhieu0 = (await phieuLL()).length;
+    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { mat_khau: MK.ql });
+    await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [CAM.id]);
+    const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [g.j.lam_lai?.id]);
+    const y2 = await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yc?.id]);
+    const gM = await docDon('nv', OM.id);
+    k('E10c món bị TẮT trong lúc chờ duyệt → duyệt 409 HET_HIEU_LUC "không còn bán" (không trừ thiếu mà vẫn in): không trừ kho, không phiếu, không lệnh in;'
+      + ' lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly', la(g, 200) && g.j.lam_lai?.trang_thai === 'cho_duyet' && la(d, 409, 'HET_HIEU_LUC')
+      && /không còn bán/.test(d.j.error || '') && gan(await tonNL(NL.cam), cam0) && (await phieuLL()).length === soPhieu0
+      && (await lenhCua(OM.id)).filter((x) => Number(x.to_so) < 0).length === 0 && l?.trang_thai !== 'da_lam' && y2?.trang_thai === 'het_hieu_luc'
+      && gM.j.dong?.[0]?.da_lam_lai === 0,
+    `${moTa(g)} · ${moTa(d)} · ${l?.trang_thai} · ${y2?.trang_thai} · ${gM.j.dong?.[0]?.da_lam_lai}`);
+    await hanMuc(1000000);
+  });
+
   await chay('E11', async () => {
     datGio(`${HOM_NAY}T11:50:00`);
     await ghiDb("INSERT OR REPLACE INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio) VALUES ('lam_lai', 'chu', 0, 30, 0)");
@@ -553,8 +589,8 @@ async function main() {
     const lTem = nhan.find((l) => l.loai === 'tem');
     const du = lTem?.du_lieu;
     const tem = P && du ? P.dungBoIn(du.order, du.settings || {}, { nhomTheoMa: du.nhom || {}, loai: ['tem'] })[0]?.trang || [] : [];
-    k('B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "LÀM LẠI · Làm đổ"', nhan.length === 2 && du?.order?.lam_lai?.id === id
-      && du.order.items.length === 1 && Number(du.order.items[0].quantity) === 3 && tem.length === 3 && tem.every((t) => t.dau === 'LÀM LẠI · Làm đổ'),
+    k('B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "↻ LÀM LẠI · Làm đổ"', nhan.length === 2 && du?.order?.lam_lai?.id === id
+      && du.order.items.length === 1 && Number(du.order.items[0].quantity) === 3 && tem.length === 3 && tem.every((t) => t.dau === '↻ LÀM LẠI · Làm đổ'),
     JSON.stringify(tem.map((t) => t.dau)));
     await HDI.tramXong(lTem?.id, false, 'het_giay');
     const pc = nhan.find((l) => l.loai === 'pha_che');
@@ -574,7 +610,7 @@ async function main() {
       inLai: true, lan: Math.max(2, Number(nhanLai.so_lan_in) + 1) })[0]?.trang || [] : [];
     k('B4c In lại lệnh tem làm lại → lệnh mới to_so −id, lần 2, "in lại", số lần in đã có = 1 → tờ "IN LẠI · LẦN 2", vẫn LÀM LẠI',
       Number(moi?.to_so) === -id && Number(moi.lan) === 2 && Number(moi.in_lai) === 1 && Number(moi.so_lan_in) === 1 && nhanLai?.id === moi.id
-      && temLai.length === 3 && temLai.every((t) => /LẦN 2/.test(t.chuInLai) && t.dau === 'LÀM LẠI · Làm đổ'), JSON.stringify({ moi, chu: temLai[0]?.chuInLai }));
+      && temLai.length === 3 && temLai.every((t) => /LẦN 2/.test(t.chuInLai) && t.dau === '↻ LÀM LẠI · Làm đổ'), JSON.stringify({ moi, chu: temLai[0]?.chuInLai }));
     await HDI.tramXong(nhanLai?.id, true);
     // In lại hai lần từ CÙNG lệnh pha chế gốc (lần 1, đã in): lần sau phải là LẦN 3 — không lặp "LẦN 2" theo số lần của lệnh gốc
     const lanIn = [];
@@ -586,7 +622,7 @@ async function main() {
         inLai: true, lan: Math.max(2, Number(nx.so_lan_in) + 1) })[0]?.trang?.[0] : null });
     }
     k('B4d In lại lệnh pha chế làm lại GỐC hai lần → lần 2 rồi lần 3 (tờ "IN LẠI · LẦN 2" rồi "LẦN 3", vẫn LÀM LẠI), không lặp số lần',
-      lanIn.every((t) => (t.x.ids || []).length === 1 && Number(t.nx?.to_so) === -id && t.chu?.inLai === true && /^LÀM LẠI · /.test(t.chu.ma || ''))
+      lanIn.every((t) => (t.x.ids || []).length === 1 && Number(t.nx?.to_so) === -id && t.chu?.inLai === true && /^↻ LÀM LẠI · /.test(t.chu.dai || ''))
       && Number(lanIn[0].nx?.lan) === 2 && Number(lanIn[1].nx?.lan) === 3 && lanIn[0].chu?.lan === 2 && lanIn[1].chu?.lan === 3,
     JSON.stringify(lanIn.map((t) => [t.nx?.lan, t.nx?.so_lan_in, t.chu?.lan])));
     // đơn App (đã Nhận) — liên kết đơn App giả: phiên đã thu + dòng pos_don_app
@@ -710,17 +746,17 @@ async function main() {
     // SỐ TÍNH TAY (lượt ĐÃ LÀM ở các ca trên, giá vốn một ly ở GIA):
     //   Pha nhầm 12 ly = C1 Trà L 5.500 + C3b 50 + 10 ly cam (E1, E5b, E6b, E7 ×3, A5b, G4, G4c, H2) 20.000 = 25.550
     //   Làm đổ   10 ly = G1 Trà L 5.500 + G2 Trà M ×2 7.000 + B1 Trà M ×3 10.500 + B8 / B8b / B8c cam ×3 6.000 + H1 cam 2.000 = 31.000
-    //   Khách đổi ý 4 ly = C2 cam 2.000 + E4 cam ×2 4.000 + G4b cam 2.000 = 8.000 · Khác 1 ly = C1 cam 2.000 · TỔNG 27 ly · 66.550
-    const TAY = { pha_nham: [12, 25550], lam_do: [10, 31000], doi_y: [4, 8000], khac: [1, 2000] };
+    //   Khách đổi ý 4 ly = C2 cam 2.000 + E4 cam ×2 4.000 + G4b cam 2.000 = 8.000 · Khác 2 ly = C1 cam 2.000 + A8 cam 2.000 = 4.000 · TỔNG 28 ly · 68.550
+    const TAY = { pha_nham: [12, 25550], lam_do: [10, 31000], doi_y: [4, 8000], khac: [2, 4000] };
     const gomTay = (khoa) => SO_TAY.reduce((m, d) => { const g = m[d[khoa]] || [0, 0]; m[d[khoa]] = [g[0] + d.so_ly, g[1] + d.gia_von]; return m; }, {});
     const gomMay = (ds, khoa) => Object.fromEntries((ds || []).map((g) => [g[khoa], [g.so_ly, g.gia_von]]));
     const sx = (o) => JSON.stringify(Object.keys(o).sort().map((x) => [x, o[x]]));
-    k('F1 Đối soát khớp SỐ TÍNH TAY: tổng 27 ly · 66.550đ, không ly chưa giá; theo lý do đúng từng dòng; sổ tay từng lượt cộng đúng bảng tay',
-      la(r, 200) && ll.so_ly === 27 && ll.gia_von === 66550 && ll.chua_gia === 0 && sx(gomMay(ll.theo_ly_do, 'ly_do')) === sx(TAY) && sx(gomTay('ly_do')) === sx(TAY)
-      && soLy === 27, `${moTa(r)} · ${ll.so_ly} · ${ll.gia_von} · ${sx(gomMay(ll.theo_ly_do, 'ly_do'))} · tay ${sx(gomTay('ly_do'))}`);
-    k('F1c theo NGƯỜI đúng sổ tay (chủ 2 ly 4.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 27',
-      sx(gomMay(ll.theo_nguoi, 'nguoi')) === sx(gomTay('nguoi')) && JSON.stringify(gomTay('nguoi')[ten.chu]) === '[2,4000]'
-      && JSON.stringify(gomTay('nguoi')[ten.nv4]) === '[3,6000]' && (ll.dong || []).reduce((t, d) => t + d.so_ly, 0) === 27,
+    k('F1 Đối soát khớp SỐ TÍNH TAY: tổng 28 ly · 68.550đ, không ly chưa giá; theo lý do đúng từng dòng; sổ tay từng lượt cộng đúng bảng tay',
+      la(r, 200) && ll.so_ly === 28 && ll.gia_von === 68550 && ll.chua_gia === 0 && sx(gomMay(ll.theo_ly_do, 'ly_do')) === sx(TAY) && sx(gomTay('ly_do')) === sx(TAY)
+      && soLy === 28, `${moTa(r)} · ${ll.so_ly} · ${ll.gia_von} · ${sx(gomMay(ll.theo_ly_do, 'ly_do'))} · tay ${sx(gomTay('ly_do'))}`);
+    k('F1c theo NGƯỜI đúng sổ tay (chủ 3 ly 6.000 · nv2 2 ly 4.000 · nv4 3 ly 6.000 · ql2 1 ly 2.000 · nv / nv3 theo người thắng G2); từng ly đủ 28',
+      sx(gomMay(ll.theo_nguoi, 'nguoi')) === sx(gomTay('nguoi')) && JSON.stringify(gomTay('nguoi')[ten.chu]) === '[3,6000]'
+      && JSON.stringify(gomTay('nguoi')[ten.nv4]) === '[3,6000]' && (ll.dong || []).reduce((t, d) => t + d.so_ly, 0) === 28,
     `${sx(gomMay(ll.theo_nguoi, 'nguoi'))} · tay ${sx(gomTay('nguoi'))}`);
     k('G4d đơn đã XOÁ vẫn hiện trong Đối soát (mã đơn chụp, lý do "Khách đổi ý")', !!maXoa && (ll.dong || []).some((d) => d.ma_don === maXoa && d.ly_do === 'doi_y'), maXoa);
     const choTc = await so("SELECT COALESCE(SUM(d.so_ly), 0) FROM kho_lam_lai l JOIN kho_lam_lai_dong d ON d.lam_lai_id = l.id WHERE l.trang_thai <> 'da_lam'");
