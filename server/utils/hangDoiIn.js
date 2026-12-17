@@ -274,10 +274,18 @@ async function duLieuLamLai(id) {
 async function themLenhLamLai(tx, { orderId, id, nguoi }) {
   if (!(await tx.queryOne('SELECT ma_bam FROM pos_tram_in WHERE id = 1'))?.ma_bam) return false;
   for (const loai of await loaiLamLai(tx)) {
-    await tx.run(`INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in)
-      VALUES (?, ?, ?, 1, 1, 0, 'quay', ?, ?, 0)`, [orderId, loai, -id, getNow(), nguoi]);
+    await tx.run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in)
+      VALUES (?, ?, ?, 1, 1, 0, 'quay', ?, ?, 0)`, [orderId, loai, -id, getNow(), nguoi]);   // OR IGNORE: hai lần xếp đua (xepLenhLamLaiChuaIn) → một bộ
   }
   return true;
+}
+
+/** LAM-LAI-1 (luật in 5 — lệnh không bao giờ mất): trạm ĐANG bật mà lượt ĐÃ LÀM chưa có lệnh nào (làm / duyệt lúc trạm chưa bật, chưa in trình duyệt)
+ *  → xếp lệnh cho trạm. Có lệnh rồi / không phải lượt đã làm / trạm tắt → null. → { so_to } (loại tờ đang bật ở Cài đặt in). */
+async function xepLenhLamLaiChuaIn(id, nguoi) {
+  const l = await queryOne("SELECT id, don_hang_id FROM kho_lam_lai WHERE id = ? AND trang_thai = 'da_lam'", [id]);
+  if (!l || await queryOne('SELECT 1 AS c FROM pos_lenh_in WHERE order_id = ? AND to_so = ? LIMIT 1', [l.don_hang_id, -id])) return null;
+  return (await themLenhLamLai({ queryOne, run }, { orderId: Number(l.don_hang_id), id, nguoi })) ? { so_to: (await loaiLamLai({ queryOne })).length } : null;
 }
 
 /** LAM-LAI-1: trạm CHƯA bật (đường gọi kiểm — duongLamLai) — mỗi lần quầy in tờ làm lại bằng trình duyệt ghi một lần in mỗi loại tờ (lệnh 'in_tay',
@@ -408,8 +416,7 @@ async function inLaiLenh(id, nguoi) {
     if (r.changes !== 1) return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   } else if (!['da_in', 'in_tay'].includes(l.trang_thai)) return { loi: [409, 'DANG_CHO_IN', 'Lệnh đang chờ / đang in — chưa in lại được'] };
   const moi = l.nguon === 'thu' ? await themThu(l.loai, nguoi, soCach)   // IN-THU-1: in lại lệnh thử = lệnh thử mới (không đơn, không "IN LẠI")
-    : await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi,
-      soLanIn: await demLanIn(l.order_id) });
+    : await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
   if (!moi && laLoi) await run('UPDATE pos_lenh_in SET xu_ly_boi = NULL WHERE id = ? AND trang_thai = ?', [id, 'loi']);
   if (!moi && l.nguon === 'thu') return { loi: dangChoThu(l.loai) };   // IN-THU-1: đã có lệnh thử chờ cùng loại — cùng câu trả lời với nút In thử
   return { ids: moi ? [moi] : [] };
@@ -483,4 +490,4 @@ async function danhSach() {
 }
 
 module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
-  docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, duLieuLamLai, inTrinhDuyetLamLai, loaiLamLai };
+  docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, xepLenhLamLaiChuaIn, duLieuLamLai, inTrinhDuyetLamLai, loaiLamLai };
