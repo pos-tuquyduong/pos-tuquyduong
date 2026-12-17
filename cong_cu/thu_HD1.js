@@ -104,7 +104,8 @@ async function phanG() {
   const le = dungHoaDon(HD_LE, CD, { lien: 'khach' });
   k('G12 khách lẻ không hạng: không dòng giảm hạng, không mục điểm, món không gạch giá', !khoa(le.tien).includes('giam_hang') && le.diem.length === 0 && le.mon[0].tien_goc === '' && le.mon[0].chu_giam === '');
   // LAM-TRON-1b: ô mã ghi hạn ("trước HH:mm dd/mm"; dữ liệu thiếu giờ hết hạn → "trong N giờ"); QR = trang tải App, KHÔNG mang mã
-  k('G13 khách lẻ có mã N=7: ô "MÃ NHẬN ĐIỂM +7 điểm · Nhập mã trong App trong 24 giờ" + mã', le.ma_diem?.chu === 'MÃ NHẬN ĐIỂM +7 điểm · Nhập mã trong App trong 24 giờ' && le.ma_diem.ma === 'TQD-ABCDEFGHJKMN', JSON.stringify(le.ma_diem));
+  k('G13 khách lẻ có mã N=7: ô "MÃ NHẬN ĐIỂM +7 điểm" + mã + dòng "Nhập mã trong App trong 24 giờ"', le.ma_diem?.chu === 'MÃ NHẬN ĐIỂM +7 điểm'
+    && le.ma_diem.han === 'Nhập mã trong App trong 24 giờ' && le.ma_diem.ma === 'TQD-ABCDEFGHJKMN', JSON.stringify(le.ma_diem));
   k('G14 QR của khách lẻ có mã: QR trang App KHÔNG mang mã (mẫu có {ma} vẫn bỏ)', le.dau.qr === 'https://app.example.vn/', le.dau.qr);
   k('G15 QR của khách quen (không mã): bỏ phần ?ma=…', dungHoaDon(HD_QUEN, CD).dau.qr === 'https://app.example.vn/', dungHoaDon(HD_QUEN, CD).dau.qr);
   k('G16 Ô địa chỉ App KH trống → KHÔNG QR (không in QR chết)', dungHoaDon(HD_LE, {}).dau.qr === '' && dungHoaDon(HD_LE, { invoice_kh_url: '   ' }).dau.qr === '');

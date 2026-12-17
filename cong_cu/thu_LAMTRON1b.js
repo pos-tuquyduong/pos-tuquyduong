@@ -209,8 +209,9 @@ async function main() {
     const h = await hd(v.id), t = to(h);
     k('B5 máy chủ: ma_nhan_diem { ma 8 số, diem 84, tien_thua 499, het_han_luc "2026-12-18T10:05:30" }', h.ma_nhan_diem?.ma === v.ma && h.ma_nhan_diem?.diem === 84
       && h.ma_nhan_diem?.tien_thua === 499 && h.ma_nhan_diem?.het_han_luc === '2026-12-18T10:05:30', J(h.ma_nhan_diem));
-    k('B6 tờ: ô mã in 2 nhóm "xxxx xxxx" + "Nhập mã trong App trước 10:05 18/12"', /^\d{4} \d{4}$/.test(t?.ma_diem?.ma || '') && t.ma_diem.ma.replace(' ', '') === v.ma
-      && /Nhập mã trong App trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), J(t?.ma_diem));
+    k('B6 tờ: ô mã "MÃ NHẬN ĐIỂM +84 điểm" + mã 2 nhóm "xxxx xxxx" + dòng riêng "Nhập mã trong App trước 10:05 18/12" (mỗi dòng ≤ 42 ký tự)',
+      /^\d{4} \d{4}$/.test(t?.ma_diem?.ma || '') && t.ma_diem.ma.replace(' ', '') === v.ma && t.ma_diem.chu === 'MÃ NHẬN ĐIỂM +84 điểm'
+      && t.ma_diem.han === 'Nhập mã trong App trước 10:05 18/12', J(t?.ma_diem));
     k('B7 tờ: dòng "Tiền thừa +499đ — nhập mã bill trong App trước 10:05 18/12", không chữ "voucher"',
       /Tiền thừa \+499đ/.test(dongTT(t, 'tien_thua')?.ten || '') && /nhập mã bill trong App trước 10:05 18\/12/.test(dongTT(t, 'tien_thua')?.ten || '')
       && !/voucher/i.test(dongTT(t, 'tien_thua')?.ten || ''), dongTT(t, 'tien_thua')?.ten);
@@ -228,7 +229,7 @@ async function main() {
   {
     const t = to(await hd(vF.id));
     k('B10 đơn Flash có tiền thừa (0 điểm): ô mã chữ tiền thừa không "VOUCHER", có giờ hết hạn', /tiền thừa \+499đ/i.test(t?.ma_diem?.chu || '') && !/VOUCHER/i.test(t?.ma_diem?.chu || '')
-      && /Nhập mã trong App trước 10:05 18\/12/.test(t?.ma_diem?.chu || ''), t?.ma_diem?.chu);
+      && t?.ma_diem?.han === 'Nhập mã trong App trước 10:05 18/12' && t.ma_diem.chu.length <= 42, J(t?.ma_diem));
   }
 
   // ── Đơn dùng cho các ca nhận (in lúc 10:05:30) ──
@@ -517,7 +518,7 @@ async function main() {
         invoice_chu_ma_diem: 'MÃ NHẬN ĐIỂM · +{diem} điểm (nhập trong {gio} giờ)' });
       k('H2 ô trống + chữ mặc định cũ → signup_enabled 0, URL https://tuquyduong.com/tai, chữ "Quét để tải App Tứ Quý Đường", ô mã "… · {het_han}"',
         a.signup_enabled === '0' && a.invoice_kh_url === 'https://tuquyduong.com/tai' && a.invoice_chu_chu_qr === 'Quét để tải App Tứ Quý Đường'
-        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm · Nhập mã trong App {het_han}', J(a));
+        && a.invoice_chu_ma_diem === 'MÃ NHẬN ĐIỂM +{diem} điểm', J(a));
       const b = await chay({ invoice_kh_url: 'https://abc.vn/dk?ma={ma}' });
       const c = await chay({ invoice_kh_url: 'https://abc.vn/app', invoice_chu_chu_qr: 'Quét mã của quán', invoice_chu_ma_diem: 'Mã điểm của quán ({gio} giờ)' });
       k('H3 URL còn {ma} → .../tai; URL chủ quán gõ khác + chữ đã sửa (QR, ô mã) → giữ nguyên', b.invoice_kh_url === 'https://tuquyduong.com/tai' && c.invoice_kh_url === 'https://abc.vn/app'
@@ -529,10 +530,10 @@ async function main() {
   // ── [I] Màn quầy ──
   muc('[I] Quầy — tờ dự phòng nhóm mã; Cài đặt bỏ thẻ "Ưu đãi khách mới"; Thêm khách bỏ ô mã bill');
   {
-    const veThat = async (tep) => {
+    const veThat = async (tep, ten = 'default') => {
       try {
         const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
-        const kqb = await esbuild.build({ stdin: { resolveDir: path.join(CLIENT, '..'), loader: 'js', contents: `import C from ${J(tep)};
+        const kqb = await esbuild.build({ stdin: { resolveDir: path.join(CLIENT, '..'), loader: 'js', contents: `import * as M from ${J(tep)}; const C = M[${J(ten)}];
           import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));` },
           bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
           define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.png': 'empty', '.svg': 'empty' } });
@@ -550,6 +551,12 @@ async function main() {
       k('I1 tờ dự phòng (InvoicePrint → InvoicePreview): mã in "4821 7730" + câu giờ hết hạn', h.includes('4821 7730') && !h.includes('48217730') && h.includes('trước 10:05 18/12'),
         (h.match(/.{0,40}4821.{0,60}/) || [''])[0]);
     } else khong('I1');
+    const veTo = await veThat(path.join(CLIENT, 'components', 'InvoicePreview.jsx'), 'HoaDonTo');
+    if (veTo) {   // tờ thật (in khi đọc được hoá đơn máy chủ): dòng "Nhập mã trong App trước …" nằm dưới mã
+      const h = veTo({ to: to(await hd(v.id)) });
+      k('I1b tờ thật (HoaDonTo): ô mã in "4821 7730"-dạng 2 nhóm + dòng "Nhập mã trong App trước 10:05 18/12" SAU mã', /\d{4} \d{4}.*Nhập mã trong App trước 10:05 18\/12/s.test(h),
+        (h.match(/.{0,60}Nhập mã trong App.{0,30}/s) || ['(không có dòng)'])[0]);
+    } else khong('I1b');
     const st = docTep(path.join(CLIENT, 'pages', 'Settings.jsx')), kh = docTep(path.join(CLIENT, 'pages', 'Customers.jsx'));
     k('I2 Cài đặt không còn thẻ "Ưu đãi khách mới" (không chỗ bật lại)', !!st && !/Ưu đãi khách mới/.test(st), (st.match(/.{0,40}Ưu đãi khách mới.{0,20}/) || [''])[0]);
     k('I3 Thêm khách không còn ô mã bill (không gọi /signup-codes/claim)', !!kh && !/signup-codes\/claim/.test(kh), (kh.match(/.{0,40}signup-codes\/claim.{0,20}/) || [''])[0]);
