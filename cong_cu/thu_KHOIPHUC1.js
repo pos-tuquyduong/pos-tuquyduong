@@ -203,19 +203,21 @@ async function main() {
     ['T3c chỉ 1 dòng điểm', "INSERT INTO pos_point_transactions (customer_phone, type, points, created_at) VALUES ('0977', 'earn', 1, '2026-12-01T00:00:00')", 'pos_point_transactions'],
     ['T3d chỉ 1 đơn', "INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('KP-B1', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')", 'pos_orders'],
     ['T3e (Q4) chỉ 1 voucher đã phát', "INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, nguon) VALUES ('KPVC', '0977', 'active', '2026-12-01T00:00:00', 'gioi_thieu')", 'pos_voucher_grants'],
-    ['T3f (Q4) chỉ 1 gói khách', "INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty, created_at) VALUES ('0977', 1, 1, '2026-12-01T00:00:00')", 'pos_customer_packages'],
+    ['T3f (Q4) chỉ 1 gói khách', ["INSERT INTO pos_packages (id, code, name, tich_diem) VALUES (901, 'KPG', 'Gói thử', 0)",
+      "INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty, created_at) VALUES ('0977', 901, 1, '2026-12-01T00:00:00')"], 'pos_customer_packages', 'DELETE FROM pos_packages WHERE id = 901'],
     ['T3g (Q4) chỉ 1 dòng mua thẻ', "INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, purchased_at, expires_at, loai) VALUES ('0977', 1, 'Vàng', 0, '2026-12-01T00:00:00', '2027-12-01T00:00:00', 'mua')", 'pos_membership_purchases'],
     ['T3h (Q4) chỉ 1 gift card đã bán', "INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, khuyen_mai, order_id, mua_luc, het_han_nhap, lan_in) VALUES ('KPGC', 1, 'Thẻ', 100000, 100000, 0, 1, '2026-12-01T00:00:00', '2027-12-01T00:00:00', 0)", 'pos_gift_card'],
   ];
-  for (const [ten, sql, bang] of veTrong) {
+  for (const [ten, sql, bang, don] of veTrong) {
     let chen = null;
-    try { await B.db.run(sql); chen = true; } catch (e) { chen = e.message; }
+    try { for (const c of [].concat(sql)) await B.db.run(c); chen = true; } catch (e) { chen = e.message; }
     if (chen !== true) { k(`${ten} → (dựng ca hỏng: ${String(chen).slice(0, 120)})`, false); continue; }
     const truoc = await B.bam();
     const x = await B.gui(TEP);
     k(`${ten} → 400 "Máy đang có dữ liệu…", kho không đổi`, x.status === 400 && x.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && String(x.error).includes(LOI_MAY_CO)
       && (await B.bam()) === truoc, moTa(x));
     if (bang) await B.db.run(`DELETE FROM ${bang}`); else await B.db.run("UPDATE pos_wallets SET balance = 0 WHERE phone = '0988000000'");
+    if (don) await B.db.run(don);
   }
   k('T3 sau các ca vế: máy B về y trạng thái đầu', (await B.bam()) === bamB0);
 
