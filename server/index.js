@@ -138,6 +138,7 @@ app.use('/api/pos/chuong-trinh', require('./routes/chuong-trinh'));   // CT-1a: 
 app.use('/api/pos/goi-nap', require('./routes/goi-nap'));   // NAP-1: gói nạp tiền (Cài đặt sản phẩm; bán qua POST /orders goi_nap_id)
 app.use('/api/pos/gift-card', require('./routes/gift-card'));   // QUA-TANG-1: gift card (mệnh giá, nhập mã, huỷ, in; bán qua POST /orders gift_card)
 app.use('/api/pos/viec', require('./viec/duong'));   // VIEC-DUYET-1: mục Việc — hộp Cần duyệt, Cài đặt việc, sổ in
+app.use('/api/pos/hoan', require('./hoan/duong'));   // HOAN-TIEN-2: hoàn tiền mặt / CK / vào tài khoản có duyệt
 app.use('/api/pos/thong-bao', require('./thong_bao/duong'));   // THONG-BAO-KM-1: bảng gửi tin ưu đãi / tin quán cho khách
 app.use('/api/pos/thong-bao-nv', require('./thong_bao_nv/duong').router);   // THONG-BAO-POS-1: "Báo về điện thoại này" — máy của chính người đăng nhập
 app.use('/api/pos/quang-cao', require('./routes/quang-cao'));   // QC-APP-1: Cài đặt "Quảng cáo trên App" (manage_settings + PIN chủ quán)
