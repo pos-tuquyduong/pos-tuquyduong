@@ -148,12 +148,12 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   Thường — Q5) thì dùng giá riêng; topping theo %. Ẩn ô khách, mã khuyến mãi, voucher, giao hàng, nút Tiền mặt / Chuyển khoản / mang ra bàn; nhãn đợt giảm không hiện.
   Đổi kênh khi giỏ có món → hỏi một câu ("… sẽ làm trống giỏ") → **Đổi** làm trống giỏ / **Thôi** giữ nguyên.
 - `[CHẮC]` Khung đơn sàn dưới giỏ: **Mã đơn <sàn> (bắt buộc)** — nút "Xem trước & In" mờ khi trống / sai dạng (chữ, số, `-`, `#`, ≤ 30 ký tự); **Tên khách**
-  (không bắt buộc); **Giảm quán chịu** (số nguyên 0 … tổng giá kênh; mã do sàn chịu thì bỏ qua); tóm tắt **Tổng giá kênh · Giảm quán chịu · Khách trả ·
+  (không bắt buộc); **Giảm quán chịu** (số nguyên 0 … tổng giá kênh; mã do sàn chịu thì bỏ qua — KENH-1b: gõ được dấu ngàn "10.000" / "10,000"; "1,5" / "10.00" báo lỗi, không đoán); tóm tắt **Tổng giá kênh · Giảm quán chịu · Khách trả ·
   Phí sàn x% · Thuế sàn trừ y% · Dự kiến về** — phí + thuế tính trên tổng giá kênh TRƯỚC giảm (Q3), làm tròn tới đồng; "Đã thanh toán qua <sàn>".
-- `[CHẮC]` **✎ giá** CHỈ trên dòng của đơn sàn (đơn quầy không có nút): gõ giá mới một ly (số nguyên ≥ 0) → dòng "đã sửa · giá <sàn> ~~gốc~~ → mới (người sửa)".
+- `[CHẮC]` **✎ giá** CHỈ trên dòng của đơn sàn (đơn quầy không có nút): gõ giá mới một ly (số nguyên ≥ 0; nhận dấu ngàn "28.000" / "28,000" như ô giảm — KENH-1b) → dòng "đã sửa · giá <sàn> ~~gốc~~ → mới (người sửa)".
 - `[CHẮC]` Xem trước 4 tờ: **bill gắn túi** (ô số **tiền tố + mã đơn sàn** đóng khung góc phải — 10 ký tự cuối, Q6; số nội bộ `GF0014` in nhỏ; tổng theo giá
   kênh; "ĐÃ THANH TOÁN QUA <SÀN>"; QR trang App + câu "quà chào mừng", **KHÔNG mã nhận điểm** — Q4; không phí / thuế) · **bill nội bộ "KHÔNG ĐƯA KHÁCH"**
-  (tổng giá kênh, giảm quán chịu, khách trả, phí, thuế, **DỰ KIẾN VỀ**, dòng sửa giá kèm người sửa) · **phiếu pha chế** + **tem** (ô số tiền tố + mã sàn) —
+  (tổng giá kênh, giảm quán chịu, khách trả, phí, thuế, **DỰ KIẾN VỀ**, dòng sửa giá kèm người sửa) · **phiếu pha chế** + **tem** (ô số tiền tố + mã sàn; **số nội bộ `GF0014` in nhỏ ngay dưới** — Q6, chủ quán duyệt 17.12, KENH-1b) —
   tick mặc định theo Cài đặt in như đơn quầy. **Bấm In mới ghi** (luật 1); Quay lại = chưa ghi gì.
 - `[CHẮC]` Mã đơn sàn **không trùng trong cùng kênh** (so sau khi bỏ khoảng trắng + chữ hoa; máy thật chặn trong câu ghi — 409): trùng → ở lại màn xem trước,
   báo đỏ "đã nhập lúc … (đơn …)", không ghi đơn thứ hai. Cùng mã ở kênh khác → được. In xong → về **Tại quầy**.
@@ -178,7 +178,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 326 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326)
+bash chay_thu.sh          # phải: TỔNG: 337 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; KENH-1b: +11 → 337)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

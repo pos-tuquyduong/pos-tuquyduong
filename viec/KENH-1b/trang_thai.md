@@ -30,6 +30,16 @@
   (`doiSoat.js:21`, H2 `thu_DOISOAT1.js:736`, `motLan` `kenh/duong.js:164`) — chỉ sửa `:20` → `:21`.
 - Kế hoạch: `ke_hoach.md`. Phiếu dặn **CHỜ DUYỆT KẾ HOẠCH** → commit, push, DỪNG.
 
+## Bước 1 (làm tiếp — 17.12.2026, sau duyệt)
+- Hook mở phiên kéo `7d4a775 → 55278a2`. `git fetch origin viec/KENH-1b` → HEAD `55278a2` · FETCH_HEAD `55278a2`.
+- `git log --oneline -3`:
+  ```
+  55278a2 GOP-KENH-1b: ghép origin/main (#238)
+  1373ac0 PHIEU: KENH-1b — chat duyệt kế hoạch (Q1 thêm 9 file Phạm vi, Q2–Q7 theo đề xuất)
+  f90905e Merge pull request #238 from pos-tuquyduong/viec/KHO-2c
+  ```
+- Kế hoạch đã duyệt (phiếu mục "Chat POS bàn 51 duyệt kế hoạch 7d4a7759"). Làm tới hết, push, không gộp.
+
 ## Câu hỏi
 - (đã trả lời 17.12 — chat ghép main vào nhánh, commit 39a51ac) nhánh chưa có code KENH-1a.
 - **Q1–Q7 ở `ke_hoach.md` mục 9** (mỗi câu có đề xuất). **Q1 cần trước khi làm**: thêm 9 file vào `## Phạm vi` (2 file luật ghi đúng tên: `cong_cu/gia_lap/bat_bien.js`,
