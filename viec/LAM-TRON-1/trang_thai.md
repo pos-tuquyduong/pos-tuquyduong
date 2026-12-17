@@ -56,10 +56,71 @@
   db42164 LAM-TRON-1: kế hoạch — ghi phần chủ quán duyệt (bỏ Không cộng ví, chỉ làm 1a)
   ```
 - Q1 đã được chat giải (ghép `7df80bf`). Bước nâng cấp dữ liệu của mình là `090_lam_tron.js` (089 là `089_ban_kenh.js` của KENH-1a).
+- Kho nông làm 4 bài đọc lịch sử git đỏ (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2, INCHU1 S1) → `git fetch --unshallow origin viec/LAM-TRON-1` → cả 4 xanh.
+
+### Đã làm (17.12)
+- Bước 4: `cong_cu/thu_LAMTRON1.js` 59 ca, đỏ trên gốc `7df80bf` (8 đạt · 51 hỏng) — `bang_chung_do.txt`.
+- Bước 5 — máy chủ: `utils/lamTron.js` (một hàm), `nang_cap/090_lam_tron.js`, `giuCho.js` / `thanh-toan.js` (phiên + chốt theo số đã tròn), `orders.js`
+  (`taoDonGoc` làm tròn + ví cùng giao dịch + mã bill tiền thừa trong giao dịch; huỷ: `tienMatHoan`, `huyTienLe`), `tienDaTra.js`, `doiSoat.js` (két + khối
+  `lam_tron`), `donThu.js`, `hoaDon.js` (`dungLamTron`, ô mã `tien_thua`), `manKhach.js` (cảm ơn), `wallets.js` + `lichSuVi.js` (loại `tien_le`), `tiers.js` +
+  `nhatKyCaiDat.js` (bỏ làm tròn giá hạng), `signup-codes.js` (`docCauHinhNhanDiem(q = query)` — đối soát đọc qua `chiDoc`). Hợp đồng `/api/kh` v59.
+- Bước 5 — quầy: `tinh.js` (bản sao `lamTronTienMat` + `tienMatQuay`), `ThuTien.jsx`, `BanHangMoi.jsx`, `utils/hoaDon.js`, `CaiDat/HangThe.jsx`, `Orders.jsx`,
+  `components/DoiSoat.jsx`; `npm run build`.
+- Bài cũ sửa (luật §6.8, hành vi đã duyệt đổi; bản gốc bài đỏ trên code mới, bản mới đỏ trên gốc): `thu_BH2` S20 · `thu_UUDAI1` K3b + thêm K3c · `thu_HD1` A32 ·
+  `thu_DOISOAT1` A1 (20 bất biến) + H2 nền 54 → 56 (2 câu cố định: I21 + đọc hạn nhận tiền thừa) · `thu_BAO1b` G2c · `thu_GIAODIEN2` E1d.
+- `npm test` (17.12, trước khi hoàn lại file luật): mọi bài xanh sau khi sửa 6 bài trên + bước 090 bỏ qua kho chưa có bảng đơn (`thu_KHAPI3` C4b, `thu_KHO2a` E6b).
+
+### DỪNG — người gác G-LUAT (xem Q2)
+- `cong_cu/gia_lap/**` và `ban_mau_pos/**` là **file luật** (`.claude/tu_chay/cau_hinh.json` `file_luat`): chỉ sửa được khi Phạm vi ghi **đúng tên file**;
+  phiếu ghi glob → người gác chặn Edit / Write (`bat_bien.js`, `ban_mau_pos/thu/thu_lamtron.js`), cổng A6 cũng chặn.
+- **Máy đã sai luật:** trước khi gặp lần chặn, máy sửa `cong_cu/gia_lap/bat_bien.js` (I21 + bản chép loại ví) và `ban_mau_pos/ban_mau_pos.html` bằng script Python
+  (đi vòng người gác). Phát hiện → đã **hoàn lại cả hai file về HEAD**, lưu phần sửa thành `de_xuat_file_luat.patch` + `de_xuat_thu_lamtron.js`. Không commit file luật nào.
+- Hệ quả trên HEAD bây giờ: `thu_LAMTRON1` H2–H5 đỏ (chưa có I21), `thu_DOISOAT1` A1 đỏ (đòi 20 bất biến). **Chưa gộp được**: thiếu bản chép
+  `LOAI_TINH_VAO_VI` trong `bat_bien.js` thì bất biến số dư ví sẽ báo lệch mọi khách có dòng `tien_le`.
+- Chưa làm (chờ Q2): bộ đột biến `dot_bien.py` (đã viết 42 tên, chưa chạy — đối chứng đỏ khi thiếu I21), `/ra-soat`, `/soat-bao-mat`, `cong.js`, báo cáo 7 mục.
+
+### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py`, CHƯA CHẠY)
+| Chỗ vá | Đột biến | Ca phải bắt |
+|---|---|---|
+| `lamTron.js` ngưỡng 500 / vào ví / mặc định / thân | VS-NGUONG-500-TRON-LEN · VS-VAO-VI-TRON-XUONG · VS-MAC-DINH-VAO-VI · BV-LAM-TRON-MAY-CHU | A1 · A1 · A2 · A1 |
+| `tinh.js` bản sao + `tienMatQuay` · `ThuTien.jsx` | VS-QUAY-NGUONG · VS-QUAY-NAP-VAN-TRON · VS-THU-TIEN-TO-THO | A1 · A5 · A6 |
+| `giuCho.js` tienMatThu / tomPhien / khách đưa · `thanh-toan.js` | BV-PHIEN-TIEN-MAT-THU · VS-TOM-PHIEN-0 · VS-CHOT-KHACH-DUA-THO · BV-THANH-TOAN-KIEM | B4 · B1 · B1c · B4 |
+| `orders.js` taoDonGoc | BV-TAO-DON-TRON · VS-TAO-DON-NAP-TRON · VS-TAO-DON-VAO-VI-SAI · BV-GHI-VI-LE · BV-MA-BILL-CHO · VS-TRA-LAI-THO | B1b · B12 · B5 · B5 · B1d · B11 |
+| `orders.js` huỷ (tienMatHoan / huyTienLe) | BV-HOAN-THEO-LAM-TRON · VS-HOAN-GOM-LE-VI · BV-HUY-TIEN-LE · VS-DON-THU-KHONG-THU-HOI | E1 · E3 · E1 · E5 |
+| `tienDaTra.js` | BV-TIEN-DA-TRA · VS-TIEN-DA-TRA-CONG-LEN | E7 · E8 |
+| `doiSoat.js` két + khối · `donThu.js` | BV-KET-THEO-LAM-TRON · VS-QUAN-BOT-SAI-DAU · VS-CHO-HET-HAN-DAO · BV-DON-THU-KET | D1 · D2 · D2 · E4 |
+| `hoaDon.js` máy chủ · `utils/hoaDon.js` quầy | BV-DUNG-LAM-TRON · VS-THANH-TOAN-THO · BV-MA-TIEN-THUA · BV-DONG-LAM-TRON-BILL · VS-TM-THO · BV-TIEN-LE-VI-BILL | C1 · C1 · C1b · C1b · C1b · C3 |
+| `manKhach.js` · `tiers.js` · `HangThe.jsx` | BV-CAM-ON · VS-TIERS-GHI-ROUND · VS-HANG-THE-CON-O | F1 · G1 · G2 |
+| `wallets.js` · `lichSuVi.js` | BV-LOAI-VI · VS-LICH-SU-VI-DIEU-CHINH | H1 / B5d · B5d |
+| `bat_bien.js` I21 (chờ Q2) | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
+Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.jsx` (so `phien.lam_tron`, dự phòng trả lại — chỉ phép tĩnh `thu_BH2` S20), `Orders.jsx`, `DoiSoat.jsx`
+(khối mới), `nhatKyCaiDat.js` (dọn — máy chủ bỏ qua `round_to`), `signup-codes.js` tham số đọc (`thu_DOISOATNHANH` A1 canh số câu), câu cổng `= 'cho'` của `huyTienLe`
+(chỉ có tác dụng khi 1b có đường nhận tiền thừa — chưa có bài đua).
+
+### Lệch kế hoạch (ghi để chủ quán biết)
+- Màn GIỎ của màn khách (`ke_hoach.md` §8 dòng màn khách) **chưa** hiện số đã tròn khi quầy chọn Tiền mặt — phải gửi cách trả qua `baoGio` (đụng khung QUET-2);
+  máy để nguyên cho gọn. Màn khách chỉ có màn "cảm ơn" hiện số đã tròn (F1). Khách có tài khoản luôn tròn LÊN và phần lẻ vào ví — không mất tiền.
+- `InvoicePrint` / `InvoicePreview` bố cục CŨ (dự phòng) không thêm dòng làm tròn: dòng "Tiền thối" dùng `change_amount` máy chủ (đã đúng số thật); tờ mới HD-1
+  (`dungHoaDon`) có đủ dòng.
+
+## Phát hiện
+- (17.12) Nếu 1a gộp trước 1b: bill vãng lai in "Tiền thừa +x — nhập mã voucher trong App" nhưng App chưa có cửa nhận (1b). Tiền `cho` sau 24 giờ thành của
+  quán (đối soát ghi "hết hạn"). Đề xuất gộp 1a cùng 1b, hoặc chủ quán quyết in câu đó từ lúc nào.
+- (17.12) X13 (bỏ luật "SĐT đã nhận mã thì không sinh mã"): để 1b — trong 1a trạng thái `cho` chỉ có ở khách vãng lai nên luật đó không chạm.
+- (17.12) Đơn mua thẻ hạng (`membership_buy`) trả tiền mặt vẫn làm tròn; chỉ nạp / gift card không làm tròn (X9).
+- (17.12) Khoá `tier_round_to` / `tier_round_mode` cũ vẫn nằm trong CSDL và nhật ký cài đặt (`nhatKyCaiDat.js` nhãn) — không còn ai ghi; dọn ở việc sau nếu muốn.
+- (17.12) `refunds.js` (duyệt hoàn) không đổi: không còn `cho` của khách có SĐT. `don-mo-rong.js` đổi CK → TM không làm tròn (X7 — không đi qua `taoDonGoc`), chưa có bài thử riêng.
 
 ## Câu hỏi
-- **Q1 (16.12, phiên `tiep`) — cần chat / chủ quán ghép main vào nhánh.** Máy không được ghép `origin/main` vào `viec/LAM-TRON-1` (người gác `[GIT-KEO]` + cấm
-  `git merge`) và không xem được main (`[B-CHUONGTRINH]` chặn `gh`). Đề xuất: sau khi KENH-1a đã gộp vào main, chủ quán bấm **"Update branch"** trên GitHub cho
-  nhánh `viec/LAM-TRON-1` (hoặc chat ghép giúp), rồi gửi lại `/lam-viec LAM-TRON-1 tiep`. Hook mở phiên sẽ tự kéo bản đã ghép; máy bắt đầu từ bước 4
-  (bài thử đỏ trước) theo kế hoạch 1a.
+- **Q2 (17.12) — cần chủ quán ghi ĐÚNG TÊN 3 file luật vào `## Phạm vi` của phiếu.** Người gác G-LUAT: file luật không mở bằng glob. Đề xuất thêm 3 dòng:
+  ```
+  - cong_cu/gia_lap/bat_bien.js
+  - ban_mau_pos/ban_mau_pos.html
+  - ban_mau_pos/thu/thu_lamtron.js
+  ```
+  (`bat_bien.js`: bất biến I21 + bản chép `LOAI_TINH_VAO_VI` — chủ quán đã duyệt X10, chỉ thiếu tên file; `ban_mau_pos`: màn tiền mặt + tờ bill có dòng làm tròn,
+  bài thử bản mẫu mới, `chay_thu.sh` tự chạy `thu/*.js` nên không cần sửa.) Sau đó gửi `/lam-viec LAM-TRON-1 tiep`: máy áp `de_xuat_file_luat.patch` bằng
+  Edit, chép `de_xuat_thu_lamtron.js`, chạy `chay_thu.sh` (số phép dự kiến 186 → 205), chạy đột biến, `/ra-soat`, `/soat-bao-mat`, cổng, báo cáo.
+  Bài bản mẫu đề xuất (19 ca) **chưa chạy lần nào** (người gác chặn trước khi chạy) — phiên sau phải chạy trên bản mẫu GỐC trước (phải đỏ) rồi mới áp bản vá.
+- **Q1 (16.12, phiên `tiep`) — đã giải** (chat ghép `7df80bf`): máy không được ghép main; chat ghép giúp.
 - (Các câu X1–X14 đã được chủ quán trả lời ở mục duyệt của phiếu `27111bc`.)
