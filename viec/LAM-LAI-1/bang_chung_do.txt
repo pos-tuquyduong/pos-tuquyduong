@@ -31,3 +31,93 @@
   [HỎNG] gửi duyệt: KHÔNG in, nhật ký ghi "Gửi duyệt làm lại"
   [HỎNG] LY_DO_LL đúng bốn mã pha_nham · lam_do · doi_y · khac
   3 đạt · 22 hỏng
+
+## cong_cu/thu_LAMLAI1.js — trên máy chủ + client/src GỐC (cây d597ba7, trước mọi sửa server/client), `node cong_cu/thu_LAMLAI1.js --may-chu <goc>/server` (bài thử bản d2ae859)
+
+THỬ LAM-LAI-1 — làm lại ly: kho như bán · in LÀM LẠI · tiền không đổi · hạn mức chung · người duyệt được chọn · Đối soát Hao hụt
+
+[NT1] Hộp làm lại — dòng gốc, lý do, trần số ly (A1–A4)
+  ✗ A1 GET đơn: đúng 2 dòng GỐC (topping không thành dòng), Trà có cỡ + topping "Nếp", số ly 2, đã làm lại 0; người duyệt = chủ + 2 quản lý (không có người gọi)  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ A1b nhân viên KHÔNG nhận giá vốn / hạn mức (không trường gia_* / han_muc*)  — {"error":"Không có quyền truy cập đường này","code":"DUONG_LA"}
+  ✗ A2 thiếu lý do → 400 THIEU_LY_DO · "Khác" không ghi chú → 400 THIEU_GHI_CHU  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ A3 số ly 0 / 1,5 · dòng topping · dòng đơn khác → 400 DONG_SAI; thiếu ma_gui → 400 MA_GUI_SAI; không lượt nào ghi  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ A4 utils/lamLai.js nạp được  — không có file
+
+[NT3 · NT4 · NT2] Làm lại trong hạn mức: kho như bán (cỡ L + topping), tiền đơn không đổi, tờ in LÀM LẠI (trạm chưa bật)
+  ✗ C1 200 da_lam → MỘT phiếu PS "lam_lai" đã duyệt, không gắn đơn; trà −14 g · sữa −140 ml (L ×1,4) · nếp −30 g · cam −20 g; đơn giá = giá nhập; dòng "phat_sinh"  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · phiếu 0 · []
+  ✗ C1b tồn kho giảm đúng phần làm lại (trà 14 · sữa 140 · nếp 30 · cam 20)
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+Query error: SQLITE_ERROR: no such table: kho_lam_lai_dong
+  ✗ C6 lượt ghi: người, mã đơn, giá vốn 7.500 (4.900 + 600 + 2.000) · dòng: món, cỡ, số ly, lý do, ghi chú gọn "rơi ly", giá vốn 5.500 / 2.000  — {"l":null,"ld":[]}
+  ✗ C6b phiếu làm lại có dòng diễn biến kho (nhật ký Kho thấy nó)
+  ✓ D1 dòng đơn, dòng món, số đơn, sổ sách (tiền thật vào · doanh thu) BẰNG trước / sau
+  ✗ B6a trạm chưa bật → không lệnh in; trả dữ liệu tờ = chỉ các ly làm lại (Trà 1 + Nếp 1 + Cam 1) kèm lam_lai (người, lý do)
+  ✗ B6b dựng tờ bằng utils/inPhieu  — thiếu dữ liệu
+  ✗ G1 bấm 2 lần cùng mã lượt → MỘT lượt, MỘT phiếu (lần 2 trả lại kết quả lần 1)  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ G3 dòng 2 ly đã làm lại 2 → xin thêm 1 → 409 VUOT_SO_LY, không ghi; GET hiện đã làm lại 2  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ G3b GET khi đơn ĐÃ có lượt: nhân viên vẫn KHÔNG nhận giá vốn / hạn mức  — {"error":"Không có quyền truy cập đường này","code":"DUONG_LA"}
+  ✗ G2 hai người cùng bấm (2 + 2 ly trên dòng 2 ly) → đúng một 200, một 409 VUOT_SO_LY  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+
+[NT3] Công tắc "Bán không kiểm kho", thiếu nguyên liệu, món ngừng bán, hồi quy đơn bán
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ C2 công tắc bật → 200, KHÔNG phiếu, tồn không đổi, lượt bo_qua_kho = 1, giá vốn 2.000 vẫn ghi (đếm hạn mức)  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ C3 hết nguyên liệu (đã bán hết phần hiếm) → 400 THIEU_NGUYEN_LIEU, không lượt; món "bán khi thiếu" → 200  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ C4 món đã ngừng bán → 409 MON_KHONG_CON_BAN (không lượt "trừ 0" mà vẫn in)  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✓ C5 hồi quy: đơn bán mới vẫn ra MỘT phiếu "ban_hang" gắn đơn, dòng "ban" (trà 14 · nếp 60)
+
+[NT5] Hạn mức dùng nội bộ CHUNG — vượt thì gửi người được chọn duyệt
+  ✗ E1 hạn mức 2.000, lượt 2.000 (đúng ngưỡng) → 200 đã làm  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E2 đã dùng 2.000 + 2.000 > 2.000 → 409 VUOT_HAN_MUC (không người duyệt); chọn nhân viên làm người duyệt → 400 NGUOI_DUYET_SAI; không ghi gì  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E2b kèm người duyệt (quản lý 1) → 200 chờ duyệt + MỘT yêu cầu "lam_lai" gửi đúng người; kho KHÔNG đổi, không lệnh in  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E1b ngay trên ngưỡng: hạn mức 1.999, lượt 2.000 (người chưa dùng gì) → 409 VUOT_HAN_MUC  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E3 món có nguyên liệu chưa có giá → coi như vượt (409 VUOT_HAN_MUC) dù hạn mức 1.000.000  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E4 chủ quán không qua hạn mức (4.000 > 1.999) → 200 đã làm  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E5 hạn mức CHUNG: phiếu nội bộ 1.500 rồi làm lại 2.000 (> 3.000) → 409 VUOT_HAN_MUC  — HTTP 200 · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E5b chiều ngược: quản lý làm lại 2.000 trước, phiếu nội bộ 1.500 sau → phiếu CHỜ DUYỆT; đối chứng quản lý chưa dùng gì → phiếu đã duyệt  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 200 · da_duyet · da_duyet
+  ✗ E9 quản lý KHÔNG được chọn: không thấy thẻ, chuông không đếm; người được chọn + chủ quán thấy  — [false,false,false,false,false]
+  ✗ E6a quản lý không được chọn: duyệt / từ chối → 403 NGUOI_DUYET_KHAC, yêu cầu vẫn chờ  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu · HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ E6b người được chọn duyệt → lượt đã làm (người duyệt ghi), trừ 20 g cam, phiếu lam_lai, 2 lệnh in to_so = −id  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu · undefined · undefined · cam −0 · phiếu undefined · 
+  ✗ E7 từ chối → lượt "tu_choi", trả lại số ly (chờ duyệt tính, từ chối thôi tính) + hạn mức (2.000 + 2.000 ≤ 4.000 qua)  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu · undefined/undefined/undefined · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ E8 yêu cầu hết hạn (31 phút, không ai mở hộp) → lượt hiện "het_han", trả lại số ly + hạn mức  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · undefined/undefined · undefined · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ E10 lượt chờ duyệt, đơn bị huỷ trước khi duyệt → duyệt 409 HET_HIEU_LUC: không trừ kho, không phiếu, không lệnh in; lượt không "đã làm", yêu cầu hết hiệu lực, thôi giữ số ly  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 200 · HTTP 404 · KHONG_THAY · Không thấy yêu cầu · undefined · undefined · undefined · undefined
+  ✗ E10b đơn đã huỷ → làm lại 409 DON_DA_HUY, không lượt mới; GET báo không làm lại được  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+
+[NT2] Trạm in bật — 2 lệnh to_so âm, tờ chỉ các ly làm lại, lệnh lỗi không tự in, in lại "LẦN 2", đơn App
+  ✗ B1 trạm bật → 200 tram, không gửi tờ trình duyệt; đúng 2 lệnh pha_che + tem, to_so = −id, lần 1, không "in lại", đang chờ  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✗ B2 trạm nhận: dữ liệu chỉ ly làm lại (Trà ×3) + lam_lai; tờ tem: 3 tem "LÀM LẠI · Làm đổ"  — []
+  ✗ B4a lệnh tem lỗi → KHÔNG tự sinh lệnh mới (vẫn 2 lệnh, tem "loi")
+  ✗ B4b in lại tem CẢ ĐƠN và in xong → lệnh tem làm lại lỗi vẫn "loi" (không bị coi là đã có tờ thay)  — {"ids":[1]}
+  ✗ B4c In lại lệnh tem làm lại → lệnh mới to_so −id, lần 2, "in lại", số lần in đã có = 1 → tờ "IN LẠI · LẦN 2", vẫn LÀM LẠI  — {"moi":null}
+  ✗ A5 đơn App chưa "Nhận" → 409 CHUA_NHAN; đã Nhận → 200 như đơn quầy  — HTTP 403 · DUONG_LA · Không có quyền truy cập đường này · HTTP 403 · DUONG_LA · Không có quyền truy cập đường này
+  ✓ B7 đơn App chưa tự in mà đã có lệnh làm lại → trạm VẪN xếp lệnh in đơn App
+
+[NT7] Huỷ / xoá đơn sau làm lại — phần làm lại KHÔNG về kho; phiếu làm lại không huỷ ở Kho
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ G4 huỷ đơn → phiếu bán trả 40 g cam (2 ly bán), phần làm lại 20 g KHÔNG về; phiếu làm lại còn "da_duyet"  — HTTP 200 · +40
+  ✓ G4c nhánh "đồ đã pha bỏ đi" → không trả gì, phiếu làm lại còn
+Query error: SQLITE_ERROR: no such table: kho_lam_lai_dong
+  ✗ G4b XOÁ đơn → lượt + dòng còn, mã đơn + tên món (cột chụp) còn  — HTTP 200
+  ✗ G5 huỷ / sửa phiếu làm lại ở Kho → 409 PHIEU_LAM_LAI  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại · HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại
+
+[NT6] Đối soát — khối Hao hụt (số tay)
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ F1 Đối soát: tổng ly = Σ lượt ĐÃ LÀM; theo lý do / theo người cộng đúng tổng; "Làm đổ" ≥ 4 ly; từng ly đủ  — HTTP 404 · undefined/0 · undefined
+Query error: SQLITE_ERROR: no such table: kho_lam_lai
+  ✗ F4 lượt chờ duyệt / từ chối / hết hạn KHÔNG đếm (có NaN ly như thế trong sổ)
+  ✗ F2 phát sinh khác: có "noi_bo", KHÔNG lẫn "lam_lai" / "ban_hang"; kiểm kê = bảng Hao hụt của Kho  — []
+  ✗ F5 "đồ đã pha bỏ đi" của đơn huỷ hiện ở khối Hao hụt (1 đơn)
+  ✗ F3 nhân viên không có quyền báo cáo → 403; khoảng ngày sai → 400 NGAY_SAI  — HTTP 404 · HTTP 404
+  ✗ F1b ngày khác (hôm qua) → 0 ly  — HTTP 404
+
+4 đạt · 48 hỏng
+
+## cong_cu/thu_CANDUYET2.js (bài cũ sửa thường — LUAT §6.7: danh sách trắng LOAI thêm "lam_lai") — trên code GỐC, `node cong_cu/thu_CANDUYET2.js --may-chu <goc>/server --src <goc>/client/src` (bài bản 3bc7ebf)
+  ✗ C1a LOAI đúng 8 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1)  — ["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","giao_viec"]
+CAN-DUYET-2: 89 đạt · 1 hỏng · tổng 90 ca
+Trên code đã vá: CAN-DUYET-2: 90 đạt · 0 hỏng · tổng 90 ca
+
+SỐ CA ban_mau_pos/thu/thu_lamlai.js: 25
+SỐ CA cong_cu/thu_LAMLAI1.js: 52
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
