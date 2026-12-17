@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""HOAN-TIEN-2 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+    python3 viec/HOAN-TIEN-2/dot_bien.py [tên...]           (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/HOAN-TIEN-2/dot_bien.py --liet-ke          (chỉ in danh sách)
+    python3 viec/HOAN-TIEN-2/dot_bien.py --help
+
+Khuôn viec/LAM-TRON-1/dot_bien.py: chép server/ + cong_cu/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải khớp
+ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài thử TRONG bản sao (`node <tạm>/cong_cu/<bài>` — bài đọc server/ cạnh nó).
+BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng server/ thật, data/, Turso.
+"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+HT, HD, HR = 'server/hoan/tinh.js', 'server/hoan/duLieu.js', 'server/hoan/duong.js'
+VD, TD, DT = 'server/viec/duLieu.js', 'server/utils/tienDaTra.js', 'server/utils/diemThat.js'
+O, DM, DS, RP = 'server/routes/orders.js', 'server/routes/damages.js', 'server/utils/doiSoat.js', 'server/routes/reports.js'
+DA, DTH, XT, BK = 'server/utils/donApp.js', 'server/utils/donThu.js', 'server/utils/xoaTaiKhoan.js', 'server/routes/backup.js'
+HDN, RF = 'server/routes/hoaDon.js', 'server/routes/refunds.js'
+BB = 'cong_cu/gia_lap/bat_bien.js'
+B ='thu_HOANTIEN2.js'
+
+TRAN = 'Math.min(me + con, tienMatHoan(o) + Number(o.transfer_amount || 0) - await hoanNgoaiDaGhi(tx, o.id))'
+HOAN_CHO = "+ (SELECT COUNT(*) FROM pos_yeu_cau WHERE khach_sdt = ? AND loai = 'hoan_tien' AND trang_thai = 'cho' AND het_han > ?)"
+KET_DT = "UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}\n"
+KET_DS = '+ (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?) AS n'
+APP_Q = "SELECT order_id, so_tien, cach, luc FROM pos_hoan_tien WHERE cach <> 'vao_vi' AND order_id IN"
+APP_PUSH = 'push({ so_tien: Number(h.so_tien), cach: h.cach, luc: h.luc })'
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
+DOT_BIEN = [
+  # ── thân yêu cầu (hoan/tinh.js kiemThan) · đường ──
+  ('VS-SO-TIEN-0', [(HT, 'soTien <= 0) return', 'soTien < 0) return', 1)], r'✗ H3d ', B),
+  ('BV-CK-BAT-BUOC-TK', [(HT, "if (b.cach === 'chuyen_khoan') {", 'if (false) {', 1)], r'✗ H7a ', B),
+  ('VS-IN-LAI-LAN-1', [(HT, '(lan > 1 ? `IN LẠI', '(lan >= 1 ? `IN LẠI', 1)], r'✗ H9a ', B),
+  ('BV-MA-GUI-BAT-BUOC', [(HR, "MAU_MA_GUI.test(b.ma_gui))) return", "MAU_MA_GUI.test(b.ma_gui)) && false) return", 1)], r'✗ H28b ', B),
+  ('BV-PIN-CHU-QUAN', [(HR, 'const sai = await xacNhanNguoiDuyet(req.user, b);', 'const sai = null;', 1)], r'✗ H6c ', B),
+  ('VS-QUAN-LY-LAM-THANG', [(HR, "const lamThang = req.user.role === 'owner';", "const lamThang = req.user.role !== 'staff';", 1)], r'✗ H(1c|1d|4|5|6a|6b) ', B),
+  ('BV-ANH-KIEU-THAT', [(HR, '? loaiAnh(req.body) : null;', "? 'image/jpeg' : null;", 1)], r'✗ H8b ', B),
+  # ── chặn đơn · trần (hoan/duLieu.js) ──
+  ('BV-TRAN-HOAN', [(HD, TRAN, 'me + con', 1)], r'✗ H22a ', B),
+  ('VS-TRAN-BO-HOAN-TRUOC', [(HD, '- await hoanNgoaiDaGhi(tx, o.id))), conLai', '- 0)), conLai', 1)], r'✗ H22c ', B),
+  ('VS-CACH-VAO-VI-KHACH-LE', [(HD, "...(o.customer_phone ? ['vao_vi'] : [])", "...['vao_vi']", 1)], r'✗ H7f ', B),
+  ('BV-VAO-VI-KHONG-TK', [(HD, "if (k.cach === 'vao_vi' && !o.customer_phone) return", 'if (false) return', 1),
+                          (HD, "if (d.cach === 'vao_vi' && !o.customer_phone) return", 'if (false) return', 1)], r'✗ H7f ', B),
+  ('BV-VUOT-TRAN-LUC-XIN', [(HD, 'if (k.soTien > tran) return', 'if (false) return', 1)], r'✗ H3b ', B),
+  ('VS-VUOT-TRAN-BANG', [(HD, 'if (k.soTien > tran) return', 'if (k.soTien >= tran) return', 1)], r'✗ H3c ', B),
+  ('BV-VUOT-TRAN-LUC-DUYET', [(HD, 'if (!(d.so_tien > 0) || d.so_tien > tran) return', 'if (false) return', 1)], r'✗ H18c ', B),
+  ('BV-NGUOI-DUYET-CHON', [(HD, "if (!lamThang && !chon) return loi(400, 'NGUOI_DUYET_SAI'", "if (false) return loi(400, 'NGUOI_DUYET_SAI'", 1)], r'✗ H6a ', B),
+  ('VS-BO-NGUOI-DUYET-CHON', [(HD, 'duLieu, chon?.username ?? null,', 'duLieu, null,', 1)], r'✗ H4a ', B),
+  ('BV-CHU-DANG-CHO', [(HD, 'if (lamThang && await tx.queryOne("SELECT 1 AS c FROM pos_yeu_cau', 'if (false && await tx.queryOne("SELECT 1 AS c FROM pos_yeu_cau', 1)],
+   r'✗ H16b ', B),
+  ('BV-MOT-YEU-CAU-CHO', [(HD, "if (r.changes !== 1) return loi(409, 'DANG_CHO_DUYET'", "if (false) return loi(409, 'DANG_CHO_DUYET'", 1)], r'✗ H16 ', B),
+  # ── làm khoản hoàn lúc duyệt (thucHien) ──
+  ('BV-DUYET-CHAN-DON', [(HD, '  if (chan) return chan;\n  // LAM-TRON-1: tiền thừa', '  // LAM-TRON-1: tiền thừa', 1)], r'✗ H18 ', B),
+  ('BV-HUY-TIEN-LE', [(HD, "if (o.tien_le_trang_thai === 'cho') await O().huyTienLe(", 'if (false) await O().huyTienLe(', 1)], r'✗ H21d ', B),
+  ('BV-VAO-VI-GHI-VI', [(HD, '    await ghiHoan(tx, o, {', '    if (0) await ghiHoan(tx, o, {', 1)], r'✗ H7d ', B),
+  ('BV-DIEM-HOAN', [(HD, 'const diem = await truDiemHoan(', 'const diem = 0 && await truDiemHoan(', 1)], r'✗ H10a ', B),
+  ('VS-DIEM-AM', [(HD, '{ khongAm: true, duoi:', '{ khongAm: false, duoi:', 1)], r'✗ H11b ', B),
+  ('VS-DIEM-DUOI-TAI-KHOAN', [(HD, 'duoi: `trừ điểm phần ${tinh.DUOI_DIEM[d.cach]}`', 'duoi: undefined', 1)], r'✗ H11[ce] ', B),
+  ('VS-HET-THEO-TRAN', [(HD, 'const het = conLai - d.so_tien === 0;', 'const het = tran - d.so_tien === 0;', 1)], r'✗ H22[bc] ', B),
+  ('BV-HET-REFUNDED', [(HD, "SET status = 'refunded' WHERE id = ? AND status = 'completed'", "SET status = status WHERE id = ? AND status = 'completed'", 1)], r'✗ H2a ', B),
+  ('BV-TRA-LUOT-MA-KHI-HET', [(HD, '    await traLuotMa(tx, o);\n    await dongChuyenKhiHoan', '    await dongChuyenKhiHoan', 1)], r'✗ H13c ', B),
+  ('BV-ANH-MOT-LAN', [(HD, 'WHERE id = ? AND anh IS NULL', 'WHERE id = ?', 1)], r'✗ H8a ', B),
+  ('BV-ANH-CHI-CK', [(HD, "if (h.cach !== 'chuyen_khoan') return", 'if (false) return', 1)], r'✗ H8c ', B),
+  ('BV-PHIEU-CHI-TIEN-MAT', [(HD, "if (h.cach !== 'tien_mat') return", 'if (false) return', 1)], r'✗ H9c ', B),
+  # ── mục Việc (duyệt chung) ──
+  ('BV-VIEC-NHANH-HOAN', [(VD, 'if (y.loai === HOAN) {', 'if (false) {', 1)], r'✗ H1d ', B),
+  ('VS-HET-HIEU-LUC-NUOT', [(VD, 'if (HOAN_DA_DOI.includes(r.loi?.[1])) return', 'if (false) return', 1)], r'✗ H18c? ', B),
+  ('BV-DONG-YEU-CAU-HOAN', [(VD, '[lyDo, nguoi, luc, HUY, HOAN, orderId, luc]', '[lyDo, nguoi, luc, HUY, HUY, orderId, luc]', 1)], r'✗ H18b ', B),
+  # ── đường song song: huỷ / đền / đơn thử / mã giảm ──
+  ('BV-HUY-SAU-HOAN', [(TD, 'if (sau != null) tong = Math.min(tong, sau);', '', 1)], r'✗ H2[23]b? ', B),
+  ('VS-DA-TRA-SAU-HOAN-BO-HOAN', [(TD, '- Number(order.cash_amount || 0) - hoanNgoai : null', '- Number(order.cash_amount || 0) : null', 1)], r'✗ H2[234]b? ', B),
+  ('BV-DEN-SAU-HOAN', [(DM, 'if (finalRefund > tranDon) return', 'if (false) return', 1)], r'✗ H24 ', B),
+  ('BV-DON-THU-DA-HOAN', [(O, '|| await danhDauThu.chanDaHoan(tx, order.id)', '', 1)], r'✗ H25 ', B),
+  ('BV-LUU-MA-ID', [(O, 'discountCodeId || null,   // MA-GIAM-2', 'null,   // MA-GIAM-2', 1)], r'✗ H13b ', B),
+  ('BV-TRA-MA-THEO-ID', [(TD, 'if (order.discount_code_id) {', 'if (false) {', 1)], r'✗ (H13c|H15) ', B),
+  ('BV-DIEM-TINH-HOAN-NGOAI', [(DT, 'const hoan = Number(so?.hoan || 0) + ngoai,', 'const hoan = Number(so?.hoan || 0),', 1)], r'✗ H(10b|12b|30a) ', B),
+  ('VS-KHONG-AM-MAC-DINH', [(DT, '{ khongAm = false, duoi', '{ khongAm = true, duoi', 1)], r'✗ H11f ', B),
+  # ── két · Đối soát · báo cáo (Q13 cách B) ──
+  ('BV-KET-HOAN', [(DS, KET_DS, '+ (SELECT 0 WHERE ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL) AS n', 1)], r'✗ H1f ', B),
+  ('VS-KET-HOAN-DOI-CACH', [(DS, "tu, den, cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, tu, den]", "tu, den, cach === 'cash' ? 'chuyen_khoan' : 'tien_mat', tu, den, tu, den]", 1)],
+   r'✗ H(1f|7c|20b) ', B),
+  ('BV-TONG-HOP-HOAN-CK', [(DS, "COALESCE(SUM(CASE WHEN cach = 'chuyen_khoan'\n", "COALESCE(SUM(CASE WHEN cach = 'x'\n", 1)], r'✗ H20a ', B),
+  ('BV-SO-SACH-HOAN', [(DS, 'doanh_thu_that: tongBan - daDung - quaDung - hoanTra', 'doanh_thu_that: tongBan - daDung - quaDung', 1)], r'✗ Q13e ', B),
+  ('BV-DOANH-THU-NGAY-BAN', [(HT, "OR (${o}.status = 'refunded' AND EXISTS", 'OR (0 AND EXISTS', 1)], r'✗ Q13a ', B),
+  ('VS-DOANH-THU-MOI-DON-HOAN', [(HT, "OR (${o}.status = 'refunded' AND EXISTS", "OR (${o}.status = 'refunded' OR EXISTS", 1)], r'✗ (Q13|H30)', B),
+  ('BV-BAO-CAO-HOAN-TRA', [(RP, 'doanh_thu_thuan: Number(orderStats?.total_revenue || 0) - tongHoan,', 'doanh_thu_thuan: Number(orderStats?.total_revenue || 0),', 1)], r'✗ Q13b ', B),
+  ('BV-SALES-HOAN-TRA', [(RP, 'hoan_tra: hoanKy.get(r.period) || 0, doanh_thu_thuan', 'hoan_tra: 0, doanh_thu_thuan', 1)], r'✗ Q13c ', B),
+  ('BV-STAFF-HOAN-TRA', [(RP, 'hoan_tra: hoanNguoi.get(r.staff) || 0,', 'hoan_tra: 0,', 1)], r'✗ Q13d ', B),
+  # ── App KH (Q12) ──
+  ('BV-APP-HOAN-NGOAI', [(DA, 'hoan_ngoai: ext?.hoanNgoai ?? [],', 'hoan_ngoai: [],', 1)], r'✗ H31 ', B),
+  ('VS-APP-HOAN-NGOAI-CO-VAO-VI', [(DA, "WHERE cach <> 'vao_vi' AND order_id IN (${cho}) ORDER BY id", 'WHERE order_id IN (${cho}) ORDER BY id', 1)], r'✗ H31 ', B),
+  ('VS-APP-LO-SO-TK', [(DA, APP_Q, APP_Q.replace('luc FROM', 'luc, tai_khoan FROM'), 1), (DA, APP_PUSH, APP_PUSH.replace('luc: h.luc', 'luc: h.luc, tai_khoan: h.tai_khoan'), 1)],
+   r'✗ H31 ', B),
+  # ── dọn dữ liệu thử · xoá tài khoản · sao lưu ──
+  ('BV-DON-THU-BANG-HOAN', [(DTH, "  'pos_hoan_tien'];   // HOAN-TIEN-2", '  ];   // HOAN-TIEN-2', 1)], r'✗ H32a ', B),
+  ('BV-KET-HOAN-DON-THU', [(DTH, '  ' + KET_DT, '', 1)], r'✗ H32b ', B),
+  ('VS-KET-HOAN-DON-THU-CK', [(DTH, KET_DT, KET_DT.replace("cach = 'tien_mat'", "cach = 'chuyen_khoan'"), 1)], r'✗ H32b ', B),
+  ('BV-XOA-TK-CHAN-HOAN-CHO', [(XT, HOAN_CHO, '+ (SELECT 0 WHERE ? IS NOT NULL AND ? IS NOT NULL)', 1)], r'✗ H33a ', B),
+  ('VS-XOA-TK-CHO-HET-HAN', [(XT, HOAN_CHO, HOAN_CHO.replace('AND het_han > ?)', 'AND ? IS NOT NULL)'), 1)], r'✗ H33b ', B),
+  ('BV-XOA-TK-AN-DANH-HOAN', [(XT, "  { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },", '', 1)], r'✗ H33b ', B),
+  ('VS-XOA-TK-GIU-SO-TK', [(XT, "sdt: ['khach_sdt'], xoa: ['tai_khoan'] },", "sdt: ['khach_sdt'] },", 1)], r'✗ H33b ', B),
+  ('BV-SAO-LUU-KHONG-KHOI-PHUC', [(BK, "  'pos_hoan_tien',   // HOAN-TIEN-2", '  // HOAN-TIEN-2', 1)], r'✗ H34 ', B),
+  ('VS-SAO-LUU-XUAT-ANH', [(BK, "key: 'id', boCot: ['anh'] },", "key: 'id' },", 1)], r'✗ H34 ', B),
+  # ── in lại hoá đơn · ảnh chụp dọn đơn thử · duyệt hoàn ví cũ ──
+  ('BV-HOA-DON-DIEM-HOAN', [(HDN, ' UNION ALL SELECT 1 FROM pos_hoan_tien WHERE order_id = ? LIMIT 1",\n    [o.id, o.id]', ' LIMIT 1",\n    [o.id]', 1)], r'✗ H12c ', B),
+  ('BV-DON-THU-CHUP-MA-ID', [(DTH, '\n        OR id IN ${trong(traMa.map((o) => o.discount_code_id).filter((x) => x != null))}`', '`', 1)], r'✗ H32c ', B),
+  ('BV-DUYET-HOAN-CU-DONG-YEU-CAU', [(RF, "await require('../viec/duLieu').dongYeuCauHuy(tx, refund.order_id,", "0 && await require('../viec/duLieu').dongYeuCauHuy(tx, refund.order_id,", 1)],
+   r'✗ H35 ', B),
+  # ── bất biến (cong_cu/gia_lap/bat_bien.js) — gỡ phần HOAN-TIEN-2 → bất biến đỏ oan trên dữ liệu đúng ──
+  ('BV-I19-HOAN-NGOAI', [(BB, "${coHoan ? \"+ (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h WHERE h.order_id = o.id AND h.cach <> 'vao_vi')\" : ''}", '', 1)],
+   r'✗ H30a ', B),
+  ('BV-I8-HOAN-NGOAI', [(BB, 'if (so(r.diem) <= dungBan - truKhong) return [];', '', 1)], r'✗ H30a ', B),
+]
+
+
+def ban_sao(thay):
+  """Chép server/ + cong_cu/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_hoantien2_')
+  shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'), ignore=shutil.ignore_patterns('node_modules'))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def chay_bai(tmp, bai):
+  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', bai)], cwd=tmp, capture_output=True, text=True, timeout=400)
+  return r.returncode, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
+
+
+def chay(ten, thay, mau, bai):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    ma, ra = chay_bai(tmp, bai)
+    hong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    if not re.search(r'\d+ đạt · \d+ hỏng', ra):
+      return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
+    if ma == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', 'quá hạn 400 s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def doi_chung(bai):
+  tmp, _ = ban_sao([])
+  try:
+    ma, ra = chay_bai(tmp, bai)
+    m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
+    return ma == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__); sys.exit(0)
+  if '--liet-ke' in sys.argv:
+    for t, *_ in DOT_BIEN: print(t)
+    sys.exit(0)
+  chon = [a for a in sys.argv[1:] if not a.startswith('--')]
+  ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
+  if chon and len(ds) != len(chon):
+    sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
+  for bai in sorted({d[3] for d in ds}):
+    ok, dong = doi_chung(bai)
+    print(f'ĐỐI CHỨNG {bai} (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
+    if not ok:
+      sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
+  with ThreadPoolExecutor(max_workers=4) as ex:
+    kq = list(ex.map(lambda d: chay(*d), ds))
+  for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')
+  dem = {t: sum(1 for _, x, _ in kq if x == t) for t in ('BẮT', 'SỐNG', 'HỎNG', 'LẠC')}
+  print(f'TỔNG {len(kq)} đột biến · BẮT {dem["BẮT"]} · SỐNG {dem["SỐNG"]} · HỎNG {dem["HỎNG"]} · LẠC {dem["LẠC"]}')
+  sys.exit(0 if dem['BẮT'] == len(kq) else 1)
