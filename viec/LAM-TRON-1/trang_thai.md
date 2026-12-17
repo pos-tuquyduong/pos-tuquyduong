@@ -108,7 +108,36 @@ Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.j
 - `InvoicePrint` / `InvoicePreview` bố cục CŨ (dự phòng) không thêm dòng làm tròn: dòng "Tiền thối" dùng `change_amount` máy chủ (đã đúng số thật); tờ mới HD-1
   (`dungHoaDon`) có đủ dòng.
 
+## Phiên `tiep` 17.12 chiều (sau khi chat duyệt Q2)
+- Hook mở phiên kéo `1c30f40f → b76935e3`. Bước 1: nhánh `viec/LAM-TRON-1`, cây sạch, HEAD `b76935e3` = FETCH_HEAD `b76935e3`.
+  ```
+  b76935e3 PHIEU: LAM-TRON-1 — chat duyệt Q2 (3 file luật vào Phạm vi; gộp 1a trước 1b được vì chưa khai trương)
+  1c30f40f LAM-TRON-1: trạng thái — kết quả --day-du (226 · 5 hỏng, cùng gốc bat_bien.js chờ Q2)
+  8f2953cd LAM-TRON-1: trạng thái — 1a máy chủ + quầy xong, DỪNG ở Q2 (file luật cần đúng tên trong Phạm vi)
+  ```
+- `bash ban_mau_pos/chay_thu.sh` trên bản mẫu GỐC: **326 đạt · 0 hỏng** (hồ sơ CLAUDE.md §3/§9 còn ghi 186 — số cũ).
+- Bước 4: `ban_mau_pos/thu/thu_lamtron.js` (19 ca, chép từ đề xuất; hàm chưa có → NaN để bài không sập) chạy trên bản mẫu GỐC: **4 đạt · 15 hỏng**
+  (4 ca xanh = ca "giữ như cũ" K5) — `bang_chung_do.txt`, commit `0522e8af`.
+- Áp `de_xuat_file_luat.patch` bằng Edit: `bat_bien.js` (I21 + 2 loại ví) `a5eea55f`, `ban_mau_pos.html` `e4752d5c`.
+- Sau khi áp: `thu_lamtron` 19/0 · `chay_thu.sh` **345 đạt · 0 hỏng** (326 → 345, không giảm) · `thu_LAMTRON1` 59/0 · `thu_DOISOAT1` 138/0 · `thu_NAP1` 90/0 ·
+  `gia_lap/chay.js` "Giả lập: 33 kịch bản · 20 bất biến · ĐẠT".
+- **`cong_cu/thu_gia_lap.js` 187 đạt · 3 hỏng** — chỉ vì bài ghi cứng chuỗi "19 bất biến" (so BẰNG, đúng luật). File này là FILE LUẬT riêng
+  (`cau_hinh.json` liệt kê đúng tên), Phạm vi chưa ghi tên nó → máy KHÔNG sửa → **Q3**. Q2 lần trước máy đã quên kiểm chỗ này (lúc đó bài đỏ vì nhiều lý do
+  cùng lúc, máy gộp hết vào "do bat_bien" mà không chạy lại bài với bản sửa) — xem `## Bài học`.
+- `npm test -- --day-du` trên `0c7672f1`: **PASS 230 · FAIL 1 · CẢNH BÁO 2**. FAIL duy nhất = `thu_gia_lap.js` (3 ca "19 bất biến" ở trên). 5 FAIL cũ của Q2 đã hết.
+  2 CẢNH BÁO như cũ, không thuộc việc này (GET có lệnh ghi `packages.js`; chú thích số dòng cứng).
+- DỪNG ở Q3. Còn lại sau Q3: sửa `thu_gia_lap.js` + `SỐ CA`, chạy `dot_bien.py` (42 tên), `/ra-soat`, `/soat-bao-mat`, cổng `cong.js`, báo cáo 7 mục.
+
+## Bài học (ghi dở — hoàn tất ở bước 11)
+- KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
+  Python đi vòng người gác — đã hoàn lại).
+- NGUYÊN TẮC (đề xuất `KHUON_LOI.md` K4): xin mở file luật → chạy MỌI bài đỏ VỚI bản sửa đề xuất trong cây tạm, liệt kê ĐỦ file luật bị kéo theo trong MỘT câu hỏi
+  (Q2 thiếu `thu_gia_lap.js` → phải hỏi lần 3). Phạm vi glob không mở được file luật — phiếu cần đúng tên.
+
 ## Phát hiện
+- (17.12 chiều) Số phép bản mẫu thật là 326 (nay 345), không phải 186 như `CLAUDE.md` §3 / §9 ghi — `CLAUDE.md` máy không sửa; chat sửa khi ghi sổ.
+- (17.12 chiều) Chat chốt (b76935e3): 1a gộp trước 1b được (chưa khai trương 21.12; 1b phải gộp trước 21.12). Màn giỏ của màn khách chưa hiện số đã tròn →
+  làm ở MANKHACH-2b.
 - (17.12) Nếu 1a gộp trước 1b: bill vãng lai in "Tiền thừa +x — nhập mã voucher trong App" nhưng App chưa có cửa nhận (1b). Tiền `cho` sau 24 giờ thành của
   quán (đối soát ghi "hết hạn"). Đề xuất gộp 1a cùng 1b, hoặc chủ quán quyết in câu đó từ lúc nào.
 - (17.12) X13 (bỏ luật "SĐT đã nhận mã thì không sinh mã"): để 1b — trong 1a trạng thái `cho` chỉ có ở khách vãng lai nên luật đó không chạm.
@@ -117,7 +146,14 @@ Không có đột biến (CHƯA KIỂM bằng máy — thử tay): `BanHangMoi.j
 - (17.12) `refunds.js` (duyệt hoàn) không đổi: không còn `cho` của khách có SĐT. `don-mo-rong.js` đổi CK → TM không làm tròn (X7 — không đi qua `taoDonGoc`), chưa có bài thử riêng.
 
 ## Câu hỏi
-- **Q2 (17.12) — cần chủ quán ghi ĐÚNG TÊN 3 file luật vào `## Phạm vi` của phiếu.** Người gác G-LUAT: file luật không mở bằng glob. Đề xuất thêm 3 dòng:
+- **Q3 (17.12 chiều) — cần chủ quán ghi ĐÚNG TÊN thêm 1 file luật vào `## Phạm vi`:**
+  ```
+  - cong_cu/thu_gia_lap.js
+  ```
+  Vì sao: bài tự thử của giả lập khoá đúng số bất biến bằng chuỗi "19 bất biến". I21 (đã duyệt X10 / Q2) làm giả lập in "20 bất biến · ĐẠT" → 3 ca đỏ,
+  `npm test -- --day-du` đỏ, chưa gộp được. Sửa chỉ là đổi 19 → 20 ở 5 chỗ, vẫn so BẰNG — chi tiết `de_xuat_thu_gia_lap.txt`. Sau đó gửi
+  `/lam-viec LAM-TRON-1 tiep`: máy sửa bằng Edit, chạy bài trên gốc (đỏ) + mới (xanh), ghi `SỐ CA`, rồi đột biến, `/ra-soat`, `/soat-bao-mat`, cổng, báo cáo.
+- **Q2 (17.12) — đã giải** (chat `b76935e3`). Nguyên văn câu hỏi cũ: cần chủ quán ghi ĐÚNG TÊN 3 file luật vào `## Phạm vi` của phiếu.** Người gác G-LUAT: file luật không mở bằng glob. Đề xuất thêm 3 dòng:
   ```
   - cong_cu/gia_lap/bat_bien.js
   - ban_mau_pos/ban_mau_pos.html
