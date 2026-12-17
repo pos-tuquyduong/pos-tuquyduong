@@ -273,11 +273,11 @@ async function main() {
   muc('[H8 · H9 · H29] Ảnh biên lai CK gắn một lần · phiếu chi tiền mặt "IN LẠI · LẦN n" · nhật ký đơn');
   await chay('H8', async () => {
     const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(64, 1), Buffer.from([0xff, 0xd9])]);
+    const a3 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, Buffer.from('khong phai anh'), 'image/jpeg');   // TRƯỚC khi có ảnh — chỉ phép kiểm byte chặn được
     const a1 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
     const a2 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, jpg, 'image/jpeg');
-    const a3 = await goi('nv', 'POST', `/hoan/${ckId}/anh`, Buffer.from('khong phai anh'), 'image/jpeg');
     k('H8a gắn ảnh JPEG → 200; lần hai → 409 DA_CO_ANH', la(a1, 200) && la(a2, 409, 'DA_CO_ANH'), `${moTa(a1)} | ${moTa(a2)}`);
-    k('H8b byte giả → 400 ANH_KHONG_HOP_LE', la(a3, 400, 'ANH_KHONG_HOP_LE') || la(a3, 409, 'DA_CO_ANH'), moTa(a3));
+    k('H8b byte giả (khai image/jpeg, khoản chưa có ảnh) → 400 ANH_KHONG_HOP_LE', la(a3, 400, 'ANH_KHONG_HOP_LE'), moTa(a3));
     const a4 = await goi('nv', 'POST', `/hoan/${tmId}/anh`, jpg, 'image/jpeg');
     k('H8c ảnh biên lai chỉ cho khoản chuyển khoản → 409 KHONG_PHAI_CK', la(a4, 409, 'KHONG_PHAI_CK'), moTa(a4));
     const p1 = await goi('nv', 'POST', `/hoan/${tmId}/in`);
@@ -365,14 +365,26 @@ async function main() {
     k('H16 hai người cùng xin một đơn → một 200, một 409 DANG_CHO_DUYET; một yêu cầu chờ', st === '200,409' && [a, b].some((r) => la(r, 409, 'DANG_CHO_DUYET'))
       && await so("SELECT COUNT(*) FROM pos_yeu_cau WHERE loai = 'hoan_tien' AND doi_tuong_id = ? AND trang_thai = 'cho'", [d.id]) === 1, `${moTa(a)} | ${moTa(b)}`);
     const y = yId(a.status === 200 ? a : b);
+    const lt = await lamThang({ order_id: d.id, so_tien: 1000, cach: 'tien_mat' });
+    k('H16b đơn đang có yêu cầu chờ → chủ quán làm thẳng 409 DANG_CHO_DUYET, sổ hoàn trống', la(lt, 409, 'DANG_CHO_DUYET') && (await soHoan(d.id)).length === 0, moTa(lt));
     const [u, v] = await Promise.all([duyet(y, 'ql1'), duyet(y, 'chu')]);
     k('H17 ql1 + chủ quán cùng duyệt → một 200, một 409; MỘT dòng sổ', [u.status, v.status].sort().join(',') === '200,409' && (await soHoan(d.id)).length === 1,
       `${moTa(u)} | ${moTa(v)}`);
     const e = await ban(50000, { sl: 2 });
     const x = await xin('nv', { order_id: e.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
-    await goi('chu', 'PUT', `/orders/${e.id}/cancel`, { ly_do_ma: 'pha_nham' });
+    const hy = await goi('chu', 'PUT', `/orders/${e.id}/cancel`, { ly_do_ma: 'pha_nham' });
+    const ttY = (id) => mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [id]).then((r) => r?.trang_thai);
+    k('H18b huỷ đơn → yêu cầu hoàn đang chờ của đơn đóng NGAY (het_hieu_luc), không đợi ai bấm duyệt', la(x, 200) && la(hy, 200) && await ttY(yId(x)) === 'het_hieu_luc',
+      `${moTa(hy)} ${await ttY(yId(x))}`);
     const dy = await duyet(yId(x), 'ql1');
     k('H18 huỷ đơn chen giữa xin và duyệt → duyệt 409 HET_HIEU_LUC, sổ hoàn trống', la(dy, 409, 'HET_HIEU_LUC') && (await soHoan(e.id)).length === 0, moTa(dy));
+    // đền chen giữa: xin 90.000 (trần lúc xin 100.000), đền 20.000 → lúc duyệt trần còn 80.000 → hết hiệu lực (trần kiểm lại LÚC DUYỆT)
+    const e2 = await ban(50000, { sl: 2 });
+    const x2 = await xin('nv', { order_id: e2.id, so_tien: 90000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    const den = await goi('chu', 'POST', '/damages', { order_id: e2.id, product_code: sp.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 20000 });
+    const dy2 = await duyet(yId(x2), 'ql1');
+    k('H18c đền 20.000 chen giữa xin 90.000 và duyệt → duyệt 409 HET_HIEU_LUC, sổ hoàn trống', la(x2, 200) && la(den, 200) && la(dy2, 409, 'HET_HIEU_LUC')
+      && (await soHoan(e2.id)).length === 0, `${moTa(x2)} ${moTa(den)} ${moTa(dy2)}`);
     const f = await ban(50000, { sl: 2 });
     const ma = maGui();
     const g1 = await goi('nv', 'POST', '/hoan', { order_id: f.id, so_tien: 10000, cach: 'tien_mat', nguoi_duyet: ten.ql1, ly_do: 'x', ma_gui: ma });
@@ -411,7 +423,11 @@ async function main() {
     const d = await ban(50000, { sdt, sl: 2, cash_amount: 50000, balance_amount: 50000, payment_method: 'mixed' });
     const g = await xem(d.id);
     k('H22a đơn 50.000 tiền mặt + 50.000 ví → trần hộp 50.000 (phần ví chỉ hoàn về ví qua Huỷ)', g.j.tran === 50000, JSON.stringify(g.j.tran));
-    await lamThang({ order_id: d.id, so_tien: 50000, cach: 'tien_mat' });
+    const h50 = await lamThang({ order_id: d.id, so_tien: 50000, cach: 'tien_mat' });
+    const g3 = await xem(d.id);
+    const x3 = await xin('nv', { order_id: d.id, so_tien: 1000, cach: 'tien_mat', nguoi_duyet: ten.ql1 });
+    k('H22c đã hoàn hết phần tiền mặt (đơn vẫn completed, phần ví còn) → trần 0; xin thêm → 409 DON_DA_HOAN_HET', la(h50, 200) && (await don(d.id)).status === 'completed'
+      && g3.j.tran === 0 && la(x3, 409, 'DON_DA_HOAN_HET'), `${moTa(h50)} ${g3.j.tran} ${moTa(x3)}`);
     const truoc = await vi(sdt);
     const h = await goi('chu', 'PUT', `/orders/${d.id}/cancel`, { ly_do_ma: 'pha_nham' });
     k('H22b huỷ sau khi đã hoàn 50.000 tiền mặt → ví nhận 50.000 (không 100.000)', la(h, 200) && await vi(sdt) - truoc === 50000, `${moTa(h)} ${await vi(sdt) - truoc}`);
@@ -512,6 +528,14 @@ async function main() {
     const s = await soHoan(d.id);
     k('H33b yêu cầu đã hết hạn → xoá được; sổ hoàn không còn SĐT, không còn số tài khoản', kq2?.daXoa === true && s.length === 1 && s[0].khach_sdt !== sdt
       && s[0].tai_khoan === null && Number(s[0].so_tien) === 10000, JSON.stringify({ kq2, s: s.map((x) => [x.khach_sdt, x.tai_khoan, x.so_tien]) }));
+  });
+
+  await chay('H34', async () => {
+    // khuôn thu_SAOLUU2 D1: bảng tiền xuất được nhưng file cũ không ghi đè (xoá dòng hoàn = mở lại trần → hoàn lần hai); ảnh nhị phân không vào ô Excel
+    const bk = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
+    const dau = bk.indexOf('const BANG_KHONG_KHOI_PHUC'), khongKP = dau < 0 ? '' : bk.slice(dau, bk.indexOf('];', dau));
+    k('H34 sao lưu: pos_hoan_tien xuất được (bỏ cột ảnh) và nằm trong danh sách KHÔNG khôi phục bằng file',
+      /\{ name: 'pos_hoan_tien', [^}]*boCot: \['anh'\] \}/.test(bk) && khongKP.includes("'pos_hoan_tien'"), `khongKP ${khongKP.includes("'pos_hoan_tien'")}`);
   });
 
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
