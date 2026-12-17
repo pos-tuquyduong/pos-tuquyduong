@@ -1,0 +1,133 @@
+KENH-1b — bằng chứng bài thử ĐỎ trên code gốc (17.12.2026)
+
+Cây gốc: `git archive 55278a2` (server, client/src, client/package.json, cong_cu, ban_mau_pos, tu_chay, kiem_tra_truoc_khi_giao.js)
+vào nháp goc/, node_modules nối symlink; bài thử bản mới chép vào cùng cây rồi chạy.
+
+== 1. Bản mẫu: ban_mau_pos/thu/thu_kenh.js ==
+Gốc: ban_mau_pos/ban_mau_pos.html ở 55278a2, bài thử bản mới (K8e K8f K9e K9f K9g K11f K11g).
+  $ node thu/thu_kenh.js   (cây gốc)
+  51 đạt · 13 hỏng   (đỏ: ô giá "10.000" / "21.000" / "20,000" bị từ chối, tem / phiếu pha chế không có số nội bộ)
+Sau khi vá bản mẫu: 64 đạt · 0 hỏng; bash ban_mau_pos/chay_thu.sh → TỔNG: 337 đạt · 0 hỏng (trước: 326).
+(thu_kenh.js nằm ngoài thư mục bài thử của cổng — ghi để đối chiếu.)
+
+== 2. Bất biến: cong_cu/thu_gia_lap.js ==
+  $ node cong_cu/thu_gia_lap.js   (cây gốc)
+  188 đạt · 19 hỏng
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 20 bất biến · ĐẠT"  — thoát 0 · Giả lập: 33 kịch bản · 19 bất biến · ĐẠT
+  ✗ T0 --den-kb 0 (lượt rỗng: khởi động + dựng dữ liệu, đo khởi động) → thoát 0, "Giả lập: 0 kịch bản · 20 bất biến · ĐẠT"  — thoát 0 · Giả lập: 0 kịch bản · 19 bất biến · ĐẠT
+  ✗ T9c --luot 4 --den-kb 0 (biên) → thoát 0, "Lượt 4: KB  · 20 bất biến · ĐẠT"  — thoát 0 · Lượt 4: KB  · 19 bất biến · ĐẠT
+  ✗ I6 sạch: đơn quầy tiền mặt + đơn sàn (cột quầy 0, san_tra = tổng 92.000)  — ["đơn S1: đã ghi 0đ ≠ tổng 92.000đ, lệch -92.000đ"]
+  ✗ I6 đơn sàn san_tra 92.001 (lệch 1đ — trong ±1) → không báo  — ["đơn S1: đã ghi 0đ ≠ tổng 92.000đ, lệch -92.000đ"]
+  ✗ I6 đơn sàn san_tra 92.002 (lệch 2đ) → báo  — ["đơn S1: đã ghi 0đ ≠ tổng 92.000đ, lệch -92.000đ"]
+  ✗ I21 sạch: đơn sàn completed + đơn "Sàn huỷ" không hoàn + đơn quầy có SĐT / ví / hoàn tiền mặt (không xét) — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn ghi tiền mặt 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn ghi nợ 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn san_tra 91.999 ≠ tổng 92.000 — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (a) đơn sàn có SĐT khách — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (b) tổng giá kênh 102.001 (ngay trên) → tổng ≠ giá kênh − giảm — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (b) giảm quán chịu 10.001 (ngay dưới phía tổng) → lệch — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (c) dự kiến về 61.911 (ngay trên) — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (c) dự kiến về 21.854 (ngay dưới, đơn Sàn huỷ) — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (d) đơn quầy có san_tra 1đ — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (d) lý do "Sàn huỷ" trên đơn quầy — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (e) đơn sàn có dòng sổ ví gắn đơn (hoàn vào ví) — SẬP: BAT_BIEN[bb] is not a function  — null
+  ✗ I21 (e) đơn sàn có dòng hoàn tiền mặt / CK — SẬP: BAT_BIEN[bb] is not a function  — null
+
+== 3. Đối soát: cong_cu/thu_DOISOAT1.js (bài sửa thường — LUAT §6.8) ==
+  $ node cong_cu/thu_DOISOAT1.js   (cây gốc)
+  138 đạt · 2 hỏng
+  ✗ A1 danh sách = Object.keys(BAT_BIEN) (20 — KENH-1b thêm I21); chạy 19, bỏ I7 có lý do  — 19/19 · chạy 18 · bỏ I7:có lý do
+  ✗ C4 I21 đơn ORD-20261104-HD0001: lý do "Sàn huỷ": dòng ở nhóm do, phạm vi ky, có ngày  — không thấy; đỏ:
+
+== 4. Bài mới: cong_cu/thu_KENH1b.js ==
+  $ node cong_cu/thu_KENH1b.js   (cây gốc)
+  THỬ KENH-1b: 15 đạt · 77 hỏng   (dòng ✗ cắt 230 ký tự)
+  Xanh trên gốc (chủ ý — ca "phải KHÔNG bị chặn" K5 / đối chứng): Q3 Q5 Q5c Q6 Q9 Q10 Q13 Q12 Q12b P3 T3 T5 N2 D3 U3.
+  ✗ S1 đơn sàn thật (hoàn tất · "Sàn huỷ" · đơn thử · sửa giá) + đơn quầy tiền mặt → I6 không dòng, I21 không dòng  — I6 ["đơn ORD-20261217-GF0001: đã ghi 0đ ≠ tổng 92.000đ, lệch
+  ✗ S2 sửa tay cash_amount = 1 trên đơn sàn → Đối soát tháng 12 ĐỎ: dòng I21 "đơn <mã>: đơn sàn ghi tiền quầy (tiền mặt 1đ …)", có ngày, phạm vi kỳ  — HTTP 200 undefined · đỏ: I6 …
+  ✗ S3 hoàn lại → Đối soát tháng 12 không còn dòng I6 / I21 nào  — HTTP 200 I6 đơn ORD-20261217-GF0001: đã ghi 0đ ≠ tổng 92.000đ, lệch -92.000đ | …
+  ✗ S4 chú thích bước 089 không còn "I6 … CHƯA cộng cột này" (chú thích là khẳng định — K1)
+  ✗ Q1 soDong("28.000") → 28000  — 28
+  ✗ Q2 soDong("28,000") → 28000  — null
+  ✗ Q4 soDong("1.500.000") → 1500000  — null
+  ✗ Q5b soDong("  21.000 ") → 21000  — 21
+  ✗ Q7 soDong("28.00") → null  — 28
+  ✗ Q8 soDong("028.000") → null  — 28
+  ✗ Q13b soDong("28.0000") → null  — 28
+  ✗ Q13c soDong("99999999999999999999") → null  — 100000000000000000000
+  ✗ Q11 thân đơn sàn: ô giảm quán gõ "10.000" → giam_quan 10000 (không phải 10)  — {"kenh_id":1,"ma_san":"GF1","ten_khach":null,"giam_quan":10,…
+  ✗ P1 tem đơn sàn: ô số "GF GF-4821" + soNoiBo = số nội bộ của đơn (GF<4 số>)  — GF0001 {"ma":"GF GF-4821"}
+  ✗ P2 phiếu pha chế đơn sàn: ô số "GF GF-4821" + soNoiBo cùng số  — {"ma":"GF GF-4821"}
+  ✗ P4 VẼ THẬT tem + phiếu pha chế đơn sàn (components/InPhieu.jsx): có ô "#GF GF-4821" và dòng số nội bộ nhỏ; đơn quầy không có dòng đó
+  ✗ T1 đơn sàn, cài đặt 1 tờ, lời gọi như in trình duyệt (settings, { inLai }) → [khach, luu]  — ["khach"]
+  ✗ T2 đơn sàn, soTo 1 truyền thẳng (trạm in so_lien 1) → vẫn [khach, luu]  — ["khach"]
+  ✗ T4 VẼ THẬT màn kết thúc đơn sàn (cài đặt 1 tờ): có tab "Tờ lưu", KHÔNG chip "1 tờ" / "2 tờ", nút "In hoá đơn (2 tờ)"
+  ✗ N1 VẼ THẬT InvoicePrint đơn sàn (chưa có dữ liệu hoá đơn → bố cục cũ): dòng thanh toán "🛍 Sàn GrabFood", không ">san<"  — …<span style="font-weight:500">san</span>…
+  ✗ N1b VẼ THẬT InvoicePreview payment_method "san" + kenh ShopeeFood → "🛍 Sàn ShopeeFood"
+  ✗ B1 bước 090 có bảng pos_kenh_chuyen sau khi khởi động; chạy lại lần 2 không lỗi, không đổi dữ liệu  — Cannot find module …/server/nang_cap/090_kenh_chuyen.js
+  ✗ B1b bước 090 chỉ THÊM (không DROP / DELETE / UPDATE / UNIQUE)
+  ✗ B26 server/: có câu INSERT INTO pos_kenh_chuyen; không câu UPDATE / DELETE / REPLACE nào trên sổ chuyển  — thêm [] · sai []
+  ✗ B2 ghi GF tuần 07.12 80.000 rồi 83.765 → 2 dòng sổ; báo cáo dùng dòng MỚI NHẤT 83.765, lệch 0, không đỏ  — HTTP 404
+  ✗ B25 dòng sổ: luc giờ VN dạng YYYY-MM-DDTHH:mm:ss, người ghi, số nguyên
+  ✗ B4 tuần T1 GrabFood: 2 đơn · 1 huỷ · giá kênh 133.000 · giảm 10.000 · khách trả 123.000 · phí 33.250 · thuế 5.985 · về 83.765 · kỳ 07→13.12  — HTTP 404
+  ✗ B5 đơn "Sàn huỷ" chỉ đếm cột huỷ (không vào tiền); đơn thử không đếm ở đâu (so_don 2, so_huy 1)  — null
+  ✗ B12 ngưỡng lệch 1.000đ: −1.000 / +1.000 → không đỏ; +1.001 / −1.001 → đỏ (trả ngay ở lần ghi)  — [[404,…]]
+  ✗ B4b tuần T1 ShopeeFood: 1 đơn (13.12 23:59:59) · giá đã sửa 30.000 · phí 6.900 · thuế 1.350 · về 21.750 · sửa giá 1 dòng chênh 10.000; chuyển 20.749 lệch −1.001 ĐỎ
+  ✗ B19 kênh ĐÃ TẮT (Xanh SM Ngon) vẫn ghi được số chuyển (tiền tuần cũ vẫn về) (K5)  — HTTP 404
+  ✗ B24b tuần KHÔNG đơn sàn mà có số chuyển 5.000 → vẫn có dòng kênh: 0 đơn, về 0, đã chuyển 5.000, lệch +5.000, đỏ
+  ✗ B20 dòng tuần có da_chuyen + lech; thứ tự dòng theo kênh (GrabFood → ShopeeFood → Xanh SM Ngon)  — []
+  ✗ B6 ngày 07.12: chỉ đơn của 07.12 (GrabFood 1 đơn 31.000 · về 21.855), không ShopeeFood
+  ✗ B21 kiểu ngày KHÔNG có da_chuyen / lech / do / chua_ghi  — []
+  ✗ B7 lọc kenh_id ShopeeFood → chỉ dòng ShopeeFood  — []
+  ✗ B8 biên tuần: T2 có đơn 14.12 00:00:00 + 20.12 23:59:59 (2 đơn · về 43.710); đơn 13.12 23:59:59 của ShopeeFood thuộc T1, không thuộc T2
+  ✗ B24 tuần T2 chưa ghi số chuyển → chua_ghi, không lệch, không đỏ
+  ✗ B8b khoảng 366 ngày → 200; 367 ngày → 400 BAO_CAO_SAI  — HTTP 404 · HTTP 404
+  ✗ B8c tu > den → 400 BAO_CAO_SAI  — HTTP 404
+  ✗ B8d ngày sai dạng / nhom lạ / kenh_id không phải số → 400 BAO_CAO_SAI (mỗi ca một lỗi)  — HTTP 404 ×4
+  ✗ B22 tháng 12 GrabFood: 5 đơn · 1 huỷ · về 149.330 (theo ngày tạo); đã chuyển = tuần 07.12 (83.765) + tuần 28.12 (21.855) = 105.620 — KHÔNG tuần 30.11; lệch 0 (đơn 02.01 tính vào tuần 28.12)
+  ✗ B22b tháng 11 GrabFood: 0 đơn trong tháng nhưng tuần 30.11 bắt đầu tháng 11 → đã chuyển 21.855, lệch 0 (dự kiến về của tuần gồm đơn 02.12)
+  ✗ B23 tháng 11 beFood: một tuần +2.000, một tuần −2.000 → đã chuyển 46.500, về 46.500, lệch 0 nhưng ĐỎ (có tuần đỏ — không triệt tiêu)
+  ✗ B22c tháng 12: ShopeeFood lệch −1.001 đỏ; Xanh SM Ngon (không đơn) đã chuyển 5.000 lệch +5.000 đỏ  — undefined undefined
+  ✗ B9 cùng ma_gui gửi nối tiếp → 1 dòng; lần 2 trả kết quả lần đầu, trung: true  — HTTP 404 HTTP 404
+  ✗ B10 cùng ma_gui gửi SONG SONG → đúng 1 dòng thêm  — HTTP 404 · HTTP 404
+  ✗ B11 hai người cùng bấm (khác ma_gui, song song) → 2 dòng; báo cáo dùng dòng id lớn nhất  — HTTP 404 · HTTP 404
+  ✗ B13 thiếu ma_gui → 400 KHOA_GUI_SAI, không dòng  — HTTP 404
+  ✗ B14 tuan_tu không phải thứ Hai (08.12 thứ Ba) / ngày không có (30.02) → 400 TUAN_SAI  — HTTP 404 · HTTP 404
+  ✗ B15 tuần tương lai (2026-12-21) → 400 TUAN_SAI  — HTTP 404
+  ✗ B16 so_tien -1 → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16 so_tien 1,5 (1.5) → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16 so_tien "abc" → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16 so_tien "100" (chuỗi) → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16 so_tien TRAN_KET + 1 → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16 so_tien null → 400 SO_TIEN_SAI  — HTTP 404
+  ✗ B16z các ca sai không thêm dòng nào  — NaN
+  ✗ B16a so_tien 0 và đúng TRAN_KET → 200; tuần hiện tại (thứ Hai ≤ hôm nay) → 200 (K5)  — HTTP 404 ×3
+  ✗ B16b ghi_chu 200 ký tự → 200; 201 ký tự / không phải chữ → 400 GHI_CHU_SAI  — HTTP 404 ×3
+  ✗ B17 khoá lạ trong thân (nguoi / lech) → 400 CHUYEN_KHONG_NHAN, không dòng  — HTTP 404 · HTTP 404
+  ✗ B18 kênh không có / kenh_id dạng chuỗi → 400 KENH_SAI, không dòng  — HTTP 404 · HTTP 404
+  ✗ QU1 nhân viên GET /kenh/bao-cao → 403  — HTTP 404
+  ✗ QU2 nhân viên POST /kenh/doi-soat → 403, không dòng  — HTTP 404
+  ✗ QU3 quản lý xem + ghi được (K5)  — HTTP 404 · HTTP 404
+  ✗ QU4 không đăng nhập → 401 cả hai cửa  — HTTP 404 · HTTP 404
+  ✗ B3 sao lưu Excel có trang "Sàn đã chuyển"  — 200 […, "_Metadata"]
+  ✗ B3b pos_kenh_chuyen nằm trong danh sách KHÔNG khôi phục bằng file (sổ tiền)
+  ✗ D1 tuần T1 GrabFood: dự kiến về 83.765 · đã chuyển 83.765 · lệch 0 · không đỏ  — HTTP 200 undefined
+  ✗ D2 ShopeeFood lệch −1.001 → dòng ĐỎ "Sàn ShopeeFood tuần 2026-12-07: chuyển 20.749đ, dự kiến về 21.750đ, lệch -1.001đ"; GrabFood (lệch 0) không có dòng  — []
+  ✗ D5 Xanh SM Ngon (không đơn sàn, có số chuyển 5.000) vẫn có trong san_tuan: về 0, lệch +5.000, đỏ; dòng đỏ "… lệch +5.000đ"
+  ✗ D1b tuần T2 GrabFood chưa ghi → chua_ghi, không dòng đỏ SAN
+  ✗ D4 VẼ THẬT màn Đối soát tuần: "GrabFood · dự kiến về 83.765đ · sàn đã chuyển 83.765đ · lệch 0đ" và "ShopeeFood · … lệch -1.001đ"; tuần T2 "chưa ghi số sàn chuyển"; kiểu ngày không thẻ
+  ✗ U1 Báo cáo có nút "Kênh bán"; mở ?tab=kenh → vẽ màn báo cáo kênh (tiêu đề "Báo cáo kênh bán"); tab mặc định không vẽ
+  ✗ U2 báo cáo ngày 08.12 có thẻ "Sàn (trả sau)" = san_revenue 92,000đ  — 92000
+  ✗ U4 VẼ THẬT báo cáo kênh TUẦN: mỗi dòng (3 kênh) một ô "Sàn đã chuyển" + nút Lưu; dòng ShopeeFood lệch đỏ (lớp kenh-lech-do) "-1.001đ"; dòng GrabFood không đỏ  — không dựng được pages/Kenh/BaoCaoKenh.jsx
+  ✗ U4b báo cáo kênh THÁNG: không ô nhập (chỉ xem), vẫn có cột đã chuyển / lệch
+
+== 5. Sau khi vá (HEAD) ==
+  node cong_cu/thu_KENH1b.js   → THỬ KENH-1b: 92 đạt · 0 hỏng
+  node cong_cu/thu_gia_lap.js  → 207 đạt · 0 hỏng
+  node cong_cu/thu_DOISOAT1.js → 140 đạt · 0 hỏng
+  node cong_cu/thu_KENH1a.js   → THỬ KENH-1a: 97 đạt · 0 hỏng (không đổi bài — đối chứng đường KENH-1a)
+  bash ban_mau_pos/chay_thu.sh → TỔNG: 337 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_KENH1b.js: 92
+SỐ CA cong_cu/thu_gia_lap.js: 207
+SỐ CA cong_cu/thu_DOISOAT1.js: 140
