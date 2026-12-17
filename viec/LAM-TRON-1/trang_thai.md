@@ -102,6 +102,7 @@
 | (vòng sửa 1) `doiSoat.js` lt_tong | VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY | D2 · I4 (I5 giữ làm ca K5 — đơn thử không đổi tổng) |
 | (vòng sửa 1) `BanHangMoi.jsx` còn · `InvoicePreview.jsx` | BV-KET-THUC-VI-LE · BV-IN-DU-PHONG-LAM-TRON | I6 · I7 |
 | `bat_bien.js` I21 | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
+| (ghi chú vòng sửa 1) BV-PHIEN-TIEN-MAT-THU · BV-THANH-TOAN-KIEM nay bắt ở B1b · B2 (B4 bị cổng `taoDonGoc` che); tổng nay 52 tên — kết quả cuối ở mục "Vòng sửa 1" | | |
 **Kết quả cuối (17.12 tối, HEAD ea0aaaea): ĐỐI CHỨNG thu_LAMTRON1 XANH 63/0 · TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
 Đổi ca bắt sau lần chạy đầu (17.12 tối: 38 BẮT · 3 SỐNG): BV-MA-BILL-CHO → **I1** (B1d xanh vì đơn vãng lai luôn được sinh mã ở khối sau giao dịch — chỉ khác
 khi ghi mã hỏng); VS-TIEN-DA-TRA-CONG-LEN → **E8b** (E8 không bắt: trần `Math.min(tong, …)` che phần lẻ khi không có giảm); BV-DON-THU-KET → **I3** (E4 là két
@@ -225,6 +226,8 @@ BÀI HỌC:
   - LẠC BV-PHIEN-TIEN-MAT-THU (đỏ ở B1b/B1c/B1d, không ở B4) và BV-THANH-TOAN-KIEM (đỏ ở B2/B2b/B3): cổng mới ở `taoDonGoc` (lỗi soát 4) chặn cùng
     mã `TIEN_KHACH_DUA_THIEU` trước khi tới cổng phiên → B4 không còn phân biệt được hai cổng. Mẫu đổi thành `✗ (B1b|B4) ` / `✗ (B2|B4) ` (`ac68c2c3`) —
     vẫn là đúng ca của chỗ vá (B1b: két ghi theo số tròn; B2: tròn xuống không bị chặn oan).
+- **Đột biến lần 4 (HEAD `ac68c2c3`): ĐỐI CHỨNG thu_LAMTRON1 XANH 71/0 · TỔNG 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0.** Sau `d9477092`:
+  `thu_LAMTRON1` 71/0 · `thu_DOISOAT1` 138/0.
 
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
