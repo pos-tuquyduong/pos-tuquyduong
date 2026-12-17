@@ -28,6 +28,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
   const [inTo, setInTo] = useState(null);     // { viec[] } đang chờ vẽ để in trình duyệt
   const vung = useRef({});
   const dongSauIn = useRef(false);   // gửi xong khi trạm chưa bật: in xong mới đóng hộp (VungTrang nằm trong hộp)
+  const dangIn = useRef(false);      // một lần In đang chạy (gọi máy chủ → in xong): bấm thêm không ghi thêm lần in
 
   const tai = () => lamLaiApi.docDon(order.id).then((r) => { setDu(r); setNguoiDuyet((c) => c || r.nguoi_duyet?.[0]?.username || ''); })
     .catch((e) => setLoiTai(lyDoLoi(e)));
@@ -43,17 +44,23 @@ export default function HopLamLai({ order, dong: dongHop }) {
       }
       if (hong.length) baoLoi('Chưa in được phiếu làm lại (lượt đã ghi, kho đã trừ) — mở lại Làm lại, bấm In ở dòng lượt', hong.join('; '));
       setInTo(null);
+      dangIn.current = false;
       if (dongSauIn.current) dongHop();
     })();
   }, [inTo, order.code]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // máy chủ ghi lần in + chọn loại tờ (Cài đặt in) → lần 2 trở đi là "IN LẠI · LẦN n" (luật 4), cả lượt vừa được duyệt
+  // máy chủ ghi lần in từng loại tờ (Cài đặt in) → lần 2 trở đi là "IN LẠI · LẦN n" (luật 4), cả lượt vừa được duyệt
   const inLuot = async (id) => {
+    if (dangIn.current) return;
+    dangIn.current = true;
     try {
       const k = await lamLaiApi.toIn(id);
-      const viec = dungBoIn(k.du_lieu.order, k.du_lieu.settings || {}, { nhomTheoMa: k.du_lieu.nhom || {}, loai: k.loai, inLai: k.in_lai, lan: k.in_lai ? k.lan : null });
+      const d = k.du_lieu;
+      const viec = (k.to || []).flatMap((t) => dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: [t.loai], inLai: t.in_lai, lan: t.in_lai ? t.lan : null }));
       if (viec.length) { setInTo({ viec }); return; }
+      baoXong('Cài đặt in đang tắt cả phiếu pha chế lẫn tem — không có tờ nào để in');
     } catch (e) { baoLoi('Chưa lấy được phiếu làm lại', lyDoLoi(e)); }
+    dangIn.current = false;
     if (dongSauIn.current) dongHop();
   };
 
@@ -67,8 +74,9 @@ export default function HopLamLai({ order, dong: dongHop }) {
         const ten = du.nguoi_duyet.find((n) => n.username === nguoiDuyet)?.ten || nguoiDuyet;
         baoXong(`Đã gửi ${ten} duyệt làm lại — duyệt xong mới in`);
       } else {
-        baoXong(r.tram ? `Đã gửi phiếu làm lại ${order.code} tới trạm in` : `Đang in phiếu làm lại ${order.code}`);
-        if (!r.tram) { dongSauIn.current = true; inLuot(r.lam_lai.id); return; }
+        if (r.khong_to) baoXong(`Đã làm lại ${order.code} — Cài đặt in đang tắt cả phiếu pha chế lẫn tem, không in tờ nào`);
+        else baoXong(r.tram ? `Đã gửi phiếu làm lại ${order.code} tới trạm in` : `Đang in phiếu làm lại ${order.code}`);
+        if (!r.tram && !r.khong_to) { dongSauIn.current = true; inLuot(r.lam_lai.id); return; }
       }
       dongHop();
     } catch (e) {
