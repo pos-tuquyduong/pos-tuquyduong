@@ -95,6 +95,7 @@ Chủ quán 17:31: quà khách mới = **nhân x điểm đơn đầu** (KHÔNG 
 - cong_cu/gia_lap/bat_bien.js
 - ban_mau_pos/ban_mau_pos.html
 - ban_mau_pos/thu/thu_lamtron.js
+- cong_cu/thu_gia_lap.js
 
 ## Ngân sách
 Vừa (ước ~900 dòng gồm bài thử). Vượt 1.500 → dừng, đề xuất chia.
@@ -130,3 +131,7 @@ có
 - **Gộp 1a trước 1b — được:** quán chưa khai trương (21.12), chưa có bill thật của khách vãng lai. Chat mở LAM-TRON-1b ngay khi 1a gộp; 1b phải gộp trước 21.12.
   Không cần đổi bill tạm.
 - **Màn khách lúc giỏ chưa hiện số đã tròn:** để nguyên như máy đề xuất (chỉ màn "cảm ơn"); ghi Phát hiện, làm ở MANKHACH-2b (màn khách khi thu).
+
+## Chat duyệt Q3 (17.12.2026 10:10, chat POS bàn 51) — LUẬT
+- **Q3:** thêm `cong_cu/thu_gia_lap.js` vào Phạm vi (đã thêm trên). Chỉ đổi số bất biến 19 → 20 ở đúng các chỗ khoá, vẫn so BẰNG (LUAT_XAY_APP §6.7 — I21 là
+  bất biến chủ quán đã duyệt X10). Không sửa gì khác trong file. Ghi `SỐ CA`.
