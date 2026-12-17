@@ -166,6 +166,116 @@ BÀI HỌC: KHOÁ — bài thử ô tiền gõ tay khoá GIÁ TRỊ gửi lên A
 - Nghi ngờ đã sửa luôn (nhẹ, trong Phạm vi): chú thích hoaDon.js ghi rõ bản in dự phòng không qua danhSachTo; CaiDatKenh productsApi `.catch` báo lỗi.
 - Bài thử: thu_KENH1b gốc 15·90 → head 105·0 · thu_gia_lap gốc 188·22 → head 210·0 (`bang_chung_do.txt` mục 7).
 
+## Soát độc lập — vòng 3 (agent general-purpose, báo cáo nguyên văn)
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: code đang chạy không sai tiền, điểm, ví hay bảo mật. Vòng sửa 2 đã sửa đúng 8/8 lỗi của vòng 2 ở mặt code. Nhưng 2 chỗ vừa sửa vẫn chưa có bài thử canh đủ: mình tự cài đột biến thì chúng SỐNG. Ngoài ra còn 1 đường song song sót ở ManKetThuc và 1 khẳng định "duy nhất" chưa đúng. Theo LUAT §6.5, lần soát cuối chỉ còn lỗi NHẸ thì làm vòng sửa 4 ngay trong phiếu.
+
+```
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ (không có lỗi tiền / điểm / ví / bảo mật trong code chạy thật)
+
+LỖI TÌM ĐƯỢC:
+1. server/kenh/duong.js:256 (.filter(tinh.vaoTien)) + cong_cu/thu_KENH1b.js:360-381: vị từ "đơn vào tiền" của POST /kenh/doi-soat (lỗi 6 vòng 2 vừa gom) KHÔNG có ca nào canh.
+   Chỉ ShopeeFood (SF) có ca so du_kien_ve / lech trả về từ POST: ca B12, tuần 07.12, so_huy 0. Các lần ghi GrabFood (GF) ở dòng 360-361 (tuần có 1 đơn "Sàn huỷ")
+   không so du_kien_ve. Mình chạy đột biến tự cài (bản sao trong scratchpad, qua hàm `chay` của dot_bien.py):
+     X-POST-VE-GOM-HUY  .filter(tinh.vaoTien) → .filter((d) => !Number(d.la_thu))   → SỐNG (thu_KENH1b xanh trọn)
+     X-POST-VE-MOI-DON  .filter(tinh.vaoTien) → .filter(() => true)                  → SỐNG
+   Hậu quả nếu có người sửa lệch: thông báo sau khi bấm Lưu báo sai "lệch / đỏ". Sổ không sai, vì báo cáo và Đối soát tự tính lại.
+   Trái K3 (đột biến cho TỪNG vế, bổ sung 11.11) và lời "một vị từ cho gomBaoCao và POST" (tinh.js:56-57). — K3 — NHẸ (đường tiền, chỉ hiển thị; code hiện đúng).
+   Đề xuất: ca so x.du_kien_ve của lần ghi GF tuần 07.12 = 83.765 (tuần có đơn huỷ) + đột biến VS-POST-VE-GOM-HUY.
+2. cong_cu/thu_KENH1b.js:238-242 (Q15): vẫn là phép dò mã nguồn, chỉ soi thân luuRieng, không khoá hàm docGiaRieng được gọi là hàm nào. Đột biến tự cài X-Q15-BONG:
+   bỏ docGiaRieng khỏi dòng import (CaiDatKenh.jsx:12), khai báo một hàm cùng tên ngay trong file, trả { gia: Number(v) } (tức "28.000" → 28đ) → SỐNG.
+   Lỗ khác: luuRieng có thêm lời gọi kenhApi.giaRieng thứ hai thì Q15 vẫn đạt, vì Q15 chỉ dò "có một lời gọi đúng dạng". — K3 — NHẸ (đường giá riêng; code hiện đúng).
+   Đề xuất: khoá thêm dòng import từ '../BanHang/kenh' và đếm kenhApi.giaRieng( đúng 1 lần trong file. Hoặc vẽ màn rồi bắt lời gọi API.
+3. client/src/pages/BanHang/ManKetThuc.jsx:49 — tiêu đề vẫn đọc `order.kenh` thay vì laDonSan (:33). Ở đường đọc đơn lỗi (BanHangMoi.jsx:278-279, dòng giỏ không có kenh), màn đơn sàn hiện
+   "Đã thanh toán · đơn #GF0001" thay vì "Đã ghi đơn <kênh>". Thấy tận mắt trong HTML của ca T6 (mình chạy trên cây gốc; bản HEAD cũng giữ y dòng tiêu đề này).
+   Chỗ này sót khỏi "MỘT vị từ" của lỗi 5. Tiêu đề nên dùng hd?.kenh?.ten || order.kenh?.ten. — K4 (BAN-HANG-1) — NHẸ.
+4. server/kenh/duLieu.js:145 ("ngoại lệ duy nhất: xoá tài khoản…") + cong_cu/thu_KENH1b.js:347-356 (B26b "không danh sách SQL động nào khác"): khẳng định chưa đúng.
+   server/utils/chuanHoaGio.js:48-49 lấy MỌI bảng từ sqlite_master (có pos_kenh_chuyen) rồi chạy UPDATE ở dòng :69 lên các cột TEXT
+   (ghi_chu, luc, tuan_tu) có giá trị dạng giờ đuôi Z. Đường này chạy khi khôi phục bản sao lưu cũ (khoiPhuc.js:75).
+   Thực tế không đụng so_tien (INTEGER), và luc ghi bằng getNow nên không có đuôi Z. B26b dò theo tên bảng nên không bao giờ thấy đường lấy theo sqlite_master,
+   và cũng không thấy tên ghép chuỗi ('pos_kenh_' + 'chuyen'). — K1 / K4 (TU-CHAY-6: ghi giới hạn của phép quét) — NHẸ. Sửa: thêm chuanHoaGio vào chú thích và vào lời giới hạn của B26b.
+5. client/src/pages/Kenh/BaoCaoKenh.jsx:130 (lỗi 8 vòng 2): `vnd(kq.lech_to_do)` không có ca canh. Đột biến X-BAOCAO-LECH-CUNG (đổi về vnd(1000)) → SỐNG. Code hiện đúng. — K3 — NHẸ (chỉ chữ giải thích).
+
+NGHI NGỜ:
+- Dự kiến về của tuần vẫn tính ở 2 chỗ với 2 biểu thức: tinh.vaoTien (JS) và tongHop don_san (doiSoat.js:212-216, SQL KENH-1a, chỉ lọc completed). Đã ghi Phát hiện. Hôm nay khớp nhau là nhờ
+  đơn thử luôn ở trạng thái cancelled (danhDauThu.js:3,13).
+- AP_DUNG_TU.I21 = null (doiSoat.js:56) dựa trên "chưa có đơn sàn nào trên quầy thật". Không kiểm được Turso từ đây.
+- B26b ở cây gốc đỏ vì lý do tầm thường (coTen = []). Trên code vòng sửa 1 nó sẽ xanh: đây là KHOÁ chặn hồi quy, không phải ca đỏ-trước-vá. Đột biến VS-DON-THU-XOA-CHUYEN chứng minh nó bắt được.
+
+ĐÃ ĐỌC + CHẠY LẠI — KHÔNG LỖI:
+- Lỗi 1-8 vòng 2, code:
+  · CaiDatKenh.jsx:59-65: gia lấy từ docGiaRieng, gửi nguyên giá trị; :42 .catch báo lỗi.
+  · thu_gia_lap.js:718-721: 3 ca I21 (a), so BẰNG cả câu.
+  · trang_thai có ## Phát hiện (commit 6a8e210).
+  · duLieu.js:145-146 + B26b.
+  · ManKetThuc.jsx:31-34, :64, :76, :81, :87.
+  · tinh.js:57 + duong.js:256.
+  · duong.js:235 DOI_SOAT_SO_TIEN_SAI, cùng mã doiSoat.js:554.
+  · BaoCaoKenh.jsx:130.
+- K5: grep "SO_TIEN_SAI" trong client/src + server → chỉ còn 2 chỗ mã mới, không màn nào đọc mã cũ. laDonSan đọc hd?.kenh: khối kenh chỉ có ở đơn sàn (routes/hoaDon.js:128,160), nên đơn quầy giữ y hành vi (ca T5).
+- hoaDon.js:315-316: chú thích "bản in dự phòng 1 tờ" đúng — InvoicePrint.jsx:565-575 vẽ đúng một InvoicePreview khi cacTo là null.
+- Đường tiền:
+  · máy chủ tự tính du_kien_ve / lech;
+  · danh sách trắng KHOA_CHUYEN;
+  · ma_gui bắt buộc + motLan;
+  · chỉ INSERT;
+  · getNow; TRAN_KET;
+  · kênh phải tồn tại (kiểm trong giao dịch);
+  · quyền view_reports, giống reports.js:413;
+  · client gửi qua api.ghiTien (api.js:444).
+- Chạy lại:
+  · thu_KENH1b HEAD 105·0; cây gốc 15·90 (đỏ đúng ở Q15, T6, B26b, B16).
+  · Đột biến chạy từng tên: VS-MKT-CHI-THEO-ORDER · VS-I21-BO-VI-ME · VS-DON-THU-XOA-CHUYEN · VS-CDK-GIA-PARSEINT · VS-MA-LOI-SO-TIEN-RIENG → 5/5 BẮT, đối chứng XANH.
+- P1: index.html → assets/index-CpzsOeZr.js. Bundle có "tải danh sách món" (vòng 2) và "Sàn chuyển về (tuần)". Commit cuối của client/src và client/dist cùng là 3950db3.
+
+NGHIỆM THU:    19/19 mục có bằng chứng
+  · Sửa trước 6/6: S1-S4, Q1-Q15, P1-P4, T1-T6, N1-N2, K26d/e từ 1a.
+  · Nghiệm thu 6/6: B1/B1b, B4-B8, B9-B17, NT4 = B20-B24/B22 tháng vắt, U1-U4, D1-D5.
+  · Ca thử 7/7: 2 kênh × 2 tuần, ghi 2 lần B2, trùng ma_gui B9/B10, 1.000/1.001 B12, tháng vắt B22, 403 QU1/QU2, đột biến.
+  · Riêng "đột biến mỗi vế" còn hở: lỗi 1, 2, 5 có 4 đột biến tự cài SỐNG.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy lại 62 đột biến còn lại, thu_gia_lap đủ bộ, thu_DOISOAT1, thu_KENH1a, chay_thu.sh.
+- Không chạy --day-du / cong.js chay (theo dặn) → chưa tự so băm dist với src.
+- Dữ liệu Turso thật (I21 mốc null).
+- Tem 7pt trên máy in thật; bảng 14 cột và thanh 6 tab trên điện thoại 390px.
+- Chưa dựng đột biến cho đường chuanHoaGio (lỗi 4) — chỉ suy từ code.
+
+BÀI HỌC:
+- KHOÁ: gom N chỗ về MỘT vị từ thì mỗi CHỖ GỌI phải có một ca với dữ liệu làm hai vị từ khác nhau ra khác số (ở đây: tuần có đơn huỷ cho POST /kenh/doi-soat), kèm đột biến thay vị từ ở chỗ gọi đó (K4 "mỗi chỗ gọi là chỗ vá riêng").
+- NGUYÊN TẮC (K3): phép dò mã nguồn cho lời gọi hàm phải khoá cả NGUỒN của hàm (dòng import) và SỐ lời gọi, không chỉ "có một lời gọi đúng dạng".
+- NGUYÊN TẮC (K1/K4): khẳng định "duy nhất / không có SQL động nào khác" về một bảng phải grep cả các đường lấy danh sách bảng theo sqlite_master (chuanHoaGio, khôi phục), không chỉ grep tên bảng.
+- NGUYÊN TẮC (K4): sửa "MỘT vị từ" cho một màn thì grep MỌI chỗ đọc vị từ cũ trong file (ManKetThuc.jsx:49, tiêu đề).
+```
+
+## Soát bảo mật (/soat-bao-mat — subagent general-purpose, 17.12.2026)
+Phạm vi: commit KENH-1b sau 55278a2 (phần ghép main 39a51ac / 55278a22 đã soát ở PR riêng), bỏ client/dist. Số lỗ hổng trước lọc: 0 · sau lọc (≥ 8): 0
+→ không cần bước lọc từng lỗ hổng. Báo cáo nguyên văn:
+
+```
+Không có lỗ hổng.
+
+Những gì mình đã soát trong các commit KENH-1b (55278a2..HEAD, không tính client/dist):
+
+- **`GET /api/pos/kenh/bao-cao`** (`server/kenh/duong.js`):
+  - Có `authenticate` + `checkPermission('view_reports')`, giống các route báo cáo khác trong `server/routes/reports.js`.
+  - `nhom` chỉ nhận danh sách trắng; `tu`/`den` phải khớp mẫu và có kiểm ngày lịch thật; `kenh_id` phải khớp `^\d+$`.
+  - Câu SQL trong `server/kenh/duLieu.js` (`donBaoCao`, `chuyenTrongKhoang`) đều truyền tham số. Phần nối chuỗi duy nhất là đoạn hằng ` AND dk.kenh_id = ?` và `sqlKhongThu('o')` (hàm có sẵn của máy chủ), nên không có SQL injection.
+- **`POST /api/pos/kenh/doi-soat`**:
+  - Cùng quyền với `POST /reports/doi-soat/ghi` đang có (`server/routes/reports.js:413`).
+  - Thân yêu cầu theo danh sách trắng khoá. `so_tien` là số nguyên an toàn, từ 0 tới `TRAN_KET`. `tuan_tu` phải là thứ Hai và không ở tương lai. Ghi chú bị giới hạn độ dài.
+  - `ma_gui` bắt buộc, chạy qua `motLan` nên bấm hai lần không ghi hai dòng. Sổ chỉ thêm dòng.
+  - `nguoi` lấy từ `req.user`, không lấy từ thân yêu cầu.
+  - Số tiền này chỉ đem ra so với dự kiến về, không đi vào ví, két hay điểm của ai, nên không phải trường hợp máy chủ tin số tiền máy khách gửi.
+- **Bảng `pos_kenh_chuyen`**: có trong sao lưu, nằm trong `BANG_KHONG_KHOI_PHUC` (file cũ không ghi đè được sổ tiền), và `ghi_chu` được ẩn danh khi xoá tài khoản khách (`CHU_TU_DO`).
+- **Đối soát tuần** (`server/utils/doiSoat.js`): chỉ đọc, câu SQL truyền tham số.
+- **Phía quầy**:
+  - Các màn mới hoặc đã sửa (`BaoCaoKenh.jsx`, `InPhieu.jsx` số nội bộ, `InvoicePreview` nhãn sàn, `ManKetThuc.jsx`, `hoaDon.js`, `inPhieu.js`) đều vẽ bằng React, không có `dangerouslySetInnerHTML`.
+  - Đường in tem / phiếu lấy `innerHTML` của phần React đã vẽ rồi `document.write`. Đường này có từ trước, và chữ trong đó React đã thoát ký tự.
+  - Không thêm `fetch` trần; lệnh gọi mới đi qua `utils/api.js` (`kenhApi.baoCao`, `kenhApi.ghiChuyen`).
+- Không thấy lộ khoá, PIN hay token, không có lối truy cập chéo dữ liệu khách, và không có cửa gọi từ bên ngoài nào mới.
+```
+SOÁT BẢO MẬT: ĐẠT
+
 ## Phát hiện
 - **thu_KENH1a.js chưa đăng ký trong `kiem_tra_truoc_khi_giao.js`** (có từ KENH-1a — soát vòng 1 lỗi 3). KENH-1b chỉ đăng ký bài của mình; bài 1a xanh 97·0
   (chạy tay lượt này). Đề xuất: đăng ký ở việc kế tiếp chạm KENH.

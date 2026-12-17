@@ -240,6 +240,11 @@ async function main() {
       /const \{ gia, loi \} = docGiaRieng\(rieng\[p\.id\]\);/.test(thanLuu) && /kenhApi\.giaRieng\(kenh\.id, \{ product_id: p\.id, gia, pin \}\)/.test(thanLuu)
       && !/\bgia\s*=[^=]|\bgia\s*:/.test(thanLuu) && !/Number\(|parseInt|parseFloat|[=(,:]\s*\+\s*\w/.test(thanLuu)
       && /if \(loi\) \{ setLoiLuu\(loi\); return; \}/.test(thanLuu), thanLuu.slice(0, 300) || 'không thấy luuRieng');
+    // soát vòng 3 lỗi 2: khoá NGUỒN của docGiaRieng (dòng import từ '../BanHang/kenh' — hàm Q14 vừa thử) và SỐ lời gọi kenhApi.giaRieng trong file.
+    const dongImport = (cdk.match(/^import \{([^}]*)\} from '\.\.\/BanHang\/kenh';$/m) || [])[1] || '';
+    k('Q15b CaiDatKenh: docGiaRieng lấy từ import \'../BanHang/kenh\' (không hàm cùng tên trong file — đúng 2 lần: import + gọi); kenhApi.giaRieng( đúng 1 lần',
+      /(^|,)\s*docGiaRieng\s*(,|$)/.test(dongImport) && (cdk.match(/\bdocGiaRieng\b/g) || []).length === 2 && (cdk.match(/kenhApi\.giaRieng\(/g) || []).length === 1,
+      `import {${dongImport}} · docGiaRieng ×${(cdk.match(/\bdocGiaRieng\b/g) || []).length} · giaRieng( ×${(cdk.match(/kenhApi\.giaRieng\(/g) || []).length}`);
   }
 
   // ═══ P · tem / phiếu pha chế đơn sàn có số nội bộ ═══
@@ -299,6 +304,10 @@ async function main() {
       { kq: hSan });
     k('T6 VẼ THẬT màn kết thúc: đơn thiếu `kenh` (đọc đơn lỗi) mà hoá đơn là đơn sàn → KHÔNG chip "1 tờ", nút "In hoá đơn (2 tờ)", có tab "Tờ lưu"', !!hSan?.kenh
       && !/>1 tờ</.test(hL) && hL.includes('In hoá đơn (2 tờ)') && />Tờ lưu</.test(hL), MK.loi || hL.slice(0, 600));
+    // soát vòng 3 lỗi 3: tiêu đề cùng vị từ (đường song song sót ở vòng sửa 2) — tên kênh từ hoá đơn khi dòng giỏ không có `kenh`.
+    k('T6b VẼ THẬT tiêu đề màn kết thúc đơn thiếu `kenh` mà hoá đơn là đơn sàn: "Đã ghi đơn GrabFood · #GF0001", không "Đã thanh toán"; đơn quầy giữ "Đã thanh toán · đơn #001" (K5)',
+      hL.includes('Đã ghi đơn GrabFood · #GF0001') && !hL.includes('Đã thanh toán') && hQ.includes('Đã thanh toán · đơn #001') && hS.includes('Đã ghi đơn GrabFood · #GF0001'),
+      `${(hL.match(/<h2>[^<]*<\/h2>/) || [''])[0]} | ${(hQ.match(/<h2>[^<]*<\/h2>/) || [''])[0]}`);
   }
 
   // ═══ N · nhãn "Sàn" ở mẫu in cũ (bản in dự phòng) ═══
@@ -363,6 +372,11 @@ async function main() {
     const gf = dongBC(r, 'GF');
     k('B2 ghi GF tuần 07.12 80.000 rồi 83.765 → 2 dòng sổ; báo cáo dùng dòng MỚI NHẤT 83.765, lệch 0, không đỏ', a.status === 200 && b.status === 200 && (await demChuyen()) === n0 + 2
       && gf?.da_chuyen === 83765 && gf?.lech === 0 && gf?.do === false && gf?.chua_ghi === false, `${moTa(a)} ${moTa(b)} ${js(gf)}`);
+    // soát vòng 3 lỗi 1: POST trả du_kien_ve theo vị từ tinh.vaoTien — tuần GF 07.12 có 1 đơn "Sàn huỷ" + 1 đơn thử, nên vị từ khác (gom huỷ / mọi đơn) ra số khác.
+    // Số tay: G1 + G2 (hoàn tất) về 83.765 (= cột du_kien_ve của B4); 80.000 − 83.765 = −3.765 → đỏ; 83.765 → lệch 0, không đỏ.
+    k('B2b lần ghi GF tuần 07.12 (tuần có đơn "Sàn huỷ"): POST trả du_kien_ve 83.765 · 80.000 → lệch −3.765 đỏ; 83.765 → lệch 0 không đỏ',
+      a.du_kien_ve === 83765 && a.lech === -3765 && a.do === true && b.du_kien_ve === 83765 && b.lech === 0 && b.do === false,
+      `a ${a.du_kien_ve}/${a.lech}/${a.do} · b ${b.du_kien_ve}/${b.lech}/${b.do}`);
     k('B25 dòng sổ: luc giờ VN dạng YYYY-MM-DDTHH:mm:ss, người ghi, số nguyên', MAU_GIO.test(b.chuyen?.luc || '') && b.chuyen?.so_tien === 83765 && !!b.chuyen?.nguoi
       && b.chuyen?.tuan_tu === '2026-12-07', js(b.chuyen));
     // B4: tuần T1 — số tay từng ô
@@ -575,6 +589,11 @@ async function main() {
       oNhap(hT) === 3 && (hT.match(/>Lưu</g) || []).length === 3 && /class="kenh-lech-do"[^>]*>-1\.001đ</.test(hT) && !/class="kenh-lech-do"[^>]*>0đ</.test(hT)
       && hT.includes('83.765đ') && hT.includes('Đã sửa giá: 1 dòng · chênh 10.000đ'), BK.loi || hT.slice(0, 600));
     k('U4b báo cáo kênh THÁNG: không ô nhập (chỉ xem), vẫn có cột đã chuyển / lệch', oNhap(hM) === 0 && !/>Lưu</.test(hM) && hM.includes('105.620đ'), hM.slice(0, 400));
+    // soát vòng 3 lỗi 5: ngưỡng trong lời giải thích đọc kq.lech_to_do của máy chủ (không số cứng) — vẽ với ngưỡng khác 1.000 phải hiện đúng số đó.
+    const hN = BK.ve({}, { kq: { ...tuan, lech_to_do: 2500 } });
+    k('U4c lời dưới bảng: máy chủ trả lech_to_do 1000 → "đỏ khi lệch quá 1.000đ"; vẽ với lech_to_do 2500 → "đỏ khi lệch quá 2.500đ" (không 1.000đ)',
+      tuan.lech_to_do === 1000 && hT.includes('đỏ khi lệch quá 1.000đ') && hN.includes('đỏ khi lệch quá 2.500đ') && !hN.includes('đỏ khi lệch quá 1.000đ'),
+      `${tuan.lech_to_do} · ${(hN.match(/đỏ khi lệch quá [^.]*\./) || [''])[0]}`);
   }
 
   sv.close();
