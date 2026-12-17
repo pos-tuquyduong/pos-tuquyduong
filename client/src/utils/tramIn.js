@@ -55,17 +55,18 @@ export function hoaDonCuaLenh(lenh) {
 /**
  * "In bằng máy này" (pages/TramIn): id các lệnh đang chờ mà hộp in ĐÃ in. `daIn` = { loai[], lyBo } hộp in báo (onPrintComplete). Tem một ly:
  * in khi ly đó không bị bỏ; tem cả đơn: in khi không bỏ ly nào. Tờ bỏ chọn → lệnh của nó vẫn chờ trạm.
+ * LAM-LAI-1: lệnh làm lại (to_so < 0) là tờ RIÊNG — hộp in đơn không in nó → không bao giờ tính là đã in ở đây.
  */
 export function lenhDaIn(cho, daIn) {
   if (!daIn) return [];
   const lyBo = daIn.lyBo || new Set();
-  return cho.filter((l) => daIn.loai.includes(l.loai)
+  return cho.filter((l) => daIn.loai.includes(l.loai) && Number(l.to_so) >= 0
     && (l.loai !== 'tem' || (Number(l.to_so) > 0 ? !lyBo.has(Number(l.to_so)) : lyBo.size === 0))).map((l) => Number(l.id));
 }
 
 /** Các ly của lệnh tem chờ (tem in lại từng ly). Có lệnh tem cả đơn / không có tem → undefined (in mọi ly). */
 export function lyCuaLenh(cho) {
-  const tem = cho.filter((l) => l.loai === 'tem');
+  const tem = cho.filter((l) => l.loai === 'tem' && Number(l.to_so) >= 0);   // LAM-LAI-1: tem làm lại không phải tem của đơn
   if (!tem.length || tem.some((l) => !(Number(l.to_so) > 0))) return undefined;
   return [...new Set(tem.map((l) => Number(l.to_so)))].sort((a, b) => a - b);
 }
