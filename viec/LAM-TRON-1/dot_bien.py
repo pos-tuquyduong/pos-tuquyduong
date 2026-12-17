@@ -20,6 +20,7 @@ TI, WA, LS = 'server/routes/tiers.js', 'server/routes/wallets.js', 'server/utils
 BB = 'cong_cu/gia_lap/bat_bien.js'
 QT, QTT, QH, QHT = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/utils/hoaDon.js', 'client/src/pages/CaiDat/HangThe.jsx'
 QBM, QIP = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/components/InvoicePreview.jsx'
+QPR = 'client/src/components/InvoicePrint.jsx'
 B = 'thu_LAMTRON1.js'
 
 NGUONG = 'if (le <= NGUONG_TRON_XUONG) return { lam_tron: -le, trang_thai: null };'
@@ -54,7 +55,8 @@ DOT_BIEN = [
    r'✗ B11 ', B),
   ('BV-THANG-KHACH-DUA', [(O, 'Number(cash_received) > 0 && Number(cash_received) < Number(cash_amount) + tron.lam_tron)', 'false)', 1)], r'✗ B11b ', B),
   ('VS-THANG-SO-THO', [(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount))', 1)], r'✗ B11b ', B),
-  ('VS-THANG-SIET', [(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount) + Math.abs(tron.lam_tron))', 1)], r'✗ B11c ', B),
+  ('VS-THANG-NGUONG-1D', [(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount) + tron.lam_tron - 1)', 1)], r'✗ B11d ', B),
+  ('VS-THANG-SIET',[(O, '< Number(cash_amount) + tron.lam_tron)', '< Number(cash_amount) + Math.abs(tron.lam_tron))', 1)], r'✗ B11c ', B),
   # ── huỷ / hoàn / đơn thử ──
   ('BV-HOAN-THEO-LAM-TRON', [(O, 'tienMat = tienMatHoan(order)', "tienMat = Number(order.cash_amount || 0)", 1)], r'✗ E1 ', B),
   ('VS-HOAN-GOM-LE-VI', [(O, 'return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);', 'return Number(order.cash_amount || 0) + lt;', 1)], r'✗ E3 ', B),
@@ -79,8 +81,16 @@ DOT_BIEN = [
   ('BV-DONG-LAM-TRON-BILL', [(QH, "  if (lt) {\n    dongTien.push({ khoa: 'lam_tron'", "  if (false) {\n    dongTien.push({ khoa: 'lam_tron'", 1)], r'✗ C1b ', B),
   ('VS-TM-THO', [(QH, "(k === 'tm' && lt ? lt.so_tien : 0)", '(false ? lt.so_tien : 0)', 1)], r'✗ C1b ', B),
   ('BV-TIEN-LE-VI-BILL', [(QH, "if (lt?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'✗ C3 ', B),
-  ('BV-KET-THUC-VI-LE', [(QBM, " + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0)", '', 1)], r'✗ I6 ', B),
+  # (vòng sửa 2) màn kết thúc: hàm thuần soDuSauDon (tinh.js) + màn gọi đúng hàm; tờ dự phòng vẽ thật từ InvoicePrint
+  ('BV-KET-THUC-VI-LE', [(QT, " + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0)", '', 1)], r'✗ I6 ', B),
+  ('BV-KET-THUC-GOI-HAM', [(QBM, 'balanceAfter: soDuSauDon({ kh, soDuDung: anh.soDuDung, soDuMeDung: anh.soDuMeDung, dong })',
+    'balanceAfter: kh && anh.soDuDung > 0 ? Math.max(0, kh.balance - anh.soDuDung) : undefined', 1)], r'✗ I6 ', B),
+  ('VS-KET-THUC-LUON-VE', [(QT, '(kh && soDuDung + soDuMeDung > 0', '(kh', 1)], r'✗ I6b ', B),
   ('BV-IN-DU-PHONG-LAM-TRON', [(QIP, '{Number(data.lam_tron) ? (', '{false ? (', 1)], r'✗ I7 ', B),
+  ('BV-IN-DU-PHONG-TRUYEN', [(QPR, '    lam_tron: order.lam_tron,\n', '', 1)], r'✗ I7 ', B),
+  ('VS-IN-DU-PHONG-THIEU-TM', [(QPR, '    cash_amount: order.cash_amount,', '', 1)], r'✗ I7 ', B),
+  ('VS-IN-DU-PHONG-DAU', [(QIP, "{Number(data.lam_tron) > 0 ? '+' : '−'}", "{'+'}", 1)], r'✗ I7b ', B),
+  ('VS-IN-DU-PHONG-LUON-VE', [(QIP, '{Number(data.lam_tron) ? (', '{true ? (', 1)], r'✗ I7c ', B),
   # ── màn khách · hạng thẻ · loại ví · lịch sử ví · bất biến ──
   ('BV-CAM-ON', [(MK, "cam_on: { so_tien: require('./giuCho').tienMatThu(p) }", 'cam_on: { so_tien: p.con_lai }', 1)], r'✗ F1 ', B),
   ('VS-TIERS-GHI-ROUND', [(TI, 'const { tiers } = req.body || {};',
