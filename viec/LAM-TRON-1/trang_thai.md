@@ -84,7 +84,7 @@
   chú thích số dòng cứng 6 > 5 (`server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js` ×3, `thu_THONGBAOKM2.js`) — ghi Phát hiện, không sửa (ngoài việc).
 - Chưa làm (chờ Q2): bộ đột biến `dot_bien.py` (đã viết 42 tên, chưa chạy — đối chứng đỏ khi thiếu I21), `/ra-soat`, `/soat-bao-mat`, `cong.js`, báo cáo 7 mục.
 
-### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py`, 41 tên — kết quả chạy ở phiên 17.12 tối; 3 dòng đổi ca bắt: xem dưới bảng)
+### Bảng chỗ vá → đột biến (`viec/LAM-TRON-1/dot_bien.py` — nay 67 tên sau vòng sửa 4; lần chạy đầu 41 tên; kết quả cuối ở mục "Vòng sửa 4")
 | Chỗ vá | Đột biến | Ca phải bắt |
 |---|---|---|
 | `lamTron.js` ngưỡng 500 / vào ví / mặc định / thân | VS-NGUONG-500-TRON-LEN · VS-VAO-VI-TRON-XUONG · VS-MAC-DINH-VAO-VI · BV-LAM-TRON-MAY-CHU | A1 · A1 · A2 · A1 |
@@ -100,7 +100,12 @@
 | (vòng sửa 1) `giuCho.js` lamTronPhien · `lamTron.js` donKhongLamTron | VS-TRON-MOI-CACH-TRA · VS-PHIEN-NAP-VAN-TRON · VS-KHONG-TRON-BO-NAP · VS-KHONG-TRON-BO-GIFT | B9 · B12b · B12 / B12b · B12c |
 | (vòng sửa 1) `orders.js` cổng khách đưa đường thẳng | BV-THANG-KHACH-DUA · VS-THANG-SO-THO · VS-THANG-SIET | B11b · B11b · B11c |
 | (vòng sửa 1) `doiSoat.js` lt_tong | VS-LT-TONG-DOI-DAU · VS-LT-TONG-GOM-HUY | D2 · I4 (I5 giữ làm ca K5 — đơn thử không đổi tổng) |
-| (vòng sửa 1) `BanHangMoi.jsx` còn · `InvoicePreview.jsx` | BV-KET-THUC-VI-LE · BV-IN-DU-PHONG-LAM-TRON | I6 · I7 |
+| (vòng sửa 1) `InvoicePreview.jsx` khối làm tròn | BV-IN-DU-PHONG-LAM-TRON | I7 |
+| (vòng sửa 2) `tinh.js` soDuSauDon · `BanHangMoi.jsx` gọi hàm | BV-KET-THUC-VI-LE (neo tinh.js) · VS-KET-THUC-LUON-VE · BV-KET-THUC-GOI-HAM | I6 · I6b · I6 |
+| (vòng sửa 2) `InvoicePrint.jsx` orderData · `InvoicePreview.jsx` dấu / điều kiện | BV-IN-DU-PHONG-TRUYEN · VS-IN-DU-PHONG-THIEU-TM · VS-IN-DU-PHONG-DAU · VS-IN-DU-PHONG-LUON-VE | I7 · I7 · I7b · I7c |
+| (vòng sửa 2) `orders.js` ngưỡng khách đưa | VS-THANG-NGUONG-1D | B11d |
+| (vòng sửa 4) `tinh.js` vế ví mẹ · `InvoicePreview` tròn sẵn 0 · tiền lẻ vào ví (`InvoicePrint` + `InvoicePreview`) | VS-KET-THUC-BO-ME · VS-IN-DU-PHONG-TRON-SAN · BV-IN-DU-PHONG-TIEN-LE · VS-IN-DU-PHONG-LE-MOI-TT | I6c · I7d · I7e · I7e |
+| (vòng sửa 4) `ThuTien.jsx` dòng tiền mặt (đuôi bản mẫu) · cờ nạp | BV-THU-TIEN-DUOI · VS-THU-TIEN-DUOI-DAO · VS-THU-TIEN-DUOI-TRON-XUONG · VS-THU-TIEN-NAP-VAN-TRON | I8 · I8 · I8c · I8d |
 | `bat_bien.js` I21 | BV-I21-VI · VS-I21-CHO-TINH-VI · VS-I21-NGUONG-1000 | H4 · H3 · H5 |
 | (ghi chú vòng sửa 1) BV-PHIEN-TIEN-MAT-THU · BV-THANH-TOAN-KIEM nay bắt ở B1b · B2 (B4 bị cổng `taoDonGoc` che); tổng nay 52 tên — kết quả cuối ở mục "Vòng sửa 1" | | |
 **Kết quả cuối (17.12 tối, HEAD ea0aaaea): ĐỐI CHỨNG thu_LAMTRON1 XANH 63/0 · TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
@@ -322,10 +327,10 @@ BÀI HỌC:
 | 2 I6 / I7 xanh oan (dò chuỗi) | I7 vẽ THẬT `InvoicePrint` (esbuild + renderToStaticMarkup, khuôn thu_SODIACHI1_GD `napThat`): +250 / 43.000, −250 / 42.000, K5 NULL không dòng. I6: phép tính "còn" rút thành hàm thuần `soDuSauDon` (`BanHang/tinh.js`, `28da3793`), bài chạy hàm với 3 bộ số viết tay + I6b (K5 không trừ tài khoản → không vẽ); màn gọi đúng hàm (`bfe1c127`) | I6 · I6b — BV-KET-THUC-VI-LE (neo tinh.js) · BV-KET-THUC-GOI-HAM · VS-KET-THUC-LUON-VE |
 | 3 câu "JSX không chạy được trong bài" sai | sửa trong bảng vòng sửa 1 (ghi rõ sai) | — |
 | 4 lý do không dọn round_to nói quá | sửa câu lý do (bảng vòng sửa 1 + Phát hiện): chỉ NHATKYCAIDAT1 T11g là lý do thật | — |
-| 5 ThuTien / BanHangMoi tính `tienMatQuay` hai chỗ | KHÔNG đổi giao diện prop: hai chỗ gọi CÙNG hàm `tienMatQuay` với CÙNG đầu vào — `laNap` / `laGift` / `khach` của ThuTien là đúng prop BanHangMoi truyền (`BanHangMoi.jsx` dòng `<ThuTien … laNap={laNap} … laGift={laGift}`; `donRieng = laNap \|\| laGift`). Chuyển `tm` thành prop phải sửa 8 bài cũ dựng ThuTien (BH2, GIAODIEN4, KETNOI1, KHACHCK1, KHNAP1, QUATANG1, QUAYUI1, VOUCHER2) — ngoài mục tiêu; lệch hai bên thì nút thu không sáng / phiên "tính lại" (không thu sai tiền — máy chủ tự tính) → Phát hiện | A5 · A6 · B1 (phiên so `tmQuay`) |
+| 5 ThuTien / BanHangMoi tính `tienMatQuay` hai chỗ | KHÔNG đổi giao diện prop: hai chỗ gọi CÙNG hàm `tienMatQuay` với CÙNG đầu vào — `laNap` / `laGift` / `khach` của ThuTien là đúng prop BanHangMoi truyền (`BanHangMoi.jsx` dòng `<ThuTien … laNap={laNap} … laGift={laGift}`; `donRieng = laNap \|\| laGift`). ~~Chuyển `tm` thành prop phải sửa 8 bài cũ~~ **[sửa ở vòng 4 — câu cũ nói quá]**: 6 bài (BH2, QUAYUI1, GIAODIEN4, KHACHCK1, KHNAP1, QUATANG1) chỉ dò chuỗi, VOUCHER2 vẽ cả BanHangMoi, chỉ KETNOI1 vẽ riêng ThuTien. Lý do giữ: không thu sai tiền (máy chủ tự tính; lệch hai bên thì nút không sáng / phiên "tính lại"), gộp là đổi hợp đồng prop của màn đang chạy → Phát hiện | A5 · A6 · B1 (phiên so `tmQuay`) · I8–I8d |
 | 6 ngưỡng khách đưa thiếu ca ngay dưới | B11d: đưa 42.999 → 400 (B11 = đúng bằng 43.000 → qua) | B11d — VS-THANG-NGUONG-1D |
 | nghi ngờ câu lịch sử ví "Tiền lẻ đơn #…" | lịch sử ví trả nhãn "Tiền lẻ làm tròn đơn tiền mặt" + `ma_don` = mã đơn (`lichSuVi.js`, B5d) — cùng thông tin, hợp đồng v59 ghi đúng câu này; dòng ví vẫn ghi chú `Tiền lẻ đơn <mã>` (`orders.js` `ghiVi`) → ghi "Lệch kế hoạch" | B5d |
-| nghi ngờ `ghiMaBill` trả null sau 5 lần trùng | xác suất ~0 (887 triệu tổ hợp); không dựng được ca đỏ tất định (sinh mã ngẫu nhiên, không có chỗ tiêm) → KHÔNG sửa mù (luật: bài đỏ trước) → Phát hiện | — |
+| nghi ngờ `ghiMaBill` trả null sau 5 lần trùng | xác suất ~0 (6 ký tự / 31 chữ, phải trùng 5 lần liền) → hoãn → Phát hiện. ~~không có chỗ tiêm~~ **[sửa ở vòng 4 — câu cũ SAI]**: có chỗ tiêm — bài đã tiêm qua `require.cache` (ketNoiKho, sxApi); tiêm `utils/voucherCode` trả mã đã có là dựng được ca đỏ tất định; hoãn chỉ vì rủi ro ~0 và ngoài lỗi soát | — |
 | nghi ngờ cổng đường thẳng chỉ khi lam_tron ≠ 0 | có từ trước (đường thẳng không cổng khách đưa khi không làm tròn); quầy không gọi POST /orders → Phát hiện | — |
 | nghi ngờ màn kết thúc khi `ordersApi.get` hỏng | hiếm (đơn đã ghi, chỉ là số "còn" trên màn — bill in tải lại theo id) → Phát hiện | — |
 - Bài 71 → 75 ca (B11d, I6b, I7b, I7c; I6 / I7 viết lại). Trên code vòng sửa 1 (bài mới `1ab04a47`): 71 · 4 hỏng (I6, I6b, I7, I7b) — đỏ đúng lỗi soát. Sau vá: 75/0.
@@ -429,6 +434,28 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3): hàm thuần có vị từ cộng hai vế (a + b > 0) thì mỗi vế cần một ca riêng (chỉ a, chỉ b).
 ```
 
+### Vòng sửa 4 (17.12 khuya — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ → máy làm luôn, không gọi agent soát nữa)
+| Lỗi soát vòng 3 | Xử lý | Ca / đột biến |
+|---|---|---|
+| 1 I7c gộp "đơn cũ / tròn sẵn" mà chỉ thử NULL | I7c đổi tên "đơn cũ (NULL)"; thêm I7d tròn sẵn `lam_tron` 0 (giá trị máy chủ ghi) | I7d — VS-IN-DU-PHONG-TRON-SAN |
+| 2 vế `soDuMeDung` của soDuSauDon không ca | I6c: chỉ trừ ví mẹ 20.000 + lẻ 250 → 30.250 | I6c — VS-KET-THUC-BO-ME |
+| 3 tờ dự phòng thiếu dòng tiền lẻ / tiền thừa / mã | `InvoicePrint` truyền `tien_le_trang_thai` (`6c8658ed`); `InvoicePreview` in "Tiền lẻ cộng vào ví: +x" (cùng chữ tờ HD-1) khi `vao_vi` (`705d1f15`). Dòng tiền thừa + MÃ của đơn `cho`: KHÔNG thêm — dòng đơn không có mã (`SELECT * FROM pos_orders`), đặt câu mới in cho khách là đổi bản vẽ In đã chốt (§9) → Phát hiện cho 1b | I7e — BV-IN-DU-PHONG-TIEN-LE · VS-IN-DU-PHONG-LE-MOI-TT |
+| 4 dòng "Tiền mặt (làm tròn ±)" của ThuTien không ca + thiếu đuôi bản mẫu | `ThuTien.jsx` thêm đuôi "· vào ví khách" / "· tiền thừa chờ nhận" khi tròn lên — chép hành vi `ban_mau_pos.html` `#tm-tron` (`969e56da`); vẽ THẬT ThuTien: I8 có TK, I8b vãng lai, I8c tròn xuống không đuôi, I8d (K5) giỏ nạp không dòng. Thao tác thử tay: mục "Thử tay" dưới | I8–I8d — BV-THU-TIEN-DUOI · VS-THU-TIEN-DUOI-DAO · VS-THU-TIEN-DUOI-TRON-XUONG · VS-THU-TIEN-NAP-VAN-TRON |
+| 5a ghiMaBill "không có chỗ tiêm" sai | sửa câu (bảng vòng sửa 2 + Phát hiện: ca đỏ dựng bằng tiêm `voucherCode` qua `require.cache`); vẫn hoãn — rủi ro ~0 | — |
+| 5b "phải sửa 8 bài" nói quá | sửa câu (chỉ KETNOI1 vẽ riêng ThuTien) | — |
+| 6 GIAODIEN2 E2 tên ca còn "lamTron" | đổi tên ca (`da9849d5`); bằng chứng chạy lại gốc 124 · 1 (E1d) / HEAD 125 · 0 | — |
+| 7 bảng chỗ vá → đột biến cũ ("41 tên", thiếu dòng vòng 2) | sửa tiêu đề + thêm dòng vòng 2 / 4, BV-KET-THUC-VI-LE neo tinh.js | — |
+| 8 `orders.js` vị từ viết hai lần | `const coKiemDua` dùng cho cổng + tiền trả lại (`983b62d1`); neo BV-THANG-KHACH-DUA đổi theo | B11b · B11 · B11c (không đổi hành vi) |
+- Bài 75 → 82 ca. Bài mới trên code vòng sửa 2 (`3a42af78`): 79 · 3 hỏng (I7e, I8, I8b) — đỏ đúng lỗi soát. Sau vá: 82/0. Gốc 14 · 68 hỏng.
+
+#### Thử tay (LUAT §6.4 — chủ quán thử trên điện thoại, máy không làm được)
+1. Bán hàng → chọn một món sao cho tổng lẻ (vd 42.750đ), KHÔNG chọn khách → bấm **Tiền mặt**: thấy "Tiền mặt 43.000đ (làm tròn +250đ · tiền thừa chờ nhận)",
+   nút "Đúng tiền" ghi 43.000đ → bấm → bill in "Làm tròn (tiền mặt) +250đ", "THANH TOÁN 43.000đ" và ô mã.
+2. Cùng giỏ, CHỌN một khách có SĐT → Tiền mặt: thấy "(làm tròn +250đ · vào ví khách)" → thu xong, bill có "Tiền lẻ cộng vào ví +250đ"; mở khách → ví tăng 250đ.
+3. Giỏ tổng 42.250đ, không khách → Tiền mặt: thấy "Tiền mặt 42.000đ (làm tròn −250đ)", nút "Đúng tiền" 42.000đ; màn Đối soát ngày → khối "Làm tròn tiền mặt"
+   có "quán bớt cho khách vãng lai" tăng 250đ (`DoiSoat.jsx` khối LAM-TRON-1).
+   (Bước 1: ô mã in "MÃ VOUCHER · tiền thừa +250đ …" — `utils/hoaDon.js` `ma_tien_thua`.)
+
 ## Bài học (ghi dở — hoàn tất ở bước 11)
 - KHOÁ (đề xuất, ngoài Phạm vi): người gác G-LUAT soi cả lệnh `python3`/`node` ghi vào file luật (lần trước máy sửa `bat_bien.js` + `ban_mau_pos.html` bằng script
   Python đi vòng người gác — đã hoàn lại).
@@ -447,7 +474,10 @@ BÀI HỌC:
 - (vòng sửa 2) Quầy tính tiền mặt đã tròn ở hai chỗ (`BanHangMoi.jsx` `tmQuay` để so phiên, `ThuTien.jsx` `tm` để vẽ nút) — cùng hàm, cùng đầu vào hôm nay; gom
   thành một prop ở việc sau (phải sửa 8 bài cũ dựng ThuTien).
 - (vòng sửa 2) `orders.js` `ghiMaBill` trả null sau 5 lần trùng mã → đơn vãng lai `cho` ghi mà không có mã nhận tiền thừa (xác suất ~0). Đề xuất: ném lỗi
-  trong giao dịch khi `cho` mà không có mã (cùng hành vi I1), cần chỗ tiêm bộ sinh mã để có ca đỏ.
+  trong giao dịch khi `cho` mà không có mã (cùng hành vi I1); ca đỏ: tiêm `server/utils/voucherCode.js` qua `require.cache` trả mã đã có (khuôn ketNoiKho của bài).
+- (vòng sửa 4) Tờ in dự phòng (InvoicePreview — chỉ khi tải hoá đơn máy chủ hỏng) của đơn vãng lai `cho` không in MÃ nhận tiền thừa: `GET /orders/:id`
+  (`SELECT * FROM pos_orders`) không có `signup_code`. Có từ trước (mã ưu đãi cũng vậy). In lại từ Lịch sử đơn đi đường HD-1 có đủ mã. Thuộc 1b (cửa nhận
+  tiền thừa) — máy KHÔNG tự đặt câu mới in cho khách trên bill (màn In là bản vẽ đã chốt, `CLAUDE.md` §9). "Số dư ví sau đơn" cũng không có trong dòng đơn.
 - (vòng sửa 2, có từ trước) POST /orders thẳng chỉ kiểm "khách đưa đủ" khi có làm tròn ≠ 0; cổng phiên kiểm cả khi tròn sẵn. Quầy không gọi POST /orders.
 - (vòng sửa 2) Màn kết thúc: nếu đọc lại đơn (`ordersApi.get`) hỏng, dòng dự phòng không có `tien_le_trang_thai` → "còn" thiếu phần lẻ vào ví (chỉ hiển thị).
 - (vòng sửa 1, có từ trước) `thu_QUATANG1.js` trên HEAD 115 · 3 hỏng (D1, D2 "PHIEN_BAN 35", M2), không trong `npm test` — agent soát báo.
