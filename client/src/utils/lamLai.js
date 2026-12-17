@@ -36,4 +36,6 @@ export const thanGui = (orderId, chon, nguoiDuyet = null) => ({
   ...(nguoiDuyet ? { nguoi_duyet: nguoiDuyet } : {}),
 });
 
+/** Nút "In" ở dòng lượt (HopLamLai): lượt ĐÃ LÀM, trạm chưa bật (in trình duyệt) hoặc trạm bật mà lượt chưa có lệnh nào (máy chủ xếp lệnh cho trạm). */
+export const coNutIn = (l, tram) => l?.trang_thai === 'da_lam' && (!tram || !!l.chua_in);
 export const TEN_TRANG_THAI = { da_lam: 'Đã làm', cho_duyet: 'Chờ duyệt', tu_choi: 'Bị từ chối', het_han: 'Hết hạn' };
