@@ -1,11 +1,11 @@
 HOAN-TIEN-2a — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
 Code gốc: eae3188 (PHIEU: HOAN-TIEN-2 — chưa commit nào đụng server/ / cong_cu/gia_lap/ trên nhánh). Cách chạy (17.12, lần 6 — bài đã đổi sau lần 1–5):
   git archive -o <nháp>/goc.tar eae3188 server cong_cu package.json → giải ra <nháp>/goc, nối node_modules (symlink), chép BẢN MỚI cong_cu/thu_HOANTIEN2.js
-  (HEAD f625b509) vào <nháp>/goc/cong_cu/ (từ lần 4 thêm client/src của eae3188 — `git archive eae3188 client/src`), chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
+  (HEAD b4b94299) vào <nháp>/goc/cong_cu/ (từ lần 4 thêm client/src của eae3188 — `git archive eae3188 client/src`), chạy `cd <nháp>/goc && node cong_cu/thu_HOANTIEN2.js`.
 
-SỐ CA cong_cu/thu_HOANTIEN2.js: 131
+SỐ CA cong_cu/thu_HOANTIEN2.js: 132
 
-Kết quả trên gốc (lần 6, 17.12, bài f625b509): TỔNG: 10 đạt · 106 hỏng (116 dòng in — khối H8, H13, H22, H33, H38 sập giữa chừng trên gốc vì chưa
+Kết quả trên gốc (lần 6, 17.12, bài b4b94299 — chạy lại sau khi siết H22d và thêm H37f): TỔNG: 10 đạt · 107 hỏng (117 dòng in — khối H8, H13, H22, H33, H38 sập giữa chừng trên gốc vì chưa
   có bảng / cột / hàm / đường, nên 20 ca sau chỗ sập không in; dòng "bài chạy hết mục" của khối là ✗)
   Xanh trên gốc (10): H11i (ca PHẢI lệch của I8 — gốc báo mọi lệch; đột biến VS-I8-NOI-HET bắt ca này trên code mới) + H36d (K5 "không chặn oan": đơn chưa có khoản hoàn mới vẫn tạo được yêu cầu hoàn ví cũ — đột biến VS-DON-DA-HOAN-TIEN-MOI-DON
   bắt ca này trên code mới) + tiền đề H1a, H11a0, H11a, H12a, H13a, H21a + H11f (K5 "giữ như cũ": đền bù không truyền khongAm vẫn trừ đủ điểm dù âm — đột biến
@@ -13,7 +13,7 @@ Kết quả trên gốc (lần 6, 17.12, bài f625b509): TỔNG: 10 đạt · 10
   đột biến VS-DOANH-THU-MOI-DON-HOAN bắt ca này trên code mới).
   ✗ H18d chuyến Ahamove đang giao (gọi sau lúc xin) → duyệt 409 HET_HIEU_LUC, sổ hoàn trống  — HTTP 404 HTTP 404 · KHONG_THAY
   ✗ H30c I19 cộng sổ hoàn tiền mặt / CK: hoàn 25.000 > đơn 20.000 → I19 báo đơn đó  — SQLITE_ERROR: no such table: pos_hoan_tien
-  Ca thêm sau soát vòng 2 (47f7f377 + f625b509) — đỏ trên gốc (dòng in thật của lần 6):
+  Ca thêm sau soát vòng 2 (47f7f377 + f625b509 + d4a47276 + b4b94299) — đỏ trên gốc (dòng in thật của lần 6):
   ✗ H11g khách còn 4 điểm, hoàn 50.000 VÀO TÀI KHOẢN → trừ 4 (không âm), I8 KHÔNG báo đơn này  — 200 HTTP 404 4 100
   ✗ H11h đơn trộn: 30.000 tiền mặt rồi 20.000 vào tài khoản, khách còn 4 điểm → trừ 4, I8 KHÔNG báo đơn này  — HTTP 404 HTTP 404 100
   ✗ H27g đơn còn nợ 1đ (payment_status paid) → 400 DON_CHUA_THU; gỡ dấu hiệu → hoàn được  — HTTP 404 · HTTP 404
@@ -24,10 +24,11 @@ Kết quả trên gốc (lần 6, 17.12, bài f625b509): TỔNG: 10 đạt · 10
   ✗ H37c … duyệt → 403 PERMISSION_DENIED (approve_refund), sổ hoàn trống  — HTTP 404 …
   ✗ H37d chủ quán luôn duyệt được (PIN) → 200, một khoản hoàn  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
   ✗ H37e K5: bật lại quyền → chọn ql1 được, ql1 duyệt 200  — HTTP 404 HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+  ✗ H37f hoàn CK (có số TK) đã duyệt: "Đã xử lý hôm nay" của ql2 (không được chọn) KHÔNG có, không lộ số TK; ql1 và chủ quán có  — HTTP 404 …
   ✗ H38: bài chạy hết mục  — TypeError: VD.ghiHetHan is not a function (gốc chưa có — H38a–c không in)
   H22d, H33d, H33e không in trên gốc (khối H22 / H33 sập trước). Cả 13 ca sửa lỗi của soát vòng 2 ĐỎ trên bản TRƯỚC vòng sửa 2 (cây 325f4f88 + bài
-  f625b509, lần chạy riêng): TỔNG 118 đạt · 13 hỏng — ✗ H11g, H11h, H22d (huỷ 100000 thay 80000), H30a (I8 báo 2 đơn H11g/H11h), H33d (cách có vao_vi),
-  H33e (duyệt 200, ví XOA- 5000), H37a–d (danh sách có ql1, duyệt 200), H38a (2 dòng "hết hạn"), H38b / H38c (HTTP 500 LOI_MAY_CHU). H11i, H19b, H27g, H27h,
+  b4b94299, lần chạy riêng): TỔNG 118 đạt · 14 hỏng — ✗ H11g, H11h, H22d (huỷ 100000 thay 80000), H30a (I8 báo 2 đơn H11g/H11h), H33d (cách có vao_vi),
+  H33e (duyệt 200, ví XOA- 5000), H37a–d (danh sách có ql1, duyệt 200), H38a (2 dòng "hết hạn"), H38b / H38c (HTTP 500 LOI_MAY_CHU), H37f (ql2 thấy yêu cầu hoàn đã xử lý của ql1). H11i, H19b, H27g, H27h,
   H37e xanh trên bản đó (vế chặn / ca K5 đã đúng) — mỗi ca có đột biến bắt trên code mới (bảng ## Đột biến).
   Ca thêm / siết sau soát vòng 1 (bf00f809 · ea4342fa · df811a3d · 25812a06 H18d soi thêm dòng nhật ký) — đỏ trên gốc:
   ✗ H8d nhân viên (không duyệt khoản này) gắn ảnh → 403 KHONG_QUYEN_ANH, khoản chưa có ảnh  — HTTP 404
@@ -65,13 +66,13 @@ Kết quả trên gốc (lần 6, 17.12, bài f625b509): TỔNG: 10 đạt · 10
   ✗ Q13a ngày bán: tiền bán KHÔNG đổi khi hoàn hết ngày sau … · ✗ Q13b–Q13e (không có "Hoàn trả" / doanh thu thuần)
   (đủ 87 dòng ✗ ở lần chạy; phần lớn còn lại là 404 vì gốc chưa có đường /api/pos/hoan)
 
-Trên code đã vá (cùng bài f625b509): TỔNG: 131 đạt · 0 hỏng. (Vòng 1, bài 25812a06: 114 đạt · 0 hỏng.)
+Trên code đã vá (cùng bài b4b94299): TỔNG: 132 đạt · 0 hỏng. (Vòng 1, bài 25812a06: 114 đạt · 0 hỏng.)
 
 Lần 1 (16–17.12, bài f6edcd6 → 23cd3c1, 79 ca): gốc 5 đạt · 74 hỏng. Bài đổi sau đó (e3209b0 đổi điểm bằng đổi quà thật; dfcf194 H31; ad14ffc H32–H33;
 d51fb1e H8b chặt + H16b H18b H18c H22c H34; bc3c32a H11f — gốc lần 2: 7 đạt · 84 hỏng; 483638d H12c H32c H35 — gốc lần 3: 7 đạt · 87 hỏng;
 8e3850fa + a76ff30c H18d H30c Q13f — thêm sau khi chạy đột biến: 3 đột biến SỐNG — gốc lần 4: 8 đạt · 89 hỏng, 97 ca; soát vòng 1: bf00f809 +
 ea4342fa + df811a3d + 25812a06 H8d H8e H19 H27b–f H29b H30d H33c H36a–e Q13g, Q13c–e so bằng, H18d thêm nhật ký — gốc lần 5: 9 đạt · 99 hỏng;
-soát vòng 2: 47f7f377 + f625b509 H11g–i H19b H22d H27g–h H33d–e H37a–e H38a–c) → chạy lại trên gốc ở trên (lần 6).
+soát vòng 2: 47f7f377 + f625b509 + d4a47276 + b4b94299 H11g–i H19b H22d H27g–h H33d–e H37a–f H38a–c) → chạy lại trên gốc ở trên (lần 6).
 
 ── Bài thử CŨ phải sửa (bản gốc của bài ĐỎ trên code mới — LUAT §6.8/6.9: bài sửa thường, không phải "## Bài thử cũ sửa") ──
 Cây gốc: <nháp>/goc (eae3188 server + cong_cu) + client/src của eae3188 (`git archive eae3188 client/src`), chép BẢN MỚI của bài vào <nháp>/goc/cong_cu/.
