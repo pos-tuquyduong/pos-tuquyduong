@@ -73,10 +73,15 @@
 | gia_lap/bat_bien.js I8 · I1 / I2 biết `nhap_luc` (soát v1) | BV-I8-HE-SO-NHAP · BV-I2-NHAP-LUC · BV-I1-WHERE-NHAP-LUC · VS-I1-LUC-BO-NHAP |
 | client hoaDon.js · InvoicePreview · Settings · Customers | BV-O-MA-NHOM · BV-O-MA-GIO-HET-HAN · VS-DONG-TIEN-THUA-KHONG-GIO · VS-QR-MANG-MA · VS-O-MA-TIEN-THUA-KHONG-GIO · BV-IN-DU-PHONG-NHOM · BV-CAI-DAT-THE-CU · BV-THEM-KHACH-CLAIM |
 | client hoaDon.js + InvoicePreview dòng riêng "Nhập mã trong App trước …" (soát v1) | BV-O-MA-DONG-NHAP-MA · VS-O-MA-NHAP-MA-KHONG-GIO · BV-IP-DONG-NHAP-MA |
+| orders.js `tienMatHoan` nhập mã rồi huỷ thật (soát v2) | BV-HOAN-TM-DA-NHAN |
+| signup-codes.js `/nhan-diem` chuẩn hoá mã chữ in (soát v2) | BV-NHAN-DIEM-CHUAN-MA |
+| doiSoat.js KHOA I1 biết `nhap_luc` (soát v2) | BV-DS-I1-NHAP-LUC · VS-DS-I1-MIN-NHAP |
+| client hoaDon.js mẫu xem trước · InvoicePreview tờ dự phòng (soát v2) | VS-MAU-XEM-MA-CU · BV-MAU-XEM-HET-HAN · BV-IP-CAU-DU-PHONG-CU |
 
 Kết quả 17.12: TỔNG 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
 Sau vòng sửa 1 (17.12): TỔNG 55 đột biến · BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 74 · 0). VS-O-MA-TIEN-THUA-KHONG-GIO nay neo dòng giờ của ô
   (`if (maDiem) maDiem.han` → chỉ khi có điểm — BẮT ở B10); BV-O-MA-GIO-HET-HAN nay BẮT ở B6b (chữ tự gõ có `{het_han}`).
+Sau vòng sửa 2 (17.12): thêm 7, sửa 2 (VS-CHI-NHAN-KHI-CO-TIEN-THUA, BV-KIEM-DON-NHAP-MA bắt ở câu kết luận, không qua 500) — chạy riêng 9 tên: BẮT 9 (đối chứng 78 · 0). Đủ bộ: TỔNG 62 · BẮT 62 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - Khoá đôi: gỡ MỘT tầng (chỉ `AND nhap_luc IS NULL` hoặc chỉ `= 'cho'`; chỉ một trong hai chỗ cửa cũ biết `nhap_luc`) → bài vẫn xanh kể cả khi đua chen giữa —
   mỗi tầng một mình chặn đủ. Đột biến gỡ CẢ HAI tầng (BẮT ở C13c / C17b); từng chuỗi chốt vẫn bị phép tĩnh E9b khoá riêng.
 
@@ -326,6 +331,47 @@ File liên quan:
 - /home/user/pos-tuquyduong/cong_cu/thu_LAMTRON1b.js
 - /home/user/pos-tuquyduong/HOP_DONG_API_KH.md
 
+## Vòng sửa 2 (sau soát độc lập vòng 2) — từng lỗi người soát nêu
+
+1. NẶNG — nhập mã RỒI quầy huỷ thật: thêm ca C14b (`thu_LAMTRON1b.js`, đơn `huySau` 42.501 tiền mặt): khách nhập mã (499 vào ví, đơn `'da_nhan'`) → quầy huỷ
+   thật → `pos_hoan_tien_mat` tiền mặt 42.501, ví giữ 499 (khách có lại đúng 43.000). Code `orders.js` `tienMatHoan` ĐÃ đúng (`['vao_vi', 'da_nhan']`) — C14b
+   xanh trên code trước vá v2; khoá bằng đột biến BV-HOAN-TM-DA-NHAN (bỏ `'da_nhan'`) → BẮT ở C14b. Đã grep mọi chỗ đọc `'da_nhan'` của cột
+   `tien_le_trang_thai`: `orders.js` `tienMatHoan` (C14b) + `huyTienLe` (C14, G2), `doiSoat.js` khối `lam_tron.da_nhan` (F1/F2), `donThu.js` (G1).
+2. NẶNG — `/nhan-diem` cũ nhận mã đúng chữ in: `signup-codes.js` `nhanDiemMaBill` dùng `chuanMa` của `utils/maBill.js` (MỘT hàm chuẩn hoá cho cả hai cửa).
+   Ca C15 nay gửi "xxxx xxxx" (đúng chữ in) — trước vá ✗ C15 404. Đột biến BV-NHAN-DIEM-CHUAN-MA → BẮT. `/claim` (ưu đãi khách mới) để nguyên: nó trả
+   `UU_DAI_DANG_TAT` trước khi tra mã. Hợp đồng dòng `/nhan-diem` ghi thêm "gửi nguyên chữ in — máy chủ bỏ khoảng trắng / gạch nối" (chỉ THÊM câu, không đổi
+   trường; vẫn v60 vì v60 chưa phát hành ra App KH — đổi trong cùng nhánh).
+3. NHẸ — Đối soát tra ngày dòng I1 theo `nhap_luc`: `doiSoat.js` bảng `KHOA.I1` lấy lần dùng MỚI NHẤT của `claimed_at` / `diem_nhan_luc` / `nhap_luc` (khối CASE
+   cũ giữ nguyên chữ — neo đột biến VS-DS-I1-MIN của `viec/DOI-SOAT-1`, đã chạy lại: BẮT ở C7e). Ca G3d qua `chayDoiSoat` thật: kỳ chứa ngày nhập có dòng,
+   kỳ 01.12 không (trước vá: dòng "trôi" sang mọi kỳ). Đột biến BV-DS-I1-NHAP-LUC + VS-DS-I1-MIN-NHAP → BẮT ở G3d.
+4. NHẸ — mẫu xem trước ở Cài đặt (lối in thứ 5): `client/src/utils/hoaDon.js` `HOA_DON_MAU_LE` mã 8 số `48217730` + `het_han_luc`, bỏ `uu_dai`;
+   `HOA_DON_MAU_FLASH` N = 0, không tiền thừa → không ô mã. Ca B6c (in "4821 7730" + "Nhập mã trong App trước 09:30 02/01"; Flash `ma_diem` null) và
+   HD1 G75. Đột biến VS-MAU-XEM-MA-CU, BV-MAU-XEM-HET-HAN → BẮT ở B6c.
+5. NHẸ — tờ dự phòng không hứa ưu đãi: `InvoicePreview.jsx` chỉ in dòng phụ khi `signup_loi` có. Ca I1c. Đột biến BV-IP-CAU-DU-PHONG-CU (đưa câu cũ trở lại)
+   → BẮT. Phát hiện cùng nội dung ở dưới đã đánh dấu "đã sửa ở vòng sửa 2".
+6. NHẸ — NT4 có khoá so câu: `thu_HOPDONG_KH.js` ca v60b lấy MỌI cặp (mã, câu) bằng regex từ `nhapMaBill.js`, `nhanDiem.js`, `kiemDonCuaMa`, `LY_DO_DIEM`,
+   `LOI_RONG_AM` (22 cặp, phải ≥ 20 — không đọc được thì đỏ, không xanh oan) và đòi cả mã lẫn câu nằm trong "### Ghi chú v60". Phá tay một câu
+   ("Mã không tồn tại") → ✗ v60b; trên gốc ✗ v60b (11 cặp). HOPDONG_KH 225 · 0.
+7. NHẸ — `Settings.jsx`: bỏ tiền tố mã việc khỏi chữ chủ quán thấy. Thẻ không có nút bật lại chương trình (`grep -n signup_enabled client/src/pages/Settings.jsx`
+   → 0 dòng; bước 095 đặt `signup_enabled = '0'`); các ô cũ còn lưu được nhưng không có tác dụng. Bỏ hẳn thẻ / để chỉ xem là việc dọn — ghi Phát hiện,
+   không làm trong vòng sửa (tối giản thay đổi).
+8. NGHI NGỜ "đột biến bắt qua HTTP 500": sửa cả hai.
+   - VS-CHI-NHAN-KHI-CO-TIEN-THUA nay trả 400 rõ (`lyDo?.code || 'KHONG_CO_GI'`) → BẮT ở C1c với "HTTP 400 · KHONG_CO_GI" (câu kết luận: ca đòi 200 chỉ điểm).
+   - BV-KIEM-DON-NHAP-MA nay bỏ kiểm đơn mà KHÔNG sập (đọc thẳng đơn) → chỉ còn câu chốt `EXISTS (... status = 'completed')` chặn → BẮT ở C12 với
+     "HTTP 409 · MA_DA_DUNG" (ca đòi 400 DON_DA_HUY). Hai tầng chặn: tầng sau giữ tiền, tầng trước giữ đúng lời báo.
+   - App cũ có cho gõ 8 số không: không kiểm được ở kho này (CHƯA KIỂM). `rongAm` rollback cả tiền thừa: S11 đã duyệt. I8 không kiểm lý do ×1: ghi Phát hiện.
+9. ĐƠN GIẢN (người soát nêu) — KHÔNG làm trong vòng sửa, ghi Phát hiện: `UPPER(code) = ?` → `code = ?`; trường chết `ma_bill_het_han`, tham số `ma` của
+   `duongQr`, nhánh `uu_dai` / `ma_uu_dai`; gộp 2 câu kiểm trùng `ghiMaBill`. Lý do: mỗi chỗ đổi đều kéo theo bài thử / đột biến đang khoá chúng (B3,
+   BV-HET-HAN-POST-ORDERS, VS-QR-MANG-MA…) — làm riêng một việc dọn cho gọn và có soát riêng.
+
+### Kiểm sau vòng sửa 2 (17.12.2026)
+- `thu_LAMTRON1b` 78 · 0 (trước vá v2 73 · 5; gốc 3 · 75) · `thu_HD1` 159 · 0 (gốc 152 · 7) · `thu_HOPDONG_KH` 225 · 0 (gốc 220 · 2) · `thu_DOISOAT1` 138 · 0 ·
+  `thu_TRAMMAC1` 64 · 0 · `thu_LAMTRON1` 82 · 0 · `thu_gia_lap` 190 · 0 · `bash ban_mau_pos/chay_thu.sh` 371 · 0.
+- Đột biến mới / sửa: 9 · BẮT 9; đủ bộ `python3 viec/LAM-TRON-1b/dot_bien.py`: TỔNG 62 · BẮT 62 · SỐNG 0 · HỎNG 0 · LẠC 0. `viec/DOI-SOAT-1/dot_bien.py VS-DS-I1-MIN` BẮT (đối chứng 138 · 0).
+- `(cd client && npm run build)` → commit `90fc366`.
+- `npm test -- --day-du`: "dist đã commit KHỚP với src hiện tại" ✓; đúng 4 dòng ✗ — cùng 4 bài đọc lịch sử git (`thu_BH2` G1, `thu_SAOLUUDEM1` B3,
+  `thu_NDAPI1` A2, `thu_INCHU1` S1) đỏ vì kho máy mây nông, như vòng 1; không bài nào khác đỏ. Cổng PR (kho đủ lịch sử) là chỗ đo thật.
+
 ## Câu hỏi
 - (Phiên đầu) X1–X11 ở `ke_hoach.md` mục 10 — ĐÃ TRẢ LỜI ở `87660cb` (duyệt theo đề xuất, X11 thêm `Customers.jsx`, X9 sửa luôn). Không còn câu mở.
 
@@ -333,6 +379,7 @@ File liên quan:
 - (soát v1) Tờ dự phòng, đơn KHÔNG điểm và KHÔNG tiền thừa: máy chủ trả `signup_nhan: 'MÃ ĐƠN HÀNG', signup_loi: null` (`server/routes/orders.js:1550`),
   tờ in câu dự phòng "Tạo tài khoản app trong 24h để nhận ưu đãi" (`client/src/components/InvoicePreview.jsx:639`) — hứa ưu đãi đúng lúc không có ưu đãi.
   Có từ trước việc này (gốc `orders.js:1578` `'Ma don hang', signup_loi: null`). Không sửa — đề xuất việc sau: chỉ in câu khi `signup_loi` có.
+  → ĐÃ SỬA ở vòng sửa 2 (người soát v2: file trong Phạm vi, lệch NT9) — ca I1c.
 - (soát v1) `ma_bill_het_han` trong lời `POST /orders` (`orders.js:1550-1551`) quầy không đọc ở đâu (grep `client/src` → 0); ca B3 khoá nó. Kế hoạch §S12
   định chép sang `InvoicePrint.jsx` nhưng tờ dự phòng đã lấy giờ từ `signup_loi`. Có thể bỏ trường ở việc sau (đổi B3 + đột biến BV-HET-HAN-POST-ORDERS).
 - Project doc `claude/TRA_LOI_APPKH_GUI_POS_16122026.md` (7 đề nghị App KH, phiếu dẫn) KHÔNG có trong kho — máy chưa đọc được; kế hoạch theo chữ phiếu.
@@ -357,3 +404,10 @@ File liên quan:
 - (phiên `tiep`) Ca đua viết bằng `Promise.all` ở bài khác (grep `Promise\.all\(\[.*(nhan|claim|nhap|cancel|don-thu)` trong `cong_cu/`: P3, P17, KHMUA2, XOATK1,
   CKNOIDUNG1, KHO3a, KHOGON2, KHOSUALOAT1, KHOTHE1, NDAPI1) có thể cũng chạy tuần tự trên kho cục bộ như C13 cũ — chưa rà từng bài,
   ngoài việc. Khuôn đúng: móc trước `beginTransaction` (`thu_P20.js`, `thu_LAMTRON1b.js` `chenGiua`).
+- (soát v2, việc dọn sau — không làm trong vòng sửa) `nhapMaBill.js` và cửa cũ tra `UPPER(code) = ?` (không dùng chỉ mục UNIQUE; mã đã lưu chữ hoa, `chuanMa`
+  đã đổi hoa) → `code = ?`; trường chết `ma_bill_het_han` (`orders.js`), tham số `ma` của `duongQr` (`client/src/utils/hoaDon.js`), nhánh `uu_dai` /
+  `han_gio_uu_dai` / `ma_uu_dai` (`server/routes/hoaDon.js`, client `hoaDon.js`) chết sau bước 095; `ghiMaBill` (`maBill.js`) gộp 2 câu kiểm trùng thành 1
+  câu `UNION ALL`; thẻ "Mã giảm giá khách mới" ở Cài đặt nên bỏ hẳn hoặc chỉ xem (các ô còn lưu được nhưng không tác dụng). Mỗi chỗ kéo theo bài / đột biến
+  đang khoá nó → đề xuất MỘT việc dọn riêng.
+- (soát v2) Bất biến I8 (`cong_cu/gia_lap/bat_bien.js`) nhận `hs_nhap` ∈ {1, k} mà không kiểm vì sao ×1 (lần đầu / tắt hệ số) — đủ để chặn số lạ, chưa đủ để
+  bắt nhầm nhánh. Đề xuất việc sau nếu cần.

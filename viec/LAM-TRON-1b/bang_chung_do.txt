@@ -36,12 +36,12 @@ Ca XANH trên gốc (luồng hợp lệ / bất biến phải giữ — không p
 ──────────────────────────────────────────────────────────────────────────
 BÀI THỬ CŨ SỬA (hành vi chủ quán duyệt đổi — LUAT §6.8: bài sửa thường, đỏ trên gốc, xanh trên code mới)
 Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài thử của HEAD vào cong_cu/ rồi chạy `node cong_cu/<bài>` (17.12.2026).
-  thu_LAMTRON1b.js  gốc 3 đạt · 71 hỏng                    · code mới 74 đạt · 0 hỏng
+  thu_LAMTRON1b.js  gốc 3 đạt · 75 hỏng                    · code mới 78 đạt · 0 hỏng   (soát v2: thêm C14b, C15 chữ in, G3d, B6c, I1c)
   thu_DIEMMON1.js   gốc 32 · 1   — ✗ T13s (S7) POST /orders có SĐT vẫn trả signup_code "D55T5T"     · mới 33 · 0
   thu_DIEMTHAT1.js  gốc 36 · 1   — ✗ D2s (S7) vẫn trả "2GXATQ"                                    · mới 37 · 0
   thu_GIAODIEN2.js  gốc 124 · 1  — ✗ C1b Customers.jsx còn gọi /signup-codes/claim                  · mới 125 · 0
-  thu_HD1.js        gốc 153 · 6  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)", chưa có dòng riêng "Nhập mã trong App …"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
-  thu_HOPDONG_KH.js gốc 220 · 1  — ✗ v60: cửa POST /nhap-ma-bill chưa có (phien_ban 59)              · mới 224 · 0
+  thu_HD1.js        gốc 152 · 7 (soát v2 thêm ✗ G75 mẫu Flash còn ô mã)  — ✗ G13 chữ ô mã cũ "MÃ NHẬN ĐIỂM · +7 điểm (nhập trong 24 giờ)", chưa có dòng riêng "Nhập mã trong App …"; ✗ G14/G72/A33 QR còn ?ma=; ✗ A15/A16 N = 0 khi nhân điểm tắt · mới 159 · 0
+  thu_HOPDONG_KH.js gốc 220 · 2  — ✗ v60: cửa POST /nhap-ma-bill chưa có (phien_ban 59); ✗ v60b (soát v2) mã lỗi chưa có câu trong Ghi chú v60 · mới 225 · 0
   thu_KH1.js        gốc 157 · 1  — ✗ Q11s (S7) vẫn trả ["FR3EER",…]                               · mới 158 · 0
   thu_NAP1.js       gốc 90 · 1   — ✗ E16s (S7) vẫn trả "86EF2V"                                    · mới 91 · 0
   thu_P20.js        gốc 179 · 1  — ✗ (S7) vẫn trả "WU9QEJ"                                         · mới 180 · 0
@@ -56,13 +56,13 @@ Cây gốc: git archive b088728^ (mốc cổng) + node_modules nối; chép bài
 Giả lập (cong_cu/gia_lap/kich_ban.js — không phải thu_*.js, cổng không đếm): c.taoDon đọc mã bill từ kho (S7) — trước sửa KB13 đỏ HTTP 400 THIEU_MA trên code mới; sau sửa `node cong_cu/gia_lap/chay.js` → 33 kịch bản · 20 bất biến · ĐẠT.
 Bản mẫu (ngoài cong_cu/, cổng không đếm): ban_mau_pos/thu/thu_lamtron.js gốc 18 đạt · 2 hỏng · mới 20 · 0; cả bộ `bash ban_mau_pos/chay_thu.sh` 371 · 0.
 
-SỐ CA cong_cu/thu_LAMTRON1b.js: 74
+SỐ CA cong_cu/thu_LAMTRON1b.js: 78
 SỐ CA cong_cu/thu_gia_lap.js: 190
 SỐ CA cong_cu/thu_DIEMMON1.js: 33
 SỐ CA cong_cu/thu_DIEMTHAT1.js: 37
 SỐ CA cong_cu/thu_GIAODIEN2.js: 125
 SỐ CA cong_cu/thu_HD1.js: 159
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 224
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 225
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_NAP1.js: 91
 SỐ CA cong_cu/thu_P20.js: 180
@@ -72,3 +72,14 @@ SỐ CA cong_cu/thu_P26c.js: 161
 SỐ CA cong_cu/thu_QUANTT1.js: 191
 SỐ CA cong_cu/thu_VOUCHER2.js: 195
 SỐ CA cong_cu/thu_LAMTRON1.js: 82
+
+──────────────────────────────────────────────────────────────────
+SOÁT VÒNG 2 — ca mới chạy trên code TRƯỚC vá vòng 2 (HEAD 8be70ea, 17.12.2026), rồi trên code đã vá
+  thu_LAMTRON1b.js  trước vá v2: 73 đạt · 5 hỏng — ✗ B6c mẫu xem trước còn "TQD-XXXXXXXXXXXX" + ô ưu đãi; ✗ C15 /nhan-diem cũ
+                    trả 404 với mã có khoảng trắng "4821 7730"; ✗ C16 (kéo theo C15); ✗ G3d dòng I1 mã chỉ nhập qua App không có ngày
+                    (trôi sang kỳ 01.12); ✗ I1c tờ dự phòng in "Tạo tài khoản app trong 24h để nhận ưu đãi"  · sau vá 78 · 0
+                    C14b (nhập mã rồi huỷ thật) XANH trên code trước vá v2 — code đã đúng; khoá bằng đột biến BV-HOAN-TM-DA-NHAN (BẮT)
+  thu_HD1.js        trước vá v2: 158 · 1 — ✗ G75 mẫu Flash còn ô mã (ma_diem khác null)                         · sau vá 159 · 0
+  thu_HOPDONG_KH.js v60b XANH trên code trước vá v2 (vòng 1 đã ghi đủ câu) — phá tay một câu ("Mã không tồn tại") → ✗ v60b; đỏ trên gốc (11 cặp)
+Đột biến mới / sửa (python3 viec/LAM-TRON-1b/dot_bien.py <tên>): 9 · BẮT 9 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 78 · 0)
+viec/DOI-SOAT-1/dot_bien.py VS-DS-I1-MIN vẫn khớp neo và BẮT ở C7e (đối chứng 138 · 0)
