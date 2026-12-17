@@ -8,7 +8,7 @@
  * Quy tắc tiền dùng lại: tienDaTra (tienMatHoan, hoanNgoaiDaGhi, traLuotMa), orders.chiaHoan / huyTienLe, wallets.ghiHoan, diemThat.truDiemHoan.
  */
 const tinh = require('./tinh');
-const { tienMatHoan, hoanNgoaiDaGhi, traLuotMa } = require('../utils/tienDaTra');
+const { tienMatHoan, coGoi, hoanNgoaiDaGhi, traLuotMa } = require('../utils/tienDaTra');
 const { ghiHoan } = require('../routes/wallets');
 const { truDiemHoan } = require('../utils/diemThat');
 const { laDonNap, LOI_NAP_KHONG_HOAN } = require('../utils/viKhach');
@@ -16,7 +16,7 @@ const { laDonKenh } = require('../kenh/duLieu');
 const { donGiaoDangChay, dongChuyenKhiHoan } = require('../utils/giaoHang');
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const viecTinh = require('../viec/tinh');
-// require lười: routes/orders, routes/refunds và viec/duLieu nạp lại file này (vòng)
+// require lười (vòng): viec/duLieu nạp file này (thucHien); routes/orders nạp viec/duLieu
 const O = () => require('../routes/orders');
 const V = () => require('../viec/duLieu');
 
@@ -32,7 +32,7 @@ async function chanDon(tx, o) {
   if (await laDonKenh(tx, o.id)) return loi(400, 'DON_SAN_KHONG_HOAN', 'Đơn sàn — tiền do sàn giữ, không hoàn ở quầy');
   if (o.status !== 'completed') return loi(409, 'DON_KHONG_HOAN_DUOC', 'Đơn đã hoàn hết / đã huỷ — không hoàn thêm được');
   if (Number(o.debt_amount || 0) > 0 || (o.payment_status && o.payment_status !== 'paid')) return loi(400, 'DON_CHUA_THU', 'Đơn còn nợ — thu nợ trước rồi mới hoàn');
-  if (await require('../routes/refunds').coGoi(tx, o.id)) return loi(400, 'DON_CO_GOI', 'Đơn có gói / thẻ hội viên — không hoàn tiền, hãy dùng Huỷ đơn');
+  if (await coGoi(tx, o.id)) return loi(400, 'DON_CO_GOI', 'Đơn có gói / thẻ hội viên — không hoàn tiền, hãy dùng Huỷ đơn');
   if (await donGiaoDangChay(tx, o.id)) return loi(409, 'DON_GIAO_DANG_CHAY', 'Đơn giao đang có chuyến Ahamove — huỷ chuyến trước rồi mới hoàn');
   return null;
 }
@@ -67,7 +67,10 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
   if (chan) return chan;
   if (k.cach === 'vao_vi' && !o.customer_phone) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không có tài khoản — chọn Tiền mặt hoặc Chuyển khoản');
   const { tran } = await tranHoan(tx, o);
-  if (tran <= 0) return loi(409, 'DON_DA_HOAN_HET', 'Đơn không còn tiền để hoàn');
+  if (tran <= 0) {   // chưa hoàn đồng nào mà trần 0 = khách trả bằng ví / quà — tiền đó chỉ về ví qua Huỷ đơn
+    return await hoanNgoaiDaGhi(tx, o.id) > 0 ? loi(409, 'DON_DA_HOAN_HET', 'Đơn không còn tiền để hoàn')
+      : loi(409, 'DON_TRA_BANG_VI', 'Đơn không có tiền mặt / chuyển khoản để hoàn — trả lại ví bằng Huỷ đơn');
+  }
   if (k.soTien > tran) return loi(400, 'VUOT_TRAN', `Chỉ hoàn được tối đa ${tinh.tien(tran)}`);
   const chon = lamThang ? null : await V().timNguoiDuyetChon(tx, LOAI, user.username, nguoiDuyet);
   if (!lamThang && !chon) return loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
@@ -110,6 +113,10 @@ async function thucHien(tx, y, { nguoi, luc }) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [o.id, Number(y.id), o.code, String(o.created_at || '').slice(0, 10), o.created_by || null, o.customer_phone || null,
     d.so_tien, d.cach, d.tai_khoan || null, nguoi, luc]);
   const hoanId = Number(h.lastInsertRowid);
+  // yêu cầu hoàn VÍ cũ còn chờ của đơn không duyệt được nữa (refunds.js DON_DA_HOAN_TIEN) → từ chối ngay, cùng giao dịch (khuôn huỷ đơn, orders.js A4) —
+  // không treo yêu cầu, không chặn khách xoá tài khoản
+  await tx.run(`UPDATE pos_refund_requests SET status = 'rejected', rejection_reason = 'Đơn đã hoàn tiền có duyệt — trả phần còn lại bằng Huỷ đơn',
+    processed_by = ?, processed_at = ? WHERE order_id = ? AND status = 'pending'`, [nguoi, luc, o.id]);
   if (d.cach === 'vao_vi') {   // phần tiền mặt khách đưa trước (≤ phần tiền mặt chưa hoàn), còn lại là CK — cùng cách ghi của huỷ đơn
     const tm = Math.min(d.so_tien, Math.max(0, tienMatHoan(o) - daHoan));
     await ghiHoan(tx, o, { me: 0, tuVi: 0, tienMat: tm, ck: d.so_tien - tm, huy: true }, { nguoi, luc, ghiChu: `Hoàn tiền đơn ${o.code}` });
@@ -146,9 +153,13 @@ async function inPhieuChi(tx, id, nguoi, luc) {
 }
 
 /** Ảnh biên lai chuyển khoản — gắn MỘT lần (câu ghi có điều kiện `anh IS NULL`). */
-async function ganAnh(tx, id, anh, nguoi, luc) {
+/** Q10: chỉ người duyệt khoản (pos_hoan_tien.nguoi) hoặc quản lý / chủ quán gắn ảnh — ảnh gắn một lần, nhân viên gắn nhầm là khoá mất chỗ ảnh thật. */
+const QUYEN_ANH = ['owner', 'manager'];
+async function ganAnh(tx, id, anh, user, luc) {
+  const nguoi = user.username;
   const h = await docKhoan(tx, id);
   if (!h) return loi(404, 'KHONG_THAY', 'Không thấy khoản hoàn');
+  if (!QUYEN_ANH.includes(user.role) && h.nguoi !== nguoi) return loi(403, 'KHONG_QUYEN_ANH', 'Chỉ người duyệt khoản hoàn, quản lý hoặc chủ quán gắn ảnh biên lai');
   if (h.cach !== 'chuyen_khoan') return loi(409, 'KHONG_PHAI_CK', 'Ảnh biên lai chỉ cho khoản hoàn chuyển khoản');
   const u = await tx.run('UPDATE pos_hoan_tien SET anh = ?, anh_kieu = ?, anh_nguoi = ?, anh_luc = ? WHERE id = ? AND anh IS NULL', [anh.buf, anh.kieu, nguoi, luc, id]);
   if (u.changes !== 1) return loi(409, 'DA_CO_ANH', 'Khoản này đã có ảnh biên lai');
