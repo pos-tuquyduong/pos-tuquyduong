@@ -348,6 +348,18 @@ async function main() {
     const x = await E.gui(tepCu);
     const gio = (await E.db.query('SELECT DISTINCT created_at FROM pos_orders')).map((r) => r.created_at);
     k('T7 tệp cũ → 200; giờ đơn đổi như bước 012 (03:00Z → 2026-12-10T10:00:00)', x.status === 200 && gio.length === 1 && gio[0] === '2026-12-10T10:00:00', `${moTa(x)} · ${gio}`);
+    // K5 của bản vá T20: tệp ghi TRƯỚC bước 065 (sổ nâng cấp trong tệp chưa có 65, ngày sao lưu cũ) vẫn đổi đơn vị hiện như bước 065 (KHO-DON-VI-2 A3)
+    const G = await dungMay('g');
+    await G.datPin(PIN_B);
+    const tepTruoc065 = sua(TEP, (wb, dong, dat) => {
+      const m = dong('_Metadata'); m[0].backup_date = '2026-01-02T08:00:00'; dat('_Metadata', m);
+      dat('Nâng cấp dữ liệu', dong('Nâng cấp dữ liệu').filter((d) => Number(d.so) < 65));
+    });
+    const xg = await G.gui(tepTruoc065);
+    const nl = await G.db.queryOne("SELECT don_vi_hien, he_so_doi FROM kho_nguyen_lieu WHERE ten = 'Bột kg'");
+    k('T20b tệp ghi trước bước 065 (sổ nâng cấp trong tệp chưa có 65) → 200, nguyên liệu "hiện kg" đổi sang g / hệ số 0,001 như bước 065 (K5)',
+      xg.status === 200 && nl?.don_vi_hien === 'g' && Number(nl?.he_so_doi) === 0.001, `${moTa(xg)} · ${JSON.stringify(nl)}`);
+    G.sv.close();
   }
 
   muc('[F] lệch CŨ (Q1 = b): vẫn khôi phục, liệt kê');
