@@ -611,3 +611,57 @@ GIT-KEO 1; đột biến: 3 SỐNG lần đầu (41), 1 SỐNG tương đương 
   Bài bản mẫu đề xuất (19 ca) **chưa chạy lần nào** (người gác chặn trước khi chạy) — phiên sau phải chạy trên bản mẫu GỐC trước (phải đỏ) rồi mới áp bản vá.
 - **Q1 (16.12, phiên `tiep`) — đã giải** (chat ghép `7df80bf`): máy không được ghép main; chat ghép giúp.
 - (Các câu X1–X14 đã được chủ quán trả lời ở mục duyệt của phiếu `27111bc`.)
+
+## Kết quả kiểm cuối (17.12 khuya, sau vòng sửa 4)
+- `npm test -- --day-du` (HEAD `eccb8c36`): **PASS 232 · FAIL 0 · CẢNH BÁO 2** — 2 cảnh báo cũ, không thuộc việc này (GET có lệnh ghi `packages.js:201`;
+  chú thích số dòng cứng ở `server/kho/tinh.js`, `thu_P20`, `thu_P26c`, `thu_THONGBAOKM2`). Trong đó `thu_LAMTRON1` · `thu_TOPPING1` · `thu_GIAODIEN2` ·
+  `thu_DOISOAT1` · `thu_gia_lap` xanh; dist khớp src.
+- Đột biến đầy đủ (HEAD `41bb33a3`): ĐỐI CHỨNG 82/0 · 67 tên · **BẮT 67** · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `bash ban_mau_pos/chay_thu.sh` 345 đạt · 0 hỏng (bản mẫu không đổi từ `e4752d5c`).
+- Soát độc lập: vòng 1 / 2 / 3 KHÔNG ĐẠT (9 / 6 / 8 lỗi); vòng 3 chỉ còn lỗi NHẸ → vòng sửa 4 (LUAT §6.5). Soát bảo mật: 0 lỗ hổng.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Báo cáo (bước 10)
+```
+VIỆC:        LAM-TRON-1 (phần 1a — X14) — Làm tròn tiền mặt tới 1.000đ: có tài khoản tròn LÊN, lẻ vào ví cùng giao dịch; vãng lai 1–500 tròn xuống,
+             501–999 tròn lên "tiền thừa chờ nhận" gắn mã bill.
+ĐÃ SỬA:      server/utils/lamTron.js (mới — lamTronTienMat, donKhongLamTron, hằng DON_VI_LAM_TRON / NGUONG_TRON_XUONG) · server/nang_cap/090_lam_tron (cột
+             lam_tron, tien_le_trang_thai) · giuCho.js lamTronPhien / tienMatThu / chotPhien · thanh-toan.js cổng khách đưa theo số tròn · orders.js taoDonGoc
+             (tron + coKiemDua cổng TIEN_KHACH_DUA_THIEU, ghiVi tien_le + ghiMaBill trong giao dịch), tienMatHoan / huyTienLe (huỷ, đơn thử) · tienDaTra.js ·
+             doiSoat.js (két theo tiền thật + khối lam_tron) · donThu.js · routes/hoaDon.js + client utils/hoaDon.js (dòng làm tròn / tiền lẻ / tiền thừa / ô mã) ·
+             manKhach.js · tiers.js + HangThe.jsx (bỏ ô làm tròn giá) · wallets.js / lichSuVi.js (loại tien_le, tien_thua) · BanHang tinh.js (bản sao + tienMatQuay
+             + soDuSauDon) / ThuTien.jsx / BanHangMoi.jsx / ManKetThuc · InvoicePrint + InvoicePreview (tờ dự phòng) · DoiSoat.jsx · Orders.jsx · bat_bien.js I21 ·
+             ban_mau_pos (màn tiền mặt + bill) · HOP_DONG_API_KH.md v59 · kiem_tra_truoc_khi_giao.js (THÊM chayBaiThat thu_LAMTRON1) · client/dist.
+             (Số dòng: grep tên hàm — không ghi số dòng cứng.)
+BÀI THỬ:     cong_cu/thu_LAMTRON1.js 82 ca — gốc 14 đạt · 68 hỏng (A0–A6 không có hàm, B1–B13, C1–C3, D1–D4, E1–E8, H2–H5, I1, I4–I8…), HEAD 82/0.
+             Bài cũ sửa (hành vi duyệt đổi, §6.8–6.9, mỗi bài có ca đỏ trên gốc): BH2 · UUDAI1 (K3c) · HD1 (A32) · DOISOAT1 (A1) · BAO1b (G2c) · GIAODIEN2 (E1d) ·
+             TOPPING1 (T24c) · thu_gia_lap (Q3, 19 → 20). Bản mẫu thu_lamtron 19 ca: gốc 4 · 15 hỏng, mới 19/0. Mọi dòng SỐ CA ở bang_chung_do.txt.
+             Đột biến 67/67 BẮT (bảng chỗ vá → đột biến ở trên).
+ĐÃ RÀ K4:    grep "cash_amount" server/ → 43 chỗ: tính lại ở doiSoat két + đơn thử, donThu, tienDaTra, chiaHoan / tienMatHoan, hoaDon; cố ý giữ (điểm X3, gift X9,
+             đổi CK → TM X7, danhDauThu, giaoHang). grep "cash_received|change_amount": phiên + POST /orders thẳng — cùng cổng TIEN_KHACH_DUA_THIEU (một vị từ
+             coKiemDua). Vị từ nạp / gift: máy chủ MỘT hàm donKhongLamTron (phiên + đơn); quầy hai chỗ tienMatQuay cùng đầu vào (Phát hiện). Mapper tờ in:
+             một chỗ (InvoicePrint orderData) — đã thêm lam_tron / cash_amount / tien_le_trang_thai; 3 chỗ gọi InvoicePrint lấy SELECT * nên có cột mới.
+CHƯA KIỂM:   - Turso thật (đối soát lt_cho / lt_het dùng strftime với tham số `?`) — chỉ chạy libsql file.
+             - Điện thoại / máy in thật: 3 thao tác ở "Thử tay" (mục Vòng sửa 4) — chủ quán thử.
+             - I6 vế "màn gọi đúng soDuSauDon" chỉ dò chuỗi (hàm đã chạy thật); màn khách lúc GIỎ chưa hiện số đã tròn (MANKHACH-2b, chat duyệt).
+             - QR / webhook payOS không có ca riêng — dùng chung vị từ `p.cach === 'tien_mat'` (B9 CK xác nhận tay + VS-TRON-MOI-CACH-TRA).
+             - Cổng `huyTienLe` `= 'cho'` chỉ có tác dụng khi 1b có đường nhận tiền thừa — chưa có bài đua hai người cùng bấm.
+             - Tờ dự phòng (khi tải hoá đơn máy chủ hỏng) không in MÃ + câu tiền thừa của đơn `cho` (Phát hiện, 1b); báo cáo ngày "Tiền mặt" chưa có dòng làm tròn.
+             - ghiMaBill trả null sau 5 lần trùng (xác suất ~0) — hoãn, Phát hiện.
+GIT:         xem dòng `git log --oneline -2` ngay dưới (ghi lúc chạy cổng).
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 6 · BỎ 3 — chi tiết ở ## Bài học.
+```
+Nghiệm thu (phiếu, phần 1a) — đếm đủ 12 mục:
+1. Chỉ tiền mặt, phần tiền mặt cuối, sau mọi giảm — B8 (ví + TM), B9 (CK không tròn), B10 (ví đủ), A1, UUDAI1 K3c (sau giảm hạng). ✓
+2. Đơn vị 1.000đ — A1 (18 ca), A4 (hằng số). ✓
+3. Có tài khoản tròn LÊN, lẻ vào ví cùng giao dịch, sổ ví loại riêng + mã đơn — B5, B5c, B5d, I1 (rollback). Nút "Không cộng ví" bỏ theo duyệt. ✓
+4. Vãng lai 1–500 xuống / 501–999 lên chờ nhận gắn mã — B1, B1d, B2, B3 (499 / 500 / 501). ✓
+5. (1a) Đơn có tiền thừa luôn in mã; quá hạn thành của quán — C1, C1b, D4, I1. Cửa nhập mã nhận tiền = 1b. ✓ (phần 1a)
+6. Bill tiền mặt — C1, C1b, C2, C3, C4×3 (tờ HD-1); tờ dự phòng I7–I7e. ✓ (dòng tiền thừa + mã trên tờ dự phòng: Phát hiện)
+7. Màn quầy hiện số đã tròn trước khi thu — A5, A6, I8–I8d (vẽ thật ThuTien), F1 (màn cảm ơn). Màn khách lúc giỏ: MANKHACH-2b. ✓ (phần đã duyệt)
+8. Lưu đơn + két = thực thu; doanh thu = tiền hàng — B1b, D1; reports.js không đổi. ✓
+9. Đối soát — D1, D2 (tong / quan_bot / vao_vi / cho / het_han / da_nhan), D4, I4, I5; bất biến I21 (H2–H5). ✓
+10. Huỷ / hoàn không ai được hai lần — E1–E8b, I3 (đơn thử). ✓
+11. Bỏ ô làm tròn Hạng thẻ — G1, G2, GIAODIEN2 E1d, BAO1b G2c. ✓
+12. Hợp đồng — B5d + HOP_DONG v59 (loại tien_le / tien_thua; phần nhập mã = 1b). ✓ (phần 1a)
