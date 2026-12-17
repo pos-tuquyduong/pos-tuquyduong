@@ -184,7 +184,7 @@ async function main() {
     const y = yId(v2);
     const hop2 = await goi('ql2', 'GET', '/viec/hop');
     const tt2 = await goi('ql2', 'GET', '/viec/tom-tat');
-    k('H4a ql2 (không được chọn) KHÔNG thấy thẻ, KHÔNG có id trong chuông', la(hop2, 200) && !(hop2.j.cho || []).some((t) => t.id === y)
+    k('H4a ql2 (không được chọn) KHÔNG thấy thẻ, KHÔNG có id trong chuông', !!y && la(hop2, 200) && !(hop2.j.cho || []).some((t) => t.id === y)
       && la(tt2, 200) && !(tt2.j.cho_ids || []).includes(y), `${moTa(hop2)} ${JSON.stringify(tt2.j.cho_ids)}`);
     const tt1 = await goi('ql1', 'GET', '/viec/tom-tat');
     const hopChu = await goi('chu', 'GET', '/viec/hop');
@@ -194,7 +194,7 @@ async function main() {
     k('H4c ql2 duyệt → 403 NGUOI_DUYET_KHAC', la(q2, 403, 'NGUOI_DUYET_KHAC'), moTa(q2));
     const sai1 = await duyet(y, 'ql1', { mat_khau: 'sai-' + ngauNhien() });
     const sai2 = await duyet(y, 'chu', { pin: '0000' });
-    k('H5 ql1 sai mật khẩu / chủ quán sai PIN → không 200, sổ hoàn trống', sai1.status >= 400 && sai2.status >= 400 && (await soHoan(e.id)).length === 0, `${moTa(sai1)} | ${moTa(sai2)}`);
+    k('H5 ql1 sai mật khẩu / chủ quán sai PIN → không 200, sổ hoàn trống', !!y && sai1.status >= 400 && sai2.status >= 400 && !la(sai1, 404) && !la(sai2, 404) && (await so('SELECT COUNT(*) FROM pos_hoan_tien WHERE order_id = ?', [e.id])) === 0, `${moTa(sai1)} | ${moTa(sai2)}`);
     const dc = await duyet(y, 'chu');
     k('H4d chủ quán duyệt yêu cầu đã chọn ql1 bằng PIN → 200, đơn refunded', la(dc, 200) && (await don(e.id)).status === 'refunded' && await tongHoan(e.id) === 100000, moTa(dc));
   });
@@ -213,7 +213,8 @@ async function main() {
     await goi('ql2', 'POST', `/viec/yeu-cau/${yId(x)}/tu-choi`, { ly_do: 'thử' });
     const khongPin = await xin('chu', { order_id: d.id, so_tien: 5000, cach: 'tien_mat' });
     const saiPin = await lamThang({ order_id: d.id, so_tien: 5000, cach: 'tien_mat' }, '1111');
-    k('H6c chủ quán không PIN / sai PIN → không 200, sổ trống', khongPin.status >= 400 && saiPin.status >= 400 && (await soHoan(d.id)).length === 0,
+    k('H6c chủ quán không PIN / sai PIN → không 200, sổ trống', khongPin.status >= 400 && saiPin.status >= 400 && !la(khongPin, 404) && !la(saiPin, 404)
+      && (await so('SELECT COUNT(*) FROM pos_hoan_tien WHERE order_id = ?', [d.id])) === 0,
       `${moTa(khongPin)} | ${moTa(saiPin)}`);
     const ok = await lamThang({ order_id: d.id, so_tien: 5000, cach: 'tien_mat' });
     const s = await soHoan(d.id);
@@ -415,7 +416,7 @@ async function main() {
     k('H24b khách lẻ đã đền 20.000 → trần 80.000; xin 80.001 → 400 VUOT_TRAN', la(den2, 200) && g2.j.tran === 80000 && la(v, 400, 'VUOT_TRAN'), `${moTa(den2)} ${g2.j.tran} ${moTa(v)}`);
     const t = await ban(50000, { sl: 2 });
     await lamThang({ order_id: t.id, so_tien: 1000, cach: 'tien_mat' });
-    const thu = await goi('chu', 'PUT', `/orders/${t.id}/don-thu`, {});
+    const thu = await goi('chu', 'PUT', `/orders/${t.id}/don-thu`, { pin: PIN });
     k('H25 đơn đã hoàn tiền → đánh dấu đơn thử 409 DON_THU_DA_HOAN', la(thu, 409, 'DON_THU_DA_HOAN'), moTa(thu));
     const no = await ban(50000, { sdt: sdtMoi(), cash_amount: 0, debt_amount: 50000, payment_method: 'debt' });
     const cn = await lamThang({ order_id: no.id, so_tien: 1000, cach: 'tien_mat' });
@@ -426,8 +427,10 @@ async function main() {
   muc('[H30 · Q13] Bất biến I19 / I8 / I1 không lệch · doanh thu: ngày bán giữ nguyên, ngày hoàn có dòng "Hoàn trả" + "Doanh thu thuần"');
   await chay('H30', async () => {
     const ql = (sql, a = []) => db.query(sql, a);
-    const lech = [...await batBien.I19(ql), ...await batBien.I8(ql), ...await batBien.I1(ql)];
-    k('H30a I19 · I8 · I1 không có dòng lệch sau mọi khoản hoàn của bài', lech.length === 0, lech.slice(0, 3).join(' | '));
+    const B = batBien.BAT_BIEN;
+    const lech = [...await B.I19(ql), ...await B.I8(ql), ...await B.I1(ql)];
+    const soKhoan = await so('SELECT COUNT(*) FROM pos_hoan_tien');
+    k('H30a I19 · I8 · I1 không có dòng lệch sau mọi khoản hoàn của bài (≥ 15 khoản)', soKhoan >= 15 && lech.length === 0, `${soKhoan} khoản · ${lech.slice(0, 3).join(' | ')}`);
     datGio(`${NGAY_BAN}T10:00:00`);
     const d = await ban(50000, { sl: 2 });
     const truocBan = await goi('chu', 'GET', `/reports/daily?date=${NGAY_BAN}`);
