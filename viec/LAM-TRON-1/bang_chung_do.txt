@@ -3,8 +3,16 @@ Code gốc: 7df80bf (origin/main ghép vào nhánh; server/, client/src/ chưa �
   git archive 7df80bf (server, client/src, cong_cu, …) ra thư mục tạm, chép BẢN MỚI của từng bài thử vào cong_cu/ của bản gốc, chạy `node cong_cu/<bài>.js`.
   Thư mục tạm không phải kho git → ca đọc lịch sử git của thu_BH2 (G1) không chạy ở bản gốc (HEAD 100 ca, gốc 99 ca — chênh do môi trường, không do nội dung bài).
 
-SỐ CA cong_cu/thu_LAMTRON1.js: 63
-Kết quả trên gốc (lần 3, 17.12 tối — bài thêm E8b, I1, I2, I3 sau khi đột biến báo 3 SỐNG): LAM-TRON-1: 11 đạt · 52 hỏng
+SỐ CA cong_cu/thu_LAMTRON1.js: 71
+Kết quả trên gốc (lần 4, 17.12 tối — soát vòng 1 thêm B11b B11c B12b B12c, D2 tong, I4–I7): LAM-TRON-1: 11 đạt · 60 hỏng
+  ✗ B11b POST /orders khách đưa 42.750 < 43.000 → 400 — HTTP 200
+  ✗ B11c (K5) 42.250 đưa 42.000 → 200, lam_tron −250 — [null,0] (gốc chưa có cột)
+  ✗ B12b / B12c phiên nạp / gift 100.500 → /phien lam_tron 0 — [null,…] (gốc phiên không có lam_tron)
+  ✗ D2 tong 2.500 … — undefined · ✗ I4 tong +250 rồi về — [null,null,null,200] · ✗ I5 tong không đổi khi đơn thử — [null,null,200]
+    (lần 4a I5 XANH OAN trên gốc: undefined === undefined → thêm typeof number, chạy lại → đỏ)
+  ✗ I6 màn kết thúc "còn" + tiền lẻ — gốc `Math.max(0, kh.balance - anh.soDuDung)` · ✗ I7 tờ dự phòng không dòng làm tròn — (không có)
+  Trên HEAD 138b8833: 71 đạt · 0 hỏng.
+Kết quả trên gốc lần 3 (bài 63 ca, 17.12 tối — bài thêm E8b, I1, I2, I3 sau khi đột biến báo 3 SỐNG): LAM-TRON-1: 11 đạt · 52 hỏng
   ✗ I1 vãng lai 42.750 (+250 chờ nhận) mà ghi mã bill hỏng → đơn KHÔNG tạo — HTTP 200 · (gốc không có cột tien_le_trang_thai)
   ✓ E8b / I2 / I3 xanh trên gốc (gốc chưa có lam_tron: trần theo dòng đúng sẵn, mã ngoài giao dịch như cũ, két không có phần lẻ) — là ca canh VÁ SAI:
     đột biến VS-TIEN-DA-TRA-CONG-LEN → E8b đỏ, BV-MA-BILL-CHO → I1 đỏ, BV-DON-THU-KET → I3 đỏ (dot_bien.py); I2 = K5 của I1.
