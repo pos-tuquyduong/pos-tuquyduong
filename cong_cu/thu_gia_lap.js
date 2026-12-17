@@ -715,6 +715,10 @@ async function duLieuTay() {
     ['I21 sạch: đơn sàn completed + đơn "Sàn huỷ" không hoàn + đơn quầy có SĐT / ví / hoàn tiền mặt (không xét)', 'I21', 'I21', [], null, {}],
     ['I21 (a) đơn sàn ghi tiền mặt 1đ', 'I21', 'I21', ['UPDATE pos_orders SET cash_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 1đ · CK 0đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
     ['I21 (a) đơn sàn ghi nợ 1đ', 'I21', 'I21', ['UPDATE pos_orders SET debt_amount = 1 WHERE id = 3'], /^đơn S2: đơn sàn ghi tiền quầy \(.*nợ 1đ\)$/, {}],
+    // soát vòng 2: mỗi cột tiền quầy một ca (I6 cho ±1đ nên không đỡ được ca 1đ — đột biến bỏ từng cột phải đỏ)
+    ['I21 (a) đơn sàn ghi CK 1đ', 'I21', 'I21', ['UPDATE pos_orders SET transfer_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 1đ · ví 0đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I21 (a) đơn sàn ghi ví 1đ', 'I21', 'I21', ['UPDATE pos_orders SET balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 1đ · ví mẹ 0đ · nợ 0đ\)$/, {}],
+    ['I21 (a) đơn sàn ghi ví mẹ 1đ', 'I21', 'I21', ['UPDATE pos_orders SET parent_balance_amount = 1 WHERE id = 2'], /^đơn S1: đơn sàn ghi tiền quầy \(tiền mặt 0đ · CK 0đ · ví 0đ · ví mẹ 1đ · nợ 0đ\)$/, {}],
     ['I21 (a) đơn sàn san_tra 91.999 ≠ tổng 92.000', 'I21', 'I21', ['UPDATE pos_orders SET san_tra = 91999 WHERE id = 2'], /^đơn S1: đơn sàn san_tra 91\.999đ ≠ tổng 92\.000đ$/, {}],
     ['I21 (a) đơn sàn có SĐT khách', 'I21', 'I21', ["UPDATE pos_orders SET customer_phone = '0900000009' WHERE id = 2"], /^đơn S1: đơn sàn gắn SĐT khách 0900000009$/, {}],
     ['I21 (b) tổng giá kênh 102.001 (ngay trên) → tổng ≠ giá kênh − giảm', 'I21', 'I21', ['UPDATE pos_don_kenh SET tong_gia_kenh = 102001 WHERE order_id = 2'],

@@ -235,8 +235,11 @@ async function main() {
     }
     const cdk = fs.readFileSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'CaiDatKenh.jsx'), 'utf8');
     const thanLuu = (cdk.match(/const luuRieng = \(p\) => \{([\s\S]*?)\n  \};/) || [])[1] || '';
-    k('Q15 CaiDatKenh luuRieng đọc ô bằng docGiaRieng(rieng[p.id]), không Number( trên ô; lỗi → setLoiLuu, không hỏi PIN', /docGiaRieng\(rieng\[p\.id\]\)/.test(thanLuu)
-      && !/Number\(/.test(thanLuu) && /if \(loi\) \{ setLoiLuu\(loi\); return; \}/.test(thanLuu), thanLuu.slice(0, 300) || 'không thấy luuRieng');
+    // Q15 khoá GIÁ TRỊ GỬI ĐI (soát vòng 2): `gia` gửi máy chủ đúng là `gia` của docGiaRieng — một lần gán, lời gọi API nguyên dạng, không ép số nào khác trên ô.
+    k('Q15 CaiDatKenh luuRieng: gia = docGiaRieng(rieng[p.id]) (gán một lần) và gửi nguyên { product_id: p.id, gia, pin }; không Number( / parseInt / parseFloat / + một ngôi; lỗi → setLoiLuu, không hỏi PIN',
+      /const \{ gia, loi \} = docGiaRieng\(rieng\[p\.id\]\);/.test(thanLuu) && /kenhApi\.giaRieng\(kenh\.id, \{ product_id: p\.id, gia, pin \}\)/.test(thanLuu)
+      && !/\bgia\s*=[^=]|\bgia\s*:/.test(thanLuu) && !/Number\(|parseInt|parseFloat|[=(,:]\s*\+\s*\w/.test(thanLuu)
+      && /if \(loi\) \{ setLoiLuu\(loi\); return; \}/.test(thanLuu), thanLuu.slice(0, 300) || 'không thấy luuRieng');
   }
 
   // ═══ P · tem / phiếu pha chế đơn sàn có số nội bộ ═══
@@ -291,6 +294,11 @@ async function main() {
       && !/>2 tờ</.test(hS) && hS.includes('In hoá đơn (2 tờ)'), MK.loi || hS.slice(0, 600));
     k('T5 VẼ THẬT màn kết thúc đơn QUẦY (cài đặt 1 tờ): có chip "1 tờ", KHÔNG tab "Tờ lưu", nút "In hoá đơn (1 tờ)" (K5)', />1 tờ</.test(hQ) && !/>Tờ lưu</.test(hQ)
       && hQ.includes('In hoá đơn (1 tờ)'), MK.loi || hQ.slice(0, 600));
+    // soát vòng 2 (MỘT vị từ): đọc đơn lỗi (BanHangMoi lấy dòng giỏ — không `kenh`) nhưng hoá đơn máy chủ có `kenh` → màn vẫn 2 tờ, khớp danhSachTo.
+    const hL = MK.ve({ don: { order: { ...orderSan, kenh: undefined }, successInfo: { paymentMethod: 'san', change: 0 } }, caiDatHoaDon: { invoice_so_to: '1' }, nhomTheoMa: {}, daIn: false },
+      { kq: hSan });
+    k('T6 VẼ THẬT màn kết thúc: đơn thiếu `kenh` (đọc đơn lỗi) mà hoá đơn là đơn sàn → KHÔNG chip "1 tờ", nút "In hoá đơn (2 tờ)", có tab "Tờ lưu"', !!hSan?.kenh
+      && !/>1 tờ</.test(hL) && hL.includes('In hoá đơn (2 tờ)') && />Tờ lưu</.test(hL), MK.loi || hL.slice(0, 600));
   }
 
   // ═══ N · nhãn "Sàn" ở mẫu in cũ (bản in dự phòng) ═══
@@ -336,6 +344,16 @@ async function main() {
       if (/INSERT\s+INTO\s+pos_kenh_chuyen/i.test(s)) ghiThem.push(path.relative(MAY_CHU, p)); } } };
     quet(MAY_CHU);
     k('B26 server/: có câu INSERT INTO pos_kenh_chuyen; không câu UPDATE / DELETE / REPLACE nào trên sổ chuyển', ghiThem.length > 0 && sai.length === 0, `thêm ${js(ghiThem)} · sai ${js(sai)}`);
+    // B26 dò câu SQL viết thẳng — KHÔNG theo SQL dựng động (tên bảng trong danh sách: xoaTaiKhoan CHU_TU_DO, donThu BANG_THEO_DON…). Vì vậy khoá luôn
+    // NƠI tên bảng xuất hiện: chỉ bước 090, kenh/duLieu.js, sao lưu, và xoá tài khoản ĐÚNG cột ghi_chu (ẩn danh chữ — không đụng tiền, soát vòng 2).
+    const coTen = [];
+    const quet2 = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') quet2(p); } else if (/\.js$/.test(e.name)
+      && fs.readFileSync(p, 'utf8').includes('pos_kenh_chuyen')) coTen.push(path.relative(MAY_CHU, p).split(path.sep).join('/')); } };
+    quet2(MAY_CHU);
+    const xtk26 = fs.existsSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js')) ? fs.readFileSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'), 'utf8') : '';
+    k('B26b tên pos_kenh_chuyen chỉ ở bước 090 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) — không danh sách SQL động nào khác',
+      js(coTen.sort()) === js(['kenh/duLieu.js', 'nang_cap/090_kenh_chuyen.js', 'routes/backup.js', 'utils/xoaTaiKhoan.js'])
+      && (xtk26.match(/pos_kenh_chuyen/g) || []).length === 1 && /\bpos_kenh_chuyen: \['ghi_chu'\],/.test(xtk26), js(coTen));
   }
   {
     const n0 = await demChuyen();
@@ -454,7 +472,7 @@ async function main() {
     k(`B15 tuần tương lai (${tuanToi}) → 400 TUAN_SAI`, tl.status === 400 && tl.code === 'TUAN_SAI', moTa(tl));
     for (const [ten, v] of [['-1', -1], ['1,5 (1.5)', 1.5], ['"abc"', 'abc'], ['"100" (chuỗi)', '100'], ['TRAN_KET + 1', doiSoat.TRAN_KET + 1], ['null', null]]) {
       const x = await ghi('XS', '2026-10-05', v);
-      k(`B16 so_tien ${ten} → 400 SO_TIEN_SAI`, x.status === 400 && x.code === 'SO_TIEN_SAI', moTa(x));
+      k(`B16 so_tien ${ten} → 400 DOI_SOAT_SO_TIEN_SAI (cùng mã sổ két — LUAT §2)`, x.status === 400 && x.code === 'DOI_SOAT_SO_TIEN_SAI', moTa(x));
     }
     k('B16z các ca sai không thêm dòng nào', (await demChuyen()) === n0, String(await demChuyen()));
     const k0 = await ghi('XS', '2026-10-05', 0);
