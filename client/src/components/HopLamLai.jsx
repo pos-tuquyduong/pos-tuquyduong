@@ -66,6 +66,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
 
   const gui = async () => {
     if (!chonHopLe(chon) || dang) return;
+    if (dangIn.current) { setLoi('Đang in tờ làm lại trước — in xong rồi bấm lại'); return; }   // gửi lúc đang in: lượt mới không được in
     setDang(true); setLoi('');
     try {
       const r = await lamLaiApi.tao(thanGui(order.id, chon, vuot ? nguoiDuyet : null));
