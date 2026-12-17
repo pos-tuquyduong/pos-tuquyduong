@@ -289,15 +289,35 @@ async function main() {
   });
   await giu('T18c tệp code cũ (_Metadata không kê "App - Tin đã gửi", trang không có) → xem trước 200, không KHOI_PHUC_TEP_KHONG_DU',
     await B.gui(tepCodeCu, { duong: '/preview-restore', pin: null }), (x) => x.status === 200);
+  // soát vòng 3 lỗi 1 (K5): máy NGUỒN có bước nâng cấp hỏng nên thiếu một bảng tiền (bangDangCo bỏ qua khi xuất) — _Metadata phải kê đúng bảng
+  // ĐÃ XUẤT, không phải danh sách cố định; máy mới có đủ bảng thì tệp đó vẫn khôi phục được (không "tệp không đủ" oan)
+  {
+    const M = await dungMay('m');
+    await M.db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0905000001', 'Khách M', ?)", [NGAY + 'T08:00:00']);
+    await M.db.run(`INSERT INTO pos_wallets (phone, balance, total_topup, total_spent, created_at, updated_at, thuong, qua) VALUES ('0905000001', 10000, 10000, 0, ?, ?, 0, 0)`,
+      [NGAY + 'T09:00:00', NGAY + 'T09:00:00']);
+    await M.db.run('DROP TABLE nv_tb_da_gui');
+    const xm = await M.goi('GET', '/export-all');
+    M.sv.close();
+    const keM = String(XLSX.utils.sheet_to_json(docTep(xm.tep).Sheets._Metadata)[0]?.tables).split(',').map((s) => s.trim());
+    await giu('T18d máy nguồn thiếu bảng tiền (nv_tb_da_gui — bước nâng cấp hỏng) → _Metadata KHÔNG kê bảng đó (vẫn kê pos_orders), xem trước trên B 200',
+      await B.gui(xm.tep, { duong: '/preview-restore', pin: null }),
+      (x) => x.status === 200 && !keM.includes('nv_tb_da_gui') && keM.includes('pos_orders') && keM.includes('pos_wallets'));
+  }
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[B] xem trước + khôi phục thành công');
   {
     const xp = await B.gui(TEP, { duong: '/preview-restore', pin: null });
     const t = xp.tom_tat || {};
-    k('T12 xem trước máy trống → 200 + tóm tắt = số TÍNH TAY: 3 đơn · ví 70.000 · điểm còn hạn 3 · ngày đơn cuối 10.12 11:00 · ngày sao lưu có',
-      xp.status === 200 && t.so_don === 3 && t.tong_vi === 70000 && t.tong_diem === 3 && t.ngay_don_cuoi === NGAY + 'T11:00:00' && !!t.ngay_sao_luu,
-      `${moTa(xp)} · ${JSON.stringify(t)}`);
+    // soát vòng 3 lỗi 4: ngày sao lưu = ĐÚNG backup_date của tệp (không chỉ "có") — chủ quán nhận ra "tệp của ngày nào" bằng ô này
+    const ngayA = XLSX.utils.sheet_to_json(wbA.Sheets._Metadata)[0]?.backup_date;
+    k('T12 xem trước máy trống → 200 + tóm tắt = số TÍNH TAY: 3 đơn · ví 70.000 · điểm còn hạn 3 · ngày đơn cuối 10.12 11:00 · ngày sao lưu = backup_date của tệp',
+      xp.status === 200 && t.so_don === 3 && t.tong_vi === 70000 && t.tong_diem === 3 && t.ngay_don_cuoi === NGAY + 'T11:00:00'
+      && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(String(ngayA)) && t.ngay_sao_luu === ngayA, `${moTa(xp)} · ${JSON.stringify(t)} · tệp ${ngayA}`);
+    const tepNgay = sua(TEP, (wb, dong, dat) => { const m = dong('_Metadata'); m[0].backup_date = '2026-12-09T23:30:00'; dat('_Metadata', m); });
+    const tg = (await B.gui(tepNgay, { duong: '/preview-restore', pin: null })).tom_tat;
+    k('T12g tệp ghi backup_date 2026-12-09T23:30:00 → tóm tắt ngày sao lưu đúng chuỗi đó (tính tay)', tg?.ngay_sao_luu === '2026-12-09T23:30:00', JSON.stringify(tg));
     k('T12c xem trước không ghi gì', (await B.bam()) === bamB0);
     // soát vòng 2 lỗi 3: xem trước báo ĐÚNG trạng thái từng trang như khôi phục — trang gắn máy cũ "bỏ", không phải "sẽ khôi phục"
     const xemGan = GAN_MAY.map((b) => (xp.preview || []).find((m) => m.table === b));
@@ -445,11 +465,15 @@ async function main() {
     await J.datPin(PIN_B);
     const tepCanXem = sua(TEP, (wb, dong, dat) => dat('Mã chiết khấu', [{ id: 1, code: 'KPCX', discount_type: 'percent', discount_value: 10, usage_limit: 1,
       used_count: 2, is_active: 1, created_by: 'chu', created_at: NGAY + 'T08:00:00' }]));
-    const xj = await J.gui(tepCanXem);
+    // soát vòng 3 lỗi 2: tên tệp do người dùng đặt đi vào nhật ký — có ký tự điều khiển (BEL, ESC) và dài 126 ký tự → nhật ký giữ 80 ký tự đầu
+    // SAU khi bỏ ký tự điều khiển (tính tay: 'POS-' + 76 chữ x)
+    const xj = await J.gui(tepCanXem, { ten: 'POS\x07\x1b-' + 'x'.repeat(117) + '.xlsx' });
     const nkJ = await J.db.query("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_so_tien'");
     k('T6e mã chiết khấu dùng quá lượt (I13 — CẦN XEM) → 200, so_sach.can_xem = I13 của mã KPCX, so_can_xem 1, cu 0, nhật ký "lệch cũ 0, cần xem 1"',
       xj.status === 200 && xj.so_sach?.do === 0 && xj.so_sach?.so_can_xem === 1 && xj.so_sach?.so_cu === 0 && xj.so_sach.can_xem[0]?.bat_bien === 'I13'
       && /KPCX/.test(xj.so_sach.can_xem[0]?.mo_ta) && /lệch cũ 0, cần xem 1\b/.test(String(nkJ[0]?.moi)), `${moTa(xj)} · ${JSON.stringify(xj.so_sach)} · ${JSON.stringify(nkJ)}`);
+    k('T17b tên tệp có ký tự điều khiển + dài 126 ký tự → nhật ký ghi đúng "POS-" + 76 chữ x (bỏ ký tự điều khiển, cắt 80)',
+      nkJ.length === 1 && String(nkJ[0]?.moi).includes(`từ tệp ${'POS-' + 'x'.repeat(76)} (ngày đơn cuối`), JSON.stringify(nkJ));
     J.sv.close();
   }
 
