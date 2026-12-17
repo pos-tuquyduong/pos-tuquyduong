@@ -173,7 +173,8 @@ async function main() {
   const tongCua = async (items, them = {}) => Number((await tinhThu(items, them)).j.total);
   const banTM = async (items, them = {}) => {
     const tong = await tongCua(items, them);
-    return goi('chu', 'POST', '/pos/orders', { items, payment_method: 'cash', cash_amount: tong, cash_received: tong, ...them });
+    // LAM-TRON-1: khách đưa tờ chẵn nghìn (máy chủ chặn khách đưa < số đã làm tròn — TIEN_KHACH_DUA_THIEU)
+    return goi('chu', 'POST', '/pos/orders', { items, payment_method: 'cash', cash_amount: tong, cash_received: Math.ceil(tong / 1000) * 1000, ...them });
   };
   const dongDon = (id) => q('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [id]);
   const donDb = (id) => mot('SELECT * FROM pos_orders WHERE id = ?', [id]);
@@ -387,6 +388,10 @@ async function main() {
     const truoc = await conLoSP(THACH.id);
     const vua = await banTM([mon(TRA, 1, [[THACH, 2]]), mon(TRA2, 2, [[THACH, 2]])]);   // 2 + 4 = 6 = tồn
     k('T24b tổng = tồn 6 → qua (ngay dưới)', la(vua, 200), moTa(vua));
+    const dVua = vua.j.order?.id ? await donDb(vua.j.order.id) : null;   // 45.000 + 2×7.505 + 2×30.000 + 4×7.505 = 150.030, vãng lai lẻ 30 → tròn xuống
+    k('T24c (LAM-TRON-1) đơn topping vãng lai tiền mặt 150.030, khách đưa 151.000 → lam_tron −30, trả lại 1.000',
+      Number(dVua?.cash_amount) === 150030 && dVua?.lam_tron === -30 && Number(dVua?.change_amount) === 1000,
+      JSON.stringify(dVua && [dVua.cash_amount, dVua.lam_tron, dVua.change_amount]));
     k('T26 trừ kho topping cùng phiếu bán của đơn (6 phần)', Math.abs((truoc - (await conLoSP(THACH.id))) - 6) < 1e-6, String(truoc - (await conLoSP(THACH.id))));
     const huy = await goi('chu', 'PUT', `/pos/orders/${vua.j.order?.id}/cancel`, { reason: 'khách đổi ý (thử)', ly_do_ma: 'khach_doi_y' });
     k('T27 huỷ đơn → topping về kho (lại 6 phần)', la(huy, 200) && Math.abs((await conLoSP(THACH.id)) - truoc) < 1e-6, `${moTa(huy)} · ${await conLoSP(THACH.id)}`);
