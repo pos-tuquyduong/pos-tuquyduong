@@ -25,7 +25,7 @@ import { giaMonKenh, giaTpKenh } from './kenh';   // KENH-1a: giá kênh (chỉ 
 import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -256,7 +256,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   // MANKHACH-2b (Q1): bước thu lên màn khách khi nhân viên CHẠM nút thu; đổi giỏ / khách (khoá khác) → bỏ, màn về giỏ. Số do máy chủ tính.
   const khoaThu = `${tong}-${khoa}`;
   if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu));   // đổi khoá → bỏ bước NGAY lúc vẽ (React vẽ lại trước khi hiện), khoá quay về cũ vẫn là lần mới
-  const buocGui = coManKhach && gio.length > 0 && !kenhId && !qr && !choPhiGiao && coSo && buocThu.khoa === khoaThu ? buocThu.buoc : null;
+  const buocGui = coManKhach && gio.length > 0 && !kenhId && !qr && !choPhiGiao && coSo && buocThu.khoa === khoaThu ? buocConDung(buocThu.buoc, { truTK: soDuDung + soDuMeDung > 0 }) : null;
   useEffect(() => {
     if (!buocGui) {
       if (daBaoThu.current) { daBaoThu.current = false; manKhach.baoThu(null, null); }
@@ -455,7 +455,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setHoiPin((h) => ({ ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận' }));
     setDangGui(false);
   };
-  const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); setBuocThu((b) => ({ ...b, buoc: null })); };   // MANKHACH-2b: giỏ không đổi (khoá thu giữ nguyên) → tự xoá bước "mời nhập PIN" trên màn khách
+  const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); };
   const doiCachTra = (c) => { setCachTra(c); if (c !== 'tai_khoan') setDungMe(false); };
 
   const xongQr = useCallback((id) => hoanTatRef.current(id, anhQr.current, 'chuyen_khoan', 0), []);
