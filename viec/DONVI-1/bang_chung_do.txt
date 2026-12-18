@@ -86,7 +86,20 @@ DONVI-1a: 2 đạt · 58 hỏng
 Các ca mới chặn đúng lỗ người soát nêu — mỗi ca có một đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py, 57/57 BẮT):
   VS-HOAN-TAY-HO-1 → ✗ D9b · VS-KHOA-RIENG-BO-MAC-DINH → ✗ A4c · VS-SO-TIEN-BO-BANG-HO → ✗ G10 · BV-DOI-TAY-KIEM-NGOAI → ✗ G6b · BV-LICH-XEP → ✗ B12
 Sau vòng sửa 2 (bf4de8cf, code 076c608f) → XANH: DONVI-1a: 60 đạt · 0 hỏng
-SỐ CA thu_DONVI1a.js: 60
+
+### Vòng sửa 3 (soát độc lập lần 3 KHÔNG ĐẠT — thiếu ca phân biệt) — thêm D10, G0, G7b, G7c, G8a; A5c đếm thêm dòng nhật ký
+Bài ở 4c279262 trên code GỐC e9d3878 (cùng cách bung) → ĐỎ: DONVI-1a: 2 đạt · 63 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới; nhật ký Cài đặt có ĐÚNG một dòng mới (ho:2 · dia_chi)  — HTTP 404 · nhật ký 0 → 0
+  ✗ D10 phiên tạo 18:55 (hộ 2), chốt 19:00:01 (giờ đó là hộ mặc định 1) — tiền mặt · CK tay → phiên hộ 2, đơn hộ 2 (theo phiên)  — [null,null] HTTP 200 HTTP 200 · [null,null]
+  ✗ G0 nhân viên không quyền Cài đặt xem danh sách hộ / lịch → 403 (GET cần manage_settings)  — HTTP 404
+  ✗ G7b bật lại hộ 3 đang tắt (chủ quán + PIN) → 200, đọc lại đang dùng (K5 — nút "Bật" không bị chặn)  — HTTP 404
+  ✗ G7c hộ 3 đang bán (đổi tay) tạo phiên QR → 503 PAYOS_CHUA_CAU_HINH, không ghi phiên (khoá QR là MỌI hộ ≠ 1, không chỉ hộ 2)  — HTTP 404 | HTTP 200 · phiên 16→17
+  ✗ G8a đổi hộ mặc định 1 → 2 qua PUT /lich → 200, nhật ký Cài đặt có ĐÚNG một dòng ho_mac_dinh mới  — HTTP 404 · nhật ký 1 → 1
+DONVI-1a: 2 đạt · 63 hỏng
+Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py): VS-CHOT-HO-1, VS-DON-PHIEN-1 → ✗ D10 · BV-NK-SUA-HO → ✗ A5c ·
+  BV-NK-MAC-DINH → ✗ G8a · VS-BAT-LAI-HO → ✗ G7b · BV-GET-QUYEN → ✗ G0 · VS-QR-CHI-HO-2 → ✗ G7c (cả 7 SỐNG trên code vòng 2 theo người soát vòng 3).
+Sau vòng sửa 3 (4c279262) → XANH: DONVI-1a: 65 đạt · 0 hỏng
+SỐ CA thu_DONVI1a.js: 65
 
 ## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
 Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
@@ -95,3 +108,16 @@ Bài MỚI (cc96205b) trên code GỐC: cd <kho> && node cong_cu/thu_NDAPI1.js -
 89 đạt · 1 hỏng
 Bài MỚI trên code ĐÃ VÁ → 90 đạt · 0 hỏng
 SỐ CA thu_NDAPI1.js: 90
+
+## cong_cu/thu_NHATKYCAIDAT1.js — bài CŨ (nhật ký Cài đặt), sửa ở vòng sửa 3 (người soát vòng 3 bắt: bài không nằm trong npm test)
+Bản GỐC của bài trên code MỚI → ĐỎ: NHATKY-CAIDAT-1: 81 đạt · 2 hỏng — T1o (ho/duong.js tự ghi pos_settings mà chưa xếp vào bảng cửa — do việc này)
+và T1j (routes/backup.js POST /restore: 2 — ĐỎ SẴN cả trên gốc e9d3878: 82 · 1, không do việc này). Đỏ trên code mới → bài sửa thường (§6.9).
+Sửa: bảng CUA thêm 'ho/duong.js' (4 cửa ghi), SO_DAU thêm 'routes/backup.js POST /restore': 2 (hai nhánh nhật ký loại trừ nhau: sổ tiền
+`return` / danh mục — cùng dạng packages DELETE /:id), T15 đọc thêm hằng TRUONG_HO của ho/duLieu.js (nkHo nối cột bằng ${…}).
+Bài MỚI (02c970c4) trên code GỐC e9d3878 (bài chép vào cây gốc như trên) → ĐỎ:
+  ✗ T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)  — ho/duong.js POST / · ho/duong.js PUT /lich · ho/duong.js PUT /:id · ho/duong.js POST /doi-tay
+  ✗ T15a mọi cột bộ chụp đọc (≥ 100 cột, có price · cach_co · display_name · tong_luot) đều có tên đời thường trong TEN_COT — cột mới thiếu tên → đỏ  — 125 cột · thiếu: <không thấy ho/duLieu.js>
+NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca
+Đột biến: BV-NK-TEN-COT-HO (bỏ tên ten_ho_kd khỏi TEN_COT) → ✗ T15a · BV-NK-DOI-TAY-DAU (POST /doi-tay không qua nk.ghi) → ✗ T1b.
+Bài MỚI trên code ĐÃ VÁ → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca
+SỐ CA thu_NHATKYCAIDAT1.js: 83
