@@ -705,3 +705,21 @@ BỎ
 2. Kho nông làm đỏ BH2 / SAOLUUDEM1 / NDAPI1 — đã có bước unshallow trong `/lam-viec` 1.3; một lần.
 
 Dọn: không đề xuất xoá lời dặn nào ở việc này.
+
+## Cổng PR (`node tu_chay/cong.js chay . 2982b03c^ HEAD viec/HOAN-TIEN-2b`, HEAD 8781d20e, cây sạch)
+Nguyên văn các dòng ✗:
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên (K2 — chưa kết luận "bắt oan", chỉ ghi số đo; KHÔNG sửa cong.js — bộ khung đóng băng, K8):
+- `tu_chay/cong.js` phép A13 chạy `lenh_kiem_day_du` với `timeout: 900000` (900 s); hết giờ `spawnSync` giết tiến trình → `status` null → đỏ, đầu ra rỗng —
+  khớp dòng ✗ không kèm lý do. Cùng phép A13, `npm test` (`lenh_bai_thu`) KHÔNG đỏ.
+- Đo trên CÙNG HEAD 8781d20e, chạy RIÊNG (không việc nặng nào song song): `node kiem_tra_truoc_khi_giao.js --day-du` bắt đầu 06:01:20 UTC, ghi xong 06:17:30 UTC
+  (≈ 970 s > 900 s) → `✓ dist đã commit KHỚP với src hiện tại` · `PASS 241 · FAIL 0 · CẢNH BÁO 2`.
+- Kết luận: A13 đỏ vì máy mây này chạy `--day-du` lâu hơn hạn 900 s của cổng, không vì mã. Cổng trên GitHub (máy khác) cần chạy lại để xác nhận. Phát hiện cho
+  bộ khung (làm sau khai trương — LUAT §7): báo rõ "quá hạn N s" khi `status` null thay vì dòng đỏ rỗng; hạn đo theo lần chạy riêng (K8 chiều ngược).
+Các phép khác của cổng: không dòng ✗ nào khác.
+
+HEAD ĐÃ KIỂM: 8781d20e
