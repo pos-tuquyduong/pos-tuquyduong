@@ -41,7 +41,10 @@ DOT_BIEN = [
   ('VS-NUT-HOAN-BO-ID', [(HT, 'du?.id === orderId && du.tran > 0', 'du?.tran > 0', 1)], r'✗ B1 ', C),
   ('BV-GAN-ID-DON', [(HT, '.then((r) => ({ ...r, id: orderId }))', '.then((r) => ({ ...r }))', 1)], r'✗ B1c ', C),
   ('BV-ORDERS-TAI-HOAN', [(OR, 'taiDuHoan(hoanApi.docDon, order.id)', 'Promise.resolve({ id: null })', 1)], r'✗ B1b ', C),
-  ('BV-LY-DO-KHONG-HOAN', [(HH, 'if (!du?.khong_hoan) return null;', 'return null;', 1)], r'✗ B1d ', C),
+  ('BV-LY-DO-KHONG-HOAN', [(HH, 'if (!du?.khong_hoan || KHONG_NOI.includes(du.khong_hoan.code)) return null;', 'return null;', 1)], r'✗ B1d ', C),
+  ('BV-LY-DO-CHUA-THU', [(HH, 'if (!du?.khong_hoan || KHONG_NOI.includes(du.khong_hoan.code)) return null;', 'if (!du?.khong_hoan) return null;', 1)], r'✗ B1f ', C),
+  ('BV-DONG-TAI-LAI', [(OR, 'dong={dongHoan}', 'dong={() => setMoHoan(false)}', 1)], r'✗ B1e ', C),
+  ('BV-XOA-SO-CU', [(OR, '    setDuHoan(null);   // HOAN-TIEN-2b', '    // HOAN-TIEN-2b', 1)], r'✗ B1e ', C),
   # ── màn: hộp hoàn ──
   ('BV-SO-TIEN-CHAM', [(HT, ".replace(/[.\\s]/g, '').replace(/đ$/i, '')", ".replace(/[\\s]/g, '').replace(/đ$/i, '')", 1)], r'✗ B2 ', C),
   ('VS-VAO-TK-LUON-HIEN', [(HH, '{du.cach.map((c) => (', "{['tien_mat', 'chuyen_khoan', 'vao_vi'].map((c) => (", 1)], r'✗ B3 ', C),
@@ -52,6 +55,9 @@ DOT_BIEN = [
   ('VS-CHU-CHON-NGUOI', [(HT, '...(laChu ? { pin: f.pin } : { nguoi_duyet: f.nguoi_duyet })', '...{ pin: f.pin, nguoi_duyet: f.nguoi_duyet }', 1)], r'✗ B7 ', C),
   ('VS-MA-GUI-MOI-LAN', [(HT, 'ma_gui: f.ma_gui,', 'ma_gui: String(Math.random()),', 1)], r'✗ B7b? ', C),
   ('BV-KHOA-GUI-THUAN', [(HT, '    if (dang) return { boQua: true };\n', '', 1)], r'✗ B7b ', C),
+  ('VS-GUI-BO-QUA-LUOT', [(HT, 'export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));',
+    'export const taoGui = (goi) => async (f, orderId, laChu) => { try { return { kq: await goi(thanXin(f, orderId, laChu)) }; } catch (loi) { return { loi }; } };', 1)], r'✗ B7b ', C),
+  ('VS-NUT-KHOAN-KHONG-KHOA', [(KH, '    if (!(await luot(viec, ...a)).boQua) setDang(false);', '    await viec(...a); setDang(false);', 1)], r'✗ B11b ', C),
   ('BV-KHOA-DANG-GUI', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={!!thieu || khongAi}', 1)], r'✗ B8 ', C),
   ('BV-KHONG-AI-DUYET', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={dang || !!thieu}', 1)], r'✗ B5b ', C),
   # ── màn: thẻ Cần duyệt (HopDuyet.jsx) ──
