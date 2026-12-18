@@ -131,12 +131,12 @@ async function main() {
   let r7 = null;
   if (gui) {
     const p1 = gui({ ...dayDu, pin: '1111' }, 5, true);
-    const r2 = await gui({ ...dayDu, pin: '1111' }, 5, true);
+    const r2 = await Promise.race([gui({ ...dayDu, pin: '1111' }, 5, true), new Promise((r) => setImmediate(() => r({ treo: true })))]);   // bỏ khoá → lượt 2 treo: báo đỏ, không sập
     const soLan = treo.length;
     treo[0]?.loi(Object.assign(new Error('Chỉ hoàn được tối đa 85.000đ'), { code: 'VUOT_TRAN' }));
     const r1 = await p1;
     const p3 = gui({ ...dayDu, so: '20.000' }, 5, true);
-    treo[1]?.ok({ success: true, yeu_cau: { id: 9 } });
+    treo[treo.length - 1]?.ok({ success: true, yeu_cau: { id: 9 } });
     const r3 = await p3;
     r7 = { soLan, boQua: r2?.boQua, loi: r1?.loi?.message, code: r1?.loi?.code, ma: treo.map((x) => x.than.ma_gui), kq: r3?.kq?.yeu_cau?.id, n: treo.length };
   }
