@@ -241,6 +241,7 @@ function chuanLoi({ status, body }) {
   const code = body && body.code, error = body && body.error;
   if (code === 'SO_DU_KHONG_DU') return thanLoi('VI_KHONG_DU');
   if (GIU_MA.includes(code)) return { status, body: { error, code } };
+  if (code === 'HO_CHUA_CAI_QR') return { status, body: { error, code: 'PAYOS_CHUA_CAU_HINH' } };   // DONVI-1a: hộ đang bán chưa có cổng QR = cổng chưa cài (mã hợp đồng sẵn có), lời giữ nguyên
   if (status >= 500) return thanLoi('LOI_MAY_CHU');
   // KHO-3a: chặn bán theo kho (kho/banHang.js — thân có `ma` = mã món của /menu) → mã CÓ trong hợp đồng: hết / thiếu nguyên liệu → HET_HANG, chưa công thức → MON_KHONG_BAN.
   if (code === 'HET_HANG' || code === 'THIEU_NGUYEN_LIEU') return thanLoi('HET_HANG', { ma: body.ma ?? null });
