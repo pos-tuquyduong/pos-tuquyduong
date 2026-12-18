@@ -34,9 +34,10 @@ Dòng có giá ≤ 0đ, hoặc "giá còn lại" ≥ giá bán của cỡ đó �
 
 ## 4. Phiên trả (QR payOS, ví, quầy)
 
-Mọi phiên trả tính giá Giờ vàng theo **giờ TẠO phiên** (như đợt giảm giá): phiên tạo trong giờ mà tiền về sau giờ vẫn giữ giá đã báo.
-Phiên hết hạn (10 phút) mà tiền đã về, quầy xác nhận tay muộn → đơn tạo ĐÚNG giá đã báo trong phiên (kể cả khi lúc xác nhận đã qua giờ).
-App không cần làm gì thêm: số tiền đã báo là số tiền của đơn.
+Mọi phiên trả tính giá Giờ vàng theo **giờ TẠO phiên** (như đợt giảm giá): phiên tạo trong giờ mà tiền về TRONG HẠN phiên (10 phút), dù đã qua
+giờ, vẫn giữ giá đã báo — App không cần làm gì thêm: số tiền đã báo là số tiền của đơn.
+Phiên **App** hết hạn mà tiền mới về → như cũ: tiền cộng vào tài khoản khách, không có đơn (App không xác nhận muộn được, Giờ vàng không đổi
+điều này). Chỉ phiên **quầy** mới có xác nhận tay muộn — đơn khi đó mang đúng giá đã báo trong phiên.
 
 ## 5. Ví dụ
 

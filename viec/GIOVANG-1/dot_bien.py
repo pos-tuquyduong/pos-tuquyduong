@@ -51,11 +51,14 @@ DOT_BIEN = [
   ('VS-TONG-GOP', [(O, CONG, 'flashDiscountAmount += Math.round(it.unit_price * it.quantity * (mucCua(it)?.pt || 0) / 100) || (it.unit_price - gv[i]) * it.quantity;', 1)], r'✗ C10b '),
   ('VS-TIN-MAN', [(O, 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;', 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : Number(item.unit_price) || co.gia;', 1)], r'✗ C12 '),
   ('BV-PHIEN-TAO', [(O, 'readFlashState(query, () => String(phien?.taoLuc || getNow()))', 'readFlashState(query, () => String(getNow()))', 1)], r'✗ C30 '),
-  # BV-MOC-PHIEN đưa NGUYÊN bản gốc trở lại (mốc đọc sau kiểm PIN, giá tính bằng getNow riêng). Bỏ riêng `taoLuc: now` không bắt được tất định
-  # (hai lần getNow cách nhau chỉ vài truy vấn trong taoDon) — ghi CHƯA KIỂM ở trang_thai.
-  ('BV-MOC-PHIEN', [(GC, '  const now = getNow();\n  const r = gomRes();', '  const r = gomRes();', 1),
+  # BV-MOC-PHIEN đưa NGUYÊN bản phiên 1 trở lại (now + hetGiay đọc SAU kiểm PIN, giá tính bằng getNow riêng trong taoDon).
+  ('BV-MOC-PHIEN', [(GC, "  const now = getNow();\n  const hetGiay = Math.floor(Date.parse(now + '+07:00') / 1000) + HAN_PHUT * 60;\n", '', 1),
                     (GC, "kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });", "kenh: kenh === 'APP' ? 'app' : 'quay' });", 1),
-                    (GC, '  const hetGiay = Math.floor', '  const now = getNow();\n  const hetGiay = Math.floor', 1)], r'✗ C30d '),
+                    (GC, '  const kq = await trongGiaoDich(async (tx) => {',
+                     '  const now = getNow();\n  const hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;\n  const kq = await trongGiaoDich(async (tx) => {', 1)], r'✗ C30d '),
+  ('BV-HET-GIAY', [(GC, "  const hetGiay = Math.floor(Date.parse(now + '+07:00') / 1000) + HAN_PHUT * 60;\n", '', 1),
+                   (GC, '  const kq = await trongGiaoDich(async (tx) => {', '  const hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;\n  const kq = await trongGiaoDich(async (tx) => {', 1)], r'✗ C30g '),
+  ('VS-CHI-BO-TAOLUC', [(GC, "kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });", "kenh: kenh === 'APP' ? 'app' : 'quay' });", 1)], r'✗ C30f '),
   # ── kh/index.js: App ──
   ('BV-SAP', [(KH, 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap(p, sap),', 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: null,', 1)], r'✗ C17 '),
   ('BV-SAP-CO', [(KH, 'uu_dai_gv_sap: uuDaiGvSap({ ...p, price: c.gia }, sap) }', 'uu_dai_gv_sap: uuDaiGvSap(p, sap) }', 1)], r'✗ C21 '),
@@ -69,10 +72,11 @@ DOT_BIEN = [
   ('BV-MAN-CUNG-MUC', [(MK, 'cung_muc: tt.cung,', 'cung_muc: true,', 1)], r'✗ C27 '),
   ('VS-MAN-MON-THEO-KHOA', [(MK, 'mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k]))', 'mon: f.product_keys', 1)], r'✗ C27 '),
   ('BV-TRANG-RANH', [(TR, "{cur.flash.cung_muc === false ? 'đến ' : ''}", '', 1)], r'✗ C27b '),
+  ('VS-TRANG-RANH-DAO', [(TR, "{cur.flash.cung_muc === false ? 'đến ' : ''}", "{cur.flash.cung_muc === true ? 'đến ' : ''}", 1)], r'✗ C27b '),
   ('BV-TIN-PT', [(LGV, 'phan_tram: String(tomTatPt(f).cao_nhat)', 'phan_tram: String(f.percent)', 1)], r'✗ C29 '),
   # ── quầy: xem trước + màn Cài đặt ──
-  ('VS-QUAY-PT-CHUNG', [(TINH, 'if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;',
-                         'if (flash.mon_gia) return flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;', 1)], r'✗ C15 '),
+  ('VS-QUAY-PT-CHUNG', [(TINH, 'return mg && Object.prototype.hasOwnProperty.call(mg, khoa) ? mg[khoa] : null;',
+                         'return flash?.product_keys?.includes(khoa) ? { pt: flash.percent } : null;', 1)], r'✗ C15 '),
   ('BV-AP-PT', [(GVT, "chon: Object.fromEntries(Object.keys(st.chon).map((k) => [k, { kieu: 'pt', so: pt }])) });",
                  'chon: st.chon });', 1)], r'✗ C5 '),
   ('VS-LUU-THIEU-KHOA', [(GVT, ' flash_mon_gia: JSON.stringify(monGia),', '', 1)], r'✗ C5 '),

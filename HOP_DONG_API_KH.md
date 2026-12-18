@@ -93,7 +93,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   `uu_dai_gv_sap` chỉ là giá báo trước: đặt đơn trước giờ vẫn tính giá thường. Món hết hàng (`con_hang: false`) vẫn có `uu_dai_gv_sap` — App hiện "Đã bán hết".
 - **Luật an toàn:** dòng có giá ≤ 0đ, hoặc `giá còn lại` ≥ giá bán của cỡ đó → KHÔNG giảm (trả `null`) và đơn KHÔNG tính là "dính Giờ vàng" (vẫn được giá hạng).
 - **Mọi phiên trả** (QR payOS, ví, tiền mặt / chuyển khoản ở quầy): giá Giờ vàng theo giờ TẠO phiên (như đợt) — phiên tạo trong giờ mà tiền về
-  sau giờ vẫn giữ giá đã báo; quầy xác nhận tay muộn (tiền đã về, phiên đã hết hạn) cũng tạo đơn đúng giá đã báo trong phiên.
+  TRONG HẠN phiên (10 phút), dù đã qua giờ, vẫn giữ giá đã báo. Phiên App hết hạn mà tiền mới về → như cũ: tiền cộng vào tài khoản khách, không
+  có đơn (App không xác nhận muộn được). Riêng phiên QUẦY: quầy xác nhận tay muộn thì đơn mang đúng giá đã báo trong phiên.
 - Dải `/quang-cao` dòng Giờ vàng tự động: các món khác % thì chữ là "⏰ Giờ vàng: tới −X% đến HH:MM" (X = % cao nhất); cùng % giữ "⏰ Giờ vàng: giảm X% đến HH:MM".
 - Không cửa mới, không mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên (`phan_tram` vẫn là số).
 
