@@ -967,6 +967,7 @@ chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho 
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
 chayBaiThat('cong_cu/thu_MANKHACH2a.js');   // MANKHACH-2a: màn khách lúc rảnh — danh sách phát ảnh (tải lên) / video YouTube (tắt tiếng), xen kẽ với trang cũ, chỉ chủ quán tải / xoá ảnh
+chayBaiThat('cong_cu/thu_MANKHACH2b.js');   // MANKHACH-2b: màn khách lúc thu — tiền mặt theo số máy chủ làm tròn, trả lại, tiền thừa (không mã), tài khoản chỉ "mời nhập PIN", Cảm ơn
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null

@@ -37,7 +37,7 @@ const ghi = async (res, lam) => {
 
 router.get('/don/:id', async (req, res) => {
   try {
-    const r = await duLieu.docDon(csdl, soId(req.params.id), req.user.username);
+    const r = await duLieu.docDon(csdl, soId(req.params.id), req.user);
     return r.loi ? traLoi(res, r.loi) : res.json({ success: true, ...r });
   } catch (e) { return loiGhi(res, e); }
 });

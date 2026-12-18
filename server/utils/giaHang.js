@@ -27,14 +27,28 @@ function giaCacHang(gia, laNhomDacBiet, dsHang, dot = null) {
 }
 
 /**
- * GIAM-DOT-1 (chủ quán Q1) — dòng nào lấy Giờ vàng. dong[i] = { gia, tiLe (% hạng của khách, 0 = không hạng), dot ({ pt, cong_hang } | null),
- * trong (món trong danh sách Giờ vàng) }; pt = % Giờ vàng. Dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng THẤP hơn hẳn giá luật B.
- * Có dòng lấy → đơn dính Flash → hạng tắt cả đơn (luật cũ) → xét lại một lần với hạng 0. Trả mảng true / false theo dòng.
+ * GIOVANG-1 — giá Giờ vàng MỘT đơn vị của dòng giá `gia` theo mức món `muc` (flashState mon_gia): { pt } → giá × (1 − pt %) làm tròn (công thức cũ);
+ * { tru } (giá còn lại) → gia − tru — cỡ Thường = giá còn lại, cỡ khác giữ chênh lệch (CO-LY-1, chủ quán 11.12). Không giảm thật (mức thiếu / tru null,
+ * kết quả ≤ 0 đ hoặc không thấp hơn giá dòng) → null: dòng KHÔNG lấy Giờ vàng, đơn không dính Flash oan (chủ quán duyệt 18.12).
  */
-function chonGioVang(dong, pt) {
-  const xet = (coHang) => dong.map((d) => d.trong && (!d.dot || Math.round(d.gia * (1 - pt / 100)) < giaHangMon(d.gia, coHang ? d.tiLe : 0, d.dot)));
-  const luot1 = xet(true);
-  return luot1.some(Boolean) ? xet(false) : luot1;
+function giaGioVang(gia, muc) {
+  if (!muc || !(gia > 0)) return null;
+  const g = muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) : muc.tru > 0 ? gia - muc.tru : null;
+  return g != null && g > 0 && g < gia ? g : null;
 }
 
-module.exports = { tiLeHangMon, giaHangMon, giaCacHang, chonGioVang };
+/**
+ * GIAM-DOT-1 (chủ quán Q1) — dòng nào lấy Giờ vàng. dong[i] = { gia, tiLe (% hạng của khách, 0 = không hạng), dot ({ pt, cong_hang } | null),
+ * muc (mức Giờ vàng của món — GIOVANG-1, null = món không trong Giờ vàng) }. Dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng THẤP hơn hẳn giá luật B.
+ * Có dòng lấy → đơn dính Flash → hạng tắt cả đơn (luật cũ) → xét lại một lần với hạng 0. Trả mảng giá Giờ vàng một đơn vị | null theo dòng.
+ */
+function chonGioVang(dong) {
+  const xet = (coHang) => dong.map((d) => {
+    const g = giaGioVang(d.gia, d.muc);
+    return g != null && (!d.dot || g < giaHangMon(d.gia, coHang ? d.tiLe : 0, d.dot)) ? g : null;
+  });
+  const luot1 = xet(true);
+  return luot1.some((g) => g != null) ? xet(false) : luot1;
+}
+
+module.exports = { tiLeHangMon, giaHangMon, giaCacHang, giaGioVang, chonGioVang };

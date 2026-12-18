@@ -1,0 +1,57 @@
+MANKHACH-2b — bằng chứng bài thử ĐỎ trên code gốc (18.12.2026)
+Cây gốc: git archive 4b8fe47 (commit duyệt kế hoạch, chưa vá) vào thư mục nháp + node_modules nối symlink; chép bài thử của HEAD vào rồi chạy.
+
+== cong_cu/thu_MANKHACH2b.js (bài mới) ==
+Kết quả trên GỐC: 12 đạt · 50 hỏng — thoát 1
+  ✗ A1–A7  tinh.js chưa có buocThuManKhach / phimTien ("khong_co_ham")
+  ✗ B1–B8  ThuTien.jsx chạm nút thu "không báo" (chưa có onBuocThu)
+  ✗ C1 (6 dòng bảng) · C2 · C2b · C4 · C5 · C6 · C7b · C13–C16 · C18 — HTTP 404 (chưa có POST /man-khach/quay/thu)
+  ✗ C10 · C10b · C11 · C12 — Cảm ơn chỉ có {"so_tien":…} (không khách đưa / trả lại / tiền thừa / trừ tài khoản)
+  ✗ D1–D4 — ManThu chỉ có nhánh QR · ✗ D6–D8 — chưa có ManCamOn (SẬP: Element type is invalid)
+  ✗ E1–E6 — chưa nối api / MaGhep / BanHangMoi / ManChay
+  ✓ trên gốc (canh hồi quy, giữ hành vi cũ): B9, C1b, C3, C5b, C7, C7c, C8, C9, C10c, C12b, C17, D5
+Kết quả trên HEAD (lần đầu): 62 đạt · 0 hỏng
+
+-- Vòng sửa 1 (soát độc lập lần 1 KHÔNG ĐẠT, 4 lỗi) — thêm 10 ca: A8 · A9 · A9b · A9c · C19 · C20 · D9 · E3b · E7 · E8 --
+Bài mới chạy trên code ĐÃ vá lần đầu, CHƯA vá vòng 1 (commit 435037a5): 64 đạt · 8 hỏng — thoát 1
+  ✗ A9 / A9b — đơn sau cùng giỏ, thêm rồi xoá món: bước cũ {"cach":"tien_mat","khach_dua":50000} sống lại (chưa có buocThuTheoKhoa)
+  ✗ A9c — chưa có buocThuTheoKhoa
+  ✗ C19 — báo 50.000 rồi 100.000 cùng lúc → màn hiện [50000,7000] (lần báo về muộn ghi đè khách đưa mới hơn)
+  ✗ C20 — giỏ chỉ thẻ hội viên → "ranh" (máy chủ coi là giỏ rỗng)
+  ✗ E3b · E7 · E8 — chưa có if (coManKhach), chưa chỉnh khoá lúc vẽ, bỏ trừ tài khoản chưa xoá bước thu
+  ✓ D9 (thứ tự dòng Cảm ơn) xanh ngay — ManCamOn đã đúng thứ tự; ca KHOÁ thứ tự (đột biến VS-CAM-ON-THU-TU bắt)
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 1, commit 3d7ab695): 13 đạt · 59 hỏng — thoát 1 · chạy lại với bài E8 mới (aab68db3): 13 đạt · 59 hỏng, E8 đỏ (không sập; ✓ thêm A8 — gốc không có hàm, bài dùng hàm giữ nguyên)
+Kết quả trên HEAD sau vòng 1: 72 đạt · 0 hỏng
+
+-- Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT, 2 lỗi nhẹ) — thêm 7 ca: A10 · A10b · C7d · C7e · C7f · D10 · D11; sửa E5 · E8 theo vị từ mới --
+Bài chạy trên code vòng 1, CHƯA vá vòng 2 (commit daf11187): 77 đạt · 2 hỏng — thoát 1
+  ✗ A10 — chưa có buocConDung: bước {"cach":"tai_khoan"} giữ nguyên dù quầy không còn trừ
+  ✗ E8 — buocGui chưa lọc qua vị từ "quầy còn trừ tài khoản"
+  ✓ C7d · C7e · C7f · D10 · D11 xanh ngay — hoá đơn đang đúng, ca KHOÁ (người soát lần 2: xoá giảm / phí giao / hoá đơn tài khoản mà bài vẫn xanh);
+    đột biến BV-BUOC-BO-GIAM · BV-BUOC-BO-PHI-GIAO · BV-MAN-TK-BO-HOA-DON · BV-MAN-TM-BO-HOA-DON bắt
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 2, commit daf11187): 15 đạt · 64 hỏng — thoát 1 (✓ thêm A10b, D11: gốc chỉ có nhánh QR mà nhánh đó cũng vẽ
+  món / phí giao / giảm — D11 chỉ có giá trị khoá nhánh tiền mặt nhờ đột biến BV-MAN-TM-BO-HOA-DON)
+Kết quả trên HEAD sau vòng 2: 79 đạt · 0 hỏng
+
+-- Vòng sửa 4 (soát lần 3 — lần cuối — KHÔNG ĐẠT, 3 lỗi NHẸ; LUAT §6.5) — thêm 3 ca: B10 · C21 · C22; siết A10b · C7f · D11 (số tính tay) --
+Bài chạy trên code vòng 2, CHƯA vá vòng 4 (commit 55271eac): 80 đạt · 2 hỏng — thoát 1
+  ✗ A10b — bước tiền mặt cũ vẫn giữ khi quầy đang trừ tài khoản ([B50, B50] thay vì [B50, null])
+  ✗ B10 — khách con ví riêng 0, "Trừ tài khoản" số trừ 0, chạm tờ 50.000 → ThuTien báo {"cach":"tai_khoan"} (quầy thật thu tiền mặt)
+  ✓ C7f · D11 (số tính tay mới: 67.250 → 67.000 / −250; 66.250 → 66.000 / −250) · C21 · C22 xanh ngay — code đúng, ca KHOÁ;
+    đột biến BV-TINH-LAI-KHI-HONG · BV-TINH-LAI-KHI-CU (người soát lần 3: S3-* SỐNG) nay BẮT
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 4, commit 55271eac): 13 đạt · 69 hỏng — thoát 1 (D11 nay đỏ trên gốc — kiểm chữ "Thanh toán tiền mặt" / "Phải trả")
+Kết quả trên HEAD sau vòng 4: 82 đạt · 0 hỏng
+
+== cong_cu/thu_QUET2b.js (bài cũ sửa thường — N2 thêm baoThu; N9 khớp kenhId của KENH-1a) ==
+Kết quả trên GỐC (bài HEAD): 40 đạt · 1 hỏng — thoát 1
+  ✗ N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b)
+Ghi chú: BẢN GỐC của bài (ở 4b8fe47) chạy trên gốc đã đỏ sẵn ở N9 (phụ thuộc kenhId do KENH-1a thêm) — ghi Phát hiện; bản HEAD sửa N9 cho khớp.
+Kết quả trên HEAD: 41 đạt · 0 hỏng
+
+== ban_mau_pos/thu/thu_mankhach.js (bài mới của bản mẫu) ==
+Kết quả trên GỐC: 1 đạt · 12 hỏng — thoát 1 (bản mẫu chưa có khung #mankhach → mọi ca hiển thị đỏ; "không lộ" xanh vì khung rỗng)
+Kết quả trên HEAD: 13 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh: TỔNG 395 đạt · 0 hỏng (trước 382)
+
+SỐ CA cong_cu/thu_MANKHACH2b.js: 82
+SỐ CA cong_cu/thu_QUET2b.js: 41
+SỐ CA ban_mau_pos/thu/thu_mankhach.js: 13

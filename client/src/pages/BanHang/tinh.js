@@ -1,3 +1,4 @@
+import { giaGioVangQuay } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -111,18 +112,27 @@ export const nhanDot = (s) => (Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '');
 /** GIAM-DOT-1 — các dòng "Ưu đãi <tên đợt>" ở phần tiền của giỏ, theo đúng dot[] máy chủ trả (tinh-thu). */
 export const dongUuDaiDot = (mayChu) => (mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }));
 
+/** GIOVANG-1 — mức Giờ vàng của món `khoa` từ GET /flash: mon_gia[khoa] ({ pt } | { gia, tru }); dạng cũ (không mon_gia) → { pt: percent } nếu món trong danh sách. */
+export function mucGioVang(flash, khoa) {
+  if (!flash) return null;
+  if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;
+  return flash.percent > 0 && flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;
+}
+
 /**
  * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
- * ctx: { flash: {is_flash_now, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
+ * ctx: { flash: GET /flash {is_flash_now, co_giam, mon_gia, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
  * GIAM-DOT-1: dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn giá luật B (chủ quán Q1 — cùng luật chonGioVang máy chủ).
+ * GIOVANG-1: mức TỪNG MÓN (mon_gia) — giá Giờ vàng theo giaGioVangQuay (chép công thức giaGioVang máy chủ); dạng cũ không mon_gia → % chung.
  */
 export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
-  const flashChay = !!(flash && flash.is_flash_now && flash.percent);
+  const mucCua = (m) => mucGioVang(flash, khoaMon(m));
+  const flashChay = !!(flash && flash.is_flash_now && (flash.mon_gia ? flash.co_giam : flash.percent));
   const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
   const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
-  const giaGv = (m) => Math.round(m.unit_price * (1 - flash.percent / 100));
-  const layGv = (m, coHang) => flashChay && flash.product_keys?.includes(khoaMon(m))
+  const giaGv = (m) => giaGioVangQuay(m.unit_price, mucCua(m));
+  const layGv = (m, coHang) => flashChay && giaGv(m) != null
     && (!dotCua(m) || giaGv(m) < giaLuatB(m.unit_price, coHang ? phanTramHang(hang, m.is_special_group) : 0, dotCua(m)));
   const det = datDong(gio);   // TOPPING-1: topping là dòng riêng như máy chủ ghi (Flash / hạng theo chính topping)
   const dinhFlash = det.some((m) => layGv(m, true));   // có dòng lấy Giờ vàng → đơn dính Flash → hạng tắt, xét lại không hạng
@@ -385,6 +395,27 @@ export function nutThuSang({ coSo, dangGui, cach, phaiTra, dua }) {
   if (cach === 'chuyen_khoan') return so(phaiTra) > 0;
   return cach === 'tai_khoan';
 }
+
+/** Bàn phím số tiền: một phím → số mới (⌫ xoá chữ số cuối; "000" thêm ba số 0). */
+export const phimTien = (n, p) => (p === '⌫' ? Math.floor(n / 10) : Number(String(n === 0 ? '' : n) + p));
+
+/** MANKHACH-2b (chủ quán Q1): bước thu báo màn khách — CHỈ khi nhân viên đã chạm nút thu. Trừ tài khoản → chỉ cách, không số (Q5 b);
+ *  tiền mặt → số khách đưa khi đã chạm tờ / mở "Số tiền khác"; chỉ chọn cách / chuyển khoản (QR lên qua phiên) → null. Số tròn do máy chủ tính. */
+export function buocThuManKhach({ coSo, trongTK = false, cach, dua = 0, moPhim = false }) {
+  if (!coSo) return null;
+  if (trongTK) return { cach: 'tai_khoan' };
+  if (cach === 'tien_mat' && (so(dua) > 0 || moPhim)) return { cach: 'tien_mat', khach_dua: Math.round(so(dua)) };
+  return null;
+}
+/** MANKHACH-2b (soát lần 1): bước thu (lần chạm nút thu cuối) sống trong MỘT lần dựng khối thu = một giá trị khoá. Khoá đổi → bỏ bước,
+ * kể cả khi khoá sau đó quay về y cũ (đơn sau cùng giỏ; thêm rồi xoá món): quầy về 0 (ThuTien dựng lại) thì màn khách cũng về giỏ. */
+export const BUOC_THU_TRONG = { khoa: '', buoc: null };
+export function buocThuTheoKhoa(truoc, khoa) { return truoc.khoa === khoa ? truoc : { khoa, buoc: null }; }
+/** MANKHACH-2b (soát lần 2–3): MỘT vị từ "quầy đang trừ tài khoản" = có số trừ thật (truTK = soDuDung + soDuMeDung > 0 — cùng phép `thu()` dùng
+ * để hỏi PIN). Bước "tài khoản" chỉ còn khi truTK; bước tiền mặt chỉ còn khi KHÔNG truTK. Bỏ PIN, số dư về 0, chọn lại cùng khách, bấm "Dùng" ví mẹ
+ * sau khi đã chạm tờ (giỏ không đổi nên khoá thu giữ nguyên) → màn khách về giỏ, không kẹt bước cũ. */
+export function buocConDung(buoc, { truTK }) { return buoc && (buoc.cach === 'tai_khoan') === truTK ? buoc : null; }
+export const NHIP_BAO_THU_MS = 4000;   // quầy nhắc lại bước thu — phải nhỏ hơn SONG_GIAY (10 giây) của máy chủ
 
 /** Thân POST /thanh-toan/phien. PIN chỉ gửi khi có trừ tài khoản (máy chủ kiểm PIN của CHỦ tài khoản bị trừ). */
 export function thanPhien({ gio, khach, ma, cach, dungTK, dungMe, pin, pinMe, giao = null, vouchers = [], maGui }) {

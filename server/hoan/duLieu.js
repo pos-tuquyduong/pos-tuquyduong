@@ -48,15 +48,16 @@ async function tranHoan(tx, o) {
 /** Cách hoàn được chọn của đơn — MỘT vị từ cho hộp (GET), lúc xin và lúc duyệt: "vào tài khoản" chỉ khi khách CÒN tài khoản (không SĐT trống / khoá XOA-). */
 const cachCua = (o) => [...tinh.CACH.filter((c) => c !== 'vao_vi'), ...(coTaiKhoan(o.customer_phone) ? ['vao_vi'] : [])];
 
-/** GET /hoan/don/:id — số còn hoàn được, cách được chọn, người duyệt người xem chọn được, các khoản đã hoàn. Đơn không hoàn được → tran 0 + lý do. */
-async function docDon(csdl, orderId, nguoi) {
+/** GET /hoan/don/:id — số còn hoàn được, cách được chọn, người duyệt người xem chọn được, các khoản đã hoàn. Đơn không hoàn được → tran 0 + lý do.
+ *  Mỗi khoản có `duoc_anh` = CHÍNH vị từ duocAnh của gắn / xem ảnh (Q2 C, chat 18.12) — màn chỉ hiện nút ảnh theo cờ này. */
+async function docDon(csdl, orderId, user) {
   const o = await csdl.queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   if (!o) return loi(404, 'KHONG_THAY_DON', 'Không thấy đơn');
   const chan = await chanDon(csdl, o);
   const da = await csdl.query(`SELECT id, so_tien, cach, nguoi, luc, lan_in, anh IS NOT NULL AS co_anh FROM pos_hoan_tien WHERE order_id = ? ORDER BY id`, [o.id]);
   return { ma_don: o.code, tran: chan ? 0 : (await tranHoan(csdl, o)).tran, khong_hoan: chan ? { code: chan.loi[1], error: chan.loi[2] } : null, cach: cachCua(o),
-    nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI, nguoi),
-    da_hoan: da.map((h) => ({ ...h, id: Number(h.id), so_tien: Number(h.so_tien), lan_in: Number(h.lan_in), co_anh: Number(h.co_anh) === 1 })) };
+    nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI, user.username),
+    da_hoan: da.map((h) => ({ ...h, id: Number(h.id), so_tien: Number(h.so_tien), lan_in: Number(h.lan_in), co_anh: Number(h.co_anh) === 1, duoc_anh: duocAnh(user, h) })) };
 }
 
 /**

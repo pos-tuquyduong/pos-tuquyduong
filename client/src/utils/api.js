@@ -5,6 +5,7 @@
  */
 
 import { ngayVN } from './ngayVN';
+import { boMaGhi } from './maGhi.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/pos';
 
@@ -281,8 +282,7 @@ class ApiClient {
       dat(null);
       return kq;
     } catch (err) {
-      const ro = err.code === 'KHOA_GUI_DA_DUNG' || (!cu?.chuaRo && err.status >= 400 && err.status < 500);
-      dat(ro ? null : { ma, chuaRo: true });
+      dat(boMaGhi(err, cu?.chuaRo) ? null : { ma, chuaRo: true });
       throw err;
     }
   }
@@ -602,6 +602,7 @@ export const manKhachApi = {
   noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) }),
   // QUET-2: voucher đang chọn — MỘT nguồn ở máy chủ theo máy quầy
   baoGio: (quayId, than) => api.post('/man-khach/quay/gio', { quay_id: quayId, than }),
+  baoThu: (quayId, than, thu) => api.post('/man-khach/quay/thu', { quay_id: quayId, than, thu }),   // MANKHACH-2b: bước thu (null = xoá)
   hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
   latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
   chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),
@@ -733,6 +734,19 @@ export const lamLaiApi = {
   docDon: (orderId) => api.get(`/kho/lam-lai/don/${orderId}`),
   tao: (d) => api.ghiTien('/kho/lam-lai', d),
   toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
+};
+
+// HOAN-TIEN-2b: sổ mã lượt bấm treo theo đơn của hộp hoàn (utils/hoanTien.js soMaTreo) = CHÍNH sổ phiên của ghiTien (khoá 'hoan:<id đơn>').
+export const khoMaGhi = { doc: docMaGhi, luu: luuMaGhi };
+// HOAN-TIEN-2b: hoàn tiền có duyệt. xin: thân mang ma_gui của hộp (mã treo của đơn nếu lần trước chưa rõ — soMaTreo) → máy chủ ghi MỘT lần
+export const hoanApi = {
+  docDon: (orderId) => api.get(`/hoan/don/${orderId}`),   // { tran, khong_hoan, cach, nguoi_duyet, da_hoan[{…, duoc_anh}] }
+  xin: (than) => api.post('/hoan', than),   // chủ quán + pin → { hoan } ngay; người khác + nguoi_duyet → { yeu_cau }
+  inPhieu: (id) => api.post(`/hoan/${id}/in`, {}),   // → { phieu } (lần in do máy chủ đếm)
+  // khoi = ảnh biên lai đã thu nhỏ (Blob) — byte thẳng như xongGiao, máy chủ kiểm kiểu thật + cỡ
+  ganAnh: (id, khoi) => api.request(`/hoan/${id}/anh`, { method: 'POST', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  anh: (id) => api.get(`/hoan/${id}/anh`),
+  maMoi: maGhiMoi,
 };
 
 // Discount Codes API - Phase B
