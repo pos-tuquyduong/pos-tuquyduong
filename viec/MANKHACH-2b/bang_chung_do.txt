@@ -23,6 +23,16 @@ Bài mới chạy trên code ĐÃ vá lần đầu, CHƯA vá vòng 1 (commit 43
 Kết quả trên GỐC 4b8fe47 (bài sau vòng 1, commit 3d7ab695): 13 đạt · 59 hỏng — thoát 1 · chạy lại với bài E8 mới (aab68db3): 13 đạt · 59 hỏng, E8 đỏ (không sập; ✓ thêm A8 — gốc không có hàm, bài dùng hàm giữ nguyên)
 Kết quả trên HEAD sau vòng 1: 72 đạt · 0 hỏng
 
+-- Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT, 2 lỗi nhẹ) — thêm 7 ca: A10 · A10b · C7d · C7e · C7f · D10 · D11; sửa E5 · E8 theo vị từ mới --
+Bài chạy trên code vòng 1, CHƯA vá vòng 2 (commit daf11187): 77 đạt · 2 hỏng — thoát 1
+  ✗ A10 — chưa có buocConDung: bước {"cach":"tai_khoan"} giữ nguyên dù quầy không còn trừ
+  ✗ E8 — buocGui chưa lọc qua vị từ "quầy còn trừ tài khoản"
+  ✓ C7d · C7e · C7f · D10 · D11 xanh ngay — hoá đơn đang đúng, ca KHOÁ (người soát lần 2: xoá giảm / phí giao / hoá đơn tài khoản mà bài vẫn xanh);
+    đột biến BV-BUOC-BO-GIAM · BV-BUOC-BO-PHI-GIAO · BV-MAN-TK-BO-HOA-DON · BV-MAN-TM-BO-HOA-DON bắt
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 2, commit daf11187): 15 đạt · 64 hỏng — thoát 1 (✓ thêm A10b, D11: gốc chỉ có nhánh QR mà nhánh đó cũng vẽ
+  món / phí giao / giảm — D11 chỉ có giá trị khoá nhánh tiền mặt nhờ đột biến BV-MAN-TM-BO-HOA-DON)
+Kết quả trên HEAD sau vòng 2: 79 đạt · 0 hỏng
+
 == cong_cu/thu_QUET2b.js (bài cũ sửa thường — N2 thêm baoThu; N9 khớp kenhId của KENH-1a) ==
 Kết quả trên GỐC (bài HEAD): 40 đạt · 1 hỏng — thoát 1
   ✗ N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b)
@@ -33,6 +43,6 @@ Kết quả trên HEAD: 41 đạt · 0 hỏng
 Kết quả trên GỐC: 1 đạt · 12 hỏng — thoát 1 (bản mẫu chưa có khung #mankhach → mọi ca hiển thị đỏ; "không lộ" xanh vì khung rỗng)
 Kết quả trên HEAD: 13 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh: TỔNG 395 đạt · 0 hỏng (trước 382)
 
-SỐ CA cong_cu/thu_MANKHACH2b.js: 72
+SỐ CA cong_cu/thu_MANKHACH2b.js: 79
 SỐ CA cong_cu/thu_QUET2b.js: 41
 SỐ CA ban_mau_pos/thu/thu_mankhach.js: 13
