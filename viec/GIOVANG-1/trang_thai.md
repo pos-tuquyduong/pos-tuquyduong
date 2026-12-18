@@ -69,18 +69,19 @@ Xem `ke_hoach.md` mục "Câu hỏi cho chủ quán" (Q1–Q4, mỗi câu có đ
 | `orders.js` F2 — tổng giảm theo dòng (Q2) | VS-TONG-GOP (C10b) |
 | `orders.js` — máy chủ tự tra giá | VS-TIN-MAN (C12) |
 | `orders.js` — phiên xét giờ TẠO (Q4) | BV-PHIEN-TAO (C30) |
-| `giuCho.js` taoPhien — MỘT mốc `now` cho giá phiên và `tao_luc`, đọc TRƯỚC kiểm PIN (soát v1 lỗi 1) | BV-MOC-PHIEN (C30d) |
+| `giuCho.js` taoPhien — MỘT mốc `now` cho giá phiên và `tao_luc`, đọc TRƯỚC kiểm PIN (soát v1 lỗi 1); hạn QR dựng từ chính `now` (soát v2) | BV-MOC-PHIEN (C30d) · VS-CHI-BO-TAOLUC (C30f) · BV-HET-GIAY (C30g) |
 | `kh/index.js` uuDaiGvSap — món, cỡ, chưa tới giờ, qua nửa đêm, đợt | BV-SAP (C17) · BV-SAP-CO (C21) · VS-SAP-CA-NGAY (C20b) · VS-SAP-NUA-DEM (C20e) · VS-SAP-BO-DOT (C20d) |
 | `kh/index.js` /gio-vang gia_mon · /quang-cao chữ "tới −X%" | BV-GIA-MON (C22) · VS-QC-CUNG (C28) |
-| `manKhach.js` cung_muc · `TrangRanh.jsx` "giảm đến" · `luat/gioVang.js` {phan_tram} | BV-MAN-CUNG-MUC (C27) · VS-MAN-MON-THEO-KHOA (C27, soát v1) · BV-TRANG-RANH (C27b) · BV-TIN-PT (C29) |
+| `manKhach.js` cung_muc · `TrangRanh.jsx` "giảm đến" · `luat/gioVang.js` {phan_tram} | BV-MAN-CUNG-MUC (C27) · VS-MAN-MON-THEO-KHOA (C27, soát v1) · BV-TRANG-RANH (C27b) · VS-TRANG-RANH-DAO (C27b vẽ thật, soát v2) · BV-TIN-PT (C29) |
 | `BanHang/tinh.js` mucGioVang — quầy xem trước theo mức món | VS-QUAY-PT-CHUNG (C15) |
 | `CaiDat/gioVangTinh.js` — "Áp cho các món đã chọn", thân lưu 6 khoá | BV-AP-PT (C5) · VS-LUU-THIEU-KHOA (C5) |
 
-Tên đột biến (35; soát v1 thêm BV-TRAN-MUC, BV-GOC-KHI-BAT, VS-GOC-THU-TU, BV-MOC-PHIEN, VS-MAN-MON-THEO-KHOA): BV-MUC-RIENG, VS-NOI-PT, VS-NOI-GIA,
+Tên đột biến (38; soát v1 thêm BV-TRAN-MUC, BV-GOC-KHI-BAT, VS-GOC-THU-TU, BV-MOC-PHIEN, VS-MAN-MON-THEO-KHOA; soát v2 thêm BV-HET-GIAY,
+VS-CHI-BO-TAOLUC, VS-TRANG-RANH-DAO): BV-MUC-RIENG, VS-NOI-PT, VS-NOI-GIA,
 BV-TRAN-MUC, VS-GOC-THU-TU, BV-GOC-KHI-BAT, VS-HAI-KHOA, BV-CO-GIAM, VS-CO-GIAM-CO-MUC, VS-PT-THAP-NHAT, VS-DUNG-DUOC-RIENG,
 BV-KIEM-LUU, VS-CO-GIA-CUNG, VS-GIA-BANG-GOC, VS-GIA-AM, VS-BO-SO-DOT, VS-CONG-HANG, VS-TONG-GOP, VS-TIN-MAN, BV-PHIEN-TAO, BV-SAP, BV-SAP-CO,
 VS-SAP-CA-NGAY, VS-SAP-NUA-DEM, VS-SAP-BO-DOT, BV-GIA-MON, VS-QC-CUNG, BV-MAN-CUNG-MUC, VS-MAN-MON-THEO-KHOA, BV-TRANG-RANH, BV-TIN-PT,
-BV-MOC-PHIEN, VS-QUAY-PT-CHUNG, BV-AP-PT,
+BV-MOC-PHIEN, BV-HET-GIAY, VS-CHI-BO-TAOLUC, VS-TRANG-RANH-DAO, VS-QUAY-PT-CHUNG, BV-AP-PT,
 VS-LUU-THIEU-KHOA.
 
 ## Phát hiện (phiên 2)
@@ -337,3 +338,25 @@ BÀI HỌC:
   - K1: thư / hợp đồng gửi App chỉ khẳng định luồng của App. Câu về luồng quầy phải ghi rõ "chỉ phiên quầy", và grep cổng chặn theo kênh (laPhienApp, PHIEN_APP_KHONG_TAO_LAI) trước khi viết.
   - K3: ghi "không dựng được tất định" chỉ sau khi đã thử móc mọi hàm module nằm giữa hai lần đọc giờ.
 ```
+
+## Vòng sửa 2 (sau soát v2) — 18.12.2026
+| Lỗi soát v2 | Đã làm | Bằng chứng |
+|---|---|---|
+| 1 hạn QR lệch phiên (NẶNG theo định nghĩa) | `server/utils/giuCho.js` taoPhien: `hetGiay` dựng TỪ CHÍNH `now` (`Date.parse(now + '+07:00')` + 10 phút) ngay dòng sau `const now = getNow()` — MỘT lần đọc giờ cho giá phiên, `tao_luc`, `het_han` và hạn QR; chú thích sai cũ đã xoá | C30g (so BẰNG, không ±) · BV-HET-GIAY BẮT |
+| 2 thư App / hợp đồng nói quá sang App | v62 + thư mục 4: tiền về TRONG HẠN phiên giữ giá đã báo; phiên App hết hạn → tiền vào tài khoản, không đơn (thanh-toan.js `PHIEN_APP_KHONG_TAO_LAI`, `vaoViDuoc`); chỉ phiên QUẦY xác nhận tay muộn | `thu_HOPDONG_KH.js` 225·0 · C26 |
+| 3 C27b dò chuỗi | C27b VẼ THẬT TrangRanh.jsx (esbuild + renderToStaticMarkup, khuôn thu_KHODONVI1.js T13j): khác mức → "giảm đến 50%", cùng mức → "giảm 20%" | BV-TRANG-RANH · VS-TRANG-RANH-DAO (đảo điều kiện) BẮT |
+| 4 `taoLuc: now` chưa có phép canh | móc `dotGiam.docDotChay` (chạy trong taoDon, giữa lúc đọc `now` và readFlashState) đổi đồng hồ → C30f tất định; xoá câu CHƯA KIỂM sai của vòng 1 | VS-CHI-BO-TAOLUC BẮT |
+| 5 code chết tinh.js | `mucGioVang` chỉ đọc `mon_gia`; `flashChay = is_flash_now && co_giam`; bỏ ca C15b; build `dist` | C15 · VS-QUAY-PT-CHUNG (neo mới) BẮT |
+
+**Sửa câu cũ (K1):** dòng "CHƯA KIỂM (vòng 1) … `taoLuc: now` không bắt được tất định" ở mục Vòng sửa 1 là SAI — đã dựng được (C30f). Giữ dòng cũ
+để đối chiếu, dòng này thay nó.
+
+**Nghi ngờ soát v2 — không sửa trong vòng này, có lý do:**
+- Quét cả `pos_products` khi Giờ vàng BẬT: một câu SELECT ba cột, không lọc — chưa đo trên Turso. Lọc `IN (khoá)` thêm code dựng tham số; để chủ
+  quán quyết nếu thấy chậm (Phát hiện).
+- `uu_dai_gv_sap` so với đợt đang chạy lúc gọi /menu — thư App đã ghi đây chỉ là giá báo trước; đặt đơn luôn tính lại ở máy chủ.
+
+## Phát hiện (vòng sửa 2)
+- **Hiệu năng (chưa đo):** khi Giờ vàng bật, `readFlashState` đọc giá gốc mọi món (`flashState.js` giaGocTheoKhoa) ở mỗi đơn / tính thử / menu /
+  màn khách. Nếu Render → Turso thấy chậm: đổi sang `WHERE … IN (khoá đã tích)` hoặc chỉ đọc khi đang chạy / sắp chạy.
+- **Bài thử khung giờ QR:** `thu_P3.js` A1 so hạn phiên ±5 s, không so hạn QR = hạn phiên; nay C30g của GIOVANG-1 khoá điều này cho đường `taoPhien`.
