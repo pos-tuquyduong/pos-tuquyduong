@@ -213,6 +213,8 @@ nên "chỉ khi có mục gia" sẽ làm sai luật an toàn. Màn Cài đặt c
 
 **Giữ, có lý do:** `settings.js` vế `typeof settings.flash_mon_gia !== 'string'` — không thừa: `docMonGia` gọi `JSON.parse(chu)`, mà
 `JSON.parse(['{"a_1":{"pt":20}}'])` ép mảng một phần tử thành chuỗi và ĐỌC ĐƯỢC → mảng sẽ lọt cổng và ghi vào CSDL dạng không phải chuỗi.
+(SỬA ở vòng sửa 4 — câu cuối SAI: mọi giá trị ghi qua `String(value)` (settings.js:339), nên mảng lọt cổng vẫn ghi ra chuỗi JSON đúng, không
+hỏng CSDL. Vế typeof vẫn giữ: cổng chỉ nhận đúng kiểu hợp đồng (chuỗi), không nhận kiểu "tình cờ ép ra chuỗi đúng"; khoá bằng C2d + VS-BO-TYPEOF.)
 
 **CHƯA KIỂM (vòng 1):** riêng vế `taoLuc: now` (bỏ nó, giữ `now` trước PIN) không bắt được tất định — hai lần đọc giờ chỉ cách nhau vài truy vấn
 trong `taoDon`; BV-MOC-PHIEN đưa NGUYÊN bản gốc trở lại (mốc sau PIN) thì BẮT. Nhánh vẽ của GioVang.jsx (chữ đỏ "không thấp hơn giá bán", nút
@@ -497,3 +499,22 @@ BÀI HỌC:
     khi viết lý do. Người soát vòng sau cũng phải đọc lại, không chép lập luận của vòng trước.
   - K1: sau mỗi vòng sửa, cập nhật cả mục "Bộ kiểm" của bang_chung_do.txt, không chỉ trang_thai.md.
 ```
+
+## Vòng sửa 4 (sau soát v3 — chỉ lỗi NHẸ, LUAT §6.5: chat soát thay, không gọi agent soát nữa) — 18.12.2026
+| Lỗi soát v3 | Đã làm | Bằng chứng |
+|---|---|---|
+| 1 GioVang.jsx không có bài vẽ | Tách phần vẽ thành `BangGioVang` (export có tên, nhận `st, setSt, mon, trangThai, loi, dangLuu, luu`) khỏi phần tải / lưu của `GioVang` — hành vi không đổi; build `dist`. Ca C5c VẼ THẬT (khung `veJsx` chung, gom từ C27b): chữ đỏ "không thấp hơn giá bán 30.000đ", B 24.000đ, sau Áp 50 % → hai món 15.000đ, hết chữ đỏ, có nút Áp | C5c (đỏ trên code vòng 2: "Element type is invalid") · BV-VE-THE-GV ("luôn trả null") · VS-CHU-DO-GV (`>=` → `>`) BẮT |
+| 2 vế typeof không có ca + lý do sai | Giữ vế; sửa câu lý do ở mục Vòng sửa 1 (ghi rõ chỗ sai: settings.js:339 ép `String()`); ca C2d gửi MẢNG thật → 400 | C2d · VS-BO-TYPEOF BẮT |
+| 3 bang_chung_do.txt "Bộ kiểm" số cũ | Cập nhật mục Bộ kiểm: --day-du + đột biến ở HEAD vòng 4, kèm dãy số các lần trước | bang_chung_do.txt |
+
+Soát v3 lỗi 1 nói "bấm Áp thì giá sau đổi": vẽ tĩnh (renderToStaticMarkup) không bấm được — C5c vẽ trạng thái SAU phép `apPtChung` (phép nút Áp gọi,
+GioVang.jsx `onClick={() => setSt(apPtChung(st, st.ptChung))}`); dây nối nút → phép tính chưa có ca → **CHƯA KIỂM**, chủ quán thử tay (mục báo cáo).
+
+**Phát hiện (vòng sửa 4, từ soát v3):**
+- Nhánh dạng /flash cũ ở `client/src/pages/BanHang/tinh.js` (mucGioVang, flashChay) + ca C15b khoá đường máy chủ không còn trả (`/flash` luôn có
+  `mon_gia`). Dọn chung với bài cũ `thu_BH1.js` D11 / D12 ở một việc sau (cần `## Bài thử cũ sửa`, LUAT §6.9).
+- Q4 + đổi cấu hình GIỮA phiên: chủ quán đổi mức / tắt Giờ vàng trong 10 phút phiên chờ → lúc chốt `orders.js` đọc cấu hình HIỆN TẠI theo giờ tạo
+  phiên → tổng lệch → 400 (orders.js "không khớp tổng đơn hàng thật") → phiên lỗi dù khách đã trả. Khuôn có sẵn với mọi lần đổi giá / đổi đợt, không do
+  việc này sinh; câu "vẫn giữ giá đã báo" trong thư App đúng khi cấu hình không đổi giữa phiên. Đề xuất việc sau: lưu giá phiên / so theo bản chụp.
+
+SOÁT LẦN CUỐI: chat soát thay

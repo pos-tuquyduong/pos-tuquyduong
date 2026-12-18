@@ -4,7 +4,8 @@ Cách chạy gốc: python3 viec/GIOVANG-1/dot_bien.py --goc 9588a9a <bài>
 (trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm).
 
 ══ Bài MỚI cong_cu/thu_GIOVANG1.js ══
-GỐC 9588a9a: 4 đạt · 61 hỏng · Tổng 65 ca (thoát 1) — chạy lại sau vòng sửa soát v2 (thêm C30f · C30g; C27b đổi sang VẼ THẬT; C15b GIỮ —
+GỐC 9588a9a: 4 đạt · 63 hỏng · Tổng 67 ca (thoát 1) — chạy lại sau vòng sửa 4 (soát v3: thêm C2d mảng thật, C5c vẽ thật thẻ Cài đặt).
+  Lần trước: 4 đạt · 61 hỏng · Tổng 65 ca — chạy lại sau vòng sửa soát v2 (thêm C30f · C30g; C27b đổi sang VẼ THẬT; C15b GIỮ —
   bỏ nhánh /flash cũ làm đỏ bài cũ thu_BH1.js D11, nên không áp; lần chạy giữa chừng không C15b: 3 đạt · 61 hỏng · 64 ca).
   Các lần trước: bài 63 ca (soát v1, thêm C1b · C1c · C2c · C30d · C30e; siết C12, C27) → 4 đạt · 59 hỏng; bài 58 ca → 4 đạt · 54 hỏng; bài 56 ca (trước C13b / C13c) → 4 đạt · 52 hỏng.
   Xanh trên gốc chỉ 4 ca "phải KHÔNG đổi" (K5): C3 (ngưỡng pt 1 · 90 · gia 1 → 200 — gốc chưa kiểm khoá mới nên lưu được), C3b (lưu kiểu cũ
@@ -44,7 +45,12 @@ GỐC 9588a9a: 4 đạt · 61 hỏng · Tổng 65 ca (thoát 1) — chạy lại
   ✗ C30g phiên QR tạo 20:59:59 (đồng hồ chạy 2 giây trong lúc tính giá): hạn QR gửi cổng = het_han phiên (21:09:59) ĐÚNG BẰNG; phiên 24.000  — 2027-04-05T21:10:01 1806934201 [1806934201] 30000
   C30g trên code vòng 1 (đột biến BV-HET-GIAY = đúng dòng hetGiay của vòng 1): ĐỎ. C30f trên code vòng 1 xanh (vòng 1 đã có taoLuc: now) —
   ca này khoá vế đó: VS-CHI-BO-TAOLUC (bỏ riêng taoLuc) ĐỎ.
-HEAD (soát v2): 65 đạt · 0 hỏng. (Soát v1: 63 đạt · 0 hỏng; trước soát v1: 58 đạt · 0 hỏng.)
+  Ca thêm ở vòng sửa 4 (soát v3), dòng đỏ trên gốc:
+  ✗ C2d gửi MẢNG thật [chuỗi JSON đúng] → 400 CAI_DAT_KHONG_HOP_LE, khoá cũ còn nguyên  — HTTP 200
+  ✗ C5c thẻ Giờ vàng vẽ thật: A giá còn lại = giá bán → "không thấp hơn giá bán 30.000đ"; B → 24.000đ; Áp 50 % → A, B 15.000đ, hết chữ đỏ; có nút Áp  — LỖI Build failed with 1 error:
+  C5c đỏ CẢ trên code vòng 2 (ec898a98, trước khi tách BangGioVang): 66 đạt · 1 hỏng — "Element type is invalid". C2d xanh trên code vòng 2 (vế typeof
+  đã có) — ca khoá vế đó: VS-BO-TYPEOF ĐỎ.
+HEAD (vòng sửa 4): 67 đạt · 0 hỏng. (Soát v2: 65 đạt · 0 hỏng.) (Soát v1: 63 đạt · 0 hỏng; trước soát v1: 58 đạt · 0 hỏng.)
 
 ══ Bài CŨ đổi — LUAT §6.7 (danh sách trắng thêm trường phiếu ghi, vẫn so BẰNG) ══
 GỐC 9588a9a — mỗi bài đỏ ĐÚNG ca vừa đổi (bộ khoá gốc thiếu trường mới):
@@ -63,10 +69,12 @@ HEAD: mọi bài 0 hỏng (số ca dưới).
   thu_HANCHO1.js M4 đỏ ở lần chạy đầu trên code mới (thẻ Giờ vàng mới không hiện "Máy chủ chậm" + "Thử lại") → GioVang.jsx dùng ThuLai. HEAD 54 đạt · 0 hỏng.
 
 ══ Bộ kiểm ══
-  node kiem_tra_truoc_khi_giao.js --day-du (HEAD 953fe4d, kho đủ lịch sử): PASS 243 · FAIL 0 · CẢNH BÁO 2.
-  python3 viec/GIOVANG-1/dot_bien.py: ĐỐI CHỨNG XANH 58 · 0 — TỔNG 30 đột biến · BẮT 30 · SỐNG 0 · HỎNG 0 · LẠC 0.
+  node kiem_tra_truoc_khi_giao.js --day-du (HEAD a36f3487, vòng sửa 4): ĐẾM_DAYDU_CHO.
+  python3 viec/GIOVANG-1/dot_bien.py (HEAD a36f3487): ĐỐI CHỨNG XANH 67 · 0 — TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.
+  Các lần trước: --day-du 953fe4d / 7624ccd7 / 485fe94b PASS 243 · FAIL 0; đột biến 30/30 (58·0) → 35/35 (63·0) → 38/38 (64·0).
+  Bài cũ dò chữ GioVang.jsx sau khi tách BangGioVang: thu_GIAODIEN5.js 81·0 · thu_HANCHO1.js 54·0.
 
-SỐ CA cong_cu/thu_GIOVANG1.js: 65
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 44
