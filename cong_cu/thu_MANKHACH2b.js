@@ -218,6 +218,7 @@ async function main() {
   ];
   const sdtTM = await khach(31337);
   for (const [g, tk, lt, pt2, thua, vaoTk] of BANG) {
+    await baoThu(q1, null, null);   // đổi giá giữa chừng không phải luồng quầy — xoá bước cũ để mỗi dòng bảng tính từ đầu
     await datGia(g);
     const r = await baoThu(q1, tk ? coTK(sdtTM) : vangLai(), { cach: 'tien_mat', khach_dua: 0 });
     const s = await tt(q1), t = s.thu || {};
