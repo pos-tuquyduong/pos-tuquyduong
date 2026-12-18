@@ -46,6 +46,11 @@
     cong_cu/thu_P20.js:496, cong_cu/thu_P26c.js:12, cong_cu/thu_P26c.js:388, cong_cu/thu_P26c.js:1034, cong_cu/thu_THONGBAOKM2.js:327` —
     cả hai ở file việc này không đụng, không file nào của DONVI-1 trong danh sách.
   - Vòng sửa 2 không đụng `client/src/` → không build lại.
+- 18.12.2026 — sau **vòng sửa 3** (bài 4c279262 + 02c970c4, bộ kiểm b8131579; code chạy thật không đổi so với vòng 2), lượt chạy thật:
+  - `node cong_cu/thu_DONVI1a.js` → **65 đạt · 0 hỏng**; gốc e9d3878 → 2 · 63. `node cong_cu/thu_NHATKYCAIDAT1.js` → **83 đạt · 0 hỏng**; gốc → 81 · 2.
+  - `python3 viec/DONVI-1/dot_bien.py` → đối chứng xanh 65/65 và 83/83; **66 đột biến · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+  - `npm test -- --day-du` → **PASS 245 · FAIL 0 · CẢNH BÁO 2** (thêm 1 phép: `bài chạy thật cong_cu/thu_NHATKYCAIDAT1.js xanh (2.8 s)`); hai cảnh
+    báo y như vòng 2 (`packages.js:201`; chú thích số dòng cứng 6 chỗ ở file việc này không đụng).
 
 ### Chỗ vá → đột biến (cổng A17 / A18)
 | Chỗ vá | Đột biến |
