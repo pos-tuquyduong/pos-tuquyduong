@@ -7,7 +7,7 @@
  * - Nhật ký = dòng pos_yeu_cau (ai làm / ai duyệt / lý do / giờ getNow); ghi xong thêm point_tx_id | grant_id vào du_lieu (cùng giao dịch).
  */
 const tinh = require('./tinh');
-const { normalizePhone, coTaiKhoan } = require('../utils/helpers');
+const { normalizePhone } = require('../utils/helpers');
 const { phatVoucher } = require('../utils/voucherCode');
 
 const LOAI_DONG = 'quan_tang';   // loại dòng sổ điểm + nguồn voucher — giá trị mới của HOP_DONG_API_KH.md v62
@@ -21,15 +21,16 @@ async function tranTang(q) {
   const v = (await q.queryOne('SELECT value FROM pos_settings WHERE key = ?', [tinh.KHOA_TRAN_TANG]))?.value;
   return tinh.tranHopLe(v) ? Number(v) : tinh.TANG_TAY.DIEM_TOI_DA;
 }
-/** SĐT còn là tài khoản (không khoá ẩn danh XOA-) và có hồ sơ khách. */
-const coKhach = async (q, sdt) => coTaiKhoan(sdt) && !!(await q.queryOne('SELECT 1 AS c FROM pos_customers WHERE phone = ?', [sdt]));
+/** Có hồ sơ khách với ĐÚNG SĐT này. Khách đã xoá tài khoản: dòng khách đổi SĐT thành khoá XOA-<id> — SĐT cũ không còn khớp; khoá XOA-<id> gửi lên
+ *  bị chuẩn hoá (bỏ '-') trước khi tra nên cũng không khớp (bài thử N1c dựng khoá thật). */
+const coKhach = async (q, sdt) => !!sdt && !!(await q.queryOne('SELECT 1 AS c FROM pos_customers WHERE phone = ?', [sdt]));
 const docMau = (q, id) => q.queryOne('SELECT * FROM pos_mau_voucher WHERE id = ? AND bat = 1', [id]);
 
 /** Kiểm lúc xin / làm thẳng (khuôn duLieu.kiemViec) → { sdt, lyDoMa, lyDo, duLieu } | { loi }. */
 async function kiem(q, b) {
   const t = tinh.kiemTang(b);
   if (t.loi) return t;
-  const sdt = typeof b.phone === 'string' && coTaiKhoan(b.phone.trim()) ? normalizePhone(b.phone.trim()) : null;
+  const sdt = typeof b.phone === 'string' ? normalizePhone(b.phone.trim()) : null;
   if (!(await coKhach(q, sdt))) return KHONG_KHACH;
   if (t.kieu === 'diem') {
     const tran = await tranTang(q);
