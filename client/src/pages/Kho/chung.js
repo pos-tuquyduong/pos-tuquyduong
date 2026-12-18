@@ -41,6 +41,9 @@ export const DON_VI_MON_MOI = 'ly';
 /** Nhóm Topping = nhóm cố định — máy chủ đánh dấu co_dinh trong nhom_mon (utils/topping.js MA_NHOM_CO_DINH), màn không chép mã nhóm. */
 export const laNhomTopping = (dl, ma) => !!dl.nhom_mon.find((n) => n.ma === ma)?.co_dinh;
 /** KHO-MON-1 — dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
+/** DIEM-HESO-2: các mức hệ số điểm của ô chọn — cùng trần HE_SO_DIEM_TOI_DA ở máy chủ (utils/diemThat.js; máy chủ kiểm, ô chỉ để chọn). */
+export const HE_SO_DIEM = [1, 2, 3, 4, 5];
+
 export function oCua(sp, dl) {
   const laTp = laNhomTopping(dl, sp?.category);
   // Dữ liệu cũ: id trong danh sách mà món đó KHÔNG CÒN là topping → rơi ngay lúc nạp (cùng vị từ quầy / máy chủ: la_topping) — người dùng không có chip
@@ -58,6 +61,7 @@ export function oCua(sp, dl) {
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     co_nhieu: (sp?.co || []).length > 0, co: (sp?.co || []).map((c) => ({ ma: c.ma, gia: String(c.gia), he_so: String(c.he_so) })),   // CO-LY-1: cỡ khác cỡ gốc
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
+    he_so_diem: Number(sp?.he_so_diem) || 1,   // DIEM-HESO-2: ×1 … ×5 (máy chủ kiểm); món cũ / món mới = 1
     cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
     mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],

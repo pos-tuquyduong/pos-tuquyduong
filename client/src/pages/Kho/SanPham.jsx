@@ -25,7 +25,7 @@ import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import BangCo from './BangCo';   // CO-LY-1
-import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, HE_SO_DIEM, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
 
@@ -203,6 +203,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     if (khac('is_active')) b.is_active = f.is_active ? 1 : 0;
     if (khac('cach_pha')) b.cach_pha = buocCuaO(f.cach_pha);   // HUONG-DAN-PHA-1: ngoài khối chủ quán — ai sửa được món thì sửa được cách pha
     if (khac('price') && f.price !== '') b.price = Number(f.price);
+    if (khac('he_so_diem')) b.he_so_diem = f.he_so_diem;   // DIEM-HESO-2
     if (laTp) {
       if (khac('ban_rieng') || khac('gia_ban_rieng')) b.gia_ban_rieng = f.ban_rieng ? Number(f.gia_ban_rieng) : null;
       if (khac('mon_duoc_them')) b.mon_duoc_them = f.mon_duoc_them;
@@ -274,6 +275,10 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
           <label>{laTp ? 'Giá thêm vào ly (đồng / phần)' : 'Giá bán (đồng)'}
             <input className="input" id="kho-o-gia" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
           {sp && <GiaTheoHang spId={sp.id} dl={dl} coDoi={khac('price') || khac('co_nhieu') || khac('co')} />}
+          <label>Hệ số điểm (khách mua món này được điểm gấp mấy lần)
+            <select className="input" id="kho-o-he-so-diem" value={f.he_so_diem} onChange={(e) => doi({ he_so_diem: Number(e.target.value) })}>
+              {HE_SO_DIEM.map((n) => <option key={n} value={n}>×{n}{n === 1 ? ' (thường)' : ''}</option>)}
+            </select></label>
         </div>
         {chiTiet && <>
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>
