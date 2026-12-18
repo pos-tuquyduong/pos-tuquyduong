@@ -18,6 +18,7 @@ VT, VD, VR, TT = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/du
 NC, ST, DS, XT = 'server/nang_cap/098_tang_tay.js', 'server/routes/settings.js', 'server/utils/doiSoat.js', 'server/utils/xoaTaiKhoan.js'
 BB = 'cong_cu/gia_lap/bat_bien.js'
 CU, TK, DSJ, SJ = 'client/src/pages/Customers.jsx', 'client/src/components/TangKhach.jsx', 'client/src/components/DoiSoat.jsx', 'client/src/pages/Settings.jsx'
+CDV = 'client/src/pages/Viec/CaiDatViec.jsx'
 B = 'thu_TANGTAY1.js'
 
 CONG = "(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined ? QUYEN_TANG(req, res, next) : next())"
@@ -28,7 +29,9 @@ PHAT = "nguoi });\n  await tx.run(\"UPDATE pos_yeu_cau SET du_lieu = json_set(du
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
   # ── quyền: ô "Ai được làm gì" (cachLamLoai) · cổng route trước mật khẩu · chỉ quản lý làm thẳng · PIN chủ quán ──
-  ('BV-quyen', [(VD, 'quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined', 'quyen ? true : undefined', 1)], r'✗ N2g ', B),
+  ('BV-quyen', [(VD, "quyen && vaiTro === 'manager' ? await coQuyen(csdl, vaiTro, quyen) : undefined", "quyen && vaiTro === 'manager' ? true : undefined", 1)], r'✗ N2g ', B),
+  ('BV-tra-ma-truoc-quyen', [(VR, '&& await daGhi(csdl, theo)) return next();', '&& false) return next();', 1)], r'✗ N3k ', B),
+  ('BV-than-truoc-pin', [(VD, "  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;", '', 1)], r'✗ N3a2 ', B),
   ('BV-cong-route', [(VR, CONG, 'next()', 1)], r'✗ N2e ', B),
   ('VS-nv-lam-thang', [(VT, "vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", "vaiTro !== 'owner' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", 1)],
    r'✗ N2f ', B),
@@ -60,17 +63,21 @@ DOT_BIEN = [
   ('VS-nuot-loi-voucher', [(TT, PHAT, "nguoi }).catch(() => ({ grant_id: null }));\n  await tx.run(\"UPDATE pos_yeu_cau SET du_lieu = json_set(du_lieu, '$.grant_id'", 1)],
    r'✗ N3i ', B),
   ('VS-mot-gd', [(TT, 'const r = await tx.run(`INSERT INTO pos_point_transactions', "const r = await require('../database').run(`INSERT INTO pos_point_transactions", 1)],
-   r'✗ N', B),
+   r'✗ N2b ', B),
   # ── Đối soát · I8 · xoá tài khoản ──
   ('BV-doi-soat', [(DS, QT, QT.replace("'duyet'", "'khong_co'"), 1)], r'✗ N4a ', B),
   ('VS-doi-soat-ngay-xin', [(DS, "WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY",
                              "WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xin_luc) BETWEEN ? AND ? AND 0 ORDER BY", 1)], r'✗ N4a ', B),
+  ('BV-i8', [(BB, "      AND NOT (COALESCE(type, '') = 'quan_tang' AND order_id IS NULL AND points > 0)", '      AND 1', 1)], r'✗ N6d I8 trên kho', B),
   ('VS-i8-noi', [(BB, "= 'quan_tang' AND order_id IS NULL AND points > 0)", "= 'quan_tang' AND points > 0)", 1)], r'✗ N6d ', B),
+  ('VS-de-biet-tat', [(VT, "macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },\n  giao_viec",
+                      "macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 240, im_ngoai_gio: 0 } },\n  giao_viec", 1)], r'✗ N2d2 ', B),
   ('BV-xoa-tk', [(XT, "'kim_cuong', 'tang_tay')", "'kim_cuong')", 1)], r'✗ N6g ', B),
   # ── màn quầy (đọc nguồn): nút · cách làm → PIN / mật khẩu · khối Đối soát · ô trần chỉ chủ quán ──
   ('BV-nut-tang', [(CU, "{kh.id && kh.phone && nutPanel('tang', 'Tặng')}", '{null}', 1)], r'✗ T1 ', B),
   ('VS-xac-nhan-mot-kieu', [(TK, "cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }", '{ mat_khau: xacNhan }', 1)], r'✗ T2 ', B),
   ('BV-khoi-doi-soat', [(DSJ, 't?.quan_tang?.so_lan > 0 && (', 'false && (', 1)], r'✗ T3 ', B),
+  ('BV-o-de-biet', [(CDV, '(!l.khoaAiDuyet || l.quyen)', '!l.khoaAiDuyet', 1)], r'✗ T5 ', B),
   ('BV-o-tran-chi-chu', [(SJ, '              {isAdmin && (\n                <div', '              {(\n                <div', 1)], r'✗ T4 ', B),
 ]
 
