@@ -54,7 +54,7 @@ function kiemO(b, coTen) {
   return { sach };
 }
 
-const hoDangDung = async (q) => new Set((await duLieu.dsHo(q)).filter((h) => h.dang_dung).map((h) => h.id));
+const hoDangDung = async (q) => new Set([1, ...(await q.query('SELECT id FROM pos_ho_kd WHERE dang_dung = 1')).map((h) => Number(h.id))]);   // hộ 1 luôn dùng
 
 /** Hộ `id` đang được dùng: trong lịch, là hộ mặc định, hoặc đang được đổi tay tới. → câu lỗi | null. */
 async function hoDangDuocDung(q, id) {
@@ -70,7 +70,7 @@ async function kiemLuuLich(q, b) {
   const dung = await hoDangDung(q);
   const k = kiemLich(b.lich, dung);
   if (k.loi) return k;
-  const macDinh = b.mac_dinh === undefined ? 1 : Number(b.mac_dinh);
+  const macDinh = b.mac_dinh === undefined ? (await duLieu.docCauHinh(q)).macDinh : Number(b.mac_dinh);   // không gửi → giữ hộ mặc định đang dùng
   if (!dung.has(macDinh)) return { loi: { code: 'HO_KHONG_DUNG', error: 'Hộ mặc định không có hoặc đang tắt' } };
   return { lich: k.sach, macDinh };
 }
