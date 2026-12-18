@@ -86,3 +86,105 @@ VS-LUU-THIEU-KHOA.
   Danh sách món GIẢM THẬT là `gia_mon[]`. Đã ghi trong "Ghi chú v62".
 - Kho của máy mây mở dạng NÔNG: ba bài cũ (BH2 · SAOLUUDEM1 · NDAPI1) đỏ vì thiếu commit xa (`cbbb809`), không vì code — `--unshallow` xong thì xanh.
   Đề xuất (ngoài Phạm vi, khung đóng băng): bộ kiểm in rõ "kho nông — chạy git fetch --unshallow" thay cho "git lỗi" / "không đo được".
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent riêng, chỉ đọc; chép nguyên văn)
+
+Tóm lại: mình chấm KHÔNG ĐẠT. Đường bán chính tính giá đúng: 58/58 ca xanh trên HEAD, 54 ca đỏ trên gốc, đột biến bắt đúng chỗ. Nhưng còn 1 lỗ nhỏ ở đường tiền khi chốt phiên, 1 ngưỡng chưa có ca thử, và vài câu trong thư App, hợp đồng, kế hoạch sai với code.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/giuCho.js:91 + :100 (đường tiền; hiếm; không phải lỗi mới mà là chỗ Q4 còn hở) — K4
+   - Giá phiên được tính lúc getNow() ở dòng 91, gọi taoDon mà KHÔNG truyền taoLuc.
+   - tao_luc lại lấy getNow() ở dòng 100, SAU vòng kiểm PIN bcrypt ở dòng 94–99.
+   - Q4 (orders.js:819) xét Giờ vàng lúc chốt theo tao_luc. Mốc mở hoặc đóng Giờ vàng rơi đúng giữa hai lần đọc giờ → phien.tong ≠ tổng lúc chốt → 400 ở orders.js:1102 → phiên 'loi' trong khi khách đã trả.
+   - Cửa sổ chỉ cỡ thời gian kiểm PIN, nhỏ hơn hẳn trước Q4 (trước là cả 10 phút). Nhưng câu "giá khách thấy lúc đặt = giá chốt" chưa kín.
+   - Cách vá: lấy now MỘT lần trước taoDon và truyền { chiTinh, kenh, taoLuc: now }. Lỗ này cũng có sẵn ở đợt giảm lúc nửa đêm (orders.js:809).
+2. viec/GIOVANG-1/TRA_LOI_POS_GIOVANG1.md:36-37 + lập luận an toàn Q4 ở phiếu — K1 + K5
+   - Câu "Phiên hết hạn (10 phút) không trả thì không có đơn nào mang giá Giờ vàng sau giờ" SAI với một đường.
+   - Đường đó: quầy xác nhận tay muộn (thanh-toan.js:136-140, muon = true) → chotPhien → taoDon với taoLuc (giuCho.js:196). Kết quả: đơn mang giá Giờ vàng được tạo vài giờ sau.
+   - Hành vi này hợp lý, vì tiền đã về đúng số đã báo; trước đây đường này còn kẹt ở chỗ lệch tổng orders.js:1102.
+   - Nhưng chưa có ca nào: C30b chỉ thử chốt thường bị 409. Cần một ca chốt muộn, và sửa lại câu trong thư App.
+3. server/utils/flashState.js:15,48 — K3
+   - Trần MUC_TOI_DA = 500 (kế hoạch ghi "≤ 500 mục") không có ca ngay trên / ngay dưới ngưỡng.
+   - Đột biến của mình bỏ hẳn dòng 48 → bài thử SỐNG (xanh trọn).
+4. server/utils/flashState.js:100 so với ke_hoach.md Phần 2 — K1 + hiệu năng
+   - Kế hoạch ghi "chỉ đọc bảng món khi có mục gia (dữ liệu cũ: không thêm truy vấn)".
+   - Code đọc TOÀN BỘ pos_products mỗi lần readFlashState, hễ product_keys không rỗng, kể cả khi Giờ vàng đang TẮT. Hàm này chạy ở mọi POST /orders, tinh-thu, /menu, màn khách, /flash, tin tự báo — thêm một lượt gọi Turso mỗi lần.
+   - Đọc hỏng thì F2 nuốt lỗi (orders.js:833-836) → đơn bán giá thường, không báo.
+   - Đổi thiết kế này không ghi vào trang_thai.md.
+5. Hợp đồng và thư App lệch code (lỗi nhẹ) — K1 / K4
+   - HOP_DONG_API_KH.md Ghi chú v62 ghi "`mon[]` giữ nguyên (mã các món có mức)". Thật ra là flash_product_keys (kh/index.js:203), gồm cả món tích mà không giảm; trang_thai.md Phát hiện ghi đúng, hợp đồng thì không.
+   - Câu "Đơn trả qua payOS: giá theo giờ TẠO phiên" thiếu: thật ra mọi phiên (tiền mặt, tài khoản, App) đều theo giờ tạo.
+   - Dòng NGAY đầu file vẫn 2026-12-17, trong khi v62 ghi 18.12.2026.
+6. cong_cu/thu_GIOVANG1.js ca C12 — K3 (lỗi nhẹ)
+   - Điều kiện `bg12.body?.tong === 24000 || bg12.status === 400` nới phần App: tên ca nói "→ 24.000" mà 400 cũng qua.
+   - Mình đã đo: bỏ vế `|| 400` thì bài vẫn xanh, nên hiện không che lỗi. Vẫn nên siết lại.
+
+NGHI NGỜ:
+- Nhánh đỏ "không thấp hơn giá bán" và nút "Áp" của GioVang.jsx không có bài thử vẽ (KHUON_LOI 11.11: phải khoá nhánh vẽ); chỉ gioVangTinh.js có ca thử.
+- Danh sách màn khách (manKhach.js:385, lọc theo dungDuoc) không có ca: đột biến đổi sang f.product_keys → SỐNG. Chỉ ảnh hưởng chữ hiện.
+- giaGocTheoKhoa ORDER BY is_active (flashState.js:66) không có ca: đột biến đảo thứ tự → SỐNG. Chỉ sai khi một mã món có cả bản đang bán lẫn bản đã tắt — khi đó `tru` của "giá còn lại" sai.
+- Topping bán riêng có "giá còn lại": `tru` tính theo giá topping trong ly (pos_products.price) rồi trừ vào gia_ban_rieng (kh/index.js:117, orders).
+  - Ví dụ: T 7.000, giá còn lại 3.000 → bán riêng 5.000 thành 1.000.
+  - Quyết định cỡ ly 11.12 chỉ nói cỡ, không nói bán riêng; chỉ được duyệt ngầm qua ca C14 của kế hoạch. Màn Cài đặt chỉ hiện giá trong ly.
+- GioVang.jsx:28 lọc price > 0 và chỉ món đang bán, nhưng st.chon vẫn giữ món đã tích mà không hiện. Với dữ liệu cũ có % chung = 0, ô của các món ẩn đó rỗng → Lưu báo "Mỗi món: % giảm từ 1 đến 90" cho món người dùng không thấy (gỡ được bằng nút "Áp"). Bộ đếm "· N món" cũng tính cả món ẩn.
+- C30 / C30b đỏ trên gốc vì gốc không có Giờ vàng nào (thiếu flash_mon_gia, % chung 0), không phải bằng chứng riêng cho Q4. Bằng chứng Q4 chỉ dựa vào BV-PHIEN-TAO — mình đã chạy lại: BẮT.
+- 3 luồng "phải KHÔNG bị chặn" ghi trong kế hoạch mục 4 chưa có ca riêng:
+  - đơn lấy từ gói 0đ: đọc code đúng (giaHang.js:35 `!(gia > 0)`)
+  - đơn thẻ / nạp / gift: đọc code đúng (orders.js:821, sx_product_type null → không có mức)
+  - Khôi phục flash_mon_gia từ nhật ký: đọc code đúng (cổng settings.js:194; nhatKyCaiDat khoiPhucDuoc đòi cu !== null)
+
+Đơn giản (mục 8):
+- flashState.js:100: chỉ đọc giá gốc khi enabled (màn Cài đặt chỉ cần m.gia / m.pt, không cần tru), hoặc lọc `IN (khoá)` thay vì quét cả bảng.
+- manKhach.js:384 gọi tomTatPt(f) hai lần → tách ra một lần.
+- settings.js:194 vế `typeof !== 'string'` thừa, vì docMonGia đã trả null cho mọi giá trị không phải chuỗi JSON đối tượng.
+- CaiDat/gioVangTinh.js:3 import từ pages/BanHang/tinh.js (màn này lấy hàm của màn kia) → nên đưa giaGioVangQuay vào utils/ (LUAT §3).
+- Ngân sách: 854 dòng thêm (không tính dist và viec/) so với "Vừa ~700"; trang_thai chưa ghi phần vượt.
+- Đối soát: phiếu NT4 chốt "không đổi đối soát", không thiếu quy tắc. Nhưng Q4 + chốt muộn (Lỗi 2) sinh đơn có flash_discount sau giờ Giờ vàng → nên ghi một dòng Phát hiện.
+
+Đã kiểm, KHÔNG thấy lỗi:
+- P1: client/src commit d105544e, sau đó build a540aebc; bundle index-BPtZ1bNt.js có "Áp cho các món đã chọn" và `cung_muc===!1?"đến "`.
+- P3 / P4: máy chủ tự tra giá (VS-TIN-MAN BẮT). flash_unit_price và Σ dòng = flash_discount (orders.js:826-831) khớp mọi chỗ đọc: hoaDon.js:114, tienDaTra.js:19/28, diemThat.js:33/94, nhanDiem.js:30, uuDai.js:69, donApp.js:287/571/573.
+- K4: 12 chỗ ở server đọc / tính Giờ vàng đều đã chuyển sang mức từng món:
+  - orders.js F2
+  - kh/index.js: uuDaiKhach, uuDaiGvSap, docGioVang, /gio-vang, /menu, /quang-cao
+  - manKhach.js
+  - thong_bao/luat/gioVang.js
+  - flash.js chỉ chuyển tiếp
+  - thong_bao/mo.js chỉ đọc giờ kết thúc
+  - giuCho.js đi qua taoDon (trừ Lỗi 1)
+- Client: tinh.js, GioVang, TrangRanh đã đổi; BanHangMoi, InvoicePrint, Orders dùng số máy chủ.
+- 7 bài cũ đổi danh sách trường vẫn so BẰNG; GIAODIEN5 chuyển chữ sang GioVang.jsx.
+
+NGHIỆM THU: 27/27 mục có bằng chứng · mục thiếu: không có.
+- NT1 (C1–C5, C3b, C4b) · NT2 (C6–C16) · NT3 (C17–C24) · NT4 (C25; không file đối soát nào trong diff) · NT5 (C26).
+- 9 ca số tay: C6 · C7 · C8 · C9 · C17 · C18 · C19 · C4 · C12.
+- Đột biến mỗi vế: 30 cái. Mình chạy lại BV-PHIEN-TAO, VS-TIN-MAN, VS-TONG-GOP, BV-KIEM-LUU: 4/4 BẮT, đối chứng 58·0.
+- Ca chat bắt buộc:
+  - C4 (45.600 / 11.400) · C10b giá lẻ (10.533 tính tay, đúng) · C21 (Lớn 30.000 / 14 %) · C30 · BV-PHIEN-TAO · C30b (20:59 / 21:09) · C28 (X 2 chữ số, ≤ 32 ký tự)
+  - luật an toàn: C13 / C13b / C13c / C14 + thư App dòng 33
+  - PHIEN_BAN 62 (C24) · 096 để trống ghi Phát hiện
+  - TrangRanh chỉ 1 dòng · tin tự báo không sửa mẫu (gioVang.js:16)
+- Thiếu bên ngoài danh sách nghiệm thu: 3 luồng K5 của kế hoạch (xem NGHI NGỜ) và ca chốt muộn (Lỗi 2).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test toàn bộ, cũng không chạy --day-du / thu_HOPDONG_KH.js — dựa vào bang_chung_do (PASS 243 · FAIL 0).
+- Chỉ chạy 4/30 đột biến của nhánh, cộng 4 đột biến tự viết (scratchpad, bản chép tạm): X-TRAN-500, X-MAN-MON, X-GOC-THU-TU SỐNG; X-C12-APP-CHAT SỐNG (nghĩa là C12 không che lỗi).
+- Không đo được thời gian truy vấn thêm trên Turso, giao diện trên điện thoại, hay ca tranh mốc phút trên Turso thật.
+- `node tu_chay/cong.js tinh` chỉ đỏ A19 / A20 — bình thường ở bước này (chưa soát bảo mật, chưa có HEAD ĐÃ KIỂM).
+- Soát bảo mật (8b) chưa làm — việc riêng.
+
+BÀI HỌC:
+- KHOÁ (bài thử):
+  - ca 500 / 501 mục cho cổng lưu flash_mon_gia
+  - ca xác nhận tay muộn phiên quầy tạo trong Giờ vàng → đơn mang giá Giờ vàng
+  - ca màn khách `mon` chỉ gồm món giảm thật
+  - ca hai bản món cùng mã (đang bán / đã tắt) cho giá gốc của "giá còn lại"
+  - siết C12 bỏ `|| 400`
+- NGUYÊN TẮC (KHUON_LOI):
+  - K4: "xét theo giờ TẠO X" → mốc dùng để TÍNH phải là CHÍNH mốc GHI (một biến now trước mọi phép tính); grep mọi getNow() trong hàm tạo phiên.
+  - K1: lời an toàn kiểu "phiên chỉ sống N phút" phải grep mọi đường chốt kiểu muộn (muon / xác nhận tay / webhook muộn) trước khi viết vào thư App.
+  - K1: code đổi thiết kế so với kế hoạch (vd truy vấn luôn chạy) phải ghi lại vào trang_thai.
+```
