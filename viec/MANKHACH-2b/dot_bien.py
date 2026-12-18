@@ -84,7 +84,7 @@ DOT_BIEN = [
   ('VS-KHOA-GIU-BUOC', [(TH, KHOA_THU, "return truoc.khoa === khoa ? truoc : { ...truoc, khoa };", 1)], r'✗ A9 ', B),
   ('BV-KHOA-THEO-KHOA', [(TH, KHOA_THU, "return truoc;", 1)], r'✗ A9c ', B),
   ('BV-BH-CHINH-KHOA', [(BH, "  if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu));", "", 1)], r'✗ E7 ', B),
-  ('BV-DAT-LAI-BUOC', [(BH, " setBuocThu((b) => ({ ...b, buoc: null }));", "", 1)], r'✗ E8 ', B),
+  ('BV-BO-TRU-XOA-BUOC', [(BH, " setBuocThu((b) => ({ ...b, buoc: null }));", "", 1)], r'✗ E8 ', B),
   ('VS-GAN-SAU-AWAIT', [(MK, GAN_TRUOC, "", 1), (MK, "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n",
                          "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n" + GAN_TRUOC, 1)], r'✗ C19 ', B),
   ('BV-THAN-CHI-THE', [(MK, " && !than.membership_buy)) {", ")) {", 1)], r'✗ C20 ', B),
