@@ -255,7 +255,7 @@ async function main() {
   k('T1a mọi router.put/post/delete trong 24 file cửa Cài đặt đã xếp loại (cửa mới chưa xếp → đỏ)', lac.length === 0, lac.join(' · '));
   k('T1b mọi cửa GHI (~80) có dấu nhật ký trong câu route hoặc hàm phụ ghi qua nk.ghi', thieu.length === 0, `${thieu.length} thiếu: ${thieu.join(' · ')}`);
   k('T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)', khongCo.length === 0, khongCo.join(' · '));
-  k('T1j cửa nhiều nhánh: số lời gọi nhật ký BẰNG bảng SO_DAU (packages DELETE /:id = 2 nhánh xoá cứng / ngừng bán); cửa khác đúng 1', lechSo.length === 0
+  k('T1j cửa nhiều nhánh: số lời gọi nhật ký BẰNG bảng SO_DAU (packages DELETE /:id = 2 nhánh xoá cứng / ngừng bán; backup POST /restore = 2 nhánh sổ tiền / danh mục); cửa khác đúng 1', lechSo.length === 0
     && Object.keys(SO_DAU).every((c) => { const [t, ...r] = c.split(' '); return quetCua(t).some((d) => d.ma === r.join(' ')); }), lechSo.join(' · '));
   const bk = boChuThich(doc('routes', 'backup.js'));
   const dsSaoLuu = (bk.split('const BACKUP_TABLES = [')[1] || '').split('];')[0];
