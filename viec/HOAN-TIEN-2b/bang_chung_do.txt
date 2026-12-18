@@ -20,7 +20,7 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   75.000) và E9g (báo "ghi hoàn 75.000đ chuyển khoản"), cả hai xanh trên code mới.
   Trên code đã vá: 142 đạt · 0 hỏng.
 
-════════ cong_cu/thu_HOANTIEN2b.js (MỚI) trên GỐC → ĐỎ: 0 đạt · 39 hỏng (bản sau soát lần 3; trước: 0 · 30 → 0 · 34 → 0 · 37 — các dòng dưới, cộng các dòng thêm cuối mục) ════════
+════════ cong_cu/thu_HOANTIEN2b.js (MỚI) trên GỐC → ĐỎ: 0 đạt · 41 hỏng (bản sau soát lần 4; trước: 0 · 30 → 0 · 34 → 0 · 37 → 0 · 39 — các dòng dưới, cộng các dòng thêm cuối mục) ════════
   ✗ B0 utils/hoanTien.js nạp được, đủ hàm  — []
   ✗ B1 coNutHoan: còn 60.000 → có · đơn sàn (tran 0) → không · đã hoàn hết → không · dữ liệu của đơn khác → không · chưa tải → không · còn 1đ → có  — null
   ✗ B1c taiDuHoan gọi máy chủ với id đơn và GẮN id vào kết quả (máy chủ không trả id) → coNutHoan mở nút
@@ -64,7 +64,13 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   ✗ B7g máy chủ trả `trung` (ĐÃ ghi từ lần bấm trước — CHONG-TRUNG-1 Câu 4 B) → KHÔNG "Đã hoàn": câu vàng trong hộp; bỏ qua · 409 · lỗi · trung · xong · gửi duyệt
   ✗ B7f HopHoan nối: sổ treo = sổ phiên của api.js (khoMaGhi) · mở hộp maTreo.lay(order.id, …) · đánh dấu TRƯỚC khi gửi · sau lượt (không bỏ qua) maTreo.sau · 409 → đóng · trung → câu vàng + mã MỚI, không xong()
   ✗ B8c đang gửi → bấm NỀN không đóng hộp (onClick trống); không gửi → bấm nền đóng (soát lần 3)
-  TỔNG: 0 đạt · 39 hỏng.   Trên code đã vá: 39 đạt · 0 hỏng.
+  Thêm / viết lại sau soát lần 4 (cùng đỏ trên gốc — `node cong_cu/thu_HOANTIEN2b.js --goc <git archive 7a133ca>`; trên HEAD trước vòng 4: 36 đạt · 5 hỏng
+  ở B0 / B7h / B7g / B7i / B7f):
+  ✗ B7h bamGui (CẢ trình tự bấm gửi, gọi thật — soát lần 4): đánh dấu treo TRƯỚC khi gửi · trung → mã MỚI + đọc lại khoản / trần + câu vàng cauDaGhi(null, …)…
+  ✗ B7g máy chủ trả `trung` (…) → KHÔNG "Đã hoàn": câu vàng vẽ trong hộp; lời chỉ chỗ xem đúng người xem được (yêu cầu chưa duyệt: chỉ người duyệt được chọn + chủ quán…)
+  ✗ B7i MỘT luật bỏ / giữ mã (utils/maGhi.js boMaGhi): … api.js ghiTien VÀ hộp hoàn soMaTreo cùng gọi nó (soát lần 4)
+  ✗ B7f HopHoan nối: … bấm = bamGui với gui / maTreo / cauDaGhi / taiLai · Orders: taiLai đọc lại khoản / trần, hộp giữ khi trần về 0
+  TỔNG: 0 đạt · 41 hỏng.   Trên code đã vá: 41 đạt · 0 hỏng.
 
 ════════ cong_cu/thu_HUYLIEN2.js (bài CŨ sửa — LUAT §6.8/§6.9: bản GỐC của bài đỏ trên code mới ở E9f "Build failed" vì HopDuyet nạp
          KhoanHoan cần hoanApi/productsApi trong vỏ api; sửa vỏ + thêm ca E9f2 đỏ trên gốc) trên GỐC → ĐỎ: 151 đạt · 1 hỏng ════════
@@ -100,5 +106,5 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   bash ban_mau_pos/chay_thu.sh → TỔNG 408 đạt · 0 hỏng.
 
 SỐ CA cong_cu/thu_HOANTIEN2.js: 142
-SỐ CA cong_cu/thu_HOANTIEN2b.js: 39
+SỐ CA cong_cu/thu_HOANTIEN2b.js: 41
 SỐ CA cong_cu/thu_HUYLIEN2.js: 152

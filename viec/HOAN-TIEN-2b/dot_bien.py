@@ -15,13 +15,14 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 VD, HD, HR = 'server/viec/duLieu.js', 'server/hoan/duLieu.js', 'server/hoan/duong.js'
-HT = 'client/src/utils/hoanTien.js'
+HT, MG, AP = 'client/src/utils/hoanTien.js', 'client/src/utils/maGhi.js', 'client/src/utils/api.js'
 HH, KH, BC = 'client/src/pages/Orders/HopHoan.jsx', 'client/src/components/KhoanHoan.jsx', 'client/src/components/BaoCaoHoan.jsx'
 HDY, GV, SS = 'client/src/pages/Viec/HopDuyet.jsx', 'client/src/pages/Viec/GiaoViec.jsx', 'client/src/components/SoSach.jsx'
 DS, RP, OR = 'client/src/components/DoiSoat.jsx', 'client/src/pages/Reports.jsx', 'client/src/pages/Orders.jsx'
 S, C = 'thu_HOANTIEN2.js', 'thu_HOANTIEN2b.js'
 
 PHIEU_IN = '  const { phieu } = await goi(id);\n  await inRa(htmlPhieuChi(phieu, tenQuan));'
+TRUNG = "  if (viec === 'trung') { h.maGui(h.maMoi()); h.taiLai(); return h.vang(await h.cauDaGhi(null, `${XEM_DA_HOAN}. Hoàn THÊM thì bấm lần nữa.`)); }\n"
 ANH = "const { thuNhoAnh, ANH_VIEC } = await import('../pages/Kho/anh');\n      const khoi = await thuNhoAnh(tep, ANH_VIEC);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
@@ -40,7 +41,7 @@ DOT_BIEN = [
   ('BV-NUT-HOAN-TRAN', [(HT, 'du?.id === orderId && du.tran > 0', 'du?.id === orderId', 1)], r'✗ B1 ', C),
   ('VS-NUT-HOAN-BO-ID', [(HT, 'du?.id === orderId && du.tran > 0', 'du?.tran > 0', 1)], r'✗ B1 ', C),
   ('BV-GAN-ID-DON', [(HT, '.then((r) => ({ ...r, id: orderId }))', '.then((r) => ({ ...r }))', 1)], r'✗ B1c ', C),
-  ('BV-ORDERS-TAI-HOAN', [(OR, 'taiDuHoan(hoanApi.docDon, order.id)', 'Promise.resolve({ id: null })', 1)], r'✗ B1b ', C),
+  ('BV-ORDERS-TAI-HOAN', [(OR, 'taiDuHoan(hoanApi.docDon, id)', 'Promise.resolve({ id: null })', 1)], r'✗ B1b ', C),
   ('BV-LY-DO-KHONG-HOAN', [(HH, 'if (!du?.khong_hoan || KHONG_NOI.includes(du.khong_hoan.code)) return null;', 'return null;', 1)], r'✗ B1d ', C),
   ('BV-LY-DO-CHUA-THU', [(HH, 'if (!du?.khong_hoan || KHONG_NOI.includes(du.khong_hoan.code)) return null;', 'if (!du?.khong_hoan) return null;', 1)], r'✗ B1f ', C),
   ('BV-DONG-TAI-LAI', [(OR, 'dong={dongHoan}', 'dong={() => setMoHoan(false)}', 1)], r'✗ B1e ', C),
@@ -59,18 +60,33 @@ DOT_BIEN = [
     'export const taoGui = (goi) => async (f, orderId, laChu) => { try { return { kq: await goi(thanXin(f, orderId, laChu)) }; } catch (loi) { return { loi }; } };', 1)], r'✗ B7b ', C),
   ('VS-NUT-KHOAN-KHONG-KHOA', [(KH, '    if (!(await luot(viec, ...a)).boQua) setDang(false);', '    await viec(...a); setDang(false);', 1)], r'✗ B11b ', C),
   ('BV-THOI-KHOA', [(HH, 'disabled={dang} onClick={dong}>Thôi', 'onClick={dong}>Thôi', 1)], r'✗ B8b ', C),
-  ('BV-MA-TREO-GIU', [(HT, "    sau: (id, ma, loi, cu) => { if (!loi || loi.code === 'KHOA_GUI_DA_DUNG' || (!cu && loi.status >= 400 && loi.status < 500)) dat(id, null); },",
-    '    sau: (id) => dat(id, null),', 1)], r'✗ B7e ', C),
-  ('VS-MA-TREO-4XX-BO', [(HT, '(!cu && loi.status >= 400 && loi.status < 500)', '(loi.status >= 400 && loi.status < 500)', 1)], r'✗ B7e ', C),
-  ('VS-MA-TREO-5XX-BO', [(HT, 'loi.status >= 400 && loi.status < 500)', 'loi.status >= 400)', 1)], r'✗ B7e ', C),
+  ('BV-MA-TREO-GIU', [(HT, '    sau: (id, ma, loi, cu) => { if (boMaGhi(loi, cu)) dat(id, null); },', '    sau: (id) => dat(id, null),', 1)], r'✗ B7e ', C),
+  ('VS-MA-TREO-4XX-BO', [(MG, '(!daTreo && loi.status >= 400 && loi.status < 500)', '(loi.status >= 400 && loi.status < 500)', 1)], r'✗ B7[ei] ', C),
+  ('VS-MA-TREO-5XX-BO', [(MG, 'loi.status >= 400 && loi.status < 500)', 'loi.status >= 400)', 1)], r'✗ B7[ei] ', C),
+  # ── vòng sửa 4: MỘT luật mã (maGhi.js) — ghiTien và hộp hoàn cùng gọi ──
+  ('VS-GHITIEN-LUAT-RIENG', [(AP, 'dat(boMaGhi(err, cu?.chuaRo) ? null : { ma, chuaRo: true });',
+    "dat(err.code === 'KHOA_GUI_DA_DUNG' || (!cu?.chuaRo && err.status >= 400 && err.status < 500) ? null : { ma, chuaRo: true });", 1)], r'✗ B7i ', C),
+  ('VS-TREO-LUAT-RIENG', [(HT, 'if (boMaGhi(loi, cu)) dat(id, null);',
+    "if (!loi || loi.code === 'KHOA_GUI_DA_DUNG' || (!cu && loi.status >= 400 && loi.status < 500)) dat(id, null);", 1)], r'✗ B7i ', C),
   ('VS-TREO-SAU-KHI-GUI', [(HT, 'const cu = kho.doc()[k + id]?.ma === ma; dat(id, ma); return cu;', 'return kho.doc()[k + id]?.ma === ma;', 1)], r'✗ B7e ', C),
   ('BV-TRUNG-BAO-XONG', [(HT, "r.kq?.trung ? 'trung' : 'xong'", "'xong'", 1)], r'✗ B7g ', C),
   ('BV-HOP-LAY-MA-TREO', [(HH, 'formMoi(du, () => maTreo.lay(order.id, hoanApi.maMoi))', 'formMoi(du, hoanApi.maMoi)', 1)], r'✗ B7f ', C),
-  ('BV-HOP-GHI-MA-TREO', [(HH, '    maTreo.sau(order.id, f.ma_gui, r.loi, cu);\n', '', 1)], r'✗ B7f ', C),
-  ('VS-HOP-TREO-SAU-GUI', [(HH, '    const cu = maTreo.truoc(order.id, f.ma_gui);\n    const r = await gui(f, order.id, laChu);',
-    '    const r = await gui(f, order.id, laChu);\n    const cu = maTreo.truoc(order.id, f.ma_gui);', 1)], r'✗ B7f ', C),
+  ('BV-HOP-GHI-MA-TREO', [(HT, '  h.maTreo.sau(order.id, f.ma_gui, r.loi, cu);\n', '', 1)], r'✗ B7h ', C),
+  ('VS-HOP-TREO-SAU-GUI', [(HT, '  const cu = h.maTreo.truoc(order.id, f.ma_gui);\n  const r = await h.gui(f, order.id, laChu);',
+    '  const r = await h.gui(f, order.id, laChu);\n  const cu = h.maTreo.truoc(order.id, f.ma_gui);', 1)], r'✗ B7h ', C),
   ('VS-TREO-BO-NHO', [(HH, 'const maTreo = soMaTreo(khoMaGhi);', 'const maTreo = soMaTreo((() => { let m = {}; return { doc: () => m, luu: (x) => { m = x; } }; })());', 1)], r'✗ B7f ', C),
-  ('BV-HOP-TRUNG-MA-MOI', [(HH, " setF((x) => ({ ...x, ma_gui: hoanApi.maMoi() }));", '', 1)], r'✗ B7f ', C),
+  ('BV-HOP-TRUNG-MA-MOI', [(HT, ' h.maGui(h.maMoi());', '', 1)], r'✗ B7h ', C),
+  # ── vòng sửa 4: trình tự bấm gửi = hàm thuần bamGui (đưa ĐÚNG lỗi lần 3 trở lại kiểu DỜI DÒNG) · lời chỉ chỗ xem · đọc lại sau trung ──
+  ('BV-TRUNG-SAU-XONG', [(HT, TRUNG, '', 1), (HT, '  h.xong();\n}', '  h.xong();\n' + TRUNG + '}', 1)], r'✗ B7h ', C),
+  ('BV-TRUNG-TAI-LAI', [(HT, ' h.taiLai();', '', 1)], r'✗ B7h ', C),
+  ('VS-TRUNG-CHEP-CAU', [(HT, 'return h.vang(await h.cauDaGhi(null, `${XEM_DA_HOAN}. Hoàn THÊM thì bấm lần nữa.`));',
+    "return h.vang('Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. ' + XEM_DA_HOAN + '. Hoàn THÊM thì bấm lần nữa.');", 1)], r'✗ B7h ', C),
+  ('VS-CAU-CAN-DUYET', [(HT, "'Xem mục \"Đã hoàn\" của đơn — yêu cầu chưa duyệt chỉ người duyệt được chọn và chủ quán thấy (Việc › Cần duyệt)'",
+    "'Xem mục \"Đã hoàn\" (yêu cầu chờ duyệt ở Việc › Cần duyệt)'", 1)], r'✗ B7g ', C),
+  ('BV-HOP-TAI-LAI-NOI', [(HH, 'dong, xong, taiLai, dang', 'dong, xong, taiLai: () => {}, dang', 1)], r'✗ B7f ', C),
+  ('BV-ORDERS-TAI-LAI', [(OR, ' taiLai={() => taiHoan(selectedOrder.id)}', '', 1)], r'✗ B7f ', C),
+  ('BV-HOP-GIU-KHI-HET', [(OR, '{moHoan && selectedOrder && duHoan?.id === selectedOrder.id && (', '{moHoan && selectedOrder && coNutHoan(duHoan, selectedOrder.id) && (', 1)],
+   r'✗ B7f ', C),
   ('BV-NEN-KHOA', [(HH, 'onClick={dang ? undefined : dong}>{children}', 'onClick={dong}>{children}', 1)], r'✗ B8c ', C),
   ('BV-KHOA-DANG-GUI', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={!!thieu || khongAi}', 1)], r'✗ B8 ', C),
   ('BV-KHONG-AI-DUYET', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={dang || !!thieu}', 1)], r'✗ B5b ', C),
