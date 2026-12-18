@@ -112,23 +112,22 @@ export const nhanDot = (s) => (Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '');
 /** GIAM-DOT-1 — các dòng "Ưu đãi <tên đợt>" ở phần tiền của giỏ, theo đúng dot[] máy chủ trả (tinh-thu). */
 export const dongUuDaiDot = (mayChu) => (mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }));
 
-/** GIOVANG-1 — mức Giờ vàng của món `khoa` từ GET /flash: mon_gia[khoa] ({ pt } | { gia, tru }); dạng cũ (không mon_gia) → { pt: percent } nếu món trong danh sách. */
+/** GIOVANG-1 — mức Giờ vàng của món `khoa` từ GET /flash: mon_gia[khoa] ({ pt } | { gia, tru }) — máy chủ luôn trả mon_gia (flashState.js). */
 export function mucGioVang(flash, khoa) {
-  if (!flash) return null;
-  if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;
-  return flash.percent > 0 && flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;
+  const mg = flash?.mon_gia;
+  return mg && Object.prototype.hasOwnProperty.call(mg, khoa) ? mg[khoa] : null;
 }
 
 /**
  * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
  * ctx: { flash: GET /flash {is_flash_now, co_giam, mon_gia, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
  * GIAM-DOT-1: dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn giá luật B (chủ quán Q1 — cùng luật chonGioVang máy chủ).
- * GIOVANG-1: mức TỪNG MÓN (mon_gia) — giá Giờ vàng theo giaGioVangQuay (chép công thức giaGioVang máy chủ); dạng cũ không mon_gia → % chung.
+ * GIOVANG-1: mức TỪNG MÓN (mon_gia) — giá Giờ vàng theo giaGioVangQuay (chép công thức giaGioVang máy chủ).
  */
 export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
   const mucCua = (m) => mucGioVang(flash, khoaMon(m));
-  const flashChay = !!(flash && flash.is_flash_now && (flash.mon_gia ? flash.co_giam : flash.percent));
+  const flashChay = !!(flash && flash.is_flash_now && flash.co_giam);
   const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
   const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
   const giaGv = (m) => giaGioVangQuay(m.unit_price, mucCua(m));
