@@ -350,8 +350,8 @@ async function main() {
   muc('[C6] Soát lần 1: hai lần báo cùng lúc · giỏ chỉ có thẻ hội viên');
   await datGia(42750);
   const qD = await capQuay();
-  imLang();
-  try { await Promise.all([mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 50000 }, 'nv_mk2b'), mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 100000 }, 'nv_mk2b')]); }
+  imLang();   // gốc chưa có mk.baoThu → ca C19 đỏ riêng, bài không sập
+  try { if (typeof mk.baoThu === 'function') await Promise.all([mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 50000 }, 'nv_mk2b'), mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 100000 }, 'nv_mk2b')]); }
   finally { noiLai(); }
   const sD = (await tt(qD)).thu || {};
   k('C19 báo 50.000 rồi 100.000 cùng lúc (lần đầu còn đang tính) → màn hiện lần SAU: khách đưa 100.000 · trả lại 57.000', sD.khach_dua === 100000 && sD.tra_lai === 57000, J([sD.khach_dua, sD.tra_lai]));
