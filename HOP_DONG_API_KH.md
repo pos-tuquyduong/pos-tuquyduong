@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 61
+PHIEN_BAN: 62
 NGAY: 2026-12-17
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -79,6 +79,15 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v62 — quán tặng điểm / voucher tay (TANG-TAY-1; chủ quán duyệt kế hoạch 18.12 — Q4)
+
+Nhân viên / quản lý / chủ quán tặng điểm hoặc một voucher cho khách ở quầy (có lý do nội bộ, chủ quán duyệt). App KHÔNG có cửa mới — khách thấy ở hai chỗ sẵn có:
+- **`GET /diem` → `history[]`:** dòng mới `type: "quan_tang"` — `points` dương, `reason` "Quán tặng", `order_id` `null`, `expires_at` theo cài đặt hạn điểm của
+  quán (như điểm mua hàng; `null` khi quán không đặt hạn). Lý do nội bộ của quán KHÔNG trả ra. App gặp `type` lạ thì hiện như dòng cộng điểm thường.
+- **`GET /voucher` → `data[]`:** voucher quán tặng có `nguon: "quan_tang"` (các trường khác như mọi voucher; `mo_ta` theo mẫu). Mã nguồn lạ thì hiện như thường.
+
+Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên.
 
 ### Ghi chú v61 — khách vãng lai nhập mã 8 số trên bill: nhận điểm × hệ số + tiền thừa vào ví (LAM-TRON-1b; chủ quán duyệt kế hoạch 87660cb)
 - **Mã bill mới:** 8 chữ số, máy chủ sinh ngẫu nhiên không đoán được; bill in 2 nhóm "4821 7730" + "trước HH:mm dd/mm" (giờ hết hạn = giờ in + hạn nhân điểm
@@ -1232,3 +1241,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v59 · 17.12.2026 · LAM-TRON-1a (phiếu duyệt 27111bc): đơn quầy tiền mặt làm tròn tới 1.000đ — `GET /vi` thêm `loai` `tien_le` (+ tiền lẻ vào tài khoản; − thu hồi khi huỷ đơn thử); `GET /don/:ma` `hoa_don[]` thêm dòng `lam_tron`, `phai_tra`, `tien_le_vi`, `so_du_vi`, `tien_thua`; dòng `tm` in tiền mặt thật thu. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v59". (Số v59 là số tạm — chat đánh lại lúc gộp.)
 - v60 · 17.12.2026 · HOAN-TIEN-2 (chủ quán duyệt kế hoạch 17.12, Q12): `GET /don` và `GET /don/:ma` thêm `hoan_ngoai[] { so_tien, cach, luc }` — khoản hoàn tiền mặt / chuyển khoản đã duyệt của đơn (chưa có → `[]`). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v60". (Số v60 là số tạm — chat đánh lại lúc gộp.)
 - v61 · 17.12.2026 · LAM-TRON-1b (kế hoạch duyệt 87660cb): cửa MỚI `POST /nhap-ma-bill` `{ ma }` — khách vãng lai nhập mã 8 số trên bill, nhận CÙNG LÚC điểm × hệ số và tiền thừa làm tròn vào ví (hạn theo cài đặt, mặc định 24 giờ); mã lỗi mới `MA_SAI_DANG`, `DON_DA_TICH_DIEM`; 429 `QUA_NHIEU_LAN` của ba cửa mã bill thêm `thu_lai_sau_giay`; `GET /quan` thêm `ma_bill`; `/nhan-ma-bill`, `/nhan-diem` SẮP BỎ (còn chạy song song). Không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v61".
+- v62 · 18.12.2026 · TANG-TAY-1 (chủ quán duyệt kế hoạch 18.12): quán tặng điểm / voucher tay — `GET /diem` `history[].type` thêm `quan_tang` (`reason` "Quán tặng", `order_id` `null`); `GET /voucher` `data[].nguon` thêm `quan_tang`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
