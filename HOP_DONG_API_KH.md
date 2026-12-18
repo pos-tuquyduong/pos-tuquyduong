@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 62
+PHIEN_BAN: 63
 NGAY: 2026-12-18
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) + TANG-TAY-1 (viec/tangTay.js — dòng điểm / nguồn voucher `quan_tang`) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -79,6 +79,15 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v63 — quán tặng điểm / voucher tay (TANG-TAY-1; chủ quán duyệt kế hoạch 18.12 — Q4)
+
+Nhân viên / quản lý / chủ quán tặng điểm hoặc một voucher cho khách ở quầy (có lý do nội bộ; chủ quán làm thẳng bằng PIN, quản lý được chủ quán bật ô quyền làm thẳng bằng mật khẩu, người khác gửi chủ quán duyệt). App KHÔNG có cửa mới — khách thấy ở hai chỗ sẵn có:
+- **`GET /diem` → `history[]`:** dòng mới `type: "quan_tang"` — `points` dương, `reason` "Quán tặng", `order_id` `null`, `expires_at` theo cài đặt hạn điểm của
+  quán (như điểm mua hàng; `null` khi quán không đặt hạn). Lý do nội bộ của quán KHÔNG trả ra. App gặp `type` lạ thì hiện như dòng cộng điểm thường.
+- **`GET /voucher` → `data[]`:** voucher quán tặng có `nguon: "quan_tang"` (các trường khác như mọi voucher; `mo_ta` theo mẫu). Mã nguồn lạ thì hiện như thường.
+
+Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên.
 
 ### Ghi chú v62 — Giờ vàng mức RIÊNG từng món + giá Giờ vàng hiện TRƯỚC giờ (GIOVANG-1; chủ quán duyệt kế hoạch 18.12 — Q1–Q4)
 - Quán đặt cho MỖI món một mức Giờ vàng: `% giảm` (1–90) hoặc `giá còn lại` (đồng, cỡ Thường; cỡ khác giữ chênh lệch với cỡ Thường). Máy chủ tính CÙNG một
@@ -989,7 +998,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 62,
+  "phien_ban": 63,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1251,3 +1260,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v60 · 17.12.2026 · HOAN-TIEN-2 (chủ quán duyệt kế hoạch 17.12, Q12): `GET /don` và `GET /don/:ma` thêm `hoan_ngoai[] { so_tien, cach, luc }` — khoản hoàn tiền mặt / chuyển khoản đã duyệt của đơn (chưa có → `[]`). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v60". (Số v60 là số tạm — chat đánh lại lúc gộp.)
 - v61 · 17.12.2026 · LAM-TRON-1b (kế hoạch duyệt 87660cb): cửa MỚI `POST /nhap-ma-bill` `{ ma }` — khách vãng lai nhập mã 8 số trên bill, nhận CÙNG LÚC điểm × hệ số và tiền thừa làm tròn vào ví (hạn theo cài đặt, mặc định 24 giờ); mã lỗi mới `MA_SAI_DANG`, `DON_DA_TICH_DIEM`; 429 `QUA_NHIEU_LAN` của ba cửa mã bill thêm `thu_lai_sau_giay`; `GET /quan` thêm `ma_bill`; `/nhan-ma-bill`, `/nhan-diem` SẮP BỎ (còn chạy song song). Không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v61".
 - v62 · 18.12.2026 · GIOVANG-1 (chủ quán duyệt kế hoạch 18.12, Q1–Q4): Giờ vàng mức riêng từng món (% hoặc giá còn lại). `GET /gio-vang` thêm `gia_mon[] { ma, pt, gia }`, `phan_tram` = % cao nhất; `GET /menu` món + `co[]` thêm `uu_dai_gv_sap { gia, pt, bat_dau } | null` (giá Giờ vàng báo trước khi bắt đầu). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. Xem "Ghi chú v62".
+- v63 · 18.12.2026 · TANG-TAY-1 (số ghép lúc gộp — GIOVANG-1 lấy v62) (chủ quán duyệt kế hoạch 18.12): quán tặng điểm / voucher tay — `GET /diem` `history[].type` thêm `quan_tang` (`reason` "Quán tặng", `order_id` `null`); `GET /voucher` `data[].nguon` thêm `quan_tang`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)

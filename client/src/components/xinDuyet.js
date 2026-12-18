@@ -1,5 +1,6 @@
-// CAN-DUYET-2 — nút cũ của ba việc cần PIN (Điều chỉnh ví · Cấp / thu hồi Kim Cương · Huỷ gift card) hỏi máy chủ "người này làm bằng cách nào":
-// 'pin' (chủ quán, PIN như cũ) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc chủ quán" — mật khẩu đăng nhập) · 'xin' (gửi chủ quán duyệt).
+// CAN-DUYET-2 — nút của các việc cần PIN (Điều chỉnh ví · Cấp / thu hồi Kim Cương · Huỷ gift card · Tặng điểm / voucher — TANG-TAY-1) hỏi máy chủ
+// "người này làm bằng cách nào": 'pin' (chủ quán) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc chủ quán", tặng: khi có ô quyền — mật khẩu
+// đăng nhập) · 'xin' (gửi chủ quán duyệt).
 // Máy chủ tính bằng CÙNG hàm với chỗ nó kiểm (server/viec/tinh.js cachLam) — màn chỉ hiển thị, máy chủ vẫn chặn.
 import { useState, useEffect } from 'react';
 import { api, viecApi } from '../utils/api';

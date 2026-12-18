@@ -237,8 +237,16 @@ async function tongHop(tu, den) {
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
         AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) >= ?) AS lt_cho,
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders WHERE tien_le_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
-        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) < ?) AS lt_het`,
-    [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio]),
+        AND strftime('%Y-%m-%dT%H:%M:%S', created_at, ?) < ?) AS lt_het,
+      -- TANG-TAY-1 (chủ quán Q7): "Quán tặng" — nhật ký tặng tay (pos_yeu_cau loại tang_tay đã duyệt, theo NGÀY DUYỆT) là MỘT nguồn cho số lần, điểm, voucher
+      -- và danh sách (dọn đơn thử xoá sổ điểm / voucher theo SĐT nhưng giữ nhật ký — đếm từ ba nguồn sẽ tự lệch). Cùng câu (H2 khoá số câu).
+      (SELECT json_object('so_lan', COUNT(*), 'diem', COALESCE(SUM(CASE WHEN json_extract(du_lieu, '$.kieu') = 'diem' THEN json_extract(du_lieu, '$.so_diem') END), 0),
+        'so_voucher', COUNT(CASE WHEN json_extract(du_lieu, '$.kieu') = 'voucher' THEN 1 END))
+        FROM pos_yeu_cau WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ?) AS qt,
+      (SELECT json_group_array(json_object('luc', xu_ly_luc, 'khach', khach_sdt, 'kieu', json_extract(du_lieu, '$.kieu'), 'so_diem', json_extract(du_lieu, '$.so_diem'),
+        'ten_mau', json_extract(du_lieu, '$.ten_mau'), 'nguoi_lam', nguoi_xin, 'nguoi_duyet', nguoi_xu_ly, 'ly_do', ly_do)) FROM (SELECT * FROM pos_yeu_cau
+        WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
+    [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     hoan_tien: (({ tien_mat: a, chuyen_khoan: b, vao_vi: c, so_khoan: d }) => ({ tien_mat: so(a), chuyen_khoan: so(b), vao_vi: so(c), so_khoan: so(d) }))(JSON.parse(huy[0].hoan_tien)),   // HOAN-TIEN-2
@@ -248,7 +256,9 @@ async function tongHop(tu, den) {
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
     dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
     don_san: JSON.parse(vc[0].san || '[]').map((d) => ({ kenh_id: d.kenh_id, ten: d.ten, so_don: so(d.so_don), tong: so(d.tong), du_kien_ve: so(d.du_kien_ve) })),   // KENH-1a
-    lam_tron: { tong: so(vc[0].lt_tong), quan_bot: so(vc[0].lt_bot), vao_vi: so(vc[0].lt_vi), cho: so(vc[0].lt_cho), het_han: so(vc[0].lt_het), da_nhan: so(vc[0].lt_nhan) } };   // LAM-TRON-1
+    lam_tron: { tong: so(vc[0].lt_tong), quan_bot: so(vc[0].lt_bot), vao_vi: so(vc[0].lt_vi), cho: so(vc[0].lt_cho), het_han: so(vc[0].lt_het), da_nhan: so(vc[0].lt_nhan) },   // LAM-TRON-1
+    quan_tang: (({ so_lan: a, diem: b, so_voucher: c }) => ({ so_lan: so(a), diem: so(b), so_voucher: so(c),   // TANG-TAY-1
+      ds: JSON.parse(vc[0].qt_ds || '[]').map((d) => ({ ...d, so_diem: d.so_diem == null ? null : so(d.so_diem) })) }))(JSON.parse(vc[0].qt)) };
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───

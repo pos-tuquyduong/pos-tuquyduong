@@ -7,6 +7,8 @@
  *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
  *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `mat_khau` → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch;
  *                                 `ma_gui` BẮT BUỘC — gửi lại cùng mã trả kết quả lần đầu, tra trước mọi phép kiểm — CHONG-TRUNG-1)
+ *                                 TANG-TAY-1: { loai: 'tang_tay', phone, kieu: diem | voucher, so_diem | mau_id, ly_do } — chủ quán làm thẳng kèm `pin`,
+ *                                 quản lý có ô "Tặng điểm / voucher tay" kèm `mat_khau`; người khác xin chủ quán duyệt (chỉ chủ quán duyệt)
  *   GET  /hop                     chủ / quản lý — yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay
  *   POST /yeu-cau/:id/duyet       chủ quán + `pin` (PIN chủ quán) · quản lý + `mat_khau` (mật khẩu đăng nhập — chủ quán chốt Q1) → việc của loại
  *                                 (in gift: lệnh trạm in · ví / hạng / huỷ gift: hàm ghi của route cũ)
@@ -81,20 +83,37 @@ router.post('/yeu-cau', (req, res, next) => {
   });
 });
 
+/** Khoá chống trùng của một lượt làm thẳng: thân băm KHÔNG có mật khẩu / PIN / mã — MỘT chỗ dựng cho cổng quyền tặng và route. */
+const theoLam = (req) => {
+  const { mat_khau: _mk, pin: _pin, ma_gui: ma, ...than } = req.body;
+  return { ma, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
+};
+// TANG-TAY-1: quản lý làm thẳng (mật khẩu) cần ô "Tặng điểm / voucher tay" — kiểm TRƯỚC mật khẩu (không tốn lượt gõ); xinViec kiểm lại cùng vị từ.
+// Lệnh đã ghi (gửi lại cùng mã sau mất mạng) đi thẳng vào route để trả kết quả lần đầu — CHONG-TRUNG-1: tra mã TRƯỚC mọi phép kiểm, kể cả quyền.
+const QUYEN_TANG = checkPermission('tang_tay');
+router.post('/yeu-cau', async (req, res, next) => {
+  if (!(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined)) return next();
+  const theo = theoLam(req);
+  try {
+    if (typeof theo.ma === 'string' && MAU_MA_GUI.test(theo.ma) && await daGhi(csdl, theo)) return next();
+  } catch (e) { return loiGhi(res, e); }
+  return QUYEN_TANG(req, res, next);
+});
+
 router.post('/yeu-cau', async (req, res) => {
   const loai = req.body?.loai ?? 'in_gift';
   if (loai !== 'in_gift') {
     if (!tinh.LOAI_LAM.includes(loai)) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có']);
-    const tuLam = req.body?.mat_khau !== undefined;
-    if (tuLam) {   // quản lý làm thẳng — ghi tiền / thẻ NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu
-      const { mat_khau: _mk, ma_gui: maGui, ...than } = req.body;
-      if (!(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
-      const theo = { ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
+    // TANG-TAY-1: loại có ô quyền (tang_tay) — chủ quán làm thẳng ở CÙNG cửa bằng `pin`; loại cũ không nhận pin ở đây (nút cũ như trước)
+    const tuLam = req.body?.mat_khau !== undefined ? 'mat_khau' : tinh.LOAI[loai].quyen && req.body?.pin !== undefined ? 'pin' : null;
+    if (tuLam) {   // làm thẳng — ghi tiền / thẻ / điểm NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu / PIN
+      const theo = theoLam(req);
+      if (!(typeof theo.ma === 'string' && MAU_MA_GUI.test(theo.ma))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
       try {
         // gửi lại sau khi đã ghi (mất mạng): trả kết quả lần đầu TRƯỚC mọi phép kiểm theo trạng thái — số dư / thẻ / cài đặt có thể đã đổi vì chính lần đầu
         const daLam = await daGhi(csdl, theo);
         if (daLam) return res.status(daLam.status).json(daLam.body);
-        if (tinh.cachLam(req.user.role, (await duLieu.docCaiDat(csdl))[loai]) !== 'mat_khau') {   // quyền trước mật khẩu: không tốn lượt gõ
+        if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {   // quyền trước mật khẩu / PIN: không tốn lượt gõ
           return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
         }
         const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước mật khẩu — không tốn lượt gõ

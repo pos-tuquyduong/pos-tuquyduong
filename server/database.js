@@ -1282,6 +1282,8 @@ async function seedDefaultData() {
     ['loyalty_enabled', 'true'],              // bật/tắt cả hệ điểm
     ['loyalty_earn_per_amount', '10000'],     // mỗi 10.000đ = 1 điểm
     ['loyalty_expiry_mode', 'none'],          // 'none' = không hết hạn (mặc định v1) | 'quarter' = cuốn chiếu theo quý
+    // TANG-TAY-1: trần điểm mỗi lần tặng tay — số mặc định MỘT nguồn (viec/tinh.js), chủ quán đổi ở Cài đặt › Điểm thưởng
+    [require('./viec/tinh').KHOA_TRAN_TANG, String(require('./viec/tinh').TANG_TAY.DIEM_TOI_DA)],
   ];
   for (const [key, value] of loyaltyDefaults) {
     await run(`
