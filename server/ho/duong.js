@@ -25,8 +25,8 @@ const loi = (res, status, code, error) => res.status(status).json({ error, code 
 const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
   : res.status(403).json({ error: 'Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ', code: 'CHI_CHU_QUAN' }));
 const nkHo = (id) => ({ cua: 'ho_kd', man: MAN, chup: (tx, kq) => ((id ?? kq?.id) == null ? {}
-  : nk.chupDong(tx, `SELECT 'ho:' || id AS _id, ten_ho_kd AS _ten, ten_ho_kd, nguoi_dai_dien, ma_so_thue, dia_chi, so_dkhkd, ngay_cap_dkhkd, noi_cap_dkhkd,
-    dang_dung FROM pos_ho_kd WHERE id = ?`, [Number(id ?? kq.id)])) });
+  : nk.chupDong(tx, `SELECT 'ho:' || id AS _id, ten_ho_kd AS _ten, ${duLieu.TRUONG_HO.join(', ')}, dang_dung FROM pos_ho_kd WHERE id = ?`,
+    [Number(id ?? kq.id)])) });
 const nkKhoa = (khoa) => ({ cua: 'ho_kd', man: MAN, chup: (tx) => nk.chupKhoa(tx, khoa) });
 const ghiKhoa = (tx, key, value) => tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
   ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [key, value, getNow()]);
