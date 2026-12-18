@@ -4,6 +4,7 @@ import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
+import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
 import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, hienNgay } from '../utils/ngayVN';
@@ -220,6 +221,8 @@ export default function Reports() {
                     <div className="stat-card"><div className="stat-label">Sàn (trả sau)</div><div className="stat-value">{formatPrice(Number(report.order_stats.san_revenue))}</div></div>
                   )}
                 </div>
+
+                <TheHoanTra report={report} />   {/* HOAN-TIEN-2b: Hoàn trả theo ngày hoàn + Doanh thu thuần (số máy chủ) */}
 
                 {/* Phase B: Thêm thống kê chiết khấu + shipping */}
                 <div className="grid grid-4 mb-2">

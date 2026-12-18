@@ -967,6 +967,7 @@ chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho 
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
 chayBaiThat('cong_cu/thu_MANKHACH2a.js');   // MANKHACH-2a: màn khách lúc rảnh — danh sách phát ảnh (tải lên) / video YouTube (tắt tiếng), xen kẽ với trang cũ, chỉ chủ quán tải / xoá ảnh
+chayBaiThat('cong_cu/thu_MANKHACH2b.js');   // MANKHACH-2b: màn khách lúc thu — tiền mặt theo số máy chủ làm tròn, trả lại, tiền thừa (không mã), tài khoản chỉ "mời nhập PIN", Cảm ơn
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
@@ -1138,6 +1139,7 @@ chayBaiThat('cong_cu/thu_KENH1b.js', MT_SACH);   // KENH-1b: báo cáo từng s�
 chayBaiThat('cong_cu/thu_HOANTIEN2.js', MT_SACH);   // HOAN-TIEN-2: hoàn tiền mặt / CK / vào tài khoản có duyệt — trần hoàn, người duyệt được chọn, điểm không âm, trả lượt mã theo id, két + Đối soát, doanh thu theo ngày hoàn (Q13 B), App KH hoan_ngoai, bất biến I8 · I19 · I1
 chayBaiThat('cong_cu/thu_DONVI1a.js', MT_SACH);   // DONVI-1a: nhiều hộ kinh doanh — hộ 1 = Thông tin quán, thêm hộ / lịch / đổi tay chỉ chủ quán + PIN, khung [Từ, Đến), mọi tiền vào gắn hộ (đơn, phiên lúc tạo, sàn, nạp tay, tiền về muộn vào ví), khoá QR hộ chưa có cổng
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
+chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

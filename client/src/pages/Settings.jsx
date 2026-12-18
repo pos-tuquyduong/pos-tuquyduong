@@ -6,7 +6,7 @@ import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } 
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
-import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket, Zap } from 'lucide-react';
+import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
@@ -37,6 +37,7 @@ import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đán
 import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
 import ChuKhach from './CaiDat/ChuKhach';   // CHU-KHACH-1: chữ POS in / gửi cho khách
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
+import GioVang from './CaiDat/GioVang';   // GIOVANG-1: Giờ vàng mức từng món (tách khỏi file này)
 import DotGiam from './CaiDat/DotGiam';   // GIAM-DOT-1: đợt giảm giá (nhóm Khuyến mãi, ngay sau Giờ vàng)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
@@ -113,6 +114,7 @@ export default function Settings() {
   
 
   // Loyalty settings (LOY-1)
+  const [tranTang, setTranTang] = useState('');   // TANG-TAY-1: tang_tay_diem_toi_da
   const [loyalty, setLoyalty] = useState({
     loyalty_enabled: 'true',
     loyalty_earn_per_amount: '10000',
@@ -149,12 +151,6 @@ export default function Settings() {
   const [pkgForm, setPkgForm] = useState({ code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
   const [allProducts, setAllProducts] = useState([]); // For package items checklist
   const [loiSP, setLoiSP] = useState(null);   // HAN-CHO-1: tải danh sách SP hỏng → Thử lại thay "Đang tải SP" mãi
-
-  // Flash sale state (F1)
-  const [flash, setFlash] = useState({
-    enabled: false, start: '19:00', end: '20:00', percent: '50',
-    product_keys: [], is_flash_now: false, server_time_vn: '',
-  });
 
   // UUDAI-1: mã giảm "dùng chung với giá hạng" theo loại — '1' cộng, '0' máy chọn cái giảm nhiều hơn (LOAI_MA_CHUNG ở đầu file)
   const [uuDaiChung, setUuDaiChung] = useState({ uudai_chung_hang_percent: '1', uudai_chung_hang_fixed: '1', uudai_chung_hang_item: '1' });
@@ -210,8 +206,6 @@ export default function Settings() {
         await loadClaimedSignupCodes();
       } else if (tab === 'rewards') {
         await loadRewards();
-      } else if (tab === 'flash') {
-        await loadFlash();
       } else if (tab === 'tiers') {
         await loadUuDaiChung();   // hạng + gói tự tải trong HangThe
       }
@@ -434,12 +428,23 @@ export default function Settings() {
     const data = await pkgApi('GET', '/api/pos/settings');
     if (data.success) {
       const s = data.data || {};
+      setTranTang(s.tang_tay_diem_toi_da ?? '');   // TANG-TAY-1: số mặc định do máy chủ gieo (viec/tinh.js) — màn không viết số
       setLoyalty(prev => ({
         loyalty_enabled: s.loyalty_enabled ?? prev.loyalty_enabled,
         loyalty_earn_per_amount: s.loyalty_earn_per_amount ?? prev.loyalty_earn_per_amount,
         loyalty_expiry_mode: s.loyalty_expiry_mode ?? prev.loyalty_expiry_mode,
       }));
     }
+  };
+  // TANG-TAY-1 (chủ quán Q1): trần điểm mỗi lần tặng tay — CHỈ chủ quán; nút Lưu riêng (máy chủ chặn người khác 403 CHI_CHU_QUAN, số sai 400)
+  const luuTranTang = async () => {
+    setSaving(true);
+    try {
+      const data = await pkgApi('PUT', '/api/pos/settings', { settings: { tang_tay_diem_toi_da: String(tranTang).trim() } });
+      if (!data.success) throw new Error(data.error);
+      baoXong(`Đã lưu: tặng tay tối đa ${String(tranTang).trim()} điểm mỗi lần`);
+    } catch (err) { baoLoiTu('lưu trần tặng điểm', err); }
+    finally { setSaving(false); }
   };
   const saveLoyalty = async () => {
     setSaving(true);
@@ -519,52 +524,6 @@ export default function Settings() {
       baoXong(`Đã ẩn quà ${r.name}`);
       await loadRewards();
     } catch (err) { baoLoiTu('ẩn quà', err); }
-  };
-
-  // Flash sale functions (F1)
-  const loadFlash = async () => {
-    const data = await pkgApi('GET', '/api/pos/flash');
-    if (data.success && data.data) {
-      setFlash({
-        enabled: !!data.data.enabled,
-        start: data.data.start || '19:00',
-        end: data.data.end || '20:00',
-        percent: String(data.data.percent || 50),
-        product_keys: Array.isArray(data.data.product_keys) ? data.data.product_keys : [],
-        is_flash_now: !!data.data.is_flash_now,
-        server_time_vn: data.data.server_time_vn || '',
-      });
-    }
-    if (allProducts.length === 0) await taiSP();
-  };
-  const toggleFlashProduct = (uid) => {
-    setFlash(prev => {
-      const has = prev.product_keys.includes(uid);
-      return { ...prev, product_keys: has ? prev.product_keys.filter(k => k !== uid) : [...prev.product_keys, uid] };
-    });
-  };
-  const saveFlash = async () => {
-    setSaving(true);
-    try {
-      const pct = parseInt(flash.percent) || 0;
-      if (pct < 1 || pct > 90) throw new Error('% giảm phải từ 1 đến 90');
-      const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
-      if (!hhmm.test(flash.start) || !hhmm.test(flash.end)) throw new Error('Giờ không hợp lệ (HH:mm)');
-      if (flash.start === flash.end) throw new Error('Giờ bắt đầu và kết thúc không được trùng');
-      const data = await pkgApi('PUT', '/api/pos/settings', {
-        settings: {
-          flash_enabled: flash.enabled ? 'true' : 'false',
-          flash_start: flash.start,
-          flash_end: flash.end,
-          flash_percent: String(pct),
-          flash_product_keys: JSON.stringify(flash.product_keys),
-        },
-      });
-      if (!data.success) throw new Error(data.error);
-      baoXong('Đã lưu cấu hình flash sale');
-      await loadFlash();
-    } catch (err) { baoLoiTu('lưu cấu hình flash sale', err); }
-    finally { setSaving(false); }
   };
 
   // UUDAI-1: code mới gọi máy chủ qua utils/api.js (LUAT_XAY_APP §3) — không qua pkgApi.
@@ -1262,6 +1221,19 @@ export default function Settings() {
                 </select>
               </div>
 
+              {isAdmin && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>Tặng tay tối đa (điểm mỗi lần)</div>
+                    <div style={{ fontSize: 12, color: 'var(--phu)' }}>Khách › Tặng: số điểm lớn nhất mỗi lần tặng — chỉ chủ quán đổi</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input type="number" className="input" style={{ width: 100 }} min="1" step="1" value={tranTang} onChange={e => setTranTang(e.target.value)} />
+                    <button className="btn btn-outline" onClick={luuTranTang} disabled={saving}><Save size={14} /> Lưu</button>
+                  </div>
+                </div>
+              )}
+
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', opacity: 0.55 }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>Món trị liệu nhân đôi ×2</div>
@@ -1627,97 +1599,7 @@ export default function Settings() {
               )}
             </>
           ) : tab === 'flash' ? (
-            /* TAB FLASH SALE (F1) */
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 0.25rem' }}>
-                <div className="card-title" style={{ margin: 0 }}><Zap className="ic" size="1em" /> Flash sale</div>
-                <span style={{
-                  marginLeft: 'auto', fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 20,
-                  background: !flash.enabled ? 'var(--kem)' : flash.is_flash_now ? 'var(--do-nhat)' : 'var(--kem)',
-                  color: !flash.enabled ? 'var(--phu)' : flash.is_flash_now ? 'var(--do)' : 'var(--phu)',
-                }}>
-                  {!flash.enabled ? 'Đang tắt'
-                    : flash.is_flash_now ? `ĐANG FLASH (VN ${flash.server_time_vn})`
-                    : `Ngoài giờ (VN ${flash.server_time_vn})`}
-                </span>
-              </div>
-              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Giảm giá theo khung giờ cho một số món. Trạng thái tính theo giờ Việt Nam ở máy chủ. App KH đọc cấu hình này để hiện đếm ngược.
-              </p>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
-                <div><div style={{ fontWeight: 600 }}>Bật flash sale</div>
-                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Tắt thì không món nào được giảm</div></div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <input type="checkbox" checked={flash.enabled}
-                    onChange={e => setFlash({ ...flash, enabled: e.target.checked })} />
-                  <span>{flash.enabled ? 'Đang bật' : 'Đang tắt'}</span>
-                </label>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
-                <div><div style={{ fontWeight: 600 }}>Khung giờ <span style={{ color: 'var(--lam)' }}>(giờ Việt Nam)</span></div>
-                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Chỉ giảm trong khoảng này mỗi ngày</div></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input type="time" className="input" style={{ width: 110 }} value={flash.start}
-                    onChange={e => setFlash({ ...flash, start: e.target.value })} />
-                  <span style={{ color: 'var(--phu)' }}>→</span>
-                  <input type="time" className="input" style={{ width: 110 }} value={flash.end}
-                    onChange={e => setFlash({ ...flash, end: e.target.value })} />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
-                <div><div style={{ fontWeight: 600 }}>% giảm</div>
-                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Áp cho các món được tích bên dưới</div></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="1" max="90"
-                    value={flash.percent} onChange={e => setFlash({ ...flash, percent: e.target.value })} />
-                  <span>%</span>
-                </div>
-              </div>
-
-              <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--vien)', marginTop: '0.5rem' }}>
-                <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                  Chọn món được sale <span style={{ fontWeight: 400, color: 'var(--phu)', fontSize: 12 }}>· {flash.product_keys.length} món</span>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
-                {allProducts.length === 0 ? (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> :
-                  <div style={{ color: 'var(--phu)', fontSize: 13 }}>Đang tải sản phẩm...</div>
-                ) : (
-                  <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>
-                    {allProducts.filter(p => p.price > 0).map(p => {
-                      const uid = p.unique_id;
-                      const checked = flash.product_keys.includes(uid);
-                      const pct = parseInt(flash.percent) || 0;
-                      const fp = Math.round(p.price * (1 - pct / 100));
-                      return (
-                        <label key={uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderTop: '1px solid var(--kem)', cursor: 'pointer' }}>
-                          <input type="checkbox" checked={checked} onChange={() => toggleFlashProduct(uid)} />
-                          <span style={{ flex: 1, fontSize: 14 }}>
-                            {p.name} <span style={{ fontSize: 11, color: 'var(--phu)' }}>({uid})</span>
-                          </span>
-                          {checked ? (
-                            <span style={{ fontSize: 13 }}>
-                              <s style={{ color: 'var(--phu)' }}>{p.price.toLocaleString('vi-VN')}đ</s>{' '}
-                              <b style={{ color: 'var(--do)' }}>{fp.toLocaleString('vi-VN')}đ</b>
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: 13, color: 'var(--phu)' }}>{p.price.toLocaleString('vi-VN')}đ</span>
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div style={{ marginTop: '1rem' }}>
-                <button className="btn btn-primary" onClick={saveFlash} disabled={saving}>
-                  <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
-                </button>
-              </div>
-            </>
+            <GioVang />   /* GIOVANG-1: mức từng món — pages/CaiDat/GioVang.jsx */
           ) : tab === 'tiers' ? (
             /* TAB HẠNG THÀNH VIÊN (HANG-1 — pages/CaiDat/HangThe.jsx) */
             <>

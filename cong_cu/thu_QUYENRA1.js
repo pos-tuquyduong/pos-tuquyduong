@@ -42,7 +42,7 @@ const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`$
 
 // ── Danh sách CHỐT (chủ quán duyệt 06.12; + gui_thong_bao_khach — THONG-BAO-KM-1, chủ quán duyệt 10.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
-const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
+const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'tang_tay', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
   'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'gui_thong_bao_khach', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'sua_chu_khach',   // sua_chu_khach: phiếu CHU-KHACH-1 K4; gui_thong_bao_khach: THONG-BAO-KM-1
   'xem_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1 (chủ quán duyệt 10.12): xem nhật ký Cài đặt, mặc định tắt

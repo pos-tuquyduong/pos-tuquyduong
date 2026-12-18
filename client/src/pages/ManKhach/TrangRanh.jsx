@@ -57,7 +57,7 @@ export default function TrangRanh({ nd }) {
       )}
       {cur.loai === 'flash' && (
         <div className="mk-giua">
-          <div className="mk-to">Giờ vàng — giảm {cur.flash.phan_tram}%</div>
+          <div className="mk-to">Giờ vàng — giảm {cur.flash.cung_muc === false ? 'đến ' : ''}{cur.flash.phan_tram}%</div>
           {cur.flash.mon.length > 0 && <div className="mk-vua">{cur.flash.mon.join(' · ')}</div>}
           {cur.flash.den && <div className="mk-vua mk-mo">Đến {cur.flash.den}</div>}
         </div>

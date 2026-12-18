@@ -7,6 +7,7 @@
  *   MỘT dòng đơn riêng ngay sau dòng cha (`cha` = chỉ số dòng cha; ghi xuống `pos_order_items.dong_cha_id`), số lượng = phần × số ly, giá tra ở DB.
  *   Nhờ là dòng hàng thật, giảm hạng / mã / voucher / Flash / điểm / kho / huỷ đi qua đường sẵn có của orders.js.
  */
+const { heSoMon } = require('./diemThat');   // DIEM-HESO-2: hệ số điểm của dòng topping
 const TOPPING_PHAN_MAC_DINH = 10;     // TOPPING-2: số phần tối đa mỗi topping / ly khi Cài đặt chưa đặt (coi như không giới hạn, chỉ chặn gõ nhầm)
 const TOPPING_PHAN_TRAN = 20;         // trần chủ quán đặt được
 const KHOA_TOI_DA_PHAN = 'topping_toi_da_phan';   // khoá trong pos_settings
@@ -74,7 +75,7 @@ async function dongTopping(queryOne, { cha, ds, sl, viTri, batDiem }) {
       product_id: p.id, product_code: p.code, product_name: p.name, unit: p.unit || 'phần',
       quantity: phan * sl, unit_price: p.price, total_price: p.price * phan * sl,
       sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, from_package: false,
-      is_special_group: !!p.is_special_group, note: null, tich_diem: batDiem(p) ? 1 : 0,
+      is_special_group: !!p.is_special_group, note: null, tich_diem: batDiem(p) ? heSoMon(p) : 0,   // DIEM-HESO-2: topping theo hệ số của chính nó (Q5)
       cha: viTri, so_phan: phan,
     });
   }

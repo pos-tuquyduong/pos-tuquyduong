@@ -239,6 +239,12 @@
   .gia-goc-kenh{font-size:.66rem;color:var(--mo);font-weight:400}
   .o-so-kenh{border:2px solid #111;border-radius:5px;padding:1px 6px;font-weight:900;font-size:1.05rem;letter-spacing:0;white-space:nowrap}
   .bill.nb{border-color:#7c3aed;background:#faf5ff}
+  /* MANKHACH-2b: khung Màn khách (theo thiet_ke/demo_man_khach.html) — chỉ hiển thị */
+  .mk-khung{margin-top:12px;background:#0f172a;color:#f8fafc;border-radius:14px;padding:14px 16px;max-width:620px}
+  .mk-khung h4{margin:0 0 8px;font-size:.8rem;color:#94a3b8;font-weight:600}
+  .mk-khung .mk-to{font-size:1.25rem;font-weight:800}.mk-khung .mk-tien{font-size:1.6rem;font-weight:800;color:#fde68a}
+  .mk-khung .mk-dong{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #1e293b}
+  .mk-khung .mk-mo{color:#94a3b8}
 </style>
 </head>
 <body>
@@ -267,6 +273,7 @@
   </div>
 
   <div class="may-in" id="mayin"></div>
+  <div class="mk-khung" id="mankhach"></div>
 
   <div class="giai">
     <h4>Mỗi lần bán in ra những gì</h4>
@@ -545,6 +552,9 @@ function inVaGhi(){
   const T=phaiTra();
   const d={so:S.so,mon:S.gio.map(g=>({...g})),tong:T,giam:tinhGiam().dong,tt:S.kieu==='cho'?'cho':'da',
     cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),nk:[],...giaoCua(),lamTron:S.kieu==='cash'?lamTron(T,!!S.khach):0};
+  if(d.tt!=='cho'){ const tm=T+d.lamTron;   // MANKHACH-2b: "Cảm ơn" trên màn khách — số của đơn vừa ghi
+    S.camOn={luc:Date.now(),da_nhan:tm,khach_dua:S.kieu==='cash'&&S.dua>0?S.dua:0,tra_lai:Math.max(0,S.dua-tm),tien_thua:!S.khach&&d.lamTron>0?d.lamTron:0,tao:d.tao};
+    setTimeout(ve,CAM_ON_MS+100); }
   ghi(d,S.kieu==='cho'?'c':'d', S.kieu==='cho'?'Bán · in bill mang ra bàn':`Bán tại quầy · ${S.kieu==='cash'?'tiền mặt'+(S.dua>T+d.lamTron?' · khách đưa '+t(S.dua)+', thối '+t(S.dua-T-d.lamTron):''):'chuyển khoản'} ${t(S.kieu==='cash'?T+d.lamTron:T)}`);
   const diem=diemCua(d.tong);
   if(S.khach){ S.khach.diem+=diem; d.khach={ten:S.khach.ten,sdt:S.khach.sdt,cong:diem,tong:S.khach.diem}; }
@@ -1225,6 +1235,73 @@ function khungLamLai(d){ const vuot=vuotLL(d), duoc=llDuoc();
       ${vuot?`<button id="gui-duyet-ll" class="nut" style="flex:1.4;background:#ea580c" ${duoc?'':'disabled'} onclick="guiDuyetLL()">Gửi quản lý duyệt</button>`
             :`<button id="in-lam-lai" class="nut" style="flex:1.4;background:#ea580c" ${duoc?'':'disabled'} onclick="inLamLai()">🖨 In phiếu làm lại</button>`}</div></div>`;
 }
+// ─── HOAN-TIEN-2b (chat duyệt kế hoạch 18.12): hoàn tiền có duyệt — nút ↩ Hoàn tiền ở chân ngăn đơn (đơn đã thu, không phải đơn sàn, còn hoàn được).
+// "Tối đa", cách được chọn, người duyệt: MÁY CHỦ trả (máy thật GET /hoan/don/:id) — bản mẫu giả bằng tổng đơn − đã hoàn. Màn KHÔNG tự chặn trần: gõ quá
+// thì hiện nguyên lời máy chủ. Chủ quán gõ PIN → hoàn ngay; người khác chọn người duyệt → Cần duyệt, duyệt xong tiền mới ra. Tổng đơn KHÔNG đổi — hoàn
+// trừ ở NGÀY HOÀN (dòng "Hoàn trả" của Báo cáo / Sổ sách / Đối soát). Tiền mặt: In phiếu chi (in trình duyệt 80 mm; lần 2 "IN LẠI · LẦN n").
+// Chuyển khoản: số TK khách chỉ ở thẻ Cần duyệt, không ở dòng khoản; ảnh biên lai chỉ người duyệt khoản / quản lý / chủ quán gắn và xem.
+const CACH_HOAN={tien_mat:'Tiền mặt',chuyen_khoan:'Chuyển khoản',vao_vi:'Vào tài khoản'};
+const DUYET_HOAN=['Chủ quán','Quản lý Minh'];             // giả — máy thật: người duyệt máy chủ trả (trừ người xin)
+S.vaiHoan='nv'; S.hoan=null; S.phieuChi=null;             // vai giả lập: nv = nhân viên Hoa · chu = chủ quán
+const tranHoan=d=>d.tong-(d.daHoan||[]).reduce((s,h)=>s+h.so,0);   // giả — máy thật: máy chủ tính
+const coHoan=d=>d.tt==='da'&&d.nguon!=='san'&&tranHoan(d)>0;
+const cachHoan=d=>['tien_mat','chuyen_khoan',...(d.khach?['vao_vi']:[])];   // "Vào tài khoản" chỉ khách có tài khoản
+const soHoan=v=>{ const x=String(v||'').replace(/[.\s]/g,'').replace(/đ$/i,''); return /^\d+$/.test(x)&&+x>0?+x:null; };
+const thoatHoan=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function thieuHoan(){ const h=S.hoan; if(!soHoan(h.so)) return 'Gõ số tiền hoàn (vd 25.000)'; if(!h.ly.trim()) return 'Ghi lý do hoàn';
+  if(h.cach==='chuyen_khoan'&&(!h.tk.trim()||!h.nh.trim())) return 'Gõ số tài khoản và ngân hàng của khách';
+  return S.vaiHoan==='chu'&&!h.pin?'Gõ PIN chủ quán':null; }
+function moHoan(so){ const d=S.don.find(x=>x.so===so); if(!d||!coHoan(d)) return;
+  S.hoan={don:so,so:'',ly:'',cach:'tien_mat',tk:'',nh:'',duyet:DUYET_HOAN[0],pin:'',loi:''}; S.ll=null; S.inLai=null; S.huyDon=null; S.doi=null; S.phieuChi=null; ve(); }
+function doiHoan(k,v,veLai){ if(!S.hoan) return; S.hoan[k]=v; S.hoan.loi='';
+  if(veLai) ve(); else { const b=document.getElementById('gui-hoan'); if(b) b.disabled=!!thieuHoan(); } }
+function ghiKhoanHoan(d,k){ (d.daHoan=d.daHoan||[]).push({luc:Date.now(),so:k.so,cach:k.cach,duyet:k.duyet,ly:k.ly,lanIn:0,anh:false});
+  ghi(d,'i',`Hoàn ${t(k.so)} ${CACH_HOAN[k.cach].toLowerCase()} · duyệt: ${k.duyet} · ${k.ly}`); }
+function guiHoan(){ const h=S.hoan, d=h&&S.don.find(x=>x.so===h.don); if(!d||thieuHoan()) return;
+  const so=soHoan(h.so), tran=tranHoan(d);
+  if(so>tran){ h.loi=`Chỉ hoàn được tối đa ${t(tran)}`; ve(); return; }   // lời máy chủ (VUOT_TRAN) — chưa ghi gì
+  const k={so,cach:h.cach,ly:h.ly.trim(),duyet:S.vaiHoan==='chu'?'Chủ quán':h.duyet};
+  S.hoan=null;
+  if(S.vaiHoan==='chu'){ ghiKhoanHoan(d,k); thongBao(`${so3(d.so)}: đã hoàn ${t(so)} ${CACH_HOAN[k.cach].toLowerCase()}`); return; }
+  d.choHoan=k; ghi(d,'c',`Gửi duyệt hoàn ${t(so)} ${CACH_HOAN[k.cach].toLowerCase()} · chờ ${k.duyet} duyệt`);
+  thongBao(`${so3(d.so)}: đã gửi ${k.duyet} duyệt hoàn ${t(so)} — duyệt xong tiền mới ra`); }
+function duyetHoanGia(so){ const d=S.don.find(x=>x.so===so); if(!d||!d.choHoan) return; ghiKhoanHoan(d,d.choHoan); d.choHoan=null; ve(); }   // giả lập Cần duyệt
+function inPhieuChi(so,i){ const d=S.don.find(x=>x.so===so), h=d&&(d.daHoan||[])[i]; if(!h||h.cach!=='tien_mat') return;
+  h.lanIn++; S.phieuChi={so,i,lan:h.lanIn}; ve(); }                    // máy thật: máy chủ đếm lần in TRƯỚC rồi mới in
+function ganAnhGia(so,i){ const d=S.don.find(x=>x.so===so), h=d&&(d.daHoan||[])[i]; if(h&&h.cach==='chuyen_khoan'&&!h.anh){ h.anh=true; ve(); } }
+function phieuChiGiay(d,h,lan){
+  return `<div style="font-family:monospace;font-size:.78rem;background:#fff;border:1px dashed #94a3b8;padding:8px;max-width:280px">
+    <div style="text-align:center;font-weight:800">TỨ QUÝ ĐƯỜNG</div><div style="text-align:center;font-weight:900;font-size:1rem">PHIẾU CHI</div>
+    ${lan>1?`<div style="text-align:center;font-weight:800;border:1px solid #000">IN LẠI · LẦN ${lan}</div>`:''}
+    <div>Đơn ${so3(d.so)} · bán ${gio(d.tao)}</div><div style="text-align:center;font-size:1.1rem;font-weight:900">${t(h.so)}</div>
+    <div>Cách: Tiền mặt</div><div>Lý do: ${thoatHoan(h.ly)}</div><div>Người duyệt: ${h.duyet} · ${gio(h.luc)}</div>
+    <div style="display:flex;justify-content:space-around;margin-top:10px;text-align:center"><div>Khách nhận<br><br><br></div><div>Nhân viên chi<br><br><br></div></div></div>`; }
+function khungHoan(d){ const h=S.hoan, chu=S.vaiHoan==='chu', thieu=thieuHoan(), o='width:100%;margin-top:5px;padding:6px;border:1px solid #bae6fd;border-radius:8px;box-sizing:border-box';
+  return `<div id="hop-hoan" style="background:#f0f9ff;border-radius:10px;padding:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="font-size:.8rem">↩ Hoàn tiền ${so3(d.so)}</b>
+      <span style="font-size:.68rem;color:var(--mo)">Giả lập vai: ${[['nv','Nhân viên'],['chu','Chủ quán']].map(([v,n])=>`<button class="nv" style="${S.vaiHoan===v?'background:#e0f2fe;border-color:#0284c7':''}" onclick="S.vaiHoan='${v}';ve()">${n}</button>`).join(' ')}</span></div>
+    <div style="font-size:.76rem;color:var(--mo)">Còn hoàn được tối đa ${t(tranHoan(d))}</div>
+    <input id="so-hoan" inputmode="numeric" placeholder="Số tiền hoàn (vd 25.000)" value="${thoatHoan(h.so)}" oninput="doiHoan('so',this.value)" style="${o}">
+    <input id="ly-hoan" maxlength="200" placeholder="Lý do hoàn (bắt buộc)" value="${thoatHoan(h.ly)}" oninput="doiHoan('ly',this.value)" style="${o}">
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${cachHoan(d).map(c=>`<button class="nv" style="${h.cach===c?'background:#e0f2fe;border-color:#0284c7':''}" onclick="doiHoan('cach','${c}',1)">${CACH_HOAN[c]}</button>`).join('')}</div>
+    ${h.cach==='chuyen_khoan'?`<input id="tk-hoan" inputmode="numeric" placeholder="Số tài khoản khách" value="${thoatHoan(h.tk)}" oninput="doiHoan('tk',this.value)" style="${o}">
+      <input id="nh-hoan" placeholder="Ngân hàng" value="${thoatHoan(h.nh)}" oninput="doiHoan('nh',this.value)" style="${o}">`:''}
+    ${chu?`<input id="pin-hoan" type="password" inputmode="numeric" aria-label="PIN chủ quán" placeholder="PIN chủ quán" value="${thoatHoan(h.pin)}" oninput="doiHoan('pin',this.value)" style="${o}">`
+      :`<label style="display:block;font-size:.78rem;margin-top:6px">Người duyệt <select id="nguoi-duyet-hoan" onchange="doiHoan('duyet',this.value)">${DUYET_HOAN.map(x=>`<option ${h.duyet===x?'selected':''}>${x}</option>`).join('')}</select></label>`}
+    ${h.loi?`<div id="loi-hoan" style="font-size:.78rem;color:#b91c1c;margin-top:5px">${h.loi}</div>`:''}
+    <div style="font-size:.72rem;color:var(--mo);margin:6px 0">Tổng đơn không đổi — khoản hoàn trừ ở ngày hoàn (dòng "Hoàn trả" ở Báo cáo).</div>
+    <div style="display:flex;gap:6px"><button class="nut xam" style="flex:1" onclick="S.hoan=null;ve()">Thôi</button>
+      <button id="gui-hoan" class="nut" style="flex:1.4;background:var(--lam)" ${thieu?'disabled':''} onclick="guiHoan()">${chu?'Hoàn ngay':'Gửi duyệt'}</button></div></div>`;
+}
+function khoiHoan(d){ const ds=d.daHoan||[], duocAnh=S.vaiHoan==='chu';   // máy thật: cờ duoc_anh máy chủ trả từng khoản
+  return `${ds.length?`<div id="da-hoan" style="margin-top:10px"><div style="font-size:.8rem;font-weight:800">Đã hoàn</div>${ds.map((h,i)=>`<div style="font-size:.8rem;display:flex;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding:4px 0">
+      <span>${gio(h.luc)} · ${CACH_HOAN[h.cach]} · ${t(h.so)} · duyệt: ${h.duyet}</span>
+      ${h.cach==='tien_mat'?`<button class="nv" onclick="inPhieuChi(${d.so},${i})">🖨 In phiếu chi</button>`
+        :h.cach==='chuyen_khoan'&&duocAnh?(h.anh?'<button class="nv">Xem ảnh</button>':`<button class="nv" onclick="ganAnhGia(${d.so},${i})">📷 Gắn ảnh biên lai</button>`):''}</div>`).join('')}</div>`:''}
+    ${d.choHoan?`<div id="cho-hoan" style="font-size:.78rem;background:#fefce8;border-radius:8px;padding:6px 8px;margin-top:6px">⏳ Chờ ${d.choHoan.duyet} duyệt hoàn ${t(d.choHoan.so)} ${CACH_HOAN[d.choHoan.cach].toLowerCase()}
+      <button class="nv" onclick="duyetHoanGia(${d.so})">Giả lập: ${d.choHoan.duyet} duyệt</button></div>`:''}
+    ${S.phieuChi&&S.phieuChi.so===d.so?`<div id="phieu-chi" style="margin-top:8px">${phieuChiGiay(d,ds[S.phieuChi.i],S.phieuChi.lan)}<button class="nv" style="margin-top:4px" onclick="S.phieuChi=null;ve()">Đóng tờ</button></div>`:''}`;
+}
 function ngan(){
   if(S.man!=='ls'||!S.chon) return '';
   const d=S.don.find(x=>x.so===S.chon); if(!d) return '';
@@ -1232,6 +1309,7 @@ function ngan(){
   let chan='';
   if(S.inLai===d.so) chan=khungInLai(d);
   else if(S.ll&&S.ll.so===d.so) chan=khungLamLai(d);
+  else if(S.hoan&&S.hoan.don===d.so) chan=khungHoan(d);
   else if(S.huyDon===d.so) chan=khungHuyDon(d);
   else if(S.doi===d.so) chan=`<div style="background:#faf5ff;border-radius:10px;padding:10px">
       <div style="font-size:.8rem;font-weight:800;margin-bottom:6px">Đổi cách trả</div>
@@ -1246,10 +1324,10 @@ function ngan(){
       ${d.tt==='da'&&d.nguon==='app'&&!d.ship&&d.tien==='lam'?`<button class="nut" style="background:var(--luc)" onclick="xongApp(${d.so})">→ Xong</button>`:''}
       <button class="nut xam" onclick="moInLai(${d.so})">🖨 In lại…</button>
       ${coDoi?`<button class="nut" style="background:#f5f3ff;color:#6d28d9" onclick="S.doi=${d.so};S.lyDoi=null;ve()">⇄ Đổi cách trả</button>`:''}
-      ${d.tt==='da'&&d.nguon!=='san'?`<button class="nut xam">↩ Hoàn tiền <small style="font-weight:400">(đã có trong POS)</small></button>`:''}
+      ${coHoan(d)?`<button class="nut" style="background:#f0f9ff;color:#0369a1" onclick="moHoan(${d.so})">↩ Hoàn tiền</button>`:''}
       ${d.tt==='da'?`<button class="nut" style="background:#fef2f2;color:#b91c1c" onclick="moHuyDon(${d.so})">✕ Huỷ đơn</button>`:''}</div>`;
   return `<div class="ngan">
-    <div class="hd"><b style="font-size:1.4rem">${so3(d.so)}${d.nguon==='app'?' 📱':''}</b><span style="display:flex;gap:6px;align-items:center">${coLL(d)?`<button class="nv" style="background:#fff7ed;border-color:#fdba74;color:#9a3412" onclick="moLamLai(${d.so})">↻ Làm lại</button>`:''}<span style="cursor:pointer;font-size:1.2rem;padding:4px 8px" onclick="S.chon=null;S.doi=null;S.inLai=null;S.ll=null;ve()">✕</span></span></div>
+    <div class="hd"><b style="font-size:1.4rem">${so3(d.so)}${d.nguon==='app'?' 📱':''}</b><span style="display:flex;gap:6px;align-items:center">${coLL(d)?`<button class="nv" style="background:#fff7ed;border-color:#fdba74;color:#9a3412" onclick="moLamLai(${d.so})">↻ Làm lại</button>`:''}<span style="cursor:pointer;font-size:1.2rem;padding:4px 8px" onclick="S.chon=null;S.doi=null;S.inLai=null;S.ll=null;S.hoan=null;S.phieuChi=null;ve()">✕</span></span></div>
     <div class="bd">
       <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>${d.tt==='da'?(d.cach==='san'?`🛍 Đã thanh toán qua ${d.kenh.ten}`:d.cach==='cash'?'💵 Đã thu tiền mặt':QR(13,2)+' Đã thu chuyển khoản'):d.tt==='cho'?'🧾 Chưa thu':'✕ Đã huỷ'}</span><b style="color:var(--lam);font-size:1.15rem">${t(d.tong)}</b></div>
       ${khungBuoc(d)}
@@ -1257,6 +1335,7 @@ function ngan(){
       <div style="font-size:.8rem;margin-top:6px">${d.khach?`👤 ${d.khach.ten} · +${d.khach.cong} điểm`:d.kenh?`🛍 ${d.kenh.ten} · mã đơn <b>${d.maSan}</b> · số nội bộ ${maNoiBo(d)}${d.tenKhach?' · '+d.tenKhach:''}<br>Dự kiến về <b>${t(d.ve)}</b> (phí ${t(d.phi)} · thuế ${t(d.thue)}) · không tích điểm`:d.ma?`🎁 mã nhận điểm <b>${d.ma}</b>`:'khách lẻ'}</div>
       ${d.giaoVe?`<div style="font-size:.8rem">🛵 Giao về: ${d.giaoVe}</div>`:''}
       ${d.khach&&KHACH.find(k=>k.sdt===d.khach.sdt)?theKhach(KHACH.find(k=>k.sdt===d.khach.sdt),'don'):''}
+      ${khoiHoan(d)}
       <div style="font-size:.8rem;font-weight:800;margin:14px 0 2px">Nhật ký</div>
       <div class="nk">${(d.nk||[]).map(x=>`<div class="${x.loai}"><small>${gio(x.luc)}</small> · ${x.viec}</div>`).join('')}${d.dangDoi?'<div class="dc"><small>…</small> đang đổi cách trả</div>':''}</div>
     </div><div class="ft">${chan}</div></div>`;
@@ -1330,6 +1409,36 @@ function veKhay(){
         <span>${gio(l.luc)} · <b>${so3(l.so)}</b> ${tenGiay(l.giay)}${(l.giay.lan||l.giay.x&&l.giay.x.lan||1)>1?' · in lại':''}</span>
         <span>${{da:'✓ đã in',cho:'⏳ chờ máy',loi:'✗ lỗi'}[l.tt]} ${l.tt!=='cho'?`<button onclick="inLaiLenh(${l.id})">in lại</button>`:''}</span></div>`).join('')}</div>`:''}
     </div>`;}).join('');
+  document.getElementById('mankhach').innerHTML=mkVe(mkTrangThai());   // MANKHACH-2b
+}
+// ─── MANKHACH-2b: khung "Màn khách" — máy quay về phía khách, CHỈ hiển thị, số do máy chủ tính (ở đây mô phỏng bằng hàm của bản mẫu) ───
+// Giỏ: tổng như quầy, CHƯA hứa làm tròn. Nhân viên mở tiền mặt / chạm tờ: phải trả ĐÃ tròn + khách đưa / trả lại. Chuyển khoản: QR, không làm tròn.
+// Sau In: "Cảm ơn" 8 giây — khách đưa, trả lại, tiền thừa + hạn mã (KHÔNG BAO GIỜ mã). Không SĐT, không điểm, không số dư. Chữ "Trả lại", không "thối".
+const CAM_ON_MS=8000;
+function mkTrangThai(){
+  if(S.kenh) return {che_do:'ranh'};
+  if(S.camOn&&!S.gio.length&&Date.now()-S.camOn.luc<=CAM_ON_MS) return {che_do:'cam_on',...S.camOn};
+  if(!S.gio.length) return {che_do:'ranh'};
+  const T=phaiTra(), mon=S.gio.map(g=>({ten:g.ten,sl:g.sl,tien:giaLy(g)*g.sl})), giam=tinhGiam().dong;
+  if(S.buoc==='xem'&&S.kieu==='transfer') return {che_do:'qr',mon,giam,tong:T};
+  if((S.buoc==='xem'&&S.kieu==='cash')||(S.buoc==='chon'&&S.moTM)){ const pt=tienMatThu(), dua=S.buoc==='xem'?S.dua:0, lt=pt-T;
+    return {che_do:'tien_mat',mon,giam,tong:T,phai_tra:pt,lam_tron:lt,vao_tk:lt>0&&!!S.khach,tien_thua:lt>0&&!S.khach?lt:0,khach_dua:dua,tra_lai:dua>=pt?dua-pt:null}; }
+  return {che_do:'gio',mon,giam,tong:T};
+}
+function mkVe(m){
+  const dong=(a,b,c='')=>`<div class="mk-dong ${c}"><span>${a}</span><span>${b}</span></div>`;
+  const hoaDon=x=>x.mon.map(g=>dong(`${g.sl} × ${g.ten}`,t(g.tien))).join('')+x.giam.map(g=>dong(g.nhan,'−'+t(g.tien),'mk-mo')).join('');
+  const dau='<h4>📺 Màn khách (máy quay về phía khách)</h4>';
+  if(m.che_do==='ranh') return dau+'<div class="mk-to">Tứ Quý Đường</div><div class="mk-mo">Thực đơn · Giờ vàng · Tải App</div>';
+  if(m.che_do==='cam_on') return dau+`<div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận ${t(m.da_nhan)}</div>`
+    +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div><div>Trả lại ${t(m.tra_lai)}</div>`:'')
+    +(m.tien_thua?`<div class="mk-mo" data-mk="thua">Tiền thừa ${t(m.tien_thua)} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}</div>`:'');
+  if(m.che_do==='gio') return dau+hoaDon(m)+dong('Tổng',t(m.tong),'mk-to');
+  if(m.che_do==='qr') return dau+`<div class="mk-to" data-mk="qr">${QR(22,5)} Quét mã để thanh toán</div>`+hoaDon(m)+dong('Cần thanh toán',t(m.tong),'mk-to');
+  return dau+`<div class="mk-to" data-mk="tien_mat">Thanh toán tiền mặt</div><div class="mk-tien">${t(m.phai_tra)}</div>`
+    +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div>`+(m.tra_lai!=null?`<div>Trả lại ${t(m.tra_lai)}</div>`:''):'')
+    +hoaDon(m)+(m.lam_tron?dong(`Làm tròn (tiền mặt)${m.vao_tk?' · cộng vào tài khoản':''}`,`${m.lam_tron>0?'+':'−'}${t(Math.abs(m.lam_tron))}`):'')
+    +(m.tien_thua?dong(`Tiền thừa ${t(m.tien_thua)} — nhận bằng mã trên bill trong App`,'','mk-mo'):'')+dong('Phải trả',t(m.phai_tra),'mk-to');
 }
 setInterval(nhacDonApp,15000);
 ve();

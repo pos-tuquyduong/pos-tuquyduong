@@ -12,6 +12,7 @@ import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
 import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
 import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
+import { DongHoanTien } from './BaoCaoHoan.jsx';   // HOAN-TIEN-2b
 
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
@@ -244,6 +245,8 @@ export default function DoiSoat() {
             </div>
           )}
 
+          <DongHoanTien h={t?.hoan_tien} />   {/* HOAN-TIEN-2b: hoàn tiền có duyệt — ba cách, theo ngày hoàn */}
+
           <DongDonThuKet huy={t?.huy_don} />
 
           {t?.xoa_tk?.so_khach > 0 && (
@@ -269,6 +272,20 @@ export default function DoiSoat() {
               <div>Tiền thừa chờ khách nhận: <b>{dong(t.lam_tron.cho)}</b> · hết hạn (thành của quán): {dong(t.lam_tron.het_han)}</div>
             </div>
           ) : null}
+
+          {t?.quan_tang?.so_lan > 0 && (
+            <div className="card mb-1">   {/* TANG-TAY-1 (Q7): số máy chủ tính từ nhật ký tặng đã duyệt — KHÔNG vào két / Thực thu (không có tiền) */}
+              <b>Quán tặng</b>
+              <div>{t.quan_tang.so_lan} lần · <b>{(t.quan_tang.diem || 0).toLocaleString('vi-VN')}</b> điểm · {t.quan_tang.so_voucher} voucher</div>
+              {t.quan_tang.ds.map((d, i) => (
+                <div key={i} className="text-sm" style={{ color: 'var(--phu)' }}>
+                  {d.luc?.slice(5, 16).replace('T', ' ')} · {d.khach} · {d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} · {d.nguoi_lam}
+                  {d.nguoi_duyet && d.nguoi_duyet !== d.nguoi_lam ? ` (duyệt: ${d.nguoi_duyet})` : ''} · {d.ly_do}
+                </div>
+              ))}
+              {t.quan_tang.ds.length < t.quan_tang.so_lan && <div className="text-sm" style={{ color: 'var(--phu)' }}>… còn {t.quan_tang.so_lan - t.quan_tang.ds.length} lần (chọn kỳ ngắn hơn để xem hết)</div>}
+            </div>
+          )}
 
           {dongDot(t?.dot).length > 0 && (
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}

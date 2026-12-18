@@ -71,7 +71,7 @@ const TEN_COT = {
   description: 'mô tả', dich: 'đích đến', dinh_muc: 'định mức', discount_percent: '% giảm', discount_type: 'kiểu giảm', discount_value: 'mức giảm',
   display_name: 'tên hiển thị', don_toi_thieu: 'đơn tối thiểu', don_vi: 'đơn vị', du_lieu: 'dữ liệu', gia_ban_rieng: 'giá bán riêng', gia_tri: 'giá trị',
   ghi_chu: 'ghi chú', ghi_chu_nhanh: 'ghi chú nhanh', giam_ca_don_pt: '% giảm cả đơn', giam_con_lai_pt: '% giảm phần còn lại', giao: 'giao cho',
-  gio_han: 'giờ hạn', gioi_han_ky: 'giới hạn theo kỳ', gioi_han_so: 'số lần tối đa', gioi_thieu: 'giới thiệu', goi: 'gói thời hạn', han_ngay: 'hạn (ngày)',
+  gio_han: 'giờ hạn', gioi_han_ky: 'giới hạn theo kỳ', gioi_han_so: 'số lần tối đa', gioi_thieu: 'giới thiệu', goi: 'gói thời hạn', han_ngay: 'hạn (ngày)', he_so_diem: 'hệ số điểm',
   han_thang: 'hạn (tháng)', hao_hut_cho_phep: 'hao hụt cho phép', het_han_phut: 'hết hạn (phút)', huong_dan_pha: 'cách pha', hien_app: 'hiện trên App', hien_quay: 'hiện ở quầy',
   id: 'mã số', im_ngoai_gio: 'im ngoài giờ', ip: 'địa chỉ máy in', is_active: 'đang bật', is_special_group: 'nhóm đặc biệt', ket_thuc: 'kết thúc',
   khach_tra: 'khách trả', kiem_hang_ngay: 'kiểm hằng ngày', kieu: 'kiểu', kieu_ngay: 'kiểu ngày', km_toi_da_thang: 'khuyến mãi tối đa / tháng',
@@ -85,7 +85,7 @@ const TEN_COT = {
   trang_thai: 'trạng thái', tu_gio: 'từ giờ', tu_ngay: 'từ ngày', unit: 'bán theo', usage_limit: 'số lần dùng tối đa', uu_tien: 'ưu tiên',
   valid_days: 'hạn (ngày)', valid_from: 'hiệu lực từ', valid_to: 'hiệu lực đến', vao_tk: 'vào tài khoản', youtube: 'video YouTube',
   // khoá pos_settings hay sửa
-  flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
+  flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng', flash_mon_gia: 'mức giảm từng món',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
   tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
   zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',

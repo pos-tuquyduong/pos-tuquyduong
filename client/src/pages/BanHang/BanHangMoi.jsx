@@ -25,7 +25,7 @@ import { giaMonKenh, giaTpKenh } from './kenh';   // KENH-1a: giá kênh (chỉ 
 import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -106,6 +106,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const luotTinh = useRef(0);
   const dangGuiRef = useRef(false);                         // chặn bấm đôi ĐỒNG BỘ (state cập nhật muộn một nhịp)
   const anhQr = useRef(null);                               // khách + tiền trừ tài khoản lúc hiện QR (để dựng màn kết thúc)
+  const [buocThu, setBuocThu] = useState(BUOC_THU_TRONG);   // MANKHACH-2b: lần chạm nút thu cuối (khoa = khối thu lúc chạm)
+  const daBaoThu = useRef(false);
   const hoanTatRef = useRef(null);
   const maDong = useRef(1);
   const manKhach = useQuayManKhach();                       // MANKHACH-1: mã ghép màn khách + báo phiên QR (chỉ hiển thị, lỗi nuốt im)
@@ -251,6 +253,20 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const dungTK = cachTra === 'tai_khoan';                  // chỉ khi nhân viên bấm "Trừ tài khoản"
   const { soDuDung, soDuMeDung, phaiTra } = chiaTra({ tong: coSo ? tong : 0, khach, dungTK: dungTK && !chiTienThat, dungMe: dungMe && dungTK && !chiTienThat });
   const tmQuay = tienMatQuay(phaiTra, { vaoVi: !!khach?.phone, khongTron: donRieng });   // LAM-TRON-1: tiền mặt thu thật — chỉ để hiện / so, máy chủ tự tính lại
+  // MANKHACH-2b (Q1): bước thu lên màn khách khi nhân viên CHẠM nút thu; đổi giỏ / khách (khoá khác) → bỏ, màn về giỏ. Số do máy chủ tính.
+  const khoaThu = `${tong}-${khoa}`;
+  if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu));   // đổi khoá → bỏ bước NGAY lúc vẽ (React vẽ lại trước khi hiện), khoá quay về cũ vẫn là lần mới
+  const buocGui = coManKhach && gio.length > 0 && !kenhId && !qr && !choPhiGiao && coSo && buocThu.khoa === khoaThu ? buocConDung(buocThu.buoc, { truTK: soDuDung + soDuMeDung > 0 }) : null;
+  useEffect(() => {
+    if (!buocGui) {
+      if (daBaoThu.current) { daBaoThu.current = false; manKhach.baoThu(null, null); }
+      return undefined;
+    }
+    const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcChon), buocGui);
+    daBaoThu.current = true; gui();
+    const h = setInterval(gui, NHIP_BAO_THU_MS);   // giữ sống: máy chủ bỏ bước thu sau SONG_GIAY không nghe quầy
+    return () => clearInterval(h);
+  }, [JSON.stringify(buocGui), khoaThu]);   // eslint-disable-line react-hooks/exhaustive-deps -- giỏ / khách / mã / voucher nằm trong khoaThu
   const soLy = gio.reduce((s, m) => s + m.quantity, 0);
   const dongMayChu = coSo && mayChu.items?.length === soDongMayChu(gio);   // số từng dòng máy chủ đã về đúng giỏ (thẻ nằm cuối bên máy chủ; topping ngay sau món)
 
@@ -394,6 +410,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       }
       setHoiPin(null);
       if (cach === 'chuyen_khoan') { anhQr.current = anh; setQr(phien); phien = null; return; }
+      if (coManKhach) baoManKhach(phien.id);   // MANKHACH-2b: phiên tiền mặt / tài khoản — màn khách hiện "Cảm ơn" (khách đưa, trả lại) ngay khi chốt; không chờ
       const c = await thanhToanApi.chotPhien(phien.id, cach === 'tien_mat' ? { cash_received: khachDua } : {});
       phien = null;
       await hoanTat(c.order?.id, anh, cach, khachDua);
@@ -635,7 +652,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           </div>
           {!donRieng && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
           {!choPhiGiao && <ThuTien key={`${tong}-${soDuDung}-${soDuMeDung}-${khoa}`} coSo={coSo} tong={tong} phaiTra={phaiTra} khach={chiTienThat && khach ? { ...khach, balance: 0, parent_balance: 0 } : khach} soDuDung={soDuDung} soDuMeDung={soDuMeDung}
-            cachTra={cachTra} onCachTra={doiCachTra} cachConLai={cachConLai} onCachConLai={setCachConLai} laNap={laNap} laThe={laThe} laGift={laGift} dungMe={dungMe} onDungMe={setDungMe} dangGui={dangGui} onThu={thu} />}
+            cachTra={cachTra} onCachTra={doiCachTra} cachConLai={cachConLai} onCachConLai={setCachConLai} laNap={laNap} laThe={laThe} laGift={laGift} dungMe={dungMe} onDungMe={setDungMe} dangGui={dangGui} onThu={thu}
+            onBuocThu={(b) => setBuocThu({ khoa: khoaThu, buoc: b })} />}
         </>
       )}
     </div>

@@ -49,7 +49,7 @@ const router = express.Router();
 // không bán số lẻ (chủ quán chốt 14.10). Chuỗi số nguyên ("2", " 5") vẫn nhận vì màn hình / bài thử cũ có gửi chuỗi.
 const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
-const { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
+const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
 const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
@@ -552,7 +552,7 @@ async function taoDonGoc(req, res, phien = null) {
         from_package: !!item.from_package,
         is_special_group: !!product.is_special_group,
         note: item.note ? String(item.note).trim().slice(0, 200) : null,
-        tich_diem: batDiem(product) ? 1 : 0,   // DIEM-MON-1: cờ món LÚC BÁN
+        tich_diem: batDiem(product) ? heSoMon(product) : 0,   // DIEM-MON-1: cờ món LÚC BÁN; DIEM-HESO-2: bật = hệ số món lúc bán (1 … 5)
       });
       // TOPPING-1: topping của ly → dòng riêng ngay sau dòng cha, giá tra ở DB (không tin giá màn gửi), kiểm danh sách của món + số phần.
       const tp = await dongTopping(queryOne, { cha: product, ds: item.topping, sl, viTri: orderItems.length - 1, batDiem });
@@ -811,28 +811,25 @@ async function taoDonGoc(req, res, phien = null) {
     const dotCua = (it) => dotMon.get(Number(it.product_id)) || null;   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
 
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
-    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
+    // Chỉ giảm món có (type,id) có mức Giờ vàng (GIOVANG-1: % hoặc giá còn lại TỪNG MÓN — flashState.mon_gia), và ĐANG trong giờ VN.
+    // GIOVANG-1 Q4 (chủ quán 18.12): chốt phiên xét giờ TẠO phiên như đợt (giá khách thấy lúc đặt = giá chốt); đơn quầy không phiên: giờ tạo đơn.
     // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
     let flashDiscountAmount = 0;
     let flashApplied = false;
     try {
-      const flashState = await readFlashState(query, getNow);
-      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
-        const keySet = new Set(flashState.product_keys);
-        const trong = (it) => it.sx_product_type != null && it.sx_product_id != null && keySet.has(`${it.sx_product_type}_${it.sx_product_id}`);
-        // GIAM-DOT-1 (Q1): dòng trong danh sách mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
-        const lay = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), trong: trong(it) })), flashState.percent);
-        const matchedItems = orderItems.filter((it, i) => lay[i]);
-        const flashBase = matchedItems.reduce((t, it) => t + it.unit_price * it.quantity, 0);
-        if (flashBase > 0) {
-          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
-          flashApplied = true;
-          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
-          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
-          for (const it of matchedItems) {
-            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
-          }
-        }
+      const flashState = await readFlashState(query, () => String(phien?.taoLuc || getNow()));
+      if (flashState.is_flash_now && flashState.co_giam) {
+        const mucCua = (it) => (it.sx_product_type != null && it.sx_product_id != null ? flashState.mon_gia[`${it.sx_product_type}_${it.sx_product_id}`] || null : null);
+        // GIAM-DOT-1 (Q1): dòng có mức mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
+        const gv = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), muc: mucCua(it) })));
+        // Hóa đơn (04.08.2026): flash_unit_price = giá Giờ vàng một đơn vị từng món; subtotal vẫn theo unit_price gốc.
+        // GIOVANG-1 Q2 (chủ quán 18.12): tổng giảm = Σ (giá − giá Giờ vàng) × số lượng THEO DÒNG — khớp từng dòng hoá đơn và màn quầy.
+        orderItems.forEach((it, i) => {
+          if (gv[i] == null) return;
+          it.flash_unit_price = gv[i];
+          flashDiscountAmount += (it.unit_price - gv[i]) * it.quantity;
+        });
+        flashApplied = flashDiscountAmount > 0;
       }
     } catch (flashErr) {
       console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
@@ -1075,17 +1072,34 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
 
+    // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1. DIEM-HESO-2 (soát 1): tính MỘT lần trước nhánh
+    // báo giá — `donCoDiem` là MỘT vị từ cho điểm dự kiến (báo giá) và điểm lúc bán (dưới, thêm điều kiện thu đủ). NAP-1 (E): nạp không tích điểm.
+    const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);
+    const donCoDiem = !!phone && !flashApplied && !goiNap && !giftBan;
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
       const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
         (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
+      // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, coi như
+      // không trả bằng quà chào mừng, chưa gồm nhân mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm.
+      // Soát 2 (K4 — song song LOY-1): lỗi đọc cài đặt điểm KHÔNG làm hỏng báo giá — ghi log, báo 0.
+      let diemDuKien;
+      if (phien.tinhThu) {
+        try {
+          diemDuKien = (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
+            tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0;
+        } catch (loiDuKien) {
+          console.error('⚠️ DIEM-HESO-2: lỗi tính điểm dự kiến (báo 0, không ảnh hưởng báo giá):', loiDuKien.message);
+          diemDuKien = 0;
+        }
+      }
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
         giam_dot: giamDot, dot: tongTheoDot(orderItems),   // GIAM-DOT-1: tổng + từng đợt (tên lúc bán)
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
-        vouchers: dongVoucher, voucher_loi: kv.loi, vouchers_xet: vouchersXet,
+        vouchers: dongVoucher, voucher_loi: kv.loi, vouchers_xet: vouchersXet, diem_du_kien: diemDuKien,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
           tier_unit_price: it.tier_unit_price ?? null, flash_unit_price: it.flash_unit_price ?? null,
           dot_unit_price: it.dot_unit_price ?? null, ten_dot: it.ten_dot ?? null,
@@ -1137,13 +1151,12 @@ async function taoDonGoc(req, res, phien = null) {
     // Đọc cấu hình TRƯỚC khi mở tx; VI-QUA-1: phép tính điểm (thuần, không đọc CSDL) chạy trong tx sau khi trừ ví, bọc try/catch
     // → một lỗi điểm KHÔNG BAO GIỜ rollback được một ca bán thật.
     let diemTao = null, cauHinhDiem = null, coDiem = false;
-    const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);   // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1
     try {
       // F2: đơn có giảm flash → KHÔNG cộng điểm (đơn chỉ mua món thường vẫn cộng bình thường).
       // P22-23: chỉ đơn THU ĐỦ lúc tạo (`finalPaymentStatus` máy chủ tự quyết theo nợ, ở trên) — đơn còn nợ cộng ở pay-debt khi thu đủ.
       // VI-QUA-1 (B5): số điểm tính TRONG giao dịch ngay sau khi trừ ví (biết chắc phần quà — không ước, không đua); ở đây chỉ đọc cấu hình.
       // NAP-1 (E): lúc nạp KHÔNG tích điểm (goiNap) — điểm tính khi khách tiêu tiền trong tài khoản.
-      if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap && !giftBan;
+      if (finalPaymentStatus === 'paid') coDiem = donCoDiem;
       if (coDiem) cauHinhDiem = await docCauHinhDiem();
     } catch (loyPrepErr) {
       console.error('⚠️ LOY-1: lỗi chuẩn bị điểm (bỏ qua, không ảnh hưởng đơn):', loyPrepErr.message);

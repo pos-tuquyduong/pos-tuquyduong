@@ -14,6 +14,7 @@ const duLieu = require('./duLieu');
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const nk = require('../utils/nhatKyCaiDat');
 const coLy = require('../utils/coLy');   // CO-LY-1: giá / hệ số từng cỡ của món
+const { heSoDiemHopLe, HE_SO_DIEM_TOI_DA } = require('../utils/diemThat');   // DIEM-HESO-2: hệ số điểm theo món
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -79,6 +80,10 @@ function kiemMon(b) {
       return loi(400, 'GIA_KHONG_HOP_LE', 'Giá bán riêng là số nguyên đồng > 0, để trống = không bán riêng');
     }
     doi.gia_ban_rieng = b.gia_ban_rieng === '' ? null : b.gia_ban_rieng;
+  }
+  if ('he_so_diem' in b) {   // DIEM-HESO-2: cùng vị từ với lúc tính điểm (diemThat.heSoDiemHopLe) — số nguyên 1 … 5, không ép chuỗi
+    if (!heSoDiemHopLe(b.he_so_diem)) return loi(400, 'HE_SO_DIEM_SAI', `Hệ số điểm là số nguyên từ 1 tới ${HE_SO_DIEM_TOI_DA}`);
+    doi.he_so_diem = b.he_so_diem;
   }
   if ('ghi_chu_nhanh' in b) {
     const g = docGhiChuNhanh(b.ghi_chu_nhanh);
@@ -241,7 +246,7 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
     if (!Number.isInteger(b.price) || b.price < 0) return LOI_GIA;
     p.gia = b.price;
   }
-  const than = Object.fromEntries(['name', 'category', 'is_active', 'gia_ban_rieng', 'ghi_chu_nhanh', 'topping_cho_mon'].filter((c) => c in b).map((c) => [c, b[c]]));
+  const than = Object.fromEntries(['name', 'category', 'is_active', 'gia_ban_rieng', 'ghi_chu_nhanh', 'topping_cho_mon', 'he_so_diem'].filter((c) => c in b).map((c) => [c, b[c]]));
   if ('unit' in b) {
     p.donVi = donViBan(b.unit);
     if (!p.donVi) return loi(400, 'DON_VI_KHONG_HOP_LE', `Bán theo: 1 tới ${DON_VI_DAI_TOI_DA} ký tự`);
@@ -394,7 +399,7 @@ async function khoiPhucMon(tx, id, ai) {
  *  `loc` = { dk, ts }: chỉ các món cửa chạm (giá loạt, giá một món, thứ tự một nhóm) — giữ giao dịch ghi ngắn trên Turso. Không có `loc` = CẢ bảng:
  *  tạo / sửa / chép món còn sửa topping_cho_mon của món KHÁC (ghiMon, ghiLuuMon). */
 const chupMon = (tx, loc) => nk.chupDong(tx, `SELECT 'mon:' || id AS _id, name AS _ten, name, category, unit, sort_order,
-  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
+  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon, he_so_diem FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
 /** (bí danh huong_dan_pha: utils/ không nhắc tên cột cách pha — HUONG-DAN-PHA-1 A3e.) Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
 const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 'cong_thuc:' || sp.pos_product_id AS _id,
   'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha AS huong_dan_pha,

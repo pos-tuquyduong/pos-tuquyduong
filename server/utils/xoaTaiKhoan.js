@@ -254,7 +254,7 @@ async function xoaTaiKhoan(kh) {
     }
     // CAN-DUYET-2 (chủ quán Q9): yêu cầu chờ duyệt theo SĐT của khách (chỉnh ví · Kim Cương) tự từ chối — duyệt sau khi xoá sẽ ghi ví / thẻ cho SĐT đã bỏ
     await tx.run(`UPDATE pos_yeu_cau SET trang_thai = 'tu_choi', ly_do_tu_choi = 'Khách đã xoá tài khoản', nguoi_xu_ly = 'he_thong', xu_ly_luc = ?
-      WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong')`, [now, p]);
+      WHERE khach_sdt = ? AND trang_thai = 'cho' AND loai IN ('chinh_vi', 'kim_cuong', 'tang_tay')`, [now, p]);   // TANG-TAY-1: duyệt sau khi xoá sẽ tặng cho SĐT đã bỏ
     await anDanh(tx, id, p, { now });
     // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch.
     // THONG-BAO-KM-2 (B11): hộp tin ưu đãi của khách (tb_km_nhan) xoá cùng chỗ. Sổ đồng ý tb_km_dong_y GIỮ (chỉ-thêm, không SĐT / tên — bước 083).

@@ -19,6 +19,8 @@ const QUYEN = [
   q('sua_ngay_sinh', 'Khách & thẻ', 'Sửa ngày sinh đã nhập', 'Khách › Ngày sinh (nhập lần đầu: mọi người)', 0, 0),
   q('cap_hang', 'Khách & thẻ', 'Cấp / thu hồi hạng thẻ', 'Khách › Cấp / thu hồi hạng "chỉ cấp" — mỗi lần cần PIN chủ quán', 0, 0),
   q('xoa_pin_khach', 'Khách & thẻ', 'Xoá mật khẩu App của khách', 'Khách › Xoá mật khẩu App (khách đặt lại bằng mã)', 1, 0),
+  q('tang_tay', 'Khách & thẻ', 'Tặng điểm / voucher tay', 'Khách › Tặng: làm thẳng bằng mật khẩu đăng nhập (không có ô thì gửi chủ quán duyệt). '
+    + 'Chỉ Quản lý — Nhân viên được tick vẫn phải gửi chủ quán duyệt', 0, 0),   // TANG-TAY-1
   q('topup_balance', 'Tiền & ví', 'Nạp tiền cho khách', 'Khách › Nhập mã gift card vào ví khách; Khách › Ví › Nạp tay: chỉ chủ quán', 0, 0),
   q('adjust_balance', 'Tiền & ví', 'Điều chỉnh số dư', 'Khách › Ví › Điều chỉnh số dư (có lý do)', 0, 0),
   q('xac_nhan_ck_tay', 'Tiền & ví', 'Xác nhận chuyển khoản bằng tay', 'Bán hàng › màn QR; Hôm nay › Đối soát', 1, 0),

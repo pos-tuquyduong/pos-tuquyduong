@@ -89,8 +89,13 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   // KET-NOI-1 B1 đường nhanh: gửi lại cùng mã → phiên đã có; không tính lại (phiên QR có voucher sẽ bị chính nó chặn VOUCHER_DANG_GIU), không kiểm PIN lại.
   const daCo = maGui && await phienCuaMa({ queryOne }, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
   if (daCo) return daCo;
+  // GIOVANG-1 (soát v1): MỘT mốc cho giá phiên VÀ tao_luc — chốt tính lại theo tao_luc (đợt, Giờ vàng Q4, hạn voucher), mốc đọc SAU lần kiểm PIN
+  // (bcrypt) thì giá báo khách lệch giá chốt khi Giờ vàng / ngày qua mốc giữa hai lần đọc giờ. Hạn QR (giây Unix gửi cổng) dựng TỪ CHÍNH `now`
+  // (soát v2): cùng mốc với het_han của phiên — QR không sống quá phiên.
+  const now = getNow();
+  const hetGiay = Math.floor(Date.parse(now + '+07:00') / 1000) + HAN_PHUT * 60;
   const r = gomRes();
-  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay' });   // GIAM-DOT-1: giá đợt theo kênh
+  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });   // GIAM-DOT-1: giá đợt theo kênh
   if (r.body !== undefined) return { status: r.statusCode, body: r.body };
   const tong = Math.round(tinh.total);
   // PIN kiểm NGOÀI giao dịch (bcrypt chậm — không giữ khoá ghi).
@@ -99,7 +104,6 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     const kq = await kiemPin(sdt, pin);
     if (kq.loi) return loi(...kq.loi);
   }
-  const now = getNow(), hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;   // QR (payOS) hết hạn cùng mốc với het_han của phiên
   const ho = await hoLuc({ query }, now);
   // DONVI-1a (NT4): cổng QR hiện chỉ có tài khoản hộ 1 — hộ khác chưa cài cổng (phần 1c) KHÔNG BAO GIỜ ra QR trỏ vào tài khoản hộ 1. Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
   if (cach === 'payos' && ho !== 1) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — thu tiền mặt hoặc QR tĩnh của hộ (xác nhận tay)');

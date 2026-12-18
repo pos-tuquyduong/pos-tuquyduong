@@ -27,6 +27,7 @@ const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   /
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
+const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
@@ -39,6 +40,7 @@ const { KHOA_DOI_QUA } = require('../utils/doiQua');   // DOI-QUA-TAT-1: công t
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
+const { docMonGia } = require('../utils/flashState');   // GIOVANG-1: mức Giờ vàng từng món — cùng hàm với đường đọc (chat = true)
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
@@ -191,8 +193,20 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     if (khoaTbkm.some((key) => !kiemCaiDatKm(key, settings[key]))) {
       return res.status(400).json({ success: false, error: 'Cài đặt thông báo ưu đãi không hợp lệ (số tin 1–5 / ngày, giờ dạng 21:00)', code: 'CAI_DAT_KHONG_HOP_LE' });
     }
+    // TANG-TAY-1 (chủ quán Q1 18.12): trần điểm mỗi lần tặng tay — CHỈ chủ quán, số nguyên 1…TANG_TAY.TRAN (CÙNG vị từ với chỗ đọc trần)
+    const khoaTang = Object.keys(settings).filter((key) => key.startsWith('tang_tay_'));
+    if (khoaTang.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi trần tặng điểm', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
+      return res.status(400).json({ success: false, error: `Trần tặng điểm mỗi lần là số nguyên 1–${TANG_TAY.TRAN}`, code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
     if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
       settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này
+    }
+    // GIOVANG-1: mức Giờ vàng từng món `{ "<type_id>": { pt 1–90 } | { gia nguyên ≥ 1 } }` — sai bất kỳ mục nào → 400, không ghi gì (quyền như mọi khoá flash_*).
+    if ('flash_mon_gia' in settings && (typeof settings.flash_mon_gia !== 'string' || !docMonGia(settings.flash_mon_gia, true))) {
+      return res.status(400).json({ success: false, error: 'Mức Giờ vàng từng món không hợp lệ (mỗi món: % từ 1 đến 90, hoặc giá còn lại là số nguyên đồng)', code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // CHU-KHACH-1: chữ gửi khách chỉ ghi qua PUT /settings/chu-khach (luật thẻ / độ dài / nội dung CK + quyền sua_chu_khach) — cửa này không lách được
     if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {
