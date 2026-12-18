@@ -13,7 +13,7 @@ const { layVoucherKhach } = require('./diemKhach');
 const { layToiDaVoucher } = require('./voucherCode');
 const chuKhach = require('./chuKhach');   // CHU-KHACH-1: chữ dòng giảm màn khách
 const { gomRes } = require('./giuCho');
-const { readFlashState } = require('./flashState');
+const { readFlashState, dungDuoc, tomTatPt } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
 const { tenCo } = require('./coLy');   // CO-LY-1
@@ -375,12 +375,14 @@ async function noiDung() {
   });
   const menu = await layMenu();
   const f = await readFlashState(query, getNow);
-  const dangChay = !!(f.is_flash_now && f.percent > 0 && f.product_keys.length);
+  const dangChay = !!(f.is_flash_now && f.co_giam);   // GIOVANG-1: CÙNG vị từ co_giam với đơn (orders.js F2)
   const ten = new Map(menu.map((m) => [m.key, m.ten]));
   // Trang Thực đơn: BỎ topping (kể cả bán riêng) và món hết hàng (ẩn hẳn, chủ quán 03.12); `menu` rộng ở trên vẫn dùng cho tên món Giờ vàng.
   const thucDon = menu.filter((m) => !m.la_topping && !m.het).map(({ ten: t, gia, nhom, anh }) => ({ ten: t, gia, nhom, anh }));
   return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
-    flash: dangChay ? { dang_chay: true, phan_tram: f.percent, den: f.end, mon: f.product_keys.map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
+    // GIOVANG-1 Q1: phan_tram = % cao nhất, cung_muc = mọi món cùng một % (TrangRanh.jsx: khác → "giảm đến X%"); chỉ món giảm được
+    flash: dangChay ? { dang_chay: true, phan_tram: tomTatPt(f).cao_nhat, cung_muc: tomTatPt(f).cung, den: f.end,
+      mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k])).map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
 }
 
 module.exports = { moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
