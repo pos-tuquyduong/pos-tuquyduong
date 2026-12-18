@@ -365,7 +365,7 @@ async function main() {
     /Cảm ơn quý khách/.test(c1) && /Đã nhận 43\.000đ/.test(c1) && /Khách đưa 50\.000đ/.test(c1) && /Trả lại 7\.000đ/.test(c1)
       && /Tiền thừa 250đ — nhập mã trên bill trong App trước 10:05 19\/12/.test(c1) && !/thối/i.test(c1), c1.slice(0, 400));
   const c2h = tryVe(veCo, { c: { so_tien: 0, tru_tai_khoan: 42750 } });
-  k('D7 Cảm ơn trả đủ tài khoản: "Trừ tài khoản 42.750đ", KHÔNG "Đã nhận 0đ"', /Trừ tài khoản 42\.750đ/.test(c2h) && !/Đã nhận 0đ/.test(c2h), c2h.slice(0, 300));
+  k('D7 Cảm ơn trả đủ tài khoản: "Trừ tài khoản −42.750đ" (chủ quán Q3), KHÔNG "Đã nhận 0đ"', /Trừ tài khoản −42\.750đ/.test(c2h) && !/Đã nhận 0đ/.test(c2h), c2h.slice(0, 300));
   const c3 = tryVe(veCo, { c: { so_tien: 74000 } });
   k('D8 Cảm ơn QR (dạng cũ chỉ so_tien) → "Đã nhận 74.000đ", không dòng khách đưa / tiền thừa', /Đã nhận 74\.000đ/.test(c3) && !/Khách đưa|Tiền thừa|Trừ tài khoản/.test(c3), c3.slice(0, 300));
 
