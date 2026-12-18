@@ -20,6 +20,7 @@ FS, GH, O = 'server/utils/flashState.js', 'server/utils/giaHang.js', 'server/rou
 KH, ST, MK = 'server/routes/kh/index.js', 'server/routes/settings.js', 'server/utils/manKhach.js'
 LGV, TINH, GVT = 'server/thong_bao/luat/gioVang.js', 'client/src/pages/BanHang/tinh.js', 'client/src/pages/CaiDat/gioVangTinh.js'
 TR = 'client/src/pages/ManKhach/TrangRanh.jsx'
+GC = 'server/utils/giuCho.js'
 SAP = 'const sap = gvKh.bat && !gvKh.f.is_flash_now && gvKh.khung.mo > gvKh.bayGio ?'
 CONG = "flashDiscountAmount += (it.unit_price - gv[i]) * it.quantity;"
 
@@ -30,6 +31,7 @@ DOT_BIEN = [
   ('VS-NOI-PT', [(FS, 'm.pt >= 1 && m.pt <= PT_TOI_DA', 'm.pt >= 1 && m.pt <= 100', 1)], r'✗ C2 pt 91 '),
   ('VS-NOI-GIA', [(FS, 'Number.isInteger(m.gia) && m.gia >= 1', 'Number.isInteger(m.gia) && m.gia >= 0', 1)], r'✗ C2 gia 0 '),
   ('BV-TRAN-MUC', [(FS, 'if (chat && ds.length > MUC_TOI_DA) return null;', '', 1)], r'✗ C2c '),
+  ('VS-GOC-THU-TU', [(FS, 'ORDER BY is_active ASC, id ASC', 'ORDER BY is_active DESC, id ASC', 1)], r'✗ C1c '),
   ('BV-GOC-KHI-BAT', [(FS, 'const goc = enabled && productKeys.length ?', 'const goc = productKeys.length ?', 1)], r'✗ C1b '),
   ('VS-HAI-KHOA', [(FS, "Array.isArray(m) || Object.keys(m).length !== 1) return null;", 'Array.isArray(m)) return null;', 1)], r'✗ C2 cả pt lẫn gia '),
   ('BV-CO-GIAM', [(FS, 'co_giam: Object.values(monGia).some(dungDuoc),', 'co_giam: percent > 0,', 1)], r'✗ C2[79] '),
@@ -49,7 +51,11 @@ DOT_BIEN = [
   ('VS-TONG-GOP', [(O, CONG, 'flashDiscountAmount += Math.round(it.unit_price * it.quantity * (mucCua(it)?.pt || 0) / 100) || (it.unit_price - gv[i]) * it.quantity;', 1)], r'✗ C10b '),
   ('VS-TIN-MAN', [(O, 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;', 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : Number(item.unit_price) || co.gia;', 1)], r'✗ C12 '),
   ('BV-PHIEN-TAO', [(O, 'readFlashState(query, () => String(phien?.taoLuc || getNow()))', 'readFlashState(query, () => String(getNow()))', 1)], r'✗ C30 '),
-  ('BV-MOC-PHIEN', [('server/utils/giuCho.js', "kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });", "kenh: kenh === 'APP' ? 'app' : 'quay' });", 1)], r'✗ C30d '),
+  # BV-MOC-PHIEN đưa NGUYÊN bản gốc trở lại (mốc đọc sau kiểm PIN, giá tính bằng getNow riêng). Bỏ riêng `taoLuc: now` không bắt được tất định
+  # (hai lần getNow cách nhau chỉ vài truy vấn trong taoDon) — ghi CHƯA KIỂM ở trang_thai.
+  ('BV-MOC-PHIEN', [(GC, '  const now = getNow();\n  const r = gomRes();', '  const r = gomRes();', 1),
+                    (GC, "kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });", "kenh: kenh === 'APP' ? 'app' : 'quay' });", 1),
+                    (GC, '  const hetGiay = Math.floor', '  const now = getNow();\n  const hetGiay = Math.floor', 1)], r'✗ C30d '),
   # ── kh/index.js: App ──
   ('BV-SAP', [(KH, 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap(p, sap),', 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: null,', 1)], r'✗ C17 '),
   ('BV-SAP-CO', [(KH, 'uu_dai_gv_sap: uuDaiGvSap({ ...p, price: c.gia }, sap) }', 'uu_dai_gv_sap: uuDaiGvSap(p, sap) }', 1)], r'✗ C21 '),
