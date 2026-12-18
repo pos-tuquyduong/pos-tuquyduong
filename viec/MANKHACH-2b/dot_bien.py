@@ -31,6 +31,8 @@ GAN_TRUOC = "  Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayM
 CAM_ON_TRU = "      {c.tru_tai_khoan > 0 && <div className=\"mk-vua\">{`Trừ tài khoản −${vnd(c.tru_tai_khoan)}`}</div>}\n"
 CAM_ON_NHAN = "      {c.so_tien > 0 && <div className=\"mk-vua\">{`Đã nhận ${vnd(c.so_tien)}`}</div>}\n"
 THU_GOC = "const thu = { cach: B.cach, mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], tong: h.tong,"
+CON_DUNG = "return buoc && (buoc.cach === 'tai_khoan') === truTK ? buoc : null;"
+TINH_LAI = "(B.hien.tong == null || bayMs() - B.tinhLuc > SONG_GIAY * 1000)"
 GUI = "const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcChon), buocGui);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng hỏng, bài)
@@ -56,7 +58,7 @@ DOT_BIEN = [
   # ── quầy: hàm thuần (tinh.js) · ThuTien.jsx ──
   ('VS-GIO-HUA-TRON', [(TH, "if (cach === 'tien_mat' && (so(dua) > 0 || moPhim)) return", "if (cach === 'tien_mat') return", 1)], r'✗ A2 ', B),
   ('BV-TK-KHONG-SO', [(TH, "  if (trongTK) return { cach: 'tai_khoan' };\n", '', 1)], r'✗ A5 ', B),
-  ('BV-KHONG-BAO-THU', [(TT, "const bao = (o) => onBuocThu?.(buocThuManKhach({ coSo, trongTK, cach, dua, moPhim, ...o }));", "const bao = () => {};", 1)], r'✗ B1 ', B),
+  ('BV-KHONG-BAO-THU', [(TT, "const bao = (o) => onBuocThu?.(buocThuManKhach({ coSo, trongTK: soDuDung + soDuMeDung > 0, cach, dua, moPhim, ...o }));", "const bao = () => {};", 1)], r'✗ B1 ', B),
   ('VS-PHIM-BAO-CU', [(TT, "bao({ dua: phimTien(dua, p) });", "bao({});", 1)], r'✗ B4 ', B),
   ('BV-CHON-CACH-KHONG-BAO', [(TT, " onCachTra(c); bao({ trongTK: c === 'tai_khoan' && !lyDoMo, cach: c, dua: 0, moPhim: false }); };", " onCachTra(c); };", 1)], r'✗ B5 ', B),
   ('VS-BAO-KHONG-AN-TOAN', [(TT, "onBuocThu?.(buocThuManKhach(", "onBuocThu(buocThuManKhach(", 1)], r'✗ B9 ', B),
@@ -92,13 +94,18 @@ DOT_BIEN = [
   ('BV-BAO-PHIEN-CO-MAN', [(BH, "if (coManKhach) baoManKhach(phien.id);", "baoManKhach(phien.id);", 1)], r'✗ E3b ', B),
   ('VS-CAM-ON-THU-TU', [(MT, CAM_ON_TRU + CAM_ON_NHAN, CAM_ON_NHAN + CAM_ON_TRU, 1)], r'✗ D9 ', B),
   # ── vòng sửa 2 (soát độc lập lần 2) ──
-  ('VS-TK-KHONG-KIEM-TRU', [(TH, "return buoc && (buoc.cach !== 'tai_khoan' || truTK) ? buoc : null;", "return buoc;", 1)], r'✗ A10 ', B),
+  ('VS-TK-KHONG-KIEM-TRU', [(TH, CON_DUNG, "return buoc;", 1)], r'✗ A10 ', B),
   ('BV-BUOC-CON-DUNG', [(BH, "buocConDung(buocThu.buoc, { truTK: soDuDung + soDuMeDung > 0 })", "buocThu.buoc", 1)], r'✗ E8 ', B),
   ('BV-BUOC-BO-GIAM', [(MK, THU_GOC, THU_GOC.replace("giam: h.giam || []", "giam: []"), 1)], r'✗ C7d ', B),
   ('BV-BUOC-BO-PHI-GIAO', [(MK, THU_GOC, THU_GOC.replace("phi_giao: h.phi_giao || 0", "phi_giao: 0"), 1)], r'✗ C7f ', B),
   ('BV-MAN-TK-BO-HOA-DON', [(MT, '<HoaDon thu={thu}><div className="mk-dong mk-dong-tong"><span>Tổng</span><span className="mk-tien">{vnd(thu.tong)}</span></div></HoaDon>',
                              '', 1)], r'✗ D10 ', B),
   ('BV-MAN-TM-BO-HOA-DON', [(MT, '<HoaDon thu={thu}>\n          {lt !== 0', '<HoaDon thu={{ ...thu, mon: [], giam: [], phi_giao: 0 }}>\n          {lt !== 0', 1)], r'✗ D11 ', B),
+  # ── vòng sửa 4 (soát lần 3 — lần cuối, chỉ lỗi nhẹ; LUAT §6.5) ──
+  ('VS-TM-KHONG-KIEM-TRU', [(TH, CON_DUNG, "return buoc && (buoc.cach !== 'tai_khoan' || truTK) ? buoc : null;", 1)], r'✗ A10b ', B),
+  ('BV-TT-TRU-THAT', [(TT, "trongTK: soDuDung + soDuMeDung > 0, cach, dua, moPhim", "trongTK, cach, dua, moPhim", 1)], r'✗ B10 ', B),
+  ('BV-TINH-LAI-KHI-HONG', [(MK, TINH_LAI, "(bayMs() - B.tinhLuc > SONG_GIAY * 1000)", 1)], r'✗ C21 ', B),
+  ('BV-TINH-LAI-KHI-CU', [(MK, TINH_LAI, "(B.hien.tong == null)", 1)], r'✗ C22 ', B),
 ]
 
 
