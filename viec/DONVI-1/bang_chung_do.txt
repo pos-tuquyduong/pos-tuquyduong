@@ -110,7 +110,7 @@ Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bi
   VS-DOI-TAY-CHI-CHU, VS-GET-CHI-CHU → ✗ G0b (hai đột biến người soát cuối báo SỐNG) · BV-DEN-DANG, VS-MAU-GIO-24, BV-KHUNG-TOI-DA,
   VS-KHUNG-TOI-DA-BANG → ✗ B13 · VS-SUA-TEN-RONG → ✗ A5d · VS-KHUNG-BIEN, VS-KHUNG-TU neo lại vào hàm chung khungLuc → ✗ B2.
 Sau vòng sửa 4 (ee092155) → XANH: DONVI-1a: 68 đạt · 0 hỏng
-SỐ CA thu_DONVI1a.js: 68
+SỐ CA cong_cu/thu_DONVI1a.js: 68
 
 ## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
 Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
@@ -118,7 +118,7 @@ Bài MỚI (cc96205b) trên code GỐC: cd <kho> && node cong_cu/thu_NDAPI1.js -
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 36
 89 đạt · 1 hỏng
 Bài MỚI trên code ĐÃ VÁ → 90 đạt · 0 hỏng
-SỐ CA thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 ## cong_cu/thu_NHATKYCAIDAT1.js — bài CŨ (nhật ký Cài đặt), sửa ở vòng sửa 3 (người soát vòng 3 bắt: bài không nằm trong npm test)
 Bản GỐC của bài trên code MỚI → ĐỎ: NHATKY-CAIDAT-1: 81 đạt · 2 hỏng — T1o (ho/duong.js tự ghi pos_settings mà chưa xếp vào bảng cửa — do việc này)
@@ -133,4 +133,4 @@ NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca
 Bài MỚI trên code ĐÃ VÁ → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca
 Vòng sửa 4 (3bdfbea7): chỉ đổi NHÃN ca T1j (nêu cả backup POST /restore = 2 nhánh) — chạy lại: trên gốc e9d3878 → ĐỎ y như trên
   (✗ T1c, ✗ T15a · NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca); trên code đã vá → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca.
-SỐ CA thu_NHATKYCAIDAT1.js: 83
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
