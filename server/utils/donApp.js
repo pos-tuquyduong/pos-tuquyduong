@@ -312,6 +312,7 @@ async function baoGia(khach, gio, d) {
       // VOUCHER-3 (chủ quán 10.12): mọi voucher đang có của khách — App vẽ voucher không dùng được MỜ + lý do, không cho chọn (CÙNG hàm xét với quầy).
       vouchers_xet: (ct.vouchers_xet || []).map(({ ma, dung_duoc, ly_do }) => ({ ma, dung_duoc, ly_do })),
       qua_chao_mung_dung_duoc: await quaDungDuoc(khach, gio, ct.total),   // VI-QUA-2
+      diem_du_kien: ct.diem_du_kien ?? 0,   // DIEM-HESO-2 (v62): máy chủ tính (orders.js chiTiet) — App không gửi số
     },
   };
 }
