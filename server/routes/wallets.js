@@ -215,7 +215,8 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
     const nguoi = req.user.username;
     const ghi = { phone: normalizedPhone, ten: customer_name || null, soTien: topupAmount, cachTra: payment_method || 'cash', ghiChu: notes || null };
     const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/topup', nguoi, than: ghi }, async (tx) => {
-      const r = await ghiVi(tx, { ...ghi, loai: 'topup', nguoi, cot: 'total_topup', soCot: topupAmount, ho: await hoLuc(tx, getNow()) });   // DONVI-1a: nạp tay — hộ theo giờ
+      const luc = getNow();   // DONVI-1a: nạp tay — hộ theo giờ, CÙNG mốc với giờ dòng ví
+      const r = await ghiVi(tx, { ...ghi, loai: 'topup', nguoi, luc, cot: 'total_topup', soCot: topupAmount, ho: await hoLuc(tx, luc) });
       return { status: 200, body: { success: true, balance: r.sau, amount: topupAmount } };
     });
     res.status(kq.status).json(kq.body);
