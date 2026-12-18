@@ -20,7 +20,6 @@ BB = 'cong_cu/gia_lap/bat_bien.js'
 CU, TK, DSJ, SJ = 'client/src/pages/Customers.jsx', 'client/src/components/TangKhach.jsx', 'client/src/components/DoiSoat.jsx', 'client/src/pages/Settings.jsx'
 B = 'thu_TANGTAY1.js'
 
-CONG = "(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined ? QUYEN_TANG(req, res, next) : next())"
 GHI_DIEM = "VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`, [y.khach_sdt, LOAI_DONG, d.so_diem, han, NHAN, nguoi, luc]);"
 QT = "FROM pos_yeu_cau WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ?) AS qt,"
 PHAT = "nguoi });\n  await tx.run(\"UPDATE pos_yeu_cau SET du_lieu = json_set(du_lieu, '$.grant_id'"
@@ -28,10 +27,10 @@ PHAT = "nguoi });\n  await tx.run(\"UPDATE pos_yeu_cau SET du_lieu = json_set(du
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
   # ── quyền: ô "Ai được làm gì" (cachLamLoai) · cổng route trước mật khẩu · chỉ quản lý làm thẳng · PIN chủ quán ──
-  ('BV-quyen', [(VD, "quyen && vaiTro === 'manager' ? await coQuyen(csdl, vaiTro, quyen) : undefined", "quyen && vaiTro === 'manager' ? true : undefined", 1)], r'✗ N2g ', B),
+  ('BV-quyen', [(VD, 'quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined', 'quyen ? true : undefined', 1)], r'✗ N2g ', B),
   ('BV-tra-ma-truoc-quyen', [(VR, '&& await daGhi(csdl, theo)) return next();', '&& false) return next();', 1)], r'✗ N3k ', B),
   ('BV-than-truoc-pin', [(VD, "  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;", '', 1)], r'✗ N3a2 ', B),
-  ('BV-cong-route', [(VR, CONG, 'next()', 1)], r'✗ N2e ', B),
+  ('BV-cong-route', [(VR, '  return QUYEN_TANG(req, res, next);\n});', '  return next();\n});', 1)], r'✗ N2e ', B),
   ('VS-nv-lam-thang', [(VT, "vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", "vaiTro !== 'owner' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", 1)],
    r'✗ N2f ', B),
   ('BV-pin', [(VR, 'const saiMk = await xacNhan(req);', "const saiMk = tuLam === 'pin' ? null : await xacNhan(req);", 1)], r'✗ N2c ', B),
