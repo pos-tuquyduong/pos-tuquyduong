@@ -337,6 +337,9 @@ async function main() {
         unit_price: 7000, so_phan: 1 }] }, { ...dong(B), unit_price: 30000 }]);
       k('C15 quầy xem trước (tinh.js, mức từ GET /flash) khớp máy chủ: A 24.000 · B Lớn 30.000 · A+T+B 54.600', qA === 24000 && qL === 30000 && qM === 54600,
         `${qA} ${qL} ${qM}`);
+      // Dạng /flash cũ (không mon_gia) — bài cũ thu_BH1.js D11 / D12 khoá tinhGio với dạng này; giữ nhánh (soát v2 lỗi 5 KHÔNG áp, xem trang_thai).
+      const tqCu = tq.tinhGio ? tq.tinhGio([{ ...dong(A), unit_price: 30000 }], { flash: { is_flash_now: true, percent: 20, product_keys: [uid(A)] } }).tong : null;
+      k('C15b quầy xem trước, dạng /flash cũ (không mon_gia) → % chung như cũ: 24.000', tqCu === 24000, J(tqCu));
 
       await cauGV({ ds: [A, B, C], pt: 20, mg: [[B, { gia: 25000 }]] });
       const [s1, s2] = await Promise.all([
