@@ -240,8 +240,16 @@ async function main() {
     k('C2 xem trước trang kho khi kho CÓ dữ liệu → skipped KHO_CO_DU_LIEU (như khôi phục)',
       tim(x2.preview, 'Kho - Nguyên liệu')?.status === 'skipped' && tim(x2.preview, 'Kho - Nguyên liệu')?.code === 'KHO_CO_DU_LIEU', JSON.stringify(x2.preview));
     k('C4 xem trước trang Nâng cấp dữ liệu → skipped NANG_CAP_KHONG_KHOI_PHUC', tim(x2.preview, 'Nâng cấp dữ liệu')?.code === 'NANG_CAP_KHONG_KHOI_PHUC');
+    // KHOIPHUC-1: trang tiền chỉ vào máy TRỐNG — máy thử cần MỘT đơn để là "máy đang bán" như ca này vốn ngầm định (gỡ đơn sau ca)
+    const donBan = "INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('SL2-BAN', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')";
+    await THU.db.run(donBan);
     const x3 = await THU.gui(tepTu([['Số dư', [{ phone: '0900', balance: 1 }]]]), '/preview-restore');
-    k('C3 (giữ) xem trước trang tiền có dòng → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN', x3.status === 400 && x3.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN', moTa(x3));
+    await THU.db.run("DELETE FROM pos_orders WHERE code = 'SL2-BAN'");
+    k('C3 (giữ) xem trước trang tiền có dòng, máy đang bán → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, nêu trang', x3.status === 400 && x3.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN'
+      && (x3.bang || []).includes('Số dư'), moTa(x3));
+    const x3b = await THU.gui(tepTu([['Số dư', [{ phone: '0900', balance: 1 }]]]), '/preview-restore');
+    k('C3b (KHOIPHUC-1) cùng tệp một trang tiền, máy TRỐNG → 400 KHOI_PHUC_TEP_KHONG_DU (sổ tiền chỉ từ tệp "Sao lưu toàn bộ")',
+      x3b.status === 400 && x3b.code === 'KHOI_PHUC_TEP_KHONG_DU', moTa(x3b));
 
     // E — luật cũ giữ nguyên
     const truocKho = await THU.bam();
@@ -264,13 +272,16 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[E] giữ luật cũ');
   {
+    // KHOIPHUC-1: "máy đang bán" (một đơn) — trang tiền vào máy đang bán vẫn bị chặn như cũ; gỡ đơn sau E4
+    await THU.db.run("INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('SL2-BAN', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')");
     const truoc = await THU.bam();
     const e1 = await THU.gui(tepTu([['Nhật ký đồng bộ', nhatKy(1, { type: 'e1' })], ['Đơn hàng', [{ id: 1 }]]]));
-    k('E1 trang tiền có dòng → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN trước mọi ghi', e1.status === 400 && e1.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN'
+    k('E1 trang tiền có dòng, máy đang bán → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN trước mọi ghi', e1.status === 400 && e1.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN'
       && (await THU.bam()) === truoc, moTa(e1));
     const tep = tepTu([['Nhật ký đồng bộ', nhatKy(1)]]);
     const e4a = await THU.gui(tep, '/restore', 'nv'), e4b = await THU.gui(tep, '/preview-restore', 'nv');
     k('E4 nhân viên không phải owner → 403 cả khôi phục lẫn xem trước', e4a.status === 403 && e4b.status === 403 && (await THU.bam()) === truoc);
+    await THU.db.run("DELETE FROM pos_orders WHERE code = 'SL2-BAN'");
     const e5 = await THU.gui(tepTu([['Khách hàng', [{ phone: '0911000009', name: 'File cũ' }]]]));
     k('E5 (K5) file cũ thiếu cột mới (không có xung_ho / address) → 200, khách vào đủ', e5.status === 200
       && !!(await THU.db.queryOne("SELECT 1 AS x FROM pos_customers WHERE phone = '0911000009' AND xung_ho IS NULL")), moTa(e5));

@@ -390,9 +390,15 @@ async function main() {
   const tepKP = boHang(xuat.tep);
   {   // KENH-1a: file NGUYÊN (chưa bỏ trang) bị chặn và lời báo nêu cả trang "Kênh bán" — lý do phải bỏ trang trước khi khôi phục
     const f = new FormData(); f.append('file', new Blob([xuat.tep || Buffer.alloc(0)]), 'sl.xlsx');
+    // KHOIPHUC-1: tệp nguyên chỉ vào máy TRỐNG — ca này là máy ĐANG BÁN (một đơn), như nó vốn ngầm định; gỡ đơn sau ca
+    await ghiDb("INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('KHO1-BAN', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')");
     const kp0 = await goi('POST', '/backup/restore', f);
+    await ghiDb("DELETE FROM pos_orders WHERE code = 'KHO1-BAN'");
     k('J2b khôi phục file nguyên → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, nêu "Hạng thành viên" + "Kênh bán" (KENH-1a)', kp0.status === 400
       && kp0.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN' && ['Hạng thành viên', 'Kênh bán'].every((t) => (kp0.bang || []).includes(t)), `${moTa(kp0)} · ${JSON.stringify(kp0.bang)}`);
+    const kp0b = await goi('POST', '/backup/restore', f);
+    k('J2c (KHOIPHUC-1) cùng tệp nguyên, máy TRỐNG, chưa đặt PIN chủ quán → 400 CHUA_CO_PIN_CHU_QUAN (cổng PIN), không ghi gì',
+      kp0b.status === 400 && kp0b.code === 'CHUA_CO_PIN_CHU_QUAN' && (await q('SELECT COUNT(*) AS n FROM pos_orders'))[0]?.n === 0, moTa(kp0b));
   }
   const khoiPhuc = async () => { const f = new FormData(); f.append('file', new Blob([tepKP]), 'sl.xlsx'); return goi('POST', '/backup/restore', f); };
   await ghiDb("INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, tao_luc) VALUES ('Sau sao lưu', 'sau sao lưu', 'kg', 'x')").catch(() => {});
