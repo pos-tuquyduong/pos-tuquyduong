@@ -62,6 +62,12 @@ async function main() {
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const db = require(path.join(MAY_CHU, 'database.js'));
   await db.initDatabase();
+  // Soát v1 lỗi 1: móc SAU lần kiểm PIN của taoPhien (đặt TRƯỚC khi giuCho.js nạp — nó lấy kiemPin lúc nạp) — đổi đồng hồ đúng giữa "tính giá phiên"
+  // và "ghi tao_luc", tất định, không đua giờ thật (C30d).
+  const pinKhach = require(path.join(MAY_CHU, 'utils', 'pinKhach.js'));
+  const kiemPinGoc = pinKhach.kiemPin;
+  let sauPin = null;
+  pinKhach.kiemPin = async (...a) => { const kq = await kiemPinGoc(...a); if (sauPin) { luc(sauPin); sauPin = null; } return kq; };
   await require('./gia_lap/monThu').dungMonThu(db);
   const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
 
@@ -174,6 +180,11 @@ async function main() {
         const r = await luu(v);
         k(`C2b ${ten} → 400 CAI_DAT_KHONG_HOP_LE`, r.status === 400 && r.code === 'CAI_DAT_KHONG_HOP_LE' && (await docCaiDat('flash_mon_gia')) === truoc, moTa(r));
       }
+      // Soát v1 lỗi 3: trần MUC_TOI_DA — ngay dưới (500 mục) qua, ngay trên (501) chặn.
+      const nhieu = (n) => J(Object.fromEntries(Array.from({ length: n }, (_, i) => [`x_${i}`, { pt: 10 }])));
+      const r500 = await luu(nhieu(500)), r501 = await luu(nhieu(501));
+      k('C2c trần mục: 500 mục → 200; 501 mục → 400 CAI_DAT_KHONG_HOP_LE', r500.status === 200 && r501.status === 400 && r501.code === 'CAI_DAT_KHONG_HOP_LE',
+        `${moTa(r500)} · ${moTa(r501)}`);
       const r1 = await luu(J({ [uid(A)]: { pt: 1 } })), r90 = await luu(J({ [uid(A)]: { pt: 90 } })), rg1 = await luu(J({ [uid(A)]: { gia: 1 } }));
       k('C3 ngay trên / dưới ngưỡng: pt 1 · pt 90 · gia 1 → 200', [r1, r90, rg1].every((r) => r.status === 200), [r1, r90, rg1].map(moTa).join(' · '));
       const k5 = await goi('PUT', '/api/pos/settings', { settings: { flash_enabled: 'true', flash_start: '19:00', flash_end: '21:00', flash_percent: '20',
@@ -266,7 +277,7 @@ async function main() {
         && Number(o11?.flash_discount) === 6000, `${J(pA.body?.phien?.tong ?? pA)} · ${J(o11)}`.slice(0, 300));
       const c12 = await tinh({ items: [dong(A, 1, { unit_price: 1, flash_unit_price: 1 })] });
       const bg12 = await thu(() => donApp.baoGiaKhach(kA, { cach_nhan: 'tai_quan', mon: [{ ma: uid(A), so_luong: 1, don_gia: 1 }] }));
-      k('C12 quầy gửi unit_price 1 / App gửi don_gia 1 → máy chủ tự tính 24.000', c12.total === 24000 && (bg12.body?.tong === 24000 || bg12.status === 400),
+      k('C12 quầy gửi unit_price 1 / App gửi don_gia 1 → máy chủ tự tính 24.000', c12.total === 24000 && bg12.body?.tong === 24000,
         `${c12.total} · ${J(bg12.body?.tong ?? bg12.body ?? bg12)}`.slice(0, 200));
       await cauGV({ ds: [A, B], mg: [[A, { pt: 20 }], [B, { gia: 30000 }]] });
       const c13 = await tinh({ customer_phone: vg, items: [dong(B)] });
@@ -404,10 +415,11 @@ async function main() {
       k('C26 thư App KH có uu_dai_gv_sap, gia_mon, ví dụ JSON, "Đã bán hết"', ['uu_dai_gv_sap', 'gia_mon', '```json', 'Đã bán hết', 'bat_dau'].every((s) => thuApp.includes(s)),
         `${thuApp.length} ký tự`);
       luc('19:30');
-      await cauGV({ ds: [A, B], pt: 0, mg: [[A, { pt: 50 }], [B, { gia: 25000 }]] });
+      // C tích mà "giá còn lại" 99.999 ≥ giá bán → không giảm thật → KHÔNG có trong danh sách món của màn khách (soát v1).
+      await cauGV({ ds: [A, B, C], pt: 0, mg: [[A, { pt: 50 }], [B, { gia: 25000 }], [C, { gia: 99999 }]] });
       const nd = await thu(() => manKhach.noiDung());
-      k('C27 màn khách: chỉ mức riêng (% chung 0) → dang_chay, phan_tram 50 (cao nhất), cung_muc false', nd.flash?.dang_chay === true && nd.flash?.phan_tram === 50
-        && nd.flash?.cung_muc === false, J(nd.flash));
+      k('C27 màn khách: chỉ mức riêng (% chung 0) → dang_chay, phan_tram 50 (cao nhất), cung_muc false; mon = A, B (C không giảm thật → không có)',
+        nd.flash?.dang_chay === true && nd.flash?.phan_tram === 50 && nd.flash?.cung_muc === false && J(nd.flash?.mon) === J([A.name, B.name]), J(nd.flash));
       const trang = (() => { try { return fs.readFileSync(path.join(CLIENT, 'pages', 'ManKhach', 'TrangRanh.jsx'), 'utf8'); } catch { return ''; } })();
       k('C27b TrangRanh.jsx: chữ "giảm đến" khi cung_muc false', /cung_muc/.test(trang) && /đến /.test(trang.split('Giờ vàng — giảm')[1] || ''), '');
       const qc = await goi('GET', '/api/kh/quang-cao', null, null);
@@ -449,6 +461,28 @@ async function main() {
       luc('21:00:10');
       const q5 = await tinh({ items: [dong(A)] });
       k('C30c đơn quầy không qua phiên: theo giờ tạo đơn như cũ — 20:59:30 → 24.000, 21:00:10 → 30.000', q4.total === 24000 && q5.total === 30000, `${q4.total} ${q5.total}`);
+      const chot = async (p, nguon, them) => {
+        const c = p.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), nguon, them)) : {};
+        const o = c.body?.order?.id ? await mot('SELECT total, flash_discount FROM pos_orders WHERE id = ?', [c.body.order.id]) : null;
+        return { c, o };
+      };
+      // Soát v1 lỗi 1: mốc TÍNH giá phiên phải là CHÍNH tao_luc. Phiên có kiểm PIN (bcrypt, giữa tính giá và ghi phiên): đồng hồ qua 21:00 đúng lúc kiểm PIN.
+      const kPin = await khachMoi(false);
+      await db.run('UPDATE pos_customers SET pin_code = ? WHERE phone = ?', [require(path.join(GOC, 'node_modules', 'bcryptjs')).hashSync('1357', 4), kPin]);
+      luc('20:59:59'); sauPin = '21:00:01';
+      const p6 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', tru_tai_khoan: true, pin: '1357', don: { customer_phone: kPin, items: [dong(A)] } }, 'thu_gv'));
+      sauPin = null; luc('21:02');
+      const q6 = await chot(p6, 'tien_mat', { khachDua: p6.body?.phien?.tong, nguoi: 'thu_gv' });
+      k('C30d phiên có kiểm PIN tạo 20:59:59, đồng hồ qua 21:00 lúc kiểm PIN → phiên 24.000, chốt ra ĐÚNG đơn 24.000 (mốc tính giá = tao_luc)',
+        p6.body?.phien?.tong === 24000 && q6.o?.total === 24000 && Number(q6.o?.flash_discount) === 6000, `${p6.body?.phien?.tong} ${J(q6.o ?? q6.c.body ?? q6.c ?? p6)}`.slice(0, 300));
+      // Soát v1 lỗi 2: quầy xác nhận tay MUỘN (tiền chuyển khoản về sau khi phiên hết hạn — thanh-toan.js muon) phiên tạo trong Giờ vàng → đơn mang
+      // ĐÚNG giá đã báo (24.000) dù tạo sau giờ — tiền đã về đúng số đó. Thư App ghi đúng điều này.
+      luc('20:58');
+      const p7 = await thu(() => giuCho.taoPhien({ cach: 'ck_tay', don: { items: [dong(A)] } }, 'thu_gv'));
+      luc('23:00');
+      const q7 = await chot(p7, 'tay', { nguoi: 'thu_gv', lyDo: 'tiền về muộn — thử', muon: true });
+      k('C30e phiên chuyển khoản tạo 20:58 (24.000), quầy xác nhận tay muộn 23:00 → đơn 24.000, giảm Giờ vàng 6.000',
+        p7.body?.phien?.tong === 24000 && q7.o?.total === 24000 && Number(q7.o?.flash_discount) === 6000, `${p7.body?.phien?.tong} ${J(q7.o ?? q7.c.body ?? q7.c ?? p7)}`.slice(0, 300));
     }
   } finally {
     datGio(null);
