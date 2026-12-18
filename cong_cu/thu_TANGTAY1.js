@@ -264,11 +264,16 @@ async function main() {
     const truoc = await soTang();
     const X = '0911' + String(Date.now()).slice(-6);
     const r1 = await tang('chu', { phone: X, kieu: 'diem', so_diem: 5 }, 'pin');
-    const r2 = await tang('chu', { phone: 'XOA-5', kieu: 'diem', so_diem: 5 }, 'pin');
+    // khoá ẩn danh THẬT: xoá tài khoản giữ dòng pos_customers, đổi SĐT thành XOA-<id> (K3: đủ điều kiện — dòng khách CÓ, chỉ khác là đã xoá)
+    const Z = await khach();
+    await XOA.xoaTaiKhoan({ id: Z.id, phone: Z.sdt });
+    const khoaXoa = (await db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [Z.id]))?.phone || '';
+    const r2 = await tang('chu', { phone: khoaXoa, kieu: 'diem', so_diem: 5 }, 'pin');
     const r3 = await tang('nv', { phone: X, kieu: 'diem', so_diem: 5 });
     k('N1b SĐT không có trong khách → 404 KHACH_KHONG_TON_TAI (làm thẳng lẫn xin), không ghi', la(r1, 404, 'KHACH_KHONG_TON_TAI') && la(r3, 404, 'KHACH_KHONG_TON_TAI')
       && await soDong(X) === 0, `${moTa(r1)} | ${moTa(r3)}`);
-    k('N1c khoá ẩn danh XOA-5 (khách đã xoá tài khoản) → 404, không ghi', la(r2, 404, 'KHACH_KHONG_TON_TAI') && await soDong('XOA-5') === 0, moTa(r2));
+    k('N1c khoá ẩn danh XOA-<id> của khách đã xoá tài khoản (dòng khách VẪN CÓ) → 404, không ghi', /^XOA-/.test(khoaXoa)
+      && la(r2, 404, 'KHACH_KHONG_TON_TAI') && await soDong(khoaXoa) === 0, `${khoaXoa} · ${moTa(r2)}`);
     const r4 = await tang('chu', { phone: A.sdt, kieu: 'voucher', mau_id: mauTat }, 'pin');
     const r5 = await tang('chu', { phone: A.sdt, kieu: 'voucher', mau_id: 999999 }, 'pin');
     k('N1d voucher từ mẫu TẮT / mẫu không có → 400 MAU_KHONG_DUNG_DUOC, không grant mới', la(r4, 400, 'MAU_KHONG_DUNG_DUOC') && la(r5, 400, 'MAU_KHONG_DUNG_DUOC')
