@@ -636,3 +636,7 @@ Dọn (11.3): không đề xuất xoá lời dặn nào — các NGUYÊN TẮC t
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: bbd9bc03
+
+## Chat ghép main (18.12.2026 18:30, chat POS bàn 51)
+Ghép main f1cbe64f (#247 HOAN-TIEN-2b, #248 MANKHACH-2b): xung đột `server/utils/manKhach.js` (import — giữ `tienMatThu` của MANKHACH-2b và `dungDuoc, tomTatPt` của GIOVANG-1) + `client/dist/` (build lại). `giuCho.js` tự ghép (MỘT mốc `now` của GIOVANG-1 giữ nguyên). Chạy lại: thu_GIOVANG1 67·0, thu_MANKHACH2b 82·0, thu_MANKHACH1 53·0, thu_HOPDONG_KH 225·0, thu_BH2 100·0, thu_LAMTRON1 82·0, thu_HOANTIEN2b 41·0, bản mẫu 421·0.
+HEAD ĐÃ KIỂM: 77ce1f96f85b7d3dfc031c44c7f5d21d1bf1a3bb
