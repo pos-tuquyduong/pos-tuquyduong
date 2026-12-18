@@ -59,3 +59,21 @@ có
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không xoá / đổi tên trường /api/kh đang dùng. Không cho quản lý duyệt loại `tang_tay`. Không ghi điểm / voucher ngoài giao dịch.
 - Không đụng `ban_mau_pos/` (màn khách ở quầy ngoài bản mẫu thì làm theo khuôn màn hiện có; nếu buộc phải sửa bản mẫu → ghi Câu hỏi, dừng).
+
+
+## Chat duyệt kế hoạch 1c14070f (18.12.2026 15:10, chat POS bàn 51 — luật chủ quán 13.12 15:30) — LUẬT
+
+Duyệt 3a A (nhật ký = dòng `pos_yeu_cau` loại `tang_tay`, không bảng mới), 3b A (một cửa `POST /viec/yeu-cau`, `tuLam` pin / mat_khau, `ma_gui` bắt buộc), 3c
+(`cachLamLoai` một hàm gọi ở cả ba chỗ + `checkPermission('tang_tay')` trước mật khẩu), 3d A, 3e A, 3f, 3g (loại dòng mới `quan_tang`, PHIEN_BAN 62 — trùng số với việc
+khác thì chat đánh lại lúc gộp), I8 thêm vế tự thân, `xoaTaiKhoan` tự từ chối yêu cầu `tang_tay` chờ, bước **098**. Ca + đột biến như kế hoạch. Trả lời:
+
+- **Q1 ĐỒNG Ý** trần mặc định 100 điểm / lần, chỉ chủ quán đổi ở Cài đặt › Điểm thưởng; voucher mỗi lần một.
+- **Q2 ĐỒNG Ý** nhân viên luôn gửi duyệt (chỉ quản lý được trao quyền làm thẳng — đúng câu chủ quán 13.12).
+- **Q3 ĐỒNG Ý** quản lý có quyền gõ lại mật khẩu đăng nhập (cùng luật Chỉnh ví CAN-DUYET-2); chủ quán PIN.
+- **Q4 ĐỒNG Ý** khách chỉ thấy "Quán tặng", không lý do (chủ quán 13.12: "khách thấy Quán tặng").
+- **Q5 ĐỒNG Ý** giữ nguyên luật hoàn (một ví điểm chung); dòng tặng không bao giờ bị ghi ngược.
+- **Q6 ĐỒNG Ý** vẫn cho tặng khi đang tắt tích điểm; hạn theo chế độ hạn đang cài.
+- **Q7 ĐỒNG Ý khối riêng "Quán tặng"** ở Đối soát (đủ "hiện ở Đối soát" của chủ quán); không thêm dòng vàng từng lần, không nới H2.
+- Thư App KH: máy ghi nội dung vào `trang_thai.md` mục Phát hiện, chat gửi.
+
+Máy chạy tiếp `/lam-viec TANG-TAY-1 tiep`.
