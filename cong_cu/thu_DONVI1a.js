@@ -253,8 +253,12 @@ async function main() {
     k('A5 tắt hộ đang có trong lịch → 400 HO_DANG_DUNG (hộ vẫn bật)', la(a5, 400, 'HO_DANG_DUNG') && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dang_dung === true, moTa(a5));
     const a5b = await goi('PUT', '/pos/ho/1', { ten_ho_kd: 'X', pin: PIN });
     k('A5b hộ 1 không sửa ở cửa này (sửa ở hộp Thông tin quán) → 400 HO_1_SUA_O_THONG_TIN_QUAN', la(a5b, 400, 'HO_1_SUA_O_THONG_TIN_QUAN'), moTa(a5b));
+    const nkDc = () => dem("SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat WHERE cua = 'ho_kd' AND doi_tuong = 'ho:2' AND khoa = 'dia_chi'");
+    const nkA5c = await nkDc();
     const a5c = await goi('PUT', '/pos/ho/2', { dia_chi: '14 Phố Huế', pin: PIN });
-    k('A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới', la(a5c, 200) && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dia_chi === '14 Phố Huế', moTa(a5c));
+    k('A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới; nhật ký Cài đặt có ĐÚNG một dòng mới (ho:2 · dia_chi)',
+      la(a5c, 200) && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dia_chi === '14 Phố Huế' && (await nkDc()) === nkA5c + 1,
+      `${moTa(a5c)} · nhật ký ${nkA5c} → ${await nkDc()}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -323,6 +327,18 @@ async function main() {
     k('D2 phiên tạo 11:59:59 mang hộ 1 (QR · tiền mặt · CK tay)', js(hoPhien) === js([1, 1, 1]), js(hoPhien));
     k('D2b thu lúc 12:00:01 (giờ đã là hộ 2) — webhook QR · chốt tiền mặt · xác nhận tay → cả ba đơn hộ 1 (theo phiên, không theo giờ chốt)',
       w.status === 200 && la(c, 200) && la(x, 200) && js(hoD2) === js([1, 1, 1]), `${moTa(w)} ${moTa(c)} ${moTa(x)} · ${js(hoD2)}`);
+
+    // D10: phiên tạo 18:55 (hộ 2) chốt 19:00:01 (giờ đó là hộ mặc định 1) — hộ của phiên ≠ giá trị dự phòng 1, nên "luôn 1" và "theo giờ chốt" đều đỏ
+    luc('18:55:00');
+    const pt10 = (await taoPhien('tien_mat')).j.phien || {};
+    const pk10 = (await taoPhien('ck_tay')).j.phien || {};
+    const hoP10 = [(await dongPhien(pt10.id))?.ho_id, (await dongPhien(pk10.id))?.ho_id];
+    luc('19:00:01');
+    const c10 = await goi('POST', `/pos/thanh-toan/phien/${pt10.id}/chot`, { cash_received: 25000 });
+    const x10 = await goi('POST', `/pos/thanh-toan/phien/${pk10.id}/xac-nhan-tay`, { ly_do: 'khách chuyển khoản QR tĩnh hộ 2' });
+    const hoD10 = [(await donCuaPhien(pt10.id))?.ho_id, (await donCuaPhien(pk10.id))?.ho_id];
+    k('D10 phiên tạo 18:55 (hộ 2), chốt 19:00:01 (giờ đó là hộ mặc định 1) — tiền mặt · CK tay → phiên hộ 2, đơn hộ 2 (theo phiên)',
+      js(hoP10) === js([2, 2]) && la(c10, 200) && la(x10, 200) && js(hoD10) === js([2, 2]), `${js(hoP10)} ${moTa(c10)} ${moTa(x10)} · ${js(hoD10)}`);
 
     // D3: App — đơn QR tạo 11:59:59, tiền về 12:00:01 → hộ 1
     const kh = await khach();
@@ -491,6 +507,8 @@ async function main() {
   muc('[G] cổng sửa / tắt hộ · đổi tay sang hộ lạ · lịch giữ hộ mặc định · chỗ gắn thật ở index.js · khôi phục sổ tiền lên máy TRỐNG mang theo lịch');
   await chay('G', async () => {
     luc('09:00:00');   // G4 đổi tay phụ thuộc khung đang chạy — đồng hồ giả, không đồng hồ thật
+    const g0 = await goi('GET', '/pos/ho', undefined, tkNv);
+    k('G0 nhân viên không quyền Cài đặt xem danh sách hộ / lịch → 403 (GET cần manage_settings)', g0.status === 403 && !g0.j.ho, moTa(g0));
     const g1a = await goi('PUT', '/pos/ho/2', { dia_chi: 'NV SỬA', pin: PIN }, tkNv);
     const g1b = await goi('PUT', '/pos/ho/2', { dia_chi: 'KHÔNG PIN' });
     const dc = (await mot('SELECT dia_chi FROM pos_ho_kd WHERE id = 2'))?.dia_chi;
@@ -524,7 +542,20 @@ async function main() {
       la(g6c, 400, 'HO_KHONG_DUNG') && sai0 === sai1 && sai0 !== undefined, `${moTa(g6c)} · sai ${sai0} → ${sai1}`);
     const g7 = await lich(LICH, { mac_dinh: 3 });
     k('G7 lưu lịch với hộ mặc định đang tắt → 400 HO_KHONG_DUNG, hộ mặc định giữ 1', la(g7, 400, 'HO_KHONG_DUNG') && (await dsHo()).j.mac_dinh === 1, moTa(g7));
-    await lich(LICH, { mac_dinh: 2 });
+    const g7b = await goi('PUT', '/pos/ho/3', { dang_dung: true, pin: PIN });
+    k('G7b bật lại hộ 3 đang tắt (chủ quán + PIN) → 200, đọc lại đang dùng (K5 — nút "Bật" không bị chặn)', la(g7b, 200) && (await dangDung(3)) === true, moTa(g7b));
+    const g7d = await doiTay(3);
+    const soPhien = () => dem('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan');
+    const ph0 = await soPhien();
+    const g7c = await taoPhien('payos');
+    const ph1 = await soPhien();
+    await db.run("DELETE FROM pos_settings WHERE key = 'ho_doi_tay'");
+    k('G7c hộ 3 đang bán (đổi tay) tạo phiên QR → 503 PAYOS_CHUA_CAU_HINH, không ghi phiên (khoá QR là MỌI hộ ≠ 1, không chỉ hộ 2)',
+      la(g7d, 200) && la(g7c, 503, 'PAYOS_CHUA_CAU_HINH') && ph1 === ph0, `${moTa(g7d)} | ${moTa(g7c)} · phiên ${ph0}→${ph1}`);
+    const nkMd = await soNhatKy('ho_mac_dinh');
+    const g8m = await lich(LICH, { mac_dinh: 2 });
+    const nkMd2 = await soNhatKy('ho_mac_dinh');
+    k('G8a đổi hộ mặc định 1 → 2 qua PUT /lich → 200, nhật ký Cài đặt có ĐÚNG một dòng ho_mac_dinh mới', la(g8m, 200) && nkMd2 === nkMd + 1, `${moTa(g8m)} · nhật ký ${nkMd} → ${nkMd2}`);
     const g8 = await goi('PUT', '/pos/ho/lich', { lich: LICH, pin: PIN });
     const md = (await dsHo()).j.mac_dinh;
     k('G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1', la(g8, 200) && md === 2, `${moTa(g8)} · mặc định ${md}`);
