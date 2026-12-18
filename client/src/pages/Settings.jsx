@@ -11,6 +11,7 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
 import ThongTinQuan from './CaiDat/ThongTinQuan';   // QUAN-TT-1: hộp Thông tin quán — đầu thẻ Giờ mở cửa
+import HoKinhDoanh from './CaiDat/HoKinhDoanh';   // DONVI-1a: nhiều hộ kinh doanh, khung giờ tự đổi hộ, đổi hộ ngay
 import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: đổi thẻ lúc còn thay đổi chưa lưu → hộp hỏi chung của Layout (không window.confirm)
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
@@ -1744,7 +1745,7 @@ export default function Settings() {
               {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
             </>
           ) : tab === 'gioHoatDong' ? (
-            <><ThongTinQuan /><GioHoatDong /></>
+            <><ThongTinQuan /><GioHoatDong /><HoKinhDoanh /></>
           ) : tab === 'amThanh' ? (
             <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (
