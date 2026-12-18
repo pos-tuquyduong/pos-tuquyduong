@@ -16,7 +16,9 @@ const { pathToFileURL } = require('url');
 const iG = process.argv.indexOf('--goc');
 const GOC = path.resolve(iG > 0 ? process.argv[iG + 1] : path.join(__dirname, '..'));
 const CL = (...p) => path.join(GOC, 'client', 'src', ...p);
-const doc = (...p) => { try { return fs.readFileSync(CL(...p), 'utf8'); } catch { return ''; } };
+// dò nối TRÊN MÃ, bỏ chú thích: marker nằm trong chú thích không làm ca xanh (E13 · soát lần 1)
+const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+const doc = (...p) => { try { return boChuThich(fs.readFileSync(CL(...p), 'utf8')); } catch { return ''; } };
 
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => { if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); } };
@@ -85,11 +87,19 @@ async function main() {
   const ord = doc('pages', 'Orders.jsx');
   k('B1b Orders.jsx nối: taiDuHoan(hoanApi.docDon, …) khi mở chi tiết · nút theo coNutHoan(duHoan, selectedOrder.id) · <LyDoKhongHoan · <DaHoan · <HopHoan',
     /taiDuHoan\(hoanApi\.docDon, /.test(ord) && /coNutHoan\(duHoan, selectedOrder\.id\)/.test(ord) && /<LyDoKhongHoan /.test(ord) && /<DaHoan /.test(ord) && /<HopHoan /.test(ord));
+  k('B1e đóng hộp hoàn (gửi được HAY lỗi mạng) → xoá số cũ + tải lại chi tiết: dongHoan cho cả dong lẫn xong; handleViewDetail setDuHoan(null) trước khi tải (soát lần 1 — mã mới trên số cũ ghi khoản thứ hai)',
+    /const dongHoan = \(\) => \{ setMoHoan\(false\); handleViewDetail\(selectedOrder\); \};/.test(ord) && /<HopHoan [^>]*dong=\{dongHoan\}/.test(ord)
+    && /xong=\{\(\) => \{ dongHoan\(\); loadOrders\(\); \}\}/.test(ord) && /const handleViewDetail = async \(order\) => \{\s*xemHoan\.current = order\.id;\s*setDuHoan\(null\);/.test(ord));
   const HH = await napJsx(CL('pages', 'Orders', 'HopHoan.jsx'), ['KhungHoan', 'LyDoKhongHoan']);
   const ly = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0, khong_hoan: { code: 'DON_SAN_KHONG_HOAN', error: 'Đơn sàn — tiền do sàn giữ, không hoàn ở quầy' } } });
   const lyCon = ve(HH, 'LyDoKhongHoan', { du: DU }), lyNull = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0 } });
   k('B1d chi tiết đơn không hoàn được → hiện đúng lời máy chủ (đơn sàn); còn hoàn được / không có lời → không vẽ gì',
     chu(ly).includes('Đơn sàn — tiền do sàn giữ, không hoàn ở quầy') && lyCon === '' && lyNull === '', `${chu(ly).slice(0, 120)} | ${lyCon.slice(0, 60)} | ${lyNull.slice(0, 60)}`);
+  const lyMa = (code, error) => chu(ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0, khong_hoan: { code, error } } }));
+  const ly3 = [lyMa('DON_CHUA_THU', 'Đơn còn nợ — thu nợ trước rồi mới hoàn'), lyMa('DON_KHONG_HOAN_DUOC', 'Đơn đã hoàn hết / đã huỷ — không hoàn thêm được'),
+    lyMa('DON_CO_GOI', 'Đơn có gói / thẻ hội viên — không hoàn tiền, hãy dùng Huỷ đơn')];
+  k('B1f lời chỉ cho đơn ĐÃ THU (ke_hoach §9.5): bill chưa thu (DON_CHUA_THU) → không vẽ · đơn huỷ / hoàn hết (DON_KHONG_HOAN_DUOC) → không vẽ · đơn có gói → vẽ lời',
+    ly3[0] === '' && ly3[1] === '' && ly3[2].includes('Đơn có gói / thẻ hội viên — không hoàn tiền, hãy dùng Huỷ đơn'), js(ly3));
 
   muc('[NT2] Hộp hoàn: số tiền "25.000" · lý do · 3 cách THEO MÁY CHỦ · CK bắt số TK · màn KHÔNG tự chặn trần');
   const so = ['25.000', '25.000đ', '25 000', '25000', '85.001', '25,5', 'abc', '', '0', '-5'].map((s) => goiH('docSoTien', s));
@@ -142,6 +152,18 @@ async function main() {
   }
   k('B7b taoGui: bấm lần 2 khi lượt 1 chưa xong → KHÔNG gọi máy chủ (1 lần gọi, lượt 2 bỏ qua) · lượt 1 lỗi → trả NGUYÊN lời máy chủ · bấm lại → gọi được, CÙNG ma_gui',
     r7?.soLan === 1 && r7.boQua === true && r7.loi === 'Chỉ hoàn được tối đa 85.000đ' && r7.code === 'VUOT_TRAN' && js(r7.ma) === '["MA-1","MA-1"]' && r7.kq === 9 && r7.n === 2, js(r7));
+  let r7d = null;
+  if (co('motLuot')) {
+    let goi = 0, xong1 = null;
+    const l = H.motLuot((x) => { goi++; return x === 'treo' ? new Promise((ok) => { xong1 = ok; }) : Promise.resolve(x + '!'); });
+    const q1 = l('treo');
+    const q2 = await Promise.race([l('b'), new Promise((r) => setImmediate(() => r({ treo: true })))]);
+    xong1?.('a!');
+    const q1k = await q1, q3 = await l('c');
+    r7d = { goi, q2, q1: q1k.kq, q3: q3.kq };
+  }
+  k('B7d motLuot (khoá chung của hộp gửi + nút In phiếu chi / Gắn ảnh): gọi lần 2 khi lần 1 chưa xong → { boQua }, không gọi máy chủ; xong lần 1 → gọi lại được',
+    r7d?.goi === 2 && r7d.q2?.boQua === true && r7d.q1 === 'a!' && r7d.q3 === 'c!', js(r7d));
   const hDang = ve(HH, 'KhungHoan', pKhung({ dang: true })), hMo = ve(HH, 'KhungHoan', pKhung());
   k('B8 đang gửi → nút gửi KHOÁ + "Đang gửi…"; đối chứng: form đủ, không gửi → nút MỞ', /<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hDang) && chu(hDang).includes('Đang gửi…')
     && /<button[^>]*id="nut-gui-hoan"/.test(hMo) && !/<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hMo));
@@ -173,6 +195,10 @@ async function main() {
   k('B11 tiền mặt → "In phiếu chi", không nút ảnh · CK chưa ảnh + được phép → "Gắn ảnh biên lai" · có ảnh → "Xem ảnh" · không duoc_anh → KHÔNG nút ảnh nào',
     /In phiếu chi/.test(n11[0]) && !/ảnh/i.test(n11[0]) && /Gắn ảnh biên lai/.test(n11[1]) && !/In phiếu chi/.test(n11[1]) && /Xem ảnh/.test(n11[2]) && !/Gắn ảnh/.test(n11[2])
     && !/ảnh/i.test(n11[3]) && !/ảnh/i.test(n11[4]), js(n11));
+  const khT = doc('components', 'KhoanHoan.jsx');
+  k('B11b NutKhoan khoá bấm đúp bằng motLuot (B7d): In phiếu chi / Gắn ảnh đi qua lượt — bấm đúp không ghi thêm lần in (soát lần 1)',
+    /const \[luot\] = useState\(\(\) => motLuot\(/.test(khT) && /await luot\(viec, \.\.\.a\)/.test(khT) && /const inPhieu = lam\(/.test(khT) && /const ganAnh = lam\(/.test(khT)
+    && !/khoa\.current/.test(khT));
   const P = { id: 11, lan_in: 1, in_lai: null, so_tien: 25000, ma_don: 'ORD-1', ngay_ban: '2026-12-16', ten_khach: 'An', ly_do: '<b>trả</b>', nguoi_xin: 'nv', nguoi_duyet: 'chu',
     luc: '2026-12-18T09:15:00', in_luc: '2026-12-18T09:16:00', nguoi_in: 'nv' };
   const t1 = goiH('htmlPhieuChi', P, 'Tứ Quý Đường'), t2 = goiH('htmlPhieuChi', { ...P, lan_in: 2, in_lai: 'IN LẠI · LẦN 2' }, 'Tứ Quý Đường');
