@@ -9,7 +9,7 @@
  *   Xác nhận tay sau khi QR hết hạn / đã huỷ (chủ quán Q1a 05.11) và tiền QR về muộn của đơn App chỉ thẻ / chỉ nạp (KH-NAP-1, chủ quán 14.11 —
  *   thanh-toan.js xuLyTienVe): cờ `muon` CHỈ nới điều kiện thời gian của cổng, vẫn một câu ghi.
  */
-const { queryOne, run } = require('../database');
+const { query, queryOne, run } = require('../database');
 const { getNow, normalizePhone, capSoHoaDon, noiDungCk } = require('./helpers');
 const { trongGiaoDich, khaDungVi } = require('../routes/wallets');
 const { taoDon } = require('../routes/orders');
@@ -24,6 +24,8 @@ const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá
 const { MAU_MA_GUI } = require('./chongTrung');   // CHONG-TRUNG-1: MỘT mẫu mã lượt bấm cho phiên thanh toán và lệnh ghi tiền
 const giaoHang = require('./giaoHang');   // GIAO-MA-1: phiên giữ mã giảm phí Ahamove
 const { kiemDuHang } = require('../kho/banHang');   // KHO-3a B3b: giữ hàng = phiên 'cho' còn hạn (như ví, voucher)
+const { hoLuc } = require('../ho/duLieu');   // DONVI-1a: hộ nhận tiền của phiên = hộ lúc TẠO phiên
+const { hoCuaPhien } = require('../ho/tinh');
 
 const HAN_PHUT = 10;
 const NOI_DUNG_TOI_DA = 9;   // cổng payOS (nội dung TQD<mã phiên>; SePay, Tingee dùng nội dung số hoá đơn, ≤ 16 ký tự) — payOS: nội dung CK ≤ 9 ký tự với tài khoản ngân hàng không liên kết (chủ quán chốt Q5) — dài hơn thì báo, không cắt
@@ -98,6 +100,9 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     if (kq.loi) return loi(...kq.loi);
   }
   const now = getNow(), hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;   // QR (payOS) hết hạn cùng mốc với het_han của phiên
+  const ho = await hoLuc({ query }, now);
+  // DONVI-1a (NT4): cổng QR hiện chỉ có tài khoản hộ 1 — hộ khác chưa cài cổng (phần 1c) KHÔNG BAO GIỜ ra QR trỏ vào tài khoản hộ 1. Chặn trước mọi lệnh ghi.
+  if (cach === 'payos' && ho !== 1) return loi(503, 'HO_CHUA_CAI_QR', 'Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — thu tiền mặt hoặc QR tĩnh của hộ (xác nhận tay)');
   const kq = await trongGiaoDich(async (tx) => {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
     const daCoTx = maGui && await phienCuaMa(tx, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
@@ -126,8 +131,8 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     // Phần giữ không có cột riêng: chính dòng phiên 'cho' còn hạn là phần giữ (kho/banHang.js); huỷ / hết hạn / lỗi / chốt = nhả.
     const thieu = await kiemDuHang(tx, don.items, { bayGio: now, theoCongTac: true });   // BAN-THU-1: công tắc bật → không chặn
     if (thieu) return { huy: true, status: thieu.status, body: thieu.body };
-    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui]);
+    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui, ho_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui, ho]);
     const id = Number(ins.lastInsertRowid);
     // GIAO-MA-1: phiên GIỮ lượt mã Ahamove của đơn (số tiền phiên đã trừ mã) — hết lượt (người khác vừa giành) thì không tạo phiên, khách tính phí lại.
     if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(tx, id, tinh.chiTiet.ma_aha_id, tinh.chiTiet.che_do_aha))) {
@@ -194,6 +199,7 @@ async function chotPhien(phien, nguon, them = {}) {
     id: phien.id,
     kenh,
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
+    hoId: hoCuaPhien(phien),   // DONVI-1a: hộ của phiên (lúc tạo), không tính lại theo giờ chốt
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?
         WHERE id = ? AND (trang_thai = 'cho' AND het_han > ? OR ? = 1 AND trang_thai IN ('cho', 'huy'))`,
