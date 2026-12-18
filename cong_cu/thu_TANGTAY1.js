@@ -54,7 +54,7 @@ async function main() {
     && /Khách thấy: Quán tặng/.test(tk));
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
-  k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da', /\{isAdmin && \(/.test(st) && /tang_tay_diem_toi_da/.test(st));
+  k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da', /\{isAdmin && \(\s*<div[^{}]*\{[^}]*\}\}>\s*<div>\s*<div[^>]*>Tặng tay tối đa/.test(st) && /tang_tay_diem_toi_da/.test(st));
 
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
