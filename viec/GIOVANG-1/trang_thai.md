@@ -630,3 +630,9 @@ hoàn lại; vượt ngân sách (bài thử); kho nông lúc đầu (đã ghi P
 2. Xoá nhánh /flash cũ làm đỏ thu_BH1 D11 — đã có luật §6.9 (bài cũ sửa); hoàn lại ngay, ghi Phát hiện để dọn chung ở việc sau.
 
 Dọn (11.3): không đề xuất xoá lời dặn nào — các NGUYÊN TẮC trên chưa có phép máy làm thay.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 7cc0b74^ HEAD viec/GIOVANG-1` ở HEAD bbd9bc03 (cây sạch):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: bbd9bc03
