@@ -55,6 +55,9 @@ async function main() {
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
   k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da', /\{isAdmin && \(\s*<div[^{}]*\{[^}]*\}\}>\s*<div>\s*<div[^>]*>Tặng tay tối đa/.test(st) && /tang_tay_diem_toi_da/.test(st));
+  const cdv = docSrc('pages', 'Viec', 'CaiDatViec.jsx');
+  k('T5 (N2d2) CaiDatViec.jsx: loại khoá "Chỉ chủ quán" mà có ô quyền (tặng tay) VẪN hiện ô "để biết"',
+    /\{ma !== 'phieu_kho' && \(!l\.khoaAiDuyet \|\| l\.quyen\) && \(\s*<label><input type="checkbox"[^>]*de_biet/.test(cdv));
 
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -181,6 +184,11 @@ async function main() {
     k('N2d quản lý CÓ quyền + mật khẩu đăng nhập tặng B 30 → 200 ghi thẳng ("duyet", người làm ql1), sổ B +30 người ghi ql1',
       la(r, 200) && y?.trang_thai === 'duyet' && y.nguoi_xin === ten.ql1 && await diem(B.sdt) === 30
       && (await db.queryOne('SELECT created_by FROM pos_point_transactions WHERE customer_phone = ?', [B.sdt]).catch(() => null))?.created_by === ten.ql1, moTa(r));
+    // "để biết" (mặc định bật — tinh.js): quản lý làm thẳng thì chủ quán nhận ℹ ở tom-tat; quản lý không nhận ℹ của chính mình
+    const tChu = (await goi('GET', '/pos/viec/tom-tat', undefined, the.chu)).j, tQl = (await goi('GET', '/pos/viec/tom-tat', undefined, the.ql1)).j;
+    k('N2d2 quản lý làm thẳng → tom-tat chủ quán có dòng "để biết" tang_tay của yêu cầu đó (người xử lý ql1); tom-tat quản lý không có',
+      (tChu.de_biet || []).some((d) => d.loai === 'tang_tay' && d.id === yA.ql && d.nguoi_xu_ly === ten.ql1) && !(tQl.de_biet || []).some((d) => d.loai === 'tang_tay'),
+      JSON.stringify(tChu.de_biet || null).slice(0, 160));
   });
   await chay('N2b2', async () => {
     const r = await tang('chu', { phone: A.sdt, kieu: 'voucher', mau_id: mauBat }, 'pin');
@@ -301,6 +309,14 @@ async function main() {
       sai.every((r) => la(r, 400, 'CAN_LY_DO')) && await soTang() === truoc && await soDong(E.sdt) === 0, sai.map(moTa).join(' | '));
     const dung = [await tang('chu', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'abc' }, 'pin'), await tang('chu', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'y'.repeat(100) }, 'pin')];
     k('N3a lý do đúng 3 / đúng 100 ký tự → 200 (ngay trong ngưỡng)', dung.every((r) => la(r, 200)) && await diem(E.sdt) === 2, dung.map(moTa).join(' | '));
+    // thân sai báo TRƯỚC PIN / mật khẩu (duLieu.kiemThan) — gõ sai PIN / mật khẩu cùng lúc vẫn nhận lỗi lý do, không tốn lượt gõ
+    const quyenCu = await so("SELECT allowed AS n FROM pos_permissions WHERE role = 'manager' AND permission = 'tang_tay'");
+    await quyen('manager', 'tang_tay', 1);
+    const truocSai = [await tang('chu', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'ab', pin: '0000', ma_gui: maGui() }, null),
+      await tang('ql1', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'ab', mat_khau: 'sai-mat-khau', ma_gui: maGui() }, null)];
+    await quyen('manager', 'tang_tay', quyenCu === 1);
+    k('N3a2 lý do sai + PIN sai (chủ quán) / mật khẩu sai (quản lý có quyền) → 400 CAN_LY_DO (thân báo trước PIN / mật khẩu), không ghi',
+      truocSai.every((r) => la(r, 400, 'CAN_LY_DO')) && await diem(E.sdt) === 2, truocSai.map(moTa).join(' | '));
   });
   await chay('N3b', async () => {
     const truoc = await soTang();
@@ -349,6 +365,21 @@ async function main() {
       && la(r3, 409, 'KHOA_GUI_DA_DUNG'), `${moTa(r1)} | ${moTa(r2)} ${r2.j.trung} | ${moTa(r3)}`);
     const r4 = await goi('POST', '/pos/viec/yeu-cau', { ...than, ma_gui: undefined }, the.chu);
     k('N3f đường làm thẳng thiếu mã lượt bấm → 400 KHOA_GUI_SAI, không ghi', la(r4, 400, 'KHOA_GUI_SAI') && await soDong(E.sdt) === truoc + 1, moTa(r4));
+  });
+  await chay('N3k', async () => {
+    // CHONG-TRUNG-1: quản lý tặng xong, mất mạng; chủ quán tắt ô quyền; máy gửi lại CÙNG mã → kết quả lần đầu (trung), KHÔNG 403 — tra mã trước cổng quyền
+    const quyenCu = await so("SELECT allowed AS n FROM pos_permissions WHERE role = 'manager' AND permission = 'tang_tay'");
+    await quyen('manager', 'tang_tay', 1);
+    const than = { loai: 'tang_tay', phone: E.sdt, kieu: 'diem', so_diem: 2, ly_do: LY_DO, mat_khau: MK.ql1, ma_gui: maGui() };
+    const truoc = await soDong(E.sdt);
+    const r1 = await goi('POST', '/pos/viec/yeu-cau', than, the.ql1);
+    await quyen('manager', 'tang_tay', 0);
+    const r2 = await goi('POST', '/pos/viec/yeu-cau', than, the.ql1);
+    const r3 = await goi('POST', '/pos/viec/yeu-cau', { ...than, ma_gui: maGui() }, the.ql1);
+    await quyen('manager', 'tang_tay', quyenCu === 1);
+    k('N3k quản lý gửi lại CÙNG mã sau khi bị tắt quyền → 200 trung (cùng yêu cầu), sổ ĐÚNG +1 · mã MỚI → 403 PERMISSION_DENIED',
+      la(r1, 200) && la(r2, 200) && r2.j.trung === true && r2.j.yeu_cau?.id === r1.j.yeu_cau?.id && la(r3, 403, 'PERMISSION_DENIED')
+      && await soDong(E.sdt) === truoc + 1, `${moTa(r1)} | ${moTa(r2)} ${r2.j.trung} | ${moTa(r3)}`);
   });
   await chay('N3g-N3h', async () => {
     const G = await khach();
