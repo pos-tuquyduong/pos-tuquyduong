@@ -18,9 +18,9 @@ Bài mới chạy trên code ĐÃ vá lần đầu, CHƯA vá vòng 1 (commit 43
   ✗ A9c — chưa có buocThuTheoKhoa
   ✗ C19 — báo 50.000 rồi 100.000 cùng lúc → màn hiện [50000,7000] (lần báo về muộn ghi đè khách đưa mới hơn)
   ✗ C20 — giỏ chỉ thẻ hội viên → "ranh" (máy chủ coi là giỏ rỗng)
-  ✗ E3b · E7 · E8 — chưa có if (coManKhach), chưa chỉnh khoá lúc vẽ, datLaiCach chưa xoá bước thu
+  ✗ E3b · E7 · E8 — chưa có if (coManKhach), chưa chỉnh khoá lúc vẽ, bỏ trừ tài khoản chưa xoá bước thu
   ✓ D9 (thứ tự dòng Cảm ơn) xanh ngay — ManCamOn đã đúng thứ tự; ca KHOÁ thứ tự (đột biến VS-CAM-ON-THU-TU bắt)
-Kết quả trên GỐC 4b8fe47 (bài sau vòng 1, commit 3d7ab695): 13 đạt · 59 hỏng — thoát 1 (không sập; ✓ thêm A8 — gốc không có hàm, bài dùng hàm giữ nguyên)
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 1, commit 3d7ab695): 13 đạt · 59 hỏng — thoát 1 · chạy lại với bài E8 mới (aab68db3): 13 đạt · 59 hỏng, E8 đỏ (không sập; ✓ thêm A8 — gốc không có hàm, bài dùng hàm giữ nguyên)
 Kết quả trên HEAD sau vòng 1: 72 đạt · 0 hỏng
 
 == cong_cu/thu_QUET2b.js (bài cũ sửa thường — N2 thêm baoThu; N9 khớp kenhId của KENH-1a) ==

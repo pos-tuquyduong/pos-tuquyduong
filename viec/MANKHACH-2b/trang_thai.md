@@ -171,8 +171,11 @@ Bài thử viết TRƯỚC, commit 435037a5, chạy trên code chưa vá vòng 1
 - Lỗi 1 (bước thu cũ sống lại ở đơn sau cùng giỏ / thêm rồi xoá món): `tinh.js` thêm `BUOC_THU_TRONG` + `buocThuTheoKhoa` (khoá đổi → bỏ bước, khoá quay về
   y cũ vẫn là lần mới). `BanHangMoi.jsx`: ngay sau `khoaThu`, `if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu))` — chỉnh state lúc
   vẽ (React vẽ lại trước khi hiện, không chờ effect nên không có một nhịp gửi bước cũ). Ca A8 · A9 (đơn sau cùng giỏ) · A9b (thêm rồi xoá món) · A9c + E7.
-- Lỗi 4 (kẹt "mời nhập PIN" khi bỏ trừ tài khoản / PIN khoá): `datLaiCach` — MỘT chỗ đặt lại (đơn mới, đổi / bỏ khách, `boTruTaiKhoan`) — thêm
-  `setBuocThu((b) => ({ ...b, buoc: null }))`. Ca E8 (dò chuỗi — xem CHƯA KIỂM).
+- Lỗi 4 (kẹt "mời nhập PIN" khi bỏ trừ tài khoản): `boTruTaiKhoan` thêm `setBuocThu((b) => ({ ...b, buoc: null }))` — chỗ DUY NHẤT giỏ không đổi
+  (khoá thu giữ nguyên) mà quầy rời "Trừ tài khoản"; đổi / bỏ khách và đơn mới đã đổi khoá → A9 lo. Lần vá đầu đặt vào `datLaiCach` thì `npm test`
+  bắt: `thu_QUAYUI1.js` B4b khoá đúng thân `datLaiCach` (241 · 1 hỏng) → dời sang `boTruTaiKhoan`, `datLaiCach` giữ nguyên. PIN khoá 15 phút
+  (`BanHangMoi.jsx` nhánh `xuLyLoiPin` → `'ve_gio'`) KHÔNG gọi `datLaiCach`: quầy vẫn ở "Trừ tài khoản" nên màn "mời nhập PIN" khớp quầy — người soát
+  ghi nhánh này đi qua `datLaiCach` là chưa đúng. Ca E8 (dò chuỗi — xem CHƯA KIỂM).
 - Lỗi 2 (lần báo về muộn đè khách đưa mới): `manKhach.js` `baoThu` ghi `cach` · `khach_dua` · `luc` TRƯỚC khi chờ tính; sau khi chờ chỉ ghi `B.hien`. Ca C19
   gọi `mk.baoThu` thật hai lần song song (đỏ tất định trên bản chưa vá: [50000,7000]). Câu cũ ở mục Bước 4–6 "bỏ kết quả về muộn theo `lan`" là NÓI QUÁ
   (người soát đúng — K1): `lan` chỉ canh phần `hien`, không canh khách đưa; nay khách đưa không còn ghi sau khi chờ.
@@ -189,10 +192,11 @@ Bài thử viết TRƯỚC, commit 435037a5, chạy trên code chưa vá vòng 1
 | Chỗ vá | Đột biến |
 |---|---|
 | `buocThuTheoKhoa` | VS-KHOA-GIU-BUOC · BV-KHOA-THEO-KHOA |
-| BanHangMoi chỉnh khoá lúc vẽ / datLaiCach / chỉ báo phiên khi có màn | BV-BH-CHINH-KHOA · BV-DAT-LAI-BUOC · BV-BAO-PHIEN-CO-MAN |
+| BanHangMoi chỉnh khoá lúc vẽ / bỏ trừ tài khoản xoá bước / chỉ báo phiên khi có màn | BV-BH-CHINH-KHOA · BV-BO-TRU-XOA-BUOC · BV-BAO-PHIEN-CO-MAN |
 | baoThu ghi đầu vào trước khi chờ | VS-GAN-SAU-AWAIT |
 | giỏ chỉ thẻ + tên dòng thẻ | BV-THAN-CHI-THE · BV-TEN-THE |
 | thứ tự Cảm ơn | VS-CAM-ON-THU-TU |
 
 Kết quả `python3 viec/MANKHACH-2b/dot_bien.py` (đủ 46): 3 đối chứng XANH (13 / 72 / 41 ca); BẮT 45 · HỎNG 1 (BV-TEN-GIFT — neo cũ, lời gọi nay có `than`) →
-sửa neo, chạy lại BV-TEN-GIFT: BẮT 1/1. Tổng 46/46 BẮT. Neo BV-KHONG-BAO-PHIEN-TM đổi theo dòng mới `if (coManKhach) baoManKhach(...)`.
+sửa neo, chạy lại BV-TEN-GIFT: BẮT 1/1. Dời chỗ xoá bước sang `boTruTaiKhoan` → BV-DAT-LAI-BUOC đổi thành BV-BO-TRU-XOA-BUOC, chạy lại cùng
+BV-BH-CHINH-KHOA: BẮT 2/2. Tổng 46/46 BẮT. Neo BV-KHONG-BAO-PHIEN-TM đổi theo dòng mới `if (coManKhach) baoManKhach(...)`.
