@@ -541,3 +541,7 @@ B-CD-VITRI (`mkdir … && cd … && cp`), B-BIMAT-CHU (sửa bài thử có cụ
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 9d82e9b5
+
+## Chat ghép main (18.12.2026 15:25, chat POS bàn 51)
+Ghép main a3fd821e (#247 HOAN-TIEN-2b): xung đột `ban_mau_pos/DAC_TA.md` (số phép: 408 + 13 = 421, đo `chay_thu.sh` 421 · 0) và `client/dist/` (build lại). Chạy lại: thu_MANKHACH2b 82·0, thu_MANKHACH2a 67·0, thu_MANKHACH1 53·0, thu_BH2 100·0, thu_HOANTIEN2b 41·0, thu_LAMTRON1 82·0. `kiem_tra_truoc_khi_giao.js` trong máy chat: 235 đạt · 2 đỏ — thu_NDAPI1 (đỏ cả trên main ở máy chat, môi trường) và thu_DONHOP1 D5 (đỏ thất thường đã ghi từ 08.12) — CI GitHub là chuẩn.
+HEAD ĐÃ KIỂM: d2409146122e588a2cc46715dee87312b450195a
