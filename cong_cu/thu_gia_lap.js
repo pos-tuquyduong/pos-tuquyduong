@@ -160,7 +160,7 @@ const DOT_BIEN = [
   // P22-23: nợ mẫu (KH.no) thu đủ ở KB4 → phải có điểm; đơn nợ KB31 để nguyên chưa thu → phải 0 điểm.
   ['M14 thu đủ nợ bỏ cộng điểm', 'routes/orders.js', 'if (diemThu) {', 'if (false) {', 1, 4, 'I8'],
   ['M15 tạo đơn cộng điểm cả đơn chưa thu đủ', 'routes/orders.js',
-    "if (phone && finalPaymentStatus === 'paid' && !flashApplied)", 'if (phone && !flashApplied)', 1, 31, 'I8'],
+    "if (finalPaymentStatus === 'paid') coDiem = donCoDiem;", 'coDiem = donCoDiem;', 1, 31, 'I8'],   // DIEM-HESO-2: vị từ chung donCoDiem (SĐT, Flash, nạp, gift) — bỏ vế thu đủ
 ];
 
 function banSao(ma, file, goc, thay, soLan) {

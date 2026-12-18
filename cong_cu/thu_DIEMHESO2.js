@@ -326,6 +326,10 @@ async function main() {
     k('M11d tiền tính điểm 275.001 > ×5 tiền hàng 55.000 → I8 báo vượt; 275.000 (ngay biên) → không báo vượt (báo lệch điểm 27)',
       l4.length === 1 && /vượt ×5 tiền hàng 55000$/.test(l4[0]) && l5.length === 1 && !/vượt/.test(l5[0]) && /đúng luật là 27$/.test(l5[0])
       && (await lechI8()).length === 0, J([l4, l5]));
+    const nguonI8 = fs.readFileSync(path.join(MAY_CHU, '..', 'cong_cu', 'gia_lap', 'bat_bien.js'), 'utf8');
+    const tranI8 = Number((nguonI8.match(/const HE_SO_DIEM_TRAN = (\d+);/) || [])[1]);
+    const tranMc = require(path.join(MAY_CHU, 'utils', 'diemThat.js')).HE_SO_DIEM_TOI_DA;
+    k('M11e trần hệ số của trọng tài I8 (chép riêng) = trần máy chủ HE_SO_DIEM_TOI_DA (nâng trần một bên → đỏ)', tranI8 === tranMc && tranMc === 5, J([tranI8, tranMc]));
     k('M11b ghi tay đơn A + B ×3 thành 5 điểm (bỏ hệ số) → I8 báo đúng đơn đó "đúng luật là 10"', l2.length === 1 && l2[0].includes(m11.order?.code) && /đúng luật là 10$/.test(l2[0]), J(l2));
   });
 
@@ -361,6 +365,15 @@ async function main() {
       a2g.status === 200 && a2g.diem_du_kien === 0 && a2q0.status === 200 && a2q0.diem_du_kien === 0 && a2q1.status === 200 && a2q1.diem_du_kien === 10,
       J([moTa(a2g), a2g.diem_du_kien, moTa(a2q0), a2q0.diem_du_kien, moTa(a2q1), a2q1.diem_du_kien]));
     k('A3 báo giá không ghi dòng điểm nào', await so('SELECT COUNT(*) FROM pos_point_transactions') === truoc);
+    // A5 (soát 2): lúc bán đi CÙNG vị từ donCoDiem với báo giá — mỗi vế còn lại một đơn thật, tạo được (K5) mà 0 dòng điểm
+    const b0 = await ban({});
+    const bn = await ban({ customer_phone: sdtMoi(), items: [], goi_nap_id: goiNap, cash_amount: 100000 });
+    const bg = await ban({ customer_phone: sdtMoi(), items: [], gift_card: { menh_gia_id: mg, so_luong: 1 }, cash_amount: 100000 });
+    const dongDiem = (r) => so('SELECT COUNT(*) FROM pos_point_transactions WHERE order_id = ?', [r.order?.id ?? -1]);
+    const a5 = [b0, bn, bg].map((r) => moTa(r));
+    const a5d = [await dongDiem(b0), await dongDiem(bn), await dongDiem(bg)];
+    k('A5 lúc bán: A + B ×3 không SĐT · nạp 100.000 · gift 100.000 (có SĐT) → tạo được (200), mỗi đơn 0 dòng điểm',
+      [b0, bn, bg].every((r) => r.status === 200 && r.order?.id) && J(a5d) === '[0,0,0]', J([a5, a5d]));
     const hd = fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8');
     k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 62, có he_so_diem và diem_du_kien', /^PHIEN_BAN: 62$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
       (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);

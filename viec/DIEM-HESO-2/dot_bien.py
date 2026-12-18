@@ -34,15 +34,15 @@ DOT_BIEN = [
                           (DT, 'batDu = cong((i) => (du[i] ? heSoDong(dongDon[i]) : 0));', 'batDu = cong((i) => (du[i] && batDiem(dongDon[i]) ? 1 : 0));', 1)],
    r'✗ (D8|D1) ', B),
   ('VS-HE-SO-DONG-TAT', [(DT, 'const heSoDong = (d) => (!batDiem(d) ? 0 :', 'const heSoDong = (d) => (false ? 0 :', 1)], r'✗ (D8|D3) ', B),
-  ('VS-NULL-HE-SO', [(DT, 'heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);', 'heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 0);', 1)], r'✗ D8 ', B),
+  ('VS-NULL-HE-SO', [(DT, 'heSoDiemHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);', 'heSoDiemHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 0);', 1)], r'✗ D8 ', B),
   ('VS-TRAN-CU', [(DT, TRAN_MOI, TRAN_CU, 1)], r'✗ D5 ', B),
   ('VS-LAM-TRON-TUNG-DONG', [(DT, LAM_TRON_MOT, LAM_TRON_DONG, 1)], r'✗ D2 ', B),   # soát 1: kế hoạch mục 5 hứa — D2 ra 8 thay 9
   ('BV-HE-SO-DEN', [(DT, 'const denBat = den - Math.min(den, denTat) + denThem;', 'const denBat = den - Math.min(den, denTat);', 1)], r'✗ M5b? ', B),
-  # ── kiểm giá trị hệ số (vị từ chung heSoHopLe + kho/mon.js kiemMon) ──
+  # ── kiểm giá trị hệ số (vị từ chung heSoDiemHopLe + kho/mon.js kiemMon) ──
   ('VS-KIEM-HE-SO-6', [(DT, 'x >= 1 && x <= HE_SO_DIEM_TOI_DA;', 'x >= 1 && x <= HE_SO_DIEM_TOI_DA + 1;', 1)], r'✗ H3a ', B),
-  ('VS-KIEM-HE-SO-LE', [(DT, 'const heSoHopLe = (x) => Number.isInteger(x)', 'const heSoHopLe = (x) => Number.isFinite(x)', 1)], r'✗ H3a ', B),
-  ('VS-KIEM-HE-SO-EP-CHUOI', [(KM, 'if (!heSoHopLe(b.he_so_diem))', 'if (!heSoHopLe(Number(b.he_so_diem)))', 1)], r'✗ H3a ', B),
-  ('BV-KIEM-HE-SO', [(KM, 'if (!heSoHopLe(b.he_so_diem)) return loi(', 'if (false) return loi(', 1)], r'✗ H3a ', B),
+  ('VS-KIEM-HE-SO-LE', [(DT, 'const heSoDiemHopLe = (x) => Number.isInteger(x)', 'const heSoDiemHopLe = (x) => Number.isFinite(x)', 1)], r'✗ H3a ', B),
+  ('VS-KIEM-HE-SO-EP-CHUOI', [(KM, 'if (!heSoDiemHopLe(b.he_so_diem))', 'if (!heSoDiemHopLe(Number(b.he_so_diem)))', 1)], r'✗ H3a ', B),
+  ('BV-KIEM-HE-SO', [(KM, 'if (!heSoDiemHopLe(b.he_so_diem)) return loi(', 'if (false) return loi(', 1)], r'✗ H3a ', B),
   # soát 1: tên cũ BV-NHAT-KY-HE-SO sai việc — danh sách `than` của kiemLuuMon là các cột GHI vào món (bỏ → không lưu, H1 đỏ)
   ('BV-GHI-HE-SO', [(KM, "'topping_cho_mon', 'he_so_diem'].filter", "'topping_cho_mon'].filter", 1)], r'✗ H1 ', B),
   ('BV-CHUP-MON-HE-SO', [(KM, 'ghi_chu_nhanh, topping_cho_mon, he_so_diem FROM pos_products', 'ghi_chu_nhanh, topping_cho_mon FROM pos_products', 1)], r'✗ H5 ', B),
@@ -63,6 +63,7 @@ DOT_BIEN = [
   ('BV-DU-KIEN-GIFT', [(O, '!goiNap && !giftBan;', '!goiNap;', 1)], r'✗ A2b ', B),
   ('BV-DU-KIEN-CAI-DAT', [(O, DU_KIEN, DU_KIEN.replace('await docCauHinhDiem()', '{ per: 10000 }'), 1)], r'✗ A2 ', B),
   # ── bất biến I8 (trọng tài riêng, cũng là phép Đối soát) ──
+  ('VS-I8-TRAN-LECH', [(BB, 'const HE_SO_DIEM_TRAN = 5;', 'const HE_SO_DIEM_TRAN = 6;', 1)], r'✗ M11e ', B),   # soát 2: trọng tài lệch trần máy chủ
   ('BV-I8-HE-SO-LA', [(BB, "      if (so(r.hs_la) > 0) return", "      if (false) return", 1)], r'✗ M11c ', B),
   ('BV-I8-TRAN-THD', [(BB, "      if (r.thd != null && so(r.thd) > HE_SO_DIEM_TRAN", "      if (false && so(r.thd) > HE_SO_DIEM_TRAN", 1)], r'✗ M11d ', B),
   ('VS-I8-TRAN-BIEN', [(BB, 'so(r.thd) > HE_SO_DIEM_TRAN * Math.max(0, hang)', 'so(r.thd) >= HE_SO_DIEM_TRAN * Math.max(0, hang)', 1)], r'✗ M11d ', B),
@@ -111,7 +112,8 @@ def chay(ten, thay, mau, bai):
     if ma == 0:
       return ten, 'SỐNG', 'bài xanh trọn'
     khop = [l for l in hong if re.search(mau, l)]
-    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+    ids = ' '.join(dict.fromkeys(re.findall(r'✗ (\S+)', '\n'.join(hong))))   # soát 2: in MỌI ca đỏ — bảng ghi đúng ca thật sự đỏ
+    return (ten, 'BẮT', f'{khop[0][:110]} · đỏ: {ids}') if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', 'quá hạn 300 s'
   finally:

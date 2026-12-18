@@ -151,3 +151,43 @@ Ghi chú: mình không ghi gì vào kho, cũng không dùng dữ liệu nào t�
 ## Phát hiện (thêm sau soát 1)
 - I8 (`cong_cu/gia_lap/bat_bien.js`, khối `dt`) coi CẢ khoản đền của một mã là "tắt" khi mã đó có một dòng tắt (EXISTS tich_diem = 0), còn máy chủ
   (`server/utils/diemThat.js` tienHoanTinhDiem) chia theo tỉ lệ giá — lệch khi ly TẮT kèm topping BẬT cùng mã bị đền. Có sẵn từ TOPPING-1; để việc sau.
+
+## Soát độc lập — lần 2 (/ra-soat, agent độc lập, 18.12) — chép nguyên văn
+Tóm tắt: Mình đã soát lần 2 toàn bộ nhánh viec/DIEM-HESO-2 và đọc code thật của mọi file. Mình chạy lại bài thử mới (41 đạt · 0 hỏng), bộ đột biến (31/31 BẮT) và thu_HOPDONG_KH (225 đạt · 0 hỏng). Phần điểm, đền, hoàn, báo giá và I8 đều đúng với số tính tay. Vòng sửa 1 không làm đổi điểm lúc bán, thu nợ, đơn App hay đơn không SĐT. I8 mới cũng không báo lệch oan trên dữ liệu cũ. Còn 4 lỗi NHẸ, đều nằm ở hồ sơ, độ phủ bài thử và chỗ gọn. Không lỗi nào đụng tiền / điểm / ví, nên làm được vòng sửa nhẹ ngay trong phiếu (LUAT §6.5), không cần dừng hỏi chủ quán.
+
+KHÔNG ĐẠT (chỉ lỗi NHẸ, không có lỗi NẶNG)
+
+LỖI TÌM ĐƯỢC:
+- `viec/DIEM-HESO-2/trang_thai.md:141` (bảng Vòng sửa 1, dòng orders.js). Câu "các đột biến vị từ trên bắt cả hai đường (VS-DU-KIEN-FLASH bắt ở D4 lúc bán)" sai với 3/4 đột biến. Mình chạy lại từng đột biến và in MỌI dòng ✗ (script nháp /tmp/claude-0/s/870704952384/scratchpad/sx/tat_ca_do.py). BV-DU-KIEN-SDT chỉ đỏ ở A2b, BV-DU-KIEN-NAP chỉ đỏ ở A2, BV-DU-KIEN-GIFT chỉ đỏ ở A2b. Cả ba đều là ca báo giá, không ca lúc bán nào đỏ. Bài thu_DIEMHESO2.js không có ca lúc bán "đơn không SĐT / nạp / gift → 0 điểm". Chỉ vế Flash có ca lúc bán (D4). Vị từ `donCoDiem` (orders.js:1080) là MỘT hàm dùng chung nên code đúng; chỗ sai là câu khẳng định. Sửa: hoặc viết lại câu, hoặc thêm 1–3 ca lúc bán. — K1 / K3 — NHẸ
+- Ca M3 lệch kế hoạch đã duyệt mà không ghi lại. `ke_hoach.md` mục 4 dòng M3 hứa "/nhap-ma-bill ×2, đơn đã cộng lúc bán → 10 + 10". Bài thật (`cong_cu/thu_DIEMHESO2.js:275`) thử trên "đơn không SĐT → 20". Đổi là đúng: `server/routes/kh/nhapMaBill.js:36` trả 409 `DON_DA_TICH_DIEM` cho đơn đã có SĐT, nên ca của kế hoạch không thể có. Nhưng trang_thai.md không có dòng nào ghi lệch này. Bản sửa ghi chú vào trang_thai.md. — K1 — NHẸ
+- `server/utils/diemThat.js:172` xuất `heSoDong` nhưng không file nào ngoài diemThat.js dùng (grep server/cong_cu/client/src: 0 chỗ). Đây là export chết (LUAT §3). Ngoài ra tên `heSoHopLe` (diemThat.js:29) trùng tên với `server/utils/coLy.js:21` `heSoHopLe`, hàm đó kiểm hệ số cỡ ly với luật khác hẳn. Cách gọn: bỏ `heSoDong` khỏi `module.exports`, đổi tên thành `heSoDiemHopLe`. — đơn giản — NHẸ
+- `server/routes/orders.js:1088-1089`: `await docCauHinhDiem()` ở báo giá không có try/catch. Lúc bán thì bọc try/catch (orders.js:1146-1155, LOY-1: lỗi điểm không ảnh hưởng đơn). Nếu đọc pos_settings lỗi, cả báo giá / tinh-thu trả 500 chỉ vì một trường "dự kiến". Sửa: bọc try/catch có `console.error`, lỗi thì `diem_du_kien` = 0. Đừng dùng catch rỗng (KHUON_LOI bổ sung 12–14.11). — K4 (đường song song với LOY-1) — NHẸ
+
+NGHI NGỜ:
+- Đường tinh-thu ở quầy / màn khách giờ đọc thêm 1 câu pos_settings mỗi lần có SĐT (orders.js:1088-1089; người gọi: orders.js:1671 quầy, utils/manKhach.js:156 màn khách, utils/donApp.js:260 App). Quầy gọi tinh-thu mỗi khi giỏ đổi (BanHangMoi.jsx:224-227). Nhưng client/src không đọc `diem_du_kien` (grep 0 chỗ). Kế hoạch đã duyệt chọn chạy khi `tinhThu`, nên đây không phải lỗi. Mình chưa đo độ trễ trên Turso. Cách gọn hơn: chỉ tính khi `phien.kenh === 'app'`, cộng thêm phương án khác cho ca A2b ở quầy.
+- I8 mới (`cong_cu/gia_lap/bat_bien.js:254-255`) có hai phép. Phép cờ dòng chặt. Phép trần `thd ≤ 5 × tiền hàng` thì yếu: ví dụ một dòng ghi sai ×3 → ×5, hoặc tien_hang_diem lệch Σ dòng × cờ mà vẫn dưới ×5, đều lọt. Đối soát vẫn tin `tien_hang_diem` đã lưu. Phép mạnh hơn: tính lại floor(Σ giá × cờ × tiền hàng / Σ giá) từ pos_order_items (nhánh không có dòng gói) rồi so bằng. Phép này vẫn nằm trong cùng câu SQL.
+- Trần 5 đang chép 3 chỗ: `diemThat.js:28` HE_SO_DIEM_TOI_DA, `bat_bien.js:188` HE_SO_DIEM_TRAN, `client/src/pages/Kho/chung.js:44` HE_SO_DIEM. H8 khoá client khớp máy chủ, nhưng KHÔNG ca nào khoá I8 khớp máy chủ. Mai chủ quán nâng trần lên 6 thì I8 / Đối soát sẽ báo lệch oan mọi đơn có dòng ×6.
+- Thu nợ (`orders.js:1749`) vẫn dùng vị từ điểm riêng `order.customer_phone && !(flash_discount > 0)`. Đây là vị từ thứ ba, có từ trước nhánh này, việc này không đổi nó. Nên ghi Phát hiện, chưa phải lỗi.
+- Dữ liệu cũ trên production với I8 mới. Mình đã rà: `tien_hang_diem` NULL thì bỏ qua (dòng 255 `r.thd != null`). Cờ dòng cũ là 0/1/NULL, kênh ghi 0 (`kenh/duLieu.js:104`), gói / hạng ghi 0/1 (`orders.js:588/624`), nên `hs_la` = 0. Cột INTEGER (`nang_cap/024`). Đơn tổng 0 hoặc tiền hàng âm cho thd ≤ 0. `shipping_fee` lưu = `phiKhachTra` (`orders.js:945/987/1232`), cùng mẫu với `tienHang` lúc bán. Không chỗ nào sửa `total` / `shipping_fee` sau khi bán (grep UPDATE pos_orders). Kết luận: không thấy lệch oan. Nhãn D2 (`doiSoat.js:476-485`) và khoá ngày (`doiSoat.js:340`, mẫu `^đơn (\S+): `) đều khớp hai câu báo mới. Câu SQL mới là JOIN trong cùng câu, không thêm câu (DOI-SOAT-1 H2 đếm số câu ở thu_DOISOAT1.js:736). Mình chưa chạy thu_DOISOAT1 vì phiên chính đang chạy npm test.
+- Vòng sửa orders.js: `tienHangDiemDon` và `donCoDiem` dời lên dòng 1079-1080. Từ đó tới INSERT (dòng 1223) không chỗ nào sửa orderItems / total / phiKhachTra (grep đoạn 1076-1300: 0 chỗ). `coDiem = donCoDiem` khi đơn đã thu đủ (dòng 1150), tương đương câu gốc `phone && paid && !flash → !goiNap && !giftBan`. Vậy điểm lúc bán, đơn nợ (thu nợ đọc `tien_hang_diem` đã lưu), đơn App (M1 xanh), đơn không SĐT (M3 / M10 xanh) đều không đổi.
+- `trang_thai.md` chưa có: kết quả `node tu_chay/cong.js chay` (§6.3), 1–3 thao tác thử tay cho ô Kho (§6.4; `ke_hoach.md` §8 bước 2 vẫn tả nhãn quầy đã bỏ), báo cáo 7 mục, `## Bài học`, và kết quả soát bảo mật (phiếu ghi "Soát bảo mật: có"). Có thể phiên chính làm sau, nhưng phải có trước khi báo xong.
+
+NGHIỆM THU: 4/4 mục có bằng chứng. Mục 5 đã bỏ theo chat duyệt Q4 (phieu.md, "Chat duyệt kế hoạch" mục 4). Không có mục nào thiếu.
+1. Ô Hệ số điểm ×1…×5, mặc định ×1 / món cũ ×1, quyền, nhật ký: O1a, O1b, H1–H8 (`thu_DIEMHESO2.js` khối [O·D8] + [H], mình chạy xanh). Giao diện thật trên điện thoại: CHƯA thử tay.
+2. Σ dòng × hệ số, dòng tắt 0, Flash / Giờ vàng, làm tròn một lần, có phân số lẻ: D1–D8 (D2 9,45 → 9; đột biến VS-LAM-TRON-TUNG-DONG ra 8, BẮT).
+3. Mọi đường dùng chung hàm: M1 App, M2 / M3b mã bill cửa cũ, M3 / M4 `/nhap-ma-bill`, M5 / M5b / M6 đền, M7 / M7b hoàn, M9 huỷ, D7·M8 thu nợ, M10 hoá đơn, M11a–d I8 (Đối soát gọi I8, `doiSoat.js:340`).
+4. `/api/kh`: A1 he_so_diem, A2 / A2b diem_du_kien, A3 báo giá không ghi điểm, A4 PHIEN_BAN 62 + khối máy đọc (thu_HOPDONG_KH 225·0, mình chạy). Thư App: `viec/DIEM-HESO-2/THU_APPKH.md`.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy bài trên code CHƯA vá. Phần "đỏ trên gốc" mình dựa vào `bang_chung_do.txt:50` (7·34, bài ở 1c0db8e0; HEAD chỉ đổi viec/ so với 1c0db8e0). Những gì mình tự chạy trên HEAD: `node cong_cu/thu_DIEMHESO2.js` 41 đạt · 0 hỏng; `python3 viec/DIEM-HESO-2/dot_bien.py` ĐỐI CHỨNG xanh, 31/31 BẮT, 0 SỐNG / HỎNG / LẠC; `node cong_cu/thu_HOPDONG_KH.js` 225 đạt · 0 hỏng.
+- Không chạy `npm test`, `--day-du` (so băm dist; phiên chính đang chạy), `tu_chay/cong.js`, thu_DOISOAT1 (H1 / H2 thời gian và số câu), thu_gia_lap.
+- P1: dist build ở f155c7a1, sau commit src d8f5282a. Commit src sau đó (9a517dfe) chỉ dời chú thích nên dist không đổi; dist có chuỗi `kho-o-he-so-diem`. Chưa so băm.
+- Chưa thử trên Turso thật, chưa thử giao diện Kho trên điện thoại, chưa xem App KH hiển thị.
+
+BÀI HỌC:
+- KHOÁ: bộ đột biến in ĐỦ mọi dòng ✗ (không chỉ dòng khớp đầu tiên), và bảng trong trang_thai ghi đúng ca thật sự đỏ. Câu "bắt cả hai đường" chỉ được viết khi đã thấy đỏ ở cả hai đường.
+- KHOÁ: ca canh hằng số trọng tài I8 `HE_SO_DIEM_TRAN` === `HE_SO_DIEM_TOI_DA` máy chủ, giống H8 đang canh client.
+- NGUYÊN TẮC (K1): ca của kế hoạch đã duyệt mà không làm được vì luật có sẵn (ví dụ nhapMaBill.js:36) phải ghi lệch + lý do vào trang_thai, không lặng lẽ đổi ca.
+- NGUYÊN TẮC (K4): thêm phép tính điểm ở đường chỉ-tính (báo giá) thì bọc lỗi như đường bán (LOY-1), có log, không catch rỗng.
+
+Ghi chú: mình không sửa file nào trong kho. Chỉ ghi script nháp và kết quả đột biến vào /tmp/claude-0/s/870704952384/scratchpad/ (sx/tat_ca_do.py, dotbien_soat2.txt). Memory trống, mình không dùng dữ liệu nào từ memory.
