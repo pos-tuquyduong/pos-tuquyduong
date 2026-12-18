@@ -21,7 +21,18 @@ const ID_THE_TU = -1000000;
 const batDiem = (d) => d.tich_diem == null || Number(d.tich_diem) !== 0;
 
 /**
- * DIEM-MON-1 — lúc bán: phần tiền hàng `tienHang` (total − phí giao) thuộc các dòng BẬT điểm. Giá dòng = (giá flash || giá hạng || giá) × số
+ * DIEM-HESO-2 (chủ quán 13.12): hệ số điểm theo món ×1 … HE_SO_DIEM_TOI_DA. heSoMon = hệ số cài ở món (pos_products.he_so_diem; thiếu / lạ → 1).
+ * heSoDong = trọng số của DÒNG ĐƠN: cờ tich_diem của dòng mang luôn hệ số LÚC BÁN (0 = tắt, 1 … 5 = bật × n; NULL = dòng cũ = 1; lạ → 1) —
+ * đổi hệ số món sau khi bán không đổi đơn cũ. MỘT vị từ cho lúc bán (tienHangDiem) và lúc trừ (tienHoanTinhDiem).
+ */
+const HE_SO_DIEM_TOI_DA = 5;
+const heSoHopLe = (x) => Number.isInteger(x) && x >= 1 && x <= HE_SO_DIEM_TOI_DA;
+const heSoMon = (p) => (heSoHopLe(Number(p?.he_so_diem)) ? Number(p.he_so_diem) : 1);
+const heSoDong = (d) => (!batDiem(d) ? 0 : heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);
+
+/**
+ * DIEM-MON-1 — lúc bán: phần tiền hàng `tienHang` (total − phí giao) thuộc các dòng BẬT điểm, DIEM-HESO-2: mỗi dòng nhân hệ số lúc bán (heSoDong) →
+ * kết quả có thể LỚN hơn tienHang (tới × HE_SO_DIEM_TOI_DA); mọi dòng ×1 → y cách cũ. Làm tròn xuống MỘT lần trên cả tổng (không từng dòng). Giá dòng = (giá flash || giá hạng || giá) × số
  * lượng; khoản giảm cấp đơn (mã cả đơn, mã 1 món) chia theo tỷ lệ; làm tròn xuống. Không dòng nào có giá (đơn chỉ lấy từ gói) → 0. Lưu vào
  * pos_orders.tien_hang_diem — đổi công tắc sau không đổi đơn cũ.
  * VOUCHER-2 (Q22, chủ quán 14.11): `giamMonThuong` = cờ giam_mon_thuong của đơn (cùng luật Q7 với utils/tienDaTra.js tienDaTraTheoDong) — dòng gói /
@@ -32,16 +43,18 @@ const batDiem = (d) => d.tich_diem == null || Number(d.tich_diem) !== 0;
 const tienHangDiem = (dongDon, tienHang, giamMonThuong = false) => {
   const gia = dongDon.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
   const du = dongDon.map((d) => giamMonThuong && Number(d.product_id) < 0);   // dòng không nhận giảm → đủ giá
-  const cong = (lay) => gia.reduce((t, g, i) => t + (lay(i) ? g : 0), 0);
-  const tong = cong(() => true), bat = cong((i) => batDiem(dongDon[i]));
-  if (!du.some(Boolean)) return tong > 0 ? Math.floor((bat * tienHang) / tong) : 0;   // bat ≤ tong → kết quả ≤ tienHang (y cách cũ)
-  const tongDu = cong((i) => du[i]), batDu = cong((i) => du[i] && batDiem(dongDon[i]));
+  const cong = (trongSo) => gia.reduce((t, g, i) => t + g * Number(trongSo(i)), 0);   // trongSo(i): 0 / 1 hoặc hệ số dòng
+  const tong = cong(() => 1), bat = cong((i) => heSoDong(dongDon[i]));
+  if (!du.some(Boolean)) return tong > 0 ? Math.floor((bat * tienHang) / tong) : 0;
+  const tongDu = cong((i) => du[i]), batDu = cong((i) => (du[i] ? heSoDong(dongDon[i]) : 0));
   const tongMon = tong - tongDu, traMon = Math.max(0, Math.min(tong, tienHang) - tongDu);   // cùng phần món như tienDaTraTheoDong
-  return Math.min(Math.max(0, tienHang), batDu + (tongMon > 0 ? Math.floor(((bat - batDu) * traMon) / tongMon) : 0));
+  // DIEM-HESO-2: trần tiền hàng chỉ cắt phần gói / thẻ (đủ giá, ×1) — phần món đã nhân hệ số được vượt; mọi dòng ×1 → đúng kết quả của trần cũ
+  // min(tienHang, batDu + phần món) (traMon > 0 thì tổng đó ≤ tienHang; traMon = 0 thì phần món = 0).
+  return Math.min(Math.max(0, tienHang), batDu) + (tongMon > 0 ? Math.floor(((bat - batDu) * traMon) / tongMon) : 0);
 };
 
 /**
- * DIEM-MON-1: tiền tính điểm = tiền khách trả (tienTraDon) × phần tiền hàng của dòng bật (`tien_hang_diem` đã lưu lúc bán, ≤ tiền hàng — tienHangDiem)
+ * DIEM-MON-1: tiền tính điểm = tiền khách trả (tienTraDon) × phần tiền hàng của dòng bật (`tien_hang_diem` đã lưu lúc bán — tienHangDiem; DIEM-HESO-2: đã nhân hệ số)
  * / tiền hàng (total − phí giao), làm tròn. Đơn cũ (`tien_hang_diem` không có / NULL) → như trước. Tiền hàng ≤ 0 → 0 (không chia cho 0).
  * `dong` phải có tien_hang_diem nếu cột có (mọi chỗ gọi đọc SELECT * hoặc kê cột — signup-codes.js kiemDonCuaMa).
  */
@@ -92,23 +105,24 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
   // dòng đó. Mã không topping (mọi đơn cũ): mọi dòng cùng mã một cờ → phần tắt = cả hoặc không, y như trước.
   const gia = (x) => Number(x.flash_unit_price || x.tier_unit_price || x.unit_price || 0) * Number(x.quantity);
-  const theoMa = new Map();   // mã → { tat, tong, coTat }
+  const theoMa = new Map();   // mã → { tat, tong, coTat, them } — them: phần nhân thêm của dòng bật (giá × (hệ số − 1), DIEM-HESO-2)
   for (const ly of dong.filter((x) => x.dong_cha_id == null)) {
-    const m = theoMa.get(ly.product_code) || { tat: 0, tong: 0, coTat: false };
+    const m = theoMa.get(ly.product_code) || { tat: 0, tong: 0, coTat: false, them: 0 };
     for (const x of [ly, ...dong.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(ly.id))]) {
       m.tong += gia(x);
-      if (!batDiem(x)) { m.tat += gia(x); m.coTat = true; }
+      if (!batDiem(x)) { m.tat += gia(x); m.coTat = true; } else m.them += gia(x) * (heSoDong(x) - 1);
     }
     theoMa.set(ly.product_code, m);
   }
-  let denTat = 0;
+  let denTat = 0, denThem = 0;
   for (const l of await tx.query(`SELECT product_code, COALESCE(SUM(refund_amount), 0) AS n FROM pos_damage_logs WHERE order_id = ? AND action = 'refund'
     GROUP BY product_code`, [d.id])) {
     const m = theoMa.get(l.product_code);
     if (m) denTat += m.tong > 0 ? Math.round((Number(l.n) * m.tat) / m.tong) : m.coTat ? Number(l.n) : 0;
+    if (m && m.tong > 0) denThem += Math.round((Number(l.n) * m.them) / m.tong);
   }
   const goi = dong.find((x) => Number(x.product_id) < 0 && Number(x.product_id) > ID_THE_TU);
-  const denBat = den - Math.min(den, denTat);
+  const denBat = den - Math.min(den, denTat) + denThem;   // DIEM-HESO-2: đền dòng bật quy theo hệ số lúc bán (cùng đơn vị với tienDiem)
   const conTra = tienTraDon(d) - den;   // Q4 = a: duyệt hoàn trả phần CÒN LẠI sau đền (soTienHoan) → quy theo phần còn lại
   const khongGan = goi ? 0 : hoan;
   const mau = conTra > 0 ? conTra : 1;   // phân số đúng { tu / mau } — không chia số thực (soát vòng 2)
@@ -154,4 +168,4 @@ async function truDiemHoan(tx, don, nguoi, luc, lyDo, { khongAm = false, duoi = 
   return daTru;
 }
 
-module.exports = { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
+module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoHopLe, heSoMon, heSoDong, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
