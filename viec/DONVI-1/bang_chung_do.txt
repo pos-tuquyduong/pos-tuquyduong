@@ -55,3 +55,11 @@ DONVI-1a: 2 đạt · 45 hỏng
 
 TRÊN CODE ĐÃ VÁ (cây làm việc sau 3e7ffb4) → XANH: DONVI-1a: 47 đạt · 0 hỏng
 SỐ CA thu_DONVI1a.js: 47
+
+## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
+Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
+Bài MỚI (cc96205b) trên code GỐC: cd <kho> && node cong_cu/thu_NDAPI1.js --goc <bản gốc e9d3878: server/ + client/src/ từ git archive, .git nối về kho>
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 36
+89 đạt · 1 hỏng
+Bài MỚI trên code ĐÃ VÁ → 90 đạt · 0 hỏng
+SỐ CA thu_NDAPI1.js: 90
