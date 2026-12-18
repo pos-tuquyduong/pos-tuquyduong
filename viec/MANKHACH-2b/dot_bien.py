@@ -30,6 +30,7 @@ KHOA_THU = "return truoc.khoa === khoa ? truoc : { khoa, buoc: null };"
 GAN_TRUOC = "  Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayMs() });\n"
 CAM_ON_TRU = "      {c.tru_tai_khoan > 0 && <div className=\"mk-vua\">{`Trừ tài khoản −${vnd(c.tru_tai_khoan)}`}</div>}\n"
 CAM_ON_NHAN = "      {c.so_tien > 0 && <div className=\"mk-vua\">{`Đã nhận ${vnd(c.so_tien)}`}</div>}\n"
+THU_GOC = "const thu = { cach: B.cach, mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], tong: h.tong,"
 GUI = "const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcChon), buocGui);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng hỏng, bài)
@@ -61,7 +62,7 @@ DOT_BIEN = [
   ('VS-BAO-KHONG-AN-TOAN', [(TT, "onBuocThu?.(buocThuManKhach(", "onBuocThu(buocThuManKhach(", 1)], r'✗ B9 ', B),
   # ── quầy: chỗ nối (BanHangMoi · MaGhep · api) ──
   ('BV-KHONG-BAO-PHIEN-TM', [(BH, "      if (coManKhach) baoManKhach(phien.id);   // MANKHACH-2b", "      // MANKHACH-2b", 1)], r'✗ E3 ', B),
-  ('BV-BUOC-KHONG-KHOA', [(BH, "buocThu.khoa === khoaThu ? buocThu.buoc : null", "buocThu.buoc", 1)], r'✗ E5 ', B),
+  ('BV-BUOC-KHONG-KHOA', [(BH, "coSo && buocThu.khoa === khoaThu ? ", "coSo ? ", 1)], r'✗ E5 ', B),
   ('BV-KHONG-NHAC-LAI', [(BH, "    const h = setInterval(gui, NHIP_BAO_THU_MS);", "    const h = 0;", 1)], r'✗ E4 ', B),
   ('VS-THAN-KHAC-PHIEN', [(BH, GUI, GUI.replace('donRieng ? [] : vcChon', '[]'), 1)], r'✗ E4 ', B),
   ('BV-API-BAO-THU', [(API, "  baoThu: (quayId, than, thu) => api.post('/man-khach/quay/thu', { quay_id: quayId, than, thu }),", '', 1)], r'✗ E1 ', B),
@@ -84,13 +85,20 @@ DOT_BIEN = [
   ('VS-KHOA-GIU-BUOC', [(TH, KHOA_THU, "return truoc.khoa === khoa ? truoc : { ...truoc, khoa };", 1)], r'✗ A9 ', B),
   ('BV-KHOA-THEO-KHOA', [(TH, KHOA_THU, "return truoc;", 1)], r'✗ A9c ', B),
   ('BV-BH-CHINH-KHOA', [(BH, "  if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu));", "", 1)], r'✗ E7 ', B),
-  ('BV-BO-TRU-XOA-BUOC', [(BH, " setBuocThu((b) => ({ ...b, buoc: null }));", "", 1)], r'✗ E8 ', B),
-  ('VS-GAN-SAU-AWAIT', [(MK, GAN_TRUOC, "", 1), (MK, "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n",
-                         "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n" + GAN_TRUOC, 1)], r'✗ C19 ', B),
+  ('VS-GAN-SAU-AWAIT', [(MK, GAN_TRUOC, "", 1), (MK, "    B.hien = (await dungTuThan(than, nguoi)).hien;   // sau khi chờ CHỈ ghi phần vừa tính — B gắn MỘT thân: kết quả nào về cũng đúng thân đó\n  }\n",
+                         "    B.hien = (await dungTuThan(than, nguoi)).hien;   // sau khi chờ CHỈ ghi phần vừa tính — B gắn MỘT thân: kết quả nào về cũng đúng thân đó\n  }\n" + GAN_TRUOC, 1)], r'✗ C19 ', B),
   ('BV-THAN-CHI-THE', [(MK, " && !than.membership_buy)) {", ")) {", 1)], r'✗ C20 ', B),
   ('BV-TEN-THE', [(MK, "  if (id <= ID_THE_TU) {", "  if (false) {", 1)], r'✗ C20 ', B),
   ('BV-BAO-PHIEN-CO-MAN', [(BH, "if (coManKhach) baoManKhach(phien.id);", "baoManKhach(phien.id);", 1)], r'✗ E3b ', B),
   ('VS-CAM-ON-THU-TU', [(MT, CAM_ON_TRU + CAM_ON_NHAN, CAM_ON_NHAN + CAM_ON_TRU, 1)], r'✗ D9 ', B),
+  # ── vòng sửa 2 (soát độc lập lần 2) ──
+  ('VS-TK-KHONG-KIEM-TRU', [(TH, "return buoc && (buoc.cach !== 'tai_khoan' || truTK) ? buoc : null;", "return buoc;", 1)], r'✗ A10 ', B),
+  ('BV-BUOC-CON-DUNG', [(BH, "buocConDung(buocThu.buoc, { truTK: soDuDung + soDuMeDung > 0 })", "buocThu.buoc", 1)], r'✗ E8 ', B),
+  ('BV-BUOC-BO-GIAM', [(MK, THU_GOC, THU_GOC.replace("giam: h.giam || []", "giam: []"), 1)], r'✗ C7d ', B),
+  ('BV-BUOC-BO-PHI-GIAO', [(MK, THU_GOC, THU_GOC.replace("phi_giao: h.phi_giao || 0", "phi_giao: 0"), 1)], r'✗ C7f ', B),
+  ('BV-MAN-TK-BO-HOA-DON', [(MT, '<HoaDon thu={thu}><div className="mk-dong mk-dong-tong"><span>Tổng</span><span className="mk-tien">{vnd(thu.tong)}</span></div></HoaDon>',
+                             '', 1)], r'✗ D10 ', B),
+  ('BV-MAN-TM-BO-HOA-DON', [(MT, '<HoaDon thu={thu}>\n          {lt !== 0', '<HoaDon thu={{ ...thu, mon: [], giam: [], phi_giao: 0 }}>\n          {lt !== 0', 1)], r'✗ D11 ', B),
 ]
 
 
