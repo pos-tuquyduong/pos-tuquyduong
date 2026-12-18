@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
 PHIEN_BAN: 62
-NGAY: 2026-12-17
+NGAY: 2026-12-18
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -85,13 +85,15 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   hàm cho quầy, App, báo giá và đơn App — App chỉ hiện, không tự tính.
 - **`GET /gio-vang`:** thêm `gia_mon[] { ma, pt, gia }` — mỗi món đang có mức dùng được: `ma` = `ma` của `/menu`, `pt` = % giảm (số nguyên, làm tròn, so với giá
   gốc), `gia` = giá Giờ vàng cỡ Thường. Tắt / không có món → `[]`. `phan_tram` nay = % CAO NHẤT trong các món (trước: % chung) — các món cùng % thì App ghi
-  "giảm X%", khác nhau thì "giảm đến X%". `mon[]` giữ nguyên (mã các món có mức).
+  "giảm X%", khác nhau thì "giảm đến X%". `mon[]` giữ nguyên như cũ: mã MỌI món quán đã tích chọn — có thể gồm món tích mà không giảm
+  được (luật an toàn dưới); món nào thật sự giảm và giảm bao nhiêu thì đọc `gia_mon`.
 - **`GET /menu`:** mỗi món (kể cả topping bán riêng hiện như món, nhóm `topping`) và mỗi phần tử `co[]` thêm `uu_dai_gv_sap` (không có ở `topping[]` trong món — như `uu_dai`): `{ gia, pt, bat_dau } | null` — giá Giờ vàng SẼ áp, CHỈ khi
   Giờ vàng đang bật, CHƯA chạy, và giờ bắt đầu của khung hôm nay còn ở phía trước (`bat_dau` = giờ VN đầy đủ `YYYY-MM-DDTHH:mm:ss`, cùng dạng `/gio-vang`).
   Đang chạy → `uu_dai_gv_sap` `null` (giá thật ở `uu_dai`, như cũ). Đã qua giờ hôm nay / tắt / món không có mức → `null`. App hiện kiểu "19:00 còn 15.000đ".
   `uu_dai_gv_sap` chỉ là giá báo trước: đặt đơn trước giờ vẫn tính giá thường. Món hết hàng (`con_hang: false`) vẫn có `uu_dai_gv_sap` — App hiện "Đã bán hết".
 - **Luật an toàn:** dòng có giá ≤ 0đ, hoặc `giá còn lại` ≥ giá bán của cỡ đó → KHÔNG giảm (trả `null`) và đơn KHÔNG tính là "dính Giờ vàng" (vẫn được giá hạng).
-- **Đơn trả qua payOS:** giá Giờ vàng theo giờ TẠO phiên trả (như đợt) — phiên tạo trong giờ mà khách trả sau giờ vẫn giữ giá đã báo.
+- **Mọi phiên trả** (QR payOS, ví, tiền mặt / chuyển khoản ở quầy): giá Giờ vàng theo giờ TẠO phiên (như đợt) — phiên tạo trong giờ mà tiền về
+  sau giờ vẫn giữ giá đã báo; quầy xác nhận tay muộn (tiền đã về, phiên đã hết hạn) cũng tạo đơn đúng giá đã báo trong phiên.
 - Dải `/quang-cao` dòng Giờ vàng tự động: các món khác % thì chữ là "⏰ Giờ vàng: tới −X% đến HH:MM" (X = % cao nhất); cùng % giữ "⏰ Giờ vàng: giảm X% đến HH:MM".
 - Không cửa mới, không mã lỗi mới của `/api/kh`, không xoá / đổi tên trường — App cũ chạy nguyên (`phan_tram` vẫn là số).
 

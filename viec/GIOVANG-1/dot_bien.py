@@ -29,6 +29,8 @@ DOT_BIEN = [
   ('BV-MUC-RIENG', [(FS, 'const r = rieng.get(khoa) || (percent > 0 ? { pt: percent } : null);', 'const r = percent > 0 ? { pt: percent } : null;', 1)], r'✗ C1 '),
   ('VS-NOI-PT', [(FS, 'm.pt >= 1 && m.pt <= PT_TOI_DA', 'm.pt >= 1 && m.pt <= 100', 1)], r'✗ C2 pt 91 '),
   ('VS-NOI-GIA', [(FS, 'Number.isInteger(m.gia) && m.gia >= 1', 'Number.isInteger(m.gia) && m.gia >= 0', 1)], r'✗ C2 gia 0 '),
+  ('BV-TRAN-MUC', [(FS, 'if (chat && ds.length > MUC_TOI_DA) return null;', '', 1)], r'✗ C2c '),
+  ('BV-GOC-KHI-BAT', [(FS, 'const goc = enabled && productKeys.length ?', 'const goc = productKeys.length ?', 1)], r'✗ C1b '),
   ('VS-HAI-KHOA', [(FS, "Array.isArray(m) || Object.keys(m).length !== 1) return null;", 'Array.isArray(m)) return null;', 1)], r'✗ C2 cả pt lẫn gia '),
   ('BV-CO-GIAM', [(FS, 'co_giam: Object.values(monGia).some(dungDuoc),', 'co_giam: percent > 0,', 1)], r'✗ C2[79] '),
   ('VS-CO-GIAM-CO-MUC', [(FS, 'co_giam: Object.values(monGia).some(dungDuoc),', 'co_giam: Object.keys(monGia).length > 0,', 1)], r'✗ C13b '),
@@ -47,6 +49,7 @@ DOT_BIEN = [
   ('VS-TONG-GOP', [(O, CONG, 'flashDiscountAmount += Math.round(it.unit_price * it.quantity * (mucCua(it)?.pt || 0) / 100) || (it.unit_price - gv[i]) * it.quantity;', 1)], r'✗ C10b '),
   ('VS-TIN-MAN', [(O, 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : co.gia;', 'const unitPrice = layTuGoi ? 0 : rieng ? rieng.gia : Number(item.unit_price) || co.gia;', 1)], r'✗ C12 '),
   ('BV-PHIEN-TAO', [(O, 'readFlashState(query, () => String(phien?.taoLuc || getNow()))', 'readFlashState(query, () => String(getNow()))', 1)], r'✗ C30 '),
+  ('BV-MOC-PHIEN', [('server/utils/giuCho.js', "kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });", "kenh: kenh === 'APP' ? 'app' : 'quay' });", 1)], r'✗ C30d '),
   # ── kh/index.js: App ──
   ('BV-SAP', [(KH, 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap(p, sap),', 'uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: null,', 1)], r'✗ C17 '),
   ('BV-SAP-CO', [(KH, 'uu_dai_gv_sap: uuDaiGvSap({ ...p, price: c.gia }, sap) }', 'uu_dai_gv_sap: uuDaiGvSap(p, sap) }', 1)], r'✗ C21 '),
@@ -57,7 +60,8 @@ DOT_BIEN = [
   ('BV-GIA-MON', [(KH, '      gia_mon: giaMon,', '      gia_mon: [],', 1)], r'✗ C22 '),
   ('VS-QC-CUNG', [(KH, 'chu_dai: cung ? `⏰ Giờ vàng: giảm ${x}% đến ${den}`', 'chu_dai: true ? `⏰ Giờ vàng: giảm ${x}% đến ${den}`', 1)], r'✗ C28 '),
   # ── màn khách, tin tự báo ──
-  ('BV-MAN-CUNG-MUC', [(MK, 'cung_muc: tomTatPt(f).cung,', 'cung_muc: true,', 1)], r'✗ C27 '),
+  ('BV-MAN-CUNG-MUC', [(MK, 'cung_muc: tt.cung,', 'cung_muc: true,', 1)], r'✗ C27 '),
+  ('VS-MAN-MON-THEO-KHOA', [(MK, 'mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k]))', 'mon: f.product_keys', 1)], r'✗ C27 '),
   ('BV-TRANG-RANH', [(TR, "{cur.flash.cung_muc === false ? 'đến ' : ''}", '', 1)], r'✗ C27b '),
   ('BV-TIN-PT', [(LGV, 'phan_tram: String(tomTatPt(f).cao_nhat)', 'phan_tram: String(f.percent)', 1)], r'✗ C29 '),
   # ── quầy: xem trước + màn Cài đặt ──

@@ -32,10 +32,11 @@ Còn lại → `null`:
 
 Dòng có giá ≤ 0đ, hoặc "giá còn lại" ≥ giá bán của cỡ đó → **không giảm** (trả `null`), và đơn **không** tính là "dính Giờ vàng" (vẫn được giá hạng).
 
-## 4. Đơn trả qua payOS
+## 4. Phiên trả (QR payOS, ví, quầy)
 
-Giá Giờ vàng theo **giờ TẠO phiên trả** (như đợt giảm giá): phiên tạo trong giờ mà khách trả sau giờ vẫn giữ giá đã báo. Phiên hết hạn (10 phút)
-không trả thì không có đơn nào mang giá Giờ vàng sau giờ.
+Mọi phiên trả tính giá Giờ vàng theo **giờ TẠO phiên** (như đợt giảm giá): phiên tạo trong giờ mà tiền về sau giờ vẫn giữ giá đã báo.
+Phiên hết hạn (10 phút) mà tiền đã về, quầy xác nhận tay muộn → đơn tạo ĐÚNG giá đã báo trong phiên (kể cả khi lúc xác nhận đã qua giờ).
+App không cần làm gì thêm: số tiền đã báo là số tiền của đơn.
 
 ## 5. Ví dụ
 
