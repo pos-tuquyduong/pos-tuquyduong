@@ -354,12 +354,12 @@ async function main() {
         && n4?.uu_dai_gv_sap?.bat_dau === `${NGAY_SAU}T22:00:00`, [n1, n2, n3, n4].map((x) => J(x?.uu_dai_gv_sap)).join(' · '));
       luc('19:30');
       await cauGV({ ds: [A], mg: [[A, { pt: 20 }]] });
-      const spA = await mot('SELECT id FROM kho_san_pham WHERE pos_product_id = ?', [A.id]);
-      await thu(() => db.run('UPDATE kho_lo SET so_luong = 0 WHERE san_pham_id = ? OR san_pham_id = ?', [spA?.id ?? -1, A.id]));
+      const loA = await db.query('SELECT id, so_luong FROM kho_lo WHERE san_pham_id = ?', [A.id]);   // lô thành phẩm của món (kho_lo.san_pham_id = id món)
+      await db.run('UPDATE kho_lo SET so_luong = 0 WHERE san_pham_id = ?', [A.id]);
       const m23 = (await menu())(A);
       k('C23 (ĐÃ CÓ — khoá) tới giờ món A hết hàng: con_hang false, uu_dai vẫn 24.000 → App hiện "Đã bán hết"', m23?.con_hang === false && m23?.uu_dai?.gia === 24000,
         `${m23?.con_hang} ${J(m23?.uu_dai)}`);
-      await thu(() => db.run('UPDATE kho_lo SET so_luong = 100000 WHERE san_pham_id = ? OR san_pham_id = ?', [spA?.id ?? -1, A.id]));
+      for (const l of loA) await db.run('UPDATE kho_lo SET so_luong = ? WHERE id = ?', [l.so_luong, l.id]);
       const hd = (() => { try { return fs.readFileSync(path.join(KHO_GOC, 'HOP_DONG_API_KH.md'), 'utf8'); } catch { return ''; } })();
       k('C24 HOP_DONG_API_KH.md: PHIEN_BAN 62; khối JSON có data[].uu_dai_gv_sap và gia_mon', /^PHIEN_BAN: 62$/m.test(hd)
         && hd.includes('"data[].uu_dai_gv_sap"') && hd.includes('"gia_mon"'), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
