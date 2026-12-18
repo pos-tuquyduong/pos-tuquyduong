@@ -97,7 +97,8 @@ async function main() {
   const TKB = { cach: 'tai_khoan' };
   k('A10 bước "tài khoản" mà quầy KHÔNG còn trừ (truTK sai) → null; còn trừ → giữ nguyên', cd(TKB, { truTK: false }) === null && J(cd(TKB, { truTK: true })) === J(TKB),
     J([cd(TKB, { truTK: false }), cd(TKB, { truTK: true })]));
-  k('A10b bước tiền mặt không phụ thuộc trừ tài khoản; không bước → null', J(cd(B50, { truTK: false })) === J(B50) && cd(null, { truTK: true }) === null);
+  k('A10b bước tiền mặt: quầy không trừ → giữ; quầy ĐANG trừ (bước tiền mặt cũ trước khi bấm "Dùng" ví mẹ) → null; không bước → null',
+    J(cd(B50, { truTK: false })) === J(B50) && cd(B50, { truTK: true }) === null && cd(null, { truTK: true }) === null, J([cd(B50, { truTK: false }), cd(B50, { truTK: true })]));
 
   // ═════════════ [B] ThuTien.jsx THẬT — chạm nút → onBuocThu ═════════════
   muc('[B] ThuTien.jsx thật — chạm nút thu báo đúng bước cho màn khách (nối dây, không chỉ hàm thuần)');
@@ -145,7 +146,11 @@ async function main() {
         laNap: false, laThe: false, dungMe: false, onDungMe() {}, dangGui: false, onThu() {} }));
         for (const t of ['Đúng tiền', 'Số tiền khác…', 'Chuyển khoản']) ds.find((x) => chu(x).includes(t)).props.onClick(); } catch (e) { sap = e.message; }
       k('B9 (K5) không truyền onBuocThu (màn cũ / bài cũ) → chạm tờ không sập', sap === '', sap);
-    } else for (const t of ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']) k(`${t} (không dựng được ThuTien.jsx)`, false);
+      const con = { phone: '0912000998', name: 'Con', balance: 0, parent_phone: '0912000997', parent_balance: 20000 };
+      const b10 = bam({ khach: con, cachTra: 'tai_khoan', soDuDung: 0, soDuMeDung: 0, phaiTra: 42750 }, '50.000đ');
+      k('B10 khách con (ví riêng 0, ví mẹ CHƯA bấm Dùng): "Trừ tài khoản" mà số trừ 0 → chạm tờ 50.000 → { tien_mat, 50000 } (quầy thu tiền mặt thật)',
+        J(b10) === J({ cach: 'tien_mat', khach_dua: 50000 }), J(b10));
+    } else for (const t of ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10']) k(`${t} (không dựng được ThuTien.jsx)`, false);
   }
 
   // ═════════════ [C] Máy chủ thật ═════════════
@@ -307,8 +312,8 @@ async function main() {
   await db.run("INSERT INTO pos_giao_bao_phi (ma, dia_chi, km, loai_xe, phi, het_han, tao_luc) VALUES ('BP_MK2B', 'Địa chỉ thử', 2, 'bike', 25000, '2099-01-01T00:00:00', ?)", [getNow()]);
   await baoThu(qv, { ...vangLai(), giao: { ma_bao_phi: 'BP_MK2B', ten: 'Người nhận', sdt: '0900000001' } }, { cach: 'tien_mat', khach_dua: 0 });
   const sGiao = (await tt(qv)).thu || {};
-  k('C7f đơn giao 42.250 + phí giao 25.000 tiền mặt → hoá đơn có phi_giao 25.000 · tong 67.250', sGiao.cach === 'tien_mat' && sGiao.phi_giao === 25000 && sGiao.tong === 67250,
-    J(sGiao).slice(0, 320));
+  k('C7f đơn giao 42.250 + phí giao 25.000 tiền mặt vãng lai → phi_giao 25.000 · tong 67.250 · lẻ 250 tròn XUỐNG: phải trả 67.000 · làm tròn −250 · không tiền thừa',
+    sGiao.cach === 'tien_mat' && sGiao.phi_giao === 25000 && sGiao.tong === 67250 && sGiao.phai_tra === 67000 && sGiao.lam_tron === -250 && !sGiao.tien_thua, J(sGiao).slice(0, 320));
   await baoThu(qv, vangLai(), null);
   await baoThu(q1, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
   await datGia(42750);
@@ -388,6 +393,26 @@ async function main() {
   k('C20 giỏ CHỈ có thẻ hội viên (items rỗng, membership_buy) → hoá đơn 200.000, dòng "Thẻ hội viên Vàng · 3 tháng" (không "Món"), không lộ SĐT',
     la(rThe, 200) && sThe.che_do === 'thu' && tThe.tong === 200000 && /Thẻ hội viên Vàng · 3 tháng/.test(J(tThe.mon)) && !/"ten":"Món"/.test(J(tThe.mon)) && !sThe.tho.includes(sdtThe),
     `${mt(rThe)} ${sThe.che_do} ${J(tThe).slice(0, 220)}`);
+  // Soát lần 3 lỗi 3: hai nhánh "tính lại" của baoThu (lý do bỏ phép canh lần về muộn dựa vào chúng) — mỗi nhánh một ca
+  const qR = await capQuay();
+  await db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [sp.id]);
+  await baoThu(qR, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
+  const sHong = await tt(qR);
+  await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [sp.id]);
+  await baoThu(qR, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
+  const sLanh = await tt(qR);
+  k('C21 lần tính trước HỎNG (món đang tắt → không có số) → màn rảnh; nhịp báo sau CÙNG thân (món bật lại, trong 10 giây) tính lại → hiện hoá đơn 42.750',
+    sHong.che_do === 'ranh' && sLanh.che_do === 'thu' && sLanh.thu?.tong === 42750, `${sHong.che_do} → ${sLanh.che_do} ${J(sLanh.thu?.tong)}`);
+  await datGia(42250);
+  await baoThu(qR, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
+  const tCu = (await tt(qR)).thu?.tong;
+  const BR = mk.boNhoThu && mk.boNhoThu.get(qR.id);
+  if (BR) BR.tinhLuc -= 11000;
+  await baoThu(qR, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
+  const tMoi = (await tt(qR)).thu?.tong;
+  k('C22 số đã tính quá 10 giây (SONG_GIAY) mà giá đổi 42.750 → 42.250: nhịp báo trong hạn giữ số cũ 42.750; quá hạn → tính lại 42.250', tCu === 42750 && tMoi === 42250,
+    J([tCu, tMoi]));
+  await datGia(42750);
 
   sv.close(); svGia.close();
 
@@ -424,9 +449,11 @@ async function main() {
   const h5 = tryVe(ve, { thu: { cach: 'tai_khoan', cho_pin: true, tong: 41250, mon: MON, tam_tinh: 42250, giam: GIAM }, nhanLuc: 0 });
   k('D10 tài khoản trước PIN: vẫn vẽ HOÁ ĐƠN — dòng món "Trà thử", dòng giảm "−1.000đ", "Tổng 41.250đ"', h5.includes('Trà thử') && h5.includes('Voucher giảm 1.000đ') && h5.includes('−1.000đ')
     && /Tổng/.test(h5) && h5.includes('41.250đ'), h5.slice(0, 400));
-  const h6 = tryVe(ve, { thu: { cach: 'tien_mat', tong: 66250, lam_tron: 750, phai_tra: 67000, tien_thua: 750, phi_giao: 25000, mon: MON, tam_tinh: 42250, giam: GIAM }, nhanLuc: 0 });
-  k('D11 tiền mặt đơn giao: hoá đơn có "Trà thử", "Phí giao 25.000đ", dòng giảm "−1.000đ"', h6.includes('Trà thử') && /Phí giao<\/span><span>25\.000đ/.test(h6) && h6.includes('−1.000đ'),
-    h6.slice(0, 500));
+  // số tính tay: 42.250 + phí giao 25.000 − voucher 1.000 = 66.250; vãng lai lẻ 250 (≤ 500) tròn XUỐNG → phải trả 66.000, làm tròn −250, không tiền thừa
+  const h6 = tryVe(ve, { thu: { cach: 'tien_mat', tong: 66250, lam_tron: -250, phai_tra: 66000, phi_giao: 25000, mon: MON, tam_tinh: 42250, giam: GIAM }, nhanLuc: 0 });
+  k('D11 tiền mặt đơn giao: "Thanh toán tiền mặt" · "Phải trả 66.000đ" · hoá đơn có "Trà thử", "Phí giao 25.000đ", dòng giảm "−1.000đ", làm tròn "−250đ"',
+    /Thanh toán tiền mặt/.test(h6) && /Phải trả<\/span><span[^>]*>66\.000đ/.test(h6) && h6.includes('Trà thử') && /Phí giao<\/span><span>25\.000đ/.test(h6) && h6.includes('−1.000đ')
+      && h6.includes('−250đ'), h6.slice(0, 500));
   const c4 = tryVe(veCo,{ c: { so_tien: 12000, tru_tai_khoan: 31337, khach_dua: 20000, tra_lai: 8000 } });
   const iTru = c4.indexOf('Trừ tài khoản −31.337đ'), iNhan = c4.indexOf('Đã nhận 12.000đ'), iDua = c4.indexOf('Khách đưa 20.000đ'), iTra = c4.indexOf('Trả lại 8.000đ');
   k('D9 Cảm ơn ví + tiền mặt: thứ tự "Trừ tài khoản −31.337đ" → "Đã nhận 12.000đ" → "Khách đưa 20.000đ" → "Trả lại 8.000đ"', iTru >= 0 && iTru < iNhan && iNhan < iDua && iDua < iTra,
