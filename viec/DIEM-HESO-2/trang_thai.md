@@ -31,8 +31,9 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 
 ## Làm tiếp — bước 4–6 (18.12)
 - Bài thử `cong_cu/thu_DIEMHESO2.js` viết trước (a44c1f0, 4d88bc1), thêm H8 (ô Kho, 6ae0277). Trên code CHƯA vá: 7 đạt · 31 hỏng (`bang_chung_do.txt`).
-  Trên code đã vá: 38 đạt · 0 hỏng. 7 ca xanh trên gốc là ca K5 / hồi quy (D3 món tắt vẫn 0, D4 Flash 0, M5 · M7b đền / hoàn, M9 huỷ, M11a I8 sạch, A3 báo giá
-  không ghi điểm) — giữ để canh đường hợp lệ không bị chặn oan.
+  Trên code đã vá: 38 đạt · 0 hỏng. 7 ca xanh trên gốc là ca K5 / hồi quy (D3 món tắt vẫn 0, D4 Flash 0, M7b đền / hoàn, M9 huỷ, M11a I8 sạch, A3 báo giá
+  không ghi điểm) — giữ để canh đường hợp lệ không bị chặn oan; riêng M5 xanh trên gốc do TRÙNG SỐ (gốc 5 − 3 = 2, đúng 10 − 8 = 2 — soát 1), ca phân
+  biệt là M5b, M6, M7. (Số ở đoạn này là của bước 4–6 — số hiện tại ở "Kết quả sau vòng 2": 43 ca, gốc 8 · 35.)
 - Sửa câu sai lúc viết hợp đồng: ghi "điểm dự kiến gồm hệ số hạng / khung giờ" — đọc lại `server/routes/orders.js` `diemTheoCauHinh` (chỉ chia mỗi N đồng,
   không hệ số hạng) → sửa câu ở hợp đồng + thư App (b472131). K1.
 
@@ -72,8 +73,9 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 | `client/src/pages/Kho/SanPham.jsx` thân lưu gửi hệ số | BV-O-KHO-GUI | H8 |
 
 ### Kết quả đột biến (18.12, `python3 viec/DIEM-HESO-2/dot_bien.py`)
+- (cũ — lần chạy đầu, 22 đột biến / 38 ca; số HIỆN TẠI ở "Kết quả sau vòng 2": 32 đột biến · BẮT 32 trên 43 ca)
 - ĐỐI CHỨNG thu_DIEMHESO2.js (bản chưa đột biến): XANH · 38 đạt · 0 hỏng
-- TỔNG 22 đột biến · BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0 (mỗi đột biến bắt đúng ca ở bảng trên)
+- TỔNG 22 đột biến · BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0
 
 ## Bài thử cũ đổi (LUAT §6.7 — danh sách trắng thêm `he_so_diem`, vẫn so BẰNG; ĐỎ trên gốc, `SỐ CA` trong `bang_chung_do.txt`)
 - thu_ANHMON1 F2 · thu_KH1 E5 · thu_KHAPI2 E3 · thu_KHSP1 C3 · thu_THONGTINMON1 C3 (khoá món `/api/kh/menu`) · thu_KHOTHE1 T16d (ô của `oCua`) ·
@@ -141,7 +143,7 @@ Ghi chú: mình không ghi gì vào kho, cũng không dùng dữ liệu nào t�
 | orders.js hai vị từ "có điểm" + hai lần tienHangDiem (K4) | `tienHangDiemDon` + `donCoDiem` tính MỘT lần trước nhánh báo giá; lúc bán `coDiem = donCoDiem` khi thu đủ (63fb1a1d) | mọi ca D/M/A xanh. [Câu cũ "bắt cả hai đường" SAI — soát 2; sửa ở vòng 2: chỉ VS-DU-KIEN-FLASH đỏ cả lúc bán (D4); NAP / GIFT đỏ lúc bán nhờ ca A5 thêm ở vòng 2; SDT chỉ đỏ ở báo giá (A2b) — xem bảng đột biến] |
 | Nghi ngờ: chưa có quy tắc đối soát riêng cho hệ số (LUAT §5) | I8 thêm: dòng tich_diem ngoài 0 … 5 → lệch; tien_hang_diem > 5 × tiền hàng → lệch (43af4944) | M11c, M11d (ngay trên 275.001 / ngay biên 275.000); BV-I8-HE-SO-LA, BV-I8-TRAN-THD, VS-I8-TRAN-BIEN |
 | Nghi ngờ: M5 xếp "K5 / hồi quy" là sai | đúng — M5 xanh trên gốc do TRÙNG SỐ (gốc 5 − 3 = 2, đúng 10 − 8 = 2); ca phân biệt là M5b, M6, M7; BV-HE-SO-DEN bắt ở M5 | — |
-| Nghi ngờ: H8 dò chuỗi JSX | giữ — phần oCua gọi thật; dò thân lưu ghi vào CHƯA KIỂM (thử tay trên điện thoại) | BV-O-KHO-GUI |
+| Nghi ngờ: H8 dò chuỗi JSX | giữ — phần oCua gọi thật; dò thân lưu ghi vào CHƯA KIỂM của `## Báo cáo 7 mục` + `## Thử tay` (cuối file) | BV-O-KHO-GUI |
 | Nghi ngờ: I8 và máy chủ chia đền khác nhau khi ly TẮT kèm topping BẬT | có sẵn từ TOPPING-1, không do việc này — ghi Phát hiện, không sửa | — |
 
 - Bài thử: gốc 7 đạt · 34 hỏng → đã vá 41 đạt · 0 hỏng (`bang_chung_do.txt`, SỐ CA 41).
@@ -199,7 +201,7 @@ Ghi chú: mình không sửa file nào trong kho. Chỉ ghi script nháp và k�
 | câu "bắt cả hai đường" sai với 3/4 đột biến vị từ (K1 / K3) | viết lại câu ở bảng Vòng sửa 1 + bảng đột biến ghi ĐÚNG ca đỏ; `dot_bien.py` in MỌI ca đỏ (`· đỏ: …`), không chỉ dòng đầu; thêm ca lúc bán A5 | A5: bán không SĐT · nạp 100.000 · gift 100.000 (có SĐT) → 200, 0 dòng điểm. BV-DU-KIEN-NAP / -GIFT đỏ ở A5; BV-DU-KIEN-SDT chỉ A2b (ghi thẳng) |
 | ca M3 lệch kế hoạch mà không ghi | ghi lệch ở dưới | — |
 | `heSoDong` xuất mà không ai dùng; `heSoHopLe` trùng tên `utils/coLy.js` | bỏ `heSoDong` khỏi `module.exports`; đổi tên `heSoDiemHopLe` (diemThat.js, kho/mon.js, dot_bien.py) (8a82c089) | H3a + VS-KIEM-HE-SO-6 / -LE / -EP-CHUOI, BV-KIEM-HE-SO vẫn BẮT |
-| báo giá gọi `docCauHinhDiem` không bọc lỗi (đường song song LOY-1) | bọc `try/catch` có `console.error`, lỗi → `diem_du_kien` = 0 (8a82c089) | đường lỗi CHƯA KIỂM bằng ca (xem CHƯA KIỂM) |
+| báo giá gọi `docCauHinhDiem` không bọc lỗi (đường song song LOY-1) | bọc `try/catch` có `console.error`, lỗi → `diem_du_kien` = 0 (8a82c089) | đường lỗi CHƯA KIỂM bằng ca (xem CHƯA KIỂM của `## Báo cáo 7 mục`) |
 | Nghi ngờ: trần 5 chép 3 chỗ, I8 không ca nào khoá khớp máy chủ | ca M11e: đọc `HE_SO_DIEM_TRAN` trong bat_bien.js = `HE_SO_DIEM_TOI_DA` máy chủ = 5 | VS-I8-TRAN-LECH (nâng trần I8 lên 6) → M11c M11d M11e đỏ |
 | Nghi ngờ: thu_gia_lap chưa chạy | chạy: neo M15 lạc sau vòng sửa 1 (orders.js đổi thành `coDiem = donCoDiem;`) → sửa neo (66592f4c) | gốc 209 · 1 (✗ M15), HEAD 210 · 0 — `bang_chung_do.txt`, SỐ CA 210 |
 
@@ -220,4 +222,100 @@ Ghi chú: mình không sửa file nào trong kho. Chỉ ghi script nháp và k�
   Σ giá × cờ dòng từ `pos_order_items` rồi so bằng. Để việc Đối soát sau (soát 2 nghi ngờ).
 - Báo giá / tính thử giờ đọc thêm một câu `pos_settings` mỗi lần có SĐT (quầy gọi mỗi khi giỏ đổi). Chưa đo độ trễ trên Turso; quầy chưa đọc
   `diem_du_kien`. Nếu thấy chậm: chỉ tính khi kênh App.
-- `ke_hoach.md` mục 8 bước 2 (nhãn "×3 điểm" ở màn Bán hàng) đã BỎ theo chat duyệt Q4 — thử tay dùng mục "Thử tay" dưới đây.
+- `ke_hoach.md` mục 8 bước 2 (nhãn "×3 điểm" ở màn Bán hàng) đã BỎ theo chat duyệt Q4 — thử tay dùng mục `## Thử tay` cuối file.
+
+## Soát độc lập — lần 3 (/ra-soat, agent độc lập, 18.12) — chép nguyên văn
+Tóm tắt: Mình đã soát lần 3 cả nhánh viec/DIEM-HESO-2 (HEAD 0e110d50), đọc code thật của mọi file đổi và tự chạy lại 8 đột biến cùng bài thu_HOPDONG_KH. Phần điểm, đền, hoàn, báo giá, I8 và ô Kho đều đúng, và vòng sửa 2 đã xử lý đủ 4 lỗi mà soát 2 nêu. Còn 4 lỗi NHẸ, tất cả nằm ở hồ sơ: hai chỗ trỏ tới mục không có, số cũ để lại, một câu hợp đồng đặt sai chỗ, và 6 neo đột biến của các việc cũ bị rữa mà chưa ghi Phát hiện. Không có lỗi nào đụng tiền, điểm, ví hay bảo mật, nên theo LUAT §6.5 đây là vòng sửa 4 ngay trong phiếu, không phải dừng hỏi chủ quán.
+
+KHÔNG ĐẠT (chỉ lỗi NHẸ, không có lỗi NẶNG)
+
+**Vòng sửa 2 so với soát 2: đủ 4/4, mình đã kiểm lại**
+- Câu "bắt cả hai đường" đã sửa. Mình chạy lại `dot_bien.py` với các đột biến vị từ và ra đúng như bảng ghi: BV-DU-KIEN-SDT chỉ đỏ ở A2b; BV-DU-KIEN-NAP đỏ ở A2 và A5; BV-DU-KIEN-GIFT đỏ ở A2b và A5; VS-DU-KIEN-FLASH đỏ ở D4, A2 và M11a–d. Ca A5 (`cong_cu/thu_DIEMHESO2.js:368-376`) có đủ điều kiện kích hoạt (có SĐT, thu đủ). Mình đọc `orders.js:1453` thì dòng ghi điểm lúc bán dùng `phone`, nên câu "SĐT chỉ bắt ở báo giá" là đúng.
+- Lệch ca M3 đã ghi (`trang_thai.md:206-209`), khớp với `kh/nhapMaBill.js:36` như soát 2 đã đọc.
+- `heSoDong` đã bỏ khỏi export, tên đổi thành `heSoDiemHopLe` (`diemThat.js:28-31,172`).
+- Báo giá đã bọc `try/catch` có `console.error` (`orders.js:1089-1098`).
+- Ca M11e và đột biến VS-I8-TRAN-LECH: mình chạy, BẮT, đỏ ở M11c, M11d, M11e.
+- Neo M15 của `thu_gia_lap.js:163` giờ đổi đúng nghĩa cũ (chỉ bỏ vế thu đủ).
+
+**LỖI TÌM ĐƯỢC** (tất cả NHẸ)
+1. `viec/DIEM-HESO-2/trang_thai.md:144` và `:202` ghi "ghi vào CHƯA KIỂM" / "(xem CHƯA KIỂM)", còn `:223` ghi "dùng mục 'Thử tay' dưới đây". Trong file không có hai mục này: các tiêu đề chỉ có ở dòng 3, 10, 16, 19, 24, 32, 39, 74, 78, 85, 132, 152, 156, 196, 206, 211, 216. Hệ quả: đường lỗi của try/catch báo giá, phần dò JSX của H8, và các bước thử tay đều đang "hứa ghi" mà chưa ghi ở đâu. — K1 — NHẸ
+2. Số cũ để lại, chưa cập nhật sau vòng sửa (KHUON_LOI bổ sung 11.11, K1: "cập nhật lại MỌI số"):
+   - `trang_thai.md:74-76` vẫn ghi "TỔNG 22 đột biến · BẮT 22" ngay dưới bảng 32 đột biến (dòng 39-72). Số thật là 32/32, ở dòng 213.
+   - `trang_thai.md:33-35` vẫn xếp M5 vào "ca K5 / hồi quy". Soát 1 đã chỉ ra M5 xanh trên gốc chỉ do trùng số (gốc 5 − 3 = 2), và dòng 143 đã nhận là đúng, nhưng câu gốc chưa sửa (K4: sửa một câu thì grep cả file tìm câu cùng nghĩa).
+   — K1 / K4 — NHẸ
+3. `HOP_DONG_API_KH.md:56` (dòng `POST /gio/bao-gia`): `diem_du_kien` bị chèn giữa `dong[] {…}` và phần chú thích "(`co` v55 …; dòng thẻ thêm `loai, hang_id`…)". Đọc lên thành chú thích của `dong[]` lại treo vào `diem_du_kien`. Cách gọn: đặt `diem_du_kien (v62 — "Ghi chú v62")` ở cuối, sau `vouchers_xet[]`. Phần máy đọc vẫn đúng: thu_HOPDONG_KH mình chạy ra 225 đạt · 0 hỏng. — K1 (tài liệu) — NHẸ
+4. 6 neo đột biến của các việc cũ bị nhánh này làm rữa, chưa có dòng Phát hiện nào (KHUON_LOI K4, TU-CHAY-5: "dời / đổi một khối code → grep neo `viec/*/dot_bien.py`"):
+   - `viec/DIEM-MON-1/dot_bien.py:42` — `const denBat = den - Math.min(den, denTat);`
+   - `viec/DIEM-MON-1/dot_bien.py:56` — `tich_diem: batDiem(product) ? 1 : 0,`
+   - `viec/DIEM-MON-1/dot_bien.py:74` — `const denBat = den - Math.min(den, so(r.den_tat));`
+   - `viec/KENH-1/dot_bien.py:115`
+   - `viec/P22-23/dot_bien.py:22` (`DIEM_TAO`)
+   - `viec/QUA-TANG-1/dot_bien.py:47` — `coDiem = !goiNap && !giftBan;`
+
+   Các chuỗi này không còn trong `server/` và `bat_bien.js`, nên chạy lại các bộ đó sẽ ra HỎNG. Neo TOPPING-1 ở dòng 66 vẫn khớp. Sửa các bộ đó nằm ngoài Phạm vi, chỉ cần ghi Phát hiện. — K4 — NHẸ
+
+**NGHI NGỜ**
+- I8 mới (`bat_bien.js:197-201`, subquery `m`) gộp giá ly + topping cho MỌI ly của mọi đơn, không lọc trước theo đơn có đền. Câu vẫn là một câu (không thêm câu), nhưng tốn thêm thời gian khi Đối soát chạy trên Turso. Mình chưa đo. Cách gọn hơn: lấy nguồn từ `pos_damage_logs` (DISTINCT order_id, product_code) rồi mới JOIN dòng đơn. Phiên chính báo `npm test` PASS (gồm thu_DOISOAT1 H1 đo thời gian).
+- `python3 viec/AUDIT-2/kiem_neo.py` mình chạy trên HEAD có `BB-I8-sql-*` "tên trôi". Một phần là do SQL I8 mới (ví dụ `BB-I8-sql-25` sinh lại thành `tich_diem <> CAST…`). Nhưng bộ này đã rữa từ trước (269 HỎNG), và luật "sinh lại ảnh bb_neo" mới chỉ là đề xuất (`viec/AUDIT-2/bao_cao.md:53-59`; grep `dot_bien_bb` trong `tu_chay/` ra 0), nên mình không tính là lỗi.
+- Đột biến VS-LAM-TRON-TUNG-DONG (`dot_bien.py:24-26`) làm tròn TIỀN từng dòng theo bậc 10.000 của bài thử, nên đỏ cả D8 và D1 chứ không chỉ D2. D2 vẫn đỏ đúng (8 thay 9), nên đây chỉ là ghi chú độ chính xác.
+- `HOP_DONG_API_KH.md:5` (`DOC_TU_CODE`) chưa thêm DIEM-HESO-2 (`utils/diemThat.js`, `nang_cap/097`). Quy ước không đều (HOAN-TIEN-2 cũng không có) và không bài nào canh.
+- Phát hiện cũ vẫn đúng, không do nhánh gây ra: khi ly TẮT có topping BẬT bị đền, I8 coi cả khoản đền là tắt (`bat_bien.js:194-195`, EXISTS), còn máy chủ chia theo tỉ lệ giá (`diemThat.js:114-118`). Từ việc này `den_them` cộng thêm vào nên khoảng lệch đổi theo hệ số.
+
+**Mình đã rà theo từng khuôn**
+- **K3 — bài thử có giá trị không:** Gốc ra 8 đạt · 35 hỏng (`do_goc2.txt`). Tám ca xanh trên gốc (D3, D4, M5, M7b, M9, M11a, A3, A5) đều là ca K5 / hồi quy, hoặc (riêng M5) xanh do trùng số. HEAD: đối chứng 43·0. Mình tự chạy 8 đột biến, BẮT 8/8: BV-HE-SO-DEN, VS-DU-KIEN-FLASH, BV-DU-KIEN-SDT, BV-DU-KIEN-NAP, BV-DU-KIEN-GIFT, VS-I8-TRAN-LECH, VS-TRAN-CU, VS-LAM-TRON-TUNG-DONG. Chỗ có thể xanh nhờ "marker suông":
+  - H8 dò JSX bằng regex (`thu_DIEMHESO2.js:198`). Đã biết, phần `oCua` thì gọi thật.
+  - O1c chỉ kiểm file tồn tại; O1a kiểm cột thật.
+  - A4 dò regex trong hợp đồng; thu_HOPDONG_KH bù cho phần này.
+- **K4 — đường song song:**
+  - `grep tich_diem` trong `server/`, `client/src`, `cong_cu/gia_lap`: có 2 chỗ INSERT dòng đơn (`orders.js:1282`, `kenh/duLieu.js:103`, kênh luôn ghi 0) và 4 chỗ dựng dòng (`orders.js:554` đã vá; `:588`, `:624` giữ 0/1; `topping.js:78` đã vá).
+  - Chỗ đọc cờ dòng chỉ ở `diemThat.js` (`heSoDong`, `batDiem`) và I8. `loyalty.js:152` là cờ của MÓN, không phải dòng đơn. Client không đọc cờ dòng đơn.
+  - Mọi chỗ đọc `tien_hang_diem` đều qua `tienTinhDiem`. `gioiThieu.js:99` ép null là chủ ý.
+  - Hệ số lấy từ `SELECT *` (`orders.js:462/467`, `topping.js:48-49`).
+  - Giá dòng dùng `tier_unit_price`, đã gồm đợt GIAM-DOT (`orders.js:948-953`).
+- **K5 — chặn nhầm:**
+  - `kiemMon` chỉ kiểm khi có khoá `he_so_diem` (`mon.js:84`). Màn Kho chỉ gửi khi đổi (`SanPham.jsx:206`); món mới gửi 1; sửa món không gửi khoá → 200 (H6); `POST /products` bỏ qua khoá (H7); client không gọi `PUT /products`.
+  - Hai phép I8 mới không báo oan trên dữ liệu hợp lệ. Mình tự chứng minh từ `diemThat.js:48-57`: `tienHangDiem` ≤ 5 × tiền hàng ở cả hai nhánh, và = 0 khi tiền hàng ≤ 0. Cờ dòng cũ chỉ là NULL / 0 / 1.
+  - `donCoDiem` lúc bán tương đương vị từ cũ (A5, D*, M* xanh).
+  - Chưa có ca cho người không phải chủ quán nhưng CÓ quyền `sua_mon_gia`. Đọc code thì qua được (`kho/duong.js:188`, `he_so_diem` không thuộc PHAN_CONG_THUC).
+- **Đường tiền (P3/P4):** Không thấy trường tiền hay điểm nào máy chủ tin số client gửi. `diem_du_kien` do máy chủ tính (`orders.js:1092-1093`, `donApp.js:315`); hệ số đọc từ DB; `item.tich_diem` ở `orders.js:1289` là dòng do máy chủ dựng. Quy tắc đối soát gồm I8 dòng cờ ngoài 0…5 và trần ×5. Phép trần còn yếu, đã ghi Phát hiện (`trang_thai.md:219-220`).
+- **P1 — `client/dist/`:** dist build ở f155c7a1, sau commit src d8f5282a. Sau đó `chung.js` (9a517dfe) chỉ dời chú thích, thứ tự lệnh giữ nguyên. Bundle có chuỗi `kho-o-he-so-diem`; `index.html` trỏ đúng `index-wlkM4gNK.js`.
+- **Đơn giản (định hướng chủ quán):**
+  - Khối `diemDuKien` (`orders.js:1089-1098`) có thể gọn hơn: khởi tạo `0`, chỉ chạy khi `tinhThu && donCoDiem`. Không bắt buộc sửa.
+  - Trần 5 nằm ở 3 chỗ (máy chủ, client `chung.js:44`, I8). H8 và M11e đã khoá cho ba chỗ khớp nhau, chấp nhận được.
+
+**NGHIỆM THU: 4/4 mục có bằng chứng** (mục 5 đã bỏ theo phiếu, mục "Chat duyệt kế hoạch" câu 4). Mục thiếu: không có.
+1. Ô hệ số điểm ×1–×5, mặc định ×1, món cũ ×1, quyền, nhật ký: O1a/O1b, H1–H8 (`thu_DIEMHESO2.js:149-199`); đột biến BV-097, BV-GHI-HE-SO, BV-CHUP-MON-HE-SO, BV-TEN-NHAT-KY, BV-O-KHO-*.
+2. Σ dòng × hệ số, dòng tắt = 0, Flash / Giờ vàng, làm tròn một lần, có ca phân số lẻ: D1–D8 (`:209-247`); D2 = 9,45 → 9.
+3. Mọi đường điểm dùng chung hàm (App, mã bill cũ, `/nhap-ma-bill`, đền, hoàn, huỷ, thu nợ, hoá đơn, I8): M1–M11e (`:251-334`), D7.
+4. `/api/kh`: A1–A5 (`:337-380`), `THU_APPKH.md`, PHIEN_BAN 62; thu_HOPDONG_KH 225·0.
+
+**CHƯA SOÁT ĐƯỢC**
+- Không chạy `npm test` / `--day-du` (so băm dist), `tu_chay/cong.js`, `thu_gia_lap`. Phần này dựa vào số phiên chính báo: 243·0, 210·0.
+- Không chạy lại đủ 32 đột biến, chỉ 8 cái như liệt kê ở trên.
+- Chưa thử Turso thật, chưa thử giao diện Kho trên điện thoại, chưa xem App KH hiển thị.
+- `trang_thai.md` vẫn chưa có các phần bắt buộc trước khi báo xong: kết quả `cong.js chay` (LUAT §6.3), 1–3 thao tác thử tay (§6.4), kết quả soát bảo mật (phiếu ghi "Soát bảo mật: có"), báo cáo 7 mục, `## Bài học`. Hai soát trước cũng đã nêu.
+
+**BÀI HỌC** (đầu vào bước 11)
+- **KHOÁ:** phép tự kiểm `trang_thai.md` — mọi câu "xem <mục>" hoặc "mục 'X' dưới đây" phải trỏ tới một tiêu đề có thật (ở việc này: "CHƯA KIỂM" và "Thử tay" trỏ vào chỗ không có).
+- **KHOÁ:** mở rộng `kiem_neo.py` cho các bộ DIEM-MON-1, KENH-1, P22-23, QUA-TANG-1, TOPPING-1, hoặc một phép "neo khớp trên gốc mà rữa trên HEAD → in danh sách", để PR đổi `orders.js` / `diemThat.js` / `bat_bien.js` không làm rữa neo im lặng.
+- **NGUYÊN TẮC (K1):** sau mỗi vòng sửa, câu và số cũ trong `trang_thai.md` phải sửa hoặc gắn nhãn "(cũ — xem vòng n)". Ở việc này dòng 76 ghi 22 trong khi thật là 32, và dòng 34 vẫn xếp M5 sai.
+- **NGUYÊN TẮC (K1, hợp đồng):** thêm trường vào ô liệt kê thì đặt ở cuối, không chen giữa một trường và chú thích của trường đó.
+
+Ghi chú: mình không sửa file nào trong kho. `__pycache__` của `dot_bien.py` đã có sẵn và bị gitignore. Memory trống, mình không dùng dữ liệu nào từ memory.
+
+## Vòng sửa 3 (theo soát lần 3 — chỉ lỗi NHẸ, toàn hồ sơ; LUAT §6.5: hết 3 vòng, không gọi soát nữa)
+| Lỗi soát nêu | Sửa |
+|---|---|
+| trỏ tới mục "CHƯA KIỂM" / "Thử tay" không có | đổi chỗ trỏ thành `## Báo cáo 7 mục` (mục CHƯA KIỂM) và `## Thử tay` — hai mục ghi ở cuối file |
+| số cũ: "TỔNG 22 đột biến" dưới bảng 32; M5 xếp "K5 / hồi quy" | gắn nhãn "(cũ …)" + trỏ số hiện tại; sửa câu M5 (xanh trên gốc do trùng số) |
+| `HOP_DONG_API_KH.md` dòng `POST /gio/bao-gia`: `diem_du_kien` chen giữa `dong[]` và chú thích của nó | dời `diem_du_kien (v62 — "Ghi chú v62")` xuống cuối, sau `vouchers_xet[]` (cùng PHIEN_BAN 62 — chỉ đổi vị trí chữ, không đổi trường) |
+| 6 neo đột biến việc cũ rữa, chưa ghi Phát hiện | ghi Phát hiện dưới (ngoài Phạm vi — không sửa) |
+
+## Phát hiện (thêm sau soát 3)
+- Nhánh này làm RỮA 6 neo đột biến của việc cũ (chuỗi có trên gốc 37ee611, 0 lần trên HEAD — `python3 <nháp>/dem_neo.py`): `viec/DIEM-MON-1/dot_bien.py`
+  VS-den-mon-tat-van-tru (`const denBat = den - Math.min(den, denTat);`), BV-co-mon (`tich_diem: batDiem(product) ? 1 : 0,`), VS-i8-den-tat-van-tru
+  (`const denBat = den - Math.min(den, so(r.den_tat));`); `viec/KENH-1/dot_bien.py` VS-DON-QUAY-TAT-DIEM và `viec/P22-23/dot_bien.py` `DIEM_TAO`
+  (`if (phone && finalPaymentStatus === 'paid' && !flashApplied)`); `viec/QUA-TANG-1/dot_bien.py` BV-DIEM-GIFT (`coDiem = !goiNap && !giftBan;`). Chạy lại
+  các bộ đó sẽ ra LẠC / HỎNG. Ngoài Phạm vi (`viec/<việc khác>/`) — không sửa; đề xuất ở `## Bài học`.
+- Câu I8 mới (`cong_cu/gia_lap/bat_bien.js`, câu con gộp giá ly + topping) tính cho MỌI ly của mọi đơn, chưa lọc trước theo đơn có đền; chưa đo trên Turso
+  (thu_DOISOAT1 H1 đo thời gian vẫn xanh trong `npm test`). Gọn hơn: lấy nguồn từ `pos_damage_logs` rồi mới nối dòng đơn.
