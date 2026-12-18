@@ -30,6 +30,7 @@ Bài thử màn gọi thật hàm thuần (utils) + vẽ thật thành phần (k
 ## Phạm vi
 - viec/HOAN-TIEN-2b/**
 - client/src/pages/Orders.jsx
+- client/src/pages/Reports.jsx
 - client/src/pages/Orders/**
 - client/src/pages/Viec/**
 - client/src/components/**
@@ -58,3 +59,11 @@ có (màn hiện số tài khoản / ảnh biên lai)
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Màn KHÔNG tính tiền / trần hoàn — chỉ hiện số máy chủ trả. Không đổi /api/kh. Không đổi luật máy chủ của 2a ngoài việc trả `hoan` ở đường duyệt chung.
 - Bước nâng cấp: không cần (nếu cần: 096).
+
+## Chat duyệt kế hoạch f4f1af1e (18.12.2026 08:35, chat POS bàn 51) — LUẬT
+Duyệt phương án A mọi phần + mọi sửa ở §9 (mục 9 thắng). Trả lời:
+- **Q1:** thêm `client/src/pages/Reports.jsx` vào Phạm vi (đã thêm trên) — thẻ "Hoàn trả" + "Doanh thu thuần" + danh sách khoản hoàn trong ngày (luật Q13 2a, cách B).
+- **Q2: C** — máy chủ thêm cờ `duoc_anh` cho mỗi khoản ở `GET /hoan/don/:id` bằng CHÍNH vị từ `duocAnh` (chỉ đọc, ~2 dòng `server/hoan/duLieu.js`); màn chỉ hiện nút
+  "Gắn ảnh" / "Xem ảnh" khi `duoc_anh`. Đây là ngoại lệ thứ hai được phép ở máy chủ 2a (cùng với trả `hoan` ở duyệt chung). Ca thử + đột biến.
+- Phiếu chi in trình duyệt 80 mm theo Q6 của 2a (đã chốt) — câu "đi hàng đợi in" của nghiệm thu 5 bỏ.
+- Phát hiện ghi ở §9 cuối: để việc sau, không sửa trong phiếu này. Code bắt đầu ngay; gộp trước 21.12.
