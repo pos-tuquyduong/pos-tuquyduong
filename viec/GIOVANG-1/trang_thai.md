@@ -346,7 +346,7 @@ BÀI HỌC:
 | 2 thư App / hợp đồng nói quá sang App | v62 + thư mục 4: tiền về TRONG HẠN phiên giữ giá đã báo; phiên App hết hạn → tiền vào tài khoản, không đơn (thanh-toan.js `PHIEN_APP_KHONG_TAO_LAI`, `vaoViDuoc`); chỉ phiên QUẦY xác nhận tay muộn | `thu_HOPDONG_KH.js` 225·0 · C26 |
 | 3 C27b dò chuỗi | C27b VẼ THẬT TrangRanh.jsx (esbuild + renderToStaticMarkup, khuôn thu_KHODONVI1.js T13j): khác mức → "giảm đến 50%", cùng mức → "giảm 20%" | BV-TRANG-RANH · VS-TRANG-RANH-DAO (đảo điều kiện) BẮT |
 | 4 `taoLuc: now` chưa có phép canh | móc `dotGiam.docDotChay` (chạy trong taoDon, giữa lúc đọc `now` và readFlashState) đổi đồng hồ → C30f tất định; xoá câu CHƯA KIỂM sai của vòng 1 | VS-CHI-BO-TAOLUC BẮT |
-| 5 code chết tinh.js | `mucGioVang` chỉ đọc `mon_gia`; `flashChay = is_flash_now && co_giam`; bỏ ca C15b; build `dist` | C15 · VS-QUAY-PT-CHUNG (neo mới) BẮT |
+| 5 code chết tinh.js (NHẸ) | **KHÔNG áp.** Đã thử xoá nhánh /flash cũ → `--day-du` đỏ ở bài cũ `thu_BH1.js` D11 (tinhGio với `{ is_flash_now, percent, product_keys }`, không mon_gia). Bài cũ của chủ quán khoá dạng đó; đổi bài cũ chỉ để dọn code không thuộc §6.7 / §6.8 (hành vi chưa được duyệt đổi) → trả `tinh.js` về đúng bản vòng 1 (bundle lại ra đúng `index-yrVcEpSQ.js` như vòng 1), giữ C15b | `thu_BH1.js` 74·0 · C15 · C15b · VS-QUAY-PT-CHUNG BẮT |
 
 **Sửa câu cũ (K1):** dòng "CHƯA KIỂM (vòng 1) … `taoLuc: now` không bắt được tất định" ở mục Vòng sửa 1 là SAI — đã dựng được (C30f). Giữ dòng cũ
 để đối chiếu, dòng này thay nó.
@@ -360,3 +360,8 @@ BÀI HỌC:
 - **Hiệu năng (chưa đo):** khi Giờ vàng bật, `readFlashState` đọc giá gốc mọi món (`flashState.js` giaGocTheoKhoa) ở mỗi đơn / tính thử / menu /
   màn khách. Nếu Render → Turso thấy chậm: đổi sang `WHERE … IN (khoá đã tích)` hoặc chỉ đọc khi đang chạy / sắp chạy.
 - **Bài thử khung giờ QR:** `thu_P3.js` A1 so hạn phiên ±5 s, không so hạn QR = hạn phiên; nay C30g của GIOVANG-1 khoá điều này cho đường `taoPhien`.
+
+Kiểm sau vòng sửa 2: `thu_GIOVANG1.js` 65 đạt · 0 hỏng; GỐC 9588a9a 4 đạt · 61 hỏng; đột biến 38/38 BẮT (chạy đủ khi bài 64 ca; sau khi trả
+tinh.js + thêm lại C15b chạy lại VS-QUAY-PT-CHUNG → BẮT, đối chứng 65·0 — các đột biến khác không đụng tinh.js / C15b); `thu_HOPDONG_KH.js` 225·0;
+`thu_BH1.js` 74·0. Lần `--day-du` đầu của vòng 2 (khi đã xoá nhánh cũ): PASS 242 · FAIL 1 (thu_BH1 D11) → dẫn tới quyết định không áp lỗi 5.
+`node kiem_tra_truoc_khi_giao.js --day-du` ở HEAD 485fe94b (sau khi trả tinh.js): ĐẾM PASS 243 · FAIL 0 · CẢNH BÁO 2.

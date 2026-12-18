@@ -4,11 +4,11 @@ Cách chạy gốc: python3 viec/GIOVANG-1/dot_bien.py --goc 9588a9a <bài>
 (trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm).
 
 ══ Bài MỚI cong_cu/thu_GIOVANG1.js ══
-GỐC 9588a9a: 3 đạt · 61 hỏng · Tổng 64 ca (thoát 1) — chạy lại sau vòng sửa soát v2 (thêm C30f · C30g; C27b đổi sang VẼ THẬT; bỏ C15b —
-  nhánh /flash cũ của tinh.js là code chết, đã xoá).
+GỐC 9588a9a: 4 đạt · 61 hỏng · Tổng 65 ca (thoát 1) — chạy lại sau vòng sửa soát v2 (thêm C30f · C30g; C27b đổi sang VẼ THẬT; C15b GIỮ —
+  bỏ nhánh /flash cũ làm đỏ bài cũ thu_BH1.js D11, nên không áp; lần chạy giữa chừng không C15b: 3 đạt · 61 hỏng · 64 ca).
   Các lần trước: bài 63 ca (soát v1, thêm C1b · C1c · C2c · C30d · C30e; siết C12, C27) → 4 đạt · 59 hỏng; bài 58 ca → 4 đạt · 54 hỏng; bài 56 ca (trước C13b / C13c) → 4 đạt · 52 hỏng.
-  Xanh trên gốc chỉ 3 ca "phải KHÔNG đổi" (K5): C3 (ngưỡng pt 1 · 90 · gia 1 → 200 — gốc chưa kiểm khoá mới nên lưu được), C3b (lưu kiểu cũ
-  5 khoá kèm khoá khác → 200), C13 (giá còn lại = giá bán → không giảm, khách Vàng được hạng). (C15b — xanh trên gốc ở các lần trước — đã bỏ ở soát v2.)
+  Xanh trên gốc chỉ 4 ca "phải KHÔNG đổi" (K5): C3 (ngưỡng pt 1 · 90 · gia 1 → 200 — gốc chưa kiểm khoá mới nên lưu được), C3b (lưu kiểu cũ
+  5 khoá kèm khoá khác → 200), C13 (giá còn lại = giá bán → không giảm, khách Vàng được hạng), C15b (quầy xem trước dạng /flash cũ → % chung).
   Trích dòng đỏ trên gốc (đủ mọi nhóm):
   ✗ C1 lưu A 20 % · B giá còn lại 25.000 → 200; GET /flash mon_gia A pt 20, B gia 25.000 tru 5.000 (30.000 − 25.000), co_giam true  — HTTP 200 · undefined · undefined
   ✗ C2 pt 91 → 400 CAI_DAT_KHONG_HOP_LE, khoá cũ còn nguyên  — HTTP 200   (cùng pt 0 · 1,5 · "20" · gia 0 · −1 · 1,5 · cả hai · rỗng · số; C2b mảng · không JSON · khoá lạ · số)
@@ -44,7 +44,7 @@ GỐC 9588a9a: 3 đạt · 61 hỏng · Tổng 64 ca (thoát 1) — chạy lại
   ✗ C30g phiên QR tạo 20:59:59 (đồng hồ chạy 2 giây trong lúc tính giá): hạn QR gửi cổng = het_han phiên (21:09:59) ĐÚNG BẰNG; phiên 24.000  — 2027-04-05T21:10:01 1806934201 [1806934201] 30000
   C30g trên code vòng 1 (đột biến BV-HET-GIAY = đúng dòng hetGiay của vòng 1): ĐỎ. C30f trên code vòng 1 xanh (vòng 1 đã có taoLuc: now) —
   ca này khoá vế đó: VS-CHI-BO-TAOLUC (bỏ riêng taoLuc) ĐỎ.
-HEAD (soát v2): 64 đạt · 0 hỏng. (Soát v1: 63 đạt · 0 hỏng; trước soát v1: 58 đạt · 0 hỏng.)
+HEAD (soát v2): 65 đạt · 0 hỏng. (Soát v1: 63 đạt · 0 hỏng; trước soát v1: 58 đạt · 0 hỏng.)
 
 ══ Bài CŨ đổi — LUAT §6.7 (danh sách trắng thêm trường phiếu ghi, vẫn so BẰNG) ══
 GỐC 9588a9a — mỗi bài đỏ ĐÚNG ca vừa đổi (bộ khoá gốc thiếu trường mới):
@@ -66,7 +66,7 @@ HEAD: mọi bài 0 hỏng (số ca dưới).
   node kiem_tra_truoc_khi_giao.js --day-du (HEAD 953fe4d, kho đủ lịch sử): PASS 243 · FAIL 0 · CẢNH BÁO 2.
   python3 viec/GIOVANG-1/dot_bien.py: ĐỐI CHỨNG XANH 58 · 0 — TỔNG 30 đột biến · BẮT 30 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
-SỐ CA cong_cu/thu_GIOVANG1.js: 64
+SỐ CA cong_cu/thu_GIOVANG1.js: 65
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 44
