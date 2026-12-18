@@ -518,3 +518,115 @@ GioVang.jsx `onClick={() => setSt(apPtChung(st, st.ptChung))}`); dây nối nút
   việc này sinh; câu "vẫn giữ giá đã báo" trong thư App đúng khi cấu hình không đổi giữa phiên. Đề xuất việc sau: lưu giá phiên / so theo bản chụp.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+
+`/soat-bao-mat GIOVANG-1` — 18.12.2026, HEAD fae0cfe4, mốc 7cc0b74^ (cả nhánh). Bước 2: một subagent độc lập, chỉ đọc. Số lỗ hổng trước lọc: 0 ·
+sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Báo cáo chép nguyên văn:
+
+Không tìm thấy lỗ hổng.
+
+Mình đã soát cả nhánh `viec/GIOVANG-1` (`git diff 7cc0b74^ HEAD`, HEAD fae0cfe4, 33 commit) và không thấy lỗ hổng bảo mật nào mới mà mình tin trên 80%. Mình chỉ đọc, không sửa file, không chạy script.
+
+### Đã soát (mỗi file mã chạy thật một dòng)
+
+- **server/routes/settings.js:161-196** — `PUT /settings`: cổng quyền của `flash_mon_gia` giống mọi khoá `flash_*` khác: `authenticate` + `checkPermission('manage_settings')` + chỉ role owner/manager (dòng 170). Khoá mới được kiểm `typeof === 'string'` và `docMonGia(..., true)`; có một mục sai thì trả 400 `CAI_DAT_KHONG_HOP_LE` và không ghi gì. Không mở đường ghi mới cho người ít quyền hơn.
+- **server/utils/flashState.js:31-72, 98-110** — `docMonGia` gọi `JSON.parse` rồi chuyển sang `Map` (qua `Object.entries`). `mon_gia` đọc ra được dựng bằng `Object.create(null)`, khoá lấy từ `productKeys`. Vì vậy khoá `__proto__` hay `constructor` không chạm được `Object.prototype`, nên không có prototype pollution. `chuanMuc` nhận đúng một trường: `pt` nguyên 1–90, hoặc `gia` nguyên ≥ 1. Đường đọc (`chat=false`) bỏ qua mục hỏng. `giaGocTheoKhoa` là câu SQL cố định, không ghép chuỗi.
+- **server/utils/giaHang.js:29-52** — `giaGioVang` chỉ trả giá khi giá lớn hơn 0 và nhỏ hơn giá dòng, nên không ra giá âm hay 0đ. `chonGioVang` vẫn giữ luật đợt / hạng như cũ.
+- **server/routes/orders.js:809-834** (đường giá đơn F2) — mọi đầu vào của giá Giờ vàng đều do máy chủ tự lấy:
+  - `unit_price` tra từ CSDL qua `coLy.traCo` / `giaBanRieng` (dòng 527-547).
+  - `sx_product_type` / `sx_product_id` lấy từ dòng `product` (dòng 548-549).
+  - `mucCua` tra trên `mon_gia` không có prototype.
+  - Khách không gửi được số nào vào phép tính. Lỗi đọc flash thì bỏ giảm (đơn vẫn chạy), như cũ.
+- **Mốc giờ phiên `phien?.taoLuc`** (orders.js:819) — chỉ do máy chủ truyền:
+  - `giuCho.js:96` dùng `taoLuc: now = getNow()`.
+  - `giuCho.js:200` dùng `phien.tao_luc` từ CSDL.
+  - `manKhach.js:146/156` dùng `phien.tao_luc` từ CSDL.
+  - Không có đường nào lấy mốc này từ thân hay tham số yêu cầu. Khách không lùi hay đẩy giờ để ăn Giờ vàng được.
+- **server/utils/giuCho.js:90-105** — chỉ dời `now` / `hetGiay` lên trước lần kiểm PIN. `hetGiay` giờ tính từ `Date.parse(now + '+07:00')`. Kiểm PIN, khoá giao dịch và chống gửi trùng không đổi.
+- **server/routes/kh/index.js** — `/menu` (`uu_dai_gv_sap`), `/gio-vang` (`gia_mon`), `/quang-cao`:
+  - Dữ liệu trả ra chỉ gồm giá bán, % giảm, mã món (đã công khai sẵn qua `mon` và `ma`) và giờ mở. Không có giá vốn, không có dữ liệu khách.
+  - `uu_dai_gv_sap` chỉ tính cho khách thường (`tiLe: 0`), không đọc gì của khách khác.
+  - Chuỗi `chu_dai` chỉ ghép số (`tomTatPt`) với giờ.
+  - Giá App hiện chỉ để xem; đơn App vẫn đi đường `taoDon`, máy chủ tự tính lại.
+- **server/thong_bao/luat/gioVang.js:16** — chỉ đổi `{phan_tram}` thành % cao nhất (một con số).
+- **server/utils/manKhach.js:378-386** — màn khách nhận `phan_tram`, `cung_muc` và tên món đang giảm. Không có dữ liệu khách.
+- **server/utils/nhatKyCaiDat.js:88** — chỉ thêm nhãn tiếng Việt cho khoá. Giá trị `flash_mon_gia` không phải bí mật.
+- **client/src/** (`BanHang/tinh.js`, `CaiDat/GioVang.jsx`, `CaiDat/gioVangTinh.js`, `ManKhach/TrangRanh.jsx`, `Settings.jsx`, `utils/gioVang.js`):
+  - Không có `dangerouslySetInnerHTML`, `innerHTML`, `eval` hay `fetch` trần (đã grep trên diff).
+  - Phép tính ở quầy chỉ để hiện. `thanLuu` dựng thân yêu cầu, máy chủ kiểm lại.
+  - Đối tượng `chon` / `monGia` phía client có khoá từ dữ liệu do quản lý cài. Không có đường nào để người ngoài đưa khoá vào.
+
+### Ghi chú (không phải lỗ hổng)
+
+- Mức `{ gia }` (giá còn lại) không có trần dưới ngoài ≥ 1đ. Một quản lý có quyền `manage_settings` vẫn đặt được giá Giờ vàng rất thấp. Đây là chủ ý nghiệp vụ, đúng quyền đã có, không phải leo thang quyền.
+
+### Chưa kiểm
+
+- Không chạy bài thử hay script nào; kết luận dựa trên đọc code.
+- Không đọc `routes/flash.js` ngoài dòng khai báo route: GET `/api/pos/flash` có `authenticate` (flash.js:16). Phần thân không nằm trong diff.
+- Không soát `HOP_DONG_API_KH.md` (tài liệu, bị loại trừ).
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo 7 mục (CLAUDE.md §7) — 18.12.2026
+
+```
+VIỆC:        GIOVANG-1 — Giờ vàng mức RIÊNG từng món (% hoặc giá còn lại) + App thấy giá Giờ vàng TRƯỚC giờ (uu_dai_gv_sap)
+ĐÃ SỬA:      server/utils/giaHang.js:34 giaGioVang (MỘT hàm giá: % / giá còn lại, cỡ giữ chênh, luật an toàn 0 < g < giá) · :45 chonGioVang (trùng đợt lấy giá thấp hơn)
+             server/utils/flashState.js:42 docMonGia (kiểm khoá flash_mon_gia, ≤ 500 mục) · :59 dungDuoc · :123 co_giam (MỘT vị từ) · :130 tomTatPt (Q1 % cao nhất);
+               giá gốc chỉ đọc khi Giờ vàng bật, bản đang bán đè bản đã tắt
+             server/routes/orders.js:819 readFlashState theo phien.taoLuc (Q4) · :829 giảm cộng THEO DÒNG (Q2), không cộng hạng
+             server/utils/giuCho.js:92–96 MỘT mốc now cho giá phiên, tao_luc, het_han, hạn QR (:94), truyền taoLuc
+             server/routes/settings.js:194 cổng lưu flash_mon_gia → 400 CAI_DAT_KHONG_HOP_LE
+             server/routes/kh/index.js:83 uuDaiGvSap · :93/:97 uu_dai_gv_sap (món + co[], Q3) · :204 gia_mon · :289 dải quảng cáo "tới −X%"
+             server/utils/manKhach.js:379 (màn khách % cao nhất, cung_muc, chỉ món giảm thật) · server/thong_bao/luat/gioVang.js · nhatKyCaiDat.js nhãn
+             client/src/pages/CaiDat/GioVang.jsx (thẻ mới, tách khỏi Settings.jsx; :47 BangGioVang) · gioVangTinh.js · utils/gioVang.js ·
+               BanHang/tinh.js mucGioVang · ManKhach/TrangRanh.jsx "giảm đến" · client/dist build lại
+             HOP_DONG_API_KH.md PHIEN_BAN 62 + Ghi chú v62 · viec/GIOVANG-1/TRA_LOI_POS_GIOVANG1.md (thư App)
+BÀI THỬ:     cong_cu/thu_GIOVANG1.js 67 ca. GỐC 9588a9a → 4 đạt · 63 hỏng (đỏ ở mọi nhóm NT1–NT5, Q1–Q4, luật an toàn); HEAD → 67 đạt · 0 hỏng.
+             Đột biến viec/GIOVANG-1/dot_bien.py: 41/41 BẮT, đối chứng 67·0. 7 bài cũ đổi danh sách trắng (§6.7/§6.8) đỏ trên gốc đúng 1 ca, xanh HEAD.
+             node kiem_tra_truoc_khi_giao.js --day-du (a36f3487): PASS 243 · FAIL 0 · CẢNH BÁO 2. thu_HOPDONG_KH.js 225·0.
+ĐÃ RÀ K4:    grep ".percent|product_keys|flash_percent|readFlashState|is_flash_now" server/ + client/src → 22 chỗ, mọi cổng "có Giờ vàng" sang co_giam,
+             mọi chỗ hiện % sang tomTatPt; grep "taoDon(…chiTinh" → 4 chỗ + 1 INSERT phiên (giuCho) — mốc phiên ở một chỗ; grep "hetGiay|Date.now()" → 1 chỗ hạn QR.
+CHƯA KIỂM:   - Giao diện trên điện thoại / máy quầy thật: dây nối nút "Áp cho các món đã chọn" → phép tính (vẽ tĩnh không bấm được; phép tính có ca C5).
+             - Thời gian truy vấn giá gốc (quét pos_products khi Giờ vàng bật) trên Render → Turso: chưa đo.
+             - payOS xử lý expiredAt chặt tới đâu; Δ thật giữa hai lần đọc giờ trên Render: không đo được (đã bỏ hẳn Δ bằng một mốc).
+             - Q4 khi chủ quán đổi mức GIỮA phiên đang chờ: chốt sẽ lệch tổng → 400 (khuôn có sẵn, ghi Phát hiện, không vá ở việc này).
+             - App KH thật (kho khác) chưa đọc trường mới — thư TRA_LOI_POS_GIOVANG1.md gửi qua chủ quán.
+GIT:         fae0cfe4 GIOVANG-1: vòng sửa 4 — ghi hồ sơ, bằng chứng 67 ca, đột biến 41/41
+             a36f3487 GIOVANG-1: soát v3 — tách BangGioVang (phần vẽ) khỏi phần tải / lưu của GioVang.jsx để vẽ thật được; build dist; đột biến BV-VE-THE-GV, VS-CHU-DO-GV, VS-BO-TYPEOF
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+Chủ quán thử tay (1–3 thao tác):
+1. Cài đặt › Khuyến mãi › Giờ vàng: tích 2 món, món 1 "% giảm" 20, món 2 "Giá còn lại" thấp hơn giá bán → Lưu → mở lại thấy đúng mức.
+2. Trong khung giờ, bán ở quầy 1 ly mỗi món: giá trên bill đúng mức từng món; khách hạng Vàng không bị trừ thêm.
+3. Gõ "Giá còn lại" bằng đúng giá bán → thấy chữ đỏ "không thấp hơn giá bán"; bấm "Áp cho các món đã chọn" → mọi món về cùng %.
+
+## Bài học
+Sự cố gom (11.1): agent soát bắt 6 + 5 + 3 lỗi qua 3 vòng (vòng 4 chat soát thay); người gác chặn 17 lệnh (B-PHANTICH 5, B-BIMAT-CHU 4, B-CD-VITRI 3,
+CC-LA 2, B-CHUONGTRINH 1, SED-I 1, GIT-CHECKOUT 1) — đều do cú pháp lệnh, làm lại đúng dạng; một lần "dọn code chết" làm đỏ bài cũ thu_BH1 D11 →
+hoàn lại; vượt ngân sách (bài thử); kho nông lúc đầu (đã ghi Phát hiện phiên 2).
+
+**KHOÁ** (đã làm trong Phạm vi, đều có ca đỏ + đột biến):
+1. Mốc tính giá phiên = mốc ghi phiên = hạn QR — C30d, C30f (móc docDotChay giữa hai lần đọc giờ, tất định), C30g (so BẰNG, không ±). Lý do: lỗi lặp
+   hai vòng (vòng 1 sửa giá, sót hạn QR) — chỉ phép so bằng tất định mới giữ được.
+2. Vẽ thật thành phần giao diện mới (C27b TrangRanh, C5c BangGioVang qua `veJsx`) thay cho dò chuỗi mã nguồn — đột biến "luôn trả null" / đảo điều kiện BẮT.
+3. Mỗi vế của cổng lưu một ca (C2c trần 500/501, C2d mảng thật) — VI-ME-1.
+4. Đề xuất ngoài Phạm vi (máy không làm): `cong_cu/thu_P3.js` A1 thêm phép "expiredAt gửi cổng == het_han phiên" (hiện ±5 s mỗi bên) — ca đỏ: dời
+   hetGiay xuống sau kiểm PIN.
+
+**NGUYÊN TẮC** (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat soát duyệt):
+1. K4 — "xét theo giờ TẠO X": một biến `now` đọc MỘT lần, mọi thứ suy từ nó (giá, tao_luc, het_han, hạn QR). Dời một câu đọc giờ → grep trong cùng
+   hàm mọi biến và chú thích hứa "cùng mốc với", dời CÙNG. Đã gây: vòng sửa 1 dời `now` mà để `hetGiay` lại (soát v2 lỗi 1).
+2. K1 — thư / hợp đồng gửi App chỉ khẳng định luồng của App; câu về luồng quầy ghi rõ "chỉ phiên quầy", grep cổng theo kênh (laPhienApp,
+   PHIEN_APP_KHONG_TAO_LAI) trước khi viết. Đã gây: hai vòng liền câu "phiên hết hạn…" sai (soát v1 lỗi 2, soát v2 lỗi 2).
+3. K3/K4 — soát nêu N chỗ trong một lỗi → bảng vòng sửa có MỘT dòng cho mỗi chỗ (sửa hoặc lý do không sửa); lý do "giữ code" / "không dựng được tất
+   định" phải dẫn dòng code đã đọc và đã thử. Đã gây: soát v2 lỗi 3 chỉ sửa TrangRanh, im GioVang; lý do giữ typeof sai (settings.js:339 ép String).
+
+**BỎ:**
+1. Kho nông làm 3 bài cũ đỏ — chỉ một lần, bước 1.3 của /lam-viec đã có `--unshallow` (đề xuất in rõ "kho nông" đã ghi Phát hiện phiên 2).
+2. Xoá nhánh /flash cũ làm đỏ thu_BH1 D11 — đã có luật §6.9 (bài cũ sửa); hoàn lại ngay, ghi Phát hiện để dọn chung ở việc sau.
+
+Dọn (11.3): không đề xuất xoá lời dặn nào — các NGUYÊN TẮC trên chưa có phép máy làm thay.
