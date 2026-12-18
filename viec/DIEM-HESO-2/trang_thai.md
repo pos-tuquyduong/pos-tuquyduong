@@ -319,3 +319,126 @@ Ghi chú: mình không sửa file nào trong kho. `__pycache__` của `dot_bien.
   các bộ đó sẽ ra LẠC / HỎNG. Ngoài Phạm vi (`viec/<việc khác>/`) — không sửa; đề xuất ở `## Bài học`.
 - Câu I8 mới (`cong_cu/gia_lap/bat_bien.js`, câu con gộp giá ly + topping) tính cho MỌI ly của mọi đơn, chưa lọc trước theo đơn có đền; chưa đo trên Turso
   (thu_DOISOAT1 H1 đo thời gian vẫn xanh trong `npm test`). Gọn hơn: lấy nguồn từ `pos_damage_logs` rồi mới nối dòng đơn.
+
+## Soát bảo mật
+/soat-bao-mat (18.12, subagent độc lập chỉ đọc, đủ lời nhắc tiếng Anh + "Tiền lệ của kho này"; diff b3a1878^..0486d864 trừ bundle dist).
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm thấy lỗ hổng nào → không cần bước 3 lọc báo nhầm).
+Báo cáo — chép nguyên văn:
+
+## Kết quả soát bảo mật — viec/DIEM-HESO-2 (b3a1878^..0486d864)
+
+Mình không tìm thấy lỗ hổng nào đạt ngưỡng tin cậy để báo (≥ 7/10).
+
+Phạm vi đã soát: toàn bộ phần máy chủ trong diff, đối chiếu với code thật ở HEAD. Mình không đọc bundle `client/dist`, chỉ đọc các file nguồn `client/src`.
+
+### Các bề mặt đã rà (file:dòng ở HEAD) và kết luận
+
+1. **Ai được đổi hệ số điểm**
+   - `server/kho/mon.js:84-87`: `kiemMon` kiểm `he_so_diem` bằng `heSoDiemHopLe`. Hàm này chỉ nhận số nguyên thật trong khoảng 1…5 và không ép chuỗi, nên không lọt kiểu `"5"`, `5.5` hay `true`.
+   - `server/kho/mon.js:249`: `kiemLuuMon` đưa `he_so_diem` qua cùng đường với các trường khác.
+   - Cổng quyền là `checkPermission('sua_mon_gia')` ở `server/kho/duong.js:188`, cùng cổng với sửa giá món. Điều này khớp với `viec/DIEM-HESO-2/phieu.md:12` ("Chỉ chủ quán / quyền sửa món & giá"). Kế hoạch có ca H4 (thiếu quyền → 403).
+   - Mỗi lần đổi đều ghi nhật ký Cài đặt qua `chupMon` (`mon.js:401-402`).
+   - Kết luận: không có leo thang quyền. Người có quyền này vốn đã đổi được giá.
+
+2. **Máy chủ tự tra hệ số, không tin máy khách**
+   - `server/routes/orders.js:554`: `tich_diem` của dòng món lấy từ `product`, tức dòng đọc từ CSDL, không từ `item` khách gửi.
+   - `server/utils/topping.js:78`: dòng topping cũng lấy từ bản ghi sản phẩm trong CSDL.
+   - Gói và hạng vẫn là 1/0 (`orders.js:588`, `orders.js:624`).
+   - Câu INSERT ở `orders.js:1284-1289` ghi `item.tich_diem` của `orderItems`, mà mảng này do máy chủ dựng.
+   - Lệnh `grep tich_diem server/` cho thấy không chỗ nào ghi `tich_diem` từ thân yêu cầu. `server/kenh/duLieu.js:73,79` cố định 0. `routes/loyalty.js:152` chỉ ghi 1/0.
+   - Kết luận: khách không có đường nào gửi hệ số lên.
+
+3. **Phép tính điểm**
+   - `server/utils/diemThat.js:27-31`: `heSoMon` và `heSoDong` ép mọi giá trị lạ về 1 hoặc 0, nên trần ×5 được giữ.
+   - `diemThat.js:44-55`: trong `tienHangDiem`, phần gói/thẻ (product_id < 0) chỉ mang cờ 0/1, nên không bị nhân.
+   - Dòng "lấy từ gói" có `unit_price = 0` (`orders.js:534`), nên không góp trọng số.
+   - `diemThat.js:106-126`: khi hoàn hoặc đền, `tienHoanTinhDiem` cộng `denThem` để trừ điểm theo đúng hệ số lúc bán. Mình không thấy đường nào hoàn tiền mà trừ điểm thiếu theo kiểu khai thác được.
+
+4. **`diem_du_kien` của báo giá**
+   - `orders.js:1079-1099`: máy chủ tự tính, dùng cùng `donCoDiem` (vị từ: có SĐT, không Flash, không nạp, không gift) với lúc bán, và có bọc try/catch. Lỗi chỉ ghi `.message` ra log, không trả về.
+   - `server/utils/donApp.js:315`: chỉ chuyển tiếp con số, App không gửi số nào lên.
+   - Gộp vị từ thành `donCoDiem` (`orders.js:1080`, `orders.js:1121`) không nới điều kiện cộng điểm: vẫn đòi thu đủ, có SĐT, và loại Flash/nạp/gift.
+   - Kết luận: không lộ dữ liệu khách khác.
+
+5. **`GET /api/kh/menu` thêm `he_so_diem`** (`server/routes/kh/index.js:87`): chỉ là số 1…5 công khai của món, không lộ giá vốn hay dữ liệu nội bộ.
+
+6. **Bước nâng cấp CSDL** `server/nang_cap/097_he_so_diem.js`: chỉ thêm cột với SQL hằng, không có đầu vào từ người dùng.
+
+7. **Giao diện** `client/src/pages/Kho/SanPham.jsx:278-281` và `client/src/pages/Kho/chung.js:43-64`: ô chọn React thuần, không dùng `dangerouslySetInnerHTML`. Máy chủ vẫn tự kiểm giá trị.
+
+8. **Đối soát I8** `cong_cu/gia_lap/bat_bien.js:181-255`: SQL chỉ nội suy hằng số (`HE_SO_DIEM_TRAN`, `THE_TU`, `giaDong`), không có chuỗi từ người dùng. Đây là công cụ kiểm thử/đối soát, nằm ngoài phạm vi loại trừ.
+
+### Ghi chú (không phải lỗ hổng, tin cậy thấp, chỉ để phiên chính biết)
+- Một đơn trộn món trả tiền ×1 với món "lấy từ gói" ×5 không làm tăng điểm, vì dòng gói có giá 0 nên trọng số bằng 0. Mình không thấy cách nào khuếch đại điểm vượt "×5 tiền thật trả".
+- Người có quyền `sua_mon_gia` có thể tạm đặt ×5, bán cho SĐT của mình rồi đặt lại. Đây là quyền nội bộ theo thiết kế, tương tự sửa giá, và có ghi nhật ký Cài đặt. Mình không xếp nó là lỗ hổng.
+
+Không có mục nào cần lưu vào bộ nhớ, và thông tin trong báo cáo không lấy từ bộ nhớ.
+
+SOÁT BẢO MẬT: ĐẠT
+
+SOÁT LẦN CUỐI: chat soát thay (LUAT §6.5 — đã đủ 3 vòng sửa; soát 3 chỉ còn lỗi NHẸ ở hồ sơ, đã sửa ở vòng sửa 3, không gọi agent soát nữa)
+
+## Thử tay (cho chủ quán, trên điện thoại — LUAT §6.4)
+1. Kho › Món & công thức › mở một món (ví dụ một món trà) → ô "Hệ số điểm" chọn ×3 → Lưu → mở lại món: ô vẫn ×3; Cài đặt › Nhật ký có dòng
+   "hệ số điểm 1 → 3".
+2. Bán món đó (cùng một món ×1 khác) cho khách CÓ SĐT, thu đủ → Khách hàng › điểm của khách tăng đúng: (tiền món ×1 + tiền món ×3 × 3) / số đồng mỗi điểm,
+   làm tròn xuống một lần. (Màn Bán hàng KHÔNG có nhãn "×3 điểm" — bỏ theo chat duyệt Q4.)
+3. Đặt lại món về ×1 sau khi thử (hoặc giữ nếu muốn khuyến mãi thật).
+
+## Báo cáo 7 mục
+VIỆC:        DIEM-HESO-2 — hệ số điểm theo món ×1 … ×5
+ĐÃ SỬA:      server/nang_cap/097_he_so_diem.js — cột pos_products.he_so_diem INTEGER NOT NULL DEFAULT 1 (món cũ = 1)
+             server/utils/diemThat.js:28-31 — HE_SO_DIEM_TOI_DA, heSoDiemHopLe, heSoMon, heSoDong (tắt 0 · NULL / lạ ×1); tienHangDiem nhân hệ số dòng, làm tròn
+               MỘT lần trên tổng; tienHoanTinhDiem:118-126 đền món bật theo hệ số lúc bán (denThem); hoàn theo SỐ TIỀN (không đổi)
+             server/routes/orders.js:554 — dòng món ghi tich_diem = hệ số lúc bán; :1079-1080 MỘT tienHangDiemDon + MỘT vị từ donCoDiem cho báo giá và lúc bán;
+               :1089-1099 diem_du_kien (bọc lỗi, có log); :1159 lúc bán coDiem = donCoDiem khi thu đủ
+             server/utils/topping.js:78 — topping theo hệ số của chính nó; server/routes/kh/index.js:87 — /menu he_so_diem (món tắt → 1);
+             server/utils/donApp.js:315 — báo giá App thêm diem_du_kien
+             server/kho/mon.js:84-86 — kiểm 400 HE_SO_DIEM_SAI (số nguyên 1 … 5, không ép chuỗi); :249 cột ghi; :402 chụp cho nhật ký;
+             server/kho/duLieu.js:62 — đọc he_so_diem; server/utils/nhatKyCaiDat.js:74 — tên "hệ số điểm"
+             client/src/pages/Kho/chung.js:44,64 + SanPham.jsx:206,279 — ô chọn ×1 … ×5; client/dist build lại
+             cong_cu/gia_lap/bat_bien.js:184-255 — I8: đền theo hệ số; cờ dòng ngoài 0 … 5 → lệch; tiền tính điểm > ×5 tiền hàng → lệch
+             HOP_DONG_API_KH.md — PHIEN_BAN 62 (he_so_diem, diem_du_kien, "Ghi chú v62", nhật ký); thư App: viec/DIEM-HESO-2/THU_APPKH.md
+BÀI THỬ:     cong_cu/thu_DIEMHESO2.js chạy trên bản chưa vá (37ee611, nháp) → ĐỎ 8 đạt · 35 hỏng (O1a–c, D8, H1–H8, D1, D2, D5–D7, M1–M4, M5b, M6, M7,
+             M10, M11b–e, A1, A2, A2b, A4); sau khi vá → XANH 43 đạt · 0 hỏng. Bài cũ sửa danh sách trắng (7 bài) + thu_gia_lap (neo M15) đều đỏ trên gốc,
+             xanh trên HEAD (bang_chung_do.txt, SỐ CA đủ). Đột biến: đối chứng xanh 43·0, 32/32 BẮT. npm test -- --day-du: PASS 243 · FAIL 0 · 2 cảnh báo cũ
+             (packages.js:201, chú thích số dòng ở file không đụng). thu_HOPDONG_KH 225·0 sau sửa hợp đồng vòng 3.
+             Nghiệm thu (đếm đủ): 1 ô Kho / mặc định / quyền / nhật ký — O1a, O1b, H1–H8; 2 Σ dòng × hệ số, dòng tắt 0, Flash, làm tròn một lần, phân số lẻ
+             so tay — D1–D8 (D2 9,45 → 9); 3 mọi đường dùng chung hàm (App M1, mã bill cũ M2 / M3b, /nhap-ma-bill M3 / M4, đền M5 / M5b / M6, hoàn M7 / M7b,
+             huỷ M9, thu nợ D7, hoá đơn M10, I8 / Đối soát M11a–e); 4 /api/kh — A1, A2, A2b, A3, A5, A4 + THU_APPKH.md; 5 BỎ (chat duyệt Q4).
+ĐÃ RÀ K4:    grep "tich_diem" trong server/ client/src cong_cu/gia_lap → 2 chỗ INSERT dòng đơn (orders.js, kenh/duLieu.js ghi 0) + 4 chỗ dựng dòng (orders.js:554
+             vá; :588, :624 gói / hạng giữ 0/1; topping.js:78 vá) — đã xử lý hết; grep "tien_hang_diem" → mọi chỗ đọc qua tienTinhDiem; grep vị từ điểm
+             trong orders.js → 3 chỗ (báo giá + lúc bán gộp donCoDiem; thu nợ :1759 vị từ riêng — có từ trước, ghi Phát hiện)
+CHƯA KIỂM:   - đường lỗi try/catch của diem_du_kien (đọc cài đặt điểm hỏng → 0) — không có ca dựng lỗi CSDL; chỉ đọc code
+             - H8 dò thân lưu SanPham.jsx bằng chuỗi (oCua thì gọi thật) — giao diện Kho thật trên điện thoại chưa thử (mục ## Thử tay)
+             - Turso thật (bài thử chạy SQLite tạm); độ trễ thêm một câu pos_settings ở báo giá / tính thử; câu I8 mới trên dữ liệu lớn
+             - App KH hiển thị he_so_diem / diem_du_kien (kho khác); người có quyền sua_mon_gia mà không phải chủ quán — chỉ đọc code (kho/duong.js:188)
+             - 6 neo đột biến việc cũ bị rữa (Phát hiện sau soát 3) — chưa chạy lại các bộ đó
+GIT:         0486d864 DIEM-HESO-2 soát 3: hợp đồng dời diem_du_kien về cuối dòng bao-gia; …
+             0e110d50 DIEM-HESO-2: vòng sửa 2 — bằng chứng đỏ 43 ca + thu_gia_lap, …   (+ commit ghi báo cáo này)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 5 — chi tiết ở ## Bài học
+
+Ngân sách: "Vừa (~700 dòng gồm bài thử)" — code server / client/src / I8 +106 −29, bài thử mới 387, dot_bien.py 153 → ~650 dòng.
+
+## Bài học
+KHOÁ
+1. Đột biến in MỌI ca đỏ (`· đỏ: …`), bảng chỗ vá ghi đúng ca đỏ thật — câu "bắt cả hai đường" từng viết khi chưa thấy đỏ (soát 2). ĐÃ LÀM trong Phạm vi
+   (`viec/DIEM-HESO-2/dot_bien.py`). Đề xuất đưa vào khung chung `tu_chay/` (ngoài Phạm vi): bộ chạy đột biến chuẩn in đủ ca đỏ.
+2. Hằng số trọng tài chép riêng phải có ca khoá khớp máy chủ — ĐÃ LÀM: M11e (`HE_SO_DIEM_TRAN` I8 = `HE_SO_DIEM_TOI_DA`), đột biến VS-I8-TRAN-LECH đỏ.
+3. (ngoài Phạm vi — đề xuất) phép tự kiểm `trang_thai.md`: mọi câu "xem <mục>" / "mục 'X' dưới đây" phải trỏ tới một tiêu đề `##` có thật — ca đỏ: trang_thai
+   ở 0e110d50 (trỏ "CHƯA KIỂM", "Thử tay" khi chưa có). Đặt ở `tu_chay/cong.js` hoặc bài `tu_chay/thu_*.js`.
+4. (ngoài Phạm vi — đề xuất) phép "neo đột biến khớp trên gốc mà rữa trên HEAD → in danh sách" cho MỌI `viec/*/dot_bien.py` (mở rộng
+   `viec/HOC-2b/kiem_neo.py`), chạy ở cổng — ca đỏ: nhánh này rữa 6 neo DIEM-MON-1 / KENH-1 / P22-23 / QUA-TANG-1 mà không bài nào báo.
+NGUYÊN TẮC
+5. K1 — ca của kế hoạch đã duyệt không làm được vì luật có sẵn (M3: `kh/nhapMaBill.js:36` 409 DON_DA_TICH_DIEM) → ghi lệch + lý do vào trang_thai NGAY
+   khi đổi ca, không lặng lẽ đổi. Đề xuất thêm vào KHUON_LOI.md K1 (ngoài Phạm vi).
+6. K4 — thêm phép tính tiền / điểm ở đường CHỈ-TÍNH (báo giá, tính thử) thì bọc lỗi như đường bán (LOY-1: lỗi điểm không làm hỏng đơn), có log, không
+   catch rỗng. Đề xuất thêm vào KHUON_LOI.md K4 (ngoài Phạm vi).
+BỎ
+7. Kho nông (phiên mở từ bản chụp) làm 3 bài đọc lịch sử git đỏ — skill bước 1.3 đã có `--unshallow`; chỉ là dùng muộn.
+8. Công cụ Edit làm mất dấu cách trong chuỗi tiếng Việt (F8 đã có luật) — soát bằng `git diff --word-diff`.
+9. Khẳng định "điểm dự kiến gồm hệ số hạng / khung giờ" không đọc code (K1 đã có) — tự bắt, sửa b472131.
+10. Quên khối máy đọc `phien_ban` của hợp đồng — thu_HOPDONG_KH / GIOVN1 / WALLET2 đã bắt (khoá sẵn có làm đúng việc).
+11. Người gác chặn: memory_list [CC-LA], `git ls-tree` [GIT-LENH], vòng `for` [B-CHUONGTRINH], `cd` giữa lệnh [B-CD-VITRI] — làm theo hướng dẫn (script
+    python riêng, Read). Bản nháp gốc chép thiếu `tu_chay/` làm thu_gia_lap sập lần đầu — chép đủ thư mục không đổi rồi chạy lại.
+
