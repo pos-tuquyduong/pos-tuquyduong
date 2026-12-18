@@ -539,3 +539,7 @@ BỎ:
 3. Người gác chặn các dạng lệnh trên — người gác làm đúng việc; máy đổi cách gọi (script trong nháp, Edit), không lách.
 
 HEAD ĐÃ KIỂM: 41597264
+
+## Chat ghép main (18.12.2026 19:10, chat POS bàn 51)
+Ghép main 49ad3011 (#249 GIOVANG-1 — lấy hợp đồng v62): xung đột `HOP_DONG_API_KH.md` → TANG-TAY-1 đánh lại **v63** (PHIEN_BAN, khối máy đọc, "Ghi chú v63", nhật ký; dòng đầu file giữ cả GIOVANG-1 lẫn TANG-TAY-1) + `client/dist/` (build lại). Bài sửa theo số ghép: `thu_TANGTAY1.js` N5d và `thu_GIOVANG1.js` C24 so BẰNG `PHIEN_BAN: 63` (đỏ trên main = 62, xanh HEAD). Chạy lại: thu_TANGTAY1 57·0, thu_GIOVANG1 67·0, thu_HOPDONG_KH 225·0, thu_CANDUYET2 90·0, thu_QUYENRA1 77·0, thu_DOISOAT1 140·0, thu_VIECDUYET1 94·0, thu_gia_lap 210·0.
+HEAD ĐÃ KIỂM: 4d6a4848bae87aafe891cd8417f4c6509a99c120
