@@ -54,7 +54,27 @@ QR khi hộ 1. Các dòng đỏ:
 DONVI-1a: 2 đạt · 45 hỏng
 
 TRÊN CODE ĐÃ VÁ (cây làm việc sau 3e7ffb4) → XANH: DONVI-1a: 47 đạt · 0 hỏng
-SỐ CA thu_DONVI1a.js: 47
+
+### Vòng sửa 1 (soát độc lập KHÔNG ĐẠT) — bài thêm mục G (10 ca: G1, G3–G10), E1 đổi mã, chú thích dòng 13
+Bài ở c0f3d3e8 trên code GỐC e9d3878 (cùng cách bung như trên) → ĐỎ: DONVI-1a: 2 đạt · 54 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ E1 13:00 (hộ 2 đang bán) tạo phiên QR → 503 PAYOS_CHUA_CAU_HINH (cùng mã "cổng chưa cài"), lời nêu hộ; không ghi phiên  — HTTP 200 · phiên 9→10
+  ✗ E3 13:00 đơn App QR (hộ 2) → 503 PAYOS_CHUA_CAU_HINH (mã hợp đồng sẵn có, không 500 LOI_MAY_CHU), không ghi phiên  — HTTP 200 · phiên 12→13
+  ✗ G1 sửa hộ 2: nhân viên → 403 CHI_CHU_QUAN; chủ quán không PIN → 403 CAN_PIN_CHU_QUAN; địa chỉ không đổi (Q5)  — HTTP 404 | HTTP 404 · undefined
+  ✗ G3 hộ 3 là hộ mặc định (không có trong lịch) → tắt → 400 HO_DANG_DUNG, hộ vẫn bật  — HTTP 404 | HTTP 404 | HTTP 404
+  ✗ G4 hộ 3 đang được đổi tay để bán → tắt → 400 HO_DANG_DUNG, hộ vẫn bật  — HTTP 404 | HTTP 404
+  ✗ G5 hộ 3 hết dùng (không lịch, không mặc định, không đổi tay) → tắt được 200, đọc lại đang tắt (K5)  — HTTP 404
+  ✗ G6 đổi tay sang hộ không có (99) / hộ đang tắt (3) → 400 HO_KHONG_DUNG, không ghi đổi tay (không đơn nào mang hộ lạ)  — HTTP 404 | HTTP 404
+  ✗ G7 lưu lịch với hộ mặc định đang tắt → 400 HO_KHONG_DUNG, hộ mặc định giữ 1  — HTTP 404
+  ✗ G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1  — HTTP 404 · mặc định undefined
+  ✗ G9 server/index.js gắn ĐÚNG MỘT lần app.use('/api/pos/ho', require('./ho/duong')) TRƯỚC đường SPA (bài tự gắn đường nên phải đọc chỗ gắn thật)  — [] · SPA 206
+  ✗ G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại (không bán nhầm hộ 1)  — HTTP 200 · HTTP 200 · undefined · mặc định undefined
+DONVI-1a: 2 đạt · 54 hỏng
+Cùng bài trên code vòng 0 (HEAD c0f3d3e8, trước khi sửa vòng 1) → ĐỎ đúng ba lỗi người soát nêu: DONVI-1a: 53 đạt · 3 hỏng
+  ✗ E1 … — HTTP 503 · HO_CHUA_CAI_QR · Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — … · phiên 9→9
+  ✗ G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1  — HTTP 200 · mặc định 1
+  ✗ G10 khôi phục sổ tiền lên máy trống … — HTTP 200 · HTTP 200 · [] · mặc định 1
+Sau vòng sửa 1 (d449c7bb) → XANH: DONVI-1a: 56 đạt · 0 hỏng
+SỐ CA thu_DONVI1a.js: 56
 
 ## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
 Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
