@@ -99,7 +99,18 @@ DONVI-1a: 2 đạt · 63 hỏng
 Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py): VS-CHOT-HO-1, VS-DON-PHIEN-1 → ✗ D10 · BV-NK-SUA-HO → ✗ A5c ·
   BV-NK-MAC-DINH → ✗ G8a · VS-BAT-LAI-HO → ✗ G7b · BV-GET-QUYEN → ✗ G0 · VS-QR-CHI-HO-2 → ✗ G7c (cả 7 SỐNG trên code vòng 2 theo người soát vòng 3).
 Sau vòng sửa 3 (4c279262) → XANH: DONVI-1a: 65 đạt · 0 hỏng
-SỐ CA thu_DONVI1a.js: 65
+
+### Vòng sửa 4 (lần soát cuối chỉ còn lỗi NHẸ — LUAT §6.5, chat soát thay) — thêm B13, A5d, G0b
+Bài ở ee092155 chép vào cây gốc e9d3878 (scratchpad/goc1b, cùng cách bung) → ĐỎ: DONVI-1a: 2 đạt · 66 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI:
+  ✗ B13 giờ "Đến" sai dạng (12:0) → 400 LICH_HO_SAI · "Đến" 24:00 → 400 LICH_HO_SAI · 25 khung → 400 LICH_HO_SAI · 24 khung liền nhau → 200 (ngay dưới trần)  — HTTP 404 | HTTP 404 | H…
+  ✗ A5d sửa hộ 2 thành tên toàn dấu cách → 400 TEN_HO_TRONG, tên giữ nguyên  — HTTP 404 · undefined → undefined
+  ✗ G0b quản lý có quyền Cài đặt (không phải chủ quán) → xem hộ 200; Đổi hộ ngay + PIN chủ quán → 200 (Q4 — không chỉ chủ quán, K5)  — HTTP 404 | HTTP 404
+DONVI-1a: 2 đạt · 66 hỏng
+Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py, chạy theo tên — 9/9 BẮT, đối chứng 68 · 0):
+  VS-DOI-TAY-CHI-CHU, VS-GET-CHI-CHU → ✗ G0b (hai đột biến người soát cuối báo SỐNG) · BV-DEN-DANG, VS-MAU-GIO-24, BV-KHUNG-TOI-DA,
+  VS-KHUNG-TOI-DA-BANG → ✗ B13 · VS-SUA-TEN-RONG → ✗ A5d · VS-KHUNG-BIEN, VS-KHUNG-TU neo lại vào hàm chung khungLuc → ✗ B2.
+Sau vòng sửa 4 (ee092155) → XANH: DONVI-1a: 68 đạt · 0 hỏng
+SỐ CA thu_DONVI1a.js: 68
 
 ## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
 Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
@@ -120,4 +131,6 @@ Bài MỚI (02c970c4) trên code GỐC e9d3878 (bài chép vào cây gốc như 
 NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca
 Đột biến: BV-NK-TEN-COT-HO (bỏ tên ten_ho_kd khỏi TEN_COT) → ✗ T15a · BV-NK-DOI-TAY-DAU (POST /doi-tay không qua nk.ghi) → ✗ T1b.
 Bài MỚI trên code ĐÃ VÁ → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca
+Vòng sửa 4 (3bdfbea7): chỉ đổi NHÃN ca T1j (nêu cả backup POST /restore = 2 nhánh) — chạy lại: trên gốc e9d3878 → ĐỎ y như trên
+  (✗ T1c, ✗ T15a · NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca); trên code đã vá → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca.
 SỐ CA thu_NHATKYCAIDAT1.js: 83
