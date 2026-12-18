@@ -645,9 +645,11 @@ async function main() {
         cho_phut: 2, ly_do: 'Khách trả ly', duoc_duyet: true, du_lieu: { so_tien: 25000, cach: 'chuyen_khoan', tai_khoan: '0123456789 · VCB', ma_don: 'ORD-9' } }],
       phieu_kho: [], da_xu_ly: [] };
       const x2 = (await lam2({ vaiTro: 'manager' })).xem();
+      const the = tim(x2.cay, (e) => typeof e.type === 'function' && e.type.name === 'TheHoan')[0];   // bộ vẽ nông: bung thẻ con như HoiXacNhan ở E9g
+      const chu2 = x2.chu + ' | ' + (the ? (await lam2(the.props, the.type)).xem().chu : '');
       k('E9f2 thẻ chờ hoàn tiền: "Hoàn 25.000đ chuyển khoản · đơn ORD-9" + "Số TK khách: 0123456789 · VCB" + lý do đúng MỘT lần',
-        /Hoàn 25\.000đ chuyển khoản · đơn ORD-9/.test(x2.chu) && /Số TK khách: 0123456789 · VCB/.test(x2.chu) && (x2.chu.match(/Lý do: Khách trả ly/g) || []).length === 1,
-        x2.chu.slice(0, 300));
+        !!the && /Hoàn 25\.000đ chuyển khoản · đơn ORD-9/.test(chu2) && /Số TK khách: 0123456789 · VCB/.test(chu2) && (chu2.match(/Lý do: Khách trả ly/g) || []).length === 1,
+        chu2.slice(0, 300));
     }
   }
   // E9h ViecNoi.jsx THẬT: yêu cầu mới loại huỷ → kêu tiếng của LOẠI đó (cho_loai); kết quả của người xin vào dải báo, bấm ✕ ẩn (nhớ theo máy)
