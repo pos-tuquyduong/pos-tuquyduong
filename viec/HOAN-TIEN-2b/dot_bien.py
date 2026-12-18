@@ -58,6 +58,12 @@ DOT_BIEN = [
   ('VS-GUI-BO-QUA-LUOT', [(HT, 'export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));',
     'export const taoGui = (goi) => async (f, orderId, laChu) => { try { return { kq: await goi(thanXin(f, orderId, laChu)) }; } catch (loi) { return { loi }; } };', 1)], r'✗ B7b ', C),
   ('VS-NUT-KHOAN-KHONG-KHOA', [(KH, '    if (!(await luot(viec, ...a)).boQua) setDang(false);', '    await viec(...a); setDang(false);', 1)], r'✗ B11b ', C),
+  ('BV-THOI-KHOA', [(HH, 'disabled={dang} onClick={dong}>Thôi', 'onClick={dong}>Thôi', 1)], r'✗ B8b ', C),
+  ('BV-MA-TREO-GIU', [(HT, '      if (ro) treo.delete(orderId); else treo.set(orderId, ma);', '      treo.delete(orderId);', 1)], r'✗ B7e ', C),
+  ('VS-MA-TREO-4XX-BO', [(HT, "(treo.get(orderId) !== ma && loi.status >= 400 && loi.status < 500)", '(loi.status >= 400 && loi.status < 500)', 1)], r'✗ B7e ', C),
+  ('VS-MA-TREO-5XX-BO', [(HT, "loi.status >= 400 && loi.status < 500)", 'loi.status >= 400)', 1)], r'✗ B7e ', C),
+  ('BV-HOP-LAY-MA-TREO', [(HH, 'formMoi(du, () => maTreo.lay(order.id, hoanApi.maMoi))', 'formMoi(du, hoanApi.maMoi)', 1)], r'✗ B7f ', C),
+  ('BV-HOP-GHI-MA-TREO', [(HH, '    maTreo.ghi(order.id, f.ma_gui, r.loi);\n', '', 1)], r'✗ B7f ', C),
   ('BV-KHOA-DANG-GUI', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={!!thieu || khongAi}', 1)], r'✗ B8 ', C),
   ('BV-KHONG-AI-DUYET', [(HH, 'disabled={dang || !!thieu || khongAi}', 'disabled={dang || !!thieu}', 1)], r'✗ B5b ', C),
   # ── màn: thẻ Cần duyệt (HopDuyet.jsx) ──

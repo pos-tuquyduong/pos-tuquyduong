@@ -20,7 +20,7 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   75.000) và E9g (báo "ghi hoàn 75.000đ chuyển khoản"), cả hai xanh trên code mới.
   Trên code đã vá: 142 đạt · 0 hỏng.
 
-════════ cong_cu/thu_HOANTIEN2b.js (MỚI) trên GỐC → ĐỎ: 0 đạt · 34 hỏng (bản sau soát lần 1; bản trước: 0 · 30 — các dòng dưới, cộng 4 dòng cuối mục) ════════
+════════ cong_cu/thu_HOANTIEN2b.js (MỚI) trên GỐC → ĐỎ: 0 đạt · 37 hỏng (bản sau soát lần 2; trước: 0 · 30 rồi 0 · 34 — các dòng dưới, cộng 7 dòng cuối mục) ════════
   ✗ B0 utils/hoanTien.js nạp được, đủ hàm  — []
   ✗ B1 coNutHoan: còn 60.000 → có · đơn sàn (tran 0) → không · đã hoàn hết → không · dữ liệu của đơn khác → không · chưa tải → không · còn 1đ → có  — null
   ✗ B1c taiDuHoan gọi máy chủ với id đơn và GẮN id vào kết quả (máy chủ không trả id) → coNutHoan mở nút
@@ -56,7 +56,11 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   ✗ B1f lời chỉ cho đơn ĐÃ THU (ke_hoach §9.5): bill chưa thu (DON_CHUA_THU) → không vẽ · đơn huỷ / hoàn hết (DON_KHONG_HOAN_DUOC) → không vẽ · đơn có gói → vẽ lời
   ✗ B7d motLuot (khoá chung của hộp gửi + nút In phiếu chi / Gắn ảnh): gọi lần 2 khi lần 1 chưa xong → { boQua }, không gọi máy chủ; xong lần 1 → gọi lại được
   ✗ B11b NutKhoan khoá bấm đúp bằng motLuot (B7d): In phiếu chi / Gắn ảnh đi qua lượt — bấm đúp không ghi thêm lần in
-  TỔNG: 0 đạt · 34 hỏng.   Trên code đã vá: 34 đạt · 0 hỏng.
+  Thêm sau soát lần 2 (cùng đỏ trên gốc):
+  ✗ B8b đang gửi → nút "Thôi" KHOÁ (không đóng hộp giữa lúc máy chủ đang ghi — soát lần 2); không gửi → "Thôi" bấm được
+  ✗ B7e mã treo theo đơn (khuôn ghiTien): quá hạn → mở lại DÙNG LẠI mã · đơn khác mã mới · 4xx lần gửi lại vẫn giữ · 409 KHOA_GUI_DA_DUNG bỏ · mất mạng giữ · thành công bỏ · 4xx lần đầu bỏ · 5xx giữ
+  ✗ B7f HopHoan nối mã treo: mở hộp lấy maTreo.lay(order.id, …) · sau mỗi lượt gửi (không bỏ qua) maTreo.ghi(order.id, f.ma_gui, r.loi) · 409 KHOA_GUI_DA_DUNG → đóng hộp
+  TỔNG: 0 đạt · 37 hỏng.   Trên code đã vá: 37 đạt · 0 hỏng.
 
 ════════ cong_cu/thu_HUYLIEN2.js (bài CŨ sửa — LUAT §6.8/§6.9: bản GỐC của bài đỏ trên code mới ở E9f "Build failed" vì HopDuyet nạp
          KhoanHoan cần hoanApi/productsApi trong vỏ api; sửa vỏ + thêm ca E9f2 đỏ trên gốc) trên GỐC → ĐỎ: 151 đạt · 1 hỏng ════════
@@ -92,5 +96,5 @@ Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/
   bash ban_mau_pos/chay_thu.sh → TỔNG 408 đạt · 0 hỏng.
 
 SỐ CA cong_cu/thu_HOANTIEN2.js: 142
-SỐ CA cong_cu/thu_HOANTIEN2b.js: 34
+SỐ CA cong_cu/thu_HOANTIEN2b.js: 37
 SỐ CA cong_cu/thu_HUYLIEN2.js: 152
