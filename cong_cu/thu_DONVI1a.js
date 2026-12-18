@@ -545,6 +545,7 @@ async function main() {
       'pos_membership_purchases', 'pos_gift_card', 'pos_ho_kd']) await db.run(`DELETE FROM ${b}`).catch((e) => loiXoa.push(`${b}: ${e.message}`));
     await db.run('UPDATE pos_wallets SET balance = 0');
     await db.run('PRAGMA foreign_keys = ON').catch(() => {});
+    const hoTruoc = await dem('SELECT COUNT(*) AS n FROM pos_ho_kd');   // đo TRƯỚC khôi phục: máy trống thật không có hộ 2
     await datCaiDat('ho_lich', '[]');
     await datCaiDat('ho_mac_dinh', '1');
     const f = new FormData();
@@ -552,7 +553,6 @@ async function main() {
     f.append('pin', PIN);
     const g10 = await goi('POST', '/pos/backup/restore', undefined, tkChu, { tho: f });
     const sau = await dsHo();
-    const hoTruoc = await dem('SELECT COUNT(*) AS n FROM pos_ho_kd');
     k('G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN, bảng hộ đã trống) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại',
       x.status === 200 && hoTruoc === 0 && la(g10, 200) && js(sau.j.lich) === js(LICH) && sau.j.mac_dinh === 2 && sau.j.ho?.some((h) => h.id === 2),
       `HTTP ${x.status} · hộ trước ${hoTruoc} · ${moTa(g10)} · ${js(sau.j.lich)} · mặc định ${sau.j.mac_dinh} · ${loiXoa.join(' | ')}`);
