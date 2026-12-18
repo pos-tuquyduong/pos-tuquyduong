@@ -232,3 +232,108 @@ thẻ Giờ vàng khỏi Settings.jsx là dời, không thêm). Vượt chủ y�
   trong `chon`. Dữ liệu cũ có % chung 0 → ô của món ẩn rỗng → bấm Lưu báo "Mỗi món: % giảm từ 1 đến 90" cho món không thấy; gỡ bằng "Áp cho
   các món đã chọn". Bộ đếm "· N món" tính cả món ẩn. Hiếm (dữ liệu cũ % 0 = Giờ vàng cũ không giảm gì); không sửa trong vòng này để không tự bỏ
   tích món của chủ quán khi lưu.
+
+Kiểm sau vòng sửa 1 (HEAD 7624ccd7): `node kiem_tra_truoc_khi_giao.js --day-du` → ĐẾM PASS 243 · FAIL 0 · CẢNH BÁO 2; đột biến 35 · BẮT 35 (đối chứng 63·0).
+
+## Soát độc lập — vòng 2 (`/ra-soat`, agent riêng, chỉ đọc; chép nguyên văn)
+
+Tóm lại: mình chấm KHÔNG ĐẠT. Phần chính đã đúng. Cả 6 lỗi của vòng 1 đều đã sửa thật: mình chạy lại bài thử ở HEAD được 63/63 xanh, và 5 đột biến của vòng sửa 1 đều BẮT. Nhưng chính bản sửa lỗi 1 lại để lỡ một dòng trên đường thu tiền QR. Thêm nữa, thư App và hợp đồng v62 có một câu sai với đơn App, cùng loại với lỗi 2 vòng 1.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/giuCho.js:92 + :103 + :160 — NẶNG theo định nghĩa (đường thu tiền QR → ví), xác suất thấp, sửa 1 dòng — K4 (+ K1 chú thích)
+   - Vòng sửa 1 dời `const now = getNow()` lên dòng 92, trước taoDon và trước kiểm PIN.
+   - Nhưng `hetGiay = Date.now()/1000 + 600` vẫn ở dòng 103, SAU lần kiểm PIN. hetGiay chính là hạn QR gửi payOS (giuCho.js:160 → payos.js:53 expiredAt).
+   - Còn het_han của phiên tính từ `now` (câu INSERT ở giuCho.js:132–133, tham số `now, '+10 minutes'`).
+   - Hệ quả: QR payOS sống lâu hơn phiên Δ = thời gian taoDon (chiTinh, nhiều lượt Turso) + bcrypt PIN. Ngay trong C30d, phiên hết 21:09:59 nhưng QR hết 21:10:01.
+   - Trước nhánh này: `const now = getNow(), hetGiay = …` cùng một dòng → cùng mốc.
+   - Tiền về trong Δ: phiên App vào nhánh vaoViDuoc (thanh-toan.js:212) → tiền vào VÍ, không có đơn. Phiên quầy → chua_khop "tiền về sau khi QR hết hạn" (thanh-toan.js:246).
+   - Chú thích dòng 103 "QR (payOS) hết hạn cùng mốc với het_han của phiên" nay SAI.
+   - Không bài nào canh: thu_P3.js:204–206 so mỗi bên với ±5 s, không so hai bên BẰNG nhau.
+   - Cách vá: tính hetGiay cùng chỗ với now ở dòng 92 (cùng một lần đọc giờ).
+2. viec/GIOVANG-1/TRA_LOI_POS_GIOVANG1.md:36–38 + HOP_DONG_API_KH.md "Ghi chú v62" gạch "Mọi phiên trả" — NHẸ (tài liệu gửi App) — K1
+   - Thư gửi App viết: "Phiên hết hạn mà tiền đã về, quầy xác nhận tay muộn → đơn tạo ĐÚNG giá… App không cần làm gì thêm: số tiền đã báo là số tiền của đơn". Hợp đồng v62 cũng ghi "kể cả xác nhận tay muộn".
+   - Với phiên App thì SAI:
+     - xác nhận tay muộn phiên App bị chặn 409 PHIEN_APP_KHONG_TAO_LAI (thanh-toan.js:135–139);
+     - tiền về sau hết hạn của phiên App → cộng vào ví, không tạo đơn (thanh-toan.js:212, 248), trừ đơn chỉ thẻ / chỉ nạp (không có Giờ vàng).
+   - Vòng 1 lỗi 2 sửa quá tay: câu về phiên QUẦY bị viết như áp cho App. Cần ghi "chỉ phiên quầy; phiên App hết hạn thì tiền vào tài khoản khách".
+3. cong_cu/thu_GIOVANG1.js:438–439 (C27b) — NHẸ — K3 (KHUON_LOI 11.11, khuôn BAO-1a)
+   - Ca chỉ dò chuỗi: `/cung_muc/` + có "đến " sau "Giờ vàng — giảm". Marker suông qua được, ví dụ đảo điều kiện `cung_muc === true ? 'đến ' : ''` vẫn xanh.
+   - Kho đã có khung vẽ (renderToStaticMarkup ở cong_cu/thu_KHODONVI1.js, thu_NHUCAU1.js…).
+   - GioVang.jsx (chữ đỏ "không thấp hơn giá bán", nút "Áp") không có bài vẽ nào; trang_thai có ghi CHƯA KIỂM.
+4. viec/GIOVANG-1/trang_thai.md mục "CHƯA KIỂM (vòng 1)" — NHẸ — K3
+   - Lý do ghi là "vế `taoLuc: now` không bắt được tất định". Thật ra dựng được tất định:
+     - móc dotGiam.docDotChay trước khi orders.js nạp, đúng khuôn móc kiemPin ở thu_GIOVANG1.js:66–69;
+     - docDotChay chạy ở orders.js:809, nằm giữa giuCho.js:92 và readFlashState ở orders.js:819.
+   - Mình đã chạy đột biến X-CHI-BO-TAOLUC (chỉ bỏ `taoLuc: now` ở giuCho.js:94, bản chép trong scratchpad) → SỐNG. Vế này hiện không có phép canh.
+5. client/src/pages/BanHang/tinh.js:116–120 + :131 — NHẸ — đơn giản (LUAT §3 "không để code chết")
+   - Nhánh "dạng /flash cũ không mon_gia" là code chết: máy chủ luôn trả mon_gia (flashState.js:122), và dist đi chung dịch vụ với server, nên không có cảnh bundle mới gặp server cũ.
+   - Gọn hơn: chỉ đọc mon_gia, flashChay = is_flash_now && co_giam. Bỏ ca C15b theo.
+
+NGHI NGỜ:
+- flashState.js:105: giaGocTheoKhoa quét cả pos_products mỗi khi Giờ vàng BẬT. Quán bật Giờ vàng hằng ngày thì gần như cả ngày, ở mọi POST /orders, tinh-thu, /menu, màn khách, /flash. Vòng 1 lỗi 4 mới được thu hẹp, chưa hết. Gọn hơn: lọc `IN (khoá)`, hoặc chỉ đọc khi is_flash_now / cần "sắp". Chưa đo trên Turso.
+- Δ của lỗi 1 thật cỡ bao nhiêu giây trên Render/Turso: chưa đo. Hạn QR có còn nghĩa khi đồng hồ ngân hàng (`t.luc`) vốn đã lệch máy chủ: chưa rõ.
+- uuDaiGvSap (kh/index.js:85) so với đợt ĐANG chạy lúc gọi /menu, không phải đợt lúc Giờ vàng mở. Đợt đổi giữa chừng thì giá báo trước lệch. Thư App đã nói đây chỉ là giá báo trước.
+- Hai Phát hiện đã ghi, chờ chủ quán: topping bán riêng với "giá còn lại" (trừ theo giá trong ly); món đã tích nhưng nay bị ẩn ở GioVang.jsx:28.
+
+ĐÃ KIỂM LỖI VÒNG 1 (sửa đúng chưa):
+- L1 một mốc: đúng phần giá. giuCho.js:92–94 truyền taoLuc: now; tao_luc, kiemDuHang, capSoHoaDon cùng now. Mình chạy BV-MOC-PHIEN → BẮT C30d. Còn sót hetGiay (lỗi 1 ở trên).
+- K4 các chỗ gọi taoDon chiTinh: 4 chỗ + 1 câu INSERT phiên (grep: giuCho.js:94, donApp.js:260, manKhach.js:156, orders.js:1661; INSERT duy nhất ở giuCho.js:132).
+  - donApp báo giá → phiên: so tong, lệch trả GIA_DA_DOI (donApp.js:377, 416).
+  - manKhach và tinh-thu chỉ để hiện.
+  - Đợt giảm lúc nửa đêm: nay theo taoLuc (orders.js:809).
+  - Chỗ chưa xử lý: hetGiay (giuCho.js:103).
+- L2 chốt muộn: C30e có, xanh. Câu chữ trong thư App và hợp đồng sai sang App (lỗi 2 ở trên).
+- L3 trần 500: C2c có. Mình chạy BV-TRAN-MUC → BẮT.
+- L4 giá gốc chỉ khi bật: flashState.js:103–105, C1b. Mình chạy BV-GOC-KHI-BAT → BẮT. Hiệu năng: xem NGHI NGỜ.
+- L5 hợp đồng: NGAY 2026-12-18; câu mon[]; thu_HOPDONG_KH.js mình chạy ra 225 đạt · 0 hỏng.
+- L6 C12: đã bỏ `|| 400` (thu_GIOVANG1.js:295).
+- Nghi ngờ vòng 1:
+  - ORDER BY: C1c + VS-GOC-THU-TU → BẮT.
+  - màn khách mon: C27 + VS-MAN-MON-THEO-KHOA → BẮT.
+  - manKhach tomTatPt một lần (manKhach.js:379).
+  - giaGioVangQuay dời về client/src/utils/gioVang.js.
+  - Lập luận giữ `typeof !== 'string'` ở settings.js:194 là đúng (JSON.parse ép mảng thành chuỗi).
+
+K3: bài thử chạy server thật + libsql + giờ giả, kiểm HÀNH VI (tổng đơn, flash_discount, trường App), không dò marker — trừ C27b, C24 và C26 dò chuỗi tài liệu. Đỏ trên gốc 9588a9a: 4 đạt · 59 hỏng (bang_chung_do.txt:7); C30d còn đỏ cả trên bản phiên 1 (dòng 39).
+
+K5: các luồng đi qua điều kiện mới, theo code đọc lượt này — không thấy luồng nào bị chặn oan:
+- lưu 5 khoá kiểu cũ: C3b
+- lưu mon_gia rỗng `{}`: docMonGia trả Map rỗng, vẫn qua
+- khôi phục từ nhật ký: đi qua cùng cổng PUT /settings; gon() không cắt chữ (nhatKyCaiDat.js:40)
+- đơn lấy từ gói 0đ và dòng thẻ / nạp / gift: giaGioVang trả null vì gia 0 hoặc không có khoá món
+- đơn ngoài giờ: C19, C30c
+- giá còn lại ≥ giá bán: C13, C13b — vẫn có hạng, vẫn có điểm
+- phiên quầy chốt tay muộn: C30e
+- "mua gói lấy ngay": không đụng (dòng from_package 0đ)
+
+P3/P4: máy chủ tự tra unit_price, bỏ flash_unit_price và don_gia gửi lên (C12, VS-TIN-MAN). Không trường tiền nào tin client.
+P1: client/src đổi ở d105544e và 4096a9b5; build ở a540aebc và 4096a9b5. Bundle index-yrVcEpSQ.js có "Áp cho các món đã chọn"; --day-du PASS theo người giao.
+
+NGHIỆM THU: 32/32 mục có bằng chứng · mục thiếu: không có
+(Mục NT5 có bằng chứng C26 nhưng nội dung thư sai một câu — lỗi 2. Mục NT1 phần vẽ giao diện mới chỉ khoá phép tính — lỗi 3.)
+- NT1 mỗi món % / giá còn lại: C1, C5 · nút Áp: C5 + BV-AP-PT · dữ liệu cũ: C4, C4b, C15b
+- NT2 giá món / cỡ ở quầy + App + đơn App: C6, C7, C10, C11, C11b · không cộng hạng: C8 · trùng đợt: C9, C20d · cỡ giữ chênh: C7, C21 · máy chủ tự tính: C12, VS-TIN-MAN
+- NT3 uu_dai_gv_sap: C17, C20a–e · PHIEN_BAN: C24 + thu_HOPDONG 225·0 · /gio-vang gia_mon: C22 · hết hàng: C23
+- NT4: C25 · NT5: C26
+- 9 ca số tay: C6, C7, C8, C9, C17, C18, C19, C4, C12 · đột biến mỗi vế: 35 cái (mình chạy lại 5/5 BẮT, đối chứng 63·0)
+- Chat: Q1 (C27, C27b, C28, C29) · Q2 (C4 + C10b giá lẻ tính tay 10.533) · Q3 (C21) · Q4 (C30 + BV-PHIEN-TAO) · ca 20:59/21:09 (C30b) · luật an toàn (C13/13b/13c/14 + thư App §3) · PHIEN_BAN 62 · 096 để trống (trang_thai.md:87)
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test toàn bộ, --day-du, `tu_chay/cong.js`. Dựa vào PASS 243 người giao báo.
+- Đột biến: chỉ chạy 5/35 của nhánh + 1 đột biến tự viết (X-CHI-BO-TAOLUC → SỐNG).
+- Không đo Δ thật của lỗi 1 trên Render/Turso. Không biết payOS xử lý expiredAt chặt tới đâu.
+- Không xem giao diện trên điện thoại. Không soát bảo mật — đó là việc riêng (8b).
+
+BÀI HỌC:
+- KHOÁ:
+  - ca so expiredAt QR == het_han phiên BẰNG nhau (không ±5 s) cho mọi đường taoPhien
+  - móc docDotChay để canh tất định vế `taoLuc: now`
+  - bài VẼ (renderToStaticMarkup) cho TrangRanh "giảm đến" và GioVang.jsx (chữ đỏ, nút Áp) thay cho dò chuỗi
+- NGUYÊN TẮC (KHUON_LOI):
+  - K4: dời một câu đọc giờ / mốc → grep trong cùng hàm mọi biến và mọi chú thích hứa "cùng mốc với" (hetGiay, het_han, tao_luc) và dời CÙNG.
+  - K1: thư / hợp đồng gửi App chỉ khẳng định luồng của App. Câu về luồng quầy phải ghi rõ "chỉ phiên quầy", và grep cổng chặn theo kênh (laPhienApp, PHIEN_APP_KHONG_TAO_LAI) trước khi viết.
+  - K3: ghi "không dựng được tất định" chỉ sau khi đã thử móc mọi hàm module nằm giữa hai lần đọc giờ.
+```
