@@ -201,7 +201,8 @@ async function lamViec(tx, y, nguoi, luc) {
  * CAN-DUYET-2 — xin một việc loại mới (`tuLam` = quản lý khi loại cài "Quản lý hoặc chủ quán", mật khẩu đã kiểm ở route: ghi dòng 'duyet' ngay + làm
  * việc trong CÙNG giao dịch — khuôn ghiInThang). Người làm thẳng được thì 409 TU_LAM_DUOC (tinh.cachLam — MỘT vị từ với nút cũ và nhịp hỏi).
  * TANG-TAY-1: `tuLam` = cách đã xác nhận ở route ('mat_khau' | 'pin' — PIN chỉ loại có ô quyền) và phải BẰNG cachLamLoai.
- * Một đối tượng một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên ux_yeu_cau_cho (thẻ) / ux_yeu_cau_cho_sdt (khách), rồi đọc lại yêu cầu đang chờ.
+ * Một đối tượng một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên ux_yeu_cau_cho (thẻ) / ux_yeu_cau_cho_sdt (khách) /
+ * ux_yeu_cau_cho_tang (tặng tay — nang_cap 098), rồi đọc lại yêu cầu đang chờ.
  */
 async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
   const cd = (await docCaiDat(tx))[loai];
