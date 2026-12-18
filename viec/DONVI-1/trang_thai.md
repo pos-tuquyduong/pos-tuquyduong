@@ -50,16 +50,18 @@
 ### Chỗ vá → đột biến (cổng A17 / A18)
 | Chỗ vá | Đột biến |
 |---|---|
-| `server/routes/orders.js` — đơn ghi `ho_id` (hộ của phiên nếu có, không thì theo giờ tạo đơn) | BV-HO-DON · VS-HO-GIO-CHOT |
-| `server/utils/giuCho.js` — phiên ghi `ho_id` lúc tạo; chốt phiên truyền `hoCuaPhien` (NULL = hộ 1) | BV-PHIEN-HO · VS-HO-PHIEN-NULL |
-| `server/utils/giuCho.js` — khoá QR khi hộ đang bán ≠ 1 (503 `PAYOS_CHUA_CAU_HINH` — cùng mã "cổng chưa cài", quầy lẫn App; vòng sửa 1 bỏ mã riêng `HO_CHUA_CAI_QR` và dòng đổi mã ở `donApp.js`) | BV-QR-HO · VS-QR-HO-MOI-CACH · VS-QR-HO-MA-RIENG |
+| `server/routes/orders.js` — đơn ghi `ho_id` (hộ của phiên nếu có, không thì theo giờ tạo đơn) | BV-HO-DON · VS-HO-GIO-CHOT · VS-DON-PHIEN-1 (vòng sửa 3, ca D10 phiên hộ 2) |
+| `server/utils/giuCho.js` — phiên ghi `ho_id` lúc tạo; chốt phiên truyền `hoCuaPhien` (NULL = hộ 1) | BV-PHIEN-HO · VS-HO-PHIEN-NULL · VS-CHOT-HO-1 (vòng sửa 3, ca D10) |
+| `server/utils/giuCho.js` — khoá QR khi hộ đang bán ≠ 1 (503 `PAYOS_CHUA_CAU_HINH` — cùng mã "cổng chưa cài", quầy lẫn App; vòng sửa 1 bỏ mã riêng `HO_CHUA_CAI_QR` và dòng đổi mã ở `donApp.js`) | BV-QR-HO · VS-QR-HO-MOI-CACH · VS-QR-HO-MA-RIENG · VS-QR-CHI-HO-2 (vòng sửa 3, ca G7c hộ 3) |
 | `server/kenh/duLieu.js` — đơn sàn ghi `ho_id` theo giờ (Q6) | BV-SAN-HO |
 | `server/routes/wallets.js` — `ghiVi` ghi `ho_id`; nạp tay theo giờ | BV-VI-HO-COT · VS-NAP-TAY-HO |
 | `server/routes/thanh-toan.js` — tiền về muộn vào ví + hoàn khi hết hàng mang hộ của PHIÊN | BV-VAO-VI-HO · VS-VAO-VI-HO-GIO · BV-HOAN-TAY-HO · VS-HOAN-TAY-HO-1 (vòng sửa 2, ca D9b hộ 2) |
 | `server/ho/tinh.js` `hoTheoGio` — "Từ" tính, "Đến" không tính; ngoài khung → hộ mặc định | VS-KHUNG-BIEN · VS-KHUNG-TU · BV-MAC-DINH |
 | `server/ho/tinh.js` `kiemLich` — hở / chồng / qua đêm / một hộ / hộ không dùng; xếp theo "Từ" trước khi so | BV-LICH-HO · BV-LICH-CHONG · BV-QUA-DEM · BV-MOT-HO · VS-MOT-HO-RONG · BV-HO-KHONG-DUNG · BV-LICH-XEP (vòng sửa 2, ca B12) |
 | `server/ho/tinh.js` `doiTayConHan` / `hanDoiTay` — hạn đổi tay (hết khung · đầu khung kế · hết ngày) | VS-HAN-DOI-TAY · VS-HAN-HET-KHUNG · VS-HAN-KHUNG-KE · VS-HAN-HET-NGAY |
-| `server/ho/duong.js` `POST /doi-tay` — PIN + nhật ký | BV-PIN-DOI-TAY · BV-NHAT-KY-DOI-TAY |
+| `server/ho/duong.js` `POST /doi-tay` — PIN + nhật ký | BV-PIN-DOI-TAY · BV-NHAT-KY-DOI-TAY · BV-NK-DOI-TAY-DAU (bài nhật ký T1b) |
+| `server/ho/duong.js` — nhật ký sửa hộ (`PUT /:id`) và hộ mặc định (`PUT /lich`); tên cột nhật ký hộ ở `TEN_COT` (vòng sửa 3) | BV-NK-SUA-HO · BV-NK-MAC-DINH · BV-NK-TEN-COT-HO (bài nhật ký T15a) |
+| `server/ho/duong.js` — `GET /` cần quyền Cài đặt; bật lại hộ đang tắt không bị chặn (vòng sửa 3) | BV-GET-QUYEN · VS-BAT-LAI-HO |
 | `server/ho/duong.js` — chỉ chủ quán, PIN trống = 403 không ăn lượt, PIN thêm hộ / lịch | VS-PIN-RONG · BV-CHI-CHU-QUAN · BV-PIN-THEM-HO · BV-PIN-LICH |
 | `server/ho/duong.js` — kiểm ô (dùng lại `kiemCaiDat`), tên trống, hộ đang dùng, hộ 1 sửa ở Thông tin quán | BV-TEN-HO-TRONG · VS-KIEM-O-BO-QUA · BV-HO-DANG-DUNG · BV-HO-1-RIENG |
 | `server/ho/duLieu.js` `dsHo` — hộ 1 = các ô Thông tin quán đang có | BV-HO-1-TU-QUAN |
@@ -78,11 +80,14 @@ VS-HAN-DOI-TAY, VS-HAN-HET-KHUNG, VS-HAN-KHUNG-KE, VS-HAN-HET-NGAY, BV-PIN-DOI-T
 BV-PIN-THEM-HO, BV-PIN-LICH, BV-TEN-HO-TRONG, VS-KIEM-O-BO-QUA, BV-HO-DANG-DUNG, BV-HO-1-RIENG, BV-HO-1-TU-QUAN, BV-KHOA-RIENG, BV-QR-HO,
 VS-QR-HO-MA-RIENG, VS-QR-HO-MOI-CACH, BV-SAO-LUU-LOC-HO, VS-SO-TIEN-LOC-HO, BV-SAO-LUU-GIU-HO, VS-SO-TIEN-GIU-HO, BV-SAO-LUU-BANG-HO,
 BV-PIN-SUA-HO, BV-CHI-CHU-QUAN-SUA, BV-TAT-HO-MAC-DINH, BV-TAT-HO-DOI-TAY, BV-DOI-TAY-HO-LA, VS-DANG-DUNG-TAT-CA, BV-MAC-DINH-TAT,
-VS-LICH-MAC-DINH-1, BV-GAN-HO, VS-HOAN-TAY-HO-1, VS-KHOA-RIENG-BO-MAC-DINH, VS-SO-TIEN-BO-BANG-HO, BV-DOI-TAY-KIEM-NGOAI, BV-LICH-XEP.
-(57 — vòng sửa 1 bỏ BV-APP-QR-HO vì dòng đổi mã ở `donApp.js` không còn; vòng sửa 2 thêm 5 cái cuối.)
+VS-LICH-MAC-DINH-1, BV-GAN-HO, VS-HOAN-TAY-HO-1, VS-KHOA-RIENG-BO-MAC-DINH, VS-SO-TIEN-BO-BANG-HO, BV-DOI-TAY-KIEM-NGOAI, BV-LICH-XEP,
+VS-CHOT-HO-1, VS-DON-PHIEN-1, BV-NK-SUA-HO, BV-NK-MAC-DINH, VS-BAT-LAI-HO, BV-GET-QUYEN, VS-QR-CHI-HO-2, BV-NK-TEN-COT-HO, BV-NK-DOI-TAY-DAU.
+(66 — vòng sửa 1 bỏ BV-APP-QR-HO vì dòng đổi mã ở `donApp.js` không còn; vòng sửa 2 thêm 5, vòng sửa 3 thêm 9 cái cuối — 2 cái cuối chạy bài
+`thu_NHATKYCAIDAT1.js`, còn lại bài `thu_DONVI1a.js`.)
 
 Không có đột biến riêng: bước nâng cấp `099_ho_kinh_doanh.js` (không cột → D1–D9 đỏ "no such column", xem bằng chứng gốc), tên cột nhật ký
-`nhatKyCaiDat.js` (bài T15a sẵn có quét). (Câu cũ "không gắn /api/pos/ho → mọi ca A/B/C 404" SAI — bài tự gắn đường, không đọc index.js;
+`nhatKyCaiDat.js` (bài T15a sẵn có quét — vòng sửa 2 đổi `nkHo` sang `${TRUONG_HO.join}` làm T15a mù, người soát vòng 3 bắt; vòng sửa 3 cho
+T15a đọc hằng `TRUONG_HO` của `ho/duLieu.js` + đột biến BV-NK-TEN-COT-HO). (Câu cũ "không gắn /api/pos/ho → mọi ca A/B/C 404" SAI — bài tự gắn đường, không đọc index.js;
 người soát vòng 1 bắt. Vòng sửa 1 thêm G9 đọc chỗ gắn thật + đột biến BV-GAN-HO.)
 
 ### Nghiệm thu phần 1a — đếm từng mục
@@ -92,10 +97,10 @@ người soát vòng 1 bắt. Vòng sửa 1 thêm G9 đọc chỗ gắn thật +
 | NT1 tài khoản nhận tiền + cổng của hộ | **1c** (chờ Q10) | 1a chỉ khoá: bảng hộ KHÔNG có cột khoá / bí mật (A3); hộ ≠ 1 không ra QR (E1, E3) |
 | NT2 khung giờ (chỉ hiện khi ≥ 2 hộ), kiểm liền / không hở / không chồng, ngoài khung → mặc định | 1a | B1–B12 (B12: gửi ngược thứ tự vẫn 200), B9 (một hộ); màn: `HoKinhDoanh.jsx` chỉ vẽ ô lịch khi ≥ 2 hộ đang dùng — CHƯA KIỂM tay |
 | NT2 đổi tay cần PIN, có hạn, ghi nhật ký; chỉ sang hộ có thật, đang dùng | 1a | C0–C5, G6, G6b (hộ lạ + PIN sai: không tốn lượt PIN) |
-| Q5 chỉ chủ quán + PIN thêm / sửa / tắt hộ và lịch | 1a | A2a, A2b (thêm) · B11 (lịch) · G1 (sửa) · A5, G3, G4, G5 (tắt) · G7, G8 (hộ mặc định) · A4, A4c (cửa Cài đặt chung không lách được — từng khoá `ho_lich`, `ho_doi_tay`, `ho_mac_dinh`) |
-| NT3 mọi đơn gắn một hộ theo giờ máy chủ (quầy, App, sàn, nạp ví, gift, gói); phiên mang hộ lúc TẠO | 1a | D1–D9, D9b (hoàn hết hàng vào ví: phiên hộ 2 → dòng ví hộ 2) (gift / thẻ hạng đi cùng một câu INSERT của `taoDonGoc` như gói nạp D4) |
+| Q5 chỉ chủ quán + PIN thêm / sửa / tắt hộ và lịch | 1a | A2a, A2b (thêm) · B11 (lịch) · G1 (sửa) · A5, G3, G4, G5 (tắt) · G7, G8 (hộ mặc định) · A4, A4c (cửa Cài đặt chung không lách được — từng khoá `ho_lich`, `ho_doi_tay`, `ho_mac_dinh`) · G7b (bật lại) · G0 (xem cần quyền) · nhật ký: A2, A5c, B8, C3, G8a |
+| NT3 mọi đơn gắn một hộ theo giờ máy chủ (quầy, App, sàn, nạp ví, gift, gói); phiên mang hộ lúc TẠO | 1a | D1–D9, D9b (hoàn hết hàng vào ví: phiên hộ 2 → dòng ví hộ 2), D10 (đơn chốt từ phiên hộ 2 lúc giờ đã về hộ 1 → đơn hộ 2) (gift / thẻ hạng đi cùng một câu INSERT của `taoDonGoc` như gói nạp D4) |
 | NT3 đơn cũ = hộ 1 | 1a (ghi) / 1b (đọc) | D5 (phiên NULL → hộ 1), D8; đọc đơn cũ ra hộ 1 ở bill / báo cáo là 1b |
-| NT4 QR đúng tài khoản hộ | 1a phần khoá / 1c phần TK | E1, E1b, E2, E3 |
+| NT4 QR đúng tài khoản hộ | 1a phần khoá / 1c phần TK | E1, E1b, E2, E3, G7c (hộ 3) |
 | NT4 hoá đơn theo hộ · NT5 đối soát theo hộ · NT6 App KH | **1b** | ngoài phần 1a |
 | Ca bắt buộc 11:59:59 / 12:00:00 / phiên 11:59:59 thu 12:00:01 | 1a | B1, B2, D1, D2, D2b, D3 |
 | Sao lưu không làm đổi hộ đang bán; máy trống nhận lịch theo tệp | 1a | F1, F2 (máy đang bán) · G10 (máy trống, sổ tiền — bảng hộ xoá trước, hộ 2 về theo tệp) |
@@ -385,6 +390,168 @@ Nguồn: mọi số liệu trên lấy từ code đã đọc và lệnh đã ch�
   (5 đột biến mới chạy riêng trên code vòng 1 đều SỐNG theo người soát — X-HOAN-TAY-HO-1, X-KHOA-RIENG-BO-MAC-DINH, X-SO-TIEN-BO-BANG-HO,
   X-DOI-TAY-CHI-TRONG-TX, X-LICH-KHONG-XEP — nay bị D9b, A4c, G10, G6b, B12 bắt).
 
+## Soát độc lập `/ra-soat` — vòng 3 (18.12.2026, agent general-purpose, báo cáo chép nguyên văn)
+
+```
+KHÔNG ĐẠT
+
+Nói gọn: cả 8 lỗi vòng 2 đã được sửa đúng. Mình đã đọc lại code, chạy lại bài thử và đột biến để kiểm, không dựa vào lời ghi. Quán một hộ (production hôm nay) vẫn chạy y như cũ: `--day-du` ra PASS 244 · FAIL 0, dist khớp src. Còn một lỗ cùng khuôn với lỗi 1 vòng 2 nhưng nằm ở chỗ khác. Đơn chốt từ phiên phải mang hộ của phiên, đây là lời hứa chính của NT3, nhưng bài thử chỉ thử với phiên hộ 1. Hộ 1 lại trùng giá trị dự phòng, nên sửa code thành "luôn hộ 1" thì bài vẫn xanh. Code hiện đúng; chỉ cần thêm 1 ca và 2 đột biến. Ngoài ra còn vài lỗi nhẹ.
+
+Đã chạy lượt này (không sửa, không commit, không push gì trong kho):
+- `node cong_cu/thu_DONVI1a.js` → 60 đạt · 0 hỏng.
+- Bài HEAD chạy trên code gốc e9d3878 (git archive ra thư mục nháp) → 2 đạt · 58 hỏng. Hai ca xanh là E1b, E2 (ca K5). Khớp `bang_chung_do.txt`.
+- `python3 viec/DONVI-1/dot_bien.py` → đối chứng xanh 60/60; 57 đột biến · BẮT 57 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 244 · FAIL 0 · CẢNH BÁO 2. Hai cảnh báo là `packages.js:201` và E15 6 chỗ, không file nào của DONVI-1. Mục D báo "dist đã commit KHỚP với src hiện tại".
+- `node tu_chay/cong.js tinh . 4a3da5f8^ HEAD viec/DONVI-1` → chỉ đỏ A19 và A20. Hai dòng này ghi ở bước sau.
+- 14 đột biến tự thêm, dùng lại hàm `chay` của dot_bien.py và chép ra thư mục tạm. Script ở /tmp/claude-0/s/655750818528/scratchpad/them_v3.py, them_v3b.py, them_v3c.py.
+
+(a) KIỂM TỪNG LỖI VÒNG 2 — cả 8 đã sửa đúng
+1. Ca D9b (`thu_DONVI1a.js:417-437`) khoá phiên `ho_id === 2` và dòng ví hộ 2. VS-HOAN-TAY-HO-1 BẮT.
+2. Ca A4c (`:208-212`) gửi riêng `ho_mac_dinh` → 403, giá trị không đổi. VS-KHOA-RIENG-BO-MAC-DINH BẮT.
+3. G10 xoá cả `pos_ho_kd` và kiểm số hộ trước khôi phục bằng 0 (`hoTruoc === 0`, `:535-544`). VS-SO-TIEN-BO-BANG-HO BẮT.
+4. Ca G6b (`:519-524`): bộ đếm `sai` không tăng. BV-DOI-TAY-KIEM-NGOAI BẮT. Phép kiểm lại trong giao dịch được ghi CHƯA KIỂM, đúng sự thật: đột biến X-LICH-TX và X-TAT-TX của mình SỐNG đúng như khai.
+5. Ca B12 + BV-LICH-XEP BẮT.
+6. Chú thích `giuCho.js:104` nay đúng thứ tự kiểm.
+7. Kết quả sau vòng sửa 2 đã ghi ở Tiến độ. Lượt `--day-du` của mình ra đúng PASS 244 · FAIL 0 · CẢNH BÁO 2, đúng hai cảnh báo đã ghi.
+8. Mục G đặt `luc('09:00:00')` (`:491`).
+
+LỖI TÌM ĐƯỢC:
+
+1. `server/utils/giuCho.js:202` (`hoId: hoCuaPhien(phien)`) và `server/routes/orders.js:1134` (`phien?.id ? phien.hoId : …`) — K3/K4.
+   - Mức: NẶNG theo định nghĩa (gắn hộ cho tiền của đơn). Code hiện ĐÚNG, chỉ thiếu khoá.
+   - Đột biến X-CHOT-HO-1 (`hoId: 1,`) SỐNG, bài xanh 60/60. Đột biến X-DON-PHIEN-1 (`phien?.id ? 1 : …`) cũng SỐNG.
+   - Lý do: mọi ca chốt phiên ra đơn đều dùng phiên hộ 1 — D2, D2b, D3, D6; D5 là phiên NULL, rơi về hộ 1. Mà hộ 1 cũng là giá trị dự phòng của `hoCuaPhien` (`tinh.js:60`).
+   - D9b là ca duy nhất có phiên hộ 2, nhưng đi nhánh hết hàng, không tạo đơn.
+   - Đây là chỗ cùng khuôn với lỗi 1 vòng 2, nhưng vòng sửa chỉ vá đúng `thanh-toan.js:48`. Đếm lại chỗ gắn hộ: `hoLuc` ở 4 chỗ đều có ca hộ 2 (D1/D4, D9b/E1, D7, D4). `hoCuaPhien` ở 3 chỗ: `thanh-toan.js:48` có D9b; `thanh-toan.js:231` tương đương ở 1a, đã khai Phát hiện; còn `giuCho.js:202` cùng `orders.js:1134` thì không có ca nào.
+   - Luồng thật bị đe doạ nếu lùi: phiên tiền mặt / CK tay / trả đủ tài khoản / App trả bằng ví tạo trong khung hộ 2 sẽ thành đơn ghi hộ 1, im lặng.
+   - Sửa: thêm ca phiên tiền mặt (và CK tay) tạo 18:55 (hộ 2), chốt lúc 19:00:01 (giờ đó là hộ mặc định 1) → đơn phải là hộ 2. Cùng một ca phân biệt được cả "luôn 1" lẫn "theo giờ chốt". Thêm 2 đột biến VS cho hai dòng trên.
+   - SỬA MỨC so với bản nộp đầu: lỗi này NẶNG theo định nghĩa của luật, nên luật "vòng sửa 4" không áp dụng cho nó — theo LUAT §6.5, còn lỗi đụng tiền thì phải dừng, ghi `## Câu hỏi` cho chủ quán. Câu "vòng sửa 4 tự làm được" ở bản nộp trước của mình là sai; bỏ câu đó. Chỉ các lỗi NHẸ dưới đây mới gom được vào vòng sửa 4.
+
+2. `cong_cu/thu_NHATKYCAIDAT1.js` T1o — K4/K6, NHẸ (nhật ký, không phải tiền).
+   - Bài nhật ký Cài đặt có sẵn bị việc này làm đỏ thêm một ca: "mọi file cửa TỰ ghi pos_settings đều có trong bảng cửa — ho/duong.js".
+   - Chạy trong kho thật: 81 đạt · 2 hỏng. Trên gốc e9d3878, T1o xanh.
+   - Không ai thấy vì bài này không nằm trong `npm test` (`grep NHATKYCAIDAT1 kiem_tra_truoc_khi_giao.js` → 0 dòng).
+   - Sửa: thêm `'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay'] }` vào bảng `CUA` (`thu_NHATKYCAIDAT1.js:53`). Bài này thuộc Phạm vi `cong_cu/thu_*.js`. Thêm vào bảng thì T1a/T1j cũng kiểm được mỗi cửa gọi nhật ký đúng một lần.
+   - Ca kia, T1j (`routes/backup.js POST /restore: 2`), đã đỏ sẵn trên gốc, không do việc này. Nên ghi Phát hiện.
+
+3. `server/ho/duong.js:28` — K4/K1, NHẸ.
+   - Vòng sửa 2 đổi `nkHo` sang `${duLieu.TRUONG_HO.join(', ')}`. Phép quét T15a bỏ qua `${…}` (`thu_NHATKYCAIDAT1.js:205`).
+   - Vì vậy câu trong `trang_thai.md` "tên cột nhật ký `nhatKyCaiDat.js` (bài T15a sẵn có quét)" nay sai.
+   - Đã đo: xoá 7 tên cột hộ khỏi `TEN_COT` (`nhatKyCaiDat.js:93-94`) thì T15a vẫn ✓.
+   - Sửa: bỏ câu đó trong trang_thai, hoặc thêm một ca đọc tên cột hộ trong nhật ký.
+
+4. `server/ho/duong.js:141` và `:113` — K3, NHẸ. Nhật ký sửa / tắt hộ và nhật ký hộ mặc định không có ca nào khoá.
+   - X-NK-SUA-HO (PUT `/:id` chụp rỗng) SỐNG. X-NK-MAC-DINH (`nkKhoa([KHOA_LICH])`) SỐNG.
+   - Chú thích `duong.js:9` hứa "Mọi lần ghi qua nhật ký Cài đặt".
+   - Thêm hai ca: A5c đếm dòng nhật ký `doi_tuong = 'ho:2'`; G8 đếm dòng `ho_mac_dinh`.
+
+5. `server/ho/duong.js:137` (bật lại hộ đang tắt) — K5, NHẸ.
+   - X-BAT-LAI-HO (`const bat = false`) SỐNG. Luồng hợp lệ "Bật" (nút ở `HoKinhDoanh.jsx:87`) không có ca "phải KHÔNG bị chặn".
+   - Sửa: sau G5, bật lại hộ 3 → 200 và đọc lại thấy đang dùng.
+
+6. `server/ho/duong.js:78` (GET `/` cần quyền `manage_settings`) — K3, NHẸ.
+   - X-GET-BO-QUYEN SỐNG: không ca nào gọi GET bằng nhân viên thiếu quyền.
+   - Thêm một vế vào C0 hoặc A2a.
+
+7. `server/utils/giuCho.js:105` (`ho !== 1`) — K3, NHẸ.
+   - X-QR-CHI-HO-2 (`ho === 2`) SỐNG: mọi ca chỉ dùng hộ 2.
+   - Code đúng. Ca E1 nên thêm hộ 3 (đã có ở mục G) để khoá chữ "mọi hộ ≠ 1".
+
+8. `viec/DONVI-1/trang_thai.md` — LUAT §6.4, NHẸ.
+   - Chưa có 1–3 thao tác để chủ quán thử tay trên điện thoại (hộp Hộ kinh doanh, ẩn / hiện khung giờ, 503 ở màn Bán hàng). `grep "thử tay\|thao tác"` → 0 dòng.
+
+NGHI NGỜ:
+- `HoKinhDoanh.jsx:19,68`: quán một hộ, không có lịch, luôn hiện "Đang bán: Hộ 1 · … (ngoài khung giờ — hộ mặc định)". Câu "ngoài khung giờ" dễ làm chủ quán hiểu nhầm khi chưa có khung nào. Đây là chữ trên màn, không sai logic.
+- `duong.js:37` (`CAN_PIN_CHU_QUAN` 403) khác mọi cửa PIN khác. Mười mấy chỗ gọi `kiemPinChuQuan` thiếu PIN → 400 `PIN_CHU_QUAN_SAI`. Lệch luật "cùng tình huống → cùng code" (LUAT §2), nhưng kế hoạch 3.3 đã nêu rõ và chủ quán đã duyệt — nên không xếp là lỗi.
+- X-PIN-DAU-CACH (bỏ vế `trim()`) SỐNG. PIN toàn dấu cách sẽ ăn một lượt thử. Rất nhẹ.
+- `tinh.js:55` sắp xếp lại lịch dù lịch đã được xếp lúc lưu (`kiemLich:27`). Thừa nhưng vô hại.
+
+K1: số liệu trong trang_thai / bang_chung_do khớp lượt chạy thật của mình — 60/0, gốc 2·58, 57/57 BẮT, `--day-du` 244/0/2. Câu sai duy nhất là lỗi 3 ở trên.
+
+K5 — liệt kê luồng hợp lệ, không thấy luồng nào bị chặn oan:
+- Khoá QR (`giuCho.js:105`): chỉ áp với `cach === 'payos'` và hộ ≠ 1. Quán một hộ luôn có `hoLuc` = 1, vì không có khoá `ho_mac_dinh` thì mặc định 1 (`duLieu.js:84`). Tiền mặt / CK tay / tài khoản ở hộ 2 vẫn tạo phiên được (E1b).
+- KHOA_RIENG: mọi chỗ client gọi PUT `/settings` đều gửi khoá cụ thể, không ai gửi `ho_*`. Các cửa khác ghi `pos_settings` đều dùng khoá cố định. Nhật ký cửa `ho_kd` không khôi phục được (`KHOI_PHUC_DUOC`, `nhatKyCaiDat.js:24`).
+- Khôi phục máy đang bán: không có khoá hộ thì `dongGiu` chỉ còn khoá sao lưu, y như cũ. Tệp cũ không có khoá hộ: giữ của máy. Có trang "Hộ kinh doanh" có dòng thì chặn như trang PIN chủ quán (tiền lệ). Máy trống: theo tệp (G10).
+- PIN / hộ đang dùng: hộ 1 luôn dùng được; lịch rỗng ở quán một hộ lưu được (B9).
+
+Đường tiền:
+- `ho_id` chỉ do máy chủ tính: `orders.js:1134`, `giuCho.js:103`, `kenh/duLieu.js:94`, `wallets.js:218-219`, `thanh-toan.js:48,231`. Không đọc từ thân yêu cầu.
+- Diff `orders.js` chỉ thêm cột và một biến — không đổi số tiền hay cách tính.
+- Không có cột bí mật (`099_ho_kinh_doanh.js`, A3).
+
+K4 — đếm từng khuôn:
+- `INSERT INTO pos_orders`: 2 chỗ, cả hai gắn hộ.
+- `INSERT INTO pos_phien_thanh_toan`: 1 chỗ.
+- `ghiVi` loại topup không gắn đơn: 3 chỗ, cả ba gắn hộ.
+- `chotPhien(`: 4 chỗ gọi. Cả 4 đọc phiên bằng `SELECT *` nên có `ho_id`.
+- Các khoản vào ví khác (`tien_thua`, `tien_le`, `compensation`, `gift_card`) đều gắn đơn hoặc không phải tiền thật.
+
+P1: dist khớp src. Commit src cuối `fd863241` chỉ dời chú thích; `--day-du` mục D xanh.
+
+NGHIỆM THU: 16/17 mục thuộc 1a có bằng chứng · mục thiếu: NT3 vế "đơn chốt từ phiên đi theo hộ của phiên" — chỉ chứng được với hộ 1, trùng giá trị dự phòng (lỗi 1).
+- NT1 danh sách hộ / hộ 1 = dữ liệu cũ: A1, A1b, A2, A2a–f, A5b, A5c ✓. Tài khoản nhận / cổng → 1c; 1a chỉ khoá: A3, E1, E3 ✓.
+- NT2 lịch: B1–B12 ✓. "Chỉ hiện khi ≥ 2 hộ" (`HoKinhDoanh.jsx:102`) — CHƯA KIỂM tay.
+- NT2 đổi tay: C0–C5, G6, G6b ✓.
+- Q5 thêm / sửa / tắt / lịch / mặc định: A2a, A2b, G1, G3–G5, B11, A4, A4c ✓.
+- NT3 quầy D1, gói nạp + nạp tay D4, App D3, sàn D7, tiền về muộn vào ví D4b, hoàn hết hàng D9 / D9b, phiên ghi hộ lúc tạo D2 ✓. Gift card: không có ca riêng, đi cùng câu INSERT của đơn — chấp nhận.
+- NT3 đơn chốt từ phiên: ✗ một nửa (lỗi 1).
+- NT3 đơn / phiên cũ = hộ 1: D5 ✓.
+- NT4 khoá QR: E1, E1b, E2, E3 ✓.
+- Ca 11:59:59 / 12:00:00: B1, B2, D1 ✓. Phiên tạo 11:59:59 thu 12:00:01: D2b, D3 ✓. 19:00:01: B3 ✓. Hở / chồng / qua đêm: B5–B7 ✓. Đổi tay không PIN: C1 ✓. Đổi tay đúng PIN: C3, C3b, C4 ✓.
+- Dữ liệu cũ một hộ chạy như cũ: `--day-du` 244/0 ✓.
+- Đột biến các vế của 1a: 57/57 BẮT ✓.
+- Sao lưu: F1, F2, G10 ✓.
+- Thuộc 1b, không tính cho 1a: hoá đơn theo hộ, NT5, NT6, in lại đơn cũ, tổng theo hộ.
+
+Đơn giản:
+- `tinh.js:55`: bỏ `.sort` — lịch đã xếp lúc lưu.
+- `duong.js:35-45` `quaPin` và `backup.js:483` `quaPin` là hai bản gần giống nhau. Có thể gom một hàm vào `pinChuQuan.js` — không bắt buộc ở 1a.
+- Phần còn lại gọn rồi.
+
+CHƯA SOÁT ĐƯỢC:
+- Thử tay trên điện thoại (hộp Hộ kinh doanh, ẩn / hiện khung giờ, thông báo 503 ở màn Bán hàng / App).
+- Bước 099 trên Turso thật (bảng lớn).
+- Đua ghi trên Turso cho các phép kiểm lại trong giao dịch.
+- Webhook Tingee thật (bài dùng SePay giả).
+- App KH xử lý 503 thế nào.
+- `node tu_chay/cong.js chay` (sẽ `npm ci` vào kho nên không chạy).
+- Soát bảo mật (phiếu ghi "có").
+
+BÀI HỌC:
+- KHOÁ (K3/K4): đếm MỌI chỗ gọi hàm gắn hộ (`hoLuc(`, `hoCuaPhien(`, `.hoId`), mỗi chỗ một ca có hộ ≠ giá trị dự phòng và một đột biến "hằng = dự phòng". Vòng 2 đề xuất phép đếm này nhưng chỉ vá đúng chỗ được nêu; chỗ cùng khuôn ở `giuCho.js:202` sót lại.
+- NGUYÊN TẮC (K6): thêm cửa ghi Cài đặt mới thì chạy cả bài nhật ký `thu_NHATKYCAIDAT1.js`. Bài này không nằm trong `npm test`, nên `--day-du` xanh không chứng minh nó xanh. Nên đưa bài vào bộ kiểm — đó là thêm phép kiểm (được phép), nhưng T1j đang đỏ sẵn trên main, cần một việc riêng.
+- NGUYÊN TẮC (K4): đổi câu SQL sang `${…}` thì kiểm lại các phép quét nguồn (T15a bỏ qua `${…}`) và mọi câu hồ sơ nói "phép X canh chỗ này".
+
+Nguồn: mọi số liệu trên lấy từ code đã đọc và lệnh đã chạy trong lượt này. Bộ nhớ trống, không dùng gì từ bộ nhớ.
+```
+
+### Vòng sửa 3 — đã làm (vòng sửa thứ 3 / tối đa 3; code chạy thật KHÔNG đổi — chỉ ca thử, bài nhật ký, đột biến, hồ sơ)
+Lỗi 1 người soát xếp NẶNG theo định nghĩa (gắn hộ cho tiền) nhưng code ĐÚNG, chỉ thiếu khoá; đây là vòng sửa 3 (LUAT §6.5 cho tối đa 3 vòng sửa —
+chưa tới "hết 3 vòng"), nên sửa luôn trong vòng này, không dừng hỏi.
+1. Lỗi 1 → ca D10: phiên tiền mặt + CK tay tạo 18:55 (hộ 2), chốt 19:00:01 (giờ hộ mặc định 1) → phiên hộ 2, hai đơn hộ 2. Đột biến
+   VS-CHOT-HO-1 (`hoId: 1`) và VS-DON-PHIEN-1 (`phien?.id ? 1 :`) đều BẮT ở D10. Đếm lại MỌI chỗ gắn hộ (K4): `hoLuc(` ở orders / giuCho /
+   kenh / wallets — có ca hộ 2 (D1, E1/D9b, D7, D4); `hoCuaPhien(` ở giuCho chốt (D10), thanh-toan hoàn tay (D9b), thanh-toan vaoVi (tương
+   đương ở 1a — Phát hiện cho 1c); `.hoId` ở orders (D10).
+2. Lỗi 2 → `thu_NHATKYCAIDAT1.js`: bảng `CUA` thêm `ho/duong.js` (4 cửa ghi) → T1o xanh, T1a/T1b/T1j nay canh cửa hộ (BV-NK-DOI-TAY-DAU → ✗ T1b).
+   T1j đỏ sẵn trên gốc (`routes/backup.js POST /restore: 2`): hai lời gọi nhật ký ở hai nhánh loại trừ nhau (sổ tiền `return` / danh mục) →
+   `SO_DAU` ghi 2 như `packages DELETE /:id`. Bài 83/83; gốc 81 · 2 (`bang_chung_do.txt`, `SỐ CA thu_NHATKYCAIDAT1.js: 83`).
+3. Lỗi 3 → T15a đọc thêm hằng `TRUONG_HO` (`ho/duLieu.js`) — cùng cách các hằng cột khác; BV-NK-TEN-COT-HO (bỏ tên `ten_ho_kd`) → ✗ T15a.
+   Câu ở bảng đột biến sửa theo.
+4. Lỗi 4 → A5c đếm đúng một dòng nhật ký `ho:2 · dia_chi`; ca G8a đổi hộ mặc định 1 → 2 đếm đúng một dòng `ho_mac_dinh` + BV-NK-SUA-HO, BV-NK-MAC-DINH.
+5. Lỗi 5 → ca G7b bật lại hộ 3 → 200, đang dùng + VS-BAT-LAI-HO.
+6. Lỗi 6 → ca G0 nhân viên không quyền Cài đặt GET `/pos/ho` → 403 + BV-GET-QUYEN.
+7. Lỗi 7 → ca G7c đổi tay sang hộ 3 rồi tạo phiên QR → 503 `PAYOS_CHUA_CAU_HINH`, không ghi phiên + VS-QR-CHI-HO-2 (`ho === 2`).
+8. Lỗi 8 → mục `## Thử tay trên điện thoại` dưới đây.
+- `dot_bien.py`: bản sao chép thêm `client/src` (bài nhật ký đọc màn Nhật ký) — đối chứng hai bài xanh 65/65, 83/83.
+- Nghi ngờ 1–4, Đơn giản 1–2 → Phát hiện (chữ màn, mã PIN thiếu đã được duyệt ở kế hoạch, `trim` PIN, sort thừa, gom `quaPin`).
+
+## Thử tay trên điện thoại (chủ quán — LUAT §6.4)
+1. Cài đặt › Thông tin quán: kéo xuống hộp **Hộ kinh doanh** — thấy "Hộ 1" đúng tên / MST quán, KHÔNG thấy ô khung giờ (quán mới một hộ).
+2. Bấm **Thêm hộ**, điền tên hộ 2, gõ PIN chủ quán → hộ 2 hiện ra và ô **Khung giờ** xuất hiện; đặt 06:00–12:00 hộ 1, 12:00–19:00 hộ 2,
+   lưu (PIN) — dòng "Đang bán" đổi đúng theo giờ hiện tại. (Thử xong mà chưa làm 1c thì xoá lịch / tắt hộ 2, đừng để chạy thật.)
+3. Lúc hộ 2 đang bán, ở màn Bán hàng chọn trả **QR** → thấy báo "Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản…", không ra mã QR;
+   trả tiền mặt vẫn bình thường.
+
 ## Câu hỏi
 - (đã trả lời) Q1–Q9: chat duyệt ở cuối phiếu (e9d3878). Q10–Q12 (1c) còn chờ chủ quán — phiếu này không làm 1c.
 
@@ -419,3 +586,11 @@ Nguồn: mọi số liệu trên lấy từ code đã đọc và lệnh đã ch�
 - (1a) App KH (kho khác) nhận 503 `PAYOS_CHUA_CAU_HINH` lúc hộ 2 bán — chưa đọc được App xử lý thế nào (CHƯA KIỂM; chat App KH xem ở 1b/1c).
 - (1a → 1c) `thanh-toan.js` `vaoVi` (tiền QR về muộn vào ví) lấy hộ của phiên; ở 1a phiên payos chỉ có ở hộ 1 nên đột biến "hằng 1" tương đương.
   Tới 1c (hộ 2 có cổng QR) cần ca tiền về muộn của phiên hộ 2.
+- (1a, người soát vòng 3) Màn Hộ kinh doanh: quán một hộ, chưa có lịch vẫn ghi "(ngoài khung giờ — hộ mặc định)" — chữ dễ hiểu nhầm khi chưa có
+  khung nào. Không sai logic; đổi chữ khi làm 1b (màn có thêm đầu bill theo hộ).
+- (1a, người soát vòng 3) `quaPin` trả 403 `CAN_PIN_CHU_QUAN` khi thiếu PIN, khác các cửa PIN cũ (400 `PIN_CHU_QUAN_SAI`) — kế hoạch 3.3 đã nêu,
+  chủ quán duyệt. PIN toàn dấu cách (`trim`) chưa có ca — rất nhẹ. `quaPin` ở `ho/duong.js` và `routes/backup.js` gần giống nhau — gom vào
+  `pinChuQuan.js` là việc dọn sau, không ở 1a.
+- (1a, người soát vòng 3) `tinh.js` `hoTheoGio` xếp lại lịch dù lúc lưu đã xếp — giữ (rẻ; phòng lịch cũ / lịch khôi phục từ tệp chưa qua `kiemLich`).
+- (1a) `cong_cu/thu_NHATKYCAIDAT1.js` KHÔNG nằm trong `npm test`: T1j đỏ sẵn trên nhánh chính (`routes/backup.js POST /restore`) mà không ai thấy, và
+  việc này làm T1o đỏ thêm mà `--day-du` vẫn xanh. Vòng sửa 3 sửa cả hai (bài 83/83). Đưa bài vào `kiem_tra_truoc_khi_giao.js` — xem `## Bài học`.
