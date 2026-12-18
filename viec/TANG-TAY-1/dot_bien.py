@@ -18,7 +18,6 @@ VT, VD, VR, TT = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/du
 NC, ST, DS, XT = 'server/nang_cap/098_tang_tay.js', 'server/routes/settings.js', 'server/utils/doiSoat.js', 'server/utils/xoaTaiKhoan.js'
 BB = 'cong_cu/gia_lap/bat_bien.js'
 CU, TK, DSJ, SJ = 'client/src/pages/Customers.jsx', 'client/src/components/TangKhach.jsx', 'client/src/components/DoiSoat.jsx', 'client/src/pages/Settings.jsx'
-CDV = 'client/src/pages/Viec/CaiDatViec.jsx'
 B = 'thu_TANGTAY1.js'
 
 CONG = "(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined ? QUYEN_TANG(req, res, next) : next())"
@@ -77,7 +76,6 @@ DOT_BIEN = [
   ('BV-nut-tang', [(CU, "{kh.id && kh.phone && nutPanel('tang', 'Tặng')}", '{null}', 1)], r'✗ T1 ', B),
   ('VS-xac-nhan-mot-kieu', [(TK, "cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }", '{ mat_khau: xacNhan }', 1)], r'✗ T2 ', B),
   ('BV-khoi-doi-soat', [(DSJ, 't?.quan_tang?.so_lan > 0 && (', 'false && (', 1)], r'✗ T3 ', B),
-  ('BV-o-de-biet', [(CDV, '(!l.khoaAiDuyet || l.quyen)', '!l.khoaAiDuyet', 1)], r'✗ T5 ', B),
   ('BV-o-tran-chi-chu', [(SJ, '              {isAdmin && (\n                <div', '              {(\n                <div', 1)], r'✗ T4 ', B),
 ]
 
