@@ -51,6 +51,11 @@
   - `python3 viec/DONVI-1/dot_bien.py` → đối chứng xanh 65/65 và 83/83; **66 đột biến · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0**.
   - `npm test -- --day-du` → **PASS 245 · FAIL 0 · CẢNH BÁO 2** (thêm 1 phép: `bài chạy thật cong_cu/thu_NHATKYCAIDAT1.js xanh (2.8 s)`); hai cảnh
     báo y như vòng 2 (`packages.js:201`; chú thích số dòng cứng 6 chỗ ở file việc này không đụng).
+- 18.12.2026 — sau **vòng sửa 4** (chat soát thay; code 7f4ab943 `khungLuc` + 5c00b5e2 mô tả quyền, bài ee092155 + 3bdfbea7, đột biến 339cdb79):
+  - `node cong_cu/thu_DONVI1a.js` → **68 đạt · 0 hỏng**; gốc e9d3878 → 2 · 66. `node cong_cu/thu_NHATKYCAIDAT1.js` → **83 đạt · 0 hỏng**; gốc → 81 · 2.
+  - `python3 viec/DONVI-1/dot_bien.py` → đối chứng xanh 68/68 và 83/83; **73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+  - `npm test -- --day-du` → **PASS 245 · FAIL 0 · CẢNH BÁO 2**; hai cảnh báo y như vòng 2–3 (`packages.js:201`; chú thích số dòng cứng 6 chỗ
+    ở file việc này không đụng). Vòng sửa 4 không đụng `client/src/` → không build lại.
 
 ### Chỗ vá → đột biến (cổng A17 / A18)
 | Chỗ vá | Đột biến |
@@ -835,3 +840,78 @@ Từ lần soát bảo mật tới HEAD, code chạy thật chỉ đổi: một 
 Ca G0b (vòng 4) khoá đúng điều báo cáo ghi ở mục dưới ngưỡng: quản lý có `manage_settings` thử được PIN chủ quán ở Đổi hộ ngay (bộ đếm 5 lần / 15 phút dùng chung).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo (CLAUDE.md §7)
+```
+VIỆC:        DONVI-1 — phần 1a: nhiều hộ kinh doanh, hộ đang bán đổi theo khung giờ; mọi đơn / phiên / tiền vào ví gắn ho_id
+ĐÃ SỬA:      server/nang_cap/099_ho_kinh_doanh.js — bảng pos_ho_kd + cột ho_id ở pos_orders, pos_phien_thanh_toan, pos_balance_transactions
+             server/ho/{tinh,duLieu,duong}.js — lịch khung giờ (kiemLich, khungLuc, hoTheoGio, hanDoiTay), đọc cấu hình, cửa /api/pos/ho
+             server/routes/orders.js — đơn ghi ho_id (hộ của phiên, không phiên thì theo giờ máy chủ)
+             server/utils/giuCho.js — phiên ghi ho_id; khoá QR khi hộ đang bán ≠ 1 (503 PAYOS_CHUA_CAU_HINH); chotPhien theo hộ của phiên
+             server/routes/wallets.js, thanh-toan.js, server/kenh/duLieu.js — tiền vào ví / hoàn / đơn sàn gắn ho_id
+             server/routes/settings.js — cửa Cài đặt chung không ghi khoá ho_* (403 KHOA_RIENG)
+             server/routes/backup.js — khôi phục máy đang bán giữ khoá hộ; máy trống nhận theo tệp
+             server/utils/nhatKyCaiDat.js (tên cột), danhSachQuyen.js (mô tả quyền), server/index.js (gắn /api/pos/ho)
+             client/src/pages/CaiDat/HoKinhDoanh.jsx, Settings.jsx, utils/api.js + client/dist — hộp Hộ kinh doanh ở Cài đặt › Thông tin quán
+BÀI THỬ:     cong_cu/thu_DONVI1a.js — gốc e9d3878 ĐỎ 2 · 66 (xanh chỉ E1b, E2 — ca phải-không-bị-chặn); HEAD XANH 68 · 0
+             cong_cu/thu_NHATKYCAIDAT1.js — gốc ĐỎ 81 · 2 (T1c, T15a); HEAD 83 · 0 · cong_cu/thu_NDAPI1.js — gốc ĐỎ ở A2 (89 · 1); HEAD 90 · 0
+             đột biến 73 · BẮT 73 · npm test --day-du PASS 245 · FAIL 0 · CẢNH BÁO 2 (2 cảnh báo có sẵn, không ở file việc này)
+ĐÃ RÀ K4:    grep "INSERT INTO pos_orders" server → 2 chỗ (orders.js, kenh/duLieu.js), cả hai gắn hộ
+             grep "INSERT INTO pos_phien_thanh_toan" → 1 chỗ (giuCho.js); grep "hoLuc(" → 4 chỗ, "hoCuaPhien(" → 3 chỗ, mỗi chỗ có ca hộ ≠ 1
+             (trừ thanh-toan.js vaoVi — tương đương ở 1a, ghi Phát hiện cho 1c); grep "congQr()\|taoPhien(" → mọi đường QR qua một cổng khoá
+             grep "lich.find(" server → 1 chỗ (khungLuc), hoTheoGio + hanDoiTay cùng gọi; grep "kiemO(" → 2 chỗ (thêm / sửa hộ), mỗi chỗ ca tên trống
+             grep "router.(get|post|put|delete)(" ho/duong.js → 5 cửa: 3 chỉ chủ quán + PIN, GET và doi-tay quyền Cài đặt — mỗi vai trò một ca
+CHƯA KIỂM:   - thử tay trên điện thoại (3 thao tác ở mục "Thử tay") — hộp Hộ kinh doanh, ẩn / hiện khung giờ, lời báo QR ở Bán hàng
+             - bước nâng cấp 099 trên Turso thật (chỉ chạy trên kho thử SQLite); đua ghi trên Turso cho phép kiểm lại trong giao dịch
+             - webhook Tingee thật (bài dùng SePay giả); App KH (kho khác) xử lý 503 PAYOS_CHUA_CAU_HINH thế nào
+             - lich [null] từ tệp sao lưu sửa tay làm hoTheoGio ném lỗi — chưa chặn (Phát hiện); PIN toàn dấu cách chưa có ca
+             - lần soát cuối do chat soát thay (LUAT §6.5) — vòng sửa 4 KHÔNG có agent soát độc lập soát lại
+             - phần 1b (hoá đơn / đối soát theo hộ, App KH) và 1c (tài khoản nhận tiền mỗi hộ, chờ Q10) chưa làm — đừng bật hộ 2 thật trước 1c
+GIT:         (dòng git log --oneline -2 ở mục Cổng bên dưới, lúc kiểm cuối)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Nghiệm thu 1a — đếm từng mục (17 / 17 có bằng chứng; bảng "Nghiệm thu phần 1a" ở trên + ca vòng sửa 4)
+1. NT1 danh sách hộ, hộ 1 = dữ liệu cũ — A1, A1b, A2, A2a–f, A5, A5b, A5c, A5d.
+2. NT1 tài khoản / cổng (phần 1a chỉ khoá) — A3, E1, E3.
+3. NT2 khung giờ liền / không hở / không chồng / không qua đêm — B5–B7, B10, B12, B13.
+4. NT2 ngoài khung → hộ mặc định; 19:00:01 → mặc định — B3, B4.
+5. NT2 khung giờ chỉ hiện khi ≥ 2 hộ — `HoKinhDoanh.jsx` (đọc code; thử tay bước 1–2).
+6. NT2 đổi tay cần PIN, có hạn, ghi nhật ký — C0–C5, G6, G6b, G0b.
+7. Q5 chỉ chủ quán + PIN thêm / sửa / tắt hộ và lịch — A2a, A2b, B11, G1, A5, G3–G5, G7, G7b, G8, A4, A4c, A5d.
+8. Q5 xem hộ cần quyền Cài đặt — G0 (không quyền 403), G0b (quản lý có quyền 200).
+9. NT3 mọi đơn gắn hộ (quầy, App, sàn, nạp ví, gói) — D1, D4, D7, D9, D9b.
+10. NT3 phiên mang hộ lúc TẠO — D2, D2b, D3, D6, D10.
+11. NT3 đơn / phiên cũ = hộ 1 — D5, D8.
+12. NT4 khoá QR hộ ≠ 1 (mọi hộ, quầy lẫn App) — E1, E1b, E2, E3, G7c.
+13. Ca bắt buộc 11:59:59 / 12:00:00 / phiên 11:59:59 thu 12:00:01 — B1, B2, D1, D2b, D3.
+14. Nhật ký Cài đặt cho mọi cửa ghi hộ — A2, A5c, B8, C3, G8a + `thu_NHATKYCAIDAT1` T1a/T1b/T1o, T15a.
+15. Sao lưu không làm đổi hộ đang bán; máy trống nhận theo tệp — F1, F2, G10.
+16. Quán một hộ (dữ liệu cũ) chạy như cũ — `npm test --day-du` PASS 245 · FAIL 0 · CẢNH BÁO 2, E1b, E2.
+17. Đột biến mỗi vế chặn — 73 · BẮT 73.
+Thuộc 1b / 1c, không tính cho 1a: hoá đơn theo hộ, NT5 đối soát theo hộ, NT6 App KH, tài khoản nhận tiền mỗi hộ.
+
+## Bài học
+Sự cố gom từ việc này: 3 vòng soát KHÔNG ĐẠT + lần soát cuối (đều thiếu ca, code chạy thật đúng trừ vòng 1); bộ kiểm bỏ sót bài nhật ký
+(T1j đỏ sẵn trên nhánh chính); người gác chặn 44 lệnh (B-PHANTICH 13, B-CD-VITRI 10, CC-LA 5, B-CHUONGTRINH 5, B-BIMAT-CHU 5, B-DICHCHU 2,
+GIT-TUYCHON 1, GIT-LENH 1, B-MANOI 2 — theo nhật ký người gác); kho nông làm 2 bài cũ đỏ oan.
+
+KHOÁ
+1. (đã làm, trong Phạm vi) `kiem_tra_truoc_khi_giao.js` chạy `cong_cu/thu_NHATKYCAIDAT1.js` (b8131579): bài canh nhật ký Cài đặt nằm ngoài
+   `npm test` nên T1j đỏ trên nhánh chính mà không ai thấy, và cửa `ho/duong.js` chưa vào bảng cũng không ai thấy. Đỏ trước: bài trên gốc 81 · 2.
+2. (đề xuất, ngoài Phạm vi — `tu_chay/`) Phép cổng: cửa có `checkPermission(X)` mà không có ca nào dùng người KHÔNG phải chủ quán có quyền X →
+   cảnh báo. Ca đỏ: DONVI-1 trước vòng sửa 4 (đột biến `checkPermission` → `chiChuQuan` SỐNG ở `GET /`, `POST /doi-tay`).
+3. (đề xuất, ngoài Phạm vi — `tu_chay/`) `dot_bien.py` chạy theo tên báo HỎNG khi neo khớp 0 lần đã có; thêm phép "mọi neo đột biến của việc
+   đang mở khớp đúng số lần trên HEAD" vào cổng — đổi `tinh.js` sang `khungLuc` làm 2 neo cũ chết, chỉ bắt được vì mình chạy lại.
+
+NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, chat soát duyệt)
+1. K5 — Đã gây: DONVI-1 bốn vòng soát chỉ thử chủ quán và nhân viên không quyền; quản lý có quyền Cài đặt (đường hợp lệ Q4) không có ca.
+   Dấu hiệu: cổng quyền nhận hơn một vai trò. Chặn: ca "vai trò hẹp nhất được phép → 200" + đột biến siết quyền.
+2. K3 — Đã gây: kiểm dạng giờ "Từ" có ca, "Đến" không; trần `KHUNG_TOI_DA` 24 và giờ 23 không ca ngay trên. Chặn: cặp trường thì mỗi trường một
+   ca sai dạng; trần có tên thì ca ngay trên + ngay dưới.
+3. K4 — Đã gây: đổi bảng ngoại lệ `SO_DAU` mà tên ca T1j còn kể ngoại lệ cũ; Phát hiện ghi `hoTheoGio` trong khi hàm xếp là `hanDoiTay`.
+   Chặn: đổi bảng ngoại lệ thì sửa tên ca kể ngoại lệ; Phát hiện về một hàm thì trích hàm + dòng vừa đọc.
+
+BỎ
+1. Người gác chặn lệnh ghép / `cd` giữa lệnh / `until` / công cụ bộ nhớ — đều do mình viết lệnh sai khuôn luật đã ghi, làm lại đúng khuôn là qua; không cần luật mới.
+2. Kho nông (`git` không thấy commit cũ) làm `thu_BH2` G1, `thu_SAOLUUDEM1` B3 đỏ oan — bước 1.3 của `/lam-viec` đã có `--unshallow`; một lần.
