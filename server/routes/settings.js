@@ -28,6 +28,7 @@ const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
+const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
@@ -178,6 +179,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     // THONG-BAO-KM-1 (Q9): mốc "công tắc thông báo vừa bật lại" chỉ máy chủ ghi; khoá tbkm_* (trần tin, giờ yên lặng — chủ quán 10.12 câu 2) chỉ chủ quán, phải hợp lệ.
     if (KHOA_TB_BAT_LAI in settings) {
       return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+    // DONVI-1a: lịch tự đổi hộ / hộ mặc định / đổi tay CHỈ ghi qua /api/pos/ho (chủ quán + PIN) — cửa này không lách được PIN
+    if (KHOA_HO.some((key) => key in settings)) {
+      return res.status(403).json({ success: false, error: 'Hộ kinh doanh và khung giờ sửa ở Cài đặt › Thông tin quán (cần PIN chủ quán)', code: 'KHOA_RIENG' });
     }
     const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
     if (khoaTbkm.length && req.user.role !== 'owner') {
