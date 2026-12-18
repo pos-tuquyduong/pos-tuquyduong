@@ -43,7 +43,7 @@ const QUYEN = [
     'Cài đặt › Chữ gửi khách: chữ trên bill / tem, nội dung chuyển khoản trong QR, dòng giảm ở màn khách (CHU-KHACH-1)', 0, 0),
   q('xem_nhat_ky_cai_dat', 'Nhân viên & cài đặt', 'Xem nhật ký Cài đặt', 'Quản lý › Nhật ký Cài đặt: ai đổi gì, lúc nào (khôi phục: chỉ chủ quán + PIN). Chỉ Quản lý', 0, 0),
   q('manage_settings', 'Nhân viên & cài đặt', 'Cài đặt quán',
-    'Giờ mở cửa, Âm thanh, Giao hàng, In bill & tem, logo hoá đơn, Màn khách, Quảng cáo App, Giờ vàng, Quà khách mới, dòng Cổng QR; '
+    'Giờ mở cửa, xem hộp Hộ kinh doanh + nút Đổi hộ ngay (cần PIN chủ quán), Âm thanh, Giao hàng, In bill & tem, logo hoá đơn, Màn khách, Quảng cáo App, Giờ vàng, Quà khách mới, dòng Cổng QR; '
     + 'nút Lưu ở Điểm thưởng / Hạng / Mẫu voucher; Kho › In phiếu kho, số phần topping tối đa, cột "Voucher KH mới" ở Giá bán. '
     + 'Lưu cài đặt chung: chỉ Quản lý dù Nhân viên được tick', 0, 0),
 ];
