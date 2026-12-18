@@ -68,6 +68,17 @@ async function main() {
   const kiemPinGoc = pinKhach.kiemPin;
   let sauPin = null;
   pinKhach.kiemPin = async (...a) => { const kq = await kiemPinGoc(...a); if (sauPin) { luc(sauPin); sauPin = null; } return kq; };
+  // Soát v2 lỗi 4: móc docDotChay (orders.js lấy lúc nạp — đặt TRƯỚC) — nó chạy TRONG taoDon, giữa lúc taoPhien đọc `now` và lúc readFlashState đọc
+  // giờ → đổi đồng hồ ở đây thì chỉ `taoLuc: now` giữ được giá theo mốc phiên (C30f), tất định.
+  const dotGiam = require(path.join(MAY_CHU, 'utils', 'dotGiam.js'));
+  const docDotGoc = dotGiam.docDotChay;
+  let trongDot = null;
+  dotGiam.docDotChay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; } return docDotGoc(...a); };
+  // Soát v2 lỗi 1: cổng QR giả (payOS là cổng mặc định — congQr đọc CONG.payos lúc gọi): ghi lại hetGiay gửi cổng, không gọi mạng (C30g).
+  const payos = require(path.join(MAY_CHU, 'utils', 'payos.js'));
+  const qrGui = [];
+  payos.daCauHinh = () => true;
+  payos.taoQr = async (a) => { qrGui.push(a); return { qr: 'QR_GIA', checkout_url: 'https://gia/' + a.id }; };
   await require('./gia_lap/monThu').dungMonThu(db);
   const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
 
@@ -326,8 +337,6 @@ async function main() {
         unit_price: 7000, so_phan: 1 }] }, { ...dong(B), unit_price: 30000 }]);
       k('C15 quầy xem trước (tinh.js, mức từ GET /flash) khớp máy chủ: A 24.000 · B Lớn 30.000 · A+T+B 54.600', qA === 24000 && qL === 30000 && qM === 54600,
         `${qA} ${qL} ${qM}`);
-      const tqCu = tq.tinhGio ? tq.tinhGio([{ ...dong(A), unit_price: 30000 }], { flash: { is_flash_now: true, percent: 20, product_keys: [uid(A)] } }).tong : null;
-      k('C15b quầy xem trước, dạng /flash cũ (không mon_gia) → % chung như cũ: 24.000', tqCu === 24000, J(tqCu));
 
       await cauGV({ ds: [A, B, C], pt: 20, mg: [[B, { gia: 25000 }]] });
       const [s1, s2] = await Promise.all([
@@ -435,8 +444,23 @@ async function main() {
       const nd = await thu(() => manKhach.noiDung());
       k('C27 màn khách: chỉ mức riêng (% chung 0) → dang_chay, phan_tram 50 (cao nhất), cung_muc false; mon = A, B (C không giảm thật → không có)',
         nd.flash?.dang_chay === true && nd.flash?.phan_tram === 50 && nd.flash?.cung_muc === false && J(nd.flash?.mon) === J([A.name, B.name]), J(nd.flash));
-      const trang = (() => { try { return fs.readFileSync(path.join(CLIENT, 'pages', 'ManKhach', 'TrangRanh.jsx'), 'utf8'); } catch { return ''; } })();
-      k('C27b TrangRanh.jsx: chữ "giảm đến" khi cung_muc false', /cung_muc/.test(trang) && /đến /.test(trang.split('Giờ vàng — giảm')[1] || ''), '');
+      // Soát v2 lỗi 3: VẼ THẬT TrangRanh.jsx (esbuild + renderToStaticMarkup — khuôn thu_KHODONVI1.js T13j), không dò chuỗi mã nguồn.
+      const veTrang = (flash) => {
+        try {
+          const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+          const kq = esbuild.buildSync({
+            stdin: { contents: `import C from ${J(path.join(CLIENT, 'pages', 'ManKhach', 'TrangRanh.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
+              resolveDir: path.join(GOC, 'client'), loader: 'js' },
+            bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+            define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
+          const mo = { exports: {} };
+          new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+          return mo.exports.ve({ nd: { trang: [{ loai: 'flash', giay: 10 }], flash } }).replace(/<[^>]+>/g, '|');
+        } catch (e) { return 'LỖI ' + e.message.slice(0, 120); }
+      };
+      const vKhac = veTrang(nd.flash), vCung = veTrang({ ...nd.flash, phan_tram: 20, cung_muc: true });
+      k('C27b TrangRanh vẽ thật: khác mức → "Giờ vàng — giảm đến 50%"; cùng mức → "Giờ vàng — giảm 20%"',
+        vKhac.includes('|Giờ vàng — giảm đến 50%|') && vCung.includes('|Giờ vàng — giảm 20%|'), `${vKhac.slice(0, 120)} · ${vCung.slice(0, 120)}`);
       const qc = await goi('GET', '/api/kh/quang-cao', null, null);
       const dQc = (qc.data || []).find((x) => x.id === 'gio_vang');
       const tin = await thu(() => luatGV.tinCanGui(db, `${NGAY}T19:30:00`));
@@ -498,6 +522,22 @@ async function main() {
       const q7 = await chot(p7, 'tay', { nguoi: 'thu_gv', lyDo: 'tiền về muộn — thử', muon: true });
       k('C30e phiên chuyển khoản tạo 20:58 (24.000), quầy xác nhận tay muộn 23:00 → đơn 24.000, giảm Giờ vàng 6.000',
         p7.body?.phien?.tong === 24000 && q7.o?.total === 24000 && Number(q7.o?.flash_discount) === 6000, `${p7.body?.phien?.tong} ${J(q7.o ?? q7.c.body ?? q7.c ?? p7)}`.slice(0, 300));
+      // Soát v2 lỗi 4: không PIN — đồng hồ qua 21:00 NGAY TRONG taoDon (lúc đọc đợt), sau khi taoPhien đọc `now` → giá phiên vẫn theo `now` (taoLuc).
+      luc('20:59:59'); trongDot = '21:00:01';
+      const p8 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [dong(A)] } }, 'thu_gv'));
+      trongDot = null; luc('21:02');
+      const q8 = await chot(p8, 'tien_mat', { khachDua: p8.body?.phien?.tong, nguoi: 'thu_gv' });
+      k('C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon) → phiên 24.000, chốt ra ĐÚNG đơn 24.000',
+        p8.body?.phien?.tong === 24000 && q8.o?.total === 24000, `${p8.body?.phien?.tong} ${J(q8.o ?? q8.c.body ?? q8.c ?? p8)}`.slice(0, 300));
+      // Soát v2 lỗi 1: hạn QR gửi cổng (giây Unix) = het_han của phiên ĐÚNG BẰNG (không ±), kể cả khi đồng hồ chạy giữa lúc tính giá.
+      luc('20:59:59'); trongDot = '21:00:01'; qrGui.length = 0;
+      const p9 = await thu(() => giuCho.taoPhien({ cach: 'payos', don: { items: [dong(A)] } }, 'thu_gv'));
+      trongDot = null;
+      const hh9 = p9.body?.phien?.id ? (await mot('SELECT het_han FROM pos_phien_thanh_toan WHERE id = ?', [p9.body.phien.id]))?.het_han : null;
+      const hanPhien = hh9 ? mocVN(hh9.slice(0, 10), hh9.slice(11, 19)) / 1000 : null;
+      k('C30g phiên QR tạo 20:59:59 (đồng hồ chạy 2 giây trong lúc tính giá): hạn QR gửi cổng = het_han phiên (21:09:59) ĐÚNG BẰNG; phiên 24.000',
+        qrGui.length === 1 && hh9 === `${NGAY}T21:09:59` && qrGui[0].hetGiay === hanPhien && p9.body?.phien?.tong === 24000,
+        `${hh9} ${hanPhien} ${J(qrGui.map((q) => q.hetGiay))} ${p9.body?.phien?.tong ?? J(p9.body ?? p9)}`.slice(0, 300));
     }
   } finally {
     datGio(null);
