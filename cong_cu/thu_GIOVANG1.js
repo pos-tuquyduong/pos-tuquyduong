@@ -168,6 +168,14 @@ async function main() {
       k('C1 lưu A 20 % · B giá còn lại 25.000 → 200; GET /flash mon_gia A pt 20, B gia 25.000 tru 5.000 (30.000 − 25.000), co_giam true',
         c1.status === 200 && f1.mon_gia?.[uid(A)]?.pt === 20 && f1.mon_gia?.[uid(B)]?.gia === 25000 && f1.mon_gia?.[uid(B)]?.tru === 5000 && f1.co_giam === true,
         `${moTa(c1)} · ${J(f1.mon_gia)} · ${f1.co_giam}`);
+      // Soát v1 lỗi 4: giá gốc CHỈ đọc khi Giờ vàng bật — tắt → B goc / tru null, co_giam false; bật lại → goc 30.000 (đối chứng cùng ca).
+      await datCaiDat('flash_enabled', 'false');
+      const f1t = (await goi('GET', '/api/pos/flash')).data || {};
+      await datCaiDat('flash_enabled', 'true');
+      const f1b = (await goi('GET', '/api/pos/flash')).data || {};
+      k('C1b Giờ vàng TẮT → B { gia 25.000, goc null, tru null }, co_giam false; BẬT lại → B goc 30.000',
+        f1t.mon_gia?.[uid(B)]?.gia === 25000 && f1t.mon_gia?.[uid(B)]?.goc === null && f1t.mon_gia?.[uid(B)]?.tru === null && f1t.co_giam === false
+        && f1b.mon_gia?.[uid(B)]?.goc === 30000 && f1b.co_giam === true, `${J(f1t.mon_gia)} ${f1t.co_giam} · ${J(f1b.mon_gia)} ${f1b.co_giam}`);
       const truoc = await docCaiDat('flash_mon_gia');
       const sai = [['pt 0', { pt: 0 }], ['pt 91', { pt: 91 }], ['pt 1,5', { pt: 1.5 }], ['pt "20" chuỗi', { pt: '20' }], ['gia 0', { gia: 0 }],
         ['gia −1', { gia: -1 }], ['gia 1,5', { gia: 1.5 }], ['cả pt lẫn gia', { pt: 20, gia: 25000 }], ['mục rỗng', {}], ['mục là số', 20]];
