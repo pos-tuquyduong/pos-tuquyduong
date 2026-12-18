@@ -1,5 +1,5 @@
 TANG-TAY-1 — bằng chứng ĐỎ trên code GỐC (chưa vá)
-Gốc = commit 98a6fd0 (bài thử + danh sách bài cũ đã sửa, CHƯA có code tang_tay) — cây chép ra nháp bằng git archive; bài thử chép bản ở HEAD (sau sửa T4, N1c).
+Gốc = commit 98a6fd0 (bài thử + danh sách bài cũ đã sửa, CHƯA có code tang_tay) — cây chép ra nháp bằng git archive; bài thử chép bản ở HEAD (siết T4, N1c; thêm N2d2, N3a2, N3k theo soát vòng 1).
 Chạy: cd <nháp>/goc && node cong_cu/<bài>
 
 == cong_cu/thu_TANGTAY1.js (bài MỚI)
@@ -11,6 +11,7 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ N2b chủ quán + PIN tặng A 50 điểm → 200, yêu cầu "duyet" (người làm = chủ quán, lý do) · sổ +50 loại quan_tang, không gắn đơn, "Quán tặng", người ghi = chủ quán  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có null
   ✗ N3j giờ: dòng sổ created_at = xu_ly_luc của yêu cầu, dạng YYYY-MM-DDTHH:mm:ss (getNow, không hậu tố)  — undefined / undefined
   ✗ N2d quản lý CÓ quyền + mật khẩu đăng nhập tặng B 30 → 200 ghi thẳng ("duyet", người làm ql1), sổ B +30 người ghi ql1  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N2d2 quản lý làm thẳng → tom-tat chủ quán có dòng "để biết" tang_tay của yêu cầu đó (người xử lý ql1); tom-tat quản lý không có  — []
   ✗ N2b2 chủ quán tặng A 1 voucher mẫu đang bật → 200; MỘT grant nguồn quan_tang của A, mau_id + nguon_id = yêu cầu, còn dùng  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có null
   ✗ N4a Đối soát hôm nay "Quán tặng" ngay sau 3 lần đầu = { so_lan 3, diem 80 (50 + 30), so_voucher 1 }, danh sách 3 dòng người làm chu · ql1 · chu, có lý do
   ✗ N2e quản lý KHÔNG quyền gọi thẳng (mật khẩu đúng / sai) → 403 PERMISSION_DENIED TRƯỚC mật khẩu · gửi PIN chủ quán → 403 KHONG_CO_QUYEN · không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP
@@ -29,12 +30,14 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ N2k mẫu bị tắt GIỮA lúc xin và lúc duyệt → duyệt 400 MAU_KHONG_DUNG_DUOC, rollback: yêu cầu vẫn "cho", không grant, không mã  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 404 · KHONG_THAY · Không thấy yêu cầu
   ✗ N3a thiếu lý do / 2 ký tự (sau khi bỏ khoảng trắng) / 101 ký tự / nhân viên xin không lý do đủ → 400 CAN_LY_DO, không ghi gì  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu khô
   ✗ N3a lý do đúng 3 / đúng 100 ký tự → 200 (ngay trong ngưỡng)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3a2 lý do sai + PIN sai (chủ quán) / mật khẩu sai (quản lý có quyền) → 400 CAN_LY_DO (thân báo trước PIN / mật khẩu), không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu
   ✗ N3b điểm 0 / −5 / 2,5 / "10" (chuỗi) / thiếu → 400 SO_DIEM_SAI · kiểu lạ → 400 · không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_H
   ✗ N3c trần mặc định 100 (kho mới có sẵn "100" ở Cài đặt; xoá dòng → vẫn 100): 100 → 200, 101 → 400 VUOT_TRAN (cả đường xin)  — cài sẵn undefined · HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE ·
   ✗ N3d chủ quán cài trần 20 → 200; tặng 20 → 200, 21 → 400 VUOT_TRAN  — HTTP 200 | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
   ✗ N3d quản lý (có "Cài đặt quán") ghi trần → 403 CHI_CHU_QUAN · chủ quán ghi 0 / 100001 / abc / 2.5 / rỗng → 400 · 100000 (trần trên) → 200  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200
   ✗ N3e bấm hai lần cùng mã lượt bấm → lần 2 200 trung (cùng yêu cầu), sổ ĐÚNG +1 dòng, nhật ký +1 · cùng mã khác thân → 409 KHOA_GUI_DA_DUNG  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loạ
   ✗ N3f đường làm thẳng thiếu mã lượt bấm → 400 KHOA_GUI_SAI, không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3k quản lý gửi lại CÙNG mã sau khi bị tắt quyền → 200 trung (cùng yêu cầu), sổ ĐÚNG +1 · mã MỚI → 403 PERMISSION_DENIED  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không c
   ✗ N3g xin hai lần cho cùng khách → MỘT yêu cầu chờ (lần 2 moi false, cùng id)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có undefined | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có undefined
   ✗ N3g đang có yêu cầu chờ cho khách → chủ quán làm thẳng 409 DANG_CHO_DUYET (không tặng hai lần), không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
   ✗ N3h hai lần duyệt song song → một 200, một 409; sổ G ĐÚNG một dòng +9  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu | HTTP 404 · KHONG_THAY · Không thấy yêu cầu
@@ -51,7 +54,7 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ K5c quyền tặng BẬT cho quản lý không đổi cach_lam của loại cũ (chinh_vi / kim_cuong / huy_gift "Chỉ chủ quán" → xin)  — {"chinh_vi":"xin","kim_cuong":"xin","huy_gift":"xin"}
   ✗ K5d khách đang có yêu cầu CHỈNH VÍ chờ → tặng vẫn 200 (khoá một-yêu-cầu-chờ chỉ theo loại tang_tay)  — HTTP 200 | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
   ✗ K5e chủ quán bật ô tang_tay cho Quản lý ở "Ai được làm gì" → quản lý thành "mat_khau", làm thẳng 200  — HTTP 200
-6 đạt · 48 hỏng
+6 đạt · 51 hỏng
 
 == cong_cu/thu_CANDUYET2.js (bài cũ sửa: C1a, C4 — LUAT §6.7)
   ✗ C1a LOAI đúng 10 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1)  — ["in_gift","phieu_kho","chinh_vi","k
@@ -63,8 +66,8 @@ CAN-DUYET-2: 88 đạt · 2 hỏng · tổng 90 ca
   ✗ G1a 200; ô (không kể dòng chữ) so BẰNG danh sách chốt, đúng thứ tự nhóm  — ["cancel_order","approve_refund","manage_orders","sua_khach","sua_ngay_sinh","cap_hang","xoa_pin_khach","topup_balance","adjust_balance","xac_nhan_ck_tay","refun
 TỔNG: 75 đạt · 2 hỏng
 
-Sau khi vá (HEAD), cùng ba bài: thu_TANGTAY1 54 đạt · 0 hỏng · thu_CANDUYET2 90 đạt · 0 hỏng · thu_QUYENRA1 77 đạt · 0 hỏng
+Sau khi vá (HEAD), cùng ba bài: thu_TANGTAY1 57 đạt · 0 hỏng · thu_CANDUYET2 90 đạt · 0 hỏng · thu_QUYENRA1 77 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_TANGTAY1.js: 54
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
