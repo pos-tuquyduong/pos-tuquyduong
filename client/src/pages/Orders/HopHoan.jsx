@@ -4,10 +4,11 @@
  * Mã lượt bấm: mỗi lần mở hộp một mã, TRỪ khi lần gửi trước của đơn này chưa rõ đã ghi chưa — đánh dấu treo TRƯỚC khi gửi, ở sổ phiên (còn sau F5 /
  * hộp bị gỡ giữa chừng) → hộp mở lại dùng LẠI mã (soMaTreo). Máy chủ đã ghi: cùng thân → trả `trung` (câu vàng, không báo "Đã hoàn", lần bấm sau mã mới);
  * khác thân → 409 KHOA_GUI_DA_DUNG (đóng hộp, tải lại). Đang gửi: nút gửi, nút Thôi và nền đều khoá. Đóng hộp → nơi gọi tải lại khoản / trần (dongHoan).
+ * Trình tự bấm gửi nằm ở hàm thuần bamGui (utils/hoanTien.js) — sửa ở đó, không viết lại ở đây.
  */
 import { useState } from 'react';
-import { hoanApi, khoMaGhi } from '../../utils/api';
-import { TEN_CACH, tien, docSoTien, formMoi, thieuGi, taoGui, soMaTreo, xetTraLoi, CAU_TRUNG } from '../../utils/hoanTien.js';
+import { hoanApi, khoMaGhi, cauDaGhi } from '../../utils/api';
+import { TEN_CACH, tien, formMoi, thieuGi, taoGui, soMaTreo, bamGui } from '../../utils/hoanTien.js';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };
@@ -76,31 +77,17 @@ export function NenHoan({ dang, dong, children }) {
   );
 }
 
-/** order = đơn đang xem · du = dữ liệu hoàn của đơn (taiDuHoan) · xong() = gửi thành công (nơi gọi tải lại chi tiết đơn + đóng hộp). */
-export default function HopHoan({ order, du, laChu, dong, xong }) {
+/** order = đơn đang xem · du = dữ liệu hoàn của đơn (taiDuHoan) · xong() = gửi thành công (nơi gọi tải lại chi tiết đơn + đóng hộp) · taiLai() = đọc lại
+ *  khoản / trần, hộp vẫn mở (máy chủ trả `trung`). */
+export default function HopHoan({ order, du, laChu, dong, xong, taiLai }) {
   const [f, setF] = useState(() => formMoi(du, () => maTreo.lay(order.id, hoanApi.maMoi)));
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [vang, setVang] = useState('');
   const [gui] = useState(() => taoGui(hoanApi.xin));
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoi(''); };
-  const bam = async () => {
-    if (thieuGi(f, du, laChu)) return;
-    setDang(true); setLoi(''); setVang('');
-    const cu = maTreo.truoc(order.id, f.ma_gui);
-    const r = await gui(f, order.id, laChu);
-    const viec = xetTraLoi(r);
-    if (viec === 'bo_qua') return;   // lần bấm trước chưa xong — giữ nguyên trạng thái khoá
-    maTreo.sau(order.id, f.ma_gui, r.loi, cu);
-    setDang(false);
-    if (viec === 'da_dung') { baoLoi('Lần hoàn trước của đơn này ĐÃ ghi', 'Xem mục "Đã hoàn" (yêu cầu chờ duyệt ở Việc › Cần duyệt) trước khi hoàn thêm'); dong(); return; }
-    if (viec === 'loi') { setLoi(lyDoLoi(r.loi)); return; }
-    if (viec === 'trung') { setVang(CAU_TRUNG); setF((x) => ({ ...x, ma_gui: hoanApi.maMoi() })); return; }
-    const h = r.kq.hoan;
-    if (h) baoXong(`Đã hoàn ${tien(h.so_tien)} ${(TEN_CACH[h.cach] || '').toLowerCase()} — đơn ${order.code}${h.cach === 'tien_mat' ? ' · bấm "In phiếu chi" ở dòng khoản' : ''}`);
-    else baoXong(`Đã gửi ${du.nguoi_duyet.find((n) => n.username === f.nguoi_duyet)?.ten || f.nguoi_duyet} duyệt hoàn ${tien(docSoTien(f.so))} — duyệt xong tiền mới ra`);
-    xong();
-  };
+  const bam = () => bamGui({ gui, maTreo, maMoi: hoanApi.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi, dong, xong, taiLai, dang: setDang, loi: setLoi, vang: setVang,
+    maGui: (ma) => setF((x) => ({ ...x, ma_gui: ma })) }, f, du, order, laChu);
   return (
     <NenHoan dang={dang} dong={dong}>
       <KhungHoan du={du} laChu={laChu} f={f} dang={dang} loi={loi} vang={vang} doi={doi} gui={bam} dong={dong} />

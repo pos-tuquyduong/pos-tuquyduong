@@ -321,12 +321,13 @@ export default function Orders() {
 
   /** HOAN-TIEN-2b: đóng hộp hoàn (gửi được hay lỗi mạng) → tải lại khoản / trần; hộp mới mang mã lượt bấm mới nên KHÔNG được mở trên số cũ. */
   const dongHoan = () => { setMoHoan(false); handleViewDetail(selectedOrder); };
+  const taiHoan = (id) => taiDuHoan(hoanApi.docDon, id).then((r) => { if (xemHoan.current === r.id) setDuHoan(r); })
+    .catch((e) => baoLoiTu('tải phần hoàn tiền của đơn', e));
 
   const handleViewDetail = async (order) => {
     xemHoan.current = order.id;
     setDuHoan(null);   // HOAN-TIEN-2b: số cũ bỏ ngay — nút Hoàn tiền ẩn tới khi máy chủ trả số mới (khoản vừa ghi đã trừ)
-    taiDuHoan(hoanApi.docDon, order.id).then((r) => { if (xemHoan.current === r.id) setDuHoan(r); })
-      .catch((e) => baoLoiTu('tải phần hoàn tiền của đơn', e));
+    taiHoan(order.id);
     try {
       const token = localStorage.getItem('pos_token');
       const res = await fetchCoHan(`/api/pos/orders/${order.id}`, {
@@ -886,8 +887,8 @@ export default function Orders() {
       )}
 
       {lamLai && <HopLamLai order={lamLai} dong={() => setLamLai(null)} />}
-      {moHoan && selectedOrder && coNutHoan(duHoan, selectedOrder.id) && (
-        <HopHoan order={selectedOrder} du={duHoan} laChu={user?.role === 'owner'} dong={dongHoan}
+      {moHoan && selectedOrder && duHoan?.id === selectedOrder.id && (   // hộp giữ khi trần về 0 (đọc lại sau `trung`) — nút mở hộp vẫn theo coNutHoan
+        <HopHoan order={selectedOrder} du={duHoan} laChu={user?.role === 'owner'} dong={dongHoan} taiLai={() => taiHoan(selectedOrder.id)}
           xong={() => { dongHoan(); loadOrders(); }} />
       )}
 

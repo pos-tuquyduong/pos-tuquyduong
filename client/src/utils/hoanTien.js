@@ -1,7 +1,9 @@
 /**
- * HOAN-TIEN-2b — phép THUẦN của màn quầy hoàn tiền (không import gì — bài thử cong_cu/thu_HOANTIEN2b.js nạp thẳng).
+ * HOAN-TIEN-2b — phép THUẦN của màn quầy hoàn tiền (chỉ import luật mã thuần maGhi.js — bài thử cong_cu/thu_HOANTIEN2b.js nạp thẳng).
  * Màn KHÔNG tính tiền / trần hoàn: số "tối đa", cách được chọn, người duyệt đều do máy chủ trả (server/hoan/duLieu.js docDon); máy chủ kiểm lại mọi thứ.
  */
+import { boMaGhi } from './maGhi.js';
+
 export const TEN_CACH = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', vao_vi: 'Vào tài khoản' };
 
 export const tien = (n) => `${Number(n) < 0 ? '−' : ''}${String(Math.abs(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
@@ -49,8 +51,8 @@ export function motLuot(lam) {
 
 /**
  * Mã lượt bấm còn TREO theo ĐƠN (khuôn api.ghiTien — CHONG-TRUNG-1), ở sổ `kho` ({ doc, luu } — màn truyền sổ phiên của api.js: còn sau F5 / hộp bị gỡ
- * giữa chừng). `truoc`: ĐÁNH DẤU treo TRƯỚC khi gửi (→ mã này đã treo từ trước chưa). `sau`: bỏ khi thành công (cả `trung`), 409 KHOA_GUI_DA_DUNG, hoặc 4xx
- * của lần gửi ĐẦU (máy chủ báo rõ chưa ghi); mất mạng / quá hạn / 5xx / 4xx của lần gửi lại → giữ. Hộp mở lại của đơn đó dùng LẠI mã (`lay`).
+ * giữa chừng). `truoc`: ĐÁNH DẤU treo TRƯỚC khi gửi (→ mã này đã treo từ trước chưa). `sau`: bỏ / giữ theo CHÍNH luật của ghiTien (maGhi.js boMaGhi).
+ * Hộp mở lại của đơn đó dùng LẠI mã (`lay`).
  */
 export function soMaTreo(kho) {
   const k = 'hoan:';
@@ -58,17 +60,38 @@ export function soMaTreo(kho) {
   return {
     lay: (id, maMoi) => kho.doc()[k + id]?.ma || maMoi(),
     truoc: (id, ma) => { const cu = kho.doc()[k + id]?.ma === ma; dat(id, ma); return cu; },
-    sau: (id, ma, loi, cu) => { if (!loi || loi.code === 'KHOA_GUI_DA_DUNG' || (!cu && loi.status >= 400 && loi.status < 500)) dat(id, null); },
+    sau: (id, ma, loi, cu) => { if (boMaGhi(loi, cu)) dat(id, null); },
   };
 }
 
 /** Lượt gửi hộp hoàn → việc của hộp: bo_qua · da_dung (409 — lần trước ĐÃ ghi: đóng hộp, tải lại) · loi · trung (máy chủ: ĐÃ ghi từ lần bấm trước,
  *  không ghi thêm — CHONG-TRUNG-1 Câu 4 B: câu vàng, KHÔNG báo "Đã hoàn", hộp mở, lần bấm sau mã MỚI) · xong. */
 export const xetTraLoi = (r) => (r.boQua ? 'bo_qua' : r.loi?.code === 'KHOA_GUI_DA_DUNG' ? 'da_dung' : r.loi ? 'loi' : r.kq?.trung ? 'trung' : 'xong');
-export const CAU_TRUNG = 'Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Xem mục "Đã hoàn" (yêu cầu chờ duyệt ở Việc › Cần duyệt); hoàn THÊM thì bấm lần nữa.';
+/** Chỉ chỗ xem lần trước: tab Cần duyệt nhân viên không mở được (Viec/index.jsx tabDau), yêu cầu chỉ hiện cho người duyệt được chọn + chủ quán (viec/duLieu.js CHON). */
+export const XEM_DA_HOAN = 'Xem mục "Đã hoàn" của đơn — yêu cầu chưa duyệt chỉ người duyệt được chọn và chủ quán thấy (Việc › Cần duyệt)';
 
 /** Gửi hộp hoàn: một lượt một lúc (motLuot) với thân thanXin. */
 export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));
+
+/** MỘT lần bấm gửi của hộp hoàn — CẢ trình tự (bài thử gọi thật): đánh dấu mã treo TRƯỚC → gửi → bỏ / giữ mã → việc của hộp. h = việc của màn (setState,
+ *  báo, đóng…); h.cauDaGhi = câu `trung` chung của api.js (CHONG-TRUNG-1 Câu 4 B); h.taiLai = đọc lại khoản / trần của đơn. */
+export async function bamGui(h, f, du, order, laChu) {
+  if (thieuGi(f, du, laChu)) return;
+  h.dang(true); h.loi(''); h.vang('');
+  const cu = h.maTreo.truoc(order.id, f.ma_gui);
+  const r = await h.gui(f, order.id, laChu);
+  const viec = xetTraLoi(r);
+  if (viec === 'bo_qua') return;   // lần bấm trước chưa xong — giữ nguyên trạng thái khoá
+  h.maTreo.sau(order.id, f.ma_gui, r.loi, cu);
+  h.dang(false);
+  if (viec === 'da_dung') { h.baoLoi('Lần hoàn trước của đơn này ĐÃ ghi', XEM_DA_HOAN); return h.dong(); }
+  if (viec === 'loi') return h.loi(h.lyDoLoi(r.loi));
+  if (viec === 'trung') { h.maGui(h.maMoi()); h.taiLai(); return h.vang(await h.cauDaGhi(null, `${XEM_DA_HOAN}. Hoàn THÊM thì bấm lần nữa.`)); }
+  const x = r.kq.hoan;
+  if (x) h.baoXong(`Đã hoàn ${tien(x.so_tien)} ${(TEN_CACH[x.cach] || '').toLowerCase()} — đơn ${order.code}${x.cach === 'tien_mat' ? ' · bấm "In phiếu chi" ở dòng khoản' : ''}`);
+  else h.baoXong(`Đã gửi ${du.nguoi_duyet.find((n) => n.username === f.nguoi_duyet)?.ten || f.nguoi_duyet} duyệt hoàn ${tien(docSoTien(f.so))} — duyệt xong tiền mới ra`);
+  h.xong();
+}
 
 const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}/${luc.slice(0, 4)}` : '');

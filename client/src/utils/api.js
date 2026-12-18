@@ -5,6 +5,7 @@
  */
 
 import { ngayVN } from './ngayVN';
+import { boMaGhi } from './maGhi.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/pos';
 
@@ -281,8 +282,7 @@ class ApiClient {
       dat(null);
       return kq;
     } catch (err) {
-      const ro = err.code === 'KHOA_GUI_DA_DUNG' || (!cu?.chuaRo && err.status >= 400 && err.status < 500);
-      dat(ro ? null : { ma, chuaRo: true });
+      dat(boMaGhi(err, cu?.chuaRo) ? null : { ma, chuaRo: true });
       throw err;
     }
   }
