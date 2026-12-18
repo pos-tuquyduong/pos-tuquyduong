@@ -270,6 +270,20 @@ export default function DoiSoat() {
             </div>
           ) : null}
 
+          {t?.quan_tang?.so_lan > 0 && (
+            <div className="card mb-1">   {/* TANG-TAY-1 (Q7): số máy chủ tính từ nhật ký tặng đã duyệt — KHÔNG vào két / Thực thu (không có tiền) */}
+              <b>Quán tặng</b>
+              <div>{t.quan_tang.so_lan} lần · <b>{(t.quan_tang.diem || 0).toLocaleString('vi-VN')}</b> điểm · {t.quan_tang.so_voucher} voucher</div>
+              {t.quan_tang.ds.map((d, i) => (
+                <div key={i} className="text-sm" style={{ color: 'var(--phu)' }}>
+                  {d.luc?.slice(5, 16).replace('T', ' ')} · {d.khach} · {d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} · {d.nguoi_lam}
+                  {d.nguoi_duyet && d.nguoi_duyet !== d.nguoi_lam ? ` (duyệt: ${d.nguoi_duyet})` : ''} · {d.ly_do}
+                </div>
+              ))}
+              {t.quan_tang.ds.length < t.quan_tang.so_lan && <div className="text-sm" style={{ color: 'var(--phu)' }}>… còn {t.quan_tang.so_lan - t.quan_tang.ds.length} lần (chọn kỳ ngắn hơn để xem hết)</div>}
+            </div>
+          )}
+
           {dongDot(t?.dot).length > 0 && (
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
               <b>Giảm theo đợt</b>
