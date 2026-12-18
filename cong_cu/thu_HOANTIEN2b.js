@@ -35,7 +35,7 @@ const VO = {
     export const viecApi = new Proxy({}, { get: (t, ten) => g('viec.' + String(ten)) });
     export const reportsApi = new Proxy({}, { get: (t, ten) => g('reports.' + String(ten)) });
     export const productsApi = { list: g('products.list') };
-    export const khoMaGhi = { doc: () => ({}), luu: () => {} };`,
+    export const khoMaGhi = { doc: () => ({}), luu: () => {} }; export const cauDaGhi = g('cauDaGhi');`,
   'react-router-dom': 'export const useNavigate = () => () => {}; export const Link = () => null; export const useSearchParams = () => [new URLSearchParams(), () => {}]; export const useLocation = () => ({ pathname: "/" });',
 };
 async function napJsx(tep, ten) {
@@ -66,7 +66,7 @@ async function main() {
   let H;
   try { H = await import(pathToFileURL(CL('utils', 'hoanTien.js')).href); } catch (e) { H = {}; }
   const co = (ten) => typeof H[ten] === 'function';
-  k('B0 utils/hoanTien.js nạp được, đủ hàm', ['docSoTien', 'taiDuHoan', 'coNutHoan', 'formMoi', 'thieuGi', 'thanXin', 'taoGui', 'htmlPhieuChi', 'inPhieuChi'].every(co),
+  k('B0 utils/hoanTien.js nạp được, đủ hàm', ['docSoTien', 'taiDuHoan', 'coNutHoan', 'formMoi', 'thieuGi', 'thanXin', 'taoGui', 'bamGui', 'htmlPhieuChi', 'inPhieuChi'].every(co),
     js(Object.keys(H)));
   const goiH = (ten, ...a) => (co(ten) ? thu(() => H[ten](...a)) : `không có ${ten}`);
 
@@ -195,17 +195,43 @@ async function main() {
     && js(r7e.kho) === '{"x":{"ma":"KHAC","chuaRo":true},"hoan:5":{"ma":"M5","chuaRo":true}}', js(r7e));
   const tl = co('xetTraLoi') ? [{ boQua: true }, { loi: { code: 'KHOA_GUI_DA_DUNG' } }, { loi: { code: 'VUOT_TRAN' } }, { kq: { success: true, trung: true, hoan: { id: 1 } } },
     { kq: { success: true, hoan: { id: 1 } } }, { kq: { success: true, yeu_cau: { id: 2 } } }].map(H.xetTraLoi) : null;
-  const hVang = typeof H.CAU_TRUNG === 'string' ? chu(ve(HH, 'KhungHoan', pKhung({ vang: H.CAU_TRUNG }))) : '';
-  k('B7g máy chủ trả `trung` (ĐÃ ghi từ lần bấm trước — CHONG-TRUNG-1 Câu 4 B) → KHÔNG "Đã hoàn": câu vàng trong hộp; bỏ qua · 409 · lỗi · trung · xong · gửi duyệt',
-    js(tl) === '["bo_qua","da_dung","loi","trung","xong","xong"]' && hVang.includes('Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm'), `${js(tl)} ${hVang.slice(0, 80)}`);
-  const hhT = doc('pages', 'Orders', 'HopHoan.jsx'), apiT = doc('utils', 'api.js');
-  k('B7f HopHoan nối: sổ treo = sổ phiên của api.js (khoMaGhi) · mở hộp maTreo.lay(order.id, …) · đánh dấu TRƯỚC khi gửi · sau lượt (không bỏ qua) maTreo.sau · 409 → đóng · trung → câu vàng + mã MỚI, không xong()',
+  const bam = async (r) => {   // bamGui THẬT; việc của màn giả, ghi lại THỨ TỰ gọi
+    const nk = [];
+    const g = (ten) => (...a) => { nk.push([ten, ...a]); };
+    const h = { gui: async () => { nk.push(['gui']); return r; }, maTreo: { truoc: g('truoc'), sau: g('sau') }, maMoi: () => 'MOI', cauDaGhi: async (p, them) => `TRUNG(${p}) ${them}`,
+      baoXong: g('baoXong'), baoLoi: g('baoLoi'), lyDoLoi: (e) => 'LD:' + e.code, dong: g('dong'), xong: g('xong'), taiLai: g('taiLai'), dang: g('dang'), loi: g('loi'), vang: g('vang'),
+      maGui: g('maGui') };
+    await H.bamGui(h, { ...dayDu, ma_gui: 'M1' }, DU, { id: 5, code: 'DH5' }, true);
+    return { viec: nk.map((x) => x[0]).join(','), nk };
+  };
+  const HOAN1 = { id: 1, so_tien: 25000, cach: 'tien_mat' }, D7 = 'dang,loi,vang,truoc,gui,sau,dang';
+  const r7h = co('bamGui') ? { trung: await bam({ kq: { success: true, trung: true, hoan: HOAN1 } }), xong: await bam({ kq: { success: true, hoan: HOAN1 } }),
+    dung: await bam({ loi: { code: 'KHOA_GUI_DA_DUNG', status: 409 } }), loi: await bam({ loi: { code: 'VUOT_TRAN', status: 400 } }), boQua: await bam({ boQua: true }) } : null;
+  const cuoi = (x, ten) => x?.nk.filter((y) => y[0] === ten).pop() || [];
+  const vangTrung = cuoi(r7h?.trung, 'vang')[1] || '';
+  k('B7h bamGui (CẢ trình tự bấm gửi, gọi thật — soát lần 4): đánh dấu treo TRƯỚC khi gửi · trung → mã MỚI + đọc lại khoản / trần + câu vàng cauDaGhi(null, …), KHÔNG "Đã hoàn" / xong / đóng · xong → báo + xong · 409 → báo + đóng · lỗi → lời trong hộp · bỏ qua → giữ khoá',
+    r7h?.trung.viec === `${D7},maGui,taiLai,vang` && r7h.xong.viec === `${D7},baoXong,xong` && r7h.dung.viec === `${D7},baoLoi,dong` && r7h.loi.viec === `${D7},loi`
+    && r7h.boQua.viec === 'dang,loi,vang,truoc,gui' && js(cuoi(r7h.trung, 'truoc')) === '["truoc",5,"M1"]' && cuoi(r7h.trung, 'maGui')[1] === 'MOI'
+    && vangTrung === `TRUNG(null) ${H.XEM_DA_HOAN}. Hoàn THÊM thì bấm lần nữa.` && cuoi(r7h.dung, 'baoLoi')[2] === H.XEM_DA_HOAN && cuoi(r7h.loi, 'loi')[1] === 'LD:VUOT_TRAN'
+    && String(cuoi(r7h.xong, 'baoXong')[1]).startsWith('Đã hoàn 25.000đ tiền mặt — đơn DH5'), js(r7h && Object.fromEntries(Object.entries(r7h).map(([a, b]) => [a, b.viec]))));
+  const hVang = vangTrung ? chu(ve(HH, 'KhungHoan', pKhung({ vang: vangTrung }))) : '';
+  const xem = typeof H.XEM_DA_HOAN === 'string' ? H.XEM_DA_HOAN : '';
+  k('B7g máy chủ trả `trung` (ĐÃ ghi từ lần bấm trước — CHONG-TRUNG-1 Câu 4 B) → KHÔNG "Đã hoàn": câu vàng vẽ trong hộp; lời chỉ chỗ xem đúng người xem được (yêu cầu chưa duyệt: chỉ người duyệt được chọn + chủ quán — soát lần 4); bỏ qua · 409 · lỗi · trung · xong · gửi duyệt',
+    js(tl) === '["bo_qua","da_dung","loi","trung","xong","xong"]' && hVang.includes('TRUNG(null)') && hVang.includes('Hoàn THÊM thì bấm lần nữa')
+    && xem.includes('chỉ người duyệt được chọn và chủ quán thấy') && !xem.includes('yêu cầu chờ duyệt ở'), `${js(tl)} ${hVang.slice(0, 80)} | ${xem}`);
+  const hhT = doc('pages', 'Orders', 'HopHoan.jsx'), apiT = doc('utils', 'api.js'), htT = doc('utils', 'hoanTien.js');
+  let MG = {};
+  try { MG = await import(pathToFileURL(CL('utils', 'maGhi.js')).href); } catch { /* gốc chưa có */ }
+  const bo = typeof MG.boMaGhi === 'function' ? [[undefined, false], [undefined, true], [{ code: 'KHOA_GUI_DA_DUNG', status: 409 }, true], [{ status: 400 }, false], [{ status: 499 }, false],
+    [{ status: 400 }, true], [{ status: 500 }, false], [{ status: 0 }, false], [{ status: 399 }, false]].map(([l, t]) => MG.boMaGhi(l, t)) : null;
+  k('B7i MỘT luật bỏ / giữ mã (utils/maGhi.js boMaGhi): thành công / 409 / 4xx lần đầu → bỏ · 4xx lần gửi lại / 5xx / mất mạng → giữ · api.js ghiTien VÀ hộp hoàn soMaTreo cùng gọi nó (soát lần 4)',
+    js(bo) === '[true,true,true,true,true,false,false,false,false]' && /dat\(boMaGhi\(err, cu\?\.chuaRo\) \? null : \{ ma, chuaRo: true \}\);/.test(apiT)
+    && /sau: \(id, ma, loi, cu\) => \{ if \(boMaGhi\(loi, cu\)\) dat\(id, null\); \}/.test(htT), js(bo));
+  k('B7f HopHoan nối: sổ treo = sổ phiên của api.js (khoMaGhi) · mở hộp maTreo.lay(order.id, …) · bấm = bamGui với gui / maTreo / cauDaGhi / taiLai · Orders: taiLai đọc lại khoản / trần, hộp giữ khi trần về 0',
     /export const khoMaGhi = \{ doc: docMaGhi, luu: luuMaGhi \};/.test(apiT) && /const maTreo = soMaTreo\(khoMaGhi\);/.test(hhT)
     && /formMoi\(du, \(\) => maTreo\.lay\(order\.id, hoanApi\.maMoi\)\)/.test(hhT)
-    && /const cu = maTreo\.truoc\(order\.id, f\.ma_gui\);\s*const r = await gui\(/.test(hhT)
-    && /if \(viec === 'bo_qua'\) return;\s*maTreo\.sau\(order\.id, f\.ma_gui, r\.loi, cu\);/.test(hhT)
-    && /if \(viec === 'da_dung'\) \{[^}]*dong\(\); return; \}/.test(hhT)
-    && /if \(viec === 'trung'\) \{ setVang\(CAU_TRUNG\); setF\(\(x\) => \(\{ \.\.\.x, ma_gui: hoanApi\.maMoi\(\) \}\)\); return; \}/.test(hhT));
+    && /bamGui\(\{ gui, maTreo, maMoi: hoanApi\.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi, dong, xong, taiLai,/.test(hhT)
+    && /<HopHoan [^>]*taiLai=\{\(\) => taiHoan\(selectedOrder\.id\)\}/.test(ord) && /\{moHoan && selectedOrder && duHoan\?\.id === selectedOrder\.id && \(/.test(ord));
   const ham = () => {};
   const nen = typeof HH?.NenHoan === 'function' ? [HH.NenHoan({ dang: true, dong: ham }).props.onClick, HH.NenHoan({ dang: false, dong: ham }).props.onClick] : null;
   k('B8c đang gửi → bấm NỀN không đóng hộp (onClick trống); không gửi → bấm nền đóng (soát lần 3)', !!nen && nen[0] === undefined && nen[1] === ham);
