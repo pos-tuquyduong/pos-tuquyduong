@@ -397,6 +397,10 @@ export function buocThuManKhach({ coSo, trongTK = false, cach, dua = 0, moPhim =
   if (cach === 'tien_mat' && (so(dua) > 0 || moPhim)) return { cach: 'tien_mat', khach_dua: Math.round(so(dua)) };
   return null;
 }
+/** MANKHACH-2b (soát lần 1): bước thu (lần chạm nút thu cuối) sống trong MỘT lần dựng khối thu = một giá trị khoá. Khoá đổi → bỏ bước,
+ * kể cả khi khoá sau đó quay về y cũ (đơn sau cùng giỏ; thêm rồi xoá món): quầy về 0 (ThuTien dựng lại) thì màn khách cũng về giỏ. */
+export const BUOC_THU_TRONG = { khoa: '', buoc: null };
+export function buocThuTheoKhoa(truoc, khoa) { return truoc.khoa === khoa ? truoc : { khoa, buoc: null }; }
 export const NHIP_BAO_THU_MS = 4000;   // quầy nhắc lại bước thu — phải nhỏ hơn SONG_GIAY (10 giây) của máy chủ
 
 /** Thân POST /thanh-toan/phien. PIN chỉ gửi khi có trừ tài khoản (máy chủ kiểm PIN của CHỦ tài khoản bị trừ). */
