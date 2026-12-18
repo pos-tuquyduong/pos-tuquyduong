@@ -189,9 +189,10 @@ async function main() {
     const a2 = await goi('POST', '/pos/ho', { ...hoMoi, pin: PIN });
     const r2 = await dsHo();
     const h2 = (r2.j.ho || []).find((h) => h.id === 2) || {};
-    k('A2 chủ quán + PIN thêm hộ → 200, hộ mới id 2, đọc lại đủ 7 ô, đang dùng; nhật ký Cài đặt có dòng tên hộ',
+    k('A2 chủ quán + PIN thêm hộ → 200, hộ mới id 2, đọc lại đủ 7 ô, đang dùng; nhật ký Cài đặt có dòng "thêm hộ 2" (cửa ho_kd)',
       la(a2, 200) && a2.j.ho?.id === 2 && (r2.j.ho || []).length === 2 && h2.ten_ho_kd === hoMoi.ten_ho_kd && h2.ma_so_thue === hoMoi.ma_so_thue
-      && h2.so_dkhkd === hoMoi.so_dkhkd && h2.ngay_cap_dkhkd === hoMoi.ngay_cap_dkhkd && h2.dang_dung === true && (await soNhatKy('ten_ho_kd')) >= 1,
+      && h2.so_dkhkd === hoMoi.so_dkhkd && h2.ngay_cap_dkhkd === hoMoi.ngay_cap_dkhkd && h2.dang_dung === true
+      && (await dem("SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat WHERE cua = 'ho_kd' AND doi_tuong = 'ho:2' AND khoa = '_tao'")) === 1,
     `${moTa(a2)} ${js(r2.j.ho)}`);
     const cot = await db.query("SELECT name FROM pragma_table_info('pos_ho_kd')").catch(() => []);
     k('A3 bảng pos_ho_kd KHÔNG có cột khoá / bí mật (khoá cổng chỉ ở biến môi trường)',
@@ -215,10 +216,9 @@ async function main() {
       && ch('05:59:59', { lich: LICH, macDinh: 2 }) === 2, `${ch('05:59:59')} ${ch('06:00:00')}`);
 
     const b0 = await lich(LICH, { pin: undefined });
-    const b0n = await lich(LICH, {}, tkNv);
     const b0nv = await goi('PUT', '/pos/ho/lich', { lich: LICH, mac_dinh: 1, pin: PIN }, tkNv);
     k('B11 lưu lịch không PIN → 403 CAN_PIN_CHU_QUAN; nhân viên → 403 CHI_CHU_QUAN', la(b0, 403, 'CAN_PIN_CHU_QUAN') && la(b0nv, 403, 'CHI_CHU_QUAN'),
-      `${moTa(b0)} | ${moTa(b0nv)} | ${moTa(b0n)}`);
+      `${moTa(b0)} | ${moTa(b0nv)}`);
     const b5 = await lich([{ tu: '06:00', den: '12:00', ho: 1 }, { tu: '12:01', den: '19:00', ho: 2 }]);
     k('B5 khung hở 1 phút (12:00 → 12:01) → 400 LICH_HO_HO, câu nêu đúng giờ hở', la(b5, 400, 'LICH_HO_HO') && /12:01/.test(b5.j.error) && /12:00/.test(b5.j.error), moTa(b5));
     const b6 = await lich([{ tu: '06:00', den: '12:00', ho: 1 }, { tu: '11:59', den: '19:00', ho: 2 }]);
@@ -237,7 +237,7 @@ async function main() {
     const b8 = await lich(LICH);
     const r = await dsHo();
     k('B8 lịch đúng → 200; đọc lại đúng 2 khung; nhật ký Cài đặt có dòng ho_lich mới', la(b8, 200) && js(r.j.lich) === js(LICH) && r.j.mac_dinh === 1
-      && (await soNhatKy('ho_lich')) === truoc + 1, `${moTa(b8)} ${js(r.j.lich)}`);
+      && (await soNhatKy('ho_lich')) === truoc + 1, `${moTa(b8)} ${js(r.j.lich)} · nhật ký ${truoc} → ${await soNhatKy('ho_lich')}`);
     const a5 = await goi('PUT', '/pos/ho/2', { dang_dung: false, pin: PIN });
     k('A5 tắt hộ đang có trong lịch → 400 HO_DANG_DUNG (hộ vẫn bật)', la(a5, 400, 'HO_DANG_DUNG') && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dang_dung === true, moTa(a5));
     const a5b = await goi('PUT', '/pos/ho/1', { ten_ho_kd: 'X', pin: PIN });
