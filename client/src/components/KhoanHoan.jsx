@@ -5,7 +5,7 @@
  */
 import { useRef, useState } from 'react';
 import { api, hoanApi } from '../utils/api';
-import { TEN_CACH, tien, inPhieuChi } from '../utils/hoanTien.js';
+import { TEN_CACH, tien, inPhieuChi, motLuot } from '../utils/hoanTien.js';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
 import { taiLieuIn, inQuaIframe } from './InPhieu';
 import { XemAnh } from '../pages/Viec/GiaoViec';
@@ -22,11 +22,10 @@ export function NutKhoan({ h }) {
   const [daGan, setDaGan] = useState(false);
   const [xem, setXem] = useState(false);
   const oTep = useRef(null);
-  const khoa = useRef(false);   // bấm đúp trước khi vẽ lại: lần sau không gọi máy chủ (không ghi thêm lần in)
+  const [luot] = useState(() => motLuot((viec, ...a) => viec(...a)));   // bấm đúp trước khi vẽ lại: lượt sau bỏ qua (không ghi thêm lần in)
   const lam = (viec) => async (...a) => {
-    if (khoa.current) return;
-    khoa.current = true; setDang(true);
-    try { await viec(...a); } finally { khoa.current = false; setDang(false); }
+    setDang(true);
+    if (!(await luot(viec, ...a)).boQua) setDang(false);
   };
   const inPhieu = lam(async () => {
     try { await inPhieuChi(hoanApi.inPhieu, h.id, await tenQuan(), inRa); } catch (e) { baoLoiTu('in phiếu chi', e); }

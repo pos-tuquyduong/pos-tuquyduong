@@ -1,18 +1,22 @@
 /**
  * HOAN-TIEN-2b — hộp "↩ Hoàn tiền" của chi tiết đơn (📦 Đơn). Số "tối đa", cách được chọn, người duyệt: máy chủ trả (GET /hoan/don/:id) — hộp KHÔNG tự
  * tính / chặn trần (máy chủ trả VUOT_TRAN, hộp hiện nguyên lời). Chủ quán gõ PIN → hoàn ngay; người khác chọn người duyệt → yêu cầu vào Cần duyệt.
- * Một hộp = một mã lượt bấm (formMoi): bấm lại sau lỗi mạng không ghi hai lần. Khoá gửi thuần (taoGui) + nút khoá khi đang gửi.
+ * Một hộp = một mã lượt bấm (formMoi): bấm lại TRONG hộp sau lỗi mạng không ghi hai lần. Đóng hộp (dù gửi được hay lỗi) → nơi gọi xoá số cũ và tải lại
+ * khoản / trần (Orders.jsx dongHoan) — mở lại chỉ khi máy chủ trả số mới, mã mới không ghi được khoản thứ hai. Khoá gửi thuần (taoGui) + nút khoá khi đang gửi.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { hoanApi } from '../../utils/api';
 import { TEN_CACH, tien, docSoTien, formMoi, thieuGi, taoGui } from '../../utils/hoanTien.js';
 import { baoXong, lyDoLoi } from '../../components/thongBaoKho.js';
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };
 
-/** Lời máy chủ khi đơn không hoàn được (đơn sàn, đơn chưa thu…). Còn hoàn được / không lời → không vẽ. */
+/** Mã lời máy chủ KHÔNG vẽ ở chi tiết đơn: bill chưa thu (thu ở màn Bán hàng) · đơn đã huỷ / hoàn hết (ke_hoach §9.5: chỉ đơn ĐÃ THU mà tran 0). */
+const KHONG_NOI = ['DON_CHUA_THU', 'DON_KHONG_HOAN_DUOC'];
+
+/** Lời máy chủ khi đơn đã thu mà không hoàn được (đơn sàn, có gói, đơn nạp…). Còn hoàn được / không lời / mã trong KHONG_NOI → không vẽ. */
 export function LyDoKhongHoan({ du }) {
-  if (!du?.khong_hoan) return null;
+  if (!du?.khong_hoan || KHONG_NOI.includes(du.khong_hoan.code)) return null;
   return <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: 8 }}>Không hoàn tiền được: {du.khong_hoan.error}</div>;
 }
 
@@ -66,7 +70,7 @@ export default function HopHoan({ order, du, laChu, dong, xong }) {
   const [f, setF] = useState(() => formMoi(du, hoanApi.maMoi));
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
-  const gui = useRef(taoGui(hoanApi.xin)).current;
+  const [gui] = useState(() => taoGui(hoanApi.xin));
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoi(''); };
   const bam = async () => {
     if (thieuGi(f, du, laChu)) return;

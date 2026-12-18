@@ -37,15 +37,18 @@ export function thanXin(f, orderId, laChu) {
     ...(laChu ? { pin: f.pin } : { nguoi_duyet: f.nguoi_duyet }) };
 }
 
-/** Khoá gửi THUẦN (không đợi React vẽ lại): bấm lần 2 khi lần 1 chưa xong → bỏ qua. → { kq } | { loi } | { boQua }. */
-export function taoGui(goi) {
+/** Khoá THUẦN (không đợi React vẽ lại) cho mọi nút ghi máy chủ: gọi lần 2 khi lần 1 chưa xong → bỏ qua. → { kq } | { loi } | { boQua }. */
+export function motLuot(lam) {
   let dang = false;
-  return async (f, orderId, laChu) => {
+  return async (...a) => {
     if (dang) return { boQua: true };
     dang = true;
-    try { return { kq: await goi(thanXin(f, orderId, laChu)) }; } catch (loi) { return { loi }; } finally { dang = false; }
+    try { return { kq: await lam(...a) }; } catch (loi) { return { loi }; } finally { dang = false; }
   };
 }
+
+/** Gửi hộp hoàn: một lượt một lúc (motLuot) với thân thanXin. */
+export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));
 
 const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}/${luc.slice(0, 4)}` : '');
