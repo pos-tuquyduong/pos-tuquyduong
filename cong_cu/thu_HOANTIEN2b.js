@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ HOAN-TIEN-2b — màn quầy hoàn tiền: hàm thuần THẬT (client/src/utils/hoanTien.js) + thành phần VẼ THẬT (react → HTML tĩnh qua esbuild):
+ *  nút Hoàn ở chi tiết đơn · hộp hoàn (3 cách theo máy chủ, PIN / người duyệt, mã lượt bấm một lần mỗi hộp, khoá khi gửi) · khoản đã hoàn + phiếu chi /
+ *  ảnh biên lai · thẻ Cần duyệt (số TK chỉ khi máy chủ gửi) · dòng Hoàn trả ở Sổ sách / Đối soát / Báo cáo "Hôm nay". Phần máy chủ: thu_HOANTIEN2.js [H39].
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:  node cong_cu/thu_HOANTIEN2b.js   (--goc <thư mục> cho bản sao đột biến)
+ *  Số mong đợi viết TAY. Ca "phải KHÔNG X" có ca đối chứng ngay cạnh (K3).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const iG = process.argv.indexOf('--goc');
+const GOC = path.resolve(iG > 0 ? process.argv[iG + 1] : path.join(__dirname, '..'));
+const CL = (...p) => path.join(GOC, 'client', 'src', ...p);
+const doc = (...p) => { try { return fs.readFileSync(CL(...p), 'utf8'); } catch { return ''; } };
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => { if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); } };
+const muc = (t) => console.log('\n' + t);
+const js = (x) => JSON.stringify(x);
+const chu = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const thu = (f) => { try { return f(); } catch (e) { return 'LỖI: ' + e.message; } };
+
+// ── vỏ thay cho module có tác dụng phụ (api đọc localStorage lúc nạp) — ghi lại lời gọi ──
+const VO = {
+  'utils/api': `const g = (ten) => (...a) => { (globalThis.__H.goi = globalThis.__H.goi || []).push([ten, ...a]); return new Promise(() => {}); };
+    export const api = { get: g('get'), post: g('post'), put: g('put'), delete: g('delete'), request: g('request'), getToken: () => '' };
+    export const hoanApi = { docDon: g('hoan.docDon'), xin: g('hoan.xin'), inPhieu: g('hoan.inPhieu'), ganAnh: g('hoan.ganAnh'), anh: g('hoan.anh'), maMoi: () => 'ma-vo' };
+    export const viecApi = new Proxy({}, { get: (t, ten) => g('viec.' + String(ten)) });
+    export const reportsApi = new Proxy({}, { get: (t, ten) => g('reports.' + String(ten)) });
+    export const productsApi = { list: g('products.list') };`,
+  'react-router-dom': 'export const useNavigate = () => () => {}; export const Link = () => null; export const useSearchParams = () => [new URLSearchParams(), () => {}]; export const useLocation = () => ({ pathname: "/" });',
+};
+async function napJsx(tep, ten) {
+  try {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const khop = (p) => Object.keys(VO).find((kk) => p === kk || p.endsWith(kk));
+    const kq = await esbuild.build({
+      stdin: { resolveDir: path.join(GOC, 'client'), loader: 'js', contents: `import { ${ten.join(', ')} } from ${js(tep)};
+        import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
+        export const ve = (C, p) => renderToStaticMarkup(createElement(C, p)); export { ${ten.join(', ')} };` },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      plugins: [{ name: 'vo', setup(b) {
+        b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+        b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: VO[a.path], loader: 'js' }));
+      } }],
+    });
+    globalThis.__H = {};
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    return mo.exports;
+  } catch (e) { return { loiNap: String(e.message).split('\n').slice(0, 3).join(' | ') }; }
+}
+const ve = (M, ten, p) => { if (!M || !M[ten]) return `KHÔNG CÓ ${ten}${M?.loiNap ? ' — ' + M.loiNap : ''}`; return thu(() => M.ve(M[ten], p)); };
+
+async function main() {
+  console.log('\nTHỬ HOAN-TIEN-2b — màn quầy hoàn tiền (hàm thuần thật + thành phần vẽ thật)');
+  let H;
+  try { H = await import(pathToFileURL(CL('utils', 'hoanTien.js')).href); } catch (e) { H = {}; }
+  const co = (ten) => typeof H[ten] === 'function';
+  k('B0 utils/hoanTien.js nạp được, đủ hàm', ['docSoTien', 'taiDuHoan', 'coNutHoan', 'formMoi', 'thieuGi', 'thanXin', 'taoGui', 'htmlPhieuChi', 'inPhieuChi'].every(co),
+    js(Object.keys(H)));
+  const goiH = (ten, ...a) => (co(ten) ? thu(() => H[ten](...a)) : `không có ${ten}`);
+
+  // ── dữ liệu mẫu đúng dạng máy chủ trả (server/hoan/duLieu.js docDon — KHÔNG có id đơn) ──
+  const NGUOI = [{ username: 'chu', ten: 'Chủ quán', role: 'owner' }, { username: 'ql_a', ten: 'Quản lý A', role: 'manager' }];
+  const DU_SV = { ma_don: 'ORD-20261218-0001', tran: 60000, khong_hoan: null, cach: ['tien_mat', 'chuyen_khoan'], nguoi_duyet: NGUOI, da_hoan: [] };
+  const DU = { ...DU_SV, id: 5 };
+  const DU_VI = { ...DU, cach: ['tien_mat', 'chuyen_khoan', 'vao_vi'] };
+
+  muc('[NT1] Nút "Hoàn tiền" chỉ khi máy chủ trả còn hoàn > 0 — đơn sàn / đã hết không có; dữ liệu gắn đúng đơn');
+  const nut = co('coNutHoan') ? [H.coNutHoan(DU, 5), H.coNutHoan({ ...DU, tran: 0, khong_hoan: { code: 'DON_SAN_KHONG_HOAN', error: 'Đơn sàn' } }, 5),
+    H.coNutHoan({ ...DU, tran: 0, khong_hoan: { code: 'DON_KHONG_HOAN_DUOC', error: 'x' } }, 5), H.coNutHoan(DU, 6), H.coNutHoan(null, 5), H.coNutHoan({ ...DU, tran: 1 }, 5)] : null;
+  k('B1 coNutHoan: còn 60.000 → có · đơn sàn (tran 0) → không · đã hoàn hết → không · dữ liệu của đơn khác → không · chưa tải → không · còn 1đ → có',
+    js(nut) === '[true,false,false,false,false,true]', js(nut));
+  let goiDoc = null;
+  const du1 = co('taiDuHoan') ? await H.taiDuHoan(async (id) => { goiDoc = id; return { ...DU_SV }; }, 5).catch((e) => 'LỖI ' + e.message) : null;
+  k('B1c taiDuHoan gọi máy chủ với id đơn và GẮN id vào kết quả (máy chủ không trả id) → coNutHoan mở nút', goiDoc === 5 && du1?.id === 5 && du1.tran === 60000
+    && co('coNutHoan') && H.coNutHoan(du1, 5) === true, js({ goiDoc, du1 }));
+  const ord = doc('pages', 'Orders.jsx');
+  k('B1b Orders.jsx nối: taiDuHoan(hoanApi.docDon, …) khi mở chi tiết · nút theo coNutHoan(duHoan, selectedOrder.id) · <LyDoKhongHoan · <DaHoan · <HopHoan',
+    /taiDuHoan\(hoanApi\.docDon, /.test(ord) && /coNutHoan\(duHoan, selectedOrder\.id\)/.test(ord) && /<LyDoKhongHoan /.test(ord) && /<DaHoan /.test(ord) && /<HopHoan /.test(ord));
+  const HH = await napJsx(CL('pages', 'Orders', 'HopHoan.jsx'), ['KhungHoan', 'LyDoKhongHoan']);
+  const ly = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0, khong_hoan: { code: 'DON_SAN_KHONG_HOAN', error: 'Đơn sàn — tiền do sàn giữ, không hoàn ở quầy' } } });
+  const lyCon = ve(HH, 'LyDoKhongHoan', { du: DU }), lyNull = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0 } });
+  k('B1d chi tiết đơn không hoàn được → hiện đúng lời máy chủ (đơn sàn); còn hoàn được / không có lời → không vẽ gì',
+    chu(ly).includes('Đơn sàn — tiền do sàn giữ, không hoàn ở quầy') && lyCon === '' && lyNull === '', `${chu(ly).slice(0, 120)} | ${lyCon.slice(0, 60)} | ${lyNull.slice(0, 60)}`);
+
+  muc('[NT2] Hộp hoàn: số tiền "25.000" · lý do · 3 cách THEO MÁY CHỦ · CK bắt số TK · màn KHÔNG tự chặn trần');
+  const so = ['25.000', '25.000đ', '25 000', '25000', '85.001', '25,5', 'abc', '', '0', '-5'].map((s) => goiH('docSoTien', s));
+  k('B2 docSoTien: "25.000" · "25.000đ" · "25 000" · "25000" → 25000 · "85.001" → 85001 · "25,5" / "abc" / "" / "0" / "-5" → null',
+    js(so) === '[25000,25000,25000,25000,85001,null,null,null,null,null]', js(so));
+  const f0 = co('formMoi') ? H.formMoi(DU, () => 'MA-1') : {};
+  const dayDu = { ...f0, so: '25.000', ly_do: 'Khách trả ly', pin: '2468', nguoi_duyet: 'ql_a' };
+  const pKhung = (them) => ({ du: DU, laChu: false, f: dayDu, dang: false, loi: '', doi: () => {}, gui: () => {}, dong: () => {}, ...them });
+  const hKhong = ve(HH, 'KhungHoan', pKhung()), hCo = ve(HH, 'KhungHoan', pKhung({ du: DU_VI }));
+  k('B3 khách không tài khoản (máy chủ trả 2 cách) → KHÔNG "Vào tài khoản"; máy chủ trả 3 cách → có; hiện "tối đa 60.000đ" của máy chủ',
+    !chu(hKhong).includes('Vào tài khoản') && chu(hKhong).includes('Tiền mặt') && chu(hKhong).includes('Chuyển khoản') && chu(hCo).includes('Vào tài khoản')
+    && chu(hKhong).includes('tối đa 60.000đ'), chu(hKhong).slice(0, 200));
+  const ck = { ...dayDu, cach: 'chuyen_khoan' };
+  const t4 = [goiH('thieuGi', ck, DU, false), goiH('thieuGi', { ...ck, so_tk: '0123456789' }, DU, false), goiH('thieuGi', { ...ck, so_tk: '0123456789', ngan_hang: 'VCB' }, DU, false),
+    goiH('thieuGi', { ...dayDu, so: '85.001' }, { ...DU, tran: 85000 }, false), goiH('thieuGi', { ...dayDu, ly_do: '   ' }, DU, false), goiH('thieuGi', { ...dayDu, so: 'abc' }, DU, false)];
+  k('B4 thieuGi: CK thiếu số TK → lời · thiếu ngân hàng → lời · đủ → null · 85.001 trên trần 85.000 → null (máy chủ quyết) · lý do trắng → lời · số sai → lời',
+    typeof t4[0] === 'string' && /tài khoản/.test(t4[0]) && typeof t4[1] === 'string' && t4[2] === null && t4[3] === null && typeof t4[4] === 'string' && typeof t4[5] === 'string', js(t4));
+  const hCk = ve(HH, 'KhungHoan', pKhung({ f: ck }));
+  k('B4b chọn Chuyển khoản → có ô số tài khoản + ngân hàng; Tiền mặt → không', /Số tài khoản/.test(hCk) && /Ngân hàng/.test(hCk) && !/Số tài khoản/.test(hKhong));
+
+  muc('[NT3] Chủ quán PIN làm thẳng · người khác chọn người duyệt · mã lượt bấm MỘT lần mỗi hộp · khoá khi đang gửi');
+  const hChu = ve(HH, 'KhungHoan', pKhung({ laChu: true })), hNv = ve(HH, 'KhungHoan', pKhung()), hRong = ve(HH, 'KhungHoan', pKhung({ du: { ...DU, nguoi_duyet: [] } }));
+  k('B5 chủ quán → ô PIN + "Hoàn ngay", không chọn người duyệt; nhân viên → chọn đúng danh sách máy chủ (Chủ quán, Quản lý A) + "Gửi duyệt", không ô PIN',
+    /PIN chủ quán/.test(hChu) && chu(hChu).includes('Hoàn ngay') && !/<select/.test(hChu) && /<select/.test(hNv) && chu(hNv).includes('Quản lý A')
+    && /value="ql_a"/.test(hNv) && chu(hNv).includes('Gửi duyệt') && !/PIN chủ quán/.test(hNv), chu(hNv).slice(0, 200));
+  k('B5b danh sách người duyệt rỗng → câu "Không có ai duyệt được" và nút gửi KHOÁ', chu(hRong).includes('Không có ai duyệt được')
+    && /<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hRong), chu(hRong).slice(0, 160));
+  const t6 = [goiH('thieuGi', { ...dayDu, pin: '' }, DU, true), goiH('thieuGi', dayDu, DU, true), goiH('thieuGi', { ...dayDu, nguoi_duyet: '' }, DU, false), goiH('thieuGi', dayDu, DU, false)];
+  k('B6 chủ quán không PIN → lời; có PIN → null · nhân viên chưa chọn người duyệt → lời; đã chọn → null', typeof t6[0] === 'string' && t6[1] === null
+    && typeof t6[2] === 'string' && t6[3] === null, js(t6));
+  const b1 = goiH('thanXin', dayDu, 5, false), b2 = goiH('thanXin', { ...dayDu, so: '20.000' }, 5, false), bc = goiH('thanXin', { ...ck, so_tk: '0123 456 789', ngan_hang: 'VCB', ten_tk: 'AN' }, 5, true);
+  const ma2 = co('formMoi') ? [H.formMoi(DU, () => 'A').ma_gui, H.formMoi(DU, () => 'B').ma_gui] : [];
+  k('B7 thanXin: cùng hộp (đổi số giữa chừng) → CÙNG ma_gui "MA-1" · nhân viên gửi nguoi_duyet, không pin · chủ quán gửi pin, không nguoi_duyet · CK có tai_khoan · hai hộp → hai mã',
+    b1?.ma_gui === 'MA-1' && b2?.ma_gui === 'MA-1' && b1.so_tien === 25000 && b2.so_tien === 20000 && b1.order_id === 5 && b1.nguoi_duyet === 'ql_a' && !('pin' in b1)
+    && b1.cach === 'tien_mat' && !('tai_khoan' in b1) && bc?.pin === '2468' && !('nguoi_duyet' in bc) && bc.tai_khoan?.so_tk === '0123 456 789' && bc.tai_khoan.ngan_hang === 'VCB'
+    && js(ma2) === '["A","B"]', js({ b1, b2, bc, ma2 }));
+  const treo = [];
+  const gui = co('taoGui') ? H.taoGui((than) => new Promise((ok, loi) => treo.push({ than, ok, loi }))) : null;
+  let r7 = null;
+  if (gui) {
+    const p1 = gui({ ...dayDu, pin: '1111' }, 5, true);
+    const r2 = await gui({ ...dayDu, pin: '1111' }, 5, true);
+    const soLan = treo.length;
+    treo[0]?.loi(Object.assign(new Error('Chỉ hoàn được tối đa 85.000đ'), { code: 'VUOT_TRAN' }));
+    const r1 = await p1;
+    const p3 = gui({ ...dayDu, so: '20.000' }, 5, true);
+    treo[1]?.ok({ success: true, yeu_cau: { id: 9 } });
+    const r3 = await p3;
+    r7 = { soLan, boQua: r2?.boQua, loi: r1?.loi?.message, code: r1?.loi?.code, ma: treo.map((x) => x.than.ma_gui), kq: r3?.kq?.yeu_cau?.id, n: treo.length };
+  }
+  k('B7b taoGui: bấm lần 2 khi lượt 1 chưa xong → KHÔNG gọi máy chủ (1 lần gọi, lượt 2 bỏ qua) · lượt 1 lỗi → trả NGUYÊN lời máy chủ · bấm lại → gọi được, CÙNG ma_gui',
+    r7?.soLan === 1 && r7.boQua === true && r7.loi === 'Chỉ hoàn được tối đa 85.000đ' && r7.code === 'VUOT_TRAN' && js(r7.ma) === '["MA-1","MA-1"]' && r7.kq === 9 && r7.n === 2, js(r7));
+  const hDang = ve(HH, 'KhungHoan', pKhung({ dang: true })), hMo = ve(HH, 'KhungHoan', pKhung());
+  k('B8 đang gửi → nút gửi KHOÁ + "Đang gửi…"; đối chứng: form đủ, không gửi → nút MỞ', /<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hDang) && chu(hDang).includes('Đang gửi…')
+    && /<button[^>]*id="nut-gui-hoan"/.test(hMo) && !/<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hMo));
+  const hLoi = ve(HH, 'KhungHoan', pKhung({ loi: 'Chỉ hoàn được tối đa 85.000đ' }));
+  k('B7c lời máy chủ (vượt trần) hiện trong hộp đúng chữ', chu(hLoi).includes('Chỉ hoàn được tối đa 85.000đ'));
+
+  muc('[NT4] Thẻ Cần duyệt: số tiền · cách · mã đơn · lý do; số TK CHỈ khi máy chủ gửi; duyệt xong có nút phiếu chi / ảnh từ `hoan`');
+  const HD = await napJsx(CL('pages', 'Viec', 'HopDuyet.jsx'), ['TheHoan']);
+  const y = { id: 3, loai: 'hoan_tien', mo_ta: 'Hoàn 25.000đ chuyển khoản · đơn ORD-1', ly_do: 'Khách trả ly', nguoi_xin: 'nv', xin_luc: '2026-12-18T09:00:00', cho_phut: 3,
+    du_lieu: { so_tien: 25000, cach: 'chuyen_khoan', tai_khoan: '0123456789 · VCB · NGUYEN VAN A', ma_don: 'ORD-1' } };
+  const hY = ve(HD, 'TheHoan', { y }), hY0 = ve(HD, 'TheHoan', { y: { ...y, du_lieu: { ...y.du_lieu, tai_khoan: null } } });
+  k('B9 thẻ hoàn có số TK máy chủ gửi → "Số TK khách: 0123456789 · VCB · …" + số tiền / cách / mã đơn / lý do; máy chủ không gửi → không chữ "Số TK"',
+    chu(hY).includes('Số TK khách: 0123456789 · VCB · NGUYEN VAN A') && chu(hY).includes('Hoàn 25.000đ chuyển khoản · đơn ORD-1') && chu(hY).includes('Khách trả ly')
+    && !chu(hY0).includes('Số TK') && chu(hY0).includes('ORD-1'), `${chu(hY).slice(0, 200)} | ${chu(hY0).slice(0, 100)}`);
+  const hd = doc('pages', 'Viec', 'HopDuyet.jsx');
+  k('B9b HopDuyet: số TK chỉ vẽ ở MỘT chỗ (thẻ chờ — TheHoan); thẻ chờ loại hoàn dùng <TheHoan; duyệt xong loại hoàn giữ r.hoan → <NutKhoan',
+    (hd.match(/tai_khoan/g) || []).length === 1 && /<TheHoan /.test(hd) && /r\.hoan/.test(hd) && /<NutKhoan /.test(hd), String((hd.match(/tai_khoan/g) || []).length));
+
+  muc('[NT5 · NT6 · NT7] Khoản đã hoàn: giờ · cách · số tiền · người duyệt · In phiếu chi (tiền mặt) · ảnh biên lai (CK, chỉ khi duoc_anh) · không bao giờ số TK');
+  const KH = await napJsx(CL('components', 'KhoanHoan.jsx'), ['DaHoan', 'NutKhoan']);
+  const DA = [{ id: 11, so_tien: 25000, cach: 'tien_mat', nguoi: 'chu', luc: '2026-12-18T09:15:00', lan_in: 1, co_anh: false, duoc_anh: true },
+    { id: 12, so_tien: 10000, cach: 'chuyen_khoan', nguoi: 'ql_a', luc: '2026-12-18T10:20:00', lan_in: 0, co_anh: false, duoc_anh: true, tai_khoan: '9988776655 · ACB' }];
+  const hDa = ve(KH, 'DaHoan', { du: { ...DU, da_hoan: DA } }), hDa0 = ve(KH, 'DaHoan', { du: DU });
+  k('B10 danh sách khoản: "09:15 18/12 · Tiền mặt · 25.000đ · duyệt: chu" và "10:20 18/12 · Chuyển khoản · 10.000đ · duyệt: ql_a"; trường tai_khoan lạ KHÔNG vẽ; không khoản → trống',
+    chu(hDa).includes('09:15 18/12 · Tiền mặt · 25.000đ · duyệt: chu') && chu(hDa).includes('10:20 18/12 · Chuyển khoản · 10.000đ · duyệt: ql_a')
+    && !hDa.includes('9988776655') && hDa0 === '', chu(hDa).slice(0, 240));
+  const nk = (h) => chu(ve(KH, 'NutKhoan', { h }));
+  const n11 = [nk(DA[0]), nk(DA[1]), nk({ ...DA[1], co_anh: true }), nk({ ...DA[1], duoc_anh: false }), nk({ ...DA[1], co_anh: true, duoc_anh: false })];
+  k('B11 tiền mặt → "In phiếu chi", không nút ảnh · CK chưa ảnh + được phép → "Gắn ảnh biên lai" · có ảnh → "Xem ảnh" · không duoc_anh → KHÔNG nút ảnh nào',
+    /In phiếu chi/.test(n11[0]) && !/ảnh/i.test(n11[0]) && /Gắn ảnh biên lai/.test(n11[1]) && !/In phiếu chi/.test(n11[1]) && /Xem ảnh/.test(n11[2]) && !/Gắn ảnh/.test(n11[2])
+    && !/ảnh/i.test(n11[3]) && !/ảnh/i.test(n11[4]), js(n11));
+  const P = { id: 11, lan_in: 1, in_lai: null, so_tien: 25000, ma_don: 'ORD-1', ngay_ban: '2026-12-16', ten_khach: 'An', ly_do: '<b>trả</b>', nguoi_xin: 'nv', nguoi_duyet: 'chu',
+    luc: '2026-12-18T09:15:00', in_luc: '2026-12-18T09:16:00', nguoi_in: 'nv' };
+  const t1 = goiH('htmlPhieuChi', P, 'Tứ Quý Đường'), t2 = goiH('htmlPhieuChi', { ...P, lan_in: 2, in_lai: 'IN LẠI · LẦN 2' }, 'Tứ Quý Đường');
+  k('B12 phiếu chi: "PHIẾU CHI" · tên quán · mã đơn · 25.000đ · tiền mặt · người duyệt · hai dòng ký (khách nhận · nhân viên chi); lần 1 KHÔNG "IN LẠI"; lần 2 "IN LẠI · LẦN 2"',
+    ['PHIẾU CHI', 'Tứ Quý Đường', 'ORD-1', '25.000đ', 'Tiền mặt', 'chu', 'Khách nhận', 'Nhân viên chi'].every((s) => chu(t1).includes(s)) && !/IN LẠI/.test(t1)
+    && chu(t2).includes('IN LẠI · LẦN 2'), chu(t1).slice(0, 240));
+  k('B12c chữ người gõ trong phiếu chi được thoát HTML (lý do "<b>trả</b>" không thành thẻ)', typeof t1 === 'string' && !t1.includes('<b>trả</b>') && t1.includes('&lt;b&gt;'));
+  const inRa = [];
+  const ip = co('inPhieuChi') ? await H.inPhieuChi(async (id) => ({ phieu: { ...P, id, lan_in: 2, in_lai: 'IN LẠI · LẦN 2' } }), 11, 'Quán', async (h) => { inRa.push(h); })
+    .catch((e) => 'LỖI ' + e.message) : null;
+  const inRa2 = [];
+  const ip2 = co('inPhieuChi') ? await H.inPhieuChi(async () => { throw Object.assign(new Error('Phiếu chi chỉ cho khoản hoàn tiền mặt'), { code: 'KHONG_PHIEU_CHI' }); }, 12, 'Quán',
+    async (h) => { inRa2.push(h); }).catch((e) => e.code) : null;
+  k('B12b inPhieuChi: hỏi máy chủ TRƯỚC (số lần in của máy chủ — lần 2 ra "IN LẠI · LẦN 2") rồi mới in; máy chủ từ chối → KHÔNG in, lỗi về nơi gọi',
+    inRa.length === 1 && chu(inRa[0]).includes('IN LẠI · LẦN 2') && ip?.lan_in === 2 && ip2 === 'KHONG_PHIEU_CHI' && inRa2.length === 0, js({ n: inRa.length, ip2 }));
+  const kh = doc('components', 'KhoanHoan.jsx');
+  const AN = await napJsx(CL('pages', 'Kho', 'anh.js'), ['ANH_VIEC']);
+  let gioiHan = null;
+  try { gioiHan = Number(eval(/const GIOI_HAN_ANH = ([^;]+);/.exec(fs.readFileSync(path.join(GOC, 'server', 'utils', 'anhMon.js'), 'utf8'))[1])); } catch { /* không đọc được */ }
+  k('B15 ảnh biên lai thu nhỏ bằng ANH_VIEC (giữ khung) có trần = GIOI_HAN_ANH máy chủ (200 KB); KhoanHoan gửi qua hoanApi.ganAnh, xem qua XemAnh lấy hoanApi.anh',
+    gioiHan === 200 * 1024 && AN?.ANH_VIEC?.tran === gioiHan && /thuNhoAnh\(tep, ANH_VIEC\)/.test(kh) && /hoanApi\.ganAnh\(/.test(kh) && /<XemAnh [^>]*lay=\{\(\) => hoanApi\.anh\(/.test(kh),
+    js({ gioiHan, tran: AN?.ANH_VIEC?.tran }));
+  const api = doc('utils', 'api.js');
+  k('B15b hoanApi.ganAnh gửi BYTE ảnh thô (Content-Type theo khối, khuôn xongGiao) tới /hoan/:id/anh', /ganAnh: \(id, khoi\) => api\.request\(`\/hoan\/\$\{id\}\/anh`, \{ method: 'POST', headers: \{ 'Content-Type': khoi\.type \}, body: khoi \}\)/.test(api));
+  const gv = doc('pages', 'Viec', 'GiaoViec.jsx');
+  k('B15c K5: XemAnh nhận `lay` (mặc định viecApi.anhGiao — Giao việc gọi như cũ); lời lỗi (403) vẽ bằng LoiO', /export function XemAnh\(\{ id, dong, lay = viecApi\.anhGiao \}\)/.test(gv)
+    && /lay\(id\)\.then/.test(gv) && /<LoiO loi=\{loi\} \/>/.test(gv));
+
+  muc('[NT8] Hoàn trả theo NGÀY HOÀN — Sổ sách · Đối soát · Báo cáo "Hôm nay" (chỉ vẽ số máy chủ trả)');
+  const SS = await napJsx(CL('components', 'SoSach.jsx'), ['BangSoSach']);
+  const kq = { tu: '2026-12-18', den: '2026-12-18', tien_vao: { tien_mat: 100000, chuyen_khoan: 0, trong_do_nap: 0, trong_do_gift: 0 },
+    ban_hang: { tong_ban: 150000, trong_do_san: 0, thuong_nap_da_dung: 5000, qua_chao_mung_da_dung: 0, hoan_tra: 25000, doanh_thu_that: 120000 },
+    giu_ho: { tien_nap: 0, thuong_nap: 0, qua_chao_mung: 0 } };
+  const hSs = chu(ve(SS, 'BangSoSach', { kq }));
+  k('B13 Sổ sách có dòng "Hoàn trả (theo ngày hoàn) −25.000đ" giữa thưởng / quà và "Doanh thu thật 120.000đ" (150.000 − 5.000 − 25.000 = 120.000 — số máy chủ)',
+    /Hoàn trả \(theo ngày hoàn\) −25\.000/.test(hSs) && /Quà chào mừng đã dùng[\s\S]*Hoàn trả[\s\S]*Doanh thu thật 120\.000/.test(hSs), hSs.slice(0, 300));
+  const BC = await napJsx(CL('components', 'BaoCaoHoan.jsx'), ['DongHoanTien', 'TheHoanTra']);
+  const hDs = chu(ve(BC, 'DongHoanTien', { h: { tien_mat: 25000, chuyen_khoan: 10000, vao_vi: 5000, so_khoan: 3 } })), hDs0 = ve(BC, 'DongHoanTien', { h: { tien_mat: 0, chuyen_khoan: 0, vao_vi: 0, so_khoan: 0 } });
+  k('B14 Đối soát: "Hoàn tiền có duyệt (3 khoản)" tiền mặt 25.000đ · chuyển khoản 10.000đ · vào tài khoản 5.000đ; không khoản → không vẽ',
+    hDs.includes('Hoàn tiền có duyệt (3 khoản)') && /tiền mặt 25\.000/.test(hDs) && /chuyển khoản 10\.000/.test(hDs) && /vào tài khoản 5\.000/.test(hDs) && hDs0 === '', hDs);
+  const rp = { order_stats: { total_revenue: 85000 }, doanh_thu_thuan: 60000,
+    hoan_tra: { tong: 25000, dong: [{ ma_don: 'ORD-20261216-0007', ngay_ban: '2026-12-16', so_tien: 25000, cach: 'tien_mat', nguoi: 'chu', luc: '2026-12-18T09:15:00' }] } };
+  const hTr = chu(ve(BC, 'TheHoanTra', { report: rp })), hTr0 = chu(ve(BC, 'TheHoanTra', { report: { ...rp, doanh_thu_thuan: 85000, hoan_tra: { tong: 0, dong: [] } } }));
+  k('B16 Báo cáo "Hôm nay": thẻ "Hoàn trả −25.000đ" + "Doanh thu thuần 60.000đ" + dòng "ORD-20261216-0007 · bán 16/12 · Tiền mặt · 25.000đ"; ngày không hoàn → "Hoàn trả 0đ", không dòng',
+    /Hoàn trả −25\.000/.test(hTr) && /Doanh thu thuần 60\.000/.test(hTr) && hTr.includes('ORD-20261216-0007 · bán 16/12 · Tiền mặt · 25.000đ')
+    && /Hoàn trả 0đ/.test(hTr0) && /Doanh thu thuần 85\.000/.test(hTr0) && !hTr0.includes('ORD-'), `${hTr} | ${hTr0}`);
+  const ds = doc('components', 'DoiSoat.jsx'), rpt = doc('pages', 'Reports.jsx');
+  k('B17 nối: DoiSoat vẽ <DongHoanTien h={t?.hoan_tien} /> và thẻ hiện khi có khoản hoàn (hoan_tien.so_khoan) · Reports vẽ <TheHoanTra report={report} />',
+    /<DongHoanTien h=\{t\?\.hoan_tien\} \/>/.test(ds) && /t\?\.hoan_tien\?\.so_khoan > 0/.test(ds) && /<TheHoanTra report=\{report\} \/>/.test(rpt));
+
+  console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => { console.error('BÀI THỬ SẬP:', e); process.exit(2); });
