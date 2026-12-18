@@ -167,6 +167,24 @@ async function main() {
   const taoDot = (ds) => goi('POST', '/api/pos/flash/dot', { ten: 'Thử GV', tu_ngay: NGAY, den_ngay: NGAY, kenh: 'ca_hai', bat: true,
     mon: ds.map(([p, pt]) => ({ product_id: p.id, pt, cong_hang: true })) });
   const CHUAN = [[A, { pt: 20 }], [B, { gia: 25000 }], [T, { pt: 20 }]];   // cấu hình chuẩn mục B
+  // VẼ THẬT một thành phần giao diện (esbuild + renderToStaticMarkup — khuôn thu_KHODONVI1.js T13j) → chữ, thẻ thay bằng '|'. Màn nạp utils/api.js
+  // (đọc localStorage / window lúc nạp) → giả tạm trong lúc vẽ, gỡ ngay sau.
+  const veJsx = (tep, ten, p) => {
+    const cu = { localStorage: global.localStorage, window: global.window };
+    global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    global.window = { crypto: require('crypto').webcrypto, localStorage: global.localStorage, location: { href: '' }, addEventListener: () => {} };
+    try {
+      const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+      const kq = esbuild.buildSync({
+        stdin: { contents: `import * as M from ${J(path.join(CLIENT, ...tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(M[${J(ten)}], p));`,
+          resolveDir: path.join(GOC, 'client'), loader: 'js' },
+        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+        define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
+      const mo = { exports: {} };
+      new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+      return mo.exports.ve(p).replace(/<[^>]+>/g, '|');
+    } catch (e) { return 'LỖI ' + e.message.slice(0, 120); } finally { Object.assign(global, cu); }
+  };
 
   try {
     muc('[A] NT1 — Cài đặt: lưu mức từng món, kiểm lúc lưu, dữ liệu cũ, nút "Áp cùng một %"');
@@ -206,6 +224,10 @@ async function main() {
         const r = await luu(v);
         k(`C2b ${ten} → 400 CAI_DAT_KHONG_HOP_LE`, r.status === 400 && r.code === 'CAI_DAT_KHONG_HOP_LE' && (await docCaiDat('flash_mon_gia')) === truoc, moTa(r));
       }
+      // Soát v3 lỗi 2: vế `typeof … !== 'string'` của cổng lưu — MẢNG THẬT một phần tử (String() của nó là JSON đúng) vẫn phải bị chặn.
+      const rMang = await luu([J({ [uid(A)]: { pt: 20 } })]);
+      k('C2d gửi MẢNG thật [chuỗi JSON đúng] → 400 CAI_DAT_KHONG_HOP_LE, khoá cũ còn nguyên', rMang.status === 400 && rMang.code === 'CAI_DAT_KHONG_HOP_LE'
+        && (await docCaiDat('flash_mon_gia')) === truoc, moTa(rMang));
       // Soát v1 lỗi 3: trần MUC_TOI_DA — ngay dưới (500 mục) qua, ngay trên (501) chặn.
       const nhieu = (n) => J(Object.fromEntries(Array.from({ length: n }, (_, i) => [`x_${i}`, { pt: 10 }])));
       const r500 = await luu(nhieu(500)), r501 = await luu(nhieu(501));
@@ -244,6 +266,17 @@ async function main() {
       `${J(st)} · ${J(than)}`.slice(0, 300));
       const sai5 = st && gt.thanLuu ? gt.thanLuu({ ...st, chon: { ...st.chon, [uid(A)]: { kieu: 'pt', so: '91' } } }) : null;
       k('C5b thân lưu có % 91 → báo lỗi, không có settings', !!sai5?.loi && !sai5?.settings, J(sai5));
+      // Soát v3 lỗi 1: VẼ THẬT phần vẽ của thẻ Cài đặt › Giờ vàng (BangGioVang trong GioVang.jsx): A "giá còn lại" 30.000 = giá bán → chữ đỏ
+      // "không thấp hơn giá bán"; B 20 % → 24.000; sau "Áp cho các món đã chọn" 50 → A 15.000, hết chữ đỏ; có nút Áp (SSR không bấm được — bấm là phép tính apPtChung, ca C5).
+      const monGV = [{ unique_id: uid(A), name: 'Món A', price: 30000 }, { unique_id: uid(B), name: 'Món B', price: 30000 }];
+      const stGV = { enabled: true, start: '19:00', end: '21:00', ptChung: '20', chon: { [uid(A)]: { kieu: 'gia', so: '30000' }, [uid(B)]: { kieu: 'pt', so: '20' } } };
+      const pGV = (s) => ({ st: s, setSt: () => {}, mon: monGV, trangThai: { dang: false, gio: '' }, loi: '', dangLuu: false, luu: () => {} });
+      const v1 = veJsx(['pages', 'CaiDat', 'GioVang.jsx'], 'BangGioVang', pGV(stGV));
+      const v2 = gt.apPtChung ? veJsx(['pages', 'CaiDat', 'GioVang.jsx'], 'BangGioVang', pGV(gt.apPtChung(stGV, '50'))) : '';
+      k('C5c thẻ Giờ vàng vẽ thật: A giá còn lại = giá bán → "không thấp hơn giá bán 30.000đ"; B → 24.000đ; Áp 50 % → A, B 15.000đ, hết chữ đỏ; có nút Áp',
+        v1.includes('|không thấp hơn giá bán 30.000đ|') && v1.includes('|24.000đ|') && v1.includes('|Áp cho các món đã chọn|')
+        && !v2.includes('không thấp hơn giá bán') && (v2.match(/\|15\.000đ\|/g) || []).length === 2 && v1.includes('· 2 món'),
+        `${v1.slice(-300)} · ${v2.slice(-200)}`);
     }
 
     muc('[B] NT2 — giá Giờ vàng từng món / cỡ: quầy, App, đơn App; không cộng hạng; trùng đợt lấy giá thấp hơn; không tin số gửi');
@@ -448,19 +481,7 @@ async function main() {
       k('C27 màn khách: chỉ mức riêng (% chung 0) → dang_chay, phan_tram 50 (cao nhất), cung_muc false; mon = A, B (C không giảm thật → không có)',
         nd.flash?.dang_chay === true && nd.flash?.phan_tram === 50 && nd.flash?.cung_muc === false && J(nd.flash?.mon) === J([A.name, B.name]), J(nd.flash));
       // Soát v2 lỗi 3: VẼ THẬT TrangRanh.jsx (esbuild + renderToStaticMarkup — khuôn thu_KHODONVI1.js T13j), không dò chuỗi mã nguồn.
-      const veTrang = (flash) => {
-        try {
-          const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
-          const kq = esbuild.buildSync({
-            stdin: { contents: `import C from ${J(path.join(CLIENT, 'pages', 'ManKhach', 'TrangRanh.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
-              resolveDir: path.join(GOC, 'client'), loader: 'js' },
-            bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
-            define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
-          const mo = { exports: {} };
-          new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
-          return mo.exports.ve({ nd: { trang: [{ loai: 'flash', giay: 10 }], flash } }).replace(/<[^>]+>/g, '|');
-        } catch (e) { return 'LỖI ' + e.message.slice(0, 120); }
-      };
+      const veTrang = (flash) => veJsx(['pages', 'ManKhach', 'TrangRanh.jsx'], 'default', { nd: { trang: [{ loai: 'flash', giay: 10 }], flash } });
       const vKhac = veTrang(nd.flash), vCung = veTrang({ ...nd.flash, phan_tram: 20, cung_muc: true });
       k('C27b TrangRanh vẽ thật: khác mức → "Giờ vàng — giảm đến 50%"; cùng mức → "Giờ vàng — giảm 20%"',
         vKhac.includes('|Giờ vàng — giảm đến 50%|') && vCung.includes('|Giờ vàng — giảm 20%|'), `${vKhac.slice(0, 120)} · ${vCung.slice(0, 120)}`);
