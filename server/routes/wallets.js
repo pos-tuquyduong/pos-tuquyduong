@@ -9,6 +9,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, quaKhiTru } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { hoLuc } = require('../ho/duLieu');   // DONVI-1a: nạp tay gắn hộ theo giờ
 const { motLan } = require('../utils/chongTrung');   // CHONG-TRUNG-1: mã lượt bấm — bấm lại không ghi hai lần
 
 const router = express.Router();
@@ -113,7 +114,7 @@ async function chotQuaHetHanVi(phone, luc = getNow()) {
  * thì chốt hết hạn ngay (B4 "hết hạn thì thôi"). `qua` / `quaHetHan`: chỉ đường phát quà (quaChaoMung.js) truyền. Trả thêm `qua` = phần quà (có dấu).
  */
 async function ghiVi(tx, { phone, ten = null, loai, soTien, orderId = null, cachTra = 'cash', ghiChu = null, nguoi, luc = getNow(),
-  cot = null, soCot = 0, khongAm = false, thuong = null, khongQua = false, qua = null, quaHetHan = null }) {
+  cot = null, soCot = 0, khongAm = false, thuong = null, khongQua = false, qua = null, quaHetHan = null, ho = null }) {
   if (loai !== 'qua_het_han') await chotQuaHetHan(tx, phone, luc);   // chính khoản hết hạn thì không chốt lại (gọi từ chotQuaHetHan)
   const w = await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [phone]);
   const ngan = w ? await tx.queryOne('SELECT thuong, qua FROM pos_wallets WHERE phone = ?', [phone]) : null;
@@ -140,8 +141,8 @@ async function ghiVi(tx, { phone, ten = null, loai, soTien, orderId = null, cach
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [phone, soTien, phanThuong, phanQua, quaHetHan, nap, Math.max(0, tieu), luc, luc]);
   }
   const r = await tx.run(`INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, thuong, qua, balance_before, balance_after,
-      order_id, payment_method, notes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  [phone, ten, loai, soTien, phanThuong, phanQua, truoc, sau, orderId, cachTra, ghiChu, nguoi, luc]);
+      order_id, payment_method, notes, created_by, created_at, ho_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  [phone, ten, loai, soTien, phanThuong, phanQua, truoc, sau, orderId, cachTra, ghiChu, nguoi, luc, ho]);
   if (phanQua > 0 && qua == null) await chotQuaHetHan(tx, phone, luc);   // B4: quà trả về ví đã hết hạn → bớt ngay, sổ đủ dấu vết
   return { truoc, sau, id: r.lastInsertRowid, qua: phanQua };
 }
@@ -214,7 +215,7 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
     const nguoi = req.user.username;
     const ghi = { phone: normalizedPhone, ten: customer_name || null, soTien: topupAmount, cachTra: payment_method || 'cash', ghiChu: notes || null };
     const kq = await motLan({ ma: req.body.ma_gui, duong: 'wallets/topup', nguoi, than: ghi }, async (tx) => {
-      const r = await ghiVi(tx, { ...ghi, loai: 'topup', nguoi, cot: 'total_topup', soCot: topupAmount });
+      const r = await ghiVi(tx, { ...ghi, loai: 'topup', nguoi, cot: 'total_topup', soCot: topupAmount, ho: await hoLuc(tx, getNow()) });   // DONVI-1a: nạp tay — hộ theo giờ
       return { status: 200, body: { success: true, balance: r.sau, amount: topupAmount } };
     });
     res.status(kq.status).json(kq.body);
