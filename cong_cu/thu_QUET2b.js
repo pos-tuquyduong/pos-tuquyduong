@@ -142,8 +142,8 @@ async function main() {
     /baoGio:.*\/man-khach\/quay\/gio/.test(api) && /hoiVoucher:.*\/man-khach\/quay\/voucher\?quay_id=/.test(api) && /latVoucher:.*\/man-khach\/quay\/voucher-lat/.test(api)
       && /chotVoucher:.*\/man-khach\/quay\/chot-voucher/.test(api) && /chonVoucher:.*\/man-khach\/voucher'.*tieuDeKhoa\(khoa\)/.test(api));
   k('N1a api.js: lỗi máy chủ mang theo chon + lan (409 VOUCHER_VUA_DOI → quầy nhận danh sách mới)', /err\.chon = data && data\.chon/.test(api) && /err\.lan = data && data\.lan/.test(api));
-  k('N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher (lỗi mạng nuốt im — không chặn bán)',
-    /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
+  k('N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b) (lỗi mạng nuốt im — không chặn bán)',
+    /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher, baoThu \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
   k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
     /if \(canChotVoucher\(coManKhach, donRieng\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);[^\n]*\n\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
