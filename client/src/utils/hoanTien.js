@@ -47,6 +47,23 @@ export function motLuot(lam) {
   };
 }
 
+/**
+ * Mã lượt bấm còn TREO theo ĐƠN (khuôn api.ghiTien — CHONG-TRUNG-1): lần gửi chưa rõ đã ghi chưa (mất mạng, quá hạn, 5xx) → GIỮ mã; hộp mở lại của
+ * đơn đó dùng LẠI mã này (máy chủ đã ghi → trả kết quả cũ, không ghi thêm; khác thân → 409 KHOA_GUI_DA_DUNG). Bỏ mã khi thành công, khi 409
+ * KHOA_GUI_DA_DUNG, hoặc khi lần gửi ĐẦU của mã bị máy chủ từ chối 4xx (báo rõ chưa ghi). Lỗi 4xx của lần gửi LẠI không nói gì về lần trước → vẫn giữ.
+ */
+export function soMaTreo() {
+  const treo = new Map();
+  return {
+    lay: (orderId, maMoi) => treo.get(orderId) || maMoi(),
+    ghi: (orderId, ma, loi) => {
+      const ro = !loi || loi.code === 'KHOA_GUI_DA_DUNG' || (treo.get(orderId) !== ma && loi.status >= 400 && loi.status < 500);
+      if (ro) treo.delete(orderId); else treo.set(orderId, ma);
+    },
+  };
+}
+export const maTreo = soMaTreo();   // một sổ cho cả máy quầy (đóng hộp / đổi đơn / rời màn vẫn còn)
+
 /** Gửi hộp hoàn: một lượt một lúc (motLuot) với thân thanXin. */
 export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));
 

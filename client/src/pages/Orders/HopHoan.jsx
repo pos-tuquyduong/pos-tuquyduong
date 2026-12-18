@@ -1,13 +1,14 @@
 /**
  * HOAN-TIEN-2b — hộp "↩ Hoàn tiền" của chi tiết đơn (📦 Đơn). Số "tối đa", cách được chọn, người duyệt: máy chủ trả (GET /hoan/don/:id) — hộp KHÔNG tự
  * tính / chặn trần (máy chủ trả VUOT_TRAN, hộp hiện nguyên lời). Chủ quán gõ PIN → hoàn ngay; người khác chọn người duyệt → yêu cầu vào Cần duyệt.
- * Một hộp = một mã lượt bấm (formMoi): bấm lại TRONG hộp sau lỗi mạng không ghi hai lần. Đóng hộp (dù gửi được hay lỗi) → nơi gọi xoá số cũ và tải lại
- * khoản / trần (Orders.jsx dongHoan) — mở lại chỉ khi máy chủ trả số mới, mã mới không ghi được khoản thứ hai. Khoá gửi thuần (taoGui) + nút khoá khi đang gửi.
+ * Mã lượt bấm: mỗi lần mở hộp một mã (formMoi), TRỪ khi lần gửi trước của đơn này chưa rõ đã ghi chưa (mất mạng / quá hạn / 5xx) — khi đó hộp mở lại
+ * dùng LẠI mã đó (maTreo, khuôn api.ghiTien): máy chủ đã ghi thì trả kết quả cũ, không ghi khoản thứ hai. Đang gửi: nút gửi, nút Thôi và nền đều khoá
+ * (không đóng hộp giữa chừng). Đóng hộp → nơi gọi xoá số cũ, tải lại khoản / trần (Orders.jsx dongHoan). 409 KHOA_GUI_DA_DUNG (lần trước ĐÃ ghi) → đóng hộp.
  */
 import { useState } from 'react';
 import { hoanApi } from '../../utils/api';
-import { TEN_CACH, tien, docSoTien, formMoi, thieuGi, taoGui } from '../../utils/hoanTien.js';
-import { baoXong, lyDoLoi } from '../../components/thongBaoKho.js';
+import { TEN_CACH, tien, docSoTien, formMoi, thieuGi, taoGui, maTreo } from '../../utils/hoanTien.js';
+import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };
 
@@ -56,7 +57,7 @@ export function KhungHoan({ du, laChu, f, dang, loi, doi, gui, dong }) {
       {thieu && <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 6 }}>{thieu}</div>}
       {loi && <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 6 }}>{loi}</div>}
       <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-        <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={dong}>Thôi</button>
+        <button type="button" className="btn btn-outline" style={{ flex: 1 }} disabled={dang} onClick={dong}>Thôi</button>
         <button type="button" id="nut-gui-hoan" className="btn btn-primary" style={{ flex: 1.4 }} disabled={dang || !!thieu || khongAi} onClick={gui}>
           {dang ? 'Đang gửi…' : laChu ? 'Hoàn ngay' : 'Gửi duyệt'}
         </button>
@@ -67,7 +68,7 @@ export function KhungHoan({ du, laChu, f, dang, loi, doi, gui, dong }) {
 
 /** order = đơn đang xem · du = dữ liệu hoàn của đơn (taiDuHoan) · xong() = gửi thành công (nơi gọi tải lại chi tiết đơn + đóng hộp). */
 export default function HopHoan({ order, du, laChu, dong, xong }) {
-  const [f, setF] = useState(() => formMoi(du, hoanApi.maMoi));
+  const [f, setF] = useState(() => formMoi(du, () => maTreo.lay(order.id, hoanApi.maMoi)));
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [gui] = useState(() => taoGui(hoanApi.xin));
@@ -77,7 +78,9 @@ export default function HopHoan({ order, du, laChu, dong, xong }) {
     setDang(true); setLoi('');
     const r = await gui(f, order.id, laChu);
     if (r.boQua) return;   // lần bấm trước chưa xong — giữ nguyên trạng thái khoá
+    maTreo.ghi(order.id, f.ma_gui, r.loi);
     setDang(false);
+    if (r.loi?.code === 'KHOA_GUI_DA_DUNG') { baoLoi('Lần hoàn trước của đơn này ĐÃ ghi', 'Xem lại mục "Đã hoàn" trước khi hoàn thêm'); dong(); return; }
     if (r.loi) { setLoi(lyDoLoi(r.loi)); return; }
     const h = r.kq.hoan;
     if (h) baoXong(`Đã hoàn ${tien(h.so_tien)} ${(TEN_CACH[h.cach] || '').toLowerCase()} — đơn ${order.code}${h.cach === 'tien_mat' ? ' · bấm "In phiếu chi" ở dòng khoản' : ''}`);
