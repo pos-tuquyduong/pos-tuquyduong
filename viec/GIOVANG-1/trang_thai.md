@@ -365,3 +365,135 @@ Kiểm sau vòng sửa 2: `thu_GIOVANG1.js` 65 đạt · 0 hỏng; GỐC 9588a9a
 tinh.js + thêm lại C15b chạy lại VS-QUAY-PT-CHUNG → BẮT, đối chứng 65·0 — các đột biến khác không đụng tinh.js / C15b); `thu_HOPDONG_KH.js` 225·0;
 `thu_BH1.js` 74·0. Lần `--day-du` đầu của vòng 2 (khi đã xoá nhánh cũ): PASS 242 · FAIL 1 (thu_BH1 D11) → dẫn tới quyết định không áp lỗi 5.
 `node kiem_tra_truoc_khi_giao.js --day-du` ở HEAD 485fe94b (sau khi trả tinh.js): ĐẾM PASS 243 · FAIL 0 · CẢNH BÁO 2.
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent riêng, chỉ đọc; chép nguyên văn)
+
+Tóm lại: mình chấm KHÔNG ĐẠT, nhưng chỉ còn lỗi NHẸ. Không lỗi nào đụng tiền, điểm, ví, bảo mật, không có file ngoài Phạm vi. Vì vậy theo LUAT §6.5, việc này đi tiếp bằng vòng sửa 4 do chat làm, không cần hỏi chủ quán.
+
+Bốn lỗi vòng 2 đã sửa đúng, mình đã chạy lại và kiểm cả 4. Lý do không áp lỗi 5 mình thấy chấp nhận được. Mình tự viết 10 đột biến thì 3 cái SỐNG. Cái đầu lộ một bài thử còn thiếu, cái thứ hai lộ một vế của cổng lưu chưa có ca thử kèm một câu giải thích sai với code. Cái thứ ba (X-TRU-NOCHECK) chỉ là đột biến tương đương, không phải lỗ.
+
+```
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ → đủ điều kiện vòng sửa 4 theo LUAT §6.5)
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/CaiDat/GioVang.jsx (cả file; nhánh chữ đỏ dòng 108, nút "Áp" dòng 80) — NHẸ — K3 (KHUÔN_LỖI 11.11 / BAO-1a)
+   - Thành phần giao diện MỚI nhưng không có bài vẽ nào. Mình chạy đột biến X-GV-NULL (thêm `return null;` đầu hàm GioVang, bản chép thật,
+     dùng ban_sao của dot_bien.py) → SỐNG, thu_GIOVANG1.js xanh trọn 65/65.
+   - Chỉ có hai bài dò chuỗi: thu_GIAODIEN5.js:232 E2c và thu_HANCHO1 M4.
+   - Soát v2 lỗi 3 nêu đích danh cả TrangRanh lẫn GioVang.jsx. Bảng "Vòng sửa 2" (trang_thai.md:347) chỉ sửa TrangRanh. Phần GioVang không sửa,
+     cũng không ghi lý do mới; chỉ còn câu CHƯA KIỂM cũ ở trang_thai.md:218–219.
+   - Khung vẽ đã có ngay trong bài: veTrang ở thu_GIOVANG1.js:451–462. Cách vá: ca vẽ GioVang.jsx (giả api.get) kiểm hai điều — giá còn lại ≥ giá bán
+     thì hiện chữ "không thấp hơn giá bán"; bấm Áp thì giá sau đổi — kèm đột biến "luôn trả null".
+2. server/routes/settings.js:194 vế `typeof settings.flash_mon_gia !== 'string'` + trang_thai.md:214–215 — NHẸ — K3 + K1
+   - Vế này không có ca nào: đột biến X-TYPEOF (xoá riêng vế này) → SỐNG. C2b "mảng" ở thu_GIOVANG1.js:205 gửi CHUỖI '[]', không phải mảng thật.
+     KHUÔN_LỖI 11.11 (VI-ME-1): chặn ở máy chủ phải có đột biến cho từng vế. BV-KIEM-LUU xoá cả điều kiện nên không đếm cho vế này.
+   - Lý do "giữ" ghi ở trang_thai.md:215 sai với code. Câu đó viết: "mảng sẽ lọt cổng và ghi vào CSDL dạng không phải chuỗi". Thật ra mọi giá trị đều
+     ghi qua `String(value)` (settings.js:339). Mảng một phần tử `['{"a_1":{"pt":20}}']` sẽ ghi ra đúng chuỗi JSON hợp lệ, không phải "dạng không
+     phải chuỗi". Soát v2 cũng chấp nhận nhầm câu này (trang_thai.md:299).
+   - Cách vá: sửa câu lý do, rồi hoặc bỏ vế (nó thừa), hoặc giữ vế và thêm ca gửi mảng thật → 400.
+3. viec/GIOVANG-1/bang_chung_do.txt:65–67 mục "Bộ kiểm" — NHẸ — K1 (KHUÔN_LỖI 11.11 "sau mỗi vòng sửa cập nhật lại MỌI số")
+   - Còn số cũ: "--day-du HEAD 953fe4d", "TỔNG 30 đột biến · BẮT 30", đối chứng 58·0.
+   - Số hiện tại: 38 đột biến, đối chứng 65·0, --day-du ở 485fe94b. trang_thai.md:364–367 đã ghi đúng số này, bằng chứng thì chưa.
+
+KIỂM LỖI VÒNG 2 (đã sửa đúng chưa):
+- Lỗi 1 (hạn QR): ĐÚNG.
+  - Code: giuCho.js:93–94 dựng hetGiay từ chính `now`, cùng mốc với het_han (INSERT giuCho.js:132–133, `now, '+10 minutes'`); hetGiay đưa vào
+    taoQr ở giuCho.js:161 → payos.js:53 expiredAt.
+  - grep `hetGiay|Date.now()` ở giuCho, thanh-toan, payos, congQr, donApp: chỉ còn một chỗ dựng hạn QR. donApp.js:119 là hạn lượt đặt, không liên quan.
+  - Mình chạy BV-HET-GIAY → BẮT C30g. Đột biến riêng X-QR-Z (đổi '+07:00' thành 'Z') → BẮT C30g.
+- Lỗi 2 (thư App / hợp đồng): ĐÚNG.
+  - HOP_DONG v62 và thư mục 4 nay ghi: phiên App hết hạn thì tiền vào tài khoản; chỉ phiên quầy được xác nhận tay muộn.
+  - Khớp code: thanh-toan.js:136–138 (PHIEN_APP_KHONG_TAO_LAI), :212 (vaoViDuoc), :242–244.
+- Lỗi 3 (C27b vẽ thật): ĐÚNG cho TrangRanh (thu_GIOVANG1.js:451–466). VS-TRANG-RANH-DAO → BẮT. Phần GioVang.jsx thì chưa: xem lỗi 1 ở trên.
+- Lỗi 4 (vế taoLuc): ĐÚNG. C30f móc docDotChay. VS-CHI-BO-TAOLUC → BẮT.
+- Lỗi 5 (không áp): lý do CHẤP NHẬN ĐƯỢC.
+  - Đúng: thu_BH1.js:118–122 D11 dựng /flash dạng cũ `{ is_flash_now, percent, product_keys }`, không có mon_gia. Bỏ nhánh cũ ở tinh.js:119 thì D11
+    đỏ thật (cờ flashChay ở tinh.js:131 thành false).
+  - Lập luận "không thuộc §6.8" chưa chặt: dạng /flash đổi là theo kế hoạch đã duyệt (Phần 2). Nhưng nếu dựng lại D11 theo đúng /flash thật hôm nay
+    (vẫn còn percent + product_keys), bài vẫn XANH trên gốc — rơi vào "## Bài thử cũ sửa" (LUAT §6.9), phải nêu tên. Nên giữ nguyên là lựa chọn
+    an toàn. Nhánh cũ vô hại.
+  - Đã xác nhận client không đổi gì từ a33e3ba6 (`git diff --stat` rỗng phần client), dist vẫn là index-yrVcEpSQ.js.
+  - Đề xuất ghi Phát hiện: nhánh dạng cũ ở tinh.js:116–120 và C15b (thu_GIOVANG1.js:342) đang khoá một đường mà máy chủ không còn trả
+    (flash.js:18 luôn trả mon_gia). Dọn cùng D11 ở một việc sau.
+
+NGHI NGỜ:
+- Q4 + đổi cấu hình giữa chừng. Chủ quán đổi mức / tắt Giờ vàng trong 10 phút phiên đang chờ: lúc chốt, orders.js:819 đọc cấu hình HIỆN TẠI theo giờ
+  tạo phiên → tổng lệch → 400 ở orders.js:1102 → phiên lỗi dù khách đã trả. Đây là khuôn có sẵn với mọi lần đổi giá / đổi đợt, không do việc này sinh
+  ra. Nhưng câu trong thư App "vẫn giữ giá đã báo" (TRA_LOI_POS_GIOVANG1.md:37–38) chỉ đúng khi cấu hình không đổi. Nên ghi một dòng Phát hiện.
+- giaGocTheoKhoa (flashState.js:62–66) quét cả pos_products mỗi lần Giờ vàng BẬT, ở mọi đơn / tinh-thu / menu / màn khách. Chưa đo trên Turso;
+  đã ghi Phát hiện.
+- X-TRU-NOCHECK SỐNG: đổi `tru: g > r.gia ? …` thành `g != null ? …` (flashState.js:109) xanh vì giaGioVang / giaGioVangQuay / ptMuc đều chặn
+  tru > 0. Đây là đột biến tương đương, không phải lỗ; chỉ khác ở GET /flash, sẽ hiện `tru` âm.
+
+K1 (khẳng định không căn cứ): ngoài lỗi 2 và 3 ở trên, các câu của vòng 2 mình đối chiếu đều đúng code:
+- C30g so BẰNG thật (thu_GIOVANG1.js:541–543).
+- "bundle lại ra đúng index-yrVcEpSQ.js" — xác nhận qua `git log -- client/dist` và ls.
+- Hợp đồng v62 khớp kh/index.js:195–206 (gia_mon, phan_tram = cao nhất, mon[] = product_keys) và :229–231 (sap). Ví dụ số trong thư (B Lớn
+  35.000 → 25.000, pt 29) tính tay đúng.
+
+K4: grep `.percent|product_keys|flash_percent|readFlashState|is_flash_now` trên server/ + client/src → 22 chỗ, đã xem hết:
+- Cổng "có Giờ vàng" đều đã sang co_giam: orders.js:820, kh/index.js:191, manKhach.js:378.
+- Các chỗ hiện %: tomTatPt ở kh/index.js:203 và :288, luat/gioVang.js:16, manKhach.js:379.
+- thong_bao/mo.js:29 chỉ đọc enabled / end, không cần đổi. database.js:1299 là giá trị mặc định.
+- tinh.js:119 là nhánh cũ (lỗi 5). gioVangTinh.js đọc percent làm "% chung" — đúng ý.
+- Chỗ đọc flash_unit_price / flash_discount chỉ đọc số đã ghi: orders.js:914, :1270, :1513; donApp.js:287, :571, :573.
+- Mình chạy thêm 5 đột biến lên các cổng song song này, cả 5 BẮT: X-BAT-SOMUC, X-MAN-DANGCHAY, X-UUDAI-NOGATE, X-GV-PHANTRAM, X-TINH-FLASHCHAY.
+- Không còn chỗ nào chưa xử lý, trừ lỗi 2 (vế typeof).
+
+K5 — luồng hợp lệ đi qua điều kiện mới, không thấy luồng nào bị chặn oan:
+- lưu kiểu cũ 5 khoá (C3b)
+- lưu `{}`
+- khôi phục từ nhật ký (đi qua cùng cổng settings.js:194)
+- đơn ngoài giờ (C19, C30c)
+- giá còn lại ≥ giá bán → vẫn được hạng và điểm (C13, C25)
+- phiên quầy chốt tay muộn (C30e)
+- dòng thẻ / nạp / gift: không có khoá món nên giaGioVang trả null. Gói thì quầy đang tạm ngưng (orders.js:220–221).
+- X-APPLIED-TRUE → BẮT C13: chứng tỏ luồng "không dính Giờ vàng thì vẫn có hạng" có ca canh.
+
+Đường tiền (P3/P4): không trường tiền nào tin client.
+- unit_price máy chủ tự tra (VS-TIN-MAN BẮT C12). flash_unit_price chỉ gán ở orders.js:828.
+- flash_discount = Σ dòng (orders.js:829), khớp các chỗ đọc. Mức Giờ vàng đọc từ pos_settings, không từ thân yêu cầu.
+
+P1: client/src không đổi từ a33e3ba6. dist index-yrVcEpSQ.js là bản build từ tinh.js vòng 1; --day-du (so băm) PASS 243 ở 485fe94b, và
+485fe94b..HEAD chỉ đổi 2 file trong viec/.
+
+Đơn giản (mục 8):
+- tinh.js:116–120 + C15b: nhánh dạng cũ là code chết, giữ vì D11 (xem lỗi 5) → ghi Phát hiện để dọn chung.
+- settings.js:194: vế typeof hoặc bỏ, hoặc khoá bằng ca (lỗi 2).
+- flashState.js:62–66: nên lọc theo khoá đã tích thay vì quét cả bảng — chờ đo.
+- Ngân sách vượt (+917 / −223 so với "Vừa ~700"); đã giải trình ở trang_thai.md:221–223 (phần lớn là bài thử).
+- Đối soát: NT4 chủ quán chốt "không đổi đối soát"; Phát hiện về đơn chốt muộn mang flash_discount đã ghi (trang_thai.md:226–228). Không thiếu quy tắc.
+
+NGHIỆM THU: 35/35 mục có bằng chứng · mục thiếu: không có
+- NT1 (4 mục): mức từng món C1 · topping C5 / C10 · nút Áp C5 + BV-AP-PT (chỉ phép tính; phần vẽ chưa có — lỗi 1) · dữ liệu cũ C4, C4b
+- NT2 (5 mục): giá món / cỡ quầy + App + đơn App C6, C7, C11, C11b, C15 · không cộng hạng C8 · trùng đợt C9, C20d · cỡ giữ chênh C7, C21 ·
+  máy chủ tự tính, một hàm C12 + VS-TIN-MAN
+- NT3 (4 mục): uu_dai_gv_sap C17, C20a–e · PHIEN_BAN 62 C24 · /gio-vang gia_mon C22 · hết hàng C23
+- NT4 C25 · NT5 C26
+- 9 ca số tay: C6 · C7 · C8 · C9 · C17 · C18 · C19 · C4 · C12
+- Đột biến mỗi vế: 38 (mình chạy lại 4 cái của vòng 2: BẮT 4/4, đối chứng 65·0)
+- Chat (10 mục): Q1 (C22 / C27 / C27b / C28 X hai chữ số ≤ 32 ký tự / C29) · Q2 (C4 giá chẵn trăm + C10b giá lẻ, tính tay 10.533) · Q3 C21 ·
+  Q4 C30 + BV-PHIEN-TAO · ca 20:59 / 21:09 C30b · luật an toàn C13 / C13b / C13c / C14 + thư §3 · PHIEN_BAN 62 · 096 để trống (trang_thai.md:88) ·
+  TrangRanh chỉ đổi 1 dòng (diff) · tin tự báo không sửa mẫu (luat/gioVang.js:16)
+- Mình tự chạy: thu_GIOVANG1.js ở HEAD → 65 đạt · 0 hỏng; `--goc 9588a9a` → 4 đạt · 61 hỏng (khớp bang_chung_do).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy lại --day-du, npm test toàn bộ, thu_HOPDONG_KH.js, thu_BH1.js — dựa vào số người giao báo (PASS 243 ở 485fe94b).
+- Đột biến: chỉ chạy lại 4/38 của nhánh, cộng 10 đột biến tự viết (scratchpad, bản chép thật qua ban_sao): 7 BẮT · 3 SỐNG (X-TYPEOF, X-GV-NULL,
+  X-TRU-NOCHECK tương đương).
+- `node tu_chay/cong.js tinh . 7cc0b74^ HEAD viec/GIOVANG-1` đỏ đúng ở A19 / A20: chưa có HEAD ĐÃ KIỂM, chưa soát bảo mật (bước 8b) — bình thường ở
+  bước này. Chưa chạy `cong.js chay`.
+- Không đo được: thời gian truy vấn quét bảng trên Turso, payOS xử lý expiredAt chặt tới đâu, giao diện trên điện thoại.
+- Không soát bảo mật (việc riêng 8b, phiếu ghi "có").
+
+BÀI HỌC:
+- KHOÁ:
+  - ca VẼ GioVang.jsx (chữ đỏ "không thấp hơn giá bán", nút Áp) + đột biến "luôn trả null"
+  - ca gửi flash_mon_gia là MẢNG THẬT (không phải chuỗi '[]') nếu giữ vế typeof
+- NGUYÊN TẮC (KHUÔN_LỖI):
+  - K4 / K3: soát nêu N chỗ trong một lỗi (TrangRanh + GioVang) → bảng vòng sửa phải có MỘT dòng cho mỗi chỗ: sửa, hoặc lý do không sửa. Sửa một
+    chỗ rồi im lặng chỗ kia là sửa nửa vời.
+  - K1: lý do "giữ code" phải dẫn dòng code đã đọc. "Ghi vào CSDL dạng không phải chuỗi" sai vì settings.js:339 ép String(); grep đường ghi trước
+    khi viết lý do. Người soát vòng sau cũng phải đọc lại, không chép lập luận của vòng trước.
+  - K1: sau mỗi vòng sửa, cập nhật cả mục "Bộ kiểm" của bang_chung_do.txt, không chỉ trang_thai.md.
+```
