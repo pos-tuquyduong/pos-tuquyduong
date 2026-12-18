@@ -112,6 +112,7 @@ export default function Settings() {
   
 
   // Loyalty settings (LOY-1)
+  const [tranTang, setTranTang] = useState('');   // TANG-TAY-1: tang_tay_diem_toi_da
   const [loyalty, setLoyalty] = useState({
     loyalty_enabled: 'true',
     loyalty_earn_per_amount: '10000',
@@ -433,12 +434,23 @@ export default function Settings() {
     const data = await pkgApi('GET', '/api/pos/settings');
     if (data.success) {
       const s = data.data || {};
+      setTranTang(s.tang_tay_diem_toi_da ?? '');   // TANG-TAY-1: số mặc định do máy chủ gieo (viec/tinh.js) — màn không viết số
       setLoyalty(prev => ({
         loyalty_enabled: s.loyalty_enabled ?? prev.loyalty_enabled,
         loyalty_earn_per_amount: s.loyalty_earn_per_amount ?? prev.loyalty_earn_per_amount,
         loyalty_expiry_mode: s.loyalty_expiry_mode ?? prev.loyalty_expiry_mode,
       }));
     }
+  };
+  // TANG-TAY-1 (chủ quán Q1): trần điểm mỗi lần tặng tay — CHỈ chủ quán; nút Lưu riêng (máy chủ chặn người khác 403 CHI_CHU_QUAN, số sai 400)
+  const luuTranTang = async () => {
+    setSaving(true);
+    try {
+      const data = await pkgApi('PUT', '/api/pos/settings', { settings: { tang_tay_diem_toi_da: String(tranTang).trim() } });
+      if (!data.success) throw new Error(data.error);
+      baoXong(`Đã lưu: tặng tay tối đa ${String(tranTang).trim()} điểm mỗi lần`);
+    } catch (err) { baoLoiTu('lưu trần tặng điểm', err); }
+    finally { setSaving(false); }
   };
   const saveLoyalty = async () => {
     setSaving(true);
@@ -1260,6 +1272,19 @@ export default function Settings() {
                   <option value="quarter">Cuốn chiếu theo quý</option>
                 </select>
               </div>
+
+              {isAdmin && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>Tặng tay tối đa (điểm mỗi lần)</div>
+                    <div style={{ fontSize: 12, color: 'var(--phu)' }}>Khách › Tặng: số điểm lớn nhất mỗi lần tặng — chỉ chủ quán đổi</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input type="number" className="input" style={{ width: 100 }} min="1" step="1" value={tranTang} onChange={e => setTranTang(e.target.value)} />
+                    <button className="btn btn-outline" onClick={luuTranTang} disabled={saving}><Save size={14} /> Lưu</button>
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', opacity: 0.55 }}>
                 <div>
