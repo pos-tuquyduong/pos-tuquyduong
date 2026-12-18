@@ -810,28 +810,25 @@ async function taoDonGoc(req, res, phien = null) {
     const dotCua = (it) => dotMon.get(Number(it.product_id)) || null;   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
 
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
-    // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
+    // Chỉ giảm món có (type,id) có mức Giờ vàng (GIOVANG-1: % hoặc giá còn lại TỪNG MÓN — flashState.mon_gia), và ĐANG trong giờ VN.
+    // GIOVANG-1 Q4 (chủ quán 18.12): chốt phiên xét giờ TẠO phiên như đợt (giá khách thấy lúc đặt = giá chốt); đơn quầy không phiên: giờ tạo đơn.
     // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
     let flashDiscountAmount = 0;
     let flashApplied = false;
     try {
-      const flashState = await readFlashState(query, getNow);
-      if (flashState.is_flash_now && flashState.percent > 0 && flashState.product_keys.length > 0) {
-        const keySet = new Set(flashState.product_keys);
-        const trong = (it) => it.sx_product_type != null && it.sx_product_id != null && keySet.has(`${it.sx_product_type}_${it.sx_product_id}`);
-        // GIAM-DOT-1 (Q1): dòng trong danh sách mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
-        const lay = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), trong: trong(it) })), flashState.percent);
-        const matchedItems = orderItems.filter((it, i) => lay[i]);
-        const flashBase = matchedItems.reduce((t, it) => t + it.unit_price * it.quantity, 0);
-        if (flashBase > 0) {
-          flashDiscountAmount = Math.round((flashBase * flashState.percent) / 100);
-          flashApplied = true;
-          // Hóa đơn (04.08.2026): giá đã giảm CHỈ để hiển thị từng món trên hóa đơn.
-          // subtotal/total thật vẫn tính theo unit_price gốc + trừ flashDiscountAmount tổng như cũ — KHÔNG đổi.
-          for (const it of matchedItems) {
-            it.flash_unit_price = Math.round(it.unit_price * (1 - flashState.percent / 100));
-          }
-        }
+      const flashState = await readFlashState(query, () => String(phien?.taoLuc || getNow()));
+      if (flashState.is_flash_now && flashState.co_giam) {
+        const mucCua = (it) => (it.sx_product_type != null && it.sx_product_id != null ? flashState.mon_gia[`${it.sx_product_type}_${it.sx_product_id}`] || null : null);
+        // GIAM-DOT-1 (Q1): dòng có mức mà có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (chonGioVang, giaHang.js).
+        const gv = chonGioVang(orderItems.map((it) => ({ gia: it.unit_price, tiLe: tiLeKhach(it), dot: dotCua(it), muc: mucCua(it) })));
+        // Hóa đơn (04.08.2026): flash_unit_price = giá Giờ vàng một đơn vị từng món; subtotal vẫn theo unit_price gốc.
+        // GIOVANG-1 Q2 (chủ quán 18.12): tổng giảm = Σ (giá − giá Giờ vàng) × số lượng THEO DÒNG — khớp từng dòng hoá đơn và màn quầy.
+        orderItems.forEach((it, i) => {
+          if (gv[i] == null) return;
+          it.flash_unit_price = gv[i];
+          flashDiscountAmount += (it.unit_price - gv[i]) * it.quantity;
+        });
+        flashApplied = flashDiscountAmount > 0;
       }
     } catch (flashErr) {
       console.error("⚠️ F2: lỗi đọc flash (bỏ qua, đơn vẫn chạy):", flashErr.message);
