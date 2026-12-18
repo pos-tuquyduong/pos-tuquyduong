@@ -27,6 +27,7 @@ const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   /
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
+const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
@@ -185,6 +186,14 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     if (khoaTbkm.some((key) => !kiemCaiDatKm(key, settings[key]))) {
       return res.status(400).json({ success: false, error: 'Cài đặt thông báo ưu đãi không hợp lệ (số tin 1–5 / ngày, giờ dạng 21:00)', code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // TANG-TAY-1 (chủ quán Q1 18.12): trần điểm mỗi lần tặng tay — CHỈ chủ quán, số nguyên 1…TANG_TAY.TRAN (CÙNG vị từ với chỗ đọc trần)
+    const khoaTang = Object.keys(settings).filter((key) => key.startsWith('tang_tay_'));
+    if (khoaTang.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi trần tặng điểm', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
+      return res.status(400).json({ success: false, error: `Trần tặng điểm mỗi lần là số nguyên 1–${TANG_TAY.TRAN}`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
       settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này
