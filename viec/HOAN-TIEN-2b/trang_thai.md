@@ -723,3 +723,6 @@ Truy nguyên (K2 — chưa kết luận "bắt oan", chỉ ghi số đo; KHÔNG 
 Các phép khác của cổng: không dòng ✗ nào khác.
 
 HEAD ĐÃ KIỂM: 8781d20e
+
+Chat ghép main (#246 KHOIPHUC-1) 18.12 chiều: chỉ xung đột client/dist (build lại). Chạy lại: HOANTIEN2b 41·0 · HOANTIEN2 142·0 · HUYLIEN2 152·0 · KHOIPHUC1 61·0 · DOISOAT1 140·0 · chay_thu.sh 408·0.
+HEAD ĐÃ KIỂM: 892e23ca
