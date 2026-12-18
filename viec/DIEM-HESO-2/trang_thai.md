@@ -458,3 +458,7 @@ BỎ
 - `tu_chay/cong.js:322` hạn 900 s cho `--day-du`, trong khi bộ kiểm đầy đủ ở máy mây này đã ~19 phút → A13 đỏ rỗng mỗi lần chạy cổng ở máy. Khung đóng băng
   tới khai trương (LUAT §7) — đề xuất việc sau: in "quá giờ (900 s)" khi `status === null` thay vì đầu ra rỗng, và đo / nâng hạn theo số đo chạy riêng.
 HEAD ĐÃ KIỂM: 40a23c58
+
+## Chat ghép main (18.12.2026 20:05, chat POS bàn 51)
+Ghép main b422e7a2 (#249 GIOVANG-1 v62, #250 TANG-TAY-1 v63): `HOP_DONG_API_KH.md` → DIEM-HESO-2 đánh lại **v64** (PHIEN_BAN, khối máy đọc, "Ghi chú v64", dòng bảng /menu + /gio/bao-gia, nhật ký); `server/routes/kh/index.js` giữ `uu_dai_gv_sap` (GIOVANG-1) + `he_so_diem`; 5 bài danh sách trắng /menu (ANHMON1, KH1, KHAPI2, KHSP1, THONGTINMON1) gộp cả hai trường (vẫn so BẰNG); `client/dist/` build lại. Bài sửa theo số ghép: thu_DIEMHESO2 A4, thu_GIOVANG1 C24, thu_TANGTAY1 N5d = 64. Chạy lại: DIEMHESO2 43·0, HOPDONG_KH 225·0, GIOVANG1 67·0, TANGTAY1 57·0, ANHMON1 81·0, KH1 158·0, KHAPI2 101·0, KHSP1 44·0, THONGTINMON1 89·0, gia_lap 210·0, DOISOAT1 140·0, DIEMMON1 33·0, LAMTRON1b 81·0, HOANTIEN2 142·0, TOPPING1 106·0, DIEMTHAT1 37·0, VOUCHER2 195·0. Cổng chạy ở máy chat KHÔNG chạy (A13 quá giờ 900 s ở máy mây — Phát hiện của máy); CI GitHub là chuẩn.
+HEAD ĐÃ KIỂM: 8ec51b3a035d652dcbfa42aed6cd2e7d07798e72
