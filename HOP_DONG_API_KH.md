@@ -82,7 +82,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 
 ### Ghi chú v62 — quán tặng điểm / voucher tay (TANG-TAY-1; chủ quán duyệt kế hoạch 18.12 — Q4)
 
-Nhân viên / quản lý / chủ quán tặng điểm hoặc một voucher cho khách ở quầy (có lý do nội bộ, chủ quán duyệt). App KHÔNG có cửa mới — khách thấy ở hai chỗ sẵn có:
+Nhân viên / quản lý / chủ quán tặng điểm hoặc một voucher cho khách ở quầy (có lý do nội bộ; chủ quán làm thẳng bằng PIN, quản lý được chủ quán bật ô quyền làm thẳng bằng mật khẩu, người khác gửi chủ quán duyệt). App KHÔNG có cửa mới — khách thấy ở hai chỗ sẵn có:
 - **`GET /diem` → `history[]`:** dòng mới `type: "quan_tang"` — `points` dương, `reason` "Quán tặng", `order_id` `null`, `expires_at` theo cài đặt hạn điểm của
   quán (như điểm mua hàng; `null` khi quán không đặt hạn). Lý do nội bộ của quán KHÔNG trả ra. App gặp `type` lạ thì hiện như dòng cộng điểm thường.
 - **`GET /voucher` → `data[]`:** voucher quán tặng có `nguon: "quan_tang"` (các trường khác như mọi voucher; `mo_ta` theo mẫu). Mã nguồn lạ thì hiện như thường.
