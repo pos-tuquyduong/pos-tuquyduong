@@ -25,7 +25,7 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
   const trongTK = cachTra === 'tai_khoan' && !lyDoMo;          // đang ở chế độ trừ tài khoản
   const cach = trongTK ? cachConLai : (cachTra === 'chuyen_khoan' ? 'chuyen_khoan' : 'tien_mat');   // cách trả phần tiền thật
   const coMe = (khach?.parent_balance || 0) > 0;
-  const bao = (o) => onBuocThu?.(buocThuManKhach({ coSo, trongTK, cach, dua, moPhim, ...o }));   // MANKHACH-2b: o = trạng thái SAU lần chạm
+  const bao = (o) => onBuocThu?.(buocThuManKhach({ coSo, trongTK: soDuDung + soDuMeDung > 0, cach, dua, moPhim, ...o }));   // MANKHACH-2b: o = trạng thái SAU lần chạm; trừ TK = có số trừ thật (cùng vị từ buocConDung / thu())
   const bam = (p) => { setDua((n) => phimTien(n, p)); bao({ dua: phimTien(dua, p) }); };
   const tm = tienMatQuay(phaiTra, { vaoVi: !!khach?.phone, khongTron: laNap || laGift });   // LAM-TRON-1: tiền mặt thu thật (máy chủ tự tính lại khi chốt)
   const lt = tm - phaiTra;
