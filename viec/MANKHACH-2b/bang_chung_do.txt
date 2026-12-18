@@ -1,0 +1,27 @@
+MANKHACH-2b — bằng chứng bài thử ĐỎ trên code gốc (18.12.2026)
+Cây gốc: git archive 4b8fe47 (commit duyệt kế hoạch, chưa vá) vào thư mục nháp + node_modules nối symlink; chép bài thử của HEAD vào rồi chạy.
+
+== cong_cu/thu_MANKHACH2b.js (bài mới) ==
+Kết quả trên GỐC: 12 đạt · 50 hỏng — thoát 1
+  ✗ A1–A7  tinh.js chưa có buocThuManKhach / phimTien ("khong_co_ham")
+  ✗ B1–B8  ThuTien.jsx chạm nút thu "không báo" (chưa có onBuocThu)
+  ✗ C1 (6 dòng bảng) · C2 · C2b · C4 · C5 · C6 · C7b · C13–C16 · C18 — HTTP 404 (chưa có POST /man-khach/quay/thu)
+  ✗ C10 · C10b · C11 · C12 — Cảm ơn chỉ có {"so_tien":…} (không khách đưa / trả lại / tiền thừa / trừ tài khoản)
+  ✗ D1–D4 — ManThu chỉ có nhánh QR · ✗ D6–D8 — chưa có ManCamOn (SẬP: Element type is invalid)
+  ✗ E1–E6 — chưa nối api / MaGhep / BanHangMoi / ManChay
+  ✓ trên gốc (canh hồi quy, giữ hành vi cũ): B9, C1b, C3, C5b, C7, C7c, C8, C9, C10c, C12b, C17, D5
+Kết quả trên HEAD: 62 đạt · 0 hỏng
+
+== cong_cu/thu_QUET2b.js (bài cũ sửa thường — N2 thêm baoThu; N9 khớp kenhId của KENH-1a) ==
+Kết quả trên GỐC (bài HEAD): 40 đạt · 1 hỏng — thoát 1
+  ✗ N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b)
+Ghi chú: BẢN GỐC của bài (ở 4b8fe47) chạy trên gốc đã đỏ sẵn ở N9 (phụ thuộc kenhId do KENH-1a thêm) — ghi Phát hiện; bản HEAD sửa N9 cho khớp.
+Kết quả trên HEAD: 41 đạt · 0 hỏng
+
+== ban_mau_pos/thu/thu_mankhach.js (bài mới của bản mẫu) ==
+Kết quả trên GỐC: 1 đạt · 12 hỏng — thoát 1 (bản mẫu chưa có khung #mankhach → mọi ca hiển thị đỏ; "không lộ" xanh vì khung rỗng)
+Kết quả trên HEAD: 13 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh: TỔNG 395 đạt · 0 hỏng (trước 382)
+
+SỐ CA cong_cu/thu_MANKHACH2b.js: 62
+SỐ CA cong_cu/thu_QUET2b.js: 41
+SỐ CA ban_mau_pos/thu/thu_mankhach.js: 13
