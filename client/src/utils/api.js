@@ -602,6 +602,7 @@ export const manKhachApi = {
   noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) }),
   // QUET-2: voucher đang chọn — MỘT nguồn ở máy chủ theo máy quầy
   baoGio: (quayId, than) => api.post('/man-khach/quay/gio', { quay_id: quayId, than }),
+  baoThu: (quayId, than, thu) => api.post('/man-khach/quay/thu', { quay_id: quayId, than, thu }),   // MANKHACH-2b: bước thu (null = xoá)
   hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
   latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
   chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),

@@ -3,9 +3,11 @@
  * Chỉ khi bấm "Trừ tài khoản" mới hiện số dư có thể trừ (khách, mẹ), số sẽ trừ, phần còn lại (chọn tiền mặt / chuyển khoản) rồi bước PIN.
  * Tiền mặt = dãy tờ + bàn phím số có 000; chuyển khoản = QR payOS. Bán hàng không có công nợ; không trộn tiền mặt + chuyển khoản.
  * Màn chỉ chọn cách — máy chủ tính, giữ và chốt tiền (BanHangMoi → phiên). Nút thu CHỈ sáng khi có số máy chủ cho đúng giỏ này (`coSo`).
+ * MANKHACH-2b: mỗi lần CHẠM nút thu báo bước cho màn khách qua `onBuocThu` (gọi trong hàm bấm — không useEffect: bài KET-NOI-1 dựng file này
+ * với React tối giản chỉ có useState).
  */
 import { useState } from 'react';
-import { KHONG_TRU_GIFT, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, tienMatQuay, traLai } from './tinh';
+import { KHONG_TRU_GIFT, buocThuManKhach, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, phimTien, tienMatQuay, traLai } from './tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'];
@@ -15,7 +17,7 @@ const Ic = ({ children }) => <svg width="18" height="18" viewBox="0 0 24 24" fil
 const IconTien = () => <Ic><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></Ic>;
 const IconQr = () => <Ic><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14v-3" /></Ic>;
 
-export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, laGift, dungMe, onDungMe, dangGui, onThu }) {
+export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, laGift, dungMe, onDungMe, dangGui, onThu, onBuocThu }) {
   const [dua, setDua] = useState(0);
   const [moPhim, setMoPhim] = useState(false);
 
@@ -23,12 +25,14 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
   const trongTK = cachTra === 'tai_khoan' && !lyDoMo;          // đang ở chế độ trừ tài khoản
   const cach = trongTK ? cachConLai : (cachTra === 'chuyen_khoan' ? 'chuyen_khoan' : 'tien_mat');   // cách trả phần tiền thật
   const coMe = (khach?.parent_balance || 0) > 0;
-  const bam = (p) => setDua((n) => (p === '⌫' ? Math.floor(n / 10) : Number(String(n === 0 ? '' : n) + p)));
+  const bao = (o) => onBuocThu?.(buocThuManKhach({ coSo, trongTK, cach, dua, moPhim, ...o }));   // MANKHACH-2b: o = trạng thái SAU lần chạm
+  const bam = (p) => { setDua((n) => phimTien(n, p)); bao({ dua: phimTien(dua, p) }); };
   const tm = tienMatQuay(phaiTra, { vaoVi: !!khach?.phone, khongTron: laNap || laGift });   // LAM-TRON-1: tiền mặt thu thật (máy chủ tự tính lại khi chốt)
   const lt = tm - phaiTra;
   const sang = (c, d = 0) => nutThuSang({ coSo, dangGui, cach: c, phaiTra: c === 'tien_mat' ? tm : phaiTra, dua: d });
   const nhanh = nhanhNutThu({ coSo, phaiTra });   // KET-NOI-1 E1: chưa có số máy chủ → không vẽ nút thu (kể cả "Đơn 0đ")
-  const chonCach = (c) => { setDua(0); setMoPhim(false); onCachTra(c); };
+  const chonCach = (c) => { setDua(0); setMoPhim(false); onCachTra(c); bao({ trongTK: c === 'tai_khoan' && !lyDoMo, cach: c, dua: 0, moPhim: false }); };
+  const chonConLai = (c) => { setDua(0); setMoPhim(false); onCachConLai(c); bao({ cach: c, dua: 0, moPhim: false }); };
 
   return (
     <div className="bh-chan-gio">
@@ -64,20 +68,20 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
         <>
           {trongTK && (
             <div className="bh-to">
-              <button className={`bh-nut ${cachConLai === 'tien_mat' ? '' : 'bh-phu'}`} onClick={() => { setDua(0); setMoPhim(false); onCachConLai('tien_mat'); }}>Còn lại: Tiền mặt</button>
-              <button className={`bh-nut ${cachConLai === 'chuyen_khoan' ? '' : 'bh-phu'}`} onClick={() => { setDua(0); setMoPhim(false); onCachConLai('chuyen_khoan'); }}>Còn lại: Chuyển khoản</button>
+              <button className={`bh-nut ${cachConLai === 'tien_mat' ? '' : 'bh-phu'}`} onClick={() => chonConLai('tien_mat')}>Còn lại: Tiền mặt</button>
+              <button className={`bh-nut ${cachConLai === 'chuyen_khoan' ? '' : 'bh-phu'}`} onClick={() => chonConLai('chuyen_khoan')}>Còn lại: Chuyển khoản</button>
             </div>
           )}
           {cach === 'tien_mat' ? (
             <>
               <div className="bh-to">
                 {danhSachTo(tm).map((t) => (
-                  <button key={t.dua} className={`bh-nut bh-phu${dua === t.dua ? ' bh-chon' : ''}`} onClick={() => { setDua(t.dua); setMoPhim(false); }}>
+                  <button key={t.dua} className={`bh-nut bh-phu${dua === t.dua ? ' bh-chon' : ''}`} onClick={() => { setDua(t.dua); setMoPhim(false); bao({ dua: t.dua, moPhim: false }); }}>
                     {t.dungTien ? 'Đúng tiền' : vnd(t.dua)}
                     <small>{t.dungTien ? vnd(t.dua) : `trả lại ${vnd(t.traLai)}`}</small>
                   </button>
                 ))}
-                <button className="bh-nut bh-phu" onClick={() => { setDua(0); setMoPhim(true); }}>Số tiền khác…</button>
+                <button className="bh-nut bh-phu" onClick={() => { setDua(0); setMoPhim(true); bao({ dua: 0, moPhim: true }); }}>Số tiền khác…</button>
               </div>
               {moPhim && (
                 <>
