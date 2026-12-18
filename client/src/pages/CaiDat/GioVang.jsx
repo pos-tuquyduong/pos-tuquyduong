@@ -40,6 +40,11 @@ export default function GioVang() {
   };
 
   if (!st || !mon) return loiTai ? <ThuLai loi={loiTai} onThuLai={() => { setLoiTai(null); tai(); }} /> : <div className="loading">Đang tải...</div>;
+  return <BangGioVang st={st} setSt={setSt} mon={mon} trangThai={trangThai} loi={loi} dangLuu={dangLuu} luu={luu} />;
+}
+
+/** Phần vẽ của thẻ (không gọi máy chủ) — tách khỏi phần tải / lưu để bài thử vẽ thật được (thu_GIOVANG1.js C5c). */
+export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {
   const doiMuc = (khoa, kv) => setSt((s) => ({ ...s, chon: { ...s.chon, [khoa]: { ...s.chon[khoa], ...kv } } }));
   return (
     <>

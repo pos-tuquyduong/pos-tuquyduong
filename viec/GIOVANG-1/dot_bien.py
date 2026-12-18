@@ -39,6 +39,7 @@ DOT_BIEN = [
   ('VS-PT-THAP-NHAT', [(FS, 'cao_nhat: ds.length ? Math.max(...ds) : 0', 'cao_nhat: ds.length ? Math.min(...ds) : 0', 1)], r'✗ C2[279] '),
   ('VS-DUNG-DUOC-RIENG', [(FS, 'const dungDuoc = (m) => !!m && giaGioVang(m.goc, m) != null;', 'const dungDuoc = (m) => !!m && (m.pt > 0 || m.tru > 0);', 1)], r'✗ C13c '),
   # ── settings.js: cổng lưu ──
+  ('VS-BO-TYPEOF', [(ST, "(typeof settings.flash_mon_gia !== 'string' || !docMonGia(settings.flash_mon_gia, true))", '!docMonGia(settings.flash_mon_gia, true)', 1)], r'✗ C2d '),
   ('BV-KIEM-LUU', [(ST, "if ('flash_mon_gia' in settings && (typeof settings.flash_mon_gia !== 'string' || !docMonGia(settings.flash_mon_gia, true))) {",
                     'if (false) {', 1)], r'✗ C2 '),
   # ── giaHang.js: một hàm giá ──
@@ -77,6 +78,9 @@ DOT_BIEN = [
   # ── quầy: xem trước + màn Cài đặt ──
   ('VS-QUAY-PT-CHUNG', [(TINH, 'if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;',
                          'if (flash.mon_gia) return flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;', 1)], r'✗ C15 '),
+  ('BV-VE-THE-GV', [('client/src/pages/CaiDat/GioVang.jsx', 'export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {\n',
+                    'export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {\n  return null;\n', 1)], r'✗ C5c '),
+  ('VS-CHU-DO-GV', [('client/src/pages/CaiDat/GioVang.jsx', "o && o.kieu === 'gia' && Number(o.so) >= p.price ?", "o && o.kieu === 'gia' && Number(o.so) > p.price ?", 1)], r'✗ C5c '),
   ('BV-AP-PT', [(GVT, "chon: Object.fromEntries(Object.keys(st.chon).map((k) => [k, { kieu: 'pt', so: pt }])) });",
                  'chon: st.chon });', 1)], r'✗ C5 '),
   ('VS-LUU-THIEU-KHOA', [(GVT, ' flash_mon_gia: JSON.stringify(monGia),', '', 1)], r'✗ C5 '),
