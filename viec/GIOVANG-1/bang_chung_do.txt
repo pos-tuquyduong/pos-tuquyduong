@@ -4,7 +4,8 @@ Cách chạy gốc: python3 viec/GIOVANG-1/dot_bien.py --goc 9588a9a <bài>
 (trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm).
 
 ══ Bài MỚI cong_cu/thu_GIOVANG1.js ══
-GỐC 9588a9a: 4 đạt · 54 hỏng · Tổng 58 ca (thoát 1). Lần đầu (bài 56 ca, trước khi thêm C13b / C13c): 4 đạt · 52 hỏng.
+GỐC 9588a9a: 4 đạt · 59 hỏng · Tổng 63 ca (thoát 1) — chạy lại sau vòng sửa soát v1 (thêm C1b · C1c · C2c · C30d · C30e; siết C12, C27).
+  Các lần trước: bài 58 ca → 4 đạt · 54 hỏng; bài 56 ca (trước C13b / C13c) → 4 đạt · 52 hỏng.
   Xanh trên gốc chỉ 4 ca "phải KHÔNG đổi" (K5): C3 (ngưỡng pt 1 · 90 · gia 1 → 200 — gốc chưa kiểm khoá mới nên lưu được), C3b (lưu kiểu cũ
   5 khoá kèm khoá khác → 200), C13 (giá còn lại = giá bán → không giảm, khách Vàng được hạng), C15b (quầy xem trước dạng /flash cũ → % chung).
   Trích dòng đỏ trên gốc (đủ mọi nhóm):
@@ -27,7 +28,16 @@ GỐC 9588a9a: 4 đạt · 54 hỏng · Tổng 58 ca (thoát 1). Lần đầu (b
   ✗ C29 tin tự báo: chỉ mức riêng → có tin, {phan_tram} = "50"  — null
   ✗ C30 phiên tạo 20:55 chốt 21:01 (sau giờ) → 24.000 như lúc tạo  — 30000
   ✗ C30b phiên tạo 20:59, hết hạn, chốt 21:10 không được; tính lại lúc 21:10 → 30.000  — 30000 409 6→6 30000
-HEAD: 58 đạt · 0 hỏng.
+  Ca thêm ở soát v1, dòng đỏ trên gốc:
+  ✗ C1b Giờ vàng TẮT → B { gia 25.000, goc null, tru null }, co_giam false; BẬT lại → B goc 30.000  — undefined undefined · undefined undefined
+  ✗ C1c món cùng khoá: bản đang bán 30.000 + bản đã tắt 50.000 (id sau) → B goc 30.000, tru 5.000
+  ✗ C2c trần mục: 500 mục → 200; 501 mục → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200 · HTTP 200
+  ✗ C12 quầy gửi unit_price 1 / App gửi don_gia 1 → máy chủ tự tính 24.000  — 30000 · 30000
+  ✗ C27 màn khách: … mon = A, B (C không giảm thật → không có)  — {"dang_chay":false}
+  ✗ C30d phiên có kiểm PIN tạo 20:59:59, đồng hồ qua 21:00 lúc kiểm PIN → phiên 24.000, chốt ra ĐÚNG đơn 24.000 (mốc tính giá = tao_luc)  — 30000 {"total":30000,"flash_discount":0}
+  ✗ C30e phiên chuyển khoản tạo 20:58 (24.000), quầy xác nhận tay muộn 23:00 → đơn 24.000, giảm Giờ vàng 6.000  — 30000 {"total":30000,"flash_discount":0}
+  C30d đỏ CẢ trên code phiên 1 (HEAD 953fe4d, trước bản vá giuCho): 60 đạt · 1 hỏng — "Số tiền thanh toán (24.000đ) không khớp tổng đơn hàng thật (30.000đ)."
+HEAD (soát v1): 63 đạt · 0 hỏng. (Trước soát v1: 58 đạt · 0 hỏng.)
 
 ══ Bài CŨ đổi — LUAT §6.7 (danh sách trắng thêm trường phiếu ghi, vẫn so BẰNG) ══
 GỐC 9588a9a — mỗi bài đỏ ĐÚNG ca vừa đổi (bộ khoá gốc thiếu trường mới):
@@ -49,7 +59,7 @@ HEAD: mọi bài 0 hỏng (số ca dưới).
   node kiem_tra_truoc_khi_giao.js --day-du (HEAD 953fe4d, kho đủ lịch sử): PASS 243 · FAIL 0 · CẢNH BÁO 2.
   python3 viec/GIOVANG-1/dot_bien.py: ĐỐI CHỨNG XANH 58 · 0 — TỔNG 30 đột biến · BẮT 30 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
-SỐ CA cong_cu/thu_GIOVANG1.js: 58
+SỐ CA cong_cu/thu_GIOVANG1.js: 63
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 44

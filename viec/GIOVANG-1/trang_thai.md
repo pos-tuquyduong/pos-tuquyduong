@@ -58,7 +58,8 @@ Xem `ke_hoach.md` mục "Câu hỏi cho chủ quán" (Q1–Q4, mỗi câu có đ
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
 | `flashState.js` readFlashState — mức riêng đè % chung | BV-MUC-RIENG (C1) |
-| `flashState.js` chuanMuc — pt 1–90, gia nguyên ≥ 1, đúng MỘT khoá | VS-NOI-PT (C2 pt 91) · VS-NOI-GIA (C2 gia 0) · VS-HAI-KHOA (C2 cả pt lẫn gia) |
+| `flashState.js` chuanMuc — pt 1–90, gia nguyên ≥ 1, đúng MỘT khoá | VS-NOI-PT (C2 pt 91) · VS-NOI-GIA (C2 gia 0) · VS-HAI-KHOA (C2 cả pt lẫn gia) · BV-TRAN-MUC (C2c, ≤ 500 mục — soát v1) |
+| `flashState.js` giaGocTheoKhoa — giá gốc chỉ đọc khi BẬT; bản đang bán đè bản đã tắt (soát v1) | BV-GOC-KHI-BAT (C1b) · VS-GOC-THU-TU (C1c) |
 | `flashState.js` co_giam / dungDuoc — một vị từ | BV-CO-GIAM (C27) · VS-CO-GIAM-CO-MUC (C13b) · VS-DUNG-DUOC-RIENG (C13c) |
 | `flashState.js` tomTatPt — % cao nhất (Q1) | VS-PT-THAP-NHAT (C22) |
 | `settings.js` PUT — cổng lưu flash_mon_gia | BV-KIEM-LUU (C2) |
@@ -68,15 +69,18 @@ Xem `ke_hoach.md` mục "Câu hỏi cho chủ quán" (Q1–Q4, mỗi câu có đ
 | `orders.js` F2 — tổng giảm theo dòng (Q2) | VS-TONG-GOP (C10b) |
 | `orders.js` — máy chủ tự tra giá | VS-TIN-MAN (C12) |
 | `orders.js` — phiên xét giờ TẠO (Q4) | BV-PHIEN-TAO (C30) |
+| `giuCho.js` taoPhien — MỘT mốc `now` cho giá phiên và `tao_luc`, đọc TRƯỚC kiểm PIN (soát v1 lỗi 1) | BV-MOC-PHIEN (C30d) |
 | `kh/index.js` uuDaiGvSap — món, cỡ, chưa tới giờ, qua nửa đêm, đợt | BV-SAP (C17) · BV-SAP-CO (C21) · VS-SAP-CA-NGAY (C20b) · VS-SAP-NUA-DEM (C20e) · VS-SAP-BO-DOT (C20d) |
 | `kh/index.js` /gio-vang gia_mon · /quang-cao chữ "tới −X%" | BV-GIA-MON (C22) · VS-QC-CUNG (C28) |
-| `manKhach.js` cung_muc · `TrangRanh.jsx` "giảm đến" · `luat/gioVang.js` {phan_tram} | BV-MAN-CUNG-MUC (C27) · BV-TRANG-RANH (C27b) · BV-TIN-PT (C29) |
+| `manKhach.js` cung_muc · `TrangRanh.jsx` "giảm đến" · `luat/gioVang.js` {phan_tram} | BV-MAN-CUNG-MUC (C27) · VS-MAN-MON-THEO-KHOA (C27, soát v1) · BV-TRANG-RANH (C27b) · BV-TIN-PT (C29) |
 | `BanHang/tinh.js` mucGioVang — quầy xem trước theo mức món | VS-QUAY-PT-CHUNG (C15) |
 | `CaiDat/gioVangTinh.js` — "Áp cho các món đã chọn", thân lưu 6 khoá | BV-AP-PT (C5) · VS-LUU-THIEU-KHOA (C5) |
 
-Tên đột biến (30): BV-MUC-RIENG, VS-NOI-PT, VS-NOI-GIA, VS-HAI-KHOA, BV-CO-GIAM, VS-CO-GIAM-CO-MUC, VS-PT-THAP-NHAT, VS-DUNG-DUOC-RIENG,
+Tên đột biến (35; soát v1 thêm BV-TRAN-MUC, BV-GOC-KHI-BAT, VS-GOC-THU-TU, BV-MOC-PHIEN, VS-MAN-MON-THEO-KHOA): BV-MUC-RIENG, VS-NOI-PT, VS-NOI-GIA,
+BV-TRAN-MUC, VS-GOC-THU-TU, BV-GOC-KHI-BAT, VS-HAI-KHOA, BV-CO-GIAM, VS-CO-GIAM-CO-MUC, VS-PT-THAP-NHAT, VS-DUNG-DUOC-RIENG,
 BV-KIEM-LUU, VS-CO-GIA-CUNG, VS-GIA-BANG-GOC, VS-GIA-AM, VS-BO-SO-DOT, VS-CONG-HANG, VS-TONG-GOP, VS-TIN-MAN, BV-PHIEN-TAO, BV-SAP, BV-SAP-CO,
-VS-SAP-CA-NGAY, VS-SAP-NUA-DEM, VS-SAP-BO-DOT, BV-GIA-MON, VS-QC-CUNG, BV-MAN-CUNG-MUC, BV-TRANG-RANH, BV-TIN-PT, VS-QUAY-PT-CHUNG, BV-AP-PT,
+VS-SAP-CA-NGAY, VS-SAP-NUA-DEM, VS-SAP-BO-DOT, BV-GIA-MON, VS-QC-CUNG, BV-MAN-CUNG-MUC, VS-MAN-MON-THEO-KHOA, BV-TRANG-RANH, BV-TIN-PT,
+BV-MOC-PHIEN, VS-QUAY-PT-CHUNG, BV-AP-PT,
 VS-LUU-THIEU-KHOA.
 
 ## Phát hiện (phiên 2)
@@ -188,3 +192,43 @@ BÀI HỌC:
   - K1: lời an toàn kiểu "phiên chỉ sống N phút" phải grep mọi đường chốt kiểu muộn (muon / xác nhận tay / webhook muộn) trước khi viết vào thư App.
   - K1: code đổi thiết kế so với kế hoạch (vd truy vấn luôn chạy) phải ghi lại vào trang_thai.
 ```
+
+## Vòng sửa 1 (sau soát v1) — 18.12.2026
+| Lỗi soát | Đã làm | Bằng chứng |
+|---|---|---|
+| 1 giuCho một mốc | `server/utils/giuCho.js` taoPhien: `const now = getNow()` đọc TRƯỚC `taoDon(chiTinh)` và TRƯỚC kiểm PIN, truyền `taoLuc: now`; `tao_luc` / số hoá đơn / kiểm hàng dùng cùng `now` | C30d (đỏ trên code phiên 1: 60·1 "không khớp tổng đơn hàng thật") · BV-MOC-PHIEN BẮT |
+| 2 chốt tay muộn | ca C30e (phiên chuyển khoản 20:58, xác nhận tay muộn 23:00 → đơn 24.000, giảm 6.000); sửa thư App mục 4 + hợp đồng v62 ("mọi phiên trả", kể cả xác nhận tay muộn) | C30e |
+| 3 trần 500 mục | ca C2c (500 → 200 · 501 → 400) | BV-TRAN-MUC BẮT |
+| 4 truy vấn giá gốc | `flashState.js`: giá gốc CHỈ đọc khi `flash_enabled` = true (tắt → không thêm truy vấn ở đơn / menu / màn khách) | C1b · BV-GOC-KHI-BAT BẮT |
+| 5 chữ hợp đồng / thư | v62: `mon[]` = mọi món đã tích (món giảm thật đọc `gia_mon`); "mọi phiên trả theo giờ tạo"; dòng NGAY 2026-12-18 | `thu_HOPDONG_KH.js` 225·0 |
+| 6 C12 nới | bỏ vế `|| status 400` — ca chỉ qua khi App báo đúng 24.000 | C12 |
+| Nghi ngờ: màn khách `mon` | ca C27 thêm món C "giá còn lại" 99.999 (không giảm thật) → không có trong `mon` | VS-MAN-MON-THEO-KHOA BẮT |
+| Nghi ngờ: ORDER BY is_active | ca C1c (bản đã tắt cùng khoá, id sau, 50.000 không đè 30.000) | VS-GOC-THU-TU BẮT |
+| Đơn giản | `manKhach.js` tính `tomTatPt(f)` một lần; `giaGioVangQuay` dời về `client/src/utils/gioVang.js` (quầy + Cài đặt cùng import, không màn nào lấy hàm của màn kia); build `dist` | C15 · C5 xanh |
+
+**Đổi thiết kế so với kế hoạch (K1):** kế hoạch Phần 2 ghi "chỉ đọc bảng món khi có mục gia". Code phiên 1 đọc mỗi lần có món tích; nay đọc khi
+Giờ vàng BẬT (và có món tích). Lý do không theo đúng câu kế hoạch: mục `pt` cũng cần giá gốc (dungDuoc / co_giam, luật an toàn món 40 đ — C13c),
+nên "chỉ khi có mục gia" sẽ làm sai luật an toàn. Màn Cài đặt chỉ cần `pt` / `gia`, không cần `goc` / `tru`.
+
+**Giữ, có lý do:** `settings.js` vế `typeof settings.flash_mon_gia !== 'string'` — không thừa: `docMonGia` gọi `JSON.parse(chu)`, mà
+`JSON.parse(['{"a_1":{"pt":20}}'])` ép mảng một phần tử thành chuỗi và ĐỌC ĐƯỢC → mảng sẽ lọt cổng và ghi vào CSDL dạng không phải chuỗi.
+
+**CHƯA KIỂM (vòng 1):** riêng vế `taoLuc: now` (bỏ nó, giữ `now` trước PIN) không bắt được tất định — hai lần đọc giờ chỉ cách nhau vài truy vấn
+trong `taoDon`; BV-MOC-PHIEN đưa NGUYÊN bản gốc trở lại (mốc sau PIN) thì BẮT. Nhánh vẽ của GioVang.jsx (chữ đỏ "không thấp hơn giá bán", nút
+"Áp") chưa có bài vẽ — chỉ phép tính ở gioVangTinh.js có ca (C5); cần chủ quán thử tay (mục báo cáo).
+
+**Ngân sách:** phiếu "Vừa ~700 dòng gồm bài thử". Đo `git diff --shortstat 9588a9a HEAD` (bỏ `client/dist`, `viec/`): 24 file, +917 / −223.
+Trong đó bài thử `cong_cu/` +524 (bài mới 63 ca + 7 bài cũ đổi danh sách trắng), code `server/` + `client/src/` +367 / −205 (≈ +160 ròng — tách
+thẻ Giờ vàng khỏi Settings.jsx là dời, không thêm). Vượt chủ yếu ở bài thử (63 ca cho 27 mục nghiệm thu + ca soát v1); code chạy thật trong ngân sách.
+
+## Phát hiện (vòng sửa 1)
+- **Đối soát:** Q4 + xác nhận tay muộn (C30e) sinh đơn có `flash_discount` mà giờ tạo ĐƠN nằm ngoài khung Giờ vàng (giờ tạo PHIÊN trong khung).
+  Đối soát / báo cáo nào lọc "đơn Giờ vàng theo giờ đơn" sẽ thấy lệch — đúng theo Q4 (giá theo giờ tạo phiên), không phải lỗi. NT4 chốt không
+  đổi đối soát; ghi để chủ quán biết khi soát số.
+- **Topping bán riêng có "giá còn lại":** mức tính theo giá topping TRONG LY (`price`), phần bớt áp sang giá bán riêng (`gia_ban_rieng`) — vd T 7.000,
+  giá còn lại 3.000 (bớt 4.000) → bán riêng 5.000 còn 1.000. Luật an toàn chặn khi ≤ 0 (C14). Quyết định cỡ ly 11.12 chỉ nói cỡ; cần chủ quán
+  xác nhận cách này cho topping bán riêng (không đụng tiền ngoài ý — giá luôn ≥ 1đ và ≤ giá bán). Màn Cài đặt chỉ hiện giá trong ly.
+- **Màn Cài đặt › Giờ vàng:** danh sách món chỉ hiện món có giá > 0 (GioVang.jsx `tai`), nhưng món đã tích mà nay ẩn (giá 0 / ngừng bán) vẫn nằm
+  trong `chon`. Dữ liệu cũ có % chung 0 → ô của món ẩn rỗng → bấm Lưu báo "Mỗi món: % giảm từ 1 đến 90" cho món không thấy; gỡ bằng "Áp cho
+  các món đã chọn". Bộ đếm "· N món" tính cả món ẩn. Hiếm (dữ liệu cũ % 0 = Giờ vàng cũ không giảm gì); không sửa trong vòng này để không tự bỏ
+  tích món của chủ quán khi lưu.
