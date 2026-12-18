@@ -240,6 +240,15 @@ async function main() {
     const b10 = await lich([{ tu: '06:00', den: '11:59', ho: 1 }, { tu: '12:00', den: '19:00', ho: 2 }]);
     k('B10 nhập nguyên văn ví dụ phiếu "06:00–11:59 / 12:00–19:00" → 400 LICH_HO_HO với câu chỉ cách ghi (Q1: "Đến" của khung trước = "Từ" của khung sau)',
       la(b10, 400, 'LICH_HO_HO') && /"Đến"/.test(b10.j.error) && /"Từ"/.test(b10.j.error), moTa(b10));
+    const b13a = await lich([{ tu: '06:00', den: '12:0', ho: 1 }]);
+    const b13b = await lich([{ tu: '12:00', den: '24:00', ho: 2 }]);
+    const phut = (i) => `00:${String(i).padStart(2, '0')}`;
+    const khung = (n) => Array.from({ length: n }, (_, i) => ({ tu: phut(i), den: phut(i + 1), ho: i % 2 ? 2 : 1 }));
+    const b13c = await lich(khung(25));
+    const b13d = await lich(khung(24));
+    k('B13 giờ "Đến" sai dạng (12:0) → 400 LICH_HO_SAI · "Đến" 24:00 → 400 LICH_HO_SAI · 25 khung → 400 LICH_HO_SAI · 24 khung liền nhau → 200 (ngay dưới trần)',
+      la(b13a, 400, 'LICH_HO_SAI') && la(b13b, 400, 'LICH_HO_SAI') && la(b13c, 400, 'LICH_HO_SAI') && la(b13d, 200),
+      `${moTa(b13a)} | ${moTa(b13b)} | ${moTa(b13c)} | ${moTa(b13d)}`);
     const truoc = await soNhatKy('ho_lich');
     const b8 = await lich(LICH);
     const r = await dsHo();
@@ -259,6 +268,10 @@ async function main() {
     k('A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới; nhật ký Cài đặt có ĐÚNG một dòng mới (ho:2 · dia_chi)',
       la(a5c, 200) && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dia_chi === '14 Phố Huế' && (await nkDc()) === nkA5c + 1,
       `${moTa(a5c)} · nhật ký ${nkA5c} → ${await nkDc()}`);
+    const tenCu = (await mot('SELECT ten_ho_kd FROM pos_ho_kd WHERE id = 2'))?.ten_ho_kd;
+    const a5d = await goi('PUT', '/pos/ho/2', { ten_ho_kd: '   ', pin: PIN });
+    const tenSau = (await mot('SELECT ten_ho_kd FROM pos_ho_kd WHERE id = 2'))?.ten_ho_kd;
+    k('A5d sửa hộ 2 thành tên toàn dấu cách → 400 TEN_HO_TRONG, tên giữ nguyên', la(a5d, 400, 'TEN_HO_TRONG') && !!tenCu && tenSau === tenCu, `${moTa(a5d)} · ${tenCu} → ${tenSau}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -509,6 +522,15 @@ async function main() {
     luc('09:00:00');   // G4 đổi tay phụ thuộc khung đang chạy — đồng hồ giả, không đồng hồ thật
     const g0 = await goi('GET', '/pos/ho', undefined, tkNv);
     k('G0 nhân viên không quyền Cài đặt xem danh sách hộ / lịch → 403 (GET cần manage_settings)', g0.status === 403 && !g0.j.ho, moTa(g0));
+    const ql = Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active, created_at) VALUES ('ql_dv1a', 'x', 'QL', 'manager', 1, ?)", [getNow()])).lastInsertRowid);
+    await db.run("DELETE FROM pos_permissions WHERE role = 'manager' AND permission = 'manage_settings'");
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', 'manage_settings', 1, ?)", [getNow()]);
+    const tkQl = jwt.sign({ userId: ql }, KHOA_NV, { expiresIn: '30d' });
+    const g0x = await goi('GET', '/pos/ho', undefined, tkQl);
+    const g0d = await doiTay(2, {}, tkQl);
+    await db.run("DELETE FROM pos_settings WHERE key = 'ho_doi_tay'");
+    k('G0b quản lý có quyền Cài đặt (không phải chủ quán) → xem hộ 200; Đổi hộ ngay + PIN chủ quán → 200 (Q4 — không chỉ chủ quán, K5)',
+      la(g0x, 200) && Array.isArray(g0x.j.ho) && la(g0d, 200) && g0d.j.doi_tay?.ho === 2, `${moTa(g0x)} | ${moTa(g0d)}`);
     const g1a = await goi('PUT', '/pos/ho/2', { dia_chi: 'NV SỬA', pin: PIN }, tkNv);
     const g1b = await goi('PUT', '/pos/ho/2', { dia_chi: 'KHÔNG PIN' });
     const dc = (await mot('SELECT dia_chi FROM pos_ho_kd WHERE id = 2'))?.dia_chi;
