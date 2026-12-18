@@ -239,6 +239,12 @@
   .gia-goc-kenh{font-size:.66rem;color:var(--mo);font-weight:400}
   .o-so-kenh{border:2px solid #111;border-radius:5px;padding:1px 6px;font-weight:900;font-size:1.05rem;letter-spacing:0;white-space:nowrap}
   .bill.nb{border-color:#7c3aed;background:#faf5ff}
+  /* MANKHACH-2b: khung Màn khách (theo thiet_ke/demo_man_khach.html) — chỉ hiển thị */
+  .mk-khung{margin-top:12px;background:#0f172a;color:#f8fafc;border-radius:14px;padding:14px 16px;max-width:620px}
+  .mk-khung h4{margin:0 0 8px;font-size:.8rem;color:#94a3b8;font-weight:600}
+  .mk-khung .mk-to{font-size:1.25rem;font-weight:800}.mk-khung .mk-tien{font-size:1.6rem;font-weight:800;color:#fde68a}
+  .mk-khung .mk-dong{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #1e293b}
+  .mk-khung .mk-mo{color:#94a3b8}
 </style>
 </head>
 <body>
@@ -267,6 +273,7 @@
   </div>
 
   <div class="may-in" id="mayin"></div>
+  <div class="mk-khung" id="mankhach"></div>
 
   <div class="giai">
     <h4>Mỗi lần bán in ra những gì</h4>
@@ -545,6 +552,9 @@ function inVaGhi(){
   const T=phaiTra();
   const d={so:S.so,mon:S.gio.map(g=>({...g})),tong:T,giam:tinhGiam().dong,tt:S.kieu==='cho'?'cho':'da',
     cach:S.kieu==='cho'?null:S.kieu,dua:S.dua,tao:Date.now(),nk:[],...giaoCua(),lamTron:S.kieu==='cash'?lamTron(T,!!S.khach):0};
+  if(d.tt!=='cho'){ const tm=T+d.lamTron;   // MANKHACH-2b: "Cảm ơn" trên màn khách — số của đơn vừa ghi
+    S.camOn={luc:Date.now(),da_nhan:tm,khach_dua:S.kieu==='cash'&&S.dua>0?S.dua:0,tra_lai:Math.max(0,S.dua-tm),tien_thua:!S.khach&&d.lamTron>0?d.lamTron:0,tao:d.tao};
+    setTimeout(ve,CAM_ON_MS+100); }
   ghi(d,S.kieu==='cho'?'c':'d', S.kieu==='cho'?'Bán · in bill mang ra bàn':`Bán tại quầy · ${S.kieu==='cash'?'tiền mặt'+(S.dua>T+d.lamTron?' · khách đưa '+t(S.dua)+', thối '+t(S.dua-T-d.lamTron):''):'chuyển khoản'} ${t(S.kieu==='cash'?T+d.lamTron:T)}`);
   const diem=diemCua(d.tong);
   if(S.khach){ S.khach.diem+=diem; d.khach={ten:S.khach.ten,sdt:S.khach.sdt,cong:diem,tong:S.khach.diem}; }
@@ -1330,6 +1340,36 @@ function veKhay(){
         <span>${gio(l.luc)} · <b>${so3(l.so)}</b> ${tenGiay(l.giay)}${(l.giay.lan||l.giay.x&&l.giay.x.lan||1)>1?' · in lại':''}</span>
         <span>${{da:'✓ đã in',cho:'⏳ chờ máy',loi:'✗ lỗi'}[l.tt]} ${l.tt!=='cho'?`<button onclick="inLaiLenh(${l.id})">in lại</button>`:''}</span></div>`).join('')}</div>`:''}
     </div>`;}).join('');
+  document.getElementById('mankhach').innerHTML=mkVe(mkTrangThai());   // MANKHACH-2b
+}
+// ─── MANKHACH-2b: khung "Màn khách" — máy quay về phía khách, CHỈ hiển thị, số do máy chủ tính (ở đây mô phỏng bằng hàm của bản mẫu) ───
+// Giỏ: tổng như quầy, CHƯA hứa làm tròn. Nhân viên mở tiền mặt / chạm tờ: phải trả ĐÃ tròn + khách đưa / trả lại. Chuyển khoản: QR, không làm tròn.
+// Sau In: "Cảm ơn" 8 giây — khách đưa, trả lại, tiền thừa + hạn mã (KHÔNG BAO GIỜ mã). Không SĐT, không điểm, không số dư. Chữ "Trả lại", không "thối".
+const CAM_ON_MS=8000;
+function mkTrangThai(){
+  if(S.kenh) return {che_do:'ranh'};
+  if(S.camOn&&!S.gio.length&&Date.now()-S.camOn.luc<=CAM_ON_MS) return {che_do:'cam_on',...S.camOn};
+  if(!S.gio.length) return {che_do:'ranh'};
+  const T=phaiTra(), mon=S.gio.map(g=>({ten:g.ten,sl:g.sl,tien:giaLy(g)*g.sl})), giam=tinhGiam().dong;
+  if(S.buoc==='xem'&&S.kieu==='transfer') return {che_do:'qr',mon,giam,tong:T};
+  if((S.buoc==='xem'&&S.kieu==='cash')||(S.buoc==='chon'&&S.moTM)){ const pt=tienMatThu(), dua=S.buoc==='xem'?S.dua:0, lt=pt-T;
+    return {che_do:'tien_mat',mon,giam,tong:T,phai_tra:pt,lam_tron:lt,vao_tk:lt>0&&!!S.khach,tien_thua:lt>0&&!S.khach?lt:0,khach_dua:dua,tra_lai:dua>=pt?dua-pt:null}; }
+  return {che_do:'gio',mon,giam,tong:T};
+}
+function mkVe(m){
+  const dong=(a,b,c='')=>`<div class="mk-dong ${c}"><span>${a}</span><span>${b}</span></div>`;
+  const hoaDon=x=>x.mon.map(g=>dong(`${g.sl} × ${g.ten}`,t(g.tien))).join('')+x.giam.map(g=>dong(g.nhan,'−'+t(g.tien),'mk-mo')).join('');
+  const dau='<h4>📺 Màn khách (máy quay về phía khách)</h4>';
+  if(m.che_do==='ranh') return dau+'<div class="mk-to">Tứ Quý Đường</div><div class="mk-mo">Thực đơn · Giờ vàng · Tải App</div>';
+  if(m.che_do==='cam_on') return dau+`<div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận ${t(m.da_nhan)}</div>`
+    +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div><div>Trả lại ${t(m.tra_lai)}</div>`:'')
+    +(m.tien_thua?`<div class="mk-mo" data-mk="thua">Tiền thừa ${t(m.tien_thua)} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}</div>`:'');
+  if(m.che_do==='gio') return dau+hoaDon(m)+dong('Tổng',t(m.tong),'mk-to');
+  if(m.che_do==='qr') return dau+`<div class="mk-to" data-mk="qr">${QR(22,5)} Quét mã để thanh toán</div>`+hoaDon(m)+dong('Cần thanh toán',t(m.tong),'mk-to');
+  return dau+`<div class="mk-to" data-mk="tien_mat">Thanh toán tiền mặt</div><div class="mk-tien">${t(m.phai_tra)}</div>`
+    +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div>`+(m.tra_lai!=null?`<div>Trả lại ${t(m.tra_lai)}</div>`:''):'')
+    +hoaDon(m)+(m.lam_tron?dong(`Làm tròn (tiền mặt)${m.vao_tk?' · cộng vào tài khoản':''}`,`${m.lam_tron>0?'+':'−'}${t(Math.abs(m.lam_tron))}`):'')
+    +(m.tien_thua?dong(`Tiền thừa ${t(m.tien_thua)} — nhận bằng mã trên bill trong App`,'','mk-mo'):'')+dong('Phải trả',t(m.phai_tra),'mk-to');
 }
 setInterval(nhacDonApp,15000);
 ve();
