@@ -38,6 +38,14 @@
     VS-KHUNG-TU bị bắt ở B2 chứ không ở B4 như mình ghi mẫu — B4 không bắt được vì hộ mặc định cũng là 1; sửa mẫu, chạy lại riêng → BẮT).
     (Commit 6eed782 ghi "40 đột biến" — sai số, đúng là 41 sau khi thêm BV-APP-QR-HO.)
   - Build client: `(cd client && npm run build)` sau mỗi lần sửa `client/src/`, `client/dist` đã commit.
+- 18.12.2026 — sau **vòng sửa 2** (code 076c608f, bài bf4de8cf), lượt chạy thật, ghi nguyên số:
+  - `node cong_cu/thu_DONVI1a.js` → **60 đạt · 0 hỏng**; gốc e9d3878 → 2 đạt · 58 hỏng (`bang_chung_do.txt`, `SỐ CA thu_DONVI1a.js: 60`).
+  - `python3 viec/DONVI-1/dot_bien.py` → đối chứng xanh 60/60; **57 đột biến · BẮT 57 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+  - `npm test -- --day-du` → **PASS 244 · FAIL 0 · CẢNH BÁO 2**. `npm test` → **PASS 239 · FAIL 0 · CẢNH BÁO 2**. Hai cảnh báo (nguyên văn lượt `npm test`):
+    `! route GET có lệnh ghi (1) — packages.js:201` và `! chú thích trỏ số dòng cứng ≤ 5 — đếm được 6 — … server/kho/tinh.js:246,
+    cong_cu/thu_P20.js:496, cong_cu/thu_P26c.js:12, cong_cu/thu_P26c.js:388, cong_cu/thu_P26c.js:1034, cong_cu/thu_THONGBAOKM2.js:327` —
+    cả hai ở file việc này không đụng, không file nào của DONVI-1 trong danh sách.
+  - Vòng sửa 2 không đụng `client/src/` → không build lại.
 
 ### Chỗ vá → đột biến (cổng A17 / A18)
 | Chỗ vá | Đột biến |
