@@ -49,3 +49,22 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tính điểm theo số màn hình / App gửi. Không xoá / đổi tên trường /api/kh đang dùng.
+
+
+## Chat duyệt kế hoạch e00c35d7 (18.12.2026 15:05, chat POS bàn 51 — luật chủ quán 13.12 15:30 · 16.12 19:40 · 17.12) — LUẬT
+
+Duyệt Phần 1 A (nhân hệ số vào `tien_hang_diem` lúc bán — một nguồn), Phần 2 A (hệ số dòng ghi vào `pos_order_items.tich_diem` 0 / 1–5, NULL = ×1), Phần 3 A
+(`diem_du_kien` trong `taoDon` chiTinh + tinhThu), bước **097**, ca H1–H7 · D1–D8 · M1–M11 · A1–A4 · O1 + K5 như kế hoạch. Trả lời:
+
+1. **CÓ nhân nhau** — chủ quán 13.12: "mã bill ×2 vẫn nhân như nay" (M2 = 20, M3 = 10 + 10).
+2. **Đồng ý** — hoàn tiền có duyệt thu điểm theo tỉ lệ SỐ TIỀN (luật 17.12); đền bù gắn món thu theo hệ số dòng (M5 / M5b / M6 / M7 / M7b). Hoàn theo món = việc riêng sau.
+3. **Đồng ý trả 1** cho món tắt tích điểm (không nới dải hợp đồng); số thật ở `diem_du_kien`.
+4. **KHÔNG làm nhãn "×n điểm" ở ô món màn Bán hàng trong việc này** (bản vẽ màn Bán hàng đã chốt — CLAUDE.md §9: đổi thiết kế phải sửa bản mẫu trước + chủ quán duyệt;
+   chủ quán 13.12 không yêu cầu nhãn quầy). Bỏ nghiệm thu 5 của phiếu, bỏ sửa `BanHangMoi.jsx`; ghi Phát hiện "nhãn ×n ở quầy — chờ chủ quán muốn thì mở việc + sửa bản mẫu".
+   Ô "Hệ số điểm" ở Kho › Món giữ nguyên (màn Kho ngoài bản mẫu).
+5. **Đồng ý** — topping tính hệ số của chính topping (D6 = 4), cùng luật TOPPING-1 Q7.
+6. **Đồng ý** — `diem_du_kien` chưa gồm nhân mã bill, coi như không trả bằng quà chào mừng; Flash / nạp / gift / tắt → 0. Thư App ghi rõ "dự kiến".
+
+Hợp đồng: `PHIEN_BAN` 62 (GIOVANG-1 cũng xin 62 — việc gộp sau thì chat đánh lại số lúc gộp, máy không phải lo). Thư App KH `viec/DIEM-HESO-2/THU_APPKH.md` như kế hoạch.
+
+Máy chạy tiếp `/lam-viec DIEM-HESO-2 tiep`.
