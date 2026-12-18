@@ -416,6 +416,14 @@ async function main() {
     luc('09:00:00');
     const e2 = await taoPhien('payos');
     k('E2 09:00 (hộ 1) tạo phiên QR → 200, có QR như cũ (K5)', la(e2, 200) && !!e2.j.phien?.qr, moTa(e2));
+    // E3: đơn App QR lúc hộ 2 bán → mã CÓ SẴN trong hợp đồng (cổng QR chưa cài), không 500 LOI_MAY_CHU, không ghi phiên
+    const kh3 = await khach();
+    luc('13:00:00');
+    const p3 = await dem('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan');
+    const e3 = await datApp(kh3);
+    const p3b = await dem('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan');
+    k('E3 13:00 đơn App QR (hộ 2) → 503 PAYOS_CHUA_CAU_HINH (mã hợp đồng sẵn có), không ghi phiên', la(e3, 503, 'PAYOS_CHUA_CAU_HINH') && p3b === p3,
+      `${moTa(e3)} · phiên ${p3}→${p3b}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
