@@ -83,6 +83,12 @@ DOT_BIEN = [
   ('VS-LICH-MAC-DINH-1', [(HR, '(await duLieu.docCauHinh(q)).macDinh : Number(b.mac_dinh)', '1 : Number(b.mac_dinh)', 1)], r'✗ G8 ', B),
   ('BV-GAN-HO', [(IX, "app.use('/api/pos/ho', require('./ho/duong'));", "app.use('/api/pos/hoo', require('./ho/duong'));", 1)], r'✗ G9 ', B),
   ('BV-SAO-LUU-BANG-HO', [(BK, "  'pos_ho_kd'];", '  ];', 1)], r'✗ F2 ', B),
+  # ── vòng sửa 2 (soát độc lập): mỗi chỗ vá có một ca riêng phân biệt được ──
+  ('VS-HOAN-TAY-HO-1', [(TT, 'soCot: soTien, ho: hoCuaPhien(p),', 'soCot: soTien, ho: 1,', 1)], r'✗ D9b ', B),
+  ('VS-KHOA-RIENG-BO-MAC-DINH', [(ST, 'if (KHOA_HO.some((key) => key in settings)) {', "if (KHOA_HO.filter((x) => x !== 'ho_mac_dinh').some((key) => key in settings)) {", 1)], r'✗ A4c ', B),
+  ('VS-SO-TIEN-BO-BANG-HO', [(BK, "const LUON_BO_SO_TIEN = ['pos_pin_chu_quan',", "const LUON_BO_SO_TIEN = ['pos_ho_kd', 'pos_pin_chu_quan',", 1)], r'✗ G10 ', B),
+  ('BV-DOI-TAY-KIEM-NGOAI', [(HR, "    if (!(await hoDangDung(csdl)).has(ho)) return loi(res, 400, 'HO_KHONG_DUNG'", "    if (false) return loi(res, 400, 'HO_KHONG_DUNG'", 1)], r'✗ G6b ', B),
+  ('BV-LICH-XEP', [(HT, '  sach.sort((a, b) => (a.tu < b.tu ? -1 : 1));\n', '', 1)], r'✗ B12 ', B),
 ]
 
 
