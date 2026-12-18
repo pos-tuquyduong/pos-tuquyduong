@@ -34,8 +34,8 @@ DOT_BIEN = [
   ('VS-VAO-VI-HO-GIO', [(TT, 'soCot: t.soTien, ho: hoCuaPhien(x),', 'soCot: t.soTien, ho: 2,', 1)], r'✗ D4b ', B),
   ('BV-HOAN-TAY-HO', [(TT, 'soCot: soTien, ho: hoCuaPhien(p),', 'soCot: soTien,', 1)], r'✗ D9 ', B),
   # ── khung giờ (server/ho/tinh.js) ──
-  ('VS-KHUNG-BIEN', [(HT, 'const k = lich.find((x) => x.tu <= gio && gio < x.den);', 'const k = lich.find((x) => x.tu <= gio && gio <= x.den);', 1)], r'✗ B2 ', B),
-  ('VS-KHUNG-TU', [(HT, 'const k = lich.find((x) => x.tu <= gio && gio < x.den);', 'const k = lich.find((x) => x.tu < gio && gio < x.den);', 1)], r'✗ B2 ', B),   # 12:00:00 rơi khỏi khung 2 → mặc định 1 (B4: mặc định cũng 1, không bắt được)
+  ('VS-KHUNG-BIEN', [(HT, 'const khungLuc = (lich, gio) => lich.find((x) => x.tu <= gio && gio < x.den);', 'const khungLuc = (lich, gio) => lich.find((x) => x.tu <= gio && gio <= x.den);', 1)], r'✗ B2 ', B),
+  ('VS-KHUNG-TU', [(HT, 'const khungLuc = (lich, gio) => lich.find((x) => x.tu <= gio && gio < x.den);', 'const khungLuc = (lich, gio) => lich.find((x) => x.tu < gio && gio < x.den);', 1)], r'✗ B2 ', B),   # 12:00:00 rơi khỏi khung 2 → mặc định 1 (B4: mặc định cũng 1, không bắt được)
   ('BV-MAC-DINH', [(HT, "{ ho: Number(macDinh) || 1, theo: 'mac_dinh' }", "{ ho: 1, theo: 'mac_dinh' }", 1)], r'✗ B4 ', B),
   ('BV-LICH-HO', [(HT, 'if (sau.tu > truoc.den) {', 'if (false) {', 1)], r'✗ B5 ', B),
   ('BV-LICH-CHONG', [(HT, "if (sau.tu < truoc.den) return loi('LICH_HO_CHONG'", "if (false) return loi('LICH_HO_CHONG'", 1)], r'✗ B6 ', B),
@@ -99,6 +99,14 @@ DOT_BIEN = [
   ('BV-GET-QUYEN', [(HR, "router.get('/', authenticate, checkPermission('manage_settings'), async", "router.get('/', authenticate, async", 1)], r'✗ G0 ', B),
   ('VS-QR-CHI-HO-2', [(GC, "if (cach === 'payos' && ho !== 1) return loi(503", "if (cach === 'payos' && ho === 2) return loi(503", 1)], r'✗ G7c ', B),
   ('BV-NK-TEN-COT-HO', [(NKF, "  ten_ho_kd: 'tên hộ kinh doanh', ", '  ', 1)], r'✗ T15a ', N),
+  # ── vòng sửa 4 (lần soát cuối, chat soát thay): quản lý có quyền Cài đặt · dạng giờ "Đến" / 24:00 / trần khung · tên trống khi sửa ──
+  ('VS-DOI-TAY-CHI-CHU', [(HR, "router.post('/doi-tay', authenticate, checkPermission('manage_settings'),", "router.post('/doi-tay', authenticate, chiChuQuan,", 1)], r'✗ G0b ', B),
+  ('VS-GET-CHI-CHU', [(HR, "router.get('/', authenticate, checkPermission('manage_settings'), async", "router.get('/', authenticate, chiChuQuan, async", 1)], r'✗ G0b ', B),
+  ('BV-DEN-DANG', [(HT, ' || !MAU_GIO.test(String(k.den))', '', 1)], r'✗ B13 ', B),
+  ('VS-MAU-GIO-24', [(HT, r'const MAU_GIO = /^([01]\d|2[0-3]):[0-5]\d$/;', r'const MAU_GIO = /^([01]\d|2[0-9]):[0-5]\d$/;', 1)], r'✗ B13 ', B),
+  ('BV-KHUNG-TOI-DA', [(HT, 'lich.length > KHUNG_TOI_DA)', 'lich.length > 99)', 1)], r'✗ B13 ', B),
+  ('VS-KHUNG-TOI-DA-BANG', [(HT, 'lich.length > KHUNG_TOI_DA)', 'lich.length >= KHUNG_TOI_DA)', 1)], r'✗ B13 ', B),
+  ('VS-SUA-TEN-RONG', [(HR, 'const k = kiemO(b, b.ten_ho_kd !== undefined);', 'const k = kiemO(b, false);', 1)], r'✗ A5d ', B),
   ('BV-NK-DOI-TAY-DAU', [(HR, 'const kq = await nk.ghi(req, nkKhoa([duLieu.KHOA_DOI_TAY]), async (tx) => {', 'const kq = await csdl.trongGiaoDich(async (tx) => {', 1)], r'✗ T1b ', N),
 ]
 
