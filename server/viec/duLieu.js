@@ -266,8 +266,8 @@ const coQuyenLoai = (csdl, vaiTro, loai) => (QUYEN_LOAI[loai] ? coQuyen(csdl, va
 /** TANG-TAY-1 — cách làm của vai trò với loại (tinh.cachLam): loại có `quyen` (tang_tay) theo ô "Ai được làm gì" — CÙNG coQuyen của checkPermission;
  *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước mật khẩu), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
 async function cachLamLoai(csdl, vaiTro, cd, loai) {
-  const quyen = tinh.LOAI[loai]?.quyen;   // chỉ quản lý cần đọc ô quyền: chủ quán luôn 'pin', nhân viên luôn 'xin' (Q2) — không tốn câu đọc
-  return tinh.cachLam(vaiTro, cd, quyen && vaiTro === 'manager' ? await coQuyen(csdl, vaiTro, quyen) : undefined);
+  const quyen = tinh.LOAI[loai]?.quyen;   // vai trò nào làm thẳng được (chủ quán 'pin', CHỈ quản lý 'mat_khau' — Q2) là luật của tinh.cachLam, không lặp ở đây
+  return tinh.cachLam(vaiTro, cd, quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined);
 }
 
 /** Người xem duyệt được loại: Cài đặt việc + quyền riêng — một vị từ cho thẻ (duoc_duyet), chuông (tóm tắt) và kiểm trước PIN / mật khẩu. */
