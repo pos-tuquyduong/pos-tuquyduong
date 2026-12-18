@@ -290,6 +290,7 @@ const BAT_BIEN = {
     }
     const la = await q(`SELECT type, COUNT(*) AS n FROM pos_point_transactions WHERE COALESCE(type, '') NOT IN ('earn', 'redeem', 'hoan_qua')
       AND NOT (COALESCE(type, '') = 'adjust' AND order_id IS NOT NULL)
+      AND NOT (COALESCE(type, '') = 'quan_tang' AND order_id IS NULL AND points > 0)   -- TANG-TAY-1: điểm quán tặng tay — không gắn đơn, chỉ dương
       AND NOT (COALESCE(type, '') = 'expire' AND customer_phone LIKE 'XOA-%') GROUP BY type`);   // XOA-TK-1: điểm bỏ khi khách tự xoá tài khoản   // P24 + NAP-1: 'adjust' gắn đơn = trừ điểm do huỷ / xoá / duyệt hoàn / đền bù / kết thúc gói
     return lech.concat(la.map((r) => `loại dòng điểm lạ "${r.type}": ${r.n} dòng`));
   },
