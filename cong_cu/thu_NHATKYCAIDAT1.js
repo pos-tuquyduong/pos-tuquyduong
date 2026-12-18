@@ -73,6 +73,7 @@ const CUA = {
   'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'] },
   'routes/auth.js': { ghi: ['PUT /password'], L: ['POST /login', 'POST /logout'] },
   'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
+  'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay'] },   // DONVI-1a: hộ kinh doanh · lịch · đổi tay (cửa ho_kd)
   'routes/products.js': { ghi: ['POST /', 'PUT /:id', 'POST /:id/chep-nhom', 'PUT /price', 'PUT /batch/prices', 'PUT /thong-tin', 'POST /nhom', 'PUT /nhom-thu-tu',
     'PUT /nhom/:ma/thu-tu-mon', 'PUT /nhom/:ma', 'DELETE /nhom/:ma', 'PUT /:id/anh', 'DELETE /:id/anh'],
   L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh',
@@ -191,7 +192,7 @@ function quetNguon(nguon) {
 }
 const quetCua = (tep) => quetNguon(doc(...tep.split('/')));
 // Số LỜI GỌI ghi nhật ký của từng cửa nhiều nhánh (mỗi nhánh ghi một lời gọi — gỡ một nhánh phải đỏ, K4). Cửa không có ở đây = đúng 1.
-const SO_DAU = { 'routes/packages.js DELETE /:id': 2 };
+const SO_DAU = { 'routes/packages.js DELETE /:id': 2, 'routes/backup.js POST /restore': 2 };   // restore: nhánh sổ tiền (return) / nhánh danh mục — loại trừ nhau
 const demDau = (cau) => (lamSach(cau, true).match(new RegExp(DAU_NK.source, 'g')) || []).length;
 // Cột mà các bộ chụp (nk.chupDong) đọc: mỗi SELECT (cả UNION ALL) → các mục ở độ sâu ngoặc 0 trước FROM; tên = bí danh AS hoặc tên cột cuối.
 // Bỏ _id / _ten, mục ${…} (danh sách cột viết thành hằng — T15 đọc riêng), '*', và chữ trong chú thích.
@@ -720,7 +721,7 @@ router.post('/c', (req, res) => { if (a) {`);
     for (const p of tep) for (const c of cotChup(fs.readFileSync(p, 'utf8'))) cot.add(c);
     // cột viết thành hằng rồi nối vào câu (${…}) + pos_nhom_mon (SELECT *)
     for (const [f, re] of [['routes/chuong-trinh.js', /const CAC_COT = \[([^\]]*)\]/], ['routes/rewards.js', /const COT_MAU = \[([^\]]*)\]/],
-      ['utils/thongTinMon.js', /const COT_THONG_TIN = \[([^\]]*)\]/], ['kho/duong.js', /for \(const \[duong, bang, cot\] of (\[[\s\S]*?\]\]\]\))/]]) {
+      ['utils/thongTinMon.js', /const COT_THONG_TIN = \[([^\]]*)\]/], ['ho/duLieu.js', /const TRUONG_HO = \[([^\]]*)\]/], ['kho/duong.js', /for \(const \[duong, bang, cot\] of (\[[\s\S]*?\]\]\]\))/]]) {
       const m = doc(...f.split('/')).match(re);
       if (!m) { cot.add(`<không thấy ${f}>`); continue; }
       for (const q of m[1].matchAll(/'(\w+)'/g)) if (!/^(nhom|nha-cung-cap|kho_nhom_nguyen_lieu|kho_nha_cung_cap)$/.test(q[1])) cot.add(q[1]);
