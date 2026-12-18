@@ -314,6 +314,18 @@ async function main() {
     await db.run('UPDATE pos_point_transactions SET points = 5 WHERE id = ?', [dong?.id]);   // ghi như "quên hệ số": 5 thay 10
     const l2 = await lechI8();
     await db.run('UPDATE pos_point_transactions SET points = 10 WHERE id = ?', [dong?.id]);
+    // M11c · M11d (soát 1): quy tắc đối soát riêng của hệ số — cờ dòng ngoài 0 … 5, tiền tính điểm vượt ×5 tiền hàng (ngay trên / ngay biên)
+    const dongB = await mot('SELECT id FROM pos_order_items WHERE order_id = ? AND tich_diem = 3', [m11.order?.id]);
+    await db.run('UPDATE pos_order_items SET tich_diem = 7 WHERE id = ?', [dongB?.id]);
+    const l3 = await lechI8();
+    await db.run('UPDATE pos_order_items SET tich_diem = 3 WHERE id = ?', [dongB?.id]);
+    k('M11c dòng B ghi hệ số 7 (ngoài 0 … 5) → I8 báo đúng đơn đó', !!dongB && l3.length === 1 && l3[0].includes(m11.order?.code) && /ngoài 0 … 5$/.test(l3[0]), J(l3));
+    const thdLa = async (v) => { await db.run('UPDATE pos_orders SET tien_hang_diem = ? WHERE id = ?', [v, m11.order?.id]); return lechI8(); };
+    const l4 = await thdLa(275001), l5 = await thdLa(275000);
+    await thdLa(105000);
+    k('M11d tiền tính điểm 275.001 > ×5 tiền hàng 55.000 → I8 báo vượt; 275.000 (ngay biên) → không báo vượt (báo lệch điểm 27)',
+      l4.length === 1 && /vượt ×5 tiền hàng 55000$/.test(l4[0]) && l5.length === 1 && !/vượt/.test(l5[0]) && /đúng luật là 27$/.test(l5[0])
+      && (await lechI8()).length === 0, J([l4, l5]));
     k('M11b ghi tay đơn A + B ×3 thành 5 điểm (bỏ hệ số) → I8 báo đúng đơn đó "đúng luật là 10"', l2.length === 1 && l2[0].includes(m11.order?.code) && /đúng luật là 10$/.test(l2[0]), J(l2));
   });
 
@@ -339,6 +351,15 @@ async function main() {
     k('A2 diem_du_kien: A + B ×3 → 10 · cùng giỏ trong Flash → 0 · A + C tắt → 3 · nạp → 0 · tích điểm tắt → 0',
       a2.status === 200 && a2.diem_du_kien === 10 && a2f.diem_du_kien === 0 && a2c.diem_du_kien === 3 && a2n.status === 200 && a2n.diem_du_kien === 0
       && a2t.diem_du_kien === 0, J([moTa(a2), a2.diem_du_kien, a2f.diem_du_kien, a2c.diem_du_kien, moTa(a2n), a2n.diem_du_kien, a2t.diem_du_kien]));
+    // A2b (soát 1): từng vế còn lại của vị từ donCoDiem — giỏ gift → 0; quầy tính thử cùng giỏ: không SĐT → 0, có SĐT → 10
+    const mg = Number((await db.run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at)
+      VALUES ('Gift DHS2', 100000, 100000, 1, 0, ?, ?)`, [getNow(), getNow()])).lastInsertRowid);
+    const a2g = await goi('POST', '/kh/gio/bao-gia', { mon: [{ loai: 'gift', ma_menh_gia: mg }], cach_nhan: 'tai_quan' }, kh.tk);
+    const quay = (sdt) => goi('POST', '/pos/orders/tinh-thu', { items: AB, ...(sdt ? { customer_phone: sdt } : {}) });
+    const a2q0 = await quay(null), a2q1 = await quay(sdtMoi());
+    k('A2b diem_du_kien: giỏ gift 100.000 → 0 · quầy tính thử A + B ×3 không SĐT → 0, có SĐT → 10',
+      a2g.status === 200 && a2g.diem_du_kien === 0 && a2q0.status === 200 && a2q0.diem_du_kien === 0 && a2q1.status === 200 && a2q1.diem_du_kien === 10,
+      J([moTa(a2g), a2g.diem_du_kien, moTa(a2q0), a2q0.diem_du_kien, moTa(a2q1), a2q1.diem_du_kien]));
     k('A3 báo giá không ghi dòng điểm nào', await so('SELECT COUNT(*) FROM pos_point_transactions') === truoc);
     const hd = fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8');
     k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 62, có he_so_diem và diem_du_kien', /^PHIEN_BAN: 62$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
