@@ -48,3 +48,20 @@
 
 # trên code ĐÃ VÁ (HEAD 6ae0277): node cong_cu/thu_DIEMHESO2.js → 38 đạt · 0 hỏng, thoát 0
 SỐ CA thu_DIEMHESO2.js: 38
+
+# ── Bài thử CŨ sửa danh sách trắng (LUAT §6.7: thêm đúng trường he_so_diem, vẫn so BẰNG) — bản mới chạy trên code CHƯA vá (37ee611, nháp) → ĐỎ:
+#   thu_ANHMON1.js     79 đạt · 2 hỏng — ✗ F2 bộ khoá món trong /api/kh/menu (27 khoá) — gốc thiếu he_so_diem  (✗ I4 thêm: bản nháp không chép viec/)
+#   thu_KH1.js         157 đạt · 1 hỏng — ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng
+#   thu_KHAPI2.js      100 đạt · 1 hỏng — ✗ E3 trường cũ y nguyên
+#   thu_KHSP1.js       43 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá
+#   thu_THONGTINMON1.js 88 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá
+#   thu_KHOTHE1.js     102 đạt · 2 hỏng — ✗ T16d danh sách ô ĐÚNG 21 trường  (✗ D4 thêm: bản nháp không chép kiem_tra_truoc_khi_giao.js)
+#   thu_KHO1.js        82 đạt · 1 hỏng — ✗ D1 pos_products KHÔNG thêm cột (danh sách cột có he_so_diem)
+# Trên code ĐÃ VÁ (HEAD) — mỗi bài thoát 0:
+SỐ CA thu_ANHMON1.js: 81
+SỐ CA thu_KH1.js: 158
+SỐ CA thu_KHAPI2.js: 101
+SỐ CA thu_KHSP1.js: 44
+SỐ CA thu_THONGTINMON1.js: 89
+SỐ CA thu_KHOTHE1.js: 104
+SỐ CA thu_KHO1.js: 83
