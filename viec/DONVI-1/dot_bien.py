@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('BV-HOAN-TAY-HO', [(TT, 'soCot: soTien, ho: hoCuaPhien(p),', 'soCot: soTien,', 1)], r'✗ D9 ', B),
   # ── khung giờ (server/ho/tinh.js) ──
   ('VS-KHUNG-BIEN', [(HT, 'const k = lich.find((x) => x.tu <= gio && gio < x.den);', 'const k = lich.find((x) => x.tu <= gio && gio <= x.den);', 1)], r'✗ B2 ', B),
-  ('VS-KHUNG-TU', [(HT, 'const k = lich.find((x) => x.tu <= gio && gio < x.den);', 'const k = lich.find((x) => x.tu < gio && gio < x.den);', 1)], r'✗ B4 ', B),
+  ('VS-KHUNG-TU', [(HT, 'const k = lich.find((x) => x.tu <= gio && gio < x.den);', 'const k = lich.find((x) => x.tu < gio && gio < x.den);', 1)], r'✗ B2 ', B),   # 12:00:00 rơi khỏi khung 2 → mặc định 1 (B4: mặc định cũng 1, không bắt được)
   ('BV-MAC-DINH', [(HT, "{ ho: Number(macDinh) || 1, theo: 'mac_dinh' }", "{ ho: 1, theo: 'mac_dinh' }", 1)], r'✗ B4 ', B),
   ('BV-LICH-HO', [(HT, 'if (sau.tu > truoc.den) {', 'if (false) {', 1)], r'✗ B5 ', B),
   ('BV-LICH-CHONG', [(HT, "if (sau.tu < truoc.den) return loi('LICH_HO_CHONG'", "if (false) return loi('LICH_HO_CHONG'", 1)], r'✗ B6 ', B),
