@@ -204,6 +204,11 @@ async function main() {
     k('A4 cửa Cài đặt chung KHÔNG ghi được lịch / đổi tay (lách PIN) → 403 KHOA_RIENG, khoá không được ghi',
       la(a4, 403, 'KHOA_RIENG') && la(a4b, 403, 'KHOA_RIENG') && !(await mot("SELECT value FROM pos_settings WHERE key = 'ho_doi_tay'"))?.value,
       `${moTa(a4)} | ${moTa(a4b)}`);
+    const md4 = (await mot("SELECT value FROM pos_settings WHERE key = 'ho_mac_dinh'"))?.value;
+    const a4c = await goi('PUT', '/pos/settings', { settings: { ho_mac_dinh: '2' } });
+    const md4s = (await mot("SELECT value FROM pos_settings WHERE key = 'ho_mac_dinh'"))?.value;
+    k('A4c cửa Cài đặt chung KHÔNG đổi được hộ mặc định (ho_mac_dinh — lách PIN) → 403 KHOA_RIENG, giá trị không đổi',
+      la(a4c, 403, 'KHOA_RIENG') && md4s === md4 && md4s !== '2', `${moTa(a4c)} · ${md4} → ${md4s}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -240,6 +245,10 @@ async function main() {
     const r = await dsHo();
     k('B8 lịch đúng → 200; đọc lại đúng 2 khung; nhật ký Cài đặt có dòng ho_lich mới', la(b8, 200) && js(r.j.lich) === js(LICH) && r.j.mac_dinh === 1
       && (await soNhatKy('ho_lich')) === truoc + 1, `${moTa(b8)} ${js(r.j.lich)} · nhật ký ${truoc} → ${await soNhatKy('ho_lich')}`);
+    const b12 = await lich([LICH[1], LICH[0]]);
+    const r12 = await dsHo();
+    k('B12 lịch gửi NGƯỢC thứ tự (12:00–19:00 trước 06:00–12:00) → 200, đọc lại xếp theo giờ "Từ" (K5 — không chặn oan)',
+      la(b12, 200) && js(r12.j.lich) === js(LICH), `${moTa(b12)} ${js(r12.j.lich)}`);
     const a5 = await goi('PUT', '/pos/ho/2', { dang_dung: false, pin: PIN });
     k('A5 tắt hộ đang có trong lịch → 400 HO_DANG_DUNG (hộ vẫn bật)', la(a5, 400, 'HO_DANG_DUNG') && (await dsHo()).j.ho?.find((h) => h.id === 2)?.dang_dung === true, moTa(a5));
     const a5b = await goi('PUT', '/pos/ho/1', { ten_ho_kd: 'X', pin: PIN });
@@ -401,6 +410,27 @@ async function main() {
     const vi9 = await mot("SELECT ho_id, amount FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'topup' ORDER BY id DESC LIMIT 1", [kh9.sdt]);
     k('D9 phiên CK tay tạo 11:59 (hộ 1), hàng mất, xác nhận tay 12:00:30 → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ của PHIÊN (hộ 1)',
       x9.status === 400 && x9.j.hoan?.vao_vi === p9.con_lai && vi9?.amount === p9.con_lai && vi9?.ho_id === 1, `${moTa(x9)} ${js(x9.j.hoan)} ${js(vi9)}`);
+
+    // D9b: cùng đường hoàn tay, phiên tạo lúc HỘ 2 bán — hộ 1 cũng là giá trị dự phòng nên D9 một mình không phân biệt "hộ của phiên" với "luôn 1"
+    const phieuPs = async (so, sl) => {
+      const id = Number((await db.run(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc, nguoi_duyet, duyet_luc, su_co)
+        VALUES ('PS', ?, 'da_duyet', 'thu', ?, 'thu', ?, 'hong')`, [so, getNow(), getNow()])).lastInsertRowid);
+      await db.run("INSERT INTO kho_phieu_dong (phieu_id, san_pham_id, lo_id, so_luong, loai) VALUES (?, ?, ?, ?, 'phat_sinh')", [id, sp2.id, lo?.id, sl]);
+    };
+    await phieuPs('DV1A-PS-2', con);   // trả lại hàng D9 đã xoá
+    const kh9b = await khach();
+    luc('13:00:00');
+    const p9b = (await goi('POST', '/pos/thanh-toan/phien', { don: { items: [{ product_id: sp2.id, sx_product_type: sp2.sx_product_type, sx_product_id: sp2.sx_product_id,
+      quantity: 1 }], customer_phone: kh9b.sdt, customer_name: 'K9b' }, cach: 'ck_tay' })).j.phien || {};
+    const con9b = Number((await mot(`SELECT COALESCE(SUM(d.so_luong), 0) AS n FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
+      WHERE d.lo_id = ? AND p.trang_thai = 'da_duyet' AND p.loai <> 'DH'`, [lo?.id]))?.n || 0);
+    await phieuPs('DV1A-PS-3', -con9b);
+    luc('13:05:00');
+    const x9b = await goi('POST', `/pos/thanh-toan/phien/${p9b.id}/xac-nhan-tay`, { ly_do: 'khách chuyển khoản QR tĩnh hộ 2' });
+    const vi9b = await mot("SELECT ho_id, amount FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'topup' ORDER BY id DESC LIMIT 1", [kh9b.sdt]);
+    k('D9b phiên CK tay tạo 13:00 (hộ 2), hàng mất, xác nhận tay → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ 2 (hộ của PHIÊN, không phải 1)',
+      con > 0 && p9b.con_lai > 0 && (await dongPhien(p9b.id))?.ho_id === 2 && x9b.status === 400 && x9b.j.hoan?.vao_vi === p9b.con_lai
+      && vi9b?.amount === p9b.con_lai && vi9b?.ho_id === 2, `${con} ${con9b} ${js(p9b).slice(0, 80)} ${moTa(x9b)} ${js(x9b.j.hoan)} ${js(vi9b)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -460,6 +490,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[G] cổng sửa / tắt hộ · đổi tay sang hộ lạ · lịch giữ hộ mặc định · chỗ gắn thật ở index.js · khôi phục sổ tiền lên máy TRỐNG mang theo lịch');
   await chay('G', async () => {
+    luc('09:00:00');   // G4 đổi tay phụ thuộc khung đang chạy — đồng hồ giả, không đồng hồ thật
     const g1a = await goi('PUT', '/pos/ho/2', { dia_chi: 'NV SỬA', pin: PIN }, tkNv);
     const g1b = await goi('PUT', '/pos/ho/2', { dia_chi: 'KHÔNG PIN' });
     const dc = (await mot('SELECT dia_chi FROM pos_ho_kd WHERE id = 2'))?.dia_chi;
@@ -486,6 +517,11 @@ async function main() {
     k('G6 đổi tay sang hộ không có (99) / hộ đang tắt (3) → 400 HO_KHONG_DUNG, không ghi đổi tay (không đơn nào mang hộ lạ)',
       la(g6a, 400, 'HO_KHONG_DUNG') && la(g6b, 400, 'HO_KHONG_DUNG') && !(await mot("SELECT value FROM pos_settings WHERE key = 'ho_doi_tay'"))?.value,
       `${moTa(g6a)} | ${moTa(g6b)}`);
+    const sai0 = (await mot('SELECT sai FROM pos_pin_chu_quan WHERE id = 1'))?.sai;
+    const g6c = await doiTay(99, { pin: '000000' });
+    const sai1 = (await mot('SELECT sai FROM pos_pin_chu_quan WHERE id = 1'))?.sai;
+    k('G6b đổi tay sang hộ 99 + PIN SAI → 400 HO_KHONG_DUNG (kiểm hộ trước PIN), bộ đếm PIN sai KHÔNG tăng',
+      la(g6c, 400, 'HO_KHONG_DUNG') && sai0 === sai1 && sai0 !== undefined, `${moTa(g6c)} · sai ${sai0} → ${sai1}`);
     const g7 = await lich(LICH, { mac_dinh: 3 });
     k('G7 lưu lịch với hộ mặc định đang tắt → 400 HO_KHONG_DUNG, hộ mặc định giữ 1', la(g7, 400, 'HO_KHONG_DUNG') && (await dsHo()).j.mac_dinh === 1, moTa(g7));
     await lich(LICH, { mac_dinh: 2 });
@@ -506,7 +542,7 @@ async function main() {
     const loiXoa = [];
     await db.run('PRAGMA foreign_keys = OFF').catch(() => {});   // máy trống giả: xoá sổ tiền bỏ qua khoá ngoại dòng đơn
     for (const b of ['pos_orders', 'pos_balance_transactions', 'pos_point_transactions', 'pos_voucher_grants', 'pos_customer_packages',
-      'pos_membership_purchases', 'pos_gift_card']) await db.run(`DELETE FROM ${b}`).catch((e) => loiXoa.push(`${b}: ${e.message}`));
+      'pos_membership_purchases', 'pos_gift_card', 'pos_ho_kd']) await db.run(`DELETE FROM ${b}`).catch((e) => loiXoa.push(`${b}: ${e.message}`));
     await db.run('UPDATE pos_wallets SET balance = 0');
     await db.run('PRAGMA foreign_keys = ON').catch(() => {});
     await datCaiDat('ho_lich', '[]');
@@ -516,9 +552,10 @@ async function main() {
     f.append('pin', PIN);
     const g10 = await goi('POST', '/pos/backup/restore', undefined, tkChu, { tho: f });
     const sau = await dsHo();
-    k('G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại (không bán nhầm hộ 1)',
-      x.status === 200 && la(g10, 200) && js(sau.j.lich) === js(LICH) && sau.j.mac_dinh === 2 && sau.j.ho?.some((h) => h.id === 2),
-      `HTTP ${x.status} · ${moTa(g10)} · ${js(sau.j.lich)} · mặc định ${sau.j.mac_dinh} · ${loiXoa.join(' | ')}`);
+    const hoTruoc = await dem('SELECT COUNT(*) AS n FROM pos_ho_kd');
+    k('G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN, bảng hộ đã trống) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại',
+      x.status === 200 && hoTruoc === 0 && la(g10, 200) && js(sau.j.lich) === js(LICH) && sau.j.mac_dinh === 2 && sau.j.ho?.some((h) => h.id === 2),
+      `HTTP ${x.status} · hộ trước ${hoTruoc} · ${moTa(g10)} · ${js(sau.j.lich)} · mặc định ${sau.j.mac_dinh} · ${loiXoa.join(' | ')}`);
   });
 
   datGio(null);
