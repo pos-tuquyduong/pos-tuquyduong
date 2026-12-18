@@ -416,7 +416,7 @@ async function main() {
     const g = (v.j.data || []).find((x) => x.nguon === 'quan_tang');
     k('N5c /kh/voucher của A: voucher tặng nguồn quan_tang, còn dùng (available), có câu mô tả của mẫu', la(v, 200) && g?.status === 'available' && !!g.mo_ta, moTa(v) + ' ' + JSON.stringify(g));
     const hd = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
-    k('N5d HOP_DONG_API_KH.md: PHIEN_BAN 63 (số ghép lúc gộp sau GIOVANG-1 v62), có giá trị mới quan_tang (lịch sử điểm + nguồn voucher)', /^PHIEN_BAN: 63$/m.test(hd) && (hd.match(/quan_tang/g) || []).length >= 2);
+    k('N5d HOP_DONG_API_KH.md: PHIEN_BAN 64 (v63 của TANG-TAY-1 + v64 DIEM-HESO-2 ghép sau), có giá trị mới quan_tang (lịch sử điểm + nguồn voucher)', /^PHIEN_BAN: 64$/m.test(hd) && (hd.match(/quan_tang/g) || []).length >= 2);
   });
 
   // ═══════════════════════════════════════════════════════════════════ [N6] hạn · không gắn đơn · bất biến · xoá tài khoản
