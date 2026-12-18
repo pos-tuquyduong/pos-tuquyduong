@@ -491,7 +491,8 @@ CHƯA KIỂM:   - Không thử trên máy tính bảng / điện thoại thật,
              - Khoá PIN 15 phút: màn khách vẫn hiện "Mời nhập PIN" (không có chữ "hết tiền", không số dư) — nhập PIN trên màn khách là MANKHACH-2c (Q2 = E1).
              - Soát bảo mật: người soát chưa tự lần thân taoDon để xác nhận chế độ chiTinh không ghi CSDL (dựa chú thích orders.js:209 + /tinh-thu dùng sẵn).
              - Chưa thử trên Turso thật / Render (bài thử dùng kho file: tạm).
-GIT:         (xem dòng git log ở cuối mục này sau commit báo cáo)
+GIT:         9d82e9b5 MANKHACH-2b: soát bảo mật (ĐẠT) + kiểm cuối + báo cáo 7 mục + bài học
+             317e3bd2 MANKHACH-2b: trạng thái + bằng chứng — soát lần 3, vòng sửa 4
 BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
 ```
 
@@ -533,3 +534,10 @@ B-CD-VITRI (`mkdir … && cd … && cp`), B-BIMAT-CHU (sửa bài thử có cụ
   67.000 · làm tròn +750 · tiền thừa 750" trái luật lẻ 250 tròn xuống, vẫn xanh). Gộp, không thêm mục mới (giữ khuon_loi_toi_da).
 - **BỎ 1:** neo đột biến lạc sau khi sửa code — cổng A18 / LẠC đã bắt, không cần luật mới.
 - **BỎ 2:** các lần người gác chặn (B-PHANTICH, B-CD-VITRI, B-BIMAT-CHU, CC-LA) — luật đã có và đã làm theo hướng dẫn; lỗi thao tác của máy, không phải lỗ luật.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 6f4e7ff^ HEAD viec/MANKHACH-2b` ở HEAD 9d82e9b5, cây sạch:
+
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 9d82e9b5
