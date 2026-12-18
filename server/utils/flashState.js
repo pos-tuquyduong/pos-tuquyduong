@@ -95,9 +95,12 @@ async function readFlashState(query, getNow) {
   let percent = parseInt(m.flash_percent, 10);
   if (!Number.isFinite(percent) || percent < 1 || percent > PT_TOI_DA) percent = 0;
 
-  // GIOVANG-1: mức từng món — đối tượng không prototype (khoá do người cài gõ, kể cả "__proto__", không chạm Object.prototype)
+  const enabled = m.flash_enabled === 'true';
+  // GIOVANG-1: mức từng món — đối tượng không prototype (khoá do người cài gõ, kể cả "__proto__", không chạm Object.prototype).
+  // Giá gốc (tru / goc — dùng cho dungDuoc, gia_mon, uu_dai_gv_sap) CHỈ đọc khi Giờ vàng BẬT (soát v1): tắt thì không thêm truy vấn ở mỗi đơn /
+  // menu; goc null → không mức nào dùng được (co_giam false). Màn Cài đặt chỉ cần pt / gia.
   const rieng = docMonGia(m.flash_mon_gia || '{}', false);
-  const goc = productKeys.length ? await giaGocTheoKhoa(query) : new Map();
+  const goc = enabled && productKeys.length ? await giaGocTheoKhoa(query) : new Map();
   const monGia = Object.create(null);
   for (const khoa of productKeys) {
     const r = rieng.get(khoa) || (percent > 0 ? { pt: percent } : null);
@@ -106,7 +109,6 @@ async function readFlashState(query, getNow) {
     monGia[khoa] = r.pt ? { pt: r.pt, goc: g } : { gia: r.gia, tru: g > r.gia ? g - r.gia : null, goc: g };
   }
 
-  const enabled = m.flash_enabled === 'true';
   const start = isValidHHmm(m.flash_start) ? m.flash_start : null;
   const end = isValidHHmm(m.flash_end) ? m.flash_end : null;
   const nowHHmm = getNow().slice(11, 16);

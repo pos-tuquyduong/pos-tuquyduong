@@ -87,8 +87,11 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   // KET-NOI-1 B1 đường nhanh: gửi lại cùng mã → phiên đã có; không tính lại (phiên QR có voucher sẽ bị chính nó chặn VOUCHER_DANG_GIU), không kiểm PIN lại.
   const daCo = maGui && await phienCuaMa({ queryOne }, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
   if (daCo) return daCo;
+  // GIOVANG-1 (soát v1): MỘT mốc cho giá phiên VÀ tao_luc — chốt tính lại theo tao_luc (đợt, Giờ vàng Q4, hạn voucher), mốc đọc SAU lần kiểm PIN
+  // (bcrypt) thì giá báo khách lệch giá chốt khi Giờ vàng / ngày qua mốc giữa hai lần đọc giờ.
+  const now = getNow();
   const r = gomRes();
-  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay' });   // GIAM-DOT-1: giá đợt theo kênh
+  const tinh = await taoDon({ body: don, user: { username: nguoi } }, r, { chiTinh: true, kenh: kenh === 'APP' ? 'app' : 'quay', taoLuc: now });   // GIAM-DOT-1: giá đợt theo kênh
   if (r.body !== undefined) return { status: r.statusCode, body: r.body };
   const tong = Math.round(tinh.total);
   // PIN kiểm NGOÀI giao dịch (bcrypt chậm — không giữ khoá ghi).
@@ -97,7 +100,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     const kq = await kiemPin(sdt, pin);
     if (kq.loi) return loi(...kq.loi);
   }
-  const now = getNow(), hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;   // QR (payOS) hết hạn cùng mốc với het_han của phiên
+  const hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;   // QR (payOS) hết hạn cùng mốc với het_han của phiên
   const kq = await trongGiaoDich(async (tx) => {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
     const daCoTx = maGui && await phienCuaMa(tx, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
