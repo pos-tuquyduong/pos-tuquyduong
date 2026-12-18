@@ -17,6 +17,7 @@ const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi k
 const { chiaPhan } = require('../utils/donThu');
 const nk = require('../utils/nhatKyCaiDat');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
+const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: lịch / hộ mặc định / đổi tay — khôi phục giữ giá trị đang dùng
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
 const { xuat: xuatNoiDungApp } = require('../nd/duLieu');   // ND-API-1: chỗ DUY NHẤT POS gọi vào nd — bê nd đi thì xoá ở đây
@@ -125,6 +126,7 @@ const BACKUP_TABLES = [
   { name: 'pos_membership_tiers', label: 'Hạng thành viên', key: 'id' },
   { name: 'pos_membership_purchases', label: 'Lịch sử mua thẻ', key: 'id' },
   { name: 'pos_pin_chu_quan', label: 'PIN chủ quán', key: 'id', boCot: ['pin_bam'] },   // HANG-1 (câu 4): KHÔNG xuất băm PIN — bảng không khôi phục được
+  { name: 'pos_ho_kd', label: 'Hộ kinh doanh', key: 'id' },   // DONVI-1a: hộ 2…n (hộ 1 = Thông tin quán trong pos_settings) — không khôi phục vào máy đang bán
 
   // Sổ nợ kho — việc chưa gửi được sang SX. Mất là mất luôn dấu vết hàng
   // đã bán mà kho chưa trừ.
@@ -261,7 +263,8 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
   'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
-  'kho_lam_lai', 'kho_lam_lai_dong'];   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
+  'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
+  'pos_ho_kd'];   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {
@@ -337,7 +340,8 @@ async function lapKeHoachBoKhoa(wb, { soTien = false } = {}) {
       continue;
     }
     if (m.table !== 'pos_settings' || m.status !== 'se_khoi_phuc') continue;
-    m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT);
+    // DONVI-1a: máy đang bán giữ khoá hộ của mình (tệp cũ không đổi hộ đang bán); máy trống (sổ tiền) nhận theo tệp, cùng bảng pos_ho_kd
+    m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT && (soTien || !KHOA_HO.includes(d.key)));
     m.fileRows = m.dong.length;
     if (!m.dong.length) { m.status = 'skipped'; m.code = 'TRANG_TRONG'; m.reason = 'Không có dữ liệu'; delete m.dong; }
   }
@@ -590,10 +594,12 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     if (soTien && traKhachLo(res, keHoach)) return undefined;
     // SAOLUU-DEM-1: khôi phục xoá rồi chèn lại cả bảng pos_settings — chèn thêm dòng khoá HIỆN TẠI vào kế hoạch để cùng giao dịch giữ nguyên khoá.
     const trangCaiDat = keHoach.find((m) => m.table === 'pos_settings' && m.status === 'se_khoi_phuc');
-    const dongKhoa = trangCaiDat && await khoaTuDong.dongHienTai();
+    // DONVI-1a: máy đang bán giữ cả khoá hộ (lịch tự đổi hộ, hộ mặc định, đổi tay — chỉ ghi qua /api/pos/ho, chủ quán + PIN); sổ tiền: theo tệp.
+    const dongGiu = trangCaiDat ? [await khoaTuDong.dongHienTai(), ...(soTien ? []
+      : await query(`SELECT key, value, updated_at FROM pos_settings WHERE key IN (${KHOA_HO.map(() => '?').join(', ')})`, KHOA_HO))].filter(Boolean) : [];
     // tệp chỉnh tay có thể thiếu cột key / value / updated_at → thêm đủ cột để dòng khoá chèn lại nguyên vẹn (không thành value rỗng)
-    if (dongKhoa) for (const c of ['key', 'value', 'updated_at']) if (!trangCaiDat.cot.includes(c)) { trangCaiDat.cot.push(c); for (const d of trangCaiDat.dong) d[c] = null; }
-    if (dongKhoa) trangCaiDat.dong.push({ ...Object.fromEntries(trangCaiDat.cot.map((c) => [c, dongKhoa[c] ?? null])), __rowNum__: 0 });
+    if (dongGiu.length) for (const c of ['key', 'value', 'updated_at']) if (!trangCaiDat.cot.includes(c)) { trangCaiDat.cot.push(c); for (const d of trangCaiDat.dong) d[c] = null; }
+    for (const g of dongGiu) trangCaiDat.dong.push({ ...Object.fromEntries(trangCaiDat.cot.map((c) => [c, g[c] ?? null])), __rowNum__: 0 });
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = String(docMeta(wb).backup_date ?? '');

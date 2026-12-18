@@ -89,6 +89,9 @@ const TEN_COT = {
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
   tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
   zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',
+  // DONVI-1a: hộ kinh doanh (cửa ho_kd)
+  ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',
+  ngay_cap_dkhkd: 'ngày cấp', noi_cap_dkhkd: 'nơi cấp', ho_lich: 'khung giờ tự đổi hộ', ho_mac_dinh: 'hộ mặc định (ngoài khung giờ)', ho_doi_tay: 'đổi hộ ngay',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);
