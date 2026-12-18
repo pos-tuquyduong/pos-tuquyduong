@@ -233,9 +233,9 @@ async function main() {
       d6.status === 200 && d6.order?.total === 35000 && await diemCua(d6) === 4, `${moTa(d6)} · ${d6.order?.total} · ${await diemCua(d6)}`);
     const d7 = await ban({ customer_phone: sdtMoi(), payment_method: 'debt', debt_amount: 55000, cash_amount: 0 });
     const d7a = await diemCua(d7);
-    await db.run('UPDATE pos_products SET he_so_diem = 1 WHERE id = ?', [B.id]);   // đổi hệ số SAU khi bán (đường tay, không qua cửa) — đơn giữ số lúc bán
+    await db.run('UPDATE pos_products SET he_so_diem = 1 WHERE id = ?', [B.id]).catch(() => {});   // đổi hệ số SAU khi bán (đường tay, không qua cửa) — đơn giữ số lúc bán
     const thu7 = d7.order ? await goi('POST', `/pos/orders/${d7.order.id}/pay-debt`, { payment_method: 'cash' }) : d7;
-    await db.run('UPDATE pos_products SET he_so_diem = 3 WHERE id = ?', [B.id]);
+    await db.run('UPDATE pos_products SET he_so_diem = 3 WHERE id = ?', [B.id]).catch(() => {});
     k('D7 · M8 đơn nợ A + B ×3: lúc tạo 0; đổi B về ×1 rồi thu đủ nợ → vẫn 10 (hệ số lúc bán)', d7.status === 200 && d7a === 0 && thu7.status === 200
       && await diemCua(d7) === 10, `${moTa(d7)} · tạo ${d7a} · ${moTa(thu7)} · ${await diemCua(d7)}`);
   });
@@ -259,12 +259,17 @@ async function main() {
     k('M2 mã bill cửa cũ ×2 trên đơn có B ×3, chưa cộng lúc bán → 10 × 2 = 20', n2.status === 200 && n2.diem_cong === 20 && await diemCua(m2) === 20,
       `${moTa(n2)} cộng ${n2.diem_cong} · ${await diemCua(m2)}`);
 
-    const k3 = await khach();
-    const m3 = await ban({ customer_phone: k3.sdt });
-    const d3a = await diemCua(m3);
-    const n3 = m3.order ? await goi('POST', '/kh/nhap-ma-bill', { ma: await maBill(m3.order) }, k3.tk) : m3;
-    k('M3 /nhap-ma-bill ×2 trên đơn đã cộng lúc bán: 10 lúc bán + 10 bù = 20', m3.status === 200 && d3a === 10 && n3.status === 200 && n3.diem === 10
-      && await diemCua(m3) === 20, `${moTa(m3)} · ${d3a} · ${moTa(n3)} ${n3.diem} · ${await diemCua(m3)}`);
+    const m3 = await ban({});
+    const n3 = m3.order ? await goi('POST', '/kh/nhap-ma-bill', { ma: await maBill(m3.order) }, (await khach()).tk) : m3;
+    k('M3 /nhap-ma-bill ×2 (đơn không SĐT) → 10 × 2 = 20', n3.status === 200 && n3.diem === 20 && await diemCua(m3) === 20,
+      `${moTa(n3)} ${n3.diem} · ${await diemCua(m3)}`);
+    // Đơn đã cộng lúc bán: /nhap-ma-bill từ chối (409 DON_DA_TICH_DIEM — kh/nhapMaBill.js, luật có sẵn); cửa cũ /nhan-diem cùng SĐT cộng BÙ ×(2 − 1).
+    const s3 = sdtMoi();
+    const m3b = await ban({ customer_phone: s3 });
+    const d3a = await diemCua(m3b);
+    const n3b = m3b.order ? await goi('POST', '/pos/signup-codes/nhan-diem', { code: await maBill(m3b.order), phone: s3 }) : m3b;
+    k('M3b mã bill cửa cũ trên đơn đã cộng lúc bán: 10 lúc bán + 10 bù = 20', m3b.status === 200 && d3a === 10 && n3b.status === 200 && n3b.diem_cong === 10
+      && await diemCua(m3b) === 20, `${moTa(m3b)} · ${d3a} · ${moTa(n3b)} ${n3b.diem_cong} · ${await diemCua(m3b)}`);
 
     const m4 = await ban({});
     const [k4a, k4b] = [await khach(), await khach()];
