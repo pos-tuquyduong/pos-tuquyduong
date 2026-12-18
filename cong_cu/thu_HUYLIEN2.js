@@ -610,7 +610,8 @@ async function main() {
         'lucide-react': 'export const Check = () => null; export const X = () => null; export const FileText = () => null; export const Plus = () => null; export const Camera = () => null; export const Image = () => null; export const RotateCcw = () => null;',   // GiaoViec (GIAO-VIEC-1, ghép main 11.12)
         LoiO: 'export default function LoiO() { return null; }',
         'utils/api': `const T = globalThis.__HL; export const api = { post: async () => ({}) };
-          export const viecApi = { hop: async () => T.hop, duyet: async (id, xn) => { T.goi.push(['duyet', id, xn]); return T.kqDuyet; }, tuChoi: async () => ({}) };`,
+          export const viecApi = { hop: async () => T.hop, duyet: async (id, xn) => { T.goi.push(['duyet', id, xn]); return T.kqDuyet; }, tuChoi: async () => ({}) };
+          export const hoanApi = {}; export const productsApi = {};`,   // HOAN-TIEN-2b: HopDuyet → KhoanHoan (nút phiếu chi / ảnh) → InPhieu
       });
     } catch (e) { k('E9f dựng HopDuyet.jsx', false, e.message.slice(0, 200)); }
     if (hd) {
@@ -639,6 +640,14 @@ async function main() {
       }
       k('E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"', !!hoi && J(T2.goi.find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin":"4826"}]'
         && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)} ${nem}`);
+      // E9f2 (HOAN-TIEN-2b, K4 cùng hộp): thẻ chờ loại hoan_tien — số TK khách máy chủ gửi hiện ở thẻ, lý do MỘT lần (thẻ huỷ ở trên không đổi — E9f)
+      T2.hop = { cho: [{ id: 9, loai: 'hoan_tien', ma_cuoi: 'ORD-9', mo_ta: 'Hoàn 25.000đ chuyển khoản · đơn ORD-9', nguoi_xin: 'nv1', xin_luc: '2026-12-18T09:00:00',
+        cho_phut: 2, ly_do: 'Khách trả ly', duoc_duyet: true, du_lieu: { so_tien: 25000, cach: 'chuyen_khoan', tai_khoan: '0123456789 · VCB', ma_don: 'ORD-9' } }],
+      phieu_kho: [], da_xu_ly: [] };
+      const x2 = (await lam2({ vaiTro: 'manager' })).xem();
+      k('E9f2 thẻ chờ hoàn tiền: "Hoàn 25.000đ chuyển khoản · đơn ORD-9" + "Số TK khách: 0123456789 · VCB" + lý do đúng MỘT lần',
+        /Hoàn 25\.000đ chuyển khoản · đơn ORD-9/.test(x2.chu) && /Số TK khách: 0123456789 · VCB/.test(x2.chu) && (x2.chu.match(/Lý do: Khách trả ly/g) || []).length === 1,
+        x2.chu.slice(0, 300));
     }
   }
   // E9h ViecNoi.jsx THẬT: yêu cầu mới loại huỷ → kêu tiếng của LOẠI đó (cho_loai); kết quả của người xin vào dải báo, bấm ✕ ẩn (nhớ theo máy)
