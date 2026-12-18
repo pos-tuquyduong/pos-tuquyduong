@@ -735,6 +735,17 @@ export const lamLaiApi = {
   toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
 };
 
+// HOAN-TIEN-2b: hoàn tiền có duyệt. xin: thân mang ma_gui của HỘP (utils/hoanTien.js formMoi) — bấm lại sau lỗi mạng cùng mã → máy chủ ghi MỘT lần
+export const hoanApi = {
+  docDon: (orderId) => api.get(`/hoan/don/${orderId}`),   // { tran, khong_hoan, cach, nguoi_duyet, da_hoan[{…, duoc_anh}] }
+  xin: (than) => api.post('/hoan', than),   // chủ quán + pin → { hoan } ngay; người khác + nguoi_duyet → { yeu_cau }
+  inPhieu: (id) => api.post(`/hoan/${id}/in`, {}),   // → { phieu } (lần in do máy chủ đếm)
+  // khoi = ảnh biên lai đã thu nhỏ (Blob) — byte thẳng như xongGiao, máy chủ kiểm kiểu thật + cỡ
+  ganAnh: (id, khoi) => api.request(`/hoan/${id}/anh`, { method: 'POST', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  anh: (id) => api.get(`/hoan/${id}/anh`),
+  maMoi: maGhiMoi,
+};
+
 // Discount Codes API - Phase B
 export const discountCodesApi = {
   list: (params = {}) => {
