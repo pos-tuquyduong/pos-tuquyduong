@@ -55,3 +55,13 @@ có (màn khách công khai — không lộ SĐT / số dư / điểm / mã bill
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Màn khách KHÔNG tính tiền. Không đổi luật làm tròn / thu tiền máy chủ. Không đổi /api/kh.
+
+## Chat duyệt kế hoạch 24cb681e (18.12.2026 09:35, chat POS bàn 51) — LUẬT
+Duyệt PA A1 (bước thu trong bộ nhớ máy chủ, không tạo / giữ phiên sớm), Phần B–D + mọi sửa ở §6. Trả lời:
+- **Q1** theo đề xuất — màn khách sang hoá đơn khi nhân viên chạm một nút thu (tờ tiền / Đúng tiền / Số tiền khác / Trừ tài khoản / Hiện mã QR); đổi giỏ / khách → về giỏ.
+- **Q2: E1** — PIN trên màn khách tách việc `MANKHACH-2c` (sau khai trương, soát bảo mật riêng). Phiếu này không đổi đường đi của PIN.
+- **Q3** theo đề xuất — hiện "Trừ tài khoản −X" (SAU PIN, xem Q5), không bao giờ số dư trước / sau, không chữ "hết tiền".
+- **Q5: (b)** — chọn cách KÍN hơn: trước PIN màn khách chỉ hiện hoá đơn + "Thanh toán bằng tài khoản — mời nhập PIN", KHÔNG số trừ / còn lại; số trừ chỉ hiện ở
+  "Cảm ơn" sau khi chốt (như QR hôm nay chỉ hiện sau PIN). Lý do: luật 01.11 "màn khách không bao giờ lộ số dư" — số trừ một phần = số dư, người đứng cạnh thấy được.
+- **Q4** theo đề xuất — thêm MỘT khung "Màn khách" nhỏ trong bản mẫu theo demo đã duyệt `thiet_ke/demo_man_khach.html`, không đổi hành vi màn Bán hàng của bản mẫu.
+- Không chặn khai trương: gộp trước 21.12 nếu kịp, không thì sau.
