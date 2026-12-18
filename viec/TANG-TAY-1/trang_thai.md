@@ -52,6 +52,13 @@
   thẳng (ca N2d2), không có chỗ tắt trên màn. Đổi màn = đổi hành vi bài cũ khoá → cần chủ quán duyệt (LUAT §6.8). Máy đã thử sửa rồi hoàn lại (fee9ee3).
 - Đối soát "Quán tặng" đọc MỘT nguồn (nhật ký yêu cầu, Q7 đã duyệt); chưa có phép đối chiếu nhật ký ↔ sổ điểm / voucher (dòng `quan_tang` không nhật ký và
   ngược lại) — I8 chỉ canh vế tự thân của dòng điểm (kế hoạch đã duyệt). Ghi lại là lỗ còn để, không sửa.
+- (soát vòng 2) Nhãn tiếng `duyet_tien` ở `server/utils/amThanh.js` vẫn là "Cần duyệt: ví, hạng, huỷ gift card" nhưng nay kêu cả cho `tang_tay` (và
+  `hoan_tien` từ trước). Chữ này chủ quán chốt ở CAN-DUYET-2 Câu 7 (`viec/CAN-DUYET-2/phieu.md:74`) và là neo của đột biến `BV-AM-DUYET-TIEN` → máy KHÔNG tự đổi.
+  Đề xuất chủ quán quyết chữ mới, vd "Cần duyệt: ví, hạng, hoàn tiền, tặng tay, huỷ gift card".
+- (soát vòng 2) `server/routes/wallets.js:200` gắn `checkPermission('topup_balance')` TRƯỚC `motLan` / `daGhi` — cùng khuôn lỗi 3 vòng 1 (gửi lại cùng mã
+  sau khi chủ quán tắt quyền nhận 403 thay vì "đã ghi"). Có từ trước, ngoài việc này → không sửa.
+- (soát vòng 2) `hanDiemMaBill` có hai bản giống nhau (`routes/signup-codes.js`, `utils/diemThat.js`); `viec/tangTay.js` gọi bản trong route. Đề xuất việc
+  sau dời về một hàm ở `utils/`.
 
 ## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose; báo cáo chép nguyên văn)
 
@@ -118,12 +125,141 @@ Ghi chú: báo cáo này không dùng thông tin nào từ bộ nhớ (thư mụ
 
 ### Vòng sửa 1 — máy xử lý từng mục
 - Lỗi 1 (neo CAN-DUYET-2): ngoài Phạm vi → đã đối chiếu và ghi `## Phát hiện` (chuỗi mới cho từng neo).
-- Lỗi 2 (hồ sơ): ghi đủ ở mục Đột biến / Kiểm / Báo cáo dưới.
+- Lỗi 2 (hồ sơ): mục Đột biến (35 tên) ghi ở vòng này; Kiểm / Soát bảo mật / Báo cáo / `HEAD ĐÃ KIỂM` ghi ở cuối việc (bước 8b–11), chưa có lúc vòng 1.
 - Lỗi 3: `duong.js` — cổng `QUYEN_TANG` tra `daGhi` TRƯỚC (lệnh đã ghi đi thẳng vào route trả kết quả lần đầu); khoá chống trùng dựng MỘT chỗ `theoLam(req)`.
   Ca mới N3k (đỏ trên gốc + đột biến `BV-tra-ma-truoc-quyen`).
 - Lỗi 4: thử sửa màn rồi HOÀN (thu_CANDUYET2 T8 khoá hành vi cũ — đổi cần chủ quán duyệt, LUAT §6.8) → `## Phát hiện`; hành vi ℹ của máy chủ có ca N2d2 +
   đột biến `VS-de-biet-tat`.
 - Lỗi 5: sửa chú thích `xinDuyet.js`, `api.js`, `duLieu.js` (kiemThan), lời 409 TU_LAM_DUOC ("Chủ quán làm thẳng bằng PIN"), hợp đồng `NGAY` + `DOC_TU_CODE`.
 - Nghi ngờ: `VS-mot-gd` neo ca N2b (không còn `✗ N`); thêm `BV-i8` (gỡ vế I8 mới → N6d "sạch" đỏ); thêm ca N3a2 (lý do sai + PIN / mật khẩu sai → CAN_LY_DO) +
-  đột biến `BV-than-truoc-pin`. Mục 8b: `cachLamLoai` chỉ đọc ô quyền khi vai trò là quản lý. Đường điểm chưa có ca ép lỗi SAU câu ghi điểm (không có chỗ
+  đột biến `BV-than-truoc-pin`. Mục 8b: thử cho `cachLamLoai` chỉ đọc ô quyền khi vai trò là quản lý — ĐÃ HOÀN ở vòng 1b (xem dưới). Đường điểm chưa có ca ép lỗi SAU câu ghi điểm (không có chỗ
   ném tự nhiên sau INSERT) → ghi CHƯA KIỂM.
+- Vòng 1b (sau khi chạy đột biến): tối ưu "chỉ quản lý đọc ô quyền" làm luật Q2 nằm HAI chỗ (đột biến `VS-nv-lam-thang` SỐNG) → hoàn, luật vai trò chỉ ở
+  `tinh.cachLam` (c9e52f3). Bộ kiểm toàn kho bắt sót: khối máy đọc của hợp đồng còn `"phien_ban": 61` → 62 (f4caf39d).
+- Kho mở phiên là bản NÔNG → 3 phép đọc lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) "không đo được"; đã `git fetch --unshallow` (chỉ tải
+  lịch sử, không đổi file) rồi chạy lại.
+
+## Đột biến (`viec/TANG-TAY-1/dot_bien.py`) — chỗ vá → đột biến
+Lần chạy đủ cuối (sau vòng sửa 1b, HEAD 2c95611): `ĐỐI CHỨNG thu_TANGTAY1.js: XANH · 57 đạt · 0 hỏng` ·
+`TỔNG 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0`.
+
+| Đột biến | File | Ca bắt (mẫu) | Kết quả |
+|---|---|---|---|
+| BV-quyen | duLieu.js | N2g | BẮT |
+| BV-tra-ma-truoc-quyen | duong.js | N3k | BẮT |
+| BV-than-truoc-pin | duLieu.js | N3a2 | BẮT |
+| BV-cong-route | duong.js | N2e | BẮT |
+| VS-nv-lam-thang | tinh.js | N2f | BẮT |
+| BV-pin | duong.js | N2c | BẮT |
+| VS-ql-duyet | tinh.js | N2h | BẮT |
+| BV-ly-do | tinh.js | N3a | BẮT |
+| VS-ly-do-nguong | tinh.js | N3a | BẮT |
+| VS-so-diem-chuoi | tinh.js | N3b | BẮT |
+| BV-tran | tangTay.js | N3c | BẮT |
+| VS-tran-lech | tangTay.js | N3c | BẮT |
+| VS-tran-cai-dat | tinh.js | N3d | BẮT |
+| BV-cai-dat | settings.js | N3d | BẮT |
+| BV-chong-trung | duong.js | N3e | BẮT |
+| BV-chi-muc | 098_tang_tay.js | N3g | BẮT |
+| BV-mau-tat | tangTay.js | N1d | BẮT |
+| BV-khach | tangTay.js | N1b | BẮT |
+| VS-khach-tho | tangTay.js | N1c | BẮT |
+| BV-duyet-ghi | duLieu.js | N2i | BẮT |
+| VS-tinh-vao-don | tangTay.js | N6b/c/d/f | BẮT |
+| VS-han | tangTay.js | N6a | BẮT |
+| VS-ly-do-ra-khach | tangTay.js | N5a | BẮT |
+| VS-nuot-loi-voucher | tangTay.js | N3i | BẮT |
+| VS-mot-gd | tangTay.js | N2b | BẮT |
+| BV-doi-soat | doiSoat.js | N4a | BẮT |
+| VS-doi-soat-ngay-xin | doiSoat.js | N4a | BẮT |
+| BV-i8 | bat_bien.js | N6d (I8 sạch) | BẮT |
+| VS-i8-noi | bat_bien.js | N6d (I8 đỏ dòng xấu) | BẮT |
+| VS-de-biet-tat | tinh.js | N2d2 | BẮT |
+| BV-xoa-tk | xoaTaiKhoan.js | N6g | BẮT |
+| BV-nut-tang | Customers.jsx | T1 | BẮT |
+| VS-xac-nhan-mot-kieu | TangKhach.jsx | T2 | BẮT |
+| BV-khoi-doi-soat | DoiSoat.jsx | T3 | BẮT |
+| BV-o-tran-chi-chu | Settings.jsx | T4 | BẮT |
+
+Ghi chú: `VS-mot-gd` (ghi dòng điểm ngoài giao dịch) đỏ ở N2b — trên libsql file nhiều khả năng do khoá ghi (SQLITE_BUSY), không phải nhờ một ca rollback
+riêng của đường điểm (không có chỗ ném tự nhiên sau câu ghi điểm). Tính nguyên khối của đường ĐIỂM trên Turso: CHƯA KIỂM bằng ca riêng.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose; báo cáo chép nguyên văn)
+
+```
+KHÔNG ĐẠT (chỉ lỗi NHẸ: không lỗi nào đụng tiền, điểm, ví hay làm lộ dữ liệu; code đường tiền đúng)
+
+Tóm lại: vòng 2 không tìm ra lỗi tiền nào. Phần sửa chính của vòng 1 (cổng quyền tặng giờ tra mã lượt bấm trước) đúng và có ca thử bắt được. Mình đã chạy lại bài thử: 57 đạt, 0 hỏng. Mình chạy thêm 4 đột biến, cả 4 đều BẮT. Còn lại: hồ sơ trang_thai nói đã ghi đủ phần "Kiểm / Báo cáo" nhưng file chưa có, và vài chú thích hoặc nhãn đã cũ.
+
+LỖI TÌM ĐƯỢC:
+1. viec/TANG-TAY-1/trang_thai.md:121 ghi "Lỗi 2 (hồ sơ): ghi đủ ở mục Đột biến / Kiểm / Báo cáo dưới". File chỉ có 178 dòng và dừng ở bảng đột biến (dòng 135–178). Không có mục "Kiểm" hay "Báo cáo". Thiếu các thứ sau:
+   - dòng `HEAD ĐÃ KIỂM:` mà cổng A19 cần (`tu_chay/cong.js:233-237`; grep không ra);
+   - kết quả `--day-du` và `cong.js chay`;
+   - 1–3 thao tác để chủ quán thử tay (LUAT §6.4);
+   - báo cáo 7 mục;
+   - kết quả soát bảo mật (phiếu ghi "Soát bảo mật: có").
+   Vậy lỗi 2 của vòng 1 mới sửa được phần tên đột biến (A17 đạt: 35 tên trong dot_bien.py, 35 dòng trong bảng). Phần còn lại vẫn thiếu, nên câu khẳng định ở dòng 121 sai. Khuôn K1/K6. NHẸ.
+2. server/viec/duLieu.js:204 — chú thích xinViec ghi "ON CONFLICT DO NOTHING trên ux_yeu_cau_cho (thẻ) / ux_yeu_cau_cho_sdt (khách)". Câu này thiếu chỉ mục mới `ux_yeu_cau_cho_tang` (098), là khoá đang chặn hai yêu cầu tặng chờ. Chú thích là khẳng định, đã sai với code. K1/K4. NHẸ.
+3. server/utils/amThanh.js:36 — nhãn tiếng `duyet_tien` vẫn là "Cần duyệt: ví, hạng, huỷ gift card". Nhưng `tang_tay` (tinh.js:24, `am: 'duyet_tien'`) nay dùng chung tiếng này (hoan_tien cũng dùng từ trước). Ở Cài đặt › Âm thanh, chủ quán không biết tiếng này kêu cả cho yêu cầu tặng. K4: thêm loại vào LOAI thì phải rà mọi chỗ hiện theo cờ `am`. NHẸ.
+4. HOP_DONG_API_KH.md, ghi chú v62: "…tặng điểm hoặc một voucher cho khách ở quầy (có lý do nội bộ, chủ quán duyệt)". Câu này sai một phần: quản lý có ô quyền làm thẳng, không qua chủ quán duyệt (duong.js:108-131, tinh.js:408-409). Chỉ là lời mô tả, không đổi trường. K1. NHẸ.
+5. viec/TANG-TAY-1/trang_thai.md:128 ghi "Mục 8b: `cachLamLoai` chỉ đọc ô quyền khi vai trò là quản lý" như đã làm. Dòng 130 lại nói đã hoàn (c9e52f3), và code hiện tại (duLieu.js:268-271) gọi coQuyen cho mọi vai trò không phải chủ quán. Hai dòng mâu thuẫn, người đọc dễ hiểu nhầm. K1. NHẸ.
+
+NGHI NGỜ:
+- Cổng `QUYEN_TANG` (duong.js:93-101) nay trùng hoàn toàn với phép ở duong.js:116. Cả hai cùng dùng `coQuyen` qua `cachLamLoai`, cùng đứng sau daGhi, cùng trước mật khẩu. Ngoài ra mỗi lượt quản lý gửi mật khẩu phải đọc `pos_chong_trung` hai lần. Cổng chỉ còn hai việc: trả mã PERMISSION_DENIED, và đặt chữ `checkPermission('tang_tay')` mà thu_QUYENRA1 T2b (dòng 131/138) dò tĩnh. Kế hoạch 3c đã duyệt có cổng này nên không tính là lỗi. Xem mục Đơn giản.
+- Khi mã đã dùng cho thân khác (daGhi trả 409 KHOA_GUI_DA_DUNG), cổng cũng `next()` (dòng 98). Route sau đó trả 409 ở dòng 114-115, không ghi gì. Mình đã đọc chongTrung.js:27-36 và thấy vô hại. Việc ai gửi lại đúng mã + thân cũng nhận được `{id, loai, trang_thai}` của lần đầu là luật CHONG-TRUNG-1 có sẵn (chủ quán Câu 5).
+- `VS-mot-gd` neo ca N2b. Trên libsql dạng file, ca này đỏ nhiều khả năng vì khoá ghi (BUSY), không phải nhờ một ca rollback. trang_thai:177-178 đã ghi đúng là CHƯA KIỂM. Gợi ý để có ca rollback thật cho đường ĐIỂM: bài thử tạo một TRIGGER `RAISE(ABORT)` trên UPDATE `pos_yeu_cau` khi có `$.point_tx_id`, rồi chạy câu json_set ở tangTay.js:371 sau INSERT điểm. Lúc đó soát được "không còn dòng điểm" trên code đúng.
+- Cùng khuôn với lỗi vòng 1 nhưng ở ngoài nhánh, có từ trước: `server/routes/wallets.js:200` gắn `checkPermission('topup_balance')` TRƯỚC motLan/daGhi. Gửi lại sau khi chủ quán tắt quyền sẽ nhận 403 thay vì "đã ghi". Ngoài Phạm vi, đề xuất ghi Phát hiện.
+
+Theo 8 mục soát:
+1. K3: N3k (thu_TANGTAY1.js:365-379) đủ điều kiện kích hoạt: quyền bật → ghi → tắt quyền → gửi lại cùng mã → mong 200 trung, rồi mã mới → mong 403 PERMISSION_DENIED (ca này cũng khoá việc cổng còn tồn tại). Trên gốc, N3k đỏ (bang_chung_do.txt:40, nhưng đỏ vì "loại không có"). Mình chạy `dot_bien.py BV-tra-ma-truoc-quyen BV-than-truoc-pin VS-de-biet-tat BV-cong-route` thì đối chứng XANH 57·0 và cả 4 BẮT. Như vậy N3k đỏ trên đúng bản vòng 1, N3a2 bắt việc dời kiemThan ra sau PIN, N2d2 bắt de_biet 0. N3a2 (dòng 308-315) gửi lý do sai + PIN/mật khẩu sai, mong đúng CAN_LY_DO. N2d2 (dòng 184-187): vế "tom-tat quản lý không có" luôn đúng (duLieu.js:455 chỉ chủ quán có biet), chỉ vế của chủ quán là có tác dụng. Marker suông không làm bài xanh được: bài kiểm qua HTTP + CSDL, chỉ T1–T4 là dò nguồn.
+2. K4: trong duong.js có 4 cổng gắn trước route ghi: QUYEN_HUY (77-84), QUYEN_TANG (93-101), QUAN_LY ở /duyet (142), checkRole owner ở PUT /cai-dat (179). Chỉ QUYEN_TANG nằm trên đường có ma_gui, và đã sửa. Ba cổng kia không dùng mã lượt bấm. Trong route tặng, thứ tự là: dạng mã (111) → daGhi (114) → quyền (116) → thân (119) → mật khẩu/PIN (121) → motLan/daCo. Không còn phép nào theo trạng thái đứng trước daGhi, ngoài authenticate/NANG_CAP_HONG (chung cả hệ). Còn 0 chỗ sót trong phạm vi được giao.
+3. K5: các luồng đi qua cổng mới, mình liệt kê đủ:
+   - quản lý có quyền, mã mới → 200 (N2d, K5e);
+   - quản lý gửi lại sau khi mất quyền → trung (N3k);
+   - quản lý có quyền gửi lại khi vẫn còn quyền → trung (N3e là khuôn của chủ quán);
+   - chủ quán gửi PIN → không qua cổng (N2b);
+   - người khác gửi xin không mật khẩu → không qua cổng (N2f, N2g);
+   - chinh_vi kèm mat_khau → không qua cổng (K5a).
+   Không luồng hợp lệ nào bị chặn oan.
+4. K1: xem lỗi 2, 4, 5. Chú thích duong.js:86-92 và tinh.js:24, 404-409 khớp code.
+5. Đường tiền: không tin số client gửi. so_diem bị chặn bởi trần đọc CSDL (tangTay.js:338-341, 354-355); mẫu tra `id AND bat = 1` (345); SĐT được chuẩn hoá rồi tra pos_customers (344, 351); người ghi lấy từ token. Mọi lệnh ghi điểm, voucher (phatVoucher voucherCode.js:65-83 chỉ dùng tx) và json_set nhật ký đều đi trên `tx`: làm thẳng qua motLan (duong.js:123), duyệt qua trongGiaoDich (duong.js:150).
+6. P1: commit cuối sửa client/src là fee9ee3 (hoàn CaiDatViec), sau đó có build 3cbd3f3; `git log 3cbd3f3..HEAD -- client/src client/dist` rỗng. Bundle quay về index-CZS__NOb.js, khớp việc a6ffbe8/788bf8e chỉ sửa chú thích.
+7. Nghiệm thu: xem bên dưới.
+8. Đơn giản (đều NHẸ):
+   - duong.js:93-101: cổng trùng với dòng 116 và thêm một lần đọc pos_chong_trung. Gọn hơn: bỏ cổng, cho dòng 116 trả `PERMISSION_DENIED` khi loại có `quyen` (cần cách khác cho T2b dò tĩnh — đổi bộ kiểm thì phải hỏi chủ quán), hoặc giữ như kế hoạch đã duyệt.
+   - tangTay.js:368: gọi `require('../routes/signup-codes').hanDiemMaBill` (viec/ gọi vào một route). Hàm hạn điểm có hai bản giống nhau (signup-codes.js và diemThat.js, vòng 1 đã nêu). Nên dời một bản về utils/ ở việc sau.
+   - database.js:1286: `require('./viec/tinh')` gọi hai lần trong một dòng. Destructure một lần cho gọn.
+
+NGHIỆM THU: 6/6 mục có bằng chứng. Mục thiếu: không có.
+1. Nút Tặng / Điểm / Voucher mẫu bật / lý do / khách có tài khoản: Customers.jsx (`kh.id && kh.phone`), TangKhach.jsx; ca T1, T2, N1b, N1c, N1d, N3a.
+2. Quyền mới mặc định tắt, chủ quán PIN, quản lý có quyền dùng mật khẩu, người khác xin, chỉ chủ quán duyệt, duyệt cùng hàm ghi: danhSachQuyen.js (tang_tay 0,0), tinh.js:24 (khoaAiDuyet chu), duLieu.js:186; ca N2a–N2i, N2e, K5e. Đột biến BV-duyet-ghi BẮT (theo trang_thai).
+3. Một giao dịch, nhật ký (ai làm / ai duyệt / lý do / getNow), ma_gui, trần ở Cài đặt chỉ chủ quán: ca N2b, N3j, N3e, N3f, N3k, N3c, N3d, N3i. Riêng tính nguyên khối của đường ĐIỂM: CHƯA KIỂM, đã ghi rõ.
+4. Đối soát "Quán tặng" ngày / tuần / tháng: doiSoat.js khối qt/qt_ds; ca N4a, N4a2, N4b, T3.
+5. Khách thấy "Quán tặng", không thấy lý do, không thấy dòng của khách khác; nguồn voucher; PHIEN_BAN 62: ca N5a–N5d, thư App KH ở Phát hiện.
+6. Hạn điểm theo luật hạn, không gắn đơn, không bị thu khi huỷ / hoàn đơn, I8: ca N6a–N6g.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, `--day-du`, `cong.js chay`, cả bộ 35 đột biến (chỉ chạy 4), thu_CANDUYET2 và thu_QUYENRA1 (số 90·0 và 77·0 chỉ biết qua lời phiên chính).
+- Hành vi trên Turso thật (giao dịch, BUSY) chưa đo.
+- Màn (TangKhach / HoiPin PIN và mật khẩu, câu vàng khi trùng mã, lưới nút auto-fit) chưa ai bấm thật trên điện thoại.
+- Chưa thấy kết quả soát bảo mật mà phiếu yêu cầu.
+
+BÀI HỌC:
+- KHOÁ: thêm phép cổng "mọi middleware quyền gắn trước route có motLan/daGhi phải tra daGhi trước", hoặc một ca gửi lại sau khi tắt quyền cho từng route ghiTien. wallets.js:200 còn đúng khuôn lỗi vòng 1.
+- KHOÁ: bộ kiểm báo khi mục "Vòng sửa" nói "ghi đủ ở mục X" mà trang_thai không có tiêu đề X. Lần này hồ sơ khẳng định điều chưa có.
+- NGUYÊN TẮC (K4): thêm loại vào LOAI thì rà mọi bảng phụ theo cờ của loại: nhãn tiếng `am` (amThanh.js), chú thích danh sách chỉ mục chống trùng, màn theo `khoaAiDuyet`. Ba chỗ này đã bị sót qua hai vòng.
+- NGUYÊN TẮC (K3): đột biến "một giao dịch" trên libsql dạng file không phân biệt được rollback với khoá BUSY. Cần ca dựng lỗi TẤT ĐỊNH sau câu ghi (TRIGGER RAISE), không thì ghi CHƯA KIỂM như lần này đã làm đúng.
+
+Ghi chú: mình không dùng thông tin nào từ bộ nhớ (thư mục bộ nhớ trống) và không sửa file nào trong kho. Kết quả chạy đột biến nằm ở /tmp/claude-0/-home-user-pos-tuquyduong/12cbba6d-3541-5371-aa14-81f14474a55b/tasks/bbabr0epn.output.
+```
+
+### Vòng sửa 2 — máy xử lý từng mục
+- Lỗi 1: sửa câu vòng sửa 1 (lỗi 2) cho đúng: Kiểm / Soát bảo mật / Báo cáo / `HEAD ĐÃ KIỂM` ghi ở cuối việc — các mục dưới.
+- Lỗi 2: chú thích `xinViec` (`server/viec/duLieu.js`) thêm `ux_yeu_cau_cho_tang` (nang_cap 098).
+- Lỗi 3: chữ nhãn tiếng do chủ quán chốt (CAN-DUYET-2 Câu 7) và là neo đột biến cũ → KHÔNG tự đổi, ghi `## Phát hiện` kèm đề xuất chữ mới.
+- Lỗi 4: ghi chú v62 của hợp đồng nói đủ ba cách (chủ quán PIN · quản lý có ô quyền dùng mật khẩu · người khác gửi chủ quán duyệt). Chỉ lời mô tả,
+  không đổi trường → không tăng `PHIEN_BAN` (vẫn v62 của chính việc này).
+- Lỗi 5: câu "Mục 8b" sửa thành "thử … ĐÃ HOÀN ở vòng 1b".
+- Nghi ngờ `wallets.js:200` và hai bản `hanDiemMaBill` → `## Phát hiện`. Cổng `QUYEN_TANG` trùng phép dòng route: giữ như kế hoạch 3c đã duyệt (bỏ cổng làm
+  thu_QUYENRA1 T2b phải đổi — cần chủ quán). `database.js` gọi `require('./viec/tinh')` hai lần: giữ (một dòng gieo cài đặt, không đổi hành vi).
+- Vòng này chỉ đổi chú thích / lời mô tả — không đổi hành vi, không cần ca thử / đột biến mới. Soát lại vòng 3 sau bộ kiểm (bước 6 → 8).
