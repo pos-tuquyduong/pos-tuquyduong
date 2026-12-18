@@ -176,6 +176,13 @@ async function main() {
       k('C1b Giờ vàng TẮT → B { gia 25.000, goc null, tru null }, co_giam false; BẬT lại → B goc 30.000',
         f1t.mon_gia?.[uid(B)]?.gia === 25000 && f1t.mon_gia?.[uid(B)]?.goc === null && f1t.mon_gia?.[uid(B)]?.tru === null && f1t.co_giam === false
         && f1b.mon_gia?.[uid(B)]?.goc === 30000 && f1b.co_giam === true, `${J(f1t.mon_gia)} ${f1t.co_giam} · ${J(f1b.mon_gia)} ${f1b.co_giam}`);
+      // Soát v1 nghi ngờ: bản ĐÃ TẮT cùng khoá với B (id lớn hơn, giá 50.000) không được đè giá gốc của bản đang bán.
+      await db.run("INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id) VALUES ('GV1-TAT-B', 'B cũ đã tắt', ?, 50000, 0, ?, ?)",
+        [B.category, B.sx_product_type, B.sx_product_id]);
+      const f1c = (await goi('GET', '/api/pos/flash')).data || {};
+      await db.run("DELETE FROM pos_products WHERE code = 'GV1-TAT-B'");
+      k('C1c món cùng khoá: bản đang bán 30.000 + bản đã tắt 50.000 (id sau) → B goc 30.000, tru 5.000', f1c.mon_gia?.[uid(B)]?.goc === 30000
+        && f1c.mon_gia?.[uid(B)]?.tru === 5000, J(f1c.mon_gia?.[uid(B)]));
       const truoc = await docCaiDat('flash_mon_gia');
       const sai = [['pt 0', { pt: 0 }], ['pt 91', { pt: 91 }], ['pt 1,5', { pt: 1.5 }], ['pt "20" chuỗi', { pt: '20' }], ['gia 0', { gia: 0 }],
         ['gia −1', { gia: -1 }], ['gia 1,5', { gia: 1.5 }], ['cả pt lẫn gia', { pt: 20, gia: 25000 }], ['mục rỗng', {}], ['mục là số', 20]];
