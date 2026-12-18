@@ -181,8 +181,11 @@ const BAT_BIEN = {
     const ngoai = coHoanNgoai ? 'COALESCE(hd.ngoai, 0)' : '0';
     const noiHoan = coHoanNgoai ? `LEFT JOIN (SELECT order_id, SUM(CASE WHEN cach <> 'vao_vi' THEN so_tien ELSE 0 END) AS ngoai, SUM(so_tien) AS duyet
         FROM pos_hoan_tien GROUP BY order_id) hd ON hd.order_id = o.id` : '';
-    const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat, COALESCE(dh.den_them, 0) AS den_them'
-      : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat, 0 AS den_them';
+    const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat, COALESCE(dh.den_them, 0) AS den_them, COALESCE(hl.n, 0) AS hs_la'
+      : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat, 0 AS den_them, 0 AS hs_la';
+    // DIEM-HESO-2 (soát 1 — quy tắc đối soát của hệ số): cờ dòng chỉ được NULL / 0 … HE_SO_DIEM_TRAN (số nguyên) và tiền hàng tính điểm đã lưu không vượt
+    // HE_SO_DIEM_TRAN × tiền hàng — sai thì báo lệch ngay cả khi bảng điểm khớp tien_hang_diem (I8 dưới tin số đã lưu). Trần chép riêng (trọng tài).
+    const HE_SO_DIEM_TRAN = 5;
     // DIEM-HESO-2: dòng đơn bật mang hệ số lúc bán trong tich_diem (2 … 5). Đền gắn mã món → phần nhân thêm = round(đền của mã × Σ giá × (hệ số − 1) / Σ giá)
     // trên dòng ly mang mã đó + topping của ly (giá = flash || hạng || giá). Chép riêng (trọng tài), không gọi diemThat.js. Đơn cũ (cờ ≤ 1) → 0.
     const giaDong = 'COALESCE(NULLIF(i.flash_unit_price, 0), NULLIF(i.tier_unit_price, 0), i.unit_price, 0) * i.quantity';
@@ -195,7 +198,9 @@ const BAT_BIEN = {
         JOIN (SELECT ly.order_id, ly.product_code, SUM(${giaDong}) AS tong, SUM(CASE WHEN i.tich_diem > 1 THEN ${giaDong} * (i.tich_diem - 1) ELSE 0 END) AS them
           FROM pos_order_items ly JOIN pos_order_items i ON i.order_id = ly.order_id AND (i.id = ly.id OR i.dong_cha_id = ly.id)
           WHERE ly.dong_cha_id IS NULL GROUP BY ly.order_id, ly.product_code) m ON m.order_id = l.order_id AND m.product_code = l.product_code AND m.tong > 0
-        GROUP BY l.order_id) dh ON dh.order_id = o.id` : '';
+        GROUP BY l.order_id) dh ON dh.order_id = o.id
+      LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM pos_order_items WHERE tich_diem IS NOT NULL
+        AND (tich_diem < 0 OR tich_diem > ${HE_SO_DIEM_TRAN} OR tich_diem <> CAST(tich_diem AS INTEGER)) GROUP BY order_id) hl ON hl.order_id = o.id` : '';
     // DOI-SOAT-1: gộp trước rồi JOIN (không câu lồng theo order_id — pos_signup_codes.order_id không chỉ mục: 20.000 đơn mất 12 s).
     const ds = await q(`SELECT o.code, o.total, o.cash_amount, o.transfer_amount, o.shipping_fee, o.balance_amount, o.parent_balance_amount, o.customer_phone, COALESCE(o.flash_discount, 0) AS flash, o.payment_status, o.created_at,
         o.status, o.cancelled_at, ${napSql} AS nap, ${coQua ? 'COALESCE(o.qua_amount, 0)' : '0'} AS qua,
@@ -246,6 +251,8 @@ const BAT_BIEN = {
       const truHoan = r.status !== 'cancelled' && dungBan > 0 && tu > 0n && tienDiem > 0
         ? Math.min(dungBan, Number((tuDiem + mauDiem - 1n) / mauDiem)) : 0;
       const dung = dungBan - truHoan;
+      if (so(r.hs_la) > 0) return [`đơn ${r.code}: ${so(r.hs_la)} dòng có hệ số điểm ngoài 0 … ${HE_SO_DIEM_TRAN}`];
+      if (r.thd != null && so(r.thd) > HE_SO_DIEM_TRAN * Math.max(0, hang)) return [`đơn ${r.code}: tiền tính điểm ${so(r.thd)} vượt ×${HE_SO_DIEM_TRAN} tiền hàng ${hang}`];
       if (so(r.diem) === dung || (huyCu && so(r.diem) === 0)) return [];
       // HOAN-TIEN-2 (DIEMHOAN-1): khoản hoàn có duyệt — CẢ 3 cách, đều đã nằm trong hoan_r (tiền mặt / CK cộng ở câu SQL, vào tài khoản ở sổ ví) — trừ
       // điểm KHÔNG ÂM: khách đã tiêu điểm thì chỉ trừ tới số đang có → điểm đơn được nằm giữa "trừ đủ" (dung) và "chưa trừ phần hoàn có duyệt" (bỏ phần đó
