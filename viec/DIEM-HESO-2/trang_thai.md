@@ -414,8 +414,8 @@ CHƯA KIỂM:   - đường lỗi try/catch của diem_du_kien (đọc cài đ�
              - Turso thật (bài thử chạy SQLite tạm); độ trễ thêm một câu pos_settings ở báo giá / tính thử; câu I8 mới trên dữ liệu lớn
              - App KH hiển thị he_so_diem / diem_du_kien (kho khác); người có quyền sua_mon_gia mà không phải chủ quán — chỉ đọc code (kho/duong.js:188)
              - 6 neo đột biến việc cũ bị rữa (Phát hiện sau soát 3) — chưa chạy lại các bộ đó
-GIT:         0486d864 DIEM-HESO-2 soát 3: hợp đồng dời diem_du_kien về cuối dòng bao-gia; …
-             0e110d50 DIEM-HESO-2: vòng sửa 2 — bằng chứng đỏ 43 ca + thu_gia_lap, …   (+ commit ghi báo cáo này)
+GIT:         40a23c58 DIEM-HESO-2: bằng chứng — dòng SỐ CA ghi đủ đường dẫn bài thử (cổng A16 so theo đường dẫn)
+             b570b150 DIEM-HESO-2: soát bảo mật ĐẠT (0 lỗ hổng), thử tay, báo cáo 7 mục, bài học   (+ commit ghi kết quả cổng)
 BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 5 — chi tiết ở ## Bài học
 
 Ngân sách: "Vừa (~700 dòng gồm bài thử)" — code server / client/src / I8 +106 −29, bài thử mới 387, dot_bien.py 153 → ~650 dòng.
@@ -442,3 +442,19 @@ BỎ
 11. Người gác chặn: memory_list [CC-LA], `git ls-tree` [GIT-LENH], vòng `for` [B-CHUONGTRINH], `cd` giữa lệnh [B-CD-VITRI] — làm theo hướng dẫn (script
     python riêng, Read). Bản nháp gốc chép thiếu `tu_chay/` làm thu_gia_lap sập lần đầu — chép đủ thư mục không đổi rồi chạy lại.
 
+## Cổng (`node tu_chay/cong.js chay . b3a1878^ HEAD viec/DIEM-HESO-2`, 18.12)
+- Lần 1 (HEAD b570b150): 10 lý do — 9 × `✗ [A16] … thiếu dòng "SỐ CA cong_cu/thu_….js: <N>"` (mình ghi `SỐ CA thu_….js` thiếu thư mục; cổng so theo
+  đường dẫn — `tu_chay/cong.js:337`) → sửa 40a23c58; + A13 như dưới.
+- Lần 2 (HEAD 40a23c58), nguyên văn:
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+- Truy nguyên A13 (K2/K8 — không đụng bộ kiểm, không đụng cổng): cổng chạy lệnh với hạn 900 s (`tu_chay/cong.js:322`) và in 20 dòng cuối đầu ra —
+  đầu ra RỖNG (bộ kiểm chỉ in khi chạy xong). Cùng HEAD 40a23c58, chạy riêng `npm test -- --day-du` → `PASS 243 · FAIL 0 · CẢNH BÁO 2`, thoát 0, mất ~19 phút
+  (> 900 s) trên máy mây này → kết luận: A13 đỏ do QUÁ GIỜ của máy, không phải phép kiểm hỏng. `npm test` (lệnh A13 đầu) qua trong cổng. Cổng GitHub
+  (máy khác) sẽ chạy lại A13. Cùng dạng Phát hiện KHOIPHUC-1 ("cổng A13 FAIL không tái hiện").
+
+## Phát hiện (cổng)
+- `tu_chay/cong.js:322` hạn 900 s cho `--day-du`, trong khi bộ kiểm đầy đủ ở máy mây này đã ~19 phút → A13 đỏ rỗng mỗi lần chạy cổng ở máy. Khung đóng băng
+  tới khai trương (LUAT §7) — đề xuất việc sau: in "quá giờ (900 s)" khi `status === null` thay vì đầu ra rỗng, và đo / nâng hạn theo số đo chạy riêng.
+HEAD ĐÃ KIỂM: 40a23c58
