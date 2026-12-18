@@ -45,8 +45,8 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 | `diemThat.js` trần tiền hàng chỉ cắt phần gói / thẻ (Q22) | VS-TRAN-CU | D5 |
 | `diemThat.js` làm tròn MỘT lần trên tổng (soát 1) | VS-LAM-TRON-TUNG-DONG | D2 |
 | `diemThat.js` tienHoanTinhDiem: đền món bật theo hệ số | BV-HE-SO-DEN | M5 / M5b |
-| `diemThat.js` heSoHopLe: trần 5 | VS-KIEM-HE-SO-6 | H3a |
-| `diemThat.js` heSoHopLe: số nguyên | VS-KIEM-HE-SO-LE | H3a |
+| `diemThat.js` heSoDiemHopLe: trần 5 | VS-KIEM-HE-SO-6 | H3a |
+| `diemThat.js` heSoDiemHopLe: số nguyên | VS-KIEM-HE-SO-LE | H3a |
 | `kho/mon.js` kiemMon không ép chuỗi | VS-KIEM-HE-SO-EP-CHUOI | H3a |
 | `kho/mon.js` kiemMon kiểm he_so_diem | BV-KIEM-HE-SO | H3a |
 | `kho/mon.js` kiemLuuMon: he_so_diem trong danh sách cột GHI (soát 1 đổi tên) | BV-GHI-HE-SO | H1 |
@@ -59,14 +59,15 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 | `routes/kh/index.js` /menu he_so_diem | BV-MENU-HE-SO | A1 |
 | `routes/kh/index.js` món tắt điểm → 1 | VS-MENU-TAT-THEO-HE-SO | A1 |
 | `utils/donApp.js` báo giá diem_du_kien | BV-DIEM-DU-KIEN | A2 |
-| `routes/orders.js` donCoDiem vế Flash (báo giá + lúc bán) | VS-DU-KIEN-FLASH | A2 / D4 |
-| `routes/orders.js` donCoDiem vế SĐT (soát 1) | BV-DU-KIEN-SDT | A2b |
-| `routes/orders.js` donCoDiem vế nạp (soát 1) | BV-DU-KIEN-NAP | A2 |
-| `routes/orders.js` donCoDiem vế gift (soát 1) | BV-DU-KIEN-GIFT | A2b |
+| `routes/orders.js` donCoDiem vế Flash (báo giá + lúc bán) | VS-DU-KIEN-FLASH | A2 (báo giá) · D4 (lúc bán) |
+| `routes/orders.js` donCoDiem vế SĐT (soát 1) | BV-DU-KIEN-SDT | A2b (CHỈ báo giá — lúc bán đơn không SĐT không có khách để cộng, A5 xanh cả khi gỡ vế) |
+| `routes/orders.js` donCoDiem vế nạp (soát 1) | BV-DU-KIEN-NAP | A2 (báo giá) · A5 (lúc bán, vòng 2) |
+| `routes/orders.js` donCoDiem vế gift (soát 1) | BV-DU-KIEN-GIFT | A2b (báo giá) · A5 (lúc bán, vòng 2) |
 | `routes/orders.js` diem_du_kien theo cài đặt điểm (tắt → 0) (soát 1) | BV-DU-KIEN-CAI-DAT | A2 |
 | `cong_cu/gia_lap/bat_bien.js` I8 đền theo hệ số | BV-I8-HE-SO-DEN | M11a |
 | `bat_bien.js` I8 dòng tich_diem ngoài 0 … 5 (soát 1) | BV-I8-HE-SO-LA | M11c |
 | `bat_bien.js` I8 tien_hang_diem > 5 × tiền hàng (soát 1) | BV-I8-TRAN-THD, VS-I8-TRAN-BIEN | M11d |
+| `bat_bien.js` HE_SO_DIEM_TRAN = trần máy chủ HE_SO_DIEM_TOI_DA (soát 2) | VS-I8-TRAN-LECH | M11e (cả M11c, M11d) |
 | `client/src/pages/Kho/chung.js` oCua đọc hệ số | BV-O-KHO-DOC | H8 |
 | `client/src/pages/Kho/SanPham.jsx` thân lưu gửi hệ số | BV-O-KHO-GUI | H8 |
 
@@ -137,7 +138,7 @@ Ghi chú: mình không ghi gì vào kho, cũng không dùng dữ liệu nào t�
 | hợp đồng: "duyệt kế hoạch 16.12", "Kho › Sản phẩm" | "quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12", "Kho › Món & công thức" (9a517dfe) | A4 (bài không dò ngày — sửa tay) |
 | chú thích diemThat "≤ 1đ mỗi dòng" | viết lại: tiền đã nhân hệ số, tới × HE_SO_DIEM_TOI_DA (9a517dfe) | — (chú thích) |
 | chung.js chú thích oCua treo trên hằng số | đưa HE_SO_DIEM lên trước JSDoc của oCua (9a517dfe; dist không đổi — chỉ chú thích) | — |
-| orders.js hai vị từ "có điểm" + hai lần tienHangDiem (K4) | `tienHangDiemDon` + `donCoDiem` tính MỘT lần trước nhánh báo giá; lúc bán `coDiem = donCoDiem` khi thu đủ (63fb1a1d) | mọi ca D/M/A xanh; các đột biến vị từ trên bắt cả hai đường (VS-DU-KIEN-FLASH bắt ở D4 lúc bán) |
+| orders.js hai vị từ "có điểm" + hai lần tienHangDiem (K4) | `tienHangDiemDon` + `donCoDiem` tính MỘT lần trước nhánh báo giá; lúc bán `coDiem = donCoDiem` khi thu đủ (63fb1a1d) | mọi ca D/M/A xanh. [Câu cũ "bắt cả hai đường" SAI — soát 2; sửa ở vòng 2: chỉ VS-DU-KIEN-FLASH đỏ cả lúc bán (D4); NAP / GIFT đỏ lúc bán nhờ ca A5 thêm ở vòng 2; SDT chỉ đỏ ở báo giá (A2b) — xem bảng đột biến] |
 | Nghi ngờ: chưa có quy tắc đối soát riêng cho hệ số (LUAT §5) | I8 thêm: dòng tich_diem ngoài 0 … 5 → lệch; tien_hang_diem > 5 × tiền hàng → lệch (43af4944) | M11c, M11d (ngay trên 275.001 / ngay biên 275.000); BV-I8-HE-SO-LA, BV-I8-TRAN-THD, VS-I8-TRAN-BIEN |
 | Nghi ngờ: M5 xếp "K5 / hồi quy" là sai | đúng — M5 xanh trên gốc do TRÙNG SỐ (gốc 5 − 3 = 2, đúng 10 − 8 = 2); ca phân biệt là M5b, M6, M7; BV-HE-SO-DEN bắt ở M5 | — |
 | Nghi ngờ: H8 dò chuỗi JSX | giữ — phần oCua gọi thật; dò thân lưu ghi vào CHƯA KIỂM (thử tay trên điện thoại) | BV-O-KHO-GUI |
@@ -191,3 +192,32 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4): thêm phép tính điểm ở đường chỉ-tính (báo giá) thì bọc lỗi như đường bán (LOY-1), có log, không catch rỗng.
 
 Ghi chú: mình không sửa file nào trong kho. Chỉ ghi script nháp và kết quả đột biến vào /tmp/claude-0/s/870704952384/scratchpad/ (sx/tat_ca_do.py, dotbien_soat2.txt). Memory trống, mình không dùng dữ liệu nào từ memory.
+
+## Vòng sửa 2 (theo soát lần 2 — chỉ lỗi NHẸ)
+| Lỗi soát nêu | Sửa | Ca / đột biến |
+|---|---|---|
+| câu "bắt cả hai đường" sai với 3/4 đột biến vị từ (K1 / K3) | viết lại câu ở bảng Vòng sửa 1 + bảng đột biến ghi ĐÚNG ca đỏ; `dot_bien.py` in MỌI ca đỏ (`· đỏ: …`), không chỉ dòng đầu; thêm ca lúc bán A5 | A5: bán không SĐT · nạp 100.000 · gift 100.000 (có SĐT) → 200, 0 dòng điểm. BV-DU-KIEN-NAP / -GIFT đỏ ở A5; BV-DU-KIEN-SDT chỉ A2b (ghi thẳng) |
+| ca M3 lệch kế hoạch mà không ghi | ghi lệch ở dưới | — |
+| `heSoDong` xuất mà không ai dùng; `heSoHopLe` trùng tên `utils/coLy.js` | bỏ `heSoDong` khỏi `module.exports`; đổi tên `heSoDiemHopLe` (diemThat.js, kho/mon.js, dot_bien.py) (8a82c089) | H3a + VS-KIEM-HE-SO-6 / -LE / -EP-CHUOI, BV-KIEM-HE-SO vẫn BẮT |
+| báo giá gọi `docCauHinhDiem` không bọc lỗi (đường song song LOY-1) | bọc `try/catch` có `console.error`, lỗi → `diem_du_kien` = 0 (8a82c089) | đường lỗi CHƯA KIỂM bằng ca (xem CHƯA KIỂM) |
+| Nghi ngờ: trần 5 chép 3 chỗ, I8 không ca nào khoá khớp máy chủ | ca M11e: đọc `HE_SO_DIEM_TRAN` trong bat_bien.js = `HE_SO_DIEM_TOI_DA` máy chủ = 5 | VS-I8-TRAN-LECH (nâng trần I8 lên 6) → M11c M11d M11e đỏ |
+| Nghi ngờ: thu_gia_lap chưa chạy | chạy: neo M15 lạc sau vòng sửa 1 (orders.js đổi thành `coDiem = donCoDiem;`) → sửa neo (66592f4c) | gốc 209 · 1 (✗ M15), HEAD 210 · 0 — `bang_chung_do.txt`, SỐ CA 210 |
+
+### Lệch kế hoạch — ca M3 (ghi theo soát 2)
+- `ke_hoach.md` mục 4 dòng M3 hứa "/nhap-ma-bill ×2, đơn đã cộng lúc bán → 10 + 10". Không làm được: `server/routes/kh/nhapMaBill.js:36` trả 409
+  `DON_DA_TICH_DIEM` cho đơn đã có SĐT (luật có sẵn, đúng). Ca thật: M3 = `/nhap-ma-bill` trên đơn KHÔNG SĐT → 10 × 2 = 20 (`thu_DIEMHESO2.js:275`);
+  đường "đã cộng lúc bán rồi bù" chuyển sang M3b = mã bill cửa cũ (10 lúc bán + 10 bù = 20, `thu_DIEMHESO2.js:282`).
+
+### Kết quả sau vòng 2 (18.12)
+- `node cong_cu/thu_DIEMHESO2.js` → 43 đạt · 0 hỏng; trên gốc 8 đạt · 35 hỏng (A5 xanh trên gốc là chủ ý — ca K5) — `bang_chung_do.txt` SỐ CA 43.
+- `python3 viec/DIEM-HESO-2/dot_bien.py` → ĐỐI CHỨNG XANH · 43 đạt · 0 hỏng; TỔNG 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0. Tên mới: VS-I8-TRAN-LECH.
+- `node cong_cu/thu_gia_lap.js` → 210 đạt · 0 hỏng.
+
+## Phát hiện (thêm sau soát 2)
+- Thu nợ (`server/routes/orders.js:1759`) còn vị từ điểm riêng `order.customer_phone && !(flash_discount > 0)` — vị từ thứ ba, có từ trước việc này,
+  việc này không đổi. Chưa rà đơn nạp / gift có thể thành đơn nợ không (chưa đọc). Gom về một hàm khi chạm tới.
+- I8 phép trần `tien_hang_diem ≤ 5 × tiền hàng` (`bat_bien.js`) còn yếu: một dòng ghi sai ×3 → ×5 mà vẫn dưới trần thì lọt; phép mạnh hơn là tính lại
+  Σ giá × cờ dòng từ `pos_order_items` rồi so bằng. Để việc Đối soát sau (soát 2 nghi ngờ).
+- Báo giá / tính thử giờ đọc thêm một câu `pos_settings` mỗi lần có SĐT (quầy gọi mỗi khi giỏ đổi). Chưa đo độ trễ trên Turso; quầy chưa đọc
+  `diem_du_kien`. Nếu thấy chậm: chỉ tính khi kênh App.
+- `ke_hoach.md` mục 8 bước 2 (nhãn "×3 điểm" ở màn Bán hàng) đã BỎ theo chat duyệt Q4 — thử tay dùng mục "Thử tay" dưới đây.
