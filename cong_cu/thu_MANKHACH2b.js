@@ -82,6 +82,16 @@ async function main() {
   const pt = typeof T.phimTien === 'function' ? T.phimTien : () => NaN;
   k('A7 phimTien: 5+"0" → 50 · 50+"000" → 50.000 · 123+"⌫" → 12 · 0+"7" → 7', pt(5, '0') === 50 && pt(50, '000') === 50000 && pt(123, '⌫') === 12 && pt(0, '7') === 7,
     J([pt(5, '0'), pt(50, '000'), pt(123, '⌫'), pt(0, '7')]));
+  // Soát lần 1 lỗi 1: bước thu gắn MỘT lần dựng khối thu — khoá quay về y cũ (đơn sau cùng giỏ / thêm rồi xoá món) KHÔNG làm bước cũ sống lại
+  const tk8 = typeof T.buocThuTheoKhoa === 'function' ? T.buocThuTheoKhoa : (s) => s;
+  const TRONG = T.BUOC_THU_TRONG || { khoa: '', buoc: null };
+  const B50 = { cach: 'tien_mat', khach_dua: 50000 };
+  const chuoi = (...khoa) => khoa.reduce((s, x) => (x === 'CHAM' ? { ...s, buoc: B50 } : tk8(s, x)), TRONG);
+  k('A8 cùng khoá → giữ nguyên bước vừa chạm', J(chuoi('42750-A', 'CHAM', '42750-A').buoc) === J(B50), J(chuoi('42750-A', 'CHAM', '42750-A')));
+  k('A9 đơn 1 chạm tờ 50.000 → thu xong (giỏ rỗng) → đơn 2 CÙNG giỏ → bước = null (màn khách về giỏ, không "Khách đưa 50.000")',
+    chuoi('42750-A', 'CHAM', '0-', '42750-A').buoc === null, J(chuoi('42750-A', 'CHAM', '0-', '42750-A')));
+  k('A9b chạm tờ → thêm món → xoá món đó (khoá quay về) → bước = null', chuoi('42750-A', 'CHAM', '85500-AB', '42750-A').buoc === null, J(chuoi('42750-A', 'CHAM', '85500-AB', '42750-A')));
+  k('A9c khoá mới từ trạng thái trống → { khoa, buoc: null }', J(tk8(TRONG, '42750-A')) === J({ khoa: '42750-A', buoc: null }), J(tk8(TRONG, '42750-A')));
 
   // ═════════════ [B] ThuTien.jsx THẬT — chạm nút → onBuocThu ═════════════
   muc('[B] ThuTien.jsx thật — chạm nút thu báo đúng bước cho màn khách (nối dây, không chỉ hàm thuần)');
@@ -337,6 +347,24 @@ async function main() {
   if (T1) T1.luc -= 11000;
   k('C18 quầy không nhắc lại quá 10 giây (SONG_GIAY) → màn về rảnh', !!T1 && (await tt(qA)).che_do === 'ranh', T1 ? '' : 'không thấy boNhoThu');
 
+  muc('[C6] Soát lần 1: hai lần báo cùng lúc · giỏ chỉ có thẻ hội viên');
+  await datGia(42750);
+  const qD = await capQuay();
+  imLang();
+  try { await Promise.all([mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 50000 }, 'nv_mk2b'), mk.baoThu(qD.id, vangLai(), { cach: 'tien_mat', khach_dua: 100000 }, 'nv_mk2b')]); }
+  finally { noiLai(); }
+  const sD = (await tt(qD)).thu || {};
+  k('C19 báo 50.000 rồi 100.000 cùng lúc (lần đầu còn đang tính) → màn hiện lần SAU: khách đưa 100.000 · trả lại 57.000', sD.khach_dua === 100000 && sD.tra_lai === 57000, J([sD.khach_dua, sD.tra_lai]));
+  const vang = await db.queryOne("SELECT * FROM pos_membership_tiers WHERE name = 'Vàng'");
+  await db.run(`UPDATE pos_membership_tiers SET goi = '[{"so_thang":3,"gia":200000,"bat":true}]', cach_co = 'ban', is_active = 1 WHERE id = ?`, [vang.id]);
+  const sdtThe = await khach(0);
+  const qT = await capQuay();
+  const rThe = await baoThu(qT, { customer_phone: sdtThe, customer_name: 'Tên Bí Mật', items: [], membership_buy: { tier_id: vang.id, so_thang: 3 } }, { cach: 'tien_mat', khach_dua: 200000 });
+  const sThe = await tt(qT), tThe = sThe.thu || {};
+  k('C20 giỏ CHỈ có thẻ hội viên (items rỗng, membership_buy) → hoá đơn 200.000, dòng "Thẻ hội viên Vàng · 3 tháng" (không "Món"), không lộ SĐT',
+    la(rThe, 200) && sThe.che_do === 'thu' && tThe.tong === 200000 && /Thẻ hội viên Vàng · 3 tháng/.test(J(tThe.mon)) && !/"ten":"Món"/.test(J(tThe.mon)) && !sThe.tho.includes(sdtThe),
+    `${mt(rThe)} ${sThe.che_do} ${J(tThe).slice(0, 220)}`);
+
   sv.close(); svGia.close();
 
   // ═════════════ [D] ManThu.jsx THẬT ═════════════
@@ -368,6 +396,10 @@ async function main() {
   k('D7 Cảm ơn trả đủ tài khoản: "Trừ tài khoản −42.750đ" (chủ quán Q3), KHÔNG "Đã nhận 0đ"', /Trừ tài khoản −42\.750đ/.test(c2h) && !/Đã nhận 0đ/.test(c2h), c2h.slice(0, 300));
   const c3 = tryVe(veCo, { c: { so_tien: 74000 } });
   k('D8 Cảm ơn QR (dạng cũ chỉ so_tien) → "Đã nhận 74.000đ", không dòng khách đưa / tiền thừa', /Đã nhận 74\.000đ/.test(c3) && !/Khách đưa|Tiền thừa|Trừ tài khoản/.test(c3), c3.slice(0, 300));
+  const c4 = tryVe(veCo, { c: { so_tien: 12000, tru_tai_khoan: 31337, khach_dua: 20000, tra_lai: 8000 } });
+  const iTru = c4.indexOf('Trừ tài khoản −31.337đ'), iNhan = c4.indexOf('Đã nhận 12.000đ'), iDua = c4.indexOf('Khách đưa 20.000đ'), iTra = c4.indexOf('Trả lại 8.000đ');
+  k('D9 Cảm ơn ví + tiền mặt: thứ tự "Trừ tài khoản −31.337đ" → "Đã nhận 12.000đ" → "Khách đưa 20.000đ" → "Trả lại 8.000đ"', iTru >= 0 && iTru < iNhan && iNhan < iDua && iDua < iTra,
+    `${iTru} ${iNhan} ${iDua} ${iTra}`);
 
   // ═════════════ [E] Chỗ nối (dò chuỗi — giới hạn: màn Bán hàng không chạy thật) ═════════════
   muc('[E] Chỗ nối quầy (dò chuỗi)');
@@ -378,10 +410,17 @@ async function main() {
   const chay = (bh.match(/const chayPhien = async[^]*?const thu = \(/) || [''])[0];
   const iBao = chay.indexOf('baoManKhach(phien.id)'), iSo = chay.indexOf('Giá hoặc số dư vừa thay đổi'), iChot = chay.indexOf('thanhToanApi.chotPhien');
   k('E3 chayPhien: báo phiên cho màn khách SAU phép so giá (nhánh lệch giá không báo) và TRƯỚC chotPhien', iBao > iSo && iSo > 0 && iBao < iChot, `bao=${iBao} so=${iSo} chot=${iChot}`);
+  k('E3b chayPhien: CHỈ báo phiên tiền mặt / tài khoản khi quầy có ghép màn khách (không thêm việc cho máy chủ ở quầy không màn)', /if \(coManKhach\) baoManKhach\(phien\.id\);/.test(chay));
   k('E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null',
     /manKhach\.baoThu\(thanTinhThu\(gio, khach, ma, giaoThan, donRieng \? \[\] : vcChon\), buocGui\)/.test(bh) && /setInterval\(gui, NHIP_BAO_THU_MS\)/.test(bh) && /manKhach\.baoThu\(null, null\)/.test(bh), '');
   k('E5 BanHangMoi: bước thu gắn KHÓA của ThuTien (dựng lại theo giỏ → bước cũ bỏ) và truyền onBuocThu', /buocThu\.khoa === khoaThu \? buocThu\.buoc : null/.test(bh) && /onBuocThu=\{/.test(bh));
   k('E6 ManChay.jsx: "Cảm ơn" vẽ bằng <ManCamOn> (một chỗ với bài [D])', /<ManCamOn c=\{tt\.cam_on\} \/>/.test(mc));
+  const iChinh = bh.search(/if \(buocThu\.khoa !== khoaThu\) setBuocThu\(buocThuTheoKhoa\(buocThu, khoaThu\)\);/), iGui = bh.indexOf('const buocGui =');
+  k('E7 BanHangMoi: đổi khoá → bỏ bước NGAY lúc vẽ bằng buocThuTheoKhoa (bài A8–A9c), TRƯỚC khi chọn buocGui; state đầu = BUOC_THU_TRONG',
+    iChinh > 0 && iChinh < iGui && /useState\(BUOC_THU_TRONG\)/.test(bh), `chinh=${iChinh} gui=${iGui}`);
+  const datLai = (bh.match(/const datLaiCach = \(\) => \{[^\n]*\};/) || [''])[0];
+  k('E8 datLaiCach (MỘT chỗ đặt lại — đơn mới, đổi / bỏ khách, BỎ TRỪ TÀI KHOẢN / PIN khoá) xoá bước thu → màn khách không kẹt "mời nhập PIN"',
+    /setBuocThu\(\(b\) => \(\{ \.\.\.b, buoc: null \}\)\)/.test(datLai) && /const boTruTaiKhoan = \(\) => \{[^\n]*datLaiCach\(\)/.test(bh), datLai.slice(0, 200));
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
