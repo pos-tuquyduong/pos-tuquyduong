@@ -137,7 +137,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const lamMoiNgam = useCallback(() => Promise.all([napSanPham(true), napFlash(), napKenh()]), [napSanPham, napFlash, napKenh]);   // LAM-MOI-1: MỘT nhịp chung cho món + Flash (+ kênh)
   useLamMoiKhiQuayLai(lamMoiNgam);
 
-  const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); setBuocThu((b) => ({ ...b, buoc: null })); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ, bước thu màn khách
+  const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ
   const chonKhach = async (c) => {
     if (khach?.phone !== c.phone) setGio((g) => g.filter((m) => !m.the));   // đổi khách: hạng khách mới chưa tra → bán lại thẻ qua kiemTraThe
     const luot = ++luotKhach.current;                      // tra hạng / điểm về muộn của khách trước thì bỏ
@@ -455,7 +455,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setHoiPin((h) => ({ ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận' }));
     setDangGui(false);
   };
-  const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); };
+  const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); setBuocThu((b) => ({ ...b, buoc: null })); };   // MANKHACH-2b: giỏ không đổi (khoá thu giữ nguyên) → tự xoá bước "mời nhập PIN" trên màn khách
   const doiCachTra = (c) => { setCachTra(c); if (c !== 'tai_khoan') setDungMe(false); };
 
   const xongQr = useCallback((id) => hoanTatRef.current(id, anhQr.current, 'chuyen_khoan', 0), []);
