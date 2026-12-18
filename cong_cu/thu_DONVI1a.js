@@ -104,7 +104,7 @@ async function main() {
   for (const [a, b] of [['loyalty_enabled', 'false'], ['flash_enabled', 'false'], ['signup_enabled', '0'], ['thanh_toan_payos_bat_buoc', '0'],
     ['store_ten_ho_kd', 'HỘ KINH DOANH TỨ QUÝ ĐƯỜNG'], ['store_ma_so_thue', '0123456789'], ['store_address', 'LK4 - 129 Trương Định'],
     ['store_nguoi_dai_dien', 'Nguyễn Văn A']]) await datCaiDat(a, b);
-  await db.run('INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den) VALUES (1, ?, 0, NULL)', [bcrypt.hashSync(PIN, 4)]);
+  await db.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu_dv1a', ?)", [bcrypt.hashSync(PIN, 4), getNow()]);
   const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
   await db.run('UPDATE pos_products SET price = 25000, ton_gan_nhat = NULL WHERE id = ?', [sp.id]);
   const mon = (sl = 1) => ({ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: sl });
