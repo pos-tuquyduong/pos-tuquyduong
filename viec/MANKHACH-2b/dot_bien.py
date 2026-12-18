@@ -26,6 +26,10 @@ TIEN_THUA = "...(lamTron > 0 ? (B.phone ? { vao_tk: true } : { tien_thua: lamTro
 CAM_ON_DUA = "  if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });\n"
 CAM_ON_THUA = "Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) })"
 SONG = "return B && B.hien?.tong != null && bayMs() - B.luc <= SONG_GIAY * 1000 ? B : null;"
+KHOA_THU = "return truoc.khoa === khoa ? truoc : { khoa, buoc: null };"
+GAN_TRUOC = "  Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayMs() });\n"
+CAM_ON_TRU = "      {c.tru_tai_khoan > 0 && <div className=\"mk-vua\">{`Trừ tài khoản −${vnd(c.tru_tai_khoan)}`}</div>}\n"
+CAM_ON_NHAN = "      {c.so_tien > 0 && <div className=\"mk-vua\">{`Đã nhận ${vnd(c.so_tien)}`}</div>}\n"
 GUI = "const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcChon), buocGui);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng hỏng, bài)
@@ -37,7 +41,7 @@ DOT_BIEN = [
   ('BV-Q5-CHO-PIN', [(MK, TK_PIN, '', 1)], r'✗ C5 ', B),
   ('VS-HIEN-SO-DU', [(MK, TK_PIN, "if (B.cach === 'tai_khoan') return { ...thu, cho_pin: true, so_du: (await queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [B.phone]))?.balance };", 1)],
    r'✗ C5b ', B),
-  ('BV-TEN-GIFT', [(MK, "|| await tenDongRieng(it.product_id) ||", '||', 1)], r'✗ C4 ', B),
+  ('BV-TEN-GIFT', [(MK, "|| await tenDongRieng(it.product_id, than) ||", '||', 1)], r'✗ C4 ', B),
   ('BV-CACH-HOP-LE', [(MK, "  if (!CACH_BUOC_THU.includes(thu.cach)) return loi(400, 'CACH_KHONG_HOP_LE', 'Cách trả không hợp lệ');\n", '', 1)], r'✗ C16 ', B),
   ('VS-KHACH-DUA-NOI', [(MK, DUA_SAI, DUA_SAI.replace('!Number.isInteger(khachDua)', '!Number.isFinite(Number(khachDua))'), 1)], r'✗ C15 ', B),
   ('VS-KHACH-DUA-TRAN', [(MK, DUA_SAI, DUA_SAI.replace('khachDua > KHACH_DUA_TOI_DA', 'khachDua >= KHACH_DUA_TOI_DA'), 1)], r'✗ C15 ', B),
@@ -56,7 +60,7 @@ DOT_BIEN = [
   ('BV-CHON-CACH-KHONG-BAO', [(TT, " onCachTra(c); bao({ trongTK: c === 'tai_khoan' && !lyDoMo, cach: c, dua: 0, moPhim: false }); };", " onCachTra(c); };", 1)], r'✗ B5 ', B),
   ('VS-BAO-KHONG-AN-TOAN', [(TT, "onBuocThu?.(buocThuManKhach(", "onBuocThu(buocThuManKhach(", 1)], r'✗ B9 ', B),
   # ── quầy: chỗ nối (BanHangMoi · MaGhep · api) ──
-  ('BV-KHONG-BAO-PHIEN-TM', [(BH, "      baoManKhach(phien.id);   // MANKHACH-2b", "      // MANKHACH-2b", 1)], r'✗ E3 ', B),
+  ('BV-KHONG-BAO-PHIEN-TM', [(BH, "      if (coManKhach) baoManKhach(phien.id);   // MANKHACH-2b", "      // MANKHACH-2b", 1)], r'✗ E3 ', B),
   ('BV-BUOC-KHONG-KHOA', [(BH, "buocThu.khoa === khoaThu ? buocThu.buoc : null", "buocThu.buoc", 1)], r'✗ E5 ', B),
   ('BV-KHONG-NHAC-LAI', [(BH, "    const h = setInterval(gui, NHIP_BAO_THU_MS);", "    const h = 0;", 1)], r'✗ E4 ', B),
   ('VS-THAN-KHAC-PHIEN', [(BH, GUI, GUI.replace('donRieng ? [] : vcChon', '[]'), 1)], r'✗ E4 ', B),
@@ -76,6 +80,17 @@ DOT_BIEN = [
   ('VS-BM-HIEN-MA', [(BM, "Tiền thừa ${t(m.tien_thua)} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}",
                       "Tiền thừa ${t(m.tien_thua)} — mã ${S.don[0].ma} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}", 1)], r'\[HỎNG\] Cảm ơn vãng lai', BB),
   ('VS-BM-CHU-THOI', [(BM, "<div>Trả lại ${t(m.tra_lai)}</div>`:''", "<div>Tiền thối ${t(m.tra_lai)}</div>`:''", 2)], r'\[HỎNG\] xem trước, khách đưa', BB),
+  # ── vòng sửa 1 (soát độc lập lần 1) ──
+  ('VS-KHOA-GIU-BUOC', [(TH, KHOA_THU, "return truoc.khoa === khoa ? truoc : { ...truoc, khoa };", 1)], r'✗ A9 ', B),
+  ('BV-KHOA-THEO-KHOA', [(TH, KHOA_THU, "return truoc;", 1)], r'✗ A9c ', B),
+  ('BV-BH-CHINH-KHOA', [(BH, "  if (buocThu.khoa !== khoaThu) setBuocThu(buocThuTheoKhoa(buocThu, khoaThu));", "", 1)], r'✗ E7 ', B),
+  ('BV-DAT-LAI-BUOC', [(BH, " setBuocThu((b) => ({ ...b, buoc: null }));", "", 1)], r'✗ E8 ', B),
+  ('VS-GAN-SAU-AWAIT', [(MK, GAN_TRUOC, "", 1), (MK, "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n",
+                         "    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính\n  }\n" + GAN_TRUOC, 1)], r'✗ C19 ', B),
+  ('BV-THAN-CHI-THE', [(MK, " && !than.membership_buy)) {", ")) {", 1)], r'✗ C20 ', B),
+  ('BV-TEN-THE', [(MK, "  if (id <= ID_THE_TU) {", "  if (false) {", 1)], r'✗ C20 ', B),
+  ('BV-BAO-PHIEN-CO-MAN', [(BH, "if (coManKhach) baoManKhach(phien.id);", "baoManKhach(phien.id);", 1)], r'✗ E3b ', B),
+  ('VS-CAM-ON-THU-TU', [(MT, CAM_ON_TRU + CAM_ON_NHAN, CAM_ON_NHAN + CAM_ON_TRU, 1)], r'✗ D9 ', B),
 ]
 
 
