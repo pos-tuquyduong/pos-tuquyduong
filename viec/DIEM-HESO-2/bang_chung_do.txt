@@ -1,6 +1,6 @@
-# DIEM-HESO-2 — bằng chứng đỏ: cong_cu/thu_DIEMHESO2.js (bản ở 6ae0277, có H8) chạy trên code CHƯA vá (server/, cong_cu/, client/src như 37ee611 — git archive ra nháp)
-# lệnh: node <nháp>/goc/cong_cu/thu_DIEMHESO2.js   → thoát 1
-# (lần đầu, bài ở 4d88bc1 chưa có H8: 7 đạt · 30 hỏng — lần này chạy lại vì bài thêm ca, cổng A16)
+# DIEM-HESO-2 — bằng chứng đỏ: cong_cu/thu_DIEMHESO2.js (bản ở 1c0db8e0 — vòng sửa 1: thêm A2b, M11c, M11d) chạy trên code CHƯA vá
+# (server/, cong_cu/, client/src như 37ee611 — git archive ra nháp). lệnh: node <nháp>/goc/cong_cu/thu_DIEMHESO2.js → thoát 1
+# (lần trước: bài ở 4d88bc1 → 7 đạt · 30 hỏng; bài ở 6ae0277 có H8 → 7 đạt · 31 hỏng — chạy lại mỗi lần bài thêm ca, cổng A16)
 [O · D8] Bước 097: pos_products.he_so_diem INTEGER NOT NULL DEFAULT 1, món cũ = 1; dữ liệu cũ (cờ dòng NULL / 1) = ×1
   ✗ O1a cột he_so_diem: kiểu INTEGER, NOT NULL, mặc định 1
   ✗ O1b mọi món sẵn có (trước bước) đọc ra 1  — NaN
@@ -26,7 +26,7 @@
   ✗ D7 · M8 đơn nợ A + B ×3: lúc tạo 0; đổi B về ×1 rồi thu đủ nợ → vẫn 10 (hệ số lúc bán)  — HTTP 200 · tạo 0 · HTTP 200 · 5
 [M] Mọi đường dùng điểm đơn đi cùng hàm: App · mã bill cũ + /nhap-ma-bill · đền · hoàn · huỷ · hoá đơn · I8
   ✗ M1 đơn App (ví) cùng giỏ A + B ×3 → 10 điểm  — HTTP 200 55000 · HTTP 200 · 5
-  ✗ M10 hoá đơn (đơn không SĐT) báo mã được 20 điểm  — {"ma":"38703802","diem":10,"uu_dai":false,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-19T15:23:42"}
+  ✗ M10 hoá đơn (đơn không SĐT) báo mã được 20 điểm  — {"ma":"21057630","diem":10,"uu_dai":false,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-19T16:01:09"}
   ✗ M2 mã bill cửa cũ ×2 trên đơn có B ×3, chưa cộng lúc bán → 10 × 2 = 20  — HTTP 200 cộng 10 · 10
   ✗ M3 /nhap-ma-bill ×2 (đơn không SĐT) → 10 × 2 = 20  — HTTP 200 10 · 10
   ✗ M3b mã bill cửa cũ trên đơn đã cộng lúc bán: 10 lúc bán + 10 bù = 20  — HTTP 200 · 5 · HTTP 200 5 · 10
@@ -38,16 +38,19 @@
   ✓ M7b đền B 25.000 RỒI hoàn 25.000 cùng đơn (cộng dồn): ceil(10 × (75.000 + 25.000) / 105.000) = 10 → còn 0
   ✓ M9 huỷ đơn A + B ×3 (10 điểm) → điểm đơn về 0
   ✓ M11a I8 (trọng tài, cũng là phép Đối soát chạy) trên toàn kho sau mọi ca: 0 lệch
+  ✗ M11c dòng B ghi hệ số 7 (ngoài 0 … 5) → I8 báo đúng đơn đó  — ["đơn ORD-20261218-HD0019: 10 điểm, đúng luật là 5"]
+  ✗ M11d tiền tính điểm 275.001 > ×5 tiền hàng 55.000 → I8 báo vượt; 275.000 (ngay biên) → không báo vượt (báo lệch điểm 27)  — [["đơn ORD-20261218-HD0019: 10 điểm, đúng luật là 27"],["đơn ORD-20261218-HD0019: 10 điểm, đúng luật là 27"]]
   ✗ M11b ghi tay đơn A + B ×3 thành 5 điểm (bỏ hệ số) → I8 báo đúng đơn đó "đúng luật là 10"  — []
 [A] /api/kh: /menu thêm he_so_diem (1–5); báo giá thêm diem_du_kien (máy chủ tính); chỉ THÊM, PHIEN_BAN 62
   ✗ A1 /menu: A 1 · B 3 · C (TẮT điểm, ×5) trả 1 · E 1; số nguyên  — [null,null,null,null]
   ✗ A2 diem_du_kien: A + B ×3 → 10 · cùng giỏ trong Flash → 0 · A + C tắt → 3 · nạp → 0 · tích điểm tắt → 0  — ["HTTP 200",null,null,null,"HTTP 200",null,null]
+  ✗ A2b diem_du_kien: giỏ gift 100.000 → 0 · quầy tính thử A + B ×3 không SĐT → 0, có SĐT → 10  — ["HTTP 200",null,"HTTP 200",null,"HTTP 200",null]
   ✓ A3 báo giá không ghi dòng điểm nào
   ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 62, có he_so_diem và diem_du_kien  — PHIEN_BAN: 61
-  7 đạt · 31 hỏng
+  7 đạt · 34 hỏng
 
-# trên code ĐÃ VÁ (HEAD 6ae0277): node cong_cu/thu_DIEMHESO2.js → 38 đạt · 0 hỏng, thoát 0
-SỐ CA thu_DIEMHESO2.js: 38
+# trên code ĐÃ VÁ (HEAD 1c0db8e0): node cong_cu/thu_DIEMHESO2.js → 41 đạt · 0 hỏng, thoát 0
+SỐ CA thu_DIEMHESO2.js: 41
 
 # ── Bài thử CŨ sửa danh sách trắng (LUAT §6.7: thêm đúng trường he_so_diem, vẫn so BẰNG) — bản mới chạy trên code CHƯA vá (37ee611, nháp) → ĐỎ:
 #   thu_ANHMON1.js     79 đạt · 2 hỏng — ✗ F2 bộ khoá món trong /api/kh/menu (27 khoá) — gốc thiếu he_so_diem  (✗ I4 thêm: bản nháp không chép viec/)

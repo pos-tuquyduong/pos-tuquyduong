@@ -20,6 +20,10 @@ BB = 'cong_cu/gia_lap/bat_bien.js'
 QC, QS = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/SanPham.jsx'
 B = 'thu_DIEMHESO2.js'
 
+LAM_TRON_MOT = 'if (!du.some(Boolean)) return tong > 0 ? Math.floor((bat * tienHang) / tong) : 0;'
+LAM_TRON_DONG = ('if (!du.some(Boolean)) return tong > 0 ? gia.reduce((t, g, i) => t + Math.floor((g * heSoDong(dongDon[i]) * tienHang) / tong / 10000) * 10000, 0)'
+                 ' : 0;')   # làm tròn điểm (bậc 10.000đ = 1 điểm của bài) TỪNG dòng rồi cộng
+DU_KIEN = 'tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())'
 TRAN_MOI = 'return Math.min(Math.max(0, tienHang), batDu) + (tongMon > 0 ? Math.floor(((bat - batDu) * traMon) / tongMon) : 0);'
 TRAN_CU = 'return Math.min(Math.max(0, tienHang), batDu + (tongMon > 0 ? Math.floor(((bat - batDu) * traMon) / tongMon) : 0));'
 
@@ -32,13 +36,16 @@ DOT_BIEN = [
   ('VS-HE-SO-DONG-TAT', [(DT, 'const heSoDong = (d) => (!batDiem(d) ? 0 :', 'const heSoDong = (d) => (false ? 0 :', 1)], r'✗ (D8|D3) ', B),
   ('VS-NULL-HE-SO', [(DT, 'heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);', 'heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 0);', 1)], r'✗ D8 ', B),
   ('VS-TRAN-CU', [(DT, TRAN_MOI, TRAN_CU, 1)], r'✗ D5 ', B),
+  ('VS-LAM-TRON-TUNG-DONG', [(DT, LAM_TRON_MOT, LAM_TRON_DONG, 1)], r'✗ D2 ', B),   # soát 1: kế hoạch mục 5 hứa — D2 ra 8 thay 9
   ('BV-HE-SO-DEN', [(DT, 'const denBat = den - Math.min(den, denTat) + denThem;', 'const denBat = den - Math.min(den, denTat);', 1)], r'✗ M5b? ', B),
   # ── kiểm giá trị hệ số (vị từ chung heSoHopLe + kho/mon.js kiemMon) ──
   ('VS-KIEM-HE-SO-6', [(DT, 'x >= 1 && x <= HE_SO_DIEM_TOI_DA;', 'x >= 1 && x <= HE_SO_DIEM_TOI_DA + 1;', 1)], r'✗ H3a ', B),
   ('VS-KIEM-HE-SO-LE', [(DT, 'const heSoHopLe = (x) => Number.isInteger(x)', 'const heSoHopLe = (x) => Number.isFinite(x)', 1)], r'✗ H3a ', B),
   ('VS-KIEM-HE-SO-EP-CHUOI', [(KM, 'if (!heSoHopLe(b.he_so_diem))', 'if (!heSoHopLe(Number(b.he_so_diem)))', 1)], r'✗ H3a ', B),
   ('BV-KIEM-HE-SO', [(KM, 'if (!heSoHopLe(b.he_so_diem)) return loi(', 'if (false) return loi(', 1)], r'✗ H3a ', B),
-  ('BV-NHAT-KY-HE-SO', [(KM, "'topping_cho_mon', 'he_so_diem'].filter", "'topping_cho_mon'].filter", 1)], r'✗ H5 ', B),
+  # soát 1: tên cũ BV-NHAT-KY-HE-SO sai việc — danh sách `than` của kiemLuuMon là các cột GHI vào món (bỏ → không lưu, H1 đỏ)
+  ('BV-GHI-HE-SO', [(KM, "'topping_cho_mon', 'he_so_diem'].filter", "'topping_cho_mon'].filter", 1)], r'✗ H1 ', B),
+  ('BV-CHUP-MON-HE-SO', [(KM, 'ghi_chu_nhanh, topping_cho_mon, he_so_diem FROM pos_products', 'ghi_chu_nhanh, topping_cho_mon FROM pos_products', 1)], r'✗ H5 ', B),
   ('BV-TEN-NHAT-KY', [(NK, " he_so_diem: 'hệ số điểm',", '', 1)], r'✗ H5 ', B),
   ('BV-DOC-HE-SO-KHO', [(KD, 'p.ghi_chu_nhanh, p.he_so_diem', 'p.ghi_chu_nhanh', 1)], r'✗ H6 ', B),
   ('BV-097', [(NC, "    await themCot('pos_products', 'he_so_diem INTEGER NOT NULL DEFAULT 1');\n", '', 1)], r'✗ O1a ', B),
@@ -49,8 +56,16 @@ DOT_BIEN = [
   ('BV-MENU-HE-SO', [(KI, 'he_so_diem: batDiem(p) ? heSoMon(p) : 1,', '', 1)], r'✗ A1 ', B),
   ('VS-MENU-TAT-THEO-HE-SO', [(KI, 'he_so_diem: batDiem(p) ? heSoMon(p) : 1,', 'he_so_diem: heSoMon(p),', 1)], r'✗ A1 ', B),
   ('BV-DIEM-DU-KIEN', [(DA, 'diem_du_kien: ct.diem_du_kien ?? 0,', '', 1)], r'✗ A2 ', B),
-  ('VS-DU-KIEN-FLASH', [(O, 'phone && !flashApplied && !goiNap', 'phone && !goiNap', 1)], r'✗ A2 ', B),
+  # vị từ donCoDiem (orders.js — MỘT vị từ cho báo giá và lúc bán): mỗi vế một đột biến (soát 1)
+  ('VS-DU-KIEN-FLASH', [(O, 'phone && !flashApplied && !goiNap', 'phone && !goiNap', 1)], r'✗ (A2|D4) ', B),
+  ('BV-DU-KIEN-SDT', [(O, 'const donCoDiem = !!phone && ', 'const donCoDiem = ', 1)], r'✗ A2b ', B),
+  ('BV-DU-KIEN-NAP', [(O, '!flashApplied && !goiNap && !giftBan;', '!flashApplied && !giftBan;', 1)], r'✗ A2 ', B),
+  ('BV-DU-KIEN-GIFT', [(O, '!goiNap && !giftBan;', '!goiNap;', 1)], r'✗ A2b ', B),
+  ('BV-DU-KIEN-CAI-DAT', [(O, DU_KIEN, DU_KIEN.replace('await docCauHinhDiem()', '{ per: 10000 }'), 1)], r'✗ A2 ', B),
   # ── bất biến I8 (trọng tài riêng, cũng là phép Đối soát) ──
+  ('BV-I8-HE-SO-LA', [(BB, "      if (so(r.hs_la) > 0) return", "      if (false) return", 1)], r'✗ M11c ', B),
+  ('BV-I8-TRAN-THD', [(BB, "      if (r.thd != null && so(r.thd) > HE_SO_DIEM_TRAN", "      if (false && so(r.thd) > HE_SO_DIEM_TRAN", 1)], r'✗ M11d ', B),
+  ('VS-I8-TRAN-BIEN', [(BB, 'so(r.thd) > HE_SO_DIEM_TRAN * Math.max(0, hang)', 'so(r.thd) >= HE_SO_DIEM_TRAN * Math.max(0, hang)', 1)], r'✗ M11d ', B),
   ('BV-I8-HE-SO-DEN', [(BB, 'const denBat = den - Math.min(den, so(r.den_tat)) + so(r.den_them);', 'const denBat = den - Math.min(den, so(r.den_tat));', 1)], r'✗ M11a ', B),
   # ── ô Kho › Món (client/src) ──
   ('BV-O-KHO-DOC', [(QC, 'he_so_diem: Number(sp?.he_so_diem) || 1,', '', 1)], r'✗ H8 ', B),

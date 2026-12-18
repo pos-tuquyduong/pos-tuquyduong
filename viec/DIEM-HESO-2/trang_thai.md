@@ -43,12 +43,14 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 | `diemThat.js` heSoDong: dòng tắt = 0 | VS-HE-SO-DONG-TAT | D8 / D3 |
 | `diemThat.js` heSoDong: cờ NULL (dòng cũ) = ×1 | VS-NULL-HE-SO | D8 |
 | `diemThat.js` trần tiền hàng chỉ cắt phần gói / thẻ (Q22) | VS-TRAN-CU | D5 |
+| `diemThat.js` làm tròn MỘT lần trên tổng (soát 1) | VS-LAM-TRON-TUNG-DONG | D2 |
 | `diemThat.js` tienHoanTinhDiem: đền món bật theo hệ số | BV-HE-SO-DEN | M5 / M5b |
 | `diemThat.js` heSoHopLe: trần 5 | VS-KIEM-HE-SO-6 | H3a |
 | `diemThat.js` heSoHopLe: số nguyên | VS-KIEM-HE-SO-LE | H3a |
 | `kho/mon.js` kiemMon không ép chuỗi | VS-KIEM-HE-SO-EP-CHUOI | H3a |
 | `kho/mon.js` kiemMon kiểm he_so_diem | BV-KIEM-HE-SO | H3a |
-| `kho/mon.js` kiemLuuMon ghi nhật ký he_so_diem | BV-NHAT-KY-HE-SO | H5 |
+| `kho/mon.js` kiemLuuMon: he_so_diem trong danh sách cột GHI (soát 1 đổi tên) | BV-GHI-HE-SO | H1 |
+| `kho/mon.js` chupMon chụp he_so_diem cho nhật ký (soát 1) | BV-CHUP-MON-HE-SO | H5 |
 | `utils/nhatKyCaiDat.js` tên mục "hệ số điểm" | BV-TEN-NHAT-KY | H5 |
 | `kho/duLieu.js` docSanPham trả he_so_diem | BV-DOC-HE-SO-KHO | H6 |
 | `nang_cap/097_he_so_diem.js` thêm cột | BV-097 | O1a |
@@ -57,8 +59,14 @@ Xem `ke_hoach.md` mục 7 (6 câu, mỗi câu có đề xuất).
 | `routes/kh/index.js` /menu he_so_diem | BV-MENU-HE-SO | A1 |
 | `routes/kh/index.js` món tắt điểm → 1 | VS-MENU-TAT-THEO-HE-SO | A1 |
 | `utils/donApp.js` báo giá diem_du_kien | BV-DIEM-DU-KIEN | A2 |
-| `routes/orders.js` diem_du_kien Flash → 0 | VS-DU-KIEN-FLASH | A2 |
+| `routes/orders.js` donCoDiem vế Flash (báo giá + lúc bán) | VS-DU-KIEN-FLASH | A2 / D4 |
+| `routes/orders.js` donCoDiem vế SĐT (soát 1) | BV-DU-KIEN-SDT | A2b |
+| `routes/orders.js` donCoDiem vế nạp (soát 1) | BV-DU-KIEN-NAP | A2 |
+| `routes/orders.js` donCoDiem vế gift (soát 1) | BV-DU-KIEN-GIFT | A2b |
+| `routes/orders.js` diem_du_kien theo cài đặt điểm (tắt → 0) (soát 1) | BV-DU-KIEN-CAI-DAT | A2 |
 | `cong_cu/gia_lap/bat_bien.js` I8 đền theo hệ số | BV-I8-HE-SO-DEN | M11a |
+| `bat_bien.js` I8 dòng tich_diem ngoài 0 … 5 (soát 1) | BV-I8-HE-SO-LA | M11c |
+| `bat_bien.js` I8 tien_hang_diem > 5 × tiền hàng (soát 1) | BV-I8-TRAN-THD, VS-I8-TRAN-BIEN | M11d |
 | `client/src/pages/Kho/chung.js` oCua đọc hệ số | BV-O-KHO-DOC | H8 |
 | `client/src/pages/Kho/SanPham.jsx` thân lưu gửi hệ số | BV-O-KHO-GUI | H8 |
 
@@ -119,3 +127,27 @@ KHÔNG ĐẠT
 - **NGUYÊN TẮC (K4):** "có điểm hay không" chỉ một biến, dùng cho cả báo giá lẫn lúc bán.
 
 Ghi chú: mình không ghi gì vào kho, cũng không dùng dữ liệu nào từ memory (memory trống).
+
+## Vòng sửa 1 (theo soát lần 1)
+| Lỗi soát nêu | Sửa | Ca / đột biến |
+|---|---|---|
+| A2 thiếu ca gift; vị từ diem_du_kien chỉ có đột biến vế Flash | ca A2b (giỏ gift → 0; quầy tính thử không SĐT → 0, có SĐT → 10) | BV-DU-KIEN-SDT, BV-DU-KIEN-NAP, BV-DU-KIEN-GIFT, BV-DU-KIEN-CAI-DAT (+ VS-DU-KIEN-FLASH cũ) |
+| thiếu VS-lam-tron-tung-dong của kế hoạch | thêm đột biến | VS-LAM-TRON-TUNG-DONG → D2 (8 thay 9) |
+| BV-NHAT-KY-HE-SO tên sai việc; chupMon chưa có đột biến | đổi tên BV-GHI-HE-SO (danh sách cột GHI của kiemLuuMon → H1); thêm BV-CHUP-MON-HE-SO | H1, H5 |
+| hợp đồng: "duyệt kế hoạch 16.12", "Kho › Sản phẩm" | "quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12", "Kho › Món & công thức" (9a517dfe) | A4 (bài không dò ngày — sửa tay) |
+| chú thích diemThat "≤ 1đ mỗi dòng" | viết lại: tiền đã nhân hệ số, tới × HE_SO_DIEM_TOI_DA (9a517dfe) | — (chú thích) |
+| chung.js chú thích oCua treo trên hằng số | đưa HE_SO_DIEM lên trước JSDoc của oCua (9a517dfe; dist không đổi — chỉ chú thích) | — |
+| orders.js hai vị từ "có điểm" + hai lần tienHangDiem (K4) | `tienHangDiemDon` + `donCoDiem` tính MỘT lần trước nhánh báo giá; lúc bán `coDiem = donCoDiem` khi thu đủ (63fb1a1d) | mọi ca D/M/A xanh; các đột biến vị từ trên bắt cả hai đường (VS-DU-KIEN-FLASH bắt ở D4 lúc bán) |
+| Nghi ngờ: chưa có quy tắc đối soát riêng cho hệ số (LUAT §5) | I8 thêm: dòng tich_diem ngoài 0 … 5 → lệch; tien_hang_diem > 5 × tiền hàng → lệch (43af4944) | M11c, M11d (ngay trên 275.001 / ngay biên 275.000); BV-I8-HE-SO-LA, BV-I8-TRAN-THD, VS-I8-TRAN-BIEN |
+| Nghi ngờ: M5 xếp "K5 / hồi quy" là sai | đúng — M5 xanh trên gốc do TRÙNG SỐ (gốc 5 − 3 = 2, đúng 10 − 8 = 2); ca phân biệt là M5b, M6, M7; BV-HE-SO-DEN bắt ở M5 | — |
+| Nghi ngờ: H8 dò chuỗi JSX | giữ — phần oCua gọi thật; dò thân lưu ghi vào CHƯA KIỂM (thử tay trên điện thoại) | BV-O-KHO-GUI |
+| Nghi ngờ: I8 và máy chủ chia đền khác nhau khi ly TẮT kèm topping BẬT | có sẵn từ TOPPING-1, không do việc này — ghi Phát hiện, không sửa | — |
+
+- Bài thử: gốc 7 đạt · 34 hỏng → đã vá 41 đạt · 0 hỏng (`bang_chung_do.txt`, SỐ CA 41).
+- Đột biến (`python3 viec/DIEM-HESO-2/dot_bien.py`): ĐỐI CHỨNG XANH · 41 đạt · 0 hỏng; TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
+  Tên mới: VS-LAM-TRON-TUNG-DONG, BV-GHI-HE-SO (thay BV-NHAT-KY-HE-SO), BV-CHUP-MON-HE-SO, BV-DU-KIEN-SDT, BV-DU-KIEN-NAP, BV-DU-KIEN-GIFT,
+  BV-DU-KIEN-CAI-DAT, BV-I8-HE-SO-LA, BV-I8-TRAN-THD, VS-I8-TRAN-BIEN.
+
+## Phát hiện (thêm sau soát 1)
+- I8 (`cong_cu/gia_lap/bat_bien.js`, khối `dt`) coi CẢ khoản đền của một mã là "tắt" khi mã đó có một dòng tắt (EXISTS tich_diem = 0), còn máy chủ
+  (`server/utils/diemThat.js` tienHoanTinhDiem) chia theo tỉ lệ giá — lệch khi ly TẮT kèm topping BẬT cùng mã bị đền. Có sẵn từ TOPPING-1; để việc sau.
