@@ -5,6 +5,7 @@
  * Âm thanh KHÔNG có cài đặt thứ hai: đọc / ghi đúng các khoá của màn Âm thanh (GET /am-thanh trả khoa_bat · khoa_tieng — AM-THANH-1), nên "Đơn App mới"
  * và "Việc được giao" (không duyệt) chỉ có dòng âm thanh. Danh sách loại, mặc định và giới hạn số phút do MÁY CHỦ trả — màn không chép số nào.
  * CAN-DUYET-2: loại có `khoaAiDuyet` (Kim Cương — chỉ chủ quán) khoá ô "Ai duyệt" và không có ô "để biết"; ba loại ví / hạng / huỷ gift dùng chung MỘT tiếng.
+ * TANG-TAY-1: loại khoá "Chỉ chủ quán" mà có ô quyền (`quyen` — tặng tay) VẪN có ô "để biết": quản lý có quyền làm thẳng, chủ quán nhận ℹ.
  */
 import { useEffect, useState } from 'react';
 import { Play, Save } from 'lucide-react';
@@ -89,9 +90,9 @@ export default function CaiDatViec({ laChu }) {
               </select>
             </label>}
             <div>Âm thanh {oTieng(l.am)}</div>
-            {ma !== 'phieu_kho' && !l.khoaAiDuyet && (
+            {ma !== 'phieu_kho' && (!l.khoaAiDuyet || l.quyen) && (
               <label><input type="checkbox" disabled={!laChu} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
-                {' '}Quản lý duyệt xong thì chủ quán vẫn nhận thông báo để biết</label>
+                {' '}Quản lý {l.quyen ? 'làm thẳng' : 'duyệt'} xong thì chủ quán vẫn nhận thông báo để biết</label>
             )}
             <label><input type="checkbox" disabled={!laChu} checked={c.im_ngoai_gio === 1} onChange={(e) => sua(ma, { im_ngoai_gio: e.target.checked ? 1 : 0 })} />
               {' '}Im lặng ngoài giờ mở cửa (chỉ hiện số)</label>
