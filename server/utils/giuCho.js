@@ -101,7 +101,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   }
   const now = getNow(), hetGiay = Math.floor(Date.now() / 1000) + HAN_PHUT * 60;   // QR (payOS) hết hạn cùng mốc với het_han của phiên
   const ho = await hoLuc({ query }, now);
-  // DONVI-1a (NT4): cổng QR hiện chỉ có tài khoản hộ 1 — hộ khác chưa cài cổng (phần 1c) KHÔNG BAO GIỜ ra QR trỏ vào tài khoản hộ 1. Chặn trước mọi lệnh ghi.
+  // DONVI-1a (NT4): cổng QR hiện chỉ có tài khoản hộ 1 — hộ khác chưa cài cổng (phần 1c) KHÔNG BAO GIỜ ra QR trỏ vào tài khoản hộ 1. Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
   if (cach === 'payos' && ho !== 1) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — thu tiền mặt hoặc QR tĩnh của hộ (xác nhận tay)');
   const kq = await trongGiaoDich(async (tx) => {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
