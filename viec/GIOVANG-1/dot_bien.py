@@ -75,8 +75,8 @@ DOT_BIEN = [
   ('VS-TRANG-RANH-DAO', [(TR, "{cur.flash.cung_muc === false ? 'đến ' : ''}", "{cur.flash.cung_muc === true ? 'đến ' : ''}", 1)], r'✗ C27b '),
   ('BV-TIN-PT', [(LGV, 'phan_tram: String(tomTatPt(f).cao_nhat)', 'phan_tram: String(f.percent)', 1)], r'✗ C29 '),
   # ── quầy: xem trước + màn Cài đặt ──
-  ('VS-QUAY-PT-CHUNG', [(TINH, 'return mg && Object.prototype.hasOwnProperty.call(mg, khoa) ? mg[khoa] : null;',
-                         'return flash?.product_keys?.includes(khoa) ? { pt: flash.percent } : null;', 1)], r'✗ C15 '),
+  ('VS-QUAY-PT-CHUNG', [(TINH, 'if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;',
+                         'if (flash.mon_gia) return flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;', 1)], r'✗ C15 '),
   ('BV-AP-PT', [(GVT, "chon: Object.fromEntries(Object.keys(st.chon).map((k) => [k, { kieu: 'pt', so: pt }])) });",
                  'chon: st.chon });', 1)], r'✗ C5 '),
   ('VS-LUU-THIEU-KHOA', [(GVT, ' flash_mon_gia: JSON.stringify(monGia),', '', 1)], r'✗ C5 '),
