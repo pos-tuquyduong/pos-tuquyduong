@@ -246,7 +246,7 @@ async function main() {
   await chay('F', async () => {
     const kh = await menuKh('tea_902');
     k('F1 món không ảnh: /api/kh/menu `anh: null` (không undefined, không "")', !!kh && kh.anh === null, JSON.stringify(kh && kh.anh));
-    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (27khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1 + nhan của NHAN-MON-1 + dot, gia_dot, uu_dai của GIAM-DOT-1 + co của CO-LY-1)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
+    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (27 khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1 + nhan của NHAN-MON-1 + dot, gia_dot, uu_dai của GIAM-DOT-1 + co của CO-LY-1)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
     const q = await menuQuay(m2);
     k('F3 menu quầy: món không ảnh `anh: null`', !!q && q.anh === null, JSON.stringify(q && q.anh));
     const sp = await goi('GET', '/api/pos/kho/san-pham', { tk: tkChu });
