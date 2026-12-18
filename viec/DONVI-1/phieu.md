@@ -63,3 +63,24 @@ có
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi số tiền / cách tính tiền của đơn. Không lưu khoá bí mật cổng thanh toán vào CSDL / log / báo cáo.
 - Không xoá / đổi tên trường /api/kh đang dùng. Không đụng `ban_mau_pos/` (đầu bill đổi chữ theo hộ là dữ liệu, không đổi bố cục; nếu buộc sửa bản mẫu → Câu hỏi, dừng).
+
+
+## Chat duyệt kế hoạch d566821e (18.12.2026 15:15, chat POS bàn 51 — luật chủ quán 01–02.11 · 13.12 15:30) — LUẬT
+
+Duyệt chia **1a → 1b → 1c** (mỗi phần gộp riêng). Phiếu này làm **1a** ngay; 1b làm tiếp trên nhánh sau khi 1a gộp (chat mở `/lam-viec DONVI-1 tiep` với ghi chú "1b");
+**1c CHỜ** chủ quán trả lời Q10 (thông tin Tingee thật) — không viết 1c. Trả lời:
+
+- **Q1 ĐỒNG Ý** khung "Từ" tính, "Đến" không tính (06:00–12:00 hộ 1, 12:00–19:00 hộ 2 = đúng ý chủ quán "06:00–11:59 / 12:00–19:00, nối liền, không khoảng trống").
+  Màn ghi rõ một câu "12:00 đúng là hộ 2". Không vắt qua nửa đêm. Ca bắt buộc giữ nguyên: đơn 11:59:59 → hộ 1; 12:00:00 → hộ 2; phiên tạo 11:59:59 thu 12:00:01 → hộ 1.
+- **Q2 ĐỒNG Ý** hộ mặc định = hộ 1, có ô chọn lại.
+- **Q3 ĐỒNG Ý** đổi tay hết hạn ở cuối khung đang chạy (ngoài khung → tới đầu khung kế tiếp trong ngày; không còn khung → hết ngày).
+- **Q4 ĐỒNG Ý** nút "Đổi hộ ngay" ở Cài đặt › Thông tin quán, có PIN chủ quán (luật 01.11 "đổi đơn vị phải có PIN"). KHÔNG đụng màn Bán hàng / bản mẫu.
+- **Q5 ĐỒNG Ý** chỉ chủ quán + PIN thêm / sửa hộ và lịch.
+- **Q6 ĐỒNG Ý** đơn sàn theo giờ như quầy (1a). Ô "hộ của kênh" nếu chủ quán cần → 1c.
+- **Q7 (1b) ĐỒNG Ý tạm** một két chung, Đối soát tách tiền mặt theo hộ để xem — chat sẽ hỏi lại chủ quán trước khi làm 1b; chủ quán đổi ý thì sửa ở 1b.
+- **Q8 (1b) ĐỒNG Ý** chân trang web giữ hộ 1 (hộ đã thông báo website); App thêm "Đang bán: hộ X", hoá đơn App theo hộ của đơn.
+- **Q9 (1b) ĐỒNG Ý** in lại theo thông tin hiện tại của hộ của đơn; hoàn / huỷ thuộc hộ của đơn gốc.
+- **Q10–Q12 (1c):** chờ chủ quán (Q10 cần hỏi Tingee). Đề xuất Q11 (chỉ báo số chéo) và Q12 (một dãy số hoá đơn chung) chat sẽ trình chủ quán cùng Q10.
+- Bước nâng cấp: 099 (trùng lúc gộp → chat đánh lại). Hộ 2 chưa có cổng QR → khoá chặn QR như mục 3.6 (không bao giờ ra QR sai tài khoản).
+
+Máy chạy tiếp `/lam-viec DONVI-1 tiep` — làm phần **1a**.
