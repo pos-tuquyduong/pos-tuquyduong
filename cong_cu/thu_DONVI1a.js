@@ -503,9 +503,12 @@ async function main() {
     imLang();
     const x = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + tkChu } }).finally(noiLai);
     const tho = x.status === 200 ? Buffer.from(await x.arrayBuffer()) : null;
+    const loiXoa = [];
+    await db.run('PRAGMA foreign_keys = OFF').catch(() => {});   // máy trống giả: xoá sổ tiền bỏ qua khoá ngoại dòng đơn
     for (const b of ['pos_orders', 'pos_balance_transactions', 'pos_point_transactions', 'pos_voucher_grants', 'pos_customer_packages',
-      'pos_membership_purchases', 'pos_gift_card']) await db.run(`DELETE FROM ${b}`).catch(() => {});
+      'pos_membership_purchases', 'pos_gift_card']) await db.run(`DELETE FROM ${b}`).catch((e) => loiXoa.push(`${b}: ${e.message}`));
     await db.run('UPDATE pos_wallets SET balance = 0');
+    await db.run('PRAGMA foreign_keys = ON').catch(() => {});
     await datCaiDat('ho_lich', '[]');
     await datCaiDat('ho_mac_dinh', '1');
     const f = new FormData();
@@ -515,7 +518,7 @@ async function main() {
     const sau = await dsHo();
     k('G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại (không bán nhầm hộ 1)',
       x.status === 200 && la(g10, 200) && js(sau.j.lich) === js(LICH) && sau.j.mac_dinh === 2 && sau.j.ho?.some((h) => h.id === 2),
-      `HTTP ${x.status} · ${moTa(g10)} · ${js(sau.j.lich)} · mặc định ${sau.j.mac_dinh}`);
+      `HTTP ${x.status} · ${moTa(g10)} · ${js(sau.j.lich)} · mặc định ${sau.j.mac_dinh} · ${loiXoa.join(' | ')}`);
   });
 
   datGio(null);
