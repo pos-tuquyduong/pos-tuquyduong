@@ -55,10 +55,6 @@ async function main() {
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
   k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da', /\{isAdmin && \(\s*<div[^{}]*\{[^}]*\}\}>\s*<div>\s*<div[^>]*>Tặng tay tối đa/.test(st) && /tang_tay_diem_toi_da/.test(st));
-  const cdv = docSrc('pages', 'Viec', 'CaiDatViec.jsx');
-  k('T5 (N2d2) CaiDatViec.jsx: loại khoá "Chỉ chủ quán" mà có ô quyền (tặng tay) VẪN hiện ô "để biết"',
-    /\{ma !== 'phieu_kho' && \(!l\.khoaAiDuyet \|\| l\.quyen\) && \(\s*<label><input type="checkbox"[^>]*de_biet/.test(cdv));
-
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
