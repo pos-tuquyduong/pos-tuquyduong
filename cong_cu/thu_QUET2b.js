@@ -156,8 +156,8 @@ async function main() {
   k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp / gift (đơn riêng — ghép QUA-TANG-1) / lúc đang QR (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*&& !qr && !layDonRieng\(gio\);/.test(bh));
   k('N8 BanHangMoi boVoucher (đổi / chọn lại / bỏ khách, đơn mới) → báo lại giỏ: chọn lại CÙNG khách thì khoá giỏ không đổi, hai màn vẫn phải khớp',
     /const boVoucher = \(\) => \{ luotVc\.current\+\+; [^\n]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
-  k('N9 BanHangMoi báo giỏ: nhận trả lời qua nhanVc; báo lại khi khoá giỏ / QR / ghép màn / lanBaoGio đổi (đủ 4 phụ thuộc)',
-    /const r = await manKhach\.baoGio\(thanBaoGio\([^\n]*\n\s*if \(r\.kq\) nhanVc\(luot, r\.kq\);/.test(bh) && /\}, \[khoaGio, !!qr, coManKhach, lanBaoGio\]\);/.test(bh));
+  k('N9 BanHangMoi báo giỏ: nhận trả lời qua nhanVc; báo lại khi khoá giỏ / QR / ghép màn / lanBaoGio / kênh đổi (đủ 5 phụ thuộc — KENH-1a thêm kenhId)',
+    /const r = await manKhach\.baoGio\(thanBaoGio\([^\n]*\n\s*if \(r\.kq\) nhanVc\(luot, r\.kq\);/.test(bh) && /\}, \[khoaGio, !!qr, coManKhach, lanBaoGio, kenhId\]\);/.test(bh));
   k('N10 BanHangMoi nhanVc đi qua MỘT cổng nhanTraLoi (lượt + lan); chayPhien finally báo lại giỏ (thu hỏng / nhập PIN → mở khoá màn khách)',
     /const nhanVc = \(luot, kq, ep = false\) => \{\s*const n = nhanTraLoi\(\{ luot, luotHienTai: luotVc\.current, lanDaBiet: lanVc\.current, kq, ep \}\);/.test(bh)
       && /\} finally \{\s*dangGuiRef\.current = false; setDangGui\(false\); setLanBaoGio\(\(n\) => n \+ 1\);/.test(bh));
