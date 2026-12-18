@@ -125,7 +125,7 @@ async function main() {
       k('B8 chạm "Tiền mặt" (chỉ chọn cách) → null', bam({ cachTra: 'chuyen_khoan' }, 'Tiền mặt') === null, J(bam({ cachTra: 'chuyen_khoan' }, 'Tiền mặt')));
       hang = [];
       let sap = '';
-      try { const ds = nut(Thu({ coSo: true, tong: 1, phaiTra: 1, khach: null, soDuDung: 0, soDuMeDung: 0, cachTra: 'tien_mat', onCachTra() {}, cachConLai: 'tien_mat', onCachConLai() {},
+      try { const ds = nut(Thu({ coSo: true, tong: 42750, phaiTra: 42750, khach: null, soDuDung: 0, soDuMeDung: 0, cachTra: 'tien_mat', onCachTra() {}, cachConLai: 'tien_mat', onCachConLai() {},
         laNap: false, laThe: false, dungMe: false, onDungMe() {}, dangGui: false, onThu() {} }));
         for (const t of ['Đúng tiền', 'Số tiền khác…', 'Chuyển khoản']) ds.find((x) => chu(x).includes(t)).props.onClick(); } catch (e) { sap = e.message; }
       k('B9 (K5) không truyền onBuocThu (màn cũ / bài cũ) → chạm tờ không sập', sap === '', sap);
