@@ -954,3 +954,7 @@ băng — LUAT §7). Ghi CHƯA KIỂM; cổng PR trên GitHub là lần kiểm A
   A13 giống vậy. Đề xuất cho chủ quán / chat khung: đo lại thời gian `--day-du` ở máy PR, nâng giới hạn hoặc chạy A13 riêng (không nới phép).
 
 HEAD ĐÃ KIỂM: fd1f0839
+
+## Chat ghép main (19.12.2026 04:15, chat POS bàn 51)
+Ghép main 257240eb (#247 HOAN-TIEN-2b, #248 MANKHACH-2b, #249 GIOVANG-1, #250 TANG-TAY-1, #251 DIEM-HESO-2): xung đột `server/utils/giuCho.js` (giữ MỘT mốc `now` + `hetGiay` của GIOVANG-1 ở đầu, bỏ dòng `now` trùng của 1a; `hoLuc(now)` + chặn QR hộ chưa cài cổng giữ nguyên sau PIN), `kiem_tra_truoc_khi_giao.js` (giữ cả bài DONVI1a / NHATKYCAIDAT1 và TANGTAY1), `client/dist/` (build lại). Bài sửa: `thu_NHATKYCAIDAT1.js` xếp loại 2 cửa mới của main (`man-khach POST /quay/thu`, `viec POST /yeu-cau#3`) vào nhóm L — 83·0. Chạy lại: DONVI1a 68·0, GIOVANG1 67·0, TANGTAY1 57·0, DIEMHESO2 43·0, HOPDONG_KH 225·0, MANKHACH2b 82·0, MANKHACH1 53·0, LAMTRON1b 81·0, gia_lap 210·0, DOISOAT1 140·0, QUANTT1 191·0, VIECDUYET1 94·0, CANDUYET2 90·0, BH2 100·0, KENH1b 109·0, SAOLUUDEM1 40·0, KHOIPHUC1 61·0. Hợp đồng /api/kh không đổi (v64).
+HEAD ĐÃ KIỂM: 63b06279565afb16e906b3e818ef1cee7b826081
