@@ -37,7 +37,7 @@
   xanh 57/57 (lỗi thất thường của bài cũ, xem Phát hiện). Đột biến lần 1: 36/37 BẮT, `BV-KHOA-GUI-THUAN` LẠC (bỏ khoá → lượt bấm 2 treo, bài sập không in
   dòng tổng — lỗ K3 của B7b) → B7b chờ lượt 2 một nhịp (`Promise.race` + `setImmediate`) → chạy lại trên gốc 0/30, code mới 30/30; đột biến lần 2: 37/37 BẮT.
 
-## Chỗ vá → đột biến (`python3 viec/HOAN-TIEN-2b/dot_bien.py` — có đối chứng: 142/0 và 37/0 xanh) · TỔNG 48 · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 2; vòng 1: 42/42; trước đó 37/37)
+## Chỗ vá → đột biến (`python3 viec/HOAN-TIEN-2b/dot_bien.py` — có đối chứng: 142/0 và 39/0 xanh) · TỔNG 54 · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 3; vòng 2: 48/48; vòng 1: 42/42; trước đó 37/37)
 | Chỗ vá | Đột biến (tên) | Ca bắt |
 |---|---|---|
 | `server/viec/duLieu.js` `lamViec` nhánh hoàn trả `{ hoan }` | BV-DUYET-TRA-HOAN · VS-DUYET-HOAN-ID-YEU-CAU | H39d |
@@ -57,8 +57,10 @@
 | `utils/hoanTien.js` `motLuot` / `taoGui` khoá bấm đúp | BV-KHOA-GUI-THUAN · VS-GUI-BO-QUA-LUOT | B7b |
 | `components/KhoanHoan.jsx` nút In phiếu chi / Gắn ảnh đi qua `motLuot` (vòng sửa 1) | VS-NUT-KHOAN-KHONG-KHOA | B11b |
 | `HopHoan.jsx` nút "Thôi" khoá khi đang gửi (vòng sửa 2) | BV-THOI-KHOA | B8b |
-| `utils/hoanTien.js` `soMaTreo` — mã treo theo đơn khi chưa rõ đã ghi (vòng sửa 2) | BV-MA-TREO-GIU · VS-MA-TREO-4XX-BO · VS-MA-TREO-5XX-BO | B7e |
-| `HopHoan.jsx` mở hộp dùng `maTreo.lay`, gửi xong `maTreo.ghi`, 409 KHOA_GUI_DA_DUNG đóng hộp (vòng sửa 2) | BV-HOP-LAY-MA-TREO · BV-HOP-GHI-MA-TREO | B7f |
+| `utils/hoanTien.js` `soMaTreo` — mã treo theo đơn, đánh dấu TRƯỚC khi gửi, ở sổ phiên (vòng sửa 2–3) | BV-MA-TREO-GIU · VS-MA-TREO-4XX-BO · VS-MA-TREO-5XX-BO · VS-TREO-SAU-KHI-GUI | B7e |
+| `utils/hoanTien.js` `xetTraLoi` — `trung` không báo "Đã hoàn" (vòng sửa 3) | BV-TRUNG-BAO-XONG | B7g |
+| `HopHoan.jsx` sổ = `khoMaGhi` · `maTreo.lay` · `truoc` trước khi gửi · `sau` · 409 đóng · `trung` câu vàng + mã mới (vòng sửa 2–3) | BV-HOP-LAY-MA-TREO · BV-HOP-GHI-MA-TREO · VS-HOP-TREO-SAU-GUI · VS-TREO-BO-NHO · BV-HOP-TRUNG-MA-MOI | B7f |
+| `HopHoan.jsx` `NenHoan` — nền khoá khi đang gửi (vòng sửa 3) | BV-NEN-KHOA | B8c |
 | `HopHoan.jsx` nút gửi khoá khi đang gửi / không ai duyệt | BV-KHOA-DANG-GUI · BV-KHONG-AI-DUYET | B8 · B5b |
 | `pages/Viec/HopDuyet.jsx` `TheHoan` số TK chỉ khi có | BV-TK-CHI-KHI-CO | B9 |
 | `HopDuyet.jsx` giữ `r.hoan` → `NutKhoan` | BV-DUYET-NUT-KHOAN | B9b |
@@ -77,7 +79,8 @@ Mọi tên đột biến: BV-DUYET-TRA-HOAN, VS-DUYET-HOAN-ID-YEU-CAU, BV-DUYET-
 VS-DOC-DON-TEN, BV-NUT-HOAN-TRAN, VS-NUT-HOAN-BO-ID, BV-GAN-ID-DON, BV-ORDERS-TAI-HOAN, BV-LY-DO-KHONG-HOAN, BV-SO-TIEN-CHAM, VS-VAO-TK-LUON-HIEN,
 BV-CK-BAT-BUOC, VS-MAN-CHAN-TRAN, BV-PIN-CHU, VS-CHU-CHON-NGUOI, VS-MA-GUI-MOI-LAN, BV-KHOA-GUI-THUAN, BV-KHOA-DANG-GUI, BV-KHONG-AI-DUYET,
 BV-LY-DO-CHUA-THU, BV-DONG-TAI-LAI, BV-XOA-SO-CU, VS-GUI-BO-QUA-LUOT, VS-NUT-KHOAN-KHONG-KHOA, BV-THOI-KHOA, BV-MA-TREO-GIU, VS-MA-TREO-4XX-BO,
-VS-MA-TREO-5XX-BO, BV-HOP-LAY-MA-TREO, BV-HOP-GHI-MA-TREO,
+VS-MA-TREO-5XX-BO, BV-HOP-LAY-MA-TREO, BV-HOP-GHI-MA-TREO, VS-TREO-SAU-KHI-GUI, BV-TRUNG-BAO-XONG, VS-HOP-TREO-SAU-GUI, VS-TREO-BO-NHO,
+BV-HOP-TRUNG-MA-MOI, BV-NEN-KHOA,
 BV-TK-CHI-KHI-CO, BV-DUYET-NUT-KHOAN, VS-TK-DONG-KHOAN, BV-NUT-PHIEU-CHI, BV-DUOC-ANH-MAN, BV-PHIEU-IN-LAI, BV-PHIEU-THOAT, VS-IN-KHONG-HOI-MAY-CHU,
 VS-ANH-KHUON-MON, BV-XEM-ANH-LAY, BV-SO-SACH-HOAN, BV-DOI-SOAT-AN-KHI-RONG, BV-DOI-SOAT-HOAN, BV-BAO-CAO-HOAN, VS-BAO-CAO-THUAN-TU-TINH.
 
@@ -307,3 +310,109 @@ BÀI HỌC:
 - Lỗi 3 (`duoc_anh: true` ở màn), lỗi 4 (Phát hiện thiếu dòng): đã ghi đủ vào `## Phát hiện` (không đổi máy chủ — Cấm).
 - Lỗi 5: cổng / CHƯA KIỂM / thao tác thử tay ghi ở báo cáo cuối (bước 10–11).
 - Kết quả: `thu_HOANTIEN2b.js` gốc 0/37 · code mới 37/0; đột biến 48/48 BẮT (đối chứng 142/0 · 37/0); client build lại.
+
+## Rà soát lần 3 (`/ra-soat`, agent độc lập mới — báo cáo chép nguyên văn)
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 2 đã đóng đúng ba biến thể của lỗi NẶNG lần 2. Nút "Thôi" nay khoá khi đang gửi (HopHoan.jsx:60). Đóng hộp sau quá hạn thì mở lại dùng lại mã cũ (hoanTien.js:55-65). Nút "Thôi" không bấm được giữa chừng nên `xong()` không còn chạy với đơn cũ.
+
+Nhưng vá sinh ra 1 lỗi tiền mới và còn 1 đường song song. Cả hai mình dựng lại được trên code thật:
+- Mã treo còn giữ lại sau khi chủ quán đã thấy khoản trong "Đã hoàn". Lần hoàn hợp lệ thứ hai, nếu gõ giống hệt lần đầu, máy chủ trả `trung` nên không ghi gì. Vậy mà hộp vẫn báo xanh "Đã hoàn 25.000đ". Hậu quả: chi tiền mà không có khoản ghi.
+- Mã treo chỉ được ghi SAU khi máy chủ trả lời, và chỉ nằm trong bộ nhớ. Nếu hộp bị gỡ giữa lúc đang gửi (bấm chuông, điều hướng, F5) rồi mở lại, hộp mới mang mã mới → khoản thứ hai.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/Orders/HopHoan.jsx:85-88 — hộp KHÔNG xét `r.kq.trung`. Nhánh `if (h) baoXong('Đã hoàn …')` chạy cả khi máy chủ trả kết quả CŨ (`{...ket_qua, trung: true}` — server/utils/chongTrung.js:27-31; với chủ quán là daGhi ở server/hoan/duong.js:58-60, thân đã lưu gồm `hoan` — duong.js:67). Hộp báo xanh rồi đóng. Như vậy là trái luật chủ quán CHONG-TRUNG-1 Câu 4 (B) (client/src/utils/api.js:381-385, viec/CHONG-TRUNG-1/ke_hoach.md:189-205): khi `trung` thì hiện câu VÀNG "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm" và để hộp mở. Đường song song đã làm đúng: ViKhach.jsx:54, Orders.jsx:276 (đền bù), GiftCardKhach.jsx:86.
+   Vì sao lỗi này do vòng sửa 2 mở ra: trước vá, mã chỉ sống trong MỘT hộp. Nay mã treo sống qua lần mở lại (hoanTien.js:58, :65) và chỉ bị bỏ khi có kết quả rõ (hoanTien.js:60).
+   Kịch bản thật: 10:00 chủ + PIN hoàn 25.000 TM → quá hạn (máy chủ đã ghi). Chủ đóng hộp, thấy khoản trong "Đã hoàn" và yên tâm, nhưng mã M1 vẫn treo. 10:30 khách trả thêm một ly. Chủ mở hộp (dùng lại M1), gõ 25.000 · "Khách trả ly" · tiền mặt. Máy chủ trả `trung`, không ghi gì; màn báo "Đã hoàn 25.000đ tiền mặt · bấm In phiếu chi". Chủ đưa 25.000 → két lệch 25.000, khoản không có. Với chuyển khoản cũng vậy: người quầy chuyển tiền mà không có khoản.
+   Khuôn: K4 (đường song song ViKhach/đền bù) + K6 (luật có sẵn). NẶNG (tiền).
+   Vá gọn: `if (r.kq.trung)` → câu vàng (khuôn cauDaGhi), hộp vẫn mở, đặt `ma_gui` MỚI cho form để bấm lần nữa là lệnh mới. Kèm ca + đột biến "bỏ nhánh trung".
+2. client/src/utils/hoanTien.js:55-65 + HopHoan.jsx:79-81 — mã treo chỉ ghi SAU `await gui(...)` và chỉ nằm trong `Map` của module. Khuôn được dẫn là api.ghiTien thì ghi `dat({ ma, chuaRo: true })` TRƯỚC khi gửi ("đang gửi = chưa rõ (tab đóng / F5 giữa chừng)" — api.js:278) và lưu sessionStorage (api.js:147-152). Bản chép bỏ cả hai thuộc tính đó.
+   Kịch bản: chủ bấm "Hoàn ngay", máy chủ chậm. Hộp bị gỡ mà không qua nút đóng:
+   - Bấm chuông: trên điện thoại chuông nổi z-index 9990 (index.css:947), cao hơn nền hộp z 1100 (HopHoan.jsx:91); bấm một dòng thông báo là điều hướng (ThongBao.jsx:146).
+   - Cử chỉ "back".
+   - F5 / kéo tải lại.
+   Quay lại 📦 Đơn và mở đơn: GET đọc TRƯỚC khi ghi xong (tran cũ, chưa có khoản), nên nút hiện. Mở hộp → `maTreo.lay` không có gì → mã MỚI → máy chủ ghi khoản THỨ HAI. Trần chỉ chặn phần vượt (server/hoan/duLieu.js:77).
+   Mình dựng lại bằng hàm thật (/tmp/claude-0/s/268565415105/scratchpad/kich_ban_treo.mjs). Kết quả: "lượt 1 mã M1 · hộp mở lại khi lượt 1 còn bay M2 (MÃ MỚI …)" và "sau QUA_HAN, cùng trang: M1 · sau F5 (sổ mới): M3".
+   Khuôn: K4 (đóng nút đóng nhưng quên đường GỠ hộp; chép khuôn ghiTien thiếu thuộc tính) + K7. NẶNG (tiền) — cùng lớp lỗi lần 2, khe hẹp hơn.
+   Vá gọn: đánh dấu treo TRƯỚC khi gửi (xét "lần đầu" theo trạng thái trước lần gửi, như `cu?.chuaRo` của ghiTien). Lưu theo đơn vào sessionStorage — dùng lại docMaGhi/luuMaGhi của api.js, khoá kiểu `hoan:<orderId>`; một luật, một chỗ.
+3. HopHoan.jsx:92 `onClick={dang ? undefined : dong}` (khoá nền khi đang gửi) không có ca thử, không có đột biến. Mình cài đột biến `onClick={dong}` vào bản sao nháp (/tmp/claude-0/s/268565415105/scratchpad/sv3). Đối chứng 37/0, có đột biến vẫn 37/0 → SỐNG. B8b chỉ vẽ KhungHoan (nút Thôi); thành phần HopHoan mặc định không được vẽ trong bài nào. Đây đúng là bài học KHOÁ của lần 2 ("mỗi nút đóng một ca + một đột biến"). K3 — NHẸ (canh đường tiền).
+4. Các đột biến BV-HOP-LAY-MA-TREO / BV-HOP-GHI-MA-TREO (dot_bien.py:65-66) chỉ bị bắt bằng regex B7f (thu_HOANTIEN2b.js:192-194), tức là kiểm bản vá có mặt (E13). Không ca nào dựng hành vi "gỡ hộp khi lượt 1 còn bay". Vì vậy lỗi 2 sống qua cả 48 đột biến. K3 — NHẸ.
+5. Chú thích hứa quá (K1 — NHẸ):
+   - hoanTien.js:51 ghi "khuôn api.ghiTien" nhưng thiếu đánh dấu trước khi gửi và thiếu lưu qua F5.
+   - HopHoan.jsx:4-6 ghi "máy chủ đã ghi thì trả kết quả cũ, không ghi khoản thứ hai" — sai với lỗi 1 và 2.
+   - hoanTien.js:19 "Một hộp = MỘT mã lượt bấm" và api.js:738 "thân mang ma_gui của HỘP" đã cũ sau vòng sửa 2.
+   - thu_HOANTIEN2b.js:5 "mã lượt bấm một lần mỗi hộp" cũng cũ.
+6. HopHoan.jsx:83 — khi 409 KHOA_GUI_DA_DUNG, hộp báo "Lần hoàn trước của đơn này ĐÃ ghi — Xem lại mục 'Đã hoàn'". Với NHÂN VIÊN, lần trước tạo YÊU CẦU chờ duyệt, mà yêu cầu này không hiện ở "Đã hoàn" (docDon chỉ đọc pos_hoan_tien — server/hoan/duLieu.js:57). Nhân viên xem lại thấy trống, dễ hiểu nhầm. K1 — NHẸ.
+7. Thiếu ở trang_thai.md (LUAT §6.3-6.4, đã nêu ở lần 2): kết quả `node tu_chay/cong.js chay`, mục CHƯA KIỂM, 1–3 thao tác thử tay. Máy hẹn ghi ở bước 10–11 — NHẸ, thủ tục.
+
+NGHI NGỜ:
+- Lỗi 2 cần GET /hoan/don đọc trước lúc giao dịch ghi commit. Mình chưa đo được trên Turso thật (libsql/SQLite thường thì đọc số cũ). Khe thời gian bằng phần máy chủ còn chạy, và dài đúng lúc Render↔Turso chậm — cũng là lúc người ta sốt ruột bấm chuông hay F5.
+- Sau quá hạn mà máy chủ đã ghi: lần hoàn hợp lệ kế tiếp (thân KHÁC) bị bật 409 một lần, hộp đóng và mất chữ đã gõ, mở lại mới được. Không chặn hẳn, chỉ phiền (K5 nhẹ). Sửa lỗi 1 theo Câu 4 (B) cũng nên xét luôn chỗ này.
+- maTreo (Map của module) sống qua lần đổi người đăng nhập cùng tab. Mã của người A dùng cho hộp người B, máy chủ trả `trung` "khác người cũng vậy" (chongTrung.js:6). Hiếm, cùng gốc với lỗi 1.
+
+NGHIỆM THU: 9/9 mục có bằng chứng · mục thiếu: không. Riêng NT3: "khoá khi đang gửi" thiếu ca cho nền (lỗi 3); "ma_gui một lần mỗi lần mở hộp" máy đã đọc khác (mã treo qua lần mở lại), đang chờ chat xác nhận (Phát hiện).
+- NT1: B1, B1b, B1c, B1d, B1e, B1f.
+- NT2: B2, B3, B4, B4b, B7c, H39c. Phần ví do máy chủ quyết, đã ghi Phát hiện.
+- NT3: B5, B5b, B6, B7, B7b, B7d, B7e, B7f, B8, B8b.
+- NT4: B9, B9b, E9f2 (chỉ đọc bằng Grep), H39d, H39d2.
+- NT5: B11, B11b, B12, B12b, B12c, H39b (in trình duyệt theo Q6).
+- NT6: B11, B15, B15b, B15c, H39e, H39e2. Lời 403 chỉ kiểm tĩnh.
+- NT7: B10, H39f.
+- NT8: B13, B14, B16, B17. Trường khớp server/routes/reports.js:104-105, utils/doiSoat.js:287.
+- NT9: `bash ban_mau_pos/chay_thu.sh` → 408 đạt · 0 hỏng (mình chạy).
+
+Các mục soát (file:dòng đã đọc lượt này):
+1. K3: `node cong_cu/thu_HOANTIEN2b.js` cho HEAD 37/0, gốc 0/37 (mình chạy cả hai; bài ở goc trùng byte với HEAD — cmp). `thu_HOANTIEN2.js` 142/0. Dò nối chạy trên mã đã bỏ chú thích (thu_HOANTIEN2b.js:20), nên marker trong chú thích không làm xanh. Lỗ còn lại: lỗi 3 và 4.
+2. K4: grep `maTreo` → 1 chỗ dùng (HopHoan.jsx:71, :81), chưa xử lý đường gỡ hộp (lỗi 2). grep `.trung` ở client/src → 4 màn mang mã lượt bấm xử lý `trung`, riêng HopHoan không (lỗi 1). Nút đóng của hộp có 2 cái: Thôi (:60) có ca, nền (:92) không có ca (lỗi 3).
+3. K5:
+   - "Thôi" khoá tối đa 20 s (api.js:96 HAN_QUAY.MAC_DINH_MS), sau đó motLuot `finally` mở lại (hoanTien.js:46) → không kẹt.
+   - Mã treo không kẹt: 4xx của lần gửi lại giữ mã, nhưng thành công / 409 thì bỏ (hoanTien.js:60).
+   - Có chặn oan nhẹ (NGHI NGỜ 2) và nuốt lần hoàn hợp lệ (lỗi 1).
+   - Vai trò, GET /hoan/don, XemAnh mặc định: không chặn oan.
+4. K1: xem lỗi 5, 6.
+5. Đường tiền:
+   - Máy chủ tự tra đơn, trần, cách, người duyệt (server/hoan/duLieu.js:67-100, 106-142). `so_tien` chỉ là số xin và bị kiểm ≤ trần.
+   - Màn không tính trần, không tính doanh thu (BaoCaoHoan.jsx:15-16 dùng số máy chủ).
+   - Lỗ tiền nằm ở mã lượt bấm: lỗi 1 và 2.
+   - Quy tắc đối soát: có ở máy chủ 2a (doiSoat.js:151-179); màn vẽ DongHoanTien.
+6. P1: mình build vào thư mục nháp ra `index-CojxXt1_.js` / `index-BiKnV3fR.css`, trùng client/dist. Commit dist e6021b75 nằm sau commit src cuối 95038420; sau đó không commit nào đụng client/src. Cây vẫn sạch. ĐẠT.
+7. Nghiệm thu: như trên.
+8. Đơn giản:
+   - Mã treo là cơ chế THỨ HAI song song với ghiTien (api.js:144-152, 273-286), lại thiếu hai thuộc tính. Gọn hơn: dùng lại docMaGhi/luuMaGhi của api.js với khoá theo đơn và đánh dấu trước khi gửi — một luật, một chỗ (LUAT §2).
+   - Báo `trung` nên dùng lại cauDaGhi / khuôn câu vàng.
+   - Phạm vi / Cấm: mọi file đổi đều trong Phạm vi. Máy chủ chỉ đổi đúng 2 ngoại lệ được duyệt: viec/duLieu.js:191, :285; hoan/duLieu.js:60; hoan/duong.js:40.
+
+CHƯA SOÁT ĐƯỢC:
+- Hành vi bấm thật trong trình duyệt (useEffect / onClick / điều hướng giữa lúc gửi). Lỗi 2 dựng bằng hàm thuần thật + đọc code, chưa chạy trên trình duyệt.
+- Turso / Render thật: GET có đọc trước commit hay không.
+- thu_HUYLIEN2.js: người gác chặn tên file → chỉ đọc bằng Grep.
+- Chỉ chạy 1 đột biến của mình (nền không khoá → SỐNG). 48 đột biến của máy chưa chạy lại; tin theo trang_thai.md.
+- Không chạy `--day-du`, không chạy `tu_chay/cong.js chay` (máy đang chạy ở nền).
+
+BÀI HỌC:
+- KHOÁ:
+  - Ca hành vi "lượt 1 còn bay → hộp bị gỡ → mở lại cùng đơn → PHẢI cùng mã", và "F5 (sổ mới) → PHẢI cùng mã". Đột biến: dời bước ghi mã treo xuống sau `await`.
+  - Ca "máy chủ trả `trung` → KHÔNG báo 'Đã hoàn', hiện câu vàng, hộp mở, lần bấm sau mang mã mới". Đột biến: bỏ nhánh trung.
+  - Phép tĩnh cho bộ kiểm: file nào gửi `ma_gui` mà không đọc `.trung` → đỏ.
+  - Ca + đột biến cho khoá nền (HopHoan.jsx:92).
+- NGUYÊN TẮC (K4, thêm vào KHUON_LOI.md): "Chép khuôn có sẵn" phải liệt kê ĐỦ thuộc tính của khuôn gốc (đánh dấu trước khi gửi · sống qua F5 · cách báo `trung`) rồi đối chiếu từng cái. Hộp ghi tiền có thể bị GỠ mà không qua nút đóng (điều hướng, chuông nổi trên nền, F5), nên khoá nút đóng chưa đủ.
+- NGUYÊN TẮC (K5/K6): mở rộng phạm vi sống của mã chống trùng (qua lần mở lại hộp) thì phải rà luôn luật báo `trung` (Câu 4 B). Mã càng sống lâu thì càng dễ nuốt một lệnh hợp lệ có thân giống hệt.
+```
+
+## Vòng sửa 3 (sau rà soát lần 3 — vòng sửa CUỐI theo `so_vong_sua_toi_da` = 3)
+- Lỗi 1 (NẶNG — máy chủ trả `trung` mà hộp báo "Đã hoàn"): `utils/hoanTien.js` `xetTraLoi` + `CAU_TRUNG`; `HopHoan.jsx` nhánh `trung` → câu VÀNG trong hộp (khuôn
+  CHONG-TRUNG-1 Câu 4 B, như ViKhach / đền bù), KHÔNG `baoXong`, KHÔNG `xong()`, hộp mở, `ma_gui` MỚI cho lần bấm sau. Ca B7g (gọi thật + vẽ thật câu vàng),
+  B7f (nối) · BV-TRUNG-BAO-XONG, BV-HOP-TRUNG-MA-MOI.
+- Lỗi 2 (NẶNG — mã treo ghi SAU khi gửi, chỉ trong bộ nhớ): `soMaTreo(kho)` — `truoc` ĐÁNH DẤU treo TRƯỚC khi gửi (xét "lần đầu" theo trạng thái trước lượt,
+  như `cu?.chuaRo` của ghiTien), `sau` bỏ / giữ; sổ = CHÍNH sổ phiên của ghiTien (`api.js` `khoMaGhi` = docMaGhi / luuMaGhi, khoá `hoan:<id đơn>`) → còn sau F5 /
+  hộp bị gỡ giữa chừng (chuông, điều hướng). Ca B7e viết lại: hộp gỡ khi lượt 1 còn bay → CÙNG mã; F5 (sổ mới, cùng sổ phiên) → CÙNG mã; mã ghiTien khác trong
+  sổ giữ nguyên · VS-TREO-SAU-KHI-GUI, VS-HOP-TREO-SAU-GUI, VS-TREO-BO-NHO.
+- Lỗi 3 (nền không có ca): nền tách thành `NenHoan` (onClick trống khi đang gửi) — ca B8c gọi thật · BV-NEN-KHOA.
+- Lỗi 4 (B7f chỉ dò chuỗi): đường nguy hiểm nay khoá bằng ca HÀNH VI B7e (hộp gỡ / F5) + B7g; B7f giữ làm ca nối.
+- Lỗi 5 (chú thích hứa quá): viết lại chú thích `formMoi`, `soMaTreo`, đầu `HopHoan.jsx`, `hoanApi` (api.js), đầu bài thử 2b.
+- Lỗi 6 (409 với nhân viên): lời 409 và câu vàng nhắc thêm "yêu cầu chờ duyệt ở Việc › Cần duyệt".
+- NGHI NGỜ 2 (409 sau quá hạn đóng hộp, mất chữ đã gõ) — giữ: 409 nghĩa là lần trước ĐÃ ghi, đóng hộp để tải lại số mới là chủ ý (an toàn hơn để hộp mở trên số cũ).
+  NGHI NGỜ 3 (đổi người đăng nhập cùng tab dùng mã treo của người trước): cùng luật sổ phiên của ghiTien (CHONG-TRUNG-1 Câu 5 A — khác người cũng trả `trung`), nay
+  `trung` hiện câu vàng chứ không báo "Đã hoàn" → không nuốt lệnh im lặng.
+- Kết quả: `thu_HOANTIEN2b.js` gốc 0/39 · code mới 39/0; đột biến 54/54 BẮT (đối chứng 142/0 · 39/0); client build lại.
