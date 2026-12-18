@@ -165,6 +165,33 @@ async function main() {
   k('B7d motLuot (khoá chung của hộp gửi + nút In phiếu chi / Gắn ảnh): gọi lần 2 khi lần 1 chưa xong → { boQua }, không gọi máy chủ; xong lần 1 → gọi lại được',
     r7d?.goi === 2 && r7d.q2?.boQua === true && r7d.q1 === 'a!' && r7d.q3 === 'c!', js(r7d));
   const hDang = ve(HH, 'KhungHoan', pKhung({ dang: true })), hMo = ve(HH, 'KhungHoan', pKhung());
+  const thoiKhoa = (h) => /<button[^>]*disabled=""[^>]*>Thôi<\/button>/.test(h);
+  k('B8b đang gửi → nút "Thôi" KHOÁ (không đóng hộp giữa lúc máy chủ đang ghi — soát lần 2); không gửi → "Thôi" bấm được',
+    /<button[^>]*>Thôi<\/button>/.test(hDang) && thoiKhoa(hDang) && /<button[^>]*>Thôi<\/button>/.test(hMo) && !thoiKhoa(hMo));
+  let r7e = null;
+  if (co('soMaTreo')) {
+    const so = H.soMaTreo();
+    let n = 0;
+    const moi = () => 'M' + (++n);
+    const a1 = so.lay(5, moi);                                            // M1
+    so.ghi(5, a1, { code: 'QUA_HAN', status: 0 });
+    const a2 = so.lay(5, moi), b1 = so.lay(6, moi);                       // M1 (treo) · đơn khác M2
+    so.ghi(5, a2, { code: 'PIN_SAI', status: 400 });                      // 4xx lần gửi LẠI: vẫn treo
+    const a3 = so.lay(5, moi);                                            // M1
+    so.ghi(5, a3, { code: 'KHOA_GUI_DA_DUNG', status: 409 });            // lần trước đã ghi → bỏ
+    const a4 = so.lay(5, moi);                                            // M3
+    so.ghi(5, a4, { code: 'MAT_KET_NOI', status: 0 }); const a5 = so.lay(5, moi);   // M3 treo
+    so.ghi(5, a5, undefined); const a6 = so.lay(5, moi);                  // thành công → M4
+    so.ghi(5, a6, { code: 'VUOT_TRAN', status: 400 }); const a7 = so.lay(5, moi);   // 4xx lần ĐẦU: chưa ghi → M5
+    so.ghi(5, a7, { code: 'LOI_MAY_CHU', status: 500 }); const a8 = so.lay(5, moi);  // 5xx: chưa rõ → M5
+    r7e = [a1, a2, b1, a3, a4, a5, a6, a7, a8];
+  }
+  k('B7e mã treo theo đơn (khuôn ghiTien): quá hạn → mở lại DÙNG LẠI mã · đơn khác mã mới · 4xx lần gửi lại vẫn giữ · 409 KHOA_GUI_DA_DUNG bỏ · mất mạng giữ · thành công bỏ · 4xx lần đầu bỏ · 5xx giữ',
+    js(r7e) === '["M1","M1","M2","M1","M3","M3","M4","M5","M5"]', js(r7e));
+  const hhT = doc('pages', 'Orders', 'HopHoan.jsx');
+  k('B7f HopHoan nối mã treo: mở hộp lấy maTreo.lay(order.id, …) · sau mỗi lượt gửi (không bỏ qua) maTreo.ghi(order.id, f.ma_gui, r.loi) · 409 KHOA_GUI_DA_DUNG → đóng hộp',
+    /formMoi\(du, \(\) => maTreo\.lay\(order\.id, hoanApi\.maMoi\)\)/.test(hhT) && /if \(r\.boQua\) return;\s*maTreo\.ghi\(order\.id, f\.ma_gui, r\.loi\);/.test(hhT)
+    && /if \(r\.loi\?\.code === 'KHOA_GUI_DA_DUNG'\) \{[^}]*dong\(\); return; \}/.test(hhT));
   k('B8 đang gửi → nút gửi KHOÁ + "Đang gửi…"; đối chứng: form đủ, không gửi → nút MỞ', /<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hDang) && chu(hDang).includes('Đang gửi…')
     && /<button[^>]*id="nut-gui-hoan"/.test(hMo) && !/<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hMo));
   const hLoi = ve(HH, 'KhungHoan', pKhung({ loi: 'Chỉ hoàn được tối đa 85.000đ' }));
