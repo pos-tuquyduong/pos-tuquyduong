@@ -18,6 +18,7 @@ O, GC, KD = 'server/routes/orders.js', 'server/utils/giuCho.js', 'server/kenh/du
 W, TT, ST, BK = 'server/routes/wallets.js', 'server/routes/thanh-toan.js', 'server/routes/settings.js', 'server/routes/backup.js'
 IX = 'server/index.js'
 B = 'thu_DONVI1a.js'
+NKF, N = 'server/utils/nhatKyCaiDat.js', 'thu_NHATKYCAIDAT1.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -89,6 +90,16 @@ DOT_BIEN = [
   ('VS-SO-TIEN-BO-BANG-HO', [(BK, "const LUON_BO_SO_TIEN = ['pos_pin_chu_quan',", "const LUON_BO_SO_TIEN = ['pos_ho_kd', 'pos_pin_chu_quan',", 1)], r'✗ G10 ', B),
   ('BV-DOI-TAY-KIEM-NGOAI', [(HR, "    if (!(await hoDangDung(csdl)).has(ho)) return loi(res, 400, 'HO_KHONG_DUNG'", "    if (false) return loi(res, 400, 'HO_KHONG_DUNG'", 1)], r'✗ G6b ', B),
   ('BV-LICH-XEP', [(HT, '  sach.sort((a, b) => (a.tu < b.tu ? -1 : 1));\n', '', 1)], r'✗ B12 ', B),
+  # ── vòng sửa 3 (soát độc lập): đơn chốt từ phiên hộ 2 · nhật ký sửa hộ / hộ mặc định · bật lại hộ · GET cần quyền · QR mọi hộ ≠ 1 ──
+  ('VS-CHOT-HO-1', [(GC, 'hoId: hoCuaPhien(phien),', 'hoId: 1,', 1)], r'✗ D10 ', B),
+  ('VS-DON-PHIEN-1', [(O, 'const hoDon = phien?.id ? phien.hoId :', 'const hoDon = phien?.id ? 1 :', 1)], r'✗ D10 ', B),
+  ('BV-NK-SUA-HO', [(HR, '    const kq = await nk.ghi(req, nkHo(id), async (tx) => {', "    const kq = await nk.ghi(req, { cua: 'ho_kd', man: MAN, chup: () => ({}) }, async (tx) => {", 1)], r'✗ A5c ', B),
+  ('BV-NK-MAC-DINH', [(HR, 'nkKhoa([duLieu.KHOA_LICH, duLieu.KHOA_MAC_DINH])', 'nkKhoa([duLieu.KHOA_LICH])', 1)], r'✗ G8a ', B),
+  ('VS-BAT-LAI-HO', [(HR, 'const bat = b.dang_dung === true || b.dang_dung === 1;', 'const bat = false;', 1)], r'✗ G7b ', B),
+  ('BV-GET-QUYEN', [(HR, "router.get('/', authenticate, checkPermission('manage_settings'), async", "router.get('/', authenticate, async", 1)], r'✗ G0 ', B),
+  ('VS-QR-CHI-HO-2', [(GC, "if (cach === 'payos' && ho !== 1) return loi(503", "if (cach === 'payos' && ho === 2) return loi(503", 1)], r'✗ G7c ', B),
+  ('BV-NK-TEN-COT-HO', [(NKF, "  ten_ho_kd: 'tên hộ kinh doanh', ", '  ', 1)], r'✗ T15a ', N),
+  ('BV-NK-DOI-TAY-DAU', [(HR, 'const kq = await nk.ghi(req, nkKhoa([duLieu.KHOA_DOI_TAY]), async (tx) => {', 'const kq = await csdl.trongGiaoDich(async (tx) => {', 1)], r'✗ T1b ', N),
 ]
 
 
