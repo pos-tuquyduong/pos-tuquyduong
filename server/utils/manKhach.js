@@ -14,7 +14,7 @@ const { getNow, normalizePhone } = require('./helpers');
 const { layVoucherKhach } = require('./diemKhach');
 const { layToiDaVoucher } = require('./voucherCode');
 const chuKhach = require('./chuKhach');   // CHU-KHACH-1: chữ dòng giảm màn khách
-const { gomRes } = require('./giuCho');
+const { gomRes, tienMatThu } = require('./giuCho');
 const { readFlashState } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
@@ -22,6 +22,7 @@ const { tenCo } = require('./coLy');   // CO-LY-1
 const { gioHetChu } = require('./maBill');   // MANKHACH-2b: giờ hết hạn mã bill — cùng chữ tờ bill
 const giftCard = require('./giftCard');
 const { ID_NAP_TU, ID_GIFT_TU, tenDongNap } = require('./viKhach');
+const { ID_THE_TU } = require('./diemThat');   // dòng thẻ hạng = ID_THE_TU − mã hạng (orders.js membership_buy)
 const { LOAI_PHAT, TOI_DA_MUC_PHAT, maYoutube, kiemMuc } = require('./danhSachPhat');   // MANKHACH-2a: mục ảnh / video của danh sách trang
 const { kemAnh } = require('./anhThe');
 
@@ -154,10 +155,15 @@ async function dungHien(phien, nguoi) {
   return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc })).hien;
 }
 
-/** MANKHACH-2b: tên dòng gift card / gói nạp — CÙNG hàm tên taoDon ghi vào đơn (dải id ở viKhach.js); dòng khác → null. */
-async function tenDongRieng(id) {
+/** MANKHACH-2b: tên dòng gift card / gói nạp (CÙNG hàm tên taoDon ghi vào đơn — dải id ở viKhach.js) / thẻ hạng (chữ như dòng đơn orders.js —
+ * ở đó dựng tại chỗ, chưa có hàm chung); dòng khác → null. */
+async function tenDongRieng(id, than) {
   if (id <= ID_GIFT_TU) { const mg = await giftCard.docMenhGia(ID_GIFT_TU - id); return mg ? giftCard.tenDong(mg) : null; }
   if (id <= ID_NAP_TU) { const g = await queryOne('SELECT * FROM pos_goi_nap WHERE id = ?', [ID_NAP_TU - id]); return g ? tenDongNap(g) : null; }
+  if (id <= ID_THE_TU) {
+    const h = await queryOne('SELECT name FROM pos_membership_tiers WHERE id = ?', [ID_THE_TU - id]);
+    return h ? `🎟️ Thẻ hội viên ${h.name} · ${Number(than?.membership_buy?.so_thang)} tháng` : null;
+  }
   return null;
 }
 
@@ -179,7 +185,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     hien.mon = [];
     for (const it of ct.items) {
       const p = sp.get(it.product_id);
-      const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || await tenDongRieng(it.product_id) || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
+      const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || await tenDongRieng(it.product_id, than) || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
       hien.mon.push({ ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) });   // TOPPING-1: dòng topping ngay dưới ly
     }
     hien.tam_tinh = Math.round(ct.subtotal);
@@ -244,7 +250,7 @@ async function trangThai(quayId) {
 /** "Cảm ơn": số đã nhận (tiền mặt = số đã tròn — LAM-TRON-1), số trừ tài khoản (SAU chốt — Q3), khách đưa / trả lại / tiền thừa của ĐƠN đã ghi.
  * Tiền thừa vãng lai: số + giờ hết hạn của mã bill (CÙNG hàm tờ bill), KHÔNG bao giờ mã. */
 async function dungCamOn(p) {
-  const c = { so_tien: require('./giuCho').tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };   // require lười (giuCho ↔ manKhach)
+  const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };
   const o = p.cach === 'tien_mat' && p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
   if (!o) return c;
   if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });
@@ -264,16 +270,16 @@ async function dungBuocThu(B) {
   const thu = { cach: B.cach, mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], tong: h.tong,
     ten_khach: (await hienTenKhach()) ? h.ten_khach_goc : null };
   if (B.cach === 'tai_khoan') return { ...thu, cho_pin: true };   // Q5 b: không số trừ / còn lại trước PIN
-  const phaiTra = require('./giuCho').tienMatThu({ cach: 'tien_mat', than: B.khoaThan, con_lai: h.tong, phone: B.phone });
+  const phaiTra = tienMatThu({ cach: 'tien_mat', than: B.khoaThan, con_lai: h.tong, phone: B.phone });
   const lamTron = phaiTra - h.tong;
-  return { ...thu, con_lai: h.tong, phai_tra: phaiTra, lam_tron: lamTron, khach_dua: B.khach_dua, tra_lai: B.khach_dua >= phaiTra ? B.khach_dua - phaiTra : null,
+  return { ...thu, phai_tra: phaiTra, lam_tron: lamTron, khach_dua: B.khach_dua, tra_lai: B.khach_dua >= phaiTra ? B.khach_dua - phaiTra : null,
     ...(lamTron > 0 ? (B.phone ? { vao_tk: true } : { tien_thua: lamTron }) : {}) };
 }
 
 /** Quầy báo bước thu: thu = { cach: 'tien_mat' | 'tai_khoan', khach_dua } hoặc null (đổi giỏ / đổi cách / xong) → xoá. Cùng thân → không tính lại. */
 async function baoThu(quayId, than, thu, nguoi) {
   if (!await queryOne('SELECT id FROM pos_man_khach_quay WHERE id = ?', [quayId])) return loi(404, 'KHONG_THAY_QUAY', 'Không tìm thấy máy quầy này — mở lại màn Bán hàng');
-  if (!thu || !than || typeof than !== 'object' || (!(Array.isArray(than.items) && than.items.length) && !than.gift_card && !than.goi_nap_id)) {
+  if (!thu || !than || typeof than !== 'object' || (!(Array.isArray(than.items) && than.items.length) && !than.gift_card && !than.goi_nap_id && !than.membership_buy)) {
     boNhoThu.delete(quayId);
     return { ok: true };
   }
@@ -290,15 +296,16 @@ async function baoThu(quayId, than, thu, nguoi) {
     B = { than, khoaThan, phone: typeof than.customer_phone === 'string' ? normalizePhone(than.customer_phone) : null, hien: null, tinhLuc: -Infinity };
     boNhoThu.set(quayId, B);
   }
+  // Đầu vào của LẦN BÁO NÀY ghi TRƯỚC khi chờ tính: lần báo đang tính dở (cùng thân) về sau không được ghi đè khách đưa mới hơn (soát lần 1 lỗi 2)
+  Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayMs() });
   // Tính lại khi thân mới, lần trước hỏng, hoặc số đã cũ quá SONG_GIAY (Giờ vàng hết giữa chừng) — nhịp nhắc lại trong hạn chỉ giữ sống
   if (!B.hien ? B.tinhLuc === -Infinity : (B.hien.tong == null || bayMs() - B.tinhLuc > SONG_GIAY * 1000)) {
     const lan = B.lan = ++lanChung;
     B.tinhLuc = bayMs();
     const { hien } = await dungTuThan(than, nguoi);
     if (boNhoThu.get(quayId) !== B || B.lan !== lan) return { ok: true };   // quầy đã báo thân khác / tính lại trong lúc tính → bỏ kết quả về muộn
-    B.hien = hien;
+    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính
   }
-  Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayMs() });
   return { ok: true };
 }
 
