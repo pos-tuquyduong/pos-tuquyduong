@@ -28,6 +28,7 @@ import GioiThieu from './CaiDat/GioiThieu';   // GIOI-THIEU-1: giới thiệu b�
 import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng trong ví (chỉ chủ quán sửa)
 import CoLy from './CaiDat/CoLy';   // CO-LY-1
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
+import HoiPin from '../components/HoiPin';   // KHOIPHUC-1: hỏi PIN chủ quán lúc khôi phục sổ tiền
 import NhanMon from './CaiDat/NhanMon';   // ANH-O-2: thẻ riêng — nút "Nhãn món" ở Cài đặt quán
 import NhuCau from './CaiDat/NhuCau';   // ANH-O-2: thẻ riêng — nút "Nhu cầu món"
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
@@ -164,6 +165,8 @@ export default function Settings() {
   const [restorePreview, setRestorePreview] = useState(null);
   const [restoreFile, setRestoreFile] = useState(null);
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
+  const [tomTatSo, setTomTatSo] = useState(null);   // KHOIPHUC-1: tệp có sổ tiền (máy trống) → tóm tắt + hỏi PIN chủ quán
+  const [hoiPinSo, setHoiPinSo] = useState(false);
 
   // User management state
   const [showUserModal, setShowUserModal] = useState(false);
@@ -791,6 +794,7 @@ export default function Settings() {
       const data = await res.json();
       if (data.success) {
         setRestorePreview(data.preview);
+        setTomTatSo(data.tom_tat || null);
         setRestoreFile(file);
         setShowRestoreConfirm(true);
       } else {
@@ -802,14 +806,14 @@ export default function Settings() {
     e.target.value = '';
   };
 
-  const confirmRestore = async () => {
-    if (!restoreFile) return;
-    
+  // Gửi tệp khôi phục; `pin` chỉ khi khôi phục sổ tiền (KHOIPHUC-1). Hỏng → ném dữ liệu lỗi (HoiPin báo PIN sai ngay dưới ô).
+  const guiKhoiPhuc = async (pin) => {
     setRestoring(true);
     try {
       const token = localStorage.getItem('pos_token');
       const formData = new FormData();
       formData.append('file', restoreFile);
+      if (pin) formData.append('pin', pin);
 
       const res = await fetchCoHan('/api/pos/backup/restore', {
         method: 'POST',
@@ -818,22 +822,25 @@ export default function Settings() {
       }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: khôi phục = một giao dịch mỗi dòng một câu (khoiPhuc.js) — cùng hạn với sao lưu, không 20 s
 
       const data = await res.json();
-      if (data.success) {
-        const summary = data.results
-          .filter(r => r.status === 'restored')
-          .map(r => `${r.sheet}: ${r.rows}/${r.total}`)
-          .join(', ');
-        baoXong(`Khôi phục thành công! ${summary}. Trang sẽ tải lại...`);
-        setShowRestoreConfirm(false);
-        setTimeout(() => window.location.reload(), 3000);
-      } else {
-        baoLoiTu('khôi phục dữ liệu', data);
-      }
-    } catch (err) {
-      baoLoiTu('khôi phục dữ liệu', err);
+      if (!data.success) throw data;
+      const summary = data.results
+        .filter(r => r.status === 'restored')
+        .map(r => `${r.sheet}: ${r.rows}/${r.total}`)
+        .join(', ');
+      const s = data.so_sach;   // lệch cũ / cần xem không chặn (chủ quán Q1 = b) — báo để chủ quán mở Đối soát
+      const lech = s && (s.so_cu || s.so_can_xem) ? ` Sổ có ${s.so_cu} chỗ lệch cũ, ${s.so_can_xem} chỗ cần xem — xem ở Đối soát.` : '';
+      baoXong(`Khôi phục thành công! ${summary}.${lech} Trang sẽ tải lại...`);
+      setShowRestoreConfirm(false);
+      setTimeout(() => window.location.reload(), lech ? 8000 : 3000);
     } finally {
       setRestoring(false);
     }
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreFile) return;
+    if (tomTatSo) { setHoiPinSo(true); return; }   // sổ tiền: hỏi PIN chủ quán rồi mới gửi
+    try { await guiKhoiPhuc(null); } catch (err) { baoLoiTu('khôi phục dữ liệu', err); }
   };
 
   return (
@@ -1907,6 +1914,15 @@ export default function Settings() {
               <p style={{ color: 'var(--do)', fontWeight: '500', marginTop: 0 }}>
                 Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!
               </p>
+              {tomTatSo && (
+                <div style={{ border: '1px solid var(--do)', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: '0.9rem' }}>
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>Tệp có sổ tiền — khôi phục vào máy trống</div>
+                  <div>Ngày sao lưu: {tomTatSo.ngay_sao_luu || '—'}</div>
+                  <div>Số đơn: {tomTatSo.so_don} · đơn cuối: {tomTatSo.ngay_don_cuoi || '—'}</div>
+                  <div>Tổng ví: {Number(tomTatSo.tong_vi || 0).toLocaleString('vi-VN')}đ · Tổng điểm còn hạn: {Number(tomTatSo.tong_diem || 0).toLocaleString('vi-VN')}</div>
+                  <div style={{ color: 'var(--phu)', fontSize: '0.8rem', marginTop: 4 }}>Cần PIN chủ quán. Sau khi xong, xem lại việc đang chờ duyệt trước khi duyệt.</div>
+                </div>
+              )}
               <div className="table-responsive">
               <table className="table" style={{ fontSize: '0.85rem' }}>
                 <thead>
@@ -1945,12 +1961,14 @@ export default function Settings() {
                 onClick={confirmRestore}
                 disabled={restoring}
               >
-                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> Xác nhận ghi đè</>}
+                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> {tomTatSo ? 'Khôi phục sổ tiền vào máy trống' : 'Xác nhận ghi đè'}</>}
               </button>
             </div>
           </div>
         </div>
       )}
+      <HoiPin mo={hoiPinSo} tieuDe="Khôi phục sổ tiền — PIN chủ quán" ten="khôi phục" chay={guiKhoiPhuc}
+        loiKhac={(e) => baoLoiTu('khôi phục dữ liệu', e)} dong={() => setHoiPinSo(false)} />
 
       <style>{`
         .modal-overlay {
