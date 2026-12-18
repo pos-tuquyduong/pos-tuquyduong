@@ -31,6 +31,10 @@ DOT_BIEN = [
   ('BV-tra-ma-truoc-quyen', [(VR, '&& await daGhi(csdl, theo)) return next();', '&& false) return next();', 1)], r'✗ N3k ', B),
   ('BV-than-truoc-pin', [(VD, "  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;", '', 1)], r'✗ N3a2 ', B),
   ('BV-cong-route', [(VR, '  return QUYEN_TANG(req, res, next);\n});', '  return next();\n});', 1)], r'✗ N2e ', B),
+  # soát vòng 3: PIN chỉ nhận ở loại có ô quyền (loại cũ gửi pin → như trước); cổng ô quyền chỉ chặn đường làm thẳng (mật khẩu), không chặn đường xin
+  ('VS-pin-moi-loai', [(VR, 'tinh.LOAI[loai].quyen && req.body?.pin !== undefined', 'req.body?.pin !== undefined', 1)], r'✗ K5a ', B),
+  ('VS-cong-ca-xin', [(VR, "if (!(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined)) return next();",
+    "if (!(req.body?.loai === 'tang_tay')) return next();", 1)], r'✗ N2g ', B),
   ('VS-nv-lam-thang', [(VT, "vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", "vaiTro !== 'owner' && (coQuyenLam ?? cd?.ai_duyet === 'ql')", 1)],
    r'✗ N2f ', B),
   ('BV-pin', [(VR, 'const saiMk = await xacNhan(req);', "const saiMk = tuLam === 'pin' ? null : await xacNhan(req);", 1)], r'✗ N2c ', B),
