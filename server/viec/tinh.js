@@ -20,9 +20,12 @@ const LOAI = {
   lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   // HOAN-TIEN-2 (chủ quán duyệt Q2 17.12): hoàn tiền mặt / CK / vào tài khoản — người gửi CHỌN người duyệt; duyệt = hoan/duLieu.thucHien
   hoan_tien: { ten: 'Hoàn tiền', am: 'duyet_tien', macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng mật khẩu
+  tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', quyen: 'tang_tay', khoaAiDuyet: 'chu',
+    macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
-const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift'];   // loại có nút cũ làm thẳng (route cũ) — xin qua POST /viec/yeu-cau { loai }
+const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay: chỉ cửa này)
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
 const LY_DO = { mat_phieu: 'Khách yêu cầu in lại (mất phiếu)', may_in_loi: 'Máy in lỗi, phiếu không ra', khac: 'Khác', chu_in_thang: 'Chủ quán in thẳng ở quầy' };
@@ -72,8 +75,10 @@ function kiemCaiDat(than) {
 const duocDuyet = (vaiTro, cd) => vaiTro === 'owner' || (vaiTro === 'manager' && cd?.ai_duyet === 'ql');
 
 /** CAN-DUYET-2 — MỘT vị từ cho nút cũ, cổng xin và nhịp hỏi: 'pin' (chủ quán làm thẳng bằng PIN) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc
- *  chủ quán": làm ngay bằng mật khẩu đăng nhập — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt). */
-const cachLam = (vaiTro, cd) => (vaiTro === 'owner' ? 'pin' : vaiTro === 'manager' && cd?.ai_duyet === 'ql' ? 'mat_khau' : 'xin');
+ *  chủ quán": làm ngay bằng mật khẩu đăng nhập — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt).
+ *  TANG-TAY-1: `coQuyenLam` (loại có `quyen` — duLieu.cachLamLoai đọc ô "Ai được làm gì") thay vế "Quản lý hoặc chủ quán"; nhân viên luôn xin (Q2). */
+const cachLam = (vaiTro, cd, coQuyenLam) => (vaiTro === 'owner' ? 'pin'
+  : vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql') ? 'mat_khau' : 'xin');
 
 const tien = (n) => `${n < 0 ? '−' : ''}${String(Math.abs(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
 /** Một dòng mô tả yêu cầu cho hộp / để biết / màn (y.du_lieu đã đọc JSON). */
@@ -86,6 +91,7 @@ function moTa(y) {
   if (y.loai === 'huy_gift') return `Huỷ gift card ••••${y.ma_cuoi}`;
   if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'hoan_tien') return `Hoàn ${tien(d.so_tien)} ${TEN_CACH[d.cach] || ''} · đơn ${d.ma_don || y.ma_cuoi}`;
+  if (y.loai === 'tang_tay') return `Tặng ${d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} cho ${y.khach_sdt}`;
   return `${LOAI[y.loai]?.ten || y.loai} ••••${y.ma_cuoi}`;
 }
 
@@ -110,6 +116,25 @@ const conPhut = (hetHan, luc) => Math.max(0, Math.ceil((Date.parse(hetHan + 'Z')
 const choPhut = (xinLuc, luc) => Math.max(0, Math.floor((Date.parse(luc + 'Z') - Date.parse(xinLuc + 'Z')) / 60000));
 /** Im lặng (chỉ hiện số) khi loại bật "im lặng ngoài giờ" và quán đang đóng. */
 const imLang = (cd, dangMo) => Number(cd?.im_ngoai_gio) === 1 && !dangMo;
+
+// ── TANG-TAY-1: tặng điểm / voucher tay ──
+const TANG_TAY = { DIEM_TOI_DA: 100, TRAN: 100000 };   // trần điểm mỗi lần: mặc định (chủ quán Q1 18.12) · số lớn nhất Cài đặt nhận
+const KHOA_TRAN_TANG = 'tang_tay_diem_toi_da';          // khoá Cài đặt (pos_settings) — CHỈ chủ quán ghi (routes/settings.js)
+const LY_DO_TANG = { min: 3, max: 100 };
+/** Giá trị trần là số nguyên 1…TRAN (chuỗi số hoặc số) — MỘT vị từ cho cổng ghi Cài đặt và chỗ đọc trần (viec/tangTay.js). */
+const tranHopLe = (v) => /^\d+$/.test(String(v ?? '').trim()) && Number(v) >= 1 && Number(v) <= TANG_TAY.TRAN;
+/** Thân tặng (không đọc CSDL) → { kieu, soDiem | mauId, lyDo } | { loi: [http, code, lời] }. Lý do bắt buộc (nội bộ — khách chỉ thấy "Quán tặng"). */
+function kiemTang(b) {
+  const lyDo = typeof b?.ly_do === 'string' ? b.ly_do.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
+  if (lyDo.length < LY_DO_TANG.min || lyDo.length > LY_DO_TANG.max) return { loi: [400, 'CAN_LY_DO', `Ghi lý do tặng (${LY_DO_TANG.min}–${LY_DO_TANG.max} ký tự)`] };
+  if (b.kieu === 'diem') {
+    return Number.isInteger(b.so_diem) && b.so_diem > 0 ? { kieu: 'diem', soDiem: b.so_diem, lyDo } : { loi: [400, 'SO_DIEM_SAI', 'Số điểm tặng là số nguyên dương'] };
+  }
+  if (b.kieu === 'voucher') {
+    return Number.isInteger(b.mau_id) && b.mau_id > 0 ? { kieu: 'voucher', mauId: b.mau_id, lyDo } : { loi: [400, 'MAU_KHONG_DUNG_DUOC', 'Chọn một mẫu voucher đang bật'] };
+  }
+  return { loi: [400, 'YEU_CAU_KHONG_HOP_LE', 'Chọn tặng Điểm hoặc Voucher'] };
+}
 
 // ── GIAO-VIEC-1: giao việc cho nhân viên ──
 const AI_XEM = ['rieng', 'ql', 'tat_ca'];   // Riêng người làm · + Quản lý (mặc định — chủ quán chốt Q3) · Cả quán
@@ -178,4 +203,4 @@ function kiemGiao(b, luc, dong) {
 }
 
 module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
-  AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao };
+  AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao, TANG_TAY, KHOA_TRAN_TANG, tranHopLe, kiemTang };
