@@ -396,6 +396,27 @@ export function nutThuSang({ coSo, dangGui, cach, phaiTra, dua }) {
   return cach === 'tai_khoan';
 }
 
+/** Bàn phím số tiền: một phím → số mới (⌫ xoá chữ số cuối; "000" thêm ba số 0). */
+export const phimTien = (n, p) => (p === '⌫' ? Math.floor(n / 10) : Number(String(n === 0 ? '' : n) + p));
+
+/** MANKHACH-2b (chủ quán Q1): bước thu báo màn khách — CHỈ khi nhân viên đã chạm nút thu. Trừ tài khoản → chỉ cách, không số (Q5 b);
+ *  tiền mặt → số khách đưa khi đã chạm tờ / mở "Số tiền khác"; chỉ chọn cách / chuyển khoản (QR lên qua phiên) → null. Số tròn do máy chủ tính. */
+export function buocThuManKhach({ coSo, trongTK = false, cach, dua = 0, moPhim = false }) {
+  if (!coSo) return null;
+  if (trongTK) return { cach: 'tai_khoan' };
+  if (cach === 'tien_mat' && (so(dua) > 0 || moPhim)) return { cach: 'tien_mat', khach_dua: Math.round(so(dua)) };
+  return null;
+}
+/** MANKHACH-2b (soát lần 1): bước thu (lần chạm nút thu cuối) sống trong MỘT lần dựng khối thu = một giá trị khoá. Khoá đổi → bỏ bước,
+ * kể cả khi khoá sau đó quay về y cũ (đơn sau cùng giỏ; thêm rồi xoá món): quầy về 0 (ThuTien dựng lại) thì màn khách cũng về giỏ. */
+export const BUOC_THU_TRONG = { khoa: '', buoc: null };
+export function buocThuTheoKhoa(truoc, khoa) { return truoc.khoa === khoa ? truoc : { khoa, buoc: null }; }
+/** MANKHACH-2b (soát lần 2–3): MỘT vị từ "quầy đang trừ tài khoản" = có số trừ thật (truTK = soDuDung + soDuMeDung > 0 — cùng phép `thu()` dùng
+ * để hỏi PIN). Bước "tài khoản" chỉ còn khi truTK; bước tiền mặt chỉ còn khi KHÔNG truTK. Bỏ PIN, số dư về 0, chọn lại cùng khách, bấm "Dùng" ví mẹ
+ * sau khi đã chạm tờ (giỏ không đổi nên khoá thu giữ nguyên) → màn khách về giỏ, không kẹt bước cũ. */
+export function buocConDung(buoc, { truTK }) { return buoc && (buoc.cach === 'tai_khoan') === truTK ? buoc : null; }
+export const NHIP_BAO_THU_MS = 4000;   // quầy nhắc lại bước thu — phải nhỏ hơn SONG_GIAY (10 giây) của máy chủ
+
 /** Thân POST /thanh-toan/phien. PIN chỉ gửi khi có trừ tài khoản (máy chủ kiểm PIN của CHỦ tài khoản bị trừ). */
 export function thanPhien({ gio, khach, ma, cach, dungTK, dungMe, pin, pinMe, giao = null, vouchers = [], maGui }) {
   const don = thanTinhThu(gio, khach, ma, giao, vouchers);
