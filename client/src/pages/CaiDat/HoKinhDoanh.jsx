@@ -64,7 +64,7 @@ export default function HoKinhDoanh() {
   return (
     <div className="card" style={{ marginTop: '1rem' }}>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Building2 className="ic" size="1em" /> Hộ kinh doanh</div>
-      <div style={{ padding: '0.5rem 0.75rem', background: 'var(--nen-phu, #f5f5f5)', borderRadius: 8, marginBottom: '0.75rem' }}>
+      <div style={{ padding: '0.5rem 0.75rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '0.75rem' }}>
         Đang bán: <b>{tenHo(d.dang_ban?.ho)}</b> ({THEO[d.dang_ban?.theo] || ''}{d.dang_ban?.den ? ` tới ${gioPhut(d.dang_ban.den)}` : ''})
         {dangDung.length > 1 && (
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
