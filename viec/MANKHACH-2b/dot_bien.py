@@ -18,7 +18,7 @@ MK, RT = 'server/utils/manKhach.js', 'server/routes/man-khach.js'
 TH, TT, BH = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/pages/BanHang/BanHangMoi.jsx'
 MT, MC, MG, API = 'client/src/pages/ManKhach/ManThu.jsx', 'client/src/pages/ManKhach/ManChay.jsx', 'client/src/pages/ManKhach/MaGhep.jsx', 'client/src/utils/api.js'
 BM = 'ban_mau_pos/ban_mau_pos.html'
-B, BB = 'cong_cu/thu_MANKHACH2b.js', 'ban_mau_pos/thu/thu_mankhach.js'
+B, BB, BQ = 'cong_cu/thu_MANKHACH2b.js', 'ban_mau_pos/thu/thu_mankhach.js', 'cong_cu/thu_QUET2b.js'
 
 TK_PIN = "if (B.cach === 'tai_khoan') return { ...thu, cho_pin: true };"
 DUA_SAI = "if (!Number.isInteger(khachDua) || khachDua < 0 || khachDua > KHACH_DUA_TOI_DA) return"
@@ -61,7 +61,9 @@ DOT_BIEN = [
   ('BV-KHONG-NHAC-LAI', [(BH, "    const h = setInterval(gui, NHIP_BAO_THU_MS);", "    const h = 0;", 1)], r'✗ E4 ', B),
   ('VS-THAN-KHAC-PHIEN', [(BH, GUI, GUI.replace('donRieng ? [] : vcChon', '[]'), 1)], r'✗ E4 ', B),
   ('BV-API-BAO-THU', [(API, "  baoThu: (quayId, than, thu) => api.post('/man-khach/quay/thu', { quay_id: quayId, than, thu }),", '', 1)], r'✗ E1 ', B),
-  ('BV-MAGHEP-BAO-THU', [(MG, "chotVoucher, baoThu };", "chotVoucher };", 1)], r'✗ E2 ', B),
+  ('BV-MAGHEP-BAO-THU', [(MG, "  const baoThu = useCallback((than, thu) => goi((id) => manKhachApi.baoThu(id, than, thu)), [goi]);   // MANKHACH-2b\n", '', 1),
+                        (MG, "chotVoucher, baoThu };", "chotVoucher };", 1)], r'✗ E2 ', B),
+  ('BV-MAGHEP-TRA-BAO-THU', [(MG, "chotVoucher, baoThu };", "chotVoucher };", 1)], r'✗ N2 ', BQ),   # dòng return do thu_QUET2b N2 canh
   # ── màn khách (ManThu.jsx · ManChay.jsx) ──
   ('VS-MAN-TU-TRON', [(MT, "{vnd(thu.phai_tra)}", "{vnd(Math.round(thu.con_lai / 1000) * 1000)}", 2)], r'✗ D1 ', B),
   ('BV-DONG-LAM-TRON', [(MT, "          {lt !== 0 && (", "          {false && (", 1)], r'✗ D1 ', B),
@@ -73,7 +75,7 @@ DOT_BIEN = [
   ('VS-BM-GIO-HUA-TRON', [(BM, "return {che_do:'gio',mon,giam,tong:T};", "return {che_do:'gio',mon,giam,tong:tienMatThu()};", 1)], r'\[HỎNG\] giỏ 42\.750', BB),
   ('VS-BM-HIEN-MA', [(BM, "Tiền thừa ${t(m.tien_thua)} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}",
                       "Tiền thừa ${t(m.tien_thua)} — mã ${S.don[0].ma} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}", 1)], r'\[HỎNG\] Cảm ơn vãng lai', BB),
-  ('VS-BM-CHU-THOI', [(BM, "<div>Trả lại ${t(m.tra_lai)}</div>`:''", "<div>Tiền thối ${t(m.tra_lai)}</div>`:''", 1)], r'\[HỎNG\] xem trước, khách đưa', BB),
+  ('VS-BM-CHU-THOI', [(BM, "<div>Trả lại ${t(m.tra_lai)}</div>`:''", "<div>Tiền thối ${t(m.tra_lai)}</div>`:''", 2)], r'\[HỎNG\] xem trước, khách đưa', BB),
 ]
 
 
