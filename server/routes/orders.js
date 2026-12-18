@@ -1074,6 +1074,10 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
 
+    // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1. DIEM-HESO-2 (soát 1): tính MỘT lần trước nhánh
+    // báo giá — `donCoDiem` là MỘT vị từ cho điểm dự kiến (báo giá) và điểm lúc bán (dưới, thêm điều kiện thu đủ). NAP-1 (E): nạp không tích điểm.
+    const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);
+    const donCoDiem = !!phone && !flashApplied && !goiNap && !giftBan;
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
@@ -1081,8 +1085,8 @@ async function taoDonGoc(req, res, phien = null) {
         (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
       // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, coi như
       // không trả bằng quà chào mừng, chưa gồm nhân mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm.
-      const diemDuKien = phien.tinhThu ? (phone && !flashApplied && !goiNap && !giftBan && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total,
-        shipping_fee: phiKhachTra, tien_hang_diem: tienHangDiem(orderItems, total - phiKhachTra, true) }), await docCauHinhDiem(), getNow())?.diem) || 0 : undefined;
+      const diemDuKien = phien.tinhThu ? (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
+        tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0 : undefined;
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
@@ -1138,13 +1142,12 @@ async function taoDonGoc(req, res, phien = null) {
     // Đọc cấu hình TRƯỚC khi mở tx; VI-QUA-1: phép tính điểm (thuần, không đọc CSDL) chạy trong tx sau khi trừ ví, bọc try/catch
     // → một lỗi điểm KHÔNG BAO GIỜ rollback được một ca bán thật.
     let diemTao = null, cauHinhDiem = null, coDiem = false;
-    const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);   // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1
     try {
       // F2: đơn có giảm flash → KHÔNG cộng điểm (đơn chỉ mua món thường vẫn cộng bình thường).
       // P22-23: chỉ đơn THU ĐỦ lúc tạo (`finalPaymentStatus` máy chủ tự quyết theo nợ, ở trên) — đơn còn nợ cộng ở pay-debt khi thu đủ.
       // VI-QUA-1 (B5): số điểm tính TRONG giao dịch ngay sau khi trừ ví (biết chắc phần quà — không ước, không đua); ở đây chỉ đọc cấu hình.
       // NAP-1 (E): lúc nạp KHÔNG tích điểm (goiNap) — điểm tính khi khách tiêu tiền trong tài khoản.
-      if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap && !giftBan;
+      if (finalPaymentStatus === 'paid') coDiem = donCoDiem;
       if (coDiem) cauHinhDiem = await docCauHinhDiem();
     } catch (loyPrepErr) {
       console.error('⚠️ LOY-1: lỗi chuẩn bị điểm (bỏ qua, không ảnh hưởng đơn):', loyPrepErr.message);
