@@ -74,7 +74,19 @@ Cùng bài trên code vòng 0 (HEAD c0f3d3e8, trước khi sửa vòng 1) → Đ
   ✗ G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1  — HTTP 200 · mặc định 1
   ✗ G10 khôi phục sổ tiền lên máy trống … — HTTP 200 · HTTP 200 · [] · mặc định 1
 Sau vòng sửa 1 (d449c7bb) → XANH: DONVI-1a: 56 đạt · 0 hỏng
-SỐ CA thu_DONVI1a.js: 56
+
+### Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT — thiếu ca phân biệt) — thêm A4c, B12, D9b, G6b; G10 xoá cả bảng hộ; mục G chạy ở 09:00 giả
+Bài ở bf4de8cf trên code GỐC e9d3878 (cùng cách bung như trên) → ĐỎ: DONVI-1a: 2 đạt · 58 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ A4c cửa Cài đặt chung KHÔNG đổi được hộ mặc định (ho_mac_dinh — lách PIN) → 403 KHOA_RIENG, giá trị không đổi  — HTTP 200 · undefined → 2
+  ✗ B12 lịch gửi NGƯỢC thứ tự (12:00–19:00 trước 06:00–12:00) → 200, đọc lại xếp theo giờ "Từ" (K5 — không chặn oan)  — HTTP 404 undefined
+  ✗ D9b phiên CK tay tạo 13:00 (hộ 2), hàng mất, xác nhận tay → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ 2 (hộ của PHIÊN, không phải 1)  — … HTTP 400 · HET_HANG · … {"vao_vi":30000} {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ G6b đổi tay sang hộ 99 + PIN SAI → 400 HO_KHONG_DUNG (kiểm hộ trước PIN), bộ đếm PIN sai KHÔNG tăng  — HTTP 404 · sai 0 → 0
+  ✗ G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN, bảng hộ đã trống) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại  — HTTP 200 · hộ trước -1 · HTTP 200 · undefined · mặc định undefined · pos_ho_kd: SQLITE_ERROR: no such table: pos_ho_kd
+DONVI-1a: 2 đạt · 58 hỏng
+Các ca mới chặn đúng lỗ người soát nêu — mỗi ca có một đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py, 57/57 BẮT):
+  VS-HOAN-TAY-HO-1 → ✗ D9b · VS-KHOA-RIENG-BO-MAC-DINH → ✗ A4c · VS-SO-TIEN-BO-BANG-HO → ✗ G10 · BV-DOI-TAY-KIEM-NGOAI → ✗ G6b · BV-LICH-XEP → ✗ B12
+Sau vòng sửa 2 (bf4de8cf, code 076c608f) → XANH: DONVI-1a: 60 đạt · 0 hỏng
+SỐ CA thu_DONVI1a.js: 60
 
 ## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
 Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
