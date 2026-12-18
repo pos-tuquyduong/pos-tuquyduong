@@ -27,6 +27,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Hàng chip **kênh bán** trên ô khách + khung đơn sàn + bill gắn túi / bill nội bộ + lọc 🛍 Sàn + mục **🛍 Kênh bán** | **KENH-1** | GrabFood · ShopeeFood · beFood · Xanh SM Ngon; chủ quán 01–02.11 + 13.12 |
 | Khung **📺 Màn khách** dưới khay máy in (giỏ → tiền mặt / QR → Cảm ơn) | **MANKHACH-2b** | Chỉ hiển thị; giỏ chưa hứa làm tròn, tiền mặt theo số đã tròn + khách đưa / trả lại, tiền thừa không mã (chat duyệt 18.12 Q4) |
 | Nút **↻ Làm lại** ở đầu ngăn đơn + hộp làm lại + phiếu pha chế / tem "LÀM LẠI" | **LAM-LAI-1** | Làm lại ly hỏng, không thu tiền, trừ kho như bán; chat duyệt kế hoạch 12.2026 |
+| Nút **↩ Hoàn tiền** ở chân ngăn đơn + hộp hoàn + khoản đã hoàn + phiếu chi | **HOAN-TIEN-2b** | Hoàn tiền có duyệt (máy chủ HOAN-TIEN-2); chat duyệt kế hoạch 18.12 |
 
 ## 2 · API THẬT ĐÃ CÓ (P19 xong) — bản mẫu mô phỏng đúng những đường này
 
@@ -181,6 +182,22 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Máy chủ: trừ kho như bán (thiếu nguyên liệu thì chặn như bán, trừ món được phép bán khi thiếu); huỷ đơn **không** trả kho phần đã làm lại; khối
   **Hao hụt** ở Đối soát (làm lại theo lý do, theo người, từng ly + kiểm kê + phát sinh khác). Màn không thấy giá vốn.
 
+**Hoàn tiền có duyệt (HOAN-TIEN-2b, chat duyệt kế hoạch 18.12)** — `thu/thu_hoantien.js`
+- `[CHẮC]` Nút **↩ Hoàn tiền** ở **chân ngăn đơn** (màn 📦 Đơn): chỉ đơn **đã thu**, không phải đơn sàn, và **máy chủ báo còn hoàn được** (> 0). Bill chưa
+  thu, đơn huỷ, đơn đã hoàn hết → không có nút. Máy thật: đơn không hoàn được thì chi tiết đơn hiện nguyên lời máy chủ (vd đơn sàn).
+- `[CHẮC]` Hộp hoàn: dòng **"Còn hoàn được tối đa …"** (số máy chủ) · ô số tiền gõ kiểu **25.000** · lý do (bắt buộc) · cách: **Tiền mặt · Chuyển khoản**, thêm
+  **Vào tài khoản** CHỈ khi khách có tài khoản. Chuyển khoản bắt **số tài khoản + ngân hàng** của khách (tên chủ tài khoản không bắt buộc). Màn **không tự chặn
+  trần**: gõ quá thì hiện nguyên lời máy chủ "Chỉ hoàn được tối đa …", không ghi gì.
+- `[CHẮC]` **Chủ quán** gõ **PIN** → nút **Hoàn ngay** (tiền ra ngay). **Người khác** chọn **Người duyệt** → nút **Gửi duyệt**: yêu cầu vào hộp Cần duyệt,
+  **duyệt xong tiền mới ra**; nhật ký "Gửi duyệt hoàn … · chờ … duyệt". Nút gửi mờ khi còn thiếu ô; đang gửi thì khoá (bấm hai lần không ghi hai lần — máy
+  thật: một hộp một mã lượt bấm).
+- `[CHẮC]` **Tổng đơn KHÔNG đổi**: khoản hoàn trừ ở **ngày hoàn** — dòng **"Hoàn trả"** + **"Doanh thu thuần"** ở Báo cáo "Hôm nay", dòng "Hoàn trả (theo
+  ngày hoàn)" ở Sổ sách, dòng "Hoàn tiền có duyệt" ở Đối soát (số máy chủ).
+- `[CHẮC]` Chi tiết đơn có mục **Đã hoàn**: mỗi khoản "giờ · cách · số tiền · duyệt: ai" — **không bao giờ hiện số tài khoản khách** (số TK chỉ ở thẻ Cần duyệt
+  cho người duyệt). Tiền mặt → **🖨 In phiếu chi** (in qua trình duyệt khổ 80 mm — chưa qua hàng đợi máy in): tờ "PHIẾU CHI", số tiền, lý do, người duyệt,
+  hai chỗ ký **Khách nhận / Nhân viên chi**; lần 2 trở đi có **"IN LẠI · LẦN n"** (máy chủ đếm lần in trước khi in). Chuyển khoản → **📷 Gắn ảnh biên lai**
+  (một lần) rồi **Xem ảnh** — CHỈ người duyệt khoản / quản lý / chủ quán thấy nút (cờ máy chủ). Duyệt xong ở Cần duyệt cũng hiện ngay nút phiếu chi / ảnh.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -195,7 +212,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 395 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; MANKHACH-2b: +13 → 395 — máy đo 18.12)
+bash chay_thu.sh          # phải: TỔNG: 421 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

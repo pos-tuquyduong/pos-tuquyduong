@@ -79,9 +79,12 @@ function loiDS(status, code, error) {
 const HAN = { CAU_DOI_SOAT_MS: 15000, LUOT_DOI_SOAT_MS: 50000 };   // một lần gửi câu · cả lượt (< HAN_DOI_SOAT_MS 60 s của màn DoiSoat.jsx)
 const luotDS = new AsyncLocalStorage();
 const TU_GHI = /\b(insert|update|delete|replace\s+into|create|drop|alter|attach|detach|pragma|vacuum|reindex)\b/i;
-function chiDoc(sql, args = []) {
+function kiemChiDoc(sql) {   // MỘT luật chỉ-đọc: Đối soát (chiDoc) + kiểm sổ trong giao dịch khôi phục (lechToanSo)
   const dau = String(sql).replace(/\/\*[\s\S]*?\*\/|--[^\n]*|'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]/g, ' ').trim();
   if (!/^(SELECT|WITH)\b/i.test(dau) || TU_GHI.test(dau)) throw new Error('Đối soát chỉ được ĐỌC: ' + dau.slice(0, 40));
+}
+function chiDoc(sql, args = []) {
+  kiemChiDoc(sql);
   const l = luotDS.getStore();
   if (!l) return db.query(sql, args);
   const n = ++l.cau;
@@ -491,6 +494,33 @@ async function chayDoiSoat({ kieu, ngay, tinHieu } = {}, boBatBien = batBien()) 
   return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien));
 }
 
+// Xếp MỘT dòng lệch vào nhóm do / can_xem / cu. ky = { tu, den } lọc theo kỳ (màn Đối soát); ky = null: toàn sổ (khôi phục sổ tiền).
+function xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky) {
+  const n10 = ngayDong ? String(ngayDong).slice(0, 10) : null;
+  const troi = !gop && !n10;   // không rõ ngày: ĐỎ ở mọi kỳ
+  if (ky && !gop && phamVi === 'ky' && n10 && (n10 < ky.tu || n10 > ky.den)) return null;
+  const apDung = AP_DUNG_TU[ten];
+  const nhom = n10 && apDung && n10 < apDung ? 'cu' : !troi && canXemTen ? 'can_xem' : 'do';
+  return { nhom, dong: { bat_bien: ten, mo_ta: moTa, ngay: n10, pham_vi: gop || phamVi === 'toan_so' ? 'toan_so' : 'ky' } };
+}
+
+/**
+ * KHOIPHUC-1 (chủ quán Q1 = b): mọi bất biến (trừ BO_QUA, như màn Đối soát) trên TOÀN SỔ, đọc qua `doc` (khôi phục: tx.query — thấy dữ liệu chưa
+ * commit), mỗi câu qua kiemChiDoc; xếp nhóm bằng CÙNG phanLoai + xepDong của màn Đối soát. Chạy tuần tự (trong giao dịch, không song song).
+ */
+async function lechToanSo(doc, boBatBien = batBien()) {
+  const q = (sql, args = []) => { kiemChiDoc(sql); return doc(sql, args); };
+  const nhom = { do: [], can_xem: [], cu: [] };
+  for (const ten of Object.keys(boBatBien)) {
+    if (BO_QUA[ten]) continue;
+    for (const p of await phanLoai(ten, await boBatBien[ten](q, { thuc: true }), q)) {
+      const x = xepDong(ten, p.moTa, p.ngay, p.phamVi, p.gop, CAN_XEM.has(ten), null);
+      nhom[x.nhom].push(x.dong);
+    }
+  }
+  return nhom;
+}
+
 async function chayLuot(l, kieu, ky, boBatBien) {
   const t0 = Date.now();
   const ctx = { thuc: true };
@@ -498,14 +528,7 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   const dong = { do: [], can_xem: [], cu: [] };
   const dem = { do: 0, can_xem: 0, cu: 0 };
   const them = (nhom, x) => { dem[nhom]++; if (dong[nhom].length < TRAN_DONG) dong[nhom].push(x); };
-  const xep = (ten, moTa, ngayDong, phamVi, gop, canXemTen) => {
-    const n10 = ngayDong ? String(ngayDong).slice(0, 10) : null;
-    const troi = !gop && !n10;   // không rõ ngày: ĐỎ ở mọi kỳ
-    if (!gop && phamVi === 'ky' && n10 && (n10 < ky.tu || n10 > ky.den)) return null;
-    const apDung = AP_DUNG_TU[ten];
-    const nhom = n10 && apDung && n10 < apDung ? 'cu' : !troi && canXemTen ? 'can_xem' : 'do';
-    return { nhom, dong: { bat_bien: ten, mo_ta: moTa, ngay: n10, pham_vi: gop || phamVi === 'toan_so' ? 'toan_so' : 'ky' } };
-  };
+  const xep = (ten, moTa, ngayDong, phamVi, gop, canXemTen) => xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky);
   for (const ten of Object.keys(boBatBien)) {
     if (BO_QUA[ten]) { bangBB.push({ ten, trang_thai: 'bo', ly_do: BO_QUA[ten] }); continue; }
     await buoc(l, ten, async () => {
@@ -600,4 +623,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

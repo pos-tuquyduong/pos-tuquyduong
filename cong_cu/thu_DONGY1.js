@@ -390,9 +390,16 @@ async function main() {
     XLSX.utils.book_append_sheet(tep, XLSX.utils.json_to_sheet([{ id: 1, khach_id: 1, phien_ban: 1, luc: getNow(), nguon: 'dang_ky' }]), trang || 'Sổ đồng ý chính sách App');
     const f = new FormData();
     f.append('file', new Blob([XLSX.write(tep, { type: 'buffer', bookType: 'xlsx' })]), 'sl.xlsx');
+    // KHOIPHUC-1: trang tiền chỉ vào máy TRỐNG — ca này là máy ĐANG BÁN (một đơn), như nó vốn ngầm định; gỡ đơn sau ca
+    const donBan = "INSERT INTO pos_orders (code, total, payment_method, status, payment_status, created_at) VALUES ('DY1-BAN', 0, 'cash', 'completed', 'paid', '2026-12-01T00:00:00')";
+    await imDoc(() => db.run(donBan));
     const r = await goi('POST', '/pos/backup/restore', f, { tk: tkChu });
+    await imDoc(() => db.run("DELETE FROM pos_orders WHERE code = 'DY1-BAN'"));
     k('T6a khôi phục file có trang sổ đồng ý (có dòng) → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, số dòng trong sổ không đổi', la(r, 400, 'KHOI_PHUC_TRANG_TIEN_BI_CHAN')
       && truoc > 0 && await demTat() === truoc, `${moTa(r)} · dòng ${truoc} → ${await demTat()}`);
+    const r2 = await goi('POST', '/pos/backup/restore', f, { tk: tkChu });
+    k('T6b (KHOIPHUC-1) cùng tệp, máy TRỐNG → 400 KHOI_PHUC_TEP_KHONG_DU (sổ tiền chỉ từ tệp "Sao lưu toàn bộ"), số dòng trong sổ không đổi',
+      la(r2, 400, 'KHOI_PHUC_TEP_KHONG_DU') && await demTat() === truoc, `${moTa(r2)} · dòng ${truoc} → ${await demTat()}`);
   });
 
   muc('[T7] luồng hợp lệ (K5)');
