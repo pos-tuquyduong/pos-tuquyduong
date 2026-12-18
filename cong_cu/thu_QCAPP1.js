@@ -302,8 +302,9 @@ async function main() {
     const gv0 = await goi('GET', '/kh/gio-vang', undefined, null);
     datVN('2026-11-13T15:30:00');
     const gvChay = await goi('GET', '/kh/gio-vang', undefined, null);
-    k('D0 (K5) /gio-vang giữ nguyên cách trả (dang_chay true lúc 15:30, 5 trường)', gvChay.dang_chay === true && gvChay.phan_tram === 20 && gvChay.mon?.length === 1 && gv0.dang_chay === false
-      && Object.keys(gvChay).sort().join() === 'bat_dau,dang_chay,ket_thuc,mon,phan_tram,status,success', JSON.stringify(gvChay));
+    // GIOVANG-1 (LUAT §6.7): thêm gia_mon (v62) — 5 trường cũ giữ nguyên
+    k('D0 (K5) /gio-vang giữ nguyên cách trả (dang_chay true lúc 15:30, 5 trường + gia_mon v62)', gvChay.dang_chay === true && gvChay.phan_tram === 20 && gvChay.mon?.length === 1 && gv0.dang_chay === false
+      && Object.keys(gvChay).sort().join() === 'bat_dau,dang_chay,gia_mon,ket_thuc,mon,phan_tram,status,success', JSON.stringify(gvChay));
     k('D1 công tắc TẮT + Giờ vàng đang chạy → KHÔNG có dòng gio_vang', await khongGV());
     await luu([dong({ chu_dai: 'Thường' })], { gio_vang: true });
     const g1 = await App(null), g = g1.data?.[0] || {};

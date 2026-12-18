@@ -1,0 +1,84 @@
+GIOVANG-1 — bằng chứng ĐỎ trên gốc, XANH trên code đã vá (18.12.2026)
+Gốc = 9588a9a (PHIEU chat duyệt kế hoạch; code y hệt 7cc0b74 — chỉ thêm ke_hoach.md / trang_thai.md / phieu.md).
+Cách chạy gốc: python3 viec/GIOVANG-1/dot_bien.py --goc 9588a9a <bài>
+(trọn cây của commit gốc + cong_cu/ HIỆN TẠI, bản chép thật trong thư mục tạm).
+
+══ Bài MỚI cong_cu/thu_GIOVANG1.js ══
+GỐC 9588a9a: 4 đạt · 63 hỏng · Tổng 67 ca (thoát 1) — chạy lại sau vòng sửa 4 (soát v3: thêm C2d mảng thật, C5c vẽ thật thẻ Cài đặt).
+  Lần trước: 4 đạt · 61 hỏng · Tổng 65 ca — chạy lại sau vòng sửa soát v2 (thêm C30f · C30g; C27b đổi sang VẼ THẬT; C15b GIỮ —
+  bỏ nhánh /flash cũ làm đỏ bài cũ thu_BH1.js D11, nên không áp; lần chạy giữa chừng không C15b: 3 đạt · 61 hỏng · 64 ca).
+  Các lần trước: bài 63 ca (soát v1, thêm C1b · C1c · C2c · C30d · C30e; siết C12, C27) → 4 đạt · 59 hỏng; bài 58 ca → 4 đạt · 54 hỏng; bài 56 ca (trước C13b / C13c) → 4 đạt · 52 hỏng.
+  Xanh trên gốc chỉ 4 ca "phải KHÔNG đổi" (K5): C3 (ngưỡng pt 1 · 90 · gia 1 → 200 — gốc chưa kiểm khoá mới nên lưu được), C3b (lưu kiểu cũ
+  5 khoá kèm khoá khác → 200), C13 (giá còn lại = giá bán → không giảm, khách Vàng được hạng), C15b (quầy xem trước dạng /flash cũ → % chung).
+  Trích dòng đỏ trên gốc (đủ mọi nhóm):
+  ✗ C1 lưu A 20 % · B giá còn lại 25.000 → 200; GET /flash mon_gia A pt 20, B gia 25.000 tru 5.000 (30.000 − 25.000), co_giam true  — HTTP 200 · undefined · undefined
+  ✗ C2 pt 91 → 400 CAI_DAT_KHONG_HOP_LE, khoá cũ còn nguyên  — HTTP 200   (cùng pt 0 · 1,5 · "20" · gia 0 · −1 · 1,5 · cả hai · rỗng · số; C2b mảng · không JSON · khoá lạ · số)
+  ✗ C6 quầy A 30.000 − 20 % = 24.000: tinh-thu + POST /orders (giảm 6.000, flash_unit_price 24.000)  — 30000 0
+  ✗ C7 B giá còn lại 25.000: Thường 25.000; cỡ Lớn 35.000 → 30.000 (giữ chênh 5.000)  — 30000 35000
+  ✗ C8 khách hạng Vàng mua A trong Giờ vàng → 24.000, không trừ thêm hạng  — 27000 3000
+  ✗ C9 trùng đợt 15 %: A GV 24.000 < đợt 25.500 → 24.000; B GV 28.000 > đợt 25.500 → 25.500  — 25500 0
+  ✗ C10b Q2 giá lẻ: C 27.010 × 3, 13 % → giảm THEO DÒNG 10.533, tổng 70.497  — 0 81030
+  ✗ C11b đơn App THẬT (phiên kênh App → chốt): A → đơn 24.000  — 30000
+  ✗ C13b chỉ còn B giá còn lại = giá bán → /gio-vang dang_chay false, phan_tram 0, gia_mon []  — (gốc không có gia_mon)
+  ✗ C13c D 40 đ giảm 1 % → không giảm: gia_mon chỉ có A  — undefined · null · 40 0
+  ✗ C15 quầy xem trước (tinh.js) khớp máy chủ: A 24.000 · B Lớn 30.000 · A+T+B 54.600  — 30000 35000 67000
+  ✗ C17 1 phút trước giờ: A uu_dai_gv_sap {24.000, 20, 19:00}  — undefined
+  ✗ C22 /gio-vang: gia_mon [A {20, 24.000}, B {17, 25.000}], phan_tram = cao nhất 20  — 0 undefined
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 62  — PHIEN_BAN: 61
+  ✗ C27 màn khách: chỉ mức riêng (% chung 0) → dang_chay, phan_tram 50, cung_muc false  — {"dang_chay":false}
+  ✗ C28 dải quảng cáo App: khác mức → "⏰ Giờ vàng: tới −50% đến 21:00"  — undefined
+  ✗ C29 tin tự báo: chỉ mức riêng → có tin, {phan_tram} = "50"  — null
+  ✗ C30 phiên tạo 20:55 chốt 21:01 (sau giờ) → 24.000 như lúc tạo  — 30000
+  ✗ C30b phiên tạo 20:59, hết hạn, chốt 21:10 không được; tính lại lúc 21:10 → 30.000  — 30000 409 6→6 30000
+  Ca thêm ở soát v1, dòng đỏ trên gốc:
+  ✗ C1b Giờ vàng TẮT → B { gia 25.000, goc null, tru null }, co_giam false; BẬT lại → B goc 30.000  — undefined undefined · undefined undefined
+  ✗ C1c món cùng khoá: bản đang bán 30.000 + bản đã tắt 50.000 (id sau) → B goc 30.000, tru 5.000
+  ✗ C2c trần mục: 500 mục → 200; 501 mục → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200 · HTTP 200
+  ✗ C12 quầy gửi unit_price 1 / App gửi don_gia 1 → máy chủ tự tính 24.000  — 30000 · 30000
+  ✗ C27 màn khách: … mon = A, B (C không giảm thật → không có)  — {"dang_chay":false}
+  ✗ C30d phiên có kiểm PIN tạo 20:59:59, đồng hồ qua 21:00 lúc kiểm PIN → phiên 24.000, chốt ra ĐÚNG đơn 24.000 (mốc tính giá = tao_luc)  — 30000 {"total":30000,"flash_discount":0}
+  ✗ C30e phiên chuyển khoản tạo 20:58 (24.000), quầy xác nhận tay muộn 23:00 → đơn 24.000, giảm Giờ vàng 6.000  — 30000 {"total":30000,"flash_discount":0}
+  C30d đỏ CẢ trên code phiên 1 (HEAD 953fe4d, trước bản vá giuCho): 60 đạt · 1 hỏng — "Số tiền thanh toán (24.000đ) không khớp tổng đơn hàng thật (30.000đ)."
+  Ca thêm / đổi ở soát v2, dòng đỏ trên gốc:
+  ✗ C27b TrangRanh vẽ thật: khác mức → "Giờ vàng — giảm đến 50%"; cùng mức → "Giờ vàng — giảm 20%"  — ||Xin chào quý khách|| · ||Xin chào quý khách||
+  ✗ C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon) → phiên 24.000, chốt ra ĐÚNG đơn 24.000  — 30000 {"total":30000,"flash_discount":0}
+  ✗ C30g phiên QR tạo 20:59:59 (đồng hồ chạy 2 giây trong lúc tính giá): hạn QR gửi cổng = het_han phiên (21:09:59) ĐÚNG BẰNG; phiên 24.000  — 2027-04-05T21:10:01 1806934201 [1806934201] 30000
+  C30g trên code vòng 1 (đột biến BV-HET-GIAY = đúng dòng hetGiay của vòng 1): ĐỎ. C30f trên code vòng 1 xanh (vòng 1 đã có taoLuc: now) —
+  ca này khoá vế đó: VS-CHI-BO-TAOLUC (bỏ riêng taoLuc) ĐỎ.
+  Ca thêm ở vòng sửa 4 (soát v3), dòng đỏ trên gốc:
+  ✗ C2d gửi MẢNG thật [chuỗi JSON đúng] → 400 CAI_DAT_KHONG_HOP_LE, khoá cũ còn nguyên  — HTTP 200
+  ✗ C5c thẻ Giờ vàng vẽ thật: A giá còn lại = giá bán → "không thấp hơn giá bán 30.000đ"; B → 24.000đ; Áp 50 % → A, B 15.000đ, hết chữ đỏ; có nút Áp  — LỖI Build failed with 1 error:
+  C5c đỏ CẢ trên code vòng 2 (ec898a98, trước khi tách BangGioVang): 66 đạt · 1 hỏng — "Element type is invalid". C2d xanh trên code vòng 2 (vế typeof
+  đã có) — ca khoá vế đó: VS-BO-TYPEOF ĐỎ.
+HEAD (vòng sửa 4): 67 đạt · 0 hỏng. (Soát v2: 65 đạt · 0 hỏng.) (Soát v1: 63 đạt · 0 hỏng; trước soát v1: 58 đạt · 0 hỏng.)
+
+══ Bài CŨ đổi — LUAT §6.7 (danh sách trắng thêm trường phiếu ghi, vẫn so BẰNG) ══
+GỐC 9588a9a — mỗi bài đỏ ĐÚNG ca vừa đổi (bộ khoá gốc thiếu trường mới):
+  thu_KH1.js       157 đạt · 1 hỏng — ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng
+  thu_KHAPI2.js    100 đạt · 1 hỏng — ✗ E3 trường cũ y nguyên (…)
+  thu_KHSP1.js      43 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh, không trường nào khác
+  thu_ANHMON1.js    80 đạt · 1 hỏng — ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (27 khoá …)
+  thu_THONGTINMON1.js 88 đạt · 1 hỏng — ✗ C3 mỗi món ĐÚNG bộ khoá: … + uu_dai_gv_sap (GIOVANG-1)
+  thu_QCAPP1.js    126 đạt · 1 hỏng — ✗ D0 (K5) /gio-vang giữ nguyên cách trả (… 5 trường + gia_mon v62)
+HEAD: mọi bài 0 hỏng (số ca dưới).
+
+══ Bài CŨ đổi — LUAT §6.8 (hành vi đã duyệt đổi: Phần 4 B tách thẻ Giờ vàng) ══
+  thu_GIAODIEN5.js GỐC 9588a9a: 80 đạt · 1 hỏng — ✗ E2c CHỮ không đổi (gốc chưa có CaiDat/GioVang.jsx). HEAD 81 đạt · 0 hỏng.
+
+══ Không sửa bài, sửa MÃ (K8) ══
+  thu_HANCHO1.js M4 đỏ ở lần chạy đầu trên code mới (thẻ Giờ vàng mới không hiện "Máy chủ chậm" + "Thử lại") → GioVang.jsx dùng ThuLai. HEAD 54 đạt · 0 hỏng.
+
+══ Bộ kiểm ══
+  node kiem_tra_truoc_khi_giao.js --day-du (HEAD a36f3487, vòng sửa 4): PASS 243 · FAIL 0 · CẢNH BÁO 2.
+  python3 viec/GIOVANG-1/dot_bien.py (HEAD a36f3487): ĐỐI CHỨNG XANH 67 · 0 — TỔNG 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.
+  Các lần trước: --day-du 953fe4d / 7624ccd7 / 485fe94b PASS 243 · FAIL 0; đột biến 30/30 (58·0) → 35/35 (63·0) → 38/38 (64·0).
+  Bài cũ dò chữ GioVang.jsx sau khi tách BangGioVang: thu_GIAODIEN5.js 81·0 · thu_HANCHO1.js 54·0.
+
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_QCAPP1.js: 127
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81

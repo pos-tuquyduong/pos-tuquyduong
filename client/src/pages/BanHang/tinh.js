@@ -1,3 +1,4 @@
+import { giaGioVangQuay } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -111,18 +112,27 @@ export const nhanDot = (s) => (Number(s?.dot?.pt) > 0 ? `−${s.dot.pt}%` : '');
 /** GIAM-DOT-1 — các dòng "Ưu đãi <tên đợt>" ở phần tiền của giỏ, theo đúng dot[] máy chủ trả (tinh-thu). */
 export const dongUuDaiDot = (mayChu) => (mayChu?.dot || []).map((d) => ({ ten: `Ưu đãi ${d.ten}`, tien: d.so_tien }));
 
+/** GIOVANG-1 — mức Giờ vàng của món `khoa` từ GET /flash: mon_gia[khoa] ({ pt } | { gia, tru }); dạng cũ (không mon_gia) → { pt: percent } nếu món trong danh sách. */
+export function mucGioVang(flash, khoa) {
+  if (!flash) return null;
+  if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;
+  return flash.percent > 0 && flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;
+}
+
 /**
  * gio: [{ sx_product_type, sx_product_id, unit_price, quantity, is_special_group, dot? }]
- * ctx: { flash: {is_flash_now, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
+ * ctx: { flash: GET /flash {is_flash_now, co_giam, mon_gia, percent, product_keys}, hang: {usable,…} } — KHACH-CK-1: không còn chiết khấu riêng của khách.
  * GIAM-DOT-1: dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn giá luật B (chủ quán Q1 — cùng luật chonGioVang máy chủ).
+ * GIOVANG-1: mức TỪNG MÓN (mon_gia) — giá Giờ vàng theo giaGioVangQuay (chép công thức giaGioVang máy chủ); dạng cũ không mon_gia → % chung.
  */
 export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
-  const flashChay = !!(flash && flash.is_flash_now && flash.percent);
+  const mucCua = (m) => mucGioVang(flash, khoaMon(m));
+  const flashChay = !!(flash && flash.is_flash_now && (flash.mon_gia ? flash.co_giam : flash.percent));
   const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
   const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
-  const giaGv = (m) => Math.round(m.unit_price * (1 - flash.percent / 100));
-  const layGv = (m, coHang) => flashChay && flash.product_keys?.includes(khoaMon(m))
+  const giaGv = (m) => giaGioVangQuay(m.unit_price, mucCua(m));
+  const layGv = (m, coHang) => flashChay && giaGv(m) != null
     && (!dotCua(m) || giaGv(m) < giaLuatB(m.unit_price, coHang ? phanTramHang(hang, m.is_special_group) : 0, dotCua(m)));
   const det = datDong(gio);   // TOPPING-1: topping là dòng riêng như máy chủ ghi (Flash / hạng theo chính topping)
   const dinhFlash = det.some((m) => layGv(m, true));   // có dòng lấy Giờ vàng → đơn dính Flash → hạng tắt, xét lại không hạng
