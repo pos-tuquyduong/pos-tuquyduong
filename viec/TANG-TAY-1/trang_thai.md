@@ -440,3 +440,102 @@ Không có thông tin mới nào lấy từ memory (thư mục memory của kho 
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm (bước 6 — lần cuối, HEAD 41597264, cây sạch)
+- `npm test -- --day-du` (chạy riêng, 18.12): `ĐẾM (không đoán):  PASS 244  ·  FAIL 0  ·  CẢNH BÁO 2` · `✓ Qua hết.` · `✓ dist đã commit KHỚP với src hiện tại` ·
+  `✓ bài chạy thật cong_cu/thu_TANGTAY1.js xanh (2.8 s)` · `✓ bài chạy thật cong_cu/thu_CANDUYET2.js xanh`. Hai CẢNH BÁO có sẵn, không ở file của việc này:
+  `! route GET có lệnh ghi (1) — packages.js:201` và `! chú thích trỏ số dòng cứng ≤ 5 — đếm được 6` (server/kho/tinh.js, thu_P20, thu_P26c ×3, thu_THONGBAOKM2).
+- Bài thử của việc: `thu_TANGTAY1.js` 57 · 0 · `thu_CANDUYET2.js` 90 · 0 · `thu_QUYENRA1.js` 77 · 0 (khớp `SỐ CA` trong `bang_chung_do.txt`).
+- Đột biến: 35/35 BẮT (lần chạy đủ) + 2/2 BẮT (vòng sửa 4) — 37 tên.
+
+## Cổng (`node tu_chay/cong.js chay . 35219a3^ HEAD viec/TANG-TAY-1`, HEAD 41597264, cây sạch)
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên (K2, K8 — không nới phép, không sửa `tu_chay/` đóng băng): A13 chạy mỗi lệnh với hạn 900 s (`tu_chay/cong.js` vòng A13, `timeout: 900000`);
+`kiem_tra_truoc_khi_giao.js` in kết quả một lần ở cuối → bị ngắt thì đuôi RỖNG. Đo chạy riêng ngay sau, không gì chạy song song: 10:27:59 → 10:45:23 =
+1.044 s > 900 s, kết quả `PASS 244 · FAIL 0 · CẢNH BÁO 2` · `✓ Qua hết.` → quá giờ, không phép nào hỏng (bài của việc này góp 2,8 s). Cùng khuôn đã ghi ở
+DON-THU-2, SDC-MA-1, KHO-2c, KENH-1b. Mọi phép khác của cổng (A11 đỏ gốc / xanh HEAD, A12, A16, A17, A19, A20…) không báo ✗. Cổng trên GitHub (cong.yml) là
+phép đo cuối.
+
+## Chủ quán thử tay trên điện thoại (LUAT §6.4)
+1. Đăng nhập CHỦ QUÁN → Khách → chọn một khách có tài khoản → nút **Tặng** → chọn Điểm, nhập 10, lý do "khách quen" → nhập PIN → báo đã tặng. Mở App
+   của khách đó: lịch sử điểm có dòng "+10 · Quán tặng" (không thấy lý do).
+2. Đăng nhập QUẢN LÝ chưa được bật ô "Tặng điểm / voucher tay" → Khách → Tặng → nút là "Gửi chủ quán duyệt" → gửi. Chủ quán vào Việc → duyệt → điểm vào khách.
+3. Chủ quán → Cài đặt → "Tặng tay tối đa (điểm mỗi lần)" đặt 50 → thử tặng 60 điểm: bị báo vượt trần. Đối soát hôm nay có khối "Quán tặng" (số lần · điểm · voucher).
+
+## Báo cáo 7 mục
+```
+VIỆC:        TANG-TAY-1 — Tặng điểm / voucher tay cho khách (có quyền thì làm thẳng, không có quyền thì gửi chủ quán duyệt)
+ĐÃ SỬA:      server/nang_cap/098_tang_tay.js (mới) — chỉ mục ux_yeu_cau_cho_tang: một yêu cầu tặng chờ mỗi khách
+             server/viec/tinh.js:24 — loại tang_tay (quyền tang_tay, chỉ chủ quán duyệt); :28 LOAI_LAM; cachLam (owner → pin, quản lý có ô → mật khẩu,
+               còn lại xin); :94 moTa; :122 KHOA_TRAN_TANG + TANG_TAY + tranHopLe + kiemTang (lý do 3–100 ký tự, số điểm nguyên > 0)
+             server/viec/tangTay.js (mới) — :30 kiem (SĐT chuẩn hoá, khách có tài khoản, trần đọc CSDL, mẫu bat = 1); :46 lam (ghi điểm 'quan_tang'
+               / phatVoucher nguồn quan_tang + json_set nhật ký — trên tx)
+             server/viec/duLieu.js — kiemThan / kiemViec / lamViec nhánh tang_tay; cachLamLoai (ô quyền); xinViec tuLam phải BẰNG cachLamLoai (403)
+             server/viec/duong.js:93-100 — cổng QUYEN_TANG tra daGhi TRƯỚC quyền; :108 tuLam mat_khau | pin (pin chỉ loại có ô quyền); :116 quyền trước PIN
+             server/routes/settings.js:191-195 — khoá tang_tay_* chỉ chủ quán, chỉ KHOA_TRAN_TANG hợp lệ
+             server/utils/danhSachQuyen.js:22 — ô tang_tay mặc định tắt · server/utils/xoaTaiKhoan.js:257 — từ chối yêu cầu tặng chờ khi xoá tài khoản
+             server/utils/doiSoat.js:241-248 — khối "Quán tặng" (qt, qt_ds) · server/database.js:1286 — gieo trần mặc định 100
+             cong_cu/gia_lap/bat_bien.js:293 — I8 nhận dòng quan_tang (không đơn, dương)
+             client/src/components/TangKhach.jsx (mới) · pages/Customers.jsx:396,407 nút + panel Tặng · components/DoiSoat.jsx:273 khối Quán tặng ·
+               pages/Settings.jsx:115,449 ô trần (chỉ chủ quán) · client/dist build index-CZS__NOb.js
+             HOP_DONG_API_KH.md — PHIEN_BAN 62 (đầu file + khối máy đọc), Ghi chú v62, nhật ký v62
+BÀI THỬ:     chạy trên bản chưa vá (98a6fd0) → ĐỎ: thu_TANGTAY1 6 đạt · 51 hỏng; thu_CANDUYET2 88 · 2 (C1a, C4); thu_QUYENRA1 75 · 2 (T1c) —
+             bang_chung_do.txt; sau khi vá → XANH 57 · 0 / 90 · 0 / 77 · 0. Đột biến 37/37 BẮT, đối chứng xanh.
+ĐÃ RÀ K4:    grep "loai IN ('chinh_vi', 'kim_cuong'" server → 1 chỗ (xoaTaiKhoan.js) đã thêm tang_tay; grep cổng quyền trước route có ma_gui
+             trong server/viec/duong.js → 2 (QUYEN_HUY không dùng ma_gui; QUYEN_TANG đã tra daGhi trước); grep "type" pos_point_transactions → 8 chỗ, đều
+             lọc theo order_id / không phân biệt loại (dòng tặng order_id NULL); grep tinh.cachLam → 1 chỗ gọi; grep 'tang_tay_' client PUT /settings
+             → chỉ Settings.jsx. Chỗ cùng khuôn NGOÀI việc: wallets.js:200 (Phát hiện); 6 neo CAN-DUYET-2 (Phát hiện); nhãn tiếng duyet_tien (Phát hiện).
+CHƯA KIỂM:   - Màn (TangKhach, HoiPin PIN / mật khẩu, câu vàng khi trùng mã, lưới nút, ô trần) chỉ dò nguồn (T1–T4) — chưa ai bấm thật trên điện thoại.
+             - Turso thật: tính nguyên khối của đường ĐIỂM chưa có ca rollback riêng (VS-mot-gd bắt nhờ khoá ghi libsql file, có thể là BUSY).
+             - Lúc duyệt không kiểm lại trần và đọc lại mẫu voucher (theo kế hoạch đã duyệt) — mẫu sửa giữa chừng thì voucher theo giá trị mới (Phát hiện).
+             - Cổng A13 đỏ vì quá giờ 900 s trên máy mây (đo riêng 1.044 s, xanh) — cổng GitHub là phép đo cuối.
+             - Thư báo App KH v62 chưa gửi (ngoài Phạm vi — nội dung ở Phát hiện).
+GIT:         41597264 TANG-TAY-1: trang_thai — soát vòng 3, vòng sửa 4, soát bảo mật ĐẠT
+             20ae0e20 TANG-TAY-1: thêm 2 đột biến VS-pin-moi-loai, VS-cong-ca-xin (vòng sửa 4)
+             (+ commit ghi mục này; push `git push -u origin viec/TANG-TAY-1`)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm từng mục (phiếu 6 mục):
+1. Nút Tặng / Điểm hoặc Voucher mẫu đang bật / lý do bắt buộc / khách có tài khoản — ca T1, T2, N1b, N1c, N1d, N3a; đột biến BV-nut-tang, VS-xac-nhan-mot-kieu.
+2. Quyền mới mặc định tắt; chủ quán PIN; quản lý có ô dùng mật khẩu; người khác xin; chỉ chủ quán duyệt; duyệt chạy cùng hàm ghi — ca N2a–N2i, N2d2, K5e;
+   đột biến BV-quyen, VS-nv-lam-thang, BV-pin, VS-ql-duyet, BV-duyet-ghi, VS-pin-moi-loai, VS-cong-ca-xin.
+3. Một giao dịch, nhật ký (ai làm / ai duyệt / lý do / getNow), ma_gui, trần ở Cài đặt chỉ chủ quán — ca N2b, N3c, N3d, N3e, N3f, N3i, N3j, N3k, T4
+   (rollback riêng đường điểm: CHƯA KIỂM — ghi trên).
+4. Đối soát "Quán tặng" ngày / tuần / tháng — ca N4a, N4a2, N4b, T3; đột biến BV-khoi-doi-soat.
+5. Khách thấy "Quán tặng", không thấy lý do, không thấy dòng khách khác; nguồn voucher; PHIEN_BAN 62 — ca N5a–N5d; bài hợp đồng trong npm test xanh.
+6. Hạn điểm theo luật hạn, không gắn đơn, không bị thu khi huỷ / hoàn đơn, I8 — ca N6a–N6g; đột biến BV-i8, BV-xoa-tk.
+→ 6/6 mục có bằng chứng.
+
+## Bài học
+Sự cố của việc: soát vòng 1 bắt cổng quyền chặn lệnh đã ghi (gửi lại sau khi tắt quyền → 403); đột biến BV-khach-xoa SỐNG (vế thừa), VS-nv-lam-thang
+SỐNG (luật nằm hai chỗ), BV-cong-route HỎNG (neo cũ); bộ kiểm toàn kho bắt khối máy đọc hợp đồng còn 61; kho nông làm 3 phép git "không đo được"; câu
+Phát hiện sai file đi qua 2 vòng soát; cổng A13 quá giờ; người gác chặn một số dạng lệnh ([CC-LA] memory_list / WrapUp, [B-BIMAT-CHU], [B-CD-VITRI],
+[GIT-TUYCHON], [SED-I], [B-CHUONGTRINH] pgrep / time, [B-PHANTICH], [B-MANOI] script chép báo cáo có tên file bảo vệ).
+
+KHOÁ (ngoài Phạm vi trừ mục 3 — đề xuất, máy không tự làm):
+1. Phép neo đột biến cũ: mở rộng `viec/HOC-2b/kiem_neo.py` ra MỌI `viec/*/dot_bien.py` (hoặc phép cổng) — "neo khớp ở gốc mà rữa ở HEAD → đỏ, hoặc bắt
+   ghi Phát hiện". Ca đỏ: nhánh này (6 neo CAN-DUYET-2 chết im lặng).
+2. Ca / phép "cổng quyền middleware gắn trước route có motLan / daGhi phải tra daGhi trước": một ca gửi lại cùng mã sau khi tắt quyền cho từng route
+   ghiTien. Ca đỏ: `server/routes/wallets.js:200` (topup_balance) hôm nay.
+3. (Trong Phạm vi — ĐÃ làm) ca N3k, N3a2, N2d2 và đột biến BV-tra-ma-truoc-quyen, BV-than-truoc-pin, VS-de-biet-tat, VS-pin-moi-loai, VS-cong-ca-xin.
+4. Cổng A13 in "quá giờ" thay vì đuôi rỗng khi lệnh bị ngắt (đề xuất đã có ở CO-LY-1 — lặp lại lần nữa ở việc này; `tu_chay/` đóng băng → làm sau).
+NGUYÊN TẮC (đề xuất `KHUON_LOI.md`):
+1. K4 — Thêm một loại vào bảng cấu hình chung (`LOAI`) thì rà MỌI bảng phụ theo cờ của loại: nhãn tiếng `am` (amThanh.js), chú thích chỉ mục chống trùng,
+   màn suy từ `khoaAiDuyet`, phép "đã đổi từ lúc xin" (SO_DU_DA_DOI / HANG_DA_DOI) của loại anh em. Đã gây: ba chỗ sót qua hai vòng soát ở TANG-TAY-1.
+2. K3 — Đột biến "một giao dịch" trên libsql dạng file không phân biệt rollback với khoá BUSY: dựng lỗi TẤT ĐỊNH sau câu ghi (TRIGGER RAISE(ABORT)),
+   không được thì ghi CHƯA KIỂM. Đã gây: VS-mot-gd bắt ở N2b nhưng không chứng minh rollback đường điểm.
+3. K1 — Câu Phát hiện / hồ sơ trích file:dòng chép từ báo cáo soát phải grep lại trước khi ghi. Đã gây: "diemThat.js" (thật là orders.js
+   `diemTheoCauHinh`) đi qua 2 vòng soát.
+4. K4 — Tối ưu "chỉ vai trò X mới đọc ô quyền" lặp lại luật vai trò ở chỗ thứ hai → luật nằm hai chỗ, đột biến một chỗ SỐNG. Một luật một hàm (`tinh.cachLam`).
+   Đã gây: VS-nv-lam-thang SỐNG ở vòng 1b, đã hoàn.
+BỎ:
+1. Kho nông (3 phép git "không đo được") — skill bước 1.3 đã có `--unshallow`; lần này máy chỉ chạy muộn. Không cần khoá mới.
+2. Khối máy đọc hợp đồng còn `"phien_ban": 61` — bộ kiểm hợp đồng đã bắt đúng (khoá sẵn có làm việc).
+3. Người gác chặn các dạng lệnh trên — người gác làm đúng việc; máy đổi cách gọi (script trong nháp, Edit), không lách.
+
+HEAD ĐÃ KIỂM: 41597264
