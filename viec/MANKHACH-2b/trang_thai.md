@@ -418,3 +418,118 @@ Neo đổi theo code: BV-KHONG-BAO-THU (dòng `bao` mới). Kết quả `python3
 BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (`/soat-bao-mat`, lần 1 — 18.12)
+Bước 2: một subagent độc lập, chỉ đọc, nhận lời nhắc gốc + "Tiền lệ của kho này"; nộp bằng `SubagentHandback`. Số lỗ hổng trước lọc: 0 → không cần
+bước 3 (lọc); sau lọc: 0. Báo cáo chép nguyên văn:
+
+**Không tìm thấy lỗ hổng nào** (nhánh `viec/MANKHACH-2b`, mốc 6f4e7ffa^..HEAD, chỉ soát diff `server/` + `client/src/`).
+
+Đã soát và loại theo bộ lọc FALSE POSITIVE (mỗi điểm kèm file:dòng vừa đọc):
+
+1. **Route mới `POST /quay/thu`** (`server/routes/man-khach.js:47`) — có `authenticate` (JWT nhân viên), cùng khuôn `/quay/gio` (dòng 46). Không mở công khai.
+   Một nhân viên đổi được bước thu của `quay_id` khác — nhưng đó là khuôn có sẵn của `/quay/gio`/`/quay/phien`, nhân viên là người tin cậy, và chỉ đổi
+   HIỂN THỊ; không phải lỗi mới.
+2. **Đường tiền** (`server/utils/manKhach.js` `baoThu` ~465–492, `dungBuocThu` ~453–462): không ghi tiền / đơn / phiên — chỉ bộ nhớ (`boNhoThu`).
+   `phai_tra` / `lam_tron` / `tien_thua` do máy chủ tự tính (`dungTuThan` → `taoDon` chế độ `chiTinh` → `tienMatThu`, `server/utils/giuCho.js:42-44`),
+   không nhận số tiền nào từ màn khách. `khach_dua` từ quầy chỉ để hiển thị/trừ ra "Trả lại", được kiểm số nguyên 0…1e9 (dòng 472–473); chốt phiên
+   (`chotPhien`, `giuCho.js:185-189`) vẫn tự tính lại. Tính `taoDon` với thân tuỳ ý đã có sẵn qua `POST /tinh-thu` (`orders.js:1664`) — không thêm bề mặt
+   mới. (`chiTinh` "không ghi gì" theo chú thích `orders.js:209` — chưa tự lần từng nhánh ghi 930–1078.)
+3. **Lộ dữ liệu ra màn khách**: `dungCamOn` (~437–445) đọc `pos_orders` theo `p.order_id` của phiên gắn quầy đã ghép; quầy lấy từ khoá
+   (`canKhoaMan` → `req.manKhach.quay_id`, `man-khach.js:62`), không từ tham số. Từ `dungMaNhanDiem` (`server/routes/hoaDon.js:72-97`) chỉ lấy
+   `tien_thua` + `het_han_luc` — trường `ma` (mã bill) KHÔNG trả ra. Bước tài khoản trước PIN chỉ trả hoá đơn + `cho_pin`, không số dư / số trừ
+   (dòng 457). `ten_khach` theo cài đặt `man_khach_hien_ten` như cũ; `phone` không ra màn khách (chỉ làm cờ `vao_tk`).
+4. **SQL / XSS**: `tenDongRieng` (~390–398) dùng truy vấn tham số `?`; `so_thang` qua `Number()`. `ManThu.jsx` / `ManCamOn` vẽ bằng text React,
+   không `dangerouslySetInnerHTML`.
+5. **Máy khách** (`BanHangMoi.jsx`, `ThuTien.jsx`, `tinh.js`, `MaGhep.jsx`, `api.js`): chỉ gọi qua `utils/api.js`, không `fetch` trần; theo tiền lệ 8
+   máy khách không phải nơi kiểm quyền.
+
+Không đụng: mã ghép, khoá màn khách (`xacThucKhoa`), giới hạn số lần sai `/ghep`. Không có webhook mới.
+
+CHƯA KIỂM (người soát): chỉ đọc code, không chạy thử khai thác; chưa đọc thân `taoDon` để tự xác nhận `chiTinh` không có nhánh ghi CSDL trước dòng 1078 —
+dựa vào chú thích dòng 209 và việc `/tinh-thu` đang dùng sẵn chế độ đó.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm cuối (sau vòng sửa 4 + soát bảo mật, 18.12)
+- `npm test -- --day-du`: PASS 242 · FAIL 0 · CẢNH BÁO 2 (mã thoát 0); `node kiem_tra_truoc_khi_giao.js --day-du`: "✓ dist đã commit KHỚP với src hiện tại".
+- `node cong_cu/thu_MANKHACH2b.js`: 82 đạt · 0 hỏng (gốc 4b8fe47: 13 đạt · 69 hỏng). `node cong_cu/thu_QUAYUI1.js`: 63/63 ĐẠT.
+- `bash ban_mau_pos/chay_thu.sh`: TỔNG 395 đạt · 0 hỏng (số phép chỉ tăng).
+- `python3 viec/MANKHACH-2b/dot_bien.py`: 3 đối chứng xanh (13 / 82 / 41); 55 đột biến BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Báo cáo 7 mục
+
+```
+VIỆC:        MANKHACH-2b — màn khách hiện hoá đơn khi bắt đầu thu (mọi cách trả; tiền mặt: Phải trả đã tròn + Làm tròn, Khách đưa / Trả lại,
+             tiền thừa vãng lai không mã); lúc giỏ giữ tổng chưa tròn; bản mẫu cập nhật.
+ĐÃ SỬA:      server/utils/manKhach.js:160 tenDongRieng (tên dòng gift / nạp / thẻ hội viên); :252 dungCamOn (khách đưa · trả lại · tiền thừa + hạn,
+               KHÔNG mã bill); :264 boNhoThu + :268 dungBuocThu (hoá đơn + cach; tiền mặt phai_tra / lam_tron qua giuCho.tienMatThu — cùng hàm phiên);
+               :280 baoThu (ghi khach_dua TRƯỚC await, tính lại khi lần trước hỏng / quá SONG_GIAY); :239 trangThai ưu tiên QR → cảm ơn → thu → voucher → rảnh
+             server/routes/man-khach.js:47 — POST /quay/thu (authenticate, JWT nhân viên)
+             client/src/pages/BanHang/tinh.js:394 buocThuManKhach · :402 BUOC_THU_TRONG · :403 buocThuTheoKhoa · buocConDung (lọc hai chiều theo số trừ thật)
+               · :408 NHIP_BAO_THU_MS 4000 < SONG_GIAY
+             client/src/pages/BanHang/BanHangMoi.jsx:109 state buocThu · :258 bỏ bước ngay khi khoá giỏ đổi · :259 buocGui · :267 nhắc lại mỗi 4 giây;
+               chayPhien chỉ báo phiên khi có ghép màn khách
+             client/src/pages/BanHang/ThuTien.jsx:28 bao(): báo lần chạm (tờ / Đúng tiền / Số khác / phím / Trừ tài khoản), trongTK = số trừ thật
+             client/src/pages/ManKhach/ManThu.jsx (ManHoaDon tiền mặt / tài khoản trước PIN + ManCamOn), ManChay.jsx, MaGhep.jsx (baoThu qua goi()),
+               client/src/utils/api.js (manKhachApi.baoThu) · client/dist build lại (index-BQy2govp.js)
+             ban_mau_pos/ban_mau_pos.html + DAC_TA.md + thu/thu_mankhach.js (khung "Màn khách", Q4) · kiem_tra_truoc_khi_giao.js +1 bài chạy thật
+BÀI THỬ:     cong_cu/thu_MANKHACH2b.js (82 ca) — chạy trên gốc 4b8fe47 → ĐỎ 13 đạt · 69 hỏng (A1–A10b hàm chưa có, B* ThuTien không báo, C* route
+             404 / không có che_do thu, D* không có nhánh vẽ, E* dây nối); sau vá → XANH 82/0. Mỗi vòng sửa: bài đỏ TRƯỚC (vòng 1: 64/8, vòng 2: 77/2,
+             vòng 4: 80/2). cong_cu/thu_QUET2b.js 41/0 (sửa theo hành vi chủ quán duyệt — có SỐ CA). ban_mau_pos/thu/thu_mankhach.js 13/0.
+             55 đột biến VS-/BV- BẮT hết, có đối chứng.
+ĐÃ RÀ K4:    grep "tienMatThu\|lamTronTienMat" server/ → màn khách gọi đúng hàm phiên (giuCho.js:42), không chép công thức · grep "datLaiCach\|batDauDonMoi\|
+             hoanTat" BanHangMoi.jsx → mọi chỗ đặt lại được phủ bằng khoá giỏ (buocThuTheoKhoa) thay vì vá từng chỗ · grep vị từ "đang trừ tài khoản"
+             (cachTra==='tai_khoan' / soDuDung+soDuMeDung>0) → 3 nơi (ThuTien bao, buocGui, thu() hỏi PIN) nay cùng một vị từ · grep "await" trong baoThu
+             → mọi trường đầu vào ghi trước await, sau await chỉ ghi B.hien · grep "ma\b" đường cảm ơn → mã bill không ra (C10c).
+CHƯA KIỂM:   - Không thử trên máy tính bảng / điện thoại thật, không chạy trình duyệt: phần vẽ thử bằng renderToStaticMarkup + ThuTien bằng khung React tối giản.
+             - E3b, E5, E7, E8 là phép dò chuỗi trên BanHangMoi.jsx: dây nối BanHangMoi (khoá giỏ, nhịp 4 giây, buocConDung) KHÔNG được chạy thật; chỉ
+               các hàm thuần nó gọi (A8–A10b) có ca chạy.
+             - Bỏ phép canh `lan` (vòng 2): tranh chấp "lần tính HỎNG về muộn đè lần tính sau đã thành công" không dựng lại được — hậu quả chỉ hiển thị
+               (màn về giỏ ≤ 1 nhịp 4 giây rồi tự lành), không đụng tiền.
+             - Thứ tự hai yêu cầu null / thu từ quầy về máy chủ lệch nhau (mạng) không dựng lại.
+             - Khoá PIN 15 phút: màn khách vẫn hiện "Mời nhập PIN" (không có chữ "hết tiền", không số dư) — nhập PIN trên màn khách là MANKHACH-2c (Q2 = E1).
+             - Soát bảo mật: người soát chưa tự lần thân taoDon để xác nhận chế độ chiTinh không ghi CSDL (dựa chú thích orders.js:209 + /tinh-thu dùng sẵn).
+             - Chưa thử trên Turso thật / Render (bài thử dùng kho file: tạm).
+GIT:         (xem dòng git log ở cuối mục này sau commit báo cáo)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (6/6 có bằng chứng)
+1. Hoá đơn mọi cách trả, không SĐT / số dư / điểm — C1b, C12b (không lộ SĐT / tên / số dư / khoá), C4 (gift card), C5 · C5b · D10 (tài khoản), C7d · C7e
+   (dòng giảm), C8 · D5 (CK/QR), C12 · D9 (kết hợp ví + tiền mặt), C20 (thẻ hội viên), C7f · D11 (phí giao); đột biến BV-MAN-TK-BO-HOA-DON, BV-MAN-TM-BO-HOA-DON,
+   BV-BUOC-BO-GIAM, BV-BUOC-BO-PHI-GIAO.
+2. Tiền mặt — C7b · D1 (Phải trả 43.000 + Làm tròn +750, cùng tienMatThu), C2 · C2b · D2 (Khách đưa / Trả lại, không chữ "thối"), D3 · C10 · C10b · C10c · D6
+   (tiền thừa vãng lai + hạn HH:mm = giờ trên bill, KHÔNG mã), C15 (khách đưa sai → 400), D11 · C7f (số tính tay đúng luật làm tròn).
+3. Lúc giỏ tổng chưa tròn — C7 (42.250, không phai_tra / lam_tron), C7c (bỏ bước → về giỏ), A1 · A2 · A2b · A6 · B7 · B8 (chưa chạm tờ / CK → không bước thu).
+4. Tài khoản một phần — C5b (không lộ số dư 31.337, còn lại 11.413), C12 (11.413 → 12.000, +587 vào TK), D9 (thứ tự "Trừ tài khoản −31.337đ" rồi tiền mặt),
+   D7 (trả đủ TK, sau chốt), B10 · A10 · A10b (vị từ số trừ thật).
+5. PIN — giữ nguyên của QUET-2 (thu_QUET2b.js 41/0); trước PIN chỉ "Thanh toán bằng tài khoản — mời nhập PIN" + hoá đơn, không số dư (C5, D4, Q5 b); "Trừ
+   tài khoản −X" chỉ sau PIN (D7, Q3). Nhập PIN trên màn khách → MANKHACH-2c (Q2 = E1).
+6. Bản mẫu — ban_mau_pos/thu/thu_mankhach.js 13/0; chay_thu.sh TỔNG 395 đạt · 0 hỏng.
+
+### Chủ quán thử tay (máy tính bảng màn khách đã ghép + điện thoại / máy quầy)
+1. Khách vãng lai, giỏ 1 món lẻ (vd 42.750): màn khách hiện tổng chưa tròn. Bấm "Tiền mặt" → chạm tờ 50.000 → màn khách hiện hoá đơn, "Phải trả 43.000đ",
+   "Làm tròn (tiền mặt) +250đ", "Khách đưa 50.000đ", "Trả lại 7.000đ". In → màn "Cảm ơn" có câu tiền thừa + giờ hạn, KHÔNG có mã.
+2. Đang ở bước thu, thêm một món ở quầy → màn khách quay về giỏ ngay (tổng chưa tròn).
+3. Khách có tài khoản: bấm "Trừ tài khoản" → màn khách hiện hoá đơn + "Thanh toán bằng tài khoản — mời nhập PIN", KHÔNG có số dư.
+
+## Bài học
+Sự cố của việc: 3 lần soát độc lập KHÔNG ĐẠT (4 + 2 + 3 lỗi, đều bắt được bằng ca đỏ trước); `npm test` đỏ 1 lần (thu_QUAYUI1 B4b khoá thân datLaiCach);
+2 neo đột biến cũ lạc sau khi sửa code; bài thử sập trên gốc ở C19 (gọi hàm chưa có); người gác chặn: B-PHANTICH (lệnh ghép sau chạy script),
+B-CD-VITRI (`mkdir … && cd … && cp`), B-BIMAT-CHU (sửa bài thử có cụm bí mật bằng bash), CC-LA (công cụ memory / WrapUp ngoài danh sách).
+
+- **KHOÁ 1** (đã làm, trong Phạm vi): "lần chạm cuối" của quầy gắn KHOÁ giỏ bằng hàm thuần `buocThuTheoKhoa` + ca A8–A9c (đơn mới cùng giỏ → null; giỏ đổi
+  rồi quay về → null) + đột biến VS-KHOA-GIU-BUOC / BV-KHOA-THEO-KHOA. Lý do: soát lần 1 bắt bước cũ sống lại ở đơn sau.
+- **KHOÁ 2** (đã làm): một vị từ "đang trừ tài khoản" = số trừ thật, khoá bằng A10 · A10b · B10 + VS-TK-/VS-TM-KHONG-KIEM-TRU · BV-TT-TRU-THAT. Lý do: lỗi lặp
+  hai lần (soát 2 và 3) ở cùng trạng thái.
+- **KHOÁ 3** (đã làm): mục nghiệm thu nhiều thành phần ("món, giảm, tổng, cách trả") → đột biến xoá TỪNG thành phần ở MỖI màn (BV-BUOC-BO-GIAM,
+  BV-BUOC-BO-PHI-GIAO, BV-MAN-TK-/TM-BO-HOA-DON). Đề xuất ngoài Phạm vi: `tu_chay` / mẫu kế hoạch nhắc "mỗi thành phần nghiệm thu một đột biến" — chat soát duyệt.
+- **NGUYÊN TẮC 1 (K4, đề xuất thêm ví dụ vào KHUON_LOI.md — ngoài Phạm vi):** luật sẵn có "MỘT vị từ cho cả 'có gì để làm' và 'làm'" (BAN-HANG-1) lại bị vi phạm:
+  ThuTien `cachTra==='tai_khoan'` ≠ `thu()` `soDuDung+soDuMeDung>0` (khách con ví riêng 0, ví mẹ chưa Dùng). Thêm ví dụ MANKHACH-2b + "liệt kê đủ tổ hợp ví".
+- **NGUYÊN TẮC 2 (K3, đề xuất):** bỏ một phép canh vì "thừa" chỉ được khi cơ chế thay thế đã có ca khoá (đột biến gỡ cơ chế đó phải BẮT) — vòng 2 bỏ `lan`
+  dựa vào hai nhánh tính lại chưa có ca (soát 3 bắt). Đã gây / Dấu hiệu: "phép này thừa vì đã có X" / Chặn: chỉ ra ca + đột biến của X.
+- **NGUYÊN TẮC 3 (K3, đề xuất gộp vào mục 11.11 "so với SỐ TÍNH TAY"):** số giả trong ca VẼ cũng phải đúng luật nghiệp vụ (D11 bản đầu: vãng lai 66.250 → "phải trả
+  67.000 · làm tròn +750 · tiền thừa 750" trái luật lẻ 250 tròn xuống, vẫn xanh). Gộp, không thêm mục mới (giữ khuon_loi_toi_da).
+- **BỎ 1:** neo đột biến lạc sau khi sửa code — cổng A18 / LẠC đã bắt, không cần luật mới.
+- **BỎ 2:** các lần người gác chặn (B-PHANTICH, B-CD-VITRI, B-BIMAT-CHU, CC-LA) — luật đã có và đã làm theo hướng dẫn; lỗi thao tác của máy, không phải lỗ luật.
