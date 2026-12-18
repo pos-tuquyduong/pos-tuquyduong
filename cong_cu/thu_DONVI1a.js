@@ -67,6 +67,7 @@ async function main() {
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
   const db = require(path.join(GOC, 'server', 'database.js'));
   const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
   await db.initDatabase();
@@ -80,6 +81,7 @@ async function main() {
   app.use('/api/pos/orders', require(R('orders.js')));
   app.use('/api/pos/wallets', require(R('wallets.js')));
   app.use('/api/pos/settings', require(R('settings.js')));
+  app.use('/api/pos/backup', require(R('backup.js')));
   const tt = require(R('thanh-toan.js'));
   app.use('/api/pos/thanh-toan', tt);
   app.use('/api/sepay/webhook', tt.webhookSepay);
@@ -380,6 +382,25 @@ async function main() {
     const moi = await donMoi();
     k('D8 không đơn nào thiếu hộ (mọi đơn tạo sau nâng cấp có ho_id 1 hoặc 2)', moi && !moi.loi
       && (await dem('SELECT COUNT(*) AS n FROM pos_orders WHERE ho_id IS NULL OR ho_id NOT IN (1, 2)')) === 0, js(moi));
+
+    // D9: xác nhận tay phiên CK của khách mà hàng thật mất trước lúc xác nhận (thanh-toan.js hoanTayHetHang) → tiền vào ví mang hộ của PHIÊN
+    const sp2 = await mot('SELECT * FROM pos_products WHERE is_active = 1 AND id <> ? ORDER BY id LIMIT 1', [sp.id]);
+    await db.run('UPDATE pos_products SET price = 30000, ton_gan_nhat = NULL WHERE id = ?', [sp2.id]);
+    const kh9 = await khach();
+    luc('11:59:00');
+    const p9 = (await goi('POST', '/pos/thanh-toan/phien', { don: { items: [{ product_id: sp2.id, sx_product_type: sp2.sx_product_type, sx_product_id: sp2.sx_product_id,
+      quantity: 1 }], customer_phone: kh9.sdt, customer_name: 'K9' }, cach: 'ck_tay' })).j.phien || {};
+    const lo = await mot('SELECT id FROM kho_lo WHERE san_pham_id = ? ORDER BY id DESC LIMIT 1', [sp2.id]);
+    const con = Number((await mot(`SELECT COALESCE(SUM(d.so_luong), 0) AS n FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
+      WHERE d.lo_id = ? AND p.trang_thai = 'da_duyet' AND p.loai <> 'DH'`, [lo?.id]))?.n || 0);
+    const idPs = Number((await db.run(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc, nguoi_duyet, duyet_luc, su_co)
+      VALUES ('PS', 'DV1A-PS-1', 'da_duyet', 'thu', ?, 'thu', ?, 'hong')`, [getNow(), getNow()])).lastInsertRowid);
+    await db.run("INSERT INTO kho_phieu_dong (phieu_id, san_pham_id, lo_id, so_luong, loai) VALUES (?, ?, ?, ?, 'phat_sinh')", [idPs, sp2.id, lo?.id, -con]);
+    luc('12:00:30');
+    const x9 = await goi('POST', `/pos/thanh-toan/phien/${p9.id}/xac-nhan-tay`, { ly_do: 'khách chuyển khoản QR tĩnh' });
+    const vi9 = await mot("SELECT ho_id, amount FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'topup' ORDER BY id DESC LIMIT 1", [kh9.sdt]);
+    k('D9 phiên CK tay tạo 11:59 (hộ 1), hàng mất, xác nhận tay 12:00:30 → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ của PHIÊN (hộ 1)',
+      x9.status === 400 && x9.j.hoan?.vao_vi === p9.con_lai && vi9?.amount === p9.con_lai && vi9?.ho_id === 1, `${moTa(x9)} ${js(x9.j.hoan)} ${js(vi9)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -395,6 +416,36 @@ async function main() {
     luc('09:00:00');
     const e2 = await taoPhien('payos');
     k('E2 09:00 (hộ 1) tạo phiên QR → 200, có QR như cũ (K5)', la(e2, 200) && !!e2.j.phien?.qr, moTa(e2));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[F] sao lưu — khôi phục tệp cũ KHÔNG đổi hộ đang bán (lịch / hộ mặc định / đổi tay giữ nguyên), bảng hộ không ghi đè vào máy đang bán');
+  await chay('F', async () => {
+    const khoaHo = async () => js(await db.query("SELECT key, value FROM pos_settings WHERE key IN ('ho_lich', 'ho_mac_dinh', 'ho_doi_tay') ORDER BY key"));
+    const truoc = await khoaHo();
+    const tep = (trang) => {
+      const wb = XLSX.utils.book_new();
+      for (const [ten, dong] of trang) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dong), ten);
+      const f = new FormData();
+      f.append('file', new Blob([XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })]), 'sl.xlsx');
+      return f;
+    };
+    const luc0 = getNow();
+    const f1 = tep([['Cài đặt', [{ key: 'ho_lich', value: '[]', updated_at: luc0 }, { key: 'ho_mac_dinh', value: '2', updated_at: luc0 },
+      { key: 'ho_doi_tay', value: js({ ho: 2, het_luc: '2999-01-01T00:00:00' }), updated_at: luc0 }, { key: 'store_slogan', value: 'thử DV1A', updated_at: luc0 }]]]);
+    const r1 = await goi('POST', '/pos/backup/restore', undefined, tkChu, { tho: f1 });
+    const slogan = (await mot("SELECT value FROM pos_settings WHERE key = 'store_slogan'"))?.value;
+    k('F1 khôi phục tệp có trang Cài đặt (máy đang bán) → 200, khoá khác về theo tệp, còn lịch / hộ mặc định / đổi tay GIỮ NGUYÊN giá trị đang dùng',
+      r1.status === 200 && slogan === 'thử DV1A' && (await khoaHo()) === truoc && truoc.includes('ho_lich'), `${moTa(r1)} · ${slogan} · ${truoc} → ${await khoaHo()}`);
+    imLang();
+    const x = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + tkChu } }).finally(noiLai);
+    const wb = x.status === 200 ? XLSX.read(Buffer.from(await x.arrayBuffer()), { type: 'buffer' }) : null;
+    const dongHo = wb?.Sheets['Hộ kinh doanh'] ? XLSX.utils.sheet_to_json(wb.Sheets['Hộ kinh doanh']) : [];
+    const f2 = tep([['Hộ kinh doanh', [{ id: 2, ten_ho_kd: 'HỘ GHI ĐÈ', dang_dung: 1, tao_luc: luc0 }]]]);
+    const r2 = await goi('POST', '/pos/backup/restore', undefined, tkChu, { tho: f2 });
+    k('F2 "Sao lưu toàn bộ" có trang Hộ kinh doanh (hộ 2); khôi phục trang đó vào máy đang bán → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, tên hộ không đổi',
+      dongHo.some((h) => Number(h.id) === 2) && la(r2, 400, 'KHOI_PHUC_TRANG_TIEN_BI_CHAN')
+      && (await mot('SELECT ten_ho_kd FROM pos_ho_kd WHERE id = 2'))?.ten_ho_kd === 'HỘ KINH DOANH BỐN MÙA', `HTTP ${x.status} ${dongHo.length} dòng · ${moTa(r2)}`);
   });
 
   datGio(null);
