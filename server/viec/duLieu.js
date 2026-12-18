@@ -131,7 +131,7 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
 function kiemThan(loai, b) {
   if (loai === 'chinh_vi') return V.kiemChinhVi(b).loi || null;
   if (loai === 'huy_gift') return G.kiemLyDoHuy(b).loi || null;
-  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;   // TANG-TAY-1: lý do / số điểm / mẫu sai báo trước PIN / mật khẩu
+  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;   // TANG-TAY-1: lý do / số điểm / DẠNG mã mẫu sai báo trước PIN / mật khẩu (mẫu tắt: kiemViec)
   return null;
 }
 
@@ -208,7 +208,7 @@ async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
   const cach = await cachLamLoai(tx, vaiTro, cd, loai);
   if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"');
   if (!tuLam && cach !== 'xin') {
-    return loi(409, 'TU_LAM_DUOC', cach === 'pin' ? 'Chủ quán làm thẳng ở nút cũ bằng PIN — không cần xin' : 'Bạn làm thẳng được — gõ mật khẩu đăng nhập, không cần xin');
+    return loi(409, 'TU_LAM_DUOC', cach === 'pin' ? 'Chủ quán làm thẳng bằng PIN — không cần xin' : 'Bạn làm thẳng được — gõ mật khẩu đăng nhập, không cần xin');
   }
   const k = await kiemViec(tx, loai, b, luc);
   if (k.loi) return k;
@@ -266,8 +266,8 @@ const coQuyenLoai = (csdl, vaiTro, loai) => (QUYEN_LOAI[loai] ? coQuyen(csdl, va
 /** TANG-TAY-1 — cách làm của vai trò với loại (tinh.cachLam): loại có `quyen` (tang_tay) theo ô "Ai được làm gì" — CÙNG coQuyen của checkPermission;
  *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước mật khẩu), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
 async function cachLamLoai(csdl, vaiTro, cd, loai) {
-  const quyen = tinh.LOAI[loai]?.quyen;
-  return tinh.cachLam(vaiTro, cd, quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined);
+  const quyen = tinh.LOAI[loai]?.quyen;   // chỉ quản lý cần đọc ô quyền: chủ quán luôn 'pin', nhân viên luôn 'xin' (Q2) — không tốn câu đọc
+  return tinh.cachLam(vaiTro, cd, quyen && vaiTro === 'manager' ? await coQuyen(csdl, vaiTro, quyen) : undefined);
 }
 
 /** Người xem duyệt được loại: Cài đặt việc + quyền riêng — một vị từ cho thẻ (duoc_duyet), chuông (tóm tắt) và kiểm trước PIN / mật khẩu. */
