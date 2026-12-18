@@ -83,8 +83,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 ### Ghi chú v62 — hệ số điểm theo món ×1 – ×5 (DIEM-HESO-2; chủ quán 13.12 + duyệt kế hoạch 16.12)
 - **`GET /menu` → `data[].he_so_diem`:** số nguyên 1 – 5 — món này tích điểm gấp mấy lần (chủ quán đặt ở Kho › Sản phẩm). Món tắt tích điểm → `1` (App KHÔNG
   dùng trường này để biết món có tích điểm hay không). App chỉ HIỂN THỊ (vd nhãn "×3 điểm" khi > 1); điểm thật do máy chủ tính lúc đơn hoàn tất.
-- **`POST /gio/bao-gia` → `diem_du_kien`:** số nguyên ≥ 0 — điểm DỰ KIẾN khách nhận nếu trả hết bằng tiền thật hôm nay (đã gồm hệ số món, hệ số hạng / khung
-  giờ theo cài đặt điểm). CHƯA gồm hệ số mã bill (nhập mã 8 số sau khi mua) và giả định KHÔNG trả bằng quà chào mừng. Đơn Flash Sale, đơn nạp, đơn gift, quán tắt
+- **`POST /gio/bao-gia` → `diem_du_kien`:** số nguyên ≥ 0 — điểm DỰ KIẾN khách nhận nếu trả hết bằng tiền thật hôm nay (đã gồm hệ số món; tính
+  theo cài đặt điểm của quán — mỗi N đồng 1 điểm). CHƯA gồm hệ số mã bill (nhập mã 8 số sau khi mua) và giả định KHÔNG trả bằng quà chào mừng. Đơn Flash Sale, đơn nạp, đơn gift, quán tắt
   tích điểm → `0`. App ghi "dự kiến" bên cạnh số; số thật xem ở lịch sử điểm sau khi đơn xong.
 - Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên.
 
