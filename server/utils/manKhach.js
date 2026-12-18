@@ -260,7 +260,7 @@ async function dungCamOn(p) {
 }
 
 // ── MANKHACH-2b: bước thu (nhân viên vừa chạm nút thu, chưa có phiên) — bộ nhớ, sống SONG_GIAY như QUET-2 ─────────────────────
-// B = { than, khoaThan, hien, cach, khach_dua, phone, lan, luc }
+// B = { than, khoaThan, hien, tinhLuc, cach, khach_dua, phone, luc }
 const boNhoThu = new Map();         // quay_id → B
 const laySongThu = (quayId) => { const B = boNhoThu.get(quayId); return B && B.hien?.tong != null && bayMs() - B.luc <= SONG_GIAY * 1000 ? B : null; };
 
@@ -300,11 +300,8 @@ async function baoThu(quayId, than, thu, nguoi) {
   Object.assign(B, { cach: thu.cach, khach_dua: khachDua, luc: bayMs() });
   // Tính lại khi thân mới, lần trước hỏng, hoặc số đã cũ quá SONG_GIAY (Giờ vàng hết giữa chừng) — nhịp nhắc lại trong hạn chỉ giữ sống
   if (!B.hien ? B.tinhLuc === -Infinity : (B.hien.tong == null || bayMs() - B.tinhLuc > SONG_GIAY * 1000)) {
-    const lan = B.lan = ++lanChung;
     B.tinhLuc = bayMs();
-    const { hien } = await dungTuThan(than, nguoi);
-    if (boNhoThu.get(quayId) !== B || B.lan !== lan) return { ok: true };   // quầy đã báo thân khác / tính lại trong lúc tính → bỏ kết quả về muộn
-    B.hien = hien;   // sau khi chờ CHỈ ghi phần vừa tính
+    B.hien = (await dungTuThan(than, nguoi)).hien;   // sau khi chờ CHỈ ghi phần vừa tính — B gắn MỘT thân: kết quả nào về cũng đúng thân đó
   }
   return { ok: true };
 }
