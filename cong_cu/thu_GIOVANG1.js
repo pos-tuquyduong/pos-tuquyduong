@@ -272,6 +272,19 @@ async function main() {
       const c13 = await tinh({ customer_phone: vg, items: [dong(B)] });
       k('C13 B giá còn lại 30.000 = giá bán → không giảm, đơn không dính Giờ vàng: khách Vàng được hạng 10 % → 27.000', c13.flash_discount === 0
         && c13.tier_discount === 3000 && c13.total === 27000, `${c13.flash_discount} ${c13.tier_discount} ${c13.total}`);
+      // Luật an toàn cho CẢ "đang chạy" (co_giam): chỉ còn mức không giảm thật → App / màn khách coi như Giờ vàng không chạy (một vị từ dungDuoc).
+      await cauGV({ ds: [B], mg: [[B, { gia: 30000 }]] });
+      const g13b = await goi('GET', '/api/kh/gio-vang', null, null), nd13b = await thu(() => manKhach.noiDung());
+      k('C13b chỉ còn B giá còn lại = giá bán → /gio-vang dang_chay false, phan_tram 0, gia_mon []; màn khách dang_chay false',
+        g13b.dang_chay === false && g13b.phan_tram === 0 && J(g13b.gia_mon) === '[]' && nd13b.flash?.dang_chay === false, `${J(g13b)} · ${J(nd13b.flash)}`.slice(0, 200));
+      // Giá rất nhỏ: D 40 đ giảm 1 % → làm tròn vẫn 40 đ (KHÔNG thấp hơn) → không giảm, không liệt kê (ngay trên ngưỡng: A 20 % vẫn có).
+      await db.run('UPDATE pos_products SET price = 40 WHERE id = ?', [D.id]);
+      await cauGV({ ds: [A, D], mg: [[A, { pt: 20 }], [D, { pt: 1 }]] });
+      const g13c = await goi('GET', '/api/kh/gio-vang', null, null), m13c = (await menu())(D), c13c = await tinh({ items: [dong(D)] });
+      await db.run('UPDATE pos_products SET price = 20000 WHERE id = ?', [D.id]);
+      k('C13c D 40 đ giảm 1 % (làm tròn vẫn 40 đ) → không giảm: gia_mon chỉ có A; /menu D uu_dai null; quầy D 40, giảm 0',
+        J((g13c.gia_mon || []).map((x) => x.ma)) === J([uid(A)]) && m13c?.uu_dai === null && c13c.total === 40 && c13c.flash_discount === 0,
+        `${J(g13c.gia_mon)} · ${J(m13c?.uu_dai)} · ${c13c.total} ${c13c.flash_discount}`.slice(0, 200));
       await cauGV({ ds: [A, T], mg: [[A, { pt: 20 }], [T, { gia: 1000 }]] });
       const c14 = await tinh({ items: [dong(T)] }), c14b = await tinh({ items: [dong(A, 1, { topping: [{ product_id: T.id, so_phan: 1 }] })] });
       k('C14 topping T giá còn lại 1.000 (bớt 6.000): bán riêng 5.000 − 6.000 ≤ 0 → không giảm (5.000); trong ly 7.000 → 1.000 (A 24.000 + 1.000 = 25.000)',
