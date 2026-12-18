@@ -1,0 +1,110 @@
+HOAN-TIEN-2b — bằng chứng ĐỎ trên code gốc (nhánh viec/HOAN-TIEN-2b 7a133ca — commit chat duyệt kế hoạch, trước mọi dòng vá) · 18.12.2026
+
+Cách chạy bản gốc: `git archive 7a133ca server cong_cu client/src client/package.json package.json` ra thư mục nháp
+(+ node_modules và client/node_modules nối symlink), chép đè ba bài thử BẢN CUỐI vào <nháp>/cong_cu/, rồi trong <nháp>:
+  node cong_cu/thu_HOANTIEN2.js
+  node cong_cu/thu_HOANTIEN2b.js
+  node cong_cu/thu_HUYLIEN2.js
+Bản mẫu: `git archive 7a133ca ban_mau_pos` ra nháp, chép đè ban_mau_pos/thu/thu_hoantien.js MỚI, trong <nháp>/ban_mau_pos:
+  node thu/thu_hoantien.js
+
+════════ cong_cu/thu_HOANTIEN2.js (bài cũ của 2a + mục [H39] mới) trên GỐC → ĐỎ: 138 đạt · 4 hỏng ════════
+  ✗ H39d nhân viên xin 10.000 tiền mặt chọn ql1 → ql1 duyệt: thân trả hoan { id = dòng sổ của yêu cầu, so_tien 10.000, cach tien_mat, het false }  — HTTP 200 undefined sổ 48
+  ✗ H39d2 in phiếu chi ngay bằng hoan.id của câu duyệt (không đọc lại) → 200 lần 1, 10.000đ  — HTTP undefined
+  ✗ H39e cờ duoc_anh (CHÍNH vị từ duocAnh): nhân viên không duyệt khoản → false; ql1 (người duyệt), ql2 (quản lý), chủ quán → true  — [null,null,null,null]
+  ✗ H39e2 nhân viên LÀ người duyệt khoản → duoc_anh true; nhân viên khác → false
+  (H39a–c, H39f xanh trên gốc — đường 2a đã có, nay khoá thêm cho màn: H39a chủ quán + PIN hoàn tiền mặt rồi GET /hoan/don còn 60.000 · H39b in phiếu chi
+  bằng hoan.id (lần 2 "IN LẠI · LẦN 2") · H39c vượt trần → 400 VUOT_TRAN · H39f danh sách khoản không mang số TK. [Sửa sau soát lần 1: bản trước ghi nhầm
+  "duyệt loại khác, đơn không khoản, khoá đua" — không có ca nào như thế.] Ca K5 "duyệt HUỶ vẫn trả `hoan` dạng cũ" mà ke_hoach.md mục ca thử hứa (tên H39e)
+  KHÔNG viết thêm ở bài này — tên H39e dùng cho cờ duoc_anh (Q2 C sau duyệt); luồng đó đã khoá ở bài cũ cong_cu/thu_HUYLIEN2.js (duyệt huỷ: d1.hoan.tien_mat
+  75.000) và E9g (báo "ghi hoàn 75.000đ chuyển khoản"), cả hai xanh trên code mới.
+  Trên code đã vá: 142 đạt · 0 hỏng.
+
+════════ cong_cu/thu_HOANTIEN2b.js (MỚI) trên GỐC → ĐỎ: 0 đạt · 41 hỏng (bản sau soát lần 4; trước: 0 · 30 → 0 · 34 → 0 · 37 → 0 · 39 — các dòng dưới, cộng các dòng thêm cuối mục) ════════
+  ✗ B0 utils/hoanTien.js nạp được, đủ hàm  — []
+  ✗ B1 coNutHoan: còn 60.000 → có · đơn sàn (tran 0) → không · đã hoàn hết → không · dữ liệu của đơn khác → không · chưa tải → không · còn 1đ → có  — null
+  ✗ B1c taiDuHoan gọi máy chủ với id đơn và GẮN id vào kết quả (máy chủ không trả id) → coNutHoan mở nút
+  ✗ B1b Orders.jsx nối: taiDuHoan(hoanApi.docDon, …) khi mở chi tiết · nút theo coNutHoan(duHoan, selectedOrder.id) · <LyDoKhongHoan · <DaHoan · <HopHoan
+  ✗ B1d chi tiết đơn không hoàn được → hiện đúng lời máy chủ (đơn sàn); còn hoàn được / không có lời → không vẽ gì  — KHÔNG CÓ LyDoKhongHoan — Build failed
+  ✗ B2 docSoTien: "25.000" · "25.000đ" · "25 000" · "25000" → 25000 · "85.001" → 85001 · "25,5" / "abc" / "" / "0" / "-5" → null
+  ✗ B3 khách không tài khoản (máy chủ trả 2 cách) → KHÔNG "Vào tài khoản"; máy chủ trả 3 cách → có; hiện "tối đa 60.000đ" của máy chủ  — KHÔNG CÓ KhungHoan
+  ✗ B4 thieuGi: CK thiếu số TK → lời · thiếu ngân hàng → lời · đủ → null · 85.001 trên trần 85.000 → null (máy chủ quyết) · lý do trắng → lời · số sai → lời
+  ✗ B4b chọn Chuyển khoản → có ô số tài khoản + ngân hàng; Tiền mặt → không
+  ✗ B5 chủ quán → ô PIN + "Hoàn ngay", không chọn người duyệt; nhân viên → chọn đúng danh sách máy chủ (Chủ quán, Quản lý A) + "Gửi duyệt", không ô PIN
+  ✗ B5b danh sách người duyệt rỗng → câu "Không có ai duyệt được" và nút gửi KHOÁ
+  ✗ B6 chủ quán không PIN → lời; có PIN → null · nhân viên chưa chọn người duyệt → lời; đã chọn → null
+  ✗ B7 thanXin: cùng hộp (đổi số giữa chừng) → CÙNG ma_gui "MA-1" · nhân viên gửi nguoi_duyet, không pin · chủ quán gửi pin, không nguoi_duyet · CK có tai_khoan · hai hộp → hai mã
+  ✗ B7b taoGui: bấm lần 2 khi lượt 1 chưa xong → KHÔNG gọi máy chủ (1 lần gọi, lượt 2 bỏ qua) · lượt 1 lỗi → trả NGUYÊN lời máy chủ · bấm lại → gọi được, CÙNG ma_gui
+  ✗ B8 đang gửi → nút gửi KHOÁ + "Đang gửi…"; đối chứng: form đủ, không gửi → nút MỞ
+  ✗ B7c lời máy chủ (vượt trần) hiện trong hộp đúng chữ
+  ✗ B9 thẻ hoàn có số TK máy chủ gửi → "Số TK khách: 0123456789 · VCB · …" + số tiền / cách / mã đơn / lý do; máy chủ không gửi → không chữ "Số TK"  — KHÔNG CÓ TheHoan
+  ✗ B9b HopDuyet: số TK chỉ vẽ ở MỘT chỗ (thẻ chờ — TheHoan); thẻ chờ loại hoàn dùng <TheHoan; duyệt xong loại hoàn giữ r.hoan (daHoan) → <NutKhoan h={vuaHoan}
+  ✗ B10 danh sách khoản: "09:15 18/12 · Tiền mặt · 25.000đ · duyệt: chu" và "10:20 18/12 · Chuyển khoản · 10.000đ · duyệt: ql_a"; trường tai_khoan lạ KHÔNG vẽ; không khoản → trống
+  ✗ B11 tiền mặt → "In phiếu chi", không nút ảnh · CK chưa ảnh + được phép → "Gắn ảnh biên lai" · có ảnh → "Xem ảnh" · không duoc_anh → KHÔNG nút ảnh nào
+  ✗ B12 phiếu chi: "PHIẾU CHI" · tên quán · mã đơn · 25.000đ · tiền mặt · người duyệt · hai dòng ký (khách nhận · nhân viên chi); lần 1 KHÔNG "IN LẠI"; lần 2 "IN LẠI · LẦN 2"
+  ✗ B12c chữ người gõ trong phiếu chi được thoát HTML (lý do "<b>trả</b>" không thành thẻ)
+  ✗ B12b inPhieuChi: hỏi máy chủ TRƯỚC (số lần in của máy chủ — lần 2 ra "IN LẠI · LẦN 2") rồi mới in; máy chủ từ chối → KHÔNG in, lỗi về nơi gọi
+  ✗ B15 ảnh biên lai thu nhỏ bằng ANH_VIEC (giữ khung) có trần = GIOI_HAN_ANH máy chủ (200 KB); KhoanHoan gửi qua hoanApi.ganAnh, xem qua XemAnh lay={hoanApi.anh}
+  ✗ B15b hoanApi.ganAnh gửi BYTE ảnh thô (Content-Type theo khối, khuôn xongGiao) tới /hoan/:id/anh
+  ✗ B15c K5: XemAnh nhận `lay` (mặc định viecApi.anhGiao — Giao việc gọi như cũ); lời lỗi (403) vẽ bằng LoiO
+  ✗ B13 Sổ sách có dòng "Hoàn trả (theo ngày hoàn) −25.000đ" giữa thưởng / quà và "Doanh thu thật 120.000đ" (150.000 − 5.000 − 25.000 = 120.000 — số máy chủ)  — KHÔNG CÓ BangSoSach
+  ✗ B14 Đối soát: "Hoàn tiền có duyệt (3 khoản)" tiền mặt 25.000đ · chuyển khoản 10.000đ · vào tài khoản 5.000đ; không khoản → không vẽ  — KHÔNG CÓ DongHoanTien
+  ✗ B16 Báo cáo "Hôm nay": thẻ "Hoàn trả −25.000đ" + "Doanh thu thuần 60.000đ" + dòng "ORD-20261216-0007 · bán 16/12 · Tiền mặt · 25.000đ"; ngày không hoàn → "Hoàn trả 0đ", không dòng
+  ✗ B17 nối: DoiSoat vẽ <DongHoanTien h={t?.hoan_tien} /> (thẻ tự ẩn khi không khoản — B14) · Reports vẽ <TheHoanTra report={report} />
+  Thêm sau soát lần 1 (cùng đỏ trên gốc):
+  ✗ B1e đóng hộp hoàn (gửi được HAY lỗi mạng) → xoá số cũ + tải lại chi tiết: dongHoan cho cả dong lẫn xong; handleViewDetail setDuHoan(null) trước khi tải
+  ✗ B1f lời chỉ cho đơn ĐÃ THU (ke_hoach §9.5): bill chưa thu (DON_CHUA_THU) → không vẽ · đơn huỷ / hoàn hết (DON_KHONG_HOAN_DUOC) → không vẽ · đơn có gói → vẽ lời
+  ✗ B7d motLuot (khoá chung của hộp gửi + nút In phiếu chi / Gắn ảnh): gọi lần 2 khi lần 1 chưa xong → { boQua }, không gọi máy chủ; xong lần 1 → gọi lại được
+  ✗ B11b NutKhoan khoá bấm đúp bằng motLuot (B7d): In phiếu chi / Gắn ảnh đi qua lượt — bấm đúp không ghi thêm lần in
+  Thêm sau soát lần 2 (cùng đỏ trên gốc):
+  ✗ B8b đang gửi → nút "Thôi" KHOÁ (không đóng hộp giữa lúc máy chủ đang ghi — soát lần 2); không gửi → "Thôi" bấm được
+  ✗ B7e / B7f (bản vòng 2 — viết lại ở vòng 3, dòng dưới)
+  Thêm / viết lại sau soát lần 3 (cùng đỏ trên gốc):
+  ✗ B7e mã treo theo đơn ĐÁNH DẤU TRƯỚC khi gửi, ở sổ phiên: hộp gỡ giữa chừng / F5 → CÙNG mã · đơn khác mã mới · 4xx lần gửi lại giữ · 409 bỏ · mất mạng giữ · thành công bỏ · 4xx lần đầu bỏ · 5xx giữ · mã khác trong sổ còn nguyên
+  ✗ B7g máy chủ trả `trung` (ĐÃ ghi từ lần bấm trước — CHONG-TRUNG-1 Câu 4 B) → KHÔNG "Đã hoàn": câu vàng trong hộp; bỏ qua · 409 · lỗi · trung · xong · gửi duyệt
+  ✗ B7f HopHoan nối: sổ treo = sổ phiên của api.js (khoMaGhi) · mở hộp maTreo.lay(order.id, …) · đánh dấu TRƯỚC khi gửi · sau lượt (không bỏ qua) maTreo.sau · 409 → đóng · trung → câu vàng + mã MỚI, không xong()
+  ✗ B8c đang gửi → bấm NỀN không đóng hộp (onClick trống); không gửi → bấm nền đóng (soát lần 3)
+  Thêm / viết lại sau soát lần 4 (cùng đỏ trên gốc — `node cong_cu/thu_HOANTIEN2b.js --goc <git archive 7a133ca>`; trên HEAD trước vòng 4: 36 đạt · 5 hỏng
+  ở B0 / B7h / B7g / B7i / B7f):
+  ✗ B7h bamGui (CẢ trình tự bấm gửi, gọi thật — soát lần 4): đánh dấu treo TRƯỚC khi gửi · trung → mã MỚI + đọc lại khoản / trần + câu vàng cauDaGhi(null, …)…
+  ✗ B7g máy chủ trả `trung` (…) → KHÔNG "Đã hoàn": câu vàng vẽ trong hộp; lời chỉ chỗ xem đúng người xem được (yêu cầu chưa duyệt: chỉ người duyệt được chọn + chủ quán…)
+  ✗ B7i MỘT luật bỏ / giữ mã (utils/maGhi.js boMaGhi): … api.js ghiTien VÀ hộp hoàn soMaTreo cùng gọi nó (soát lần 4)
+  ✗ B7f HopHoan nối: … bấm = bamGui với gui / maTreo / cauDaGhi / taiLai · Orders: taiLai đọc lại khoản / trần, hộp giữ khi trần về 0
+  TỔNG: 0 đạt · 41 hỏng.   Trên code đã vá: 41 đạt · 0 hỏng.
+
+════════ cong_cu/thu_HUYLIEN2.js (bài CŨ sửa — LUAT §6.8/§6.9: bản GỐC của bài đỏ trên code mới ở E9f "Build failed" vì HopDuyet nạp
+         KhoanHoan cần hoanApi/productsApi trong vỏ api; sửa vỏ + thêm ca E9f2 đỏ trên gốc) trên GỐC → ĐỎ: 151 đạt · 1 hỏng ════════
+  ✗ E9f2 thẻ chờ hoàn tiền: "Hoàn 25.000đ chuyển khoản · đơn ORD-9" + "Số TK khách: 0123456789 · VCB" + lý do đúng MỘT lần  — Hoàn 25.000đ chuyển khoản · đơn ORD-9nv1 xin lúc 09:00 18/12 · chờ 2 phút · khách lẻLý do: Khách trả ly Duyệt Từ chối |
+  (Gốc: không có thẻ TheHoan → số TK khách không hiện ở thẻ chờ.)  Trên code đã vá: 152 đạt · 0 hỏng.
+
+════════ ban_mau_pos/thu/thu_hoantien.js (MỚI, bộ thử bản mẫu — chay_thu.sh) trên bản mẫu GỐC → ĐỎ: 2 đạt · 24 hỏng ════════
+  [HỎNG] đơn đã thu: có nút "↩ Hoàn tiền" mở hộp (không còn nút giữ chỗ "đã có trong POS")
+  [HỎNG] đơn sàn → KHÔNG hoàn ở quầy (coHoan false); đơn đã thu tại quầy → có
+  [HỎNG] hộp mở, hiện "tối đa 49.000đ" (số máy chủ)
+  [HỎNG] khách lẻ: chỉ Tiền mặt + Chuyển khoản, KHÔNG "Vào tài khoản"
+  [HỎNG] chưa gõ số tiền → nút gửi khoá
+  [HỎNG] nhân viên + số "25.000" + lý do → chọn người duyệt + "Gửi duyệt", không ô PIN
+  [HỎNG] chọn Chuyển khoản → ô "Số tài khoản khách" + "Ngân hàng"; còn trống → nút khoá
+  [HỎNG] đủ số TK + ngân hàng → nút mở
+  [HỎNG] chủ quán → ô PIN chủ quán + "Hoàn ngay", không chọn người duyệt; chưa PIN → khoá
+  [HỎNG] gõ quá trần → lời máy chủ "Chỉ hoàn được tối đa 49.000đ", KHÔNG ghi khoản (màn không tự chặn)
+  [HỎNG] chủ + PIN hoàn 25.000 tiền mặt → MỘT khoản, hộp đóng
+  [HỎNG] nhật ký đơn một dòng "Hoàn 25.000đ tiền mặt"
+  [HỎNG] bấm gửi lần hai (hộp đã đóng) → không thêm khoản
+  [HỎNG] dòng khoản "· Tiền mặt · 25.000đ · duyệt: Chủ quán" + nút "In phiếu chi"
+  [HỎNG] mở lại: tối đa 24.000đ (đã trừ khoản vừa hoàn)
+  [HỎNG] lần 1: tờ PHIẾU CHI · số tiền · Tiền mặt · người duyệt · ký "Khách nhận" / "Nhân viên chi", KHÔNG "IN LẠI"
+  [HỎNG] lần 2: "IN LẠI · LẦN 2"
+  [HỎNG] gửi duyệt: CHƯA ra tiền (vẫn 1 khoản), nhật ký "Gửi duyệt hoàn 10.000đ … chờ Quản lý Minh duyệt"
+  [HỎNG] duyệt xong → khoản chuyển khoản 10.000đ; dòng khoản KHÔNG hiện số tài khoản
+  [HỎNG] nhân viên (không duyệt khoản) → KHÔNG nút ảnh biên lai; khoản CK không có "In phiếu chi" riêng
+  [HỎNG] chủ quán → "📷 Gắn ảnh biên lai"
+  [HỎNG] gắn xong → "Xem ảnh", hết nút gắn (ảnh gắn một lần)
+  [HỎNG] hoàn hết phần còn lại → hết nút "↩ Hoàn tiền"
+  [HỎNG] phieuChiGiay thoát chữ người gõ (lý do "<b>x</b>" không thành thẻ)
+  (Hai ca ĐẠT trên gốc là ca K5: bill chưa thu không có nút; tổng đơn không đổi.)  Trên bản mẫu đã vá: 26 đạt · 0 hỏng;
+  bash ban_mau_pos/chay_thu.sh → TỔNG 408 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_HOANTIEN2.js: 142
+SỐ CA cong_cu/thu_HOANTIEN2b.js: 41
+SỐ CA cong_cu/thu_HUYLIEN2.js: 152

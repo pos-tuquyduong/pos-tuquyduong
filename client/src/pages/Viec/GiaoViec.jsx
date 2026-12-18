@@ -16,14 +16,14 @@ const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slic
 const MOI = { ten: '', ghi_chu: '', giao: 'tat_ca', nguoi_nhan: '', han: 'khong', gio: '', ngay: '', can_anh: false, can_kiem: false, ai_xem: 'ql', lap: 'khong', thu: [] };
 
 /** Ảnh xem trong khung nổi (máy chủ kiểm quyền xem MỖI lần). */
-export function XemAnh({ id, dong }) {
+export function XemAnh({ id, dong, lay = viecApi.anhGiao, ten = 'Ảnh khi xong việc' }) {   // HOAN-TIEN-2b: ảnh biên lai hoàn dùng lại (lay = hoanApi.anh)
   const [anh, setAnh] = useState(null);
   const [loi, setLoi] = useState('');
-  useEffect(() => { viecApi.anhGiao(id).then((r) => setAnh(r.anh)).catch((e) => setLoi(lyDoLoi(e))); }, [id]);
+  useEffect(() => { lay(id).then((r) => setAnh(r.anh)).catch((e) => setLoi(lyDoLoi(e))); }, [id, lay]);
   return (
-    <div className="hoi-pin-nen" role="dialog" aria-modal="true" aria-label="Ảnh việc" onClick={dong}>
+    <div className="hoi-pin-nen" role="dialog" aria-modal="true" aria-label={ten} onClick={dong}>
       <div className="hoi-pin" style={{ maxWidth: 520 }}>
-        {anh ? <img src={anh} alt="Ảnh khi xong việc" style={{ maxWidth: '100%', borderRadius: 8 }} /> : <LoiO loi={loi} />}
+        {anh ? <img src={anh} alt={ten} style={{ maxWidth: '100%', borderRadius: 8 }} /> : <LoiO loi={loi} />}
         {!anh && !loi && <div className="viec-phu">Đang tải ảnh…</div>}
         <div style={{ textAlign: 'right', marginTop: 8 }}><button className="btn btn-outline" onClick={dong}>Đóng</button></div>
       </div>

@@ -162,7 +162,7 @@ async function kiemViec(q, loai, b, luc) {
 
 /**
  * CAN-DUYET-2 — chạy việc của một yêu cầu đã chốt, TRONG giao dịch duyệt: kiểm lại dữ liệu LÚC NÀY (số dư · hạng · thẻ) rồi gọi ĐÚNG hàm ghi của route
- * cũ. Người ghi sổ = người duyệt, ghi chú kèm người xin (chủ quán Q6). → {} | { loi } (chỗ gọi rollback cả chốt — yêu cầu vẫn chờ, Q5).
+ * cũ. Người ghi sổ = người duyệt, ghi chú kèm người xin (chủ quán Q6). → {} | { hoan } (loại hoàn tiền) | { loi } (chỗ gọi rollback cả chốt — yêu cầu vẫn chờ, Q5).
  */
 async function lamViec(tx, y, nguoi, luc) {
   const d = docJson(y.du_lieu) || {};
@@ -188,7 +188,7 @@ async function lamViec(tx, y, nguoi, luc) {
   if (y.loai === HOAN) {   // HOAN-TIEN-2: khoản hoàn cùng giao dịch câu chốt; đơn đã đổi (hoàn / huỷ / đền / chuyến giao) → hết hiệu lực
     const r = await require('../hoan/duLieu').thucHien(tx, y, { nguoi, luc });
     if (HOAN_DA_DOI.includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
-    return r.loi ? r : {};
+    return r.loi ? r : { hoan: r.hoan };   // HOAN-TIEN-2b: người duyệt in phiếu chi / gắn ảnh ngay bằng hoan.id
   }
   return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có — không làm gì');   // loại lạ (dòng cũ / việc khác chưa gộp): KHÔNG có nhánh mặc định làm việc thật
 }
@@ -282,7 +282,7 @@ async function duyet(tx, ai) {
   if (k.y.loai === HUY) return duyetHuy(tx, ai, k.y);
   if (k.y.loai !== 'in_gift') {   // CAN-DUYET-2: ba loại mới — việc thật của route cũ, cùng giao dịch với câu chốt
     const v = await lamViec(tx, k.y, ai.nguoi, ai.luc);
-    return v.loi ? v : { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc) };
+    return v.loi ? v : { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc), ...(v.hoan ? { hoan: v.hoan } : {}) };
   }
   const t = await G.docTheXin(tx, k.y.doi_tuong_id, ai.nguoi, ai.luc);
   const kq = await G.ghiLanIn(tx, [k.y.doi_tuong_id], { orderId: t.order_id, nguoi: ai.nguoi, chuQuanPin: true }, ai.luc);
