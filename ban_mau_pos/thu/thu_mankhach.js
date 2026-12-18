@@ -6,7 +6,7 @@ global.document={getElementById:el,addEventListener(){}};
 global.setTimeout=()=>1; global.clearTimeout=()=>{}; global.setInterval=()=>0; global.clearInterval=()=>{};
 global.window={};
 eval(js+";global.VE=ve;global.A={S,them,xemTruoc,quayLai,inVaGhi,datLai,t};");
-const mk=()=>nut['mankhach'].innerHTML;
+const mk=()=>el('mankhach').innerHTML;   // bản mẫu chưa có khung → chuỗi rỗng: từng ca đỏ riêng, bài không sập (K3)
 let d=0,x=0; const k=(ten,c,ghi)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${ten}${c||ghi===undefined?'':' — '+ghi}`); c?d++:x++;};
 const KHACH_THU={ten:'Anh Thử Bí Mật',sdt:'0900000001',diem:77,vi:31337,hang:null,qr:'TQD-THU',vc:[]};
 function gio(gia,khach){ A.datLai(); A.S.khach=khach||null; A.them('DNL'); A.S.gio[0].gia=gia; VE(); }
@@ -32,7 +32,7 @@ const v1=A.S.don[0];
 k('In → "Cảm ơn quý khách" · đã nhận 43.000 · khách đưa 50.000 · trả lại 7.000', /data-mk="cam_on"/.test(mk()) && /Đã nhận 43\.000đ/.test(mk()) && /Khách đưa 50\.000đ/.test(mk()) && /Trả lại 7\.000đ/.test(mk()), mk().slice(0,400));
 k('Cảm ơn vãng lai: "Tiền thừa 250đ — nhập mã trên bill trong App trước HH:mm dd/mm" — KHÔNG có mã bill', /data-mk="thua">Tiền thừa 250đ — nhập mã trên bill trong App trước \d{2}:\d{2} \d{2}\/\d{2}</.test(mk())
   && !!v1.ma && !mk().includes(v1.ma), `${v1.ma} | ${mk().slice(0,400)}`);
-A.S.camOn.luc-=9000; VE();
+if(A.S.camOn) A.S.camOn.luc-=9000; VE();
 k('quá 8 giây → về rảnh', !/Cảm ơn/.test(mk()) && /Tứ Quý Đường/.test(mk()));
 
 console.log('\n── 42.250 vãng lai · khách có tài khoản · chuyển khoản ──');
