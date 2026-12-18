@@ -867,8 +867,11 @@ CHƯA KIỂM:   - thử tay trên điện thoại (3 thao tác ở mục "Thử 
              - lich [null] từ tệp sao lưu sửa tay làm hoTheoGio ném lỗi — chưa chặn (Phát hiện); PIN toàn dấu cách chưa có ca
              - lần soát cuối do chat soát thay (LUAT §6.5) — vòng sửa 4 KHÔNG có agent soát độc lập soát lại
              - phần 1b (hoá đơn / đối soát theo hộ, App KH) và 1c (tài khoản nhận tiền mỗi hộ, chờ Q10) chưa làm — đừng bật hộ 2 thật trước 1c
-GIT:         (dòng git log --oneline -2 ở mục Cổng bên dưới, lúc kiểm cuối)
-BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+             - cổng `cong.js chay` ở máy mây này ĐỎ đúng một lý do A13: `--day-du` vượt giới hạn 900 s của cổng (xem ## Cổng) — chạy riêng
+               245 · 0 nhưng mất ~26 phút. Cổng PR (máy GitHub) là lần kiểm thật của A13.
+GIT:         fd1f0839 DONVI-1: dòng SỐ CA ghi đủ đường dẫn cong_cu/ (cổng A16 so theo đường dẫn)
+             31f52f1f DONVI-1: báo cáo 7 mục, nghiệm thu 17/17, bài học; kết quả vòng sửa 4 (--day-du 245/0)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
 ```
 
 ### Nghiệm thu 1a — đếm từng mục (17 / 17 có bằng chứng; bảng "Nghiệm thu phần 1a" ở trên + ca vòng sửa 4)
@@ -904,6 +907,10 @@ KHOÁ
 3. (đề xuất, ngoài Phạm vi — `tu_chay/`) `dot_bien.py` chạy theo tên báo HỎNG khi neo khớp 0 lần đã có; thêm phép "mọi neo đột biến của việc
    đang mở khớp đúng số lần trên HEAD" vào cổng — đổi `tinh.js` sang `khungLuc` làm 2 neo cũ chết, chỉ bắt được vì mình chạy lại.
 
+4. (đề xuất, ngoài Phạm vi — `tu_chay/skill_lam_viec.md` + `cong.js tinh`) Dòng `SỐ CA` phải là đường dẫn đủ (`SỐ CA cong_cu/thu_X.js: N`,
+   `cong.js:337,344` so theo đường dẫn) — skill ghi `SỐ CA <bài thử>` nên việc này ghi tên trần suốt 4 vòng, chỉ `chay` bắt (3 dòng ✗ A16).
+   Ca đỏ: `bang_chung_do.txt` ở 31f52f1f. Đề xuất: `cong.js tinh` báo dòng `SỐ CA` không khớp tên bài thử nào của PR.
+
 NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, chat soát duyệt)
 1. K5 — Đã gây: DONVI-1 bốn vòng soát chỉ thử chủ quán và nhân viên không quyền; quản lý có quyền Cài đặt (đường hợp lệ Q4) không có ca.
    Dấu hiệu: cổng quyền nhận hơn một vai trò. Chặn: ca "vai trò hẹp nhất được phép → 200" + đột biến siết quyền.
@@ -915,3 +922,35 @@ NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, chat soát duyệt)
 BỎ
 1. Người gác chặn lệnh ghép / `cd` giữa lệnh / `until` / công cụ bộ nhớ — đều do mình viết lệnh sai khuôn luật đã ghi, làm lại đúng khuôn là qua; không cần luật mới.
 2. Kho nông (`git` không thấy commit cũ) làm `thu_BH2` G1, `thu_SAOLUUDEM1` B3 đỏ oan — bước 1.3 của `/lam-viec` đã có `--unshallow`; một lần.
+
+## Cổng (`node tu_chay/cong.js chay . 4a3da5f^ HEAD viec/DONVI-1`, đứng ở HEAD, cây sạch)
+Lần 1 (HEAD 31f52f1f) — chép nguyên các dòng ✗:
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+✗ [A16] viec/DONVI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DONVI1a.js: <N>"
+✗ [A16] viec/DONVI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NDAPI1.js: <N>"
+✗ [A16] viec/DONVI-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 4 lý do
+```
+A16 là lỗi của mình: cổng so theo ĐƯỜNG DẪN (`tu_chay/cong.js:337` đọc `^SỐ CA (\S+): (\d+)$`, `:344` tra bằng `cong_cu/thu_….js`), mình ghi tên trần.
+Sửa fd1f0839 (ba dòng ghi `cong_cu/…`, số ca giữ 68 / 90 / 83).
+
+Lần 2 (HEAD fd1f0839) — chép nguyên:
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+A13 — truy nguyên (K2, K8 — không nói bộ kiểm bắt oan khi chưa có số đo):
+- Cổng chạy lệnh qua `spawnSync(…, { timeout: 900000 })` (`tu_chay/cong.js:24`, `:322`); quá giờ thì tiến trình bị giết, `status` null ≠ 0 → "đỏ",
+  phần đuôi đầu ra RỖNG (bộ kiểm in dòng tổng ở cuối) — đúng như hai lần chạy trên.
+- `ps` lúc cổng chạy: `node kiem_tra_truoc_khi_giao.js --day-du` bắt đầu 13:04 (lần 1) và 13:34 (lần 2); mỗi lần cổng xong ~15 phút sau.
+- Cùng lệnh chạy riêng ở máy này (12:36 → ~13:02, ~26 phút): **PASS 245 · FAIL 0 · CẢNH BÁO 2**. Riêng các phép có đo giờ trong đầu ra
+  `--day-du` lượt trước đã cộng 906 s (> 900 s).
+- Cùng cổng, `npm test` (lệnh A13 thứ nhất) XANH; A11 (3 bài mới / sửa — DONVI1a, NDAPI1, NHATKYCAIDAT1 — đỏ trên gốc, xanh trên HEAD), A12, A16 (sau sửa), A17–A20 không báo đỏ.
+Kết luận: đỏ A13 ở đây là `--day-du` chạy quá 900 s trên máy mây này, không phải phép kiểm hỏng. Không sửa `cong.js` (ngoài Phạm vi, khung đóng
+băng — LUAT §7). Ghi CHƯA KIỂM; cổng PR trên GitHub là lần kiểm A13 thật.
+- Phát hiện (khung, làm sau): `--day-du` ở máy mây ~26 phút, sát / quá giới hạn 900 s của `cong.js chay` — mọi việc tự chạy cổng ở máy mây sẽ đỏ
+  A13 giống vậy. Đề xuất cho chủ quán / chat khung: đo lại thời gian `--day-du` ở máy PR, nâng giới hạn hoặc chạy A13 riêng (không nới phép).
+
+HEAD ĐÃ KIỂM: fd1f0839
