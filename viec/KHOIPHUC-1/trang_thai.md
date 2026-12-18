@@ -891,3 +891,25 @@ XOATK1 111·0 · DOISOAT1 140·0. Kiểm sổ sau khôi phục lặp mọi bất
 đơn sàn, khoản hoàn tiền mặt / CK (pos_hoan_tien), mã bill nhập qua App (nhap_luc) — ba loại dữ liệu gộp sau khi nhánh này viết diễn tập.
 HEAD ĐÃ KIỂM: 70133eec
 
+## Phát hiện — cổng GitHub `cong-chay` PR #246 đỏ A13 (máy, 18.12, HEAD 49259104)
+Chat báo: cổng GitHub đỏ 2 lần ở A13 — `--day-du` "PASS 242 · FAIL 1"; log chỉ in 20 dòng cuối (toàn ✓), không thấy bài nào đỏ.
+Máy chạy lại trên HEAD 49259104 (cây sạch, `npm ci` gốc + client do hook mở phiên), KHÔNG tái hiện được — không có dòng ✗ nào để chép:
+- Kho làm việc: `node kiem_tra_truoc_khi_giao.js --day-du` → **PASS 243 · FAIL 0 · CẢNH BÁO 2** (dist KHỚP; hai cảnh báo có từ trước, không ở tệp của
+  việc này: `packages.js:201` route GET có lệnh ghi; chú thích số dòng cứng 6 > 5 — `server/kho/tinh.js:246`, `thu_P20.js:496`, `thu_P26c.js` ×3,
+  `thu_THONGBAOKM2.js:327`).
+- Cây MỚI giống checkout của CI (`git archive HEAD` + `.git`, không tệp bị bỏ qua, không `data/`; `npm ci` gốc + client), chạy ĐÚNG thứ tự A13 của cổng
+  (`npm test` rồi `--day-du` cùng cây): `npm test` PASS 238 · FAIL 0; `--day-du` **PASS 243 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo trên).
+Khoanh vùng (từ code + log chat dẫn): `cong.js` A13 chỉ in 20 dòng cuối (`duoi(r.stdout + r.stderr)`, n = 20); khi có lỗi bộ kiểm KHÔNG in lại danh
+sách ✗, chỉ thêm dòng cuối "✗ CÓ LỖI — sửa xong rồi commit…" (`kiem_tra_truoc_khi_giao.js`, khối sau dòng ĐẾM). Vậy 20 dòng cuối là mục S từ khoảng
+`thu_INCHU1.js` / `thu_HIENTHI1.js` trở xuống — gồm `thu_KHOIPHUC1.js`, `thu_KHOIPHUC1_dien_tap.js`, `thu_HOANTIEN2.js`, `thu_KENH1b.js`, giả lập — nên
+trên CI các bài đó ✓; dòng ✗ nằm ở phần trước. `npm test` (không cờ) qua trên CI → phép đỏ gần như chắc là phép CHỈ chạy ở `--day-du` (so bản dựng dist mục D5, `tu_chay/thu_cong.js`
+mục T) hoặc bài chạy thật thất thường theo tốc độ máy. Ở máy này D5 ✓ (dist KHỚP), `thu_cong.js` ✓ (21,6 s), không bài chạy thật nào sát hạn 120 s ngoài
+`thu_gia_lap.js` (87,2 s — ✓ trên CI, nằm trong 20 dòng cuối). Kết luận: KHÔNG có bằng chứng lỗi do việc này; nguyên nhân chưa xác định (CHƯA KIỂM).
+Máy không đọc được log GitHub: người gác chặn `gh` (B-CHUONGTRINH) — không lách.
+Đề xuất (khung — ngoài Phạm vi, chủ quán / chat làm): (1) chat mở log job `cong-chay` → bước "Cổng chạy": nếu log có khối `--day-du` đầy đủ thì tìm dòng
+`✗`; nếu chỉ có 20 dòng thì (2) `tu_chay/cong.js` A13 in thêm MỌI dòng có `✗` của đầu ra (không chỉ 20 dòng cuối) — ca đỏ: bộ kiểm có một ✗ ở đầu
+và 20 dòng ✓ ở cuối → lời A13 hiện nay không nêu ✗ nào; (3) chạy lại job (`rerun-failed-jobs`) một lần để biết đỏ đều hay thất thường.
+Không sửa phép kiểm, không sửa code (không có dòng ✗ của việc này).
+
+HEAD ĐÃ KIỂM: 49259104
+
