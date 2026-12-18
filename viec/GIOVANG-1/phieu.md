@@ -31,6 +31,7 @@ thấp hơn; 1 phút trước giờ → `/menu` có `uu_dai_gv_sap`, quầy chư
 - client/src/pages/CaiDat/**
 - client/src/pages/Settings.jsx
 - client/src/pages/BanHang/**
+- client/src/pages/ManKhach/TrangRanh.jsx
 - client/src/utils/**
 - client/src/components/**
 - client/dist/**
@@ -52,3 +53,24 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tính giá theo số màn hình / App gửi. Không xoá / đổi tên trường /api/kh đang dùng.
+
+
+## Chat duyệt kế hoạch (18.12.2026 14:35, chat POS bàn 51 — theo luật chủ quán 30.10 · 11.12 · 13.12 · 16.12) — LUẬT
+
+Duyệt kế hoạch b7c6e75a: Phần 1 A, Phần 2 (một hàm `giaGioVang` + một vị từ `co_giam`), Phần 3, Phần 4 B (tách `CaiDat/GioVang.jsx`), Phần 5, Phần 6.
+Ca C1–C30 + đột biến như kế hoạch (gồm `BV-PHIEN-TAO`). Trả lời:
+
+- **Q1 — ĐỒNG Ý đề xuất.** X = % giảm cao nhất (món "giá còn lại" tính % so với giá cỡ Thường). Mọi món cùng một % → "giảm X%" như cũ; khác nhau →
+  "giảm đến X%". Dải quảng cáo App khi khác nhau: "⏰ Giờ vàng: tới −X% đến HH:MM" (≤ 32 ký tự — ca C28 kiểm cả ca X = 2 chữ số). Màn khách: đã thêm
+  `client/src/pages/ManKhach/TrangRanh.jsx` vào Phạm vi (chỉ dòng chữ đó). Tin tự báo: máy chỉ đưa số cao nhất, KHÔNG sửa mẫu chữ của chủ quán.
+- **Q2 — ĐỒNG Ý cộng theo dòng** (Σ (giá − giá Giờ vàng) × số ly). Ca "dữ liệu cũ y số cũ" với giá chẵn trăm (C4) là bắt buộc; thêm một ca giá lẻ dưới 100đ
+  ghi rõ số TÍNH TAY theo dòng (để thấy khác biệt là chủ ý, không phải lỗi).
+- **Q3 — ĐỒNG Ý** có `uu_dai_gv_sap` ở cả `co[]` (C21 bắt buộc).
+- **Q4 — ĐỒNG Ý xét Giờ vàng theo giờ TẠO phiên** như đợt giảm (giá khách thấy lúc đặt = giá chốt; một luật cho Giờ vàng và đợt — "sync toàn hệ thống",
+  chủ quán 16.12). An toàn vì phiên chỉ sống `HAN_PHUT` = 10 phút (`server/utils/giuCho.js:28`). Đơn quầy không qua phiên: xét theo giờ tạo đơn như cũ.
+  C30 + `BV-PHIEN-TAO` bắt buộc; thêm ca "phiên tạo 20:59 (trong giờ), hết hạn 21:09 không trả → không có đơn nào mang giá Giờ vàng sau giờ".
+- Luật an toàn máy tự chọn (giá ≤ 0đ hoặc "giá còn lại" ≥ giá bán → dòng không giảm, đơn không dính Giờ vàng): ĐỒNG Ý, ghi vào thư App.
+- Hợp đồng: `PHIEN_BAN` 62 (nếu khi gộp main đã có 62 của việc khác → chat đánh lại số lúc gộp, máy không phải lo).
+- Không bước nâng cấp: đúng (096 bỏ trống, ghi Phát hiện để việc sau không trùng).
+
+Máy chạy tiếp `/lam-viec GIOVANG-1 tiep`.
