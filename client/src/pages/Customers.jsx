@@ -25,6 +25,7 @@ import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // B
 import { Plus, X, RefreshCw, Users } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
+import TangKhach from '../components/TangKhach';   // TANG-TAY-1: tặng điểm / voucher tay (có lý do)
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
 function useRong(truyVan) {
@@ -87,7 +88,7 @@ export default function Customers() {
   const rong = useRong('(min-width: 1024px)');
   const dieuHuong = useNavigate();
   const daDayUrl = useRef(false);   // đã đẩy ?khach= vào lịch sử → nút "← Khách hàng" lùi một bước thay vì thêm mục mới
-  const [panel, setPanel] = useState(null);   // null | 'nap' | 'sua' | 'them'
+  const [panel, setPanel] = useState(null);   // null | 'nap' | 'tang' | 'sua' | 'them'
   const [tab, setTab] = useState('don');   // 'don' | 'voucher'
   const [donGan, setDonGan] = useState({ dang: false, ds: [], loi: '' });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -390,8 +391,9 @@ export default function Customers() {
 
       {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: '0.75rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8, marginBottom: '0.75rem' }}>
         {kh.phone && nutPanel('nap', 'Nạp tiền')}
+        {kh.id && kh.phone && nutPanel('tang', 'Tặng')}
         {nutPanel('sua', 'Sửa thông tin')}
         {nutPanel('them', 'Thêm…')}
       </div>
@@ -401,6 +403,8 @@ export default function Customers() {
           <ViKhach khach={kh} onDoi={lamMoiKhach} />
         </div>
       )}
+
+      {panel === 'tang' && kh.id && kh.phone && <TangKhach key={'tang-' + kh.phone} khach={kh} onDoi={lamMoiKhach} />}
 
       {panel === 'sua' && kh.id && kh.phone && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('sua_khach')} />}
       {panel === 'sua' && (
