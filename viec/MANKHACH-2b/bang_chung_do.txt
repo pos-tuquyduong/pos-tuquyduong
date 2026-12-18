@@ -33,6 +33,15 @@ Kết quả trên GỐC 4b8fe47 (bài sau vòng 2, commit daf11187): 15 đạt �
   món / phí giao / giảm — D11 chỉ có giá trị khoá nhánh tiền mặt nhờ đột biến BV-MAN-TM-BO-HOA-DON)
 Kết quả trên HEAD sau vòng 2: 79 đạt · 0 hỏng
 
+-- Vòng sửa 4 (soát lần 3 — lần cuối — KHÔNG ĐẠT, 3 lỗi NHẸ; LUAT §6.5) — thêm 3 ca: B10 · C21 · C22; siết A10b · C7f · D11 (số tính tay) --
+Bài chạy trên code vòng 2, CHƯA vá vòng 4 (commit 55271eac): 80 đạt · 2 hỏng — thoát 1
+  ✗ A10b — bước tiền mặt cũ vẫn giữ khi quầy đang trừ tài khoản ([B50, B50] thay vì [B50, null])
+  ✗ B10 — khách con ví riêng 0, "Trừ tài khoản" số trừ 0, chạm tờ 50.000 → ThuTien báo {"cach":"tai_khoan"} (quầy thật thu tiền mặt)
+  ✓ C7f · D11 (số tính tay mới: 67.250 → 67.000 / −250; 66.250 → 66.000 / −250) · C21 · C22 xanh ngay — code đúng, ca KHOÁ;
+    đột biến BV-TINH-LAI-KHI-HONG · BV-TINH-LAI-KHI-CU (người soát lần 3: S3-* SỐNG) nay BẮT
+Kết quả trên GỐC 4b8fe47 (bài sau vòng 4, commit 55271eac): 13 đạt · 69 hỏng — thoát 1 (D11 nay đỏ trên gốc — kiểm chữ "Thanh toán tiền mặt" / "Phải trả")
+Kết quả trên HEAD sau vòng 4: 82 đạt · 0 hỏng
+
 == cong_cu/thu_QUET2b.js (bài cũ sửa thường — N2 thêm baoThu; N9 khớp kenhId của KENH-1a) ==
 Kết quả trên GỐC (bài HEAD): 40 đạt · 1 hỏng — thoát 1
   ✗ N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b)
@@ -43,6 +52,6 @@ Kết quả trên HEAD: 41 đạt · 0 hỏng
 Kết quả trên GỐC: 1 đạt · 12 hỏng — thoát 1 (bản mẫu chưa có khung #mankhach → mọi ca hiển thị đỏ; "không lộ" xanh vì khung rỗng)
 Kết quả trên HEAD: 13 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh: TỔNG 395 đạt · 0 hỏng (trước 382)
 
-SỐ CA cong_cu/thu_MANKHACH2b.js: 79
+SỐ CA cong_cu/thu_MANKHACH2b.js: 82
 SỐ CA cong_cu/thu_QUET2b.js: 41
 SỐ CA ban_mau_pos/thu/thu_mankhach.js: 13

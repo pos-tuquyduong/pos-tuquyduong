@@ -302,3 +302,119 @@ Bài thử viết TRƯỚC (commit daf11187), chạy trên code vòng 1: 77 đ�
 Neo đổi theo code: BV-BUOC-KHONG-KHOA (`coSo && buocThu.khoa === khoaThu ? ` → `coSo ? `), VS-GAN-SAU-AWAIT (dòng `B.hien = (await dungTuThan…)`).
 Kết quả `python3 viec/MANKHACH-2b/dot_bien.py`: 3 đối chứng XANH (13 / 79 / 41 ca); 50 đột biến BẮT 49 · HỎNG 1 (VS-GAN-SAU-AWAIT — neo cũ) → sửa neo,
 chạy lại: BẮT 1/1; thêm BV-MAN-TM-BO-HOA-DON: BẮT 1/1. Tổng 51/51 BẮT.
+
+## Soát độc lập — lần 3, lần cuối (`/ra-soat`, agent độc lập, 18.12) — báo cáo chép nguyên văn
+
+```
+KHÔNG ĐẠT — cả 3 lỗi đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ra ngoài Phạm vi.
+
+Tóm tắt: hai lỗi của lần soát 2 đã được vá đúng. Mình chạy lại đủ 51 đột biến, cả 51 đều bị bài thử bắt. Bài 79 ca đỏ trên gốc (15 đạt · 64 hỏng) và xanh trên HEAD (79/0). `dist` khớp với `src`. Còn lại 3 lỗi nhẹ:
+- (1) Vị từ mới vẫn bỏ sót một luồng hợp lệ. Nhân viên bấm "Trừ tài khoản" cho khách con (số dư riêng 0, ví mẹ chưa bấm "Dùng") rồi trả tiền mặt. Quầy thu 43.000, nhưng màn khách vẫn ở giỏ 42.250, không bao giờ hiện "Phải trả" đã làm tròn.
+- (2) Số giả của ca D11 trái luật làm tròn.
+- (3) Hai nhánh "tính lại" ở máy chủ không có ca nào khoá. Lập luận bỏ phép canh `lan` lại dựa vào chính hai nhánh này.
+Theo §6.5, lần soát cuối chỉ còn lỗi NHẸ thì phiên chính làm vòng sửa 4.
+
+Lệnh mình đã chạy trong lượt này:
+- `node cong_cu/thu_MANKHACH2b.js` trên HEAD: 79 đạt · 0 hỏng. Trên goc_cay (file bài thử giống hệt HEAD, đã `cmp`): 15 đạt · 64 hỏng. D11 xanh trên gốc, đúng như `bang_chung_do.txt` đã ghi.
+- `python3 viec/MANKHACH-2b/dot_bien.py` (đủ 51): đối chứng XANH; BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `thu_QUAYUI1.js`: 63/63. `thu_QUET2b.js`: 41/0. `bash ban_mau_pos/chay_thu.sh`: 395 đạt · 0 hỏng.
+- Build `client` ra `/tmp/claude-0/s/286742240580/scratchpad/build_soat3`: ra đúng `index-BCEpGjj9.js` như `client/dist`. Cây kho vẫn sạch.
+- `/tmp/claude-0/s/286742240580/scratchpad/soat3/con_me.mjs`: gọi hàm thuần thật của `tinh.js` cho ca khách con.
+- `/tmp/claude-0/s/286742240580/scratchpad/soat3/dot_bien_soat3.py`: 4 đột biến riêng, BẮT 2 · SỐNG 2.
+
+LỖI TÌM ĐƯỢC:
+1. `client/src/pages/BanHang/tinh.js:396` + `:406`, `BanHangMoi.jsx:259`, `ThuTien.jsx:25` — ở chế độ "Trừ tài khoản" mà số trừ bằng 0, bước tiền mặt bị bỏ mất. Khuôn K5 + K4 (hai vị từ lệch nhau) — NHẸ.
+   - Điều kiện xảy ra: khách có `balance` 0 và `parent_balance` > 0.
+     - `lyDoKhongTru` cho bấm "Trừ tài khoản" (`tinh.js:368`: tổng hai ví > 0).
+     - `dungMe` mặc định false (`BanHangMoi.jsx:140`, `:459`). Vì vậy `chiaTra` ra soDuDung = soDuMeDung = 0, quầy hiện "Sẽ trừ tài khoản −0đ" (`ThuTien.jsx:55`).
+   - Nhân viên chọn "Còn lại: Tiền mặt" rồi chạm tờ 50.000:
+     - `buocThuManKhach` trả `{cach:'tai_khoan'}` vì `trongTK` được xét trước (`tinh.js:396`).
+     - `buocConDung` với truTK = false trả null.
+     - Màn khách ở lại giỏ 42.250.
+   - Trong khi đó `thu()` thấy số trừ = 0 nên chạy thẳng phiên tiền mặt (`BanHangMoi.jsx:439`). Quầy thu 43.000 (+750 vào ví). Đã chạy `con_me.mjs`: `{"soDuDung":0,"soDuMeDung":0,"phaiTra":42250}` → bước `{"cach":"tai_khoan"}` → `buocConDung` = null → tiền mặt quầy 43000.
+   - Hậu quả: nghiệm thu 2 ("Phải trả" đã tròn, khách đưa, trả lại) không đạt cho luồng này. Trước vòng 2, luồng này còn hiện sai "Mời nhập PIN". Vòng 2 đã đỡ hơn nhưng chưa đủ.
+   - Gốc lỗi: hai vị từ "đang trừ tài khoản" lệch nhau. ThuTien dùng `cachTra === 'tai_khoan' && !lyDoMo`; BanHangMoi và `thu()` dùng `soDuDung + soDuMeDung > 0`. Đây đúng khuôn K4 "MỘT vị từ… hai biểu thức sẽ lệch nhau" (BAN-HANG-1).
+   - Cách gọn mà đủ: ThuTien chỉ báo lần chạm thô (cach, dua, moPhim). BanHangMoi dựng bước lúc vẽ bằng `buocThuManKhach({ coSo, trongTK: soDuDung + soDuMeDung > 0, cach, dua, moPhim })`. Như vậy bỏ được hẳn `buocConDung`: MỘT vị từ phủ cả bỏ PIN / số dư về 0 / chọn lại khách lẫn ca này. Thêm ca hàm thuần "trừ TK nhưng số trừ 0 + chạm tờ → bước tiền mặt", kèm đột biến.
+2. `cong_cu/thu_MANKHACH2b.js:426` (D11) và `:310` (C7f) — số giả không đúng số tính tay. Khuôn K3 — NHẸ.
+   - D11 đưa vào `tong 66.250, lam_tron 750, phai_tra 67.000, tien_thua 750`. Theo `server/utils/lamTron.js:16`, vãng lai lẻ 250 (≤ 500) phải tròn XUỐNG: 66.000, −250, không có tiền thừa. Bộ số này không thể xảy ra.
+   - D11 không kiểm các số đó, nên chưa gây xanh oan. Nhưng ca này trái luật "so với SỐ TÍNH TAY" và dễ làm người sau chép theo. D11 cũng không kiểm chữ nhận diện nhánh tiền mặt ("Thanh toán tiền mặt" / "Phải trả"), nên trên gốc nó xanh qua nhánh QR.
+   - C7f chỉ kiểm phí giao và tong. Nên thêm số tính tay: phai_tra 67.000, lam_tron −250, không tien_thua.
+   - Đã kiểm tính tay các ca khác, đều đúng: C7d (42.250 − 1.000 = 41.250 → có TK nên tròn lên 42.000, +750) · C7e (tong 41.250, 1 món, giảm [1000]) · C7f (42.250 + 25.000 = 67.250) · D10 (41.250).
+3. `server/utils/manKhach.js:302` — hai nhánh "tính lại" không có ca khoá. Khuôn K3 — NHẸ.
+   - Hai nhánh là: lần trước hỏng (`B.hien.tong == null`) và số đã cũ quá SONG_GIAY.
+   - Đột biến S3-KHONG-TINH-LAI-KHI-HONG và S3-KHONG-TINH-LAI-KHI-CU đều SỐNG (bài vẫn xanh trọn).
+   - Code có từ trước vòng 2, nhưng vòng 2 lấy chính nhánh "nhịp nhắc 4 giây tự tính lại khi số đã cũ quá SONG_GIAY" (trang_thai mục Vòng sửa 2) làm lý do bỏ phép canh `lan`. Lý do đó đang dựa vào một nhánh không có ca.
+
+NGHI NGỜ:
+- (b) Bỏ `lan` mở lại một tranh chấp nhỏ, chỉ ảnh hưởng hiển thị:
+  - Khi lần tính trước hỏng (tong null), mỗi nhịp 4 giây lại tính một lần (`manKhach.js:302–304`). Nếu một lần tính chậm hơn 4 giây (Render → Turso chậm hoặc "socket hang up" — K7) rồi hỏng, kết quả hỏng về muộn sẽ ghi đè lần tính sau đã thành công. Khi đó `laySongThu` trả null (`:265`) và màn khách về giỏ khoảng một nhịp, rồi tự lành.
+  - Không đụng tiền: phiên tự tính lại và so giá ở `BanHangMoi.jsx:403`.
+  - Câu trong trang_thai "cùng thân thì mọi lần tính cho cùng giỏ, chỉ khác nhau khi Giờ vàng đổi" bỏ sót trường hợp một lần hỏng / một lần thành công (K1, nhẹ). Mình chưa dựng lại được bằng thử thật.
+- (a) Các luồng khác mình đã rà đều đúng, không bị che oan:
+  - Bấm "Trừ tài khoản" thì `setCachTra` và `setBuocThu` được React gộp vào cùng một lần vẽ, và soDuDung tính ngay trong lần vẽ đó, nên không có khe "chưa kịp > 0".
+  - Ví mẹ: bấm "Dùng" thì hiện mời PIN, "Không dùng" thì về giỏ.
+  - Giỏ thẻ / nạp / gift: `lyDoMo` khác rỗng nên không bao giờ sinh bước tài khoản, và các bước tiền mặt đi qua bình thường.
+  - Bảy lối ra khỏi chế độ trừ tài khoản (`grep setCachTra|setDungMe|datLaiCach()|lamMoiSoDu()` trong BanHangMoi: các dòng 140, 144, 162, 280, 407, 458, 459) đều được vị từ lúc vẽ phủ.
+- E5, E7, E8 vẫn chỉ dò chuỗi mà được đếm trong 79 ca. Chỗ nối `buocGui` chỉ được khoá bằng chuỗi; phải ghi vào CHƯA KIỂM của báo cáo cuối.
+- `trang_thai.md` chưa có kết quả `node tu_chay/cong.js chay` / `--day-du`, 1–3 thao tác thử tay, và báo cáo 7 mục (LUAT §6.3–6.4). Có thể vì phiên chính định viết sau bước soát.
+
+NGHIỆM THU: 6/6 mục có bằng chứng · mục thiếu: không (mục 2 có một lỗ ở luồng hiếm — lỗi 1)
+- 1 hoá đơn (món, giảm, tổng, cách trả; không SĐT / số dư / điểm): C1, C4, C5, C7d, C7e, C7f, C8, C12, C20, D1–D5, D10, D11; C1b, C5b, C12b, C20, `KHOA_LO`. Đột biến BV-BUOC-BO-GIAM, BV-BUOC-BO-PHI-GIAO, BV-MAN-TK-BO-HOA-DON, BV-MAN-TM-BO-HOA-DON đều BẮT.
+- 2 tiền mặt làm tròn / khách đưa / trả lại / tiền thừa: bảng C1 (6 dòng), C2, C2b, C10, C10b, C10c, C19, D1–D3, D6. Thiếu luồng "trừ TK với số trừ 0 + tiền mặt" (lỗi 1).
+- 3 lúc giỏ không hứa số tròn: C7, C7c, A2, A9, A9b.
+- 4 tài khoản một phần (Q5 b): C5, C5b, D4, D10 trước PIN; C12, D7, D9 sau chốt.
+- 5 PIN: tách sang MANKHACH-2c (Q2 E1); C5b, D4 không lộ số dư.
+- 6 bản mẫu: `chay_thu.sh` 395/0 (trước đó 382), `thu_mankhach.js` 13 ca.
+
+Các mục soát khác:
+- K3: hai lỗi lần 2 có ca đỏ trên code vòng 1 (A10, E8) và xanh sau vá; 51/51 đột biến BẮT. Ngoại lệ là lỗi 3 (hai nhánh SỐNG).
+- K4: 7 lối ra như trên; còn sót chiều ngược lại (lỗi 1).
+- K5: lỗi 1.
+- Đường tiền (P3/P4): vòng 2 không đổi số nào. Số `phai_tra` / `lam_tron` / `tra_lai` vẫn do `tienMatThu` của máy chủ tính (`manKhach.js` hàm `dungBuocThu`). Đạt.
+- P1: đạt (build ra cùng băm).
+- Đơn giản: vòng 2 gọn hơn vòng 1 (bỏ chỗ vá riêng, bỏ phép canh `lan`). Cách gọn hơn nữa, đồng thời vá được lỗi 1, nằm ở lỗi 1: dùng một vị từ ở chỗ dựng bước, bỏ `buocConDung`.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy màn Bán hàng thật trên trình duyệt. Lỗi 1 kết luận từ hàm thuần chạy thật (`con_me.mjs`) cộng với đọc code nối (`BanHangMoi.jsx:254–259`, `:439`; `ThuTien.jsx:25–35`).
+- Chưa chạy `node tu_chay/cong.js chay` và `npm test -- --day-du`; phiên chính báo PASS 242.
+- Chưa soát bảo mật riêng (`/soat-bao-mat`, phiếu ghi "có").
+- Tranh chấp `lan` ở mục NGHI NGỜ chưa dựng lại bằng thử thật.
+
+BÀI HỌC:
+- KHOÁ: thêm ca hàm thuần "chế độ trừ TK nhưng số trừ = 0 (ví mẹ chưa dùng) + chạm tờ → bước tiền mặt có khach_dua", kèm đột biến. Thêm ca máy chủ cho hai nhánh tính lại của `baoThu` (lần trước hỏng → lần báo sau tính lại; số cũ quá SONG_GIAY → tính lại).
+- NGUYÊN TẮC K4: một trạng thái của quầy ("đang trừ tài khoản") chỉ được có MỘT vị từ cho mọi nơi dùng (ThuTien báo bước, buocGui, `thu()` hỏi PIN). Khi liệt kê luồng cho vị từ đó, phải tính đủ các tổ hợp ví (riêng = 0, mẹ chưa dùng).
+- NGUYÊN TẮC K3: lập luận "phép canh này thừa nên bỏ" chỉ hợp lệ khi cơ chế thay thế nó đã có ca khoá. Số giả trong ca vẽ cũng phải đúng luật nghiệp vụ (`lamTronTienMat`) và được tính tay.
+
+Ghi chú: memory của kho không có note nào. Không có dữ kiện nào trong báo cáo này lấy từ memory.
+```
+
+## Vòng sửa 4 (soát lần 3 là lần cuối, chỉ lỗi NHẸ — LUAT §6.5: làm luôn, chỉ đúng 3 lỗi lần soát nêu + ca + đột biến)
+Bài thử viết TRƯỚC (commit 55271eac), chạy trên code vòng 2: 80 đạt · 2 hỏng (A10b, B10). Sau vá: 82 đạt · 0 hỏng.
+- Lỗi 1 (khách con ví riêng 0, ví mẹ chưa "Dùng": "Trừ tài khoản" mà số trừ 0 → chạm tờ → màn khách đứng ở giỏ trong khi quầy thu tiền mặt 43.000):
+  hai vị từ "đang trừ tài khoản" lệch nhau (ThuTien `cachTra === 'tai_khoan' && !lyDoMo`; BanHangMoi / `thu()` `soDuDung + soDuMeDung > 0`) — khuôn K4.
+  Vá: ThuTien `bao` dùng `trongTK: soDuDung + soDuMeDung > 0` (cùng vị từ `thu()` hỏi PIN); `buocConDung` lọc HAI chiều — bước tài khoản chỉ khi có số
+  trừ, bước tiền mặt chỉ khi không (phủ cả: chạm tờ rồi mới bấm "Dùng" ví mẹ → bước tiền mặt cũ bỏ). Riêng `chonCach('tai_khoan')` vẫn báo `trongTK` theo
+  nút (props số trừ chưa cập nhật trong cùng lần bấm) — `buocConDung` ở lần vẽ sau lọc bằng số trừ thật. Không theo cách người soát đề xuất (ThuTien báo
+  lần chạm thô, BanHangMoi dựng bước): đổi hợp đồng `onBuocThu` kéo theo B1–B9 và 8 đột biến — ngoài "chỉ đúng các lỗi lần soát nêu" của §6.5.
+  Ca B10 (ThuTien thật) + A10b (hàm thuần hai chiều).
+- Lỗi 2 (số giả của ca trái luật làm tròn): D11 đổi sang số tính tay đúng luật `lamTron.js` (vãng lai lẻ 250 tròn xuống: 66.250 → 66.000, −250, không
+  tiền thừa) và kiểm thêm chữ nhánh tiền mặt ("Thanh toán tiền mặt", "Phải trả 66.000đ", "−250đ") — nay đỏ trên gốc. C7f kiểm thêm phải trả 67.000 ·
+  làm tròn −250 · không tiền thừa (67.250 vãng lai, tính tay).
+- Lỗi 3 (hai nhánh "tính lại" của `baoThu` không có ca — lý do bỏ phép canh `lan` ở vòng 2 dựa vào chúng): C21 (lần trước hỏng vì món tắt → bật lại, cùng
+  thân trong 10 giây → tính lại, hiện 42.750) và C22 (giá đổi 42.750 → 42.250: trong hạn giữ số cũ, quá SONG_GIAY → tính lại). Đột biến BV-TINH-LAI-KHI-HONG
+  · BV-TINH-LAI-KHI-CU BẮT.
+- Nghi ngờ lần 3 (b) — bỏ `lan` mở lại tranh chấp "lần tính HỎNG chậm hơn 4 giây về sau đè lần tính sau đã thành công": đúng, câu vòng 2 "chỉ khác nhau khi
+  Giờ vàng đổi" bỏ sót ca một lần hỏng / một lần thành công (K1 nhẹ). Hậu quả chỉ hiển thị: `laySongThu` trả null → màn về giỏ tối đa một nhịp (4 giây,
+  C21 khoá nhịp tính lại) rồi tự lành; không đụng tiền (phiên tự tính và so giá). Không thêm lại phép canh (§6.5: chỉ đúng lỗi lần soát nêu) — ghi CHƯA KIỂM.
+
+### Đột biến vòng 4 (tổng 55)
+| Chỗ vá | Đột biến |
+|---|---|
+| `buocConDung` hai chiều | VS-TM-KHONG-KIEM-TRU (đưa lại bản một chiều của vòng 2) · VS-TK-KHONG-KIEM-TRU (neo đổi theo dòng mới) |
+| ThuTien báo theo số trừ thật | BV-TT-TRU-THAT |
+| hai nhánh tính lại `baoThu` | BV-TINH-LAI-KHI-HONG · BV-TINH-LAI-KHI-CU |
+
+Neo đổi theo code: BV-KHONG-BAO-THU (dòng `bao` mới). Kết quả `python3 viec/MANKHACH-2b/dot_bien.py` (đủ 55): 3 đối chứng XANH (13 / 82 / 41 ca);
+BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+SOÁT LẦN CUỐI: chat soát thay
