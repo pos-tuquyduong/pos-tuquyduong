@@ -1,0 +1,70 @@
+TANG-TAY-1 — bằng chứng ĐỎ trên code GỐC (chưa vá)
+Gốc = commit 98a6fd0 (bài thử + danh sách bài cũ đã sửa, CHƯA có code tang_tay) — cây chép ra nháp bằng git archive; bài thử chép bản ở HEAD (sau sửa T4, N1c).
+Chạy: cd <nháp>/goc && node cong_cu/<bài>
+
+== cong_cu/thu_TANGTAY1.js (bài MỚI)
+  ✗ T1 (N1a) Customers.jsx: nút "Tặng" chỉ khi khách có hồ sơ + SĐT, mở <TangKhach
+  ✗ T2 (N1a) TangKhach.jsx: useCachLam('tang_tay'); pin → PIN chủ quán, mat_khau → HoiPin matKhau, xin → guiXin; làm thẳng qua viecApi.lamThang; mẫu lọc bat; không fetch trần
+  ✗ T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do
+  ✗ T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da
+  ✗ N2a "Ai được làm gì" có ô tang_tay "Tặng điểm / voucher tay" nhóm Khách & thẻ · kho mới: không dòng quyền nào (QL 0 · NV 0)  — HTTP 200 undefined
+  ✗ N2b chủ quán + PIN tặng A 50 điểm → 200, yêu cầu "duyet" (người làm = chủ quán, lý do) · sổ +50 loại quan_tang, không gắn đơn, "Quán tặng", người ghi = chủ quán  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có null
+  ✗ N3j giờ: dòng sổ created_at = xu_ly_luc của yêu cầu, dạng YYYY-MM-DDTHH:mm:ss (getNow, không hậu tố)  — undefined / undefined
+  ✗ N2d quản lý CÓ quyền + mật khẩu đăng nhập tặng B 30 → 200 ghi thẳng ("duyet", người làm ql1), sổ B +30 người ghi ql1  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N2b2 chủ quán tặng A 1 voucher mẫu đang bật → 200; MỘT grant nguồn quan_tang của A, mau_id + nguon_id = yêu cầu, còn dùng  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có null
+  ✗ N4a Đối soát hôm nay "Quán tặng" ngay sau 3 lần đầu = { so_lan 3, diem 80 (50 + 30), so_voucher 1 }, danh sách 3 dòng người làm chu · ql1 · chu, có lý do
+  ✗ N2e quản lý KHÔNG quyền gọi thẳng (mật khẩu đúng / sai) → 403 PERMISSION_DENIED TRƯỚC mật khẩu · gửi PIN chủ quán → 403 KHONG_CO_QUYEN · không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP
+  ✗ N2f nhân viên ĐƯỢC tick quyền gọi thẳng → 403 KHONG_CO_QUYEN (chỉ quản lý — Q2), không ghi · nhân viên xin → 200 "cho"  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N2g tom-tat cach_lam.tang_tay: chủ quán "pin" · nhân viên (được tick) "xin" · quản lý (quyền tắt) "xin"  — undefined undefined undefined
+  ✗ N2g quản lý KHÔNG quyền xin → 200 "cho", chưa ghi sổ  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N2g quản lý được bật quyền → cach_lam "mat_khau" (MỘT vị từ với cổng)  — undefined
+  ✗ N2h quản lý (kể cả có quyền tặng) bấm Duyệt → 403 CAN_CHU_QUAN · Cài đặt việc đặt tang_tay "ql" → 400 (khoá chỉ chủ quán)  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu | HTTP 400 · CAI_DAT_KHONG_HOP_LE · Loại việc không có: tang_tay
+  ✗ N2i chủ quán duyệt → 200; yêu cầu "duyet" người xin ql2, người duyệt chủ quán; sổ A ĐÚNG một dòng +7 (A: 50 + 7 = 57), người ghi chủ quán  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+  ✗ N4a2 Đối soát sau lần duyệt: so_lan 4, diem 87 (80 + 7), so_voucher 1; dòng mới người làm ql2, người duyệt chủ quán
+  ✗ N4b kỳ tuần (7 ngày tới hôm nay) và tháng (đầu tháng → hôm nay) cùng số 4 lần / 87 điểm / 1 voucher · ngày hôm sau → 0 lần, danh sách rỗng  — undefined / undefined / undefined
+  ✗ N2c chủ quán PIN sai → 4xx · chủ quán gửi duyệt (không PIN) → 409 TU_LAM_DUOC · quản lý có quyền mật khẩu sai → 4xx · KHÔNG ghi gì  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu c
+  ✗ N1b SĐT không có trong khách → 404 KHACH_KHONG_TON_TAI (làm thẳng lẫn xin), không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N1c khoá ẩn danh XOA-<id> của khách đã xoá tài khoản (dòng khách VẪN CÓ) → 404, không ghi  — XOA-4 · HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N1d voucher từ mẫu TẮT / mẫu không có → 400 MAU_KHONG_DUNG_DUOC, không grant mới  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N2k mẫu bị tắt GIỮA lúc xin và lúc duyệt → duyệt 400 MAU_KHONG_DUNG_DUOC, rollback: yêu cầu vẫn "cho", không grant, không mã  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+  ✗ N3a thiếu lý do / 2 ký tự (sau khi bỏ khoảng trắng) / 101 ký tự / nhân viên xin không lý do đủ → 400 CAN_LY_DO, không ghi gì  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu khô
+  ✗ N3a lý do đúng 3 / đúng 100 ký tự → 200 (ngay trong ngưỡng)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3b điểm 0 / −5 / 2,5 / "10" (chuỗi) / thiếu → 400 SO_DIEM_SAI · kiểu lạ → 400 · không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_H
+  ✗ N3c trần mặc định 100 (kho mới có sẵn "100" ở Cài đặt; xoá dòng → vẫn 100): 100 → 200, 101 → 400 VUOT_TRAN (cả đường xin)  — cài sẵn undefined · HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE ·
+  ✗ N3d chủ quán cài trần 20 → 200; tặng 20 → 200, 21 → 400 VUOT_TRAN  — HTTP 200 | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3d quản lý (có "Cài đặt quán") ghi trần → 403 CHI_CHU_QUAN · chủ quán ghi 0 / 100001 / abc / 2.5 / rỗng → 400 · 100000 (trần trên) → 200  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200
+  ✗ N3e bấm hai lần cùng mã lượt bấm → lần 2 200 trung (cùng yêu cầu), sổ ĐÚNG +1 dòng, nhật ký +1 · cùng mã khác thân → 409 KHOA_GUI_DA_DUNG  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loạ
+  ✗ N3f đường làm thẳng thiếu mã lượt bấm → 400 KHOA_GUI_SAI, không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3g xin hai lần cho cùng khách → MỘT yêu cầu chờ (lần 2 moi false, cùng id)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có undefined | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có undefined
+  ✗ N3g đang có yêu cầu chờ cho khách → chủ quán làm thẳng 409 DANG_CHO_DUYET (không tặng hai lần), không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ N3h hai lần duyệt song song → một 200, một 409; sổ G ĐÚNG một dòng +9  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu | HTTP 404 · KHONG_THAY · Không thấy yêu cầu
+  ✗ N3i hàm phát voucher ném lỗi giữa chừng → 500, ROLLBACK cả nhật ký tặng, grant, mã (MỘT giao dịch, chạy thật)  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có · trước 0,0,0 sau 0,0,0
+  ✗ N5a token A: dòng tặng type quan_tang, reason "Quán tặng", +50, order_id null; cả câu trả KHÔNG chứa lý do nội bộ  — HTTP 200 undefined
+  ✗ N5b A (200) thấy dòng tặng của A, KHÔNG thấy dòng của B · B (200) thấy dòng của B, KHÔNG thấy của A  — HTTP 200 | HTTP 200
+  ✗ N5c /kh/voucher của A: voucher tặng nguồn quan_tang, còn dùng (available), có câu mô tả của mẫu  — HTTP 200 undefined
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 62, có giá trị mới quan_tang (lịch sử điểm + nguồn voucher)
+  ✗ N6a hạn "theo quý" → 2027-10-01T00:00:00 (đầu quý này năm sau) · "không hết hạn" → NULL  — []
+  ✗ N6b khách có đơn +10, được tặng 50, HUỶ đơn → số dư 50 (chỉ −10 của đơn), dòng tặng nguyên vẹn  — 10 · HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có · HTTP 200 · false · 0
+  ✗ N6c HOÀN đơn vào tài khoản (chủ quán + PIN) sau khi tặng → số dư 50, dòng tặng nguyên vẹn  — 10 · HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có · HTTP 200 · false · 0
+  ✗ N6f (luật hoàn hiện có — Q5) đổi hết 10 điểm của đơn, được tặng 50, hoàn / huỷ đơn → số dư 40 (10 − 10 + 50 − 10); dòng tặng KHÔNG bị ghi ngược  — HTTP 200 0 · HTTP 200 -10
+  ✗ N6g khách xoá tài khoản khi có yêu cầu tặng chờ → yêu cầu "tu_choi"; chủ quán duyệt sau đó → 409 DA_XU_LY, không ghi điểm cho ai  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có · {"daXoa":true} · undefined · HTTP 404 · KHONG_
+  ✗ K5c quyền tặng BẬT cho quản lý không đổi cach_lam của loại cũ (chinh_vi / kim_cuong / huy_gift "Chỉ chủ quán" → xin)  — {"chinh_vi":"xin","kim_cuong":"xin","huy_gift":"xin"}
+  ✗ K5d khách đang có yêu cầu CHỈNH VÍ chờ → tặng vẫn 200 (khoá một-yêu-cầu-chờ chỉ theo loại tang_tay)  — HTTP 200 | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ K5e chủ quán bật ô tang_tay cho Quản lý ở "Ai được làm gì" → quản lý thành "mat_khau", làm thẳng 200  — HTTP 200
+6 đạt · 48 hỏng
+
+== cong_cu/thu_CANDUYET2.js (bài cũ sửa: C1a, C4 — LUAT §6.7)
+  ✗ C1a LOAI đúng 10 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1)  — ["in_gift","phieu_kho","chinh_vi","k
+  ✗ C4 nhân viên đọc tom-tat → 200, cach_lam có đủ bốn loại (tang_tay từ TANG-TAY-1), không id nào để duyệt  — HTTP 200
+CAN-DUYET-2: 88 đạt · 2 hỏng · tổng 90 ca
+
+== cong_cu/thu_QUYENRA1.js (bài cũ sửa: T1c, G1a — LUAT §6.7)
+  ✗ T1c khoá ô so BẰNG danh sách chốt (27, đúng thứ tự nhóm): có 5 ô A3, không ô chết A4  — ["cancel_order","approve_refund","manage_orders","sua_khach","sua_ngay_sinh","cap_hang","xoa_pin_khach","topup_balance","adjust_balance","xac_nhan_c
+  ✗ G1a 200; ô (không kể dòng chữ) so BẰNG danh sách chốt, đúng thứ tự nhóm  — ["cancel_order","approve_refund","manage_orders","sua_khach","sua_ngay_sinh","cap_hang","xoa_pin_khach","topup_balance","adjust_balance","xac_nhan_ck_tay","refun
+TỔNG: 75 đạt · 2 hỏng
+
+Sau khi vá (HEAD), cùng ba bài: thu_TANGTAY1 54 đạt · 0 hỏng · thu_CANDUYET2 90 đạt · 0 hỏng · thu_QUYENRA1 77 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_TANGTAY1.js: 54
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
