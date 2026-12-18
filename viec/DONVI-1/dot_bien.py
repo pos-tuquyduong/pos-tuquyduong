@@ -16,7 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 HT, HL, HR = 'server/ho/tinh.js', 'server/ho/duLieu.js', 'server/ho/duong.js'
 O, GC, KD = 'server/routes/orders.js', 'server/utils/giuCho.js', 'server/kenh/duLieu.js'
 W, TT, ST, BK = 'server/routes/wallets.js', 'server/routes/thanh-toan.js', 'server/routes/settings.js', 'server/routes/backup.js'
-DA = 'server/utils/donApp.js'
+IX = 'server/index.js'
 B = 'thu_DONVI1a.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
@@ -27,7 +27,7 @@ DOT_BIEN = [
   ('VS-HO-PHIEN-NULL', [(GC, 'hoId: hoCuaPhien(phien),', 'hoId: phien.ho_id ?? await hoLuc({ query }, getNow()),', 1)], r'✗ D5 ', B),
   ('BV-PHIEN-HO', [(GC, 'nguoi, now, maGui, ho]);', 'nguoi, now, maGui, null]);', 1)], r'✗ D2 ', B),
   ('BV-SAN-HO', [(KD, 'nguoi, now, ho]);', 'nguoi, now, null]);', 1)], r'✗ D7 ', B),
-  ('VS-NAP-TAY-HO', [(W, ", ho: await hoLuc(tx, getNow()) });", ' });', 1)], r'✗ D4 ', B),
+  ('VS-NAP-TAY-HO', [(W, ', ho: await hoLuc(tx, luc) });', ' });', 1)], r'✗ D4 ', B),
   ('BV-VI-HO-COT', [(W, 'nguoi, luc, ho]);', 'nguoi, luc, null]);', 1)], r'✗ D4 ', B),
   ('BV-VAO-VI-HO', [(TT, 'soCot: t.soTien, ho: hoCuaPhien(x),', 'soCot: t.soTien,', 1)], r'✗ D4b ', B),
   ('VS-VAO-VI-HO-GIO', [(TT, 'soCot: t.soTien, ho: hoCuaPhien(x),', 'soCot: t.soTien, ho: 2,', 1)], r'✗ D4b ', B),
@@ -65,10 +65,23 @@ DOT_BIEN = [
   # ── cửa khác không lách PIN · QR · sao lưu ──
   ('BV-KHOA-RIENG', [(ST, 'if (KHOA_HO.some((key) => key in settings)) {', 'if (false) {', 1)], r'✗ A4 ', B),
   ('BV-QR-HO', [(GC, "if (cach === 'payos' && ho !== 1) return loi(503", 'if (false) return loi(503', 1)], r'✗ E1 ', B),
-  ('BV-APP-QR-HO', [(DA, "if (code === 'HO_CHUA_CAI_QR') return", "if (false) return", 1)], r'✗ E3 ', B),
+  ('VS-QR-HO-MA-RIENG', [(GC, "return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Hộ kinh doanh", "return loi(503, 'HO_CHUA_CAI_QR', 'Hộ kinh doanh", 1)], r'✗ E3 ', B),
   ('VS-QR-HO-MOI-CACH', [(GC, "if (cach === 'payos' && ho !== 1) return loi(503", 'if (ho !== 1) return loi(503', 1)], r'✗ E1b ', B),
-  ('BV-SAO-LUU-LOC-HO', [(BK, ' && !KHOA_HO.includes(d.key));', ');', 1)], r'✗ F1 ', B),
-  ('BV-SAO-LUU-GIU-HO', [(BK, '[await khoaTuDong.dongHienTai(),\n      ...await query(', '[await khoaTuDong.dongHienTai(),\n      ...[] || await query(', 1)], r'✗ F1 ', B),
+  ('BV-SAO-LUU-LOC-HO', [(BK, ' && (soTien || !KHOA_HO.includes(d.key)));', ');', 1)], r'✗ F1 ', B),
+  ('VS-SO-TIEN-LOC-HO', [(BK, ' && (soTien || !KHOA_HO.includes(d.key)));', ' && !KHOA_HO.includes(d.key));', 1)], r'✗ G10 ', B),
+  ('BV-SAO-LUU-GIU-HO', [(BK, '      : await query(`SELECT key, value, updated_at FROM pos_settings WHERE key IN', '      : [] || await query(`SELECT key, value, updated_at FROM pos_settings WHERE key IN', 1)], r'✗ F1 ', B),
+  ('VS-SO-TIEN-GIU-HO', [(BK, '...(soTien ? []\n', '...(false ? []\n', 1)], r'✗ G10 ', B),
+  # ── vòng sửa 1 (soát độc lập): mỗi cổng của /api/pos/ho một đột biến ──
+  ('BV-PIN-SUA-HO', [(HR, "    if (!(await quaPin(req, res))) return undefined;\n    const kq = await nk.ghi(req, nkHo(id)", "    const kq = await nk.ghi(req, nkHo(id)", 1)], r'✗ G1 ', B),
+  ('BV-CHI-CHU-QUAN-SUA', [(HR, "router.put('/:id', authenticate, chiChuQuan,", "router.put('/:id', authenticate,", 1)], r'✗ G1 ', B),
+  ('BV-TAT-HO-MAC-DINH', [(HR, 'if (c.macDinh === id) return', 'if (false) return', 1)], r'✗ G3 ', B),
+  ('BV-TAT-HO-DOI-TAY', [(HR, 'if (doiTayConHan(c.doiTay, getNow()) && Number(c.doiTay.ho) === id) return', 'if (false) return', 1)], r'✗ G4 ', B),
+  ('BV-DOI-TAY-HO-LA', [(HR, "    if (!(await hoDangDung(csdl)).has(ho)) return loi(res, 400, 'HO_KHONG_DUNG'", "    if (false) return loi(res, 400, 'HO_KHONG_DUNG'", 1),
+                        (HR, '      if (!(await hoDangDung(tx)).has(ho)) return { loi:', '      if (false) return { loi:', 1)], r'✗ G6 ', B),
+  ('VS-DANG-DUNG-TAT-CA', [(HR, "'SELECT id FROM pos_ho_kd WHERE dang_dung = 1'", "'SELECT id FROM pos_ho_kd'", 1)], r'✗ G6 ', B),
+  ('BV-MAC-DINH-TAT', [(HR, 'if (!dung.has(macDinh)) return', 'if (false) return', 1)], r'✗ G7 ', B),
+  ('VS-LICH-MAC-DINH-1', [(HR, '(await duLieu.docCauHinh(q)).macDinh : Number(b.mac_dinh)', '1 : Number(b.mac_dinh)', 1)], r'✗ G8 ', B),
+  ('BV-GAN-HO', [(IX, "app.use('/api/pos/ho', require('./ho/duong'));", "app.use('/api/pos/hoo', require('./ho/duong'));", 1)], r'✗ G9 ', B),
   ('BV-SAO-LUU-BANG-HO', [(BK, "  'pos_ho_kd'];", '  ];', 1)], r'✗ F2 ', B),
 ]
 
