@@ -16,7 +16,7 @@ export function docSoTien(s) {
 export const taiDuHoan = (goi, orderId) => goi(orderId).then((r) => ({ ...r, id: orderId }));
 export const coNutHoan = (du, orderId) => du?.id === orderId && du.tran > 0;
 
-/** Một hộp = MỘT mã lượt bấm (CHONG-TRUNG-1): bấm lại sau lỗi mạng dùng cùng mã → máy chủ không ghi hai lần. */
+/** Form hộp mới; `maMoi` cho mã lượt bấm (CHONG-TRUNG-1) — hộp đưa vào maTreo.lay: mã còn treo của đơn, không thì mã mới (soMaTreo). */
 export const formMoi = (du, maMoi) => ({ so: '', ly_do: '', cach: du.cach[0], so_tk: '', ngan_hang: '', ten_tk: '',
   nguoi_duyet: du.nguoi_duyet?.[0]?.username || '', pin: '', ma_gui: maMoi() });
 
@@ -48,21 +48,24 @@ export function motLuot(lam) {
 }
 
 /**
- * Mã lượt bấm còn TREO theo ĐƠN (khuôn api.ghiTien — CHONG-TRUNG-1): lần gửi chưa rõ đã ghi chưa (mất mạng, quá hạn, 5xx) → GIỮ mã; hộp mở lại của
- * đơn đó dùng LẠI mã này (máy chủ đã ghi → trả kết quả cũ, không ghi thêm; khác thân → 409 KHOA_GUI_DA_DUNG). Bỏ mã khi thành công, khi 409
- * KHOA_GUI_DA_DUNG, hoặc khi lần gửi ĐẦU của mã bị máy chủ từ chối 4xx (báo rõ chưa ghi). Lỗi 4xx của lần gửi LẠI không nói gì về lần trước → vẫn giữ.
+ * Mã lượt bấm còn TREO theo ĐƠN (khuôn api.ghiTien — CHONG-TRUNG-1), ở sổ `kho` ({ doc, luu } — màn truyền sổ phiên của api.js: còn sau F5 / hộp bị gỡ
+ * giữa chừng). `truoc`: ĐÁNH DẤU treo TRƯỚC khi gửi (→ mã này đã treo từ trước chưa). `sau`: bỏ khi thành công (cả `trung`), 409 KHOA_GUI_DA_DUNG, hoặc 4xx
+ * của lần gửi ĐẦU (máy chủ báo rõ chưa ghi); mất mạng / quá hạn / 5xx / 4xx của lần gửi lại → giữ. Hộp mở lại của đơn đó dùng LẠI mã (`lay`).
  */
-export function soMaTreo() {
-  const treo = new Map();
+export function soMaTreo(kho) {
+  const k = 'hoan:';
+  const dat = (id, ma) => { const { [k + id]: _, ...con } = kho.doc(); kho.luu(ma ? { ...con, [k + id]: { ma, chuaRo: true } } : con); };
   return {
-    lay: (orderId, maMoi) => treo.get(orderId) || maMoi(),
-    ghi: (orderId, ma, loi) => {
-      const ro = !loi || loi.code === 'KHOA_GUI_DA_DUNG' || (treo.get(orderId) !== ma && loi.status >= 400 && loi.status < 500);
-      if (ro) treo.delete(orderId); else treo.set(orderId, ma);
-    },
+    lay: (id, maMoi) => kho.doc()[k + id]?.ma || maMoi(),
+    truoc: (id, ma) => { const cu = kho.doc()[k + id]?.ma === ma; dat(id, ma); return cu; },
+    sau: (id, ma, loi, cu) => { if (!loi || loi.code === 'KHOA_GUI_DA_DUNG' || (!cu && loi.status >= 400 && loi.status < 500)) dat(id, null); },
   };
 }
-export const maTreo = soMaTreo();   // một sổ cho cả máy quầy (đóng hộp / đổi đơn / rời màn vẫn còn)
+
+/** Lượt gửi hộp hoàn → việc của hộp: bo_qua · da_dung (409 — lần trước ĐÃ ghi: đóng hộp, tải lại) · loi · trung (máy chủ: ĐÃ ghi từ lần bấm trước,
+ *  không ghi thêm — CHONG-TRUNG-1 Câu 4 B: câu vàng, KHÔNG báo "Đã hoàn", hộp mở, lần bấm sau mã MỚI) · xong. */
+export const xetTraLoi = (r) => (r.boQua ? 'bo_qua' : r.loi?.code === 'KHOA_GUI_DA_DUNG' ? 'da_dung' : r.loi ? 'loi' : r.kq?.trung ? 'trung' : 'xong');
+export const CAU_TRUNG = 'Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Xem mục "Đã hoàn" (yêu cầu chờ duyệt ở Việc › Cần duyệt); hoàn THÊM thì bấm lần nữa.';
 
 /** Gửi hộp hoàn: một lượt một lúc (motLuot) với thân thanXin. */
 export const taoGui = (goi) => motLuot((f, orderId, laChu) => goi(thanXin(f, orderId, laChu)));

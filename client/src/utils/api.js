@@ -735,7 +735,9 @@ export const lamLaiApi = {
   toIn: (id) => api.post(`/kho/lam-lai/${id}/in`, {}),   // trạm chưa bật: mỗi lần in ghi một lần (tờ sau "IN LẠI · LẦN n")
 };
 
-// HOAN-TIEN-2b: hoàn tiền có duyệt. xin: thân mang ma_gui của HỘP (utils/hoanTien.js formMoi) — bấm lại sau lỗi mạng cùng mã → máy chủ ghi MỘT lần
+// HOAN-TIEN-2b: sổ mã lượt bấm treo theo đơn của hộp hoàn (utils/hoanTien.js soMaTreo) = CHÍNH sổ phiên của ghiTien (khoá 'hoan:<id đơn>').
+export const khoMaGhi = { doc: docMaGhi, luu: luuMaGhi };
+// HOAN-TIEN-2b: hoàn tiền có duyệt. xin: thân mang ma_gui của hộp (mã treo của đơn nếu lần trước chưa rõ — soMaTreo) → máy chủ ghi MỘT lần
 export const hoanApi = {
   docDon: (orderId) => api.get(`/hoan/don/${orderId}`),   // { tran, khong_hoan, cach, nguoi_duyet, da_hoan[{…, duoc_anh}] }
   xin: (than) => api.post('/hoan', than),   // chủ quán + pin → { hoan } ngay; người khác + nguoi_duyet → { yeu_cau }
