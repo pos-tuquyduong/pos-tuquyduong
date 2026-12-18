@@ -92,6 +92,12 @@ async function main() {
     chuoi('42750-A', 'CHAM', '0-', '42750-A').buoc === null, J(chuoi('42750-A', 'CHAM', '0-', '42750-A')));
   k('A9b chạm tờ → thêm món → xoá món đó (khoá quay về) → bước = null', chuoi('42750-A', 'CHAM', '85500-AB', '42750-A').buoc === null, J(chuoi('42750-A', 'CHAM', '85500-AB', '42750-A')));
   k('A9c khoá mới từ trạng thái trống → { khoa, buoc: null }', J(tk8(TRONG, '42750-A')) === J({ khoa: '42750-A', buoc: null }), J(tk8(TRONG, '42750-A')));
+  // Soát lần 2 lỗi 2: MỘT vị từ "quầy còn thật sự trừ tài khoản" — bỏ PIN, số dư về 0, chọn lại cùng khách (giỏ không đổi) → màn về giỏ
+  const cd = typeof T.buocConDung === 'function' ? T.buocConDung : (b) => b;
+  const TKB = { cach: 'tai_khoan' };
+  k('A10 bước "tài khoản" mà quầy KHÔNG còn trừ (truTK sai) → null; còn trừ → giữ nguyên', cd(TKB, { truTK: false }) === null && J(cd(TKB, { truTK: true })) === J(TKB),
+    J([cd(TKB, { truTK: false }), cd(TKB, { truTK: true })]));
+  k('A10b bước tiền mặt không phụ thuộc trừ tài khoản; không bước → null', J(cd(B50, { truTK: false })) === J(B50) && cd(null, { truTK: true }) === null);
 
   // ═════════════ [B] ThuTien.jsx THẬT — chạm nút → onBuocThu ═════════════
   muc('[B] ThuTien.jsx thật — chạm nút thu báo đúng bước cho màn khách (nối dây, không chỉ hàm thuần)');
@@ -286,6 +292,24 @@ async function main() {
   await baoThu(qv, coTK(sdtV), null);
   const sGioLai = await tt(qv);
   k('C7c bỏ bước thu → về lại giỏ 42.250', sGioLai.che_do === 'chon_voucher' && sGioLai.chon_voucher?.tong === 42250, sGioLai.che_do);
+  // Soát lần 2 lỗi 1: hoá đơn ở bước thu có ĐỦ dòng giảm / phí giao (nghiệm thu 1 "món, giảm, tổng") — cả tiền mặt lẫn tài khoản
+  const maVc = (await db.queryOne('SELECT code FROM pos_voucher_grants WHERE customer_phone = ? ORDER BY id DESC LIMIT 1', [sdtV]))?.code;
+  await baoThu(qv, { ...coTK(sdtV), vouchers: [maVc] }, { cach: 'tien_mat', khach_dua: 0 });
+  const sVc = (await tt(qv)).thu || {};
+  k('C7d tiền mặt + voucher 1.000 → hoá đơn có dòng giảm 1.000 · tạm tính 42.250 · tong 41.250 · phải trả 42.000 (+750 vào TK)',
+    sVc.cach === 'tien_mat' && sVc.tam_tinh === 42250 && sVc.tong === 41250 && J((sVc.giam || []).map((g) => g.tien)) === '[1000]' && sVc.phai_tra === 42000 && sVc.vao_tk === true,
+    J(sVc).slice(0, 320));
+  await baoThu(qv, { ...coTK(sdtV), vouchers: [maVc] }, { cach: 'tai_khoan' });
+  const sVcTk = (await tt(qv)).thu || {};
+  k('C7e tài khoản (trước PIN) + voucher → hoá đơn vẫn đủ: 1 dòng món · dòng giảm 1.000 · tong 41.250', sVcTk.cho_pin === true && (sVcTk.mon || []).length === 1
+    && J((sVcTk.giam || []).map((g) => g.tien)) === '[1000]' && sVcTk.tong === 41250, J(sVcTk).slice(0, 320));
+  await baoThu(qv, coTK(sdtV), null);
+  await db.run("INSERT INTO pos_giao_bao_phi (ma, dia_chi, km, loai_xe, phi, het_han, tao_luc) VALUES ('BP_MK2B', 'Địa chỉ thử', 2, 'bike', 25000, '2099-01-01T00:00:00', ?)", [getNow()]);
+  await baoThu(qv, { ...vangLai(), giao: { ma_bao_phi: 'BP_MK2B', ten: 'Người nhận', sdt: '0900000001' } }, { cach: 'tien_mat', khach_dua: 0 });
+  const sGiao = (await tt(qv)).thu || {};
+  k('C7f đơn giao 42.250 + phí giao 25.000 tiền mặt → hoá đơn có phi_giao 25.000 · tong 67.250', sGiao.cach === 'tien_mat' && sGiao.phi_giao === 25000 && sGiao.tong === 67250,
+    J(sGiao).slice(0, 320));
+  await baoThu(qv, vangLai(), null);
   await baoThu(q1, vangLai(), { cach: 'tien_mat', khach_dua: 0 });
   await datGia(42750);
   const pQr = (await goi('POST', '/thanh-toan/phien', { cach: 'payos', don: vangLai() }, tkNv)).j.phien;
@@ -396,7 +420,14 @@ async function main() {
   k('D7 Cảm ơn trả đủ tài khoản: "Trừ tài khoản −42.750đ" (chủ quán Q3), KHÔNG "Đã nhận 0đ"', /Trừ tài khoản −42\.750đ/.test(c2h) && !/Đã nhận 0đ/.test(c2h), c2h.slice(0, 300));
   const c3 = tryVe(veCo, { c: { so_tien: 74000 } });
   k('D8 Cảm ơn QR (dạng cũ chỉ so_tien) → "Đã nhận 74.000đ", không dòng khách đưa / tiền thừa', /Đã nhận 74\.000đ/.test(c3) && !/Khách đưa|Tiền thừa|Trừ tài khoản/.test(c3), c3.slice(0, 300));
-  const c4 = tryVe(veCo, { c: { so_tien: 12000, tru_tai_khoan: 31337, khach_dua: 20000, tra_lai: 8000 } });
+  const GIAM = [{ ten: 'Voucher giảm 1.000đ', tien: 1000 }];
+  const h5 = tryVe(ve, { thu: { cach: 'tai_khoan', cho_pin: true, tong: 41250, mon: MON, tam_tinh: 42250, giam: GIAM }, nhanLuc: 0 });
+  k('D10 tài khoản trước PIN: vẫn vẽ HOÁ ĐƠN — dòng món "Trà thử", dòng giảm "−1.000đ", "Tổng 41.250đ"', h5.includes('Trà thử') && h5.includes('Voucher giảm 1.000đ') && h5.includes('−1.000đ')
+    && /Tổng/.test(h5) && h5.includes('41.250đ'), h5.slice(0, 400));
+  const h6 = tryVe(ve, { thu: { cach: 'tien_mat', tong: 66250, lam_tron: 750, phai_tra: 67000, tien_thua: 750, phi_giao: 25000, mon: MON, tam_tinh: 42250, giam: GIAM }, nhanLuc: 0 });
+  k('D11 tiền mặt đơn giao: hoá đơn có "Trà thử", "Phí giao 25.000đ", dòng giảm "−1.000đ"', h6.includes('Trà thử') && /Phí giao<\/span><span>25\.000đ/.test(h6) && h6.includes('−1.000đ'),
+    h6.slice(0, 500));
+  const c4 = tryVe(veCo,{ c: { so_tien: 12000, tru_tai_khoan: 31337, khach_dua: 20000, tra_lai: 8000 } });
   const iTru = c4.indexOf('Trừ tài khoản −31.337đ'), iNhan = c4.indexOf('Đã nhận 12.000đ'), iDua = c4.indexOf('Khách đưa 20.000đ'), iTra = c4.indexOf('Trả lại 8.000đ');
   k('D9 Cảm ơn ví + tiền mặt: thứ tự "Trừ tài khoản −31.337đ" → "Đã nhận 12.000đ" → "Khách đưa 20.000đ" → "Trả lại 8.000đ"', iTru >= 0 && iTru < iNhan && iNhan < iDua && iDua < iTra,
     `${iTru} ${iNhan} ${iDua} ${iTra}`);
@@ -413,14 +444,14 @@ async function main() {
   k('E3b chayPhien: CHỈ báo phiên tiền mặt / tài khoản khi quầy có ghép màn khách (không thêm việc cho máy chủ ở quầy không màn)', /if \(coManKhach\) baoManKhach\(phien\.id\);/.test(chay));
   k('E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null',
     /manKhach\.baoThu\(thanTinhThu\(gio, khach, ma, giaoThan, donRieng \? \[\] : vcChon\), buocGui\)/.test(bh) && /setInterval\(gui, NHIP_BAO_THU_MS\)/.test(bh) && /manKhach\.baoThu\(null, null\)/.test(bh), '');
-  k('E5 BanHangMoi: bước thu gắn KHÓA của ThuTien (dựng lại theo giỏ → bước cũ bỏ) và truyền onBuocThu', /buocThu\.khoa === khoaThu \? buocThu\.buoc : null/.test(bh) && /onBuocThu=\{/.test(bh));
+  k('E5 BanHangMoi: bước thu gắn KHÓA của ThuTien (dựng lại theo giỏ → bước cũ bỏ) và truyền onBuocThu', /&& buocThu\.khoa === khoaThu \? /.test((bh.match(/const buocGui = [^\n]*/) || [''])[0]) && /onBuocThu=\{/.test(bh));
   k('E6 ManChay.jsx: "Cảm ơn" vẽ bằng <ManCamOn> (một chỗ với bài [D])', /<ManCamOn c=\{tt\.cam_on\} \/>/.test(mc));
   const iChinh = bh.search(/if \(buocThu\.khoa !== khoaThu\) setBuocThu\(buocThuTheoKhoa\(buocThu, khoaThu\)\);/), iGui = bh.indexOf('const buocGui =');
   k('E7 BanHangMoi: đổi khoá → bỏ bước NGAY lúc vẽ bằng buocThuTheoKhoa (bài A8–A9c), TRƯỚC khi chọn buocGui; state đầu = BUOC_THU_TRONG',
     iChinh > 0 && iChinh < iGui && /useState\(BUOC_THU_TRONG\)/.test(bh), `chinh=${iChinh} gui=${iGui}`);
-  const boTru = (bh.match(/const boTruTaiKhoan = \(\) => \{[^\n]*\};/) || [''])[0];
-  k('E8 bỏ trừ tài khoản (giỏ không đổi → khoá thu giữ nguyên) tự xoá bước thu → màn khách không kẹt "mời nhập PIN"; đổi khách / đơn mới đã đổi khoá (A9)',
-    /datLaiCach\(\); setBuocThu\(\(b\) => \(\{ \.\.\.b, buoc: null \}\)\);/.test(boTru), boTru.slice(0, 200));
+  const dongGui = (bh.match(/const buocGui = [^\n]*/) || [''])[0];
+  k('E8 buocGui lọc qua buocConDung với truTK = số trừ tài khoản thật (soDuDung + soDuMeDung > 0) — bỏ PIN / số dư về 0 / chọn lại khách → màn không kẹt "mời nhập PIN" (bài A10)',
+    /buocThu\.khoa === khoaThu \? buocConDung\(buocThu\.buoc, \{ truTK: soDuDung \+ soDuMeDung > 0 \}\) : null;/.test(dongGui), dongGui.slice(0, 260));
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
