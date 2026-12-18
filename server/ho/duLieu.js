@@ -1,7 +1,7 @@
 /**
  * DONVI-1a — đọc dữ liệu hộ kinh doanh. Hộ 1 = các khoá Thông tin quán ĐANG có (store_*, utils/thongTinQuan.js KHOA_QUAN — không chép, không
  * phải điền lại); hộ 2…n = bảng pos_ho_kd (bước 099). Lịch / hộ mặc định / đổi tay = khoá pos_settings KHOA_HO, CHỈ ghi qua server/ho/duong.js
- * (chủ quán + PIN) — PUT /settings chặn KHOA_RIENG, khôi phục tệp sao lưu giữ nguyên giá trị đang dùng.
+ * (chủ quán + PIN) — PUT /settings chặn KHOA_RIENG; khôi phục tệp vào máy đang bán giữ nguyên giá trị đang dùng (máy trống: theo tệp).
  * `q` = bất kỳ thứ gì có query(sql, thamSo): giao dịch (tx) hoặc { query } của database.js.
  */
 const { KHOA_QUAN } = require('../utils/thongTinQuan');
