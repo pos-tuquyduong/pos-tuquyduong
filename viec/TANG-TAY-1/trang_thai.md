@@ -8,11 +8,18 @@
   - 2d4496a Merge pull request #246 from pos-tuquyduong/viec/KHOIPHUC-1
   - 2ba9e8c KHOIPHUC-1: Phát hiện — cổng GitHub A13 FAIL 1 không tái hiện (kho + cây mới kiểu CI: --day-du 243·0), khoanh vùng + đề xuất in dòng ✗
 
+## Đối chiếu bản chụp — lượt `tiep` (18.12)
+- HEAD 1c14070 · FETCH_HEAD ce4433e → HEAD là tổ tiên → `git pull --ff-only` → ce4433e.
+- git log --oneline -3:
+  - ce4433e PHIEU: TANG-TAY-1 — chat duyệt kế hoạch (Q1–Q7 đồng ý đề xuất)
+  - 1c14070 TANG-TAY-1: kế hoạch (chờ duyệt) + trạng thái — đã qua agent soát 4 câu
+  - 35219a3 PHIEU: TANG-TAY-1 — tặng điểm / voucher tay (chờ duyệt kế hoạch)
+
 ## Bước đang làm
-- Bước 3 — kế hoạch xong (`ke_hoach.md`), agent phụ soát 4 câu. Phiếu CHỜ DUYỆT KẾ HOẠCH → push, DỪNG. Chưa viết bài thử, chưa sửa code.
+- Kế hoạch đã duyệt (phiếu mục "Chat duyệt kế hoạch 1c14070f"). Bước 4 — bài thử đỏ trước.
 
 ## Câu hỏi
-- Chờ chủ quán duyệt kế hoạch + 7 đề xuất Q1–Q7 ở `ke_hoach.md` mục 7 (trần 100 điểm / lần; nhân viên không làm thẳng; quản lý gõ mật khẩu;
+- (đã trả lời ở phiếu 18.12 15:10 — Q1–Q7 đồng ý đề xuất) Chờ chủ quán duyệt kế hoạch + 7 đề xuất Q1–Q7 ở `ke_hoach.md` mục 7 (trần 100 điểm / lần; nhân viên không làm thẳng; quản lý gõ mật khẩu;
   khách chỉ thấy "Quán tặng"; giữ nguyên luật hoàn điểm; tặng được cả khi tắt tích điểm; Đối soát là khối riêng "Quán tặng").
 
 ## Soát kế hoạch (agent phụ, chỉ đọc — 4 câu)
