@@ -1,3 +1,4 @@
+import { giaGioVangQuay } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -116,13 +117,6 @@ export function mucGioVang(flash, khoa) {
   if (!flash) return null;
   if (flash.mon_gia) return Object.prototype.hasOwnProperty.call(flash.mon_gia, khoa) ? flash.mon_gia[khoa] : null;
   return flash.percent > 0 && flash.product_keys?.includes(khoa) ? { pt: flash.percent } : null;
-}
-/** GIOVANG-1 — giá Giờ vàng một đơn vị (CÙNG công thức giaGioVang, server/utils/giaHang.js): pt → làm tròn; tru (giá còn lại) → giá − tru, cỡ khác giữ
- *  chênh lệch; không giảm thật (≤ 0 đ hoặc không thấp hơn) → null. Chỉ để hiện — máy chủ tính lại. */
-export function giaGioVangQuay(gia, muc) {
-  if (!muc || !(gia > 0)) return null;
-  const g = muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) : muc.tru > 0 ? gia - muc.tru : null;
-  return g != null && g > 0 && g < gia ? g : null;
 }
 
 /**

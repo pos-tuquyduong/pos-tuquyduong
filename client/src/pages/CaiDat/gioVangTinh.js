@@ -1,6 +1,6 @@
 // GIOVANG-1 — phép tính thuần của màn Cài đặt › Khuyến mãi › Giờ vàng (GioVang.jsx): đọc cấu hình GET /flash, tích món, "Áp cho các món đã chọn",
 // dựng thân PUT /settings. Mỗi món đã tích: { kieu: 'pt' | 'gia', so: chữ trong ô }. Máy chủ kiểm lại hết lúc lưu (settings.js — docMonGia).
-import { giaGioVangQuay } from '../BanHang/tinh.js';
+import { giaGioVangQuay } from '../../utils/gioVang.js';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const laPt = (so) => /^\d+$/.test(so) && Number(so) >= 1 && Number(so) <= 90;
