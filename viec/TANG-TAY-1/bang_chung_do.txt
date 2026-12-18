@@ -71,3 +71,5 @@ Sau khi vá (HEAD), cùng ba bài: thu_TANGTAY1 57 đạt · 0 hỏng · thu_CAN
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
+# Chat ghép main 18.12: thu_GIOVANG1.js C24 đổi sang PHIEN_BAN 63 — trên main 49ad3011 (62) C24 ĐỎ, HEAD 67 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
