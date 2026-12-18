@@ -340,7 +340,8 @@ async function lapKeHoachBoKhoa(wb, { soTien = false } = {}) {
       continue;
     }
     if (m.table !== 'pos_settings' || m.status !== 'se_khoi_phuc') continue;
-    m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT && !KHOA_HO.includes(d.key));   // DONVI-1a: khoá hộ của tệp cũ không đổi hộ đang bán
+    // DONVI-1a: máy đang bán giữ khoá hộ của mình (tệp cũ không đổi hộ đang bán); máy trống (sổ tiền) nhận theo tệp, cùng bảng pos_ho_kd
+    m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT && (soTien || !KHOA_HO.includes(d.key)));
     m.fileRows = m.dong.length;
     if (!m.dong.length) { m.status = 'skipped'; m.code = 'TRANG_TRONG'; m.reason = 'Không có dữ liệu'; delete m.dong; }
   }
@@ -593,9 +594,9 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     if (soTien && traKhachLo(res, keHoach)) return undefined;
     // SAOLUU-DEM-1: khôi phục xoá rồi chèn lại cả bảng pos_settings — chèn thêm dòng khoá HIỆN TẠI vào kế hoạch để cùng giao dịch giữ nguyên khoá.
     const trangCaiDat = keHoach.find((m) => m.table === 'pos_settings' && m.status === 'se_khoi_phuc');
-    // DONVI-1a: cùng cách giữ các khoá hộ (lịch tự đổi hộ, hộ mặc định, đổi tay) — chỉ ghi qua /api/pos/ho (chủ quán + PIN).
-    const dongGiu = trangCaiDat ? [await khoaTuDong.dongHienTai(),
-      ...await query(`SELECT key, value, updated_at FROM pos_settings WHERE key IN (${KHOA_HO.map(() => '?').join(', ')})`, KHOA_HO)].filter(Boolean) : [];
+    // DONVI-1a: máy đang bán giữ cả khoá hộ (lịch tự đổi hộ, hộ mặc định, đổi tay — chỉ ghi qua /api/pos/ho, chủ quán + PIN); sổ tiền: theo tệp.
+    const dongGiu = trangCaiDat ? [await khoaTuDong.dongHienTai(), ...(soTien ? []
+      : await query(`SELECT key, value, updated_at FROM pos_settings WHERE key IN (${KHOA_HO.map(() => '?').join(', ')})`, KHOA_HO))].filter(Boolean) : [];
     // tệp chỉnh tay có thể thiếu cột key / value / updated_at → thêm đủ cột để dòng khoá chèn lại nguyên vẹn (không thành value rỗng)
     if (dongGiu.length) for (const c of ['key', 'value', 'updated_at']) if (!trangCaiDat.cot.includes(c)) { trangCaiDat.cot.push(c); for (const d of trangCaiDat.dong) d[c] = null; }
     for (const g of dongGiu) trangCaiDat.dong.push({ ...Object.fromEntries(trangCaiDat.cot.map((c) => [c, g[c] ?? null])), __rowNum__: 0 });
