@@ -2,7 +2,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HOAN-TIEN-2b — màn quầy hoàn tiền: hàm thuần THẬT (client/src/utils/hoanTien.js) + thành phần VẼ THẬT (react → HTML tĩnh qua esbuild):
- *  nút Hoàn ở chi tiết đơn · hộp hoàn (3 cách theo máy chủ, PIN / người duyệt, mã lượt bấm một lần mỗi hộp, khoá khi gửi) · khoản đã hoàn + phiếu chi /
+ *  nút Hoàn ở chi tiết đơn · hộp hoàn (3 cách theo máy chủ, PIN / người duyệt, mã lượt bấm mỗi hộp — treo theo đơn khi chưa rõ, khoá khi gửi) · khoản đã hoàn + phiếu chi /
  *  ảnh biên lai · thẻ Cần duyệt (số TK chỉ khi máy chủ gửi) · dòng Hoàn trả ở Sổ sách / Đối soát / Báo cáo "Hôm nay". Phần máy chủ: thu_HOANTIEN2.js [H39].
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:  node cong_cu/thu_HOANTIEN2b.js   (--goc <thư mục> cho bản sao đột biến)
@@ -34,7 +34,8 @@ const VO = {
     export const hoanApi = { docDon: g('hoan.docDon'), xin: g('hoan.xin'), inPhieu: g('hoan.inPhieu'), ganAnh: g('hoan.ganAnh'), anh: g('hoan.anh'), maMoi: () => 'ma-vo' };
     export const viecApi = new Proxy({}, { get: (t, ten) => g('viec.' + String(ten)) });
     export const reportsApi = new Proxy({}, { get: (t, ten) => g('reports.' + String(ten)) });
-    export const productsApi = { list: g('products.list') };`,
+    export const productsApi = { list: g('products.list') };
+    export const khoMaGhi = { doc: () => ({}), luu: () => {} };`,
   'react-router-dom': 'export const useNavigate = () => () => {}; export const Link = () => null; export const useSearchParams = () => [new URLSearchParams(), () => {}]; export const useLocation = () => ({ pathname: "/" });',
 };
 async function napJsx(tep, ten) {
@@ -90,7 +91,7 @@ async function main() {
   k('B1e đóng hộp hoàn (gửi được HAY lỗi mạng) → xoá số cũ + tải lại chi tiết: dongHoan cho cả dong lẫn xong; handleViewDetail setDuHoan(null) trước khi tải (soát lần 1 — mã mới trên số cũ ghi khoản thứ hai)',
     /const dongHoan = \(\) => \{ setMoHoan\(false\); handleViewDetail\(selectedOrder\); \};/.test(ord) && /<HopHoan [^>]*dong=\{dongHoan\}/.test(ord)
     && /xong=\{\(\) => \{ dongHoan\(\); loadOrders\(\); \}\}/.test(ord) && /const handleViewDetail = async \(order\) => \{\s*xemHoan\.current = order\.id;\s*setDuHoan\(null\);/.test(ord));
-  const HH = await napJsx(CL('pages', 'Orders', 'HopHoan.jsx'), ['KhungHoan', 'LyDoKhongHoan']);
+  const HH = await napJsx(CL('pages', 'Orders', 'HopHoan.jsx'), ['KhungHoan', 'LyDoKhongHoan', 'NenHoan']);
   const ly = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0, khong_hoan: { code: 'DON_SAN_KHONG_HOAN', error: 'Đơn sàn — tiền do sàn giữ, không hoàn ở quầy' } } });
   const lyCon = ve(HH, 'LyDoKhongHoan', { du: DU }), lyNull = ve(HH, 'LyDoKhongHoan', { du: { ...DU, tran: 0 } });
   k('B1d chi tiết đơn không hoàn được → hiện đúng lời máy chủ (đơn sàn); còn hoàn được / không có lời → không vẽ gì',
@@ -170,28 +171,44 @@ async function main() {
     /<button[^>]*>Thôi<\/button>/.test(hDang) && thoiKhoa(hDang) && /<button[^>]*>Thôi<\/button>/.test(hMo) && !thoiKhoa(hMo));
   let r7e = null;
   if (co('soMaTreo')) {
-    const so = H.soMaTreo();
+    const kho = (() => { let ds = { x: { ma: 'KHAC', chuaRo: true } }; return { doc: () => ds, luu: (m) => { ds = m; } }; })();   // 'x' = mã ghiTien khác: giữ nguyên
+    const so = H.soMaTreo(kho);
     let n = 0;
     const moi = () => 'M' + (++n);
-    const a1 = so.lay(5, moi);                                            // M1
-    so.ghi(5, a1, { code: 'QUA_HAN', status: 0 });
-    const a2 = so.lay(5, moi), b1 = so.lay(6, moi);                       // M1 (treo) · đơn khác M2
-    so.ghi(5, a2, { code: 'PIN_SAI', status: 400 });                      // 4xx lần gửi LẠI: vẫn treo
-    const a3 = so.lay(5, moi);                                            // M1
-    so.ghi(5, a3, { code: 'KHOA_GUI_DA_DUNG', status: 409 });            // lần trước đã ghi → bỏ
-    const a4 = so.lay(5, moi);                                            // M3
-    so.ghi(5, a4, { code: 'MAT_KET_NOI', status: 0 }); const a5 = so.lay(5, moi);   // M3 treo
-    so.ghi(5, a5, undefined); const a6 = so.lay(5, moi);                  // thành công → M4
-    so.ghi(5, a6, { code: 'VUOT_TRAN', status: 400 }); const a7 = so.lay(5, moi);   // 4xx lần ĐẦU: chưa ghi → M5
-    so.ghi(5, a7, { code: 'LOI_MAY_CHU', status: 500 }); const a8 = so.lay(5, moi);  // 5xx: chưa rõ → M5
-    r7e = [a1, a2, b1, a3, a4, a5, a6, a7, a8];
+    const a1 = so.lay(5, moi); const c1 = so.truoc(5, a1);               // M1 · đánh dấu TRƯỚC khi gửi
+    const a1b = so.lay(5, moi);                                           // hộp bị gỡ khi lượt 1 còn bay → mở lại: M1
+    const a1c = H.soMaTreo(kho).lay(5, moi);                              // F5 (sổ mới, cùng sổ phiên): M1
+    so.sau(5, a1, { code: 'QUA_HAN', status: 0 }, c1);
+    const b1 = so.lay(6, moi);                                            // đơn khác: M2
+    const a2 = so.lay(5, moi); const c2 = so.truoc(5, a2);                // M1, đã treo
+    so.sau(5, a2, { code: 'PIN_SAI', status: 400 }, c2);                  // 4xx lần gửi LẠI: vẫn treo
+    const a3 = so.lay(5, moi); so.sau(5, a3, { code: 'KHOA_GUI_DA_DUNG', status: 409 }, so.truoc(5, a3));   // M1 → bỏ
+    const a4 = so.lay(5, moi); so.sau(5, a4, { code: 'MAT_KET_NOI', status: 0 }, so.truoc(5, a4));          // M3 treo
+    const a5 = so.lay(5, moi); so.sau(5, a5, undefined, so.truoc(5, a5));                                   // M3 → thành công bỏ
+    const a6 = so.lay(5, moi); so.sau(5, a6, { code: 'VUOT_TRAN', status: 400 }, so.truoc(5, a6));          // M4 → 4xx lần ĐẦU bỏ
+    const a7 = so.lay(5, moi); so.sau(5, a7, { code: 'LOI_MAY_CHU', status: 500 }, so.truoc(5, a7));        // M5 → 5xx giữ
+    const a8 = so.lay(5, moi);
+    r7e = { ma: [a1, a1b, a1c, b1, a2, a3, a4, a5, a6, a7, a8], c1, c2, kho: kho.doc() };
   }
-  k('B7e mã treo theo đơn (khuôn ghiTien): quá hạn → mở lại DÙNG LẠI mã · đơn khác mã mới · 4xx lần gửi lại vẫn giữ · 409 KHOA_GUI_DA_DUNG bỏ · mất mạng giữ · thành công bỏ · 4xx lần đầu bỏ · 5xx giữ',
-    js(r7e) === '["M1","M1","M2","M1","M3","M3","M4","M5","M5"]', js(r7e));
-  const hhT = doc('pages', 'Orders', 'HopHoan.jsx');
-  k('B7f HopHoan nối mã treo: mở hộp lấy maTreo.lay(order.id, …) · sau mỗi lượt gửi (không bỏ qua) maTreo.ghi(order.id, f.ma_gui, r.loi) · 409 KHOA_GUI_DA_DUNG → đóng hộp',
-    /formMoi\(du, \(\) => maTreo\.lay\(order\.id, hoanApi\.maMoi\)\)/.test(hhT) && /if \(r\.boQua\) return;\s*maTreo\.ghi\(order\.id, f\.ma_gui, r\.loi\);/.test(hhT)
-    && /if \(r\.loi\?\.code === 'KHOA_GUI_DA_DUNG'\) \{[^}]*dong\(\); return; \}/.test(hhT));
+  k('B7e mã treo theo đơn ĐÁNH DẤU TRƯỚC khi gửi, ở sổ phiên: hộp gỡ giữa chừng / F5 → CÙNG mã · đơn khác mã mới · 4xx lần gửi lại giữ · 409 bỏ · mất mạng giữ · thành công bỏ · 4xx lần đầu bỏ · 5xx giữ · mã khác trong sổ còn nguyên',
+    js(r7e?.ma) === '["M1","M1","M1","M2","M1","M1","M3","M3","M4","M5","M5"]' && r7e.c1 === false && r7e.c2 === true
+    && js(r7e.kho) === '{"x":{"ma":"KHAC","chuaRo":true},"hoan:5":{"ma":"M5","chuaRo":true}}', js(r7e));
+  const tl = co('xetTraLoi') ? [{ boQua: true }, { loi: { code: 'KHOA_GUI_DA_DUNG' } }, { loi: { code: 'VUOT_TRAN' } }, { kq: { success: true, trung: true, hoan: { id: 1 } } },
+    { kq: { success: true, hoan: { id: 1 } } }, { kq: { success: true, yeu_cau: { id: 2 } } }].map(H.xetTraLoi) : null;
+  const hVang = typeof H.CAU_TRUNG === 'string' ? chu(ve(HH, 'KhungHoan', pKhung({ vang: H.CAU_TRUNG }))) : '';
+  k('B7g máy chủ trả `trung` (ĐÃ ghi từ lần bấm trước — CHONG-TRUNG-1 Câu 4 B) → KHÔNG "Đã hoàn": câu vàng trong hộp; bỏ qua · 409 · lỗi · trung · xong · gửi duyệt',
+    js(tl) === '["bo_qua","da_dung","loi","trung","xong","xong"]' && hVang.includes('Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm'), `${js(tl)} ${hVang.slice(0, 80)}`);
+  const hhT = doc('pages', 'Orders', 'HopHoan.jsx'), apiT = doc('utils', 'api.js');
+  k('B7f HopHoan nối: sổ treo = sổ phiên của api.js (khoMaGhi) · mở hộp maTreo.lay(order.id, …) · đánh dấu TRƯỚC khi gửi · sau lượt (không bỏ qua) maTreo.sau · 409 → đóng · trung → câu vàng + mã MỚI, không xong()',
+    /export const khoMaGhi = \{ doc: docMaGhi, luu: luuMaGhi \};/.test(apiT) && /const maTreo = soMaTreo\(khoMaGhi\);/.test(hhT)
+    && /formMoi\(du, \(\) => maTreo\.lay\(order\.id, hoanApi\.maMoi\)\)/.test(hhT)
+    && /const cu = maTreo\.truoc\(order\.id, f\.ma_gui\);\s*const r = await gui\(/.test(hhT)
+    && /if \(viec === 'bo_qua'\) return;\s*maTreo\.sau\(order\.id, f\.ma_gui, r\.loi, cu\);/.test(hhT)
+    && /if \(viec === 'da_dung'\) \{[^}]*dong\(\); return; \}/.test(hhT)
+    && /if \(viec === 'trung'\) \{ setVang\(CAU_TRUNG\); setF\(\(x\) => \(\{ \.\.\.x, ma_gui: hoanApi\.maMoi\(\) \}\)\); return; \}/.test(hhT));
+  const ham = () => {};
+  const nen = typeof HH?.NenHoan === 'function' ? [HH.NenHoan({ dang: true, dong: ham }).props.onClick, HH.NenHoan({ dang: false, dong: ham }).props.onClick] : null;
+  k('B8c đang gửi → bấm NỀN không đóng hộp (onClick trống); không gửi → bấm nền đóng (soát lần 3)', !!nen && nen[0] === undefined && nen[1] === ham);
   k('B8 đang gửi → nút gửi KHOÁ + "Đang gửi…"; đối chứng: form đủ, không gửi → nút MỞ', /<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hDang) && chu(hDang).includes('Đang gửi…')
     && /<button[^>]*id="nut-gui-hoan"/.test(hMo) && !/<button[^>]*id="nut-gui-hoan"[^>]*disabled/.test(hMo));
   const hLoi = ve(HH, 'KhungHoan', pKhung({ loi: 'Chỉ hoàn được tối đa 85.000đ' }));
