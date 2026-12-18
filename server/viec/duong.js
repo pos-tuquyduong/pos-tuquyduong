@@ -83,9 +83,22 @@ router.post('/yeu-cau', (req, res, next) => {
   });
 });
 
-// TANG-TAY-1: quản lý làm thẳng (mật khẩu) cần ô "Tặng điểm / voucher tay" — kiểm TRƯỚC mật khẩu (không tốn lượt gõ); xinViec kiểm lại cùng vị từ
+/** Khoá chống trùng của một lượt làm thẳng: thân băm KHÔNG có mật khẩu / PIN / mã — MỘT chỗ dựng cho cổng quyền tặng và route. */
+const theoLam = (req) => {
+  const { mat_khau: _mk, pin: _pin, ma_gui: ma, ...than } = req.body;
+  return { ma, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
+};
+// TANG-TAY-1: quản lý làm thẳng (mật khẩu) cần ô "Tặng điểm / voucher tay" — kiểm TRƯỚC mật khẩu (không tốn lượt gõ); xinViec kiểm lại cùng vị từ.
+// Lệnh đã ghi (gửi lại cùng mã sau mất mạng) đi thẳng vào route để trả kết quả lần đầu — CHONG-TRUNG-1: tra mã TRƯỚC mọi phép kiểm, kể cả quyền.
 const QUYEN_TANG = checkPermission('tang_tay');
-router.post('/yeu-cau', (req, res, next) => (req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined ? QUYEN_TANG(req, res, next) : next()));
+router.post('/yeu-cau', async (req, res, next) => {
+  if (!(req.body?.loai === 'tang_tay' && req.body?.mat_khau !== undefined)) return next();
+  const theo = theoLam(req);
+  try {
+    if (typeof theo.ma === 'string' && MAU_MA_GUI.test(theo.ma) && await daGhi(csdl, theo)) return next();
+  } catch (e) { return loiGhi(res, e); }
+  return QUYEN_TANG(req, res, next);
+});
 
 router.post('/yeu-cau', async (req, res) => {
   const loai = req.body?.loai ?? 'in_gift';
@@ -94,9 +107,8 @@ router.post('/yeu-cau', async (req, res) => {
     // TANG-TAY-1: loại có ô quyền (tang_tay) — chủ quán làm thẳng ở CÙNG cửa bằng `pin`; loại cũ không nhận pin ở đây (nút cũ như trước)
     const tuLam = req.body?.mat_khau !== undefined ? 'mat_khau' : tinh.LOAI[loai].quyen && req.body?.pin !== undefined ? 'pin' : null;
     if (tuLam) {   // làm thẳng — ghi tiền / thẻ / điểm NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu / PIN
-      const { mat_khau: _mk, pin: _pin, ma_gui: maGui, ...than } = req.body;
-      if (!(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
-      const theo = { ma: maGui, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
+      const theo = theoLam(req);
+      if (!(typeof theo.ma === 'string' && MAU_MA_GUI.test(theo.ma))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
       try {
         // gửi lại sau khi đã ghi (mất mạng): trả kết quả lần đầu TRƯỚC mọi phép kiểm theo trạng thái — số dư / thẻ / cài đặt có thể đã đổi vì chính lần đầu
         const daLam = await daGhi(csdl, theo);
