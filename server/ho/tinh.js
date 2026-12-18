@@ -37,20 +37,23 @@ function kiemLich(lich, hoDung) {
 }
 
 /** Đổi tay còn hạn lúc `now` (so chuỗi giờ VN). */
+/** MỘT vị từ "giờ thuộc khung" (Q1: "Từ" tính, "Đến" không tính) — dùng cho cả hộ đang bán lẫn hạn đổi tay. */
+const khungLuc = (lich, gio) => lich.find((x) => x.tu <= gio && gio < x.den);
+
 const doiTayConHan = (doiTay, now) => !!(doiTay && doiTay.ho && doiTay.het_luc && now < doiTay.het_luc);
 
 /** Hộ bán lúc `now`. cauHinh = { lich, macDinh, doiTay }. → { ho, theo: 'doi_tay' | 'lich' | 'mac_dinh', den? (hết lúc, giờ VN đầy đủ) }. */
 function hoTheoGio({ lich = [], macDinh = 1, doiTay = null }, now) {
   if (doiTayConHan(doiTay, now)) return { ho: Number(doiTay.ho), theo: 'doi_tay', den: doiTay.het_luc };
   const gio = now.slice(11, 16);
-  const k = lich.find((x) => x.tu <= gio && gio < x.den);
+  const k = khungLuc(lich, gio);
   return k ? { ho: Number(k.ho), theo: 'lich', den: `${now.slice(0, 10)}T${k.den}:00` } : { ho: Number(macDinh) || 1, theo: 'mac_dinh' };
 }
 
 /** Hạn của lần đổi tay bấm lúc `now` (Q3): hết khung đang chạy → đầu khung kế tiếp hôm nay → hết ngày (00:00:00 ngày mai). */
 function hanDoiTay(lich, now) {
   const gio = now.slice(11, 16), ngay = now.slice(0, 10);
-  const dang = lich.find((x) => x.tu <= gio && gio < x.den);
+  const dang = khungLuc(lich, gio);
   if (dang) return `${ngay}T${dang.den}:00`;
   const ke = lich.filter((x) => x.tu > gio).sort((a, b) => (a.tu < b.tu ? -1 : 1))[0];
   return ke ? `${ngay}T${ke.tu}:00` : `${addDaysToDateString(ngay, 1)}T00:00:00`;
