@@ -194,6 +194,17 @@ async function main() {
     const hs7a = await so('SELECT he_so_diem FROM pos_products WHERE id = ?', [p7.product?.id]), hs7b = await so('SELECT he_so_diem FROM pos_products WHERE id = ?', [k7.id]);
     k('H7 cửa cũ POST /products gửi he_so_diem 3 → 200, món ×1 (chủ ý — không nhận hệ số); POST /kho/mon kèm 3 → 200, món ×3',
       p7.status === 200 && hs7a === 1 && k7.status === 200 && hs7b === 3, J([moTa(p7), hs7a, moTa(k7), hs7b]));
+    // H8: ô của màn Kho — gọi THẬT oCua (chung.js, JS thuần; cùng cách thu_KHOMON1) + dò thân gửi của SanPham.jsx (chỉ gửi khi đổi)
+    let ch = {};
+    try { ch = await import(require('url').pathToFileURL(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'chung.js')).href); } catch { /* chưa có */ }
+    const dlGia = { san_pham: [], nhom_mon: [{ ma: 'juice', ten: 'Nước ép' }] };
+    const o = (sp) => (typeof ch.oCua === 'function' ? ch.oCua(sp, dlGia).he_so_diem : undefined);
+    const spx = fs.readFileSync(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'SanPham.jsx'), 'utf8');
+    const tran = require(path.join(MAY_CHU, 'utils', 'diemThat.js')).HE_SO_DIEM_TOI_DA;
+    k('H8 ô Kho: oCua đọc hệ số món (3 → 3 · món cũ thiếu trường → 1 · món mới → 1); ô chọn đúng ×1 … ×5 = trần máy chủ; thân lưu gửi he_so_diem khi đổi',
+      o({ name: 'B', category: 'juice', he_so_diem: 3 }) === 3 && o({ name: 'Cũ', category: 'juice' }) === 1 && o(undefined) === 1
+      && J(ch.HE_SO_DIEM) === J([1, 2, 3, 4, 5]) && tran === 5 && /id="kho-o-he-so-diem"/.test(spx) && /if \(khac\('he_so_diem'\)\) b\.he_so_diem = f\.he_so_diem;/.test(spx),
+      J([o({ name: 'B', category: 'juice', he_so_diem: 3 }), o({ name: 'Cũ', category: 'juice' }), o(undefined), ch.HE_SO_DIEM, tran]));
   });
 
   // Hệ số dùng cho mọi ca sau: B ×3, C TẮT ×5, T ×2, A ×1.
