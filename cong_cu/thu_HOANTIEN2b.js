@@ -157,8 +157,8 @@ async function main() {
     chu(hY).includes('Số TK khách: 0123456789 · VCB · NGUYEN VAN A') && chu(hY).includes('Hoàn 25.000đ chuyển khoản · đơn ORD-1') && chu(hY).includes('Khách trả ly')
     && !chu(hY0).includes('Số TK') && chu(hY0).includes('ORD-1'), `${chu(hY).slice(0, 200)} | ${chu(hY0).slice(0, 100)}`);
   const hd = doc('pages', 'Viec', 'HopDuyet.jsx');
-  k('B9b HopDuyet: số TK chỉ vẽ ở MỘT chỗ (thẻ chờ — TheHoan); thẻ chờ loại hoàn dùng <TheHoan; duyệt xong loại hoàn giữ r.hoan → <NutKhoan',
-    (hd.match(/tai_khoan/g) || []).length === 1 && /<TheHoan /.test(hd) && /r\.hoan/.test(hd) && /<NutKhoan /.test(hd), String((hd.match(/tai_khoan/g) || []).length));
+  k('B9b HopDuyet: số TK chỉ vẽ ở MỘT chỗ (thẻ chờ — TheHoan); thẻ chờ loại hoàn dùng <TheHoan; duyệt xong loại hoàn giữ r.hoan (daHoan) → <NutKhoan h={vuaHoan}',
+    (hd.match(/tai_khoan/g) || []).length === 1 && /<TheHoan /.test(hd) && /y\.loai === HOAN && r\.hoan\) daHoan\(r\.hoan\)/.test(hd) && /<NutKhoan h=\{vuaHoan\} \/>/.test(hd), String((hd.match(/tai_khoan/g) || []).length));
 
   muc('[NT5 · NT6 · NT7] Khoản đã hoàn: giờ · cách · số tiền · người duyệt · In phiếu chi (tiền mặt) · ảnh biên lai (CK, chỉ khi duoc_anh) · không bao giờ số TK');
   const KH = await napJsx(CL('components', 'KhoanHoan.jsx'), ['DaHoan', 'NutKhoan']);
@@ -192,13 +192,13 @@ async function main() {
   const AN = await napJsx(CL('pages', 'Kho', 'anh.js'), ['ANH_VIEC']);
   let gioiHan = null;
   try { gioiHan = Number(eval(/const GIOI_HAN_ANH = ([^;]+);/.exec(fs.readFileSync(path.join(GOC, 'server', 'utils', 'anhMon.js'), 'utf8'))[1])); } catch { /* không đọc được */ }
-  k('B15 ảnh biên lai thu nhỏ bằng ANH_VIEC (giữ khung) có trần = GIOI_HAN_ANH máy chủ (200 KB); KhoanHoan gửi qua hoanApi.ganAnh, xem qua XemAnh lấy hoanApi.anh',
-    gioiHan === 200 * 1024 && AN?.ANH_VIEC?.tran === gioiHan && /thuNhoAnh\(tep, ANH_VIEC\)/.test(kh) && /hoanApi\.ganAnh\(/.test(kh) && /<XemAnh [^>]*lay=\{\(\) => hoanApi\.anh\(/.test(kh),
+  k('B15 ảnh biên lai thu nhỏ bằng ANH_VIEC (giữ khung) có trần = GIOI_HAN_ANH máy chủ (200 KB); KhoanHoan gửi qua hoanApi.ganAnh, xem qua XemAnh lay={hoanApi.anh} (hàm cố định — hàm viết tại chỗ làm useEffect chạy lại mãi)',
+    gioiHan === 200 * 1024 && AN?.ANH_VIEC?.tran === gioiHan && /thuNhoAnh\(tep, ANH_VIEC\)/.test(kh) && /hoanApi\.ganAnh\(/.test(kh) && /<XemAnh [^>]*lay=\{hoanApi\.anh\}/.test(kh),
     js({ gioiHan, tran: AN?.ANH_VIEC?.tran }));
   const api = doc('utils', 'api.js');
   k('B15b hoanApi.ganAnh gửi BYTE ảnh thô (Content-Type theo khối, khuôn xongGiao) tới /hoan/:id/anh', /ganAnh: \(id, khoi\) => api\.request\(`\/hoan\/\$\{id\}\/anh`, \{ method: 'POST', headers: \{ 'Content-Type': khoi\.type \}, body: khoi \}\)/.test(api));
   const gv = doc('pages', 'Viec', 'GiaoViec.jsx');
-  k('B15c K5: XemAnh nhận `lay` (mặc định viecApi.anhGiao — Giao việc gọi như cũ); lời lỗi (403) vẽ bằng LoiO', /export function XemAnh\(\{ id, dong, lay = viecApi\.anhGiao \}\)/.test(gv)
+  k('B15c K5: XemAnh nhận `lay` (mặc định viecApi.anhGiao — Giao việc gọi như cũ); lời lỗi (403) vẽ bằng LoiO', /export function XemAnh\(\{ id, dong, lay = viecApi\.anhGiao, ten = 'Ảnh khi xong việc' \}\)/.test(gv)
     && /lay\(id\)\.then/.test(gv) && /<LoiO loi=\{loi\} \/>/.test(gv));
 
   muc('[NT8] Hoàn trả theo NGÀY HOÀN — Sổ sách · Đối soát · Báo cáo "Hôm nay" (chỉ vẽ số máy chủ trả)');
@@ -220,8 +220,8 @@ async function main() {
     /Hoàn trả −25\.000/.test(hTr) && /Doanh thu thuần 60\.000/.test(hTr) && hTr.includes('ORD-20261216-0007 · bán 16/12 · Tiền mặt · 25.000đ')
     && /Hoàn trả 0đ/.test(hTr0) && /Doanh thu thuần 85\.000/.test(hTr0) && !hTr0.includes('ORD-'), `${hTr} | ${hTr0}`);
   const ds = doc('components', 'DoiSoat.jsx'), rpt = doc('pages', 'Reports.jsx');
-  k('B17 nối: DoiSoat vẽ <DongHoanTien h={t?.hoan_tien} /> và thẻ hiện khi có khoản hoàn (hoan_tien.so_khoan) · Reports vẽ <TheHoanTra report={report} />',
-    /<DongHoanTien h=\{t\?\.hoan_tien\} \/>/.test(ds) && /t\?\.hoan_tien\?\.so_khoan > 0/.test(ds) && /<TheHoanTra report=\{report\} \/>/.test(rpt));
+  k('B17 nối: DoiSoat vẽ <DongHoanTien h={t?.hoan_tien} /> (thẻ tự ẩn khi không khoản — B14) · Reports vẽ <TheHoanTra report={report} />',
+    /<DongHoanTien h=\{t\?\.hoan_tien\} \/>/.test(ds) && /<TheHoanTra report=\{report\} \/>/.test(rpt));
 
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
