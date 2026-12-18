@@ -40,10 +40,10 @@ export const SU_CO_KHONG_SUA = ['ban_hang', 'lam_lai'];
 export const DON_VI_MON_MOI = 'ly';
 /** Nhóm Topping = nhóm cố định — máy chủ đánh dấu co_dinh trong nhom_mon (utils/topping.js MA_NHOM_CO_DINH), màn không chép mã nhóm. */
 export const laNhomTopping = (dl, ma) => !!dl.nhom_mon.find((n) => n.ma === ma)?.co_dinh;
-/** KHO-MON-1 — dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
 /** DIEM-HESO-2: các mức hệ số điểm của ô chọn — cùng trần HE_SO_DIEM_TOI_DA ở máy chủ (utils/diemThat.js; máy chủ kiểm, ô chỉ để chọn). */
 export const HE_SO_DIEM = [1, 2, 3, 4, 5];
 
+/** KHO-MON-1 — dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
 export function oCua(sp, dl) {
   const laTp = laNhomTopping(dl, sp?.category);
   // Dữ liệu cũ: id trong danh sách mà món đó KHÔNG CÒN là topping → rơi ngay lúc nạp (cùng vị từ quầy / máy chủ: la_topping) — người dùng không có chip
