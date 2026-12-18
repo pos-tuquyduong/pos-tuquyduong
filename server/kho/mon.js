@@ -14,7 +14,7 @@ const duLieu = require('./duLieu');
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const nk = require('../utils/nhatKyCaiDat');
 const coLy = require('../utils/coLy');   // CO-LY-1: giá / hệ số từng cỡ của món
-const { heSoHopLe, HE_SO_DIEM_TOI_DA } = require('../utils/diemThat');   // DIEM-HESO-2: hệ số điểm theo món
+const { heSoDiemHopLe, HE_SO_DIEM_TOI_DA } = require('../utils/diemThat');   // DIEM-HESO-2: hệ số điểm theo món
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -81,8 +81,8 @@ function kiemMon(b) {
     }
     doi.gia_ban_rieng = b.gia_ban_rieng === '' ? null : b.gia_ban_rieng;
   }
-  if ('he_so_diem' in b) {   // DIEM-HESO-2: cùng vị từ với lúc tính điểm (diemThat.heSoHopLe) — số nguyên 1 … 5, không ép chuỗi
-    if (!heSoHopLe(b.he_so_diem)) return loi(400, 'HE_SO_DIEM_SAI', `Hệ số điểm là số nguyên từ 1 tới ${HE_SO_DIEM_TOI_DA}`);
+  if ('he_so_diem' in b) {   // DIEM-HESO-2: cùng vị từ với lúc tính điểm (diemThat.heSoDiemHopLe) — số nguyên 1 … 5, không ép chuỗi
+    if (!heSoDiemHopLe(b.he_so_diem)) return loi(400, 'HE_SO_DIEM_SAI', `Hệ số điểm là số nguyên từ 1 tới ${HE_SO_DIEM_TOI_DA}`);
     doi.he_so_diem = b.he_so_diem;
   }
   if ('ghi_chu_nhanh' in b) {

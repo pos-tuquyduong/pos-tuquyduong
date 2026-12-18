@@ -1085,8 +1085,17 @@ async function taoDonGoc(req, res, phien = null) {
         (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
       // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, coi như
       // không trả bằng quà chào mừng, chưa gồm nhân mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm.
-      const diemDuKien = phien.tinhThu ? (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
-        tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0 : undefined;
+      // Soát 2 (K4 — song song LOY-1): lỗi đọc cài đặt điểm KHÔNG làm hỏng báo giá — ghi log, báo 0.
+      let diemDuKien;
+      if (phien.tinhThu) {
+        try {
+          diemDuKien = (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
+            tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0;
+        } catch (loiDuKien) {
+          console.error('⚠️ DIEM-HESO-2: lỗi tính điểm dự kiến (báo 0, không ảnh hưởng báo giá):', loiDuKien.message);
+          diemDuKien = 0;
+        }
+      }
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,

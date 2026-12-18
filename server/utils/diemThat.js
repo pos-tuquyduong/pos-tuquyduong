@@ -26,9 +26,9 @@ const batDiem = (d) => d.tich_diem == null || Number(d.tich_diem) !== 0;
  * đổi hệ số món sau khi bán không đổi đơn cũ. MỘT vị từ cho lúc bán (tienHangDiem) và lúc trừ (tienHoanTinhDiem).
  */
 const HE_SO_DIEM_TOI_DA = 5;
-const heSoHopLe = (x) => Number.isInteger(x) && x >= 1 && x <= HE_SO_DIEM_TOI_DA;
-const heSoMon = (p) => (heSoHopLe(Number(p?.he_so_diem)) ? Number(p.he_so_diem) : 1);
-const heSoDong = (d) => (!batDiem(d) ? 0 : heSoHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);
+const heSoDiemHopLe = (x) => Number.isInteger(x) && x >= 1 && x <= HE_SO_DIEM_TOI_DA;
+const heSoMon = (p) => (heSoDiemHopLe(Number(p?.he_so_diem)) ? Number(p.he_so_diem) : 1);
+const heSoDong = (d) => (!batDiem(d) ? 0 : heSoDiemHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);
 
 /**
  * DIEM-MON-1 — lúc bán: phần tiền hàng `tienHang` (total − phí giao) thuộc các dòng BẬT điểm, DIEM-HESO-2: mỗi dòng nhân hệ số lúc bán (heSoDong) →
@@ -169,4 +169,4 @@ async function truDiemHoan(tx, don, nguoi, luc, lyDo, { khongAm = false, duoi = 
   return daTru;
 }
 
-module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoHopLe, heSoMon, heSoDong, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
+module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoDiemHopLe, heSoMon, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
