@@ -78,3 +78,7 @@ SỐ CA cong_cu/thu_KHO1.js: 83
 #    209 đạt · 1 hỏng
 # Trên code ĐÃ VÁ (HEAD 66592f4c): node cong_cu/thu_gia_lap.js → 210 đạt · 0 hỏng, thoát 0
 SỐ CA cong_cu/thu_gia_lap.js: 210
+
+# Chat ghép main 18.12 (sau #250): hợp đồng đánh lại v64 — thu_GIOVANG1 C24 và thu_TANGTAY1 N5d so BẰNG PHIEN_BAN 64 (trên main b422e7a2 = 63: mỗi bài ĐỎ đúng 1 ca; HEAD xanh)
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
