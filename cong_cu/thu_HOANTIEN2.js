@@ -962,6 +962,44 @@ async function main() {
       && la(df, 409, 'HET_HIEU_LUC') && ttf === 'het_hieu_luc' && (await soHoan(f.id)).length === 0, `${moTa(xf)} ${moTa(df)} ${ttf}`);
   });
 
+  // ═══ H39 — HOAN-TIEN-2b: hai chỗ máy chủ phiếu 2b cho phép (duyệt chung trả `hoan` · cờ duoc_anh) + ca số tay của phiếu 2b ═══
+  muc('[H39] 2b: đơn 85.000 tiền mặt — làm thẳng 25.000 còn 60.000 · phiếu chi · 85.001 bị chặn · duyệt chung trả `hoan` · cờ duoc_anh đúng người');
+  await chay('H39', async () => {
+    datGio('2026-12-19T09:00:00');
+    const d = await ban(85000);
+    const r = await lamThang({ order_id: d.id, so_tien: 25000, cach: 'tien_mat' });
+    const x = await xem(d.id);
+    k('H39a chủ quán + PIN hoàn 25.000 tiền mặt → 200, hoan.cach tien_mat; GET /hoan/don còn hoàn 60.000 (85.000 − 25.000)', la(r, 200) && r.j.hoan?.cach === 'tien_mat'
+      && Number(r.j.hoan?.so_tien) === 25000 && x.j.tran === 60000, `${moTa(r)} ${JSON.stringify(r.j.hoan)} tran ${x.j.tran}`);
+    const p1 = await goi('nv', 'POST', `/hoan/${r.j.hoan?.id}/in`);
+    const p2 = await goi('nv', 'POST', `/hoan/${r.j.hoan?.id}/in`);
+    k('H39b in phiếu chi bằng hoan.id vừa trả: lần 1 không "IN LẠI", lần 2 "IN LẠI · LẦN 2"', la(p1, 200) && p1.j.phieu?.in_lai === null && la(p2, 200)
+      && p2.j.phieu?.in_lai === 'IN LẠI · LẦN 2', `${moTa(p1)} ${JSON.stringify(p1.j.phieu?.in_lai)} ${moTa(p2)} ${p2.j.phieu?.in_lai}`);
+    const e = await ban(85000);
+    const v = await lamThang({ order_id: e.id, so_tien: 85001, cach: 'tien_mat' });
+    k('H39c gõ 85.001 trên đơn 85.000 → 400 VUOT_TRAN "Chỉ hoàn được tối đa 85.000đ", sổ hoàn trống', la(v, 400, 'VUOT_TRAN') && v.j.error === 'Chỉ hoàn được tối đa 85.000đ'
+      && (await soHoan(e.id)).length === 0, moTa(v));
+    const f = await ban(85000);
+    const { x: xf, d: df } = await xinDuyet(f.id, { so_tien: 10000, cach: 'tien_mat' });
+    const hf = (await q('SELECT id FROM pos_hoan_tien WHERE yeu_cau_id = ?', [yId(xf)]))[0];
+    k('H39d nhân viên xin 10.000 tiền mặt chọn ql1 → ql1 duyệt: thân trả hoan { id = dòng sổ của yêu cầu, so_tien 10.000, cach tien_mat, het false }',
+      la(xf, 200) && la(df, 200) && !!hf && df.j.hoan?.id === Number(hf.id) && df.j.hoan.so_tien === 10000 && df.j.hoan.cach === 'tien_mat' && df.j.hoan.het === false,
+      `${moTa(df)} ${JSON.stringify(df?.j?.hoan)} sổ ${hf?.id}`);
+    const pf = df?.j?.hoan?.id ? await goi('ql1', 'POST', `/hoan/${df.j.hoan.id}/in`) : null;
+    k('H39d2 in phiếu chi ngay bằng hoan.id của câu duyệt (không đọc lại) → 200 lần 1, 10.000đ', la(pf, 200) && pf.j.phieu?.lan_in === 1 && pf.j.phieu.so_tien === 10000, moTa(pf));
+    const g = await ban(50000);
+    await xinDuyet(g.id, { so_tien: 5000, cach: 'chuyen_khoan', tai_khoan: { so_tk: '1122334455', ngan_hang: 'MB', ten: 'DO VAN E' } });
+    const coCo = async (ai) => (await xem(g.id, ai)).j.da_hoan?.[0]?.duoc_anh;
+    const truoc = [await coCo('nv'), await coCo('ql1'), await coCo('ql2'), await coCo('chu')];
+    k('H39e cờ duoc_anh (CHÍNH vị từ duocAnh): nhân viên không duyệt khoản → false; ql1 (người duyệt), ql2 (quản lý), chủ quán → true',
+      JSON.stringify(truoc) === '[false,true,true,true]', JSON.stringify(truoc));
+    await db.run('UPDATE pos_hoan_tien SET nguoi = ? WHERE order_id = ?', [ten.nv, g.id]);
+    k('H39e2 nhân viên LÀ người duyệt khoản → duoc_anh true; nhân viên khác → false', await coCo('nv') === true && await coCo('nv2') === false);
+    const ds = (await xem(g.id, 'chu')).j.da_hoan || [];
+    k('H39f danh sách khoản (GET /hoan/don) KHÔNG mang số tài khoản, kể cả với chủ quán', ds.length === 1 && !JSON.stringify(ds).includes('1122334455')
+      && !('tai_khoan' in ds[0]), JSON.stringify(ds));
+  });
+
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
   sv.close();
   process.exit(hong ? 1 : 0);

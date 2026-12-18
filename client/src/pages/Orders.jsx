@@ -9,7 +9,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan, cauDaGhi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
+import { ordersApi, api, inTramApi, hoaDonApi, hoanApi, fetchCoHan, cauDaGhi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
@@ -23,6 +23,9 @@ import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
+import HopHoan, { LyDoKhongHoan } from './Orders/HopHoan.jsx';   // HOAN-TIEN-2b
+import { DaHoan } from '../components/KhoanHoan';
+import { taiDuHoan, coNutHoan } from '../utils/hoanTien.js';
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
@@ -85,6 +88,9 @@ export default function Orders() {
   const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip } của đơn đang xem (từ GET /hoa-don/:id)
   const huyDuoc = (o) => o?.status === 'completed' && !laDonNap(o) && hienNutHuy(user, hasPermission, o.created_at);   // HUY-1 + DON-HOP-1: MỘT vị từ cho nút Huỷ của chi tiết và nút Mở Huỷ đơn ở hộp Xoá hẳn
   const [lamLai, setLamLai] = useState(null);   // LAM-LAI-1: đơn đang mở hộp Làm lại
+  const [duHoan, setDuHoan] = useState(null);   // HOAN-TIEN-2b: GET /hoan/don/:id của đơn đang xem (có id đơn — taiDuHoan)
+  const [moHoan, setMoHoan] = useState(false);
+  const xemHoan = useRef(null);   // đơn mở sau cùng: kết quả tải về muộn của đơn trước không đè lên
   const [huyDon, setHuyDon] = useState(null);   // HUY-1: đơn đang mở hộp Huỷ đơn
   const [deleting, setDeleting] = useState(false);
 
@@ -313,7 +319,15 @@ export default function Orders() {
     );
   };
 
+  /** HOAN-TIEN-2b: đóng hộp hoàn (gửi được hay lỗi mạng) → tải lại khoản / trần; hộp mới mang mã lượt bấm mới nên KHÔNG được mở trên số cũ. */
+  const dongHoan = () => { setMoHoan(false); handleViewDetail(selectedOrder); };
+  const taiHoan = (id) => taiDuHoan(hoanApi.docDon, id).then((r) => { if (xemHoan.current === r.id) setDuHoan(r); })
+    .catch((e) => baoLoiTu('tải phần hoàn tiền của đơn', e));
+
   const handleViewDetail = async (order) => {
+    xemHoan.current = order.id;
+    setDuHoan(null);   // HOAN-TIEN-2b: số cũ bỏ ngay — nút Hoàn tiền ẩn tới khi máy chủ trả số mới (khoản vừa ghi đã trừ)
+    taiHoan(order.id);
     try {
       const token = localStorage.getItem('pos_token');
       const res = await fetchCoHan(`/api/pos/orders/${order.id}`, {
@@ -689,6 +703,10 @@ export default function Orders() {
                 </div>
               </div>
 
+              {/* HOAN-TIEN-2b: lời máy chủ khi không hoàn được · các khoản đã hoàn (nút phiếu chi / ảnh biên lai) */}
+              <LyDoKhongHoan du={duHoan?.id === selectedOrder.id ? duHoan : null} />
+              <DaHoan du={duHoan?.id === selectedOrder.id ? duHoan : null} />
+
               {/* Ghi chú */}
               {selectedOrder.notes && (
                 <div style={{ 
@@ -758,6 +776,11 @@ export default function Orders() {
                 }}>
                   <X size={18} /> Huỷ đơn
                 </button>
+              )}
+
+              {/* HOAN-TIEN-2b: còn hoàn được (máy chủ tính) → mở hộp; máy chủ kiểm lại trần / quyền / PIN */}
+              {coNutHoan(duHoan, selectedOrder.id) && (
+                <button onClick={() => setMoHoan(true)} className="btn btn-outline" style={{ flex: 1, minWidth: '120px', padding: '0.75rem', fontWeight: 'bold' }}>↩ Hoàn tiền</button>
               )}
 
               {/* DON-THU-2: chỉ chủ quán + PIN — đơn thử đi đường huỷ, tiền mặt / CK coi như chưa bán; máy chủ kiểm lại */}
@@ -864,6 +887,10 @@ export default function Orders() {
       )}
 
       {lamLai && <HopLamLai order={lamLai} dong={() => setLamLai(null)} />}
+      {moHoan && selectedOrder && duHoan?.id === selectedOrder.id && (   // hộp giữ khi trần về 0 (đọc lại sau `trung`) — nút mở hộp vẫn theo coNutHoan
+        <HopHoan order={selectedOrder} du={duHoan} laChu={user?.role === 'owner'} dong={dongHoan} taiLai={() => taiHoan(selectedOrder.id)}
+          xong={() => { dongHoan(); loadOrders(); }} />
+      )}
 
       {huyDon && (
         <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao, kenh: huyDon.kenh }}

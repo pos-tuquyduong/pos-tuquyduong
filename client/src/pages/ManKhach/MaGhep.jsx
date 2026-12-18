@@ -37,7 +37,8 @@ export function useQuayManKhach() {
   const hoiVoucher = useCallback(() => goi((id) => manKhachApi.hoiVoucher(id)), [goi]);
   const latVoucher = useCallback((ma) => goi((id) => manKhachApi.latVoucher(id, ma)), [goi]);
   const chotVoucher = useCallback((chon) => goi((id) => manKhachApi.chotVoucher(id, chon)), [goi]);
-  return { q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher };
+  const baoThu = useCallback((than, thu) => goi((id) => manKhachApi.baoThu(id, than, thu)), [goi]);   // MANKHACH-2b
+  return { q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher, baoThu };
 }
 
 export default function MaGhep({ q, lamMoi, moKhi }) {

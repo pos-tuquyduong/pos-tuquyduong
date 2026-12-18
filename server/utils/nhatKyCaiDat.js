@@ -85,7 +85,7 @@ const TEN_COT = {
   trang_thai: 'trạng thái', tu_gio: 'từ giờ', tu_ngay: 'từ ngày', unit: 'bán theo', usage_limit: 'số lần dùng tối đa', uu_tien: 'ưu tiên',
   valid_days: 'hạn (ngày)', valid_from: 'hiệu lực từ', valid_to: 'hiệu lực đến', vao_tk: 'vào tài khoản', youtube: 'video YouTube',
   // khoá pos_settings hay sửa
-  flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng',
+  flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng', flash_mon_gia: 'mức giảm từng món',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
   tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
   zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',

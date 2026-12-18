@@ -44,6 +44,7 @@ router.post('/quay/doi-ma', authenticate, bao((req) => mk.doiMa(req.body?.quay_i
 router.post('/quay/phien', authenticate, bao((req) => mk.baoPhien(req.body?.quay_id, req.body?.phien_id, req.user.username)));
 // QUET-2: giỏ + voucher đang chọn (một nguồn theo máy quầy) — báo giỏ · hỏi nhịp · lật chip · bấm thu (khoá màn khách)
 router.post('/quay/gio', authenticate, bao((req) => mk.baoGio(req.body?.quay_id, req.body?.than, req.user.username)));
+router.post('/quay/thu', authenticate, bao((req) => mk.baoThu(req.body?.quay_id, req.body?.than, req.body?.thu, req.user.username)));   // MANKHACH-2b
 router.get('/quay/voucher', authenticate, bao(async (req) => mk.hoiChon(req.query?.quay_id)));
 router.post('/quay/voucher-lat', authenticate, bao((req) => mk.latTuQuay(req.body?.quay_id, req.body?.ma)));
 router.post('/quay/chot-voucher', authenticate, bao((req) => mk.chotVoucher(req.body?.quay_id, req.body?.chon)));

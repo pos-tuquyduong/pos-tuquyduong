@@ -145,7 +145,7 @@ async function main() {
   // ═══════════════════════════════════════════════════════════════════
   muc('[C1] Ba loại mới trong LOAI — mặc định "Chỉ chủ quán", Kim Cương KHOÁ, một tiếng chung');
   await chay('C1', async () => {
-    k('C1a LOAI đúng 9 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","lam_lai","hoan_tien","giao_viec"]',
+    k('C1a LOAI đúng 10 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1)', JSON.stringify(Object.keys(T.LOAI)) === '["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","lam_lai","hoan_tien","tang_tay","giao_viec"]',
       JSON.stringify(Object.keys(T.LOAI)));
     const cd = (await goi('GET', '/pos/viec/cai-dat', undefined, tkChu)).j.cai_dat || {};
     k('C1b mặc định (không có dòng CSDL): ba loại mới "chu", hết hạn 240 phút; để biết ví 1 · Kim Cương 0 · huỷ gift 1; in_gift vẫn 30 phút',
@@ -471,7 +471,7 @@ async function main() {
     k('C4 (K4) hộp Cần duyệt 200, thẻ ví có mo_ta + du_lieu, không đọc nhầm thẻ gift', la(hop, 200) && /4\.000/.test(the?.mo_ta || '') && the?.the_trang_thai == null
       && (hop.j.da_xu_ly || []).some((y) => y.loai === 'kim_cuong' && y.mo_ta), moTa(hop));
     const nv = await goi('GET', '/pos/viec/tom-tat', undefined, tkNv1);
-    k('C4 nhân viên đọc tom-tat → 200, cach_lam có đủ ba loại, không id nào để duyệt', la(nv, 200) && Object.keys(nv.j.cach_lam || {}).length === 3
+    k('C4 nhân viên đọc tom-tat → 200, cach_lam có đủ bốn loại (tang_tay từ TANG-TAY-1), không id nào để duyệt', la(nv, 200) && Object.keys(nv.j.cach_lam || {}).length === 4
       && (nv.j.cho_ids || []).length === 0, moTa(nv));
     const loaiLa = await xin('in_gift_gia', vi(K, 1));
     k('C4 loại lạ → 400 "Loại yêu cầu không có", không ghi', la(loaiLa, 400, 'YEU_CAU_KHONG_HOP_LE') && /Loại yêu cầu/.test(loaiLa.j.error || '')

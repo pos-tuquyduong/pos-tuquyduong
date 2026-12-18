@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { manKhachApi } from '../../utils/api';
-import ManThu from './ManThu';
+import ManThu, { ManCamOn } from './ManThu';
 import ManChonVoucher from './ManChonVoucher';
 import TrangRanh from './TrangRanh';
 
@@ -16,7 +16,6 @@ const NHIP_NOI_DUNG_MS = 60000;
 const SO_LAN_LOI_BAO = 3;       // hỏng liên tiếp bấy nhiêu lần mới báo "mất kết nối"
 const MA_MAT_QUYEN = ['KHOA_THU_HOI', 'KHOA_KHONG_HOP_LE'];
 const BAO_GIAY_MS = 3000;       // QUET-2: dải vàng khi chạm bị từ chối
-const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
 export default function ManChay({ khoa, onMatQuyen }) {
   const [tt, setTt] = useState(null);          // { ...trạng thái, nhanLuc } — bản mới nhất
@@ -78,9 +77,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
       {soLoi >= SO_LAN_LOI_BAO && <div className="mk-vang">Mất kết nối — đang thử lại</div>}
       {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} />}
       {tt?.che_do === 'chon_voucher' && <ManChonVoucher cv={tt.chon_voucher} onCham={cham} dang={dang} bao={bao} />}
-      {tt?.che_do === 'cam_on' && (
-        <div className="mk-giua"><div className="mk-to">Cảm ơn quý khách</div><div className="mk-vua">Đã nhận {vnd(tt.cam_on.so_tien)}</div></div>
-      )}
+      {tt?.che_do === 'cam_on' && <ManCamOn c={tt.cam_on} />}
       {(!tt || tt.che_do === 'ranh') && <TrangRanh nd={nd} />}
     </>
   );

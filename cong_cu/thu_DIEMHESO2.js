@@ -375,7 +375,7 @@ async function main() {
     k('A5 lúc bán: A + B ×3 không SĐT · nạp 100.000 · gift 100.000 (có SĐT) → tạo được (200), mỗi đơn 0 dòng điểm',
       [b0, bn, bg].every((r) => r.status === 200 && r.order?.id) && J(a5d) === '[0,0,0]', J([a5, a5d]));
     const hd = fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8');
-    k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 62, có he_so_diem và diem_du_kien', /^PHIEN_BAN: 62$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
+    k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 64 (số ghép lúc gộp sau GIOVANG-1 v62, TANG-TAY-1 v63), có he_so_diem và diem_du_kien', /^PHIEN_BAN: 64$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
       (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
   });
 
