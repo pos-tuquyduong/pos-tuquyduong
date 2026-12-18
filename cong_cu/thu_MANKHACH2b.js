@@ -418,9 +418,9 @@ async function main() {
   const iChinh = bh.search(/if \(buocThu\.khoa !== khoaThu\) setBuocThu\(buocThuTheoKhoa\(buocThu, khoaThu\)\);/), iGui = bh.indexOf('const buocGui =');
   k('E7 BanHangMoi: đổi khoá → bỏ bước NGAY lúc vẽ bằng buocThuTheoKhoa (bài A8–A9c), TRƯỚC khi chọn buocGui; state đầu = BUOC_THU_TRONG',
     iChinh > 0 && iChinh < iGui && /useState\(BUOC_THU_TRONG\)/.test(bh), `chinh=${iChinh} gui=${iGui}`);
-  const datLai = (bh.match(/const datLaiCach = \(\) => \{[^\n]*\};/) || [''])[0];
-  k('E8 datLaiCach (MỘT chỗ đặt lại — đơn mới, đổi / bỏ khách, BỎ TRỪ TÀI KHOẢN / PIN khoá) xoá bước thu → màn khách không kẹt "mời nhập PIN"',
-    /setBuocThu\(\(b\) => \(\{ \.\.\.b, buoc: null \}\)\)/.test(datLai) && /const boTruTaiKhoan = \(\) => \{[^\n]*datLaiCach\(\)/.test(bh), datLai.slice(0, 200));
+  const boTru = (bh.match(/const boTruTaiKhoan = \(\) => \{[^\n]*\};/) || [''])[0];
+  k('E8 bỏ trừ tài khoản (giỏ không đổi → khoá thu giữ nguyên) tự xoá bước thu → màn khách không kẹt "mời nhập PIN"; đổi khách / đơn mới đã đổi khoá (A9)',
+    /datLaiCach\(\); setBuocThu\(\(b\) => \(\{ \.\.\.b, buoc: null \}\)\);/.test(boTru), boTru.slice(0, 200));
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
