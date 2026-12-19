@@ -64,6 +64,9 @@ hơn: chỉ đưa danh sách phép thêm về một chỗ; ghi đủ nơi ký to
 
 Kết quả `python3 viec/KHOIPHUC-1b/dot_bien.py` (19.12): đối chứng XANH cả hai bài (18 · 0 và 8 · 0); 15 đột biến · BẮT 14 · LẠC 1 (VS-CAN-XEM-THANH-DO: bài
 sập ở X1b khi K1 bị chặn) → sửa bài (10b97f4d), chạy lại riêng: BẮT (✗ K1). Tổng: 15/15 BẮT.
+**Chạy lại TOÀN BỘ sau ghép main + vòng sửa 1 (HEAD 1f54fb24, một lượt, 19.12):** ĐỐI CHỨNG thu_KHOIPHUC1b.js XANH 19 · 0, thu_KHOIPHUC1b_dien_tap.js
+XANH 8 · 0; TỔNG 16 đột biến · BẮT 16 · SỐNG 0 · HỎNG 0 · LẠC 0 (VS-SO-DEM-HAI bắt bằng "✗ R6b … ngày,tuần,tháng = 2,1,1"; BV-PHEP-THEM-DIEN-TAP bắt
+bằng "✗ B kiểm sổ …" trên diễn tập có hộ kinh doanh).
 
 Tên đột biến: BV-PHEP-THEM-KHOI-PHUC, VS-PHEP-THEM-BO-D1, VS-PHEP-THEM-BO-CK, VS-PHEP-THEM-BO-SO, VS-CAN-XEM-THANH-DO, VS-KHOI-PHUC-LOC-KY,
 VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, VS-SO-DEM-HAI, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
@@ -234,3 +237,11 @@ BÀI HỌC:
   dữ liệu thử của bài để lại một báo tiền về CK "chưa khớp đơn" (ĐỎ ở Đối soát) → khôi phục nay bị chặn đúng Q2 a. Hành vi đã duyệt đổi → bài sửa thường
   (LUAT §6.8): G10a mới (tệp có CK ĐỎ → 400 KHOI_PHUC_SO_LECH, máy vẫn trống) + G10 khôi phục tệp đã gỡ báo đó (ab1259e3). Gốc 67 · 2, HEAD 69 · 0
   (`bang_chung_do.txt`, `SỐ CA cong_cu/thu_DONVI1a.js: 69`). Kế hoạch không lường trước bài này (DONVI-1a vào nhánh sau khi lập kế hoạch).
+
+## Kiểm
+- `npm test -- --day-du` sau vòng sửa 1 (code = ab1259e3; 1f54fb24 chỉ đổi hồ sơ trong `viec/`): **PASS 249 · FAIL 0 · CẢNH BÁO 2** ("✓ Qua hết") — gồm
+  `thu_KHOIPHUC1.js` (bài KHOIPHUC-1 cũ, không sửa) và `thu_KHOIPHUC1_dien_tap.js` (sửa theo Q4 a), hai bài mới, DOISOAT1, DOISOATNHANH, DONVI1a.
+- `python3 viec/KHOIPHUC-1b/dot_bien.py` (HEAD 1f54fb24): 16 / 16 BẮT (mục Chỗ vá → đột biến).
+- `node tu_chay/cong.js tinh . ae7f0580^ HEAD viec/KHOIPHUC-1b` (1f54fb24): A19 / A20 chưa tới lượt (bước 8b, 11.4); 6 dòng `✗ [A6]` cho
+  `client/src/utils/api.js` và `viec/DONVI-1/*` — file do commit GHÉP main c86a024a mang vào (đã có ở main d8cac8c4), không phải của việc này; so với
+  gốc là main (PR) thì không còn.
