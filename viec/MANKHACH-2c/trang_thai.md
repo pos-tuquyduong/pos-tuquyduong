@@ -688,3 +688,7 @@ vòng 3: vòng chờ treo sau thu hỏng + dây ref + deps thừa); mục CHƯA 
 - A16 cảnh báo: dòng thứ 91 trên gốc là "dựng BanPhimPin.jsx với React giả" — hỏng vì file chưa có trên gốc (ghi ở đầu `bang_chung_do.txt`); không phải bằng chứng cũ.
 
 HEAD ĐÃ KIỂM: 42bb7815
+
+## Chat ghép main (19.12.2026 12:20, chat POS bàn 51)
+Ghép main d8cac8c4 (DONVI-1a): chỉ xung đột `client/dist/` (build lại). Bài sửa: `thu_NHATKYCAIDAT1.js` (bài DONVI-1a đưa vào bộ kiểm) xếp loại 4 cửa mới `/quay/pin-mo`, `/quay/pin-lay`, `/quay/pin-dong`, `/pin` vào nhóm L — 83·0. Chạy lại: MANKHACH2c 90·0, MANKHACH2b 82·0, MANKHACH2a 67·0, MANKHACH1 53·0, QUET2b 41·0, DONVI1a 68·0, BH2 100·0, LAMTRON1 82·0, bản mẫu 432·0. Q6 (gia cố lượt PIN theo khoá quầy): chat ghi việc sau, báo chủ quán — không chặn gộp (nhân viên đứng quầy hôm nay vốn thấy PIN khi xoay máy).
+HEAD ĐÃ KIỂM: 64e0be6dd86d1f3949363031228c307863c3b50b
