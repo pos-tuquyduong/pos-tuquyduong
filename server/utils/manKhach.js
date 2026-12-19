@@ -43,9 +43,7 @@ const LOAI_TRANG = ['menu', 'flash', 'qr_app', 'chu', ...LOAI_PHAT];
 const TRANG_MAC_DINH = [{ loai: 'menu', giay: 15 }, { loai: 'flash', giay: 10 }, { loai: 'qr_app', giay: 10 }];
 
 // QUET-2: chọn voucher trên màn khách trước lúc thu — trạng thái giữ trong BỘ NHỚ (chủ quán 05.12 câu 3: không ghi SĐT vào kho)
-const SONG_GIAY = 10;                // quầy không báo / hỏi nhịp quá bấy nhiêu giây → màn khách về rảnh
-const NHIP_CHAM_MS = 300;            // mỗi màn khách chạm tối đa 1 lần / bấy nhiêu ms
-const TOI_DA_QUAY_NHO = 50;          // số máy quầy giữ trong bộ nhớ
+const { SONG_GIAY, TOI_DA_QUAY_NHO, bayMs, chamQuaNhanh } = require('./nhipManKhach');   // nhịp chung màn khách (MANKHACH-2c gom một chỗ)
 // MANKHACH-2b: bước thu — cách màn khách hiểu, trần "khách đưa"
 const CACH_BUOC_THU = ['tien_mat', 'tai_khoan'];
 const KHACH_DUA_TOI_DA = 1000000000;
@@ -313,9 +311,7 @@ async function baoThu(quayId, than, thu, nguoi) {
 // ── QUET-2: chọn voucher — MỘT nguồn sự thật theo máy quầy (quầy và màn khách cùng lật ở đây) ───────────────────────────────
 // S = { phone, than, nguoi, ds: [{ id, code, mo_ta }], chon: [code IN HOA], loi: { code: lời }, lan, luc, khoa, hien }. Không mã / SĐT nào ra màn khách.
 const boNhoChonVc = new Map();      // quay_id → S
-const lanChamMan = new Map();       // id màn khách → mốc chạm cuối (ms)
 let lanChung = Date.now();          // số lần đổi — CHUNG mọi quầy, chỉ tăng, khởi động lại vẫn lớn hơn số cũ (quầy bỏ bản về muộn theo số này)
-const bayMs = () => performance.now();
 const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bayMs() - S.luc <= SONG_GIAY * 1000 ? S : null; };
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
 // VOUCHER-3: ly_do gồm lý do voucher MỜ (S.mo — không dùng được cho giỏ này, chưa chọn) + lý do voucher vừa bị bỏ ra (S.loi).
@@ -395,10 +391,7 @@ const latTuQuay = (quayId, ma) => lat(quayId, (v) => v.code === maIn(ma), true);
 
 /** Màn khách chạm thẻ (id = grant). Quầy lấy từ khoá màn, không từ thân yêu cầu. */
 async function latTuMan(may, id) {
-  const truoc = lanChamMan.get(may.id) || -Infinity;
-  if (bayMs() - truoc < NHIP_CHAM_MS) return loi(429, 'CHAM_QUA_NHANH', 'Chạm chậm lại một chút');
-  if (lanChamMan.size > 1000) lanChamMan.clear();
-  lanChamMan.set(may.id, bayMs());
+  if (chamQuaNhanh(may.id)) return loi(429, 'CHAM_QUA_NHANH', 'Chạm chậm lại một chút');
   if (!await choKhachCham()) return loi(403, 'TAT_CHON_VOUCHER', 'Quán chưa bật cho khách tự chọn voucher — nhờ nhân viên chọn hộ');
   return lat(may.quay_id, (v) => v.id === Number(id));
 }
