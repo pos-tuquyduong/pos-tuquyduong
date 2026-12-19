@@ -1,0 +1,63 @@
+DOISOAT-XULY-1 — bằng chứng bài thử ĐỎ trên code CHƯA vá
+Cây: 337d446 (bài thử mới, code server/client chưa sửa). Lệnh: node cong_cu/thu_DOISOATXULY1.js
+(lọc bỏ dòng "Query error: no such table: pos_tien_ve_xu_ly" — bảng mới chưa có trên gốc)
+
+[A] nút "Đã xử lý" / "Mở lại" — chủ quán + PIN, chỉ ghi nhận, sổ chỉ thêm
+  ✗ A1 phiên quầy, tiền SePay về sau hết hạn (webhook thật) → dòng CK ở ĐỎ, có su_kien = mã báo, có nút xác nhận tay  — chua_khop · nhóm do · {"bat_bien":"CK",…,"xac_ (không có su_kien)
+  ✗ A4a sai PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A4b thiếu ghi chú → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A4c ghi chú "  ab " (dưới 3 ký tự sau khi cắt trắng) → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A4d cách xử lý lạ → 400 TIEN_VE_CACH_SAI, không ghi gì  — HTTP 404
+  ✗ A4e thiếu cách xử lý → 400 TIEN_VE_CACH_SAI, không ghi gì  — HTTP 404
+  ✗ A4f nhân viên (không có quyền Chỉnh số dư) → 403, không ghi gì  — HTTP 404
+  ✗ A4g quản lý (mặc định không có quyền Chỉnh số dư) → 403, không ghi gì  — HTTP 404
+  ✗ A4h thiếu PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A2a chủ quán + PIN đúng + ghi chú + cách → 201, sổ xử lý đúng 1 dòng của báo đó  — HTTP 404 · -1 dòng
+  ✓ A3 dòng tiền gốc, phiên, đơn, ví, sổ ví y nguyên sau khi đánh dấu (băm 5 bảng)
+  ✗ A2b dòng sang nhóm ĐÃ XỬ LÝ kèm người · lúc · cách · ghi chú; không còn ở ĐỎ; kết quả ngày hết ĐỎ vì nó  — nhóm do · {} · đỏ 1 → 1
+  ✗ A2c danh sách cách xử lý do máy chủ trả (một nguồn cho màn): đúng 4 cách
+  ✗ A10a dòng ĐÃ XỬ LÝ không còn nút "Xác nhận tay → tạo đơn" (xac_nhan_tay)
+  ✗ E1a ngày / tuần / tháng chứa ngày báo: CÙNG nhóm ở cả ba kỳ — trước ĐỎ, sau ĐÃ XỬ LÝ  — do,do,do → do,do,do
+  ✓ E1b mọi số tiền của ba kỳ (két, CK, ví, điểm, hoàn…) giống hệt trước / sau đánh dấu
+  ✗ A5a bấm "Đã xử lý" lần hai → 409 TIEN_VE_DA_XU_LY, không ghi gì  — HTTP 404
+  ✗ A5b hai người cùng bấm "Đã xử lý" một dòng → đúng một 201 + một 409 TIEN_VE_DA_XU_LY, MỘT dòng sổ  — HTTP 404 / HTTP 404 · -1 dòng
+  ✗ A12a báo tiền về của phiên đã "Đã xử lý" → xác nhận tay tạo đơn bị chặn 409 TIEN_VE_DA_XU_LY, không có đơn  — HTTP 200
+  ✗ A6a mở lại sai PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A6b mở lại thiếu ghi chú → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A6c nhân viên mở lại → 403, không ghi gì  — HTTP 404
+  ✗ A6d hành động lạ → 400 TIEN_VE_HANH_DONG_SAI, không ghi gì  — HTTP 404
+  ✗ A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người>" + lý do; sổ 2 dòng xu_ly, mo_lai; nút xác nhận tay trở lại (A10b)  — HTTP 404 · nhóm can_xem
+  ✗ A6f mở lại dòng CHƯA xử lý → 409 TIEN_VE_CHUA_XU_LY, không ghi gì  — HTTP 404
+  ✗ A12b (K5) đã mở lại → xác nhận tay tạo đơn chạy như cũ (200, phiên có đơn)  — HTTP 409 · PHIEN_DA_CHOT
+  ✗ A6g (K5) đánh dấu lại sau mở lại được — cả dòng CẦN XEM (đã xác nhận tay) — sổ 3 dòng, nhóm ĐÃ XỬ LÝ  — HTTP 404 · can_xem
+  ✗ A7a báo đã khớp đơn (ket_qua khop) không phải dòng tiền về không tạo đơn → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A7b mã báo không có → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A7c mã báo không phải số → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A8a payOS chua_khop → nhóm do, có su_kien  — do · payOS mã 900001: về 15.000đ chưa khớp đơn — tiền về sau khi QR hết hạn (báo #4)
+  ✗ A8a Tingee chua_khop → nhóm do, có su_kien
+  ✗ A8a Tingee khong_phien → nhóm can_xem, có su_kien
+  ✗ A8a tay:<phiên> HOÀN TIỀN TAY → nhóm do, có su_kien  — do · payOS mã 900002: về 18.000đ chưa khớp đơn — Hết hàng: Trà — xác nhận tay, …
+  ✗ A8b đánh dấu được dòng của MỌI nguồn (payOS · Tingee · tay:, cả CẦN XEM) → tất cả vào ĐÃ XỬ LÝ  — 404,404,404,404 · do,do,can_xem,do
+  ✓ A9 dòng ĐỎ "phiên ghi tiền vượt số khoản" KHÔNG có su_kien (không nút Đã xử lý — Q5)
+
+[B] "Đã nạp vào tài khoản khách" khi máy đã tự cộng ví — chỉ ghi nhận, không cộng lần hai
+  ✗ B1 dòng vao_vi (CẦN XEM) đánh dấu "Đã nạp vào tài khoản khách" → 201; số dư ví 40.000 và số dòng sổ ví KHÔNG đổi  — HTTP 404 · 40000,1 → 40000,1
+
+[C] ô "điểm trừ" tách: trừ do huỷ / hoàn đơn · trừ do đổi quà (tổng không đổi)
+  ✗ C1 tháng 03.2027: huỷ đơn 5 điểm + đổi quà 20 điểm → trừ do huỷ / hoàn 5 · trừ do đổi quà 20 · tổng trừ 25 · cộng 30 (số tính tay)  — {"cong":30,"tru":25}
+  ✗ C2 màn Đối soát (tháng) vẽ hai dòng: "trừ do huỷ / hoàn đơn" ← diem.tru_huy, "trừ do đổi quà" ← diem.tru_doi_qua
+  ✗ C3 doiSoat.js: chú thích cũ "chủ quán chốt giữ floor(total/per)" đã sửa (I8 tính theo tiền thật — DIEM-THAT-1)
+
+[A11] màn Đối soát (đọc mã nguồn client/src)
+  ✗ A11a nhóm thứ tư ['da_xu_ly', 'ĐÃ XỬ LÝ …'] trong danh sách nhóm
+  ✗ A11b dòng đã xử lý hiện "Đã xử lý bởi {…nguoi} lúc {…luc} — {…cach_ten} — {…ghi_chu}"
+  ✗ A11c nút chỉ khi có su_kien VÀ quyền Chỉnh số dư (hasPermission('adjust_balance')); chữ nút Đã xử lý / Mở lại
+  ✗ A11d ô PIN kiểu password, gửi tới /reports/doi-soat/xu-ly, chọn cách từ kq.cach_xu_ly (máy chủ)
+
+[D] P25 — đối soát ví không đẻ ví 0đ cho khách chưa có ví
+  ✗ D1 khách chỉ có nợ / khách chưa có gì → /wallets/:sdt/reconcile 200, KHÔNG tạo dòng pos_wallets  — HTTP 200 / HTTP 200 · ví true / true
+  ✗ D2 /reconcile-all: khách sổ = 0 không ví → không tạo ví; lần chạy thứ hai không "sửa" ví nào (fixed 0 — không đếm khách đó)  — HTTP 200 · ví true · lần 2 fixed 0
+  ✓ D3 (K5) ví lệch → sửa về tổng sổ 50.000 như cũ; chưa có ví mà sổ 7.000 → vẫn tạo ví đúng 7.000 (Q4)
+
+DOISOAT-XULY-1: 4 đạt · 43 hỏng
+(4 ca xanh trên gốc là ca K5 / bất biến "không đổi" — A3, E1b, A9, D3 — đúng ý: chúng khoá luồng không được bị phá.)
