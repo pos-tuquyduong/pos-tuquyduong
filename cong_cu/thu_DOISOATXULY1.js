@@ -319,7 +319,7 @@ async function main() {
       la(ml, 201) && d2.nhom === 'do' && d2.l?.mo_ta.includes(`mở lại bởi ${chu.username}`) && d2.l?.mo_ta.includes('Đánh dấu nhầm — khách chưa nhận')
         && so2.map((x) => x.hanh_dong).join() === 'xu_ly,mo_lai' && d2.l?.xac_nhan_tay === v.p1.id && d2.l?.xu_ly === undefined,
       `${moTa(ml)} · nhóm ${d2.nhom} · ${so2.map((x) => x.hanh_dong).join()} · ${d2.l?.mo_ta?.slice(-90)}`);
-    const gcMo = (await db.queryOne("SELECT ghi_chu FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? AND hanh_dong = 'mo_lai'", [v.s1]))?.ghi_chu || '';
+    const gcMo = (await db.queryOne("SELECT ghi_chu FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? AND hanh_dong = 'mo_lai'", [v.s1]).catch(() => null))?.ghi_chu || '';
     k('A6h ghi chú dài (282 ký tự sau khi cắt trắng) → lưu ĐÚNG 200 ký tự đầu, không còn khoảng trắng đầu',
       gcMo.length === 200 && gcMo.startsWith('Đánh dấu nhầm — khách chưa nhận x'), `${gcMo.length} ký tự · "${gcMo.slice(0, 40)}"`);
     await caChan('A6f mở lại dòng CHƯA xử lý', () => moLai(v.s1), 409, 'TIEN_VE_CHUA_XU_LY');

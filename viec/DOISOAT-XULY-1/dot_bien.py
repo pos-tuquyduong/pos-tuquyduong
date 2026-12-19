@@ -159,6 +159,8 @@ def chay_cay_goc(sha, bai):
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
     for l in dong[:6]: print('   ' + l[:200])
     if len(dong) > 6: print(f'   … (+{len(dong) - 6} dòng)')
+    tong = [l for l in dong if 'đạt ·' in l]
+    if tong and tong[-1] not in dong[:6]: print('   ' + tong[-1])   # dòng tổng luôn in (bằng chứng đỏ cần số đạt · hỏng)
   except subprocess.TimeoutExpired:
     print(f'== CÂY GỐC {sha} · {bai}: QUÁ GIỜ 300 s')
   finally:
