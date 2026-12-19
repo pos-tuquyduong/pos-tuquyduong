@@ -739,6 +739,9 @@ async function main() {
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);
+    // KHOIPHUC-1b: câu nền thêm ở trên là ĐÚNG câu SO — kỳ tháng (trước chỉ kỳ ngày) đọc số hoá đơn trống, đúng một lần
+    const cauSo = ghi.sql.filter((s) => /FROM pos_so_hoa_don WHERE phien_id IS NULL AND order_id IS NULL/.test(s)).length;
+    k('H2b kỳ tháng đọc số hoá đơn trống (SO) đúng một câu — một danh sách phép cho mọi kỳ (chủ quán Q1 b)', cauSo === 1, `${cauSo} câu`);
     await db.run('UPDATE pos_point_transactions SET points = 25 WHERE order_id >= ?', [dau]);
   }
 
