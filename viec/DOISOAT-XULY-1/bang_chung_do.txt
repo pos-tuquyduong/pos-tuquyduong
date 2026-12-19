@@ -94,3 +94,23 @@ $ node cong_cu/thu_gia_lap.js
 
 SỐ CA cong_cu/gia_lap/chay.js: 33
 SỐ CA cong_cu/thu_gia_lap.js: 210
+
+=== Soát vòng 2 — bài thử thêm A6h (cắt ghi chú 200), A11h / A11i (BẤM thật nút màn), D4 (từng vế P25); A11d bỏ phép dò chuỗi (A11i thay) ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (b8c1337), chạy trong scratchpad/goc:
+$ node cong_cu/thu_DOISOATXULY1.js
+  đạt trên gốc (6): A3, E1b, A12e, A9, D3, D4 — ca bất biến / K5 "phải KHÔNG bị chặn" (D4 = sổ thưởng / quà ≠ 0 vẫn tạo ví — gốc tạo mọi ví),
+  mỗi ca có đột biến riêng bắt (VS-XL-SUAGOC, VS-XL-KYNGAY…, VS-XL-VUOT, VS-P25, VS-P25-THUONG, VS-P25-QUA).
+  ✗ A6h ghi chú dài (282 ký tự sau khi cắt trắng) → lưu ĐÚNG 200 ký tự đầu, không còn khoảng trắng đầu  — 0 ký …
+  ✗ A11h bấm "Đã xử lý" (báo #5) → mở hàng nhập {su_kien 5, xu_ly, trống}; bấm "Mở lại" (báo #6) → {su_kien 6, mo_lai, trống}  — null …
+  ✗ A11i bấm "Ghi" → MỘT lời gọi api.post("/reports/doi-soat/xu-ly", thân đúng hàng nhập); mở lại không gửi cách  — null / null
+DOISOAT-XULY-1: 6 đạt · 52 hỏng
+(python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a — cùng cây, trước khi thêm catch cho A6h: 5 đạt · 41 hỏng; khối A dừng ở A6h → đã sửa)
+
+Sau vá (HEAD b8c1337):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 58 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 58 đạt · 0 hỏng
+TỔNG: 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 58
