@@ -39,6 +39,11 @@ DOT_BIEN = [
   ('VS-CHEP-DANH-SACH', [(DS, GOI_KP, "  const RIENG = [['D1', phepD1], ['CK', phepTienVe], ['SO', phepSoTrong]];\n" + GOI_KP, 1)], r'✗ S1 ', B),
   ('VS-SO-CAN-XEM', [(DS, "return ds.map((r) => ({ ngay: r.ngay, canXem: false,", "return ds.map((r) => ({ ngay: r.ngay, canXem: true,", 1)], r'✗ R6 ', B),
   ('VS-SO-CO-DON', [(DS, 'WHERE phien_id IS NULL AND order_id IS NULL ORDER BY ngay, so', 'WHERE phien_id IS NULL AND order_id IS NOT NULL ORDER BY ngay, so', 1)], r'✗ R6 ', B),
+  # soát vòng 1: khối SO cũ của kỳ ngày còn nằm lại cạnh phepSoTrong → SO đếm hai lần ở kỳ ngày
+  ('VS-SO-DEM-HAI', [(DS, "    kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));\n",
+    "    kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));\n"
+    "    for (const s of kq.so_hd.filter((x) => !x.phien_id && !x.ma_don)) them('do', { bat_bien: 'SO', ngay: ky.tu, pham_vi: 'ky', mo_ta: `số ${s.so_hd}` });\n", 1)],
+    r'✗ R6b ', B),
   ('BV-PHEP-THEM-DIEN-TAP', [(DS, GOI_KP, '', 1)], r'✗ B kiểm sổ ', D),
   # ── chủ quán Q3 a: đẩy bộ đếm mã khách trong lượt khôi phục sổ tiền ──
   ('BV-DAY-MA', [(BK, DAY, '', 1)], r'✗ X2[ab] ', B),
