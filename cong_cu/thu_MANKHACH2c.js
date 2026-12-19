@@ -205,6 +205,26 @@ async function main() {
     k('G11 lượt mở lại sau khi thoát im KHÔNG mang cờ "PIN chưa đúng" của lượt trước (lai: true → lượt sau lai false)',
       mo.length >= 2 && mo[0][2] === true && mo[1][2] === false, J(mo));
   }
+  {
+    // G13 (vòng soát 3): nhận PIN, quầy đang thu LÂU HƠN 2 nhịp rồi thu hỏng (đã nhả phiên — màn PIN vẫn gắn) → vòng chờ vẫn chạy: đóng L1, mở lượt mới
+    let gui = true;
+    const mk = mkGia({ lay: (log) => (log.filter((x) => x[0] === 'lay').length === 1 ? { kq: { pin: PIN } } : { kq: { cho: true } }) });
+    const { kq, dung } = await chay(mk, { dangGui: () => gui }, 40);
+    const moKhiGui = mk.soMo();
+    gui = false;
+    await cho(40); dung();
+    k('G13 (K5) quầy thu lâu (> 2 nhịp) rồi thu hỏng, màn PIN còn → KHÔNG treo "Đang chờ khách": đóng L1, mở lượt mới (trong lúc thu không mở)',
+      J(kq.nhan) === J([PIN]) && moKhiGui === 1 && mk.soMo() >= 2 && mk.log.some((x) => J(x) === J(['dong', 'L1'])), `${moKhiGui} ${J(mk.log.slice(0, 6))}`);
+  }
+  {
+    // A5b (vòng soát 3): dừng (gỡ / nhập tay) TRƯỚC khi moPin trả lời → lượt mở về muộn bị đóng ngay, không hỏi
+    const mk = mkGia({ mo: async () => { await cho(30); return { kq: { luot: 'L1' } }; } });
+    const { dung } = await chay(mk, {}, 0);
+    dung();
+    await cho(50);
+    k('A5b dừng trước khi lượt mở xong → lượt mở về muộn bị đóng (màn khách không còn bàn phím mồ côi), không hỏi PIN',
+      mk.log.some((x) => J(x) === J(['dong', 'L1'])) && !mk.log.some((x) => x[0] === 'lay'), J(mk.log));
+  }
   const h3 = hm({ ...h2, tay: true }, { cach: 'tien_mat', i: 1, kieu: 'nhap', loi: '' });
   const h4 = hm(null, { cach: 'tien_mat', i: 0, kieu: 'nhap', loi: '' });
   k('G10 (K5) nhân viên đã chọn "Nhập trên máy này" → giữ qua mọi lần đặt lại màn PIN (bước mẹ, nhập lại); lượt hỏi mới (từ null) → chưa chọn',
@@ -286,7 +306,25 @@ async function main() {
     const dongTruoc6 = mk6.log.some((x) => x[0] === 'dong');
     r6.go();
     k('M6 gỡ ManPin → hàm dừng đóng lượt L1 (trước khi gỡ chưa đóng)', !dongTruoc6 && J(mk6.log[mk6.log.length - 1]) === J(['dong', 'L1']), J(mk6.log.slice(-3)));
-  } else for (const t of ['M1', 'M2', 'M3', 'M4', 'M5', 'M6']) k(`${t} (không dựng được ManPin.jsx với React giả)`, false);
+    // M7 (vòng soát 3): dây "quầy đang thu" — nhận PIN, cha vẽ lại với dangGui true → vòng chờ đọc giá trị MỚI: qua 2 nhịp thật (> 2 s) không đóng / mở lượt
+    const mk7 = mkGia({ lay: (log) => (log.filter((x) => x[0] === 'lay').length === 1 ? { kq: { pin: PIN } } : { kq: { cho: true } }) });
+    const r7 = ganMP(mk7); await cho(30);
+    r7.veLai({ dangGui: true });
+    await cho(2300);
+    const log7 = J(mk7.log);
+    r7.go();
+    k('M7 nhận PIN, cha vẽ lại dangGui = true (đang thu) → qua 2 nhịp thật vẫn KHÔNG đóng / mở lại lượt (màn khách giữ "Đang kiểm tra PIN…")',
+      J(r7.goi.xong) === J([PIN]) && mk7.soMo() === 1 && !JSON.parse(log7).some((x) => x[0] === 'dong'), log7);
+    // M8 (vòng soát 3): vẽ lại với manKhach là object MỚI (useQuayManKhach trả object mới mỗi lần vẽ), tay không đổi → KHÔNG đóng / mở lượt
+    const mk8 = mkGia();
+    const r8 = ganMP(mk8); await cho(20);
+    const truoc8 = J(mk8.log.filter((x) => x[0] !== 'lay'));
+    r8.veLai({ manKhach: { ...mk8 } });
+    const sau8 = J(mk8.log.filter((x) => x[0] !== 'lay'));
+    r8.go();
+    k('M8 cha vẽ lại (manKhach object mới, cùng chức năng) → lượt giữ nguyên: không đóng, không mở lượt mới (bàn phím màn khách không xoá số đang gõ)',
+      truoc8 === sau8 && truoc8 === J([['mo', 'khach', false]]), `${truoc8} → ${sau8}`);
+  } else for (const t of ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8']) k(`${t} (không dựng được ManPin.jsx với React giả)`, false);
 
   // ═════════════ [C] Màn khách — BanPhimPin.jsx / ManThu.jsx thật ═════════════
   muc('[C] Màn khách — bàn phím PIN (Q1 cố định · Q3 mẹ không tên · Q4 Xác nhận)');
