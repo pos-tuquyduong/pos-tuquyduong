@@ -36,6 +36,7 @@ DOT_BIEN = [
      "router.post('/doi-soat/xu-ly', authenticate, checkPermission('view_reports'),", 1)], r'✗ A4g'),
   ('VS-XL-GHICHU', [(X, "b.ghi_chu.trim() : ''", "b.ghi_chu : ''", 1)], r'✗ A4c'),
   ('VS-XL-CAT200', [(X, 'ghiChu: ghiChu.slice(0, GHI_CHU_TOI_DA) }', 'ghiChu }', 1)], r'✗ A6h'),
+  ('VS-XL-TOITHIEU', [(X, 'const GHI_CHU_TOI_THIEU = 3,', 'const GHI_CHU_TOI_THIEU = 4,', 1)], r'✗ A4j'),
   ('VS-XL-CACH', [(X, "if (hanhDong === 'xu_ly' && !(typeof cach === 'string' && Object.hasOwn(CACH_XU_LY, cach)))", 'if (false)', 1)], r'✗ A4d'),
   ('BV-XL-HAILAN', [(X, CAU_DK, 'WHERE s.id = ? AND s.ket_qua IN ${LOAI_BAO} AND ? IS NOT NULL`,', 1)], r'✗ A5a'),
   ('VS-XL-MOINHAT', [(X, 'SELECT MAX(x.id) FROM pos_tien_ve_xu_ly', 'SELECT MIN(x.id) FROM pos_tien_ve_xu_ly', 1)], r'✗ A6e'),
@@ -62,6 +63,13 @@ DOT_BIEN = [
   # ── soát vòng 2: phần xử lý khi bấm nút (bài thử bấm thật onClick) ──
   ('VS-MAN-NUT-HANHDONG', [(M, "hanh_dong: l.xu_ly ? 'mo_lai' : 'xu_ly', cach: ''", "hanh_dong: 'xu_ly', cach: ''", 1)], r'✗ A11h'),
   ('BV-MAN-GHI', [(M, 'disabled={dangGhi} onClick={luuXuLy}>', 'disabled={dangGhi} onClick={() => {}}>', 1)], r'✗ A11i'),
+  # ── soát vòng 3: ô nhập + đóng hàng nhập ──
+  ('VS-MAN-CHON-CACH', [(M, 'onChange={(e) => setXl({ ...xl, cach: e.target.value })}', 'onChange={() => {}}', 1)], r'✗ A11j'),
+  ('VS-MAN-GHICHU-VAO-PIN', [(M, 'onChange={(e) => setXl({ ...xl, ghi_chu: e.target.value })}', 'onChange={(e) => setXl({ ...xl, pin: e.target.value })}', 1)], r'✗ A11j'),
+  ('BV-MAN-PIN-NHAP', [(M, 'onChange={(e) => setXl({ ...xl, pin: e.target.value })}', 'onChange={() => {}}', 1)], r'✗ A11j'),
+  ('BV-MAN-THOI', [(M, 'onClick={() => setXl(null)}>Thôi', 'onClick={() => {}}>Thôi', 1)], r'✗ A11k'),
+  ('BV-MAN-DONG', [(M, '    if (xong) setXl(null);\n', '', 1)], r'✗ A11k'),
+  ('VS-MAN-DONG-LUON', [(M, '    if (xong) setXl(null);\n', '    setXl(null);\n', 1)], r'✗ A11k'),
   # ── tách điểm trừ ──
   ('BV-DIEM-TACH', [(S, "points < 0 AND type = 'redeem' THEN", 'points < 0 AND 0 THEN', 1)], r'✗ C1 '),
   ('VS-DIEM-TACH', [(S, "points < 0 AND type = 'redeem' THEN", "points < 0 AND type = 'adjust' THEN", 1)], r'✗ C1 '),
@@ -72,6 +80,8 @@ DOT_BIEN = [
   ('VS-P25', [(W, P25, '    if (!wallet) {\n', 1)], r'✗ D3 '),
   ('VS-P25-THUONG', [(W, P25, '    if (!wallet && !Number(ledgerSum) && !quaSum) {\n', 1)], r'✗ D4 '),
   ('VS-P25-QUA', [(W, P25, '    if (!wallet && !Number(ledgerSum) && !thuongSum) {\n', 1)], r'✗ D4 '),
+  ('VS-P25-BO-VI', [(W, P25, '    if (!Number(ledgerSum) && !thuongSum && !quaSum) {\n', 1)], r'✗ D5 '),
+  ('VS-P25-SO-AM', [(W, P25, '    if (!wallet && !(Number(ledgerSum) > 0) && !thuongSum && !quaSum) {\n', 1)], r'✗ D5 '),
 ]
 
 
