@@ -10,7 +10,7 @@
  *  điểm × hệ số + tiền thừa vào ví (LAM-TRON-1b) · đơn App KH trả bằng tài khoản (phiên → đơn) · quán tặng điểm (TANG-TAY-1) · hệ số điểm món
  *  (DIEM-HESO-2) · Giờ vàng từng món (GIOVANG-1) · đổi cách trả CK → tiền mặt (dòng CẦN XEM của Đối soát). Chuyến giao Ahamove: CHÈN SQL (giả lập
  *  không có Ahamove giả — ghi rõ). Con B = máy trống, route sao lưu thật, PIN, khôi phục.
- *  CHƯA KIỂM (in ra): hộ kinh doanh (DONVI-1a) — nhánh chưa có DONVI-1a (máy không ghép main được; xem ## Câu hỏi trang_thai.md).
+ *  Hộ kinh doanh (DONVI-1a, route thật): tạo hộ 2 + khung giờ cả ngày cho hộ 2 TRƯỚC khi bán → đơn / phiên / dòng ví mang ho_id = 2.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -40,6 +40,12 @@ const LOAI = {
   he_so: ['món hệ số điểm 2', 'SELECT COUNT(*) AS n FROM pos_products WHERE he_so_diem = 2'],
   gio_vang: ['món bán Giờ vàng', 'SELECT COUNT(*) AS n FROM pos_order_items WHERE flash_unit_price IS NOT NULL AND flash_unit_price < unit_price'],
   doi_cach: ['đổi cách trả', "SELECT COUNT(*) AS n FROM pos_order_log WHERE loai = 'doi'"],
+  // DONVI-1a: hộ kinh doanh 2 + khung giờ tự đổi hộ; tiền vào sau khi đặt lịch gắn hộ 2
+  ho_kd: ['hộ kinh doanh 2', 'SELECT COUNT(*) AS n FROM pos_ho_kd WHERE id = 2'],
+  lich_ho: ['lịch hộ', "SELECT COUNT(*) AS n FROM pos_settings WHERE key = 'ho_lich' AND value LIKE '%\"ho\":2%'"],
+  don_ho: ['đơn hộ 2', 'SELECT COUNT(*) AS n FROM pos_orders WHERE ho_id = 2'],
+  phien_ho: ['phiên hộ 2', 'SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE ho_id = 2'],
+  vi_ho: ['dòng ví hộ 2', 'SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE ho_id = 2'],
 };
 const demLoai = async (db) => {
   const t = {};
@@ -67,6 +73,9 @@ async function conA(d) {
   }
   const GIA = [];   // giá hiện hành (c.sp là bản đọc TRƯỚC khi dungDuLieu đặt giá)
   for (const p of c.sp) GIA.push(Number((await db.queryOne('SELECT price FROM pos_products WHERE id = ?', [p.id])).price));
+  // 0. DONVI-1a: hộ kinh doanh 2 (chủ + PIN) + khung giờ cả ngày cho hộ 2 → mọi đơn / phiên / nạp ví dưới đây gắn ho_id = 2 (dữ liệu mẫu trước đó: hộ 1)
+  const ho2 = hong('tạo hộ 2', await c.goiThang('chu', 'POST', '/ho', { ten_ho_kd: 'HỘ KINH DOANH DIỄN TẬP', ma_so_thue: '0123456780', pin: PIN }));
+  hong('lịch hộ', await c.goiThang('chu', 'PUT', '/ho/lich', { lich: [{ tu: '00:00', den: '23:59', ho: Number(ho2.ho?.id) }], mac_dinh: 1, pin: PIN }));
   const mon = (i, sl = 1) => { const { from_package, ...m } = c.mon(i, sl); return m; };   // KENH: thân đơn sàn không nhận from_package
   const khGoc = A.goc.replace(/\/pos$/, '') + '/kh';
   const app = async (tk, url, body) => {
@@ -224,7 +233,7 @@ async function cha() {
   if (dongA) { ra(dongA); dem(dongA); }
   if (!fs.existsSync(path.join(d, 'a.json'))) { const s = `  ✗ A sập (thoát ${a.ma}): ${a.out.trim().split('\n').slice(-3).join(' · ').slice(0, 400)}`; ra(s); dem(s); }
   else {
-    const s = `  ${dongA ? '✗' : '✓'} A mọi bước bán / hoàn / App / tặng / Giờ vàng / đổi cách trả qua route thật đều 200`;
+    const s = `  ${dongA ? '✗' : '✓'} A mọi bước hộ kinh doanh / bán / hoàn / App / tặng / Giờ vàng / đổi cách trả qua route thật đều 200`;
     ra(s); dem(s);
     const b = await chayCon('B', d);
     const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l)).join('\n');
@@ -232,7 +241,7 @@ async function cha() {
     ra(s2); dem(s2);
   }
   ra('\n  CHƯA KIỂM chuyến giao Ahamove qua route THẬT: giả lập không có Ahamove giả — một dòng chèn SQL, chép + so từng ô');
-  ra('  CHƯA KIỂM hộ kinh doanh (DONVI-1a): nhánh chưa có DONVI-1a — chờ ghép main (## Câu hỏi trang_thai.md)');
+  ra('  CHƯA KIỂM giờ 23:59–24:00: khung giờ hộ 2 của diễn tập là 00:00–23:59 — chạy đúng phút cuối ngày thì tiền vào gắn hộ mặc định, phép "đơn hộ 2" đỏ');
   fs.rmSync(d, { recursive: true, force: true });
   ra(`\n  ${dat} đạt · ${hong} hỏng\n`);
   process.exit(hong || !dat ? 1 : 0);
