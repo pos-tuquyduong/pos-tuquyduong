@@ -11,7 +11,7 @@
  *  Khuôn thu_SEPAY1 / thu_TIENKHOA2: database.js + libsql thật trên kho TẠM; webhook SePay ký bằng công thức viết riêng trong bài. Ca tiền về muộn
  *  chính (S1, S2) đi qua webhook thật; dòng payOS / Tingee / tay:<phiên> / vao_vi chèn thẳng đúng dạng câu ghi CAU_GHI (thanh-toan.js) — đường TẠO
  *  các dòng đó đã có bài riêng (P3, TINGEE1, CKNOIDUNG1, KHO3a). Mỗi ca CHẶN so đúng `code` VÀ dấu vết không ghi.
- *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1).
+ *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1); thêm sau soát: A4i, A4j, A6h, A11h–k, A12c–e, D4, D5.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -71,7 +71,7 @@ const veMan = async () => {
       stdin: { contents: `import * as M from ${js(path.join(CLIENT, 'components', 'DoiSoat.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server';
         import { createElement } from 'react'; export const mod = M;
         export const ve = (thay, quyen) => { globalThis.__thay = thay.map(([g, ds]) => [g, [...ds]]); globalThis.__quyen = quyen;
-          globalThis.__nut = []; globalThis.__dat = []; globalThis.__goi = [];
+          globalThis.__nut = []; globalThis.__dat = []; globalThis.__goi = []; globalThis.__apiTra = null;
           try { return renderToStaticMarkup(createElement(M.default, {})); } finally { globalThis.__thay = []; } };`,
       resolveDir: path.join(GOC, 'client'), loader: 'js' },
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
@@ -85,21 +85,26 @@ const veMan = async () => {
               const [gt] = t ? R.useState(t[1].shift()) : R.useState(v); return [gt, (x) => { globalThis.__dat.push(x); }]; } };`
           : a.path === 'jsx'
             ? `const J = require(${js(require.resolve('react/jsx-runtime', { paths: [path.join(GOC, 'client')] }))});
-              const ghiNut = (f) => (t, p, k) => { if (t === 'button') globalThis.__nut.push(p); return f(t, p, k); };
+              const ghiNut = (f) => (t, p, k) => { if (t === 'button' || t === 'select' || t === 'input') globalThis.__nut.push({ t, p }); return f(t, p, k); };
               module.exports = { ...J, jsx: ghiNut(J.jsx), jsxs: ghiNut(J.jsxs) };`
           : /AuthContext/.test(a.path)
             ? `module.exports = { useAuth: () => ({ hasPermission: (q) => !globalThis.__quyen || globalThis.__quyen.includes(q), user: { role: 'owner', username: 'thu' } }) };`
-            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: (_, ten) => (...d) => { globalThis.__goi.push([ten, ...d]); return treo(); }, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
+            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: (_, ten) => (...d) => { globalThis.__goi.push([ten, ...d]); const tra = globalThis.__apiTra;
+              return tra === 'ok' ? Promise.resolve({}) : tra === 'loi' ? Promise.reject(Object.assign(new Error('lỗi thử'), { code: 'THU' })) : treo(); }, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
       } }],
     });
     const mo = { exports: {} };
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
     const chuNut = (p) => [].concat(p.children ?? []).join('');
     return { mod: mo.exports.mod, ve: (thay, quyen = null) => { try { return mo.exports.ve(thay, quyen); } catch (e) { return 'LỖI VẼ: ' + e.message; } },
-      // bấm nút có chữ `chu` của lượt vẽ vừa rồi → { dat: các giá trị màn đặt vào trạng thái, goi: các lời gọi api } | null nếu không có nút đó
-      bam: (chu) => { const n = globalThis.__nut.find((p) => chuNut(p) === chu); if (!n?.onClick) return null;
-        globalThis.__dat = []; globalThis.__goi = []; n.onClick(); return { dat: [...globalThis.__dat], goi: [...globalThis.__goi] }; } };
-  } catch (e) { return { loi: 'không dựng được DoiSoat.jsx: ' + String(e.message).slice(0, 300), mod: {}, ve: () => '', bam: () => null }; }
+      // bấm nút có chữ `chu` của lượt vẽ vừa rồi → { dat: các giá trị màn đặt vào trạng thái, goi: các lời gọi api } (mảng SỐNG — việc chạy sau await
+      // vẫn ghi tiếp vào) | null nếu không có nút đó. `tra`: api trả 'ok' / 'loi' (mặc định treo — không bao giờ trả).
+      bam: (chu, tra = null) => { const n = globalThis.__nut.find((x) => x.t === 'button' && chuNut(x.p) === chu)?.p; if (!n?.onClick) return null;
+        globalThis.__dat = []; globalThis.__goi = []; globalThis.__apiTra = tra; n.onClick(); return { dat: globalThis.__dat, goi: globalThis.__goi }; },
+      // gõ / chọn `giaTri` vào ô (select / input) thoả `chon({ t, p })` → các giá trị màn đặt vào trạng thái | null nếu không có ô đó
+      go: (chon, giaTri) => { const o = globalThis.__nut.find((x) => x.t !== 'button' && chon(x))?.p; if (!o?.onChange) return null;
+        globalThis.__dat = []; o.onChange({ target: { value: giaTri } }); return [...globalThis.__dat]; } };
+  } catch (e) { return { loi: 'không dựng được DoiSoat.jsx: ' + String(e.message).slice(0, 300), mod: {}, ve: () => '', bam: () => null, go: () => null }; }
 };
 // Kết quả Đối soát giả cho lượt vẽ — tên cách / người / ghi chú riêng (không trùng chữ có sẵn trong màn) để biết chữ lấy từ dữ liệu máy chủ.
 const KQ_MAN = () => ({ ket_qua: 'DO', kieu: 'ngay', tu: '2026-12-19', den: '2026-12-19', hom_nay: '2026-12-19', bat_bien: [], nhac_kho: 'nhắc kho thử',
@@ -277,7 +282,7 @@ async function main() {
     k('A12a báo tiền về của phiên đã "Đã xử lý" → xác nhận tay tạo đơn bị chặn 409 TIEN_VE_DA_XU_LY, không có đơn',
       la(c, 409, 'TIEN_VE_DA_XU_LY') && await so('SELECT COUNT(*) AS n FROM pos_orders') === donTruoc && !(await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p1.id]))?.order_id,
       moTa(c));
-    // A12c (LUAT §5) — chủ quán đánh dấu XEN GIỮA lúc kiểm sớm và lúc chốt: trigger ghi dòng "xu_ly" đúng lúc câu chốt phiên chạy (trong giao dịch
+    // A12c (LUAT §5) — chủ quán đánh dấu XEN GIỮA lúc bắt đầu xác nhận tay và lúc chốt: trigger ghi dòng "xu_ly" đúng lúc câu chốt phiên chạy (trong giao dịch
     // chốt) → kiểm lại TRONG giao dịch phải huỷ cả giao dịch: 409, không đơn, phiên không da_thu (dòng của trigger cùng rollback).
     const m4 = await phienMuon();
     await db.run(`CREATE TRIGGER thu_dsxl1_dua AFTER UPDATE OF trang_thai ON pos_phien_thanh_toan WHEN NEW.id = ${Number(m4.p.id)} AND NEW.trang_thai = 'da_thu'
@@ -285,7 +290,7 @@ async function main() {
     const dua = await goi('POST', `/pos/thanh-toan/phien/${m4.p.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
     await db.run('DROP TRIGGER IF EXISTS thu_dsxl1_dua');
     const p4 = await db.queryOne('SELECT trang_thai, order_id FROM pos_phien_thanh_toan WHERE id = ?', [m4.p.id]);
-    k('A12c đánh dấu xen giữa kiểm sớm và câu chốt (trigger trong giao dịch) → 409 TIEN_VE_DA_XU_LY, không đơn, phiên chưa chốt',
+    k('A12c đánh dấu xen giữa lúc bắt đầu xác nhận tay và câu chốt (trigger trong giao dịch) → 409 TIEN_VE_DA_XU_LY, không đơn, phiên chưa chốt',
       m4.s.ket_qua === 'chua_khop' && la(dua, 409, 'TIEN_VE_DA_XU_LY') && !p4?.order_id && p4?.trang_thai !== 'da_thu' && await soDongXL(m4.s.id) === 0,
       `${m4.s.ket_qua} · ${moTa(dua)} · ${JSON.stringify(p4)} · ${await soDongXL(m4.s.id)} dòng`);
     // A12d — phiên đã "Đã xử lý" (A5b) mà món vừa hết hàng: xác nhận tay KHÔNG được đi nhánh hoàn tay (kho hỏng → máy hoàn vào ví / dòng HOÀN TIỀN TAY)
@@ -326,10 +331,12 @@ async function main() {
     const xn2 = await xn();
     k('A12b (K5) đã mở lại → xác nhận tay tạo đơn chạy như cũ (200, phiên có đơn)', la(xn2, 200)
       && !!(await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p1.id]))?.order_id, moTa(xn2));
-    const lai = await xuLy(v.s1, { cach: 'da_tao_don_tay', ghi_chu: 'đã tạo đơn bằng xác nhận tay' });
+    const lai = await xuLy(v.s1, { cach: 'da_tao_don_tay', ghi_chu: '  abc  ' });   // ghi chú ĐÚNG 3 ký tự sau khi cắt trắng (ngưỡng — A4j)
     const d3 = dongCua(await doiSoat('ngay', hom), v.s1);
     k('A6g (K5) đánh dấu lại sau mở lại được — cả dòng CẦN XEM (đã xác nhận tay) — sổ 3 dòng, nhóm ĐÃ XỬ LÝ',
       la(lai, 201) && await soDongXL(v.s1) === 3 && d3.nhom === 'da_xu_ly' && d3.l?.xu_ly?.cach === 'da_tao_don_tay', `${moTa(lai)} · ${d3.nhom}`);
+    k('A4j (K3 ngưỡng · cặp với A4c "  ab ") ghi chú ĐÚNG 3 ký tự sau khi cắt trắng → nhận 201, lưu "abc"',
+      la(lai, 201) && d3.l?.xu_ly?.ghi_chu === 'abc', `${moTa(lai)} · "${d3.l?.xu_ly?.ghi_chu}"`);
 
     // A7 — chỉ dòng CK
     const p3 = (await taoPhien()).j.phien || {};
@@ -439,6 +446,23 @@ async function main() {
     k('A11i bấm "Ghi" → MỘT lời gọi api.post("/reports/doi-soat/xu-ly", thân đúng hàng nhập); mở lại không gửi cách',
       gXl === '[["post","/reports/doi-soat/xu-ly",{"su_kien_id":5,"hanh_dong":"xu_ly","cach":"cach_x","ghi_chu":"gc thử","pin":"8642"}]]'
         && gMl === '[["post","/reports/doi-soat/xu-ly",{"su_kien_id":6,"hanh_dong":"mo_lai","ghi_chu":"lý do thử","pin":"1357"}]]', `${gXl} / ${gMl}`);
+    // Soát vòng 3: ô nhập quyết định nút Ghi gửi gì — gõ vào từng ô, xem màn đặt đúng trường đó, giữ nguyên các trường khác.
+    const xep = (o) => JSON.stringify(o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).sort()) : o ?? null);
+    const goO = (chon, gt) => { mo({ su_kien: 5, hanh_dong: 'xu_ly' }); return xep((M.go(chon, gt) || []).find((x) => x && typeof x === 'object')); };
+    const oCach = goO((x) => x.t === 'select' && [].concat(x.p.children)[0]?.props?.children === '— Cách đã xử lý —', 'cach_y');
+    const oGhi = goO((x) => x.t === 'input' && x.p.placeholder === 'Ghi chú (đã trả khách thế nào…)', 'gc mới');
+    const oPin = goO((x) => x.t === 'input' && x.p.placeholder === 'PIN chủ quán', '2468');
+    const hang = (them) => xep({ su_kien: 5, hanh_dong: 'xu_ly', cach: '', ghi_chu: '', pin: '', ...them });
+    k('A11j hàng nhập: chọn cách → chỉ đổi `cach`; gõ ghi chú → chỉ đổi `ghi_chu`; gõ PIN → chỉ đổi `pin`',
+      oCach === hang({ cach: 'cach_y' }) && oGhi === hang({ ghi_chu: 'gc mới' }) && oPin === hang({ pin: '2468' }), `${oCach} / ${oGhi} / ${oPin}`);
+    const ngu = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+    mo({ su_kien: 5, hanh_dong: 'xu_ly' });
+    const thoi = M.bam('Thôi');
+    const dongTra = async (tra) => { mo({ su_kien: 5, hanh_dong: 'xu_ly', cach: 'cach_x', ghi_chu: 'gc thử', pin: '8642' }); const b = M.bam('Ghi', tra); await ngu(); return b; };
+    const ok = await dongTra('ok'), hong = await dongTra('loi');
+    k('A11k "Thôi" → đóng hàng nhập (đặt null); "Ghi" máy chủ nhận → đóng hàng; máy chủ báo lỗi → GIỮ hàng nhập (không đặt null) để chủ quán sửa',
+      JSON.stringify(thoi?.dat) === '[null]' && !!ok && ok.dat.includes(null) && !!hong && hong.goi.length === 1 && !hong.dat.includes(null),
+      `Thôi ${JSON.stringify(thoi?.dat)} · ok ${ok?.dat.includes(null)} · lỗi ${hong?.dat.includes(null)} (${hong?.goi.length} lời gọi)`);
     const h5 = M.ve([[null, [KQ_MAN()]], ['ngay', ['thang']]]);
     k('C2 màn Đối soát tháng vẽ hai dòng: "trừ do huỷ / hoàn đơn 5" ← diem.tru_huy, "trừ do đổi quà 20" ← diem.tru_doi_qua',
       h5.includes('trừ do huỷ / hoàn đơn 5<') && h5.includes('trừ do đổi quà 20<'), h5.includes('LỖI VẼ') ? h5.slice(0, 200) : '');
@@ -485,6 +509,19 @@ async function main() {
     k('D4 (K5) chưa có ví, sổ tiền 0 mà ngăn thưởng 3.000 / ngăn quà 4.000 → vẫn tạo ví (thưởng 3.000 · quà 4.000), không bị P25 bỏ qua',
       la(e1, 200) && la(e2, 200) && JSON.stringify(vi1) === '{"balance":0,"thuong":3000,"qua":0}' && JSON.stringify(vi2) === '{"balance":0,"thuong":0,"qua":4000}',
       `${moTa(e1)} / ${moTa(e2)} · ${JSON.stringify(vi1)} / ${JSON.stringify(vi2)}`);
+    // Soát vòng 3: vế "chưa có ví" của P25 — khách CÓ ví mà sổ / thưởng / quà cộng về 0, số dư lưu trôi → vẫn sửa về 0 như cũ; chưa ví mà sổ ÂM → vẫn tạo ví âm.
+    const viTroi = '0952777010', soAm = '0952777011';
+    for (const [sdt, loai, tien] of [[viTroi, 'topup', 10000], [viTroi, 'adjust', -10000], [soAm, 'adjust', -3000]]) {
+      await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, thuong, qua, payment_method, notes, created_by, created_at)
+        VALUES (?, ?, ?, 0, 0, 'cash', 'DSXL_D5', 'thu', ?)`, [sdt, loai, tien, getNow()]);
+    }
+    await db.run(`INSERT INTO pos_wallets (phone, balance, thuong, qua, total_topup, total_spent, created_at, updated_at) VALUES (?, 5000, 0, 0, 0, 0, ?, ?)`,
+      [viTroi, getNow(), getNow()]);
+    const f1 = await goi('POST', `/pos/wallets/${viTroi}/reconcile`), f2 = await goi('POST', `/pos/wallets/${soAm}/reconcile`);
+    const soDu = async (sdt) => (await db.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance ?? null;
+    k('D5 (K5) khách CÓ ví, sổ cộng về 0 mà số dư lưu 5.000 → sửa về 0 (trước 5.000 · sau 0); chưa có ví mà sổ −3.000 → vẫn tạo ví −3.000 (Q4)',
+      la(f1, 200) && la(f2, 200) && Number(f1.j.balance_before) === 5000 && Number(f1.j.balance_after) === 0 && Number(await soDu(viTroi)) === 0
+        && Number(await soDu(soAm)) === -3000, `${moTa(f1)} ${f1.j.balance_before} → ${f1.j.balance_after} · ví ${await soDu(viTroi)} / ${moTa(f2)} ví ${await soDu(soAm)}`);
   });
 
   sv.close();
