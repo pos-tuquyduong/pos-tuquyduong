@@ -32,6 +32,7 @@ không ghi · bấm hai lần → một lần · mở lại → đỏ lại + nh
 - client/dist/**
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/bat_bien.js
+- cong_cu/gia_lap/kich_ban.js
 - cong_cu/thu_gia_lap.js
 - kiem_tra_truoc_khi_giao.js
 
@@ -63,3 +64,5 @@ Duyệt mọi phần chọn của kế hoạch + ca + đột biến. Trả lời
 - Nhánh viết từ main 257240eb; main đã có DONVI-1a (d8cac8c4) — máy cứ làm, chat ghép lúc gộp. Bước nâng cấp 100.
 
 Máy chạy tiếp `/lam-viec DOISOAT-XULY-1 tiep`.
+
+- Bổ sung (19.12 12:25, chat): thêm `cong_cu/gia_lap/kich_ban.js` vào Phạm vi — KB26 đổi điều kiện thành "khách nợ chưa có ví → trả 200 và KHÔNG tạo ví" theo hành vi P25 đã duyệt (Q4).
