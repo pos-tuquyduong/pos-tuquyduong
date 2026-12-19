@@ -455,16 +455,22 @@ export function xetLayPin(r, { dangGui = false } = {}) {
 export const hoiPinMoi = (truoc, moi) => ({ ...moi, tay: !!(truoc?.tay || moi.tay), lan: (truoc?.lan || 0) + 1 });
 
 /** Quầy chờ khách gõ PIN trên màn khách. mk = { moPin, layPin, dongPin } của useQuayManKhach. Mở lượt → hỏi mỗi `nhip` ms → nhan(pin) |
- *  huy() | tay(). Nhận PIN mà quầy không bắt đầu thu (dangGui) sau 2 nhịp (thoát im: chờ phí giao…) → đóng lượt, mở lượt mới.
+ *  huy() | tay(). Nhận PIN: quầy đang thu (dangGui) → chờ tiếp từng nhịp; không thu / thôi thu mà màn PIN còn (thoát im: chờ phí giao…,
+ *  thu hỏng đã nhả phiên) → đóng lượt, mở lượt mới (không treo "Đang chờ khách").
  *  Trả hàm dừng: đóng lượt còn mở (gỡ màn PIN, "Nhập trên máy này"). */
 export function choPinManKhach(mk, { buoc, lai = false, dangGui = () => false, nhan, huy, tay, nhip = NHIP_LAY_PIN_MS }) {
   let dung = false, luot = null, h = null, laiNay = !!lai;
   const dong = () => { if (luot) { mk.dongPin(luot); luot = null; } };
+  const sauNhan = () => {
+    if (dung) return;
+    if (dangGui()) { h = setTimeout(sauNhan, nhip); return; }
+    laiNay = false; dong(); mo();
+  };
   const hoi = async () => {
     const r = await mk.layPin(luot);
     if (dung) return;
     const viec = xetLayPin(r, { dangGui: dangGui() });
-    if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { laiNay = false; dong(); mo(); } }, nhip * 2); return; }
+    if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(sauNhan, nhip * 2); return; }
     if (viec === 'huy') { luot = null; huy(); return; }
     if (viec === 'tay') { tay(); return; }   // lượt còn mở đóng ở hàm dừng (ManPin đổi sang nhập tay → dọn hiệu ứng)
     h = setTimeout(hoi, nhip);
