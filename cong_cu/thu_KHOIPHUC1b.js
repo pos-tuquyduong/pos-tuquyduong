@@ -222,7 +222,7 @@ async function main() {
   // R1c (kế hoạch mục ca R1c + luồng hợp lệ 1; soát vòng 2): chủ quán cho nhận điểm nhiều lần → hai dòng diem_nhan_phone cùng SĐT là CẦN XEM, không chặn
   await A.db.run("UPDATE pos_settings SET value = '0' WHERE key = 'nhandiem_chi_lan_dau'");
   const r1c = [];
-  for (const [code, don, luc] of [['KPD1E', d.b1, '11:00:00'], ['KPD1F', d.b5, '11:30:00']]) {
+  for (const [code, don, luc] of [['KPD1E', null, '11:00:00'], ['KPD1F', null, '11:30:00']]) {   // không gắn đơn: I8 (điểm đơn) không dính vào ca
     r1c.push(Number((await A.db.run('INSERT INTO pos_signup_codes (code, order_id, issued_at, diem_nhan_phone, diem_nhan_luc) VALUES (?, ?, ?, ?, ?)',
       [code, don, t(luc), '0903000007', t(luc).replace(/:00$/, ':05')])).lastInsertRowid));
   }
