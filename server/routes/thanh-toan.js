@@ -54,6 +54,7 @@ const payos = require('../utils/payos');
 const sepay = require('../utils/sepay');
 const tingee = require('../utils/tingee');
 const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, LY_DO_VAO_VI, congCuaKhoa, TEN_CONG } = require('../utils/congQr');
+const { phienDaXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1 Q3
 
 const router = express.Router();
 const webhook = express.Router();
@@ -137,6 +138,8 @@ router.post('/phien/:id/xac-nhan-tay', authenticate, checkPermission('xac_nhan_c
     if (muon && await laPhienApp(p.id)) {
       return loi(res, 409, 'PHIEN_APP_KHONG_TAO_LAI', 'Đơn App đã huỷ / hết hạn — không tạo lại đơn bằng tay; tiền về muộn máy tự xử lý (đơn chỉ thẻ / chỉ nạp tự chốt, đơn khác cộng vào tài khoản khách)');
     }
+    // DOISOAT-XULY-1 Q3: báo tiền về của phiên đã "Đã xử lý" ở Đối soát (vd đã trả lại khách) → không tạo đơn; muốn tạo thì Mở lại trước.
+    if (await phienDaXuLy(p.ma_payos)) return loi(res, 409, 'TIEN_VE_DA_XU_LY', 'Tiền về của phiên này đã được đánh dấu xử lý ở Đối soát — Mở lại trước khi tạo đơn');
     const kq = await chotPhien(p, 'tay', { nguoi: req.user.username, lyDo: lyDo.trim(), muon });
     // KHO-3a B3c: xác nhận tay = tiền ĐÃ về. Không tạo được đơn vì kho → hoàn ĐÚNG số tiền vào ví khách một lần (khoá dòng báo `tay:<phiên>`),
     // khách không có ví → dòng chua_khop "HOÀN TIỀN TAY" (Đối soát CẦN XEM). Cùng mã kho (LOI_KHO) với nhánh tiền về qua cổng (xuLyTienVe).
