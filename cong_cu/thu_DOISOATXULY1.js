@@ -282,12 +282,17 @@ async function main() {
     const loCu = await db.query('SELECT id, han_dung FROM kho_lo WHERE san_pham_id = ?', [sp.id]);
     await db.run("UPDATE kho_lo SET han_dung = '2000-01-01' WHERE san_pham_id = ?", [sp.id]);
     const hh = await goi('POST', `/pos/thanh-toan/phien/${v.p2.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
+    const m5 = await phienMuon();   // đối chứng (K3): phiên CHƯA xử lý, cùng lúc hết hàng → nhánh hoàn tay chạy như cũ (A12d không xanh suông)
+    const hh5 = await goi('POST', `/pos/thanh-toan/phien/${m5.p.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
     for (const l of loCu) await db.run('UPDATE kho_lo SET han_dung = ? WHERE id = ?', [l.han_dung, l.id]);
     const p2 = await db.queryOne('SELECT trang_thai, order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p2.id]);
     const tay2 = await so('SELECT COUNT(*) AS n FROM pos_payos_su_kien WHERE khoa = ?', [`tay:${v.p2.id}`]);
     k('A12d phiên đã "Đã xử lý" + món hết hàng → xác nhận tay 409 TIEN_VE_DA_XU_LY, KHÔNG hoàn tay (không dòng tay:<phiên>), phiên không sang loi, không đơn',
       loCu.length > 0 && la(hh, 409, 'TIEN_VE_DA_XU_LY') && tay2 === 0 && p2?.trang_thai !== 'loi' && !p2?.order_id,
       `lô ${loCu.length} · ${moTa(hh)} · tay ${tay2} · ${JSON.stringify(p2)}`);
+    k('A12e (K5 · đối chứng A12d) phiên CHƯA xử lý + món hết hàng → 400 HET_HANG, nhánh hoàn tay chạy như cũ (dòng tay:<phiên> HOÀN TIỀN TAY)',
+      la(hh5, 400, 'HET_HANG') && Number(hh5.j.hoan?.hoan_tay) === Number(m5.p.con_lai) && await so('SELECT COUNT(*) AS n FROM pos_payos_su_kien WHERE khoa = ?', [`tay:${m5.p.id}`]) === 1,
+      `${moTa(hh5)} · ${JSON.stringify(hh5.j.hoan)}`);
 
     // A6 — mở lại
     await caChan('A6a mở lại sai PIN', () => moLai(v.s1, { pin: '1111' }), 400, 'PIN_CHU_QUAN_SAI');
