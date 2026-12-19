@@ -395,6 +395,147 @@ BV-MAN-GHI, BV-DIEM-TACH, VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25,
 
 SOÁT BẢO MẬT: ĐẠT
 
+## Bộ kiểm lần 4 (`npm test -- --day-du`, HEAD 9a44bb8, sau vòng sửa 2) — PASS 243 · FAIL 3 · CẢNH BÁO 2
+- Ba dòng ✗ đều kho nông (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 — như lần 3). Không lỗi do nhánh.
+
+## Soát độc lập `/ra-soat` — vòng 3 (agent soát tới HEAD 4e3e02f) — báo cáo nguyên văn
+```
+Vòng soát 3 (cuối), soát tới HEAD 4e3e02f. Kết luận: KHÔNG ĐẠT.
+
+Năm lỗi vòng 2 đều đã sửa thật: mình đọc code từng chỗ và chạy lại đủ 39 đột biến, BẮT 39/39. Bài thử đỏ trên gốc (6 đạt · 52 hỏng), xanh trên HEAD (58 · 0). Bản build `client/dist` khớp mã nguồn.
+
+Mình tự cài thêm 13 đột biến thì 10 cái sống. Đáng kể nhất:
+- **P25:** vế `!wallet` không có ca nào khoá. Đây là đúng loại lỗi vòng 2 đã chỉ ra.
+- **Màn Đối soát:** bài thử không khoá ô chọn cách, ô ghi chú, ô PIN.
+
+Code chạy thật không có lỗi tiền mới. Mọi lỗi dưới đây đều là thiếu khoá trong bài thử hoặc hồ sơ sai.
+
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/wallets.js:325 — P25: vế `!wallet` không có ca, không có đột biến — K3 (VI-ME-1 "đột biến cho TỪNG vế"; bài học KHOÁ vòng 2 "đếm vế").
+   - Mình tự cài S3-P25-BO-VI: đổi điều kiện thành `if (!Number(ledgerSum) && !thuongSum && !quaSum)` (script /tmp/claude-0/s/701984655832/scratchpad/soat3/db4.py).
+   - Kết quả: thu_DOISOATXULY1 58·0, thu_P26b 104·0, thu_NAP1 91·0 → SỐNG.
+     thu_VIQUA1 đỏ 2 ca B4d/B5d nhưng đỏ y hệt cả trên HEAD lẫn cây gốc 347e83a → không phải bị đột biến bắt.
+   - Hậu quả nếu vế này mất: khách CÓ ví, tổng sổ / thưởng / quà = 0 mà số dư lưu bị trôi → reconcile trả sớm, không sửa, reconcile-all không đếm.
+     Trái nghiệm thu 4 ("khách có ví → như cũ"). D3 (thu_DOISOATXULY1.js:466-475) chỉ có ví sổ 50.000.
+   - Cùng chỗ: S3-P25-LEDGER-AM (`!(Number(ledgerSum) > 0)`) SỐNG — không có ca "chưa ví, sổ âm".
+   - Vá gọn: thêm ca D5 (topup 10.000 + adjust −10.000, ví có sẵn, rồi UPDATE balance = 5000 → reconcile phải về 0) + đột biến S3-P25-BO-VI.
+   - MỨC: NẶNG theo chữ luật (đường ví). Code hiện đúng, chỉ thiếu khoá.
+
+2. client/src/components/DoiSoat.jsx:184 (select cách), :190 (ô ghi chú), :192 (ô PIN), :194 (nút Thôi), :121 (`if (xong) setXl(null)`) — bài thử bấm nút không phủ onChange / đóng hàng nhập — K3 (BAO-1a; KHOÁ vòng 2 "MỌI phần xử lý khi bấm").
+   - Đột biến tự cài (/tmp/claude-0/s/701984655832/scratchpad/soat3/db3.py), cả năm SỐNG (bài xanh trọn):
+     - S3-SELECT-ONCHANGE: `onChange={() => {}}` trên select. Hậu quả: không chọn được cách → máy chủ trả 400 TIEN_VE_CACH_SAI → chủ quán KHÔNG BAO GIỜ đánh dấu "Đã xử lý" được từ màn.
+     - S3-GHICHU-VAO-PIN: ô ghi chú ghi vào pin.
+     - S3-PIN-ONCHANGE, S3-THOI, S3-KHONG-DONG.
+   - Vá gọn: thu_DOISOATXULY1.js:88 ghi cả `select` / `input` (không chỉ `button`), gọi `onChange({ target: { value } })` rồi so phần tử đặt vào `__dat`.
+   - MỨC: NHẸ (giao diện; máy chủ vẫn tự kiểm).
+
+3. server/utils/tienVeDaXuLy.js:30 — ngưỡng ghi chú ≥ 3 chỉ có ca dưới ngưỡng (A4c "  ab "), thiếu ca đúng 3 ký tự — K3 ("so NGƯỠNG → ca ngay trên + ngay dưới").
+   - Đột biến S3-TOITHIEU: `GHI_CHU_TOI_THIEU = 6` → SỐNG.
+   - MỨC: NHẸ.
+
+4. viec/DOISOAT-XULY-1/trang_thai.md:324 — K1. MỨC: NHẸ.
+   - Câu "các mục … 'Bộ kiểm lần 3 / 4'" sai: trong file không có mục "Bộ kiểm lần 4" (grep "Bộ kiểm lần" → chỉ dòng 80, 199, 226).
+   - Sau vòng sửa 2 không có dòng `npm test` / `--day-du` nào.
+   - Vẫn chưa có `node tu_chay/cong.js chay` (LUAT §6.3) và báo cáo 7 mục.
+
+5. cong_cu/thu_DOISOATXULY1.js:280-281 và tên ca A12c (:288) — K1 (TU-CHAY-6: chú thích là khẳng định). MỨC: NHẸ.
+   - Còn nói "đánh dấu XEN GIỮA lúc kiểm sớm và lúc chốt". Phép kiểm sớm đã BỎ ở vòng sửa 1 (trang_thai.md:174; thanh-toan.js:141-148 chỉ còn kiểm trong giao dịch).
+   - :14 còn ghi "D1–D3" trong khi đã có D4, A6h, A11h, A11i.
+
+NGHI NGỜ:
+- thu_VIQUA1 B4d / B5d đỏ HÔM NAY (12:55 giờ VN 19.12) trên cả HEAD lẫn cây gốc 347e83a (`dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_VIQUA1.js` → 58·2).
+  Không do nhánh (nhánh không đụng file của bài). Có vẻ phụ thuộc giờ / ngày. Bộ kiểm toàn bộ chạy lúc này sẽ đỏ thêm 1 bài, ngoài 3 bài kho nông. Chưa truy nguyên.
+- S3-PHIEN-LOAIBAO (bỏ `s.ket_qua IN ${LOAI_BAO}` ở tienVeDaXuLy.js:55) SỐNG. Đã ghi là lưới phòng (trang_thai.md:409); không đổi hành vi hôm nay.
+- S3-NULL-MOLAI-CACH (dòng mo_lai lưu cả `cach` nếu máy khách gửi) SỐNG. Không ảnh hưởng hiển thị (doiSoat.js:450 không dùng cách của dòng mo_lai).
+
+NGHIỆM THU:    4/5 mục có bằng chứng đủ · mục thiếu: NT4 (một phần)
+- NT1 nút Đã xử lý / Mở lại + cách + ghi chú + chủ quán / PIN + xám + mở lại + sổ chỉ thêm: có.
+  A1, A2a–c, A3, A4a–i, A5a–b, A6a–h, A7a–c, A8a–b, A10a, A12a–e, E1a, A11a–i (thu_DOISOATXULY1.js:216-445). Lỗ ở giao diện: lỗi 2.
+- NT2 không cộng lần hai: có — B1 (:371-381).
+- NT3 tách điểm trừ + sửa chú thích: có — C1 số tính tay 5 / 20 / 25 (:385-393), C2 vẽ thật (:442-444), C3 (:394-396).
+- NT4 P25 không tạo ví 0đ (+ reconcile-all), khách có ví như cũ: phần chính có (D1, D2, D4, KB26 kich_ban.js:630-632).
+  THIẾU phần "khách có ví → như cũ" cho ví có sổ = 0 — lỗi 1.
+- NT5 bài Đối soát cũ xanh, tổng không đổi: có.
+  - Mình chạy trên HEAD: thu_DOISOAT1 140·0, thu_CKNOIDUNG1 113·0, thu_KHOIPHUC1 61·0; E1b (:262-263).
+  - Phần so trực tiếp gốc với mới vẫn chỉ là phép đo của người soát vòng 2 (đã ghi Phát hiện trang_thai.md:406).
+- Ca thử "Đột biến mỗi vế": chưa đủ — vế `!wallet` của P25 (lỗi 1).
+- Các mục chủ quán duyệt: Q1 (A4f/g, A11e), Q2 (B1, không nút nạp), Q3 (A12a–e), Q4 (D3, D4), Q5 (A9) đều có ca.
+  "Một vị từ ĐỎ" = xepDong (doiSoat.js:521-527) + VS-XL-KYNGAY; lechToanSo (:534-545) không chạy phép CK.
+  KB26 có bằng chứng đỏ / xanh (bang_chung_do.txt).
+
+Các mục soát khác:
+- K3 đã kiểm:
+  - `node cong_cu/thu_DOISOATXULY1.js` HEAD 58·0.
+  - `dot_bien.py --cay-goc 347e83a` 6·52. Sáu ca xanh trên gốc đều là ca K5, mỗi ca có đột biến riêng bắt.
+  - `dot_bien.py`: đối chứng 58·0, BẮT 39/39 (VS-XL-CAT200→A6h, VS-MAN-NUT-HANHDONG→A11h, BV-MAN-GHI→A11i, VS-P25-THUONG / QUA→D4).
+  - Cách bấm nút: jsx-runtime thay ở thu_DOISOATXULY1.js:81,86-89; setState ghi lại ở :84-85; api ghi lại ở :92.
+    Đã gọi onClick thật và so thân gửi đầy đủ → marker suông không xanh được.
+  - Lời gọi api.post nằm trước await nên ghi lại được ngay trong onClick (DoiSoat.jsx:86-90).
+- K4: grep `slice(0, GHI_CHU_TOI_DA)` → 1 chỗ. P25 có 4 vế (wallet, ledger, thưởng, quà) → 3 vế có đột biến, vế `!wallet` thiếu (lỗi 1).
+  Phần xử lý khi bấm trên màn: 3 nút có khoá, 3 onChange + Thôi + đóng hàng không (lỗi 2).
+  Đường đọc nhóm ĐỎ: chỉ chayLuot (doiSoat.js:567-574) chạy phép CK.
+- K5: các luồng hợp lệ qua điều kiện mới:
+  - Xác nhận tay phiên chưa xử lý (A12e), đã mở lại (A12b), phiên không có ma_payos (tienVeDaXuLy.js:54 trả false).
+  - Đánh dấu lại sau khi mở lại (A6g). Đánh dấu dòng CẦN XEM / vao_vi (A8b, B1).
+  - Reconcile chưa ví sổ ≠ 0 (D3), thưởng / quà ≠ 0 (D4), ví có sổ ≠ 0 (D3).
+  - Không thấy chặn oan mới. Luồng "ví có sổ 0" không có ca (lỗi 1).
+- Đường tiền (P3/P4): cửa /doi-soat/xu-ly không nhận trường tiền; người ghi lấy từ req.user.username (reports.js:467); P25 không dùng số từ máy khách. Đạt.
+- P1: client/src sửa lần cuối ở fc0cbab, dist ở f4d9005. Mình build ra thư mục tạm → index-CP-2MF8T.js / index-BiKnV3fR.css, TRÙNG client/dist/assets. Đạt.
+- Cổng tĩnh `node tu_chay/cong.js tinh . edd008e^ HEAD viec/DOISOAT-XULY-1`: chỉ còn ✗ A19 (HEAD ĐÃ KIỂM — đúng ở bước này). A20 đã qua.
+- Đơn giản:
+  - DoiSoat.jsx:32 `export const thanXuLy` + ca A11d (thu_DOISOATXULY1.js:424-428) nay thừa: A11i bấm thật và so đúng cùng thân gửi cho cả hai hành động; BV-MAN-PIN cũng làm A11i đỏ.
+    Gọn hơn: viết thẳng thân gửi trong luuXuLy, bỏ export và A11d, chuyển mẫu BV-MAN-PIN sang A11i.
+  - Vá lỗi 2 chỉ cần mở rộng `ghiNut` (:88) sang select / input, không cần dựng khung mới.
+  - Ngân sách ~900 dòng so với ~600 của phiếu: đã ghi Phát hiện.
+  - Không có luồng tiền mới cần quy tắc đối soát riêng (việc này chính là Đối soát).
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay` (bản đầy đủ) và `npm test -- --day-du` toàn bộ trên HEAD: không chạy (nặng; máy có thể đang chạy bộ kiểm khác). Mình chỉ chạy riêng 5 bài liên quan + build dist.
+- Ba bài kho nông (BH2, SAOLUUDEM1, NDAPI1) trên kho đủ lịch sử.
+- Đua trên Turso thật (A5b, A12c chỉ chạy libsql file).
+- Màn trên điện thoại thật; tương tác thật của trình duyệt (chỉ có lượt vẽ tĩnh + gọi onClick).
+- Nguyên nhân VIQUA1 B4d / B5d đỏ hôm nay.
+
+BÀI HỌC:
+- KHOÁ: P25 có 4 vế mà vòng sửa 2 chỉ thêm 2 đột biến. Cổng đột biến nên tự đếm vế của mỗi điều kiện mới thêm (&& / ||) và đòi đủ đột biến "bỏ vế i".
+  Đã sót hai vòng liên tiếp (vòng 2: thưởng / quà; vòng 3: `!wallet`).
+- KHOÁ: bộ khung bấm màn ghi lại MỌI phần tử có onClick / onChange (button, select, input), mỗi cái một ca.
+  "Phủ phần xử lý khi bấm" mà chỉ tính nút thì bỏ sót ô nhập — chính ô nhập quyết định nút Ghi gửi gì.
+- NGUYÊN TẮC (K3): ngưỡng độ dài / số lượng ở máy chủ phải có ca đúng ngưỡng được nhận, không chỉ ca dưới ngưỡng bị chặn.
+- NGUYÊN TẮC (K1): sau khi bỏ một phép (vd kiểm sớm ngoài giao dịch), grep tên ca + chú thích bài thử còn nhắc tới nó. Trong trang_thai đừng liệt kê mục chưa viết ("lần 4").
+```
+(Báo cáo còn đoạn cuối "gặp trong lượt này, cho phiên chính" — ghi chú về người gác, không phải kết luận soát; không chép.)
+
+## Vòng sửa 3 (sau `/ra-soat` vòng 3) — vòng sửa cuối được phép (`so_vong_sua_toi_da` = 3)
+- Lỗi 1 (thiếu khoá đường ví; code đúng) → D5: khách CÓ ví, sổ topup 10.000 + adjust −10.000, số dư lưu 5.000 → reconcile về 0 (trước 5.000 · sau 0); chưa ví
+  mà sổ −3.000 → vẫn tạo ví −3.000. Đột biến VS-P25-BO-VI (bỏ vế `!wallet`), VS-P25-SO-AM (`!(ledger > 0)`). Đủ 4 vế P25 có đột biến: BV-P25 / VS-P25 (sổ tiền),
+  VS-P25-THUONG, VS-P25-QUA, VS-P25-BO-VI (+ VS-P25-DEM cho phần trả về).
+- Lỗi 2 → lượt vẽ ghi lại cả `select` / `input`; bài gọi `onChange` của từng ô (A11j: chọn cách / gõ ghi chú / gõ PIN — mỗi ô chỉ đổi đúng trường của nó);
+  A11k: "Thôi" đặt null; "Ghi" khi api TRẢ VỀ → đặt null (đóng hàng); khi api BÁO LỖI → không đặt null (giữ hàng). Đột biến VS-MAN-CHON-CACH,
+  VS-MAN-GHICHU-VAO-PIN, BV-MAN-PIN-NHAP, BV-MAN-THOI, BV-MAN-DONG, VS-MAN-DONG-LUON.
+- Lỗi 3 → A4j: lần đánh dấu lại (A6g) gửi ghi chú "  abc  " → nhận 201, lưu "abc" (cặp với A4c "  ab " bị chặn). Đột biến VS-XL-TOITHIEU (3 → 4).
+- Lỗi 4 → mục này; mục "Bộ kiểm lần 4" nay có thật (trên); câu "Bộ kiểm lần 3 / 4" ở vòng sửa 2 đúng sau khi thêm. `cong.js chay` + báo cáo 7 mục: cuối file.
+- Lỗi 5 → chú thích + tên ca A12c: "xen giữa lúc bắt đầu xác nhận tay và câu chốt" (không còn "kiểm sớm"); đầu bài liệt kê đủ ca thêm sau soát.
+- Nghi ngờ VIQUA1 → `## Phát hiện`. Gợi ý "bỏ export thanXuLy + A11d" — KHÔNG làm: đổi `client/src` phải build lại dist cho một việc chỉ gọn bài thử;
+  A11d (hàm thuần) vẫn đúng và rẻ — ghi Phát hiện.
+- Bài thử: gốc 7 đạt · 55 hỏng → HEAD 62 đạt · 0 hỏng (`SỐ CA cong_cu/thu_DOISOATXULY1.js: 62`). Đột biến (đối chứng XANH 62 · 0): **48/48 BẮT**.
+
+| Chỗ vá (thêm ở vòng 3) | Đột biến | Ca bắt |
+|---|---|---|
+| P25 vế "chưa có ví" | VS-P25-BO-VI | D5 |
+| P25 sổ âm vẫn tạo ví | VS-P25-SO-AM | D5 |
+| ô chọn cách / ghi chú / PIN | VS-MAN-CHON-CACH · VS-MAN-GHICHU-VAO-PIN · BV-MAN-PIN-NHAP | A11j |
+| nút Thôi / đóng hàng sau khi ghi | BV-MAN-THOI · BV-MAN-DONG · VS-MAN-DONG-LUON | A11k |
+| ngưỡng ghi chú 3 ký tự | VS-XL-TOITHIEU | A4j |
+
+Tên đột biến (đầy đủ, sau vòng 3): BV-XL-NHOM, VS-XL-KYNGAY, BV-XL-SUKIEN, VS-XL-VUOT, BV-XL-XNTMAN, BV-XL-PIN, VS-XL-QUYEN, VS-XL-GHICHU, VS-XL-CAT200,
+VS-XL-TOITHIEU, VS-XL-CACH, BV-XL-HAILAN, VS-XL-MOINHAT, VS-XL-LOAIBAO, VS-XL-SUAGOC, BV-XL-XNT, VS-XL-XNT-NGOAI-GD, VS-XL-XNT-CHI-GIUA, VS-XL-CACH-KIEU,
+BV-XL-MAN, BV-MAN-NUT, VS-MAN-NUT-MOI-DONG, VS-MAN-QUYEN, BV-MAN-NHAN, BV-MAN-HANG, VS-MAN-HANG-MOI-DONG, VS-MAN-PIN-CHU, VS-MAN-CACH, BV-MAN-PIN, VS-MAN-URL,
+VS-MAN-NUT-HANHDONG, BV-MAN-GHI, VS-MAN-CHON-CACH, VS-MAN-GHICHU-VAO-PIN, BV-MAN-PIN-NHAP, BV-MAN-THOI, BV-MAN-DONG, VS-MAN-DONG-LUON, BV-DIEM-TACH,
+VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25, VS-P25-THUONG, VS-P25-QUA, VS-P25-BO-VI, VS-P25-SO-AM.
+
 ## Phát hiện
 - `congCuaKhoa` gắn nhãn dòng báo `tay:<phiên>` là "payOS mã …" (đã ghi ở kế hoạch) — ngoài mục tiêu phiếu, không sửa.
 - Q3 chặn khi BẤT KỲ báo nào của phiên đang "Đã xử lý" (người soát vòng 1): phiên có một khoản lệch đã trả lại, rồi khoản đúng về mà webhook lỡ →
@@ -410,6 +551,11 @@ SOÁT BẢO MẬT: ĐẠT
 - Chặn Q3 bằng ném lỗi trong giao dịch → mỗi lần chặn, `orders.js` ghi "Create order error" kèm stack vào log Render như lỗi thật (nhiễu log, không sai tiền).
 - Mức "ghi chú ≥ 3 ký tự" chép số ở `tienVeDaXuLy.js` thay vì dùng chung một hằng với `kiemChinhVi` (`wallets.js:258`) — gom hằng chung để việc sau.
 - Ngân sách phiếu "~600 dòng gồm bài thử": thực tế code + bài thử + `dot_bien.py` ≈ 900 dòng (phần lớn là bài thử vẽ / bấm màn và đột biến theo yêu cầu soát).
+- `thu_VIQUA1` B4d / B5d đỏ trên cả HEAD lẫn cây gốc 347e83a khi người soát vòng 3 chạy lúc 12:55 giờ VN 19.12 (58 · 2) — nhánh không đụng file của bài; các lượt
+  bộ kiểm toàn bộ của máy (lần 3, 4) không thấy đỏ → có vẻ phụ thuộc giờ / ngày. Chưa truy nguyên (ngoài mục tiêu phiếu).
+- `export const thanXuLy` (DoiSoat.jsx) + ca A11d nay trùng một phần với A11i (bấm thật so cùng thân gửi). Giữ: bỏ phải đổi `client/src` + build lại dist chỉ để gọn bài thử.
+- Dòng `mo_lai` lưu `cach` = null (`tienVeDaXuLy.js` kiemXuLy: `cach = hanhDong === 'xu_ly' ? b.cach : null`), nhưng không ca nào khoá điều đó — đột biến
+  "lưu cả cách máy khách gửi" của người soát vòng 3 sống. Không ảnh hưởng hiển thị (Đối soát không đọc cách của dòng mở lại); không thêm ca.
 
 ## Câu hỏi (đã trả lời — chủ quán đồng ý thêm `kich_ban.js` vào Phạm vi, commit 04392db; đã sửa ở c4c8d71)
 **KB26 của giả lập khoá hành vi cũ mà P25 (chủ quán đã duyệt) đổi — file nằm NGOÀI Phạm vi.**
