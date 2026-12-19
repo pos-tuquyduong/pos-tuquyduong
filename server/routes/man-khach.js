@@ -2,12 +2,14 @@
  * MANKHACH-1 — màn khách. Ba cổng, không route nào "tạm mở":
  *   · nhân viên (JWT quầy): /quay/* · /may (xem / thu hồi cần quyền manage_settings)
  *   · màn khách (khoá riêng X-Man-Khach-Khoa, chỉ quầy đã ghép): /trang-thai · /noi-dung · POST /voucher (QUET-2: lật voucher của khách đang chọn)
+ *     · POST /pin (MANKHACH-2c: khách gõ PIN — máy chủ chỉ chuyển cho quầy, utils/pinManKhach.js)
  *   · công khai duy nhất: POST /ghep (nhập mã ghép; giới hạn lần sai theo IP)
  * Không ghi tiền / đơn / phiên (QUET-2 chỉ đổi danh sách voucher chọn trong bộ nhớ — giá vẫn do máy chủ tính lúc thu). Quy tắc nằm ở utils/manKhach.js.
  */
 const express = require('express');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const mk = require('../utils/manKhach');
+const pinMk = require('../utils/pinManKhach');   // MANKHACH-2c
 const nk = require('../utils/nhatKyCaiDat');
 const anhThe = require('../utils/anhThe');   // MANKHACH-2a: ảnh danh sách phát — luật MỘT chỗ
 const { queryOne, run } = require('../database');
@@ -48,6 +50,11 @@ router.post('/quay/thu', authenticate, bao((req) => mk.baoThu(req.body?.quay_id,
 router.get('/quay/voucher', authenticate, bao(async (req) => mk.hoiChon(req.query?.quay_id)));
 router.post('/quay/voucher-lat', authenticate, bao((req) => mk.latTuQuay(req.body?.quay_id, req.body?.ma)));
 router.post('/quay/chot-voucher', authenticate, bao((req) => mk.chotVoucher(req.body?.quay_id, req.body?.chon)));
+// MANKHACH-2c: PIN khách gõ trên màn khách — quầy mở lượt / lấy MỘT lần (đúng luot + đúng tài khoản) / đóng. PIN chỉ đi trong THÂN POST (log ghi đường dẫn).
+router.post('/quay/pin-mo', authenticate, bao((req) => pinMk.moPin(req.body?.quay_id, { buoc: req.body?.buoc, lai: req.body?.lai }, req.user.username)));
+router.post('/quay/pin-lay', authenticate, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); },
+  bao((req) => pinMk.layPin(req.body?.quay_id, req.body?.luot, req.user.username)));
+router.post('/quay/pin-dong', authenticate, bao((req) => pinMk.dongPin(req.body?.quay_id, req.body?.luot, req.user.username)));
 
 // ── Chủ quán / quản lý: danh sách máy + thu hồi ──
 router.get('/may', authenticate, checkPermission('manage_settings'), bao(async () => ({ may: await mk.danhSachMay() })));
@@ -61,6 +68,7 @@ router.post('/ghep', bao(async (req) => mk.ghep(req.body?.ma, req.body?.ten, req
 router.get('/trang-thai', canKhoaMan, bao((req) => mk.trangThai(req.manKhach.quay_id)));
 router.get('/noi-dung', canKhoaMan, bao(() => mk.noiDung()));
 router.post('/voucher', canKhoaMan, bao((req) => mk.latTuMan(req.manKhach, req.body?.id)));   // QUET-2: khách chạm thẻ voucher (quầy lấy từ khoá)
+router.post('/pin', canKhoaMan, bao((req) => pinMk.ghiPin(req.manKhach, req.body)));   // MANKHACH-2c: khách gửi PIN / huỷ (quầy lấy từ khoá)
 
 // ── MANKHACH-2a: ảnh danh sách phát — PUT / DELETE /muc/:ma/anh (chỉ chủ quán; `moi` = số mới) + GET công khai /muc/anh/:id/:phienBan (chỉ byte ảnh) ──
 anhThe.gan(router, 'mk', { db: { queryOne, run }, loiGhi });
