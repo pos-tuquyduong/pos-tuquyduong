@@ -114,3 +114,22 @@ $ python3 viec/DOISOAT-XULY-1/dot_bien.py
 TỔNG: 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0
 
 SỐ CA cong_cu/thu_DOISOATXULY1.js: 58
+
+=== Soát vòng 3 — thêm A4j (ghi chú đúng ngưỡng 3), A11j (ô chọn cách / ghi chú / PIN), A11k (Thôi, đóng hàng khi máy chủ nhận, giữ hàng khi lỗi), D5 (P25 vế đã có ví + sổ âm) ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (c60a1b0):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a
+   DOISOAT-XULY-1: 7 đạt · 55 hỏng
+  đạt trên gốc (7): A3, E1b, A12e, A9, D3, D4, D5 — ca bất biến / K5 "phải KHÔNG bị chặn" (D5: ví có sẵn sổ 0 → sửa về 0; chưa ví sổ âm → tạo ví — gốc làm
+  đúng cả hai), mỗi ca có đột biến riêng bắt (D5 ← VS-P25-BO-VI, VS-P25-SO-AM).
+  ✗ A4j (K3 ngưỡng · cặp với A4c "  ab ") ghi chú ĐÚNG 3 ký tự sau khi cắt trắng → nhận 201, lưu "abc"  — HT…
+  ✗ A11j hàng nhập: chọn cách → chỉ đổi `cach`; gõ ghi chú → chỉ đổi `ghi_chu`; gõ PIN → chỉ đổi `pin` …
+  ✗ A11k "Thôi" → đóng hàng nhập (đặt null); "Ghi" máy chủ nhận → đóng hàng; máy chủ báo lỗi → GIỮ hà…
+
+Sau vá (HEAD cc0c814):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 62 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 62 đạt · 0 hỏng
+TỔNG: 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 62
