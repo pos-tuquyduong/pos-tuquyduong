@@ -52,6 +52,8 @@ DOT_BIEN = [
   ('VS-DAY-MA-NHO', [(BK, 'const KHOANG_MA_SAU_KHOI_PHUC = 1000000;', 'const KHOANG_MA_SAU_KHOI_PHUC = 1;', 1)], r'✗ X2a ', B),
   ('VS-DAY-MA-DANH-MUC', [(BK, DAY, '', 1), (BK, ANDANH, ANDANH + '          await dayMaKhach(tx);\n', 1)], r'✗ X5 ', B),
   ('VS-DAY-MA-BO-INSERT', [(BK, "  if (!r.changes) await tx.run(\"INSERT INTO sqlite_sequence", "  if (false) await tx.run(\"INSERT INTO sqlite_sequence", 1)], r'✗ X6 ', B),
+  # soát vòng 3: đẩy mã mà làm hỏng phiên App của khách CÓ TRONG TỆP (Q3 a: không đổi phien_so khách)
+  ('VS-DAY-MA-DOI-PV', [(BK, DAY, DAY + "            await tx.run('UPDATE pos_customers SET phien_so = COALESCE(phien_so, 0) + 1');\n", 1)], r'✗ X3 ', B),
   ('VS-DAY-MA-BO-MAX', [(BK, 'SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM pos_customers)) + ?', 'SET seq = seq + 0 * ?', 1)], r'✗ X2[ab] ', B),
 ]
 

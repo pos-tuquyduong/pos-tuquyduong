@@ -34,7 +34,7 @@ const LOAI = {
   ma_bill_app: ['mã bill nhập qua App', 'SELECT COUNT(*) AS n FROM pos_signup_codes WHERE nhap_phone IS NOT NULL AND nhap_kq IS NOT NULL'],
   thua_vao_vi: ['tiền thừa vào ví', "SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE type = 'tien_thua' AND customer_phone = '0905000001'"],
   don_app: ['đơn App KH', 'SELECT COUNT(*) AS n FROM pos_don_app'],
-  phien_app: ['phiên trả bằng tài khoản', 'SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE order_id IS NOT NULL'],
+  phien_app: ['phiên trả bằng tài khoản', "SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE order_id IS NOT NULL AND cach = 'tai_khoan'"],
   giao: ['chuyến giao (chèn SQL)', 'SELECT COUNT(*) AS n FROM pos_giao_chuyen'],
   tang: ['quán tặng điểm', "SELECT COUNT(*) AS n FROM pos_point_transactions WHERE type = 'quan_tang'"],
   he_so: ['món hệ số điểm 2', 'SELECT COUNT(*) AS n FROM pos_products WHERE he_so_diem = 2'],

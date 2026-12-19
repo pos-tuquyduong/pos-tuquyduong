@@ -243,6 +243,9 @@ async function main() {
   k('K0 Đối soát A: tháng 12 CẦN XEM [CK,DC,DEN,XNT] không ĐỎ · tháng 10 LỆCH CŨ [D1] · ngày 10.12 ĐỎ chỉ [KET] · tuần 07.12 ĐỎ chỉ [SAN]',
     nhom(dsT12, 'can_xem') === 'CK,DC,DEN,XNT' && nhom(dsT12, 'do') === '' && nhom(dsT10, 'cu') === 'D1' && nhom(dsNg, 'do') === 'KET' && nhom(dsTu, 'do') === 'SAN',
     `T12 xem [${nhom(dsT12, 'can_xem')}] đỏ [${nhom(dsT12, 'do')}] · T10 cũ [${nhom(dsT10, 'cu')}] · ngày đỏ [${nhom(dsNg, 'do')}] · tuần đỏ [${nhom(dsTu, 'do')}]`);
+  // X3 (kế hoạch ca X4 / luồng hợp lệ 6; soát vòng 3): khách K CÓ TRONG TỆP — ví lúc sao lưu + token App ký trên A trước giờ sao lưu (pv = phien_so)
+  const viA = Number((await A.db.queryOne("SELECT balance FROM pos_wallets WHERE phone = '0901000001'"))?.balance);
+  const tokenKA = A.kh.kyTokenKhach(kId, { pv: (await A.db.queryOne('SELECT phien_so FROM pos_customers WHERE id = ?', [kId]))?.phien_so });
   const tepK5 = (await A.goi('GET', '/api/pos/backup/export-all')).tep;
   for (const n of k5) await L[n].bo();
   const maxKhach = Number((await A.db.queryOne('SELECT MAX(id) AS m FROM pos_customers')).m);
@@ -264,6 +267,10 @@ async function main() {
 
   muc('[X] khách sau giờ sao lưu (nghiệm thu 3 + chủ quán Q3 a)');
   const kB = await B2.db.queryOne('SELECT * FROM pos_customers WHERE id = ?', [kId]);
+  const tkKA = await B2.goi('GET', '/api/thu-kh', undefined, tokenKA);
+  const viB = Number((await B2.db.queryOne("SELECT balance FROM pos_wallets WHERE phone = '0901000001'"))?.balance);
+  k(`X3 K5: khách K có trong tệp dùng App bình thường trên máy B — token ký trên A trước giờ sao lưu → 200 đúng mã ${kId}; ví B = ví A lúc sao lưu (${viA}đ) — khôi phục không đổi mã / phiên của khách cũ (Q3 a)`,
+    tkKA.status === 200 && tkKA.id === kId && viA > 0 && viB === viA, `${moTa(tkKA)} id ${tkKA.id} · ví B ${viB}`);
   k('X1a khách K xoá tài khoản trên A SAU giờ sao lưu → máy B (tệp cũ) có lại K với SĐT thật — đúng như hướng dẫn 5 bước ghi (máy không biết lần xoá đó)',
     xoaA?.daXoa === true && kB?.phone === '0901000001', `xoá A ${J(xoaA)} · B ${kB?.phone}`);
   imLang(); const xoaB = kB ? await B2.xoaTK.xoaTaiKhoan(kB).finally(noiLai) : (noiLai(), null);   // K1 bị chặn → B không có K: ca đỏ, không sập
