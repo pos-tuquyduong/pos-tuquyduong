@@ -31,12 +31,14 @@
   ae79e32a KHOIPHUC-1b: trạng thái — hướng dẫn 5 bước, chỗ vá → đột biến 15/15, Câu hỏi Q4 (bài diễn tập cũ) + ghép main; DỪNG
   ```
 - Làm: diễn tập mới thêm hộ kinh doanh (4c2eee52); bài diễn tập cũ sửa dòng 118 theo Q4 (a) + phép gộp 4 lượt ≥ 1 XNT (efcc513a); bằng chứng đỏ chạy lại
-  trên gốc SAU GHÉP (ce4b5a70). Ngân sách: mã thật +36 / −18 (doiSoat.js 27/18, backup.js 9); bài thử 552 dòng mới + 26 dòng sửa ở 3 bài cũ + 5 dòng bộ
-  kiểm ≈ 620 dòng thêm — nhỉnh hơn ~600 của phiếu, phần vượt là bài thử (diễn tập đủ 18 loại dữ liệu).
+  trên gốc SAU GHÉP (ce4b5a70). Ngân sách (đo lại sau vòng sửa 2: `git diff --numstat d8cac8c4 HEAD`): mã thật +40 / −21 (doiSoat.js 31/21, backup.js
+  9/0); bài thử mới 575 dòng (thu_KHOIPHUC1b.js 322, diễn tập 253) + bài cũ sửa 36 dòng (DOISOAT1 5, DOISOATNHANH 4, DONVI1a 14, diễn tập cũ 13) + bộ
+  kiểm 3 ≈ 654 dòng thêm — vượt ~600 của phiếu khoảng 9 %, phần vượt là bài thử (diễn tập đủ 18 loại dữ liệu, ca soát vòng 1–2).
 
 ## Đang ở
 Phiên `tiep` lần 2: Q4 (a) + hộ kinh doanh xong, bằng chứng đỏ sau ghép đã ghi. `/ra-soat` vòng 1: KHÔNG ĐẠT (lỗi nhẹ) → vòng sửa 1 xong (xem
-`## Soát độc lập — vòng 1`); đang chạy lại `npm test -- --day-du` + `dot_bien.py`, rồi `/ra-soat` vòng 2, `/soat-bao-mat`, báo cáo.
+`## Soát độc lập — vòng 1`); `/ra-soat` vòng 2: KHÔNG ĐẠT (chỉ lỗi nhẹ) → vòng sửa 2 xong (`## Soát độc lập — vòng 2`); chạy lại `npm test -- --day-du`
++ `dot_bien.py`, rồi `/ra-soat` vòng 3, `/soat-bao-mat`, báo cáo.
 
 Phiên `tiep` 19.12 (lần 1, hồ sơ): bước 4–5 xong — `thu_KHOIPHUC1b.js` (gốc 8 đạt · 10 hỏng → vá 18/18), `thu_KHOIPHUC1b_dien_tap.js` (gốc 7 · 1 → vá 8/8), sửa
 `thu_DOISOATNHANH.js` (danh sách bước có SO — LUAT §6.7) và `thu_DOISOAT1.js` (nền số câu 57 → 58 + ca H2b đỏ trên gốc — §6.8/§6.9). `npm test` lượt 2:
@@ -60,6 +62,7 @@ hơn: chỉ đưa danh sách phép thêm về một chỗ; ghi đủ nơi ký to
 | xếp nhóm toàn sổ (ky = null, giữ cần xem) | VS-CAN-XEM-THANH-DO · VS-KHOI-PHUC-LOC-KY | K1 · R2b |
 | `phepSoTrong` (SO mọi kỳ, ĐỎ) | VS-SO-CAN-XEM · VS-SO-CO-DON | R6 |
 | bỏ khối SO riêng của kỳ ngày (SO chỉ từ danh sách chung — soát vòng 1) | VS-SO-DEM-HAI | R6b |
+| luồng hợp lệ: D1 "nhận điểm nhiều lần" là cần xem, khôi phục không chặn (soát vòng 2) | VS-D1-LUON-DO | R1c |
 | `backup.js` `dayMaKhach` trong lượt sổ tiền (Q3 a) | BV-DAY-MA · VS-DAY-MA-NHO · VS-DAY-MA-DANH-MUC · VS-DAY-MA-BO-INSERT · VS-DAY-MA-BO-MAX | X2a/X2b · X2a · X5 · X6 · X2a/X2b |
 
 Kết quả `python3 viec/KHOIPHUC-1b/dot_bien.py` (19.12): đối chứng XANH cả hai bài (18 · 0 và 8 · 0); 15 đột biến · BẮT 14 · LẠC 1 (VS-CAN-XEM-THANH-DO: bài
@@ -69,7 +72,7 @@ XANH 8 · 0; TỔNG 16 đột biến · BẮT 16 · SỐNG 0 · HỎNG 0 · LẠ
 bằng "✗ B kiểm sổ …" trên diễn tập có hộ kinh doanh).
 
 Tên đột biến: BV-PHEP-THEM-KHOI-PHUC, VS-PHEP-THEM-BO-D1, VS-PHEP-THEM-BO-CK, VS-PHEP-THEM-BO-SO, VS-CAN-XEM-THANH-DO, VS-KHOI-PHUC-LOC-KY,
-VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, VS-SO-DEM-HAI, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
+VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, VS-SO-DEM-HAI, VS-D1-LUON-DO, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
 
 ## Hướng dẫn 5 bước cho chủ quán — dựng lại sổ tiền từ tệp sao lưu đêm (Cài đặt › Sao lưu) — bản KHOIPHUC-1b
 Thay bản ở `viec/KHOIPHUC-1/trang_thai.md` (giữ nguyên các bước, thêm phần in đậm **[1b]**).
@@ -237,6 +240,128 @@ BÀI HỌC:
   dữ liệu thử của bài để lại một báo tiền về CK "chưa khớp đơn" (ĐỎ ở Đối soát) → khôi phục nay bị chặn đúng Q2 a. Hành vi đã duyệt đổi → bài sửa thường
   (LUAT §6.8): G10a mới (tệp có CK ĐỎ → 400 KHOI_PHUC_SO_LECH, máy vẫn trống) + G10 khôi phục tệp đã gỡ báo đó (ab1259e3). Gốc 67 · 2, HEAD 69 · 0
   (`bang_chung_do.txt`, `SỐ CA cong_cu/thu_DONVI1a.js: 69`). Kế hoạch không lường trước bài này (DONVI-1a vào nhánh sau khi lập kế hoạch).
+
+## Soát độc lập — vòng 2 (`/ra-soat`, agent độc lập mới, 19.12) — báo cáo NGUYÊN VĂN
+Kết luận: KHÔNG ĐẠT — chỉ còn lỗi NHẸ. Mã thật đúng: không thấy lỗi tiền hay bảo mật trong phần đã vá. Cả 5 lỗi của vòng 1 đã được xử lý thật (đọc lại code và file, xem bảng dưới). Còn 4 lỗi hồ sơ / ca thử: thiếu một ca K5 mà kế hoạch đã duyệt có ghi, một chú thích sai, số ngân sách cũ, và mục `## Kiểm` chưa có.
+
+```
+KHÔNG ĐẠT (lỗi nhẹ)
+
+KIỂM LẠI 5 LỖI VÒNG 1 (đọc code / file, không tin trang_thai):
+- L1 (mã phiên / số hoá đơn bị cấp lại): ĐÃ XỬ LÝ.
+  · Có ở trang_thai.md `## Phát hiện` mục "Tiền — đường song song của Q3" và hướng dẫn bước 5 "[1b] Chuyển khoản trong NGÀY ĐẦU".
+  · Số dòng trích đã đối chiếu, đúng: giuCho.js:140 (lastInsertRowid), :149 (UPDATE ma_payos = id), :166 (taoQr id: ma_payos); helpers.js:28-29 (MAX(so)+1).
+- L2, L3 (chú thích cũ): ĐÃ SỬA (9b9f8d35).
+  · doiSoat.js:446-447 nay ghi "chỉ liệt kê … ĐỎ do phepSoTrong sinh ở MỌI kỳ".
+  · doiSoat.js:538-541 đã nhắc PHEP_THEM / chayPhepThem.
+- L4 (số đột biến cũ): ĐÃ XỬ LÝ trong cây làm việc, CHƯA commit.
+  · trang_thai.md:67-69 vừa thêm dòng "16 đột biến · BẮT 16 · đối chứng 19 · 0 / 8 · 0" (git diff thấy 3 dòng chưa commit).
+- L5 (hướng dẫn nói quá bằng chứng): ĐÃ SỬA (99a5fe38).
+  · Hướng dẫn bước 5 ghi "cửa App CHƯA thử".
+  · Tên ca X1b nay là "cùng hàm … cửa route không đi qua" (thu_KHOIPHUC1b.js:255).
+- Nghi ngờ "SO đếm hai lần": đã có ca R6b (thu_KHOIPHUC1b.js:214-219) và đột biến VS-SO-DEM-HAI (dot_bien.py:43-46).
+  · Đọc diff: gốc chỉ đẩy SO ở kỳ ngày, nên gốc cho `1,0,0` → R6b ĐỎ đúng.
+  · Mình chạy trên HEAD: 19 đạt · 0 hỏng.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KHOIPHUC1b.js — THIẾU ca R1c của kế hoạch đã duyệt — K5 — NHẸ
+   - Kế hoạch ke_hoach.md:130 (R1c) và :150 (luồng hợp lệ 1: "D1 khi cho nhận nhiều lần — R1c") đòi ca này.
+   - Bài thử không có: grep "R1c|nhandiem_chi_lan_dau|diem_nhan_phone" trong bài → 0 chỗ.
+   - Nhánh hợp lệ bị bỏ ngỏ: doiSoat.js:399 `canXem: r.cot === 'diem_nhan_phone' && !chiLanDau` (chủ quán bật nhận điểm nhiều lần → CẦN XEM, không được chặn khôi phục).
+   - Không ca nào khoá nhánh này đi qua khôi phục. Đột biến "D1 luôn canXem=false" sẽ SỐNG.
+   - trang_thai không ghi việc bỏ ca. Vòng 1 viết "K5: các luồng hợp lệ đều có ca" — sai.
+   - Cách sửa: thêm một ca vào khuôn K0/K1: đặt nhandiem_chi_lan_dau=0, hai dòng diem_nhan_phone cùng SĐT → Đối soát CẦN XEM D1 → khôi phục 200, can_xem có D1. Kèm đột biến.
+2. cong_cu/thu_KHOIPHUC1b_dien_tap.js:8 — chú thích sai — K1 — NHẸ
+   - Chú thích ghi "Khuôn thu_KHOIPHUC1_dien_tap.js (bài đó GIỮ NGUYÊN — nghiệm thu 4)".
+   - Thực tế bài đó đã sửa theo Q4 a ở efcc513a (thu_KHOIPHUC1_dien_tap.js:117-123, 161, 176, 189-191).
+3. viec/KHOIPHUC-1b/trang_thai.md:34-35 — số ngân sách cũ sau vòng sửa — K1, KHUON_LOI bổ sung 11.11 — NHẸ
+   - File ghi "mã thật +36 / −18 (doiSoat.js 27/18, backup.js 9) … 5 dòng bộ kiểm".
+   - `git diff --numstat d8cac8c4 HEAD` cho: doiSoat.js 31/21, backup.js 9/0, kiem_tra_truoc_khi_giao.js 3/0, thu_DONVI1a.js +14 (sửa thêm ở vòng sửa 1).
+4. viec/KHOIPHUC-1b/trang_thai.md (dòng "NT4 → … ghi ở `## Kiểm` dưới") — mục `## Kiểm` CHƯA CÓ — LUAT §6.3 / K1 — NHẸ (đang chờ ghi)
+   - grep "^## " không thấy mục này.
+   - Kết quả `npm test -- --day-du` 249 · 0 · 2 và `node tu_chay/cong.js chay` chỉ mới là lời khai, chưa nằm trong file.
+   - Dòng đột biến 16/16 chưa commit.
+5. cong_cu/thu_KHOIPHUC1_dien_tap.js:121 — tên ca hứa nhiều hơn phép kiểm — K3 — NHẸ
+   - Tên ca hứa "cần xem chỉ thuộc XNT / DC".
+   - Nhưng chỉ kiểm tối đa 20 dòng route trả về (backup.js:672 gon20); `xem.length === Math.min(20, so_can_xem)`.
+   - Dòng cần xem thứ 21 trở đi thuộc nhóm khác thì không bị bắt. Rủi ro thấp: giả lập có ít dòng.
+   - Nên kiểm bằng so_can_xem === số dòng XNT/DC đếm độc lập, hoặc ghi giới hạn này vào tên ca.
+
+NGHI NGỜ:
+- backup.js:281-284 dayMaKhach ghi vào bảng hệ thống `sqlite_sequence` bên trong giao dịch cứu hộ. Trên Turso CHƯA KIỂM (đã ghi ở "Gợi ý" của hướng dẫn và trong báo cáo). Nếu Turso từ chối câu này thì đường khôi phục chết hẳn.
+- thu_DONVI1a.js:614-617 G10a đo "máy vẫn trống" chỉ bằng pos_ho_kd. G10 phía sau cần mayTrong mới ra 200, nên che được phần lớn. Phép yếu, không sai.
+- Phát hiện ghi SO lịch sử và CK ĐỎ cũ (AP_DUNG_TU.CK / SO = null, doiSoat.js:60-62) sẽ chặn khôi phục mãi. Đúng Q1 b / Q2 a. Nhưng chưa ai đối chiếu dữ liệu thật xem hôm nay có dòng nào không.
+
+ĐÃ SOÁT 8 MỤC (file:dòng):
+1. K3: đạt, trừ lỗi 5.
+   - Ca chặn đều so HÀNH VI qua route thật: 400 KHOI_PHUC_SO_LECH + lệch đúng nhóm + băm máy B không đổi (thu_KHOIPHUC1b.js:192-205).
+   - Marker suông không làm xanh được: R1/R2/R6/K1 là hành vi; S1 chỉ là phép tĩnh phụ.
+   - R6b ĐỎ trên gốc (1,0,0). Nếu khối SO cũ còn nằm lại thì ra 2,1,1 (VS-SO-DEM-HAI).
+   - G10a (thu_DONVI1a.js:610-617) ĐỎ trên gốc vì gốc trả 200. Có kiểm lech chứa CK.
+   - Hai bài nhanh mình tự chạy trên HEAD: KHOIPHUC1b 19 · 0, DONVI1a 69 · 0.
+2. K4:
+   - Mọi phép trong PHEP_THEM đọc qua `q`, không gọi chiDoc trần (doiSoat.js:390-490). Nên chạy trong giao dịch khôi phục là đúng.
+   - Promise.all trong doiSoat.js còn 4 chỗ (144, 171, 276, 593), đều chỉ ở màn / báo cáo, không trong đường lechToanSo.
+   - Đỏ ngoài PHEP_THEM chỉ còn KET (:585-588) và SAN (:597-600), đúng Q1 b.
+   - Người viết pos_so_hoa_don: helpers.js:28 (cấp số), orders.js:1256 và kenh/duLieu.js:100 (gắn order_id trong cùng giao dịch). Không đường hợp lệ nào để lại số không phiên, không đơn.
+   - Vé /api/nd dẫn khoá từ khoá vé POS (nd/xacThuc.js:15, nd/cauNoi.js:24) ⇒ đổi khoá vé quầy là phủ cả vé nd.
+3. K5: lỗi 1 (D1 nhận điểm nhiều lần không có ca).
+   - Các luồng khác có ca: CK không phiên / DEN / XNT / DC / D1 cũ / KET / SAN (K0-K2), khôi phục danh mục (X5), token của B (X4), tệp chưa có khách (X6).
+   - CK ĐỎ của DONVI-1a (khách trả hai lần, D6) là ĐỎ thật, không phải chặn oan.
+4. K1: lỗi 2, 3, 4.
+5. Đường tiền: không trường tiền nào tin số client gửi. Việc này chỉ đọc sổ và đẩy bộ đếm mã khách (backup.js:281-284, 646).
+6. P1: không vi phạm. `git log --first-parent --no-merges --name-only` của việc này chỉ đụng server/routes/backup.js và server/utils/doiSoat.js; client/ đến từ commit ghép DONVI-1a.
+7. Nghiệm thu: bảng dưới.
+8. Đơn giản:
+   - doiSoat.js:495-505 + 553: chayPhepThem nhận một hàm `xep`, nên lechToanSo phải viết lại một lambda 6 tham số chỉ để truyền ky=null. Gọn hơn: chayPhepThem(q, ky, them, boc) gọi thẳng xepDong(ten, d.mo_ta, d.ngay, 'ky', false, d.canXem, ky); chayLuot truyền ky, lechToanSo truyền null.
+   - backup.js:278-285 dayMaKhach là quy tắc khôi phục nhưng đặt trong file route 680 dòng (LUAT §3 dặn ~500). Chỗ hợp hơn: utils/khoiPhuc.js cạnh kiemSo / mayTrong. Đã ghi Phát hiện; chấp nhận được.
+   - Kỳ ngày đọc pos_so_hoa_don hai lần (phepSoTrong + soHoaDonNgay). Đã ghi Phát hiện.
+
+NGHIỆM THU:    4/4 mục có bằng chứng (NT4 dựa lời khai, chưa ghi file) · mục thiếu: không (NT4 thiếu bản ghi trong trang_thai — lỗi 4)
+- NT1 diễn tập: có.
+  · thu_KHOIPHUC1b_dien_tap.js:29-49 (18 loại, A phải > 0, B = A — :199-203), :197 (mọi trang B = A từng ô), :206-210 (Đối soát ngày / tuần / tháng B = A), :187-190 (so_sach = màn tháng của A).
+  · Ahamove chèn SQL, có ghi rõ ở :119-120 và :243.
+  · bang_chung_do: gốc 7 · 1 → vá 8 · 0. Mình không chạy bài này (bị dặn không chạy).
+- NT2 một hàm chung: có.
+  · doiSoat.js:494 PHEP_THEM, :495-505 chayPhepThem; dùng ở :553 (khôi phục) và :577 (màn).
+  · Ca R1/R2/R2b/R2c/R6/R6b/R9/K1/S1 + G10a.
+  · Đột biến 16/16 BẮT (dòng trang_thai chưa commit).
+- NT3 khách xoá sau giờ sao lưu: có. Hướng dẫn bước 5 [1b] trong trang_thai.md + X1a/X1b (thu_KHOIPHUC1b.js:250-256).
+- NT4 không đổi gì khác: có, nhưng chỉ dựa lời khai.
+  · thu_KHOIPHUC1.js không sửa (numstat không có file này).
+  · Ngoài phần kiểm sổ, backup.js chỉ thêm dayMaKhach (Q3 a đã duyệt).
+  · Bài diễn tập cũ sửa theo Q4 a, có ca đỏ trên gốc (bang_chung_do).
+  · Kết quả `--day-du` 249 · 0 và cổng: chưa có trong trang_thai.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy thu_KHOIPHUC1.js, hai bài diễn tập, DOISOAT1 / DOISOATNHANH, dot_bien.py, `--day-du`, cổng (bị dặn không chạy). Con số 16/16 và 249 · 0 là lời ghi của phiên chính.
+- Tên biến khoá ký vé App trong hướng dẫn bước 2: người gác B-BIMAT-CHU chặn lệnh grep có chữ SECRET nên không đối chiếu được trong code. Chỉ thấy bài thử đặt biến đó ở thu_KHOIPHUC1b.js:26 và X2b/X4 qua.
+- Turso: câu ghi `sqlite_sequence`, thời gian kiểm sổ trong giao dịch.
+- Chưa đối chiếu giả lập (cong_cu/gia_lap) có tạo dữ liệu ở ngày / tháng khác hôm nay không. Nếu có, phép so so_sach với màn tháng của A (dien_tap.js:187-190) có thể đỏ oan vào đầu tháng.
+
+BÀI HỌC:
+- KHOÁ (KHUON_LOI K5): mỗi ca "phải KHÔNG bị chặn" ghi trong kế hoạch đã duyệt phải có một ca thật trong bài thử. Muốn bỏ thì ghi lý do vào trang_thai. Người soát đối chiếu bảng ca của kế hoạch với tên ca trong bài (R1c lọt qua cả vòng 1).
+- NGUYÊN TẮC (K3): ca đọc danh sách đã bị cắt (gon20, TRAN_DONG) không được hứa "mọi dòng". So số đếm toàn phần, hoặc ghi giới hạn vào tên ca.
+- NGUYÊN TẮC (K1): sửa bài cũ theo câu chủ quán trả lời thì grep mọi chú thích nói "bài đó giữ nguyên / không sửa" ở các bài anh em.
+```
+
+Mức lỗi: cả 5 lỗi đều NHẸ — không đụng tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi. Theo LUAT §6.5, phiên chính sửa được ở vòng sửa 2. Lỗi 1 cần thêm ca + đột biến; lỗi 2–5 chỉ sửa chú thích / hồ sơ / tên ca.
+
+Mình không sửa file nào. trang_thai.md đang có 3 dòng chưa commit do phiên chính vừa ghi (đột biến 16/16) — mình để nguyên.
+
+### Vòng sửa 2 (máy, 19.12) — chỉ lỗi nhẹ
+- Lỗi 1 → ca R1c trong `thu_KHOIPHUC1b.js` (559c1334, 0b79f176: mã nhận điểm không gắn đơn để I8 không dính) + đột biến VS-D1-LUON-DO (215f692b). Gốc ĐỎ
+  ("cần xem D1 0" — gốc không chạy D1 khi khôi phục), HEAD xanh 20 · 0. Kế hoạch có ca R1c mà phiên lần 1 bỏ sót, không ghi lý do — nay đã có.
+- Lỗi 2 → chú thích đầu `thu_KHOIPHUC1b_dien_tap.js` ghi "bài đó chỉ sửa phép cần xem theo chat Q4 a" (215f692b); grep "giữ nguyên / không sửa" ở các bài
+  anh em: không còn chỗ nào.
+- Lỗi 3 → số ngân sách đo lại bằng `git diff --numstat d8cac8c4 HEAD` (mục Đối chiếu, phiên lần 2).
+- Lỗi 4 → mục `## Kiểm` đã có ở 001c29d8 (agent đọc cây trước commit đó); lượt sau vòng sửa 2 ghi thêm dưới.
+- Lỗi 5 → phép B của diễn tập cũ đòi `so_can_xem ≤ 20` và `xem.length === so_can_xem` (đủ mọi dòng mới khẳng định "mọi dòng"), tên ca ghi rõ (215f692b).
+  Gốc 25 · 1 (ca gộp XNT), HEAD 26 · 0.
+- Đơn giản (chayPhepThem nhận `ky` thay `xep`): KHÔNG đổi — gọn hơn vài chữ nhưng phải đổi neo của 4 đột biến và hai chỗ gọi đang được bài thử khoá; lợi
+  ích nhỏ so với rủi ro đổi mã đã soát. Ghi để việc sau tách doiSoat.js cân nhắc.
+- NGHI NGỜ G10a chỉ đo `pos_ho_kd`: giữ (G10 phía sau cần máy trống mới 200 — che phần còn lại). Giả lập đầu tháng: giả lập ghi theo giờ chạy (hôm nay),
+  diễn tập so màn tháng của A — CHƯA KIỂM ngày 1 đầu tháng (ghi CHƯA KIỂM).
 
 ## Kiểm
 - `npm test -- --day-du` sau vòng sửa 1 (code = ab1259e3; 1f54fb24 chỉ đổi hồ sơ trong `viec/`): **PASS 249 · FAIL 0 · CẢNH BÁO 2** ("✓ Qua hết") — gồm

@@ -4,7 +4,10 @@ Code gốc: server/ của commit 4e6c070 (PHIEU + chat duyệt kế hoạch, nga
 rồi chép bản vá trở lại (git status: chỉ hai file đó khác). Bài thử: bản đã commit ở e926056 (nhanh) / 22887df (diễn tập), 19.12.2026. Bài nhanh đổi lại ở 10b97f4d (X1b không sập khi K1 bị chặn — đột biến
 VS-CAN-XEM-THANH-DO): chạy lại trên gốc 8 đạt · 10 hỏng (đúng 10 dòng ✗ dưới), trên bản vá 18 đạt · 0 hỏng.
 
-SỐ CA cong_cu/thu_KHOIPHUC1b.js: 19
+SỐ CA cong_cu/thu_KHOIPHUC1b.js: 20
+(Soát vòng 2, 559c1334 + 0b79f176: thêm ca R1c. Trên gốc sau ghép (bản sao nháp): 8 đạt · 12 hỏng = 11 dòng ✗ của vòng 1 + "✗ R1c cài đặt cho nhận
+điểm nhiều lần + 2 dòng nhận điểm cùng SĐT: Đối soát A CẦN XEM D1 (không ĐỎ) → khôi phục 200, so_sach 0 đỏ, cần xem có D1 — A xem [D1] đỏ [] · HTTP 200 ·
+cần xem D1 0". Trên HEAD: 20 đạt · 0 hỏng.)
 (Soát vòng 1, 99a5fe38: thêm ca R6b + đổi tên ca X1b. Chạy lại trên gốc SAU GHÉP — bản sao server/ ở nháp với doiSoat.js gốc + backup.js hiện tại gỡ
 hai chỗ vá: 8 đạt · 11 hỏng = 10 dòng ✗ dưới + "✗ R6b một số hoá đơn trống → Đối soát ngày / tuần / tháng mỗi kỳ ĐÚNG 1 dòng ĐỎ SO — ngày,tuần,tháng
 = 1,0,0". Trên HEAD: 19 đạt · 0 hỏng. Bản nguyên văn cũ ở dưới giữ làm hồ sơ.)
@@ -65,3 +68,9 @@ Bản mới trên gốc sau ghép (bản sao nháp như trên): 67 đạt · 2 h
   ✗ G10a tệp có báo tiền về CK chưa khớp đơn (ĐỎ ở Đối soát) → khôi phục 400 KHOI_PHUC_SO_LECH … — HTTP 200 · gỡ 1 báo · HTTP 200 · hộ 2
   ✗ G10 … — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN (máy đã nhận tệp ở G10a nên không còn trống — hệ quả của G10a trên gốc)
 Trên HEAD: 69 đạt · 0 hỏng.
+
+SOÁT VÒNG 2 (19.12) — chạy lại sau khi đổi hai bài diễn tập (215f692b), bản sao nháp = gốc sau ghép:
+- cong_cu/thu_KHOIPHUC1_dien_tap.js (phép B đòi so_can_xem ≤ 20 để "mọi dòng cần xem" là thật): gốc 25 đạt · 1 hỏng — "✗ 4 lượt gộp: khôi phục liệt kê
+  ≥ 1 dòng cần xem XNT như màn Đối soát (có 0)"; HEAD 26 đạt · 0 hỏng (có 1). SỐ CA giữ 26.
+- cong_cu/thu_KHOIPHUC1b_dien_tap.js (chỉ sửa chú thích đầu file): gốc 7 đạt · 1 hỏng — "✗ B kiểm sổ của khôi phục liệt kê ĐÚNG như màn Đối soát tháng
+  của A …"; HEAD 8 đạt · 0 hỏng (trong npm test --day-du). SỐ CA giữ 8.
