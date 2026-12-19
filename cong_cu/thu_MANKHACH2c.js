@@ -5,8 +5,9 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có /pin, /quay/pin-*, BanPhimPin.jsx, choPinManKhach). Xanh ngay = vô giá trị (K3).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_MANKHACH2c.js
- *  [A] tinh.js — xetLayPin · hoiPinMoi · choPinManKhach (vòng chờ của quầy, màn khách giả) · [B] ManPin.jsx THẬT (react-dom/server) + chỗ nối
- *  BanHangMoi (DÒ CHUỖI — giới hạn: không chạy màn Bán hàng thật) · [C] BanPhimPin.jsx / ManThu.jsx THẬT · [D] máy chủ THẬT trên kho tạm
+ *  [A] tinh.js — xetLayPin · hoiPinMoi · choPinManKhach (vòng chờ của quầy, màn khách giả) · [B] ManPin.jsx THẬT dựng TĨNH (react-dom/server —
+ *  KHÔNG chạy useEffect) + chỗ nối BanHangMoi (DÒ CHUỖI — giới hạn: không chạy màn Bán hàng thật) · [B2] ManPin.jsx với React GIẢ: CHẠY hiệu ứng
+ *  chờ + bấm nút · [C] BanPhimPin.jsx / ManThu.jsx THẬT · [C2] ManThu → ManChay → manKhachApi.guiPin (React giả) · [D] máy chủ THẬT trên kho tạm
  *  (khuôn thu_MANKHACH2b.js; app express riêng — KHÔNG qua bộ ghi log đường dẫn của index.js: chỉ bắt console của các route).
  *  Luật chủ quán (phiếu "Chat duyệt kế hoạch" 19.12): Q1 phím cố định 1–9, 0 · Q2 đặt PIN lần đầu ở quầy · Q3 "tài khoản mẹ", không tên · Q4 nút "Xác nhận".
  * ═══════════════════════════════════════════════════════════════════════════
@@ -81,6 +82,34 @@ function mkGia(kb = {}) {
   };
 }
 
+/** React GIẢ để chạy CHỖ NỐI (vòng soát 1): renderToStaticMarkup không chạy useEffect, nên ManPin / ManThu / ManChay dựng bằng React giả —
+ *  gọi thành phần như hàm; useState lấy giá trị đặt sẵn theo thứ tự (RG.hang), setter ghi vào RG.dat[i]; useEffect gom vào RG.hieuUng để bài tự
+ *  chạy. thay = { 'mẫu đường dẫn import': 'mã ESM thay thế' } (api, ảnh, thành phần không liên quan). */
+const RG = { hang: [], dat: [], hieuUng: [] };
+async function dungGia(tep, thay = {}) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const tao = (type, props) => ({ type, props: props || {} });
+  globalThis.__MK2C_RG = {
+    useState: (d) => { const i = RG.dat.length; RG.dat.push([]); return [RG.hang.length ? RG.hang.shift() : (typeof d === 'function' ? d() : d), (x) => RG.dat[i].push(x)]; },
+    useEffect: (fn) => { RG.hieuUng.push(fn); }, useRef: (v) => ({ current: v }), useCallback: (f) => f, useMemo: (f) => f(), jsx: tao, jsxs: tao, Fragment: 'frag',
+  };
+  const plug = { name: 'mk2c-rg', setup(b) {
+    b.onResolve({ filter: /^react(\/jsx-runtime)?$/ }, () => ({ path: 'react', namespace: 'rg' }));
+    for (const mau of Object.keys(thay)) b.onResolve({ filter: new RegExp(mau) }, () => ({ path: mau, namespace: 'rg-thay' }));
+    b.onLoad({ filter: /.*/, namespace: 'rg' }, () => ({ loader: 'js', contents: 'module.exports = globalThis.__MK2C_RG;' }));
+    b.onLoad({ filter: /.*/, namespace: 'rg-thay' }, (a) => ({ loader: 'js', contents: thay[a.path] }));
+  } };
+  try {
+    const kq = await esbuild.build({ entryPoints: [tep], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent', plugins: [plug],
+      loader: { '.png': 'empty', '.jpg': 'empty', '.svg': 'empty', '.css': 'empty' } });
+    const m = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
+    return m.exports.default;
+  } catch (e) { k(`dựng ${path.basename(tep)} với React giả`, false, e.message.slice(0, 160)); return null; }
+}
+const chuRG = (n) => (n == null || typeof n === 'boolean' ? '' : Array.isArray(n) ? n.map(chuRG).join('') : typeof n !== 'object' ? String(n) : chuRG(n.props?.children));
+const timRG = (n, dk, ra = []) => { if (Array.isArray(n)) n.forEach((x) => timRG(x, dk, ra)); else if (n && typeof n === 'object') { if (dk(n)) ra.push(n); timRG(n.props?.children, dk, ra); } return ra; };
+
 async function main() {
   // ═════════════ [A] Quầy — hàm thuần + vòng chờ ═════════════
   muc('[A] tinh.js — xetLayPin · hoiPinMoi · choPinManKhach (quầy chờ khách gõ trên màn khách)');
@@ -147,6 +176,17 @@ async function main() {
     k('G8 nhận PIN mà quầy KHÔNG bắt đầu thu (thoát im: chờ phí giao…) → đóng L1, mở lượt MỚI (không kẹt "đang chờ")',
       J(kq.nhan) === J([PIN]) && mk.soMo() >= 2 && mk.log.some((x) => x[0] === 'dong' && x[1] === 'L1'), J(mk.log.slice(0, 6)));
   }
+  {
+    const mk = mkGia({ lay: (log) => (log.filter((x) => x[0] === 'lay').length === 1 ? { kq: { pin: PIN } } : { kq: { cho: true } }) });
+    const { dung } = await chay(mk, { lai: true }, 80); dung();
+    const mo = mk.log.filter((x) => x[0] === 'mo');
+    k('G11 lượt mở lại sau khi thoát im KHÔNG mang cờ "PIN chưa đúng" của lượt trước (lai: true → lượt sau lai false)',
+      mo.length >= 2 && mo[0][2] === true && mo[1][2] === false, J(mo));
+  }
+  const h3 = hm({ ...h2, tay: true }, { cach: 'tien_mat', i: 1, kieu: 'nhap', loi: '' });
+  const h4 = hm(null, { cach: 'tien_mat', i: 0, kieu: 'nhap', loi: '' });
+  k('G10 (K5) nhân viên đã chọn "Nhập trên máy này" → giữ qua mọi lần đặt lại màn PIN (bước mẹ, nhập lại); lượt hỏi mới (từ null) → chưa chọn',
+    h3.tay === true && h3.lan === 3 && !h4.tay, J([h3.tay, h3.lan, h4.tay]));
 
   // ═════════════ [B] ManPin.jsx thật + chỗ nối BanHangMoi ═════════════
   muc('[B] ManPin.jsx thật — có màn khách ghép: "Đang chờ khách nhập PIN trên màn khách" + "Nhập trên máy này"; không có: bàn phím như cũ');
@@ -173,6 +213,43 @@ async function main() {
     bh.includes('manKhach={coManKhach ? manKhach : null}') && bh.includes('buoc={buocPin[hoiPin.i]}'));
   k('A6 (K5) khách không tài khoản / ví 0 → không hỏi PIN: thu() vẫn chỉ hỏi PIN khi soDuDung + soDuMeDung > 0 (dò chuỗi)',
     /if \(soDuDung \+ soDuMeDung > 0\) \{ setHoiPin\(/.test(bh));
+  const nhanhDatXong = (bh.match(/setHoiPin\(\(h\) => hoiPinMoi\(h, \{ \.\.\.h, i: 0, da: \{\}, kieu: thongBao[^\n]*/) || [''])[0];
+  k('G12 (K5) BanHangMoi: ManPin nhận batDauTay từ hoiPin.tay + onTay ghi lựa chọn vào hoiPin; đặt PIN lần đầu ở quầy (Q2) xong → bước nhập lại vẫn ở quầy (tay: true)',
+    bh.includes('batDauTay={!!hoiPin.tay}') && /onTay=\{\(\) => setHoiPin\(\(h\) => \(h \? \{ \.\.\.h, tay: true \} : h\)\)\}/.test(bh) && /tay: true/.test(nhanhDatXong),
+    nhanhDatXong.slice(0, 200));
+
+  // ═════════════ [B2] ManPin chạy HIỆU ỨNG thật (React giả) — chỗ nối vòng chờ ↔ onXong / onBo / nhập tay ═════════════
+  muc('[B2] ManPin.jsx thật với React giả — chạy hiệu ứng chờ màn khách, bấm nút (vòng soát 1: renderToStaticMarkup không chạy useEffect)');
+  const ManPinG = await dungGia(path.join(SRC, 'pages', 'BanHang', 'ManPin.jsx'));
+  const veMP = async (mk, them = {}) => {
+    RG.hang = []; RG.dat = []; RG.hieuUng = [];
+    const goi = { xong: [], bo: 0, tay: 0 };
+    const cay = ManPinG({ tieuDe: 'PIN của khách', loi: '', kieu: 'nhap', dangGui: false, onXong: (p) => goi.xong.push(p), onDat() {}, onBo: () => { goi.bo++; },
+      onTay: () => { goi.tay++; }, manKhach: mk, buoc: 'khach', lai: false, ...them });
+    const dat = RG.dat;
+    const dung = RG.hieuUng.map((f) => f()).filter((f) => typeof f === 'function');
+    await cho(40);
+    dung.forEach((f) => f());
+    return { goi, cay, chonTay: () => dat.some((d) => d.includes(true)) };
+  };
+  if (ManPinG) {
+    const r1 = await veMP(mkGia({ lay: () => ({ kq: { pin: PIN } }) }));
+    k('M1 khách gõ PIN trên màn khách → ManPin gọi onXong("7391") MỘT lần (quầy gửi kèm phiên như cũ), không onBo', J(r1.goi.xong) === J([PIN]) && r1.goi.bo === 0, J(r1.goi));
+    const r2 = await veMP(mkGia({ lay: () => ({ kq: { huy: true } }) }));
+    k('M2 khách bấm Huỷ trên màn khách → ManPin gọi onBo (về chọn cách trả), không onXong', r2.goi.bo === 1 && !r2.goi.xong.length, J(r2.goi));
+    const r3 = await veMP(mkGia({ lay: () => ({ mang: true }) }));
+    k('M3 (K5) màn khách / mạng hỏng giữa chừng → ManPin chuyển nhập tay (setTay true) + báo onTay để cha nhớ', r3.chonTay() && r3.goi.tay === 1 && !r3.goi.xong.length, J(r3.goi));
+    const mk4 = mkGia();
+    const r4 = await veMP(mk4, { batDauTay: true });
+    k('M4 (K5) cha đã nhớ "nhập tay" (batDauTay) → ManPin dựng lại hiện bàn phím quầy ngay, KHÔNG mở lượt màn khách',
+      !/Đang chờ khách/.test(chuRG(r4.cay)) && timRG(r4.cay, (n) => n.type === 'button' && /^\d$/.test(chuRG(n))).length === 10 && !mk4.log.length,
+      J(mk4.log) + ' ' + chuRG(r4.cay).slice(0, 120));
+    const r5 = await veMP(mkGia());
+    const nutTay = timRG(r5.cay, (n) => n.type === 'button' && chuRG(n) === 'Nhập trên máy này')[0];
+    const truocBam = r5.goi.tay;
+    nutTay?.props.onClick();
+    k('M5 bấm "Nhập trên máy này" → chuyển nhập tay + onTay (cha nhớ cho các lần dựng lại sau)', !!nutTay && r5.goi.tay === truocBam + 1 && r5.chonTay(), J(r5.goi));
+  } else for (const t of ['M1', 'M2', 'M3', 'M4', 'M5']) k(`${t} (không dựng được ManPin.jsx với React giả)`, false);
 
   // ═════════════ [C] Màn khách — BanPhimPin.jsx / ManThu.jsx thật ═════════════
   muc('[C] Màn khách — bàn phím PIN (Q1 cố định · Q3 mẹ không tên · Q4 Xác nhận)');
@@ -235,6 +312,38 @@ async function main() {
   k('B8b PIN chỉ đi trong THÂN POST (log máy chủ ghi đường dẫn): guiPin / layPin là POST, không đặt PIN vào đường dẫn',
     /guiPin: \(khoa, than\) => api\.request\('\/man-khach\/pin', \{ method: 'POST', body: JSON\.stringify\(than\)/.test(api)
       && /layPin: \(quayId, luot\) => api\.post\('\/man-khach\/quay\/pin-lay'/.test(api));
+
+  // ═════════════ [C2] Đường gửi PIN của màn khách: ManThu → BanPhimPin.onGui → ManChay → manKhachApi.guiPin (React giả) ═════════════
+  muc('[C2] Màn khách — nút bấm đi TRỌN tới api: ManThu nối onGuiPin vào bàn phím · ManChay gọi manKhachApi.guiPin(khoá màn, thân)');
+  const ESM_RONG = 'export default function Rong() { return null; }';
+  const ManThuG = await dungGia(path.join(SRC, 'pages', 'ManKhach', 'ManThu.jsx'), { 'TheQr$': ESM_RONG });
+  if (ManThuG) {
+    RG.hang = []; RG.dat = []; RG.hieuUng = [];
+    const onGuiPin = async () => {};
+    const cay = ManThuG({ thu: { ...thuGoc, nhap_pin: { ma_luot: 'mW', buoc: 'khach', lai: false, da_gui: false } }, nhanLuc: 0, onGuiPin });
+    const ban = timRG(cay, (n) => n.props?.p?.ma_luot === 'mW')[0];
+    k('W1 ManThu đưa ĐÚNG onGuiPin của ManChay vào bàn phím PIN (p = nhap_pin của máy chủ)', !!ban && ban.props.onGui === onGuiPin, ban ? Object.keys(ban.props).join(',') : 'không thấy bàn phím');
+  } else k('W1 (không dựng được ManThu.jsx với React giả)', false);
+  const guiApi = [];
+  globalThis.__MK2C_GUI = async (...a) => { guiApi.push(a); return { ok: true }; };
+  const ManChayG = await dungGia(path.join(SRC, 'pages', 'ManKhach', 'ManChay.jsx'), {
+    'utils/api$': 'export const manKhachApi = { guiPin: (...a) => globalThis.__MK2C_GUI(...a), trangThai: async () => ({}), noiDung: async () => ({}), chonVoucher: async () => ({}) };',
+    'ManChonVoucher$': ESM_RONG, 'TrangRanh$': ESM_RONG, 'TheQr$': ESM_RONG,
+  });
+  if (ManChayG) {
+    const veMC = (onMatQuyen = () => {}) => {
+      RG.hang = [{ che_do: 'thu', thu: { ...thuGoc, nhap_pin: { ma_luot: 'mW', buoc: 'khach', lai: false, da_gui: false } }, nhanLuc: 0 }]; RG.dat = []; RG.hieuUng = [];
+      const cay = ManChayG({ khoa: 'khoaW', onMatQuyen });
+      return timRG(cay, (n) => typeof n.props?.onGuiPin === 'function')[0];
+    };
+    const thuEl = veMC();
+    await thuEl?.props.onGuiPin({ ma_luot: 'mW', pin: PIN });
+    k('W2 ManChay: bấm Xác nhận → manKhachApi.guiPin("khoaW", { ma_luot, pin }) — khoá màn của chính máy này, thân nguyên', J(guiApi) === J([['khoaW', { ma_luot: 'mW', pin: PIN }]]), J(guiApi));
+    let matQuyen = 0;
+    globalThis.__MK2C_GUI = async () => { const e = new Error('thu hồi'); e.code = 'KHOA_THU_HOI'; throw e; };
+    await veMC(() => { matQuyen++; })?.props.onGuiPin({ ma_luot: 'mW', huy: true });
+    k('W3 màn khách đã bị thu hồi khi gửi PIN → về màn ghép (onMatQuyen), không kẹt', matQuyen === 1, String(matQuyen));
+  } else for (const t of ['W2', 'W3']) k(`${t} (không dựng được ManChay.jsx với React giả)`, false);
 
   // ═════════════ [D] Máy chủ thật ═════════════
   // Đồng hồ đơn điệu giả (SONG_GIAY 10 s · nhịp chạm 300 ms) + bắt hẹn giờ 60 s xoá PIN (chạy tay — B3b)
@@ -357,6 +466,18 @@ async function main() {
   k('C5b quầy đã lấy PIN (đang thu) → màn khách "đã gửi" (Đang kiểm tra PIN…), không về bàn phím', sA3.thu?.nhap_pin?.da_gui === true, J(sA3.thu?.nhap_pin));
   await dongPin(qA, luotA);
   k('B1b quầy đóng lượt → màn khách hết bàn phím', !(await tt(qA)).thu?.nhap_pin);
+  const luotA2 = (await moPin(qA)).j.luot;
+  await guiPin(qA, { ma_luot: await maLuot(qA), pin: PIN });
+  await layPin(qA, luotA2);
+  lech += 15000;
+  const sA5 = await tt(qA);
+  lech += 43000;
+  const sA6 = await tt(qA);
+  lech += 3000;
+  const sA7 = await tt(qA);
+  k('C5c quầy đã lấy PIN, thu chậm (15 s, 58 s > 10 s nhịp hỏi) → màn khách vẫn "Đang kiểm tra PIN…"; 61 s mà quầy không đóng → lượt tự chết',
+    sA5.thu?.nhap_pin?.da_gui === true && sA6.thu?.nhap_pin?.da_gui === true && !sA7.thu?.nhap_pin, J([sA5.thu?.nhap_pin, sA6.thu?.nhap_pin, sA7.thu?.nhap_pin]));
+  await dongPin(qA, luotA2);
 
   muc('[D2] Gắn đúng quầy · đúng lượt · đúng người');
   const qB = await capQuay();
