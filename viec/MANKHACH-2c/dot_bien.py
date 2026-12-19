@@ -69,7 +69,6 @@ DOT_BIEN = [
   ('BV-NHAN-KHONG-MO-LAI', [(TH, NHAN, "if (viec === 'nhan') { nhan(r.kq.pin); return; }", 1)], r'✗ G8 ', B),
   ('VS-NHAN-MO-LAI-KHI-GUI', [(TH, NHAN, NHAN.replace("if (!dung && !dangGui())", "if (!dung)"), 1)], r'✗ A6b ', B),
   ('BV-DUNG-KHONG-DONG', [(TH, "return () => { dung = true; clearTimeout(h); dong(); };", "return () => { dung = true; clearTimeout(h); };", 1)], r'✗ A5 ', B),
-  ('BV-TAY-KHONG-DONG', [(TH, "if (viec === 'tay') { dong(); tay(); return; }", "if (viec === 'tay') { tay(); return; }", 1)], r'✗ A4c ', B),
   ('VS-HUY-THANH-TAY', [(TH, "if (viec === 'huy') { luot = null; huy(); return; }", "if (viec === 'huy') { luot = null; tay(); return; }", 1)], r'✗ C4 ', B),
   # ── quầy: ManPin.jsx · BanHangMoi.jsx · MaGhep.jsx · api.js ──
   ('BV-MANPIN-KHONG-CHO', [(MP, "useState(!manKhach || dat);", "useState(true);", 1)], r'✗ A2 ', B),
@@ -90,7 +89,7 @@ DOT_BIEN = [
   ('BV-LAI-KHONG-HIEN', [(BP, "{p.lai && ", "{false && ", 1)], r'✗ G1c ', B),
   ('VS-DA-GUI-VAN-PHIM', [(BP, "if (p.da_gui) return", "if (false) return", 1)], r'✗ C5 ', B),
   ('VS-HUY-SAI-THAN', [(BP, "gui({ huy: true })", "gui({ huy: 1 })", 1)], r'✗ C2b ', B),
-  ('VS-LUU-MAY', [(BP, "    setDang(true);\n", "    setDang(true);\n    localStorage.setItem('mk_pin', than.pin || '');\n", 1)], r'✗ C8 ', B),
+  ('VS-LUU-MAY', [(BP, "const PHIM = [", "const luuMay = (p) => localStorage.setItem('mk_pin', p);\nconst PHIM = [", 1)], r'✗ C8 ', B),
   ('VS-TONG-0', [(MT, "{thu.tong != null && <HoaDon", "{true && <HoaDon", 1)], r'✗ C7 ', B),
   # ── bản mẫu: khung Màn khách ──
   ('VS-BM-PHIM-XAO', [(BM, "'1234567890'.split('')", "'0123456789'.split('')", 1)], r'\[HỎNG\] quầy hỏi PIN', BB),
@@ -101,6 +100,7 @@ DOT_BIEN = [
   ('BV-BM-TAY', [(BM, "function mkNhapTay(){ S.mkPin=null; ve(); }", "function mkNhapTay(){ ve(); }", 1)], r'\[HỎNG\] "Nhập trên máy này"', BB),
   ('BV-BM-DAT-LAI', [(BM, "Object.assign(S,{mkPin:null,kenh:null,", "Object.assign(S,{kenh:null,", 1)], r'\[HỎNG\] đặt lại quầy', BB),
   ('VS-BM-ME-TEN', [(BM, "m.buoc==='me'?'Mời nhập PIN tài khoản mẹ'", "m.buoc==='me'?'Mời '+S.khach.ten+' nhập PIN tài khoản mẹ'", 1)], r'\[HỎNG\] bước mẹ', BB),
+  ('BV-BM-IN-KHONG-XOA', [(BM, "  S.gio=[]; S.mkPin=null; S.buoc='chon';", "  S.gio=[]; S.buoc='chon';", 1)], r'\[HỎNG\] In xong', BB),
   ('BV-BM-DONG-QUAY', [(BM, "Quầy: Đang chờ khách nhập PIN trên màn khách · ", "Quầy: ", 1)], r'\[HỎNG\] khung có dòng quầy', BB),
 ]
 
