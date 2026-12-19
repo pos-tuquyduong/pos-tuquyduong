@@ -4,7 +4,10 @@ Code gốc: server/ của commit 4e6c070 (PHIEU + chat duyệt kế hoạch, nga
 rồi chép bản vá trở lại (git status: chỉ hai file đó khác). Bài thử: bản đã commit ở e926056 (nhanh) / 22887df (diễn tập), 19.12.2026. Bài nhanh đổi lại ở 10b97f4d (X1b không sập khi K1 bị chặn — đột biến
 VS-CAN-XEM-THANH-DO): chạy lại trên gốc 8 đạt · 10 hỏng (đúng 10 dòng ✗ dưới), trên bản vá 18 đạt · 0 hỏng.
 
-SỐ CA cong_cu/thu_KHOIPHUC1b.js: 18
+SỐ CA cong_cu/thu_KHOIPHUC1b.js: 19
+(Soát vòng 1, 99a5fe38: thêm ca R6b + đổi tên ca X1b. Chạy lại trên gốc SAU GHÉP — bản sao server/ ở nháp với doiSoat.js gốc + backup.js hiện tại gỡ
+hai chỗ vá: 8 đạt · 11 hỏng = 10 dòng ✗ dưới + "✗ R6b một số hoá đơn trống → Đối soát ngày / tuần / tháng mỗi kỳ ĐÚNG 1 dòng ĐỎ SO — ngày,tuần,tháng
+= 1,0,0". Trên HEAD: 19 đạt · 0 hỏng. Bản nguyên văn cũ ở dưới giữ làm hồ sơ.)
 Kết quả trên gốc: 8 đạt · 10 hỏng — đỏ đúng chỗ:
   ✗ R1 D1 hai mã bill cùng SĐT nhận ngày 10.12 … — Đối soát ĐỎ [D1] · HTTP 200 · lệch []
   ✗ R2 CK tiền về QR chưa khớp đơn ngày 10.12 … — Đối soát ĐỎ [CK] · HTTP 200 · lệch []
@@ -52,3 +55,13 @@ Kết quả trên gốc (bản 3f911b6e): 140 đạt · 1 hỏng —
   ✗ H2b kỳ tháng đọc số hoá đơn trống (SO) đúng một câu — một danh sách phép cho mọi kỳ (chủ quán Q1 b) — 0 câu
 Sau vá: 141 đạt · 0 hỏng (H2: 74 câu, trần 74). Bản gốc của bài (trần 73) chạy trên code mới: H2 đỏ — 74 câu > 73 → bài sửa thường; H2 nới 57 → 58
 nền vẫn xanh trên gốc nên thêm ca H2b đỏ trên gốc (§6.9).
+
+SỐ CA cong_cu/thu_DONVI1a.js: 69
+Bài của DONVI-1a (ghép từ main) đỏ trên code MỚI: bản gốc của bài 67 đạt · 1 hỏng — "✗ G10 khôi phục sổ tiền lên máy trống … — HTTP 400 ·
+KHOI_PHUC_SO_LECH · Sổ trong tệp không khớp sau khi chép (1 chỗ, đầu tiên: CK — SePay giao dịch 820005, mã 10: về 25.000đ chưa khớp đơn — phiên
+đang da_thu lúc tiền về (báo #5))". Hành vi chủ quán đã duyệt đổi (Q2 a: CK ĐỎ chặn khôi phục) → bài sửa thường (LUAT §6.8/§6.9), commit ab1259e3:
+thêm G10a (tệp còn báo CK ĐỎ → 400 KHOI_PHUC_SO_LECH, lệch CK, máy vẫn trống), G10 khôi phục tệp xuất sau khi gỡ báo đó.
+Bản mới trên gốc sau ghép (bản sao nháp như trên): 67 đạt · 2 hỏng —
+  ✗ G10a tệp có báo tiền về CK chưa khớp đơn (ĐỎ ở Đối soát) → khôi phục 400 KHOI_PHUC_SO_LECH … — HTTP 200 · gỡ 1 báo · HTTP 200 · hộ 2
+  ✗ G10 … — HTTP 400 · KHOI_PHUC_TRANG_TIEN_BI_CHAN (máy đã nhận tệp ở G10a nên không còn trống — hệ quả của G10a trên gốc)
+Trên HEAD: 69 đạt · 0 hỏng.

@@ -35,7 +35,8 @@
   kiểm ≈ 620 dòng thêm — nhỉnh hơn ~600 của phiếu, phần vượt là bài thử (diễn tập đủ 18 loại dữ liệu).
 
 ## Đang ở
-Phiên `tiep` lần 2: Q4 (a) + hộ kinh doanh xong, bằng chứng đỏ sau ghép đã ghi. Đang bước 6 (`npm test -- --day-du`), rồi `/ra-soat`, `/soat-bao-mat`, báo cáo.
+Phiên `tiep` lần 2: Q4 (a) + hộ kinh doanh xong, bằng chứng đỏ sau ghép đã ghi. `/ra-soat` vòng 1: KHÔNG ĐẠT (lỗi nhẹ) → vòng sửa 1 xong (xem
+`## Soát độc lập — vòng 1`); đang chạy lại `npm test -- --day-du` + `dot_bien.py`, rồi `/ra-soat` vòng 2, `/soat-bao-mat`, báo cáo.
 
 Phiên `tiep` 19.12 (lần 1, hồ sơ): bước 4–5 xong — `thu_KHOIPHUC1b.js` (gốc 8 đạt · 10 hỏng → vá 18/18), `thu_KHOIPHUC1b_dien_tap.js` (gốc 7 · 1 → vá 8/8), sửa
 `thu_DOISOATNHANH.js` (danh sách bước có SO — LUAT §6.7) và `thu_DOISOAT1.js` (nền số câu 57 → 58 + ca H2b đỏ trên gốc — §6.8/§6.9). `npm test` lượt 2:
@@ -58,13 +59,14 @@ hơn: chỉ đưa danh sách phép thêm về một chỗ; ghi đủ nơi ký to
 | `PHEP_THEM` MỘT danh sách cho màn + khôi phục | VS-PHEP-THEM-BO-D1 · VS-PHEP-THEM-BO-CK · VS-PHEP-THEM-BO-SO · VS-CHEP-DANH-SACH | R1 · R2 · R6 · S1 |
 | xếp nhóm toàn sổ (ky = null, giữ cần xem) | VS-CAN-XEM-THANH-DO · VS-KHOI-PHUC-LOC-KY | K1 · R2b |
 | `phepSoTrong` (SO mọi kỳ, ĐỎ) | VS-SO-CAN-XEM · VS-SO-CO-DON | R6 |
+| bỏ khối SO riêng của kỳ ngày (SO chỉ từ danh sách chung — soát vòng 1) | VS-SO-DEM-HAI | R6b |
 | `backup.js` `dayMaKhach` trong lượt sổ tiền (Q3 a) | BV-DAY-MA · VS-DAY-MA-NHO · VS-DAY-MA-DANH-MUC · VS-DAY-MA-BO-INSERT · VS-DAY-MA-BO-MAX | X2a/X2b · X2a · X5 · X6 · X2a/X2b |
 
 Kết quả `python3 viec/KHOIPHUC-1b/dot_bien.py` (19.12): đối chứng XANH cả hai bài (18 · 0 và 8 · 0); 15 đột biến · BẮT 14 · LẠC 1 (VS-CAN-XEM-THANH-DO: bài
 sập ở X1b khi K1 bị chặn) → sửa bài (10b97f4d), chạy lại riêng: BẮT (✗ K1). Tổng: 15/15 BẮT.
 
 Tên đột biến: BV-PHEP-THEM-KHOI-PHUC, VS-PHEP-THEM-BO-D1, VS-PHEP-THEM-BO-CK, VS-PHEP-THEM-BO-SO, VS-CAN-XEM-THANH-DO, VS-KHOI-PHUC-LOC-KY,
-VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
+VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, VS-SO-DEM-HAI, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
 
 ## Hướng dẫn 5 bước cho chủ quán — dựng lại sổ tiền từ tệp sao lưu đêm (Cài đặt › Sao lưu) — bản KHOIPHUC-1b
 Thay bản ở `viec/KHOIPHUC-1/trang_thai.md` (giữ nguyên các bước, thêm phần in đậm **[1b]**).
@@ -88,6 +90,8 @@ Chỉ dùng khi kho dữ liệu chính (Turso) hỏng hẳn và quán đã có m
      màn hình lời báo gửi chat. **[1b] "Sổ lệch" giờ gồm MỌI dòng ĐỎ của màn Đối soát** (bất biến I…, hai mã bill cùng SĐT — D1, tiền về QR chưa khớp đơn
      — CK, số hoá đơn trống — SO), ở BẤT KỲ ngày nào trong tệp. Lệch két (KET) và tiền sàn (SAN) KHÔNG chặn — xem ở bước 5. Chưa có nút "Đã xử lý"
      cho dòng ĐỎ (việc DOISOAT-XULY-1): bị chặn vì dòng ĐỎ thì gửi chat lời báo, đừng tự sửa tệp.
+     **[1b] Phòng trước (hằng ngày, khi máy cũ còn chạy):** xử lý hết dòng ĐỎ ở Đối soát — nhất là bấm nút xác nhận tay cho "tiền về sau khi QR hết hạn".
+     Dòng ĐỎ nằm trong tệp đêm sẽ chặn MỌI lần khôi phục từ tệp đó, và máy mới trống thì không gỡ được.
 5. **Sau khi xong (trước khi mở bán):** (a) mở **Cần duyệt** xem lại việc đang chờ trong tệp (yêu cầu hoàn, làm lại chờ duyệt…) — đó là việc của hôm qua,
    xem kỹ trước khi duyệt; (b) mở **Đối soát** nếu có lệch cũ / cần xem; **[1b] mở thêm Đối soát NGÀY của hôm sao lưu (két) và TUẦN (tiền sàn) — lệch
    ở đó không chặn khôi phục nhưng vẫn hiện như máy cũ**; (c) tạo lại tài khoản nhân viên (tệp không mang mật khẩu), ghép lại màn khách, trạm in, máy
@@ -95,9 +99,16 @@ Chỉ dùng khi kho dữ liệu chính (Turso) hỏng hẳn và quán đã có m
    (d) sổ là sổ LÚC SAO LƯU: việc xảy ra sau giờ sao lưu (đơn bán, nạp ví, khách mới đăng ký…) không có trong tệp — ghi tay rồi làm lại.
    **[1b] Mã khách mới trên máy mới bắt đầu từ khoảng 1.000.000 trở lên** (máy tự đẩy, cố ý — để không trùng mã khách tạo trên máy cũ sau giờ sao lưu).
    **[1b] Khách đã TỰ XOÁ tài khoản sau giờ sao lưu:** máy không thể biết (lần xoá chỉ ghi ở kho cũ đã hỏng) → tài khoản cũ quay lại với ví / điểm cũ.
-   Cách xử lý an toàn: khách nào báo "tôi đã xoá rồi" → nhờ khách xoá lại bằng chức năng xoá tài khoản của App (cùng hàm xoá
-   `xoaTaiKhoan` — bài thử X1b: chạy bình thường trên máy mới); không tự dùng ví / điểm của tài khoản đó thay khách; ghi tay danh sách khách báo đã xoá.
-Gợi ý: diễn tập một lần trên Replit (kho thử) với tệp đêm thật trước khi cần đến.
+   Cách xử lý an toàn: khách nào báo "tôi đã xoá rồi" → nhờ khách xoá lại bằng chức năng xoá tài khoản của App (cửa App gọi hàm `xoaTaiKhoan`; bài
+   thử X1b gọi thẳng hàm này trên máy mới — chạy bình thường; CỬA App — mã xác minh, chặn khi còn đơn đang làm / tài khoản gia đình — CHƯA thử trên
+   máy mới); không tự dùng ví / điểm của tài khoản đó thay khách; ghi tay danh sách khách báo đã xoá.
+   **[1b] Chuyển khoản trong NGÀY ĐẦU trên máy mới:** máy mới cấp lại mã phiên QR và số hoá đơn mà máy cũ đã dùng sau giờ sao lưu (máy chưa tự đẩy hai
+   dãy số này — xem Phát hiện). Vì vậy (1) QR quầy có thể báo lỗi tạo mã vài lần đầu → dùng tiền mặt / chuyển khoản xem bằng mắt; (2) tiền khách chuyển
+   cho máy CŨ (sau giờ sao lưu) có thể báo về và khớp nhầm vào đơn mới cùng số → hôm đó, xác nhận tiền về trên app ngân hàng trước khi giao hàng; tiền
+   về lạ ở Đối soát → gửi chat, đừng tự giao.
+Gợi ý: diễn tập một lần trên Replit (kho thử) với tệp đêm thật trước khi cần đến. **[1b] Và một lần trên một kho Turso TRỐNG** (không phải kho
+đang bán): khôi phục có câu ghi vào bảng hệ thống `sqlite_sequence` (đẩy mã khách) — mới thử trên kho file, CHƯA thử trên Turso; Turso từ chối câu
+này thì cả lần khôi phục bị huỷ (máy vẫn trống) — cần biết trước khi cần đến.
 
 ## Câu hỏi
 **ĐÃ TRẢ LỜI (phiếu, chat 19.12 10:35):** Q4 → (a), đã làm (efcc513a); ghép main → chat đã ghép (c86a024a), phần hộ kinh doanh đã viết (4c2eee52).
@@ -132,3 +143,94 @@ Không còn câu hỏi mở. Hai câu dưới giữ làm hồ sơ.
 - `phepSuaTay` đổi `Promise.all` → hai câu tuần tự (nay chạy trong giao dịch khôi phục, như chú thích lechToanSo "không song song"). Không có bài thử
   bắt bản song song (libsql cục bộ xếp hàng câu, không lỗi) — CHƯA KIỂM trên Turso; không có đột biến cho chỗ này.
 - Màn Đối soát tuần / tháng giờ cũng hiện dòng SO (số hoá đơn trống) — trước chỉ kỳ ngày. Đúng Q1 b (một danh sách); ghi để chủ quán biết.
+  Dòng SO cũ trên dữ liệu thật (nếu có) nay hiện ở tuần / tháng VÀ chặn khôi phục — chưa ai đối chiếu dữ liệu thật (soát vòng 1).
+- **Tiền (đường song song của Q3 — soát vòng 1, ngoài phần đã duyệt, KHÔNG sửa):** sau khôi phục, máy mới cấp lại hai dãy số mà máy cũ đã dùng sau giờ
+  sao lưu: (1) mã phiên thanh toán `pos_phien_thanh_toan.id` (AUTOINCREMENT) = `ma_payos` = orderCode gửi payOS (`server/utils/giuCho.js:140,149,166`) →
+  payOS từ chối mã trùng; báo tiền về muộn của phiên máy cũ có thể rơi vào phiên mới cùng mã (lệch tiền → CK ĐỎ; trùng tiền → có thể thành đơn bằng tiền
+  người khác); (2) số hoá đơn trong ngày `pos_so_hoa_don` (`server/utils/helpers.js:28-29` — `MAX(so)+1` theo ngày, nội dung CK `TQD<MMM><DD> HD0001`) →
+  khôi phục cùng ngày máy cũ đã bán thì SePay / Tingee khớp nhầm. Đề xuất việc sau (cần chủ quán duyệt — đụng tiền): đẩy `sqlite_sequence` của
+  `pos_phien_thanh_toan` như `dayMaKhach`, và khôi phục cùng ngày thì cấp số hoá đơn từ một mốc cao (vd 5000) cho ngày đó. Tạm thời: hướng dẫn bước 5 [1b].
+- Hiệu năng: `phepSoTrong` quét cả bảng `pos_so_hoa_don` (không chỉ mục cho `phien_id IS NULL AND order_id IS NULL`) ở mọi lượt Đối soát và trong giao
+  dịch khôi phục; kỳ ngày đọc bảng này hai lần (phepSoTrong + soHoaDonNgay). Bảng nhỏ (≤ 9999 số / ngày); thời gian trên Turso CHƯA ĐO.
+- Đơn giản (soát vòng 1, mục 8): `dayMaKhach` + `KHOANG_MA_SAU_KHOI_PHUC` đặt trong `server/routes/backup.js` (đã ~680 dòng). Giữ ở đó vì dùng MỘT chỗ
+  (LUAT §3: quy tắc dùng ở ≥ 2 chỗ mới sang `utils/`) và cạnh `BANG_TIEN_CHEP`; khi tách backup.js theo việc thì chuyển cùng phần khôi phục.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, 19.12) — báo cáo NGUYÊN VĂN
+KHÔNG ĐẠT (lỗi nhẹ. Mã thật đúng: không thấy lỗi tiền trong phần đã vá. Việc còn thiếu là hồ sơ và bằng chứng: một đường song song cùng khuôn với Q3 chưa ghi, một điều CHƯA KIỂM chưa ghi, và nghiệm thu 4 chưa có lần chạy xanh trên HEAD được ghi lại.)
+
+Đã đọc trong lượt này: phiếu, ke_hoach, trang_thai, bang_chung_do, dot_bien.py; diff doiSoat.js (1b31c2e9), backup.js (f701a21e), kiem_tra (eb9c2d60), 2 bài mới, 3 bài cũ sửa. `git diff d8cac8c4 HEAD -- server` chỉ ra đúng 2 file của việc này (backup.js +9, doiSoat.js +27/−18): phần ghép main không lẫn vào. Tự chạy `node cong_cu/thu_KHOIPHUC1b.js` trên HEAD: 18 đạt · 0 hỏng.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/giuCho.js:140,149 + 166 — K4 (đường song song của Q3, đụng tiền), chưa có trong ## Phát hiện. `ma_payos` = mã phiên AUTOINCREMENT, và mã này được gửi cho payOS làm orderCode (`cong.taoQr({ id: phien.ma_payos })`).
+   - Khôi phục vào máy B thì B cấp lại các mã phiên mà máy A đã dùng sau giờ sao lưu. Đây đúng khuôn "mã bị cấp lại sau khôi phục" mà Q3 vá cho `pos_customers`.
+   - Hệ quả 1: payOS từ chối orderCode trùng, nên QR quầy hỏng hàng loạt cho tới khi mã vượt qua mã của A.
+   - Hệ quả 2: báo tiền về muộn (webhook) của phiên trên A rơi vào phiên mới cùng mã trên B. Lệch số tiền thì ra dòng CK ĐỎ; trùng số tiền thì có thể thành đơn bằng tiền của người khác.
+   - Cùng khuôn: `pos_so_hoa_don` cấp lại số hoá đơn trong ngày (helpers.js:28-29, nội dung CK `TQD<MMM><DD> HD0001`). Nếu khôi phục cùng ngày A đã bán thì báo tiền về của SePay / Tingee so khớp nhầm.
+   - Ngoài Phạm vi nên KHÔNG sửa trong việc này. Cần ghi Phát hiện / câu hỏi cho chủ quán, có thể thêm một dòng vào hướng dẫn bước 5.
+2. server/utils/doiSoat.js:446-447 — K1 (chú thích code là khẳng định). Đầu khối soHoaDonNgay vẫn ghi "sổ số hoá đơn của KỲ NGÀY … số trống không lý do → ĐỎ". Thật ra dòng ĐỎ nay do phepSoTrong (dòng 487-490) sinh ra ở mọi kỳ; soHoaDonNgay chỉ còn liệt kê.
+3. server/utils/doiSoat.js:538-541 — K1, chú thích lechToanSo cũ. Nó chỉ nói "mọi bất biến (trừ BO_QUA)", không nhắc PHEP_THEM, trong khi dòng 552 nay chạy cả danh sách phép thêm.
+4. trang_thai.md:63-64 — K1 (KHUON_LOI bổ sung 11.11: sau mỗi vòng sửa cập nhật lại MỌI số). Dòng "15/15 BẮT" là kết quả phiên lần 1, ghép từ hai lượt chạy (14 BẮT, rồi chạy riêng 1 sau 10b97f4d). Sau đó diễn tập đổi ở 4c2eee52 (hộ kinh doanh) mà BV-PHEP-THEM-DIEN-TAP chưa chạy lại; trang_thai cũng không ghi lượt chạy nào sau 4c2eee52.
+5. trang_thai.md:97-99 (hướng dẫn bước 5) — K1. Câu "nhờ khách xoá lại bằng chức năng xoá của App … bài thử X1b: chạy bình thường trên máy mới" nói quá bằng chứng. X1b (thu_KHOIPHUC1b.js:246) gọi thẳng `xoaTaiKhoan`, không qua cửa App `/kh/toi/xoa-tai-khoan` (kh/index.js:615-624: `dangBat`, `xac_nhan`, `tinhTrang` có thể chặn `CON_DON_DANG_LAM` / `TK_GIA_DINH`, xác minh mã OTP). Tên ca "cùng đường xoá của App" (dòng 249) cũng vậy. Sửa: đổi chữ thành "cùng hàm", hoặc ghi CHƯA KIỂM phần cửa App.
+
+NGHI NGỜ:
+- backup.js:281-285 `dayMaKhach` ghi thẳng vào bảng hệ thống `sqlite_sequence`. Chỉ thử trên libsql cục bộ; trên Turso CHƯA KIỂM. Câu ghi này nằm trong giao dịch khôi phục: Turso mà từ chối thì cả lần khôi phục rollback, tức đường cứu hộ chết hẳn. Kho chưa có tiền lệ nào ghi bảng này (grep server/: chỉ 2 dòng của việc này). trang_thai không ghi điều này ở CHƯA KIỂM; nên ghi, và dặn diễn tập trên Turso thử trước khi cần.
+- K5 (đúng luật Q2 a, không phải chặn oan, nhưng hướng dẫn nên nói thẳng): dòng CK ĐỎ "tiền về sau khi QR hết hạn" chưa xác nhận tay (doiSoat.js:436-440, có `xac_nhan_tay`) mà nằm trong tệp đêm sẽ chặn MỌI lần khôi phục từ tệp đó. Máy B trống nên không gỡ được. Hướng dẫn bước 4 chỉ dặn "gửi chat". Nên thêm một dòng: trước khi sao lưu / hằng ngày, xử lý hết nút xác nhận tay ở Đối soát.
+- SO lịch sử: trước việc này màn chỉ soi SO từng ngày, nên chủ quán chưa từng thấy toàn sổ. Dòng SO nào trên production (nếu có) nay vừa hiện ở tuần / tháng vừa chặn khôi phục. Đúng Q1 b; chưa ai đối chiếu dữ liệu thật.
+- Không ca nào bắt bản vá "giữ khối SO cũ của kỳ ngày + thêm phepSoTrong" (SO đếm hai lần ở kỳ ngày). R6 so nhóm sau khi khử trùng (`nhom()` dùng Set, thu_KHOIPHUC1b.js:175). H2b chỉ đếm câu ở kỳ tháng.
+- Hiệu năng: phepSoTrong (doiSoat.js:488) quét CẢ bảng `pos_so_hoa_don` ở mọi lượt Đối soát và trong giao dịch khôi phục (không chỉ mục nào dùng được cho `phien_id IS NULL AND order_id IS NULL`). Kỳ ngày nay đọc bảng này 2 lần (phepSoTrong + soHoaDonNgay:581). Thời gian trên Turso CHƯA ĐO.
+- Diễn tập: `phien_app` (thu_KHOIPHUC1b_dien_tap.js:37, `order_id IS NOT NULL`) không riêng phiên App, dữ liệu mẫu của giả lập đã đủ > 0. Thiếu sót này được che vì bước "đơn App" phải 200 (dòng 117) và có `pos_don_app`. Phép yếu, không sai.
+
+Trả lời 8 mục:
+1. K3: đạt.
+   - Bài nhanh: bằng chứng gốc 8 đạt · 10 hỏng, đỏ đúng R1/R2/R2b/R2c/R6/K1/X2a/X2b/X6/S1 (bang_chung_do.txt). Các ca đều so HÀNH VI qua route thật: 400 `KHOI_PHUC_SO_LECH` + nhóm lệch + băm máy B không đổi (thu_KHOIPHUC1b.js:192-205). Ca S1 tĩnh chỉ là phụ.
+   - Marker suông không làm xanh được: BV-PHEP-THEM-KHOI-PHUC gỡ dòng gọi thì R1/R2/R6 đỏ.
+   - Diễn tập: đỏ trên gốc ở phép (ii) (dien_tap.js:187-190).
+   - Bài cũ sửa: mỗi bài có ca đỏ trên gốc (H2b, A1, "4 lượt gộp ≥ 1 XNT").
+2. K4 trong file: một chỗ `Promise.all` đã chạy trong giao dịch khôi phục (phepSuaTay) — đã đổi tuần tự (doiSoat.js:477-479). Các phép khác trong PHEP_THEM đều chạy tuần tự; bat_bien.js 0 chỗ `Promise.all`. Ngoài màn Đối soát, chỉ KET (dòng 585) và SAN (dòng 598) còn sinh ĐỎ ngoài PHEP_THEM; màn DoiSoat.jsx:141 chỉ dùng `so_luong.do`. Đủ. Đường song song ngoài file: lỗi 1 (mã phiên / số hoá đơn) chưa xử lý, chưa ghi.
+3. K5: các luồng hợp lệ đều có ca.
+   - Cần xem / lệch cũ / KET / SAN vẫn khôi phục được: K0/K1/K2.
+   - Khôi phục danh mục trên máy đang bán: X5.
+   - Token App của khách mới trên B: X4.
+   - Tệp chưa có khách nào: X6.
+   - CK ĐỎ cũ chặn khôi phục: đúng luật Q2 a (xem NGHI NGỜ).
+4. K1: lỗi 2–5 và NGHI NGỜ về Turso.
+5. Đường tiền: không có trường tiền nào tin số client gửi. Việc này chỉ đọc sổ và đẩy bộ đếm mã khách.
+6. P1: không. Các commit của việc này không đụng `client/` (`git log --first-parent --no-merges --name-only`). Phần client/src trong diff đến từ commit ghép DONVI-1a.
+7. Nghiệm thu: bảng dưới.
+8. Đơn giản:
+   - `dayMaKhach` + `KHOANG_MA_SAU_KHOI_PHUC` là quy tắc khôi phục nhưng đặt trong file route backup.js (~680 dòng, quá ~500). Gọn hơn: chuyển sang server/utils/khoiPhuc.js cạnh `kiemSo` / `mayTrong`, route chỉ gọi (LUAT §3).
+   - Đọc `pos_so_hoa_don` hai lần ở kỳ ngày (NGHI NGỜ).
+   - Phần còn lại gọn: `PHEP_THEM` + `chayPhepThem` thay một danh sách viết thẳng trong thân hàm, mã thật +36/−18.
+   - Không có tính năng tiền mới nên không cần quy tắc đối soát mới.
+
+NGHIỆM THU: 3/4 mục có bằng chứng · mục thiếu: 4 (phần "bài KHOIPHUC-1 cũ vẫn xanh")
+- NT1 diễn tập: có. thu_KHOIPHUC1b_dien_tap.js — đủ 18 loại dữ liệu (dòng 29-49); trang chép B = A từng ô (dòng 197); Đối soát ngày / tuần / tháng B = A (dòng 206-210); bằng chứng sau ghép 8/8. Chuyến giao Ahamove chèn SQL, có ghi rõ (dòng 119, 243). Ảnh biên lai không vào tệp (`boCot`), có ghi.
+- NT2 một hàm chung: có. doiSoat.js:494-505 dùng ở dòng 552 và 576. Ca R1/R2/R2b/R2c/R6/R9/K1/S1; đột biến VS-PHEP-THEM-BO-*, VS-CHEP-DANH-SACH.
+- NT3 khách xoá sau giờ sao lưu: có. Hướng dẫn 5 bước (trang_thai.md:97-99) + ca X1a/X1b. Lưu ý lỗi 5 về chữ.
+- NT4: thiếu. Đổi ngoài mục 2/3 (`dayMaKhach`) đã được duyệt (Q3 a); bài diễn tập cũ sửa theo Q4 a có bằng chứng. Nhưng chưa có lần chạy `thu_KHOIPHUC1.js` xanh trên HEAD sau ghép được ghi lại, và trang_thai:38 tự ghi "đang bước 6 `--day-du`". Cần ghi kết quả `npm test --day-du` + `node tu_chay/cong.js chay` vào trang_thai (LUAT §6.3).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy thu_KHOIPHUC1.js, hai bài diễn tập, DOISOAT1 / DOISOATNHANH, dot_bien.py (bị dặn chỉ chạy bài nhanh). Chưa đối chiếu được 15/15 BẮT.
+- Không kiểm được Turso: có cho ghi `sqlite_sequence` không, thời gian kiểm sổ trong giao dịch.
+- Chưa đọc hết `thucHien` / `chayLaiAnDanh`: thứ tự với `dayMaKhach` đã xem ở backup.js:643-647, không thấy xung đột.
+
+BÀI HỌC:
+- NGUYÊN TẮC (KHUON_LOI K4): vá "mã bị cấp lại sau khôi phục / thay kho" cho MỘT bảng thì grep mọi mã AUTOINCREMENT hoặc dãy số đi ra ngoài máy: token, orderCode payOS (= mã phiên), nội dung CK theo số hoá đơn, mã gửi.
+- NGUYÊN TẮC (K1): câu ghi vào bảng hệ thống SQLite (`sqlite_*`) đặt trong đường cứu hộ thì bắt buộc ghi CHƯA KIỂM trên Turso cho tới khi diễn tập Turso thật.
+- KHOÁ (bài thử): thêm ca "kỳ ngày có số trống → `so_luong.do` = 1 (không đếm hai lần)" và ca SO hiện ở Đối soát tuần / tháng — canh lần dời phép từ khối theo kỳ sang danh sách chung.
+- NGUYÊN TẮC (K1): tên ca / lời hướng dẫn nói "đường của App" thì bài thử phải đi qua cửa route, không gọi thẳng hàm bên trong.
+
+### Vòng sửa 1 (máy, 19.12) — lỗi nhẹ, không đụng tiền / bảo mật trong phần vá
+- Lỗi 1 → `## Phát hiện` (mục "Tiền — đường song song của Q3") + hướng dẫn bước 5 [1b] "Chuyển khoản trong NGÀY ĐẦU". KHÔNG sửa: đẩy dãy mã phiên / số
+  hoá đơn là đổi đường khôi phục ngoài phần chủ quán đã duyệt (nghiệm thu 4; Q3 a chỉ nói mã khách) và đụng tiền → việc sau, cần duyệt.
+- Lỗi 2, 3 → sửa hai chú thích `doiSoat.js` (9b9f8d35).
+- Lỗi 4 → chạy lại TOÀN BỘ `dot_bien.py` trên HEAD sau ghép (kết quả ở mục Chỗ vá → đột biến).
+- Lỗi 5 → hướng dẫn bước 5 ghi "cửa App gọi hàm `xoaTaiKhoan`; X1b gọi thẳng hàm; cửa App CHƯA thử"; tên ca X1b đổi "cùng hàm …" (99a5fe38).
+- NGHI NGỜ Turso `sqlite_sequence` → CHƯA KIỂM trong báo cáo + "Gợi ý" hướng dẫn: diễn tập trên một kho Turso trống. CK ĐỎ xác nhận tay → hướng dẫn bước 4
+  thêm "Phòng trước". SO lịch sử, hiệu năng, chỗ đặt `dayMaKhach` → `## Phát hiện`. SO đếm hai lần → ca R6b (gốc ĐỎ `1,0,0`; vá `1,1,1`) + đột biến
+  VS-SO-DEM-HAI (45178628). `phien_app` yếu: giữ (bước đơn App phải 200 + đếm `pos_don_app` che), không sửa.
+- NT4 → kết quả `npm test -- --day-du` + cổng ghi ở `## Kiểm` dưới.
+- `npm test -- --day-du` (chạy trước vòng sửa, HEAD b36b80af): PASS 248 · FAIL 1 · CẢNH BÁO 2 — hỏng `thu_DONVI1a.js` G10 (bài DONVI-1a ghép từ main):
+  dữ liệu thử của bài để lại một báo tiền về CK "chưa khớp đơn" (ĐỎ ở Đối soát) → khôi phục nay bị chặn đúng Q2 a. Hành vi đã duyệt đổi → bài sửa thường
+  (LUAT §6.8): G10a mới (tệp có CK ĐỎ → 400 KHOI_PHUC_SO_LECH, máy vẫn trống) + G10 khôi phục tệp đã gỡ báo đó (ab1259e3). Gốc 67 · 2, HEAD 69 · 0
+  (`bang_chung_do.txt`, `SỐ CA cong_cu/thu_DONVI1a.js: 69`). Kế hoạch không lường trước bài này (DONVI-1a vào nhánh sau khi lập kế hoạch).
