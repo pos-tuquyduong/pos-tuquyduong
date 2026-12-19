@@ -3,10 +3,12 @@
  * danh sách món do máy chủ dựng; thiếu danh sách (giá vừa đổi) thì chỉ hiện tổng.
  * MANKHACH-2b: bước thu chưa có phiên — `cach` 'tien_mat' (phải trả / làm tròn / khách đưa / trả lại: số MÁY CHỦ) hoặc 'tai_khoan'
  * (chỉ hoá đơn + mời nhập PIN — chủ quán Q5 b). Không `cach` = phiên QR như cũ. "Cảm ơn" vẽ ở ManCamOn (ManChay dùng).
+ * MANKHACH-2c: tai_khoan kèm `nhap_pin` → bàn phím PIN (BanPhimPin) thay dòng "Mời nhập PIN"; hoá đơn chỉ khi bước thu đã báo (có tổng).
  * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư, không mã bill.
  */
 import { useEffect, useState } from 'react';
 import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
+import BanPhimPin from './BanPhimPin';   // MANKHACH-2c
 import { dinhDangDemNguoc } from '../BanHang/tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -29,15 +31,17 @@ function HoaDon({ thu, children }) {
   );
 }
 
-export default function ManThu({ thu, nhanLuc }) {
+export default function ManThu({ thu, nhanLuc, onGuiPin }) {
   const [, nhip] = useState(0);
   useEffect(() => { const h = setInterval(() => nhip((n) => n + 1), 1000); return () => clearInterval(h); }, []);
 
   if (thu.cach === 'tai_khoan') {
     return (
       <div className="mk-thu">
-        <div className="mk-giua"><div className="mk-to">Thanh toán bằng tài khoản</div><div className="mk-vua mk-mo">Mời nhập PIN</div></div>
-        <HoaDon thu={thu}><div className="mk-dong mk-dong-tong"><span>Tổng</span><span className="mk-tien">{vnd(thu.tong)}</span></div></HoaDon>
+        {thu.nhap_pin
+          ? <BanPhimPin key={thu.nhap_pin.ma_luot} p={thu.nhap_pin} onGui={onGuiPin} />
+          : <div className="mk-giua"><div className="mk-to">Thanh toán bằng tài khoản</div><div className="mk-vua mk-mo">Mời nhập PIN</div></div>}
+        {thu.tong != null && <HoaDon thu={thu}><div className="mk-dong mk-dong-tong"><span>Tổng</span><span className="mk-tien">{vnd(thu.tong)}</span></div></HoaDon>}
       </div>
     );
   }

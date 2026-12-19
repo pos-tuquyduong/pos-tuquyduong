@@ -615,7 +615,12 @@ export const manKhachApi = {
   hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
   latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
   chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),
-  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) })
+  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) }),
+  // MANKHACH-2c: khách gõ PIN trên màn khách — máy chủ giữ trong bộ nhớ một lần, quầy lấy rồi gửi kèm phiên như cũ (kiểm PIN vẫn ở taoPhien)
+  moPin: (quayId, buoc, lai) => api.post('/man-khach/quay/pin-mo', { quay_id: quayId, buoc, lai }),
+  layPin: (quayId, luot) => api.post('/man-khach/quay/pin-lay', { quay_id: quayId, luot }),
+  dongPin: (quayId, luot) => api.post('/man-khach/quay/pin-dong', { quay_id: quayId, luot }),
+  guiPin: (khoa, than) => api.request('/man-khach/pin', { method: 'POST', body: JSON.stringify(than), ...tieuDeKhoa(khoa) })
 };
 
 // GIAO-1 · Giao hàng Ahamove: máy chủ hỏi Ahamove (khoá không ra trình duyệt); huỷ đơn giao đi qua ordersApi.huyGiao (cùng đường huỷ)

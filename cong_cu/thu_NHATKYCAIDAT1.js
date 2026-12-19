@@ -67,7 +67,7 @@ const CUA = {
   'routes/giao-hang.js': { ghi: ['POST /diem-lay', 'POST /ma-aha/dan', 'POST /ma-aha/nhieu-luot'],
     L: ['POST /bao-phi', 'POST /:id/nhan', 'POST /:id/goi-xe', 'POST /:id/huy-chuyen', 'POST /:id/dong-the', 'POST /:id/in-tem'] },
   'routes/man-khach.js': { ghi: ['POST /may/:id/thu-hoi'],
-    L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher', 'POST /quay/thu'] },   // MANKHACH-2b (ghép main 18.12): quầy báo bước thu cho màn khách — không ghi Cài đặt
+    L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher', 'POST /quay/thu', 'POST /quay/pin-mo', 'POST /quay/pin-lay', 'POST /quay/pin-dong', 'POST /pin'] },   // + MANKHACH-2c (ghép main 19.12): lượt PIN màn khách trong bộ nhớ — không ghi Cài đặt   // MANKHACH-2b (ghép main 18.12): quầy báo bước thu cho màn khách — không ghi Cài đặt
   'routes/backup.js': { ghi: ['POST /khoa-tu-dong', 'POST /khoa-tu-dong/thu-hoi', 'POST /restore'], L: ['POST /preview-restore'] },
   'routes/membership.js': { ghi: ['POST /pin-chu-quan'], L: ['POST /cap', 'POST /thu-hoi'] },
   'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'] },

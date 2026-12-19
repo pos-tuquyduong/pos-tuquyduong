@@ -245,6 +245,8 @@
   .mk-khung .mk-to{font-size:1.25rem;font-weight:800}.mk-khung .mk-tien{font-size:1.6rem;font-weight:800;color:#fde68a}
   .mk-khung .mk-dong{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #1e293b}
   .mk-khung .mk-mo{color:#94a3b8}
+  .mk-khung .mk-phim{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:6px 0}.mk-khung .mk-phim button{min-height:44px;font-size:1.1rem}
+  .mk-khung .mk-phim button:nth-child(10){grid-column:2}
 </style>
 </head>
 <body>
@@ -395,7 +397,7 @@ const t=n=>n.toLocaleString('vi-VN')+'đ';
 const so3=n=>'#'+String(n).padStart(3,'0');
 const gio=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 
-const S={man:'ban',kenh:null,hoiKenh:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,inNB:true,kenhCai:1,daPha:false,khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
+const S={man:'ban',mkPin:null,kenh:null,hoiKenh:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,inNB:true,kenhCai:1,daPha:false,khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
   cai:{ may:{khach:'quay',tem:'tem',pc:'quay'}, ban:{khach:1,tem:1,pc:1},
         quay:{khach:true,tem:true,pc:false}, ngoai:{khach:true,tem:true,pc:false}, app:{khach:false,tem:true,pc:true} },
   bat:{quay:true,tem:true,pc:true}, hetGiay:{quay:false,tem:false,pc:false}, lenh:[], idLenh:0, inLai:null, chonLai:{},
@@ -568,7 +570,7 @@ function inVaGhi(){
   if(S.inTem)   tems.forEach(x=>gui('tem',{loai:'tem',x}));
   setTimeout(()=>{ S.den={}; ve(); },1400);
   const phan=[S.inKhach&&'bill khách',S.inPC&&'phiếu pha chế',S.inTem&&`${tems.length} tem cốc`].filter(Boolean).join(' · ');
-  S.gio=[]; S.buoc='chon'; S.kieu=null; S.khach=null; S.timKH=''; S.giao=null; boVoucher(); S.maKM=''; S.maGo='';
+  S.gio=[]; S.mkPin=null; S.buoc='chon'; S.kieu=null; S.khach=null; S.timKH=''; S.giao=null; boVoucher(); S.maKM=''; S.maGo='';
   if(d.tt==='cho') S.ve='moi';
   thongBao(`${so3(d.so)} đã ghi · đang in ${phan||'(không in gì)'}${d.khach?` · +${d.khach.cong} điểm cho ${d.khach.ten}`:''}`);
 }
@@ -686,7 +688,7 @@ function thu(so,cach){
   ve();
 }
 function hoan(){ clearTimeout(hen); clearInterval(dem); S.bao=null; S.hoanFn&&S.hoanFn(); ve(); }
-function datLai(){ Object.assign(S,{kenh:null,hoiKenh:null,loiSan:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,tamDungApp:false,giuApp:[],hoiTD:false,gio:[],buoc:'chon',kieu:null,don:[],so:13,ve:'moi',ra:{},lenh:[],inLai:null,bao:null,bam:-1}); ve(); }
+function datLai(){ Object.assign(S,{mkPin:null,kenh:null,hoiKenh:null,loiSan:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,tamDungApp:false,giuApp:[],hoiTD:false,gio:[],buoc:'chon',kieu:null,don:[],so:13,ve:'moi',ra:{},lenh:[],inLai:null,bao:null,bam:-1}); ve(); }
 
 // ─── giấy in ───
 function dauInLai(lan){ return lan>1?`<div style="text-align:center;font-size:.62rem;font-weight:800;background:#1f2937;color:#fff;border-radius:3px;margin-bottom:4px">IN LẠI · LẦN ${lan}</div>`:''; }
@@ -1417,6 +1419,7 @@ function veKhay(){
 const CAM_ON_MS=8000;
 function mkTrangThai(){
   if(S.kenh) return {che_do:'ranh'};
+  if(S.mkPin&&S.gio.length) return {che_do:'pin',...S.mkPin,mon:S.gio.map(g=>({ten:g.ten,sl:g.sl,tien:giaLy(g)*g.sl})),giam:tinhGiam().dong,tong:phaiTra()};   // MANKHACH-2c
   if(S.camOn&&!S.gio.length&&Date.now()-S.camOn.luc<=CAM_ON_MS) return {che_do:'cam_on',...S.camOn};
   if(!S.gio.length) return {che_do:'ranh'};
   const T=phaiTra(), mon=S.gio.map(g=>({ten:g.ten,sl:g.sl,tien:giaLy(g)*g.sl})), giam=tinhGiam().dong;
@@ -1433,13 +1436,27 @@ function mkVe(m){
   if(m.che_do==='cam_on') return dau+`<div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận ${t(m.da_nhan)}</div>`
     +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div><div>Trả lại ${t(m.tra_lai)}</div>`:'')
     +(m.tien_thua?`<div class="mk-mo" data-mk="thua">Tiền thừa ${t(m.tien_thua)} — nhập mã trên bill trong App trước ${hetHan({tao:m.tao})}</div>`:'');
-  if(m.che_do==='gio') return dau+hoaDon(m)+dong('Tổng',t(m.tong),'mk-to');
+  if(m.che_do==='pin') return dau+(m.gui?'<div class="mk-to">Đang kiểm tra PIN…</div>'
+      :`<div class="mk-to">${m.buoc==='me'?'Mời nhập PIN tài khoản mẹ':'Mời quý khách nhập PIN'}</div><div class="mk-tien">${'●'.repeat(m.pin.length)||'&nbsp;'}</div>`
+      +`<div class="mk-phim">${'1234567890'.split('').map(k=>`<button onclick="mkPhim('${k}')">${k}</button>`).join('')}<button onclick="mkPhim('⌫')">Xoá</button></div>`
+      +`<div class="mk-phim"><button onclick="mkHuyPin()">Huỷ</button><button ${m.pin.length===4?'':'disabled'} onclick="mkGuiPin()">Xác nhận</button></div>`)
+    +hoaDon(m)+dong('Tổng',t(m.tong),'mk-to')
+    +`<div class="mk-mo">Quầy: Đang chờ khách nhập PIN trên màn khách · <button onclick="mkNhapTay()">Nhập trên máy này</button></div>`;
+  if(m.che_do==='gio') return dau+hoaDon(m)+dong('Tổng',t(m.tong),'mk-to')
+    +(S.gio.length?`<div class="mk-mo"><button onclick="hoiPinMk('khach')">▶ Quầy hỏi PIN khách (giả lập trừ tài khoản)</button></div>`:'');
   if(m.che_do==='qr') return dau+`<div class="mk-to" data-mk="qr">${QR(22,5)} Quét mã để thanh toán</div>`+hoaDon(m)+dong('Cần thanh toán',t(m.tong),'mk-to');
   return dau+`<div class="mk-to" data-mk="tien_mat">Thanh toán tiền mặt</div><div class="mk-tien">${t(m.phai_tra)}</div>`
     +(m.khach_dua?`<div>Khách đưa ${t(m.khach_dua)}</div>`+(m.tra_lai!=null?`<div>Trả lại ${t(m.tra_lai)}</div>`:''):'')
     +hoaDon(m)+(m.lam_tron?dong(`Làm tròn (tiền mặt)${m.vao_tk?' · cộng vào tài khoản':''}`,`${m.lam_tron>0?'+':'−'}${t(Math.abs(m.lam_tron))}`):'')
     +(m.tien_thua?dong(`Tiền thừa ${t(m.tien_thua)} — nhận bằng mã trên bill trong App`,'','mk-mo'):'')+dong('Phải trả',t(m.phai_tra),'mk-to');
 }
+// MANKHACH-2c: giả lập "trừ tài khoản" — quầy hỏi PIN, khách gõ trên màn khách. Phím CỐ ĐỊNH 1–9, 0 (Q1) · chấm thay số · "Xác nhận" khi đủ
+// 4 số, không tự gửi (Q4) · bước mẹ không tên (Q3). Huỷ → về giỏ; "Nhập trên máy này" → quầy nhập như cũ (bản mẫu không vẽ bàn phím quầy).
+function hoiPinMk(buoc){ S.mkPin={buoc,pin:'',gui:false}; ve(); }
+function mkPhim(k){ const p=S.mkPin; if(!p||p.gui) return; p.pin=k==='⌫'?p.pin.slice(0,-1):(p.pin.length<4?p.pin+k:p.pin); ve(); }
+function mkGuiPin(){ const p=S.mkPin; if(!p||p.pin.length!==4) return; p.gui=true; p.pin=''; ve(); }
+function mkHuyPin(){ S.mkPin=null; ve(); }
+function mkNhapTay(){ S.mkPin=null; ve(); }
 setInterval(nhacDonApp,15000);
 ve();
 </script>
