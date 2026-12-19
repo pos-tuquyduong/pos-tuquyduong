@@ -734,7 +734,8 @@ async function main() {
     // Nền 52 → 53 (QUA-TANG-1, 05.12): tongHop thêm 1 câu CỐ ĐỊNH (giftCard.soLieu — đối soát gift card, D1); vẫn không câu theo dòng.
     // Nền 53 → 54 (VOUCHER-3 I20, 11.12): bất biến I20 là 1 câu SELECT CỐ ĐỊNH (lượt sạch 60 → 61, lệch 69 → 70); không câu theo dòng.
     // Nền 54 → 57 (LAM-TRON-1 I21 + đọc hạn nhận tiền thừa: 2 câu CỐ ĐỊNH; KENH-1b I22: 1 câu CỐ ĐỊNH — 17.12, chat ghép): không câu theo dòng.
-    const tran = 57 + 2 * Math.ceil(N / 400);
+    // Nền 57 → 58 (KHOIPHUC-1b, chủ quán Q1 b, 19.12): SO (số hoá đơn trống) vào danh sách phép chung — 1 câu CỐ ĐỊNH ở mọi kỳ; không câu theo dòng.
+    const tran = 58 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);
