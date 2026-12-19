@@ -627,8 +627,9 @@ const KICH_BAN = [
     const coVi = await c.so('SELECT COUNT(*) FROM pos_wallets WHERE phone = ?', [KH.no]);
     const ds = await c.goi('chu', 'POST', `/wallets/${KH.no}/reconcile`, {});
     const vi = await c.db.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [KH.no]);
-    c.mong('đối soát khách nợ CHƯA có ví → 200, ví được tạo = tổng sổ', coVi === 0 && ds.status === 200 && ds.balance_before === null
-      && !!vi && Number(vi.balance) === Number(ds.ledger_sum), `có ví trước: ${coVi} · ${c.ma(ds)} · ví ${JSON.stringify(vi)} · sổ ${ds.ledger_sum}`);
+    // DOISOAT-XULY-1 (P25, chủ quán Q4): khách chưa có ví, sổ ví 0 → không đẻ ví 0đ.
+    c.mong('đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25)', coVi === 0 && ds.status === 200 && ds.balance_before === null
+      && ds.balance_after === null && !vi, `có ví trước: ${coVi} · ${c.ma(ds)} · ví ${JSON.stringify(vi)} · sổ ${ds.ledger_sum}`);
     const g = c.goiCoSan;
     const giao = () => c.so('SELECT delivered_qty FROM pos_customer_packages WHERE id = ?', [g]);
     const truoc = await giao();
