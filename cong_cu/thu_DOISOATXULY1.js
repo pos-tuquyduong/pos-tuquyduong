@@ -52,7 +52,6 @@ const imLang = () => { console.log = console.error = console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
 const doc = (...p) => { try { return fs.readFileSync(path.join(...p), 'utf8'); } catch { return ''; } };
-const sach = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 const kySepay = (than, ts) => 'sha256=' + crypto.createHmac('sha256', SP.khoa).update(`${ts}.${than}`).digest('hex');
 const PIN_CQ = '8642';
 const NHOM = ['do', 'can_xem', 'cu', 'da_xu_ly'];
@@ -60,6 +59,8 @@ const NHOM = ['do', 'can_xem', 'cu', 'da_xu_ly'];
 // VẼ THẬT DoiSoat.jsx (khuôn veTep của thu_KENH1b): esbuild + React thật + react-dom/server. Thay utils/api (hàm treo — lượt vẽ máy chủ không chạy
 // useEffect) và contexts/AuthContext (quyền theo `quyen`; null = mọi quyền). `thay` = [[giá trị khởi tạo, [giá trị lần 1, lần 2…]], …]: lời gọi
 // useState(<giá trị khởi tạo>) lần lượt nhận các giá trị đó (vd null → [kq, hàng nhập đang mở]; 'ngay' → ['thang']).
+// Soát vòng 2: lượt vẽ tĩnh không chạy onClick → ghi lại mọi <button> (jsx-runtime thay), mọi lần gọi hàm đặt trạng thái và mọi lời gọi api; bài thử
+// tự gọi onClick của nút rồi xem màn ĐẶT gì / GỬI gì.
 const veMan = async () => {
   const js = JSON.stringify;
   try {
@@ -70,25 +71,35 @@ const veMan = async () => {
       stdin: { contents: `import * as M from ${js(path.join(CLIENT, 'components', 'DoiSoat.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server';
         import { createElement } from 'react'; export const mod = M;
         export const ve = (thay, quyen) => { globalThis.__thay = thay.map(([g, ds]) => [g, [...ds]]); globalThis.__quyen = quyen;
+          globalThis.__nut = []; globalThis.__dat = []; globalThis.__goi = [];
           try { return renderToStaticMarkup(createElement(M.default, {})); } finally { globalThis.__thay = []; } };`,
       resolveDir: path.join(GOC, 'client'), loader: 'js' },
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
       define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
       plugins: [{ name: 'gia', setup(b) {
         b.onResolve({ filter: /^react$/ }, (a) => (a.importer.startsWith(CLIENT) ? { path: 'react', namespace: 'gia' } : undefined));
+        b.onResolve({ filter: /^react\/jsx-runtime$/ }, (a) => (a.importer.startsWith(CLIENT) ? { path: 'jsx', namespace: 'gia' } : undefined));
         b.onResolve({ filter: /utils\/api(\.js)?$|contexts\/AuthContext(\.jsx?)?$/ }, (a) => ({ path: a.path, namespace: 'gia' }));
         b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ loader: 'js', resolveDir: path.join(GOC, 'client'), contents: a.path === 'react'
           ? `const R = require(${js(REACT)}); module.exports = { ...R, useState: (v) => { const t = (globalThis.__thay || []).find(([g, ds]) => g === v && ds.length);
-              return t ? R.useState(t[1].shift()) : R.useState(v); } };`
+              const [gt] = t ? R.useState(t[1].shift()) : R.useState(v); return [gt, (x) => { globalThis.__dat.push(x); }]; } };`
+          : a.path === 'jsx'
+            ? `const J = require(${js(require.resolve('react/jsx-runtime', { paths: [path.join(GOC, 'client')] }))});
+              const ghiNut = (f) => (t, p, k) => { if (t === 'button') globalThis.__nut.push(p); return f(t, p, k); };
+              module.exports = { ...J, jsx: ghiNut(J.jsx), jsxs: ghiNut(J.jsxs) };`
           : /AuthContext/.test(a.path)
             ? `module.exports = { useAuth: () => ({ hasPermission: (q) => !globalThis.__quyen || globalThis.__quyen.includes(q), user: { role: 'owner', username: 'thu' } }) };`
-            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: () => treo, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
+            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: (_, ten) => (...d) => { globalThis.__goi.push([ten, ...d]); return treo(); }, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
       } }],
     });
     const mo = { exports: {} };
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
-    return { mod: mo.exports.mod, ve: (thay, quyen = null) => { try { return mo.exports.ve(thay, quyen); } catch (e) { return 'LỖI VẼ: ' + e.message; } } };
-  } catch (e) { return { loi: 'không dựng được DoiSoat.jsx: ' + String(e.message).slice(0, 300), mod: {}, ve: () => '' }; }
+    const chuNut = (p) => [].concat(p.children ?? []).join('');
+    return { mod: mo.exports.mod, ve: (thay, quyen = null) => { try { return mo.exports.ve(thay, quyen); } catch (e) { return 'LỖI VẼ: ' + e.message; } },
+      // bấm nút có chữ `chu` của lượt vẽ vừa rồi → { dat: các giá trị màn đặt vào trạng thái, goi: các lời gọi api } | null nếu không có nút đó
+      bam: (chu) => { const n = globalThis.__nut.find((p) => chuNut(p) === chu); if (!n?.onClick) return null;
+        globalThis.__dat = []; globalThis.__goi = []; n.onClick(); return { dat: [...globalThis.__dat], goi: [...globalThis.__goi] }; } };
+  } catch (e) { return { loi: 'không dựng được DoiSoat.jsx: ' + String(e.message).slice(0, 300), mod: {}, ve: () => '', bam: () => null }; }
 };
 // Kết quả Đối soát giả cho lượt vẽ — tên cách / người / ghi chú riêng (không trùng chữ có sẵn trong màn) để biết chữ lấy từ dữ liệu máy chủ.
 const KQ_MAN = () => ({ ket_qua: 'DO', kieu: 'ngay', tu: '2026-12-19', den: '2026-12-19', hom_nay: '2026-12-19', bat_bien: [], nhac_kho: 'nhắc kho thử',
@@ -300,7 +311,7 @@ async function main() {
     await caChan('A6b mở lại thiếu ghi chú', () => moLai(v.s1, { ghi_chu: ' ' }), 400, 'CAN_LY_DO');
     await caChan('A6c nhân viên mở lại', () => moLai(v.s1, {}, tkNv), 403);
     await caChan('A6d hành động lạ', () => moLai(v.s1, { hanh_dong: 'xoa' }), 400, 'TIEN_VE_HANH_DONG_SAI');
-    const ml = await moLai(v.s1);
+    const ml = await moLai(v.s1, { ghi_chu: '  Đánh dấu nhầm — khách chưa nhận ' + 'x'.repeat(250) + '  ' });   // 282 ký tự sau khi cắt trắng
     const sauMo = await doiSoat('ngay', hom);
     const d2 = dongCua(sauMo, v.s1);
     const so2 = await db.query('SELECT hanh_dong FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? ORDER BY id', [v.s1]).catch(() => []);
@@ -308,6 +319,9 @@ async function main() {
       la(ml, 201) && d2.nhom === 'do' && d2.l?.mo_ta.includes(`mở lại bởi ${chu.username}`) && d2.l?.mo_ta.includes('Đánh dấu nhầm — khách chưa nhận')
         && so2.map((x) => x.hanh_dong).join() === 'xu_ly,mo_lai' && d2.l?.xac_nhan_tay === v.p1.id && d2.l?.xu_ly === undefined,
       `${moTa(ml)} · nhóm ${d2.nhom} · ${so2.map((x) => x.hanh_dong).join()} · ${d2.l?.mo_ta?.slice(-90)}`);
+    const gcMo = (await db.queryOne("SELECT ghi_chu FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? AND hanh_dong = 'mo_lai'", [v.s1]))?.ghi_chu || '';
+    k('A6h ghi chú dài (282 ký tự sau khi cắt trắng) → lưu ĐÚNG 200 ký tự đầu, không còn khoảng trắng đầu',
+      gcMo.length === 200 && gcMo.startsWith('Đánh dấu nhầm — khách chưa nhận x'), `${gcMo.length} ký tự · "${gcMo.slice(0, 40)}"`);
     await caChan('A6f mở lại dòng CHƯA xử lý', () => moLai(v.s1), 409, 'TIEN_VE_CHUA_XU_LY');
     const xn2 = await xn();
     k('A12b (K5) đã mở lại → xác nhận tay tạo đơn chạy như cũ (200, phiên có đơn)', la(xn2, 200)
@@ -410,9 +424,21 @@ async function main() {
     const than = M.mod.thanXuLy ? [M.mod.thanXuLy({ su_kien: 5, hanh_dong: 'xu_ly', cach: 'khac', ghi_chu: 'gc', pin: '8642' }),
       M.mod.thanXuLy({ su_kien: 6, hanh_dong: 'mo_lai', cach: 'khac', ghi_chu: 'lý do', pin: '1357' })] : [];
     k('A11d thân gửi /reports/doi-soat/xu-ly mang mã báo, hành động, cách (chỉ khi xu_ly), ghi chú, PIN gõ vào',
-      JSON.stringify(than) === '[{"su_kien_id":5,"hanh_dong":"xu_ly","cach":"khac","ghi_chu":"gc","pin":"8642"},{"su_kien_id":6,"hanh_dong":"mo_lai","ghi_chu":"lý do","pin":"1357"}]'
-        && sach(doc(CLIENT, 'components', 'DoiSoat.jsx')).includes("ghi(thanXuLy(xl), xl.hanh_dong === 'xu_ly' ? 'Đã đánh dấu xử lý — tiền gốc không đổi' : 'Đã mở lại dòng', '/reports/doi-soat/xu-ly')"),
+      JSON.stringify(than) === '[{"su_kien_id":5,"hanh_dong":"xu_ly","cach":"khac","ghi_chu":"gc","pin":"8642"},{"su_kien_id":6,"hanh_dong":"mo_lai","ghi_chu":"lý do","pin":"1357"}]',
       JSON.stringify(than));
+    // Soát vòng 2: BẤM thật onClick của nút trong lượt vẽ — màn đặt gì vào hàng nhập, nút Ghi gửi gì tới đâu.
+    M.ve([[null, [KQ_MAN()]]]);
+    const bXl = M.bam('Đã xử lý'), bMl = M.bam('Mở lại');
+    const moHang = (b) => JSON.stringify(b?.dat.find((x) => x && typeof x === 'object') ?? null);
+    k('A11h bấm "Đã xử lý" (báo #5) → mở hàng nhập {su_kien 5, xu_ly, trống}; bấm "Mở lại" (báo #6) → {su_kien 6, mo_lai, trống}',
+      moHang(bXl) === '{"su_kien":5,"hanh_dong":"xu_ly","cach":"","ghi_chu":"","pin":""}' && moHang(bMl) === '{"su_kien":6,"hanh_dong":"mo_lai","cach":"","ghi_chu":"","pin":""}',
+      `${moHang(bXl)} / ${moHang(bMl)}`);
+    const gui = (xl) => { mo(xl); return JSON.stringify(M.bam('Ghi')?.goi ?? null); };
+    const gXl = gui({ su_kien: 5, hanh_dong: 'xu_ly', cach: 'cach_x', ghi_chu: 'gc thử', pin: '8642' });
+    const gMl = gui({ su_kien: 6, hanh_dong: 'mo_lai', cach: 'cach_x', ghi_chu: 'lý do thử', pin: '1357' });
+    k('A11i bấm "Ghi" → MỘT lời gọi api.post("/reports/doi-soat/xu-ly", thân đúng hàng nhập); mở lại không gửi cách',
+      gXl === '[["post","/reports/doi-soat/xu-ly",{"su_kien_id":5,"hanh_dong":"xu_ly","cach":"cach_x","ghi_chu":"gc thử","pin":"8642"}]]'
+        && gMl === '[["post","/reports/doi-soat/xu-ly",{"su_kien_id":6,"hanh_dong":"mo_lai","ghi_chu":"lý do thử","pin":"1357"}]]', `${gXl} / ${gMl}`);
     const h5 = M.ve([[null, [KQ_MAN()]], ['ngay', ['thang']]]);
     k('C2 màn Đối soát tháng vẽ hai dòng: "trừ do huỷ / hoàn đơn 5" ← diem.tru_huy, "trừ do đổi quà 20" ← diem.tru_doi_qua',
       h5.includes('trừ do huỷ / hoàn đơn 5<') && h5.includes('trừ do đổi quà 20<'), h5.includes('LỖI VẼ') ? h5.slice(0, 200) : '');
@@ -447,6 +473,18 @@ async function main() {
       la(c1, 200) && la(c2, 200) && await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [lech]) === 50000
         && await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [thieu]) === 7000,
       `${moTa(c1)} / ${moTa(c2)} · ${await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [lech])} / ${await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [thieu])}`);
+    // Soát vòng 2: từng vế của P25 — sổ tiền 0 nhưng ngăn thưởng / ngăn quà ≠ 0 vẫn là sổ lệch thật → tạo ví đúng số (Q4).
+    const chiThuong = '0952777008', chiQua = '0952777009';
+    for (const [sdt, thuong, qua] of [[chiThuong, 3000, 0], [chiQua, 0, 4000]]) {
+      await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, thuong, qua, payment_method, notes, created_by, created_at)
+        VALUES (?, 'adjust', 0, ?, ?, 'cash', 'DSXL_D4', 'thu', ?)`, [sdt, thuong, qua, getNow()]);
+    }
+    const e1 = await goi('POST', `/pos/wallets/${chiThuong}/reconcile`), e2 = await goi('POST', `/pos/wallets/${chiQua}/reconcile`);
+    const vi1 = await db.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [chiThuong]);
+    const vi2 = await db.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [chiQua]);
+    k('D4 (K5) chưa có ví, sổ tiền 0 mà ngăn thưởng 3.000 / ngăn quà 4.000 → vẫn tạo ví (thưởng 3.000 · quà 4.000), không bị P25 bỏ qua',
+      la(e1, 200) && la(e2, 200) && JSON.stringify(vi1) === '{"balance":0,"thuong":3000,"qua":0}' && JSON.stringify(vi2) === '{"balance":0,"thuong":0,"qua":4000}',
+      `${moTa(e1)} / ${moTa(e2)} · ${JSON.stringify(vi1)} / ${JSON.stringify(vi2)}`);
   });
 
   sv.close();
