@@ -1,0 +1,136 @@
+DONVI-1 (phần 1a) — bằng chứng đỏ (18.12.2026)
+
+Code GỐC: `git archive e9d3878 server cong_cu package.json` (mốc PHIEU — server/ chưa vá) bung ra thư mục nháp, chép bài thử ở 3e7ffb4 vào
+cong_cu/, nối node_modules. Lệnh: cd <bản gốc> && node cong_cu/thu_DONVI1a.js (bỏ mã màu khi chép). Chạy lại sau khi thêm D9, F1, F2, E3.
+
+## cong_cu/thu_DONVI1a.js — bài MỚI của việc này
+TRÊN CODE GỐC → ĐỎ: 2 đạt · 45 hỏng (thoát 1). Hai ca xanh trên gốc là ca "phải KHÔNG bị chặn" (K5): E1b phiên tiền mặt khi hộ 2, E2 phiên
+QR khi hộ 1. Các dòng đỏ:
+  ✗ A1 GET /pos/ho trên kho một hộ: đúng một hộ id 1 = các ô Thông tin quán đang có (tên hộ, MST, địa chỉ, người đại diện) — không phải điền lại  — HTTP 404 undefined
+  ✗ A1b hộ đang bán khi chỉ có một hộ = hộ 1 (mặc định)
+  ✗ B9 quán một hộ: lưu lịch có khung → 400 LICH_HO_MOT_HO; lưu lịch rỗng vẫn được (200 — K5)  — HTTP 404 | HTTP 404
+  ✗ A2a nhân viên thêm hộ → 403 CHI_CHU_QUAN  — HTTP 404
+  ✗ A2b chủ quán thêm hộ KHÔNG gõ PIN → 403 CAN_PIN_CHU_QUAN (không ăn lượt thử PIN)  — HTTP 404
+  ✗ A2c MST sai mẫu → 400 MST_SAI · A2d tên hộ trống → 400 TEN_HO_TRONG · A2e nơi cấp quá 150 ký tự → 400 QUA_DAI  — HTTP 404 | HTTP 404 | HTTP 404
+  ✗ A2f sai PIN → 400 PIN_CHU_QUAN_SAI; chưa hộ nào được ghi  — HTTP 404 · -1 hộ
+  ✗ A2 chủ quán + PIN thêm hộ → 200, hộ mới id 2, đọc lại đủ 7 ô, đang dùng; nhật ký Cài đặt có dòng "thêm hộ 2" (cửa ho_kd)  — HTTP 404 undefined
+  ✗ A3 bảng pos_ho_kd KHÔNG có cột khoá / bí mật (khoá cổng chỉ ở biến môi trường)  — []
+  ✗ A4 cửa Cài đặt chung KHÔNG ghi được lịch / đổi tay (lách PIN) → 403 KHOA_RIENG, khoá không được ghi  — HTTP 200 | HTTP 200
+  ✗ B1 11:59:59 → hộ 1  — undefined
+  ✗ B2 12:00:00 → hộ 2 (đúng 12:00 là của khung sau)  — undefined
+  ✗ B3 19:00:00 và 19:00:01 → hộ mặc định (giờ "Đến" của khung cuối không tính)  — undefined undefined undefined
+  ✗ B4 05:59:59 → hộ mặc định; 06:00:00 → hộ 1; mặc định đổi thành 2 thì 05:59:59 → 2  — undefined undefined
+  ✗ B11 lưu lịch không PIN → 403 CAN_PIN_CHU_QUAN; nhân viên → 403 CHI_CHU_QUAN  — HTTP 404 | HTTP 404
+  ✗ B5 khung hở 1 phút (12:00 → 12:01) → 400 LICH_HO_HO, câu nêu đúng giờ hở  — HTTP 404
+  ✗ B6 khung chồng 1 phút (11:59 < 12:00) → 400 LICH_HO_CHONG  — HTTP 404
+  ✗ B7 khung vắt qua nửa đêm (18:00–02:00) và khung rỗng (12:00–12:00) → 400 LICH_HO_QUA_DEM  — HTTP 404 | HTTP 404
+  ✗ B7b hộ không có → 400 HO_KHONG_DUNG; giờ sai dạng (6:00) → 400 LICH_HO_SAI  — HTTP 404 | HTTP 404
+  ✗ B10 nhập nguyên văn ví dụ phiếu "06:00–11:59 / 12:00–19:00" → 400 LICH_HO_HO với câu chỉ cách ghi (Q1: "Đến" của khung trước = "Từ" của khung sau)  — HTTP 404
+  ✗ B8 lịch đúng → 200; đọc lại đúng 2 khung; nhật ký Cài đặt có dòng ho_lich mới  — HTTP 404 undefined · nhật ký 1 → 1
+  ✗ A5 tắt hộ đang có trong lịch → 400 HO_DANG_DUNG (hộ vẫn bật)  — HTTP 404
+  ✗ A5b hộ 1 không sửa ở cửa này (sửa ở hộp Thông tin quán) → 400 HO_1_SUA_O_THONG_TIN_QUAN  — HTTP 404
+  ✗ A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới  — HTTP 404
+  ✗ C0 nhân viên không quyền Cài đặt → 403 · C1 không PIN → 403 CAN_PIN_CHU_QUAN · C2 sai PIN → 400 PIN_CHU_QUAN_SAI  — HTTP 404 | HTTP 404 | HTTP 404
+  ✗ C3 09:00 đúng PIN đổi sang hộ 2 → 200, hạn = 12:00:00 hôm nay (hết khung hộ 1); đơn tạo sau đó mang hộ 2; nhật ký có dòng ho_doi_tay  — HTTP 404 undefined · đơn hộ undefined
+  ✗ C3b 11:59:59 (đổi tay còn hạn) → đơn hộ 2  — undefined
+  ✗ C4 05:00 (ngoài khung) đổi sang hộ 2 → hạn tới đầu khung kế (06:00:00); 05:59:59 → hộ 2; 06:00:00 → về lịch (hộ 1)  — undefined · undefined undefined
+  ✗ C4b 20:00 (không còn khung nào trong ngày) → hạn = hết ngày (00:00:00 ngày mai)
+  ✗ C5 hai người cùng đổi tay (hộ 1 và hộ 2) cùng lúc → cả hai 200, nhật ký đủ 2 dòng, hộ đang bán = lần ghi sau (một trong hai, đúng hạn 19:00:00)  — HTTP 404 | HTTP 404 · {"ho":2,"het_luc":"2999-01-01T00:00:00"}
+  ✗ D1 đơn tiền mặt 11:59:59 → hộ 1; 12:00:00 → hộ 2  — undefined undefined
+  ✗ D2 phiên tạo 11:59:59 mang hộ 1 (QR · tiền mặt · CK tay)  — [null,null,null]
+  ✗ D2b thu lúc 12:00:01 (giờ đã là hộ 2) — webhook QR · chốt tiền mặt · xác nhận tay → cả ba đơn hộ 1 (theo phiên, không theo giờ chốt)  — HTTP 200 HTTP 200 HTTP 200 · [null,null,null]
+  ✗ D3 đơn App QR tạo 11:59:59, tiền về 12:00:01 → phiên hộ 1, đơn hộ 1  — HTTP 200 phiên undefined đơn undefined
+  ✗ D4 12:30 bán gói nạp (đơn) → hộ 2; nạp tay (dòng ví không đơn) → hộ 2  — HTTP 200 undefined · HTTP 200 {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ D4b đơn App QR tạo 11:58 rồi huỷ, tiền về 12:05 → cộng vào ví, dòng ví mang hộ của PHIÊN (hộ 1)  — HTTP 200 HTTP 200 {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ D5 phiên cũ (ho_id NULL — tạo trước nâng cấp) chốt lúc 12:10 (giờ hộ 2) → đơn hộ 1 (dữ liệu cũ một hộ), không lỗi  — HTTP 200 {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ D6 cùng lúc 12:00:02: chốt phiên (tạo 11:59:58) → hộ 1, đơn tiền mặt mới → hộ 2, hai báo tiền của một phiên QR → MỘT đơn hộ 1 (3 đơn mới)  — 3 đơn mới · undefined undefined undefined
+  ✗ D7 đơn sàn 11:59:59 → hộ 1; 12:00:00 → hộ 2  — HTTP 200 HTTP 200 · undefined undefined {"success":true,"order":{"id":16,"code":"ORD-20261218-GF0017","so_bill":"GF0017"}}
+  ✗ D8 không đơn nào thiếu hộ (mọi đơn tạo sau nâng cấp có ho_id 1 hoặc 2)  — {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ D9 phiên CK tay tạo 11:59 (hộ 1), hàng mất, xác nhận tay 12:00:30 → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ của PHIÊN (hộ 1)  — HTTP 400 · HET_HANG · Không đủ hàng: Lục Tân Khí. Còn: 0, cần: 1 {"vao_vi":30000} {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ E1 13:00 (hộ 2 đang bán) tạo phiên QR → 503 HO_CHUA_CAI_QR, không ghi phiên  — HTTP 200 · phiên 9→10
+  ✗ E3 13:00 đơn App QR (hộ 2) → 503 PAYOS_CHUA_CAU_HINH (mã hợp đồng sẵn có), không ghi phiên  — HTTP 200 · phiên 12→13
+  ✗ F1 khôi phục tệp có trang Cài đặt (máy đang bán) → 200, khoá khác về theo tệp, còn lịch / hộ mặc định / đổi tay GIỮ NGUYÊN giá trị đang dùng  — HTTP 200 · thử DV1A · [{"key":"ho_lich","value":"[{\"tu\":\"00:00\",\"den\":\"23:59\",\"ho\":2}]"}] → [{"key":"ho_doi_tay","value":"{\"ho\":2,\"het_luc\":\"2999-01-01T00:00:00\"}"},{"key":"ho_lich","value":"[]"},{"key":"ho_mac_dinh","value":"2"}]
+  ✗ F2 "Sao lưu toàn bộ" có trang Hộ kinh doanh (hộ 2); khôi phục trang đó vào máy đang bán → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, tên hộ không đổi  — HTTP 200 0 dòng · HTTP 200
+DONVI-1a: 2 đạt · 45 hỏng
+
+TRÊN CODE ĐÃ VÁ (cây làm việc sau 3e7ffb4) → XANH: DONVI-1a: 47 đạt · 0 hỏng
+
+### Vòng sửa 1 (soát độc lập KHÔNG ĐẠT) — bài thêm mục G (10 ca: G1, G3–G10), E1 đổi mã, chú thích dòng 13
+Bài ở c0f3d3e8 trên code GỐC e9d3878 (cùng cách bung như trên) → ĐỎ: DONVI-1a: 2 đạt · 54 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ E1 13:00 (hộ 2 đang bán) tạo phiên QR → 503 PAYOS_CHUA_CAU_HINH (cùng mã "cổng chưa cài"), lời nêu hộ; không ghi phiên  — HTTP 200 · phiên 9→10
+  ✗ E3 13:00 đơn App QR (hộ 2) → 503 PAYOS_CHUA_CAU_HINH (mã hợp đồng sẵn có, không 500 LOI_MAY_CHU), không ghi phiên  — HTTP 200 · phiên 12→13
+  ✗ G1 sửa hộ 2: nhân viên → 403 CHI_CHU_QUAN; chủ quán không PIN → 403 CAN_PIN_CHU_QUAN; địa chỉ không đổi (Q5)  — HTTP 404 | HTTP 404 · undefined
+  ✗ G3 hộ 3 là hộ mặc định (không có trong lịch) → tắt → 400 HO_DANG_DUNG, hộ vẫn bật  — HTTP 404 | HTTP 404 | HTTP 404
+  ✗ G4 hộ 3 đang được đổi tay để bán → tắt → 400 HO_DANG_DUNG, hộ vẫn bật  — HTTP 404 | HTTP 404
+  ✗ G5 hộ 3 hết dùng (không lịch, không mặc định, không đổi tay) → tắt được 200, đọc lại đang tắt (K5)  — HTTP 404
+  ✗ G6 đổi tay sang hộ không có (99) / hộ đang tắt (3) → 400 HO_KHONG_DUNG, không ghi đổi tay (không đơn nào mang hộ lạ)  — HTTP 404 | HTTP 404
+  ✗ G7 lưu lịch với hộ mặc định đang tắt → 400 HO_KHONG_DUNG, hộ mặc định giữ 1  — HTTP 404
+  ✗ G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1  — HTTP 404 · mặc định undefined
+  ✗ G9 server/index.js gắn ĐÚNG MỘT lần app.use('/api/pos/ho', require('./ho/duong')) TRƯỚC đường SPA (bài tự gắn đường nên phải đọc chỗ gắn thật)  — [] · SPA 206
+  ✗ G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại (không bán nhầm hộ 1)  — HTTP 200 · HTTP 200 · undefined · mặc định undefined
+DONVI-1a: 2 đạt · 54 hỏng
+Cùng bài trên code vòng 0 (HEAD c0f3d3e8, trước khi sửa vòng 1) → ĐỎ đúng ba lỗi người soát nêu: DONVI-1a: 53 đạt · 3 hỏng
+  ✗ E1 … — HTTP 503 · HO_CHUA_CAI_QR · Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — … · phiên 9→9
+  ✗ G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1  — HTTP 200 · mặc định 1
+  ✗ G10 khôi phục sổ tiền lên máy trống … — HTTP 200 · HTTP 200 · [] · mặc định 1
+Sau vòng sửa 1 (d449c7bb) → XANH: DONVI-1a: 56 đạt · 0 hỏng
+
+### Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT — thiếu ca phân biệt) — thêm A4c, B12, D9b, G6b; G10 xoá cả bảng hộ; mục G chạy ở 09:00 giả
+Bài ở bf4de8cf trên code GỐC e9d3878 (cùng cách bung như trên) → ĐỎ: DONVI-1a: 2 đạt · 58 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ A4c cửa Cài đặt chung KHÔNG đổi được hộ mặc định (ho_mac_dinh — lách PIN) → 403 KHOA_RIENG, giá trị không đổi  — HTTP 200 · undefined → 2
+  ✗ B12 lịch gửi NGƯỢC thứ tự (12:00–19:00 trước 06:00–12:00) → 200, đọc lại xếp theo giờ "Từ" (K5 — không chặn oan)  — HTTP 404 undefined
+  ✗ D9b phiên CK tay tạo 13:00 (hộ 2), hàng mất, xác nhận tay → HET_HANG, hoàn vào ví ĐÚNG số tiền, dòng ví mang hộ 2 (hộ của PHIÊN, không phải 1)  — … HTTP 400 · HET_HANG · … {"vao_vi":30000} {"loi":"SQLITE_ERROR: no such column: ho_id"}
+  ✗ G6b đổi tay sang hộ 99 + PIN SAI → 400 HO_KHONG_DUNG (kiểm hộ trước PIN), bộ đếm PIN sai KHÔNG tăng  — HTTP 404 · sai 0 → 0
+  ✗ G10 khôi phục sổ tiền lên máy trống (tệp toàn bộ + PIN, bảng hộ đã trống) → 200; lịch 2 khung + hộ mặc định 2 về theo tệp, hộ 2 có lại  — HTTP 200 · hộ trước -1 · HTTP 200 · undefined · mặc định undefined · pos_ho_kd: SQLITE_ERROR: no such table: pos_ho_kd
+DONVI-1a: 2 đạt · 58 hỏng
+Các ca mới chặn đúng lỗ người soát nêu — mỗi ca có một đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py, 57/57 BẮT):
+  VS-HOAN-TAY-HO-1 → ✗ D9b · VS-KHOA-RIENG-BO-MAC-DINH → ✗ A4c · VS-SO-TIEN-BO-BANG-HO → ✗ G10 · BV-DOI-TAY-KIEM-NGOAI → ✗ G6b · BV-LICH-XEP → ✗ B12
+Sau vòng sửa 2 (bf4de8cf, code 076c608f) → XANH: DONVI-1a: 60 đạt · 0 hỏng
+
+### Vòng sửa 3 (soát độc lập lần 3 KHÔNG ĐẠT — thiếu ca phân biệt) — thêm D10, G0, G7b, G7c, G8a; A5c đếm thêm dòng nhật ký
+Bài ở 4c279262 trên code GỐC e9d3878 (cùng cách bung) → ĐỎ: DONVI-1a: 2 đạt · 63 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI / ĐỔI:
+  ✗ A5c sửa địa chỉ hộ 2 (chủ quán + PIN) → 200, đọc lại thấy địa chỉ mới; nhật ký Cài đặt có ĐÚNG một dòng mới (ho:2 · dia_chi)  — HTTP 404 · nhật ký 0 → 0
+  ✗ D10 phiên tạo 18:55 (hộ 2), chốt 19:00:01 (giờ đó là hộ mặc định 1) — tiền mặt · CK tay → phiên hộ 2, đơn hộ 2 (theo phiên)  — [null,null] HTTP 200 HTTP 200 · [null,null]
+  ✗ G0 nhân viên không quyền Cài đặt xem danh sách hộ / lịch → 403 (GET cần manage_settings)  — HTTP 404
+  ✗ G7b bật lại hộ 3 đang tắt (chủ quán + PIN) → 200, đọc lại đang dùng (K5 — nút "Bật" không bị chặn)  — HTTP 404
+  ✗ G7c hộ 3 đang bán (đổi tay) tạo phiên QR → 503 PAYOS_CHUA_CAU_HINH, không ghi phiên (khoá QR là MỌI hộ ≠ 1, không chỉ hộ 2)  — HTTP 404 | HTTP 200 · phiên 16→17
+  ✗ G8a đổi hộ mặc định 1 → 2 qua PUT /lich → 200, nhật ký Cài đặt có ĐÚNG một dòng ho_mac_dinh mới  — HTTP 404 · nhật ký 1 → 1
+DONVI-1a: 2 đạt · 63 hỏng
+Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py): VS-CHOT-HO-1, VS-DON-PHIEN-1 → ✗ D10 · BV-NK-SUA-HO → ✗ A5c ·
+  BV-NK-MAC-DINH → ✗ G8a · VS-BAT-LAI-HO → ✗ G7b · BV-GET-QUYEN → ✗ G0 · VS-QR-CHI-HO-2 → ✗ G7c (cả 7 SỐNG trên code vòng 2 theo người soát vòng 3).
+Sau vòng sửa 3 (4c279262) → XANH: DONVI-1a: 65 đạt · 0 hỏng
+
+### Vòng sửa 4 (lần soát cuối chỉ còn lỗi NHẸ — LUAT §6.5, chat soát thay) — thêm B13, A5d, G0b
+Bài ở ee092155 chép vào cây gốc e9d3878 (scratchpad/goc1b, cùng cách bung) → ĐỎ: DONVI-1a: 2 đạt · 66 hỏng (2 ca xanh vẫn là E1b, E2). Các dòng đỏ MỚI:
+  ✗ B13 giờ "Đến" sai dạng (12:0) → 400 LICH_HO_SAI · "Đến" 24:00 → 400 LICH_HO_SAI · 25 khung → 400 LICH_HO_SAI · 24 khung liền nhau → 200 (ngay dưới trần)  — HTTP 404 | HTTP 404 | H…
+  ✗ A5d sửa hộ 2 thành tên toàn dấu cách → 400 TEN_HO_TRONG, tên giữ nguyên  — HTTP 404 · undefined → undefined
+  ✗ G0b quản lý có quyền Cài đặt (không phải chủ quán) → xem hộ 200; Đổi hộ ngay + PIN chủ quán → 200 (Q4 — không chỉ chủ quán, K5)  — HTTP 404 | HTTP 404
+DONVI-1a: 2 đạt · 66 hỏng
+Mỗi ca mới có đột biến ĐỎ TẤT ĐỊNH trên code đã vá (dot_bien.py, chạy theo tên — 9/9 BẮT, đối chứng 68 · 0):
+  VS-DOI-TAY-CHI-CHU, VS-GET-CHI-CHU → ✗ G0b (hai đột biến người soát cuối báo SỐNG) · BV-DEN-DANG, VS-MAU-GIO-24, BV-KHUNG-TOI-DA,
+  VS-KHUNG-TOI-DA-BANG → ✗ B13 · VS-SUA-TEN-RONG → ✗ A5d · VS-KHUNG-BIEN, VS-KHUNG-TU neo lại vào hàm chung khungLuc → ✗ B2.
+Sau vòng sửa 4 (ee092155) → XANH: DONVI-1a: 68 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DONVI1a.js: 68
+
+## cong_cu/thu_NDAPI1.js — bài CŨ, sửa đúng dòng danh sách trắng A2 (LUAT §6.7: số dòng index.js thêm so BẰNG, 36 → 37 cho dòng gắn /api/pos/ho)
+Bản GỐC của bài trên code MỚI → ĐỎ ở A2 ("thêm 37") — nên đây là bài sửa thường (§6.9), không thuộc "Bài thử cũ sửa".
+Bài MỚI (cc96205b) trên code GỐC: cd <kho> && node cong_cu/thu_NDAPI1.js --goc <bản gốc e9d3878: server/ + client/src/ từ git archive, .git nối về kho>
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 36
+89 đạt · 1 hỏng
+Bài MỚI trên code ĐÃ VÁ → 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+## cong_cu/thu_NHATKYCAIDAT1.js — bài CŨ (nhật ký Cài đặt), sửa ở vòng sửa 3 (người soát vòng 3 bắt: bài không nằm trong npm test)
+Bản GỐC của bài trên code MỚI → ĐỎ: NHATKY-CAIDAT-1: 81 đạt · 2 hỏng — T1o (ho/duong.js tự ghi pos_settings mà chưa xếp vào bảng cửa — do việc này)
+và T1j (routes/backup.js POST /restore: 2 — ĐỎ SẴN cả trên gốc e9d3878: 82 · 1, không do việc này). Đỏ trên code mới → bài sửa thường (§6.9).
+Sửa: bảng CUA thêm 'ho/duong.js' (4 cửa ghi), SO_DAU thêm 'routes/backup.js POST /restore': 2 (hai nhánh nhật ký loại trừ nhau: sổ tiền
+`return` / danh mục — cùng dạng packages DELETE /:id), T15 đọc thêm hằng TRUONG_HO của ho/duLieu.js (nkHo nối cột bằng ${…}).
+Bài MỚI (02c970c4) trên code GỐC e9d3878 (bài chép vào cây gốc như trên) → ĐỎ:
+  ✗ T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)  — ho/duong.js POST / · ho/duong.js PUT /lich · ho/duong.js PUT /:id · ho/duong.js POST /doi-tay
+  ✗ T15a mọi cột bộ chụp đọc (≥ 100 cột, có price · cach_co · display_name · tong_luot) đều có tên đời thường trong TEN_COT — cột mới thiếu tên → đỏ  — 125 cột · thiếu: <không thấy ho/duLieu.js>
+NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca
+Đột biến: BV-NK-TEN-COT-HO (bỏ tên ten_ho_kd khỏi TEN_COT) → ✗ T15a · BV-NK-DOI-TAY-DAU (POST /doi-tay không qua nk.ghi) → ✗ T1b.
+Bài MỚI trên code ĐÃ VÁ → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca
+Vòng sửa 4 (3bdfbea7): chỉ đổi NHÃN ca T1j (nêu cả backup POST /restore = 2 nhánh) — chạy lại: trên gốc e9d3878 → ĐỎ y như trên
+  (✗ T1c, ✗ T15a · NHATKY-CAIDAT-1: 81 đạt · 2 hỏng · tổng 83 ca); trên code đã vá → NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca.
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
