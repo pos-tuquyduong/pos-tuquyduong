@@ -17,6 +17,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PM, MK, RT = 'server/utils/pinManKhach.js', 'server/utils/manKhach.js', 'server/routes/man-khach.js'
 TH, MP, BH = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/ManPin.jsx', 'client/src/pages/BanHang/BanHangMoi.jsx'
 BP, MT, MG, API = 'client/src/pages/ManKhach/BanPhimPin.jsx', 'client/src/pages/ManKhach/ManThu.jsx', 'client/src/pages/ManKhach/MaGhep.jsx', 'client/src/utils/api.js'
+MC, NM = 'client/src/pages/ManKhach/ManChay.jsx', 'server/utils/nhipManKhach.js'
 BM = 'ban_mau_pos/ban_mau_pos.html'
 B, BB, BQ = 'cong_cu/thu_MANKHACH2c.js', 'ban_mau_pos/thu/thu_mankhach.js', 'cong_cu/thu_QUET2b.js'
 
@@ -26,7 +27,9 @@ LAY_KIEM = "if (!R || typeof luot !== 'string' || R.luot !== luot || R.nguoi !==
 DONG_KIEM = "if (R && typeof luot === 'string' && R.luot === luot && R.nguoi === nguoi) xoa(quayId);"
 P_MOI = "  if (P) return { ...goc, che_do: 'thu', thu: { ...(B?.cach === 'tai_khoan' ? await dungBuocThu(B) : { cach: 'tai_khoan' }), nhap_pin: P } };\n"
 CAM_ON = "  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };\n"
-NHAN = "if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { dong(); mo(); } }, nhip * 2); return; }"
+NHAN = "if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { laiNay = false; dong(); mo(); } }, nhip * 2); return; }"
+SONG = "(R.da_lay ? HAN_PIN_GIAY : SONG_GIAY)"
+MP_TAY = "useState(!manKhach || dat || !!batDauTay);"
 XN = "disabled={dang || pin.length !== DO_DAI_PIN} onClick={() => gui({ pin })}>Xác nhận</button>"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng hỏng, bài)
@@ -45,11 +48,14 @@ DOT_BIEN = [
                        "  const R = laySong(may.quay_id);\n  if (R && than?.huy === true && than.ma_luot === R.ma_luot) { R.huy = true; return { ok: true }; }\n", 1)], r'✗ G3 ', B),
   ('VS-TRA-PIN-CHO-MAN', [(PM, "  R.hen.unref?.();\n  return { ok: true };", "  R.hen.unref?.();\n  return { ok: true, pin: R.pin };", 1)], r'✗ B1a ', B),
   ('VS-KHONG-KIEM-DANG', [(PM, " || !DANG_PIN.test(than.pin)", '', 1)], r'✗ B12 ', B),
-  ('BV-KHONG-NHIP-CHAM', [(PM, "  if (bayMs() - truoc < NHIP_CHAM_MS) return loi(429, 'CHAM_QUA_NHANH', 'Chạm chậm lại một chút');\n", '', 1)], r'✗ B14 ', B),
+  ('BV-KHONG-NHIP-CHAM', [(PM, "  if (chamQuaNhanh(may.id)) return loi(429, 'CHAM_QUA_NHANH', 'Chạm chậm lại một chút');\n", '', 1)], r'✗ B14 ', B),
+  ('VS-NHIP-CHAM-NOI', [(NM, "< NHIP_CHAM_MS) return true;", "< 0) return true;", 1)], r'✗ B14 ', B),
   ('VS-LOG-PIN', [(PM, "  R.pin = than.pin;\n", "  R.pin = than.pin;\n  console.log('PIN man khach', than.pin);\n", 1)], r'✗ B8c ', B),
   ('BV-KHONG-HEN-GIO-XOA', [(PM, HEN, '', 1)], r'✗ B3a ', B),
   ('VS-HUY-KHONG-VE', [(PM, "if (R.huy) { xoa(quayId); return { huy: true }; }", "if (R.huy) { xoa(quayId); return { het: true }; }", 1)], r'✗ C4b ', B),
-  ('VS-R-SONG-MAI', [(PM, "if (R && bayMs() - R.luc > SONG_GIAY * 1000) {", "if (false) {", 1)], r'✗ F3 ', B),
+  ('VS-R-SONG-MAI', [(PM, "if (R && bayMs() - R.luc > " + SONG + " * 1000) {", "if (false) {", 1)], r'✗ F3 ', B),
+  ('VS-DA-LAY-CHET-SOM', [(PM, SONG, "SONG_GIAY", 1)], r'✗ C5c ', B),
+  ('VS-DA-LAY-SONG-MAI', [(PM, SONG, "(R.da_lay ? 1e9 : SONG_GIAY)", 1)], r'✗ C5c ', B),
   ('BV-QUAY-KHONG-CHO', [(PM, "typeof quayId !== 'string' || !await queryOne('SELECT id FROM pos_man_khach_quay WHERE id = ?', [quayId])", "typeof quayId !== 'string'", 1)], r'✗ B7c ', B),
   ('VS-BUOC-LA', [(PM, "if (!BUOC.includes(buoc))", "if (!buoc)", 1)], r'✗ B7b ', B),
   ('VS-LAI-MAT', [(PM, "lai: lai === true,", "lai: false,", 1)], r'✗ G1d ', B),
@@ -69,10 +75,25 @@ DOT_BIEN = [
   ('BV-NHAN-KHONG-MO-LAI', [(TH, NHAN, "if (viec === 'nhan') { nhan(r.kq.pin); return; }", 1)], r'✗ G8 ', B),
   ('VS-NHAN-MO-LAI-KHI-GUI', [(TH, NHAN, NHAN.replace("if (!dung && !dangGui())", "if (!dung)"), 1)], r'✗ A6b ', B),
   ('BV-DUNG-KHONG-DONG', [(TH, "return () => { dung = true; clearTimeout(h); dong(); };", "return () => { dung = true; clearTimeout(h); };", 1)], r'✗ A5 ', B),
+  ('VS-TAY-MAT-KHI-DUNG-LAI', [(TH, "tay: !!(truoc?.tay || moi.tay), ", "", 1)], r'✗ G10 ', B),
+  ('VS-MO-LAI-GIU-LAI', [(TH, "laiNay = false; dong(); mo();", "dong(); mo();", 1)], r'✗ G11 ', B),
   ('VS-HUY-THANH-TAY', [(TH, "if (viec === 'huy') { luot = null; huy(); return; }", "if (viec === 'huy') { luot = null; tay(); return; }", 1)], r'✗ C4 ', B),
   # ── quầy: ManPin.jsx · BanHangMoi.jsx · MaGhep.jsx · api.js ──
-  ('BV-MANPIN-KHONG-CHO', [(MP, "useState(!manKhach || dat);", "useState(true);", 1)], r'✗ A2 ', B),
-  ('VS-DAT-O-MAN-KHACH', [(MP, "useState(!manKhach || dat);", "useState(!manKhach);", 1)], r'✗ A3b ', B),
+  ('BV-MANPIN-KHONG-CHO', [(MP, MP_TAY, "useState(true);", 1)], r'✗ A2 ', B),
+  ('VS-DAT-O-MAN-KHACH', [(MP, MP_TAY, "useState(!manKhach || !!batDauTay);", 1)], r'✗ A3b ', B),
+  # ── vòng soát 1: chỗ nối ManPin (React giả chạy hiệu ứng) · giữ nhập tay · ManThu → ManChay → api ──
+  ('BV-MANPIN-KHONG-HIEU-UNG', [(MP, "useEffect(() => (tay ? undefined", "useEffect(() => (true ? undefined", 1)], r'✗ M1 ', B),
+  ('VS-NHAN-THANH-BO', [(MP, "nhan: (p) => moi.current.onXong(p)", "nhan: (p) => moi.current.onBo(p)", 1)], r'✗ M1 ', B),
+  ('VS-HUY-KHONG-BO', [(MP, "huy: () => moi.current.onBo()", "huy: () => {}", 1)], r'✗ M2 ', B),
+  ('BV-TAY-KHONG-BAO-CHA', [(MP, "const chonTay = () => { setTay(true); moi.current.onTay?.(); };", "const chonTay = () => { setTay(true); };", 1)], r'✗ M3 ', B),
+  ('BV-BAT-DAU-TAY', [(MP, MP_TAY, "useState(!manKhach || dat);", 1)], r'✗ M4 ', B),
+  ('BV-NUT-TAY-KHONG-NOI', [(MP, "onClick={chonTay}>Nhập trên máy này</button>", "onClick={() => {}}>Nhập trên máy này</button>", 1)], r'✗ M5 ', B),
+  ('BV-BH-KHONG-NHO-TAY', [(BH, "batDauTay={!!hoiPin.tay} ", "", 1)], r'✗ G12 ', B),
+  ('BV-DAT-KHONG-TAY', [(BH, ", sai: false, tay: true }));", ", sai: false }));", 1)], r'✗ G12 ', B),
+  ('VS-MANTHU-KHONG-NOI', [(MT, "onGui={onGuiPin}", "onGui={async () => {}}", 1)], r'✗ W1 ', B),
+  ('BV-MANCHAY-KHONG-GUI', [(MC, "try { await manKhachApi.guiPin(khoa, than); }", "try { await 0; }", 1)], r'✗ W2 ', B),
+  ('BV-MANCHAY-MAT-QUYEN', [(MC, "try { await manKhachApi.guiPin(khoa, than); } catch (e) {\n      if (MA_MAT_QUYEN.includes(e.code)) { matQuyen.current(); return; }\n",
+                             "try { await manKhachApi.guiPin(khoa, than); } catch (e) {\n", 1)], r'✗ W3 ', B),
   ('BV-KEY-KHONG-LAN', [(BH, "key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.lan}`}", "key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.loi}`}", 1)], r'✗ G1b ', B),
   ('VS-LAI-SUY-TU-LOI', [(BH, "lai={!!hoiPin.sai}", "lai={!!hoiPin.loi}", 1)], r'✗ G2 ', B),
   ('VS-MAN-KHACH-KHI-KHONG-GHEP', [(BH, "manKhach={coManKhach ? manKhach : null}", "manKhach={manKhach}", 1)], r'✗ F2b ', B),
