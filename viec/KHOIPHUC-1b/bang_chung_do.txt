@@ -27,6 +27,20 @@ Kết quả trên gốc: 7 đạt · 1 hỏng — đỏ đúng chỗ:
 Xanh trên gốc: A qua route thật đều 200; khôi phục 200; 40 trang B = A từng ô; đủ 13 loại dữ liệu mới, B = A; màn Đối soát ngày / tuần / tháng B = A.
 Sau vá: 8 đạt · 0 hỏng.
 
+Sau ghép main (c86a024a, DONVI-1a) — chạy lại 19.12 trên GỐC SAU GHÉP: doiSoat.js gốc (main không đổi file này) + backup.js hiện tại gỡ đúng hai
+chỗ vá của việc này (khối KHOANG_MA_SAU_KHOI_PHUC / dayMaKhach và dòng gọi — `diff` chỉ ra hai chỗ đó), chép tạm vào kho, chạy, `git checkout --` trả bản vá:
+- `thu_KHOIPHUC1b.js` (bản 10b97f4d): gốc 8 đạt · 10 hỏng (đúng 10 dòng ✗ như trên) · vá 18 đạt · 0 hỏng.
+- `thu_KHOIPHUC1b_dien_tap.js` (bản 4c2eee52 — thêm hộ kinh doanh 2 + lịch, đơn / phiên / ví gắn hộ): gốc 7 đạt · 1 hỏng
+  (✗ B kiểm sổ của khôi phục liệt kê ĐÚNG như màn Đối soát tháng của A … — màn A: đỏ [] · xem ["DC|…","XNT|…"]) · vá 8 đạt · 0 hỏng
+  (B = A thêm: hộ kinh doanh 2 1 · lịch hộ 1 · đơn hộ 2 7 · phiên hộ 2 2 · dòng ví hộ 2 1).
+
+SỐ CA cong_cu/thu_KHOIPHUC1_dien_tap.js: 26
+Bài cũ sửa theo chat Q4 (a) — LUAT §6.8 (hành vi duyệt đổi: khôi phục liệt kê đủ như màn Đối soát). Bản GỐC của bài (dòng 118 đòi "0 cần xem") chạy
+trên code mới: 24 đạt · 1 hỏng (✗ B1 … so_sach: 0 đỏ · 0 lệch cũ · 0 cần xem — can_xem [XNT …, DC …]) → không thuộc "## Bài thử cũ sửa" (§6.9).
+Bản mới (efcc513a) trên gốc sau ghép: 25 đạt · 1 hỏng —
+  ✗ 4 lượt gộp: khôi phục liệt kê ≥ 1 dòng cần xem XNT như màn Đối soát (có 0)
+Trên bản vá: 26 đạt · 0 hỏng (B1–B4 "cần xem chỉ thuộc XNT / DC" ✓, gộp 4 lượt có 1 XNT).
+
 Bài cũ đổi vì hành vi chủ quán duyệt (Q1 b: SO vào danh sách phép chung, chạy ở mọi kỳ) — bài SỬA thường (LUAT §6.7 / §6.8), bản mới đỏ trên gốc:
 SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
 Kết quả trên gốc (bản 6f66cc7): 36 đạt · 3 hỏng —
