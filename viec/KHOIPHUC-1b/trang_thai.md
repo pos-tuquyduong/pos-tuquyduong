@@ -658,3 +658,8 @@ trình, đuôi đầu ra RỖNG — đúng như hai lần trên (A13 `npm test` 
 A16 (mốc main), A17–A20: không báo đỏ. A13 `--day-du` trong cổng = CHƯA KIỂM ở máy mây; cổng PR trên GitHub là lần kiểm A13 thật.
 
 HEAD ĐÃ KIỂM: 25434ffd
+
+## Chat gộp — ghép main 3b34c168 (19.12)
+Chat POS ghép main (MANKHACH-2c) vào nhánh, không xung đột mã; dựng lại dist. Chạy lại sau ghép: thu_NHATKYCAIDAT1 83·0, thu_KHOIPHUC1b 21·0, thu_KHOIPHUC1b_dien_tap 8·0, thu_KHOIPHUC1_dien_tap 26·0, DOISOAT1 141·0, DOISOATNHANH 39·0, DONVI1a 69·0. SỐ CA khớp (so_ca.py).
+
+HEAD ĐÃ KIỂM: 94fc2d51
