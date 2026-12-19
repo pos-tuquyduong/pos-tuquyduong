@@ -29,7 +29,7 @@ P_MOI = "  if (P) return { ...goc, che_do: 'thu', thu: { ...(B?.cach === 'tai_kh
 CAM_ON = "  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };\n"
 NHAN = "if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { laiNay = false; dong(); mo(); } }, nhip * 2); return; }"
 SONG = "(R.da_lay ? HAN_PIN_GIAY : SONG_GIAY)"
-MP_TAY = "useState(!manKhach || dat || !!batDauTay);"
+MP_TAY = "const tay = !manKhach || dat || !!nhapTay;"
 XN = "disabled={dang || pin.length !== DO_DAI_PIN} onClick={() => gui({ pin })}>Xác nhận</button>"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng hỏng, bài)
@@ -79,17 +79,24 @@ DOT_BIEN = [
   ('VS-MO-LAI-GIU-LAI', [(TH, "laiNay = false; dong(); mo();", "dong(); mo();", 1)], r'✗ G11 ', B),
   ('VS-HUY-THANH-TAY', [(TH, "if (viec === 'huy') { luot = null; huy(); return; }", "if (viec === 'huy') { luot = null; tay(); return; }", 1)], r'✗ C4 ', B),
   # ── quầy: ManPin.jsx · BanHangMoi.jsx · MaGhep.jsx · api.js ──
-  ('BV-MANPIN-KHONG-CHO', [(MP, MP_TAY, "useState(true);", 1)], r'✗ A2 ', B),
-  ('VS-DAT-O-MAN-KHACH', [(MP, MP_TAY, "useState(!manKhach || !!batDauTay);", 1)], r'✗ A3b ', B),
+  ('BV-MANPIN-KHONG-CHO', [(MP, MP_TAY, "const tay = true;", 1)], r'✗ A2 ', B),
+  ('VS-DAT-O-MAN-KHACH', [(MP, MP_TAY, "const tay = !manKhach || !!nhapTay;", 1)], r'✗ A3b ', B),
   # ── vòng soát 1: chỗ nối ManPin (React giả chạy hiệu ứng) · giữ nhập tay · ManThu → ManChay → api ──
   ('BV-MANPIN-KHONG-HIEU-UNG', [(MP, "useEffect(() => (tay ? undefined", "useEffect(() => (true ? undefined", 1)], r'✗ M1 ', B),
   ('VS-NHAN-THANH-BO', [(MP, "nhan: (p) => moi.current.onXong(p)", "nhan: (p) => moi.current.onBo(p)", 1)], r'✗ M1 ', B),
   ('VS-HUY-KHONG-BO', [(MP, "huy: () => moi.current.onBo()", "huy: () => {}", 1)], r'✗ M2 ', B),
-  ('BV-TAY-KHONG-BAO-CHA', [(MP, "const chonTay = () => { setTay(true); moi.current.onTay?.(); };", "const chonTay = () => { setTay(true); };", 1)], r'✗ M3 ', B),
-  ('BV-BAT-DAU-TAY', [(MP, MP_TAY, "useState(!manKhach || dat);", 1)], r'✗ M4 ', B),
+  ('BV-TAY-KHONG-BAO-CHA', [(MP, "const chonTay = () => moi.current.onTay();", "const chonTay = () => {};", 1)], r'✗ M3 ', B),
+  ('BV-BAT-DAU-TAY', [(MP, MP_TAY, "const tay = !manKhach || dat;", 1)], r'✗ M4 ', B),
   ('BV-NUT-TAY-KHONG-NOI', [(MP, "onClick={chonTay}>Nhập trên máy này</button>", "onClick={() => {}}>Nhập trên máy này</button>", 1)], r'✗ M5 ', B),
-  ('BV-BH-KHONG-NHO-TAY', [(BH, "batDauTay={!!hoiPin.tay} ", "", 1)], r'✗ G12 ', B),
+  ('BV-BH-KHONG-NHO-TAY', [(BH, "nhapTay={!!hoiPin.tay} ", "", 1)], r'✗ G12 ', B),
   ('BV-DAT-KHONG-TAY', [(BH, ", sai: false, tay: true }));", ", sai: false }));", 1)], r'✗ G12 ', B),
+  # ── vòng soát 2: vòng đời ManPin (deps, hàm dọn) · vế "hỏi đều thì sống" · huỷ thôi phím ngay · bước mẹ không mang sai · key bàn phím ──
+  ('VS-HIEU-UNG-DEPS-RONG', [(MP, "})), [tay]);", "})), []);", 1)], r'✗ M5 ', B),
+  ('BV-KHONG-TRA-HAM-DUNG', [(MP, "useEffect(() => (tay ? undefined", "useEffect(() => void (tay ? undefined", 1)], r'✗ M6 ', B),
+  ('BV-LAY-KHONG-LAM-MOI', [(PM, "  R.luc = bayMs();\n  if (R.huy)", "  if (R.huy)", 1)], r'✗ F3c ', B),
+  ('VS-HUY-VAN-PHIM', [(PM, "return R && !R.huy ? {", "return R ? {", 1)], r'✗ C4c ', B),
+  ('VS-ME-MANG-SAI', [(BH, "i: hoiPin.i + 1, da, loi: '', sai: false }", "i: hoiPin.i + 1, da, loi: '' }", 1)], r'✗ G2b ', B),
+  ('BV-BANPHIM-KHONG-KEY', [(MT, "<BanPhimPin key={thu.nhap_pin.ma_luot} ", "<BanPhimPin ", 1)], r'✗ W1b ', B),
   ('VS-MANTHU-KHONG-NOI', [(MT, "onGui={onGuiPin}", "onGui={async () => {}}", 1)], r'✗ W1 ', B),
   ('BV-MANCHAY-KHONG-GUI', [(MC, "try { await manKhachApi.guiPin(khoa, than); }", "try { await 0; }", 1)], r'✗ W2 ', B),
   ('BV-MANCHAY-MAT-QUYEN', [(MC, "try { await manKhachApi.guiPin(khoa, than); } catch (e) {\n      if (MA_MAT_QUYEN.includes(e.code)) { matQuyen.current(); return; }\n",
