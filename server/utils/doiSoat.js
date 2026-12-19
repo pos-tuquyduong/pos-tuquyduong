@@ -1,9 +1,11 @@
 /**
  * ĐỐI SOÁT (DOI-SOAT-1) — chạy các bất biến sổ sách của giả lập (cong_cu/gia_lap/bat_bien.js, MỘT bản — chủ quán chốt 18.10) trên
- * dữ liệu THẬT, chỉ ĐỌC. Màn hình chỉ BÁO, không bao giờ tự sửa số. Hàm ghi duy nhất là `ghiMoi` (một dòng vào pos_doi_soat_ghi).
+ * dữ liệu THẬT, chỉ ĐỌC. Màn hình chỉ BÁO, không bao giờ tự sửa số. Hàm ghi duy nhất của file này là `ghiMoi` (một dòng vào pos_doi_soat_ghi);
+ * đánh dấu "Đã xử lý" / "Mở lại" dòng tiền về ghi ở utils/tienVeDaXuLy.js (DOISOAT-XULY-1) — file này chỉ đọc sổ đó.
  *
  * Ba nhóm dòng lệch: `do` (đỏ) · `can_xem` (vàng — bất biến so với trạng thái HIỆN TẠI nên có thể oan) · `cu` (vàng — dòng cũ hơn
- * ngày bản vá tương ứng có hiệu lực, `AP_DUNG_TU`). Kết quả XANH khi `do` rỗng và két không chênh.
+ * ngày bản vá tương ứng có hiệu lực, `AP_DUNG_TU`), cộng nhóm `da_xu_ly` (xám — dòng CK chủ quán đã đánh dấu xử lý, xepDong). Kết quả XANH khi
+ * `do` rỗng và két không chênh.
  * Bất biến trả chuỗi (không có ngày) nên ngày suy từ chữ mô tả bằng bảng KHOA riêng từng bất biến; dòng không suy được ngày thì
  * ĐỎ ở mọi kỳ (không bao giờ ẩn một lệch). Ngày = sự việc MỚI NHẤT của đối tượng (lệch mới trên đơn cũ không thành "LỆCH CŨ").
  * Đổi chữ mô tả trong bat_bien.js thì cập nhật KHOA — bài thử C4 canh từng bất biến.
@@ -18,6 +20,7 @@ const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift 
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền ở ngày bán, hoàn trả theo ngày hoàn
 const kenhDuLieu = require('../kenh/duLieu');   // KENH-1b: sổ "sàn đã chuyển" (đọc — một hàm với báo cáo kênh)
 const kenhTinh = require('../kenh/tinh');
+const { CACH_XU_LY, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -172,7 +175,8 @@ async function tongHop(tu, den) {
     tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(COALESCE(balance_amount, 0) + COALESCE(parent_balance_amount, 0)), 0) AS n FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru
+    chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru,
+      COALESCE(-SUM(CASE WHEN points < 0 AND type = 'redeem' THEN points END), 0) AS tru_doi_qua
       FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     // HOAN-TIEN-2 (soát vòng 2): dòng ví 'refund' của khoản hoàn "vào tài khoản" có duyệt (đã ở dòng hoan_tien.vao_vi cùng ngày) trừ ra — đơn hoàn một phần
@@ -248,7 +252,8 @@ async function tongHop(tu, den) {
         WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
     [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
   ]);
-  return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
+  return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru),
+      tru_huy: so(diem[0].tru) - so(diem[0].tru_doi_qua), tru_doi_qua: so(diem[0].tru_doi_qua) },   // DOISOAT-XULY-1: tách ô trừ — đổi quà ('redeem') / còn lại (huỷ, hoàn đơn); tổng không đổi
     hoan_tien: (({ tien_mat: a, chuyen_khoan: b, vao_vi: c, so_khoan: d }) => ({ tien_mat: so(a), chuyen_khoan: so(b), vao_vi: so(c), so_khoan: so(d) }))(JSON.parse(huy[0].hoan_tien)),   // HOAN-TIEN-2
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
@@ -414,11 +419,16 @@ async function phepDenLe(q) {
 // Báo không thuộc phiên nào (vd payOS thử URL, khách sửa nội dung CK SePay) và một khoản báo qua hai cổng (đơn đã có, KHÔNG hoàn — hoặc phiên App mà máy không tự cộng ví, Q6 B) → CẦN XEM. Nguồn suy từ khoá (SePay 'sepay:<id giao dịch>', Tingee 'tingee:<mã giao dịch>' — congCuaKhoa). `luc` ghi bằng getNow (giờ VN).
 // CK-NOIDUNG-1: 'vao_vi' (tiền về muộn của đơn App đã tự cộng vào ví khách — Q1b) → CẦN XEM. Tiền về muộn của phiên QUẦY mà sau đó đã xác nhận
 // tay (đơn đã tạo, đúng số tiền — Q1a) → CẦN XEM; còn chưa xác nhận → ĐỎ kèm `xac_nhan_tay` = mã phiên (màn Đối soát hiện nút cho người có quyền).
+// DOISOAT-XULY-1: mỗi dòng báo (cả dòng `tay:<phiên>`) kèm `su_kien` = mã báo (nút "Đã xử lý" của chủ quán). Dòng mới nhất của sổ pos_tien_ve_xu_ly
+// là 'xu_ly' → `xu_ly` { cach, cach_ten, ghi_chu, nguoi, luc } (xepDong xếp vào nhóm da_xu_ly, không còn ĐỎ), bỏ `xac_nhan_tay`; là 'mo_lai' → về
+// nhóm cũ, mô tả nối "mở lại bởi …". Dòng "ghi tiền vượt" (theo phiên, không theo một báo) không có nút (chủ quán Q5).
 const LY_DO_MUON = ['tiền về sau khi QR hết hạn', 'phiên đang huy lúc tiền về', 'phiên đang cho lúc tiền về'];
 async function phepTienVe(q) {
   const ds = await q(`SELECT s.id, s.khoa, s.ma_payos, s.so_tien, s.ket_qua, s.ly_do, s.luc, p.id AS phien_id, p.trang_thai AS p_tt, p.nguon AS p_nguon,
-      p.con_lai AS p_con_lai, p.order_id AS p_don, EXISTS (SELECT 1 FROM pos_don_app a WHERE a.phien_id = p.id) AS p_app
+      p.con_lai AS p_con_lai, p.order_id AS p_don, EXISTS (SELECT 1 FROM pos_don_app a WHERE a.phien_id = p.id) AS p_app,
+      x.hanh_dong AS x_hd, x.cach AS x_cach, x.ghi_chu AS x_ghi_chu, x.nguoi AS x_nguoi, x.luc AS x_luc
     FROM pos_payos_su_kien s LEFT JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos'
+      LEFT JOIN pos_tien_ve_xu_ly x ON x.id = ${SQL_MOI_NHAT}
     WHERE s.ket_qua IN ('chua_khop', 'khong_phien', 'vao_vi')`);
   const nguon = (r) => { const c = congCuaKhoa(r.khoa);
     return c === 'payos' ? `payOS mã ${r.ma_payos}` : `${TEN_CONG[c]} giao dịch ${String(r.khoa).slice(c.length + 1)}, mã ${r.ma_payos ?? '—'}`; };
@@ -436,10 +446,12 @@ async function phepTienVe(q) {
     const muon = r.ket_qua === 'chua_khop' && LY_DO_MUON.some((c) => String(r.ly_do || '').startsWith(c));
     const daTay = muon && r.p_tt === 'da_thu' && r.p_nguon === 'tay' && Number(r.so_tien) === Number(r.p_con_lai);
     const choTay = muon && !r.p_don && !r.p_app && ['cho', 'huy'].includes(r.p_tt);
-    return { ngay: r.luc || null, ...(choTay ? { xac_nhan_tay: r.phien_id } : {}),
+    const xuLy = r.x_hd === 'xu_ly' ? { cach: r.x_cach, cach_ten: CACH_XU_LY[r.x_cach] || r.x_cach, ghi_chu: r.x_ghi_chu, nguoi: r.x_nguoi, luc: r.x_luc } : null;
+    const moLai = r.x_hd === 'mo_lai' ? ` — mở lại bởi ${r.x_nguoi} lúc ${String(r.x_luc).replace('T', ' ')}: ${r.x_ghi_chu}` : '';
+    return { ngay: r.luc || null, su_kien: Number(r.id), ...(xuLy ? { xu_ly: xuLy } : choTay ? { xac_nhan_tay: r.phien_id } : {}),
       canXem: r.ket_qua !== 'chua_khop' || daTay || [LY_DO_HAI_CONG, LY_DO_TK_KHAC].some((c) => String(r.ly_do || '').includes(c)),
       mo_ta: `${nguon(r)}: về ${tien(r.so_tien)} ` + (r.ket_qua === 'khong_phien' ? `không thuộc phiên nào${r.ly_do ? ` — ${r.ly_do}` : ''}`
-        : r.ket_qua === 'vao_vi' ? r.ly_do : `chưa khớp đơn — ${r.ly_do}${daTay ? ' — đã xác nhận tay sau' : ''}`) + ` (báo #${r.id})` };
+        : r.ket_qua === 'vao_vi' ? r.ly_do : `chưa khớp đơn — ${r.ly_do}${daTay ? ' — đã xác nhận tay sau' : ''}`) + `${moLai} (báo #${r.id})` };
   })];
 }
 
@@ -483,7 +495,7 @@ async function phepSuaTay(q) {
   ...doi.map((r) => ({ ngay: r.luc || null, canXem: true, mo_ta: `đơn ${r.code}: ${r.noi_dung} — bởi ${r.nguoi} (nhật ký #${r.id})` }))];
 }
 
-// D2 = I8 cho đơn mua thẻ / gói / lấy từ gói: chỉ gắn nhãn (không viết phép mới — chủ quán chốt giữ floor(total/per))
+// D2 = I8 cho đơn mua thẻ / gói / lấy từ gói: chỉ gắn nhãn (không viết phép mới — I8 đã tính điểm theo tiền thật, DIEM-THAT-1)
 async function ganNhanD2(dong) {
   const ma = [...new Set(Object.values(dong).flat().filter((l) => l.bat_bien === 'I8').map((l) => /^đơn (\S+): /.exec(l.mo_ta)?.[1]).filter(Boolean))];
   for (let i = 0; i < ma.length; i += 400) {
@@ -504,13 +516,14 @@ async function chayDoiSoat({ kieu, ngay, tinHieu } = {}, boBatBien = batBien()) 
   return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien));
 }
 
-// Xếp MỘT dòng lệch vào nhóm do / can_xem / cu. ky = { tu, den } lọc theo kỳ (màn Đối soát); ky = null: toàn sổ (khôi phục sổ tiền).
-function xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky) {
+// Xếp MỘT dòng lệch vào nhóm do / can_xem / cu / da_xu_ly. ky = { tu, den } lọc theo kỳ (màn Đối soát); ky = null: toàn sổ (khôi phục sổ tiền).
+// daXuLy (DOISOAT-XULY-1): dòng chủ quán đã đánh dấu xử lý → nhóm da_xu_ly, KHÔNG BAO GIỜ đỏ — MỘT vị từ cho mọi nơi đọc nhóm ĐỎ (chủ quán chốt).
+function xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky, daXuLy = false) {
   const n10 = ngayDong ? String(ngayDong).slice(0, 10) : null;
   const troi = !gop && !n10;   // không rõ ngày: ĐỎ ở mọi kỳ
   if (ky && !gop && phamVi === 'ky' && n10 && (n10 < ky.tu || n10 > ky.den)) return null;
   const apDung = AP_DUNG_TU[ten];
-  const nhom = n10 && apDung && n10 < apDung ? 'cu' : !troi && canXemTen ? 'can_xem' : 'do';
+  const nhom = daXuLy ? 'da_xu_ly' : n10 && apDung && n10 < apDung ? 'cu' : !troi && canXemTen ? 'can_xem' : 'do';
   return { nhom, dong: { bat_bien: ten, mo_ta: moTa, ngay: n10, pham_vi: gop || phamVi === 'toan_so' ? 'toan_so' : 'ky' } };
 }
 
@@ -535,10 +548,10 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   const t0 = Date.now();
   const ctx = { thuc: true };
   const bangBB = [];
-  const dong = { do: [], can_xem: [], cu: [] };
-  const dem = { do: 0, can_xem: 0, cu: 0 };
+  const dong = { do: [], can_xem: [], cu: [], da_xu_ly: [] };
+  const dem = { do: 0, can_xem: 0, cu: 0, da_xu_ly: 0 };
   const them = (nhom, x) => { dem[nhom]++; if (dong[nhom].length < TRAN_DONG) dong[nhom].push(x); };
-  const xep = (ten, moTa, ngayDong, phamVi, gop, canXemTen) => xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky);
+  const xep = (ten, moTa, ngayDong, phamVi, gop, canXemTen, daXuLy) => xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky, daXuLy);
   for (const ten of Object.keys(boBatBien)) {
     if (BO_QUA[ten]) { bangBB.push({ ten, trang_thai: 'bo', ly_do: BO_QUA[ten] }); continue; }
     await buoc(l, ten, async () => {
@@ -555,9 +568,10 @@ async function chayLuot(l, kieu, ky, boBatBien) {
     await buoc(l, ten, async () => {
       bangBB.push({ ten, pham_vi: 'ky', trang_thai: 'day_du' });
       for (const d of await phep(chiDoc)) {
-        const x = xep(ten, d.mo_ta, d.ngay, 'ky', false, d.canXem);
-        if (x && d.xac_nhan_tay) x.dong.xac_nhan_tay = d.xac_nhan_tay;
-        if (x) them(x.nhom, x.dong);
+        const x = xep(ten, d.mo_ta, d.ngay, 'ky', false, d.canXem, !!d.xu_ly);
+        if (!x) continue;
+        for (const t of ['su_kien', 'xu_ly', 'xac_nhan_tay']) if (d[t] !== undefined) x.dong[t] = d[t];
+        them(x.nhom, x.dong);
       }
     });
   }
@@ -591,7 +605,8 @@ async function chayLuot(l, kieu, ky, boBatBien) {
     }
   }
   if (kieu === 'thang') kq.nhac_kho = NHAC_KHO;
-  kq.do = dong.do; kq.can_xem = dong.can_xem; kq.cu = dong.cu;
+  kq.do = dong.do; kq.can_xem = dong.can_xem; kq.cu = dong.cu; kq.da_xu_ly = dong.da_xu_ly;
+  kq.cach_xu_ly = CACH_XU_LY;
   kq.so_luong = dem;
   kq.ket_qua = dem.do > 0 ? 'DO' : 'XANH';
   console.log(`[DOISOAT] ${kieu} ${ky.tu} · ${Date.now() - t0}ms · ${l.cau} câu`);   // GIAO-3 D4: đo trên Render thật (F-LOI-1); câu của RIÊNG lượt này
