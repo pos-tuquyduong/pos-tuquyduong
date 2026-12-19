@@ -57,6 +57,50 @@ const kySepay = (than, ts) => 'sha256=' + crypto.createHmac('sha256', SP.khoa).u
 const PIN_CQ = '8642';
 const NHOM = ['do', 'can_xem', 'cu', 'da_xu_ly'];
 
+// VẼ THẬT DoiSoat.jsx (khuôn veTep của thu_KENH1b): esbuild + React thật + react-dom/server. Thay utils/api (hàm treo — lượt vẽ máy chủ không chạy
+// useEffect) và contexts/AuthContext (quyền theo `quyen`; null = mọi quyền). `thay` = [[giá trị khởi tạo, [giá trị lần 1, lần 2…]], …]: lời gọi
+// useState(<giá trị khởi tạo>) lần lượt nhận các giá trị đó (vd null → [kq, hàng nhập đang mở]; 'ngay' → ['thang']).
+const veMan = async () => {
+  const js = JSON.stringify;
+  try {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const REACT = require.resolve('react', { paths: [path.join(GOC, 'client')] });
+    const tenApi = [...fs.readFileSync(path.join(CLIENT, 'utils', 'api.js'), 'utf8').matchAll(/^export (?:const|function|async function) (\w+)/gm)].map((m) => m[1]);
+    const kq = await esbuild.build({
+      stdin: { contents: `import * as M from ${js(path.join(CLIENT, 'components', 'DoiSoat.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server';
+        import { createElement } from 'react'; export const mod = M;
+        export const ve = (thay, quyen) => { globalThis.__thay = thay.map(([g, ds]) => [g, [...ds]]); globalThis.__quyen = quyen;
+          try { return renderToStaticMarkup(createElement(M.default, {})); } finally { globalThis.__thay = []; } };`,
+      resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+      define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+      plugins: [{ name: 'gia', setup(b) {
+        b.onResolve({ filter: /^react$/ }, (a) => (a.importer.startsWith(CLIENT) ? { path: 'react', namespace: 'gia' } : undefined));
+        b.onResolve({ filter: /utils\/api(\.js)?$|contexts\/AuthContext(\.jsx?)?$/ }, (a) => ({ path: a.path, namespace: 'gia' }));
+        b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ loader: 'js', resolveDir: path.join(GOC, 'client'), contents: a.path === 'react'
+          ? `const R = require(${js(REACT)}); module.exports = { ...R, useState: (v) => { const t = (globalThis.__thay || []).find(([g, ds]) => g === v && ds.length);
+              return t ? R.useState(t[1].shift()) : R.useState(v); } };`
+          : /AuthContext/.test(a.path)
+            ? `module.exports = { useAuth: () => ({ hasPermission: (q) => !globalThis.__quyen || globalThis.__quyen.includes(q), user: { role: 'owner', username: 'thu' } }) };`
+            : `const treo = () => new Promise(() => {}); const doi = new Proxy(function () {}, { get: () => treo, apply: treo }); module.exports = { ${tenApi.map((n) => `${n}: doi`).join(', ')} };` }));
+      } }],
+    });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    return { mod: mo.exports.mod, ve: (thay, quyen = null) => { try { return mo.exports.ve(thay, quyen); } catch (e) { return 'LỖI VẼ: ' + e.message; } } };
+  } catch (e) { return { loi: 'không dựng được DoiSoat.jsx: ' + String(e.message).slice(0, 300), mod: {}, ve: () => '' }; }
+};
+// Kết quả Đối soát giả cho lượt vẽ — tên cách / người / ghi chú riêng (không trùng chữ có sẵn trong màn) để biết chữ lấy từ dữ liệu máy chủ.
+const KQ_MAN = () => ({ ket_qua: 'DO', kieu: 'ngay', tu: '2026-12-19', den: '2026-12-19', hom_nay: '2026-12-19', bat_bien: [], nhac_kho: 'nhắc kho thử',
+  tien: { vi: { nap: 0, chi: 0 }, diem: { cong: 30, tru: 25, tru_huy: 5, tru_doi_qua: 20 } },
+  do: [{ bat_bien: 'CK', mo_ta: 'dòng đỏ có báo (báo #5)', ngay: '2026-12-19', pham_vi: 'ky', su_kien: 5 },
+    { bat_bien: 'CK', mo_ta: 'phiên #9 ghi tiền vượt', ngay: '2026-12-19', pham_vi: 'ky' }],
+  can_xem: [], cu: [],
+  da_xu_ly: [{ bat_bien: 'CK', mo_ta: 'dòng đã xử lý (báo #6)', ngay: '2026-12-19', pham_vi: 'ky', su_kien: 6,
+    xu_ly: { nguoi: 'chu_thu', luc: '2026-12-19T10:00:00', cach: 'cach_z', cach_ten: 'Cách thử Z', ghi_chu: 'ghi chú thử Q' } }],
+  so_luong: { do: 2, can_xem: 0, cu: 0, da_xu_ly: 1 }, cach_xu_ly: { cach_x: 'Cách thử X', cach_y: 'Cách thử Y' } });
+const dem = (s, chu) => s.split(chu).length - 1;
+
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -178,6 +222,7 @@ async function main() {
     await caChan('A4f nhân viên (không có quyền Chỉnh số dư)', () => xuLy(v.s1, {}, tkNv), 403);
     await caChan('A4g quản lý (mặc định không có quyền Chỉnh số dư)', () => xuLy(v.s1, {}, tkQl), 403);
     await caChan('A4h thiếu PIN', () => xuLy(v.s1, { pin: undefined }), 400, 'PIN_CHU_QUAN_SAI');
+    await caChan("A4i cách không phải chuỗi (['khac'])", () => xuLy(v.s1, { cach: ['khac'] }), 400, 'TIEN_VE_CACH_SAI');
     await moKhoaPin();
 
     const b0 = await bamTien();
@@ -221,6 +266,17 @@ async function main() {
     k('A12a báo tiền về của phiên đã "Đã xử lý" → xác nhận tay tạo đơn bị chặn 409 TIEN_VE_DA_XU_LY, không có đơn',
       la(c, 409, 'TIEN_VE_DA_XU_LY') && await so('SELECT COUNT(*) AS n FROM pos_orders') === donTruoc && !(await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p1.id]))?.order_id,
       moTa(c));
+    // A12c (LUAT §5) — chủ quán đánh dấu XEN GIỮA lúc kiểm sớm và lúc chốt: trigger ghi dòng "xu_ly" đúng lúc câu chốt phiên chạy (trong giao dịch
+    // chốt) → kiểm lại TRONG giao dịch phải huỷ cả giao dịch: 409, không đơn, phiên không da_thu (dòng của trigger cùng rollback).
+    const m4 = await phienMuon();
+    await db.run(`CREATE TRIGGER thu_dsxl1_dua AFTER UPDATE OF trang_thai ON pos_phien_thanh_toan WHEN NEW.id = ${Number(m4.p.id)} AND NEW.trang_thai = 'da_thu'
+      BEGIN INSERT INTO pos_tien_ve_xu_ly (su_kien_id, hanh_dong, cach, ghi_chu, nguoi, luc) VALUES (${Number(m4.s.id)}, 'xu_ly', 'hoan_ngoai_may', 'đánh dấu xen giữa', 'nguoi_khac', '2026-01-01T00:00:00'); END`);
+    const dua = await goi('POST', `/pos/thanh-toan/phien/${m4.p.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
+    await db.run('DROP TRIGGER IF EXISTS thu_dsxl1_dua');
+    const p4 = await db.queryOne('SELECT trang_thai, order_id FROM pos_phien_thanh_toan WHERE id = ?', [m4.p.id]);
+    k('A12c đánh dấu xen giữa kiểm sớm và câu chốt (trigger trong giao dịch) → 409 TIEN_VE_DA_XU_LY, không đơn, phiên chưa chốt',
+      m4.s.ket_qua === 'chua_khop' && la(dua, 409, 'TIEN_VE_DA_XU_LY') && !p4?.order_id && p4?.trang_thai !== 'da_thu' && await soDongXL(m4.s.id) === 0,
+      `${m4.s.ket_qua} · ${moTa(dua)} · ${JSON.stringify(p4)} · ${await soDongXL(m4.s.id)} dòng`);
 
     // A6 — mở lại
     await caChan('A6a mở lại sai PIN', () => moLai(v.s1, { pin: '1111' }), 400, 'PIN_CHU_QUAN_SAI');
@@ -305,25 +361,45 @@ async function main() {
     const dm = th.tien?.diem || {};
     k('C1 tháng 03.2027: huỷ đơn 5 điểm + đổi quà 20 điểm → trừ do huỷ / hoàn 5 · trừ do đổi quà 20 · tổng trừ 25 · cộng 30 (số tính tay)',
       dm.tru_huy === 5 && dm.tru_doi_qua === 20 && dm.tru === 25 && dm.cong === 30, JSON.stringify(dm));
-    const man = sach(doc(CLIENT, 'components', 'DoiSoat.jsx'));
-    k('C2 màn Đối soát (tháng) vẽ hai dòng: "trừ do huỷ / hoàn đơn" ← diem.tru_huy, "trừ do đổi quà" ← diem.tru_doi_qua',
-      /trừ do huỷ \/ hoàn đơn \{\(t\.diem\.tru_huy \|\| 0\)/.test(man) && /trừ do đổi quà \{\(t\.diem\.tru_doi_qua \|\| 0\)/.test(man));
     const ds = doc(MAY_CHU, 'utils', 'doiSoat.js');
     k('C3 doiSoat.js: chú thích cũ "chủ quán chốt giữ floor(total/per)" đã sửa (I8 tính theo tiền thật — DIEM-THAT-1)',
       ds.length > 0 && !ds.includes('giữ floor(total/per)') && /D2 = I8[^\n]*DIEM-THAT-1/.test(ds));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[A11] màn Đối soát (đọc mã nguồn client/src)');
+  muc('[A11 · C2] màn Đối soát — VẼ THẬT DoiSoat.jsx (esbuild + React, dữ liệu giả)');
   await chay('A11', async () => {
-    const man = sach(doc(CLIENT, 'components', 'DoiSoat.jsx'));
-    k("A11a nhóm thứ tư ['da_xu_ly', 'ĐÃ XỬ LÝ …'] trong danh sách nhóm", /\['da_xu_ly', 'ĐÃ XỬ LÝ/.test(man));
-    k('A11b dòng đã xử lý hiện "Đã xử lý bởi {…nguoi} lúc {…luc} — {…cach_ten} — {…ghi_chu}"',
-      /Đã xử lý bởi \{l\.xu_ly\.nguoi\} lúc \{[^}]*l\.xu_ly\.luc[^}]*\} — \{l\.xu_ly\.cach_ten\} — \{l\.xu_ly\.ghi_chu\}/.test(man));
-    k("A11c nút chỉ khi có su_kien VÀ quyền Chỉnh số dư (hasPermission('adjust_balance')); chữ nút Đã xử lý / Mở lại",
-      /const duocXuLy = hasPermission\('adjust_balance'\)/.test(man) && /\{l\.su_kien && duocXuLy && \(/.test(man) && /\{l\.xu_ly \? 'Mở lại' : 'Đã xử lý'\}/.test(man));
-    k('A11d ô PIN kiểu password, gửi tới /reports/doi-soat/xu-ly, chọn cách từ kq.cach_xu_ly (máy chủ)',
-      /type="password"[^>]*placeholder="PIN chủ quán"/.test(man) && man.includes("'/reports/doi-soat/xu-ly'") && /Object\.entries\(kq\.cach_xu_ly \|\| \{\}\)/.test(man));
+    const M = await veMan();
+    if (M.loi) k('A11 dựng màn', false, M.loi);
+    const NUT_XL = '>Đã xử lý</button>', NUT_ML = '>Mở lại</button>', PIN = 'type="password" placeholder="PIN chủ quán"';
+    const h0 = M.ve([[null, [KQ_MAN()]]]);
+    k('A11a nhóm thứ tư "ĐÃ XỬ LÝ" vẽ dòng da_xu_ly', h0.includes('ĐÃ XỬ LÝ — ') && h0.includes('dòng đã xử lý (báo #6)'), h0.slice(0, 160));
+    k('A11b dòng đã xử lý vẽ "Đã xử lý bởi <người> lúc <giờ> — <cách> — <ghi chú>" (chữ từ máy chủ)',
+      h0.includes('Đã xử lý bởi chu_thu lúc 2026-12-19 10:00:00 — Cách thử Z — ghi chú thử Q'));
+    k('A11c đủ quyền: đúng MỘT nút "Đã xử lý" (dòng có su_kien) + MỘT nút "Mở lại" (dòng đã xử lý); dòng "ghi tiền vượt" không nút; chưa mở hàng nhập',
+      dem(h0, NUT_XL) === 1 && dem(h0, NUT_ML) === 1 && h0.indexOf(NUT_XL) > h0.indexOf('báo #5') && h0.indexOf(NUT_XL) < h0.indexOf('phiên #9') && !h0.includes(PIN),
+      `Đã xử lý ×${dem(h0, NUT_XL)} · Mở lại ×${dem(h0, NUT_ML)} · PIN ${h0.includes(PIN)}`);
+    const h1 = M.ve([[null, [KQ_MAN()]]], ['view_reports', 'xac_nhan_ck_tay']);
+    k('A11e không có quyền Chỉnh số dư (có xem báo cáo + xác nhận tay): không nút Đã xử lý / Mở lại, chữ "Đã xử lý bởi…" vẫn hiện',
+      dem(h1, NUT_XL) === 0 && dem(h1, NUT_ML) === 0 && h1.includes('Đã xử lý bởi chu_thu'), `Đã xử lý ×${dem(h1, NUT_XL)} · Mở lại ×${dem(h1, NUT_ML)}`);
+    const mo = (xl) => M.ve([[null, [KQ_MAN(), { cach: '', ghi_chu: '', pin: '', ...xl }]]]);
+    const h2 = mo({ su_kien: 5, hanh_dong: 'xu_ly' });
+    const viTri = h2.indexOf(PIN);
+    k('A11f bấm "Đã xử lý" dòng báo #5: hàng nhập NGAY dưới dòng đó — chọn cách từ kq.cach_xu_ly (máy chủ) + ô PIN kiểu password',
+      dem(h2, PIN) === 1 && viTri > h2.indexOf('báo #5') && viTri < h2.indexOf('phiên #9') && h2.includes('>Cách thử X</option>') && h2.includes('>Cách thử Y</option>'),
+      `PIN ×${dem(h2, PIN)} · vị trí ${viTri} · cách X ${h2.includes('>Cách thử X</option>')}`);
+    const h3 = mo({ su_kien: 99, hanh_dong: 'xu_ly' }), h4 = mo({ su_kien: 6, hanh_dong: 'mo_lai' });
+    k('A11g hàng nhập chỉ ở dòng đang bấm (báo khác → không hiện); "Mở lại" có ô PIN, KHÔNG có ô chọn cách',
+      !h3.includes(PIN) && dem(h4, PIN) === 1 && h4.indexOf(PIN) > h4.indexOf('báo #6') && !h4.includes('<select'), `báo khác PIN ${h3.includes(PIN)} · mở lại select ${h4.includes('<select')}`);
+    const than = M.mod.thanXuLy ? [M.mod.thanXuLy({ su_kien: 5, hanh_dong: 'xu_ly', cach: 'khac', ghi_chu: 'gc', pin: '8642' }),
+      M.mod.thanXuLy({ su_kien: 6, hanh_dong: 'mo_lai', cach: 'khac', ghi_chu: 'lý do', pin: '1357' })] : [];
+    k('A11d thân gửi /reports/doi-soat/xu-ly mang mã báo, hành động, cách (chỉ khi xu_ly), ghi chú, PIN gõ vào',
+      JSON.stringify(than) === '[{"su_kien_id":5,"hanh_dong":"xu_ly","cach":"khac","ghi_chu":"gc","pin":"8642"},{"su_kien_id":6,"hanh_dong":"mo_lai","ghi_chu":"lý do","pin":"1357"}]'
+        && sach(doc(CLIENT, 'components', 'DoiSoat.jsx')).includes("ghi(thanXuLy(xl), xl.hanh_dong === 'xu_ly' ? 'Đã đánh dấu xử lý — tiền gốc không đổi' : 'Đã mở lại dòng', '/reports/doi-soat/xu-ly')"),
+      JSON.stringify(than));
+    const h5 = M.ve([[null, [KQ_MAN()]], ['ngay', ['thang']]]);
+    k('C2 màn Đối soát tháng vẽ hai dòng: "trừ do huỷ / hoàn đơn 5" ← diem.tru_huy, "trừ do đổi quà 20" ← diem.tru_doi_qua',
+      h5.includes('trừ do huỷ / hoàn đơn 5<') && h5.includes('trừ do đổi quà 20<'), h5.includes('LỖI VẼ') ? h5.slice(0, 200) : '');
   });
 
   // ═════════════════════════════════════════════════════════════════════════
