@@ -254,7 +254,6 @@ async function main() {
       onTay: () => { goi.tay++; }, manKhach: mk, buoc: 'khach', lai: false, ...them };
     return { goi, cay: g.ve(p0), veLai: (t) => g.ve({ ...p0, ...t }), go: g.go };
   };
-  const soLay = (mk) => mk.log.filter((x) => x[0] === 'lay' || x[0] === 'mo').length;
   if (ManPinG) {
     const mk1 = mkGia({ lay: () => ({ kq: { pin: PIN } }) });
     const r1 = ganMP(mk1); await cho(40); r1.go();
@@ -268,23 +267,25 @@ async function main() {
     k('M4 (K5) cha đã nhớ "nhập tay" (nhapTay) → ManPin dựng lại hiện bàn phím quầy ngay, KHÔNG mở lượt màn khách',
       !/Đang chờ khách/.test(chuRG(r4.cay)) && timRG(r4.cay, (n) => n.type === 'button' && /^\d$/.test(chuRG(n))).length === 10 && !mk4.log.length,
       J(mk4.log) + ' ' + chuRG(r4.cay).slice(0, 120));
-    // M5 (vòng soát 2): bấm nút → cha ghi nhapTay → vẽ lại: hàm dừng ĐÓNG lượt L1, vòng chờ THÔI hỏi (màn khách thôi bàn phím), quầy hiện bàn phím
+    // M5 (vòng soát 2): bấm nút → cha ghi nhapTay → vẽ lại: hàm dừng ĐÓNG lượt L1 NGAY lúc vẽ lại (ManPin còn gắn — chưa gỡ), quầy hiện bàn phím.
+    // (Đóng lượt = vòng chờ dừng — A5; màn khách thôi bàn phím — B1b. Nhịp hỏi thật 1 s nên bài không đếm "thôi hỏi" trong vài chục ms.)
     const mk5 = mkGia();
     const r5 = ganMP(mk5); await cho(30);
     const nutTay = timRG(r5.cay, (n) => n.type === 'button' && chuRG(n) === 'Nhập trên máy này')[0];
     nutTay?.props.onClick();
+    const dongTruoc5 = mk5.log.some((x) => x[0] === 'dong');
     const cay5 = r5.goi.tay === 1 ? r5.veLai({ nhapTay: true }) : null;
-    const sau5 = soLay(mk5); await cho(40); r5.go();
-    k('M5 bấm "Nhập trên máy này" → onTay; cha ghi nhapTay → đóng lượt L1 (màn khách thôi bàn phím), thôi hỏi, quầy hiện bàn phím',
-      !!nutTay && r5.goi.tay === 1 && mk5.log.some((x) => J(x) === J(['dong', 'L1'])) && soLay(mk5) === sau5 && !!cay5
-        && timRG(cay5, (n) => n.type === 'button' && /^\d$/.test(chuRG(n))).length === 10, J(r5.goi) + ' ' + J(mk5.log.slice(-3)));
-    // M6 (vòng soát 2): gỡ ManPin (sang bước mẹ / bỏ / xong) → đóng lượt, KHÔNG còn hỏi / mở lại lượt cũ sau khi gỡ
+    const dongSau5 = mk5.log.some((x) => J(x) === J(['dong', 'L1']));
+    r5.go();
+    k('M5 bấm "Nhập trên máy này" → onTay; cha ghi nhapTay → vẽ lại ĐÓNG lượt L1 ngay (chưa gỡ ManPin), quầy hiện bàn phím',
+      !!nutTay && r5.goi.tay === 1 && !dongTruoc5 && dongSau5 && !!cay5 && timRG(cay5, (n) => n.type === 'button' && /^\d$/.test(chuRG(n))).length === 10,
+      J(r5.goi) + ' ' + J([dongTruoc5, dongSau5]) + ' ' + J(mk5.log.slice(-3)));
+    // M6 (vòng soát 2): gỡ ManPin (sang bước mẹ / bỏ / xong) → hàm dừng đóng lượt (vòng cũ không còn hẹn mở lại đè lượt bước mẹ — A5 / BV-DUNG-KHONG-DONG)
     const mk6 = mkGia();
     const r6 = ganMP(mk6); await cho(30);
+    const dongTruoc6 = mk6.log.some((x) => x[0] === 'dong');
     r6.go();
-    const sau6 = soLay(mk6); await cho(40);
-    k('M6 gỡ ManPin → hàm dừng đóng lượt L1; sau khi gỡ không còn lời hỏi / mở lượt nào (không đè lượt bước mẹ)',
-      J(mk6.log[mk6.log.length - 1]) === J(['dong', 'L1']) && soLay(mk6) === sau6, J(mk6.log.slice(-3)));
+    k('M6 gỡ ManPin → hàm dừng đóng lượt L1 (trước khi gỡ chưa đóng)', !dongTruoc6 && J(mk6.log[mk6.log.length - 1]) === J(['dong', 'L1']), J(mk6.log.slice(-3)));
   } else for (const t of ['M1', 'M2', 'M3', 'M4', 'M5', 'M6']) k(`${t} (không dựng được ManPin.jsx với React giả)`, false);
 
   // ═════════════ [C] Màn khách — BanPhimPin.jsx / ManThu.jsx thật ═════════════
