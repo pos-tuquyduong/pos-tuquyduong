@@ -243,7 +243,7 @@ async function main() {
   const kB = await B2.db.queryOne('SELECT * FROM pos_customers WHERE id = ?', [kId]);
   k('X1a khách K xoá tài khoản trên A SAU giờ sao lưu → máy B (tệp cũ) có lại K với SĐT thật — đúng như hướng dẫn 5 bước ghi (máy không biết lần xoá đó)',
     xoaA?.daXoa === true && kB?.phone === '0901000001', `xoá A ${J(xoaA)} · B ${kB?.phone}`);
-  imLang(); const xoaB = await B2.xoaTK.xoaTaiKhoan(kB).finally(noiLai);
+  imLang(); const xoaB = kB ? await B2.xoaTK.xoaTaiKhoan(kB).finally(noiLai) : (noiLai(), null);   // K1 bị chặn → B không có K: ca đỏ, không sập
   const kB2 = await B2.db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [kId]);
   const soB = await B2.doiSoat.lechToanSo(B2.db.query);
   k('X1b khách xoá lại trên máy B (cùng đường xoá của App) → ẩn danh XOA-, kiểm sổ B 0 ĐỎ', xoaB?.daXoa === true && String(kB2?.phone).startsWith('XOA-') && !soB.do.length,
