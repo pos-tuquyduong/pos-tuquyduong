@@ -27,7 +27,8 @@ LAY_KIEM = "if (!R || typeof luot !== 'string' || R.luot !== luot || R.nguoi !==
 DONG_KIEM = "if (R && typeof luot === 'string' && R.luot === luot && R.nguoi === nguoi) xoa(quayId);"
 P_MOI = "  if (P) return { ...goc, che_do: 'thu', thu: { ...(B?.cach === 'tai_khoan' ? await dungBuocThu(B) : { cach: 'tai_khoan' }), nhap_pin: P } };\n"
 CAM_ON = "  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };\n"
-NHAN = "if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { laiNay = false; dong(); mo(); } }, nhip * 2); return; }"
+NHAN = "if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(sauNhan, nhip * 2); return; }"
+CHO_GUI = "    if (dangGui()) { h = setTimeout(sauNhan, nhip); return; }\n"
 SONG = "(R.da_lay ? HAN_PIN_GIAY : SONG_GIAY)"
 MP_TAY = "const tay = !manKhach || dat || !!nhapTay;"
 XN = "disabled={dang || pin.length !== DO_DAI_PIN} onClick={() => gui({ pin })}>Xác nhận</button>"
@@ -73,7 +74,7 @@ DOT_BIEN = [
   ('VS-MAT-MANG-CHO', [(TH, "  if (!r || r.mang || r.loi", "  if (r?.mang) return 'cho';\n  if (!r || r.mang || r.loi", 1)], r'✗ A4 ', B),
   ('VS-LAN-KHONG-TANG', [(TH, "lan: (truoc?.lan || 0) + 1", "lan: 1", 1)], r'✗ G1 ', B),
   ('BV-NHAN-KHONG-MO-LAI', [(TH, NHAN, "if (viec === 'nhan') { nhan(r.kq.pin); return; }", 1)], r'✗ G8 ', B),
-  ('VS-NHAN-MO-LAI-KHI-GUI', [(TH, NHAN, NHAN.replace("if (!dung && !dangGui())", "if (!dung)"), 1)], r'✗ A6b ', B),
+  ('VS-NHAN-MO-LAI-KHI-GUI', [(TH, CHO_GUI, "", 1)], r'✗ A6b ', B),
   ('BV-DUNG-KHONG-DONG', [(TH, "return () => { dung = true; clearTimeout(h); dong(); };", "return () => { dung = true; clearTimeout(h); };", 1)], r'✗ A5 ', B),
   ('VS-TAY-MAT-KHI-DUNG-LAI', [(TH, "tay: !!(truoc?.tay || moi.tay), ", "", 1)], r'✗ G10 ', B),
   ('VS-MO-LAI-GIU-LAI', [(TH, "laiNay = false; dong(); mo();", "dong(); mo();", 1)], r'✗ G11 ', B),
@@ -97,6 +98,12 @@ DOT_BIEN = [
   ('VS-HUY-VAN-PHIM', [(PM, "return R && !R.huy ? {", "return R ? {", 1)], r'✗ C4c ', B),
   ('VS-ME-MANG-SAI', [(BH, "i: hoiPin.i + 1, da, loi: '', sai: false }", "i: hoiPin.i + 1, da, loi: '' }", 1)], r'✗ G2b ', B),
   ('BV-BANPHIM-KHONG-KEY', [(MT, "<BanPhimPin key={thu.nhap_pin.ma_luot} ", "<BanPhimPin ", 1)], r'✗ W1b ', B),
+  # ── vòng soát 3: không treo sau thu hỏng · lượt mở muộn · dây dangGui của ManPin · deps thừa ──
+  ('VS-HEN-MOT-LAN', [(TH, CHO_GUI, "    if (dangGui()) return;\n", 1)], r'✗ G13 ', B),
+  ('BV-MO-SAU-DUNG-KHONG-DONG', [(TH, "if (dung) { if (l) mk.dongPin(l); return; }", "if (dung) return;", 1)], r'✗ A5b ', B),
+  ('VS-DANGGUI-CU', [(MP, "dangGui: () => moi.current.dangGui", "dangGui: () => dangGui", 1)], r'✗ M7 ', B),
+  ('VS-MOI-CHI-LAN-DAU', [(MP, "  moi.current = { onXong, onBo, onTay, dangGui };", "  if (!moi.current.onXong) moi.current = { onXong, onBo, onTay, dangGui };", 1)], r'✗ M7 ', B),
+  ('VS-DEPS-THUA', [(MP, "})), [tay]);", "})), [tay, manKhach]);", 1)], r'✗ M8 ', B),
   ('VS-MANTHU-KHONG-NOI', [(MT, "onGui={onGuiPin}", "onGui={async () => {}}", 1)], r'✗ W1 ', B),
   ('BV-MANCHAY-KHONG-GUI', [(MC, "try { await manKhachApi.guiPin(khoa, than); }", "try { await 0; }", 1)], r'✗ W2 ', B),
   ('BV-MANCHAY-MAT-QUYEN', [(MC, "try { await manKhachApi.guiPin(khoa, than); } catch (e) {\n      if (MA_MAT_QUYEN.includes(e.code)) { matQuyen.current(); return; }\n",
