@@ -22,8 +22,22 @@
 - Chat duyệt (phiếu): Q1 b · Q2 a · Q3 a · DONVI-1a đã gộp main — "ghép main vào nhánh trước khi viết phần này". Máy KHÔNG ghép được (người gác chặn
   `git fetch origin main` — GIT-KEO; luật cấm `git merge`) → làm mọi phần khác trước, phần hộ kinh doanh của diễn tập ghi `## Câu hỏi` xin chat ghép main.
 
+## Phiên `tiep` 19.12 (lần 2, sau chat trả lời Q4 + ghép main) — đối chiếu bản chụp (bước 1)
+- Nhánh `viec/KHOIPHUC-1b` · cây sạch. HEAD `7089f42c` · FETCH_HEAD `7089f42c` — bằng nhau (hook mở phiên đã kéo ae79e32a → 7089f42c).
+- `git log --oneline -3`:
+  ```
+  7089f42c PHIEU: KHOIPHUC-1b — trả lời Q4 (a) + đã ghép main
+  c86a024a GOP-KHOIPHUC-1b: ghép main d8cac8c4 (DONVI-1a) để máy viết phần hộ kinh doanh của diễn tập
+  ae79e32a KHOIPHUC-1b: trạng thái — hướng dẫn 5 bước, chỗ vá → đột biến 15/15, Câu hỏi Q4 (bài diễn tập cũ) + ghép main; DỪNG
+  ```
+- Làm: diễn tập mới thêm hộ kinh doanh (4c2eee52); bài diễn tập cũ sửa dòng 118 theo Q4 (a) + phép gộp 4 lượt ≥ 1 XNT (efcc513a); bằng chứng đỏ chạy lại
+  trên gốc SAU GHÉP (ce4b5a70). Ngân sách: mã thật +36 / −18 (doiSoat.js 27/18, backup.js 9); bài thử 552 dòng mới + 26 dòng sửa ở 3 bài cũ + 5 dòng bộ
+  kiểm ≈ 620 dòng thêm — nhỉnh hơn ~600 của phiếu, phần vượt là bài thử (diễn tập đủ 18 loại dữ liệu).
+
 ## Đang ở
-Phiên `tiep` 19.12: bước 4–5 xong — `thu_KHOIPHUC1b.js` (gốc 8 đạt · 10 hỏng → vá 18/18), `thu_KHOIPHUC1b_dien_tap.js` (gốc 7 · 1 → vá 8/8), sửa
+Phiên `tiep` lần 2: Q4 (a) + hộ kinh doanh xong, bằng chứng đỏ sau ghép đã ghi. Đang bước 6 (`npm test -- --day-du`), rồi `/ra-soat`, `/soat-bao-mat`, báo cáo.
+
+Phiên `tiep` 19.12 (lần 1, hồ sơ): bước 4–5 xong — `thu_KHOIPHUC1b.js` (gốc 8 đạt · 10 hỏng → vá 18/18), `thu_KHOIPHUC1b_dien_tap.js` (gốc 7 · 1 → vá 8/8), sửa
 `thu_DOISOATNHANH.js` (danh sách bước có SO — LUAT §6.7) và `thu_DOISOAT1.js` (nền số câu 57 → 58 + ca H2b đỏ trên gốc — §6.8/§6.9). `npm test` lượt 2:
 5 hỏng = DOISOATNHANH A1 ×… / DOISOAT1 H2 (đã sửa như trên) + BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 do KHO NÔNG (đọc lịch sử git) → `git fetch -q --unshallow
 origin viec/KHOIPHUC-1b` (chỉ tải lịch sử) → ba bài xanh (100 · 40 · 90). **DỪNG ở bước 6:** bài diễn tập CŨ `thu_KHOIPHUC1_dien_tap.js` đỏ trên code mới
@@ -86,6 +100,8 @@ Chỉ dùng khi kho dữ liệu chính (Turso) hỏng hẳn và quán đã có m
 Gợi ý: diễn tập một lần trên Replit (kho thử) với tệp đêm thật trước khi cần đến.
 
 ## Câu hỏi
+**ĐÃ TRẢ LỜI (phiếu, chat 19.12 10:35):** Q4 → (a), đã làm (efcc513a); ghép main → chat đã ghép (c86a024a), phần hộ kinh doanh đã viết (4c2eee52).
+Không còn câu hỏi mở. Hai câu dưới giữ làm hồ sơ.
 - **Q4 — bài diễn tập cũ KHOIPHUC-1 đỏ (nghiệm thu 2 chọi nghiệm thu 4).** Chạy `node cong_cu/thu_KHOIPHUC1_dien_tap.js` trên code mới: 24 đạt · 1 hỏng —
   `✗ B1 máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · 0 cần xem — trống true · HTTP 200 {"do":0,"cu":[],"can_xem":[{"bat_bien":"XNT",
   "mo_ta":"đơn ORD-20261219-HD0002: xác nhận tay chuyển khoản 30.000đ bởi admin — Giả lập: khách chuyển khoản (phiên #1)"},{"bat_bien":"DC","mo_ta":"ví 0920000001:
