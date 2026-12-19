@@ -265,6 +265,18 @@ async function main() {
   k('X5 K5: khôi phục danh mục trên máy đang bán (không chế độ sổ tiền) → 200, bộ đếm mã khách KHÔNG bị đẩy', x5.status === 200 && (await seq(A)) === s0,
     `${moTa(x5)} · seq ${s0} → ${await seq(A)}`);
 
+  // tệp có sổ tiền mà CHƯA có khách nào (sao lưu trước khách đầu tiên) — bộ đếm mã khách chưa có dòng, vẫn phải đẩy
+  const A2 = await dungMay('a');
+  await A2.db.run(`INSERT INTO pos_orders (code, subtotal, discount, total, payment_method, cash_amount, transfer_amount, balance_amount, status, payment_status,
+    debt_amount, created_by, created_at) VALUES ('KPB-X6', 20000, 0, 20000, 'cash', 20000, 0, 0, 'completed', 'paid', 0, 'chu', ?)`, [t('10:00:00')]);
+  const kh0 = Number((await A2.db.queryOne('SELECT COUNT(*) AS n FROM pos_customers')).n);
+  const B3 = await dungMay('b');
+  const x6 = await B3.gui((await A2.goi('GET', '/api/pos/backup/export-all')).tep);
+  const moi6 = Number((await B3.db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0901000999', 'Khách đầu tiên máy B', ?)", [t('09:00:00', '2026-12-19')])).lastInsertRowid);
+  k(`X6 tệp sổ tiền chưa có khách nào → khôi phục 200, khách đầu tiên của máy B mang mã > ${KHOANG}`, kh0 === 0 && x6.status === 200 && moi6 > KHOANG,
+    `khách trong tệp ${kh0} · ${moTa(x6)} · mã ${moi6}`);
+  for (const m of [A2, B3]) m.sv.close();
+
   muc('[S] MỘT danh sách phép cho màn Đối soát và khôi phục (không chép danh sách)');
   const nguon = fs.readFileSync(path.join(MAY_CHU, 'utils', 'doiSoat.js'), 'utf8');
   const than = (ten) => { const i = nguon.indexOf(`async function ${ten}(`); return i < 0 ? '' : nguon.slice(i, nguon.indexOf('\n}\n', i)); };
