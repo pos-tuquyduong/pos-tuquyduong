@@ -75,3 +75,22 @@ Cây gốc 347e83a (git archive) + bài thử hiện tại (HEAD 2cb366e): node 
 
 Sau khi vá (HEAD 2cb366e): DOISOAT-XULY-1: 54 đạt · 0 hỏng
 SỐ CA cong_cu/thu_DOISOATXULY1.js: 54
+
+=== KB26 (cong_cu/gia_lap/kich_ban.js, chủ quán thêm vào Phạm vi ở 04392db) — bài sửa vì hành vi đã duyệt đổi (LUAT §6.8) ===
+Cây gốc 347e83a (scratchpad/goc, wallets.js chưa có P25) + kich_ban.js mới (c4c8d71):
+$ node cong_cu/gia_lap/chay.js
+  ✗ KB26 → HTTP: đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25): có ví trước: 0 · HTTP 200 · ví {"balance":0} · sổ 0
+Giả lập: 33 kịch bản · 21 bất biến · KHÔNG ĐẠT (1 lệch)
+$ node cong_cu/thu_gia_lap.js
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 21 bất biến · ĐẠT"  — thoát 1 · Giả lập: 33 kịch bản · 21 bất biến · KHÔNG ĐẠT (1 lệch)
+  ✗ KB26 → HTTP: đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25): có ví trước: 0 · HTTP 200 · ví {"balance":0} · sổ 0
+  209 đạt · 1 hỏng
+
+Sau vá (HEAD c4c8d71):
+$ node cong_cu/gia_lap/chay.js
+Giả lập: 33 kịch bản · 21 bất biến · ĐẠT
+$ node cong_cu/thu_gia_lap.js
+  210 đạt · 0 hỏng
+
+SỐ CA cong_cu/gia_lap/chay.js: 33
+SỐ CA cong_cu/thu_gia_lap.js: 210
