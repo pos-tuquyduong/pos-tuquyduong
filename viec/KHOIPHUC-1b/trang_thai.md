@@ -70,6 +70,7 @@ sập ở X1b khi K1 bị chặn) → sửa bài (10b97f4d), chạy lại riêng
 **Chạy lại TOÀN BỘ sau ghép main + vòng sửa 1 (HEAD 1f54fb24, một lượt, 19.12):** ĐỐI CHỨNG thu_KHOIPHUC1b.js XANH 19 · 0, thu_KHOIPHUC1b_dien_tap.js
 XANH 8 · 0; TỔNG 16 đột biến · BẮT 16 · SỐNG 0 · HỎNG 0 · LẠC 0 (VS-SO-DEM-HAI bắt bằng "✗ R6b … ngày,tuần,tháng = 2,1,1"; BV-PHEP-THEM-DIEN-TAP bắt
 bằng "✗ B kiểm sổ …" trên diễn tập có hộ kinh doanh).
+**Sau vòng sửa 2 (HEAD 0be36c02, một lượt):** ĐỐI CHỨNG 20 · 0 và 8 · 0; TỔNG 17 đột biến · BẮT 17 · SỐNG 0 · HỎNG 0 · LẠC 0 (VS-D1-LUON-DO bắt bằng "✗ R1c …").
 
 Tên đột biến: BV-PHEP-THEM-KHOI-PHUC, VS-PHEP-THEM-BO-D1, VS-PHEP-THEM-BO-CK, VS-PHEP-THEM-BO-SO, VS-CAN-XEM-THANH-DO, VS-KHOI-PHUC-LOC-KY,
 VS-CHEP-DANH-SACH, VS-SO-CAN-XEM, VS-SO-CO-DON, VS-SO-DEM-HAI, VS-D1-LUON-DO, BV-PHEP-THEM-DIEN-TAP, BV-DAY-MA, VS-DAY-MA-NHO, VS-DAY-MA-DANH-MUC, VS-DAY-MA-BO-INSERT, VS-DAY-MA-BO-MAX.
@@ -370,3 +371,5 @@ Mình không sửa file nào. trang_thai.md đang có 3 dòng chưa commit do ph
 - `node tu_chay/cong.js tinh . ae7f0580^ HEAD viec/KHOIPHUC-1b` (1f54fb24): A19 / A20 chưa tới lượt (bước 8b, 11.4); 6 dòng `✗ [A6]` cho
   `client/src/utils/api.js` và `viec/DONVI-1/*` — file do commit GHÉP main c86a024a mang vào (đã có ở main d8cac8c4), không phải của việc này; so với
   gốc là main (PR) thì không còn.
+- Sau vòng sửa 2 (code = 215f692b; 0be36c02 chỉ hồ sơ): `npm test -- --day-du` **PASS 249 · FAIL 0 · CẢNH BÁO 2** ("✓ Qua hết"); `dot_bien.py`
+  17 / 17 BẮT.
