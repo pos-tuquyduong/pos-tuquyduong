@@ -10,19 +10,19 @@ import { choPinManKhach, datPinHopLe, DO_DAI_PIN, nhapPhim } from './tinh';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
 const LOI_DAT = { PIN_KHONG_HOP_LE: 'PIN phải đúng 4 chữ số', PIN_KHONG_KHOP: 'Hai lần nhập chưa giống nhau — nhập lại từ đầu' };
 
-export default function ManPin({ tieuDe, loi, kieu, dangGui, onXong, onDat, onBo, manKhach, buoc, lai, batDauTay, onTay }) {
+export default function ManPin({ tieuDe, loi, kieu, dangGui, onXong, onDat, onBo, manKhach, buoc, lai, nhapTay, onTay }) {
   const [pin, setPin] = useState('');
   const [lanMot, setLanMot] = useState(null);                 // kiểu "dat": PIN lần 1 đã gõ
   const [loiDat, setLoiDat] = useState('');
   const dat = kieu === 'dat';
-  const [tay, setTay] = useState(!manKhach || dat || !!batDauTay);   // Q2: đặt PIN lần đầu vẫn ở quầy; batDauTay: cha nhớ lựa chọn nhập tay
+  const tay = !manKhach || dat || !!nhapTay;   // Q2: đặt PIN lần đầu vẫn ở quầy · nhapTay: lựa chọn "Nhập trên máy này" — MỘT nguồn, cha giữ (qua mọi lần dựng lại)
   const moi = useRef({});
   moi.current = { onXong, onBo, onTay, dangGui };
-  const chonTay = () => { setTay(true); moi.current.onTay?.(); };
+  const chonTay = () => moi.current.onTay();   // cha ghi nhapTay → tay đổi → hàm dừng của hiệu ứng đóng lượt màn khách
   useEffect(() => (tay ? undefined : choPinManKhach(manKhach, {
     buoc, lai: !!lai, dangGui: () => moi.current.dangGui,
     nhan: (p) => moi.current.onXong(p), huy: () => moi.current.onBo(), tay: chonTay,
-  })), [tay]);   // eslint-disable-line react-hooks/exhaustive-deps — một lượt cho mỗi lần dựng (key đổi → dựng lại)
+  })), [tay]);   // eslint-disable-line react-hooks/exhaustive-deps — một lượt mỗi lần dựng (key đổi → dựng lại); tay đổi / gỡ → đóng lượt
 
   if (!tay) {
     return (
