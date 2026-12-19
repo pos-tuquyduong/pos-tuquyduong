@@ -447,7 +447,7 @@ async function phepTienVe(q) {
     const daTay = muon && r.p_tt === 'da_thu' && r.p_nguon === 'tay' && Number(r.so_tien) === Number(r.p_con_lai);
     const choTay = muon && !r.p_don && !r.p_app && ['cho', 'huy'].includes(r.p_tt);
     const xuLy = r.x_hd === 'xu_ly' ? { cach: r.x_cach, cach_ten: CACH_XU_LY[r.x_cach] || r.x_cach, ghi_chu: r.x_ghi_chu, nguoi: r.x_nguoi, luc: r.x_luc } : null;
-    const moLai = r.x_hd === 'mo_lai' ? ` — mở lại bởi ${r.x_nguoi} lúc ${String(r.x_luc).replace('T', ' ')}: ${r.x_ghi_chu}` : '';
+    const moLai = r.x_hd === 'mo_lai' ? ` — mở lại bởi ${r.x_nguoi} lúc ${r.x_luc}: ${r.x_ghi_chu}` : '';
     return { ngay: r.luc || null, su_kien: Number(r.id), ...(xuLy ? { xu_ly: xuLy } : choTay ? { xac_nhan_tay: r.phien_id } : {}),
       canXem: r.ket_qua !== 'chua_khop' || daTay || [LY_DO_HAI_CONG, LY_DO_TK_KHAC].some((c) => String(r.ly_do || '').includes(c)),
       mo_ta: `${nguon(r)}: về ${tien(r.so_tien)} ` + (r.ket_qua === 'khong_phien' ? `không thuộc phiên nào${r.ly_do ? ` — ${r.ly_do}` : ''}`
