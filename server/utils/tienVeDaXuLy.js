@@ -49,10 +49,10 @@ async function ghiXuLy(b, nguoi) {
     : loi(409, 'TIEN_VE_CHUA_XU_LY', 'Dòng này đang chưa xử lý — không có gì để mở lại');
 }
 
-/** Q3: phiên có báo tiền về đang "Đã xử lý" → không xác nhận tay tạo đơn (muốn tạo đơn thì Mở lại trước). q = tx: đọc TRONG giao dịch ghi. */
-async function phienDaXuLy(maPayos, q = { queryOne }) {
+/** Q3: phiên có báo tiền về đang "Đã xử lý" → không xác nhận tay tạo đơn (muốn tạo đơn thì Mở lại trước). tx = giao dịch chốt (đọc TRONG giao dịch ghi). */
+async function phienDaXuLy(maPayos, tx) {
   if (maPayos == null) return false;
-  return !!(await q.queryOne(`SELECT 1 AS co FROM pos_payos_su_kien s WHERE s.ma_payos = ? AND s.ket_qua IN ${LOAI_BAO} AND ${SQL_HANH_DONG} = 'xu_ly' LIMIT 1`,
+  return !!(await tx.queryOne(`SELECT 1 AS co FROM pos_payos_su_kien s WHERE s.ma_payos = ? AND s.ket_qua IN ${LOAI_BAO} AND ${SQL_HANH_DONG} = 'xu_ly' LIMIT 1`,
     [maPayos]));
 }
 
