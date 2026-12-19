@@ -205,6 +205,196 @@ VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25.
 - `node tu_chay/cong.js tinh . edd008e^ HEAD viec/DOISOAT-XULY-1`: chỉ còn ✗ [A19] (chưa tới 11.4) và ✗ [A20] (chưa tới bước 8b soát bảo mật) — bình thường ở bước này.
 - CHƯA chạy: `node tu_chay/cong.js chay`, `/ra-soat` vòng 2, `/soat-bao-mat` — làm sau khi chủ quán trả lời câu hỏi KB26 (sửa KB26 đổi bài thử, phải soát lại).
 
+## Làm tiếp lần 2 (19.12.2026 — chủ quán trả lời câu hỏi KB26)
+- Hook mở phiên kéo e6a03fe → 04392db (đi thẳng, không lệch). HEAD `04392db` · FETCH_HEAD `04392db` — bằng nhau; mọi commit của máy đã có trên origin từ trước
+  nên KHÔNG cần rebase (lời dặn "rebase commit của mình lên" không có gì để làm).
+- `git log --oneline -3`:
+  ```
+  04392db PHIEU: DOISOAT-XULY-1 — thêm cong_cu/gia_lap/kich_ban.js vào Phạm vi (KB26 theo P25)
+  e6a03fe DOISOAT-XULY-1: trạng thái — báo cáo soát vòng 1 nguyên văn, vòng sửa 1 (34/34 BẮT), bộ kiểm 241 · 5, Câu hỏi KB26
+  1fd1482 DOISOAT-XULY-1: bằng chứng đỏ vòng 1 — gốc 5 · 49, HEAD 54 · 0, SỐ CA 54
+  ```
+- Người gác chặn: `memory_list` (CC-LA); `for` / `until` / `pgrep` (B-CHUONGTRINH — chờ bộ kiểm nền bằng `sleep`); chạy bài thử chưa commit có cụm bí mật của bài
+  (B-BIMAT-CHU → commit trước rồi chạy; lệnh ghi trạng thái nhắc tới cụm đó cũng bị chặn → ghi qua file nháp); lệnh gộp python + node (B-PHANTICH → tách lệnh).
+
+## KB26 — sửa theo P25 (c4c8d71) — bài sửa vì hành vi đã duyệt đổi (LUAT §6.8)
+- `cong_cu/gia_lap/kich_ban.js:626-632`: câu `c.mong` đổi thành "đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25)" —
+  `coVi === 0 && ds.status === 200 && ds.balance_before === null && ds.balance_after === null && !vi`.
+- Gốc 347e83a + kich_ban mới: `chay.js` ✗ KB26 (`ví {"balance":0}`), "KHÔNG ĐẠT (1 lệch)"; `thu_gia_lap.js` 209 đạt · 1 hỏng → HEAD: ĐẠT; 210 · 0.
+  `SỐ CA cong_cu/gia_lap/chay.js: 33` · `SỐ CA cong_cu/thu_gia_lap.js: 210` (`bang_chung_do.txt`).
+
+## Bộ kiểm lần 3 (`npm test -- --day-du`, HEAD b0cfe97, sau KB26) — PASS 243 · FAIL 3 · CẢNH BÁO 2
+- Ba dòng ✗ còn lại đều kho nông (thiếu cbbb809): `thu_BH2` G1 ("bad revision 'cbbb809..HEAD'"), `thu_SAOLUUDEM1` B3 ("không đo được"), `thu_NDAPI1` A2 ("cũ 0 khớp 0").
+  Giả lập (`chay.js`, `thu_gia_lap.js`) xanh.
+
+## Soát độc lập `/ra-soat` — vòng 2 (agent soát tới HEAD b0cfe97) — báo cáo nguyên văn
+```
+Vòng soát 2 cho nhánh viec/DOISOAT-XULY-1, soát tới HEAD b0cfe97: KHÔNG ĐẠT, nhưng chỉ còn lỗi nhẹ. Năm lỗi của vòng 1 đã sửa thật (mình đọc code từng chỗ). Mình tự cài thêm đột biến thì có 2 chỗ trên màn và 1 vế của P25 vẫn sống. Không có lỗi tiền hay bảo mật mới.
+
+KHÔNG ĐẠT
+
+**Năm lỗi vòng 1 — mình đọc code, không dựa vào trang_thai**
+1. Bài thử màn: đã vẽ thật `DoiSoat.jsx` (`cong_cu/thu_DOISOATXULY1.js:62-95`, các ca A11a–g và C2). ĐÃ SỬA. Phần xử lý khi bấm nút thì chưa phủ (lỗi 1 dưới).
+2. Q3 (chặn xác nhận tay khi tiền về đã xử lý): đã kiểm TRONG giao dịch chốt, qua móc `suKien` (`thanh-toan.js:144-148`).
+   - Mình đối chiếu `giuCho.js:201-207` và `orders.js:1174`: câu chốt phiên chạy trước phần trừ kho (`orders.js:1295`).
+   - Khi bị chặn: lỗi ném ra → `orders.js:1465-1469` huỷ giao dịch → route trả 409.
+   - Ca A12c dùng trigger để giả cảnh đánh dấu xen giữa, đỏ tất định. ĐÃ SỬA.
+3. trang_thai đã ghi `npm test` (lỗi do nhánh sửa ở 77a2ba0 và ba4d7e4). Phần còn lại vẫn mở — xem lỗi 4.
+4. `doiSoat.js:432` nay dùng chung danh sách loại báo `${LOAI_BAO}`. ĐÃ SỬA.
+5. Chú thích `tienVeDaXuLy.js:1-7` nay khớp code. ĐÃ SỬA.
+
+**Mình tự chạy**
+- `node cong_cu/thu_DOISOATXULY1.js`: 54 đạt · 0 hỏng.
+- `python3 viec/DOISOAT-XULY-1/dot_bien.py`: đối chứng xanh 54 · 0, BẮT 34/34.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 243 · FAIL 3 · CẢNH BÁO 2.
+  - FAIL 3 đều do kho nông: BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2. Mình đọc `thu_BH2.js:255-265`: G1 chỉ xét commit có tiêu đề "BH-2:", và nhánh không đụng `server/index.js`.
+  - D5 "dist đã commit KHỚP với src" ✓; `thu_gia_lap` ✓ (83,6 s); `gia_lap/chay.js` ✓; KB26 xanh.
+  - Hai cảnh báo nằm ở file nhánh không đụng (`packages.js:201`, các chú thích số dòng cứng).
+- `node tu_chay/cong.js tinh . edd008e^ HEAD viec/DOISOAT-XULY-1`: chỉ còn ✗ A19 và A20 — đúng ở bước này.
+
+LỖI TÌM ĐƯỢC:
+1. `client/src/components/DoiSoat.jsx:176` (nút "Đã xử lý" / "Mở lại") và `:193` (nút "Ghi") — phần xử lý khi bấm không có ca nào khoá — K3 (bổ sung 11.11, BAO-1a: phải khoá nhánh vẽ).
+   - Mình tự cài đột biến bằng chính hàm `chay()` của `dot_bien.py` (script ở `/tmp/claude-0/s/701984655832/scratchpad/soat2/db2.py`):
+     - S-NUT-HANHDONG: đổi `hanh_dong: l.xu_ly ? 'mo_lai' : 'xu_ly'` thành `hanh_dong: 'xu_ly'` → bài xanh trọn (SỐNG). Hậu quả thật: bấm "Mở lại" gửi `xu_ly`, máy chủ trả 409, chủ quán không mở lại được từ màn — đây là một vế của NT1.
+     - S-NUT-GHI: đổi `onClick={luuXuLy}` thành `onClick={() => {}}` → SỐNG.
+   - Cách gọn: tách hàm thuần `moHang(l)` (như `thanXuLy` đã làm), bài thử gọi thẳng hàm đó, kèm đột biến. Phép dò chuỗi `ghi(thanXuLy(xl)…)` ở `thu_DOISOATXULY1.js:399` cũng không bảo đảm nút Ghi gọi `luuXuLy`.
+2. `server/routes/wallets.js:325` — vế `!thuongSum && !quaSum` của P25 không có ca, không có đột biến — K3 (VI-ME-1: chặn ở máy chủ phải có đột biến cho từng vế). Phiếu cũng ghi "Đột biến mỗi vế".
+   - Đột biến S-P25-THUONG: thay điều kiện bằng `!Number(ledgerSum)` → SỐNG.
+   - Hậu quả: khách chưa có ví, tổng sổ 0 nhưng ngăn thưởng hoặc ngăn quà ≠ 0, sẽ không được tạo ví — trái Q4 ("sổ lệch thật thì vẫn tạo đúng số").
+   - Vá: thêm một ca vào D3 (chưa ví, `amount` 0, `thuong` ≠ 0 → phải tạo ví) và một đột biến. Đây là đường ví nên không xếp nhẹ hẳn.
+3. `server/utils/tienVeDaXuLy.js:31` — `ghiChu.slice(0, GHI_CHU_TOI_DA)` không có ca — K3 nhẹ. Đột biến bỏ phần cắt 200 ký tự → SỐNG.
+4. `viec/DOISOAT-XULY-1/trang_thai.md` đã cũ so với HEAD — K1 / LUAT §6.3. Bên gọi đã nói sẽ làm phần này sau, mình vẫn ghi để không sót.
+   - `## Câu hỏi` KB26 vẫn để như chưa trả lời, dù 04392db đã thêm `kich_ban.js` vào Phạm vi và c4c8d71 đã sửa.
+   - Mục bộ kiểm còn ghi `chay.js` / `thu_gia_lap.js` ✗ và "PASS 241 · FAIL 5"; thực tế nay 243 · 3.
+   - Chưa có dòng nào về sửa KB26 (bằng chứng chỉ nằm ở `bang_chung_do.txt`).
+   - Chưa có kết quả `node tu_chay/cong.js chay`, chưa có "SOÁT BẢO MẬT", chưa có báo cáo 7 mục.
+   - Nghi ngờ NT5 của vòng 1 (kế hoạch K5#1, `ke_hoach.md:106`: "băm `tien` + danh sách dòng trước / sau bước nâng cấp") không có trong bài thử, cũng không được chép sang `## Phát hiện`. trang_thai lại nói "các nghi ngờ còn lại → Phát hiện".
+5. `server/utils/tienVeDaXuLy.js:18` — chú thích "cùng mức CAN_LY_DO của /wallets/adjust" chỉ đúng phần tối thiểu 3 ký tự. Adjust không có trần 200 (`wallets.js:258`). Quy tắc "≥ 3 ký tự" bị chép lại chứ không gọi chung một hàm — K1 nhẹ, LUAT §2 "một quy tắc một hàm".
+
+NGHI NGỜ:
+- `tienVeDaXuLy.js:52`: vế `s.ket_qua IN ${LOAI_BAO}` trong `phienDaXuLy` thừa.
+  - Đột biến bỏ vế này → SỐNG, nhưng đúng là không đổi hành vi: dòng xử lý chỉ ghi được cho báo thuộc LOAI_BAO (`:42`), và không chỗ nào `UPDATE pos_payos_su_kien` (grep server = 0).
+  - Không sai, chỉ rườm. Hoặc bỏ đi, hoặc ghi rõ là lưới phòng.
+- `thanh-toan.js:146`: chặn bằng cách ném lỗi, nên mỗi lần chặn sẽ in "Create order error" kèm stack (`orders.js:1574`) vào log Render như một lỗi thật. Gây nhiễu log, không sai tiền.
+- Ca K5 Q3 (phiên có một khoản lệch đã trả lại, sau đó khoản đúng về mà webhook lỡ → phải "Mở lại" dòng đã xử lý đúng) đã ghi ở Phát hiện, đúng chữ chủ quán Q3, nhưng không có ca thử.
+- Chưa vá thêm gì cho hai Phát hiện cũ: `phienDaXuLy` không ghép `cach = 'payos'`; cửa `/doi-soat/xu-ly` không đòi thêm `view_reports`. Cả hai đã được ghi lại.
+- Ngân sách phiếu "Vừa (~600 dòng gồm bài thử)": phần code + bài thử + `dot_bien.py` khoảng 850 dòng (bài thử 460, `dot_bien.py` 191).
+
+NGHIỆM THU:    5/5 mục có bằng chứng · mục thiếu: không có mục trắng (NT1 có lỗ ở phần bấm nút trên màn — lỗi 1)
+- NT1 (nút Đã xử lý / Mở lại, chủ quán + PIN, xám, mở lại, sổ chỉ thêm): A1, A2a–c, A3, A4a–i, A5a–b, A6a–g, A7a–c, A8a–b, A10a, A12a–e, E1a, A11a–g (`thu_DOISOATXULY1.js:203-392`). Đột biến 34/34 BẮT. Lỗ: phần xử lý khi bấm nút (lỗi 1).
+- NT2 (không cộng lần hai): B1 (`:346-357`).
+- NT3 (tách điểm trừ, sửa chú thích): C1 với số tính tay 5 + 20 = 25 (`:361-370`), C2 vẽ thật (`:403-405`), C3 (`:371-373`). Chú thích `doiSoat.js:498` đã sửa.
+- NT4 (P25): D1, D2, D3 (`:409-436`) và KB26 (`kich_ban.js:626-632`, đỏ trên gốc / xanh trên HEAD theo `bang_chung_do.txt`; giả lập xanh trong lượt `--day-du` của mình). Vế thưởng / quà chưa khoá (lỗi 2).
+- NT5 (bài cũ xanh, tổng không đổi trên dữ liệu cũ):
+  - `--day-du` của mình: mọi bài Đối soát cũ xanh; E1b (`:249-250`).
+  - Phần so trực tiếp gốc với mới không có trong bài. Mình tự đo: gieo dữ liệu đủ loại dòng tiền về (chưa khớp payOS / SePay / Tingee / tay, không thuộc phiên, vào ví, khớp, thất bại) + điểm cộng / huỷ / đổi quà / hết hạn + ví, bảng xử lý để RỖNG.
+  - Chạy cây gốc 347e83a và HEAD, 12 kỳ (ngày / tuần / tháng × 4 ngày), so JSON của tiền, các nhóm dòng và số lượng (bỏ hai trường điểm mới) → GIỐNG HỆT.
+  - Script ở `/tmp/claude-0/s/701984655832/scratchpad/soat2/gieo.js` và `/tmp/claude-0/s/701984655832/scratchpad/soat2/so_ds.js`. Đây là bằng chứng của mình, chưa phải ca của bài.
+
+Các mục soát khác:
+- K4: grep danh sách loại báo viết cứng còn `doiSoat.js:478` (`soHoaDonNgay`) và `donApp.js:441` (`CO_TIEN_VE`). Cả hai là tập khác (không có `khong_phien`), chỉ đọc "có tiền về" để gắn chữ, không xếp nhóm ĐỎ — không cần đổi.
+  - `lechToanSo` (`doiSoat.js:534-545`) chỉ chạy bất biến, không chạy phép CK; `bat_bien.js` không đọc `pos_payos_su_kien` (grep = 0) → "một vị từ cho mọi nơi đọc ĐỎ" đúng hôm nay.
+  - Đường song song khác đã được xử lý: `backup.js` có trong cả danh sách sao lưu lẫn danh sách không khôi phục; `xoaTaiKhoan.js` có `CHU_TU_DO`.
+- K5: các luồng xác nhận tay hợp lệ (phiên chưa có báo, báo chưa xử lý, báo đã mở lại, hết hàng mà chưa xử lý) đều có ca (A12b, A12e). Reconcile khách có ví hoặc sổ ≠ 0 có D3. Không thấy chặn oan mới.
+- Đường tiền (P3/P4): cửa xử lý không nhận trường tiền nào; người ghi lấy từ token (`reports.js:467`); PIN chủ quán kiểm sau phần kiểm dữ liệu, trước câu ghi.
+- P1: `client/src` sửa lần cuối ở fc0cbab, dist build ở f4d9005; D5 của `--day-du` ✓. (Người gác chặn `npx` nên mình không build riêng ra thư mục tạm được.)
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay` (bản chạy đầy đủ) — chưa chạy, chỉ chạy bản tĩnh `tinh`.
+- Soát bảo mật riêng theo phiếu — không thuộc lượt này.
+- Đua trên Turso thật — A5b và A12c chỉ chạy trên libsql file cục bộ.
+- Màn trên điện thoại thật; tương tác bấm thật — vẽ tĩnh (`renderToStaticMarkup`) không chạy được phần xử lý khi bấm.
+- Ba bài kho nông trên kho đầy đủ: mình chỉ đọc code (BH2 G1 chỉ xét commit "BH-2:"), không chạy trên kho đủ lịch sử.
+- Bằng chứng đỏ KB26 trên gốc: mình kiểm bằng đọc code (gốc không có nhánh P25 → luôn INSERT ví), không chạy lại `chay.js` trên cây gốc.
+
+BÀI HỌC:
+- KHOÁ: bài thử màn vẽ tĩnh phải kèm hàm thuần cho MỌI phần xử lý khi bấm có rẽ nhánh (vd `hanh_dong` theo `l.xu_ly`), cộng đột biến "đổi phần xử lý thành rỗng / hằng". Vòng 1 mới khoá nhánh vẽ và thân gửi, chưa khoá thứ nút gửi đi.
+- KHOÁ: ở bước đột biến, đếm số vế của mỗi điều kiện mới thêm và đòi đủ một đột biến cho từng vế. Lần này vế thưởng / quà của P25 lọt, dù phiếu ghi "Đột biến mỗi vế".
+- NGUYÊN TẮC (K4 / K1): sau mỗi vòng sửa phải cập nhật lại TOÀN BỘ trang_thai (Câu hỏi đã trả lời, số bộ kiểm, danh sách bài đỏ). Mọi nghi ngờ của vòng soát hoặc mục hứa trong kế hoạch phải hoặc thành ca, hoặc thành một dòng Phát hiện có tên — K5#1 "băm trước / sau" rơi mất cả hai chiều.
+- NGUYÊN TẮC (LUAT §2): quy tắc kiểm lý do hoặc ghi chú ≥ 3 ký tự (`CAN_LY_DO`) đã có ở `kiemChinhVi`. Chỗ mới nên gọi chung một hằng hoặc một hàm, không chép số kèm chú thích "cùng mức" (đó là lời dặn, không phải khoá — C16).
+```
+(Báo cáo còn một đoạn cuối "thông tin về dự án gặp trong lượt này" — ghi chú cho phiên chính về người gác, không phải kết luận soát; không chép.)
+
+## Vòng sửa 2 (sau `/ra-soat` vòng 2)
+- Lỗi 1 → bài thử BẤM thật: lượt vẽ ghi lại mọi `<button>` (jsx-runtime thay), mọi lần đặt trạng thái và mọi lời gọi api; bài gọi `onClick` của nút.
+  A11h: "Đã xử lý" (báo #5) mở hàng `{su_kien 5, xu_ly}`, "Mở lại" (báo #6) mở `{su_kien 6, mo_lai}`. A11i: "Ghi" → MỘT `api.post('/reports/doi-soat/xu-ly', thân)`;
+  mở lại không gửi cách. A11d bỏ phép dò chuỗi mã nguồn (A11i thay, mạnh hơn). Không cần tách hàm `moHang` — bấm thật phủ luôn `onClick={luuXuLy}`.
+- Lỗi 2 → D4: chưa ví, sổ tiền 0, ngăn thưởng 3.000 / ngăn quà 4.000 → vẫn tạo ví đúng số (K5, xanh cả trên gốc — gốc tạo mọi ví); đột biến từng vế.
+- Lỗi 3 → A6h: ghi chú 282 ký tự sau khi cắt trắng → lưu đúng 200 ký tự đầu.
+- Lỗi 4 → mục này + các mục "Làm tiếp lần 2", "KB26", "Bộ kiểm lần 3 / 4", "Soát bảo mật"; Câu hỏi KB26 đánh dấu đã trả lời; NT5 → `## Phát hiện`.
+- Lỗi 5 → chú thích `tienVeDaXuLy.js:18` nói đúng nguồn từng mức (tối thiểu theo `kiemChinhVi`, tối đa theo ô nhập). Gom hằng chung → Phát hiện (đụng `wallets.js` ngoài mục tiêu).
+- Bài thử: gốc 6 đạt · 52 hỏng → HEAD 58 đạt · 0 hỏng (`SỐ CA cong_cu/thu_DOISOATXULY1.js: 58`). Lần chạy gốc đầu tiên dừng khối A ở A6h (câu đọc sổ thiếu
+  `.catch` trên gốc chưa có bảng) → thêm `.catch` như A6e, chạy lại đủ 58 ca. `dot_bien.py --cay-goc` nay luôn in dòng tổng.
+- Đột biến (đối chứng XANH 58 · 0): **39/39 BẮT**.
+
+| Chỗ vá (thêm ở vòng 2) | Đột biến | Ca bắt |
+|---|---|---|
+| nút "Đã xử lý" / "Mở lại" mở hàng đúng hành động | VS-MAN-NUT-HANHDONG | A11h |
+| nút "Ghi" gọi luuXuLy | BV-MAN-GHI | A11i |
+| cửa gửi đúng `/reports/doi-soat/xu-ly` | VS-MAN-URL (nay bắt ở A11i) | A11i |
+| cắt ghi chú 200 ký tự | VS-XL-CAT200 | A6h |
+| P25 vế ngăn thưởng / ngăn quà | VS-P25-THUONG · VS-P25-QUA | D4 · D4 |
+
+Tên đột biến (đầy đủ, sau vòng 2): BV-XL-NHOM, VS-XL-KYNGAY, BV-XL-SUKIEN, VS-XL-VUOT, BV-XL-XNTMAN, BV-XL-PIN, VS-XL-QUYEN, VS-XL-GHICHU, VS-XL-CAT200,
+VS-XL-CACH, BV-XL-HAILAN, VS-XL-MOINHAT, VS-XL-LOAIBAO, VS-XL-SUAGOC, BV-XL-XNT, VS-XL-XNT-NGOAI-GD, VS-XL-XNT-CHI-GIUA, VS-XL-CACH-KIEU, BV-XL-MAN, BV-MAN-NUT,
+VS-MAN-NUT-MOI-DONG, VS-MAN-QUYEN, BV-MAN-NHAN, BV-MAN-HANG, VS-MAN-HANG-MOI-DONG, VS-MAN-PIN-CHU, VS-MAN-CACH, BV-MAN-PIN, VS-MAN-URL, VS-MAN-NUT-HANHDONG,
+BV-MAN-GHI, BV-DIEM-TACH, VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25, VS-P25-THUONG, VS-P25-QUA.
+
+## Soát bảo mật (`/soat-bao-mat`, agent soát tới HEAD b0cfe97) — trước lọc 0 lỗ hổng · sau lọc 0 (không cần bước lọc báo nhầm)
+```
+# Soát bảo mật nhánh `viec/DOISOAT-XULY-1` (edd008e^..b0cfe97, 41 commit)
+
+**Kết luận: Không tìm thấy lỗ hổng** (không có lỗi HIGH hay MEDIUM nào đạt độ tin cậy ≥ 0,8). Mình chỉ đọc code, không sửa file, không commit, không push.
+
+## Những gì đã soát
+
+1. **Cửa mới `POST /api/pos/reports/doi-soat/xu-ly`** (`server/routes/reports.js:223-231`)
+   - Cửa yêu cầu `authenticate` và `checkPermission('adjust_balance')`, lại phải có PIN chủ quán (`kiemPinChuQuan`, `server/utils/tienVeDaXuLy.js:39`). PIN chỉ được kiểm sau khi dữ liệu gửi lên đã hợp lệ, theo cùng cách làm của `/wallets/adjust`.
+   - Đoán PIN không được: `server/utils/pinChuQuan.js:57-68` giữ chỗ lượt thử bằng một câu ghi có điều kiện. Sai 5 lần thì khoá 15 phút; gửi nhiều lượt cùng lúc cũng chỉ được so tối đa 5 lượt. Vì vậy không phạm tiền lệ "mã ngắn không giới hạn số lần sai".
+   - Người ghi (`nguoi`) lấy từ `req.user.username`, không lấy từ thân yêu cầu.
+   - Lỗi trả về chỉ có `{error, code}`. Lỗi 500 đi qua `loiDoiSoat` (`reports.js:408-412`) và trả lời chung, không lộ lỗi nội bộ.
+   - Cửa này không đụng tiền, ví, đơn hay báo gốc: chỉ INSERT vào sổ chỉ-thêm `pos_tien_ve_xu_ly`.
+
+2. **SQL injection** (`server/utils/tienVeDaXuLy.js`, `server/utils/doiSoat.js:339-340`)
+   - Mọi giá trị người dùng (`su_kien_id`, `hanh_dong`, `cach`, `ghi_chu`, `ma_payos`) đều đi qua tham số `?`.
+   - Các chỗ chèn thẳng vào câu SQL (`LOAI_BAO`, `SQL_MOI_NHAT`, `SQL_HANH_DONG`) đều là hằng số viết sẵn trong code, không có dữ liệu người dùng.
+   - `cach` chỉ được nhận nếu nằm trong danh sách `CACH_XU_LY`, kiểm bằng `Object.hasOwn` nên không lọt khoá kiểu `__proto__`. `hanh_dong` chỉ nhận `xu_ly` / `mo_lai`. `su_kien_id` phải là số nguyên dương.
+
+3. **Chặn xác nhận tay (Q3)** (`server/routes/thanh-toan.js:141-148` cùng `server/utils/giuCho.js:198-207`)
+   - Phép kiểm chạy trong cùng giao dịch chốt, qua `vaoGiaoDich` và `them.suKien(tx)`. Nó ném lỗi thì cả giao dịch huỷ và trả 409 `TIEN_VE_DA_XU_LY`.
+   - Quyền `xac_nhan_ck_tay` vẫn như cũ. Thay đổi này chỉ siết thêm, không nới quyền nào.
+
+4. **P25 `reconcileWallet`** (`server/routes/wallets.js:320-327`)
+   - Chỉ thêm một nhánh trả sớm, không ghi gì, khi khách chưa có ví và sổ ví, thưởng, quà đều bằng 0. Quyền của hai cửa `/:phone/reconcile` và `/reconcile-all` (`adjust_balance`) không đổi. Thay đổi không đụng tới số tiền nào máy khách gửi lên.
+
+5. **Sao lưu / khôi phục** (`server/routes/backup.js:191, 248`)
+   - Bảng mới xuất được trong bản sao lưu và nằm trong danh sách KHÔNG khôi phục. Vì vậy không ai dùng được file cũ để xoá dấu "đã xử lý" hay làm sống lại dấu đã mở lại.
+
+6. **Xoá tài khoản** (`server/utils/xoaTaiKhoan.js:497`)
+   - `ghi_chu` của bảng mới đã được thêm vào danh sách chữ tự do cần ẩn danh, nên SĐT khách ghi trong ghi chú cũng bị ẩn.
+
+7. **Lộ dữ liệu ở `GET /doi-soat`** (`server/utils/doiSoat.js:349-351, 419-420`)
+   - Câu trả lời giờ có thêm `su_kien`, `xu_ly {cach, cach_ten, ghi_chu, nguoi, luc}` và `cach_xu_ly`. Cửa này vẫn đòi quyền `view_reports`. Trong đó không có PIN, khoá hay token nào.
+   - Dòng điểm trừ được tách thành `tru_huy` / `tru_doi_qua`. Phần này chỉ đọc và chỉ ra tổng số.
+
+8. **Màn quầy** (`client/src/components/DoiSoat.jsx`)
+   - Dùng React, không có `dangerouslySetInnerHTML`, nên `ghi_chu` và `nguoi` hiện ra đều được escape.
+   - Ô PIN là `type="password"`, có `autoComplete="off"`. Việc ẩn nút chỉ là ẩn trên màn; máy chủ vẫn tự kiểm quyền thật.
+   - `client/dist` là bản build của chính file nguồn này. Mình chưa so băm từng dòng bundle.
+
+9. **`cong_cu/gia_lap/kich_ban.js`, `cong_cu/thu_DOISOATXULY1.js`, `kiem_tra_truoc_khi_giao.js`**: chỉ là bài thử và bộ kiểm, thuộc loại trừ #11. Mình có đọc, không thấy bí mật nào bị ghi cứng.
+
+10. **`server/nang_cap/100_tien_ve_xu_ly.js`**: chỉ chạy `CREATE TABLE/INDEX IF NOT EXISTS`, không có dữ liệu người dùng.
+
+## Ghi chú, không tính là lỗ hổng
+- Người có quyền `adjust_balance` cố tình gõ sai PIN 5 lần thì khoá được PIN chủ quán 15 phút. Bộ đếm này dùng chung cho mọi cửa đòi PIN chủ quán. Đây là chặn dịch vụ (loại trừ #1), và chuyện này đã có từ trước nhánh này.
+- Chặn xác nhận tay (Q3) chỉ dò các báo tiền về theo `ma_payos` của phiên. Đây là chuyện đúng sai nghiệp vụ chứ không phải lỗ hổng bảo mật, vì cửa vẫn đòi quyền `xac_nhan_ck_tay` như trước.
+```
+- Sau lần soát này, mã chạy thật chỉ đổi đúng MỘT dòng chú thích (`git diff --stat b0cfe97 HEAD -- server client` → `server/utils/tienVeDaXuLy.js | 2 +-`);
+  phần còn lại của vòng sửa 2 là bài thử / đột biến (loại trừ #11) → không soát lại.
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Phát hiện
 - `congCuaKhoa` gắn nhãn dòng báo `tay:<phiên>` là "payOS mã …" (đã ghi ở kế hoạch) — ngoài mục tiêu phiếu, không sửa.
 - Q3 chặn khi BẤT KỲ báo nào của phiên đang "Đã xử lý" (người soát vòng 1): phiên có một khoản lệch đã trả lại, rồi khoản đúng về mà webhook lỡ →
@@ -213,8 +403,15 @@ VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25.
 - Cửa `/doi-soat/xu-ly` chỉ đòi `adjust_balance` (Q1), không đòi thêm `view_reports` — mặc định chỉ chủ quán có quyền này.
 - "Trừ do huỷ / hoàn đơn" = tổng trừ − đổi quà: gồm mọi điểm âm không phải đổi quà (hôm nay: 'adjust' của huỷ đơn, hoàn, đền, kết thúc gói). Loại điểm
   âm mới sau này sẽ tự rơi vào dòng này.
+- NT5 "tổng không đổi trên dữ liệu cũ" — kế hoạch K5#1 hứa so băm `tien` + danh sách dòng trước / sau bước nâng cấp; bài thử chỉ có E1b (trước / sau đánh dấu
+  trên code mới). Người soát vòng 2 tự đo: gieo đủ loại dòng tiền về + điểm + ví, chạy cây gốc 347e83a và HEAD, 12 kỳ, so JSON tiền + nhóm dòng + số lượng
+  (bỏ hai trường điểm mới) → GIỐNG HỆT (`/tmp/claude-0/s/701984655832/scratchpad/soat2/gieo.js`, `so_ds.js` — nháp, không vào kho). Chưa thành ca của bài.
+- `phienDaXuLy`: vế `s.ket_qua IN ${LOAI_BAO}` không đổi hành vi hôm nay (dòng xử lý chỉ ghi được cho báo thuộc LOAI_BAO; không chỗ nào sửa `ket_qua`) — giữ làm lưới phòng.
+- Chặn Q3 bằng ném lỗi trong giao dịch → mỗi lần chặn, `orders.js` ghi "Create order error" kèm stack vào log Render như lỗi thật (nhiễu log, không sai tiền).
+- Mức "ghi chú ≥ 3 ký tự" chép số ở `tienVeDaXuLy.js` thay vì dùng chung một hằng với `kiemChinhVi` (`wallets.js:258`) — gom hằng chung để việc sau.
+- Ngân sách phiếu "~600 dòng gồm bài thử": thực tế code + bài thử + `dot_bien.py` ≈ 900 dòng (phần lớn là bài thử vẽ / bấm màn và đột biến theo yêu cầu soát).
 
-## Câu hỏi
+## Câu hỏi (đã trả lời — chủ quán đồng ý thêm `kich_ban.js` vào Phạm vi, commit 04392db; đã sửa ở c4c8d71)
 **KB26 của giả lập khoá hành vi cũ mà P25 (chủ quán đã duyệt) đổi — file nằm NGOÀI Phạm vi.**
 - `cong_cu/gia_lap/kich_ban.js:626-631` (kịch bản "đối soát ví khách chưa có ví…") đòi: khách CHỈ CÓ NỢ, chưa có ví → `/wallets/:sdt/reconcile`
   trả 200 **và ví được tạo** = tổng sổ (0đ). P25 + Q4 của phiếu (đã duyệt) làm đúng điều ngược lại: không đẻ ví 0đ. Kết quả: `cong_cu/gia_lap/chay.js`
