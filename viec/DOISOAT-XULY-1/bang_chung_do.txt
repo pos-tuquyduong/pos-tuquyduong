@@ -65,5 +65,13 @@ DOISOAT-XULY-1: 4 đạt · 43 hỏng
 Lượt cổng A11 (cả cây commit 347e83a + bài thử hiện tại): python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a → thoát 1,
 6 dòng đầu ✗ A1 · A4a · A4b · A4c · A4d · A4e (… +38 dòng) — cùng 43 ca hỏng như trên.
 
-Sau khi vá (HEAD 2a8a543): DOISOAT-XULY-1: 47 đạt · 0 hỏng
-SỐ CA cong_cu/thu_DOISOATXULY1.js: 47
+(Số 47 / 43 ở trên là bản bài thử TRƯỚC soát vòng 1 — đã thay bằng bản dưới.)
+
+── Soát vòng 1: bài thử đổi (vẽ thật màn thay dò chuỗi; thêm A4i, A11e–g, A12c–e) → chạy lại trên gốc và trên code đã vá (cổng A16) ──
+Cây gốc 347e83a (git archive) + bài thử hiện tại (HEAD 2cb366e): node <cây gốc>/cong_cu/thu_DOISOATXULY1.js
+  ✓ A3 · ✓ E1b · ✓ A12e (đối chứng: phiên CHƯA xử lý + hết hàng → hoàn tay như cũ) · ✓ A9 · ✓ D3 — 5 ca K5 / "không đổi"
+  DOISOAT-XULY-1: 5 đạt · 49 hỏng
+  (dot_bien.py --cay-goc 347e83a: thoát 1, 6 dòng đầu ✗ A1 · A4a · A4b · A4c · A4d · A4e, … +44 dòng)
+
+Sau khi vá (HEAD 2cb366e): DOISOAT-XULY-1: 54 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 54
