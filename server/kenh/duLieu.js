@@ -10,6 +10,7 @@ const { capSoHoaDon } = require('../utils/helpers');
 const banHang = require('../kho/banHang');
 const { laTrungKhoa } = require('../kho/tinh');
 const tinh = require('./tinh');
+const { hoLuc } = require('../ho/duLieu');   // DONVI-1a
 const { sqlKhongThu } = require('../utils/danhDauThu');   // KENH-1b: đơn thử không vào báo cáo kênh
 
 const COT_KENH = 'id, ten, tien_to, mau, bat, cong_pn, phi_pn, thue_pn, thu_tu';
@@ -90,10 +91,11 @@ async function ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong, ti
   const s = await capSoHoaDon(tx, { kenh: kenh.tien_to, now });
   const soBill = s.kenh + String(s.so).padStart(4, '0');
   const code = `ORD-${s.ngay.replace(/-/g, '')}-${soBill}`;
+  const ho = await hoLuc(tx, now);   // DONVI-1a (Q6): đơn sàn theo giờ như đơn quầy
   const kq = await tx.run(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, discount, total, payment_method,
-    cash_amount, transfer_amount, balance_amount, debt_amount, parent_balance_amount, payment_status, tien_hang_diem, san_tra, status, created_by, created_at)
-    VALUES (?, NULL, ?, ?, 0, ?, 'san', 0, 0, 0, 0, 0, 'paid', 0, ?, 'completed', ?, ?)`,
-  [code, tenKhach || kenh.ten, tien.tong_gia_kenh, tien.tong, tien.tong, nguoi, now]);
+    cash_amount, transfer_amount, balance_amount, debt_amount, parent_balance_amount, payment_status, tien_hang_diem, san_tra, status, created_by, created_at, ho_id)
+    VALUES (?, NULL, ?, ?, 0, ?, 'san', 0, 0, 0, 0, 0, 'paid', 0, ?, 'completed', ?, ?, ?)`,
+  [code, tenKhach || kenh.ten, tien.tong_gia_kenh, tien.tong, tien.tong, nguoi, now, ho]);
   const orderId = Number(kq.lastInsertRowid);
   if ((await tx.run('UPDATE pos_so_hoa_don SET order_id = ? WHERE id = ? AND order_id IS NULL', [orderId, s.id])).changes !== 1) {
     throw new Error('KENH-1: số hoá đơn đã gắn đơn khác');

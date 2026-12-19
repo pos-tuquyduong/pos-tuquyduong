@@ -423,6 +423,15 @@ export const chuongTrinhApi = {
   datKhoangTuoi: (toiThieu, toiDa) => api.put('/chuong-trinh/khoang-tuoi', { toi_thieu: toiThieu, toi_da: toiDa })
 };
 
+// DONVI-1a: hộ kinh doanh + khung giờ tự đổi hộ + đổi hộ ngay (Cài đặt › Thông tin quán). Ghi CHỈ chủ quán + PIN (đổi hộ ngay: quyền Cài đặt + PIN).
+export const hoApi = {
+  tai: () => api.get('/ho'),
+  them: (d) => api.post('/ho', d),
+  sua: (id, d) => api.put(`/ho/${id}`, d),
+  luuLich: (d) => api.put('/ho/lich', d),
+  doiTay: (d) => api.post('/ho/doi-tay', d)
+};
+
 // NAP-1: gói nạp tiền — quầy đọc gói đang bật; Cài đặt (quyền manage_products) đọc tất cả, thêm, sửa / bật / tắt
 export const goiNapApi = {
   danhSach: () => api.get('/goi-nap'),
