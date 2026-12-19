@@ -219,6 +219,23 @@ async function main() {
   k('R6b một số hoá đơn trống → Đối soát ngày / tuần / tháng mỗi kỳ ĐÚNG 1 dòng ĐỎ SO', soMoiKy.join(',') === '1,1,1', `ngày,tuần,tháng = ${soMoiKy.join(',')}`);
   await caChan('R9', 'I4', 'I4 số dư ví lệch sổ ví (bất biến — như KHOIPHUC-1)');
 
+  // R1c (kế hoạch mục ca R1c + luồng hợp lệ 1; soát vòng 2): chủ quán cho nhận điểm nhiều lần → hai dòng diem_nhan_phone cùng SĐT là CẦN XEM, không chặn
+  await A.db.run("UPDATE pos_settings SET value = '0' WHERE key = 'nhandiem_chi_lan_dau'");
+  const r1c = [];
+  for (const [code, don, luc] of [['KPD1E', d.b1, '11:00:00'], ['KPD1F', d.b5, '11:30:00']]) {
+    r1c.push(Number((await A.db.run('INSERT INTO pos_signup_codes (code, order_id, issued_at, diem_nhan_phone, diem_nhan_luc) VALUES (?, ?, ?, ?, ?)',
+      [code, don, t(luc), '0903000007', t(luc).replace(/:00$/, ':05')])).lastInsertRowid));
+  }
+  const dsR1c = await A.ds('thang');
+  const tepR1c = (await A.goi('GET', '/api/pos/backup/export-all')).tep;
+  await A.db.run(`DELETE FROM pos_signup_codes WHERE id IN (${r1c.join(',')})`);
+  await A.db.run("UPDATE pos_settings SET value = '1' WHERE key = 'nhandiem_chi_lan_dau'");
+  const kqR1c = await (await bTrong()).gui(tepR1c);
+  const xemR1c = (kqR1c.so_sach?.can_xem || []).filter((l) => l.bat_bien === 'D1').length;
+  k('R1c cài đặt cho nhận điểm nhiều lần + 2 dòng nhận điểm cùng SĐT: Đối soát A CẦN XEM D1 (không ĐỎ) → khôi phục 200, so_sach 0 đỏ, cần xem có D1',
+    nhom(dsR1c, 'can_xem').split(',').includes('D1') && !nhom(dsR1c, 'do').includes('D1') && kqR1c.status === 200 && kqR1c.so_sach?.do === 0 && xemR1c === 1,
+    `A xem [${nhom(dsR1c, 'can_xem')}] đỏ [${nhom(dsR1c, 'do')}] · ${moTa(kqR1c)} · cần xem D1 ${xemR1c}`);
+
   muc('[K5] nhóm CẦN XEM / LỆCH CŨ / KET / SAN → vẫn khôi phục, liệt kê như màn (chủ quán Q1 b; KHOIPHUC-1 Q1 b)');
   const k5 = ['D1_CU', 'CK_XEM', 'DEN', 'XNT', 'DC', 'KET', 'SAN'];
   for (const n of k5) await L[n].lam();
