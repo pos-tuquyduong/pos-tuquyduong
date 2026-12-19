@@ -10,17 +10,18 @@ import { choPinManKhach, datPinHopLe, DO_DAI_PIN, nhapPhim } from './tinh';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
 const LOI_DAT = { PIN_KHONG_HOP_LE: 'PIN phải đúng 4 chữ số', PIN_KHONG_KHOP: 'Hai lần nhập chưa giống nhau — nhập lại từ đầu' };
 
-export default function ManPin({ tieuDe, loi, kieu, dangGui, onXong, onDat, onBo, manKhach, buoc, lai }) {
+export default function ManPin({ tieuDe, loi, kieu, dangGui, onXong, onDat, onBo, manKhach, buoc, lai, batDauTay, onTay }) {
   const [pin, setPin] = useState('');
   const [lanMot, setLanMot] = useState(null);                 // kiểu "dat": PIN lần 1 đã gõ
   const [loiDat, setLoiDat] = useState('');
   const dat = kieu === 'dat';
-  const [tay, setTay] = useState(!manKhach || dat);           // Q2: đặt PIN lần đầu vẫn ở quầy
+  const [tay, setTay] = useState(!manKhach || dat || !!batDauTay);   // Q2: đặt PIN lần đầu vẫn ở quầy; batDauTay: cha nhớ lựa chọn nhập tay
   const moi = useRef({});
-  moi.current = { onXong, onBo, dangGui };
+  moi.current = { onXong, onBo, onTay, dangGui };
+  const chonTay = () => { setTay(true); moi.current.onTay?.(); };
   useEffect(() => (tay ? undefined : choPinManKhach(manKhach, {
     buoc, lai: !!lai, dangGui: () => moi.current.dangGui,
-    nhan: (p) => moi.current.onXong(p), huy: () => moi.current.onBo(), tay: () => setTay(true),
+    nhan: (p) => moi.current.onXong(p), huy: () => moi.current.onBo(), tay: chonTay,
   })), [tay]);   // eslint-disable-line react-hooks/exhaustive-deps — một lượt cho mỗi lần dựng (key đổi → dựng lại)
 
   if (!tay) {
@@ -30,7 +31,7 @@ export default function ManPin({ tieuDe, loi, kieu, dangGui, onXong, onDat, onBo
           <b>{tieuDe}</b>
           <div>Đang chờ khách nhập PIN trên màn khách</div>
           {loi && <div className="bh-loi"><span>{loi}</span></div>}
-          <button className="bh-nut bh-phu" disabled={dangGui} onClick={() => setTay(true)}>Nhập trên máy này</button>
+          <button className="bh-nut bh-phu" disabled={dangGui} onClick={chonTay}>Nhập trên máy này</button>
           <button className="bh-nut bh-phu" disabled={dangGui} onClick={onBo}>Bỏ trừ tài khoản</button>
         </div>
       </div>
