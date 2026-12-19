@@ -696,7 +696,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         <ManPin tieuDe={hoiPin.kieu === 'dat' ? 'Đặt PIN cho tài khoản' : buocPin[hoiPin.i] === 'me' ? `PIN của ${khach?.parent_name || 'tài khoản mẹ'}` : `PIN của ${khach?.name || 'khách'}`}
           kieu={hoiPin.kieu} loi={hoiPin.loi} dangGui={dangGui} onXong={nhapPin} onDat={datPinQuay} onBo={boTruTaiKhoan}
           manKhach={coManKhach ? manKhach : null} buoc={buocPin[hoiPin.i]} lai={!!hoiPin.sai}
-          batDauTay={!!hoiPin.tay} onTay={() => setHoiPin((h) => (h ? { ...h, tay: true } : h))}
+          nhapTay={!!hoiPin.tay} onTay={() => setHoiPin((h) => (h ? { ...h, tay: true } : h))}
           key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.lan}`} />
       )}
       {qr && <ManQr phien={qr} onXong={xongQr} onNha={nhaQr} />}
