@@ -25,6 +25,7 @@ const { ID_NAP_TU, ID_GIFT_TU, tenDongNap } = require('./viKhach');
 const { ID_THE_TU } = require('./diemThat');   // dòng thẻ hạng = ID_THE_TU − mã hạng (orders.js membership_buy)
 const { LOAI_PHAT, TOI_DA_MUC_PHAT, maYoutube, kiemMuc } = require('./danhSachPhat');   // MANKHACH-2a: mục ảnh / video của danh sách trang
 const { kemAnh } = require('./anhThe');
+const { trangThaiPin } = require('./pinManKhach');   // MANKHACH-2c: lượt PIN khách gõ trên màn khách
 
 const SO_CHU_SO_MA = 6;
 const HAN_MA_PHUT = 10;              // mã ghép sống bao lâu; quầy mở lại màn là được mã mới
@@ -234,8 +235,11 @@ async function trangThai(quayId) {
     return { ...goc, che_do: 'thu', thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong, con_lai: p.con_lai, tru_tai_khoan: p.giu_vi + p.giu_vi_me,
       con_giay: Math.max(0, Math.round(epoch(p.het_han) - epoch(bay))), mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], ten_khach: (await hienTenKhach()) ? h.ten_khach_goc : null } };
   }
-  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };
+  // MANKHACH-2c: mời nhập PIN — SAU phiên QR (lượt sót không che mã), TRƯỚC "Cảm ơn" (đơn trước < 8 s không che bàn phím đơn sau). Hoá đơn chỉ từ bước thu tài khoản.
+  const P = trangThaiPin(quayId);
   const B = laySongThu(quayId);
+  if (P) return { ...goc, che_do: 'thu', thu: { ...(B?.cach === 'tai_khoan' ? await dungBuocThu(B) : { cach: 'tai_khoan' }), nhap_pin: P } };
+  if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };
   if (B) return { ...goc, che_do: 'thu', thu: await dungBuocThu(B) };
   const S = laySong(quayId);
   if (!S || !S.ds.length) return goc;
