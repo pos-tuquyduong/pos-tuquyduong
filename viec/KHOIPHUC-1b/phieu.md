@@ -42,3 +42,15 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không nới phép chặn khôi phục. Không đổi /api/kh. Không chạm dữ liệu thật (data/, Turso) — chỉ kho tạm.
+
+
+## Chat duyệt kế hoạch d5e85041 (19.12.2026 08:50, chat POS bàn 51 — luật KHOIPHUC-1 Q1 b "chỉ chặn nhóm ĐỎ NHƯ MÀN ĐỐI SOÁT") — LUẬT
+
+Duyệt kế hoạch (một danh sách phép Đối soát dùng chung cho màn và cho khôi phục; diễn tập mới; khách xoá sau giờ sao lưu). Trả lời:
+- **Q1: b** — chặn SO (vào danh sách chung), KHÔNG chặn KET, SAN.
+- **Q2: a** — CK ĐỎ chặn khôi phục. Ghi chú: việc DOISOAT-XULY-1 (đang làm, kế hoạch duyệt cùng lúc) thêm nút "Đã xử lý" cho đúng dòng CK ĐỎ này → dòng đã xử lý hết ĐỎ ở Đối soát
+  và vì dùng CHUNG danh sách phép thì cũng hết chặn khôi phục. Không viết điều kiện riêng; việc nào gộp sau thì chat ghép cho hai bên dùng cùng vị từ.
+- **Q3: a** — đẩy bộ đếm mã khách lên 1.000.000 trong cùng lượt khôi phục sổ tiền; hướng dẫn thêm câu đổi hai khoá ký token trên Render. Không đổi phien_so khách.
+- DONVI-1a đã gộp main (d8cac8c4): diễn tập thêm hộ kinh doanh (bảng hộ, lịch, ho_id của đơn / phiên / ví) — ghép main vào nhánh trước khi viết phần này.
+
+Máy chạy tiếp `/lam-viec KHOIPHUC-1b tiep`.
