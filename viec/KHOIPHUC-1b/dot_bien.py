@@ -44,6 +44,8 @@ DOT_BIEN = [
     "    kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));\n"
     "    for (const s of kq.so_hd.filter((x) => !x.phien_id && !x.ma_don)) them('do', { bat_bien: 'SO', ngay: ky.tu, pham_vi: 'ky', mo_ta: `số ${s.so_hd}` });\n", 1)],
     r'✗ R6b ', B),
+  # soát vòng 2: luồng hợp lệ "nhận điểm nhiều lần" (D1 cần xem) — D1 luôn ĐỎ thì khôi phục chặn oan
+  ('VS-D1-LUON-DO', [(DS, "    ngay: r.ngay || null, canXem: r.cot === 'diem_nhan_phone' && !chiLanDau,", "    ngay: r.ngay || null, canXem: false,", 1)], r'✗ R1c ', B),
   ('BV-PHEP-THEM-DIEN-TAP', [(DS, GOI_KP, '', 1)], r'✗ B kiểm sổ ', D),
   # ── chủ quán Q3 a: đẩy bộ đếm mã khách trong lượt khôi phục sổ tiền ──
   ('BV-DAY-MA', [(BK, DAY, '', 1)], r'✗ X2[ab] ', B),

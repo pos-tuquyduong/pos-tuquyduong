@@ -117,8 +117,9 @@ async function conB(k, d) {
   // KHOIPHUC-1b (chat Q4 a): khôi phục liệt kê ĐỦ như màn Đối soát — kịch bản bán thật có xác nhận tay CK (XNT) và điều chỉnh ví / đổi cách trả (DC),
   // màn Đối soát hiện ở nhóm Cần xem → lời báo sau khôi phục cũng vậy; ngoài hai phép đó không được có dòng cần xem nào.
   const xem = (j.so_sach?.can_xem || []).map((l) => l.bat_bien);
-  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · cần xem chỉ thuộc XNT / DC`, trongTruoc && r.status === 200 && j.so_sach?.do === 0
-    && j.so_sach?.so_cu === 0 && xem.every((x) => x === 'XNT' || x === 'DC') && xem.length === Math.min(20, j.so_sach?.so_can_xem),
+  // Route trả tối đa 20 dòng mỗi nhóm → đòi so_can_xem ≤ 20 để "mọi dòng" là thật (soát vòng 2)
+  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · MỌI dòng cần xem (≤ 20, đủ cả) chỉ thuộc XNT / DC`, trongTruoc && r.status === 200 && j.so_sach?.do === 0
+    && j.so_sach?.so_cu === 0 && xem.every((x) => x === 'XNT' || x === 'DC') && j.so_sach?.so_can_xem <= 20 && xem.length === j.so_sach?.so_can_xem,
   `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)} ${JSON.stringify(j.so_sach || {})}`);
   ra(`  · B${k} XNT ${xem.filter((x) => x === 'XNT').length}`);   // cha cộng 4 lượt: phải ≥ 1 (lượt có kịch bản xác nhận tay chuyển khoản)
   const xb = await fetch(goc + '/export-all', { headers: { Authorization: 'Bearer ' + the } });

@@ -5,7 +5,7 @@
  *  màn Đối soát B = A ở MỌI kỳ, kiểm sổ của khôi phục liệt kê ĐÚNG như màn Đối soát của A
  * ═══════════════════════════════════════════════════════════════════════════
  *  Chạy ở GỐC kho POS (bộ kiểm chạy ở --day-du):   node cong_cu/thu_KHOIPHUC1b_dien_tap.js
- *  Khuôn thu_KHOIPHUC1_dien_tap.js (bài đó GIỮ NGUYÊN — nghiệm thu 4): con A = máy chủ THẬT (gia_lap/chay.js main, index.js) + dữ liệu mẫu, rồi
+ *  Khuôn thu_KHOIPHUC1_dien_tap.js (bài đó chỉ sửa phép "cần xem" theo chat Q4 a): con A = máy chủ THẬT (gia_lap/chay.js main, index.js) + dữ liệu mẫu, rồi
  *  qua ROUTE THẬT: đơn sàn + tiền sàn chuyển về (KENH-1b) · hoàn tiền mặt + hoàn CK có ảnh biên lai (HOAN-TIEN-2) · mã bill 8 số nhập qua App —
  *  điểm × hệ số + tiền thừa vào ví (LAM-TRON-1b) · đơn App KH trả bằng tài khoản (phiên → đơn) · quán tặng điểm (TANG-TAY-1) · hệ số điểm món
  *  (DIEM-HESO-2) · Giờ vàng từng món (GIOVANG-1) · đổi cách trả CK → tiền mặt (dòng CẦN XEM của Đối soát). Chuyến giao Ahamove: CHÈN SQL (giả lập
