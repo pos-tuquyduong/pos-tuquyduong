@@ -49,3 +49,17 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không xoá / sửa dòng tiền gốc. Không đổi cách tính tổng tiền của Đối soát ngoài phần tách ô điểm trừ. Không đổi /api/kh.
+
+
+## Chat duyệt kế hoạch f18dbc5e (19.12.2026 08:50, chat POS bàn 51 — luật chủ quán 12.10 đối soát, 11.11 tiền cần PIN chủ quán) — LUẬT
+
+Duyệt mọi phần chọn của kế hoạch + ca + đột biến. Trả lời:
+- **Q1 ĐỒNG Ý** — quyền "Chỉnh số dư" (adjust_balance, mặc định chỉ chủ quán) + PIN chủ quán cho cả "Đã xử lý" và "Mở lại"; người khác không thấy nút, gọi thẳng → 403.
+- **Q2 ĐỒNG Ý** — không thêm nút nạp; nút chỉ ghi nhận, nạp thật đi màn Nạp tiền sẵn có.
+- **Q3 ĐỒNG Ý** — dòng đã xử lý thì chặn "Xác nhận tay → tạo đơn" (409 TIEN_VE_DA_XU_LY); muốn tạo đơn phải "Mở lại" trước. Thêm ca + đột biến.
+- **Q4 ĐỒNG Ý** — P25 chỉ bỏ tạo ví 0đ; khách chưa có ví mà sổ lệch thật thì vẫn tạo đúng số.
+- **Q5 ĐỒNG Ý** — để nguyên dòng "phiên ghi tiền vượt số khoản thật".
+- Dòng đã xử lý KHÔNG còn tính ĐỎ ở MỌI nơi đọc nhóm ĐỎ của Đối soát qua cùng một vị từ (KHOIPHUC-1b sẽ dùng chung danh sách phép ĐỎ cho khôi phục — đừng viết điều kiện riêng).
+- Nhánh viết từ main 257240eb; main đã có DONVI-1a (d8cac8c4) — máy cứ làm, chat ghép lúc gộp. Bước nâng cấp 100.
+
+Máy chạy tiếp `/lam-viec DOISOAT-XULY-1 tiep`.
