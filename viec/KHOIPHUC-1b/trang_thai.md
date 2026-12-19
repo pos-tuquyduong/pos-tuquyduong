@@ -555,7 +555,7 @@ SOÁT BẢO MẬT: ĐẠT
 - Sau vòng sửa 2 (code = 215f692b; 0be36c02 chỉ hồ sơ): `npm test -- --day-du` **PASS 249 · FAIL 0 · CẢNH BÁO 2** ("✓ Qua hết"); `dot_bien.py`
   17 / 17 BẮT.
 - Sau vòng sửa 4 (code = 530db118): `npm test -- --day-du` **PASS 249 · FAIL 0 · CẢNH BÁO 2** ("✓ Qua hết"); `dot_bien.py`: ĐỐI CHỨNG 21 · 0 và 8 · 0; TỔNG 18 đột biến · BẮT 18 · SỐNG 0 · HỎNG 0 · LẠC 0 (VS-DAY-MA-DOI-PV bắt "✗ X3 …").
-- Cổng chạy (bước 11.4): KQ_CONG.
+- Cổng chạy (bước 11.4) — xem `## Cổng` dưới: còn `✗ [A13]` do `--day-du` vượt 900 s của cổng trên máy mây (như DONVI-1), chạy riêng XANH 249 · 0.
 
 ## Báo cáo 7 mục
 ```
@@ -589,7 +589,10 @@ CHƯA KIỂM:   - Turso: câu ghi bảng hệ thống sqlite_sequence (UPDATE / 
              - Mã phiên payOS / số hoá đơn cấp lại sau khôi phục: chưa vá, chưa có bài thử (Phát hiện).
              - Nghi ngờ soát vòng 3 không sửa ở vòng 4: diễn tập so 20 dòng cần xem đầu (lệch khi > 20); nhật ký "cần xem n" không có ca; CK cần xem
                "hai cổng / tài khoản khác / vào ví / đã xác nhận tay" chỉ có ca khong_phien.
-GIT:         (dòng git log --oneline -2 ở cuối, sau commit cuối)
+GIT:         git log --oneline -2 (lúc chạy cổng, HEAD ĐÃ KIỂM):
+               25434ffd KHOIPHUC-1b: soát vòng 3 nguyên văn, vòng sửa 4, soát bảo mật ĐẠT, kiểm 249/0 + đột biến 18/18, báo cáo 7 mục, bài học
+               530db118 KHOIPHUC-1b: vòng sửa 4 (chat soát thay) — ca X3 khách trong tệp dùng App + ví, đếm phiên App lọc cach, đột biến VS-DAY-MA-DOI-PV
+             (commit sau đó chỉ ghi trang_thai.md — mục Cổng + dòng HEAD ĐÃ KIỂM)
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 5 · BỎ 4 — chi tiết ở ## Bài học
 ```
 Nghiệm thu — đếm từng mục:
@@ -627,3 +630,31 @@ vượt ngân sách ~9 % (bài thử); `npm test` chạy trước 590 s bị c�
 - **BỎ 3:** `npm test` > 590 s bị cắt — chạy nền; một lần.
 - **BỎ 4:** vượt ngân sách ~9 % — toàn bài thử (diễn tập 18 loại + ca soát), mã thật +40 / −21.
 Dọn: không đề xuất xoá lời dặn nào (chưa có phép kiểm làm thay các nguyên tắc trên). KHUON_LOI.md / tu_chay/ ngoài Phạm vi → máy không sửa.
+
+## Cổng (bước 11.4 — đứng ở HEAD 25434ffd, cây sạch)
+Lần 1 — `node tu_chay/cong.js chay . ae7f0580^ HEAD viec/KHOIPHUC-1b` (mốc theo skill) — chép nguyên các dòng ✗:
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOIPHUC1b_dien_tap.js` chạy trên gốc in 4 ca ≠ 8 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ [A16] viec/KHOIPHUC-1b/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NDAPI1.js: <N>"
+✗ [A16] viec/KHOIPHUC-1b/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 3 lý do
+```
+Hai dòng A16: `thu_NDAPI1.js`, `thu_NHATKYCAIDAT1.js` là bài của DONVI-1a — nằm trong khoảng `ae7f0580^..HEAD` chỉ vì commit GHÉP main c86a024a
+(`git log` hai file: 63b06279 / 3bdfbea7 / 02c970c4 — đều của DONVI-1); việc này không đổi hai bài đó. Mốc đúng của phần việc này sau khi ghép là
+main d8cac8c4 (gốc của PR). Cảnh báo A16 diễn tập: trên gốc bài dừng ở phép kiểm sổ (7 · 1 theo bằng chứng) — đúng dạng "bài dừng sớm trên gốc".
+
+Lần 2 — `node tu_chay/cong.js chay . d8cac8c4 HEAD viec/KHOIPHUC-1b` (mốc = main đã ghép) — chép nguyên:
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+A13 — truy nguyên (K2 / K8, không nói bộ kiểm bắt oan khi chưa đo): cổng chạy lệnh với giới hạn 900 s (`tu_chay/cong.js:322`), quá giờ thì giết tiến
+trình, đuôi đầu ra RỖNG — đúng như hai lần trên (A13 `npm test` cùng cổng thì XANH). Chạy riêng `node kiem_tra_truoc_khi_giao.js --day-du` ở HEAD
+25434ffd (06:19 → xong trước 06:40, ~20 phút > 900 s): **PASS 249 · FAIL 0 · CẢNH BÁO 2**. Cùng hiện tượng và cùng kết luận với DONVI-1
+(`viec/DONVI-1/trang_thai.md` mục Cổng: ~26 phút, đã ghi Phát hiện khung). Không sửa `cong.js` (ngoài Phạm vi, khung đóng băng — LUAT §7). A11, A12,
+A16 (mốc main), A17–A20: không báo đỏ. A13 `--day-du` trong cổng = CHƯA KIỂM ở máy mây; cổng PR trên GitHub là lần kiểm A13 thật.
+
+HEAD ĐÃ KIỂM: 25434ffd
