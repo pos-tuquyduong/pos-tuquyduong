@@ -54,3 +54,8 @@ Duyệt kế hoạch (một danh sách phép Đối soát dùng chung cho màn v
 - DONVI-1a đã gộp main (d8cac8c4): diễn tập thêm hộ kinh doanh (bảng hộ, lịch, ho_id của đơn / phiên / ví) — ghép main vào nhánh trước khi viết phần này.
 
 Máy chạy tiếp `/lam-viec KHOIPHUC-1b tiep`.
+
+## Chat trả lời Câu hỏi (19.12.2026 10:35, chat POS bàn 51) — LUẬT
+- **Q4: (a)** — sửa dòng 118 bài diễn tập cũ `thu_KHOIPHUC1_dien_tap.js` đúng như đề xuất (vẫn đòi 0 đỏ · 0 lệch cũ; "cần xem" chỉ thuộc XNT / DC và có ≥ 1 XNT), là bài sửa
+  thường theo LUAT §6.8 (hành vi đã duyệt đổi: khôi phục liệt kê đủ như màn Đối soát — nghiệm thu 2), có ca đỏ trên gốc, ghi `SỐ CA`. Lời báo sau khôi phục phải khớp màn Đối soát.
+- **Ghép main:** chat đã ghép main d8cac8c4 (DONVI-1a) vào nhánh (commit GOP-KHOIPHUC-1b). Máy kéo nhánh rồi viết phần hộ kinh doanh của diễn tập (~15 dòng) như đề xuất.
