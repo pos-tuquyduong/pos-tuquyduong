@@ -20,7 +20,7 @@ const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift 
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền ở ngày bán, hoàn trả theo ngày hoàn
 const kenhDuLieu = require('../kenh/duLieu');   // KENH-1b: sổ "sàn đã chuyển" (đọc — một hàm với báo cáo kênh)
 const kenhTinh = require('../kenh/tinh');
-const { CACH_XU_LY, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
+const { CACH_XU_LY, LOAI_BAO, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -429,7 +429,7 @@ async function phepTienVe(q) {
       x.hanh_dong AS x_hd, x.cach AS x_cach, x.ghi_chu AS x_ghi_chu, x.nguoi AS x_nguoi, x.luc AS x_luc
     FROM pos_payos_su_kien s LEFT JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos'
       LEFT JOIN pos_tien_ve_xu_ly x ON x.id = ${SQL_MOI_NHAT}
-    WHERE s.ket_qua IN ('chua_khop', 'khong_phien', 'vao_vi')`);
+    WHERE s.ket_qua IN ${LOAI_BAO}`);
   const nguon = (r) => { const c = congCuaKhoa(r.khoa);
     return c === 'payos' ? `payOS mã ${r.ma_payos}` : `${TEN_CONG[c]} giao dịch ${String(r.khoa).slice(c.length + 1)}, mã ${r.ma_payos ?? '—'}`; };
   // Lưới chặn cộng ví hai lần (soát vòng 2, LUAT §5): mỗi khoản thật được MỖI cổng báo đúng một lần → số lần GHI TIỀN của phiên (dòng khop = đơn,
