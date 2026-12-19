@@ -15,7 +15,7 @@ const CACH_XU_LY = { hoan_ngoai_may: 'Đã hoàn cho khách ngoài máy', da_nap
 const LOAI_BAO = "('chua_khop', 'khong_phien', 'vao_vi')";   // dòng CK của Đối soát — doiSoat.js phepTienVe nội suy chính hằng này
 const SQL_MOI_NHAT = '(SELECT MAX(x.id) FROM pos_tien_ve_xu_ly x WHERE x.su_kien_id = s.id)';   // s = pos_payos_su_kien
 const SQL_HANH_DONG = `(SELECT y.hanh_dong FROM pos_tien_ve_xu_ly y WHERE y.id = ${SQL_MOI_NHAT})`;
-const GHI_CHU_TOI_THIEU = 3, GHI_CHU_TOI_DA = 200;   // cùng mức CAN_LY_DO của /wallets/adjust
+const GHI_CHU_TOI_THIEU = 3, GHI_CHU_TOI_DA = 200;   // tối thiểu: cùng số với CAN_LY_DO của wallets.js kiemChinhVi · tối đa: ô nhập của màn (maxLength 200)
 const loi = (status, code, chu) => ({ loi: [status, code, chu] });
 
 /** Kiểm thân yêu cầu → { id, hanhDong, cach, ghiChu } | { loi }. */
