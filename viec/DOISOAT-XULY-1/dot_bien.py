@@ -35,6 +35,7 @@ DOT_BIEN = [
   ('VS-XL-QUYEN', [(R, "router.post('/doi-soat/xu-ly', authenticate, checkPermission('adjust_balance'),",
      "router.post('/doi-soat/xu-ly', authenticate, checkPermission('view_reports'),", 1)], r'✗ A4g'),
   ('VS-XL-GHICHU', [(X, "b.ghi_chu.trim() : ''", "b.ghi_chu : ''", 1)], r'✗ A4c'),
+  ('VS-XL-CAT200', [(X, 'ghiChu: ghiChu.slice(0, GHI_CHU_TOI_DA) }', 'ghiChu }', 1)], r'✗ A6h'),
   ('VS-XL-CACH', [(X, "if (hanhDong === 'xu_ly' && !(typeof cach === 'string' && Object.hasOwn(CACH_XU_LY, cach)))", 'if (false)', 1)], r'✗ A4d'),
   ('BV-XL-HAILAN', [(X, CAU_DK, 'WHERE s.id = ? AND s.ket_qua IN ${LOAI_BAO} AND ? IS NOT NULL`,', 1)], r'✗ A5a'),
   ('VS-XL-MOINHAT', [(X, 'SELECT MAX(x.id) FROM pos_tien_ve_xu_ly', 'SELECT MIN(x.id) FROM pos_tien_ve_xu_ly', 1)], r'✗ A6e'),
@@ -57,7 +58,10 @@ DOT_BIEN = [
   ('VS-MAN-PIN-CHU', [(M, 'type="password" placeholder="PIN chủ quán"', 'placeholder="PIN chủ quán"', 1)], r'✗ A11f'),
   ('VS-MAN-CACH', [(M, 'Object.entries(kq.cach_xu_ly || {})', "Object.entries({ khac: 'Khác' })", 1)], r'✗ A11f'),
   ('BV-MAN-PIN', [(M, 'ghi_chu: xl.ghi_chu, pin: xl.pin });', "ghi_chu: xl.ghi_chu, pin: '' });", 1)], r'✗ A11d'),
-  ('VS-MAN-URL', [(M, "'Đã mở lại dòng', '/reports/doi-soat/xu-ly');", "'Đã mở lại dòng');", 1)], r'✗ A11d'),
+  ('VS-MAN-URL', [(M, "'Đã mở lại dòng', '/reports/doi-soat/xu-ly');", "'Đã mở lại dòng');", 1)], r'✗ A11i'),
+  # ── soát vòng 2: phần xử lý khi bấm nút (bài thử bấm thật onClick) ──
+  ('VS-MAN-NUT-HANHDONG', [(M, "hanh_dong: l.xu_ly ? 'mo_lai' : 'xu_ly', cach: ''", "hanh_dong: 'xu_ly', cach: ''", 1)], r'✗ A11h'),
+  ('BV-MAN-GHI', [(M, 'disabled={dangGhi} onClick={luuXuLy}>', 'disabled={dangGhi} onClick={() => {}}>', 1)], r'✗ A11i'),
   # ── tách điểm trừ ──
   ('BV-DIEM-TACH', [(S, "points < 0 AND type = 'redeem' THEN", 'points < 0 AND 0 THEN', 1)], r'✗ C1 '),
   ('VS-DIEM-TACH', [(S, "points < 0 AND type = 'redeem' THEN", "points < 0 AND type = 'adjust' THEN", 1)], r'✗ C1 '),
@@ -66,6 +70,8 @@ DOT_BIEN = [
   ('BV-P25', [(W, P25, '    if (false) {\n', 1)], r'✗ D1 '),
   ('VS-P25-DEM', [(W, 'thuong_after: null, qua_before: null, qua_after: null };', 'thuong_after: 0, qua_before: null, qua_after: 0 };', 1)], r'✗ D2 '),
   ('VS-P25', [(W, P25, '    if (!wallet) {\n', 1)], r'✗ D3 '),
+  ('VS-P25-THUONG', [(W, P25, '    if (!wallet && !Number(ledgerSum) && !quaSum) {\n', 1)], r'✗ D4 '),
+  ('VS-P25-QUA', [(W, P25, '    if (!wallet && !Number(ledgerSum) && !thuongSum) {\n', 1)], r'✗ D4 '),
 ]
 
 
