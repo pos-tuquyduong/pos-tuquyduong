@@ -1,0 +1,368 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ DOISOAT-XULY-1 — nút "Đã xử lý" / "Mở lại" cho dòng tiền về không tạo được đơn + tách ô điểm trừ + P25 (đối soát ví không đẻ ví 0đ)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có cửa /doi-soat/xu-ly, chưa tách điểm trừ, reconcile tạo ví 0đ). Xanh ngay = vô giá trị (K3).
+ *
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_DOISOATXULY1.js [--may-chu <thư mục server>]
+ *  (--may-chu: bản sao đột biến của viec/DOISOAT-XULY-1/dot_bien.py; màn đọc <may-chu>/../client/src)
+ *
+ *  Khuôn thu_SEPAY1 / thu_TIENKHOA2: database.js + libsql thật trên kho TẠM; webhook SePay ký bằng công thức viết riêng trong bài. Ca tiền về muộn
+ *  chính (S1, S2) đi qua webhook thật; dòng payOS / Tingee / tay:<phiên> / vao_vi chèn thẳng đúng dạng câu ghi CAU_GHI (thanh-toan.js) — đường TẠO
+ *  các dòng đó đã có bài riêng (P3, TINGEE1, CKNOIDUNG1, KHO3a). Mỗi ca CHẶN so đúng `code` VÀ dấu vết không ghi.
+ *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const CLIENT = path.join(MAY_CHU, '..', 'client', 'src');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_doisoatxuly1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+const ngauNhien = () => crypto.randomBytes(12).toString('hex');
+const KHOA_NV = 'thu_dsxl1_nv_' + ngauNhien();
+process.env.JWT_SECRET = KHOA_NV;
+process.env.KH_JWT_SECRET = 'thu_dsxl1_kh_' + ngauNhien();
+process.env.PAYOS_CLIENT_ID = 'id_' + ngauNhien(); process.env.PAYOS_API_KEY = 'api_' + ngauNhien(); process.env.PAYOS_CHECKSUM_KEY = 'ck_' + ngauNhien();
+process.env.PAYOS_BASE_URL = 'http://127.0.0.1:9';   // cổng SePay dựng VietQR tại chỗ — không gọi payOS
+process.env.PAYOS_RETURN_URL = 'https://thu.dsxl1.local/tra-ve';
+const SP = { bin: '970000', soTk: '9990001234', khoa: 'sp_' + ngauNhien() };
+process.env.SEPAY_BIN = SP.bin; process.env.SEPAY_SO_TK = SP.soTk; process.env.SEPAY_KHOA_WEBHOOK = SP.khoa;
+process.env.CONG_QR = 'sepay';
+
+const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ${C.xanh}✓${C.het} ${ten}`); } else { hong++; console.log(`  ${C.do}✗ ${ten}${them ? '  — ' + them : ''}${C.het}`); }
+};
+const muc = (t) => console.log(`\n${C.dam}${t}${C.het}`);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = console.error = console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
+const doc = (...p) => { try { return fs.readFileSync(path.join(...p), 'utf8'); } catch { return ''; } };
+const sach = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+const kySepay = (than, ts) => 'sha256=' + crypto.createHmac('sha256', SP.khoa).update(`${ts}.${than}`).digest('hex');
+const PIN_CQ = '8642';
+const NHOM = ['do', 'can_xem', 'cu', 'da_xu_ly'];
+
+async function main() {
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  const { getNow, getToday } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
+  await db.initDatabase();
+  await require('./gia_lap/monThu').dungMonThu(db);   // KHO-3a: món thử có công thức + lô — xác nhận tay tạo đơn trừ kho POS
+  const R = (f) => path.join(MAY_CHU, 'routes', f);
+  const app = express();
+  app.use('/api/sepay/webhook', express.raw({ type: '*/*', limit: '100kb' }));
+  app.use(express.json());
+  app.use('/api/pos/wallets', require(R('wallets.js')));
+  app.use('/api/pos/reports', require(R('reports.js')));
+  const tt = require(R('thanh-toan.js'));
+  app.use('/api/pos/thanh-toan', tt);
+  app.use('/api/sepay/webhook', tt.webhookSepay);
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api`;
+  noiLai();
+
+  // ── Dữ liệu nền ──────────────────────────────────────────────────────────
+  const chu = await db.queryOne("SELECT id, username FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
+  const ky = (id) => jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '1h' });
+  const nguoi = async (ten, vai) => Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)",
+    [ten, ten, vai])).lastInsertRowid);
+  const tkChu = ky(chu.id), tkNv = ky(await nguoi('nv_dsxl1', 'staff')), tkQl = ky(await nguoi('ql_dsxl1', 'manager'));
+  const datCaiDat = (key, value) => db.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [key, String(value), getNow()]);
+  for (const [a, b] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['flash_enabled', 'false'], ['signup_enabled', '0'],
+    ['thanh_toan_payos_bat_buoc', '0']]) await datCaiDat(a, b);
+  await db.run(`INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu_dsxl1', ?)`,
+    [await bcrypt.hash(PIN_CQ, 4), getNow()]);
+  const moKhoaPin = () => db.run('UPDATE pos_pin_chu_quan SET sai = 0, khoa_den = NULL WHERE id = 1');
+  const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
+  await db.run('UPDATE pos_products SET price = 25000, ton_gan_nhat = NULL WHERE id = ?', [sp.id]);
+
+  const goi = async (method, url, body, tk = tkChu, them = {}) => {
+    const headers = { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...them.headers };
+    if (tk) headers.Authorization = 'Bearer ' + tk;
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers, body: them.tho ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+      const tho = await r.text();
+      let j = {}; try { j = JSON.parse(tho); } catch { /* không phải JSON */ }
+      return { status: r.status, j, tho };
+    } finally { noiLai(); }
+  };
+  const moTa = (r) => `HTTP ${r.status}${r.j?.code ? ' · ' + r.j.code : ''}`;
+  const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
+  const so = async (sql, p = []) => Number(Object.values((await db.queryOne(sql, p).catch(() => null)) || { n: -1 })[0] ?? -1);
+  const soDongXL = (id) => so('SELECT COUNT(*) AS n FROM pos_tien_ve_xu_ly' + (id ? ' WHERE su_kien_id = ?' : ''), id ? [id] : []);
+  const bamTien = async () => {   // dòng tiền gốc + ví + đơn: "không đổi gì"
+    const h = crypto.createHash('sha1');
+    for (const b of ['pos_payos_su_kien', 'pos_phien_thanh_toan', 'pos_orders', 'pos_wallets', 'pos_balance_transactions']) {
+      h.update(b + JSON.stringify(await db.query(`SELECT * FROM ${b} ORDER BY rowid`)));
+    }
+    return h.digest('hex');
+  };
+  const doiSoat = async (kieu = 'ngay', ngay = getToday()) => (await goi('GET', `/pos/reports/doi-soat?kieu=${kieu}&ngay=${ngay}`)).j;
+  const dongCua = (kq, id) => { for (const n of NHOM) { const l = (kq?.[n] || []).find((x) => x.mo_ta.includes(`(báo #${id})`)); if (l) return { nhom: n, l }; } return { nhom: null, l: null }; };
+  const xuLy = (su_kien_id, them = {}, tk = tkChu) => goi('POST', '/pos/reports/doi-soat/xu-ly',
+    { su_kien_id, hanh_dong: 'xu_ly', cach: 'hoan_ngoai_may', ghi_chu: 'Đã chuyển trả khách qua VCB', pin: PIN_CQ, ...them }, tk);
+  const moLai = (su_kien_id, them = {}, tk = tkChu) => goi('POST', '/pos/reports/doi-soat/xu-ly',
+    { su_kien_id, hanh_dong: 'mo_lai', ghi_chu: 'Đánh dấu nhầm — khách chưa nhận', pin: PIN_CQ, ...them }, tk);
+  // Ca CHẶN: đúng status + code, không thêm dòng xử lý, tiền / đơn / báo gốc y nguyên.
+  const caChan = async (ten, gui, status, code) => {
+    const t = [await soDongXL(), await bamTien()].join('|');
+    const r = await gui();
+    const s = [await soDongXL(), await bamTien()].join('|');
+    k(`${ten} → ${status}${code ? ' ' + code : ''}, không ghi gì`, la(r, status, code) && s === t, `${moTa(r)}${s === t ? '' : ' · dấu vết đổi'}`);
+    return r;
+  };
+
+  const taoPhien = () => goi('POST', '/pos/thanh-toan/phien', {
+    don: { items: [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }] }, cach: 'payos', tru_tai_khoan: false });
+  const luiPhien = (id) => db.run("UPDATE pos_phien_thanh_toan SET het_han = strftime('%Y-%m-%dT%H:%M:%S', ?, '-1 seconds') WHERE id = ?", [getNow(), id]);
+  let soGd = 810000;
+  const guiSepay = (p) => {
+    const tho = JSON.stringify({ id: ++soGd, gateway: 'Vietcombank', transactionDate: getNow().replace('T', ' '), accountNumber: SP.soTk, subAccount: '',
+      code: p.noi_dung ?? null, content: `${p.noi_dung || ''} chuyen tien`, transferType: 'in', description: 'NGUYEN VAN A chuyen tien',
+      transferAmount: p.con_lai, accumulated: 0, referenceCode: 'FT' + soGd });
+    const ts = String(Math.floor(Date.now() / 1000));
+    return goi('POST', '/sepay/webhook', undefined, null, { headers: { 'Content-Type': 'application/json', 'X-SePay-Timestamp': ts, 'X-SePay-Signature': kySepay(tho, ts) }, tho });
+  };
+  const baoCua = async (phienId) => (await db.queryOne(`SELECT s.id, s.ket_qua FROM pos_payos_su_kien s JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos
+    WHERE p.id = ? ORDER BY s.id DESC LIMIT 1`, [phienId])) || {};
+  const phienMuon = async () => {   // phiên QUẦY, QR hết hạn rồi tiền SePay mới về → chua_khop (ĐỎ, có nút xác nhận tay)
+    const p = (await taoPhien()).j.phien || {};
+    await luiPhien(p.id);
+    await guiSepay(p);
+    return { p, s: await baoCua(p.id) };
+  };
+  const chen = async (khoa, maPayos, soTien, ketQua, lyDo, luc = getNow()) => Number((await db.run(
+    'INSERT INTO pos_payos_su_kien (khoa, ma_payos, so_tien, ket_qua, ly_do, du_lieu, luc) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [khoa, maPayos, soTien, ketQua, lyDo, '{}', luc])).lastInsertRowid);
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[A] nút "Đã xử lý" / "Mở lại" — chủ quán + PIN, chỉ ghi nhận, sổ chỉ thêm');
+  const v = {};
+  await chay('A', async () => {
+    const m1 = await phienMuon();
+    v.p1 = m1.p; v.s1 = m1.s.id;
+    const hom = getToday();
+    const truoc = { ngay: await doiSoat('ngay', hom), tuan: await doiSoat('tuan', hom), thang: await doiSoat('thang', hom) };
+    v.truoc = truoc;
+    const d0 = dongCua(truoc.ngay, v.s1);
+    k('A1 phiên quầy, tiền SePay về sau hết hạn (webhook thật) → dòng CK ở ĐỎ, có su_kien = mã báo, có nút xác nhận tay',
+      m1.s.ket_qua === 'chua_khop' && d0.nhom === 'do' && d0.l?.su_kien === v.s1 && d0.l?.xac_nhan_tay === v.p1.id && truoc.ngay.ket_qua === 'DO',
+      `${m1.s.ket_qua} · nhóm ${d0.nhom} · ${JSON.stringify(d0.l)?.slice(0, 160)}`);
+
+    await caChan('A4a sai PIN', () => xuLy(v.s1, { pin: '1111' }), 400, 'PIN_CHU_QUAN_SAI');
+    await moKhoaPin();
+    await caChan('A4b thiếu ghi chú', () => xuLy(v.s1, { ghi_chu: undefined }), 400, 'CAN_LY_DO');
+    await caChan('A4c ghi chú "  ab " (dưới 3 ký tự sau khi cắt trắng)', () => xuLy(v.s1, { ghi_chu: '  ab ' }), 400, 'CAN_LY_DO');
+    await caChan('A4d cách xử lý lạ', () => xuLy(v.s1, { cach: 'xoa_dong' }), 400, 'TIEN_VE_CACH_SAI');
+    await caChan('A4e thiếu cách xử lý', () => xuLy(v.s1, { cach: undefined }), 400, 'TIEN_VE_CACH_SAI');
+    await caChan('A4f nhân viên (không có quyền Chỉnh số dư)', () => xuLy(v.s1, {}, tkNv), 403);
+    await caChan('A4g quản lý (mặc định không có quyền Chỉnh số dư)', () => xuLy(v.s1, {}, tkQl), 403);
+    await caChan('A4h thiếu PIN', () => xuLy(v.s1, { pin: undefined }), 400, 'PIN_CHU_QUAN_SAI');
+    await moKhoaPin();
+
+    const b0 = await bamTien();
+    const r = await xuLy(v.s1);
+    const b1 = await bamTien();
+    k('A2a chủ quán + PIN đúng + ghi chú + cách → 201, sổ xử lý đúng 1 dòng của báo đó', la(r, 201) && Number(r.j.data?.id) > 0 && await soDongXL(v.s1) === 1,
+      `${moTa(r)} · ${await soDongXL(v.s1)} dòng`);
+    k('A3 dòng tiền gốc, phiên, đơn, ví, sổ ví y nguyên sau khi đánh dấu (băm 5 bảng)', b0 === b1);
+    const sau = { ngay: await doiSoat('ngay', hom), tuan: await doiSoat('tuan', hom), thang: await doiSoat('thang', hom) };
+    const d1 = dongCua(sau.ngay, v.s1);
+    const xl = d1.l?.xu_ly || {};
+    k('A2b dòng sang nhóm ĐÃ XỬ LÝ kèm người · lúc · cách · ghi chú; không còn ở ĐỎ; kết quả ngày hết ĐỎ vì nó',
+      d1.nhom === 'da_xu_ly' && xl.nguoi === chu.username && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(xl.luc || '') && xl.cach === 'hoan_ngoai_may'
+        && xl.cach_ten === 'Đã hoàn cho khách ngoài máy' && xl.ghi_chu === 'Đã chuyển trả khách qua VCB' && sau.ngay.so_luong?.do === truoc.ngay.so_luong?.do - 1
+        && sau.ngay.so_luong?.da_xu_ly === 1 && sau.ngay.ket_qua === (sau.ngay.so_luong?.do > 0 ? 'DO' : 'XANH'),
+      `nhóm ${d1.nhom} · ${JSON.stringify(xl)} · đỏ ${truoc.ngay.so_luong?.do} → ${sau.ngay.so_luong?.do}`);
+    k('A2c danh sách cách xử lý do máy chủ trả (một nguồn cho màn): đúng 4 cách', JSON.stringify(Object.keys(sau.ngay.cach_xu_ly || {}))
+      === '["hoan_ngoai_may","da_nap_tk","da_tao_don_tay","khac"]', JSON.stringify(sau.ngay.cach_xu_ly));
+    k('A10a dòng ĐÃ XỬ LÝ không còn nút "Xác nhận tay → tạo đơn" (xac_nhan_tay)', d1.l && d1.l.xac_nhan_tay === undefined, JSON.stringify(d1.l)?.slice(0, 120));
+    v.sau = sau;
+
+    // E1 — ngày / tuần / tháng cùng số
+    const nhomBa = (o) => ['ngay', 'tuan', 'thang'].map((x) => dongCua(o[x], v.s1).nhom).join();
+    k('E1a ngày / tuần / tháng chứa ngày báo: CÙNG nhóm ở cả ba kỳ — trước ĐỎ, sau ĐÃ XỬ LÝ', nhomBa(truoc) === 'do,do,do' && nhomBa(sau) === 'da_xu_ly,da_xu_ly,da_xu_ly',
+      `${nhomBa(truoc)} → ${nhomBa(sau)}`);
+    k('E1b mọi số tiền của ba kỳ (két, CK, ví, điểm, hoàn…) giống hệt trước / sau đánh dấu',
+      ['ngay', 'tuan', 'thang'].every((x) => JSON.stringify(truoc[x].tien) === JSON.stringify(sau[x].tien)));
+
+    await caChan('A5a bấm "Đã xử lý" lần hai', () => xuLy(v.s1), 409, 'TIEN_VE_DA_XU_LY');
+    const m2 = await phienMuon();
+    const [x1, x2] = await Promise.all([xuLy(m2.s.id, { ghi_chu: 'người 1 ghi' }), xuLy(m2.s.id, { ghi_chu: 'người 2 ghi' })]);
+    k('A5b hai người cùng bấm "Đã xử lý" một dòng → đúng một 201 + một 409 TIEN_VE_DA_XU_LY, MỘT dòng sổ',
+      [x1.status, x2.status].sort().join() === '201,409' && [x1, x2].some((x) => la(x, 409, 'TIEN_VE_DA_XU_LY')) && await soDongXL(m2.s.id) === 1,
+      `${moTa(x1)} / ${moTa(x2)} · ${await soDongXL(m2.s.id)} dòng`);
+    v.p2 = m2.p; v.s2 = m2.s.id;
+
+    // A12 (Q3) — dòng đã xử lý chặn xác nhận tay tạo đơn
+    const xn = () => goi('POST', `/pos/thanh-toan/phien/${v.p1.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
+    const donTruoc = await so('SELECT COUNT(*) AS n FROM pos_orders');
+    const c = await xn();
+    k('A12a báo tiền về của phiên đã "Đã xử lý" → xác nhận tay tạo đơn bị chặn 409 TIEN_VE_DA_XU_LY, không có đơn',
+      la(c, 409, 'TIEN_VE_DA_XU_LY') && await so('SELECT COUNT(*) AS n FROM pos_orders') === donTruoc && !(await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p1.id]))?.order_id,
+      moTa(c));
+
+    // A6 — mở lại
+    await caChan('A6a mở lại sai PIN', () => moLai(v.s1, { pin: '1111' }), 400, 'PIN_CHU_QUAN_SAI');
+    await moKhoaPin();
+    await caChan('A6b mở lại thiếu ghi chú', () => moLai(v.s1, { ghi_chu: ' ' }), 400, 'CAN_LY_DO');
+    await caChan('A6c nhân viên mở lại', () => moLai(v.s1, {}, tkNv), 403);
+    await caChan('A6d hành động lạ', () => moLai(v.s1, { hanh_dong: 'xoa' }), 400, 'TIEN_VE_HANH_DONG_SAI');
+    const ml = await moLai(v.s1);
+    const sauMo = await doiSoat('ngay', hom);
+    const d2 = dongCua(sauMo, v.s1);
+    const so2 = await db.query('SELECT hanh_dong FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? ORDER BY id', [v.s1]).catch(() => []);
+    k('A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người>" + lý do; sổ 2 dòng xu_ly, mo_lai; nút xác nhận tay trở lại (A10b)',
+      la(ml, 201) && d2.nhom === 'do' && d2.l?.mo_ta.includes(`mở lại bởi ${chu.username}`) && d2.l?.mo_ta.includes('Đánh dấu nhầm — khách chưa nhận')
+        && so2.map((x) => x.hanh_dong).join() === 'xu_ly,mo_lai' && d2.l?.xac_nhan_tay === v.p1.id && d2.l?.xu_ly === undefined,
+      `${moTa(ml)} · nhóm ${d2.nhom} · ${so2.map((x) => x.hanh_dong).join()} · ${d2.l?.mo_ta?.slice(-90)}`);
+    await caChan('A6f mở lại dòng CHƯA xử lý', () => moLai(v.s1), 409, 'TIEN_VE_CHUA_XU_LY');
+    const xn2 = await xn();
+    k('A12b (K5) đã mở lại → xác nhận tay tạo đơn chạy như cũ (200, phiên có đơn)', la(xn2, 200)
+      && !!(await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p1.id]))?.order_id, moTa(xn2));
+    const lai = await xuLy(v.s1, { cach: 'da_tao_don_tay', ghi_chu: 'đã tạo đơn bằng xác nhận tay' });
+    const d3 = dongCua(await doiSoat('ngay', hom), v.s1);
+    k('A6g (K5) đánh dấu lại sau mở lại được — cả dòng CẦN XEM (đã xác nhận tay) — sổ 3 dòng, nhóm ĐÃ XỬ LÝ',
+      la(lai, 201) && await soDongXL(v.s1) === 3 && d3.nhom === 'da_xu_ly' && d3.l?.xu_ly?.cach === 'da_tao_don_tay', `${moTa(lai)} · ${d3.nhom}`);
+
+    // A7 — chỉ dòng CK
+    const p3 = (await taoPhien()).j.phien || {};
+    await guiSepay(p3);
+    const s3 = await baoCua(p3.id);
+    v.p3 = p3; v.s3 = s3.id;
+    await caChan(`A7a báo đã khớp đơn (ket_qua ${s3.ket_qua}) không phải dòng tiền về không tạo đơn`, () => xuLy(s3.id), 404, 'TIEN_VE_KHONG_CO');
+    await caChan('A7b mã báo không có', () => xuLy(99999999), 404, 'TIEN_VE_KHONG_CO');
+    await caChan('A7c mã báo không phải số', () => xuLy('abc'), 404, 'TIEN_VE_KHONG_CO');
+
+    // A8 — mọi nguồn dòng CK
+    const nguon = [
+      ['payOS chua_khop', await chen('900001:REF-DSXL', 900001, 15000, 'chua_khop', 'tiền về sau khi QR hết hạn'), 'do', /^payOS mã 900001/],
+      ['Tingee chua_khop', await chen('tingee:GD-DSXL-A', 900003, 16000, 'chua_khop', 'tiền về sau khi QR hết hạn'), 'do', /^Tingee giao dịch GD-DSXL-A/],
+      ['Tingee khong_phien', await chen('tingee:GD-DSXL-B', null, 17000, 'khong_phien', 'khách sửa nội dung'), 'can_xem', /^Tingee giao dịch GD-DSXL-B/],
+      ['tay:<phiên> HOÀN TIỀN TAY', await chen('tay:900002', 900002, 18000, 'chua_khop', 'Hết hàng: Trà — xác nhận tay, không tạo được đơn — khách chưa có tài khoản: HOÀN TIỀN TAY 18000'), 'do', /HOÀN TIỀN TAY/],
+    ];
+    const kq8 = await doiSoat('ngay', hom);
+    for (const [ten, id, nhom, mau] of nguon) {
+      const d = dongCua(kq8, id);
+      k(`A8a ${ten} → nhóm ${nhom}, có su_kien`, d.nhom === nhom && d.l?.su_kien === id && mau.test(d.l.mo_ta), `${d.nhom} · ${d.l?.mo_ta?.slice(0, 80)}`);
+    }
+    const ra8 = [];
+    for (const [, id] of nguon) ra8.push((await xuLy(id, { cach: 'khac', ghi_chu: 'đã đối chiếu sao kê' })).status);
+    const kq8b = await doiSoat('ngay', hom);
+    k('A8b đánh dấu được dòng của MỌI nguồn (payOS · Tingee · tay:, cả CẦN XEM) → tất cả vào ĐÃ XỬ LÝ',
+      ra8.join() === '201,201,201,201' && nguon.every(([, id]) => dongCua(kq8b, id).nhom === 'da_xu_ly'), `${ra8.join()} · ${nguon.map(([, id]) => dongCua(kq8b, id).nhom).join()}`);
+
+    // A9 — dòng "phiên ghi tiền vượt" không có nút
+    const ngayVuot = '2027-05-01';
+    await chen(`${p3.id}:VUOT-DSXL`, p3.ma_payos ?? p3.id, p3.con_lai, 'vao_vi', 'thử dòng vượt', `${ngayVuot}T10:00:00`);
+    const kq9 = await doiSoat('ngay', ngayVuot);
+    const vuot = (kq9.do || []).find((l) => l.bat_bien === 'CK' && l.mo_ta.startsWith(`phiên #${p3.id} `));
+    k('A9 dòng ĐỎ "phiên ghi tiền vượt số khoản" KHÔNG có su_kien (không nút Đã xử lý — Q5)', !!vuot && vuot.su_kien === undefined, JSON.stringify(vuot)?.slice(0, 160));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B] "Đã nạp vào tài khoản khách" khi máy đã tự cộng ví — chỉ ghi nhận, không cộng lần hai');
+  await chay('B', async () => {
+    const sdt = '0952777001';
+    await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sdt, 'Khách B1', getNow()]);
+    const nap = await goi('POST', '/pos/wallets/topup', { phone: sdt, amount: 40000 });
+    const id = await chen('sepay:VAOVI-DSXL', null, 20000, 'vao_vi', `tiền về sau khi QR hết hạn — đã cộng vào tài khoản ${sdt} (phiên #900004)`);
+    const t = [await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [sdt]), await so('SELECT COUNT(*) AS n FROM pos_balance_transactions')];
+    const r = await xuLy(id, { cach: 'da_nap_tk', ghi_chu: 'máy đã tự cộng 20.000 vào ví' });
+    const s = [await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [sdt]), await so('SELECT COUNT(*) AS n FROM pos_balance_transactions')];
+    k('B1 dòng vao_vi (CẦN XEM) đánh dấu "Đã nạp vào tài khoản khách" → 201; số dư ví 40.000 và số dòng sổ ví KHÔNG đổi',
+      la(nap, 200) && la(r, 201) && t.join() === s.join() && s[0] === 40000, `${moTa(r)} · ${t.join()} → ${s.join()}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[C] ô "điểm trừ" tách: trừ do huỷ / hoàn đơn · trừ do đổi quà (tổng không đổi)');
+  await chay('C', async () => {
+    const sdt = '0952777002', luc = '2027-03-10T10:00:00';
+    const dong = (loai, diem, donId) => db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, reason, created_by, created_at)
+      VALUES (?, ?, ?, ?, 'DSXL_C1', 'thu', ?)`, [sdt, loai, diem, donId, luc]);
+    await dong('earn', 30, 990001); await dong('adjust', -5, 990001); await dong('redeem', -20, null);
+    const th = await doiSoat('thang', '2027-03-15');
+    const dm = th.tien?.diem || {};
+    k('C1 tháng 03.2027: huỷ đơn 5 điểm + đổi quà 20 điểm → trừ do huỷ / hoàn 5 · trừ do đổi quà 20 · tổng trừ 25 · cộng 30 (số tính tay)',
+      dm.tru_huy === 5 && dm.tru_doi_qua === 20 && dm.tru === 25 && dm.cong === 30, JSON.stringify(dm));
+    const man = sach(doc(CLIENT, 'components', 'DoiSoat.jsx'));
+    k('C2 màn Đối soát (tháng) vẽ hai dòng: "trừ do huỷ / hoàn đơn" ← diem.tru_huy, "trừ do đổi quà" ← diem.tru_doi_qua',
+      /trừ do huỷ \/ hoàn đơn \{\(t\.diem\.tru_huy \|\| 0\)/.test(man) && /trừ do đổi quà \{\(t\.diem\.tru_doi_qua \|\| 0\)/.test(man));
+    const ds = doc(MAY_CHU, 'utils', 'doiSoat.js');
+    k('C3 doiSoat.js: chú thích cũ "chủ quán chốt giữ floor(total/per)" đã sửa (I8 tính theo tiền thật — DIEM-THAT-1)',
+      ds.length > 0 && !ds.includes('giữ floor(total/per)') && /D2 = I8[^\n]*DIEM-THAT-1/.test(ds));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[A11] màn Đối soát (đọc mã nguồn client/src)');
+  await chay('A11', async () => {
+    const man = sach(doc(CLIENT, 'components', 'DoiSoat.jsx'));
+    k("A11a nhóm thứ tư ['da_xu_ly', 'ĐÃ XỬ LÝ …'] trong danh sách nhóm", /\['da_xu_ly', 'ĐÃ XỬ LÝ/.test(man));
+    k('A11b dòng đã xử lý hiện "Đã xử lý bởi {…nguoi} lúc {…luc} — {…cach_ten} — {…ghi_chu}"',
+      /Đã xử lý bởi \{l\.xu_ly\.nguoi\} lúc \{[^}]*l\.xu_ly\.luc[^}]*\} — \{l\.xu_ly\.cach_ten\} — \{l\.xu_ly\.ghi_chu\}/.test(man));
+    k("A11c nút chỉ khi có su_kien VÀ quyền Chỉnh số dư (hasPermission('adjust_balance')); chữ nút Đã xử lý / Mở lại",
+      /const duocXuLy = hasPermission\('adjust_balance'\)/.test(man) && /\{l\.su_kien && duocXuLy && \(/.test(man) && /\{l\.xu_ly \? 'Mở lại' : 'Đã xử lý'\}/.test(man));
+    k('A11d ô PIN kiểu password, gửi tới /reports/doi-soat/xu-ly, chọn cách từ kq.cach_xu_ly (máy chủ)',
+      /type="password"[^>]*placeholder="PIN chủ quán"/.test(man) && man.includes("'/reports/doi-soat/xu-ly'") && /Object\.entries\(kq\.cach_xu_ly \|\| \{\}\)/.test(man));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[D] P25 — đối soát ví không đẻ ví 0đ cho khách chưa có ví');
+  await chay('D', async () => {
+    const coVi = async (sdt) => !!(await db.queryOne('SELECT 1 AS c FROM pos_wallets WHERE phone = ?', [sdt]));
+    const noTra = '0952777003', trang = '0952777004';
+    await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, payment_method, notes, created_by, created_at)
+      VALUES (?, 'debt_payment', 20000, 'cash', 'thu nợ', 'thu', ?)`, [noTra, getNow()]);
+    const r1 = await goi('POST', `/pos/wallets/${noTra}/reconcile`), r2 = await goi('POST', `/pos/wallets/${trang}/reconcile`);
+    k('D1 khách chỉ có nợ / khách chưa có gì → /wallets/:sdt/reconcile 200, KHÔNG tạo dòng pos_wallets',
+      la(r1, 200) && la(r2, 200) && !(await coVi(noTra)) && !(await coVi(trang)), `${moTa(r1)} / ${moTa(r2)} · ví ${await coVi(noTra)} / ${await coVi(trang)}`);
+    const bu = '0952777005';   // sổ trắng cộng về 0, chưa có ví
+    for (const [loai, tien] of [['topup', 10000], ['adjust', -10000]]) {
+      await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, thuong, qua, payment_method, notes, created_by, created_at)
+        VALUES (?, ?, ?, 0, 0, 'cash', 'DSXL_D2', 'thu', ?)`, [bu, loai, tien, getNow()]);
+    }
+    const a1 = await goi('POST', '/pos/wallets/reconcile-all');
+    const a2 = await goi('POST', '/pos/wallets/reconcile-all');
+    k('D2 /reconcile-all: khách sổ = 0 không ví → không tạo ví; lần chạy thứ hai không "sửa" ví nào (fixed 0 — không đếm khách đó)',
+      la(a1, 200) && la(a2, 200) && !(await coVi(bu)) && a2.j.fixed === 0, `${moTa(a1)} · ví ${await coVi(bu)} · lần 2 fixed ${a2.j.fixed}`);
+    const lech = '0952777006', thieu = '0952777007';
+    await goi('POST', '/pos/wallets/topup', { phone: lech, amount: 50000 });
+    await db.run('UPDATE pos_wallets SET balance = 1 WHERE phone = ?', [lech]);
+    await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, thuong, qua, payment_method, notes, created_by, created_at)
+      VALUES (?, 'topup', 7000, 0, 0, 'cash', 'DSXL_D3', 'thu', ?)`, [thieu, getNow()]);
+    const c1 = await goi('POST', `/pos/wallets/${lech}/reconcile`), c2 = await goi('POST', `/pos/wallets/${thieu}/reconcile`);
+    k('D3 (K5) ví lệch → sửa về tổng sổ 50.000 như cũ; chưa có ví mà sổ 7.000 → vẫn tạo ví đúng 7.000 (Q4)',
+      la(c1, 200) && la(c2, 200) && await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [lech]) === 50000
+        && await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [thieu]) === 7000,
+      `${moTa(c1)} / ${moTa(c2)} · ${await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [lech])} / ${await so('SELECT balance AS n FROM pos_wallets WHERE phone = ?', [thieu])}`);
+  });
+
+  sv.close();
+}
+
+main().catch((e) => { noiLai(); console.error('Bài thử sập:', e); hong++; }).finally(() => {
+  noiLai();
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* — */ }
+  console.log(`\nDOISOAT-XULY-1: ${dat} đạt · ${hong} hỏng`);
+  process.exit(hong ? 1 : 0);
+});
