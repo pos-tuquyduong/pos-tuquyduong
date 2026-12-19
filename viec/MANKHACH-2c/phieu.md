@@ -49,3 +49,16 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không lưu PIN ở đâu ngoài bộ nhớ một lần. Không đổi luật kiểm PIN / số lần sai. Không đổi /api/kh.
+
+
+## Chat duyệt kế hoạch 53a4f98e (19.12.2026 08:50, chat POS bàn 51 — luật 01.11 màn khách không lộ số dư, MANKHACH-2b Q5 b) — LUẬT
+
+Duyệt kế hoạch (PIN giữ trong bộ nhớ máy chủ một lần / 60 s theo quầy, quầy lấy về gửi taoPhien như cũ; kiểm PIN và số lần sai giữ nguyên chỗ). Trả lời:
+- **Q1 ĐỒNG Ý** bàn phím cố định 1–9, 0.
+- **Q2 ĐỒNG Ý** đặt PIN lần đầu vẫn ở máy quầy.
+- **Q3 ĐỒNG Ý** "Mời nhập PIN tài khoản mẹ", không tên ai.
+- **Q4 ĐỒNG Ý** nút "Xác nhận" khi đủ 4 số, không tự gửi.
+- **Q5 ĐỒNG Ý** để sau (Đổi quà ở màn Khách hàng giữ xoay máy quầy) — ghi Phát hiện.
+- Nhánh viết từ main 257240eb; main đã có DONVI-1a (d8cac8c4) — chat ghép lúc gộp.
+
+Máy chạy tiếp `/lam-viec MANKHACH-2c tiep`.
