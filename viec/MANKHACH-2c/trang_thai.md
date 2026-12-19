@@ -166,6 +166,10 @@ Xin sửa phiếu: thêm `ban_mau_pos/thu/thu_mankhach.js` vào `## Phạm vi` (
   lượt chỉ mở lại khi `!dangGui`). Giữ làm chặn phòng thủ (ca G4 + `VS-HUY-KHI-GUI`); gỡ được ở việc sau nếu muốn gọn (người soát vòng 3: không bắt buộc).
 - Nghi ngờ người soát vòng 3: `dongPin` là POST không gửi lại, lỗi nuốt im (`MaGhep.jsx`) — rớt đúng lệnh đó thì màn khách hiện "Đang kiểm tra PIN…" tới
   60 s, che 8 s "Cảm ơn". Hiếm, chỉ hiển thị; chưa sửa.
+- (Bộ khung — đóng băng, làm sau) Cổng `node tu_chay/cong.js chay` A13 chạy `--day-du` với hẹn 900 s (`tu_chay/cong.js:322`), nhưng trên máy mây này
+  `--day-du` tốn tổng ≈ 969 s (HEAD dca47b86) và ≈ 986 s (HEAD c6ad0ee7) theo số giây từng bài in ra (thu_gia_lap 88 s, gia_lap/chay 66 s…); bài của việc
+  này chỉ ≈ 6 s. Bị cắt giữa chừng → A13 đỏ với đầu ra rỗng. Chạy riêng thì PASS 246 · FAIL 0. Đề xuất: đo trên máy chạy cổng thật (GitHub) và nới hẹn A13
+  hoặc tách nhóm bài chậm — chủ quán quyết; máy không sửa `tu_chay/`.
 
 ## Soát độc lập — vòng 1
 
@@ -667,3 +671,20 @@ vòng 3: vòng chờ treo sau thu hỏng + dây ref + deps thừa); mục CHƯA 
 - **BỎ**: kho nông làm 3 bài tra lịch sử git đỏ oan — đã có lối `git fetch --unshallow` trong skill bước 1.3; chỉ xảy ra khi phiên mở từ bản chụp nông.
 - **BỎ**: `git rm --cached` bị chặn — luật người gác đã rõ, dùng `git rm <file>`; một lần.
 - Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà phép kiểm của việc này đã làm thay; `CLAUDE.md` §3 / §9 còn "186 phép" (Phát hiện).
+
+## Cổng chạy
+
+`node tu_chay/cong.js chay . aac6ae7^ HEAD viec/MANKHACH-2c` (HEAD 42bb7815, cây sạch):
+
+```
+· CẢNH BÁO A16: `cong_cu/thu_MANKHACH2c.js` chạy trên gốc in 91 ca ≠ 90 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+
+- A13: đầu ra rỗng = bị cắt bởi hẹn 900 s của cổng (`tu_chay/cong.js:322`); `--day-du` chạy riêng ở HEAD dca47b86 (code y hệt HEAD 42bb7815 — sau đó chỉ đổi
+  `trang_thai.md`): PASS 246 · FAIL 0 · CẢNH BÁO 2, "dist đã commit KHỚP với src hiện tại"; tổng giây các bài ≈ 969 s > 900 s. Ghi Phát hiện (bộ khung), không sửa.
+- A16 cảnh báo: dòng thứ 91 trên gốc là "dựng BanPhimPin.jsx với React giả" — hỏng vì file chưa có trên gốc (ghi ở đầu `bang_chung_do.txt`); không phải bằng chứng cũ.
+
+HEAD ĐÃ KIỂM: 42bb7815
