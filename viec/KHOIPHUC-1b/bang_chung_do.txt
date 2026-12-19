@@ -1,7 +1,8 @@
 KHOIPHUC-1b — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
 Code gốc: server/ của commit 4e6c070 (PHIEU + chat duyệt kế hoạch, ngay trước mọi sửa của việc này). Hai file máy chủ việc này đổi
 (server/utils/doiSoat.js, server/routes/backup.js) chép bản gốc vào thư mục nháp TRƯỚC khi vá; lúc lấy bằng chứng chép tạm bản gốc vào kho, chạy,
-rồi chép bản vá trở lại (git status: chỉ hai file đó khác). Bài thử: bản đã commit ở e926056 (nhanh) / 22887df (diễn tập), 19.12.2026.
+rồi chép bản vá trở lại (git status: chỉ hai file đó khác). Bài thử: bản đã commit ở e926056 (nhanh) / 22887df (diễn tập), 19.12.2026. Bài nhanh đổi lại ở 10b97f4d (X1b không sập khi K1 bị chặn — đột biến
+VS-CAN-XEM-THANH-DO): chạy lại trên gốc 8 đạt · 10 hỏng (đúng 10 dòng ✗ dưới), trên bản vá 18 đạt · 0 hỏng.
 
 SỐ CA cong_cu/thu_KHOIPHUC1b.js: 18
 Kết quả trên gốc: 8 đạt · 10 hỏng — đỏ đúng chỗ:
