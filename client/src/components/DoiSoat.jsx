@@ -28,6 +28,8 @@ const NHOM = [
 const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang-dam)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
+/** DOISOAT-XULY-1: thân gửi cửa /reports/doi-soat/xu-ly từ hàng nhập đang mở (mở lại không gửi cách). */
+export const thanXuLy = (xl) => ({ su_kien_id: xl.su_kien, hanh_dong: xl.hanh_dong, cach: xl.hanh_dong === 'xu_ly' ? xl.cach : undefined, ghi_chu: xl.ghi_chu, pin: xl.pin });
 
 /** VIEC-DUYET-1 A5: sổ in lại gift card trong kỳ (mọi thẻ — kể cả khách lẻ không có hồ sơ) — chỉ ••••4 cuối, không đụng tiền. Tải khi mở. */
 function SoInKy({ tu, den }) {
@@ -115,8 +117,7 @@ export default function DoiSoat() {
     }
   };
   const luuXuLy = async () => {
-    const body = { su_kien_id: xl.su_kien, hanh_dong: xl.hanh_dong, cach: xl.cach || undefined, ghi_chu: xl.ghi_chu, pin: xl.pin };
-    const xong = await ghi(body, xl.hanh_dong === 'xu_ly' ? 'Đã đánh dấu xử lý — tiền gốc không đổi' : 'Đã mở lại dòng', '/reports/doi-soat/xu-ly');
+    const xong = await ghi(thanXuLy(xl), xl.hanh_dong === 'xu_ly' ? 'Đã đánh dấu xử lý — tiền gốc không đổi' : 'Đã mở lại dòng', '/reports/doi-soat/xu-ly');
     if (xong) setXl(null);
   };
   const luuSaoKe = () => ghi({ loai: 'sao_ke', ky: kq.tu, da_so: saoKe.da_so ? 1 : 0, ghi_chu: saoKe.ghi_chu }, 'Đã ghi đánh dấu sao kê');
