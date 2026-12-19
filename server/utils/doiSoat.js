@@ -443,8 +443,8 @@ async function phepTienVe(q) {
   })];
 }
 
-// ─── SO (CK-NOIDUNG-1): sổ số hoá đơn của KỲ NGÀY — số không thành đơn kèm lý do (suy từ phiên lúc đọc: Render ngủ, không ghi lúc hết hạn),
-// số thành đơn có mã giao dịch ngân hàng. Số không phiên, không đơn = "số trống không lý do" → ĐỎ (cách cấp không để xảy ra — phép canh).
+// ─── SO (CK-NOIDUNG-1): sổ số hoá đơn của KỲ NGÀY (chỉ liệt kê) — số không thành đơn kèm lý do (suy từ phiên lúc đọc: Render ngủ, không ghi lúc hết
+// hạn), số thành đơn có mã giao dịch ngân hàng. Dòng ĐỎ "số trống không lý do" (không phiên, không đơn) do phepSoTrong sinh ở MỌI kỳ (KHOIPHUC-1b).
 function lyDoSo(r, bayGio) {
   if (r.order_id) return null;
   if (!r.phien_id) return 'số trống không lý do';
@@ -537,7 +537,8 @@ function xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky) {
 
 /**
  * KHOIPHUC-1 (chủ quán Q1 = b): mọi bất biến (trừ BO_QUA, như màn Đối soát) trên TOÀN SỔ, đọc qua `doc` (khôi phục: tx.query — thấy dữ liệu chưa
- * commit), mỗi câu qua kiemChiDoc; xếp nhóm bằng CÙNG phanLoai + xepDong của màn Đối soát. Chạy tuần tự (trong giao dịch, không song song).
+ * commit), mỗi câu qua kiemChiDoc; xếp nhóm bằng CÙNG phanLoai + xepDong của màn Đối soát. KHOIPHUC-1b: thêm CÙNG danh sách PHEP_THEM của màn
+ * (chayPhepThem — D1, DEN, CK, XNT, DC, SO), không lọc kỳ. Chạy tuần tự (trong giao dịch, không song song).
  */
 async function lechToanSo(doc, boBatBien = batBien()) {
   const q = (sql, args = []) => { kiemChiDoc(sql); return doc(sql, args); };
