@@ -35,6 +35,14 @@ export default function ManChay({ khoa, onMatQuyen }) {
     }
     setDang(null); hoiNgay.current();          // lấy ngay bản mới (món, dòng giảm do máy chủ tính lại)
   };
+  // MANKHACH-2c: khách bấm Xác nhận / Huỷ trên bàn phím PIN — máy chủ giữ một lần cho quầy; lỗi (lượt đã đổi, chạm nhanh) → dải vàng
+  const guiPin = async (than) => {
+    try { await manKhachApi.guiPin(khoa, than); } catch (e) {
+      if (MA_MAT_QUYEN.includes(e.code)) { matQuyen.current(); return; }
+      setBao(e.message || 'Chưa gửi được — nhờ nhân viên'); setTimeout(() => setBao(''), BAO_GIAY_MS);
+    }
+    hoiNgay.current();
+  };
 
   useEffect(() => {
     let dung = false, h;
@@ -75,7 +83,8 @@ export default function ManChay({ khoa, onMatQuyen }) {
   return (
     <>
       {soLoi >= SO_LAN_LOI_BAO && <div className="mk-vang">Mất kết nối — đang thử lại</div>}
-      {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} />}
+      {tt?.che_do === 'thu' && bao && <div className="mk-vang">{bao}</div>}
+      {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} onGuiPin={guiPin} />}
       {tt?.che_do === 'chon_voucher' && <ManChonVoucher cv={tt.chon_voucher} onCham={cham} dang={dang} bao={bao} />}
       {tt?.che_do === 'cam_on' && <ManCamOn c={tt.cam_on} />}
       {(!tt || tt.che_do === 'ranh') && <TrangRanh nd={nd} />}
