@@ -279,10 +279,10 @@ async function main() {
       `${m4.s.ket_qua} · ${moTa(dua)} · ${JSON.stringify(p4)} · ${await soDongXL(m4.s.id)} dòng`);
     // A12d — phiên đã "Đã xử lý" (A5b) mà món vừa hết hàng: xác nhận tay KHÔNG được đi nhánh hoàn tay (kho hỏng → máy hoàn vào ví / dòng HOÀN TIỀN TAY)
     // — khoản đã trả lại ngoài máy không được hoàn lần hai. Hết hàng thật: mọi lô của món tạm hết hạn, xong trả lại hạn cũ.
+    const m5 = await phienMuon();   // đối chứng (K3): phiên CHƯA xử lý, cùng lúc hết hàng → nhánh hoàn tay chạy như cũ (A12d không xanh suông)
     const loCu = await db.query('SELECT id, han_dung FROM kho_lo WHERE san_pham_id = ?', [sp.id]);
     await db.run("UPDATE kho_lo SET han_dung = '2000-01-01' WHERE san_pham_id = ?", [sp.id]);
     const hh = await goi('POST', `/pos/thanh-toan/phien/${v.p2.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
-    const m5 = await phienMuon();   // đối chứng (K3): phiên CHƯA xử lý, cùng lúc hết hàng → nhánh hoàn tay chạy như cũ (A12d không xanh suông)
     const hh5 = await goi('POST', `/pos/thanh-toan/phien/${m5.p.id}/xac-nhan-tay`, { ly_do: 'đã thấy sao kê' });
     for (const l of loCu) await db.run('UPDATE kho_lo SET han_dung = ? WHERE id = ?', [l.han_dung, l.id]);
     const p2 = await db.queryOne('SELECT trang_thai, order_id FROM pos_phien_thanh_toan WHERE id = ?', [v.p2.id]);
