@@ -58,6 +58,21 @@
     lượt mở lại sau thoát im đặt `lai` false (G11).
   - Chú thích ManThu trả về dòng `import TheQr`. Mục Câu hỏi sửa: Q6 chưa có câu trả lời riêng (không ghi "không còn câu hỏi mở").
   - Bài thử 69 → 81 ca, đỏ trên gốc 14 · 68, xanh 81 · 0; đột biến 61 → 77 · BẮT 77.
+- `npm test` sau vòng sửa 1: PASS 241 · FAIL 0 · CẢNH BÁO 2 (hai cảnh báo có sẵn).
+- **Vòng soát 2 (`/ra-soat`): KHÔNG ĐẠT** — báo cáo nguyên văn ở `## Soát độc lập — vòng 2`. Code đúng ở cả 3 chỗ đường chính, nhưng bài thử
+  chưa khoá (6 đột biến người soát tự dựng SỐNG). Không lỗi tiền / bảo mật. Vòng sửa 2:
+  - React giả có vòng đời (`gan()` trong bài thử): vẽ lại so mảng phụ thuộc, hàm dọn cũ rồi hiệu ứng mới, gỡ → mọi hàm dọn, `useRef` giữ qua lần vẽ.
+    M5: bấm "Nhập trên máy này" → cha ghi `nhapTay` → vẽ lại ĐÓNG lượt ngay (trước khi gỡ). M6: gỡ ManPin → đóng lượt.
+    Đột biến `VS-HIEU-UNG-DEPS-RONG` (M5), `BV-KHONG-TRA-HAM-DUNG` (M6). Lần chạy đầu `VS-HIEU-UNG-DEPS-RONG` SỐNG — M5 kiểm "có dong" SAU khi gỡ
+    (gỡ luôn đóng lượt) → sửa M5 / M6 kiểm đóng lượt TRƯỚC khi gỡ; bỏ phần "thôi hỏi trong 40 ms" (nhịp hỏi thật 1 s — không chứng minh gì).
+  - Vế "hỏi đều thì sống": F3c quầy hỏi mỗi 6 s, khách gõ sau 18 s → quầy vẫn nhận PIN; đột biến `BV-LAY-KHONG-LAM-MOI`.
+  - Huỷ thôi bàn phím ngay (C4c, `VS-HUY-VAN-PHIM`); bước mẹ không mang "PIN chưa đúng" (G2b, `VS-ME-MANG-SAI`); bàn phím mang key = ma_luot
+    (W1b, `BV-BANPHIM-KHONG-KEY`; React giả giữ key của phần tử).
+  - Gọn (mục 8 của người soát): ManPin bỏ state `tay` riêng — `tay = !manKhach || dat || !!nhapTay`, cha (`hoiPin.tay`) là MỘT nguồn; prop
+    `batDauTay` đổi tên `nhapTay`. Bài thử dựng BanPhimPin bằng `dungGia` (bỏ bộ React giả thứ hai).
+  - Không làm: gom đoạn "bộ nhớ đầy bỏ quầy cũ" (chép 3 lần: `manKhach.js` ×2 có từ việc trước + `pinManKhach.moPin`) — ghi Phát hiện; lệch nhỏ
+    bản mẫu `mkNhapTay` về giỏ "Tổng" — ghi Phát hiện.
+  - Bài thử 81 → 86 ca: đỏ trên gốc 14 · 73, xanh 86 · 0. Đột biến 77 → 83 · BẮT 83 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng ba bài xanh).
 
 ## Chỗ vá → đột biến
 
@@ -81,6 +96,7 @@
 | vòng soát 1 — giữ nhập tay · mở lại không mang lai | VS-TAY-MAT-KHI-DUNG-LAI (G10) · BV-BH-KHONG-NHO-TAY (G12) · BV-DAT-KHONG-TAY (G12) · VS-MO-LAI-GIU-LAI (G11) |
 | vòng soát 1 — ManThu → ManChay → api | VS-MANTHU-KHONG-NOI (W1) · BV-MANCHAY-KHONG-GUI (W2) · BV-MANCHAY-MAT-QUYEN (W3) |
 | vòng soát 1 — nhịp chung · lượt đã lấy sống 60 s | VS-NHIP-CHAM-NOI (B14) · VS-DA-LAY-CHET-SOM (C5c) · VS-DA-LAY-SONG-MAI (C5c) |
+| vòng soát 2 — vòng đời ManPin · hỏi đều thì sống · huỷ thôi phím · bước mẹ · key bàn phím | VS-HIEU-UNG-DEPS-RONG (M5) · BV-KHONG-TRA-HAM-DUNG (M6) · BV-LAY-KHONG-LAM-MOI (F3c) · VS-HUY-VAN-PHIM (C4c) · VS-ME-MANG-SAI (G2b) · BV-BANPHIM-KHONG-KEY (W1b) |
 | bản mẫu khung Màn khách | VS-BM-PHIM-XAO · VS-BM-TU-GUI · VS-BM-HIEN-SO · VS-BM-GUI-VAN-PHIM · BV-BM-HUY · BV-BM-TAY · BV-BM-DAT-LAI · VS-BM-ME-TEN · BV-BM-IN-KHONG-XOA · BV-BM-DONG-QUAY |
 
 ## Câu hỏi
@@ -117,6 +133,10 @@ Xin sửa phiếu: thêm `ban_mau_pos/thu/thu_mankhach.js` vào `## Phạm vi` (
 - `cong_cu/thu_QUET2.js` (KHÔNG nằm trong bộ kiểm) hỏng 3 ca T5/T6/T6a (mã `VUOT_SO_VOUCHER` thay `QUA_SO_VOUCHER`, trần voucher) — hỏng y hệt trên gốc
   `611bee1` (40 đạt · 3 hỏng, chạy bằng `dot_bien.py --goc`), không do việc này. Ca nhịp chạm của bài này vẫn xanh sau khi gom nhịp chung.
 - `viec/MANKHACH-2c/__pycache__/` (bản dịch Python do người soát nạp `dot_bien.py`) — bị `.gitignore` bỏ qua, người gác không cho xoá ngoài nháp.
+- Đoạn "bộ nhớ đầy thì bỏ quầy cũ nhất" chép ba lần: `server/utils/manKhach.js` (hai chỗ, có từ QUET-2 / MANKHACH-2b) và `pinManKhach.moPin`
+  (việc này chép theo khuôn). Nên gom thành một hàm trong `nhipManKhach.js` ở việc sau — sửa hai chỗ cũ là ngoài mục tiêu phiếu (người soát vòng 2).
+- Bản mẫu `mkNhapTay` đưa khung Màn khách về giỏ "Tổng"; mã thật về "Thanh toán bằng tài khoản · Mời nhập PIN" (`ManThu.jsx` nhánh không `nhap_pin`).
+  Lệch nhỏ, không đụng hành vi đã chốt; sửa bản mẫu cần hỏi chủ quán (CLAUDE.md §9) nên để nguyên.
 
 ## Soát độc lập — vòng 1
 
@@ -226,4 +246,116 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): câu "dùng chung hàm X" trong kế hoạch là một lời hứa — người soát grep xem code có thật sự gọi X không.
 
 Ghi chú: các đột biến tự dựng ở script nháp `/tmp/claude-0/s/406446743717/scratchpad/dot_them.py`; script chạy hàm `chay()` của `viec/MANKHACH-2c/dot_bien.py` trên bản chép trong thư mục tạm. Không sửa file nào trong kho.
+```
+
+## Soát độc lập — vòng 2
+
+(chép nguyên văn báo cáo agent soát; phiên chính không sửa chữ)
+
+```
+KHÔNG ĐẠT
+
+Nói ngắn: vòng sửa 1 vá được 4 lỗi vòng trước nêu (đột biến đưa đúng lỗi cũ trở lại đều bị bắt). Mình chạy lại bài thử: 81 đạt · 0 hỏng. Chạy lại bộ 77 đột biến: BẮT 77 · SỐNG 0, ba bài đối chứng xanh. Bản dist dựng lại ra đúng tên băm đã commit. Nhưng mình dựng thêm 8 đột biến trên bản chép tạm thì **6 cái SỐNG**, trong đó **3 cái nằm trên đường chính của tính năng**: (1) khách gõ PIN chậm hơn 10 giây thì lượt chết; (2) bấm "Nhập trên máy này" mà màn khách vẫn còn bàn phím; (3) gỡ màn PIN không đóng lượt, làm hỏng bước PIN tài khoản mẹ. Cả 3 trường hợp bài thử vẫn xanh trọn. Code hiện tại ĐÚNG ở cả 3 chỗ, chỉ là bài thử không khoá được. Phiếu ghi "Đột biến mỗi vế" nên mục này vẫn thiếu. Không có lỗi nào đụng tiền hay bảo mật → sửa thêm một vòng: thêm 3 ca và 3 đột biến.
+
+LỖI TÌM ĐƯỢC:
+- `server/utils/pinManKhach.js:65` (`R.luc = bayMs();` trong `layPin`) — không ca nào khoá dòng này. Khuôn K3, ngưỡng chỉ thử một phía.
+  - Đột biến S-LAY-KHONG-LAM-MOI (xoá dòng) → SỐNG.
+  - Hậu quả thật: lượt chỉ còn sống 10 s kể từ lúc quầy mở (`laySong` ở `:26` đo theo `R.luc`). Khách gõ chậm hơn 10 s là màn khách mất bàn phím, quầy nhận `het` rồi tự về nhập tay. Người lớn tuổi gõ chậm sẽ gặp thường xuyên.
+  - F3 (`thu_MANKHACH2c.js:552`) chỉ thử "quầy KHÔNG hỏi > 10 s → chết". Thiếu ca ngược lại "quầy hỏi đều, khách gõ 15 s → lượt vẫn sống, quầy vẫn nhận PIN".
+  - C5c (`:478`) cũng không bắt được: mở, gửi và lấy cách nhau chỉ 400 ms.
+- `client/src/pages/BanHang/ManPin.jsx:22-25` (`useEffect(..., [tay])` và hàm dừng nó trả về) — React giả trong bài thử (`thu_MANKHACH2c.js:86-108`) bỏ qua mảng phụ thuộc. Ca M1–M5 (`:236-268`) có gọi hàm dọn (`dung.forEach(f => f())`) nhưng không kiểm hậu quả của nó. Khuôn K3: lỗi 1 vòng trước mới vá một nửa.
+  - S-HIEU-UNG-DEPS-RONG (`[tay]` → `[]`) → SỐNG. Với React thật, bấm "Nhập trên máy này" thì vòng chờ vẫn chạy và màn khách vẫn hiện bàn phím. Khách gõ trên màn khách sẽ đẩy PIN vào `onXong` ngay lúc nhân viên đang gõ ở quầy.
+  - S-KHONG-TRA-HAM-DUNG (hiệu ứng trả `undefined`) → SỐNG. Gỡ ManPin không đóng lượt, vòng chờ chạy mãi.
+    - Ở bước khách → mẹ: hẹn 2 nhịp của vòng cũ (`tinh.js` nhánh `'nhan'`) thấy `dangGui` false, gọi `mo()` mở lại lượt `'khach'` và thay mất lượt `'me'`.
+    - Kết quả: màn khách hiện lại "Mời quý khách nhập PIN", quầy nhận `het` rồi về nhập tay.
+  - Kế hoạch `ke_hoach.md` mục 8 (A5) hứa "bấm nút … có lời gọi `dongPin`". M5 (`:263-267`) chỉ kiểm `setTay(true)` và `onTay`, không kiểm `dongPin`.
+  - Chú thích `tinh.js` nhánh `'tay'` ("lượt còn mở đóng ở hàm dừng (ManPin đổi sang nhập tay → dọn hiệu ứng)") là một khẳng định chưa được khoá (K1).
+- `client/src/pages/BanHang/BanHangMoi.jsx:445` (`sai: false` khi sang bước mẹ) — S-ME-MANG-SAI → SỐNG. Nhẹ, K3.
+  - Hậu quả: sau một lần PIN_SAI, bước mẹ hiện "PIN chưa đúng — mời nhập lại" dù khách chưa gõ sai ở bước mẹ.
+  - G2 (`:204`) chỉ dò hai nhánh `nhap_lai` và `dat_pin`.
+- `server/utils/pinManKhach.js:84` (`!R.huy` trong `trangThaiPin`) — S-HUY-VAN-PHIM → SỐNG. Nhẹ, K3: khách bấm Huỷ rồi mà màn khách vẫn hiện bàn phím tới lần quầy hỏi sau (khoảng ≤ 1 s).
+- `client/src/pages/ManKhach/ManThu.jsx` (`key={thu.nhap_pin.ma_luot}` của BanPhimPin) — S-BANPHIM-KHONG-KEY → SỐNG. Rất nhẹ: số khách gõ dở (chưa gửi) theo sang lượt mới khi quầy mở lại.
+- `viec/MANKHACH-2c/trang_thai.md` — vẫn chưa có mục CHƯA KIỂM. Vòng 1 đã nêu; vòng sửa chỉ ghi giới hạn ở đầu bài thử (`thu_MANKHACH2c.js:8-11`). Khuôn K1, nhẹ — phải có trong báo cáo 7 mục.
+  - Cần ghi: React giả không mô phỏng deps / dựng lại; không chạy màn Bán hàng thật; B8 không qua bộ ghi log của `index.js`.
+- Chạy được bằng: `cd /home/user/pos-tuquyduong && python3 /tmp/claude-0/s/406446743717/scratchpad/dot_them_v2.py`. Script dùng hàm `chay()` của `dot_bien.py` trên bản chép tạm. Hai đột biến đối chứng bị BẮT: S-GHI-SAU-LAY (G3) và S-MO-KHONG-NGUOI (B1).
+
+NGHI NGỜ:
+- **Q6 vẫn mở** (`pinManKhach.js:31-43`, `man-khach.js:161`): bất kỳ JWT nhân viên nào có `quay_id` cũng gọi được `pin-mo` và thay lượt của quầy khác. Đã ghi đúng là câu hỏi chưa trả lời. Phải để soát bảo mật / chủ quán chốt, mình không kết luận.
+- Màn khách tắt mà máy chủ không biết: quầy hiện "Đang chờ khách…" mãi cho tới khi nhân viên bấm nút. Đúng thiết kế đã duyệt (nút luôn bấm được, `ManPin.jsx:34`), nhưng không có tự phát hiện. NT1 chấp nhận theo chữ "đường cũ vẫn còn".
+- Bản mẫu: `mkNhapTay` (`ban_mau_pos.html`, cuối khung Màn khách) đưa khung về giỏ "Tổng". Kế hoạch Phần D ghi "khung về 'Mời nhập PIN' không phím"; code thật cũng về "Thanh toán bằng tài khoản · Mời nhập PIN" (`ManThu.jsx` nhánh không `nhap_pin`). Lệch nhỏ giữa bản mẫu, kế hoạch và mã thật, không đụng hành vi đã chốt.
+
+NGHIỆM THU: 13/14 mục có bằng chứng · mục thiếu: "Đột biến mỗi vế" (3 đột biến trên đường chính SỐNG — ở trên).
+- NT1 — có: A1c, A1b/C1, A2, M1–M5, A4/A4b/A4c. Riêng "Nhập trên máy này → màn khách thôi bàn phím" chưa khoá ở tầng ManPin.
+- NT2 — có: B1, B2, B3/B3a/B3b/B3c, B4, B5, G6/G6b, G7, B8, B8b, B8c, B10, B11.
+  - Log: `index.js:88` chỉ ghi `req.path`, đã đọc.
+  - Thiếu ca "khách gõ > 10 s mà quầy hỏi đều".
+- NT3 — có: C1, C2, C2b, C3, C4/C4b, M2.
+- NT4 — có: D1a, D1b, D1.
+- NT5 — có: `thu_mankhach.js` 24 ca, đối chứng xanh; `DAC_TA.md` ghi 432.
+- Ca thử bảo mật:
+  - khoá màn sai → 401: B6/B6b.
+  - quầy A gửi cho quầy B: B4.
+  - lấy 2 lần: B2.
+  - quá 60 s: B3.
+  - PIN không có trong câu trả lời / log: B8/B8b/B8c.
+  - sai PIN đếm chung giới hạn: B11.
+  - khách không tài khoản / ví 0: A6 (dò chuỗi).
+  - màn khách mất kết nối → quầy nhập tay: A4/A4c/M3.
+- Đột biến mỗi vế: **THIẾU**.
+
+Phần soát theo thứ tự:
+1. **K3**
+   - Đỏ trên gốc `611bee1`: 14 đạt · 68 hỏng (`bang_chung_do.txt:4,131`). Ca thứ 82 là dòng "C0b dựng được BanPhimPin.jsx" chỉ có trên gốc, khớp SỐ CA 81.
+   - Mình chạy lại: 81 · 0. Chạy lại 77 đột biến: BẮT 77.
+   - Các ca vắng mặt (B8, B8c, G5, F3) có đột biến riêng bắt được, nên marker suông không làm bài xanh được.
+   - Lỗ còn lại: 3 đột biến đường chính + 3 nhẹ, như trên.
+2. **K4**
+   - `setHoiPin` trong `BanHangMoi.jsx`: 11 chỗ (370, 396, 406, 411, 424, 428, 429, 430, 439, 445, 455) + `onTay` ở `:699`. Mọi chỗ khác `null` đều qua `hoiPinMoi`, hoặc spread giữ `tay` → đủ.
+   - Hằng số nhịp: grep `SONG_GIAY|NHIP_CHAM_MS|TOI_DA_QUAY_NHO|lanChamMan` trong `server/` chỉ còn định nghĩa ở `nhipManKhach.js:5-10`; `manKhach.js:46,394` và `pinManKhach.js:10,48` đều gọi chung → đã gom.
+   - Đoạn "bộ nhớ đầy thì bỏ quầy cũ nhất" vẫn chép ba lần (`manKhach.js:294-296`, `:347-349`, `pinManKhach.js:37-40`) — xem mục 8.
+3. **K5** — luồng hợp lệ:
+   - không ghép màn khách: A3, `tay` = true;
+   - khách chưa có PIN: A3b; đặt xong vẫn ở quầy: G12, `BanHangMoi.jsx:455`;
+   - màn khách / máy chủ hỏng: A4, M3; đã chọn nhập tay → giữ qua bước mẹ và qua nhập lại: G10, M4;
+   - Huỷ: C4, M2; Huỷ muộn khi đang thu: G4, G3;
+   - phiên QR: G5; đơn trước còn "Cảm ơn": F1; thoát im: G8.
+   - Không thấy luồng hợp lệ nào bị chặn oan.
+   - Nhịp chạm giờ chung voucher + PIN (`nhipManKhach.js:13-17`): chỉ chặn khi hai lần chạm cách nhau dưới 300 ms trên cùng một màn — không có luồng thật nào như vậy.
+   - Luồng "khách gõ chậm" đang chạy đúng nhưng chưa được khoá (lỗi 1).
+4. **K1**
+   - Số trong `trang_thai.md` khớp: 81 ca, 77 đột biến BẮT 77, dist khớp.
+   - Hai khẳng định chưa khoá: chú thích `tinh.js` nhánh `'tay'`, và lời hứa A5 về `dongPin`.
+   - `--day-du` trong `trang_thai.md:48` là số TRƯỚC vòng soát 1; sau vòng sửa chưa ghi lại.
+5. **Đường tiền**
+   - Không có trường tiền mới nào nhận từ máy khách.
+   - Kiểm PIN vẫn ở `taoPhien` (B11 chạy đường thật).
+   - `ghiPin` không trả đúng / sai.
+   - PIN chỉ đi trong thân POST.
+6. **P1**
+   - Lần sửa `client/src` cuối là `47e96513`, build ngay sau là `45977e5d`; `git diff 45977e5d HEAD -- client/src client/dist` rỗng.
+   - Mình tự dựng vào thư mục nháp ra `index-D3XbXxJM.js` / `index-BG51JpTU.css`, trùng hệt `client/dist/assets` → không quên build.
+7. **Nghiệm thu**: như trên, 13/14.
+8. **Đơn giản**
+   - `ManPin.jsx:19-21`: `tay` có hai nguồn — state riêng của ManPin và `hoiPin.tay` của cha, đồng bộ qua `batDauTay` + `onTay`.
+     - Gọn hơn: `const tay = !manKhach || dat || !!batDauTay`, `chonTay = onTay`. Cha là nguồn duy nhất; effect vẫn theo `[tay]`.
+     - DoiQua không truyền `manKhach` nên luôn `tay`, không cần `onTay`.
+     - Bỏ được một state và một chỗ có thể lệch.
+   - Đoạn bỏ quầy cũ khi bộ nhớ đầy chép lần thứ ba (`pinManKhach.js:37-40`) → nên thành một hàm `donBoNho(map, laySong)` trong `nhipManKhach.js` (LUAT §2 "một quy tắc — một hàm").
+   - Bài thử có HAI bộ React giả gần giống nhau: `__MK2C_REACT` dựng BanPhimPin ở `:280-292` và `dungGia`/`__MK2C_RG` ở `:86-108`; hàm tìm nút cũng hai bản (`chu`/`nut` và `chuRG`/`timRG`). Dựng BanPhimPin bằng `dungGia` thì bỏ được ~15 dòng.
+     - Muốn khoá lỗi 2 thì `dungGia` nên mô phỏng deps: chạy lại hiệu ứng khi deps đổi, gọi hàm dọn rồi kiểm log `dong`.
+   - Ngân sách phiếu "Vừa (~600 dòng gồm bài thử)": thực tế code ~300 + bài thử 655 + bản mẫu ~55 ≈ 1.000 dòng. Vượt; phần lớn do vòng sửa thêm bài thử.
+   - Không có quy tắc tiền mới → không cần mục đối soát.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy màn Bán hàng / màn khách thật trên trình duyệt hay máy tính bảng. Hành vi React thật (deps, dựng lại, StrictMode lúc dev) chỉ suy từ đọc code.
+- Không chạy `npm test`, `node kiem_tra_truoc_khi_giao.js --day-du`, `node tu_chay/cong.js chay` (phiên chính đang chạy); chưa thấy số sau vòng sửa 1.
+- Không chạy `bash ban_mau_pos/chay_thu.sh` (432) — chỉ thấy đối chứng `thu_mankhach.js` 24 xanh.
+- Q6 (chen lượt PIN của quầy khác): phần của soát bảo mật / chủ quán.
+- Không kiểm log Render / Cloudflare.
+
+BÀI HỌC:
+- KHOÁ (bài thử): React giả dùng để thử chỗ nối phải mô phỏng mảng phụ thuộc + hàm dọn. Mỗi ca có hàm dọn phải KHẲNG ĐỊNH hậu quả của nó: log có `dong`, và sau khi dọn không còn lời gọi `layPin` / `moPin` nào. Gọi hàm dọn mà không kiểm = chưa thử. Thêm vào `dot_bien.py`: "deps rỗng", "không trả hàm dừng", "bỏ làm mới `R.luc`".
+- NGUYÊN TẮC (K3, KHUON_LOI): hạn sống "theo nhịp" luôn có HAI vế — không hỏi quá N giây thì chết, HỎI ĐỀU quá N giây thì vẫn sống. Dòng làm mới mốc là một vế riêng, cần ca và đột biến riêng. Đây đúng là luật "ngưỡng → ca ngay trên + ngay dưới", áp cho trục thời gian.
+- NGUYÊN TẮC (K3/K1): vá lỗi "chỗ nối chưa thử" xong, người sửa tự dựng thêm đột biến "dọn / dựng lại" cho chính chỗ nối đó trước khi gọi soát. Vòng 1 bắt "không chạy hiệu ứng"; vòng 2 lại bắt "chạy hiệu ứng nhưng không kiểm phần dọn" — cùng một lỗ, sâu thêm một tầng.
+- NGUYÊN TẮC (LUAT §2): một trạng thái người dùng chọn (nhập tay) chỉ nên có MỘT nguồn (cha). Hai state đồng bộ bằng callback là chỗ lệch tiềm tàng.
 ```
