@@ -465,7 +465,7 @@ export function choPinManKhach(mk, { buoc, lai = false, dangGui = () => false, n
     const viec = xetLayPin(r, { dangGui: dangGui() });
     if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(() => { if (!dung && !dangGui()) { dong(); mo(); } }, nhip * 2); return; }
     if (viec === 'huy') { luot = null; huy(); return; }
-    if (viec === 'tay') { dong(); tay(); return; }
+    if (viec === 'tay') { tay(); return; }   // lượt còn mở đóng ở hàm dừng (ManPin đổi sang nhập tay → dọn hiệu ứng)
     h = setTimeout(hoi, nhip);
   };
   const mo = async () => {
