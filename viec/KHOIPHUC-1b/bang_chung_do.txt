@@ -1,0 +1,39 @@
+KHOIPHUC-1b — bằng chứng bài thử ĐỎ trên code GỐC (chưa vá)
+Code gốc: server/ của commit 4e6c070 (PHIEU + chat duyệt kế hoạch, ngay trước mọi sửa của việc này). Hai file máy chủ việc này đổi
+(server/utils/doiSoat.js, server/routes/backup.js) chép bản gốc vào thư mục nháp TRƯỚC khi vá; lúc lấy bằng chứng chép tạm bản gốc vào kho, chạy,
+rồi chép bản vá trở lại (git status: chỉ hai file đó khác). Bài thử: bản đã commit ở e926056 (nhanh) / 22887df (diễn tập), 19.12.2026.
+
+SỐ CA cong_cu/thu_KHOIPHUC1b.js: 18
+Kết quả trên gốc: 8 đạt · 10 hỏng — đỏ đúng chỗ:
+  ✗ R1 D1 hai mã bill cùng SĐT nhận ngày 10.12 … — Đối soát ĐỎ [D1] · HTTP 200 · lệch []
+  ✗ R2 CK tiền về QR chưa khớp đơn ngày 10.12 … — Đối soát ĐỎ [CK] · HTTP 200 · lệch []
+  ✗ R2b CK chưa khớp ngày 05.01 (cũ) … — Đối soát ĐỎ [CK] · HTTP 200 · lệch []
+  ✗ R2c CK phiên ghi tiền 2 lần vượt khoản thật (đơn + cộng ví) … — Đối soát ĐỎ [CK] · HTTP 200 · lệch []
+  ✗ R6 SO số hoá đơn trống không lý do (Đối soát ngày) … — Đối soát ĐỎ [SO] · HTTP 200 · lệch []
+  ✗ K1 khôi phục 200; so_sach: 0 đỏ · cần xem đúng [CK,DC,DEN,XNT] · lệch cũ đúng [D1] … — HTTP 200 · xem [] · cũ []
+  ✗ X2a khách mới trên máy B sau khôi phục: mã ≥ mã lớn nhất của tệp (1) + 1000000 … — mã mới 2
+  ✗ X2b token App của khách tạo trên A sau giờ sao lưu → 401 trên máy B … — HTTP 200 id 2
+  ✗ X6 tệp sổ tiền chưa có khách nào → khôi phục 200, khách đầu tiên của máy B mang mã > 1000000 — khách trong tệp 0 · HTTP 200 · mã 1
+  ✗ S1 doiSoat.js kê phepD1 / phepTienVe / phepSoTrong đúng MỘT lần (danh sách PHEP_THEM); chayLuot và lechToanSo cùng gọi chayPhepThem — D1 1 · chayLuot false · lechToanSo false
+Xanh trên gốc (đúng ý — điều kiện / luồng hợp lệ): A0 (A sạch), R9 (I4 chặn như KHOIPHUC-1), K0 (màn Đối soát A xếp đúng nhóm), K2 (KET / SAN
+vẫn hiện ở màn B), X1a / X1b (khách xoá sau giờ sao lưu — hành vi ghi vào hướng dẫn), X4 (token khách mới của B), X5 (khôi phục danh mục không đẩy mã).
+Sau vá: 18 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
+Kết quả trên gốc: 7 đạt · 1 hỏng — đỏ đúng chỗ:
+  ✗ B kiểm sổ của khôi phục liệt kê ĐÚNG như màn Đối soát tháng của A: 0 đỏ · cần xem 2 dòng · lệch cũ 0 dòng (cùng phép, cùng mô tả) — màn A: đỏ [] ·
+    xem ["DC|đơn ORD-20261219-HD0008: Đổi chuyển khoản → tiền mặt 25.000đ · …","XNT|đơn ORD-20261219…"] — so_sach không liệt kê (gốc chỉ chạy BAT_BIEN)
+Xanh trên gốc: A qua route thật đều 200; khôi phục 200; 40 trang B = A từng ô; đủ 13 loại dữ liệu mới, B = A; màn Đối soát ngày / tuần / tháng B = A.
+Sau vá: 8 đạt · 0 hỏng.
+
+Bài cũ đổi vì hành vi chủ quán duyệt (Q1 b: SO vào danh sách phép chung, chạy ở mọi kỳ) — bài SỬA thường (LUAT §6.7 / §6.8), bản mới đỏ trên gốc:
+SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
+Kết quả trên gốc (bản 6f66cc7): 36 đạt · 3 hỏng —
+  ✗ A1 ngay / tuan / thang: mỗi bước đúng một dòng "buoc <ten> · <ms> ms · <n> câu", đúng thứ tự — gốc: […,"XNT","DC","D2",…] (không có bước SO)
+Sau vá: 39 đạt · 0 hỏng. (Bản gốc của bài chạy trên code mới: 36 đạt · 3 hỏng — đỏ → không thuộc "## Bài thử cũ sửa", §6.9.)
+
+SỐ CA cong_cu/thu_DOISOAT1.js: 141
+Kết quả trên gốc (bản 3f911b6e): 140 đạt · 1 hỏng —
+  ✗ H2b kỳ tháng đọc số hoá đơn trống (SO) đúng một câu — một danh sách phép cho mọi kỳ (chủ quán Q1 b) — 0 câu
+Sau vá: 141 đạt · 0 hỏng (H2: 74 câu, trần 74). Bản gốc của bài (trần 73) chạy trên code mới: H2 đỏ — 74 câu > 73 → bài sửa thường; H2 nới 57 → 58
+nền vẫn xanh trên gốc nên thêm ca H2b đỏ trên gốc (§6.9).
