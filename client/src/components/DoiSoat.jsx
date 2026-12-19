@@ -3,6 +3,8 @@
 // (mỗi lần ghi là THÊM một dòng mới ở máy chủ, không ghi đè).
 // CK-NOIDUNG-1 (chủ quán Q1a 05.11): dòng CK "tiền về muộn" của phiên QUẦY có nút "Xác nhận tay → tạo đơn" (quyền xac_nhan_ck_tay + lý do) —
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
+// DOISOAT-XULY-1: dòng tiền về không tạo được đơn (có su_kien) có nút "Đã xử lý" / "Mở lại" cho người có quyền Chỉnh số dư + PIN chủ quán —
+// CHỈ ghi nhận (cách + ghi chú), không đụng tiền; dòng đã xử lý sang nhóm ĐÃ XỬ LÝ (xám). Danh sách cách do máy chủ trả (kq.cach_xu_ly).
 import { useState, useEffect } from 'react';
 import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
@@ -20,6 +22,7 @@ const NHOM = [
   ['do', 'LỆCH — cần xử lý', 'var(--do)'],
   ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', 'var(--vang-dam)'],
   ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', 'var(--vang-dam)'],
+  ['da_xu_ly', 'ĐÃ XỬ LÝ — chủ quán đã đánh dấu, không làm kết quả đỏ', 'var(--phu)'],
 ];
 // GIAO-DIEN-4b: mỗi trạng thái két = [chữ, màu] — bỏ chấm 🟡🟢🔴 mà không mất tín hiệu màu
 const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang-dam)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
@@ -50,6 +53,7 @@ function SoInKy({ tu, den }) {
 export default function DoiSoat() {
   const { hasPermission, user } = useAuth();
   const duocGhi = hasPermission('view_reports');   // máy chủ kiểm quyền thật; đây chỉ ẩn nút
+  const duocXuLy = hasPermission('adjust_balance');   // DOISOAT-XULY-1 Q1: nút Đã xử lý / Mở lại (máy chủ kiểm quyền + PIN chủ quán)
   const [kieu, setKieu] = useState('ngay');
   const [ngay, setNgay] = useState('');
   const [kq, setKq] = useState(null);
@@ -58,6 +62,7 @@ export default function DoiSoat() {
   const [loi, setLoi] = useState('');
   const [ket, setKet] = useState({ so_tien: '', de_lai: '' });
   const [saoKe, setSaoKe] = useState({ da_so: false, ghi_chu: '' });
+  const [xl, setXl] = useState(null);   // hàng nhập "Đã xử lý" / "Mở lại" đang mở: { su_kien, hanh_dong, cach, ghi_chu, pin }
 
   const chay = async (k = kieu, n = ngay) => {
     setDangChay(true); setLoi('');
@@ -75,15 +80,17 @@ export default function DoiSoat() {
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
-  const ghi = async (body, viec) => {
-    if (dangGhi) return;
+  const ghi = async (body, viec, url = '/reports/doi-soat/ghi') => {
+    if (dangGhi) return false;
     setDangGhi(true);
     try {
-      await api.post('/reports/doi-soat/ghi', body);
+      await api.post(url, body);
       baoXong(viec);
       await chay(kieu, ngay);
+      return true;
     } catch (e) {
       baoLoiTu('ghi đối soát', e);
+      return false;
     } finally {
       setDangGhi(false);
     }
@@ -106,6 +113,11 @@ export default function DoiSoat() {
     } finally {
       setDangGhi(false);
     }
+  };
+  const luuXuLy = async () => {
+    const body = { su_kien_id: xl.su_kien, hanh_dong: xl.hanh_dong, cach: xl.cach || undefined, ghi_chu: xl.ghi_chu, pin: xl.pin };
+    const xong = await ghi(body, xl.hanh_dong === 'xu_ly' ? 'Đã đánh dấu xử lý — tiền gốc không đổi' : 'Đã mở lại dòng', '/reports/doi-soat/xu-ly');
+    if (xong) setXl(null);
   };
   const luuSaoKe = () => ghi({ loai: 'sao_ke', ky: kq.tu, da_so: saoKe.da_so ? 1 : 0, ghi_chu: saoKe.ghi_chu }, 'Đã ghi đánh dấu sao kê');
 
@@ -141,11 +153,11 @@ export default function DoiSoat() {
               {kq.ket_qua === 'XANH' ? 'XANH — sổ sách khớp' : `ĐỎ — ${kq.so_luong.do} chỗ lệch`}
             </b>
             <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
-              Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu}.
+              Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu} · đã xử lý {kq.so_luong.da_xu_ly || 0}.
             </div>
           </div>
 
-          {NHOM.map(([nhom, tieuDe, mau]) => kq[nhom].length > 0 && (
+          {NHOM.map(([nhom, tieuDe, mau]) => kq[nhom]?.length > 0 && (
             <div className="card mb-1" key={nhom}>
               <b style={{ color: mau }}>{tieuDe} ({kq.so_luong[nhom]})</b>
               <div className="table-responsive">
@@ -157,6 +169,29 @@ export default function DoiSoat() {
                         <td>{l.mo_ta}
                           {l.xac_nhan_tay && hasPermission('xac_nhan_ck_tay') && (
                             <button className="btn btn-outline btn-sm" style={{ marginLeft: '0.5rem' }} disabled={dangGhi} onClick={() => xacNhanTay(l.xac_nhan_tay)}>Xác nhận tay → tạo đơn</button>
+                          )}
+                          {l.su_kien && duocXuLy && (
+                            <button className="btn btn-outline btn-sm" style={{ marginLeft: '0.5rem' }} disabled={dangGhi}
+                              onClick={() => setXl({ su_kien: l.su_kien, hanh_dong: l.xu_ly ? 'mo_lai' : 'xu_ly', cach: '', ghi_chu: '', pin: '' })}>{l.xu_ly ? 'Mở lại' : 'Đã xử lý'}</button>
+                          )}
+                          {l.xu_ly && (
+                            <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>Đã xử lý bởi {l.xu_ly.nguoi} lúc {l.xu_ly.luc?.replace('T', ' ')} — {l.xu_ly.cach_ten} — {l.xu_ly.ghi_chu}</div>
+                          )}
+                          {xl && xl.su_kien === l.su_kien && (
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                              {xl.hanh_dong === 'xu_ly' && (
+                                <select className="input" style={{ width: 'auto' }} value={xl.cach} onChange={(e) => setXl({ ...xl, cach: e.target.value })}>
+                                  <option value="">— Cách đã xử lý —</option>
+                                  {Object.entries(kq.cach_xu_ly || {}).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
+                                </select>
+                              )}
+                              <input className="input" style={{ width: '16rem' }} maxLength={200} placeholder={xl.hanh_dong === 'xu_ly' ? 'Ghi chú (đã trả khách thế nào…)' : 'Lý do mở lại'}
+                                value={xl.ghi_chu} onChange={(e) => setXl({ ...xl, ghi_chu: e.target.value })} />
+                              <input className="input" style={{ width: '9rem' }} type="password" placeholder="PIN chủ quán" inputMode="numeric" autoComplete="off"
+                                value={xl.pin} onChange={(e) => setXl({ ...xl, pin: e.target.value })} />
+                              <button className="btn btn-primary btn-sm" disabled={dangGhi} onClick={luuXuLy}>{dangGhi ? 'Đang lưu…' : 'Ghi'}</button>
+                              <button className="btn btn-outline btn-sm" disabled={dangGhi} onClick={() => setXl(null)}>Thôi</button>
+                            </div>
                           )}
                         </td>
                         <td>{l.pham_vi === 'toan_so' ? 'toàn sổ' : l.ngay || 'không rõ ngày'}</td>
@@ -232,7 +267,9 @@ export default function DoiSoat() {
               {theoSo(t.tien_mat, 'Tiền mặt')}
               {theoSo(t.chuyen_khoan, 'Chuyển khoản')}
               <div>Ví: nạp {dong(t.vi.nap)} · khách dùng mua hàng {dong(t.vi.chi)}</div>
-              <div>Điểm: cộng {(t.diem.cong || 0).toLocaleString('vi-VN')} · trừ {(t.diem.tru || 0).toLocaleString('vi-VN')}</div>
+              <div>Điểm: cộng {(t.diem.cong || 0).toLocaleString('vi-VN')} · trừ {(t.diem.tru || 0).toLocaleString('vi-VN')}, trong đó:</div>
+              <div style={{ paddingLeft: '1rem' }}>trừ do huỷ / hoàn đơn {(t.diem.tru_huy || 0).toLocaleString('vi-VN')}</div>
+              <div style={{ paddingLeft: '1rem' }}>trừ do đổi quà {(t.diem.tru_doi_qua || 0).toLocaleString('vi-VN')}</div>
               <div style={{ marginTop: '0.5rem' }}><ClipboardList className="ic" size="1em" /> {kq.nhac_kho}</div>
             </div>
           )}
