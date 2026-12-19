@@ -139,14 +139,13 @@ router.post('/phien/:id/xac-nhan-tay', authenticate, checkPermission('xac_nhan_c
       return loi(res, 409, 'PHIEN_APP_KHONG_TAO_LAI', 'Đơn App đã huỷ / hết hạn — không tạo lại đơn bằng tay; tiền về muộn máy tự xử lý (đơn chỉ thẻ / chỉ nạp tự chốt, đơn khác cộng vào tài khoản khách)');
     }
     // DOISOAT-XULY-1 Q3: báo tiền về của phiên đã "Đã xử lý" ở Đối soát (vd đã trả lại khách) → không tạo đơn; muốn tạo thì Mở lại trước.
-    // Kiểm sớm (cũng chặn nhánh hoàn tay khi hết hàng) + kiểm LẠI trong giao dịch chốt (LUAT §5: đánh dấu xen giữa → huỷ cả giao dịch, không đơn).
-    const DA_XU_LY = 'Tiền về của phiên này đã được đánh dấu xử lý ở Đối soát — Mở lại trước khi tạo đơn';
-    if (await phienDaXuLy(p.ma_payos)) return loi(res, 409, 'TIEN_VE_DA_XU_LY', DA_XU_LY);
+    // Kiểm TRONG giao dịch chốt (LUAT §5 — đánh dấu xen giữa cũng bị bắt; huỷ cả giao dịch, không đơn). Câu chốt phiên chạy TRƯỚC phần trừ kho
+    // (giuCho vaoGiaoDich) nên hết hàng cũng không tới nhánh hoàn tay (bài thử A12d · đối chứng A12e).
     let chanGiua = false;
     const kq = await chotPhien(p, 'tay', { nguoi: req.user.username, lyDo: lyDo.trim(), muon, suKien: async (tx) => {
       if (await phienDaXuLy(p.ma_payos, tx)) { chanGiua = true; throw new Error('DOISOAT-XULY-1: tiền về vừa được đánh dấu xử lý — huỷ chốt'); }
     } });
-    if (chanGiua) return loi(res, 409, 'TIEN_VE_DA_XU_LY', DA_XU_LY);
+    if (chanGiua) return loi(res, 409, 'TIEN_VE_DA_XU_LY', 'Tiền về của phiên này đã được đánh dấu xử lý ở Đối soát — Mở lại trước khi tạo đơn');
     // KHO-3a B3c: xác nhận tay = tiền ĐÃ về. Không tạo được đơn vì kho → hoàn ĐÚNG số tiền vào ví khách một lần (khoá dòng báo `tay:<phiên>`),
     // khách không có ví → dòng chua_khop "HOÀN TIỀN TAY" (Đối soát CẦN XEM). Cùng mã kho (LOI_KHO) với nhánh tiền về qua cổng (xuLyTienVe).
     if (kq.status === 400 && LOI_KHO.includes(kq.body?.code)) kq.body = { ...kq.body, hoan: await hoanTayHetHang(p, kq.body.mon, req.user.username) };
