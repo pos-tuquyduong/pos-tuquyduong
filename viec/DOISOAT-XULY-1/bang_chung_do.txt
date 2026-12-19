@@ -61,3 +61,9 @@ Cây: 337d446 (bài thử mới, code server/client chưa sửa). Lệnh: node c
 
 DOISOAT-XULY-1: 4 đạt · 43 hỏng
 (4 ca xanh trên gốc là ca K5 / bất biến "không đổi" — A3, E1b, A9, D3 — đúng ý: chúng khoá luồng không được bị phá.)
+
+Lượt cổng A11 (cả cây commit 347e83a + bài thử hiện tại): python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a → thoát 1,
+6 dòng đầu ✗ A1 · A4a · A4b · A4c · A4d · A4e (… +38 dòng) — cùng 43 ca hỏng như trên.
+
+Sau khi vá (HEAD 2a8a543): DOISOAT-XULY-1: 47 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 47
