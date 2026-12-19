@@ -69,8 +69,10 @@ P.hoiPinMk('khach'); P.mkNhapTay(); VE();
 k('"Nhập trên máy này" → màn khách hết bàn phím (quầy nhập như cũ)', phimSo()==='' && !/Mời quý khách nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,300));
 P.hoiPinMk('me'); VE();
 k('bước mẹ → "Mời nhập PIN tài khoản mẹ", không tên ai', /Mời nhập PIN tài khoản mẹ/.test(mk()) && !/Mời quý khách nhập PIN/.test(mk()) && khongLo(), mk().slice(0,300));
-A.datLai(); VE();
-k('đặt lại quầy → hết lượt PIN trên màn khách', phimSo()==='' && !/nhập PIN/.test(mk()), mk().slice(0,200));
+A.datLai(); A.them('DNL'); VE();
+k('đặt lại quầy rồi bán đơn mới → không còn lượt PIN cũ trên màn khách', phimSo()==='' && !/nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,200));
+gio(42750); P.hoiPinMk('khach'); A.xemTruoc('cash',50000); A.inVaGhi(); A.S.camOn=null; A.them('DNL'); VE();
+k('In xong rồi bán đơn mới → không còn lượt PIN của đơn trước', phimSo()==='' && !/nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,200));
 
 console.log(`\n${d} đạt · ${x} hỏng`);
 process.exit(x?1:0);
