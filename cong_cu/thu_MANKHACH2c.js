@@ -390,6 +390,9 @@ async function main() {
   k('B7 /quay/pin-mo · pin-lay · pin-dong không JWT → 401', kJwt.every((r) => r.status === 401), kJwt.map(mt).join(' · '));
   const buocLa = await moPin(qB, 'ba');
   k('B7b bước PIN lạ → 400 (không mở lượt)', buocLa.status === 400, mt(buocLa));
+  const quayLa = await moPin({ id: 'quay-khong-co' });
+  k('B7c mở lượt cho máy quầy KHÔNG có trong kho → 404 KHONG_THAY_QUAY (không nhét lượt lạ vào bộ nhớ)',
+    quayLa.status === 404 && quayLa.j.code === 'KHONG_THAY_QUAY' && !pinMk.boNhoPin?.has('quay-khong-co'), mt(quayLa));
 
   muc('[D3] Dạng PIN · ghi một lần · nhịp chạm · huỷ');
   const qD = await capQuay();
