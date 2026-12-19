@@ -87,7 +87,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [loiTinh, setLoiTinh] = useState('');
   const [lanTinhLai, setLanTinhLai] = useState(0);
   const [dangGui, setDangGui] = useState(false);
-  const [hoiPin, setHoiPin] = useState(null);               // { cach, khachDua, i, da, kieu: 'nhap'|'dat', loi, sai, lan } — đặt qua hoiPinMoi (lan → key ManPin)
+  const [hoiPin, setHoiPin] = useState(null);               // { cach, khachDua, i, da, kieu: 'nhap'|'dat', loi, sai, tay, lan } — đặt qua hoiPinMoi (lan → key ManPin)
   const [qr, setQr] = useState(null);                       // phiên payOS đang chờ tiền về
   const [loi, setLoi] = useState('');
   const [xong, setXong] = useState(null);                   // đơn vừa thanh toán
@@ -452,7 +452,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     for (const sdt of ds) {
       try { await thanhToanApi.datPin(sdt, pin, lai); thongBao = ''; break; } catch (e) { if (e.code !== 'PIN_DA_CO') { thongBao = e.message; break; } }
     }
-    setHoiPin((h) => hoiPinMoi(h, { ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận', sai: false }));
+    setHoiPin((h) => hoiPinMoi(h, { ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận', sai: false, tay: true }));   // Q2: khách đang ở máy quầy
     setDangGui(false);
   };
   const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); };
@@ -696,6 +696,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         <ManPin tieuDe={hoiPin.kieu === 'dat' ? 'Đặt PIN cho tài khoản' : buocPin[hoiPin.i] === 'me' ? `PIN của ${khach?.parent_name || 'tài khoản mẹ'}` : `PIN của ${khach?.name || 'khách'}`}
           kieu={hoiPin.kieu} loi={hoiPin.loi} dangGui={dangGui} onXong={nhapPin} onDat={datPinQuay} onBo={boTruTaiKhoan}
           manKhach={coManKhach ? manKhach : null} buoc={buocPin[hoiPin.i]} lai={!!hoiPin.sai}
+          batDauTay={!!hoiPin.tay} onTay={() => setHoiPin((h) => (h ? { ...h, tay: true } : h))}
           key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.lan}`} />
       )}
       {qr && <ManQr phien={qr} onXong={xongQr} onNha={nhaQr} />}
