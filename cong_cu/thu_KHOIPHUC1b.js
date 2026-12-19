@@ -211,6 +211,12 @@ async function main() {
   L.CK = L.CK_CU; await caChan('R2b', 'CK', 'CK chưa khớp ngày 05.01 (cũ)');
   L.CK = L.CK_VUOT; await caChan('R2c', 'CK', 'CK phiên ghi tiền 2 lần vượt khoản thật (đơn + cộng ví)');
   await caChan('R6', 'SO', 'SO số hoá đơn trống không lý do (Đối soát ngày)');
+  // R6b (soát vòng 1): SO dời từ khối kỳ ngày sang danh sách chung — mỗi kỳ hiện ĐÚNG một dòng (không đếm hai lần ở kỳ ngày, có ở tuần / tháng)
+  await L.SO.lam();
+  const soMoiKy = [];
+  for (const kieu of ['ngay', 'tuan', 'thang']) soMoiKy.push((await A.ds(kieu, NGAY)).do.filter((l) => l.bat_bien === 'SO').length);
+  await L.SO.bo();
+  k('R6b một số hoá đơn trống → Đối soát ngày / tuần / tháng mỗi kỳ ĐÚNG 1 dòng ĐỎ SO', soMoiKy.join(',') === '1,1,1', `ngày,tuần,tháng = ${soMoiKy.join(',')}`);
   await caChan('R9', 'I4', 'I4 số dư ví lệch sổ ví (bất biến — như KHOIPHUC-1)');
 
   muc('[K5] nhóm CẦN XEM / LỆCH CŨ / KET / SAN → vẫn khôi phục, liệt kê như màn (chủ quán Q1 b; KHOIPHUC-1 Q1 b)');
@@ -246,7 +252,7 @@ async function main() {
   imLang(); const xoaB = kB ? await B2.xoaTK.xoaTaiKhoan(kB).finally(noiLai) : (noiLai(), null);   // K1 bị chặn → B không có K: ca đỏ, không sập
   const kB2 = await B2.db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [kId]);
   const soB = await B2.doiSoat.lechToanSo(B2.db.query);
-  k('X1b khách xoá lại trên máy B (cùng đường xoá của App) → ẩn danh XOA-, kiểm sổ B 0 ĐỎ', xoaB?.daXoa === true && String(kB2?.phone).startsWith('XOA-') && !soB.do.length,
+  k('X1b khách xoá lại trên máy B (cùng hàm xoaTaiKhoan mà cửa xoá tài khoản của App gọi — cửa route không đi qua ở đây) → ẩn danh XOA-, kiểm sổ B 0 ĐỎ', xoaB?.daXoa === true && String(kB2?.phone).startsWith('XOA-') && !soB.do.length,
     `${J(xoaB)} · ${kB2?.phone} · đỏ ${J(soB.do).slice(0, 200)}`);
   const moiB = Number((await B2.db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0901000888', 'Khách mới máy B', ?)", [t('09:00:00', '2026-12-19')])).lastInsertRowid);
   k(`X2a khách mới trên máy B sau khôi phục: mã ≥ mã lớn nhất của tệp (${maxKhach}) + ${KHOANG} — không trùng mã ${moiA} của khách A tạo sau giờ sao lưu`,
