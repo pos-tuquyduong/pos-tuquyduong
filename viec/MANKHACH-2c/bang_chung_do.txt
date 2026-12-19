@@ -1,0 +1,204 @@
+# MANKHACH-2c — bằng chứng ĐỎ trên code gốc
+# Code gốc = commit 611bee1 (trước mọi sửa code của việc này). Bài thử = BẢN MỚI (cây làm việc), dựng bằng:
+#   python3 viec/MANKHACH-2c/dot_bien.py --goc 611bee1 <tệp ra> cong_cu/thu_MANKHACH2c.js cong_cu/thu_QUET2b.js ban_mau_pos/thu/thu_mankhach.js
+# Kết quả gốc: thu_MANKHACH2c 13 đạt · 57 hỏng · thu_QUET2b 40 đạt · 1 hỏng (N2) · thu_mankhach 18 đạt · 6 hỏng — cả ba thoát mã 1.
+# Số ca trên code ĐÃ VÁ (dòng tổng khi chạy ở HEAD):
+SỐ CA cong_cu/thu_MANKHACH2c.js: 69
+SỐ CA cong_cu/thu_QUET2b.js: 41
+SỐ CA ban_mau_pos/thu/thu_mankhach.js: 24
+
+===== cong_cu/thu_MANKHACH2c.js trên code GỐC 611bee1 (bài bản mới) — mã thoát 1 =====
+
+[A] tinh.js — xetLayPin · hoiPinMoi · choPinManKhach (quầy chờ khách gõ trên màn khách)
+  ✗ A1 xetLayPin: { kq: { pin } } → nhan · { kq: { cho } } → cho · { kq: { huy } } → huy  — ["khong_co_ham","khong_co_ham","khong_co_ham"]
+  ✗ A4 (K5) màn khách / máy chủ không dùng được: { mang } · { loi } · { kq: { het } } · null → tay (quầy nhập trên máy này)  — ["khong_co_ham","khong_co_ham","khong_co_ham","khong_co_ham"]
+  ✗ G4 khách Huỷ về muộn khi quầy ĐANG GỬI (đã lấy PIN, đang thu) → cho (không bỏ trừ tài khoản giữa chừng); không truyền dangGui → huy  — ["khong_co_ham"]
+  ✗ G1 sai PIN hai lần LIỀN (cùng nội dung) → lan khác nhau (1 → 2) — ManPin dựng lại, màn khách có lượt mới  — [null,null]
+  ✗ A5 màn khách im (cho mãi) → quầy hỏi lặp ĐÚNG lượt L1; "Nhập trên máy này" (dừng) → đóng lượt L1, không nhận / huỷ / tay  — [] … []
+  ✗ A4b mở lượt hỏng (mất mạng) → tay ngay, không hỏi PIN  — []
+  ✗ A4c đang chờ thì mất mạng → tay, đóng lượt đang mở (không treo "đang chờ")  — []
+  ✗ C4 khách bấm Huỷ trên màn khách → quầy huy (onBo = về chọn cách trả), thôi hỏi  — []
+  ✗ A6b nhận PIN từ màn khách → nhan("7391") MỘT lần, quầy đang thu (dangGui) → không mở lượt lại  — []
+  ✗ G8 nhận PIN mà quầy KHÔNG bắt đầu thu (thoát im: chờ phí giao…) → đóng L1, mở lượt MỚI (không kẹt "đang chờ")  — []
+
+[B] ManPin.jsx thật — có màn khách ghép: "Đang chờ khách nhập PIN trên màn khách" + "Nhập trên máy này"; không có: bàn phím như cũ
+  ✗ A2 có màn khách + kiểu nhập → "Đang chờ khách nhập PIN trên màn khách" + nút "Nhập trên máy này" + "Bỏ trừ tài khoản", KHÔNG phím số trên máy quầy  — <div class="bh-lop" style="align-items:center"><div class="bh-khung bh-noi" style="text-align:center"><b>PIN của khách</b><div class="bh-ghi-chu-ngu">Xoay máy cho khách tự nhập</div><div>Mời khách nhập PIN 4 số</div><div class="bh-so-lon" style="text-align:center;letter-spacing:0.6rem" aria-label="P
+  ✓ A3 (K5) không ghép màn khách → bàn phím máy quầy như hôm nay ("Xoay máy cho khách tự nhập", phím 1–9, 0)
+  ✓ A3b (Q2) khách CHƯA có PIN (kiểu đặt) dù có màn khách → đặt PIN trên máy quầy
+  ✗ G1b BanHangMoi: key của ManPin có lan (sai hai lần liền vẫn dựng lại) · mọi chỗ đặt hỏi PIN qua hoiPinMoi  — if (viecPin === 'nhap_lai') setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng — nhập lại' });
+  ✗ G2 lai chỉ từ cờ sai (nhánh PIN_SAI có sai: true; nhánh đặt PIN không) — không suy từ chữ loi ("Đã đặt PIN…")  — else if (viecPin === 'dat_pin') setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'dat', loi: '' });
+  ✗ F2b BanHangMoi truyền ManPin: manKhach chỉ khi có màn khách ghép · buoc theo bước PIN (khach | me)
+  ✓ A6 (K5) khách không tài khoản / ví 0 → không hỏi PIN: thu() vẫn chỉ hỏi PIN khi soDuDung + soDuMeDung > 0 (dò chuỗi)
+
+[C] Màn khách — bàn phím PIN (Q1 cố định · Q3 mẹ không tên · Q4 Xác nhận)
+  ✗ A1b/C1 nhap_pin → "Mời quý khách nhập PIN" · phím CỐ ĐỊNH theo thứ tự 1…9, 0 · hoá đơn vẫn hiện  —  | <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</
+  ✗ C3 có Xoá, Huỷ; "Xác nhận" TẮT khi chưa đủ 4 số  — ="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</span><span>42.750đ</span></div><div class="mk-dong mk-mo"><span>Tạm tính</span><span>42.750đ</span></div><div class="mk-dong mk-dong-tong"><span>Tổng</span><span class="mk-tien">42.750đ</span></div></div></div>
+  ✗ F2 (Q3) bước mẹ → "Mời nhập PIN tài khoản mẹ", không tên ai  — <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</
+  ✗ G1c lai → "PIN chưa đúng — mời nhập lại" + vẫn có phím; lai sai → không câu đó
+  ✗ C5 đã gửi → "Đang kiểm tra PIN…", không phím  — <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</
+  ✓ C6 (K5) không nhap_pin → như MANKHACH-2b: "Thanh toán bằng tài khoản" + "Mời nhập PIN", không phím
+  ✗ C7 lượt PIN mà chưa có hoá đơn (bước thu chưa báo) → chỉ bàn phím, không "Tổng 0đ"  — <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong mk-dong-tong"><span>
+  ✗ C0b dựng được BanPhimPin.jsx  — Build failed with 1 error:
+error: Could not resolve "/tmp/goc_mankhach2c_1v061tcy/client/src/pages/ManKhach/BanPhimPin.jsx"
+  ✗ C2 (không dựng được BanPhimPin.jsx)
+  ✗ C2b (không dựng được BanPhimPin.jsx)
+  ✗ C8 PIN màn khách không lưu máy / không log: BanPhimPin không localStorage / console; luu.js không chữ pin
+  ✗ B8b PIN chỉ đi trong THÂN POST (log máy chủ ghi đường dẫn): guiPin / layPin là POST, không đặt PIN vào đường dẫn
+
+[D1] Một lượt PIN: quầy mở → màn khách gõ → quầy lấy MỘT lần
+  ✗ A1c quầy mở lượt (JWT) → 200 + luot; màn khách: che_do thu, nhap_pin { buoc khach, chưa gửi }, KHÔNG có luot bí mật  — HTTP 404 undefined
+  ✗ B1a màn khách gửi 4 số → 200 { ok } (KHÔNG trả lại PIN, không đúng / sai); màn khách "đã gửi"  — HTTP 404 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot POST /api | undefined
+  ✗ B1 quầy lấy đúng luot → nhận đúng PIN; câu trả lời Cache-Control: no-store (B9)  — HTTP 404 {} cc=null
+  ✗ B2 lấy lần 2 → KHÔNG còn PIN  — <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot POST /api
+  ✓ B10 cả lượt (gửi + lấy) KHÔNG ghi gì vào kho (mọi bảng y hệt trước khi gửi)
+  ✗ C5b quầy đã lấy PIN (đang thu) → màn khách "đã gửi" (Đang kiểm tra PIN…), không về bàn phím  — undefined
+  ✓ B1b quầy đóng lượt → màn khách hết bàn phím
+
+[D2] Gắn đúng quầy · đúng lượt · đúng người
+  ✗ B4 màn khách quầy C gửi (cả khi biết ma_luot của B) → 409, quầy B không nhận PIN  — HTTP 404
+  ✗ B5 lấy với luot sai (cùng quầy) → het, không PIN  — {}
+  ✗ G6 tài khoản KHÁC (biết đúng luot của quầy B) lấy → het, không PIN  — {}
+  ✗ G6b tài khoản khác đóng lượt → không đóng được (lượt vẫn còn, đúng người vẫn lấy được PIN)
+  ✓ G9 đóng với luot sai → lượt đúng vẫn còn
+  ✗ G7 màn khách gõ cho ma_luot CŨ (lượt đã bị thay) → 409; lượt mới không có PIN  — HTTP 404
+  ✗ B6 khoá màn sai / không khoá → 401  — HTTP 404 HTTP 404
+  ✗ B6b màn khách đã bị thu hồi → 401 KHOA_THU_HOI  — HTTP 404
+  ✗ B7 /quay/pin-mo · pin-lay · pin-dong không JWT → 401  — HTTP 404 · HTTP 404 · HTTP 404
+  ✗ B7b bước PIN lạ → 400 (không mở lượt)  — HTTP 404
+  ✗ B7c mở lượt cho máy quầy KHÔNG có trong kho → 404 KHONG_THAY_QUAY (không nhét lượt lạ vào bộ nhớ)  — HTTP 404
+
+[D3] Dạng PIN · ghi một lần · nhịp chạm · huỷ
+  ✗ B12 PIN sai dạng ("12345", "12a4", số 1234, rỗng, " 123") → 400, không ghi  — [404,404,404,404,404]
+  ✗ B13 gửi lần 2 (đè) → 409; quầy vẫn nhận PIN lần 1  — HTTP 404
+  ✗ G3 khách Huỷ SAU khi quầy đã lấy PIN (đang thu) → 409, quầy không nhận huỷ  — HTTP 404
+  ✗ G3b Huỷ khi PIN đã gửi (chưa lấy) → 409  — HTTP 404
+  ✗ B14 chạm < 300 ms → 429 CHAM_QUA_NHANH  — HTTP 404
+  ✗ C4b khách Huỷ (chưa gửi PIN) → 200; quầy lấy → huy; lượt xoá (màn khách hết bàn phím)  — HTTP 404 {}
+
+[D4] Hạn: lượt sống 10 s theo nhịp quầy · PIN xoá khỏi bộ nhớ sau 60 s
+  ✓ F3 quầy không hỏi > 10 s → màn khách thôi bàn phím (không kẹt)
+  ✗ F3b … và quầy lấy → het
+  ✗ B3a gửi PIN → hẹn xoá đúng 60 s (một hẹn)  — 0
+  ✗ B3b sau 60 s: bộ nhớ máy chủ KHÔNG còn PIN; quầy lấy → không PIN  — không có boNhoPin
+  ✓ B3 quá 60 s (quầy không lấy) → mất
+  ✓ B3c quầy lấy rồi → hẹn 60 s được huỷ (PIN đã xoá ngay lúc lấy)
+
+[D5] Đường thật: PIN qua màn khách → taoPhien (kiểm PIN chỗ cũ, cùng giới hạn sai) · Cảm ơn · thứ tự trạng thái
+  ✗ B11a PIN đúng gõ trên màn khách → taoPhien thật 200 (giữ 31.337 tài khoản)  — HTTP 400 · PIN_SAI undefined
+  ✗ B11 sai 4 lần qua màn khách + 1 lần gõ ở quầy → lần sau (PIN đúng, qua màn khách) 423 PIN_DANG_KHOA — đếm CHUNG giới hạn  — ["PIN_SAI","PIN_SAI","PIN_SAI","PIN_SAI"] PIN_DANG_KHOA HTTP 423 · PIN_DANG_KHOA
+  ✗ D1a trước PIN: màn khách có hoá đơn + bàn phím, KHÔNG số trừ / còn lại / số dư (100.000 · 57.250) / SĐT / tên  — {"cach":"tai_khoan","mon":[{"ten":"Hồng Tân Sinh","so_luong":1,"thanh_tien":42750}],"tam_tinh":42750,"phi_giao":0,"giam":[],"tong":42750,"ten_khach":null,"cho_pin":true}
+  ✗ D1b PIN đã gửi: vẫn không số trừ / số dư  — {"cach":"tai_khoan","mon":[{"ten":"Hồng Tân Sinh","so_luong":1,"thanh_tien":42750}],"tam_tinh":42750,"phi_giao":0,"giam":[],"tong":42750,"ten_khach":null,"cho_pin":true}
+  ✗ D1 (NT4) PIN đúng → phiên tài khoản chốt → "Cảm ơn" có Trừ tài khoản 42.750 (chỉ SAU chốt), không số dư  — HTTP 400 · PIN_SAI HTTP 404 · KHONG_THAY_PHIEN ranh undefined
+  ✗ F1 đơn trước còn "Cảm ơn" (< 8 s) mà quầy hỏi PIN đơn sau → bàn phím thắng  — ranh
+  ✗ F2c bước mẹ: nhap_pin.buoc "me"; trạng thái không SĐT / tên  — undefined
+  ✗ G1d quầy mở lại sau PIN sai (lai) → màn khách nhap_pin.lai true
+  ✓ G5 phiên QR đang chờ + lượt PIN sót → màn khách hiện QR (lượt PIN không che mã)
+
+[D6] PIN không lọt ra ngoài (B8)
+  ✓ B8 PIN "7391" KHÔNG có trong MỌI câu trả lời của luồng (/pin, trang-thai, /quay/*, thanh-toán) trừ pin-lay của đúng quầy
+  ✓ B8c PIN không có trong console máy chủ (mọi dòng log của các route trong bài)
+
+13 đạt · 57 hỏng
+
+===== cong_cu/thu_QUET2b.js trên code GỐC 611bee1 (bài bản mới) — mã thoát 1 =====
+
+T12/T13. Hàm thuần quầy (BanHang/tinh.js)
+  ✓ T13 thanBaoGio: có khách + món → đúng thân tinh-thu (cùng thanTinhThu, kèm voucher)
+  ✓ T13a thanBaoGio → null: không khách / giỏ rỗng / giỏ nạp / đang mở QR (đơn mới, thu xong → máy chủ xoá chọn)
+  ✓ T13b thanBaoGio: khách không SĐT → null
+  ✓ T12 nhanChonMayChu: lan MỚI hơn → nhận chon + lý do + lan
+  ✓ T12a nhanChonMayChu: lan BẰNG / CŨ hơn → null (bản về muộn không ghi đè)
+  ✓ T12b nhanChonMayChu: kết quả rỗng / không có chon → null
+  ✓ T15e canChotVoucher: có màn khách + giỏ thường → hỏi khoá; không màn khách / giỏ nạp → không
+  ✓ T15f xetChotVoucher: 409 VOUCHER_VUA_DOI → DỪNG (không tạo phiên), mang danh sách + lý do + lan của máy chủ, lời "Khách vừa đổi voucher"
+  ✓ T15g xetChotVoucher: khớp (ok) / mất mạng / lỗi khác → null (thu tiếp — màn khách hỏng không chặn bán)
+  ✓ T12c latQuaMayChu: có màn khách ghép → chạm chip đi máy chủ; không → lật tại chỗ
+  ✓ T12d xetLatVoucher: có kq → nhan · KHONG_CON_GIO → tai_cho_bao_lai · mất mạng / chưa có quầy → tai_cho · lỗi khác (QUA_SO_VOUCHER…) → bao_loi
+  ✓ T12e xetHoiNhip: chua_co_gio → bao_lai · có kq → nhan (khách chạm trên màn khách → quầy nhận) · mất mạng / lỗi → null
+  ✓ T12g nhanTraLoi: lượt khách cũ → null (kể cả ép); lan cũ → null; lan cũ + ép (409 lúc thu: máy chủ thắng) → nhận; lan mới → nhận
+  ✓ T12f nhịp hỏi voucher của quầy = 1500 ms (khách chạm → chip quầy đổi trong ≤ 2 giây)
+  ✓ T10b canBaoLaiGio: máy chủ báo chua_co_gio → true (quầy báo lại giỏ); trả lời thường / rỗng → false
+
+A1/A6. Màn khách — ManChonVoucher.jsx (vẽ thật)
+  ✓ T14 vẽ 3 thẻ (nút chạm) với câu mo_ta máy chủ dựng, hiện nguyên
+  ✓ T14a thẻ đang chọn nổi rõ (lớp mk-vc-chon + dấu ✓), thẻ chưa chọn không
+  ✓ T14b "đã chọn 1 / 2" + tiêu đề "Voucher của bạn"
+  ✓ T14c thẻ máy chủ báo hỏng: hiện lý do (lớp mk-vc-loi)
+  ✓ T14d bên phải: món, Tạm tính, dòng giảm, "Tạm tính sau giảm" = ĐÚNG số máy chủ (44.000đ — không tự trừ)
+  ✓ T14e không nút thu, không QR
+  ✓ T14f đủ N: thẻ CHƯA chọn bị tắt (disabled), thẻ đã chọn vẫn chạm được để bỏ
+  ✓ T14g công tắc tắt (cho_cham false): tiêu đề "Voucher đang áp", không nút chạm, vẫn hiện thẻ đang áp
+  ✓ T14h thẻ đang chờ máy chủ trả lời: lớp mk-vc-dang (nhấp nháy nhẹ)
+  ✓ T14i chạm bị từ chối → dải vàng với lời máy chủ (lớp mk-vang-bao)
+  ✓ T14k đơn giao: có dòng "Phí giao 25.000đ" (trước các dòng giảm); không giao → không dòng Phí giao
+  ✓ T14j có tên khách (chủ quán bật hiện tên) → "Khách: Khách A"; không có → không dòng Khách
+  ✓ T14l màn THU đơn giao: có dòng "Phí giao 25.000đ"; không giao → không có
+
+A2/A4. Chỗ nối quầy · màn khách · Cài đặt (dò chuỗi)
+  ✓ N1 api.js: manKhachApi có baoGio · hoiVoucher · latVoucher · chotVoucher (quầy) · chonVoucher (màn khách, khoá ở header)
+  ✓ N1a api.js: lỗi máy chủ mang theo chon + lan (409 VOUCHER_VUA_DOI → quầy nhận danh sách mới)
+  ✗ N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher · baoThu (MANKHACH-2b) · moPin · layPin · dongPin (MANKHACH-2c) (lỗi mạng nuốt im — không chặn bán)
+  ✓ N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)
+  ✓ N4 BanHangMoi latVoucher: latQuaMayChu → manKhach.latVoucher → xetLatVoucher quyết (nhan / bao_loi / tại chỗ + báo lại giỏ) — quyết định: T12c, T12d
+  ✓ N5 BanHangMoi: báo giỏ qua thanBaoGio; hỏi nhịp mỗi NHIP_HOI_VC_MS (lấy từ tinh.js) → xetHoiNhip quyết (báo lại giỏ / nhận) — quyết định: T12e, T12f
+  ✓ N5a BanHangMoi: không hỏi nhịp với giỏ nạp / gift (đơn riêng — ghép QUA-TANG-1) / lúc đang QR (không thì báo / hỏi vòng tròn)
+  ✓ N8 BanHangMoi boVoucher (đổi / chọn lại / bỏ khách, đơn mới) → báo lại giỏ: chọn lại CÙNG khách thì khoá giỏ không đổi, hai màn vẫn phải khớp
+  ✓ N9 BanHangMoi báo giỏ: nhận trả lời qua nhanVc; báo lại khi khoá giỏ / QR / ghép màn / lanBaoGio / kênh đổi (đủ 5 phụ thuộc — KENH-1a thêm kenhId)
+  ✓ N10 BanHangMoi nhanVc đi qua MỘT cổng nhanTraLoi (lượt + lan); chayPhien finally báo lại giỏ (thu hỏng / nhập PIN → mở khoá màn khách)
+  ✓ N1b api.js: lỗi máy chủ mang theo ly_do (lý do voucher bị bỏ khi 409)
+  ✓ N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher
+  ✓ N7 Cài đặt › Màn khách: ô "Cho khách tự chọn voucher" lưu man_khach_chon_voucher (thiếu = bật)
+
+  40 đạt · 1 hỏng
+
+
+===== ban_mau_pos/thu/thu_mankhach.js trên code GỐC 611bee1 (bài bản mới) — mã thoát 1 =====
+
+── rảnh · giỏ ──
+  [ĐẠT] chưa có giỏ → màn rảnh (không hoá đơn)
+  [ĐẠT] giỏ 42.750 vãng lai → "Tổng 42.750đ", CHƯA hứa làm tròn (không 43.000, không "Làm tròn")
+
+── tiền mặt vãng lai 42.750 ──
+  [ĐẠT] mở tiền mặt → "Thanh toán tiền mặt" 43.000đ + "Làm tròn (tiền mặt) +250đ" + tiền thừa 250đ (nhận bằng mã), chưa có khách đưa
+  [ĐẠT] xem trước, khách đưa 50.000 → "Khách đưa 50.000đ" · "Trả lại 7.000đ"; không chữ "thối"
+  [ĐẠT] quay lại (chưa mở tiền mặt) → về giỏ 42.750 (luật 1: chưa ghi gì)
+  [ĐẠT] In → "Cảm ơn quý khách" · đã nhận 43.000 · khách đưa 50.000 · trả lại 7.000
+  [ĐẠT] Cảm ơn vãng lai: "Tiền thừa 250đ — nhập mã trên bill trong App trước HH:mm dd/mm" — KHÔNG có mã bill
+  [ĐẠT] quá 8 giây → về rảnh
+
+── 42.250 vãng lai · khách có tài khoản · chuyển khoản ──
+  [ĐẠT] vãng lai 42.250 → phải trả 42.000, "Làm tròn (tiền mặt) −250đ", không tiền thừa
+  [ĐẠT] khách có TK 42.250 → phải trả 43.000, "+750đ · cộng vào tài khoản", không tiền thừa
+  [ĐẠT] khách có TK: không lộ SĐT / tên / điểm / số dư
+  [ĐẠT] chuyển khoản 42.750 → QR "Cần thanh toán 42.750đ", không dòng làm tròn
+  [ĐẠT] In chuyển khoản → Cảm ơn "Đã nhận 42.750đ", không khách đưa / tiền thừa
+
+── MANKHACH-2c: khách gõ PIN trên màn khách ──
+  [HỎNG] quầy hỏi PIN → màn khách "Mời quý khách nhập PIN" · phím CỐ ĐỊNH 1…9, 0 · Xoá · Huỷ · "Xác nhận" TẮT —  | <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div>
+  [HỎNG] khung có dòng quầy "Đang chờ khách nhập PIN trên màn khách" + nút "Nhập trên máy này" — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div>
+  [HỎNG] gõ 3 số → "●●●", không hiện chữ số đã gõ · "Xác nhận" vẫn TẮT (không tự gửi) — 
+  [HỎNG] đủ 4 số → "Xác nhận" BẬT, chưa gửi (Q4) — 
+  [ĐẠT] đang hỏi PIN: không lộ SĐT / tên / điểm / số dư
+  [HỎNG] bấm Xác nhận → "Đang kiểm tra PIN…", hết phím — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div>
+  [ĐẠT] khách bấm Huỷ → về giỏ "Tổng 42.750đ", hết bàn phím
+  [ĐẠT] "Nhập trên máy này" → màn khách hết bàn phím (quầy nhập như cũ)
+  [HỎNG] bước mẹ → "Mời nhập PIN tài khoản mẹ", không tên ai — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div>
+  [ĐẠT] đặt lại quầy rồi bán đơn mới → không còn lượt PIN cũ trên màn khách
+  [ĐẠT] In xong rồi bán đơn mới → không còn lượt PIN của đơn trước
+
+18 đạt · 6 hỏng
+
