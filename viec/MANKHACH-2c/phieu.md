@@ -32,6 +32,7 @@ Khoá màn sai → 401 · màn khách quầy A gửi PIN cho phiên quầy B →
 - ban_mau_pos/ban_mau_pos.html
 - ban_mau_pos/DAC_TA.md
 - ban_mau_pos/chay_thu.sh
+- ban_mau_pos/thu/thu_mankhach.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
 
@@ -62,3 +63,4 @@ Duyệt kế hoạch (PIN giữ trong bộ nhớ máy chủ một lần / 60 s t
 - Nhánh viết từ main 257240eb; main đã có DONVI-1a (d8cac8c4) — chat ghép lúc gộp.
 
 Máy chạy tiếp `/lam-viec MANKHACH-2c tiep`.
+- Bổ sung (08:55): thêm `ban_mau_pos/thu/thu_mankhach.js` vào Phạm vi theo xin của máy (phép kiểm khung Màn khách của bản mẫu — MANKHACH-2b cũng sửa file này).
