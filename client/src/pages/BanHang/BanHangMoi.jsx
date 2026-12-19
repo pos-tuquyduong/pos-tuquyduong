@@ -25,7 +25,7 @@ import { giaMonKenh, giaTpKenh } from './kenh';   // KENH-1a: giá kênh (chỉ 
 import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung, hoiPinMoi } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -87,7 +87,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [loiTinh, setLoiTinh] = useState('');
   const [lanTinhLai, setLanTinhLai] = useState(0);
   const [dangGui, setDangGui] = useState(false);
-  const [hoiPin, setHoiPin] = useState(null);               // { cach, khachDua, i, da, kieu: 'nhap'|'dat', loi }
+  const [hoiPin, setHoiPin] = useState(null);               // { cach, khachDua, i, da, kieu: 'nhap'|'dat', loi, sai, lan } — đặt qua hoiPinMoi (lan → key ManPin)
   const [qr, setQr] = useState(null);                       // phiên payOS đang chờ tiền về
   const [loi, setLoi] = useState('');
   const [xong, setXong] = useState(null);                   // đơn vừa thanh toán
@@ -425,8 +425,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       else if (p) setLoi(e.message || 'Không thu được tiền');   // đã nhả phiên
       else {
         const viecPin = xuLyLoiPin(e.code);
-        if (viecPin === 'nhap_lai') setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng — nhập lại' });
-        else if (viecPin === 'dat_pin') setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'dat', loi: '' });
+        if (viecPin === 'nhap_lai') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng — nhập lại', sai: true }));
+        else if (viecPin === 'dat_pin') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'dat', loi: '' }));
         else { setHoiPin(null); setLoi(e.message || 'Không thu được tiền'); }   // gồm khoá 15 phút: quay về giỏ
       }
     } finally {
@@ -436,13 +436,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   const thu = ({ cach, khachDua = 0 }) => {
     if (dangGuiRef.current || !gio.length || !coSo || choPhiGiao) return;
-    if (soDuDung + soDuMeDung > 0) { setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: '' }); return; }   // trừ tài khoản → khách nhập PIN
+    if (soDuDung + soDuMeDung > 0) { setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: '' })); return; }   // trừ tài khoản → khách nhập PIN
     chayPhien({ cach, khachDua });
   };
   const buocPin = [soDuDung > 0 && 'khach', soDuMeDung > 0 && 'me'].filter(Boolean);
   const nhapPin = (pin) => {
     const da = { ...hoiPin.da, [buocPin[hoiPin.i]]: pin };
-    if (hoiPin.i + 1 < buocPin.length) { setHoiPin({ ...hoiPin, i: hoiPin.i + 1, da, loi: '' }); return; }
+    if (hoiPin.i + 1 < buocPin.length) { setHoiPin(hoiPinMoi(hoiPin, { ...hoiPin, i: hoiPin.i + 1, da, loi: '', sai: false })); return; }
     chayPhien({ cach: hoiPin.cach, khachDua: hoiPin.khachDua, pin: da.khach, pinMe: da.me });
   };
   const datPinQuay = async (pin, lai) => {
@@ -452,7 +452,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     for (const sdt of ds) {
       try { await thanhToanApi.datPin(sdt, pin, lai); thongBao = ''; break; } catch (e) { if (e.code !== 'PIN_DA_CO') { thongBao = e.message; break; } }
     }
-    setHoiPin((h) => ({ ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận' }));
+    setHoiPin((h) => hoiPinMoi(h, { ...h, i: 0, da: {}, kieu: thongBao ? 'dat' : 'nhap', loi: thongBao || 'Đã đặt PIN — nhập lại PIN để xác nhận', sai: false }));
     setDangGui(false);
   };
   const boTruTaiKhoan = () => { setHoiPin(null); datLaiCach(); };
@@ -695,7 +695,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       {hoiPin && (
         <ManPin tieuDe={hoiPin.kieu === 'dat' ? 'Đặt PIN cho tài khoản' : buocPin[hoiPin.i] === 'me' ? `PIN của ${khach?.parent_name || 'tài khoản mẹ'}` : `PIN của ${khach?.name || 'khách'}`}
           kieu={hoiPin.kieu} loi={hoiPin.loi} dangGui={dangGui} onXong={nhapPin} onDat={datPinQuay} onBo={boTruTaiKhoan}
-          key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.loi}`} />
+          manKhach={coManKhach ? manKhach : null} buoc={buocPin[hoiPin.i]} lai={!!hoiPin.sai}
+          key={`${hoiPin.kieu}-${hoiPin.i}-${hoiPin.lan}`} />
       )}
       {qr && <ManQr phien={qr} onXong={xongQr} onNha={nhaQr} />}
     </div>
