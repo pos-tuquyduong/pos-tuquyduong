@@ -1,9 +1,10 @@
-# MANKHACH-2c — bằng chứng ĐỎ trên code gốc (chạy lại sau vòng soát 1)
+# MANKHACH-2c — bằng chứng ĐỎ trên code gốc (chạy lại sau vòng soát 2)
 # Code gốc = commit 611bee1 (trước mọi sửa code của việc này). Bài thử = BẢN MỚI (cây làm việc), dựng bằng:
 #   python3 viec/MANKHACH-2c/dot_bien.py --goc 611bee1 <tệp ra> cong_cu/thu_MANKHACH2c.js cong_cu/thu_QUET2b.js ban_mau_pos/thu/thu_mankhach.js
-# Kết quả gốc: thu_MANKHACH2c 14 đạt · 68 hỏng · thu_QUET2b 40 đạt · 1 hỏng (N2) · thu_mankhach 18 đạt · 6 hỏng — cả ba thoát mã 1.
+# Kết quả gốc: thu_MANKHACH2c 14 đạt · 73 hỏng · thu_QUET2b 40 đạt · 1 hỏng (N2) · thu_mankhach 18 đạt · 6 hỏng — cả ba thoát mã 1.
+# (thu_MANKHACH2c trên gốc in 87 dòng: thêm dòng "dựng BanPhimPin.jsx với React giả" hỏng vì file chưa có.)
 # Số ca trên code ĐÃ VÁ (dòng tổng khi chạy ở HEAD):
-SỐ CA cong_cu/thu_MANKHACH2c.js: 81
+SỐ CA cong_cu/thu_MANKHACH2c.js: 86
 SỐ CA cong_cu/thu_QUET2b.js: 41
 SỐ CA ban_mau_pos/thu/thu_mankhach.js: 24
 
@@ -31,14 +32,16 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 24
   ✗ G2 lai chỉ từ cờ sai (nhánh PIN_SAI có sai: true; nhánh đặt PIN không) — không suy từ chữ loi ("Đã đặt PIN…")  — else if (viecPin === 'dat_pin') setHoiPin({ cach, khachDua, i: 0, da: {}, kieu: 'dat', loi: '' });
   ✗ F2b BanHangMoi truyền ManPin: manKhach chỉ khi có màn khách ghép · buoc theo bước PIN (khach | me)
   ✓ A6 (K5) khách không tài khoản / ví 0 → không hỏi PIN: thu() vẫn chỉ hỏi PIN khi soDuDung + soDuMeDung > 0 (dò chuỗi)
-  ✗ G12 (K5) BanHangMoi: ManPin nhận batDauTay từ hoiPin.tay + onTay ghi lựa chọn vào hoiPin; đặt PIN lần đầu ở quầy (Q2) xong → bước nhập lại vẫn ở quầy (tay: true)
+  ✗ G2b sang bước PIN mẹ → sai: false (màn khách bước mẹ KHÔNG hiện "PIN chưa đúng" của bước trước) · qua hoiPinMoi  — if (hoiPin.i + 1 < buocPin.length) { setHoiPin({ ...hoiPin, i: hoiPin.i + 1, da, loi: '' }); return; }
+  ✗ G12 (K5) BanHangMoi: ManPin nhận nhapTay từ hoiPin.tay + onTay ghi lựa chọn vào hoiPin; đặt PIN lần đầu ở quầy (Q2) xong → bước nhập lại vẫn ở quầy (tay: true)
 
 [B2] ManPin.jsx thật với React giả — chạy hiệu ứng chờ màn khách, bấm nút (vòng soát 1: renderToStaticMarkup không chạy useEffect)
   ✗ M1 khách gõ PIN trên màn khách → ManPin gọi onXong("7391") MỘT lần (quầy gửi kèm phiên như cũ), không onBo  — {"xong":[],"bo":0,"tay":0}
   ✗ M2 khách bấm Huỷ trên màn khách → ManPin gọi onBo (về chọn cách trả), không onXong  — {"xong":[],"bo":0,"tay":0}
-  ✗ M3 (K5) màn khách / mạng hỏng giữa chừng → ManPin chuyển nhập tay (setTay true) + báo onTay để cha nhớ  — {"xong":[],"bo":0,"tay":0}
-  ✓ M4 (K5) cha đã nhớ "nhập tay" (batDauTay) → ManPin dựng lại hiện bàn phím quầy ngay, KHÔNG mở lượt màn khách
-  ✗ M5 bấm "Nhập trên máy này" → chuyển nhập tay + onTay (cha nhớ cho các lần dựng lại sau)  — {"xong":[],"bo":0,"tay":0}
+  ✗ M3 (K5) màn khách / mạng hỏng giữa chừng → ManPin báo onTay MỘT lần (cha ghi nhapTay → bàn phím quầy)  — {"xong":[],"bo":0,"tay":0}
+  ✓ M4 (K5) cha đã nhớ "nhập tay" (nhapTay) → ManPin dựng lại hiện bàn phím quầy ngay, KHÔNG mở lượt màn khách
+  ✗ M5 bấm "Nhập trên máy này" → onTay; cha ghi nhapTay → vẽ lại ĐÓNG lượt L1 ngay (chưa gỡ ManPin), quầy hiện bàn phím  — {"xong":[],"bo":0,"tay":0} [false,false] []
+  ✗ M6 gỡ ManPin → hàm dừng đóng lượt L1 (trước khi gỡ chưa đóng)  — []
 
 [C] Màn khách — bàn phím PIN (Q1 cố định · Q3 mẹ không tên · Q4 Xác nhận)
   ✗ A1b/C1 nhap_pin → "Mời quý khách nhập PIN" · phím CỐ ĐỊNH theo thứ tự 1…9, 0 · hoá đơn vẫn hiện  —  | <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</
@@ -48,8 +51,8 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 24
   ✗ C5 đã gửi → "Đang kiểm tra PIN…", không phím  — <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong"><span>1 × Trà thử</
   ✓ C6 (K5) không nhap_pin → như MANKHACH-2b: "Thanh toán bằng tài khoản" + "Mời nhập PIN", không phím
   ✗ C7 lượt PIN mà chưa có hoá đơn (bước thu chưa báo) → chỉ bàn phím, không "Tổng 0đ"  — <div class="mk-thu"><div class="mk-giua"><div class="mk-to">Thanh toán bằng tài khoản</div><div class="mk-vua mk-mo">Mời nhập PIN</div></div><div class="mk-ds"><div class="mk-dong mk-dong-tong"><span>
-  ✗ C0b dựng được BanPhimPin.jsx  — Build failed with 1 error:
-error: Could not resolve "/tmp/goc_mankhach2c_4zmhcq77/client/src/pages/ManKhach/BanPhimPin.jsx"
+  ✗ dựng BanPhimPin.jsx với React giả  — Build failed with 1 error:
+error: Could not resolve "/tmp/goc_mankhach2c_ivdvvog1/client/src/pages/ManKhach/BanPhimPin.jsx"
   ✗ C2 (không dựng được BanPhimPin.jsx)
   ✗ C2b (không dựng được BanPhimPin.jsx)
   ✗ C8 PIN màn khách không lưu máy / không log: BanPhimPin không localStorage / console; luu.js không chữ pin
@@ -57,6 +60,7 @@ error: Could not resolve "/tmp/goc_mankhach2c_4zmhcq77/client/src/pages/ManKhach
 
 [C2] Màn khách — nút bấm đi TRỌN tới api: ManThu nối onGuiPin vào bàn phím · ManChay gọi manKhachApi.guiPin(khoá màn, thân)
   ✗ W1 ManThu đưa ĐÚNG onGuiPin của ManChay vào bàn phím PIN (p = nhap_pin của máy chủ)  — không thấy bàn phím
+  ✗ W1b bàn phím mang key = ma_luot (lượt mới → bàn phím mới, số gõ dở của lượt cũ không theo sang)  — undefined
   ✗ W2 ManChay: bấm Xác nhận → manKhachApi.guiPin("khoaW", { ma_luot, pin }) — khoá màn của chính máy này, thân nguyên  — []
   ✗ W3 màn khách đã bị thu hồi khi gửi PIN → về màn ghép (onMatQuyen), không kẹt  — 0
 
@@ -103,11 +107,13 @@ error: Could not resolve "/tmp/goc_mankhach2c_4zmhcq77/client/src/pages/ManKhach
   ✗ G3 khách Huỷ SAU khi quầy đã lấy PIN (đang thu) → 409, quầy không nhận huỷ  — HTTP 404
   ✗ G3b Huỷ khi PIN đã gửi (chưa lấy) → 409  — HTTP 404
   ✗ B14 chạm < 300 ms → 429 CHAM_QUA_NHANH  — HTTP 404
+  ✗ C4c khách bấm Huỷ → màn khách thôi bàn phím NGAY (trước cả lần quầy hỏi sau)  — undefined
   ✗ C4b khách Huỷ (chưa gửi PIN) → 200; quầy lấy → huy; lượt xoá (màn khách hết bàn phím)  — HTTP 404 {}
 
 [D4] Hạn: lượt sống 10 s theo nhịp quầy · PIN xoá khỏi bộ nhớ sau 60 s
   ✓ F3 quầy không hỏi > 10 s → màn khách thôi bàn phím (không kẹt)
   ✗ F3b … và quầy lấy → het
+  ✗ F3c quầy hỏi đều (mỗi 6 s), khách gõ sau 18 s → lượt vẫn sống (màn khách giữ bàn phím), quầy nhận đúng PIN  — [false,false,false] HTTP 404 {}
   ✗ B3a gửi PIN → hẹn xoá đúng 60 s (một hẹn)  — 0
   ✗ B3b sau 60 s: bộ nhớ máy chủ KHÔNG còn PIN; quầy lấy → không PIN  — không có boNhoPin
   ✓ B3 quá 60 s (quầy không lấy) → mất
@@ -128,7 +134,7 @@ error: Could not resolve "/tmp/goc_mankhach2c_4zmhcq77/client/src/pages/ManKhach
   ✓ B8 PIN "7391" KHÔNG có trong MỌI câu trả lời của luồng (/pin, trang-thai, /quay/*, thanh-toán) trừ pin-lay của đúng quầy
   ✓ B8c PIN không có trong console máy chủ (mọi dòng log của các route trong bài)
 
-14 đạt · 68 hỏng
+14 đạt · 73 hỏng
 
 ===== cong_cu/thu_QUET2b.js trên code GỐC 611bee1 (bài bản mới) — mã thoát 1 =====
 
