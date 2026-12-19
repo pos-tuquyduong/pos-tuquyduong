@@ -443,8 +443,8 @@ async function phepTienVe(q) {
   })];
 }
 
-// ─── SO (CK-NOIDUNG-1): sổ số hoá đơn của KỲ NGÀY — số không thành đơn kèm lý do (suy từ phiên lúc đọc: Render ngủ, không ghi lúc hết hạn),
-// số thành đơn có mã giao dịch ngân hàng. Số không phiên, không đơn = "số trống không lý do" → ĐỎ (cách cấp không để xảy ra — phép canh).
+// ─── SO (CK-NOIDUNG-1): sổ số hoá đơn của KỲ NGÀY (chỉ liệt kê) — số không thành đơn kèm lý do (suy từ phiên lúc đọc: Render ngủ, không ghi lúc hết
+// hạn), số thành đơn có mã giao dịch ngân hàng. Dòng ĐỎ "số trống không lý do" (không phiên, không đơn) do phepSoTrong sinh ở MỌI kỳ (KHOIPHUC-1b).
 function lyDoSo(r, bayGio) {
   if (r.order_id) return null;
   if (!r.phien_id) return 'số trống không lý do';
@@ -474,13 +474,34 @@ async function phepXacNhanTay(q) {
 // ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (sổ ví 'adjust': PIN chủ quán ở /adjust, hoặc CAN-DUYET-2 duyệt yêu cầu / quản lý gõ
 // mật khẩu — ghi chú sổ có "xin: <tên>, yêu cầu #n") và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
 async function phepSuaTay(q) {
-  const [vi, doi] = await Promise.all([
-    q("SELECT id, customer_phone, amount, notes, created_by, created_at FROM pos_balance_transactions WHERE type = 'adjust'"),
-    q("SELECT l.id, l.noi_dung, l.nguoi, l.luc, o.code FROM pos_order_log l LEFT JOIN pos_orders o ON o.id = l.order_id WHERE l.loai = 'doi'"),
-  ]);
+  // tuần tự: lechToanSo đọc bằng tx.query của giao dịch khôi phục (không song song trong giao dịch)
+  const vi = await q("SELECT id, customer_phone, amount, notes, created_by, created_at FROM pos_balance_transactions WHERE type = 'adjust'");
+  const doi = await q("SELECT l.id, l.noi_dung, l.nguoi, l.luc, o.code FROM pos_order_log l LEFT JOIN pos_orders o ON o.id = l.order_id WHERE l.loai = 'doi'");
   return [...vi.map((r) => ({ ngay: r.created_at || null, canXem: true,
     mo_ta: `ví ${r.customer_phone}: điều chỉnh tay ${so(r.amount) > 0 ? '+' : '-'}${tien(Math.abs(so(r.amount)))} bởi ${r.created_by} — ${r.notes} (sổ ví #${r.id})` })),
   ...doi.map((r) => ({ ngay: r.luc || null, canXem: true, mo_ta: `đơn ${r.code}: ${r.noi_dung} — bởi ${r.nguoi} (nhật ký #${r.id})` }))];
+}
+
+// ─── SO (KHOIPHUC-1b, chủ quán Q1 b): số hoá đơn trống không lý do (không phiên, không đơn — cùng điều kiện lyDoSo) ở MỌI ngày; kỳ lọc theo
+// ngày của số. Trước chỉ đọc ở kỳ ngày → khôi phục (toàn sổ) không thấy.
+async function phepSoTrong(q) {
+  const ds = await q('SELECT kenh, so, ngay FROM pos_so_hoa_don WHERE phien_id IS NULL AND order_id IS NULL ORDER BY ngay, so');
+  return ds.map((r) => ({ ngay: r.ngay, canXem: false, mo_ta: `số hoá đơn ${chuoiSoHd(r)} ngày ${r.ngay}: số trống không lý do (không phiên, không đơn)` }));
+}
+
+// KHOIPHUC-1b: MỘT danh sách phép thêm cho màn Đối soát (chayLuot, lọc kỳ) và kiểm sổ của khôi phục (lechToanSo, toàn sổ) — thêm phép ĐỎ mới thì
+// thêm Ở ĐÂY, khôi phục tự chặn theo. KET (két, kỳ ngày) và SAN (sàn, kỳ tuần) so theo kỳ, không ở đây: không chặn khôi phục (chủ quán Q1 b).
+const PHEP_THEM = [['D1', phepD1], ['DEN', phepDenLe], ['CK', phepTienVe], ['XNT', phepXacNhanTay], ['DC', phepSuaTay], ['SO', phepSoTrong]];
+async function chayPhepThem(q, xep, them, boc = (ten, f) => f()) {
+  for (const [ten, phep] of PHEP_THEM) {
+    await boc(ten, async () => {
+      for (const d of await phep(q)) {
+        const x = xep(ten, d.mo_ta, d.ngay, 'ky', false, d.canXem);
+        if (x && d.xac_nhan_tay) x.dong.xac_nhan_tay = d.xac_nhan_tay;
+        if (x) them(x.nhom, x.dong);
+      }
+    });
+  }
 }
 
 // D2 = I8 cho đơn mua thẻ / gói / lấy từ gói: chỉ gắn nhãn (không viết phép mới — chủ quán chốt giữ floor(total/per))
@@ -516,7 +537,8 @@ function xepDong(ten, moTa, ngayDong, phamVi, gop, canXemTen, ky) {
 
 /**
  * KHOIPHUC-1 (chủ quán Q1 = b): mọi bất biến (trừ BO_QUA, như màn Đối soát) trên TOÀN SỔ, đọc qua `doc` (khôi phục: tx.query — thấy dữ liệu chưa
- * commit), mỗi câu qua kiemChiDoc; xếp nhóm bằng CÙNG phanLoai + xepDong của màn Đối soát. Chạy tuần tự (trong giao dịch, không song song).
+ * commit), mỗi câu qua kiemChiDoc; xếp nhóm bằng CÙNG phanLoai + xepDong của màn Đối soát. KHOIPHUC-1b: thêm CÙNG danh sách PHEP_THEM của màn
+ * (chayPhepThem — D1, DEN, CK, XNT, DC, SO), không lọc kỳ. Chạy tuần tự (trong giao dịch, không song song).
  */
 async function lechToanSo(doc, boBatBien = batBien()) {
   const q = (sql, args = []) => { kiemChiDoc(sql); return doc(sql, args); };
@@ -528,6 +550,7 @@ async function lechToanSo(doc, boBatBien = batBien()) {
       nhom[x.nhom].push(x.dong);
     }
   }
+  await chayPhepThem(q, (ten, moTa, ngay, phamVi, gop, canXem) => xepDong(ten, moTa, ngay, phamVi, gop, canXem, null), (n, d) => nhom[n].push(d));
   return nhom;
 }
 
@@ -551,25 +574,12 @@ async function chayLuot(l, kieu, ky, boBatBien) {
       }
     });
   }
-  for (const [ten, phep] of [['D1', phepD1], ['DEN', phepDenLe], ['CK', phepTienVe], ['XNT', phepXacNhanTay], ['DC', phepSuaTay]]) {
-    await buoc(l, ten, async () => {
-      bangBB.push({ ten, pham_vi: 'ky', trang_thai: 'day_du' });
-      for (const d of await phep(chiDoc)) {
-        const x = xep(ten, d.mo_ta, d.ngay, 'ky', false, d.canXem);
-        if (x && d.xac_nhan_tay) x.dong.xac_nhan_tay = d.xac_nhan_tay;
-        if (x) them(x.nhom, x.dong);
-      }
-    });
-  }
+  await chayPhepThem(chiDoc, xep, them, (ten, f) => buoc(l, ten, async () => { bangBB.push({ ten, pham_vi: 'ky', trang_thai: 'day_du' }); await f(); }));
   await buoc(l, 'D2', () => ganNhanD2(dong));
 
   const kq = { ket_qua: 'XANH', kieu, ...ky, hom_nay: getToday(), bat_bien: bangBB, tien: await buoc(l, 'tongHop', () => tongHop(ky.tu, ky.den)) };
   if (kieu === 'ngay') {
     kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));
-    bangBB.push({ ten: 'SO', pham_vi: 'ky', trang_thai: 'day_du' });
-    for (const s of kq.so_hd.filter((x) => !x.phien_id && !x.ma_don)) {
-      them('do', { bat_bien: 'SO', ngay: ky.tu, pham_vi: 'ky', mo_ta: `số hoá đơn ${s.so_hd} ngày ${ky.tu}: số trống không lý do (không phiên, không đơn)` });
-    }
     kq.ket = await buoc(l, 'soKet', () => soKet(ky.tu));
     if (kq.ket.trang_thai === 'lech') {
       const c = kq.ket.chenh;
