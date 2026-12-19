@@ -569,3 +569,124 @@ VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25, VS-P25-THUONG, VS-P25-QUA
 
 ## Câu hỏi (cũ — đã trả lời ở phiếu)
 Xem `ke_hoach.md` mục 7 (Q1–Q5) — mỗi câu có đề xuất của máy; chủ quán chỉ cần xác nhận hoặc chọn khác.
+
+## Bộ kiểm lần 5 (`npm test -- --day-du`, HEAD d52984f, sau vòng sửa 3) — PASS 243 · FAIL 3 · CẢNH BÁO 2
+- Ba dòng ✗ đều kho nông (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2). Không lỗi do nhánh. `thu_VIQUA1` xanh trong lượt này.
+- Sau d52984f chỉ đổi `trang_thai.md` (23b5e33).
+
+## Soát độc lập — lượt 4 (sau vòng sửa 3, agent soát tới HEAD 23b5e33) — báo cáo nguyên văn
+```
+Kết luận: KHÔNG ĐẠT. Code chạy thật không có lỗi tiền nào mới, và cả năm lỗi vòng 3 đều đã sửa thật: mình tự chạy lại đủ 48 đột biến của nhánh, cả 48 đều bị bắt. Lý do không đạt: hai chỗ vá song song chưa có bài thử nào khoá. Một là sổ "đã xử lý" nằm trong danh sách không khôi phục từ file cũ. Hai là ghi chú của sổ đó được ẩn danh khi khách xoá tài khoản. Mình đột biến bỏ từng chỗ thì mọi bài liên quan vẫn xanh. Ngoài ra còn 5 lỗi nhẹ về bài thử và hồ sơ.
+
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/backup.js:248 và server/utils/xoaTaiKhoan.js:77 — hai chỗ vá song song (theo K4, kế hoạch §2 "Song song phải theo") chưa có ca thử, chưa có đột biến — thuộc K3. MỨC: NẶNG (theo chữ luật, cùng cách xếp với lỗi 1 vòng 3).
+   - Đột biến mình tự cài, chép cả cây HEAD (script /tmp/claude-0/s/701984655832/scratchpad/soat4/cay.py):
+     - S4-KKP (bỏ `pos_tien_ve_xu_ly` khỏi BANG_KHONG_KHOI_PHUC): thu_SAOLUU2 42·0, thu_KHOIPHUC1 61·0, thu_DOISOATXULY1 62·0 → SỐNG.
+     - S4-CTD (bỏ `pos_tien_ve_xu_ly: ['ghi_chu']` khỏi CHU_TU_DO): thu_XOATK1 111·0, thu_KHOIPHUC1 61·0, thu_SAOLUU2 42·0 → SỐNG.
+     - Đối chứng S4-BKT (bỏ khỏi BACKUP_TABLES): SAOLUU2 bắt ở D2c. Chỉ danh sách sao lưu có phép chung canh.
+   - `grep -rln pos_tien_ve_xu_ly cong_cu/ kiem_tra_truoc_khi_giao.js` → chỉ ra một file, thu_DOISOATXULY1.js.
+   - Hậu quả nếu mất:
+     - Mất dòng ẩn danh → SĐT khách ghi trong ghi chú "đã xử lý" còn nguyên sau khi khách xoá tài khoản (lộ thông tin).
+     - Mất dòng không khôi phục → khôi phục file cũ ghi đè sổ chỉ thêm của tiền về: dấu đã xử lý bị xoá, hoặc dấu đã mở lại sống lại và giấu một dòng ĐỎ.
+   - Code hiện ĐÚNG, chỉ thiếu khoá. Vá gọn theo đúng khuôn có sẵn thu_KENH1b.js:537-541 (dò hai danh sách) + 2 đột biến.
+2. cong_cu/thu_DOISOATXULY1.js:273 (A5b "hai người cùng bấm") — ca này không phân biệt được bản có chặn đua với bản không chặn — thuộc K3 (xanh oan; "lỗi thất thường: dựng đột biến đỏ TẤT ĐỊNH, không được thì ghi CHƯA KIỂM"). MỨC: NHẸ (sổ ghi nhận, không tiền; tệ nhất là thêm một dòng sổ trùng).
+   - Mình cài S4-DUA-DOC-TRUOC: đọc trạng thái trước rồi INSERT không điều kiện. Đây đúng là lỗi đua kinh điển mà LUAT §5 cấm.
+   - Kết quả: SỐNG 3/3 lần. A5a xanh vì đọc trước vẫn trả 409; A5b cũng xanh vì hai yêu cầu thực tế chạy nối tiếp.
+   - Vậy chặn đua của câu ghi có điều kiện (tienVeDaXuLy.js:41-43) không có phép nào khoá.
+3. viec/DOISOAT-XULY-1/dot_bien.py:48 (VS-XL-XNT-NGOAI-GD) + trang_thai.md:176 ("đọc ngoài giao dịch") — đột biến không mô phỏng điều nó tuyên bố — thuộc K3/K1. MỨC: NHẸ.
+   - `phienDaXuLy(p.ma_payos)` thiếu tx thì gọi `tx.queryOne` trên undefined → TypeError → mọi lần xác nhận tay trả 500.
+   - Mình chạy riêng: A12a, b, c, d, e đều đỏ vì HTTP 500, chứ không phải vì đọc ngoài giao dịch.
+   - Bản đúng nghĩa là S4-XNT-NGOAI-GD-THAT: truyền `require('../database')` để đọc qua kết nối ngoài giao dịch. Bản này BẮT, và chỉ ở A12c. Tức là khoá thật có, chỉ có đột biến và hồ sơ là sai.
+4. viec/DOISOAT-XULY-1/trang_thai.md:519 — ghi "`cong.js chay` + báo cáo 7 mục: cuối file", nhưng cuối file (dòng 539-571) không có cả hai — thuộc K1. MỨC: NHẸ.
+   - Sau vòng sửa 3 (HEAD 23b5e33, bài thử đổi) cũng không có dòng bộ kiểm nào; "Bộ kiểm lần 4" (:398) là của 9a44bb8 (LUAT §6.3).
+   - Mình tự chạy ở HEAD: `node kiem_tra_truoc_khi_giao.js` → PASS 238 · FAIL 3 · CẢNH BÁO 2; ba ca hỏng là BH2, SAOLUUDEM1, NDAPI1 (kho nông).
+5. cong_cu/thu_DOISOATXULY1.js:14 — đầu bài ghi "thêm sau soát: A4i, A4j, A6h, A11h–k, A12c–e, D4, D5", thiếu A11e–g. bang_chung_do.txt ghi rõ A11e–g thêm ở soát vòng 1. Vòng sửa 3 báo lỗi 5 đã "liệt kê đủ" nhưng chưa đủ — thuộc K1. MỨC: NHẸ.
+6. server/utils/doiSoat.js:450 — chữ "lúc ${r.x_luc}" của dòng mở lại không ca nào khoá. A6e (:323-324) chỉ kiểm người + lý do. S4-MOLAI-LUC (bỏ "lúc …") SỐNG — thuộc K3. MỨC: NHẸ (chữ hiển thị; sổ vẫn lưu `luc`).
+
+NGHI NGỜ:
+- S4-NGUOI-BODY (`ghiXuLy(req.body, req.body.nguoi || req.user.username)`) SỐNG: không ca nào gửi `nguoi` giả trong thân yêu cầu. Code hiện đúng (reports.js:467 lấy từ token). Có thể thêm một ca giả mạo cho chắc.
+- S4-MOLAI-CACH (dòng mo_lai lưu `cach` máy khách gửi) SỐNG. Đã ghi Phát hiện, không ảnh hưởng hiển thị.
+- Thêm vài đột biến SỐNG mà mình xếp là tương đương / chỉ hiển thị:
+  - S4-GHI-KHONG-KHOA: ghi() vẫn tự khoá theo dangGhi.
+  - S4-SOLUONG-DXL: chữ "đã xử lý n".
+  - S4-XEP-CU-TRUOC: AP_DUNG_TU.CK = null ở doiSoat.js:64.
+  - S4-P25-RETURN-WALLET: trường ledger_sum không ai đọc.
+- Các đột biến khác mình tự cài đều BẮT: S4-XNT-KHONG-NEM (A12a), S4-PHIEN-MOI-DONG (A12b), S4-ID-SO (A7c), S4-THAN-CACH-LUON (A11d), S4-TRU-HUY-NGUOC (C1), S4-STATUS-200 (A2a).
+- Q3 chặn khi BẤT KỲ báo nào của phiên đang "đã xử lý" (tienVeDaXuLy.js:53-57). Đúng chữ Q3, đã ghi Phát hiện, nhưng quy trình ở quầy sẽ vướng khi một phiên có hai khoản về.
+
+NGHIỆM THU:    5/5 mục có bằng chứng · mục thiếu: không (lỗ ở phần "Đột biến mỗi vế" của Ca thử: lỗi 1, 2, 6)
+- NT1 (nút Đã xử lý / Mở lại, cách, ghi chú, chủ quán + PIN, xám, mở lại, sổ chỉ thêm, mọi cổng): có.
+  - Ca A1–A12, A11a–k (thu_DOISOATXULY1.js:216-445).
+  - Mình chạy lại ở HEAD: 62·0.
+- NT2 (không cộng lần hai): có — B1 (:371-381); không có lệnh ghi ví nào trong tienVeDaXuLy.js.
+- NT3 (tách điểm trừ + chú thích): có — C1 so số tính tay 5 / 20 / 25, C2 vẽ màn thật, C3; doiSoat.js:178-179, :255-256, :498.
+- NT4 (P25 + reconcile-all, khách có ví như cũ): có — D1–D5 (wallets.js:323-327) và KB26 (kich_ban.js:630-632).
+- NT5 (bài Đối soát cũ xanh, tổng không đổi):
+  - thu_DOISOAT1 140·0; bộ kiểm chỉ đỏ 3 bài kho nông.
+  - Mình tự gieo dữ liệu, chạy cây gốc edd008e^ và HEAD trên 12 kỳ: JSON tiền + nhóm + số lượng GIỐNG HỆT (scratchpad/soat4/a.json vs b.json).
+  - Phép so này chưa phải ca trong kho (đã ghi Phát hiện).
+
+Các mục soát theo thứ tự:
+1. K3:
+   - Gốc (`dot_bien.py --cay-goc edd008e^`) 7 đạt · 55 hỏng; HEAD 62 · 0.
+   - Bảy ca xanh trên gốc (A3, E1b, A12e, A9, D3, D4, D5) là ca K5, mỗi ca có đột biến riêng bắt.
+   - `dot_bien.py`: đối chứng 62·0, 48/48 BẮT.
+   - Năm lỗi vòng 3 đã sửa thật: D5 + VS-P25-BO-VI / SO-AM; A11j / A11k bấm thật onChange và Thôi, đóng hàng (thu :97-100, :430-441); A4j (:337-338); chú thích A12c (:280-281).
+   - Lỗ còn lại: lỗi 1, 2, 3, 6.
+2. K4:
+   - Chỗ đọc nhóm ĐỎ: chỉ chayLuot (doiSoat.js:567); lechToanSo (:540) không chạy phép CK.
+   - Người gọi chotPhien có 3 chỗ; chỉ xác nhận tay (thanh-toan.js:145) tạo đơn bằng tay.
+   - Song song của bảng mới gồm BACKUP_TABLES (có khoá), BANG_KHONG_KHOI_PHUC và CHU_TU_DO (KHÔNG khoá — lỗi 1). Ẩn danh dùng REPLACE (xoaTaiKhoan.js:152) nên không vướng ràng buộc NOT NULL của `ghi_chu`.
+3. K5: luồng hợp lệ:
+   - Xác nhận tay phiên chưa xử lý (A12e), phiên đã mở lại (A12b).
+   - Đánh dấu lại sau mở lại (A6g); dòng CẦN XEM / vao_vi / khong_phien (A8b, B1).
+   - Reconcile: ví có lệch (D3), ví có sổ 0 (D5), chưa ví sổ ≠ 0 / âm / thưởng / quà (D3–D5).
+   - Đối soát khi bảng xử lý rỗng: bằng chứng của mình. Ghi két / sao kê không đổi.
+   - Không thấy chặn oan.
+4. K1: lỗi 3, 4, 5. Chú thích code đã kiểm khớp: tienVeDaXuLy.js:4-5, :15, :19 (wallets.js:258 = 3); 100_tien_ve_xu_ly.js:4 (bước 092 có thật); thanh-toan.js:141-143 (A12d chứng minh).
+5. Đường tiền (P3/P4):
+   - Cửa /doi-soat/xu-ly không nhận trường tiền; người ghi lấy từ token (reports.js:467).
+   - P25 chỉ dùng tổng sổ (wallets.js:313-327); Q3 không nhận số từ máy khách.
+   - Đạt.
+6. P1: mình build client/src ra thư mục tạm → index-CP-2MF8T.js + index.html trùng từng byte với client/dist (cmp). Đạt.
+7. Nghiệm thu: như trên.
+8. Đơn giản:
+   - DoiSoat.jsx:32 `export thanXuLy` + ca A11d trùng một phần với A11i (vòng 3 đã nêu, máy giữ để khỏi build lại dist — chấp nhận được).
+   - Q3 chặn bằng ném lỗi + cờ `chanGiua` (thanh-toan.js:144-148) làm log có stack "Create order error" mỗi lần chặn. Gọn hơn là cho `suKien` trả false để `vaoGiaoDich` (giuCho.js:205-207) trả false và route đổi sang 409. Đổi giuCho trong Phạm vi; để việc sau.
+   - Bài thử 535 dòng + dot_bien.py 209 dòng cho khoảng 110 dòng mã: vượt ngân sách, đã ghi Phát hiện.
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay` bản đầy đủ và `--day-du`. Mình chỉ chạy `kiem_tra_truoc_khi_giao.js` thường (238·3) và cổng tĩnh (`cong.js tinh` chỉ còn ✗ A19 — đúng ở bước này).
+- Ba bài kho nông trên kho đủ lịch sử.
+- Đua trên Turso thật, và đua thật nói chung (lỗi 2: khung thử hiện không dựng được đua).
+- Màn trên điện thoại / trình duyệt thật.
+- Nguyên nhân thu_VIQUA1 B4d/B5d đỏ ở lượt soát vòng 3. Lượt bộ kiểm của mình không thấy đỏ.
+
+BÀI HỌC:
+- KHOÁ: thêm một bảng mới thì cổng phải đòi đủ khoá cho mọi danh sách song song mà kế hoạch liệt kê — BACKUP_TABLES đã có phép chung; BANG_KHONG_KHOI_PHUC và CHU_TU_DO hiện chỉ khoá theo từng việc, như KENH1b:537-541. Nên có phép chung: mọi bảng "sổ chỉ thêm" phải nằm trong BANG_KHONG_KHOI_PHUC, mọi cột chữ tự do của bảng mới phải nằm trong CHU_TU_DO. Ba vòng soát đã bỏ sót vì kế hoạch ghi "song song phải theo" nhưng bảng đột biến không có dòng nào cho chúng.
+- NGUYÊN TẮC (K3): ca "hai người cùng bấm" chỉ được tính là khoá chặn đua khi đột biến "đọc trước rồi ghi không điều kiện" làm nó ĐỎ. Không được thì ghi CHƯA KIỂM, đừng để tên ca hứa thay.
+- NGUYÊN TẮC (K3/K1): đột biến phải mô phỏng đúng lỗi nó mang tên. Đột biến làm sập (TypeError → 500) không chứng minh được phép "trong giao dịch". Kiểm bằng cách xem MỌI ca đỏ: đột biến đúng chỉ làm đỏ ca nó nhắm.
+- NGUYÊN TẮC (K1): trong trang_thai đừng ghi "ở cuối file" cho thứ chưa viết (lỗi 4 lặp lại lỗi 4 của vòng 3).
+```
+(Báo cáo còn đoạn cuối liệt kê file nháp của người soát trong scratchpad/soat4 — không chép.)
+
+- Đính chính (K1, lỗi 4 lượt 4): câu "`cong.js chay` + báo cáo 7 mục: cuối file" ở mục Vòng sửa 3 là SAI — hai thứ đó CHƯA làm; dừng ở câu hỏi dưới trước khi tới bước đó.
+
+## Câu hỏi
+**Đã hết 3 vòng sửa (`so_vong_sua_toi_da` = 3) mà lượt soát sau vòng sửa 3 còn MỘT lỗi người soát xếp NẶNG — theo LUAT §6.5 máy phải dừng hỏi, không tự làm vòng sửa 4.**
+
+Việc này là gì (lời thường): mã chạy thật ĐÚNG — không lỗi tiền, không lỗi điểm, ví. Cái thiếu là "khoá": bài thử chưa canh hai chỗ bảo vệ dữ liệu của sổ "Đã xử lý" mới:
+- (a) khi khách xoá tài khoản, ghi chú trong sổ này được làm mờ (để SĐT khách không còn) — đã làm ở `server/utils/xoaTaiKhoan.js`, nhưng chưa bài nào bắt nếu sau này ai lỡ xoá dòng đó;
+- (b) khôi phục từ file sao lưu cũ không được ghi đè sổ này — đã làm ở `server/routes/backup.js`, cũng chưa bài nào canh.
+Người soát xếp NẶNG vì nếu mất (a) thì lộ thông tin khách — đúng loại "bảo mật" mà luật bắt dừng hỏi. Ngoài ra còn 5 lỗi NHẸ (bài thử / hồ sơ: ca hai người cùng bấm chưa dựng được đua thật, một đột biến mô phỏng sai, đầu bài thiếu tên ca, chữ "lúc …" của dòng mở lại chưa khoá, hồ sơ ghi "cuối file" cho thứ chưa viết).
+
+**Đề xuất của máy:** cho máy làm **vòng sửa 4** ngay trong phiếu, chỉ đúng 6 điểm lượt soát nêu, KHÔNG đổi mã chạy thật (chỉ bài thử `cong_cu/thu_DOISOATXULY1.js`, `dot_bien.py`, hồ sơ):
+1. Ca khoá (a) + (b) theo khuôn có sẵn `thu_KENH1b.js:537-541` (bảng `pos_tien_ve_xu_ly` có trong danh sách không khôi phục; cột `ghi_chu` có trong danh sách làm mờ) + 2 đột biến bỏ từng dòng.
+2. Ca hai người cùng bấm: dựng đua tất định (trigger như A12c); không dựng được thì ghi CHƯA KIỂM, đổi tên ca cho khỏi hứa.
+3. Sửa đột biến VS-XL-XNT-NGOAI-GD cho đọc thật qua kết nối ngoài giao dịch (chỉ A12c đỏ).
+4–6. Sửa đầu bài, thêm kiểm chữ "lúc …" của dòng mở lại, đính chính hồ sơ.
+Rồi chạy bài thử + đột biến + `--day-du` + `cong.js chay`, ghi `SOÁT LẦN CUỐI: chat soát thay` + báo cáo 7 mục, push, dừng (không gọi agent soát nữa).
+
+Bạn chỉ cần trả lời **"đồng ý vòng sửa 4"** (hoặc nói cách khác nếu muốn).
