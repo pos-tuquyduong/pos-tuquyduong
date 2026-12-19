@@ -7,8 +7,8 @@
  * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư, không mã bill.
  */
 import { useEffect, useState } from 'react';
-import TheQr from '../../components/TheQr';
-import BanPhimPin from './BanPhimPin';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
+import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
+import BanPhimPin from './BanPhimPin';   // MANKHACH-2c
 import { dinhDangDemNguoc } from '../BanHang/tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
