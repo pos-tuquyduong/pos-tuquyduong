@@ -59,13 +59,22 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
   Đề xuất: việc sau (HOC-n) nối lại neo hai bộ theo code mới, hoặc cho `viec/HOC-2b/kiem_neo.py` phủ mọi `viec/*/dot_bien.py` (xem Bài học).
 - Nhãn ×k trên bill đọc công tắc tích điểm LÚC IN (không có cột lưu "đơn này có tích điểm" lúc bán): chủ quán tắt tích điểm thì tờ in lại của đơn cũ không
   còn nhãn. Chỉ chữ in, không đổi điểm. Ghi rõ trong chú thích `routes/hoaDon.js`.
-- Đọc cài đặt điểm ở BA chỗ với hai luật: `orders.js docCauHinhDiem` (đúng 'true'), `utils/nhanDiem.js` (nhận cả '1'), `kho/duong.js` (vòng sửa 1 chép
-  luật 'true' của docCauHinhDiem). Gom về một hàm đọc chung ở `utils/` là việc dọn ngoài mục tiêu phiếu — đề xuất việc sau.
+- Đọc cài đặt điểm: **vòng sửa 2 đã gom** lúc bán (`orders.js docCauHinhDiem`), nhãn bill (`routes/hoaDon.js`), màn Kho (`kho/duong.js`) về MỘT hàm
+  `tienMoiDiem` (utils/diemThat.js). Còn `utils/nhanDiem.js` (nhập mã bill) giữ luật cũ nhận cả '1' với mã lỗi riêng (TICH_DIEM_DANG_TAT / CAU_HINH_DIEM_SAI):
+  màn Cài đặt chỉ ghi 'true' / 'false' (`client/src/pages/Settings.jsx:455`) nên hôm nay không lệch; đổi luật đó là đổi hành vi cửa nhập mã bill — việc sau
+  (bài đỏ riêng). Vị từ "loại đơn có tích điểm": thu nợ (`orders.js` pay-debt) nay gọi `loaiDonTichDiem`; phát mã bill (`orders.js`, đơn Giờ vàng vẫn có
+  mã) và nhập mã bill (`nhanDiem.js`, mã lỗi DON_FLASH_KHONG_DIEM) cố ý không gọi — ghi trong chú thích hàm.
+- (soát 2, nghi ngờ) Nhãn ×k vẫn in trên tờ của đơn sẽ không ra điểm thật: đơn trả hết bằng quà chào mừng, đơn đã huỷ khi in lại. Chỉ chữ in; phiếu 5B không
+  nêu hai trường hợp này → giữ như phiếu, chủ quán muốn khác thì mở việc sau.
+- (soát 2, nghi ngờ) Lỗi ghi điểm thì đơn vẫn hoàn tất mà mất điểm im lặng (luật LOY-1 có sẵn, `orders.js` khối cộng điểm bọc try/catch chỉ ghi log) — T21b
+  khoá luật cũ này; không phải hồi quy của việc. Đề xuất việc sau: báo cho nhân viên / Đối soát khi điểm không ghi được.
 - `CẢNH BÁO 2` của bộ kiểm (packages.js:201 GET có lệnh ghi; 6 chú thích trỏ số dòng cứng ở kho/tinh.js, thu_P20, thu_P26c, thu_THONGBAOKM2): cả 5 file KHÔNG
   nằm trong diff của nhánh (`git diff --name-only 29d03e1^ HEAD` không có) — có từ trước.
 - Kế hoạch mục đột biến có VS-hoan-he-so-moi, VS-ma-bill-doc-lai, VS-tin-may-khach: ba đường này (trừ điểm khi hoàn / đền, nhân mã bill, không tin số
   máy khách) KHÔNG đổi code trong việc này (đọc `tich_diem` / `tien_hang_diem` đã lưu như DIEM-HESO-2) → không có chỗ vá để đột biến; hành vi canh
   bằng ca P3, P4, P2, P2b, P8 (xanh).
+- (soát 2, đơn giản) `client/src/pages/CaiDat/DotGiam.jsx` và `dotGiamTinh.js` nhập `HE_SO_DIEM` / `chuHeSo` từ `pages/Kho/chung.js`; cách viết "1,5" có ở
+  `Kho/chung.js chuHeSo` và `utils/hoaDon.js` (`.replace('.', ',')`). Đề xuất việc dọn sau: dời phần dùng chung sang `client/src/utils/` (LUAT §3).
 
 ## Bảng chỗ vá → đột biến (`viec/DIEM-HESO-3/dot_bien.py`, bài `thu_DIEMHESO3.js`)
 | Chỗ vá | Đột biến | Ca đỏ (lần chạy 20.12) |
@@ -96,21 +105,26 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
 | doiSoat.js diem_he_so — chỉ đơn completed | VS-DOI-SOAT-DON-HUY | S1 |
 | doiSoat.js diem_he_so — chỉ đơn có cộng điểm | VS-DOI-SOAT-BO-EARN | S1 |
 | doiSoatDot.js dongDiemHeSo | BV-DOI-SOAT-DONG | S3 |
-| routes/hoaDon.js — he_so_diem trên dòng | BV-BILL-HE-SO | B1 B4 B2 B2b P6 |
+| routes/hoaDon.js — he_so_diem trên dòng | BV-BILL-HE-SO | A3 B1 B4 B2 B2b P6 |
 | routes/hoaDon.js — không khoá khi Flash (qua vị từ chung) | VS-BILL-FLASH | B1b |
-| routes/hoaDon.js — không khoá khi tắt tích điểm | VS-BILL-TAT-DIEM | B1b B1c |
-| routes/hoaDon.js — công tắc đọc như lúc bán (đúng 'true') — vòng 1 | VS-BILL-CONG-TAC-1 | B1c |
+| routes/hoaDon.js — không khoá khi tắt tích điểm | VS-BILL-TAT-DIEM | B1b B1c B1d |
+| routes/hoaDon.js — công tắc đọc như lúc bán (đúng 'true') — vòng 1 | VS-BILL-CONG-TAC-1 | B1c B1d |
 | routes/hoaDon.js — đơn không SĐT vẫn in (điểm qua mã bill) — vòng 1 | VS-BILL-CAN-SDT | B4 |
 | routes/hoaDon.js — dòng 0đ (lấy từ gói) không nhãn — vòng 1 | BV-BILL-GIA-0 | B5 |
 | diemThat.js loaiDonTichDiem — một vị từ cho lúc bán + bill — vòng 1 | VS-LOAI-DON-FLASH | D6 P7 P7b B1b |
+| loaiDonTichDiem — vế đơn nạp — vòng 2 (bài thu_DIEMHESO2) | VS-LOAI-DON-NAP | A2 A5 (thu_DIEMHESO2) |
+| loaiDonTichDiem — vế bán gift card — vòng 2 (bài thu_DIEMHESO2) | VS-LOAI-DON-GIFT | A2b A5 (thu_DIEMHESO2) |
+| orders.js pay-debt — thu nợ gọi vị từ chung (vế Flash) — vòng 2 (bài thu_P2223) | VS-THU-NO-FLASH | C3 F1 (thu_P2223) |
+| diemThat.js tienMoiDiem — một luật công tắc (đúng 'true' + số ≥ 1) — vòng 2 | VS-TIEN-MOI-DIEM-0 | B1d |
+| routes/hoaDon.js — nhãn bill gọi tienMoiDiem, không chép luật — vòng 2 | VS-BILL-TIEN-MOI-DIEM | B1d |
 | diemThat.js tienHangDiem nhánh gói — hệ số bậc nửa — vòng 1 | VS-GOI-BAC-NUA | L6g L6g2 |
 | routes/dotGiam.js PUT — quản lý vẫn sửa / tắt đợt GIẢM (K5) — vòng 1 | BV-DOT-QL-SUA-GIAM | D1e (+ D6 D12 P8 D9 …) |
 | client utils/hoaDon.js — nhãn nối vào tên | BV-NHAN-TEN | B2 B2b B3b |
 | client utils/hoaDon.js — ẩn được nhãn | VS-NHAN-AN | B2b |
 | Kho/chung.js dongTinhDiem — làm tròn xuống | VS-TINH-SAN-TRON | K1 K1b |
 | Kho/chung.js HE_SO_DIEM — 19 mức bước 0,5 | VS-O-KHO-BUOC | K2 |
-| kho/duong.js — tien_moi_diem | BV-TIEN-MOI-DIEM | K0 K0b |
-| kho/duong.js — quán tắt điểm → null — vòng 1 | VS-KHO-TAT-DIEM | K0b |
+| kho/duong.js — tien_moi_diem (vòng 2: gọi tienMoiDiem) | BV-TIEN-MOI-DIEM | K0 K0b |
+| kho/duong.js — quán tắt điểm → null — vòng 1 (vòng 2: neo theo lời gọi tienMoiDiem) | VS-KHO-TAT-DIEM | K0b |
 | kho/duLieu.js docSanPham — mang tich_diem — vòng 1 | BV-KHO-TICH-DIEM | K0c |
 | Kho/SanPham.jsx — ẩn dòng tính sẵn khi món tắt điểm — vòng 1 (dò chuỗi) | BV-KHO-AN-DONG | K2b |
 | CaiDat/DotGiam.jsx — tiêu đề cảnh báo theo kiểu đợt — vòng 1 (dò chuỗi) | VS-TIEU-DE-TRUNG | D15b |
@@ -123,7 +137,9 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
 Chỗ vá KHÔNG có đột biến (ghi thẳng): màn DotGiam.jsx / SanPham.jsx / DoiSoat.jsx / Settings.jsx chỉ khoá bằng dò chuỗi (D15, D15b, K2, K2b, S3b, C1) —
 hành vi vẽ không có bài thử giao diện (CHƯA KIỂM, thử tay). (Chốt kiểu của `luuDot` đã bỏ ở vòng 1.)
 
-`python3 viec/DIEM-HESO-3/dot_bien.py` (vòng sửa 1, 20.12) → ĐỐI CHỨNG thu_DIEMHESO3.js XANH · 89 đạt · 0 hỏng; TỔNG 49 đột biến · BẮT 49 · SỐNG 0 · HỎNG 0 · LẠC 0.
+`python3 viec/DIEM-HESO-3/dot_bien.py` (vòng sửa 2, 20.12) → ĐỐI CHỨNG thu_DIEMHESO2.js XANH · 43 · 0; thu_DIEMHESO3.js XANH · 92 · 0; thu_P2223.js XANH · 45 · 0;
+TỔNG 54 đột biến · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0.
+(Vòng sửa 1: 49 đột biến, đối chứng 89 · 0, BẮT 49.)
 (Lần trước vòng sửa: 39 đột biến, đối chứng 71 · 0, BẮT 39.)
 (Commit 1f1e462e ghi "40 đột biến" — số đúng là 39.)
 
@@ -133,6 +149,8 @@ hành vi vẽ không có bài thử giao diện (CHƯA KIỂM, thử tay). (Ch�
 - `npm test -- --day-du` (sau SO_KB 34, trước vòng sửa 1 — HEAD 23391723): **PASS 247 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo có từ trước — Phát hiện).
 - Vòng sửa 1: client build lại (dist `index-CMmgkKH2.js`, commit ab620dcc).
 - `npm test -- --day-du` sau vòng sửa 1 (HEAD f4cf892a): **PASS 247 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo có từ trước; `--day-du` so băm dist với src đạt).
+- Vòng sửa 2: không đổi `client/src/` (dist giữ `index-CMmgkKH2.js`). `npm test -- --day-du` sau vòng sửa 2 (HEAD e71303a6): **PASS 247 · FAIL 0 · CẢNH BÁO 2**
+  (cùng hai cảnh báo có từ trước).
 
 ## Soát độc lập (`/ra-soat`) — lần 1 (20.12.2026, mốc `29d03e1^..23391723`) — chép nguyên báo cáo
 
@@ -255,6 +273,8 @@ BÀI HỌC:
 
 Bằng chứng đỏ của ca thêm: `bang_chung_do.txt` mục "Vòng sửa 1" — gốc 10 đạt · 68 hỏng; code TRƯỚC vòng sửa 83 · 6 (đúng 6 ca của 6 chỗ sửa: B1c B5 K0b K0c K2b D15b);
 sau vá 89 · 0. Ca xanh trên gốc trong số ca thêm: D1e (luồng hợp lệ K5), P4b · P4c (khoá luật cũ; phần ×1,5 của phép trừ có P3 đỏ trên gốc).
+**Đính chính (soát 2, lỗi 4 — đếm từ danh sách ✓ thật):** còn B1c · B5 xanh trên gốc (kiểm VẮNG khoá he_so_diem). Gốc 10 đạt = 5 ca cũ (D2b P3 P9 P7 B1b)
++ 5 ca thêm (D1e P4b P4c B1c B5); B1c · B5 đỏ trên code trước vòng sửa 1.
 
 ## Soát độc lập (`/ra-soat`) — lần 2 (20.12.2026, mốc `29d03e1^..8c9ec7d3`) — chép nguyên báo cáo
 
@@ -379,3 +399,19 @@ BÀI HỌC:
 ```
 
 Không dùng thông tin nào từ memory: ảnh chụp memory của phiên này rỗng.
+
+## Vòng sửa 2 (20.12) — xử lý từng điểm của soát lần 2
+| Điểm soát | Xử lý | Bằng chứng |
+|---|---|---|
+| Lỗi 1 — kết quả cổng PR chưa ghi | Cổng `node tu_chay/cong.js chay` chạy ở HEAD sạch SAU lần sửa cuối (bước 11.4) — kết quả chép NGUYÊN vào mục "Cổng" cuối file trước dòng `HEAD ĐÃ KIỂM`; chưa báo xong trước khi có dòng đó | mục Cổng (cuối file) |
+| Lỗi 2 — luật công tắc tích điểm chép 3 chỗ | MỘT hàm `tienMoiDiem` (utils/diemThat.js) — lúc bán (`docCauHinhDiem`), bill (`hoaDon.js`, nay đọc thêm "tiền mỗi điểm": cài sai → không nhãn, như lúc bán không cộng điểm), màn Kho (`kho/duong.js`) cùng gọi. Thu nợ (`orders.js` pay-debt) gọi vị từ chung `loaiDonTichDiem` (tương đương: nạp / gift không ghi nợ). Chú thích hàm ghi rõ hai chỗ cố ý không gọi (phát mã bill, nhập mã bill) và lý do. `nhanDiem.js` (luật '1', mã lỗi riêng) → Phát hiện, việc sau | B1d + VS-TIEN-MOI-DIEM-0 · VS-BILL-TIEN-MOI-DIEM · VS-THU-NO-FLASH BẮT; K0 K0b xanh (BV-TIEN-MOI-DIEM · VS-KHO-TAT-DIEM nối neo mới, BẮT) |
+| Lỗi 3 — vế `nap`, `gift` của vị từ chung không có đột biến | Thêm VS-LOAI-DON-NAP / VS-LOAI-DON-GIFT nhắm bài thu_DIEMHESO2 (A2 · A2b · A5) — `dot_bien.py` chạy đối chứng cho từng bài | BẮT (đỏ A2 A5 / A2b A5); đối chứng thu_DIEMHESO2 43 · 0 |
+| Lỗi 4 — "ca xanh trên gốc" thiếu B1c · B5 | Đính chính ở `bang_chung_do.txt` (mục a vòng 1) và mục Vòng sửa 1 ở trên, đếm từ danh sách ✓ thật; vòng 2 chép nguyên danh sách ✓ của lần chạy gốc | bang_chung_do.txt |
+| Lỗi 5 — kế hoạch hứa ca / đột biến không có | Đối chiếu BẰNG MÁY mọi mã ca mục 4–6 với tên ca trong bài → bảng "Đính chính sau soát lần 2" ở cuối `ke_hoach.md` (T6, T10, T15, T20, T21, T22, P5, S2, mục 6, M2/M2b/M5b, tên đột biến) | ke_hoach.md |
+| Lỗi 6 — thiếu ca hoàn / huỷ sau khi đợt đã tắt | P4d: B bán trong đợt ×4 (25.000 → 10 điểm, dòng [4]); TẮT đợt; hoàn có duyệt 10.000 → trừ ceil(10 × 10.000 / 25.000) = 4 → còn 6; đơn thứ hai huỷ → 0. Đường hoàn / huỷ không đổi code (đọc số lưu) → ca khoá, không đột biến riêng | P4d (đỏ trên gốc; VS-DOT-CONG-DON cũng làm P4d đỏ) |
+| Nghi ngờ — `GET /don/:ma → hoa_don[]` chưa có ca | A3: đơn App thật trong đợt App ×3 → `hoa_don[]` đúng một dòng món, kết thúc " ×3" | A3 (đỏ trên gốc; BV-BILL-HE-SO · BV-NHAN-TEN làm A3 đỏ) |
+| Nghi ngờ — nhãn trên đơn trả bằng quà / đơn huỷ; T21b mất điểm im lặng; Đối soát "ước" | Giữ như phiếu / luật cũ → Phát hiện | Phát hiện |
+| Đơn giản — DotGiam.jsx, dotGiamTinh.js nhập hàm từ `pages/Kho/chung.js`; "1,5" viết ở hai nơi | Giữ: chuyển sang `utils/` là dời file của màn Kho đang dùng (thêm rủi ro, không đổi hành vi) — ghi Phát hiện cho việc dọn sau | — |
+
+Bằng chứng đỏ vòng 2 (`bang_chung_do.txt` mục "Vòng sửa 2"): gốc 11 đạt · 70 hỏng (A3, P4d đỏ); code TRƯỚC vòng 2 (41df0b11) 91 · 1 — đúng B1d; sau vá 92 · 0.
+`SỐ CA cong_cu/thu_DIEMHESO3.js: 92`.
