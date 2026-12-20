@@ -8,7 +8,8 @@
  *  --may-chu: chạy trên bản sao server/ (đột biến, viec/DIEM-HESO-3/dot_bien.py). client/ + cong_cu/gia_lap nạp từ <may-chu>/../
  *
  *  Khuôn thu_DIEMHESO2.js: database.js thật + libsql thật trên kho TẠM, SX giả. Mã ca = viec/DIEM-HESO-3/ke_hoach.md mục 4, 5, 14
- *  (O · L · S · D · A · P · B · K · C · T). Số tay ghi thẳng trong tên ca — KHÔNG chép công thức máy chủ (KHUON_LOI bổ sung 11.11).
+ *  (O · L · S · D · A · P · B · K · C · T); ca thêm ở vòng soát 1: D1e · P1 · P4b · P4c · P6 · T21b · L4b · L6g · L6b · B1c · B4 · B5 · K0b · K0c · K2b · D15b · O3b.
+ *  Số tay ghi thẳng trong tên ca — KHÔNG chép công thức máy chủ (KHUON_LOI bổ sung 11.11).
  *  Cài đặt: 1 điểm / 10.000đ, hệ số mã bill 2. Món A 30.000 ×1 · B 25.000 ×1,5 · C 40.000 TẮT điểm · T topping 5.000 ×2,5 · E 20.000 ×4
  *  · F 12.345 ×1,5 · G 7.777 ×2,5. Luật chủ quán 20.12: hệ số dòng lúc bán = min(10, max(hệ số món, k đợt)) — không nhân dồn.
  * ═══════════════════════════════════════════════════════════════════════════
@@ -104,6 +105,8 @@ async function main() {
   const diemThat = require(path.join(MAY_CHU, 'utils', 'diemThat.js'));
   const doiSoat = require(path.join(MAY_CHU, 'utils', 'doiSoat.js'));
   const giuCho = require(path.join(MAY_CHU, 'utils', 'giuCho.js'));
+  const vc = require(path.join(MAY_CHU, 'utils', 'voucherCode.js'));
+  const soIn = require(path.join(MAY_CHU, 'utils', 'soHoaDonIn.js'));
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
   const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
   noiLai();
@@ -237,6 +240,11 @@ async function main() {
     k('D1 quản lý / nhân viên tạo đợt nhân điểm → 403, không ghi', q1.status === 403 && n1.status === 403 && await soDot() === truoc, J([moTa(q1), moTa(n1)]));
     const g1 = await taoDot(thanGiam([A], 10, { bat: false, ten: 'Giảm QL' }), THE_QL);
     k('D1b quản lý tạo đợt GIẢM giá → 200 như cũ (K5), he_so_diem null', g1.status === 200 && g1.dot?.he_so_diem === null, moTa(g1));
+    const g1s = g1.dot ? await suaDot(g1.dot.id, thanGiam([A], 15, { ten: 'Giảm QL sửa' }), THE_QL) : { status: 0 };
+    const g1t = g1.dot ? await suaDot(g1.dot.id, thanGiam([A], 15, { ten: 'Giảm QL sửa', bat: false }), THE_QL) : { status: 0 };
+    const g1d = g1.dot ? await mot('SELECT d.ten, d.bat, m.pt FROM pos_dot_giam d JOIN pos_dot_giam_mon m ON m.dot_id = d.id WHERE d.id = ?', [g1.dot.id]) : null;
+    k('D1e quản lý SỬA (tên, 15 %, bật) rồi TẮT đợt GIẢM giá → 200 cả hai (K5): tên mới, 15 %, đang tắt', g1s.status === 200 && g1t.status === 200
+      && g1d?.ten === 'Giảm QL sửa' && Number(g1d?.pt) === 15 && Number(g1d?.bat) === 0, J([moTa(g1s), moTa(g1t), g1d]));
     const c1 = await taoDot(thanDiem([A], 3, { bat: false, ten: 'Nhân thử' }));
     k('D1d chủ quán tạo đợt nhân điểm ×3 (món không %) → 200, dot.he_so_diem 3, món A ghi pt 0', c1.status === 200 && c1.dot?.he_so_diem === 3
       && c1.dot?.mon?.[0]?.product_id === A.id && c1.dot?.mon?.[0]?.pt === 0, moTa(c1) + ' ' + J(c1.dot));
@@ -342,6 +350,17 @@ async function main() {
     const bg = await goi('POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(B), so_luong: 1 }], cach_nhan: 'tai_quan' }, kh.tk);
     k('D7 B ×1,5: đơn quầy (đợt quầy ×2) 50.000 → 5 · tính thử quầy 5 · báo giá App (đợt App ×3) 75.000 → 7', !!dotQ && !!dotP && await diemCua(d7) === 5
       && tt.diem_du_kien === 5 && bg.diem_du_kien === 7, J([await diemCua(d7), tt.diem_du_kien, moTa(bg), bg.diem_du_kien]));
+    const kA = await khach();
+    await goi('POST', '/pos/wallets/topup', { phone: kA.sdt, amount: 100000, customer_name: 'Khách App DHS3', payment_method: 'cash' });
+    await goi('POST', '/pos/thanh-toan/pin', { phone: kA.sdt, pin: '1357', pin_lai: '1357' });
+    const gioA = { mon: [{ ma: maCua(B), so_luong: 1 }], cach_nhan: 'tai_quan' };
+    const bgA = await goi('POST', '/kh/gio/bao-gia', gioA, kA.tk);
+    const mA = await goi('POST', '/kh/don', { ...gioA, khoa_gui: 'khoa-dhs3-0000000001', cach_tra: 'vi', pin: '1357', tong_da_xem: bgA.tong }, kA.tk);
+    const donA = await mot('SELECT id FROM pos_orders WHERE customer_phone = ? ORDER BY id DESC LIMIT 1', [kA.sdt]);
+    const hsA = donA ? (await q('SELECT tich_diem FROM pos_order_items WHERE order_id = ? ORDER BY id', [donA.id])).map((x) => Number(x.tich_diem)) : [];
+    k('P1 · D7b đơn App THẬT (trả bằng tài khoản) B ×1,5 trong đợt App ×3 → dòng ×3, 75.000 → 7 điểm = diem_du_kien của báo giá', mA.status === 200 && !!donA
+      && J(hsA) === '[3]' && await diemDon(donA?.id) === 7 && bgA.diem_du_kien === 7,
+      J([moTa(bgA), bgA.diem_du_kien, moTa(mA), hsA, donA ? await diemDon(donA.id) : 'không đơn']));
     const ma = await goi('GET', '/kh/menu', null, kh.tk);
     const tim = (p) => (ma.data || []).find((x) => x.ma === maCua(p));
     const nd = (p) => tim(p)?.nhan_diem_dot;
@@ -418,6 +437,25 @@ async function main() {
       r3.status === 200 && await diemCua(p3) === 2, `${moTa(r3)} · ${await diemCua(p3)}`);
     const p4 = await coTk(); const r4 = p4.order ? await hoanVaoVi(p4.order, 27500) : p4;
     k('P4 hoàn có duyệt 27.500 vào tài khoản → trừ ceil(6 × 27.500 / 55.000) = 3 → còn 3', r4.status === 200 && await diemCua(p4) === 3, `${moTa(r4)} · ${await diemCua(p4)}`);
+    const tieu = (sdt, n) => db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
+      VALUES (?, 'redeem', ?, NULL, NULL, 'Đổi quà thử DIEM-HESO-3', 'thu', ?)`, [sdt, -n, getNow()]);
+    const soDu = (sdt) => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
+    const k4b = await khach(), p4b = await ban([A, B], { customer_phone: k4b.sdt });
+    await tieu(k4b.sdt, 5);
+    const r4b = p4b.order ? await hoanVaoVi(p4b.order, 55000) : p4b;
+    k('P4b · T11 khách tiêu 5 / 6 điểm rồi hoàn có duyệt ĐỦ 55.000 → chỉ trừ 1 (số đang có): số dư về 0, không âm; đơn còn 5', r4b.status === 200
+      && await soDu(k4b.sdt) === 0 && await diemCua(p4b) === 5, `${moTa(r4b)} · ${await soDu(k4b.sdt)} · ${await diemCua(p4b)}`);
+    const k4c = await khach(), p4c = await ban([A, B], { customer_phone: k4c.sdt });
+    await tieu(k4c.sdt, 5);
+    const r4c = p4c.order ? await den(p4c.order, B, 25000) : p4c;
+    k('P4c · T11 khách tiêu 5 / 6 điểm rồi đền đủ B ×1,5 25.000 → trừ đủ ceil(6 × 37.500 / 67.500) = 4: số dư 1 − 4 = −3 (luật cũ, được âm); đơn còn 2',
+      r4c.status === 200 && await soDu(k4c.sdt) === -3 && await diemCua(p4c) === 2, `${moTa(r4c)} · ${await soDu(k4c.sdt)} · ${await diemCua(p4c)}`);
+    await db.run("CREATE TRIGGER dhs3_loi_diem BEFORE INSERT ON pos_point_transactions BEGIN SELECT RAISE(ABORT, 'loi ghi diem gia'); END");
+    const t21 = await ban([B], { customer_phone: sdtMoi() });
+    await db.run('DROP TRIGGER IF EXISTS dhs3_loi_diem');
+    const st21 = t21.order ? await mot('SELECT status FROM pos_orders WHERE id = ?', [t21.order.id]) : null;
+    k('T21b lỗi giả khi ghi điểm (trigger chặn pos_point_transactions) → đơn B ×1,5 vẫn hoàn tất, dòng [1.5], 0 điểm — lỗi điểm không kéo đơn (luật cũ)',
+      t21.status === 200 && st21?.status === 'completed' && J(await hsDong(t21)) === '[1.5]' && await diemCua(t21) === 0, J([moTa(t21), st21, await hsDong(t21)]));
     const p5 = await ban([A, B], { customer_phone: sdtMoi(), payment_method: 'debt', debt_amount: 55000, cash_amount: 0 });
     const d5a = await diemCua(p5);
     const t5 = p5.order ? await goi('POST', `/pos/orders/${p5.order.id}/pay-debt`, { payment_method: 'cash' }) : p5;
@@ -435,7 +473,7 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[L3 · L4 · L6 · P7] Giá lẻ × hệ số lẻ, mã giảm cả đơn, topping ×2,5 — làm tròn MỘT lần cuối đơn; trọng tài I8');
-  let l3 = null;
+  let l3 = null, l6b = null;
   await chay('L3', async () => {
     l3 = await ban([F, G, A], { customer_phone: sdtMoi() });
     const thd = await so('SELECT tien_hang_diem FROM pos_orders WHERE id = ?', [l3.order?.id ?? -1]);
@@ -450,6 +488,39 @@ async function main() {
     const l6 = await goi('POST', '/pos/orders', { customer_name: 'L6', customer_phone: sdtMoi(), items: [mon(A, 1, [[T, 1]])], payment_method: 'cash', cash_amount: 35000 });
     k('L6 topping T ×2,5 của ly A ×1: 30.000 + 5.000 × 2,5 = 42.500 → 4 điểm; dòng [1, 2.5]', l6.status === 200 && l6.order?.total === 35000 && await diemCua(l6) === 4
       && J(await hsDong(l6)) === '[1,2.5]', `${moTa(l6)} · ${await diemCua(l6)} · ${J(await hsDong(l6))}`);
+    const kv = await khach();
+    let maV = null;
+    const txv = await db.beginTransaction();
+    try {
+      maV = (await vc.phatVoucher(txv, { ten: 'V DHS3 5k', kieu: 'tien', gia_tri: 5000, tran: 0, don_toi_thieu: 0, ap_dung: 'tat_ca', ap_dung_ids: null,
+        han_ngay: 30, chinh_chu: 0, id: null }, kv.sdt, 'tay', {})).code;
+      await txv.commit();
+    } catch (e) { await txv.rollback(); }
+    const pv = await taoPhien({ customer_phone: kv.sdt, customer_name: 'L4b', items: [mon(F), mon(G), mon(A)], vouchers: [maV] });
+    const cv = await chotPhien(pv, 46000);
+    const ov = cv.body?.order ? await mot('SELECT total, lam_tron, tien_hang_diem FROM pos_orders WHERE id = ?', [cv.body.order.id]) : null;
+    k('L4b cùng giỏ + voucher tiền 5.000 + làm tròn tiền mặt (phiên quầy, khách có SĐT) → 45.122, có làm tròn, tiền hàng tính điểm 61.180 → 6 điểm',
+      !!maV && cv.status === 200 && ov?.total === 45122 && Number(ov?.lam_tron) !== 0 && ov?.tien_hang_diem === 61180 && await diemDon(cv.body?.order?.id) === 6,
+      J([maV, cv.status ?? cv.loi, ov, await diemDon(cv.body?.order?.id)]));
+    const goiP = Number((await db.run("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('DHS3P', 'Gói P DIEM-HESO-3', 100000, 'ly', 10, 1)")).lastInsertRowid);
+    await db.run("INSERT INTO pos_product_groups (id, code, name, created_at) VALUES (773, 'DHS3NHOM', 'Nhóm thử DIEM-HESO-3', ?)", [getNow()]);
+    await db.run('INSERT INTO pos_product_group_members (group_id, sx_product_type, sx_product_id, created_at) VALUES (773, ?, ?, ?)', [B.sx_product_type, B.sx_product_id, getNow()]);
+    await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active, discount_scope, applicable_group_id)
+      VALUES ('DHS3MON5K', 'fixed', 5000, 0, 0, 1, 'item', 773)`);
+    const thdCua = (r) => so('SELECT tien_hang_diem FROM pos_orders WHERE id = ?', [r?.order?.id ?? -1]);
+    const g6 = await ban([B], { customer_phone: sdtMoi(), package_buy: { package_id: goiP }, discount_code: 'DHS3MON5K', cash_amount: 120000 });
+    k('L6g nhánh gói: gói 100.000 (đủ giá, ×1) + B ×1,5 25.000 giảm món 5.000 → 100.000 + 20.000 × 1,5 = 130.000 → 13 điểm', g6.status === 200
+      && g6.order?.total === 120000 && await thdCua(g6) === 130000 && await diemCua(g6) === 13, `${moTa(g6)} · ${g6.order?.total} · ${await thdCua(g6)} · ${await diemCua(g6)}`);
+    const g6b = await ban([F], { customer_phone: sdtMoi(), package_buy: { package_id: goiP }, cash_amount: 112345 });
+    k('L6g2 gói + F ×1,5 12.345 → 100.000 + 18.517,5 = 118.517 (làm tròn xuống MỘT lần) → 11 điểm', g6b.status === 200 && g6b.order?.total === 112345
+      && await thdCua(g6b) === 118517 && await diemCua(g6b) === 11, `${moTa(g6b)} · ${g6b.order?.total} · ${await thdCua(g6b)} · ${await diemCua(g6b)}`);
+    const dl6 = (await taoDot(thanDiem([A], 3, { ten: 'Đợt L6b' }))).dot;
+    l6b = await goi('POST', '/pos/orders', { customer_name: 'L6b', customer_phone: sdtMoi(), payment_method: 'cash', cash_amount: 100000,
+      package_buy: { package_id: goiP }, items: [{ ...mon(A), from_package: true }] });
+    await suaDot(dl6?.id ?? -1, thanDiem([A], 3, { ten: 'Đợt L6b', bat: false }));
+    k('L6b món A trong đợt ×3 lấy NGAY từ gói vừa mua (dòng 0đ, vẫn ghi ×3) → đơn 100.000 hợp lệ, không thêm điểm: tiền hàng 100.000 → 10 điểm', !!dl6
+      && l6b.status === 200 && l6b.order?.total === 100000 && (await hsDong(l6b)).includes(3) && await thdCua(l6b) === 100000 && await diemCua(l6b) === 10,
+      `${moTa(l6b)} · ${l6b.order?.total} · ${J(await hsDong(l6b))} · ${await thdCua(l6b)} · ${await diemCua(l6b)}`);
     const l = await lechI8();
     k('P7 I8 (trọng tài, cũng là phép Đối soát) trên toàn kho sau mọi ca: 0 lệch', l.length === 0, J(l.slice(0, 4)));
     const dongF = await mot('SELECT id FROM pos_order_items WHERE order_id = ? AND product_id = ?', [l3.order?.id ?? -1, F.id]);
@@ -481,6 +552,17 @@ async function main() {
     await datCaiDat('loyalty_enabled', 'true');
     k('B1b đơn Giờ vàng (B ×1,5) → không khoá · tích điểm đang tắt → không khoá', bf.status === 200 && !!hdf && !('he_so_diem' in (hdf.mon?.[0] || { he_so_diem: 1 }))
       && !!hdt && !('he_so_diem' in (hdt.mon?.[1] || { he_so_diem: 1 })), J([moTa(bf), hdf?.mon?.[0], hdt?.mon?.[1]]));
+    await datCaiDat('loyalty_enabled', '1');
+    const hd1 = await hoaDon(b1.order);
+    await datCaiDat('loyalty_enabled', 'true');
+    k('B1c công tắc lưu "1" (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill cũng không khoá — cùng luật đọc với lúc bán', !!hd1
+      && !('he_so_diem' in (hd1.mon?.[1] || { he_so_diem: 1 })), J(hd1?.mon?.[1]));
+    const b4 = await ban([B]);
+    const hd4 = await hoaDon(b4.order);
+    k('B4 đơn KHÔNG SĐT (điểm nhận sau qua mã bill) vẫn in he_so_diem 1.5 cho B', b4.status === 200 && hd4?.mon?.[0]?.he_so_diem === 1.5, J([moTa(b4), hd4?.mon?.[0]]));
+    const hd5 = await hoaDon(l6b?.order);
+    const dongA5 = (hd5?.mon || []).find((m) => m.gia_goc === 0);
+    k('B5 dòng A lấy từ gói (0đ, ghi ×3 vì đợt) → không khoá he_so_diem (dòng không sinh điểm)', !!dongA5 && !('he_so_diem' in dongA5), J(hd5?.mon));
     const P = await nap('client', 'src', 'utils', 'hoaDon.js');
     const to = (cd, lien) => (P.dungHoaDon && hd ? P.dungHoaDon(hd, cd, { lien }) : { mon: [] });
     const ten = (cd, lien = 'khach') => to(cd, lien).mon.map((m) => m.ten);
@@ -494,6 +576,11 @@ async function main() {
       && n === 'Nhãn nhân điểm cạnh tên món') && P.CHU_MAC_DINH?.nhan_he_so === '×{he_so}', J(nhom.map((x) => x[0])));
     const quen = (P.MAU_XEM_TRUOC || []).find((x) => x.khoa === 'quen');
     const tq = quen && P.dungHoaDon ? P.dungHoaDon(quen.hd, {}, { lien: 'khach' }).mon.map((m) => m.ten) : [];
+    if (b1.order) await soIn.ghiLogHoaDon({ order_id: b1.order.id, order_code: b1.order.code, invoice_number: '99001/2026', printed_by_name: 'thu' });
+    const hdl = await hoaDon(b1.order);
+    const tl = P.dungHoaDon && hdl ? P.dungHoaDon(hdl, {}, { lien: 'khach', inLai: true }) : { mon: [] };
+    k('P6 in lại (đã in 1 lần): tờ có "IN LẠI · LẦN 2" và dòng B vẫn "<tên> ×1,5" (máy chủ trả lại he_so_diem từ dòng đơn)', hdl?.so_lan_in === 1
+      && tl.in_lai === 'IN LẠI · LẦN 2' && tl.mon[1]?.ten === `${tenB} ×1,5`, J([hdl?.so_lan_in, tl.in_lai, tl.mon.map((m) => m.ten)]));
     k('B3b mẫu xem trước "Khách quen" có một dòng ×1,5 · InvoicePreview vẽ tên dòng từ m.ten', tq.some((t) => / ×1,5$/.test(t))
       && /\{m\.ten\}/.test(doc('client', 'src', 'components', 'InvoicePreview.jsx')), J(tq));
   });
@@ -513,6 +600,17 @@ async function main() {
     const spx = doc('client', 'src', 'pages', 'Kho', 'SanPham.jsx');
     k('K2 ô chọn Kho: ×1, ×1,5 … ×10 (19 mức, cùng trần máy chủ) · màn vẽ dòng tính sẵn từ tien_moi_diem', J(ch.HE_SO_DIEM) === J(buoc)
       && /dongTinhDiem\(/.test(spx) && /tien_moi_diem/.test(spx), J(ch.HE_SO_DIEM));
+    const ds1 = await goi('GET', '/pos/kho/san-pham');
+    await datCaiDat('loyalty_enabled', 'false');
+    const ds2 = await goi('GET', '/pos/kho/san-pham');
+    await datCaiDat('loyalty_enabled', 'true');
+    k('K0b quán TẮT tích điểm → tien_moi_diem null (màn không hiện dòng tính sẵn); bật → 10.000', ds1.tien_moi_diem === 10000 && ds2.status === 200
+      && ds2.tien_moi_diem === null, J([ds1.tien_moi_diem, moTa(ds2), ds2.tien_moi_diem]));
+    const spCua = (p) => (ds1.san_pham || []).find((x) => x.id === p.id);
+    k('K0c /kho/san-pham mang tich_diem của món: C (tắt điểm) 0 · B có khoá, khác 0', !!spCua(C) && 'tich_diem' in spCua(C) && Number(spCua(C).tich_diem) === 0
+      && !!spCua(B) && 'tich_diem' in spCua(B) && Number(spCua(B).tich_diem) !== 0, J([spCua(C)?.tich_diem, spCua(B)?.tich_diem]));
+    k('K2b màn SanPham.jsx chỉ vẽ dòng tính sẵn khi món bật điểm (sp.tich_diem NULL hoặc khác 0 — như batDiem)',
+      /\(sp\?\.tich_diem == null \|\| Number\(sp\.tich_diem\) !== 0\) && dongTinhDiem\(/.test(spx), '');
     const dg = await nap('client', 'src', 'pages', 'CaiDat', 'dotGiamTinh.js');
     const tc = dg.tatCaMon ? dg.tatCaMon({ mon: [{ product_id: 2, pt: 0 }] }, [{ product_id: 1, ten: 'a' }, { product_id: 2, ten: 'b' }, { product_id: 3, ten: 'c' }]) : null;
     k('D14 "+ Tất cả món": thêm mọi món đang bán CHƯA có, giữ món đã có, không lặp → [2, 1, 3]', J((tc || []).map((m) => m.product_id)) === '[2,1,3]', J(tc));
@@ -527,6 +625,8 @@ async function main() {
     k('D15 màn Đợt: hai nút "+ Đợt giảm giá" / "+ Đợt nhân điểm" (nút sau chỉ chủ quán), nhãn "Giảm giá" / "Nhân điểm", nút "+ Tất cả món"; dotMoi(ngày, 2) → he_so_diem 2',
       /\+ Đợt giảm giá/.test(jsx) && /laChu && <button[^>]*>[^<]*(<[^>]+>[^<]*)*\+ Đợt nhân điểm/.test(jsx) && /'Nhân điểm'/.test(jsx) && /'Giảm giá'/.test(jsx)
       && /\+ Tất cả món/.test(jsx) && /tatCaMon\(/.test(jsx) && dmd.he_so_diem === 2 && dg.dotMoi('2026-12-20').he_so_diem === null, J(dmd));
+    k('D15b tiêu đề cảnh báo trùng: trùng đợt nhân điểm → "hệ số ×k lớn hơn", trùng đợt giảm → "% cao hơn"',
+      /canhBao\.some\(\(c\) => c\.he_so != null\) \? 'hệ số ×k lớn hơn' : '% cao hơn'/.test(jsx), '');
     const st = doc('client', 'src', 'pages', 'Settings.jsx'), dbs = doc('server', 'database.js');
     k('C1 Cài đặt › Điểm & quà không còn dòng mờ "Món trị liệu nhân đôi"; database.js không còn chữ therapy_multiplier', st.length > 0 && !/Món trị liệu nhân đôi/.test(st)
       && dbs.length > 0 && !/therapy_multiplier/.test(dbs), '');
@@ -543,6 +643,20 @@ async function main() {
     const idF = (await mot('SELECT id FROM pos_order_items WHERE order_id = ? AND product_id = ?', [l3?.order?.id ?? -1, F.id]))?.id;
     k('O3 "Sao lưu toàn bộ": trang Chi tiết đơn có dòng F hệ số 1.5 · trang Đợt giảm giá có đợt S he_so_diem 3', trang('Chi tiết đơn').some((d) => Number(d.id) === Number(idF)
       && Number(d.tich_diem) === 1.5) && trang('Đợt giảm giá').some((d) => Number(d.id) === dotS?.id && Number(d.he_so_diem) === 3), `HTTP ${sl.status}`);
+    // O3b: chiều KHÔI PHỤC — trang đợt khôi phục được vào máy đang bán (trang Chi tiết đơn là sổ tiền: chỉ máy trống + PIN — CHƯA KIỂM ở bài này)
+    const wb2 = XLSX.utils.book_new();
+    for (const t of ['Đợt giảm giá', 'Món của đợt giảm giá', '_Metadata']) if (wb?.Sheets[t]) XLSX.utils.book_append_sheet(wb2, wb.Sheets[t], t);
+    const idGiam = (await mot('SELECT id FROM pos_dot_giam WHERE he_so_diem IS NULL ORDER BY id LIMIT 1'))?.id;
+    const soTruoc = await soDot();
+    await db.run('UPDATE pos_dot_giam SET he_so_diem = 7 WHERE id = ?', [dotS?.id ?? -1]);   // đổi SAU khi sao lưu — khôi phục phải đưa về ×3
+    const fd = new FormData();
+    fd.append('file', new Blob([XLSX.write(wb2, { type: 'buffer', bookType: 'xlsx' })]), 'dot.xlsx');
+    imLang();
+    const kp = await fetch(goc + '/pos/backup/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + THE_CHU }, body: fd })
+      .then(async (r) => ({ status: r.status, ...(await r.json().catch(() => ({}))) })).finally(noiLai);
+    const sS = await mot('SELECT he_so_diem FROM pos_dot_giam WHERE id = ?', [dotS?.id ?? -1]), sG = await mot('SELECT he_so_diem FROM pos_dot_giam WHERE id = ?', [idGiam ?? -1]);
+    k('O3b khôi phục trang "Đợt giảm giá" + "Món của đợt" từ tệp sao lưu → đợt S về ×3 (sau sao lưu đã đổi thành ×7), đợt giảm vẫn null, đủ số đợt',
+      kp.status === 200 && Number(sS?.he_so_diem) === 3 && !!idGiam && sG?.he_so_diem === null && await soDot() === soTruoc, J([moTa(kp), sS, sG, soTruoc]));
   });
 
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
