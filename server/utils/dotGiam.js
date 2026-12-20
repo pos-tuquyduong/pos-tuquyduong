@@ -2,9 +2,12 @@
  * GIAM-DOT-1 — đợt giảm giá theo món: kiểm, lưu, đọc đợt đang chạy. Giá cuối của dòng do tinhUuDai (uuDai.js) quyết — ở đây chỉ dữ liệu.
  * Đợt chạy theo NGÀY lịch VN, gồm trọn ngày đầu và ngày cuối (tu_ngay ≤ ngày ≤ den_ngay); đơn qua phiên xét theo ngày TẠO phiên (chủ quán Q3).
  * Một món trong nhiều đợt cùng chạy (cùng kênh) → đợt % CAO nhất; bằng % → đợt tạo trước (id nhỏ).
+ * DIEM-HESO-3 (chủ quán 20.12, 3A): ĐỢT NHÂN ĐIỂM dùng lại bảng này — cột he_so_diem (bước 101): NULL = đợt giảm giá, k = nhân điểm ×k (món ghi pt 0).
+ * Kiểu cố định lúc tạo. Đợt nhân điểm KHÔNG BAO GIỜ vào bản đồ giá (docDotNgay().gia) — chỉ vào bản đồ điểm (docDotNgay().diem); nhiều đợt → k LỚN nhất.
  */
 const db = require('../database');
 const { getNow } = require('./helpers');
+const { heSoDiemHopLe, HE_SO_DIEM_TOI_DA } = require('./diemThat');
 
 const KENH = ['quay', 'app', 'ca_hai'];
 const PT_TOI_DA = 90;   // cùng trần với hạng (giaHang.js HANG_TOI_DA)
@@ -24,16 +27,25 @@ function trangThai(dot, ngay = getNow().slice(0, 10)) {
   return ngay > dot.den_ngay ? 'da_het' : 'dang_chay';
 }
 
-/** Đợt đang chạy theo món ở `kenh` ('quay' | 'app') ngày `ngay` → Map(product_id → { id, ten, pt, cong_hang, den }). */
-async function docDotChay({ query }, ngay, kenh) {
-  const ds = await query(`SELECT m.product_id, m.pt, m.cong_hang, d.id, d.ten, d.den_ngay FROM pos_dot_giam_mon m JOIN pos_dot_giam d ON d.id = m.dot_id
-    WHERE d.bat = 1 AND d.tu_ngay <= ? AND d.den_ngay >= ? AND d.kenh IN (?, 'ca_hai') ORDER BY m.pt DESC, d.id ASC`, [ngay, ngay, kenh]);
-  const theoMon = new Map();
+/** DIEM-HESO-3: thân đợt là đợt nhân điểm (có he_so_diem) — MỘT vị từ cho kiemDot và cổng quyền của route. */
+const laDotDiem = (b) => b?.he_so_diem !== undefined && b?.he_so_diem !== null;
+
+/**
+ * Đợt đang chạy ở `kenh` ('quay' | 'app') ngày `ngay` — MỘT câu cho cả hai kiểu:
+ *   gia:  Map(product_id → { id, ten, pt, cong_hang, den }) — chỉ đợt giảm giá (he_so_diem NULL); % cao nhất, bằng % → id nhỏ.
+ *   diem: Map(product_id → { id, ten, he_so, den }) — chỉ đợt nhân điểm; k lớn nhất, bằng → id nhỏ.
+ */
+async function docDotNgay({ query }, ngay, kenh) {
+  const ds = await query(`SELECT m.product_id, m.pt, m.cong_hang, d.id, d.ten, d.den_ngay, d.he_so_diem FROM pos_dot_giam_mon m JOIN pos_dot_giam d ON d.id = m.dot_id
+    WHERE d.bat = 1 AND d.tu_ngay <= ? AND d.den_ngay >= ? AND d.kenh IN (?, 'ca_hai') ORDER BY d.he_so_diem DESC, m.pt DESC, d.id ASC`, [ngay, ngay, kenh]);
+  const gia = new Map(), diem = new Map();
   for (const r of ds) {
     const pid = Number(r.product_id);
-    if (!theoMon.has(pid)) theoMon.set(pid, { id: Number(r.id), ten: r.ten, pt: Number(r.pt), cong_hang: !!Number(r.cong_hang), den: r.den_ngay });
+    if (r.he_so_diem == null) {
+      if (!gia.has(pid)) gia.set(pid, { id: Number(r.id), ten: r.ten, pt: Number(r.pt), cong_hang: !!Number(r.cong_hang), den: r.den_ngay });
+    } else if (!diem.has(pid)) diem.set(pid, { id: Number(r.id), ten: r.ten, he_so: Number(r.he_so_diem), den: r.den_ngay });
   }
-  return theoMon;
+  return { gia, diem };
 }
 
 /** Thân yêu cầu → { dot } đã chuẩn hoá, hoặc { loi }. Món: có thật, đang bán, giá > 0, không lặp; topping được (chủ quán Q2). */
@@ -44,13 +56,16 @@ async function kiemDot(b) {
   const kenh = b.kenh ?? 'ca_hai';
   if (!KENH.includes(kenh)) return loi(400, 'DOT_KENH_SAI', 'Kênh phải là quầy, App hoặc cả hai');
   if (![undefined, true, false].includes(b.bat)) return loi(400, 'DOT_BAT_SAI', 'Bật / tắt đợt không hợp lệ');
+  // DIEM-HESO-3: đợt nhân điểm — k bậc 0,5 từ 1,5 tới trần cứng (cùng vị từ với hệ số món), món không có % (ghi pt 0)
+  const diem = laDotDiem(b);
+  if (diem && !(heSoDiemHopLe(b.he_so_diem) && b.he_so_diem > 1)) return loi(400, 'DOT_HE_SO_SAI', `Hệ số nhân điểm từ ×1,5 tới ×${HE_SO_DIEM_TOI_DA}, bước 0,5`);
   if (!Array.isArray(b.mon) || b.mon.length > MON_TOI_DA) return loi(400, 'DOT_MON_SAI', `Danh sách món không hợp lệ (tối đa ${MON_TOI_DA} món)`);
   const mon = [];
   for (const m of b.mon) {
     if (!m || typeof m !== 'object' || !Number.isInteger(m.product_id)) return loi(400, 'DOT_MON_SAI', 'Món không hợp lệ');
-    if (!Number.isInteger(m.pt) || m.pt < 1 || m.pt > PT_TOI_DA) return loi(400, 'DOT_PT_SAI', `% giảm là số nguyên từ 1 tới ${PT_TOI_DA}`);
+    if (!diem && (!Number.isInteger(m.pt) || m.pt < 1 || m.pt > PT_TOI_DA)) return loi(400, 'DOT_PT_SAI', `% giảm là số nguyên từ 1 tới ${PT_TOI_DA}`);
     if (![undefined, true, false].includes(m.cong_hang)) return loi(400, 'DOT_MON_SAI', 'Ô "+ Hạng thẻ" không hợp lệ');
-    mon.push({ product_id: m.product_id, pt: m.pt, cong_hang: m.cong_hang !== false });
+    mon.push(diem ? { product_id: m.product_id, pt: 0, cong_hang: false } : { product_id: m.product_id, pt: m.pt, cong_hang: m.cong_hang !== false });
   }
   const ids = mon.map((m) => m.product_id);
   if (new Set(ids).size !== ids.length) return loi(400, 'DOT_MON_SAI', 'Một món chỉ được thêm một lần vào đợt');
@@ -60,23 +75,24 @@ async function kiemDot(b) {
     const co = await db.query(`SELECT id FROM pos_products WHERE ${conBan}id IN (${ids.map(() => '?').join(',')})`, ids);
     if (co.length !== ids.length) return loi(400, 'DOT_MON_SAI', 'Có món không tồn tại, đã ngừng bán hoặc chưa có giá');
   }
-  return { dot: { ten, tu_ngay: b.tu_ngay, den_ngay: b.den_ngay, kenh, bat: b.bat === false ? 0 : 1, mon } };
+  return { dot: { ten, tu_ngay: b.tu_ngay, den_ngay: b.den_ngay, kenh, bat: b.bat === false ? 0 : 1, he_so_diem: diem ? b.he_so_diem : null, mon } };
 }
 
-/** Món của đợt vừa lưu trùng món của đợt BẬT khác giao ngày và kênh → cảnh báo (không chặn). */
+/** Món của đợt vừa lưu trùng món của đợt BẬT khác CÙNG KIỂU (DIEM-HESO-3: giảm với giảm, nhân điểm với nhân điểm) giao ngày và kênh → cảnh báo (không chặn). */
 async function canhBaoTrung(dot, id) {
   if (!dot.bat || !dot.mon.length) return [];
   const ids = dot.mon.map((m) => m.product_id);
-  return (await db.query(`SELECT m.product_id, p.name AS ten_mon, d.id AS dot_id, d.ten AS dot_ten, m.pt FROM pos_dot_giam_mon m
+  return (await db.query(`SELECT m.product_id, p.name AS ten_mon, d.id AS dot_id, d.ten AS dot_ten, m.pt, d.he_so_diem FROM pos_dot_giam_mon m
     JOIN pos_dot_giam d ON d.id = m.dot_id LEFT JOIN pos_products p ON p.id = m.product_id
-    WHERE d.id <> ? AND d.bat = 1 AND d.tu_ngay <= ? AND d.den_ngay >= ? AND (d.kenh = 'ca_hai' OR ? = 'ca_hai' OR d.kenh = ?)
-      AND m.product_id IN (${ids.map(() => '?').join(',')}) ORDER BY m.product_id, d.id`, [id, dot.den_ngay, dot.tu_ngay, dot.kenh, dot.kenh, ...ids]))
-    .map((r) => ({ product_id: Number(r.product_id), ten_mon: r.ten_mon, dot_id: Number(r.dot_id), dot_ten: r.dot_ten, pt: Number(r.pt) }));
+    WHERE d.id <> ? AND d.bat = 1 AND d.tu_ngay <= ? AND d.den_ngay >= ? AND (d.kenh = 'ca_hai' OR ? = 'ca_hai' OR d.kenh = ?) AND (d.he_so_diem IS NULL) = (? IS NULL)
+      AND m.product_id IN (${ids.map(() => '?').join(',')}) ORDER BY m.product_id, d.id`, [id, dot.den_ngay, dot.tu_ngay, dot.kenh, dot.kenh, dot.he_so_diem, ...ids]))
+    .map((r) => ({ product_id: Number(r.product_id), ten_mon: r.ten_mon, dot_id: Number(r.dot_id), dot_ten: r.dot_ten, pt: Number(r.pt),
+      he_so: r.he_so_diem == null ? null : Number(r.he_so_diem) }));
 }
 
 const dangMon = (m) => ({ product_id: Number(m.product_id), pt: Number(m.pt), cong_hang: !!Number(m.cong_hang) });
 const dangDot = (d, mon) => ({ id: Number(d.id), ten: d.ten, tu_ngay: d.tu_ngay, den_ngay: d.den_ngay, kenh: d.kenh, bat: !!Number(d.bat), tao_luc: d.tao_luc,
-  sua_luc: d.sua_luc, nguoi_sua: d.nguoi_sua, trang_thai: trangThai(d), so_mon: mon.length, mon });
+  sua_luc: d.sua_luc, nguoi_sua: d.nguoi_sua, trang_thai: trangThai(d), so_mon: mon.length, he_so_diem: d.he_so_diem == null ? null : Number(d.he_so_diem), mon });
 
 /** Một đợt (kèm món + trạng thái) — null nếu không có. */
 async function docDot(id) {
@@ -101,11 +117,12 @@ async function luuDot(dot, id, nguoi) {
   try {
     let dotId = id;
     if (id == null) {
-      dotId = Number((await tx.run('INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, tao_luc, nguoi_sua) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, now, nguoi])).lastInsertRowid);
+      dotId = Number((await tx.run('INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc, nguoi_sua) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, dot.he_so_diem, now, nguoi])).lastInsertRowid);
     } else {
-      const r = await tx.run('UPDATE pos_dot_giam SET ten = ?, tu_ngay = ?, den_ngay = ?, kenh = ?, bat = ?, sua_luc = ?, nguoi_sua = ? WHERE id = ?',
-        [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, now, nguoi, id]);
+      // DIEM-HESO-3: kiểu cố định — câu ghi chỉ khớp đợt CÙNG kiểu (route đã báo DOT_DOI_KIEU trước; đây là chốt trong câu ghi)
+      const r = await tx.run(`UPDATE pos_dot_giam SET ten = ?, tu_ngay = ?, den_ngay = ?, kenh = ?, bat = ?, he_so_diem = ?, sua_luc = ?, nguoi_sua = ?
+        WHERE id = ? AND (he_so_diem IS NULL) = (? IS NULL)`, [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, dot.he_so_diem, now, nguoi, id, dot.he_so_diem]);
       if (r.changes !== 1) { await tx.rollback(); return loi(404, 'DOT_KHONG_CO', 'Không tìm thấy đợt giảm giá này'); }
       await tx.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [id]);
     }
@@ -131,4 +148,4 @@ function tongTheoDot(items) {
   return [...theoTen].map(([ten, so_tien]) => ({ ten, so_tien }));
 }
 
-module.exports = { KENH, PT_TOI_DA, trangThai, docDotChay, kiemDot, canhBaoTrung, docDot, dsDot, luuDot, tongTheoDot };
+module.exports = { KENH, PT_TOI_DA, trangThai, laDotDiem, docDotNgay, kiemDot, canhBaoTrung, docDot, dsDot, luuDot, tongTheoDot };

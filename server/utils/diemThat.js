@@ -21,14 +21,19 @@ const ID_THE_TU = -1000000;
 const batDiem = (d) => d.tich_diem == null || Number(d.tich_diem) !== 0;
 
 /**
- * DIEM-HESO-2 (chủ quán 13.12): hệ số điểm theo món ×1 … HE_SO_DIEM_TOI_DA. heSoMon = hệ số cài ở món (pos_products.he_so_diem; thiếu / lạ → 1).
- * heSoDong = trọng số của DÒNG ĐƠN: cờ tich_diem của dòng mang luôn hệ số LÚC BÁN (0 = tắt, 1 … 5 = bật × n; NULL = dòng cũ = 1; lạ → 1) —
- * đổi hệ số món sau khi bán không đổi đơn cũ. MỘT vị từ cho lúc bán (tienHangDiem) và lúc trừ (tienHoanTinhDiem).
+ * DIEM-HESO-2 (chủ quán 13.12): hệ số điểm theo món. DIEM-HESO-3 (chủ quán 20.12, 1B): bậc 0,5 từ ×1 tới trần cứng HE_SO_DIEM_TOI_DA = 10 (không còn
+ * "mức cao nhất"). heSoMon = hệ số cài ở món (pos_products.he_so_diem; thiếu / lạ → 1).
+ * heSoDong = trọng số của DÒNG ĐƠN: cờ tich_diem của dòng mang luôn hệ số LÚC BÁN (0 = tắt, 1 … 10 bậc 0,5 = bật × n; NULL = dòng cũ = 1; lạ → 1) —
+ * đổi hệ số món / đợt sau khi bán không đổi đơn cũ. MỘT vị từ cho lúc bán (tienHangDiem), lúc trừ (tienHoanTinhDiem) và mọi cửa ghi món / đợt.
+ * 0,5 · 1,5 … là phân số nhị phân CHÍNH XÁC → lưu thẳng số thực trong cột cũ, không sai số; phép chia cuối đơn làm bằng số nguyên lớn (nhanChia).
  */
-const HE_SO_DIEM_TOI_DA = 5;
-const heSoDiemHopLe = (x) => Number.isInteger(x) && x >= 1 && x <= HE_SO_DIEM_TOI_DA;
+const HE_SO_DIEM_TOI_DA = 10;
+const heSoDiemHopLe = (x) => typeof x === 'number' && Number.isInteger(x * 2) && x >= 1 && x <= HE_SO_DIEM_TOI_DA;
 const heSoMon = (p) => (heSoDiemHopLe(Number(p?.he_so_diem)) ? Number(p.he_so_diem) : 1);
 const heSoDong = (d) => (!batDiem(d) ? 0 : heSoDiemHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);
+/** DIEM-HESO-3 (4A): hệ số ghi vào dòng lúc bán = số LỚN hơn giữa hệ số món (0 = món tắt điểm — giữ 0) và k của đợt nhân điểm đang chạy; không nhân dồn. */
+const heSoBan = (heSoMonDong, k) => (!Number(heSoMonDong) ? 0
+  : Math.min(HE_SO_DIEM_TOI_DA, Math.max(Number(heSoMonDong), heSoDiemHopLe(Number(k)) ? Number(k) : 0)));
 
 /**
  * DIEM-MON-1 — lúc bán: phần tiền hàng `tienHang` (total − phí giao) thuộc các dòng BẬT điểm, DIEM-HESO-2: mỗi dòng nhân hệ số lúc bán (heSoDong) →
@@ -45,14 +50,17 @@ const tienHangDiem = (dongDon, tienHang, giamMonThuong = false) => {
   const gia = dongDon.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
   const du = dongDon.map((d) => giamMonThuong && Number(d.product_id) < 0);   // dòng không nhận giảm → đủ giá
   const cong = (trongSo) => gia.reduce((t, g, i) => t + g * Number(trongSo(i)), 0);   // trongSo(i): 0 / 1 hoặc hệ số dòng
-  const tong = cong(() => 1), bat = cong((i) => heSoDong(dongDon[i]));
-  if (!du.some(Boolean)) return tong > 0 ? Math.floor((bat * tienHang) / tong) : 0;
-  const tongDu = cong((i) => du[i]), batDu = cong((i) => (du[i] ? heSoDong(dongDon[i]) : 0));
+  // DIEM-HESO-3: trọng số ×2 (hệ số bậc nửa → số nguyên) — bat2 / batDu2 là số nguyên đồng; phép nhân–chia cuối qua nhanChia (số nguyên lớn), làm tròn xuống MỘT lần
+  const tong = cong(() => 1), bat2 = cong((i) => heSoDong(dongDon[i]) * 2);
+  if (!du.some(Boolean)) return nhanChia(bat2, tienHang, tong);
+  const tongDu = cong((i) => du[i]), batDu2 = cong((i) => (du[i] ? heSoDong(dongDon[i]) * 2 : 0));
   const tongMon = tong - tongDu, traMon = Math.max(0, Math.min(tong, tienHang) - tongDu);   // cùng phần món như tienDaTraTheoDong
   // DIEM-HESO-2: trần tiền hàng chỉ cắt phần gói / thẻ (đủ giá, ×1) — phần món đã nhân hệ số được vượt; mọi dòng ×1 → đúng kết quả của trần cũ
   // min(tienHang, batDu + phần món) (traMon > 0 thì tổng đó ≤ tienHang; traMon = 0 thì phần món = 0).
-  return Math.min(Math.max(0, tienHang), batDu) + (tongMon > 0 ? Math.floor(((bat - batDu) * traMon) / tongMon) : 0);
+  return Math.min(Math.max(0, tienHang), batDu2 / 2) + nhanChia(bat2 - batDu2, traMon, tongMon);
 };
+/** floor(a2 / 2 × b / c) bằng số nguyên lớn — tích a2 × b của đơn lớn × hệ số 10 vượt 2^53 (số thực làm sai 1đ). c ≤ 0 → 0. */
+const nhanChia = (a2, b, c) => (c > 0 ? Number((soNguyen(a2) * soNguyen(b)) / (soNguyen(c) * 2n)) : 0);
 
 /**
  * DIEM-MON-1: tiền tính điểm = tiền khách trả (tienTraDon) × phần tiền hàng của dòng bật (`tien_hang_diem` đã lưu lúc bán — tienHangDiem; DIEM-HESO-2: đã nhân hệ số)
@@ -169,4 +177,4 @@ async function truDiemHoan(tx, don, nguoi, luc, lyDo, { khongAm = false, duoi = 
   return daTru;
 }
 
-module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoDiemHopLe, heSoMon, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
+module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoDiemHopLe, heSoMon, heSoDong, heSoBan, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
