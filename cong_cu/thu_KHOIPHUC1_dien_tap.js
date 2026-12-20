@@ -114,8 +114,14 @@ async function conB(k, d) {
   f.append('pin', PIN);
   const r = await fetch(goc + '/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + the }, body: f });
   const j = await r.json().catch(() => ({}));
-  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · 0 cần xem`, trongTruoc && r.status === 200 && j.so_sach?.do === 0
-    && j.so_sach?.so_cu === 0 && j.so_sach?.so_can_xem === 0, `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)} ${JSON.stringify(j.so_sach || {})}`);
+  // KHOIPHUC-1b (chat Q4 a): khôi phục liệt kê ĐỦ như màn Đối soát — kịch bản bán thật có xác nhận tay CK (XNT) và điều chỉnh ví / đổi cách trả (DC),
+  // màn Đối soát hiện ở nhóm Cần xem → lời báo sau khôi phục cũng vậy; ngoài hai phép đó không được có dòng cần xem nào.
+  const xem = (j.so_sach?.can_xem || []).map((l) => l.bat_bien);
+  // Route trả tối đa 20 dòng mỗi nhóm → đòi so_can_xem ≤ 20 để "mọi dòng" là thật (soát vòng 2)
+  k1(`B${k} máy B trống trước → khôi phục tệp của A → 200, so_sach: 0 đỏ · 0 lệch cũ · MỌI dòng cần xem (≤ 20, đủ cả) chỉ thuộc XNT / DC`, trongTruoc && r.status === 200 && j.so_sach?.do === 0
+    && j.so_sach?.so_cu === 0 && xem.every((x) => x === 'XNT' || x === 'DC') && j.so_sach?.so_can_xem <= 20 && xem.length === j.so_sach?.so_can_xem,
+  `trống ${trongTruoc} · HTTP ${r.status} ${j.code || ''} ${String(j.error || '').slice(0, 200)} ${JSON.stringify(j.so_sach || {})}`);
+  ra(`  · B${k} XNT ${xem.filter((x) => x === 'XNT').length}`);   // cha cộng 4 lượt: phải ≥ 1 (lượt có kịch bản xác nhận tay chuyển khoản)
   const xb = await fetch(goc + '/export-all', { headers: { Authorization: 'Bearer ' + the } });
   const wbA = XLSX.read(tepA, { type: 'buffer' }), wbB = XLSX.read(Buffer.from(await xb.arrayBuffer()), { type: 'buffer' });
   const o = (wb, s) => JSON.stringify(wb.Sheets[s] ? XLSX.utils.sheet_to_json(wb.Sheets[s], { defval: null }) : null);
@@ -153,6 +159,7 @@ async function cha() {
   let dat = 0, hong = 0;
   const dem = (s) => { for (const l of s.split('\n')) { if (/^\s*✓/.test(l)) dat++; if (/^\s*✗/.test(l)) hong++; } };
   const tam = [];
+  let tongXnt = 0;
   const ket = await Promise.all(LUOT.map(async (luot, i) => {
     const k = i + 1;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), `dien_tap_kp1_${k}_`));
@@ -167,6 +174,7 @@ async function cha() {
     dong += `\n  ${!aj.do.length && aj.xuat === 200 && coDu ? '✓' : '✗'} A${k} sạch sổ (trọng tài độc lập: 0 lệch mọi nhóm) + có dữ liệu tiền (${t.don} đơn · ${t.so_vi} dòng sổ ví · ${t.diem} dòng điểm`
       + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại · ${t.gift} gift card · ${t.vi_me} đơn trừ ví mẹ) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
     const b = await chayCon('B', k, d);
+    tongXnt += Number((/· B\d+ XNT (\d+)/.exec(b.out) || [])[1] || 0);
     const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l));
     return dong + '\n' + (bd.length ? bd.join('\n') : `  ✗ B${k} sập (thoát ${b.ma}): ${b.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`);
   }));
@@ -179,6 +187,9 @@ async function cha() {
   const thieu = Object.keys(LOAI).filter((x) => !(tong[x] > 0));
   const phu = `  ${thieu.length ? '✗' : '✓'} 4 lượt gộp phủ đủ loại dữ liệu: ${Object.entries(LOAI).map(([x, t]) => `${t} ${tong[x] || 0}`).join(' · ')}${thieu.length ? '  — thiếu: ' + thieu.map((x) => LOAI[x]).join(', ') : ''}`;
   ra('\n' + phu); dem(phu);
+  // KHOIPHUC-1b (chat Q4 a): lời báo sau khôi phục khớp màn Đối soát — kịch bản xác nhận tay chuyển khoản hiện ở nhóm Cần xem (XNT)
+  const xnt = `  ${tongXnt >= 1 ? '✓' : '✗'} 4 lượt gộp: khôi phục liệt kê ≥ 1 dòng cần xem XNT như màn Đối soát (có ${tongXnt})`;
+  ra(xnt); dem(xnt);
   ra('\n  CHƯA KIỂM đơn sàn (đơn kênh, tiền sàn thu hộ): I6 chưa tính san_tra (KENH-1 Q12) — chủ quán Q2: thêm vào diễn tập lúc ghép sau KENH-1b');
   ra('  CHƯA KIỂM đơn App KH và chuyến giao Ahamove qua route THẬT: giả lập chưa có khách App / Ahamove giả — mỗi loại một dòng chèn SQL (lượt 1), chép + so từng ô');
   for (const d of tam) fs.rmSync(d, { recursive: true, force: true });

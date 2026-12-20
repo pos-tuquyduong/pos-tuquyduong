@@ -1,0 +1,178 @@
+DOISOAT-XULY-1 — bằng chứng bài thử ĐỎ trên code CHƯA vá
+Cây: 337d446 (bài thử mới, code server/client chưa sửa). Lệnh: node cong_cu/thu_DOISOATXULY1.js
+(lọc bỏ dòng "Query error: no such table: pos_tien_ve_xu_ly" — bảng mới chưa có trên gốc)
+
+[A] nút "Đã xử lý" / "Mở lại" — chủ quán + PIN, chỉ ghi nhận, sổ chỉ thêm
+  ✗ A1 phiên quầy, tiền SePay về sau hết hạn (webhook thật) → dòng CK ở ĐỎ, có su_kien = mã báo, có nút xác nhận tay  — chua_khop · nhóm do · {"bat_bien":"CK",…,"xac_ (không có su_kien)
+  ✗ A4a sai PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A4b thiếu ghi chú → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A4c ghi chú "  ab " (dưới 3 ký tự sau khi cắt trắng) → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A4d cách xử lý lạ → 400 TIEN_VE_CACH_SAI, không ghi gì  — HTTP 404
+  ✗ A4e thiếu cách xử lý → 400 TIEN_VE_CACH_SAI, không ghi gì  — HTTP 404
+  ✗ A4f nhân viên (không có quyền Chỉnh số dư) → 403, không ghi gì  — HTTP 404
+  ✗ A4g quản lý (mặc định không có quyền Chỉnh số dư) → 403, không ghi gì  — HTTP 404
+  ✗ A4h thiếu PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A2a chủ quán + PIN đúng + ghi chú + cách → 201, sổ xử lý đúng 1 dòng của báo đó  — HTTP 404 · -1 dòng
+  ✓ A3 dòng tiền gốc, phiên, đơn, ví, sổ ví y nguyên sau khi đánh dấu (băm 5 bảng)
+  ✗ A2b dòng sang nhóm ĐÃ XỬ LÝ kèm người · lúc · cách · ghi chú; không còn ở ĐỎ; kết quả ngày hết ĐỎ vì nó  — nhóm do · {} · đỏ 1 → 1
+  ✗ A2c danh sách cách xử lý do máy chủ trả (một nguồn cho màn): đúng 4 cách
+  ✗ A10a dòng ĐÃ XỬ LÝ không còn nút "Xác nhận tay → tạo đơn" (xac_nhan_tay)
+  ✗ E1a ngày / tuần / tháng chứa ngày báo: CÙNG nhóm ở cả ba kỳ — trước ĐỎ, sau ĐÃ XỬ LÝ  — do,do,do → do,do,do
+  ✓ E1b mọi số tiền của ba kỳ (két, CK, ví, điểm, hoàn…) giống hệt trước / sau đánh dấu
+  ✗ A5a bấm "Đã xử lý" lần hai → 409 TIEN_VE_DA_XU_LY, không ghi gì  — HTTP 404
+  ✗ A5b hai người cùng bấm "Đã xử lý" một dòng → đúng một 201 + một 409 TIEN_VE_DA_XU_LY, MỘT dòng sổ  — HTTP 404 / HTTP 404 · -1 dòng
+  ✗ A12a báo tiền về của phiên đã "Đã xử lý" → xác nhận tay tạo đơn bị chặn 409 TIEN_VE_DA_XU_LY, không có đơn  — HTTP 200
+  ✗ A6a mở lại sai PIN → 400 PIN_CHU_QUAN_SAI, không ghi gì  — HTTP 404
+  ✗ A6b mở lại thiếu ghi chú → 400 CAN_LY_DO, không ghi gì  — HTTP 404
+  ✗ A6c nhân viên mở lại → 403, không ghi gì  — HTTP 404
+  ✗ A6d hành động lạ → 400 TIEN_VE_HANH_DONG_SAI, không ghi gì  — HTTP 404
+  ✗ A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người>" + lý do; sổ 2 dòng xu_ly, mo_lai; nút xác nhận tay trở lại (A10b)  — HTTP 404 · nhóm can_xem
+  ✗ A6f mở lại dòng CHƯA xử lý → 409 TIEN_VE_CHUA_XU_LY, không ghi gì  — HTTP 404
+  ✗ A12b (K5) đã mở lại → xác nhận tay tạo đơn chạy như cũ (200, phiên có đơn)  — HTTP 409 · PHIEN_DA_CHOT
+  ✗ A6g (K5) đánh dấu lại sau mở lại được — cả dòng CẦN XEM (đã xác nhận tay) — sổ 3 dòng, nhóm ĐÃ XỬ LÝ  — HTTP 404 · can_xem
+  ✗ A7a báo đã khớp đơn (ket_qua khop) không phải dòng tiền về không tạo đơn → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A7b mã báo không có → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A7c mã báo không phải số → 404 TIEN_VE_KHONG_CO, không ghi gì  — HTTP 404
+  ✗ A8a payOS chua_khop → nhóm do, có su_kien  — do · payOS mã 900001: về 15.000đ chưa khớp đơn — tiền về sau khi QR hết hạn (báo #4)
+  ✗ A8a Tingee chua_khop → nhóm do, có su_kien
+  ✗ A8a Tingee khong_phien → nhóm can_xem, có su_kien
+  ✗ A8a tay:<phiên> HOÀN TIỀN TAY → nhóm do, có su_kien  — do · payOS mã 900002: về 18.000đ chưa khớp đơn — Hết hàng: Trà — xác nhận tay, …
+  ✗ A8b đánh dấu được dòng của MỌI nguồn (payOS · Tingee · tay:, cả CẦN XEM) → tất cả vào ĐÃ XỬ LÝ  — 404,404,404,404 · do,do,can_xem,do
+  ✓ A9 dòng ĐỎ "phiên ghi tiền vượt số khoản" KHÔNG có su_kien (không nút Đã xử lý — Q5)
+
+[B] "Đã nạp vào tài khoản khách" khi máy đã tự cộng ví — chỉ ghi nhận, không cộng lần hai
+  ✗ B1 dòng vao_vi (CẦN XEM) đánh dấu "Đã nạp vào tài khoản khách" → 201; số dư ví 40.000 và số dòng sổ ví KHÔNG đổi  — HTTP 404 · 40000,1 → 40000,1
+
+[C] ô "điểm trừ" tách: trừ do huỷ / hoàn đơn · trừ do đổi quà (tổng không đổi)
+  ✗ C1 tháng 03.2027: huỷ đơn 5 điểm + đổi quà 20 điểm → trừ do huỷ / hoàn 5 · trừ do đổi quà 20 · tổng trừ 25 · cộng 30 (số tính tay)  — {"cong":30,"tru":25}
+  ✗ C2 màn Đối soát (tháng) vẽ hai dòng: "trừ do huỷ / hoàn đơn" ← diem.tru_huy, "trừ do đổi quà" ← diem.tru_doi_qua
+  ✗ C3 doiSoat.js: chú thích cũ "chủ quán chốt giữ floor(total/per)" đã sửa (I8 tính theo tiền thật — DIEM-THAT-1)
+
+[A11] màn Đối soát (đọc mã nguồn client/src)
+  ✗ A11a nhóm thứ tư ['da_xu_ly', 'ĐÃ XỬ LÝ …'] trong danh sách nhóm
+  ✗ A11b dòng đã xử lý hiện "Đã xử lý bởi {…nguoi} lúc {…luc} — {…cach_ten} — {…ghi_chu}"
+  ✗ A11c nút chỉ khi có su_kien VÀ quyền Chỉnh số dư (hasPermission('adjust_balance')); chữ nút Đã xử lý / Mở lại
+  ✗ A11d ô PIN kiểu password, gửi tới /reports/doi-soat/xu-ly, chọn cách từ kq.cach_xu_ly (máy chủ)
+
+[D] P25 — đối soát ví không đẻ ví 0đ cho khách chưa có ví
+  ✗ D1 khách chỉ có nợ / khách chưa có gì → /wallets/:sdt/reconcile 200, KHÔNG tạo dòng pos_wallets  — HTTP 200 / HTTP 200 · ví true / true
+  ✗ D2 /reconcile-all: khách sổ = 0 không ví → không tạo ví; lần chạy thứ hai không "sửa" ví nào (fixed 0 — không đếm khách đó)  — HTTP 200 · ví true · lần 2 fixed 0
+  ✓ D3 (K5) ví lệch → sửa về tổng sổ 50.000 như cũ; chưa có ví mà sổ 7.000 → vẫn tạo ví đúng 7.000 (Q4)
+
+DOISOAT-XULY-1: 4 đạt · 43 hỏng
+(4 ca xanh trên gốc là ca K5 / bất biến "không đổi" — A3, E1b, A9, D3 — đúng ý: chúng khoá luồng không được bị phá.)
+
+Lượt cổng A11 (cả cây commit 347e83a + bài thử hiện tại): python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a → thoát 1,
+6 dòng đầu ✗ A1 · A4a · A4b · A4c · A4d · A4e (… +38 dòng) — cùng 43 ca hỏng như trên.
+
+(Số 47 / 43 ở trên là bản bài thử TRƯỚC soát vòng 1 — đã thay bằng bản dưới.)
+
+── Soát vòng 1: bài thử đổi (vẽ thật màn thay dò chuỗi; thêm A4i, A11e–g, A12c–e) → chạy lại trên gốc và trên code đã vá (cổng A16) ──
+Cây gốc 347e83a (git archive) + bài thử hiện tại (HEAD 2cb366e): node <cây gốc>/cong_cu/thu_DOISOATXULY1.js
+  ✓ A3 · ✓ E1b · ✓ A12e (đối chứng: phiên CHƯA xử lý + hết hàng → hoàn tay như cũ) · ✓ A9 · ✓ D3 — 5 ca K5 / "không đổi"
+  DOISOAT-XULY-1: 5 đạt · 49 hỏng
+  (dot_bien.py --cay-goc 347e83a: thoát 1, 6 dòng đầu ✗ A1 · A4a · A4b · A4c · A4d · A4e, … +44 dòng)
+
+Sau khi vá (HEAD 2cb366e): DOISOAT-XULY-1: 54 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 54
+
+=== KB26 (cong_cu/gia_lap/kich_ban.js, chủ quán thêm vào Phạm vi ở 04392db) — bài sửa vì hành vi đã duyệt đổi (LUAT §6.8) ===
+Cây gốc 347e83a (scratchpad/goc, wallets.js chưa có P25) + kich_ban.js mới (c4c8d71):
+$ node cong_cu/gia_lap/chay.js
+  ✗ KB26 → HTTP: đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25): có ví trước: 0 · HTTP 200 · ví {"balance":0} · sổ 0
+Giả lập: 33 kịch bản · 21 bất biến · KHÔNG ĐẠT (1 lệch)
+$ node cong_cu/thu_gia_lap.js
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 33 kịch bản · 21 bất biến · ĐẠT"  — thoát 1 · Giả lập: 33 kịch bản · 21 bất biến · KHÔNG ĐẠT (1 lệch)
+  ✗ KB26 → HTTP: đối soát khách nợ CHƯA có ví → 200, KHÔNG tạo ví (P25): có ví trước: 0 · HTTP 200 · ví {"balance":0} · sổ 0
+  209 đạt · 1 hỏng
+
+Sau vá (HEAD c4c8d71):
+$ node cong_cu/gia_lap/chay.js
+Giả lập: 33 kịch bản · 21 bất biến · ĐẠT
+$ node cong_cu/thu_gia_lap.js
+  210 đạt · 0 hỏng
+
+SỐ CA cong_cu/gia_lap/chay.js: 33
+SỐ CA cong_cu/thu_gia_lap.js: 210
+
+=== Soát vòng 2 — bài thử thêm A6h (cắt ghi chú 200), A11h / A11i (BẤM thật nút màn), D4 (từng vế P25); A11d bỏ phép dò chuỗi (A11i thay) ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (b8c1337), chạy trong scratchpad/goc:
+$ node cong_cu/thu_DOISOATXULY1.js
+  đạt trên gốc (6): A3, E1b, A12e, A9, D3, D4 — ca bất biến / K5 "phải KHÔNG bị chặn" (D4 = sổ thưởng / quà ≠ 0 vẫn tạo ví — gốc tạo mọi ví),
+  mỗi ca có đột biến riêng bắt (VS-XL-SUAGOC, VS-XL-KYNGAY…, VS-XL-VUOT, VS-P25, VS-P25-THUONG, VS-P25-QUA).
+  ✗ A6h ghi chú dài (282 ký tự sau khi cắt trắng) → lưu ĐÚNG 200 ký tự đầu, không còn khoảng trắng đầu  — 0 ký …
+  ✗ A11h bấm "Đã xử lý" (báo #5) → mở hàng nhập {su_kien 5, xu_ly, trống}; bấm "Mở lại" (báo #6) → {su_kien 6, mo_lai, trống}  — null …
+  ✗ A11i bấm "Ghi" → MỘT lời gọi api.post("/reports/doi-soat/xu-ly", thân đúng hàng nhập); mở lại không gửi cách  — null / null
+DOISOAT-XULY-1: 6 đạt · 52 hỏng
+(python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a — cùng cây, trước khi thêm catch cho A6h: 5 đạt · 41 hỏng; khối A dừng ở A6h → đã sửa)
+
+Sau vá (HEAD b8c1337):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 58 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 58 đạt · 0 hỏng
+TỔNG: 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 58
+
+=== Soát vòng 3 — thêm A4j (ghi chú đúng ngưỡng 3), A11j (ô chọn cách / ghi chú / PIN), A11k (Thôi, đóng hàng khi máy chủ nhận, giữ hàng khi lỗi), D5 (P25 vế đã có ví + sổ âm) ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (c60a1b0):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a
+   DOISOAT-XULY-1: 7 đạt · 55 hỏng
+  đạt trên gốc (7): A3, E1b, A12e, A9, D3, D4, D5 — ca bất biến / K5 "phải KHÔNG bị chặn" (D5: ví có sẵn sổ 0 → sửa về 0; chưa ví sổ âm → tạo ví — gốc làm
+  đúng cả hai), mỗi ca có đột biến riêng bắt (D5 ← VS-P25-BO-VI, VS-P25-SO-AM).
+  ✗ A4j (K3 ngưỡng · cặp với A4c "  ab ") ghi chú ĐÚNG 3 ký tự sau khi cắt trắng → nhận 201, lưu "abc"  — HT…
+  ✗ A11j hàng nhập: chọn cách → chỉ đổi `cach`; gõ ghi chú → chỉ đổi `ghi_chu`; gõ PIN → chỉ đổi `pin` …
+  ✗ A11k "Thôi" → đóng hàng nhập (đặt null); "Ghi" máy chủ nhận → đóng hàng; máy chủ báo lỗi → GIỮ hà…
+
+Sau vá (HEAD cc0c814):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 62 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 62 đạt · 0 hỏng
+TỔNG: 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 62
+
+=== Vòng sửa 4 (chủ quán duyệt 20.12 18:55) — thêm A13a–b (sổ đã xử lý: không khôi phục bằng file · ghi chú làm mờ khi xoá tài khoản), A5b đua TẤT ĐỊNH
+    (người 2 ghi xen giữa lúc người 1 đã kiểm xong và câu ghi của người 1), A6e khoá chữ "lúc <giờ>" của dòng mở lại ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (17e431f):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_DOISOATXULY1.js
+== CÂY GỐC 347e83a · cong_cu/thu_DOISOATXULY1.js: thoát 1
+   DOISOAT-XULY-1: 7 đạt · 57 hỏng
+  đạt trên gốc (7, cùng 7 ca như vòng 3): A3, E1b, A12e, A9, D3, D4, D5 (chạy bài hiện tại với --may-chu bản chép cây gốc trong nháp, liệt kê dòng ✓).
+  ✗ A5b hai người cùng bấm "Đã xử lý" một dòng — người 2 ghi XEN GIỮA lúc người 1 đã kiểm xong và câu ghi của …
+  ✗ A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người> lúc <giờ của dòng mở lại>: <lý …
+  ✗ A13a pos_tien_ve_xu_ly nằm trong danh sách KHÔNG khôi phục bằng file (backup.js BANG_KHONG_KHOI_PHUC — sổ chỉ thêm)
+  ✗ A13b pos_tien_ve_xu_ly: ['ghi_chu'] nằm trong danh sách chữ tự do làm mờ khi khách xoá tài khoản (xoaTaiKhoan.js CHU_TU_DO)
+
+Sau vá (HEAD 79aacd3 — không đổi code chạy thật ở vòng 4):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 64 đạt · 0 hỏng
+TỔNG: 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0
+  mới / sửa ở vòng 4 (cột "ĐỎ" = MỌI ca đỏ): VS-XL-DUA → A5b · VS-XL-MOLAI-LUC → A6e · BV-KKP → A13a · BV-CTD → A13b · VS-XL-XNT-NGOAI-GD → A12c (chỉ một ca)
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
+Chạy lại sau khi sửa CHÚ THÍCH đầu bài (0a53f6d — không đổi phép nào):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_DOISOATXULY1.js
+   DOISOAT-XULY-1: 7 đạt · 57 hỏng
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
+
+## GỘP (chat POS bàn 52, 21.12.2026) — ghép main 2be43895 (#254 KHOIPHUC-1b)
+Xung đột doiSoat.js: main gom phép thêm vào PHEP_THEM / chayPhepThem (dùng chung màn Đối soát + kiểm sổ khôi phục lechToanSo). Ghép: chayPhepThem mang
+cờ `!!d.xu_ly` + chép su_kien / xu_ly / xac_nhan_tay; lechToanSo có nhóm da_xu_ly và truyền daXuLy (luật phiếu: MỘT vị từ cho mọi nơi đọc nhóm ĐỎ).
+Ca mới R2x ở cong_cu/thu_KHOIPHUC1b.js — ĐỎ trên bản ghép tự động (lambda lechToanSo bỏ daXuLy), XANH sau sửa:
+$ node cong_cu/thu_KHOIPHUC1b.js --may-chu <bản sao server: lechToanSo bỏ daXuLy>
+  ✗ R2x … — trước: đỏ 1 · sau đánh dấu: đỏ 1 · đã xử lý 0
+  21 đạt · 1 hỏng
+$ node cong_cu/thu_KHOIPHUC1b.js
+  ✓ R2x …
+  22 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOIPHUC1b.js: 22
+$ node cong_cu/thu_DOISOATXULY1.js   (sau ghép — C3 đỏ lúc đầu vì lấy nhầm chú thích D2 của main; đã giữ chú thích đã sửa của việc)
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64

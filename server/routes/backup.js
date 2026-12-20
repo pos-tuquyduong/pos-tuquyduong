@@ -136,6 +136,7 @@ const BACKUP_TABLES = [
   { name: 'pos_phien_thanh_toan', label: 'Phiên thanh toán', key: 'id' },   // P3
   { name: 'pos_chong_trung', label: 'Mã lượt bấm ghi tiền', key: 'ma' },   // CHONG-TRUNG-1 (bước 070): băm thân, không SĐT / PIN
   { name: 'pos_payos_su_kien', label: 'Báo tiền về payOS', key: 'id' },     // P3
+  { name: 'pos_tien_ve_xu_ly', label: 'Sổ đã xử lý tiền về (Đối soát)', key: 'id' },   // DOISOAT-XULY-1 (bước 100)
   { name: 'pos_nhat_ky_pin', label: 'Nhật ký PIN khách', key: 'id' },       // P3
   { name: 'pos_danh_gia_moi', label: 'Đánh giá Google - Lời mời', key: 'id' },   // DANH-GIA-1: bảng của bước 063
   { name: 'pos_don_app', label: 'Đơn từ App KH', key: 'id' },               // SAOLUU-2: bảng của KH-MUA-1 (bước 006) — chưa có thì bangDangCo bỏ qua
@@ -246,6 +247,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_don_app',   // SAOLUU-2: đơn từ App KH gắn với đơn / phiên thanh toán
   'pos_so_hoa_don',   // CK-NOIDUNG-1: khôi phục sổ số cũ sẽ cấp lại số đã dùng
   'pos_doi_soat_ghi',   // chủ quán 01.11: sổ két / sao kê là sổ tiền — không ghi đè bằng file cũ
+  'pos_tien_ve_xu_ly',   // DOISOAT-XULY-1: file cũ xoá dấu "đã xử lý" (dòng tiền về đỏ lại) hoặc làm sống dấu đã mở lại — sổ chỉ thêm
   'pos_man_khach_quay', 'pos_man_khach_may',   // MANKHACH-1: ghép máy — khôi phục file cũ làm sống lại màn khách đã thu hồi
   'pos_lenh_in', 'pos_tram_in',   // P17: file cũ làm sống lại lệnh 'cho' → trạm in lại tờ đã in (trái luật 5); khoá trạm không đi qua file
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm — ghi đè bằng file cũ làm mất dấu ai đã sửa
@@ -275,6 +277,14 @@ function themTrangMeta(wb, bang) {
 // PIN chủ quán (tệp không mang PIN mới), máy nhận thông báo khách / nhân viên (tệp không mang khoá máy), ghép màn khách, trạm in + lệnh in (luật 5).
 const LUON_BO_SO_TIEN = ['pos_pin_chu_quan', 'tb_thiet_bi', 'nv_tb_may', 'pos_man_khach_quay', 'pos_man_khach_may', 'pos_tram_in', 'pos_lenh_in'];
 const BANG_TIEN_CHEP = BANG_KHONG_KHOI_PHUC.filter((b) => !LUON_BO_SO_TIEN.includes(b));
+// KHOIPHUC-1b (chủ quán Q3 a): sau khôi phục sổ tiền, mã khách mới bắt đầu cách mã lớn nhất của tệp chừng này — khách tạo trên máy cũ SAU giờ sao
+// lưu (không có trong tệp) mang mã nằm trong khoảng đó, token App còn trên điện thoại họ không trỏ sang một khách mới của máy này.
+const KHOANG_MA_SAU_KHOI_PHUC = 1000000;
+async function dayMaKhach(tx) {
+  const r = await tx.run(`UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM pos_customers)) + ? WHERE name = 'pos_customers'`,
+    [KHOANG_MA_SAU_KHOI_PHUC]);
+  if (!r.changes) await tx.run("INSERT INTO sqlite_sequence (name, seq) SELECT 'pos_customers', COALESCE(MAX(id), 0) + ? FROM pos_customers", [KHOANG_MA_SAU_KHOI_PHUC]);
+}
 
 /** P26d — MỘT vị từ cho xem trước và khôi phục (Q7d): các trang tiền CÓ DÒNG của tệp. Rỗng → khôi phục danh mục như cũ; có → chế độ sổ tiền. */
 const trangTien = (wb) => wb.SheetNames.filter((s) => BANG_KHONG_KHOI_PHUC.includes(BACKUP_TABLES.find((t) => tenTrang(t) === s)?.name)
@@ -635,6 +645,7 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
         sauKhi: async (tx, bang) => {
           await chayLaiAnDanh(tx, bang);
           if (soTien) {   // kiểm sổ SAU khi chép, TRƯỚC commit: ĐỎ → ném → rollback; rồi MỘT dòng nhật ký
+            await dayMaKhach(tx);
             soSach = await kiemSo(tx);
             const tt = tomTat(keHoach, wb);
             const lech = soSach.cu.length || soSach.can_xem.length ? ` · lệch cũ ${soSach.cu.length}, cần xem ${soSach.can_xem.length}` : '';

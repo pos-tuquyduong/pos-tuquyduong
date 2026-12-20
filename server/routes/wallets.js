@@ -322,6 +322,11 @@ async function reconcileWallet(phone) {
     const quaSum = Number(row?.qua_sum || 0);   // VI-QUA-1: ngăn quà := tổng phần quà của cùng các dòng (hạn giữ nguyên)
     const wallet = await tx.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [phone]);
     const before = wallet ? wallet.balance : null;
+    // P25 (DOISOAT-XULY-1): chưa có ví mà sổ / thưởng / quà đều 0 (khách chỉ có nợ, khách trắng) → không đẻ ví 0đ. Cả ba cặp trước / sau null →
+    // /reconcile-all không đếm là "đã sửa". Chưa có ví mà sổ ≠ 0 → vẫn tạo như cũ (chủ quán Q4).
+    if (!wallet && !Number(ledgerSum) && !thuongSum && !quaSum) {
+      return { phone, balance_before: null, balance_after: null, ledger_sum: 0, thuong_before: null, thuong_after: null, qua_before: null, qua_after: null };
+    }
     if (wallet) {
       await tx.run(`UPDATE pos_wallets SET balance = ?, thuong = ?, qua = ?, updated_at = ? WHERE phone = ?`,
         [ledgerSum, thuongSum, quaSum, getNow(), phone]);

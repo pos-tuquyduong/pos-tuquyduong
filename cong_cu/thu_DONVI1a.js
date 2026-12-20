@@ -589,6 +589,12 @@ async function main() {
       gan.length === 1 && gan[0][0].startsWith("app.use('/api/pos/ho', require('./ho/duong'));") && iSpa > gan[0][1], js(gan.map(([d, i]) => `${i}: ${d.slice(0, 60)}`)) + ` · SPA ${iSpa}`);
 
     // G10 — máy TRỐNG nhận "Sao lưu toàn bộ" (chế độ sổ tiền, KHOIPHUC-1): lịch / hộ mặc định của quán phải về theo tệp cùng bảng hộ
+    // KHOIPHUC-1b (chủ quán Q2 a): khôi phục chặn mọi dòng ĐỎ của Đối soát. Dữ liệu thử phần D để lại một báo tiền về CK "chưa khớp đơn" (ĐỎ) →
+    // tệp có dòng đó phải bị chặn (G10a); G10 khôi phục tệp xuất SAU khi gỡ báo đó (gỡ cả trong máy — bảng báo tiền không thuộc phần xoá dưới).
+    imLang();
+    const xDo = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + tkChu } }).finally(noiLai);
+    const thoDo = xDo.status === 200 ? Buffer.from(await xDo.arrayBuffer()) : null;
+    const goBao = await db.run("DELETE FROM pos_payos_su_kien WHERE ket_qua = 'chua_khop'");
     imLang();
     const x = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + tkChu } }).finally(noiLai);
     const tho = x.status === 200 ? Buffer.from(await x.arrayBuffer()) : null;
@@ -601,6 +607,14 @@ async function main() {
     const hoTruoc = await dem('SELECT COUNT(*) AS n FROM pos_ho_kd');   // đo TRƯỚC khôi phục: máy trống thật không có hộ 2
     await datCaiDat('ho_lich', '[]');
     await datCaiDat('ho_mac_dinh', '1');
+    const fDo = new FormData();
+    fDo.append('file', new Blob([thoDo || Buffer.alloc(0)]), 'POS-backup-toan-bo.xlsx');
+    fDo.append('pin', PIN);
+    const g10a = await goi('POST', '/pos/backup/restore', undefined, tkChu, { tho: fDo });
+    const hoSauChan = await dem('SELECT COUNT(*) AS n FROM pos_ho_kd');
+    k('G10a tệp có báo tiền về CK chưa khớp đơn (ĐỎ ở Đối soát) → khôi phục 400 KHOI_PHUC_SO_LECH, lệch CK, máy vẫn trống (KHOIPHUC-1b Q2 a)',
+      xDo.status === 200 && goBao.changes >= 1 && la(g10a, 400) && g10a.j?.code === 'KHOI_PHUC_SO_LECH' && (g10a.j?.lech || []).some((l) => l.bat_bien === 'CK') && hoSauChan === 0,
+      `HTTP ${xDo.status} · gỡ ${goBao.changes} báo · ${moTa(g10a)} · hộ ${hoSauChan}`);
     const f = new FormData();
     f.append('file', new Blob([tho || Buffer.alloc(0)]), 'POS-backup-toan-bo.xlsx');
     f.append('pin', PIN);
