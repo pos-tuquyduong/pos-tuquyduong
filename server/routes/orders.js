@@ -33,7 +33,7 @@ const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọ
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
 const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
-const { docDotChay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món
+const { docDotNgay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món; DIEM-HESO-3: + đợt nhân điểm (cùng câu)
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
 const { readFlashState } = require("../utils/flashState");
 const { dongTopping, giaBanRieng } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
@@ -49,7 +49,7 @@ const router = express.Router();
 // không bán số lẻ (chủ quán chốt 14.10). Chuỗi số nguyên ("2", " 5") vẫn nhận vì màn hình / bài thử cũ có gửi chuỗi.
 const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
-const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
+const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
 const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
@@ -552,7 +552,7 @@ async function taoDonGoc(req, res, phien = null) {
         from_package: !!item.from_package,
         is_special_group: !!product.is_special_group,
         note: item.note ? String(item.note).trim().slice(0, 200) : null,
-        tich_diem: batDiem(product) ? heSoMon(product) : 0,   // DIEM-MON-1: cờ món LÚC BÁN; DIEM-HESO-2: bật = hệ số món lúc bán (1 … 5)
+        tich_diem: batDiem(product) ? heSoMon(product) : 0,   // DIEM-MON-1: cờ món LÚC BÁN; DIEM-HESO-2: bật = hệ số món lúc bán (DIEM-HESO-3: 1 … 10 bậc 0,5; đợt áp sau)
       });
       // TOPPING-1: topping của ly → dòng riêng ngay sau dòng cha, giá tra ở DB (không tin giá màn gửi), kiểm danh sách của món + số phần.
       const tp = await dongTopping(queryOne, { cha: product, ds: item.topping, sl, viTri: orderItems.length - 1, batDiem });
@@ -807,7 +807,11 @@ async function taoDonGoc(req, res, phien = null) {
     }
     const tiLeKhach = (it) => (tier && !khongGiam(it) ? tiLeHangMon(tier, it.is_special_group) : 0); // KH-API-2: cùng hàm với /api/kh/menu (kẹp 0–90)
     // GIAM-DOT-1: đợt đang chạy theo kênh của đơn (App chỉ khi phiên App) + ngày VN (phiên: ngày TẠO phiên — Q3). Đọc hỏng → ném (đơn 500, không bán sai giá).
-    const dotMon = await docDotChay({ query }, String(phien?.taoLuc || getNow()).slice(0, 10), phien?.kenh === "app" ? "app" : "quay");
+    const dotNgay = await docDotNgay({ query }, String(phien?.taoLuc || getNow()).slice(0, 10), phien?.kenh === "app" ? "app" : "quay");
+    const dotMon = dotNgay.gia;
+    // DIEM-HESO-3 (chủ quán 20.12, 4A): đợt nhân điểm cùng ngày / kênh → hệ số dòng = số LỚN hơn giữa hệ số món và k (không nhân dồn); dòng tắt điểm giữ 0.
+    // MỘT vòng cho mọi dòng món / topping (product_id > 0); dòng gói / thẻ / nạp (product_id âm) giữ nguyên. Đợt không vào bản đồ giá.
+    for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(it.tich_diem, dotNgay.diem.get(Number(it.product_id))?.he_so);
     const dotCua = (it) => dotMon.get(Number(it.product_id)) || null;   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
 
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===

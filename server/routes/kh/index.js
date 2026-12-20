@@ -93,6 +93,9 @@ const monKhach = (p, dsHang, nc, gv = null, sap = null) => ({
   gia_hang: giaCacHang(p.price, p.is_special_group, dsHang, p.dot),
   ...dotKhach(p), uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap(p, sap),
   he_so_diem: batDiem(p) ? heSoMon(p) : 1,   // DIEM-HESO-2 (v64, chủ quán duyệt Q3): món tắt tích điểm → 1 (không hứa điểm); số thật ở diem_du_kien của báo giá
+  // DIEM-HESO-3 (v65): he_so_diem có thể lẻ (bậc 0,5, tới 10); nhan_diem_dot = { he_so, den } khi món đang trong đợt nhân điểm kênh App hôm nay và
+  // k LỚN hơn he_so_diem (lúc bán lấy số lớn hơn — không cộng hai số); món tắt điểm / không đợt / k ≤ hệ số món → null.
+  nhan_diem_dot: batDiem(p) && p.dot_diem && p.dot_diem.he_so > heSoMon(p) ? { he_so: p.dot_diem.he_so, den: p.dot_diem.den } : null,
   // CO-LY-1: món nhiều cỡ → co[] (gốc đầu; gia / gia_hang theo cỡ — gia_hang tính cả đợt GIAM-DOT-1 như món, ghép 11.12); món một cỡ → null. Hệ số nguyên liệu KHÔNG ra App (menu quầy đã bỏ).
   // KH-CO-2 (v56): uu_dai của cỡ = CÙNG hàm uuDaiKhach với giá cỡ (đơn tính cỡ trên unit_price = giá cỡ) — gồm Giờ vàng đang chạy, gia_hang thì không.
   co: p.co ? p.co.map((c) => ({ ma: c.ma, ten: c.ten, ten_ngan: c.ten_ngan, gia: c.gia, gia_hang: giaCacHang(c.gia, p.is_special_group, dsHang, p.dot),

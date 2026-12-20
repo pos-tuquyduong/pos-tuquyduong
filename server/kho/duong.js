@@ -143,9 +143,12 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
 
 // ── Sản phẩm & công thức ──
 // ANH-MON-1: kèm đường dẫn ảnh từng món (màn Sản phẩm hiện / tải / xoá ảnh)
+// DIEM-HESO-3: tien_moi_diem = "Bao nhiêu tiền = 1 điểm" đang cài (cùng luật đọc với orders.js docCauHinhDiem) — màn Món hiện dòng tính sẵn; sai / thiếu → null
 router.get('/san-pham', QUAN_LY, doc(async () => {
-  const [kq, anh, donVi] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl)]);
-  return { ...kq, don_vi_ban: donVi, san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
+  const [kq, anh, donVi, per] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl),
+    csdl.queryOne("SELECT value FROM pos_settings WHERE key = 'loyalty_earn_per_amount'")]);
+  const moi = parseInt(per?.value, 10);
+  return { ...kq, don_vi_ban: donVi, tien_moi_diem: Number.isFinite(moi) && moi >= 1 ? moi : null, san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
 }));
 
 /** Triển khai công thức ra nguyên liệu cho N phần (tinh.trienKhai). `dong` = công thức ĐANG SỬA (chưa lưu) — KHO-MON-1 C6; không có = công thức đã lưu. */

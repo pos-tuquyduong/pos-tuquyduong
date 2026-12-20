@@ -9,7 +9,7 @@ const express = require('express');
 const { query, queryOne } = require('../database');
 const { authenticate } = require('../middleware/auth');
 const { getNow, soHdCuaMa } = require('../utils/helpers');   // số in to trên bill = so_hd của cửa App (một hàm)
-const { tienTinhDiem } = require('../utils/diemThat');
+const { tienTinhDiem, heSoDong } = require('../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem, heSoNhapMa } = require('./signup-codes');
 const { hetHanMa, conHanMa } = require('../utils/maBill');   // LAM-TRON-1b
@@ -120,7 +120,7 @@ function tinhGiam(o) {
 /** Dữ liệu hoá đơn của MỘT đơn (dòng pos_orders). Quầy (GET /:id) và App KH (utils/dongHoaDon.js) cùng gọi hàm này. */
 async function dungHoaDon(o) {
   const st = {};
-  for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('store_name','store_address','store_phone')")) st[r.key] = r.value;
+  for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('store_name','store_address','store_phone','loyalty_enabled')")) st[r.key] = r.value;
   const items = await query('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [o.id]);
   const gocTong = so(o.subtotal);
   const tongDon = so(o.total);
@@ -145,6 +145,8 @@ async function dungHoaDon(o) {
   const dot = tongTheoDot(items);
   const dk = await laDonKenh({ queryOne }, o.id);   // KENH-1a: khối `kenh` CHỈ có ở đơn sàn — đơn khác (và App KH) giữ y bố cục cũ
   const lamTron = await dungLamTron(o);   // LAM-TRON-1: khối `lam_tron` CHỈ khi đơn có làm tròn tiền mặt
+  // DIEM-HESO-3 (5B): nhãn ×k cạnh tên món CHỈ khi đơn có tích điểm — tích điểm bật, không Giờ vàng / Flash (0 điểm), không đơn sàn; dòng hệ số lúc bán > 1
+  const inHeSo = (st.loyalty_enabled === 'true' || st.loyalty_enabled === '1') && !so(o.flash_discount) && !dk;
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -164,6 +166,7 @@ async function dungHoaDon(o) {
         so_luong: sl, ten: m.product_name, ghi_chu: m.notes || '', gia_goc: goc, gia_hang: hang,
         thanh_tien_goc: goc * sl, thanh_tien: (hang ?? goc) * sl,
         ...(cha >= 0 ? { topping_cua: cha, so_phan: Math.round(sl / Math.max(1, so(items[cha].quantity))) } : {}),
+        ...(inHeSo && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),   // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem
       };
     }),
     tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
