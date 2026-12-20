@@ -255,3 +255,127 @@ BÀI HỌC:
 
 Bằng chứng đỏ của ca thêm: `bang_chung_do.txt` mục "Vòng sửa 1" — gốc 10 đạt · 68 hỏng; code TRƯỚC vòng sửa 83 · 6 (đúng 6 ca của 6 chỗ sửa: B1c B5 K0b K0c K2b D15b);
 sau vá 89 · 0. Ca xanh trên gốc trong số ca thêm: D1e (luồng hợp lệ K5), P4b · P4c (khoá luật cũ; phần ×1,5 của phép trừ có P3 đỏ trên gốc).
+
+## Soát độc lập (`/ra-soat`) — lần 2 (20.12.2026, mốc `29d03e1^..8c9ec7d3`) — chép nguyên báo cáo
+
+Mình soát lại cả nhánh DIEM-HESO-3 trên code thật, chỉ chạy `dot_bien.py --liet-ke`, không chạy bài thử. Mình không thấy lỗi tính điểm hay tiền nào. Các chỗ vòng sửa 1 ghi đã làm đều có trong code, có ca thử kèm đột biến. Cách số tay trong tên ca đều khớp khi mình tính lại. Mình vẫn chấm KHÔNG ĐẠT vì 5 lỗi nhẹ về hồ sơ, quy trình và bằng chứng, cộng một chỗ thiếu ca thử. Đáng kể nhất: kết quả cổng PR vẫn chưa ghi, kế hoạch vẫn hứa vài ca không có trong bài, và bộ đột biến chỉ canh một trong ba vế của vị từ mới. Tất cả sửa được ngay trong phiếu, không cần chủ quán quyết.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. viec/DIEM-HESO-3/trang_thai.md:247 (bảng Vòng sửa 1, dòng "Lỗi 4") hứa "cổng ở cuối", nhưng mục Kiểm (:100–110) không có
+   kết quả `node tu_chay/cong.js chay`. grep "cong.js" trong trang_thai chỉ ra các dòng chép báo cáo soát 1. LUAT §6.3 bắt ghi
+   trước khi báo xong — lỗi 4 của soát 1 mới sửa một nửa — K6 — NHẸ (quy trình).
+
+2. Vị từ "công tắc tích điểm đang bật" bị CHÉP, không gom một hàm (LUAT §2 "Một quy tắc — một hàm"; K4 BAN-HANG-1):
+   · server/routes/orders.js:69 docCauHinhDiem (`=== 'true'` + per ≥ 1)
+   · server/routes/hoaDon.js:152 inHeSo (`st.loyalty_enabled === 'true'`, chép lại ở vòng 1)
+   · server/kho/duong.js:150–153 (chép lại lần thứ ba ở vòng 1)
+   · server/utils/nhanDiem.js:33 dùng luật KHÁC (nhận cả '1').
+   Hệ quả nếu công tắc lưu '1': cùng một tờ bill vẫn in "MÃ NHẬN ĐIỂM +N điểm" (tinhDiemNhanMa nhận '1') nhưng KHÔNG in nhãn ×k (B1c khoá đúng chiều này).
+   `loaiDonTichDiem` (server/utils/diemThat.js:39) cũng chưa phải "MỘT vị từ" như chú thích :37 nói: còn ba chỗ tự viết điều kiện "đơn có tích điểm"
+   — orders.js:1764 (thu nợ: `!(flash_discount > 0)`), nhanDiem.js:30 (mã bill: kiểm Flash riêng), orders.js:1522 (phát mã bill: `!goiNap && !giftBan`).
+   Hôm nay cả ba cho cùng kết quả (nạp / gift không ghi nợ, không có mã bill), nên không sai số điểm.
+   Trang_thai ghi việc gom là Phát hiện "ngoài mục tiêu", nhưng chính vòng 1 lại đẻ thêm hai bản chép — K4 — NHẸ (không đổi số điểm).
+
+3. viec/DIEM-HESO-3/dot_bien.py: chỉ có VS-LOAI-DON-FLASH cho vị từ chung mới (diemThat.js:39). Hai vế `nap`, `gift` (dời từ orders.js donCoDiem
+   sang đây) KHÔNG còn đột biến nào chạy được: BV-DU-KIEN-NAP / BV-DU-KIEN-GIFT của viec/DIEM-HESO-2/dot_bien.py:62–63 neo vào dòng donCoDiem cũ, nay đã
+   HỎNG (trang_thai tự đo). Hành vi vẫn có bài canh (thu_DIEMHESO2.js:356 A2 "nạp → 0", :365 A2b "gift → 0"). Nhưng KHUON bổ sung 11.11 (VI-ME-1)
+   bắt "chặn ở máy chủ phải có đột biến cho TỪNG vế kiểm". dot_bien.py nằm trong Phạm vi, thêm VS-LOAI-DON-NAP / -GIFT nhắm A2 / A2b của
+   thu_DIEMHESO2 được ngay — K3 (TU-CHAY-5) — NHẸ (vùng điểm, thiếu bằng chứng, không thấy sai).
+
+4. viec/DIEM-HESO-3/trang_thai.md:262 và bang_chung_do.txt mục (a) ghi "Ca XANH trên gốc trong số ca thêm: D1e · P4b · P4c". Thiếu B1c và B5:
+   hai ca này kiểm VẮNG khoá he_so_diem, mà gốc chưa trả khoá đó nên cả hai xanh trên gốc.
+   Đếm lại: gốc 10 đạt = 5 ca cũ (D2b P3 P9 P7 B1b) + 5 ca mới (D1e P4b P4c B1c B5).
+   Hai ca này chỉ đỏ trên code TRƯỚC vòng sửa (mục b), vẫn hợp lệ theo A16, nhưng câu trong hồ sơ sai số — K1 — NHẸ.
+
+5. viec/DIEM-HESO-3/ke_hoach.md mục 4–6 vẫn hứa ca / đột biến không có, hoặc mang nghĩa khác — cùng khuôn lỗi 1 soát lần 1:
+   · :133 T20 "T20a · T20b" — bài chỉ có T20 (thu_DIEMHESO3.js:285)
+   · :136 T22 "O1 · O2" — không có O2
+   · :115 T6 "VS-flash-co-diem", :125 T15 "VS-he-so-nguyen" — VS-HE-SO-NGUYEN đột biến tienHangDiem, không đột biến cửa sửa món
+   · :135 T21 "(khoá sẵn ở thu_P3)"
+   · :150 P5 "orders.js:1690" — thực tế là đầu chú thích pay-debt, chỗ cộng điểm ở :1764
+   · mục 6 :169 "Đơn chỉ gói / thẻ / nạp: không đổi (L6, P1)" — L6 là ca topping, P1 nay là đơn App
+   Mục 14 và mục "Cập nhật sau soát lần 1" không đính chính các dòng này — K1 — NHẸ.
+
+6. Thiếu khoá cho một dòng của Bảng tình huống phiếu: "Hoàn một phần, huỷ đơn SAU khi chủ quán đã đổi hệ số / đợt đã hết".
+   Chỉ đền có đổi hệ số giữa lúc bán và lúc trả lại (P3, thu_DIEMHESO3.js:432–437). P4 (:438) và P9 (:443) bán rồi trả lại liền, không đổi gì ở giữa.
+   Không ca nào hoàn / huỷ một đơn bán TRONG đợt sau khi đợt đã tắt. ke_hoach :121 T10 ghi "P3 · P4" như đã khoá.
+   Code đọc tich_diem / tien_hang_diem đã lưu (diemThat.js tienHoanTinhDiem; huỷ trừ tổng điểm đơn) nên mình tin là đúng — K3 (thiếu khoá) — NHẸ.
+
+NGHI NGỜ:
+- HOP_DONG_API_KH.md "Ghi chú v65" hứa `GET /don/:ma → hoa_don[]` có "×1,5" trong `trai`, nhưng không ca nào gọi cửa App này. Chỉ suy ra được vì
+  utils/dongHoaDon.js:61 gọi cùng dungHoaDon.
+- Nhãn ×k vẫn in trên tờ của đơn sẽ không ra điểm thật: đơn trả hết bằng quà chào mừng (tienTraDon trừ qua_amount), đơn đã huỷ khi in lại.
+  Chỉ là chữ in; phiếu 5B không nêu hai trường hợp này.
+- T21b (thu_DIEMHESO3.js:661–666) khoá luôn chuyện lỗi ghi điểm thì đơn hoàn tất mà mất điểm im lặng (luật LOY-1 có sẵn, orders.js:1453–1465).
+  Phiếu ghi "(một giao dịch)"; điểm đúng là ghi trong cùng giao dịch nhưng lỗi bị nuốt. Không phải hồi quy của việc này.
+- Dòng Đối soát diem_he_so (utils/doiSoat.js:230–235) lấy giá dot_unit_price/unit_price (bỏ qua giá hạng) và "tiền mỗi điểm" HIỆN TẠI. Đã ghi "ước", chấp nhận được.
+
+K4 — đã đếm:
+- docDotNgay: 2 chỗ gọi (orders.js:810, products.js:72), cả hai đã đổi; grep docDotChay trong server, cong_cu, client/src = 0 chỗ.
+- Ghi tich_diem lúc bán:
+  · orders.js:555 (món), topping.js:78 (topping): đợt áp một vòng ở orders.js:814 cho mọi dòng product_id > 0.
+  · gói :589 / thẻ :625: giữ 1.
+  · nạp / gift: NULL — đơn riêng, kiểm ở orders.js:295 và :308.
+  · sàn: kenh/duLieu.js:74, 80 giữ 0.
+- Đọc trực tiếp pos_dot_giam ngoài utils/dotGiam.js: chỉ routes/dotGiam.js:44 (cổng quyền) và backup.js:96 — đợt điểm không lọt vào giá.
+- So sánh tich_diem dạng số nguyên: chỉ bat_bien.js:195 (= 0) và :203, đã đổi sang bậc 0,5.
+- "Đơn có tích điểm": 2 chỗ dùng vị từ chung, 3 chỗ tự viết (xem lỗi 2).
+
+K5 — luồng hợp lệ, không thấy chặn oan:
+- Bill: đơn có SĐT (B1), không SĐT (B4), in lại (P6), topping ×k (thu_HD1 G86). Dòng 0đ lấy từ gói (B5), Giờ vàng, tắt điểm (B1b) không có nhãn — đúng.
+- Kho: quán bật / tắt điểm (K0, K0b); món tắt / bật (K0c); món mới (sp null) vẫn hiện dòng tính sẵn. Màn không gửi tich_diem về (oCua không có khoá này).
+- PUT đợt:
+  · Chủ quán sửa / tắt đợt điểm: D4b, D9, T20.
+  · Quản lý sửa / tắt đợt GIẢM: D1e, kèm đột biến BV-DOT-QL-SUA-GIAM.
+  · Quản lý chạm đợt điểm → 403 (D1c); đổi kiểu đợt → 400 (D11).
+  · Kiểu đợt không đổi được, nên đọc `cu` ngoài giao dịch không gây đua.
+
+ĐƯỜNG TIỀN:
+- Không trường điểm nào máy chủ tin client gửi: P8 khoá. k đợt kiểm ở utils/dotGiam.js:61, chỉ chủ quán ghi (routes/dotGiam.js:37, 49).
+- donCoDiem: cũ `!!phone && !flashApplied && !goiNap && !giftBan`, mới (orders.js:1082) `!!phone && loaiDonTichDiem({flash, nap, gift})`,
+  với loaiDonTichDiem = `!flash && !nap && !gift` — tương đương từng vế, KHÔNG đổi hành vi điểm.
+- Phép tính: số nguyên ×2 rồi chia một lần bằng BigInt (diemThat.js:56–66).
+- Số tay mình tự tính lại đều khớp: L3, L4, L4b, L6, L6g, L6g2, L6b, P3, P4, P4b, P4c, S1, D5, D7, P1, L7 (855.033.193).
+
+P1: client/dist/index.html trỏ assets/index-CMmgkKH2.js. Lần sửa src cuối và dist cùng commit ab620dcc.
+Bundle có "+ Đợt nhân điểm" (1), "Tất cả món" (2), "hệ số ×k lớn hơn" (1), "nhan_he_so" (5), "tien_moi_diem" (2), "tich_diem" (5), "Điểm nhờ hệ số" (1).
+
+ĐƠN GIẢN:
+- client/src/pages/CaiDat/DotGiam.jsx:12 và dotGiamTinh.js:5 nhập hàm của màn khác (pages/Kho/chung.js). Phần dùng chung nên ở utils/ (LUAT §3).
+- Kiểu viết "1,5" ở hai nơi: Kho/chung.js chuHeSo và utils/hoaDon.js:323 `.replace('.', ',')`.
+- Hằng 10 chép ở client (Kho/chung.js:44); có bài thử K2 / H8 canh nên chấp nhận được.
+- Quy tắc đối soát cho tính năng mới: có (dòng diem_he_so + I8 bậc 0,5, trần 10).
+
+NGHIỆM THU:    13/13 mục có bằng chứng · mục thiếu: không (2A, 3A phần giao diện chỉ dò chuỗi — yếu)
+  NT1 số lẻ nửa + làm tròn một lần + dữ liệu cũ: L1 L2 L3 L5 L7 — có
+  NT2 (đổi theo 1B: chỉ trần cứng 10): L7b, L8b, L2 (10,5 / 11), D10, D10b — có
+  NT3 đợt: D1–D12, D3, D4/D4b, D6, D8a/b, P2 — có
+  NT4 mọi đường cùng hàm: S1a, D7, P1, P2, P2b, P5, P3, P4, P9, S1, P7 — có (thiếu ca hoàn / huỷ sau đổi, xem lỗi 6)
+  NT5 /api/kh: A1, A1b, A1c, A2 + thu_app_kh.md — có
+  NT6 bỏ dòng ×2: C1; grep "therapy|trị liệu nhân đôi" trong server + client/src = 0 chỗ — có
+  NT7 Đối soát: S0b, S1, S3, S3b — có
+  1B: L7b, L8b, D10b — có
+  2A: D14 (phép thuần), D15 (dò chuỗi) — có, yếu
+  3A: D15 (dò chuỗi), D1, D1c, D11, D11b — có, yếu
+  4A: D3, D4b — có
+  5B: B1, B1b, B1c, B2, B2b, B3, B3b, B4, B5, P6 + thu_HD1 G86 — có
+  Kho dòng tính sẵn: K0, K0b, K0c, K1, K1b, K2, K2b — có
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy thu_DIEMHESO3.js, đột biến, npm test, --day-du hay cong.js. Số 89·0 và 49/49 BẮT là số phiên chính ghi; mình chỉ đếm danh sách đột biến (49 tên).
+- Không kiểm trên Turso thật (cột INTEGER chứa 1.5).
+- Màn DotGiam.jsx, SanPham.jsx, DoiSoat.jsx: chỉ có bài dò chuỗi — cần chủ quán thử tay.
+- Khôi phục trang "Chi tiết đơn" (tich_diem 1.5) vào máy trống: CHƯA KIỂM, phiên chính đã tự ghi.
+
+BÀI HỌC:
+- KHOÁ: bài thử đọc ke_hoach.md — mọi mã ca trong cột "Ca khoá" của Bảng tình huống phải có `k('<mã> ` trong bài mới, hoặc ghi CHƯA KIỂM.
+  Soát 1 đã đề nghị khoá này; lần 2 vẫn lọt T20a / T20b / O2.
+- KHOÁ: dot_bien.py tự đối chiếu — mỗi vế `&&` / `||` của một vị từ máy chủ trong diff (vd loaiDonTichDiem) phải có một đột biến gỡ đúng vế đó.
+- NGUYÊN TẮC (K4): sửa "lệch luật đọc" bằng cách GỌI một hàm chung đặt ở utils/, không chép thêm một bản "cho giống". Vòng 1 sửa lệch bằng cách đẻ thêm 2 bản chép.
+- NGUYÊN TẮC (K1): câu "ca xanh trên gốc" phải lấy từ danh sách ✓ thật của lần chạy, không liệt kê theo trí nhớ.
+```
+
+Không dùng thông tin nào từ memory: ảnh chụp memory của phiên này rỗng.
