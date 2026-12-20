@@ -168,15 +168,16 @@ async function main() {
     const h2 = await goi('PUT', `/pos/products/${E.id}`, { he_so_diem: 2 });
     k('H2 PUT /products/:id (cửa song song, cùng hàm kiemMon) { he_so_diem: 2 } → 200, đọc 2', h2.status === 200 && await hsMon(E) === 2, `${moTa(h2)} · ${await hsMon(E)}`);
     const sai = [];
-    for (const v of [0, 6, 2.5, '3', null, true, -1]) {
+    for (const v of [0, 10.5, 11, 2.3, 0.5, '3', null, true, -1]) {   // DIEM-HESO-3: trần 10, bước 0,5 (6, 2,5 nay hợp lệ)
       const r = await datHs(B, v);
       const r2 = await goi('PUT', `/pos/products/${B.id}`, { he_so_diem: v });
       sai.push([v, r.status, r.code, r2.status, r2.code]);
     }
-    k('H3a 0 / 6 / 2,5 / "3" / null / true / −1 → 400 HE_SO_DIEM_SAI ở CẢ hai cửa; B vẫn 3',
+    k('H3a 0 / 10,5 / 11 / 2,3 / 0,5 / "3" / null / true / −1 → 400 HE_SO_DIEM_SAI ở CẢ hai cửa; B vẫn 3',
       sai.every(([, s, c, s2, c2]) => s === 400 && c === 'HE_SO_DIEM_SAI' && s2 === 400 && c2 === 'HE_SO_DIEM_SAI') && await hsMon(B) === 3, J(sai));
-    const b5 = await datHs(E, 5), e5 = await hsMon(E), b1 = await datHs(E, 1), e1 = await hsMon(E);
-    k('H3b ngay biên: 5 → 200 (đọc 5) · 1 → 200 (đọc 1)', b5.status === 200 && e5 === 5 && b1.status === 200 && e1 === 1, J([moTa(b5), e5, moTa(b1), e1]));
+    const b5 = await datHs(E, 10), e5 = await hsMon(E), bl = await datHs(E, 1.5), el = await hsMon(E), b1 = await datHs(E, 1), e1 = await hsMon(E);
+    k('H3b ngay biên (DIEM-HESO-3): 10 → 200 (đọc 10) · 1,5 → 200 (đọc 1,5) · 1 → 200 (đọc 1)', b5.status === 200 && e5 === 10 && bl.status === 200 && el === 1.5
+      && b1.status === 200 && e1 === 1, J([moTa(b5), e5, moTa(bl), el, moTa(b1), e1]));
     const h4b = await goi('PUT', `/pos/products/${B.id}`, { he_so_diem: 1 }, THE_NV);
     const h4c = await suaKho(B, { he_so_diem: 1 }, THE_NV);
     k('H4 nhân viên không quyền sửa món & giá → 403 ở cả hai cửa, B vẫn 3', h4b.status === 403 && h4c.status === 403 && await hsMon(B) === 3,
@@ -201,9 +202,9 @@ async function main() {
     const o = (sp) => (typeof ch.oCua === 'function' ? ch.oCua(sp, dlGia).he_so_diem : undefined);
     const spx = fs.readFileSync(path.join(MAY_CHU, '..', 'client', 'src', 'pages', 'Kho', 'SanPham.jsx'), 'utf8');
     const tran = require(path.join(MAY_CHU, 'utils', 'diemThat.js')).HE_SO_DIEM_TOI_DA;
-    k('H8 ô Kho: oCua đọc hệ số món (3 → 3 · món cũ thiếu trường → 1 · món mới → 1); ô chọn đúng ×1 … ×5 = trần máy chủ; thân lưu gửi he_so_diem khi đổi',
+    k('H8 ô Kho: oCua đọc hệ số món (3 → 3 · món cũ thiếu trường → 1 · món mới → 1); ô chọn đúng ×1 … ×10 bước 0,5 = trần máy chủ (DIEM-HESO-3); thân lưu gửi he_so_diem khi đổi',
       o({ name: 'B', category: 'juice', he_so_diem: 3 }) === 3 && o({ name: 'Cũ', category: 'juice' }) === 1 && o(undefined) === 1
-      && J(ch.HE_SO_DIEM) === J([1, 2, 3, 4, 5]) && tran === 5 && /id="kho-o-he-so-diem"/.test(spx) && /if \(khac\('he_so_diem'\)\) b\.he_so_diem = f\.he_so_diem;/.test(spx),
+      && J(ch.HE_SO_DIEM) === J(Array.from({ length: 19 }, (_, i) => 1 + i / 2)) && tran === 10 && /id="kho-o-he-so-diem"/.test(spx) && /if \(khac\('he_so_diem'\)\) b\.he_so_diem = f\.he_so_diem;/.test(spx),
       J([o({ name: 'B', category: 'juice', he_so_diem: 3 }), o({ name: 'Cũ', category: 'juice' }), o(undefined), ch.HE_SO_DIEM, tran]));
   });
 
@@ -314,22 +315,22 @@ async function main() {
     await db.run('UPDATE pos_point_transactions SET points = 5 WHERE id = ?', [dong?.id]);   // ghi như "quên hệ số": 5 thay 10
     const l2 = await lechI8();
     await db.run('UPDATE pos_point_transactions SET points = 10 WHERE id = ?', [dong?.id]);
-    // M11c · M11d (soát 1): quy tắc đối soát riêng của hệ số — cờ dòng ngoài 0 … 5, tiền tính điểm vượt ×5 tiền hàng (ngay trên / ngay biên)
+    // M11c · M11d (soát 1): quy tắc đối soát riêng của hệ số — cờ dòng ngoài 0 / 1 … 10 bước 0,5, tiền tính điểm vượt ×10 tiền hàng (DIEM-HESO-3) (ngay trên / ngay biên)
     const dongB = await mot('SELECT id FROM pos_order_items WHERE order_id = ? AND tich_diem = 3', [m11.order?.id]);
-    await db.run('UPDATE pos_order_items SET tich_diem = 7 WHERE id = ?', [dongB?.id]);
+    await db.run('UPDATE pos_order_items SET tich_diem = 10.5 WHERE id = ?', [dongB?.id]);
     const l3 = await lechI8();
     await db.run('UPDATE pos_order_items SET tich_diem = 3 WHERE id = ?', [dongB?.id]);
-    k('M11c dòng B ghi hệ số 7 (ngoài 0 … 5) → I8 báo đúng đơn đó', !!dongB && l3.length === 1 && l3[0].includes(m11.order?.code) && /ngoài 0 … 5$/.test(l3[0]), J(l3));
+    k('M11c dòng B ghi hệ số 10,5 (ngoài 0 / 1 … 10 bước 0,5) → I8 báo đúng đơn đó', !!dongB && l3.length === 1 && l3[0].includes(m11.order?.code) && /ngoài 0 \/ 1 … 10 bước 0,5$/.test(l3[0]), J(l3));
     const thdLa = async (v) => { await db.run('UPDATE pos_orders SET tien_hang_diem = ? WHERE id = ?', [v, m11.order?.id]); return lechI8(); };
-    const l4 = await thdLa(275001), l5 = await thdLa(275000);
+    const l4 = await thdLa(550001), l5 = await thdLa(550000);
     await thdLa(105000);
-    k('M11d tiền tính điểm 275.001 > ×5 tiền hàng 55.000 → I8 báo vượt; 275.000 (ngay biên) → không báo vượt (báo lệch điểm 27)',
-      l4.length === 1 && /vượt ×5 tiền hàng 55000$/.test(l4[0]) && l5.length === 1 && !/vượt/.test(l5[0]) && /đúng luật là 27$/.test(l5[0])
+    k('M11d tiền tính điểm 550.001 > ×10 tiền hàng 55.000 → I8 báo vượt; 550.000 (ngay biên) → không báo vượt (báo lệch điểm 55)',
+      l4.length === 1 && /vượt ×10 tiền hàng 55000$/.test(l4[0]) && l5.length === 1 && !/vượt/.test(l5[0]) && /đúng luật là 55$/.test(l5[0])
       && (await lechI8()).length === 0, J([l4, l5]));
     const nguonI8 = fs.readFileSync(path.join(MAY_CHU, '..', 'cong_cu', 'gia_lap', 'bat_bien.js'), 'utf8');
     const tranI8 = Number((nguonI8.match(/const HE_SO_DIEM_TRAN = (\d+);/) || [])[1]);
     const tranMc = require(path.join(MAY_CHU, 'utils', 'diemThat.js')).HE_SO_DIEM_TOI_DA;
-    k('M11e trần hệ số của trọng tài I8 (chép riêng) = trần máy chủ HE_SO_DIEM_TOI_DA (nâng trần một bên → đỏ)', tranI8 === tranMc && tranMc === 5, J([tranI8, tranMc]));
+    k('M11e trần hệ số của trọng tài I8 (chép riêng) = trần máy chủ HE_SO_DIEM_TOI_DA (nâng trần một bên → đỏ)', tranI8 === tranMc && tranMc === 10, J([tranI8, tranMc]));
     k('M11b ghi tay đơn A + B ×3 thành 5 điểm (bỏ hệ số) → I8 báo đúng đơn đó "đúng luật là 10"', l2.length === 1 && l2[0].includes(m11.order?.code) && /đúng luật là 10$/.test(l2[0]), J(l2));
   });
 
@@ -375,7 +376,7 @@ async function main() {
     k('A5 lúc bán: A + B ×3 không SĐT · nạp 100.000 · gift 100.000 (có SĐT) → tạo được (200), mỗi đơn 0 dòng điểm',
       [b0, bn, bg].every((r) => r.status === 200 && r.order?.id) && J(a5d) === '[0,0,0]', J([a5, a5d]));
     const hd = fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8');
-    k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 64 (số ghép lúc gộp sau GIOVANG-1 v62, TANG-TAY-1 v63), có he_so_diem và diem_du_kien', /^PHIEN_BAN: 64$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
+    k('A4 HOP_DONG_API_KH.md: PHIEN_BAN 65 (DIEM-HESO-3 tăng sau v64), có he_so_diem và diem_du_kien', /^PHIEN_BAN: 65$/m.test(hd) && /he_so_diem/.test(hd) && /diem_du_kien/.test(hd),
       (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
   });
 
