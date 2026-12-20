@@ -134,7 +134,8 @@ def chay(ten, thay, mau):
     if r.returncode == 0:
       return ten, 'SỐNG', 'bài xanh trọn'
     khop = [l for l in hong if re.search(mau, l)]
-    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+    ca_do = ','.join(h.split()[1] for h in hong if len(h.split()) > 1)   # MỌI ca đỏ (vòng sửa 4: đột biến phải làm đỏ ĐÚNG ca nó nhắm, không lan)
+    return (ten, 'BẮT', f'{khop[0][:110]} · ĐỎ {len(hong)}: {ca_do}') if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', 'quá hạn 300 s'
   finally:
