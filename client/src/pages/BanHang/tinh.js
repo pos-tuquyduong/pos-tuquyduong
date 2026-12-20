@@ -439,6 +439,53 @@ export function xuLyLoiPin(code) {
   return 'loi';
 }
 
+// ── MANKHACH-2c: khách gõ PIN trên MÀN KHÁCH (máy chủ chỉ chuyển, kiểm PIN vẫn ở taoPhien) ─────────────────────
+export const NHIP_LAY_PIN_MS = 1000;   // quầy hỏi PIN khách đã gõ — dưới SONG_GIAY (10 s) của máy chủ
+
+/** Trả lời layPin (qua useQuayManKhach.goi: { kq } | { loi } | { mang }) → việc của màn PIN quầy. Lỗi / lượt mất → 'tay' (nhập trên máy này).
+ *  Khách Huỷ về muộn khi quầy đang gửi (đã lấy PIN, đang thu) → bỏ qua. */
+export function xetLayPin(r, { dangGui = false } = {}) {
+  if (!r || r.mang || r.loi || !r.kq || r.kq.het) return 'tay';
+  if (r.kq.huy) return dangGui ? 'cho' : 'huy';
+  return typeof r.kq.pin === 'string' ? 'nhan' : 'cho';
+}
+
+/** Mỗi lần đặt màn PIN là một lần MỚI (lan tăng — key của ManPin): sai PIN hai lần liền vẫn dựng lại và mở lượt màn khách mới.
+ *  `tay` (nhân viên đã chọn / màn khách hỏng → nhập trên máy quầy) giữ suốt lượt hỏi PIN — dựng lại không quay về chờ màn khách. */
+export const hoiPinMoi = (truoc, moi) => ({ ...moi, tay: !!(truoc?.tay || moi.tay), lan: (truoc?.lan || 0) + 1 });
+
+/** Quầy chờ khách gõ PIN trên màn khách. mk = { moPin, layPin, dongPin } của useQuayManKhach. Mở lượt → hỏi mỗi `nhip` ms → nhan(pin) |
+ *  huy() | tay(). Nhận PIN: quầy đang thu (dangGui) → chờ tiếp từng nhịp; không thu / thôi thu mà màn PIN còn (thoát im: chờ phí giao…,
+ *  thu hỏng đã nhả phiên) → đóng lượt, mở lượt mới (không treo "Đang chờ khách").
+ *  Trả hàm dừng: đóng lượt còn mở (gỡ màn PIN, "Nhập trên máy này"). */
+export function choPinManKhach(mk, { buoc, lai = false, dangGui = () => false, nhan, huy, tay, nhip = NHIP_LAY_PIN_MS }) {
+  let dung = false, luot = null, h = null, laiNay = !!lai;
+  const dong = () => { if (luot) { mk.dongPin(luot); luot = null; } };
+  const sauNhan = () => {
+    if (dung) return;
+    if (dangGui()) { h = setTimeout(sauNhan, nhip); return; }
+    laiNay = false; dong(); mo();
+  };
+  const hoi = async () => {
+    const r = await mk.layPin(luot);
+    if (dung) return;
+    const viec = xetLayPin(r, { dangGui: dangGui() });
+    if (viec === 'nhan') { nhan(r.kq.pin); h = setTimeout(sauNhan, nhip * 2); return; }
+    if (viec === 'huy') { luot = null; huy(); return; }
+    if (viec === 'tay') { tay(); return; }   // lượt còn mở đóng ở hàm dừng (ManPin đổi sang nhập tay → dọn hiệu ứng)
+    h = setTimeout(hoi, nhip);
+  };
+  const mo = async () => {
+    const l = (await mk.moPin(buoc, laiNay))?.kq?.luot;
+    if (dung) { if (l) mk.dongPin(l); return; }
+    if (!l) { tay(); return; }
+    luot = l;
+    hoi();
+  };
+  mo();
+  return () => { dung = true; clearTimeout(h); dong(); };
+}
+
 /** Đặt PIN tại quầy (gõ 2 lần): trả mã lỗi (cùng mã máy chủ) hoặc null. */
 export function datPinHopLe(pin, lai) {
   if (!/^\d{4}$/.test(String(pin ?? ''))) return 'PIN_KHONG_HOP_LE';

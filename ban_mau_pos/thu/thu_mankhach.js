@@ -1,11 +1,14 @@
 // MANKHACH-2b — khung "Màn khách" của bản mẫu: giỏ (tổng chưa tròn) → mở tiền mặt / xem trước (phải trả ĐÃ tròn, khách đưa, trả lại) →
 // chuyển khoản (QR, không làm tròn) → In → "Cảm ơn" (tiền thừa + hạn mã, không mã). Không SĐT / điểm / số dư; chữ "Trả lại", không "thối".
+// MANKHACH-2c — giả lập "Quầy hỏi PIN khách": bàn phím CỐ ĐỊNH 1–9, 0 (Q1) · chấm thay số · "Xác nhận" khi đủ 4 số, không tự gửi (Q4) ·
+// bước mẹ "Mời nhập PIN tài khoản mẹ", không tên (Q3) · Huỷ / "Nhập trên máy này" → hết bàn phím.
 const fs=require('fs'); const _h=fs.readFileSync(require('path').join(__dirname,'..','ban_mau_pos.html'),'utf8'); const js=_h.split('<script>')[1].split('</script>')[0];
 const nut={}; const el=id=>nut[id]||(nut[id]={innerHTML:'',textContent:'',style:{},className:''});
 global.document={getElementById:el,addEventListener(){}};
 global.setTimeout=()=>1; global.clearTimeout=()=>{}; global.setInterval=()=>0; global.clearInterval=()=>{};
 global.window={};
-eval(js+";global.VE=ve;global.A={S,them,xemTruoc,quayLai,inVaGhi,datLai,t};");
+eval(js+";global.VE=ve;global.A={S,them,xemTruoc,quayLai,inVaGhi,datLai,t};"
+  +"global.P={};for(const f of ['hoiPinMk','mkPhim','mkGuiPin','mkHuyPin','mkNhapTay'])try{global.P[f]=eval(f);}catch(e){global.P[f]=()=>{};}");   // MANKHACH-2c: bản mẫu chưa có → ca đỏ riêng, không sập
 const mk=()=>el('mankhach').innerHTML;   // bản mẫu chưa có khung → chuỗi rỗng: từng ca đỏ riêng, bài không sập (K3)
 let d=0,x=0; const k=(ten,c,ghi)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${ten}${c||ghi===undefined?'':' — '+ghi}`); c?d++:x++;};
 const KHACH_THU={ten:'Anh Thử Bí Mật',sdt:'0900000001',diem:77,vi:31337,hang:null,qr:'TQD-THU',vc:[]};
@@ -45,6 +48,31 @@ gio(42750); A.xemTruoc('transfer');
 k('chuyển khoản 42.750 → QR "Cần thanh toán 42.750đ", không dòng làm tròn', /data-mk="qr"/.test(mk()) && /Cần thanh toán<\/span><span>42\.750đ/.test(mk()) && !/Làm tròn|43\.000/.test(mk()), mk().slice(0,400));
 A.inVaGhi(); VE();
 k('In chuyển khoản → Cảm ơn "Đã nhận 42.750đ", không khách đưa / tiền thừa', /Đã nhận 42\.750đ/.test(mk()) && !/Khách đưa|Tiền thừa/.test(mk()), mk().slice(0,300));
+
+console.log('\n── MANKHACH-2c: khách gõ PIN trên màn khách ──');
+const phimSo=()=>[...mk().matchAll(/<button[^>]*>(\d)<\/button>/g)].map(m=>m[1]).join('');
+const nutXN=()=>(mk().match(/<button[^>]*>Xác nhận<\/button>/)||[''])[0];
+gio(42750,KHACH_THU); P.hoiPinMk('khach'); VE();
+k('quầy hỏi PIN → màn khách "Mời quý khách nhập PIN" · phím CỐ ĐỊNH 1…9, 0 · Xoá · Huỷ · "Xác nhận" TẮT', /Mời quý khách nhập PIN/.test(mk()) && phimSo()==='1234567890'
+  && /Xoá/.test(mk()) && /Huỷ/.test(mk()) && /disabled/.test(nutXN()), phimSo()+' | '+mk().slice(0,300));
+k('khung có dòng quầy "Đang chờ khách nhập PIN trên màn khách" + nút "Nhập trên máy này"', /Đang chờ khách nhập PIN trên màn khách/.test(mk()) && /Nhập trên máy này/.test(mk()), mk().slice(-300));
+P.mkPhim('7'); P.mkPhim('3'); P.mkPhim('9'); VE();
+k('gõ 3 số → "●●●", không hiện chữ số đã gõ · "Xác nhận" vẫn TẮT (không tự gửi)', mk().includes('●●●') && !mk().includes('739') && /disabled/.test(nutXN()), nutXN());
+P.mkPhim('1'); VE();
+k('đủ 4 số → "Xác nhận" BẬT, chưa gửi (Q4)', nutXN()!=='' && !/disabled/.test(nutXN()) && !/Đang kiểm tra PIN/.test(mk()), nutXN());
+k('đang hỏi PIN: không lộ SĐT / tên / điểm / số dư', khongLo(), mk().slice(0,400));
+P.mkGuiPin(); VE();
+k('bấm Xác nhận → "Đang kiểm tra PIN…", hết phím', /Đang kiểm tra PIN…/.test(mk()) && phimSo()==='', mk().slice(0,300));
+P.hoiPinMk('khach'); P.mkHuyPin(); VE();
+k('khách bấm Huỷ → về giỏ "Tổng 42.750đ", hết bàn phím', /Tổng<\/span><span>42\.750đ/.test(mk()) && phimSo()==='' && !/Mời quý khách nhập PIN/.test(mk()), mk().slice(0,300));
+P.hoiPinMk('khach'); P.mkNhapTay(); VE();
+k('"Nhập trên máy này" → màn khách hết bàn phím (quầy nhập như cũ)', phimSo()==='' && !/Mời quý khách nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,300));
+P.hoiPinMk('me'); VE();
+k('bước mẹ → "Mời nhập PIN tài khoản mẹ", không tên ai', /Mời nhập PIN tài khoản mẹ/.test(mk()) && !/Mời quý khách nhập PIN/.test(mk()) && khongLo(), mk().slice(0,300));
+A.datLai(); A.them('DNL'); VE();
+k('đặt lại quầy rồi bán đơn mới → không còn lượt PIN cũ trên màn khách', phimSo()==='' && !/nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,200));
+gio(42750); P.hoiPinMk('khach'); A.xemTruoc('cash',50000); A.inVaGhi(); A.S.camOn=null; A.them('DNL'); VE();
+k('In xong rồi bán đơn mới → không còn lượt PIN của đơn trước', phimSo()==='' && !/nhập PIN/.test(mk()) && /Tổng/.test(mk()), mk().slice(0,200));
 
 console.log(`\n${d} đạt · ${x} hỏng`);
 process.exit(x?1:0);

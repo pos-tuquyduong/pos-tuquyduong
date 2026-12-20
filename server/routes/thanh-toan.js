@@ -6,6 +6,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
+const { hoCuaPhien } = require('../ho/tinh');   // DONVI-1a: tiền vào ví thay đơn — hộ của phiên
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, chuoiSoHd } = require('../utils/helpers');
 const { loiGhi, ghiVi, trongGiaoDich } = require('./wallets');
@@ -44,7 +45,7 @@ async function hoanTayHetHang(p, mon, nguoi) {
       return { hoan_tay: soTien };
     }
     if ((await ghi('vao_vi', `${lyDo} — ${LY_DO_VAO_VI} ${p.phone} (phiên #${p.id})`)).changes !== 1) return { da_hoan: true };
-    await ghiVi(tx, { phone: p.phone, loai: 'topup', soTien, cachTra: 'transfer', nguoi, luc: getNow(), cot: 'total_topup', soCot: soTien,
+    await ghiVi(tx, { phone: p.phone, loai: 'topup', soTien, cachTra: 'transfer', nguoi, luc: getNow(), cot: 'total_topup', soCot: soTien, ho: hoCuaPhien(p),   // DONVI-1a: tiền đã vào TK hộ của phiên
       ghiChu: `Hết hàng ${mon || ''} — hoàn tiền chuyển khoản phiên #${p.id} (xác nhận tay)` });
     return { vao_vi: soTien };
   });
@@ -235,7 +236,7 @@ async function xuLyTienVe(res, t) {
       }
       const ins = await tx.run(CAU_GHI, thamSo('vao_vi', `${dau} — ${LY_DO_VAO_VI} ${x.phone} (${soHd}) · mã GD ${maGd}`));
       if (ins.changes !== 1) return;
-      await ghiVi(tx, { phone: x.phone, loai: 'topup', soTien: t.soTien, cachTra: 'transfer', nguoi: t.nguon, luc: getNow(), cot: 'total_topup', soCot: t.soTien,
+      await ghiVi(tx, { phone: x.phone, loai: 'topup', soTien: t.soTien, cachTra: 'transfer', nguoi: t.nguon, luc: getNow(), cot: 'total_topup', soCot: t.soTien, ho: hoCuaPhien(x),
         ghiChu: (x.trang_thai === 'loi' ? `Không tạo được đơn ${soHd} (${x.ly_do || 'lỗi'})`
           : `Tiền về muộn ${soHd} (đơn App đã huỷ / hết hạn${x.ly_do ? `; không tạo được đơn: ${x.ly_do}` : ''})`) + ` · mã GD ${maGd}` });
     });

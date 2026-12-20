@@ -11,6 +11,7 @@
 
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
+const { hoLuc } = require("../ho/duLieu");   // DONVI-1a: hộ nhận tiền của đơn
 const { authenticate, checkPermission, coQuyen } = require("../middleware/auth");
 const { xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
@@ -1143,6 +1144,8 @@ async function taoDonGoc(req, res, phien = null) {
     // P26d (10): mã sinh TRONG giao dịch ghi bên dưới (câu đầu tiên) — sinh ngoài thì hai đơn cùng lúc trùng mã → 500.
     let orderCode;
     const now = getNow();
+    // DONVI-1a: hộ nhận tiền — đơn chốt từ phiên mang hộ LÚC TẠO phiên (giuCho truyền hoId); đơn thẳng theo giờ ghi đơn. Đọc NGOÀI giao dịch.
+    const hoDon = phien?.id ? phien.hoId : await hoLuc({ query }, now);
 
     // ─── LOY-1 Gói 2: chuẩn bị cộng điểm (đọc cấu hình NGOÀI transaction) ───
     // Đọc cấu hình TRƯỚC khi mở tx; VI-QUA-1: phép tính điểm (thuần, không đọc CSDL) chạy trong tx sau khi trừ ví, bọc try/catch
@@ -1227,9 +1230,9 @@ async function taoDonGoc(req, res, phien = null) {
           cash_received, change_amount,
           payment_status, due_date,
           customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount, giam_dot,
-          lam_tron, tien_le_trang_thai, discount_code_id,
+          lam_tron, tien_le_trang_thai, discount_code_id, ho_id,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1244,6 +1247,7 @@ async function taoDonGoc(req, res, phien = null) {
           finalPaymentStatus, due_date || null,
           customer_package_id || null, tienHangDiemDon, giamShip, quaDon, giamDot,
           tron ? tron.lam_tron : null, tron?.trang_thai ?? null, discountCodeId || null,   // MA-GIAM-2: id mã đã tiêu (traLuotMa trả theo id)
+          hoDon,
           notes || null, req.user.username, now,
         ],
       );

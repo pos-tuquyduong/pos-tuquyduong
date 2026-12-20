@@ -423,6 +423,15 @@ export const chuongTrinhApi = {
   datKhoangTuoi: (toiThieu, toiDa) => api.put('/chuong-trinh/khoang-tuoi', { toi_thieu: toiThieu, toi_da: toiDa })
 };
 
+// DONVI-1a: hộ kinh doanh + khung giờ tự đổi hộ + đổi hộ ngay (Cài đặt › Thông tin quán). Ghi CHỈ chủ quán + PIN (đổi hộ ngay: quyền Cài đặt + PIN).
+export const hoApi = {
+  tai: () => api.get('/ho'),
+  them: (d) => api.post('/ho', d),
+  sua: (id, d) => api.put(`/ho/${id}`, d),
+  luuLich: (d) => api.put('/ho/lich', d),
+  doiTay: (d) => api.post('/ho/doi-tay', d)
+};
+
 // NAP-1: gói nạp tiền — quầy đọc gói đang bật; Cài đặt (quyền manage_products) đọc tất cả, thêm, sửa / bật / tắt
 export const goiNapApi = {
   danhSach: () => api.get('/goi-nap'),
@@ -606,7 +615,12 @@ export const manKhachApi = {
   hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
   latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
   chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),
-  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) })
+  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) }),
+  // MANKHACH-2c: khách gõ PIN trên màn khách — máy chủ giữ trong bộ nhớ một lần, quầy lấy rồi gửi kèm phiên như cũ (kiểm PIN vẫn ở taoPhien)
+  moPin: (quayId, buoc, lai) => api.post('/man-khach/quay/pin-mo', { quay_id: quayId, buoc, lai }),
+  layPin: (quayId, luot) => api.post('/man-khach/quay/pin-lay', { quay_id: quayId, luot }),
+  dongPin: (quayId, luot) => api.post('/man-khach/quay/pin-dong', { quay_id: quayId, luot }),
+  guiPin: (khoa, than) => api.request('/man-khach/pin', { method: 'POST', body: JSON.stringify(than), ...tieuDeKhoa(khoa) })
 };
 
 // GIAO-1 · Giao hàng Ahamove: máy chủ hỏi Ahamove (khoá không ra trình duyệt); huỷ đơn giao đi qua ordersApi.huyGiao (cùng đường huỷ)

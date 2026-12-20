@@ -67,12 +67,13 @@ const CUA = {
   'routes/giao-hang.js': { ghi: ['POST /diem-lay', 'POST /ma-aha/dan', 'POST /ma-aha/nhieu-luot'],
     L: ['POST /bao-phi', 'POST /:id/nhan', 'POST /:id/goi-xe', 'POST /:id/huy-chuyen', 'POST /:id/dong-the', 'POST /:id/in-tem'] },
   'routes/man-khach.js': { ghi: ['POST /may/:id/thu-hoi'],
-    L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher'] },
+    L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher', 'POST /quay/thu', 'POST /quay/pin-mo', 'POST /quay/pin-lay', 'POST /quay/pin-dong', 'POST /pin'] },   // + MANKHACH-2c (ghép main 19.12): lượt PIN màn khách trong bộ nhớ — không ghi Cài đặt   // MANKHACH-2b (ghép main 18.12): quầy báo bước thu cho màn khách — không ghi Cài đặt
   'routes/backup.js': { ghi: ['POST /khoa-tu-dong', 'POST /khoa-tu-dong/thu-hoi', 'POST /restore'], L: ['POST /preview-restore'] },
   'routes/membership.js': { ghi: ['POST /pin-chu-quan'], L: ['POST /cap', 'POST /thu-hoi'] },
   'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'] },
   'routes/auth.js': { ghi: ['PUT /password'], L: ['POST /login', 'POST /logout'] },
   'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
+  'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay'] },   // DONVI-1a: hộ kinh doanh · lịch · đổi tay (cửa ho_kd)
   'routes/products.js': { ghi: ['POST /', 'PUT /:id', 'POST /:id/chep-nhom', 'PUT /price', 'PUT /batch/prices', 'PUT /thong-tin', 'POST /nhom', 'PUT /nhom-thu-tu',
     'PUT /nhom/:ma/thu-tu-mon', 'PUT /nhom/:ma', 'DELETE /nhom/:ma', 'PUT /:id/anh', 'DELETE /:id/anh'],
   L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh',
@@ -86,7 +87,8 @@ const CUA = {
   'kho/duongQuyCach.js': { ghi: ['POST /quy-cach', 'PUT /quy-cach/:id'] },
   // POST /yeu-cau#2 (HUY-LIEN-2 B6 xin duyệt huỷ đơn — ghép nối đuôi 11.12): yêu cầu duyệt, không phải Cài đặt
   // giao việc (GIAO-VIEC-1, ghép main 11.12) là VIỆC, không phải Cài đặt: mẫu lặp của người giao có nguoi_giao — màn Việc mẫu Kho chỉ đụng nguoi_giao IS NULL
-  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau#2', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi', 'POST /giao', 'POST /giao/:id/xong',
+  // POST /yeu-cau#3 (TANG-TAY-1 — ghép main 18.12): làm thẳng / xin việc có quyền (tặng tay) — nhật ký là dòng pos_yeu_cau, không phải Cài đặt
+  'viec/duong.js': { ghi: ['PUT /cai-dat'], L: ['POST /yeu-cau', 'POST /yeu-cau#2', 'POST /yeu-cau#3', 'POST /yeu-cau/:id/duyet', 'POST /yeu-cau/:id/tu-choi', 'POST /giao', 'POST /giao/:id/xong',
     'POST /giao/:id/kiem', 'DELETE /giao/:id/lap'] },
   'routes/chu-khach.js': { ghi: ['PUT /'], L: ['POST /xem-truoc'] },   // CHU-KHACH-1 (ghép main): chữ gửi khách là Cài đặt; xem trước không ghi
   'thong_bao_nv/duong.js': { L: ['POST /may', 'DELETE /may/:id'] },   // THONG-BAO-POS-1: máy RIÊNG của nhân viên nhận tin — không phải Cài đặt quán
@@ -191,7 +193,7 @@ function quetNguon(nguon) {
 }
 const quetCua = (tep) => quetNguon(doc(...tep.split('/')));
 // Số LỜI GỌI ghi nhật ký của từng cửa nhiều nhánh (mỗi nhánh ghi một lời gọi — gỡ một nhánh phải đỏ, K4). Cửa không có ở đây = đúng 1.
-const SO_DAU = { 'routes/packages.js DELETE /:id': 2 };
+const SO_DAU = { 'routes/packages.js DELETE /:id': 2, 'routes/backup.js POST /restore': 2 };   // restore: nhánh sổ tiền (return) / nhánh danh mục — loại trừ nhau
 const demDau = (cau) => (lamSach(cau, true).match(new RegExp(DAU_NK.source, 'g')) || []).length;
 // Cột mà các bộ chụp (nk.chupDong) đọc: mỗi SELECT (cả UNION ALL) → các mục ở độ sâu ngoặc 0 trước FROM; tên = bí danh AS hoặc tên cột cuối.
 // Bỏ _id / _ten, mục ${…} (danh sách cột viết thành hằng — T15 đọc riêng), '*', và chữ trong chú thích.
@@ -254,7 +256,7 @@ async function main() {
   k('T1a mọi router.put/post/delete trong 24 file cửa Cài đặt đã xếp loại (cửa mới chưa xếp → đỏ)', lac.length === 0, lac.join(' · '));
   k('T1b mọi cửa GHI (~80) có dấu nhật ký trong câu route hoặc hàm phụ ghi qua nk.ghi', thieu.length === 0, `${thieu.length} thiếu: ${thieu.join(' · ')}`);
   k('T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)', khongCo.length === 0, khongCo.join(' · '));
-  k('T1j cửa nhiều nhánh: số lời gọi nhật ký BẰNG bảng SO_DAU (packages DELETE /:id = 2 nhánh xoá cứng / ngừng bán); cửa khác đúng 1', lechSo.length === 0
+  k('T1j cửa nhiều nhánh: số lời gọi nhật ký BẰNG bảng SO_DAU (packages DELETE /:id = 2 nhánh xoá cứng / ngừng bán; backup POST /restore = 2 nhánh sổ tiền / danh mục); cửa khác đúng 1', lechSo.length === 0
     && Object.keys(SO_DAU).every((c) => { const [t, ...r] = c.split(' '); return quetCua(t).some((d) => d.ma === r.join(' ')); }), lechSo.join(' · '));
   const bk = boChuThich(doc('routes', 'backup.js'));
   const dsSaoLuu = (bk.split('const BACKUP_TABLES = [')[1] || '').split('];')[0];
@@ -720,7 +722,7 @@ router.post('/c', (req, res) => { if (a) {`);
     for (const p of tep) for (const c of cotChup(fs.readFileSync(p, 'utf8'))) cot.add(c);
     // cột viết thành hằng rồi nối vào câu (${…}) + pos_nhom_mon (SELECT *)
     for (const [f, re] of [['routes/chuong-trinh.js', /const CAC_COT = \[([^\]]*)\]/], ['routes/rewards.js', /const COT_MAU = \[([^\]]*)\]/],
-      ['utils/thongTinMon.js', /const COT_THONG_TIN = \[([^\]]*)\]/], ['kho/duong.js', /for \(const \[duong, bang, cot\] of (\[[\s\S]*?\]\]\]\))/]]) {
+      ['utils/thongTinMon.js', /const COT_THONG_TIN = \[([^\]]*)\]/], ['ho/duLieu.js', /const TRUONG_HO = \[([^\]]*)\]/], ['kho/duong.js', /for \(const \[duong, bang, cot\] of (\[[\s\S]*?\]\]\]\))/]]) {
       const m = doc(...f.split('/')).match(re);
       if (!m) { cot.add(`<không thấy ${f}>`); continue; }
       for (const q of m[1].matchAll(/'(\w+)'/g)) if (!/^(nhom|nha-cung-cap|kho_nhom_nguyen_lieu|kho_nha_cung_cap)$/.test(q[1])) cot.add(q[1]);

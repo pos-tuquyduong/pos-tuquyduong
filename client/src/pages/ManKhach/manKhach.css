@@ -29,6 +29,19 @@
   .mk-the { width: min(78vw, 40vh); }
 }
 
+/* MANKHACH-2c: bàn phím PIN khách — phím to (≥ 64px), chấm thay chữ số */
+.mk-pin { gap: 0.8rem; }
+.mk-pin-loi { color: #fca5a5; }
+.mk-pin-cham { font-size: clamp(2rem, 7vmin, 3.4rem); letter-spacing: 0.6em; min-height: 1.3em; }
+.mk-pin-phim { display: grid; grid-template-columns: repeat(3, minmax(4.5rem, 6.5rem)); gap: 0.6rem; }
+.mk-pin-phim button, .mk-pin-nut button { min-height: 64px; border-radius: 14px; border: 2px solid #475569; background: #1e293b; color: #f8fafc;
+  font-size: clamp(1.4rem, 4vmin, 2.2rem); font-weight: 700; font-family: inherit; cursor: pointer; }
+.mk-pin-phim button:nth-child(10) { grid-column: 2; }
+.mk-pin-nut { display: flex; gap: 0.8rem; }
+.mk-pin-nut button { padding: 0 1.6rem; }
+.mk-pin-nut .mk-pin-xanh { background: #16a34a; border-color: #16a34a; }
+.mk-pin button:disabled { opacity: 0.4; }
+
 /* QUET-2: chọn voucher (trước lúc thu) — trái thẻ voucher, phải món + tạm tính (dùng lại .mk-thu / .mk-ds) */
 .mk-vc { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; max-height: 100%; }
 .mk-vc-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.8rem; overflow-y: auto; min-height: 0; }
