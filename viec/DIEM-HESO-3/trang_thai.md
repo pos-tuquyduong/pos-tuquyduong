@@ -52,3 +52,56 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
 - Kế hoạch mục đột biến có VS-hoan-he-so-moi, VS-ma-bill-doc-lai, VS-tin-may-khach: ba đường này (trừ điểm khi hoàn / đền, nhân mã bill, không tin số
   máy khách) KHÔNG đổi code trong việc này (đọc `tich_diem` / `tien_hang_diem` đã lưu như DIEM-HESO-2) → không có chỗ vá để đột biến; hành vi canh
   bằng ca P3, P4, P2, P2b, P8 (xanh).
+
+## Bảng chỗ vá → đột biến (`viec/DIEM-HESO-3/dot_bien.py`, bài `thu_DIEMHESO3.js`)
+| Chỗ vá | Đột biến | Ca đỏ (lần chạy 20.12) |
+|---|---|---|
+| diemThat.js tienHangDiem — làm tròn MỘT lần trên tổng | VS-LAM-TRON-TUNG-DONG | L3 (+ L5 L7 L4) |
+| diemThat.js — trọng số ×2 giữ phần nửa | VS-HE-SO-NGUYEN | L5 S1a L3 L4 P2–P5 T13 L7 |
+| diemThat.js heSoDiemHopLe — bước 0,5 | VS-BUOC-NUA-SAI | L2 (+ L9 K0) |
+| diemThat.js heSoDiemHopLe — trần 10 | VS-TRAN-10 | L7b L2 D10 (+ L9 K0) |
+| diemThat.js nhanChia — số nguyên lớn | VS-BO-BIGINT | L7 |
+| diemThat.js heSoDong — dòng cũ NULL = ×1 | VS-DONG-CU | L5 |
+| diemThat.js heSoBan — lấy số lớn hơn, không nhân dồn (4A) | VS-DOT-CONG-DON | D3 (+ D7 P8) |
+| diemThat.js heSoBan — món tắt điểm giữ 0 | VS-DOT-BAT-MON-TAT | D12 |
+| utils/dotGiam.js docDotNgay — đợt điểm không vào bản đồ giá | BV-DOT-LOC-GIA | S1a S1 D2 D2b D4 D5 D12 D7 A1b P8 D8a P2 B1 … |
+| docDotNgay — k lớn nhất khi chồng đợt | VS-DOT-K-NHO | D4 D4b |
+| docDotNgay — chỉ đợt bật | VS-DOT-BO-LOC-BAT | D9 (+ nhiều) |
+| docDotNgay — đúng kênh | VS-DOT-KENH | D7 A1b |
+| utils/dotGiam.js kiemDot — k 1,5 … 10 | VS-DOT-K-SAI | D10 |
+| kiemDot — đợt điểm không đòi % | BV-DOT-BO-PT | D1d (+ nhiều) |
+| routes/dotGiam.js POST — đợt điểm chỉ chủ quán | BV-DOT-CHU-QUAN | D1 D10 |
+| routes/dotGiam.js PUT — xét kiểu đợt ĐANG CÓ, không chỉ thân gửi | VS-DOT-QUYEN-THAN | D1c |
+| routes/dotGiam.js PUT — DOT_DOI_KIEU | VS-KIEU-DOI | D11 |
+| orders.js — vòng gán hệ số đợt vào dòng | BV-DOT-DIEM-DON | S1a S1 D2 D4 D5 D12 D7 P8 D8a P2 B1 |
+| orders.js — đợt theo ngày TẠO phiên | VS-DOT-NGAY-CHOT | D8a D8b |
+| nang_cap/101_he_so_le.js | BV-101 | O1 (+ nhiều) |
+| kh/index.js — nhan_diem_dot | BV-API-DOT | A1b A1c |
+| kh/index.js — nhan_diem_dot chỉ khi k > hệ số món | VS-API-DOT-SO-SANH | A1b |
+| kh/index.js — he_so_diem lẻ | VS-API-HE-SO | A1 |
+| doiSoat.js diem_he_so — chỉ đơn completed | VS-DOI-SOAT-DON-HUY | S1 |
+| doiSoat.js diem_he_so — chỉ đơn có cộng điểm | VS-DOI-SOAT-BO-EARN | S1 |
+| doiSoatDot.js dongDiemHeSo | BV-DOI-SOAT-DONG | S3 |
+| routes/hoaDon.js — he_so_diem trên dòng | BV-BILL-HE-SO | B1 B2 B2b |
+| routes/hoaDon.js — không khoá khi Flash | VS-BILL-FLASH | B1b |
+| routes/hoaDon.js — không khoá khi tắt tích điểm | VS-BILL-TAT-DIEM | B1b |
+| client utils/hoaDon.js — nhãn nối vào tên | BV-NHAN-TEN | B2 B2b B3b |
+| client utils/hoaDon.js — ẩn được nhãn | VS-NHAN-AN | B2b |
+| Kho/chung.js dongTinhDiem — làm tròn xuống | VS-TINH-SAN-TRON | K1 K1b |
+| Kho/chung.js HE_SO_DIEM — 19 mức bước 0,5 | VS-O-KHO-BUOC | K2 |
+| kho/duong.js — tien_moi_diem | BV-TIEN-MOI-DIEM | K0 |
+| CaiDat/dotGiamTinh.js tatCaMon — không lặp | BV-TAT-CA-MON | D14 |
+| CaiDat/dotGiamTinh.js thanDot — đợt điểm chỉ product_id | VS-THAN-DOT-PT | D14b |
+| gia_lap/bat_bien.js I8 — bậc 0,5 hợp lệ | VS-I8-NGUYEN | P7 P7b |
+| bat_bien.js I8 — dưới 1 (trừ 0) là lạ | VS-I8-DUOI-1 | P7b |
+| bat_bien.js I8 — trần trọng tài = trần máy chủ | VS-I8-TRAN-LECH | P7b P7c |
+
+Chỗ vá KHÔNG có đột biến (ghi thẳng): chốt kiểu trong câu UPDATE của `luuDot` (route chặn trước — Phát hiện); màn DotGiam.jsx / SanPham.jsx /
+DoiSoat.jsx / Settings.jsx chỉ khoá bằng dò chuỗi (D15, K2, S3b, C1) — hành vi vẽ không có bài thử giao diện (CHƯA KIỂM, thử tay).
+
+`python3 viec/DIEM-HESO-3/dot_bien.py` → ĐỐI CHỨNG XANH · 71 đạt · 0 hỏng; TỔNG 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0.
+(Commit 1f1e462e ghi "40 đột biến" — số đúng là 39.)
+
+## Kiểm (bước 6)
+- `npm test -- --day-du` (sau mọi sửa, trước SO_KB 34): PASS 246 · FAIL 1 (thu_gia_lap đòi 33 kịch bản) · CẢNH BÁO 2 → sửa SO_KB 34, thu_gia_lap 210 đạt · 0 hỏng.
+- `(cd client && npm run build)` sau mọi sửa client/src; dist commit 0516983.
