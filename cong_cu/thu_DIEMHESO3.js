@@ -536,7 +536,8 @@ async function main() {
   muc('[O3] Sao lưu toàn bộ mang hệ số dòng 1,5 và k của đợt');
   await chay('O3', async () => {
     const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
-    const sl = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + THE_CHU } });
+    imLang();
+    const sl = await fetch(goc + '/pos/backup/export-all', { headers: { Authorization: 'Bearer ' + THE_CHU } }).finally(noiLai);
     const wb = sl.status === 200 ? XLSX.read(Buffer.from(await sl.arrayBuffer()), { type: 'buffer' }) : null;
     const trang = (ten) => (wb?.Sheets[ten] ? XLSX.utils.sheet_to_json(wb.Sheets[ten]) : []);
     const idF = (await mot('SELECT id FROM pos_order_items WHERE order_id = ? AND product_id = ?', [l3?.order?.id ?? -1, F.id]))?.id;
