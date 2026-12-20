@@ -15,7 +15,9 @@ POS đã làm (hợp đồng `HOP_DONG_API_KH.md`, PHIEN_BAN 65, "Ghi chú v65")
    - `he_so` là hệ số của đợt (1,5 – 10). `den` là ngày cuối của đợt (`YYYY-MM-DD`, giờ Việt Nam); đợt chạy hết ngày đó.
    - Chỉ có khi hệ số đợt LỚN hơn `he_so_diem` của món. Món tắt tích điểm, hết đợt, đợt tắt → `null`.
 3. `POST /gio/bao-gia` → `diem_du_kien`: đã tính cả hệ số đợt của kênh App (máy chủ tự tính, như cũ).
-4. Không thêm cửa mới, không thêm mã lỗi mới, không xoá hay đổi tên trường nào. App cũ vẫn chạy được: với hệ số nguyên nó hiện đúng như trước.
+4. `GET /don/:ma` → `hoa_don[]`: dòng món có hệ số > 1 nay có nhãn nối sau tên trong `trai`, vd "1 x Nước ép cam ×1,5". Đây là cùng tờ giao khách
+   của quầy. Chỉ in khi đơn có tích điểm (không Giờ vàng / Flash) và dòng có giá (không lấy từ gói). App hiện nguyên `trai`, không cần tách nhãn.
+5. Không thêm cửa mới, không thêm mã lỗi mới, không xoá hay đổi tên trường nào. App cũ vẫn chạy được: với hệ số nguyên nó hiện đúng như trước.
 
 App cần làm (đề xuất):
 
