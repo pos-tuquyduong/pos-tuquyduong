@@ -714,3 +714,15 @@ Sự cố gom từ việc này (soát 1–3, bằng chứng đỏ, người gác
 3. PHIEN_BAN ghim bằng `=` ở 4 bài — thiết kế cố ý (đổi hợp đồng phải sửa bài canh).
 4. Người gác chặn: B-PHANTICH (gộp heredoc + chạy script, 2 lần), B-BIMAT-CHU (chạy bài chưa commit; chữ "environ"), B-DICHCHU (đích ghi qua biến),
    B-CHUONGTRINH (xargs), CC-LA (công cụ memory). Luật và hướng dẫn đã có trong skill — làm theo, không lách.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 29d03e1b^ HEAD viec/DIEM-HESO-3` ở HEAD 845205d5, cây sạch (20.12, ~30 phút; lần chạy đầu với giới hạn 1700 s bị dừng vì quá giờ, chạy lại không giới hạn ngắn):
+· CẢNH BÁO A16: `cong_cu/thu_DIEMHESO3.js` chạy trên gốc in 82 ca ≠ 93 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+(Cảnh báo A16 đúng như đã ghi: trên gốc vài mục bài dừng sớm vì chưa có cột / đợt nhân điểm — 12 đạt · 70 hỏng = 82 ca; head 93 ca = SỐ CA.)
+
+GIT (git log --oneline -2 trước commit ghi dòng này):
+845205d5 DIEM-HESO-3: vòng sửa 4 (LUAT 6.5) — đột biến 56/56 BẮT, SỐ CA 93, đính chính T10; soát bảo mật ĐẠT; nghiệm thu 13/13, báo cáo 7 mục, bài học
+d2a37fe6 DIEM-HESO-3: vòng sửa 4 — chú thích tienMoiDiem ghi vì sao Đối soát đọc thẳng; kho/duong.js đổi tên biến per → caiDat
+
+HEAD ĐÃ KIỂM: 845205d5
