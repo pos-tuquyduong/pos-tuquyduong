@@ -64,3 +64,35 @@ có
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không tính điểm theo số màn hình / App gửi. Không xoá / đổi tên trường /api/kh đang dùng. Không đổi luật Giờ vàng = 0 điểm, luật thu điểm khi hoàn.
 - Không đụng `ban_mau_pos/` (không thêm nhãn ở màn Bán hàng — DIEM-HESO-2 Q4).
+
+## Chủ quán duyệt kế hoạch 9ae55525 (20.12.2026 18:55, qua chat POS bàn 52, sau bản chạy thử N3XuK9NkRt8FpEBAMmL1T8) — LUẬT
+
+Chủ quán trả lời: **"DIEM-HESO-3 demo: 1B · 2A · 3A · 4A · 5B"** + **"Điểm âm = ok"**. Duyệt kế hoạch với các thay đổi sau (thắng kế hoạch chỗ lệch):
+
+**Đổi so với kế hoạch**
+- **1B — BỎ "Hệ số cao nhất" (nghiệm thu 2 bỏ).** Không thêm khoá Cài đặt `diem_muc_he_so`, không dòng mới ở Điểm & quà, không `vuot_muc`, không kẹp theo mức.
+  Chỉ còn TRẦN CỨNG của máy `HE_SO_DIEM_TOI_DA = 10` (một hằng số có tên, kiểm ở máy chủ mọi cửa ghi món / đợt + lúc bán). Bậc 0,5.
+  Ô chọn hệ số món: ×1 (thường) · ×1,5 · … · ×10. Đợt: ×1,5 … ×10. Lúc bán: `heSoBan = min(10, max(hệ số món, k đợt))`.
+  Gỡ khỏi Bảng tình huống lỗi / ca / đột biến mọi dòng về "mức"; giữ ca trần cứng 10 (ngay trên / ngay dưới: 10 qua, 10,5 bị từ chối) + ca 0, âm, 2,3, chữ.
+  `/api/kh` `he_so_diem` không còn kẹp mức (chỉ trần 10).
+- **2A — nút "+ Tất cả món"** trong form đợt nhân điểm: một chạm thêm mọi món đang bán chưa có trong đợt; vẫn "Bỏ" từng món và "+ Thêm món…" như đợt giảm.
+- **3A — hai nút riêng** ở màn Đợt giảm giá: "+ Đợt giảm giá" (như cũ) và "+ Đợt nhân điểm" (chỉ chủ quán thấy). Kiểu đợt cố định lúc tạo (DOT_DOI_KIEU như kế hoạch).
+  Danh sách đợt có nhãn "Giảm giá" / "Nhân điểm". Form đợt nhân điểm: tên · từ ngày · đến ngày · kênh · ô chọn ×k · danh sách món (không cột %).
+- **4A — món có hệ số riêng nằm trong đợt → lấy số LỚN hơn**, không nhân dồn (đúng kế hoạch 2.3).
+- **5B — bill IN nhãn hệ số cạnh tên món** khi hệ số ÁP DỤNG của dòng > 1 (đã gồm đợt, đúng số ghi ở `tich_diem`) và đơn đó có tích điểm
+  (Giờ vàng / Flash / kênh sàn / món tắt tích điểm → không in). Dạng "×1,5" / "×3" (dấu phẩy thập phân). Cả hai liên nếu liên 2 có dòng món.
+  Thêm vào nhóm "Điểm thưởng" của Cài đặt › Hoá đơn (`NHOM_CHU` trong `client/src/utils/hoaDon.js`) một dòng sửa được "Nhãn nhân điểm cạnh tên món",
+  mặc định "×{he_so}", ẩn được (như các dòng điểm khác). Xem trước hoá đơn ở Cài đặt có một dòng mẫu ×1,5. Không đụng `ban_mau_pos/` (bản mẫu không có khối điểm).
+  Thêm `client/src/utils/hoaDon.js`, `client/src/components/InvoicePreview.jsx` vào phần kiểm của bài thử (đã trong Phạm vi `client/src/**`).
+- **Màn Kho › Món:** dưới ô Hệ số điểm hiện một dòng tính sẵn để chủ quán khỏi nhầm làm tròn, dạng **"1 ly 45.000đ × 2 ÷ 10.000đ = 9 điểm"**
+  (giá món · hệ số · "Bao nhiêu tiền = 1 điểm" đang cài · làm tròn xuống). KHÔNG hiện "thường N" (chủ quán đọc 4 × 2 ≠ 9 là sai — vì 4,5 làm tròn xuống 4).
+  Phép thuần trong file nhỏ có bài thử; chỉ hiển thị, máy chủ vẫn tự tính.
+
+**Giữ đúng đề xuất mục 9:** 1 A (lưu đúng 1,5) · 4 đợt không bật điểm cho món tắt tích điểm · 5 đợt nhân điểm chỉ chủ quán tạo / sửa / tắt ·
+6 Đối soát một dòng gộp (ước) · 7 làm MỘT lượt · 8 hệ số món đọc lúc chốt, đợt theo ngày tạo phiên · **9 điểm âm: GIỮ luật cũ** (chỉ hoàn có duyệt dừng 0;
+đền / huỷ / duyệt hoàn cũ được âm). Điểm 2–3 hết hiệu lực do 1B.
+
+Kế hoạch được sửa ngay trong `ke_hoach.md` (mục 2.2 ghi "BỎ — chủ quán 1B", Bảng tình huống lỗi / ca / ngân sách cập nhật) rồi làm tiếp, không dừng chờ duyệt lại.
+Bước nâng cấp 101 giữ. main đã tới 2be43895 (#254) — máy cứ làm, chat ghép lúc gộp. Model: **Opus**.
+
+Máy chạy tiếp `/lam-viec DIEM-HESO-3 tiep`.
