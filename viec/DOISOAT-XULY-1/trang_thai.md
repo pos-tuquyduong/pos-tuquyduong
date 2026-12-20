@@ -761,3 +761,117 @@ BV-DIEM-MAN C2 · BV-P25 D1,D2 · VS-P25-DEM D2 · VS-P25 D3,D4,D5 · VS-P25-THU
 ## Bộ kiểm lần 6 (`npm test -- --day-du`, bắt đầu ở HEAD 79aacd3, sau vòng sửa 4) — PASS 243 · FAIL 3 · CẢNH BÁO 2 (tổng 246 phép)
 - Ba dòng ✗ vẫn là ba bài cần lịch sử đủ (kho nông, thiếu cbbb809): BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 — như lần 3, 4, 5. Không lỗi do nhánh.
 - Trong lúc bộ kiểm chạy có commit 0a53f6d: chỉ đổi CHÚ THÍCH đầu `thu_DOISOATXULY1.js` + `bang_chung_do.txt`; đã chạy lại riêng bài ở 0a53f6d → 64 · 0.
+
+## Cổng `node tu_chay/cong.js chay . edd008e^ HEAD viec/DOISOAT-XULY-1` (HEAD 07146f1, cây sạch)
+- Lần 1 (kho nông) — nguyên văn các dòng ✗:
+  ```
+  ✗ [A13] `npm test` đỏ:
+  ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+  ```
+  Cả hai: PASS 238 / 243 · FAIL 3 — đúng ba bài cần lịch sử đủ (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2; kho thiếu cbbb809).
+- Tải đủ lịch sử: `git fetch -q --unshallow origin viec/DOISOAT-XULY-1` (chỉ tải lịch sử, cây sạch, HEAD vẫn 07146f1) → ba bài chạy riêng xanh: BH-2 100 · 0,
+  SAOLUUDEM1 40 · 0, NDAPI1 90 · 0.
+- Lần 2 (đủ lịch sử) — nguyên văn:
+  ```
+  ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+  ✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+  ```
+  `npm test` của cổng nay XANH. Khối lý do của `--day-du` TRỐNG: cổng chạy mỗi lệnh kiểm với giới hạn 900 s (`tu_chay/cong.js:322`, `timeout: 900000`) — quá giờ
+  thì không có mã thoát và không có chữ. Chạy riêng đúng lệnh đó ở cùng HEAD ngay sau: **PASS 246 · FAIL 0 · CẢNH BÁO 2, mất 947 s** (13:37:32 → 13:53:19 UTC)
+  — vượt 900 s. Lần 1 cùng lệnh kịp trong 900 s (có dòng ĐẾM). Kết luận: đỏ do QUÁ GIỜ trên máy mây này, không phải bài hỏng. Không nới ngưỡng (K8 — sát
+  ngưỡng thì báo chủ quán); bộ khung đóng băng tới khai trương (LUAT §7) → ghi Phát hiện.
+- Không ✗ nào khác: A11 / A12 / A16 / A17 / A18 / A19 / A20 không báo (A19 đọc dòng HEAD ĐÃ KIỂM cuối file — ghi ở cuối mục này sau lần kiểm cuối).
+
+## Phát hiện (vòng sửa 4)
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên máy mây nay mất 900–950 s, sát / vượt giới hạn 900 s của cổng `cong.js chay` (A13) → cổng đỏ thất thường
+  (lượt 1 kịp, lượt 2 quá giờ). Không nới (K8, bộ khung đóng băng). Đề xuất việc sau: cổng in rõ "quá giờ 900 s" thay vì khối trống, và chủ quán quyết ngưỡng.
+- Kho nông (máy mây mở từ bản chụp) làm đỏ BH2 / SAOLUUDEM1 / NDAPI1 ở mọi lượt bộ kiểm 1–6; `git fetch --unshallow` là đủ. Đề xuất: hook mở phiên tải đủ
+  lịch sử, hoặc ba bài báo "không đo được: kho nông" như cảnh báo thay vì ✗.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Báo cáo 7 mục
+```
+VIỆC:        DOISOAT-XULY-1 — nút "Đã xử lý" / "Mở lại" cho dòng tiền về không tạo được đơn + tách ô điểm trừ + P25 (đối soát ví không đẻ ví 0đ)
+ĐÃ SỬA:      (mã chạy thật — không đổi ở vòng 4; `git diff --stat 573b2c7 HEAD -- server client` rỗng)
+             server/nang_cap/100_tien_ve_xu_ly.js — bảng sổ chỉ thêm pos_tien_ve_xu_ly (mỗi lần bấm một dòng)
+             server/utils/tienVeDaXuLy.js:36-48 — ghiXuLy: kiểm dữ liệu → PIN chủ quán → câu ghi CÓ ĐIỀU KIỆN (chặn đua, changes ≠ 1 → 404 / 409);
+               :53-57 phienDaXuLy (Q3, đọc qua giao dịch chốt)
+             server/routes/reports.js:465 — POST /doi-soat/xu-ly (quyền adjust_balance + PIN — Q1; người ghi lấy từ phiên đăng nhập :467)
+             server/routes/thanh-toan.js:144-148 — xác nhận tay: kiểm Q3 TRONG giao dịch chốt → 409 TIEN_VE_DA_XU_LY, không đơn, không hoàn tay (Q3)
+             server/utils/doiSoat.js:521-526 — xepDong: một vị từ daXuLy → nhóm da_xu_ly, không bao giờ đỏ; :450 dòng "mở lại bởi … lúc …: …";
+               :179, :256 tách điểm trừ tru_huy / tru_doi_qua (tổng không đổi)
+             server/routes/wallets.js:325 (P25) — reconcile không tạo ví 0đ (Q4)
+             server/routes/backup.js:137, :248 · server/utils/xoaTaiKhoan.js:77 — sao lưu có bảng mới; không khôi phục từ file; ghi chú làm mờ khi xoá TK
+             client/src/components/DoiSoat.jsx (+ client/dist build lại) — nhóm ĐÃ XỬ LÝ xám, nút + hàng nhập (cách · ghi chú · PIN), hai dòng điểm trừ
+             cong_cu/gia_lap/kich_ban.js:626-632 — KB26 theo P25 (chủ quán thêm vào Phạm vi, LUAT §6.8)
+             (bài thử) cong_cu/thu_DOISOATXULY1.js — 64 phép; viec/DOISOAT-XULY-1/dot_bien.py — 52 đột biến
+BÀI THỬ:     cây gốc 347e83a → ĐỎ 7 đạt · 57 hỏng (đạt chỉ 7 ca K5 "phải KHÔNG bị chặn": A3, E1b, A12e, A9, D3, D4, D5); HEAD → XANH 64 · 0
+             (SỐ CA 64). Đột biến: đối chứng 64 · 0, 52/52 BẮT, mỗi đột biến in MỌI ca đỏ. KB26: gốc ✗ (ví {"balance":0}) → HEAD đạt;
+             SỐ CA chay.js 33 · thu_gia_lap.js 210. Bộ kiểm lần 6 `npm test -- --day-du`: PASS 243 · FAIL 3 (kho nông) · CẢNH BÁO 2.
+             Cổng `node tu_chay/cong.js chay . edd008e^ HEAD viec/DOISOAT-XULY-1` (07146f1): ✗ CỔNG ĐỎ (CHẠY) — 1 lý do:
+             `✗ [A13] node kiem_tra_truoc_khi_giao.js --day-du đỏ:` với khối lý do TRỐNG = quá giờ 900 s (cong.js:322). Cùng lệnh chạy riêng,
+             đủ lịch sử, cùng HEAD: PASS 246 · FAIL 0 · CẢNH BÁO 2 trong 947 s. (Lần 1, kho nông: 2 lý do A13 = ba bài kho nông.)
+ĐÃ RÀ K4:    grep "pos_tien_ve_xu_ly" server/ (trừ câu FROM / INTO / JOIN) → 3 danh sách song song: backup.js:137 BACKUP_TABLES (phép chung SAOLUU2 D2c),
+               backup.js:248 BANG_KHONG_KHOI_PHUC (A13a + BV-KKP), xoaTaiKhoan.js:77 CHU_TU_DO (A13b + BV-CTD) — cùng 3 chỗ với tiền lệ pos_kenh_chuyen
+               (grep "pos_kenh_chuyen" → backup.js:87, :264, xoaTaiKhoan.js:76). Đã khoá hết.
+             grep "phienDaXuLy" → một chỗ gọi (thanh-toan.js:146, trong giao dịch). Người gọi chotPhien có 3 chỗ, chỉ xác nhận tay tạo đơn bằng tay.
+             Nơi đọc nhóm ĐỎ: một vị từ xepDong (doiSoat.js:521). P25: 4 vế, mỗi vế một đột biến (BV-P25 / VS-P25, -THUONG, -QUA, -BO-VI, -SO-AM).
+CHƯA KIỂM:   - Đua trên Turso thật: A5b dựng đua TẤT ĐỊNH trong một tiến trình (người 2 ghi xen giữa lúc người 1 đã kiểm xong và câu ghi), trên libsql
+               tệp tạm — chứng minh câu ghi có điều kiện chặn được kiểu "đọc trước rồi ghi" (VS-XL-DUA BẮT), KHÔNG chứng minh hành vi khoá của Turso
+               khi hai máy chủ ghi cùng lúc.
+             - A13a / A13b dò CHỮ trong hai danh sách (khuôn KENH1b), không chạy khôi phục / xoá tài khoản thật cho bảng này; đường chạy của hai danh
+               sách đó có bài riêng (thu_KHOIPHUC1, thu_XOATK1) nhưng không bài nào gieo dòng pos_tien_ve_xu_ly.
+             - Cổng `cong.js chay` CHƯA có lượt ĐẠT trọn: lượt đủ lịch sử đỏ duy nhất ở A13 `--day-du` vì quá giờ 900 s (máy mây chậm); bằng chứng
+               xanh của lệnh đó là lượt chạy riêng 947 s. Cổng PR trên GitHub (máy khác) chưa chạy cho HEAD này.
+             - Màn trên điện thoại / trình duyệt thật (bài vẽ DoiSoat.jsx bằng react-dom/server + bấm onClick / onChange giả).
+             - NT5 "tổng không đổi trên dữ liệu cũ": chỉ có E1b (trước / sau đánh dấu) + phép so của người soát (gốc vs HEAD, 12 kỳ — nháp, không vào kho).
+             - Nguyên nhân thu_VIQUA1 B4d / B5d đỏ một lần lúc 12:55 VN (cả gốc) — không thấy lại ở các lượt bộ kiểm.
+             - Hai nghi ngờ lượt 4 không thuộc 6 điểm duyệt: S4-NGUOI-BODY (chưa có ca giả mạo `nguoi`), log nhiễu khi Q3 chặn — ở `## Phát hiện`.
+GIT:         07146f19 DOISOAT-XULY-1: trạng thái — vòng sửa 4 (6 điểm, 52/52 đột biến BẮT, bài 64·0), đính chính câu "cuối file", bộ kiểm lần 6
+             0a53f6d4 DOISOAT-XULY-1: đầu bài thử đủ 61 mã ca · 64 phép (thêm A7a, bỏ A11 không có); bằng chứng đỏ vòng sửa 4 (SỐ CA 64)
+             (trước commit ghi báo cáo này; commit đó chỉ đổi viec/DOISOAT-XULY-1/trang_thai.md)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (5/5 mục có bằng chứng)
+1. NT1 nút Đã xử lý / Mở lại, cách + ghi chú bắt buộc, chủ quán + PIN, xám "Đã xử lý bởi … lúc … — …", không đỏ các kỳ sau, sổ chỉ thêm, mở lại có nhật ký,
+   mọi cổng (payOS / Tingee / SePay / tay / vao_vi): A1, A2a–c, A3, A4a–j, A5a–b, A6a–h, A7a–c, A8a–b, A9, A10a, A11a–k, A12a–e, A13a–b, E1a–b.
+2. NT2 "Đã nạp vào tài khoản khách" không cộng lần hai: B1 (số dư 40.000 + số dòng sổ ví không đổi); tienVeDaXuLy.js không có câu ghi ví nào.
+3. NT3 tách điểm trừ + sửa chú thích: C1 (số tính tay 5 / 20 / 25 / 30), C2 (vẽ màn thật), C3.
+4. NT4 P25 reconcile + reconcile-all, khách có ví như cũ: D1–D5 + KB26 (`cong_cu/gia_lap/kich_ban.js:626-632`).
+5. NT5 bất biến / bài Đối soát cũ xanh, tổng không đổi: bộ kiểm lần 6 (thu_DOISOAT1 và các bài Đối soát xanh; chỉ đỏ 3 bài kho nông), E1b; dữ liệu cũ —
+   xem CHƯA KIỂM.
+
+## Bài học
+Sự cố của việc (18–20.12): 4 lượt soát `/ra-soat` + 4 vòng sửa (vòng 4 chủ quán duyệt); 1 lần dừng hỏi Phạm vi (KB26); 1 lần dừng hỏi vòng 4. Người gác chặn
+44 lệnh (`.tu_chay_nhat_ky.jsonl` từ 18.12 21:05): B-CD-VITRI 11, B-PHANTICH 9, B-CHUONGTRINH 7, B-BIMAT-CHU 7, CC-LA 4, GIT-TUYCHON 2, GIT-ADD 1, B-MANOI 1,
+B-CD 1, AWK-GHI 1.
+
+- **KHOÁ 1** (người soát lượt 4 + vòng 4 lỗi 1) — ngoài Phạm vi, đề xuất: thêm phép chung vào `kiem_tra_truoc_khi_giao.js` (hoặc bài `cong_cu/thu_BANG_MOI.js`):
+  mọi bảng tạo trong `server/nang_cap/NNN_*.js` có chữ "chỉ thêm" phải nằm trong `BANG_KHONG_KHOI_PHUC`; mọi cột `ghi_chu` / `ly_do` / `noi_dung` của bảng mới
+  phải nằm trong `CHU_TU_DO`. Ca đỏ: chép cây, gỡ `'pos_tien_ve_xu_ly'` khỏi backup.js:248 → phép đỏ. Hôm nay mỗi việc tự khoá (KENH1b, DOISOAT-XULY-1),
+  ba vòng soát đã bỏ sót.
+- **KHOÁ 2** (người soát vòng 2, 3) — ngoài Phạm vi, đề xuất: `dot_bien.py` mẫu của khung tự đếm vế `&&` / `||` của mỗi điều kiện mới thêm trong diff và đòi
+  đủ một đột biến "bỏ vế i". Ca đỏ: P25 bốn vế mà chỉ có BV-P25 / VS-P25 → báo thiếu 3. Đã sót hai vòng liên tiếp.
+- **KHOÁ 3** (vòng 4, làm luôn trong Phạm vi) — `dot_bien.py` của việc in MỌI ca đỏ cho từng đột biến (cột "ĐỎ n: …"). Đề xuất đưa vào khuôn chung của
+  `viec/*/dot_bien.py`: đột biến làm đỏ cả loạt ca (sập 500) hiện ra ngay, không chỉ dòng đỏ đầu.
+- **NGUYÊN TẮC 1** (K3 — đua tất định, ví dụ thật A5b vòng 4) — đề xuất thêm vào KHUON_LOI.md K3: "Ca 'hai người cùng bấm' bằng `Promise.all` thường chạy nối
+  tiếp → xanh oan. Dựng đua tất định: bọc hàm ghi CSDL trước khi nạp module (module tách `run` lúc nạp), cho yêu cầu kia chạy trọn ngay trước câu ghi;
+  ca đòi móc đã chạy. Trigger SQL không chen được giữa ĐỌC và GHI của bản 'đọc trước rồi ghi'." Đột biến "đọc trước rồi ghi không điều kiện" phải ĐỎ.
+- **NGUYÊN TẮC 2** (K3/K1 — người soát lượt 4) — đột biến phải mô phỏng đúng lỗi nó mang tên; đột biến làm sập (TypeError → 500 mọi ca) không chứng minh phép
+  "trong giao dịch" (VS-XL-XNT-NGOAI-GD cũ). Kiểm bằng danh sách MỌI ca đỏ.
+- **NGUYÊN TẮC 3** (K4 — người soát vòng 1, lượt 4) — thêm bảng mới: liệt kê mọi danh sách song song mà bảng cũ cùng loại có mặt (grep tên bảng tiền lệ,
+  vd `pos_kenh_chuyen`) và mỗi danh sách một ca + một đột biến, ngay trong kế hoạch.
+- **NGUYÊN TẮC 4** (K1 — lặp 2 lần: vòng 3 lỗi 4, lượt 4 lỗi 4; vòng 4 tự bắt ở đầu bài) — hồ sơ không ghi "ở cuối file" / "đã liệt kê đủ" cho thứ chưa làm
+  hoặc chưa đếm bằng máy. Danh sách mã ca đếm từ dòng ✓ của một lượt chạy, không từ grep tĩnh (grep tĩnh sót A7a, thêm "A11" không có).
+- **NGUYÊN TẮC 5** (K3 — người soát vòng 3) — ngưỡng độ dài / số lượng ở máy chủ có ca ĐÚNG ngưỡng được nhận (A4j "  abc  " → 201), không chỉ ca dưới ngưỡng
+  bị chặn. (Đã có trong K3 "ca ngay trên + ngay dưới" — chỉ ghi ví dụ, không thêm dòng.)
+- **BỎ 1** — người gác B-CD-VITRI / B-PHANTICH (20 lần): viết `cat >> … <<EOF` rồi `&& cd` trong một lệnh, dùng `paste - -` / `$'…'`. Luật đã rõ trong thông
+  báo chặn; tách lệnh là xong — không cần khoá mới.
+- **BỎ 2** — B-BIMAT-CHU (7 lần): chạy bài thử / ghi chữ có cụm khoá trước khi commit. Skill đã dặn "commit trước"; lần này đã làm đúng từ vòng 2.
+- Dọn: lời dặn KHUON_LOI.md K3 "lỗi thất thường: dựng đột biến đỏ TẤT ĐỊNH" vẫn cần (chưa có phép máy) — không đề xuất xoá.
+
+HEAD ĐÃ KIỂM: 07146f1
