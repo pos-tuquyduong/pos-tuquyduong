@@ -356,7 +356,7 @@ async function main() {
     k('A2 HOP_DONG_API_KH.md: PHIEN_BAN 65, có nhan_diem_dot, nhật ký ghi DIEM-HESO-3', /^PHIEN_BAN: 65$/m.test(hd) && /nhan_diem_dot/.test(hd) && /DIEM-HESO-3/.test(hd),
       (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
     // P8: màn / App gửi hệ số, điểm tự tính → máy chủ bỏ qua
-    const p8 = await goi('POST', '/pos/orders', { customer_name: 'P8', customer_phone: sdtMoi(), payment_method: 'cash', cash_amount: 40000,
+    const p8 = await goi('POST', '/pos/orders', { customer_name: 'P8', customer_phone: sdtMoi(), payment_method: 'cash', cash_amount: 20000,
       items: [{ ...mon(E), he_so_diem: 10, tich_diem: 10, diem: 999, points: 999 }], tich_diem: 10, he_so_diem: 10 });
     const p8b = await goi('POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(A), so_luong: 1, he_so_diem: 10, tich_diem: 10 }], cach_nhan: 'tai_quan', he_so_diem: 10 }, kh.tk);
     k('P8 thân đơn / báo giá gửi he_so_diem / tich_diem / diem = 10 / 999 → máy chủ tự tính: E ×4 (đợt S ×3) 20.000 → 8 · báo giá A ×3 → 9', await diemCua(p8) === 8
