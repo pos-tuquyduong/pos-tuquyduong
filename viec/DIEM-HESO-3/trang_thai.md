@@ -415,3 +415,139 @@ Không dùng thông tin nào từ memory: ảnh chụp memory của phiên này 
 
 Bằng chứng đỏ vòng 2 (`bang_chung_do.txt` mục "Vòng sửa 2"): gốc 11 đạt · 70 hỏng (A3, P4d đỏ); code TRƯỚC vòng 2 (41df0b11) 91 · 1 — đúng B1d; sau vá 92 · 0.
 `SỐ CA cong_cu/thu_DIEMHESO3.js: 92`.
+
+## Soát độc lập (`/ra-soat`) — lần 3 (20.12.2026, mốc `29d03e1b^..220be7d3`) — chép nguyên báo cáo
+
+Mình đã soát lần 3 cả nhánh DIEM-HESO-3 trên code thật. Mình tự chạy `node cong_cu/thu_DIEMHESO3.js`, ra **92 đạt · 0 hỏng**. Kiểm bằng máy thì cả 54 neo đột biến đều khớp đúng số lần ghi sẵn. Mình tính tay lại L3, L6g, P4d, KB34, đều khớp. Mình không thấy lỗi tính điểm hay tiền nào, và mọi điểm của soát 1 và 2 đều đã có trong code. Mình vẫn chấm KHÔNG ĐẠT vì còn 2 lỗi nhẹ:
+- Chỗ gọi hàm chung mới ở lúc bán (`orders.js` docCauHinhDiem) chưa có đột biến riêng.
+- Tên ca P4d hứa nhiều hơn điều nó thật sự kiểm.
+
+Cả hai không đụng tiền, điểm hay bảo mật. Theo LUAT §6.5, máy làm luôn vòng sửa 4 trong phiếu, không cần hỏi bạn.
+
+```
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ — đủ điều kiện vòng sửa 4 theo LUAT §6.5)
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/orders.js:68 `const per = tienMoiDiem(loy)` (vòng 2 viết lại dòng này)
+   — Đây là chỗ gọi quan trọng nhất của hàm chung mới (đường cộng điểm thật), nhưng không có dòng nào trong bảng "chỗ vá → đột biến"
+     (trang_thai.md) và không có đột biến nào trong viec/DIEM-HESO-3/dot_bien.py. Hai chỗ gọi kia đều có: hoaDon.js:152 có VS-BILL-TIEN-MOI-DIEM,
+     kho/duong.js:152 có BV-TIEN-MOI-DIEM và VS-KHO-TAT-DIEM.
+   — VS-TIEN-MOI-DIEM-0 (sửa diemThat.js:47 `per >= 1` → `>= 0`) chỉ bị B1d bắt, mà B1d chỉ đo bill
+     (thu_DIEMHESO3.js:557–561). Vế "tiền mỗi điểm ≥ 1" ở LÚC BÁN không ca nào khoá. Mình đã grep mọi cong_cu/thu_*.js:
+     ca "earn_per_amount 0" chỉ có ở thu_KH1:801 (cửa /nhan-diem, nhanDiem.js), thu_DIEMMON1:408 (I8) và B1d (bill).
+   — Sửa gọn: thêm `VS-BAN-CONG-TAC` thay `tienMoiDiem(loy)` → `parseInt(loy.loyalty_earn_per_amount, 10)` ở orders.js. Đột biến này sẽ bị
+     thu_DIEMHESO2 A2 bắt (:353–358: "tích điểm tắt → diem_du_kien 0"). Nếu muốn khoá cả vế ≥ 1 thì thêm một ca báo giá / bán khi per = '0' → 0 điểm.
+   — K3/K4 (KHUON K4 "gom về hàm chung → mỗi CHỖ GỌI là chỗ vá riêng"; bổ sung 11.11 VI-ME-1 "đột biến cho TỪNG vế") — NHẸ.
+     Hành vi giống hệt luật cũ (orders.js trước vòng 2: `!== 'true' || !isFinite || per < 1`), không sai điểm.
+2. cong_cu/thu_DIEMHESO3.js:452–462 (P4d) + viec/DIEM-HESO-3/ke_hoach.md "Đính chính sau soát lần 2", dòng T10
+   — Chú thích và kế hoạch nói P4d khoá "trừ theo số lưu lúc bán, không tính lại theo hệ số hiện tại". Nhưng với hoàn KHÔNG gắn dòng (không đền),
+     hệ số triệt tiêu về mặt toán:
+     · tienHoanTinhDiem (diemThat.js:149–151) trả tu = hoàn × tienDiem, mau = tiền trả.
+     · diemTruKhiHoan (:100–105) ra ceil(điểm × hoàn / tiền trả), không phụ thuộc hệ số.
+     · Huỷ thì trừ hết.
+     Nên P4d không phân biệt được "đọc hệ số lúc bán" với "tính lại theo hệ số hiện tại" ở phép trừ. Nó chỉ khoá "điểm đã cộng (đọc sổ earn)
+     + phép trừ theo tỉ lệ". Đỏ trên gốc là do gốc không tạo được đợt (bước dựng ca), không phải do phép trừ. Phần hệ số lúc bán thật sự chỉ
+     có nghĩa ở đền gắn dòng, và phần đó P3 khoá (:441).
+   — K3 ("tên ca nói một đằng, máy kiểm một nẻo") + K1 (lời hồ sơ) — NHẸ. Sửa chữ của ca, chú thích và dòng T10; không cần đổi code.
+
+NGHI NGỜ:
+- server/utils/doiSoat.js:233 + :266: dòng Đối soát đọc thẳng `loyalty_earn_per_amount` (so()/Number), không qua tienMoiDiem. Chú thích
+  "MỘT luật đọc công tắc" ở diemThat.js:42–44 chỉ kê 3 chỗ gọi và nhanDiem.js. Mình nghĩ đọc thẳng là ĐÚNG, vì Đối soát đếm điểm đã phát
+  trong kỳ, kể cả khi bây giờ đã tắt. Chỉ nên ghi thêm vào chú thích cho khỏi hiểu lầm.
+- Nhãn ×k in theo công tắc LÚC IN, kể cả trên đơn trả hết bằng quà hoặc đơn đã huỷ (hoaDon.js:148–152). Đã ghi Phát hiện; phiếu 5B không nêu.
+
+1. K3 — bài thử có giá trị không:
+   · Chạy HEAD: 92 · 0, khớp `SỐ CA cong_cu/thu_DIEMHESO3.js: 92` (bang_chung_do.txt:155).
+   · Bằng chứng đỏ vòng 2 (bang_chung_do.txt "Vòng sửa 2"):
+     · gốc 11 · 70; A3 và P4d đỏ, kèm danh sách ✓ chép thật;
+     · code trước vòng 2 (41df0b11) 91 · 1, đúng B1d — B1d đỏ vì đúng lỗi cũ (bill chép luật riêng);
+     · sau vá 92 · 0.
+   · Kiểm vắng mặt mẫu nguy hiểm:
+     · B1d (:557–561) và B1c (:552–556) kiểm VẮNG khoá he_so_diem;
+     · A3 (:364–368) kiểm hành vi thật `/ ×3$/` trên cửa App.
+   · Marker suông không làm xanh được, vì không ca nào dò marker cho phần vòng 2.
+   · 54/54 neo khớp đúng số lần: mình nạp DOT_BIEN và đếm từng chuỗi trên HEAD, 0 lệch.
+   · dot_bien.py (:131–186) có đối chứng cho từng bài và luật sập rõ (LẠC / HỎNG). Mình không chạy đột biến; số 54/54 BẮT là số phiên chính ghi.
+   · Thiếu: lỗi 1 và lỗi 2 ở trên.
+2. K4 — đường song song:
+   · grep `loyalty_enabled|loyalty_earn_per_amount` trong server: 6 file.
+     · orders.js:66 → tienMoiDiem
+     · hoaDon.js:123 → tienMoiDiem
+     · kho/duong.js:151 → tienMoiDiem
+     · nhanDiem.js:33–37: luật cũ nhận '1', đã ghi Phát hiện. Settings.jsx:455 chỉ ghi 'true' / 'false' — đã đọc, đúng.
+     · doiSoat.js:233: đọc thẳng, xem phần nghi ngờ.
+     · database.js:1282: seed.
+   · grep `loaiDonTichDiem`: orders.js:1082 (bán / báo giá), :1764 (thu nợ — vòng 2), hoaDon.js:152. Hai chỗ cố ý không gọi:
+     · orders.js:1522 phát mã bill (đơn Flash vẫn có mã);
+     · nhanDiem.js:30 (mã lỗi riêng).
+     Cả hai đã ghi trong chú thích diemThat.js:37–41.
+   · Thu nợ chỉ truyền vế flash. Mình đã kiểm orders.js:300 và :310: nạp và gift chặn `debt_amount > 0`, nên tương đương thật.
+   · grep `tich_diem` so số: doiSoat.js:234 (> 1), bat_bien.js:195/198/203 (đã đổi sang bậc 0,5) — đủ.
+   · grep `pos_dot_giam`: chỉ utils/dotGiam.js, routes/dotGiam.js:44 và backup.js:96–97 — đợt điểm không lọt vào bản đồ giá.
+3. K5 — luồng hợp lệ qua điều kiện mới (vòng 2):
+   · Bill khi per hợp lệ:
+     · đơn có SĐT: B1;
+     · không SĐT: B4;
+     · in lại: P6;
+     · App hoa_don[]: A3;
+     · topping: thu_HD1 G86.
+   · Kho khi quán bật / tắt: K0, K0b; món bật / tắt: K0c.
+   · Thu nợ đơn thường → cộng điểm: P5 (:448). thu_P2223 đối chứng xanh 45 · 0 (số ghi).
+   · Không thấy chặn oan.
+4. K1 — các câu trong hồ sơ, mình đã đối chiếu:
+   · "orders.js:1764 chỗ cộng điểm thu nợ" — đúng;
+   · "Settings.jsx:455 chỉ ghi true/false" — đúng;
+   · "nạp/gift không ghi nợ" — orders.js:300, 310, đúng;
+   · danh sách ✓ trên gốc trong bang_chung — hợp lý với ca kiểm vắng.
+   · Sai: câu của P4d / T10 (lỗi 2).
+5. Đường tiền:
+   · Không trường điểm nào máy chủ tin số client gửi: P8 khoá (:386).
+   · k của đợt chỉ chủ quán ghi (routes/dotGiam.js:37 POST, :43–49 PUT đọc kiểu đợt đang có), kiểm ở utils/dotGiam.js:61.
+   · Hệ số món kiểm ở kho/mon.js:84–86.
+   · Phép tính số nguyên ×2 + BigInt một lần (diemThat.js:61–75).
+   · Hoàn / đền đọc tich_diem / tien_hang_diem đã lưu (:116–152).
+   · Giờ ghi đều qua getNow. Không đụng ban_mau_pos/. Không xoá trường /api/kh.
+6. P1: vòng 2 không đổi client/src (git log -1 -- client/src = ab620dcc = git log -1 -- client/dist). index.html trỏ index-CMmgkKH2.js.
+   Bundle có "nhan_he_so" và "Tất cả món" (×2). Đạt.
+7. NGHIỆM THU:    13/13 mục có bằng chứng · mục thiếu: không
+   NT1 số lẻ nửa, tròn một lần, dữ liệu cũ: L1 :209, L3 :477, L5 :195, L7 — có
+   NT2 → 1B trần cứng 10: L7b :199, L2 :219 (10,5 / 11), L8b :223 (10 qua), D10 :258, D10b :261 — có
+   NT3 đợt (kênh, ngày tạo phiên, số lớn hơn, mã bill ×2, Giờ vàng 0): D1–D12, D7 :351, D8a/b :422–424, D9 :399, D6 :333, P2 :432 — có
+   NT4 mọi đường cùng hàm: S1a :287, P1, D7, P2 / P2b :432–435, P5 :448, P3 :441, P4, P4d, P9, S1 :293, P7 :522 (I8) — có
+   NT5 /api/kh: A1 :372, A1b :374, A1c :378, A2 :380, A3 + thu_app_kh.md — có
+   NT6 bỏ dòng ×2: C1 :633 (Settings.jsx đã xoá khối, database.js bỏ therapy) — có
+   NT7 Đối soát: S0b, S1 :293, S3 :297, S3b :300 — có
+   1B: L7b, L8b, D10b — có
+   2A "+ Tất cả món": D14 :618 (phép thuần), D15 :627 (dò chuỗi) — có, phần màn yếu
+   3A hai nút / nhãn / kiểu cố định: D15, D1 :240, D1c :254, D11, D11b :268 — có, phần màn yếu
+   4A số lớn hơn: D3 :315, D4b :323 — có
+   5B nhãn bill: B1–B5, B1c, B1d, P6 :584, A3, thu_HD1 G86 — có
+   Kho dòng tính sẵn: K0, K0b, K0c, K1, K1b, K2 :603, K2b — có
+   Bảng tình huống lỗi của phiếu (10 dòng):
+   · Đủ ca: T1 / D9 / D8; D4 / D5 / D6; L4 / L4b / L6g; P3 / P4d / P4b / P4c; P2 / T13; L2 / D10; L9 / D1;
+     T20 / T21 / T21b; L5 / O1 / O3 / O3b; P8.
+   · Riêng "khôi phục trang Chi tiết đơn" đã ghi CHƯA KIỂM.
+8. Đơn giản:
+   · tienMoiDiem gom gọn, đúng chỗ (utils/diemThat.js:45–48).
+   · Nhỏ: kho/duong.js:150–152 đặt tên mảng dòng cài đặt là `per`, trùng nghĩa với "tiền mỗi điểm" ở chỗ khác → đổi tên `caiDat`.
+   · Đã ghi Phát hiện:
+     · DotGiam.jsx:13 và dotGiamTinh.js:5 nhập hàm từ pages/Kho/chung.js (nên dời sang utils/, LUAT §3);
+     · "1,5" viết hai nơi (Kho/chung.js:48 chuHeSo, utils/hoaDon.js:323).
+   · Quy tắc đối soát cho tính năng mới: có — dòng diem_he_so (doiSoat.js:230–235, 265–266) + I8 bậc 0,5, trần 10 (bat_bien.js:188, 203).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, --day-du, đột biến, thu_DIEMHESO2 / thu_P2223 (theo lệnh giao). Số 247·0·2, 54/54 BẮT, đối chứng 43·0 / 45·0 là số
+  phiên chính ghi.
+- Cổng `node tu_chay/cong.js chay`, soát bảo mật (8b), báo cáo 7 mục và ## Bài học chưa có trong trang_thai.md. Theo /lam-viec, cổng ở bước 11.4,
+  soát bảo mật ở 8b, báo cáo ở 10 — đều sau bước soát này, nên chưa tính là lỗi. Nhưng phải có đủ trước khi báo xong.
+- Turso thật: cột INTEGER chứa 1.5 — chỉ thử trên libsql cục bộ.
+- Màn DotGiam.jsx, SanPham.jsx, DoiSoat.jsx: chỉ có bài dò chuỗi, cần chủ quán thử tay.
+
+BÀI HỌC:
+- KHOÁ: dot_bien.py (hoặc cổng A17) tự đối chiếu: mỗi chỗ GỌI một hàm chung vừa gom trong diff phải có ít nhất một đột biến neo ở chính
+  chỗ gọi đó. Lần này hoaDon.js và kho/duong.js có, orders.js thì không.
+- NGUYÊN TẮC (K3): trước khi viết tên ca "khoá X không đổi khi Y đổi", tính xem Y có thật sự đi vào công thức của X không. Hệ số triệt tiêu
+  trong phép trừ khi hoàn không gắn dòng, nên ca đó chỉ khoá "đọc sổ đã lưu".
+```
+
+Memory: không dùng thông tin nào từ memory (ảnh chụp của phiên này rỗng). Không có ghi chú mới nào cần lưu.
