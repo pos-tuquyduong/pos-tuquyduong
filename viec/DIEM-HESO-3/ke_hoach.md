@@ -52,7 +52,7 @@
 **Chọn A.** Khoá "chỉ bậc nửa" bằng MỘT vị từ `heSoDiemHopLe(x) = typeof x === 'number' && Number.isInteger(x * 2) && 1 ≤ x ≤ HE_SO_DIEM_TOI_DA`
 (2,3 → 4,6 không nguyên → từ chối). Đổi bước sau này (vd 0,1) là đổi vị từ có bài thử canh — không phải đổi cách lưu.
 
-### 2.2 Mức cao nhất (nghiệm thu 2)
+### 2.2 Mức cao nhất (nghiệm thu 2) — BỎ (chủ quán 1B, 20.12): chỉ còn trần cứng `HE_SO_DIEM_TOI_DA = 10`; phần dưới giữ để đối chiếu, KHÔNG làm
 - Khoá Cài đặt `diem_muc_he_so` (gieo '5' như `tang_tay_*`, đọc hỏng / lạ / thiếu → 5 = như hôm nay). Trần cứng của máy `HE_SO_DIEM_TOI_DA = 10`.
   Thêm `[/^diem_/, 'Điểm & quà']` vào `MAN_THEO_KHOA` (nhật ký ghi đúng màn). Mức đọc NGAY trong câu đợt của `docDotNgay` (sub-select `pos_settings`,
   luôn trả ít nhất một hàng) → không thêm lượt mạng; đơn không SĐT cũng cần mức (hệ số dòng ghi cho mọi đơn để mã bill sau tính đúng).
@@ -125,10 +125,10 @@ Ca = mã ca trong bài mới `cong_cu/thu_DIEMHESO3.js` (mục 5). Đột biến
 | T11 | Khách đã tiêu bớt điểm rồi mới hoàn / đền / huỷ | KHÔNG đổi luật (Cấm): hoàn tiền có duyệt → về 0 không âm (`hoan/duLieu.js:129`); đền, duyệt hoàn cũ, huỷ đơn → trừ đủ, số dư ĐƯỢC âm (P24, `orders.js:2148`). Dòng phiếu "về 0 không âm" chỉ đúng cho hoàn có duyệt — điểm duyệt 9.9 | P4b (hoàn có duyệt → 0) · P4c (đền ×1,5 khi khách đã tiêu → âm đúng số tay, như cũ) | (khoá luật cũ) |
 | T12 | Nhập mã bill ×2 sau khi đợt hết | điểm = điểm đơn (đã gồm ×k lúc bán, số lưu) × 2 | D13 | VS-ma-bill-doc-lai |
 | T13 | Hai người cùng nhập một mã bill (đơn có món ×1,5) | một lần cộng (cổng có sẵn) | T13 | (cổng sẵn — ca khoá, không đột biến mới) |
-| T14 | Bạn hạ mức xuống dưới hệ số món / đợt đang đặt | lưu được; phản hồi liệt kê món vượt; món, đợt giữ số cũ; bán tính ×mức (cả món lẫn đợt); nâng mức lại → về số cũ | M5 | VS-tran-muc-bo · BV-vuot-ds |
+| ~~BỎ 1B~~ T14 | Bạn hạ mức xuống dưới hệ số món / đợt đang đặt | lưu được; phản hồi liệt kê món vượt; món, đợt giữ số cũ; bán tính ×mức (cả món lẫn đợt); nâng mức lại → về số cũ | M5 | VS-tran-muc-bo · BV-vuot-ds |
 | T15 | Nhập sai ở cửa sửa món (0, −1, 2,3, 1,25, "1.5", null, true, 11) | 400 `HE_SO_DIEM_SAI` ở CẢ BA cửa (PUT /kho/mon/:id, POST /kho/mon, PUT /products/:id), không ghi | L2 | VS-he-so-nguyen · VS-buoc-nua-sai |
-| T16 | Sửa món > mức (vd mức 5, gửi 6) | 400 `HE_SO_VUOT_MUC`, không ghi (cả ba cửa — `ghiMon` là chỗ chung) | M4 | BV-muc-ghi-mon |
-| T17 | Nhập sai ô mức ('0', '−1', '2.3', 'abc', '', '10.5', '11') | 400 `CAI_DAT_KHONG_HOP_LE`, không ghi khoá nào; biên '1', '10', '1.5' → 200 | M3 | VS-muc-nhan-sai |
+| ~~BỎ 1B~~ T16 | Sửa món > mức (vd mức 5, gửi 6) | 400 `HE_SO_VUOT_MUC`, không ghi (cả ba cửa — `ghiMon` là chỗ chung) | M4 | BV-muc-ghi-mon |
+| ~~BỎ 1B~~ T17 | Nhập sai ô mức ('0', '−1', '2.3', 'abc', '', '10.5', '11') | 400 `CAI_DAT_KHONG_HOP_LE`, không ghi khoá nào; biên '1', '10', '1.5' → 200 | M3 | VS-muc-nhan-sai |
 | T18 | Nhập sai k đợt (1, 0.5, 2.3, 11, "3") / đổi kiểu đợt | 400 `DOT_HE_SO_SAI` / `DOT_DOI_KIEU`, không ghi; k > mức lưu được, lúc bán kẹp | D10 · D11 | VS-kieu-doi · VS-dot-k-sai |
 | T19 | Nhân viên / quản lý sửa mức hoặc đợt nhân điểm (kể cả quản lý PUT vào id đợt điểm với thân kiểu giảm) | 403, không ghi; quản lý vẫn sửa đợt GIẢM được (K5) | M2 · D1 · D1c | BV-muc-chu-quan · BV-dot-chu-quan · VS-dot-quyen-than |
 | T20 | Hai người cùng lưu mức / cùng lưu một đợt | mỗi lệnh một giao dịch; giá trị cuối = lệnh sau, nhật ký đủ 2 dòng; đợt không lặp món (UNIQUE) | T20a · T20b | (không đột biến — ca khoá) |
@@ -136,7 +136,7 @@ Ca = mã ca trong bài mới `cong_cu/thu_DIEMHESO3.js` (mục 5). Đột biến
 | T22 | Dữ liệu cũ (dòng `tich_diem` NULL / 1 / 3, đợt cũ không cột mới) | đọc như cũ; đợt cũ = đợt giảm | O1 · O2 | VS-dong-cu |
 | T23 | Sao lưu → khôi phục (máy trống) | `tich_diem` 1.5 và `pos_dot_giam.he_so_diem` đi qua file Excel nguyên giá trị | O3 | (ca khoá) |
 | T24 | App / màn gửi `he_so_diem`, `tich_diem`, `diem` trong món | máy chủ bỏ qua, tự tính | P8 | VS-tin-may-khach |
-| T25 | Giá trị mức trong CSDL bị hỏng (sửa tay) | đọc → mặc định 5 (như hôm nay), bán vẫn chạy | T25 | VS-muc-doc-hong |
+| ~~BỎ 1B~~ T25 | Giá trị mức trong CSDL bị hỏng (sửa tay) | đọc → mặc định 5 (như hôm nay), bán vẫn chạy | T25 | VS-muc-doc-hong |
 | T26 | Quay lại bản cũ sau khi đã bán ×1,5 | bản cũ đọc 1.5 là lạ → ×1 (thiếu, không thừa); không có cột mới nào bản cũ cần | — | CHƯA KIỂM (không chạy bản cũ trên dữ liệu mới) |
 
 ## 5. Ca thử ánh xạ nghiệm thu (bài mới `cong_cu/thu_DIEMHESO3.js`, khuôn `thu_DIEMHESO2.js`: database.js + libsql thật trên kho tạm)
@@ -145,7 +145,7 @@ Số tay ghi trong tên ca, không chép công thức máy chủ. Cài đặt th
 | Nghiệm thu | Ca |
 |---|---|
 | 1 Số lẻ | L1 (1.5 · 2.5 lưu và đọc đúng ở cả ba cửa) · L2 (T15) · L3 (giá LẺ, vd 12.345 ×1,5 + 7.777 ×2,5 + món ×1; bộ số chọn sao cho làm tròn từng dòng / chia tiền từng dòng ra số khác — số tay trong tên ca) · L4 (mã giảm cả đơn + voucher tiền + làm tròn) · L5 (dòng cũ NULL/1/3) · L6 (gói + topping ×2,5) · L7 (T9) |
-| 2 Mức | M1 (mặc định 5) · M2 (chủ quán 200 + nhật ký ở màn "Điểm & quà"; quản lý / nhân viên 403) · M3 (T17) · M4 (T16) · M5 (T14) · M6 (ô Kho bước 0,5 tới mức; món vượt vẫn hiện) |
+| ~~BỎ 1B~~ 2 Mức | M1 (mặc định 5) · M2 (chủ quán 200 + nhật ký ở màn "Điểm & quà"; quản lý / nhân viên 403) · M3 (T17) · M4 (T16) · M5 (T14) · M6 (ô Kho bước 0,5 tới mức; món vượt vẫn hiện) |
 | 3 Đợt | D1 (quyền) · D1c (quản lý PUT id đợt điểm, thân kiểu giảm → 403) · D2 (đợt điểm không đổi giá ở đơn và /menu) · D3 · D4 · D5 · D6 · D7 (kênh quầy / App) · D8a/b · D9 (tắt / sắp chạy / đã hết) · D10 · D11 · D12 (món tắt điểm giữ 0) · D13 |
 | 4 Đường song song | P1 (quầy = phiên App = `diem_du_kien` cùng giỏ) · P2 (`/nhan-diem` = `/api/kh/nhap-ma-bill`) · P3 · P4/P4b/P4c · P5 (thu nợ `orders.js:1690`: đơn nợ ×1,5 thu đủ → đúng điểm số tay) · P6 (hoá đơn in lại) · P7 (I8: giả lập xanh với kịch bản mới; dòng 2,3 / 11 → I8 báo lệch) · P8 |
 | 5 /api/kh | A1 (`he_so_diem` 1.5; ×3 khi mức 2 → 2; món ×1,5 trong đợt App ×3 → `he_so_diem` 1.5 + `nhan_diem_dot {he_so:3, den}`; món ×4 trong đợt ×3 → null; đợt chỉ quầy → null; món tắt điểm → 1, null) · A2 (HOP_DONG PHIEN_BAN 65, có `nhan_diem_dot`, nhật ký) |
@@ -227,3 +227,23 @@ VS-tin-may-khach · VS-api-he-so · BV-api-dot · BV-doi-soat-dong · VS-i8-nguy
 - Đường song song sót: `layMenuQuay` (+ các nơi gọi khác), `kiemDot` pt, `dangDot`/`dangMon`, `canhBaoTrung`, `DotGiam.jsx` :50/:74, `chonGioVang` (bản đồ giá),
   mảng tham số Đối soát. Đã đưa vào mục 2–7.
 - Sai dẫn chứng đã sửa: `nhanDiem.js:40,42`; nỗi lo nút Khôi phục Cài đặt là thừa (`nhatKyCaiDat.js:25`).
+
+## 14. Sau duyệt 20.12 (phiếu mục "Chủ quán duyệt kế hoạch 9ae55525") — THẮNG mọi mục trên chỗ lệch
+**Bỏ (1B):** khoá `diem_muc_he_so`, ô mức ở Điểm & quà, `vuot_muc`, `HE_SO_VUOT_MUC`, nhãn nhật ký `diem_`, mọi kẹp theo mức; dòng T14 · T16 · T17 · T25,
+ca M1–M6, đột biến VS-tran-muc-bo · BV-muc-ghi-mon · VS-muc-nhan-sai · VS-muc-doc-hong · BV-muc-chu-quan · BV-vuot-ds · VS-nk-man. `docDotNgay` không đọc mức.
+**Luật lúc bán:** `heSoBan(heSoMon, k) = min(HE_SO_DIEM_TOI_DA, max(heSoMon, k ‖ 0))` (món tắt điểm giữ 0). `/api/kh` `he_so_diem` = hệ số món (chỉ trần 10).
+**Thêm:**
+- 2A nút "+ Tất cả món" trong form đợt nhân điểm (phép thuần `tatCaMon(dot, monBan)` ở `dotGiamTinh.js` — thêm mọi món đang bán chưa có, không lặp).
+- 3A hai nút "+ Đợt giảm giá" / "+ Đợt nhân điểm" (nút sau chỉ chủ quán thấy); nhãn "Giảm giá" / "Nhân điểm" ở danh sách; form đợt điểm: ô ×k, món không cột %.
+- 5B bill: máy chủ (`routes/hoaDon.js dungHoaDon`) THÊM `he_so_diem` vào dòng `mon` khi `tich_diem > 1` và đơn không Flash (`flash_discount` = 0) và không phải
+  đơn sàn; tờ (`client/src/utils/hoaDon.js`) nối nhãn vào tên món bằng khoá chữ mới `nhan_he_so` (mặc định `×{he_so}`, dấu phẩy thập phân, ẩn được) trong nhóm
+  "Điểm thưởng" của `NHOM_CHU`. Hai liên + App KH (`dongHoaDon.js` dẹt cùng tờ) tự có. Mẫu xem trước "Khách quen" có món ×1,5. `thu_HD1.js` G80 (phủ khoá)
+  thêm nhận khoá ở dòng món + ca mới đỏ trên gốc.
+- Kho › Món: dòng tính sẵn dưới ô hệ số "1 ly 45.000đ × 2 ÷ 10.000đ = 9 điểm" — phép thuần `dongTinhDiem` ở `Kho/chung.js`; "bao nhiêu tiền = 1 điểm" trả
+  kèm `GET /kho/san-pham` (`tien_moi_diem`). Ô chọn ×1 · ×1,5 … ×10.
+**Ca mới (thu_DIEMHESO3.js):** L8 (trần: 10 qua, 10,5 / 11 bị từ chối — cả ba cửa và đợt) · D14 (nút Tất cả món: phép thuần) · D15 (màn: hai nút, nút điểm chỉ
+chủ quán) · B1 (dòng mon có `he_so_diem` 1.5 ở đơn ×1,5; không có ở đơn ×1 / Flash / món tắt điểm) · B2 (tờ in "Trà ×1,5"; ẩn khoá → không nhãn; chữ sửa được)
+· B3 (mẫu xem trước có dòng ×1,5) · K1 (dòng tính sẵn: 45.000 × 2 ÷ 10.000 = 9; 45.000 × 1,5 ÷ 10.000 = 6 (6,75 làm tròn xuống); thiếu giá / thiếu cài đặt → rỗng).
+**Đột biến thêm:** VS-tran-10 (trần thành 10,5) · BV-bill-he-so (bỏ he_so_diem khỏi dòng mon) · VS-bill-flash (in nhãn cả đơn Flash) · BV-nhan-ten (tờ không nối
+nhãn) · VS-tinh-san-tron (dòng tính sẵn làm tròn lên) · BV-tat-ca-mon (nút thêm cả món đã có → lặp).
+**Ngân sách mới:** bỏ mức (−45) · thêm bill (+25) · Tất cả món + 2 nút (+15) · dòng tính sẵn (+12) · ca mới (+40) → **~800**.
