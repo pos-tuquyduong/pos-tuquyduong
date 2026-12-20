@@ -92,6 +92,9 @@ thu_GIOVANG1.js (móc docDotNgay — tên mới của câu đọc đợt · C30f
   ✗ C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon — móc đã chạy)  — móc 0 · 24000
 thu_TANGTAY1.js (PHIEN_BAN 65) — 56 đạt · 1 hỏng
   ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 65 (v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 ghép sau)
+thu_gia_lap.js (SO_KB 34 — KB34 mới trong cong_cu/gia_lap/kich_ban.js, chạy trên gia_lap GỐC) — 208 đạt · 2 hỏng
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 34 kịch bản · 21 bất biến · ĐẠT"  — thoát 0 · Giả lập: 33 kịch bản · 21 bất biến · ĐẠT
+  ✗ T2 mỗi KB 1…34 chạy đúng một lần (gộp dòng "Lượt k: KB …")  — 1,…,33
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 SỐ CA cong_cu/thu_DIEMHESO3.js: 71
@@ -104,3 +107,4 @@ SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_HD1.js: 160
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_gia_lap.js: 210

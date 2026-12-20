@@ -41,6 +41,7 @@ fbcec6e PHIEU: DIEM-HESO-3 — chủ quán duyệt kế hoạch (20.12): bỏ m�
 | thu_HD1.js | G80 phủ khoá `nhan_he_so`; G86 mới (nhãn ×1,5 / ×1 / topping ×10 / ẩn) | G86 |
 | thu_GIOVANG1.js | móc `docDotNgay` (tên mới); C30f đòi móc đã chạy (`mocDaChay === 1`); C24 PHIEN_BAN 65 | C24 C30f |
 | thu_TANGTAY1.js | N5d PHIEN_BAN 65 | N5d |
+| thu_gia_lap.js | SO_KB 33 → 34 (KB34 mới: món ×2,5 + đợt nhân điểm ×1,5 + đền món hệ số lẻ — I8 chạy qua hệ số lẻ, lượt 2) | dòng tổng, T2 |
 Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ trên gốc — LUAT §6.9).
 
 ## Phát hiện
