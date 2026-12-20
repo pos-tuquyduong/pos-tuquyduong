@@ -120,9 +120,9 @@ async function luuDot(dot, id, nguoi) {
       dotId = Number((await tx.run('INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc, nguoi_sua) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, dot.he_so_diem, now, nguoi])).lastInsertRowid);
     } else {
-      // DIEM-HESO-3: kiểu cố định — câu ghi chỉ khớp đợt CÙNG kiểu (route đã báo DOT_DOI_KIEU trước; đây là chốt trong câu ghi)
+      // DIEM-HESO-3: kiểu đợt cố định — route đọc đợt và báo DOT_DOI_KIEU trước khi gọi (kiểu chỉ ghi lúc tạo, không lệnh nào đổi được)
       const r = await tx.run(`UPDATE pos_dot_giam SET ten = ?, tu_ngay = ?, den_ngay = ?, kenh = ?, bat = ?, he_so_diem = ?, sua_luc = ?, nguoi_sua = ?
-        WHERE id = ? AND (he_so_diem IS NULL) = (? IS NULL)`, [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, dot.he_so_diem, now, nguoi, id, dot.he_so_diem]);
+        WHERE id = ?`, [dot.ten, dot.tu_ngay, dot.den_ngay, dot.kenh, dot.bat, dot.he_so_diem, now, nguoi, id]);
       if (r.changes !== 1) { await tx.rollback(); return loi(404, 'DOT_KHONG_CO', 'Không tìm thấy đợt giảm giá này'); }
       await tx.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [id]);
     }
