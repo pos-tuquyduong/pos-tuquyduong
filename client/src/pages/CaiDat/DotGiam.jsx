@@ -1,16 +1,22 @@
 // GIAM-DOT-1 — thẻ Cài đặt "Đợt giảm giá" (nhóm Khuyến mãi, ngay sau Giờ vàng): danh sách đợt + trạng thái máy chủ tính, sửa một đợt (tên, ngày, kênh,
 // bật / tắt, món: % 1–90 + ô "+ Hạng thẻ"). Không xoá đợt — chỉ tắt (chủ quán Q6). Lưu: máy chủ kiểm lại hết; món trùng đợt khác → hiện cảnh báo.
+// DIEM-HESO-3 (3A): cùng màn có ĐỢT NHÂN ĐIỂM (×1,5 … ×10, chỉ chủ quán tạo / sửa — máy chủ chặn 403) — kiểu cố định lúc tạo; món trong đợt lấy số LỚN hơn
+// giữa hệ số món và ×k (không nhân dồn, không đổi giá).
 import { useState, useEffect } from 'react';
-import { Save, Tag, Plus } from 'lucide-react';
+import { Save, Tag } from 'lucide-react';
 import { dotGiamApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import { ngayVN } from '../../utils/ngayVN';
-import { KENH, TRANG_THAI, monMoi, canNhac, dotMoi, thanDot } from './dotGiamTinh.js';
+import { useAuth } from '../../contexts/AuthContext';
+import { KENH, TRANG_THAI, monMoi, canNhac, dotMoi, thanDot, laDotDiem, tatCaMon, HE_SO_DOT } from './dotGiamTinh.js';
+import { chuHeSo } from '../Kho/chung.js';
 
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
 export default function DotGiam() {
+  const { user } = useAuth();
+  const laChu = user?.role === 'owner';
   const [ds, setDs] = useState(null);
   const [monBan, setMonBan] = useState([]);
   const [sua, setSua] = useState(null);         // đợt đang sửa (bản sao) hoặc null
@@ -44,17 +50,21 @@ export default function DotGiam() {
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Mỗi đợt chạy trọn các ngày đã chọn (giờ Việt Nam). Món có tích "+ Hạng thẻ": khách có hạng được giảm thêm trên giá đợt; không tích: khách được giá
         thấp hơn giữa giá đợt và giá hạng. Giờ vàng cùng lúc: lấy giá thấp hơn. Không xoá đợt — tắt khi không dùng.
+        Đợt nhân điểm (chỉ chủ quán): món trong đợt được điểm ×k — món đã có hệ số cao hơn thì giữ hệ số món; không đổi giá, Giờ vàng vẫn 0 điểm.
       </p>
       {canhBao.length > 0 && <div className="card mb-1" style={{ borderColor: 'var(--vang)' }}>
         <b>Món trùng đợt khác đang bật (máy lấy % cao hơn):</b>
-        {canhBao.map((c) => <div key={`${c.product_id}-${c.dot_id}`}>{c.ten_mon} — đợt "{c.dot_ten}" {c.pt}%</div>)}
+        {canhBao.map((c) => <div key={`${c.product_id}-${c.dot_id}`}>{c.ten_mon} — đợt "{c.dot_ten}" {c.he_so != null ? `×${chuHeSo(c.he_so)}` : `${c.pt}%`}</div>)}
       </div>}
-      {!sua && <button className="btn btn-primary" onClick={() => { setCanhBao([]); setSua(dotMoi(ngayVN())); }}><Plus size={14} /> Tạo đợt</button>}
+      {!sua && <div style={dong}>
+        <button className="btn btn-primary" onClick={() => { setCanhBao([]); setSua(dotMoi(ngayVN())); }}>+ Đợt giảm giá</button>
+        {laChu && <button className="btn btn-outline" onClick={() => { setCanhBao([]); setSua(dotMoi(ngayVN(), 2)); }}>+ Đợt nhân điểm</button>}
+      </div>}
       {!sua && ds.map((d) => (
         <div key={d.id} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginTop: 10, opacity: d.bat ? 1 : 0.6 }}>
-          <div style={dong}><b style={{ flex: 1 }}>{d.ten}</b><span>{TRANG_THAI[d.trang_thai]}</span>
-            <button className="btn btn-outline" onClick={() => { setCanhBao([]); setSua({ ...d, mon: d.mon.map((m) => ({ ...m })) }); }}>Sửa</button></div>
-          <div style={{ fontSize: 13, color: 'var(--phu)' }}>{d.tu_ngay} → {d.den_ngay} · {KENH.find(([k]) => k === d.kenh)?.[1]} · {d.so_mon} món</div>
+          <div style={dong}><b style={{ flex: 1 }}>{d.ten}</b><small>{laDotDiem(d) ? 'Nhân điểm' : 'Giảm giá'}</small><span>{TRANG_THAI[d.trang_thai]}</span>
+            <button className="btn btn-outline" disabled={laDotDiem(d) && !laChu} onClick={() => { setCanhBao([]); setSua({ ...d, mon: d.mon.map((m) => ({ ...m })) }); }}>Sửa</button></div>
+          <div style={{ fontSize: 13, color: 'var(--phu)' }}>{d.tu_ngay} → {d.den_ngay} · {KENH.find(([k]) => k === d.kenh)?.[1]} · {d.so_mon} món{laDotDiem(d) ? ` · ×${chuHeSo(d.he_so_diem)}` : ''}</div>
         </div>
       ))}
       {sua && (
@@ -67,14 +77,17 @@ export default function DotGiam() {
             Từ <input type="date" className="input" value={sua.tu_ngay} onChange={(e) => doi({ tu_ngay: e.target.value })} />
             đến <input type="date" className="input" value={sua.den_ngay} onChange={(e) => doi({ den_ngay: e.target.value })} />
             <select className="input" value={sua.kenh} onChange={(e) => doi({ kenh: e.target.value })}>{KENH.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+            {laDotDiem(sua) && <select className="input" aria-label="Nhân điểm" value={sua.he_so_diem} onChange={(e) => doi({ he_so_diem: Number(e.target.value) })}>
+              {HE_SO_DOT.map((n) => <option key={n} value={n}>×{chuHeSo(n)}</option>)}</select>}
           </div>
           {sua.mon.map((m) => (
             <div key={m.product_id} style={dong}>
+              {laDotDiem(sua) ? <span style={{ flex: 1, minWidth: 140 }}>{tenMon(m.product_id)}</span> : <>
               <span style={{ flex: 1, minWidth: 140 }}>{tenMon(m.product_id)} <small style={{ color: 'var(--phu)' }}>{tien(giaMon(m.product_id))} → {tien(Math.round(giaMon(m.product_id) * (1 - (Number(m.pt) || 0) / 100)))}</small></span>
               <input type="number" className="input" style={{ width: 70 }} min={1} max={90} step={1} value={m.pt} aria-label="% giảm" onChange={(e) => doiMon(m.product_id, { pt: e.target.value })} />%
-              <label style={{ fontSize: 13 }}><input type="checkbox" checked={m.cong_hang} onChange={(e) => doiMon(m.product_id, { cong_hang: e.target.checked })} /> + Hạng thẻ</label>
+              <label style={{ fontSize: 13 }}><input type="checkbox" checked={m.cong_hang} onChange={(e) => doiMon(m.product_id, { cong_hang: e.target.checked })} /> + Hạng thẻ</label></>}
               <button className="btn btn-outline" onClick={() => doi({ mon: sua.mon.filter((x) => x.product_id !== m.product_id) })}>Bỏ</button>
-              {canNhac(m.pt) && m.cong_hang && <div style={{ width: '100%', fontSize: 12, color: 'var(--vang-dam)' }}>{canNhac(m.pt)}</div>}
+              {!laDotDiem(sua) && canNhac(m.pt) && m.cong_hang && <div style={{ width: '100%', fontSize: 12, color: 'var(--vang-dam)' }}>{canNhac(m.pt)}</div>}
             </div>
           ))}
           <div style={dong}>
@@ -82,6 +95,7 @@ export default function DotGiam() {
               <option value="">+ Thêm món…</option>
               {monBan.filter((x) => !sua.mon.some((m) => m.product_id === x.product_id)).map((x) => <option key={x.product_id} value={x.product_id}>{x.ten}{x.la_topping ? ' (topping)' : ''}</option>)}
             </select>
+            {laDotDiem(sua) && <button className="btn btn-outline" onClick={() => doi({ mon: tatCaMon(sua, monBan) })}>+ Tất cả món</button>}
           </div>
           <LoiO loi={loi} />
           <div style={dong}>

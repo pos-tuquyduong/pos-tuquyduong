@@ -1236,6 +1236,7 @@ async function seedDefaultData() {
       ['invoice_chu_diem_doi', 'Đổi quà'],
       ['invoice_chu_diem_cong', 'Cộng đơn này'],
       ['invoice_chu_diem_co', 'Điểm hiện có'],
+      ['invoice_chu_nhan_he_so', '×{he_so}'],   // DIEM-HESO-3: nhãn cạnh tên món có hệ số điểm > 1
       ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM +{diem} điểm'],   // LAM-TRON-1b: giờ hết hạn in dòng riêng dưới mã (quầy)
       ['invoice_chu_ma_uu_dai', 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)'],
       ['invoice_chu_cam_on', 'Cảm ơn {ten_khach}!'],

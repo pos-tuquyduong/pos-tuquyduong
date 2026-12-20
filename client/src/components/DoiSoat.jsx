@@ -8,7 +8,7 @@ import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
-import { dongDot } from './doiSoatDot.js';   // GIAM-DOT-1
+import { dongDot, dongDiemHeSo } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3
 import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
 import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
@@ -292,6 +292,10 @@ export default function DoiSoat() {
               <b>Giảm theo đợt</b>
               {dongDot(t.dot).map((s) => <div key={s}>{s}</div>)}
             </div>
+          )}
+
+          {dongDiemHeSo(t?.diem_he_so) && (
+            <div className="card mb-1">{dongDiemHeSo(t.diem_he_so)}</div>   /* DIEM-HESO-3: ước — chưa trừ giảm giá / gói của đơn */
           )}
 
           {dongDonSan(t?.don_san).length > 0 && (

@@ -25,7 +25,7 @@ import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import BangCo from './BangCo';   // CO-LY-1
-import { oCua, HE_SO_DIEM, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, HE_SO_DIEM, chuHeSo, dongTinhDiem, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
 
@@ -277,8 +277,9 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
           {sp && <GiaTheoHang spId={sp.id} dl={dl} coDoi={khac('price') || khac('co_nhieu') || khac('co')} />}
           <label>Hệ số điểm (khách mua món này được điểm gấp mấy lần)
             <select className="input" id="kho-o-he-so-diem" value={f.he_so_diem} onChange={(e) => doi({ he_so_diem: Number(e.target.value) })}>
-              {HE_SO_DIEM.map((n) => <option key={n} value={n}>×{n}{n === 1 ? ' (thường)' : ''}</option>)}
+              {HE_SO_DIEM.map((n) => <option key={n} value={n}>×{chuHeSo(n)}{n === 1 ? ' (thường)' : ''}</option>)}
             </select></label>
+          {dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit) && <div className="kho-nho">{dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit)}</div>}   {/* DIEM-HESO-3 */}
         </div>
         {chiTiet && <>
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>
