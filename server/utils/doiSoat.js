@@ -227,6 +227,12 @@ async function tongHop(tu, den) {
         SELECT k.id AS kenh_id, k.ten, COUNT(*) AS so_don, SUM(o.total) AS tong, SUM(dk.du_kien_ve) AS ve FROM pos_don_kenh dk
         JOIN pos_orders o ON o.id = dk.order_id JOIN pos_kenh k ON k.id = dk.kenh_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
         GROUP BY k.id, k.ten ORDER BY MIN(k.thu_tu), k.id)) AS san,
+      -- DIEM-HESO-3: "Điểm nhờ hệ số / đợt (ước)" — đơn còn completed tạo trong kỳ CÓ dòng cộng điểm: Σ giá dòng × số lượng × (hệ số − 1) và số đơn; điểm ước
+      -- = phần thêm ÷ tiền mỗi điểm (ước: chưa trừ giảm giá / gói của đơn). Cùng câu (H2 khoá số câu).
+      (SELECT json_object('so_don', COUNT(DISTINCT o.id), 'tien_them', COALESCE(SUM(COALESCE(oi.dot_unit_price, oi.unit_price, 0) * oi.quantity * (oi.tich_diem - 1)), 0),
+        'moi_diem', (SELECT value FROM pos_settings WHERE key = 'loyalty_earn_per_amount'))
+        FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE oi.tich_diem > 1 AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
+          AND EXISTS (SELECT 1 FROM pos_point_transactions p WHERE p.order_id = o.id AND p.type = 'earn')) AS diem_he_so,
       -- LAM-TRON-1: làm tròn tiền mặt của đơn tạo trong kỳ (két đã gồm — tienTheoSo). ± của đơn còn completed (đơn thử là đơn cancelled — đã ra
       -- ngoài); quán bớt (tròn xuống); tiền lẻ vào ví; tiền thừa chờ nhận (còn hạn) / hết hạn (quá nhandiem_han_gio kể từ lúc bán — thành làm tròn của quán) / đã nhận. Cùng câu (H2).
       (SELECT COALESCE(SUM(lam_tron), 0) FROM pos_orders o WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS lt_tong,
@@ -246,7 +252,7 @@ async function tongHop(tu, den) {
       (SELECT json_group_array(json_object('luc', xu_ly_luc, 'khach', khach_sdt, 'kieu', json_extract(du_lieu, '$.kieu'), 'so_diem', json_extract(du_lieu, '$.so_diem'),
         'ten_mau', json_extract(du_lieu, '$.ten_mau'), 'nguoi_lam', nguoi_xin, 'nguoi_duyet', nguoi_xu_ly, 'ly_do', ly_do)) FROM (SELECT * FROM pos_yeu_cau
         WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
-    [...Array.from({ length: 16 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
+    [...Array.from({ length: 17 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     hoan_tien: (({ tien_mat: a, chuyen_khoan: b, vao_vi: c, so_khoan: d }) => ({ tien_mat: so(a), chuyen_khoan: so(b), vao_vi: so(c), so_khoan: so(d) }))(JSON.parse(huy[0].hoan_tien)),   // HOAN-TIEN-2
@@ -256,6 +262,8 @@ async function tongHop(tu, den) {
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
     dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
     don_san: JSON.parse(vc[0].san || '[]').map((d) => ({ kenh_id: d.kenh_id, ten: d.ten, so_don: so(d.so_don), tong: so(d.tong), du_kien_ve: so(d.du_kien_ve) })),   // KENH-1a
+    diem_he_so: (({ so_don: a, tien_them: b, moi_diem: c }) => ({ so_don: so(a), tien_them: Math.round(so(b)),   // DIEM-HESO-3
+      diem_uoc: so(c) > 0 ? Math.floor(Math.round(so(b)) / so(c)) : 0 }))(JSON.parse(vc[0].diem_he_so)),
     lam_tron: { tong: so(vc[0].lt_tong), quan_bot: so(vc[0].lt_bot), vao_vi: so(vc[0].lt_vi), cho: so(vc[0].lt_cho), het_han: so(vc[0].lt_het), da_nhan: so(vc[0].lt_nhan) },   // LAM-TRON-1
     quan_tang: (({ so_lan: a, diem: b, so_voucher: c }) => ({ so_lan: so(a), diem: so(b), so_voucher: so(c),   // TANG-TAY-1
       ds: JSON.parse(vc[0].qt_ds || '[]').map((d) => ({ ...d, so_diem: d.so_diem == null ? null : so(d.so_diem) })) }))(JSON.parse(vc[0].qt)) };

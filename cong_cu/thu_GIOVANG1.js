@@ -68,12 +68,12 @@ async function main() {
   const kiemPinGoc = pinKhach.kiemPin;
   let sauPin = null;
   pinKhach.kiemPin = async (...a) => { const kq = await kiemPinGoc(...a); if (sauPin) { luc(sauPin); sauPin = null; } return kq; };
-  // Soát v2 lỗi 4: móc docDotChay (orders.js lấy lúc nạp — đặt TRƯỚC) — nó chạy TRONG taoDon, giữa lúc taoPhien đọc `now` và lúc readFlashState đọc
+  // Soát v2 lỗi 4: móc docDotNgay (DIEM-HESO-3: tên mới của câu đọc đợt — orders.js lấy lúc nạp — đặt TRƯỚC) — nó chạy TRONG taoDon, giữa lúc taoPhien đọc `now` và lúc readFlashState đọc
   // giờ → đổi đồng hồ ở đây thì chỉ `taoLuc: now` giữ được giá theo mốc phiên (C30f), tất định.
   const dotGiam = require(path.join(MAY_CHU, 'utils', 'dotGiam.js'));
-  const docDotGoc = dotGiam.docDotChay;
+  const docDotGoc = dotGiam.docDotNgay;
   let trongDot = null;
-  dotGiam.docDotChay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; } return docDotGoc(...a); };
+  dotGiam.docDotNgay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; } return docDotGoc(...a); };
   // Soát v2 lỗi 1: cổng QR giả (payOS là cổng mặc định — congQr đọc CONG.payos lúc gọi): ghi lại hetGiay gửi cổng, không gọi mạng (C30g).
   const payos = require(path.join(MAY_CHU, 'utils', 'payos.js'));
   const qrGui = [];

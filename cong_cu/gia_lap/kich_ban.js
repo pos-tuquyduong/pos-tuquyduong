@@ -801,6 +801,21 @@ const KICH_BAN = [
       await c.goi('chu', 'PUT', '/settings', khoa('1'));
     }
   } },
+  { ten: 'DIEM-HESO-3: món ×2,5 + đợt nhân điểm ×1,5 → dòng ghi [1.5, 2.5], 7 điểm; đền món ×2,5 (I8 qua hệ số lẻ)', chay: async (c) => {
+    const S = sdtMoi();
+    const homNay = require(path.join(MAY_CHU, 'utils', 'helpers.js')).getNow().slice(0, 10);
+    await c.db.run('UPDATE pos_products SET he_so_diem = 2.5 WHERE id = ?', [c.monKhongSx.product_id]);
+    const dot = await c.goi('chu', 'POST', '/flash/dot', { ten: 'KB34 nhân điểm', tu_ngay: homNay, den_ngay: homNay, kenh: 'ca_hai', bat: true,
+      he_so_diem: 1.5, mon: [{ product_id: c.sp[2].id }] });
+    c.mong('chủ tạo đợt nhân điểm ×1,5 → 200', dot.status === 200, c.ma(dot));
+    const d = await c.taoDon('KB34', { customer_phone: S, customer_name: 'Khách KB34', items: [c.mon(2), c.monKhongSx], payment_method: 'cash', cash_amount: 40000 });
+    const hs = (await c.db.query('SELECT tich_diem FROM pos_order_items WHERE order_id = ? ORDER BY id', [d.id])).map((r) => Number(r.tich_diem));
+    const diem = await c.so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [d.id]);
+    c.mong('30.000 × 1,5 + 10.000 × 2,5 = 70.000 → 7 điểm, dòng ghi [1.5, 2.5], giá không đổi', JSON.stringify(hs) === '[1.5,2.5]' && diem === 7
+      && Number(d.total) === 40000, `${JSON.stringify(hs)} · ${diem} điểm · ${d.total}`);
+    const den = await c.baoHong(d.id, { product_code: 'MON_KHONG_SX', quantity: 1, action: 'refund', refund_amount: 5000 });
+    c.mong('đền 5.000 trên món ×2,5 → 200', den.status === 200, c.ma(den));
+  } },
 ];
 
 // TACH-GL — chia lượt: mỗi lượt một tiến trình, các lượt chạy CÙNG LÚC (chay.js); mỗi KB đúng một lượt (chay.js kiểm lúc chạy),
@@ -809,6 +824,6 @@ const KICH_BAN = [
 // ngắn nhất trừ khi dựa vào KB khác; đổi LUOT thì chạy lại thu_gia_lap (E2) — thử trước bằng viec/TACH-GL/do_chia_e2.js. Bảng + số đo:
 // viec/TACH-GL/ke_hoach.md mục 2–3.
 // UUDAI-1: KB33 đổi 3 khoá cài đặt "dùng chung với giá hạng" của kho lượt 1 rồi trả về '1' ở finally — KB thêm vào lượt 1 sau này chạy sau nó.
-const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
+const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32, 34], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
 
 module.exports = { KICH_BAN, dungDuLieu, KH, LUOT };
