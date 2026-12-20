@@ -66,3 +66,17 @@ Duyệt mọi phần chọn của kế hoạch + ca + đột biến. Trả lời
 Máy chạy tiếp `/lam-viec DOISOAT-XULY-1 tiep`.
 
 - Bổ sung (19.12 12:25, chat): thêm `cong_cu/gia_lap/kich_ban.js` vào Phạm vi — KB26 đổi điều kiện thành "khách nợ chưa có ví → trả 200 và KHÔNG tạo ví" theo hành vi P25 đã duyệt (Q4).
+
+## Chủ quán duyệt vòng sửa 4 (20.12.2026 18:55, qua chat POS bàn 52) — LUẬT
+
+Chủ quán: **"Đồng ý sửa vòng 4"**. Máy làm ĐÚNG 6 điểm đã đề xuất ở `## Câu hỏi` cuối `trang_thai.md` (commit 99f88a06), KHÔNG đổi mã chạy thật
+(chỉ `cong_cu/thu_DOISOATXULY1.js`, `viec/DOISOAT-XULY-1/dot_bien.py`, hồ sơ trong `viec/DOISOAT-XULY-1/`):
+1. Ca khoá (a) `pos_tien_ve_xu_ly.ghi_chu` trong danh sách làm mờ khi xoá TK khách + (b) `pos_tien_ve_xu_ly` trong danh sách KHÔNG khôi phục — khuôn
+   `thu_KENH1b.js:537-541`, mỗi vế một đột biến bỏ đúng dòng đó (BẮT), có đối chứng.
+2. Ca "hai người cùng bấm": dựng đua TẤT ĐỊNH (trigger như A12c); không dựng được → ghi CHƯA KIỂM và đổi tên ca cho khỏi hứa (K3).
+3. Sửa đột biến VS-XL-XNT-NGOAI-GD: đọc thật qua kết nối ngoài giao dịch — chỉ A12c đỏ (xem mọi ca đỏ).
+4–6. Sửa đầu bài (đủ tên ca), thêm kiểm chữ "lúc …" của dòng mở lại, đính chính hồ sơ "cuối file".
+Rồi: bài thử + đột biến + `npm test -- --day-du` + `node tu_chay/cong.js chay` (ghi kết quả), `SOÁT LẦN CUỐI: chat soát thay`, báo cáo 7 mục, push, DỪNG.
+Không gọi agent soát nữa (LUAT §6.5). main đã đi tới 2be43895 (#254) — máy KHÔNG ghép main, chat ghép lúc gộp.
+
+Máy chạy tiếp `/lam-viec DOISOAT-XULY-1 tiep`.
