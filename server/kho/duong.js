@@ -147,9 +147,9 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
 // DIEM-HESO-3: tien_moi_diem = "Bao nhiêu tiền = 1 điểm" đang cài (CÙNG hàm tienMoiDiem với lúc bán: tích điểm đúng 'true' + số ≥ 1) — màn Món hiện
 // dòng tính sẵn; quán tắt tích điểm / số sai / thiếu → null (màn không hiện dòng)
 router.get('/san-pham', QUAN_LY, doc(async () => {
-  const [kq, anh, donVi, per] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl),
+  const [kq, anh, donVi, caiDat] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl),
     csdl.query("SELECT key, value FROM pos_settings WHERE key IN ('loyalty_enabled', 'loyalty_earn_per_amount')")]);
-  return { ...kq, don_vi_ban: donVi, tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
+  return { ...kq, don_vi_ban: donVi, tien_moi_diem: tienMoiDiem(Object.fromEntries(caiDat.map((r) => [r.key, r.value]))), san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
 }));
 
 /** Triển khai công thức ra nguyên liệu cho N phần (tinh.trienKhai). `dong` = công thức ĐANG SỬA (chưa lưu) — KHO-MON-1 C6; không có = công thức đã lưu. */

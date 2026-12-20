@@ -41,7 +41,8 @@ const heSoBan = (heSoMonDong, k) => (!Number(heSoMonDong) ? 0
 const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap && !gift;
 /** DIEM-HESO-3 (soát 2, K4): MỘT luật đọc công tắc tích điểm — `cd` = dòng pos_settings { loyalty_enabled, loyalty_earn_per_amount }. Bật đúng 'true' VÀ
  * "bao nhiêu tiền = 1 điểm" là số ≥ 1 → trả số đó; khác → null (đơn không có điểm). Lúc bán (orders.js docCauHinhDiem), nhãn ×k bill (hoaDon.js),
- * dòng tính sẵn màn Kho (kho/duong.js) cùng gọi. (utils/nhanDiem.js còn luật cũ nhận cả '1' — Phát hiện, việc sau.) */
+ * dòng tính sẵn màn Kho (kho/duong.js) cùng gọi. (utils/nhanDiem.js còn luật cũ nhận cả '1' — Phát hiện, việc sau.) Đối soát (utils/doiSoat.js) CỐ Ý
+ * đọc thẳng "tiền mỗi điểm", không qua hàm này: nó đếm điểm ĐÃ phát trong kỳ, kể cả khi bây giờ quán đã tắt tích điểm. */
 const tienMoiDiem = (cd) => {
   const per = parseInt(cd?.loyalty_earn_per_amount, 10);
   return cd?.loyalty_enabled === 'true' && Number.isFinite(per) && per >= 1 ? per : null;
