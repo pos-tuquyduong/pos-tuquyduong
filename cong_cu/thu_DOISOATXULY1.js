@@ -11,8 +11,9 @@
  *  Khuôn thu_SEPAY1 / thu_TIENKHOA2: database.js + libsql thật trên kho TẠM; webhook SePay ký bằng công thức viết riêng trong bài. Ca tiền về muộn
  *  chính (S1, S2) đi qua webhook thật; dòng payOS / Tingee / tay:<phiên> / vao_vi chèn thẳng đúng dạng câu ghi CAU_GHI (thanh-toan.js) — đường TẠO
  *  các dòng đó đã có bài riêng (P3, TINGEE1, CKNOIDUNG1, KHO3a). Mỗi ca CHẶN so đúng `code` VÀ dấu vết không ghi.
- *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1). Đủ mọi ca có trong bài (đối chiếu: grep "k('\|caChan('"):
- *    A1 · A2a–c · A3 · A4a–j · A5a–b · A6a–h · A7b–c · A8a–b · A9 · A10a(–b trong A6e) · A11 · A11a–k · A12a–e · A13a–b · B1 · C1–C3 · D1–D5 · E1a–b.
+ *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1). Đủ mọi ca có trong bài (đối chiếu: các dòng ✓ khi chạy):
+ *    A1 · A2a–c · A3 · A4a–j · A5a–b · A6a–h · A7a–c · A8a (4 phép) · A8b · A9 · A10a (A10b nằm trong A6e) · A11a–k · A12a–e · A13a–b · B1 · C1–C3 · D1–D5 · E1a–b
+ *    = 61 mã ca · 64 phép (dòng tổng "64 đạt").
  *  Thêm sau soát: A4i, A4j, A6h, A11e–k, A12c–e, D4, D5 (vòng 1–3); A13a–b và A5b đua tất định, A6e chữ "lúc" (vòng 4).
  * ═══════════════════════════════════════════════════════════════════════════
  */

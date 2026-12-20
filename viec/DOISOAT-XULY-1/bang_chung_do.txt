@@ -133,3 +133,25 @@ $ python3 viec/DOISOAT-XULY-1/dot_bien.py
 TỔNG: 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0
 
 SỐ CA cong_cu/thu_DOISOATXULY1.js: 62
+
+=== Vòng sửa 4 (chủ quán duyệt 20.12 18:55) — thêm A13a–b (sổ đã xử lý: không khôi phục bằng file · ghi chú làm mờ khi xoá tài khoản), A5b đua TẤT ĐỊNH
+    (người 2 ghi xen giữa lúc người 1 đã kiểm xong và câu ghi của người 1), A6e khoá chữ "lúc <giờ>" của dòng mở lại ===
+Cây gốc 347e83a + cong_cu/thu_DOISOATXULY1.js hiện tại (17e431f):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_DOISOATXULY1.js
+== CÂY GỐC 347e83a · cong_cu/thu_DOISOATXULY1.js: thoát 1
+   DOISOAT-XULY-1: 7 đạt · 57 hỏng
+  đạt trên gốc (7, cùng 7 ca như vòng 3): A3, E1b, A12e, A9, D3, D4, D5 (chạy bài hiện tại với --may-chu bản chép cây gốc trong nháp, liệt kê dòng ✓).
+  ✗ A5b hai người cùng bấm "Đã xử lý" một dòng — người 2 ghi XEN GIỮA lúc người 1 đã kiểm xong và câu ghi của …
+  ✗ A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người> lúc <giờ của dòng mở lại>: <lý …
+  ✗ A13a pos_tien_ve_xu_ly nằm trong danh sách KHÔNG khôi phục bằng file (backup.js BANG_KHONG_KHOI_PHUC — sổ chỉ thêm)
+  ✗ A13b pos_tien_ve_xu_ly: ['ghi_chu'] nằm trong danh sách chữ tự do làm mờ khi khách xoá tài khoản (xoaTaiKhoan.js CHU_TU_DO)
+
+Sau vá (HEAD 79aacd3 — không đổi code chạy thật ở vòng 4):
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py
+ĐỐI CHỨNG (bản chưa đột biến): XANH · 64 đạt · 0 hỏng
+TỔNG: 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0
+  mới / sửa ở vòng 4 (cột "ĐỎ" = MỌI ca đỏ): VS-XL-DUA → A5b · VS-XL-MOLAI-LUC → A6e · BV-KKP → A13a · BV-CTD → A13b · VS-XL-XNT-NGOAI-GD → A12c (chỉ một ca)
+
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
