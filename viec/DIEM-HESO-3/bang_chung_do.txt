@@ -63,3 +63,44 @@ lệnh: node cong_cu/thu_DIEMHESO3.js   → thoát 1
   ✗ C1 Cài đặt › Điểm & quà không còn dòng mờ "Món trị liệu nhân đôi" ...
   ✗ O3 "Sao lưu toàn bộ" ... dòng F hệ số 1.5 · đợt S he_so_diem 3
   5 đạt · 55 hỏng
+
+== Bài cũ phải đổi vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT 6.8 — bài sửa thường, KHÔNG thuộc "Bài thử cũ sửa") ==
+Chạy bản bài MỚI (HEAD) trên cây GỐC fbcec6e (server/ + client/src/ + HOP_DONG chưa vá; xuất bằng git archive ra nháp, node_modules nối symlink):
+lệnh: node <nháp>/goc/cong_cu/<bài>   → mọi bài thoát 1
+
+thu_DIEMHESO2.js (trần 10 bước 0,5 · I8 trần 10 · PHIEN_BAN 65) — 37 đạt · 6 hỏng
+  ✗ H3b ngay biên (DIEM-HESO-3): 10 → 200 (đọc 10) · 1,5 → 200 (đọc 1,5) · 1 → 200  — HTTP 400 · HE_SO_DIEM_SAI · Hệ số điểm là số nguyên từ 1 tới 5
+  ✗ H8 ô Kho: ... ô chọn đúng ×1 … ×10 bước 0,5 = trần máy chủ (DIEM-HESO-3)
+  ✗ M11c dòng B ghi hệ số 10,5 (ngoài 0 / 1 … 10 bước 0,5) → I8 báo đúng đơn đó  — "1 dòng có hệ số điểm ngoài 0 … 5"
+  ✗ M11d tiền tính điểm 550.001 > ×10 tiền hàng 55.000 → I8 báo vượt; 550.000 (ngay biên) → không báo vượt
+  ✗ M11e trần hệ số của trọng tài I8 (chép riêng) = trần máy chủ  — [5,5]
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 65  — PHIEN_BAN: 64
+thu_KH1.js (danh sách trắng /menu + nhan_diem_dot — LUAT 6.7) — 157 đạt · 1 hỏng
+  ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng  — (không có nhan_diem_dot)
+thu_KHAPI2.js (danh sách trắng — LUAT 6.7) — 100 đạt · 1 hỏng
+  ✗ E3 trường cũ y nguyên (bộ khoá bằng)  — (không có nhan_diem_dot)
+thu_THONGTINMON1.js (danh sách trắng — LUAT 6.7) — 88 đạt · 1 hỏng
+  ✗ C3 mỗi món ĐÚNG bộ khoá ... + nhan_diem_dot (DIEM-HESO-3)
+thu_KHSP1.js (danh sách trắng — LUAT 6.7) — 43 đạt · 1 hỏng
+  ✗ C3 mỗi món ĐÚNG bộ khoá
+thu_ANHMON1.js (danh sách trắng — LUAT 6.7) — 80 đạt · 1 hỏng
+  ✗ F2 bộ khoá món trong /api/kh/menu
+thu_HD1.js (G80 phủ khoá nhan_he_so · G86 mới) — 159 đạt · 1 hỏng
+  ✗ G86 nhãn hệ số điểm: ×1,5 → "Trà dưỡng nhan ×1,5" · ×1 → giữ tên · topping ×10 → "+ Trân châu ×10" · ẩn → giữ tên  — [["Trà dưỡng nhan",null],...]
+thu_GIOVANG1.js (móc docDotNgay — tên mới của câu đọc đợt · C30f đòi móc đã chạy · PHIEN_BAN 65) — 65 đạt · 2 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 65 (...)  — PHIEN_BAN: 64
+  ✗ C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon — móc đã chạy)  — móc 0 · 24000
+thu_TANGTAY1.js (PHIEN_BAN 65) — 56 đạt · 1 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 65 (v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 ghép sau)
+
+== SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
+SỐ CA cong_cu/thu_DIEMHESO3.js: 71
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_HD1.js: 160
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
