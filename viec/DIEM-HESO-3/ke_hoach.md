@@ -262,3 +262,20 @@ nhãn) · VS-tinh-san-tron (dòng tính sẵn làm tròn lên) · BV-tat-ca-mon 
   `docCauHinhDiem` (đúng 'true' — **B1c**); dòng 0đ không nhãn (**B5**); đơn không SĐT vẫn in (điểm qua mã bill — **B4**, khớp danh sách loại trừ của phiếu 5B).
 - Màn (lỗi 6): tiêu đề cảnh báo trùng theo kiểu đợt (**D15b**); Kho ẩn dòng tính sẵn khi món tắt điểm / quán tắt điểm (**K0b · K0c · K2b**).
 - Đơn giản: bỏ chốt kiểu trong câu UPDATE của `luuDot` (không bao giờ chạy tới — route đọc đợt và báo `DOT_DOI_KIEU` trước).
+
+## Đính chính sau soát lần 2 (20.12) — đối chiếu TỪNG mã ca mục 4–6 với bài thật (lỗi 5 của người soát)
+Đối chiếu bằng máy: lấy mọi mã ca trong mục 4–6 (bỏ dòng ~~BỎ 1B~~), so với tên ca `k('<mã> ` trong `cong_cu/thu_DIEMHESO3.js` → còn lệch: T20a, T20b, O2, S2,
+M2, M2b, M5b (P24, I8, H2, K5 là tên bài / khuôn khác, không phải ca bài này). Sửa từng dòng (chỗ lệch dưới đây THẮNG mục 4–6):
+| Dòng kế hoạch | Ghi cũ | Đúng với bài + bộ đột biến |
+|---|---|---|
+| T6 | đột biến VS-flash-co-diem | VS-LOAI-DON-FLASH (vị từ chung; bắt D6 · B1b) |
+| T10 | ca P3 · P4; đột biến VS-hoan-he-so-moi | P3 (đổi hệ số món rồi đền) · **P4d** (vòng 2: bán trong đợt ×4, TẮT đợt rồi hoàn một phần + huỷ) — P4 / P9 trả lại ngay, không đổi gì ở giữa; không đột biến (đường hoàn / huỷ không đổi code — đọc số đã lưu) |
+| T15 | đột biến VS-he-so-nguyen | VS-BUOC-NUA-SAI · VS-TRAN-10 (cửa kiểm `heSoDiemHopLe`; bắt L2 · L7b · D10). VS-HE-SO-NGUYEN đột biến phép tính `tienHangDiem`, không phải cửa sửa món |
+| T20 | ca T20a · T20b | chỉ **T20** (hai lệnh lưu cùng một đợt). Phần "cùng lưu mức" bỏ theo 1B (không còn ô mức) |
+| T21 | "(khoá sẵn ở thu_P3)" | T21 (chốt phiên lần 2 → 409, một lần điểm) + T21b (lỗi ghi điểm không làm mất đơn) — cả hai trong bài này |
+| T22 | ca O1 · O2 | chỉ **O1** (bước 101 thêm cột `he_so_diem`, NULL = đợt giảm giá — đợt cũ đọc là đợt giảm) + D5 (đợt giảm không mang hệ số vẫn giảm giá như cũ) + L5 (dòng cũ NULL / 1 / 3); không có O2 |
+| Mục 5 nhóm 4 — P5 | "thu nợ `orders.js:1690`" | dòng 1689 là đầu chú thích pay-debt; chỗ cộng điểm khi thu đủ ở `orders.js:1764` (vòng 2: gọi vị từ chung `loaiDonTichDiem`; đột biến VS-THU-NO-FLASH bắt C3 của thu_P2223) |
+| Mục 5 nhóm 7 — S2 | "số câu SQL không tăng" | không phải ca bài này: phép do thu_DOISOAT1 H2 + thu_DOISOATNHANH A1 chạy trong `npm test` (xanh) |
+| Mục 6 — "Đơn chỉ gói / thẻ / nạp: không đổi (L6, P1)" | L6, P1 | L6 là ca topping, P1 nay là đơn App. Đúng: gói L6g · L6g2 · L6b; nạp / gift → 0 điểm khoá ở thu_DIEMHESO2 A2 · A2b · A5 (đột biến VS-LOAI-DON-NAP / VS-LOAI-DON-GIFT, vòng 2); thẻ: KHÔNG có ca riêng (dòng thẻ giữ `tich_diem` 1, code không đổi) |
+| Mục 6 — M2b, M5b; T19 — M2 | ca của ô mức | bỏ theo 1B (không còn ô mức hệ số) |
+| Mục 4 — tên đột biến chữ thường (VS-dot-ngay-chot …) | tên dự kiến | tên thật + ca đỏ ở bảng "chỗ vá → đột biến" của `trang_thai.md` (bảng đó là nguồn đúng) |

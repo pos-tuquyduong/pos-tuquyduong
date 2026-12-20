@@ -20,6 +20,7 @@ BB = 'cong_cu/gia_lap/bat_bien.js'
 KL, SPJ, DGJ = 'server/kho/duLieu.js', 'client/src/pages/Kho/SanPham.jsx', 'client/src/pages/CaiDat/DotGiam.jsx'
 CH, QC, TD, DSC = 'client/src/utils/hoaDon.js', 'client/src/pages/Kho/chung.js', 'client/src/pages/CaiDat/dotGiamTinh.js', 'client/src/components/doiSoatDot.js'
 B = 'thu_DIEMHESO3.js'
+B2, B23 = 'thu_DIEMHESO2.js', 'thu_P2223.js'   # vòng sửa 2: vế nạp / gift của vị từ chung (A2 · A2b · A5 của DIEM-HESO-2), thu nợ đơn Flash (C3 của P22-23)
 
 HE_SO_BAN = 'Math.min(HE_SO_DIEM_TOI_DA, Math.max(Number(heSoMonDong), heSoDiemHopLe(Number(k)) ? Number(k) : 0))'
 VONG_DOT = 'for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(it.tich_diem, dotNgay.diem.get(Number(it.product_id))?.he_so);'
@@ -41,6 +42,13 @@ DOT_BIEN = [
     'nhanChia(cong((i) => (du[i] ? 0 : Math.floor(heSoDong(dongDon[i])) * 2)), traMon, tongMon);', 1)], r'✗ L6g', B),   # nhánh gói làm tròn hệ số món
   ('VS-LOAI-DON-FLASH', [(DT, 'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap && !gift;',
     'const loaiDonTichDiem = ({ flash, nap, gift }) => !nap && !gift;', 1)], r'✗ (D6|B1b) ', B),   # vị từ chung bỏ vế Giờ vàng
+  ('VS-LOAI-DON-NAP', [(DT, 'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap && !gift;',
+    'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !gift;', 1)], r'✗ (A2|A5) ', B2),   # vòng 2: bỏ vế đơn nạp
+  ('VS-LOAI-DON-GIFT', [(DT, 'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap && !gift;',
+    'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap;', 1)], r'✗ (A2b|A5) ', B2),   # vòng 2: bỏ vế bán gift card
+  ('VS-TIEN-MOI-DIEM-0', [(DT, "cd?.loyalty_enabled === 'true' && Number.isFinite(per) && per >= 1 ? per : null;",
+    "cd?.loyalty_enabled === 'true' && Number.isFinite(per) && per >= 0 ? per : null;", 1)], r'✗ B1d ', B),   # vòng 2: hàm chung nhận 0
+  ('VS-THU-NO-FLASH', [(O, 'loaiDonTichDiem({ flash: Number(order.flash_discount) > 0 })', 'loaiDonTichDiem({})', 1)], r'✗ C3 ', B23),   # vòng 2: thu nợ đơn Flash cộng điểm
   ('VS-DOT-CONG-DON', [(DT, HE_SO_BAN, 'Math.min(HE_SO_DIEM_TOI_DA, Number(heSoMonDong) * (heSoDiemHopLe(Number(k)) ? Number(k) : 1))', 1)], r'✗ D3 ', B),   # 4A: nhân dồn
   ('VS-DOT-BAT-MON-TAT', [(DT, 'const heSoBan = (heSoMonDong, k) => (!Number(heSoMonDong) ? 0', 'const heSoBan = (heSoMonDong, k) => (false ? 0', 1)], r'✗ D12 ', B),
   # ── đọc đợt (utils/dotGiam.js docDotNgay) ──
@@ -74,9 +82,11 @@ DOT_BIEN = [
   # ── bill: máy chủ (routes/hoaDon.js) ──
   ('BV-BILL-HE-SO', [(HD, '...(inHeSo && goc > 0 && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),', '', 1)], r'✗ B1 ', B),
   ('VS-BILL-FLASH', [(HD, 'loaiDonTichDiem({ flash: so(o.flash_discount) })', 'loaiDonTichDiem({})', 1)], r'✗ B1b ', B),
-  ('VS-BILL-TAT-DIEM', [(HD, "const inHeSo = st.loyalty_enabled === 'true' && ", 'const inHeSo = ', 1)], r'✗ B1b ', B),
-  ('VS-BILL-CONG-TAC-1', [(HD, "const inHeSo = st.loyalty_enabled === 'true' && ",
+  ('VS-BILL-TAT-DIEM', [(HD, 'const inHeSo = tienMoiDiem(st) != null && ', 'const inHeSo = ', 1)], r'✗ B1b ', B),
+  ('VS-BILL-CONG-TAC-1', [(HD, 'const inHeSo = tienMoiDiem(st) != null && ',
     "const inHeSo = (st.loyalty_enabled === 'true' || st.loyalty_enabled === '1') && ", 1)], r'✗ B1c ', B),   # lệch luật đọc lúc bán
+  ('VS-BILL-TIEN-MOI-DIEM', [(HD, 'const inHeSo = tienMoiDiem(st) != null && ', "const inHeSo = st.loyalty_enabled === 'true' && ", 1)],
+   r'✗ B1d ', B),   # vòng 2: bill chép luật công tắc riêng, bỏ vế "tiền mỗi điểm ≥ 1"
   ('VS-BILL-CAN-SDT', [(HD, 'loaiDonTichDiem({ flash: so(o.flash_discount) })', '!!o.customer_phone && loaiDonTichDiem({ flash: so(o.flash_discount) })', 1)],
    r'✗ B4 ', B),   # đơn không SĐT (điểm qua mã bill) mất nhãn
   ('BV-BILL-GIA-0', [(HD, 'inHeSo && goc > 0 && heSoDong(m) > 1', 'inHeSo && heSoDong(m) > 1', 1)], r'✗ B5 ', B),   # dòng lấy từ gói (0đ) in ×k
@@ -86,8 +96,9 @@ DOT_BIEN = [
   # ── Kho › Món ──
   ('VS-TINH-SAN-TRON', [(QC, 'Math.floor((g * Math.round(k * 2)) / (p * 2))', 'Math.round((g * Math.round(k * 2)) / (p * 2))', 1)], r'✗ K1 ', B),   # 6,75 → 7
   ('VS-O-KHO-BUOC', [(QC, '(_, i) => 1 + i / 2);', '(_, i) => 1 + i);', 1)], r'✗ K2 ', B),
-  ('BV-TIEN-MOI-DIEM', [(KD, "tien_moi_diem: cd.loyalty_enabled === 'true' && Number.isFinite(moi) && moi >= 1 ? moi : null, ", '', 1)], r'✗ K0 ', B),
-  ('VS-KHO-TAT-DIEM', [(KD, "cd.loyalty_enabled === 'true' && Number.isFinite(moi)", 'Number.isFinite(moi)', 1)], r'✗ K0b ', B),   # quán tắt điểm vẫn hiện dòng
+  ('BV-TIEN-MOI-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), ', '', 1)], r'✗ K0 ', B),
+  ('VS-KHO-TAT-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), ',
+    'tien_moi_diem: parseInt(Object.fromEntries(per.map((r) => [r.key, r.value])).loyalty_earn_per_amount, 10), ', 1)], r'✗ K0b ', B),   # quán tắt điểm vẫn hiện dòng
   ('BV-KHO-TICH-DIEM', [(KL, 'p.he_so_diem, p.tich_diem\n', 'p.he_so_diem\n', 1)], r'✗ K0c ', B),
   ('BV-KHO-AN-DONG', [(SPJ, '(sp?.tich_diem == null || Number(sp.tich_diem) !== 0) && dongTinhDiem(', 'dongTinhDiem(', 1)], r'✗ K2b ', B),
   ('VS-TIEU-DE-TRUNG', [(DGJ, "{canhBao.some((c) => c.he_so != null) ? 'hệ số ×k lớn hơn' : '% cao hơn'}", '% cao hơn', 1)], r'✗ D15b ', B),
