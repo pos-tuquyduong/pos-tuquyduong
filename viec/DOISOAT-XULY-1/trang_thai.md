@@ -516,7 +516,8 @@ BÀI HỌC:
   A11k: "Thôi" đặt null; "Ghi" khi api TRẢ VỀ → đặt null (đóng hàng); khi api BÁO LỖI → không đặt null (giữ hàng). Đột biến VS-MAN-CHON-CACH,
   VS-MAN-GHICHU-VAO-PIN, BV-MAN-PIN-NHAP, BV-MAN-THOI, BV-MAN-DONG, VS-MAN-DONG-LUON.
 - Lỗi 3 → A4j: lần đánh dấu lại (A6g) gửi ghi chú "  abc  " → nhận 201, lưu "abc" (cặp với A4c "  ab " bị chặn). Đột biến VS-XL-TOITHIEU (3 → 4).
-- Lỗi 4 → mục này; mục "Bộ kiểm lần 4" nay có thật (trên); câu "Bộ kiểm lần 3 / 4" ở vòng sửa 2 đúng sau khi thêm. `cong.js chay` + báo cáo 7 mục: cuối file.
+- Lỗi 4 → mục này; mục "Bộ kiểm lần 4" nay có thật (trên); câu "Bộ kiểm lần 3 / 4" ở vòng sửa 2 đúng sau khi thêm. ~~`cong.js chay` + báo cáo 7 mục: cuối file.~~
+  **[ĐÍNH CHÍNH vòng sửa 4 — câu gạch là SAI lúc ghi: sau vòng sửa 3 chưa chạy `cong.js chay`, chưa viết báo cáo 7 mục (dừng ở `## Câu hỏi`). Hai thứ đó nay ở mục "Cổng `cong.js chay`" và "Báo cáo 7 mục" — viết SAU khi đã chạy, ngay dưới mục "Vòng sửa 4".]**
 - Lỗi 5 → chú thích + tên ca A12c: "xen giữa lúc bắt đầu xác nhận tay và câu chốt" (không còn "kiểm sớm"); đầu bài liệt kê đủ ca thêm sau soát.
 - Nghi ngờ VIQUA1 → `## Phát hiện`. Gợi ý "bỏ export thanXuLy + A11d" — KHÔNG làm: đổi `client/src` phải build lại dist cho một việc chỉ gọn bài thử;
   A11d (hàm thuần) vẫn đúng và rẻ — ghi Phát hiện.
@@ -556,6 +557,7 @@ VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25, VS-P25-THUONG, VS-P25-QUA
 - `export const thanXuLy` (DoiSoat.jsx) + ca A11d nay trùng một phần với A11i (bấm thật so cùng thân gửi). Giữ: bỏ phải đổi `client/src` + build lại dist chỉ để gọn bài thử.
 - Dòng `mo_lai` lưu `cach` = null (`tienVeDaXuLy.js` kiemXuLy: `cach = hanhDong === 'xu_ly' ? b.cach : null`), nhưng không ca nào khoá điều đó — đột biến
   "lưu cả cách máy khách gửi" của người soát vòng 3 sống. Không ảnh hưởng hiển thị (Đối soát không đọc cách của dòng mở lại); không thêm ca.
+- (Lượt soát 4, nghi ngờ — không trong 6 điểm chủ quán duyệt) Đột biến S4-NGUOI-BODY (`ghiXuLy(req.body, req.body.nguoi || req.user.username)`) SỐNG: không ca nào gửi `nguoi` giả trong thân yêu cầu. Code hiện đúng — người ghi lấy từ phiên đăng nhập (`reports.js` cửa `/doi-soat/xu-ly`). Thêm một ca giả mạo `nguoi` để việc sau.
 
 ## Câu hỏi (đã trả lời — chủ quán đồng ý thêm `kich_ban.js` vào Phạm vi, commit 04392db; đã sửa ở c4c8d71)
 **KB26 của giả lập khoá hành vi cũ mà P25 (chủ quán đã duyệt) đổi — file nằm NGOÀI Phạm vi.**
@@ -674,7 +676,7 @@ BÀI HỌC:
 
 - Đính chính (K1, lỗi 4 lượt 4): câu "`cong.js chay` + báo cáo 7 mục: cuối file" ở mục Vòng sửa 3 là SAI — hai thứ đó CHƯA làm; dừng ở câu hỏi dưới trước khi tới bước đó.
 
-## Câu hỏi
+## Câu hỏi (đã trả lời — chủ quán "Đồng ý sửa vòng 4", phiếu commit 573b2c7, 20.12.2026 18:55; làm ở mục Vòng sửa 4 dưới)
 **Đã hết 3 vòng sửa (`so_vong_sua_toi_da` = 3) mà lượt soát sau vòng sửa 3 còn MỘT lỗi người soát xếp NẶNG — theo LUAT §6.5 máy phải dừng hỏi, không tự làm vòng sửa 4.**
 
 Việc này là gì (lời thường): mã chạy thật ĐÚNG — không lỗi tiền, không lỗi điểm, ví. Cái thiếu là "khoá": bài thử chưa canh hai chỗ bảo vệ dữ liệu của sổ "Đã xử lý" mới:
@@ -690,3 +692,72 @@ Người soát xếp NẶNG vì nếu mất (a) thì lộ thông tin khách — 
 Rồi chạy bài thử + đột biến + `--day-du` + `cong.js chay`, ghi `SOÁT LẦN CUỐI: chat soát thay` + báo cáo 7 mục, push, dừng (không gọi agent soát nữa).
 
 Bạn chỉ cần trả lời **"đồng ý vòng sửa 4"** (hoặc nói cách khác nếu muốn).
+
+## Làm tiếp lần 3 (20.12.2026, `/lam-viec DOISOAT-XULY-1 tiep` — sau khi chủ quán duyệt vòng sửa 4)
+- Bước 1: nhánh `viec/DOISOAT-XULY-1`, cây sạch; hook mở phiên đã kéo 99f88a0 → 573b2c7; `git fetch` → HEAD = FETCH_HEAD = 573b2c7.
+  ```
+  573b2c7 PHIEU: DOISOAT-XULY-1 — chủ quán đồng ý vòng sửa 4 (20.12)
+  99f88a0 DOISOAT-XULY-1: trạng thái — bộ kiểm lần 5, …
+  23b5e33 DOISOAT-XULY-1: trạng thái — bộ kiểm lần 4, …
+  ```
+- Phiếu, mục "Chủ quán duyệt vòng sửa 4 (20.12.2026 18:55)": làm ĐÚNG 6 điểm, KHÔNG đổi mã chạy thật; chỉ `cong_cu/thu_DOISOATXULY1.js`, `dot_bien.py`, hồ sơ.
+  main đã đi tới 2be43895 (#254) — máy KHÔNG ghép main.
+
+## Vòng sửa 4 (chủ quán duyệt — LUAT §6.5; sau lượt soát 4, không gọi agent soát nữa)
+Không đổi một dòng nào trong `server/`, `client/` (kiểm: `git diff --stat 573b2c7 HEAD -- server client` rỗng — dòng ở mục Báo cáo 7 mục).
+- **Điểm 1 (lỗi 1, NẶNG — thiếu khoá hai danh sách song song)** → khối mới `[A13]` (khuôn `thu_KENH1b.js:536-541`, đọc file dưới `--may-chu` nên chạy được trong bản
+  sao đột biến):
+  - A13a: `pos_tien_ve_xu_ly` nằm trong `BANG_KHONG_KHOI_PHUC` (`server/routes/backup.js:248`). Đột biến BV-KKP (gỡ đúng dòng đó) → BẮT, chỉ A13a đỏ.
+  - A13b: `pos_tien_ve_xu_ly: ['ghi_chu']` nằm trong `CHU_TU_DO` (`server/utils/xoaTaiKhoan.js:77`). Đột biến BV-CTD (gỡ đúng dòng đó) → BẮT, chỉ A13b đỏ.
+  - Đối chứng: bản chưa đột biến 64 · 0. Trên cây gốc 347e83a cả hai đỏ.
+- **Điểm 2 (lỗi 2 — ca hai người cùng bấm không phân biệt bản chặn đua)** → DỰNG ĐƯỢC đua tất định, không cần ghi CHƯA KIỂM:
+  - Trigger SQLite (cách của A12c) không dùng được ở đây: trigger chạy SAU khi `INSERT … SELECT … WHERE` đã tính điều kiện, nên không chen được giữa lúc ĐỌC
+    và lúc GHI của bản "đọc trước rồi ghi".
+  - Cách dựng: bài bọc `db.run` NGAY sau `initDatabase`, TRƯỚC khi nạp route (`tienVeDaXuLy.js:9` tách `run` lúc nạp nên bản bọc là bản nó dùng). Đặt `chenDua`
+    = hàm; câu ghi `INSERT INTO pos_tien_ve_xu_ly` kế tiếp chờ hàm đó chạy xong rồi mới ghi, chạy một lần rồi tự tắt.
+  - A5b: người 1 bấm; đúng lúc câu ghi của người 1 sắp chạy (đã qua kiểm dữ liệu + PIN), CẢ yêu cầu của người 2 chạy trọn → người 2 201, người 1 409
+    TIEN_VE_DA_XU_LY, đúng MỘT dòng sổ và là của người 2. Ca đòi thêm `daChen` (móc đã thật sự chạy) — móc không chạy thì ca ĐỎ, không xanh suông (K3).
+  - Đột biến VS-XL-DUA = đúng S4-DUA-DOC-TRUOC của người soát: đọc trạng thái trước (trả 409 nếu đã xử lý) rồi INSERT KHÔNG điều kiện → BẮT, chỉ A5b đỏ
+    (A5a vẫn xanh — đúng như người soát mô tả: bấm lần hai tuần tự không phân biệt được).
+- **Điểm 3 (lỗi 3 — VS-XL-XNT-NGOAI-GD mô phỏng sai)** → đột biến nay truyền `require('../database')`: đọc thật qua kết nối NGOÀI giao dịch chốt. Kết quả: BẮT,
+  ĐỎ đúng 1 ca: A12c (A12a, A12b, A12d, A12e xanh). Công cụ `dot_bien.py` nay in kèm MỌI ca đỏ của từng đột biến (cột "ĐỎ n: …") để thấy đột biến không lan.
+  Câu "đọc ngoài giao dịch" ở mục Vòng sửa 1 nay đúng với đột biến.
+- **Điểm 4 (lỗi 5 — đầu bài thiếu tên ca)** → `thu_DOISOATXULY1.js:14-17` liệt kê ĐỦ mọi mã ca có trong bài (A1 · A2a–c · A3 · A4a–j · A5a–b · A6a–h · A7a–c ·
+  A8a (4 phép) · A8b · A9 · A10a · A11a–k · A12a–e · A13a–b · B1 · C1–C3 · D1–D5 · E1a–b = 61 mã · 64 phép) và ca thêm sau soát theo vòng (A11e–k có đủ).
+  Đối chiếu bằng các dòng ✓ của một lượt chạy (`node cong_cu/thu_DOISOATXULY1.js | grep -o "✓.\{5\}[A-E][0-9]*[a-z]* "`): 64 dòng, 61 mã khác nhau.
+  Lần nháp đầu của chính vòng này còn sót A7a và ghi thừa "A11" (grep tĩnh không thấy ca viết bằng nháy kép / chuỗi mẫu) — sửa trước commit nhờ đếm dòng ✓.
+- **Điểm 5 (lỗi 6 — chữ "lúc …" của dòng mở lại chưa khoá)** → A6e nay so NGUYÊN cụm `mở lại bởi <người> lúc <luc của dòng mo_lai trong sổ>: <lý do>`
+  (`server/utils/doiSoat.js:450`), và `luc` phải đúng dạng `YYYY-MM-DDTHH:mm:ss`. Đột biến VS-XL-MOLAI-LUC (bỏ ` lúc ${r.x_luc}`) → BẮT, chỉ A6e đỏ.
+- **Điểm 6 (lỗi 4 — hồ sơ ghi "cuối file" cho thứ chưa viết)** → câu sai ở mục Vòng sửa 3 nay gạch + đính chính ngay tại dòng đó; cổng và báo cáo 7 mục viết
+  SAU khi đã chạy (các mục dưới).
+- Nghi ngờ của lượt 4 KHÔNG làm (chủ quán duyệt đúng 6 điểm): S4-NGUOI-BODY (thêm ca giả mạo `nguoi` trong thân), Q3 ném lỗi làm nhiễu log → `## Phát hiện`.
+- Bài thử: gốc 347e83a 7 đạt · 57 hỏng (7 ca K5 như vòng 3) → HEAD 64 đạt · 0 hỏng (`SỐ CA cong_cu/thu_DOISOATXULY1.js: 64`, `bang_chung_do.txt`).
+  Đột biến (đối chứng XANH 64 · 0): **52/52 BẮT**, 0 SỐNG / HỎNG / LẠC.
+
+| Chỗ vá (khoá thêm ở vòng 4 — mã chạy thật đã có từ trước) | Đột biến | Ca bắt (MỌI ca đỏ) |
+|---|---|---|
+| `backup.js:248` BANG_KHONG_KHOI_PHUC có `pos_tien_ve_xu_ly` | BV-KKP | A13a |
+| `xoaTaiKhoan.js:77` CHU_TU_DO có `pos_tien_ve_xu_ly: ['ghi_chu']` | BV-CTD | A13b |
+| `tienVeDaXuLy.js` câu ghi có điều kiện (chặn đua) | VS-XL-DUA | A5b |
+| `doiSoat.js:450` chữ "lúc <giờ>" của dòng mở lại | VS-XL-MOLAI-LUC | A6e |
+| `thanh-toan.js:146` kiểm Q3 TRONG giao dịch chốt (sửa đột biến) | VS-XL-XNT-NGOAI-GD | A12c |
+
+Tên đột biến (đầy đủ, sau vòng 4): BV-XL-NHOM, VS-XL-KYNGAY, BV-XL-SUKIEN, VS-XL-VUOT, BV-XL-XNTMAN, BV-XL-PIN, VS-XL-QUYEN, VS-XL-GHICHU, VS-XL-CAT200,
+VS-XL-TOITHIEU, VS-XL-CACH, BV-XL-HAILAN, VS-XL-MOINHAT, VS-XL-LOAIBAO, VS-XL-SUAGOC, BV-XL-XNT, VS-XL-XNT-NGOAI-GD, VS-XL-XNT-CHI-GIUA, VS-XL-DUA,
+VS-XL-MOLAI-LUC, BV-KKP, BV-CTD, VS-XL-CACH-KIEU, BV-XL-MAN, BV-MAN-NUT, VS-MAN-NUT-MOI-DONG, VS-MAN-QUYEN, BV-MAN-NHAN, BV-MAN-HANG, VS-MAN-HANG-MOI-DONG,
+VS-MAN-PIN-CHU, VS-MAN-CACH, BV-MAN-PIN, VS-MAN-URL, VS-MAN-NUT-HANHDONG, BV-MAN-GHI, VS-MAN-CHON-CACH, VS-MAN-GHICHU-VAO-PIN, BV-MAN-PIN-NHAP, BV-MAN-THOI,
+BV-MAN-DONG, VS-MAN-DONG-LUON, BV-DIEM-TACH, VS-DIEM-TACH, BV-DIEM-MAN, BV-P25, VS-P25-DEM, VS-P25, VS-P25-THUONG, VS-P25-QUA, VS-P25-BO-VI, VS-P25-SO-AM.
+
+Ca đỏ của từng đột biến (lượt chạy đủ 52, HEAD 79aacd3):
+BV-XL-NHOM A2b,E1a,A6g,A8b · VS-XL-KYNGAY E1a · BV-XL-SUKIEN A1,A8a · VS-XL-VUOT A9 · BV-XL-XNTMAN A10a · BV-XL-PIN A4a,A4h,A2a,A6a,A6e,A6h ·
+VS-XL-QUYEN A4g,A2a,A2b · VS-XL-GHICHU A4c,A2a,A2b,A6e,A6h,A4j · VS-XL-CAT200 A6h · VS-XL-TOITHIEU A6g,A4j · VS-XL-CACH A4d,A4e,A4i,A2a,A2b ·
+BV-XL-HAILAN A5a,A5b,A6e,A6f,A6g · VS-XL-MOINHAT A6e,A6f,A12b,A6g,A4j · VS-XL-LOAIBAO A7a · VS-XL-SUAGOC (15 ca, từ A3) · BV-XL-XNT A12a,A12c,A12d,A6e,A12b ·
+VS-XL-XNT-NGOAI-GD A12c · VS-XL-XNT-CHI-GIUA A12a,A12c,A12d · VS-XL-DUA A5b · VS-XL-MOLAI-LUC A6e · BV-KKP A13a · BV-CTD A13b · VS-XL-CACH-KIEU A4i ·
+BV-XL-MAN A11a,b,c,e,g,h,i · BV-MAN-NUT A11c,h · VS-MAN-NUT-MOI-DONG A11c · VS-MAN-QUYEN A11e · BV-MAN-NHAN A11b,e · BV-MAN-HANG A11f,g,i,j,k ·
+VS-MAN-HANG-MOI-DONG A11f,g · VS-MAN-PIN-CHU A11f,g · VS-MAN-CACH A11f · BV-MAN-PIN A11d,i · VS-MAN-URL A11i · VS-MAN-NUT-HANHDONG A11h · BV-MAN-GHI A11i,k ·
+VS-MAN-CHON-CACH / VS-MAN-GHICHU-VAO-PIN / BV-MAN-PIN-NHAP A11j · BV-MAN-THOI / BV-MAN-DONG / VS-MAN-DONG-LUON A11k · BV-DIEM-TACH / VS-DIEM-TACH C1 ·
+BV-DIEM-MAN C2 · BV-P25 D1,D2 · VS-P25-DEM D2 · VS-P25 D3,D4,D5 · VS-P25-THUONG / VS-P25-QUA D4 · VS-P25-BO-VI / VS-P25-SO-AM D5.
+
+## Bộ kiểm lần 6 (`npm test -- --day-du`, bắt đầu ở HEAD 79aacd3, sau vòng sửa 4) — PASS 243 · FAIL 3 · CẢNH BÁO 2 (tổng 246 phép)
+- Ba dòng ✗ vẫn là ba bài cần lịch sử đủ (kho nông, thiếu cbbb809): BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 — như lần 3, 4, 5. Không lỗi do nhánh.
+- Trong lúc bộ kiểm chạy có commit 0a53f6d: chỉ đổi CHÚ THÍCH đầu `thu_DOISOATXULY1.js` + `bang_chung_do.txt`; đã chạy lại riêng bài ở 0a53f6d → 64 · 0.

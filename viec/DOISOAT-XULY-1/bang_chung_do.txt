@@ -155,3 +155,9 @@ TỔNG: 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0
   mới / sửa ở vòng 4 (cột "ĐỎ" = MỌI ca đỏ): VS-XL-DUA → A5b · VS-XL-MOLAI-LUC → A6e · BV-KKP → A13a · BV-CTD → A13b · VS-XL-XNT-NGOAI-GD → A12c (chỉ một ca)
 
 SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
+Chạy lại sau khi sửa CHÚ THÍCH đầu bài (0a53f6d — không đổi phép nào):
+$ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_DOISOATXULY1.js
+   DOISOAT-XULY-1: 7 đạt · 57 hỏng
+$ node cong_cu/thu_DOISOATXULY1.js
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
