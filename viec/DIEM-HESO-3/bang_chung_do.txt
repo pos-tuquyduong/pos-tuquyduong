@@ -96,8 +96,49 @@ thu_gia_lap.js (SO_KB 34 — KB34 mới trong cong_cu/gia_lap/kich_ban.js, chạ
   ✗ thoát 0, dòng tổng đúng "Giả lập: 34 kịch bản · 21 bất biến · ĐẠT"  — thoát 0 · Giả lập: 33 kịch bản · 21 bất biến · ĐẠT
   ✗ T2 mỗi KB 1…34 chạy đúng một lần (gộp dòng "Lượt k: KB …")  — 1,…,33
 
+== Vòng sửa 1 (soát lần 1, 20.12) — bài mới đổi (thêm 18 ca) → chạy lại trên GỐC và trên code TRƯỚC vòng sửa (cổng A16) ==
+(a) Bản bài HEAD eee38211 trên cây GỐC fbcec6e (<nháp>/goc, server/ + client/src/ + HOP_DONG chưa vá): lệnh node <nháp>/goc/cong_cu/thu_DIEMHESO3.js → thoát 1
+    (vài mục sập giữa chừng vì gốc chưa có cột he_so_diem — mục sập in ✗ "<mục>: bài chạy hết mục", nên dòng tổng đếm ít hơn 89; dòng cắt 160 ký tự)
+  ✗ O1 bước server/nang_cap/101_he_so_le.js thêm cột pos_dot_giam.he_so_diem (REAL, cho NULL = đợt giảm giá)
+  ✗ L5 · ✗ L7 · ✗ L7b · ✗ L1 · ✗ L2 · L8 · ✗ L8b · ✗ L9 · ✗ K0 · ✗ D1 · ✗ D1b · ✗ D1d · ✗ D1c · ✗ D10 · ✗ D10b · ✗ D-kiem: bài chạy hết mục (no such column: he_so_diem)
+  ✗ S0 · ✗ S0b · ✗ S1a · ✗ S1 · ✗ S3 · ✗ S3b · ✗ D2 · ✗ S: bài chạy hết mục
+  ✗ D7 · ✗ P1 · D7b đơn App THẬT (trả bằng tài khoản) B ×1,5 trong đợt App ×3 → dòng ×3, 75.000 → 7 điểm = diem_du_kien của báo giá
+  ✗ A1 · ✗ A1b · ✗ A1c · ✗ A2 (PHIEN_BAN: 64) · ✗ P8 · ✗ D8: bài chạy hết mục
+  ✗ P2 · D13 · ✗ P2b · ✗ P4 · ✗ P5 · ✗ T13
+  ✗ L3 · ✗ L4 · ✗ L6
+  ✗ L4b cùng giỏ + voucher tiền 5.000 + làm tròn tiền mặt (phiên quầy, khách có SĐT) → 45.122, có làm tròn, tiền hàng tính điểm 61.180 → 6 điểm
+  ✗ L6g nhánh gói: gói 100.000 (đủ giá, ×1) + B ×1,5 25.000 giảm món 5.000 → 100.000 + 20.000 × 1,5 = 130.000 → 13 điểm  — HTTP 200 · 1…
+  ✗ L6g2 gói + F ×1,5 12.345 → 100.000 + 18.517,5 = 118.517 (làm tròn xuống MỘT lần) → 11 điểm  — HTTP 200 · 112345 · 112345 · 11
+  ✗ L6b món A trong đợt ×3 lấy NGAY từ gói vừa mua (dòng 0đ, vẫn ghi ×3) → đơn 100.000 hợp lệ, không thêm điểm: tiền hàng 100.000 → 10 điểm
+  ✗ P7b · ✗ P7c ([5,5]) · ✗ P7d
+  ✗ B1 · ✗ B4 đơn KHÔNG SĐT (điểm nhận sau qua mã bill) vẫn in he_so_diem 1.5 cho B · ✗ B2 · ✗ B2b · ✗ B3
+  ✗ P6 in lại (đã in 1 lần): tờ có "IN LẠI · LẦN 2" và dòng B vẫn "<tên> ×1,5" (máy chủ trả lại he_so_diem từ dòng đơn)
+  ✗ B3b · ✗ K1 · ✗ K1b · ✗ K2
+  ✗ K0b quán TẮT tích điểm → tien_moi_diem null (màn không hiện dòng tính sẵn); bật → 10.000  — [null,"HTTP 200",null]
+  ✗ K0c /kho/san-pham mang tich_diem của món: C (tắt điểm) 0 · B có khoá, khác 0  — [null,null]
+  ✗ K2b màn SanPham.jsx chỉ vẽ dòng tính sẵn khi món bật điểm (sp.tich_diem NULL hoặc khác 0 — như batDiem)
+  ✗ D14 · ✗ D14b · ✗ D15
+  ✗ D15b tiêu đề cảnh báo trùng: trùng đợt nhân điểm → "hệ số ×k lớn hơn", trùng đợt giảm → "% cao hơn"
+  ✗ C1 · ✗ O3 · ✗ O3: bài chạy hết mục (no such column: he_so_diem — O3b chưa chạy tới)
+  ✗ T21b lỗi giả khi ghi điểm (trigger chặn pos_point_transactions) → đơn B ×1,5 vẫn hoàn tất, dòng [1.5], 0 điểm — lỗi điểm không kéo đơn (luật cũ)
+  10 đạt · 68 hỏng
+    Ca XANH trên gốc trong số ca thêm: D1e (quản lý sửa / tắt đợt giảm — luồng hợp lệ K5, đúng phải xanh), P4b · P4c (khoá luật cũ "về 0 không âm" /
+    "được âm" — trên gốc B không đặt được ×1,5 nên B ×1, số khác nhưng kết quả trùng; phần ×1,5 của phép trừ đã có P3 đỏ trên gốc).
+
+(b) Cùng bản bài trên code TRƯỚC vòng sửa (HEAD eee38211 — server/ + client/src/ đã commit, chưa có sửa của vòng 1; git archive ra <nháp>/v0):
+    lệnh node <nháp>/v0/cong_cu/thu_DIEMHESO3.js → thoát 1 — đúng 6 ca của 6 chỗ sửa:
+  ✗ B1c công tắc lưu "1" (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill cũng không khoá — cùng luật đọc với lúc bán
+  ✗ B5 dòng A lấy từ gói (0đ, ghi ×3 vì đợt) → không khoá he_so_diem (dòng không sinh điểm)
+  ✗ K0b quán TẮT tích điểm → tien_moi_diem null (màn không hiện dòng tính sẵn); bật → 10.000  — [10000,"HTTP 200",10000]
+  ✗ K0c /kho/san-pham mang tich_diem của món: C (tắt điểm) 0 · B có khoá, khác 0  — [null,null]
+  ✗ K2b màn SanPham.jsx chỉ vẽ dòng tính sẵn khi món bật điểm (sp.tich_diem NULL hoặc khác 0 — như batDiem)
+  ✗ D15b tiêu đề cảnh báo trùng: trùng đợt nhân điểm → "hệ số ×k lớn hơn", trùng đợt giảm → "% cao hơn"
+  83 đạt · 6 hỏng
+
+(c) Trên code ĐÃ VÁ (cây làm việc sau vòng sửa 1): 89 đạt · 0 hỏng
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_DIEMHESO3.js: 71
+SỐ CA cong_cu/thu_DIEMHESO3.js: 89
 SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI2.js: 101

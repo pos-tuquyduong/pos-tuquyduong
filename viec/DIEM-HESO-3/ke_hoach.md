@@ -247,3 +247,18 @@ chủ quán) · B1 (dòng mon có `he_so_diem` 1.5 ở đơn ×1,5; không có �
 **Đột biến thêm:** VS-tran-10 (trần thành 10,5) · BV-bill-he-so (bỏ he_so_diem khỏi dòng mon) · VS-bill-flash (in nhãn cả đơn Flash) · BV-nhan-ten (tờ không nối
 nhãn) · VS-tinh-san-tron (dòng tính sẵn làm tròn lên) · BV-tat-ca-mon (nút thêm cả món đã có → lặp).
 **Ngân sách mới:** bỏ mức (−45) · thêm bill (+25) · Tất cả món + 2 nút (+15) · dòng tính sẵn (+12) · ca mới (+40) → **~800**.
+
+## Cập nhật sau soát lần 1 (20.12) — ca thêm cho các dòng bảng mục 4 / 5 trước đây hứa mà bài chưa có (lỗi 1 của người soát)
+- **T8** (hệ số lẻ + voucher tiền + làm tròn tiền thừa + gói): thêm **L4b** (voucher tiền 5.000 + làm tròn tiền mặt qua phiên quầy, khách có SĐT) ·
+  **L6g / L6g2** (nhánh gói `du` của `tienHangDiem` với hệ số lẻ: gói + B ×1,5 giảm món → 130.000; gói + F ×1,5 → 118.517, làm tròn một lần). Đột biến VS-GOI-BAC-NUA.
+- **T11:** **P4b** (đã tiêu 5 / 6 điểm, hoàn có duyệt đủ → trừ 1, số dư 0) · **P4c** (đã tiêu, đền B ×1,5 → số dư −3, luật cũ). Hai ca KHOÁ luật cũ.
+- **T21:** thêm **T21b** (trigger chặn ghi điểm → đơn vẫn hoàn tất, dòng ×1,5, 0 điểm — luật cũ). T11 / T21b chạy SAU trọng tài I8 (dữ liệu giả làm I8 báo lệch đúng).
+- **T23:** **O3** chỉ kiểm tệp xuất; thêm **O3b** — chiều KHÔI PHỤC trang "Đợt giảm giá" + "Món của đợt" (máy đang bán) đưa đợt về ×3. Trang "Chi tiết đơn"
+  là sổ tiền (chỉ khôi phục vào máy trống + PIN chủ quán) → khôi phục `tich_diem` 1.5 **CHƯA KIỂM** ở bài này (chỉ có chiều xuất).
+- **P1:** thêm đơn App THẬT (trả bằng tài khoản) trong đợt App ×3 → 7 điểm = `diem_du_kien` (D7 trước chỉ là báo giá). **P6:** in lại (đã in 1 lần) → "IN LẠI · LẦN 2" + nhãn ×1,5.
+- **L6b:** món trong đợt ×3 lấy ngay từ gói (0đ) → đơn hợp lệ, không thêm điểm; bill không in nhãn (**B5**).
+- **K5 D1b** chỉ kiểm TẠO → thêm **D1e** (quản lý sửa rồi tắt đợt giảm → 200) + đột biến BV-DOT-QL-SUA-GIAM.
+- Bill (lỗi 3): MỘT vị từ `loaiDonTichDiem` (`diemThat.js`) cho lúc bán / báo giá (`orders.js donCoDiem` = có SĐT + vị từ) và nhãn bill; công tắc đọc như
+  `docCauHinhDiem` (đúng 'true' — **B1c**); dòng 0đ không nhãn (**B5**); đơn không SĐT vẫn in (điểm qua mã bill — **B4**, khớp danh sách loại trừ của phiếu 5B).
+- Màn (lỗi 6): tiêu đề cảnh báo trùng theo kiểu đợt (**D15b**); Kho ẩn dòng tính sẵn khi món tắt điểm / quán tắt điểm (**K0b · K0c · K2b**).
+- Đơn giản: bỏ chốt kiểu trong câu UPDATE của `luuDot` (không bao giờ chạy tới — route đọc đợt và báo `DOT_DOI_KIEU` trước).
