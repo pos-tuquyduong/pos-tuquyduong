@@ -72,8 +72,8 @@ async function main() {
   // giờ → đổi đồng hồ ở đây thì chỉ `taoLuc: now` giữ được giá theo mốc phiên (C30f), tất định.
   const dotGiam = require(path.join(MAY_CHU, 'utils', 'dotGiam.js'));
   const docDotGoc = dotGiam.docDotNgay;
-  let trongDot = null;
-  dotGiam.docDotNgay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; } return docDotGoc(...a); };
+  let trongDot = null, mocDaChay = 0;   // DIEM-HESO-3: đếm lần móc đổi giờ — C30f đòi > 0 (đổi tên hàm đọc đợt mà quên móc → đỏ, không xanh suông)
+  dotGiam.docDotNgay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; mocDaChay += 1; } return docDotGoc(...a); };
   // Soát v2 lỗi 1: cổng QR giả (payOS là cổng mặc định — congQr đọc CONG.payos lúc gọi): ghi lại hetGiay gửi cổng, không gọi mạng (C30g).
   const payos = require(path.join(MAY_CHU, 'utils', 'payos.js'));
   const qrGui = [];
@@ -551,8 +551,8 @@ async function main() {
       const p8 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [dong(A)] } }, 'thu_gv'));
       trongDot = null; luc('21:02');
       const q8 = await chot(p8, 'tien_mat', { khachDua: p8.body?.phien?.tong, nguoi: 'thu_gv' });
-      k('C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon) → phiên 24.000, chốt ra ĐÚNG đơn 24.000',
-        p8.body?.phien?.tong === 24000 && q8.o?.total === 24000, `${p8.body?.phien?.tong} ${J(q8.o ?? q8.c.body ?? q8.c ?? p8)}`.slice(0, 300));
+      k('C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon — móc đã chạy) → phiên 24.000, chốt ra ĐÚNG đơn 24.000',
+        mocDaChay === 1 && p8.body?.phien?.tong === 24000 && q8.o?.total === 24000, `móc ${mocDaChay} · ${p8.body?.phien?.tong} ${J(q8.o ?? q8.c.body ?? q8.c ?? p8)}`.slice(0, 300));
       // Soát v2 lỗi 1: hạn QR gửi cổng (giây Unix) = het_han của phiên ĐÚNG BẰNG (không ±), kể cả khi đồng hồ chạy giữa lúc tính giá.
       luc('20:59:59'); trongDot = '21:00:01'; qrGui.length = 0;
       const p9 = await thu(() => giuCho.taoPhien({ cach: 'payos', don: { items: [dong(A)] } }, 'thu_gv'));
