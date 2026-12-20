@@ -517,7 +517,7 @@ async function chayPhepThem(q, xep, them, boc = (ten, f) => f()) {
   }
 }
 
-// D2 = I8 cho đơn mua thẻ / gói / lấy từ gói: chỉ gắn nhãn (không viết phép mới — chủ quán chốt giữ floor(total/per))
+// D2 = I8 cho đơn mua thẻ / gói / lấy từ gói: chỉ gắn nhãn (không viết phép mới — I8 đã tính điểm theo tiền thật, DIEM-THAT-1)
 async function ganNhanD2(dong) {
   const ma = [...new Set(Object.values(dong).flat().filter((l) => l.bat_bien === 'I8').map((l) => /^đơn (\S+): /.exec(l.mo_ta)?.[1]).filter(Boolean))];
   for (let i = 0; i < ma.length; i += 400) {

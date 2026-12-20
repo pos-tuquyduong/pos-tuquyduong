@@ -161,3 +161,18 @@ $ python3 viec/DOISOAT-XULY-1/dot_bien.py --cay-goc 347e83a --bai cong_cu/thu_DO
 $ node cong_cu/thu_DOISOATXULY1.js
 DOISOAT-XULY-1: 64 đạt · 0 hỏng
 SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
+
+## GỘP (chat POS bàn 52, 21.12.2026) — ghép main 2be43895 (#254 KHOIPHUC-1b)
+Xung đột doiSoat.js: main gom phép thêm vào PHEP_THEM / chayPhepThem (dùng chung màn Đối soát + kiểm sổ khôi phục lechToanSo). Ghép: chayPhepThem mang
+cờ `!!d.xu_ly` + chép su_kien / xu_ly / xac_nhan_tay; lechToanSo có nhóm da_xu_ly và truyền daXuLy (luật phiếu: MỘT vị từ cho mọi nơi đọc nhóm ĐỎ).
+Ca mới R2x ở cong_cu/thu_KHOIPHUC1b.js — ĐỎ trên bản ghép tự động (lambda lechToanSo bỏ daXuLy), XANH sau sửa:
+$ node cong_cu/thu_KHOIPHUC1b.js --may-chu <bản sao server: lechToanSo bỏ daXuLy>
+  ✗ R2x … — trước: đỏ 1 · sau đánh dấu: đỏ 1 · đã xử lý 0
+  21 đạt · 1 hỏng
+$ node cong_cu/thu_KHOIPHUC1b.js
+  ✓ R2x …
+  22 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOIPHUC1b.js: 22
+$ node cong_cu/thu_DOISOATXULY1.js   (sau ghép — C3 đỏ lúc đầu vì lấy nhầm chú thích D2 của main; đã giữ chú thích đã sửa của việc)
+DOISOAT-XULY-1: 64 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DOISOATXULY1.js: 64
