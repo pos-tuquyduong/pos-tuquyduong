@@ -53,7 +53,7 @@ export default function DotGiam() {
         Đợt nhân điểm (chỉ chủ quán): món trong đợt được điểm ×k — món đã có hệ số cao hơn thì giữ hệ số món; không đổi giá, Giờ vàng vẫn 0 điểm.
       </p>
       {canhBao.length > 0 && <div className="card mb-1" style={{ borderColor: 'var(--vang)' }}>
-        <b>Món trùng đợt khác đang bật (máy lấy % cao hơn):</b>
+        <b>Món trùng đợt khác đang bật (máy lấy {canhBao.some((c) => c.he_so != null) ? 'hệ số ×k lớn hơn' : '% cao hơn'}):</b>
         {canhBao.map((c) => <div key={`${c.product_id}-${c.dot_id}`}>{c.ten_mon} — đợt "{c.dot_ten}" {c.he_so != null ? `×${chuHeSo(c.he_so)}` : `${c.pt}%`}</div>)}
       </div>}
       {!sua && <div style={dong}>

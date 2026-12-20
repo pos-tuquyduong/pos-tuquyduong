@@ -279,7 +279,9 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
             <select className="input" id="kho-o-he-so-diem" value={f.he_so_diem} onChange={(e) => doi({ he_so_diem: Number(e.target.value) })}>
               {HE_SO_DIEM.map((n) => <option key={n} value={n}>×{chuHeSo(n)}{n === 1 ? ' (thường)' : ''}</option>)}
             </select></label>
-          {dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit) && <div className="kho-nho">{dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit)}</div>}   {/* DIEM-HESO-3 */}
+          {/* DIEM-HESO-3: dòng tính sẵn — ẩn khi món đang tắt tích điểm (tich_diem 0; NULL = bật, như batDiem) hoặc quán tắt điểm (tien_moi_diem null) */}
+          {(sp?.tich_diem == null || Number(sp.tich_diem) !== 0) && dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit)
+            && <div className="kho-nho">{dongTinhDiem(f.price, f.he_so_diem, dl?.tien_moi_diem, f.unit)}</div>}
         </div>
         {chiTiet && <>
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>
