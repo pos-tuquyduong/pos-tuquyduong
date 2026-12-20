@@ -437,25 +437,6 @@ async function main() {
       r3.status === 200 && await diemCua(p3) === 2, `${moTa(r3)} · ${await diemCua(p3)}`);
     const p4 = await coTk(); const r4 = p4.order ? await hoanVaoVi(p4.order, 27500) : p4;
     k('P4 hoàn có duyệt 27.500 vào tài khoản → trừ ceil(6 × 27.500 / 55.000) = 3 → còn 3', r4.status === 200 && await diemCua(p4) === 3, `${moTa(r4)} · ${await diemCua(p4)}`);
-    const tieu = (sdt, n) => db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
-      VALUES (?, 'redeem', ?, NULL, NULL, 'Đổi quà thử DIEM-HESO-3', 'thu', ?)`, [sdt, -n, getNow()]);
-    const soDu = (sdt) => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
-    const k4b = await khach(), p4b = await ban([A, B], { customer_phone: k4b.sdt });
-    await tieu(k4b.sdt, 5);
-    const r4b = p4b.order ? await hoanVaoVi(p4b.order, 55000) : p4b;
-    k('P4b · T11 khách tiêu 5 / 6 điểm rồi hoàn có duyệt ĐỦ 55.000 → chỉ trừ 1 (số đang có): số dư về 0, không âm; đơn còn 5', r4b.status === 200
-      && await soDu(k4b.sdt) === 0 && await diemCua(p4b) === 5, `${moTa(r4b)} · ${await soDu(k4b.sdt)} · ${await diemCua(p4b)}`);
-    const k4c = await khach(), p4c = await ban([A, B], { customer_phone: k4c.sdt });
-    await tieu(k4c.sdt, 5);
-    const r4c = p4c.order ? await den(p4c.order, B, 25000) : p4c;
-    k('P4c · T11 khách tiêu 5 / 6 điểm rồi đền đủ B ×1,5 25.000 → trừ đủ ceil(6 × 37.500 / 67.500) = 4: số dư 1 − 4 = −3 (luật cũ, được âm); đơn còn 2',
-      r4c.status === 200 && await soDu(k4c.sdt) === -3 && await diemCua(p4c) === 2, `${moTa(r4c)} · ${await soDu(k4c.sdt)} · ${await diemCua(p4c)}`);
-    await db.run("CREATE TRIGGER dhs3_loi_diem BEFORE INSERT ON pos_point_transactions BEGIN SELECT RAISE(ABORT, 'loi ghi diem gia'); END");
-    const t21 = await ban([B], { customer_phone: sdtMoi() });
-    await db.run('DROP TRIGGER IF EXISTS dhs3_loi_diem');
-    const st21 = t21.order ? await mot('SELECT status FROM pos_orders WHERE id = ?', [t21.order.id]) : null;
-    k('T21b lỗi giả khi ghi điểm (trigger chặn pos_point_transactions) → đơn B ×1,5 vẫn hoàn tất, dòng [1.5], 0 điểm — lỗi điểm không kéo đơn (luật cũ)',
-      t21.status === 200 && st21?.status === 'completed' && J(await hsDong(t21)) === '[1.5]' && await diemCua(t21) === 0, J([moTa(t21), st21, await hsDong(t21)]));
     const p5 = await ban([A, B], { customer_phone: sdtMoi(), payment_method: 'debt', debt_amount: 55000, cash_amount: 0 });
     const d5a = await diemCua(p5);
     const t5 = p5.order ? await goi('POST', `/pos/orders/${p5.order.id}/pay-debt`, { payment_method: 'cash' }) : p5;
@@ -657,6 +638,30 @@ async function main() {
     const sS = await mot('SELECT he_so_diem FROM pos_dot_giam WHERE id = ?', [dotS?.id ?? -1]), sG = await mot('SELECT he_so_diem FROM pos_dot_giam WHERE id = ?', [idGiam ?? -1]);
     k('O3b khôi phục trang "Đợt giảm giá" + "Món của đợt" từ tệp sao lưu → đợt S về ×3 (sau sao lưu đã đổi thành ×7), đợt giảm vẫn null, đủ số đợt',
       kp.status === 200 && Number(sS?.he_so_diem) === 3 && !!idGiam && sG?.he_so_diem === null && await soDot() === soTruoc, J([moTa(kp), sS, sG, soTruoc]));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[T11 · T21b] Khách đã tiêu điểm rồi hoàn / đền · lỗi giữa ghi đơn và cộng điểm — chạy SAU P7 (dữ liệu giả ở đây làm trọng tài I8 báo lệch đúng)');
+  await chay('T11', async () => {
+    const tieu = (sdt, n) => db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
+      VALUES (?, 'redeem', ?, NULL, NULL, 'Đổi quà thử DIEM-HESO-3', 'thu', ?)`, [sdt, -n, getNow()]);
+    const soDu = (sdt) => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
+    const k4b = await khach(), p4b = await ban([A, B], { customer_phone: k4b.sdt });
+    await tieu(k4b.sdt, 5);
+    const r4b = p4b.order ? await hoanVaoVi(p4b.order, 55000) : p4b;
+    k('P4b · T11 khách tiêu 5 / 6 điểm rồi hoàn có duyệt ĐỦ 55.000 → chỉ trừ 1 (số đang có): số dư về 0, không âm; đơn còn 5', r4b.status === 200
+      && await soDu(k4b.sdt) === 0 && await diemCua(p4b) === 5, `${moTa(r4b)} · ${await soDu(k4b.sdt)} · ${await diemCua(p4b)}`);
+    const k4c = await khach(), p4c = await ban([A, B], { customer_phone: k4c.sdt });
+    await tieu(k4c.sdt, 5);
+    const r4c = p4c.order ? await den(p4c.order, B, 25000) : p4c;
+    k('P4c · T11 khách tiêu 5 / 6 điểm rồi đền đủ B ×1,5 25.000 → trừ đủ ceil(6 × 37.500 / 67.500) = 4: số dư 1 − 4 = −3 (luật cũ, được âm); đơn còn 2',
+      r4c.status === 200 && await soDu(k4c.sdt) === -3 && await diemCua(p4c) === 2, `${moTa(r4c)} · ${await soDu(k4c.sdt)} · ${await diemCua(p4c)}`);
+    await db.run("CREATE TRIGGER dhs3_loi_diem BEFORE INSERT ON pos_point_transactions BEGIN SELECT RAISE(ABORT, 'loi ghi diem gia'); END");
+    const t21 = await ban([B], { customer_phone: sdtMoi() });
+    await db.run('DROP TRIGGER IF EXISTS dhs3_loi_diem');
+    const st21 = t21.order ? await mot('SELECT status FROM pos_orders WHERE id = ?', [t21.order.id]) : null;
+    k('T21b lỗi giả khi ghi điểm (trigger chặn pos_point_transactions) → đơn B ×1,5 vẫn hoàn tất, dòng [1.5], 0 điểm — lỗi điểm không kéo đơn (luật cũ)',
+      t21.status === 200 && st21?.status === 'completed' && J(await hsDong(t21)) === '[1.5]' && await diemCua(t21) === 0, J([moTa(t21), st21, await hsDong(t21)]));
   });
 
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
