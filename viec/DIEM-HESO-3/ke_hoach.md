@@ -269,7 +269,7 @@ M2, M2b, M5b (P24, I8, H2, K5 là tên bài / khuôn khác, không phải ca bà
 | Dòng kế hoạch | Ghi cũ | Đúng với bài + bộ đột biến |
 |---|---|---|
 | T6 | đột biến VS-flash-co-diem | VS-LOAI-DON-FLASH (vị từ chung; bắt D6 · B1b) |
-| T10 | ca P3 · P4; đột biến VS-hoan-he-so-moi | P3 (đổi hệ số món rồi đền) · **P4d** (vòng 2: bán trong đợt ×4, TẮT đợt rồi hoàn một phần + huỷ) — P4 / P9 trả lại ngay, không đổi gì ở giữa; không đột biến (đường hoàn / huỷ không đổi code — đọc số đã lưu) |
+| T10 | ca P3 · P4; đột biến VS-hoan-he-so-moi | P3 (đổi hệ số món rồi đền gắn dòng → trừ theo hệ số LÚC BÁN — ca duy nhất phân biệt hệ số lúc bán / hiện tại) · **P4d** (vòng 2: bán trong đợt ×4, TẮT đợt rồi hoàn một phần + huỷ → trừ theo điểm ĐÃ CỘNG; hoàn không gắn dòng thì hệ số triệt tiêu trong phép trừ, nên P4d chỉ khoá "đọc sổ đã lưu" — đính chính soát 3) — P4 / P9 trả lại ngay, không đổi gì ở giữa; không đột biến (đường hoàn / huỷ không đổi code) |
 | T15 | đột biến VS-he-so-nguyen | VS-BUOC-NUA-SAI · VS-TRAN-10 (cửa kiểm `heSoDiemHopLe`; bắt L2 · L7b · D10). VS-HE-SO-NGUYEN đột biến phép tính `tienHangDiem`, không phải cửa sửa món |
 | T20 | ca T20a · T20b | chỉ **T20** (hai lệnh lưu cùng một đợt). Phần "cùng lưu mức" bỏ theo 1B (không còn ô mức) |
 | T21 | "(khoá sẵn ở thu_P3)" | T21 (chốt phiên lần 2 → 409, một lần điểm) + T21b (lỗi ghi điểm không làm mất đơn) — cả hai trong bài này |

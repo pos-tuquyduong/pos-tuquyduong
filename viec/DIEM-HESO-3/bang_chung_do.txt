@@ -151,8 +151,17 @@ thu_gia_lap.js (SO_KB 34 — KB34 mới trong cong_cu/gia_lap/kich_ban.js, chạ
     A3 · P4d xanh trên code trước vòng 2: khoá hành vi ĐÃ đúng (hợp đồng v65; hoàn / huỷ đọc số lưu lúc bán) — đỏ trên gốc ở (a).
 (c) Code ĐÃ VÁ (HEAD b912b6cd): node cong_cu/thu_DIEMHESO3.js → 92 đạt · 0 hỏng
 
+== Vòng sửa 4 (soát lần 3, 20.12 — LUAT §6.5, chat soát thay) — bài mới thêm B1e, sửa chữ ca P4d → chạy lại trên GỐC và sau vá (cổng A16) ==
+(a) GỐC (<nháp>/goc = fbcec6e, chép bài mới vào): node <nháp>/goc/cong_cu/thu_DIEMHESO3.js → thoát 1 — 12 đạt · 70 hỏng
+    Ca ✓ trên gốc (chép từ lần chạy): D1e · D2b · P3 · P9 · P7 · B1b · B1c · B1d · B1e · B5 · P4b · P4c
+    B1e xanh trên gốc: khoá hành vi CŨ đúng (lúc bán cài 0 → 0 điểm) ở chỗ gọi mới tienMoiDiem — phần đỏ là đột biến VS-BAN-CONG-TAC (đỏ B1e),
+    VS-TIEN-MOI-DIEM-0 (đỏ B1d B1e). Không đổi code chạy ở vòng này ngoài chú thích + tên biến (kho/duong.js per → caiDat).
+    P4d (chữ mới) vẫn đỏ trên gốc (dòng cắt ở 200 ký tự khi chép):
+  ✗ P4d · T10 B trong đợt ×4 (25.000 → 10 điểm, dòng [4]); TẮT đợt rồi hoàn có duyệt 10.000 → trừ theo điểm đã cộng ceil(10 × 10.000 / 25.000) = 4 → còn 6; đơn
+(b) Code ĐÃ VÁ (HEAD d2a37fe6): đối chứng của dot_bien.py → thu_DIEMHESO3.js 93 đạt · 0 hỏng
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_DIEMHESO3.js: 92
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
 SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI2.js: 101

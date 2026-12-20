@@ -75,6 +75,9 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
   bằng ca P3, P4, P2, P2b, P8 (xanh).
 - (soát 2, đơn giản) `client/src/pages/CaiDat/DotGiam.jsx` và `dotGiamTinh.js` nhập `HE_SO_DIEM` / `chuHeSo` từ `pages/Kho/chung.js`; cách viết "1,5" có ở
   `Kho/chung.js chuHeSo` và `utils/hoaDon.js` (`.replace('.', ',')`). Đề xuất việc dọn sau: dời phần dùng chung sang `client/src/utils/` (LUAT §3).
+- (soát bảo mật, ghi chú ngoài bảo mật) Quản lý tự đặt được hệ số món tới ×10 ở Kho › Món (quyền có từ DIEM-HESO-2, `QUYET_DINH_CHU_QUAN.md`),
+  tức như một đợt nhân điểm vĩnh viễn trên món, trong khi đợt nhân điểm chỉ chủ quán làm. Việc này không đổi quyền; chủ quán muốn hai thứ cùng một luật
+  quyền thì quyết ở việc sau.
 
 ## Bảng chỗ vá → đột biến (`viec/DIEM-HESO-3/dot_bien.py`, bài `thu_DIEMHESO3.js`)
 | Chỗ vá | Đột biến | Ca đỏ (lần chạy 20.12) |
@@ -115,7 +118,9 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
 | loaiDonTichDiem — vế đơn nạp — vòng 2 (bài thu_DIEMHESO2) | VS-LOAI-DON-NAP | A2 A5 (thu_DIEMHESO2) |
 | loaiDonTichDiem — vế bán gift card — vòng 2 (bài thu_DIEMHESO2) | VS-LOAI-DON-GIFT | A2b A5 (thu_DIEMHESO2) |
 | orders.js pay-debt — thu nợ gọi vị từ chung (vế Flash) — vòng 2 (bài thu_P2223) | VS-THU-NO-FLASH | C3 F1 (thu_P2223) |
-| diemThat.js tienMoiDiem — một luật công tắc (đúng 'true' + số ≥ 1) — vòng 2 | VS-TIEN-MOI-DIEM-0 | B1d |
+| diemThat.js tienMoiDiem — một luật công tắc (đúng 'true' + số ≥ 1) — vòng 2 | VS-TIEN-MOI-DIEM-0 | B1d B1e |
+| orders.js docCauHinhDiem — lúc bán gọi tienMoiDiem (vế "tiền mỗi điểm ≥ 1") — vòng 4 | VS-BAN-CONG-TAC | B1e |
+| orders.js docCauHinhDiem — lúc bán gọi tienMoiDiem (vế công tắc) — vòng 4 (bài thu_DIEMHESO2) | VS-BAN-TAT-DIEM | A2 (thu_DIEMHESO2) |
 | routes/hoaDon.js — nhãn bill gọi tienMoiDiem, không chép luật — vòng 2 | VS-BILL-TIEN-MOI-DIEM | B1d |
 | diemThat.js tienHangDiem nhánh gói — hệ số bậc nửa — vòng 1 | VS-GOI-BAC-NUA | L6g L6g2 |
 | routes/dotGiam.js PUT — quản lý vẫn sửa / tắt đợt GIẢM (K5) — vòng 1 | BV-DOT-QL-SUA-GIAM | D1e (+ D6 D12 P8 D9 …) |
@@ -137,8 +142,9 @@ Không bài nào vào `## Bài thử cũ sửa` (mọi bài đổi đều đỏ 
 Chỗ vá KHÔNG có đột biến (ghi thẳng): màn DotGiam.jsx / SanPham.jsx / DoiSoat.jsx / Settings.jsx chỉ khoá bằng dò chuỗi (D15, D15b, K2, K2b, S3b, C1) —
 hành vi vẽ không có bài thử giao diện (CHƯA KIỂM, thử tay). (Chốt kiểu của `luuDot` đã bỏ ở vòng 1.)
 
-`python3 viec/DIEM-HESO-3/dot_bien.py` (vòng sửa 2, 20.12) → ĐỐI CHỨNG thu_DIEMHESO2.js XANH · 43 · 0; thu_DIEMHESO3.js XANH · 92 · 0; thu_P2223.js XANH · 45 · 0;
-TỔNG 54 đột biến · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0.
+`python3 viec/DIEM-HESO-3/dot_bien.py` (vòng sửa 4, 20.12) → ĐỐI CHỨNG thu_DIEMHESO2.js XANH · 43 · 0; thu_DIEMHESO3.js XANH · 93 · 0; thu_P2223.js XANH · 45 · 0;
+TỔNG 56 đột biến · BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0.
+(Vòng sửa 2: 54 đột biến, đối chứng 92 · 0, BẮT 54.)
 (Vòng sửa 1: 49 đột biến, đối chứng 89 · 0, BẮT 49.)
 (Lần trước vòng sửa: 39 đột biến, đối chứng 71 · 0, BẮT 39.)
 (Commit 1f1e462e ghi "40 đột biến" — số đúng là 39.)
@@ -151,6 +157,7 @@ TỔNG 54 đột biến · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - `npm test -- --day-du` sau vòng sửa 1 (HEAD f4cf892a): **PASS 247 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo có từ trước; `--day-du` so băm dist với src đạt).
 - Vòng sửa 2: không đổi `client/src/` (dist giữ `index-CMmgkKH2.js`). `npm test -- --day-du` sau vòng sửa 2 (HEAD e71303a6): **PASS 247 · FAIL 0 · CẢNH BÁO 2**
   (cùng hai cảnh báo có từ trước).
+- Vòng sửa 4: không đổi `client/src/`. `npm test -- --day-du` sau vòng sửa 4 (code ở d2a37fe6): **PASS 247 · FAIL 0 · CẢNH BÁO 2** (cùng hai cảnh báo có từ trước).
 
 ## Soát độc lập (`/ra-soat`) — lần 1 (20.12.2026, mốc `29d03e1^..23391723`) — chép nguyên báo cáo
 
@@ -551,3 +558,159 @@ BÀI HỌC:
 ```
 
 Memory: không dùng thông tin nào từ memory (ảnh chụp của phiên này rỗng). Không có ghi chú mới nào cần lưu.
+
+## Vòng sửa 4 (20.12) — LUAT §6.5: soát lần 3 chỉ còn lỗi NHẸ (không tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm) → sửa ngay trong phiếu, không gọi agent soát nữa
+| Điểm soát 3 | Xử lý | Bằng chứng |
+|---|---|---|
+| Lỗi 1 — chỗ gọi tienMoiDiem LÚC BÁN (`orders.js` docCauHinhDiem) không có đột biến; vế "≥ 1" lúc bán không ca nào khoá | Ca B1e (cùng cài 0: tính thử quầy → diem_du_kien 0; bán thật → đơn tạo được, 0 điểm) + đột biến VS-BAN-CONG-TAC (chép luật riêng, bỏ vế ≥ 1) và VS-BAN-TAT-DIEM (bỏ vế công tắc, nhắm A2 thu_DIEMHESO2) | VS-BAN-CONG-TAC BẮT (đỏ B1e) · VS-BAN-TAT-DIEM BẮT (đỏ A2) · VS-TIEN-MOI-DIEM-0 nay đỏ B1d B1e |
+| Lỗi 2 — tên / chú thích P4d hứa "không tính lại theo hệ số hiện tại" | Sửa chữ ca + chú thích: P4d khoá "trừ theo điểm ĐÃ CỘNG + tỉ lệ tiền hoàn" (hoàn không gắn dòng: hệ số triệt tiêu); phần hệ số lúc bán do P3 khoá. Dòng T10 ở `ke_hoach.md` (bảng đính chính) sửa theo | thu_DIEMHESO3.js, ke_hoach.md; P4d vẫn đỏ trên gốc |
+| Nghi ngờ — Đối soát đọc thẳng "tiền mỗi điểm" | Giữ (đúng: đếm điểm đã phát trong kỳ); ghi lý do vào chú thích `tienMoiDiem` | diemThat.js |
+| Đơn giản — `kho/duong.js` tên biến `per` | Đổi `caiDat`; neo BV-TIEN-MOI-DIEM / VS-KHO-TAT-DIEM nối theo | hai đột biến BẮT |
+
+Bằng chứng (`bang_chung_do.txt` mục "Vòng sửa 4"): gốc 12 đạt · 70 hỏng (P4d đỏ; B1e xanh — khoá hành vi cũ, phần đỏ ở đột biến); sau vá 93 · 0. `SỐ CA cong_cu/thu_DIEMHESO3.js: 93`.
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Lần 1 (20.12, subagent độc lập, lời nhắc `/soat-bao-mat`, mốc `29d03e1b^..d2a37fe6`). Lỗ hổng trước lọc: 0 → không cần bước lọc → sau lọc: 0. Báo cáo chép nguyên:
+
+**Kết luận: không tìm thấy lỗ hổng bảo mật nào đạt ngưỡng (≥ 0,8) trong nhánh `viec/DIEM-HESO-3`.**
+
+Mình chỉ đọc. Không sửa file, không commit, không push, không chạy bài thử. Phạm vi soát: `git diff 29d03e1b^ HEAD -- server client/src HOP_DONG_API_KH.md` (22 file, +234/−96), cùng các file liên quan quanh đó.
+
+### Những vùng đã soát và lý do không xếp thành lỗi
+
+**1. Cổng quyền đợt nhân điểm — `server/routes/dotGiam.js:14-50`**
+- Cửa tạo đợt mới (POST) dùng `dotGiam.laDotDiem(req.body)`. Đây cũng là vị từ mà `kiemDot` dùng (`server/utils/dotGiam.js:37` và `:65`), nên cổng quyền và bước kiểm dữ liệu không lệch nhau.
+  - Thử các giá trị lạ cho `he_so_diem`: `false`, `0`, chuỗi đều bị coi là "đợt điểm". Người không phải chủ quán gửi lên thì bị chặn 403; chủ quán gửi lên thì `heSoDiemHopLe` trả 400.
+- Cửa sửa đợt (PUT) đọc kiểu đợt đang lưu trước khi kiểm. Nếu đợt cũ hoặc thân yêu cầu là đợt điểm mà người gửi không phải chủ quán thì trả 403. Nếu thân yêu cầu đổi kiểu đợt thì trả 400 `DOT_DOI_KIEU`.
+  - Câu UPDATE ở `utils/dotGiam.js:124` ghi `he_so_diem` từ `kiemDot`. Vì kiểu khớp với kiểu đã lưu, quản lý không thể biến một đợt giảm giá thành đợt nhân điểm.
+  - Khe hở giữa lúc đọc và lúc ghi không khai thác được, vì kiểu đợt không đổi qua cửa nào.
+- Grep toàn `server/` những chỗ ghi vào `pos_dot_giam` / `pos_dot_giam_mon`: chỉ có `luuDot` (`utils/dotGiam.js:120-130`) và cửa khôi phục sao lưu. Cửa khôi phục chỉ chủ quán dùng được (`routes/backup.js:545`, `:577`).
+
+**2. Máy chủ tự tính điểm, không tin số máy khách gửi — `server/routes/orders.js:552`, `:810-814`, `:1082`, `:1764`**
+- `tich_diem` của dòng lấy từ món trong CSDL. Hệ số đợt lấy từ `docDotNgay` trong CSDL, theo kênh của phiên phía máy chủ. `heSoBan` kẹp hệ số tối đa ở 10 (`server/utils/diemThat.js:329-330`).
+- Thân yêu cầu không có trường nào chạm vào hệ số.
+- `loaiDonTichDiem` chỉ gom lại các điều kiện cũ: không Flash / không nạp / không bán gift card. Điều kiện không bị nới.
+
+**3. Đợt nhân điểm không lọt vào bảng giá — `server/utils/dotGiam.js:44-56`**
+- Dòng có `he_so_diem` khác NULL chỉ vào bản đồ `diem`; bản đồ `gia` chỉ lấy dòng có `he_so_diem` NULL.
+- Grep `docDotChay` không còn chỗ gọi nào, nên không có đường nào đọc dòng `pt 0` của đợt điểm thành giảm giá.
+
+**4. `heSoDiemHopLe` — `server/utils/diemThat.js:325`**
+- Đã xét `typeof number`, NaN, Infinity, số âm, bậc 0,5.
+- Cửa ghi món (`server/kho/mon.js:84`) vẫn giữ nguyên quyền như cũ. Quản lý đã được đặt hệ số món từ DIEM-HESO-2; nhánh này chỉ nâng trần từ 5 lên 10 theo quyết định của chủ quán, không mở thêm quyền mới.
+
+**5. Phép tính số nguyên lớn — `server/utils/diemThat.js:66-76`**
+- `nhanChia` dùng BigInt. Không có đường nào cho kẻ tấn công điều khiển đầu vào.
+
+**6. SQL — `server/utils/doiSoat.js:230-235`, `:255`; `server/utils/dotGiam.js:39`, `:85-89`, `:120-125`**
+- Mọi giá trị đều đi qua tham số `?`. Phần nội suy chuỗi chỉ ghép dãy `?` theo số lượng `ids`.
+- Đã đếm lại số cặp tham số: 17 cặp khớp với 17 truy vấn con dùng `tu`, `den`.
+
+**7. Lộ dữ liệu**
+- `/api/kh/menu` (`server/routes/kh/index.js:96-98`) chỉ trả `{ he_so, den }` của đợt, không trả id hay tên đợt.
+- `dot_diem` chỉ thêm khi menu được gọi với `cho === 'app'` (`server/routes/products.js:104`).
+- Hoá đơn (`server/routes/hoaDon.js:161`, `:173`, `:182`) đọc thêm hai khoá công khai `loyalty_*` và chỉ thêm số `he_so_diem` vào dòng của chính đơn đó. Phân quyền đọc hoá đơn của App KH không đổi.
+- Màn Kho (`server/kho/duong.js:54-59`) cần quyền `QUAN_LY` và chỉ trả số "bao nhiêu tiền = 1 điểm".
+
+**8. Giao diện — `client/src/utils/hoaDon.js:322-325`, `pages/CaiDat/DotGiam.jsx`, `pages/Kho/*`, `components/DoiSoat.jsx`**
+- Nhánh không thêm `dangerouslySetInnerHTML` hay `innerHTML`.
+- Nhãn `×k` ghép từ mẫu chữ trong Cài đặt (do chủ quán đặt) và một con số máy chủ gửi. Không có chuỗi nào từ khách đi vào nhãn này.
+
+**9. Bước nâng cấp `server/nang_cap/101_he_so_le.js`**: chỉ thêm cột qua `themCot`, không có đầu vào từ bên ngoài.
+
+**10. Đã đối chiếu với các tiền lệ riêng của kho:**
+- Nhánh không thêm webhook nào.
+- Không có số tiền / điểm nào lấy từ máy khách.
+- Không có chỗ đọc dữ liệu người khác qua tham số.
+- Không thêm mã ngắn nào.
+- Không lộ khoá, PIN hay token.
+
+### Ghi chú ngoài phạm vi bảo mật (không phải lỗ hổng)
+- Quản lý vẫn tự đặt được hệ số món tới ×10 ở Kho › Món. Về mặt "khách được bao nhiêu điểm", việc này tương đương một đợt nhân điểm vĩnh viễn trên món đó, trong khi đợt nhân điểm lại chỉ chủ quán làm được. Quyền này đã có từ DIEM-HESO-2 (`QUYET_DINH_CHU_QUAN.md:522`) và nhánh không đổi quyền, nên mình không xếp vào lỗi. Nếu chủ quán muốn đợt và hệ số món theo cùng một luật quyền, nên ghi thành một Phát hiện để chủ quán quyết.
+
+Mình không đọc bộ nhớ (memory) cho việc này, và không có điều gì mới cần lưu.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục (phiếu + duyệt kế hoạch 20.12)
+| Mục | Bằng chứng | Có / thiếu |
+|---|---|---|
+| NT1 số lẻ bậc 0,5, làm tròn MỘT lần, dữ liệu cũ | L1 · L3 (số tay) · L5 (dòng NULL / 1 / 3) · L7 (BigInt) · L4 · L4b · L6 · L6g · L6g2 + VS-LAM-TRON-TUNG-DONG · VS-HE-SO-NGUYEN · VS-BO-BIGINT · VS-DONG-CU · VS-GOI-BAC-NUA | có |
+| NT2 → 1B trần cứng 10, bậc 0,5 | L7b · L2 (10,5 / 11 → 400) · L8b · D10 · D10b + VS-TRAN-10 · VS-BUOC-NUA-SAI · VS-I8-TRAN-LECH | có |
+| NT3 đợt nhân điểm (kênh, ngày tạo phiên, tắt, số lớn hơn, Giờ vàng 0, món tắt điểm) | D1–D12 · D8a/b · D9 · D6 · D13 + nhóm đột biến VS-DOT-* / BV-DOT-* | có |
+| NT4 mọi đường cùng hàm (quầy, App, phiên chờ, mã bill, thu nợ, đền, hoàn, huỷ, I8) | S1a · D7 · P1 · P2 · P2b · P5 · P3 · P4 · P4b · P4c · P4d · P9 · T21 · T21b · P7 | có |
+| NT5 /api/kh (he_so_diem lẻ, nhan_diem_dot, hợp đồng v65, hoá đơn App) | A1 · A1b · A1c · A2 · A3 + thư `thu_app_kh.md` | có |
+| NT6 bỏ dòng "Món trị liệu nhân đôi" | C1 | có |
+| NT7 Đối soát | S0b · S1 · S3 · S3b + VS-DOI-SOAT-* · BV-DOI-SOAT-DONG | có |
+| 1B | L7b · L8b · D10b | có |
+| 2A "+ Tất cả món" | D14 (phép thuần) · D15 (dò chuỗi màn) + BV-TAT-CA-MON | có (phần màn chỉ dò chuỗi — thử tay) |
+| 3A hai nút, kiểu cố định, nhãn danh sách | D1 · D1c · D1e · D11 · D11b · D15 + BV-DOT-CHU-QUAN · VS-DOT-QUYEN-THAN · VS-KIEU-DOI · BV-DOT-QL-SUA-GIAM | có (phần màn chỉ dò chuỗi — thử tay) |
+| 4A số lớn hơn, không nhân dồn | D3 · D4 · D4b + VS-DOT-CONG-DON · VS-DOT-K-NHO | có |
+| 5B nhãn ×k trên bill | B1 · B1b · B1c · B1d · B2 · B2b · B3 · B3b · B4 · B5 · P6 · A3 + thu_HD1 G86 + BV-BILL-* / VS-BILL-* · BV-NHAN-TEN · VS-NHAN-AN | có |
+| Kho dòng tính sẵn | K0 · K0b · K0c · K1 · K1b · K2 · K2b + VS-TINH-SAN-TRON · VS-O-KHO-BUOC · BV-TIEN-MOI-DIEM · VS-KHO-TAT-DIEM · BV-KHO-* | có |
+13/13 mục có bằng chứng. Chỗ yếu nói thẳng: hành vi vẽ của màn DotGiam / SanPham / DoiSoat / Settings chỉ khoá bằng dò chuỗi (CHƯA KIỂM bên dưới).
+
+## Báo cáo 7 mục
+```
+VIỆC:        DIEM-HESO-3 — Hệ số điểm số lẻ (bậc 0,5, trần 10) + đợt nhân điểm + nhãn ×k trên bill + dòng tính sẵn ở Kho
+ĐÃ SỬA:      server/utils/diemThat.js:30 HE_SO_DIEM_TOI_DA 10 · :35 heSoBan (số lớn hơn, kẹp 10) · :41 loaiDonTichDiem · :46 tienMoiDiem ·
+               :76 nhanChia BigInt (trọng số ×2, làm tròn một lần)
+             server/utils/dotGiam.js:31 laDotDiem · :38 docDotNgay ({gia, diem}, đợt điểm không vào giá) · :61 DOT_HE_SO_SAI · :114 luuDot
+             server/routes/dotGiam.js:37 POST đợt điểm chỉ chủ quán · :47–48 PUT xét kiểu đợt đang có, DOT_DOI_KIEU
+             server/routes/orders.js:68 docCauHinhDiem gọi tienMoiDiem · :810–814 đợt theo ngày tạo phiên, gán hệ số dòng ·
+               :1082 donCoDiem (vị từ chung) · :1764 thu nợ (vị từ chung)
+             server/routes/hoaDon.js:152 inHeSo · :173 he_so_diem trên dòng (dòng có giá, hệ số > 1)
+             server/kho/duong.js:152 tien_moi_diem · server/kho/duLieu.js docSanPham + tich_diem · server/kho/mon.js (trần 10)
+             server/routes/kh/index.js:98 nhan_diem_dot · server/routes/products.js (dot_diem kênh App) · server/utils/doiSoat.js:235, :265 diem_he_so
+             server/nang_cap/101_he_so_le.js (cột pos_dot_giam.he_so_diem) · server/database.js:1239 invoice_chu_nhan_he_so (bỏ khoá trị liệu)
+             client/src: Kho/chung.js:45 HE_SO_DIEM · :50 dongTinhDiem · Kho/SanPham.jsx · CaiDat/DotGiam.jsx:61 "+ Đợt nhân điểm" · :98 "+ Tất cả món" ·
+               CaiDat/dotGiamTinh.js · utils/hoaDon.js nhan_he_so · components/DoiSoat.jsx + doiSoatDot.js · Settings.jsx; client/dist build lại (index-CMmgkKH2.js)
+             HOP_DONG_API_KH.md PHIEN_BAN 65 · cong_cu/gia_lap/bat_bien.js I8 (bậc 0,5, trần 10) · kich_ban.js KB34
+BÀI THỬ:     cong_cu/thu_DIEMHESO3.js (93 ca) — gốc fbcec6e: 12 đạt · 70 hỏng (bang_chung_do.txt); code trước vòng sửa 1: 83 · 6; trước vòng 2: 91 · 1
+               (B1d); sau vá: 93 · 0. 10 bài cũ đổi theo hành vi đã duyệt, mỗi bài đỏ trên gốc (SỐ CA trong bang_chung_do.txt).
+             Đột biến viec/DIEM-HESO-3/dot_bien.py: 56 · BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_DIEMHESO3 93·0, thu_DIEMHESO2 43·0, thu_P2223 45·0).
+             npm test -- --day-du: PASS 247 · FAIL 0 · CẢNH BÁO 2 (hai cảnh báo có từ trước, file ngoài nhánh).
+ĐÃ RÀ K4:    grep "docDotChay|docDotNgay" server cong_cu client/src → 2 chỗ gọi (orders.js:810, products.js), đã đổi hết, docDotChay 0 chỗ.
+             grep "loyalty_enabled" server → orders.js / hoaDon.js / kho/duong.js gọi tienMoiDiem; nhanDiem.js luật cũ (Phát hiện); doiSoat.js đọc thẳng
+               (cố ý, ghi chú thích); database.js seed.
+             grep "loaiDonTichDiem" → orders.js:1082, :1764, hoaDon.js:152; hai chỗ cố ý không gọi (phát mã bill, nhanDiem.js) ghi trong chú thích.
+             grep "tich_diem" so số nguyên → bat_bien.js I8 đã đổi bậc 0,5. grep "pos_dot_giam" → chỉ utils/dotGiam.js, routes/dotGiam.js, backup.js.
+CHƯA KIỂM:   - Màn DotGiam / SanPham / DoiSoat / Settings: chỉ dò chuỗi, hành vi vẽ chưa có bài thử — cần chủ quán thử tay (3 thao tác dưới).
+             - Khôi phục cột tich_diem 1.5 từ trang "Chi tiết đơn" của file sao lưu: trang sổ tiền chỉ khôi phục vào máy TRỐNG + PIN — chưa dựng được.
+             - Turso thật: cột INTEGER chứa 1.5 — chỉ thử trên libsql cục bộ.
+             - Máy in thật (nhãn "×1,5" trên giấy 58/80 mm).
+             - Nhãn ×k đọc công tắc tích điểm LÚC IN: tắt tích điểm thì tờ in lại đơn cũ mất nhãn (chữ in, không đổi điểm) — giới hạn đã ghi.
+             - Quay lại bản cũ sau khi đã bán ×1,5 (T26): không chạy bản cũ trên dữ liệu mới.
+GIT:         (dòng git log --oneline -2 ở cuối file, sau commit cuối)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 4 — chi tiết ở ## Bài học
+```
+Chủ quán thử tay trên điện thoại:
+1. Cài đặt › Đợt giảm giá: bấm "+ Đợt nhân điểm", chọn ×1,5, bấm "+ Tất cả món", lưu → danh sách ghi "Nhân điểm".
+2. Kho › Món: chọn một món, đổi ô hệ số sang ×2,5 → dưới ô hiện "1 ly … × 2,5 ÷ 10.000đ = N điểm".
+3. Bán một ly món ×1,5 cho khách có SĐT, in bill → tên món có "×1,5" ở cả hai liên.
+
+## Bài học
+Sự cố gom từ việc này (soát 1–3, bằng chứng đỏ, người gác):
+**KHOÁ** (ngoài Phạm vi — đề xuất cho việc HOC sau, máy không tự làm):
+1. Kế hoạch hứa ca mà bài không có — lọt ở CẢ soát 1 lẫn soát 2 (T8 L4/L6, T20a/b, O2…). Đề xuất: phép trong `tu_chay/cong.js` (hoặc bài
+   `cong_cu/thu_KEHOACH.js`) đọc `viec/<MÃ>/ke_hoach.md` mục "Bảng tình huống" / "Ca thử", mỗi mã ca phải có `k('<mã> ` trong bài mới của việc hoặc nằm
+   trong dòng có chữ CHƯA KIỂM / BỎ. Ca đỏ: kế hoạch ghi "T20a" mà bài chỉ có T20 → đỏ.
+2. Neo đột biến của việc cũ chết im lặng khi việc sau đổi code (GIAM-DOT-1 6 neo, DIEM-HESO-2 9 neo). Đề xuất: `viec/HOC-2b/kiem_neo.py` (hoặc phép cổng)
+   quét MỌI `viec/*/dot_bien.py`, báo neo khớp ≠ số ghi; ca đỏ: chạy trên HEAD nhánh này → báo 15 neo.
+3. Gom về hàm chung mà chỗ gọi không có đột biến (soát 2: vế nạp / gift; soát 3: chỗ gọi tienMoiDiem lúc bán). Đề xuất: phép A17 mở rộng — mỗi hàm mới /
+   đổi trong diff phải có ít nhất một đột biến neo ở TỪNG chỗ gọi và TỪNG vế `&&` / `||`; ca đỏ: dot_bien.py trước vòng 4 (thiếu orders.js:68).
+   (Đã làm trong Phạm vi: thu_GIOVANG1 C30f đòi móc đổi giờ đã chạy — trước đây xanh cả khi móc không chạy.)
+**NGUYÊN TẮC** (đề xuất thêm vào `KHUON_LOI.md`, ngoài Phạm vi; gộp vào khuôn sẵn, không mở khuôn mới):
+1. K4 — Sửa "lệch luật đọc" bằng cách GỌI một hàm chung ở `utils/`, không chép thêm một bản "cho giống". Đã gây: vòng sửa 1 chép luật công tắc
+   sang hoaDon.js + kho/duong.js (3 bản) — soát 2 bắt; vòng 2 gom về `tienMoiDiem`.
+2. K1 — Câu "ca X xanh trên gốc" lấy từ danh sách ✓ THẬT của lần chạy, không liệt kê theo trí nhớ. Đã gây: hồ sơ vòng 1 thiếu B1c · B5 (soát 2).
+3. K3 — Trước khi đặt tên ca "khoá X không đổi khi Y đổi", tính xem Y có đi vào công thức của X không. Đã gây: P4d hứa "không tính lại theo hệ số hiện
+   tại" trong khi hệ số triệt tiêu ở phép trừ khi hoàn không gắn dòng (soát 3).
+4. K3 — Ca sao lưu phải chạy cả chiều KHÔI PHỤC, không chỉ chiều xuất. Đã gây: O3 chỉ kiểm file xuất (soát 1) → thêm O3b khôi phục trang đợt.
+**BỎ** (một lần, hoặc luật đã có làm thay):
+1. Dữ liệu giả của ca P4b / P4c / T21b làm trọng tài I8 báo lệch → dời xuống sau P7. Chỉ việc này.
+2. Kho nông làm hỏng bài đọc lịch sử git → skill bước 1.3 đã có `--unshallow`.
+3. PHIEN_BAN ghim bằng `=` ở 4 bài — thiết kế cố ý (đổi hợp đồng phải sửa bài canh).
+4. Người gác chặn: B-PHANTICH (gộp heredoc + chạy script, 2 lần), B-BIMAT-CHU (chạy bài chưa commit; chữ "environ"), B-DICHCHU (đích ghi qua biến),
+   B-CHUONGTRINH (xargs), CC-LA (công cụ memory). Luật và hướng dẫn đã có trong skill — làm theo, không lách.

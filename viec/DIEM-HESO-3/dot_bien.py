@@ -48,6 +48,9 @@ DOT_BIEN = [
     'const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap;', 1)], r'✗ (A2b|A5) ', B2),   # vòng 2: bỏ vế bán gift card
   ('VS-TIEN-MOI-DIEM-0', [(DT, "cd?.loyalty_enabled === 'true' && Number.isFinite(per) && per >= 1 ? per : null;",
     "cd?.loyalty_enabled === 'true' && Number.isFinite(per) && per >= 0 ? per : null;", 1)], r'✗ B1d ', B),   # vòng 2: hàm chung nhận 0
+  ('VS-BAN-CONG-TAC', [(O, 'const per = tienMoiDiem(loy);', 'const per = parseInt(loy.loyalty_earn_per_amount, 10);', 1)], r'✗ B1e ', B),   # vòng 4: lúc bán chép luật riêng, bỏ vế ≥ 1
+  ('VS-BAN-TAT-DIEM', [(O, 'const per = tienMoiDiem(loy);', "const per = tienMoiDiem({ ...loy, loyalty_enabled: 'true' });", 1)],
+   r'✗ A2 ', B2),   # vòng 4: lúc bán bỏ vế công tắc (A2 "tích điểm tắt → 0")
   ('VS-THU-NO-FLASH', [(O, 'loaiDonTichDiem({ flash: Number(order.flash_discount) > 0 })', 'loaiDonTichDiem({})', 1)], r'✗ C3 ', B23),   # vòng 2: thu nợ đơn Flash cộng điểm
   ('VS-DOT-CONG-DON', [(DT, HE_SO_BAN, 'Math.min(HE_SO_DIEM_TOI_DA, Number(heSoMonDong) * (heSoDiemHopLe(Number(k)) ? Number(k) : 1))', 1)], r'✗ D3 ', B),   # 4A: nhân dồn
   ('VS-DOT-BAT-MON-TAT', [(DT, 'const heSoBan = (heSoMonDong, k) => (!Number(heSoMonDong) ? 0', 'const heSoBan = (heSoMonDong, k) => (false ? 0', 1)], r'✗ D12 ', B),
@@ -96,9 +99,9 @@ DOT_BIEN = [
   # ── Kho › Món ──
   ('VS-TINH-SAN-TRON', [(QC, 'Math.floor((g * Math.round(k * 2)) / (p * 2))', 'Math.round((g * Math.round(k * 2)) / (p * 2))', 1)], r'✗ K1 ', B),   # 6,75 → 7
   ('VS-O-KHO-BUOC', [(QC, '(_, i) => 1 + i / 2);', '(_, i) => 1 + i);', 1)], r'✗ K2 ', B),
-  ('BV-TIEN-MOI-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), ', '', 1)], r'✗ K0 ', B),
-  ('VS-KHO-TAT-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), ',
-    'tien_moi_diem: parseInt(Object.fromEntries(per.map((r) => [r.key, r.value])).loyalty_earn_per_amount, 10), ', 1)], r'✗ K0b ', B),   # quán tắt điểm vẫn hiện dòng
+  ('BV-TIEN-MOI-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(caiDat.map((r) => [r.key, r.value]))), ', '', 1)], r'✗ K0 ', B),
+  ('VS-KHO-TAT-DIEM', [(KD, 'tien_moi_diem: tienMoiDiem(Object.fromEntries(caiDat.map((r) => [r.key, r.value]))), ',
+    'tien_moi_diem: parseInt(Object.fromEntries(caiDat.map((r) => [r.key, r.value])).loyalty_earn_per_amount, 10), ', 1)], r'✗ K0b ', B),   # quán tắt điểm vẫn hiện dòng
   ('BV-KHO-TICH-DIEM', [(KL, 'p.he_so_diem, p.tich_diem\n', 'p.he_so_diem\n', 1)], r'✗ K0c ', B),
   ('BV-KHO-AN-DONG', [(SPJ, '(sp?.tich_diem == null || Number(sp.tich_diem) !== 0) && dongTinhDiem(', 'dongTinhDiem(', 1)], r'✗ K2b ', B),
   ('VS-TIEU-DE-TRUNG', [(DGJ, "{canhBao.some((c) => c.he_so != null) ? 'hệ số ×k lớn hơn' : '% cao hơn'}", '% cao hơn', 1)], r'✗ D15b ', B),
