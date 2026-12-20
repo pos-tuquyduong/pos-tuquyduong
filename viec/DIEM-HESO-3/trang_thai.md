@@ -726,3 +726,8 @@ GIT (git log --oneline -2 trước commit ghi dòng này):
 d2a37fe6 DIEM-HESO-3: vòng sửa 4 — chú thích tienMoiDiem ghi vì sao Đối soát đọc thẳng; kho/duong.js đổi tên biến per → caiDat
 
 HEAD ĐÃ KIỂM: 845205d5
+
+## Gộp (chat POS bàn 52, 21.12.2026)
+Ghép main 2be43895 + DOISOAT-XULY-1 (PR #255, d59a0ce8): chỉ xung đột dist (dựng lại). Bài: DIEMHESO3 93·0, DIEMHESO2 43·0, GIOVANG1 67·0, TANGTAY1 57·0, DOISOATXULY1 64·0, KHOIPHUC1b 22·0, KHOIPHUC1 61·0, NHATKYCAIDAT1 83·0, DOISOAT1 141·0, HOPDONG_KH 225·0.
+npm test máy chat: 242·1 — thu_NDAPI1 đỏ cả trên main ở máy chat (môi trường) — cổng PR là trọng tài.
+HEAD ĐÃ KIỂM: 8d5e6bae
