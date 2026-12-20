@@ -361,6 +361,11 @@ async function main() {
     k('P1 · D7b đơn App THẬT (trả bằng tài khoản) B ×1,5 trong đợt App ×3 → dòng ×3, 75.000 → 7 điểm = diem_du_kien của báo giá', mA.status === 200 && !!donA
       && J(hsA) === '[3]' && await diemDon(donA?.id) === 7 && bgA.diem_du_kien === 7,
       J([moTa(bgA), bgA.diem_du_kien, moTa(mA), hsA, donA ? await diemDon(donA.id) : 'không đơn']));
+    // A3 (soát 2): cửa App GET /kh/don/:ma → hoa_don[] (utils/dongHoaDon.js gọi cùng dungHoaDon) — hợp đồng v65 hứa nhãn ×k trong `trai`
+    const cA = mA.ma_don ? await goi('GET', `/kh/don/${mA.ma_don}`, null, kA.tk) : mA;
+    const tA = (cA.don?.hoa_don || []).filter((d) => d.loai === 'mon').map((d) => d.trai);
+    k('A3 App GET /kh/don/:ma → hoa_don[]: đúng một dòng món, kết thúc " ×3" (B trong đợt App ×3)', cA.status === 200 && tA.length === 1 && / ×3$/.test(tA[0]),
+      J([moTa(cA), tA]));
     const ma = await goi('GET', '/kh/menu', null, kh.tk);
     const tim = (p) => (ma.data || []).find((x) => x.ma === maCua(p));
     const nd = (p) => tim(p)?.nhan_diem_dot;
@@ -444,6 +449,17 @@ async function main() {
     const p9 = await coTk();
     const h9 = p9.order ? await goi('PUT', `/pos/orders/${p9.order.id}/cancel`, { ly_do_ma: 'pha_nham' }) : p9;
     k('P9 huỷ đơn A + B ×1,5 (6 điểm) → 0', h9.status === 200 && await diemCua(p9) === 0, `${moTa(h9)} · ${await diemCua(p9)}`);
+    // P4d · T10 (soát 2): hoàn một phần / huỷ đơn bán TRONG đợt SAU khi đợt đã tắt → trừ theo điểm + tiền đã lưu lúc bán, không tính lại theo hệ số hiện tại
+    const dP4 = (await taoDot(thanDiem([B], 4, { ten: 'Đợt P4d' }))).dot;
+    const p4d = await ban([B], { customer_phone: (await khach()).sdt }), p9d = await ban([B], { customer_phone: (await khach()).sdt });
+    const hs4d = p4d.order ? (await q('SELECT tich_diem FROM pos_order_items WHERE order_id = ?', [p4d.order.id])).map((x) => Number(x.tich_diem)) : [];
+    const d4d0 = await diemCua(p4d), d9d0 = await diemCua(p9d);
+    const tat4 = dP4 ? await suaDot(dP4.id, thanDiem([B], 4, { ten: 'Đợt P4d', bat: false })) : { status: 0 };
+    const r4d = p4d.order ? await hoanVaoVi(p4d.order, 10000) : p4d;
+    const h9d = p9d.order ? await goi('PUT', `/pos/orders/${p9d.order.id}/cancel`, { ly_do_ma: 'pha_nham' }) : p9d;
+    k('P4d · T10 B trong đợt ×4 (25.000 → 10 điểm, dòng [4]); TẮT đợt rồi hoàn có duyệt 10.000 → trừ ceil(10 × 10.000 / 25.000) = 4 → còn 6; đơn thứ hai huỷ → 0',
+      !!dP4 && J(hs4d) === '[4]' && d4d0 === 10 && d9d0 === 10 && tat4.status === 200 && r4d.status === 200 && await diemCua(p4d) === 6
+      && h9d.status === 200 && await diemCua(p9d) === 0, J([hs4d, d4d0, d9d0, moTa(tat4), moTa(r4d), await diemCua(p4d), moTa(h9d), await diemCua(p9d)]));
     const t13 = await ban([A, B]);
     const ma13 = await maBill(t13.order);
     const dua = await Promise.all([await khach(), await khach()].map((kh) => goi('POST', '/kh/nhap-ma-bill', { ma: ma13 }, kh.tk)));
@@ -538,6 +554,11 @@ async function main() {
     await datCaiDat('loyalty_enabled', 'true');
     k('B1c công tắc lưu "1" (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill cũng không khoá — cùng luật đọc với lúc bán', !!hd1
       && !('he_so_diem' in (hd1.mon?.[1] || { he_so_diem: 1 })), J(hd1?.mon?.[1]));
+    await datCaiDat('loyalty_earn_per_amount', '0');
+    const hd0 = await hoaDon(b1.order);
+    await datCaiDat('loyalty_earn_per_amount', '10000');
+    k('B1d "bao nhiêu tiền = 1 điểm" cài 0 (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill không khoá — cùng hàm tienMoiDiem', !!hd0
+      && !('he_so_diem' in (hd0.mon?.[1] || { he_so_diem: 1 })), J(hd0?.mon?.[1]));
     const b4 = await ban([B]);
     const hd4 = await hoaDon(b4.order);
     k('B4 đơn KHÔNG SĐT (điểm nhận sau qua mã bill) vẫn in he_so_diem 1.5 cho B', b4.status === 200 && hd4?.mon?.[0]?.he_so_diem === 1.5, J([moTa(b4), hd4?.mon?.[0]]));
