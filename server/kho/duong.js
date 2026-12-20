@@ -30,6 +30,7 @@ const banHang = require('./banHang');   // KHO-3a
 const viec = require('./viec');   // KHO-GON-1
 const kiemKe = require('./kiemKe');   // KHO-GON-1
 const { docAnhMon, GIOI_HAN_ANH_PHIEU } = require('../utils/anhMon');   // ANH-MON-1 · KHO-GON-2
+const { tienMoiDiem } = require('../utils/diemThat');   // DIEM-HESO-3
 const phaChe = require('./phaChe');   // KHO-GON-2
 const anhPhieu = require('./anhPhieu');   // KHO-GON-2
 const theNguyenLieu = require('./theNguyenLieu');   // KHO-GON-2
@@ -143,14 +144,12 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
 
 // ── Sản phẩm & công thức ──
 // ANH-MON-1: kèm đường dẫn ảnh từng món (màn Sản phẩm hiện / tải / xoá ảnh)
-// DIEM-HESO-3: tien_moi_diem = "Bao nhiêu tiền = 1 điểm" đang cài (cùng luật đọc với orders.js docCauHinhDiem: tích điểm đúng 'true' + số ≥ 1) — màn Món hiện
+// DIEM-HESO-3: tien_moi_diem = "Bao nhiêu tiền = 1 điểm" đang cài (CÙNG hàm tienMoiDiem với lúc bán: tích điểm đúng 'true' + số ≥ 1) — màn Món hiện
 // dòng tính sẵn; quán tắt tích điểm / số sai / thiếu → null (màn không hiện dòng)
 router.get('/san-pham', QUAN_LY, doc(async () => {
   const [kq, anh, donVi, per] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl),
     csdl.query("SELECT key, value FROM pos_settings WHERE key IN ('loyalty_enabled', 'loyalty_earn_per_amount')")]);
-  const cd = Object.fromEntries(per.map((r) => [r.key, r.value]));
-  const moi = parseInt(cd.loyalty_earn_per_amount, 10);
-  return { ...kq, don_vi_ban: donVi, tien_moi_diem: cd.loyalty_enabled === 'true' && Number.isFinite(moi) && moi >= 1 ? moi : null, san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
+  return { ...kq, don_vi_ban: donVi, tien_moi_diem: tienMoiDiem(Object.fromEntries(per.map((r) => [r.key, r.value]))), san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
 }));
 
 /** Triển khai công thức ra nguyên liệu cho N phần (tinh.trienKhai). `dong` = công thức ĐANG SỬA (chưa lưu) — KHO-MON-1 C6; không có = công thức đã lưu. */

@@ -49,7 +49,7 @@ const router = express.Router();
 // không bán số lẻ (chủ quán chốt 14.10). Chuỗi số nguyên ("2", " 5") vẫn nhận vì màn hình / bài thử cũ có gửi chuỗi.
 const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
-const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, loaiDonTichDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
+const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, loaiDonTichDiem, tienMoiDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
 const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
@@ -65,8 +65,8 @@ async function docCauHinhDiem() {
   for (const r of await query(
     `SELECT key, value FROM pos_settings WHERE key IN ('loyalty_enabled','loyalty_earn_per_amount','loyalty_expiry_mode')`,
   )) loy[r.key] = r.value;
-  const per = parseInt(loy.loyalty_earn_per_amount, 10);
-  if (loy.loyalty_enabled !== 'true' || !Number.isFinite(per) || per < 1) return null;
+  const per = tienMoiDiem(loy);   // DIEM-HESO-3 (soát 2): một luật đọc công tắc với bill + màn Kho
+  if (per == null) return null;
   return { per, mode: loy.loyalty_expiry_mode };
 }
 // `cauHinh` truyền vào (kể cả null = đang tắt) → KHÔNG đọc CSDL: gọi được trong giao dịch tạo đơn (VI-QUA-1).
@@ -1761,7 +1761,7 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
     const cotTien = "cash_amount";   // TIEN-KHOA-2: thu nợ chỉ tiền mặt (transfer bị chặn ở đầu route)
     // P22-23: thu ĐỦ đơn có SĐT, không Flash → cộng điểm theo cài đặt LÚC THU. Tính NGOÀI giao dịch như LOY-1; lỗi → bỏ điểm, vẫn thu.
     let diemThu = null;
-    if (newPaymentStatus === "paid" && order.customer_phone && !(Number(order.flash_discount) > 0)) {
+    if (newPaymentStatus === "paid" && order.customer_phone && loaiDonTichDiem({ flash: Number(order.flash_discount) > 0 })) {   // DIEM-HESO-3: cùng vị từ lúc bán (nạp / gift không ghi nợ)
       try {
         diemThu = await tinhDiemDon(tienTinhDiem({ ...order, [cotTien]: (Number(order[cotTien]) || 0) + paidAmount }), now);
       } catch (loyPrepErr) {
