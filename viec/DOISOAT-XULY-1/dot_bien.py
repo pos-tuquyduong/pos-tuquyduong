@@ -18,6 +18,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_DOISOATXULY1.js'
 X, S, R = 'server/utils/tienVeDaXuLy.js', 'server/utils/doiSoat.js', 'server/routes/reports.js'
 W, T, M = 'server/routes/wallets.js', 'server/routes/thanh-toan.js', 'client/src/components/DoiSoat.jsx'
+B, XTK = 'server/routes/backup.js', 'server/utils/xoaTaiKhoan.js'
 CAU_DK = "WHERE s.id = ? AND s.ket_qua IN ${LOAI_BAO} AND COALESCE(${SQL_HANH_DONG}, 'mo_lai') = ?`,"
 P25 = "    if (!wallet && !Number(ledgerSum) && !thuongSum && !quaSum) {\n"
 
@@ -45,8 +46,17 @@ DOT_BIEN = [
      "  if (r.changes === 1) { await run(\"UPDATE pos_payos_su_kien SET ket_qua = 'khop' WHERE id = ?\", [k.id]); return { id: Number(r.lastInsertRowid) }; }\n", 1)],
    r'✗ A3 '),
   ('BV-XL-XNT', [(T, '      if (await phienDaXuLy(p.ma_payos, tx)) {', '      if (false) {', 1)], r'✗ A12a'),
-  ('VS-XL-XNT-NGOAI-GD', [(T, 'await phienDaXuLy(p.ma_payos, tx)', 'await phienDaXuLy(p.ma_payos)', 1)], r'✗ A12c'),
+  ('VS-XL-XNT-NGOAI-GD', [(T, 'await phienDaXuLy(p.ma_payos, tx)', "await phienDaXuLy(p.ma_payos, require('../database'))", 1)], r'✗ A12c'),
   ('VS-XL-XNT-CHI-GIUA', [(T, "    if (chanGiua) return loi(res, 409,", "    if (false) return loi(res, 409,", 1)], r'✗ A12[acd]'),
+  # ── soát sau vòng 3 (vòng sửa 4) ──
+  ('VS-XL-DUA', [(X, '  const r = await run(`INSERT INTO pos_tien_ve_xu_ly',
+     "  const hdTruoc = (await queryOne(`SELECT ${SQL_HANH_DONG} AS hd FROM pos_payos_su_kien s WHERE s.id = ?`, [k.id]))?.hd || 'mo_lai';\n"
+     "  if (hdTruoc === k.hanhDong) return loi(409, k.hanhDong === 'xu_ly' ? 'TIEN_VE_DA_XU_LY' : 'TIEN_VE_CHUA_XU_LY', 'đọc trước rồi ghi');\n"
+     '  const r = await run(`INSERT INTO pos_tien_ve_xu_ly', 1),
+    (X, CAU_DK, 'WHERE s.id = ? AND s.ket_qua IN ${LOAI_BAO} AND ? IS NOT NULL`,', 1)], r'✗ A5b'),
+  ('VS-XL-MOLAI-LUC', [(S, 'mở lại bởi ${r.x_nguoi} lúc ${r.x_luc}: ', 'mở lại bởi ${r.x_nguoi}: ', 1)], r'✗ A6e'),
+  ('BV-KKP', [(B, "  'pos_tien_ve_xu_ly',   // DOISOAT-XULY-1: file cũ", '  // gỡ: file cũ', 1)], r'✗ A13a'),
+  ('BV-CTD', [(XTK, "  pos_tien_ve_xu_ly: ['ghi_chu'],", "  // gỡ: ['ghi_chu'],", 1)], r'✗ A13b'),
   ('VS-XL-CACH-KIEU', [(X, "!(typeof cach === 'string' && Object.hasOwn(CACH_XU_LY, cach))", '!Object.hasOwn(CACH_XU_LY, cach)', 1)], r'✗ A4i'),
   # ── màn ──
   ('BV-XL-MAN', [(M, "  ['da_xu_ly', 'ĐÃ XỬ LÝ — chủ quán đã đánh dấu, không làm kết quả đỏ', 'var(--phu)'],\n", '', 1)], r'✗ A11a'),

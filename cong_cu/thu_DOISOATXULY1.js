@@ -11,7 +11,9 @@
  *  Khuôn thu_SEPAY1 / thu_TIENKHOA2: database.js + libsql thật trên kho TẠM; webhook SePay ký bằng công thức viết riêng trong bài. Ca tiền về muộn
  *  chính (S1, S2) đi qua webhook thật; dòng payOS / Tingee / tay:<phiên> / vao_vi chèn thẳng đúng dạng câu ghi CAU_GHI (thanh-toan.js) — đường TẠO
  *  các dòng đó đã có bài riêng (P3, TINGEE1, CKNOIDUNG1, KHO3a). Mỗi ca CHẶN so đúng `code` VÀ dấu vết không ghi.
- *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1); thêm sau soát: A4i, A4j, A6h, A11h–k, A12c–e, D4, D5.
+ *  Mã ca theo viec/DOISOAT-XULY-1/ke_hoach.md mục 3 (A1–A12, B1, C1–C3, D1–D3, E1). Đủ mọi ca có trong bài (đối chiếu: grep "k('\|caChan('"):
+ *    A1 · A2a–c · A3 · A4a–j · A5a–b · A6a–h · A7b–c · A8a–b · A9 · A10a(–b trong A6e) · A11 · A11a–k · A12a–e · A13a–b · B1 · C1–C3 · D1–D5 · E1a–b.
+ *  Thêm sau soát: A4i, A4j, A6h, A11e–k, A12c–e, D4, D5 (vòng 1–3); A13a–b và A5b đua tất định, A6e chữ "lúc" (vòng 4).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -126,6 +128,14 @@ async function main() {
   const { getNow, getToday } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
   await db.initDatabase();
   await require('./gia_lap/monThu').dungMonThu(db);   // KHO-3a: món thử có công thức + lô — xác nhận tay tạo đơn trừ kho POS
+  // A5b (vòng 4): đua TẤT ĐỊNH — bọc db.run TRƯỚC khi nạp route (tienVeDaXuLy.js tách `run` lúc nạp). Đặt chenDua = hàm: câu ghi pos_tien_ve_xu_ly KẾ TIẾP
+  // chờ hàm đó chạy xong rồi mới ghi (người kia ghi XEN GIỮA lúc người này đã kiểm xong và lúc câu ghi chạy). Chạy một lần rồi tự tắt.
+  const runGoc = db.run;
+  let chenDua = null;
+  db.run = async (sql, ...a) => {
+    if (chenDua && /^\s*INSERT INTO pos_tien_ve_xu_ly\b/.test(sql)) { const f = chenDua; chenDua = null; await f(); }
+    return runGoc(sql, ...a);
+  };
   const R = (f) => path.join(MAY_CHU, 'routes', f);
   const app = express();
   app.use('/api/sepay/webhook', express.raw({ type: '*/*', limit: '100kb' }));
@@ -269,10 +279,15 @@ async function main() {
 
     await caChan('A5a bấm "Đã xử lý" lần hai', () => xuLy(v.s1), 409, 'TIEN_VE_DA_XU_LY');
     const m2 = await phienMuon();
-    const [x1, x2] = await Promise.all([xuLy(m2.s.id, { ghi_chu: 'người 1 ghi' }), xuLy(m2.s.id, { ghi_chu: 'người 2 ghi' })]);
-    k('A5b hai người cùng bấm "Đã xử lý" một dòng → đúng một 201 + một 409 TIEN_VE_DA_XU_LY, MỘT dòng sổ',
-      [x1.status, x2.status].sort().join() === '201,409' && [x1, x2].some((x) => la(x, 409, 'TIEN_VE_DA_XU_LY')) && await soDongXL(m2.s.id) === 1,
-      `${moTa(x1)} / ${moTa(x2)} · ${await soDongXL(m2.s.id)} dòng`);
+    let x2 = null;   // người 2: cả yêu cầu chạy trọn XEN GIỮA — sau khi người 1 đã qua mọi phần kiểm, ngay trước câu ghi của người 1
+    chenDua = async () => { x2 = await xuLy(m2.s.id, { ghi_chu: 'người 2 ghi' }); };
+    const x1 = await xuLy(m2.s.id, { ghi_chu: 'người 1 ghi' });
+    const daChen = chenDua === null && x2 !== null;
+    chenDua = null;
+    const gc2 = (await db.query('SELECT ghi_chu FROM pos_tien_ve_xu_ly WHERE su_kien_id = ?', [m2.s.id]).catch(() => [])).map((x) => x.ghi_chu).join('|');
+    k('A5b hai người cùng bấm "Đã xử lý" một dòng — người 2 ghi XEN GIỮA lúc người 1 đã kiểm xong và câu ghi của người 1 (chèn tất định) → người 2 201, người 1 409 TIEN_VE_DA_XU_LY, MỘT dòng sổ (của người 2)',
+      daChen && la(x2, 201) && la(x1, 409, 'TIEN_VE_DA_XU_LY') && await soDongXL(m2.s.id) === 1 && gc2 === 'người 2 ghi',
+      `chèn ${daChen} · người 1 ${moTa(x1)} / người 2 ${x2 && moTa(x2)} · ${await soDongXL(m2.s.id)} dòng · ${gc2}`);
     v.p2 = m2.p; v.s2 = m2.s.id;
 
     // A12 (Q3) — dòng đã xử lý chặn xác nhận tay tạo đơn
@@ -320,8 +335,10 @@ async function main() {
     const sauMo = await doiSoat('ngay', hom);
     const d2 = dongCua(sauMo, v.s1);
     const so2 = await db.query('SELECT hanh_dong FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? ORDER BY id', [v.s1]).catch(() => []);
-    k('A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người>" + lý do; sổ 2 dòng xu_ly, mo_lai; nút xác nhận tay trở lại (A10b)',
-      la(ml, 201) && d2.nhom === 'do' && d2.l?.mo_ta.includes(`mở lại bởi ${chu.username}`) && d2.l?.mo_ta.includes('Đánh dấu nhầm — khách chưa nhận')
+    const lucMo = (await db.queryOne("SELECT luc FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? AND hanh_dong = 'mo_lai'", [v.s1]).catch(() => null))?.luc || 'chưa-có';
+    k('A6e mở lại (PIN + ghi chú) → 201; dòng về ĐỎ, mô tả "mở lại bởi <người> lúc <giờ của dòng mở lại>: <lý do>"; sổ 2 dòng xu_ly, mo_lai; nút xác nhận tay trở lại (A10b)',
+      la(ml, 201) && d2.nhom === 'do' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(lucMo)
+        && d2.l?.mo_ta.includes(`mở lại bởi ${chu.username} lúc ${lucMo}: Đánh dấu nhầm — khách chưa nhận`)
         && so2.map((x) => x.hanh_dong).join() === 'xu_ly,mo_lai' && d2.l?.xac_nhan_tay === v.p1.id && d2.l?.xu_ly === undefined,
       `${moTa(ml)} · nhóm ${d2.nhom} · ${so2.map((x) => x.hanh_dong).join()} · ${d2.l?.mo_ta?.slice(-90)}`);
     const gcMo = (await db.queryOne("SELECT ghi_chu FROM pos_tien_ve_xu_ly WHERE su_kien_id = ? AND hanh_dong = 'mo_lai'", [v.s1]).catch(() => null))?.ghi_chu || '';
@@ -522,6 +539,19 @@ async function main() {
     k('D5 (K5) khách CÓ ví, sổ cộng về 0 mà số dư lưu 5.000 → sửa về 0 (trước 5.000 · sau 0); chưa có ví mà sổ −3.000 → vẫn tạo ví −3.000 (Q4)',
       la(f1, 200) && la(f2, 200) && Number(f1.j.balance_before) === 5000 && Number(f1.j.balance_after) === 0 && Number(await soDu(viTroi)) === 0
         && Number(await soDu(soAm)) === -3000, `${moTa(f1)} ${f1.j.balance_before} → ${f1.j.balance_after} · ví ${await soDu(viTroi)} / ${moTa(f2)} ví ${await soDu(soAm)}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[A13] sổ đã xử lý: không khôi phục bằng file sao lưu · ghi chú làm mờ khi khách xoá tài khoản (khuôn thu_KENH1b B3b/B3c)');
+  await chay('A13', async () => {
+    const bk = doc(MAY_CHU, 'routes', 'backup.js');
+    const khong = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[([\s\S]*?)\];/) || [])[1] || '';
+    k('A13a pos_tien_ve_xu_ly nằm trong danh sách KHÔNG khôi phục bằng file (backup.js BANG_KHONG_KHOI_PHUC — sổ chỉ thêm)', khong.includes("'pos_tien_ve_xu_ly'"),
+      khong.slice(-200));
+    const xtk = doc(MAY_CHU, 'utils', 'xoaTaiKhoan.js');
+    const chuTuDo = (xtk.match(/const CHU_TU_DO = \{([\s\S]*?)\n\};/) || [])[1] || '';
+    k("A13b pos_tien_ve_xu_ly: ['ghi_chu'] nằm trong danh sách chữ tự do làm mờ khi khách xoá tài khoản (xoaTaiKhoan.js CHU_TU_DO)",
+      /\bpos_tien_ve_xu_ly: \['ghi_chu'\]/.test(chuTuDo), chuTuDo.slice(-200));
   });
 
   sv.close();
