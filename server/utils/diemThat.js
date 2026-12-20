@@ -34,6 +34,9 @@ const heSoDong = (d) => (!batDiem(d) ? 0 : heSoDiemHopLe(Number(d.tich_diem)) ? 
 /** DIEM-HESO-3 (4A): hệ số ghi vào dòng lúc bán = số LỚN hơn giữa hệ số món (0 = món tắt điểm — giữ 0) và k của đợt nhân điểm đang chạy; không nhân dồn. */
 const heSoBan = (heSoMonDong, k) => (!Number(heSoMonDong) ? 0
   : Math.min(HE_SO_DIEM_TOI_DA, Math.max(Number(heSoMonDong), heSoDiemHopLe(Number(k)) ? Number(k) : 0)));
+/** DIEM-HESO-3 (soát 1, K4): MỘT vị từ "loại đơn có tích điểm" (ngoài công tắc của quán) — không Giờ vàng / Flash, không đơn nạp, không bán gift card.
+ * Điểm cộng ngay theo SĐT hoặc sau qua mã bill. Lúc bán + báo giá (orders.js donCoDiem, thêm điều kiện có SĐT) và nhãn ×k trên bill (hoaDon.js) cùng gọi. */
+const loaiDonTichDiem = ({ flash, nap, gift }) => !flash && !nap && !gift;
 
 /**
  * DIEM-MON-1 — lúc bán: phần tiền hàng `tienHang` (total − phí giao) thuộc các dòng BẬT điểm, DIEM-HESO-2: mỗi dòng nhân hệ số lúc bán (heSoDong) →
@@ -177,4 +180,4 @@ async function truDiemHoan(tx, don, nguoi, luc, lyDo, { khongAm = false, duoi = 
   return daTru;
 }
 
-module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoDiemHopLe, heSoMon, heSoDong, heSoBan, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };
+module.exports = { tienTinhDiem, tienHangDiem, batDiem, heSoDiemHopLe, heSoMon, heSoDong, heSoBan, loaiDonTichDiem, HE_SO_DIEM_TOI_DA, ID_THE_TU, diemTruKhiHoan, truDiemHoan };

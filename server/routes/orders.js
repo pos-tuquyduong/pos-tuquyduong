@@ -49,7 +49,7 @@ const router = express.Router();
 // không bán số lẻ (chủ quán chốt 14.10). Chuỗi số nguyên ("2", " 5") vẫn nhận vì màn hình / bài thử cũ có gửi chuỗi.
 const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
-const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
+const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, loaiDonTichDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
 const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
@@ -1079,7 +1079,7 @@ async function taoDonGoc(req, res, phien = null) {
     // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1. DIEM-HESO-2 (soát 1): tính MỘT lần trước nhánh
     // báo giá — `donCoDiem` là MỘT vị từ cho điểm dự kiến (báo giá) và điểm lúc bán (dưới, thêm điều kiện thu đủ). NAP-1 (E): nạp không tích điểm.
     const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);
-    const donCoDiem = !!phone && !flashApplied && !goiNap && !giftBan;
+    const donCoDiem = !!phone && loaiDonTichDiem({ flash: flashApplied, nap: goiNap, gift: giftBan });   // DIEM-HESO-3: cùng vị từ loại đơn với nhãn ×k trên bill
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.

@@ -9,7 +9,7 @@ const express = require('express');
 const { query, queryOne } = require('../database');
 const { authenticate } = require('../middleware/auth');
 const { getNow, soHdCuaMa } = require('../utils/helpers');   // số in to trên bill = so_hd của cửa App (một hàm)
-const { tienTinhDiem, heSoDong } = require('../utils/diemThat');
+const { tienTinhDiem, heSoDong, loaiDonTichDiem } = require('../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem, heSoNhapMa } = require('./signup-codes');
 const { hetHanMa, conHanMa } = require('../utils/maBill');   // LAM-TRON-1b
@@ -145,8 +145,11 @@ async function dungHoaDon(o) {
   const dot = tongTheoDot(items);
   const dk = await laDonKenh({ queryOne }, o.id);   // KENH-1a: khối `kenh` CHỈ có ở đơn sàn — đơn khác (và App KH) giữ y bố cục cũ
   const lamTron = await dungLamTron(o);   // LAM-TRON-1: khối `lam_tron` CHỈ khi đơn có làm tròn tiền mặt
-  // DIEM-HESO-3 (5B): nhãn ×k cạnh tên món CHỈ khi đơn có tích điểm — tích điểm bật, không Giờ vàng / Flash (0 điểm), không đơn sàn; dòng hệ số lúc bán > 1
-  const inHeSo = (st.loyalty_enabled === 'true' || st.loyalty_enabled === '1') && !so(o.flash_discount) && !dk;
+  // DIEM-HESO-3 (5B): nhãn ×k cạnh tên món CHỈ khi đơn có tích điểm — công tắc đọc như lúc bán (orders.js docCauHinhDiem: đúng 'true') + CÙNG vị từ
+  // loaiDonTichDiem (không Giờ vàng / Flash). Đơn không SĐT vẫn in (điểm nhận qua mã bill). Đơn nạp / gift / sàn: dòng không mang hệ số > 1
+  // (tich_diem NULL / 0) nên không cần cờ riêng.
+  // Giới hạn: công tắc đọc LÚC IN — chủ quán tắt tích điểm thì tờ in lại của đơn cũ không còn nhãn (chữ in, không đổi điểm đã cộng).
+  const inHeSo = st.loyalty_enabled === 'true' && loaiDonTichDiem({ flash: so(o.flash_discount) });
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -166,7 +169,8 @@ async function dungHoaDon(o) {
         so_luong: sl, ten: m.product_name, ghi_chu: m.notes || '', gia_goc: goc, gia_hang: hang,
         thanh_tien_goc: goc * sl, thanh_tien: (hang ?? goc) * sl,
         ...(cha >= 0 ? { topping_cua: cha, so_phan: Math.round(sl / Math.max(1, so(items[cha].quantity))) } : {}),
-        ...(inHeSo && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),   // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem
+        // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem; dòng 0đ (lấy từ gói — cột from_package không lưu) không sinh điểm → không nhãn
+        ...(inHeSo && goc > 0 && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),
       };
     }),
     tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
