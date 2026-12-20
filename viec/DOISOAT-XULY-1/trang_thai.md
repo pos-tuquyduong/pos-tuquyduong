@@ -875,3 +875,8 @@ B-CD 1, AWK-GHI 1.
 - Dọn: lời dặn KHUON_LOI.md K3 "lỗi thất thường: dựng đột biến đỏ TẤT ĐỊNH" vẫn cần (chưa có phép máy) — không đề xuất xoá.
 
 HEAD ĐÃ KIỂM: 07146f1
+
+## Gộp (chat POS bàn 52, 21.12.2026)
+Ghép main 2be43895: xung đột doiSoat.js (PHEP_THEM chung + cờ đã xử lý cho lechToanSo — ca R2x), dist dựng lại. Bài: DOISOATXULY1 64·0, KHOIPHUC1b 22·0, KHOIPHUC1 61·0, NHATKYCAIDAT1 83·0, DOISOAT1 141·0.
+npm test máy chat: 242·1 — thu_NDAPI1 đỏ CẢ trên main 2be43895 ở máy chat (82·8, môi trường: xlsx registry 0.18.5 thay bản cdn) — cổng PR là trọng tài.
+HEAD ĐÃ KIỂM: a7715c22
