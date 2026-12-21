@@ -247,6 +247,19 @@ async function phanA() {
       k('A10 menu Thêm › Màn khách mở sẵn khung → ghép lúc 2 s, tới 5 s thấy "Đã ghép: Máy C"', /Đã ghép: Máy C/.test(x.chu()), `hỏi 0–5 s: ${x.hoi(0, 5000)}`);
       x.thao();
     }
+    // A11 (soát vòng 1) khung để MỞ cả ca khi đã ghép: hỏi mau tối đa 10 phút từ lần mở (= hạn mã) rồi về nhịp 4 phút — không 900 lần / giờ
+    {
+      const x = await lan({ ghep: ['Máy A'] });
+      await x.bam(x.nut());
+      await x.tien(60000);
+      const dau = x.hoi(0, 60000);
+      await x.tien(600000 - 60000 + 10000);   // tới 10:10, khung vẫn mở
+      const t = x.gio();
+      await x.tien(100000);                   // 10:10 → 11:50 (nhịp 4 phút ở 8:00 và 12:00 — ngoài khoảng)
+      k('A11 đã ghép, khung để MỞ: phút đầu hỏi mau (≥ 10 lần) · quá 10 phút thì thôi: 10:10 → 11:50 không hỏi, khung vẫn hiện mã',
+        dau >= 10 && x.hoi(t, t + 100000) === 0 && /123456/.test(x.chu()), `phút đầu ${dau} lần · sau 10 phút ${x.hoi(t, t + 100000)} lần`);
+      x.thao();
+    }
   } finally {
     globalThis.setInterval = thatSI; globalThis.clearInterval = thatCI; Date.now = thatNow;
   }
@@ -265,12 +278,15 @@ async function phanBC() {
   const nhan = HD.NHOM_CHU.flatMap(([, ds]) => ds).find(([kk]) => kk === 'giam_flash');
   const mau = HD.MAU_XEM_TRUOC.find((m) => m.khoa === 'flash');
   k('B3 Cài đặt › In bill: nhãn ô "Dòng giảm Giờ vàng", mẫu xem trước "Đơn Giờ vàng"', nhan?.[1] === 'Dòng giảm Giờ vàng' && mau?.nhan === 'Đơn Giờ vàng', `${nhan?.[1]} · ${mau?.nhan}`);
-  // B4 quét chữ: chuỗi trong nháy + chữ JSX (giữa > và <) có "Flash" — sau khi bỏ chú thích
+  // B4 quét chữ: chuỗi trong nháy + chữ JSX (giữa > và <, kể cả đứng cạnh biểu thức {…} — soát vòng 1) có "Flash" — sau khi bỏ chú thích
   const lo = [];
+  const chuFlash = (t) => /(^|[^A-Za-z0-9_$])Flash/.test(t);   // chữ "Flash" đứng riêng — tên biến kiểu laFlash không tính
   for (const p of tepNguon()) {
     // ngoại lệ DUY NHẤT: dòng hằng CHU_MAC_DINH_CU (hoaDon.js) — chữ mặc định CŨ để SO và đổi sang chữ mới, không bao giờ hiện ra (B5 khoá hành vi)
-    const s = sach(fs.readFileSync(p, 'utf8')).replace(/^const CHU_MAC_DINH_CU = \{ giam_flash: 'Giảm Flash sale' \};$/m, '');
-    for (const m of s.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|>[^<>{}\n]*</g)) if (/Flash/.test(m[0].replace(/\$\{[^}]*\}/g, ''))) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
+    const s = sach(fs.readFileSync(p, 'utf8')).replace(/^export const CHU_MAC_DINH_CU = \{ giam_flash: 'Giảm Flash sale' \};[ \t]*$/m, '');
+    for (const m of s.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g)) if (chuFlash(m[0].replace(/\$\{[^}]*\}/g, ''))) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
+    const jsx = s.replace(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g, "''").replace(/\{[^{}\n]*\}/g, ' ');   // bỏ chuỗi (đã quét) + biểu thức {…} trong chữ JSX
+    for (const m of jsx.matchAll(/>[^<>{}\n]*</g)) if (chuFlash(m[0])) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
   }
   k('B4 client/src: không còn chữ "Flash" người nhìn thấy (chuỗi / chữ JSX, đã bỏ chú thích)', lo.length === 0, `${lo.length} chỗ: ${lo.join(' | ')}`);
   const bm = HD.dungHoaDon(mau.hd, { invoice_chu_giam_flash: 'Giảm Flash sale' });
@@ -292,6 +308,13 @@ async function phanBC() {
     for (const m of s.matchAll(/(toLocaleString|Intl\.NumberFormat)\(([^)]*)\)/g)) if (!/^\s*['"]vi-VN['"]/.test(m[2])) sai.push(`${tuongDoi(p)}: ${m[0]}`);
   }
   k('C1 client/src: 0 lời gọi toLocaleString / Intl.NumberFormat KHÔNG truyền "vi-VN" (theo máy người dùng → "107,750đ")', sai.length === 0, `${sai.length} chỗ: ${sai.join(' | ')}`);
+  const saiMc = [];   // C4 (soát vòng 1): câu máy chủ trả ra màn hình cũng theo vi-VN — Node không đặt ngôn ngữ thì toLocaleString() ra "107,750"
+  for (const p of tepNguon(MAY_CHU)) {
+    const s = sach(fs.readFileSync(p, 'utf8'));
+    for (const m of s.matchAll(/(toLocaleString|Intl\.NumberFormat)\(([^)]*)\)/g)) if (!/^\s*['"]vi-VN['"]/.test(m[2])) saiMc.push(`${path.relative(MAY_CHU, p)}: ${m[0]}`);
+  }
+  k('C4 server/: 0 lời gọi toLocaleString / Intl.NumberFormat KHÔNG truyền "vi-VN" (câu lỗi / báo xong có số tiền: số dư, đền, hoàn, mã giảm)', saiMc.length === 0,
+    `${saiMc.length} chỗ: ${saiMc.join(' | ')}`);
   const goc = Number.prototype.toLocaleString;
   Number.prototype.toLocaleString = function (loc, o) { return goc.call(this, loc === undefined ? 'en-US' : loc, o); };   // máy đặt en-US
   let c2;
@@ -326,6 +349,7 @@ async function phanD() {
     const app = express();
     app.use(express.json());
     app.use('/api/pos/reports', require(path.join(MAY_CHU, 'routes', 'reports.js')));
+    app.use('/api/pos/rewards', require(path.join(MAY_CHU, 'routes', 'rewards.js')));   // E8
     sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
     const chu = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
     const tk = jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1h' });
@@ -347,6 +371,31 @@ async function phanD() {
     const top = (j.top_products || []).map((p) => [p.product_name, Number(p.total_quantity), p.unit]);
     k('D1 máy chủ GET /reports/daily: top_products mang `unit` của dòng bán — Trà sen 4 ly · Mật ong 2 hũ (trường cũ giữ nguyên)',
       r.status === 200 && JSON.stringify(top) === JSON.stringify([['Trà sen', 4, 'ly'], ['Mật ong', 2, 'hũ']]), `HTTP ${r.status} · ${JSON.stringify(top)}`);
+    // E8 (soát vòng 1) trần màn Tặng đọc = trần cổng tặng dùng (tranTang): chưa cài → mặc định, giá trị lạ → mặc định, giá trị đúng → giá trị đó
+    const { tranTang } = require(path.join(MAY_CHU, 'viec', 'tangTay.js'));
+    const e8 = [];
+    for (const v of [null, '50', '50.0']) {
+      await db.run("DELETE FROM pos_settings WHERE key = 'tang_tay_diem_toi_da'");
+      if (v != null) await db.run("INSERT INTO pos_settings (key, value) VALUES ('tang_tay_diem_toi_da', ?)", [v]);
+      const rm = await fetch(`http://127.0.0.1:${sv.address().port}/api/pos/rewards/mau`, { headers: { Authorization: 'Bearer ' + tk } });
+      e8.push([v, rm.status, (await rm.json()).tran_diem, await tranTang({ queryOne: db.queryOne })]);
+    }
+    await db.run("DELETE FROM pos_settings WHERE key = 'tang_tay_diem_toi_da'");
+    noiLai();
+    k('E8 máy chủ GET /rewards/mau trả tran_diem = trần cổng tặng chặn (tranTang): chưa cài → 100 · "50" → 50 · "50.0" (dữ liệu cũ) → 100',
+      JSON.stringify(e8.map((x) => [x[1], x[2]])) === JSON.stringify([[200, 100], [200, 50], [200, 100]]) && e8.every((x) => x[2] === x[3]), JSON.stringify(e8));
+    // B8 (soát vòng 1) bill App KH (server/utils/dongHoaDon.js nạp THẲNG client/src/utils/hoaDon.js) — Cài đặt còn chữ gieo sẵn cũ (database.js) → "Giảm Giờ vàng"
+    imLang();
+    await db.run(`INSERT INTO pos_orders (code, status, payment_status, payment_method, subtotal, total, cash_amount, flash_discount, created_at)
+      VALUES ('LN1-F', 'completed', 'paid', 'cash', 10000, 9000, 9000, 1000, ?)`, [NGAY + 'T10:00:00']);
+    const of = await db.queryOne("SELECT * FROM pos_orders WHERE code = 'LN1-F'");
+    await db.run(`INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price, unit)
+      VALUES (?, 9001, 'M9001', 'Trà sen', 1, 10000, 10000, 'ly')`, [of.id]);
+    const seedCu = (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'invoice_chu_giam_flash'"))?.value;
+    const bill = JSON.stringify(await require(path.join(MAY_CHU, 'utils', 'dongHoaDon.js')).dongHoaDonKhach(of));
+    noiLai();
+    k('B8 bill App KH (dongHoaDonKhach — cùng hàm dựng bill quầy), Cài đặt còn chữ gieo sẵn cũ → dòng "Giảm Giờ vàng", không chữ "Flash"',
+      bill.includes('Giảm Giờ vàng') && !/Flash/.test(bill), `seed: ${seedCu} · ${(bill.match(/[^"]*Giảm[^"]*/g) || []).join(' | ')}`);
   } catch (e) {
     noiLai();
     k('D1 máy chủ GET /reports/daily chạy được', false, 'ném: ' + (e && e.message));
@@ -376,12 +425,12 @@ async function phanE() {
     './HoiPin': 'export default function HoiPin() { return null; }',
     './xinDuyet': 'export const useCachLam = () => globalThis.__LE.cach; export const guiXin = async (...a) => { globalThis.__LE.ghi.push(["xin", ...a]); };',
   });
-  const lan = async ({ cach = 'pin', tran = '50', docLoi = false } = {}) => {
+  const lan = async ({ cach = 'pin', tran = 50, docLoi = false } = {}) => {
     const h = taoHook();
     const ghi = [], hoi = [];
     Object.assign(globalThis.__LE, { R: h.R, cach, ghi,
-      get: async (u) => { hoi.push(u); if (u === '/rewards/mau') return { data: [] }; if (docLoi) throw Object.assign(new Error('mạng'), { status: 0 });
-        return u === '/settings/tang_tay_diem_toi_da' ? { success: true, data: { key: 'tang_tay_diem_toi_da', value: tran } } : {}; } });
+      get: async (u) => { hoi.push(u); if (docLoi) throw Object.assign(new Error('mạng'), { status: 0 });
+        return u === '/rewards/mau' ? { success: true, data: [], tran_diem: tran } : {}; } });   // máy chủ: tran_diem = tranTang (E8)
     const Vo = () => T.default({ khach: { phone: '0901234567', name: 'Lan' }, onDoi: () => {} });
     let cay = h.ve(Vo);
     const lai = async () => { await xa(); cay = h.ve(Vo); await xa(); cay = h.ve(Vo); };
@@ -405,8 +454,8 @@ async function phanE() {
     await x.gui();
     k('E1 trần 50, gõ 60 → chữ đỏ "tối đa 50 điểm" ngay dưới ô + nút Tặng KHOÁ + bấm gửi (Enter) KHÔNG mở hộp PIN',
       /tối đa 50 điểm/.test(x.chu()) && n?.props.disabled === true && !x.pinMo(), `chữ: ${/tối đa 50/.test(x.chu())} · khoá: ${n?.props.disabled} · PIN mở: ${x.pinMo()}`);
-    k('E4 màn đọc ĐÚNG khoá trần của Cài đặt (GET /settings/tang_tay_diem_toi_da — cửa có sẵn, không khoá khác)', x.hoi.includes('/settings/tang_tay_diem_toi_da')
-      && x.hoi.every((u) => ['/rewards/mau', '/settings/tang_tay_diem_toi_da'].includes(u)), JSON.stringify(x.hoi));
+    k('E4 màn lấy trần từ máy chủ (tran_diem của GET /rewards/mau — cửa hộp Tặng vốn gọi), không đọc khoá Cài đặt nào', JSON.stringify(x.hoi) === '["/rewards/mau"]',
+      JSON.stringify(x.hoi));
     await x.go('50');
     const n2 = x.nut();
     await x.gui();
@@ -433,7 +482,7 @@ async function phanE() {
     x.thao();
   }
   {
-    const x = await lan({ tran: '80' });
+    const x = await lan({ tran: 80 });
     await x.go('60');
     k('E7 trần đổi ở Cài đặt (80) → mở lại hộp Tặng: 60 được, không báo', !/tối đa/.test(x.chu()) && !x.nut()?.props.disabled, x.chu().slice(0, 60));
     x.thao();
