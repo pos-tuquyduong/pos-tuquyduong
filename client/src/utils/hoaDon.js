@@ -69,7 +69,7 @@ export const NHOM_CHU = [
 ];
 
 // LOI-NHO-1 B: chữ MẶC ĐỊNH cũ đã đổi — quầy còn lưu đúng chữ cũ (máy chủ gieo sẵn: database.js) thì đọc thành chữ mới; chủ quán tự gõ khác thì giữ.
-const CHU_MAC_DINH_CU = { giam_flash: 'Giảm Flash sale' };
+export const CHU_MAC_DINH_CU = { giam_flash: 'Giảm Flash sale' };   // xuất cho bài thử seed ↔ client (cong_cu/thu_HD1.js E6)
 
 // Khoá cũ của cài đặt hoá đơn (trước HD-1) — chữ chủ quán đã sửa không được mất khi chưa có khoá mới
 const KHOA_CU = { ten_quan: 'store_name', cam_on: 'invoice_thank_you', chinh_sach: 'invoice_policy', ghi_chu: 'invoice_note' };

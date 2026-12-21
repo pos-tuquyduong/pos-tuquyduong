@@ -150,7 +150,7 @@ router.post('/validate', authenticate, async (req, res) => {
     // Kiểm tra đơn tối thiểu (chỉ áp dụng cho voucher giảm-cả-đơn)
     if (discountCode.min_order > 0 && order_subtotal < discountCode.min_order) {
       return res.status(400).json({ 
-        error: `Đơn hàng tối thiểu ${discountCode.min_order.toLocaleString()}đ để áp dụng mã này` 
+        error: `Đơn hàng tối thiểu ${discountCode.min_order.toLocaleString('vi-VN')}đ để áp dụng mã này` 
       });
     }
 
@@ -177,7 +177,7 @@ router.post('/validate', authenticate, async (req, res) => {
       discount_amount: discount_amount,
       message: discountCode.discount_type === 'percent' 
         ? `Giảm ${discountCode.discount_value}%` 
-        : `Giảm ${discountCode.discount_value.toLocaleString()}đ`
+        : `Giảm ${discountCode.discount_value.toLocaleString('vi-VN')}đ`
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

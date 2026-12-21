@@ -9,9 +9,10 @@ import { docQuayId, ghiQuayId } from './luu';
 
 const CHU_KY_LAM_MOI_MS = 4 * 60 * 1000;   // mã sống 10 phút (máy chủ) — làm mới giữa chừng để góc màn luôn hiện mã còn hạn
 // LOI-NHO-1 A: đang chờ ghép (khung mã MỞ, hoặc vừa đóng mà chưa có màn nào) → hỏi mau để quầy thấy màn vừa ghép trong vài giây, không tải lại trang.
-// Đã ghép + khung đóng → chỉ nhịp 4 phút ở trên (không tăng tải). Hỏi mau sau khi đóng tối đa = hạn mã (HAN_MA_PHUT máy chủ): mã vừa thấy hết hạn thì thôi.
+// Đã ghép + khung đóng → chỉ nhịp 4 phút ở trên (không tăng tải). Hỏi mau tối đa CHO_GHEP_MS tính từ lần bấm mở / đóng cuối (bằng hạn mã — HAN_MA_PHUT
+// ở server/utils/manKhach.js; quầy không đọc được hằng máy chủ): mã vừa thấy đã hết hạn thì thôi, kể cả khung để mở cả ca.
 const NHIP_CHO_GHEP_MS = 4000;
-const CHO_GHEP_SAU_DONG_MS = 10 * 60 * 1000;
+const CHO_GHEP_MS = 10 * 60 * 1000;
 
 export function useQuayManKhach() {
   const [q, setQ] = useState(null);
@@ -50,16 +51,16 @@ export function useQuayManKhach() {
 
 export default function MaGhep({ q, lamMoi, moKhi }) {
   const [mo, setMo] = useState(false);
-  const [choDen, setChoDen] = useState(0);   // mốc (ms) thôi hỏi mau sau khi ĐÓNG khung lúc chưa ghép; 0 = không chờ
+  const [choDen, setChoDen] = useState(0);   // mốc (ms) thôi hỏi mau; 0 = không chờ ghép
   const soMay = q?.may?.length || 0;
-  useEffect(() => { if (moKhi) { setMo(true); lamMoi(); } }, [moKhi, lamMoi]);   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách mở sẵn khung mã ghép
-  const choGhep = mo || (soMay === 0 && choDen > 0);
+  useEffect(() => { if (moKhi) { setMo(true); setChoDen(Date.now() + CHO_GHEP_MS); lamMoi(); } }, [moKhi, lamMoi]);   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách mở sẵn khung mã ghép
+  const choGhep = choDen > 0 && (mo || soMay === 0);
   useEffect(() => {
     if (!choGhep) return undefined;
-    const h = setInterval(() => { if (!mo && Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);
+    const h = setInterval(() => { if (Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);
     return () => clearInterval(h);
-  }, [choGhep, mo, choDen, lamMoi]);
-  const bamNut = () => { if (mo) setChoDen(Date.now() + CHO_GHEP_SAU_DONG_MS); else lamMoi(); setMo(!mo); };
+  }, [choGhep, choDen, lamMoi]);
+  const bamNut = () => { setChoDen(Date.now() + CHO_GHEP_MS); if (!mo) lamMoi(); setMo(!mo); };
   return (
     <div style={{ position: 'relative', flex: 'none' }}>
       <button className="bh-nut-bd" onClick={bamNut} aria-label="Ghép màn khách">

@@ -1019,7 +1019,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (currentBalance < total) {
         return res.status(400).json({
-          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString()}đ, cần: ${total.toLocaleString()}đ`,
+          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString('vi-VN')}đ, cần: ${total.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1031,7 +1031,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (currentBalance < balance_amount) {
         return res.status(400).json({
-          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString()}đ`,
+          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1048,7 +1048,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (parentCurrentBalance < parent_balance_amount) {
         return res.status(400).json({
-          error: `Số dư mẹ không đủ. Khả dụng: ${parentCurrentBalance.toLocaleString()}đ`,
+          error: `Số dư mẹ không đủ. Khả dụng: ${parentCurrentBalance.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1198,7 +1198,7 @@ async function taoDonGoc(req, res, phien = null) {
           ghiChu: tru.ghiChu, nguoi: req.user.username, luc: now, cot: "total_spent", soCot: tru.soTien, khongAm: true, khongQua: khongQuaDon });
         if (r.thieu) {
           await tx.rollback();
-          return res.status(400).json({ error: `${tru.nhan} không đủ. Khả dụng: ${r.khaDung.toLocaleString()}đ`, code: "SO_DU_KHONG_DU" });
+          return res.status(400).json({ error: `${tru.nhan} không đủ. Khả dụng: ${r.khaDung.toLocaleString('vi-VN')}đ`, code: "SO_DU_KHONG_DU" });
         }
         if (tru.khach) balanceAfter = r.sau;
         dongSo.push(r.id);
@@ -1743,7 +1743,7 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
       return res
         .status(400)
         .json({
-          error: `Số tiền thanh toán không được vượt quá nợ (${order.debt_amount.toLocaleString()}đ)`,
+          error: `Số tiền thanh toán không được vượt quá nợ (${order.debt_amount.toLocaleString('vi-VN')}đ)`,
           code: "VUOT_QUA_NO",
         });
     }
