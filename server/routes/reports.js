@@ -72,6 +72,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         oi.product_code,
         oi.co_ma,
         MIN(oi.product_name) as product_name,
+        MIN(oi.unit) as unit,   -- LOI-NHO-1 D: đơn vị lưu lúc bán (ly, hũ…) — màn Báo cáo không viết cứng "túi"
         SUM(oi.quantity) as total_quantity,
         SUM(oi.total_price) as total_revenue
       FROM pos_order_items oi

@@ -29,7 +29,7 @@ import { taiDuHoan, coNutHoan } from '../utils/hoanTien.js';
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
-import { phiGiaoCuaHoaDon } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in
+import { phiGiaoCuaHoaDon, dinhDangTien } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in · LOI-NHO-1 C: số tiền một kiểu
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, khoangNgay, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
@@ -220,7 +220,7 @@ export default function Orders() {
     }
   };
 
-  const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';
+  const formatPrice = dinhDangTien;
   const isMultiDay = dateFrom !== dateTo;
   const formatDateTime = (d) => hienNgayGio(d);
 

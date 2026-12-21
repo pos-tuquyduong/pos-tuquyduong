@@ -10,6 +10,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, customersV2Api, registrationsApi, hangApi, ordersApi } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
+import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
@@ -313,9 +314,7 @@ export default function Customers() {
     { value: 'khác', label: 'Khác' }
   ];
 
-  const formatMoney = (amount) => {
-    return (amount || 0).toLocaleString() + 'đ';
-  };
+  const formatMoney = dinhDangTien;
 
   const kh = selectedCustomer;
   const hang = membershipStatus || kh?.membership || null;

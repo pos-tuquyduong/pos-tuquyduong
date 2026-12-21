@@ -8,12 +8,13 @@ import { useState } from 'react';
 import { walletsApi, cauDaGhi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { hienNgayGio } from '../utils/ngayVN';
+import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import { X, Wallet, Scale, ScrollText } from 'lucide-react';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import HoiPin from './HoiPin';
 import { useCachLam, guiXin, lamBangMatKhau } from './xinDuyet';
 
-const tien = (n) => (n || 0).toLocaleString() + 'đ';
+const tien = dinhDangTien;
 const ngayGio = (d) => (d ? hienNgayGio(d, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-');
 
 function KhungModal({ tieuDe, dong, children, rong }) {
@@ -52,7 +53,7 @@ export default function ViKhach({ khach, onDoi }) {
   };
   const xong = async (r, viec, so, cauThem) => {
     if (r.trung) { setDaGhi(await cauDaGhi(khach.phone, cauThem)); onDoi?.(); return; }   // Câu 4 (B): không báo "Đã …", hộp vẫn mở — bấm lần nữa là lệnh MỚI
-    baoXong(`${viec} ${so.toLocaleString()}đ cho ${ten}.${r.balance == null ? '' : ` Số dư mới: ${r.balance.toLocaleString()}đ`}`);
+    baoXong(`${viec} ${tien(so)} cho ${ten}.${r.balance == null ? '' : ` Số dư mới: ${tien(r.balance)}`}`);
     setCua(null);
     onDoi?.();
   };
@@ -93,7 +94,7 @@ export default function ViKhach({ khach, onDoi }) {
           <label className="form-label">{nap ? 'Số tiền nạp *' : 'Số tiền điều chỉnh *'}</label>
           <input type="number" className="input" value={nhap.amount} onChange={(e) => setNhap({ ...nhap, amount: e.target.value })} required
             placeholder={nap ? '500000' : 'VD: 50000 hoặc -30000'} {...(nap ? { min: '1000', step: '1000' } : {})} />
-          <div className="text-sm text-gray mt-1">{nap ? (nhap.amount && `= ${parseInt(nhap.amount || 0).toLocaleString()}đ`) : 'Nhập số dương để tăng, số âm để giảm'}</div>
+          <div className="text-sm text-gray mt-1">{nap ? (nhap.amount && `= ${tien(parseInt(nhap.amount || 0))}`) : 'Nhập số dương để tăng, số âm để giảm'}</div>
         </div>
         <div className="form-group">
           <label className="form-label">{nap ? 'Lý do / Ghi chú' : 'Lý do điều chỉnh *'}</label>
