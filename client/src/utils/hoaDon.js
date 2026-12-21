@@ -46,7 +46,7 @@ const hanMa = (m) => (gioHetHan(m?.het_han_luc) ? `trước ${gioHetHan(m.het_ha
 export const CHU_MAC_DINH = {
   ten_quan: 'TỨ QUÝ ĐƯỜNG', dia_chi: '', so_bill: 'SỐ BILL', lien_khach: 'GIAO KHÁCH', lien_luu: 'LƯU QUẦY',
   chu_qr: 'Quét để tải App Tứ Quý Đường',
-  gia_goc: 'Giá gốc', giam_hang: 'Giảm hạng {hang} {phan_tram}%', giam_flash: 'Giảm Flash sale', giam_ma: 'Giảm mã / quà',
+  gia_goc: 'Giá gốc', giam_hang: 'Giảm hạng {hang} {phan_tram}%', giam_flash: 'Giảm Giờ vàng', giam_ma: 'Giảm mã / quà',
   phi_giao: 'Phí giao Ahamove', tong: 'TỔNG HÓA ĐƠN',
   tieu_de_tt: 'THANH TOÁN', tu_tk: 'Từ tài khoản', tu_tk_me: 'Từ tài khoản mẹ', ck: 'Chuyển khoản (payOS)', tm: 'Tiền mặt',
   ghi_no: 'Ghi nợ', dua_tra: 'Khách đưa / Trả lại',
@@ -61,12 +61,15 @@ export const CHU_MAC_DINH = {
 // Nhóm hiển thị ở màn Cài đặt: [tên nhóm, [[khoá, nhãn]…]]
 export const NHOM_CHU = [
   ['Đầu hoá đơn', [['ten_quan', 'Tên quán'], ['dia_chi', 'Địa chỉ · SĐT'], ['so_bill', 'Chữ trên số bill'], ['lien_khach', 'Nhãn tờ khách'], ['lien_luu', 'Nhãn tờ lưu'], ['chu_qr', 'Chữ cạnh QR'], ['da_huy', 'Chữ khi đơn huỷ'], ['da_hoan', 'Chữ khi đơn hoàn tiền'], ['in_lai', 'Dòng IN LẠI'], ['nhan_khach', 'Nhãn dòng khách'], ['nhan_nv', 'Nhãn nhân viên']]],
-  ['Tiền hàng', [['gia_goc', 'Dòng giá gốc'], ['giam_hang', 'Dòng giảm hạng'], ['giam_flash', 'Dòng giảm Flash'], ['giam_ma', 'Dòng giảm mã / quà'], ['phi_giao', 'Dòng phí giao'], ['tong', 'Dòng tổng']]],
+  ['Tiền hàng', [['gia_goc', 'Dòng giá gốc'], ['giam_hang', 'Dòng giảm hạng'], ['giam_flash', 'Dòng giảm Giờ vàng'], ['giam_ma', 'Dòng giảm mã / quà'], ['phi_giao', 'Dòng phí giao'], ['tong', 'Dòng tổng']]],
   ['Thanh toán', [['tieu_de_tt', 'Tiêu đề mục'], ['tu_tk', 'Trả từ tài khoản'], ['tu_tk_me', 'Trả từ tài khoản mẹ'], ['ck', 'Chuyển khoản'], ['tm', 'Tiền mặt'], ['ghi_no', 'Ghi nợ'], ['dua_tra', 'Khách đưa / trả lại']]],
   ['Điểm thưởng', [['tieu_de_diem', 'Tiêu đề mục'], ['diem_truoc', 'Điểm trước đơn'], ['diem_doi', 'Đổi quà'], ['diem_cong', 'Điểm cộng'], ['diem_co', 'Điểm hiện có'], ['ma_diem', 'Ô mã nhận điểm (khách lẻ)'], ['ma_uu_dai', 'Ô mã ưu đãi (khi không có điểm)'], ['nhan_he_so', 'Nhãn nhân điểm cạnh tên món']]],
   ['Chân hoá đơn', [['cam_on', 'Lời cảm ơn'], ['chinh_sach', 'Chính sách'], ['ghi_chu', 'Ghi chú thêm']]],
   ['Tem ly', [['tem_dau', 'Dòng đầu tem'], ['tem_chan', 'Dòng cuối tem'], ['tem_in_lai', 'Nhãn IN LẠI trên tem']]],
 ];
+
+// LOI-NHO-1 B: chữ MẶC ĐỊNH cũ đã đổi — quầy còn lưu đúng chữ cũ (máy chủ gieo sẵn: database.js) thì đọc thành chữ mới; chủ quán tự gõ khác thì giữ.
+const CHU_MAC_DINH_CU = { giam_flash: 'Giảm Flash sale' };
 
 // Khoá cũ của cài đặt hoá đơn (trước HD-1) — chữ chủ quán đã sửa không được mất khi chưa có khoá mới
 const KHOA_CU = { ten_quan: 'store_name', cam_on: 'invoice_thank_you', chinh_sach: 'invoice_policy', ghi_chu: 'invoice_note' };
@@ -84,6 +87,7 @@ export function docChu(settings) {
     if (co(s, `invoice_chu_${k}`)) v = String(s[`invoice_chu_${k}`] ?? '');
     else if (k === 'dia_chi') v = [s.store_address, s.store_phone].map((x) => String(x || '').trim()).filter(Boolean).join(' · ');
     else if (KHOA_CU[k] && co(s, KHOA_CU[k]) && (k !== 'ten_quan' || String(s[KHOA_CU[k]]).trim())) v = String(s[KHOA_CU[k]] ?? '');
+    if (v === CHU_MAC_DINH_CU[k]) v = CHU_MAC_DINH[k];
     if (KHONG_AN.includes(k) && !String(v).trim()) v = CHU_MAC_DINH[k];   // xoá trắng chữ của mục bắt buộc = không ẩn được, dùng chữ mặc định
     chu[k] = v;
     an[k] = !KHONG_AN.includes(k) && laBat(s[`invoice_an_${k}`]);
@@ -411,7 +415,7 @@ const donTrangThai = (trang_thai) => ({
 export const MAU_XEM_TRUOC = [
   { khoa: 'quen', nhan: 'Khách quen có hạng', hd: HOA_DON_MAU_QUEN, inLai: false },
   { khoa: 'le', nhan: 'Khách lẻ có mã', hd: HOA_DON_MAU_LE, inLai: false },
-  { khoa: 'flash', nhan: 'Đơn Flash', hd: HOA_DON_MAU_FLASH, inLai: false },
+  { khoa: 'flash', nhan: 'Đơn Giờ vàng', hd: HOA_DON_MAU_FLASH, inLai: false },
   { khoa: 'me', nhan: 'Trả bằng tài khoản mẹ', hd: HOA_DON_MAU_ME, inLai: false },
   { khoa: 'huy', nhan: 'Đơn huỷ', hd: donTrangThai('cancelled'), inLai: false },
   { khoa: 'hoan', nhan: 'Đơn hoàn tiền', hd: donTrangThai('refunded'), inLai: false },

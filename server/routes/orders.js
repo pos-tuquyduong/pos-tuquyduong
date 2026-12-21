@@ -1124,7 +1124,7 @@ async function taoDonGoc(req, res, phien = null) {
     if (Math.abs(paymentSum - total) > 1) {
       return res.status(400).json({
         error: `Số tiền thanh toán (${paymentSum.toLocaleString('vi-VN')}đ) không khớp tổng đơn hàng thật (${total.toLocaleString('vi-VN')}đ)` +
-          (flashApplied ? ' — đang áp dụng Flash sale, vui lòng tải lại giỏ hàng rồi thử lại.' : '.'),
+          (flashApplied ? ' — đang áp dụng Giờ vàng, vui lòng tải lại giỏ hàng rồi thử lại.' : '.'),
       });
     }
     // LAM-TRON-1: làm tròn PHẦN tiền mặt (một hàm — utils/lamTron.js, phiên tính cùng hàm). cash_amount giữ số chưa tròn; tiền mặt thật thu =
