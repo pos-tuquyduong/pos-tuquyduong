@@ -1,0 +1,60 @@
+LOI-NHO-1 — bằng chứng bài thử ĐỎ trên code gốc (K3)
+
+== cong_cu/thu_LOINHO1.js (bài mới) trên code gốc: client/src + server + cong_cu ở 3c117de (git archive ra nháp), bài thử BẢN CUỐI 1b8ed9d ==
+lệnh: node cong_cu/thu_LOINHO1.js   → thoát 1
+  ✗ A1 khung mã đang mở, ghép lúc 3 s → tới 5 s quầy hiện "Đã ghép: Máy A" + huy hiệu 1 (hỏi lại máy chủ, không tải lại)  — hỏi trong 5 s: 0 · huy hiệu "" · ó hạn vài phút. Chưa ghép màn nào.Đổi mã
+  ✓ A3 rời màn khi khung đang mở (đang hỏi mau) → không còn nhịp nào chạy (không rò setInterval)
+  ✗ A2 mở khung, đóng lại lúc 1 s (chưa ghép), máy tính bảng ghép lúc 20 s → tới 25 s huy hiệu 1  — khung đóng: true · huy hiệu "" · hỏi 20–25 s: 0
+  ✓ A3b rời màn khi đã đóng khung → 0 nhịp
+  ✓ A4 đã ghép, khung đóng: 3 phút 50 s KHÔNG hỏi thêm máy chủ (chỉ lần mở màn)
+  ✓ A5 đã ghép, mở rồi đóng khung → 60 s sau đóng KHÔNG hỏi thêm (về nhịp 4 phút)
+  ✗ A6 đóng khung lúc chưa ghép: phút đầu vẫn hỏi mau (≥ 10 lần) · quá 10 phút (hạn mã) thì thôi: 10:10 → 11:50 không hỏi  — phút đầu 0 lần · sau 10 phút 0 lần
+  ✓ A7 chưa từng mở khung (quầy bán bình thường, chưa ghép): 3 phút 50 s không hỏi mau
+  ✓ A8 nhịp 4 phút cũ còn nguyên: đúng lúc 4:00 hỏi lại (mã còn hạn / tự đổi khi hết hạn)
+  ✓ A9 "Đổi mã" vẫn gọi doiMa(quay_id) đúng một lần, hiện mã mới
+  ✗ A10 menu Thêm › Màn khách mở sẵn khung → ghép lúc 2 s, tới 5 s thấy "Đã ghép: Máy C"  — hỏi 0–5 s: 0
+  ✗ B1 chữ mặc định dòng giảm trên bill: "Giảm Giờ vàng" (khoá invoice_chu_giam_flash giữ tên)  — "Giảm Flash sale"
+  ✗ B2 tờ in THẬT (dungHoaDon, mẫu đơn Giờ vàng, Cài đặt trống): có "Giảm Giờ vàng", không chữ "Flash"  — Giảm Flash sale
+  ✗ B3 Cài đặt › In bill: nhãn ô "Dòng giảm Giờ vàng", mẫu xem trước "Đơn Giờ vàng"  — Dòng giảm Flash · Đơn Flash
+  ✗ B4 client/src: không còn chữ "Flash" người nhìn thấy (chuỗi / chữ JSX, đã bỏ chú thích)  — 5 chỗ: components/InvoicePreview.jsx: >⚡ Flash< | pages/BanHang/BanHangMoi.jsx: >Giảm Flash< | utils/hoaDon.js: 'Giảm Flash sale' | utils/hoaDon.js: 'Dòng giảm Flash' | utils/hoaDon.js: 'Đơn Flash'
+  ✗ B5 quầy đã LƯU đúng chữ mặc định cũ "Giảm Flash sale" → bill in "Giảm Giờ vàng" (docChu đọc thành chữ mới; Cài đặt hiện chữ mới)  — Giảm Flash sale
+  ✓ B6 (K5) chữ chủ quán TỰ gõ khác mặc định cũ → giữ nguyên (kể cả có chữ Flash, khác hoa thường / dấu cách)
+  ✗ B7 máy chủ: câu lỗi lệch tổng tiền ở quầy (chỉ quầy thấy — App nhận câu rút gọn "không khớp tổng") ghi "đang áp dụng Giờ vàng", không còn "áp dụng Flash sale"  — đang áp dụng Flash sale
+  ✗ C1 client/src: 0 lời gọi toLocaleString / Intl.NumberFormat KHÔNG truyền "vi-VN" (theo máy người dùng → "107,750đ")  — 11 chỗ: components/ViKhach.jsx ×4 | pages/Customers.jsx | pages/DiscountCodes.jsx | pages/Orders.jsx | pages/Refunds.jsx | pages/Reports.jsx | pages/Settings.jsx | utils/api.js
+  ✓ C2 máy đặt en-US: hàm chung dinhDangTien(107750) = "107.750đ" (1.234.567đ · 0đ · −5.000đ)
+  ✗ C3 tám file từng gọi toLocaleString() dùng LẠI dinhDangTien của utils/hoaDon.js ở đúng chỗ đó (không viết hàm thứ hai)  — pages/Orders.jsx, pages/Refunds.jsx, pages/Customers.jsx, pages/DiscountCodes.jsx, pages/Reports.jsx, pages/Settings.jsx, components/ViKhach.jsx, utils/api.js
+  ✗ D1 máy chủ GET /reports/daily: top_products mang `unit` của dòng bán — Trà sen 4 ly · Mật ong 2 hũ (trường cũ giữ nguyên)  — HTTP 200 · [["Trà sen",4,null],["Mật ong",2,null]]
+  ✗ D2 Reports.jsx: không còn "túi" viết cứng (bán chạy, Gói › Còn lại, mỗi khách)  — 3: >{p.total_quantity} túi< | >{pkgStats.con} túi< | >{kh.con_lai} túi<
+  ✗ D3 Bán chạy hiện đơn vị của món, thiếu đơn vị thì "phần"  — p.total_quantity} túi</span>
+  ✗ E1 trần 50, gõ 60 → chữ đỏ "tối đa 50 điểm" ngay dưới ô + nút Tặng KHOÁ + bấm gửi (Enter) KHÔNG mở hộp PIN  — chữ: false · khoá: false · PIN mở: true
+  ✗ E4 màn đọc ĐÚNG khoá trần của Cài đặt (GET /settings/tang_tay_diem_toi_da — cửa có sẵn, không khoá khác)  — ["/rewards/mau"]
+  ✓ E2 (K5) ngay trần: 50 → không chữ đỏ, nút mở, gửi → mở hộp PIN như cũ
+  ✗ E5 nhân viên (Gửi chủ quán duyệt): 51 > 50 → nút "Gửi chủ quán duyệt" KHOÁ, gửi không tạo yêu cầu  — khoá false · [["xin","tang_tay",{...,"so_diem":51}]]
+  ✓ E6 (K5) chuyển sang Voucher (số điểm cũ 51 còn trong ô ẩn) → không báo trần, nút không khoá vì trần
+  ✓ E3 (K5) không đọc được trần (mạng) → màn KHÔNG khoá (máy chủ vẫn chặn VUOT_TRAN), gửi mở hộp PIN
+  ✓ E7 trần đổi ở Cài đặt (80) → mở lại hộp Tặng: 60 được, không báo
+13 đạt · 18 hỏng
+
+Ca xanh trên gốc = ca K5 / hồi quy (luồng hợp lệ phải KHÔNG đổi): A3 A3b A4 A5 A7 A8 A9 · B6 · C2 (hàm chung đã đúng — ca giữ) · E2 E3 E6 E7.
+Lần chạy đầu (dc5269e) đỏ oan ở khung thử (K2: module giữ R của lần dựng đầu; đơn thử thiếu payment_method; quét chữ dính nhiều dòng) — sửa khung ở c2794a2, không đổi ý ca.
+Bản cuối (efe2393) khác c2794a2: E đọc thêm chữ của LoiO (thành phần chữ đỏ dưới ô dùng lại); B4 bỏ qua đúng dòng hằng CHU_MAC_DINH_CU (chữ cũ để so,
+không hiện). 1b8ed9d thêm B7 (câu lỗi lệch tổng orders.js), C3 khoá đúng chỗ gán / gọi hàm chung (không chỉ dòng import).
+Chạy lại bản cuối 1b8ed9d trên gốc: 13 đạt · 18 hỏng (danh sách trên) (A16).
+
+== Bài cũ phải sửa vì hành vi phiếu DUYỆT đổi (LUAT §6.8 — KHÔNG phải "Bài thử cũ sửa") ==
+Kiểm §6.9: bản GỐC từng bài chạy trên code mới → ĐỎ (npm test 21.12: KENH1b U2 "92,000đ"; HD1 E6 "lệch: giam_flash"; CHONGTRUNG1 V1 "Số dư: 7,000").
+Bản mới (commit 4673ab95) chạy trên gốc 3c117de (git archive ra nháp, chép 3 bài vào):
+lệnh: node cong_cu/thu_KENH1b.js → THỬ KENH-1b: 108 đạt · 1 hỏng
+  ✗ U2 báo cáo ngày 08.12 có thẻ "Sàn (trả sau)" = san_revenue 92.000đ  — 92000 Sàn (trả sau)</div><div class="stat-value">92,000đ</div>
+lệnh: node cong_cu/thu_HD1.js → 160 đạt · 1 hỏng
+  ✗ E6b (LOI-NHO-1 B) seed dòng giảm giờ vàng hiện "Giảm Giờ vàng" trên bill, không còn chữ Flash  — seed Giảm Flash sale → Giảm Flash sale
+lệnh: node cong_cu/thu_CHONGTRUNG1.js → CHONG-TRUNG-1: 52 đạt · 5 hỏng · tổng 57 ca
+  ✗ V1 nạp: ... ô VÀNG đúng câu, SỐ DƯ hiện tại 7.000 ...   ✗ V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần
+  ✗ V3 chỉnh: ... ô VÀNG đúng câu ...   ✗ V5 nạp bình thường → báo xanh "Đã nạp 10.000đ … Số dư mới: 10.000đ" — Đã nạp 10,000đ cho Thử V
+  ✗ V4 đền: ... ô VÀNG đúng câu (số dư ví khách 25.000) ...
+
+== SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
+SỐ CA cong_cu/thu_LOINHO1.js: 31
+SỐ CA cong_cu/thu_KENH1b.js: 109
+SỐ CA cong_cu/thu_HD1.js: 161
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
