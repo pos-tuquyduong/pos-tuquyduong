@@ -556,6 +556,25 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   **MANKHACH-2a** — ảnh / video là dòng trong danh sách màn khách, YouTube tắt tiếng, ảnh hiện trọn, tải / xoá ảnh chỉ chủ quán, tối đa 20 mục.
 - 16.12 19:40 · Tên trường App (chat POS nhận đề nghị App KH): GV-TRUOC-1 `uu_dai_gv_sap`; DIEM-HESO-2 `he_so_diem` + `diem_du_kien` ở xem trước giỏ.
 
+## Đợt quyết định 19.12 – 21.12.2026 (chat bàn 52 — SO-QUYET-DINH-10)
+- 20.12 18:55 · **DOISOAT-XULY-1:** đồng ý vòng sửa 4 (chỉ thêm bài kiểm khoá làm mờ ghi chú khi xoá tài khoản khách và sổ "đã xử lý" không khôi phục từ file). Đã gộp #255 (21.12).
+- 20.12 18:55 · **DIEM-HESO-3 (hệ số điểm lẻ + đợt nhân điểm)**, duyệt qua bản chạy thử: hệ số món ×1 – ×10 bậc 0,5, **KHÔNG có ô "hệ số cao nhất"** (1B — chỉ trần cứng ×10 của máy);
+  nút "+ Tất cả món" trong đợt (2A); hai nút riêng "+ Đợt giảm giá" / "+ Đợt nhân điểm" (3A); món có hệ số riêng nằm trong đợt → lấy số LỚN hơn, không nhân dồn (4A);
+  **bill in "×k" cạnh tên món** được nhân điểm, chữ sửa / ẩn được ở Cài đặt hoá đơn (5B); màn Món hiện phép tính "45.000đ × 2 ÷ 10.000đ = 9 điểm" (điểm làm tròn xuống MỘT lần cuối
+  đơn — 4,5 điểm in 4, ×2 = 9 là đúng). **Điểm âm giữ luật cũ:** chỉ hoàn có duyệt dừng ở 0; đền / huỷ được âm. Đã gộp #256 (21.12).
+- 20.12 19:35 · **Chi tiết đơn trong App (phương án gọn):** duyệt; BỎ dòng "Cần in lại hoá đơn? Báo quầy…" và "Có thắc mắc… báo quầy" — "khách phải tự có trách nhiệm giữ hoá đơn";
+  không hiện hộ kinh doanh / MST / QR / mã nhận điểm. Thư `THONG_BAO_POS_GUI_APPKH_20122026.md`.
+- 20.12 – 21.12 · **Đơn chương trình đặc biệt ở quầy (CT-1b):** một nút riêng mỗi chương trình đang bật; món chọn ĐẦU TIÊN = món của người được miễn, đúng số món cài đặt; không tích
+  điểm; không bắt buộc SĐT (có SĐT thì đếm lượt theo kỳ); bill theo mẫu "Ok" 20.12. **(e) = A** gộp "Giảm % cả đơn" + "Giảm % phần còn lại" thành MỘT ô "Giảm % các món còn lại (sau
+  món miễn)" (Sinh nhật = miễn 0 + giảm 50%). **(a)** một đơn một ưu đãi · **(b)** hoàn = số khách đã trả từng món, món miễn hoàn 0đ · **(c)** Đối soát mỗi chương trình một dòng ·
+  **(d)** chỉ tại quán, App không đặt · **(f)** người được miễn đi một mình gọi 2 món: món 2 giảm % như người đi cùng.
+  21.12 21:15 · **Topping trên món miễn cũng được MIỄN** (đổi đề xuất Q1 của kế hoạch CT-1b — các câu Q2–Q15 chờ chủ quán duyệt).
+- 21.12 · **Bản sao POS để chat tự thử** (chạy trong máy của chat, dữ liệu giả, không đụng quầy thật): chủ quán đồng ý; kết quả `claude/KET_QUA_THU_BAN_SAO_21122026.md`.
+  21.12 21:15 · sửa 5 lỗi tìm được (việc LOI-NHO-1) "làm cẩn thận để không có lỗi gì".
+- 21.12 21:15 · **Gộp PR:** chat CHỦ ĐỘNG gộp khi đã kiểm cẩn thận (ghép main, chạy lại bài, cổng `cong` + `cong-chay` xanh đúng HEAD, main không đổi từ lúc kiểm) — không chờ chủ quán nhắn.
+- 21.12 21:15 · **Luật mới LUAT_XAY_APP.md §9 "Không làm ảnh hưởng hệ thống đang chạy"** (rà vùng ảnh hưởng, không chồng chéo, không xung đột việc song song, giữ tương thích,
+  hồi quy, ghép theo ý nghĩa).
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).
