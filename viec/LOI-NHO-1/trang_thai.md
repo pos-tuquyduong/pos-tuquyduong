@@ -378,3 +378,18 @@ CHƯA KIỂM:   - Máy tính bảng thật + Render: "món kế tiếp lên màn
 GIT:         (dòng cuối file — HEAD ĐÃ KIỂM; `git log --oneline -2` in trong câu trả lời)
 BÀI HỌC:     KHOÁ 4 (1 đã làm, 3 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 6 · BỎ 1 — chi tiết ở ## Bài học
 ```
+
+## Cổng
+`node tu_chay/cong.js chay . 3c117dea^ HEAD viec/LOI-NHO-1` (HEAD 75b8c7d1, cây sạch) — nguyên các dòng ✗:
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên (K2): cổng chạy lệnh này với giới hạn 900 s (`tu_chay/cong.js` vòng A13, `timeout: 900000`). `spawnSync` quá giờ thì giết tiến trình, `status` = null; bộ kiểm chỉ in kết quả lúc xong → đầu ra RỖNG — khớp dòng ✗ trên.
+Đo trên máy mây này (giờ tạo / sửa file kết quả): `npm test -- --day-du` = **1003 s**, `npm test` = 880 s. Cùng HEAD mã (69e0feca), chạy tay `--day-du` XANH:
+PASS 251 · FAIL 0. Mọi phép khác của cổng (A11, A12, A16–A20 …) không báo ✗.
+→ A13 đỏ vì máy mây chậm hơn trần thời gian của cổng, không phải phép kiểm hỏng. Khung đóng băng → không tự nới. Cổng trên GitHub (cong.yml, máy chạy riêng) sẽ đo lại.
+Phát hiện 9: trên máy mây, `kiem_tra_truoc_khi_giao.js --day-du` đã vượt 900 s của A13 — chủ quán xem có nâng trần hay tách bộ kiểm khi mở lại khung.
+
+HEAD ĐÃ KIỂM: 75b8c7d1
