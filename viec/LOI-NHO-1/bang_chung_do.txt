@@ -41,12 +41,25 @@ Bản cuối (efe2393) khác c2794a2: E đọc thêm chữ của LoiO (thành ph
 không hiện). 1b8ed9d thêm B7 (câu lỗi lệch tổng orders.js), C3 khoá đúng chỗ gán / gọi hàm chung (không chỉ dòng import).
 Chạy lại bản cuối 1b8ed9d trên gốc: 13 đạt · 18 hỏng (danh sách trên) (A16).
 
+== Soát vòng 1 — bài thử BẢN CUỐI 11a0c6ba chạy lại trên gốc 3c117de (git archive ra nháp, chép bài vào) (A16) ==
+Đổi so với 1b8ed9d: thêm A11 (khung để mở quá 10 phút thì thôi hỏi mau, chỉ còn nhịp 4 phút), C4 (server/ không gọi toLocaleString thiếu ngôn ngữ),
+E8 (GET /rewards/mau tran_diem = tranTang), B8 (bill App KH dongHoaDonKhach với Cài đặt chữ cũ); B4 quét cả chữ JSX cạnh {…}; E4 đổi theo cách đọc trần mới
+(màn chỉ gọi /rewards/mau); stub E trả tran_diem.
+lệnh: node cong_cu/thu_LOINHO1.js   → thoát 1 · 14 đạt · 21 hỏng
+  ✗ A1 · ✗ A2 · ✗ A6 · ✗ A10 · ✗ A11 (phút đầu 0 lần)
+  ✗ B1 "Giảm Flash sale" · ✗ B2 · ✗ B3 Dòng giảm Flash · Đơn Flash · ✗ B4 5 chỗ · ✗ B5 · ✗ B7 · ✗ B8 Cài đặt: Giảm Flash sale → bill "Giảm Flash sale"
+  ✗ C1 11 chỗ · ✗ C4 13 chỗ (routes/damages.js …) · ✗ C3
+  ✗ D1 unit null · ✗ D2 3 chỗ "túi" · ✗ D3
+  ✗ E8 tran_diem null · ✗ E1 chữ false · khoá false · PIN mở true · ✗ E5 khoá false
+  ✓ (14, ca K5 / hồi quy): A3 A3b A4 A5 A7 A8 A9 · B6 · C2 · E4 (gốc chỉ gọi /rewards/mau, không khoá gì) E2 E6 E3 E7
+Trên HEAD (mã vòng 1): 35 đạt · 0 hỏng.
+
 == Bài cũ phải sửa vì hành vi phiếu DUYỆT đổi (LUAT §6.8 — KHÔNG phải "Bài thử cũ sửa") ==
 Kiểm §6.9: bản GỐC từng bài chạy trên code mới → ĐỎ (npm test 21.12: KENH1b U2 "92,000đ"; HD1 E6 "lệch: giam_flash"; CHONGTRUNG1 V1 "Số dư: 7,000").
 Bản mới (commit 4673ab95) chạy trên gốc 3c117de (git archive ra nháp, chép 3 bài vào):
 lệnh: node cong_cu/thu_KENH1b.js → THỬ KENH-1b: 108 đạt · 1 hỏng
   ✗ U2 báo cáo ngày 08.12 có thẻ "Sàn (trả sau)" = san_revenue 92.000đ  — 92000 Sàn (trả sau)</div><div class="stat-value">92,000đ</div>
-lệnh: node cong_cu/thu_HD1.js → 160 đạt · 1 hỏng
+lệnh: node cong_cu/thu_HD1.js → 160 đạt · 1 hỏng   (bản E6 so thô + cặp CHU_MAC_DINH_CU — 3bebbdc1 — chạy lại trên gốc: vẫn 160 · 1, E6 xanh, E6b đỏ)
   ✗ E6b (LOI-NHO-1 B) seed dòng giảm giờ vàng hiện "Giảm Giờ vàng" trên bill, không còn chữ Flash  — seed Giảm Flash sale → Giảm Flash sale
 lệnh: node cong_cu/thu_CHONGTRUNG1.js → CHONG-TRUNG-1: 52 đạt · 5 hỏng · tổng 57 ca
   ✗ V1 nạp: ... ô VÀNG đúng câu, SỐ DƯ hiện tại 7.000 ...   ✗ V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần
@@ -54,7 +67,7 @@ lệnh: node cong_cu/thu_CHONGTRUNG1.js → CHONG-TRUNG-1: 52 đạt · 5 hỏng
   ✗ V4 đền: ... ô VÀNG đúng câu (số dư ví khách 25.000) ...
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_LOINHO1.js: 31
+SỐ CA cong_cu/thu_LOINHO1.js: 35
 SỐ CA cong_cu/thu_KENH1b.js: 109
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
