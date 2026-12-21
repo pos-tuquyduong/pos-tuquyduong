@@ -228,8 +228,12 @@ BÀI HỌC:
 | Nghi ngờ — chữ cũ / unit SX / hàm tiền cục bộ / api.js phụ thuộc hoaDon.js | → `## Phát hiện` | — |
 | Nghi ngờ — A "thêm món kế tiếp lên màn khách" | → CHƯA KIỂM (không có ca đầu-cuối; suy từ `BanHangMoi.jsx` coManKhach) + thao tác thử tay A | — |
 
-Đột biến sau vòng sửa 1: `python3 viec/LOI-NHO-1/dot_bien.py` (bài bản cuối 11a0c6ba, chạy một mình) — đối chứng XANH 35/35 ·
-**41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.** Lần chạy đầu của vòng 1 (trước 11a0c6ba): BẮT 40 · SỐNG 1 — VS-A-MO-VO-HAN (khung mở không hạn) sống vì
+Đột biến sau vòng sửa 1: `python3 viec/LOI-NHO-1/dot_bien.py` (bài bản cuối 11a0c6ba, mã 69e0feca, chạy một mình) — đối chứng XANH 35/35 ·
+**41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+`npm test -- --day-du` lần 1 sau vòng sửa: PASS 250 · FAIL 1 — `thu_GIAODIEN5.js` D4j khoá nguyên văn `if (moKhi) { setMo(true); lamMoi(); }` mà vòng sửa đã chen
+`setChoDen` vào. Không sửa bài cũ: đặt hạn bằng MỘT effect `[mo, moKhi]` (khung vừa mở — nút hoặc menu Thêm), dòng menu giữ nguyên văn. Đặt lại hạn lúc
+ĐÓNG thành thừa (đột biến bỏ nó SỐNG — hạn từ lúc mở gần như trùng) → bỏ, nút bấm trở lại đúng mã gốc. Đột biến A đổi: bỏ BV-A-BAM-DONG, BV-A-MENU; thêm
+BV-A-MO-HAN, VS-A-MO-HAN-MENU. GIAODIEN-5 sau đó: 81 đạt · 0 hỏng. Lần chạy đầu của vòng 1 (trước 11a0c6ba): BẮT 40 · SỐNG 1 — VS-A-MO-VO-HAN (khung mở không hạn) sống vì
 thân nhịp tự thôi hỏi sau hạn, chỉ để lại một nhịp 4 giây chạy không → A11 thêm vế "chỉ còn nhịp 4 phút" (x.nhip() === 1) → BẮT.
 Bài thử bản cuối trên gốc: 14 đạt · 21 hỏng (`bang_chung_do.txt`); trên HEAD: 35 đạt · 0 hỏng. HD1 trên HEAD 161/0, trên gốc 160 · 1 (E6b).
 Khung C4 lần đầu đỏ oan 3 chỗ `toLocaleString('sv-SE', { timeZone })` (ngày giờ ISO có chủ ý — helpers.getNow) → soi đúng nguy hiểm "KHÔNG truyền ngôn ngữ" (K2).
@@ -287,3 +291,90 @@ Cách khác (không đề xuất): quầy và màn khách tự đổi chữ theo
   1. Cài đặt › Điểm thưởng: đặt trần tặng 50.
   2. Khách › Tặng › gõ 60 điểm → chữ đỏ "Mỗi lần tặng tối đa 50 điểm" ngay dưới ô, nút Tặng mờ, chưa hỏi PIN.
   3. Gõ 50 → nút sáng, bấm thì hỏi PIN như cũ.
+
+## Bước 6 lần cuối (sau vòng sửa 1, HEAD 69e0feca + hồ sơ)
+- `npm test -- --day-du`: **PASS 251 · FAIL 0 · CẢNH BÁO 2**. Hai cảnh báo có từ trước, ở file việc này không đụng: `packages.js:201` GET có lệnh ghi; chú thích số dòng cứng 6 > 5 ở `server/kho/tinh.js`, `thu_P20.js`, `thu_P26c.js`, `thu_THONGBAOKM2.js`. `dist` đã commit KHỚP src.
+- Bài mới `thu_LOINHO1.js`: 35 đạt · 0 hỏng (gốc: 14 · 21). Đột biến 41/41 BẮT. `thu_HD1.js` 161/0 · `thu_KENH1b.js` 109/0 · `thu_CHONGTRUNG1.js` 57/0 · `thu_GIAODIEN5.js` 81/0.
+- Ngân sách:
+  - mã chạy thật thêm ~75 dòng (client/src + server, `git diff --stat 3c117dea -- client/src server`), dưới mức ~150;
+  - bài thử: `thu_LOINHO1.js` khoảng 500 dòng + 3 bài cũ khoảng 10 dòng, VƯỢT mức ~250. Lý do: phần A và E phải dựng thành phần thật (esbuild + hook giả + đồng hồ giả) để kiểm HÀNH VI chứ không dò chữ; phần D, E8 và B8 chạy máy chủ thật trên kho tạm.
+
+## Nghiệm thu — đếm từng mục của phiếu
+| Mục phiếu | Bằng chứng |
+|---|---|
+| A — ghép xong ≤ 5 s quầy hiện "Đã ghép", huy hiệu, không tải lại | `thu_LOINHO1.js` A1, A2, A10 (đỏ trên gốc) |
+| A — lần thêm món / thu tiền kế tiếp hiện trên màn khách | **CHƯA KIỂM bằng máy.** Suy từ mã: `BanHangMoi.jsx` dùng `coManKhach` lấy từ `q` của `useQuayManKhach`; `q` có `may` mới thì effect đẩy giỏ chạy. Cần thao tác thử tay A3 |
+| A — cách đơn giản, không mở kênh mới | diff A chỉ ở `MaGhep.jsx`; máy chủ không đổi |
+| A — nhịp tắt khi rời màn, không tăng tải khi đã ghép | A3, A3b, A4, A5, A11 |
+| A — luồng hợp lệ không đổi | Chưa ghép vẫn bán: A7. Mã tự đổi: A8. "Đổi mã": A9. Thu hồi, khoá riêng từng quầy: `thu_MANKHACH1.js` xanh. MANKHACH-2b/2c: `thu_MANKHACH2b.js`, `thu_MANKHACH2c.js` xanh. Hook `useQuayManKhach` không đổi |
+| B — mọi chữ người thấy là "Giờ vàng" | Quầy: B1–B4 (B4 quét cả chữ JSX). Câu lỗi quầy: B7. Bill App: B8. **THIẾU: 3 câu máy chủ (`orders.js` 871, 1638 · `nhanDiem.js` 31) → `## Câu hỏi` Câu 1** |
+| B — tên trường / khoá / mã / cửa nội bộ giữ nguyên | diff không đổi khoá, cột, mã lỗi, cửa; B1 (khoá `invoice_chu_giam_flash`) |
+| B — chữ đã lưu bằng mặc định cũ → chữ mới, chữ tự gõ giữ nguyên | B5, B6, B8, HD1 E6 / E6b |
+| C — mọi số tiền theo vi-VN, MỘT hàm chung | C1, C3 (quầy), C4 (câu máy chủ), KENH1b U2, CHONGTRUNG1 V1–V5. **Số điểm: `Customers.jsx:386` hiện số trần không dấu chấm → Phát hiện 2** (không phẩy/chấm theo máy) |
+| C — ô nhập không đổi cách nhập | `ViKhach.jsx` input giữ nguyên (diff chỉ dòng chữ "= …đ" dưới ô) |
+| C — ca máy en-US vẫn "107.750đ" | C2; KENH1b U2 (Báo cáo vẽ thật dưới Node en-US) |
+| D — đơn vị món hoặc "phần", grep "túi" màn khác | D1–D3; grep `túi` client/src: còn lại là mặc định ô đơn vị gói ở `Settings.jsx` (giữ) |
+| E — báo đỏ dưới ô, khoá Tặng / Gửi duyệt khi vượt | E1, E5 |
+| E — máy chủ vẫn chặn | `server/viec/tangTay.js` không đổi; E3 (màn không khoá thì máy chủ chặn) |
+| E — mọi vai thấy đúng trần | E1 (PIN), E5 (gửi duyệt); `vuotTran` không phụ thuộc cách làm. Trần = `tranTang` máy chủ (E8: mặc định 100 khi chưa cài) |
+| E — trần đổi ở Cài đặt → mở lại hộp thấy trần mới | E7, E8 |
+| Ràng buộc — mục Ảnh hưởng | `## Ảnh hưởng` (bổ sung `dongHoaDon` bill App, 13 câu máy chủ, `/rewards/mau`) |
+| Ràng buộc — không đổi tiền / điểm / ví / DB / `/api/kh` | Không đổi phép tính nào, không bước nâng cấp. `/rewards/mau` là cửa nhân viên, chỉ THÊM `tran_diem`. Bill App đổi chữ theo Cài đặt, đúng hợp đồng (HOP_DONG:840–841) |
+| Ràng buộc — bài thử đỏ/xanh + VS-/BV- | `bang_chung_do.txt`; 41 đột biến BẮT |
+| Ràng buộc — `npm test -- --day-du`, `cong.js chay`, thử tay | --day-du xanh (trên). Cổng: xem `## Cổng`. Thử tay: `## Thử tay` |
+
+**Đếm:** 20 mục. 17 mục có bằng chứng máy; 1 mục chỉ thử tay được (A — món kế tiếp lên màn khách); **2 mục THIẾU một phần**: B (3 câu máy chủ, chờ Câu 1) và C (số điểm không dấu chấm, Phát hiện 2). → **CHƯA XONG — chờ chủ quán trả lời `## Câu hỏi` Câu 1.**
+
+## Bài học
+1. **KHOÁ (đã làm, trong Phạm vi).** Ba phép trong bài mới:
+   - B4 quét cả chữ JSX đứng cạnh `{…}` (đỏ trên gốc, BV-B-JSX);
+   - C4 quét `server/` tìm lời gọi định dạng thiếu ngôn ngữ (đỏ trên gốc 13 chỗ);
+   - HD1 E6 so seed THÔ + đúng cặp ngoại lệ.
+
+   Lý do: soát vòng 1 bắt được hai lỗ phép (B4, E6) và một đường song song (máy chủ).
+2. **KHOÁ (đề xuất, ngoài Phạm vi `tu_chay/`, khung đóng băng):** cổng kiểm `viec/<MÃ>/trang_thai.md`. Hồ sơ ghi "→ `## Câu hỏi`" / "→ Phát hiện" thì mục đó phải tồn tại.
+   - Ca đỏ: bản vòng 0 của việc này (dòng 29 ghi "→ `## Câu hỏi`", file không có mục đó).
+3. **KHOÁ (đề xuất, ngoài Phạm vi):** đăng ký `cong_cu/thu_LOINHO1.js` vào `kiem_tra_truoc_khi_giao.js` (`chayBaiThat`).
+   - Ca đỏ: hiện `npm test` không chạy bài này, nên gỡ vá A vẫn xanh `npm test`.
+4. **KHOÁ (đề xuất, ngoài Phạm vi):** `kiem_tra_truoc_khi_giao.js` thấy kho nông (`git rev-parse --is-shallow-repository` = true) thì báo rõ "kho nông — các bài so lịch sử sẽ đỏ" trước khi chạy.
+   - Ca: BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 đỏ oan ở phiên này.
+5. **NGUYÊN TẮC K4 (đề xuất cho `KHUON_LOI.md`).** Sửa `client/src/utils/hoaDon.js` (chữ, docChu, định dạng) là sửa luôn bill App KH, vì `server/utils/dongHoaDon.js` nạp thẳng file này. Phải ghi vào Ảnh hưởng và có ca máy chủ thật.
+   - Đã gây: Ảnh hưởng vòng 0 thiếu đường này.
+6. **NGUYÊN TẮC K4 (đề xuất).** "Số theo máy" có cả ở máy chủ: Node không đặt ngôn ngữ thì `toLocaleString()` ra "107,750". Sửa định dạng tiền thì grep cả `server/`.
+   - Đã gây: vòng 0 chỉ grep `client/src` như phiếu ghi.
+7. **NGUYÊN TẮC K1 (đề xuất).** Lý do hoãn phải đủ mọi đường. Câu máy chủ tới App thường cũng tới quầy và màn khách (`vouchers_xet` → `ChipVoucher`, `manKhach.js`). Hoãn thì phải ghi thành mục `## Câu hỏi` thật, không chỉ "→ Câu hỏi" trong dòng.
+8. **NGUYÊN TẮC K3 (đề xuất).** Ca "dữ liệu đã lưu" phải TỰ GHI dữ liệu đó, không trông vào chữ gieo sẵn của kho thử.
+   - Đã gây: B8 lần đầu xanh oan trên mã mới, vì kho thử không có chữ cũ (`seed: undefined` khi chạy trên gốc).
+9. **NGUYÊN TẮC K3 (đề xuất).** Đột biến SỐNG có thể là đột biến tương đương. Khi đó hoặc khoá thêm hệ quả quan sát được, hoặc bỏ đoạn mã thừa; không nới mẫu kỳ vọng.
+   - VS-A-MO-VO-HAN: thêm vế "chỉ còn nhịp 4 phút".
+   - BV-A-BAM-DONG: đặt hạn lúc đóng là thừa, nên đã bỏ.
+10. **NGUYÊN TẮC K2 (đề xuất).** Phép quét "gọi thiếu X" phải soi đúng nguy hiểm.
+    - Đã gây: C4 lần đầu đỏ oan với `toLocaleString('sv-SE', { timeZone })`, cách dựng giờ ISO có chủ ý. Nguy hiểm thật là THIẾU ngôn ngữ, không phải khác vi-VN.
+11. **BỎ.** Người gác chặn 12 lần (B-PHANTICH ×5, B-BIMAT-CHU ×2, GIT-LENH, CC-LA, B-CHUONGTRINH, B-CD-VITRI, B-CD) — đều là luật đã có, làm lại đúng cách hướng dẫn.
+    - Bài cũ GIAODIEN5 D4j khoá nguyên văn dòng menu, nên mình đổi cách vá, không sửa bài.
+
+## Báo cáo 7 mục
+```
+VIỆC:        LOI-NHO-1 — Sửa 5 lỗi giao diện (màn khách ghép, chữ "Flash", định dạng tiền, "túi", trần tặng điểm) — CHƯA XONG: chờ ## Câu hỏi Câu 1
+ĐÃ SỬA:      client/src/pages/ManKhach/MaGhep.jsx — hỏi mau 4 s khi khung mở hoặc quầy chưa ghép, tối đa 10 phút từ lần mở (effect [mo, moKhi])
+             client/src/utils/hoaDon.js — chữ "Giảm Giờ vàng", nhãn, mẫu xem trước; CHU_MAC_DINH_CU + docChu đọc chữ mặc định cũ thành chữ mới
+             client/src/components/InvoicePreview.jsx, pages/BanHang/BanHangMoi.jsx, server/routes/orders.js (câu lệch tổng) — chữ Giờ vàng
+             Orders/Refunds/DiscountCodes/Reports/Customers/Settings.jsx, components/ViKhach.jsx, utils/api.js — dinhDangTien
+             server/routes/{orders,damages,wallets,refunds,discount-codes}.js — 13 câu tiền toLocaleString('vi-VN')
+             server/routes/reports.js — top_products thêm MIN(oi.unit) as unit; pages/Reports.jsx — {p.unit || 'phần'}, "phần"
+             components/TangKhach.jsx — LoiO đỏ dưới ô + khoá Tặng / Gửi duyệt khi vượt trần; server/routes/rewards.js — GET /mau trả tran_diem = tranTang
+             cong_cu/thu_KENH1b.js, thu_CHONGTRUNG1.js, thu_HD1.js — bài cũ theo hành vi phiếu đổi (LUAT §6.8–6.9)
+BÀI THỬ:     cong_cu/thu_LOINHO1.js chạy trên gốc 3c117de → ĐỎ 21/35 (A1 A2 A6 A10 A11 · B1–B5 B7 B8 · C1 C3 C4 · D1–D3 · E1 E5 E8); trên HEAD → XANH 35/35.
+             Bài cũ sửa: KENH1b U2, HD1 E6b, CHONGTRUNG1 V1/V3/V4/V5 đỏ trên gốc, xanh trên HEAD. Đột biến 41/41 BẮT. npm test --day-du 251/0.
+ĐÃ RÀ K4:    grep "Flash" client/src → 0 chữ người thấy (B4); server/ còn 3 câu → Câu hỏi.
+             grep "toLocaleString(|Intl.NumberFormat(" client/src → 0 thiếu vi-VN (C1); server/ → 0 thiếu ngôn ngữ (C4, đã sửa 13).
+             grep "túi" Reports.jsx → 0; các màn khác: mặc định ô đơn vị gói (giữ). Tặng điểm tay: chỉ TangKhach.jsx (gắn ở Customers.jsx).
+CHƯA KIỂM:   - Máy tính bảng thật + Render: "món kế tiếp lên màn khách" chỉ suy từ mã (thử tay A).
+             - Hai quầy hai màn / thu hồi trên máy thật (máy chỉ dựa thu_MANKHACH1 xanh + hook không đổi).
+             - Máy in thật, App KH thật vẽ "Giảm Giờ vàng"; ngôn ngữ thật của Node trên Render (đo ở máy này: en-US).
+             - Đơn vị (unit) thật trong CSDL production (món SX cũ có thể khai 'túi' / 'gói').
+             - 3 câu máy chủ còn "flash sale" (Câu hỏi 1). Số điểm không dấu chấm (Phát hiện 2).
+             - thu_LOINHO1.js chưa nằm trong npm test (Phát hiện 5).
+GIT:         (dòng cuối file — HEAD ĐÃ KIỂM; `git log --oneline -2` in trong câu trả lời)
+BÀI HỌC:     KHOÁ 4 (1 đã làm, 3 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 6 · BỎ 1 — chi tiết ở ## Bài học
+```
