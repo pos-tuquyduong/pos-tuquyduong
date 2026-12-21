@@ -268,7 +268,8 @@ async function phanBC() {
   // B4 quét chữ: chuỗi trong nháy + chữ JSX (giữa > và <) có "Flash" — sau khi bỏ chú thích
   const lo = [];
   for (const p of tepNguon()) {
-    const s = sach(fs.readFileSync(p, 'utf8'));
+    // ngoại lệ DUY NHẤT: dòng hằng CHU_MAC_DINH_CU (hoaDon.js) — chữ mặc định CŨ để SO và đổi sang chữ mới, không bao giờ hiện ra (B5 khoá hành vi)
+    const s = sach(fs.readFileSync(p, 'utf8')).replace(/^const CHU_MAC_DINH_CU = \{ giam_flash: 'Giảm Flash sale' \};$/m, '');
     for (const m of s.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|>[^<>{}\n]*</g)) if (/Flash/.test(m[0].replace(/\$\{[^}]*\}/g, ''))) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
   }
   k('B4 client/src: không còn chữ "Flash" người nhìn thấy (chuỗi / chữ JSX, đã bỏ chú thích)', lo.length === 0, `${lo.length} chỗ: ${lo.join(' | ')}`);
