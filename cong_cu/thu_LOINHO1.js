@@ -311,9 +311,10 @@ async function phanBC() {
   const saiMc = [];   // C4 (soát vòng 1): câu máy chủ trả ra màn hình cũng theo vi-VN — Node không đặt ngôn ngữ thì toLocaleString() ra "107,750"
   for (const p of tepNguon(MAY_CHU)) {
     const s = sach(fs.readFileSync(p, 'utf8'));
-    for (const m of s.matchAll(/(toLocaleString|Intl\.NumberFormat)\(([^)]*)\)/g)) if (!/^\s*['"]vi-VN['"]/.test(m[2])) saiMc.push(`${path.relative(MAY_CHU, p)}: ${m[0]}`);
+    // nguy hiểm = KHÔNG truyền ngôn ngữ (theo máy chạy). Ngôn ngữ cố định khác vi-VN ('sv-SE' + múi giờ: ngày giờ dạng ISO — helpers.getNow) là chủ ý
+    for (const m of s.matchAll(/(toLocaleString|Intl\.NumberFormat)\(([^)]*)\)/g)) if (!/^\s*['"][a-z]{2}-[A-Z]{2}['"]/.test(m[2])) saiMc.push(`${path.relative(MAY_CHU, p)}: ${m[0]}`);
   }
-  k('C4 server/: 0 lời gọi toLocaleString / Intl.NumberFormat KHÔNG truyền "vi-VN" (câu lỗi / báo xong có số tiền: số dư, đền, hoàn, mã giảm)', saiMc.length === 0,
+  k('C4 server/: 0 lời gọi toLocaleString / Intl.NumberFormat KHÔNG truyền ngôn ngữ (theo máy → "107,750đ" ở câu lỗi / báo xong: số dư, đền, hoàn, mã giảm)', saiMc.length === 0,
     `${saiMc.length} chỗ: ${saiMc.join(' | ')}`);
   const goc = Number.prototype.toLocaleString;
   Number.prototype.toLocaleString = function (loc, o) { return goc.call(this, loc === undefined ? 'en-US' : loc, o); };   // máy đặt en-US
