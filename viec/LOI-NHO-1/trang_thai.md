@@ -42,7 +42,7 @@ Việc THƯỜNG (phiếu) → không chờ duyệt. `ke_hoach.md` viết 21.12;
 ## Bảng chỗ vá → đột biến (`viec/LOI-NHO-1/dot_bien.py`)
 | Chỗ vá | Đột biến |
 |---|---|
-| A MaGhep.jsx nhịp chờ ghép (hạn 10 phút từ lần bấm mở / đóng — vòng 1) | BV-A-NHIP · VS-A-NHIP-CHAM · VS-A-CHI-KHI-MO · BV-A-BAM-DONG · BV-A-MENU · VS-A-BO-SO-MAY · VS-A-LUON-HOI · VS-A-HOI-MAI · VS-A-KHONG-HAN · VS-A-MO-VO-HAN · VS-A-HAN-NGAN · BV-A-DON |
+| A MaGhep.jsx nhịp chờ ghép (hạn 10 phút từ lần MỞ khung — vòng 1) | BV-A-NHIP · VS-A-NHIP-CHAM · VS-A-CHI-KHI-MO · BV-A-MO-HAN · VS-A-MO-HAN-MENU · VS-A-BO-SO-MAY · VS-A-LUON-HOI · VS-A-HOI-MAI · VS-A-KHONG-HAN · VS-A-MO-VO-HAN · VS-A-HAN-NGAN · BV-A-DON |
 | B hoaDon.js chữ + đọc chữ cũ | BV-B-MAC-DINH · BV-B-DOC-CU · VS-B-DOC-RONG · BV-B-NHAN · BV-B-MAU |
 | B InvoicePreview / BanHangMoi / orders.js | BV-B-XEM-TRUOC · BV-B-GIO · BV-B-JSX · BV-B-LOI-QUAY |
 | C hàm chung (quầy) | BV-C-ORDERS · VS-C-HAM-RIENG · BV-C-API · BV-C-VI-NHAP |
@@ -221,7 +221,7 @@ BÀI HỌC:
 | Lỗi 4 — Ảnh hưởng thiếu bill App | thêm dòng `dongHoaDon.js` vào bảng Ảnh hưởng | B8 (máy chủ thật, `dongHoaDonKhach` với Cài đặt chữ cũ) |
 | Lỗi 5 — lỗ B4 | quét thêm chữ JSX sau khi bỏ chuỗi + biểu thức `{…}`; "Flash" đứng riêng | B4 · BV-B-JSX |
 | Lỗi 6 — hồ sơ | thêm `## Phát hiện`, `## Câu hỏi`, `## Thử tay`, kết quả cổng (bước 11.4) | — |
-| Nghi ngờ — khung mở hỏi mãi | hạn hỏi mau 10 phút tính từ lần bấm mở / đóng cuối, áp cả khi khung MỞ (`choGhep = choDen > 0 && (mo \|\| soMay === 0)`); menu Thêm cũng đặt hạn | A11 · VS-A-MO-VO-HAN · BV-A-MENU |
+| Nghi ngờ — khung mở hỏi mãi | hạn hỏi mau 10 phút tính từ lần MỞ khung (một effect `[mo, moKhi]` — phủ cả nút lẫn menu Thêm), áp cả khi khung MỞ (`choGhep = choDen > 0 && (mo \|\| soMay === 0)`); nút bấm trở lại đúng mã gốc | A11 · VS-A-MO-VO-HAN · BV-A-MO-HAN · VS-A-MO-HAN-MENU |
 | Nghi ngờ — hai vị từ trần | màn KHÔNG tự đọc Cài đặt nữa: `GET /rewards/mau` trả `tran_diem` = `tranTang` (cùng hàm cổng chặn — cả mặc định 100 khi chưa cài, cả giá trị lạ '50.0') | E4 · E8 · BV-E-MAY-CHU · VS-E-VI-TU-RIENG · VS-E-TRAN-CUNG |
 | Nghi ngờ — chú thích "(ly, hũ…)" | sửa thành "đơn vị lưu ở dòng bán (pos_order_items.unit)" | — |
 | Nghi ngờ — hạn chép tay HAN_MA_PHUT | quầy không đọc được hằng máy chủ; chú thích ghi rõ nguồn `server/utils/manKhach.js` → Phát hiện | — |

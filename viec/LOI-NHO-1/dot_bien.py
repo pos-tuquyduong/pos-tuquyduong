@@ -20,7 +20,7 @@ B = 'thu_LOINHO1.js'
 NHIP = 'const h = setInterval(() => { if (Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);'
 CHO = 'const choGhep = choDen > 0 && (mo || soMay === 0);'
 THAN = 'if (Date.now() > choDen) setChoDen(0); else lamMoi();'
-BAM = 'const bamNut = () => { setChoDen(Date.now() + CHO_GHEP_MS); if (!mo) lamMoi(); setMo(!mo); };'
+MO_HAN = 'useEffect(() => { if (mo) setChoDen(Date.now() + CHO_GHEP_MS); }, [mo, moKhi]);'
 DOC_TRAN = 'setTran(Number.isInteger(r.tran_diem) ? r.tran_diem : null);'
 VUOT = "const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;"
 RW, DM, WL = 'server/routes/rewards.js', 'server/routes/damages.js', 'server/routes/wallets.js'
@@ -31,8 +31,8 @@ DOT_BIEN = [
   ('BV-A-NHIP', [(MG, NHIP, 'const h = 0;', 1)], r'✗ A1 ', B),                                          # bỏ nhịp hỏi mau
   ('VS-A-NHIP-CHAM', [(MG, 'const NHIP_CHO_GHEP_MS = 4000;', 'const NHIP_CHO_GHEP_MS = 6000;', 1)], r'✗ (A1|A10) ', B),   # nhịp > 5 s
   ('VS-A-CHI-KHI-MO', [(MG, CHO, 'const choGhep = choDen > 0 && mo;', 1)], r'✗ (A2|A6) ', B),          # đóng khung là thôi hỏi
-  ('BV-A-BAM-DONG', [(MG, BAM, 'const bamNut = () => { if (!mo) lamMoi(); setMo(!mo); };', 1)], r'✗ (A1|A2|A6) ', B),   # bấm không đặt hạn chờ
-  ('BV-A-MENU', [(MG, 'setMo(true); setChoDen(Date.now() + CHO_GHEP_MS); lamMoi();', 'setMo(true); lamMoi();', 1)], r'✗ A10 ', B),   # menu Thêm mở khung không đặt hạn
+  ('BV-A-MO-HAN', [(MG, MO_HAN, '', 1)], r'✗ (A1|A10|A11) ', B),   # mở khung (nút / menu Thêm) không đặt hạn
+  ('VS-A-MO-HAN-MENU', [(MG, MO_HAN, 'useEffect(() => { if (mo && !moKhi) setChoDen(Date.now() + CHO_GHEP_MS); }, [mo, moKhi]);', 1)], r'✗ A10 ', B),   # quên đường menu Thêm
   ('VS-A-BO-SO-MAY', [(MG, CHO, 'const choGhep = choDen > 0;', 1)], r'✗ A5 ', B),                      # đã ghép vẫn hỏi mau sau khi đóng
   ('VS-A-LUON-HOI', [(MG, CHO, 'const choGhep = true;', 1)], r'✗ A5 ', B),   # bỏ cổng: thân nhịp vẫn thôi khi choDen = 0 (A4/A7 không thấy) — đã ghép mà đóng khung thì hỏi mau (A5)
   ('VS-A-HOI-MAI', [(MG, CHO, 'const choGhep = true;', 1), (MG, THAN, 'lamMoi();', 1)], r'✗ (A4|A7) ', B),   # hỏi mau mọi lúc
