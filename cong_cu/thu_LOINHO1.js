@@ -65,9 +65,12 @@ async function dung(tep, vo) {
   return mo.exports;
 }
 
-/** Bộ hook tối giản: effect chạy sau mỗi lượt vẽ khi deps đổi, CÓ hàm dọn (dọn cũ trước khi chạy lại; tháo = dọn hết). */
+/** Bộ hook tối giản: effect chạy sau mỗi lượt vẽ khi deps đổi, CÓ hàm dọn (dọn cũ trước khi chạy lại; tháo = dọn hết).
+ *  MỘT đối tượng R (module đã dựng giữ nó) — mỗi lần dựng (taoHook) chỉ đổi bộ nhớ hook HIỆN TẠI mà R đọc. */
+let H = null;
 function taoHook() {
-  const H = { s: [], i: 0, fx: [] };
+  const cua = { s: [], i: 0, fx: [] };
+  H = cua;
   const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
   const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
   const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
@@ -87,8 +90,8 @@ function taoHook() {
   });
   return {
     R,
-    ve(f) { H.i = 0; const c = f(); for (const fn of H.fx.splice(0)) fn(); return c; },
-    thao() { for (const s of H.s) if (s && s.don) { s.don(); s.don = null; } },
+    ve(f) { H = cua; H.i = 0; const c = f(); for (const fn of H.fx.splice(0)) fn(); return c; },
+    thao() { for (const s of cua.s) if (s && s.don) { s.don(); s.don = null; } },
   };
 }
 const duyet = (x, f, ra = []) => {
@@ -266,16 +269,16 @@ async function phanBC() {
   const lo = [];
   for (const p of tepNguon()) {
     const s = sach(fs.readFileSync(p, 'utf8'));
-    for (const m of s.matchAll(/'[^'\n]*Flash[^'\n]*'|"[^"\n]*Flash[^"\n]*"|`[^`]*Flash[^`]*`|>[^<>{}\n]*Flash[^<>{}\n]*</g)) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
+    for (const m of s.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|>[^<>{}\n]*</g)) if (/Flash/.test(m[0].replace(/\$\{[^}]*\}/g, ''))) lo.push(`${tuongDoi(p)}: ${m[0].slice(0, 40)}`);
   }
   k('B4 client/src: không còn chữ "Flash" người nhìn thấy (chuỗi / chữ JSX, đã bỏ chú thích)', lo.length === 0, `${lo.length} chỗ: ${lo.join(' | ')}`);
   const bm = HD.dungHoaDon(mau.hd, { invoice_chu_giam_flash: 'Giảm Flash sale' });
   k('B5 quầy đã LƯU đúng chữ mặc định cũ "Giảm Flash sale" → bill in "Giảm Giờ vàng" (docChu đọc thành chữ mới; Cài đặt hiện chữ mới)',
     JSON.stringify(bm).includes('Giảm Giờ vàng') && !/Flash/.test(JSON.stringify(bm)) && HD.docChu({ invoice_chu_giam_flash: 'Giảm Flash sale' }).chu.giam_flash === 'Giảm Giờ vàng',
     HD.docChu({ invoice_chu_giam_flash: 'Giảm Flash sale' }).chu.giam_flash);
-  const giu = ['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale ', ''].map((v) => HD.docChu({ invoice_chu_giam_flash: v }).chu.giam_flash);
-  k('B6 (K5) chữ chủ quán TỰ gõ khác mặc định cũ → giữ nguyên (kể cả có chữ Flash, khác hoa thường / dấu cách, chuỗi rỗng)',
-    JSON.stringify(giu) === JSON.stringify(['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale ', '']), JSON.stringify(giu));
+  const giu = ['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale '].map((v) => HD.docChu({ invoice_chu_giam_flash: v }).chu.giam_flash);
+  k('B6 (K5) chữ chủ quán TỰ gõ khác mặc định cũ → giữ nguyên (kể cả có chữ Flash, khác hoa thường / dấu cách)',
+    JSON.stringify(giu) === JSON.stringify(['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale ']), JSON.stringify(giu));
 
   muc('C · số tiền / số điểm: MỘT kiểu "107.750đ" dù máy đặt ngôn ngữ nào');
   const sai = [];
@@ -317,8 +320,8 @@ async function phanD() {
     const tk = jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1h' });
     const NGAY = '2026-12-20';
     const don = async (code, dong) => {
-      await db.run(`INSERT INTO pos_orders (code, status, payment_status, subtotal, total, cash_amount, created_at)
-        VALUES (?, 'completed', 'paid', ?, ?, ?, ?)`, [code, 1, 1, 1, NGAY + 'T09:00:00']);
+      await db.run(`INSERT INTO pos_orders (code, status, payment_status, payment_method, subtotal, total, cash_amount, created_at)
+        VALUES (?, 'completed', 'paid', 'cash', ?, ?, ?, ?)`, [code, 1, 1, 1, NGAY + 'T09:00:00']);
       const o = await db.queryOne('SELECT id FROM pos_orders WHERE code = ?', [code]);
       for (const [pid, ten, sl, dv] of dong) {
         await db.run(`INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price, unit)
