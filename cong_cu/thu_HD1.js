@@ -676,8 +676,11 @@ async function phanA(P) {
   if (P) {
     const nguon = fs.readFileSync(path.join(MAY_CHU, 'database.js'), 'utf8');
     const seed = Object.fromEntries([...nguon.matchAll(/\['invoice_chu_(\w+)', '((?:[^'\\]|\\.)*)'\]/g)].map((x) => [x[1], x[2]]));
-    const lech = Object.keys(P.CHU_MAC_DINH).filter((kh) => !['ten_quan', 'dia_chi'].includes(kh) && seed[kh] !== P.CHU_MAC_DINH[kh]);
-    k('E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*)', lech.length === 0 && !('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
+    // LOI-NHO-1 B: so chữ seed HIỆN RA (qua docChu) — seed giam_flash cũ 'Giảm Flash sale' ở database.js (ngoài Phạm vi) được docChu đổi sang chữ mới
+    const hien = (kh) => P.docChu({ [`invoice_chu_${kh}`]: seed[kh] }).chu[kh];
+    const lech = Object.keys(P.CHU_MAC_DINH).filter((kh) => !['ten_quan', 'dia_chi'].includes(kh) && (seed[kh] === undefined || hien(kh) !== P.CHU_MAC_DINH[kh]));
+    k('E6 khoá seed invoice_chu_* ở database.js hiện ra đúng CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*)', lech.length === 0 && !('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
+    k('E6b (LOI-NHO-1 B) seed dòng giảm giờ vàng hiện "Giảm Giờ vàng" trên bill, không còn chữ Flash', hien('giam_flash') === 'Giảm Giờ vàng', `seed ${seed.giam_flash} → ${hien('giam_flash')}`);
   }
 
   const src = (f) => fs.readFileSync(path.join(GOC, f), 'utf8');
