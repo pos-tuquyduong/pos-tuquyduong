@@ -256,8 +256,8 @@ async function phanA() {
       await x.tien(600000 - 60000 + 10000);   // tới 10:10, khung vẫn mở
       const t = x.gio();
       await x.tien(100000);                   // 10:10 → 11:50 (nhịp 4 phút ở 8:00 và 12:00 — ngoài khoảng)
-      k('A11 đã ghép, khung để MỞ: phút đầu hỏi mau (≥ 10 lần) · quá 10 phút thì thôi: 10:10 → 11:50 không hỏi, khung vẫn hiện mã',
-        dau >= 10 && x.hoi(t, t + 100000) === 0 && /123456/.test(x.chu()), `phút đầu ${dau} lần · sau 10 phút ${x.hoi(t, t + 100000)} lần`);
+      k('A11 đã ghép, khung để MỞ: phút đầu hỏi mau (≥ 10 lần) · quá 10 phút thì thôi: 10:10 → 11:50 không hỏi, chỉ còn nhịp 4 phút, khung vẫn hiện mã',
+        dau >= 10 && x.hoi(t, t + 100000) === 0 && x.nhip() === 1 && /123456/.test(x.chu()), `phút đầu ${dau} lần · sau 10 phút ${x.hoi(t, t + 100000)} lần · ${x.nhip()} nhịp`);
       x.thao();
     }
   } finally {

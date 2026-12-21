@@ -17,23 +17,28 @@ OD, RP, RJ, TK = 'server/routes/orders.js', 'server/routes/reports.js', 'client/
 OJ, AP, VK = 'client/src/pages/Orders.jsx', 'client/src/utils/api.js', 'client/src/components/ViKhach.jsx'
 B = 'thu_LOINHO1.js'
 
-NHIP = 'const h = setInterval(() => { if (!mo && Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);'
-CHO = 'const choGhep = mo || (soMay === 0 && choDen > 0);'
-DOC_TRAN = "api.get(`/settings/${KHOA_TRAN}`).then((r) => { const v = Number(r?.data?.value); if (song && Number.isInteger(v) && v > 0) setTran(v); },\n      () => {});"
+NHIP = 'const h = setInterval(() => { if (Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);'
+CHO = 'const choGhep = choDen > 0 && (mo || soMay === 0);'
+THAN = 'if (Date.now() > choDen) setChoDen(0); else lamMoi();'
+BAM = 'const bamNut = () => { setChoDen(Date.now() + CHO_GHEP_MS); if (!mo) lamMoi(); setMo(!mo); };'
+DOC_TRAN = 'setTran(Number.isInteger(r.tran_diem) ? r.tran_diem : null);'
 VUOT = "const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;"
+RW, DM, WL = 'server/routes/rewards.js', 'server/routes/damages.js', 'server/routes/wallets.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
   # ── A · MaGhep.jsx: nhịp chờ ghép ──
   ('BV-A-NHIP', [(MG, NHIP, 'const h = 0;', 1)], r'✗ A1 ', B),                                          # bỏ nhịp hỏi mau
   ('VS-A-NHIP-CHAM', [(MG, 'const NHIP_CHO_GHEP_MS = 4000;', 'const NHIP_CHO_GHEP_MS = 6000;', 1)], r'✗ (A1|A10) ', B),   # nhịp > 5 s
-  ('VS-A-CHI-KHI-MO', [(MG, CHO, 'const choGhep = mo;', 1)], r'✗ (A2|A6) ', B),                        # đóng khung là thôi hỏi
-  ('BV-A-BAM-DONG', [(MG, 'if (mo) setChoDen(Date.now() + CHO_GHEP_SAU_DONG_MS); else lamMoi();', 'if (!mo) lamMoi();', 1)], r'✗ (A2|A6) ', B),
-  ('VS-A-BO-SO-MAY', [(MG, CHO, 'const choGhep = mo || choDen > 0;', 1)], r'✗ A5 ', B),                # đã ghép vẫn hỏi mau sau khi đóng
-  ('VS-A-LUON-HOI', [(MG, CHO, 'const choGhep = true;', 1)], r'✗ A5 ', B),   # bỏ vế "chưa ghép": thân nhịp vẫn thôi khi choDen = 0 (A4/A7 không thấy) — đã ghép mà đóng khung thì hỏi mau (A5)
-  ('VS-A-HOI-MAI', [(MG, CHO, 'const choGhep = true;', 1), (MG, 'if (!mo && Date.now() > choDen) setChoDen(0); else lamMoi();', 'lamMoi();', 1)], r'✗ (A4|A7) ', B),   # hỏi mau mọi lúc
-  ('VS-A-KHONG-HAN', [(MG, 'if (!mo && Date.now() > choDen) setChoDen(0); else lamMoi();', 'lamMoi();', 1)], r'✗ A6 ', B),   # không thôi sau hạn mã
-  ('VS-A-HAN-NGAN', [(MG, 'const CHO_GHEP_SAU_DONG_MS = 10 * 60 * 1000;', 'const CHO_GHEP_SAU_DONG_MS = 10 * 1000;', 1)], r'✗ A2 ', B),
+  ('VS-A-CHI-KHI-MO', [(MG, CHO, 'const choGhep = choDen > 0 && mo;', 1)], r'✗ (A2|A6) ', B),          # đóng khung là thôi hỏi
+  ('BV-A-BAM-DONG', [(MG, BAM, 'const bamNut = () => { if (!mo) lamMoi(); setMo(!mo); };', 1)], r'✗ (A1|A2|A6) ', B),   # bấm không đặt hạn chờ
+  ('BV-A-MENU', [(MG, 'setMo(true); setChoDen(Date.now() + CHO_GHEP_MS); lamMoi();', 'setMo(true); lamMoi();', 1)], r'✗ A10 ', B),   # menu Thêm mở khung không đặt hạn
+  ('VS-A-BO-SO-MAY', [(MG, CHO, 'const choGhep = choDen > 0;', 1)], r'✗ A5 ', B),                      # đã ghép vẫn hỏi mau sau khi đóng
+  ('VS-A-LUON-HOI', [(MG, CHO, 'const choGhep = true;', 1)], r'✗ A5 ', B),   # bỏ cổng: thân nhịp vẫn thôi khi choDen = 0 (A4/A7 không thấy) — đã ghép mà đóng khung thì hỏi mau (A5)
+  ('VS-A-HOI-MAI', [(MG, CHO, 'const choGhep = true;', 1), (MG, THAN, 'lamMoi();', 1)], r'✗ (A4|A7) ', B),   # hỏi mau mọi lúc
+  ('VS-A-KHONG-HAN', [(MG, THAN, 'lamMoi();', 1)], r'✗ (A6|A11) ', B),   # không thôi sau hạn mã
+  ('VS-A-MO-VO-HAN', [(MG, CHO, 'const choGhep = mo || (choDen > 0 && soMay === 0);', 1)], r'✗ A11 ', B),   # khung để mở → hỏi mau mãi (bản vòng 0)
+  ('VS-A-HAN-NGAN', [(MG, 'const CHO_GHEP_MS = 10 * 60 * 1000;', 'const CHO_GHEP_MS = 10 * 1000;', 1)], r'✗ A2 ', B),
   ('BV-A-DON', [(MG, 'return () => clearInterval(h);\n  }, [choGhep', 'return undefined;\n  }, [choGhep', 1)], r'✗ (A3|A3b) ', B),   # rò setInterval
   # ── B · chữ "Giờ vàng" ──
   ('BV-B-MAC-DINH', [(HD, "giam_flash: 'Giảm Giờ vàng', giam_ma:", "giam_flash: 'Giảm Flash sale', giam_ma:", 1)], r'✗ (B1|B2) ', B),
@@ -43,26 +48,31 @@ DOT_BIEN = [
   ('BV-B-MAU', [(HD, "nhan: 'Đơn Giờ vàng'", "nhan: 'Đơn Flash'", 1)], r'✗ (B3|B4) ', B),
   ('BV-B-XEM-TRUOC', [(IP, '>⚡ Giờ vàng</div>', '>⚡ Flash</div>', 1)], r'✗ B4 ', B),
   ('BV-B-GIO', [(BH, '<span>Giảm Giờ vàng</span>', '<span>Giảm Flash</span>', 1)], r'✗ B4 ', B),
+  ('BV-B-JSX', [(BH, '<span>Giảm Giờ vàng</span>', '<span>Giảm Flash {1}</span>', 1)], r'✗ B4 ', B),   # chữ JSX cạnh biểu thức (soát vòng 1)
   ('BV-B-LOI-QUAY', [(OD, "' — đang áp dụng Giờ vàng, vui lòng", "' — đang áp dụng Flash sale, vui lòng", 1)], r'✗ B7 ', B),
   # ── C · một kiểu số tiền ──
   ('BV-C-ORDERS', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';", 1)], r'✗ (C1|C3) ', B),
   ('VS-C-HAM-RIENG', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString('vi-VN') + 'đ';", 1)], r'✗ C3 ', B),   # đúng chữ nhưng hàm thứ hai
   ('BV-C-API', [(AP, '` Số dư: ${dinhDangTien(soDu)}.`', '` Số dư: ${Number(soDu).toLocaleString()}đ.`', 1)], r'✗ (C1|C3) ', B),
   ('BV-C-VI-NHAP', [(VK, '`= ${tien(parseInt(nhap.amount || 0))}`', '`= ${parseInt(nhap.amount || 0).toLocaleString()}đ`', 1)], r'✗ (C1|C3) ', B),
+  ('BV-C-MAY-CHU', [(DM, "finalRefund.toLocaleString('vi-VN')}đ vào số dư khách", "finalRefund.toLocaleString()}đ vào số dư khách", 1)], r'✗ C4 ', B),
+  ('VS-C-MAY-CHU-MAY', [(WL, "r.khaDung.toLocaleString('vi-VN')", 'r.khaDung.toLocaleString(undefined)', 1)], r'✗ C4 ', B),   # ngôn ngữ theo máy
   # ── D · đơn vị món ──
   ('BV-D-UNIT', [(RP, '        MIN(oi.unit) as unit,', '', 1)], r'✗ D1 ', B),
   ('VS-D-UNIT-CUNG', [(RP, '        MIN(oi.unit) as unit,', "        'ly' as unit,", 1)], r'✗ D1 ', B),   # đơn vị viết cứng
   ('VS-D-TUI-MAC-DINH', [(RJ, "{p.unit || 'phần'}", "{p.unit || 'túi'}", 1)], r'✗ (D2|D3) ', B),
   ('BV-D-GOI', [(RJ, '{pkgStats.con} phần</div>', '{pkgStats.con} túi</div>', 1)], r'✗ D2 ', B),
   # ── E · trần tặng điểm ──
-  ('BV-E-DOC', [(TK, DOC_TRAN, '', 1)], r'✗ (E1|E4) ', B),
+  ('BV-E-DOC', [(TK, DOC_TRAN, '', 1)], r'✗ (E1|E5) ', B),
+  ('VS-E-TRAN-CUNG', [(TK, DOC_TRAN, 'setTran(50);', 1)], r'✗ E7 ', B),   # trần viết cứng, không theo Cài đặt
+  ('BV-E-MAY-CHU', [(RW, ',\n      tran_diem: await tranTang({ queryOne })', '', 1)], r'✗ E8 ', B),
+  ('VS-E-VI-TU-RIENG', [(RW, 'tran_diem: await tranTang({ queryOne })', "tran_diem: Number((await queryOne(\"SELECT value FROM pos_settings WHERE key = 'tang_tay_diem_toi_da'\"))?.value) || 100", 1)], r'✗ E8 ', B),   # vị từ thứ hai
   ('BV-E-KHOA-NUT', [(TK, 'disabled={dang || !cach || vuotTran}>', 'disabled={dang || !cach}>', 1)], r'✗ (E1|E5) ', B),
   ('BV-E-GUI', [(TK, '    if (vuotTran) return;\n', '', 1)], r'✗ (E1|E5) ', B),   # Enter vẫn mở PIN / gửi duyệt
   ('BV-E-CHU', [(TK, '<LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${tran} điểm (Cài đặt › Điểm thưởng)`} />', '', 1)], r'✗ (E1|E5) ', B),
   ('VS-E-BANG-TRAN', [(TK, VUOT, "const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) >= tran;", 1)], r'✗ E2 ', B),
   ('VS-E-VOUCHER', [(TK, VUOT, "const vuotTran = tran != null && Number(nhap.so_diem) > tran;", 1)], r'✗ E6 ', B),
-  ('VS-E-DOC-LOI-KHOA', [(TK, '      () => {});', '      () => setTran(0));', 1)], r'✗ E3 ', B),   # đọc hỏng mà khoá oan
-  ('VS-E-KHOA-KHAC', [(TK, "const KHOA_TRAN = 'tang_tay_diem_toi_da';", "const KHOA_TRAN = 'tang_tay_toi_da';", 1)], r'✗ (E1|E4) ', B),
+  ('VS-E-DOC-LOI-KHOA', [(TK, "(e) => baoLoiTu('tải mẫu voucher', e));", "(e) => { setTran(0); baoLoiTu('tải mẫu voucher', e); });", 1)], r'✗ E3 ', B),   # đọc hỏng mà khoá oan
 ]
 
 
