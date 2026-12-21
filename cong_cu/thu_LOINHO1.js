@@ -280,6 +280,10 @@ async function phanBC() {
   const giu = ['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale '].map((v) => HD.docChu({ invoice_chu_giam_flash: v }).chu.giam_flash);
   k('B6 (K5) chữ chủ quán TỰ gõ khác mặc định cũ → giữ nguyên (kể cả có chữ Flash, khác hoa thường / dấu cách)',
     JSON.stringify(giu) === JSON.stringify(['KM giờ trưa', 'Giảm Flash 20%', 'giảm flash sale', 'Giảm Flash sale ']), JSON.stringify(giu));
+  const od = fs.readFileSync(path.join(MAY_CHU, 'routes', 'orders.js'), 'utf8');
+  k('B7 máy chủ: câu lỗi lệch tổng tiền ở quầy (chỉ quầy thấy — App nhận câu rút gọn "không khớp tổng") ghi "đang áp dụng Giờ vàng", không còn "áp dụng Flash sale"',
+    od.includes("' — đang áp dụng Giờ vàng, vui lòng tải lại giỏ hàng rồi thử lại.'") && !/áp dụng Flash sale/.test(od) && od.includes('không khớp tổng đơn hàng thật'),
+    (od.match(/đang áp dụng [^,]*/) || [''])[0]);
 
   muc('C · số tiền / số điểm: MỘT kiểu "107.750đ" dù máy đặt ngôn ngữ nào');
   const sai = [];
@@ -293,9 +297,15 @@ async function phanBC() {
   let c2;
   try { c2 = [HD.dinhDangTien(107750), HD.dinhDangTien(1234567), HD.dinhDangTien(0), HD.dinhDangTien(-5000)]; } finally { Number.prototype.toLocaleString = goc; }
   k('C2 máy đặt en-US: hàm chung dinhDangTien(107750) = "107.750đ" (1.234.567đ · 0đ · −5.000đ)', JSON.stringify(c2) === JSON.stringify(['107.750đ', '1.234.567đ', '0đ', '−5.000đ']), JSON.stringify(c2));
-  const TEP_C = ['pages/Orders.jsx', 'pages/Refunds.jsx', 'pages/Customers.jsx', 'pages/DiscountCodes.jsx', 'pages/Reports.jsx', 'pages/Settings.jsx', 'components/ViKhach.jsx', 'utils/api.js'];
-  const khong = TEP_C.filter((f) => !/import\s*\{[^}]*\bdinhDangTien\b[^}]*\}\s*from\s*['"]\.{1,2}\/(utils\/)?hoaDon(\.js)?['"]/.test(sach(DOC(f))));
-  k('C3 tám file từng gọi toLocaleString() dùng LẠI dinhDangTien của utils/hoaDon.js (không viết hàm thứ hai)', khong.length === 0, khong.join(', '));
+  // mỗi file: import từ utils/hoaDon + ĐÚNG chỗ từng tự định dạng nay là hàm chung (biến cũ gán thẳng dinhDangTien / gọi thẳng) — không còn hàm "+ 'đ'" riêng
+  const TEP_C = { 'pages/Orders.jsx': /const formatPrice = dinhDangTien;/, 'pages/Refunds.jsx': /const formatPrice = dinhDangTien;/,
+    'pages/Customers.jsx': /const formatMoney = dinhDangTien;/, 'pages/DiscountCodes.jsx': /const formatPrice = dinhDangTien;/,
+    'pages/Reports.jsx': /const formatPrice = dinhDangTien;/, 'pages/Settings.jsx': /\{dinhDangTien\(pkg\.price\)\}/,
+    'components/ViKhach.jsx': /const tien = dinhDangTien;[\s\S]*\$\{tien\(so\)\}[\s\S]*\$\{tien\(r\.balance\)\}[\s\S]*\$\{tien\(parseInt\(nhap\.amount/,
+    'utils/api.js': /Số dư: \$\{dinhDangTien\(soDu\)\}/ };
+  const khong = Object.entries(TEP_C).filter(([f, mau]) => { const s = sach(DOC(f));
+    return !/import\s*\{[^}]*\bdinhDangTien\b[^}]*\}\s*from\s*['"]\.{1,2}\/(utils\/)?hoaDon(\.js)?['"]/.test(s) || !mau.test(s); }).map(([f]) => f);
+  k('C3 tám file từng gọi toLocaleString() dùng LẠI dinhDangTien của utils/hoaDon.js ở đúng chỗ đó (không viết hàm thứ hai)', khong.length === 0, khong.join(', '));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
