@@ -383,7 +383,7 @@ async function phanE() {
       nut: () => duyet(cay, (e) => e.type === 'button' && e.props.type === 'submit')[0],
       gui: async () => { duyet(cay, (e) => e.type === 'form')[0].props.onSubmit({ preventDefault() {} }); await lai(); },
       pinMo: () => !!duyet(cay, (e) => typeof e.type === 'function' && e.type.name === 'HoiPin')[0]?.props.mo,
-      chu: () => chuCay(cay),
+      chu: () => chuCay(cay) + duyet(cay, (e) => typeof e.type === 'function' && e.type.name === 'LoiO').map((e) => e.props.loi || '').join(''),   // LoiO: chữ đỏ dưới ô (thành phần con không bung)
       thao: () => h.thao(),
     };
   };
