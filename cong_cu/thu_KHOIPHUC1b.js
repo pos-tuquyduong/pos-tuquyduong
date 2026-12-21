@@ -210,6 +210,22 @@ async function main() {
   // CK cũ: màn chỉ hiện ở kỳ tháng 1 — khôi phục kiểm toàn sổ, không lọc kỳ
   L.CK = L.CK_CU; await caChan('R2b', 'CK', 'CK chưa khớp ngày 05.01 (cũ)');
   L.CK = L.CK_VUOT; await caChan('R2c', 'CK', 'CK phiên ghi tiền 2 lần vượt khoản thật (đơn + cộng ví)');
+  // R2x (GOP-DOISOAT-XULY-1): dòng CK chủ quán đã bấm "Đã xử lý" → kiểm sổ khôi phục (lechToanSo) xếp nhóm da_xu_ly, KHÔNG ĐỎ — CÙNG vị từ với màn
+  // Đối soát (chủ quán chốt: một vị từ cho mọi nơi đọc nhóm ĐỎ). Gọi thẳng lechToanSo trên A vì sổ đã xử lý không đi theo tệp (BANG_KHONG_KHOI_PHUC).
+  {
+    const sk = Number((await A.db.run('INSERT INTO pos_payos_su_kien (khoa, ma_payos, so_tien, ket_qua, ly_do, luc) VALUES (?, ?, ?, ?, ?, ?)',
+      ['p:9091', 9091, 50000, 'chua_khop', 'số tiền lệch (thử)', t('12:20:00')])).lastInsertRowid);
+    const so1 = await A.doiSoat.lechToanSo(A.db.query);
+    const xl = Number((await A.db.run("INSERT INTO pos_tien_ve_xu_ly (su_kien_id, hanh_dong, cach, ghi_chu, nguoi, luc) VALUES (?, 'xu_ly', 'hoan_ngoai_may', 'đã hoàn ngoài máy (thử)', 'chu', ?)",
+      [sk, t('12:30:00')])).lastInsertRowid);
+    const so2 = await A.doiSoat.lechToanSo(A.db.query);
+    await A.db.run('DELETE FROM pos_tien_ve_xu_ly WHERE id = ?', [xl]);
+    await A.db.run('DELETE FROM pos_payos_su_kien WHERE id = ?', [sk]);
+    const ck = (s, n) => (s[n] || []).filter((l) => l.bat_bien === 'CK').length;
+    k('R2x CK chưa khớp: kiểm sổ khôi phục ĐỎ 1 dòng; chủ quán đánh dấu "Đã xử lý" → kiểm sổ 0 dòng CK ĐỎ, 1 dòng ở nhóm đã xử lý (cùng vị từ màn Đối soát)',
+      ck(so1, 'do') === 1 && ck(so2, 'do') === 0 && ck(so2, 'da_xu_ly') === 1,
+      `trước: đỏ ${ck(so1, 'do')} · sau đánh dấu: đỏ ${ck(so2, 'do')} · đã xử lý ${ck(so2, 'da_xu_ly')}`);
+  }
   await caChan('R6', 'SO', 'SO số hoá đơn trống không lý do (Đối soát ngày)');
   // R6b (soát vòng 1): SO dời từ khối kỳ ngày sang danh sách chung — mỗi kỳ hiện ĐÚNG một dòng (không đếm hai lần ở kỳ ngày, có ở tuần / tháng)
   await L.SO.lam();

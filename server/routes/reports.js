@@ -14,6 +14,7 @@ const { query, queryOne } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getToday } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
+const { ghiXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1
 const { sqlDonNap, ID_NAP_TU } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền vẫn ở ngày bán, phần hoàn trừ ở NGÀY HOÀN
@@ -452,6 +453,20 @@ router.post('/doi-soat/ghi', authenticate, checkPermission('view_reports'), asyn
   try {
     const id = await doiSoat.ghiMoi(req.body, req.user.username);
     res.status(201).json({ success: true, data: { id } });
+  } catch (err) {
+    loiDoiSoat(res, err);
+  }
+});
+
+/**
+ * DOISOAT-XULY-1 — POST /api/pos/reports/doi-soat/xu-ly { su_kien_id, hanh_dong: 'xu_ly' | 'mo_lai', cach, ghi_chu, pin }: đánh dấu / mở lại một dòng
+ * tiền về không tạo được đơn. Quyền Chỉnh số dư + PIN chủ quán (Q1); chỉ ghi nhận (utils/tienVeDaXuLy.js).
+ */
+router.post('/doi-soat/xu-ly', authenticate, checkPermission('adjust_balance'), async (req, res) => {
+  try {
+    const kq = await ghiXuLy(req.body, req.user.username);
+    if (kq.loi) return res.status(kq.loi[0]).json({ error: kq.loi[2], code: kq.loi[1] });
+    res.status(201).json({ success: true, data: { id: kq.id } });
   } catch (err) {
     loiDoiSoat(res, err);
   }
