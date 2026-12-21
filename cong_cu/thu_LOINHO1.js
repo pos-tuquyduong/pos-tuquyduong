@@ -392,11 +392,14 @@ async function phanD() {
     const of = await db.queryOne("SELECT * FROM pos_orders WHERE code = 'LN1-F'");
     await db.run(`INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price, unit)
       VALUES (?, 9001, 'M9001', 'Trà sen', 1, 10000, 10000, 'ly')`, [of.id]);
+    // quầy thật: chữ gieo sẵn cũ (database.js) đã nằm trong Cài đặt — kho thử có thể chưa gieo, nên GHI hẳn vào (không thử nhầm chữ mặc định)
+    await db.run("DELETE FROM pos_settings WHERE key = 'invoice_chu_giam_flash'");
+    await db.run("INSERT INTO pos_settings (key, value) VALUES ('invoice_chu_giam_flash', 'Giảm Flash sale')");
     const seedCu = (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'invoice_chu_giam_flash'"))?.value;
     const bill = JSON.stringify(await require(path.join(MAY_CHU, 'utils', 'dongHoaDon.js')).dongHoaDonKhach(of));
     noiLai();
     k('B8 bill App KH (dongHoaDonKhach — cùng hàm dựng bill quầy), Cài đặt còn chữ gieo sẵn cũ → dòng "Giảm Giờ vàng", không chữ "Flash"',
-      bill.includes('Giảm Giờ vàng') && !/Flash/.test(bill), `seed: ${seedCu} · ${(bill.match(/[^"]*Giảm[^"]*/g) || []).join(' | ')}`);
+      seedCu === 'Giảm Flash sale' && bill.includes('Giảm Giờ vàng') && !/Flash/.test(bill), `Cài đặt: ${seedCu} · ${(bill.match(/[^"]*Giảm[^"]*/g) || []).join(' | ')}`);
   } catch (e) {
     noiLai();
     k('D1 máy chủ GET /reports/daily chạy được', false, 'ném: ' + (e && e.message));
