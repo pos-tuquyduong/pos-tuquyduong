@@ -1234,14 +1234,6 @@ export default function Settings() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', opacity: 0.55 }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>Món trị liệu nhân đôi ×2</div>
-                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Để sau — bật khi có app</div>
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--phu)', background: 'var(--kem)', padding: '4px 10px', borderRadius: 6 }}>Chưa bật</span>
-              </div>
-
               {hasPermission('manage_settings') && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>   {/* QUYEN-RA-1 Q5: lưu qua PUT /settings */}
                 <button className="btn btn-primary" onClick={saveLoyalty} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}

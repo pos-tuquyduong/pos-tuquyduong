@@ -1236,6 +1236,7 @@ async function seedDefaultData() {
       ['invoice_chu_diem_doi', 'Đổi quà'],
       ['invoice_chu_diem_cong', 'Cộng đơn này'],
       ['invoice_chu_diem_co', 'Điểm hiện có'],
+      ['invoice_chu_nhan_he_so', '×{he_so}'],   // DIEM-HESO-3: nhãn cạnh tên món có hệ số điểm > 1
       ['invoice_chu_ma_diem', 'MÃ NHẬN ĐIỂM +{diem} điểm'],   // LAM-TRON-1b: giờ hết hạn in dòng riêng dưới mã (quầy)
       ['invoice_chu_ma_uu_dai', 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)'],
       ['invoice_chu_cam_on', 'Cảm ơn {ten_khach}!'],
@@ -1276,8 +1277,7 @@ async function seedDefaultData() {
   }
 
   // ─── LOY-1: cấu hình điểm thưởng (idempotent — INSERT OR IGNORE, chạy cả trên DB đã có) ───
-  // Chỉ seed 3 key v1 THỰC ĐỌC. Các key để dành (therapy_multiplier, earn_base, tiers_enabled)
-  // seed sau, đúng lúc GĐ3/LOY-4 nối tới — tránh cấu hình chưa ai đọc.
+  // Chỉ seed key THỰC ĐỌC — tránh cấu hình chưa ai đọc. (DIEM-HESO-3: món nhân điểm cài ở Kho › Món + đợt nhân điểm, không còn khoá "trị liệu ×2".)
   const loyaltyDefaults = [
     ['loyalty_enabled', 'true'],              // bật/tắt cả hệ điểm
     ['loyalty_earn_per_amount', '10000'],     // mỗi 10.000đ = 1 điểm
