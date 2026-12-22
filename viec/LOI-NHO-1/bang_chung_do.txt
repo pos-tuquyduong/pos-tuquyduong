@@ -66,8 +66,37 @@ lệnh: node cong_cu/thu_CHONGTRUNG1.js → CHONG-TRUNG-1: 52 đạt · 5 hỏng
   ✗ V3 chỉnh: ... ô VÀNG đúng câu ...   ✗ V5 nạp bình thường → báo xanh "Đã nạp 10.000đ … Số dư mới: 10.000đ" — Đã nạp 10,000đ cho Thử V
   ✗ V4 đền: ... ô VÀNG đúng câu (số dư ví khách 25.000) ...
 
+== Làm tiếp 22.12 — Câu hỏi 1 duyệt (3 câu máy chủ "Giờ vàng", hợp đồng v66) ==
+Gốc = 3c117dea (commit PHIEU đầu tiên — chỉ đổi viec/; code = gốc): server + cong_cu + client/src + HOP_DONG_API_KH.md + viec/{GIOVANG-1,TANG-TAY-1,DIEM-HESO-2,DIEM-HESO-3}
+(git archive ra nháp); chép bài BẢN MỚI vào rồi chạy trong nháp.
+lệnh: node cong_cu/thu_LOINHO1.js (bản 7585907b — bản cuối) → 15 đạt · 25 hỏng
+  ✗ A1 A2 A6 A10 A11 · B1 B2 B3 B4 B5 B7 B8 B9 B10 B11 B13 · C1 C3 C4 · D1 D2 D3 · E1 E5 E8
+  mới đỏ: ✗ B9 server/ còn chữ "flash" người thấy (3 chỗ: orders.js 871, 1638; nhanDiem.js) · ✗ B10 câu voucher % (2 câu) · ✗ B11 hợp đồng PHIEN_BAN: 65, câu cũ
+          · ✗ B13 tinhDiemNhanMa {"status":400,"code":"DON_FLASH_KHONG_DIEM","error":"Đơn có giảm Flash sale không được cộng điểm."}
+  ✓ B12 (K5 — câu ~871 qua LY_DO_NGAN thật vẫn ra "vì mã giảm giá không còn dùng được": luồng phải KHÔNG đổi)
+Trên HEAD trước khi vá 3 câu (7585907b): 36 đạt · 4 hỏng (B9 B10 B11 B13) · sau vá (a32f250b): 40 đạt · 0 hỏng.
+
+Bài cũ đổi vì hành vi chủ quán duyệt đổi (LUAT §6.7/6.8 — bài sửa thường; bản mới commit 1f8a14ab chạy trên gốc 3c117dea trong nháp):
+lệnh: node cong_cu/thu_GIOVANG1.js → 66 đạt · 1 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 66 (… + v66 LOI-NHO-1 ghép sau) …  — PHIEN_BAN: 65
+lệnh: node cong_cu/thu_TANGTAY1.js → 56 đạt · 1 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 66 (… + v66 LOI-NHO-1 ghép sau), có giá trị mới quan_tang …
+lệnh: node cong_cu/thu_DIEMHESO2.js → 42 đạt · 1 hỏng
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 66 (DIEM-HESO-3 v65, LOI-NHO-1 v66 tăng sau v64) …  — PHIEN_BAN: 65
+lệnh: node cong_cu/thu_DIEMHESO3.js → 92 đạt · 1 hỏng
+  ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 66 (LOI-NHO-1 tăng sau v65) …  — PHIEN_BAN: 65
+lệnh: node cong_cu/thu_VOUCHER2.js → VOUCHER-2: 194 đạt · 1 hỏng
+  ✗ V3-7e giờ flash: voucher % chưa chọn → mờ "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %" …
+(lần chạy đầu GIOVANG1 còn đỏ thêm C26 vì nháp thiếu viec/GIOVANG-1/TRA_LOI_POS_GIOVANG1.md — chép thư mục gốc vào rồi chạy lại: chỉ C24 đỏ như trên)
+thu_HOPDONG_KH.js không đổi: trên a32f250b 225 đạt · 0 hỏng (v61b so câu nhanDiem.js với Ghi chú v61 — câu mới khớp).
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_LOINHO1.js: 35
+SỐ CA cong_cu/thu_LOINHO1.js: 40
 SỐ CA cong_cu/thu_KENH1b.js: 109
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_VOUCHER2.js: 195

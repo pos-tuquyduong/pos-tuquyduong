@@ -20,6 +20,7 @@ Việc THƯỜNG (phiếu) → không chờ duyệt. `ke_hoach.md` viết 21.12;
 | C | 10 lời gọi `toLocaleString()` → `dinhDangTien` | Orders, Refunds, Customers, DiscountCodes, Reports, Settings, ViKhach, api.js (cauDaGhi ← TangKhach, ViKhach, Orders, HopHoan). `dinhDangTien` đã dùng ở hoaDon (tờ in) — không đổi hàm. **Bổ sung soát vòng 1:** 13 lời gọi máy chủ không truyền ngôn ngữ (orders.js ×6, damages.js ×3, wallets.js, refunds.js, discount-codes.js ×2) → `toLocaleString('vi-VN')` (quy ước sẵn của máy chủ). Câu đơn App: App chỉ nhận câu rút gọn `lyDoNgan` (donApp.js) — khớp theo cụm chữ, không theo số; HOP_DONG không trích câu nào trong 13 câu |
 | D | `reports.js` GET /daily top_products thêm cột `unit`; `Reports.jsx` 269 · 414 · 445 | chỉ màn Báo cáo đọc `top_products` (grep client/src). Thêm trường, không đổi trường cũ |
 | E | ~~`TangKhach.jsx` đọc `GET /settings/tang_tay_diem_toi_da`~~ → **soát vòng 1:** `GET /rewards/mau` (cửa hộp Tặng vốn gọi) trả thêm `tran_diem` = `tranTang` (viec/tangTay.js — CÙNG hàm cổng chặn VUOT_TRAN, gồm mặc định 100) | `GET /rewards/mau` ← TangKhach, Cài đặt › Mẫu voucher (MauVoucher.jsx), Giới thiệu (GioiThieu.jsx) — chỉ THÊM trường cấp trên, `data` giữ nguyên. Không mở khoá Cài đặt nào cho nhân viên. Máy chủ VẪN chặn |
+| B (Câu 1, 22.12) | chữ 3 câu: `orders.js` ~871 (không mã), ~1638 `VOUCHER_PHAN_TRAM_FLASH`, `nhanDiem.js` ~31 `DON_FLASH_KHONG_DIEM`; `HOP_DONG_API_KH.md` câu chép + `PHIEN_BAN` 66 (dòng đầu + `"phien_ban"`) + nhật ký v66 | ~871 ← POST /orders (quầy) + đường tạo đơn chung của App (`donApp.js` `LY_DO_NGAN` phân loại theo chữ "voucher" → giữ chữ, ca B12). ~1638 ← `xetMotVoucher` → báo giá quầy, chip voucher (`ChipVoucher.jsx`), màn khách (`manKhach.js`), App (`voucher_loi[].error`, `vouchers_xet[].ly_do`). nhanDiem ← `/nhan-diem`, `/nhap-ma-bill`, bill (`hoaDon.js` máy chủ). Mã lỗi KHÔNG đổi → nơi so `code` chạy nguyên; client không so chữ. Bài khoá `PHIEN_BAN: 65`: 4 (phiếu kể 3); `thu_HOPDONG_KH.js` v61b so câu nhanDiem ↔ Ghi chú v61 |
 
 ## Soát kế hoạch (agent phụ chỉ đọc, 4 câu) — đã xử lý
 - Phạm vi / Cấm: không vượt. Cách ngắn hơn: không đáng kể (B một bảng 1 khoá — giữ bảng để thêm khoá sau khỏi viết lại).
@@ -50,11 +51,15 @@ Việc THƯỜNG (phiếu) → không chờ duyệt. `ke_hoach.md` viết 21.12;
 | D reports.js / Reports.jsx | BV-D-UNIT · VS-D-UNIT-CUNG · VS-D-TUI-MAC-DINH · BV-D-GOI |
 | E TangKhach.jsx | BV-E-DOC · VS-E-TRAN-CUNG · BV-E-KHOA-NUT · BV-E-GUI · BV-E-CHU · VS-E-BANG-TRAN · VS-E-VOUCHER · VS-E-DOC-LOI-KHOA |
 | E rewards.js `tran_diem` = tranTang (vòng 1) | BV-E-MAY-CHU · VS-E-VI-TU-RIENG |
+| B (Câu 1, 22.12) 3 câu máy chủ, giữ mã | BV-B-CAU-871 · BV-B-CAU-1638 · BV-B-CAU-DIEM · VS-B-DOI-MA-VOUCHER · VS-B-DOI-MA-DIEM · VS-B-871-MAT-VOUCHER |
+| B (Câu 1, 22.12) hợp đồng v66 | BV-B-HOP-DONG-CAU · VS-B-PHIEN-BAN-MOT-CHO · VS-B-NHAT-KY |
 
 Kết quả `python3 viec/LOI-NHO-1/dot_bien.py` (21.12, chạy một mình): đối chứng XANH 31/31 · lần 1: 33 đột biến · BẮT 32 · LẠC 1 (VS-A-LUON-HOI đỏ ở A5,
 không ở A4/A7 như mẫu ghi trước — thân nhịp vẫn thôi khi `choDen = 0`, nên chỉ "đã ghép rồi đóng khung" lộ ra; truy nguyên trước, sửa mẫu sau — K2).
 Sửa mẫu sang `✗ A5`, thêm VS-A-HOI-MAI (gỡ cả cổng lẫn hạn → hỏi mau mọi lúc) để A4/A7 có đột biến riêng. Chạy lại hai tên: BẮT 2 (A5 · A4 A5 A6 A7 A8).
 **Tổng: 34 đột biến · BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0.**
+Làm tiếp 22.12 (Câu 1): 9 tên mới — lần 1 BẮT 8 · HỎNG 1 (BV-B-HOP-DONG-CAU khớp 2 lần: dòng nhật ký v66 cũng chép câu → neo thêm `` `DON_FLASH_KHONG_DIEM` " ``), chạy lại: BẮT.
+Chạy TRỌN `python3 viec/LOI-NHO-1/dot_bien.py` (cây ngay trước commit a32f250b — cùng code; sau đó chỉ chỉnh tên trường trong dòng nhật ký v66, không đụng neo nào): **đối chứng XANH 40/40 · 50 đột biến · BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0.**
 
 ## Bước 6 — kiểm (21.12)
 - `npm test` lần 1 (cây đã vá): PASS 240 · FAIL 5 · CẢNH BÁO 2. Truy nguyên từng bài:
@@ -240,6 +245,8 @@ Khung C4 lần đầu đỏ oan 3 chỗ `toLocaleString('sv-SE', { timeZone })` 
 Khung B8 lần đầu xanh oan trên mã mới vì kho thử chưa gieo chữ cũ (`seed: undefined` khi chạy trên gốc) → ghi hẳn chữ cũ vào Cài đặt + vế `seedCu === 'Giảm Flash sale'` (K3).
 
 ## Câu hỏi
+**Câu 1 — ĐÃ TRẢ LỜI 22.12 08:21 (phiếu ff6e04e1): chủ quán đồng ý thêm `HOP_DONG_API_KH.md` vào Phạm vi, đổi 3 câu sang "Giờ vàng", PHIEN_BAN 66 → máy đã làm
+(a32f250b, mục "Làm tiếp 22.12").** Nguyên văn câu hỏi giữ dưới đây.
 **Câu 1 — ba câu báo của máy chủ còn chữ "flash sale" (nghiệm thu B; cần mở Phạm vi, máy KHÔNG tự sửa).**
 Ba câu dưới đây vừa hiện ở quầy / màn khách, vừa đi ra App KH qua cổng `/api/kh`. Phiếu cấm đổi `/api/kh`, và hợp đồng App (`HOP_DONG_API_KH.md`, ngoài Phạm vi) chép
 nguyên văn câu thứ ba, nên sửa chữ là phải sửa cả hợp đồng + tăng `PHIEN_BAN` (luật LUAT_XAY_APP §2).
@@ -272,6 +279,11 @@ Cách khác (không đề xuất): quầy và màn khách tự đổi chữ theo
    - Để lần chạm sau.
 7. Kho trên máy mây là kho nông, nên `thu_BH2.js` G1, `thu_SAOLUUDEM1.js` B3, `thu_NDAPI1.js` A2 đỏ oan cho tới khi chạy `git fetch --unshallow`. Khung đang đóng băng → ghi lại, làm sau.
 8. `server/routes/orders.js:871`: lỗi không có `code` (luật mã lỗi dùng chung).
+10. `HOP_DONG_API_KH.md` còn chữ "Flash" / "Flash Sale" trong VĂN MÔ TẢ cho người làm App (vd dòng ~89, ~98 "Đơn Flash Sale", ~817 "giảm hạng + Flash"), không phải câu
+    khách thấy. Phần duyệt chỉ cho "sửa đúng dòng chép câu" → giữ nguyên; chat sửa lúc gộp nếu muốn đồng bộ tên.
+11. `cong_cu/thu_CKNOIDUNG1.js` L14 dùng câu cũ "Đang flash sale — …" làm ĐẦU VÀO cố định cho lý do ngắn (không đọc code, vẫn xanh). Ca B12 đã chạy câu MỚI qua
+    `LY_DO_NGAN` thật. Đổi câu trong L14 là "bài thử cũ sửa" (xanh trên gốc) → không tự làm.
+12. Phiếu kể 3 bài khoá `PHIEN_BAN: 65`, grep thấy 4 (`thu_DIEMHESO3.js` A2) — đã sửa cả 4 (cùng loại, LUAT §6.7/6.8).
 
 ## Thử tay (1–3 thao tác mỗi lỗi, trên điện thoại / máy quầy thật)
 - **A.**
