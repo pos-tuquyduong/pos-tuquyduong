@@ -43,12 +43,12 @@ Số là **số nguyên đồng**. Mọi phép % làm tròn tới 1đ, nửa lê
 4. Đơn nào có `lech_that`: máy chủ POS đang trả số KHÁC trọng tài ở chỗ đó, và việc sửa nằm bên POS (phiếu SUA-TIEN-1). Bài phía App ghi ca đó là
    "chờ POS sửa": App vẽ đúng số máy chủ thì vẫn lệch trọng tài. Không sửa App cho khớp trọng tài khi máy chủ chưa đổi.
 
-## Lệch thật đã biết lúc xuất gói (22.12)
+## Lệch đã thấy lúc xuất gói (22.12)
 
 - **P3:** `chi_tiet_don.don.mon[].thanh_tien` là giá GỐC (chưa giảm hạng / Giờ vàng / đợt). Tiền món sau giảm chỉ có ở `hoa_don[]`.
 - **P4:** tiền món của dòng có hạng lệch 1–2đ, vì máy chủ làm tròn giá từng LY, trọng tài làm tròn theo DÒNG.
-- **P15:** đợt % lệch 1–2đ, vì máy chủ làm tròn GIÁ ly, trọng tài làm tròn số GIẢM.
-- **P16:** dòng món trên bill trong Giờ vàng in giá GỐC (106.000đ thay vì 90.700đ), trong khi tổng đã đúng.
-- **P17:** `bao_gia.diem_du_kien` tính cả phần quà chào mừng (10 điểm thay vì 8).
+- **P15 (CHỜ chủ quán chốt, câu C1 — chưa phải lỗi chắc):** đợt % lệch 1–2đ, vì máy chủ làm tròn GIÁ ly, trọng tài làm tròn số GIẢM.
+- **P16 (CHỜ chốt, câu C4):** dòng món trên bill trong Giờ vàng in giá GỐC (106.000đ thay vì 90.700đ), kèm một dòng "Giảm Giờ vàng" riêng; tổng đúng.
+- **P17 (CHỜ chốt, câu C5):** `bao_gia.diem_du_kien` tính lúc chưa biết khách trả bằng gì, nên gồm cả phần quà chào mừng (10 điểm, cộng thật 8).
 
 Chi tiết từng lệch: `viec/KHOP-TIEN-1/trang_thai.md`, mục Phát hiện.

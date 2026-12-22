@@ -113,7 +113,9 @@ DOT_BIEN = [
   ('VS-MAN-KHACH-CAM-ON-THU', [(MK, 'const c = { so_tien: tienMatThu(p),', 'const c = { so_tien: tienMatThu(p) + 1000,', 1)], r'màn khách cảm ơn', NHANH),
   ('VS-MAN-KHACH-DANG-THU-TONG', [(MK, "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong,", "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong + 1000,", 1)],
    r'· Tổng phải trả · .*màn khách đang thu', NHANH),
-  ('VS-THUC-THU-LECH', [(RP, 'thuc_thu: vao.tien_mat + vao.chuyen_khoan,', 'thuc_thu: vao.tien_mat + vao.chuyen_khoan + 1,', 1)], r'· Thực thu \(Đối soát\) · ', NHANH),
+  # thực thu = doiSoat.soSach: quên cộng phần làm tròn tiền mặt (đột biến hằng số +1 trên tổng ngày triệt tiêu trong hiệu sau − trước → SỐNG, đã thay)
+  ('VS-THUC-THU-BO-LAM-TRON', [('server/utils/doiSoat.js', "const cot = cach === 'cash' ? 'cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount';",
+   "const cot = cach === 'cash' ? 'cash_amount' : 'transfer_amount';", 1)], r'· Thực thu \(Đối soát\) · ', NHANH),
   ('BV-BAT-BUOC-TAT', [(SO, 'for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {', 'for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 ', BAI),
   ('VS-CHAN-BAT-KY-LOI', [(SO, "(typeof m === 'string' ? loi?.code === m :", "(typeof m === 'string' ? !!loi :", 1)], r'✗ K10 ', BAI),
   ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),
