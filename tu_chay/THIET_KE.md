@@ -777,6 +777,10 @@ Chi tiết, phương án loại, câu trả lời của chủ quán (Q1–Q5): `
      nhánh việc"); `npm ci`; mỗi bài thử mới/sửa chạy trên `git archive` của gốc phải ĐỎ — xanh, quá giờ, thiếu
      thư viện đều KHÔNG tính — và chạy trên code PR phải XANH (A11; vòng soát 1: file `thu_*.js` luôn đỏ từng làm cổng
      xanh, vì `npm test` chỉ chạy bài thử được ghi tên trong bộ kiểm); `lenh_bai_thu` + `lenh_kiem_day_du` (A13).
+     KHUNG-GIO-2 (22.12.2026): lệnh bài thử `X` mà cấu hình có `X --day-du` thì KHÔNG chạy trùng (`npm test` = `scripts.test` ở head,
+     không pretest / posttest) — bộ kiểm khoá "`--day-du` chỉ THÊM phép" (danh sách trắng dòng dùng cờ). Mỗi lệnh A13 trần
+     `TRAN_LENH_A13_GIAY` = 1800 s (đo `--day-du` chạy riêng ~1.000 s); quá trần → lý do "quá trần N s"; mỗi lệnh ghi một dòng
+     `· A13 \`<lệnh>\`: M s / trần N s`.
    - `cau_hinh.json` và `nguoi_gac.js` lấy ở thư mục của `cong.js` = checkout của `main` (BASE) — PR bỏ
      `TIEN_DO_*.json` khỏi `file_cam` của chính nó vẫn bị chặn (A10b).
 2. **Vì sao `pull_request_target`** (docs.github.com, mục Events that trigger workflows — máy mây không vào được
@@ -788,7 +792,8 @@ Chi tiết, phương án loại, câu trả lời của chủ quán (Q1–Q5): `
    - `permissions: contents: read`, không `secrets.`, `persist-credentials: false`, không cache
      (`package-manager-cache: false`), action chính chủ ghim SHA 40 ký tự: `actions/checkout` v7.0.1
      `3d3c42e5aac5ba805825da76410c181273ba90b1`, `actions/setup-node` v7.0.0 `820762786026740c76f36085b0efc47a31fe5020`
-     (cả hai `using: node24`, đọc `action.yml` tại SHA). Node 22, `ubuntu-24.04`, `timeout-minutes: 20` (job `cong`) / `30` (job `cong-chay` — KHUNG-GIO-1, chủ quán cho phép 07.12.2026: bộ bài thử chạy 19–20+ phút).
+     (cả hai `using: node24`, đọc `action.yml` tại SHA). Node 22, `ubuntu-24.04`, `timeout-minutes: 20` (job `cong`) / `45` (job `cong-chay` — KHUNG-GIO-1, chủ quán cho phép 07.12.2026: bộ bài thử chạy 19–20+ phút → 30;
+     KHUNG-GIO-2, chủ quán đồng ý 22.12.2026: = trần một lệnh A13 1800 s + 15 phút cho `npm ci`, `cai_dat`, bài thử A11 → 45; `thu_cong.js` Q3 khoá cả hai).
    - `${{ }}` chỉ trong `with:`/`env:`, không trong `run:` (tên nhánh do PR đặt). `npm ci` nằm TRONG `cong.js`, không
      là bước riêng (script `postinstall` sẽ ghi được `$GITHUB_ENV`/`$GITHUB_PATH` cho bước sau); tiến trình con
      không nhận biến `GITHUB_*`, `ACTIONS_*`, `CLAUDE*`.
