@@ -1,0 +1,91 @@
+# QUYEN-THEM-1 — Trao quyền thêm cho từng quản lý (chỉ chủ quán thấy) + PIN duyệt riêng cho mọi quản lý
+
+<!-- Chat POS bàn 52 soạn 22.12.2026. Chủ quán duyệt hành vi qua bản chạy thử https://claude.ai/artifact/BUKu8muXNiEtJR1oQjmbEL (bản 3, "đúng màn thật").
+     Trả lời nguyên văn: "QLCC: 3A · bảng: −Cài đặt kho, thẻ nguyên liệu, hao hụt" (19:13) · "QLCC2: 1B · 2A · bảng: theo đề xuất" (19:29, kèm "Nhân viên không được biết
+     có những quyền gì chỉ có tôi là nhìn thấy") · "QLCC3: 1B (Nên có dòng nhỏ trong tài khoản của nv đó để họ biết họ được làm gì.) · 2A" + "Tốt nhất là không hiện màn
+     không phải có thông báo" (19:39).
+     Việc BẢO MẬT / PHÂN QUYỀN → **CHỜ DUYỆT KẾ HOẠCH** + Bảng tình huống lỗi. Model: **Opus**. Lần chạy đầu: đọc + `ke_hoach.md` rồi DỪNG. -->
+
+## Chủ quán đã chốt (LUẬT — không hỏi lại)
+1. **Trao quyền ĐÍCH DANH, không thêm cấp mới.** Người được trao vẫn là `manager`. Chủ quán mở Tài khoản nhân viên → bấm một quản lý → hồ sơ có mục **"★ Quyền thêm"**:
+   mỗi quyền một công tắc. Bật = người đó làm được việc đó; tắt = thu lại. Mọi lần bật / tắt ghi nhật ký (ai, lúc nào, quyền gì, bật / tắt).
+2. **Chỉ chủ quán THẤY phần trao quyền:** mục ★ Quyền thêm, nhãn "★ +N quyền" ở danh sách nhân viên, và danh sách các quyền có thể trao — chỉ hiện với `owner`.
+   Máy chủ chặn đọc / ghi danh sách trao quyền với mọi vai khác (kể cả quản lý được trao "Tạo / khoá tài khoản nhân viên").
+3. **Người được trao thấy MỘT dòng nhỏ trong tài khoản của CHÍNH mình** liệt kê đúng các việc mình được trao thêm (QLCC3 1B). Không thấy quyền của người khác,
+   không thấy danh sách các quyền chưa được trao.
+4. **Màn "Ai được làm gì" chỉ chủ quán mở được** (QLCC3 2A): bỏ khả năng xem của quản lý (ô `manage_permissions` không còn trao cho vai nào khác `owner`).
+5. **Không có quyền thì KHÔNG HIỆN** — nút, ô menu, màn, khối không có quyền thì ẩn hẳn; không hiện màn / câu "Bạn không có quyền…". (Máy chủ vẫn trả 403 khi bị gọi thẳng.)
+6. **Danh sách quyền trao được** (bảng chủ quán duyệt; tên hiển thị như cột trái). Mỗi dòng hôm nay là chỗ "chỉ chủ quán" ghi cứng trong code → kế hoạch dò ĐỦ chỗ thật
+   (grep `role === 'owner'`, `checkRole('owner')`, `CHU_QUAN`, `chiChuQuan`… ở `server/` và `client/src/`) và gán từng chỗ vào đúng một quyền:
+   | Quyền | Đề xuất bật sẵn khi trao? |
+   |---|---|
+   | Gửi thông báo cho khách (và gửi thử) | — (mọi quyền mặc định TẮT; chủ quán tự bật từng người) |
+   | Cài đặt máy in, trạm in | |
+   | Cài đặt giao việc (Việc) | |
+   | Khôi phục giá trị cài đặt cũ (nhật ký cài đặt) | |
+   | Tạo / khoá tài khoản nhân viên (KHÔNG tạo / sửa chủ quán, KHÔNG đổi vai lên chủ quán, KHÔNG trao quyền) | |
+   | Hoá đơn, đánh giá Google, nhãn "Mới" trên App | |
+   | Cài đặt kho, thẻ nguyên liệu, hao hụt | |
+   | Làm lại ly vượt hạn mức không cần duyệt | |
+   | Hoàn tiền làm thẳng, không cần duyệt — **tiền** | |
+   | Đợt giảm giá, Giờ vàng — **tiền** | |
+   | Quà chào mừng, giới thiệu bạn, trần tặng điểm — **tiền** | |
+   | Gói nạp tiền, gift card (cài + in lại phiếu) — **tiền** | |
+   | Cài đặt "bán không kiểm kho", đổi quà, thẻ & ví — **tiền** | |
+   | Hộ kinh doanh, kênh bán sàn — **tiền** | |
+   | Xoá tài khoản khách | |
+7. **Luôn CHỈ chủ quán — không trao được:** PIN chủ quán / đổi PIN chủ quán · bật / tắt Quyền thêm cho người khác · màn "Ai được làm gì" · sao lưu, khôi phục, khoá sao lưu tự
+   động · xoá dữ liệu thử (Đơn thử) · cấp / thu hồi Kim Cương (CLAUDE.md §5.6) · nạp tiền tay / chỉnh số dư ví tay.
+8. **PIN duyệt cho MỌI quản lý** (QLCC2 2A): mỗi `manager` có PIN 6 số riêng, tự đặt ở lần đầu bấm Duyệt (hộp Cần duyệt, Hoàn tiền, "Huỷ — đã hoàn tiền ngoài máy" — mọi chỗ
+   đang gọi `server/utils/xacNhanDuyet.js` `xacNhanNguoiDuyet`), thay cho gõ lại mật khẩu đăng nhập. Lưu dạng băm như PIN chủ quán; gõ sai nhiều lần khoá tạm bằng bộ đếm
+   có sẵn; quên → chủ quán "Đặt lại PIN duyệt" trong hồ sơ người đó (xoá PIN, lần Duyệt tới đặt lại). Chủ quán vẫn duyệt bằng PIN chủ quán. Nhật ký ghi ai duyệt.
+
+## Nghiệm thu
+- Máy chủ: `checkPermission` / mọi chỗ "chỉ chủ quán" (mục 6) cho qua khi `owner` HOẶC người dùng có quyền thêm tương ứng; chỗ ở mục 7 chỉ `owner`. Một hàm chung
+  (vd `server/utils/quyenThem.js` `duocLam(user, ma)`) — không rải so sánh vai (LUAT §2).
+- Trao / thu có hiệu lực ngay ở lần gọi kế tiếp (không cần đăng nhập lại); khoá tài khoản / đổi vai vẫn như cũ (tăng `phien_so`).
+- Giao diện: đúng bản chạy thử bản 3 — hồ sơ quản lý có ★ Quyền thêm (chỉ owner), nhãn ★ +N (chỉ owner), dòng nhỏ "Bạn được chủ quán giao thêm: …" trong tài khoản của
+  chính người được trao, menu chỉ hiện ô người đó làm được; màn / nút không có quyền ẩn hẳn.
+- PIN duyệt: đặt lần đầu, duyệt bằng PIN, sai → khoá tạm, chủ quán đặt lại; mật khẩu đăng nhập không còn dùng để duyệt.
+- Bài thử đỏ trên gốc → xanh; đột biến cho TỪNG vế kiểm (owner / có quyền / không quyền / quyền mục 7) bắt được (K3, KHUON_LOI bổ sung 11.11).
+- K5: owner, quản lý không được trao, nhân viên — mọi việc đang làm được hôm nay vẫn làm được y như cũ (liệt kê từng luồng, mỗi luồng một ca "phải KHÔNG bị chặn").
+- Ghi 1–3 thao tác chủ quán thử tay trên điện thoại.
+
+## Bảng tình huống lỗi phải giả lập (tối thiểu — kế hoạch thêm)
+| Tình huống | Phải đúng |
+|---|---|
+| Quản lý tự gọi API trao quyền cho chính mình / người khác | 403 |
+| Quản lý được trao "Tạo / khoá tài khoản" tạo tài khoản `owner`, đổi vai ai đó lên `owner`, hoặc đọc danh sách quyền thêm của người khác | 403 |
+| Quản lý được trao "Hoàn tiền làm thẳng" rồi bị thu lại giữa ca, thao tác tiếp | 403 ngay lần gọi sau |
+| Nhân viên (`staff`) được trao quyền bằng cách sửa yêu cầu gửi lên | không được — chỉ trao cho `manager` (hoặc kế hoạch đề xuất khác, chủ quán duyệt) |
+| Gọi thẳng API một việc mục 7 bằng tài khoản quản lý có mọi quyền thêm | 403 |
+| Quản lý chưa đặt PIN duyệt bấm Duyệt | buộc đặt PIN trước, không duyệt được bằng mật khẩu |
+| Gõ sai PIN duyệt nhiều lần | khoá tạm đúng bộ đếm; PIN chủ quán không bị ảnh hưởng |
+| Khôi phục dữ liệu từ sao lưu | quyền thêm + PIN duyệt: kế hoạch đề xuất có khôi phục hay không (tiền lệ HANG-1: không khôi phục) |
+| App KH | không đổi gì (cửa `/api/kh` không đụng) |
+
+## Phạm vi
+- viec/QUYEN-THEM-1/**
+- server/middleware/auth.js, server/utils/** (hàm quyền thêm, xacNhanDuyet.js, danhSachQuyen.js), server/routes/users.js
+- server/** chỗ "chỉ chủ quán" ghi cứng ở mục 6 (kế hoạch liệt kê đủ file:dòng)
+- server/nang_cap/NNN_quyen_them.js (số kế tiếp còn trống — 102 đã giữ cho CT-1b)
+- server/database.js (CHỈ dòng `manage_permissions` của manager/staff — mục 4)
+- client/src/pages/Settings.jsx, client/src/pages/QuanLy/**, client/src/pages/CaiDat/**, client/src/components/** (hộp Duyệt / PIN), client/src/utils/api.js, client/dist
+- cong_cu/thu_QUYENTHEM1.js, cong_cu/thu_*.js (bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8)
+
+## Ngân sách
+Kế hoạch tự ước lượng (nhiều chỗ "chỉ chủ quán" — gom về MỘT hàm). Vượt ~800 dòng code thì đề xuất tách (vd PIN duyệt sang việc riêng).
+
+## Đổi cấu trúc DB
+có — bảng / cột quyền thêm + cột PIN duyệt (băm) ở người dùng; một bước nâng cấp, chỉ THÊM.
+
+## Thư viện mới
+không
+
+## Soát bảo mật
+Bắt buộc `/soat-bao-mat` trước khi báo xong. Không lộ băm PIN, không trả danh sách quyền thêm cho vai khác owner (kể cả trong `/auth/me` của người khác).
+
+## Cấm
+- KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `HOP_DONG_API_KH.md`, `server/routes/kh/**`.
+- KHÔNG nới phép kiểm có sẵn (K8). KHÔNG đổi hành vi của owner / quản lý không được trao / nhân viên ngoài mục 4–5.
+- Chỉ push `git push -u origin viec/QUYEN-THEM-1`. Không đụng `main`, không merge, không tạo PR.
