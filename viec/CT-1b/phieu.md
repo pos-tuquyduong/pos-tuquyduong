@@ -87,3 +87,13 @@ có
 - KHÔNG gộp, KHÔNG đụng main. Không tính tiền theo số màn hình / App gửi. Không xoá / đổi tên cột DB hay trường `/api/kh` đang dùng.
 - Không đổi luật làm tròn tiền mặt, tiền thừa, Giờ vàng, giá hạng cho đơn THƯỜNG. Không thêm đường đặt đơn chương trình cho App KH.
 - Không dựng lại thứ bản mẫu đã loại (chọn bàn, popup thanh toán nhiều bước…) — sáu luật thiết kế `CLAUDE.md` §9 giữ nguyên.
+
+## Chủ quán duyệt kế hoạch 03820f6a (22.12.2026 08:21, qua chat POS bàn 52) — LUẬT
+Chủ quán: **"Duyệt CT-1b: đồng ý chia 2 phiếu, câu 1 topping miễn luôn (tính trong giá tối đa), đồng ý câu 2–15"**.
+- Chia CT-1b1 (máy chủ) / CT-1b2 (màn hình) như kế hoạch mục 1.
+- **Q1 ĐỔI:** topping gắn với món của người được miễn cũng được MIỄN; món + topping của phần miễn cộng lại tính trong **giá tối đa** (vượt → khách trả phần vượt, không giảm).
+  Topping của món người đi cùng vẫn giảm X% như món đó.
+- Q2 – Q15: đồng ý đúng đề xuất trong kế hoạch.
+
+**TẠM DỪNG — CHƯA chạy tiếp.** Cùng tin nhắn, chủ quán muốn mở rộng thành KHUÔN CHƯƠNG TRÌNH tuỳ chỉnh (thêm chương trình mới, kiểu combo giảm theo mức, công tắc cộng giá
+hạng / cộng điểm, bán tại quầy và / hoặc App, hiện trên App kèm ảnh). Chat soạn phương án, chủ quán chốt, rồi chat sửa phiếu (hoặc mở phiếu mới) trước khi máy làm CT-1b1.
