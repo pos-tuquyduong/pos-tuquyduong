@@ -101,3 +101,21 @@
 3. **Duyệt hai lượt mỗi ngày.** Chat gom việc của chủ quán thành 2 lượt: **sáng** (một danh sách dán / bấm để các máy chạy cả ngày) và
    **tối** (xem kết quả, Merge). Chuyện luật đã có cách xử lý an toàn thì máy tự xử lý, không dừng hỏi; chỉ dừng khi đụng tiền / điểm /
    ví / dữ liệu khách / bảo mật / ngoài Phạm vi, hoặc luật chưa có câu trả lời.
+
+## 9. Không làm ảnh hưởng hệ thống đang chạy (chủ quán chốt 21.12.2026 — áp cho MỌI chat và MỌI máy, POS · App KH · App iPhone)
+Quầy đang bán thật và App KH đang phục vụ khách thật: mỗi thay đổi phải CHỨNG MINH được là không làm hỏng, không xung đột, không chồng chéo với cái đang chạy.
+1. **Rà vùng ảnh hưởng TRƯỚC khi viết code.** Liệt kê mọi nơi đọc / ghi cùng thứ sắp đổi: hàm, bảng, cột, khoá Cài đặt, cửa API (`/api/kh` + cửa quầy), mã lỗi, chữ trên
+   màn hình / bill, bài thử, giả lập, sao lưu – khôi phục, Đối soát — bằng `grep` tên thật, không theo trí nhớ (K1). Ghi kết quả vào kế hoạch (việc chờ duyệt) hoặc `trang_thai.md`
+   (việc thường), mục "Ảnh hưởng": cái gì ĐỔI, cái gì PHẢI GIỮ NGUYÊN.
+2. **Không chồng chéo.** Một quy tắc — một chỗ (mục 2): trước khi thêm hàm / bảng / cột / cửa / khoá Cài đặt / nút / màn, tìm cái đã có làm cùng việc; có thì dùng lại hoặc
+   mở rộng, không làm bản thứ hai. Tên mới không trùng tên đã có mang nghĩa khác. Hai nơi cùng làm một việc là lỗi phải gom, không phải tính năng.
+3. **Không xung đột với việc đang làm song song.** Đọc các nhánh `viec/*` đang mở và PR chưa gộp (`git ls-remote`, `trang_thai.md` của chúng) xem có đụng cùng file, bảng,
+   số bước nâng cấp, `PHIEN_BAN` hợp đồng `/api/kh` không; trùng thì chọn số / tên không đụng nhau và ghi Phát hiện để chat xếp thứ tự gộp.
+4. **Giữ tương thích.** Dữ liệu cũ trên máy thật, file sao lưu cũ, App KH / App iPhone bản đang chạy, đơn và phiên thanh toán đang dở lúc nâng cấp phải chạy như trước:
+   mỗi thứ một ca "phải KHÔNG đổi" (K5). Không xoá / đổi tên trường, cột, cửa, mã lỗi đang dùng; buộc phải đổi thì giữ bản cũ song song (mục 2).
+5. **Hồi quy.** Chạy đủ `npm test -- --day-du`, giả lập quầy, `bash ban_mau_pos/chay_thu.sh` (khi đụng màn bản mẫu) và `node tu_chay/cong.js chay`. Bài CŨ đỏ là tín hiệu đã ảnh hưởng
+   thứ đang chạy — truy nguyên trước, không sửa bài cho xanh (K2, K8); chỉ sửa bài cũ theo mục 6.7 – 6.9.
+6. **Khi ghép / gộp (chat).** Xung đột lúc ghép là xung đột Ý NGHĨA, không chỉ chữ: đọc hành vi của CẢ hai bên, giữ đúng luật của cả hai việc, thêm ca khoá chỗ ghép (ĐỎ trên bản ghép
+   tự động — như R2x khi ghép DOISOAT-XULY-1 với KHOIPHUC-1b, 21.12), dựng lại `client/dist`, chạy lại bài thử của cả hai việc rồi mới mở PR. Chat chủ động gộp khi cổng
+   `cong` + `cong-chay` xanh trên đúng HEAD đã kiểm và main không đổi từ lúc kiểm (chủ quán 21.12).
+7. **Báo cáo.** Mục "ĐÃ RÀ K4" của báo cáo 7 mục ghi luôn vùng ảnh hưởng đã rà và những gì đã khẳng định KHÔNG đổi; điều chưa kiểm được ghi ở "CHƯA KIỂM".
