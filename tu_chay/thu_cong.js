@@ -294,7 +294,7 @@ function baiCong() {
   ca('A13 --day-du đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_DAYDU.md': 'x\n' }]], 'ĐỎ', { che: 'chay', chua: ['--day-du'] });
   // KHUNG-GIO-2: `npm test` = `node kiem_tra_truoc_khi_giao.js`, cấu hình có bản `--day-du` của nó → chỉ chạy bản bao trùm, MỘT lần
   ca('KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n' }]],
-    'ĐỎ', { che: 'chay', chua: ['[A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ'], khong: ['`npm test`'], soLyDo: 1 });
+    'ĐỎ', { che: 'chay', chua: ['[A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ'], khong: ['`npm test` đỏ', 'A13 `npm test`:'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 bỏ trùng có pretest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
     GOI_KHAC.replace(' --nhanh"', '", "pretest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
