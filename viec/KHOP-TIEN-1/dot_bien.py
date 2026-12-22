@@ -98,6 +98,16 @@ DOT_BIEN = [
   ('VS-BAO-CAO-HOAN-NUA', [(RP, 'const tongHoan = hoanTra.reduce((t, h) => t + Number(h.so_tien), 0);', 'const tongHoan = hoanTra.reduce((t, h) => t + Number(h.so_tien) / 2, 0);', 1)],
    r'· Báo cáo: hoàn trả · ', NHANH),
   ('VS-HUY-BO-VI', [(O, 'const viCon = Number(order.balance_amount || 0), tienMat', 'const viCon = 0, tienMat', 1)], r'huỷ .*· Tiền vào ví · ', NHANH),
+  # (bổ sung — mỗi đại lượng còn lại một đột biến riêng)
+  ('VS-QUA-KHONG-GHI', [(O, 'quaDon -= r.qua || 0;', 'quaDon -= 0;', 1)], r'· Phần quà chào mừng · ', NHANH),
+  ('VS-PHI-KHACH-GHI-SAI', [(O, 'maGhiDon?.code || null, phiKhachTra,', 'maGhiDon?.code || null, phiKhachTra + 1000,', 1)], r'· Phí giao khách trả · ', NHANH),
+  ('VS-APP-CON-LAI', [(DA, 'giu_vi: p.giu_vi, con_lai: p.con_lai', 'giu_vi: p.giu_vi, con_lai: p.con_lai + 1000', 1)], r'· Còn phải trả · .*đặt đơn App', NHANH),
+  ('VS-BILL-TONG', [(HD, 'const tongDon = so(o.total);', 'const tongDon = so(o.total) + 1000;', 1)], r'· Tổng phải trả · ', NHANH),
+  ('VS-BILL-TIEN-MON-GOC', [(HD, 'thanh_tien: (hang ?? goc) * sl,', 'thanh_tien: goc * sl,', 1)], r'· Tiền món \(sau giảm từng dòng\) · ', NHANH),
+  ('BV-VI-LE-KHONG-GHI', [(O, "if (tron?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'· Ví đổi · ', NHANH),
+  ('VS-BAO-CAO-TONG', [(RP, 'THEN total ELSE 0 END) as total_revenue', 'THEN total + 1 ELSE 0 END) as total_revenue', 1)], r'· Báo cáo: tổng bán · ', NHANH),
+  ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),
+  ('VS-BAO-CAO-CK-GAP-DOI', [(RP, 'THEN transfer_amount ELSE 0 END) as transfer_revenue', 'THEN transfer_amount * 2 ELSE 0 END) as transfer_revenue', 1)], r'· Chuyển khoản · .*báo cáo ngày', NHANH),
   # ── DAY: tổ hợp hiếm — chỉ tầng đầy đủ bắt (mã một món + hai dòng cùng món khác cỡ) ──
   ('VS-MOT-MON-CHON-LY-RE', [(IS, MOT_MON, MOT_MON.replace('price >', 'price <'), 1)], r'· Mã giảm · ', DAY),
   # chiều ngược: CÙNG đột biến, tầng nhanh phải SỐNG (đơn cố định không có hai dòng cùng món khác giá) — chứng minh chỉ tầng đầy đủ bắt
