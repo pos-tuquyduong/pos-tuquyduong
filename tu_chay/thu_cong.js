@@ -71,7 +71,9 @@ const PHIEU = ['# X — phiếu thử cổng', '', '## Mục tiêu', 'thử cổ
 const THU_HOP_LE = "require('fs').appendFileSync(process.env.THU_DAU || '/dev/null', 'x');\nconsole.log('thu: 1 đạt · 0 hỏng');\n"
   + "process.exit(require('fs').existsSync('server/moi.js') ? 0 : 1);\n";
 const KIEM_GIA = "const fs = require('fs');\nfs.appendFileSync(process.env.THU_DAU || '/dev/null', 'k');\n"
-  + "process.exit(fs.existsSync(process.argv.includes('--day-du') ? 'DO_DAYDU.md' : 'DO_TEST.md') ? 1 : 0);\n";
+  + "process.exit(fs.existsSync('DO_TEST.md') || (process.argv.includes('--day-du') && fs.existsSync('DO_DAYDU.md')) ? 1 : 0);\n";
+// KHUNG-GIO-2: như bộ kiểm thật, --day-du chạy lại mọi phép của bản nhanh (DO_TEST.md đỏ cả hai). scripts.test khác → cổng KHÔNG bỏ trùng.
+const GOI_KHAC = '{ "name": "kho-thu", "private": true, "scripts": { "test": "node kiem_tra_truoc_khi_giao.js --nhanh" } }\n';
 
 const THU_C_GOC = "process.exit(require('fs').existsSync('server/a.js') ? 0 : 1);\n";
 const pyDB = (...ten) => 'DB = [\n' + ten.map((t) => `    ('${t}', 'f', 'tim', 'thay'),\n`).join('') + ']\n';
@@ -288,8 +290,15 @@ function baiCong() {
   ca('K5 G3-HOSO: trang_thai.md khi phiếu không ghi viec/X/**', [['PHIEU: X bo dong viec', { 'viec/X/phieu.md': PHIEU.replace('- viec/X/**\n', '') }],
     ['ghi', { 'viec/X/trang_thai.md': 'VS-x\n', 'viec/X/ke_hoach.md': 'y\n' }]], 'ĐẠT', { che: 'tinh' });
   ca('A12 đổi code, không bài thử, không miễn', [['code', { 'server/a.js': 'module.exports = 3;\n' }]], 'ĐỎ', { che: 'tinh', chua: ['bài thử'] });
-  ca('A13 npm test đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n' }]], 'ĐỎ', { che: 'chay', chua: ['npm test'] });
+  ca('A13 npm test đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n', 'package.json': GOI_KHAC }]], 'ĐỎ', { che: 'chay', chua: ['`npm test` đỏ'] });
   ca('A13 --day-du đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_DAYDU.md': 'x\n' }]], 'ĐỎ', { che: 'chay', chua: ['--day-du'] });
+  // KHUNG-GIO-2: `npm test` = `node kiem_tra_truoc_khi_giao.js`, cấu hình có bản `--day-du` của nó → chỉ chạy bản bao trùm, MỘT lần
+  ca('KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n' }]],
+    'ĐỎ', { che: 'chay', chua: ['[A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ'], khong: ['`npm test`'], soLyDo: 1 });
+  ca('KHUNG-GIO-2 A13 bỏ trùng có pretest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
+    GOI_KHAC.replace(' --nhanh"', '", "pretest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
+  ca('KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần, bộ kiểm chạy MỘT lần', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv }]], 'ĐẠT',
+    { che: 'chay', chua: ['· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: ', ' s / trần 1800 s'], khong: ['A13 `npm test`'] });
   // HOC-2 A1 (AU-B1): soi đúng câu kết luận của cổng dạng-nhánh — cổng thứ hai (thiếu viec//phieu.md) cũng đỏ (K3)
   ca('A14 nhánh không dạng viec/<MÃ>', [['a', { 'README.md': 'z\n' }]], 'ĐỎ', { nhanh: 'tinh-nang/x', chua: ['không có dạng viec/<MÃ>'] });
   ca('HOC-2 A1 nhánh gần đúng viec/X/con (phiếu viec/X có thật)', [['a', { 'README.md': 'z\n' }]], 'ĐỎ',
@@ -420,7 +429,7 @@ function baiCong() {
     chac('tách chế độ: tinh ĐẠT mà KHÔNG chạy bài thử / npm test của PR', t.ok && !fs.existsSync(DAU), t.ra);
     datVe(head);
     const c = goi('chay', head);
-    chac('tách chế độ: chay có chạy bài thử + npm test (đối chứng)', c.ok && /x/.test(doc(DAU) || '') && /k/.test(doc(DAU) || ''), c.ra);
+    chac('tách chế độ: chay có chạy bài thử + bộ kiểm (đối chứng)', c.ok && /x/.test(doc(DAU) || '') && /k/.test(doc(DAU) || ''), c.ra);
   }
   // tinh đọc phiếu qua git show: sửa phiếu trên đĩa mà không commit → cổng không thấy
   if (donVi('tinh đọc phiếu bằng git show')) {
@@ -564,7 +573,8 @@ function baiCong() {
     ['A8', 'A8 tĩnh: PR nới muc_gac (matcher Bash) và sửa tay settings + bản cài cho khớp', 'tinh'],
     ['A8', 'A8 tĩnh: chỉ xoá tu_chay/cai_dat.js (cong.yml, settings giữ đúng)', 'tinh'],
     ['A8', 'A8 tĩnh: xoá tu_chay/cai_dat.sh', 'tinh'], ['A8', 'A8 tĩnh: thêm .claude/commands/la.md (không do trình cài quản)', 'tinh'],
-    ['A12', 'A12 đổi code, không bài thử, không miễn', 'tinh'], ['A13', 'A13 npm test đỏ', 'chay'], ['A14', 'A14 HEAD ≠ head', 'chay'],
+    ['A12', 'A12 đổi code, không bài thử, không miễn', 'tinh'], ['A13', 'A13 npm test đỏ', 'chay'], ['A13', 'KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do', 'chay'],
+    ['A14', 'A14 HEAD ≠ head', 'chay'],
     ['A16', 'HOC-2 A16 thêm 1 ca vào bài thử, giữ bằng chứng cũ (1 ca)', 'chay'], ['A16', 'HOC-2 A16 bài đỏ không in dòng tổng', 'chay'],
     ['A17', 'HOC-2 A17 tên đột biến M2 chưa ghi (trang_thai chỉ có M20)', 'tinh'],
     ['A18', 'HOC-2 A18 đổi server/ mà không có dot_bien.py', 'tinh'], ['A18', 'HOC-2 A18 đổi client/src/ cũng áp', 'tinh'],
@@ -575,25 +585,41 @@ function baiCong() {
     ['A20', 'TU-CHAY-10 A20 có + trang_thai thiếu dòng (tinh)', 'tinh'], ['A20', 'TU-CHAY-10 A20 có + trang_thai thiếu dòng (chay)', 'chay'],
     ['A20', 'TU-CHAY-10 A20 giá trị lạ', 'tinh'], ['A20', 'TU-CHAY-10 A20 tiêu đề lệch "## Soát Bảo Mật"', 'tinh'],
     ['A20', 'TU-CHAY-10 A20 hai tiêu đề ## Soát bảo mật (đầu không, sau có)', 'tinh']];
+  // Gọi thẳng cong() trong môi trường sạch (như cổng chạy làm tiến trình con); cong() ném → kết quả ĐỎ, không sập cả bài (TU-CHAY-6:
+  // blob ném nhầm 128)
+  const congMod = (o) => {
+    const cu = { ...process.env };
+    for (const k of Object.keys(process.env)) delete process.env[k];
+    Object.assign(process.env, envSach());
+    try { return mod.cong({ thuMuc: G, base: BASE, nhanh: 'viec/X', ...o }); }
+    catch (e) { return { ok: false, lyDo: ['cong() văng lỗi: ' + e.message], ghi: [] }; }
+    finally {
+      for (const k of Object.keys(process.env)) delete process.env[k];
+      Object.assign(process.env, cu);
+    }
+  };
   if (mod && typeof mod.cong === 'function') {
     for (const [ma, ten, cheDo] of DB) {
       if (CUA[ten] === false) continue; // ca thuộc phần khác — phần đó chạy đột biến của nó
       if (!PR[ten]) { chac(`đột biến ${ma}: thiếu ca "${ten}"`, false); continue; }
       if (ma === 'A14') datVe(BASE); else datVe(PR[ten]);
-      const env = envSach();
-      const cu = { ...process.env };
-      for (const k of Object.keys(process.env)) delete process.env[k];
-      Object.assign(process.env, env);
-      let kq;
-      try { kq = mod.cong({ cheDo, thuMuc: G, base: BASE, head: PR[ten], nhanh: 'viec/X', tat: new Set([ma]) }); }
-      catch (e) { kq = { ok: false, lyDo: ['cong() văng lỗi: ' + e.message] }; } // TU-CHAY-6: cong() ném (blob ném nhầm 128) → phép này đỏ, không sập cả bài
-      finally {
-        for (const k of Object.keys(process.env)) delete process.env[k];
-        Object.assign(process.env, cu);
-      }
+      const kq = congMod({ cheDo, head: PR[ten], tat: new Set([ma]) });
       chac(`đột biến tắt ${ma} → ca "${ten}" thành ĐẠT (bài thử bắt được kiểm ${ma})`, !!kq && kq.ok === true, kq && kq.lyDo.join(' | '));
     }
   } else chac('cong.js xuất hàm cong({ cheDo, thuMuc, base, head, nhanh, tat })', false);
+  // KHUNG-GIO-2: lệnh A13 quá trần → lý do nói rõ "quá trần N s" (bộ kiểm chỉ in lúc xong — bị giết là đầu ra rỗng). Trần nhỏ qua tham số
+  // tranA13 (CHỈ bài thử dùng, như tat); bộ kiểm giả ngủ 4 s. Gốc bỏ qua tranA13 (trần 900 s) → ĐẠT → ca đỏ.
+  if (donVi('KHUNG-GIO-2 A13 quá trần') && mod && typeof mod.cong === 'function') {
+    const head = pr([['cham', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'kiem_tra_truoc_khi_giao.js':
+      'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);\n' }]]);
+    datVe(head);
+    const kq = congMod({ cheDo: 'chay', head, tranA13: 1 });
+    const ly = kq.lyDo.join(' | ');
+    chac('KHUNG-GIO-2 A13 quá trần: ĐỎ, đúng MỘT lý do "`node kiem_tra_truoc_khi_giao.js --day-du` quá trần 1 s"', !kq.ok && kq.lyDo.length === 1
+      && ly.startsWith('[A13] `node kiem_tra_truoc_khi_giao.js --day-du` quá trần 1 s — '), ly);
+    chac('KHUNG-GIO-2 A13 quá trần: dòng thời gian "A13 … : M s / trần 1 s"',
+      (kq.ghi || []).some((g) => /^A13 `node kiem_tra_truoc_khi_giao\.js --day-du`: [1-3] s \/ trần 1 s$/.test(g)), (kq.ghi || []).join(' | '));
+  }
 
   // Dùng lại hàm của người gác (K4), lấy cấu hình + người gác từ thư mục của chính cổng (= BASE trên GitHub)
   if (donVi('cong.js dùng lại người gác, cấu hình BASE')) {
@@ -644,7 +670,7 @@ function kiemYml(t) {
   if (JSON.stringify(Object.keys(jobs)) !== '["cong","cong-chay"]') L('B4', 'đúng hai job cong, cong-chay: ' + Object.keys(jobs));
   for (const [ten, job] of Object.entries(jobs)) {
     if (!/^ {4}runs-on: ubuntu-24\.04\s*$/m.test(job)) L('Q3', ten + ': runs-on ubuntu-24.04');
-    const phut = ten === 'cong-chay' ? 30 : 20;   // KHUNG-GIO-1 (chủ quán cho phép 07.12): cong-chay chạy đủ bài thử 19–20+ phút → 30; cong (tĩnh, < 1 phút) giữ 20
+    const phut = ten === 'cong-chay' ? PHUT_CONG_CHAY : 20;   // cong (tĩnh, < 1 phút) giữ 20
     if (!new RegExp(`^ {4}timeout-minutes: ${phut}\\s*$`, 'm').test(job)) L('Q3', ten + ': timeout-minutes ' + phut);
     if (/^ {4}(if|needs|continue-on-error|strategy):/m.test(job)) L('B4', ten + ': không if / needs / continue-on-error ở mức job');
     const b = cacBuoc(job);
@@ -671,6 +697,12 @@ function kiemYml(t) {
   }
   return loi;
 }
+// KHUNG-GIO-1 (chủ quán cho phép 07.12): cong-chay 30 phút. KHUNG-GIO-2 (chủ quán đồng ý 22.12): trần MỘT lệnh A13 ở cong.js 1800 s,
+// cong-chay = trần + 15 phút (npm ci, cai_dat, bài thử A11 trên gốc + PR) — so BẰNG (hằng số tất định), đổi một thì đổi cả hai.
+const TRAN_A13 = 1800, PHUT_CONG_CHAY = 45;
+const kiemTran = (src) => [[`const TRAN_LENH_A13_GIAY = ${TRAN_A13};`, 'hằng số TRAN_LENH_A13_GIAY'],
+  ['tranA13 = TRAN_LENH_A13_GIAY', 'tham số tranA13 mặc định = hằng số'], ['{ cwd: thuMuc, timeout: tranA13 * 1000 }', 'lệnh A13 chạy với trần tranA13']]
+  .filter(([c]) => !src.includes(c)).map(([, t]) => t);
 function baiYml() {
   const t = doc(path.join(__dirname, 'cong_github.yml'));
   chac('B có tu_chay/cong_github.yml', t !== null);
@@ -692,7 +724,8 @@ function baiYml() {
     ['    runs-on: ubuntu-24.04\n', '    runs-on: ubuntu-24.04\n    if: false\n', 'B4'],
     ['  cong-chay:', '  cong-khac:', 'B4'],
     [/ {6}- name: Chặn PR từ fork[\s\S]*?(?= {6}- name:)/, '', 'A15'],
-    ['runs-on: ubuntu-24.04', 'runs-on: ubuntu-latest', 'Q3'], ['timeout-minutes: 20', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 30', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 30', 'timeout-minutes: 20', 'Q3'],
+    ['runs-on: ubuntu-24.04', 'runs-on: ubuntu-latest', 'Q3'], ['timeout-minutes: 20', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 45', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 45', 'timeout-minutes: 20', 'Q3'],
+    ['timeout-minutes: 45', 'timeout-minutes: 30', 'Q3'],
     ['node-version: 22', 'node-version: 20', 'Q3'],
     ['"$NHANH"', '"${{ github.event.pull_request.head.ref }}"', 'B-CHEN|B2'],
   ];
@@ -701,6 +734,14 @@ function baiYml() {
     const l = kiemYml(d);
     chac(`B6 đột biến ${String(tim).slice(0, 40)} → ${String(thay).slice(0, 30)} bị bắt (${ma})`, d !== t
       && l.some((x) => ma.split('|').includes(x.split(' ')[0])), d === t ? 'đột biến không đổi gì' : l.join(' | '));
+  }
+  // KHUNG-GIO-2: trần A13 trong cong.js (giá trị + chỗ dùng) — đột biến đưa trần cũ / số viết thẳng trở lại phải bị bắt
+  const sc = doc(CONG) || '';
+  chac(`KHUNG-GIO-2 trần A13: cong.js TRAN_LENH_A13_GIAY = ${TRAN_A13}, là mặc định của tranA13, lệnh A13 chạy với nó`, kiemTran(sc).length === 0, kiemTran(sc).join(' | '));
+  for (const [tim, thay] of [[`TRAN_LENH_A13_GIAY = ${TRAN_A13};`, 'TRAN_LENH_A13_GIAY = 900;'], ['timeout: tranA13 * 1000 }', 'timeout: 900000 }'],
+    ['tranA13 = TRAN_LENH_A13_GIAY', 'tranA13 = 900']]) {
+    const d = sc.replace(tim, thay);
+    chac(`KHUNG-GIO-2 trần A13: đột biến ${tim} → ${thay} bị bắt`, d !== sc && kiemTran(d).length === 1, d === sc ? 'đột biến không đổi gì' : kiemTran(d).join(' | '));
   }
   // A15 chạy thật: bước chặn fork của từng job
   for (const [ten, job] of Object.entries(khoiJob(t))) {

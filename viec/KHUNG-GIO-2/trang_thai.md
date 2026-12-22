@@ -72,3 +72,12 @@ Phiên sau (sau khi phiếu sửa): áp bản soạn → bước 4 (thu_cong.js 
   `lyDoThoat(r, ms)` ở việc sau.
 - `thu_gia_lap.js` 94,1 s khi chạy `--day-du` riêng — sát mốc cảnh báo 96 s (80 % hạn 120 s). Theo luật: báo chủ quán, KHÔNG nới.
 - Máy mây mở từ kho nông → 3 bài cần lịch sử git đỏ oan ở `npm test` (xem bước 1). Người gác chỉ cho `--unshallow` khi lệch hai phía.
+
+## Làm tiếp (tiep) — 22.12.2026
+- Bước 1: nhánh `viec/KHUNG-GIO-2`, cây sạch; hook mở phiên kéo 2fbdc769 → 18e9118e; fetch: HEAD `18e9118e` · FETCH_HEAD `18e9118e` (bằng nhau).
+  ```
+  18e9118e PHIEU: KHUNG-GIO-2 — Phạm vi mỗi file một dòng + nghiệm thu PR đầu tiên sau gộp (chat trả lời Câu hỏi 1–2)
+  2fbdc769 KHUNG-GIO-2: đo A13 (npm test 898 s, --day-du 1064 s) + kế hoạch + bản soạn; Câu hỏi: Phạm vi phiếu ghi nhiều file trên một dòng
+  59c9b26d PHIEU: KHUNG-GIO-2 — chat POS bàn 52 soạn 22.12 (chủ quán duyệt hướng: KHOP 1B / 7 đồng ý)
+  ```
+- Câu hỏi 1–2 đã được chat trả lời trong phiếu (mục "Chat sửa phiếu 22.12"). Áp bản soạn `ban_nhap.diff` theo từng bước 4 → 5.
