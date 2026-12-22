@@ -91,7 +91,7 @@ lệnh: node cong_cu/thu_VOUCHER2.js → VOUCHER-2: 194 đạt · 1 hỏng
 thu_HOPDONG_KH.js không đổi: trên a32f250b 225 đạt · 0 hỏng (v61b so câu nhanDiem.js với Ghi chú v61 — câu mới khớp).
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_LOINHO1.js: 40
+SỐ CA cong_cu/thu_LOINHO1.js: 44
 SỐ CA cong_cu/thu_KENH1b.js: 109
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
@@ -99,4 +99,18 @@ SỐ CA cong_cu/thu_GIOVANG1.js: 67
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_DIEMHESO3.js: 93
-SỐ CA cong_cu/thu_VOUCHER2.js: 195
+SỐ CA cong_cu/thu_VOUCHER2.js: 196
+
+== Soát vòng 2 (22.12) — bài đổi chạy lại trên GỐC 3c117dea (cây nháp goc, chép bài bản HEAD 412cfc79 vào goc/cong_cu) ==
+cd goc && node cong_cu/thu_LOINHO1.js → 15 đạt · 29 hỏng (ca mới đỏ: C5 C6 C7 B12 — S1 tự thử hàm sach của bài nên xanh trên gốc, đúng ý)
+  ✗ C5 client/src: số điểm hiện ra ("{…} điểm" / "${…} điểm") đều qua dinhDangSo …
+  ✗ C6 Khác…  (Khách › thẻ khách: ô "Điểm" hiện dinhDangSo(kh.points))
+  ✗ C7 dinhDangSo: 1.250 · −1.250 · 0 · 999 · 1.234.567 · 0; bill …   (gốc không có hàm dinhDangSo)
+  ✗ B12 (K5) câu voucher % lúc Giờ vàng (POST /orders) …   (gốc donApp.js chưa xuất lyDoNgan)
+cd goc && node cong_cu/thu_VOUCHER2.js → 194 đạt · 2 hỏng
+  ✗ H3-GV mã chung % lúc Giờ vàng → ma_giam_loi { MA_KHONG_AP_DUNG, "Đang Giờ vàng — …" }  — {"code":"MA_KHONG_AP_DUNG","error":"Đang flash sale — …"}
+  ✗ V3-7e giờ flash: voucher % chưa chọn → mờ "Đang Giờ vàng — …"
+Trên HEAD trước vá vòng 2 (b6d8b17c, bài mới + code cũ): thu_LOINHO1 40 đạt · 4 hỏng (C5 13 chỗ, C6, C7, B12).
+Trên HEAD sau vá: thu_LOINHO1 44 đạt · 0 hỏng · thu_VOUCHER2 196 đạt · 0 hỏng.
+Bài cũ đọc file client vừa sửa, chạy trên HEAD: DOIDIEM1 65/0 · DIEMHESO3 93/0 · KHODONVI2 128/0 · DONTHU2 142/0 · TANGTAY1 57/0 · HD1 161/0 ·
+  DOIQUATAT1 28/0 · BAO1a 110/0 · KHSDT1 95/0. GIAMDOT1 77·14 — đỏ SẴN trên gốc (74·17), không do việc này (Phát hiện 14).

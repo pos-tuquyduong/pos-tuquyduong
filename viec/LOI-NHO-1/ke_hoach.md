@@ -99,3 +99,12 @@ A7 · A8 · A9 · A10 · B6 · E2 (đúng trần) · E3 (không đọc được 
   đơn Giờ vàng vẫn 0 điểm, voucher % vẫn bị chặn (chỉ đổi chữ — B10 kiểm 400).
 - **LUAT_XAY_APP §9 (main #257):** máy này KHÔNG đọc được (người gác chỉ cho fetch nhánh việc; nhánh việc tách trước #257) — làm theo câu tóm trong phiếu "không ảnh hưởng
   hệ thống đang chạy": chỉ đổi chữ, không đổi mã / trường / cửa, App cũ chạy nguyên.
+
+### F — đính chính sau soát vòng 2 (22.12)
+- Tên ca: B10 = câu + mã ~871 / ~1638 đọc trong `orders.js` (tĩnh); B13 = `tinhDiemNhanMa` THẬT; B12 = `lyDoNgan` THẬT (donApp.js nay xuất hàm — bỏ cắt nguồn + `new Function`).
+- Đường câu ~871 ra App: ngoài phiên hỏng (`lyDoNgan` → lời ngắn), App báo giá / `POST /don` nhận NGUYÊN câu ở `ma_giam_loi` `{ MA_KHONG_AP_DUNG, error }`
+  (`donApp.js` `baoGia` chép `ct.body.error`) — kế hoạch bản đầu bỏ sót (K1). Khoá bằng ca THẬT `thu_VOUCHER2.js` H3-GV (báo giá App, mã chung % lúc Giờ vàng).
+- Phiếu C "mọi số tiền / số điểm": thêm `dinhDangSo` trong `utils/hoaDon.js` (dinhDangTien = dinhDangSo + "đ" — vẫn MỘT hàm), số điểm ở 13 chỗ + bill (`soDiem`,
+  giữ dấu trừ "-" cũ) đi qua nó. Ca C5 (quét "{…} điểm"), C6 (ô Điểm thẻ khách), C7 (hàm + bill thật).
+- `sach` của bài: "/*" chỉ là chú thích khi đứng sau khoảng trắng / dấu code (ca S1) — bản cũ nuốt chuỗi 'image/*' và đoạn code sau nó.
+- Hợp đồng: `NGAY` 2026-12-22 cùng lần lên v66; nhật ký v66 nói đúng `ma_giam_loi.error`, `vouchers_xet[].ly_do` / `voucher_loi[].error`, số điểm bill.
