@@ -297,8 +297,10 @@ function baiCong() {
     'ĐỎ', { che: 'chay', chua: ['[A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ'], khong: ['`npm test`'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 bỏ trùng có pretest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
     GOI_KHAC.replace(' --nhanh"', '", "pretest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
+  ca('KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
+    GOI_KHAC.replace(' --nhanh"', '", "posttest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần, bộ kiểm chạy MỘT lần', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv }]], 'ĐẠT',
-    { che: 'chay', chua: ['· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: ', ' s / trần 1800 s'], khong: ['A13 `npm test`'] });
+    { che: 'chay', chua: ['· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: ', ' s / trần 1800 s', '· A13 bỏ chạy trùng `npm test` — '], khong: ['A13 `npm test`'] });
   // HOC-2 A1 (AU-B1): soi đúng câu kết luận của cổng dạng-nhánh — cổng thứ hai (thiếu viec//phieu.md) cũng đỏ (K3)
   ca('A14 nhánh không dạng viec/<MÃ>', [['a', { 'README.md': 'z\n' }]], 'ĐỎ', { nhanh: 'tinh-nang/x', chua: ['không có dạng viec/<MÃ>'] });
   ca('HOC-2 A1 nhánh gần đúng viec/X/con (phiếu viec/X có thật)', [['a', { 'README.md': 'z\n' }]], 'ĐỎ',
@@ -585,12 +587,12 @@ function baiCong() {
     ['A20', 'TU-CHAY-10 A20 có + trang_thai thiếu dòng (tinh)', 'tinh'], ['A20', 'TU-CHAY-10 A20 có + trang_thai thiếu dòng (chay)', 'chay'],
     ['A20', 'TU-CHAY-10 A20 giá trị lạ', 'tinh'], ['A20', 'TU-CHAY-10 A20 tiêu đề lệch "## Soát Bảo Mật"', 'tinh'],
     ['A20', 'TU-CHAY-10 A20 hai tiêu đề ## Soát bảo mật (đầu không, sau có)', 'tinh']];
-  // Gọi thẳng cong() trong môi trường sạch (như cổng chạy làm tiến trình con); cong() ném → kết quả ĐỎ, không sập cả bài (TU-CHAY-6:
-  // blob ném nhầm 128)
+  // Gọi thẳng cong() với môi trường envSach() (giữ PATH như khi gọi cổng làm tiến trình con); cong() ném → kết quả ĐỎ, không sập cả bài
+  // (TU-CHAY-6: blob ném nhầm 128). envSach() đọc process.env → gọi TRƯỚC khi xoá (soát vòng 1: gọi sau thì mất PATH, TMPDIR…).
   const congMod = (o) => {
-    const cu = { ...process.env };
+    const moi = envSach(), cu = { ...process.env };
     for (const k of Object.keys(process.env)) delete process.env[k];
-    Object.assign(process.env, envSach());
+    Object.assign(process.env, moi);
     try { return mod.cong({ thuMuc: G, base: BASE, nhanh: 'viec/X', ...o }); }
     catch (e) { return { ok: false, lyDo: ['cong() văng lỗi: ' + e.message], ghi: [] }; }
     finally {
@@ -608,17 +610,22 @@ function baiCong() {
     }
   } else chac('cong.js xuất hàm cong({ cheDo, thuMuc, base, head, nhanh, tat })', false);
   // KHUNG-GIO-2: lệnh A13 quá trần → lý do nói rõ "quá trần N s" (bộ kiểm chỉ in lúc xong — bị giết là đầu ra rỗng). Trần nhỏ qua tham số
-  // tranA13 (CHỈ bài thử dùng, như tat); bộ kiểm giả ngủ 4 s. Gốc bỏ qua tranA13 (trần 900 s) → ĐẠT → ca đỏ.
+  // tranA13 (CHỈ bài thử dùng, như tat); bộ kiểm giả ghi PATH rồi ngủ 8 s. Gốc bỏ qua tranA13 (trần 900 s) → ĐẠT → ca đỏ.
   if (donVi('KHUNG-GIO-2 A13 quá trần') && mod && typeof mod.cong === 'function') {
+    const P_PATH = path.join(TAM, 'path_a13');
     const head = pr([['cham', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'kiem_tra_truoc_khi_giao.js':
-      'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);\n' }]]);
+      `require('fs').writeFileSync(${JSON.stringify(P_PATH)}, String(process.env.PATH));\n`
+      + 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 8000);\n' }]]);
     datVe(head);
-    const kq = congMod({ cheDo: 'chay', head, tranA13: 1 });
+    fs.rmSync(P_PATH, { force: true });
+    const kq = congMod({ cheDo: 'chay', head, tranA13: 2 });
+    // soát vòng 1: congMod từng xoá process.env TRƯỚC khi gọi envSach() → lệnh A13 chạy không có PATH (node lấy theo PATH mặc định của bash)
+    chac('KHUNG-GIO-2 congMod: lệnh A13 chạy với PATH của bài thử (envSach giữ PATH)', doc(P_PATH) === envSach().PATH, `${doc(P_PATH)} ≠ ${envSach().PATH}`);
     const ly = kq.lyDo.join(' | ');
-    chac('KHUNG-GIO-2 A13 quá trần: ĐỎ, đúng MỘT lý do "`node kiem_tra_truoc_khi_giao.js --day-du` quá trần 1 s"', !kq.ok && kq.lyDo.length === 1
-      && ly.startsWith('[A13] `node kiem_tra_truoc_khi_giao.js --day-du` quá trần 1 s — '), ly);
-    chac('KHUNG-GIO-2 A13 quá trần: dòng thời gian "A13 … : M s / trần 1 s"',
-      (kq.ghi || []).some((g) => /^A13 `node kiem_tra_truoc_khi_giao\.js --day-du`: [1-3] s \/ trần 1 s$/.test(g)), (kq.ghi || []).join(' | '));
+    chac('KHUNG-GIO-2 A13 quá trần: ĐỎ, đúng MỘT lý do "`node kiem_tra_truoc_khi_giao.js --day-du` quá trần 2 s"', !kq.ok && kq.lyDo.length === 1
+      && ly.startsWith('[A13] `node kiem_tra_truoc_khi_giao.js --day-du` quá trần 2 s — '), ly);
+    chac('KHUNG-GIO-2 A13 quá trần: dòng thời gian "A13 … : M s / trần 2 s"',
+      (kq.ghi || []).some((g) => /^A13 `node kiem_tra_truoc_khi_giao\.js --day-du`: [2-4] s \/ trần 2 s$/.test(g)), (kq.ghi || []).join(' | '));
   }
 
   // Dùng lại hàm của người gác (K4), lấy cấu hình + người gác từ thư mục của chính cổng (= BASE trên GitHub)
@@ -698,8 +705,8 @@ function kiemYml(t) {
   return loi;
 }
 // KHUNG-GIO-1 (chủ quán cho phép 07.12): cong-chay 30 phút. KHUNG-GIO-2 (chủ quán đồng ý 22.12): trần MỘT lệnh A13 ở cong.js 1800 s,
-// cong-chay = trần + 15 phút (npm ci, cai_dat, bài thử A11 trên gốc + PR) — so BẰNG (hằng số tất định), đổi một thì đổi cả hai.
-const TRAN_A13 = 1800, PHUT_CONG_CHAY = 45;
+// cong-chay = trần + 15 phút (npm ci, cai_dat, bài thử A11 trên gốc + PR) — so BẰNG (hằng số tất định); số phút SUY RA từ trần (soát vòng 1).
+const TRAN_A13 = 1800, PHUT_CONG_CHAY = TRAN_A13 / 60 + 15;
 const kiemTran = (src) => [[`const TRAN_LENH_A13_GIAY = ${TRAN_A13};`, 'hằng số TRAN_LENH_A13_GIAY'],
   ['tranA13 = TRAN_LENH_A13_GIAY', 'tham số tranA13 mặc định = hằng số'], ['{ cwd: thuMuc, timeout: tranA13 * 1000 }', 'lệnh A13 chạy với trần tranA13']]
   .filter(([c]) => !src.includes(c)).map(([, t]) => t);
