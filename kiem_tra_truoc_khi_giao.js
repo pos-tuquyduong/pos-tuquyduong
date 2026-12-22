@@ -806,7 +806,7 @@ function lyDoChayThuCong() {
 // TU-CHAY-8 A1 (Q3): thu_cong.js gọi không đối số = điều phối n phần `--phan i/n` chạy CÙNG LÚC. Bộ kiểm không tin dòng tổng của điều
 // phối — tự đếm dòng "thu_cong phần i/n: a/T đơn vị" của từng phần: đủ phần 1..n, cùng n, cùng T, Σa = T (mỗi đơn vị chạy đúng một lần).
 // Q6 bánh cóc: T (tổng đơn vị = lời gọi ca() + khối riêng + bài nhỏ) chỉ được HẠ khi chủ quán duyệt; thêm ca thì NÂNG ngưỡng.
-const NGUONG_THU_CONG_DON_VI = 147;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53) · KHUNG-GIO-2: 147 (+4 ca, +1 khối quá trần)
+const NGUONG_THU_CONG_DON_VI = 148;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53) · KHUNG-GIO-2: 148 (+5 ca, +1 khối quá trần)
 function kiemPhanThuCong(ra) { // → null | lý do thiếu phép
   const ph = [...String(ra || '').replace(/\x1b\[[0-9;]*m/g, '').matchAll(/^thu_cong phần (\d+)\/(\d+): (\d+)\/(\d+) đơn vị · \d+ phép/gm)]
     .map((m) => m.slice(1, 5).map(Number));
@@ -839,14 +839,13 @@ if (lyDoThuCong) {
   const dongCo = (src) => src.split('\n').map((d) => d.trim()).filter((d) => !/^(\/\/|\/\*|\*)/.test(d))
     .map((d) => d.replace(/\s+\/\/\s.*$/, '')).filter((d) => [co, cd, ar].some((x) => d.includes(x))).sort();
   const lech = (src) => JSON.stringify(dongCo(src)) !== JSON.stringify(DUOC);
-  const src = fs.readFileSync(__filename, 'utf8'), ds = src.split('\n'), giua = Math.floor(ds.length / 2);
+  const src = fs.readFileSync(__filename, 'utf8');
   chac('bản đầy đủ chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): dòng nhắc cờ / argv ĐÚNG danh sách trắng, cả số lần', !lech(src),
     'thấy: ' + dongCo(src).join(' | '));
-  // tự đột biến: chèn từng loại dòng ở đầu / giữa / cuối file (vùng boGhiChu từng mù nằm ở đầu – giữa) → phải lệch
-  const lot = [[120, `if (!${co}) ${'chay' + 'BaiThat'}('x');`], [giua, `if (!${co}) dong.push('x');`],
-    [ds.length - 3, `if (!${ar}.includes('${cd}')) dong.push('x');`], [giua, `const x = '${cd}';`], [giua, `if (${co}) {`]]
-    .filter(([i, d]) => !lech([...ds.slice(0, i), d, ...ds.slice(i)].join('\n'))).map(([i, d]) => `dòng ${i}: ${d}`);
-  chac('khoá bản đầy đủ: chèn dòng nhắc cờ / argv ở đầu, giữa, cuối file đều bị bắt (tự đột biến)', !lot.length, 'lọt: ' + lot.join(' | '));
+  // tự đột biến theo VẾ (soát vòng 3): mỗi dòng chèn chỉ chứa ĐÚNG một vế (tên cờ / chuỗi cờ / argv), thêm một ca đếm số lần → đều phải lệch
+  const lot = [`if (!${co}) ${'chay' + 'BaiThat'}('x');`, `const x = '${cd}';`, `if (${ar}.length > 2) return;`, `if (${co}) {`]
+    .filter((d) => !lech(src + '\n' + d + '\n'));
+  chac('khoá bản đầy đủ: mỗi vế (tên cờ, chuỗi cờ, argv) và số lần đều bắt được dòng chèn (tự đột biến)', !lot.length, 'lọt: ' + lot.join(' | '));
 }
 
 // T2 — bản đã cài .claude/tu_chay/ phải khớp TỪNG BYTE với nguồn tu_chay/
