@@ -54,7 +54,8 @@ Việc thường (khung) — phiếu cho chạy thẳng, không chờ duyệt k�
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
 - PR thường (A1 … mọi ca ĐẠT hiện có) — vẫn ĐẠT, chỉ thêm dòng `· A13`.
-- `scripts.test` khác `node kiem_tra_truoc_khi_giao.js` / `package.json` hỏng → chạy cả hai lệnh như cũ (ca `A13 npm test đỏ`).
+- `scripts.test` khác `node kiem_tra_truoc_khi_giao.js` / `package.json` hỏng → chạy cả hai lệnh như cũ (ca `A13 npm test đỏ` phủ scripts.test khác; `package.json` hỏng: ca riêng
+  `KHUNG-GIO-2 A13 package.json hỏng` + đột biến VS-BO-TRUNG-json-hong — thêm ở vòng sửa 4, soát vòng 3 bắt câu cũ nói quá).
 - Kho giả: `KIEM_GIA` sửa thành bao trùm (`--day-du` đỏ cả khi có `DO_TEST.md`) cho đúng bộ kiểm thật.
 
 ## Đường song song (K4)

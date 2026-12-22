@@ -235,7 +235,7 @@ BÀI HỌC:
   dòng 120 `if (!DAY_DU) chayBaiThat('x');` → khoá cũ LỌT · dòng 553 cùng dòng → LỌT · dòng 618 `if (!DAY_DU) dong.push('x');` → LỌT · dòng 618 `if (DAY_DU) {` → LỌT.
   Khoá mới trên HEAD 2ed413df: `npm test` → `✓ bản đầy đủ chỉ THÊM phép …: dòng nhắc cờ / argv ĐÚNG danh sách trắng, cả số lần` và
   `✓ khoá bản đầy đủ: chèn dòng nhắc cờ / argv ở đầu, giữa, cuối file đều bị bắt (tự đột biến)`; ĐẾM PASS 245 · FAIL 0 · CẢNH BÁO 4.
-Không làm (nghi ngờ còn lại, ghi ở CHƯA KIỂM): lách cố ý (`const { argv } = process`, ghép chữ) — khoá chống quên, không chống cố ý; môi trường
+Không làm (nghi ngờ còn lại): lách cố ý (`const { argv } = process`, ghép chữ) — khoá chống quên, không chống cố ý; môi trường
 npm_* (grep chỉ thu_gia_lap.js, bài này chạy trong --day-du); tiến trình cháu giữ ống khi quá trần (nhánh lỗi).
 
 ## Kết quả chạy (ghi thẳng, theo commit)
