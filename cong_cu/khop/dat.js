@@ -1,0 +1,70 @@
+/**
+ * KHOP-TIEN-1 — đặt MỘT đơn đúng đường màn hình gọi.
+ *  Quầy: POST /orders/tinh-thu → POST /thanh-toan/phien → chốt (tiền mặt / trả TK: /chot · CK tay: /xac-nhan-tay · QR: tiền về giả có chữ ký) — như
+ *        BanHangMoi.jsx; đơn chỉ tiền mặt không phiên thì POST /orders thẳng (đường thứ tư).
+ *  App:  POST /api/kh/gio/bao-gia → POST /api/kh/don (tong_da_xem, khoa_gui) → QR: tiền về giả · ví: chốt ngay.
+ * Không tự tính tiền: số gửi lên (khách đưa, tổng đã xem) lấy từ chính câu trả lời trước của máy chủ, như màn hình làm.
+ */
+const { PIN } = require('./dung.js');
+
+const dongQuay = (K, g) => {
+  const p = K.mon[g.mon];
+  return { product_id: p.id, sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, quantity: g.sl,
+    ...(g.co ? { co: g.co } : {}), ...(g.topping ? { topping: g.topping.map((t) => ({ product_id: K.mon[t.mon].id, so_phan: t.phan })) } : {}) };
+};
+const dongApp = (K, g) => {
+  const ma = (p) => `${p.sx_product_type}_${p.sx_product_id}`;
+  return { ma: ma(K.mon[g.mon]), so_luong: g.sl, ...(g.co ? { co: g.co } : {}),
+    ...(g.topping ? { topping: g.topping.map((t) => ({ ma: ma(K.mon[t.mon]), so_phan: t.phan })) } : {}) };
+};
+
+/** Đơn quầy. kh = khách (hoặc null = vãng lai), ma / vouchers = mã đã dựng, tra = { cach: 'tien_mat' | 'ck_tay' | 'payos' | 'tai_khoan' | 'thang',
+ *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, loi } — loi = câu trả lời bị từ chối (status + code). */
+async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
+  const goi = K.ctx.goiThang;
+  const don = { items: gio.map((g) => dongQuay(K, g)), ...(kh ? { customer_phone: kh.sdt } : {}), ...(ma ? { discount_code: ma } : {}),
+    ...(vouchers.length ? { vouchers } : {}) };
+  const tinh = await goi('chu', 'POST', '/orders/tinh-thu', don);
+  if (tinh.status !== 200) return { ok: false, loi: tinh, tinh };
+  if (tra.cach === 'thang') {   // POST /orders thẳng — chỉ tiền mặt (cổng taoDon chặn ví / CK)
+    const khachDua = tra.khach_dua ?? Math.ceil(tinh.total / 1000) * 1000;   // thu ngân đưa tờ chẵn — đủ cả khi làm tròn lên
+    const r = await goi('chu', 'POST', '/orders', { ...don, payment_method: 'cash', cash_amount: tinh.total, cash_received: khachDua });
+    return r.status === 200 ? { ok: true, id: r.order.id, tinh, chot: r, khach_dua: khachDua } : { ok: false, loi: r, tinh };
+  }
+  const p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
+  if (p.status !== 200) return { ok: false, loi: p, tinh };
+  const ph = p.phien;
+  let chot;
+  if (tra.cach === 'tien_mat' || tra.cach === 'tai_khoan') {
+    const khachDua = tra.cach === 'tien_mat' ? (tra.khach_dua ?? ph.con_lai + ph.lam_tron) : undefined;
+    chot = await goi('chu', 'POST', `/thanh-toan/phien/${ph.id}/chot`, khachDua != null ? { cash_received: khachDua } : {});
+    if (khachDua != null) chot.khach_dua = khachDua;
+  } else if (tra.cach === 'ck_tay') {
+    chot = await goi('chu', 'POST', `/thanh-toan/phien/${ph.id}/xac-nhan-tay`, { ly_do: 'Khớp tiền: khách chuyển khoản' });
+  } else {
+    const dong = await K.db.queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]);
+    const st = await K.m.nganHang.tienVe(K.m.gocGoc, dong);
+    chot = { status: st };
+  }
+  const xong = await K.db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]);
+  return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: chot.khach_dua } : { ok: false, loi: chot, tinh, phien: ph };
+}
+
+/** Đơn App. kh bắt buộc (App luôn có tài khoản). tra = { cach_tra: 'qr' | 'vi' | 'vi_qr' }. Trả { ok, id, ma, bao, dat, loi }. */
+async function datApp(K, gio, kh, { ma = null, vouchers = [], tra, khoa = null }) {
+  const gioApp = { cach_nhan: 'tai_quan', mon: gio.map((g) => dongApp(K, g)), ...(ma ? { ma_giam: ma } : {}), ...(vouchers.length ? { vouchers } : {}) };
+  const bao = await K.m.goiKh(kh.tk, 'POST', '/gio/bao-gia', gioApp);
+  if (bao.status !== 200) return { ok: false, loi: bao, bao };
+  const than = { ...gioApp, khoa_gui: khoa || `khop-${kh.id}-${++K.so}-${Date.now().toString(36)}`, cach_tra: tra.cach_tra, tong_da_xem: bao.tong,
+    ...(tra.cach_tra !== 'qr' ? { pin: PIN } : {}) };
+  const dat = await K.m.goiKh(kh.tk, 'POST', '/don', than);
+  if (dat.status !== 200) return { ok: false, loi: dat, bao };
+  if (dat.con_lai > 0) {
+    const ph = await K.db.queryOne('SELECT p.* FROM pos_phien_thanh_toan p JOIN pos_don_app d ON d.phien_id = p.id WHERE d.ma = ?', [dat.ma_don]);
+    if (ph) await K.m.nganHang.tienVe(K.m.gocGoc, ph);
+  }
+  const o = await K.db.queryOne('SELECT p.order_id FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id WHERE d.ma = ?', [dat.ma_don]);
+  return o?.order_id ? { ok: true, id: Number(o.order_id), ma: dat.ma_don, bao, dat, than } : { ok: false, loi: { status: 0, error: 'đơn App không thành đơn sau tiền về' }, bao, dat };
+}
+
+module.exports = { datQuay, datApp, dongQuay, dongApp };

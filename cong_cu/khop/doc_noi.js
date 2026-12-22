@@ -1,0 +1,116 @@
+/**
+ * KHOP-TIEN-1 — đọc số của MỘT đơn ở MỌI nơi nó hiện, quy về cùng tên đại lượng để so (so.js). Mỗi nơi một hàm, đọc đúng cửa màn hình đọc;
+ * hoá đơn dựng bằng ĐÚNG hàm của quầy (client/src/utils/hoaDon.js dungHoaDon — cùng file trạm in / App nạp).
+ * Đại lượng: tam_tinh · giam_gv · giam_dot · giam_hang · giam_ma · giam_voucher · giam_ship · giam_aha · phi_goc · phi_khach · tong · thanh_toan
+ *   (tổng + làm tròn) · tru_vi · tru_vi_me · qua_dung · con_lai · lam_tron · tien_mat_thu · chuyen_khoan · tra_lai · diem · vi_doi · tien_mon.
+ * Nơi không in một dòng giảm (bill bỏ dòng 0đ) → 0. Nơi không có đại lượng → không ghi (không so).
+ */
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+/** "45.000đ" → 45000 · "−1.000đ" (dấu trừ U+2212) → −1000 · "+23.000đ" → 23000 · không có chữ số → NaN. */
+function soTien(chu) {
+  const s = String(chu ?? '');
+  const so = s.replace(/[^\d]/g, '');
+  if (!so) return NaN;
+  return (/^\s*[−-]/.test(s) ? -1 : 1) * Number(so);
+}
+const cong = (a) => a.reduce((s, x) => s + x, 0);
+
+/** Dòng tiền của tờ hoá đơn (quầy: cây của dungHoaDon; App: hoa_don[] phẳng) → đại lượng. */
+function tuTo(dong) {
+  const lay = (k) => dong.filter((d) => d.khoa === k).map((d) => soTien(d.tien));
+  const tong1 = (k) => cong(lay(k).map(Math.abs));
+  const kq = {
+    tong: lay('tong')[0], tam_tinh: lay('gia_goc')[0], giam_hang: tong1('giam_hang'), giam_gv: tong1('giam_flash'), giam_dot: tong1('uu_dai_dot'), giam_ma: tong1('giam_ma'),
+    giam_voucher: tong1('voucher'), phi_goc: tong1('phi_giao'), giam_aha: tong1('ma_ahamove'), giam_ship: tong1('giam_ship'),
+    lam_tron: lay('lam_tron')[0] ?? 0, tien_mat_thu: tong1('tm'), chuyen_khoan: tong1('ck'), tru_vi: tong1('tu_tk'), tru_vi_me: tong1('tu_tk_me'),
+  };
+  kq.thanh_toan = lay('phai_tra')[0] ?? kq.tong;
+  const dua = dong.find((d) => d.khoa === 'dua_tra');
+  if (dua) kq.tra_lai = soTien(String(dua.tien).split('/')[1]);
+  const mon = dong.filter((d) => d.khoa === 'mon');
+  if (mon.length) kq.tien_mon = cong(mon.map((d) => soTien(d.tien)));
+  return kq;
+}
+
+async function caiDatHoaDon(db) {
+  const o = {};
+  for (const r of await db.query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice%' OR key LIKE 'chu_khach%' OR key IN ('store_name','store_address','store_phone')")) o[r.key] = r.value;
+  return o;
+}
+
+function taoDoc(K) {
+  const goi = K.ctx.goiThang;
+  let P = null;
+  const hamQuay = async () => (P = P || await import(pathToFileURL(path.join(K.m.goc_kho, 'client', 'src', 'utils', 'hoaDon.js')).href));
+
+  /** Ảnh chụp trước / sau một đơn (đại lượng cộng dồn: ví, điểm, báo cáo ngày). */
+  async function chup(kh) {
+    const bc = await goi('chu', 'GET', '/reports/daily');
+    const s = bc.order_stats || {};
+    const vi = kh ? await K.db.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [kh.sdt]) : null;
+    const diem = kh ? await goi('chu', 'GET', `/loyalty/points/${kh.sdt}`) : null;
+    return { vi: Number(vi?.balance ?? 0), diem: Number(diem?.points ?? 0),
+      bc: { tong: Number(s.total_revenue) || 0, tien_mat: Number(s.cash_revenue) || 0, ck: Number(s.transfer_revenue) || 0, tk: Number(s.balance_revenue) || 0,
+        thuc_thu: Number(bc.thuc_thu) || 0 } };
+  }
+
+  /** Mọi nơi của đơn quầy / App đã ghi (id), kèm câu trả lời lúc đặt (kq của dat.js) và hai ảnh chụp. Trả { '<nơi>': { đại lượng: số } }. */
+  async function docDon(kq, truoc, sau, kh) {
+    const n = {};
+    const t = kq.tinh;
+    if (t) {
+      n['giỏ quầy'] = { tam_tinh: t.subtotal, giam_gv: t.flash_discount, giam_hang: t.tier_discount, giam_dot: t.giam_dot, giam_voucher: t.giam_voucher,
+        giam_ship: t.giam_ship, giam_aha: t.giam_aha, phi_khach: t.shipping_fee, tong: t.total, ...(kh ? { diem: t.diem_du_kien } : {}),
+        tien_mon: cong((t.items || []).map((i) => Number(i.flash_unit_price || i.tier_unit_price || i.dot_unit_price || i.unit_price) * i.quantity)) };
+    }
+    if (kq.phien) n['phiên thu'] = { tong: kq.phien.tong, tru_vi: kq.phien.giu_vi, tru_vi_me: kq.phien.giu_vi_me, con_lai: kq.phien.con_lai, lam_tron: kq.phien.lam_tron };
+    const o = await goi('chu', 'GET', `/orders/${kq.id}`);
+    n['đơn đã ghi'] = { tam_tinh: o.subtotal, tong: o.total, giam_gv: o.flash_discount, giam_hang: o.tier_discount, giam_dot: o.giam_dot,
+      giam_ship: o.giam_ship, phi_khach: o.shipping_fee, tru_vi: o.balance_amount, tru_vi_me: o.parent_balance_amount, qua_dung: o.qua_amount,
+      lam_tron: o.lam_tron, tien_mat_thu: Number(o.cash_amount) + Number(o.lam_tron), chuyen_khoan: o.transfer_amount,
+      ...(Number(o.cash_received) > 0 ? { tra_lai: o.change_amount } : {}),
+      tien_mon: cong((o.items || []).map((i) => Number(i.flash_unit_price || i.tier_unit_price || i.dot_unit_price || i.unit_price) * i.quantity)) };
+    const hd = await goi('chu', 'GET', `/hoa-don/${kq.id}`);
+    const h = hd.hoa_don || {};
+    const tt = (l) => cong((h.thanh_toan || []).filter((x) => x.loai === l).map((x) => Number(x.so_tien)));
+    n['hoá đơn máy chủ'] = { tong: h.tien?.tong, giam_hang: h.tien?.giam_hang, giam_gv: h.tien?.giam_flash, tien_mat_thu: tt('tien_mat') + Number(h.lam_tron?.so_tien || 0),
+      chuyen_khoan: tt('chuyen_khoan'), tru_vi: tt('tai_khoan'), tru_vi_me: tt('tai_khoan_me'), ...(h.khach_dua > 0 ? { tra_lai: h.tra_lai } : {}),
+      ...(kh && h.diem ? { diem: h.diem.cong } : {}), tien_mon: cong((h.mon || []).map((m) => Number(m.thanh_tien))) };
+    const to = (await hamQuay()).dungHoaDon(h, await caiDatHoaDon(K.db), { lien: 'khach' });
+    const dongTo = [...to.mon.map((m) => ({ khoa: 'mon', tien: m.tien })), ...to.tien, ...to.thanh_toan];
+    n['tờ in quầy'] = tuTo(dongTo);
+    Object.defineProperty(n, '_to', { value: dongTo.map((d) => `${d.khoa} ${d.tien}`), enumerable: false });   // chỉ cho --soi
+    if (kh) {
+      n['sổ ví'] = { vi_doi: sau.vi - truoc.vi };
+      n['sổ điểm'] = { diem: sau.diem - truoc.diem };
+    }
+    n['báo cáo ngày'] = { tong: sau.bc.tong - truoc.bc.tong, tien_mat_thu: sau.bc.tien_mat - truoc.bc.tien_mat, chuyen_khoan: sau.bc.ck - truoc.bc.ck,
+      tru_vi: sau.bc.tk - truoc.bc.tk };
+    if (kq.ma) Object.assign(n, await docApp(kq, kh));
+    return n;
+  }
+
+  /** Nơi phía App của đơn App: báo giá, đặt, danh sách đơn, chi tiết đơn (mon[] + hoa_don[]). */
+  async function docApp(kq, kh) {
+    const n = {};
+    const b = kq.bao;
+    const giam = (l) => cong((b.giam || []).filter((g) => g.loai === l).map((g) => Math.abs(Number(g.so_tien ?? g.tien ?? 0))));
+    n['báo giá App'] = { tam_tinh: b.tam_tinh, tong: b.tong, phi_khach: b.phi_giao, diem: b.diem_du_kien, giam_gv: giam('gio_vang'), giam_dot: giam('dot'),
+      giam_hang: giam('hang'), giam_ma: giam('ma_giam'), giam_voucher: giam('voucher'), giam_ship: giam('voucher_ship'), giam_aha: giam('ma_ahamove') };
+    n['đặt đơn App'] = { tong: kq.dat.tong, tru_vi: kq.dat.giu_vi, con_lai: kq.dat.con_lai };
+    const ds = await K.m.goiKh(kh.tk, 'GET', '/don');
+    const d = (ds.data || []).find((x) => x.ma === kq.ma);
+    if (d) n['danh sách đơn App'] = { tong: d.tong, tru_vi: d.giu_vi, con_lai: d.con_lai };
+    const ct = await K.m.goiKh(kh.tk, 'GET', `/don/${kq.ma}`);
+    const don = ct.don || {};
+    if (Array.isArray(don.hoa_don)) n['bill trong App'] = tuTo(don.hoa_don.map((x) => ({ khoa: x.loai, tien: x.phai })));
+    if (Array.isArray(don.mon)) n['món trong App'] = { tien_mon: cong(don.mon.map((m) => Number(m.thanh_tien) + cong((m.topping || []).map((t) => Number(t.thanh_tien))))) };   // topping gom trong ly
+    return n;
+  }
+
+  return { chup, docDon };
+}
+
+module.exports = { taoDoc, soTien, tuTo };

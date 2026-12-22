@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * KHOP-TIEN-1 — MỘT SỐ TIỀN MỌI NƠI. Dựng máy chủ THẬT trên kho TẠM (giả lập), đặt từng đơn ở quầy và qua App, đọc số ở mọi nơi hiện, so với
+ * trọng tài tính tay (trong_tai.js) — lệch một đồng ở đâu in ra đó.
+ *
+ *  Chạy ở gốc kho:
+ *    node cong_cu/khop/chay.js                    tầng nhanh — các đơn cố định (don_co_dinh.js)
+ *    node cong_cu/khop/chay.js --chi D07          chỉ một / vài đơn (chuỗi con của mã)
+ *    node cong_cu/khop/chay.js --so 500 --hat 7   tầng đầy đủ — 500 đơn sinh ngẫu nhiên có hạt (sinh.js), lệch thì thu nhỏ đơn
+ *    thêm --may-chu <thư mục server>               chạy trên bản sao (đột biến — viec/KHOP-TIEN-1/dot_bien.py)
+ *    thêm --soi                                    in mọi số đọc được + số trọng tài của từng lần đặt (tra một dòng lệch)
+ *
+ *  AN TOÀN: nạp cong_cu/tu_thu/chay.js — khoá mạng (chỉ 127.0.0.1) + phép A1 của giả lập (thấy biến môi trường máy thật → từ chối, thoát 3);
+ *  Ahamove / ngân hàng là máy GIẢ cục bộ; kho là file tạm, xoá khi xong. Không đọc tệp bí mật, không nối Turso.
+ *  Thoát: 0 khớp hết · 1 có chỗ lệch · 2 sập · 3 từ chối chạy.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const GOC = path.join(__dirname, '..', '..');
+const thamSo = (ten, macDinh) => { const i = process.argv.indexOf(ten); return i > 0 ? process.argv[i + 1] : macDinh; };
+const viet = (s) => process.stdout.write(s + '\n');
+
+require('../tu_thu/chay.js');   // khoá mạng + A1 của giả lập chạy NGAY ở dòng này
+const { dungAhamoveGia } = require('../tu_thu/ahamove_gia.js');
+const { datNganHangGia } = require('../tu_thu/ngan_hang_gia.js');
+const { datKhoaKhach } = require('./khoa_gia.js');
+
+async function dungMay() {
+  const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'khop_tien_'));
+  await dungAhamoveGia();
+  const nganHang = datNganHangGia();
+  datKhoaKhach();
+  const mayChu = fs.realpathSync(path.resolve(thamSo('--may-chu', path.join(GOC, 'server'))));
+  const { goc, ctx, db } = await require('../gia_lap/chay.js').main({ thuMuc });
+  const gocGoc = goc.replace(/\/api\/pos$/, '');
+  const goiKh = async (tk, method, url, body) => {
+    const r = await fetch(gocGoc + '/api/kh' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: body ? JSON.stringify(body) : undefined });
+    let j = {};
+    try { j = await r.json(); } catch { /* không phải JSON */ }
+    return { ...j, status: r.status };
+  };
+  return { thuMuc, goc, gocGoc, ctx, db, mayChu, goc_kho: path.join(mayChu, '..'), nganHang, goiKh };
+}
+
+/** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
+async function chayMot(K, doc, don, kenh) {
+  const { datQuay, datApp } = require('./dat.js');
+  const { tinhDon } = require('./trong_tai.js');
+  const { soDon } = require('./so.js');
+  const { dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
+  const { PER } = require('./dung.js');
+  const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
+  const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
+  const u = (don.truoc && await don.truoc(K, kh)) || {};
+  try {
+    const tra = traTrongTai(kenh, don);
+    const tt = tinhDon({ dong: dongTrongTai(K, don, kh), ma: u.tt?.ma || null, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
+      khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
+    const truoc = await doc.chup(kh);
+    const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay })
+      : await datApp(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.app });
+    if (tt.chan) {
+      return kq.ok ? { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}) mà máy chủ vẫn ghi đơn #${kq.id}`] } : { phep: 1, hong: [] };
+    }
+    if (!kq.ok) return { phep: 1, hong: [`✗ ${nhan} · máy chủ từ chối đơn hợp lệ: HTTP ${kq.loi?.status} ${kq.loi?.code || ''} ${String(kq.loi?.error || '').slice(0, 120)}`] };
+    if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
+    const sau = await doc.chup(kh);
+    const noi = await doc.docDon(kq, truoc, sau, kh);
+    if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
+    return soDon(nhan, noi, tt, u.giao || null);
+  } finally {
+    if (don.sau) await don.sau(K);
+  }
+}
+
+async function chay() {
+  const m = await dungMay();
+  let phep = 0;
+  const hong = [];
+  const bd = Date.now();
+  try {
+    const K = await require('./dung.js').dung(m);
+    const doc = require('./doc_noi.js').taoDoc(K);
+    const chi = thamSo('--chi', null);
+    const soNgauNhien = thamSo('--so', null);
+    const ds = soNgauNhien ? require('./sinh.js').sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : require('./don_co_dinh.js').DON;
+    let soDon = 0;
+    for (const don of ds) {
+      if (chi && !chi.split(',').some((c) => don.ma.includes(c))) continue;
+      soDon++;
+      for (const kenh of don.kenh === 'ca_hai' ? ['quay', 'app'] : [don.kenh]) {
+        const r = await chayMot(K, doc, don, kenh);
+        phep += r.phep;
+        hong.push(...r.hong);
+        for (const h of r.hong) viet(h);
+      }
+    }
+    viet(`Khớp tiền: ${soDon} đơn · ${phep} phép · ${hong.length} chỗ hỏng · ${((Date.now() - bd) / 1000).toFixed(1)} s`);
+  } finally {
+    try { fs.rmSync(m.thuMuc, { recursive: true, force: true }); } catch { /* kho tạm */ }
+  }
+  return hong.length ? 1 : 0;
+}
+
+if (require.main === module) {
+  chay().then((ma) => process.exit(ma), (e) => { viet(`Khớp tiền: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 4).join(' · ') : e}`); process.exit(2); });
+}
+module.exports = { chay, chayMot, dungMay };
