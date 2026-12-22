@@ -227,10 +227,4 @@ function tienHuy({ truVi, truViMe, tienMatThu, lamTron: lt, tienLe, chuyenKhoan,
   return coTk ? { vaoTk: truVi + truViMe + thatTra, tienMat: 0 } : { vaoTk: 0, tienMat: thatTra };
 }
 
-/** QĐ 136-139, 241: nạp ví — vào tài khoản theo gói ("vào TK" ≥ "khách trả"), thưởng = vào TK − khách trả; không điểm, không làm tròn. */
-const napVi = (khachTra, vaoTk) => ({ vao_tk: vaoTk, thuong: Math.max(0, vaoTk - khachTra), diem: 0 });
-
-/** QĐ 552-554: làm lại một ly — tiền / điểm / ví của đơn KHÔNG đổi. */
-const lamLai = (truoc) => ({ ...truoc });
-
-module.exports = { pt, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy, napVi, lamLai };
+module.exports = { pt, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy };

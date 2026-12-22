@@ -123,7 +123,6 @@ async function chay() {
   const m = await dungMay();
   let phep = 0;
   const hong = [];
-  const bd = Date.now();
   try {
     const K = await require('./dung.js').dung(m);
     const doc = require('./doc_noi.js').taoDoc(K);
@@ -161,7 +160,7 @@ async function chay() {
       viet(`  ↳ rút gọn ${don.ma} · ${loai}: ${JSON.stringify(nho)}`);
     }
     const soHong = hong.filter((h) => h.startsWith('✗')).length;
-    viet(dongTong(soDon, phep, soHong, (Date.now() - bd) / 1000));
+    viet(dongTong(soDon, phep, soHong, process.uptime()));   // giây tính cả lúc dựng máy chủ
     return soHong ? 1 : 0;
   } finally {
     try { fs.rmSync(m.thuMuc, { recursive: true, force: true }); } catch { /* kho tạm */ }
