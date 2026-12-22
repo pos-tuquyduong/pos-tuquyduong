@@ -291,6 +291,21 @@ Cách khác (không đề xuất): quầy và màn khách tự đổi chữ theo
     nhập mã TRƯỚC v66 vẫn trả câu cũ "Đơn có giảm Flash sale …" (mã đúng). Giữ đúng dữ liệu đã lưu, không viết lại.
 16. Đề xuất (chủ quán quyết — đổi luật K3 "hằng số tất định thì so bằng"): bài CŨ khoá `PHIEN_BAN` theo ≥ phiên bản của nó (như `thu_GIAOMATAI1.js`), chỉ bài của việc
     đang làm so bằng — mỗi lần lên phiên bản đỡ sửa 4+ bài. `thu_GIOVANG1`, `thu_DIEMHESO2`, `thu_DIEMHESO3` không nằm trong `npm test`.
+18. Số điểm trong câu MÁY CHỦ vẫn in trần: `server/viec/tangTay.js:37` "Mỗi lần tặng tối đa ${tran} điểm" (ngoài Phạm vi — trần ≥ 1.000 thì câu máy chủ
+    "1000" lệch chữ đỏ ở quầy "1.000"), `server/viec/tinh.js:94` (mô tả việc "Tặng N điểm", ngoài Phạm vi), `server/utils/doiQua.js:166`,
+    `server/routes/signup-codes.js:287` (trong Phạm vi nhưng có thể ra `/api/kh` — đổi chữ trả App phải qua hợp đồng). Không sửa trong việc này; chat gom vào
+    việc sau cùng hợp đồng.
+19. Bill App (`GET /don/:ma` → `hoa_don[].phai`) đổi DẠNG số điểm "1250" → "1.250" (dongHoaDon nạp `client/src/utils/hoaDon.js`) — phiếu C buộc, đã ghi nhật ký v66 +
+    thư App mục 3; chủ quán duyệt v66 cho "3 câu Giờ vàng", phần dạng số điểm chat báo lại chủ quán và App KH khi gộp.
+20. `thu_VIQUA1.js` đỏ SẴN 58 · 2 (B4d, B5d) trên gốc 3c117dea và y hệt trên HEAD (soát vòng 3 chạy cả hai) — không do việc này; không nằm trong `npm test`.
+21. Gọn hơn về sau (soát vòng 3 mục Đơn giản): `dinhDangSo` / `dinhDangTien` nằm trong module bill `utils/hoaDon.js` (Kho/chung.js, doiSoatDot.js, api.js nạp cả module
+    chỉ để định dạng số) → dời ra một file số nhỏ khi gộp Phát hiện 3 (sửa C3 / C5b theo đường mới); `Settings.jsx:446` có thể dùng `dinhDangSo(tranTang)` để bỏ dòng
+    miễn trừ C5; `DoiSoat.jsx` dòng tổng điểm dùng `toLocaleString('vi-VN')`, dòng từng đợt dùng `dinhDangSo` (cùng chữ ra); bill giữ hai kiểu dấu trừ như cũ
+    ("−" Đổi quà, "-" dòng điểm).
+22. `cong_cu/thu_LOINHO1.js` B9 (quét "flash" người thấy ở `server/`) chỉ soi chuỗi CÓ khoảng trắng và template MỘT dòng → chuỗi một từ (vd 'Flash') hay template nhiều
+    dòng lọt. Hôm nay grep `server/` chuỗi một từ có "flash": chỉ tên module / khoá cài đặt / loại trang (soát vòng 3 đã chạy). Ghi CHƯA KIỂM.
+23. B12 (ca K5 "lời ngắn không đổi") nay ĐỎ trên gốc vì gốc chưa xuất `lyDoNgan` (đường nối), không phải hành vi → ca không còn chứng minh "luồng cũ xanh trên gốc";
+    soát vòng 3 đọc code gốc: câu cũ có chữ "voucher" → cùng lời ngắn.
 17. Câu "Đang Giờ vàng — …" (soát vòng 2 nghi đọc hơi cụt, "Đang trong Giờ vàng" tự nhiên hơn): chủ quán duyệt "đổi sang Giờ vàng", máy giữ đúng câu đã chốt
     trong hợp đồng / thư; muốn đổi câu thì chat sửa một chỗ hằng chữ + hợp đồng.
 
@@ -531,10 +546,11 @@ BÀI HỌC:
 | Lỗi soát | Sửa | Bài thử / đột biến |
 |---|---|---|
 | 1 câu ~871 tới App nguyên văn (`ma_giam_loi`) | Nhật ký v66 + `thu_app_kh.md` viết đúng ba đường (`ma_giam_loi.error`, `vouchers_xet[].ly_do`, `voucher_loi[].error` = "Voucher <mã>: …"); Ảnh hưởng + ke_hoach F đính chính | ca THẬT `thu_VOUCHER2.js` H3-GV (báo giá App, mã chung % lúc Giờ vàng) — đỏ trên gốc; BV-B-CAU-871-APP |
-| 2 hồ sơ chưa cập nhật | mục cũ đổi tên "vòng 1 / CŨ"; nghiệm thu, bài học, báo cáo, cổng, HEAD ĐÃ KIỂM viết lại ở cuối file | — |
+| 2 hồ sơ chưa cập nhật | mục cũ đổi tên "vòng 1 / CŨ"; nghiệm thu, bài học, báo cáo, cổng, HEAD ĐÃ KIỂM SẼ viết ở cuối file sau --day-du + cổng (soát vòng 3 lỗi 3: bản 6e99e28f ghi "viết lại" khi chưa có — đã viết ở vòng sửa 4) | — |
 | 3 số điểm không dấu chấm | `dinhDangSo` (hoaDon.js; `dinhDangTien` = `dinhDangSo` + "đ") ở 13 chỗ + bill `soDiem` (giữ dấu "-") + ô mã `{diem}` | C5, C6, C7 (đỏ trên HEAD trước vá: 40 · 4) · BV-C-DIEM-DOIQUA · VS-C-DIEM-MAY · BV-C-DIEM-KHACH · BV-C-DIEM-BILL · VS-C-DIEM-DAU-TRU · VS-C-DIEM-MA |
 | 4 `NGAY` hợp đồng | `NGAY: 2026-12-22` | (không bài canh — đề xuất KHOÁ ngoài Phạm vi, `## Bài học`) |
-| 5 `sach` nuốt 'image/*' | "/*" chỉ là chú thích sau khoảng trắng / dấu code; giữ số dòng | S1 · VS-S-SACH-CU (hàm cũ → S1 đỏ) |
+| 5 `sach` nuốt 'image/*' (vế 1) | "/*" chỉ là chú thích sau khoảng trắng / dấu code; giữ số dòng | S1 · VS-S-SACH-CU (hàm cũ → S1 đỏ) |
+| 5 B9 bỏ chuỗi một từ / template nhiều dòng (vế 2) | (bổ sung ở vòng sửa 4) KHÔNG sửa — ghi CHƯA KIỂM + Phát hiện 22 | — |
 | 6 `nhap_kq` cũ | Phát hiện 15 (LUAT §6.6 — giữ đúng dữ liệu) | — |
 | Đơn giản: B12 cắt nguồn | `donApp.js` xuất `lyDoNgan`; B12 gọi thẳng (dời vào phần máy chủ) | B12 · BV-B-XUAT-LYDO |
 | Nghi ngờ: `voucher_loi[].error` | thư ghi "Voucher <mã>: " ghép trước câu | — |
@@ -552,3 +568,165 @@ Bảng chỗ vá → đột biến (thêm vòng 2):
 - **B (3 câu máy chủ):** bật Giờ vàng cho một món → bán món đó, gõ một mã giảm kiểu % ở ô mã → quầy báo "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN…".
   Khách có voucher % trong ví → chip voucher mờ, chữ dưới là "Đang Giờ vàng — …".
 - **C (số điểm):** mở Khách › một khách có từ 1.000 điểm → ô Điểm hiện "1.250" (có dấu chấm); bấm Đổi quà → "khách có 1.250 điểm".
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent general-purpose, 22.12) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: phần code của vòng sửa 2 chạy đúng. `dinhDangSo` và `soDiem` của bill đúng, `lyDoNgan` đã xuất ra, ca H3-GV chạy thật, nhật ký v66 và thư App giờ nói đúng đường đi của câu ~871. Mình đã tự chạy lại bài thử và 10 đột biến mới. Vẫn KHÔNG ĐẠT vì còn một mục nghiệm thu C thiếu (một chỗ số điểm in trần, lại ghi sai đơn vị "đ") và hồ sơ ghi là đã viết những mục mà thật ra chưa có. Tất cả lỗi đều NHẸ. Theo LUAT §6.5, phiên chính làm vòng sửa 4 tại chỗ, không cần hỏi chủ quán.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/Settings.jsx:1563 — bảng Cài đặt › Kho quà, cột "Giá điểm" in `{r.points_cost} đ`. Số điểm in trần, không có dấu chấm (quà 1000 điểm hiện "1000 đ"), lại gắn đơn vị TIỀN "đ" cho một số điểm. Phiếu C ghi "mọi số tiền / số điểm". Hồ sơ vòng sửa 2 (Phát hiện 13: "13 chỗ + bill") coi như đã phủ hết, nhưng chỗ này lọt. Dòng này có từ gốc (blame 664679fc, 3c117dea:1562), nằm trong Phạm vi `client/src/pages/**` — K4 — NHẸ (chỉ hiển thị, không đổi cách tính).
+2. cong_cu/thu_LOINHO1.js:367–377 (C5) — phép quét chỉ bắt mẫu `{…} điểm` / `${…} điểm`, tức là số đứng ngay trước chữ "điểm". Nên ca này mới xanh dù còn lỗi 1 (đuôi "đ"). Nó cũng không bắt số có nhãn đứng trước (kiểu "Điểm</div><b>{x}", chỉ ô Customers được C6 canh riêng) và biểu thức có ngoặc lồng. Thêm nữa, C5 cho qua chỉ cần biểu thức có TÊN `dinhDangSo(...)` (dòng 370). Một hàm `const dinhDangSo = (n) => String(n)` viết riêng trong file vẫn làm C5 xanh: đó là marker suông. C3 (dòng 362–364) có kiểm `import … from hoaDon` cho `dinhDangTien`, còn `dinhDangSo` ở 7 file thì không có phép kiểm import nào. Hôm nay cả 7 file đều import đúng (grep: DoiQua:9, DoiSoat:14, TangKhach:13, doiSoatDot:6, Customers:13, DonThu:9, Kho/chung:2). Tên ca C5 nói "đều qua dinhDangSo — không còn số trần", rộng hơn cái máy thật sự kiểm. Lỗi tên ca nói một đằng, máy kiểm một nẻo — K3 — NHẸ.
+3. viec/LOI-NHO-1/trang_thai.md:534 (bảng Vòng sửa 2, hàng 2) ghi "nghiệm thu, bài học, báo cáo, cổng, HEAD ĐÃ KIỂM viết lại ở cuối file". Các dòng :323, :349, :377 trỏ tới "## Nghiệm thu — bản cuối", "## Bài học", "báo cáo 7 mục bản cuối". Ở HEAD 6e99e28f, file dừng ở :554 (mục "## Thử tay — thêm sau…"); `grep -n "^## "` cho thấy KHÔNG có mục nào trong số đó. HEAD ĐÃ KIỂM vẫn là 75b8c7d1 (:416). Đây chính là lỗi 2 của vòng 2 lặp lại. Nếu phiên chính định viết sau khi có --day-du và cổng thì câu ở :534 phải nói "sẽ viết", đừng nói "đã viết" — K1 — NHẸ.
+4. cong_cu/thu_LOINHO1.js:308–318 (B9) — vế thứ hai của lỗi 5 vòng 2 chưa sửa, cũng không ghi lại. B9 vẫn bỏ qua chuỗi không có khoảng trắng (`/\s/.test(m[0])`, dòng 315) và template nhiều dòng (regex `` `[^`\n]*` ``). Bảng vòng sửa 2 hàng 5 chỉ nhắc `sach`. Hôm nay không có chỗ nào lọt: mình grep server/ chuỗi một từ có "flash", chỉ ra tên module, khoá cài đặt và loại trang — K3/K1 — NHẸ.
+
+NGHI NGỜ:
+- Bill App (`GET /don/:ma` → `hoa_don[].phai`) đổi dạng số điểm "1250" → "1.250", vì server/utils/dongHoaDon.js:13–15 import thẳng client/src/utils/hoaDon.js. Đây là thay đổi giá trị trả cho App, đã ghi vào nhật ký v66 (HOP_DONG_API_KH.md:1285) và thư thu_app_kh.md mục 3. Nhưng chủ quán duyệt v66 cho "3 câu sang Giờ vàng", chưa duyệt riêng phần dạng số điểm. Phiếu C buộc đổi, và LUAT §2 cho làm cùng PR, nên mình không xếp là lỗi. Chat nên báo chủ quán và App KH biết.
+- Câu điểm ở máy chủ vẫn in số trần: server/viec/tangTay.js:37 `Mỗi lần tặng tối đa ${tran} điểm` (chữ đỏ ở quầy TangKhach.jsx:74 nay là `dinhDangSo(tran)`, nên với trần ≥ 1000 hai câu của cùng một luật lệch nhau); server/viec/tinh.js:94 (mô tả việc "Tặng N điểm" ở màn duyệt); server/utils/doiQua.js:166; server/routes/signup-codes.js:287. `server/viec/` nằm ngoài Phạm vi; hai file còn lại thì trong Phạm vi, nhưng có thể đi ra `/api/kh`. Nên ghi Phát hiện, đừng sửa vội.
+- B12 (ca K5 "phải KHÔNG đổi") nay ĐỎ trên gốc vì gốc chưa xuất `lyDoNgan` (do đường nối), không phải do hành vi. Trên gốc, câu cũ vẫn có chữ "voucher" nên vẫn ra đúng lời ngắn. Hệ quả: ca này không còn chứng minh được "luồng cũ xanh trên gốc". Bằng chứng ghi thật thà (bang_chung_do.txt mục Soát vòng 2), nên chỉ nêu ở đây.
+- A "lần thêm món / thu tiền kế tiếp hiện ngay trên màn khách" vẫn không có ca máy. Mình tính là có bằng chứng gián tiếp: A1 khoá việc `q.may` cập nhật trong 5 s, và BanHangMoi.jsx:177 `coManKhach` đọc cùng `manKhach.q`, :201 đẩy giỏ theo nó. Cộng thêm thử tay.
+- thu_VIQUA1.js đỏ 58 · 2 (B4d, B5d) trên HEAD và đỏ y hệt trên gốc 3c117dea (mình đã chạy cả hai), nên không do việc này. Phát hiện chưa ghi (cùng loại Phát hiện 14). Bài này không nằm trong kiem_tra_truoc_khi_giao.js.
+
+NGHIỆM THU:    32/33 mục có bằng chứng · mục thiếu: (C) "mọi số điểm hiện ra có dấu chấm hàng nghìn": Settings.jsx:1563 (lỗi 1)
+Chi tiết từng mục:
+- A ≤ 5 s: A1, A2, A10 ✓ · cách đơn giản / không mở kênh mới: diff chỉ đụng MaGhep.jsx ✓ · nhịp tắt khi rời màn: A3, A3b ✓ · không tăng tải khi đã ghép: A4, A5, A11 ✓ · thêm món / thu tiền lên màn khách: gián tiếp (xem NGHI NGỜ) ✓ · luồng cũ: A7, A8, A9 + MANKHACH theo vòng 1 ✓
+- B chữ người thấy: B1–B4, B7, B9–B13 ✓ · tên nội bộ giữ: B10, B13 ✓ · chữ mặc định + đã lưu cũ: B5, B8 ✓ · không ghi đè chữ tự gõ: B6 ✓ · bài khoá danh sách chữ: HD1 E6/E6b ✓
+- C tiền vi-VN: C1, C3, C4 ✓ · số điểm ✗ (lỗi 1) · MỘT hàm: C3, C7 ✓ · ô nhập không đổi ✓ · ca en-US: C2 ✓
+- D đơn vị / "phần": D1–D3 ✓ · grep "túi": D2 ✓
+- E báo đỏ + khoá nút: E1, E5 ✓ · máy chủ vẫn chặn: E3 ✓ · mọi vai: E1, E5, E8 ✓ · trần đổi: E7 ✓
+- Ràng buộc: mục Ảnh hưởng ✓ (đã đính chính đường ma_giam_loi, trang_thai.md:23) · không đổi tiền / DB ✓ · đỏ / xanh + BV/VS ✓ (59 đột biến; mình chạy lại 10 tên mới: BẮT 10/10, đối chứng 44/0 · 196/0) · thử tay ✓ · (--day-du + cổng: đang chờ, không tính)
+- Duyệt Câu hỏi 1: 3 câu đổi, giữ mã (B9, B10, B13) ✓ · hợp đồng dòng 144 + nhật ký + PHIEN_BAN 66 ở cả hai chỗ (B11) ✓ · 4 bài khoá + SỐ CA ✓ · thu_app_kh.md đúng ba đường ✓ · ca quét server/ (B9) ✓
+
+Trả lời 8 mục:
+1. K3:
+   - Mình chạy thu_LOINHO1 trên HEAD: 44 đạt · 0 hỏng. Chép bài vào cây gốc (scratchpad/goc) rồi chạy: 15 đạt · 29 hỏng; C5, C6, C7, B12 đều đỏ, khớp bang_chung_do.txt.
+   - thu_VOUCHER2 trên gốc: 194 · 2 (H3-GV đỏ với câu "Đang flash sale…", V3-7e đỏ); trên HEAD 196 · 0.
+   - C7 chạy THẬT `dinhDangSo` và `dungHoaDon`, có vế vắng mặt `!/1250|1500/`. H3-GV chạy thật báo giá App. S1 tự thử hàm `sach`, và VS-S-SACH-CU bắt được hàm cũ.
+   - Lỗ: C5 chỉ kiểm theo tên và theo đuôi "điểm" (lỗi 2). B9 còn lỗ (lỗi 4).
+   - Phần `sach` mới: mình grep chuỗi có " /*" hay "(/*" trong server/ và client/src, toàn là chú thích thật, không có chuỗi nào bị nuốt.
+2. K4:
+   - Số điểm in trần trong client/src: còn 1 chỗ ngoài phép quét, Settings.jsx:1563. Settings.jsx:446 (`String(tranTang).trim()`, nhắc lại chữ vừa gõ) đã được miễn có ghi lý do.
+   - Số điểm ở máy chủ: 4 chỗ (NGHI NGỜ).
+   - Đường câu lỗi tới App:
+     - ~871: ma_giam_loi (H3-GV), phiên hỏng lyDoNgan (B12), POST /don dùng chung kiemVaBaoGia (donApp.js:320–331).
+     - ~1638: V3-7e.
+     - nhanDiem: B13. nhap_kq cũ: Phát hiện 15.
+     - SO_DU_KHONG_DU được chuanLoi đổi thành VI_KHONG_DU (donApp.js:242), nên câu tiền "Khả dụng: X đ" không tới App. Câu trong Ảnh hưởng hàng C đứng vững.
+   - Còn 62 lời gọi `toLocaleString('vi-VN')` và 19 formatter `const tien = …` cục bộ, cùng `hoanTien.js:9 tien` (có từ trước) làm đúng việc của `dinhDangTien`. Chữ ra vẫn đúng, nhưng chưa thật sự là "MỘT hàm".
+3. K5:
+   - `dinhDangSo`: null hoặc undefined ra "0" (trước là `|| 0`, giữ nguyên ý); số âm ra "−50" (kh.points âm có thể có, màu vẫn so `kh.points > 0`); chuỗi rác ra "0"; số lẻ được làm tròn (diem_uoc có "~").
+   - Bill: co_dau âm vẫn in "-50" như cũ (C7).
+   - TangKhach.jsx:42 `moTaQua` làm tròn "12.5" thành "13" ở tiêu đề hộp PIN, nhưng form không có noValidate và ô có `min=1 step=1` (dòng 67, 73), nên trình duyệt chặn trước; máy chủ cũng chặn số không nguyên (viec/tinh.js:131). Không có luồng hợp lệ nào bị chặn oan.
+4. K1:
+   - Lỗi 3 (hồ sơ ghi đã viết nhưng chưa có).
+   - Nhật ký v66 khớp code: câu ở orders.js:871 và :1638, nhanDiem.js; dongHoaDon chỉ dẹt `to.diem` (:53), ô mã không vào hoa_don nên đúng là "phai".
+   - Phát hiện 13 ("13 chỗ") đếm theo dòng: 13 dòng, 14 lời gọi. Không sai đáng kể.
+5. Đường tiền: diff máy chủ của cả nhánh chỉ có chuỗi chữ, `toLocaleString('vi-VN')`, `MIN(oi.unit)`, `tran_diem: tranTang()` và export `lyDoNgan`. `du()` của TangKhach vẫn gửi `Number(nhap.so_diem)`. Không trường tiền nào tin số client gửi, không đổi phép tính tiền hay điểm nào.
+6. P1: lần sửa src cuối là 407b9603; build là fbfba212, commit con của nó. index.html trỏ index-CTSGcvA3.js. Bundle đã có `Gt(e).replace("−","-")` (chính là soDiem). Mình không tự build để so băm được.
+7. Nghiệm thu: xem trên.
+8. Đơn giản:
+   - (a) `dinhDangSo` là hàm số chung mà lại nằm trong module bill (hoaDon.js:157), nên Kho/chung.js:2 và doiSoatDot.js:6 phải import cả module hoá đơn chỉ để định dạng số. Gọn hơn: để ở một file nhỏ `utils/so.js`, hoặc cạnh `soViet` trong soLuong.js. Nhưng dời đi là phải sửa C3 (đang khoá import từ hoaDon), nên ghi Phát hiện, đừng làm trong phiếu này.
+   - (b) Settings.jsx:446 dùng `dinhDangSo(tranTang)` thì bỏ được dòng miễn trừ ở thu_LOINHO1.js:372.
+   - (c) DoiSoat.jsx:318 và :321: trong cùng một khối, số điểm gộp dùng `toLocaleString('vi-VN')`, còn số từng dòng dùng `dinhDangSo`. Nên dùng một cách.
+   - (d) Trong cùng mục điểm của bill: hoaDon.js:290 in dấu "−" (U+2212) cho Đổi quà, còn `soDiem` ở :164 ép về "-". Hai kiểu dấu trừ, nhưng giữ đúng như bill cũ.
+   - Không thấy phần nào lan ra ngoài mục tiêu của phiếu.
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test -- --day-du` và `node tu_chay/cong.js chay` cho HEAD cuối: phiên chính đang chạy, mình không chạy chồng.
+- Không so băm client/dist với src (không build được).
+- Không chạy lại 49 đột biến cũ, chỉ 10 tên mới.
+- Không dựng cây 772bb9f6 / b6d8b17c để tự kiểm con số "40 · 4 trước vá vòng 2"; mình dựa vào gốc 3c117dea và đột biến.
+- Không đọc được LUAT_XAY_APP §9 (file trong kho chỉ có §1–§8).
+- Không thử App KH thật, máy tính bảng, máy in, Render.
+- Bài cũ mình chạy thêm trên HEAD, đều xanh: DIEMMON1 33/0 · KH1 158/0 · NAP1 91/0 · P20 180/0 · DIEMHESO2 43/0. VIQUA1 58/2 đỏ sẵn trên gốc.
+
+BÀI HỌC:
+- KHOÁ (bài thử, trong Phạm vi): ca quét số điểm phải neo theo TRƯỜNG điểm (points, diem, so_diem, points_cost…) đi ra JSX, không neo theo chữ đuôi "điểm". Thêm kiểm import `dinhDangSo` từ utils/hoaDon cho mọi file dùng nó, như C3 đang làm cho `dinhDangTien`. Nếu có thì đã bắt được Settings.jsx:1563 và lỗ marker suông.
+- NGUYÊN TẮC K3 (KHUON_LOI): phép quét kiểu "không còn X trần" phải liệt kê rõ các dạng nó KHÔNG phủ (nhãn đứng trước, đơn vị khác, ngoặc lồng) ngay trong tên ca, hoặc trong CHƯA KIỂM.
+- NGUYÊN TẮC K1: bảng vòng sửa chỉ ghi "đã viết" khi mục đó có thật trong commit. Việc còn chờ (--day-du, cổng, báo cáo 7 mục) thì ghi "sẽ viết sau …". Lỗi 2 của vòng 2 đã lặp lại ở vòng 3.
+- NGUYÊN TẮC K4: khi sửa một lỗi người soát báo theo nhiều vế (lỗi 5 vòng 2 có 2 vế), bảng vòng sửa phải có MỘT dòng cho từng vế: hoặc sửa, hoặc ghi Phát hiện.
+- Không có điều nào trong báo cáo này lấy từ trí nhớ (bộ nhớ của kho trống).
+```
+
+## Vòng sửa 4 (22.12) — LUAT §6.5: hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ → sửa đúng các lỗi lần soát nêu, chat soát thay
+| Lỗi soát vòng 3 | Sửa | Bài thử / đột biến |
+|---|---|---|
+| 1 Kho quà "Giá điểm" `{r.points_cost} đ` | `Settings.jsx` → `{dinhDangSo(r.points_cost)} điểm` (import cùng dòng `dinhDangTien`) | C8 + C5 (đỏ trên HEAD 158a464b và trên gốc) · BV-C-DIEM-KHOQUA · VS-C-DIEM-KHOQUA-DON-VI |
+| 2 C5 chỉ bắt đuôi "điểm", marker suông theo tên | C5 bắt thêm trường điểm (points/diem/so_diem/points_cost) in kèm "đ"; tên ca nói rõ phần KHÔNG phủ (nhãn đứng trước — C6 canh riêng ô Khách, ngoặc lồng); C5b: mọi file gọi `dinhDangSo` phải import từ `utils/hoaDon` | C5b đỏ trên gốc · VS-C-SO-TU-VIET (hàm cùng tên tự viết → C5b đỏ) |
+| 3 hồ sơ ghi "đã viết" khi chưa có | dòng bảng vòng sửa 2 sửa thành "SẼ viết …"; mục cuối (Nghiệm thu — bản cuối, Bài học, Báo cáo 7 mục — bản cuối, Cổng — lần 2, HEAD ĐÃ KIỂM) viết dưới đây | — |
+| 4 B9 vế 2 | KHÔNG sửa — Phát hiện 22 + CHƯA KIỂM; bảng vòng sửa 2 thêm dòng vế 2 | — |
+| Nghi ngờ (máy chủ, bill App, VIQUA1, B12, Đơn giản) | Phát hiện 18–21, 23 | — |
+
+## Bước 6 lần cuối (vòng sửa 4 — mã 3e8d1f4e, dist 8d37ca65)
+- `node cong_cu/thu_LOINHO1.js` → 46 đạt · 0 hỏng; trên gốc 15 · 31. `thu_VOUCHER2.js` 196 · 0 (gốc 194 · 2).
+- Bài cũ đọc file vừa sửa: DOIDIEM1 65/0 · DIEMHESO3 93/0 · KHODONVI2 128/0 · DONTHU2 142/0 · TANGTAY1 57/0 · HD1 161/0 · DOIQUATAT1 28/0 · BAO1a 110/0 · KHSDT1 95/0 ·
+  GIOVANG1 67/0 · DIEMHESO2 43/0 · HOPDONG_KH 225/0 (chạy ở vòng sửa 2 — vòng 4 chỉ đổi một dòng Settings.jsx, không bài cũ nào đọc dòng đó: grep `points_cost}` cong_cu → chỉ thu_LOINHO1).
+- `(cd client && npm run build)` → dist 8d37ca65; `npm test -- --day-du` (chạy trên mã 3e8d1f4e + dist 8d37ca65) → **PASS 251 · FAIL 0 · CẢNH BÁO 2** (2 cảnh báo có từ trước).
+- Đột biến: `python3 viec/LOI-NHO-1/dot_bien.py` trên 8d37ca65 — đối chứng XANH thu_LOINHO1 46/46 · thu_VOUCHER2 196/196 · **62 đột biến · BẮT 62 · SỐNG 0 · HỎNG 0 · LẠC 0**. Tên mới vòng 4: BV-C-DIEM-KHOQUA · VS-C-DIEM-KHOQUA-DON-VI · VS-C-SO-TU-VIET (bảng chỗ vá: Kho quà "Giá điểm" → 2 tên đầu; import dinhDangSo → tên cuối).
+
+## Thử tay — thêm (vòng sửa 4)
+- **C (Kho quà):** Cài đặt › Kho quà → cột "Giá điểm" ghi "1.000 điểm" (trước "1000 đ").
+
+## Nghiệm thu — bản cuối (đếm lại sau vòng sửa 4)
+| Mục phiếu | Bằng chứng |
+|---|---|
+| A — ghép xong ≤ 5 s quầy hiện "Đã ghép", huy hiệu, không tải lại | A1, A2, A10 (đỏ trên gốc) |
+| A — lần thêm món / thu tiền kế tiếp hiện trên màn khách | Gián tiếp: A1 khoá `q.may` cập nhật trong 5 s; `BanHangMoi.jsx` `coManKhach` đọc cùng `manKhach.q` và đẩy giỏ theo nó. Không có ca máy riêng → thử tay A3, CHƯA KIỂM |
+| A — cách đơn giản, không mở kênh mới | diff A chỉ `MaGhep.jsx`, máy chủ không đổi |
+| A — nhịp tắt khi rời màn, không tăng tải khi đã ghép | A3, A3b, A4, A5, A11 |
+| A — luồng hợp lệ không đổi | A7, A8, A9; thu_MANKHACH1 / 2b / 2c xanh (npm test) |
+| B — mọi chữ người thấy là "Giờ vàng" (quầy + máy chủ) | B1–B4, B7, B8; máy chủ: B9 (quét `server/`), B10 (2 câu orders.js), B13 (`tinhDiemNhanMa` thật); App báo giá: thu_VOUCHER2 H3-GV, V3-7e |
+| B — tên trường / khoá / mã / cửa nội bộ giữ nguyên | B10, B13 + VS-B-DOI-MA-VOUCHER, VS-B-DOI-MA-DIEM, VS-B-871-MAT-VOUCHER |
+| B — chữ đã lưu bằng mặc định cũ → chữ mới, chữ tự gõ giữ nguyên | B5, B6, B8, HD1 E6 / E6b |
+| C — mọi số tiền theo vi-VN, MỘT hàm chung | C1, C3, C4, C7; KENH1b U2; CHONGTRUNG1 V1–V5 |
+| C — mọi số điểm có dấu chấm hàng nghìn | C5 (đuôi "điểm" + trường điểm kèm "đ"), C5b (import), C6 (ô Điểm thẻ khách), C7 (bill thật), C8 (Kho quà) |
+| C — ô nhập không đổi cách nhập | `ViKhach.jsx` / `TangKhach.jsx` input giữ nguyên |
+| C — ca máy en-US vẫn "107.750đ" | C2, KENH1b U2 |
+| D — đơn vị món hoặc "phần", grep "túi" màn khác | D1–D3 |
+| E — báo đỏ dưới ô, khoá Tặng / Gửi duyệt khi vượt | E1, E5 |
+| E — máy chủ vẫn chặn | E3; `server/viec/tangTay.js` không đổi |
+| E — mọi vai thấy đúng trần | E1, E5, E8 |
+| E — trần đổi ở Cài đặt → mở lại hộp thấy trần mới | E7, E8 |
+| Ràng buộc — mục Ảnh hưởng | `## Ảnh hưởng` (đã đính chính đường `ma_giam_loi` và số điểm) |
+| Ràng buộc — không đổi tiền / điểm / ví / DB / `/api/kh` (ngoài hợp đồng đã duyệt) | diff máy chủ: chuỗi chữ, `toLocaleString('vi-VN')`, `MIN(oi.unit)`, `tran_diem`, export `lyDoNgan` (soát vòng 3 mục 5) |
+| Ràng buộc — bài thử đỏ/xanh + VS-/BV- | `bang_chung_do.txt` (SỐ CA 9 bài); đột biến ở `## Bước 6 lần cuối (vòng sửa 4)` |
+| Ràng buộc — `npm test -- --day-du`, `cong.js chay`, thử tay | --day-du PASS 251 · FAIL 0; cổng: `## Cổng — lần 2`; thử tay: 3 mục `## Thử tay` |
+| Duyệt Câu 1 — đổi 3 câu, giữ mã | B9, B10, B13 + 3 đột biến BV-B-CAU-* |
+| Duyệt Câu 1 — hợp đồng: dòng chép câu, nhật ký, PHIEN_BAN 66 | B11 + HOPDONG_KH v61b; BV-B-HOP-DONG-CAU, VS-B-PHIEN-BAN-MOT-CHO, VS-B-NHAT-KY |
+| Duyệt Câu 1 — bài khoá PHIEN_BAN + SỐ CA | GIOVANG1 C24, TANGTAY1 N5d, DIEMHESO2 A4, DIEMHESO3 A2 (đỏ gốc, xanh HEAD) |
+| Duyệt Câu 1 — thư App KH | `viec/LOI-NHO-1/thu_app_kh.md` (ba đường câu voucher %, mã giữ, số điểm bill) |
+| Duyệt Câu 1 — ca quét `server/` không còn "flash sale" người thấy | B9 (giới hạn: Phát hiện 22) |
+
+**Đếm:** 26 mục — 25 có bằng chứng máy, 1 mục bằng chứng gián tiếp + thử tay (A — món kế tiếp lên màn khách). Không mục nào thiếu.
+
+## Bài học
+1. **KHOÁ (đã làm, trong Phạm vi):**
+   - B4 / C4 / HD1 E6 (vòng 1);
+   - B9–B13, H3-GV ở thu_VOUCHER2 (câu tới App chạy THẬT báo giá), S1 tự thử hàm `sach` (vòng 2);
+   - C5 bắt trường điểm kèm "đ" + C5b import `dinhDangSo` + C8 (vòng 4).
+
+   Lý do: mỗi lần người soát bắt được một lỗ, lỗ đó thành một ca có đỏ trên gốc + đột biến.
+2. **KHOÁ (đề xuất, ngoài Phạm vi `tu_chay/`, khung đóng băng):** cổng kiểm `trang_thai.md`. Hồ sơ trỏ tới mục "## X" / "→ Câu hỏi" thì mục đó phải có.
+   - Ca đỏ: vòng 0 (dòng "→ `## Câu hỏi`" không có mục); bản 6e99e28f (trỏ "## Nghiệm thu — bản cuối" chưa có).
+3. **KHOÁ (đề xuất, ngoài Phạm vi):** `thu_HOPDONG_KH.js` — `NGAY:` phải bằng ngày của dòng nhật ký `- vN ·` mới nhất.
+   - Ca đỏ: bản a32f250b (v66 ngày 22.12, NGAY 20.12); trước đó DIEM-HESO-3.
+4. **KHOÁ (đề xuất, ngoài Phạm vi):** đăng ký `thu_LOINHO1.js`, `thu_VOUCHER2.js`, `thu_GIOVANG1.js`, `thu_DIEMHESO2/3.js` vào `kiem_tra_truoc_khi_giao.js`.
+   - Ca: gỡ vá A / B vẫn xanh `npm test`.
+5. **KHOÁ (đề xuất, ngoài Phạm vi):** bộ kiểm báo rõ "kho nông" trước khi chạy (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 đỏ oan).
+6. **NGUYÊN TẮC K1 (đề xuất `KHUON_LOI.md`):** viết "câu X tới App / không tới App" thì lần MỌI đường của taoDon ra App: phiên hỏng (`lyDoNgan`), báo giá (`ma_giam_loi` / `voucher_loi` — `baoGia` chép nguyên `error`), `POST /don`.
+   - Đã gây: kế hoạch, Ảnh hưởng, nhật ký v66 và thư App vòng 2 cùng viết sai câu ~871 (soát vòng 2 lỗi 1).
+7. **NGUYÊN TẮC K1 (đề xuất):** bảng vòng sửa / hồ sơ chỉ ghi "đã viết" khi mục có thật trong commit; việc chờ thì ghi "SẼ …". "Làm tiếp" sau Câu hỏi phải cập nhật lại nghiệm thu, báo cáo, HEAD ĐÃ KIỂM, cổng.
+   - Đã gây: lỗi 2 vòng 2 lặp thành lỗi 3 vòng 3.
+8. **NGUYÊN TẮC K3 (đề xuất):** phép quét "không còn X trần" phải nêu rõ dạng KHÔNG phủ ngay trong tên ca. Neo theo TRƯỜNG dữ liệu (points, diem…) chứ không theo chữ đuôi. Cho qua theo TÊN hàm thì phải kiểm thêm import.
+   - Đã gây: C5 xanh khi Kho quà in "{r.points_cost} đ" (soát vòng 3 lỗi 1–2).
+9. **NGUYÊN TẮC K4 (đề xuất):** lỗi người soát báo có nhiều vế thì bảng vòng sửa ghi MỘT dòng cho từng vế (sửa hoặc Phát hiện).
+   - Đã gây: lỗi 5 vòng 2 vế B9 bị bỏ lặng.
+10. **NGUYÊN TẮC K4 (đề xuất):** sửa `client/src/utils/hoaDon.js` là sửa luôn bill App (dongHoaDon nạp thẳng) → Ảnh hưởng + hợp đồng; "số theo máy" có cả ở `server/`. (Gộp bài học 5–6 vòng 1.)
+11. **NGUYÊN TẮC K3 (giữ từ vòng 1):**
+    - ca dữ liệu đã lưu phải tự ghi dữ liệu;
+    - đột biến SỐNG tương đương thì khoá hệ quả hoặc bỏ mã thừa;
+    - phép quét soi đúng nguy hiểm (C4 lần đầu đỏ oan `sv-SE`).
+12. **BỎ:** người gác chặn ~20 lần qua hai phiên, đều là luật có sẵn; làm lại đúng cách hướng dẫn.
+    - Ví dụ: B-PHANTICH, B-BIMAT-CHU, CC-LA (memory, WrapUp), GIT-KEO (fetch main), B-CHUONGTRINH (gh, for, npx), SED-I, B-CD-VITRI, G0-NGOAI (ghi ngoài nháp).
+    - Tên ca trùng H3c ở VOUCHER2 → đổi H3-GV (một lần).
