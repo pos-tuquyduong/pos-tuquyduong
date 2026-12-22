@@ -81,3 +81,25 @@ Phiên sau (sau khi phiếu sửa): áp bản soạn → bước 4 (thu_cong.js 
   59c9b26d PHIEU: KHUNG-GIO-2 — chat POS bàn 52 soạn 22.12 (chủ quán duyệt hướng: KHOP 1B / 7 đồng ý)
   ```
 - Câu hỏi 1–2 đã được chat trả lời trong phiếu (mục "Chat sửa phiếu 22.12"). Áp bản soạn `ban_nhap.diff` theo từng bước 4 → 5.
+- Bước 4: chép `thu_cong.js` mới (dd4d07b1), chạy trên cong.js / yml / bộ kiểm CHƯA vá → **ĐỎ 14 chỗ**, đều là ca mới
+  (`bang_chung_do.txt`). Số đơn vị thật 146 (3 ca + 1 khối quá trần = +4, kế hoạch ước +3) → `NGUONG_THU_CONG_DON_VI` 142 → **146**
+  (phiếu ghi 145 theo số ước của máy; 146 là T đo được — bánh cóc đòi = T).
+- Bước 5: áp phần còn lại của bản soạn (d7bae55f cong.js · 8aab1d8e cong_github.yml · be27d2ac THIET_KE.md · 31dc264d bộ kiểm) →
+  `node tu_chay/thu_cong.js`: **412 phép · 0 chỗ hỏng** (146 đơn vị, 3 phần). SỐ CA tu_chay/thu_cong.js: 412.
+- `.github/workflows/cong.yml` (bản cài) KHÔNG sửa tay: deny `Edit(./.github/**)` — chủ quán chạy `bash tu_chay/cai_dat.sh` (A8 chờ cài).
+
+### Chỗ vá → đột biến (`python3 viec/KHUNG-GIO-2/dot_bien.py <head.tar> <tạm>`, head 31dc264d)
+| Chỗ vá | Đột biến | Ca bắt | Kết quả |
+|---|---|---|---|
+| hằng `TRAN_LENH_A13_GIAY = 1800` | BV-TRAN-cu (→ 900) | KHUNG-GIO-2 trần A13 | BẮT |
+| lệnh A13 chạy với `tranA13 * 1000` | VS-TRAN-so-cung (→ `900000`) | KHUNG-GIO-2 A13 quá trần | BẮT |
+| nhánh `ETIMEDOUT` → "quá trần N s" | BV-QUA-TRAN (`if (false)`) | KHUNG-GIO-2 A13 quá trần | BẮT |
+| câu quá trần có số giây | VS-QUA-TRAN-khong-so | KHUNG-GIO-2 A13 quá trần | BẮT |
+| dòng thời gian từng lệnh | BV-GHI-GIO | KHUNG-GIO-2 A13 ĐẠT | BẮT |
+| bỏ chạy trùng | BV-BO-TRUNG (không bao giờ bỏ) | KHUNG-GIO-2 A13 bỏ chạy trùng | BẮT |
+| bỏ trùng theo `scripts.test` ở head | VS-BO-TRUNG-luon (luôn bỏ npm test) | A13 npm test đỏ | BẮT |
+| cong-chay 45 phút | BV-JOB-30 (yml → 30) | B1–B4, Q3: kiemYml trên file thật | BẮT |
+ĐỐI CHỨNG: thoát 0 → XANH. 8/8 BẮT, 0 SỐNG, 0 LẠC.
+Tên đột biến: BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so, BV-GHI-GIO, BV-BO-TRUNG, VS-BO-TRUNG-luon, BV-JOB-30.
+Thêm (trong chính thu_cong.js, chạy mỗi lần): đột biến chữ của `kiemTran` (1800→900, `tranA13 * 1000`→`900000`, mặc định `tranA13 = 900`)
+và DB yml `timeout-minutes: 45 → 60 / 20 / 30`; DB `tat: A13` cho ca bỏ chạy trùng.
