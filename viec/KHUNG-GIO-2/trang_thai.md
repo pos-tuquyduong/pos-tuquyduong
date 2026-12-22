@@ -99,8 +99,16 @@ Phiên sau (sau khi phiếu sửa): áp bản soạn → bước 4 (thu_cong.js 
 | bỏ chạy trùng | BV-BO-TRUNG (không bao giờ bỏ) | KHUNG-GIO-2 A13 bỏ chạy trùng | BẮT |
 | bỏ trùng theo `scripts.test` ở head | VS-BO-TRUNG-luon (luôn bỏ npm test) | A13 npm test đỏ | BẮT |
 | cong-chay 45 phút | BV-JOB-30 (yml → 30) | B1–B4, Q3: kiemYml trên file thật | BẮT |
-ĐỐI CHỨNG: thoát 0 → XANH. 8/8 BẮT, 0 SỐNG, 0 LẠC.
-Tên đột biến: BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so, BV-GHI-GIO, BV-BO-TRUNG, VS-BO-TRUNG-luon, BV-JOB-30.
+| bỏ trùng không áp khi có `pretest` | VS-BO-TRUNG-bo-pretest | KHUNG-GIO-2 A13 bỏ trùng có pretest | BẮT (chạy lại) |
+| bỏ trùng không áp khi có `posttest` | VS-BO-TRUNG-bo-posttest | KHUNG-GIO-2 A13 bỏ trùng có posttest | BẮT (chạy lại) |
+| dòng log "A13 bỏ chạy trùng" | BV-GHI-BO-TRUNG | KHUNG-GIO-2 A13 ĐẠT | BẮT (chạy lại) |
+| congMod giữ PATH (bài thử) | VS-ENV-sau-xoa | KHUNG-GIO-2 congMod | BẮT (chạy lại) |
+ĐỐI CHỨNG: thoát 0 → XANH. 8/8 BẮT, 0 SỐNG, 0 LẠC (lần đầu, head 31dc264d).
+**Chạy lại sau vòng sửa 1** (head cf3f3139, `git archive` → `python3 viec/KHUNG-GIO-2/dot_bien.py`): ĐỐI CHỨNG thoát 0 → XANH; **12/12 BẮT**
+(BV-BO-TRUNG / VS-BO-TRUNG-luon neo lại vào hàm `trung`). Từ cf3f3139 tới HEAD cuối, cong.js không đổi; thu_cong.js chỉ đổi tên một ca (fadc5e38,
+mẫu `ca` của dot_bien.py là tiền tố "KHUNG-GIO-2 A13 ĐẠT" — vẫn khớp).
+Tên đột biến: BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so, BV-GHI-GIO, BV-BO-TRUNG, VS-BO-TRUNG-luon, VS-BO-TRUNG-bo-pretest,
+VS-BO-TRUNG-bo-posttest, BV-GHI-BO-TRUNG, VS-ENV-sau-xoa, BV-JOB-30.
 Thêm (trong chính thu_cong.js, chạy mỗi lần): đột biến chữ của `kiemTran` (1800→900, `tranA13 * 1000`→`900000`, mặc định `tranA13 = 900`)
 và DB yml `timeout-minutes: 45 → 60 / 20 / 30`; DB `tat: A13` cho ca bỏ chạy trùng.
 
@@ -145,12 +153,98 @@ BÀI HỌC:
 |---|---|---|
 | 1 congMod mất PATH | `const moi = envSach()` TRƯỚC vòng xoá; chú thích sửa | phép `KHUNG-GIO-2 congMod: lệnh A13 chạy với PATH của bài thử` (bộ kiểm giả ghi PATH ra file) + đột biến VS-ENV-sau-xoa |
 | 2 posttest không ca | ca `KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy` | VS-BO-TRUNG-bo-pretest, VS-BO-TRUNG-bo-posttest |
-| 3 khoá chỉ lọc tên biến | lọc thêm chuỗi cờ + `process.argv` (tách chữ, khối tự không khớp); chú thích khớp phép | (bộ kiểm — chạy lại ở "Kiểm sau soát vòng 1") |
+| 3 khoá chỉ lọc tên biến | lọc thêm chuỗi cờ + `process.argv` (tách chữ, khối tự không khớp); chú thích khớp phép | chưa đủ — soát vòng 2 lỗi 1, sửa ở vòng sửa 2 |
 | 4 trần ↔ job là lời dặn | `PHUT_CONG_CHAY = TRAN_A13 / 60 + 15` | DB yml 45 → 30/20/60 vẫn bắt |
-| 5 bằng chứng trỏ chỗ không có | bang_chung_do.txt viết lại, trỏ mục "Kiểm sau soát vòng 1" (ghi dưới) | — |
+| 5 bằng chứng trỏ chỗ không có | bang_chung_do.txt viết lại — nhưng vẫn trỏ một mục chưa ghi (soát vòng 2 lỗi 2); vòng sửa 2 ghi thẳng kết quả | — |
 | nghi ngờ: log không nói bỏ trùng | `ghi.push('A13 bỏ chạy trùng `npm test` — …')` | ca A13 ĐẠT đòi dòng này + BV-GHI-BO-TRUNG |
 | nghi ngờ: THIET_KE:362 | thêm câu bỏ trùng | — |
 - Ca quá trần đổi trần 1 s → 2 s, bộ kiểm giả ngủ 8 s (cho node kịp ghi PATH khi máy bận).
 - `NGUONG_THU_CONG_DON_VI` → **147** (thêm ca posttest). Phiếu ghi 145 theo số ước cũ của máy — 147 là T đo được (bánh cóc đòi = T); chat xác nhận.
 - Không làm (nghi ngờ còn lại): in dòng A13 ngay ra stderr — job 45 phút = trần 1800 s + 900 s dư cho npm ci / A11 (đo ~1–2 phút), nên job
   không bị giết trước khi cong.js in; giữ một chỗ in như các kiểm khác.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose, HEAD cdceaf83) — chép nguyên
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 1 đã sửa đúng lỗi 1, 2 và 4. Lỗi 3 (khoá "--day-du chỉ THÊM phép") mới sửa được một phần: khoá vẫn không nhìn thấy ~555 dòng của bộ kiểm, gồm đúng vùng có các lời gọi chayBaiThat. Lỗi 5 lặp lại y hệt: bằng chứng trỏ tới một mục mà trang_thai.md không có.
+
+Kiểm 5 lỗi vòng 1:
+- Lỗi 1 (congMod mất PATH): ĐÃ SỬA. tu_chay/thu_cong.js:592-594 gọi `const moi = envSach()` TRƯỚC vòng xoá. Có phép PATH (:625) và đột biến VS-ENV-sau-xoa (dot_bien.py, chuỗi neo khớp đúng 1 lần).
+- Lỗi 2 (posttest không có ca): ĐÃ SỬA. Ca pretest ở thu_cong.js:298-299 và posttest ở :300-301 có scripts.test = lệnh gốc, nên chỉ vế pretest/posttest ngăn việc bỏ trùng. Mỗi vế có một đột biến VS-BO-TRUNG-bo-pretest / -bo-posttest; chuỗi neo ở cong.js:259 khớp 1 lần.
+- Lỗi 3: CHƯA ĐỦ (xem LỖI 1 bên dưới).
+- Lỗi 4: ĐÃ SỬA. thu_cong.js:709 có `PHUT_CONG_CHAY = TRAN_A13 / 60 + 15`, và kiemTran (:710-712) buộc cong.js phải có `TRAN_LENH_A13_GIAY = ${TRAN_A13}`.
+- Lỗi 5: LẶP LẠI (xem LỖI 2 bên dưới).
+
+LỖI TÌM ĐƯỢC:
+1. kiem_tra_truoc_khi_giao.js:837 — khoá "--day-du chỉ THÊM phép" bị mù từ dòng 110 tới 664 (khoảng 45 % file), nên báo xanh oan (khuôn K3), kèm K4 và K1.
+   - Khoá dùng `boGhiChu()` (:86-90). Regex bỏ khối chú thích `/\*[\s\S]*?\*\//` khớp nhầm `/*` trong chuỗi `Cú pháp server/*.js` (:110) và chỉ đóng ở `*/` tại :664. Cả vùng 110–664 bị xoá trước khi soi.
+   - Mình đo (node chỉ đọc file, không ghi gì): khoá chỉ thấy MỘT dòng `if (DAY_DU) {` trong khi file có hai (:325 và :1187). Dòng :325 nằm trong vùng mù.
+   - Chèn `if (!DAY_DU) chayBaiThat('cong_cu/thu_X.js');` ở dòng 553 (giữa các chayBaiThat :551-554) thì khoá cho LỌT. Chèn cùng dòng ở 801 thì BẮT.
+   - Tức là đúng mẫu nguy hiểm khoá được dựng ra để chặn, viết vào đúng chỗ người ta sẽ viết nó, lại đi qua được. Khi đó cổng A13 đã bỏ `npm test` nên phép bị bỏ ở --day-du sẽ không còn ai chạy.
+   - Đột biến tay trong bang_chung_do.txt:31 chèn "sau khối khoá" (~:842, ngoài vùng mù) nên không lộ ra lỗi này.
+   - K4: chép hàm có sẵn (boGhiChu) thì chép luôn lỗ của nó.
+   - K1: chú thích :831 hứa "Mọi dòng (ngoài chú thích)…", mục "Giới hạn" ở :832 chỉ nêu `else`, và cong.js:328 viện dẫn "kiem_tra… khoá" — cả ba đều nói quá.
+   - Hiện tại hành vi vẫn ĐÚNG: grep chỉ ra 5 dòng dùng cờ, mọi dòng đều chỉ thêm phép. Lỗi nằm ở chỗ khoá không bảo vệ được tương lai.
+   - Cách gọn: soi từng dòng của file thô, cắt đuôi `//…` theo từng dòng, bỏ các dòng bắt đầu bằng `*` hay `/*`; không dùng regex khối chú thích nhiều dòng. Thêm một đột biến chèn dòng `if (!DAY_DU) chayBaiThat(…)` vào GIỮA khối chayBaiThat (~:552).
+2. viec/KHUNG-GIO-2/bang_chung_do.txt:33-34 và trang_thai.md:148, :150 trỏ tới mục "Kiểm sau soát vòng 1" — grep trong trang_thai.md ở HEAD cdceaf83 ra 0 chỗ. Đây là lỗi 5 vòng 1 lặp lại y nguyên (K1).
+   - Hệ quả (K3): hai vế mới của khoá (chuỗi cờ `--day-du` và `process.argv`, commit f587bffe) không có bằng chứng đột biến nào. Đột biến tay duy nhất chạy trên 31dc264d, trước khi mở rộng. Luật 11.11: "chặn … phải có đột biến cho TỪNG vế kiểm".
+   - trang_thai.md:91-102 vẫn ghi "8/8 BẮT, head 31dc264d". Kết quả 12/12 phiên chính nêu chưa được ghi ở đâu.
+   - Kết quả --day-du cuối cùng (250 PASS, bang_chung_do.txt:33) là của 0a7b0a18, trước f587bffe đổi bộ kiểm. Trên HEAD chưa có lần --day-du nào được ghi.
+
+NGHI NGỜ:
+- kiem_tra:835 — danh sách trắng chỉ so NỘI DUNG dòng, không đếm số lần, nên có thể thêm bao nhiêu khối `if (DAY_DU) {` mới tuỳ ý, bất kể thân khối làm gì. Mình thử `const { argv } = process;` + `'--'+'day-du'` cũng LỌT. Đây là đường lách cố ý, nặng nhẹ tuỳ chat cân nhắc.
+- Bỏ `npm test` làm cổng mất phần chạy dưới môi trường npm (biến npm_*, PATH node_modules/.bin, .npmrc). Bài nào chỉ đỏ khi chạy qua npm sẽ không còn bị cổng bắt. Mình chưa thấy bài nào như vậy: grep `npm_` chỉ ra thu_gia_lap.js:276, và bài này chỉ chạy ở --day-du. Liên quan nghiệm thu "không đổi kết quả đạt / hỏng".
+- Ca quá trần (thu_cong.js:611-628) là ca thời gian: trần 2 s, kiểm `[2-4] s`, và node phải kịp ghi PATH trong 2 s. Ca này chạy chung đợt nặng (3 phần song song, bên trong --day-du). KHUON_LOI K3 đòi chạy lặp ≥ 3 lần — hồ sơ không ghi đã lặp.
+- Khi lệnh quá trần, cổng chỉ giết `bash`/node bộ kiểm. Tiến trình cháu (execSync để stderr kế thừa ống) có thể giữ ống, làm spawnSync chờ thêm và làm job dài ra. Chỉ xảy ra ở nhánh lỗi, mình chưa đo.
+- Tên ca "KHUNG-GIO-2 A13 ĐẠT: … bộ kiểm chạy MỘT lần" (thu_cong.js:302-303) nói nhiều hơn phép kiểm: phép chỉ kiểm vắng dòng `A13 \`npm test\``, không đếm số 'k' trong THU_DAU (K3, tên ca nói một đằng).
+- `NGUONG_THU_CONG_DON_VI` = 147 (kiem_tra:809) trong khi phiếu ("Chat sửa phiếu 22.12") ghi "142 → 145". Số 147 đúng luật bánh cóc, nhưng chat chưa xác nhận.
+- tu_chay/cong_github.yml:82, tên bước "Cổng chạy (npm ci, bài thử trên code gốc, npm test, --day-du)", còn chữ npm test (K4 tài liệu, nhẹ; chưa kiểm kiemYml có khoá tên bước không).
+- Trần 1800 s và job 45 phút được tính theo số đo máy mây 4 lõi, chưa có số đo trên GitHub runner.
+- Code đổi khoảng 106 dòng thêm (kiem_tra 13, cong.js 18, thu_cong.js 65, yml 2, THIET_KE 8), quá ngân sách 30–80 dòng.
+
+NGHIỆM THU:    1/3 mục có bằng chứng · mục thiếu:
+- "PR đầu tiên sau gộp: cong-chay xanh lượt đầu" — chỉ kiểm được sau khi gộp và cài, không phải lỗi code.
+- "Không đổi kết quả đạt / hỏng của bất kỳ bài nào" — chưa có --day-du / cổng chay trên HEAD (đang chạy), cộng thêm nghi ngờ về môi trường npm ở trên.
+Mục 1 (đỏ gốc / xanh head, đột biến trần cũ và thông báo rỗng) có bằng chứng: bang_chung_do.txt ghi 15 chỗ hỏng trên gốc, 418 phép xanh ở 8295871b; trang_thai:93-97 ghi BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so đều BẮT. Từ 8295871b tới HEAD chỉ đổi file trong viec/.
+Phần "Phải làm" 1–5 đều có trong code và hồ sơ. Riêng `.github/workflows/cong.yml` không sửa (deny Edit, chờ chủ quán chạy cai_dat.sh — đã ghi trong hồ sơ).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy thu_cong.js, dot_bien.py, npm test, --day-du, cong.js (theo lệnh). Các kết luận "LỌT/BẮT" về khoá là mình mô phỏng bộ lọc bằng node chỉ đọc file, không chạy bộ kiểm thật.
+- Hành vi thật trên GitHub runner.
+- Kết quả cổng chay trên HEAD.
+- Đường tiền (P3/P4) và client/dist (P1): PR không đụng server/ hay client/ (git diff --name-only chỉ có tu_chay/, kiem_tra_truoc_khi_giao.js, viec/), nên không áp dụng.
+- Không xem được nhánh viec/* khác: `git ls-remote` bị người gác chặn; `git branch -r` chỉ thấy origin/viec/KHUNG-GIO-2.
+
+BÀI HỌC:
+- KHOÁ: phép tự soi file của chính bộ kiểm không được dùng `boGhiChu()` gốc (regex khối chú thích nhiều dòng bị `/*` trong chuỗi như `server/*.js` đánh lừa). Đề xuất một phép canh: phần boGhiChu ăn mất của kiem_tra_truoc_khi_giao.js không được vượt quá phần chú thích thật (hoặc: không có khối "chú thích" nào chứa dòng code chayBaiThat/chac).
+- KHOÁ: đột biến của một phép quét cả file phải chèn mẫu nguy hiểm ở NHIỀU vị trí (đầu, giữa vùng đông code, cuối), không chỉ ngay sau khối khoá.
+- NGUYÊN TẮC (K3/K4): dùng lại hàm tiện ích có sẵn cho một phép mới thì thử nó trên đúng file đích: đếm xem kết quả còn đủ các dòng grep thô thấy không (ở đây grep thấy 2 dòng `if (DAY_DU) {`, khoá thấy 1).
+- NGUYÊN TẮC (K1, lặp lần 2): sửa lỗi "bằng chứng trỏ chỗ không có" thì không được trỏ tiếp tới một mục "sẽ ghi sau". Chỉ trỏ tới dòng ĐÃ có ở cùng commit, hoặc để trống và ghi CHƯA KIỂM.
+```
+
+### Vòng sửa 2 (53a11830, fadc5e38, 2ed413df)
+| Lỗi | Sửa | Khoá / bằng chứng |
+|---|---|---|
+| 1 khoá mù vùng 110–664 (boGhiChu) | khoá soi TỪNG DÒNG thô (bỏ dòng mở đầu `//` `/*` `*`, cắt đuôi ` // …`), không qua boGhiChu; so ĐÚNG danh sách cả số lần (đã sắp: hai `if (cờ) {`) | phép tự đột biến trong bộ kiểm: chèn ở dòng 120 (vùng từng mù) `if (!cờ) chayBaiThat`, giữa file `if (!cờ) dong.push`, cuối file đọc thẳng argv, giữa file chuỗi cờ trần, giữa file thêm một `if (cờ) {` → cả 5 phải lệch |
+| nghi ngờ: không đếm số lần | so mảng đã sắp, nên thêm khối `if (cờ) {` thứ ba → ĐỎ (ca thứ 5 tự đột biến) | như trên |
+| 2 bằng chứng trỏ mục chưa có | bảng đột biến ghi 12/12 (trên); kết quả chạy ghi THẲNG dưới đây, không trỏ "sẽ ghi" | — |
+| nghi ngờ: tên ca A13 ĐẠT nói quá | đổi tên "… + dòng bỏ trùng, không chạy npm test riêng" | — |
+| nghi ngờ: tên bước yml còn "npm test" | "--day-du bao trùm npm test" | — |
+Đối chứng khoá CŨ (f587bffe, qua boGhiChu) trên cùng chỗ chèn — script nháp chỉ đọc file:
+  dòng 120 `if (!DAY_DU) chayBaiThat('x');` → khoá cũ LỌT · dòng 553 cùng dòng → LỌT · dòng 618 `if (!DAY_DU) dong.push('x');` → LỌT · dòng 618 `if (DAY_DU) {` → LỌT.
+  Khoá mới trên HEAD 2ed413df: `npm test` → `✓ bản đầy đủ chỉ THÊM phép …: dòng nhắc cờ / argv ĐÚNG danh sách trắng, cả số lần` và
+  `✓ khoá bản đầy đủ: chèn dòng nhắc cờ / argv ở đầu, giữa, cuối file đều bị bắt (tự đột biến)`; ĐẾM PASS 245 · FAIL 0 · CẢNH BÁO 4.
+Không làm (nghi ngờ còn lại, ghi ở CHƯA KIỂM): lách cố ý (`const { argv } = process`, ghép chữ) — khoá chống quên, không chống cố ý; môi trường
+npm_* (grep chỉ thu_gia_lap.js, bài này chạy trong --day-du); tiến trình cháu giữ ống khi quá trần (nhánh lỗi).
+
+## Kết quả chạy (ghi thẳng, theo commit)
+- thu_cong.js trên 2ed413df: `thu_cong: 418 phép · 0 chỗ hỏng` (147 đơn vị). Ca quá trần (ca thời gian, K3 đòi ≥ 3 lần): xanh ở 8295871b ×2 và 2ed413df ×1 (chạy riêng), và trong cổng chay
+  cdceaf83 (bên trong --day-du, chạy chung đợt nặng) — 4/4 lần xanh; trên gốc đỏ đúng dự kiến.
+- `npm test -- --day-du` trên 0a7b0a18: PASS 250 · FAIL 0 · CẢNH BÁO 4 (2 cảnh báo A8 bản cài lệch + 2 cảnh báo cũ của main).
+- `node tu_chay/cong.js chay . 59c9b26d^ HEAD viec/KHUNG-GIO-2` trên cdceaf83:
+  · A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+  · A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1009 s / trần 1800 s
+  ✗ [A8] bản cài lệch kết quả cai_dat.js: .claude/tu_chay/THIET_KE.md, .claude/tu_chay/cong.js, .claude/tu_chay/cong_github.yml, .claude/tu_chay/thu_cong.js, .github/workflows/cong.yml — chủ quán chạy bash tu_chay/cai_dat.sh trên nhánh việc
+  ✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+  (A8 = chờ chủ quán cài, đúng dự kiến; mọi phép khác đạt.)

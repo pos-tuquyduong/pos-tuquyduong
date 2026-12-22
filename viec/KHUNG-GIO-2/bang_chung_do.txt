@@ -30,5 +30,7 @@ SỐ CA tu_chay/thu_cong.js: 418
 Khoá bộ kiểm "--day-du chỉ THÊM phép" (kiem_tra_truoc_khi_giao.js, không phải bài thu_*.js — bằng chứng bằng đột biến tay):
   thêm tạm dòng `if (!DAY_DU) dong.push('  – DOT BIEN KHOA');` sau khối khoá, chạy `npm test` (31dc264d + dòng đó, chưa commit):
   ✗ --day-du chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): mọi dòng dùng cờ thuộc danh sách trắng  → dòng ngoài danh sách trắng: if (!DAY_DU) dong.push('  – DOT BIEN KHOA');
-  Gỡ dòng đó → phép xanh (npm test -- --day-du trên 0a7b0a18: 250 PASS · 0 FAIL). Soát vòng 1 mở rộng khoá (chuỗi cờ + argv): kết quả
-  chạy lại trên HEAD cuối ghi ở trang_thai.md mục "Kiểm sau soát vòng 1".
+  Gỡ dòng đó → phép xanh (npm test -- --day-du trên 0a7b0a18: 250 PASS · 0 FAIL).
+Soát vòng 2: khoá đó (qua boGhiChu) mù dòng 110–664. Khoá viết lại (53a11830) soi từng dòng thô + phép TỰ ĐỘT BIẾN chạy trong mỗi lần npm test:
+  khoá CŨ trên cùng chỗ chèn (script nháp chỉ đọc): dòng 120 `if (!DAY_DU) chayBaiThat('x');` LỌT · dòng 553 LỌT · dòng 618 `if (!DAY_DU) dong.push('x');` LỌT · dòng 618 `if (DAY_DU) {` LỌT
+  khoá MỚI, npm test trên 2ed413df: ✓ khoá bản đầy đủ: chèn dòng nhắc cờ / argv ở đầu, giữa, cuối file đều bị bắt (tự đột biến) — PASS 245 · FAIL 0
