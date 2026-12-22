@@ -8,7 +8,7 @@ Ba nhóm, mỗi nhóm một cách xét:
   BAI   — sửa trọng tài / khung (cong_cu/khop/), chạy cong_cu/thu_KHOPTIEN1.js. BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu (đúng ca).
   NHANH — sửa code tiền THẬT (server/, client/src/) trong bản sao, chạy tầng nhanh `node cong_cu/khop/chay.js` của bản sao.
   DAY   — như NHANH nhưng tầng đầy đủ `--so 500 --hat 7` (tổ hợp hiếm: tầng nhanh KHÔNG bắt, tầng đầy đủ bắt).
-Tầng nhanh / đầy đủ trên code thật CÒN dòng lệch thật (Phát hiện P2, P3, P4, P15–P18 — chủ quán chọn Q1 = B: không danh sách "đã biết") → đối chứng là TẬP
+Tầng nhanh / đầy đủ trên code thật CÒN dòng lệch (Phát hiện P2–P4 có căn cứ, P15–P17 chờ chủ quán chốt — chủ quán chọn Q1 = B: không danh sách "đã biết") → đối chứng là TẬP
 dòng `✗` của bản chưa đột biến, tách thành cặp (đơn · đại lượng · nơi số) (cap_so); BẮT = có cặp MỚI (không có ở đối chứng) khớp mẫu ĐÚNG đại lượng
 bị đột biến — dòng nền chỉ MẤT một nơi không sinh cặp mới (soát vòng 2). Có cặp mới mà không khớp mẫu = LẠC
 (đột biến lộ ra ở đại lượng khác — kết luận sai chỗ); bài sập / không in dòng tổng = LẠC; không dòng mới = SỐNG. Đối chứng chạy HAI lần, hai tập phải
@@ -27,7 +27,7 @@ DT, ND, RP, DA = 'server/utils/diemThat.js', 'server/utils/nhanDiem.js', 'server
 IS, QH, XU = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js', 'cong_cu/khop/xuat_mau_app.js'
 HD = 'server/routes/hoaDon.js'
 CL, TP, AH, DN = 'server/utils/coLy.js', 'server/utils/topping.js', 'server/utils/ahamove.js', 'cong_cu/khop/doc_noi.js'
-MK = 'server/utils/manKhach.js'
+MK, DH, NM = 'server/utils/manKhach.js', 'server/utils/dongHoaDon.js', 'server/routes/kh/nhapMaBill.js'
 BAI, NHANH, DAY = 'BAI', 'NHANH', 'DAY'
 
 MOT_MON = 'if (!best || price > (Number(best.unit_price) || 0)) best = it;'
@@ -57,7 +57,7 @@ DOT_BIEN = [
   ('VS-TT-DIEM-TINH-QUA', [(TT, 'const tra = Math.max(0, tong - quaDung - phiKhach);', 'const tra = Math.max(0, tong - phiKhach);', 1)], r'✗ T10 trừ quà', BAI),
   ('BV-TT-DIEM-GIO-VANG', [(TT, 'if (!per || flash ||', 'if (!per ||', 1)], r'✗ T10 đơn Giờ vàng', BAI),
   ('VS-TT-HAI-VOUCHER-PT', [(TT, ".length > 1) return { chan: 'hai_voucher_phan_tram' };", ".length > 2) return { chan: 'hai_voucher_phan_tram' };", 1)], r'✗ T11 hai voucher', BAI),
-  ('VS-TT-MEM-GIU-CUOI', [(TT, 'const dau = don.vouchers.findIndex(', 'const dau = don.vouchers.findLastIndex(', 1)], r'✗ T12 App hai voucher', BAI),
+  ('VS-TT-MEM-GIU-CUOI', [(TT, 'const dau = d.vouchers.findIndex(', 'const dau = d.vouchers.findLastIndex(', 1)], r'✗ T12 App hai voucher', BAI),
   ('VS-TT-MA-BILL-BO-HE-SO', [(TT, 'Math.floor(diemDonGoc * Math.round(heSo * 2) / 2)', 'Math.floor(diemDonGoc)', 1)], r'✗ T13 mã bill: 7 điểm', BAI),
   ('VS-TT-HOAN-LAM-TRON-XUONG', [(TT, 'Math.ceil(diemDaCong * tienHoan / tienTinhDiem)', 'Math.floor(diemDaCong * tienHoan / tienTinhDiem)', 1)], r'✗ T14 hoàn 60\.000', BAI),
   ('BV-TT-HOAN-KHONG-AM', [(TT, 'return Math.min(tru, Math.max(0, diemDangCo));', 'return tru;', 1)], r'✗ T14 \[K5\] điểm đang có 3', BAI),
@@ -122,7 +122,10 @@ DOT_BIEN = [
   ('BV-BAT-BUOC-TAT', [(SO, '  for (const [ten, ds] of Object.entries(bb)) {', '  for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 nơi bắt buộc vắng', BAI),
   # (soát vòng 2) khai báo đủ, "k?" khi trọng tài mong ≠ 0, điểm tờ in, mã thoát
   ('BV-KHAI-BAO-TAT', [(SO, '    if (la.length) hong.push(', '    if (false) hong.push(', 1)], r'✗ K9 (nơi|số) đọc được mà không khai', BAI),
-  ('VS-KHAI-BAO-HOI-KHONG-BAT', [(SO, "ds.filter((k) => !k.endsWith('?') || (", "ds.filter((k) => !k.endsWith('?') && (", 1)], r'✗ K9 "tra_lai\?" vắng khi trọng tài mong trả lại', BAI),
+  ('VS-KHAI-BAO-HOI-KHONG-BAT', [(SO, "return dk === undefined || (!vang(m[dk || k]) && m[dk || k] !== 0);", "return dk === undefined;", 1)], r'✗ K9 "tra_lai\?" vắng khi trọng tài mong trả lại', BAI),
+  ('VS-KHAI-BAO-DIEU-KIEN-SAI-KHOA', [(SO, "m[dk || k]) && m[dk || k] !== 0);", "m[k]) && m[k] !== 0);", 1)], r'✗ K9 "vi_doi\?tien_le_vi"', BAI),
+  ('BV-THIEU-SO-TU-DUNG-TAT', [(SO, "const thieu = ks.filter((k) => vang(v[k]));", "const thieu = [];", 1)], r'✗ K12 ', BAI),
+  ('VS-MEM-KHONG-XEP-CHONG', [(TT, "while (kq.chan && (d = boMem(d, kq.chan))) kq = tinhDon(d);", "while (kq.chan && (d = boMem(don, kq.chan))) { kq = tinhDon(d); break; }", 1)], r'✗ T12 App Giờ vàng \+ mã % \+ voucher %', BAI),
   ('VS-DIEM-TO-BO-MUC', [(DN, "soTien(to.diem.find((d) => d.khoa === 'diem_cong')?.tien ?? '0')", '0', 1)], r'✗ K9 điểm tờ in', BAI),
   ('VS-CHAY-THOAT-0', [(CH, '    return soHong ? 1 : 0;', '    return 0;', 1)], r'✗ K11 ', BAI),
   ('VS-CHAN-BAT-KY-LOI', [(SO, "(typeof m === 'string' ? loi?.code === m :", "(typeof m === 'string' ? !!loi :", 1)], r'✗ K10 ', BAI),
@@ -147,6 +150,15 @@ DOT_BIEN = [
   ('BV-MAN-KHACH-CAM-ON-BO-SO-TIEN', [(MK, 'const c = { so_tien: tienMatThu(p), tru_tai_khoan:', 'const c = { tru_tai_khoan:', 1)], r'· Thiếu số · màn khách cảm ơn', NHANH),
   ('BV-HOA-DON-BO-DIEM', [(HD, '    diem: await dungDiem(o),', '    diem: null,', 1)], r'· Thiếu số · hoá đơn máy chủ: .*Điểm cộng', NHANH),
   ('BV-TO-IN-BO-DIEM-CONG', [(QH, "if (diem.cong !== 0 && hien('diem_cong'))", "if (false && hien('diem_cong'))", 1)], r'· Điểm cộng · tờ in quầy', NHANH),
+  # soát vòng 3: số màn / tờ in vẽ mà bộ kiểm chưa đọc — mỗi trường một đột biến vào code thật
+  ('VS-GIO-QUAY-MA-GIAM', [(O, 'tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,', 'tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa + 1000,', 1)], r'· Mã giảm · giỏ quầy', NHANH),
+  ('VS-DON-TONG-GIAM', [(O, 'maGhiDon?.gia_tri || 0, totalDiscountAmount,', 'maGhiDon?.gia_tri || 0, totalDiscountAmount + 1000,', 1)], r'· Tổng giảm .* · đơn đã ghi', NHANH),
+  ('VS-TO-IN-TIEN-LE-VI', [(QH, "CHU_LAM_TRON.tien_le_vi, tien: '+' + dinhDangTien(lt.so_tien)", "CHU_LAM_TRON.tien_le_vi, tien: '+' + dinhDangTien(lt.so_tien + 1000)", 1)], r'· Tiền lẻ cộng vào ví · tờ in quầy', NHANH),
+  ('VS-TO-IN-SO-DU-VI', [(QH, 'tien: dinhDangTien(lt.so_du_vi_sau)', 'tien: dinhDangTien(lt.so_du_vi_sau + 1000)', 1)], r'· Ví đổi · tờ in quầy', NHANH),
+  ('VS-TO-IN-TIEN-THUA', [(QH, 'CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien)', 'CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien + 1000)', 1)], r'· Tiền thừa chờ nhận bằng mã bill · tờ in quầy', NHANH),
+  ('VS-MAN-KHACH-TIEN-THUA', [(MK, 'Object.assign(c, { tien_thua: m.tien_thua,', 'Object.assign(c, { tien_thua: m.tien_thua + 1000,', 1)], r'· Tiền thừa chờ nhận bằng mã bill · màn khách cảm ơn', NHANH),
+  ('BV-BILL-APP-BO-DIEM', [(DH, 'for (const d of [...to.thanh_toan, ...to.diem])', 'for (const d of [...to.thanh_toan])', 1)], r'· Thiếu số · bill trong App: .*Điểm cộng', NHANH),
+  ('BV-NHAP-MA-BO-TIEN-THUA', [(NM, 'tien_thua: Number(kq.tien_thua) || 0,', '', 1)], r'· Thiếu số · trả lời nhập mã: Tiền vào ví', NHANH),
   ('BV-TO-IN-BO-O-MA-DIEM', [(QH, "if (m.diem > 0 && hien('ma_diem')) maDiem =", "if (false && hien('ma_diem')) maDiem =", 1)], r'· Thiếu số · tờ in quầy: Điểm hứa', NHANH),
   # ── DAY: tổ hợp hiếm — chỉ tầng đầy đủ bắt (mã một món + hai dòng cùng món khác cỡ) ──
   ('VS-MOT-MON-CHON-LY-RE', [(IS, MOT_MON, MOT_MON.replace('price >', 'price <'), 1)], r'· Mã giảm · ', DAY),
@@ -209,6 +221,12 @@ def cap_so(dong):
   return {dong} if len(p) < 3 else {f'{p[0]} · {p[1]} · {x}' for x in p[2:]}
 
 
+def lech_tt(cap, dong):
+  """Cặp (… · nơi số) có số KHÁC số trọng tài của dòng — chứng cứ in dòng chứa cặp này (soát vòng 3: cặp đầu theo chữ thường là nơi không đổi)."""
+  t = dong.rsplit(' · trọng tài ', 1)
+  return len(t) == 2 and not cap.endswith(' ' + t[1]) and not cap.endswith('trọng tài ' + t[1])
+
+
 def tap_cap(dongs):
   return set().union(*[cap_so(d) for d in dongs]) if dongs else set()
 
@@ -226,11 +244,16 @@ def chay_mot(ten, thay, mau, nhom, nen):
     ma, ra = chay_bai(tmp, nhom)
     if not co_dong_tong(nhom, ra):
       return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
-    moi = sorted(tap_cap(dong_hong(ra)) - tap_cap(nen))   # BẮT chỉ khi có (đơn, đại lượng, nơi, số) MỚI — mất nơi / đổi chữ dòng nền không tính
-    if nhom == BAI and ma == 0 or not moi:
+    if nhom == BAI:   # BAI: đối chứng xanh trọn, dòng ca thử có " · " trong tên → xét nguyên dòng (soát vòng 3: tách cặp làm méo chứng cứ)
+      moi = dong_hong(ra) if ma != 0 else []
+      goc = {l: l for l in moi}
+    else:   # BẮT chỉ khi có (đơn, đại lượng, nơi, số) MỚI — mất nơi / đổi chữ dòng nền không tính
+      goc = {c: d for d in dong_hong(ra) for c in cap_so(d)}
+      moi = sorted(set(goc) - tap_cap(nen))
+    if not moi:
       return ten, 'SỐNG', 'không có dòng lệch mới'
-    khop = [l for l in moi if re.search(mau, l)]
-    return (ten, 'BẮT', khop[0][:160]) if khop else (ten, 'LẠC', f'dòng mới không khớp {mau}: ' + ' | '.join(h[:80] for h in moi[:3]))
+    khop = sorted((l for l in moi if re.search(mau, l)), key=lambda c: not lech_tt(c, goc[c]))   # cặp có số KHÁC trọng tài lên trước
+    return (ten, 'BẮT', goc[khop[0]][:200]) if khop else (ten, 'LẠC', f'dòng mới không khớp {mau}: ' + ' | '.join(h[:80] for h in moi[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', f'quá hạn {HAN[nhom]} s'
   finally:

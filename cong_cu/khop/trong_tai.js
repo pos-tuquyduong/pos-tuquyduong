@@ -209,15 +209,21 @@ function tinhDon(don) {
 }
 
 /** App (báo giá + đặt) xét voucher MỀM: voucher luật chặn bị bỏ ra, đơn vẫn đặt với phần còn lại (quầy: chặn cả đơn). Bỏ % trong Giờ vàng; hai voucher %
- *  → giữ cái đầu; mã giảm không áp được thì bỏ mã. Trả kết quả tinhDon của đơn sau khi bỏ. */
-function tinhDonMem(don) {
-  let kq = tinhDon(don);
-  if (kq.chan === 'ma_khong_co_mon' || kq.chan === 'ma_phan_tram_trong_gio_vang') kq = tinhDon({ ...don, ma: null });   // mã hỏng: báo ma_giam_loi, đặt không mã
-  if (kq.chan === 'voucher_phan_tram_trong_gio_vang') kq = tinhDon({ ...don, vouchers: don.vouchers.filter((v) => v.ship || v.loai !== 'percent') });
-  else if (kq.chan === 'hai_voucher_phan_tram') {
-    const dau = don.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');
-    kq = tinhDon({ ...don, vouchers: don.vouchers.filter((v, i) => v.ship || v.loai !== 'percent' || i === dau) });
+ *  → giữ cái đầu; mã giảm không áp được thì bỏ mã. LẶP tới khi hết chặn — các luật mềm XẾP CHỒNG (Giờ vàng + mã % + voucher % → bỏ cả hai; soát vòng 3,
+ *  tầng đầy đủ S307). Trả kết quả tinhDon của đơn sau khi bỏ. */
+function boMem(d, chan) {
+  if (chan === 'ma_khong_co_mon' || chan === 'ma_phan_tram_trong_gio_vang') return { ...d, ma: null };   // mã hỏng: báo ma_giam_loi, đặt không mã
+  if (chan === 'voucher_phan_tram_trong_gio_vang') return { ...d, vouchers: d.vouchers.filter((v) => v.ship || v.loai !== 'percent') };
+  if (chan === 'hai_voucher_phan_tram') {
+    const dau = d.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');
+    return { ...d, vouchers: d.vouchers.filter((v, i) => v.ship || v.loai !== 'percent' || i === dau) };
   }
+  return null;   // luật chặn cứng (đơn chỉ tiền thật) — App cũng chặn
+}
+function tinhDonMem(don) {
+  let d = don;
+  let kq = tinhDon(d);
+  while (kq.chan && (d = boMem(d, kq.chan))) kq = tinhDon(d);   // mỗi vòng bỏ hẳn một phần → tối đa 3 vòng
   return kq;
 }
 

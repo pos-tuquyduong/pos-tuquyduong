@@ -10,7 +10,7 @@
  *      K5 luồng hợp lệ không bị báo lệch (một đơn thật trên máy chủ tạm) · K6 cùng hạt → cùng đơn · K7 rút gọn giữ đúng chỗ lệch, bỏ phần thừa ·
  *      K8 gói mẫu cho App KH (thư mục không rỗng → từ chối; số phải hiện lấy từ trọng tài kèm tên tiếng Việt) ·
  *      K9 nơi / số BẮT BUỘC vắng → hỏng (không im lặng bỏ qua); số đọc được mà không khai báo → hỏng · K10 ca CHẶN chỉ đúng khi 4xx + đúng mã lỗi
- *      của luật · K11 có lệch → thoát 1.
+ *      của luật · K11 có lệch → thoát 1 · K12 nơi dựng tay (thao tác sau bán) số vắng → hỏng.
  * ═════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -130,6 +130,10 @@ function trongTai() {
   const t12 = T.tinhDonMem({ dong: [mon(50000, 1)], vouchers: [{ loai: 'percent', gia_tri: 10 }, { loai: 'percent', gia_tri: 5 }], tra: { cach: 'ck' } });
   bang('T12 App hai voucher % → giữ cái đầu: giảm 5.000, tổng 45.000', [t12.voucher_tung, t12.tong], [[5000], 45000]);
   bang('T12 App Giờ vàng + mã % → bỏ mã, vẫn đặt: 30.600', T.tinhDonMem({ dong: [mon(38250, 1, { gv: { pt: 20 } })], ma: { loai: 'percent', gia_tri: 10 }, tra: { cach: 'ck' } }).tong, 30600);
+  // soát vòng 3 (S307): hai luật mềm XẾP CHỒNG — bỏ mã % rồi bỏ voucher %, không quay lại mã. 38.250 × 80% = 30.600, không chặn
+  bang('T12 App Giờ vàng + mã % + voucher % → bỏ cả hai, vẫn đặt: 30.600, không chặn', chon(T.tinhDonMem({ dong: [mon(38250, 1, { gv: { pt: 20 } })],
+    ma: { loai: 'percent', gia_tri: 10 }, vouchers: [{ loai: 'percent', gia_tri: 10 }], tra: { cach: 'ck' } }), ['tong', 'giam_ma', 'giam_voucher', 'chan']),
+    { tong: 30600, giam_ma: 0, giam_voucher: 0, chan: undefined });
 
   // T13–T15 · sau bán
   bang('T13 mã bill: 7 điểm × hệ số 1,5 → 10,5 → 10', T.diemMaBill(7, 1.5), 10);
@@ -173,6 +177,20 @@ function khung() {
     S.soMong('X', bq({ 'màn khách cảm ơn': { tru_vi: 0 } }), { tru_vi: 0, tra_lai: 21000 }).hong, ['✗ X · Thiếu số · màn khách cảm ơn: Trả lại khách']);
   bang('K9 [K5] "tra_lai?" vắng khi trọng tài mong 0 (chuyển khoản, đưa vừa đủ) → không hỏng, 1 phép bắt buộc',
     S.soMong('X', bq({ 'màn khách cảm ơn': { tru_vi: 0 } }), { tru_vi: 0, tra_lai: 0 }), { phep: 2, hong: [] });
+  const bv = (noi) => Object.defineProperty(noi, '_batBuoc', { value: { 'tờ in quầy': ['tong', 'vi_doi?tien_le_vi'] }, enumerable: false });
+  bang('K9 "vi_doi?tien_le_vi" vắng khi trọng tài mong tiền lẻ vào ví 250đ → "Thiếu số · tờ in quầy: Ví đổi"',
+    S.soMong('X', bv({ 'tờ in quầy': { tong: 100 } }), { tong: 100, vi_doi: -19750, tien_le_vi: 250 }).hong, ['✗ X · Thiếu số · tờ in quầy: Ví đổi']);
+  bang('K9 [K5] "vi_doi?tien_le_vi" vắng khi trả ví mà KHÔNG có tiền lẻ (ví đổi ≠ 0, tiền lẻ 0) → không hỏng',
+    S.soMong('X', bv({ 'tờ in quầy': { tong: 100 } }), { tong: 100, vi_doi: -20000, tien_le_vi: 0 }), { phep: 2, hong: [] });
+  // K12 · nơi DỰNG TAY (không _batBuoc — thao tác sau bán): số đã đặt mà vắng = HỎNG (soát vòng 3: trả lời nhập mã bỏ tien_thua vẫn xanh)
+  bang('K12 nơi dựng tay có số vắng → "✗ X · Thiếu số · trả lời nhập mã: Tiền vào ví"',
+    S.soMong('X', { 'trả lời nhập mã': { tien_ve_vi: undefined, diem_doi: 3 } }, { tien_ve_vi: 500, diem_doi: 3 }).hong, ['✗ X · Thiếu số · trả lời nhập mã: Tiền vào ví']);
+  bang('K12 [K5] nơi dựng tay đủ số, khớp → 0 dòng lệch', S.soMong('X', { 'trả lời nhập mã': { tien_ve_vi: 0, diem_doi: 3 } }, { tien_ve_vi: 0, diem_doi: 3 }).hong, []);
+  const TU = require(path.join(KHOP, 'doc_noi.js')).tuTo;
+  bang('K9 tờ in: "Tiền lẻ cộng vào ví +250đ" → 250 · "Số dư ví sau đơn 30.250đ" − ví trước 50.000 → ví đổi −19.750 · "Tiền thừa +500đ — nhập mã…" → 500 · vắng → 0',
+    [chon(TU([{ khoa: 'tien_le_vi', tien: '+250đ' }, { khoa: 'so_du_vi', tien: '30.250đ' }], 50000), ['tien_le_vi', 'vi_doi', 'tien_thua']),
+      chon(TU([{ khoa: 'tien_thua', ten: 'Tiền thừa +500đ — nhập mã bill trong App trước 10:05', tien: '' }]), ['tien_le_vi', 'vi_doi', 'tien_thua'])],
+    [{ tien_le_vi: 250, vi_doi: -19750, tien_thua: 0 }, { tien_le_vi: 0, vi_doi: undefined, tien_thua: 500 }]);
   const DT = require(path.join(KHOP, 'doc_noi.js')).diemTo;
   bang('K9 điểm tờ in: khách "Cộng đơn này +8" → 8; có mục mà không dòng cộng → 0; không mục → vắng; vãng lai ô mã "+1.250 điểm" → 1250; không ô → vắng',
     [DT({ diem: [{ khoa: 'tieu_de_diem', tien: '' }, { khoa: 'diem_cong', tien: '+8' }] }, {}), DT({ diem: [{ khoa: 'tieu_de_diem', tien: '' }] }, {}), DT({ diem: [] }, {}),
@@ -184,7 +202,8 @@ function khung() {
   const B = require(path.join(KHOP, 'doc_noi.js')).batBuoc;
   const bApp = B({ ma: 'A1', tinh: null }, { sdt: '1' }), bLe = B({ tinh: {} }, null);
   ca('K9 đơn App có khách: bắt buộc đủ năm nơi App + sổ ví + sổ điểm + tờ in + báo cáo',
-    ['báo giá App', 'đặt đơn App', 'danh sách đơn App', 'bill trong App', 'món trong App', 'sổ ví', 'sổ điểm', 'tờ in quầy', 'hoá đơn máy chủ', 'báo cáo ngày', 'đơn đã ghi'].every((n) => bApp[n]));
+    ['báo giá App', 'đặt đơn App', 'danh sách đơn App', 'bill trong App', 'món trong App', 'sổ ví', 'sổ điểm', 'tờ in quầy', 'hoá đơn máy chủ', 'báo cáo ngày', 'đơn đã ghi'].every((n) => bApp[n])
+    && bApp['bill trong App'].includes('diem') && bApp['đơn đã ghi'].includes('giam_tong'));
   ca('K9 đơn quầy khách lẻ: không đòi sổ ví / sổ điểm / nơi App, giỏ không đòi điểm', !bLe['sổ ví'] && !bLe['bill trong App'] && !bLe['giỏ quầy'].includes('diem'));
   // K10 · chặn đúng = đúng mã lỗi của luật (500 / hết kho / mã khác KHÔNG tính là chặn đúng)
   ca('K10 VOUCHER_PHAN_TRAM_HAI đúng mã → chặn đúng', S.chanDung(S.MA_CHAN.hai_voucher_phan_tram, { status: 400, code: 'VOUCHER_PHAN_TRAM_HAI' }));
