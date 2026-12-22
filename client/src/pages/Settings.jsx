@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
-import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
+import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền "107.750đ" / số điểm "1.250" một kiểu (không theo ngôn ngữ máy)
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
@@ -1560,7 +1560,7 @@ export default function Settings() {
                           </span>
                         </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
-                        <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
+                        <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{dinhDangSo(r.points_cost)} điểm</td>
                         <td style={{ padding: '8px' }}>
                           {r.loai === 'hien_vat' ? 'Đổi tại quầy'
                             : r.discount_type === 'percent'

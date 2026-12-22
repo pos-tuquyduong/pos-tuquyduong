@@ -84,6 +84,10 @@ DOT_BIEN = [
   ('BV-C-DIEM-BILL', [(HD, SO_DIEM, 'const soDiem = (n) => String(Math.round(Number(n) || 0));', 1)], r'✗ C7 ', B),
   ('VS-C-DIEM-DAU-TRU', [(HD, SO_DIEM, 'const soDiem = (n) => dinhDangSo(n);', 1)], r'✗ C7 ', B),   # bill đổi dấu trừ "-" cũ sang "−"
   ('VS-C-DIEM-MA', [(HD, "diem: hd?.ma_nhan_diem?.diem == null ? '' : soDiem(hd.ma_nhan_diem.diem),", "diem: hd?.ma_nhan_diem?.diem ?? '',", 1)], r'✗ C7 ', B),
+  # ── vòng sửa 4 (soát vòng 3) · Kho quà "Giá điểm" · import dinhDangSo ──
+  ('BV-C-DIEM-KHOQUA', [('client/src/pages/Settings.jsx', '{dinhDangSo(r.points_cost)} điểm</td>', '{r.points_cost} đ</td>', 1)], r'✗ (C5|C8) ', B),
+  ('VS-C-DIEM-KHOQUA-DON-VI', [('client/src/pages/Settings.jsx', '{dinhDangSo(r.points_cost)} điểm</td>', '{dinhDangSo(r.points_cost)} đ</td>', 1)], r'✗ (C5|C8) ', B),   # số có dấu chấm mà vẫn đơn vị tiền
+  ('VS-C-SO-TU-VIET', [(DQ, "import { dinhDangSo } from '../utils/hoaDon';", "const dinhDangSo = (n) => String(n);", 1)], r'✗ C5b ', B),   # hàm cùng tên tự viết = marker suông
   ('BV-C-VI-NHAP', [(VK, '`= ${tien(parseInt(nhap.amount || 0))}`', '`= ${parseInt(nhap.amount || 0).toLocaleString()}đ`', 1)], r'✗ (C1|C3) ', B),
   ('BV-C-MAY-CHU', [(DM, "finalRefund.toLocaleString('vi-VN')}đ vào số dư khách", "finalRefund.toLocaleString()}đ vào số dư khách", 1)], r'✗ C4 ', B),
   ('VS-C-MAY-CHU-MAY', [(WL, "r.khaDung.toLocaleString('vi-VN')", 'r.khaDung.toLocaleString(undefined)', 1)], r'✗ C4 ', B),   # ngôn ngữ theo máy
