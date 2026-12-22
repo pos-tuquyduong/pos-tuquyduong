@@ -1,7 +1,8 @@
 # Gói mẫu "một số tiền mọi nơi" cho App KH (KHOP-TIEN-1)
 
-**Gói này để làm gì:** bên POS đã có bộ kiểm so mọi con số tiền của một đơn (giỏ quầy, phiên thu, đơn đã ghi, hoá đơn, tờ in, sổ ví, sổ điểm, báo cáo,
-báo giá App, đặt đơn App, danh sách đơn App, bill trong App) với một **trọng tài** tự tính tay theo sổ quyết định của chủ quán. Phía App có hàm vẽ
+**Gói này để làm gì:** bên POS đã có bộ kiểm so mọi con số tiền của một đơn (giỏ quầy, phiên thu, màn khách đang thu / cảm ơn, đơn đã ghi, hoá đơn,
+tờ in gồm điểm và ô mã bill, sổ ví, sổ điểm, báo cáo ngày gồm thực thu Đối soát, báo giá App, đặt đơn App, danh sách đơn App, bill trong App, món trong
+App) với một **trọng tài** tự tính tay theo sổ quyết định của chủ quán. Phía App có hàm vẽ
 riêng (màn giỏ, màn đơn, bill), máy POS không chạy được. Gói mẫu cho phép chat App KH viết bài kiểm phía App: **nạp câu trả lời thật của POS vào hàm vẽ
 của App, rồi so số hiện ra với số "phải hiện"**.
 
@@ -40,8 +41,12 @@ Số là **số nguyên đồng**. Mọi phép % làm tròn tới 1đ, nửa lê
 1. Nạp `tra_loi.bao_gia` vào hàm vẽ màn giỏ. Tổng, từng khoản giảm, phí giao, điểm dự kiến hiện ra phải bằng `phai_hien` cùng tên.
 2. Nạp `tra_loi.chi_tiet_don` vào hàm vẽ màn đơn / bill. Từng dòng tiền phải bằng `phai_hien`, tiền món phải bằng `phai_hien.tien_mon`.
 3. Nạp `tra_loi.danh_sach_don` vào hàm vẽ danh sách đơn. Tổng, phần trừ ví, còn phải trả phải bằng `phai_hien.tong` / `tru_vi` / `con_lai`.
-4. Đơn nào có `lech_that`: máy chủ POS đang trả số KHÁC trọng tài ở chỗ đó, và việc sửa nằm bên POS (phiếu SUA-TIEN-1). Bài phía App ghi ca đó là
-   "chờ POS sửa": App vẽ đúng số máy chủ thì vẫn lệch trọng tài. Không sửa App cho khớp trọng tài khi máy chủ chưa đổi.
+4. `lech_that` = MỌI dòng lệch của đơn đó phía POS, không chỉ nơi App. Đọc theo mục "Lệch đã thấy" dưới:
+   - dòng ở nơi App thuộc P3 / P4 (có căn cứ): máy chủ POS trả số khác trọng tài, việc sửa bên POS (SUA-TIEN-1) → bài phía App ghi "chờ POS sửa";
+   - dòng thuộc P15 / P16 / P17: CHỜ chủ quán chốt nghĩa (C1 / C4 / C5) — chưa biết bên nào đúng, bài phía App ghi "chờ chốt";
+   - dòng chỉ ở nơi POS (báo cáo ngày — P2, "Thiếu nơi", "Chưa khai báo"): không phải việc của App.
+   Không sửa App cho khớp trọng tài khi máy chủ chưa đổi.
+5. Gói hiện CHƯA có `menu` / `toi` / `vi` / `diem` / dòng bill dạng chữ + số như kế hoạch mục 9 — chờ chủ quán trả lời câu C2 (KHOP-TIEN-2).
 
 ## Lệch đã thấy lúc xuất gói (22.12)
 

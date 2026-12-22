@@ -144,6 +144,7 @@ async function huy(H) {
   return { ...S.soMong(`${nhan} huỷ`, noi, { bc_tong: -tt.tong, tien_ve_vi: h.vaoTk, diem_doi: -tt.diem }), huy: true };
 }
 
+/** D35 — đổi cách trả CK → tiền mặt: số mong CHÉP HÀNH VI MÁY CHỦ (tổng giữ nguyên, tiền mặt = tổng, KHÔNG làm tròn) — sổ QĐ chưa có câu nào; hỏi C3. */
 async function doiCach(H) {
   const { K, doc, kq, kh, tt, nhan } = H;
   const truoc = await doc.chup(kh);

@@ -2,10 +2,15 @@
  * KHOP-TIEN-1 — TRỌNG TÀI: tự tính tay số tiền / điểm / ví của một đơn theo SỔ QUYẾT ĐỊNH của chủ quán (QUYET_DINH_CHU_QUAN.md, số dòng ghi ở từng hàm
  * là của HEAD ed6177c). KHÔNG nạp gì trong server/ — bản tính độc lập có chủ đích (phiếu mục 2): lệch với máy chủ thì một trong hai sai, người đọc dòng
  * lệch tra sổ quyết định để biết bên nào.
- * BA LUẬT CHÉP TỪ CODE MÁY CHỦ (sổ QĐ không nói — trọng tài KHÔNG độc lập ở ba chỗ này, máy chủ sai thì bộ kiểm không bắt; soát vòng 1):
+ * BẢY LUẬT CHÉP TỪ CODE MÁY CHỦ (sổ QĐ không nói — trọng tài KHÔNG độc lập ở các chỗ này, máy chủ sai thì bộ kiểm không bắt; soát vòng 1 + 2):
  *   (1) Giờ vàng ở một dòng → tắt hạng CẢ đơn (QĐ 57-58 chỉ nói "không cộng thêm giảm hạng"; phần "cả đơn" lấy từ uuDai.js)
  *   (2) mã một món chọn ly giá cao nhất (itemScopeDiscount.js findEligibleItemForGroup)
- *   (3) đơn Giờ vàng 0 điểm (diemThat.js loaiDonTichDiem).
+ *   (3) đơn Giờ vàng 0 điểm (diemThat.js loaiDonTichDiem)
+ *   (4) đợt không "+ Hạng", đợt và hạng BẰNG nhau → lấy đợt (giaLuatB; QĐ 488-493 chỉ nói "mức lợi hơn"; uuDai.js banGia "bằng → đợt")
+ *   (5) mã KHÔNG dùng chung, mã và hạng BẰNG nhau → giữ hạng (chonMaHayHang; QĐ 95-96 chỉ nói "cách lợi hơn")
+ *   (6) mã giảm KIỂU % trong Giờ vàng → chặn (QĐ 216 chỉ nói VOUCHER %; orders.js F2 chặn cả mã %)
+ *   (7) App xét voucher MỀM: bỏ voucher % trong Giờ vàng, hai voucher % → giữ cái đầu, mã hỏng → bỏ mã (tinhDonMem; quầy chặn cả đơn)
+ * Lệch do một trong bảy luật này → đọc code máy chủ + hỏi chủ quán, đừng coi trọng tài là đúng.
  *
  * Mọi số là SỐ NGUYÊN ĐỒNG. Mỗi phép % làm tròn tới 1đ, nửa lên (Math.round) — chủ quán duyệt 22.12 (phiếu, Q2). Giảm hạng làm tròn theo DÒNG.
  *
@@ -175,7 +180,7 @@ function tinhDon(don) {
   const chon = chonMaHayHang(dong, ma);
   const cac = chon.cac;
   const flash = cac.some((r) => r.flash);
-  if (flash && ma && ma.loai === 'percent') return { chan: 'ma_phan_tram_trong_gio_vang' };   // QĐ 216 "giờ flash không dùng voucher %"
+  if (flash && ma && ma.loai === 'percent') return { chan: 'ma_phan_tram_trong_gio_vang' };   // CHÉP TỪ CODE (6): QĐ 216 chỉ nói voucher %, orders.js F2 chặn cả mã %
   if (flash && vouchers.some((v) => v.loai === 'percent' && !v.ship)) return { chan: 'voucher_phan_tram_trong_gio_vang' };
   if (vouchers.filter((v) => v.loai === 'percent' && !v.ship).length > 1) return { chan: 'hai_voucher_phan_tram' };   // QĐ 218: một voucher % mỗi đơn
   const coChiTienThat = dong.some((d) => d.loai === 'the' || d.loai === 'nap' || d.loai === 'gift');

@@ -129,7 +129,8 @@ DOT_BIEN = [
   ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),
   ('VS-BAO-CAO-CK-GAP-DOI', [(RP, 'THEN transfer_amount ELSE 0 END) as transfer_revenue', 'THEN transfer_amount * 2 ELSE 0 END) as transfer_revenue', 1)], r'· Chuyển khoản · .*báo cáo ngày', NHANH),
   # (soát vòng 2) đại lượng đã có đơn mà chưa có đột biến; số vắng ở nơi có điều kiện; phí giao của hãng
-  ('VS-GIA-GOC', [(CL, "muon === CO_GOC ? { gia: product.price, he_so: 1 } : null;", "muon === CO_GOC ? { gia: product.price + 1000, he_so: 1 } : null;", 1)], r'· Tạm tính · ', NHANH),
+  # giá cỡ Thường của món nhiều cỡ (A) lấy sai — đột biến mọi món một cỡ làm SẬP đơn mẫu của giả lập lúc dựng (kich_ban.js "nợ mẫu" ghi số cứng) → LẠC, đã thu hẹp
+  ('VS-GIA-GOC', [(CL, 'ten_ngan: goc.ten_ngan, gia: p.price, he_so: 1 }]);', 'ten_ngan: goc.ten_ngan, gia: p.price + 1000, he_so: 1 }]);', 1)], r'· Tạm tính · ', NHANH),
   ('VS-GIA-CO-LON', [(CL, 'gia: Number(d.gia), he_so: Number(d.he_so)', 'gia: Number(p.price), he_so: Number(d.he_so)', 1)], r'· Tạm tính · ', NHANH),
   ('VS-TOPPING-BO-SO-PHAN', [(TP, 'quantity: phan * sl, unit_price: p.price, total_price: p.price * phan * sl,', 'quantity: sl, unit_price: p.price, total_price: p.price * sl,', 1)],
    r'· Tạm tính · ', NHANH),

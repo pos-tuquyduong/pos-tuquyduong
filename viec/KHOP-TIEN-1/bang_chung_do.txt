@@ -8,8 +8,8 @@ $ node cong_cu/thu_KHOPTIEN1.js        (trên gốc)
 KHOP-TIEN-1: 0 đạt · 1 hỏng
 (thoát 1)
 
-$ node cong_cu/thu_KHOPTIEN1.js        (trên HEAD 0f0dcee — bài có thêm ca T6 hai ly, K8 gói mẫu App, K9 nơi / số bắt buộc, K10 chặn đúng mã; trên gốc chạy lại bản này: vẫn 0 đạt · 1 hỏng như trên)
-KHOP-TIEN-1: 94 đạt · 0 hỏng
+$ node cong_cu/thu_KHOPTIEN1.js        (trên HEAD vòng sửa 2 — bài có thêm ca T6 hai ly, K8 gói mẫu App, K9 nơi / số bắt buộc + khai báo, K10 chặn đúng mã, K11 mã thoát; trên gốc chạy lại bản này: vẫn 0 đạt · 1 hỏng như trên)
+KHOP-TIEN-1: 100 đạt · 0 hỏng
 (thoát 0, ~5 s)
 
-SỐ CA cong_cu/thu_KHOPTIEN1.js: 94
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 100
