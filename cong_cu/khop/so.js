@@ -12,7 +12,7 @@ const TEN = {
   bc_tk: 'Báo cáo: trừ tài khoản', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví',
 };
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
-const donVi = (k, n) => (k === 'diem' ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : dd(n));
+const donVi = (k, n) => (k === 'diem' || k === 'diem_doi' ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : k === 'so_don' ? String(n) : dd(n));
 
 /** Số mong đợi của từng đại lượng, suy từ kết quả trọng tài (tinhDon). */
 function mong(tt, giao) {

@@ -16,7 +16,8 @@ async function dung(m) {
   const { db, ctx } = m;
   const dat = (k, v) => db.run('INSERT INTO pos_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [k, String(v)]);
   for (const [k, v] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', PER], ['flash_enabled', 'false'], ['loyalty_expiry_mode', 'none'],
-    ['uudai_chung_hang_percent', '1'], ['uudai_chung_hang_fixed', '1'], ['uudai_chung_hang_item', '1']]) await dat(k, v);
+    ['uudai_chung_hang_percent', '1'], ['uudai_chung_hang_fixed', '1'], ['uudai_chung_hang_item', '1'], ['giao_gio_nhan', ''],
+    ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán khớp tiền, Hà Nội', lat: 21.02, lng: 105.82 })]]) await dat(k, v);
   const [A, B, C, T1, T2] = ctx.sp;
   const sua = (p, sql, a) => db.run(`UPDATE pos_products SET ${sql} WHERE id = ?`, [...a, p.id]);
   await sua(T1, "price = ?, category = 'topping', la_topping = 1, is_special_group = 0, he_so_diem = 1", [GIA.T1]);
@@ -35,7 +36,7 @@ async function dung(m) {
   const mon = { A, B, C, T1, T2 };
   const K = { m, db, ctx, mon, hang, dat, so: 0 };
 
-  /** Khách mới cho MỘT lần đặt (độc lập — ví / hạng / điểm không dính lần đặt khác). o = { hang: 'vang' | 'kc', vi } */
+  /** Khách mới cho MỘT lần đặt (độc lập — ví / hạng / điểm không dính lần đặt khác). o = { hang: 'vang' | 'kc', vi, qua (quà chào mừng) } */
   K.khach = async (o = {}) => {
     const sdt = '0977' + String(100000 + (++K.so)).slice(-6);
     const id = Number((await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sdt, 'Khách khớp ' + K.so, LUC_TAO])).lastInsertRowid);
@@ -48,8 +49,13 @@ async function dung(m) {
       const r = await ctx.goiThang('chu', 'POST', '/wallets/topup', { phone: sdt, amount: o.vi, customer_name: 'Khách khớp', payment_method: 'cash' });
       if (r.status !== 200) throw new Error(`nạp ví khách mẫu: HTTP ${r.status} ${r.error || ''}`);
     }
+    if (o.qua > 0) {   // quà chào mừng: ngăn quà của ví, ghi qua ghiVi như lúc đăng ký App (utils/quaChaoMung.js phatQua)
+      const vi = require(path.join(m.mayChu, 'routes', 'wallets.js'));
+      await vi.trongGiaoDich((tx) => vi.ghiVi(tx, { phone: sdt, loai: 'qua_chao_mung', soTien: o.qua, qua: o.qua, quaHetHan: '2099-12-31T23:59:59',
+        cachTra: 'qua', ghiChu: 'Quà chào mừng', nguoi: 'khop_tien', ten: 'Khách khớp' }));
+    }
     const { phienKhach } = require('./khoa_gia.js');
-    return { sdt, id, tk: await phienKhach(m.mayChu, db, id), hang: o.hang || null, vi: o.vi || 0, qua: 0, tk_co: true };
+    return { sdt, id, tk: await phienKhach(m.mayChu, db, id), hang: o.hang || null, vi: (o.vi || 0) + (o.qua || 0), qua: o.qua || 0 };
   };
 
   /** Mã giảm chung. o = { loai: 'percent' | 'fixed', gia_tri, tran, mot_mon: 'A' (món) } */
@@ -100,7 +106,11 @@ async function dung(m) {
   };
 
   /** Hệ số điểm món (0 = tắt tích điểm). */
-  K.heSo = async (k, heSo) => (heSo === 0 ? sua(mon[k], 'tich_diem = 0', []) : sua(mon[k], 'tich_diem = 1, he_so_diem = ?', [heSo]));
+  K.heSoMau = {};
+  K.heSo = async (k, heSo) => {
+    K.heSoMau[k] = heSo;
+    return heSo === 0 ? sua(mon[k], 'tich_diem = 0', []) : sua(mon[k], 'tich_diem = 1, he_so_diem = ?', [heSo]);
+  };
   return K;
 }
 

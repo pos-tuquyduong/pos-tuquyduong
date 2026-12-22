@@ -48,20 +48,29 @@ async function dungMay() {
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
   const { datQuay, datApp } = require('./dat.js');
-  const { tinhDon } = require('./trong_tai.js');
+  const { tinhDon, tinhDonMem } = require('./trong_tai.js');
   const { soDon } = require('./so.js');
   const { dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
   const { PER } = require('./dung.js');
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
+  if (don.dac) return don.dac(K, doc, nhan);
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
   const u = (don.truoc && await don.truoc(K, kh)) || {};
+  if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — phí là số của hãng giao, trọng tài nhận nguyên
+    const bp = await K.m.goiKh(kh.tk, 'POST', '/giao/bao-phi', { dia_chi: 'Số 2 Đường khớp tiền, Ba Đình, Hà Nội' });
+    if (bp.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · báo phí giao hỏng: HTTP ${bp.status} ${bp.code || ''} ${bp.error || ''}`] };
+    u.giao = { phi: Number(bp.phi), giam_aha: 0, ma_bao_phi: bp.ma_bao_phi };
+  }
   try {
     const tra = traTrongTai(kenh, don);
-    const tt = tinhDon({ dong: dongTrongTai(K, don, kh), ma: u.tt?.ma || null, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
+    const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTrongTai(K, don, kh), ma: u.tt?.ma || null, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
       khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
     const truoc = await doc.chup(kh);
     const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay })
-      : await datApp(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.app });
+      : await datApp(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.app, giao: u.giao || null });
+    if (kq.boQua) return { phep: 0, hong: [], boQua: `${nhan}: bỏ ca — ${don.ten} (không dựng được lúc này)` };
+    const hongDau = don.app?.truocDat && kenh === 'app' && !(kq.lanDau?.status === 409 && kq.lanDau?.code === 'GIA_DA_DOI')
+      ? [`✗ ${nhan} · giá đổi giữa báo giá và đặt mà máy chủ không trả 409 GIA_DA_DOI (HTTP ${kq.lanDau?.status} ${kq.lanDau?.code || ''})`] : [];
     if (tt.chan) {
       return kq.ok ? { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}) mà máy chủ vẫn ghi đơn #${kq.id}`] } : { phep: 1, hong: [] };
     }
@@ -69,8 +78,16 @@ async function chayMot(K, doc, don, kenh) {
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
     const sau = await doc.chup(kh);
     const noi = await doc.docDon(kq, truoc, sau, kh);
+    const r = soDon(nhan, noi, tt, u.giao || null);
+    r.hong.unshift(...hongDau);
+    if (don.app?.truocDat && kenh === 'app') r.phep += 1;
+    if (don.hau) {
+      const h = await don.hau({ K, doc, kq, kh, tt, nhan, soMong: require('./so.js').soMong });
+      r.phep += h.phep;
+      r.hong.push(...h.hong);
+    }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
-    return soDon(nhan, noi, tt, u.giao || null);
+    return r;
   } finally {
     if (don.sau) await don.sau(K);
   }
@@ -93,6 +110,7 @@ async function chay() {
       soDon++;
       for (const kenh of don.kenh === 'ca_hai' ? ['quay', 'app'] : [don.kenh]) {
         const r = await chayMot(K, doc, don, kenh);
+        if (r.boQua) viet(`· ${r.boQua}`);
         phep += r.phep;
         hong.push(...r.hong);
         for (const h of r.hong) viet(h);

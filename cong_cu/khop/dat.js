@@ -34,6 +34,7 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   const p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
   if (p.status !== 200) return { ok: false, loi: p, tinh };
   const ph = p.phien;
+  if (tra.truocChot && !(await tra.truocChot(K, ph))) return { ok: false, boQua: true, tinh };   // ca không dựng được lúc này (vd vừa qua nửa đêm)
   let chot;
   if (tra.cach === 'tien_mat' || tra.cach === 'tai_khoan') {
     const khachDua = tra.cach === 'tien_mat' ? (tra.khach_dua ?? ph.con_lai + ph.lam_tron) : undefined;
@@ -51,20 +52,27 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
 }
 
 /** Đơn App. kh bắt buộc (App luôn có tài khoản). tra = { cach_tra: 'qr' | 'vi' | 'vi_qr' }. Trả { ok, id, ma, bao, dat, loi }. */
-async function datApp(K, gio, kh, { ma = null, vouchers = [], tra, khoa = null }) {
-  const gioApp = { cach_nhan: 'tai_quan', mon: gio.map((g) => dongApp(K, g)), ...(ma ? { ma_giam: ma } : {}), ...(vouchers.length ? { vouchers } : {}) };
-  const bao = await K.m.goiKh(kh.tk, 'POST', '/gio/bao-gia', gioApp);
+async function datApp(K, gio, kh, { ma = null, vouchers = [], tra, khoa = null, giao = null }) {
+  const gioApp = { cach_nhan: giao ? 'giao' : 'tai_quan', mon: gio.map((g) => dongApp(K, g)), ...(ma ? { ma_giam: ma } : {}), ...(vouchers.length ? { vouchers } : {}),
+    ...(giao ? { giao: { ma_bao_phi: giao.ma_bao_phi, ten: 'Khách khớp', sdt: kh.sdt } } : {}) };
+  let bao = await K.m.goiKh(kh.tk, 'POST', '/gio/bao-gia', gioApp);
   if (bao.status !== 200) return { ok: false, loi: bao, bao };
-  const than = { ...gioApp, khoa_gui: khoa || `khop-${kh.id}-${++K.so}-${Date.now().toString(36)}`, cach_tra: tra.cach_tra, tong_da_xem: bao.tong,
-    ...(tra.cach_tra !== 'qr' ? { pin: PIN } : {}) };
-  const dat = await K.m.goiKh(kh.tk, 'POST', '/don', than);
-  if (dat.status !== 200) return { ok: false, loi: dat, bao };
+  const than = () => ({ ...gioApp, khoa_gui: khoa || `khop-${kh.id}-${++K.so}-${Date.now().toString(36)}`, cach_tra: tra.cach_tra, tong_da_xem: bao.tong,
+    ...(tra.cach_tra !== 'qr' ? { pin: PIN } : {}) });
+  let lanDau = null;
+  if (tra.truocDat) {   // giá đổi giữa báo giá và đặt: máy chủ phải từ chối (409 GIA_DA_DOI), App báo giá lại rồi đặt
+    await tra.truocDat(K);
+    lanDau = await K.m.goiKh(kh.tk, 'POST', '/don', than());
+    bao = await K.m.goiKh(kh.tk, 'POST', '/gio/bao-gia', gioApp);
+  }
+  const dat = await K.m.goiKh(kh.tk, 'POST', '/don', than());
+  if (dat.status !== 200) return { ok: false, loi: dat, bao, lanDau };
   if (dat.con_lai > 0) {
     const ph = await K.db.queryOne('SELECT p.* FROM pos_phien_thanh_toan p JOIN pos_don_app d ON d.phien_id = p.id WHERE d.ma = ?', [dat.ma_don]);
     if (ph) await K.m.nganHang.tienVe(K.m.gocGoc, ph);
   }
   const o = await K.db.queryOne('SELECT p.order_id FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id WHERE d.ma = ?', [dat.ma_don]);
-  return o?.order_id ? { ok: true, id: Number(o.order_id), ma: dat.ma_don, bao, dat, than } : { ok: false, loi: { status: 0, error: 'đơn App không thành đơn sau tiền về' }, bao, dat };
+  return o?.order_id ? { ok: true, id: Number(o.order_id), ma: dat.ma_don, bao, dat, lanDau } : { ok: false, loi: { status: 0, error: 'đơn App không thành đơn sau tiền về' }, bao, dat };
 }
 
 module.exports = { datQuay, datApp, dongQuay, dongApp };

@@ -189,6 +189,18 @@ function tinhDon(don) {
   };
 }
 
+/** App (báo giá + đặt) xét voucher MỀM: voucher luật chặn bị bỏ ra, đơn vẫn đặt với phần còn lại (quầy: chặn cả đơn). Bỏ % trong Giờ vàng; hai voucher %
+ *  → giữ cái đầu. Trả kết quả tinhDon của đơn sau khi bỏ. */
+function tinhDonMem(don) {
+  let kq = tinhDon(don);
+  if (kq.chan === 'voucher_phan_tram_trong_gio_vang') kq = tinhDon({ ...don, vouchers: don.vouchers.filter((v) => v.ship || v.loai !== 'percent') });
+  else if (kq.chan === 'hai_voucher_phan_tram') {
+    const dau = don.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');
+    kq = tinhDon({ ...don, vouchers: don.vouchers.filter((v, i) => v.ship || v.loai !== 'percent' || i === dau) });
+  }
+  return kq;
+}
+
 /** QĐ 545-546: điểm khi nhập mã bill = điểm đơn × hệ số đơn đầu (hệ số 1 = không nhân); tiền thừa chờ (nếu có) vào ví. Làm tròn xuống. */
 const diemMaBill = (diemDonGoc, heSo = 1) => Math.floor(diemDonGoc * Math.round(heSo * 2) / 2);
 
@@ -212,4 +224,4 @@ const napVi = (khachTra, vaoTk) => ({ vao_tk: vaoTk, thuong: Math.max(0, vaoTk -
 /** QĐ 552-554: làm lại một ly — tiền / điểm / ví của đơn KHÔNG đổi. */
 const lamLai = (truoc) => ({ ...truoc });
 
-module.exports = { pt, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, diemMaBill, diemThuKhiHoan, tienHuy, napVi, lamLai };
+module.exports = { pt, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy, napVi, lamLai };

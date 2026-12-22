@@ -97,7 +97,7 @@ function taoDoc(K) {
     const n = {};
     const b = kq.bao;
     const giam = (l) => cong((b.giam || []).filter((g) => g.loai === l).map((g) => Math.abs(Number(g.so_tien ?? g.tien ?? 0))));
-    n['báo giá App'] = { tam_tinh: b.tam_tinh, tong: b.tong, phi_khach: b.phi_giao, diem: b.diem_du_kien, giam_gv: giam('gio_vang'), giam_dot: giam('dot'),
+    n['báo giá App'] = { tam_tinh: b.tam_tinh, tong: b.tong, phi_goc: b.phi_giao, diem: b.diem_du_kien, giam_gv: giam('gio_vang'), giam_dot: giam('dot'),
       giam_hang: giam('hang'), giam_ma: giam('ma_giam'), giam_voucher: giam('voucher'), giam_ship: giam('voucher_ship'), giam_aha: giam('ma_ahamove') };
     n['đặt đơn App'] = { tong: kq.dat.tong, tru_vi: kq.dat.giu_vi, con_lai: kq.dat.con_lai };
     const ds = await K.m.goiKh(kh.tk, 'GET', '/don');
