@@ -390,7 +390,7 @@ async function main() {
   const maPost = () => { const g = F.goi.find((x) => x.method === 'POST'); try { return JSON.parse(g.body).ma_gui; } catch { return undefined; } };
   const soLoai = (sdt, loai) => dem('SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = ?', [sdt, loai]);
   const CAU = 'Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.';
-  const tien = (n) => n.toLocaleString();
+  const tien = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // LOI-NHO-1 C: quầy hiện "7.000đ" mọi ngôn ngữ máy
   const go = async (m, dk, gt) => { const o = m.o('input', dk); if (o) o.props.onChange({ target: { value: gt } }); await m.doi(() => m.o('input', dk)?.props.value === gt, 1000); };
   const nop = (m, dk) => { F.goi = []; const f = m.o('form', dk); if (f) f.props.onSubmit(KM.ev()); return !!f; };
   const bam = (n) => { F.goi = []; if (n) n.props.onClick(KM.ev()); return !!n; };

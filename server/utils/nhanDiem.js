@@ -28,7 +28,7 @@ const loi = (status, code, error) => ({ loi: { status, code, error } });
 function tinhDiemNhanMa({ don, tienDiem, ch, loy, daCong }) {
   // P22-23 (chủ quán chốt 13.10): đơn giảm Flash 0 điểm — cả lúc bán lẫn nhận bằng mã bill.
   if (Number(don.flash_discount) > 0) {
-    return loi(400, 'DON_FLASH_KHONG_DIEM', 'Đơn có giảm Flash sale không được cộng điểm.');
+    return loi(400, 'DON_FLASH_KHONG_DIEM', 'Đơn có giảm Giờ vàng không được cộng điểm.');
   }
   if (loy.loyalty_enabled !== '1' && loy.loyalty_enabled !== 'true') {
     return loi(400, 'TICH_DIEM_DANG_TAT', 'Chương trình tích điểm đang tắt.');

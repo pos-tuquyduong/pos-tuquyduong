@@ -14,6 +14,7 @@ const { kiemMau, moTaVoucher } = require('../utils/voucherCode');
 const { loiGhi } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN (giao dịch xoá quà: nk.ghi — NHATKY-CAIDAT-1)
 const { LOAI_QUA } = require('../utils/doiQua');   // DOI-DIEM-1: voucher | hien_vat
 const anhThe = require('../utils/anhThe');   // ANH-APP-1: ảnh quà — luật MỘT chỗ
+const { tranTang } = require('../viec/tangTay');   // LOI-NHO-1 E: trần điểm tặng tay đang dùng — CÙNG hàm cổng tặng chặn VUOT_TRAN
 
 const router = express.Router();
 
@@ -30,7 +31,8 @@ const voiMoTa = (m) => ({ ...m, mo_ta: moTaVoucher(m) });
 
 router.get('/mau', authenticate, async (req, res) => {
   try {
-    res.json({ success: true, data: (await query('SELECT * FROM pos_mau_voucher ORDER BY bat DESC, id DESC')).map(voiMoTa) });
+    res.json({ success: true, data: (await query('SELECT * FROM pos_mau_voucher ORDER BY bat DESC, id DESC')).map(voiMoTa),
+      tran_diem: await tranTang({ queryOne }) });   // LOI-NHO-1 E: hộp Tặng báo vượt trần trước PIN
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

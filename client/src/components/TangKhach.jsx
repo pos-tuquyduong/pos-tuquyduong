@@ -2,11 +2,15 @@
  * TANG-TAY-1 — "Tặng" ở hồ sơ khách: tặng điểm hoặc MỘT voucher (từ mẫu đang bật), kèm lý do nội bộ (khách chỉ thấy "Quán tặng").
  * Cách làm do máy chủ trả (useCachLam — CÙNG vị từ với cổng): 'pin' chủ quán làm thẳng bằng PIN · 'mat_khau' quản lý có ô "Tặng điểm / voucher tay"
  * làm thẳng bằng mật khẩu đăng nhập · 'xin' gửi chủ quán duyệt. Trần điểm, khách có tài khoản, mẫu còn bật: máy chủ kiểm — màn chỉ hiển thị lỗi.
+ * LOI-NHO-1 E: màn lấy trần ĐANG DÙNG từ máy chủ (`tran_diem` của GET /rewards/mau — cùng hàm tranTang của viec/tangTay.js, gồm cả trần mặc định)
+ * để báo vượt trần NGAY dưới ô + khoá nút, trước PIN / gửi duyệt. Đọc hỏng → màn không khoá; máy chủ VẪN chặn VUOT_TRAN.
  */
 import { useState, useEffect } from 'react';
 import { api, viecApi, cauDaGhi } from '../utils/api';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
 import HoiPin from './HoiPin';
+import LoiO from './LoiO';   // LOI-NHO-1 E: chữ đỏ dưới ô (BAO-1b)
+import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { useCachLam, guiXin } from './xinDuyet';
 
 const NHAP_TRONG = { kieu: 'diem', so_diem: '', mau_id: '', ly_do: '' };
@@ -18,10 +22,15 @@ export default function TangKhach({ khach, onDoi }) {
   const [dang, setDang] = useState(false);
   const [hoiPin, setHoiPin] = useState(false);
   const [daGhi, setDaGhi] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
+  const [tran, setTran] = useState(null);   // trần điểm mỗi lần đang cài; null = chưa đọc được (không khoá ở màn)
 
   useEffect(() => {
     let song = true;
-    api.get('/rewards/mau').then((r) => { if (song) setMau((r.data || []).filter((m) => Number(m.bat) === 1)); }, (e) => baoLoiTu('tải mẫu voucher', e));
+    api.get('/rewards/mau').then((r) => {
+      if (!song) return;
+      setMau((r.data || []).filter((m) => Number(m.bat) === 1));
+      setTran(Number.isInteger(r.tran_diem) ? r.tran_diem : null);
+    }, (e) => baoLoiTu('tải mẫu voucher', e));
     return () => { song = false; };
   }, []);
 
@@ -29,7 +38,8 @@ export default function TangKhach({ khach, onDoi }) {
   const doi = (k, v) => { setNhap({ ...nhap, [k]: v }); setDaGhi(''); };
   const du = () => ({ phone: khach.phone, kieu: nhap.kieu, ly_do: nhap.ly_do,
     ...(nhap.kieu === 'diem' ? { so_diem: Number(nhap.so_diem) } : { mau_id: Number(nhap.mau_id) }) });
-  const moTaQua = () => (nhap.kieu === 'diem' ? `${Number(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
+  const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;   // MỘT vị từ cho chữ đỏ, nút và gửi
+  const moTaQua = () => (nhap.kieu === 'diem' ? `${dinhDangSo(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
 
   const lam = async (xacNhan) => {   // HoiPin: PIN / mật khẩu sai báo dưới ô; lỗi khác → loiKhac
     const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }) });
@@ -44,6 +54,7 @@ export default function TangKhach({ khach, onDoi }) {
   };
   const gui = (e) => {
     e.preventDefault();
+    if (vuotTran) return;
     setDaGhi('');
     if (cach === 'xin') xin(); else setHoiPin(true);
   };
@@ -60,6 +71,7 @@ export default function TangKhach({ khach, onDoi }) {
         <div className="form-group">
           <label className="form-label">Số điểm tặng *</label>
           <input type="number" className="input" min="1" step="1" required value={nhap.so_diem} onChange={(e) => doi('so_diem', e.target.value)} placeholder="VD: 20" />
+          <LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${dinhDangSo(tran)} điểm (Cài đặt › Điểm thưởng)`} />
         </div>
       ) : (
         <div className="form-group">
@@ -77,7 +89,7 @@ export default function TangKhach({ khach, onDoi }) {
         <div className="text-sm text-gray mt-1">Khách thấy: Quán tặng</div>
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="submit" className="btn btn-success" disabled={dang || !cach}>
+        <button type="submit" className="btn btn-success" disabled={dang || !cach || vuotTran}>
           {dang ? 'Đang gửi...' : !cach ? 'Đang tải...' : cach === 'xin' ? 'Gửi chủ quán duyệt' : 'Tặng'}
         </button>
       </div>

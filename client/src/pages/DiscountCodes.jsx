@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { discountCodesApi } from '../utils/api';
+import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import { ngayVN, hienNgay } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { 
@@ -238,7 +239,7 @@ export default function DiscountCodes() {
     }
   };
 
-  const formatPrice = (price) => (price || 0).toLocaleString() + 'đ';
+  const formatPrice = dinhDangTien;
   
   const formatDate = (dateStr) => {
     if (!dateStr) return '-';

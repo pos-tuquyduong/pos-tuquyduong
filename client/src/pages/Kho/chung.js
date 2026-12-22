@@ -1,4 +1,5 @@
 /** KHO-2a — hàm hiển thị dùng chung của màn Kho (không có quy tắc nghiệp vụ: máy chủ tính hết). */
+import { dinhDangSo } from '../../utils/hoaDon.js';   // LOI-NHO-1 C: số điểm "1.250"
 import { docSoLuong, soViet, oHien } from '../../utils/soLuong.js';   // KHO-DON-VI-2: một chỗ đọc chữ gõ ở ô lượng
 /** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
 export const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
@@ -51,7 +52,7 @@ export const dongTinhDiem = (gia, heSo, per, donVi) => {
   const g = Number(gia), k = Number(heSo), p = Number(per);
   if (!(g > 0) || !(k > 0) || !(p > 0)) return '';
   const tien = (n) => n.toLocaleString('vi-VN') + 'đ';
-  return `1 ${donVi || 'phần'} ${tien(g)} × ${chuHeSo(k)} ÷ ${tien(p)} = ${Math.floor((g * Math.round(k * 2)) / (p * 2))} điểm`;
+  return `1 ${donVi || 'phần'} ${tien(g)} × ${chuHeSo(k)} ÷ ${tien(p)} = ${dinhDangSo(Math.floor((g * Math.round(k * 2)) / (p * 2)))} điểm`;
 };
 
 /** KHO-MON-1 — dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */

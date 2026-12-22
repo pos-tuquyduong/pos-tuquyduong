@@ -227,9 +227,9 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         const tranDon = sau == null ? Infinity : sau - Number((await tx.queryOne(`SELECT COALESCE(SUM(refund_amount), 0) AS n FROM pos_damage_logs
           WHERE order_id = ? AND action = 'refund'`, [order.id])).n);
         if (finalRefund > tranLan || finalRefund > tranTong) {
-          return loi(400, `Tiền đền tối đa: ${Math.max(0, Math.min(tranLan, tranTong)).toLocaleString()}đ`, 'VUOT_GIA');
+          return loi(400, `Tiền đền tối đa: ${Math.max(0, Math.min(tranLan, tranTong)).toLocaleString('vi-VN')}đ`, 'VUOT_GIA');
         }
-        if (finalRefund > tranDon) return loi(400, `Đơn đã hoàn tiền — tiền đền tối đa: ${Math.max(0, tranDon).toLocaleString()}đ`, 'VUOT_GIA');
+        if (finalRefund > tranDon) return loi(400, `Đơn đã hoàn tiền — tiền đền tối đa: ${Math.max(0, tranDon).toLocaleString('vi-VN')}đ`, 'VUOT_GIA');
       }
       // DIEM-MON-1: ghi dòng sự cố TRƯỚC khi trừ điểm — truDiemHoan đọc pos_damage_logs để biết lần đền này thuộc món nào (CÁCH 2).
       await ghiHangHong(tx, { order, product_code, coMa, ten: dong.ten, soLuong, gia, reason, reason_note, action, refund: finalRefund, user: req.user });
@@ -240,7 +240,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         await truDiemHoan(tx, order, req.user.username, getNow(), `Đền bù đơn ${order.code}`);
       }
       return { status: 200, body: { success: true,
-        message: action === 'refund' ? `Đã hoàn ${finalRefund.toLocaleString()}đ vào số dư khách` : 'Đã ghi nhận sự cố' } };
+        message: action === 'refund' ? `Đã hoàn ${finalRefund.toLocaleString('vi-VN')}đ vào số dư khách` : 'Đã ghi nhận sự cố' } };
     });
     res.status(kq.status).json(kq.body);
   } catch (err) {

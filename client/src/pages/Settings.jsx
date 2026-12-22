@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
+import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền "107.750đ" / số điểm "1.250" một kiểu (không theo ngôn ngữ máy)
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
@@ -850,7 +851,7 @@ export default function Settings() {
                           {locked && <Link to={`/reports?tab=packages&goi=${pkg.id}`} style={{ fontSize: '0.7rem', marginLeft: '0.25rem', color: 'var(--vang-dam)' }}><Lock className="ic" size="1em" /> {pkg.active_users} KH</Link>}
                         </td>
                         <td><span style={{ background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '0.15rem 0.4rem', borderRadius: '4px', fontWeight: 600, fontSize: '0.8rem' }}>{pkg.total_qty || '-'}</span></td>
-                        <td><strong style={{ color: 'var(--lam)' }}>{(pkg.price || 0).toLocaleString()}đ</strong></td>
+                        <td><strong style={{ color: 'var(--lam)' }}>{dinhDangTien(pkg.price)}</strong></td>
                         <td>
                           <span onClick={() => togglePkg(pkg)} style={{ cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '4px', background: pkg.is_active ? 'var(--luc-nhat)' : 'var(--kem)', color: pkg.is_active ? 'var(--luc)' : 'var(--phu)', fontSize: '0.85rem' }}>
                             {pkg.is_active ? 'Đang bán' : 'Ngừng bán'}
@@ -1559,7 +1560,7 @@ export default function Settings() {
                           </span>
                         </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
-                        <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
+                        <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{dinhDangSo(r.points_cost)} điểm</td>
                         <td style={{ padding: '8px' }}>
                           {r.loai === 'hien_vat' ? 'Đổi tại quầy'
                             : r.discount_type === 'percent'

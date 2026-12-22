@@ -868,7 +868,7 @@ async function taoDonGoc(req, res, phien = null) {
     // như cũ, không phân biệt scope — tái dùng đúng điều kiện có sẵn, không viết luật riêng.
     if (flashApplied && finalDiscountType === "percent" && finalDiscountValue > 0) {
       return res.status(400).json({
-        error: "Đang flash sale — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",
+        error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",
       });
     }
 
@@ -1019,7 +1019,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (currentBalance < total) {
         return res.status(400).json({
-          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString()}đ, cần: ${total.toLocaleString()}đ`,
+          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString('vi-VN')}đ, cần: ${total.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1031,7 +1031,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (currentBalance < balance_amount) {
         return res.status(400).json({
-          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString()}đ`,
+          error: `Số dư không đủ. Khả dụng: ${currentBalance.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1048,7 +1048,7 @@ async function taoDonGoc(req, res, phien = null) {
 
       if (parentCurrentBalance < parent_balance_amount) {
         return res.status(400).json({
-          error: `Số dư mẹ không đủ. Khả dụng: ${parentCurrentBalance.toLocaleString()}đ`,
+          error: `Số dư mẹ không đủ. Khả dụng: ${parentCurrentBalance.toLocaleString('vi-VN')}đ`,
           code: "SO_DU_KHONG_DU",
         });
       }
@@ -1124,7 +1124,7 @@ async function taoDonGoc(req, res, phien = null) {
     if (Math.abs(paymentSum - total) > 1) {
       return res.status(400).json({
         error: `Số tiền thanh toán (${paymentSum.toLocaleString('vi-VN')}đ) không khớp tổng đơn hàng thật (${total.toLocaleString('vi-VN')}đ)` +
-          (flashApplied ? ' — đang áp dụng Flash sale, vui lòng tải lại giỏ hàng rồi thử lại.' : '.'),
+          (flashApplied ? ' — đang áp dụng Giờ vàng, vui lòng tải lại giỏ hàng rồi thử lại.' : '.'),
       });
     }
     // LAM-TRON-1: làm tròn PHẦN tiền mặt (một hàm — utils/lamTron.js, phiên tính cùng hàm). cash_amount giữ số chưa tròn; tiền mặt thật thu =
@@ -1198,7 +1198,7 @@ async function taoDonGoc(req, res, phien = null) {
           ghiChu: tru.ghiChu, nguoi: req.user.username, luc: now, cot: "total_spent", soCot: tru.soTien, khongAm: true, khongQua: khongQuaDon });
         if (r.thieu) {
           await tx.rollback();
-          return res.status(400).json({ error: `${tru.nhan} không đủ. Khả dụng: ${r.khaDung.toLocaleString()}đ`, code: "SO_DU_KHONG_DU" });
+          return res.status(400).json({ error: `${tru.nhan} không đủ. Khả dụng: ${r.khaDung.toLocaleString('vi-VN')}đ`, code: "SO_DU_KHONG_DU" });
         }
         if (tru.khach) balanceAfter = r.sau;
         dongSo.push(r.id);
@@ -1635,7 +1635,7 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
         : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
           : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
-            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
+            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
               : !ship && phanTram && dem.phanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
                 : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
   if (sai) return { loi: { error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma, ly_do: sai[1] }, ngoaiVi: !!conDung };
@@ -1743,7 +1743,7 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
       return res
         .status(400)
         .json({
-          error: `Số tiền thanh toán không được vượt quá nợ (${order.debt_amount.toLocaleString()}đ)`,
+          error: `Số tiền thanh toán không được vượt quá nợ (${order.debt_amount.toLocaleString('vi-VN')}đ)`,
           code: "VUOT_QUA_NO",
         });
     }

@@ -191,7 +191,7 @@ router.post('/:id/approve', authenticate, checkPermission('approve_refund'), asy
 
     res.json({
       success: true,
-      message: `Đã hoàn ${kq.tong_hoan.toLocaleString()}đ vào số dư` + (kq.tong_hoan > kq.refund_amount ? ' (gồm phần ví mẹ)' : ''),
+      message: `Đã hoàn ${kq.tong_hoan.toLocaleString('vi-VN')}đ vào số dư` + (kq.tong_hoan > kq.refund_amount ? ' (gồm phần ví mẹ)' : ''),
       new_balance: kq.sau,
       tong_hoan: kq.tong_hoan
     });

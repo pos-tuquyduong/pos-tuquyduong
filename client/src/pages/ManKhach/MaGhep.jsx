@@ -8,6 +8,11 @@ import { manKhachApi } from '../../utils/api';
 import { docQuayId, ghiQuayId } from './luu';
 
 const CHU_KY_LAM_MOI_MS = 4 * 60 * 1000;   // mã sống 10 phút (máy chủ) — làm mới giữa chừng để góc màn luôn hiện mã còn hạn
+// LOI-NHO-1 A: đang chờ ghép (khung mã MỞ, hoặc vừa đóng mà chưa có màn nào) → hỏi mau để quầy thấy màn vừa ghép trong vài giây, không tải lại trang.
+// Đã ghép + khung đóng → chỉ nhịp 4 phút ở trên (không tăng tải). Hỏi mau tối đa CHO_GHEP_MS tính từ lần MỞ khung cuối (bằng hạn mã — HAN_MA_PHUT
+// ở server/utils/manKhach.js; quầy không đọc được hằng máy chủ): mã vừa thấy đã hết hạn thì thôi, kể cả khung để mở cả ca.
+const NHIP_CHO_GHEP_MS = 4000;
+const CHO_GHEP_MS = 10 * 60 * 1000;
 
 export function useQuayManKhach() {
   const [q, setQ] = useState(null);
@@ -46,11 +51,20 @@ export function useQuayManKhach() {
 
 export default function MaGhep({ q, lamMoi, moKhi }) {
   const [mo, setMo] = useState(false);
+  const [choDen, setChoDen] = useState(0);   // mốc (ms) thôi hỏi mau; 0 = không chờ ghép
   const soMay = q?.may?.length || 0;
   useEffect(() => { if (moKhi) { setMo(true); lamMoi(); } }, [moKhi, lamMoi]);   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách mở sẵn khung mã ghép
+  useEffect(() => { if (mo) setChoDen(Date.now() + CHO_GHEP_MS); }, [mo, moKhi]);   // khung vừa mở (nút hoặc menu Thêm) → hạn hỏi mau tính từ lúc này
+  const choGhep = choDen > 0 && (mo || soMay === 0);
+  useEffect(() => {
+    if (!choGhep) return undefined;
+    const h = setInterval(() => { if (Date.now() > choDen) setChoDen(0); else lamMoi(); }, NHIP_CHO_GHEP_MS);
+    return () => clearInterval(h);
+  }, [choGhep, choDen, lamMoi]);
+  const bamNut = () => { if (!mo) lamMoi(); setMo(!mo); };
   return (
     <div style={{ position: 'relative', flex: 'none' }}>
-      <button className="bh-nut-bd" onClick={() => { setMo((v) => !v); if (!mo) lamMoi(); }} aria-label="Ghép màn khách">
+      <button className="bh-nut-bd" onClick={bamNut} aria-label="Ghép màn khách">
         <Monitor size={18} /><span>Màn khách</span>{soMay > 0 && <i className="bh-nut-bd-so">{soMay}</i>}
       </button>
       {mo && (

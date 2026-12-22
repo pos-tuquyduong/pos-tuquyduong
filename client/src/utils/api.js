@@ -6,6 +6,7 @@
 
 import { ngayVN } from './ngayVN';
 import { boMaGhi } from './maGhi.js';
+import { dinhDangTien } from './hoaDon.js';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ"
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/pos';
 
@@ -382,7 +383,7 @@ export const walletsApi = {
 // là lệnh MỚI. Màn hiện câu VÀNG này thay cho "Đã …" và để hộp mở. Số dư đọc LẠI lúc này (số trong câu trả lần đầu có thể đã cũ); đọc hỏng → bỏ vế số dư.
 export async function cauDaGhi(phone, cauThem) {
   const soDu = phone ? await walletsApi.get(phone).then((w) => w.balance, () => null) : null;
-  return `Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.${soDu == null ? '' : ` Số dư: ${Number(soDu).toLocaleString()}đ.`} ${cauThem}`;
+  return `Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.${soDu == null ? '' : ` Số dư: ${dinhDangTien(soDu)}.`} ${cauThem}`;
 }
 
 // Registrations API — GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ; chỉ còn "Thêm khách" ở màn Khách hàng (máy chủ tạo khách thật trong POS)
