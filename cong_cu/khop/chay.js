@@ -38,9 +38,11 @@ const sinh = require('./sinh.js');
 const xuatMau = require('./xuat_mau_app.js');
 const { BAT_BIEN } = require('../gia_lap/bat_bien.js');
 
+const THU_LECH = Number(thamSo('--thu-lech', '0')) || 0;
+
 async function dungMay() {
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'khop_tien_'));
-  await dungAhamoveGia();
+  const aha = await dungAhamoveGia();   // phí giao = số của hãng giao GIẢ (aha.phi), KHÔNG lấy số POS báo lại (soát vòng 2)
   const nganHang = datNganHangGia();
   datKhoaKhach();
   const mayChu = fs.realpathSync(path.resolve(thamSo('--may-chu', path.join(GOC, 'server'))));
@@ -53,7 +55,7 @@ async function dungMay() {
     try { j = await r.json(); } catch { /* không phải JSON */ }
     return { ...j, status: r.status };
   };
-  return { thuMuc, goc, gocGoc, ctx, db, mayChu, goc_kho: path.join(mayChu, '..'), nganHang, goiKh };
+  return { thuMuc, goc, gocGoc, ctx, db, mayChu, goc_kho: path.join(mayChu, '..'), nganHang, goiKh, aha };
 }
 
 
@@ -63,10 +65,10 @@ async function chayMot(K, doc, don, kenh) {
   if (don.dac) return don.dac(K, doc, nhan);
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
   const u = (don.truoc && await don.truoc(K, kh)) || {};
-  if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — phí là số của hãng giao, trọng tài nhận nguyên
+  if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — trọng tài lấy phí của chính máy giả (K.m.aha.phi), POS báo sai phí thì lệch
     const bp = await K.m.goiKh(kh.tk, 'POST', '/giao/bao-phi', { dia_chi: 'Số 2 Đường khớp tiền, Ba Đình, Hà Nội' });
     if (bp.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · báo phí giao hỏng: HTTP ${bp.status} ${bp.code || ''} ${bp.error || ''}`] };
-    u.giao = { phi: Number(bp.phi), giam_aha: 0, ma_bao_phi: bp.ma_bao_phi };
+    u.giao = { phi: K.m.aha.phi, giam_aha: 0, ma_bao_phi: bp.ma_bao_phi };
   }
   try {
     const tra = traTrongTai(kenh, don);
@@ -88,6 +90,7 @@ async function chayMot(K, doc, don, kenh) {
         : { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}, phải ${MA_CHAN[tt.chan] || 'chưa biết mã'}) mà máy chủ trả HTTP ${kq.loi?.status} ${kq.loi?.code || ''} ${String(kq.loi?.error || '').slice(0, 80)}`] };
     }
     if (!kq.ok) return { phep: 1, hong: [`✗ ${nhan} · máy chủ từ chối đơn hợp lệ: HTTP ${kq.loi?.status} ${kq.loi?.code || ''} ${String(kq.loi?.error || '').slice(0, 120)}`] };
+    if (THU_LECH) tt.tong += THU_LECH;   // --thu-lech n: tự thử mã thoát (thu_KHOPTIEN1 K11) — trọng tài lệch n đồng phải ra dòng ✗ + thoát 1
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
     const sau = await doc.chup(kh);
     const noi = await doc.docDon(kq, truoc, sau, kh);
@@ -96,7 +99,7 @@ async function chayMot(K, doc, don, kenh) {
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
     Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
-      const h = await don.hau({ K, doc, kq, kh, tt, nhan, soMong });
+      const h = await don.hau({ K, doc, kq, kh, tt, nhan });
       r.phep += h.phep;
       r.hong.push(...h.hong);
       if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0 });

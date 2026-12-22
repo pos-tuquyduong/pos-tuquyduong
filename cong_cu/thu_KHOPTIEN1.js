@@ -9,7 +9,8 @@
  *  [K] khung — K1 an toàn (biến máy thật → từ chối, thoát 3, không dựng kho) · K2 dòng lệch đúng dạng · K3 dòng tổng + mã thoát · K4 so chéo hai nơi ·
  *      K5 luồng hợp lệ không bị báo lệch (một đơn thật trên máy chủ tạm) · K6 cùng hạt → cùng đơn · K7 rút gọn giữ đúng chỗ lệch, bỏ phần thừa ·
  *      K8 gói mẫu cho App KH (thư mục không rỗng → từ chối; số phải hiện lấy từ trọng tài kèm tên tiếng Việt) ·
- *      K9 nơi / số BẮT BUỘC vắng → hỏng (không im lặng bỏ qua) · K10 ca CHẶN chỉ đúng khi 4xx + đúng mã lỗi của luật.
+ *      K9 nơi / số BẮT BUỘC vắng → hỏng (không im lặng bỏ qua); số đọc được mà không khai báo → hỏng · K10 ca CHẶN chỉ đúng khi 4xx + đúng mã lỗi
+ *      của luật · K11 có lệch → thoát 1.
  * ═════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -160,8 +161,22 @@ function khung() {
     { thanh_toan: 43000, vi_doi: -19750, tien_mon: 62750, phi_goc: 0 });
   // K9 · nơi / số bắt buộc: vắng thì HỎNG (soát vòng 1 — bill App rỗng từng xanh)
   const bb = (noi) => Object.defineProperty(noi, '_batBuoc', { value: { 'bill trong App': ['tong', 'tien_mon'] }, enumerable: false });
-  bang('K9 nơi bắt buộc vắng → "✗ X · Thiếu nơi · bill trong App không đọc được"', S.soMong('X', bb({ a: { tong: 100 } }), { tong: 100 }).hong,
+  bang('K9 nơi bắt buộc vắng → "✗ X · Thiếu nơi · bill trong App không đọc được"', S.soMong('X', bb({}), { tong: 100 }).hong,
     ['✗ X · Thiếu nơi · bill trong App không đọc được']);
+  // K9 · KHAI BÁO (soát vòng 2): số / nơi đọc được mà không khai = HỎNG; "k?" bắt buộc khi trọng tài mong ≠ 0
+  bang('K9 nơi đọc được mà không khai → "Chưa khai báo · a: (cả nơi)"', S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: 90 }, a: { tong: 100 } }),
+    { tong: 100, tien_mon: 90 }).hong, ['✗ X · Chưa khai báo · a: (cả nơi) (doc_noi.js batBuoc)']);
+  bang('K9 số đọc được mà không khai → "Chưa khai báo · bill trong App: diem"', S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: 90, diem: 3 } }),
+    { tong: 100, tien_mon: 90, diem: 3 }).hong, ['✗ X · Chưa khai báo · bill trong App: diem (doc_noi.js batBuoc)']);
+  const bq = (noi) => Object.defineProperty(noi, '_batBuoc', { value: { 'màn khách cảm ơn': ['tru_vi', 'tra_lai?'] }, enumerable: false });
+  bang('K9 "tra_lai?" vắng khi trọng tài mong trả lại 21.000đ → "Thiếu số · màn khách cảm ơn: Trả lại khách"',
+    S.soMong('X', bq({ 'màn khách cảm ơn': { tru_vi: 0 } }), { tru_vi: 0, tra_lai: 21000 }).hong, ['✗ X · Thiếu số · màn khách cảm ơn: Trả lại khách']);
+  bang('K9 [K5] "tra_lai?" vắng khi trọng tài mong 0 (chuyển khoản, đưa vừa đủ) → không hỏng, 1 phép bắt buộc',
+    S.soMong('X', bq({ 'màn khách cảm ơn': { tru_vi: 0 } }), { tru_vi: 0, tra_lai: 0 }), { phep: 2, hong: [] });
+  const DT = require(path.join(KHOP, 'doc_noi.js')).diemTo;
+  bang('K9 điểm tờ in: khách "Cộng đơn này +8" → 8; có mục mà không dòng cộng → 0; không mục → vắng; vãng lai ô mã "+1.250 điểm" → 1250; không ô → vắng',
+    [DT({ diem: [{ khoa: 'tieu_de_diem', tien: '' }, { khoa: 'diem_cong', tien: '+8' }] }, {}), DT({ diem: [{ khoa: 'tieu_de_diem', tien: '' }] }, {}), DT({ diem: [] }, {}),
+      DT({ ma_diem: { chu: 'MÃ NHẬN ĐIỂM +1.250 điểm' } }, null), DT({ ma_diem: null }, null)], [8, 0, undefined, 1250, undefined]);
   bang('K9 số bắt buộc vắng → "✗ X · Thiếu số · bill trong App: Tiền món (sau giảm từng dòng)"',
     S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: undefined } }), { tong: 100 }).hong, ['✗ X · Thiếu số · bill trong App: Tiền món (sau giảm từng dòng)']);
   bang('K9 [K5] đủ nơi đủ số, khớp → 0 dòng lệch, 2 phép bắt buộc + 2 phép so', S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: 90 } }), { tong: 100, tien_mon: 90 }),
@@ -245,6 +260,10 @@ function anToanVaThoat() {
   const m = /Khớp tiền: 1 đơn · (\d+) phép · 0 chỗ hỏng/.exec(k5.stdout);
   ca('K5 đơn quầy vãng lai 29.500 chuyển khoản → 0 chỗ hỏng, thoát 0', k5.status === 0 && !!m, `thoát ${k5.status}: ${k5.stdout.slice(-300)}`);
   ca('K5 đơn đó thật sự được so (≥ 40 phép: mọi nơi + 21 bất biến)', !!m && Number(m[1]) >= 40, m ? `${m[1]} phép` : 'không có dòng tổng');
+  // K11 · CÙNG đơn, trọng tài cố ý lệch 1đ (--thu-lech 1) → dòng ✗ "Tổng phải trả … trọng tài 29.501đ" + thoát 1 (có lệch mà thoát 0 = xanh oan)
+  const k11 = chayLenh(['--chon', JSON.stringify({ gio: [{ mon: 'C', sl: 1 }], kenh: 'quay', khach: 'le', cachQuay: 'payos', cachApp: 'qr' }), '--thu-lech', '1'], process.env);
+  ca('K11 có lệch → dòng "✗ … · Tổng phải trả · … trọng tài 29.501đ" và thoát 1', k11.status === 1 && /✗ [^\n]*· Tổng phải trả · [^\n]*trọng tài 29\.501đ/.test(k11.stdout),
+    `thoát ${k11.status}: ${k11.stdout.slice(-300)}`);
 }
 
 (async () => {

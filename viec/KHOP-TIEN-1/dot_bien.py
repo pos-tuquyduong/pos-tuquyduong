@@ -9,7 +9,8 @@ Ba nhóm, mỗi nhóm một cách xét:
   NHANH — sửa code tiền THẬT (server/, client/src/) trong bản sao, chạy tầng nhanh `node cong_cu/khop/chay.js` của bản sao.
   DAY   — như NHANH nhưng tầng đầy đủ `--so 500 --hat 7` (tổ hợp hiếm: tầng nhanh KHÔNG bắt, tầng đầy đủ bắt).
 Tầng nhanh / đầy đủ trên code thật CÒN dòng lệch thật (Phát hiện P2, P3, P4, P15–P18 — chủ quán chọn Q1 = B: không danh sách "đã biết") → đối chứng là TẬP
-dòng `✗` của bản chưa đột biến; BẮT = có dòng `✗` MỚI (không có ở đối chứng) khớp mẫu ĐÚNG đại lượng bị đột biến. Có dòng mới mà không khớp mẫu = LẠC
+dòng `✗` của bản chưa đột biến, tách thành cặp (đơn · đại lượng · nơi số) (cap_so); BẮT = có cặp MỚI (không có ở đối chứng) khớp mẫu ĐÚNG đại lượng
+bị đột biến — dòng nền chỉ MẤT một nơi không sinh cặp mới (soát vòng 2). Có cặp mới mà không khớp mẫu = LẠC
 (đột biến lộ ra ở đại lượng khác — kết luận sai chỗ); bài sập / không in dòng tổng = LẠC; không dòng mới = SỐNG. Đối chứng chạy HAI lần, hai tập phải
 bằng nhau (dòng lệch tất định) — khác nhau thì dừng.
 Bản sao: server/ + cong_cu/ + client/src chép THẬT (chỉ node_modules nối symlink), mỗi chuỗi thay phải khớp ĐÚNG số lần ghi sẵn (K3), đích ghi phải nằm
@@ -25,6 +26,7 @@ O, UD, LT, GC = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/util
 DT, ND, RP, DA = 'server/utils/diemThat.js', 'server/utils/nhanDiem.js', 'server/routes/reports.js', 'server/utils/donApp.js'
 IS, QH, XU = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js', 'cong_cu/khop/xuat_mau_app.js'
 HD = 'server/routes/hoaDon.js'
+CL, TP, AH, DN = 'server/utils/coLy.js', 'server/utils/topping.js', 'server/utils/ahamove.js', 'cong_cu/khop/doc_noi.js'
 MK = 'server/utils/manKhach.js'
 BAI, NHANH, DAY = 'BAI', 'NHANH', 'DAY'
 
@@ -110,16 +112,41 @@ DOT_BIEN = [
    r'· Tổng phải trả · .*báo cáo ngày', NHANH),
   # (soát vòng 1) nơi / số bắt buộc + chặn đúng mã
   ('BV-APP-CHI-TIET-RONG', [(DA, 'mon, hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };', '};', 1)], r'· Thiếu nơi · bill trong App', NHANH),
-  ('VS-MAN-KHACH-CAM-ON-THU', [(MK, 'const c = { so_tien: tienMatThu(p),', 'const c = { so_tien: tienMatThu(p) + 1000,', 1)], r'màn khách cảm ơn', NHANH),
+  ('VS-MAN-KHACH-CAM-ON-THU', [(MK, 'const c = { so_tien: tienMatThu(p),', 'const c = { so_tien: tienMatThu(p) + 1000,', 1)],
+   r'· (Tiền mặt thu|Chuyển khoản) · màn khách cảm ơn', NHANH),
   ('VS-MAN-KHACH-DANG-THU-TONG', [(MK, "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong,", "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong + 1000,", 1)],
    r'· Tổng phải trả · .*màn khách đang thu', NHANH),
   # thực thu = doiSoat.soSach: quên cộng phần làm tròn tiền mặt (đột biến hằng số +1 trên tổng ngày triệt tiêu trong hiệu sau − trước → SỐNG, đã thay)
   ('VS-THUC-THU-BO-LAM-TRON', [('server/utils/doiSoat.js', "const cot = cach === 'cash' ? 'cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount';",
    "const cot = cach === 'cash' ? 'cash_amount' : 'transfer_amount';", 1)], r'· Thực thu \(Đối soát\) · ', NHANH),
-  ('BV-BAT-BUOC-TAT', [(SO, 'for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {', 'for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 ', BAI),
+  ('BV-BAT-BUOC-TAT', [(SO, '  for (const [ten, ds] of Object.entries(bb)) {', '  for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 nơi bắt buộc vắng', BAI),
+  # (soát vòng 2) khai báo đủ, "k?" khi trọng tài mong ≠ 0, điểm tờ in, mã thoát
+  ('BV-KHAI-BAO-TAT', [(SO, '    if (la.length) hong.push(', '    if (false) hong.push(', 1)], r'✗ K9 (nơi|số) đọc được mà không khai', BAI),
+  ('VS-KHAI-BAO-HOI-KHONG-BAT', [(SO, "ds.filter((k) => !k.endsWith('?') || (", "ds.filter((k) => !k.endsWith('?') && (", 1)], r'✗ K9 "tra_lai\?" vắng khi trọng tài mong trả lại', BAI),
+  ('VS-DIEM-TO-BO-MUC', [(DN, "soTien(to.diem.find((d) => d.khoa === 'diem_cong')?.tien ?? '0')", '0', 1)], r'✗ K9 điểm tờ in', BAI),
+  ('VS-CHAY-THOAT-0', [(CH, '    return soHong ? 1 : 0;', '    return 0;', 1)], r'✗ K11 ', BAI),
   ('VS-CHAN-BAT-KY-LOI', [(SO, "(typeof m === 'string' ? loi?.code === m :", "(typeof m === 'string' ? !!loi :", 1)], r'✗ K10 ', BAI),
   ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),
   ('VS-BAO-CAO-CK-GAP-DOI', [(RP, 'THEN transfer_amount ELSE 0 END) as transfer_revenue', 'THEN transfer_amount * 2 ELSE 0 END) as transfer_revenue', 1)], r'· Chuyển khoản · .*báo cáo ngày', NHANH),
+  # (soát vòng 2) đại lượng đã có đơn mà chưa có đột biến; số vắng ở nơi có điều kiện; phí giao của hãng
+  ('VS-GIA-GOC', [(CL, "muon === CO_GOC ? { gia: product.price, he_so: 1 } : null;", "muon === CO_GOC ? { gia: product.price + 1000, he_so: 1 } : null;", 1)], r'· Tạm tính · ', NHANH),
+  ('VS-GIA-CO-LON', [(CL, 'gia: Number(d.gia), he_so: Number(d.he_so)', 'gia: Number(p.price), he_so: Number(d.he_so)', 1)], r'· Tạm tính · ', NHANH),
+  ('VS-TOPPING-BO-SO-PHAN', [(TP, 'quantity: phan * sl, unit_price: p.price, total_price: p.price * phan * sl,', 'quantity: sl, unit_price: p.price, total_price: p.price * sl,', 1)],
+   r'· Tạm tính · ', NHANH),
+  ('VS-HANG-TREN-TOPPING', [(O, 'if (khongGiam(it)) continue; // không giảm giá thẻ', 'if (khongGiam(it) || it.cha != null) continue; // không giảm giá thẻ', 1)], r'· Giảm hạng · ', NHANH),
+  ('VS-DIEM-TINH-SHIP', [(DT, 'Math.min(tra, Number(dong.total) || 0) - (Number(dong.shipping_fee) || 0)', 'Math.min(tra, Number(dong.total) || 0)', 1)], r'D34 App · Điểm cộng · ', NHANH),
+  ('VS-DIEM-HE-SO-MON', [(DT, 'heSoDiemHopLe(Number(d.tich_diem)) ? Number(d.tich_diem) : 1);', '1);', 1)], r'D23 .*· Điểm cộng · ', NHANH),
+  ('VS-BILL-APP-BO-GV', [(QH, "if (tien.giam_flash > 0 && hien('giam_flash'))", "if (false && hien('giam_flash'))", 1)], r'· Giảm Giờ vàng · bill trong App', NHANH),
+  ('VS-BILL-GIAM-MA', [(HD, 'const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash - giamDot + so(o.shipping_fee) - so(o.total));', 'const giamMa = 0;', 1)],
+   r'· Mã giảm · tờ in quầy', NHANH),
+  ('VS-TONG-BO-DOT', [(O, 'subtotal - flashDiscountAmount - giamDot - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,',
+   'subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher + phiKhachTra,', 1)], r'· Tổng phải trả · ', NHANH),
+  ('VS-CON-LAI-PHIEN', [(GC, 'con_lai: p.con_lai, lam_tron: lamTronPhien(p),', 'con_lai: p.con_lai + 1000, lam_tron: lamTronPhien(p),', 1)], r'· Còn phải trả · phiên thu', NHANH),
+  ('VS-PHI-GIAO-BAO-SAI', [(AH, 'phi = so(d.total_price ?? d.total_fee);', 'phi = so(d.total_price ?? d.total_fee) + 1000;', 1)], r'· Phí giao gốc · ', NHANH),
+  ('BV-MAN-KHACH-CAM-ON-BO-SO-TIEN', [(MK, 'const c = { so_tien: tienMatThu(p), tru_tai_khoan:', 'const c = { tru_tai_khoan:', 1)], r'· Thiếu số · màn khách cảm ơn', NHANH),
+  ('BV-HOA-DON-BO-DIEM', [(HD, '    diem: await dungDiem(o),', '    diem: null,', 1)], r'· Thiếu số · hoá đơn máy chủ: .*Điểm cộng', NHANH),
+  ('BV-TO-IN-BO-DIEM-CONG', [(QH, "if (diem.cong !== 0 && hien('diem_cong'))", "if (false && hien('diem_cong'))", 1)], r'· Điểm cộng · tờ in quầy', NHANH),
+  ('BV-TO-IN-BO-O-MA-DIEM', [(QH, "if (m.diem > 0 && hien('ma_diem')) maDiem =", "if (false && hien('ma_diem')) maDiem =", 1)], r'· Thiếu số · tờ in quầy: Điểm hứa', NHANH),
   # ── DAY: tổ hợp hiếm — chỉ tầng đầy đủ bắt (mã một món + hai dòng cùng món khác cỡ) ──
   ('VS-MOT-MON-CHON-LY-RE', [(IS, MOT_MON, MOT_MON.replace('price >', 'price <'), 1)], r'· Mã giảm · ', DAY),
   # chiều ngược: CÙNG đột biến, tầng nhanh phải SỐNG (đơn cố định không có hai dòng cùng món khác giá) — chứng minh chỉ tầng đầy đủ bắt
@@ -174,6 +201,17 @@ def dong_hong(ra):
   return [l.strip() for l in ra.splitlines() if l.strip().startswith('✗')]
 
 
+def cap_so(dong):
+  """Dòng ✗ → tập "(đơn) · (đại lượng) · (nơi số)" — mỗi nơi một phần tử (soát vòng 2: đột biến chỉ làm MẤT một nơi khỏi dòng nền cũng đổi chữ cả
+  dòng; so nguyên dòng thì tính oan là BẮT). Dòng không có dạng nơi-số (Thiếu nơi, chặn…) → chính nó."""
+  p = dong.split(' · ')
+  return {dong} if len(p) < 3 else {f'{p[0]} · {p[1]} · {x}' for x in p[2:]}
+
+
+def tap_cap(dongs):
+  return set().union(*[cap_so(d) for d in dongs]) if dongs else set()
+
+
 def chay(ten, thay, mau, nhom, nen, phai='BẮT'):
   kq = chay_mot(ten, thay, mau, nhom, nen)
   return kq if phai == 'BẮT' else (ten, 'ĐÚNG' if kq[1] == phai else 'SAI', f'phải {phai}, ra {kq[1]}: {kq[2]}')
@@ -187,7 +225,7 @@ def chay_mot(ten, thay, mau, nhom, nen):
     ma, ra = chay_bai(tmp, nhom)
     if not co_dong_tong(nhom, ra):
       return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
-    moi = [l for l in dong_hong(ra) if l not in nen]
+    moi = sorted(tap_cap(dong_hong(ra)) - tap_cap(nen))   # BẮT chỉ khi có (đơn, đại lượng, nơi, số) MỚI — mất nơi / đổi chữ dòng nền không tính
     if nhom == BAI and ma == 0 or not moi:
       return ten, 'SỐNG', 'không có dòng lệch mới'
     khop = [l for l in moi if re.search(mau, l)]

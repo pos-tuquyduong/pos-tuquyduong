@@ -12,12 +12,13 @@ const PIN = '1357';
 const PIN_CHU = '9753';   // PIN chủ quán của kho tạm (hoàn tiền chủ quán làm thẳng — utils/xacNhanDuyet.js)
 const PER = 10000;   // loyalty_earn_per_amount (dungDuLieu của giả lập đặt 10.000đ = 1 điểm)
 const LUC_TAO = '2026-01-01T08:00:00';
+const HE_SO_MA_BILL = 3;   // nhân điểm đơn đầu (mã bill / ô "MÃ NHẬN ĐIỂM" trên bill vãng lai): bộ kiểm TỰ cài, trọng tài nhân cùng số
 
 async function dung(m) {
   const { db, ctx } = m;
   const dat = (k, v) => db.run('INSERT INTO pos_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [k, String(v)]);
   for (const [k, v] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', PER], ['flash_enabled', 'false'], ['loyalty_expiry_mode', 'none'],
-    ['uudai_chung_hang_percent', '1'], ['uudai_chung_hang_fixed', '1'], ['uudai_chung_hang_item', '1'], ['giao_gio_nhan', ''],
+    ['nhandiem_enabled', '1'], ['nhandiem_he_so', HE_SO_MA_BILL], ['uudai_chung_hang_percent', '1'], ['uudai_chung_hang_fixed', '1'], ['uudai_chung_hang_item', '1'], ['giao_gio_nhan', ''],
     ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán khớp tiền, Hà Nội', lat: 21.02, lng: 105.82 })]]) await dat(k, v);
   const [A, B, C, T1, T2] = ctx.sp;
   const sua = (p, sql, a) => db.run(`UPDATE pos_products SET ${sql} WHERE id = ?`, [...a, p.id]);
@@ -118,4 +119,4 @@ async function dung(m) {
   return K;
 }
 
-module.exports = { dung, GIA, HANG, DAC_BIET, PIN, PIN_CHU, PER };
+module.exports = { dung, GIA, HANG, DAC_BIET, PIN, PIN_CHU, PER, HE_SO_MA_BILL };

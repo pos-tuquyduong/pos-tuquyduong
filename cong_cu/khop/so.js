@@ -1,20 +1,23 @@
 /**
  * KHOP-TIEN-1 — so số mọi nơi với trọng tài, in dòng lệch người đọc được:
  *   ✗ D07 quầy · Tổng phải trả · giỏ quầy 45.000đ · tờ in quầy 45.500đ · trọng tài 45.000đ
- * Một PHÉP = một đại lượng ở một nơi. Nơi không có đại lượng (undefined / null) thì không so — TRỪ số BẮT BUỘC: `noi._batBuoc` ({ nơi: [đại lượng] },
+ * Một PHÉP = một đại lượng ở một nơi. Nơi không có đại lượng (undefined / null) thì không so — TRỪ số BẮT BUỘC: `noi._batBuoc` (soKhaiBao,
  * doc_noi.js đặt theo kênh) → nơi vắng hoặc số vắng = HỎNG ("Thiếu nơi" / "Thiếu số"), không được im lặng bỏ qua (soát vòng 1: bill App rỗng vẫn xanh).
  * Số đọc ra không phải số (NaN) = HỎNG (nơi đó in sai).
  */
+const { diemMaBill } = require('./trong_tai.js');
+const { HE_SO_MA_BILL } = require('./dung.js');
+
 const TEN = {
   tam_tinh: 'Tạm tính', giam_gv: 'Giảm Giờ vàng', giam_dot: 'Ưu đãi đợt', giam_hang: 'Giảm hạng', giam_ma: 'Mã giảm', giam_voucher: 'Voucher',
   giam_ship: 'Giảm phí giao', giam_aha: 'Mã Ahamove', phi_goc: 'Phí giao gốc', phi_khach: 'Phí giao khách trả', tong: 'Tổng phải trả',
   thanh_toan: 'Thanh toán (sau làm tròn)', tru_vi: 'Trừ tài khoản', tru_vi_me: 'Trừ tài khoản mẹ', qua_dung: 'Phần quà chào mừng', con_lai: 'Còn phải trả',
   lam_tron: 'Làm tròn', tien_mat_thu: 'Tiền mặt thu', chuyen_khoan: 'Chuyển khoản', tra_lai: 'Trả lại khách', diem: 'Điểm cộng', vi_doi: 'Ví đổi',
   tien_mon: 'Tiền món (sau giảm từng dòng)', diem_doi: 'Điểm đổi', bc_tong: 'Báo cáo: tổng bán', bc_tien_mat: 'Báo cáo: tiền mặt', bc_ck: 'Báo cáo: chuyển khoản',
-  thuc_thu: 'Thực thu (Đối soát)', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví', hoan_tra: 'Báo cáo: hoàn trả',
+  thuc_thu: 'Thực thu (Đối soát)', diem_ma: 'Điểm hứa ở ô mã bill (× hệ số đơn đầu)', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví', hoan_tra: 'Báo cáo: hoàn trả',
 };
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
-const donVi = (k, n) => (k === 'diem' || k === 'diem_doi' ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : k === 'so_don' ? String(n) : dd(n));
+const donVi = (k, n) => (k === 'diem' || k === 'diem_doi' || k === 'diem_ma' ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : k === 'so_don' ? String(n) : dd(n));
 
 /** Số mong đợi của từng đại lượng, suy từ kết quả trọng tài (tinhDon). */
 function mong(tt, giao) {
@@ -22,6 +25,7 @@ function mong(tt, giao) {
   m.thanh_toan = tt.tong + tt.lam_tron;
   m.vi_doi = -tt.tru_vi + (tt.tien_le === 'vao_vi' ? tt.lam_tron : 0);
   m.tien_mon = tt.dong.reduce((s, d) => s + d.cuoi, 0);
+  m.diem_ma = diemMaBill(tt.diem, HE_SO_MA_BILL);   // bill vãng lai hứa "như người nhận lần đầu" (hoaDon.js dungMaNhanDiem)
   m.thuc_thu = tt.tien_mat_thu + tt.chuyen_khoan;   // tiền thật quán nhận (reports.js thuc_thu = doiSoat.soSach: tiền mặt ròng + chuyển khoản ròng)
   m.phi_goc = giao ? giao.phi : 0;
   return m;
@@ -30,18 +34,37 @@ function mong(tt, giao) {
 /** So một đơn với trọng tài. Trả { phep, hong: [dòng] }. nhan = "D07 quầy". */
 const soDon = (nhan, noi, tt, giao) => soMong(nhan, noi, mong(tt, giao));
 
-/** So số đọc ở các nơi với số mong `m` (đại lượng → số). */
-function soMong(nhan, noi, m) {
+const vang = (v) => v === undefined || v === null;
+
+/** Khai báo nơi / số của `noi._batBuoc` ({ nơi: [đại lượng] }): "k" = luôn phải có; "k?" = phải có khi trọng tài mong ≠ 0 (dòng chỉ hiện khi có tiền:
+ *  trả lại, trừ tài khoản, giảm…). Nơi / số ĐỌC được mà không khai = HỎNG "Chưa khai báo" — mọi số đặt có điều kiện phải được quyết: bắt buộc hay
+ *  được vắng (soát vòng 2: số tiền màn cảm ơn, điểm hoá đơn / tờ in vắng mà vẫn xanh). Trả dòng hỏng; phep += số phép. */
+function soKhaiBao(nhan, noi, m) {
+  const bb = noi._batBuoc;
+  if (!bb) return { phep: 0, hong: [] };
   let phep = 0;
   const hong = [];
-  for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {
-    phep += ds.length;
+  for (const [ten, ds] of Object.entries(bb)) {
+    const can = ds.filter((k) => !k.endsWith('?') || (!vang(m[k.slice(0, -1)]) && m[k.slice(0, -1)] !== 0)).map((k) => k.replace('?', ''));
+    phep += can.length;
     if (!noi[ten]) { hong.push(`✗ ${nhan} · Thiếu nơi · ${ten} không đọc được`); continue; }
-    const vang = ds.filter((k) => noi[ten][k] === undefined || noi[ten][k] === null);
-    if (vang.length) hong.push(`✗ ${nhan} · Thiếu số · ${ten}: ${vang.map((k) => TEN[k]).join(', ')}`);
+    const thieu = can.filter((k) => vang(noi[ten][k]));
+    if (thieu.length) hong.push(`✗ ${nhan} · Thiếu số · ${ten}: ${thieu.map((k) => TEN[k]).join(', ')}`);
   }
+  for (const [ten, v] of Object.entries(noi)) {
+    const khai = (bb[ten] || []).map((k) => k.replace('?', ''));
+    const la = bb[ten] ? Object.keys(v || {}).filter((k) => TEN[k] && !khai.includes(k)) : ['(cả nơi)'];
+    if (la.length) hong.push(`✗ ${nhan} · Chưa khai báo · ${ten}: ${la.join(', ')} (doc_noi.js batBuoc)`);
+  }
+  return { phep, hong };
+}
+
+/** So số đọc ở các nơi với số mong `m` (đại lượng → số). */
+function soMong(nhan, noi, m) {
+  const { phep: p0, hong } = soKhaiBao(nhan, noi, m);
+  let phep = p0;
   for (const k of Object.keys(TEN)) {
-    const co = Object.entries(noi).filter(([, v]) => v && v[k] !== undefined && v[k] !== null);
+    const co = Object.entries(noi).filter(([, v]) => v && !vang(v[k]));
     if (!co.length) continue;
     const lech = co.filter(([, v]) => Number(v[k]) !== m[k]);
     phep += co.length;
@@ -61,4 +84,4 @@ const dongTong = (soDon, phep, soHong, giay) => `Khớp tiền: ${soDon} đơn �
 /** Đại lượng của một dòng lệch ("✗ D07 quầy · Tổng phải trả · …" → "Tổng phải trả") — rút gọn giữ ĐÚNG loại lệch, không trôi sang lệch khác. */
 const daiLuong = (dong) => String(dong).split(' · ')[1] || '';
 
-module.exports = { soDon, soMong, mong, TEN, donVi, dongTong, daiLuong, MA_CHAN, chanDung };
+module.exports = { soDon, soMong, soKhaiBao, mong, TEN, donVi, dongTong, daiLuong, MA_CHAN, chanDung };
