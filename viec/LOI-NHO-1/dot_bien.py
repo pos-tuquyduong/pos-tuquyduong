@@ -28,6 +28,11 @@ ND, HK = 'server/utils/nhanDiem.js', 'HOP_DONG_API_KH.md'   # Câu hỏi 1 duy�
 C871 = 'error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",'
 C1638 = '["VOUCHER_PHAN_TRAM_FLASH", "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"]'
 CDIEM = "loi(400, 'DON_FLASH_KHONG_DIEM', 'Đơn có giảm Giờ vàng không được cộng điểm.')"
+DQ, CU, DA, TB = 'client/src/components/DoiQua.jsx', 'client/src/pages/Customers.jsx', 'server/utils/donApp.js', 'cong_cu/thu_LOINHO1.js'   # soát vòng 2
+SO_DIEM = "const soDiem = (n) => dinhDangSo(n).replace('−', '-');"
+SACH = "const sach = (s) => s.replace(/(^|[\\s;,{}()=[])\\/\\*[\\s\\S]*?\\*\\//g, (m, truoc) => truoc + m.slice(truoc.length).replace(/[^\\n]/g, ''))\n  .replace(/^\\s*\\/\\/.*$/gm, '').replace(/(^|[ \\t;,{}()])\\/\\/.*$/gm, '$1');"
+SACH_CU = "const sach = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/^\\s*\\/\\/.*$/gm, '').replace(/(^|[ \\t;,{}()])\\/\\/.*$/gm, '$1');"
+V2 = 'thu_VOUCHER2.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -64,10 +69,21 @@ DOT_BIEN = [
   ('BV-B-HOP-DONG-CAU', [(HK, '`DON_FLASH_KHONG_DIEM` "Đơn có giảm Giờ vàng không', '`DON_FLASH_KHONG_DIEM` "Đơn có giảm Flash sale không', 1)], r'✗ B11 ', B),
   ('VS-B-PHIEN-BAN-MOT-CHO', [(HK, 'PHIEN_BAN: 66\n', 'PHIEN_BAN: 65\n', 1)], r'✗ B11 ', B),   # tăng khối máy đọc, quên dòng đầu
   ('VS-B-NHAT-KY', [(HK, '- v66 · 22.12.2026 · LOI-NHO-1', '- v66 · 22.12.2026 · DOI-CHU', 1)], r'✗ B11 ', B),
+  # ── soát vòng 2 · App nhận NGUYÊN câu ~871 ở ma_giam_loi (báo giá thật) · lyDoNgan thật · hàm bỏ chú thích của bài ──
+  ('BV-B-CAU-871-APP', [(OD, C871, C871.replace('Đang Giờ vàng', 'Đang flash sale'), 1)], r'✗ H3-GV ', V2),
+  ('BV-B-XUAT-LYDO', [(DA, '  lyDoNgan,   // LOI-NHO-1', '  // LOI-NHO-1', 1)], r'✗ B12 ', B),
+  ('VS-S-SACH-CU', [(TB, SACH, SACH_CU, 1)], r'✗ S1 ', B),   # hàm cũ nuốt chuỗi 'image/*' và đoạn code sau nó
   # ── C · một kiểu số tiền ──
   ('BV-C-ORDERS', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';", 1)], r'✗ (C1|C3) ', B),
   ('VS-C-HAM-RIENG', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString('vi-VN') + 'đ';", 1)], r'✗ C3 ', B),   # đúng chữ nhưng hàm thứ hai
   ('BV-C-API', [(AP, '` Số dư: ${dinhDangTien(soDu)}.`', '` Số dư: ${Number(soDu).toLocaleString()}đ.`', 1)], r'✗ (C1|C3) ', B),
+  # ── C (soát vòng 2) · số điểm qua dinhDangSo ──
+  ('BV-C-DIEM-DOIQUA', [(DQ, '{dinhDangSo(q.diem)} điểm</span>', '{q.diem} điểm</span>', 1)], r'✗ C5 ', B),
+  ('VS-C-DIEM-MAY', [(DQ, 'khách có {dinhDangSo(ds.diem)} điểm', 'khách có {Number(ds.diem).toLocaleString()} điểm', 1)], r'✗ C1 ', B),   # theo ngôn ngữ máy
+  ('BV-C-DIEM-KHACH', [(CU, '{dinhDangSo(kh.points)}</b>', '{kh.points || 0}</b>', 1)], r'✗ C6 ', B),
+  ('BV-C-DIEM-BILL', [(HD, SO_DIEM, 'const soDiem = (n) => String(Math.round(Number(n) || 0));', 1)], r'✗ C7 ', B),
+  ('VS-C-DIEM-DAU-TRU', [(HD, SO_DIEM, 'const soDiem = (n) => dinhDangSo(n);', 1)], r'✗ C7 ', B),   # bill đổi dấu trừ "-" cũ sang "−"
+  ('VS-C-DIEM-MA', [(HD, "diem: hd?.ma_nhan_diem?.diem == null ? '' : soDiem(hd.ma_nhan_diem.diem),", "diem: hd?.ma_nhan_diem?.diem ?? '',", 1)], r'✗ C7 ', B),
   ('BV-C-VI-NHAP', [(VK, '`= ${tien(parseInt(nhap.amount || 0))}`', '`= ${parseInt(nhap.amount || 0).toLocaleString()}đ`', 1)], r'✗ (C1|C3) ', B),
   ('BV-C-MAY-CHU', [(DM, "finalRefund.toLocaleString('vi-VN')}đ vào số dư khách", "finalRefund.toLocaleString()}đ vào số dư khách", 1)], r'✗ C4 ', B),
   ('VS-C-MAY-CHU-MAY', [(WL, "r.khaDung.toLocaleString('vi-VN')", 'r.khaDung.toLocaleString(undefined)', 1)], r'✗ C4 ', B),   # ngôn ngữ theo máy
@@ -83,7 +99,7 @@ DOT_BIEN = [
   ('VS-E-VI-TU-RIENG', [(RW, 'tran_diem: await tranTang({ queryOne })', "tran_diem: Number((await queryOne(\"SELECT value FROM pos_settings WHERE key = 'tang_tay_diem_toi_da'\"))?.value) || 100", 1)], r'✗ E8 ', B),   # vị từ thứ hai
   ('BV-E-KHOA-NUT', [(TK, 'disabled={dang || !cach || vuotTran}>', 'disabled={dang || !cach}>', 1)], r'✗ (E1|E5) ', B),
   ('BV-E-GUI', [(TK, '    if (vuotTran) return;\n', '', 1)], r'✗ (E1|E5) ', B),   # Enter vẫn mở PIN / gửi duyệt
-  ('BV-E-CHU', [(TK, '<LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${tran} điểm (Cài đặt › Điểm thưởng)`} />', '', 1)], r'✗ (E1|E5) ', B),
+  ('BV-E-CHU', [(TK, '<LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${dinhDangSo(tran)} điểm (Cài đặt › Điểm thưởng)`} />', '', 1)], r'✗ (E1|E5) ', B),
   ('VS-E-BANG-TRAN', [(TK, VUOT, "const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) >= tran;", 1)], r'✗ E2 ', B),
   ('VS-E-VOUCHER', [(TK, VUOT, "const vuotTran = tran != null && Number(nhap.so_diem) > tran;", 1)], r'✗ E6 ', B),
   ('VS-E-DOC-LOI-KHOA', [(TK, "(e) => baoLoiTu('tải mẫu voucher', e));", "(e) => { setTran(0); baoLoiTu('tải mẫu voucher', e); });", 1)], r'✗ E3 ', B),   # đọc hỏng mà khoá oan
