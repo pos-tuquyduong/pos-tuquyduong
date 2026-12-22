@@ -335,3 +335,84 @@ trong phiếu, không gọi agent soát nữa.
 - Lệnh `npm test` của người dùng, hook pre-commit (gọi bản nhanh): không đổi — bỏ trùng chỉ ở cổng PR.
 - Nhánh song song (§9.3): `git ls-remote` bị người gác chặn trong phiên; `git branch -r` chỉ thấy origin/viec/KHUNG-GIO-2 → CHƯA KIỂM được việc
   khác đang sửa tu_chay/ hay bộ kiểm; bộ khung đang đóng băng (LUAT §7) nên ít khả năng trùng — chat xếp thứ tự gộp.
+
+## Bài học (bước 11)
+Sự cố gom lại: Phạm vi phiếu ghi nhiều file trên một dòng → G-LUAT chặn, phải hỏi, dừng một phiên · kho nông → 3 bài cần lịch sử git đỏ oan ·
+NGUONG đếm sai (sửa chú thích mà quên số) · chú thích có chữ `chayBaiThat(` làm TU-THU-1 M10 đỏ (bộ kiểm đúng — K8) · soát 3 vòng: vòng 1 năm lỗi
+(gom hàm đổi thứ tự → mất PATH; posttest không ca; khoá chỉ lọc tên biến; trần ↔ job là lời dặn; bằng chứng trỏ chỗ không có), vòng 2 hai lỗi
+(khoá qua boGhiChu mù 550 dòng; con trỏ bằng chứng lặp), vòng 3 sáu lỗi nhẹ (vế argv không đột biến; nhánh catch không ca; con trỏ lần 3; tài liệu
+cũ; thiếu mục Ảnh hưởng; ngân sách) · ca JSON hỏng không cô lập được nhánh (node đọc package.json) · người gác chặn (nhật ký): B-CHUONGTRINH 7
+(pkill, gh, patch, nproc…), B-BIMAT-CHU 5 (lệnh nhắc biến môi trường), B-CD-VITRI 4, B-PHANTICH 3 (sed/vòng lặp lồng sau lệnh chạy script),
+GIT-LENH 2, CC-LA 2 (công cụ bộ nhớ, công cụ ngoài danh sách), GIT-TUYCHON 1 (`git -C`), G-LUAT 1, B-MANOI 1, B-TENCHU 1, B-DUONGDAN 1,
+B-DICHCHU 1 — đều làm theo hướng dẫn, không lách · vượt ngân sách: 121 dòng thêm / 30 bớt so với 30–80.
+
+**KHOÁ**
+1. (làm trong Phạm vi) Khoá "bản đầy đủ chỉ THÊM phép" + phép tự đột biến theo VẾ trong `kiem_tra_truoc_khi_giao.js` — đỏ trước: khoá cũ LỌT 4/4
+   dòng chèn (bang_chung_do.txt mục khoá); gỡ từng vế → đỏ.
+2. (làm trong Phạm vi) Số phút job `cong-chay` SUY từ trần trong `thu_cong.js` (`PHUT_CONG_CHAY = TRAN_A13 / 60 + 15`) — bịt lời dặn "đổi cả hai".
+3. (đề xuất, ngoài Phạm vi — `tu_chay/nguoi_gac.js` / `tu_chay/cong.js` A-phiếu) Cổng tĩnh đỏ khi một dòng mục `## Phạm vi` có nhiều đường dẫn
+   (dấu `,` hoặc khoảng trắng giữa hai mẫu) — ca đỏ: phiếu `- tu_chay/a.js, tu_chay/b.js` → hiện `phamViTuChu` lấy chữ đầu, b.js bị G-LUAT chặn
+   giữa việc. Chặn ngay lúc chat soạn phiếu thay vì giữa phiên máy.
+4. (đề xuất, ngoài hai chỗ chat cho sửa trong bộ kiểm) Phép canh `boGhiChu`: trên chính các file nó soi, phần bị nuốt không được chứa dòng code
+   (vd dòng mở đầu `chac(` / `chayBaiThat(`) — ca đỏ: `kiem_tra_truoc_khi_giao.js` hiện tại (chuỗi `server/*.js` dòng 110 mở khối tới dòng 664).
+   Mọi phép khác của bộ kiểm dùng `boGhiChu` trên file có `/*` trong chuỗi đều mù cùng kiểu — cần rà ở việc sau.
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi; file đang 119/120 dòng → gộp vào dòng K có sẵn, không thêm mục)
+1. K4 — gom một khối code thành hàm: giữ nguyên THỨ TỰ đánh giá; hàm đọc trạng thái toàn cục phải được gọi trước khi khối đó xoá trạng thái
+   ấy (KHUNG-GIO-2: `congMod` gọi `envSach()` sau khi xoá `process.env` → mất PATH).
+2. K1 — bằng chứng chỉ trỏ tới dòng ĐÃ có ở cùng commit; không viết "ghi ở <mục> (sẽ ghi)". Lặp 3 lần trong việc này.
+3. K3 — phép soi từng dòng độc lập: đột biến theo VẾ (mỗi vế một dòng chèn chỉ chứa vế đó), không theo vị trí; dùng lại hàm tiện ích cho phép mới
+   thì đếm lại trên file đích (grep thô thấy 2 dòng, khoá thấy 1).
+4. K3/K1 — "luồng X được ca Y phủ" chỉ viết khi ca Y dựng đúng đầu vào X; đầu vào làm hỏng cả môi trường (JSON package.json hỏng làm `node` đỏ)
+   không cô lập được nhánh → chọn đầu vào chỉ chạm nhánh đang thử.
+
+**BỎ**
+- Kho nông làm 3 bài git đỏ oan — đã có hướng dẫn `--unshallow` ở bước 1 skill; lần này đi đúng hướng dẫn.
+- Chú thích chứa `chayBaiThat(` đỏ M10 — một lần, bộ kiểm đã bắt đúng.
+
+**Dọn:** không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã thay bằng phép kiểm.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHUNG-GIO-2 — cổng A13 quá trần thời gian (bỏ chạy trùng npm test, trần 1800 s, job cong-chay 45 phút)
+ĐÃ SỬA:      tu_chay/cong.js — hằng TRAN_LENH_A13_GIAY = 1800, tham số tranA13; goiTest đọc scripts ở head (pretest/posttest/đọc lỗi → không bỏ);
+               hàm trung: lệnh bài thử có bản `--day-du` trong lenh_kiem_day_du thì không chạy trùng + dòng ghi "A13 bỏ chạy trùng";
+               mỗi lệnh A13 ghi "M s / trần N s"; ETIMEDOUT → "quá trần N s — bị dừng giữa chừng…"
+             tu_chay/cong_github.yml — cong-chay timeout-minutes 30 → 45, chú thích + tên bước
+             tu_chay/thu_cong.js — KIEM_GIA bao trùm; 5 ca A13 mới + khối quá trần (trần 2 s); congMod (envSach trước khi xoá env) + phép PATH;
+               Q3 45 phút suy từ TRAN_A13; khoá chữ kiemTran + 3 đột biến
+             kiem_tra_truoc_khi_giao.js — khoá "bản đầy đủ chỉ THÊM phép" (từng dòng thô, đúng danh sách cả số lần) + phép tự đột biến theo vế;
+               NGUONG_THU_CONG_DON_VI 142 → 148
+             tu_chay/THIET_KE.md — đoạn KHUNG-GIO-2 ở A13, số phút job, mục bài thử xanh
+BÀI THỬ:     thu_cong.js trên gốc 18e9118e → ĐỎ 15 chỗ (ca trần, quá trần, bỏ trùng, ĐẠT có dòng thời gian, Q3 45); trên d09cbb70 → 421 phép · 0
+             (SỐ CA 421). Đột biến dot_bien.py 13/13 BẮT, đối chứng xanh. Khoá bộ kiểm: khoá cũ LỌT 4/4, khoá mới bắt; gỡ từng vế → đỏ.
+ĐÃ RÀ K4:    grep "900000|timeout:" trong tu_chay/cong.js → A13 là chỗ duy nhất dùng trần 900 s; các trần khác (npm ci 600 s, A11 300 s, HOC-1)
+             cùng khuôn "quá giờ lý do mơ hồ" → ghi Phát hiện, ngoài phiếu. grep "DAY_DU|--day-du|process.argv" trong bộ kiểm → 6 dòng code,
+             cả 6 trong danh sách trắng. grep "npm test" trong tu_chay/ → chú thích cong.js:5, :339, yml tên bước đã sửa.
+             Vùng ảnh hưởng ở mục "Ảnh hưởng": chế độ tinh, cau_hinh.json, job cong, server/, client/, /api/kh, hook pre-commit KHÔNG đổi.
+CHƯA KIỂM:   - Tốc độ GitHub runner: trần 1800 s / job 45 phút tính theo máy mây 4 lõi (--day-du 1009–1064 s); chưa có số đo trên Actions.
+             - PR của chính việc này bị chấm bằng cổng main (trần 900 s, job 30 phút) — --day-du đo 1009–1064 s > 900 s, nên A13 của PR này có thể
+               đỏ "rỗng" như PR #258; chat chạy lại job / gộp theo nghiệm thu đã sửa.
+             - Nghiệm thu "PR đầu tiên sau gộp xanh lượt đầu" chỉ kiểm được sau khi gộp + chủ quán chạy `bash tu_chay/cai_dat.sh`
+               (.github/workflows/cong.yml và .claude/tu_chay/ chưa cài — máy bị chặn sửa .github/).
+             - Nhánh song song: git ls-remote bị chặn, không rà được việc khác đang sửa tu_chay/ hay bộ kiểm.
+             - Bỏ `npm test` ở cổng làm mất phần chạy qua môi trường npm (npm_*, PATH node_modules/.bin): grep `npm_` chỉ thu_gia_lap.js (chạy trong
+               --day-du) — chưa thấy bài nào chỉ đỏ khi qua npm, nhưng không chứng minh được với bài tương lai.
+             - Khi PR có pretest/posttest, A13 chạy cả hai lệnh: tối đa 2 × 1800 s > job 45 phút — job có thể bị GitHub giết trước khi cong.js in lý do.
+             - Tiến trình cháu giữ ống khi quá trần (spawnSync chờ thêm) — nhánh lỗi, chưa đo.
+             - Khoá bộ kiểm không thấy: dòng mở đầu `/*` có code sau `*/`, `} else {` sau `if (DAY_DU) {`, lách cố ý (ghép chữ, `const { argv } = process`).
+             - Cổng tin cấu hình "X --day-du bao trùm X"; chỉ POS có khoá — kho khác dùng chung tu_chay sẽ không có khoá canh.
+             - NGUONG_THU_CONG_DON_VI = 148 trong khi phiếu ghi 145 (số ước cũ) — 148 là T đo được; chat xác nhận.
+             - Vượt ngân sách: 121 dòng thêm / 30 bớt (phiếu ~30–80) — phần lớn là bài thử + khoá theo yêu cầu của 3 vòng soát.
+             - thu_gia_lap.js 94,1 s sát mốc cảnh báo 96 s (Phát hiện) — không nới.
+GIT:         (dòng cuối file, sau lần kiểm cuối)
+BÀI HỌC:     KHOÁ 4 (2 làm, 2 đề xuất) · NGUYÊN TẮC 4 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (3 mục)
+1. Bài thử khung đỏ trên gốc ở ca mới → xanh sau vá; đột biến trần cũ / thông báo rỗng → bắt: CÓ — bang_chung_do.txt (15 hỏng gốc, 421 · 0 head);
+   BV-TRAN-cu, VS-TRAN-so-cung (trần cũ), BV-QUA-TRAN, VS-QUA-TRAN-khong-so (thông báo rỗng / không số) BẮT.
+2. PR đầu tiên sau gộp + cài: cong-chay xanh lượt đầu, log có thời gian từng lệnh + trần: CHƯA KIỂM được (sau gộp). Bằng chứng gần nhất: cổng chay
+   cục bộ in `· A13 \`node kiem_tra_truoc_khi_giao.js --day-du\`: 1009 s / trần 1800 s` (cdceaf83); ca thu_cong "KHUNG-GIO-2 A13 ĐẠT" khoá dòng đó.
+3. Không đổi kết quả đạt / hỏng của bài nào: thu_cong 421 · 0 (mọi ca cũ xanh); npm test 245 PASS · 0 FAIL (2ed413df); --day-du 250 · 0 (0a7b0a18);
+   lần trên HEAD cuối: dòng cổng ghi ở cuối file (chạy sau commit này).
