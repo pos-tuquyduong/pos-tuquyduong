@@ -2,7 +2,7 @@
 // cong.js — CỔNG PR vào main (TU-CHAY-3, THIET_KE B15). Chỉ node + git, không thư viện ngoài.
 //
 //   node tu_chay/cong.js tinh <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # KHÔNG chạy code PR
-//   node tu_chay/cong.js chay <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # npm ci, bài thử trên gốc, npm test
+//   node tu_chay/cong.js chay <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # npm ci, bài thử trên gốc, lệnh kiểm (A13)
 // Thoát 0 = ĐẠT; 1 = ĐỎ kèm lý do. Trên GitHub cổng chạy từ checkout của main (thư mục `goc`), nên
 // cau_hinh.json và nguoi_gac.js đọc ở __dirname là bản BASE — PR không nới được luật cho chính nó.
 // tinh: đọc mọi thứ của PR bằng git (cat-file / diff / log), không đọc file trên đĩa của PR.
@@ -336,7 +336,7 @@ function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set(), tranA13 = TRA
       else if (r.status !== 0) doLy('A13', `\`${l}\` đỏ:\n${duoi(r.stdout + r.stderr)}`);
     }
     // A11 — bài thử mới / sửa phải XANH trên code PR (vòng soát 1: file thu_*.js luôn đỏ không được làm cổng xanh).
-    // Chạy SAU A13: bài thử ghi ra cây làm việc không làm đổi kết quả npm test.
+    // Chạy SAU A13: bài thử ghi ra cây làm việc không làm đổi kết quả lệnh kiểm A13.
     for (const p of baiThu) {
       const h = chayLenh(process.execPath, [p], { cwd: thuMuc, timeout: 300000 });
       daRa.set(p, String(h.stdout) + String(h.stderr));
