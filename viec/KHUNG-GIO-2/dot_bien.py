@@ -26,9 +26,9 @@ DB = [
      'KHUNG-GIO-2 A13 bỏ trùng có pretest'),
     ('VS-BO-TRUNG-bo-posttest', C, "return x.pretest || x.posttest ? null : x.test;", "return x.pretest ? null : x.test;",
      'KHUNG-GIO-2 A13 bỏ trùng có posttest'),
-    # soát vòng 3: package.json ở head đọc hỏng → KHÔNG bỏ trùng
+    # soát vòng 3: package.json ở head đọc lỗi (nhánh catch) → KHÔNG bỏ trùng
     ('VS-BO-TRUNG-json-hong', C, "x.test; } catch { return null; }", "x.test; } catch { return 'node kiem_tra_truoc_khi_giao.js'; }",
-     'KHUNG-GIO-2 A13 package.json hỏng'),
+     'KHUNG-GIO-2 A13 package.json đọc lỗi'),
     ('BV-GHI-BO-TRUNG', C, "for (const x of CH.lenh_bai_thu.filter(trung)) ghi.push(", "for (const x of [].filter(trung)) ghi.push(",
      'KHUNG-GIO-2 A13 ĐẠT'),
     # soát vòng 1: congMod gọi envSach() SAU khi xoá môi trường → mất PATH (đột biến trong bài thử, đưa lỗi cũ trở lại)
