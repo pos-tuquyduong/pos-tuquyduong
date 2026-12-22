@@ -91,7 +91,7 @@ lệnh: node cong_cu/thu_VOUCHER2.js → VOUCHER-2: 194 đạt · 1 hỏng
 thu_HOPDONG_KH.js không đổi: trên a32f250b 225 đạt · 0 hỏng (v61b so câu nhanDiem.js với Ghi chú v61 — câu mới khớp).
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
-SỐ CA cong_cu/thu_LOINHO1.js: 44
+SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_KENH1b.js: 109
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 57
@@ -114,3 +114,11 @@ Trên HEAD trước vá vòng 2 (b6d8b17c, bài mới + code cũ): thu_LOINHO1 4
 Trên HEAD sau vá: thu_LOINHO1 44 đạt · 0 hỏng · thu_VOUCHER2 196 đạt · 0 hỏng.
 Bài cũ đọc file client vừa sửa, chạy trên HEAD: DOIDIEM1 65/0 · DIEMHESO3 93/0 · KHODONVI2 128/0 · DONTHU2 142/0 · TANGTAY1 57/0 · HD1 161/0 ·
   DOIQUATAT1 28/0 · BAO1a 110/0 · KHSDT1 95/0. GIAMDOT1 77·14 — đỏ SẴN trên gốc (74·17), không do việc này (Phát hiện 14).
+
+== Vòng sửa 4 (22.12, sau soát vòng 3 — chỉ lỗi nhẹ, LUAT §6.5) — bài 158a464b ==
+Trên HEAD 158a464b (bài mới, Settings.jsx CHƯA vá): 43 đạt · 3 hỏng
+  ✗ C5 … không trường điểm (points/diem/so_diem/points_cost) nào in kèm "đ" …  (pages/Settings.jsx: {r.points_cost} đ)
+  ✗ C5b client/src: mọi file gọi dinhDangSo đều import nó từ utils/hoaDon …  — 8 file gọi
+  ✗ C8 Cài đặt › Kho quà: cột "Giá điểm" in dinhDangSo(r.points_cost) + " điểm" …
+Trên GỐC 3c117dea (cây nháp goc, chép bài 158a464b): 15 đạt · 31 hỏng — có C5, C5b, C8 đỏ.
+Sau vá (3e8d1f4e): 46 đạt · 0 hỏng.
