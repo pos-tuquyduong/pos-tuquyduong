@@ -105,7 +105,12 @@ DOT_BIEN = [
   ('VS-BILL-TONG', [(HD, 'const tongDon = so(o.total);', 'const tongDon = so(o.total) + 1000;', 1)], r'· Tổng phải trả · ', NHANH),
   ('VS-BILL-TIEN-MON-GOC', [(HD, 'thanh_tien: (hang ?? goc) * sl,', 'thanh_tien: goc * sl,', 1)], r'· Tiền món \(sau giảm từng dòng\) · ', NHANH),
   ('BV-VI-LE-KHONG-GHI', [(O, "if (tron?.trang_thai === 'vao_vi') {", 'if (false) {', 1)], r'· Ví đổi · ', NHANH),
-  ('VS-BAO-CAO-TONG', [(RP, 'THEN total ELSE 0 END) as total_revenue', 'THEN total + 1 ELSE 0 END) as total_revenue', 1)], r'· Báo cáo: tổng bán · ', NHANH),
+  ('VS-BAO-CAO-TONG', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],
+   r'· Tổng phải trả · .*báo cáo ngày', NHANH),
+  # (soát vòng 1) nơi / số bắt buộc + chặn đúng mã
+  ('BV-APP-CHI-TIET-RONG', [(DA, 'mon, hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };', '};', 1)], r'· Thiếu nơi · bill trong App', NHANH),
+  ('BV-BAT-BUOC-TAT', [(SO, 'for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {', 'for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 ', BAI),
+  ('VS-CHAN-BAT-KY-LOI', [(SO, "(typeof m === 'string' ? loi?.code === m :", "(typeof m === 'string' ? !!loi :", 1)], r'✗ K10 ', BAI),
   ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),
   ('VS-BAO-CAO-CK-GAP-DOI', [(RP, 'THEN transfer_amount ELSE 0 END) as transfer_revenue', 'THEN transfer_amount * 2 ELSE 0 END) as transfer_revenue', 1)], r'· Chuyển khoản · .*báo cáo ngày', NHANH),
   # ── DAY: tổ hợp hiếm — chỉ tầng đầy đủ bắt (mã một món + hai dòng cùng món khác cỡ) ──
@@ -115,6 +120,16 @@ DOT_BIEN = [
 ]
 LENH = {BAI: ['cong_cu/thu_KHOPTIEN1.js'], NHANH: ['cong_cu/khop/chay.js'], DAY: ['cong_cu/khop/chay.js', '--so', '500', '--hat', '7']}
 HAN = {BAI: 300, NHANH: 600, DAY: 3000}
+
+
+def kiem_neo():
+  """Mỗi chuỗi gốc khớp ĐÚNG số lần ghi sẵn trên code thật — neo hỏng lộ ra trước khi chạy (soát vòng 1: VS-BAO-CAO-TONG khớp 2 lần)."""
+  loi = []
+  for t, thay, *_ in DOT_BIEN:
+    for f, goc, _moi, n in thay:
+      c = open(os.path.join(GOC, f), encoding='utf-8').read().count(goc)
+      if c != n: loi.append(f'{t}: {f} khớp {c} lần, cần {n}')
+  return loi
 
 
 def ban_sao(thay):
@@ -199,9 +214,13 @@ def doi_chung(nhom):
 if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
+  neo = kiem_neo()
   if '--liet-ke' in sys.argv:
     for t, _th, _m, n, *p in DOT_BIEN: print(f'{t}  ({n}{", phải " + p[0] if p else ""})')
-    sys.exit(0)
+    print(f'{len(DOT_BIEN)} đột biến · neo hỏng {len(neo)}' + ''.join('\n  ' + l for l in neo))
+    sys.exit(1 if neo else 0)
+  if neo:
+    sys.exit('neo hỏng — sửa trước khi chạy:\n  ' + '\n  '.join(neo))
   chon = [a for a in sys.argv[1:] if not a.startswith('--')]
   ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
   if chon and len(ds) != len(chon):

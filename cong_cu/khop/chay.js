@@ -47,11 +47,12 @@ async function dungMay() {
   return { thuMuc, goc, gocGoc, ctx, db, mayChu, goc_kho: path.join(mayChu, '..'), nganHang, goiKh };
 }
 
+
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
   const { datQuay, datApp } = require('./dat.js');
   const { tinhDon, tinhDonMem } = require('./trong_tai.js');
-  const { soDon } = require('./so.js');
+  const { soDon, MA_CHAN, chanDung } = require('./so.js');
   const { dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
   const { PER } = require('./dung.js');
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
@@ -76,8 +77,11 @@ async function chayMot(K, doc, don, kenh) {
     if (kq.boQua) return { phep: 0, hong: [], boQua: `${nhan}: bỏ ca — ${don.ten} (không dựng được lúc này)` };
     const hongDau = don.app?.truocDat && kenh === 'app' && !(kq.lanDau?.status === 409 && kq.lanDau?.code === 'GIA_DA_DOI')
       ? [`✗ ${nhan} · giá đổi giữa báo giá và đặt mà máy chủ không trả 409 GIA_DA_DOI (HTTP ${kq.lanDau?.status} ${kq.lanDau?.code || ''})`] : [];
-    if (tt.chan) {
-      return kq.ok ? { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}) mà máy chủ vẫn ghi đơn #${kq.id}`] } : { phep: 1, hong: [] };
+    if (tt.chan) {   // chặn đúng = 4xx + ĐÚNG mã lỗi của luật (500, hết kho, mã khác ≠ chặn đúng)
+      if (kq.ok) return { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}) mà máy chủ vẫn ghi đơn #${kq.id}`] };
+      const s = Number(kq.loi?.status);
+      return s >= 400 && s < 500 && chanDung(MA_CHAN[tt.chan], kq.loi) ? { phep: 1, hong: [] }
+        : { phep: 1, hong: [`✗ ${nhan} · luật CHẶN đơn (${tt.chan}, phải ${MA_CHAN[tt.chan] || 'chưa biết mã'}) mà máy chủ trả HTTP ${kq.loi?.status} ${kq.loi?.code || ''} ${String(kq.loi?.error || '').slice(0, 80)}`] };
     }
     if (!kq.ok) return { phep: 1, hong: [`✗ ${nhan} · máy chủ từ chối đơn hợp lệ: HTTP ${kq.loi?.status} ${kq.loi?.code || ''} ${String(kq.loi?.error || '').slice(0, 120)}`] };
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)

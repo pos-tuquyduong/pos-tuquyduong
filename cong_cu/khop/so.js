@@ -1,7 +1,9 @@
 /**
  * KHOP-TIEN-1 — so số mọi nơi với trọng tài, in dòng lệch người đọc được:
  *   ✗ D07 quầy · Tổng phải trả · giỏ quầy 45.000đ · tờ in quầy 45.500đ · trọng tài 45.000đ
- * Một PHÉP = một đại lượng ở một nơi. Nơi không có đại lượng (undefined / null) thì không so. Số đọc ra không phải số (NaN) = HỎNG (nơi đó in sai).
+ * Một PHÉP = một đại lượng ở một nơi. Nơi không có đại lượng (undefined / null) thì không so — TRỪ số BẮT BUỘC: `noi._batBuoc` ({ nơi: [đại lượng] },
+ * doc_noi.js đặt theo kênh) → nơi vắng hoặc số vắng = HỎNG ("Thiếu nơi" / "Thiếu số"), không được im lặng bỏ qua (soát vòng 1: bill App rỗng vẫn xanh).
+ * Số đọc ra không phải số (NaN) = HỎNG (nơi đó in sai).
  */
 const TEN = {
   tam_tinh: 'Tạm tính', giam_gv: 'Giảm Giờ vàng', giam_dot: 'Ưu đãi đợt', giam_hang: 'Giảm hạng', giam_ma: 'Mã giảm', giam_voucher: 'Voucher',
@@ -31,6 +33,12 @@ const soDon = (nhan, noi, tt, giao) => soMong(nhan, noi, mong(tt, giao));
 function soMong(nhan, noi, m) {
   let phep = 0;
   const hong = [];
+  for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {
+    phep += ds.length;
+    if (!noi[ten]) { hong.push(`✗ ${nhan} · Thiếu nơi · ${ten} không đọc được`); continue; }
+    const vang = ds.filter((k) => noi[ten][k] === undefined || noi[ten][k] === null);
+    if (vang.length) hong.push(`✗ ${nhan} · Thiếu số · ${ten}: ${vang.map((k) => TEN[k]).join(', ')}`);
+  }
   for (const k of Object.keys(TEN)) {
     const co = Object.entries(noi).filter(([, v]) => v && v[k] !== undefined && v[k] !== null);
     if (!co.length) continue;
@@ -41,9 +49,15 @@ function soMong(nhan, noi, m) {
   return { phep, hong };
 }
 
+/** Luật CHẶN của trọng tài → mã lỗi máy chủ phải trả (4xx). Chuỗi = `code`; biểu thức = lỗi cũ CHƯA có `code` (orders.js F2 "Giờ vàng … kiểu %" — Phát hiện)
+ *  → so câu lỗi. null = chưa có đơn nào của phiếu này đi tới (thẻ / nạp / gift) → gặp là báo, không đoán mã. */
+const MA_CHAN = { ma_khong_co_mon: 'MA_KHONG_CO_MON', ma_phan_tram_trong_gio_vang: /Giờ vàng.*kiểu %/, voucher_phan_tram_trong_gio_vang: 'VOUCHER_PHAN_TRAM_FLASH',
+  hai_voucher_phan_tram: 'VOUCHER_PHAN_TRAM_HAI', don_chi_tien_that: null };
+const chanDung = (m, loi) => (typeof m === 'string' ? loi?.code === m : m instanceof RegExp && !loi?.code && m.test(String(loi?.error || '')));
+
 /** Dòng tổng — kiem_tra_truoc_khi_giao.js đọc mẫu `<n> phép · <k> chỗ hỏng`. */
 const dongTong = (soDon, phep, soHong, giay) => `Khớp tiền: ${soDon} đơn · ${phep} phép · ${soHong} chỗ hỏng · ${giay.toFixed(1)} s`;
 /** Đại lượng của một dòng lệch ("✗ D07 quầy · Tổng phải trả · …" → "Tổng phải trả") — rút gọn giữ ĐÚNG loại lệch, không trôi sang lệch khác. */
 const daiLuong = (dong) => String(dong).split(' · ')[1] || '';
 
-module.exports = { soDon, soMong, mong, TEN, donVi, dongTong, daiLuong };
+module.exports = { soDon, soMong, mong, TEN, donVi, dongTong, daiLuong, MA_CHAN, chanDung };

@@ -3,7 +3,7 @@
  * hoá đơn dựng bằng ĐÚNG hàm của quầy (client/src/utils/hoaDon.js dungHoaDon — cùng file trạm in / App nạp).
  * Đại lượng: tam_tinh · giam_gv · giam_dot · giam_hang · giam_ma · giam_voucher · giam_ship · giam_aha · phi_goc · phi_khach · tong · thanh_toan
  *   (tổng + làm tròn) · tru_vi · tru_vi_me · qua_dung · con_lai · lam_tron · tien_mat_thu · chuyen_khoan · tra_lai · diem · vi_doi · tien_mon.
- * Nơi không in một dòng giảm (bill bỏ dòng 0đ) → 0. Nơi không có đại lượng → không ghi (không so).
+ * Nơi không in một dòng giảm (bill bỏ dòng 0đ) → 0. Nơi không có đại lượng → không ghi (không so) — trừ BAT_BUOC: nơi / số mọi đơn của kênh phải có.
  */
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -16,6 +16,23 @@ function soTien(chu) {
   return (/^\s*[−-]/.test(s) ? -1 : 1) * Number(so);
 }
 const cong = (a) => a.reduce((s, x) => s + x, 0);
+
+/** Nơi + số mọi đơn phải đọc được (so.js báo "Thiếu nơi" / "Thiếu số"). Quầy: giỏ (khi có tính thử), phiên (khi qua phiên), đơn, hoá đơn, tờ in, báo cáo;
+ *  có khách: sổ ví, sổ điểm, điểm dự kiến ở giỏ; đơn App: thêm năm nơi phía App. */
+function batBuoc(kq, kh) {
+  const b = {
+    ...(kq.tinh ? { 'giỏ quầy': ['tam_tinh', 'tong', 'tien_mon', ...(kh ? ['diem'] : [])] } : {}),
+    ...(kq.phien ? { 'phiên thu': ['tong', 'con_lai', 'lam_tron'] } : {}),
+    'đơn đã ghi': ['tam_tinh', 'tong', 'tru_vi', 'tien_mat_thu', 'chuyen_khoan', 'tien_mon'],
+    'hoá đơn máy chủ': ['tong', 'tien_mat_thu', 'chuyen_khoan', 'tru_vi', 'tien_mon'],
+    'tờ in quầy': ['tong', 'tam_tinh', 'thanh_toan', 'tien_mon'],
+    'báo cáo ngày': ['tong', 'tien_mat_thu', 'chuyen_khoan', 'tru_vi'],
+    ...(kh ? { 'sổ ví': ['vi_doi'], 'sổ điểm': ['diem'] } : {}),
+  };
+  if (kq.ma) Object.assign(b, { 'báo giá App': ['tam_tinh', 'tong', 'diem'], 'đặt đơn App': ['tong', 'con_lai'], 'danh sách đơn App': ['tong', 'con_lai'],
+    'bill trong App': ['tong', 'tam_tinh', 'tien_mon'], 'món trong App': ['tien_mon'] });
+  return b;
+}
 
 /** Dòng tiền của tờ hoá đơn (quầy: cây của dungHoaDon; App: hoa_don[] phẳng) → đại lượng. */
 function tuTo(dong) {
@@ -93,6 +110,7 @@ function taoDoc(K) {
       Object.assign(n, app);
       Object.defineProperty(n, '_kh', { value: app._kh, enumerable: false });   // câu trả lời thô cho --xuat
     }
+    Object.defineProperty(n, '_batBuoc', { value: batBuoc(kq, kh), enumerable: false });
     return n;
   }
 
@@ -118,4 +136,4 @@ function taoDoc(K) {
   return { chup, docDon };
 }
 
-module.exports = { taoDoc, soTien, tuTo };
+module.exports = { taoDoc, soTien, tuTo, batBuoc };

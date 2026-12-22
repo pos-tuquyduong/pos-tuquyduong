@@ -8,7 +8,8 @@
  *  [T] trọng tài — mỗi số mong đợi viết TAY trong tên ca (không chép công thức, K3); có bộ số đi qua phân số lẻ để bắt lỗi làm tròn.
  *  [K] khung — K1 an toàn (biến máy thật → từ chối, thoát 3, không dựng kho) · K2 dòng lệch đúng dạng · K3 dòng tổng + mã thoát · K4 so chéo hai nơi ·
  *      K5 luồng hợp lệ không bị báo lệch (một đơn thật trên máy chủ tạm) · K6 cùng hạt → cùng đơn · K7 rút gọn giữ đúng chỗ lệch, bỏ phần thừa ·
- *      K8 gói mẫu cho App KH (thư mục không rỗng → từ chối; số phải hiện lấy từ trọng tài kèm tên tiếng Việt).
+ *      K8 gói mẫu cho App KH (thư mục không rỗng → từ chối; số phải hiện lấy từ trọng tài kèm tên tiếng Việt) ·
+ *      K9 nơi / số BẮT BUỘC vắng → hỏng (không im lặng bỏ qua) · K10 ca CHẶN chỉ đúng khi 4xx + đúng mã lỗi của luật.
  * ═════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -157,6 +158,27 @@ function khung() {
   bang('K4 số mong suy từ trọng tài: thanh toán = tổng + làm tròn; ví đổi = −trừ ví + lẻ vào ví',
     chon(S.mong({ tong: 42750, lam_tron: 250, tien_le: 'vao_vi', tru_vi: 20000, dong: [{ cuoi: 62750 }] }, null), ['thanh_toan', 'vi_doi', 'tien_mon', 'phi_goc']),
     { thanh_toan: 43000, vi_doi: -19750, tien_mon: 62750, phi_goc: 0 });
+  // K9 · nơi / số bắt buộc: vắng thì HỎNG (soát vòng 1 — bill App rỗng từng xanh)
+  const bb = (noi) => Object.defineProperty(noi, '_batBuoc', { value: { 'bill trong App': ['tong', 'tien_mon'] }, enumerable: false });
+  bang('K9 nơi bắt buộc vắng → "✗ X · Thiếu nơi · bill trong App không đọc được"', S.soMong('X', bb({ a: { tong: 100 } }), { tong: 100 }).hong,
+    ['✗ X · Thiếu nơi · bill trong App không đọc được']);
+  bang('K9 số bắt buộc vắng → "✗ X · Thiếu số · bill trong App: Tiền món (sau giảm từng dòng)"',
+    S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: undefined } }), { tong: 100 }).hong, ['✗ X · Thiếu số · bill trong App: Tiền món (sau giảm từng dòng)']);
+  bang('K9 [K5] đủ nơi đủ số, khớp → 0 dòng lệch, 2 phép bắt buộc + 2 phép so', S.soMong('X', bb({ 'bill trong App': { tong: 100, tien_mon: 90 } }), { tong: 100, tien_mon: 90 }),
+    { phep: 4, hong: [] });
+  const B = require(path.join(KHOP, 'doc_noi.js')).batBuoc;
+  const bApp = B({ ma: 'A1', tinh: null }, { sdt: '1' }), bLe = B({ tinh: {} }, null);
+  ca('K9 đơn App có khách: bắt buộc đủ năm nơi App + sổ ví + sổ điểm + tờ in + báo cáo',
+    ['báo giá App', 'đặt đơn App', 'danh sách đơn App', 'bill trong App', 'món trong App', 'sổ ví', 'sổ điểm', 'tờ in quầy', 'hoá đơn máy chủ', 'báo cáo ngày', 'đơn đã ghi'].every((n) => bApp[n]));
+  ca('K9 đơn quầy khách lẻ: không đòi sổ ví / sổ điểm / nơi App, giỏ không đòi điểm', !bLe['sổ ví'] && !bLe['bill trong App'] && !bLe['giỏ quầy'].includes('diem'));
+  // K10 · chặn đúng = đúng mã lỗi của luật (500 / hết kho / mã khác KHÔNG tính là chặn đúng)
+  ca('K10 VOUCHER_PHAN_TRAM_HAI đúng mã → chặn đúng', S.chanDung(S.MA_CHAN.hai_voucher_phan_tram, { status: 400, code: 'VOUCHER_PHAN_TRAM_HAI' }));
+  ca('K10 mã khác (HET_KHO) → KHÔNG phải chặn đúng', !S.chanDung(S.MA_CHAN.hai_voucher_phan_tram, { status: 400, code: 'HET_KHO' }));
+  ca('K10 lỗi 500 không mã → KHÔNG phải chặn đúng', !S.chanDung(S.MA_CHAN.hai_voucher_phan_tram, { status: 500, error: 'Lỗi máy chủ' }));
+  ca('K10 lỗi cũ chưa có mã: đúng câu "Giờ vàng … kiểu %" → chặn đúng; câu khác → không',
+    S.chanDung(S.MA_CHAN.ma_phan_tram_trong_gio_vang, { error: 'Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.' })
+    && !S.chanDung(S.MA_CHAN.ma_phan_tram_trong_gio_vang, { error: 'Lỗi máy chủ' }));
+  ca('K10 luật chưa biết mã (null) → không bao giờ tính là chặn đúng', !S.chanDung(S.MA_CHAN.don_chi_tien_that, { status: 400, code: 'GIFT_TRA_TIEN_THAT' }));
   // K3 · dòng tổng đúng mẫu bộ kiểm đọc
   const tong = S.dongTong(43, 4325, 0, 12.34);
   bang('K3 dòng tổng', tong, 'Khớp tiền: 43 đơn · 4325 phép · 0 chỗ hỏng · 12.3 s');
