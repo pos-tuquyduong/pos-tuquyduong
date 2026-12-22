@@ -3,7 +3,7 @@
 # pull_request_target: GitHub chạy bản workflow trên main → PR không tự sửa được cổng của chính nó.
 # Job `cong` KHÔNG chạy code PR: phạm vi, file cấm, .github/, phiếu, bản cài khớp nguồn của head, hook người gác
 # (so cấu trúc với muc_gac) + deny .claude/ .github/. Job `cong-chay` chạy code PR: settings.json đúng từng byte kết quả
-# cai_dat.js, bài thử đỏ trên gốc / xanh trên PR, npm test, --day-du.
+# cai_dat.js, bài thử đỏ trên gốc / xanh trên PR, --day-du (bao trùm npm test — KHUNG-GIO-2), mỗi lệnh trần 1800 s (cong.js).
 # Ruleset khoa-main đòi cả hai check. Không job nào có `if:` — job bị bỏ qua thì GitHub tính là đạt.
 name: Cong PR
 on:
@@ -51,7 +51,7 @@ jobs:
         run: node goc/tu_chay/cong.js tinh pr "$BASE" "$HEAD_SHA" "$NHANH"
   cong-chay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Chặn PR từ fork
         env:
