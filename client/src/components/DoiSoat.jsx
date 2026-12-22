@@ -11,6 +11,7 @@ import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import { dongDot, dongDiemHeSo } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3
+import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
 import { DongPhiGiaoThu, DongDonThuKet } from './DonThu.jsx';   // DON-THU-2: dòng riêng "Phí giao đơn thử" + đơn thử bỏ khỏi két
@@ -317,7 +318,7 @@ export default function DoiSoat() {
               <div>{t.quan_tang.so_lan} lần · <b>{(t.quan_tang.diem || 0).toLocaleString('vi-VN')}</b> điểm · {t.quan_tang.so_voucher} voucher</div>
               {t.quan_tang.ds.map((d, i) => (
                 <div key={i} className="text-sm" style={{ color: 'var(--phu)' }}>
-                  {d.luc?.slice(5, 16).replace('T', ' ')} · {d.khach} · {d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} · {d.nguoi_lam}
+                  {d.luc?.slice(5, 16).replace('T', ' ')} · {d.khach} · {d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${dinhDangSo(d.so_diem)} điểm`} · {d.nguoi_lam}
                   {d.nguoi_duyet && d.nguoi_duyet !== d.nguoi_lam ? ` (duyệt: ${d.nguoi_duyet})` : ''} · {d.ly_do}
                 </div>
               ))}

@@ -10,6 +10,7 @@ import { api, viecApi, cauDaGhi } from '../utils/api';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
 import HoiPin from './HoiPin';
 import LoiO from './LoiO';   // LOI-NHO-1 E: chữ đỏ dưới ô (BAO-1b)
+import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { useCachLam, guiXin } from './xinDuyet';
 
 const NHAP_TRONG = { kieu: 'diem', so_diem: '', mau_id: '', ly_do: '' };
@@ -38,7 +39,7 @@ export default function TangKhach({ khach, onDoi }) {
   const du = () => ({ phone: khach.phone, kieu: nhap.kieu, ly_do: nhap.ly_do,
     ...(nhap.kieu === 'diem' ? { so_diem: Number(nhap.so_diem) } : { mau_id: Number(nhap.mau_id) }) });
   const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;   // MỘT vị từ cho chữ đỏ, nút và gửi
-  const moTaQua = () => (nhap.kieu === 'diem' ? `${Number(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
+  const moTaQua = () => (nhap.kieu === 'diem' ? `${dinhDangSo(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
 
   const lam = async (xacNhan) => {   // HoiPin: PIN / mật khẩu sai báo dưới ô; lỗi khác → loiKhac
     const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }) });
@@ -70,7 +71,7 @@ export default function TangKhach({ khach, onDoi }) {
         <div className="form-group">
           <label className="form-label">Số điểm tặng *</label>
           <input type="number" className="input" min="1" step="1" required value={nhap.so_diem} onChange={(e) => doi('so_diem', e.target.value)} placeholder="VD: 20" />
-          <LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${tran} điểm (Cài đặt › Điểm thưởng)`} />
+          <LoiO loi={vuotTran && `Mỗi lần tặng tối đa ${dinhDangSo(tran)} điểm (Cài đặt › Điểm thưởng)`} />
         </div>
       ) : (
         <div className="form-group">

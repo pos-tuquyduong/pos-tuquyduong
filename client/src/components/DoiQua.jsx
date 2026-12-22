@@ -6,6 +6,7 @@ import { api, thanhToanApi } from '../utils/api';
 import ManPin from '../pages/BanHang/ManPin';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
 import ThuLai from './ThuLai';   // HAN-CHO-1
+import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 
 const LOI_O_MAN_PIN = ['PIN_SAI', 'PIN_DANG_KHOA', 'PIN_KHONG_HOP_LE'];   // lỗi PIN: giữ màn PIN, hiện lời máy chủ
 const taoMaBam = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -42,7 +43,7 @@ export default function DoiQua({ sdt, onDoi }) {
       const r = await api.post('/loyalty/doi-qua', { phone: sdt, reward_id: chon.qua.id, pin, ma_bam: chon.maBam }, { thuLai: 'co_ma' });
       setKetQua(r.data);
       setChon(null);
-      baoXong(`Đã đổi "${r.data.ten}" cho khách ${sdt}. Còn ${r.data.diem_con} điểm`);
+      baoXong(`Đã đổi "${r.data.ten}" cho khách ${sdt}. Còn ${dinhDangSo(r.data.diem_con)} điểm`);
       onDoi?.(r.data.diem_con);
       await tai();
     } catch (e) {
@@ -105,7 +106,7 @@ export default function DoiQua({ sdt, onDoi }) {
             <div style={{ padding: 10, background: '#dcfce7', border: '1px solid #86efac', borderRadius: 6, marginBottom: 10 }}>
               <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>✅ {ketQua.loai === 'hien_vat' ? 'Phiếu quà' : 'Mã voucher'}: {ketQua.ma}</div>
               <div style={{ fontSize: '0.85rem', color: '#166534', marginTop: 2 }}>
-                Đã đổi "{ketQua.ten}" · trừ {ketQua.diem_da_tru} điểm · còn {ketQua.diem_con} điểm · hạn {ketQua.het_han}
+                Đã đổi "{ketQua.ten}" · trừ {dinhDangSo(ketQua.diem_da_tru)} điểm · còn {dinhDangSo(ketQua.diem_con)} điểm · hạn {ketQua.het_han}
               </div>
               <div style={{ fontSize: '0.8rem', color: '#166534', marginTop: 4 }}>
                 {ketQua.loai === 'hien_vat'
@@ -117,14 +118,14 @@ export default function DoiQua({ sdt, onDoi }) {
 
           {!ds ? (loiTai ? <ThuLai loi={loiTai} onThuLai={tai} /> : <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>Đang tải…</div>) : (
             <>
-              <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 6 }}>Kho quà · khách có {ds.diem} điểm</div>
+              <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 6 }}>Kho quà · khách có {dinhDangSo(ds.diem)} điểm</div>
               {ds.data.length === 0 ? (
                 <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>Chưa có quà. Thêm ở Cài đặt → 🎫 Kho quà.</div>
               ) : ds.data.map((q) => (
                 <div key={q.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #f3e8ff', opacity: q.du_diem ? 1 : 0.5 }}>
                   <div style={{ fontSize: '0.85rem' }}>
                     {q.loai === 'hien_vat' ? '🎁 ' : '🎫 '}{q.ten}
-                    <span style={{ color: '#7c3aed', fontWeight: 600, marginLeft: 6 }}>{q.diem} điểm</span>
+                    <span style={{ color: '#7c3aed', fontWeight: 600, marginLeft: 6 }}>{dinhDangSo(q.diem)} điểm</span>
                     {q.loai === 'hien_vat' && <span style={{ color: '#64748b', marginLeft: 6 }}>· còn {q.con}</span>}
                   </div>
                   <button className="btn btn-primary" style={{ padding: '4px 12px', fontSize: '0.78rem' }} disabled={!q.du_diem || dangGui}
@@ -140,7 +141,7 @@ export default function DoiQua({ sdt, onDoi }) {
       )}
 
       {chon && (
-        <ManPin tieuDe={`Đổi ${chon.qua.diem} điểm lấy "${chon.qua.ten}"`} kieu={chon.kieu} loi={chon.loi} dangGui={dangGui}
+        <ManPin tieuDe={`Đổi ${dinhDangSo(chon.qua.diem)} điểm lấy "${chon.qua.ten}"`} kieu={chon.kieu} loi={chon.loi} dangGui={dangGui}
           onXong={gui} onDat={datPinRoiDoi} onBo={() => setChon(null)} />
       )}
     </>

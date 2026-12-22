@@ -153,11 +153,15 @@ export function demChu(text, gioiHan = GIOI_HAN_CHU) {
 
 export const cat = (s, n = GIOI_HAN_TEM) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
 
-export function dinhDangTien(n) {
+/** LOI-NHO-1 C: MỘT hàm số kiểu Việt "107.750" (dấu chấm hàng nghìn, không theo ngôn ngữ máy) — số điểm dùng thẳng, số tiền thêm "đ". */
+export function dinhDangSo(n) {
   const x = Math.round(Number(n) || 0);
-  return (x < 0 ? '−' : '') + String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+  return (x < 0 ? '−' : '') + String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
-const soDiem = (n) => String(Math.round(Number(n) || 0));
+export function dinhDangTien(n) {
+  return dinhDangSo(n) + 'đ';
+}
+const soDiem = (n) => dinhDangSo(n).replace('−', '-');   // bill giữ dấu trừ "-" như cũ
 const co_dau = (n) => (n > 0 ? '+' : '') + soDiem(n);
 
 /** Dạng chữ cho máy in lệnh thô không có gạch ngang: "Giá gốc 96.000 → 86.400". */
@@ -224,7 +228,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const lan = soLanInLai(hd);
   const mau = {
     ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : chuKhach(settings, 'quy_khach'),
-    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24,
+    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem == null ? '' : soDiem(hd.ma_nhan_diem.diem), gio: hd?.ma_nhan_diem?.han_gio ?? 24,
     het_han: hanMa(hd?.ma_nhan_diem), lan,   // LAM-TRON-1b: "trước 10:05 18/12" (thiếu giờ → "trong 24 giờ")
   };
   const hien = (k) => !an[k] && String(chu[k] ?? '').trim().length > 0;

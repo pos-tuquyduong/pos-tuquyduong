@@ -10,7 +10,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, customersV2Api, registrationsApi, hangApi, ordersApi } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
-import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
+import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền "107.750đ" / số điểm "1.250" (không theo ngôn ngữ máy)
 import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
@@ -59,7 +59,7 @@ function KhachDaXoa() {
       {mo && ds && (ds.length === 0 ? <div className="text-sm text-gray" style={{ marginTop: 6 }}>Chưa có khách nào tự xoá tài khoản.</div>
         : ds.map((x) => (
           <div key={x.khach_id} className="text-sm" style={{ padding: '0.4rem 0', borderBottom: '1px solid #f1f5f9' }}>
-            <b>Khách đã xoá #{x.khach_id}</b> · {hienNgayGio(x.luc)} · số dư bỏ {Number(x.so_du_bo).toLocaleString('vi-VN')}đ · {x.diem_bo} điểm · {x.so_voucher} voucher
+            <b>Khách đã xoá #{x.khach_id}</b> · {hienNgayGio(x.luc)} · số dư bỏ {Number(x.so_du_bo).toLocaleString('vi-VN')}đ · {dinhDangSo(x.diem_bo)} điểm · {x.so_voucher} voucher
             · {x.so_goi} gói · {x.so_the} thẻ
           </div>
         )))}
@@ -382,7 +382,7 @@ export default function Customers() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: '0.75rem' }}>
         <div style={o}><div style={nhanO}>Số dư</div><b style={{ color: kh.balance > 0 ? '#16a34a' : '#64748b' }}>{formatMoney(kh.balance)}</b></div>
-        <div style={o}><div style={nhanO}>Điểm</div><b style={{ color: kh.points > 0 ? '#7c3aed' : '#94a3b8' }}>{kh.points || 0}</b></div>
+        <div style={o}><div style={nhanO}>Điểm</div><b style={{ color: kh.points > 0 ? '#7c3aed' : '#94a3b8' }}>{dinhDangSo(kh.points)}</b></div>
         <div style={o}><div style={nhanO}>Hạng</div><b>{chuHang}</b>{phuHang && <div style={{ fontSize: '0.72rem', color: hang?.status === 'expired' ? '#b91c1c' : '#64748b' }}>{phuHang}</div>}</div>
       </div>
       </>)}

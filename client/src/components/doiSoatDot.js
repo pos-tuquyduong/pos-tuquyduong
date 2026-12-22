@@ -3,6 +3,7 @@
  * ds = tongHop().dot của máy chủ: [{ dot_id, ten, so_tien, so_dong }] — tên đợt LÚC bán; không đợt → [] (màn không vẽ thẻ).
  * DIEM-HESO-3: dongDiemHeSo(tongHop().diem_he_so) — một dòng gộp điểm phát ra nhờ hệ số món / đợt nhân điểm (ước); 0 đơn / thiếu → '' (không vẽ).
  */
+import { dinhDangSo } from '../utils/hoaDon.js';   // LOI-NHO-1 C: số điểm "1.250" (đuôi .js: bài thử nạp thẳng bằng Node)
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 export const dongDot = (ds) => (ds || []).map((d) => `${d.ten} — ${tien(d.so_tien)} (${d.so_dong} dòng)`);
-export const dongDiemHeSo = (x) => (Number(x?.so_don) > 0 ? `Điểm nhờ hệ số / đợt (ước): ~${Number(x.diem_uoc) || 0} điểm · ${x.so_don} đơn` : '');
+export const dongDiemHeSo = (x) => (Number(x?.so_don) > 0 ? `Điểm nhờ hệ số / đợt (ước): ~${dinhDangSo(x.diem_uoc)} điểm · ${x.so_don} đơn` : '');
