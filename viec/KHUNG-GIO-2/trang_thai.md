@@ -416,3 +416,16 @@ BÀI HỌC:     KHOÁ 4 (2 làm, 2 đề xuất) · NGUYÊN TẮC 4 (đề xuấ
    cục bộ in `· A13 \`node kiem_tra_truoc_khi_giao.js --day-du\`: 1009 s / trần 1800 s` (cdceaf83); ca thu_cong "KHUNG-GIO-2 A13 ĐẠT" khoá dòng đó.
 3. Không đổi kết quả đạt / hỏng của bài nào: thu_cong 421 · 0 (mọi ca cũ xanh); npm test 245 PASS · 0 FAIL (2ed413df); --day-du 250 · 0 (0a7b0a18);
    lần trên HEAD cuối: dòng cổng ghi ở cuối file (chạy sau commit này).
+
+## Cổng cuối — `node tu_chay/cong.js chay . 59c9b26d^ HEAD viec/KHUNG-GIO-2` trên 3385f817
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1051 s / trần 1800 s
+✗ [A8] bản cài lệch kết quả cai_dat.js: .claude/tu_chay/THIET_KE.md, .claude/tu_chay/cong.js, .claude/tu_chay/cong_github.yml, .claude/tu_chay/thu_cong.js, .github/workflows/cong.yml — chủ quán chạy bash tu_chay/cai_dat.sh trên nhánh việc
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+A8 = chờ chủ quán cài (máy bị chặn sửa .github/ và .claude/); mọi phép khác đạt, kể cả A13 (--day-du xanh trên code cuối → nghiệm thu 3 có bằng chứng
+trên HEAD: không bài nào đổi kết quả).
+GIT (báo cáo 7 mục, `git log --oneline -2` lúc kiểm):
+3385f817 KHUNG-GIO-2: bằng chứng sau vòng sửa 4 (421 phép, 13/13 đột biến) + bài học + báo cáo 7 mục
+23db4592 KHUNG-GIO-2: chép soát vòng 3 + vòng sửa 4 + mục Ảnh hưởng
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 3385f817
