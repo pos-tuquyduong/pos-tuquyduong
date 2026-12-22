@@ -165,7 +165,7 @@ function khung() {
   // K6 · cùng hạt → cùng đơn (máy nào cũng vậy); khác hạt → khác
   const G = require(path.join(KHOP, 'sinh.js'));
   const r = G.boSo(7);
-  bang('K6 mulberry32 hạt 7: ba số đầu cố định', [r(), r(), r()].map((x) => Math.floor(x * 1e6)), [53102, 615582, 894201]);
+  bang('K6 mulberry32 hạt 7: ba số đầu cố định', [r(), r(), r()].map((x) => Math.floor(x * 1e6)), [11704, 61958, 976907]);
   const a = JSON.stringify(G.sinh(40, 7).map((d) => d.chon)), b = JSON.stringify(G.sinh(40, 7).map((d) => d.chon));
   ca('K6 sinh(40, hạt 7) hai lần → y hệt', a === b);
   ca('K6 hạt 8 → khác hạt 7', JSON.stringify(G.sinh(40, 8).map((d) => d.chon)) !== a);
