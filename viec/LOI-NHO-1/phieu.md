@@ -59,6 +59,7 @@ bất kỳ cách tính tiền / điểm / ví nào, không đụng thứ khác �
 - server/routes/**
 - server/utils/**
 - cong_cu/thu_*.js
+- HOP_DONG_API_KH.md
 
 ## Ngân sách
 ~150 dòng code + ~250 dòng thử. **Phương án đơn giản nhất đã xét:** A — hỏi lại mau chỉ khi khung mã đang mở / chưa ghép; B — đổi chữ hiển thị, giữ tên nội bộ; C — một hàm
@@ -76,3 +77,11 @@ không (không đụng quyền, tiền, dữ liệu khách) — trừ khi sửa 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không đổi tên trường / cửa / mã lỗi nội bộ có chữ flash. Không sửa `ban_mau_pos/` (bản mẫu không có chữ "Flash" — chat grep 21.12).
   Không đổi hạng thẻ mặc định của máy mới (ghi Phát hiện nếu thấy).
+
+## Chủ quán duyệt Câu hỏi 1 (22.12.2026 08:21, qua chat POS bàn 52) — LUẬT
+Chủ quán: **"Đồng ý câu hỏi 1 LOI-NHO-1: thêm HOP_DONG_API_KH.md vào phạm vi, đổi 3 câu sang Giờ vàng, tăng PHIEN_BAN lên 66"**.
+`HOP_DONG_API_KH.md` đã thêm vào Phạm vi. Đổi chữ người thấy của 3 câu (orders.js ~871, ~1638 `VOUCHER_PHAN_TRAM_FLASH`, nhanDiem.js ~31 `DON_FLASH_KHONG_DIEM`) sang
+"Giờ vàng"; GIỮ NGUYÊN mọi mã lỗi đang có. Hợp đồng: sửa đúng dòng chép câu, ghi nhật ký cuối file, `PHIEN_BAN` 65 → 66 (main đã v65 từ #256) — sửa 3 bài khoá PHIEN_BAN
+chính xác (`thu_GIOVANG1.js` C24, `thu_TANGTAY1.js` N5d, `thu_DIEMHESO2.js` A4) theo LUAT §6.7/6.8, ghi SỐ CA. Viết `viec/LOI-NHO-1/thu_app_kh.md`. Thêm ca quét `server/`
+không còn chữ "flash sale" người thấy. LUAT_XAY_APP §9 (không ảnh hưởng hệ thống đang chạy) đã vào main #257 — làm theo.
+Máy chạy tiếp `/lam-viec LOI-NHO-1 tiep`.
