@@ -744,7 +744,7 @@ async function main() {
     // LOI-NHO-1 (soát vòng 2): mã chung % lúc Giờ vàng → App nhận NGUYÊN câu của orders.js ở ma_giam_loi.error (MA_KHONG_AP_DUNG), báo giá tính không mã
     const mPt = await maChung('percent', 10);
     const gv = await gioFlash(() => baoGiaApp(a, gioApp([[0, 1]], { ma_giam: mPt })));
-    k('H3c mã chung % lúc Giờ vàng → ma_giam_loi { MA_KHONG_AP_DUNG, "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." }',
+    k('H3-GV mã chung % lúc Giờ vàng → ma_giam_loi { MA_KHONG_AP_DUNG, "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." }',
       gv.status === 200 && gv.ma_giam_loi?.code === 'MA_KHONG_AP_DUNG'
       && gv.ma_giam_loi?.error === 'Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.', JSON.stringify(gv.ma_giam_loi || gv).slice(0, 200));
     const B = await khach();
