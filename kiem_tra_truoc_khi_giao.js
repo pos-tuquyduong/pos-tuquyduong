@@ -828,16 +828,25 @@ if (lyDoThuCong) {
   chac('thu_cong.js đủ phép: đủ mọi phần, Σ đơn vị = T ≥ NGUONG_THU_CONG_DON_VI', !thieu, 'thu_cong.js thiếu phép: ' + thieu);
 } else dong.push('  – bỏ qua thu_cong.js — không đổi tu_chay/.claude/.github');
 // KHUNG-GIO-2: cổng A13 (tu_chay/cong.js) chỉ chạy `node kiem_tra_truoc_khi_giao.js --day-du`, bỏ chạy trùng `npm test` — đúng khi --day-du
-// chỉ THÊM phép. Mọi dòng (ngoài chú thích) nhắc tên cờ, chuỗi cờ hay argv phải thuộc danh sách trắng; thêm dòng mới (vd `if (!cờ)` gọi
-// thêm một bài, hay đọc thẳng argv) → ĐỎ, xét lại cổng. Giới hạn: không thấy `else` đứng riêng dòng sau `if (cờ) {` (hiện không có).
+// chỉ THÊM phép. Các dòng code nhắc tên cờ, chuỗi cờ hay argv phải ĐÚNG danh sách trắng, cả số lần; thêm dòng (vd `if (!cờ)` gọi thêm
+// một bài, đọc thẳng argv, thêm một khối `if (cờ) {`) → ĐỎ, xét lại cổng. Soi TỪNG DÒNG thô, không qua boGhiChu (soát vòng 2: chuỗi
+// `server/*.js` làm boGhiChu nuốt cả vùng chú thích giả ~550 dòng). Giới hạn: dòng bắt đầu bằng `//`, `/*`, `*` coi là chú thích; `else`
+// đứng riêng dòng sau `if (cờ) {` và lách cố ý (ghép chữ, `const { argv } = process`) không thấy.
 {
   const co = 'DAY' + '_DU', cd = '--day' + '-du', ar = 'process' + '.argv';   // tách chữ: chính khối này không tự khớp
-  const DUOC = [`const ${co} = ${ar}.includes('${cd}');`, `if (${co}) {`, `if (${co}) return '${cd}';`,
-    `(${co} ? '  [đầy đủ]' : '  [nhanh]'));`, `if (!${co}) console.log('  (chạy ${cd} để kiểm thêm: dist có khớp src không, giả lập quầy)');`];
-  const la = boGhiChu(fs.readFileSync(__filename, 'utf8')).split('\n').map((d) => d.trim())
-    .filter((d) => [co, cd, ar].some((x) => d.includes(x)) && !DUOC.includes(d));
-  chac('bản đầy đủ chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): mọi dòng nhắc cờ / argv thuộc danh sách trắng', !la.length,
-    'dòng ngoài danh sách trắng: ' + la.join(' | '));
+  const DUOC = [`const ${co} = ${ar}.includes('${cd}');`, `if (${co}) {`, `if (${co}) {`, `if (${co}) return '${cd}';`,
+    `(${co} ? '  [đầy đủ]' : '  [nhanh]'));`, `if (!${co}) console.log('  (chạy ${cd} để kiểm thêm: dist có khớp src không, giả lập quầy)');`].sort();
+  const dongCo = (src) => src.split('\n').map((d) => d.trim()).filter((d) => !/^(\/\/|\/\*|\*)/.test(d))
+    .map((d) => d.replace(/\s+\/\/\s.*$/, '')).filter((d) => [co, cd, ar].some((x) => d.includes(x))).sort();
+  const lech = (src) => JSON.stringify(dongCo(src)) !== JSON.stringify(DUOC);
+  const src = fs.readFileSync(__filename, 'utf8'), ds = src.split('\n'), giua = Math.floor(ds.length / 2);
+  chac('bản đầy đủ chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): dòng nhắc cờ / argv ĐÚNG danh sách trắng, cả số lần', !lech(src),
+    'thấy: ' + dongCo(src).join(' | '));
+  // tự đột biến: chèn từng loại dòng ở đầu / giữa / cuối file (vùng boGhiChu từng mù nằm ở đầu – giữa) → phải lệch
+  const lot = [[120, `if (!${co}) ${'chay' + 'BaiThat'}('x');`], [giua, `if (!${co}) dong.push('x');`],
+    [ds.length - 3, `if (!${ar}.includes('${cd}')) dong.push('x');`], [giua, `const x = '${cd}';`], [giua, `if (${co}) {`]]
+    .filter(([i, d]) => !lech([...ds.slice(0, i), d, ...ds.slice(i)].join('\n'))).map(([i, d]) => `dòng ${i}: ${d}`);
+  chac('khoá bản đầy đủ: chèn dòng nhắc cờ / argv ở đầu, giữa, cuối file đều bị bắt (tự đột biến)', !lot.length, 'lọt: ' + lot.join(' | '));
 }
 
 // T2 — bản đã cài .claude/tu_chay/ phải khớp TỪNG BYTE với nguồn tu_chay/
