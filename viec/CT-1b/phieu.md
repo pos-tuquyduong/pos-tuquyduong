@@ -95,5 +95,40 @@ Chủ quán: **"Duyệt CT-1b: đồng ý chia 2 phiếu, câu 1 topping miễn 
   Topping của món người đi cùng vẫn giảm X% như món đó.
 - Q2 – Q15: đồng ý đúng đề xuất trong kế hoạch.
 
-**TẠM DỪNG — CHƯA chạy tiếp.** Cùng tin nhắn, chủ quán muốn mở rộng thành KHUÔN CHƯƠNG TRÌNH tuỳ chỉnh (thêm chương trình mới, kiểu combo giảm theo mức, công tắc cộng giá
+**~~TẠM DỪNG~~ → đã chốt khuôn 22.12 (mục dưới).** Cùng tin nhắn, chủ quán muốn mở rộng thành KHUÔN CHƯƠNG TRÌNH tuỳ chỉnh (thêm chương trình mới, kiểu combo giảm theo mức, công tắc cộng giá
 hạng / cộng điểm, bán tại quầy và / hoặc App, hiện trên App kèm ảnh). Chat soạn phương án, chủ quán chốt, rồi chat sửa phiếu (hoặc mở phiếu mới) trước khi máy làm CT-1b1.
+
+## Khuôn chương trình tuỳ chỉnh — chủ quán chốt 22.12.2026 (12:49 · 13:03 · 19:07, qua chat POS bàn 52) — LUẬT
+Bản chạy thử chủ quán duyệt: https://claude.ai/artifact/LuAdPcsdfzN17cmEqjk3XN (bản 3.1). Trả lời nguyên văn: "1A · 2A (Phần thời gian nên có cả vĩnh viễn thay vì
+phải có ngày hết) · 3A (… bật công tắc lên thì khách hạng vàng ví dụ vẫn được trừ thêm 5%) · 4A · 5A (Combo là 1 set mặc định sẵn … B có thể được thay bằng C bằng D
+nhưng phải được set trước) · 7A (Cái nào cũng phải có ảnh … Chương trình bán tại quầy cũng phải có ảnh đại diện) · 8A (Pos làm trước và app theo pos 100% chỉ là
+làm giao diện đẹp bắt mắt)" · "9A (… giống như mua combo của mc donald lúc sau mua thêm các loại ăn kèm) · 10A · 11A · 6A" · "12A".
+
+**Khuôn chung (mọi chương trình, một danh sách ở Cài đặt › Chương trình — dùng lại bảng / màn CT-1a, chỉ THÊM cột):**
+1. Kiểu: `nguoi` (Ưu đãi theo người — đúng phần CT-1b đã duyệt ở trên) · `combo` (bộ món giá ưu đãi). Kiểu khác thêm sau vào cùng khuôn.
+2. **Ảnh bắt buộc** cho MỌI chương trình (cả chương trình chỉ bán ở quầy) — dùng lại cách tải ảnh nhóm / món (ANH-THE-1: 200 KB, không vào Excel sao lưu). Ảnh hiện
+   ở nút chương trình màn Bán hàng, danh sách Cài đặt và App.
+3. Thời gian: từ ngày + đến ngày, HOẶC công tắc **"Không thời hạn"** (chạy tới khi tắt).
+4. Kênh bán: Chỉ tại quầy · Chỉ trên App · Quầy + App. Kiểu `nguoi` luôn **chỉ tại quầy** (cần xem giấy tờ) — App vẫn HIỆN để khách biết, nhãn "Áp dụng tại quầy".
+5. Ba công tắc mỗi chương trình: **Cộng giảm hạng** (bật thì mỗi hạng một ô % riêng của chương trình, vd Vàng 5 %; tính trên giá chương trình + tiền chênh — 10A) ·
+   **Tích điểm** · **Cho dùng voucher tiền** (mã / voucher % KHÔNG bao giờ áp lên chương trình — 4A). Học sinh giỏi / Sinh nhật hiện có: mặc định cả ba TẮT
+   (= hành vi đã duyệt ở "Chủ quán đã chốt" 4–5a).
+6. Món được miễn của kiểu `nguoi`: theo nhóm HOẶC từng món, ≤ giá tối đa (đúng "Chủ quán đã chốt" 2–3; chủ quán hỏi lại 19:07 vì bản chạy thử trước quên vẽ ô này).
+7. App KH: trang Ưu đãi hiện MỌI chương trình đang chạy (ảnh, mô tả, thời gian, nhãn kênh). POS làm trước; App theo POS 100 %, chỉ dựng giao diện (8A).
+
+**Kiểu combo — làm ở phiếu COMBO-1 (chat soạn sau khi CT-1b1 gộp); ghi ở đây để CT-1b1 dựng cột / khuôn đúng từ đầu:**
+- Combo = bộ ô món; mỗi ô có **món mặc định** + danh sách **món được đổi cài sẵn**, mỗi món đổi có **tiền chênh** (0 = miễn phí) — 5A, 9A. Ô không cài món đổi = cố định.
+- Cách giảm: giá cố định / giảm % / giảm số tiền, tính trên bộ mặc định (2A). Combo là MỘT dòng trong giỏ kèm món bên trong; đơn được có thêm món lẻ giá thường (5A).
+- **Mua kèm** (12A): mỗi combo có danh sách món gợi ý mua kèm; bấm là thêm vào giỏ như món lẻ, GIÁ THƯỜNG.
+- Món trong combo: ghi chú như món lẻ; topping tính riêng theo giá topping thường, ngoài combo (11A).
+- Sự cố (6A): **Làm lại** tích được từng món trong combo (luồng LAM-LAI-1: 📦 Đơn → đơn → ↻ Làm lại → tích ly + lý do → 🖨 In phiếu làm lại); **hoàn / huỷ chỉ theo
+  CẢ combo** (một dòng, hoàn đúng số khách đã trả cho combo), không chia tiền từng món. Kho trừ theo từng món bên trong.
+- Quầy: ô "Combo" có ảnh trên thanh nhóm màn Bán hàng. App: nhóm "Combo" trong Menu, màn chọn món combo dùng lại màn chọn topping / cỡ. Giá luôn do POS tính.
+
+**Việc của CT-1b từ đây:** làm khuôn chung (mục 1–7) + kiểu `nguoi` như kế hoạch đã duyệt. Máy BỔ SUNG kế hoạch (`ke_hoach.md`, mục mới "Khuôn chung — phần thêm"):
+cột thêm (`kieu`, `anh`, `khong_thoi_han`, `kenh`, `cong_hang` + % từng hạng, `tich_diem`, `cho_voucher`); cách 3 công tắc chạy với kiểu `nguoi` (mặc định tắt =
+hành vi cũ); ảnh bắt buộc (chương trình cũ chưa có ảnh: cho chạy tới khi sửa hay chặn bật lại — đề xuất); cửa `/api/kh/chuong-trinh` thêm trường (ảnh, kiểu, kênh,
+hết hạn có thể null) + hợp đồng + PHIEN_BAN; bảng tình huống lỗi cho 3 công tắc + ảnh + không thời hạn. **CHỈ phần thêm chờ duyệt**; phần đã duyệt (03820f6a + Q1 đổi)
+giữ nguyên, không hỏi lại.
+Phạm vi thêm: `HOP_DONG_API_KH.md`, `server/routes/kh/**`, `cong_cu/thu_HOPDONG_KH.js`, `cong_cu/thu_GIOVANG1.js`, `cong_cu/thu_TANGTAY1.js`, `cong_cu/thu_DIEMHESO2.js`
+(ba bài khoá đúng PHIEN_BAN — LUAT §2).
