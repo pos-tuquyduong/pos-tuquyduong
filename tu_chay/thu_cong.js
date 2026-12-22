@@ -299,7 +299,7 @@ function baiCong() {
     GOI_KHAC.replace(' --nhanh"', '", "pretest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
     GOI_KHAC.replace(' --nhanh"', '", "posttest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
-  ca('KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần, bộ kiểm chạy MỘT lần', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv }]], 'ĐẠT',
+  ca('KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần + dòng bỏ trùng, không chạy npm test riêng', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv }]], 'ĐẠT',
     { che: 'chay', chua: ['· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: ', ' s / trần 1800 s', '· A13 bỏ chạy trùng `npm test` — '], khong: ['A13 `npm test`'] });
   // HOC-2 A1 (AU-B1): soi đúng câu kết luận của cổng dạng-nhánh — cổng thứ hai (thiếu viec//phieu.md) cũng đỏ (K3)
   ca('A14 nhánh không dạng viec/<MÃ>', [['a', { 'README.md': 'z\n' }]], 'ĐỎ', { nhanh: 'tinh-nang/x', chua: ['không có dạng viec/<MÃ>'] });
