@@ -103,3 +103,54 @@ Phiên sau (sau khi phiếu sửa): áp bản soạn → bước 4 (thu_cong.js 
 Tên đột biến: BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so, BV-GHI-GIO, BV-BO-TRUNG, VS-BO-TRUNG-luon, BV-JOB-30.
 Thêm (trong chính thu_cong.js, chạy mỗi lần): đột biến chữ của `kiemTran` (1800→900, `tranA13 * 1000`→`900000`, mặc định `tranA13 = 900`)
 và DB yml `timeout-minutes: 45 → 60 / 20 / 30`; DB `tat: A13` cho ca bỏ chạy trùng.
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, HEAD 0a7b0a18) — chép nguyên
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. tu_chay/thu_cong.js:590-593 (congMod) + :51-53 (envSach) — HỒI QUY môi trường. Bản cũ gọi `const env = envSach()` TRƯỚC khi xoá process.env; bản refactor xoá sạch process.env rồi mới gọi `Object.assign(process.env, envSach())`. Mà envSach chép từ process.env (dòng 53), nên lúc đó chỉ còn HOME/GIT_*/THU_DAU: mất PATH, TMPDIR, LANG…
+   Hậu quả: cả vòng đột biến DB (dòng 602-608) lẫn khối "KHUNG-GIO-2 A13 quá trần" (dòng 612-622) chạy cong() với tiến trình con không có PATH. `bash -c 'node kiem_tra… --day-du'` khi đó tìm node theo PATH mặc định của bash. Mình đo ở máy này: PATH mặc định là `…:/usr/local/bin:/usr/bin:/bin` → ra /usr/local/bin/node, may là symlink tới /opt/node22.
+   Máy nào node chỉ có qua PATH (nix/Replit, nvm; trên GitHub runner /usr/local/bin/node là bản Node khác với setup-node) → lệnh ra mã 127 → ca quá trần ĐỎ oan, ca đột biến chế độ chay (A16/A20 chay) cũng đỏ oan. Không gây xanh oan.
+   Chú thích dòng 588 "môi trường sạch (như cổng chạy làm tiến trình con)" là sai: cổng thật có PATH.
+   Sửa: `const moi = envSach();` đặt trước vòng delete. — K7 / K4 (chép-gom một khối code mà đổi thứ tự) · K1 (chú thích).
+2. tu_chay/cong.js:259 `x.pretest || x.posttest ? null : x.test` — nhánh posttest không có ca nào. Chỉ có ca pretest (thu_cong.js:298-299); grep "posttest" trong thu_cong.js và dot_bien.py → 0 chỗ. Đột biến `x.pretest || x.posttest` → `x.pretest` sẽ SỐNG: PR có posttest sẽ bị bỏ chạy `npm test` mà không ai biết. Vế pretest cũng không có trong dot_bien.py: chỉ có ca, không có đột biến chứng minh ca đó bắt được. — K3 (mỗi luồng "phải KHÔNG bỏ" cần một ca + một đột biến gỡ vế đó).
+3. kiem_tra_truoc_khi_giao.js:830-840 — khoá "--day-du chỉ THÊM phép" chỉ lọc dòng có tên biến `DAY_DU`. Một dòng như `if (!process.argv.includes('--day-du')) chayBaiThat(…)` lọt qua. Vậy mà chú thích dòng 832 hứa "dòng mới nào nhắc tới cờ thì phải qua đây".
+   Hiện `process.argv` chỉ có ở dòng 28 (đã trong danh sách trắng), nên có thể lọc thêm `process.argv` và chuỗi `--day-du` (tách chữ như `co`) mà không báo oan. — K4 (cùng khuôn: đọc cờ trực tiếp) · K1 (chú thích hứa quá phép kiểm).
+4. tu_chay/thu_cong.js:700-702 — `const TRAN_A13 = 1800, PHUT_CONG_CHAY = 45` là hai số độc lập; quan hệ "= trần + 15 phút" chỉ là lời dặn ("đổi một thì đổi cả hai"). Nâng trần lên 2400 ở cả cong.js lẫn thu_cong.js mà quên yml thì vẫn xanh. Sửa một dòng: `PHUT_CONG_CHAY = TRAN_A13 / 60 + 15`. — C16 (bịt bằng KHOÁ, không bằng LỜI DẶN) · K3.
+5. viec/KHUNG-GIO-2/bang_chung_do.txt:30 ghi "lần chạy --day-du trên 16593f5d, ghi ở trang_thai.md", nhưng trang_thai.md (105 dòng) không có lần chạy nào sau vá: grep "16593" → 0. Kết quả `npm test` / `--day-du` gần nhất trong đó là số đo TRƯỚC vá (dòng 23-24). Cũng chưa có kết quả `node tu_chay/cong.js chay` (LUAT 6.3), chưa có "HEAD ĐÃ KIỂM". — K1 (trỏ tới bằng chứng không tồn tại). Có thể phiên chính đang chạy dở.
+
+NGHI NGỜ:
+- Ngưỡng `NGUONG_THU_CONG_DON_VI` (kiem_tra:809): code để 146, phiếu dòng 47 cho phép đúng "142 → 145". 146 = T đo được, đúng luật bánh cóc, và đã ghi ở trang_thai "Làm tiếp". Nhưng đây là lệch chữ phiếu: chat cần xác nhận.
+- Trần 1800 s / job 45 phút: dư 69 % là so với số đo trên máy mây 4 lõi, không phải GitHub runner (runner private chỉ 2 vCPU). Chưa có số đo `--day-du` thật trên Actions.
+- cong.js:392 chỉ in `ghi` / `lyDo` lúc cong.js chạy xong. Sau A13 quá trần còn A11-PR (mỗi bài trần 300 s) và HOC-1. Nếu cả job vượt 45 phút, GitHub giết job thì dòng "quá trần" và dòng thời gian đều mất. Gọn hơn: in dòng A13 ngay ra stderr khi lệnh xong.
+- Log không có dòng nào nói "đã bỏ chạy trùng `npm test`". Người đọc log PR sau gộp sẽ thấy `npm test` biến mất mà không rõ vì sao. Thêm một `ghi.push` là đủ.
+- tu_chay/THIET_KE.md:362 ("`lenh_bai_thu`, `lenh_kiem_day_du` đều thoát 0 (A13)") và :219 chưa nói tới việc bỏ trùng; chỉ dòng 780-783 có. — K4 tài liệu, nhẹ.
+- Khoá ở kiem_tra không nhận dạng một dòng `if (DAY_DU) chayBaiThat(…)` (chỉ THÊM phép, hợp lệ) — sẽ báo đỏ. Chấp nhận được vì thông báo bảo "xét lại cổng", nhưng là K5 về sau.
+- PR của chính việc này bị chấm bằng cổng main (trần 900 s, job 30 phút), trong khi `--day-du` đo được 1064 s > 900 s, nên chạy lại job có thể vẫn đỏ mãi. Chat cần chuẩn bị đường gộp.
+
+NGHIỆM THU:    3/4 mục có bằng chứng · mục thiếu: "Không đổi kết quả đạt / hỏng của bất kỳ bài nào"
+CHƯA SOÁT ĐƯỢC: không chạy lại thu_cong.js, dot_bien.py, npm test, --day-du; đột biến posttest SỐNG là kết luận đọc code; hồi quy PATH kết luận
+  từ đọc dòng 53 và 591-593; hành vi thật trên GitHub runner; client/src và đường tiền không đụng. Diff code ~120 dòng, quá ngân sách 30–80
+  (phần dư chủ yếu là refactor congMod); ban_nhap.diff đã áp xong, để lại chỉ thêm rác hồ sơ.
+BÀI HỌC:
+- KHOÁ: thu_cong.js thêm phép "env của cong() gọi thẳng có PATH"; PHUT_CONG_CHAY suy ra từ TRAN_A13; ca posttest + đột biến cho cả hai vế
+  pretest/posttest vào dot_bien.py; khoá --day-du lọc thêm `process.argv` / `--day-du`.
+- NGUYÊN TẮC (K4/K7): gom một khối code thành hàm thì giữ nguyên THỨ TỰ đánh giá — hàm đọc trạng thái toàn cục (envSach đọc process.env)
+  phải được gọi trước khi khối đó xoá trạng thái ấy.
+- NGUYÊN TẮC (K1): bằng chứng trỏ "ghi ở file X" thì X phải có dòng đó ở cùng commit.
+```
+
+### Vòng sửa 1 (8b3a5e07 … 8295871b)
+| Lỗi | Sửa | Khoá |
+|---|---|---|
+| 1 congMod mất PATH | `const moi = envSach()` TRƯỚC vòng xoá; chú thích sửa | phép `KHUNG-GIO-2 congMod: lệnh A13 chạy với PATH của bài thử` (bộ kiểm giả ghi PATH ra file) + đột biến VS-ENV-sau-xoa |
+| 2 posttest không ca | ca `KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy` | VS-BO-TRUNG-bo-pretest, VS-BO-TRUNG-bo-posttest |
+| 3 khoá chỉ lọc tên biến | lọc thêm chuỗi cờ + `process.argv` (tách chữ, khối tự không khớp); chú thích khớp phép | (bộ kiểm — chạy lại ở "Kiểm sau soát vòng 1") |
+| 4 trần ↔ job là lời dặn | `PHUT_CONG_CHAY = TRAN_A13 / 60 + 15` | DB yml 45 → 30/20/60 vẫn bắt |
+| 5 bằng chứng trỏ chỗ không có | bang_chung_do.txt viết lại, trỏ mục "Kiểm sau soát vòng 1" (ghi dưới) | — |
+| nghi ngờ: log không nói bỏ trùng | `ghi.push('A13 bỏ chạy trùng `npm test` — …')` | ca A13 ĐẠT đòi dòng này + BV-GHI-BO-TRUNG |
+| nghi ngờ: THIET_KE:362 | thêm câu bỏ trùng | — |
+- Ca quá trần đổi trần 1 s → 2 s, bộ kiểm giả ngủ 8 s (cho node kịp ghi PATH khi máy bận).
+- `NGUONG_THU_CONG_DON_VI` → **147** (thêm ca posttest). Phiếu ghi 145 theo số ước cũ của máy — 147 là T đo được (bánh cóc đòi = T); chat xác nhận.
+- Không làm (nghi ngờ còn lại): in dòng A13 ngay ra stderr — job 45 phút = trần 1800 s + 900 s dư cho npm ci / A11 (đo ~1–2 phút), nên job
+  không bị giết trước khi cong.js in; giữ một chỗ in như các kiểm khác.
