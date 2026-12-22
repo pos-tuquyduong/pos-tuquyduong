@@ -17,10 +17,19 @@ DB = [
     # bỏ dòng thời gian từng lệnh
     ('BV-GHI-GIO', C, "ghi.push(`A13 \\`${l}\\`: ", "void (`A13 \\`${l}\\`: ", 'KHUNG-GIO-2 A13 ĐẠT'),
     # bỏ chạy trùng: gỡ, và bỏ trùng KHÔNG xét scripts.test (luôn bỏ npm test)
-    ('BV-BO-TRUNG', C, "CH.lenh_bai_thu.filter((x) => !CH.lenh_kiem_day_du.includes(", "CH.lenh_bai_thu.filter((x) => true || !CH.lenh_kiem_day_du.includes(",
+    ('BV-BO-TRUNG', C, "const trung = (x) => CH.lenh_kiem_day_du.includes(", "const trung = (x) => false && CH.lenh_kiem_day_du.includes(",
      'KHUNG-GIO-2 A13 bỏ chạy trùng'),
-    ('VS-BO-TRUNG-luon', C, "CH.lenh_bai_thu.filter((x) => !CH.lenh_kiem_day_du.includes(", "CH.lenh_bai_thu.filter((x) => false && !CH.lenh_kiem_day_du.includes(",
+    ('VS-BO-TRUNG-luon', C, "const trung = (x) => CH.lenh_kiem_day_du.includes(", "const trung = (x) => true || CH.lenh_kiem_day_du.includes(",
      'A13 npm test đỏ'),
+    # soát vòng 1: mỗi vế "có pretest / posttest → KHÔNG bỏ trùng" một đột biến
+    ('VS-BO-TRUNG-bo-pretest', C, "return x.pretest || x.posttest ? null : x.test;", "return x.posttest ? null : x.test;",
+     'KHUNG-GIO-2 A13 bỏ trùng có pretest'),
+    ('VS-BO-TRUNG-bo-posttest', C, "return x.pretest || x.posttest ? null : x.test;", "return x.pretest ? null : x.test;",
+     'KHUNG-GIO-2 A13 bỏ trùng có posttest'),
+    ('BV-GHI-BO-TRUNG', C, "for (const x of CH.lenh_bai_thu.filter(trung)) ghi.push(", "for (const x of [].filter(trung)) ghi.push(",
+     'KHUNG-GIO-2 A13 ĐẠT'),
+    # soát vòng 1: congMod gọi envSach() SAU khi xoá môi trường → mất PATH (đột biến trong bài thử, đưa lỗi cũ trở lại)
+    ('VS-ENV-sau-xoa', 'tu_chay/thu_cong.js', 'Object.assign(process.env, moi);', 'Object.assign(process.env, envSach());', 'KHUNG-GIO-2 congMod'),
     # job cong-chay về 30 phút
     ('BV-JOB-30', Y, 'timeout-minutes: 45', 'timeout-minutes: 30', 'B1–B4, Q3: kiemYml trên file thật'),
 ]

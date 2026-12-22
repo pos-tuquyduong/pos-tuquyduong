@@ -359,7 +359,8 @@ So bằng đường dẫn đã chuẩn hoá. Đường dẫn có `..` hoặc sym
 
 1. Đang ở nhánh `viec/<MÃ>`, cây sạch (không tính các file `??` có sẵn từ trước).
 2. **Phạm vi:** mọi file trong `git diff --name-only <chính>...HEAD` phải khớp mục Phạm vi hoặc nằm trong `viec/<MÃ>/`. Không có file nào khớp `file_cam` hay nằm trong `.claude/`.
-3. **Bài thử xanh:** `lenh_bai_thu`, `lenh_kiem_day_du` đều thoát 0 (`cong.js` A13). POS: giả lập nằm trong `--day-du`.
+3. **Bài thử xanh:** `lenh_bai_thu`, `lenh_kiem_day_du` đều thoát 0 (`cong.js` A13; lệnh bài thử có bản `--day-du` thì chỉ chạy bản đó —
+   KHUNG-GIO-2, mục B15). POS: giả lập nằm trong `--day-du`.
 4. **Phép thử hai chiều:**
    - Dựng bản sao của **nhánh chính**.
    - Chép sang đó **những file bài thử mới hoặc đã sửa** (nằm trong `thu_muc_bai_thu`) của HEAD.
