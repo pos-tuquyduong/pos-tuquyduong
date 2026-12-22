@@ -730,3 +730,55 @@ BÀI HỌC:
 12. **BỎ:** người gác chặn ~20 lần qua hai phiên, đều là luật có sẵn; làm lại đúng cách hướng dẫn.
     - Ví dụ: B-PHANTICH, B-BIMAT-CHU, CC-LA (memory, WrapUp), GIT-KEO (fetch main), B-CHUONGTRINH (gh, for, npx), SED-I, B-CD-VITRI, G0-NGOAI (ghi ngoài nháp).
     - Tên ca trùng H3c ở VOUCHER2 → đổi H3-GV (một lần).
+
+## Báo cáo 7 mục — bản cuối
+```
+VIỆC:        LOI-NHO-1 — Sửa 5 lỗi giao diện (màn khách ghép, chữ "Flash" → "Giờ vàng", định dạng tiền / điểm, "túi", trần tặng điểm) + Câu hỏi 1 đã duyệt
+             (3 câu máy chủ "Giờ vàng", hợp đồng /api/kh v66)
+ĐÃ SỬA:      client/src/pages/ManKhach/MaGhep.jsx — hỏi mau 4 s khi khung mở / quầy chưa ghép, tối đa 10 phút (A)
+             client/src/utils/hoaDon.js — chữ "Giảm Giờ vàng" + docChu đọc chữ mặc định cũ (B); dinhDangSo / dinhDangTien MỘT hàm, soDiem bill (C)
+             InvoicePreview.jsx, BanHangMoi.jsx — chữ Giờ vàng; server/routes/orders.js ~871 + ~1638, server/utils/nhanDiem.js:31 — 3 câu "Giờ vàng", GIỮ mã (B)
+             HOP_DONG_API_KH.md — dòng chép câu DON_FLASH_KHONG_DIEM, PHIEN_BAN 66 (2 chỗ), NGAY 2026-12-22, nhật ký v66; viec/LOI-NHO-1/thu_app_kh.md (thư App KH)
+             Orders/Refunds/DiscountCodes/Reports/Customers/Settings.jsx, ViKhach.jsx, utils/api.js — dinhDangTien; server/routes/* 13 câu tiền toLocaleString('vi-VN') (C)
+             DoiQua, DoiSoat, doiSoatDot, DonThu, Customers (ô Điểm), TangKhach, Kho/chung, Settings (Kho quà "Giá điểm") — số điểm qua dinhDangSo (C)
+             server/routes/reports.js MIN(oi.unit) + Reports.jsx {p.unit || 'phần'} (D)
+             TangKhach.jsx — chữ đỏ dưới ô + khoá Tặng / Gửi duyệt khi vượt trần; server/routes/rewards.js GET /mau trả tran_diem (E)
+             server/utils/donApp.js — xuất lyDoNgan (bài thử gọi thật, không đổi hành vi)
+             Bài cũ theo hành vi đã duyệt đổi: KENH1b U2, HD1 E6b, CHONGTRUNG1 V1/V3–V5, GIOVANG1 C24, TANGTAY1 N5d, DIEMHESO2 A4, DIEMHESO3 A2, VOUCHER2 V3-7e (+ ca mới H3-GV)
+BÀI THỬ:     cong_cu/thu_LOINHO1.js trên gốc 3c117dea → ĐỎ 31/46 (A1 A2 A6 A10 A11 · B1–B5 B7–B13 · C1 C3–C8 C5b · D1–D3 · E1 E5 E8); trên HEAD → XANH 46/46.
+             thu_VOUCHER2 gốc 194·2 (H3-GV, V3-7e) → HEAD 196/0; 4 bài PHIEN_BAN + KENH1b/HD1/CHONGTRUNG1 đỏ gốc, xanh HEAD (bang_chung_do.txt, SỐ CA 9 bài).
+             Đột biến 62/62 BẮT (đối chứng 46/46 · 196/196). npm test -- --day-du PASS 251 · FAIL 0 · CẢNH BÁO 2.
+ĐÃ RÀ K4:    "Flash" người thấy: client/src 0 (B4); server/ 0 ngoài seed database.js (ngoài Phạm vi, Phát hiện 1) và log (B9).
+             toLocaleString / Intl thiếu ngôn ngữ: client/src 0 (C1), server/ 0 (C4, đã sửa 13). Số điểm "{…} điểm" + trường điểm kèm "đ": 0 (C5); import dinhDangSo đủ (C5b).
+             Bài khoá PHIEN_BAN 65: 4 chỗ, sửa cả 4. Đường câu ~871 tới App: ma_giam_loi (H3-GV), lyDoNgan (B12), POST /don chung kiemVaBaoGia.
+CHƯA KIỂM:   - Máy tính bảng thật + Render: "món kế tiếp lên màn khách" chỉ gián tiếp (A1 + mã BanHangMoi) + thử tay A3.
+             - Máy in thật; App KH thật vẽ câu mới / số điểm "1.250" trong hoa_don[]; ngôn ngữ thật của Node trên Render (máy này en-US).
+             - Đơn vị (unit) thật trong CSDL production; số dòng nhap_kq cũ còn câu "Flash sale" (Phát hiện 15).
+             - B9 không soi chuỗi một từ / template nhiều dòng (Phát hiện 22). C5 không phủ số có nhãn đứng trước (trừ ô Khách — C6) và ngoặc lồng.
+             - Câu điểm ở máy chủ còn số trần (Phát hiện 18). thu_LOINHO1 / VOUCHER2 / GIOVANG1 / DIEMHESO2-3 không nằm trong npm test (Phát hiện 5, 16).
+             - Cổng A13 đỏ vì quá trần 900 s trên máy mây (không in kết quả) — xem ## Cổng — lần 2; cổng GitHub đo lại.
+             - Không đọc được LUAT_XAY_APP §9 (main #257) từ máy này — làm theo tóm tắt của phiếu.
+GIT:         (in `git log --oneline -2` trong câu trả lời; HEAD ĐÃ KIỂM ở dòng cuối)
+BÀI HỌC:     KHOÁ 5 (1 đã làm, 4 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 6 · BỎ 1 — chi tiết ở ## Bài học
+```
+
+## Cổng — lần 2 (1ed5e693)
+`node tu_chay/cong.js chay . 3c117dea^ HEAD viec/LOI-NHO-1` (HEAD 1ed5e693, cây sạch) — nguyên các dòng ✗:
+```
+✗ [A13] `npm test` đỏ:
+> pos-system-turso@2.3.0 test
+> node kiem_tra_truoc_khi_giao.js
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+Truy nguyên (K2):
+- Cả hai lệnh A13 chạy với trần 900 s (`tu_chay/cong.js:322`, `timeout: 900000`).
+- Đầu ra chỉ có dòng mở đầu của npm, KHÔNG có dòng `ĐẾM`. Bộ kiểm in dòng này lúc xong, nên đây là tiến trình bị giết vì quá giờ (lần 1 đo: `npm test` 880 s, `--day-du` 1003 s).
+- Cùng mã + dist (3e8d1f4e / 8d37ca65; sau đó chỉ đổi `viec/LOI-NHO-1/`), chạy tay `npm test -- --day-du` → PASS 251 · FAIL 0 · CẢNH BÁO 2.
+- Mọi phép khác của cổng (A11, A12, A16–A20 …) không báo ✗.
+
+→ A13 đỏ vì máy mây chậm hơn trần thời gian của cổng (Phát hiện 9), không phải phép kiểm hỏng. Khung đóng băng → không tự nới. Cổng trên GitHub (`cong.yml`) đo lại.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 1ed5e693
