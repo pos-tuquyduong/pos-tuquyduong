@@ -71,7 +71,7 @@ function trongTai() {
     T.chonMaHayHang([mon(38250, 1), mon(45000, 2)], { loai: 'percent', gia_tri: 20, mot_mon: [0, 1] }).giamMa, 9000);
   bang('T6 mã 20% một món dùng chung với hạng 15%: ly 38.250 − 5.738 = 32.512 → 6.502,4 → 6.502',
     T.chonMaHayHang([mon(38250, 1, { h: 15 })], { loai: 'percent', gia_tri: 20, mot_mon: [0], dung_chung: true }).giamMa, 6502);
-  bang('T6 mã 50.000đ một món trên ly 38.250 → chỉ 38.250', T.chonMaHayHang([mon(38250, 1)], { loai: 'fixed', gia_tri: 50000, mot_mon: [0] }).giamMa, 38250);
+  bang('T6 mã 50.000đ một món, dòng 2 ly 38.250 (còn 76.500) → chỉ MỘT ly 38.250', T.chonMaHayHang([mon(38250, 2)], { loai: 'fixed', gia_tri: 50000, mot_mon: [0] }).giamMa, 38250);
   bang('T6 mã một món, giỏ chỉ có topping → chặn', T.tinhDon({ dong: [{ ...mon(5000, 1), loai: 'topping' }], ma: { loai: 'percent', gia_tri: 20, mot_mon: [0] } }).chan, 'ma_khong_co_mon');
 
   // T7 · voucher: tiền trước rồi %, theo món chỉ trên món đó, ship sau Ahamove
