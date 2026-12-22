@@ -23,3 +23,8 @@ Không ca cũ nào đỏ: 14 chỗ hỏng đều là ca KHUNG-GIO-2 / Q3 mới (
 
 Head 31dc264d (đã vá): node tu_chay/thu_cong.js → thu_cong: 412 phép · 0 chỗ hỏng (✓ XANH — 3 phần, 146 đơn vị).
 SỐ CA tu_chay/thu_cong.js: 412
+
+Khoá bộ kiểm "--day-du chỉ THÊM phép" (kiem_tra_truoc_khi_giao.js, không phải bài thu_*.js — bằng chứng bằng đột biến tay):
+  thêm tạm dòng `if (!DAY_DU) dong.push('  – DOT BIEN KHOA');` sau khối khoá, chạy `npm test` (31dc264d + dòng đó, chưa commit):
+  ✗ --day-du chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): mọi dòng dùng cờ thuộc danh sách trắng  → dòng ngoài danh sách trắng: if (!DAY_DU) dong.push('  – DOT BIEN KHOA');
+  Gỡ dòng đó → phép xanh (lần chạy --day-du trên 16593f5d, ghi ở trang_thai.md).
