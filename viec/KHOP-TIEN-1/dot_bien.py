@@ -24,11 +24,13 @@ TT, SO, SI, CH = 'cong_cu/khop/trong_tai.js', 'cong_cu/khop/so.js', 'cong_cu/kho
 O, UD, LT, GC = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/utils/lamTron.js', 'server/utils/giuCho.js'
 DT, ND, RP, DA = 'server/utils/diemThat.js', 'server/utils/nhanDiem.js', 'server/routes/reports.js', 'server/utils/donApp.js'
 IS, QH = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js'
+HD = 'server/routes/hoaDon.js'
 BAI, NHANH, DAY = 'BAI', 'NHANH', 'DAY'
 
+MOT_MON = 'if (!best || price > (Number(best.unit_price) || 0)) best = it;'
 VC_THU_TU = "(vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1)"
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, nhóm)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, nhóm[, kết quả phải có — mặc định BẮT])
 DOT_BIEN = [
   # ── BAI: trọng tài (mỗi luật) ──
   ('VS-TT-PT-LAM-TRON-XUONG', [(TT, 'const pt = (so, phanTram) => Math.round(so * phanTram / 100);', 'const pt = (so, phanTram) => Math.floor(so * phanTram / 100);', 1)], r'✗ T1 ', BAI),
@@ -69,7 +71,7 @@ DOT_BIEN = [
   ('BV-SINH-MA-CO-MON', [(SI, "  if (c.ma && c.ma.mot_mon && !gio.some((g) => g.mon === 'A')) delete c.ma;", '', 1)], r'✗ K6 mã một món luôn có món', BAI),
   ('BV-RUT-GON-BO-UU-DAI', [(SI, "for (const k of ['gv', 'dot', 'ma', 'vc', 'qua', 'hang', 'dua'])", "for (const k of ['dot', 'ma', 'vc', 'qua', 'hang', 'dua'])", 1)], r'✗ K7 rút gọn còn', BAI),
   # ── NHANH: code tiền thật — mỗi đại lượng ít nhất một đột biến ──
-  ('VS-TAM-TINH', [(O, 'const itemTotal = unitPrice * sl;', 'const itemTotal = unitPrice * sl + 1000;', 1)], r'· Tạm tính · ', NHANH),
+  ('VS-TAM-TINH', [(HD, 'const gocTong = so(o.subtotal);', 'const gocTong = so(o.subtotal) + 1000;', 1)], r'· Tạm tính · ', NHANH),
   ('VS-GIO-VANG-BO-SO-LUONG', [(O, 'flashDiscountAmount += (it.unit_price - gv[i]) * it.quantity;', 'flashDiscountAmount += (it.unit_price - gv[i]);', 1)], r'· Giảm Giờ vàng · ', NHANH),
   ('VS-HANG-LAM-TRON-XUONG', [(UD, 'const hangTren = (goc) => Math.round(goc * q * h / 100);', 'const hangTren = (goc) => Math.floor(goc * q * h / 100);', 1)], r'· Giảm hạng · ', NHANH),
   ('VS-DOT-NUA-PHAN-TRAM', [(UD, 'Math.round(g * (1 - d.dot_pt / 100))', 'Math.round(g * (1 - d.dot_pt / 200))', 1)], r'· Ưu đãi đợt · ', NHANH),
@@ -78,10 +80,10 @@ DOT_BIEN = [
   ('VS-VOUCHER-SHIP-NUA', [(UD, '    giam_voucher[i] = g;\n    phi -= g;\n', '    giam_voucher[i] = g;\n    phi -= Math.round(g / 2);\n', 1)], r'· Giảm phí giao · ', NHANH),
   ('VS-APP-PHI-GOC-THIEU', [(DA, 'phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship + (ct.giam_aha || 0) : 0', 'phi_giao: gio.giao ? ct.shipping_fee + (ct.giam_aha || 0) : 0', 1)],
    r'· Phí giao gốc · ', NHANH),
-  ('VS-GIU-VI-THIEU', [(GC, 'const giu = b.tru_tai_khoan ? Math.min(await khaDung(phone), tong) : 0;', 'const giu = b.tru_tai_khoan ? Math.min(await khaDung(phone), tong - 1000) : 0;', 1)],
+  ('VS-GIU-VI-THIEU', [(GC, 'const giu = b.tru_tai_khoan ? Math.min(await khaDung(phone), tong) : 0;', 'const giu = b.tru_tai_khoan ? Math.min(await khaDung(phone) - 1000, tong) : 0;', 1)],
    r'· Trừ tài khoản · ', NHANH),
   ('VS-LAM-TRON-TK-XUONG', [(LT, 'if (vaoVi) return', 'if (vaoVi && le > NGUONG_TRON_XUONG) return', 1)], r'· Làm tròn · ', NHANH),
-  ('BV-PHIEN-TIEN-MAT-THU', [(GC, 'const tienMatThu = (p) => p.con_lai + lamTronPhien(p);', 'const tienMatThu = (p) => p.con_lai;', 1)], r'· Tiền mặt thu · ', NHANH),
+  ('VS-BAO-CAO-TIEN-MAT-GAP-DOI', [(RP, 'THEN cash_amount ELSE 0 END) as cash_revenue', 'THEN cash_amount * 2 ELSE 0 END) as cash_revenue', 1)], r'· Tiền mặt thu · .*báo cáo ngày', NHANH),   # hoá đơn máy chủ tự cân dòng trả theo tổng (dungThanhToan) — đột biến ở đó bị nuốt
   ('VS-TRA-LAI-THO', [(O, '? Number(cash_received) - (Number(cash_amount) + tron.lam_tron) : change_amount;', '? Number(cash_received) - Number(cash_amount) : change_amount;', 1)],
    r'· Trả lại khách · ', NHANH),
   ('VS-TO-IN-THANH-TOAN', [(QH, 'tien: dinhDangTien(lt.thanh_toan), dam: true', 'tien: dinhDangTien(lt.thanh_toan + 1000), dam: true', 1)], r'· Thanh toán \(sau làm tròn\) · .*tờ in quầy', NHANH),
@@ -95,8 +97,9 @@ DOT_BIEN = [
    r'· Báo cáo: hoàn trả · ', NHANH),
   ('VS-HUY-BO-VI', [(O, 'const viCon = Number(order.balance_amount || 0), tienMat', 'const viCon = 0, tienMat', 1)], r'huỷ .*· Tiền vào ví · ', NHANH),
   # ── DAY: tổ hợp hiếm — chỉ tầng đầy đủ bắt (mã một món + hai dòng cùng món khác cỡ) ──
-  ('VS-MOT-MON-CHON-LY-RE', [(IS, 'if (!best || price > (Number(best.unit_price) || 0)) best = it;', 'if (!best || price < (Number(best.unit_price) || 0)) best = it;', 1)],
-   r'· Mã giảm · ', DAY),
+  ('VS-MOT-MON-CHON-LY-RE', [(IS, MOT_MON, MOT_MON.replace('price >', 'price <'), 1)], r'· Mã giảm · ', DAY),
+  # chiều ngược: CÙNG đột biến, tầng nhanh phải SỐNG (đơn cố định không có hai dòng cùng món khác giá) — chứng minh chỉ tầng đầy đủ bắt
+  ('XN-MOT-MON-TANG-NHANH-KHONG-BAT', [(IS, MOT_MON, MOT_MON.replace('price >', 'price <'), 1)], r'· Mã giảm · ', NHANH, 'SỐNG'),
 ]
 LENH = {BAI: ['cong_cu/thu_KHOPTIEN1.js'], NHANH: ['cong_cu/khop/chay.js'], DAY: ['cong_cu/khop/chay.js', '--so', '500', '--hat', '7']}
 HAN = {BAI: 300, NHANH: 600, DAY: 3000}
@@ -137,7 +140,12 @@ def dong_hong(ra):
   return [l.strip() for l in ra.splitlines() if l.strip().startswith('✗')]
 
 
-def chay(ten, thay, mau, nhom, nen):
+def chay(ten, thay, mau, nhom, nen, phai='BẮT'):
+  kq = chay_mot(ten, thay, mau, nhom, nen)
+  return kq if phai == 'BẮT' else (ten, 'ĐÚNG' if kq[1] == phai else 'SAI', f'phải {phai}, ra {kq[1]}: {kq[2]}')
+
+
+def chay_mot(ten, thay, mau, nhom, nen):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
@@ -180,7 +188,7 @@ if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
   if '--liet-ke' in sys.argv:
-    for t, _th, _m, n in DOT_BIEN: print(f'{t}  ({n})')
+    for t, _th, _m, n, *p in DOT_BIEN: print(f'{t}  ({n}{", phải " + p[0] if p else ""})')
     sys.exit(0)
   chon = [a for a in sys.argv[1:] if not a.startswith('--')]
   ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
@@ -194,8 +202,8 @@ if __name__ == '__main__':
       sys.exit('đối chứng hỏng — không chạy đột biến (K3)')
     nen[nhom] = tap
   with ThreadPoolExecutor(max_workers=4) as ex:
-    kq = list(ex.map(lambda d: chay(*d, nen[d[3]]), ds))
+    kq = list(ex.map(lambda d: chay(*d[:4], nen[d[3]], *d[4:]), ds))
   for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')
-  dem = {t: sum(1 for _, x, _ in kq if x == t) for t in ('BẮT', 'SỐNG', 'HỎNG', 'LẠC')}
-  print(f'TỔNG {len(kq)} đột biến · BẮT {dem["BẮT"]} · SỐNG {dem["SỐNG"]} · HỎNG {dem["HỎNG"]} · LẠC {dem["LẠC"]}')
-  sys.exit(0 if dem['BẮT'] == len(kq) else 1)
+  dem = {t: sum(1 for _, x, _ in kq if x == t) for t in ('BẮT', 'SỐNG', 'HỎNG', 'LẠC', 'ĐÚNG', 'SAI')}
+  print(f'TỔNG {len(kq)} đột biến · BẮT {dem["BẮT"]} · SỐNG {dem["SỐNG"]} · HỎNG {dem["HỎNG"]} · LẠC {dem["LẠC"]} · chiều ngược ĐÚNG {dem["ĐÚNG"]} · SAI {dem["SAI"]}')
+  sys.exit(0 if dem['BẮT'] + dem['ĐÚNG'] == len(kq) else 1)
