@@ -8,8 +8,8 @@ $ node cong_cu/thu_KHOPTIEN1.js        (trên gốc)
 KHOP-TIEN-1: 0 đạt · 1 hỏng
 (thoát 1)
 
-$ node cong_cu/thu_KHOPTIEN1.js        (trên HEAD 8eeadfd)
-KHOP-TIEN-1: 82 đạt · 0 hỏng
+$ node cong_cu/thu_KHOPTIEN1.js        (trên HEAD fedf482 — bài có thêm ca T6 hai ly + K8 gói mẫu App; trên gốc chạy lại bản này: vẫn 0 đạt · 1 hỏng như trên)
+KHOP-TIEN-1: 84 đạt · 0 hỏng
 (thoát 0, ~5 s)
 
-SỐ CA cong_cu/thu_KHOPTIEN1.js: 82
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 84
