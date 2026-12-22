@@ -7,7 +7,8 @@
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (gốc chưa có cong_cu/khop/). Chạy ở GỐC kho POS:   node cong_cu/thu_KHOPTIEN1.js
  *  [T] trọng tài — mỗi số mong đợi viết TAY trong tên ca (không chép công thức, K3); có bộ số đi qua phân số lẻ để bắt lỗi làm tròn.
  *  [K] khung — K1 an toàn (biến máy thật → từ chối, thoát 3, không dựng kho) · K2 dòng lệch đúng dạng · K3 dòng tổng + mã thoát · K4 so chéo hai nơi ·
- *      K5 luồng hợp lệ không bị báo lệch (một đơn thật trên máy chủ tạm) · K6 cùng hạt → cùng đơn · K7 rút gọn giữ đúng chỗ lệch, bỏ phần thừa.
+ *      K5 luồng hợp lệ không bị báo lệch (một đơn thật trên máy chủ tạm) · K6 cùng hạt → cùng đơn · K7 rút gọn giữ đúng chỗ lệch, bỏ phần thừa ·
+ *      K8 gói mẫu cho App KH (thư mục không rỗng → từ chối; số phải hiện lấy từ trọng tài kèm tên tiếng Việt).
  * ═════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -172,6 +173,16 @@ function khung() {
   const ds = G.sinh(300, 7).map((d) => d.chon);
   ca('K6 300 đơn có đủ tổ hợp hiếm: Giờ vàng + đợt + voucher cùng đơn, ví + quà, mã một món, cả hai kênh',
     ds.some((c) => c.gv && c.dot && c.vc) && ds.some((c) => c.vi && c.qua) && ds.some((c) => c.ma && c.ma.mot_mon) && ds.some((c) => c.kenh === 'ca_hai'));
+  // K8 · gói mẫu App KH
+  const X = require(path.join(KHOP, 'xuat_mau_app.js'));
+  const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_khoptien1_xuat_'));
+  fs.writeFileSync(path.join(thuMuc, 'cu.json'), '{}');
+  let tuChoi = false;
+  try { X.chuanBi(thuMuc); } catch { tuChoi = true; }
+  ca('K8 thư mục xuất đã có file → từ chối (không trộn mẫu cũ)', tuChoi);
+  fs.rmSync(thuMuc, { recursive: true, force: true });
+  bang('K8 số phải hiện: tong 42.750 "Tổng phải trả", dòng 1 cuối 42.750', (({ tong, dong }) => ({ tong, dong }))(X.phaiHien({ tong: 42750, dong: [{ goc: 45000, gv: null, dot: null, giam_hang: 2250, cuoi: 42750 }] })),
+    { tong: { ten: 'Tổng phải trả', so: 42750 }, dong: [{ goc: 45000, gia_gio_vang: null, gia_dot: null, giam_hang: 2250, cuoi: 42750 }] });
   ca('K6 mã một món luôn có món đó trong giỏ', ds.every((c) => !(c.ma && c.ma.mot_mon) || c.gio.some((g) => g.mon === c.ma.mot_mon)));
 }
 

@@ -88,7 +88,11 @@ function taoDoc(K) {
     }
     n['báo cáo ngày'] = { tong: sau.bc.tong - truoc.bc.tong, tien_mat_thu: sau.bc.tien_mat - truoc.bc.tien_mat, chuyen_khoan: sau.bc.ck - truoc.bc.ck,
       tru_vi: sau.bc.tk - truoc.bc.tk };
-    if (kq.ma) Object.assign(n, await docApp(kq, kh));
+    if (kq.ma) {
+      const app = await docApp(kq, kh);
+      Object.assign(n, app);
+      Object.defineProperty(n, '_kh', { value: app._kh, enumerable: false });   // câu trả lời thô cho --xuat
+    }
     return n;
   }
 
@@ -106,6 +110,7 @@ function taoDoc(K) {
     const ct = await K.m.goiKh(kh.tk, 'GET', `/don/${kq.ma}`);
     const don = ct.don || {};
     if (Array.isArray(don.hoa_don)) n['bill trong App'] = tuTo(don.hoa_don.map((x) => ({ khoa: x.loai, tien: x.phai })));
+    Object.defineProperty(n, '_kh', { value: { danh_sach: d || null, chi_tiet: ct }, enumerable: false });
     if (Array.isArray(don.mon)) n['món trong App'] = { tien_mon: cong(don.mon.map((m) => Number(m.thanh_tien) + cong((m.topping || []).map((t) => Number(t.thanh_tien))))) };   // topping gom trong ly
     return n;
   }

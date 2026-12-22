@@ -23,7 +23,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TT, SO, SI, CH = 'cong_cu/khop/trong_tai.js', 'cong_cu/khop/so.js', 'cong_cu/khop/sinh.js', 'cong_cu/khop/chay.js'
 O, UD, LT, GC = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/utils/lamTron.js', 'server/utils/giuCho.js'
 DT, ND, RP, DA = 'server/utils/diemThat.js', 'server/utils/nhanDiem.js', 'server/routes/reports.js', 'server/utils/donApp.js'
-IS, QH = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js'
+IS, QH, XU = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js', 'cong_cu/khop/xuat_mau_app.js'
 HD = 'server/routes/hoaDon.js'
 BAI, NHANH, DAY = 'BAI', 'NHANH', 'DAY'
 
@@ -70,6 +70,8 @@ DOT_BIEN = [
   ('VS-SINH-HAT-DONG-HO', [(SI, 'let a = hat >>> 0;', 'let a = (hat ^ Date.now()) >>> 0;', 1)], r'✗ K6 ', BAI),
   ('BV-SINH-MA-CO-MON', [(SI, "  if (c.ma && c.ma.mot_mon && !gio.some((g) => g.mon === 'A')) delete c.ma;", '', 1)], r'✗ K6 mã một món luôn có món', BAI),
   ('BV-RUT-GON-BO-UU-DAI', [(SI, "for (const k of ['gv', 'dot', 'ma', 'vc', 'qua', 'hang', 'dua'])", "for (const k of ['dot', 'ma', 'vc', 'qua', 'hang', 'dua'])", 1)], r'✗ K7 rút gọn còn', BAI),
+  ('BV-XUAT-THU-MUC-CU', [(XU, '  if (fs.existsSync(dich) && fs.readdirSync(dich).length) throw', '  if (false) throw', 1)], r'✗ K8 thư mục xuất', BAI),
+  ('VS-XUAT-SAI-TEN', [(XU, 'so[k] = { ten: TEN[k], so: m[k] }', 'so[k] = { ten: k, so: m[k] }', 1)], r'✗ K8 số phải hiện', BAI),
   # ── NHANH: code tiền thật — mỗi đại lượng ít nhất một đột biến ──
   ('VS-TAM-TINH', [(HD, 'const gocTong = so(o.subtotal);', 'const gocTong = so(o.subtotal) + 1000;', 1)], r'· Tạm tính · ', NHANH),
   ('VS-GIO-VANG-BO-SO-LUONG', [(O, 'flashDiscountAmount += (it.unit_price - gv[i]) * it.quantity;', 'flashDiscountAmount += (it.unit_price - gv[i]);', 1)], r'· Giảm Giờ vàng · ', NHANH),

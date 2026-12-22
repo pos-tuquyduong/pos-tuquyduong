@@ -9,6 +9,7 @@
  *    node cong_cu/khop/chay.js --so 500 --hat 7   tầng đầy đủ — 500 đơn sinh ngẫu nhiên có hạt (sinh.js), lệch thì thu nhỏ đơn
  *    thêm --may-chu <thư mục server>               chạy trên bản sao (đột biến — viec/KHOP-TIEN-1/dot_bien.py)
  *    node cong_cu/khop/chay.js --chon '<bộ chọn>'   chạy lại MỘT đơn rút gọn (dòng "↳ rút gọn" in bộ chọn)
+ *    thêm --xuat <thư mục mới>                     ghi mỗi đơn App một file mẫu cho chat App KH (xuat_mau_app.js, thu_app_kh.md)
  *    thêm --soi                                    in mọi số đọc được + số trọng tài của từng lần đặt (tra một dòng lệch)
  *
  *  AN TOÀN: nạp cong_cu/tu_thu/chay.js — khoá mạng (chỉ 127.0.0.1) + phép A1 của giả lập (thấy biến môi trường máy thật → từ chối, thoát 3);
@@ -94,6 +95,7 @@ async function chayMot(K, doc, don, kenh) {
       r.hoan = h.hoan || 0;
     }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
+    if (K.xuat && kenh === 'app') require('./xuat_mau_app.js').ghi(K.xuat, { nhan, don, kq, kh: noi._kh, m: mong(tt, u.giao || null), hong: r.hong });
     return r;
   } finally {
     if (don.sau) await don.sau(K);
@@ -116,7 +118,7 @@ async function tongNgay(K, ngay) {
   return r;
 }
 
-const { dongTong, daiLuong } = require('./so.js');
+const { dongTong, daiLuong, mong } = require('./so.js');
 const RUT_GON_TOI_DA = 5;   // tầng đầy đủ: rút gọn tối đa 5 loại lệch khác nhau (mỗi lần thử là một đơn thật)
 
 async function chay() {
@@ -125,6 +127,7 @@ async function chay() {
   const hong = [];
   try {
     const K = await require('./dung.js').dung(m);
+    if (thamSo('--xuat', null)) K.xuat = require('./xuat_mau_app.js').chuanBi(thamSo('--xuat'));   // gói mẫu cho App KH (thu_app_kh.md)
     const doc = require('./doc_noi.js').taoDoc(K);
     const chi = thamSo('--chi', null);
     const soNgauNhien = thamSo('--so', null);

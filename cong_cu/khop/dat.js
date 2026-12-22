@@ -82,7 +82,9 @@ async function datApp(K, gio, kh, { ma = null, vouchers = [], tra, khoa = null, 
     if (ph) await K.m.nganHang.tienVe(K.m.gocGoc, ph);
   }
   const o = await K.db.queryOne('SELECT p.order_id FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id WHERE d.ma = ?', [dat.ma_don]);
-  return o?.order_id ? { ok: true, id: Number(o.order_id), ma: dat.ma_don, bao, dat, lanDau } : { ok: false, loi: { status: 0, error: 'đơn App không thành đơn sau tiền về' }, bao, dat };
+  const { pin: _pin, khoa_gui: _khoa, ...guiDat } = than();   // mẫu cho App KH: không kèm PIN thử, khoá gửi mỗi lần một khác
+  const yeu_cau = { bao_gia: gioApp, dat: guiDat };
+  return o?.order_id ? { ok: true, id: Number(o.order_id), ma: dat.ma_don, bao, dat, lanDau, yeu_cau } : { ok: false, loi: { status: 0, error: 'đơn App không thành đơn sau tiền về' }, bao, dat };
 }
 
 module.exports = { datQuay, datApp, dongQuay, dongApp };
