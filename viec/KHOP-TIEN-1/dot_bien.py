@@ -123,7 +123,7 @@ DOT_BIEN = [
   # (soát vòng 2) khai báo đủ, "k?" khi trọng tài mong ≠ 0, điểm tờ in, mã thoát
   ('BV-KHAI-BAO-TAT', [(SO, '    if (la.length) hong.push(', '    if (false) hong.push(', 1)], r'✗ K9 (nơi|số) đọc được mà không khai', BAI),
   ('VS-KHAI-BAO-HOI-KHONG-BAT', [(SO, "return dk === undefined || (!vang(m[dk || k]) && m[dk || k] !== 0);", "return dk === undefined;", 1)], r'✗ K9 "tra_lai\?" vắng khi trọng tài mong trả lại', BAI),
-  ('VS-KHAI-BAO-DIEU-KIEN-SAI-KHOA', [(SO, "m[dk || k]) && m[dk || k] !== 0);", "m[k]) && m[k] !== 0);", 1)], r'✗ K9 "vi_doi\?tien_le_vi"', BAI),
+  ('VS-KHAI-BAO-DIEU-KIEN-SAI-KHOA', [(SO, "m[dk || k]) && m[dk || k] !== 0);", "m[k]) && m[k] !== 0);", 1)], r'✗ K9 \[K5\] "vi_doi\?tien_le_vi"', BAI),
   ('BV-THIEU-SO-TU-DUNG-TAT', [(SO, "const thieu = ks.filter((k) => vang(v[k]));", "const thieu = [];", 1)], r'✗ K12 ', BAI),
   ('VS-MEM-KHONG-XEP-CHONG', [(TT, "while (kq.chan && (d = boMem(d, kq.chan))) kq = tinhDon(d);", "while (kq.chan && (d = boMem(don, kq.chan))) { kq = tinhDon(d); break; }", 1)], r'✗ T12 App Giờ vàng \+ mã % \+ voucher %', BAI),
   ('VS-DIEM-TO-BO-MUC', [(DN, "soTien(to.diem.find((d) => d.khoa === 'diem_cong')?.tien ?? '0')", '0', 1)], r'✗ K9 điểm tờ in', BAI),
