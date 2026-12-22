@@ -230,9 +230,11 @@ function chayLenh(thamSo, env) {
 function anToanVaThoat() {
   console.log('[K] chạy thật (một máy chủ tạm mỗi lệnh)');
   // K1 · biến của máy thật → từ chối TRƯỚC khi dựng gì (không thư mục kho tạm mới), thoát 3
-  const truoc = fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('khop_tien_')).length;
-  const k1 = chayLenh([], { ...process.env, TURSO_DATABASE_URL: 'libsql://khong-phai-may-that.invalid' });
-  const sau = fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('khop_tien_')).length;
+  const rieng = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_khoptien1_k1_'));   // thư mục tạm RIÊNG của tiến trình con — lần chạy song song không làm lệch đếm
+  const truoc = 0;
+  const k1 = chayLenh([], { ...process.env, TMPDIR: rieng, TURSO_DATABASE_URL: 'libsql://khong-phai-may-that.invalid' });
+  const sau = fs.readdirSync(rieng).length;
+  fs.rmSync(rieng, { recursive: true, force: true });
   ca('K1 biến máy thật → TỪ CHỐI, thoát 3', k1.status === 3 && /TỪ CHỐI/.test(k1.stdout + k1.stderr), `thoát ${k1.status}: ${(k1.stdout + k1.stderr).slice(0, 200)}`);
   ca('K1 từ chối thì không tạo kho tạm', sau === truoc, `${truoc} → ${sau}`);
   // K3 · sập → thoát 2 + dòng "SẬP"

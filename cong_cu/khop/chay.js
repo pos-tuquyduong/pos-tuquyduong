@@ -28,6 +28,15 @@ require('../tu_thu/chay.js');   // khoá mạng + A1 của giả lập chạy NG
 const { dungAhamoveGia } = require('../tu_thu/ahamove_gia.js');
 const { datNganHangGia } = require('../tu_thu/ngan_hang_gia.js');
 const { datKhoaKhach } = require('./khoa_gia.js');
+const { datQuay, datApp } = require('./dat.js');
+const { tinhDon, tinhDonMem } = require('./trong_tai.js');
+const { soDon, soMong, mong, dongTong, daiLuong, MA_CHAN, chanDung } = require('./so.js');
+const { DON, dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
+const { PER, dung } = require('./dung.js');
+const { taoDoc } = require('./doc_noi.js');
+const sinh = require('./sinh.js');
+const xuatMau = require('./xuat_mau_app.js');
+const { BAT_BIEN } = require('../gia_lap/bat_bien.js');
 
 async function dungMay() {
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'khop_tien_'));
@@ -50,11 +59,6 @@ async function dungMay() {
 
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
-  const { datQuay, datApp } = require('./dat.js');
-  const { tinhDon, tinhDonMem } = require('./trong_tai.js');
-  const { soDon, MA_CHAN, chanDung } = require('./so.js');
-  const { dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
-  const { PER } = require('./dung.js');
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
   if (don.dac) return don.dac(K, doc, nhan);
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
@@ -92,14 +96,14 @@ async function chayMot(K, doc, don, kenh) {
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
     Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
-      const h = await don.hau({ K, doc, kq, kh, tt, nhan, soMong: require('./so.js').soMong });
+      const h = await don.hau({ K, doc, kq, kh, tt, nhan, soMong });
       r.phep += h.phep;
       r.hong.push(...h.hong);
       if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0 });
       r.hoan = h.hoan || 0;
     }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
-    if (K.xuat && kenh === 'app') require('./xuat_mau_app.js').ghi(K.xuat, { nhan, don, kq, kh: noi._kh, m: mong(tt, u.giao || null), hong: r.hong });
+    if (K.xuat && kenh === 'app') xuatMau.ghi(K.xuat, { nhan, don, kq, kh: noi._kh, m: mong(tt, u.giao || null), hong: r.hong });
     return r;
   } finally {
     if (don.sau) await don.sau(K);
@@ -108,13 +112,11 @@ async function chayMot(K, doc, don, kenh) {
 
 /** Cuối lượt: báo cáo ngày đổi đúng Σ các đơn còn giữ (D45), rồi 21 bất biến của giả lập trên toàn kho (cong_cu/gia_lap/bat_bien.js). */
 async function tongNgay(K, ngay) {
-  const { soMong } = require('./so.js');
   const bc = await K.ctx.goi('chu', 'GET', '/reports/daily');
   const a = ngay.truoc.order_stats || {}, b = bc.order_stats || {};
   // đơn hoàn tiền (HOAN-TIEN-2) vẫn ở ngày bán, phần hoàn trừ ở ngày hoàn (QĐ 17.12) → số đơn còn 'completed' bớt đơn đã hoàn hết — ở đây chỉ hoàn một phần
   const r = soMong('D45 cả ngày', { 'báo cáo ngày': { bc_tong: Number(b.total_revenue) - Number(a.total_revenue), so_don: Number(b.completed_orders) - Number(a.completed_orders),
     hoan_tra: Number(bc.hoan_tra?.tong) - Number(ngay.truoc.hoan_tra?.tong) } }, { bc_tong: ngay.tong, so_don: ngay.so, hoan_tra: ngay.hoan });
-  const { BAT_BIEN } = require('../gia_lap/bat_bien.js');
   for (const ten of Object.keys(BAT_BIEN)) {
     r.phep++;
     for (const l of await BAT_BIEN[ten](K.ctx.q, K.ctx)) r.hong.push(`✗ bất biến ${ten} · ${l}`);
@@ -122,7 +124,6 @@ async function tongNgay(K, ngay) {
   return r;
 }
 
-const { dongTong, daiLuong, mong } = require('./so.js');
 const RUT_GON_TOI_DA = 5;   // tầng đầy đủ: rút gọn tối đa 5 loại lệch khác nhau (mỗi lần thử là một đơn thật)
 
 async function chay() {
@@ -130,14 +131,14 @@ async function chay() {
   let phep = 0;
   const hong = [];
   try {
-    const K = await require('./dung.js').dung(m);
-    if (thamSo('--xuat', null)) K.xuat = require('./xuat_mau_app.js').chuanBi(thamSo('--xuat'));   // gói mẫu cho App KH (thu_app_kh.md)
-    const doc = require('./doc_noi.js').taoDoc(K);
+    const K = await dung(m);
+    if (thamSo('--xuat', null)) K.xuat = xuatMau.chuanBi(thamSo('--xuat'));   // gói mẫu cho App KH (thu_app_kh.md)
+    const doc = taoDoc(K);
     const chi = thamSo('--chi', null);
     const soNgauNhien = thamSo('--so', null);
     const chon = thamSo('--chon', null);
-    const ds = chon ? [require('./sinh.js').dungDon('RG', JSON.parse(chon))]
-      : soNgauNhien ? require('./sinh.js').sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : require('./don_co_dinh.js').DON;
+    const ds = chon ? [sinh.dungDon('RG', JSON.parse(chon))]
+      : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : DON;
     let soDon = 0;
     const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0 };
     const daRut = new Set();
@@ -163,7 +164,7 @@ async function chay() {
     hong.push(...cuoi.hong);
     for (const h of cuoi.hong) viet(h);
     for (const { don, kenh, loai } of canRut) {   // tầng đầy đủ: rút gọn về bản nhỏ nhất còn lệch CÙNG đại lượng
-      const nho = await require('./sinh.js').rutGon({ ...don.chon, kenh }, async (d) => (await chayMot(K, doc, d, kenh)).hong.some((h) => daiLuong(h) === loai));
+      const nho = await sinh.rutGon({ ...don.chon, kenh }, async (d) => (await chayMot(K, doc, d, kenh)).hong.some((h) => daiLuong(h) === loai));
       viet(`  ↳ rút gọn ${don.ma} · ${loai}: ${JSON.stringify(nho)}`);
     }
     const soHong = hong.filter((h) => h.startsWith('✗')).length;

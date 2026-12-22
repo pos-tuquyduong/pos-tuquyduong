@@ -2,6 +2,10 @@
  * KHOP-TIEN-1 — TRỌNG TÀI: tự tính tay số tiền / điểm / ví của một đơn theo SỔ QUYẾT ĐỊNH của chủ quán (QUYET_DINH_CHU_QUAN.md, số dòng ghi ở từng hàm
  * là của HEAD ed6177c). KHÔNG nạp gì trong server/ — bản tính độc lập có chủ đích (phiếu mục 2): lệch với máy chủ thì một trong hai sai, người đọc dòng
  * lệch tra sổ quyết định để biết bên nào.
+ * BA LUẬT CHÉP TỪ CODE MÁY CHỦ (sổ QĐ không nói — trọng tài KHÔNG độc lập ở ba chỗ này, máy chủ sai thì bộ kiểm không bắt; soát vòng 1):
+ *   (1) Giờ vàng ở một dòng → tắt hạng CẢ đơn (QĐ 57-58 chỉ nói "không cộng thêm giảm hạng"; phần "cả đơn" lấy từ uuDai.js)
+ *   (2) mã một món chọn ly giá cao nhất (itemScopeDiscount.js findEligibleItemForGroup)
+ *   (3) đơn Giờ vàng 0 điểm (diemThat.js loaiDonTichDiem).
  *
  * Mọi số là SỐ NGUYÊN ĐỒNG. Mỗi phép % làm tròn tới 1đ, nửa lên (Math.round) — chủ quán duyệt 22.12 (phiếu, Q2). Giảm hạng làm tròn theo DÒNG.
  *
@@ -40,7 +44,7 @@ function giaLuatB(gia, sl, h, dot) {
   return { nen: gd, dungDot: true, giamHang: h > 0 ? pt(gd * sl, h) : 0 };
 }
 
-/** QĐ 91-92, 133-135, 200-203 + 57-58: giá từng dòng. Đơn có Giờ vàng ở bất kỳ dòng nào → tắt hạng CẢ đơn (luật quầy có sẵn — QĐ 57-58 "Giờ vàng
+/** QĐ 91-92, 133-135, 200-203 + 57-58: giá từng dòng. Đơn có Giờ vàng ở bất kỳ dòng nào → tắt hạng CẢ đơn (CHÉP TỪ CODE — QĐ 57-58 chỉ nói "Giờ vàng
  *  KHÔNG cộng thêm giảm hạng"). Dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (QĐ 491 "Trùng Giờ vàng: giá thấp hơn").
  *  Dòng thẻ / nạp / gift / gói: đủ giá. */
 function giaCacDong(dong) {
@@ -65,8 +69,8 @@ function giaCacDong(dong) {
   });
 }
 
-/** Mã một món: dòng LY (không topping) giá gốc một ly CAO NHẤT trong các dòng đủ điều kiện, bằng nhau lấy dòng đầu (luật quầy có sẵn —
- *  utils/itemScopeDiscount.js findEligibleItemForGroup). `ds` = chỉ số dòng đủ điều kiện (một số = một dòng). */
+/** Mã một món: dòng LY (không topping) giá gốc một ly CAO NHẤT trong các dòng đủ điều kiện, bằng nhau lấy dòng đầu (CHÉP TỪ CODE —
+ *  utils/itemScopeDiscount.js findEligibleItemForGroup; sổ QĐ không nói). `ds` = chỉ số dòng đủ điều kiện (một số = một dòng). */
 function dongMotMon(ds, dong) {
   return [].concat(ds).filter((i) => dong[i].loai === 'mon').reduce((tot, i) => (tot == null || dong[i].gia > dong[tot].gia ? i : tot), null);
 }
@@ -74,11 +78,12 @@ function dongMotMon(ds, dong) {
 /** QĐ 95-96 + 239-240 + 363: mã giảm chung trên tiền MÓN THƯỜNG còn lại (sau Giờ vàng / đợt / hạng — QĐ 492 "Mã / voucher tính tiếp trên giá sau
  *  đợt"). Mã một món: trên giá MỘT ly đã giảm của dòng đó (QĐ 364 "giảm 1 món chỉ tính ly"). Trả số tiền mã giảm, ≤ phần còn lại. */
 function tienMa(ma, dong, cacDong, coHang) {
-  const con = dong.reduce((s, d, i) => s + (laMonThuong(d) ? cacDong(coHang)[i].cuoi : 0), 0);
+  const cd = cacDong(coHang);
+  const con = dong.reduce((s, d, i) => s + (laMonThuong(d) ? cd[i].cuoi : 0), 0);
   let g;
   if (ma.mot_mon != null) {
     const i = dongMotMon(ma.mot_mon, dong);
-    const r = cacDong(coHang)[i];
+    const r = cd[i];
     const motLy = Math.round(r.cuoi / dong[i].sl);
     g = ma.loai === 'percent' ? pt(motLy, ma.gia_tri) : Math.min(ma.gia_tri, motLy);
   } else if (ma.loai === 'percent') {
@@ -150,7 +155,8 @@ function chiaTra(tong, khach, tra, coChiTienThat) {
 }
 
 /** QĐ 92, 136, 204, 290, 543, 561-564: điểm = tiền khách trả THẬT (tiền mặt trước làm tròn + CK + tài khoản, KHÔNG phần quà, KHÔNG phí giao), phân
- *  theo giá dòng; dòng tắt điểm không tính, dòng × hệ số; làm tròn xuống MỘT lần cuối đơn. Đơn Giờ vàng / nạp / gift: 0. Tính bằng số nguyên lớn. */
+ *  theo giá dòng; dòng tắt điểm không tính, dòng × hệ số; làm tròn xuống MỘT lần cuối đơn. Đơn nạp / gift: 0. Đơn Giờ vàng: 0 (CHÉP TỪ CODE
+ *  diemThat.js loaiDonTichDiem — sổ QĐ không nói). Tính bằng số nguyên lớn. */
 function diemDon({ cac, dong, tong, phiKhach, quaDung, per, flash }) {
   if (!per || flash || dong.some((d) => d.loai === 'nap' || d.loai === 'gift')) return 0;
   const tienHang = tong - phiKhach;

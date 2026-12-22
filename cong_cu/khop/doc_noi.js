@@ -22,11 +22,12 @@ const cong = (a) => a.reduce((s, x) => s + x, 0);
 function batBuoc(kq, kh) {
   const b = {
     ...(kq.tinh ? { 'giỏ quầy': ['tam_tinh', 'tong', 'tien_mon', ...(kh ? ['diem'] : [])] } : {}),
-    ...(kq.phien ? { 'phiên thu': ['tong', 'con_lai', 'lam_tron'] } : {}),
+    ...(kq.phien ? { 'phiên thu': ['tong', 'con_lai', 'lam_tron'], 'màn khách cảm ơn': ['tru_vi'] } : {}),
+    ...(kq.man?.qr ? { 'màn khách đang thu': ['tong', 'con_lai', 'tru_vi'] } : {}),
     'đơn đã ghi': ['tam_tinh', 'tong', 'tru_vi', 'tien_mat_thu', 'chuyen_khoan', 'tien_mon'],
     'hoá đơn máy chủ': ['tong', 'tien_mat_thu', 'chuyen_khoan', 'tru_vi', 'tien_mon'],
     'tờ in quầy': ['tong', 'tam_tinh', 'thanh_toan', 'tien_mon'],
-    'báo cáo ngày': ['tong', 'tien_mat_thu', 'chuyen_khoan', 'tru_vi'],
+    'báo cáo ngày': ['tong', 'tien_mat_thu', 'chuyen_khoan', 'tru_vi', 'thuc_thu'],
     ...(kh ? { 'sổ ví': ['vi_doi'], 'sổ điểm': ['diem'] } : {}),
   };
   if (kq.ma) Object.assign(b, { 'báo giá App': ['tam_tinh', 'tong', 'diem'], 'đặt đơn App': ['tong', 'con_lai'], 'danh sách đơn App': ['tong', 'con_lai'],
@@ -83,6 +84,11 @@ function taoDoc(K) {
         tien_mon: cong((t.items || []).map((i) => Number(i.flash_unit_price || i.tier_unit_price || i.dot_unit_price || i.unit_price) * i.quantity)) };
     }
     if (kq.phien) n['phiên thu'] = { tong: kq.phien.tong, tru_vi: kq.phien.giu_vi, tru_vi_me: kq.phien.giu_vi_me, con_lai: kq.phien.con_lai, lam_tron: kq.phien.lam_tron };
+    // màn khách (MANKHACH-1, manKhach.js trangThai): đang thu = phiên QR chờ tiền; cảm ơn = số đã nhận (tiền mặt đã tròn) + trừ tài khoản + khách đưa / trả lại
+    const mt = kq.man?.thu, mc = kq.man?.cam_on;
+    if (mt) n['màn khách đang thu'] = { tong: mt.tong, con_lai: mt.con_lai, tru_vi: mt.tru_tai_khoan };
+    if (mc) n['màn khách cảm ơn'] = { tru_vi: mc.tru_tai_khoan, [kq.man.cach === 'tien_mat' || kq.man.cach === 'tai_khoan' ? 'tien_mat_thu' : 'chuyen_khoan']: mc.so_tien,
+      ...(mc.khach_dua > 0 ? { tra_lai: mc.tra_lai } : {}) };
     const o = await goi('chu', 'GET', `/orders/${kq.id}`);
     n['đơn đã ghi'] = { tam_tinh: o.subtotal, tong: o.total, giam_gv: o.flash_discount, giam_hang: o.tier_discount, giam_dot: o.giam_dot,
       giam_ship: o.giam_ship, phi_khach: o.shipping_fee, tru_vi: o.balance_amount, tru_vi_me: o.parent_balance_amount, qua_dung: o.qua_amount,
@@ -104,7 +110,7 @@ function taoDoc(K) {
       n['sổ điểm'] = { diem: sau.diem - truoc.diem };
     }
     n['báo cáo ngày'] = { tong: sau.bc.tong - truoc.bc.tong, tien_mat_thu: sau.bc.tien_mat - truoc.bc.tien_mat, chuyen_khoan: sau.bc.ck - truoc.bc.ck,
-      tru_vi: sau.bc.tk - truoc.bc.tk };
+      tru_vi: sau.bc.tk - truoc.bc.tk, thuc_thu: sau.bc.thuc_thu - truoc.bc.thuc_thu };
     if (kq.ma) {
       const app = await docApp(kq, kh);
       Object.assign(n, app);

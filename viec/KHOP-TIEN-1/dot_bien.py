@@ -25,6 +25,7 @@ O, UD, LT, GC = 'server/routes/orders.js', 'server/utils/uuDai.js', 'server/util
 DT, ND, RP, DA = 'server/utils/diemThat.js', 'server/utils/nhanDiem.js', 'server/routes/reports.js', 'server/utils/donApp.js'
 IS, QH, XU = 'server/utils/itemScopeDiscount.js', 'client/src/utils/hoaDon.js', 'cong_cu/khop/xuat_mau_app.js'
 HD = 'server/routes/hoaDon.js'
+MK = 'server/utils/manKhach.js'
 BAI, NHANH, DAY = 'BAI', 'NHANH', 'DAY'
 
 MOT_MON = 'if (!best || price > (Number(best.unit_price) || 0)) best = it;'
@@ -109,6 +110,10 @@ DOT_BIEN = [
    r'· Tổng phải trả · .*báo cáo ngày', NHANH),
   # (soát vòng 1) nơi / số bắt buộc + chặn đúng mã
   ('BV-APP-CHI-TIET-RONG', [(DA, 'mon, hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };', '};', 1)], r'· Thiếu nơi · bill trong App', NHANH),
+  ('VS-MAN-KHACH-CAM-ON-THU', [(MK, 'const c = { so_tien: tienMatThu(p),', 'const c = { so_tien: tienMatThu(p) + 1000,', 1)], r'màn khách cảm ơn', NHANH),
+  ('VS-MAN-KHACH-DANG-THU-TONG', [(MK, "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong,", "thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong + 1000,", 1)],
+   r'· Tổng phải trả · .*màn khách đang thu', NHANH),
+  ('VS-THUC-THU-LECH', [(RP, 'thuc_thu: vao.tien_mat + vao.chuyen_khoan,', 'thuc_thu: vao.tien_mat + vao.chuyen_khoan + 1,', 1)], r'· Thực thu \(Đối soát\) · ', NHANH),
   ('BV-BAT-BUOC-TAT', [(SO, 'for (const [ten, ds] of Object.entries(noi._batBuoc || {})) {', 'for (const [ten, ds] of Object.entries({})) {', 1)], r'✗ K9 ', BAI),
   ('VS-CHAN-BAT-KY-LOI', [(SO, "(typeof m === 'string' ? loi?.code === m :", "(typeof m === 'string' ? !!loi :", 1)], r'✗ K10 ', BAI),
   ('VS-BAO-CAO-TK-GAP-DOI', [(RP, 'THEN balance_amount ELSE 0 END) as balance_revenue', 'THEN balance_amount * 2 ELSE 0 END) as balance_revenue', 1)], r'· Trừ tài khoản · .*báo cáo ngày', NHANH),

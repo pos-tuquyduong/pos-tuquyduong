@@ -34,7 +34,7 @@ const voiVoucher = (ds) => async (K, kh) => {
 
 /** Ảnh chụp đổi giữa hai lần (ví, điểm, báo cáo). */
 const doi = (a, b) => ({ vi_doi: b.vi - a.vi, diem_doi: b.diem - a.diem, bc_tong: b.bc.tong - a.bc.tong, bc_tien_mat: b.bc.tien_mat - a.bc.tien_mat,
-  bc_ck: b.bc.ck - a.bc.ck, bc_tk: b.bc.tk - a.bc.tk });
+  bc_ck: b.bc.ck - a.bc.ck });
 
 const DON = [
   { ma: 'D01', ten: 'vãng lai, tiền mặt, lẻ ĐÚNG 500đ → làm tròn xuống (mép)', kenh: 'quay', khach: null, gio: [{ mon: 'C', sl: 1 }], quay: { cach: 'tien_mat', khach_dua: 50000 } },

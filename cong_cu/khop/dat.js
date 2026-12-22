@@ -18,6 +18,18 @@ const dongApp = (K, g) => {
     ...(g.topping ? { topping: g.topping.map((t) => ({ ma: ma(K.mon[t.mon]), so_phan: t.phan })) } : {}) };
 };
 
+/** Màn khách thật (MANKHACH-1): quầy mở → màn ghép bằng mã → khoá. Một màn cho cả lượt chạy. */
+async function ghepMan(K) {
+  if (K.man) return K.man;
+  const q = await K.ctx.goiThang('chu', 'POST', '/man-khach/quay/mo', {});
+  const g = await (await fetch(K.m.goc + '/man-khach/ghep', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ma: q.ma }) })).json();
+  if (!g.khoa) throw new Error(`không ghép được màn khách: ${JSON.stringify(g).slice(0, 120)}`);
+  K.man = { quay_id: q.quay_id, khoa: g.khoa };
+  return K.man;
+}
+/** Màn khách đang hiện gì (đúng cửa màn khách gọi: GET /man-khach/trang-thai + khoá màn). */
+const xemMan = async (K) => (await fetch(K.m.goc + '/man-khach/trang-thai', { headers: { 'X-Man-Khach-Khoa': K.man.khoa } })).json();
+
 /** Đơn quầy. kh = khách (hoặc null = vãng lai), ma / vouchers = mã đã dựng, tra = { cach: 'tien_mat' | 'ck_tay' | 'payos' | 'tai_khoan' | 'thang',
  *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, loi } — loi = câu trả lời bị từ chối (status + code). */
 async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
@@ -38,6 +50,9 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   }
   if (p.status !== 200) return { ok: false, loi: p, tinh };
   const ph = p.phien;
+  const man = await ghepMan(K);   // quầy báo phiên cho màn khách như màn Bán hàng (client ManKhach/MaGhep.jsx baoPhien)
+  await goi('chu', 'POST', '/man-khach/quay/phien', { quay_id: man.quay_id, phien_id: ph.id });
+  const manThu = await xemMan(K);
   if (tra.truocChot && !(await tra.truocChot(K, ph))) return { ok: false, boQua: true, tinh };   // ca không dựng được lúc này (vd vừa qua nửa đêm)
   let chot;
   if (tra.cach === 'tien_mat' || tra.cach === 'tai_khoan') {
@@ -52,7 +67,9 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
     chot = { status: st };
   }
   const xong = await K.db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]);
-  return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: chot.khach_dua } : { ok: false, loi: chot, tinh, phien: ph };
+  const manXong = await xemMan(K);
+  const kqMan = { cach: tra.cach, thu: manThu.che_do === 'thu' ? manThu.thu : null, cam_on: manXong.che_do === 'cam_on' ? manXong.cam_on : null, qr: !!ph.qr };
+  return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: chot.khach_dua, man: kqMan } : { ok: false, loi: chot, tinh, phien: ph };
 }
 
 /** Đơn App. kh bắt buộc (App luôn có tài khoản). tra = { cach_tra: 'qr' | 'vi' | 'vi_qr' }. Trả { ok, id, ma, bao, dat, loi }. */
