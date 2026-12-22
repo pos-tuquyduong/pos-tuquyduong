@@ -79,7 +79,7 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: Cổng chạy (npm ci, bài thử trên code gốc, npm test, --day-du)
+      - name: Cổng chạy (npm ci, bài thử trên code gốc, --day-du bao trùm npm test)
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
