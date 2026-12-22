@@ -393,3 +393,13 @@ PASS 251 · FAIL 0. Mọi phép khác của cổng (A11, A12, A16–A20 …) kh�
 Phát hiện 9: trên máy mây, `kiem_tra_truoc_khi_giao.js --day-du` đã vượt 900 s của A13 — chủ quán xem có nâng trần hay tách bộ kiểm khi mở lại khung.
 
 HEAD ĐÃ KIỂM: 75b8c7d1
+
+## Làm tiếp 22.12 — Câu hỏi 1 đã duyệt (`/lam-viec LOI-NHO-1 tiep`)
+Bước 1: nhánh `viec/LOI-NHO-1`, cây sạch; hook mở phiên đã kéo e3ee6e11 → ff6e04e1. `git fetch origin viec/LOI-NHO-1`: HEAD ff6e04e1 · FETCH_HEAD ff6e04e1 (bằng nhau).
+```
+ff6e04e1 PHIEU: LOI-NHO-1 — chủ quán duyệt Câu hỏi 1 (HOP_DONG_API_KH.md, PHIEN_BAN 66)
+e3ee6e11 LOI-NHO-1: kết quả cổng (A13 quá giờ 900 s trên máy mây, đo 1003 s) + HEAD ĐÃ KIỂM
+75b8c7d1 LOI-NHO-1: nghiệm thu đếm từng mục, bài học, báo cáo 7 mục (chờ Câu hỏi 1)
+```
+LUAT_XAY_APP §9 (main #257): không đọc được ở máy này (người gác GIT-KEO chỉ cho fetch nhánh việc; `gh` bị B-CHUONGTRINH chặn) — theo câu tóm trong phiếu.
+Kế hoạch: `ke_hoach.md` mục F. K4: phiếu kể 3 bài khoá `PHIEN_BAN: 65`, grep thấy 4 (thêm `thu_DIEMHESO3.js` A2) — sửa cả 4.

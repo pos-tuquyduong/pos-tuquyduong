@@ -78,3 +78,24 @@ formatMoney), ViKhach 16 · 55 · 96, Settings 853, api.js 385 (cauDaGhi). `Intl
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
 A7 · A8 · A9 · A10 · B6 · E2 (đúng trần) · E3 (không đọc được trần) · voucher (kiểu voucher không xét trần điểm).
+
+## F. Câu hỏi 1 đã duyệt (22.12) — ba câu máy chủ + hợp đồng v66
+- **Phương án A (chọn):** đổi chữ 3 câu tại chỗ — `orders.js` ~871 (voucher % lúc Giờ vàng, không mã), ~1638 `VOUCHER_PHAN_TRAM_FLASH`, `nhanDiem.js` ~31
+  `DON_FLASH_KHONG_DIEM` — GIỮ mã. Hợp đồng: dòng chép câu nhanDiem (mục `ly_do_diem`), `PHIEN_BAN` 65 → 66 ở CẢ dòng đầu lẫn khối máy đọc (`"phien_ban"` —
+  `thu_HOPDONG_KH.js` so hai chỗ bằng nhau), nhật ký `- v66 ·`. Bài cũ khoá `PHIEN_BAN: 65` chính xác: phiếu kể 3, grep thấy **4** (`thu_GIOVANG1` C24,
+  `thu_TANGTAY1` N5d, `thu_DIEMHESO2` A4, **`thu_DIEMHESO3` A2**) — cùng loại, sửa cả 4 (LUAT §6.7/6.8). `thu_VOUCHER2` V3-7e khoá đúng câu ~1638 → đổi câu
+  (bài sửa thường, đỏ trên gốc). Ước: 3 dòng code, ~6 dòng hợp đồng, ~6 dòng bài cũ, ~40 dòng bài mới, thư `thu_app_kh.md`.
+- **Phương án B:** gom chữ "Giờ vàng" vào một hằng số trong `server/utils/` rồi ghép vào 3 câu — thêm import ở 2 file, câu khó đọc / khó grep, hợp đồng vẫn phải
+  chép câu đầy đủ. Bỏ.
+- **Ca thử mới (`thu_LOINHO1.js`):** B9 quét `server/` — chuỗi có khoảng trắng chứa chữ "flash" đứng riêng (bỏ chú thích; `flash_` là tên cột) → 0; ngoại lệ:
+  dòng `console.*` (log, người dùng không thấy) và đúng dòng seed `database.js` (ngoài Phạm vi — B5/B8 khoá: bill đọc thành chữ mới). B10 `tinhDiemNhanMa` THẬT với
+  đơn có `flash_discount` → 400, mã `DON_FLASH_KHONG_DIEM`, câu mới; ~1638 cặp mã `VOUCHER_PHAN_TRAM_FLASH` + câu mới. B11 hợp đồng: `PHIEN_BAN: 66` + `"phien_ban": 66`,
+  nhật ký v66 nêu LOI-NHO-1, câu nhanDiem trong hợp đồng = câu trong code, không còn "Flash sale" trong câu chép. B12 (K5) câu ~871 qua `LY_DO_NGAN` / `lyDoNgan`
+  THẬT của `donApp.js` vẫn ra "vì mã giảm giá không còn dùng được".
+- **Đường song song (K4):** `donApp.js` `LY_DO_NGAN` phân loại câu ~871 theo chữ "voucher" (lời cho App khi phiên hỏng) → câu mới giữ chữ "voucher" (B12);
+  `thu_HOPDONG_KH.js` v61b so (mã, câu) của `nhanDiem.js` với "Ghi chú v61" → sửa đúng dòng đó; `thu_CKNOIDUNG1.js` L14 dùng câu cũ làm ĐẦU VÀO cố định (không đọc
+  code, xanh dù code đổi) → không đụng (đổi là "bài thử cũ sửa" xanh trên gốc); client không so chữ câu lỗi (B4 sạch); `database.js` seed + log ngoài Phạm vi.
+- **Luồng hợp lệ (K5):** App so MÃ lỗi → mã giữ nguyên (B10, B11); App cũ hiện nguyên câu máy chủ trả → tự thấy chữ mới; lý do ngắn khi phiên App hỏng giữ đúng loại (B12);
+  đơn Giờ vàng vẫn 0 điểm, voucher % vẫn bị chặn (chỉ đổi chữ — B10 kiểm 400).
+- **LUAT_XAY_APP §9 (main #257):** máy này KHÔNG đọc được (người gác chỉ cho fetch nhánh việc; nhánh việc tách trước #257) — làm theo câu tóm trong phiếu "không ảnh hưởng
+  hệ thống đang chạy": chỉ đổi chữ, không đổi mã / trường / cửa, App cũ chạy nguyên.

@@ -11,6 +11,8 @@
  *          (setInterval, Date.now) — đo số lần gọi máy chủ theo thời gian và chữ / nút vẽ ra. KHÔNG dựng React thật, KHÔNG đo máy tính bảng thật.
  *   B, C — nạp THẬT client/src/utils/hoaDon.js (dungHoaDon, docChu, dinhDangTien) + quét nguồn client/src đã bỏ chú thích (mẫu nguy hiểm phải BIẾN MẤT — E11).
  *   D    — máy chủ THẬT (database.js + libsql trên kho tạm, route reports.js) + quét nguồn Reports.jsx.
+ *   B9–B13 (Câu hỏi 1 duyệt 22.12) — quét chuỗi server/, đọc câu + mã trong orders.js / nhanDiem.js / HOP_DONG_API_KH.md, chạy THẬT tinhDiemNhanMa và
+ *          LY_DO_NGAN (donApp.js, cắt nguyên khối code — không chép công thức).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 process.env.TZ = 'UTC';
@@ -300,6 +302,37 @@ async function phanBC() {
   k('B7 máy chủ: câu lỗi lệch tổng tiền ở quầy (chỉ quầy thấy — App nhận câu rút gọn "không khớp tổng") ghi "đang áp dụng Giờ vàng", không còn "áp dụng Flash sale"',
     od.includes("' — đang áp dụng Giờ vàng, vui lòng tải lại giỏ hàng rồi thử lại.'") && !/áp dụng Flash sale/.test(od) && od.includes('không khớp tổng đơn hàng thật'),
     (od.match(/đang áp dụng [^,]*/) || [''])[0]);
+  // B9 (Câu hỏi 1 duyệt 22.12) quét server/: chuỗi có khoảng trắng chứa chữ "flash" đứng riêng (flash_… là tên cột) — câu người dùng / App có thể thấy
+  const loMC = [];
+  for (const p of tepNguon(MAY_CHU).filter((f) => !f.split(path.sep).includes('node_modules'))) {
+    sach(fs.readFileSync(p, 'utf8')).split('\n').forEach((dong, i) => {
+      if (/console\.(log|error|warn|info)\(/.test(dong)) return;   // log máy chủ — người dùng không thấy
+      if (dong.trim() === "['invoice_chu_giam_flash', 'Giảm Flash sale'],") return;   // chữ gieo sẵn database.js (ngoài Phạm vi) — B5/B8: bill đọc thành chữ mới
+      for (const m of dong.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g)) {
+        if (/\s/.test(m[0]) && /(^|[^A-Za-z0-9_$])flash(?![A-Za-z0-9_])/i.test(m[0])) loMC.push(`${path.relative(MAY_CHU, p)}: ${m[0].slice(0, 50)}`);
+      }
+    });
+  }
+  k('B9 server/: không còn chữ "flash" trong câu người dùng / App thấy (đã bỏ chú thích; trừ log và chữ gieo sẵn cũ của database.js)', loMC.length === 0,
+    `${loMC.length} chỗ: ${loMC.join(' | ')}`);
+  k('B10 máy chủ: câu voucher % lúc Giờ vàng ở POST /orders và ở xét voucher (mã VOUCHER_PHAN_TRAM_FLASH giữ nguyên) ghi "Đang Giờ vàng"',
+    od.includes('error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %."')
+    && od.includes('["VOUCHER_PHAN_TRAM_FLASH", "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"]'),
+    (od.match(/"Đang [^"]*voucher[^"]*"/g) || []).join(' | '));
+  const hdKH = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
+  const cauDiem = (fs.readFileSync(path.join(MAY_CHU, 'utils', 'nhanDiem.js'), 'utf8').match(/loi\(400, 'DON_FLASH_KHONG_DIEM', '([^']+)'\)/) || [])[1];
+  k('B11 hợp đồng /api/kh: PHIEN_BAN 66 (dòng đầu + khối máy đọc), nhật ký v66 ghi LOI-NHO-1, câu DON_FLASH_KHONG_DIEM chép ĐÚNG câu code "… Giờ vàng …", hết câu cũ',
+    /^PHIEN_BAN: 66$/m.test(hdKH) && /"phien_ban": 66,/.test(hdKH) && /^- v66 · [^\n]*LOI-NHO-1/m.test(hdKH)
+    && cauDiem === 'Đơn có giảm Giờ vàng không được cộng điểm.' && hdKH.includes('`DON_FLASH_KHONG_DIEM` "' + cauDiem + '"') && !/Flash sale không được cộng điểm/.test(hdKH),
+    `${(hdKH.match(/^PHIEN_BAN: \d+$/m) || [''])[0]} · code: ${cauDiem}`);
+  // B12 (K5) lời ngắn cho khách khi phiên App hỏng: donApp.js phân loại câu lỗi theo CHỮ ("voucher") — cắt NGUYÊN khối LY_DO_NGAN + lyDoNgan của code mà chạy
+  const da = fs.readFileSync(path.join(MAY_CHU, 'utils', 'donApp.js'), 'utf8');
+  const i0 = da.indexOf('const LY_DO_NGAN'), i1 = da.indexOf('\n', da.indexOf('const lyDoNgan'));
+  let lyDoNgan = null;
+  try { lyDoNgan = new Function(da.slice(i0, i1) + '\nreturn lyDoNgan;')(); } catch { lyDoNgan = null; }
+  const cau871 = (od.match(/flashApplied && finalDiscountType === "percent"[\s\S]{0,200}?error: "([^"]+)"/) || [])[1];
+  k('B12 (K5) câu voucher % lúc Giờ vàng (POST /orders) — phiên App hỏng vì câu này vẫn báo khách "vì mã giảm giá không còn dùng được" (LY_DO_NGAN thật)',
+    i0 > 0 && !!cau871 && !!lyDoNgan && lyDoNgan(cau871) === 'vì mã giảm giá không còn dùng được', `${cau871} → ${lyDoNgan && lyDoNgan(cau871)}`);
 
   muc('C · số tiền / số điểm: MỘT kiểu "107.750đ" dù máy đặt ngôn ngữ nào');
   const sai = [];
@@ -400,6 +433,11 @@ async function phanD() {
     noiLai();
     k('B8 bill App KH (dongHoaDonKhach — cùng hàm dựng bill quầy), Cài đặt còn chữ gieo sẵn cũ → dòng "Giảm Giờ vàng", không chữ "Flash"',
       seedCu === 'Giảm Flash sale' && bill.includes('Giảm Giờ vàng') && !/Flash/.test(bill), `Cài đặt: ${seedCu} · ${(bill.match(/[^"]*Giảm[^"]*/g) || []).join(' | ')}`);
+    // B13 (Câu hỏi 1 duyệt 22.12) nhận điểm bằng mã bill — hàm THẬT /nhan-diem + /nhap-ma-bill + bill cùng gọi: đơn Giờ vàng 0 điểm, mã giữ, câu mới
+    const b13 = require(path.join(MAY_CHU, 'utils', 'nhanDiem.js')).tinhDiemNhanMa({ don: { flash_discount: 1000 }, tienDiem: 9000, ch: { heSo: 1 },
+      loy: { loyalty_enabled: '1', loyalty_earn_per_amount: '1000' }, daCong: false });
+    k('B13 tinhDiemNhanMa: đơn Giờ vàng → 400, mã DON_FLASH_KHONG_DIEM giữ nguyên, câu "Đơn có giảm Giờ vàng không được cộng điểm."',
+      JSON.stringify(b13 && b13.loi) === JSON.stringify({ status: 400, code: 'DON_FLASH_KHONG_DIEM', error: 'Đơn có giảm Giờ vàng không được cộng điểm.' }), JSON.stringify(b13));
   } catch (e) {
     noiLai();
     k('D1 máy chủ GET /reports/daily chạy được', false, 'ném: ' + (e && e.message));
