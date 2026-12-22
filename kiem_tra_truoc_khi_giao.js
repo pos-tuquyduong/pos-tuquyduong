@@ -806,7 +806,7 @@ function lyDoChayThuCong() {
 // TU-CHAY-8 A1 (Q3): thu_cong.js gọi không đối số = điều phối n phần `--phan i/n` chạy CÙNG LÚC. Bộ kiểm không tin dòng tổng của điều
 // phối — tự đếm dòng "thu_cong phần i/n: a/T đơn vị" của từng phần: đủ phần 1..n, cùng n, cùng T, Σa = T (mỗi đơn vị chạy đúng một lần).
 // Q6 bánh cóc: T (tổng đơn vị = lời gọi ca() + khối riêng + bài nhỏ) chỉ được HẠ khi chủ quán duyệt; thêm ca thì NÂNG ngưỡng.
-const NGUONG_THU_CONG_DON_VI = 146;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53) · KHUNG-GIO-2: 146 (+3 ca, +1 khối quá trần)
+const NGUONG_THU_CONG_DON_VI = 147;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53) · KHUNG-GIO-2: 147 (+4 ca, +1 khối quá trần)
 function kiemPhanThuCong(ra) { // → null | lý do thiếu phép
   const ph = [...String(ra || '').replace(/\x1b\[[0-9;]*m/g, '').matchAll(/^thu_cong phần (\d+)\/(\d+): (\d+)\/(\d+) đơn vị · \d+ phép/gm)]
     .map((m) => m.slice(1, 5).map(Number));
@@ -828,14 +828,15 @@ if (lyDoThuCong) {
   chac('thu_cong.js đủ phép: đủ mọi phần, Σ đơn vị = T ≥ NGUONG_THU_CONG_DON_VI', !thieu, 'thu_cong.js thiếu phép: ' + thieu);
 } else dong.push('  – bỏ qua thu_cong.js — không đổi tu_chay/.claude/.github');
 // KHUNG-GIO-2: cổng A13 (tu_chay/cong.js) chỉ chạy `node kiem_tra_truoc_khi_giao.js --day-du`, bỏ chạy trùng `npm test` — đúng khi --day-du
-// chỉ THÊM phép. Mọi dòng dùng cờ phải thuộc danh sách trắng; thêm dòng mới (vd `if (!cờ)` gọi thêm một bài) → ĐỎ, xét lại cổng.
-// Giới hạn: không thấy `else` đứng riêng dòng sau `if (cờ) {` (hiện không có) — dòng mới nào nhắc tới cờ thì phải qua đây.
+// chỉ THÊM phép. Mọi dòng (ngoài chú thích) nhắc tên cờ, chuỗi cờ hay argv phải thuộc danh sách trắng; thêm dòng mới (vd `if (!cờ)` gọi
+// thêm một bài, hay đọc thẳng argv) → ĐỎ, xét lại cổng. Giới hạn: không thấy `else` đứng riêng dòng sau `if (cờ) {` (hiện không có).
 {
-  const co = 'DAY' + '_DU';
-  const DUOC = [`const ${co} = process.argv.includes('--day-du');`, `if (${co}) {`, `if (${co}) return '--day-du';`,
-    `(${co} ? '  [đầy đủ]' : '  [nhanh]'));`, `if (!${co}) console.log('  (chạy --day-du để kiểm thêm: dist có khớp src không, giả lập quầy)');`];
-  const la = boGhiChu(fs.readFileSync(__filename, 'utf8')).split('\n').map((d) => d.trim()).filter((d) => d.includes(co) && !DUOC.includes(d));
-  chac('--day-du chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): mọi dòng dùng cờ thuộc danh sách trắng', !la.length,
+  const co = 'DAY' + '_DU', cd = '--day' + '-du', ar = 'process' + '.argv';   // tách chữ: chính khối này không tự khớp
+  const DUOC = [`const ${co} = ${ar}.includes('${cd}');`, `if (${co}) {`, `if (${co}) return '${cd}';`,
+    `(${co} ? '  [đầy đủ]' : '  [nhanh]'));`, `if (!${co}) console.log('  (chạy ${cd} để kiểm thêm: dist có khớp src không, giả lập quầy)');`];
+  const la = boGhiChu(fs.readFileSync(__filename, 'utf8')).split('\n').map((d) => d.trim())
+    .filter((d) => [co, cd, ar].some((x) => d.includes(x)) && !DUOC.includes(d));
+  chac('bản đầy đủ chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): mọi dòng nhắc cờ / argv thuộc danh sách trắng', !la.length,
     'dòng ngoài danh sách trắng: ' + la.join(' | '));
 }
 
