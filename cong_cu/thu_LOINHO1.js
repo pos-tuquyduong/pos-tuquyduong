@@ -372,9 +372,24 @@ async function phanBC() {
       if (tuongDoi(p) === path.join('pages', 'Settings.jsx') && t === 'String(tranTang).trim()') continue;   // nhắc lại ĐÚNG chữ chủ quán vừa gõ ở ô
       tranDiem.push(`${tuongDoi(p)}: ${m[0].slice(0, 50)}`);
     }
+    // vòng sửa 4 (soát vòng 3): TRƯỜNG điểm in ra kèm đơn vị TIỀN "đ" (Settings › Kho quà từng in "{r.points_cost} đ") — số điểm vừa trần vừa sai đơn vị
+    for (const m of sach(fs.readFileSync(p, 'utf8')).matchAll(/\{([^{}\n]*\b(?:points_cost|points|so_diem|diem)\b[^{}\n]*)\}\s*đ(?![\p{L}])/gu)) {
+      tranDiem.push(`${tuongDoi(p)}: ${m[0].slice(0, 50)} (số điểm gắn "đ")`);
+    }
   }
-  k('C5 client/src: số điểm hiện ra ("{…} điểm" / "${…} điểm") đều qua dinhDangSo — không còn số trần kiểu "1250 điểm"', tranDiem.length === 0,
+  k('C5 client/src: số đứng NGAY trước chữ "điểm" ("{…} điểm" / "${…} điểm") qua dinhDangSo, và không trường điểm (points/diem/so_diem/points_cost) nào in kèm "đ"'
+    + ' — KHÔNG phủ: nhãn đứng trước số (ô Điểm thẻ khách canh riêng ở C6), biểu thức có ngoặc nhọn lồng', tranDiem.length === 0,
     `${tranDiem.length} chỗ: ${tranDiem.join(' | ')}`);
+  // C5b (vòng sửa 4): gọi dinhDangSo thì phải import từ utils/hoaDon — một hàm "dinhDangSo" tự viết trong file là marker suông, C5 không phân biệt được
+  const khongNhap = tepNguon().filter((p) => tuongDoi(p) !== path.join('utils', 'hoaDon.js')).filter((p) => {
+    const s = sach(fs.readFileSync(p, 'utf8'));
+    return /\bdinhDangSo\(/.test(s) && !/import\s*\{[^}]*\bdinhDangSo\b[^}]*\}\s*from\s*['"](\.{1,2}\/)+(utils\/)?hoaDon(\.js)?['"]/.test(s);
+  }).map(tuongDoi);
+  const coGoiSo = tepNguon().filter((p) => /\bdinhDangSo\(/.test(sach(fs.readFileSync(p, 'utf8')))).length;
+  k('C5b client/src: mọi file gọi dinhDangSo đều import nó từ utils/hoaDon (không file nào tự viết hàm cùng tên)', khongNhap.length === 0 && coGoiSo >= 9,
+    `thiếu import: ${khongNhap.join(', ')} · ${coGoiSo} file gọi`);
+  k('C8 Cài đặt › Kho quà: cột "Giá điểm" in dinhDangSo(r.points_cost) + " điểm" (trước: "{r.points_cost} đ" — số trần, đơn vị tiền)',
+    /\{dinhDangSo\(r\.points_cost\)\} điểm<\/td>/.test(sach(DOC('pages', 'Settings.jsx'))) && !/\{r\.points_cost\} đ/.test(sach(DOC('pages', 'Settings.jsx'))));
   k('C6 Khách › thẻ khách: ô "Điểm" hiện dinhDangSo(kh.points) (trước: {kh.points || 0} số trần)', /\{dinhDangSo\(kh\.points\)\}<\/b>/.test(sach(DOC('pages', 'Customers.jsx'))),
     (sach(DOC('pages', 'Customers.jsx')).match(/nhanO\}>Điểm<\/div><b[^>]*>[^<]*/) || [''])[0].slice(-40));
   const c7so = typeof HD.dinhDangSo === 'function' ? [1250, -1250, 0, 999, 1234567.4, '12a'].map((n) => HD.dinhDangSo(n)) : null;
