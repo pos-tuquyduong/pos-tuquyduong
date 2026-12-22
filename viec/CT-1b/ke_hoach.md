@@ -78,8 +78,9 @@ không chọn.
 - `tinhChuongTrinh({ dong, ct })` trong **uuDai.js** (hàm thuần, chỗ gom mọi phép giảm): đi qua dòng món cha theo thứ tự giỏ, N đơn vị đầu là phần miễn —
   mỗi đơn vị phải hợp lệ (nhóm / món + giá cỡ Thường ≤ giá tối đa), không thì trả lỗi `CT_MON_DAU_KHONG_HOP_LE` kèm tên món; phần miễn trả
   `max(0, giá − giá tối đa)` dùng lại `computeItemDiscountAmount('fixed', giaToiDa, gia)` (itemScopeDiscount.js — hàm có sẵn của mã giảm 1 món); giá tối đa
-  TRỐNG (NULL được phép — `chuong-trinh.js:146`) → nhánh riêng miễn hết (hàm kia với NULL trả 0 = không miễn gì — `itemScopeDiscount.js:49`); phần còn lại
-  (kể cả topping — Q1) giá `Math.round(g * (100 − pt) / 100)` (số nguyên). Trả `gia_ct[i]`, `ct_phan[i]`, `tien_mien`, `tien_giam`.
+  TRỐNG (NULL được phép — `chuong-trinh.js:146`) → nhánh riêng miễn hết (hàm kia với NULL trả 0 = không miễn gì — `itemScopeDiscount.js:49`); **Q1 (chủ quán ĐỔI 22.12):** topping của
+  đơn vị miễn cũng MIỄN — món + topping của đơn vị đó cộng lại tính trong giá tối đa; phần vượt khách trả, không giảm (dòng ly trả `max(0, ly − tối đa)`,
+  phần tối đa còn lại phủ tiếp các dòng topping của ly theo thứ tự). Phần còn lại (cả topping của món người đi cùng) giá `Math.round(g * (100 − pt) / 100)` (số nguyên). Trả `gia_ct[i]`, `ct_phan[i]`, `tien_mien`, `tien_giam`.
 - Dòng số lượng 2 mà chỉ miễn 1: **tách dòng ở máy chủ** trước vòng tra giá (1 đơn vị phần miễn + phần còn lại, topping đi theo từng nửa) — bill, hoàn, đền đọc
   từng dòng một giá, không phải chia giá trong một dòng.
 
@@ -172,7 +173,7 @@ chốt (`giuCho.js:202`); vị từ "đang chạy" (`dsCongKhai` — cả `serve
 | Giỏ chỉ 1 món (miễn 1) | Tổng 0đ, đơn ghi được, bill in | B3 | (luồng hợp lệ — `VS-CT-CHAN-TONG-0`) |
 | 1 dòng số lượng 2, miễn 1 | Tách 2 dòng: 0đ + giảm X% | B4 | `VS-CT-DEM-DONG-KHONG-DEM-DON-VI` |
 | Miễn 2 món mà chỉ 1 món hợp lệ | Chặn khi giỏ có món thứ 2 sai; giỏ chỉ 1 món thì qua | B5–B6 | `VS-CT-CHI-KIEM-MON-DAU-TIEN` |
-| Topping / cỡ lớn trên món miễn | Topping giảm X% (Q1); cỡ lớn miễn tới giá tối đa (Q2) | B7–B8 | `VS-CT-TOPPING-MIEN-LUON`, `VS-CT-CO-LON-MIEN-HET` |
+| Topping / cỡ lớn trên món miễn | Topping miễn, ly + topping tính chung trong giá tối đa, vượt thì trả phần vượt (Q1 đổi 22.12); cỡ lớn miễn tới giá tối đa (Q2) | B7–B8 | `VS-CT-TOPPING-NGOAI-TOI-DA` (topping miễn hết không tính vào tối đa), `VS-CT-TOPPING-GIAM-PT` (topping giảm X% như bản cũ), `VS-CT-CO-LON-MIEN-HET` |
 | Đơn chương trình + mã / voucher | 400 `CT_MOT_UU_DAI` | I4 | `BV-CT-BO-CHAN-MA` |
 | … + khách hạng Vàng / Giờ vàng / đợt giảm giá | Tự bỏ, chỉ chương trình | I1–I3 | `BV-CT-BO-TAT-HANG`, `BV-CT-BO-TAT-GIO-VANG`, `BV-CT-BO-TAT-DOT` |
 | Gộp thẻ / gói / nạp / gift / đơn giao | 400 `CT_KHONG_GOP` | I5 | `BV-CT-BO-CHAN-GOP` |
@@ -227,3 +228,114 @@ LUAT §6.7 nếu đỏ do thêm cột), `viec/CT-1b/**`. Không đụng `/api/kh
 4. Đường song song → đã thêm: ghi `|| null` (`orders.js:1290`), `tinhGiam` lẫn tiền chương trình vào "mã" (bill / App / màn khách → cột `giam_ct`), xoá tài khoản
    (`pos_don_ct.sdt`; SĐT không để trong `ct_chup`), nhãn nhật ký Cài đặt, xoá đơn, `thong_bao/mo.js` gọi `dsCongKhai`, `gioiThieu.js` (Q15), `Orders.jsx:237` (CT-1b2).
    Báo cáo `/discounts` (`reports.js:333–382`) gộp tiền chương trình vào tổng giảm, không tách dòng — để CT-1b2 / việc sau (Đối soát đã có dòng riêng).
+
+---
+
+## 9. Khuôn chung — phần thêm (CHỜ DUYỆT — chỉ mục này; mục 1–8 chủ quán đã duyệt 22.12, Q1 đổi đã ghi vào 3.2)
+
+**Lời thường:** cùng một danh sách chương trình ở Cài đặt, mỗi chương trình thêm: kiểu (hôm nay chỉ "Ưu đãi theo người"; combo làm ở COMBO-1), ảnh (bắt buộc),
+"không thời hạn", kênh bán, và ba công tắc (cộng giảm hạng · tích điểm · cho voucher tiền). Học sinh giỏi / Sinh nhật đang có: ba công tắc TẮT = đúng hành vi
+đã duyệt. App được thấy thêm ảnh, kiểu, kênh, ngày bắt đầu / kết thúc — vẫn KHÔNG thấy mức ưu đãi.
+
+Đã đọc trong lượt này (K1): `server/utils/anhThe.js` (cả file — bảng ảnh, `gan`, `kemAnh`, `xoaTheoMa`, ghi / xoá chỉ `chi_chu_quan`), `server/nang_cap/074_anh_the_them.js`
+(bảng `pos_anh_the_them` không CHECK loại — thêm loại không đổi bảng), `server/routes/kh/index.js:261–266` (`GET /chuong-trinh` gọi `dsCongKhai`),
+`HOP_DONG_API_KH.md:3` (`PHIEN_BAN: 64`), `:34`, `:844–847`, `:1018` (khối JSON trường trả), `cong_cu/thu_GIOVANG1.js:453`, `thu_TANGTAY1.js:419`, `thu_DIEMHESO2.js:378`
+(ba bài khoá đúng `PHIEN_BAN: 64`), `server/index.js:137` (router chương trình không có cổng chung — GET ảnh công khai được).
+
+### 9.1 Cột thêm (bước 102, chỉ THÊM) — phương án A (chọn) / B
+
+| Mục phiếu | A — chọn | B — không chọn |
+|---|---|---|
+| `kieu` | `TEXT NOT NULL DEFAULT 'nguoi'` ∈ `nguoi` · `combo`; CT-1b1 nhận `combo` → 400 `CT_KIEU_CHUA_LAM` (COMBO-1 mở) | — |
+| `anh` | **không cột** — ảnh ở bảng `pos_anh_the_them` loại mới `'ct'` (khuôn ANH-THE-1: `anhThe.LOAI.ct` + `anhThe.gan(router, 'ct', …)` một dòng; danh sách đọc qua `kemAnh`) | cột BLOB trên `pos_chuong_trinh` — chép lại luật ảnh, vào Excel sao lưu (vỡ ô 32.767 ký tự) |
+| `khong_thoi_han` | **không cột** — "không thời hạn" = `ket_thuc IS NULL` (đúng nghĩa vị từ "đang chạy" hiện có, `dsCongKhai`); API trả `khong_thoi_han: ket_thuc == null`, form có công tắc | cột riêng — hai nguồn cho một ý (công tắc bật mà vẫn còn ngày kết thúc → lệch) |
+| `kenh` | `TEXT NOT NULL DEFAULT 'quay'` ∈ `quay` · `app` · `ca_hai`; kiểu `nguoi` → máy chủ buộc `quay` (gửi khác → 400 `CT_SAI`) | — |
+| `cong_hang` + % từng hạng | `cong_hang INTEGER DEFAULT 0` + `hang_pt TEXT` (JSON `{ "<id hạng>": % }`, 0–90 — cùng trần `tiLeHangMon`); hạng chưa có ô → 0 % (hạng do chủ quán thêm / xoá — LUAT ràng buộc 6) | bảng con `pos_chuong_trinh_hang` — thêm một bảng + câu JOIN cho một danh sách ≤ vài dòng |
+| `tich_diem`, `cho_voucher` | `INTEGER NOT NULL DEFAULT 0` | — |
+
+Mọi cột mới DEFAULT về hành vi đã duyệt (cả ba công tắc 0, `kenh 'quay'`, `kieu 'nguoi'`) → chương trình cũ không đổi gì. `pos_don_ct` và `ct_chup` của phiên chép thêm
+`cong_hang`, `hang_pt` (chỉ % của hạng khách lúc bán), `tich_diem`, `cho_voucher` (bản chụp — Q9 đã duyệt).
+
+### 9.2 Ba công tắc chạy với kiểu `nguoi` (thứ tự: chương trình → hạng → voucher tiền; Giờ vàng và đợt giảm giá luôn KHÔNG áp — luật a giữ)
+- **Cách làm ngắn nhất (chọn):** sau `tinhChuongTrinh` (3.2), gọi `tinhUuDai` CÓ SẴN (`uuDai.js:26`, đầu vào `dong[] { unit_price, quantity, ti_le_hang }`, `ma`, `dungChung`, `vouchers`) với
+  `unit_price = gia_ct[i]`, `ti_le_hang = cong_hang ? hang_pt[hạng khách] : 0`, `ma` / `vouchers` chỉ khi `cho_voucher` (đã lọc); khối Giờ vàng và đợt (`uuDai.js:74`) KHÔNG gọi. Hạng, mã, voucher, kẹp ≤ phần còn lại, voucher 0đ không tiêu (VOUCHER-3 6) — dùng lại
+  nguyên đường đơn thường, không viết công thức hạng / voucher mới. (B: tự tính hạng + voucher trong `tinhChuongTrinh` — chép công thức, bỏ.)
+- **Cộng giảm hạng** bật: giá dòng cuối = giá hạng trên `gia_ct` (món miễn 0đ vẫn 0đ; phần vượt giá tối đa của món miễn cũng được giảm hạng — "tính trên giá chương trình +
+  tiền chênh", 10A). Khách không hạng / hạng hết hạn / hạng chưa có ô % → 0 %. Cột `tier_discount` của đơn ghi phần hạng (bill in dòng giảm hạng như đơn thường),
+  `giam_ct` ghi phần chương trình — hai khoản tách. Đọc giá dòng: `giaDongDaTra` = `gia_ct != null ? (tier_unit_price ?? gia_ct) : (flash || tier || unit)`.
+- **Tích điểm** bật: `donCoDiem` như đơn thường (có SĐT, đã thu); `tien_hang_diem` tính bằng `tienHangDiem` trên giá thật (`giaDongDaTra` — vì thế sửa `diemThat.js:45,108`
+  nay là BẮT BUỘC, không còn chỉ phòng hờ); vãng lai: ô mã điểm trên bill + nhập mã bill có điểm. Tắt: như 3.3 (`tien_hang_diem = 0`). I8: đơn có `pos_don_ct.tich_diem = 0`
+  đúng luật = 0 điểm; `= 1` theo luật điểm hiện tại.
+- **Cho voucher tiền** bật: nhận mã / voucher loại TIỀN giảm CẢ ĐƠN. Loại % → 400 `CT_KHONG_VOUCHER_PT` (4A — không bao giờ); mã / voucher theo món (`discount_scope =
+  'item'`, voucher có `dong`) → 400 `CT_MOT_UU_DAI` (đề xuất P3); voucher ship không thể có (đơn chương trình không giao — Q11). Tắt: mọi mã / voucher → `CT_MOT_UU_DAI`
+  (Q10 đã duyệt). "Dùng chung với giá hạng": đơn chương trình luôn dùng chung (công tắc là ý chủ quán — đề xuất P4).
+
+### 9.3 Ảnh bắt buộc
+- Ghi / xoá ảnh: `PUT|DELETE /api/pos/chuong-trinh/:id/anh` (chỉ chủ quán — `chi_chu_quan`, như mọi ảnh thẻ); đọc công khai `GET /api/pos/chuong-trinh/anh/:id/:phienBan`.
+  Danh sách Cài đặt, `/dang-chay` (nút quầy CT-1b2) và `/api/kh/chuong-trinh` trả `anh` (đường dẫn | null) qua `kemAnh`. Xoá chương trình → `xoaTheoMa` CÙNG giao dịch.
+- Ảnh tải sau khi tạo (cần id) nên "bắt buộc" chặn ở chỗ BẬT: tạo / sửa mà kết quả `dang_bat = 1` khi chưa có ảnh → 400 `CT_THIEU_ANH`; xoá ảnh của chương trình
+  đang bật → 400 `CT_THIEU_ANH` (tắt trước rồi xoá).
+- **Đề xuất P1 — chương trình cũ đang bật mà chưa có ảnh:** chạy tiếp (quầy vẫn bán, App nhận `anh: null`) tới lần sửa kế tiếp — lần lưu đó phải có ảnh mới qua. Lý do: không
+  tự tắt một chương trình khách đang dùng vì một ảnh; hai chương trình mẫu đang TẮT sẵn nên thực tế chỉ chạm chương trình chủ quán đã tự bật.
+- Quản lý (`manage_promotions`, không `chi_chu_quan`) sửa được chương trình nhưng KHÔNG tải ảnh → không bật được chương trình chưa ảnh (chủ quán tải ảnh trước). Ghi rõ
+  trên form.
+
+### 9.4 Không thời hạn · kênh
+- Form: công tắc "Không thời hạn" bật → gửi `ket_thuc: null` (ngày bắt đầu vẫn tuỳ chọn); tắt → bắt buộc có `ket_thuc` (400 `CT_SAI` nếu thiếu). Vị từ "đang chạy" không đổi.
+- Kênh: kiểu `nguoi` luôn `quay` (máy chủ buộc); đơn App mang `chuong_trinh_id` vẫn `CT_CHI_TAI_QUAN` (3.3). App HIỆN mọi chương trình đang chạy kể cả `quay` — App tự
+  in nhãn "Áp dụng tại quầy" theo `kenh`.
+
+### 9.5 `/api/kh/chuong-trinh` — thêm trường (chỉ THÊM, không xoá / đổi tên)
+`data[] { ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc }` — `ket_thuc: null` = không thời hạn; `anh` đường dẫn tương đối như `/menu` (v21) hoặc `null`.
+KHÔNG trả: miễn mấy món, %, giá tối đa, ba công tắc, % hạng, giới hạn lượt (giữ luật "không lộ mức ưu đãi" của v9). `HOP_DONG_API_KH.md`: bảng cửa `:34`, ghi chú
+`:844`, khối JSON `:1018`, nhật ký cuối file, **`PHIEN_BAN: 65`**; sửa đúng dòng khoá `PHIEN_BAN` của `thu_GIOVANG1.js:453`, `thu_TANGTAY1.js:419`, `thu_DIEMHESO2.js:378`
+(64 → 65, vẫn so BẰNG — LUAT §6.7) + `cong_cu/thu_HOPDONG_KH.js` nếu nó khoá danh sách trường. Thư cho App KH: chat viết (phiếu: App theo POS, chỉ dựng giao diện).
+`server/thong_bao/mo.js:22` cũng gọi `dsCongKhai` — thêm trường không đổi cách nó dùng (đọc `ma`).
+
+### 9.6 Đề xuất chờ duyệt (chỉ phần thêm)
+| # | Câu | Đề xuất |
+|---|---|---|
+| P1 | Chương trình cũ đang bật chưa có ảnh | Chạy tiếp tới lần sửa kế tiếp (lần lưu đó phải có ảnh); không tự tắt (9.3) |
+| P2 | Lưu "không thời hạn" | Không thêm cột — `ket_thuc` trống = không thời hạn (9.1) |
+| P3 | "Cho voucher tiền" gồm mã / voucher theo MÓN không | **Không** — chỉ mã / voucher tiền giảm CẢ ĐƠN (theo món dễ rơi vào món miễn 0đ, mã bị tiêu mà không giảm) |
+| P4 | Mã tiền có cài "không dùng chung với giá hạng" mà chương trình bật cả hạng lẫn voucher | Đơn chương trình luôn cộng dồn (hai công tắc là ý chủ quán cho chương trình này) |
+| P5 | % hạng của chương trình | Mỗi hạng một ô 0–90 %; hạng thêm sau / chưa điền → 0 %; hạng bị xoá → ô bị bỏ qua |
+
+### 9.7 Ca thử thêm (bài `cong_cu/thu_CT1b.js`)
+| Ca | Nội dung |
+|---|---|
+| P1–P4 | công tắc hạng: tắt + khách Vàng → không hạng; bật, Vàng 5 % → giá cuối = round(`gia_ct` × 95 %) mỗi dòng, món miễn 0đ vẫn 0, phần vượt tối đa được giảm; hạng hết hạn → 0; hạng chưa có ô → 0; bill tách dòng hạng / dòng chương trình (`tier_discount`, `giam_ct`) |
+| P5–P8 | tích điểm: tắt → 0 mọi đường (đã có ở D1–D6); bật → điểm = luật hiện tại trên tiền thật sau chương trình + hạng + voucher (số TÍNH TAY); vãng lai bật → ô mã điểm + nhập mã có điểm; I8 đúng cả hai nhánh (cài tay điểm cho đơn tắt → đỏ) |
+| P9–P13 | voucher: tắt → `CT_MOT_UU_DAI`; bật + voucher tiền cả đơn → giảm trên phần sau hạng, voucher tiêu đúng số; voucher % → `CT_KHONG_VOUCHER_PT`; mã theo món → `CT_MOT_UU_DAI`; voucher lớn hơn phần còn lại (đơn 0đ sau miễn) → kẹp, voucher 0đ KHÔNG tiêu |
+| P14 | màn hình tự gửi `cong_hang` / `hang_pt` / `tich_diem` / `cho_voucher` trong thân đơn → bỏ qua (theo cài đặt / bản chụp) |
+| P15 | đổi công tắc / % hạng lúc phiên đang chờ → chốt theo bản chụp |
+| P16–P20 | ảnh: bật chưa ảnh → `CT_THIEU_ANH`; tải ảnh rồi bật → qua; xoá ảnh khi đang bật → `CT_THIEU_ANH`; quản lý / nhân viên tải ảnh → 403; ảnh giả / quá 200 KB → 400 / 413 (khuôn sẵn); xoá chương trình → ảnh mất; chương trình cũ đang bật chưa ảnh vẫn bán được (P1), lần sửa kế tiếp đòi ảnh |
+| P21–P23 | không thời hạn: `ket_thuc` null chạy cả ngày rất xa (2099); tắt công tắc mà thiếu `ket_thuc` → `CT_SAI`; `bat_dau` tương lai + không thời hạn → chưa chạy |
+| P24–P25 | kênh: kiểu `nguoi` gửi `app` / `ca_hai` → `CT_SAI`; `combo` → `CT_KIEU_CHUA_LAM` |
+| P26–P27 | `/api/kh/chuong-trinh`: đủ 10 trường (danh sách trắng, so BẰNG), không có trường mức ưu đãi / công tắc / % hạng; `PHIEN_BAN 65` + ba bài khoá 64 → 65 xanh; `thu_HOPDONG_KH.js` xanh |
+| P28 | bước 102 trên kho có chương trình cũ: ba công tắc 0, `kenh 'quay'`, `kieu 'nguoi'`, hành vi đơn không đổi (chạy lại ca A/B/C trên kho nâng cấp) |
+
+### 9.8 Bảng tình huống lỗi — phần thêm
+| Chuyện gì xảy ra | Máy xử lý | Ca | Đột biến |
+|---|---|---|---|
+| Khách Vàng, công tắc hạng TẮT | Không hạng (như đã duyệt) | P1 | `BV-CT-HANG-BO-CONG-TAC` (áp hạng bất kể công tắc) |
+| Công tắc hạng BẬT, % lấy nhầm `discount_percent` của hạng thay vì ô % của chương trình | Dùng `hang_pt` của chương trình | P2 | `VS-CT-HANG-LAY-PT-THE` |
+| Hạng hết hạn / chưa có ô % | 0 % | P3–P4 | `VS-CT-HANG-HET-HAN-VAN-GIAM` |
+| Tích điểm TẮT mà vẫn có điểm / BẬT mà 0 điểm | Theo công tắc; I8 đỏ khi lệch | P5–P8 | `BV-CT-DIEM-BO-CONG-TAC`, `VS-CT-DIEM-TREN-GIA-GOC` (điểm trên `unit_price` thay vì giá thật) |
+| Voucher % lọt khi công tắc voucher bật | 400 `CT_KHONG_VOUCHER_PT` | P11 | `BV-CT-VOUCHER-PT-LOT` |
+| Voucher tiền khi công tắc TẮT | 400 `CT_MOT_UU_DAI` | P9 | `BV-CT-VOUCHER-BO-CONG-TAC` |
+| Voucher lớn hơn phần còn lại / đơn 0đ | Kẹp; voucher 0đ không tiêu | P13 | `VS-CT-VOUCHER-KHONG-KEP` |
+| Màn hình tự khai công tắc / % hạng | Bỏ qua | P14 | `BV-CT-DOC-CONG-TAC-MAN-HINH` |
+| Đổi công tắc lúc phiên chờ | Bản chụp | P15 | `BV-CT-CHUP-THIEU-CONG-TAC` |
+| Bật chương trình chưa ảnh / xoá ảnh khi đang bật | 400 `CT_THIEU_ANH` | P16, P18 | `BV-CT-BO-KIEM-ANH`, `VS-CT-XOA-ANH-KHI-BAT` |
+| Người không phải chủ quán tải ảnh | 403 | P19 | `BV-CT-ANH-QUYEN` |
+| Không thời hạn | `ket_thuc` null = chạy tới khi tắt; tắt công tắc phải có ngày | P21–P23 | `VS-CT-KHONG-HAN-VAN-HET`, `BV-CT-THIEU-NGAY-KET-THUC` |
+| Kiểu `nguoi` khai bán trên App | 400 `CT_SAI`; đơn App vẫn `CT_CHI_TAI_QUAN` | P24, N1 | `BV-CT-NGUOI-CHO-APP` |
+| `/api/kh` lộ mức ưu đãi / công tắc | Danh sách trắng 10 trường | P26 | `VS-CT-KH-LO-UU-DAI` |
+| Hợp đồng không tăng `PHIEN_BAN` | Bài hợp đồng + ba bài khoá đỏ | P27 | (cổng — không đột biến code) |
+
+### 9.9 Ngân sách sau phần thêm
+CT-1b1 ≈ **1.200 dòng** (code ~520 · bài thử ~620 · hợp đồng ~40 · form `ChuongTrinh.jsx` +80 trong đó) — chạm trần phiếu (1.000–1.200). Phương án giảm nếu chủ quán muốn:
+dời phần ảnh của form (nút tải ảnh) sang CT-1b2 — KHÔNG chọn, vì "bắt buộc có ảnh mới bật" thì form phải tải được ảnh, không thì chủ quán không bật được chương trình nào.
+Phạm vi file thêm (đều trong Phạm vi phiếu): `server/utils/anhThe.js`, `server/routes/kh/index.js`, `HOP_DONG_API_KH.md`, `cong_cu/thu_HOPDONG_KH.js`,
+`cong_cu/thu_GIOVANG1.js`, `cong_cu/thu_TANGTAY1.js`, `cong_cu/thu_DIEMHESO2.js`.
