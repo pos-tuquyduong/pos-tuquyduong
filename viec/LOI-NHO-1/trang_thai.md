@@ -782,3 +782,10 @@ Truy nguyên (K2):
 
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 1ed5e693
+
+## Gộp main (chat bàn 52, 22.12)
+- Ghép `origin/main` 533e9cd7 (#257 SO-QUYET-DINH-10) — tự gộp sạch, chỉ 4 file .md (LUAT_XAY_APP.md, QUYET_DINH_CHU_QUAN.md, viec/SO-QUYET-DINH-10/*); không đụng mã, `client/dist` giữ nguyên.
+- Soát lần cuối thay máy (LUAT §6.5): vòng sửa 4 chỉ đổi `Settings.jsx` (Kho quà "Giá điểm" = `dinhDangSo` + " điểm") + ca C5/C5b/C8 — đúng lỗi soát vòng 3 nêu, không đụng tiền.
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên máy chat (merge 78366203): PASS 250 · FAIL 1 · CẢNH BÁO 3. FAIL duy nhất `thu_NDAPI1.js` (ảnh WebP 413) — đỏ cả trên main ở máy chat (môi trường), máy mây đo 251/0. Cổng GitHub đo lại.
+
+HEAD ĐÃ KIỂM: 78366203
