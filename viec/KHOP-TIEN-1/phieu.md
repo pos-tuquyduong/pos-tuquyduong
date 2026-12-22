@@ -88,3 +88,12 @@ Không mở route mới. Bài chỉ chạy trên kho tạm; tuyệt đối khôn
 - KHÔNG sửa / nới phép kiểm có sẵn (K8). KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `HOP_DONG_API_KH.md`.
 - KHÔNG đưa tầng đầy đủ vào `npm test`.
 - Chỉ push `git push -u origin viec/KHOP-TIEN-1`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán duyệt kế hoạch 2cab3f78 (22.12.2026 19:21, qua chat POS bàn 52) — LUẬT
+Nguyên văn: **"KHOP: 1B 2–6 đồng ý, 7 đồng ý"**.
+- **Q1 = B:** KHÔNG có danh sách "đã biết". Tầng nhanh CHƯA đăng ký vào `kiem_tra_truoc_khi_giao.js` trong việc này — giao lệnh chạy tay + báo cáo lệch.
+  Bốn lệch thật (P1 két đơn thử, P2 báo cáo ngày, P3 dòng món App, P10 hạng / mã hết hạn giữa tạo QR và tiền về) + P4 sửa ở việc riêng **SUA-TIEN-1** (chat mở 22.12).
+  Khi SUA-TIEN-1 gộp, chat mở việc nhỏ đăng ký tầng nhanh vào `--day-du` (Q4). `thu_KHOPTIEN1.js` (~3 s) vẫn đăng ký phần thường như kế hoạch.
+- **Q2:** giảm hạng làm tròn theo DÒNG, mọi phép % làm tròn nửa lên tới 1đ — trọng tài theo luật này; chỗ code còn theo LY là lệch thật (P4, sửa ở SUA-TIEN-1).
+- **Q3–Q6:** đúng đề xuất (tầng đầy đủ làm trong việc này, vượt 2.500 dòng thì tách KHOP-TIEN-2; tầng nhanh chỉ ở `--day-du`; lưới món so theo LY; CT-1b thêm sau).
+- **Q7 (chat hỏi, chủ quán đồng ý):** nâng trần thời gian cổng A13 — làm ở việc khung riêng **KHUNG-GIO-2**, KHÔNG trong việc này.
