@@ -8,7 +8,7 @@ Ba nhóm, mỗi nhóm một cách xét:
   BAI   — sửa trọng tài / khung (cong_cu/khop/), chạy cong_cu/thu_KHOPTIEN1.js. BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu (đúng ca).
   NHANH — sửa code tiền THẬT (server/, client/src/) trong bản sao, chạy tầng nhanh `node cong_cu/khop/chay.js` của bản sao.
   DAY   — như NHANH nhưng tầng đầy đủ `--so 500 --hat 7` (tổ hợp hiếm: tầng nhanh KHÔNG bắt, tầng đầy đủ bắt).
-Tầng nhanh / đầy đủ trên code thật CÒN dòng lệch (Phát hiện P2–P4 có căn cứ, P15–P17 chờ chủ quán chốt — chủ quán chọn Q1 = B: không danh sách "đã biết") → đối chứng là TẬP
+Tầng nhanh / đầy đủ trên code thật CÒN dòng lệch (Phát hiện P2–P4 có căn cứ, P15–P17 chờ chủ quán chốt, P18 bất biến I20 của giả lập ở tầng đầy đủ — chủ quán chọn Q1 = B: không danh sách "đã biết") → đối chứng là TẬP
 dòng `✗` của bản chưa đột biến, tách thành cặp (đơn · đại lượng · nơi số) (cap_so); BẮT = có cặp MỚI (không có ở đối chứng) khớp mẫu ĐÚNG đại lượng
 bị đột biến — dòng nền chỉ MẤT một nơi không sinh cặp mới (soát vòng 2). Có cặp mới mà không khớp mẫu = LẠC
 (đột biến lộ ra ở đại lượng khác — kết luận sai chỗ); bài sập / không in dòng tổng = LẠC; không dòng mới = SỐNG. Đối chứng chạy HAI lần, hai tập phải

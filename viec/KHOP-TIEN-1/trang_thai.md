@@ -292,8 +292,7 @@ Mỗi dòng ghi: lệch gì, đơn chứng minh (chạy lại bằng `node cong_
   - Ví dụ đợt 15% trên 38.250đ: làm tròn số giảm → giảm 5.738, giá 32.512; làm tròn giá → giá 32.513, giảm 5.737.
   - Trọng tài đang theo cách thứ nhất, giống giảm hạng theo dòng (`uuDai.js:86`) và mã % (`uuDai.js:40`).
   - **Đề xuất:** làm tròn SỐ GIẢM cho mọi phép %, một luật cho mọi loại giảm; SUA-TIEN-1 sửa `uuDai.js:85` và `:93`. Nếu bạn chọn cách thứ hai, chỉ đổi hàm `giaLuatB` của trọng tài.
-  - Cùng câu (soát vòng 3): mã MỘT món trên ly có hạng — trọng tài lấy giá một ly = tiền dòng sau hạng ÷ số ly, làm tròn (`trong_tai.js` tienMa). Sổ QĐ không nói;
-    chưa đơn nào lệch ở đây. Bạn chốt C1 thì chốt luôn chỗ này theo cùng luật.
+  - [Câu bổ sung "mã một món trên ly có hạng" thêm ở vòng sửa 3 đã BỎ — sai: đó là P4 bạn đã chốt ở Q2, xem Phát hiện P19 (soát vòng 4, L1).]
 - **C2 (CHẶN — vì sao mình dừng):** phần đã làm NHỎ HƠN kế hoạch bạn đã duyệt (commit 2cab3f7). Hai người soát độc lập chỉ ra; mình đi lại TỪNG DÒNG `ke_hoach.md` mục 3–7 (vòng sửa 2) và ghi bảng dưới. ✓ = đã làm; ½ = làm một phần (ghi phần thiếu); ✗ = chưa làm. Mình không tự cắt kế hoạch thay bạn.
 
   **Mục 3 — cách dựng**
@@ -718,7 +717,7 @@ còn lỗi nặng thì dừng ở `## Câu hỏi`.
 | 2 NẶNG — tiền lẻ vào ví / số dư ví / tiền thừa trên tờ in, tiền thừa màn cảm ơn không đọc | Hai đại lượng mới: `tien_le_vi` (mong = làm tròn khi tiền lẻ vào ví) và `tien_thua` (mong = làm tròn khi vãng lai chờ mã bill). `tuTo` đọc dòng "Tiền lẻ cộng vào ví", dòng "Tiền thừa +X — nhập mã…" (số nằm trong chữ), "Số dư ví sau đơn" − ví trước đơn → `vi_doi`. Màn cảm ơn đọc `tien_thua` (khai `tien_thua?`). Cú pháp khai báo mới `k?x` = bắt buộc khi trọng tài mong x ≠ 0 (số dư ví chỉ in khi có tiền lẻ vào ví: `vi_doi?tien_le_vi`) — thay hai chỗ bóc chuỗi lặp (lỗi nhẹ 8, phần cú pháp). Đột biến `VS-TO-IN-TIEN-LE-VI`, `VS-TO-IN-SO-DU-VI`, `VS-TO-IN-TIEN-THUA`, `VS-MAN-KHACH-TIEN-THUA`; ca K9 `vi_doi?tien_le_vi` (đỏ + K5) và ca đọc tờ in. Ô "MÃ NHẬN TIỀN THỪA +X" CHƯA đọc: chỉ in khi đơn không có ô điểm, mà luật khai báo hiện không nói được "bắt buộc khi có tiền thừa VÀ không điểm" → CHƯA KIỂM, thêm vào C2. |
 | 3 NẶNG — nơi dựng tay (thao tác sau bán, đơn tự chạy) không khai báo, số vắng bị bỏ qua | `so.js soKhaiBao`: nơi không có `_batBuoc` → MỌI số đã đặt là bắt buộc, vắng = "Thiếu số" (khoá theo đối tượng: mọi nơi dựng tay, không theo danh sách). Ca K12 (đỏ + K5); đột biến `BV-THIEU-SO-TU-DUNG-TAT` (BAI) và `BV-NHAP-MA-BO-TIEN-THUA` (xoá `tien_thua` khỏi câu trả lời nhập mã, NHANH). Ca cũ K2 "nơi không có đại lượng" đổi thành nơi không có KHOÁ (có khoá mà vắng → K12). |
 | 4 NẶNG — điểm trên bill trong App không đọc | `docApp`: bill trong App có dòng điểm (trước / hiện có / cộng) → `diem` = dòng cộng (vắng = 0); khai `diem` bắt buộc (đơn App luôn có khách). Đột biến `BV-BILL-APP-BO-DIEM` (bỏ mục điểm khỏi đường dẹt App). Ca K9 bApp đòi `diem`, `giam_tong`. |
-| 5 NẶNG — luật mềm App không xếp chồng (S307 báo oan) | `trong_tai.js tinhDonMem` LẶP "bỏ phần mềm tới khi hết chặn" qua hàm `boMem`, mỗi vòng dựng trên đơn ĐÃ bỏ (đóng luôn lỗi nhẹ 10). Ca T12 Giờ vàng + mã % + voucher % → 30.600, không chặn (tính tay 38.250 × 80%). Đột biến `VS-MEM-KHONG-XEP-CHONG` đưa ĐÚNG lỗi cũ trở lại (dựng trên đơn gốc). `VS-TT-MEM-GIU-CUOI` neo lại. Nền DAY đo lại ở mục kết quả dưới. |
+| 5 NẶNG — luật mềm App không xếp chồng (S307 báo oan) | `trong_tai.js tinhDonMem` LẶP "bỏ phần mềm tới khi hết chặn" qua hàm `boMem`, mỗi vòng dựng trên đơn ĐÃ bỏ (đóng luôn lỗi nhẹ 10). Ca T12 Giờ vàng + mã % + voucher % → 30.600, không chặn (tính tay 38.250 × 80%). Đột biến `VS-MEM-KHONG-XEP-CHONG` dựng bước bỏ trên đơn gốc rồi dừng sau một bước — gần lỗi cũ nhưng CHƯA y nguyên (lỗi cũ hai bước, ra `ma_phan_tram…`; đột biến ra `voucher_phan_tram…`); T12 vẫn bắt (soát vòng 4, L3). `VS-TT-MEM-GIU-CUOI` neo lại. Nền DAY đo lại ở mục kết quả dưới. |
 | 6 NHẸ — chữ sai | `dot_bien.py` đầu file: nền là P2–P4 có căn cứ + P15–P17 chờ chốt. C2: H2, H5, H6, H17–H18 ghi đúng phần đã đọc (vòng 3) và phần còn thiếu; D01 → ½ (vãng lai chỉ ở quầy tiền mặt; D04 có khách — trước ghi nhầm). Nền DAY phân loại ở mục kết quả. |
 | 7 NHẸ — chứng cứ đột biến in cặp không đổi; BAI cắt méo | `chay_mot`: BAI xét nguyên dòng (không tách cặp); NHANH / DAY in NGUYÊN dòng chứa cặp mới, ưu tiên cặp có số KHÁC trọng tài (`lech_tt`). |
 | 8 NHẸ — batBuoc là danh sách thứ hai | Giữ một bảng khai báo riêng (dễ đọc theo nơi), nhưng KHÔNG thể lệch im lặng: số đọc mà không khai = "Chưa khai báo" (ca K9 + `BV-KHAI-BAO-TAT`). Cú pháp `k?x` thay hai chỗ bóc chuỗi. |
@@ -742,7 +741,8 @@ còn lỗi nặng thì dừng ở `## Câu hỏi`.
     - 48 "Điểm cộng" (giỏ / báo giá cao hơn số cộng thật) → P17;
     - 12 dòng I20 của giả lập → P18;
     - 56 dòng chuỗi 1đ: Mã giảm 8 · Tổng giảm 8 · Tổng 8 · Thanh toán 7 · Còn lại 7 · Chuyển khoản 6 · Thực thu 6 · Ví đổi 2 · Làm tròn 1 · Tiền lẻ 1 · Trừ tài khoản 1 · Báo cáo tổng bán 1.
-      Mình soi hai đơn S054, S094 (rút gọn: một ly A, Kim Cương, mã 20% một món): giảm mã lệch 1đ vì giá ly sau hạng làm tròn khác → chờ C1 (đã ghi thêm vào C1).
+      Hai đơn S054, S094 (rút gọn: một ly A, Kim Cương, mã 20% một món): giảm mã lệch 1đ. [SỬA sau soát vòng 4 — L1:] đây là **P4** (có căn cứ), không phải C1 —
+      xem P19. Đếm lại tầng đầy đủ: 56 dòng chuỗi 1đ thuộc P4 (mình soi 2 đơn; nguyên nhân đọc ở code máy chủ, dưới).
   - **CHƯA KIỂM:** chưa tách từng dòng trong 298 dòng tiền món theo P3 / P4 / P15 / P16, và chưa soi hết 56 dòng chuỗi 1đ (chỉ soi 2 đơn).
 - Đột biến (bảng dưới): 103 tên · BẮT 102 · chiều ngược ĐÚNG 1 · SỐNG 0 · HỎNG 0 · LẠC 0. Có một tên LẠC ở lượt chạy hết vì mẫu sửa giữa chừng; chạy lại riêng thì BẮT.
 - Cỡ việc: `wc -l` lại ở commit này (mục Cỡ việc của C2 ghi số vòng sửa 2).
@@ -859,3 +859,230 @@ BẮT   VS-MOT-MON-CHON-LY-RE — ✗ S055 App · Mã giảm · tờ in quầy 7
 ĐÚNG  XN-MOT-MON-TANG-NHANH-KHONG-BAT — phải SỐNG, ra SỐNG: không có dòng lệch mới
 ```
 Tổng: 103 đột biến · BẮT 102 · chiều ngược ĐÚNG 1 · SỐNG 0 · HỎNG 0 · LẠC 0. `--liet-ke` → 103 đột biến · neo hỏng 0.
+
+## Soát độc lập vòng 4 — LẦN SOÁT CUỐI (`/ra-soat`, agent độc lập, HEAD e87bca8) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: năm lỗi nặng vòng 3 đã đóng thật. Mình chạy lại các đột biến dò của vòng 3 trên HEAD e87bca8 và lần này đều bị BẮT: TINH-THU-MA-GIAM, MAN-KHACH-TIEN-THUA, APP-BILL-BO-DIEM, cùng ba đột biến bài thử VS-KHAI-BAO-DIEU-KIEN-SAI-KHOA, VS-MEM-KHONG-XEP-CHONG, BV-THIEU-SO-TU-DUNG-TAT. Tầng nhanh mình chạy lại ra `43 đơn · 8765 phép · 80 chỗ hỏng · 16.3 s`, khớp trang_thai.
+
+Nhưng vòng 3 chỉ vá đúng các trường được nêu tên. KHOÁ 1 của vòng 3 chưa làm: khai báo ở mức câu trả lời thô, mọi trường số phải đọc hoặc ghi rõ "bỏ có chủ ý". Vì vậy cùng khuôn vẫn còn ở những nơi C2 ghi ✓. Mình dựng 7 đột biến mới vào code tiền thật, cả 7 SỐNG. Không có gì đụng server/ hay client/.
+
+TỪNG MỤC (1–8)
+1. K3 — bài thử có giá trị không
+   - thu_KHOPTIEN1 trên gốc: 0/1 (bang_chung_do.txt). Trên HEAD: 106/0.
+   - Vẫn còn xanh oan ở 3 nhóm nơi, xem N1–N3. Thí nghiệm ở /tmp/claude-0/s/477555499185/scratchpad/v4/thu4.py.
+   - Các phần mới của vòng 3 đều hoạt động, đã đọc code:
+     - `k?x`: so.js:45-48.
+     - Nơi dựng tay: so.js:57-64.
+     - `tuTo(dong, viTruoc)`: doc_noi.js:55-74.
+     - Vòng lặp luật mềm: trong_tai.js:214-228.
+     - `chay_mot` / `lech_tt`: dot_bien.py:224-256.
+2. K4 — đường song song. Mình đi hết các nơi mà màn / tờ in / App vẽ, so với số doc_noi đọc. Còn **10 trường bị bỏ ở nơi C2 ghi ✓**:
+   - giỏ quầy `dot[]` (1);
+   - tờ in và bill App: điểm trước, điểm hiện có (2 trường × 2 nơi);
+   - báo giá App `qua_chao_mung_dung_duoc` (1);
+   - đặt đơn App `tra_qua_chao_mung` (1);
+   - danh sách đơn App `giam`, `tra[]`, `da_tra` (3);
+   - chi tiết / danh sách đơn App `giao.phi` (1).
+   Thêm 3 chỗ C2 ghi ✗ / ½, ghi "chờ C2", không tính lỗi: ô "MÃ NHẬN TIỀN THỪA" (client hoaDon.js:302), danh sách giảm của màn khách, dòng `diem_doi` (chưa đơn nào đổi điểm lấy voucher — dung.js:85 phát voucher tay).
+3. K5 — chặn nhầm
+   - Tầng nhanh: 80 dòng, mình chạy lại và đọc từng dòng. Không dòng nào do luật mới báo oan.
+   - Tầng đầy đủ (day_v3.txt): 0 dòng "Thiếu số / Thiếu nơi / Chưa khai báo". S307 hết báo oan (dòng 350: trọng tài 55.675 = đơn đã ghi).
+   - Các luồng đi qua luật mới, đều không báo oan:
+     - `vi_doi?tien_le_vi`: trả ví không có tiền lẻ → không đòi (ca K9 [K5]); tiền lẻ vào ví → đòi (D03, D10, D26).
+     - Nơi dựng tay: D32, D33, D35, D37, D38, D30/31, D43.
+     - Bill App `diem`: có đơn App Giờ vàng 0 điểm (D09), không báo thiếu.
+     - `tien_thua?` màn cảm ơn: khách có TK lẻ vào ví → vắng, hợp lệ (D03).
+   - Phân loại 566 dòng khớp số mình đếm: 152 tiền mặt, 298 tiền món, 48 điểm, 12 I20, 56 chuỗi 1đ. Nhưng xếp 56 dòng chuỗi 1đ vào "chờ C1" là sai (L1).
+4. K1 — khẳng định không có căn cứ: L1, L2, L3. Các số 80 = 75 + 5, "37 / 43", S307 55.675, D45 lệch 8đ thì mình đã đối chiếu, đều đúng.
+5. Đường tiền: `git diff --stat ed6177c -- server client/src client/dist` RỖNG. kiem_tra_truoc_khi_giao.js chỉ +1 dòng, trong Phạm vi.
+6. P1: không sửa client/src, không cần build.
+7. Nghiệm thu: xem dòng NGHIỆM THU.
+8. Đơn giản: xem L4.
+
+LỖI TÌM ĐƯỢC:
+- **N1** · cong_cu/khop/doc_noi.js:104 · K4/K3 · NẶNG.
+  - Lỗi: giỏ quầy chỉ đọc `t.giam_dot`. Nhưng màn Bán hàng vẽ từng dòng "Ưu đãi <đợt> −X" từ `mayChu.dot[]`: BanHangMoi.jsx:633 → `dongUuDaiDot` (BanHang/tinh.js:113). `dot[]` do orders.js:1104 trả về.
+  - Thí nghiệm TINH-THU-DOT (cửa tinh-thu trả `dot[].so_tien + 1000`), chạy `--chi D10,D03,D05` → SỐNG.
+  - C2 H2 ghi "tinh-thu ✓". Kế hoạch H2 ghi "từng dòng giảm".
+  - Vì sao NẶNG: cùng khuôn lỗi 1 của vòng 3 — số tiền thu ngân nhìn thấy, xanh oan, ở nơi C2 ghi ✓.
+- **N2** · doc_noi.js:48 và :158-162 · K4/K3 · NẶNG.
+  - Lỗi: tờ in quầy và bill trong App in "Điểm trước" và "Điểm hiện có" (client hoaDon.js:290-293). Máy chủ dựng ở server/routes/hoaDon.js:68 (`truoc: truoc + doi`, `hien_co: truoc + cong`). Bộ kiểm chỉ đọc `diem_cong`; dòng diem_truoc / diem_co chỉ dùng để dò xem có mục điểm không.
+  - Thí nghiệm DIEM-HIEN-CO (`hien_co + 1`) và DIEM-TRUOC (`truoc + 1`), chạy `--chi D10,D03,D05` → cả hai SỐNG.
+  - C2 H6 ghi "liên khách ✓ (gồm điểm…)". C2 H17 ghi "hoa_don[] gồm điểm ✓".
+  - Số mong có sẵn mà không phải lấy từ máy chủ: điểm trước = `truoc.diem`, hiện có = `truoc.diem + tt.diem`.
+  - Vì sao NẶNG: điểm khách nhìn thấy, xanh oan, cùng khuôn "Số dư ví" mà vòng 3 đã xếp NẶNG.
+- **N3** · doc_noi.js:150-155 · K4/K3 · NẶNG.
+  - Lỗi: phía App chỉ đọc tong / giu_vi / con_lai (danh sách, đặt) và số giảm của báo giá. Bỏ các trường sau, dù bản đồ H17 / H18 (ban_do_so_tien.md:93-94) liệt kê:
+    - báo giá `qua_chao_mung_dung_duoc` (server/utils/donApp.js:314);
+    - đặt đơn `tra_qua_chao_mung` (:348);
+    - danh sách `giam` (:493, và `giamCuaThan` :485 — bản đồ đánh dấu TÍNH LẠI, đúng loại phiếu bảo phải canh);
+    - danh sách `tra[]` (:491) và `da_tra` (:541);
+    - chi tiết `giao.phi` (:532).
+  - Thí nghiệm, chạy `--chi D25,D05,D34`: APP-QUA-DUNG-DUOC, APP-DS-GIAM, APP-DS-TRA, APP-GIAO-PHI → cả 4 SỐNG.
+  - C2 H17–H18 ghi "báo giá, đặt, danh sách ✓".
+  - Vì sao NẶNG: tiền App vẽ cho khách, xanh oan, ở nơi C2 ghi ✓.
+- **L1** · trang_thai.md:745 và mục C1 ("Cùng câu (soát vòng 3)…") · K1 · NHẸ.
+  - Lỗi: 56 dòng chuỗi 1đ (S054, S094) bị xếp "chờ C1", và C1 ghi thêm câu hỏi "giá một ly = tiền dòng ÷ số ly" kèm "chưa đơn nào lệch ở đây". Cả ba ý đều sai:
+    - rút gọn là MỘT ly, nên phép "÷ số ly" không dính;
+    - đơn S054 / S094 có lệch thật, trái với "chưa đơn nào lệch";
+    - nguyên nhân thật: máy chủ lấy giá ly sau hạng làm tròn theo LY làm nền cho mã một món. uuDai.js:37 `B.gia[ma.mot_mon]` lấy từ :93 `Math.round(nen*(1-h/100))`: 38.250 × 85% = 32.512,5 → 32.513 → 20% = 6.503. Trọng tài: giảm hạng theo dòng 5.738 → 32.512 → 6.502.
+  - Đây là P4, chủ quán đã chốt ở Q2 (theo DÒNG, code theo LY là lệch thật). Như vậy là hỏi lại điều đã quyết (LUAT §8.2), và SUA-TIEN-1 có thể bỏ sót hậu quả "P4 làm lệch nền mã một món".
+  - Sửa: chuyển 56 dòng sang P4, bỏ câu bổ sung ở C1, thêm một dòng Phát hiện cho SUA-TIEN-1.
+  - Vì sao NHẸ: chỉ là chữ, dòng lệch vẫn đỏ đúng. Nhưng nó nằm trên đường câu hỏi tiền nên phải sửa trước khi chủ quán đọc.
+- **L2** · dot_bien.py:11 · K1 · NHẸ (sửa nốt lỗi 6 vòng 3).
+  - Lỗi: nền ghi "P2–P4 có căn cứ, P15–P17 chờ chốt", nhưng nền tầng đầy đủ còn 12 dòng I20 = P18 (trang_thai.md:743).
+  - Vì sao NHẸ: chỉ là chữ.
+- **L3** · trang_thai.md:721 · K1/K3 · NHẸ.
+  - Lỗi: ghi `VS-MEM-KHONG-XEP-CHONG` "đưa ĐÚNG lỗi cũ trở lại". Thật ra đột biến bỏ một bước rồi `break`, ra `chan: voucher_phan_tram_trong_gio_vang`. Lỗi cũ (hai bước, bước sau dựng trên đơn gốc) ra `chan: ma_phan_tram_trong_gio_vang`. Bài T12 vẫn bắt, nhưng chưa phải lỗi cũ y nguyên.
+  - Sửa: đột biến hai bước, cả hai dựng trên đơn gốc, hoặc đổi chữ cho đúng.
+  - Vì sao NHẸ: không làm bài xanh oan.
+- **L4** · so.js:45-48 · đơn giản / K3 · NHẸ.
+  - Lỗi: `k?x` không kiểm `x` là đại lượng có thật. Viết sai tên `x` → điều kiện không bao giờ bật, im lặng.
+  - Sửa gọn: `canCo` ném lỗi khi `dk` không có trong TEN.
+  - Vì sao NHẸ: hiện chưa có chỗ viết sai.
+  - Lỗi nhẹ 8 vòng 3 (`batBuoc` tách khỏi `docDon`) đã có phép canh "Chưa khai báo", chấp nhận. Nhưng chính bảng riêng đó che N1–N3: chỉ canh số đã chọn đọc. Khai bắt buộc / "?" ngay lúc đọc từ câu trả lời thô thì đóng được cả hai.
+
+NGHI NGỜ:
+- Danh sách đơn App: `tien_ve_da_cong_vi`, `hoan_vao_tai_khoan`, `hoan_ngoai` (donApp.js:544-548) không đọc. Đơn huỷ / hoàn phía App là ✗ trong C2 (D35) nên có thể chờ C2, nhưng C2 không ghi rõ.
+- Màn xong quầy: "còn X" sau trừ TK (ManKetThuc.jsx:56, `soDuSauDon` ở BanHang/tinh.js:40-41) không đọc. Kế hoạch H4 chỉ hứa total / change_amount nên chưa tính lỗi; bản đồ H4 có ghi nơi này.
+- thu_app_kh.md:17 ghi "26 file", trong khi don_co_dinh.js có 27 đơn có đường App. Chênh có thể vì D20 bị chặn; mình chưa chạy `--xuat` để kiểm.
+- Qua nửa đêm (D36, Giờ vàng 00:00–23:59): vẫn CHƯA KIỂM, như bên làm đã ghi.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: (4)
+- (1) Bản đồ: có (ban_do_so_tien.md).
+- (2) Trọng tài T1–T15, có phân số lẻ, mình chạy lại 106/0: có. Hàm chưa viết → chờ C2.
+- (3) Tầng nhanh đỏ đúng chỗ: có. 80 dòng = 37 có căn cứ + 43 chờ C1 / C4 / C5, mình chạy lại khớp.
+- (4) Đột biến mỗi đại lượng: THIẾU, không chờ câu nào. 7 đột biến SỐNG ở nơi C2 ghi ✓ (N1–N3): giảm đợt ở giỏ quầy, điểm trước / hiện có ở tờ in và bill App, quà ở báo giá App, giảm / đã trả ở danh sách App, phí giao ở chi tiết App. Phần đại lượng chưa có đơn → chờ C2.
+- (5) Tầng đầy đủ 500 đơn: có. 176,4 s; VS-MOT-MON-CHON-LY-RE chỉ tầng đầy đủ bắt, kèm chiều ngược XN đúng.
+- (6) K5: có. S307 hết báo oan, luật mới không sinh dòng oan. 56 dòng 1đ có căn cứ (P4), chỉ bị dán nhãn sai (L1).
+- (7) Không đổi hành vi tiền: có (diff rỗng).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test, `--day-du`, tu_chay/cong.js, tầng đầy đủ, hay dot_bien hàng loạt (theo lệnh). Chỉ chạy tầng nhanh trọn, 3 đột biến bài thử theo tên, và 10 đột biến dò trên tập `--chi` nhỏ.
+- Không xem được kho App KH, nên không biết App có thật vẽ `giam` / `tra[]` / `qua_chao_mung_dung_duoc` hay không. Mình dựa vào chú thích code (donApp.js:477 "tóm tắt đơn cho Lịch sử đơn") và bản đồ H17–H18.
+- Không soát 331 trích dẫn của bản đồ.
+- Nháp: /tmp/claude-0/s/477555499185/scratchpad/v4/thu4.py. Bản sao đột biến đã tự xoá.
+
+BÀI HỌC:
+- KHOÁ (đầu vào bước 11): làm hẳn KHOÁ 1 vòng 3. Mỗi nơi có danh sách TRẮNG trường số của câu trả lời thô (tinh-thu, /hoa-don, hoa_don[] theo `loai`, báo giá, POST /don, GET /don, /don/:ma) kèm "bỏ có chủ ý". Trường số mới hoặc chưa phân loại → ✗. Kèm đột biến TINH-THU-DOT, DIEM-HIEN-CO, DIEM-TRUOC, APP-QUA-DUNG-DUOC, APP-DS-GIAM, APP-DS-TRA, APP-GIAO-PHI.
+- NGUYÊN TẮC (K4): sửa lỗi "nơi X bỏ trường Y" bằng cách thêm đúng trường Y là vá theo danh sách người soát nêu. Phải quét theo ĐỐI TƯỢNG (mọi trường của mọi nơi C2 ghi ✓) trước khi ghi ✓. Ba vòng liền đều lộ thêm trường bỏ sót, cùng khuôn.
+- NGUYÊN TẮC (K1): xếp một dòng lệch vào câu hỏi Cn thì phải tính lại bằng tay đúng đơn rút gọn, và đọc hàm máy chủ trước khi ghi nguyên nhân. L1 đoán theo cơ chế của trọng tài, không theo code máy chủ, nên đưa lại cho chủ quán một câu Q2 đã trả lời.
+- Thông tin bộ nhớ: không có gì từ bộ nhớ được dùng trong báo cáo này.
+```
+
+## Sau lần soát cuối — sửa chữ L1–L3, rồi DỪNG (LUAT §6.5, skill bước 8)
+Đã hết 3 vòng sửa. Lần soát cuối còn **3 lỗi NẶNG** (N1–N3: số tiền / điểm màn hình, tờ in, App vẽ mà bộ kiểm chưa đọc → xanh oan). Theo LUAT §6.5, còn lỗi
+tiền / điểm thì KHÔNG làm vòng sửa 4: dừng, ghi câu hỏi C6. Chỉ sửa CHỮ của ba lỗi nhẹ để bạn không đọc nhầm (không đổi code `cong_cu/`):
+- **L1** — đã sửa C1 (bỏ câu bổ sung sai), mục kết quả vòng sửa 3 (56 dòng chuỗi 1đ → P4), thêm Phát hiện P19 dưới. Mình đọc lại code máy chủ trong lượt này:
+  `server/utils/uuDai.js:93` `gia[i] = coH ? Math.round(nen * (1 - h / 100)) : dot[i]` (giá ly sau hạng làm tròn theo LY) và `uuDai.js:37`
+  `const gia = B.gia[ma.mot_mon] ?? …` (mã một món lấy giá đó làm nền).
+- **L2** — đầu `dot_bien.py`: nền ghi thêm P18.
+- **L3** — mô tả `VS-MEM-KHONG-XEP-CHONG` ở bảng vòng sửa 3 ghi đúng là "gần lỗi cũ, chưa y nguyên".
+- **L4** (`k?x` không kiểm tên đại lượng) — KHÔNG sửa: là code; gộp vào C6 (danh sách trắng làm lại phần khai báo).
+
+### Phát hiện lượt 3
+- **P19 (thuộc P4 — có căn cứ, cho SUA-TIEN-1):** P4 (máy chủ làm tròn giảm hạng theo LY, Q2 chốt theo DÒNG) còn làm lệch **nền của mã một món**. Ví dụ ly A
+  38.250đ, Kim Cương 15%, mã 20% một món: máy chủ giá ly 32.513 → mã 6.503; trọng tài giảm hạng 5.738 → 32.512 → mã 6.502. Kéo theo chuỗi 1đ: tổng giảm, tổng,
+  thanh toán, còn lại, chuyển khoản, thực thu (56 dòng tầng đầy đủ, vd S054, S094). SUA-TIEN-1 sửa P4 thì phải kiểm cả mã một món.
+
+## Câu hỏi (lượt 3 — sau lần soát cuối)
+- **C6 (CHẶN) — bộ kiểm còn bỏ sót số ở nơi đã ghi ✓; làm ở đâu?**
+  - **Việc này là gì:** qua 4 lần soát, mỗi lần người soát lại tìm thêm vài số mà màn / tờ in / App vẽ nhưng bộ kiểm chưa đọc. Lần cuối còn:
+    giảm từng đợt ở giỏ quầy; "Điểm trước" và "Điểm hiện có" trên tờ in và bill App; phần quà chào mừng ở báo giá / đặt đơn App; giảm, đã trả, phí giao ở
+    danh sách / chi tiết đơn App. Máy chủ hiện vẫn đúng (không thấy lệch tiền mới); vấn đề là nếu sau này các số đó sai thì bộ kiểm không báo.
+  - **Vì sao mình không tự sửa tiếp:** luật cho tối đa 3 vòng sửa (đã dùng hết). Mỗi vòng chỉ vá đúng các số người soát nêu tên, nên lần sau lại lộ số khác.
+    Cách chắc là đổi CÁCH khai báo: mỗi nơi giữ một danh sách trắng MỌI trường số của câu trả lời thô (tinh-thu, /hoa-don, từng dòng bill theo khoá, báo giá,
+    đặt đơn, danh sách đơn, chi tiết đơn App), mỗi trường phải được đọc hoặc ghi "bỏ có chủ ý"; trường mới chưa xếp → báo hỏng. Kèm 7 đột biến người soát đã
+    dựng. Đây là một phần việc mới cỡ vài trăm dòng, không phải sửa nhỏ.
+  - **Đề xuất của mình:** gộp vào **KHOP-TIEN-2** (cùng phiếu với phần kế hoạch còn thiếu ở C2), làm danh sách trắng TRƯỚC, rồi mới thêm đơn / nơi mới.
+    KHOP-TIEN-1 giữ như hiện tại: phần đã có chạy đúng, bắt được 102 / 103 đột biến, chỉ ra 37 dòng lệch thật có căn cứ.
+  - **Bạn cần làm:** trả lời một dòng, ví dụ "C6 đồng ý KHOP-TIEN-2", hoặc "C6: làm tiếp trong KHOP-TIEN-1 (vòng sửa 4)".
+- C1–C5 ở `## Câu hỏi (lượt 2)` vẫn chờ (C2 và C6 chặn; C1, C3, C4, C5 không chặn).
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHOP-TIEN-1 — bộ kiểm "một số tiền mọi nơi" (POS ↔ App KH) chạy giả lập
+ĐÃ SỬA:      chỉ code mới trong Phạm vi, server/ client/ KHÔNG đổi (git diff ed6177c -- server client/src client/dist rỗng):
+             cong_cu/khop/ — trong_tai.js (trọng tài tính tay theo sổ QĐ, 7 luật chép từ code ghi ở đầu file), so.js (so + khai báo nơi / số),
+             doc_noi.js (đọc mọi nơi: giỏ, phiên, màn khách, đơn, hoá đơn, tờ in, sổ ví / điểm, báo cáo + Thực thu, 5 nơi App), dung.js, dat.js,
+             don_co_dinh.js (43 đơn tầng nhanh + thao tác sau bán), sinh.js (tầng đầy đủ 500 đơn), chay.js, xuat_mau_app.js + thu_app_kh.md (gói mẫu App),
+             khoa_gia.js; cong_cu/thu_KHOPTIEN1.js (106 ca); kiem_tra_truoc_khi_giao.js +1 dòng đăng ký; viec/KHOP-TIEN-1/dot_bien.py (103 đột biến).
+BÀI THỬ:     trên gốc ed6177c → ĐỎ "chưa có cong_cu/khop/" (0 đạt · 1 hỏng); trên HEAD → 106 đạt · 0 hỏng (bang_chung_do.txt, SỐ CA 106).
+             Tầng nhanh 43 đơn · 8765 phép · 80 dòng (37 có căn cứ P2/P3/P4 · 43 chờ chốt P15/P16/P17). Tầng đầy đủ 500 đơn · 87937 phép · 566 dòng · 176,4 s.
+             Đột biến 103: BẮT 102 · chiều ngược ĐÚNG 1 · SỐNG 0 (đối chứng mỗi nhóm hai lần bằng nhau).
+ĐÃ RÀ K4:    mọi nơi đọc số của một đơn: grep khoá tờ in (client hoaDon.js khoa:), trường tinh-thu / manKhach / dongHoaDon / donApp; 4 lần soát độc lập —
+             lần cuối còn 10 trường chưa đọc (C6). KHÔNG đổi: mọi code tiền, mọi bài thử cũ, hợp đồng /api/kh, giả lập (cong_cu/gia_lap không sửa).
+CHƯA KIỂM:   10 trường C6 (đợt từng dòng giỏ quầy, điểm trước / hiện có tờ in + bill App, quà App, giảm / đã trả / phí giao App) — xanh oan nếu sai;
+             ô "MÃ NHẬN TIỀN THỪA"; voucher gõ ở ô mã (đơn cũ); chạy vắt qua nửa đêm; 298 dòng tiền món tầng đầy đủ chưa tách từng loại P3/P4/P15/P16;
+             mọi phần kế hoạch ✗ / ½ ở C2; App KH thật có vẽ các trường đó không (kho App KH không xem được); 3 bài npm test đỏ do kho nông (Phát hiện lượt 1).
+GIT:         xem dòng log ở cuối mục này (commit cuối của lượt).
+BÀI HỌC:     KHOÁ 6 · NGUYÊN TẮC 7 · BỎ 3 — chi tiết ở ## Bài học dưới.
+```
+
+## Nghiệm thu — đếm từng mục
+1. Bản đồ số tiền đủ: CÓ — `viec/KHOP-TIEN-1/ban_do_so_tien.md`.
+2. Trọng tài tự thử ≥ 1 ca mỗi luật, có ca phân số lẻ: CÓ — ca T1–T15 trong `thu_KHOPTIEN1.js` (106 đạt). Luật chưa viết (đền, làm lại, nạp, gift, thẻ, kênh, hộ…) → chờ C2.
+3. Tầng nhanh xanh hoặc chỉ đỏ ở lệch thật: CÓ — 80 dòng, mỗi dòng xếp vào P2/P3/P4 (có căn cứ, Phát hiện) hoặc P15/P16/P17 (chờ C1/C4/C5); không nới phép nào.
+4. ≥ 1 đột biến mỗi đại lượng trong CODE, bắt đúng câu, có đối chứng, chạy theo tên: MỘT PHẦN — 103 đột biến, 102 BẮT; THIẾU cho 10 trường C6 (chờ C6) và
+   đại lượng chưa có đơn (chờ C2).
+5. Tầng đầy đủ 500 đơn, hạt cố định, đo giờ, bắt đột biến tổ hợp hiếm: CÓ — 176,4 s; `VS-MOT-MON-CHON-LY-RE` chỉ tầng đầy đủ bắt + `XN-…-KHONG-BAT` chiều ngược đúng.
+6. Ca K5: CÓ — ca [K5] trong bài thử; tầng nhanh / đầy đủ không có dòng báo oan (S307 đã hết). Dữ liệu cũ ví mẹ / chờ thu → chờ C2.
+7. `git diff origin/main -- server/ client/src/` rỗng: CÓ (so với gốc phiếu ed6177c, rỗng).
+→ Chưa đạt trọn: mục 4 chờ C6 + C2.
+
+
+## Bài học (bước 11)
+Sự cố gom từ việc này. Người gác chặn theo nhật ký `.tu_chay_nhat_ky.jsonl`: B-PHANTICH 14, CC-LA 6, B-CHUONGTRINH 6, GIT-LENH 3, B-CD-VITRI 3, B-BIMAT-CHU 3, SED-I 1, GIT-TUYCHON 1, B-MANOI 1, AWK-GHI 1. Cộng thêm lỗi do soát độc lập bắt.
+
+**KHOÁ (4)**
+1. **Bộ so im lặng bỏ qua nơi trả rỗng → xanh oan** (soát vòng 1 chứng minh bằng đột biến thật). Đã khoá trong Phạm vi:
+   - nơi / số BẮT BUỘC theo kênh (`so.js`, `doc_noi.js` `batBuoc`);
+   - ca K9;
+   - đột biến `BV-APP-CHI-TIET-RONG` và `BV-BAT-BUOC-TAT`.
+2. **Neo đột biến khớp 2 lần mà không ai biết tới lúc chạy.** Đã khoá: `dot_bien.py` `kiem_neo()` chạy ở `--liet-ke` và trước mọi lượt chạy.
+   - **Đề xuất ngoài Phạm vi:** đưa cùng phép vào khuôn `dot_bien.py` dùng chung (cổng A17 / A18 đọc tên đột biến, chưa đọc số lần khớp của neo), để mọi việc sau có sẵn.
+3. **Ca CHẶN coi mọi lỗi là chặn đúng.** Đã khoá: `MA_CHAN` + `chanDung` (4xx + đúng mã), ca K10, đột biến `VS-CHAN-BAT-KY-LOI`.
+4. **Sửa cây làm việc giữa lúc bộ đột biến đang chạy → kết quả lẫn** (mỗi đột biến chép `cong_cu/` lúc tới lượt, nên đối chứng và đột biến chạy trên hai bản code khác nhau). Lần này đã dừng lượt chạy và chạy lại.
+   - **Đề xuất ngoài Phạm vi** (khuôn `dot_bien.py` dùng chung): chép cây MỘT lần lúc bắt đầu, mọi bản sao nhân từ bản đó. Khi xong, so HEAD và `git status` với lúc bắt đầu; khác thì ghi "KẾT QUẢ KHÔNG DÙNG ĐƯỢC".
+
+**NGUYÊN TẮC (4)** — `KHUON_LOI.md` ngoài Phạm vi, đây là đề xuất cho chat soát:
+1. **K3 · trọng tài không lấy số từ câu trả lời của chính hệ đang kiểm.**
+   - Đã gây: mã bill lấy `he_so` máy chủ báo; D30 / D31 lấy `phien.tong` / `bao.tong`. Hệ số sai thì bộ kiểm không bao giờ đỏ.
+   - Dấu hiệu: số mong viết bằng `r.<trường>` của câu trả lời vừa nhận.
+   - Chặn: bộ kiểm tự cài đầu vào (Cài đặt) rồi tính tay. Luật mà sổ QĐ không nói, buộc chép từ code, thì ghi "CHÉP TỪ CODE — không độc lập" ngay tại hàm.
+2. **K3 · đột biến hằng số trên số cộng dồn đọc bằng hiệu "sau − trước" tự triệt tiêu.**
+   - Đã gây: `VS-THUC-THU-LECH` (+1 vào ô thực thu của ngày) SỐNG dù phép đúng.
+   - Chặn: đột biến vào công thức THEO ĐƠN (vd Đối soát quên cộng làm tròn), không cộng hằng số vào tổng.
+3. **K1 / K4 · kế hoạch chủ quán đã duyệt là hợp đồng.**
+   - Đã gây: bản nháp báo cáo ghi "đổi so với kế hoạch đều trong Phạm vi" trong khi bỏ cả loạt nơi và đơn (màn khách, Đối soát, ví mẹ, nạp / gift / thẻ, sàn, đền, làm lại, hai hộ…).
+   - Chặn: trước khi báo, đối chiếu từng dòng bảng của kế hoạch (đơn, nơi, đột biến). Mục nào bỏ thì liệt kê và hỏi, không gộp thành một câu.
+4. **K1 · lệch phụ thuộc một câu hỏi còn mở không gọi là "lệch thật".**
+   - Đã gây: 29 dòng P15 tính là lỗi, trong khi Q2 đúng với cả hai cách làm tròn.
+   - Chặn: mỗi dòng lệch xếp vào đúng một nhóm (có căn cứ / chờ chốt), đếm từng dòng.
+
+**BỎ (3)**
+- Công cụ bộ nhớ (`memory_list`) bị người gác chặn (CC-LA): do môi trường, không phải lỗi của việc. Làm tiếp không dùng bộ nhớ.
+- Ba bài đỏ do kho nông (`thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1`): đã ghi Phát hiện ở lượt 1, không đổi.
+- Lệnh shell bị chặn (B-PHANTICH: `$'…'`, ghép lệnh sau script; AWK-GHI; pgrep; `git -C`): mỗi lần đọc lý do rồi viết lệnh đơn giản. Luật người gác đã có, không thêm.
+
+**Bổ sung sau soát vòng 2–4 (gộp vào số đếm: KHOÁ 6 · NGUYÊN TẮC 7 · BỎ 3)**
+
+KHOÁ (thêm 2, đã làm trong Phạm vi):
+5. **Số đặt có điều kiện / nơi dựng tay bị bỏ qua im lặng.** Đã khoá: khai báo nơi / số (`so.js soKhaiBao`: "Chưa khai báo", `k?`, `k?x`), nơi dựng tay số
+   vắng = hỏng; ca K9, K12; đột biến `BV-KHAI-BAO-TAT`, `VS-KHAI-BAO-HOI-KHONG-BAT`, `VS-KHAI-BAO-DIEU-KIEN-SAI-KHOA`, `BV-THIEU-SO-TU-DUNG-TAT`.
+   **Còn thiếu (C6):** khai báo ở mức câu trả lời THÔ (danh sách trắng mọi trường số) — lỗ cùng khuôn vẫn còn 10 trường.
+6. **Đột biến tính BẮT oan khi dòng nền chỉ đổi chữ; chứng cứ in nơi không đổi.** Đã khoá: `dot_bien.py cap_so` (cặp đơn · đại lượng · nơi số) + `lech_tt`
+   (in nguyên dòng, cặp có số khác trọng tài trước); BAI xét nguyên dòng.
+
+NGUYÊN TẮC (thêm 3 — `KHUON_LOI.md` ngoài Phạm vi, đề xuất cho chat soát):
+5. **K4 · phủ theo ĐỐI TƯỢNG, không theo danh sách người soát nêu.** Đã gây: 3 vòng sửa liền, mỗi vòng vá đúng trường được nêu tên, vòng sau lộ trường khác
+   cùng khuôn (tiền thừa → điểm trước / hiện có → quà App…). Dấu hiệu: bảng vòng sửa chỉ có "thêm trường X". Chặn: trước khi ghi ✓ một nơi, liệt kê MỌI trường
+   số câu trả lời thô / mọi khoá dòng màn vẽ, mỗi trường đọc hoặc ghi "bỏ có chủ ý".
+6. **K3 · nền đối chứng phải phân loại từng dòng, kể cả tầng đầy đủ.** Đã gây: S307 (trọng tài sai — luật mềm không xếp chồng) nằm trong nền 558 dòng ba vòng
+   không ai thấy. Chặn: dòng nền nào không xếp được vào một Phát hiện có căn cứ / câu hỏi → coi là lỗi trọng tài, truy trước.
+7. **K1 · xếp dòng lệch vào câu hỏi phải đọc hàm MÁY CHỦ và tính tay đúng đơn rút gọn.** Đã gây: 56 dòng 1đ ghi "chờ C1" kèm câu hỏi mới, thật ra là P4 chủ quán
+   đã chốt (hỏi lại điều đã quyết — LUAT §8.2). Chặn: mỗi câu hỏi tiền kèm file:dòng hàm máy chủ đọc trong lượt + số tính tay.
+
+BỎ: giữ 3 mục trên (không thêm).
