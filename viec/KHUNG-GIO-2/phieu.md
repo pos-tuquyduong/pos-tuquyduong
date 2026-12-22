@@ -18,14 +18,17 @@
 
 ## Nghiệm thu
 - Bài thử khung (`node tu_chay/thu_cong.js` hoặc tương đương) đỏ trên gốc ở ca mới (trần / thông báo quá giờ) → xanh sau vá; đột biến đưa trần cũ / thông báo rỗng trở lại → bắt.
-- PR của việc này: job `cong-chay` XANH ngay lượt đầu, không chạy lại (ghi thời gian thật của từng lệnh trong log).
+- PR ĐẦU TIÊN sau khi gộp KHUNG-GIO-2 (và chủ quán chạy `bash tu_chay/cai_dat.sh`): job `cong-chay` XANH ngay lượt đầu, log có dòng thời gian từng lệnh + trần mới. PR của chính việc này vẫn bị chấm bằng cổng của main (`pull_request_target`) — A13 quá giờ thì chat chạy lại job như PR #258.
 - Không đổi kết quả đạt / hỏng của bất kỳ bài nào.
 
 ## Phạm vi
 - viec/KHUNG-GIO-2/**
-- tu_chay/cong.js, tu_chay/thu_cong.js, tu_chay/cong_github.yml, tu_chay/THIET_KE.md
+- tu_chay/cong.js
+- tu_chay/thu_cong.js
+- tu_chay/cong_github.yml
+- tu_chay/THIET_KE.md
+- kiem_tra_truoc_khi_giao.js
 - .github/workflows/cong.yml
-- package.json / kiem_tra_truoc_khi_giao.js (CHỈ nếu bước 2 chọn bỏ chạy trùng, và không bớt phép kiểm nào — K8)
 
 ## Ngân sách
 ~30–80 dòng.
@@ -39,3 +42,8 @@ không
 ## Cấm
 - KHÔNG bớt / tắt bài thử nào để chạy nhanh hơn (K8). KHÔNG sửa code `server/`, `client/`.
 - Chỉ push `git push -u origin viec/KHUNG-GIO-2`. Không đụng `main`, không merge, không tạo PR.
+
+## Chat sửa phiếu 22.12 (trả lời Câu hỏi 2fbdc769)
+- Câu 1: Phạm vi viết lại mỗi file một dòng (lỗi soạn phiếu của chat — `phamViTuChu` lấy chữ đầu mỗi dòng). `package.json` bỏ (máy báo không cần); `kiem_tra_truoc_khi_giao.js` được sửa ĐÚNG hai chỗ máy nêu: thêm phép khoá "`--day-du` chỉ THÊM phép" + nâng `NGUONG_THU_CONG_DON_VI` 142 → 145 do thêm 3 đơn vị ca (không bớt phép nào — K8).
+- Câu 2: đồng ý đổi nghiệm thu như đề xuất (đã sửa mục Nghiệm thu).
+- Phát hiện `thu_gia_lap.js` 94,1 s sát mốc 96 s: không nới — chat báo chủ quán.
