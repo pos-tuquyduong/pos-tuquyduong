@@ -8,6 +8,7 @@
  *    node cong_cu/khop/chay.js --chi D07          chỉ một / vài đơn (chuỗi con của mã)
  *    node cong_cu/khop/chay.js --so 500 --hat 7   tầng đầy đủ — 500 đơn sinh ngẫu nhiên có hạt (sinh.js), lệch thì thu nhỏ đơn
  *    thêm --may-chu <thư mục server>               chạy trên bản sao (đột biến — viec/KHOP-TIEN-1/dot_bien.py)
+ *    node cong_cu/khop/chay.js --chon '<bộ chọn>'   chạy lại MỘT đơn rút gọn (dòng "↳ rút gọn" in bộ chọn)
  *    thêm --soi                                    in mọi số đọc được + số trọng tài của từng lần đặt (tra một dòng lệch)
  *
  *  AN TOÀN: nạp cong_cu/tu_thu/chay.js — khoá mạng (chỉ 127.0.0.1) + phép A1 của giả lập (thấy biến môi trường máy thật → từ chối, thoát 3);
@@ -63,7 +64,10 @@ async function chayMot(K, doc, don, kenh) {
   }
   try {
     const tra = traTrongTai(kenh, don);
-    const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTrongTai(K, don, kh), ma: u.tt?.ma || null, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
+    const dongTT = dongTrongTai(K, don, kh);
+    const maTT = u.tt?.ma && typeof u.tt.ma.mot_mon === 'string'   // mã một món: mọi dòng ly của món đó là ứng viên
+      ? { ...u.tt.ma, mot_mon: dongTT.map((d, i) => (d.mon === u.tt.ma.mot_mon ? i : -1)).filter((i) => i >= 0) } : u.tt?.ma || null;
+    const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTT, ma: maTT, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
       khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
     const truoc = await doc.chup(kh);
     const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay })
@@ -112,6 +116,9 @@ async function tongNgay(K, ngay) {
   return r;
 }
 
+const { dongTong, daiLuong } = require('./so.js');
+const RUT_GON_TOI_DA = 5;   // tầng đầy đủ: rút gọn tối đa 5 loại lệch khác nhau (mỗi lần thử là một đơn thật)
+
 async function chay() {
   const m = await dungMay();
   let phep = 0;
@@ -122,14 +129,20 @@ async function chay() {
     const doc = require('./doc_noi.js').taoDoc(K);
     const chi = thamSo('--chi', null);
     const soNgauNhien = thamSo('--so', null);
-    const ds = soNgauNhien ? require('./sinh.js').sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : require('./don_co_dinh.js').DON;
+    const chon = thamSo('--chon', null);
+    const ds = chon ? [require('./sinh.js').dungDon('RG', JSON.parse(chon))]
+      : soNgauNhien ? require('./sinh.js').sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : require('./don_co_dinh.js').DON;
     let soDon = 0;
     const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0 };
+    const daRut = new Set();
+    const canRut = [];   // rút gọn chạy SAU phép tổng ngày — đơn thử của rút gọn không lẫn vào D45
     for (const don of ds) {
       if (chi && !chi.split(',').some((c) => don.ma.includes(c))) continue;
       soDon++;
       for (const kenh of don.kenh === 'ca_hai' ? ['quay', 'app'] : [don.kenh]) {
         const r = await chayMot(K, doc, don, kenh);
+        const loai = r.hong.map(daiLuong).find((l) => !daRut.has(l));
+        if (don.chon && !chon && loai && daRut.size < RUT_GON_TOI_DA) { daRut.add(loai); canRut.push({ don, kenh, loai }); }
         if (r.boQua) viet(`· ${r.boQua}`);
         ngay.tong += r.tong_giu || 0;
         ngay.so += r.so_giu || 0;
@@ -143,11 +156,16 @@ async function chay() {
     phep += cuoi.phep;
     hong.push(...cuoi.hong);
     for (const h of cuoi.hong) viet(h);
-    viet(`Khớp tiền: ${soDon} đơn · ${phep} phép · ${hong.length} chỗ hỏng · ${((Date.now() - bd) / 1000).toFixed(1)} s`);
+    for (const { don, kenh, loai } of canRut) {   // tầng đầy đủ: rút gọn về bản nhỏ nhất còn lệch CÙNG đại lượng
+      const nho = await require('./sinh.js').rutGon({ ...don.chon, kenh }, async (d) => (await chayMot(K, doc, d, kenh)).hong.some((h) => daiLuong(h) === loai));
+      viet(`  ↳ rút gọn ${don.ma} · ${loai}: ${JSON.stringify(nho)}`);
+    }
+    const soHong = hong.filter((h) => h.startsWith('✗')).length;
+    viet(dongTong(soDon, phep, soHong, (Date.now() - bd) / 1000));
+    return soHong ? 1 : 0;
   } finally {
     try { fs.rmSync(m.thuMuc, { recursive: true, force: true }); } catch { /* kho tạm */ }
   }
-  return hong.length ? 1 : 0;
 }
 
 if (require.main === module) {

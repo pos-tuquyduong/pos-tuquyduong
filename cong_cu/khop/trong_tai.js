@@ -65,14 +65,21 @@ function giaCacDong(dong) {
   });
 }
 
+/** Mã một món: dòng LY (không topping) giá gốc một ly CAO NHẤT trong các dòng đủ điều kiện, bằng nhau lấy dòng đầu (luật quầy có sẵn —
+ *  utils/itemScopeDiscount.js findEligibleItemForGroup). `ds` = chỉ số dòng đủ điều kiện (một số = một dòng). */
+function dongMotMon(ds, dong) {
+  return [].concat(ds).filter((i) => dong[i].loai === 'mon').reduce((tot, i) => (tot == null || dong[i].gia > dong[tot].gia ? i : tot), null);
+}
+
 /** QĐ 95-96 + 239-240 + 363: mã giảm chung trên tiền MÓN THƯỜNG còn lại (sau Giờ vàng / đợt / hạng — QĐ 492 "Mã / voucher tính tiếp trên giá sau
  *  đợt"). Mã một món: trên giá MỘT ly đã giảm của dòng đó (QĐ 364 "giảm 1 món chỉ tính ly"). Trả số tiền mã giảm, ≤ phần còn lại. */
 function tienMa(ma, dong, cacDong, coHang) {
   const con = dong.reduce((s, d, i) => s + (laMonThuong(d) ? cacDong(coHang)[i].cuoi : 0), 0);
   let g;
   if (ma.mot_mon != null) {
-    const r = cacDong(coHang)[ma.mot_mon];
-    const motLy = Math.round(r.cuoi / dong[ma.mot_mon].sl);
+    const i = dongMotMon(ma.mot_mon, dong);
+    const r = cacDong(coHang)[i];
+    const motLy = Math.round(r.cuoi / dong[i].sl);
     g = ma.loai === 'percent' ? pt(motLy, ma.gia_tri) : Math.min(ma.gia_tri, motLy);
   } else if (ma.loai === 'percent') {
     g = pt(con, ma.gia_tri);
@@ -158,6 +165,7 @@ function diemDon({ cac, dong, tong, phiKhach, quaDung, per, flash }) {
 function tinhDon(don) {
   const { dong, ma = null, vouchers = [], giao = null, khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
   const tamTinh = dong.reduce((s, d) => s + d.gia * d.sl, 0);
+  if (ma && ma.mot_mon != null && dongMotMon(ma.mot_mon, dong) == null) return { chan: 'ma_khong_co_mon' };   // quầy: 400 MA_KHONG_CO_MON
   const chon = chonMaHayHang(dong, ma);
   const cac = chon.cac;
   const flash = cac.some((r) => r.flash);
@@ -190,9 +198,10 @@ function tinhDon(don) {
 }
 
 /** App (báo giá + đặt) xét voucher MỀM: voucher luật chặn bị bỏ ra, đơn vẫn đặt với phần còn lại (quầy: chặn cả đơn). Bỏ % trong Giờ vàng; hai voucher %
- *  → giữ cái đầu. Trả kết quả tinhDon của đơn sau khi bỏ. */
+ *  → giữ cái đầu; mã giảm không áp được thì bỏ mã. Trả kết quả tinhDon của đơn sau khi bỏ. */
 function tinhDonMem(don) {
   let kq = tinhDon(don);
+  if (kq.chan === 'ma_khong_co_mon' || kq.chan === 'ma_phan_tram_trong_gio_vang') kq = tinhDon({ ...don, ma: null });   // mã hỏng: báo ma_giam_loi, đặt không mã
   if (kq.chan === 'voucher_phan_tram_trong_gio_vang') kq = tinhDon({ ...don, vouchers: don.vouchers.filter((v) => v.ship || v.loai !== 'percent') });
   else if (kq.chan === 'hai_voucher_phan_tram') {
     const dau = don.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');

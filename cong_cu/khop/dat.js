@@ -31,7 +31,11 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
     const r = await goi('chu', 'POST', '/orders', { ...don, payment_method: 'cash', cash_amount: tinh.total, cash_received: khachDua });
     return r.status === 200 ? { ok: true, id: r.order.id, tinh, chot: r, khach_dua: khachDua } : { ok: false, loi: r, tinh };
   }
-  const p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
+  let p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
+  if (p.code === 'CACH_KHONG_KHOP' && tra.tru_vi) {   // tài khoản đủ trả cả đơn → màn chuyển sang "trả đủ bằng tài khoản" (máy chủ đòi đúng vậy)
+    tra = { ...tra, cach: 'tai_khoan' };
+    p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: 'tai_khoan', don, tru_tai_khoan: true, pin: PIN });
+  }
   if (p.status !== 200) return { ok: false, loi: p, tinh };
   const ph = p.phien;
   if (tra.truocChot && !(await tra.truocChot(K, ph))) return { ok: false, boQua: true, tinh };   // ca không dựng được lúc này (vd vừa qua nửa đêm)
@@ -60,12 +64,18 @@ async function datApp(K, gio, kh, { ma = null, vouchers = [], tra, khoa = null, 
   const than = () => ({ ...gioApp, khoa_gui: khoa || `khop-${kh.id}-${++K.so}-${Date.now().toString(36)}`, cach_tra: tra.cach_tra, tong_da_xem: bao.tong,
     ...(tra.cach_tra !== 'qr' ? { pin: PIN } : {}) });
   let lanDau = null;
+  const datMot = async () => {
+    const d = await K.m.goiKh(kh.tk, 'POST', '/don', than());
+    if (d.code !== 'CACH_KHONG_KHOP' || tra.cach_tra !== 'vi_qr') return d;
+    tra = { ...tra, cach_tra: 'vi' };   // ví đủ trả cả đơn → App chỉ cho "trả bằng ví"
+    return K.m.goiKh(kh.tk, 'POST', '/don', than());
+  };
   if (tra.truocDat) {   // giá đổi giữa báo giá và đặt: máy chủ phải từ chối (409 GIA_DA_DOI), App báo giá lại rồi đặt
     await tra.truocDat(K);
-    lanDau = await K.m.goiKh(kh.tk, 'POST', '/don', than());
+    lanDau = await datMot();
     bao = await K.m.goiKh(kh.tk, 'POST', '/gio/bao-gia', gioApp);
   }
-  const dat = await K.m.goiKh(kh.tk, 'POST', '/don', than());
+  const dat = await datMot();
   if (dat.status !== 200) return { ok: false, loi: dat, bao, lanDau };
   if (dat.con_lai > 0) {
     const ph = await K.db.queryOne('SELECT p.* FROM pos_phien_thanh_toan p JOIN pos_don_app d ON d.phien_id = p.id WHERE d.ma = ?', [dat.ma_don]);

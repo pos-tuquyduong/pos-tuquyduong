@@ -21,7 +21,7 @@ const voiMa = (o, dungChung = true) => async (K) => {
   const loai = o.mot_mon ? 'item' : o.loai;
   await caiChung(loai, dungChung ? '1' : '0')(K);
   const code = await K.ma(o);
-  return { ma: code, tt: { ma: { loai: o.loai, gia_tri: o.gia_tri, tran: o.tran || 0, mot_mon: o.mot_mon != null ? 0 : null, dung_chung: dungChung } } };
+  return { ma: code, tt: { ma: { loai: o.loai, gia_tri: o.gia_tri, tran: o.tran || 0, mot_mon: o.mot_mon || null, dung_chung: dungChung } } };   // mot_mon = mã món; chay.js đổi ra chỉ số dòng
 };
 const traChung = async (K) => { for (const l of ['percent', 'fixed', 'item']) await caiChung(l, '1')(K); };
 
@@ -277,7 +277,7 @@ function dongTrongTai(K, don, kh) {
   const out = [];
   for (const g of don.gio) {
     const gia = g.co === 'lon' ? GIA[`${g.mon}_L`] : GIA[g.mon];
-    out.push({ gia, sl: g.sl, loai: 'mon', h: h(g.mon), he_so: K.heSoMau[g.mon] ?? 1, gv: mucGv(g.mon), dot: (don.dot && don.dot[g.mon]) || null });
+    out.push({ mon: g.mon, gia, sl: g.sl, loai: 'mon', h: h(g.mon), he_so: K.heSoMau[g.mon] ?? 1, gv: mucGv(g.mon), dot: (don.dot && don.dot[g.mon]) || null });
     for (const t of g.topping || []) out.push({ gia: GIA[t.mon], sl: t.phan * g.sl, loai: 'topping', h: h(t.mon), he_so: K.heSoMau[t.mon] ?? 1, gv: mucGv(t.mon), dot: null });
   }
   return out;
@@ -295,4 +295,4 @@ function traTrongTai(kenh, don) {
   return c === 'vi' ? { cach: 'tai_khoan', tru_vi: true } : { cach: 'ck', tru_vi: c === 'vi_qr' };
 }
 
-module.exports = { DON, dongTrongTai, traTrongTai, tatHet };
+module.exports = { DON, dongTrongTai, traTrongTai, tatHet, traChung, voiMa, voiVoucher };

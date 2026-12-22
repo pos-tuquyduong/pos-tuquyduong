@@ -41,4 +41,9 @@ function soMong(nhan, noi, m) {
   return { phep, hong };
 }
 
-module.exports = { soDon, soMong, mong, TEN, donVi };
+/** Dòng tổng — kiem_tra_truoc_khi_giao.js đọc mẫu `<n> phép · <k> chỗ hỏng`. */
+const dongTong = (soDon, phep, soHong, giay) => `Khớp tiền: ${soDon} đơn · ${phep} phép · ${soHong} chỗ hỏng · ${giay.toFixed(1)} s`;
+/** Đại lượng của một dòng lệch ("✗ D07 quầy · Tổng phải trả · …" → "Tổng phải trả") — rút gọn giữ ĐÚNG loại lệch, không trôi sang lệch khác. */
+const daiLuong = (dong) => String(dong).split(' · ')[1] || '';
+
+module.exports = { soDon, soMong, mong, TEN, donVi, dongTong, daiLuong };
