@@ -326,7 +326,9 @@ function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set(), tranA13 = TRA
     if (coCode && !mien && !doHopLe) doLy('A12', 'đổi code mà không có bài thử nào ĐỎ hợp lệ trên code gốc');
     // A13 — lệnh kiểm của cấu hình bản main, chạy trên code PR. KHUNG-GIO-2: `X --day-du` chạy lại TOÀN BỘ `X` rồi thêm phần chậm
     // (kiem_tra_truoc_khi_giao.js khoá: --day-du chỉ THÊM phép) → lệnh bài thử mà cấu hình có bản `--day-du` của nó thì không chạy trùng.
-    for (const l of [...CH.lenh_bai_thu.filter((x) => !CH.lenh_kiem_day_du.includes(`${x === 'npm test' ? goiTest : x} --day-du`)), ...CH.lenh_kiem_day_du]) {
+    const trung = (x) => CH.lenh_kiem_day_du.includes(`${x === 'npm test' ? goiTest : x} --day-du`);
+    for (const x of CH.lenh_bai_thu.filter(trung)) ghi.push(`A13 bỏ chạy trùng \`${x}\` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ`);
+    for (const l of [...CH.lenh_bai_thu.filter((x) => !trung(x)), ...CH.lenh_kiem_day_du]) {
       const t0 = Date.now();
       const r = chayLenh('bash', ['-c', l], { cwd: thuMuc, timeout: tranA13 * 1000 });
       ghi.push(`A13 \`${l}\`: ${Math.round((Date.now() - t0) / 1000)} s / trần ${tranA13} s`);
