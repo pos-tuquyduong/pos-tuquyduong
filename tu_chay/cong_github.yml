@@ -3,7 +3,7 @@
 # pull_request_target: GitHub chạy bản workflow trên main → PR không tự sửa được cổng của chính nó.
 # Job `cong` KHÔNG chạy code PR: phạm vi, file cấm, .github/, phiếu, bản cài khớp nguồn của head, hook người gác
 # (so cấu trúc với muc_gac) + deny .claude/ .github/. Job `cong-chay` chạy code PR: settings.json đúng từng byte kết quả
-# cai_dat.js, bài thử đỏ trên gốc / xanh trên PR, --day-du (bao trùm npm test — KHUNG-GIO-2), mỗi lệnh trần 1800 s (cong.js).
+# cai_dat.js, bài thử đỏ trên gốc / xanh trên PR, --day-du (bao trùm npm test — KHUNG-GIO-2), mỗi lệnh trần TRAN_LENH_A13_GIAY (cong.js).
 # Ruleset khoa-main đòi cả hai check. Không job nào có `if:` — job bị bỏ qua thì GitHub tính là đạt.
 name: Cong PR
 on:
