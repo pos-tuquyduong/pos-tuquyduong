@@ -81,16 +81,35 @@ async function chayMot(K, doc, don, kenh) {
     const r = soDon(nhan, noi, tt, u.giao || null);
     r.hong.unshift(...hongDau);
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
+    Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
       const h = await don.hau({ K, doc, kq, kh, tt, nhan, soMong: require('./so.js').soMong });
       r.phep += h.phep;
       r.hong.push(...h.hong);
+      if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0 });
+      r.hoan = h.hoan || 0;
     }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
     return r;
   } finally {
     if (don.sau) await don.sau(K);
   }
+}
+
+/** Cuối lượt: báo cáo ngày đổi đúng Σ các đơn còn giữ (D45), rồi 21 bất biến của giả lập trên toàn kho (cong_cu/gia_lap/bat_bien.js). */
+async function tongNgay(K, ngay) {
+  const { soMong } = require('./so.js');
+  const bc = await K.ctx.goi('chu', 'GET', '/reports/daily');
+  const a = ngay.truoc.order_stats || {}, b = bc.order_stats || {};
+  // đơn hoàn tiền (HOAN-TIEN-2) vẫn ở ngày bán, phần hoàn trừ ở ngày hoàn (QĐ 17.12) → số đơn còn 'completed' bớt đơn đã hoàn hết — ở đây chỉ hoàn một phần
+  const r = soMong('D45 cả ngày', { 'báo cáo ngày': { bc_tong: Number(b.total_revenue) - Number(a.total_revenue), so_don: Number(b.completed_orders) - Number(a.completed_orders),
+    hoan_tra: Number(bc.hoan_tra?.tong) - Number(ngay.truoc.hoan_tra?.tong) } }, { bc_tong: ngay.tong, so_don: ngay.so, hoan_tra: ngay.hoan });
+  const { BAT_BIEN } = require('../gia_lap/bat_bien.js');
+  for (const ten of Object.keys(BAT_BIEN)) {
+    r.phep++;
+    for (const l of await BAT_BIEN[ten](K.ctx.q, K.ctx)) r.hong.push(`✗ bất biến ${ten} · ${l}`);
+  }
+  return r;
 }
 
 async function chay() {
@@ -105,17 +124,25 @@ async function chay() {
     const soNgauNhien = thamSo('--so', null);
     const ds = soNgauNhien ? require('./sinh.js').sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : require('./don_co_dinh.js').DON;
     let soDon = 0;
+    const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0 };
     for (const don of ds) {
       if (chi && !chi.split(',').some((c) => don.ma.includes(c))) continue;
       soDon++;
       for (const kenh of don.kenh === 'ca_hai' ? ['quay', 'app'] : [don.kenh]) {
         const r = await chayMot(K, doc, don, kenh);
         if (r.boQua) viet(`· ${r.boQua}`);
+        ngay.tong += r.tong_giu || 0;
+        ngay.so += r.so_giu || 0;
+        ngay.hoan += r.hoan || 0;
         phep += r.phep;
         hong.push(...r.hong);
         for (const h of r.hong) viet(h);
       }
     }
+    const cuoi = await tongNgay(K, ngay);
+    phep += cuoi.phep;
+    hong.push(...cuoi.hong);
+    for (const h of cuoi.hong) viet(h);
     viet(`Khớp tiền: ${soDon} đơn · ${phep} phép · ${hong.length} chỗ hỏng · ${((Date.now() - bd) / 1000).toFixed(1)} s`);
   } finally {
     try { fs.rmSync(m.thuMuc, { recursive: true, force: true }); } catch { /* kho tạm */ }

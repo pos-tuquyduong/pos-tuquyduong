@@ -9,7 +9,7 @@ const TEN = {
   thanh_toan: 'Thanh toán (sau làm tròn)', tru_vi: 'Trừ tài khoản', tru_vi_me: 'Trừ tài khoản mẹ', qua_dung: 'Phần quà chào mừng', con_lai: 'Còn phải trả',
   lam_tron: 'Làm tròn', tien_mat_thu: 'Tiền mặt thu', chuyen_khoan: 'Chuyển khoản', tra_lai: 'Trả lại khách', diem: 'Điểm cộng', vi_doi: 'Ví đổi',
   tien_mon: 'Tiền món (sau giảm từng dòng)', diem_doi: 'Điểm đổi', bc_tong: 'Báo cáo: tổng bán', bc_tien_mat: 'Báo cáo: tiền mặt', bc_ck: 'Báo cáo: chuyển khoản',
-  bc_tk: 'Báo cáo: trừ tài khoản', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví',
+  bc_tk: 'Báo cáo: trừ tài khoản', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví', hoan_tra: 'Báo cáo: hoàn trả',
 };
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
 const donVi = (k, n) => (k === 'diem' || k === 'diem_doi' ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : k === 'so_don' ? String(n) : dd(n));

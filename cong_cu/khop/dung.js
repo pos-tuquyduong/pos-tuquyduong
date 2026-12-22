@@ -9,6 +9,7 @@ const GIA = { A: 38250, A_L: 49500, B: 45000, C: 29500, T1: 5000, T2: 7000 };
 const HANG = { vang: { ten: 'Vàng', pt: 7, pt_db: 10 }, kc: { ten: 'Kim Cương', pt: 15, pt_db: 20 } };
 const DAC_BIET = new Set(['B']);   // món nhóm đặc biệt — % hạng riêng (special_discount_percent)
 const PIN = '1357';
+const PIN_CHU = '9753';   // PIN chủ quán của kho tạm (hoàn tiền chủ quán làm thẳng — utils/xacNhanDuyet.js)
 const PER = 10000;   // loyalty_earn_per_amount (dungDuLieu của giả lập đặt 10.000đ = 1 điểm)
 const LUC_TAO = '2026-01-01T08:00:00';
 
@@ -26,13 +27,16 @@ async function dung(m) {
   await sua(A, 'price = ?, is_special_group = 0, topping_cho_mon = ?, he_so_diem = 1', [GIA.A, dsTop]);
   await sua(B, 'price = ?, is_special_group = 1, topping_cho_mon = ?, he_so_diem = 1', [GIA.B, dsTop]);
   await sua(C, 'price = ?, is_special_group = 0, topping_cho_mon = ?, he_so_diem = 1', [GIA.C, dsTop]);
-  await db.run("INSERT OR REPLACE INTO pos_mon_co (san_pham_id, co_ma, gia, he_so) VALUES (?, 'lon', ?, 1.4)", [A.id, GIA.A_L]);
+  // hệ số kho cỡ L = 1: bộ kiểm này canh TIỀN; bất biến I7 của giả lập (kho) chưa biết cỡ ly — hệ số ≠ 1 làm I7 đỏ oan (Phát hiện trong trang_thai)
+  await db.run("INSERT OR REPLACE INTO pos_mon_co (san_pham_id, co_ma, gia, he_so) VALUES (?, 'lon', ?, 1)", [A.id, GIA.A_L]);
   await require(path.join(__dirname, '..', 'gia_lap', 'monThu.js')).dungMonThu(db);   // KHO-3a: món / topping phải có kho mới bán được
   const hang = {};
   for (const [k, h] of Object.entries(HANG)) {
     hang[k] = Number((await db.run(`INSERT INTO pos_membership_tiers (name, card_price, discount_percent, special_discount_percent, sort_order, is_active)
       VALUES (?, 0, ?, ?, ?, 1)`, [h.ten, h.pt, h.pt_db, k === 'kc' ? 90 : 80])).lastInsertRowid);
   }
+  const bcrypt = require(require.resolve('bcryptjs', { paths: [m.mayChu] }));
+  await db.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'khop_tien', ?)", [bcrypt.hashSync(PIN_CHU, 4), LUC_TAO]);
   const mon = { A, B, C, T1, T2 };
   const K = { m, db, ctx, mon, hang, dat, so: 0 };
 
@@ -78,7 +82,7 @@ async function dung(m) {
     const code = 'VKHOP' + (++K.so);
     await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, min_order, max_discount, usage_limit, used_count, is_active, giam_ship)
       VALUES (?, ?, ?, 0, ?, 1, 0, 1, ?)`, [code, o.loai, o.gia_tri, o.tran || 0, o.ship ? 1 : 0]);
-    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at) VALUES (?, ?, 'available', ?, '2099-12-31')", [code, sdt, LUC_TAO]);
+    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at, nguon) VALUES (?, ?, 'available', ?, '2099-12-31', 'tay')", [code, sdt, LUC_TAO]);   // phát tay (không đổi điểm)
     return code;
   };
 
@@ -114,4 +118,4 @@ async function dung(m) {
   return K;
 }
 
-module.exports = { dung, GIA, HANG, DAC_BIET, PIN, PER };
+module.exports = { dung, GIA, HANG, DAC_BIET, PIN, PIN_CHU, PER };
