@@ -90,7 +90,7 @@ K4 — mọi chỗ đọc "bây giờ" trong đường chốt (grep `getNow\|get
 
 ## P4 — Giá hạng làm tròn hai kiểu (`server/utils/uuDai.js` `banGia`)
 
-**Đọc được:** `uuDai.js:96` `hangTren = round(nen × SL × % / 100)` → `giamHang` theo DÒNG (vào tổng đơn); `uuDai.js:101` `gia[i] = round(nen × (1 − %))`
+**Đọc được:** `uuDai.js:86` `hangTren = round(nen × SL × % / 100)` → `giamHang` theo DÒNG (vào tổng đơn, `:91`); `uuDai.js:93` `gia[i] = round(nen × (1 − %))`
 theo LY → `orders.js:954` ghi vào `tier_unit_price`. Năm nơi đọc "giá dòng" = `(flash || tier || unit) × SL`: `diemThat.js:63` và `:129` (điểm),
 `tienDaTra.js:19` (hoàn / đền / huỷ), `hoaDon.js:165-169` (bill: `thanh_tien = hang × sl`), `donApp.js:572` (P3). Quầy hiển thị: `BanHangMoi.jsx:583,610,621`
 (`hienTai × SL`), `Orders.jsx:237` (gợi ý đền), `InvoicePrint.jsx:293` (bản in dự phòng). Ví dụ 3 × 38.250đ hạng 7 %: tổng trừ 8.033đ (đơn
@@ -154,17 +154,58 @@ Quầy `tinh.js` (`client/src/pages/BanHang/tinh.js:83`) có bản sao giá ly �
 `/daily` (`thu_GIAO3.js:440`, `thu_NAP1.js:723`, `thu_KENH1a.js:557-558` — `thu_KENH1a:558` đang khoá Σ `cash+transfer+balance+san = total`, sẽ phải
 thêm ví mẹ / nợ / làm tròn); bài đọc `don_gia` đơn đã trả (grep `don_gia` trong `cong_cu/thu_*.js` lúc làm).
 
-**Ngân sách:** P1 ~35 · P2 ~35 · P3 ~4 + hợp đồng · P10 ~4 · P4 ~25 → ~105 dòng code + bài thử ~350 dòng. Trong khoảng phiếu (150–300 dòng code + thử).
+**Ngân sách:** P1 ~35 · P2 ~30 · P3 ~4 + hợp đồng · P10 ~4 · P4 ~45 (gồm `uuDai.js:37,69`, `tinh.js`) → ~120 dòng code + bài thử ~350 dòng. Trong khoảng phiếu (150–300 dòng code + thử).
 
 **Sau khi gộp:** tầng nhanh KHOP-TIEN-1 (`node cong_cu/khop/chay.js`) — chưa có trong kho (KHOP-TIEN-1 chưa gộp) → CHƯA KIỂM.
 
 ## Ảnh hưởng (LUAT §9.1)
 - ĐỔI: `tienTheoSo` (thân tách thành `dongTienSo`, kết quả y hệt), `donThu.tienMatTheoNgay`, `/reports/daily` + `/sales` (thêm trường, `cash_revenue` gồm làm tròn),
-  `Reports.jsx` daily, `/api/kh/don/:ma` `mon[].don_gia` (đơn đã trả), `taoDon` (hạn mã + hạng theo giờ tạo phiên khi có phiên), `banGia` giá ly hạng + nơi đọc giá dòng.
-- GIỮ NGUYÊN: tổng đơn mọi đơn (P1/P2/P3/P10 không đổi số tiền đơn; P4-A không đổi `total`/`tier_discount`), két / sổ CK Đối soát (ca đối chứng), mã lỗi,
+  `Reports.jsx` daily (`balance_revenue` gồm ví mẹ), giá menu App ở ca .5 (35.573 → 35.572 = số khách thật trả), `/api/kh/don/:ma` `mon[].don_gia` (đơn đã trả), `taoDon` (hạn mã + hạng theo giờ tạo phiên khi có phiên), `banGia` giá ly hạng + nơi đọc giá dòng.
+- GIỮ NGUYÊN: tổng đơn mọi đơn (P1/P2/P3/P10 không đổi số tiền đơn; P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món / voucher theo món trên dòng hạng rơi đúng .5 — xem Soát kế hoạch câu 4), két / sổ CK Đối soát (ca đối chứng), mã lỗi,
   cửa quầy, sao lưu – khôi phục (không cột mới), đơn cũ đã lưu.
 - Chưa đọc được nhánh `viec/*` đang mở (người gác chặn `ls-remote`) → xung đột song song (LUAT §9.3) CHƯA KIỂM; `PHIEN_BAN` 67 có thể trùng việc khác đổi
   `/api/kh` cùng lúc — chat xếp thứ tự gộp.
 
-## Soát kế hoạch (agent phụ chỉ đọc — 4 câu)
-(ghi bên dưới sau khi agent trả lời)
+## Soát kế hoạch (agent phụ chỉ đọc — 4 câu, 22.12) → đã chỉnh
+Agent soát đọc bản trước khi sửa con trỏ "Câu hỏi" (nay trỏ `trang_thai.md` ## Câu hỏi). Điểm đúng đã nhận, kèm bằng chứng tự kiểm lại:
+
+**Câu 1 (ngoài Phạm vi).**
+- P4-A còn đụng `client/src/pages/BanHang/tinh.js` (bản xem trước giá hạng ở quầy, `:83-97`) và `cong_cu/gia_lap/bat_bien.js:191` (trọng tài chép
+  riêng `giaDong = COALESCE(… tier_unit_price …) * quantity`, không làm tròn) → thêm vào Q4. Lý do `tinh.js`: ngay cả 1 ly đã lệch ở ca .5 —
+  38.250đ hạng 7 %: dòng `round(2.677,5) = 2.678` → khách trả 35.572đ, mà giá ly `round(35.572,5) = 35.573` (menu App, quầy hiện 35.573). A làm giá menu /
+  `giaHangMon` (`giaHang.js:18-21`) ra 35.572 = đúng số khách trả; `tinh.js` phải đổi theo, không thì xem trước ở quầy lệch máy chủ mà bài khoá
+  client = máy chủ (`thu_KHAPI2.js`, `thu_BH3.js`) không trúng ca .5 nên không đỏ → bài mới thêm ca .5 cho cặp này.
+- Hàm `tienDong` đặt ở file nào: `server/utils/giaHang.js` (đã là "MỘT hàm giá hạng" — `giaHang.js:1-3`); sửa `diemThat.js`, `tienDaTra.js` theo điều khoản
+  "server/utils/** chỉ khi gom về hàm chung" của Phạm vi — đổi 4 bản chép `(flash||tier||unit) × SL` sang gọi `tienDong`.
+
+**Câu 2 (ngắn hơn).** P2: nhận — gộp ví mẹ thẳng vào `balance_revenue` (`balance_amount + COALESCE(parent_balance_amount, 0)`) thay vì thêm trường riêng
+(phiếu cho "gộp vào Trừ tài khoản"); bỏ dòng "trong đó ví mẹ". Q1 đã đổi theo. P1, P3, P10: giữ. P4: ngân sách nâng ~25 → ~45.
+
+**Câu 3 (ca còn thiếu) — thêm:**
+- P1d gói nạp tiền mặt rồi ĐÁNH DẤU ĐƠN THỬ (đúng tình huống gộp của phiếu): két trừ đúng một lần — nếu đường đánh dấu chặn đơn nạp thì ca khoá câu chặn đó và ghi lại.
+- P2e ngày đủ loại (tiền mặt lẻ lên / xuống + ví mẹ + đơn hoàn + nạp tay): `cash_revenue + transfer_revenue` − hoàn tiền mặt / CK + nạp = `thuc_thu` (khớp Đối soát, tính tay).
+- P4d `hoa_don[]` của `GET /api/kh/don/:ma` (`dongHoaDon.js:61` → `hoaDon.dungHoaDon`) dòng = 106.717; P4e giá menu App `giaHangMon(38.250, 7)` = 35.572
+  và `tinh.js` cùng số; P4f đơn có mã 1 món / voucher theo món trên dòng hạng lẻ (xem câu 4); P4g hoàn MỘT PHẦN (một dòng / một phần dòng) theo cùng giá dòng.
+- Bảng K4 cho P1 / P3 / P4: ở dưới.
+- Thao tác chủ quán thử tay (ghi vào báo cáo khi xong): (1) Báo cáo → ngày có đơn làm tròn + ví mẹ: cộng các ô theo dòng chú thích ra đúng Doanh thu;
+  (2) App → mở đơn đã trả có hạng: đơn giá × SL = thành tiền mọi dòng; (3) quầy → 3 ly 38.250đ khách hạng 7 %: dòng giỏ, bill, tổng cùng 106.717đ.
+- Cuối: `npm test`, `(cd client && npm run build)`, `node kiem_tra_truoc_khi_giao.js --day-du`, `node tu_chay/cong.js chay …` xanh.
+
+**Câu 4 (đường song song) — thêm:**
+- `uuDai.js:37` mã 1 món tính trên `B.gia[mot_mon]` và `uuDai.js:69` voucher theo món lấy `(flash ?? B.gia[i] ?? unit) × SL`: với A giá ly lẻ → giảm mã lẻ →
+  `total` lẻ. Sửa: voucher theo món dùng thẳng tiền DÒNG (số nguyên, `nen×SL − hangTren`) — đúng nghĩa hơn; mã 1 món dùng giá một ly làm tròn
+  `Math.round(tiền dòng / SL)`. Hệ quả nói thẳng: ở ca rơi đúng .5, đơn có mã 1 món / voucher theo món trên dòng hạng có thể đổi `total` ≤ 1đ so với hôm nay
+  → câu "P4-A không đổi total" ở mục Ảnh hưởng sửa lại (đơn KHÔNG có mã 1 món / voucher theo món: không đổi).
+- `orders.js:976` `signup_unit_price` (→ `InvoicePrint.jsx:294`), `orders.js:1108` (`tier_unit_price` trả cho tinh-thu / quầy), `hoaDon.js:132` (% hạng suy từ giá
+  ly — có ca giữ %), `giaHang.js:18-21`, `bat_bien.js:191`: thêm vào bảng K4 P4.
+- `kiemDonCuaMa` (`signup-codes.js:50-75`) xét đơn gốc của voucher mã bill LÚC CHỐT — không phải giờ; ghi Phát hiện cùng dòng "hết lượt".
+- `Orders.jsx:242` đã `Math.round` → không cần xin file này.
+
+### K4 — bảng rà (grep chạy trong lượt này)
+| Mục | Lệnh / chỗ | Kết quả |
+|---|---|---|
+| P1 tiền mặt theo ngày | `grep -rn "cash_amount +\|SUM(.*cash_amount" server` | `donThu.js:90-93` (SỬA), `doiSoat.js:145` (nguồn), `doiSoat.js:196-197` (dòng đơn thử — đã có `lam_tron`, khớp), `doiSoat.js:291-293` (`trong_do_nap`, đơn nạp không làm tròn — khớp); không chỗ thứ ba tính két theo ngày |
+| P2 báo cáo cộng cách trả | `grep -n "cash_amount\|balance_amount" server/routes/reports.js` | `/daily` `:41-44`, `/sales` `:148-151`, totals `:164-167` (SỬA); `/staff`, `/discounts`, `kenh/` không cộng cách trả; `doiSoat.js:177` đã gồm ví mẹ |
+| P3 đầu ra `/api/kh` có dòng món | `grep -n "don_gia\|thanh_tien" server/utils/donApp.js server/routes/kh/*.js` | `donApp.js:572,574` (SỬA); báo giá / POST /don `:303-308` (gốc — khớp); `traDon` `:347`, `tomTat` `:481-495` không có dòng món; `hoa_don[]` `:579` → `hoaDon.js:165-170` (đổi theo P4) |
+| P4 nơi đọc giá hạng | `grep -rn "tier_unit_price" server client/src cong_cu/gia_lap` | server: `diemThat.js:63,125-129`, `tienDaTra.js:17-19`, `hoaDon.js:132,165`, `donApp.js:568-574`, `orders.js:954,976,1108,1289-1294`, `giaHang.js:16`; quầy: `BanHangMoi.jsx:583`, `Orders.jsx:237` (đã round), `InvoicePrint.jsx:293`; giả lập: `bat_bien.js:191`; trong `uuDai.js`: `B.gia` ở `:37,69,93` |
+| P10 | bảng ở mục P10 | — |
