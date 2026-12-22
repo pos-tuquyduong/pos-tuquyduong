@@ -40,7 +40,10 @@ const imLang = () => { console.log = () => {}; console.error = () => {}; console
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const DOC = (...p) => { try { return fs.readFileSync(path.join(SRC, ...p), 'utf8'); } catch { return ''; } };
 // bỏ chú thích khối, dòng, và chú thích cuối dòng (không đụng "https://") — khuôn thu_GIAODIEN6.js
-const sach = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/(^|[ \t;,{}()])\/\/.*$/gm, '$1');
+// soát vòng 2: "/*" chỉ là chú thích khi đứng đầu dòng / sau khoảng trắng hay dấu code — chuỗi 'image/*', '*/*' không nuốt cả đoạn code sau nó (ca S1);
+// chú thích khối thay bằng đúng số dòng trống (giữ số dòng)
+const sach = (s) => s.replace(/(^|[\s;,{}()=[])\/\*[\s\S]*?\*\//g, (m, truoc) => truoc + m.slice(truoc.length).replace(/[^\n]/g, ''))
+  .replace(/^\s*\/\/.*$/gm, '').replace(/(^|[ \t;,{}()])\/\/.*$/gm, '$1');
 const tepNguon = (thu = SRC, ra = []) => {
   for (const d of fs.readdirSync(thu, { withFileTypes: true })) {
     const p = path.join(thu, d.name);
@@ -325,14 +328,10 @@ async function phanBC() {
     /^PHIEN_BAN: 66$/m.test(hdKH) && /"phien_ban": 66,/.test(hdKH) && /^- v66 · [^\n]*LOI-NHO-1/m.test(hdKH)
     && cauDiem === 'Đơn có giảm Giờ vàng không được cộng điểm.' && hdKH.includes('`DON_FLASH_KHONG_DIEM` "' + cauDiem + '"') && !/Flash sale không được cộng điểm/.test(hdKH),
     `${(hdKH.match(/^PHIEN_BAN: \d+$/m) || [''])[0]} · code: ${cauDiem}`);
-  // B12 (K5) lời ngắn cho khách khi phiên App hỏng: donApp.js phân loại câu lỗi theo CHỮ ("voucher") — cắt NGUYÊN khối LY_DO_NGAN + lyDoNgan của code mà chạy
-  const da = fs.readFileSync(path.join(MAY_CHU, 'utils', 'donApp.js'), 'utf8');
-  const i0 = da.indexOf('const LY_DO_NGAN'), i1 = da.indexOf('\n', da.indexOf('const lyDoNgan'));
-  let lyDoNgan = null;
-  try { lyDoNgan = new Function(da.slice(i0, i1) + '\nreturn lyDoNgan;')(); } catch { lyDoNgan = null; }
-  const cau871 = (od.match(/flashApplied && finalDiscountType === "percent"[\s\S]{0,200}?error: "([^"]+)"/) || [])[1];
-  k('B12 (K5) câu voucher % lúc Giờ vàng (POST /orders) — phiên App hỏng vì câu này vẫn báo khách "vì mã giảm giá không còn dùng được" (LY_DO_NGAN thật)',
-    i0 > 0 && !!cau871 && !!lyDoNgan && lyDoNgan(cau871) === 'vì mã giảm giá không còn dùng được', `${cau871} → ${lyDoNgan && lyDoNgan(cau871)}`);
+  // S1 (soát vòng 2) chính hàm bỏ chú thích của bài này: chuỗi có "/*" ('image/*') KHÔNG được nuốt đoạn code sau nó — B4 / B9 / C1 / C4 / C5 quét trên kết quả hàm này
+  const s1 = sach("const a = 'image/*'; const b = 'Đang flash sale';\nconst c = '*/*';\n/* chú\nthích */ const d = 1; // đuôi\n  {/* jsx */}");
+  k('S1 hàm sach của bài: giữ chuỗi \'image/*\' và code sau nó, bỏ chú thích khối / dòng, giữ số dòng',
+    s1.includes("'Đang flash sale'") && s1.includes("const c = '*/*';") && !/chú|thích|đuôi|jsx/.test(s1) && s1.includes('const d = 1;') && s1.split('\n').length === 5, JSON.stringify(s1));
 
   muc('C · số tiền / số điểm: MỘT kiểu "107.750đ" dù máy đặt ngôn ngữ nào');
   const sai = [];
@@ -363,6 +362,29 @@ async function phanBC() {
   const khong = Object.entries(TEP_C).filter(([f, mau]) => { const s = sach(DOC(f));
     return !/import\s*\{[^}]*\bdinhDangTien\b[^}]*\}\s*from\s*['"]\.{1,2}\/(utils\/)?hoaDon(\.js)?['"]/.test(s) || !mau.test(s); }).map(([f]) => f);
   k('C3 tám file từng gọi toLocaleString() dùng LẠI dinhDangTien của utils/hoaDon.js ở đúng chỗ đó (không viết hàm thứ hai)', khong.length === 0, khong.join(', '));
+  // C5–C7 (soát vòng 2) số ĐIỂM cũng "1.250" — phiếu C: "mọi số tiền / số điểm … dấu chấm hàng nghìn", MỘT hàm chung (dinhDangSo; dinhDangTien = dinhDangSo + "đ")
+  const tranDiem = [];
+  for (const p of tepNguon()) {
+    for (const m of sach(fs.readFileSync(p, 'utf8')).matchAll(/\$?\{([^{}\n]+)\}\s*điểm/g)) {
+      const t = m[1].trim();
+      if (/^dinhDangSo\(.*\)$/.test(t) || /\.toLocaleString\('vi-VN'\)$/.test(t)) continue;
+      if (tuongDoi(p) === path.join('utils', 'hoaDon.js') && t === 'diem') continue;   // chỗ trống {diem} của mẫu chữ bill — điền bằng soDiem (C7)
+      if (tuongDoi(p) === path.join('pages', 'Settings.jsx') && t === 'String(tranTang).trim()') continue;   // nhắc lại ĐÚNG chữ chủ quán vừa gõ ở ô
+      tranDiem.push(`${tuongDoi(p)}: ${m[0].slice(0, 50)}`);
+    }
+  }
+  k('C5 client/src: số điểm hiện ra ("{…} điểm" / "${…} điểm") đều qua dinhDangSo — không còn số trần kiểu "1250 điểm"', tranDiem.length === 0,
+    `${tranDiem.length} chỗ: ${tranDiem.join(' | ')}`);
+  k('C6 Khách › thẻ khách: ô "Điểm" hiện dinhDangSo(kh.points) (trước: {kh.points || 0} số trần)', /\{dinhDangSo\(kh\.points\)\}<\/b>/.test(sach(DOC('pages', 'Customers.jsx'))),
+    (sach(DOC('pages', 'Customers.jsx')).match(/nhanO\}>Điểm<\/div><b[^>]*>[^<]*/) || [''])[0].slice(-40));
+  const c7so = typeof HD.dinhDangSo === 'function' ? [1250, -1250, 0, 999, 1234567.4, '12a'].map((n) => HD.dinhDangSo(n)) : null;
+  const xem = (khoa) => HD.MAU_XEM_TRUOC.find((x) => x.khoa === khoa).hd;
+  const c7q = JSON.stringify(HD.dungHoaDon({ ...xem('quen'), diem: { truoc: 1300, doi_qua: 0, cong: -50, hien_co: 1250 } }, {}));
+  const c7l = JSON.stringify(HD.dungHoaDon({ ...xem('le'), ma_nhan_diem: { ...xem('le').ma_nhan_diem, diem: 1500 } }, {}));
+  k('C7 dinhDangSo: 1.250 · −1.250 · 0 · 999 · 1.234.567 · 0; bill: điểm trước 1.300 · cộng -50 (dấu trừ cũ) · hiện có 1.250 · ô mã "+1.500 điểm"',
+    JSON.stringify(c7so) === JSON.stringify(['1.250', '−1.250', '0', '999', '1.234.567', '0'])
+    && ['"1.300"', '"-50"', '"1.250"', '+1.500 điểm'].every((x) => c7q.includes(x) || c7l.includes(x)) && !/1250|1500/.test(c7q + c7l),
+    `${JSON.stringify(c7so)} · ${(c7q.match(/"tien":"[-+]?[\d.]+"/g) || []).join(' ')} · ${(c7l.match(/[^"]*điểm[^"]*/) || [''])[0]}`);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -438,6 +460,12 @@ async function phanD() {
       loy: { loyalty_enabled: '1', loyalty_earn_per_amount: '1000' }, daCong: false });
     k('B13 tinhDiemNhanMa: đơn Giờ vàng → 400, mã DON_FLASH_KHONG_DIEM giữ nguyên, câu "Đơn có giảm Giờ vàng không được cộng điểm."',
       JSON.stringify(b13 && b13.loi) === JSON.stringify({ status: 400, code: 'DON_FLASH_KHONG_DIEM', error: 'Đơn có giảm Giờ vàng không được cộng điểm.' }), JSON.stringify(b13));
+    // B12 (K5) lời ngắn cho khách khi phiên App hỏng: donApp.js lyDoNgan (THẬT) phân loại câu lỗi theo CHỮ ("voucher") — câu mới vẫn đúng loại
+    const { lyDoNgan } = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
+    const cau871 = (fs.readFileSync(path.join(MAY_CHU, 'routes', 'orders.js'), 'utf8').match(/flashApplied && finalDiscountType === "percent"[\s\S]{0,200}?error: "([^"]+)"/) || [])[1];
+    noiLai();
+    k('B12 (K5) câu voucher % lúc Giờ vàng (POST /orders) — phiên App hỏng vì câu này vẫn báo khách "vì mã giảm giá không còn dùng được" (lyDoNgan thật)',
+      !!cau871 && typeof lyDoNgan === 'function' && lyDoNgan(cau871) === 'vì mã giảm giá không còn dùng được', `${cau871} → ${typeof lyDoNgan === 'function' && lyDoNgan(cau871)}`);
   } catch (e) {
     noiLai();
     k('D1 máy chủ GET /reports/daily chạy được', false, 'ném: ' + (e && e.message));
