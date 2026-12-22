@@ -31,3 +31,12 @@ Chi tiết ở `ban_do_so_tien.md` mục 5 (P1–P14) — không sửa, chờ ch
 
 ## Câu hỏi
 Xem `ke_hoach.md` mục 12 (Q1–Q6), mỗi câu có đề xuất. Chờ duyệt kế hoạch.
+
+## Lượt 2 — làm tiếp sau duyệt (`/lam-viec KHOP-TIEN-1 tiep`)
+- Đối chiếu bản chụp: nhánh viec/KHOP-TIEN-1, cây sạch; hook mở phiên đã kéo 2cab3f7 → 603933e; HEAD 603933e · FETCH_HEAD 603933e (bằng nhau → không kéo)
+- git log --oneline -3:
+  - 603933e PHIEU: KHOP-TIEN-1 — chủ quán duyệt kế hoạch (1B, 2–6, 7 đồng ý)
+  - 2cab3f7 KHOP-TIEN-1: bản đồ số tiền + kế hoạch (CHỜ DUYỆT) — chưa sửa code
+  - ed6177c PHIEU: KHOP-TIEN-1 — bộ kiểm một số tiền mọi nơi, POS ↔ App KH, giả lập hai đường
+- Duyệt (phiếu mục cuối): Q1 = B (không danh sách đã biết; tầng nhanh CHƯA đăng ký, chỉ `thu_KHOPTIEN1.js` vào phần thường), Q2 làm tròn theo DÒNG,
+  Q3–Q6 như đề xuất, Q7 nâng trần A13 ở KHUNG-GIO-2.
