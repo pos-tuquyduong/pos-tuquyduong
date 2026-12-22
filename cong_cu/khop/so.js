@@ -56,8 +56,7 @@ function soKhaiBao(nhan, noi, m) {
   const hong = [];
   if (!bb) {
     for (const [ten, v] of Object.entries(noi)) {
-      const ks = Object.keys(v || {}).filter((k) => TEN[k]);
-      phep += ks.length;
+      const ks = Object.keys(v || {}).filter((k) => TEN[k]);   // phép đếm ở soMong (số có mặt), ở đây chỉ báo số vắng
       const thieu = ks.filter((k) => vang(v[k]));
       if (thieu.length) hong.push(`✗ ${nhan} · Thiếu số · ${ten}: ${thieu.map((k) => TEN[k]).join(', ')}`);
     }

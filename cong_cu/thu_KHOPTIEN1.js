@@ -155,7 +155,7 @@ function khung() {
   bang('K2 một dòng lệch: "✗ D07 quầy · Tổng phải trả · giỏ quầy 45.000đ · tờ in quầy 45.500đ · trọng tài 45.000đ", 2 phép', k2,
     { phep: 2, hong: ['✗ D07 quầy · Tổng phải trả · giỏ quầy 45.000đ · tờ in quầy 45.500đ · trọng tài 45.000đ'] });
   bang('K2 số âm và điểm: "−250đ", "7 điểm"', [S.donVi('lam_tron', -250), S.donVi('diem', 7)], ['−250đ', '7 điểm']);
-  bang('K2 nơi KHÔNG có đại lượng → không so (0 phép)', S.soMong('X', { 'bill': { tong: undefined, diem: null } }, { tong: 1, diem: 1 }), { phep: 0, hong: [] });
+  bang('K2 nơi KHÔNG có khoá đại lượng → không so (0 phép); có khoá mà vắng số → hỏng (K12)', S.soMong('X', { 'bill': {} }, { tong: 1, diem: 1 }), { phep: 0, hong: [] });
   bang('K2 nơi in chữ không phải số → HỎNG', S.soMong('X', { 'bill': { tong: 'abc' } }, { tong: 1 }).hong.length, 1);
   // K4 · hai nơi khớp nhau nhưng lệch trọng tài vẫn hỏng; khớp hết thì không
   bang('K4 hai nơi cùng 101 mà trọng tài 100 → hỏng', S.soMong('X', { a: { tong: 101 }, b: { tong: 101 } }, { tong: 100 }).hong.length, 1);
