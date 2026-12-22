@@ -1086,3 +1086,23 @@ NGUYÊN TẮC (thêm 3 — `KHUON_LOI.md` ngoài Phạm vi, đề xuất cho cha
    đã chốt (hỏi lại điều đã quyết — LUAT §8.2). Chặn: mỗi câu hỏi tiền kèm file:dòng hàm máy chủ đọc trong lượt + số tính tay.
 
 BỎ: giữ 3 mục trên (không thêm).
+
+## Kiểm cuối (bước 6 + 11.4, HEAD cdc8ce6)
+- `npm test` → `PASS 243 · FAIL 3 · CẢNH BÁO 2`. Ba bài đỏ y như mọi lượt trước: `thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2 — đều đọc lịch sử git (`git log`)
+  mà máy mây là kho NÔNG (Phát hiện lượt 1); không bài nào thuộc việc này. `thu_KHOPTIEN1.js` xanh trong bộ kiểm (6,3 s).
+- `node tu_chay/cong.js chay . ed6177c^ HEAD viec/KHOP-TIEN-1` — nguyên các dòng:
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN1.js` chạy trên gốc in 1 ca ≠ 106 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca n…
+✗ [A13] `npm test` đỏ:
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+  - A16: bài dừng sớm trên gốc (chưa có `cong_cu/khop/`) — đúng trường hợp "bỏ qua" cổng nêu.
+  - A13 `npm test`: ba bài kho nông ở trên.
+  - A13 `--day-du`: cổng không in dòng nào sau tiêu đề. **CHƯA KIỂM** nguyên nhân (có thể là cùng ba bài kho nông, hoặc quá hạn); mình không chạy lại vì đang dừng chờ C6.
+- `git log --oneline -2`:
+```
+cdc8ce6 KHOP-TIEN-1: lần soát cuối chép nguyên văn, sửa chữ L1–L3, Phát hiện P19, câu hỏi C6, báo cáo 7 mục, bài học — DỪNG chờ chủ quán
+e87bca8 KHOP-TIEN-1: vòng sửa 3 — soát vòng 2 + 3 chép nguyên văn, bảng vòng sửa 3, kết quả + 103 đột biến, bằng chứng 106 ca
+```
+HEAD ĐÃ KIỂM: cdc8ce6
