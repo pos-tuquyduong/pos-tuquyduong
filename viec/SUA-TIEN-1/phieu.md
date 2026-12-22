@@ -50,7 +50,7 @@ không (nếu P2 cần cột mới trong báo cáo thì chỉ là cột hiển t
 không
 
 ## Soát bảo mật
-`/api/kh/don/:ma` vẫn chỉ trả đơn của chính khách (lấy khách từ token).
+có — `/api/kh/don/:ma` vẫn chỉ trả đơn của chính khách (lấy khách từ token).
 
 ## Cấm
 - KHÔNG sửa / nới phép kiểm có sẵn (K8). KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `cong_cu/khop/**`.
