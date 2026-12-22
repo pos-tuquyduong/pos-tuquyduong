@@ -299,7 +299,9 @@ function baiCong() {
     GOI_KHAC.replace(' --nhanh"', '", "pretest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 bỏ trùng có posttest → npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json':
     GOI_KHAC.replace(' --nhanh"', '", "posttest": "exit 1"') }]], 'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
-  ca('KHUNG-GIO-2 A13 package.json hỏng → không bỏ trùng, npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'package.json': '{ hong\n' }]],
+  // nhánh catch: thiếu `scripts` (JSON hỏng thật thì chính node cũng không chạy được — mọi lệnh đỏ, không cô lập được nhánh)
+  ca('KHUNG-GIO-2 A13 package.json đọc lỗi (không scripts) → không bỏ trùng, npm test vẫn chạy', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv,
+    'package.json': '{ "name": "kho-thu", "private": true }\n' }]],
     'ĐỎ', { che: 'chay', chua: ['[A13] `npm test` đỏ'], soLyDo: 1 });
   ca('KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần + dòng bỏ trùng, không chạy npm test riêng', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv }]], 'ĐẠT',
     { che: 'chay', chua: ['· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: ', ' s / trần 1800 s', '· A13 bỏ chạy trùng `npm test` — '], khong: ['A13 `npm test`'] });
