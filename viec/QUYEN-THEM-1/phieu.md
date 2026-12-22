@@ -83,7 +83,7 @@ có — bảng / cột quyền thêm + cột PIN duyệt (băm) ở người dù
 không
 
 ## Soát bảo mật
-Bắt buộc `/soat-bao-mat` trước khi báo xong. Không lộ băm PIN, không trả danh sách quyền thêm cho vai khác owner (kể cả trong `/auth/me` của người khác).
+có — bắt buộc `/soat-bao-mat` trước khi báo xong. Không lộ băm PIN, không trả danh sách quyền thêm cho vai khác owner (kể cả trong `/auth/me` của người khác).
 
 ## Cấm
 - KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `HOP_DONG_API_KH.md`, `server/routes/kh/**`.
