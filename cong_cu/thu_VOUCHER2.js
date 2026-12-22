@@ -1607,8 +1607,8 @@ async function main() {
       const f = await khach();
       const vt = await phat(f.sdt, 'tien', 10000), vp = await phat(f.sdt, 'phan_tram', 10);
       const z = await tinhThu({ customer_phone: f.sdt, items: [mon(0)], vouchers: [vt] });
-      k('V3-7e giờ flash: voucher % chưa chọn → mờ "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"; voucher tiền đã chọn dùng được',
-        xetCua(z, vp)?.dung_duoc === false && xetCua(z, vp)?.ly_do === 'Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %'
+      k('V3-7e giờ flash: voucher % chưa chọn → mờ "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"; voucher tiền đã chọn dùng được',
+        xetCua(z, vp)?.dung_duoc === false && xetCua(z, vp)?.ly_do === 'Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %'
         && xetCua(z, vt)?.dung_duoc === true, JSON.stringify(z.vouchers_xet));
     });
   });
