@@ -24,6 +24,10 @@ MO_HAN = 'useEffect(() => { if (mo) setChoDen(Date.now() + CHO_GHEP_MS); }, [mo,
 DOC_TRAN = 'setTran(Number.isInteger(r.tran_diem) ? r.tran_diem : null);'
 VUOT = "const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;"
 RW, DM, WL = 'server/routes/rewards.js', 'server/routes/damages.js', 'server/routes/wallets.js'
+ND, HK = 'server/utils/nhanDiem.js', 'HOP_DONG_API_KH.md'   # Câu hỏi 1 duyệt 22.12
+C871 = 'error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",'
+C1638 = '["VOUCHER_PHAN_TRAM_FLASH", "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"]'
+CDIEM = "loi(400, 'DON_FLASH_KHONG_DIEM', 'Đơn có giảm Giờ vàng không được cộng điểm.')"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -50,6 +54,16 @@ DOT_BIEN = [
   ('BV-B-GIO', [(BH, '<span>Giảm Giờ vàng</span>', '<span>Giảm Flash</span>', 1)], r'✗ B4 ', B),
   ('BV-B-JSX', [(BH, '<span>Giảm Giờ vàng</span>', '<span>Giảm Flash {1}</span>', 1)], r'✗ B4 ', B),   # chữ JSX cạnh biểu thức (soát vòng 1)
   ('BV-B-LOI-QUAY', [(OD, "' — đang áp dụng Giờ vàng, vui lòng", "' — đang áp dụng Flash sale, vui lòng", 1)], r'✗ B7 ', B),
+  # ── B (Câu hỏi 1 duyệt 22.12) · ba câu máy chủ + hợp đồng v66 ──
+  ('BV-B-CAU-871', [(OD, C871, C871.replace('Đang Giờ vàng', 'Đang flash sale'), 1)], r'✗ B9 ', B),
+  ('BV-B-CAU-1638', [(OD, C1638, C1638.replace('Đang Giờ vàng', 'Đang flash sale'), 1)], r'✗ B9 ', B),
+  ('BV-B-CAU-DIEM', [(ND, CDIEM, CDIEM.replace('Giờ vàng', 'Flash sale'), 1)], r'✗ B13 ', B),
+  ('VS-B-DOI-MA-VOUCHER', [(OD, C1638, C1638.replace('VOUCHER_PHAN_TRAM_FLASH', 'VOUCHER_PHAN_TRAM_GIO_VANG'), 1)], r'✗ B10 ', B),   # đổi mã nội bộ — Cấm
+  ('VS-B-DOI-MA-DIEM', [(ND, CDIEM, CDIEM.replace('DON_FLASH_KHONG_DIEM', 'DON_GIO_VANG_KHONG_DIEM'), 1)], r'✗ B13 ', B),   # đổi mã nội bộ — Cấm
+  ('VS-B-871-MAT-VOUCHER', [(OD, C871, C871.replace('voucher/giảm giá', 'giảm giá'), 1)], r'✗ B12 ', B),   # App mất lời ngắn đúng loại (donApp LY_DO_NGAN)
+  ('BV-B-HOP-DONG-CAU', [(HK, '`DON_FLASH_KHONG_DIEM` "Đơn có giảm Giờ vàng không', '`DON_FLASH_KHONG_DIEM` "Đơn có giảm Flash sale không', 1)], r'✗ B11 ', B),
+  ('VS-B-PHIEN-BAN-MOT-CHO', [(HK, 'PHIEN_BAN: 66\n', 'PHIEN_BAN: 65\n', 1)], r'✗ B11 ', B),   # tăng khối máy đọc, quên dòng đầu
+  ('VS-B-NHAT-KY', [(HK, '- v66 · 22.12.2026 · LOI-NHO-1', '- v66 · 22.12.2026 · DOI-CHU', 1)], r'✗ B11 ', B),
   # ── C · một kiểu số tiền ──
   ('BV-C-ORDERS', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';", 1)], r'✗ (C1|C3) ', B),
   ('VS-C-HAM-RIENG', [(OJ, 'const formatPrice = dinhDangTien;', "const formatPrice = (p) => (p || 0).toLocaleString('vi-VN') + 'đ';", 1)], r'✗ C3 ', B),   # đúng chữ nhưng hàm thứ hai
@@ -77,12 +91,13 @@ DOT_BIEN = [
 
 
 def ban_sao(thay):
-  """Chép server/ + cong_cu/ + client/src ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  """Chép server/ + cong_cu/ + client/src + HOP_DONG_API_KH.md ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
   tmp = tempfile.mkdtemp(prefix='dotbien_loinho1_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'), ignore=shutil.ignore_patterns('node_modules'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copy(os.path.join(GOC, 'HOP_DONG_API_KH.md'), os.path.join(tmp, 'HOP_DONG_API_KH.md'))   # B11 đọc hợp đồng cạnh cong_cu/
   shutil.copy(os.path.join(GOC, 'client', 'package.json'), os.path.join(tmp, 'client', 'package.json'))   # ES module cho hoaDon.js
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:

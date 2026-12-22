@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 65
+PHIEN_BAN: 66
 NGAY: 2026-12-20
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -141,7 +141,7 @@ Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường 
   - Điểm ×1 thay vì × hệ số (vẫn cộng): `NHANDIEM_DANG_TAT` "Chương trình nhân điểm đang tắt — đơn này cộng điểm thường (×1)." · `SDT_DA_NHAN` "Bạn đã nhận
     điểm nhân từ một mã bill trước — đơn này cộng điểm thường (×1)."
   - Điểm bằng 0: `MA_DA_NHAN_DIEM` "Mã này đã được dùng để nhận điểm rồi." (chính SĐT này đã nhận điểm qua `/nhan-diem` — còn tiền thừa thì vẫn nhận) ·
-    `DON_FLASH_KHONG_DIEM` "Đơn có giảm Flash sale không được cộng điểm." · `TICH_DIEM_DANG_TAT` "Chương trình tích điểm đang tắt." · `CAU_HINH_DIEM_SAI`
+    `DON_FLASH_KHONG_DIEM` "Đơn có giảm Giờ vàng không được cộng điểm." · `TICH_DIEM_DANG_TAT` "Chương trình tích điểm đang tắt." · `CAU_HINH_DIEM_SAI`
     "Cấu hình tích điểm chưa hợp lệ." · `DON_KHONG_DU_DIEM` "Đơn này không đủ để tính điểm." · `KHONG_THEM_DIEM` "Hệ số hiện tại không cộng thêm điểm nào cho
     đơn này."
 - **Lỗi** (mã KHÔNG bị tiêu, không ghi gì; `code` · `error`): 400 `MA_SAI_DANG` "Mã gồm 8 chữ số in trên bill" (mới) · 404 `MA_KHONG_TON_TAI` "Mã không tồn
@@ -1017,7 +1017,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 65,
+  "phien_ban": 66,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1282,3 +1282,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v63 · 18.12.2026 · TANG-TAY-1 (số ghép lúc gộp — GIOVANG-1 lấy v62) (chủ quán duyệt kế hoạch 18.12): quán tặng điểm / voucher tay — `GET /diem` `history[].type` thêm `quan_tang` (`reason` "Quán tặng", `order_id` `null`); `GET /voucher` `data[].nguon` thêm `quan_tang`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v64 · 18.12.2026 · DIEM-HESO-2 (số ghép lúc gộp — GIOVANG-1 v62, TANG-TAY-1 v63) (chủ quán quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12): `GET /menu` thêm `data[].he_so_diem` (1 – 5; món tắt điểm → 1); `POST /gio/bao-gia` thêm `diem_du_kien` (điểm dự kiến — chưa gồm mã bill, không trừ quà chào mừng; Flash / nạp / gift / quán tắt điểm → 0). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v65 · 20.12.2026 · DIEM-HESO-3 (chủ quán duyệt kế hoạch 20.12): `GET /menu` → `data[].he_so_diem` nay 1 – 10 bước 0,5 (có thể lẻ, vd 1.5); thêm `data[].nhan_diem_dot { he_so, den } | null` (đợt nhân điểm đang chạy ở kênh App, chỉ khi lớn hơn hệ số món). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v65".
+- v66 · 22.12.2026 · LOI-NHO-1 (chủ quán duyệt Câu hỏi 1, 22.12): đổi CHỮ người thấy "flash sale" → "Giờ vàng" ở ba câu lỗi — `DON_FLASH_KHONG_DIEM` (`/nhan-diem`, `/nhap-ma-bill`, `ly_do_diem`) nay "Đơn có giảm Giờ vàng không được cộng điểm."; `VOUCHER_PHAN_TRAM_FLASH` (`POST /gio/bao-gia` → `voucher_loi[].error`, `vouchers_xet[].ly_do`) nay "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"; câu voucher % lúc Giờ vàng không mã của đường tạo đơn chung (App nhận lời ngắn, không đổi). GIỮ NGUYÊN mọi mã lỗi — App so `code` chạy nguyên; App hiện câu máy chủ trả thì tự thấy chữ mới. Không cửa mới, không mã lỗi mới, không thêm / xoá / đổi tên trường.

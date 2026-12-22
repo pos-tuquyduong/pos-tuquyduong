@@ -868,7 +868,7 @@ async function taoDonGoc(req, res, phien = null) {
     // như cũ, không phân biệt scope — tái dùng đúng điều kiện có sẵn, không viết luật riêng.
     if (flashApplied && finalDiscountType === "percent" && finalDiscountValue > 0) {
       return res.status(400).json({
-        error: "Đang flash sale — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",
+        error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",
       });
     }
 
@@ -1635,7 +1635,7 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
         : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
           : Number(v.min_order) > tienMonThuong ? ["VOUCHER_CHUA_DU_DON", `Đơn chưa đủ tối thiểu ${Math.round(Number(v.min_order)).toLocaleString("vi-VN")}đ (tính trên món thường)`]
-            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
+            : !ship && phanTram && flashApplied ? ["VOUCHER_PHAN_TRAM_FLASH", "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"]
               : !ship && phanTram && dem.phanTram >= 1 ? ["VOUCHER_PHAN_TRAM_HAI", "Mỗi đơn chỉ dùng một voucher giảm %"]
                 : dong && !dong.length ? ["VOUCHER_KHONG_CO_MON", "Đơn chưa có món được áp voucher này"] : null);
   if (sai) return { loi: { error: `Voucher ${ma}: ${sai[1]}`, code: sai[0], ma, ly_do: sai[1] }, ngoaiVi: !!conDung };
