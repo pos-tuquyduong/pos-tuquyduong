@@ -118,11 +118,18 @@ DOT_BIEN = [
   ('VS-CT-DANG-CHAY-CAN-QUYEN', [(RC, "router.get('/dang-chay', authenticate, bao(", "router.get('/dang-chay', ...quyen, bao(", 1)], r'✗ I5 ', B),
   ('BV-CT-SO-TIEN-BO-DON-CT', [(BK, "const LUON_BO_SO_TIEN = ['pos_pin_chu_quan',", "const LUON_BO_SO_TIEN = ['pos_don_ct', 'pos_pin_chu_quan',", 1)], r'✗ L6 ', B),
   ('BV-CT-FORM-MIEN-CO-MON-TAT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ".filter((p) => !p.la_topping && !Number(p.khong_vao_ct))", ".filter((p) => !p.la_topping)", 1)], r'✗ K8 ', B),
-  ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ L7 ', B),
+  ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
   ('BV-CT-BILL-HE-SO-KHI-TAT-DIEM', [('server/routes/hoaDon.js', " && !(dct && !so(dct.tich_diem));", ";", 1)], r'✗ M3d ', B),
   ('BV-CT-DON-THU', [('server/utils/donThu.js', "  'pos_don_ct',   // CT-1b:", "  // 'pos_don_ct',   // CT-1b:", 1)], r'✗ L5 ', B),
   ('BV-CT-NHAN-COT', [(NK, "giam_pt: '% giảm các món còn lại', ", '', 1)], r'✗ L3 ', B),
   ('BV-CT-HOP-DONG', [(HD, '"data[].kieu", "data[].kenh", "data[].anh", "data[].bat_dau", "data[].ket_thuc"', '', 1)], r'✗ J2 ', B),
+  # — soát vòng 2: 4 đột biến người soát cài thấy SỐNG (dot_bien_soat.py) + VS cho chỗ vá vòng sửa 1 —
+  ('VS-CT-CHI-KIEM-MON-DAU-TIEN', [(UD, 'if (!hopLe(d)) {', 'if (!hopLe(d) && conMien === ct.mien_so_mon) {', 1)], r'✗ B11 ', B),   # tên kế hoạch §5
+  ('VS-CT-TOI-DA-TRONG-KHONG-MIEN', [(UD, 'ct.mien_gia_toi_da == null ? Infinity : ct.mien_gia_toi_da', 'ct.mien_gia_toi_da == null ? 0 : ct.mien_gia_toi_da', 1)],
+   r'✗ B12 ', B),   # tên kế hoạch §5
+  ('VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON', [(O, "        if (ctVuotLuot) {", "        if (phien?.muon) {", 1)], r'✗ F4b ', B),
+  ('BV-CT-MAN-KHACH-BO-CHUP', [('server/utils/manKhach.js', "ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })", "ctChup: null })", 1)], r'✗ F5 ', B),
+  ('VS-CT-P4-CHI-MA-PT', [(O, "    if (discountCodeId && !ct) {", '    if (discountCodeId && (!ct || finalDiscountType !== "percent")) {', 1)], r'✗ C11 ', B),
 ]
 
 
