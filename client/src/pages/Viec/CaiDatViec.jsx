@@ -78,25 +78,26 @@ export default function CaiDatViec({ laChu, pinDuyet = false }) {
     <div style={{ display: 'grid', gap: 12 }}>
       {Object.entries(du.loai).map(([ma, l]) => {
         const c = nhap[ma] || {};
+        const khoaTien = pinDuyet && !!l.tien;   // QUYEN-THEM-1: việc có tiền chỉ chủ quán sửa (máy chủ chặn 403 CHI_CHU_QUAN)
         return (
           <div key={ma} className="viec-the">
-            <b>{l.ten}</b>
+            <b>{l.ten}</b>{khoaTien && <span className="viec-phu"> · việc có tiền — chỉ chủ quán sửa</span>}
             {!l.khongDuyet && <label>Ai duyệt{' '}
-              <select className="form-input" disabled={!laChu || !!l.khoaAiDuyet} value={c.ai_duyet} onChange={(e) => sua(ma, { ai_duyet: e.target.value })}>
+              <select className="form-input" disabled={!laChu || khoaTien || !!l.khoaAiDuyet} value={c.ai_duyet} onChange={(e) => sua(ma, { ai_duyet: e.target.value })}>
                 <option value="ql">Quản lý hoặc chủ quán</option>
                 <option value="chu">Chỉ chủ quán</option>
               </select>
             </label>}
             <div>Âm thanh {oTieng(l.am)}</div>
             {ma !== 'phieu_kho' && !l.khoaAiDuyet && (
-              <label><input type="checkbox" disabled={!laChu} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
+              <label><input type="checkbox" disabled={!laChu || khoaTien} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
                 {' '}Quản lý duyệt xong thì chủ quán vẫn nhận thông báo để biết</label>
             )}
-            <label><input type="checkbox" disabled={!laChu} checked={c.im_ngoai_gio === 1} onChange={(e) => sua(ma, { im_ngoai_gio: e.target.checked ? 1 : 0 })} />
+            <label><input type="checkbox" disabled={!laChu || khoaTien} checked={c.im_ngoai_gio === 1} onChange={(e) => sua(ma, { im_ngoai_gio: e.target.checked ? 1 : 0 })} />
               {' '}Im lặng ngoài giờ mở cửa (chỉ hiện số)</label>
             {l.macDinh.het_han_phut != null && (
               <label>{l.khongDuyet ? 'Nhắc trước hạn' : 'Yêu cầu tự hết hạn sau'}{' '}
-                <input className="form-input" type="number" style={{ width: 90 }} disabled={!laChu} min={du.gioi_han.min} max={du.gioi_han.max} value={c.het_han_phut ?? ''}
+                <input className="form-input" type="number" style={{ width: 90 }} disabled={!laChu || khoaTien} min={du.gioi_han.min} max={du.gioi_han.max} value={c.het_han_phut ?? ''}
                   onChange={(e) => sua(ma, { het_han_phut: Number.parseInt(e.target.value, 10) || 0 })} /> phút</label>
             )}
           </div>
