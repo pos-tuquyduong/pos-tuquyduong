@@ -80,3 +80,10 @@ Nguyên văn 20:48: "MK3: C2 a (Tôi thấy mã QR lúc cuối là quét để n
 - **C3: CHƯA CHỐT** — chủ quán muốn số điểm CHÍNH XÁC, không "khoảng". Chat đề xuất (chờ chủ quán xác nhận): hiện "Đơn này chị được **N điểm**" — N do máy chủ tính
   đúng như lúc ghi đơn với giỏ hiện tại (hệ số món, đợt nhân điểm, trừ quà chào mừng theo C5), tự cập nhật khi giỏ / cách trả đổi; màn cảm ơn hiện số đã cộng thật.
   Trong lúc chờ: làm mọi phần khác; phần hiện điểm để sau dòng PHIEU kế tiếp.
+
+## Chủ quán chốt C3 — 23.12.2026, nguyên văn 20:56: "C3: số chính xác"
+- Màn khách hiện tên + hạng + **"Đơn này chị được N điểm"** — số CHÍNH XÁC, KHÔNG chữ "khoảng": N do máy chủ tính đúng như lúc ghi đơn với giỏ + khách + cách trả hiện tại
+  (hệ số món, đợt nhân điểm, trừ phần trả bằng quà chào mừng — C5), tự cập nhật khi giỏ / khách / cách trả đổi. Màn cảm ơn hiện số ĐÃ cộng thật. Có công tắc tắt trong Cài đặt.
+- KHÔNG BAO GIỜ hiện số điện thoại, số dư. Quyết định này thay dòng `QUYET_DINH_CHU_QUAN.md:127` (01.11 "không bao giờ SĐT / số dư / điểm") phần "điểm" — chat ghi sổ ở lần
+  ghi sổ kế tiếp. Bài thử: số điểm màn khách = số điểm đơn ghi thật (cùng giỏ), ca có quà chào mừng, ca đợt nhân điểm; đột biến "hiện số làm tròn / không trừ quà" BẮT.
+- Máy làm tiếp phần hiện điểm ngay (không dừng chờ duyệt).
