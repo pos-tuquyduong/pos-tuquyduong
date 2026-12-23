@@ -67,7 +67,7 @@ const loiCt = (code, error) => ({ loi: { error, code } });
 /**
  * Cửa của taoDonGoc cho đơn mang `chuong_trinh_id` — chạy TRƯỚC mọi phép kiểm khác của đơn (lỗi riêng của chương trình báo trước lỗi gộp chung).
  * phien: tham số phiên của taoDon (chốt phiên mang ctChup = bản chụp lúc tạo phiên; kenh 'app' = đơn App). Mọi số màn hình gửi (giá, %, số món) không đọc.
- * → { ct, items (đã tách: N đơn vị đầu mỗi dòng số lượng 1 — topping đi theo từng phần), sdt } | { loi }
+ * → { ct, items (đã tách: N đơn vị đầu mỗi dòng số lượng 1 — topping đi theo từng phần) } | { loi } — sổ lượt dùng `phone` của taoDonGoc (cùng normalizePhone)
  */
 async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
   const ngay = String(phien?.taoLuc || getNow()).slice(0, 10);
@@ -100,7 +100,7 @@ async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
     if (con > 0) con--;
     tach.push(sl === Number(it?.quantity) ? it : { ...it, quantity: sl });
   }
-  return { ct, items: tach, sdt };
+  return { ct, items: tach };
 }
 
 module.exports = { kiemDonCt, SQL_DANG_CHAY, KIEU, KENH, PT_HANG_TOI_DA, chupCt, SQL_LUOT, thamSoLuot, demLuot, ptHangCt, docJson, kyCua, laSinhNhat };
