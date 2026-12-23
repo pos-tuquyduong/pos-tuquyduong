@@ -304,7 +304,8 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
         <label className="kho-cong-tac" id="kho-o-khong-vao-ct">   {/* CT-1b (P6 A): máy chủ tính giá thường cho món bật trong mọi đơn chương trình */}
           <input type="checkbox" checked={f.khong_vao_ct} onChange={(e) => doi({ khong_vao_ct: e.target.checked })} />
-          <span><b>Không cho vào các chương trình khuyến mãi khác</b><small>Bật = món luôn tính giá thường trong mọi chương trình</small></span>
+          <span><b>Không cho vào các chương trình khuyến mãi khác</b><small>Bật = món luôn tính giá thường trong mọi chương trình</small>
+            <small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường</small></span>   {/* MT2 — chủ quán duyệt 23.12 */}
         </label>
       </div>
       <ThongTinKhach sp={sp} duocSua={duocSua} />
