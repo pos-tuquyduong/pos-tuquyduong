@@ -6,8 +6,10 @@
  * MANKHACH-2c: tai_khoan kèm `nhap_pin` → bàn phím PIN (BanPhimPin) thay dòng "Mời nhập PIN"; hoá đơn chỉ khi bước thu đã báo (có tổng).
  * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư, không mã bill.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
+import { qrThuongHieuSvg } from '../../utils/veQrThuongHieu';   // MANKHACH-3: CÙNG phần vẽ QR của TheQr (thẻ TheQr ghi "thanh toán" — không hợp mã nhận điểm)
+import logo from '../../assets/logo_TQD_bieu_tuong.png';
 import BanPhimPin from './BanPhimPin';   // MANKHACH-2c
 import { dinhDangDemNguoc } from '../BanHang/tinh';
 
@@ -82,7 +84,20 @@ export default function ManThu({ thu, nhanLuc, onGuiPin }) {
   );
 }
 
-/** "Cảm ơn" sau chốt (máy chủ dựng cam_on): trừ tài khoản (chỉ SAU chốt — Q3), đã nhận (bỏ dòng khi 0đ), khách đưa / trả lại, tiền thừa + giờ hết hạn mã. */
+/** MANKHACH-3 (C2 a): mã nhận điểm của khách lẻ — QR to `<địa chỉ App>/?ma=<mã>` (máy chủ dựng url; không url → chỉ mã số) + mã + hạn. */
+function NhanDiem({ n }) {
+  const svg = useMemo(() => (n.url ? qrThuongHieuSvg(n.url, logo) : ''), [n.url]);
+  return (
+    <div className="mk-nhan-diem">
+      {svg && <div className="mk-qr-nhan" dangerouslySetInnerHTML={{ __html: svg }} />}
+      <div className="mk-vua">{svg ? 'Quét bằng điện thoại để nhận điểm đơn này' : 'Nhận điểm đơn này trong App'}</div>
+      <div className="mk-vua">{`Mã ${n.ma}${n.het_han_chu ? ` · trước ${n.het_han_chu}` : ''}`}</div>
+    </div>
+  );
+}
+
+/** "Cảm ơn" sau chốt (máy chủ dựng cam_on): trừ tài khoản (chỉ SAU chốt — Q3), đã nhận (bỏ dòng khi 0đ), khách đưa / trả lại, tiền thừa + giờ hết hạn mã.
+ * MANKHACH-3: khách thành viên → điểm ĐÃ cộng thật; khách lẻ không tiền thừa → QR / mã nhận điểm (còn tiền thừa máy chủ không gửi mã). */
 export function ManCamOn({ c }) {
   return (
     <div className="mk-giua">
@@ -94,6 +109,8 @@ export function ManCamOn({ c }) {
       {c.tien_thua > 0 && (
         <div className="mk-vua mk-mo">{`Tiền thừa ${vnd(c.tien_thua)} — nhập mã trên bill trong App${c.het_han_chu ? ` trước ${c.het_han_chu}` : ''}`}</div>
       )}
+      {c.diem_da_cong > 0 && <div className="mk-diem">{`★ Đã cộng ${c.diem_da_cong} điểm vào tài khoản`}</div>}
+      {c.nhan_diem?.ma && <NhanDiem n={c.nhan_diem} />}
     </div>
   );
 }
