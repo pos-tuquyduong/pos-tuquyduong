@@ -1,12 +1,12 @@
 QUYEN-THEM-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/QUYEN-THEM-1 11ec74a, trước mọi dòng vá) · 23.12.2026
 
-Cách chạy bản gốc: git archive 11ec74a ra thư mục nháp (+ node_modules nối symlink), chép đè cong_cu/thu_*.js bản HEAD (QUYENTHEM1: sau vòng sửa 2), rồi
+Cách chạy bản gốc: git archive 11ec74a ra thư mục nháp (+ node_modules nối symlink), chép đè cong_cu/thu_*.js bản HEAD (QUYENTHEM1: sau vòng sửa 4), rồi
   cd <nháp> && node cong_cu/<bài>.js
 Bản archive không có .git và thiếu vài file export-ignore (tram_in/, hợp đồng ở gốc kho) → vài dòng ✗ của bài cũ dưới đây là do cây nháp
 (ghi "cây nháp" ở cuối khối); mỗi bài vẫn có ca đỏ THẬT do hành vi QUYEN-THEM-1 (ghi "ca đỏ thật").
 
-════════ cong_cu/thu_QUYENTHEM1.js (bản HEAD) trên GỐC 11ec74a → ĐỎ: 19 đạt · 118 hỏng · tổng 137 ca ════════
-19 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (chủ quán vẫn làm được, nhân viên vẫn bị chặn, mục 7 — kể cả "E huỷ thẳng gift card → 403": gốc vốn chỉ chủ quán, đột biến BV-HUY-GIFT-CHI-CHU bắt; và I14a: Đánh giá Google của chủ quán dựng THẬT gửi đủ hai ô như gốc, đột biến VS-DG-CHU-BO-TRONG bắt) — chỉ in dòng ✗:
+════════ cong_cu/thu_QUYENTHEM1.js (bản HEAD) trên GỐC 11ec74a → ĐỎ: 22 đạt · 125 hỏng · tổng 147 ca ════════
+20 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (chủ quán vẫn làm được, nhân viên vẫn bị chặn, mục 7 — kể cả "E huỷ thẳng gift card → 403": gốc vốn chỉ chủ quán, đột biến BV-HUY-GIFT-CHI-CHU bắt; và I14a: Đánh giá Google của chủ quán dựng THẬT gửi đủ hai ô như gốc, đột biến VS-DG-CHU-BO-TRONG bắt; và G15: người được chọn mất quyền khi chờ → CAN_CHU_QUAN, chủ quán duyệt được — gốc vốn vậy) — chỉ in dòng ✗:
   ✗ A1 chủ quán bật qt_hoan_tien cho quản lý qa → 200, cột quyen_them = "qt_hoan_tien"  — ["404 ",null]
   ✗ A2 nhật ký trao: đúng một dòng, user_id / username / quyen / bat = 1 / ai = chu / luc dạng giờ VN  — {"loi":"SQLITE_ERROR: no such table: pos_quyen_them_nk"}
   ✗ A3 quản lý có đủ quyền thêm + ô manage_users: trao cho mình / người khác / đọc danh sách trao được → 403 CHI_CHU_QUAN cả ba  — ["404 ","404 ","404 "]
@@ -98,6 +98,10 @@ Bản archive không có .git và thiếu vài file export-ignore (tram_in/, h�
   ✗ G12 Chỉnh ví chọn nhân viên → 400 NGUOI_DUYET_SAI, không ghi  — "200 "
   ✗ G13 nhân viên xin Huỷ gift card chọn qa → 200, nguoi_duyet_chon = qa · chọn nhân viên → 400 NGUOI_DUYET_SAI  — ["200 ",null,"200 "]
   ✗ G14 K5 quản lý làm thẳng Chỉnh ví bằng PIN duyệt (kèm nguoi_duyet lạ) → 200, đã duyệt ngay, nguoi_duyet_chon NULL  — ["409 TU_LAM_DUOC",null]
+  ✗ S1 loại việc có tiền = ĐÚNG 7 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, hoàn tiền, tặng tay)  — []
+  ✗ S2 quản lý có "Cài đặt giao việc" đặt Chỉnh ví "Quản lý hoặc chủ quán" (đúng PIN duyệt) → 403 CHI_CHU_QUAN, cài đặt vẫn "Chỉ chủ quán"  — ["403 ROLE_NOT_ALLOWED","chu"]
+  ✗ S4 K5 quản lý có "Cài đặt giao việc" vẫn sửa loại KHÔNG tiền (việc được giao, làm lại ly, phiếu kho) → 200  — ["403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED"]
+  ✗ S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá
   ✗ H1 kho mới: pos_users có cột quyen_them, pin_duyet_bam; có bảng pos_quyen_them_nk  — ["is_active","created_at","last_login","phien_so"]
   ✗ H2 bước 103 chạy trên kho đã bật tay manage_permissions cho manager / staff → cả hai 0, owner giữ nguyên; chạy lần hai không lỗi  — ["Cannot find module '/tmp/claude-0/s/814755620973/scratchpad/goc/server/nang_cap/103_quyen_them.js'\nRequire stack:\n- /tmp/c
   ✗ H4 bước 103 trên kho KHÔNG có pos_users / pos_permissions: không thêm cột, không UPDATE quyền, vẫn tạo bảng nhật ký, không lỗi  — ["Cannot find module '/tmp/claude-0/s/814755620973/scratchpad/goc/server/nang_cap/103_quyen_them.js'\nRequire stack:\n- /tmp/cla
@@ -110,7 +114,7 @@ Bản archive không có .git và thiếu vài file export-ignore (tram_in/, h�
   ✗ I4 menu.js: "Ai được làm gì" chỉ chủ quán; "Đánh giá Google" mở bằng qt_hoa_don
   ✗ I5 hộp PIN: CAN_DAT_PIN_DUYET mở chế độ đặt PIN duyệt; PIN_DUYET_SAI hiện dưới ô
   ✗ I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau (xinDuyet, Tặng, Huỷ đơn, hộp Cần duyệt)  — [true,true,true,true]
-  ✗ I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet
+  ✗ I7 hộp xin in gift card: chọn người duyệt (phần chung useNguoiDuyet — vòng sửa 4), gửi nguoi_duyet
   ✗ I9 lời 409 TU_LAM_DUOC cho quản lý nói gõ PIN duyệt, không còn "gõ mật khẩu đăng nhập"
   ✗ I8 khoá chống trùng (vanTay, lưu sessionStorage) bỏ pin_duyet cùng pin / mat_khau  — "const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' ? undefined : v));   // khoá lưu sessionStorage: K"
   ✗ I10 HoiPin THẬT `datNgay`: mở thẳng bước đặt PIN (ô mật khẩu đăng nhập + gõ lại PIN, tiêu đề "Đặt PIN duyệt") · K5 không datNgay: hỏi PIN như cũ (không ô mật khẩu)  — ["",{"mk":true,"lai":false,"td":false},{"mk":true,"td":true}]
@@ -122,13 +126,16 @@ Bản archive không có .git và thiếu vài file export-ignore (tram_in/, h�
   ✗ I14b Đánh giá Google THẬT — quản lý (qt_hoa_don): KHÔNG đọc nhật ký lời mời (SĐT khách), ô trống thì KHÔNG gửi hai khoá đó  — {"get":["/settings","/kh/danh-gia/nhat-ky","/settings","/kh/danh-gia/nhat-ky"],"put":{"danh_gia_bat":"0","danh_gia_link":"","danh_gi
   ✗ I15 HopGuiDuyet THẬT: hỏi danh sách đúng loại, mặc định người đầu (chủ quán), đổi sang qa → gửi "qa" rồi đóng  — [{"loi":"Build failed with 1 error:\nerror: Could not resolve \"/tmp/claude-0/s/814755620973/scratchpad/goc/client/src/components/HopGuiDuyet.jsx
   ✗ I15b HopGuiDuyet THẬT: chưa có ai duyệt được → không gửi, báo dưới ô, hộp vẫn mở  — null
-  ✗ I16 nối (tĩnh): Chỉnh ví + Huỷ gift card của người phải xin mở HopGuiDuyet đúng loại, người chọn đi vào thân xin (nguoi_duyet)
+  ✗ I15c HopGuiDuyet THẬT: chỉ MỘT người duyệt được → gửi thẳng người đó, đóng hộp, không hỏi (không ô chọn)  — null
+  ✗ I16a ViKhach THẬT: nhân viên phải xin bấm Điều chỉnh → gửi → hộp chọn người duyệt (loai chinh_vi) → chọn qa → guiXin("chinh_vi", { …ví, nguoi_duyet: "qa" })  — ["",{"moOk":true,"hop":null,"xin":[["chinh_vi",{"phone":"0912000101","amount":50000,"customer_name
+  ✗ I16b GiftCardKhach THẬT: nhân viên phải xin bấm Huỷ mã (lý do) → hộp chọn người duyệt (loai huy_gift) → chọn qa → guiXin("huy_gift", { gift_id, ly_do, nguoi_duyet: "qa" })  — ["",{"bamOk":true,"hop":null,"xin":[["huy_gift",{"gift_id":7,"ly_do":"khách đổi ý"}
+  ✗ I18 HopXinIn THẬT (phần chọn người chung): một người → không ô chọn, ghi "Gửi Chủ (chủ quán) duyệt", gửi đúng người đó · hai người → có ô chọn  — ["",{"mot":{"chon":false,"chu":false,"gui":[[9,"mat_phieu",""]]},"hai":false}]
   ✗ I17 màn ★ (tĩnh): tài khoản quản lý đang TẮT — công tắc chưa bật bị khoá (máy chủ trả TK_DANG_TAT), công tắc đang bật vẫn THU được
   ✗ J1 bộ kiểm chạy bài này
 
-════════ cùng bài trên code ĐÃ VÁ → XANH: 137 đạt · 0 hỏng ════════
+════════ cùng bài trên code ĐÃ VÁ → XANH: 147 đạt · 0 hỏng ════════
 
-SỐ CA cong_cu/thu_QUYENTHEM1.js: 137
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
 
 ════════ BÀI CŨ đổi theo hành vi chủ quán ĐÃ DUYỆT (LUAT §6.8–6.9): bản GỐC của bài chạy trên code mới ĐỎ (npm_test_1: 28 FAIL) → bài sửa thường;
 bản MỚI chạy trên gốc 11ec74a phải ĐỎ (dưới đây), trên code đã vá XANH (SỐ CA) ════════
@@ -167,7 +174,8 @@ SỐ CA cong_cu/thu_BAOMATPOS1.js: 71
    trên code ĐÃ VÁ → XANH: 44 đạt · 0 hỏng
 SỐ CA cong_cu/thu_BAOMATPOS3.js: 44
 
-── cong_cu/thu_CANDUYET2.js trên GỐC → ĐỎ: CAN-DUYET-2: 67 đạt · 23 hỏng · tổng 90 ca  (mọi ✗ là ca đỏ thật)
+── cong_cu/thu_CANDUYET2.js trên GỐC → ĐỎ: CAN-DUYET-2: 66 đạt · 24 hỏng · tổng 90 ca  (mọi ✗ là ca đỏ thật)
+  ✗ T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi duyệt" (không "Gửi chủ quán duyệt") gọi guiXin('chinh_vi'
   ✗ T6 HoiPin.jsx: kiểu matKhau = PIN duyệt — lỗi PIN_DUYET_SAI / QUA_NHIEU_LAN báo dưới ô (loiPin.laLoiPinDuyet)
   ✗ T10 api.js: lamThang qua api.ghiTien; vanTay bỏ pin, mat_khau lẫn pin_duyet; xinDuyet.lamBangMatKhau gọi viecApi.lamThang kèm pin_duyet (QUYEN-THEM-1)
   ✗ C4 quản lý duyệt chỉnh ví khi "Chỉ chủ quán" (yêu cầu gửi chủ quán — luật 12) → 403 NGUOI_DUYET_KHAC, ví không đổi  — HTTP 403 · CAN_CHU_QUAN · Loại này chỉ chủ quán duyệt (Cài đặt việc)

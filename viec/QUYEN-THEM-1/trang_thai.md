@@ -409,3 +409,133 @@ BÀI HỌC:
 
 Không sửa file nào trong kho. File nháp: `/tmp/claude-0/s/814755620973/scratchpad/goc3` (gốc 11ec74a + bài HEAD), `/tmp/claude-0/s/814755620973/scratchpad/head3` (HEAD + đột biến tay), `/tmp/claude-0/s/814755620973/scratchpad/dotbien_thu.py`, `/tmp/claude-0/s/814755620973/scratchpad/distthu3` (bản dựng client).
 ```
+
+## Vòng sửa 4 (LUAT §6.5 — soát vòng 3 chỉ còn lỗi NHẸ: máy sửa trong phiếu, không gọi agent soát nữa)
+| Lỗi soát vòng 3 | Sửa | Ca thử | Đột biến |
+|---|---|---|---|
+| 1 hộp chọn người hiện cả khi chỉ một người (phiếu luật 12 dòng 132 "chọn sẵn, không hỏi") | `HopGuiDuyet.jsx`: danh sách đúng một người → gửi thẳng người đó, không vẽ hộp; gửi lỗi thì hiện hộp (bấm lại / Huỷ). `HopXinIn` (cần hộp cho lý do): một người → một dòng "Gửi … duyệt", không ô chọn | I15c · I18 (dựng THẬT) | BV-GD-MOT-NGUOI-HOI · VS-GD-MOT-NGUOI-KHONG-GUI · BV-CHON-MOT-NGUOI-O |
+| 2 nối Ví / Gift card chỉ dò chuỗi — đột biến "nút xin không làm gì" SỐNG | I16 tĩnh → I16a `ViKhach` + I16b `GiftCardKhach` dựng THẬT: nhân viên cách 'xin' bấm Điều chỉnh / Huỷ mã → hộp chọn người (đúng loại) → chọn qa → `guiXin` nhận `nguoi_duyet: 'qa'` + dữ liệu ví / thẻ | I16a · I16b | BV-VI-NUT-XIN · BV-GIFT-NUT-XIN (đúng hai đột biến tay của người soát) · BV-VI-GUI-NGUOI · BV-GIFT-GUI-NGUOI |
+| 3 chữ / chú thích cũ ở client + lời máy chủ | grep `server/` VÀ `client/src/`: `ViKhach.jsx` chú thích + hai nút "Gửi chủ quán duyệt" → "Gửi duyệt" (người duyệt chọn ở hộp; CapHang giữ chữ cũ vì Kim Cương khoá chỉ chủ quán — tinh.js; HopHuyDon thuộc bản mẫu P18, để Q12) · `TangKhach.jsx` · `server/viec/duong.js` + `duLieu.js` (K4 cùng câu) lời 403 KHONG_CO_QUYEN "gửi yêu cầu duyệt" · `server/utils/doiSoat.js` chú thích | CANDUYET2 T3 (đổi theo — LUAT §6.8) | — |
+| 4 phần chọn người chép đôi (HopXinIn / HopGuiDuyet) | `components/chonNguoiDuyet.jsx`: `useNguoiDuyet(loai)` + `oChonNguoiDuyet(nd)` + `CHUA_CO_NGUOI` — hai hộp dùng chung (một luật "một người không hỏi" ở một chỗ) | I7 (đổi theo) · I15 · I15b · I18 | BV-GD-MAC-DINH (neo dời sang phần chung) · BV-XIN-IN-CHON · VS-XIN-IN-BO-NGUOI |
+| nghi ngờ: người được chọn mất quyền khi chờ — kế hoạch 8.5 hứa ca | thêm ca (hành vi đã đúng: cổng Cài đặt việc chặn qa, chủ quán duyệt được) | G15 (XANH trên gốc — K5) | — |
+
+- Bài thử `thu_QUYENTHEM1.js`: trước khi vá vòng 4 (ee07c372) 138 đạt · 3 hỏng (I7, I15c, I18 — đúng ca mới; I16a / I16b / G15 khoá luồng đang đúng, đột biến chứng minh bắt); trên gốc **20 đạt · 121 hỏng**; trên HEAD **141 đạt · 0 hỏng**.
+- `thu_CANDUYET2.js` T3: chữ nút Chỉnh ví "Gửi duyệt" (không còn "Gửi chủ quán duyệt") — trên gốc 66 đạt · 24 hỏng (thêm T3) · HEAD 90/90.
+- Bộ đột biến 125 tên, ĐỐI CHỨNG xanh 141/0: **125/125 BẮT**.
+- Không sửa (nghi ngờ vòng 3, ghi lại): nạp lười `require('../middleware/auth')` trong `nguoiKhoiPhucDong` (chạy đúng; truyền `quaO` từ route phải đổi 2 chỗ gọi, không thêm an toàn) · `QT_KHOA` chỉ `doi_qua_bat` (đủ cho khoá `cai_dat` khôi phục được hôm nay; thêm khoá vào `KHOI_PHUC_DUOC.cai_dat` thì phải thêm vào `QT_KHOA` — ghi ở Phát hiện) · hộp Cần duyệt của quản lý vẫn nhận thẻ `duoc_duyet:false` của yêu cầu gửi người khác (`duLieu.js hop()` — màn đã có từ LAM-LAI-1, chưa đọc màn, ghi CHƯA KIỂM).
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật — lần 1 (`/soat-bao-mat`, subagent độc lập, 23.12.2026)
+Mốc `3685edc1^..HEAD` (HEAD lúc soát: 7a82f2f9). Diff cả nhánh quá lớn để dán vào lời nhắc → đưa cho subagent danh sách file đổi + danh sách commit + lệnh
+`git diff 3685edc1^ HEAD -- <file>` để nó tự đọc từng file (cùng nội dung, khác cách đưa). Bước 2 tìm được **1** lỗ · bước 3 lọc (một subagent riêng, chỉ đọc):
+**8/10 → GIỮ** · sau lọc **1** lỗ. Báo cáo sau lọc, chép nguyên văn:
+
+# Soát bảo mật QUYEN-THEM-1 (`3685edc1^..HEAD`): tìm thấy 1 lỗ hổng
+
+Mình chỉ đọc code, không sửa file nào và không commit gì. Tìm thấy **một** lỗ hổng mức Medium: quản lý được trao quyền "Cài đặt giao việc" tự mở được cho mình quyền chỉnh số dư ví khách và huỷ gift card, dù phiếu mục 7 ghi rõ hai việc này chỉ chủ quán làm.
+
+---
+
+# Vuln 1: Leo thang quyền — "Cài đặt giao việc" mở đường chỉnh ví tay: `server/viec/duong.js:187`
+
+* **Severity:** Medium (đụng tiền thật; điều kiện cần là chủ quán đã trao `qt_giao_viec` cho ít nhất một quản lý)
+* **Category:** `privilege_escalation` / `authorization_bypass`
+* **Confidence:** 8/10
+
+**Description**
+
+1. **Cửa sửa Cài đặt việc đã mở cho quản lý.** Commit đổi `PUT /viec/cai-dat` từ `checkRole('owner')` sang `chiChuHoac('qt_giao_viec', …)` (`server/viec/duong.js:187`). Quản lý được trao xác nhận bằng PIN duyệt của chính mình qua `xacNhanPin`.
+
+2. **Ba loại việc tiền không bị khoá.** `tinh.kiemCaiDat` (`server/viec/tinh.js:56-75`) chỉ chặn đổi `ai_duyet` của loại có `khoaAiDuyet`. Hiện chỉ có `kim_cuong` và `tang_tay` mang khoá này (`tinh.js:13`, `:24`). Ba loại sau không có khoá, nên quản lý có `qt_giao_viec` đặt được `ai_duyet: 'ql'` cho:
+   - `chinh_vi` — chỉnh số dư ví bằng tay (`tinh.js:11`)
+   - `huy_gift` — huỷ gift card khách đã trả tiền (`tinh.js:14`)
+   - `huy_hoan_ngoai_may` — huỷ đơn giao "đã hoàn tiền ngoài máy" (`tinh.js:16`)
+
+3. **Từ đó mọi quản lý đều làm thẳng được.** Khi `ai_duyet = 'ql'`, `tinh.cachLam('manager', cd)` trả `'mat_khau'` (`tinh.js:82-83`). Nhánh làm thẳng của `POST /viec/yeu-cau` (`server/viec/duong.js:108-131`) khi đó chỉ kiểm:
+   - `cachLamLoai === tuLam`
+   - PIN duyệt (`xacNhanNguoiDuyet` → `kiemPinDuyet`)
+
+   Sau đó `duLieu.xinViec` → `lamViec` gọi thẳng `V.chinhVi(...)` (`server/viec/duLieu.js:184-188`) hoặc `G.huyThe(...)` (`:196`). Không chỗ nào kiểm `adjust_balance`, `duocLam` hay `role === 'owner'`.
+
+4. **Trái luật đã chốt.** Phiếu mục 7 ghi "nạp tiền tay / chỉnh số dư ví tay" luôn chỉ chủ quán, không trao được. Chính commit này cũng giữ `POST /gift-card/:id/huy` chỉ chủ quán, với ghi chú "huỷ thẳng thẻ khách đã trả tiền KHÔNG nằm trong quyền thêm" (`server/routes/gift-card.js:147-149`). `qt_giao_viec` cũng không mang cờ `tien` (`server/utils/quyenThem.js:19`).
+
+5. **Kế hoạch chưa xét chuyện này.** `ke_hoach.md:86` chỉ gán `viec/duong.js` PUT /cai-dat cho `qt_giao_viec`, không nói tới việc quyền này mở khoá ba loại tiền kia.
+
+6. **Lỗ do commit này mở.** Trước commit, chỉ chủ quán (PIN chủ quán) đổi được Cài đặt việc. Muốn chỉnh ví tay thì phải có chủ quán.
+
+**Exploit Scenario**
+
+Chủ quán trao cho quản lý A đúng một quyền thêm không đụng tiền: "Cài đặt giao việc". Quản lý A:
+
+1. Gọi `PUT /api/pos/viec/cai-dat` với `{ cai_dat: { chinh_vi: { ai_duyet: 'ql' }, huy_gift: { ai_duyet: 'ql' } }, pin: '<PIN duyệt của A>' }` → 200.
+2. Gọi `POST /api/pos/viec/yeu-cau` với `{ loai: 'chinh_vi', phone: '<SĐT của người quen hoặc của mình>', so_tien: 5000000, ly_do: '…', pin_duyet: '<PIN duyệt của A>', ma_gui: '<uuid>' }`.
+   → Ví khách được cộng 5.000.000đ ngay, không cần chủ quán duyệt, rồi tiêu được như tiền thật.
+3. Tương tự, `loai: 'huy_gift'` huỷ thẳng gift card khách đã mua.
+4. Cài đặt này áp cho **mọi** quản lý, kể cả người không được trao quyền thêm nào.
+5. Cài lại `ai_duyet: 'chu'` để xoá dấu.
+
+Đối soát (phép DC) vẫn ghi các dòng 'adjust', nhưng đó là phát hiện sau khi tiền đã ra, không phải chặn trước.
+
+**Recommendation**
+
+Chọn một trong hai cách:
+
+- **(a) Khoá loại tiền trong cài đặt việc.** Với người không phải chủ quán, máy chủ từ chối mọi thay đổi `ai_duyet` của các loại tiền thuộc mục 7 (`chinh_vi`, `huy_gift`, `huy_hoan_ngoai_may` — tức các loại có `am: 'duyet_tien'` / `duyet_huy` mà chưa có `khoaAiDuyet`). Ví dụ: `kiemCaiDat(than, { chuQuan })` trả lỗi 403 `CHI_CHU_QUAN` khi `!duocLam(user, CHI_CHU)` và thân đổi `ai_duyet` của các loại đó. Thêm ca thử: quản lý có `qt_giao_viec` → 403; đột biến bỏ vế này phải bị BẮT.
+- **(b) Thu hẹp bản thân quyền.** Giới hạn `qt_giao_viec` chỉ còn các trường không đụng tiền (`de_biet`, `het_han_phut`, `im_ngoai_gio`, hoặc chỉ loại `giao_viec` / `lam_lai` / `phieu_kho`), rồi xin chủ quán xác nhận phạm vi.
+
+---
+
+## Vùng đã soát, không thấy lỗ khác
+
+- **Không lộ băm PIN duyệt.**
+  - `authenticate` chỉ dựng 5 trường + `quyen_them` (`middleware/auth.js:54-56`).
+  - `GET /users` chọn trường tường minh; chủ quán chỉ thấy `co_pin_duyet` dạng đúng/sai.
+  - `boCot: ['password', 'pin_duyet_bam']` khi sao lưu (`backup.js:111`).
+  - `nkNv` không chụp `pin_duyet_bam`.
+- **Không lộ quyền thêm cho vai khác owner.**
+  - `/auth/me` và đăng nhập chỉ trả tên quyền của chính người gọi.
+  - `GET /users` chỉ thêm `quyen_them` khi người gọi là owner.
+  - `/backup/info` ẩn bảng `pos_quyen_them_nk` với người không phải chủ quán.
+  - Các cửa `GET /users/quyen-them`, `PUT /users/:id/quyen-them`, `DELETE /users/:id/pin-duyet`, `GET/PUT /users/permissions*` đều qua `chiChu`.
+- **Luật 9 (đủ 4 cửa ghi `/users*`).**
+  - `chanQuanTri` + `chanChamChuQuan` có ở POST, PUT `/:id`, PUT `/:id/password`, DELETE.
+  - GET lọc bằng cùng vị từ `vaiTroQuanTri`.
+  - Không nâng ai lên manager/owner được; không trao quyền cho staff được (400 `CHI_TRAO_QUAN_LY`).
+- **PIN duyệt.**
+  - Đếm sai theo khoá `nv#<id>|pin_duyet`, 5 lần / 15 phút, trần IP 20.
+  - Chưa đặt → 403, không tốn lượt.
+  - Đặt lần đầu phải gõ mật khẩu (`soMatKhauNhanVien` có bộ đếm); `UPDATE … WHERE pin_duyet_bam IS NULL` chống ghi đè.
+  - Chủ quán đặt lại → xoá đếm.
+- **Mọi chỗ `quaPin` → `xacNhanPin`** (in.js, gift-card.js, goi-nap.js, kenh/duong.js, ho/duong.js, viec PUT /cai-dat): đều đứng sau cổng `chiChuHoac(<mã>)`. Quản lý không được trao không dùng PIN duyệt thay PIN chủ quán ở đâu được. `ho/doi-tay` và `gift-card/:id/huy` vẫn PIN chủ quán / chỉ chủ quán.
+- **Khôi phục từ Nhật ký Cài đặt** (`choKhoiPhuc` / `nguoiKhoiPhucDong`): cửa đích vẫn tự kiểm quyền; phép kiểm từng khoá trong `settings.js` (vd `kho_*` vẫn chỉ owner) vẫn chạy với thân khôi phục; `tiers` / `quyen` chặn quản lý.
+- **Luật 12.** `chonNguoiDuyet` kiểm người được chọn nằm trong `nguoiDuyetChon`; cổng duyệt có vị từ `CHON` (`duLieu.js:264`).
+- **Các ánh xạ khác** `duocLam` trong settings.js / hoan / lamLai / dotGiam / thong_bao / customers-v2: khớp bảng quyền đã duyệt. Bước nâng cấp 103 chỉ THÊM.
+- **Client:** không có `dangerouslySetInnerHTML` mới; `vanTay` bỏ `pin_duyet` khỏi khoá lưu sessionStorage.
+
+## Ghi chú cho phiên chính (ngoài phạm vi báo, không tính là lỗ)
+
+- `GET /viec/nguoi-duyet` cho mọi nhân viên thấy tên đăng nhập + vai của các quản lý duyệt được: đúng thiết kế luật 12, mức lộ thấp.
+- Quản lý được trao `qt_goi_nap` in lại được phiếu gift card có mã đầy đủ: đúng bảng chủ quán duyệt ("cài + in lại phiếu"). Chủ quán nên biết quyền này tương đương việc cầm mã thẻ còn giá trị.
+
+SOÁT BẢO MẬT: KHÔNG ĐẠT — 1
+
+## Vòng sửa 5 (lỗ soát bảo mật lần 1 — lỗi thật, bước 4–8 như mọi lỗi)
+Chọn cách (a) của người soát, mở rộng theo K4: KHÔNG chỉ 3 loại người soát nêu mà MỌI loại việc mà duyệt / làm thẳng là việc tiền (phiếu mục 6 "— tiền",
+mục 7 chỉ chủ quán) — thêm cờ `tien: true` cho 7 loại trong `server/viec/tinh.js` `LOAI` (in_gift, chinh_vi, kim_cuong, huy_gift, huy_hoan_ngoai_may,
+hoan_tien, tang_tay); `PUT /viec/cai-dat` (`server/viec/duong.js`): thân có BẤT KỲ ô nào (ai duyệt, để biết, im ngoài giờ, hết hạn) của loại có tiền mà
+người gọi không phải chủ quán (`duocLam(user, CHI_CHU)` — cùng vị từ "chỉ chủ quán" của nhánh) → **403 `CHI_CHU_QUAN`**, trước khi hỏi PIN, không ghi gì
+(cả loại không tiền gửi kèm). Quản lý được trao vẫn sửa `giao_viec`, `lam_lai`, `phieu_kho`. Màn `Viec/CaiDatViec.jsx`: với quản lý (PIN duyệt) ô của loại
+có tiền bị khoá + chữ "việc có tiền — chỉ chủ quán sửa" (luật 5: thấy nhưng không bấm được thứ không có quyền).
+
+| Chỗ vá | Ca thử (đỏ trên bản chưa vá 1f654e06) | Đột biến |
+|---|---|---|
+| `tinh.js` cờ `tien` đúng 7 loại | S1 | BV-LOAI-TIEN-CHINH-VI · VS-LOAI-TIEN-LAM-LAI |
+| `duong.js` PUT /cai-dat chặn quản lý sửa loại có tiền | S2 (chinh_vi ai_duyet ql → 403, CSDL vẫn 'chu') · S3 (mọi ô, mọi loại tiền khác, kể cả gửi kèm loại không tiền) | BV-VIEC-TIEN · VS-VIEC-TIEN-CHI-AI-DUYET · VS-VIEC-TIEN-VI-TU-QUYEN |
+| K5 luồng hợp lệ | S4 quản lý sửa giao_viec / lam_lai / phieu_kho → 200 · S5 chủ quán sửa chinh_vi → 200 (XANH trên bản chưa vá — khoá luồng đúng) | VS-VIEC-TIEN-CHAN-HET |
+| màn Cài đặt việc khoá ô | S6 (tĩnh) | BV-CDV-KHOA-TIEN · VS-CDV-KHOA-THIEU-O |
+| ca D `qt_giao_viec` (vòng 1) | dùng `giao_viec` thay `in_gift` (in lại gift card nay là loại tiền — ca cũ sẽ đỏ đúng) | — |
+
+- Bài thử `thu_QUYENTHEM1.js` 147 ca: trên bản chưa vá vòng 5 **143 đạt · 4 hỏng** (S1, S2, S3, S6); trên gốc 11ec74a **22 đạt · 125 hỏng**; trên HEAD **147 đạt · 0 hỏng**.
+- 8 đột biến mới: **8/8 BẮT** (đối chứng xanh 147/0).
+- K4: đường ghi `pos_viec_cai_dat` — grep `pos_viec_cai_dat\|luuCaiDat(` trong `server/`: duy nhất `server/viec/duong.js` PUT /cai-dat (`server/kho/viec.js` là cài đặt khác của kho; sao lưu / khôi phục chỉ chủ quán). Khôi phục từ Nhật ký Cài đặt không có cửa `viec` (`CONG_CUA` không có khoá viec).
