@@ -88,18 +88,25 @@ async function chayKichBan(trinh) {
   for (const f of tep) {
     const kb = require(path.join(__dirname, 'kich_ban', f));
     for (const khung of (kb.khung || ['may_tinh']).filter((k) => DAY_DU || k === 'may_tinh')) {
-      const nguCanh = await trinh.newContext({ viewport: tuThu.KHUNG[khung], locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
-      await nguCanh.route('**/*', (r) => (tuThu.laNoiBo(r.request().url()) ? r.continue() : r.abort()));
-      const trang = await nguCanh.newPage();
-      trang.setDefaultTimeout(10000);
-      trang.on('dialog', (d) => d.accept());
       const loiTrang = [];
-      trang.on('pageerror', (e) => loiTrang.push(e.message));
+      const dsNguCanh = [];
+      const moTrang = async () => {   // mỗi máy quầy một ngữ cảnh riêng (phiên đăng nhập riêng), cùng chặn mạng ngoài
+        const nc = await trinh.newContext({ viewport: tuThu.KHUNG[khung], locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
+        dsNguCanh.push(nc);
+        await nc.route('**/*', (r) => (tuThu.laNoiBo(r.request().url()) ? r.continue() : r.abort()));
+        const tr = await nc.newPage();
+        tr.setDefaultTimeout(10000);
+        tr.on('dialog', (d) => d.accept());
+        tr.on('pageerror', (e) => loiTrang.push(e.message));
+        return tr;
+      };
+      const trang = await moTrang();
       const kq = { kb: f.replace(/\.js$/, ''), khung, buoc: [] };
-      const t = moBo({ ban, trang, nguCanh, kq, ra: RA, loiTrang });
-      t.nguCanh = nguCanh;
+      const t = moBo({ ban, trang, kq, ra: RA, loiTrang });
+      t.nguCanh = dsNguCanh[0];
+      t.mayThuHai = async () => moBo({ ban, trang: await moTrang(), kq, ra: RA, loiTrang });   // kịch bản 15: máy quầy thứ hai, ghi chung bước / ảnh
       try { await kb.chay(t); } catch (e) { if (!e.daGhi) await t.ghiHong('(ngoài bước)', e); }
-      await nguCanh.close();
+      for (const nc of dsNguCanh) await nc.close();
       const m = { id: `kb:${kq.kb}[${khung}]`, nhom: 'kich_ban', ten: `${kq.kb} · ${khung} — ${kb.ten}`, buoc: kq.buoc };
       viet(`  ${T.laDo(m) ? '✗' : '✓'} ${m.id} ${m.buoc.filter((b) => !T.laDo(b)).length}/${m.buoc.length}`);
       muc.push(m);
