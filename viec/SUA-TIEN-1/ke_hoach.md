@@ -156,14 +156,14 @@ thêm ví mẹ / nợ / làm tròn); bài đọc `don_gia` đơn đã trả (gre
 
 **Ngân sách:** P1 ~35 · P2 ~30 · P3 ~4 + hợp đồng · P10 ~4 · P4 ~45 (gồm `uuDai.js:37,69`, `tinh.js`) → ~120 dòng code + bài thử ~350 dòng. Trong khoảng phiếu (150–300 dòng code + thử).
 
-**Sau khi gộp:** tầng nhanh KHOP-TIEN-1 (`node cong_cu/khop/chay.js`) — chưa có trong kho (KHOP-TIEN-1 chưa gộp) → CHƯA KIỂM.
+**Sau khi gộp:** tầng nhanh KHOP-TIEN-1 (`node cong_cu/khop/chay.js`) — (lúc lập kế hoạch chưa có; KHOP-TIEN-1 ĐÃ gộp vào nhánh — đo được 132 chỗ hỏng, xem trang_thai "Kiểm sau vòng sửa 1".)
 
 ## Ảnh hưởng (LUAT §9.1)
 - ĐỔI: `tienTheoSo` (thân tách thành `dongTienSo` — tên khi làm `cauDongTienSo` —, kết quả y hệt), `donThu.tienMatTheoNgay`, `/reports/daily` + `/sales` (thêm trường, `cash_revenue` gồm làm tròn),
   `Reports.jsx` daily (`balance_revenue` gồm ví mẹ), giá menu App ở ca .5 (35.573 → 35.572 = số khách thật trả), `/api/kh/don/:ma` `mon[].don_gia` (đơn đã trả), `taoDon` (hạn mã + hạng theo giờ tạo phiên khi có phiên), `banGia` giá ly hạng + nơi đọc giá dòng.
-- (Sửa 23.12 sau Q4 — câu gốc dưới đây viết cho phương án theo DÒNG, ĐÃ CŨ: Q4 theo LY + C1 ĐỔI `tier_discount` và `total` ở mọi dòng hạng / đợt % / Giờ vàng %
-  có số giảm rơi đúng ,5 — 3 ly 38.250đ hạng 7 %: 8.033 → 8.034, 106.717 → 106.716; một ly khác ≤ 1đ, tổng đơn ≤ 1đ × số ly. Phiên QR tạo TRƯỚC khi triển khai, chốt
-  SAU, có thể lệch > 1đ → bị cổng `orders.js:1127` từ chối như phiên lỗi — xem CHƯA KIỂM của trang_thai.)
+- (Sửa 23.12 sau Q4 — câu gốc dưới đây viết cho phương án theo DÒNG, ĐÃ CŨ: Q4 theo LY + C1 ĐỔI `tier_discount` và `total` ở dòng hạng nhiều ly (cũ làm tròn giảm
+  hạng theo DÒNG → lệch với MỌI phần lẻ) và dòng đợt % / Giờ vàng % có số giảm rơi đúng ,5 — 3 ly 38.250đ hạng 7 %: 8.033 → 8.034, 106.717 → 106.716; một ly khác ≤ 1đ, tổng đơn ≤ 1đ × số ly. Phiên QR tạo TRƯỚC khi triển khai, chốt
+  SAU, có thể lệch > 1đ → bị cổng `orders.js:1127` từ chối như phiên lỗi — nay có ca F6 / F7 và câu hỏi Q8 ở trang_thai `## Câu hỏi (vòng 3)`.)
 - GIỮ NGUYÊN — CÒN HIỆU LỰC: két / sổ CK Đối soát (ca đối chứng), mã lỗi, cửa quầy, sao lưu – khôi phục (không cột mới), đơn cũ đã lưu; P1 / P2 / P3 / P10 không đổi
   số tiền đơn.
 - (ĐÃ CŨ — chỉ đúng cho phương án theo DÒNG, thay bằng câu (Sửa 23.12) ở trên: "P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món /
