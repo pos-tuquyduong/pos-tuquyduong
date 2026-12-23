@@ -596,3 +596,93 @@ SOÁT BẢO MẬT: ĐẠT
 - `tinh.kiemCaiDat` nhận khoá kiểu `constructor` / `toString` (LOAI là object thường) → ghi dòng rác vô hại (gopCaiDat bỏ qua). Có từ trước (VIEC-DUYET-1), dọn khi chạm tới
   (`Object.hasOwn(LOAI, ma)`).
 - `QT_KHOA` (`server/utils/nhatKyCaiDat.js`) chỉ có `doi_qua_bat`: thêm khoá Cài đặt có quyền thêm riêng vào `KHOI_PHUC_DUOC.cai_dat` thì phải thêm vào `QT_KHOA` cùng lúc.
+
+## Vòng sửa 5b — bài cũ CANDUYET2 T8 đỏ ở `npm test -- --day-du` (truy nguyên trước — K2)
+- `npm test -- --day-du` trên HEAD f4d38cd7: **PASS 252 · FAIL 1 · CẢNH BÁO 3** — FAIL = `thu_CANDUYET2.js` T8: phép tĩnh tìm đúng chuỗi `disabled={!laChu || !!l.khoaAiDuyet}`
+  (ô "Ai duyệt" khoá theo khoaAiDuyet); vòng 5 chèn `|| khoaTien` vào giữa. Hành vi đúng, chữ khác (K2) — KHÔNG sửa bài cũ: đổi `CaiDatViec.jsx` thành MỘT biến
+  `laChu` của từng dòng (`const laChu = laChuTong && !khoaTien`), bốn ô giữ nguyên dạng cũ `disabled={!laChu…}`; ô âm thanh + nút Lưu đọc `laChuTong` như trước.
+  Gọn hơn (một biến thay bốn chỗ). CANDUYET2 → 90/90.
+- S6 (bài của phiếu) đổi theo: khoá `const laChu = laChuTong && !khoaTien;` + đúng 4 ô `disabled={!laChu`. Đột biến màn: BV-CDV-KHOA-TIEN · VS-CDV-KHOA-THIEU-O (một ô
+  đọc `laChuTong`) · **VS-CDV-KHOA-SUONG** (mới: chữ "chỉ chủ quán sửa" hiện mà ô không khoá) → 3/3 BẮT. Bộ đột biến **134 tên: 134/134 BẮT** (131 tên không đổi đã BẮT
+  ở lần chạy cả bộ trên 8099f322 + 3 tên màn chạy lại trên 73778416).
+- Bằng chứng đỏ chạy lại sau khi đổi S6 (cổng A16): trên gốc 11ec74a **22 đạt · 125 hỏng**, trên HEAD **147/0** — `SỐ CA cong_cu/thu_QUYENTHEM1.js: 147`.
+
+## npm test (HEAD cuối, 73778416 + bằng chứng)
+`npm test -- --day-du`: **PASS 253 · FAIL 0 · CẢNH BÁO 3** — hai cảnh báo có từ trước, không thuộc file của nhánh (`packages.js:201` GET có lệnh ghi; chú thích số dòng
+cứng ở server/kho/tinh.js, thu_P20, thu_P26c, thu_THONGBAOKM2) · `thu_gia_lap.js` gần hạn 105.1 s > 96 s (80 % của 120 s) — báo bạn, không nới.
+
+## Bạn thử tay trên điện thoại (3 thao tác)
+1. Đăng nhập chủ quán → Quản lý → Tài khoản nhân viên → mở một **quản lý** → khối **★ Quyền thêm** → bật "Cài đặt giao việc" → danh sách có nhãn ★ +1.
+2. Đăng nhập quản lý đó → Việc → Cài đặt → đổi "Nhắc trước hạn" của **Việc được giao** → Lưu → lần đầu máy hỏi **đặt PIN duyệt** (mật khẩu đăng nhập + PIN 6 số hai lần)
+   → lưu được. Các dòng tiền (Chỉnh ví, Huỷ gift card, Hoàn tiền…) có chữ "việc có tiền — chỉ chủ quán sửa", ô bị khoá.
+3. Đăng nhập nhân viên → mở một khách → Ví → **Điều chỉnh** → nhập số + lý do → **Gửi duyệt** → chọn người duyệt (chỉ có bạn thì gửi thẳng cho bạn, không hỏi) → yêu cầu
+   hiện ở Cần duyệt của đúng người đó + của bạn.
+
+## Báo cáo 7 mục
+```
+VIỆC:        QUYEN-THEM-1 — Quyền thêm chủ quán trao từng quản lý + PIN duyệt + luật 9 / 12
+ĐÃ SỬA:      server/utils/quyenThem.js (mới) — duocLam / chiChuHoac / CHI_CHU / MO_O / PIN duyệt (kiemPinDuyet, xacNhanPin, datPinDuyet) / nhật ký riêng
+             server/middleware/auth.js — quaO(): ô vai HOẶC mã quyền thêm; req.user mang quyen_them, không mang băm PIN
+             server/nang_cap/103_quyen_them.js — cột quyen_them, pin_duyet_bam, bảng pos_quyen_them_nk; bỏ manage_permissions của vai khác owner (chỉ THÊM)
+             server/routes/users.js — trao / thu (chỉ chủ quán, chỉ manager đang bật), đặt / đặt lại PIN duyệt, luật 9 (thấy mình + cấp dưới, chặn 4 cửa ghi)
+             server/routes/{settings,gift-card,goi-nap,in,dotGiam,customers-v2,wallets,auth,backup,nhat-ky-cai-dat}.js · server/{ho,kenh,hoan,thong_bao,viec}/duong.js
+             · server/kho/lamLai.js · server/utils/{nhatKyCaiDat,xacNhanDuyet,gioiHanDangNhap,danhSachQuyen,giaoHang,doiSoat}.js — mỗi chỗ "chỉ chủ quán" của mục 6
+             gọi chiChuHoac / duocLam đúng một mã; mục 7 giữ chỉ chủ quán
+             server/viec/{tinh,duLieu,duong}.js — luật 12 (LOAI_CHON, chonNguoiDuyet, nguoi_duyet_chon), cờ `tien` + PUT /cai-dat: loại việc có tiền chỉ chủ quán sửa (vòng 5)
+             client/src — Settings ★ Quyền thêm + nhãn ★ +N + Đặt lại PIN duyệt; menu theo quyền; HoiPin đặt PIN; chonNguoiDuyet / HopGuiDuyet / HopXinIn; ViKhach,
+             GiftCardKhach "Gửi duyệt"; CaiDatViec khoá dòng tiền với quản lý; client/dist dựng lại
+BÀI THỬ:     cong_cu/thu_QUYENTHEM1.js 147 ca — gốc 11ec74a ĐỎ 22 đạt · 125 hỏng; HEAD 147/0 · CANDUYET2 sửa theo LUAT §6.8 (gốc 66/24, HEAD 90/90)
+             · đột biến 134/134 BẮT (đối chứng xanh) · npm test -- --day-du: xem dòng "npm test (HEAD cuối)" dưới
+ĐÃ RÀ K4:    mỗi chỗ "chỉ chủ quán" — grep checkRole('owner') / role === 'owner' / kiemPinChuQuan trong server/ (bảng ke_hoach.md mục 2); ô PIN — I13 quét client/src;
+             đường ghi pos_viec_cai_dat — duy nhất viec/duong.js PUT /cai-dat; chữ cũ "Gửi chủ quán duyệt" / "mật khẩu" — grep server/ + client/src.
+             KHÔNG đổi: owner, quản lý không được trao, nhân viên (ca K5 từng luồng — nhóm D / E / F3 / F5 / G14 / S4 / S5 / I14); PIN chủ quán; hợp đồng /api/kh; App KH
+CHƯA KIỂM:   xem mục "## CHƯA KIỂM" ngay dưới
+GIT:         xem mục "## GIT" cuối file (sau lần push cuối)
+BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 7 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## CHƯA KIỂM
+- Màn Cần duyệt của quản lý vẫn nhận thẻ `duoc_duyet:false` của yêu cầu gửi người khác (`server/viec/duLieu.js` `hop()` — có từ LAM-LAI-1); chưa đọc màn.
+- Thông báo đẩy "có yêu cầu duyệt" vẫn gửi mọi quản lý duyệt được, chưa lọc theo người được chọn (luật 12 chỉ chặn ở cổng duyệt).
+- Nối màn HopHoan / TramIn / Settings ★ chỉ kiểm tĩnh (I1–I2, I11–I12, I17); ViKhach / GiftCardKhach / HopXinIn / HoiPin / Đánh giá Google dựng thật.
+- S6 (màn Cài đặt việc khoá dòng tiền) chỉ kiểm tĩnh; máy chủ chặn bằng ca chạy thật S2–S5.
+- `CaiDatViec.jsx` đổi lần cuối SAU soát bảo mật lần 2 (vòng 5b — chỉ đổi cách viết, cùng hành vi, phía quầy, không phải ranh giới tin cậy); không soát bảo mật lần 3
+  (luật tối đa 2 lần). Máy chủ không đổi sau lần 2.
+- Giả lập quầy `thu_gia_lap.js` cảnh báo **gần hạn**: 98–101 s > 80 % hạn 120 s (lượt cuối 105.1 s). Không so được với gốc (cây gốc thiếu file, đỏ sẵn). Theo K8: báo bạn,
+  KHÔNG nới hạn.
+- Không thử trên điện thoại / máy in thật; không so với bản chạy thử bản 3 (artifact) bằng mắt — bám chữ trong phiếu.
+- Chưa đọc các nhánh `viec/*` đang mở xem có đụng cùng file / bước nâng cấp 103 không (LUAT §9.3) — chat xếp thứ tự gộp.
+
+## Nghiệm thu — đếm đủ 7 mục
+1. Máy chủ một hàm chung `duocLam`, mục 6 qua owner HOẶC mã, mục 7 chỉ owner → nhóm D (mỗi cửa: chủ quán qua · quản lý có mã qua · quản lý mọi mã TRỪ mã này 403 ·
+   nhân viên 403), E (mục 7 → 403), D-KP, S2–S3 (Cài đặt việc loại tiền) · ĐỦ.
+2. Trao / thu hiệu lực ngay lần gọi kế; khoá / đổi vai như cũ → D qt_hoan_tien "thu lại → CÙNG vé không còn làm thẳng", F7 (đổi vai tăng phien_so) · ĐỦ.
+3. Giao diện ★ / nhãn ★ +N / dòng nhỏ luật 10 / menu theo quyền / ẩn hẳn → I1, I3, I4, B1–B4c, I17 · ĐỦ (tĩnh + permissions máy chủ).
+4. PIN duyệt: đặt lần đầu, duyệt, sai → khoá tạm, chủ quán đặt lại, mật khẩu không còn dùng → C1–C10, C8b, C8c, I5, I10–I13 · ĐỦ.
+5. Bài thử đỏ trên gốc → xanh; đột biến từng vế → bang_chung_do.txt (22/125 → 147/0) · dot_bien.py 134/134 · ĐỦ.
+6. K5 owner / quản lý không được trao / nhân viên → D (chủ quán + nhân viên mỗi cửa), D qt_hoan_tien K5, D-Q4 K5, F3, F5, G14, S4, S5, I14a–b · ĐỦ.
+7. 1–3 thao tác thử tay → mục "Bạn thử tay trên điện thoại" · ĐỦ.
+
+## Bài học
+- KHOÁ — quyền "Cài đặt X" mà X chứa ô quyết định việc tiền (ai duyệt, làm thẳng) phải có ca "người được trao sửa ô của loại tiền → 403" (S2–S3). Đã làm trong phiếu
+  (bài trong Phạm vi). Lý do: soát độc lập 3 vòng không thấy; chỉ soát bảo mật bắt (leo quyền GIÁN TIẾP qua cài đặt).
+- KHOÁ — đề xuất (ngoài Phạm vi `tu_chay/`): `dot_bien.py` tự báo tên biến đường dẫn bị gán hai lần (vụ `CV` đè `CV`: đột biến cũ HỎNG "khớp 0 lần"). Phép: dò `^NAME =`
+  trùng ở đầu file trước khi chạy; ca đỏ: thêm `CV = '…'` lần hai → thoát ≠ 0.
+- KHOÁ — đề xuất: phép tĩnh chống "chữ khoá suông" ở màn — nhãn "chỉ chủ quán sửa" phải đi cùng biến khoá dùng ở mọi ô của dòng (VS-CDV-KHOA-SUONG đã làm cho Cài đặt việc).
+- KHOÁ — (từ soát vòng 1) mỗi cổng mở ô MO_O có ca permissions /auth/me + menu dựng từ permissions máy chủ (B4b, B4c — đã làm).
+- KHOÁ — (vòng 2) cờ `khoi_phuc_duoc` cùng vị từ cổng cửa đích (D-Q4 — đã làm); phép tĩnh `choKhoiPhuc` + `kiemPinChuQuan` → `CUA_CHI_CHU_KHOI_PHUC` (đề xuất bộ kiểm).
+- KHOÁ — (vòng 3) mỗi lối vào hộp xin của nhân viên một ca DỰNG THẬT (I16a, I16b, I18 — đã làm); "một người → không hỏi" (I15c — đã làm).
+- KHOÁ — (vòng 3) người được chọn bị gỡ quyền khi chờ → 403, chủ quán duyệt được (G15 — đã làm cho in_gift; chinh_vi / huy_gift dùng cùng cổng kiemDuyet).
+- NGUYÊN TẮC (K4, mới — đề xuất KHUON_LOI): **mở một cửa CÀI ĐẶT cho vai thấp hơn = mở mọi quyết định cài đặt đó điều khiển.** Đã gây: QUYEN-THEM-1 trao "Cài đặt giao
+  việc" → quản lý đặt Chỉnh ví "Quản lý hoặc chủ quán" rồi tự chỉnh ví. Dấu hiệu: cài đặt có ô "ai duyệt / ai làm được". Chặn: liệt kê mọi ô của cửa và việc mỗi ô mở;
+  ô mở việc mục "chỉ chủ quán" thì khoá theo loại ở máy chủ.
+- NGUYÊN TẮC (K2): bài cũ đỏ sau khi chèn điều kiện vào giữa một biểu thức mà phép tĩnh đang khoá → đổi CÁCH VIẾT (biến trung gian) trước khi nghĩ tới sửa bài cũ (T8).
+- NGUYÊN TẮC (K4) — grep chữ / chú thích cũ trên `server/` VÀ `client/src/` (vòng 2 + 3 lặp lại).
+- NGUYÊN TẮC (K3) — ca "nối" tĩnh không thay ca hành vi cho luồng K5 nhân viên đang dùng (vòng 3).
+- NGUYÊN TẮC (K1) — viện dẫn "màn bản mẫu đã chốt" phải kèm dòng DAC_TA.md / grep ban_mau_pos.html (Q12 bản đầu sai).
+- NGUYÊN TẮC (LUAT §2) — hộp có phần giống hộp sẵn có thì tách phần chung trước (chonNguoiDuyet).
+- NGUYÊN TẮC — thu quyền ngầm (đổi vai, xoá tài khoản) cũng là "tắt", ghi nhật ký (F7b, F7c — đã làm).
+- BỎ — `memory_list` bị người gác chặn (CC-LA): đúng luật kho, không lặp lại.
+- BỎ — đo giờ giả lập khi chạy song song đột biến: một lần, đã tách chạy riêng.
+- Người gác chặn lượt này (làm theo hướng dẫn, không lách): B-CD-VITRI (`cd` giữa lệnh → tách lệnh), B-PHANTICH (nối hai `python3` → tách), GIT-TUYCHON (`git -C`),
+  B-CHUONGTRINH (`time`), CC-LA (memory).

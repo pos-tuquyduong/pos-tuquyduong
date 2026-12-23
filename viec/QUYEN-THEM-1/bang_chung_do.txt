@@ -101,7 +101,7 @@ Bản archive không có .git và thiếu vài file export-ignore (tram_in/, h�
   ✗ S1 loại việc có tiền = ĐÚNG 7 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, hoàn tiền, tặng tay)  — []
   ✗ S2 quản lý có "Cài đặt giao việc" đặt Chỉnh ví "Quản lý hoặc chủ quán" (đúng PIN duyệt) → 403 CHI_CHU_QUAN, cài đặt vẫn "Chỉ chủ quán"  — ["403 ROLE_NOT_ALLOWED","chu"]
   ✗ S4 K5 quản lý có "Cài đặt giao việc" vẫn sửa loại KHÔNG tiền (việc được giao, làm lại ly, phiếu kho) → 200  — ["403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED"]
-  ✗ S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá
+  ✗ S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá — 4 ô của dòng đọc laChu của DÒNG
   ✗ H1 kho mới: pos_users có cột quyen_them, pin_duyet_bam; có bảng pos_quyen_them_nk  — ["is_active","created_at","last_login","phien_so"]
   ✗ H2 bước 103 chạy trên kho đã bật tay manage_permissions cho manager / staff → cả hai 0, owner giữ nguyên; chạy lần hai không lỗi  — ["Cannot find module '/tmp/claude-0/s/814755620973/scratchpad/goc/server/nang_cap/103_quyen_them.js'\nRequire stack:\n- /tmp/c
   ✗ H4 bước 103 trên kho KHÔNG có pos_users / pos_permissions: không thêm cột, không UPDATE quyền, vẫn tạo bảng nhật ký, không lỗi  — ["Cannot find module '/tmp/claude-0/s/814755620973/scratchpad/goc/server/nang_cap/103_quyen_them.js'\nRequire stack:\n- /tmp/cla
