@@ -224,7 +224,7 @@ const soPhanSai = (res) => res.status(400).json(LOI_SO_PHAN);
 async function traPhieu(req, res, id, them = {}) {
   const p = await duLieu.docPhieu(csdl, id, getNow().slice(0, 10));
   if (!p) return res.status(404).json({ error: 'Không thấy phiếu', code: 'KHONG_THAY' });
-  if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in
+  await loNguyenLieu.ganSoLo(csdl, [...(p.dong || []), ...(p.tong || []).flatMap((t) => t.lo || [])]);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in · KHO-IN-2: lô đã trừ của phiếu xuất
   traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), phan_da_dung: await loDaDung.tomTat(csdl, id), ...them });   // KHO-GON-2 B4: ảnh (không byte) · KHO-2c: phần lô đã dùng (rỗng = lô chưa ai dùng)
 }
 
