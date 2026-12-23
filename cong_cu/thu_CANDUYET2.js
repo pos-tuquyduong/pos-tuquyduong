@@ -200,7 +200,8 @@ async function main() {
     const tu = await xin('chinh_vi', vi(K4, 1000), tkChu);
     k('C2 chủ quán xin → 409 TU_LAM_DUOC (làm thẳng bằng PIN ở nút cũ)', la(tu, 409, 'TU_LAM_DUOC'), moTa(tu));
     const qlD = await duyet(y1.id, tkQl, { pin_duyet: PD_QL });
-    k('C4 quản lý duyệt chỉnh ví khi "Chỉ chủ quán" → 403 CAN_CHU_QUAN, ví không đổi', la(qlD, 403, 'CAN_CHU_QUAN') && await soDu(K) === 50000, moTa(qlD));
+    // QUYEN-THEM-1 luật 12 (chủ quán duyệt): yêu cầu không chọn người duyệt → gửi chủ quán (nguoi_duyet_chon) — quản lý bị chặn ở cổng người duyệt, trước Cài đặt việc
+    k('C4 quản lý duyệt chỉnh ví khi "Chỉ chủ quán" (yêu cầu gửi chủ quán — luật 12) → 403 NGUOI_DUYET_KHAC, ví không đổi', la(qlD, 403, 'NGUOI_DUYET_KHAC') && await soDu(K) === 50000, moTa(qlD));
     const nvD = await duyet(y1.id, tkNv2);
     k('C4 nhân viên duyệt → 403', nvD.status === 403, moTa(nvD));
     const [d1, d2] = await Promise.all([duyet(y1.id), duyet(y1.id)]);
@@ -318,7 +319,7 @@ async function main() {
     const deBiet = (await goi('GET', '/pos/viec/tom-tat', undefined, tkChu)).j.de_biet || [];
     k('C4 (K4) chủ quán nhận "để biết" của lượt quản lý tự làm (loại chinh_vi, có mo_ta)', deBiet.some((d) => d.id === ok.j.yeu_cau?.id && d.loai === 'chinh_vi'
       && /5\.000/.test(d.mo_ta || '')), JSON.stringify(deBiet));
-    const rNv = await xin('chinh_vi', vi(K, 2000));
+    const rNv = await xin('chinh_vi', { ...vi(K, 2000), nguoi_duyet: 'ql_cd2' });   // QUYEN-THEM-1 luật 12: nhân viên chọn quản lý này duyệt (chủ quán luôn duyệt được)
     const MA_CHO = 'cd2-dang-cho-' + ngauNhien().slice(0, 8);
     const dangCho = await xin('chinh_vi', { ...vi(K, 9000), pin_duyet: PD_QL, ma_gui: MA_CHO }, tkQl);
     k('C3 quản lý làm thẳng khi khách đang có yêu cầu chờ → 409 DANG_CHO_DUYET, không ghi', la(dangCho, 409, 'DANG_CHO_DUYET') && await soDu(K) === 35000, moTa(dangCho));
