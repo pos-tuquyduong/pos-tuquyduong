@@ -254,4 +254,4 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
 }
 
 if (require.main === module) chay().catch((e) => { viet(`Tự thử: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e}`); process.exit(2); });
-else module.exports = { laNoiBo, datThuMucBaoCao, DAU_BAO_CAO };   // cho cong_cu/tu_thu/thu_tu_thu.js (nạp = khoá mạng đã cài)
+else module.exports = { laNoiBo, datThuMucBaoCao, DAU_BAO_CAO, taoBo, KHUNG, MAT_KHAU, PIN_CHU };   // cho cong_cu/tu_thu/thu_tu_thu.js (nạp = khoá mạng đã cài)
