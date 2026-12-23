@@ -476,16 +476,16 @@ async function main() {
       VALUES ('2026-12-23T10:05:00', 'chu', 'owner', ?, ?, '1', ?, 'Mục thử', '1', '0', NULL)`, [man, cua, khoa])).lastInsertRowid);
     const nkGoi = await themNk('goi_nap', 'ten', 'Gói nạp tiền'), nkDq = await themNk('cai_dat', 'doi_qua_bat', 'App khách hàng'), nkFl = await themNk('cai_dat', 'flash_bat', 'Giờ vàng');
     const coCo = async (uid, nid) => ((await goi('GET', '/api/pos/nhat-ky-cai-dat', await ve(uid))).j.data || []).find((d) => Number(d.id) === nid)?.khoi_phuc_duoc;
-    const g1 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, v);
-    const c1 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq), await coCo(id.qa, nkFl), await coCo(id.chu, nkGoi), await coCo(id.chu, nkDq)];
+    const kg1 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, v);
+    const kc1 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq), await coCo(id.qa, nkFl), await coCo(id.chu, nkGoi), await coCo(id.chu, nkDq)];
     await datQ(id.qa, ['qt_thong_bao', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_goi_nap', 'qt_ban_khong_kiem']);
-    const g2 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, await ve(id.qa));
-    const c2 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq)];
+    const kg2 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, await ve(id.qa));
+    const kc2 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq)];
     await datQ(id.qa, ['qt_thong_bao', 'qt_khoi_phuc', 'qt_tai_khoan']);
     ca('D-KP2 quản lý có qt_khoi_phuc, THIẾU quyền cửa đích: dòng Gói nạp + dòng "đổi quà" (qt_ban_khong_kiem) cờ false, dựng yêu cầu Gói nạp 403 PERMISSION_DENIED · dòng Giờ vàng (ô manage_settings) cờ true · chủ quán cờ true',
-      c1[0] === false && c1[1] === false && c1[2] === true && c1[3] === true && c1[4] === true && g1.status === 403 && g1.j.code === 'PERMISSION_DENIED', [c1, tt(g1)]);
-    ca('D-KP2 K5 trao thêm qt_goi_nap + qt_ban_khong_kiem → hai dòng đó cờ true, dựng yêu cầu Gói nạp không còn 403', c2[0] === true && c2[1] === true && g2.status !== 403,
-      [c2, tt(g2)]);
+      kc1[0] === false && kc1[1] === false && kc1[2] === true && kc1[3] === true && kc1[4] === true && kg1.status === 403 && kg1.j.code === 'PERMISSION_DENIED', [kc1, tt(kg1)]);
+    ca('D-KP2 K5 trao thêm qt_goi_nap + qt_ban_khong_kiem → hai dòng đó cờ true, dựng yêu cầu Gói nạp không còn 403', kc2[0] === true && kc2[1] === true && kg2.status !== 403,
+      [kc2, tt(kg2)]);
     // KHOÁ (bài học soát vòng 2): bảng cổng khớp ĐÚNG middleware đứng trước nk.choKhoiPhuc(cửa) ở MỌI file máy chủ; file tự gọi kiemPinChuQuan → cửa chỉ chủ quán
     const NK = R('utils/nhatKyCaiDat.js');
     const moiTep = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' ? [] : moiTep(path.join(d, e.name)))
