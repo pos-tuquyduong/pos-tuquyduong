@@ -261,6 +261,11 @@ async function main() {
     const b4 = await ban([mon(A, 1, [[T, 2]]), mon(B)], theoCt(hsg.id));
     k('B4 (Q1) A + 2 phần topping = 40.000 > 35.000 → khách trả phần vượt 5.000 + B 12.500 = 17.500 (topping miễn hết thì ra 12.500)',
       b4.status === 200 && b4.order?.total === 17500, `${moTa(b4)} · ${b4.order?.total} · ${J(await giaCt(b4))}`);
+    // Soát vòng 3 (K3 — chia rồi làm tròn phải có bộ số LẺ, so số TÍNH TAY): A 30.000 + topping 5.000 × 3 = 45.000, tối đa 35.000 → phần vượt 10.000 chia 3 phần
+    // topping → 3.333 / phần (làm tròn XUỐNG, nghiêng về khách) → topping 9.999 + B 12.500 = 22.499 (làm tròn lên thì 3.334 → 22.502)
+    const b4b = await ban([mon(A, 1, [[T, 3]]), mon(B)], theoCt(hsg.id));
+    k('B4b topping chia lẻ: A + 3 phần topping → phần vượt 10.000 / 3 = 3.333 mỗi phần (xuống), tổng 9.999 + 12.500 = 22.499',
+      b4b.status === 200 && b4b.order?.total === 22499 && J(await giaCt(b4b)) === '[0,3333,12500]', `${moTa(b4b)} · ${b4b.order?.total} · ${J(await giaCt(b4b))}`);
     const b5 = await ban([mon(A, 2)], theoCt(hsg.id));
     const d5 = await thu(() => dongDon(b5.order));
     k('B5 một dòng A × 2, miễn 1 → máy chủ tách 2 dòng: [0, 15.000], tổng 15.000', b5.status === 200 && b5.order?.total === 15000
@@ -435,6 +440,21 @@ async function main() {
     k('D7 (I8 chạy thật) đơn bật điểm, ly A cỡ Lớn miễn tới 35.000 (gia_ct 5.000) + topping 5.000, B 12.500, A nhân điểm ×2, đền A 8.000 → I8 KHÔNG lệch ở đơn này',
       d7.status === 200 && d7.order?.total === 22500 && den7.status === 200 && J(dong7.map?.((d) => d.gia_ct)) === '[5000,5000,12500]'
       && Array.isArray(lechDon7) && lechDon7.length === 0, `${moTa(d7)} · ${d7.order?.total} · ${moTa(den7)} · ${J(dong7)} · ${J(lechDon7).slice(0, 240)}`);
+    // Soát vòng 3 (vế thứ hai của ca dò chữ L7 cũ — K3): trọng tài GIỮ 0đ của ly miễn (không NULLIF về giá gốc). Ly A 30.000 miễn hẳn (gia_ct 0) + topping 5.000 × 2
+    // (vượt 5.000 → 2.500 / phần), A nhân điểm ×2, đền A 4.000: phần nhân thêm theo giá đã trả = 0 · 4.000 / 5.000 = 0; NULLIF thì 30.000 / 35.000 → lệch.
+    const dot7b = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm A 2', ?, ?, 'ca_hai', 1, 2, ?)",
+      [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
+    await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dot7b, A.id]);
+    const d7b = await ban([mon(A, 1, [[T, 2]]), mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
+    await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dot7b]);
+    await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dot7b]);
+    const den7b = await goi('POST', '/pos/damages', { order_id: d7b.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 4000 });
+    const dong7b = await thu(() => dongDon(d7b.order));
+    const lech7b = await thu(() => BAT_BIEN.I8(q, {}));
+    const lechDon7b = Array.isArray(lech7b) ? lech7b.filter((x) => String(x).includes(d7b.order?.code)) : lech7b;
+    k('D7b (I8 giữ 0đ ly miễn) ly A miễn hẳn (gia_ct 0) + 2 topping 2.500, A nhân điểm ×2, đền A 4.000 → I8 KHÔNG lệch ở đơn này',
+      d7b.status === 200 && d7b.order?.total === 17500 && den7b.status === 200 && J(dong7b.map?.((d) => d.gia_ct)) === '[0,2500,12500]'
+      && Array.isArray(lechDon7b) && lechDon7b.length === 0, `${moTa(d7b)} · ${d7b.order?.total} · ${moTa(den7b)} · ${J(dong7b)} · ${J(lechDon7b).slice(0, 240)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -446,6 +466,12 @@ async function main() {
     const e2b = await goi('POST', '/pos/orders', { items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s, payment_method: 'cash', cash_amount: 12500 });
     k('E1 lượt 1 / năm: đơn 1 qua; đơn 2 cùng SĐT (viết có khoảng trắng) → 400 CT_HET_LUOT ở tính thử lẫn ghi', e1.status === 200 && e2.code === 'CT_HET_LUOT'
       && e2b.status === 400 && e2b.code === 'CT_HET_LUOT', [e1, e2, e2b].map(moTa).join(' | '));
+    // Soát vòng 3 (K3/K4 — chiều ngược): SĐT viết LẠ ở đơn GHI trước → sổ lượt lưu SĐT chuẩn; đơn sau viết chuẩn vẫn bị chặn
+    const sL = sdtMoi();
+    const e1c = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: ` ${sL.slice(0, 4)} ${sL.slice(4)} ` }));
+    const e1d = await goi('POST', '/pos/orders', { items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: sL, payment_method: 'cash', cash_amount: 12500 });
+    k('E1b đơn 1 viết " 0936 7xxxxx " qua, sổ lượt lưu SĐT chuẩn; đơn 2 viết liền → 400 CT_HET_LUOT', e1c.status === 200 && e1d.status === 400
+      && e1d.code === 'CT_HET_LUOT' && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [sL]) === 1, [e1c, e1d].map(moTa).join(' | '));
     const e3 = [await ban([mon(A)], theoCt(hsg.id)), await ban([mon(A)], theoCt(hsg.id))];
     k('E2 không SĐT → không đếm lượt (hai đơn đều qua)', e3.every((r) => r.status === 200), e3.map(moTa).join(' | '));
     const h = e1.order ? await goi('PUT', `/pos/orders/${e1.order.id}/cancel`, { ly_do_ma: 'pha_nham' }) : e1;
@@ -562,6 +588,45 @@ async function main() {
       { khachDua: 20000, nguoi: chu.username })) : { loi: 'không phiên' };
     k('F6 (P15) tắt tích điểm lúc phiên chờ → chốt theo bản chụp: 12.500, 1 điểm', f6?.body?.order?.total === 12500 && await diemDon(f6.body.order) === 1,
       `${J(f6).slice(0, 200)} · điểm ${await diemDon(f6?.body?.order)}`);
+    // Soát vòng 3 (K5 — luồng hợp lệ "phải KHÔNG bị chặn", phiếu bảng tình huống dòng 2): chủ quán TẮT / XOÁ chương trình lúc khách đang chờ QR → khách đã trả,
+    // chốt theo bản chụp vẫn ghi 12.500 (không CT_KHONG_HOP_LE, phiên không thành 'loi'); phiên Sinh nhật tạo 23:58 hôm qua, chốt hôm nay → xét ngày TẠO phiên.
+    const chotCho = async (ct, sdt, sauTao) => {
+      const p = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Chờ QR', items: [mon(A), mon(B)], ...theoCt(ct.id), customer_phone: sdt } },
+        chu.username));
+      await sauTao(p?.body?.phien?.id ?? -1);
+      return p?.body?.phien ? thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), 'tien_mat',
+        { khachDua: 50000, nguoi: chu.username })) : { loi: 'không phiên ' + J(p).slice(0, 160) };
+    };
+    const ctTat = await taoCt({ ...HSG, ten: 'Tắt giữa phiên', gioi_han_so: 9 });
+    const f7 = await chotCho(ctTat, sdtMoi(), async () => { await goi('PUT', `/pos/chuong-trinh/${ctTat.id}`, { dang_bat: false }); });
+    const ctXoa = await taoCt({ ...HSG, ten: 'Xoá giữa phiên', gioi_han_so: 9 });
+    let xoa7 = null;
+    const f7b = await chotCho(ctXoa, sdtMoi(), async () => { xoa7 = await goi('DELETE', `/pos/chuong-trinh/${ctXoa.id}`); });
+    k('F7 chủ quán TẮT chương trình lúc phiên chờ → chốt theo bản chụp, đơn 12.500 (không CT_KHONG_HOP_LE)', f7?.status === 200 && f7?.body?.order?.total === 12500,
+      J(f7).slice(0, 220));
+    k('F7b chủ quán XOÁ chương trình lúc phiên chờ (xoá 200) → chốt theo bản chụp, đơn 12.500, sổ lượt ghi tên lúc bán', xoa7?.status === 200 && f7b?.status === 200
+      && f7b?.body?.order?.total === 12500 && (await mot('SELECT ten_ct FROM pos_don_ct WHERE order_id = ?', [f7b?.body?.order?.id ?? -1]))?.ten_ct === 'Xoá giữa phiên',
+      `${moTa(xoa7)} · ${J(f7b).slice(0, 220)}`);
+    const sSn = sdtMoi();
+    await db.run('INSERT INTO pos_customers (phone, name, ngay_sinh) VALUES (?, ?, ?)', [sSn, 'Khách SN nửa đêm', '2000-' + HOM_NAY.slice(5)]);
+    const f8 = await chotCho(sn, sSn, async (id) => {
+      await db.run('UPDATE pos_phien_thanh_toan SET tao_luc = ? WHERE id = ?', [HOM_QUA + 'T23:58:00', id]);
+      await db.run('UPDATE pos_customers SET ngay_sinh = ? WHERE phone = ?', ['2000-' + HOM_QUA.slice(5), sSn]);   // sinh nhật = ngày TẠO phiên, không phải hôm nay
+    });
+    k('F8 phiên Sinh nhật tạo 23:58 hôm qua (đúng sinh nhật), chốt hôm nay → vẫn ghi 27.500 (xét ngày tạo phiên, không CT_KHONG_DUNG_NGAY_SINH)',
+      f8?.status === 200 && f8?.body?.order?.total === 27500, J(f8).slice(0, 220));
+    // Soát vòng 3 (phiếu bảng tình huống dòng 9 "bấm In hai lần / mất mạng"): quầy gửi lại CÙNG mã lượt bấm (KET-NOI-1) cho đơn chương trình có SĐT, lượt 1 →
+    // lần 2 trả đúng phiên cũ (không CT_HET_LUOT vì đếm chính phiên mình), chốt → MỘT đơn, MỘT dòng sổ lượt.
+    const s9 = sdtMoi(), ma9 = 'ctin2lan' + ngauNhien();
+    const tao9 = () => thu(() => giuCho.taoPhien({ cach: 'tien_mat', ma_gui: ma9, don: { customer_name: 'In hai lần', items: [mon(A), mon(B)], ...theoCt(hsg.id),
+      customer_phone: s9 } }, chu.username));
+    const p9a = await tao9(), p9b = await tao9();
+    const f9 = p9a?.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p9a.body.phien.id]), 'tien_mat',
+      { khachDua: 20000, nguoi: chu.username })) : { loi: 'không phiên' };
+    k('F9 bấm In hai lần (cùng mã lượt bấm) → lần 2 trả đúng phiên cũ; chốt → 1 đơn 12.500, sổ lượt SĐT đúng 1 dòng, 1 phiên',
+      !!p9a?.body?.phien?.id && p9b?.body?.phien?.id === p9a.body.phien.id && f9?.body?.order?.total === 12500
+      && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s9]) === 1 && await so('SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE ma_gui = ?', [ma9]) === 1,
+      `${J(p9a).slice(0, 120)} · ${J(p9b).slice(0, 160)} · ${J(f9).slice(0, 120)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
