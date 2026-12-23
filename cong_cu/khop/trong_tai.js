@@ -1,0 +1,247 @@
+/**
+ * KHOP-TIEN-1 — TRỌNG TÀI: tự tính tay số tiền / điểm / ví của một đơn theo SỔ QUYẾT ĐỊNH của chủ quán (QUYET_DINH_CHU_QUAN.md, số dòng ghi ở từng hàm
+ * là của HEAD ed6177c). KHÔNG nạp gì trong server/ — bản tính độc lập có chủ đích (phiếu mục 2): lệch với máy chủ thì một trong hai sai, người đọc dòng
+ * lệch tra sổ quyết định để biết bên nào.
+ * BẢY LUẬT CHÉP TỪ CODE MÁY CHỦ (sổ QĐ không nói — trọng tài KHÔNG độc lập ở các chỗ này, máy chủ sai thì bộ kiểm không bắt; soát vòng 1 + 2):
+ *   (1) Giờ vàng ở một dòng → tắt hạng CẢ đơn (QĐ 57-58 chỉ nói "không cộng thêm giảm hạng"; phần "cả đơn" lấy từ uuDai.js)
+ *   (2) mã một món chọn ly giá cao nhất (itemScopeDiscount.js findEligibleItemForGroup)
+ *   (3) đơn Giờ vàng 0 điểm (diemThat.js loaiDonTichDiem)
+ *   (4) đợt không "+ Hạng", đợt và hạng BẰNG nhau → lấy đợt (giaLuatB; QĐ 488-493 chỉ nói "mức lợi hơn"; uuDai.js banGia "bằng → đợt")
+ *   (5) mã KHÔNG dùng chung, mã và hạng BẰNG nhau → giữ hạng (chonMaHayHang; QĐ 95-96 chỉ nói "cách lợi hơn")
+ *   (6) mã giảm KIỂU % trong Giờ vàng → chặn (QĐ 216 chỉ nói VOUCHER %; orders.js F2 chặn cả mã %)
+ *   (7) App xét voucher MỀM: bỏ voucher % trong Giờ vàng, hai voucher % → giữ cái đầu, mã hỏng → bỏ mã (tinhDonMem; quầy chặn cả đơn)
+ * Lệch do một trong bảy luật này → đọc code máy chủ + hỏi chủ quán, đừng coi trọng tài là đúng.
+ *
+ * Mọi số là SỐ NGUYÊN ĐỒNG. Mỗi phép % làm tròn tới 1đ, nửa lên (Math.round) — chủ quán duyệt 22.12 (phiếu, Q2). Giảm hạng làm tròn theo DÒNG.
+ *
+ * Đầu vào một đơn (đã quy về số — người dựng đơn tra giá / % từ dữ liệu mẫu, không hỏi máy chủ):
+ *   dong[i] = { gia (giá MỘT đơn vị theo cỡ), sl, loai: 'mon' | 'topping' | 'the' | 'nap' | 'gift', h (% hạng áp cho dòng, 0 = không),
+ *               he_so (hệ số điểm lúc bán, 0 = tắt), gv: { pt } | { tru } | null, dot: { pt, cong_hang } | null }
+ *   ma = { loai: 'percent' | 'fixed', gia_tri, tran, mot_mon: chỉ số dòng | null, dung_chung } | null
+ *   vouchers = [{ loai, gia_tri, tran, ship, dong: [chỉ số dòng] | null }]
+ *   giao = { phi, giam_aha } | null
+ *   khach = { tk (có tài khoản), kha_dung, qua (quà chào mừng trong kha_dung), kha_dung_me }
+ *   tra = { cach: 'tien_mat' | 'ck' | 'tai_khoan', tru_vi, tru_vi_me, khach_dua }
+ *   diem = { per (bao nhiêu đồng = 1 điểm) | null }
+ */
+
+const pt = (so, phanTram) => Math.round(so * phanTram / 100);   // một phép %, nửa lên — Q2 (22.12)
+const laMonThuong = (d) => d.loai === 'mon' || d.loai === 'topping';
+
+/** QĐ 57-58, 363, 485-487: giá Giờ vàng một đơn vị. { pt } → giá × (1 − pt%); { tru } ("giá còn lại") → cỡ Thường = giá còn lại, cỡ khác giữ
+ *  chênh lệch (tru = giá Thường − giá còn lại). Không thấp hơn giá dòng / ≤ 0 → không có Giờ vàng. Topping chỉ giảm khi chính nó có mức. */
+function giaGioVang(gia, muc) {
+  if (!muc || !(gia > 0)) return null;
+  const g = muc.pt > 0 ? gia - pt(gia, muc.pt) : muc.tru > 0 ? gia - muc.tru : null;
+  return g != null && g > 0 && g < gia ? g : null;
+}
+
+/** QĐ 488-493, 508 (luật B): giá dòng sau đợt + hạng. Trả { nen (giá đơn vị sau đợt, hoặc giá gốc), dungDot, giamHang (theo DÒNG) }.
+ *  Có tích "+ Hạng": hạng tính tiếp trên giá đợt. Không tích: lấy cách LỢI hơn (đợt HOẶC hạng); bằng nhau → đợt. */
+function giaLuatB(gia, sl, h, dot) {
+  const gd = dot && dot.pt > 0 ? gia - pt(gia, dot.pt) : null;
+  if (gd == null) return { nen: gia, dungDot: false, giamHang: h > 0 ? pt(gia * sl, h) : 0 };
+  if (h > 0 && !dot.cong_hang) {
+    const chiHang = gia * sl - pt(gia * sl, h);
+    if (chiHang < gd * sl) return { nen: gia, dungDot: false, giamHang: pt(gia * sl, h) };
+    return { nen: gd, dungDot: true, giamHang: 0 };
+  }
+  return { nen: gd, dungDot: true, giamHang: h > 0 ? pt(gd * sl, h) : 0 };
+}
+
+/** QĐ 91-92, 133-135, 200-203 + 57-58: giá từng dòng. Đơn có Giờ vàng ở bất kỳ dòng nào → tắt hạng CẢ đơn (CHÉP TỪ CODE — QĐ 57-58 chỉ nói "Giờ vàng
+ *  KHÔNG cộng thêm giảm hạng"). Dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (QĐ 491 "Trùng Giờ vàng: giá thấp hơn").
+ *  Dòng thẻ / nạp / gift / gói: đủ giá. */
+function giaCacDong(dong) {
+  const xet = (coHang) => dong.map((d) => {
+    if (!laMonThuong(d)) return null;
+    const g = giaGioVang(d.gia, d.gv);
+    if (g == null) return null;
+    if (!d.dot) return g;
+    const b = giaLuatB(d.gia, d.sl, coHang ? d.h : 0, d.dot);
+    return g * d.sl < b.nen * d.sl - b.giamHang ? g : null;
+  });
+  let gv = xet(true);
+  const flash = gv.some((g) => g != null);
+  if (flash) gv = xet(false);
+  return dong.map((d, i) => {
+    const goc = d.gia * d.sl;
+    if (!laMonThuong(d)) return { goc, gv: null, dot: null, giamGv: 0, giamDot: 0, giamHang: 0, cuoi: goc, flash };
+    if (gv[i] != null) return { goc, gv: gv[i], dot: null, giamGv: (d.gia - gv[i]) * d.sl, giamDot: 0, giamHang: 0, cuoi: gv[i] * d.sl, flash };
+    const b = giaLuatB(d.gia, d.sl, flash ? 0 : d.h, d.dot);
+    const giamDot = b.dungDot ? (d.gia - b.nen) * d.sl : 0;
+    return { goc, gv: null, dot: b.dungDot ? b.nen : null, giamGv: 0, giamDot, giamHang: b.giamHang, cuoi: goc - giamDot - b.giamHang, flash };
+  });
+}
+
+/** Mã một món: dòng LY (không topping) giá gốc một ly CAO NHẤT trong các dòng đủ điều kiện, bằng nhau lấy dòng đầu (CHÉP TỪ CODE —
+ *  utils/itemScopeDiscount.js findEligibleItemForGroup; sổ QĐ không nói). `ds` = chỉ số dòng đủ điều kiện (một số = một dòng). */
+function dongMotMon(ds, dong) {
+  return [].concat(ds).filter((i) => dong[i].loai === 'mon').reduce((tot, i) => (tot == null || dong[i].gia > dong[tot].gia ? i : tot), null);
+}
+
+/** QĐ 95-96 + 239-240 + 363: mã giảm chung trên tiền MÓN THƯỜNG còn lại (sau Giờ vàng / đợt / hạng — QĐ 492 "Mã / voucher tính tiếp trên giá sau
+ *  đợt"). Mã một món: trên giá MỘT ly đã giảm của dòng đó (QĐ 364 "giảm 1 món chỉ tính ly"). Trả số tiền mã giảm, ≤ phần còn lại. */
+function tienMa(ma, dong, cacDong, coHang) {
+  const cd = cacDong(coHang);
+  const con = dong.reduce((s, d, i) => s + (laMonThuong(d) ? cd[i].cuoi : 0), 0);
+  let g;
+  if (ma.mot_mon != null) {
+    const i = dongMotMon(ma.mot_mon, dong);
+    const r = cd[i];
+    const motLy = Math.round(r.cuoi / dong[i].sl);
+    g = ma.loai === 'percent' ? pt(motLy, ma.gia_tri) : Math.min(ma.gia_tri, motLy);
+  } else if (ma.loai === 'percent') {
+    g = pt(con, ma.gia_tri);
+    if (ma.tran > 0) g = Math.min(g, ma.tran);
+  } else g = ma.gia_tri;
+  return Math.max(0, Math.min(g, con));
+}
+
+/** QĐ 95 (26.10): mã và giá hạng — máy chọn cách LỢI hơn cho khách (dung_chung = cài đặt loại mã cho dùng chung → cả hai). Bằng nhau → giữ hạng. */
+function chonMaHayHang(dong, ma) {
+  const cacDong = (coHang) => giaCacDong(coHang ? dong : dong.map((d) => ({ ...d, h: 0 })));
+  const coH = cacDong(true);
+  const giamHang = coH.reduce((s, r) => s + r.giamHang, 0);
+  if (!ma) return { coHang: true, cac: coH, giamMa: 0 };
+  if (giamHang === 0) return { coHang: true, cac: coH, giamMa: tienMa(ma, dong, cacDong, true) };
+  if (ma.dung_chung) return { coHang: true, cac: coH, giamMa: tienMa(ma, dong, cacDong, true) };
+  const khongH = cacDong(false);
+  const uuDaiChiMa = khongH.reduce((s, r) => s + r.giamDot, 0) + tienMa(ma, dong, cacDong, false);
+  const uuDaiHang = coH.reduce((s, r) => s + r.giamDot + r.giamHang, 0);
+  return uuDaiChiMa > uuDaiHang ? { coHang: false, cac: khongH, giamMa: uuDaiChiMa - khongH.reduce((s, r) => s + r.giamDot, 0) } : { coHang: true, cac: coH, giamMa: 0 };
+}
+
+/** QĐ 216-219, 302-303, 239: voucher. Tiền trước (theo thứ tự gửi) rồi % trên phần còn lại; tổng ≤ tiền món; voucher theo món chỉ trên phần CÒN LẠI
+ *  của món đó (QĐ 302). Voucher ship: chỉ dòng phí giao, SAU mã Ahamove (QĐ 219-222). Trả { tung: [số giảm từng voucher], giamMon, giamShip }. */
+function apVoucher(vouchers, conMon, conDong, phiSauAha) {
+  const tung = vouchers.map(() => 0);
+  const thuTu = vouchers.map((v, i) => i).filter((i) => !vouchers[i].ship)
+    .sort((a, b) => (vouchers[a].loai === 'fixed' ? 0 : 1) - (vouchers[b].loai === 'fixed' ? 0 : 1));
+  const cd = [...conDong];
+  for (const i of thuTu) {
+    const v = vouchers[i];
+    const tren = Math.min(conMon, v.dong ? v.dong.reduce((s, d) => s + cd[d], 0) : conMon);
+    let g = v.loai === 'fixed' ? v.gia_tri : pt(tren, v.gia_tri);
+    if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
+    g = Math.max(0, Math.min(g, tren));
+    tung[i] = g;
+    conMon -= g;
+    if (v.dong) { let t = g; for (const d of v.dong) { const b = Math.min(t, cd[d]); cd[d] -= b; t -= b; } }
+  }
+  let phi = phiSauAha;
+  vouchers.forEach((v, i) => {
+    if (!v.ship) return;
+    let g = v.loai === 'fixed' ? v.gia_tri : pt(phiSauAha, v.gia_tri);
+    if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
+    g = Math.max(0, Math.min(g, phi));
+    tung[i] = g;
+    phi -= g;
+  });
+  return { tung, giamMon: tung.reduce((s, g, i) => s + (vouchers[i].ship ? 0 : g), 0), giamShip: phiSauAha - phi };
+}
+
+/** QĐ 540-544 (LAM-TRON-1, 16.12): chỉ phần trả TIỀN MẶT; MỘT lần trên số cuối, tới 1.000đ. Có tài khoản: luôn lên, lẻ vào ví. Vãng lai: lẻ 1–500
+ *  xuống, 501–999 lên → tiền thừa chờ mã bill. Đơn nạp / mua gift card không làm tròn. Trả { lamTron (±), tienLe: 'vao_vi' | 'cho' | null }. */
+function lamTron(tienMat, coTk, khongTron = false) {
+  const le = tienMat % 1000;
+  if (khongTron || !(tienMat > 0) || le === 0) return { lamTron: 0, tienLe: null };
+  if (coTk) return { lamTron: 1000 - le, tienLe: 'vao_vi' };
+  return le <= 500 ? { lamTron: -le, tienLe: null } : { lamTron: 1000 - le, tienLe: 'cho' };
+}
+
+/** QĐ 131, 136-138, 241, 295-297: trừ tài khoản TRƯỚC rồi tiền mặt / QR; quà chào mừng trừ trước trong ví; đơn có thẻ / nạp / gift: CẢ đơn không trừ
+ *  số dư. Trả { truVi, truViMe, quaDung, conLai }. */
+function chiaTra(tong, khach, tra, coChiTienThat) {
+  if (coChiTienThat || !khach) return { truVi: 0, truViMe: 0, quaDung: 0, conLai: tong };
+  const truVi = tra.tru_vi ? Math.min(khach.kha_dung || 0, tong) : 0;
+  const truViMe = tra.tru_vi_me ? Math.min(khach.kha_dung_me || 0, tong - truVi) : 0;
+  return { truVi, truViMe, quaDung: Math.min(khach.qua || 0, truVi), conLai: tong - truVi - truViMe };
+}
+
+/** QĐ 92, 136, 204, 290, 543, 561-564: điểm = tiền khách trả THẬT (tiền mặt trước làm tròn + CK + tài khoản, KHÔNG phần quà, KHÔNG phí giao), phân
+ *  theo giá dòng; dòng tắt điểm không tính, dòng × hệ số; làm tròn xuống MỘT lần cuối đơn. Đơn nạp / gift: 0. Đơn Giờ vàng: 0 (CHÉP TỪ CODE
+ *  diemThat.js loaiDonTichDiem — sổ QĐ không nói). Tính bằng số nguyên lớn. */
+function diemDon({ cac, dong, tong, phiKhach, quaDung, per, flash }) {
+  if (!per || flash || dong.some((d) => d.loai === 'nap' || d.loai === 'gift')) return 0;
+  const tienHang = tong - phiKhach;
+  const tra = Math.max(0, tong - quaDung - phiKhach);
+  const tongGia = cac.reduce((s, r) => s + r.cuoi, 0);
+  if (!(tienHang > 0) || !(tongGia > 0)) return 0;
+  const trongSo2 = cac.reduce((s, r, i) => s + BigInt(r.cuoi) * BigInt(Math.round(dong[i].he_so * 2)), 0n);
+  return Number((BigInt(tra) * trongSo2) / (BigInt(tongGia) * 2n * BigInt(per)));
+}
+
+/** Cả đơn. Trả mọi số mà các nơi hiện phải khớp, hoặc { chan: '<lý do>' } khi luật CHẶN đơn (vd voucher % trong Giờ vàng). */
+function tinhDon(don) {
+  const { dong, ma = null, vouchers = [], giao = null, khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
+  const tamTinh = dong.reduce((s, d) => s + d.gia * d.sl, 0);
+  if (ma && ma.mot_mon != null && dongMotMon(ma.mot_mon, dong) == null) return { chan: 'ma_khong_co_mon' };   // quầy: 400 MA_KHONG_CO_MON
+  const chon = chonMaHayHang(dong, ma);
+  const cac = chon.cac;
+  const flash = cac.some((r) => r.flash);
+  if (flash && ma && ma.loai === 'percent') return { chan: 'ma_phan_tram_trong_gio_vang' };   // CHÉP TỪ CODE (6): QĐ 216 chỉ nói voucher %, orders.js F2 chặn cả mã %
+  if (flash && vouchers.some((v) => v.loai === 'percent' && !v.ship)) return { chan: 'voucher_phan_tram_trong_gio_vang' };
+  if (vouchers.filter((v) => v.loai === 'percent' && !v.ship).length > 1) return { chan: 'hai_voucher_phan_tram' };   // QĐ 218: một voucher % mỗi đơn
+  const coChiTienThat = dong.some((d) => d.loai === 'the' || d.loai === 'nap' || d.loai === 'gift');
+  if (coChiTienThat && (tra.tru_vi || tra.tru_vi_me)) return { chan: 'don_chi_tien_that' };
+  const sum = (k) => cac.reduce((s, r) => s + r[k], 0);
+  const giamGv = sum('giamGv'), giamDot = sum('giamDot'), giamHang = sum('giamHang');
+  const conMon = Math.max(0, dong.reduce((s, d, i) => s + (laMonThuong(d) ? cac[i].cuoi : 0), 0) - chon.giamMa);
+  const phiGoc = giao ? giao.phi : 0;
+  const giamAha = giao ? Math.min(giao.giam_aha || 0, phiGoc) : 0;
+  const v = apVoucher(vouchers, conMon, cac.map((r, i) => (laMonThuong(dong[i]) ? r.cuoi : 0)), phiGoc - giamAha);
+  const phiKhach = phiGoc - giamAha - v.giamShip;
+  const tong = Math.max(0, tamTinh - giamGv - giamDot - giamHang - chon.giamMa - v.giamMon + phiKhach);
+  const c = chiaTra(tong, khach, tra, coChiTienThat);
+  const khongTron = dong.some((d) => d.loai === 'nap' || d.loai === 'gift');
+  const lt = tra.cach === 'tien_mat' ? lamTron(c.conLai, !!(khach && khach.tk), khongTron) : { lamTron: 0, tienLe: null };
+  const tienMatThu = tra.cach === 'tien_mat' ? c.conLai + lt.lamTron : 0;
+  const traLai = tra.cach === 'tien_mat' && tra.khach_dua != null ? tra.khach_dua - tienMatThu : 0;
+  return {
+    tam_tinh: tamTinh, giam_gv: giamGv, giam_dot: giamDot, giam_hang: giamHang, giam_ma: chon.giamMa, giam_voucher: v.giamMon, giam_ship: v.giamShip,
+    giam_aha: giamAha, voucher_tung: v.tung, phi_khach: phiKhach, tong, flash, co_hang: chon.coHang,
+    tru_vi: c.truVi, tru_vi_me: c.truViMe, qua_dung: c.quaDung, con_lai: c.conLai,
+    lam_tron: lt.lamTron, tien_le: lt.tienLe, tien_mat_thu: tienMatThu, chuyen_khoan: tra.cach === 'tien_mat' ? 0 : c.conLai, tra_lai: traLai,
+    diem: diemDon({ cac, dong, tong, phiKhach, quaDung: c.quaDung, per: diem.per, flash }),
+    dong: cac.map((r) => ({ goc: r.goc, gv: r.gv, dot: r.dot, giam_hang: r.giamHang, cuoi: r.cuoi })),
+  };
+}
+
+/** App (báo giá + đặt) xét voucher MỀM: voucher luật chặn bị bỏ ra, đơn vẫn đặt với phần còn lại (quầy: chặn cả đơn). Bỏ % trong Giờ vàng; hai voucher %
+ *  → giữ cái đầu; mã giảm không áp được thì bỏ mã. LẶP tới khi hết chặn — các luật mềm XẾP CHỒNG (Giờ vàng + mã % + voucher % → bỏ cả hai; soát vòng 3,
+ *  tầng đầy đủ S307). Trả kết quả tinhDon của đơn sau khi bỏ. */
+function boMem(d, chan) {
+  if (chan === 'ma_khong_co_mon' || chan === 'ma_phan_tram_trong_gio_vang') return { ...d, ma: null };   // mã hỏng: báo ma_giam_loi, đặt không mã
+  if (chan === 'voucher_phan_tram_trong_gio_vang') return { ...d, vouchers: d.vouchers.filter((v) => v.ship || v.loai !== 'percent') };
+  if (chan === 'hai_voucher_phan_tram') {
+    const dau = d.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');
+    return { ...d, vouchers: d.vouchers.filter((v, i) => v.ship || v.loai !== 'percent' || i === dau) };
+  }
+  return null;   // luật chặn cứng (đơn chỉ tiền thật) — App cũng chặn
+}
+function tinhDonMem(don) {
+  let d = don;
+  let kq = tinhDon(d);
+  while (kq.chan && (d = boMem(d, kq.chan))) kq = tinhDon(d);   // mỗi vòng bỏ hẳn một phần → tối đa 3 vòng
+  return kq;
+}
+
+/** QĐ 545-546: điểm khi nhập mã bill = điểm đơn × hệ số đơn đầu (hệ số 1 = không nhân); tiền thừa chờ (nếu có) vào ví. Làm tròn xuống. */
+const diemMaBill = (diemDonGoc, heSo = 1) => Math.floor(diemDonGoc * Math.round(heSo * 2) / 2);
+
+/** QĐ 548-551 (HOAN-TIEN-2): điểm thu lại theo TỈ LỆ tiền hoàn / tiền tính điểm, làm tròn LÊN, không quá điểm đang có (không âm). */
+function diemThuKhiHoan(diemDaCong, tienHoan, tienTinhDiem, diemDangCo) {
+  if (!(tienTinhDiem > 0) || !(tienHoan > 0)) return 0;
+  const tru = Math.min(diemDaCong, Math.ceil(diemDaCong * tienHoan / tienTinhDiem));
+  return Math.min(tru, Math.max(0, diemDangCo));
+}
+
+/** QĐ 169-172, 544, 548: tiền trả lại khi HUỶ. Khách có tài khoản: TOÀN BỘ đã trả (ví + tiền mặt thật + CK) vào tài khoản; phần lẻ đã vào ví để
+ *  nguyên (không tính vào tiền trả lại); vãng lai: tiền mặt đúng số đã thu. Trả { vaoTk, tienMat }. */
+function tienHuy({ truVi, truViMe, tienMatThu, lamTron: lt, tienLe, chuyenKhoan, coTk }) {
+  const thatTra = tienMatThu - (tienLe === 'vao_vi' ? lt : 0) + chuyenKhoan;
+  return coTk ? { vaoTk: truVi + truViMe + thatTra, tienMat: 0 } : { vaoTk: 0, tienMat: thatTra };
+}
+
+module.exports = { pt, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy };

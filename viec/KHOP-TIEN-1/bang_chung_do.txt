@@ -1,0 +1,15 @@
+KHOP-TIEN-1 — bằng chứng bài thử đỏ trên code gốc, xanh trên code mới
+
+Gốc = ed6177c (cây trước phiếu, `git archive ed6177c cong_cu server package.json` chép ra thư mục nháp), chép bài thử của HEAD vào đó rồi chạy:
+
+$ node cong_cu/thu_KHOPTIEN1.js        (trên gốc)
+  ✗ chưa có cong_cu/khop/ (trọng tài, khung so, bộ sinh)
+
+KHOP-TIEN-1: 0 đạt · 1 hỏng
+(thoát 1)
+
+$ node cong_cu/thu_KHOPTIEN1.js        (trên HEAD vòng sửa 3 — bài có thêm ca T6 hai ly, K8 gói mẫu App, K9 nơi / số bắt buộc + khai báo + `k?x` + đọc tờ in, K10 chặn đúng mã, K11 mã thoát, K12 nơi dựng tay, T12 luật mềm xếp chồng; trên gốc chạy lại bản này (22.12, cây `git archive ed6177c` mới): vẫn 0 đạt · 1 hỏng như trên)
+KHOP-TIEN-1: 106 đạt · 0 hỏng
+(thoát 0, ~5 s)
+
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 106
