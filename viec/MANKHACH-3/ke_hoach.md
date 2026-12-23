@@ -77,3 +77,28 @@ và phần "hiện điểm dự kiến" (công tắc + khối điểm) của m�
 
 ## Ngân sách
 ~800 dòng (dưới ~900 của phiếu).
+
+## Soát kế hoạch (agent phụ chỉ đọc, 23.12) — đã kiểm lại từng điểm trong code
+1. **Ngoài Phạm vi:** không, ngoài C4. `routes/settings.js:311-313` đã gọi `kiemCaiDat`, khoá mới không cần sửa settings.js. Sửa bảng Ảnh hưởng: `thu_VOUCHER2.js:1660`,
+   `thu_MANKHACH2b.js:290` gửi khách CÓ SĐT → chỉ cần chạy lại, không sửa.
+2. **Cách ngắn hơn — NHẬN:** không thêm chế độ `don` / `ManDon.jsx`. `chon_voucher` đã mang món, tổng, dòng giảm (`manKhach.js:245-249`) và
+   `ManChonVoucher.jsx` đã vẽ chúng → `trangThai` đổi điều kiện `if (!S || !S.ds.length)` thành `if (!S || S.hien.tong == null)`; `ManChonVoucher` vẽ
+   bố cục ngang (món trái · tổng / gợi ý / thông điệp phải) khi `the` rỗng, giữ khối voucher khi có thẻ. Tiết kiệm ~70 dòng. Ca G1 / G2 / G4 đổi kỳ vọng
+   `don` → `chon_voucher` với `the: []`; đột biến BV- "gỡ `don`" thành BV- "trả lại điều kiện `!S.ds.length`".
+3. **Ca còn thiếu — THÊM:**
+   - M6 (mục 6): `manKhach.css` có `@media (prefers-reduced-motion: reduce)` tắt animation / transition, lớp nền giấy dó + mây (phép tĩnh).
+   - M7 (mục 7): `CaiDat/ManKhach.jsx` dựng bằng esbuild + react-dom/server: một cột `max-width: 720px`, 5 phần đúng thứ tự + 5 nút nhảy, nút Lưu trong khối dính đáy,
+     nút ≥ 44px (min-height). Đột biến: đảo thứ tự phần / bỏ Lưu dính đáy.
+   - M3b (mục 3, phía cài đặt): hàm thuần `manKhachDanhSach.js` — lọc món bán được cho bảng chọn (đang bán, topping chỉ khi bán riêng, tìm theo tên không dấu),
+     thêm (chặn > 3, chặn trùng) / bỏ / ↑ ↓; V1 kiểm màn khách KHÔNG có `<button>` trong khối gợi ý.
+   - M8 (mục 8): `goi_y[].anh` lấy từ menu; dữ liệu cũ thiếu khoá mới → `goi_y: []`, `goi_y_tieu_de` mặc định, `thong_diep: ''` (K5).
+   - M2 (mục 2): chữ ô cài đặt "Chào tên + hạng khách thành viên…" (phép dựng màn).
+4. **Đường song song bị sót — SỬA kế hoạch:**
+   - Vòng hỏi nhịp: chỉ bỏ điều kiện khách / voucher ở `canHoiVc` thì đơn kênh sàn (`BanHangMoi.jsx:204` gửi `gio: kenhId ? [] : gio` → null) và giỏ CHỈ có thẻ hội viên
+     (`thanTinhThu` lọc `m.the` → `items` rỗng → máy chủ xoá S, `manKhach.js:341`) làm `hoiChon` trả `chua_co_gio` → `xetHoiNhip` (`tinh.js:346-348`) báo lại giỏ → lại null:
+     báo lại mỗi 1,5 s mãi mãi. **Sửa:** MỘT vị từ (K4 BAN-HANG-1) — `thanBaoGio` trả null cả khi `items` rỗng sau lọc; `canHoiVc` = `coManKhach && !kenhId &&
+     !!thanBaoGio({ gio, khach, ma, qr }) && !qr && !layDonRieng(gio)` (giữ đuôi N5a của `thu_QUET2b`). Ca mới H1 (phép thuần `thanBaoGio`: giỏ chỉ thẻ → null) + H2
+     (phép tĩnh `canHoiVc` có `!kenhId` và gọi `thanBaoGio`).
+   - Tổng rỗng: giỏ đang tính dở / `taoDon` hỏng (món tắt, giao chưa phí) thì `S.hien.tong == null` → màn KHÔNG ở giỏ (cùng chốt `laySongThu` `manKhach.js:267`).
+     Ca mới G5 (món tắt bán → rảnh, như `thu_MANKHACH2b` C17 / C21 cho bước thu).
+   - Không luồng hợp lệ nào bị chặn: `chotVoucher` với khách lẻ (S.chon = [] = vcChon) khớp và khoá (`manKhach.js:400-409`); `nhanVc` nhận `chon: []` vô hại.
