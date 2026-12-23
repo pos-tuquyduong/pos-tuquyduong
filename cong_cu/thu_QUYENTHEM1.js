@@ -517,13 +517,16 @@ async function main() {
       && /'Đánh giá Google'[^\n]*quyen: 'qt_hoa_don'/.test(menu));
     ca('I5 hộp PIN: CAN_DAT_PIN_DUYET mở chế độ đặt PIN duyệt; PIN_DUYET_SAI hiện dưới ô', /CAN_DAT_PIN_DUYET/.test(hp) && /PIN_DUYET_SAI/.test(hp)
       && /datPinDuyet: \(than\) => api\.post\('\/users\/toi\/pin-duyet', than\)/.test(api));
-    ca('I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau', /pin_duyet/.test(xd) && !/mat_khau/.test(xd));
+    // nhãn cách làm 'mat_khau' (máy chủ viec/tinh.js) GIỮ — chỉ THÂN GỬI đổi: không còn khoá `mat_khau:` ở 4 chỗ quản lý tự xác nhận
+    const guiDuyet = ['client/src/components/xinDuyet.js', 'client/src/components/TangKhach.jsx', 'client/src/components/HopHuyDon.jsx', 'client/src/pages/Viec/HopDuyet.jsx'].map(doc);
+    ca('I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau (xinDuyet, Tặng, Huỷ đơn, hộp Cần duyệt)',
+      /pin_duyet: pinDuyet/.test(xd) && guiDuyet.every((t) => /pin_duyet/.test(t) && !/mat_khau:/.test(t)), guiDuyet.map((t) => /mat_khau:/.test(t)));
     ca('I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet', /viecApi\.nguoiDuyet\('in_gift'\)/.test(xin) && /nguoi_duyet/.test(api)
       && /xinIn: \(giftId, lyDoMa, lyDo, nguoiDuyet\) =>/.test(api));
   }
 
   muc('J — nối vào bộ kiểm');
-  ca('J1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_QUYENTHEM1\.js'\)/.test(doc('kiem_tra_truoc_khi_giao.js')));
+  ca('J1 bộ kiểm chạy bài này', /^chayBaiThat\('cong_cu\/thu_QUYENTHEM1\.js'(, MT_SACH)?\);/m.test(doc('kiem_tra_truoc_khi_giao.js')));
 
   sv.close();
   console.error = errGoc;
