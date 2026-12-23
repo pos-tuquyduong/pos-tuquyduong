@@ -66,7 +66,7 @@ function diemTo(to, kh) {
 }
 
 // ── cách xếp ────────────────────────────────────────────────────────────────
-const LY_DO = ['mã / khoá', 'đếm', 'giờ / hạn', 'chữ', 'cờ đúng / sai', 'đầu vào bộ kiểm', 'nội bộ (Q3)'];
+const LY_DO = ['mã / khoá', 'đếm', 'giờ / hạn', 'chữ', 'cờ đúng / sai', 'đầu vào bộ kiểm', 'nội bộ (Q3)', 'máy chủ suy, chưa so (CHƯA KIỂM)'];
 const DOT = ['2b', '2c'];
 function bo(ly) {
   if (!LY_DO.includes(ly)) throw new Error(`bo("${ly}"): lý do không có tên (danh_sach_trang.js LY_DO)`);
@@ -79,6 +79,9 @@ function cho(dot, viec) {
 const ham = (dl, duong, fn, luon = false) => ({ ham: dl, duong, fn, luon });
 const sang = (noi) => ({ sang: noi });
 const MA = bo('mã / khoá'), CHU = bo('chữ'), GIO = bo('giờ / hạn'), CO = bo('cờ đúng / sai'), DEM = bo('đếm'), VAO = bo('đầu vào bộ kiểm'), Q3 = bo('nội bộ (Q3)');
+/** % hạng, hệ số điểm từng món: máy chủ SUY ra (hoaDon.js phanTramHang làm tròn theo dòng; orders.js tich_diem nhân đợt) và in cho khách — chưa có số mong
+ *  độc lập ở 2a → ghi CHƯA KIỂM (soát lần 1: xếp nhầm "đầu vào bộ kiểm"). */
+const SUY = bo('máy chủ suy, chưa so (CHƯA KIỂM)');
 const tong = (dl, p) => ham(dl, [p], (g) => cong(g(p)));
 const theo = (p, ds) => Object.fromEntries(ds.map(([k, v]) => [`${p}${k}`, v]));
 
@@ -93,7 +96,7 @@ function luatMon(p, coDong = true) {
     [`#${p} tam_tinh_ly`]: ham('tam_tinh_ly', [k('unit_price'), k('quantity')], (g) => cong(phanTu(g, { u: k('unit_price'), q: k('quantity') }).map((x) => x.u * x.q))),
     ...(coDong ? { [`#${p} tam_tinh_dong`]: tong('tam_tinh_dong', k('total_price')) } : {}),
     ...theo(`${p}[].`, [['product_id', MA], ['sx_product_id', MA], ['sx_product_type', CHU], ['product_code', MA], ['product_name', CHU], ['unit', CHU], ['co_ma', MA],
-      ['co_ten', CHU], ['co_ten_ngan', CHU], ['ten_dot', CHU], ['dot_id', MA], ['cha', MA], ['so_phan', DEM], ['tich_diem', VAO], ['is_special_group', CO],
+      ['co_ten', CHU], ['co_ten_ngan', CHU], ['ten_dot', CHU], ['dot_id', MA], ['cha', MA], ['so_phan', DEM], ['tich_diem', SUY], ['is_special_group', CO],
       ['from_package', CO], ['note', CHU], ['notes', CHU], ['signup_unit_price', Q3], ['dot_unit_price', Q3], ['id', MA], ['order_id', MA], ['dong_cha_id', MA],
       ['gia_kenh', cho('2c', 'giá kênh sàn')], ['sua_gia_boi', CHU], ['sx_finished_product_id', MA]]),
   };
@@ -207,9 +210,9 @@ const HOA_DON = {
     '#mon ly': ham('tam_tinh_ly', [HM('gia_goc'), HM('so_luong')], (g) => cong(phanTu(g, { gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => x.gg * x.sl))),
     '#mon hang': ham('tien_mon_ly', [HM('gia_hang'), HM('gia_goc'), HM('so_luong')],
       (g) => cong(phanTu(g, { gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.gg) * x.sl))),
-    ...theo('hoa_don.mon[].', [['ghi_chu', CHU], ['he_so_diem', VAO], ['so_phan', DEM], ['ten', CHU], ['topping_cua', MA]]),
+    ...theo('hoa_don.mon[].', [['ghi_chu', CHU], ['he_so_diem', SUY], ['so_phan', DEM], ['ten', CHU], ['topping_cua', MA]]),
     ...theo('hoa_don.don.', [['code', MA], ['id', MA], ['so_bill', MA], ['ma_gd', MA], ['gio', GIO], ['nhan_vien', CHU], ['thanh_toan_trang_thai', CHU], ['trang_thai', CHU]]),
-    ...theo('hoa_don.khach.', [['hang', CHU], ['la_khach_le', CO], ['phan_tram', VAO], ['sdt_che', MA], ['ten', CHU]]),
+    ...theo('hoa_don.khach.', [['hang', CHU], ['la_khach_le', CO], ['phan_tram', SUY], ['sdt_che', MA], ['ten', CHU]]),
     ...theo('hoa_don.quan.', [['dia_chi', CHU], ['sdt', MA], ['ten', CHU]]), 'hoa_don.so_lan_in': cho('2b', 'in lại'), 'hoa_don.kenh': CHU },
 };
 
@@ -251,8 +254,9 @@ const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => n.cach_man === 'tien_mat' || n.cach_man === 'tai_khoan';
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
-  '#tm': ham('tien_mat_thu?', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
-  '#ck': ham('chuyen_khoan?', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
+  // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
+  '#tm': ham('tien_mat_thu?tra_tm', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
+  '#ck': ham('chuyen_khoan?tra_ck', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
   [C('tra_lai')]: 'tra_lai?', [C('khach_dua')]: VAO } };
 
 const BC = {
@@ -322,11 +326,14 @@ const HUY = { truong: { ...TRA_LOI, message: CHU, 'hoan.tai_khoan': 'tien_ve_vi'
   'hoan.chuyen_khoan': 'hoan_ck?' } };   // khách có tài khoản: orders.js trả { tai_khoan, tien_mat } — không có khoá chuyển khoản
 const HOAN = { truong: { ...TRA_LOI, 'hoan.so_tien': 'tien_ve_vi', 'hoan.cach': CHU, 'hoan.het': CO, 'hoan.id': MA, 'yeu_cau.id': MA, 'yeu_cau.trang_thai': CHU } };
 const DOI_CACH = { truong: { ...TRA_LOI, 'data.so_tien': 'tong', 'data.order_id': MA, 'data.sang': CHU, 'data.tu': CHU } };
-const MA_BILL = { truong: { ...TRA_LOI, tien_thua: 'tien_ve_vi', diem: 'diem_doi', so_du_vi: 'vi_sau_le', tong_diem: 'diem_co', da_nhan_truoc: CO, he_so: VAO,
+const MA_BILL = { truong: { ...TRA_LOI, tien_thua: 'tien_ve_vi', diem: 'diem_doi', so_du_vi: 'vi_sau_le', tong_diem: 'diem_co', da_nhan_truoc: CO, he_so: 'he_so_ma',
   het_han_luc: GIO, ly_do_diem: CHU, ma_don: MA } };
 const THU_NO = { truong: { ...TRA_LOI, message: CHU, ...theo('data.', [['paid_amount', 'tien_mat_thu'], ['remaining_debt', 'no'], ['order_code', MA], ['order_id', MA],
   ['payment_method', CHU], ['payment_status', CHU]]) } };
 const TU_CHOI = { truong: { ...TRA_LOI, code: MA, error: CHU, ly_do: CHU, ma: MA } };
+/** Gửi lại lệnh chốt mà lần trước đã ghi xong (KET-NOI-1 B2, server/utils/giuCho.js chotPhien lapLai) — câu NGẮN, không có số tiền; đơn nào thì
+ *  D30 tự so order.id với đơn của lần chốt được. */
+const CHOT_LAP = { truong: { ...TRA_LOI, lap_lai: CO, 'order.id': MA, 'order.code': MA } };
 
 /** Tên nơi → bảng. Hai tên một bảng: câu trả lời cùng dạng mà số mong của thao tác khác (tạo đơn thẳng / chốt; đơn sau đổi cách trả / đơn đã ghi). */
 const NOI = {
@@ -334,7 +341,7 @@ const NOI = {
   'đơn đã ghi': DON_GHI, 'đơn sau đổi cách trả': DON_GHI, 'hoá đơn máy chủ': HOA_DON, 'cây tờ in': CAY_TO, 'tờ in quầy': TO, 'báo cáo ngày': BC,
   'dòng đơn báo cáo': DONG_BC, 'sổ ví': SO_VI, 'sổ điểm': SO_DIEM, 'báo giá App': BAO_GIA, 'đặt đơn App': DAT_APP, 'danh sách đơn App': DS_APP,
   'chi tiết đơn App': CT_APP, 'món trong App': MON_APP, 'bill trong App': BILL_APP, 'trả lời huỷ': HUY, 'trả lời hoàn': HOAN, 'trả lời đổi cách trả': DOI_CACH,
-  'trả lời nhập mã bill': MA_BILL, 'trả lời thu nợ': THU_NO, 'trả lời bị từ chối': TU_CHOI,
+  'trả lời nhập mã bill': MA_BILL, 'trả lời thu nợ': THU_NO, 'trả lời bị từ chối': TU_CHOI, 'trả lời chốt lặp lại': CHOT_LAP,
 };
 
 // ── bộ máy ──────────────────────────────────────────────────────────────────
