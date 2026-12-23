@@ -402,10 +402,11 @@ async function main() {
     k('H1 (K5) đơn App QR Giờ vàng 20 % đặt 10:58, tiền về 11:02 (Giờ vàng hết 11:00): đơn = tổng phiên, có giảm Giờ vàng — không thành phiên lỗi',
       !!h1.o && Number(h1.o.total) === Number(h1.bg.body?.tong) && Number(h1.o.flash_discount) > 0, `${J(h1.bg.body?.tong)} ${J(h1.o?.total ?? h1.c?.body ?? h1.dv?.body ?? h1.dv)}`);
     k('H2 P3 đơn App CHƯA trả (Giờ vàng + topping): mọi dòng don_gia × so_luong = thanh_tien (topping × so_phan × số ly)', bangNhau(h1.truoc?.mon), J(h1.truoc?.mon ?? h1.truoc));
-    k('H3 P3 cùng đơn ĐÃ trả: mọi dòng don_gia × so_luong = thanh_tien; don_gia ly = giá GỐC 38.250, topping 7.000 (Giờ vàng ở giam / tien.giam_flash)',
+    const billH3 = (Array.isArray(h1.sau?.hoa_don) ? h1.sau.hoa_don : []).map((x) => `${x.trai}|${x.phai}`).join(' ; ');   // chữ đủ (J cắt 300 ký tự)
+    k('H3 P3 cùng đơn ĐÃ trả: mọi dòng don_gia × so_luong = thanh_tien; don_gia ly = giá GỐC 38.250, topping 7.000 (Giờ vàng: giam tổng = flash_discount + dòng bill "Giảm Giờ vàng")',
       bangNhau(h1.sau?.mon) && h1.sau.mon[0].don_gia === 38250 && h1.sau.mon[0].topping?.[0]?.don_gia === 7000
-      && Number(h1.sau.giam) === Number(h1.o?.flash_discount) && Number(h1.sau.giam) > 0 && /Giờ vàng/i.test(J(h1.sau.hoa_don)),
-      `${J(h1.sau?.mon ?? h1.sau)} giam=${h1.sau?.giam} bill=${(Array.isArray(h1.sau?.hoa_don) ? h1.sau.hoa_don : []).map((x) => `${x.trai}|${x.phai}`).join(' ; ')}`);
+      && Number(h1.sau.giam) === Number(h1.o?.flash_discount) && Number(h1.sau.giam) > 0 && billH3.includes(`Giảm Giờ vàng|−${Number(h1.o?.flash_discount).toLocaleString('vi-VN')}đ`),
+      `${J(h1.sau?.mon ?? h1.sau)} giam=${h1.sau?.giam} bill=${billH3}`);
     for (const key of ['flash_enabled']) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, 'false']);
     const sHa = await khachMoi(`${NGAY}T15:00:00`);
     const h4 = await datApp(sHa, [{ ma: maMon(B), so_luong: 1 }], '14:58', '15:02');
