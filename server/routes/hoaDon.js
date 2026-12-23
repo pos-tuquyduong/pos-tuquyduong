@@ -113,8 +113,9 @@ function tinhGiam(o) {
   const giamHang = so(o.tier_discount);
   const giamFlash = so(o.flash_discount);
   const giamDot = so(o.giam_dot);   // GIAM-DOT-1: đợt tách riêng — không lẫn vào giảm mã
-  const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash - giamDot + so(o.shipping_fee) - so(o.total));
-  return { giamHang, giamFlash, giamDot, giamMa, tong: giamHang + giamFlash + giamDot + giamMa };
+  const giamCt = so(o.giam_ct);   // CT-1b: chương trình đặc biệt tách riêng — không lẫn vào giảm mã (dòng bill riêng ở CT-1b2)
+  const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash - giamDot - giamCt + so(o.shipping_fee) - so(o.total));
+  return { giamHang, giamFlash, giamDot, giamCt, giamMa, tong: giamHang + giamFlash + giamDot + giamCt + giamMa };
 }
 
 /** Dữ liệu hoá đơn của MỘT đơn (dòng pos_orders). Quầy (GET /:id) và App KH (utils/dongHoaDon.js) cùng gọi hàm này. */
@@ -128,7 +129,7 @@ async function dungHoaDon(o) {
   // Mọi dòng có giảm cùng một % → số đó; các dòng khác % hoặc không dòng nào giảm → null (bill chỉ in tên hạng, không kèm %).
   // TOPPING-1: % hạng suy từ dòng LY (dòng topping làm tròn riêng có thể lệch 1 % — không làm mất % trên bill).
   // GIAM-DOT-1: dòng có đợt — tier_unit_price là giá CUỐI, % hạng tính trên giá đợt; dòng chỉ đợt (không hạng) không có % hạng.
-  const nenHang = (m) => so(m.dot_unit_price ?? m.unit_price);
+  const nenHang = (m) => so(m.gia_ct ?? m.dot_unit_price ?? m.unit_price);   // CT-1b: đơn chương trình — % hạng tính trên giá chương trình
   const phanTramDong = items.filter((m) => m.dong_cha_id == null && m.tier_unit_price != null && so(m.tier_unit_price) < nenHang(m)).map((m) => Math.round((nenHang(m) - so(m.tier_unit_price)) * 100 / nenHang(m)));
   const phanTramHang = phanTramDong.length && phanTramDong.every((p) => p === phanTramDong[0]) ? phanTramDong[0] : null;
   const { giamHang, giamFlash, giamMa } = tinhGiam(o);
