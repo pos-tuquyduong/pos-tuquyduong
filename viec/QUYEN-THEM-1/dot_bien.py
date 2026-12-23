@@ -25,6 +25,7 @@ LP, XN, XI, AP = 'client/src/components/loiPin.js', 'client/src/components/xinDu
 HH, TI, HP = 'client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/index.jsx', 'client/src/components/HoiPin.jsx'
 GD, VK, GK = 'client/src/components/HopGuiDuyet.jsx', 'client/src/components/ViKhach.jsx', 'client/src/components/GiftCardKhach.jsx'
 DGG, VT, GH = 'client/src/pages/CaiDat/DanhGiaGoogle.jsx', 'server/viec/tinh.js', 'server/utils/gioiHanDangNhap.js'
+CN = 'client/src/components/chonNguoiDuyet.jsx'   # vòng sửa 4: phần chọn người duyệt dùng chung
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -138,7 +139,8 @@ DOT_BIEN = [
   ('BV-MENU-PERM', [(MN, "to: '/settings?the=permissions', quyen: 'chi_chu_quan',", "to: '/settings?the=permissions', quyen: 'manage_permissions',", 1)], r'✗ I4 '),
   ('BV-LOI-PIN-DUYET', [(LP, "PIN_DUYET_SAI|", "", 1)], r'✗ I5 '),
   ('BV-XIN-GUI-PIN', [(XN, "pin_duyet: pinDuyet", "mat_khau: pinDuyet", 1)], r'✗ I6 '),
-  ('BV-XIN-IN-CHON', [(XI, "viecApi.nguoiDuyet('in_gift')", "Promise.resolve({ data: [] })", 1)], r'✗ I7 '),
+  ('BV-XIN-IN-CHON', [(XI, "  const nd = useNguoiDuyet('in_gift');", "  const nd = { ds: [], nguoi: '', setNguoi() {}, loiTai: '' };", 1)], r'✗ I(7|18) '),
+  ('VS-XIN-IN-BO-NGUOI', [(XI, "await viecApi.xinIn(the.id, ma, chu.trim(), nd.nguoi);", "await viecApi.xinIn(the.id, ma, chu.trim());", 1)], r'✗ I18 '),   # vòng sửa 4
   ('BV-VAN-TAY-PIN', [(AP, " || k === 'pin_duyet' ? undefined : v));", " ? undefined : v));", 1)], r'✗ I8 '),
   # vòng sửa 1 (soát lỗi 2): khôi phục ở cửa tự đòi PIN chủ quán — chỉ chủ quán, cờ + cổng + dựng yêu cầu CÙNG vị từ
   ('BV-KP-CHI-CHU', [(NK, "(duocLam(user, CHI_CHU) || !CUA_CHI_CHU_KHOI_PHUC.has(cua))", "true", 1)], r'✗ D-KP '),
@@ -163,11 +165,17 @@ DOT_BIEN = [
   ('BV-HOIPIN-DAT-NGAY', [(HP, "setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);", "setDat(null);", 1)], r'✗ I10 '),
   # ── vòng sửa 2: màn dựng THẬT (HoiPin 409, hộp chọn người, Đánh giá Google) + nối tĩnh ──
   ('BV-HOIPIN-409', [(HP, "          if (e?.code === 'PIN_DUYET_DA_CO') { setDat(null);", "          if (false) { setDat(null);", 1)], r'✗ I10c '),
-  ('BV-GD-MAC-DINH', [(GD, "setNguoi(r.data?.[0]?.username || '');", "setNguoi('');", 1)], r'✗ I15 '),
-  ('VS-GD-RONG-VAN-GUI', [(GD, "    if (!nguoi) { setLoi('Chưa có người duyệt được — báo chủ quán'); return; }\n", "", 1)], r'✗ I15b '),
-  ('VS-GD-GUI-SAI-NGUOI', [(GD, "try { await gui(nguoi); dong(); }", "try { await gui(ds?.[0]?.username); dong(); }", 1)], r'✗ I15 '),
-  ('BV-VI-GUI-NGUOI', [(VK, "guiXin('chinh_vi', { ...duVi(), nguoi_duyet: n })", "guiXin('chinh_vi', duVi())", 1)], r'✗ I16 '),
-  ('BV-GIFT-GUI-NGUOI', [(GK, "guiXin('huy_gift', { ...guiDuyet.du, nguoi_duyet: n })", "guiXin('huy_gift', guiDuyet.du)", 1)], r'✗ I16 '),
+  ('BV-GD-MAC-DINH', [(CN, "setNguoi(r.data?.[0]?.username || '');", "setNguoi('');", 1)], r'✗ I1[58] '),   # vòng sửa 4: neo dời sang phần chung
+  ('VS-GD-RONG-VAN-GUI', [(GD, "    if (!nd.nguoi) { setLoi(CHUA_CO_NGUOI); return; }\n", "", 1)], r'✗ I15b '),
+  ('VS-GD-GUI-SAI-NGUOI', [(GD, "    await guiDi(nd.nguoi);", "    await guiDi(nd.ds?.[0]?.username);", 1)], r'✗ I15 '),
+  ('BV-VI-GUI-NGUOI', [(VK, "guiXin('chinh_vi', { ...duVi(), nguoi_duyet: n })", "guiXin('chinh_vi', duVi())", 1)], r'✗ I16a '),
+  ('BV-GIFT-GUI-NGUOI', [(GK, "guiXin('huy_gift', { ...guiDuyet.du, nguoi_duyet: n })", "guiXin('huy_gift', guiDuyet.du)", 1)], r'✗ I16b '),
+  # ── vòng sửa 4 (soát vòng 3) ──
+  ('BV-VI-NUT-XIN', [(VK, "  const xinVi = () => setGuiDuyet(true);", "  const xinVi = () => {};", 1)], r'✗ I16a '),   # đột biến tay của người soát vòng 3 (SỐNG trước vòng 4)
+  ('BV-GIFT-NUT-XIN', [(GK, "    if (!laChu && cachHuy === 'xin') { setGuiDuyet({ du, ma: t.ma_the }); return; }", "    if (!laChu && cachHuy === 'xin') { return; }", 1)], r'✗ I16b '),   # như trên
+  ('BV-GD-MOT-NGUOI-HOI', [(GD, "  useEffect(() => { if (motNguoi) guiDi(motNguoi); }, [motNguoi]);", "", 1), (GD, "(motNguoi && !loi)", "false", 1)], r'✗ I15c '),   # luôn vẽ hộp (lỗi vòng 3)
+  ('VS-GD-MOT-NGUOI-KHONG-GUI', [(GD, "  useEffect(() => { if (motNguoi) guiDi(motNguoi); }, [motNguoi]);", "", 1)], r'✗ I15c '),   # ẩn hộp mà không gửi
+  ('BV-CHON-MOT-NGUOI-O', [(CN, "  if (ds?.length === 1) return <div style={{ marginTop: 8 }}>Gửi {tenNguoi(ds[0])} duyệt</div>;\n", "", 1)], r'✗ I18 '),
   ('BV-SAO-TAT-KHOA', [(SJ, "disabled={dang || (!Number(sua.is_active) && !co.includes(q.ma))}", "disabled={dang}", 1)], r'✗ I17 '),
   ('VS-HOAN-PIN-RONG', [(HH, "chay={async (p) => { doi('pin', p);", "chay={async (p) => { doi('pin', '');", 1)], r'✗ I11 '),
   ('BV-DG-QL-GUI-TRONG', [(DGG, "...(chu || String(sauGio).trim() ?", "...(true ?", 1), (DGG, "...(chu || String(cachNgay).trim() ?", "...(true ?", 1)], r'✗ I14b '),
