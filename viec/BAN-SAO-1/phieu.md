@@ -59,3 +59,8 @@ có — workflow mới không có secret, chỉ `workflow_dispatch`, quyền `co
 - KHÔNG sửa `server/`, `client/src/`, `tu_chay/`, `cong.yml`, `cong_cu/gia_lap/` phần an toàn, `cong_cu/khop/` (chỉ require). KHÔNG đưa bản sao vào `npm test`.
 - KHÔNG dùng khoá / tài khoản thật nào; workflow không có secret nào.
 - Chỉ push `git push -u origin viec/BAN-SAO-1`. Không đụng `main`, không merge, không tạo PR.
+
+## Chat trả lời câu hỏi máy (23.12) — phần KHÔNG cần chủ quán quyết
+- **Q7:** đã chép 2 tài liệu Project vào `viec/BAN-SAO-1/tai_lieu/` (KET_QUA_THU_BAN_SAO_21122026.md, DANH_SACH_THU_TAY_20122026.md).
+- **Q1 (b):** App KH đọc địa chỉ POS từ biến `VITE_POS_API` (`src/api.js:114` của kho App KH, chat đọc bản sao chỉ-đọc 23.12). Kho App KH công khai hay riêng:
+  chờ chủ quán. Q1–Q6 còn lại chờ chủ quán duyệt (chat đã tóm tắt).
