@@ -114,7 +114,8 @@ DOT_BIEN = [
                              "am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },\n  kim_cuong", 1)], r'✗ S[12] '),
   ('VS-LOAI-TIEN-LAM-LAI', [(VT, "lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh:", "lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', tien: true, macDinh:", 1)], r'✗ S[14] '),
   ('BV-CDV-KHOA-TIEN', [(CDV, "const khoaTien = pinDuyet && !!l.tien;", "const khoaTien = false;", 1)], r'✗ S6 '),
-  ('VS-CDV-KHOA-THIEU-O', [(CDV, "style={{ width: 90 }} disabled={!laChu || khoaTien} min=", "style={{ width: 90 }} disabled={!laChu} min=", 1)], r'✗ S6 '),
+  ('VS-CDV-KHOA-THIEU-O', [(CDV, "style={{ width: 90 }} disabled={!laChu} min=", "style={{ width: 90 }} disabled={!laChuTong} min=", 1)], r'✗ S6 '),
+  ('VS-CDV-KHOA-SUONG', [(CDV, "const laChu = laChuTong && !khoaTien;", "const laChu = laChuTong;", 1)], r'✗ S6 '),
   # ── cửa một dòng ──
   ('BV-NK-KHOI-PHUC', [(NK, "if (!nguoiKhoiPhucDuoc(req.user, cua)) return", "if (req.user?.role !== 'owner') return", 1)], r'✗ D qt_khoi_phuc · khôi phục'),   # vòng sửa 1: cổng dùng vị từ chung
   ('BV-NK-DUNG', [(NR, "    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403)", "    if (req.user.role !== 'owner') return res.status(403)", 1)], r'✗ D qt_khoi_phuc · dựng'),
