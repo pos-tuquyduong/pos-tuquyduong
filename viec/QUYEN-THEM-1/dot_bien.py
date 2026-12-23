@@ -26,6 +26,7 @@ HH, TI, HP = 'client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/ind
 GD, VK, GK = 'client/src/components/HopGuiDuyet.jsx', 'client/src/components/ViKhach.jsx', 'client/src/components/GiftCardKhach.jsx'
 DGG, VT, GH = 'client/src/pages/CaiDat/DanhGiaGoogle.jsx', 'server/viec/tinh.js', 'server/utils/gioiHanDangNhap.js'
 CN = 'client/src/components/chonNguoiDuyet.jsx'   # vòng sửa 4: phần chọn người duyệt dùng chung
+CV = 'client/src/pages/Viec/CaiDatViec.jsx'   # vòng sửa 5 (soát bảo mật lần 1)
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -104,6 +105,16 @@ DOT_BIEN = [
   ('BV-CAI-DAT-VIEC', [(VD, "chiChuHoac('qt_giao_viec', 'Chỉ chủ quán sửa Cài đặt việc')", "checkRole('owner')", 1)], r'✗ D qt_giao_viec '),
   ('VS-CAI-DAT-VIEC-PIN-CHU', [(VD, "    const pin = await xacNhanPin(req.user, req.body?.pin);\n    if (pin) return traLoi(res, pin);",
                                 "    const pin = (await require('../utils/pinChuQuan').kiemPinChuQuan(req.body?.pin)).loi;\n    if (pin) return traLoi(res, pin);", 1)], r'✗ D qt_giao_viec '),
+  # vòng sửa 5 (soát bảo mật lần 1): "Cài đặt giao việc" không mở loại việc có tiền
+  ('BV-VIEC-TIEN', [(VD, "  if (tien.length && !duocLam(req.user, CHI_CHU)) {", "  if (false && tien.length && !duocLam(req.user, CHI_CHU)) {", 1)], r'✗ S2 '),
+  ('VS-VIEC-TIEN-CHI-AI-DUYET', [(VD, ".filter((ma) => tinh.LOAI[ma].tien);", ".filter((ma) => tinh.LOAI[ma].tien && 'ai_duyet' in k.thay[ma]);", 1)], r'✗ S3 '),
+  ('VS-VIEC-TIEN-VI-TU-QUYEN', [(VD, "  if (tien.length && !duocLam(req.user, CHI_CHU)) {", "  if (tien.length && !duocLam(req.user, 'qt_giao_viec')) {", 1)], r'✗ S2 '),
+  ('VS-VIEC-TIEN-CHAN-HET', [(VD, ".filter((ma) => tinh.LOAI[ma].tien);", ".filter(() => true);", 1)], r'✗ S4 '),
+  ('BV-LOAI-TIEN-CHINH-VI', [(VT, "am: 'duyet_tien', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },\n  kim_cuong",
+                             "am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },\n  kim_cuong", 1)], r'✗ S[12] '),
+  ('VS-LOAI-TIEN-LAM-LAI', [(VT, "lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh:", "lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', tien: true, macDinh:", 1)], r'✗ S[14] '),
+  ('BV-CDV-KHOA-TIEN', [(CV, "const khoaTien = pinDuyet && !!l.tien;", "const khoaTien = false;", 1)], r'✗ S6 '),
+  ('VS-CDV-KHOA-THIEU-O', [(CV, "style={{ width: 90 }} disabled={!laChu || khoaTien} min=", "style={{ width: 90 }} disabled={!laChu} min=", 1)], r'✗ S6 '),
   # ── cửa một dòng ──
   ('BV-NK-KHOI-PHUC', [(NK, "if (!nguoiKhoiPhucDuoc(req.user, cua)) return", "if (req.user?.role !== 'owner') return", 1)], r'✗ D qt_khoi_phuc · khôi phục'),   # vòng sửa 1: cổng dùng vị từ chung
   ('BV-NK-DUNG', [(NR, "    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403)", "    if (req.user.role !== 'owner') return res.status(403)", 1)], r'✗ D qt_khoi_phuc · dựng'),
