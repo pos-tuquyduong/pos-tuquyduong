@@ -1,5 +1,5 @@
 /**
- * GIẢ LẬP QUẦY (TU-CHAY-4) — 21 bất biến sổ sách (LAM-TRON-1 thêm I21, KENH-1b thêm I22). SQL CHỈ ĐỌC trên kho tạm.
+ * GIẢ LẬP QUẦY (TU-CHAY-4) — 22 bất biến sổ sách (LAM-TRON-1 thêm I21, KENH-1b thêm I22, CT-1b thêm I23). SQL CHỈ ĐỌC trên kho tạm.
  *
  * Mỗi hàm I<n>(q, ctx) trả mảng chuỗi mô tả dòng lệch — rỗng = đạt. Mô tả phải
  * ỔN ĐỊNH (có mã đơn, số tiền) vì chay.js chỉ in lần đầu một lệch xuất hiện.
@@ -575,6 +575,33 @@ const BAT_BIEN = {
       if (so(r.n_hoan)) lech.push(`${d}đơn sàn có ${so(r.n_hoan)} dòng hoàn tiền mặt / CK (sàn giữ tiền — không hoàn)`);
       return lech;
     });
+  },
+
+  // CT-1b — đơn chương trình đặc biệt (sổ pos_don_ct + giá dòng gia_ct): (a) đơn có dòng gia_ct thì có ĐÚNG một dòng sổ và ngược lại; (b) giảm theo giá dòng
+  // Σ (giá gốc − giá chương trình) × số lượng = giam_ct của đơn = tiền miễn + tiền giảm của sổ (số nguyên tất định → so BẰNG); (c) chương trình tắt tích điểm
+  // → tien_hang_diem = 0 và không dòng cộng điểm; (d) dòng sổ mồ côi (đơn đã xoá mà sổ còn — lượt bị giữ oan khi nối lại theo mã đơn).
+  async I23(q) {
+    const ds = await q(`SELECT o.code, o.giam_ct, o.tien_hang_diem, d.id AS d_id, d.tien_mien, d.tien_giam, d.tich_diem,
+        (SELECT COALESCE(SUM((oi.unit_price - oi.gia_ct) * oi.quantity), 0) FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.gia_ct IS NOT NULL) AS giam_dong,
+        (SELECT COUNT(*) FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.gia_ct IS NOT NULL) AS n_dong,
+        (SELECT COUNT(*) FROM pos_point_transactions p WHERE p.order_id = o.id AND p.type = 'earn') AS n_diem
+      FROM pos_orders o LEFT JOIN pos_don_ct d ON d.order_id = o.id
+      WHERE d.id IS NOT NULL OR EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.gia_ct IS NOT NULL)`);
+    const lech = ds.flatMap((r) => {
+      const d = `đơn ${r.code}: `;
+      if (r.d_id == null) return [`${d}có ${so(r.n_dong)} dòng giá chương trình mà không có dòng sổ chương trình`];
+      const ra = [];
+      if (!so(r.n_dong)) ra.push(`${d}có dòng sổ chương trình mà không dòng nào mang giá chương trình`);
+      if (so(r.giam_dong) !== so(r.giam_ct) || so(r.giam_ct) !== so(r.tien_mien) + so(r.tien_giam)) {
+        ra.push(`${d}giảm theo giá dòng ${tien(r.giam_dong)} · giam_ct ${tien(r.giam_ct)} · sổ miễn ${tien(r.tien_mien)} + giảm ${tien(r.tien_giam)} không khớp`);
+      }
+      if (!so(r.tich_diem) && (so(r.tien_hang_diem) !== 0 || so(r.n_diem) > 0)) {
+        ra.push(`${d}chương trình tắt tích điểm mà tiền hàng tính điểm ${tien(r.tien_hang_diem)}, ${so(r.n_diem)} dòng cộng điểm`);
+      }
+      return ra;
+    });
+    const moCoi = await q('SELECT d.id, d.order_id FROM pos_don_ct d LEFT JOIN pos_orders o ON o.id = d.order_id WHERE o.id IS NULL');
+    return [...lech, ...moCoi.map((r) => `sổ chương trình #${r.id}: đơn #${r.order_id} không còn`)];
   },
 };
 
