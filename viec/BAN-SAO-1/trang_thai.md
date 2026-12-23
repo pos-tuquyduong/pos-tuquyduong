@@ -199,7 +199,7 @@ Ghi chú: không dùng thông tin nào từ bộ nhớ (memory trống). Không 
 | 2 khoá trong lệnh thật không ai canh | (code đúng) thêm nhóm ca `[K6]`: chạy `chay.js --chi khop` thật với tệp dò nạp sẵn, mỗi tiến trình ghi "có khoá chưa" | K6a (thân chay.js), K6b (con khớp tiền) | `BV-BO-TU-GOI-LAI-KHOA` → ✗ K6a · `BV-CON-BO-REQUIRE-KHOA` → ✗ K6b |
 | 3 `7328bd7d` mã chết | `dung.js` thêm `buocSo(ten, viec, phanSo)`: so CẢ khi bước hỏng rồi ném lỗi tiếp; dùng ở `quay.js` (bước thu), 14 (thu lại), 18 (đặt App → xét "đã trả mà không có đơn") | — (đường kịch bản) | `DB-LAM-TRON-CHI-QUAY`: chỉ bản dựng quầy sai → máy chủ từ chối, bước hỏng → phải có dòng số ✗ Q1 (bản trước chỉ có "bước hỏng") |
 | 4 W2 không so cả khối | `thu_BANSAO1.js` W2 so BẰNG khối permissions; W2b tự thử phép W2 | W2, W2b | `VS-NUT-THEM-QUYEN-GHI` (thêm `actions: write` vào mẫu) → ✗ W2 |
-| 5 bằng chứng đỏ chỉ một dòng | bài thử chạy từng nhóm riêng (nhóm sập = một dòng ✗); dựng GỐC TỐI THIỂU → 27 ca đỏ, mọi nhóm (`bang_chung_do.txt`) | — | — |
+| 5 bằng chứng đỏ chỉ một dòng | bài thử chạy từng nhóm riêng (nhóm sập = một dòng ✗); dựng GỐC TỐI THIỂU → 24 ca đỏ + 3 dòng "nhóm sập" (soát vòng 2: nói quá "27 ca đỏ"; [T]/[S] chỉ đỏ cấp nhóm — làm lại ở vòng sửa 2) | — | — |
 | 6 `soGio` chết | xoá (`dung.js`) | — | — |
 | 7 chú thích `quay.js` sai | sửa: số trên màn qua soMong của bản sao, số máy chủ qua soDon của khop | — | — |
 | 8 `chuMk` không khớp → 0 | `11_man_khach.js`: không khớp → undefined | — | — |
@@ -337,3 +337,28 @@ BÀI HỌC:
 
 Ghi chú: không dùng bộ nhớ (memory trống). Không sửa tệp nào trong kho, không commit.
 ```
+
+## Vòng sửa 2 (sau soát vòng 2) — commit 60a3d208 … 47d6042d
+| Lỗi soát 2 | Sửa (file) | Ca thử | Đột biến |
+|---|---|---|---|
+| 1 NẶNG W2 dừng ở dòng trống / chú thích cột 0 | `thu_BANSAO1.js`: khối tới dòng không thụt lề đầu tiên, BỎ QUA dòng trống; thêm "phần máy đọc không có chữ write"; W2b thử 5 biến thể sai + 2 khối đúng (dòng trống, chú thích — K5) | W2, W2b | `VS-NUT-QUYEN-SAU-DONG-TRONG` (+ `VS-NUT-THEM-QUYEN-GHI` cũ) → ✗ W2 |
+| 2 O3 dòng in lại vẫn khoá số lúc mất mạng | `16_mat_mang.js`: so PHẦN TĂNG khi in lại (= 1), không tổng | — | — |
+| 3 gốc tối thiểu: [T]/[S] sập cấp nhóm | gốc tối thiểu có HÀM GIẢ trả rỗng; bài thử đọc an toàn ở K5, T3d → MỌI ca chạy tới phép kiểm: 56 đỏ · 7 xanh (đều ca "phải KHÔNG") | — | — |
+| 4 đường tương đối đọc lại theo gốc kho | `chay.js`: vỏ đổi `--ra` / `--so-voi` / `--may-chu` sang tuyệt đối trước khi tự gọi lại | A9 (đứng ngoài kho, đường tương đối: không từ chối, không tạo thư mục trong kho) | `BV-DUONG-TUONG-DOI` → ✗ A9 |
+| 5 khoá buocSo chỉ đường quầy | gom thành `soSau(khối, phần so)`; nhánh hỏng của 14 / 16 / 18 chưa có đột biến chạy tới → CHƯA KIỂM (chỉ mất dòng chẩn đoán, bước vẫn đỏ); sửa chú thích `dot_bien.py` | — | (`DB-LAM-TRON-CHI-QUAY` cho đường quầy) |
+| 6 6 bước đọc số trong thân bước | `soSau` bọc: quay.js (cả 3 bước — giỏ, màn thu, thu), 14 (giỏ lúc mở, thu lại), 16 (O1/O2 lúc mất mạng), 18 (đặt App, dòng đơn ở 📦 Đơn) | — | — |
+| 7 hạn con 30 phút ≠ hạn cả lệnh | `chay.js`: thêm `HAN_TONG_PHUT = 50` (dưới 60 phút của nút) → SẬP, dừng mọi con; sửa chú thích | — | — |
+| 8 tên ca A5 chép không nguyên văn | `bang_chung_do.txt` nay chép NGUYÊN VĂN đầu ra (đọc từ tệp, không gõ tay) | — | — |
+| nghi ngờ: `--so-voi` hợp lệ không có ca tới trang | lượt chạy [K6] thêm `--so-voi` mốc rỗng → ket_qua.json `co_moc` + câu "ĐỎ MỚI" | K6c | `BV-SO-VOI-KHONG-VAO-TRANG` → ✗ K6c |
+| nghi ngờ: N1 chưa chạy trọn trên HEAD | chạy `--nhanh` trên `47d6042d` (dưới) | — | — |
+
+Giữ nguyên, không theo gợi ý "đơn giản" của soát 2: phép từ chối mốc nằm trong `--ra` — mốc đã đọc vào bộ nhớ nên không sập, nhưng thư mục `--ra` bị
+dọn thì TỆP mốc của người dùng mất; từ chối sớm giữ tệp đó (A6). Nghi ngờ "gỡ riêng `--require` ở chỗ tự gọi lại thì tự sinh không dừng": rủi ro khi
+sửa mã, mã hiện tại đúng — không thêm chốt.
+
+### Kiểm sau vòng sửa 2
+- `node cong_cu/thu_BANSAO1.js` → `BAN-SAO-1: 63 đạt · 0 hỏng`. Gốc `3e08f8d`: `0 đạt · 1 hỏng`; gốc tối thiểu: `7 đạt · 56 hỏng` (`bang_chung_do.txt`).
+- `node cong_cu/ban_sao/chay.js --nhanh` trên `47d6042d` → `Bản sao: 25 tình huống · 15 đỏ · 271 s · KHÔNG ĐẠT`. Kịch bản 10–18: 0 bước hỏng,
+  mọi bước đạt có ảnh, phép so số 683 / 305 / 598 / 112 / 209 / 8 / 7 / 2 / 504 (16: 8 → 7 vì O3 nay một số phần tăng thay hai số tổng); dòng lệch chỉ
+  là lệch khop đã biết (10: 5, 11: 2, 12: 2, 13: 1, 14: 3, 18: 1); khop đơn cố định 43 đơn · 8765 phép · 80 chỗ; một ngày 100 đơn · 18478 · 104;
+  tự thử cùng 7 bước đỏ cũ (03, 04×2, 05×2, 06, 07).
