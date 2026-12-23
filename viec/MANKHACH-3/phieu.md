@@ -69,3 +69,14 @@ có — màn khách là thiết bị khách nhìn: soát không lộ SĐT, số 
 - **C1: đồng ý** — thêm đúng 3 file vào Phạm vi như đề xuất (giỏ khách lẻ / khách không voucher phải lên màn khách mới làm được mục 1 chủ quán đã chốt).
   Không chọn cách "máy chủ giữ giỏ lâu hơn".
 - **C2, C3:** chờ chủ quán (chat đã chuyển câu hỏi). Trong lúc chờ: làm mục 1–4, 6–8; mục 5 (QR cảm ơn) và phần "hiện điểm dự kiến" để sau câu trả lời.
+
+## Chủ quán trả lời C2 — 23.12.2026 (C3 còn chờ)
+Nguyên văn 20:48: "MK3: C2 a (Tôi thấy mã QR lúc cuối là quét để nhận app có sẵn mã đơn tự điền là như thế nào? Hệ thống có đúng như thế không?) · C3 ? (Tại sao lại được
+“khoảng” nên có con số chính xác)". Chủ quán đã xem demo bản 5 (https://claude.ai/artifact/WtwrHMpHTSu78t5GyCNjxT — 4 kịch bản chạy giả lập).
+- **C2 = a:** màn cảm ơn khách lẻ — đơn KHÔNG còn tiền thừa chờ nhận (làm tròn lên / quầy không đủ tiền thối — TIEN-THUA-2) → QR to `<địa chỉ App>/?ma=<mã>`; đơn CÒN tiền
+  thừa chờ nhận → KHÔNG hiện mã, không QR, chỉ câu "Tiền thừa Xđ đang chờ bạn — nhập mã in trên bill trong App trước <hạn>". Chat đã kiểm App: `src/maBill.js:12-13`
+  `docMaTuDiaChi` đọc `?ma=`, `src/App.jsx:103-107` chuyển sang trang Nhập mã hoá đơn với mã điền sẵn — App không cần sửa. (Bill in hiện nay CỐ Ý không đưa mã vào QR —
+  `client/src/utils/hoaDon.js:321` LAM-TRON-1b — giữ nguyên, phiếu này không đổi bill.)
+- **C3: CHƯA CHỐT** — chủ quán muốn số điểm CHÍNH XÁC, không "khoảng". Chat đề xuất (chờ chủ quán xác nhận): hiện "Đơn này chị được **N điểm**" — N do máy chủ tính
+  đúng như lúc ghi đơn với giỏ hiện tại (hệ số món, đợt nhân điểm, trừ quà chào mừng theo C5), tự cập nhật khi giỏ / cách trả đổi; màn cảm ơn hiện số đã cộng thật.
+  Trong lúc chờ: làm mọi phần khác; phần hiện điểm để sau dòng PHIEU kế tiếp.
