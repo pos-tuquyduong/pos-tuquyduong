@@ -340,6 +340,11 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
  */
 router.get('/quyen-them', authenticate, chiChu, (req, res) => res.json({ success: true, data: QUYEN_THEM.map(({ ma, ten, tien }) => ({ ma, ten, tien: !!tien })) }));
 
+// Nhật ký RIÊNG pos_quyen_them_nk (chỉ chủ quán): KHÔNG qua Nhật ký Cài đặt — quản lý có ô xem_nhat_ky_cai_dat đọc được nhật ký đó, mà phần trao quyền
+// chỉ chủ quán thấy (phiếu luật 2). quyen = mã quyền thêm, hoặc 'pin_duyet' (bat 1 = tự đặt, 0 = chủ quán đặt lại).
+const ghiNkQuyenThem = (tx, u, quyen, bat, ai) => tx.run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, ?, ?, ?)',
+  [u.id, u.username, quyen, bat ? 1 : 0, ai, getNow()]);
+
 router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
   try {
     const { ma, bat } = req.body || {};
@@ -356,8 +361,7 @@ router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
       try {
         const r = await tx.run("UPDATE pos_users SET quyen_them = ? WHERE id = ? AND role = 'manager' AND quyen_them = ?", [moi, u.id, cu]);
         if (r.changes !== 1) { await tx.rollback(); continue; }   // người khác vừa đổi — đọc lại
-        await tx.run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, ?, ?, ?)',
-          [u.id, u.username, ma, bat ? 1 : 0, req.user.username, getNow()]);
+        await ghiNkQuyenThem(tx, u, ma, bat, req.user.username);
         await tx.commit();
       } catch (e) { await tx.rollback(); throw e; }
       return res.json({ success: true, quyen_them: docQuyenThem({ role: 'manager', quyen_them: moi }) });
@@ -368,12 +372,17 @@ router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
   }
 });
 
-/** QUYEN-THEM-1 luật 8 — chủ quán "Đặt lại PIN duyệt" (quản lý quên PIN): xoá băm, lần Duyệt tới người đó đặt lại. */
+/** QUYEN-THEM-1 luật 8 — chủ quán "Đặt lại PIN duyệt" (quản lý quên PIN): xoá băm, lần Duyệt tới người đó đặt lại. Ghi nhật ký riêng (quyen = 'pin_duyet', bat 0). */
 router.delete('/:id/pin-duyet', authenticate, chiChu, async (req, res) => {
   try {
-    const u = await queryOne('SELECT id FROM pos_users WHERE id = ?', [req.params.id]);
+    const u = await queryOne('SELECT id, username FROM pos_users WHERE id = ?', [req.params.id]);
     if (!u) return bao(res, KHONG_TIM_THAY);
-    await run('UPDATE pos_users SET pin_duyet_bam = NULL WHERE id = ?', [u.id]);
+    const tx = await beginTransaction();
+    try {
+      await tx.run('UPDATE pos_users SET pin_duyet_bam = NULL WHERE id = ?', [u.id]);
+      await ghiNkQuyenThem(tx, u, 'pin_duyet', false, req.user.username);
+      await tx.commit();
+    } catch (e) { await tx.rollback(); throw e; }
     res.json({ success: true });
   } catch (err) {
     loiMayChu(res, err, 'đặt lại PIN duyệt');
@@ -385,6 +394,8 @@ router.post('/toi/pin-duyet', authenticate, async (req, res) => {
   try {
     const sai = await datPinDuyet(req.user, req.body);
     if (sai) return bao(res, sai);
+    await run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, 1, ?, ?)',
+      [req.user.id, req.user.username, 'pin_duyet', req.user.username, getNow()]);
     res.json({ success: true });
   } catch (err) {
     loiMayChu(res, err, 'đặt PIN duyệt');

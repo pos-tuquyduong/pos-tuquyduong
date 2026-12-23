@@ -258,6 +258,10 @@ async function main() {
     const o1 = await datPin(id.chu, { mat_khau: 'chu_mk', pin: '135790', pin_lai: '135790' });
     const o2 = await datPin(id.nv, { mat_khau: 'nv_mk', pin: '135790', pin_lai: '135790' });
     ca('C9 chủ quán / nhân viên gọi đặt PIN duyệt → 403 CHI_QUAN_LY', [o1, o2].every((r) => r.status === 403 && r.j.code === 'CHI_QUAN_LY'), [tt(o1), tt(o2)]);
+    // nhật ký RIÊNG (chỉ chủ quán) ghi cả đặt / đặt lại PIN duyệt — chỉ lần ĐẶT thành công + lần đặt lại của chủ quán, không ghi lần bị từ chối
+    const nkPin = await thu(() => db.query("SELECT bat, ai FROM pos_quyen_them_nk WHERE user_id = ? AND quyen = 'pin_duyet' ORDER BY id", [id.qpin]));
+    ca('C10 nhật ký riêng: đúng 2 dòng pin_duyet của qpin — tự đặt (bat 1, ai qpin) rồi chủ quán đặt lại (bat 0, ai chu)',
+      Array.isArray(nkPin) && JSON.stringify(nkPin.map((x) => [Number(x.bat), x.ai])) === '[[1,"qpin"],[0,"chu"]]', nkPin);
   }
   const PIN_QA = '102938';
   await datPin(id.qa, { mat_khau: 'qa_mk', pin: PIN_QA, pin_lai: PIN_QA });
