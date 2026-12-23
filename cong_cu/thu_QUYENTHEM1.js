@@ -348,7 +348,7 @@ async function main() {
     ['qt_may_in', 'xem trạm in', 'GET', '/api/pos/in/tram'],
     ['qt_may_in', 'tạo khoá trạm (PIN)', 'POST', '/api/pos/in/tram/khoa', (p) => ({ pin: p })],
     ['qt_may_in', 'thu hồi khoá trạm (PIN)', 'POST', '/api/pos/in/tram/khoa/thu-hoi', (p) => ({ pin: p })],
-    ['qt_giao_viec', 'lưu Cài đặt việc (PIN)', 'PUT', '/api/pos/viec/cai-dat', (p) => ({ cai_dat: { in_gift: { het_han_phut: 30 } }, pin: p })],
+    ['qt_giao_viec', 'lưu Cài đặt việc (PIN)', 'PUT', '/api/pos/viec/cai-dat', (p) => ({ cai_dat: { giao_viec: { het_han_phut: 15 } }, pin: p })],
     ['qt_khoi_phuc', 'dựng yêu cầu khôi phục', 'GET', '/api/pos/nhat-ky-cai-dat/999999/khoi-phuc'],
     ['qt_khoi_phuc', 'khôi phục ở cửa Cài đặt (PIN)', 'PUT', '/api/pos/settings', (p) => ({ settings: {}, khoi_phuc_tu: 999999, pin: p })],
     ['qt_tai_khoan', 'tạo tài khoản nhân viên', 'POST', '/api/pos/users', () => ({ username: 'tk' + (++soTen), password: 'abcdef', role: 'staff' })],
@@ -686,6 +686,33 @@ async function main() {
     await db.run("UPDATE pos_viec_cai_dat SET ai_duyet = 'ql' WHERE loai = 'chinh_vi'");
     ca('G15 người được chọn (qa) mất quyền duyệt khi đang chờ (Cài đặt về "Chỉ chủ quán") → qa 403 CAN_CHU_QUAN, chủ quán duyệt được 200',
       g15.status === 200 && g15a.status === 403 && g15a.j.code === 'CAN_CHU_QUAN' && g15b.status === 200, [tt(g15), tt(g15a), tt(g15b)]);
+    // vòng sửa 5 (soát bảo mật lần 1, lỗ giữ 8/10): "Cài đặt giao việc" KHÔNG mở loại việc có tiền — quản lý đặt chinh_vi "Quản lý hoặc chủ quán" rồi tự
+    // chỉnh ví bằng PIN duyệt của mình (phiếu mục 7: chỉnh số dư ví tay chỉ chủ quán; mục 6: hoàn tiền, gift card là quyền tiền riêng)
+    const LOAI_TIEN = ['in_gift', 'chinh_vi', 'kim_cuong', 'huy_gift', 'huy_hoan_ngoai_may', 'hoan_tien', 'tang_tay'];
+    ca('S1 loại việc có tiền = ĐÚNG 7 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, hoàn tiền, tặng tay)',
+      JSON.stringify(Object.keys(T.LOAI).filter((m) => T.LOAI[m].tien)) === JSON.stringify(LOAI_TIEN), Object.keys(T.LOAI).filter((m) => T.LOAI[m].tien));
+    await datQ(id.qa, ['qt_giao_viec']);
+    const cdv = async (uid, cai, pin) => goi('PUT', '/api/pos/viec/cai-dat', await ve(uid), { cai_dat: cai, pin });
+    await db.run("UPDATE pos_viec_cai_dat SET ai_duyet = 'chu' WHERE loai = 'chinh_vi'");
+    const s2 = await cdv(id.qa, { chinh_vi: { ai_duyet: 'ql' } }, PIN_QA);
+    const s2d = (await mot("SELECT ai_duyet FROM pos_viec_cai_dat WHERE loai = 'chinh_vi'"))?.ai_duyet;
+    ca('S2 quản lý có "Cài đặt giao việc" đặt Chỉnh ví "Quản lý hoặc chủ quán" (đúng PIN duyệt) → 403 CHI_CHU_QUAN, cài đặt vẫn "Chỉ chủ quán"',
+      s2.status === 403 && s2.j.code === 'CHI_CHU_QUAN' && s2d === 'chu', [tt(s2), s2d]);
+    const s3 = [];
+    for (const loai of LOAI_TIEN.filter((m) => m !== 'chinh_vi')) s3.push([loai, (await cdv(id.qa, { [loai]: { im_ngoai_gio: 1 } }, PIN_QA)).status]);
+    const s3b = await cdv(id.qa, { giao_viec: { het_han_phut: 20 }, huy_gift: { de_biet: 0 } }, PIN_QA);
+    const s3d = (await mot("SELECT het_han_phut FROM pos_viec_cai_dat WHERE loai = 'giao_viec'"))?.het_han_phut;
+    ca('S3 quản lý gửi BẤT KỲ ô nào của loại có tiền (kể cả kèm loại không tiền) → 403, không ghi gì', s3.every(([, st]) => st === 403) && s3b.status === 403
+      && Number(s3d) !== 20, [s3, tt(s3b), s3d]);
+    const s4 = [await cdv(id.qa, { giao_viec: { het_han_phut: 20 } }, PIN_QA), await cdv(id.qa, { lam_lai: { ai_duyet: 'chu' } }, PIN_QA),
+      await cdv(id.qa, { phieu_kho: { im_ngoai_gio: 1 } }, PIN_QA)];
+    ca('S4 K5 quản lý có "Cài đặt giao việc" vẫn sửa loại KHÔNG tiền (việc được giao, làm lại ly, phiếu kho) → 200', s4.every((r) => r.status === 200), s4.map(tt));
+    const s5 = await cdv(id.chu, { chinh_vi: { ai_duyet: 'ql' }, lam_lai: { ai_duyet: 'ql' } }, PIN_CHU);
+    ca('S5 K5 chủ quán vẫn sửa loại có tiền (Chỉnh ví "Quản lý hoặc chủ quán") → 200', s5.status === 200
+      && (await mot("SELECT ai_duyet FROM pos_viec_cai_dat WHERE loai = 'chinh_vi'"))?.ai_duyet === 'ql', tt(s5));
+    const cdvSrc = doc('client/src/pages/Viec/CaiDatViec.jsx');
+    ca('S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá', /const khoaTien = pinDuyet && !!l\.tien;/.test(cdvSrc)
+      && (cdvSrc.match(/disabled=\{!laChu \|\| khoaTien/g) || []).length === 4);
     void luc;
   }
 
