@@ -112,3 +112,101 @@ và 5 chỗ chưa phân loại. Mình đã đọc lại từng chỗ, nhận h�
 - SED-I: `sed -i` → sửa bằng Edit / script Python trong nháp.
 - B-DICHCHU, B-CHUONGTRINH, B-CD-VITRI, B-TENCHU: lệnh sai dạng lúc đầu lượt → viết lại đúng dạng.
 - `git ls-remote` / `gh` bị chặn → mục §9.3 (nhánh song song) CHƯA rà.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, 23.12.2026) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: Phần máy chủ cốt lõi làm chắc tay. `duocLam` là một hàm chung, mục 7 vẫn chỉ chủ quán, PIN duyệt có băm, có bộ đếm sai, đặt lần đầu bằng câu ghi có điều kiện. Bài mới 104 ca đỏ trên gốc (17 đạt · 87 hỏng) và xanh trên HEAD; mình chạy lại `node cong_cu/thu_QUYENTHEM1.js` ra 104 đạt · 0 hỏng. Còn 3 lỗi chặn:
+- Quản lý được trao 3 quyền "mở ô" không thấy màn của quyền đó.
+- Khôi phục Hạng thành viên làm tốn lượt gõ của PIN chủ quán.
+- Huỷ gift card bị mở ngoài chữ phiếu.
+Thêm vài chỗ luật 8, luật 12 làm thiếu và hồ sơ chưa đủ.
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/auth.js:16-20 (`quyenCua`) và server/middleware/auth.js:116 (MO_O). Máy chủ cho quản lý có `qt_tai_khoan` / `qt_thong_bao` / `qt_khoi_phuc` đi qua ô `manage_users` / `gui_thong_bao_khach` / `xem_nhat_ky_cai_dat` (Q4). Nhưng `permissions` trả về quầy chỉ cộng thêm mã `qt_*`, KHÔNG cộng ô MO_O. Mặc định quản lý không có 3 ô này (danhSachQuyen.js q(...,0,0)), nên `hasPermission('manage_users')` ra false. Hệ quả: nút ở client/src/pages/QuanLy/menu.js:68,71,73, thẻ `users` ở CaiDat/theCaiDat.js:5 và route CanQuyen ở App.jsx:100,104 đều ẩn hoặc chặn. Ba quyền này trao rồi mà không dùng được trên màn hình. Sai nghiệm thu "menu hiện ô người đó làm được" và ảnh 5 của bản demo. Bài thử chỉ canh máy chủ: D-Q4 thu_QUYENTHEM1.js:378; B4 :201-204 chỉ đếm `qt_*`. Không ca nào dựng menu từ `permissions` thật. — K4 (vá đường máy chủ, quên đường màn hình) + K3 (không ca cho luồng màn). Cách gọn: `quyenCua` cộng luôn `MO_O[o] = true` khi có mã. Sửa ở server/** nằm trong Phạm vi; App.jsx thì ngoài Phạm vi.
+
+2. server/utils/nhatKyCaiDat.js:158-160 cộng server/routes/tiers.js:100,116. Quản lý có `qt_khoi_phuc` (mặc định có `manage_promotions` — danhSachQuyen.js:29 `1, 0`) bấm Khôi phục một dòng Hạng thành viên. `choKhoiPhuc` kiểm PIN DUYỆT và cho qua, rồi tiers.js:116 lại gọi `kiemPinChuQuan(req.body.pin)` với cùng số đó, nên luôn ra PIN_CHU_QUAN_SAI. Bộ đếm sai của PIN chủ quán là MỘT dòng chung (pinChuQuan.js `pos_pin_chu_quan id=1`, `sai+1`, 5 lần thì khoá 15 phút). Vậy quản lý bấm 5 lần là khoá PIN chủ quán của cả quán (cấp Kim Cương, nạp tay, hộ, tiền về…). Trái bảng lỗi "PIN chủ quán không bị ảnh hưởng". Nút khôi phục vẫn hiện vì `khoi_phuc_duoc = duocLam(...)` (nhat-ky-cai-dat.js:33). Không có ca thử. — K4 (mở cửa chung `choKhoiPhuc` mà không rà từng cửa đích: tiers tự kiểm PIN chủ quán) + K5.
+
+3. server/routes/gift-card.js:147 `POST /:id/huy`. Cửa dùng `chiChuQuan = chiChuHoac('qt_goi_nap')` (dòng 22), nên quản lý được trao "Gói nạp tiền, gift card (cài + in lại phiếu)" huỷ thẳng được thẻ khách đã trả tiền, chỉ cần PIN duyệt. Chữ phiếu luật 6 không có "huỷ". Kế hoạch chỉ ghi số dòng ":148" (ke_hoach.md bảng 2.1), không gọi tên việc, nên chủ quán khó thấy để duyệt. Còn chồng chéo: Cài đặt việc `huy_gift` = "Chỉ chủ quán" (viec/tinh.js) nhưng cửa thẳng này lách qua. Màn GiftCardKhach.jsx:83 lại đi đường `huy_gift`, tức một việc có hai luật. Bài thử còn khoá hành vi này (thu_QUYENTHEM1.js:299 "huỷ gift card (PIN)"). — đường tiền, ngoài chữ phiếu, LUAT §9.2 (hai nơi một việc).
+
+4. Luật 12 / Q11, phiếu dòng "luật 12 áp cả In lại gift card, Phiếu kho … làm trong việc này". Mới làm `in_gift`: server/viec/duong.js:142 `LOAI_CHON = ['in_gift']`, duLieu.js:118. Phiếu kho chưa làm, `nguoi_duyet_chon` vẫn NULL nên vẫn gửi mọi quản lý (duLieu.js:27 CHON). Kế hoạch 8.6 còn hứa chinh_vi / huy_gift / huy_hoan_ngoai_may, cũng chưa làm. trang_thai.md không ghi Phát hiện, không ghi Câu hỏi (màn phiếu kho ở `client/src/pages/Kho/**`, ngoài Phạm vi, đáng lẽ phải dừng hỏi). — thiếu Phạm vi, bỏ lặng (K1/K4).
+
+5. Luật 8 "tự đặt PIN ở lần đầu bấm Duyệt (… Hoàn tiền …)". Ô PIN nội tuyến không qua HoiPin nên không có đường đặt PIN lần đầu:
+   - client/src/pages/Orders/HopHoan.jsx:47-49: quản lý có `qt_hoan_tien` chưa có PIN thì máy chủ trả 403 CAN_DAT_PIN_DUYET, hộp chỉ báo lỗi, không mở chế độ đặt.
+   - client/src/pages/TramIn/index.jsx:250 (CaiTram): cùng lỗi.
+   `grep CAN_DAT_PIN_DUYET client/src` chỉ thấy HoiPin.jsx và loiPin.js. — K4 (đổi cách xác nhận, quên các ô không dùng hộp chung).
+
+6. Nhật ký trao quyền không đủ "mọi lần bật / tắt" (luật 1):
+   - users.js:175: đổi vai từ quản lý sang vai khác thì xoá `quyen_them` mà không ghi `pos_quyen_them_nk`.
+   - DELETE /:id: xoá quản lý cũng mất quyền mà không ghi dòng nào.
+   - users.js:397-398: POST /toi/pin-duyet ghi nhật ký ngoài giao dịch của câu UPDATE (quyenThem.js:73), lại viết tay câu INSERT thay vì gọi `ghiNkQuyenThem` (users.js:345). — K4.
+
+7. server/routes/backup.js:111: `pos_quyen_them_nk` chú thích "chỉ thêm dòng" nhưng KHÔNG nằm trong `BANG_KHONG_KHOI_PHUC`, cũng không bị bỏ qua ở `lapKeHoachBoKhoa` (backup.js:335-356). Khôi phục bằng tệp chạy `DELETE FROM ${m.table}` (utils/khoiPhuc.js:119), nên tệp cũ hoặc tệp sửa tay xoá hay giả được nhật ký trao quyền. Các sổ chỉ-thêm khác (pos_nhat_ky_pin, pos_xoa_tai_khoan, pos_kh_dong_y) đều đã được chặn. Nhỏ thêm: `/backup/info` (export_data, quản lý mặc định có) hiện nhãn "Nhật ký trao quyền thêm" kèm số dòng, tức nhân viên biết có việc trao quyền (luật 2). — K4 / K1 (chú thích sai).
+
+8. Chú thích sai với code (K1, theo TU-CHAY-6):
+   - server/utils/giaoHang.js:21, :442-443, :478: vẫn ghi "quản lý mật khẩu".
+   - server/viec/duong.js:93: vẫn ghi "quản lý làm thẳng (mật khẩu) … kiểm TRƯỚC mật khẩu".
+   Thực tế đã là PIN duyệt.
+
+9. Lệch kế hoạch đã duyệt mà không ghi lại:
+   - users.js:341 có cửa riêng `GET /users/quyen-themm` dù ke_hoach.md:43 ghi "Sau soát: bỏ cửa GET riêng". trang_thai.md còn ghi "nhận hết" — K1.
+   - ke_hoach.md:45 "đích phải đang là manager VÀ đang bật", nhưng users.js:355 không kiểm `is_active`.
+
+NGHI NGỜ:
+- client/src/pages/CaiDat/DanhGiaGoogle.jsx (diff): ô "sau giờ" / "cách ngày" để trống thì nay KHÔNG gửi. Với chủ quán, xoá trống rồi Lưu sẽ báo "đã lưu" mà giá trị cũ còn nguyên. Hôm nay có thể máy chủ báo lỗi hoặc đặt mặc định; chưa đọc phía máy chủ. Có thể đổi hành vi chủ quán (Cấm).
+- Chủ quán "Đặt lại PIN duyệt" không xoá bộ đếm `nv#<id>|pin_duyet` (quyenThem.js:53, gioiHanDangNhap.js). Quản lý vừa bị khoá thì sau khi đặt lại vẫn có thể bị 429 tới 15 phút.
+- Hạ vai quản lý thì xoá `quyen_them` nhưng giữ `pin_duyet_bam` (users.js:175). Lên lại quản lý thì PIN cũ sống lại. Chưa có luật nói rõ.
+- Nhóm I của bài mới (thu_QUYENTHEM1.js:557-579) chỉ dò chuỗi mã nguồn của màn hình (khuôn BAO-1a: phải khoá nhánh vẽ). Không ca nào dựng QuanLy / menu từ `/auth/me` thật, nên lỗi 1 lọt.
+- Đột biến: thiếu đột biến cho vế owner của `duocLam` (bỏ `user?.role === 'owner' ||`), dù phiếu đòi đột biến cho "TỪNG vế kiểm (owner / có quyền / không quyền / mục 7)". Ca K5 "chủ quán qua" có lẽ bắt được nhưng không có đột biến có tên.
+- HopHoan `laChu` thành ba trạng thái (false / 'pin' / 'pin_duyet'); HoiPin prop `matKhau`, `lamBangMatKhau`, `hoiMatKhau` nay đều có nghĩa là PIN duyệt; QuaChaoMung / GioiThieu có biến `isAdmin` = `qt_qua` cùng phần thừa `{''}`. Không sai hành vi nhưng tên nói dối, người sau dễ sửa nhầm.
+- GET /users lọc luôn cả quản lý KHÔNG được trao nhưng có ô `manage_users` (F6). Kế hoạch 8.2 đã giải thích và chủ quán đã duyệt làm tiếp, nhưng vẫn là đổi hành vi của "quản lý không được trao" (Cấm ghi ngoài mục 4–5). Nên nêu rõ trong báo cáo.
+
+22 bài cũ: đã đọc diff của ANHO2, BAOMATPOS1/3, DANGNHAP2, DANHGIA1, GONMENU2, KHOSUALOAT1, NDAPI1, NHATKYCAIDAT1, QUYENRA1, CANDUYET2, HOANTIEN2, HUYLIEN2 (phần lệnh đổi), TANGTAY1, BAO1b, BANTHU1, GIAODIEN2, LAMMOI1, NHUCAU1, TRAMGON1, TRAMHOC2. Không thấy phép nào bị NỚI: đều là đổi `mat_khau` thành `pin_duyet`, danh sách trắng thêm `quyen_them` (vẫn so BẰNG), luật 4 / 5 / 9, mỗi bài có ca đỏ trên gốc và dòng SỐ CA trong bang_chung_do.txt. NHATKYCAIDAT1 thêm 3 cửa mới vào danh sách miễn `L` (có lý do: nhật ký riêng, được A2 và C10 canh). Phần đổi kiem_tra_truoc_khi_giao.js của QUYEN-THEM-1 (commit 74828c62) chỉ THÊM dòng `chayBaiThat('cong_cu/thu_QUYENTHEM1.js', MT_SACH)`.
+
+K5 đã rà:
+- Chủ quán: ổn ở mọi cửa D. Riêng DanhGia thì xem phần nghi ngờ.
+- Nhân viên: `docQuyenThem` trả [] cho vai khác manager; `xacNhanNguoiDuyet` không có đường cho nhân viên.
+- Sao lưu cũ: trang pos_users vẫn bị bỏ qua; tệp thiếu trang nhật ký thì không chặn.
+- App KH: không file `server/routes/kh/**` nào trong diff; `/api/kh` dùng khachAuth, không đi qua `authenticate`.
+- Quầy mở tab cũ còn gửi `mat_khau`: nay bị từ chối. Đây là đổi đã duyệt.
+
+Bảo mật (mục 5):
+- Không thấy lộ băm PIN: GET /users chỉ trả `co_pin_duyet`; sao lưu bỏ cột `pin_duyet_bam`.
+- `quyen_them` của người khác chỉ trả cho owner (users.js:84). /auth/me chỉ trả của chính mình.
+- Không có đường để quản lý tự trao quyền hay đặt lại PIN người khác: cửa trao / đặt lại dùng `chiChu` (users.js:61); đổi vai vẫn qua `chanQuanTri` / `chanChamChuQuan`.
+- Đường tiền (P3/P4): không thấy trường tiền mới nào máy chủ tin số do màn hình gửi.
+
+P1: commit fbd94f65 sửa client/src và dựng lại client/dist cùng lúc; không còn commit nào sau đó đụng client/src. Mình không chạy lại `--day-du`, lấy theo lời phiên chính (PASS 253).
+
+NGHIỆM THU: 4/7 mục có bằng chứng.
+- (1) Máy chủ qua owner hoặc người có quyền thêm, mục 7 chỉ owner, một hàm chung — có: các ca D, E, `duocLam`. Trừ lỗi 3.
+- (2) Trao / thu có hiệu lực ngay, phien_so như cũ — có: D-N2, F7.
+- (4) PIN duyệt — có: C1–C10 phía máy chủ. Phía màn còn lỗi 5.
+- (6) K5 — có: các ca D (chủ quán / quản lý mọi mã trừ mã này / nhân viên), F3, F5.
+
+Mục thiếu:
+- (3) Giao diện "menu chỉ hiện ô người đó làm được": SAI với 3 quyền MO_O (lỗi 1).
+- (5) "Đột biến cho từng vế bắt được": trang_thai.md chỉ có bảng tên 75 đột biến, chưa có kết quả BẮT / SỐNG / LẠC (bộ đột biến đang chạy nền); thiếu đột biến vế owner.
+- (7) "Ghi 1–3 thao tác chủ quán thử tay": không có trong trang_thai.md.
+
+Ngoài danh sách nghiệm thu: Q11 phiếu kho chưa làm (lỗi 4); chưa có kết quả `node tu_chay/cong.js chay`, `/soat-bao-mat`, báo cáo 7 mục.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `--day-du`, `node tu_chay/cong.js chay`, `bash ban_mau_pos/chay_thu.sh`; chưa chạy `dot_bien.py` (tiến trình nền đang chạy).
+- Chưa dựng thử lỗi 2 bằng kho giả: kết luận rút từ việc đọc nhatKyCaiDat.js:158-160, tiers.js:116, pinChuQuan.js bộ đếm id=1.
+- Chưa đọc kỹ toàn bộ diff của CaiDat/GiftCard.jsx, Kenh/CaiDatKenh.jsx, phần còn lại của HUYLIEN2 / HOANTIEN2.
+- Chưa đọc được bản demo artifact (ảnh 1–5).
+- Không rà được nhánh `viec/*` song song (§9.3), số bước 103 có thể trùng việc khác.
+- Không mở client/dist.
+
+BÀI HỌC:
+- KHOÁ: mỗi lần thêm cổng máy chủ cho một quyền mở ô (MO_O), bài thử phải có ca "permissions của /auth/me có ô đó" và ca dựng `menu.luoiQuanLy(hasPermission)` từ đúng `permissions` máy chủ trả. Đột biến bỏ phần cộng ô ở `quyenCua` phải BẮT.
+- KHOÁ: phép tĩnh cho mọi cửa có `nk.choKhoiPhuc(...)` mà thân cửa lại gọi `kiemPinChuQuan(req.body.pin)` (tiers.js) — chỉ ĐỎ khi `choKhoiPhuc` cho vai khác owner qua.
+- KHOÁ: bảng sao lưu có chú thích "chỉ thêm" phải nằm trong `BANG_KHONG_KHOI_PHUC` hoặc bị bỏ qua ở `lapKeHoachBoKhoa` (phép trong bộ kiểm).
+- NGUYÊN TẮC (K4): kế hoạch mở cổng "chỉ chủ quán" phải GỌI TÊN từng hành động, không chỉ số dòng (":148" thực ra là huỷ gift card — chủ quán không thấy để duyệt).
+- NGUYÊN TẮC (K4): đổi cách xác nhận (mật khẩu → PIN duyệt) thì liệt kê MỌI ô nhập, kể cả ô nội tuyến không qua hộp chung (HopHoan, TramIn). Mỗi ô phải có đường "chưa đặt → đặt ngay".
+- NGUYÊN TẮC (K1): phần phiếu ghi "làm trong việc này" mà không làm được vì Phạm vi (phiếu kho, Q11) thì ghi `## Câu hỏi` hoặc Phát hiện, không bỏ lặng.
+- NGUYÊN TẮC: thu quyền ngầm (đổi vai, xoá tài khoản) cũng là "tắt", phải ghi nhật ký như bật / tắt tay.
+```
+- Bộ đột biến (chạy song song lúc soát, HEAD 10ef343): ĐỐI CHỨNG xanh 104/0 · **74/75 BẮT** · `BV-BUOC-103-TAT` LẠC (bài sập, không in dòng tổng) → sửa trong vòng 1.
