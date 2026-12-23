@@ -44,9 +44,12 @@ const docMoc = (p) => {
 let MOC = null;
 try { MOC = TS['--so-voi'] ? docMoc(path.resolve(TS['--so-voi'])) : null; } catch (e) { viet(`Bản sao: TỪ CHỐI — ${e.message}`); process.exit(3); }
 
-// Chưa nạp khoá → tự gọi lại chính mình qua --require khoa.js (không tiến trình nào của bản sao chạy ngoài khoá)
+// Chưa nạp khoá → tự gọi lại chính mình qua --require khoa.js (không tiến trình nào của bản sao chạy ngoài khoá). Tiến trình trong chạy ở gốc kho
+// (cwd: GOC) → đường dẫn đối số đổi sang TUYỆT ĐỐI theo chỗ người gọi đứng (soát vòng 2: --so-voi tương đối bị đọc lại theo gốc kho → từ chối oan).
+const CO_DUONG = new Set(['--ra', '--so-voi', '--may-chu']);
 if (!global[Symbol.for('ban_sao.khoa')]) {
-  const r = spawnSync(process.execPath, ['--require', KHOA, __filename, ...process.argv.slice(2)], { stdio: 'inherit', cwd: GOC });
+  const doiSo = process.argv.slice(2).map((a, i, ds) => (CO_DUONG.has(ds[i - 1]) ? path.resolve(a) : a));
+  const r = spawnSync(process.execPath, ['--require', KHOA, __filename, ...doiSo], { stdio: 'inherit', cwd: GOC });
   process.exit(r.status ?? 2);
 }
 // Môi trường lúc khởi động, TRƯỚC khi dựng máy chủ trong tiến trình này (dungMay gán biến khoá GIẢ cho máy chủ tạm): tiến trình con dùng bản chụp này —
@@ -60,9 +63,10 @@ const DAY_DU = !!TS['--day-du'];
 const HAT = Number(TS['--hat'] ?? 7);
 const CHI = TS['--chi'] ? TS['--chi'].split(',').filter(Boolean) : null;
 const coChi = (ten) => !CHI || CHI.some((c) => ten.includes(c));
-const MAY_CHU = TS['--may-chu'] ? ['--may-chu', TS['--may-chu']] : [];
+const MAY_CHU = TS['--may-chu'] ? ['--may-chu', path.resolve(TS['--may-chu'])] : [];
 
-const HAN_CON_PHUT = 30;   // một tiến trình con quá hạn → dừng nó, mục đó đỏ "không có dòng tổng" (không treo cả lệnh tới hạn 60 phút của nút GitHub)
+const HAN_CON_PHUT = 30;   // một tiến trình con quá hạn → dừng nó, mục đó đỏ "không có dòng tổng"
+const HAN_TONG_PHUT = 50;  // cả lệnh quá hạn → SẬP (thoát 2), dừng mọi con — dưới hạn 60 phút của nút GitHub (tong_duyet.yml), chừa chỗ cài đặt
 const CON_SONG = new Set();
 /** Tiến trình con qua khoá; đầu ra ghi vào nhat_ky/<ten>.txt trong thư mục Tổng duyệt. */
 function con(ten, tep, args) {
@@ -131,6 +135,7 @@ async function chayKichBan(trinh) {
 
 async function chay() {
   const t0 = Date.now();
+  setTimeout(() => sap(new Error(`quá ${HAN_TONG_PHUT} phút — dừng`)), HAN_TONG_PHUT * 60e3).unref();
   try { tuThu.datThuMucBaoCao(RA); } catch (e) { viet(`Bản sao: TỪ CHỐI — ${e.message}`); process.exit(3); }
   fs.mkdirSync(path.join(RA, 'nhat_ky'));
   const soNgay = DAY_DU ? 300 : 100;
@@ -168,8 +173,9 @@ async function chay() {
   }
 }
 
-chay().then((ma) => process.exit(ma), (e) => {
+function sap(e) {
   viet(`Bản sao: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 4).join(' · ') : e}`);
   for (const p of CON_SONG) p.kill('SIGKILL');   // không để tiến trình con chạy mồ côi
   process.exit(2);
-});
+}
+chay().then((ma) => process.exit(ma), sap);

@@ -41,6 +41,11 @@ DOT_BIEN = [
   ('BV-SO-VOI-KHONG-DOC-SOM', [(CJ, "try { MOC = TS['--so-voi'] ? docMoc(path.resolve(TS['--so-voi'])) : null; }", 'try { MOC = null; }', 1)], BAI, None, r'✗ A7 '),
   # soát vòng 1 (lỗi 4): W2 so BẰNG khối quyền
   ('VS-NUT-THEM-QUYEN-GHI', [('cong_cu/ban_sao/tong_duyet.yml', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n  actions: write\n', 1)], BAI, None, r'✗ W2 '),
+  # soát vòng 2: quyền thêm SAU dòng trống (biểu thức cũ dừng ở dòng trống → xanh oan)
+  ('VS-NUT-QUYEN-SAU-DONG-TRONG', [('cong_cu/ban_sao/tong_duyet.yml', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n\n  actions: write\n', 1)], BAI, None, r'✗ W2 '),
+  # soát vòng 2: --so-voi hợp lệ phải đi tới trang; đường tương đối đổi tuyệt đối trước khi tự gọi lại
+  ('BV-SO-VOI-KHONG-VAO-TRANG', [(CJ, 'if (MOC) T.soVoi(kq, MOC);', 'if (false) T.soVoi(kq, MOC);', 1)], BAI, None, r'✗ K6c '),
+  ('BV-DUONG-TUONG-DOI', [(CJ, "(CO_DUONG.has(ds[i - 1]) ? path.resolve(a) : a)", 'a', 1)], BAI, None, r'✗ A9 '),
   # ── KB: code tiền thật — mỗi mục nghiệm thu N4 một đột biến, đỏ ĐÚNG tình huống ──
   ('DB-MANKHACH-TONG', [(MK, 'con_lai: p.con_lai,', 'con_lai: p.con_lai + 1000,', 1)], KB, '11_man_khach', r'· Còn phải trả · .*màn khách đang thu'),
   ('DB-BILL-APP-DONG', [(DH, 'for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));',
@@ -52,7 +57,8 @@ DOT_BIEN = [
                     'if (le <= NGUONG_TRON_XUONG) return { lam_tron: DON_VI_LAM_TRON - le, trang_thai: null };', 1),
                    (BD, '{lam_tron:-', '{lam_tron:1e3-', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
   # soát vòng 1 (lỗi 3): CHỈ bản dựng quầy sai làm tròn → máy chủ từ chối, bước thu hỏng. Bản trước gọi soDonMan SAU bước (mã chết khi bước hỏng)
-  # → chỉ "bước hỏng", không dòng số; nay buocSo so số TRÊN MÀN cả khi bước hỏng → phải có dòng số Q1. Đột biến đưa đúng đường cũ trở lại.
+  # → chỉ "bước hỏng", không dòng số; nay soSau so số TRÊN MÀN cả khi bước hỏng → phải có dòng số Q1. Đột biến dẫn vào NHÁNH HỎNG (không đưa mã cũ
+  # trở lại): trên bản trước vòng sửa 1 nó chỉ cho "bước hỏng" — LẠC. Nhánh hỏng của 14 / 16 / 18 chưa có đột biến chạy tới (CHƯA KIỂM, trang_thai).
   ('DB-LAM-TRON-CHI-QUAY', [(BD, '{lam_tron:-', '{lam_tron:1e3-', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
   ('DB-APP-KHONG-RA-DON', [(DA, CHOT_VI, '', 1)], KB, '18_app_qua_cua_kh', r'✗ A2 App · đã trả mà không có đơn'),
   ('DB-BAO-CAO-NGAY', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],

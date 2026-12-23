@@ -29,7 +29,7 @@ const nap = (ten) => require(path.join(BS, ten));
 const docTep = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
 // tiến trình con: môi trường sạch biến máy thật (A1 của gia_lap đọc biến môi trường) — chỉ giữ những gì node + trình duyệt (K6, A8) cần
 const MT = Object.fromEntries(Object.entries(process.env).filter(([t]) => /^(PATH|HOME|LANG|TMPDIR|SystemRoot|NODE_PATH|PLAYWRIGHT_BROWSERS_PATH)$/.test(t)));
-const nut = (args, tuy = {}) => spawnSync(process.execPath, args, { cwd: GOC, encoding: 'utf8', timeout: tuy.han || 60000, env: { ...MT, ...(tuy.env || {}) } });
+const nut = (args, tuy = {}) => spawnSync(process.execPath, args, { cwd: tuy.cwd || GOC, encoding: 'utf8', timeout: tuy.han || 60000, env: { ...MT, ...(tuy.env || {}) } });
 
 // ── [K] khoá chung ─────────────────────────────────────────────────────────
 function khoa() {
@@ -187,6 +187,14 @@ function anToan() {
     const r8 = nut([CH, '--chi', 'khong_co', '--ra', path.join(tam, 'ra8'), '--so-voi', path.join(tam, 'moc.json')], { han: 120000 });
     k('A8 (K5) --so-voi hợp lệ, ngoài --ra → qua kiểm đầu (dừng ở "không có tình huống nào khớp", không TỪ CHỐI)', r8.status === 2
       && /không có tình huống nào khớp/.test(r8.stdout) && !/TỪ CHỐI/.test(r8.stdout), `thoát ${r8.status} · ${r8.stdout}${r8.stderr}`.slice(0, 300));
+    // soát vòng 2: đứng NGOÀI gốc kho, đường dẫn tương đối — tiến trình trong (cwd gốc kho) phải nhận đường đã đổi tuyệt đối
+    fs.writeFileSync(path.join(tam, 'moc9.json'), '{"muc":[]}');
+    const r9 = nut([CH, '--chi', 'khong_co', '--ra', 'ra9_bansao', '--so-voi', 'moc9.json'], { han: 120000, cwd: tam });
+    const lacKho = fs.existsSync(path.join(GOC, 'ra9_bansao'));
+    if (lacKho && fs.existsSync(path.join(GOC, 'ra9_bansao', '.tu_thu_bao_cao'))) fs.rmSync(path.join(GOC, 'ra9_bansao'), { recursive: true, force: true });   // dọn nếu bản lỗi tạo trong kho
+    k('A9 (K5) đứng ngoài gốc kho, --so-voi / --ra tương đối → theo chỗ đứng: không TỪ CHỐI, thư mục kết quả ở chỗ đứng, không tạo trong kho',
+      r9.status === 2 && /không có tình huống nào khớp/.test(r9.stdout) && !/TỪ CHỐI/.test(r9.stdout) && fs.existsSync(path.join(tam, 'ra9_bansao')) && !lacKho,
+      `thoát ${r9.status} · trong kho: ${lacKho} · ${r9.stdout}${r9.stderr}`.slice(0, 300));
   } finally { fs.rmSync(tam, { recursive: true, force: true }); }
 }
 
@@ -203,13 +211,19 @@ function khoaLenhThat() {
 process.on('exit', () => { try { fs.appendFileSync(${JSON.stringify(ghi)}, JSON.stringify({ khoa: !!global[Symbol.for('ban_sao.khoa')], tep: process.argv[1] || '',
   than: Object.keys(require.cache).some((f) => f.endsWith(${JSON.stringify(path.join('playwright', 'index.js'))})) }) + '\\n'); } catch {} });\n`);
     // "thân" = tiến trình đã nạp playwright (chỉ thân chay() mở trình duyệt; vỏ ngoài tự gọi lại thì thoát trước khi tới đó)
-    const r = nut([path.join(BS, 'chay.js'), '--chi', 'khop', '--ra', path.join(tam, 'ra')], { han: 300000, env: { NODE_OPTIONS: `--require ${doTham}` } });
+    fs.writeFileSync(path.join(tam, 'moc.json'), '{"muc":[]}');   // cùng lượt chạy: --so-voi hợp lệ phải đi tới trang (K6c — soát vòng 2)
+    const r = nut([path.join(BS, 'chay.js'), '--chi', 'khop', '--ra', path.join(tam, 'ra'), '--so-voi', path.join(tam, 'moc.json')],
+      { han: 300000, env: { NODE_OPTIONS: `--require ${doTham}` } });
     const ds = docTep(ghi).split('\n').filter(Boolean).map((d) => JSON.parse(d));
     const chinh = ds.filter((d) => d.than);
     const con = ds.filter((d) => d.tep.endsWith(path.join('khop', 'chay.js')));
     const ct = `thoát ${r.status} · ${JSON.stringify(ds)} · ${(r.stdout || '').slice(-200)}`;
     k('K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js', chinh.length >= 1 && chinh.every((d) => d.khoa), ct);
     k('K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js', con.length >= 1 && con.every((d) => d.khoa), ct);
+    let kqJson = {};
+    try { kqJson = JSON.parse(docTep(path.join(tam, 'ra', 'ket_qua.json'))); } catch { /* không có trang → ca đỏ */ }
+    k('K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"', kqJson.co_moc === true && /ĐỎ MỚI/.test(docTep(path.join(tam, 'ra', 'tong_duyet.html'))),
+      `co_moc ${kqJson.co_moc} · ${ct}`.slice(0, 300));
   } finally { fs.rmSync(tam, { recursive: true, force: true }); }
 }
 
@@ -222,11 +236,28 @@ function mauNut() {
   k('W1 chỉ chạy khi bấm: on: có workflow_dispatch, không push / pull_request / schedule / workflow_run', /^\s+workflow_dispatch:/m.test(khoiOn)
     && !/^\s+(push|pull_request|pull_request_target|schedule|workflow_run|issue_comment|release):/m.test(khoiOn), khoiOn.slice(0, 200));
   // khối permissions so BẰNG (soát vòng 1: biểu thức cũ chỉ đọc dòng đầu, cho qua khối có thêm "actions: write")
-  const khoiQuyen = (y2) => ((/^permissions:[ \t]*\n((?:[ \t]+.*\n?)*)/m.exec(y2) || [])[1] || '').split('\n').map((d) => d.trim()).filter(Boolean);
-  const quyenDung = (y2) => JSON.stringify(khoiQuyen(y2)) === '["contents: read"]' && (y2.match(/permissions:/g) || []).length === 1;
-  k('W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối', quyenDung(bo), JSON.stringify(khoiQuyen(bo)));
-  k('W2b phép W2 bắt khối có thêm quyền ghi / khối thứ hai, nhận khối đúng', !quyenDung('permissions:\n  contents: read\n  actions: write\njobs:\n')
-    && !quyenDung('permissions:\n  contents: read\njobs:\n  a:\n    permissions: write-all\n') && quyenDung('permissions:\n  contents: read\njobs:\n'));
+  // soát vòng 2: khối tới dòng KHÔNG thụt lề đầu tiên, BỎ QUA dòng trống (chú thích cột 0 sau khi bỏ cũng thành dòng trống); thêm: phần máy đọc không có chữ write
+  const boChu = (y2) => y2.replace(/#.*$/gm, '');
+  const khoiQuyen = (y2) => {
+    const L = boChu(y2).split('\n');
+    const dau = L.findIndex((d) => /^permissions:\s*$/.test(d));
+    const ra = [];
+    for (const d of dau < 0 ? [] : L.slice(dau + 1)) { if (!d.trim()) continue; if (!/^\s/.test(d)) break; ra.push(d.trim()); }
+    return ra;
+  };
+  const quyenDung = (y2) => JSON.stringify(khoiQuyen(y2)) === '["contents: read"]' && (boChu(y2).match(/permissions:/g) || []).length === 1 && !/\bwrite\b/.test(boChu(y2));
+  k('W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối, không chữ write', quyenDung(y), JSON.stringify(khoiQuyen(y)));
+  const w2bSai = {
+    'thêm quyền': 'permissions:\n  contents: read\n  actions: write\njobs:\n',
+    'sau dòng trống': 'permissions:\n  contents: read\n\n  actions: write\njobs:\n',
+    'sau chú thích cột 0': 'permissions:\n  contents: read\n# ghi chú\n  actions: write\njobs:\n',
+    'khối thứ hai trong jobs': 'permissions:\n  contents: read\njobs:\n  a:\n    permissions: write-all\n',
+    'write-all một dòng': 'permissions: write-all\njobs:\n',
+  };
+  const lotQua = Object.keys(w2bSai).filter((t) => quyenDung(w2bSai[t]));
+  const nhanDung = quyenDung('permissions:\n  contents: read\n\n# chú thích\njobs:\n') && quyenDung('permissions:\n  contents: read   # chỉ đọc\njobs:\n');
+  k('W2b phép W2 bắt mọi biến thể thêm quyền (dòng trống, chú thích cột 0, khối thứ hai, write-all) và nhận khối đúng có dòng trống / chú thích (K5)',
+    !lotQua.length && nhanDung, `lọt: ${lotQua.join(', ') || '-'} · nhận khối đúng: ${nhanDung}`);
   k('W3 không dùng secrets / khoá', y.length > 0 && !/secrets\.|GITHUB_TOKEN|token:/i.test(bo));
   k('W4 chạy đúng lệnh bản sao và tải thư mục trang lên Artifacts', /node cong_cu\/ban_sao\/chay\.js/.test(bo) && /actions\/upload-artifact@[0-9a-f]{40}/.test(bo) && /path:\s*tong_duyet/.test(bo));
   const dung = bo.match(/uses:\s*\S+/g) || [];

@@ -43,11 +43,12 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
       b.so = (b.so || 0) + r.phep;
       b.lech = [...(b.lech || []), ...r.hong];
     },
-    /** Một bước rồi phần so số của nó — so CẢ khi bước hỏng: t.buoc ghi bước hỏng rồi NÉM lại (tu_thu/chay.js buoc), mã đặt sau bước sẽ không chạy
-     *  (soát vòng 1: bản trước gọi soDonMan sau bước → mã chết khi bước hỏng). Lỗi của bước được ném tiếp SAU khi so. */
-    async buocSo(ten, viec, phanSo, tuy) {
+    /** Chạy một khối bước (một hay nhiều t.buoc) rồi phần so số đã đọc — so CẢ khi một bước hỏng: t.buoc ghi bước hỏng rồi NÉM lại
+     *  (tu_thu/chay.js buoc), mã đặt sau bước sẽ không chạy (soát vòng 1: soDonMan sau bước là mã chết khi bước hỏng). Dòng lệch gắn vào bước
+     *  ghi CUỐI (bước hỏng nếu có). Lỗi của bước ném tiếp SAU khi so. phanSo phải chịu được số chưa kịp đọc (undefined). */
+    async soSau(khoi, phanSo) {
       let loi = null;
-      try { await t.buoc(ten, viec, tuy); } catch (e) { loi = e; }
+      try { await khoi(); } catch (e) { loi = e; }
       await phanSo();
       if (loi) throw loi;
     },

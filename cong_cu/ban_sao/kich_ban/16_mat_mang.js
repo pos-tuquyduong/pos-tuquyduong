@@ -39,14 +39,13 @@ module.exports = {
       const tt = t.tt(don, kh);
       const truoc = await t.doc.chup(kh);
       let luc;
-      await t.buoc(`${ca.ma}: chọn khách, món → Tiền mặt · Đúng tiền → ${ca.truoc ? 'MẤT MẠNG → bấm "Đã nhận tiền"' : 'bấm "Đã nhận tiền" → MẤT MẠNG ngay'} (5 giây)`, async () => {
+      await t.soSau(() => t.buoc(`${ca.ma}: chọn khách, món → Tiền mặt · Đúng tiền → ${ca.truoc ? 'MẤT MẠNG → bấm "Đã nhận tiền"' : 'bấm "Đã nhận tiền" → MẤT MẠNG ngay'} (5 giây)`, async () => {
         await banTienMat(kh, don.gio);
         const nut = trang.getByRole('button', { name: 'Đã nhận tiền' });
         if (ca.truoc) { await nc.setOffline(true); await nut.click(); } else { await nut.click(); await nc.setOffline(true); }
         luc = await soDon(kh.sdt);
         await trang.waitForTimeout(5000);
-      }, { choDo: true });
-      if (ca.truoc) t.ghiSo(soMong(`${ca.ma} lúc mất mạng`, { 'sổ đơn (máy chủ)': { so_don: luc } }, { so_don: 0 }));
+      }, { choDo: true }), () => ca.truoc && luc !== undefined && t.ghiSo(soMong(`${ca.ma} lúc mất mạng`, { 'sổ đơn (máy chủ)': { so_don: luc } }, { so_don: 0 })));
       await t.buoc(`${ca.ma}: CÓ MẠNG lại → màn chưa xong thì đóng lời lỗi, bấm lại "Đã nhận tiền" → Đã thanh toán`, async () => {
         await nc.setOffline(false);
         await trang.waitForTimeout(1500);
@@ -89,6 +88,7 @@ module.exports = {
       await t.choIn(id, sauCho + 1);
       await trang.waitForTimeout(1000);
     });
-    t.ghiSo(soKhac('O3 in lại khi có mạng', { 'nhật ký in (máy chủ)': { so_in: await soIn() } }, { so_in: 1 }, { so_in: 'Số lần in máy chủ ghi' }));
+    t.ghiSo(soKhac('O3 in lại khi có mạng', { 'nhật ký in (máy chủ)': { so_in_lai: (await soIn()) - sauCho } }, { so_in_lai: 1 },
+      { so_in_lai: 'Số lần in máy chủ ghi THÊM khi in lại' }));   // so PHẦN TĂNG — số lúc mất mạng không khoá ở đây (soát vòng 2)
   },
 };

@@ -24,8 +24,8 @@ module.exports = {
       const neo = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_don_app');
       let r = { phep: 0, hong: [] };
       let p;
-      // phần so chạy CẢ khi bước đặt sập (buocSo): đơn không ra vẫn phải xét "đã trả mà không có đơn"; lỗi bước ném tiếp sau khi so
-      await t.buocSo(`${don.ma}: ${don.ten} — App báo giá → đặt → trả (cửa /api/kh)`, async () => { r = await chayMot(t.K, t.doc, don, 'app'); }, async () => {
+      // phần so chạy CẢ khi bước đặt sập (soSau): đơn không ra vẫn phải xét "đã trả mà không có đơn"; lỗi bước ném tiếp sau khi so
+      await t.soSau(() => t.buoc(`${don.ma}: ${don.ten} — App báo giá → đặt → trả (cửa /api/kh)`, async () => { r = await chayMot(t.K, t.doc, don, 'app'); }), async () => {
         p = await t.m.db.queryOne(`SELECT d.ma, p.id AS phien, p.order_id, p.giu_vi, p.ma_payos FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id
           WHERE d.id > ? ORDER BY d.id DESC LIMIT 1`, [neo]);
         t.ghiSo({ phep: r.phep + 1, hong: [...r.hong, ...(p ? [] : [`✗ ${don.ma} App · máy chủ không có phiên App mới`])] });
@@ -36,7 +36,7 @@ module.exports = {
       if (!p || !p.order_id) continue;
       const d = await t.m.db.queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]);
       let tienDong;
-      await t.buoc(`${don.ma}: máy quầy → 📦 Đơn → tab ${don.giao ? 'Giao' : 'App'} → thấy đơn ${d.code}${don.giao ? '' : ' → Nhận → Xong'}`, async () => {
+      await t.soSau(() => t.buoc(`${don.ma}: máy quầy → 📦 Đơn → tab ${don.giao ? 'Giao' : 'App'} → thấy đơn ${d.code}${don.giao ? '' : ' → Nhận → Xong'}`, async () => {
         await trang.goto(t.goc + '/orders');
         await trang.locator(`button[data-loc="${don.giao ? 'giao' : 'app'}"]`).click();
         const dong = trang.locator('.dg-dong', { hasText: d.customer_phone }).first();
@@ -47,8 +47,7 @@ module.exports = {
           await dong.getByRole('button', { name: '→ Xong' }).click();
           await dong.getByRole('button', { name: '→ Xong' }).waitFor({ state: 'detached' });
         }
-      });
-      t.ghiSo(soMong(`${don.ma} App trên màn quầy`, { 'dòng đơn ở 📦 Đơn': { tong: tienDong } }, { tong: r.tong_giu }));
+      }), () => tienDong !== undefined && t.ghiSo(soMong(`${don.ma} App trên màn quầy`, { 'dòng đơn ở 📦 Đơn': { tong: tienDong } }, { tong: r.tong_giu })));
     }
   },
 };
