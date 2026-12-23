@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 66
+PHIEN_BAN: 67
 NGAY: 2026-12-22
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -52,8 +52,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /voucher` | có | `?all=1` lấy cả mã đã dùng / hết hạn | `data[] { code, reward_name, discount_type, discount_value, expires_at, status, min_order, giam_ship, … }`, `ma_khach_moi` — mỗi dòng `data[]` thêm `mo_ta`, `nguon`, `kieu` (v15): xem "Ghi chú v15"; tên trường ghi v56 — xem "Ghi chú v56" |
 | `GET /vi` | có | `?trang=N` (20 dòng / trang) | `trang`, `con_nua`, `qua_chao_mung`, `data[] { ngay, loai, so_tien, thuong, ma_don, ghi_chu }` — lịch sử tài khoản của chính khách; xem "Ghi chú v17", "Ghi chú v32" |
 | `GET /don` | có | `?trang=N` (20 đơn / trang) | `trang`, `con_nua`, `data[] { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, hoan_ngoai[] { so_tien, cach, luc }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao }` — `hoan_ngoai` (v60): "Ghi chú v60"; `giao` (v23): "Ghi chú v23"; gồm cả đơn App chưa trả (v5); `kenh` … `giam` (v12): xem "Ghi chú v12"; `cach_tra` / `giu_vi` / `con_lai` (v6): xem "Ghi chú v6"; `so_hd`, `tien_ve_da_cong_vi`, `thong_bao_tien_ve` (v10): xem "Ghi chú v10"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): xem "Ghi chú v14" |
-| `GET /don/:ma` | có | — (`ma` = mã đơn App hoặc mã bill) | `don { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, hoan_ngoai[] { so_tien, cach, luc }, mon[] { ma, ten, co, so_luong, don_gia, thanh_tien, ghi_chu, loai? }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao, tra_qua_chao_mung, hoa_don[] { loai, trai, phai, dam, gach, ghi_chu } }` — `tra_qua_chao_mung` (v34): "Ghi chú v34"; `giao` (v23): "Ghi chú v23"; trường v6: xem "Ghi chú v6"; v10: "Ghi chú v10"; v12: "Ghi chú v12"; dòng thẻ (v13): "Ghi chú v13"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): "Ghi chú v14"; `mon[].co` (v56): "Ghi chú v56"; `hoan_ngoai` (v60): "Ghi chú v60" |
-| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu?, co? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? } \| { loai: "gift", ma_menh_gia, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17", dòng gift: "Ghi chú v35" | `dong[] { ma, co, so_luong, don_gia, thanh_tien, topping? }` (`co` v55 — "Ghi chú v55"; `topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17; dòng gift thêm `loai, ma_menh_gia`, `ma` null — v35), `tam_tinh, giam[] { loai, so_tien, ma?, ten? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }, qua_chao_mung_dung_duoc` (v34 — "Ghi chú v34"), `vouchers_xet[] { ma, dung_duoc, ly_do }` (v51 — "Ghi chú v51"), `diem_du_kien` (v64 — "Ghi chú v64") |
+| `GET /don/:ma` | có | — (`ma` = mã đơn App hoặc mã bill) | `don { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, hoan_ngoai[] { so_tien, cach, luc }, mon[] { ma, ten, co, so_luong, don_gia, thanh_tien, ghi_chu, loai? }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao, tra_qua_chao_mung, hoa_don[] { loai, trai, phai, dam, gach, ghi_chu } }` — `tra_qua_chao_mung` (v34): "Ghi chú v34"; `giao` (v23): "Ghi chú v23"; trường v6: xem "Ghi chú v6"; v10: "Ghi chú v10"; v12: "Ghi chú v12"; dòng thẻ (v13): "Ghi chú v13"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): "Ghi chú v14"; `mon[].co` (v56): "Ghi chú v56"; `hoan_ngoai` (v60): "Ghi chú v60"; `mon[].don_gia` giá gốc mọi trạng thái (v67): "Ghi chú v67" |
+| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu?, co? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? } \| { loai: "gift", ma_menh_gia, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17", dòng gift: "Ghi chú v35" | `dong[] { ma, co, so_luong, don_gia, thanh_tien, topping? }` (`co` v55 — "Ghi chú v55"; `topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17; dòng gift thêm `loai, ma_menh_gia`, `ma` null — v35), `tam_tinh, giam[] { loai, so_tien, ma?, ten? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }, qua_chao_mung_dung_duoc` (v34 — "Ghi chú v34"), `vouchers_xet[] { ma, dung_duoc, ly_do }` (v51 — "Ghi chú v51"), `diem_du_kien` (v64 — "Ghi chú v64"; trừ phần quà v67 — "Ghi chú v67") |
 | `POST /don` | có | thân báo giá + `cach_tra`, `pin?`, `khoa_gui`, `tong_da_xem` — xem "Đặt đơn"; khách chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` (v50) | `ma_don, so_hd, tong, giu_vi, con_lai, tien_trinh, qr { chuoi, het_han } \| null, trung, tra_qua_chao_mung` (v34 — "Ghi chú v34") |
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
@@ -79,6 +79,16 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v67 — `don_gia` giá gốc mọi trạng thái + điểm dự kiến trừ quà + giá hạng theo từng ly (SUA-TIEN-1; chủ quán duyệt 23.12)
+- **`GET /don/:ma` → `mon[].don_gia` (và `mon[].topping[].don_gia`):** nay là giá GỐC một đơn vị ở MỌI trạng thái đơn — chưa trả, đã trả, đã huỷ. Trước v67 đơn
+  đã trả trả giá đã giảm hạng / Giờ vàng nên `don_gia × so_luong ≠ thanh_tien`. Nay luôn `don_gia × so_luong = thanh_tien` (topping: `don_gia × so_phan ×` số ly);
+  phần giảm nằm ở `giam` / `hoa_don[]` như cũ. Trường cũ, không đổi tên, không thêm trường. App đang hiện `don_gia` của đơn đã trả như "giá sau giảm" → đổi sang hiện
+  như giá gốc; tiền sau giảm từng dòng đã có trên tờ bill `hoa_don[]` (dòng chữ máy chủ dựng — App không tự tính).
+- **`POST /gio/bao-gia` → `diem_du_kien`:** nay đã TRỪ phần sẽ trả bằng quà chào mừng (= `qua_chao_mung_dung_duoc`, cùng hàm máy chủ) — điểm hứa = điểm cộng thật khi
+  khách trả bằng tài khoản. Không trường mới.
+- **Giá hạng / đợt / Giờ vàng % (`GET /menu` `gia_hang[].gia`, `gia_dot`, `uu_dai`, `co[]`…):** máy chủ làm tròn SỐ GIẢM tới 1đ rồi lấy giá trừ đi (trước: làm tròn giá
+  sau giảm) và giảm hạng tính THEO TỪNG LY (giá ly × số ly). Chỉ khác 1đ ở giá có phần lẻ ,5 đồng; App hiện số máy chủ trả, không tự tính — không phải đổi gì.
 
 ### Ghi chú v65 — hệ số điểm lẻ ×1 – ×10 + đợt nhân điểm (DIEM-HESO-3; chủ quán duyệt kế hoạch 20.12)
 - **`GET /menu` → `data[].he_so_diem`:** nay từ `1` tới `10`, bước `0.5` — CÓ THỂ LẺ (vd `1.5`). App hiện kiểu Việt ("×1,5 điểm"); trường cũ, không đổi tên.
@@ -678,7 +688,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
   danh sách); voucher theo nhóm giảm cả topping của ly thuộc nhóm. Lỗi mới: `TOPPING_KHONG_CHO_MON` (topping không thuộc món), `TOPPING_SO_PHAN`
   (số phần ngoài 1…`topping_toi_da_phan` đang áp — lời lỗi ghi đúng số đó — hoặc lặp), `TOPPING_KHONG_BAN_RIENG` (đặt riêng topping không bán riêng — thường đã chặn ở `MON_KHONG_BAN` vì không có trên `/menu`).
   Topping hết / không đủ cho cả giỏ (cùng topping ở nhiều ly cộng lại) → `HET_HANG` kèm `ma` của topping.
-- **Xem đơn** (`GET /don/:ma`): dòng món có topping thêm `topping[] { ma, ten, so_phan, don_gia, thanh_tien }` (đơn đã trả: `don_gia` đã giảm như dòng);
+- **Xem đơn** (`GET /don/:ma`): dòng món có topping thêm `topping[] { ma, ten, so_phan, don_gia, thanh_tien }` (`don_gia` giá gốc một phần ở mọi trạng thái — v67);
   `so_mon` chỉ đếm ly (không đếm topping).
 - App bản cũ không gửi `topping` → đặt như trước; không xoá / đổi tên trường cũ.
 
@@ -796,7 +806,7 @@ Không xoá / đổi tên trường cũ — App v13 bỏ qua trường lạ là 
   Giỏ có đồ uống → `da_tra` → `dang_lam` → `xong` như cũ.
 - **Xem đơn:** `GET /don/:ma` `mon[]` dòng thẻ có thêm `loai: "the"`, `ten` "🎟️ Thẻ hội viên <hạng> · <n> tháng", `ghi_chu` `null`; dòng món không có
   `loai`. `mon[]` theo thứ tự của đơn (món trước, dòng thẻ cuối — có thể khác thứ tự giỏ gửi lên); thứ tự, `ten`, `so_luong`, `ghi_chu`, `loai` và
-  `mon_dau` giống nhau trước và sau khi trả. `don_gia` như từ v5: đơn chưa trả là giá gốc một ly, đơn đã trả là giá đã giảm hạng / Giờ vàng của dòng đó. `hoa_don[]` dòng thẻ `loai: "the"` (cùng `trai` / `phai` như dòng món), `ghi_chu` "Hạn mới: dd/mm/yyyy" (đơn bị huỷ: rỗng).
+  `mon_dau` giống nhau trước và sau khi trả. `don_gia` (v67 — "Ghi chú v67"): giá gốc một ly ở MỌI trạng thái (v5 – v66: đơn đã trả là giá đã giảm hạng / Giờ vàng của dòng đó). `hoa_don[]` dòng thẻ `loai: "the"` (cùng `trai` / `phai` như dòng món), `ghi_chu` "Hạn mới: dd/mm/yyyy" (đơn bị huỷ: rỗng).
   `so_mon` đếm dòng thẻ là 1. Hạn mới không thời hạn → "Hạn mới: không thời hạn".
 - **Huỷ / hoàn:** quầy huỷ / xoá đơn có thẻ → thẻ của đơn bị thu hồi, hạng tính lại (hạn cộng nối lùi về). Đơn có thẻ không hoàn qua yêu cầu
   hoàn tiền (như quầy). App chỉ huỷ được đơn chưa trả (chưa có hạng).
@@ -1017,7 +1027,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 66,
+  "phien_ban": 67,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1283,3 +1293,6 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v64 · 18.12.2026 · DIEM-HESO-2 (số ghép lúc gộp — GIOVANG-1 v62, TANG-TAY-1 v63) (chủ quán quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12): `GET /menu` thêm `data[].he_so_diem` (1 – 5; món tắt điểm → 1); `POST /gio/bao-gia` thêm `diem_du_kien` (điểm dự kiến — chưa gồm mã bill, không trừ quà chào mừng; Flash / nạp / gift / quán tắt điểm → 0). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v65 · 20.12.2026 · DIEM-HESO-3 (chủ quán duyệt kế hoạch 20.12): `GET /menu` → `data[].he_so_diem` nay 1 – 10 bước 0,5 (có thể lẻ, vd 1.5); thêm `data[].nhan_diem_dot { he_so, den } | null` (đợt nhân điểm đang chạy ở kênh App, chỉ khi lớn hơn hệ số món). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v65".
 - v66 · 22.12.2026 · LOI-NHO-1 (chủ quán duyệt Câu hỏi 1, 22.12): đổi CHỮ người thấy "flash sale" → "Giờ vàng" ở ba câu lỗi — `DON_FLASH_KHONG_DIEM` (`/nhan-diem`, `/nhap-ma-bill`, `ly_do_diem`) nay "Đơn có giảm Giờ vàng không được cộng điểm."; `VOUCHER_PHAN_TRAM_FLASH` nay "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %" (`vouchers_xet[].ly_do` = câu này; `voucher_loi[].error` = "Voucher <mã>: " + câu này); mã chung % (`ma_giam`) lúc Giờ vàng: `ma_giam_loi` `{ code: "MA_KHONG_AP_DUNG", error }` (báo giá, `POST /don`) nay `error` = "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." (App hiện nguyên `error`); phiên hỏng vì câu này vẫn ra lời ngắn "vì mã giảm giá không còn dùng được". Bill `GET /don/:ma` → `hoa_don[]`: số điểm ở `phai` (dòng điểm, `diem_co`) nay có dấu chấm hàng nghìn từ 1.000 (vd "1.250", trước "1250"). GIỮ NGUYÊN mọi mã lỗi — App so `code` chạy nguyên; App hiện câu máy chủ trả thì tự thấy chữ mới. Không cửa mới, không mã lỗi mới, không thêm / xoá / đổi tên trường.
+- v67 · 23.12.2026 · SUA-TIEN-1 (chủ quán duyệt 23.12, Q3 + Q4 + C1 + C5; số lấy kế tiếp main lúc gộp — main đang 66): `GET /don/:ma` `mon[].don_gia` (+ `topping[].don_gia`) nay giá GỐC
+  ở mọi trạng thái (trước: đơn đã trả là giá đã giảm); `POST /gio/bao-gia` `diem_du_kien` trừ sẵn phần trả bằng quà chào mừng; giá hạng / đợt / Giờ vàng % làm tròn số giảm,
+  hạng theo từng ly (khác 1đ ở giá lẻ ,5). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. Xem "Ghi chú v67".
