@@ -12,6 +12,8 @@
  *  W6  hai trường cùng nghĩa so RIÊNG · W8 tập tên nơi = BẰNG danh sách viết tay · W9 số mong mới tính tay · W11 lý do bỏ lạ → NÉM
  *  W12 dòng "chưa xếp" đi trọn docNoi → tronNoi → soMong (in ✗ có nhãn lần đặt)
  *  W13 khoá vắng ở một phần tử mảng → phép tính ghép theo phần tử, không lệch dòng
+ *  W15 số phép so của từng nơi viết tay — đổi một trường đang so sang bỏ / chờ thì đỏ
+ *  W14 nơi phải có (trả lời chốt / tạo đơn thẳng / màn khách đang thu) xét theo cách trả bộ kiểm tự chọn, không theo câu trả lời đang canh
  *  W7  chạy thật 9 đơn (D10b vãng lai đợt, D02 vãng lai tiền thừa chờ mã bill, D03 lẻ vào ví + trả lại, D05, D09 Giờ vàng, D10 đợt, D25, D25b, D34) → 0 dòng chưa xếp / chưa khai báo / thiếu số / thiếu nơi / chờ có số / nhiều lá
  *  W10 cộng 1 vào TỪNG lá đang đọc của câu trả lời thô ghi lại ở W7 → số đọc ra phải đổi (lỗ "khai là đọc mà không so")
  *  K5  luồng hợp lệ không bị chặn: trường chỉ có ở một số đơn vắng → không hỏng; hiệu báo cáo null = 0
@@ -32,13 +34,13 @@ const ca = (ten, dung, chiTiet = '') => {
 const bang = (ten, thuc, mong) => ca(ten, JSON.stringify(thuc) === JSON.stringify(mong), `ra ${JSON.stringify(thuc)}, mong ${JSON.stringify(mong)}`);
 const nem = (f) => { try { f(); return false; } catch { return true; } };
 
-// Tên 27 nơi — viết TAY (kế hoạch 3.2 + "món trong App" giữ cho bài KHOP-TIEN-1 K9 + "dòng đơn báo cáo" tách khỏi báo cáo ngày vì cùng tên đại lượng)
+// Tên 28 nơi — viết TAY (kế hoạch 3.2 + "món trong App" giữ cho bài KHOP-TIEN-1 K9 + "dòng đơn báo cáo" tách khỏi báo cáo ngày vì cùng tên đại lượng)
 const TEN_NOI = ['giỏ quầy', 'phiên thu', 'trả lời chốt', 'trả lời tạo đơn thẳng', 'màn khách đang thu', 'màn khách cảm ơn', 'đơn đã ghi', 'hoá đơn máy chủ',
   'cây tờ in', 'tờ in quầy', 'báo cáo ngày', 'dòng đơn báo cáo', 'sổ ví', 'sổ điểm', 'báo giá App', 'đặt đơn App', 'danh sách đơn App', 'chi tiết đơn App',
   'món trong App', 'bill trong App', 'trả lời huỷ', 'trả lời hoàn', 'trả lời đổi cách trả', 'đơn sau đổi cách trả', 'trả lời nhập mã bill', 'trả lời thu nợ',
-  'trả lời bị từ chối'];
+  'trả lời bị từ chối', 'trả lời chốt lặp lại'];
 
-// W1 × 27 — nơi → câu trả lời thô có MỘT trường giả (đặt đúng chỗ nơi đó quét; viết tay). Nơi dùng chung bảng thì vẫn thử riêng.
+// W1 × 28 — nơi → câu trả lời thô có MỘT trường giả (đặt đúng chỗ nơi đó quét; viết tay). Nơi dùng chung bảng thì vẫn thử riêng.
 const GIA_W1 = {
   'giỏ quầy': { x_moi: 1 }, 'phiên thu': { phien: { x_moi: 1 } }, 'trả lời chốt': { order: { x_moi: 1 } }, 'trả lời tạo đơn thẳng': { order: { x_moi: 1 } },
   'màn khách đang thu': { thu: { x_moi: 1 } }, 'màn khách cảm ơn': { cam_on: { x_moi: 1 } }, 'đơn đã ghi': { x_moi: 1 }, 'hoá đơn máy chủ': { hoa_don: { x_moi: 1 } },
@@ -47,11 +49,12 @@ const GIA_W1 = {
   'chi tiết đơn App': { don: { x_moi: 1 } }, 'món trong App': { don: { mon: [{ x_moi: 1 }] } }, 'bill trong App': { don: { hoa_don: [{ loai: 'tong', x_moi: 1 }] } },
   'trả lời huỷ': { hoan: { x_moi: 1 } }, 'trả lời hoàn': { hoan: { x_moi: 1 } }, 'trả lời đổi cách trả': { data: { x_moi: 1 } }, 'đơn sau đổi cách trả': { x_moi: 1 },
   'trả lời nhập mã bill': { x_moi: 1 }, 'trả lời thu nợ': { data: { x_moi: 1 } }, 'trả lời bị từ chối': { x_moi: 1 },
+  'trả lời chốt lặp lại': { order: { x_moi: 1 } },
 };
 const DUONG_W1 = { 'phiên thu': 'phien.x_moi', 'trả lời chốt': 'order.x_moi', 'trả lời tạo đơn thẳng': 'order.x_moi', 'màn khách đang thu': 'thu.x_moi',
   'màn khách cảm ơn': 'cam_on.x_moi', 'hoá đơn máy chủ': 'hoa_don.x_moi', 'cây tờ in': 'mon[].x_moi', 'báo cáo ngày': 'order_stats.x_moi', 'chi tiết đơn App': 'don.x_moi',
   'món trong App': 'don.mon[].x_moi', 'bill trong App': 'don.hoa_don[loai=tong].x_moi', 'trả lời huỷ': 'hoan.x_moi', 'trả lời hoàn': 'hoan.x_moi',
-  'trả lời đổi cách trả': 'data.x_moi', 'trả lời thu nợ': 'data.x_moi' };
+  'trả lời đổi cách trả': 'data.x_moi', 'trả lời thu nợ': 'data.x_moi', 'trả lời chốt lặp lại': 'order.x_moi' };
 
 // W2 — nơi → MỘT đường đang đọc (chọn tay) + giá trị đặt vào câu trả lời thô
 const GO_W2 = {
@@ -62,7 +65,7 @@ const GO_W2 = {
   'danh sách đơn App': ['data[don].da_tra', 1], 'chi tiết đơn App': ['don.giam', 1], 'món trong App': ['don.mon[].thanh_tien', 1],
   'bill trong App': ['don.hoa_don[loai=diem_truoc].phai', '1'], 'trả lời huỷ': ['hoan.tai_khoan', 1], 'trả lời hoàn': ['hoan.so_tien', 1],
   'trả lời đổi cách trả': ['data.so_tien', 1], 'đơn sau đổi cách trả': ['cash_amount', 1], 'trả lời nhập mã bill': ['tien_thua', 1], 'trả lời thu nợ': ['data.paid_amount', 1],
-  'trả lời bị từ chối': ['code', 'X'],
+  'trả lời bị từ chối': ['code', 'X'], 'trả lời chốt lặp lại': ['order.code', 'X'],
 };
 
 /** Đặt giá trị theo đường của danh sách trắng ("a.b", "a[].b", "a[k=v].b", "data[don].x" — phần tử đơn đang xét mang ma / id của ngu). */
@@ -91,9 +94,9 @@ function tinh() {
   const NGU = { id: 7, ma: 'AMAU', co_kh: true, vi: 0, diem: 0 };
 
   // W8 — tập tên nơi BẰNG danh sách viết tay (thiếu hay thừa một nơi đều hỏng)
-  bang('W8 tập tên nơi của danh sách trắng = 27 tên viết tay', Object.keys(D.NOI).sort(), [...TEN_NOI].sort());
+  bang('W8 tập tên nơi của danh sách trắng = 28 tên viết tay', Object.keys(D.NOI).sort(), [...TEN_NOI].sort());
 
-  // W1 × 27 — trường giả ở mỗi nơi → đúng một dòng "Trường chưa xếp · <nơi>: <đường> (danh_sach_trang.js)"
+  // W1 × 28 — trường giả ở mỗi nơi → đúng một dòng "Trường chưa xếp · <nơi>: <đường> (danh_sach_trang.js)"
   for (const ten of TEN_NOI) {
     const duong = DUONG_W1[ten] || 'x_moi';
     const r = D.quet(ten, JSON.parse(JSON.stringify(GIA_W1[ten])), NGU);
@@ -110,7 +113,7 @@ function tinh() {
   bang('W1b sổ điểm: history[don].x_moi (dòng của đơn đang xét) → chưa xếp', D.quet('sổ điểm', { history: [{ order_id: 7, points: 0, x_moi: 1 }] }, NGU).hong,
     ['Trường chưa xếp · sổ điểm: history[don].x_moi (danh_sach_trang.js)']);
 
-  // W2 × 27 — gỡ một trường đang đọc khỏi bản sao bảng → trường đó thành "chưa xếp"
+  // W2 × 28 — gỡ một trường đang đọc khỏi bản sao bảng → trường đó thành "chưa xếp"
   for (const ten of TEN_NOI) {
     const [duong, v] = GO_W2[ten];
     const tho = datDuong({}, duong, v, NGU);
@@ -165,6 +168,26 @@ function tinh() {
   const h12 = S.soMong('W12 huỷ', n12, { tien_ve_vi: 0, hoan_tm: 0, hoan_ck: 0 }).hong;
   bang('W12 trường giả ở câu trả lời huỷ → soMong in ĐÚNG một dòng ✗ "Trường chưa xếp" có nhãn lần đặt', h12,
     ['✗ W12 huỷ · Trường chưa xếp · trả lời huỷ: x_moi (danh_sach_trang.js)']);
+
+  // W14 — nơi phải có xét theo ĐẦU VÀO bộ kiểm (cách trả tự chọn), không theo câu trả lời đang canh (soát lần 1: /chot bỏ `order` → bộ kiểm im)
+  const noi14 = (kq) => Object.keys(DN.batBuoc({ tinh: {}, ...kq }, null)).filter((t) => /chốt|tạo đơn thẳng|màn khách đang thu/.test(t));
+  const PH = { phien: {}, chot: { success: true } };   // câu chốt KHÔNG có order
+  bang('W14 tiền mặt qua phiên, câu chốt mất order → vẫn bắt buộc "trả lời chốt"', noi14({ ...PH, man: { cach: 'tien_mat' } }), ['trả lời chốt']);
+  bang('W14 trả đủ bằng tài khoản → bắt buộc "trả lời chốt"', noi14({ ...PH, man: { cach: 'tai_khoan' } }), ['trả lời chốt']);
+  bang('W14 CK tay → bắt buộc "trả lời chốt"', noi14({ ...PH, man: { cach: 'ck_tay' } }), ['trả lời chốt']);
+  bang('W14 QR (tiền về, quầy không có câu chốt) → chỉ "màn khách đang thu"', noi14({ ...PH, man: { cach: 'payos' }, chot: { status: 200 } }), ['màn khách đang thu']);
+  bang('W14 POST /orders thẳng, câu trả lời mất order → bắt buộc "trả lời tạo đơn thẳng"', noi14({ thang: true, chot: { success: true } }), ['trả lời tạo đơn thẳng']);
+  const h14 = S.soMong('W14', DN.tronNoi({}, DN.docNoi('trả lời chốt', { status: 200, success: true }, NGU)), { tien_mat_thu: 1000, tra_lai: 0, tong: 1000 }).hong;
+  ca('W14 câu chốt chỉ còn { success } → soMong in "Thiếu số · trả lời chốt"', h14.some((h) => h.startsWith('✗ W14 · Thiếu số · trả lời chốt:')), h14.join(' | ').slice(0, 300));
+
+  // W15 — khoá việc đổi một trường ĐANG SO sang bo(...) / cho(...) (cũng là "gỡ khỏi phần so", soát lần 1): số phép so của từng nơi viết tay, so BẰNG.
+  //       Đổi bảng có chủ ý (thêm / bớt phép so) thì sửa đúng số của nơi đó ở đây trong cùng commit — bài đỏ là để buộc việc đó có chủ ý.
+  const SO_PHEP = { 'giỏ quầy': 16, 'phiên thu': 5, 'trả lời chốt': 22, 'trả lời tạo đơn thẳng': 22, 'màn khách đang thu': 7, 'màn khách cảm ơn': 5,
+    'đơn đã ghi': 21, 'đơn sau đổi cách trả': 21, 'hoá đơn máy chủ': 29, 'cây tờ in': 5, 'tờ in quầy': 26, 'báo cáo ngày': 14, 'dòng đơn báo cáo': 18, 'sổ ví': 7,
+    'sổ điểm': 2, 'báo giá App': 14, 'đặt đơn App': 4, 'danh sách đơn App': 11, 'chi tiết đơn App': 12, 'món trong App': 2, 'bill trong App': 27, 'trả lời huỷ': 3,
+    'trả lời hoàn': 1, 'trả lời đổi cách trả': 1, 'trả lời nhập mã bill': 5, 'trả lời thu nợ': 2, 'trả lời bị từ chối': 0, 'trả lời chốt lặp lại': 0 };
+  const lech15 = TEN_NOI.filter((t) => D.khai(t).length !== SO_PHEP[t]).map((t) => `${t}: ${D.khai(t).length} ≠ ${SO_PHEP[t]}`);
+  bang('W15 số phép so của từng nơi = số viết tay (đổi "đọc → bỏ" phải có chủ ý)', lech15, []);
 
   // W9 — số mong mới, số tính TAY (không chép công thức)
   const tt = { tong: 45000, tam_tinh: 50000, giam_gv: 0, giam_dot: 0, giam_hang: 5000, giam_ma: 0, giam_voucher: 0, giam_ship: 0, giam_aha: 0, phi_khach: 0,
