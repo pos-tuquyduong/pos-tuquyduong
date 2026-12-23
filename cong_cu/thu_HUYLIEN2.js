@@ -633,14 +633,28 @@ async function main() {
       if (hoi) {
         try {   // bản cũ ném ở đây (tiêu đề đọc ten_loai) — ghi thành ca đỏ, không để bài sập trước mục E máy chủ (K3)
           const o = await lam2(hoi.props, hoi.type);
-          await o.go('4826');
-          const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
-          await form?.props.onSubmit({ preventDefault() {} });
+          // QUYEN-THEM-1: HoiXacNhan dùng CHUNG hộp HoiPin (chủ quán: matKhau = false → ô PIN chủ quán) — gõ = gọi chay của HoiPin
+          const hp = tim(o.xem().cay, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || (/^HoiPin/.test(o.xem().cay?.type?.name || '') ? o.xem().cay : null);
+          if (hp && !hp.props.matKhau) await hp.props.chay('4826');
+          else if (!hp) {
+            await o.go('4826');
+            const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
+            await form?.props.onSubmit({ preventDefault() {} });
+          }
           await new Promise((r) => setImmediate(r));
         } catch (e) { nem = e.message; }
       }
       k('E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"', !!hoi && J(T2.goi.find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin":"4826"}]'
         && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)} ${nem}`);
+      // E9g2 (QUYEN-THEM-1 luật 8): quản lý bấm Duyệt → CÙNG hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet }) — không mat_khau, không pin
+      if (hoi) {
+        const truoc = T2.goi.length;
+        const oQl = await lam2({ ...hoi.props, laChu: false }, hoi.type);
+        const hpQl = tim(oQl.xem().cay, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null;
+        if (hpQl?.props.matKhau) { await hpQl.props.chay('135791'); await new Promise((r) => setImmediate(r)); }
+        k('E9g2 quản lý bấm Duyệt → hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet })', !!hpQl?.props.matKhau && J(T2.goi.slice(truoc).find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin_duyet":"135791"}]',
+          J(T2.goi.slice(truoc)));
+      } else k('E9g2 quản lý bấm Duyệt → hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet })', false, 'không thấy HoiXacNhan');
       // E9f2 (HOAN-TIEN-2b, K4 cùng hộp): thẻ chờ loại hoan_tien — số TK khách máy chủ gửi hiện ở thẻ, lý do MỘT lần (thẻ huỷ ở trên không đổi — E9f)
       T2.hop = { cho: [{ id: 9, loai: 'hoan_tien', ma_cuoi: 'ORD-9', mo_ta: 'Hoàn 25.000đ chuyển khoản · đơn ORD-9', nguoi_xin: 'nv1', xin_luc: '2026-12-18T09:00:00',
         cho_phut: 2, ly_do: 'Khách trả ly', duoc_duyet: true, du_lieu: { so_tien: 25000, cach: 'chuyen_khoan', tai_khoan: '0123456789 · VCB', ma_don: 'ORD-9' } }],
