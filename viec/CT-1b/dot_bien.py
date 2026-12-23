@@ -44,7 +44,7 @@ DOT_BIEN = [
   ('VS-CT-GIAY-TO-TRUTHY', [(CT, 'body.da_xem_giay_to !== true', '!body.da_xem_giay_to', 1)], r'✗ A3b ', B),   # "true" chữ lọt
   ('BV-CT-BO-KHONG-GOP', [(CT, "return loiCt('CT_KHONG_GOP',", "if (false) return loiCt('CT_KHONG_GOP',", 1)], r'✗ C4 ', B),
   ('BV-CT-BO-MOT-UU-DAI', [(CT, 'if (coVoucher && !ct.cho_voucher)', 'if (false)', 1)], r'✗ C1 ', B),
-  ('BV-CT-BO-LUOT-TRUOC', [(CT, 'if (sdt && await demLuot(q, ct, sdt, getNow(), phien?.id) >= ct.gioi_han_so) {', 'if (false) {', 1)], r'✗ (E1|E3|F2) ', B),
+  ('BV-CT-BO-LUOT-TRUOC', [(CT, "  if (hetLuot && !phien?.muon) return loiCt('CT_HET_LUOT',", "  if (false) return loiCt('CT_HET_LUOT',", 1)], r'✗ (E1|E3|F2) ', B),
   ('VS-CT-DOC-GIA-MAN', [(CT, "  const ct = phien?.ctChup ? (Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)",
     "  const ct0 = phien?.ctChup ? (Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)", 1),
     (CT, "    : phien && !phien.chiTinh ? null : await docChuongTrinhChay(q, body.chuong_trinh_id, ngay);",
