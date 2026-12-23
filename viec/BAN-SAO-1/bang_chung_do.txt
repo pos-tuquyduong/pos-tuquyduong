@@ -103,3 +103,17 @@ Nhóm ca: [K] khoá mạng K1–K5 · [K6] khoá trong lệnh chạy thật K6a�
 Ca đỏ từng phần (mỗi vế khoá / khung) chứng bằng đột biến BAI trong viec/BAN-SAO-1/dot_bien.py (bảng ở trang_thai.md).
 
 SỐ CA cong_cu/thu_BANSAO1.js: 63
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+cong_cu/thu_KHOPTIEN1.js — KHÔNG phải bài của việc này: vào nhánh qua lần chat ghép main (3a345d46 ghép bc43ad4f, việc KHOP-TIEN-1 đã gộp
+main, bằng chứng đỏ riêng ở viec/KHOP-TIEN-1/). Cổng tính mốc = cha của commit PHIEU đầu tiên (3a60084c^, có trước KHOP-TIEN-1) nên coi bài này
+là bài "đổi" của nhánh (A16). Chép lại bằng chứng để cổng đối chiếu, máy KHÔNG sửa bài này:
+
+  $ node <cây mốc 3a60084c^ (git archive) + thu_KHOPTIEN1.js của HEAD>/cong_cu/thu_KHOPTIEN1.js
+    ✗ chưa có cong_cu/khop/ (trọng tài, khung so, bộ sinh)
+  KHOP-TIEN-1: 0 đạt · 1 hỏng          (thoát 1 — ĐỎ)
+
+  $ node cong_cu/thu_KHOPTIEN1.js       (HEAD nhánh viec/BAN-SAO-1)
+  KHOP-TIEN-1: 106 đạt · 0 hỏng        (thoát 0 — XANH)
+
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 106
