@@ -27,3 +27,30 @@ Tìm thêm: file ngoài Phạm vi chưa liệt kê (hoanTien.js, Customers.jsx, 
 và 5 chỗ chưa phân loại. Mình đã đọc lại từng chỗ, nhận hết và ghi vào ke_hoach.md (mục 1.3, 1.4, 4, 7, Q1).
 
 ## DỪNG — chờ chủ quán duyệt kế hoạch + trả lời Q1–Q9
+
+---
+## Lượt 2 (`tiep`, 23.12.2026)
+### Bước 1 — đối chiếu
+- Hook mở phiên đã kéo 7c00950 → ec30579. `git fetch` → HEAD `ec30579` = FETCH_HEAD `ec30579` (bằng nhau).
+- `git log --oneline -3`:
+  ```
+  ec30579 PHIEU: QUYEN-THEM-1 — chủ quán duyệt Q1–Q9 (Q6 bỏ dòng kho) + luật 12 xin duyệt đích danh (23.12)
+  c07cd1a GOP-MAIN: QUYEN-THEM-1 ghép main bc43ad4f (KHOP-TIEN-1 đã gộp)
+  bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
+  ```
+### Bước 2–3 — bổ sung kế hoạch
+- Đọc phiếu mới: trả lời Q1–Q9 (Q6 bỏ `qt_kho`), luật 9 (quản lý chỉ thấy mình + cấp dưới), luật 10 (chữ dòng nhỏ), luật 11 (bản demo), luật 12 (xin duyệt đích danh).
+  Q2 đã sửa (dòng `có —` ở `## Soát bảo mật`, commit 4d61d93).
+- Ghi `ke_hoach.md` mục **8** (8.1–8.6) + câu hỏi **Q10**, **Q11**.
+### Bước 4 — BỊ CHẶN
+- Ghi `cong_cu/thu_QUYENTHEM1.js` → người gác `[G5-NGOAIPV] ngoài phạm vi phiếu`. Nguyên nhân: mục `## Phạm vi` viết nhiều đường dẫn trên một dòng cách dấu phẩy; người gác
+  / cổng lấy MỘT đường dẫn đầu mỗi dòng (tu_chay/nguoi_gac.js:982-991) → bài thử, mọi file `client/src/` trừ… không file nào (token còn dính dấu phẩy), `client/dist`,
+  bài cũ `cong_cu/thu_*.js`, và các file Q1 đã duyệt đều chưa ghi được. `server/**` thì ghi được, nhưng luật bài-thử-trước (K3) không cho viết code trước bài thử → DỪNG.
+- Người gác chặn lượt này (cho bước 11): `G5-NGOAIPV` (Write bài thử); `B-MANOI` (`node -e` đọc người gác để kiểm cách đọc Phạm vi — đọc bằng grep thay).
+
+## Câu hỏi (lượt 2) — chủ quán cần làm trước khi máy chạy tiếp
+- **Q10 (CHẶN):** sửa mục `## Phạm vi` của phiếu — mỗi dòng MỘT đường dẫn. Khối đề xuất chép sẵn ở `ke_hoach.md` câu Q10 (gồm các file Q1 đã duyệt + `kiem_tra_truoc_khi_giao.js`
+  để đăng ký bài thử mới).
+- **Q11:** luật 12 có áp cho các loại hôm nay đã gửi cho mọi quản lý (In lại gift card, Phiếu kho — Cài đặt việc "Quản lý hoặc chủ quán") không? Đề xuất: có, làm trong việc này (~60 dòng).
+
+## DỪNG (lượt 2) — chờ chủ quán sửa Phạm vi (Q10) + trả lời Q11

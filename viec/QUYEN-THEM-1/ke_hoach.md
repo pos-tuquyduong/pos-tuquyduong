@@ -211,6 +211,55 @@ biến "luôn ẩn" / "luôn hiện" bị bắt · (2) khoá tài khoản (`is_a
 owner giữ 1, chạy lại bước không đổi gì · (6) `POST /users/toi/pin-duyet` bằng owner / staff → 403 · (7) việc được trao có PIN (Q3): PIN duyệt đúng 200, sai 400,
 gửi PIN chủ quán của owner thay → 400, không gửi → 403 / 400 như lỗi hiện có · (8) dòng 3 bảng lỗi theo câu trả lời Q7.
 
+## 8. Bổ sung 23.12 — chủ quán trả lời Q1–Q9 + luật 9, 10, 11, 12 (máy cập nhật, làm tiếp không chờ duyệt lại)
+
+### 8.1 Trả lời Q1–Q9 áp vào kế hoạch
+- **Q1, Q3, Q4, Q5, Q7, Q8, Q9:** theo đúng đề xuất ở mục "Câu hỏi" bên dưới (PIN duyệt thay PIN chủ quán ở việc được trao; 3 quyền mở ô tương ứng; bảng 2.3 giữ
+  chỉ chủ quán; thu "Hoàn tiền làm thẳng" → lần sau thành yêu cầu vào Cần duyệt; đặt PIN lần đầu gõ mật khẩu một lần; luật "không hiện" áp cho chỗ việc này chạm).
+- **Q6 — BỎ `qt_kho`.** Còn **14 quyền**. Các chỗ của dòng đó chuyển sang bảng 2.3 (giữ chỉ chủ quán, KHÔNG sửa): settings.js:217 `kho_*` · kho/duongHaoHut.js:33 ·
+  kho/duong.js:485 · màn Kho/CaiDatKho.jsx, Kho/DinhMuc.jsx:47 không đổi. → bớt khỏi Phạm vi cần thêm: `client/src/pages/Kho/**` chỉ còn cần nếu… không cần nữa
+  (BanKhongKiemKho nhận prop `chuQuan` từ Kho/index.jsx:159 — `qt_ban_khong_kiem`; đổi để thẻ tự đọc `hasPermission` trong CaiDat/BanKhongKiemKho.jsx, bỏ dùng prop →
+  không chạm Kho/index.jsx). Ước lượng code giảm ~15 dòng.
+
+### 8.2 Luật 9 — quản lý chỉ thấy MÌNH + CẤP DƯỚI ở màn Tài khoản nhân viên
+Đọc lượt này: users.js:45-48 `vaiTroQuanTri()` = owner, manager + vai có ô `manage_users` / `manage_permissions`; users.js:51-57 `chanQuanTri` đã chặn mọi người
+gọi không phải owner chạm tài khoản vai quản trị ở CẢ 4 cửa ghi (POST :95, PUT :149, đặt lại mật khẩu :192, DELETE :308).
+- **Vị từ "cấp dưới" = vai KHÔNG thuộc `vaiTroQuanTri()`** — dùng lại đúng hàm đang chặn ghi (một vị từ cho đọc + ghi, K4 BAN-HANG-1).
+- **Đọc:** GET `/users` (users.js:66) với người gọi ≠ owner → chỉ trả dòng của chính mình + dòng có vai cấp dưới (lọc ở máy chủ, không ở màn). Đồng cấp / chủ quán
+  KHÔNG có trong danh sách (luật 5 — ẩn hẳn). Áp cho MỌI người gọi ≠ owner có quyền vào màn (ô `manage_users` theo vai hoặc `qt_tai_khoan`) — hôm nay họ thấy dòng
+  chủ quán / quản lý nhưng không có nút (Settings.jsx:73-77 `anNutTaiKhoan` / `anNutSua`) → nay ẩn hẳn dòng, đúng luật 5, không mất việc nào họ đang làm được.
+- **Ghi:** không đổi — `chanQuanTri` + `chanChamChuQuan` đã 403. Vai chọn được ở màn: Settings.jsx:77 `vaiTroChonDuoc` đã chỉ cho non-owner chọn `staff`.
+- **Tài khoản của mình:** sửa tên mình, đổi mật khẩu mình như hôm nay; không tự đổi vai (users.js:146 `KHONG_TU_DOI_VAI_TRO`).
+- **Ca thử (thêm vào §5.3):** quản lý A có `qt_tai_khoan`: GET `/users` → có A + nhân viên, KHÔNG có quản lý B, KHÔNG có chủ quán (so BẰNG danh sách tên) ·
+  PUT / password / DELETE vào B hoặc chủ quán → 403 · POST role manager / owner → 403 · POST role staff → 201 · khoá / mở khoá / đặt lại mật khẩu nhân viên → 200 ·
+  owner GET `/users` vẫn thấy TẤT CẢ (K5). Đột biến **VS-BO-LOC-USERS** (bỏ lọc GET → B, chủ quán hiện lại) phải BẮT; **VS-LOC-CHU** (lọc nhầm cả owner) phải BẮT.
+
+### 8.3 Luật 10 — chữ dòng nhỏ
+"★ Bạn được trao thêm quyền: <tên các quyền, cách nhau dấu phẩy>" — đọc tên từ `QUYEN_THEM` theo `user.quyen_them`. Bài tĩnh khoá ĐÚNG chuỗi mở đầu này.
+
+### 8.4 Luật 11 — bản demo chính xác (artifact 9hH3Vjh1i5jmKaftoYrrZq)
+Người gác chặn công cụ đọc artifact (`read_artifact` — CC-LA, lượt 22.12) → máy KHÔNG xem được ảnh 1–5. Làm theo chữ của luật 9–11: khối **★ Quyền thêm + PIN duyệt
+nằm ngay dưới ô Vai trò trong hộp Sửa nhân viên** (Settings.jsx — hộp sửa đang có), nhãn "★ +N quyền" ở danh sách, dòng nhỏ **trong menu** (QuanLy/QuanLy.jsx — phần
+đầu trang Quản lý), ô Cài đặt tự hiện theo quyền (menu.js / theCaiDat.js). Thao tác thử tay ghi rõ để chủ quán so với ảnh — ghi CHƯA KIỂM.
+
+### 8.5 Luật 12 — xin duyệt ĐÍCH DANH
+Đọc lượt này: viec/duLieu.js:41-50 `nguoiDuyetChon` / `timNguoiDuyetChon` (danh sách = owner + quản lý ĐANG duyệt được loại đó, trừ người gửi); :27 `CHON` — thẻ chọn
+người chỉ người đó + chủ quán thấy; :251 duyệt thẻ của người khác → 403 `NGUOI_DUYET_KHAC`. Đang dùng ở: hoan/duLieu.js:59,78 (hoàn tiền) và kho/lamLai.js:70,116 (làm lại).
+- **Thiết kế của việc này KHÔNG thêm người duyệt cho loại nào:** 14 quyền thêm đều là "người được trao TỰ làm thẳng" (hoàn thẳng, làm lại vượt hạn mức không cần
+  duyệt, in lại gift card, cài đặt…), không phải "được duyệt yêu cầu của người khác". Ai duyệt loại nào vẫn theo Cài đặt việc + ô "Ai được làm gì" như hôm nay →
+  không loại nào tự dưng có nhiều người duyệt vì phiếu này. Hai loại đã đích danh (hoàn tiền, làm lại) giữ nguyên.
+- **Ca thử luật 12 (giữ, khoá điều đang đúng):** hai quản lý A, B cùng duyệt được hoàn tiền; nhân viên chọn A → B không thấy thẻ ở Cần duyệt, B gọi thẳng duyệt → 403
+  `NGUOI_DUYET_KHAC`; chọn người không duyệt được (quản lý tắt ô `approve_refund`) → 400 `NGUOI_DUYET_SAI`; quản lý A được trao `qt_hoan_tien` KHÔNG làm B thấy thẻ;
+  A bị khoá tài khoản khi đang chờ → thẻ vẫn ở chủ quán (CHON có vế `? = 'owner'`). Đột biến **VS-GUI-TAT-CA** (bỏ vế `nguoi_duyet_chon = ?` khỏi CHON) phải BẮT.
+- **Phát hiện (ngoài luật 12 như phiếu tả — Q11):** phiếu viết các hộp khác "chỉ chủ quán duyệt nên đã là một người". Code: viec/tinh.js:9 `in_gift` (In lại gift card) và
+  :10 `phieu_kho` mặc định `ai_duyet: 'ql'` → **hôm nay gửi cho MỌI quản lý + chủ quán** (không chọn người). `chinh_vi`, `huy_gift`, `huy_hoan_ngoai_may` mặc định 'chu' nhưng
+  chủ quán đổi được sang 'ql' ở Cài đặt việc (:41) → cũng thành gửi tất cả. Chỉ `kim_cuong`, `tang_tay` khoá 'chu' (:13, :24).
+
+### 8.6 Ngân sách sau bổ sung
+Bỏ `qt_kho` (−15) · luật 9 lọc GET (+8) · luật 10 (0 — đổi chữ) · luật 12 (0 code nếu Q11 = không mở rộng) → **≈ 525 dòng code**, dưới 800, không tách.
+Q11 = có (đích danh cho mọi loại có thể nhiều người duyệt) → thêm ~60 dòng (cột `nguoi_duyet_chon` đã có; cổng xin của in_gift / phieu_kho / chinh_vi / huy_gift /
+huy_hoan_ngoai_may nhận `nguoi_duyet` + hộp gửi ở màn chọn người) → ≈ 585, vẫn dưới 800.
+
 ## Câu hỏi cho chủ quán
 **Q1 — Thêm vào Phạm vi** (máy không được sửa ngoài Phạm vi). Đề xuất thêm:
 `server/routes/auth.js` (trả quyền thêm của chính mình khi đăng nhập / mở lại — ~6 dòng) · `server/routes/backup.js` (KHÔNG xuất băm PIN duyệt + sao lưu bảng
@@ -244,6 +293,40 @@ gọi sau" của bảng lỗi không? Cửa hoàn tiền hôm nay không trả 4
 
 **Q9 — "Không có quyền thì KHÔNG HIỆN" (mục 5)**: mình áp cho đúng các chỗ việc này chạm (bảng 2.1, menu, màn "Ai được làm gì"). Các dòng cũ khác kiểu "Chỉ chủ quán
 sửa" / ô bị mờ ở màn không thuộc việc này (vd Kho › công thức) → ghi Phát hiện để làm việc sau, không mở rộng việc này. Đồng ý?
+
+**Q10 — Phạm vi của phiếu không đọc được (CHẶN — máy dừng ở đây).** Người gác và cổng đọc mỗi dòng `## Phạm vi` lấy ĐÚNG MỘT đường dẫn đầu dòng
+(tu_chay/nguoi_gac.js:982-991 `phamViTuChu`). Các dòng phiếu viết nhiều đường dẫn cách dấu phẩy → máy chỉ thấy `server/middleware/auth.js,`, `client/src/pages/Settings.jsx,`,
+`cong_cu/thu_QUYENTHEM1.js,` (có cả dấu phẩy — không khớp file nào). Thử ghi `cong_cu/thu_QUYENTHEM1.js` → `[G5-NGOAIPV] ngoài phạm vi phiếu`. Câu trả lời Q1 "đồng ý"
+cũng chưa được chép vào `## Phạm vi`. Đề xuất thay cả mục `## Phạm vi` bằng (mỗi dòng MỘT đường dẫn; `kiem_tra_truoc_khi_giao.js` là file luật → phải ghi đúng tên, chỉ để
+THÊM dòng `chayBaiThat('cong_cu/thu_QUYENTHEM1.js')`):
+```
+## Phạm vi
+- viec/QUYEN-THEM-1/**
+- server/**
+- client/src/pages/Settings.jsx
+- client/src/pages/QuanLy/**
+- client/src/pages/CaiDat/**
+- client/src/components/**
+- client/src/utils/api.js
+- client/src/utils/hoanTien.js
+- client/src/pages/TramIn/**
+- client/src/pages/Viec/**
+- client/src/pages/Kenh/**
+- client/src/pages/NhatKyCaiDat/**
+- client/src/pages/Orders.jsx
+- client/src/pages/Orders/**
+- client/src/pages/ThongBaoKhach/**
+- client/src/pages/Customers.jsx
+- client/dist/**
+- cong_cu/thu_QUYENTHEM1.js
+- cong_cu/thu_*.js
+- kiem_tra_truoc_khi_giao.js
+```
+(`server/**` đã có sẵn ở dòng 3 của mục cũ — vẫn giữ Cấm `server/routes/kh/**` ở mục Cấm. Bỏ `client/src/pages/Kho/**` vì Q6 đã bỏ dòng kho.)
+
+**Q11 — Luật 12 mở rộng tới loại hôm nay đã gửi cho TẤT CẢ quản lý?** `in_gift` (In lại gift card) và `phieu_kho` mặc định "Quản lý hoặc chủ quán" (viec/tinh.js:9-10) →
+đang gửi cho mọi quản lý, không chọn người — trái ý luật 12 nhưng không do phiếu này gây ra. **Đề xuất: CÓ, làm trong việc này** — mọi loại mà Cài đặt việc cho
+"Quản lý hoặc chủ quán" thì hộp gửi bắt chọn MỘT người bằng `nguoiDuyetChon` (mặc định chủ quán, một người thì chọn sẵn); ~60 dòng, vẫn dưới ngân sách. Khác: để việc riêng.
 
 ## Phát hiện
 - `kiem_tra` mục G / CHECKLIST P3: không liên quan.
