@@ -21,21 +21,27 @@ eadad85 PHIEU: CT-1b — chủ quán chốt món 'Không cho vào các chương 
 40d1a9e CT-1b: ke hoach bo sung muc 9 — khuon chung (kieu, anh, khong thoi han, kenh, 3 cong tac) cho duyet; Q1 doi theo ban duyet
 ```
 
+Mở phiên lần 4 (23.12.2026, `tiep`): nhánh `viec/CT-1b`, HEAD = FETCH_HEAD = `ce7bfdc` (bằng nhau — hook mở phiên đã kéo ed410d7 → ce7bfdc).
+```
+ce7bfdc GOP-MAIN: CT-1b ghép main bc43ad4f (LOI-NHO-1 v66, KHOP-TIEN-1) theo yêu cầu máy
+bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
+ed410d7 CT-1b: ke hoach muc 10 (cong tac mon khong vao chuong trinh, P6 A); cau hoi: may khong ghep duoc origin/main (nguoi gac chan)
+```
+Sau ghép: bước nâng cấp cuối `101_he_so_le.js` → **102** còn trống; `HOP_DONG_API_KH.md` `PHIEN_BAN: 66` → việc này dùng **67**; 5 bài khoá `PHIEN_BAN: 66`
+(thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1). Người gác chặn `git ls-remote` (`[GIT-LENH]`) → không đọc được nhánh `viec/*` khác (LUAT §9.3) —
+ghi ở CHƯA KIỂM.
+
 ## Đang ở bước
-Bước 3 xong (kế hoạch mục 1–10 đã duyệt; mục 10 = công tắc món P6 A, phiếu cho làm luôn). **Dừng TRƯỚC bước 4** vì việc phiếu dặn "trước khi làm"
-không làm được (câu hỏi dưới). Chưa viết bài thử, chưa sửa code.
+Bước 4 — viết bài thử `cong_cu/thu_CT1b.js` (đỏ trên gốc), rồi bước 5 sửa code.
 
-## Câu hỏi
-**Phiếu 9b2351a dặn: "Trước khi làm: ghép `origin/main` mới nhất, dùng số PHIEN_BAN kế tiếp của main".** Máy KHÔNG làm được việc này trong luật:
-- `git fetch origin main` → người gác chặn: `[GIT-KEO] kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`.
-- Đọc main qua `gh api` → người gác chặn: `[B-CHUONGTRINH] chương trình không có trong danh sách cho phép … gh`.
-- `git merge` bị cấm ở `CLAUDE.md` §6 và luật tự động. Máy không lách.
-
-Vì sao không làm tiếp trên nền cũ (`9a7ff3a`): việc có bước nâng cấp **102** và đổi `HOP_DONG_API_KH.md`, `orders.js`, `uuDai.js`, `diemThat.js`… — main đã đi thêm
-(LOI-NHO-1, có thể SUA-TIEN-1); nếu main đã có bước 102 hoặc sửa cùng vùng, ~1.300 dòng làm trên nền cũ sẽ đụng nhau lúc gộp, mà máy không gộp được.
-**Đề xuất (bạn chỉ cần xác nhận một cách):** chat (hoặc bạn trên GitHub) ghép `main` vào nhánh `viec/CT-1b` — một commit gộp trên nhánh này — rồi gõ lại
-`/lam-viec CT-1b tiep`. Máy sẽ tự kéo bản đó (đúng dạng `git pull --ff-only` được phép), đọc số bước nâng cấp và `PHIEN_BAN` thật của main, và làm tiếp từ bước 4
-không hỏi gì thêm.
+## Ảnh hưởng (LUAT §9.1 — grep tên thật lượt này)
+- ĐỔI: `pos_chuong_trinh` (+ cột), `pos_products.khong_vao_ct`, `pos_orders.giam_ct`, `pos_order_items.gia_ct / ct_phan`, `pos_phien_thanh_toan.ct_chup`, bảng mới
+  `pos_don_ct`; `orders.js taoDonGoc` (nhánh đơn chương trình — đơn THƯỜNG đi đúng đường cũ); `giuCho.js` (TRUONG_DON + chụp); `chuong-trinh.js` (trường mới, ảnh,
+  `/dang-chay`); `kh/index.js` `/chuong-trinh` (+5 trường) + hợp đồng v67; `kho/mon.js` (cột công tắc); 5 chỗ đọc giá dòng `flash || tier || unit`
+  (`tienDaTra.js:19`, `diemThat.js:63, :129`, `donApp.js:572, :574`) → MỘT hàm `giaDongDaTra`; `doiSoat.js` (ô `ct` trong CÙNG câu voucher, 17 → 18 cặp ngày);
+  `bat_bien.js` (I23 mới); `backup.js`, `xoaTaiKhoan.js`, `nhatKyCaiDat.js` (danh sách).
+- PHẢI GIỮ NGUYÊN: tiền / điểm / giá hạng / Giờ vàng / đợt / làm tròn của đơn KHÔNG có `chuong_trinh_id` (ca đối chứng); `/api/kh` 5 trường cũ giữ tên + nghĩa;
+  `thong_bao/mo.js:23` đọc `ma` của `dsCongKhai` (không đổi); phiên thanh toán đang chờ lúc nâng cấp (không `ct_chup` = đơn thường); sao lưu cũ không có `pos_don_ct`.
 
 ## Câu hỏi lần 2 (đã trả lời 23.12 — 9b2351a)
 Chủ quán: "CT9: P1–P5 đồng ý, P6 A" — kế hoạch mục 9 duyệt; công tắc món làm trong CT-1b1 (kế hoạch mục 10).
