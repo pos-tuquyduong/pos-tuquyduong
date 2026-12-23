@@ -93,7 +93,14 @@ async function mayChu() {
   const spKt = Number((await db.run("INSERT INTO pos_products (code, name, category, price, is_active) VALUES ('KTU1', 'Trà kỷ tử', 'juice', 30000, 1)")).lastInsertRowid);
   const ct = await goi('chu', 'PUT', `/san-pham/${spKt}`, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: D, luong: 0.1 }] });
   const px = await goi('chu', 'POST', '/phieu-xuat', { ma_gui: 'px1', mon: [{ san_pham_id: spKt, so_phan: 3 }] });
+  // Ô ký phiếu TỰ DUYỆT theo NGƯỜI TẠO: nhân viên TẠO phiếu nhận (luôn tự duyệt) · quản lý TẠO phiếu xuất (quản lý tự duyệt) — nguyên liệu riêng, không đụng số liệu ca khác
+  const E = await themNL('Hoa cúc', 'g', 0.001, 500000);
+  const pnTaoNv = await goi('nv', 'POST', '/phieu-nhan', { ma_gui: 'pnE1', dong: [{ nguyen_lieu_id: E, luong: 0.3 }] });
+  const ctE = Number((await db.run("INSERT INTO pos_products (code, name, category, price, is_active) VALUES ('HCU1', 'Trà hoa cúc', 'juice', 30000, 1)")).lastInsertRowid);
+  await goi('chu', 'PUT', `/san-pham/${ctE}`, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: E, luong: 0.1 }] });
+  const pxTaoQl = await goi('ql', 'POST', '/phieu-xuat', { ma_gui: 'pxE1', mon: [{ san_pham_id: ctE, so_phan: 1 }] });
   const r = {
+    pnTaoNv: await goi('chu', 'GET', `/phieu/${pnTaoNv.phieu?.id}`), pxTaoQl: await goi('chu', 'GET', `/phieu/${pxTaoQl.phieu?.id}`),
     ct, px, pxChu: await goi('chu', 'GET', `/phieu/${px.phieu?.id}`), pxNv: await goi('nv', 'GET', `/phieu/${px.phieu?.id}`),
     pn, pnChu: await goi('chu', 'GET', `/phieu/${pn.phieu?.id}`), pnQl: await goi('ql', 'GET', `/phieu/${pn.phieu?.id}`), pnNv: await goi('nv', 'GET', `/phieu/${pn.phieu?.id}`),
     pn2Ql: await goi('ql', 'GET', `/phieu/${pn2.phieu?.id}`), psQl: await goi('ql', 'GET', `/phieu/${ps.phieu?.id}`), psNv: await goi('nv', 'GET', `/phieu/${ps.phieu?.id}`),
@@ -233,10 +240,13 @@ async function main() {
   const KY_CHUNG = [['Người lập', 'nv_lap'], ['Người nhận / dùng', ''], ['Quản lý / chủ quán', 'ql_duyet']];
   k('V6b ô ký PS / DH / KK: Người lập (tên) · Người nhận / dùng (trống) · Quản lý / chủ quán (tên)', [S.psQl, DH, KK].every((dl) => js(tenKy(dl, 'nv_lap', 'ql_duyet')) === js(KY_CHUNG)), js(tenKy(S.psQl, 'nv_lap', 'ql_duyet')));
   k('V6c ô ký PX: Người lấy hàng · Người pha (trống) · Quản lý (tên người duyệt)', js(oKy(hPx)) === js([['Người lấy hàng', ''], ['Người pha', ''], ['Quản lý', 'ql_duyet']]), js(oKy(hPx)));
-  // Phiếu TỰ DUYỆT (máy chủ thật: phiếu nhận luôn tự duyệt; phiếu xuất của chủ quán tự duyệt) → nguoi_duyet = người lập, KHÔNG phải quản lý đã ký → ô Quản lý trống
-  const tuDuyet = [S.pnChu, S.pnNv, S.pxChu].map((dl) => [dl.phieu?.nguoi_tao, dl.phieu?.nguoi_duyet, oKy(ve(dl))]);
-  k('V6e phiếu TỰ DUYỆT (phiếu nhận, phiếu xuất của chủ — dữ liệu máy chủ thật): ô Quản lý để trống ký tay; Người nhận vẫn in tên người lập',
-    tuDuyet.every(([tao, duyet, ky]) => tao && duyet === tao && ky[2]?.[1] === '') && tuDuyet[0][2][1]?.[1] === tuDuyet[0][0], js(tuDuyet));
+  // Phiếu TỰ DUYỆT (nguoi_duyet = người lập — dữ liệu máy chủ thật): ô Quản lý in tên CHỈ khi người tự duyệt là chủ / quản lý (như mẫu chủ quán duyệt);
+  // NHÂN VIÊN tự duyệt (phiếu nhận luôn tự duyệt) → ô Quản lý trống ký tay, không in tên nhân viên như thể quản lý đã ký
+  const tuDuyet = [S.pnTaoNv, S.pnChu, S.pxTaoQl].map((dl) => [dl.phieu?.nguoi_tao, dl.phieu?.nguoi_duyet, oKy(ve(dl))]);
+  const [kyNv, kyChu, kyQl] = tuDuyet.map((t) => t[2]);
+  k('V6e phiếu TỰ DUYỆT: nhân viên TẠO phiếu nhận → ô Quản lý trống, Người nhận = nhân viên; chủ TẠO phiếu nhận → ô Quản lý = chủ; quản lý TẠO phiếu xuất → ô Quản lý = quản lý',
+    tuDuyet.every(([tao, duyet]) => tao && duyet === tao) && tuDuyet[0][0] === 'nv_thu' && kyNv[2]?.[1] === '' && kyNv[1]?.[1] === 'nv_thu'
+    && kyChu[2]?.[1] === S.tenChu && kyQl[2]?.[1] === 'ql_thu', js(tuDuyet));
   k('V6d phiếu chưa có người duyệt → ô Quản lý để trống (không chữ "null" / "undefined")', js(tenKy(DH, 'nv_lap', null)[2]) === js(['Quản lý / chủ quán', '']) && !/null|undefined/.test(ve({ ...DH, phieu: { ...DH.phieu, nguoi_duyet: null } })));
   const h1 = ve(DH, 'a5', 1), h2 = ve(DH, 'a5', 2), h3 = ve(DH, 'a5', 3);
   k('V7 1 liên: một khối, không nhãn liên', dem(h1, 'class="kho-lien"') === 1 && !/LIÊN/.test(chu(h1)), `${dem(h1, 'class="kho-lien"')}`);
