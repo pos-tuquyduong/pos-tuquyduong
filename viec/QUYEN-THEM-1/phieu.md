@@ -75,12 +75,26 @@
 
 ## Phạm vi
 - viec/QUYEN-THEM-1/**
-- server/middleware/auth.js, server/utils/** (hàm quyền thêm, xacNhanDuyet.js, danhSachQuyen.js), server/routes/users.js
-- server/** chỗ "chỉ chủ quán" ghi cứng ở mục 6 (kế hoạch liệt kê đủ file:dòng)
-- server/nang_cap/NNN_quyen_them.js (số kế tiếp còn trống — 102 đã giữ cho CT-1b)
-- server/database.js (CHỈ dòng `manage_permissions` của manager/staff — mục 4)
-- client/src/pages/Settings.jsx, client/src/pages/QuanLy/**, client/src/pages/CaiDat/**, client/src/components/** (hộp Duyệt / PIN), client/src/utils/api.js, client/dist
-- cong_cu/thu_QUYENTHEM1.js, cong_cu/thu_*.js (bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8)
+- server/**
+- client/src/pages/Settings.jsx
+- client/src/pages/QuanLy/**
+- client/src/pages/CaiDat/**
+- client/src/components/**
+- client/src/contexts/AuthContext.jsx
+- client/src/utils/api.js
+- client/src/utils/hoanTien.js
+- client/src/pages/TramIn/**
+- client/src/pages/Viec/**
+- client/src/pages/Kenh/**
+- client/src/pages/NhatKyCaiDat/**
+- client/src/pages/Orders.jsx
+- client/src/pages/Orders/**
+- client/src/pages/ThongBaoKhach/**
+- client/src/pages/Customers.jsx
+- client/dist/**
+- cong_cu/thu_QUYENTHEM1.js
+- cong_cu/thu_*.js
+- kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
 Kế hoạch tự ước lượng (nhiều chỗ "chỉ chủ quán" — gom về MỘT hàm). Vượt ~800 dòng code thì đề xuất tách (vd PIN duyệt sang việc riêng).
@@ -119,3 +133,9 @@ Nguyên văn 13:07 (khối "QT: Q1 Q3 Q4 Q5 Q7 Q8 Q9 đồng ý, Q6 bỏ dòng")
 - Ca thử: hai quản lý cùng có quyền, nhân viên chọn A → B không thấy thẻ, B gọi thẳng duyệt → 403; chọn người không có quyền → từ chối; đột biến "gửi cho tất cả" BẮT.
 - Máy: bổ sung luật 9, 10, 12 vào kế hoạch (bảng tình huống lỗi thêm dòng "duyệt thẻ không phải của mình") rồi LÀM TIẾP, không dừng chờ duyệt lại
   (chủ quán đã duyệt hành vi). Ngân sách vượt thì báo trong kế hoạch bổ sung, đề xuất tách.
+
+## Chat sửa phiếu 23.12 (trả lời Q10, Q11 — lượt 2)
+- **Q10:** Phạm vi viết lại mỗi đường dẫn một dòng theo khối máy đề xuất (gồm các file Q1 chủ quán đã duyệt; `client/src/pages/Kho/**` KHÔNG thêm vì Q6 bỏ dòng kho);
+  thêm `client/src/contexts/AuthContext.jsx` (Q1 "nếu chọn cách khác"). Lỗi soạn phiếu của chat — không đổi ý nghĩa.
+- **Q11: CÓ** — luật 12 áp cả In lại gift card, Phiếu kho (Cài đặt việc "Quản lý hoặc chủ quán"): chủ quán nói chung "khi nhân viên xin phê duyệt không nên gửi cho tất cả
+  … nếu xin đích danh được thì tốt" (23.12) — làm trong việc này (~60 dòng như đề xuất).
