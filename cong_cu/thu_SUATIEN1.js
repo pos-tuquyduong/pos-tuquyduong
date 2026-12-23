@@ -187,8 +187,9 @@ async function main() {
     const trB = oB.id ? await thu(() => tienDaTraTheoDong(db, oB)) : [];
     k('B3 tiền đã trả theo dòng (hoàn / đền / huỷ một dòng) = 106.716', Array.isArray(trB) && trB[0]?.da_tra === 106716, J(trB?.[0]?.da_tra ?? trB));
     // tienDong — MỘT hàm tiền dòng (điểm, hoàn / đền): giá Giờ vàng trước, rồi giá hạng, rồi giá gốc; × số lượng. Một dòng (B3) không lộ trọng số sai → gọi thẳng.
-    const tdB = [tienDong({ unit_price: 38250, tier_unit_price: 35572, quantity: 3 }), tienDong({ unit_price: 38250, flash_unit_price: 32512, tier_unit_price: 35572, quantity: 2 }),
-      tienDong({ unit_price: 40000, quantity: 2 })];
+    const tdB = typeof tienDong !== 'function' ? 'giaHang.js chưa có tienDong'
+      : [tienDong({ unit_price: 38250, tier_unit_price: 35572, quantity: 3 }), tienDong({ unit_price: 38250, flash_unit_price: 32512, tier_unit_price: 35572, quantity: 2 }),
+        tienDong({ unit_price: 40000, quantity: 2 })];
     k('B3b tienDong: hạng 35.572 × 3 = 106.716 · Giờ vàng 32.512 × 2 = 65.024 (thắng giá hạng) · không giảm 40.000 × 2 = 80.000', J(tdB) === J([106716, 65024, 80000]), J(tdB));
     const ctB = oB.id ? await thu(() => donApp.chiTietDon(sB, oB.code)) : {};
     const mB = ctB?.mon?.[0];
