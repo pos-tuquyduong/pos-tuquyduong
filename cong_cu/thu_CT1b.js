@@ -391,7 +391,8 @@ async function main() {
     await db.run("DELETE FROM pos_mon_co WHERE san_pham_id = ? AND co_ma = 'lon'", [A.id]);
     await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dot7]);
     await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dot7]);
-    const den7 = await goi('POST', '/pos/damages', { order_id: d7.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 8000 });
+    const den7 = await goi('POST', '/pos/damages', { order_id: d7.order?.id ?? -1, product_code: A.code, co_ma: 'lon', quantity: 1, reason: 'damaged', action: 'refund',
+      refund_amount: 8000 });
     const dong7 = await thu(() => dongDon(d7.order));
     const lech7 = await thu(() => BAT_BIEN.I8(q, {}));
     const lechDon7 = Array.isArray(lech7) ? lech7.filter((x) => String(x).includes(d7.order?.code)) : lech7;
