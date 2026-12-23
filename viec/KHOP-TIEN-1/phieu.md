@@ -97,3 +97,11 @@ Nguyên văn: **"KHOP: 1B 2–6 đồng ý, 7 đồng ý"**.
 - **Q2:** giảm hạng làm tròn theo DÒNG, mọi phép % làm tròn nửa lên tới 1đ — trọng tài theo luật này; chỗ code còn theo LY là lệch thật (P4, sửa ở SUA-TIEN-1).
 - **Q3–Q6:** đúng đề xuất (tầng đầy đủ làm trong việc này, vượt 2.500 dòng thì tách KHOP-TIEN-2; tầng nhanh chỉ ở `--day-du`; lưới món so theo LY; CT-1b thêm sau).
 - **Q7 (chat hỏi, chủ quán đồng ý):** nâng trần thời gian cổng A13 — làm ở việc khung riêng **KHUNG-GIO-2**, KHÔNG trong việc này.
+
+## Chủ quán trả lời câu hỏi lượt 2–3 — 23.12.2026, nguyên văn: "KHOP: C1 C5 giải thích lại C2,3,4 ok đồng ý, C6 KHOP-TIEN-2"
+- **C2 + C6 đồng ý:** KHOP-TIEN-1 dừng ở phần đã làm (106 ca, 103 đột biến) và được GỘP như hiện tại. Mọi dòng ✗ / ½ của C2 + danh sách trắng mọi trường số (C6) sang
+  phiếu mới **KHOP-TIEN-2** (chat soạn; danh sách trắng làm TRƯỚC, rồi mới thêm đơn / nơi).
+- **C3 đồng ý:** đổi cách trả (CK ↔ tiền mặt) giữ nguyên tổng, KHÔNG làm tròn lại — chat ghi vào `QUYET_DINH_CHU_QUAN.md`.
+- **C4 đồng ý:** bill Giờ vàng giữ dòng món giá GỐC + dòng "Giảm Giờ vàng" như hiện nay.
+- **C1, C5:** chủ quán hỏi lại, CHƯA chốt — trọng tài giữ như hiện tại; dòng P15 / P17 vẫn "chờ chốt". Câu trả lời sẽ ghi ở KHOP-TIEN-2 / SUA-TIEN-1.
+- Máy KHÔNG cần làm thêm trong phiếu này. Chat gộp (cổng chạy trên GitHub).
