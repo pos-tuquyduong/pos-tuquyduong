@@ -711,8 +711,8 @@ async function main() {
     ca('S5 K5 chủ quán vẫn sửa loại có tiền (Chỉnh ví "Quản lý hoặc chủ quán") → 200', s5.status === 200
       && (await mot("SELECT ai_duyet FROM pos_viec_cai_dat WHERE loai = 'chinh_vi'"))?.ai_duyet === 'ql', tt(s5));
     const cdvSrc = doc('client/src/pages/Viec/CaiDatViec.jsx');
-    ca('S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá', /const khoaTien = pinDuyet && !!l\.tien;/.test(cdvSrc)
-      && (cdvSrc.match(/disabled=\{!laChu \|\| khoaTien/g) || []).length === 4);
+    ca('S6 màn Cài đặt việc (tĩnh): quản lý (PIN duyệt) thấy ô của loại có tiền bị khoá — 4 ô của dòng đọc laChu của DÒNG', /const khoaTien = pinDuyet && !!l\.tien;/.test(cdvSrc)
+      && /const laChu = laChuTong && !khoaTien;/.test(cdvSrc) && (cdvSrc.match(/disabled=\{!laChu[ }]/g) || []).length === 4);
     void luc;
   }
 
