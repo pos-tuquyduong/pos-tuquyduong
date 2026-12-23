@@ -404,7 +404,8 @@ async function main() {
     k('H2 P3 đơn App CHƯA trả (Giờ vàng + topping): mọi dòng don_gia × so_luong = thanh_tien (topping × so_phan × số ly)', bangNhau(h1.truoc?.mon), J(h1.truoc?.mon ?? h1.truoc));
     k('H3 P3 cùng đơn ĐÃ trả: mọi dòng don_gia × so_luong = thanh_tien; don_gia ly = giá GỐC 38.250, topping 7.000 (Giờ vàng ở giam / tien.giam_flash)',
       bangNhau(h1.sau?.mon) && h1.sau.mon[0].don_gia === 38250 && h1.sau.mon[0].topping?.[0]?.don_gia === 7000
-      && (h1.sau.giam || []).some((g) => /gio_vang/.test(J(g))), J(h1.sau?.mon ?? h1.sau));
+      && Number(h1.sau.giam) === Number(h1.o?.flash_discount) && Number(h1.sau.giam) > 0 && /Giờ vàng/i.test(J(h1.sau.hoa_don)),
+      `${J(h1.sau?.mon ?? h1.sau)} giam=${h1.sau?.giam} bill=${J(h1.sau?.hoa_don)}`);
     for (const key of ['flash_enabled']) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, 'false']);
     const sHa = await khachMoi(`${NGAY}T15:00:00`);
     const h4 = await datApp(sHa, [{ ma: maMon(B), so_luong: 1 }], '14:58', '15:02');
