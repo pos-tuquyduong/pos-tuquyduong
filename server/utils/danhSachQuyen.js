@@ -39,8 +39,7 @@ const QUYEN = [
   q('gui_thong_bao_khach', 'App khách hàng', 'Bảng thông báo (soạn, gửi tin cho khách)', 'Quản lý › Thông báo: soạn, hẹn, huỷ tin ưu đãi / tin quán (gửi thử: chỉ chủ quán)', 0, 0),
   q('view_reports', 'Báo cáo & sao lưu', 'Xem báo cáo', 'Hôm nay, Báo cáo, Đối soát, Sổ sách', 1, 0),
   q('export_data', 'Báo cáo & sao lưu', 'Xem thông tin sao lưu', 'Quản lý › Sao lưu: số dòng dữ liệu (tải về / khôi phục: chỉ chủ quán)', 1, 0),
-  q('manage_users', 'Nhân viên & cài đặt', 'Quản lý tài khoản nhân viên', 'Quản lý › Tài khoản nhân viên (tài khoản chủ quán: chỉ chủ quán sửa)', 0, 0),
-  q('manage_permissions', 'Nhân viên & cài đặt', 'Xem "Ai được làm gì"', 'Quản lý › Ai được làm gì (lưu: chỉ chủ quán)', 0, 0),
+  q('manage_users', 'Nhân viên & cài đặt', 'Quản lý tài khoản nhân viên', 'Quản lý › Tài khoản nhân viên: chỉ thấy / sửa mình và nhân viên (quản lý khác, chủ quán: chỉ chủ quán)', 0, 0),
   q('sua_chu_khach', 'Nhân viên & cài đặt', 'Sửa chữ gửi khách',
     'Cài đặt › Chữ gửi khách: chữ trên bill / tem, nội dung chuyển khoản trong QR, dòng giảm ở màn khách (CHU-KHACH-1)', 0, 0),
   q('xem_nhat_ky_cai_dat', 'Nhân viên & cài đặt', 'Xem nhật ký Cài đặt', 'Quản lý › Nhật ký Cài đặt: ai đổi gì, lúc nào (khôi phục: chỉ chủ quán + PIN). Chỉ Quản lý', 0, 0),
@@ -58,7 +57,8 @@ const CHI_CHU_QUAN = [
   { key: 'chi_chu_app', nhom: 'App khách hàng', ten: 'Khoá nội dung App khách hàng — chỉ chủ quán' },
   { key: 'chi_chu_sao_luu', nhom: 'Báo cáo & sao lưu', ten: 'Tải về / khôi phục sao lưu, sao lưu tự động — chỉ chủ quán' },
   { key: 'chi_chu_cai_dat', nhom: 'Nhân viên & cài đặt',
-    ten: 'Hoá đơn đỏ, đánh giá Google, quà chào mừng, hạn mức kho, xoá nhật ký hoá đơn, trạm in, PIN chủ quán, tài khoản chủ quán, lưu "Ai được làm gì" — chỉ chủ quán' },
+    ten: 'Hoá đơn đỏ, đánh giá Google, quà chào mừng, hạn mức kho, xoá nhật ký hoá đơn, trạm in, PIN chủ quán, tài khoản chủ quán, xem / lưu "Ai được làm gì", '
+      + 'trao quyền thêm — chỉ chủ quán (vài việc chủ quán trao được cho từng quản lý ở Tài khoản nhân viên)' },
 ];
 
 /** Khoá máy chủ / màn dùng mà KHÔNG phải ô tick (không vai trò nào có — chỉ chủ quán qua). */

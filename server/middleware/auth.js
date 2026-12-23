@@ -8,6 +8,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query, traLoiKho } = require('../database');
+const { docQuyenThem, duocLam, MO_O } = require('../utils/quyenThem');
 
 /**
  * So sánh chuỗi bí mật theo thời gian hằng số (chống dò timing).
@@ -48,9 +49,11 @@ async function authenticate(req, res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
     // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 045 (chưa có cột
-    // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường (không password / phien_so — /auth/me trả nguyên req.user).
+    // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường + quyen_them (không password / phien_so / pin_duyet_bam).
+    // QUYEN-THEM-1: quyen_them = mã quyền thêm hợp lệ của CHÍNH người này (vai khác manager → []) — trao / thu có hiệu lực ở lần gọi kế tiếp.
     const dong = (await query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId]))[0];
-    const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active };
+    const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active,
+      quyen_them: docQuyenThem(dong) };
 
     if (!user) {
       return res.status(401).json({ 
@@ -109,7 +112,8 @@ async function coQuyen(csdl, role, permission) {
 function checkPermission(permission) {
   return async (req, res, next) => {
     try {
-      if (!(await coQuyen({ query }, req.user.role, permission))) {
+      // QUYEN-THEM-1 (Q4): quyền thêm mở ô cửa vào màn của nó (MO_O) — chủ quán duyệt, chỉ 3 ô
+      if (!(MO_O[permission] && duocLam(req.user, MO_O[permission])) && !(await coQuyen({ query }, req.user.role, permission))) {
         return res.status(403).json({ 
           error: 'Bạn không có quyền thực hiện thao tác này',
           code: 'PERMISSION_DENIED',

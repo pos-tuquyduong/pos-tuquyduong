@@ -107,7 +107,8 @@ const BACKUP_TABLES = [
   // Thứ tự dưới đây là CHA TRƯỚC CON SAU — restore chèn theo đúng thứ tự này.
 
   // Tài khoản và quyền (phải có trước, mọi thứ khác tham chiếu created_by)
-  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu nhân viên — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa)
+  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password', 'pin_duyet_bam'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu / PIN duyệt (QUYEN-THEM-1 — 6 số dò được ngoại tuyến) — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa): quyền thêm + PIN duyệt không khôi phục (tiền lệ HANG-1)
+  { name: 'pos_quyen_them_nk', label: 'Nhật ký trao quyền thêm', key: 'id' },   // QUYEN-THEM-1: chỉ thêm dòng
   { name: 'pos_permissions', label: 'Phân quyền', key: 'id' },
 
   // Điểm thưởng — MẤT LÀ MẤT HẾT, không dựng lại được từ đơn hàng vì

@@ -5,13 +5,14 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne } = require('../database');
+const { query, queryOne, run, beginTransaction } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
 const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 const nk = require('../utils/nhatKyCaiDat');
+const { QUYEN_THEM, docQuyenThem, datPinDuyet } = require('../utils/quyenThem');   // QUYEN-THEM-1
 
 const router = express.Router();
 
@@ -56,6 +57,9 @@ async function chanQuanTri(req, res, ...vaiTro) {
   return true;
 }
 
+/** QUYEN-THEM-1 (mục 7): cửa chỉ chủ quán — trao quyền thêm, đặt lại PIN duyệt, "Ai được làm gì". */
+const chiChu = (req, res, next) => (req.user.role === 'owner' ? next() : bao(res, [403, 'CHI_CHU_QUAN', 'Chỉ chủ quán làm được việc này']));
+
 /** is_active gửi lên → 0 / 1; không gửi → null. Chuỗi "0" / "false" là TẮT (trước đây `"0" ? 1 : 0` ghi thành bật, `0` lọt luật owner cuối). */
 const docBat = (v) => (v === undefined || v === null ? null : ([false, 0, '0', 'false', ''].includes(v) ? 0 : 1));
 
@@ -66,13 +70,18 @@ const docBat = (v) => (v === undefined || v === null ? null : ([false, 0, '0', '
 router.get('/', authenticate, checkPermission('manage_users'), async (req, res) => {
   try {
     const users = await query(`
-      SELECT id, username, display_name, role, is_active, created_at, last_login
+      SELECT *
       FROM pos_users
       ORDER BY role, username
     `);
     const qt = await vaiTroQuanTri();
-
-    res.json(users.map((u) => ({ ...u, quan_tri: qt.has(u.role) })));
+    const chu = req.user.role === 'owner';
+    // QUYEN-THEM-1 luật 9: người gọi không phải chủ quán chỉ thấy MÌNH + cấp dưới — CÙNG vị từ vaiTroQuanTri với chanQuanTri của 4 cửa ghi.
+    // Chủ quán thấy quyền thêm (mã) + đã có PIN duyệt chưa của mỗi quản lý; vai khác không có hai trường này (luật 2).
+    const thay = chu ? users : users.filter((u) => Number(u.id) === Number(req.user.id) || !qt.has(u.role));
+    res.json(thay.map(({ id, username, display_name, role, is_active, created_at, last_login, ...u }) => ({ id, username, display_name, role, is_active,
+      created_at, last_login, quan_tri: qt.has(role),
+      ...(chu && role === 'manager' ? { quyen_them: docQuyenThem({ role, quyen_them: u.quyen_them }), co_pin_duyet: !!u.pin_duyet_bam } : {}) })));
   } catch (err) {
     loiMayChu(res, err, 'quản lý nhân viên');
   }
@@ -138,6 +147,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
     if (chanChamChuQuan(req, res, user, vaiTroMoi)) return;
 
     const doiVaiTro = vaiTroMoi !== null && vaiTroMoi !== user.role;
+    const cot = new Set(Object.keys(user));   // QUYEN-THEM-1: rời vai quản lý → xoá quyền thêm (lên lại không tự sống lại); máy chưa chạy bước 103 không có cột
     const doiBat = batMoi !== null && batMoi !== (user.is_active ? 1 : 0);
     // chỉ kiểm danh sách khi vai trò ĐỔI: tài khoản cũ mang vai trò ngoài danh sách (dữ liệu trước việc này) vẫn sửa được tên — màn luôn gửi lại role
     if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
@@ -162,7 +172,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
         display_name = COALESCE(?, display_name),
         role = COALESCE(?, role),
         is_active = COALESCE(?, is_active),
-        phien_so = phien_so + ?
+        phien_so = phien_so + ?${doiVaiTro && vaiTroMoi !== 'manager' && cot.has('quyen_them') ? ", quyen_them = ''" : ''}
       WHERE id = ?
     `, [display_name ?? null, vaiTroMoi, batMoi, doiVaiTro || doiBat ? 1 : 0, req.params.id]));
 
@@ -204,7 +214,7 @@ router.put('/:id/password', authenticate, checkPermission('manage_users'), async
  * GET /api/pos/users/permissions
  * Danh sách quyền
  */
-router.get('/permissions', authenticate, checkPermission('manage_permissions'), async (req, res) => {
+router.get('/permissions', authenticate, chiChu, async (req, res) => {   // QUYEN-THEM-1 luật 4: màn "Ai được làm gì" chỉ chủ quán mở
   try {
     const permissions = await query(`
       SELECT * FROM pos_permissions
@@ -245,8 +255,7 @@ function theoVai(bang, key, ten) {
  * PUT /api/pos/users/permissions/:role (ND-API-1: đường thật — /api/pos/permissions/:role rơi vào PUT /:id của nhân viên)
  * Cập nhật quyền cho role. KHO-SUA-LOAT-1 B4 (chủ quán P2 A): CHỈ chủ quán lưu "Ai được làm gì" — có manage_permissions cũng không (403 trước mọi ghi).
  */
-router.put('/permissions/:role', authenticate, checkPermission('manage_permissions'), nk.choKhoiPhuc('quyen'), async (req, res) => {
-  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu "Ai được làm gì"', code: 'CHI_CHU_QUAN' });
+router.put('/permissions/:role', authenticate, chiChu, nk.choKhoiPhuc('quyen'), async (req, res) => {
   try {
     const { role } = req.params;
     const { permissions } = req.body;
@@ -322,6 +331,63 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
     res.json({ success: true, message: 'Đã xóa nhân viên' });
   } catch (err) {
     loiMayChu(res, err, 'quản lý nhân viên');
+  }
+});
+
+/**
+ * QUYEN-THEM-1 — trao quyền thêm (chỉ chủ quán; luật 1–2). GET /quyen-them: danh sách trao được (tên hiển thị). PUT /:id/quyen-them { ma, bat }: bật / tắt
+ * MỘT mã cho MỘT quản lý — ghi có điều kiện theo giá trị vừa đọc (hai lần bấm cùng lúc không mất mã nào) + nhật ký pos_quyen_them_nk trong cùng giao dịch.
+ */
+router.get('/quyen-them', authenticate, chiChu, (req, res) => res.json({ success: true, data: QUYEN_THEM.map(({ ma, ten, tien }) => ({ ma, ten, tien: !!tien })) }));
+
+router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
+  try {
+    const { ma, bat } = req.body || {};
+    if (!QUYEN_THEM.some((q) => q.ma === ma) || typeof bat !== 'boolean') return bao(res, [400, 'QUYEN_THEM_SAI', 'Quyền thêm không có trong danh sách']);
+    for (let lan = 0; lan < 5; lan++) {
+      const u = await queryOne('SELECT id, username, role, quyen_them FROM pos_users WHERE id = ?', [req.params.id]);
+      if (!u) return bao(res, KHONG_TIM_THAY);
+      if (u.role !== 'manager') return bao(res, [400, 'CHI_TRAO_QUAN_LY', 'Chỉ trao quyền thêm cho tài khoản quản lý']);
+      const cu = String(u.quyen_them ?? '');
+      const ds = new Set(docQuyenThem(u));
+      if (bat) ds.add(ma); else ds.delete(ma);
+      const moi = QUYEN_THEM.map((q) => q.ma).filter((m) => ds.has(m)).join(',');
+      const tx = await beginTransaction();
+      try {
+        const r = await tx.run("UPDATE pos_users SET quyen_them = ? WHERE id = ? AND role = 'manager' AND quyen_them = ?", [moi, u.id, cu]);
+        if (r.changes !== 1) { await tx.rollback(); continue; }   // người khác vừa đổi — đọc lại
+        await tx.run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, ?, ?, ?)',
+          [u.id, u.username, ma, bat ? 1 : 0, req.user.username, getNow()]);
+        await tx.commit();
+      } catch (e) { await tx.rollback(); throw e; }
+      return res.json({ success: true, quyen_them: docQuyenThem({ role: 'manager', quyen_them: moi }) });
+    }
+    return bao(res, [409, 'DANG_DOI', 'Đang có người đổi cùng lúc — thử lại']);
+  } catch (err) {
+    loiMayChu(res, err, 'trao quyền thêm');
+  }
+});
+
+/** QUYEN-THEM-1 luật 8 — chủ quán "Đặt lại PIN duyệt" (quản lý quên PIN): xoá băm, lần Duyệt tới người đó đặt lại. */
+router.delete('/:id/pin-duyet', authenticate, chiChu, async (req, res) => {
+  try {
+    const u = await queryOne('SELECT id FROM pos_users WHERE id = ?', [req.params.id]);
+    if (!u) return bao(res, KHONG_TIM_THAY);
+    await run('UPDATE pos_users SET pin_duyet_bam = NULL WHERE id = ?', [u.id]);
+    res.json({ success: true });
+  } catch (err) {
+    loiMayChu(res, err, 'đặt lại PIN duyệt');
+  }
+});
+
+/** QUYEN-THEM-1 luật 8 — quản lý tự đặt PIN duyệt lần đầu { mat_khau, pin, pin_lai } (utils/quyenThem.js datPinDuyet). */
+router.post('/toi/pin-duyet', authenticate, async (req, res) => {
+  try {
+    const sai = await datPinDuyet(req.user, req.body);
+    if (sai) return bao(res, sai);
+    res.json({ success: true });
+  } catch (err) {
+    loiMayChu(res, err, 'đặt PIN duyệt');
   }
 });
 

@@ -11,6 +11,13 @@ const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
 const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 const nk = require('../utils/nhatKyCaiDat');
+const { docQuyenThem, tenQuyenThem } = require('../utils/quyenThem');
+
+/** Ô theo vai + quyền thêm của CHÍNH người này (QUYEN-THEM-1) → { quyền: bool } — quầy dùng hasPermission('<mã>') như mọi ô. */
+const quyenCua = async (role, ma) => ({
+  ...(await query('SELECT permission, allowed FROM pos_permissions WHERE role = ?', [role])).reduce((acc, p) => { acc[p.permission] = !!p.allowed; return acc; }, {}),
+  ...Object.fromEntries(ma.map((m) => [m, true])),
+});
 
 const router = express.Router();
 const BAM_GIA = bcrypt.hashSync('khong-ai-co-mat-khau-nay', 10);   // DANG-NHAP-2: tên không tồn tại vẫn chạy một lần bcrypt
@@ -77,12 +84,7 @@ router.post('/login', async (req, res) => {
     // Tạo token
     const token = kyVe(user);
 
-    // Lấy permissions
-    const permissions = await query(
-      'SELECT permission, allowed FROM pos_permissions WHERE role = ?',
-      [user.role]
-    );
-
+    const ma = docQuyenThem(user);
     res.json({
       success: true,
       token,
@@ -90,12 +92,10 @@ router.post('/login', async (req, res) => {
         id: user.id,
         username: user.username,
         display_name: user.display_name,
-        role: user.role
+        role: user.role,
+        quyen_them: tenQuyenThem(ma),   // QUYEN-THEM-1: chỉ của chính mình (dòng nhỏ "★ Bạn được trao thêm quyền: …")
       },
-      permissions: permissions.reduce((acc, p) => {
-        acc[p.permission] = !!p.allowed;
-        return acc;
-      }, {})
+      permissions: await quyenCua(user.role, ma),
     });
   } catch (err) {
     loiMayChu(res, err, 'đăng nhập');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
@@ -116,17 +116,9 @@ router.post('/logout', authenticate, async (req, res) => {
  */
 router.get('/me', authenticate, async (req, res) => {
   try {
-    const permissions = await query(
-      'SELECT permission, allowed FROM pos_permissions WHERE role = ?',
-      [req.user.role]
-    );
-
     res.json({
-      user: req.user,
-      permissions: permissions.reduce((acc, p) => {
-        acc[p.permission] = !!p.allowed;
-        return acc;
-      }, {})
+      user: { ...req.user, quyen_them: tenQuyenThem(req.user.quyen_them) },   // QUYEN-THEM-1: chỉ của chính mình
+      permissions: await quyenCua(req.user.role, req.user.quyen_them),
     });
   } catch (err) {
     loiMayChu(res, err, 'đọc người dùng');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
