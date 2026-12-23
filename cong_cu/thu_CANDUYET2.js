@@ -432,7 +432,7 @@ async function main() {
     k('C2 hai người xin huỷ CÙNG LÚC một thẻ → một dòng chờ', a.j.yeu_cau?.id === b.j.yeu_cau?.id
       && await so("SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE loai = 'huy_gift' AND doi_tuong_id = ? AND trang_thai = 'cho'", [G3.id]) === 1);
     const ql = await duyet(r1.j.yeu_cau?.id, tkQl, { pin_duyet: PD_QL });
-    k('C4 quản lý duyệt huỷ gift khi "Chỉ chủ quán" → 403 CAN_CHU_QUAN', la(ql, 403, 'CAN_CHU_QUAN') && !(await daHuy(G1.id)), moTa(ql));
+    k('C4 quản lý duyệt huỷ gift khi "Chỉ chủ quán" (yêu cầu gửi chủ quán — QUYEN-THEM-1 luật 12) → 403 NGUOI_DUYET_KHAC', la(ql, 403, 'NGUOI_DUYET_KHAC') && !(await daHuy(G1.id)), moTa(ql));
     const [d1, d2] = await Promise.all([duyet(r1.j.yeu_cau?.id), duyet(r1.j.yeu_cau?.id)]);
     const t1 = await db.queryOne('SELECT huy_boi, huy_ly_do FROM pos_gift_card WHERE id = ?', [G1.id]);
     k('C2 chủ quán duyệt hai lần CÙNG LÚC → một 200; thẻ huỷ, huy_boi = chủ quán, lý do có người xin', [d1.status, d2.status].sort().join() === '200,409'
