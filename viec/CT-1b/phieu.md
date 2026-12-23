@@ -132,3 +132,12 @@ hết hạn có thể null) + hợp đồng + PHIEN_BAN; bảng tình huống l�
 giữ nguyên, không hỏi lại.
 Phạm vi thêm: `HOP_DONG_API_KH.md`, `server/routes/kh/**`, `cong_cu/thu_HOPDONG_KH.js`, `cong_cu/thu_GIOVANG1.js`, `cong_cu/thu_TANGTAY1.js`, `cong_cu/thu_DIEMHESO2.js`
 (ba bài khoá đúng PHIEN_BAN — LUAT §2).
+
+## Món "không cho vào chương trình" — chủ quán chốt 22–23.12 (NCT: A · MT 2A)
+- Mỗi món (Kho › Thiết lập › Món & công thức › mở món) có công tắc mới ngay DƯỚI công tắc "Đang bán", chữ đúng như chủ quán đặt:
+  **"Không cho vào các chương trình khuyến mãi khác"** (mặc định TẮT).
+- Bật: món luôn tính giá thường trong mọi chương trình (Học sinh giỏi, Sinh nhật, combo sau này) — không làm món miễn, không được giảm X%, không chọn được làm món combo.
+- Công tắc CHỈ loại món khỏi chương trình. Giờ vàng và đợt giảm giá vẫn theo danh sách món riêng của chúng; giảm theo hạng vẫn áp như cũ.
+- Ví dụ chủ quán nêu: set canh cao cấp.
+- Demo chính xác chủ quán đã duyệt: https://claude.ai/artifact/9hH3Vjh1i5jmKaftoYrrZq (ảnh 6).
+- **Làm ở phiếu nào:** chờ chủ quán trả lời CT9 P6 (chat đề xuất làm luôn trong CT-1b1). Máy CHƯA làm phần này tới khi có dòng PHIEU ghi câu trả lời.
