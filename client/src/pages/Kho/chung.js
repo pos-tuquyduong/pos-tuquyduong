@@ -65,6 +65,7 @@ export function oCua(sp, dl) {
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
+    khong_vao_ct: Number(sp?.khong_vao_ct) === 1,   // CT-1b (P6 A): món mới mặc định tắt
     // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
     kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
