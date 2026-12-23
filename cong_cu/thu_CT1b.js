@@ -810,6 +810,10 @@ async function main() {
     const form = doc('client', 'src', 'pages', 'Kho', 'SanPham.jsx');
     k('K7 form món Kho có công tắc chữ đúng "Không cho vào các chương trình khuyến mãi khác" ngay sau "Đang bán"',
       /Đang bán[\s\S]{0,600}Không cho vào các chương trình khuyến mãi khác/.test(form));
+    // MT2 (chủ quán duyệt 23.12, phiếu): dòng chữ nhỏ NGAY DƯỚI công tắc, trong CÙNG nhãn công tắc (không lạc sang khối khác) — đúng nguyên văn
+    const nhanCt = (form.match(/<label className="kho-cong-tac" id="kho-o-khong-vao-ct">[\s\S]*?<\/label>/) || [''])[0];
+    k('K7b (MT2) dưới công tắc có dòng nhỏ đúng nguyên văn "Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường" (trong nhãn công tắc)',
+      /<small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường<\/small>/.test(nhanCt), nhanCt.replace(/\s+/g, ' ').slice(-200));
     const fCt = doc('client', 'src', 'pages', 'CaiDat', 'ChuongTrinh.jsx').replace(/\/\/.*$/gm, '');
     k('K8 (Q7) form Cài đặt › Chương trình: danh sách "món được miễn" bỏ món đã bật công tắc (lọc khong_vao_ct cùng chỗ lọc topping)',
       /mon: \([^\n]*\)\.filter\(\(p\) => !p\.la_topping && !Number\(p\.khong_vao_ct\)\)/.test(fCt));
