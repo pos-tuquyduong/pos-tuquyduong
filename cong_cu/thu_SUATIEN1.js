@@ -192,12 +192,6 @@ async function main() {
         tienDong({ unit_price: 40000, quantity: 2 })];
     k('B3b tienDong: hạng 35.572 × 3 = 106.716 · Giờ vàng 32.512 × 2 = 65.024 (thắng giá hạng) · không giảm 40.000 × 2 = 80.000', J(tdB) === J([106716, 65024, 80000]), J(tdB));
     const ctB = oB.id ? await thu(() => donApp.chiTietDon(sB, oB.code)) : {};
-    const oHai = Number((await donTay({ created_at: '2027-03-05T09:00:00', total: 72512, cash_amount: 72512 })).lastInsertRowid);
-    await them('pos_order_items', { order_id: oHai, product_id: A.id, product_name: 'A', quantity: 1, unit_price: 38250, flash_unit_price: 32512, total_price: 38250 });
-    await them('pos_order_items', { order_id: oHai, product_id: B.id, product_name: 'B', quantity: 1, unit_price: 40000, total_price: 40000 });
-    const trHai = await thu(() => tienDaTraTheoDong(db, await mot('SELECT * FROM pos_orders WHERE id = ?', [oHai])));
-    k('B3c tiền đã trả theo dòng, đơn HAI dòng (A Giờ vàng 32.512 + B 40.000 = 72.512): A 32.512 · B 40.000 (chia theo giá dòng tienDong, không theo giá gốc)',
-      J(Array.isArray(trHai) ? trHai.map((x) => x.da_tra) : trHai) === J([32512, 40000]), J(trHai));
     const mB = ctB?.mon?.[0];
     k('B4 P3 App chi tiết đơn đã trả: don_gia = giá GỐC 38.250, so_luong 3, thanh_tien 114.750 (don_gia × so_luong = thanh_tien)',
       mB?.don_gia === 38250 && mB?.so_luong === 3 && mB?.thanh_tien === 114750, J(mB ?? ctB));
@@ -256,6 +250,14 @@ async function main() {
     k('C7 ngày có đơn hoàn 42.750 (khách đưa 43.000): Σ cột 43.000 + 20.000 − 250 = 62.750 = total_revenue; thuần 20.000; két 43.000 + 20.000 − 42.750 = 20.250 = thuc_thu',
       cong4 === 62750 && Number(s4.total_revenue) === 62750 && Number(r4.doanh_thu_thuan) === 20000 && Number(r4.thuc_thu) === 20250
       && Number(s4.cash_revenue) + Number(s4.transfer_revenue) - Number(r4.hoan_tra?.tong) === Number(r4.thuc_thu), `${cong4} ${J(s4)} ${r4.doanh_thu_thuan} ${r4.thuc_thu}`);
+
+    const oHai = Number((await donTay({ created_at: '2027-03-05T09:00:00', total: 72512, cash_amount: 72512 })).lastInsertRowid);
+    await them('pos_order_items', { order_id: oHai, product_id: A.id, product_name: 'A', quantity: 1, unit_price: 38250, flash_unit_price: 32512, total_price: 38250 });
+    await them('pos_order_items', { order_id: oHai, product_id: B.id, product_name: 'B', quantity: 1, unit_price: 40000, total_price: 40000 });
+    const trHai = await thu(async () => tienDaTraTheoDong(db, await mot('SELECT * FROM pos_orders WHERE id = ?', [oHai])));
+    // (ca của nhóm [B] — đặt sau [C] vì dùng donTay)
+    k('B3c tiền đã trả theo dòng, đơn HAI dòng (A Giờ vàng 32.512 + B 40.000 = 72.512): A 32.512 · B 40.000 (chia theo giá dòng tienDong, không theo giá gốc)',
+      J(Array.isArray(trHai) ? trHai.map((x) => x.da_tra) : trHai) === J([32512, 40000]), J(trHai));
 
     // ═════════ [D] P2 màn Báo cáo (Reports.jsx TheCachTra) ═════════
     muc('[D] P2 màn Báo cáo — ô Trừ tài khoản, dòng làm tròn, ô Còn nợ, dòng chú thích');
