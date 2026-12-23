@@ -21,7 +21,7 @@ THANH_TIEN = "thanh_tien: tongTien([{ so_luong: luong, don_gia: d.don_gia == nul
 DOT_BIEN = [
   # ── bảng cột ──
   ('BV-1-bo-cot-han-dung', [(XEM, "{coHan && <th>Hạn dùng</th>}", "", 1)], r'✗ V2 '),
-  ('BV-2-bo-cot-lo', [(XEM, "{coLo && <th>Lô</th>}", "", 1)], r'✗ V2 '),
+  ('BV-2-bo-cot-lo', [(XEM, "{coLo && <th>Lô</th>}{coHan && <th>Hạn dùng</th>}", "{coHan && <th>Hạn dùng</th>}", 1)], r'✗ V2 '),
   ('VS-3-in-cot-lo-han-rong-o-DH', [(XEM, "const coLo = dl.dong.some((d) => d.so_lo != null), coHan = dl.dong.some((d) => d.han_dung);", "const coLo = true, coHan = true;", 1)], r'✗ V2c '),
   # ── giá: chỉ phiếu nhận, chỉ người xem được giá ──
   ('VS-4-gia-theo-co-don-gia-in-ca-PS', [(XEM, "const coGia = p.loai === 'PN' && p.tong_thanh_tien !== undefined;", "const coGia = dl.dong.some((d) => d.don_gia != null);", 1)], r'✗ V4 '),
@@ -29,7 +29,7 @@ DOT_BIEN = [
   ('VS-6-tong-cho-moi-loai-phieu', [(D, "  if (p.loai === 'PN') them.tong_thanh_tien =", "  them.tong_thanh_tien =", 1)], r'✗ S5 '),
   ('VS-7-thanh-tien-khong-lam-tron', [(D, THANH_TIEN, "thanh_tien: d.don_gia == null ? null : luong * Number(d.don_gia)", 1)], r'✗ S1 '),
   ('VS-8-tong-bo-dong-thieu-gia', [(D, "tongTien(ds.map((d) => ({ so_luong: 1, don_gia: d.thanh_tien })))", "ds.reduce((t, d) => t + (d.thanh_tien ?? 0), 0)", 1)], r'✗ S3 '),
-  ('BV-9-nhan-vien-thay-thanh-tien', [(T, ", 'thanh_tien', 'tong_thanh_tien'];", "];", 1)], r'✗ S4 '),
+  ('BV-9-nhan-vien-thay-thanh-tien', [(T, ", 'thanh_tien', 'tong_thanh_tien', 'don_vi_gia'];", ", 'don_vi_gia'];", 1)], r'✗ S4 '),
   ('BV-10-may-chu-khong-tra-thanh-tien', [(D, ", " + THANH_TIEN + " })", " })", 1)], r'✗ S1 '),
   # ── đầu phiếu / thông tin / liên / in lại ──
   ('VS-11-ten-quan-viet-cung', [(XEM, "{caiDat.store_name && <b>{caiDat.store_name}</b>}", "<b>{caiDat.store_name || 'TỨ QUÝ ĐƯỜNG'}</b>", 1)], r'✗ V1b '),
@@ -53,6 +53,16 @@ DOT_BIEN = [
   ('VS-26-goc-tro-lai-anywhere', [(CSS, "sans-serif; overflow-wrap: break-word; }", "sans-serif; overflow-wrap: anywhere; }", 1)], r'✗ C7 '),
   ('BV-27-bo-mot-dong-o-lo-han', [(XEM, "<td className=\"n\">{d.so_lo", "<td>{d.so_lo", 1)], r'✗ C7 '),
   ('BV-28-cot-ten-mon-px-khong-nhan-cho-thua', [(XEM, "<thead><tr><th className=\"t\">Món</th>", "<thead><tr><th>Món</th>", 1)], r'✗ C7 '),
+  # ── vòng sửa 1 (soát độc lập): chữ in đen · hạn thành phẩm có giờ · lô phiếu xuất · đơn vị giá ──
+  ('BV-29-bo-mau-den-to-in', [(CSS, "  .kho-to-in, .kho-to-in * { visibility: visible; color: #000; }", "  .kho-to-in, .kho-to-in * { visibility: visible; }", 1)], r'✗ C8 '),
+  ('BV-30-han-thanh-pham-mat-gio', [(XEM, "hanIn(d.han_dung, d.san_pham_id != null)", "hanIn(d.han_dung, false)", 1)], r'✗ V2f '),
+  ('VS-31-han-px-phan-B-mat-gio', [(XEM, "hạn ${hanIn(m.han_dung, true)}", "hạn ${ngay(m.han_dung)}", 1)], r'✗ V2f '),
+  ('VS-32-gio-ca-cho-nguyen-lieu', [(XEM, "hanIn(d.han_dung, d.san_pham_id != null)", "hanIn(d.han_dung, true)", 1)], r'✗ V2f '),
+  ('BV-33-may-chu-khong-tra-lo-px', [(D, ", lo: loDaTru(Number(t.nguyen_lieu_id))", "", 1)], r'✗ S6 '),
+  ('VS-34-khong-gan-so-lo-cho-px', [('server/kho/duong.js', "[...(p.dong || []), ...(p.tong || []).flatMap((t) => t.lo || [])]", "p.dong || []", 1)], r'✗ S6 '),
+  ('BV-35-px-khong-cot-lo', [(XEM, "{coLo && <th>Lô</th>}<th className=\"s\">Cần lấy</th>", "<th className=\"s\">Cần lấy</th>", 1),
+    (XEM, "{coLo && <td className=\"n\">{loCua(n).length", "{false && <td className=\"n\">{loCua(n).length", 1)], r'✗ V2g '),
+  ('BV-36-nhan-vien-thay-don-vi-gia', [(T, "'tong_thanh_tien', 'don_vi_gia'];", "'tong_thanh_tien'];", 1)], r'✗ S4 '),
 ]
 
 

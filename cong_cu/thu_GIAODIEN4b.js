@@ -9,7 +9,7 @@
  *  Đọc file (CSS bằng bộ đọc chép từ thu_GIAODIEN4; JS bằng cách bỏ chú thích rồi dò) + dựng `tenVaiTro` thật bằng esbuild.
  *  GIỚI HẠN (nói thẳng): bộ đọc CSS chỉ so selector NGUYÊN VĂN, media chỉ hiểu min/max-width; "emoji" = các khối ký hiệu U+1F000–1FAFF,
  *  U+2300–23FF, U+2600–27BF, U+2B00–2BFF, U+FE0F (có cả ✓ ✕ ⚠ ⏳ ☐), kể cả viết dạng escape \uXXXX / \u{…}; mũi tên ← → ↑ ↓ KHÔNG tính.
- *  Chú thích code không tính. Hai ô ☐ của khối IN phiếu kho (XemPhieu.jsx) được phép — tờ in không đổi. Nhìn mắt / đo bề ngang: trang_thai.md (D4).
+ *  Chú thích code không tính. Ô ☐ của phiếu kho (XemPhieu.jsx) được phép: 2 ở màn xem (A · Tổng cần lấy, B), 1 ở bảng tờ in ToInPhieu (KHO-IN-2). Nhìn mắt / đo bề ngang: trang_thai.md (D4).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -75,7 +75,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u
 const boChuThichJs = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{(])\/\/.*$/gm, '$1');
 const giaiMa = (s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 const emojiTrongMa = (src) => giaiMa(boChuThichJs(src)).split('\n').filter((d) => EMOJI.test(d)).map((d) => d.trim().slice(0, 60));
-const O_IN = '<span className="kho-o">☐</span>';   // ô ☐ của khối IN — được giữ
+const O_IN = '<span className="kho-o">☐</span>';   // ô ☐ của phiếu kho (màn xem + tờ in) — được giữ
 
 function dung(noiDung) {   // dựng module thật bằng esbuild (thư viện lấy ở kho thật; MÃ NGUỒN đọc ở GOC)
   const NM = fs.existsSync(path.join(GOC, 'client', 'node_modules')) ? path.join(GOC, 'client', 'node_modules') : path.join(__dirname, '..', 'client', 'node_modules');

@@ -20,19 +20,19 @@ Bố cục mỗi liên (theo demo + phiếu "Đã chốt" 2):
 - Bảng có cột, `thead` lặp mỗi trang, dòng không cắt ngang (`break-inside: avoid`):
   - DH / PN / PS / KK: [☐ chỉ DH] · # · Nguyên liệu · Lô · Hạn dùng · Số lượng. Cột Lô / Hạn dùng chỉ hiện khi có ít nhất một dòng có dữ liệu (DH không có lô / hạn →
     không in cột rỗng). KK: số lượng có dấu +/−.
-  - PN và người xem được giá (máy chủ có gửi `tong_tien`): thêm Đơn giá (đ / đơn vị lưu) · Thành tiền + dòng Tổng — số của MÁY CHỦ.
-  - PX: A bảng ☐ · # · Nguyên liệu · Cần lấy; B mỗi món một tiêu đề (n nồi · x phần · hạn; "1 nồi = …") + bảng con Nguyên liệu · 1 phần · Cả mẻ;
+  - PN và người xem được giá (máy chủ có gửi `tong_thanh_tien`): thêm Đơn giá (đ / đơn vị lưu) · Thành tiền + dòng Tổng — số của MÁY CHỦ.
+  - PX: A bảng ☐ · # · Nguyên liệu · [Lô — vòng sửa 1: lô đã trừ, chỉ có sau duyệt] · Cần lấy; B mỗi món một tiêu đề (n nồi · x phần · hạn; "1 nồi = …") + bảng con Nguyên liệu · 1 phần · Cả mẻ;
     C bảng Món · Chuẩn · Thực ra "________".
 - Ô ký 3 cột: "(ký, ghi rõ họ tên)", chỗ ký cao, vai, TÊN in sẵn: PN Người giao (trống) · Người nhận (`nguoi_tao`) · Quản lý / chủ quán (`nguoi_duyet`);
   PS / DH / KK Người lập (`nguoi_tao`) · Người nhận / dùng (trống) · Quản lý / chủ quán (`nguoi_duyet`); PX Người lấy hàng · Người pha (trống) · Quản lý (`nguoi_duyet`).
-- Khổ: A5 mỗi liên một tờ (ngắt trang). A4 1 liên: một liên giãn theo khổ. A4 ≥ 2 liên: lớp `doi` — mỗi liên cao nửa trang, liên chẵn có đường cắt ở trên và ngắt
-  trang sau → phiếu ngắn 2 liên chung một tờ; liên dài tự sang tờ mới (`break-inside: avoid`).
+- Khổ: A5 mỗi liên một tờ (ngắt trang). A4: mỗi liên một tờ, giãn theo khổ. (Bản đầu có lớp `doi` ghép hai liên một tờ A4 — BỎ theo chủ quán chốt thêm
+  23.12 21:10, phiếu việc commit cea56a90.)
 
 ## Phần 2 · Giá phiếu nhận (máy chủ)
 
 **A (chọn).** `server/kho/duLieu.js` docPhieuNhap: CHỈ phiếu PN thêm `thanh_tien` mỗi dòng = `tongTien([{ so_luong: luong, don_gia }])` (dùng lại hàm làm tròn
-đồng có sẵn), `don_vi_gia` (đơn vị lưu), và `phieu.tong_tien` = Σ thành tiền đã làm tròn (cũng qua `tongTien`, thiếu giá một dòng → null) — tổng trên giấy luôn
-bằng cộng các dòng. `tinh.js` KHOA_GIA thêm `thanh_tien`, `tong_tien` → nhân viên bị gỡ bằng `boGia` như mọi khoá giá. ~6 dòng.
+đồng có sẵn), `don_vi_gia` (đơn vị lưu), và `phieu.tong_thanh_tien` = Σ thành tiền đã làm tròn (cũng qua `tongTien`, thiếu giá một dòng → null) — tổng trên giấy luôn
+bằng cộng các dòng. `tinh.js` KHOA_GIA thêm `thanh_tien`, `tong_thanh_tien` (vòng sửa 1: + `don_vi_gia`) → nhân viên bị gỡ bằng `boGia` như mọi khoá giá. ~6 dòng.
 
 **B.** Màn tự nhân `don_gia × luong`. Ít hơn 4 dòng nhưng trái LUAT §2 (quy tắc tiền ở máy chủ) và phải tự làm tròn ở màn. Không chọn.
 
@@ -43,11 +43,11 @@ bằng cộng các dòng. `tinh.js` KHOA_GIA thêm `thanh_tien`, `tong_tien` →
 | bảng đủ cột | V2 (PN/PS: # · Nguyên liệu · Lô · Hạn dùng · Số lượng; DH có ☐, không cột lô/hạn rỗng; PX A/B/C) |
 | PN đơn giá / thành tiền / tổng ĐÚNG số máy chủ | S1–S3 (máy chủ thật: số tính tay, có dòng làm tròn 0,0015 × 333.333 = 500), V3 (vẽ đúng số đó) |
 | PS / PX / DH / KK không chữ giá | V4 (dữ liệu của QUẢN LÝ — có don_gia / gia_von / tong_uoc_tinh — vẫn không "giá", không "…đ") |
-| người không xem được giá không in giá PN | S4 (nhân viên: không `thanh_tien` / `tong_tien`), V5 (vẽ phản hồi nhân viên: không cột giá) |
+| người không xem được giá không in giá PN | S4 (nhân viên: không `thanh_tien` / `tong_thanh_tien` / `don_gia` / `don_vi_gia`), V5 (vẽ phản hồi nhân viên: không cột giá) |
 | tên người lập / duyệt dưới ô ký | V6 (đủ 3 bộ vai; ô chưa biết để trống) |
 | 2 liên → 2 nhãn | V7 (1 liên không nhãn; 2 liên đúng 2 nhãn; 3 liên 3 khối) |
 | "IN LẠI · LẦN n" còn | V8 (lần 3 → có ở mọi liên; lần 1 → không) — ngay trên / dưới ngưỡng 2 |
-| khổ A5 / A4 (1B) | V9 (a5; a4 1 liên không `doi`; a4 2 liên `doi`) + C1 (CSS: ngắt trang, thead lặp, dòng không cắt) |
+| khổ A5 / A4 (1B) | V9 (lớp đúng khổ ở 1 / 2 / 3 liên, không ghép) + C3, C4 (CSS: mỗi liên một tờ, thead lặp, dòng không cắt, A4 giãn) |
 | tờ in vẽ lúc in, không trang thừa | C2 (portal + kiểu ẩn phần khác chèn cùng @page) |
 | đột biến bỏ cột / in giá ở PS / mất tên ô ký BẮT | dot_bien.py |
 
@@ -73,3 +73,11 @@ bảng chốt KiemKe giữ luật CSS cũ (C3), DH `tong_uoc_tinh` giữ nguyên
    thiếu giá → vẫn có cột giá, dòng đó "—", Tổng "—" (điều kiện cột giá = máy chủ CÓ gửi khoá tổng, kể cả null).
 4. Đường song song: đổi tên khoá tổng thành `tong_thanh_tien` (không trùng `tong_tien` của hao hụt — haoHut.js). Lô số gắn ở `traPhieu` → bài thử đi qua route thật.
    `TEN_LOAI` không đổi (PX dùng hằng riêng) → `HopDuyet.jsx` TEN_PHIEU không lệch.
+
+## Vòng sửa 1 (sau soát độc lập lần 1 — KHÔNG ĐẠT)
+- Chữ in xám / đỏ: luật in chung `client/src/index.css` (@media print: `td, th` xám, `b` đỏ sẫm, `h4` đỏ) gắn thẳng thẻ, đè màu đen của khung → `.kho-to-in *` đen (C8).
+- Hạn thành phẩm mất giờ: hạn = giờ làm + N ngày (`duLieu.hanLo`), máy so tới giây → thành phẩm (dòng có `san_pham_id`, phần B phiếu xuất) in "HH:MM dd/mm/yyyy";
+  nguyên liệu giữ ngày như mẫu chủ quán duyệt (V2f).
+- Lô phiếu xuất (phiếu "chỉ cần tên, lô, lượng"): `docPhieu` PX gắn `lo` (lô đã trừ) vào dòng Tổng, `traPhieu` gắn số lô bằng `ganSoLo` có sẵn; bảng A thêm cột Lô
+  khi có (S6, V2g). Trước duyệt chưa trừ lô → không cột Lô.
+- Nhân viên không nhận `don_vi_gia` (S4). Bỏ code chết `.kho-in-a5/.kho-in-a4` + sửa ca KHOIN1 "B cỡ chữ" theo tờ mới. Sửa chú thích còn ý cũ.
