@@ -24,6 +24,7 @@ BAI1, BAI2, NHANH, DAY = 'BAI1', 'BAI2', 'NHANH', 'DAY'
 LENH = {BAI1: ['cong_cu/thu_KHOPTIEN1.js'], BAI2: ['cong_cu/thu_KHOPTIEN2.js'], NHANH: ['cong_cu/khop/chay.js'], DAY: ['cong_cu/khop/chay.js', '--so', '500', '--hat', '7']}
 HAN = {BAI1: 300, BAI2: 300, NHANH: 600, DAY: 3000}
 DS, SO, DN = 'cong_cu/khop/danh_sach_trang.js', 'cong_cu/khop/so.js', 'cong_cu/khop/doc_noi.js'
+BN = 'cong_cu/khop/bang_noi.js'   # các bảng nơi — tách khỏi bộ máy danh_sach_trang.js ở vòng sửa 2
 O, HD, DA, DH, QH, IX = 'server/routes/orders.js', 'server/routes/hoaDon.js', 'server/utils/donApp.js', 'server/utils/dongHoaDon.js', 'client/src/utils/hoaDon.js', 'server/index.js'
 TT, MK, NM = 'server/routes/thanh-toan.js', 'server/utils/manKhach.js', 'server/routes/kh/nhapMaBill.js'
 
@@ -79,13 +80,13 @@ DOT_BIEN = [
   ('BV-TRANG-TAT', [(DS, '      if (!(ls.every((l) => l.v === null) && coLuatCon(bang, duong, tv))) hong.push(', '      if (false) hong.push(', 1)], r'✗ W1 ', BAI2),
   ('VS-TRANG-MANG-BO-PHAN-BIET', [(DS, '} else if (pb) { seg = `[${pb}=${el?.[pb]}]`; bk = pb; }', '} else if (pb) { bk = pb; }', 1)], r'✗ W4 ', BAI2),
   ('VS-TRANG-CHO-KHONG-SO', [(DS, '      for (const l of ls) if (!rong(l.v)) hong.push(', '      for (const l of ls) if (false) hong.push(', 1)], r'✗ W5 ', BAI2),
-  ('VS-TRANG-GOP-TRUONG-CUNG-NGHIA', [(DS, "discount: 'giam_tong_cu', ", "discount: bo('nội bộ (Q3)'), ", 1)], r'✗ W6 ', BAI2),
-  ('VS-TRANG-HAM-BO-TRUONG', [(DS, "gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.gg) * x.sl)",
+  ('VS-TRANG-GOP-TRUONG-CUNG-NGHIA', [(BN, "discount: 'giam_tong_cu', ", "discount: bo('nội bộ (Q3)'), ", 1)], r'✗ W6 ', BAI2),
+  ('VS-TRANG-HAM-BO-TRUONG', [(BN, "gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.gg) * x.sl)",
    "gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => x.gg * x.sl)", 1)], r'✗ W10 .*hoá đơn máy chủ hoa_don\.mon\[\]\.gia_hang', BAI2),
   # lỗi chính mình gây rồi sửa (S042 tầng đầy đủ): ghép cột theo THỨ TỰ thay vì theo phần tử — đột biến đưa đúng lỗi cũ trở lại (K3 TACH-GL)
-  ('VS-GHEP-THEO-THU-TU', [(DS, "(g) => cong(phanTu(g, { u: d[0], f: d[1], t: d[2], q: d[3] }).map((x) => Number(x.f || x.t || x.u) * x.q))",
+  ('VS-GHEP-THEO-THU-TU', [(BN, "(g) => cong(phanTu(g, { u: d[0], f: d[1], t: d[2], q: d[3] }).map((x) => Number(x.f || x.t || x.u) * x.q))",
    "(g) => { const [u, f, t, q] = d.map(g); return cong(q.map((sl, i) => Number(f[i] || t[i] || u[i]) * sl)); }", 1)], r'✗ W13 ', BAI2),
-  ('VS-TRANG-BO-LY-DO-LA', [(DS, '  if (!LY_DO.includes(ly)) throw', '  if (false) throw', 1)], r'✗ W11 bo\("tiện thì bỏ"\)', BAI2),
+  ('VS-TRANG-BO-LY-DO-LA', [(BN, '  if (!LY_DO.includes(ly)) throw', '  if (false) throw', 1)], r'✗ W11 bo\("tiện thì bỏ"\)', BAI2),
   ('VS-KHAI-BAO-TEN-LA', [(SO, '  if (!TEN[k] || (dk && !TEN[dk] && !DK.includes(dk))) throw', '  if (false) throw', 1)], r'✗ W3 canCo', BAI2),
   ('BV-SO-MONG-BO-HONG', [(SO, "  hong.unshift(...(noi._hong || []).map((h) => `✗ ${nhan} · ${h}`));", '', 1)], r'✗ W12 ', BAI2),
   # ── vòng sửa 1 (soát lần 1) ──
@@ -102,15 +103,27 @@ DOT_BIEN = [
   ('VS-CAM-ON-BO-SO-TIEN-0', [(MK, '  const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };',
    '  const c = { ...(tienMatThu(p) ? { so_tien: tienMatThu(p) } : {}), tru_tai_khoan: p.giu_vi + p.giu_vi_me };', 1)],
    r'· Thiếu số · màn khách cảm ơn: Tiền mặt thu', NHANH),
+  # vế CK của cùng phép (soát lần 2, đột biến M1 của người soát): màn cảm ơn bỏ so_tien ở phiên chuyển khoản → "Thiếu số … Chuyển khoản"
+  ('VS-CAM-ON-BO-SO-TIEN-CK', [(MK, '  const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };',
+   "  const c = { ...(p.cach === 'tien_mat' || p.cach === 'tai_khoan' ? { so_tien: tienMatThu(p) } : {}), tru_tai_khoan: p.giu_vi + p.giu_vi_me };", 1)],
+   r'· Thiếu số · màn khách cảm ơn: Chuyển khoản', NHANH),
+  # điều kiện ở bộ kiểm: tra_ck luôn 0 (M8 của người soát) → W9 đỏ
+  ('VS-TRA-CK-LUON-0', [(SO, '  m.tra_ck = ngu.cach_man && !m.tra_tm ? 1 : 0;', '  m.tra_ck = 0;', 1)], r'✗ W9 cách trả ', BAI2),
+  ('VS-TRA-TM-LUON-0', [(SO, '  m.tra_tm = laTraTm(ngu.cach_man) ? 1 : 0;', '  m.tra_tm = 0;', 1)], r'✗ W9 cách trả ', BAI2),
+  # D31 lần gửi thứ hai (200, trung) quét bằng bảng đặt đơn (soát lần 2): số trả lại lệch ở riêng câu "trung" → bắt ở nơi gửi lại
+  ('VS-APP-GUI-LAI-LECH', [(DA, 'tong: p.tong, giu_vi: p.giu_vi, con_lai: p.con_lai,', 'tong: trung ? p.tong + 1000 : p.tong, giu_vi: p.giu_vi, con_lai: p.con_lai,', 1)],
+   r'✗ D31 .*· đặt đơn App \(gửi lại\) ', NHANH),
   # hệ số mã bill so với số bộ kiểm tự cài (soát lần 1: xếp nhầm "đầu vào bộ kiểm")
   ('VS-MA-BILL-HE-SO', [(NM, 'he_so: Number(kq.he_so) || 1,', 'he_so: (Number(kq.he_so) || 1) + 1,', 1)], r'· Hệ số nhân điểm mã bill \(lần đầu\) · trả lời nhập mã bill', NHANH),
   # đổi một trường ĐANG SO sang bo(...) — ví dụ của người soát lần 1 (trước W15: bài xanh)
-  ('VS-DOC-THANH-BO', [(DS, "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', 'vi_sau_tk'],", "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', MA],", 1)],
+  ('VS-DOC-THANH-BO', [(BN, "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', 'vi_sau_tk'],", "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', MA],", 1)],
    r'✗ W15 ', BAI2),
+  # đổi một trường bắt buộc sang "?" (M7 của người soát lần 2 — W15 cũ chỉ đếm phép so → SỐNG)
+  ('VS-BAT-BUOC-THANH-HOI', [(BN, "['balance_after', 'vi_sau_tk'],", "['balance_after', 'vi_sau_tk?'],", 1)], r'✗ W15 ', BAI2),
   ('VS-DOC-KHONG-QUET-THO', [(DN, "    doc('đơn đã ghi', await goi('chu', 'GET', `/orders/${kq.id}`));", "    doc('đơn đã ghi', { total: (await goi('chu', 'GET', `/orders/${kq.id}`)).total });", 1)],
    r'· Thiếu số · đơn đã ghi', NHANH),
   # ── K5: luồng hợp lệ có thật đi qua — gỡ vế "?" / null = 0 thì phải ĐỎ ──
-  ('VS-K5-HOI-THANH-BAT-BUOC', [(DS, "theo('hoa_don.ma_nhan_diem.', [['diem', 'diem_ma?']", "theo('hoa_don.ma_nhan_diem.', [['diem', 'diem_ma']", 1)],
+  ('VS-K5-HOI-THANH-BAT-BUOC', [(BN, "theo('hoa_don.ma_nhan_diem.', [['diem', 'diem_ma?']", "theo('hoa_don.ma_nhan_diem.', [['diem', 'diem_ma']", 1)],
    r'D03 quầy · Thiếu số · hoá đơn máy chủ: .*Điểm hứa', NHANH),
   ('VS-K5-NULL-KHONG-LA-0', [(DS, '  if (typeof b === \'number\' || (b === null && typeof a === \'number\')) return Number(b ?? 0) - Number(a ?? 0);',
    '  if (typeof b === \'number\' || (b === null && typeof a === \'number\')) return a == null ? NaN : Number(b ?? 0) - Number(a);', 1)], r'✗ K5 hiệu báo cáo', BAI2),
@@ -118,8 +131,8 @@ DOT_BIEN = [
 
 
 def hoi_quy():
-  """103 đột biến KHOP-TIEN-1 trên code 2a: nhóm BAI → BAI1; chỉ khai lại neo / mẫu ở chỗ 2a dời code (diemTo sang danh_sach_trang.js; nơi nhập mã đổi tên)."""
-  doi_file = {'VS-DIEM-TO-BO-MUC': (DN, DS)}
+  """103 đột biến KHOP-TIEN-1 trên code 2a: nhóm BAI → BAI1; chỉ khai lại neo / mẫu ở chỗ 2a dời code (diemTo sang bang_noi.js; nơi nhập mã đổi tên)."""
+  doi_file = {'VS-DIEM-TO-BO-MUC': (DN, BN)}
   # mẫu đổi vì 2a đọc lại cùng số dưới tên / câu mới — vẫn neo ĐÚNG nơi + đại lượng bị đột biến (bảng lý do ở trang_thai.md "Hồi quy"):
   #   nơi nhập mã đổi tên; nơi luôn có mặt khi có câu trả lời (khối rỗng → "Thiếu số" thay "Thiếu nơi"); dòng tờ in / bill bị bỏ → ham không có lá
   #   → "Thiếu số" thay số 0; ô "Số dư ví sau đơn" của tờ in giờ so thẳng (vi_sau_le) thay vì quy về "Ví đổi"
