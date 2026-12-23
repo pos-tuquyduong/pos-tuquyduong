@@ -693,9 +693,9 @@ async function main() {
       .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaDongDaTra)', tho.every(([, n]) => n === 0), J(tho));
     const bb = doc('cong_cu', 'gia_lap', 'bat_bien.js').replace(/\/\/.*$/gm, '');
-    k('L7 (K4) trọng tài bat_bien.js: giá dòng (đền nhân điểm) đọc giá chương trình — gia_ct giữ 0 của món miễn (không NULLIF), sau flash / hạng, trước giá gốc',
-      /COALESCE\(NULLIF\(i\.flash_unit_price, 0\), NULLIF\(i\.tier_unit_price, 0\), i\.gia_ct, i\.unit_price, 0\)/.test(bb)
-      && !/NULLIF\(i\.tier_unit_price, 0\), i\.unit_price/.test(bb), (bb.match(/const giaDong = .*/) || [''])[0]);
+    k('L7 (K4) trọng tài bat_bien.js: giá dòng (đền nhân điểm) đọc giá chương trình khi kho có cột — gia_ct giữ 0 của món miễn (không NULLIF), sau flash / hạng, trước giá gốc',
+      /COALESCE\(NULLIF\(i\.flash_unit_price, 0\), NULLIF\(i\.tier_unit_price, 0\), \$\{so\(ctMon\.gc\) \? 'i\.gia_ct, ' : ''\}i\.unit_price, 0\)/.test(bb)
+      && /SUM\(name = 'pos_order_items' AND sql LIKE '%gia_ct%'\) AS gc/.test(bb), (bb.match(/const giaDong = .*/) || [''])[0]);   // kho tay chưa có cột → bỏ (thu_gia_lap)
   });
 
   noiLai();
