@@ -547,13 +547,17 @@ async function main() {
     const maCua = async (o) => (await mot('SELECT code FROM pos_signup_codes WHERE order_id = ? ORDER BY id LIMIT 1', [o?.id ?? -1]))?.code;
     const d1 = await ban([mon(A), mon(B), mon(C)], theoCt(pc.id));
     const d2 = await ban([mon(A), mon(B), mon(C)], theoCt(pc.id));
+    await datCaiDat('nhandiem_enabled', 1);   // cửa quầy chỉ chạy khi bật — tắt thì "0 điểm" là xanh oan (K3)
+    const d0 = await ban([mon(C)], {});
+    const nd0 = await goi('POST', '/pos/signup-codes/nhan-diem', { code: await maCua(d0.order), phone: sdtMoi() });
     const nd = await goi('POST', '/pos/signup-codes/nhan-diem', { code: await maCua(d1.order), phone: sdtMoi() });
     const sK = sdtMoi();
     const idK = Number((await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sK, 'Khách App ' + sK, getNow()])).lastInsertRowid);
     const nk = await goi('POST', '/kh/nhap-ma-bill', { ma: await maCua(d2.order) }, kyTokenKhach(idK));
-    k('P13 (D) đơn chương trình tắt điểm 32.500, vãng lai: mã bill ở quầy và ở App → 0 điểm, không dòng điểm nào', !!(await maCua(d1.order)) && !!(await maCua(d2.order))
-      && !(Number(nd.diem_cong) > 0) && !(Number(nk.diem) > 0) && await diemDon(d1.order) === 0 && await diemDon(d2.order) === 0,
-      `${moTa(nd)} ${nd.diem_cong} · ${moTa(nk)} ${nk.diem}`);
+    await datCaiDat('nhandiem_enabled', 0);
+    k('P13 (D) đơn chương trình tắt điểm 32.500, vãng lai: mã bill ở quầy và ở App → 400 DON_KHONG_DU_DIEM, không dòng điểm nào; đối chứng đơn thường C nhập mã ở quầy → có điểm',
+      nd0.status === 200 && Number(nd0.diem_cong) > 0 && nd.code === 'DON_KHONG_DU_DIEM' && nk.code === 'DON_KHONG_DU_DIEM'
+      && await diemDon(d1.order) === 0 && await diemDon(d2.order) === 0, `thường ${moTa(nd0)} ${nd0.diem_cong} · ${moTa(nd)} · ${moTa(nk)}`);
 
     // G3 (Q4) bước 102 trên dữ liệu cũ — gọi THẲNG chay() trên kho phụ (bộ chạy bỏ qua bước đã ghi)
     const { DatabaseSync } = require('node:sqlite');
