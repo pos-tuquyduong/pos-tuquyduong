@@ -29,7 +29,7 @@ DOT_BIEN = [
   ('BV-C1-DOT', [(UD, 'g - giamPhanTram(g, d.dot_pt) : null;', 'Math.round(g * (1 - d.dot_pt / 100)) : null;', 1)], r'✗ A5 '),
   ('BV-C1-GV', [(GH, 'muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) :', 'muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) :', 1)], r'✗ A7 '),
   ('VS-P4-TIENDONG', [(GH, 'Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity)',
-                       'Number(d.unit_price || 0) * Number(d.quantity)', 1)], r'✗ B3 '),
+                       'Number(d.unit_price || 0) * Number(d.quantity)', 1)], r'✗ B3b '),
   # ── C1 bản xem trước quầy ──
   ('BV-C1-QUAY', [(TINH, 'const gh = h ? g - giamPhanTram(g, h) : g;', 'const gh = h ? Math.round(g * (1 - h / 100)) : g;', 1)], r'✗ A10 '),
   ('BV-C1-QUAY-GV', [(GVQ, 'muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) :', 'muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) :', 1)], r'✗ A10 '),
@@ -53,9 +53,10 @@ DOT_BIEN = [
   ('BV-P10-HANG', [(OR, 'getMembershipStatus(query, queryOne, () => String(phien?.taoLuc || getNow()), phone)', 'getMembershipStatus(query, queryOne, getNow, phone)', 1)], r'✗ F1 '),
   # ── C5 điểm dự kiến trừ quà (orders.js + quaChaoMung.js quaSeTru) ──
   ('BV-C5-QUA', [(OR, ', qua_amount: await quaSeTru(phone, total, { khongQua: khongQuaDon }) }', ' }', 1)], r'✗ G1 '),
-  ('VS-C5-QUA-HET-HAN', [(QC, '  const qua = await quaCuaKhach(phone, luc);',
-                          "  const w = await queryOne('SELECT qua FROM pos_wallets WHERE phone = ?', [phone]);\n  const qua = Number(w?.qua) > 0 ? { so_tien: Number(w.qua) } : null;", 1)],
-   r'✗ G3 '),
+  # VS-C5-QUA-HET-HAN (kế hoạch) là đột biến TƯƠNG ĐƯƠNG: khaDungVi cũng bớt quà hết hạn khỏi số khả dụng → min(khả dụng, tổng) = 0, kết quả không đổi.
+  # Thay bằng cách vá sai quan sát được: bỏ giới hạn số dư ví khả dụng (quà trừ tới hết tổng đơn dù ví không đủ).
+  ('VS-C5-BO-KHA-DUNG', [(QC, 'quaKhiTru(qua.so_tien, Math.min(Math.max(0, await khaDungVi({ queryOne }, phone, { luc })), tong))', 'quaKhiTru(qua.so_tien, tong)', 1)],
+   r'✗ G2 '),
 ]
 
 
