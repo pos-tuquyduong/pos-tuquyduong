@@ -192,6 +192,12 @@ async function main() {
         tienDong({ unit_price: 40000, quantity: 2 })];
     k('B3b tienDong: hạng 35.572 × 3 = 106.716 · Giờ vàng 32.512 × 2 = 65.024 (thắng giá hạng) · không giảm 40.000 × 2 = 80.000', J(tdB) === J([106716, 65024, 80000]), J(tdB));
     const ctB = oB.id ? await thu(() => donApp.chiTietDon(sB, oB.code)) : {};
+    const oHai = Number((await donTay({ created_at: '2027-03-05T09:00:00', total: 72512, cash_amount: 72512 })).lastInsertRowid);
+    await them('pos_order_items', { order_id: oHai, product_id: A.id, product_name: 'A', quantity: 1, unit_price: 38250, flash_unit_price: 32512, total_price: 38250 });
+    await them('pos_order_items', { order_id: oHai, product_id: B.id, product_name: 'B', quantity: 1, unit_price: 40000, total_price: 40000 });
+    const trHai = await thu(() => tienDaTraTheoDong(db, await mot('SELECT * FROM pos_orders WHERE id = ?', [oHai])));
+    k('B3c tiền đã trả theo dòng, đơn HAI dòng (A Giờ vàng 32.512 + B 40.000 = 72.512): A 32.512 · B 40.000 (chia theo giá dòng tienDong, không theo giá gốc)',
+      J(Array.isArray(trHai) ? trHai.map((x) => x.da_tra) : trHai) === J([32512, 40000]), J(trHai));
     const mB = ctB?.mon?.[0];
     k('B4 P3 App chi tiết đơn đã trả: don_gia = giá GỐC 38.250, so_luong 3, thanh_tien 114.750 (don_gia × so_luong = thanh_tien)',
       mB?.don_gia === 38250 && mB?.so_luong === 3 && mB?.thanh_tien === 114750, J(mB ?? ctB));
@@ -295,6 +301,12 @@ async function main() {
     const l5 = await thu(() => donThu.lietKe({ sdt: [S4] }));
     k('E6 (K5) đơn 30.000đ tiền mặt thường → giữ "Tiền mặt của đơn rơi vào két ngày 2027-02-10"',
       (l5.giu_lai?.don || []).some((d) => d.customer_phone === S4 && /két ngày 2027-02-10/.test(d.ly_do)), J(l5.giu_lai ?? l5));
+    const S5 = await khachMoi(null);
+    await donTay({ created_at: '2027-02-05T12:00:00', total: 30000, cash_amount: 30000, customer_phone: S5, status: 'cancelled', cancelled_at: '2027-02-06T09:00:00' });
+    const l8 = await thu(() => donThu.lietKe({ sdt: [S5] }));
+    k('E8 (K5) đơn 30.000đ tiền mặt HUỶ kiểu cũ (trả tận tay) trong cùng kỳ két 10.02: +30.000 − 30.000 = 0 → KHÔNG giữ vì két (khoản trả ra mang dấu âm)',
+      Array.isArray(l8.don) && l8.don.some((d) => d.customer_phone === S5) && !(l8.giu_lai?.don || []).some((d) => d.customer_phone === S5 && /két/.test(d.ly_do)),
+      J(l8.giu_lai ?? l8));
     // Bảng tình huống "gói nạp tiền mặt rồi đánh dấu đơn thử": đánh dấu đơn thử = CHÍNH hàm huỷ (thu: true) → đơn nạp bị chặn TRƯỚC mọi câu ghi,
     // nên két chỉ còn đường dọn dữ liệu thử (E1). Khoá câu chặn đó (đã có từ NAP-1 — ca phải KHÔNG đổi).
     const huyNap = await thu(() => require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich(db,
@@ -350,7 +362,7 @@ async function main() {
     luc('10:00');
 
     // ═════════ [G] C5 điểm dự kiến trừ sẵn phần quà chào mừng ═════════
-    muc('[G] C5 điểm dự kiến (tinh-thu: màn khách, App giỏ / báo giá) = điểm cộng thật — trừ phần quà sẽ trả');
+    muc('[G] C5 điểm dự kiến (tinh-thu — trường diem_du_kien; nơi hiện: App giỏ / báo giá, màn khách / quầy không hiện) = điểm cộng thật — trừ phần quà sẽ trả');
     const viQua = async (vi, qua, han) => { const s = await khachMoi(null); await them('pos_wallets', { phone: s, balance: vi, qua, qua_het_han: han }); return s; };
     const g1s = await viQua(20000, 20000, '2099-01-01T00:00:00');
     const gq1 = await tinh({ customer_phone: g1s, items: [dong(D)] });
@@ -423,6 +435,34 @@ async function main() {
     k('H4 P10 đường App: đặt QR 14:58 lúc hạng 7 % còn (hết 15:00), tiền về 15:02 → đơn 37.200 = báo giá, có giảm hạng 2.800 (không thành phiên lỗi)',
       Number(h4.bg.body?.tong) === 37200 && Number(h4.o?.total) === 37200 && Number(h4.o?.tier_discount) === 2800,
       `${J(h4.bg.body?.tong)} ${J(h4.o?.total ?? h4.c?.body ?? h4.dv?.body ?? h4.dv)}`);
+    // LUAT §9.4 — phiên QR tạo TRƯỚC khi triển khai (tổng tính theo công thức cũ), chốt SAU. Dựng bằng cách ghi lại tổng cũ vào dòng phiên.
+    // F7 (K5): lệch ≤ 1đ → cổng orders.js chấp nhận → đơn ghi số MỚI. F6: lệch 2đ → bị từ chối, phiên 'loi', KHÔNG đơn (tiền về sau đó: thanh-toan.js
+    // xuLyTienVe đưa vào ví khách / "chưa khớp" — đường có sẵn); ghi lại hành vi thật, cách xử lý chờ chủ quán (trang_thai ## Câu hỏi).
+    const phienCu = async (don, tongCu) => {
+      luc('10:00');
+      const p = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don }, 'thu_st'));
+      const id = p.body?.phien?.id;
+      if (!id) return { p };
+      const moi = Number((await mot('SELECT tong FROM pos_phien_thanh_toan WHERE id = ?', [id]))?.tong);
+      await db.run('UPDATE pos_phien_thanh_toan SET tong = ?, con_lai = con_lai + ? WHERE id = ?', [tongCu, tongCu - moi, id]);
+      luc('10:02');
+      imLang();
+      const c = await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [id]), 'tien_mat', { khachDua: 200000, nguoi: 'thu_st' }));
+      noiLai();
+      const tt = (await mot('SELECT trang_thai, order_id FROM pos_phien_thanh_toan WHERE id = ?', [id])) || {};
+      const o = c.body?.order?.id ? await mot('SELECT * FROM pos_orders WHERE id = ?', [c.body.order.id]) : null;
+      return { moi, c, tt, o };
+    };
+    const sCu = await khachMoi('2099-12-31T23:59:59');
+    const f7 = await phienCu({ customer_phone: sCu, customer_name: 'Khách ST cũ', items: [dong(A, 3)] }, 106717);   // công thức cũ (giảm hạng theo dòng): 114.750 − 8.033
+    k('F7 (K5) phiên tạo trước nâng cấp 3 ly hạng 7 %: tổng cũ 106.717, mới 106.716 (lệch 1đ) → chốt ĐƯỢC, đơn 106.716, phiên da_thu',
+      f7.moi === 106716 && Number(f7.o?.total) === 106716 && f7.tt.trang_thai === 'da_thu', `${f7.moi} ${J(f7.o?.total ?? f7.c?.body ?? f7.p)} ${f7.tt.trang_thai}`);
+    for (const [key, v] of [['flash_enabled', 'true'], ['flash_percent', '15']]) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, v]);
+    const f6 = await phienCu({ items: [dong(A, 2)] }, 65026);   // công thức cũ (làm tròn GIÁ Giờ vàng): 32.513 × 2
+    const soDonF6 = f6.tt.order_id;
+    k('F6 (hành vi thật, chờ chủ quán) phiên tạo trước nâng cấp 2 ly Giờ vàng 15 %: tổng cũ 65.026, mới 65.024 (lệch 2đ) → chốt bị TỪ CHỐI 400, phiên "loi", KHÔNG có đơn',
+      f6.moi === 65024 && f6.c?.status === 400 && f6.tt.trang_thai === 'loi' && soDonF6 == null, `${f6.moi} ${f6.c?.status} ${f6.tt.trang_thai} ${soDonF6} ${J(f6.c?.body ?? f6.p)}`);
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('flash_enabled', 'false')");
     luc('10:00');
   } finally {
     datGio(null);
