@@ -176,7 +176,8 @@ async function main() {
   k('B nút in dựng từ thuTuNutIn(khổ mặc định) — khổ mặc định đứng đầu, không viết cứng nút', /thuTuNutIn\(/.test(xem) && !/inRa\('(a4|a5|80mm|k80)'\)/.test(xem));
   k('B mọi nút in gọi cùng một hàm inRa (cùng đường ghi đếm lần in rồi mới in)', /inRa\(\s*\w+\s*\)/.test(xem) && /api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)/.test(xem));
   k('B nút khổ mặc định được tô nổi (btn-primary), các nút khác btn-outline', /btn-primary|btn-outline/.test(xem) && /i === 0 \? 'btn-primary' : 'btn-outline'|=== macDinh \? 'btn-primary' : 'btn-outline'|khoMacDinh \? 'btn-primary' : 'btn-outline'/.test(xem));
-  k('B số bản: khối in được dựng đúng `ban` lần khi in (không in 1 tờ rồi nhắc người dùng bấm lại)', /Array\.from\(\{\s*length:\s*kho\s*\?\s*\w+\.ban\s*:\s*1\s*\}/.test(xem));
+  // KHO-IN-2 (chủ quán 23.12, LUAT §6.8): giấy do ToInPhieu vẽ — `ban` liên, số liên lấy từ Cài đặt (mac.ban) khi in
+  k('B số bản: khối in được dựng đúng `ban` lần khi in (không in 1 tờ rồi nhắc người dùng bấm lại)', /Array\.from\(\{ length: ban \}/.test(xem) && /<ToInPhieu [^>]*ban=\{mac\.ban\}/.test(xem));
   k('B tờ in thêm vẫn mang chữ "IN LẠI · LẦN n" (luật 4) ở MỌI bản', /IN LẠI · LẦN \{p\.so_lan_in\}/.test(xem));
   k('B lệnh in vẫn: ghi đếm lần in (POST /in) TRƯỚC khi mở hộp in; máy in lỗi không đụng sổ (luật 2, 5)', /if \(await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\) setKho\(/.test(xem));
   const css = doc('client/src/pages/Kho/inPhieuKho.css');
@@ -229,7 +230,7 @@ async function main() {
   k("D2 hoá đơn 2 tờ HD-1 vẫn vẽ bằng HoaDonTo, tờ in lại giữ size={paperSize}", /export function HoaDonTo/.test(ipv) && /<HoaDonTo\b/.test(ip) && /size=\{paperSize\}/.test(ip));
   k('D3 InPhieu.jsx (tem, phiếu pha chế) giữ KHO_GIAY a5 · a4 và taiLieuIn như cũ', /KHO_GIAY\s*=\s*\{[^}]*a5[^}]*a4/.test(inpPhieu) && /export function taiLieuIn/.test(inpPhieu) && /export function inQuaIframe/.test(inpPhieu));
   k('D4 nội dung phiếu kho không đổi: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả, chữ ký "Người lập"/"Người lấy hàng"', /A · Tổng cần lấy/.test(xemTho) && /B · Định lượng từng công thức/.test(xemTho) && /C · Kết quả/.test(xemTho)
-    && /Người lấy hàng: ________ · Người pha: ________/.test(xemTho) && /Người lập: ________ · Người nhận \/ duyệt: ________/.test(xemTho));
+    && /PX: \[\['Người lấy hàng'\], \['Người pha'\], \['Quản lý', 'nguoi_duyet'\]\]/.test(xemTho) && /chung: \[\['Người lập', 'nguoi_tao'\]/.test(xemTho));   // KHO-IN-2: ô ký có tên in sẵn
   k('D4 màn xem phiếu vẫn là nơi DUY NHẤT gọi `/in` (đếm lần in) — khối cài đặt mới KHÔNG gọi', !/\/in`|\/in'/.test(cd) && /\/in`/.test(xem));
   k("D5 chưa có cài đặt → nút đầu là 'In A5' (mặc định mới 01.11)", bang(goi('thuTuNutIn', goi('docInPhieuKho', {}, 'PX')?.kho), ['a5', 'a4']));
 

@@ -142,7 +142,8 @@ async function main() {
     for (const d of emojiTrongMa(src)) emojiKho.push(`${f[2]}: ${d}`);
   }
   k('A4a không emoji / ký hiệu ✓ ✕ ⚠ ☐ trong mã của Kho/* (trừ ô ☐ khối in)', emojiKho.length === 0, `${emojiKho.length} dòng, vd: ${emojiKho.slice(0, 3).join(' ‖ ')}`);
-  k('A4b ô ☐ của khối IN phiếu kho (XemPhieu.jsx) GIỮ NGUYÊN đúng 2 ô — tờ in không đổi', o === 2, `${o} ô`);
+  // KHO-IN-2 (chủ quán 23.12, LUAT §6.8): 2 ô của màn xem phiếu + 1 ô dùng chung của bảng in (O_TICK — DH / PX A)
+  k('A4b ô ☐ của phiếu kho (XemPhieu.jsx) đúng 3 chỗ: 2 ở màn xem, 1 ở bảng in', o === 3, `${o} ô`);
 
   // ═══ B · khung chung ═══
   muc('B · vai trò tiếng Việt, chip nhóm một hàng');
