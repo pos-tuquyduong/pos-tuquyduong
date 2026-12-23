@@ -227,10 +227,10 @@ async function main() {
   const s3c = await tt(q1);
   k('C3b khách KHÔNG hạng → hang_khach null (tên vẫn có) · khách lẻ (customer_name "Khách lẻ") → KHÔNG chào dù đang bật', s3b.chon_voucher?.ten_khach === 'Tên Bí Mật'
     && s3b.chon_voucher?.hang_khach == null && s3c.chon_voucher?.ten_khach == null, J([s3b.chon_voucher?.ten_khach, s3b.chon_voucher?.hang_khach, s3c.chon_voucher?.ten_khach]));
-  const sdtHet = await khach();   // hạng ĐÃ HẾT HẠN — tinhHang vẫn trả tier_name, chỉ isTierUsable chặn (người soát vòng 1)
+  const sdtHangHet = await khach();   // hạng ĐÃ HẾT HẠN — tinhHang vẫn trả tier_name, chỉ isTierUsable chặn (người soát vòng 1)
   if (hang) await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
-    VALUES (?, ?, ?, 0, NULL, '2020-01-01T00:00:00', '2020-02-01T00:00:00')`, [sdtHet, hang.id, hang.name]);
-  await baoGio(q1, coTK(sdtHet));
+    VALUES (?, ?, ?, 0, NULL, '2020-01-01T00:00:00', '2020-02-01T00:00:00')`, [sdtHangHet, hang.id, hang.name]);
+  await baoGio(q1, coTK(sdtHangHet));
   const s3d = await tt(q1);
   k('C3c khách có hạng ĐÃ HẾT HẠN → hang_khach null (không chào "hạng Vàng" cho thẻ hết hạn); tên vẫn có', !!hang && s3d.chon_voucher?.ten_khach === 'Tên Bí Mật'
     && s3d.chon_voucher?.hang_khach == null, J([s3d.chon_voucher?.ten_khach, s3d.chon_voucher?.hang_khach]));
