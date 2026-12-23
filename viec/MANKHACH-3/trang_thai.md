@@ -161,3 +161,151 @@ cần cho mục 1–4, 6–8 (đã rà theo kế hoạch: API màn khách / cài
 - `npm test -- --day-du` lần 1 sau vá: PASS 251 · FAIL 2 — cả hai do mã mới ở trang Cài đặt: thu_BAO1b A3 (file CaiDat còn tên `thongDiep` — bài cấm tên trạng
   thái báo lỗi kiểu cũ; biến của mình là ô cài đặt "thông điệp", không phải lỗ đó → đổi tên `loiNhan`) và thu_GIAODIEN5 E1a (màu dự phòng `#fff` trong
   `var(--…, #fff)` → dùng `var(--giay)`). Không sửa bài kiểm. Dựng lại dist; BAO1b 130/0 · GIAODIEN5 81/0 · MANKHACH3 59/0.
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, HEAD 9e497fd5) — báo cáo chép nguyên văn
+
+**KHÔNG ĐẠT**
+
+Tóm tắt bằng lời thường: phần máy chủ và đường tiền của việc này đúng. Mình chưa thấy chỗ nào lộ số điện thoại hay số dư. Bản dựng `client/dist` khớp với mã nguồn. Bài thử của việc chạy lại ra 59/59, bản mẫu 444/0. Nhưng còn 1 lỗi hiển thị trên màn khách, vài lỗ trong bài thử (3 đột biến tự viết lọt qua) và 3 mục nghiệm thu chưa xong (mục 13, 15, 16 bên dưới), nên chưa đạt.
+
+Mốc soát: HEAD `9e497fd5`. Trong lúc mình soát, phiên chính đã thêm `fdf908c9` và `9e497fd5` (đổi tên `thongDiep` → `loiNhan`, màu `var(--giay)`); mình đã soát lại trên HEAD mới. Cây làm việc đang có `trang_thai.md` sửa mà chưa commit.
+
+Những gì mình đã chạy lại:
+- `node cong_cu/thu_MANKHACH3.js` → 59 đạt · 0 hỏng (cả trước và sau 2 commit mới).
+- `bash ban_mau_pos/chay_thu.sh` → 444 · 0.
+- thu_MANKHACH1 → 53/0, thu_MANKHACH2b → 82/0.
+- thu_QUET2 → 40 · 3 hỏng (T5/T6/T6a — đỏ sẵn trên gốc, đã ghi Phát hiện).
+- Build lại `client/` ra thư mục nháp rồi so `diff -rq` với `client/dist` → KHỚP HẾT trên HEAD `9e497fd5`.
+- 4 đột biến tự viết, chạy bằng `ban_sao`/`chay` của `dot_bien.py`, chỉ trong thư mục tạm: 1 bị BẮT, 3 SỐNG (chi tiết ở mục 1).
+
+### LỖI TÌM ĐƯỢC
+
+1. **`client/src/pages/ManKhach/ManChonVoucher.jsx:55` — hai dòng "Tạm tính" khác số (K4).**
+   - Ở bố cục ngang, dòng tổng sau giảm có nhãn "Tạm tính". Cột trái (`DongMon`, dòng 20) đã có "Tạm tính" = tiền trước giảm.
+   - Khách có giảm hạng / đợt / mã sẽ thấy "Tạm tính 100.000đ … −10.000đ … Tạm tính 90.000đ".
+   - Demo bản 4 ghi "Tổng cộng" (`demo_ban4.html:254`); bố cục voucher ghi "Tạm tính sau giảm" (dòng 97).
+   - Bài thử không bắt được: đột biến `cv.tong → cv.tam_tinh` ở dòng 55 SỐNG, vì ca D1 không có giảm.
+2. **`cong_cu/thu_MANKHACH3.js:111` — dữ liệu thử nằm trong chú thích; tên ca B6 hứa điều bài không kiểm (K3).**
+   - Món topping `top_1` (gia_ban_rieng 0) bị dính vào chú thích `// khớp ô tìm …`.
+   - B6 ghi "bỏ … topping không bán riêng", nhưng không phần tử nào thử vế đó.
+   - Đột biến bỏ `(!p.la_topping || p.gia_ban_rieng > 0)` trong `locMonChon` (`manKhachDanhSach.js:64`) SỐNG.
+3. **`server/utils/manKhach.js:246-251` — điều kiện "hạng đang dùng được" của `hangKhach` không có ca nào khoá (K3).**
+   - `tinhHang` (`membershipStatus.js:68-73`) trả `tier_name` cả khi hạng đã hết hạn.
+   - Đột biến bỏ `isTierUsable(...)` SỐNG → màn khách có thể chào "hạng Vàng" cho thẻ hết hạn mà bài vẫn xanh.
+   - C3b chỉ thử khách chưa từng có hạng.
+4. **`client/src/pages/CaiDat/manKhachDanhSach.js:61-64` + `ManKhach.jsx` (`productsApi.list()`) — hai nguồn danh sách món khác nhau (K4 + K1).**
+   - Bảng chọn lấy `GET /products` = `layMenuQuay(undefined)`, tức MỌI nhóm (`products.js:47,57-58`).
+   - Máy chủ lọc gợi ý bằng `menuQuay()` = chỉ nhóm "hiện ở quầy" (`products.js:582`, `manKhach.js:144`).
+   - Hậu quả: món thuộc nhóm ẩn ở quầy chọn được, Cài đặt hiện như bình thường (không có dòng "sẽ không hiện"), nhưng màn khách không bao giờ hiện.
+   - Chú thích dòng 61 "cùng luật máy chủ layMenu" là sai.
+5. **`client/src/pages/CaiDat/ManKhach.jsx:259` + `:263` — hai cơ chế Lưu ở đáy chồng nhau (LUAT §9.2).**
+   - Khối Lưu `position: sticky` (z-index 2) và `ThanhLuu` `position: fixed; bottom: 0; z-index: 9000` (`index.css:972`).
+   - Khi có thay đổi, thanh ThanhLuu che nút Lưu dính; khi không có thay đổi thì nút Lưu dính chỉ để lưu thứ không đổi.
+   - Nên giữ một cơ chế.
+6. **Chú thích không sửa cùng dòng vá (K1 TU-CHAY-6):**
+   - `client/src/pages/BanHang/tinh.js:306` vẫn ghi `thanBaoGio` trả null "khi không khách có SĐT" — nay đã sai.
+   - `client/src/pages/ManKhach/ManThu.jsx:7` vẫn ghi "không mã bill", trong khi `ManCamOn` cùng file nay vẽ mã.
+   - `server/utils/manKhach.js:287` "KHÔNG bao giờ mã" — chỉ còn đúng cho nhánh tiền thừa.
+   - `ManKhach.jsx:141`: "khách còn quà thì ẩn tới lúc thu" — thực tế ẩn cả lúc thu, chỉ hiện "đã cộng" ở màn cảm ơn.
+   - `ManKhach.jsx:140`: nhãn "Chào tên + hạng" nằm ở mục ① nhưng cùng khoá `man_khach_hien_ten` còn điều khiển tên ở màn thu (`manKhach.js` nhánh thu / `dungBuocThu`). Nhãn cũ ghi "lúc thu", nhãn mới không còn.
+7. **`client/src/pages/ManKhach/ManChonVoucher.jsx:49` — viết cứng tên quán "Tứ Quý Đường" (K6).**
+   - LUAT §3 yêu cầu thông tin riêng của quán nằm trong Cài đặt; đã có khoá `store_*` (QUAN-TT-1).
+8. **`client/src/pages/ManKhach/ManChonVoucher.jsx:95` — bố cục có thẻ voucher không vẽ hạng, gợi ý, thông điệp (K4).**
+   - Máy chủ gửi `hang_khach` cho mọi chế độ `chon_voucher` (`manKhach.js:280`), nhưng bố cục này chỉ có "Khách: X".
+   - Khách có voucher không thấy hạng / gợi ý / thông điệp, trong khi phiếu mục 2 và 3 không phân biệt.
+   - Ca D5 không kiểm vế này.
+
+### NGHI NGỜ
+- **C3 làm khác lời chủ quán chốt (đụng điểm).** Phiếu dòng 86-87: N "trừ phần trả bằng quà … tự cập nhật khi giỏ / khách / cách trả đổi". Mã chọn cách khác
+  (ke_hoach dòng 107-108 "Chọn B"): ẩn điểm khi khách / mẹ còn quà; không hiện điểm lúc thu. Đã ghi Phát hiện (trang_thai dòng 148-151) nhưng chưa có xác nhận
+  của chủ quán. LUAT §6.5 / §8.3 coi việc đụng điểm là chỗ phải dừng hỏi. Cần chủ quán xác nhận trước khi gộp.
+- **`trangThai` gọi thêm truy vấn ở mỗi nhịp hỏi 1,5 giây** (`manKhach.js:278-280`): `hienTenKhach` + `hangKhach` (getMembershipStatus, 2 câu) + `diemHien`
+  (cài đặt + ví). Nay chạy cho MỌI giỏ, không chỉ khách có voucher. Kế hoạch đã loại đọc menu theo nhịp vì tải, nhưng lại thêm phần này. Có thể tính một lần
+  trong `dungLai` / `baoGio`, vì chỉ phụ thuộc S. Mỗi lần đổi giỏ của khách lẻ cũng thêm một lượt `taoDon chiTinh` (Turso, Render free).
+- **Đột biến `BV-CHON-CAN-THE` (`dot_bien.py`) dùng `!S.the?.length`** — trường này không tồn tại, nên đột biến thành "luôn rảnh", không đưa đúng điều kiện cũ
+  `!S.ds.length` trở lại (K3 TACH-GL). Mình đã chạy đúng điều kiện cũ: C1 BẮT, nên khoá vẫn có; chỉ là tên đột biến gây hiểu nhầm.
+- **Đổi tên `thongDiep` → `loiNhan` (`fdf908c9`) để né phép cấm tên của thu_BAO1b A3** (`/thongDiep/i`). Bộ kiểm không bị sửa, và biến này đúng là ô cài đặt,
+  không phải lỗi. Nhưng trong kho này tiền tố `loi*` mang nghĩa "lỗi" (`loiO`, `loiTinh`), nên tên mới dễ nhầm. Nên đặt tên như `chuDuoiGoiY`.
+- **Bài thử chưa có ca "mã hết hạn → không nhan_diem"** (phiếu "Phải làm": "QR … chỉ khi có mã còn hạn"). Mã có lọc hạn (`hoaDon.js` conHan), nhưng chưa có ca nào khoá.
+- **`kiemCaiDat` (`manKhach.js:470`):** `man_khach_goi_y` = null hoặc '' → báo "tối đa 3 món", sai lời. Trang Cài đặt hiện tại không gửi giá trị đó (đã grep mọi
+  `put('/settings'`), nên chỉ là lỗi nhẹ.
+- **Khách thành viên không tên + bật chào** → quầy gửi `customer_name: 'Khách lẻ'` (`tinh.js` thanTinhThu), màn hiện "Chào Khách lẻ · hạng X". Lỗi này đã có từ
+  trước với "Khách: Khách lẻ".
+- **Địa chỉ App có sẵn `?query`** → url QR `…/?ref=x/?ma=` bị hỏng (`manKhach.js` dungCamOn). `laDiaChiWeb` không chặn trường hợp này.
+
+### Trả lời từng mục soát (rút gọn đúng ý người soát)
+1. K3: bản mới trên gốc 13 đạt · 46 hỏng; 13 ca xanh trên gốc đều là ca "phải KHÔNG đổi"; kiểm VẮNG MẶT SĐT / số dư bằng chuỗi thô; lỗ = lỗi 1, 2, 3.
+2. K4: 4 chỗ trangThai trả dữ liệu khách không lộ SĐT / số dư; dungCamOn đủ mọi cách trả; khách lẻ phone null qua baoGio / hoiChon / chotVoucher ổn; một vị từ
+   thanBaoGio cho báo giỏ và hỏi nhịp. Chưa xử lý: lỗi 4, 8 và chuCaiDau / MonKem chép từ TrangRanh.
+3. K5: không thấy luồng hợp lệ nào bị chặn.
+4. K1: lỗi 4 và 6.
+5. Đường tiền: máy chủ không tin trường tiền / điểm nào từ màn hình; không đụng orders.js.
+6. P1: dist khớp trên 9e497fd5.
+8. Đơn giản: lỗi 5; chuCaiDau + MonKem chép TrangRanh.jsx:12-20; tính hang_khach / diem một lần lúc dựng S; bỏ tên quán viết cứng.
+
+### NGHIỆM THU: 14/17 mục có bằng chứng
+Thiếu: 13 (3 thao tác thử tay trên máy tính bảng) · 15 (C3 "trừ phần quà / tự cập nhật theo cách trả" — thay bằng ẩn điểm, chưa có chủ quán xác nhận) ·
+16 (cổng `node tu_chay/cong.js chay` + `npm test -- --day-du` chạy lại trọn trên HEAD). Mục 17 (soát bảo mật riêng) chưa thấy.
+
+### CHƯA SOÁT ĐƯỢC
+Giao diện thật trên máy tính bảng; npm test --day-du trọn, cong.js, giả lập, 44 đột biến; nhánh viec/* đang mở; tải thật lên Turso của nhịp hỏi mới.
+
+### BÀI HỌC (người soát đề xuất)
+- KHOÁ: ca giảm > 0 (tạm tính ≠ tổng); ca hạng hết hạn; ca topping gia_ban_rieng 0 trong B6; ca mã bill hết hạn. Gợi ý phép tĩnh bắt mảng dữ liệu thử bị chú thích dòng nuốt.
+- NGUYÊN TẮC K4: bảng chọn ở Cài đặt lấy CÙNG hàm / vị từ với máy chủ. K1: đổi hành vi một hàm → grep chú thích đầu hàm / đầu file. K8 phụ: đổi tên để qua
+  phép cấm tên thì tên mới không trùng tiền tố mang nghĩa khác. NGUYÊN TẮC: Phạm vi không cho làm đúng quyết định tiền / điểm → dừng hỏi, đừng tự chọn rồi ghi Phát hiện.
+
+### Phiên chính xử lý vòng 1 (commit e56a4fb1 · 733f87e2 · 8a920d0e · bài thử fa0bb80d, f470e3b2)
+- Lỗi 1: nhãn dòng tổng bố cục ngang → "Tổng cộng" (như demo); ca D1b (có giảm) + đột biến VS-TONG-LA-TAM-TINH.
+- Lỗi 2: dữ liệu B6 tách dòng, đủ ba lý do bỏ (tắt bán · topping không bán riêng · nhóm ẩn ở quầy); đột biến VS-LOC-TOPPING-KHONG-BAN-RIENG, VS-LOC-NHOM-AN-QUAY.
+- Lỗi 3: ca C3c (hạng đã hết hạn → không chào hạng) + đột biến VS-HANG-HET-HAN-VAN-CHAO.
+- Lỗi 4: `monHienDuoc` (manKhachDanhSach.js) = CÙNG luật máy chủ (nhom_hien_quay === 1 · đang bán · topping bán riêng); bảng chọn chỉ đưa món hiện được, dòng
+  gợi ý đã lưu mà không hiện được ghi rõ "đang không hiện trên màn khách"; chú thích sửa.
+- Lỗi 5: khối Lưu dính đáy chỉ vẽ khi KHÔNG có thay đổi; có thay đổi thì ThanhLuu (dính đáy) thay chỗ — luôn đúng một nút Lưu ở đáy.
+- Lỗi 6: sửa chú thích tinh.js thanBaoGio, ManThu.jsx đầu file, manKhach.js dungCamOn, nhãn hai công tắc ở Cài đặt (tên cả lúc thu; điểm chỉ lúc chọn món).
+- Lỗi 7: bỏ tên quán viết cứng (đầu màn chỉ có khi chào khách).
+- Lỗi 8: bố cục có thẻ voucher thêm "· hạng X" cạnh tên + cùng khối gợi ý / thông điệp (`KhoiKem` dùng chung hai bố cục); ca D5b + đột biến BV-VOUCHER-KHONG-KEM.
+- Nghi ngờ: BV-CHON-CAN-THE nay đưa ĐÚNG điều kiện gốc `!S.ds.length` (bắt ở C1); tên `loiNhan` → `chuDuoiGoiY`; ca C16b (mã hết hạn → không nhan_diem);
+  `kiemCaiDat` báo đúng lời khi không phải danh sách; url QR nối `&ma=` khi địa chỉ đã có `?` (ca C16c + đột biến VS-URL-NOI-SAI).
+- KHÔNG làm (ghi lại để chat xét): tính hang_khach / diem một lần lúc dựng S (tối ưu khi chưa đo — LUAT §1.3; mỗi nhịp thêm ~4 câu đọc nhẹ); tách MonKem /
+  TrangRanh thành thành phần chung (ngoài mục tiêu phiếu); "Chào Khách lẻ" khi khách thành viên chưa có tên — có từ trước ("Khách: Khách lẻ").
+- C3 (nghiệm thu 15) — quyết định điểm → **dừng hỏi**, xem `## Câu hỏi (phiên 3)`.
+
+### Kiểm lại sau vòng sửa 1 (trên HEAD 8a920d0e, lượt này)
+- `node cong_cu/thu_MANKHACH3.js` → 64 đạt · 0 hỏng. Bằng chứng đỏ chạy lại trên gốc b14ae3b7: 14 đạt · 50 hỏng (bang_chung_do.txt, SỐ CA 64).
+- `python3 viec/MANKHACH-3/dot_bien.py` → TỔNG 50 · BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh 64/64, 36/36).
+- `npm test -- --day-du` (có giả lập quầy) → PASS 253 · FAIL 0 · CẢNH BÁO 2 (cảnh báo cũ: GET packages.js có ghi; chú thích số dòng cứng — không file của việc này).
+  Lần chạy trước đó (bj3e4y962) báo FAIL 1 = thu_MANKHACH3 thoát 1 do tên biến `sdtHet` trùng trong bài thử mới — sửa ở f470e3b2, lần sau xanh.
+- `node cong_cu/tu_thu/chay.js --chi 09_man_khach` → ĐẠT 5/5.
+- CHƯA chạy: `/soat-bao-mat`, `node tu_chay/cong.js chay`, soát độc lập vòng 2 — chờ câu trả lời C5 (đụng điểm: LUAT §6.5 dừng hỏi).
+
+## Câu hỏi (phiên 3)
+
+**C5 — "Đơn này chị được N điểm": làm đúng như bạn chốt C3, hay chấp nhận bản hiện tại?**
+
+Bạn chốt C3: số điểm trên màn khách phải CHÍNH XÁC, tính theo giỏ + khách + **cách trả hiện tại** (trả bằng quà chào mừng thì trừ phần đó), và **tự đổi khi
+cách trả đổi**. Người soát độc lập chỉ ra mình đã làm KHÁC lời này — đúng, mình làm khác, và vì đây là chuyện điểm nên mình dừng hỏi, không tự quyết.
+
+Bản hiện tại làm gì (đã có bài thử khoá):
+- Lúc chọn món: hiện "Đơn này bạn được N điểm" với N = đúng số máy chủ sẽ ghi (cùng hàm lúc ghi đơn — hệ số món, đợt nhân điểm). Đã thử: màn = điểm ghi thật
+  = điểm màn cảm ơn; đợt ×2 ra đúng 8.
+- Khách (hoặc ví mẹ) **còn quà chào mừng chưa hết hạn** → **không hiện số** (vì lúc này máy chưa biết nhân viên sẽ trả bằng tiền mặt hay trừ tài khoản có quà,
+  nên số có thể sai).
+- Lúc thu (bước tiền mặt / nhập PIN / QR): không hiện điểm — giống bản mẫu đã chốt (bản mẫu chỉ có điểm ở giỏ + cảm ơn), và bài thử cũ `thu_MANKHACH1` B7
+  cấm chữ "điểm" ở màn thu khi tắt hiện tên.
+- Màn cảm ơn: hiện số điểm **đã cộng thật** (kể cả khi trả bằng quà — đúng số sau khi trừ).
+
+Vì sao chưa làm được đúng lời bạn: muốn số tự đổi theo cách trả và trừ quà ngay lúc chọn món thì máy chủ phải biết cách trả **trước khi** thu. Việc đó phải sửa
+đường tạo đơn `server/routes/orders.js` (tính điểm) + gói tin quầy gửi lên — hai chỗ này **ngoài Phạm vi** phiếu, và phiếu Cấm "KHÔNG đổi cách tính tiền / điểm".
+
+Hai cách:
+- **A — làm đúng lời C3.** Thêm vào Phạm vi: `server/routes/orders.js` (chỉ phần tính `diem_du_kien` nhận thêm "cách trả dự kiến" và trừ phần quà, KHÔNG đổi
+  điểm ghi thật) + `client/src/pages/BanHang/tinh.js` (gửi cách trả đang chọn) + sửa `thu_MANKHACH1` B7 theo LUAT §6.8 (cho hiện điểm lúc thu). Thêm ~120 dòng,
+  đụng đường tiền → cần duyệt kế hoạch trước, soát bảo mật kỹ hơn. Rủi ro: chạm hàm tính điểm đang chạy thật trước Tết.
+- **B — giữ bản hiện tại** ("chắc đúng thì hiện, không chắc thì ẩn"). Không bao giờ hiện số sai; khách còn quà chỉ thấy số ở màn cảm ơn. Không đụng đường tiền.
+
+**Mình đề xuất B**: số trên màn khách luôn đúng (không có lúc nào hiện sai), không phải chạm hàm tính điểm của đơn đang bán thật, và khách có quà chào mừng
+thường chỉ là vài lần đầu. Nếu sau này muốn A, mở một phiếu riêng cho phần "điểm theo cách trả" (đụng tiền, duyệt kế hoạch).
+
+Bạn chỉ cần trả lời: **"C5: B"** (giữ như hiện tại — máy làm tiếp soát vòng 2, soát bảo mật, cổng, báo cáo) hoặc **"C5: A"** (máy viết kế hoạch phần điểm rồi
+dừng chờ duyệt).
