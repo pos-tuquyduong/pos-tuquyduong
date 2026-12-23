@@ -290,12 +290,11 @@ async function taoDonGoc(req, res, phien = null) {
     }
     // CT-1b: đơn chương trình — cửa riêng TRƯỚC các phép kiểm khác (chương trình chạy, chỉ quầy, đã xem giấy tờ, không gộp, một ưu đãi, ngày sinh,
     // lượt); máy chủ tách N đơn vị đầu (món người được miễn) thành dòng số lượng 1. Chốt phiên dùng bản chụp lúc tạo phiên (phien.ctChup).
-    let items = itemsGui, ct = null, ctVuotLuot = false;
+    let items = itemsGui, ct = null;
     if (chuong_trinh_id != null) {
       const kq = await chuongTrinh.kiemDonCt({ queryOne }, req.body, phien, { getNow, normalizePhone });
       if (kq.loi) return res.status(400).json(kq.loi);
       ({ ct, items } = kq);
-      ctVuotLuot = kq.vuotLuot;
     }
     // NAP-1: đơn nạp = MỘT gói nạp, đơn riêng, có khách (SĐT đã chuẩn hoá — cùng biểu thức với chỗ ghi ví, SO-LUONG-1), chỉ tiền mặt / CK:
     // không ví / ví mẹ (vòng nạp bằng ví), không mã, không phí giao, không nợ. Chặn gộp (không tách dòng): giảm hạng / mã / điểm / huỷ / đền
@@ -1346,20 +1345,23 @@ async function taoDonGoc(req, res, phien = null) {
       }
 
       // CT-1b (NT3): sổ lượt — ghi CÓ ĐIỀU KIỆN trong giao dịch ghi đơn (đơn chưa huỷ + phiên chờ khác < giới hạn); hai quầy cùng bấm lượt cuối → một đơn.
-      // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt vẫn đếm (để biết vượt lượt) nhưng không chặn, câu ghi bỏ điều kiện (`? = 1`),
-      // lượt đã hết thì ghi nhật ký đơn "ct_vuot_luot" — tiền đã nhận, không bỏ đơn.
+      // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt không chặn lượt; câu ghi CÓ điều kiện không ghi được
+      // (lượt đã hết — biết NGAY trong giao dịch, không theo số đếm trước đó) → ghi lại bỏ điều kiện (`? = 1`) + nhật ký đơn "ct_vuot_luot" — tiền đã nhận, không bỏ đơn.
       if (ct) {
         const sdtCt = phone || null;
-        const ghiCt = await tx.run(`INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, sdt, ky, da_xem_giay_to,
+        const ghiSo = (boDieuKien) => tx.run(`INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, sdt, ky, da_xem_giay_to,
           tich_diem, nv, tien_mien, tien_giam, luc) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? IS NULL OR ? = 1 OR ${chuongTrinh.SQL_LUOT} < ?`,
         [orderId, ct.id, ct.ten, ct.ten_nguoi, ct.giay_to, ct.mien_so_mon, ct.giam_pt, sdtCt, ct.ky, req.body.da_xem_giay_to === true ? 1 : 0,
           ct.tich_diem ? 1 : 0, req.user.username, ketQuaCt.tien_mien, ketQuaCt.tien_giam, now,
-          sdtCt, phien?.muon ? 1 : 0, ...chuongTrinh.thamSoLuot(ct, sdtCt, now, phien?.id), ct.gioi_han_so]);
+          sdtCt, boDieuKien, ...chuongTrinh.thamSoLuot(ct, sdtCt, now, phien?.id), ct.gioi_han_so]);
+        let ghiCt = await ghiSo(0);
+        const vuotLuot = ghiCt.changes !== 1 && !!phien?.muon;
+        if (vuotLuot) ghiCt = await ghiSo(1);
         if (ghiCt.changes !== 1) {
           await tx.rollback();
           return res.status(400).json({ error: `Khách đã dùng hết ${ct.gioi_han_so} lượt của chương trình trong kỳ`, code: "CT_HET_LUOT" });
         }
-        if (ctVuotLuot) {
+        if (vuotLuot) {
           await nhatKyDon.ghiNhatKy(orderId, "ct_vuot_luot", `Chốt muộn: khách đã trả theo giá chương trình "${ct.ten}" khi SĐT đã dùng hết ${ct.gioi_han_so} lượt trong kỳ — đơn vẫn ghi (Q14)`,
             req.user.username, { chuong_trinh_id: ct.id, sdt: sdtCt, ky: ct.ky, gioi_han_so: ct.gioi_han_so }, tx);
         }

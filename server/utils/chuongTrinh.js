@@ -67,7 +67,7 @@ const loiCt = (code, error) => ({ loi: { error, code } });
 /**
  * Cửa của taoDonGoc cho đơn mang `chuong_trinh_id` — chạy TRƯỚC mọi phép kiểm khác của đơn (lỗi riêng của chương trình báo trước lỗi gộp chung).
  * phien: tham số phiên của taoDon (chốt phiên mang ctChup = bản chụp lúc tạo phiên; kenh 'app' = đơn App). Mọi số màn hình gửi (giá, %, số món) không đọc.
- * → { ct, items (đã tách: N đơn vị đầu mỗi dòng số lượng 1 — topping đi theo từng phần), sdt, vuotLuot (chốt muộn khi lượt đã hết) } | { loi }
+ * → { ct, items (đã tách: N đơn vị đầu mỗi dòng số lượng 1 — topping đi theo từng phần), sdt } | { loi }
  */
 async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
   const ngay = String(phien?.taoLuc || getNow()).slice(0, 10);
@@ -88,9 +88,10 @@ async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
     const kh = await q.queryOne('SELECT ngay_sinh FROM pos_customers WHERE phone = ?', [sdt]);
     if (kh?.ngay_sinh && !laSinhNhat(kh.ngay_sinh, ngay)) return loiCt('CT_KHONG_DUNG_NGAY_SINH', 'Hôm nay không phải sinh nhật của khách');
   }
-  // Q14: chốt muộn (phien.muon — khách ĐÃ trả tiền) không chặn lượt; lượt đã hết thì báo vuotLuot để đơn ghi nhật ký.
-  const hetLuot = !!sdt && await demLuot(q, ct, sdt, getNow(), phien?.id) >= ct.gioi_han_so;
-  if (hetLuot && !phien?.muon) return loiCt('CT_HET_LUOT', `Khách đã dùng hết ${ct.gioi_han_so} lượt của chương trình trong kỳ`);
+  // Q14: chốt muộn (phien.muon — khách ĐÃ trả tiền) không chặn lượt ở đây; câu ghi sổ lượt trong giao dịch đơn (orders.js) quyết vượt lượt + nhật ký.
+  if (sdt && !phien?.muon && await demLuot(q, ct, sdt, getNow(), phien?.id) >= ct.gioi_han_so) {
+    return loiCt('CT_HET_LUOT', `Khách đã dùng hết ${ct.gioi_han_so} lượt của chương trình trong kỳ`);
+  }
   const tach = [];
   let con = ct.mien_so_mon;
   for (const it of items) {
@@ -99,7 +100,7 @@ async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
     if (con > 0) con--;
     tach.push(sl === Number(it?.quantity) ? it : { ...it, quantity: sl });
   }
-  return { ct, items: tach, sdt, vuotLuot: hetLuot };
+  return { ct, items: tach, sdt };
 }
 
 module.exports = { kiemDonCt, SQL_DANG_CHAY, KIEU, KENH, PT_HANG_TOI_DA, chupCt, SQL_LUOT, thamSoLuot, demLuot, ptHangCt, docJson, kyCua, laSinhNhat };
