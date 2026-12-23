@@ -590,6 +590,20 @@ async function main() {
     const hdT = oT ? await thu(() => dungHoaDon(oT)) : null;
     k('M3c (K5) đơn thường: bill KHÔNG có khối chuong_trinh, dòng không có gia_ct / ct_phan (bố cục cũ y nguyên)', !!hdT && !('chuong_trinh' in hdT)
       && !('giam_ct' in (hdT.tien || {})) && hdT.mon.every((m) => !('gia_ct' in m) && !('ct_phan' in m)), J(hdT?.mon));
+    // Nhãn ×k (đợt nhân điểm) trên bill: chương trình TẮT điểm → không nhãn (đơn không có điểm); BẬT điểm → có như đơn thường
+    const mDiem = await taoCt({ ...HSG, ten: 'Bill có điểm', gioi_han_so: 9, tich_diem: true });
+    const dotM = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm bill', ?, ?, 'ca_hai', 1, 2, ?)",
+      [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
+    await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dotM, C.id]);
+    const sM = sdtMoi();
+    const [mTat, mBat] = [await ban([mon(A), mon(B), mon(C)], theoCt(mb.id, { customer_phone: sM })), await ban([mon(A), mon(B), mon(C)], theoCt(mDiem.id, { customer_phone: sM }))];
+    await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dotM]);
+    await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dotM]);
+    const hsBill = async (r) => { const o = await mot('SELECT * FROM pos_orders WHERE id = ?', [r.order?.id ?? -1]); const h = o ? await thu(() => dungHoaDon(o)) : null;
+      return h?.mon ? h.mon.map((m) => m.he_so_diem ?? 1) : h; };
+    const [hTat, hBat] = [await hsBill(mTat), await hsBill(mBat)];
+    k('M3d đợt nhân điểm ×2 cho C: bill đơn chương trình TẮT điểm không nhãn ×k [1, 1, 1]; BẬT điểm có ×2 ở C [1, 1, 2]', J(hTat) === '[1,1,1]' && J(hBat) === '[1,1,2]',
+      `${J(hTat)} · ${J(hBat)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
