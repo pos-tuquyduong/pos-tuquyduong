@@ -43,11 +43,11 @@ DOT_BIEN = [
   ('VS-18-o-ky-PN-dung-bo-chung', [(XEM, "  PN: [['Người giao'], ['Người nhận', 'nguoi_tao'], ['Quản lý / chủ quán', 'nguoi_duyet']],\n", "", 1)], r'✗ V6 '),
   ('VS-19-ten-chu-null', [(XEM, "<span>{(truong && p[truong]) || ''}</span>", "<span>{truong ? String(p[truong]) : ''}</span>", 1)], r'✗ V6d '),
   # ── khổ / in ──
-  ('VS-20-doi-ca-khi-A5', [(XEM, "kho === 'a4' && ban > 1 ? ' doi' : ''", "ban > 1 ? ' doi' : ''", 1)], r'✗ V9 '),
+  ('VS-20-ghep-hai-lien-A4-tro-lai', [(XEM, "<div className={`kho-to-in ${kho}`}>", "<div className={`kho-to-in ${kho}${kho === 'a4' && ban > 1 ? ' doi' : ''}`}>", 1)], r'✗ V9 '),
   ('BV-21-bo-an-phan-khac-khi-in', [(XEM, "kieu.textContent = KHO_IN[kho] + AN_KHAC;", "kieu.textContent = KHO_IN[kho];", 1)], r'✗ C2 '),
   ('VS-22-to-in-luon-ve-tren-man', [(XEM, "{kho && createPortal(<ToInPhieu", "{createPortal(<ToInPhieu", 1)], r'✗ C1 '),
   ('BV-23-bo-lap-dau-bang', [(CSS, "  .kho-to-in thead { display: table-header-group; }\n", "", 1)], r'✗ C3 '),
-  ('BV-24-bo-duong-cat-A4', [(CSS, "border-top: 1px dashed #000; padding-top: 4mm; break-after: page;", "padding-top: 4mm;", 1)], r'✗ C4 '),
+  ('BV-24-A4-khong-gian-ca-to', [(CSS, "  .kho-to-in.a4 .kho-lien { min-height: 262mm; }\n", "", 1)], r'✗ C4 '),
   ('VS-25-px-mat-bang-con', [(XEM, "<table><thead><tr><th className=\"t\">Nguyên liệu</th><th className=\"s\">1 phần</th><th className=\"s\">Cả mẻ</th></tr></thead>", "<table><thead><tr><th className=\"t\">Nguyên liệu</th><th className=\"s\">Cả mẻ</th></tr></thead>", 1)], r'✗ V2e '),
   # ── tờ gọn (dựng Chromium: 40 dòng A5 4 tờ → 3 tờ) ──
   ('VS-26-goc-tro-lai-anywhere', [(CSS, "sans-serif; overflow-wrap: break-word; }", "sans-serif; overflow-wrap: anywhere; }", 1)], r'✗ C7 '),

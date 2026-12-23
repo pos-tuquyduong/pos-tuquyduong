@@ -90,14 +90,14 @@ function PhanPX({ dl }) {
   );
 }
 
-/** Tờ in: `ban` liên (Cài đặt in phiếu), khổ a5 | a4 — A4 từ 2 liên: hai liên một tờ có đường cắt (lớp doi). Tên quán từ Cài đặt thông tin quán. */
+/** Tờ in: `ban` liên (Cài đặt in phiếu), khổ a5 | a4 — mỗi liên một tờ ở mọi khổ (chủ quán chốt 23.12: thiết kế cho A5, không ghép liên). Tên quán từ Cài đặt thông tin quán. */
 export function ToInPhieu({ dl, caiDat, kho, ban }) {
   const p = dl.phieu;
   const ten = (p.loai === 'PX' ? TEN_PX : TEN_LOAI[p.loai] || '').toLocaleUpperCase('vi');
   const ttin = [['Người lập', `${p.nguoi_tao} · ${gio(p.tao_luc)}`], p.nguoi_duyet && ['Duyệt', `${p.nguoi_duyet} · ${gio(p.duyet_luc)}`],
     p.su_co && ['Loại', TEN_SU_CO[p.su_co]], p.ly_do && ['Lý do', p.ly_do], p.ghi_chu && ['Ghi chú', p.ghi_chu]].filter(Boolean);
   return (
-    <div className={`kho-to-in ${kho}${kho === 'a4' && ban > 1 ? ' doi' : ''}`}>
+    <div className={`kho-to-in ${kho}`}>
       {Array.from({ length: ban }, (_, i) => (
         <div key={i} className="kho-lien">
           <div className="kho-to-dau">

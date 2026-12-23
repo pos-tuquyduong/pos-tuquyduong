@@ -18,20 +18,16 @@
   .kho-in-a5 { font-size: 13px; }
   .kho-in-a4 { font-size: 15px; }
 }
-/* KHO-IN-2 — tờ in mới (XemPhieu ToInPhieu, vẽ qua portal vào body CHỈ lúc in): đầu phiếu, bảng cột, ô ký có tên. A5: mỗi liên một tờ.
-   A4 1 liên: giãn cả tờ. A4 từ 2 liên (.doi): mỗi liên nửa tờ, liên chẵn có đường cắt rồi sang tờ; liên dài tự sang tờ mới. Luật .kho-in / .kho-ban ở trên
-   giữ cho bảng chốt KiemKe. Chiều cao tối thiểu thấp hơn vùng in của @page (A5 lề 8 mm: 194 mm · A4 lề 12 mm: 273 mm) để không đẩy ra tờ trắng. */
+/* KHO-IN-2 — tờ in mới (XemPhieu ToInPhieu, vẽ qua portal vào body CHỈ lúc in): đầu phiếu, bảng cột, ô ký có tên. Thiết kế cho A5 (chủ quán
+   chốt 23.12): mỗi liên một tờ; khổ A4 vẫn chọn được — mỗi liên một tờ, giãn theo khổ, không ghép hai liên. Luật .kho-in / .kho-ban ở trên giữ cho bảng chốt KiemKe. Chiều cao tối thiểu thấp hơn vùng in của @page (A5 lề 8 mm: 194 mm · A4 lề 12 mm: 273 mm) để không đẩy ra tờ trắng. */
 .kho-to-in { display: none; }
 @media print {
   .kho-to-in, .kho-to-in * { visibility: visible; }
   .kho-to-in { display: block; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; overflow-wrap: break-word; }
-  .kho-to-in.a4:not(.doi) { font-size: 12.5pt; }
+  .kho-to-in.a4 { font-size: 12.5pt; }
   .kho-lien { display: flex; flex-direction: column; min-height: 186mm; break-after: page; page-break-after: always; }
   .kho-lien:last-child { break-after: auto; page-break-after: auto; }
   .kho-to-in.a4 .kho-lien { min-height: 262mm; }
-  .kho-to-in.doi .kho-lien { min-height: 130mm; break-after: auto; page-break-after: auto; break-inside: avoid; }
-  .kho-to-in.doi .kho-lien:nth-child(even) { border-top: 1px dashed #000; padding-top: 4mm; break-after: page; page-break-after: always; }
-  .kho-to-in.doi .kho-lien:last-child { break-after: auto; page-break-after: auto; }
   .kho-to-dau { display: flex; justify-content: space-between; gap: 3mm; border-bottom: 1.5pt solid #000; padding-bottom: 1.5mm; margin-bottom: 2mm; }
   .kho-to-dau b, .kho-to-dau small { display: block; }
   .kho-to-ten { text-align: right; }
