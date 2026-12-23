@@ -513,7 +513,8 @@ async function main() {
     ca('F7 đổi vai quản lý → nhân viên: phien_so tăng, quyen_them rỗng (lên lại quản lý không tự sống lại)', r.status === 200 && Number(u.phien_so) === pv + 1
       && !u.quyen_them, [tt(r), u.quyen_them]);
     // vòng sửa 1 (soát lỗi 6): thu NGẦM (đổi vai, xoá tài khoản) cũng là "tắt" — nhật ký riêng mỗi mã một dòng bat 0, ai = người làm
-    const nkQ = async (uid) => (await thu(() => db.query('SELECT quyen, bat, ai FROM pos_quyen_them_nk WHERE user_id = ? ORDER BY id', [uid]))) || [];
+    const nkQ = async (uid) => { const r = await thu(() => db.query('SELECT quyen, bat, ai FROM pos_quyen_them_nk WHERE user_id = ? ORDER BY id', [uid]));
+      return Array.isArray(r) ? r : []; };   // bản gốc chưa có bảng: thu trả { loi } → coi như rỗng (ca đỏ, bài không sập)
     const nkMoi = await nkQ(id.qmoi);
     ca('F7b đổi vai làm mất quyền thêm → nhật ký riêng có dòng qt_qua · bat 0 · ai chu', JSON.stringify(nkMoi.map((x) => [x.quyen, Number(x.bat), x.ai])) === '[["qt_qua",0,"chu"]]', nkMoi);
     const qxoa = await tao('qxoa', 'manager');
