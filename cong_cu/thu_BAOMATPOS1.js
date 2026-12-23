@@ -435,7 +435,8 @@ async function main() {
     ca('A4.5 vé kiểu cũ không pv / pv 0 → 200 (không đăng xuất cả quán khi gộp)', a.status === 200 && b.status === 200, [tt(a), tt(b)]);
     ca('A4.5b vé mang pv khác phien_so → 401 INVALID_TOKEN', la(c, 401, 'INVALID_TOKEN'), tt(c));
     const k = Object.keys(a.j.user || {}).sort().join(',');
-    ca('A4.7 /auth/me trả ĐÚNG 5 trường (không password / phien_so)', k === 'display_name,id,is_active,role,username', k);
+    // QUYEN-THEM-1 (LUAT §6.7 — danh sách trắng thêm trường phiếu ghi): quyen_them = quyền thêm của CHÍNH người gọi ([] khi không có)
+    ca('A4.7 /auth/me trả ĐÚNG 6 trường (không password / phien_so / pin_duyet_bam)', k === 'display_name,id,is_active,quyen_them,role,username', k);
   }
   {
     const t0 = ve(id.p7);

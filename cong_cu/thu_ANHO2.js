@@ -331,7 +331,7 @@ async function main() {
     k('N4 nút Thông tin quán có thêm từ khoá `dang ky kinh doanh`, `ma so thue` (ô tìm nhanh tìm ra nó); từ khoá cũ còn nguyên',
       (ttq.tuKhoa || []).includes('dang ky kinh doanh') && (ttq.tuKhoa || []).includes('ma so thue') && (ttq.tuKhoa || []).includes('ho kinh doanh')
       && ['dang ky kinh doanh', 'ma so thue'].every((q) => MENU.timMuc(q, chuQuan).flatMap((g) => g.nut).some((n) => n.to === '/settings?the=gioHoatDong')), js(ttq.tuKhoa));
-    k('N5 theCaiDat: nhanMon + nhuCau là thẻ hợp lệ, quyền chi_chu_quan (thẻ lạ vẫn bị loại)', THE.QUYEN_THE.nhanMon === 'chi_chu_quan' && THE.QUYEN_THE.nhuCau === 'chi_chu_quan' && THE.laTheCaiDat('nhanMon') && THE.laTheCaiDat('nhuCau') && !THE.laTheCaiDat('khong_co'));
+    k('N5 theCaiDat: nhanMon + nhuCau là thẻ hợp lệ, nhanMon = chủ quán hoặc qt_hoa_don (QUYEN-THEM-1), nhuCau = chi_chu_quan (thẻ lạ vẫn bị loại)', js(THE.QUYEN_THE.nhanMon) === js(['chi_chu_quan', 'qt_hoa_don']) && THE.QUYEN_THE.nhuCau === 'chi_chu_quan' && THE.laTheCaiDat('nhanMon') && THE.laTheCaiDat('nhuCau') && !THE.laTheCaiDat('khong_co'));
     const st = sach(doc(path.join(CLIENT, 'pages', 'Settings.jsx')));
     k('N6 Settings.jsx: tiêu đề thẻ = chữ nút (TEN_THE.nhanMon / nhuCau)', st.includes(`nhanMon: '${CHU_NHAN}'`) && st.includes(`nhuCau: '${CHU_NC}'`));
     k('N7 Settings.jsx: thẻ nhanMon mở THẲNG <NhanMon />, thẻ nhuCau mở THẲNG <NhuCau /> (nhập từ CaiDat/, không chép code)',

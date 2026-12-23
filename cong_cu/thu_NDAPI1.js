@@ -724,9 +724,10 @@ async function main() {
     // GON-MENU-2: nút thẻ của trang Cài đặt cũ đã gỡ — thẻ appKh chỉ chủ quán: quyền chi_chu_quan ở bảng thẻ (CaiDat/theCaiDat.js) + nút "App khách hàng" của Quản lý (menu.js) cùng quyền
     const quyenThe = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')), menuQl = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'QuanLy', 'menu.js'));
     // QUYEN-RA-1: "Ai được làm gì" là MỘT bảng theo nhóm (không còn hai lưới Manager / Staff) — tiêu đề nhóm: định nghĩa + một chỗ gọi
-    k('S1 Settings.jsx: bảng "Ai được làm gì" hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" chỉ chủ quán (bảng thẻ + nút Quản lý), mã ở CaiDat/AppKhachHang.jsx',
-      (st.match(/tieuDeNhom\(/g) || []).length === 2 && /allPerms\.map\(\(p, i\) => \[tieuDeNhom\(p, i\),/.test(st) && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: 'chi_chu_quan'/.test(quyenThe)
-      && /\{ ten: 'App khách hàng', to: '\/settings\?the=appKh', quyen: 'chi_chu_quan'/.test(menuQl) && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
+    // QUYEN-THEM-1: thẻ appKh mở cho chủ quán HOẶC quản lý được trao một quyền thêm của thẻ (mỗi khối trong thẻ ẩn theo quyền của nó) — cùng mảng ở bảng thẻ + nút Quản lý
+    k('S1 Settings.jsx: bảng "Ai được làm gì" hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" = chủ quán hoặc quyền thêm của thẻ (bảng thẻ + nút Quản lý CÙNG danh sách), mã ở CaiDat/AppKhachHang.jsx',
+      (st.match(/tieuDeNhom\(/g) || []).length === 2 && /allPerms\.map\(\(p, i\) => \[tieuDeNhom\(p, i\),/.test(st) && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: \['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'\]/.test(quyenThe)
+      && /\{ ten: 'App khách hàng', to: '\/settings\?the=appKh', quyen: \['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'\]/.test(menuQl) && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
     k('S2 AppKhachHang.jsx: tạo / thu hồi qua ndKhoaApi + HoiPin; api.js có ndKhoaApi trỏ /nd-khoa-sao-luu', /ndKhoaApi\.tao\(/.test(ak) && /ndKhoaApi\.thuHoi\(/.test(ak)
       && /<HoiPin /.test(ak) && /export const ndKhoaApi = \{[\s\S]{0,300}'\/nd-khoa-sao-luu'/.test(apiJs));
   }
