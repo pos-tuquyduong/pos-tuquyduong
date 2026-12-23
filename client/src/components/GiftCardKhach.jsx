@@ -7,7 +7,7 @@
  * Huỷ mã chỉ chủ quán + lý do + PIN, tiền KHÔNG tự hoàn (chủ quán C3). Lỗi máy chủ hiện đúng lời máy chủ.
  * VIEC-DUYET-1 A3/A5: người KHÔNG phải chủ quán bấm "Xin in lại" / "Xin in" (HopXinIn) → yêu cầu vào hộp Cần duyệt; trạng thái theo máy chủ (`yeu_cau`:
  * đang chờ duyệt · đã duyệt, chờ máy in · máy in lỗi); dưới mỗi thẻ là sổ in (`so_in` — ••••4 cuối, không đụng sổ ví).
- * CAN-DUYET-2: "Huỷ mã" cũng hiện cho người xin được (gửi chủ quán duyệt) và quản lý khi "Huỷ gift card" cài "Quản lý hoặc chủ quán" (mật khẩu đăng nhập).
+ * CAN-DUYET-2: "Huỷ mã" cũng hiện cho người xin được (gửi chủ quán duyệt) và quản lý khi "Huỷ gift card" cài "Quản lý hoặc chủ quán" (PIN duyệt — QUYEN-THEM-1).
  */
 import { useEffect, useState, useCallback } from 'react';
 import { Gift, Printer, Ban } from 'lucide-react';

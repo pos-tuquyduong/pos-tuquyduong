@@ -1,7 +1,7 @@
 /**
  * TANG-TAY-1 — "Tặng" ở hồ sơ khách: tặng điểm hoặc MỘT voucher (từ mẫu đang bật), kèm lý do nội bộ (khách chỉ thấy "Quán tặng").
  * Cách làm do máy chủ trả (useCachLam — CÙNG vị từ với cổng): 'pin' chủ quán làm thẳng bằng PIN · 'mat_khau' quản lý có ô "Tặng điểm / voucher tay"
- * làm thẳng bằng mật khẩu đăng nhập · 'xin' gửi chủ quán duyệt. Trần điểm, khách có tài khoản, mẫu còn bật: máy chủ kiểm — màn chỉ hiển thị lỗi.
+ * làm thẳng bằng PIN duyệt của mình (QUYEN-THEM-1) · 'xin' gửi chủ quán duyệt. Trần điểm, khách có tài khoản, mẫu còn bật: máy chủ kiểm — màn chỉ hiển thị lỗi.
  * LOI-NHO-1 E: màn lấy trần ĐANG DÙNG từ máy chủ (`tran_diem` của GET /rewards/mau — cùng hàm tranTang của viec/tangTay.js, gồm cả trần mặc định)
  * để báo vượt trần NGAY dưới ô + khoá nút, trước PIN / gửi duyệt. Đọc hỏng → màn không khoá; máy chủ VẪN chặn VUOT_TRAN.
  */

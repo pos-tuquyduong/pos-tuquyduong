@@ -46,7 +46,8 @@ router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   res.json({ success: true, gioi_han: H.GIOI_HAN,
     cai_dat: { bat: cd.bat, toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
     tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
-    la_chu_quan: duocLam(req.user, 'qt_thong_bao'),   // QUYEN-THEM-1: CÙNG vị từ với cổng gửi thử duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
+    // QUYEN-THEM-1: la_chu_quan dùng CÙNG vị từ với cổng gửi thử
+    la_chu_quan: duocLam(req.user, 'qt_thong_bao'), duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
     tu_dong: await luat.dsTuDong(csdl), ma_san_sale: await dsMa(csdl) });
 }));
 

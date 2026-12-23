@@ -37,7 +37,7 @@ export default function ViKhach({ khach, onDoi }) {
   const [nhap, setNhap] = useState({ amount: '', text: '' });
   const [dang, setDang] = useState(false);
   const [gd, setGd] = useState({ dang: false, ds: [] });
-  const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán / mật khẩu đăng nhập (theo tuLam) rồi mới gửi
+  const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán / PIN duyệt của quản lý (theo tuLam) rồi mới gửi
   const cach = useCachLam('chinh_vi');   // CAN-DUYET-2: 'pin' | 'mat_khau' | 'xin' | null (chưa đọc được)
   const [daGhi, setDaGhi] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
 

@@ -109,7 +109,7 @@ function KhoiQuyenThem({ sua, laChuQuan, doi }) {
   };
   return laChuQuan && sua?.role === 'manager' && (
     <div className="form-group" style={{ borderTop: '1px solid var(--vien)', paddingTop: '0.75rem' }}>
-      <label className="form-label">★ Quyền thêm <span style={{ fontWeight: 400, color: 'var(--phu)' }}>— chỉ bạn thấy; có hiệu lực ngay</span></label>
+      <label className="form-label"><Star size={14} style={{ verticalAlign: '-2px' }} /> Quyền thêm <span style={{ fontWeight: 400, color: 'var(--phu)' }}>— chỉ bạn thấy; có hiệu lực ngay</span></label>
       {ds.map((q) => (
         <label key={q.ma} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 0' }}>
           <input type="checkbox" disabled={dang} checked={co.includes(q.ma)} onChange={(e) => bat(q.ma, e.target.checked)} />
@@ -1010,7 +1010,7 @@ export default function Settings() {
                           {TEN_VAI[u.role] || u.role}
                         </span>
                         {Array.isArray(u.quyen_them) && u.quyen_them.length > 0 && (   /* QUYEN-THEM-1: máy chủ chỉ gửi trường này cho chủ quán */
-                          <span className="badge badge-warning" style={{ marginLeft: 4 }}>★ +{u.quyen_them.length} quyền</span>)}
+                          <span className="badge badge-warning" style={{ marginLeft: 4 }}><Star size={14} style={{ verticalAlign: '-2px' }} /> +{u.quyen_them.length} quyền</span>)}
                       </td>
                       <td>
                         {u.is_active ? 

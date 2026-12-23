@@ -75,7 +75,7 @@ function kiemCaiDat(than) {
 const duocDuyet = (vaiTro, cd) => vaiTro === 'owner' || (vaiTro === 'manager' && cd?.ai_duyet === 'ql');
 
 /** CAN-DUYET-2 — MỘT vị từ cho nút cũ, cổng xin và nhịp hỏi: 'pin' (chủ quán làm thẳng bằng PIN) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc
- *  chủ quán": làm ngay bằng mật khẩu đăng nhập — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt).
+ *  chủ quán": làm ngay bằng PIN duyệt của mình (QUYEN-THEM-1; nhãn 'mat_khau' giữ tên cũ) — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt).
  *  TANG-TAY-1: `coQuyenLam` (loại có `quyen` — duLieu.cachLamLoai đọc ô "Ai được làm gì") thay vế "Quản lý hoặc chủ quán"; nhân viên luôn xin (Q2). */
 const cachLam = (vaiTro, cd, coQuyenLam) => (vaiTro === 'owner' ? 'pin'
   : vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql') ? 'mat_khau' : 'xin');

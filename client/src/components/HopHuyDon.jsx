@@ -6,7 +6,7 @@
 // HUY-LIEN-2 (chủ quán duyệt 08.12, demo tab A/B): đơn giao — hộp mở ĐÚNG nhánh theo don.giao.cach_huy (máy chủ tính bằng giaoHang.cachHuyDon),
 // lý do gõ MỘT lần dùng cho cả chuỗi. Máy chủ chặn kèm cach_huy mới (đơn vừa đổi bước) → hộp chuyển nhánh, GIỮ chữ đã gõ. Không tự gửi lại lệnh ghi (K7).
 // B6 (chủ quán duyệt 10.12, demo tab C/D): nhánh hoan_ngoai_may mà người xem KHÔNG tự huỷ được → "Gửi chủ quán duyệt" (mục Việc); đã có yêu cầu chờ →
-// "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) mật khẩu đăng nhập.
+// "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) PIN duyệt của mình (QUYEN-THEM-1).
 import { useState, useEffect } from 'react';
 import { ordersApi, giaoHangApi, viecApi } from '../utils/api';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
