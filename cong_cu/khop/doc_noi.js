@@ -7,11 +7,16 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { NOI, quet, khai, hieu, soTien, tuTo, diemTo } = require('./danh_sach_trang.js');
 
+/** Cách trả mà câu chốt TRẢ VỀ cho quầy (tiền mặt / trả TK: /chot · CK tay: /xac-nhan-tay). QR (payos) chốt bằng tiền về — quầy không có câu trả lời. */
+const CACH_CO_CHOT = ['tien_mat', 'tai_khoan', 'ck_tay'];
+/** Nơi nào phải có xét theo ĐẦU VÀO bộ kiểm tự chọn (cách trả, có khách, đơn App) — KHÔNG theo câu trả lời đang canh (soát lần 1: /chot bỏ `order`
+ *  mà bộ kiểm im vì "bắt buộc khi có order"). */
+const coChot = (kq) => !!kq.thang || CACH_CO_CHOT.includes(kq.man?.cach);
 /** KHAI BÁO nơi phải có của lần đặt (so.js soKhaiBao) — số bắt buộc của mỗi nơi sinh từ chính bảng (khai). Quầy: giỏ (khi có tính thử), phiên + màn
- *  khách (khi qua phiên), trả lời chốt / tạo đơn thẳng, đơn, hoá đơn, tờ in, báo cáo; có khách: sổ ví, sổ điểm; đơn App: thêm sáu nơi phía App. */
+ *  khách (khi qua phiên; màn đang thu chỉ khi QR), trả lời chốt / tạo đơn thẳng, đơn, hoá đơn, tờ in, báo cáo; có khách: sổ ví, sổ điểm; App: sáu nơi. */
 function batBuoc(kq, kh) {
-  const ds = [...(kq.tinh ? ['giỏ quầy'] : []), ...(kq.phien ? ['phiên thu', 'màn khách cảm ơn'] : []), ...(kq.man?.qr ? ['màn khách đang thu'] : []),
-    ...(kq.chot?.order ? [kq.thang ? 'trả lời tạo đơn thẳng' : 'trả lời chốt'] : []),
+  const ds = [...(kq.tinh ? ['giỏ quầy'] : []), ...(kq.phien ? ['phiên thu', 'màn khách cảm ơn'] : []), ...(kq.man?.cach === 'payos' ? ['màn khách đang thu'] : []),
+    ...(coChot(kq) ? [kq.thang ? 'trả lời tạo đơn thẳng' : 'trả lời chốt'] : []),
     'đơn đã ghi', 'hoá đơn máy chủ', 'tờ in quầy', 'cây tờ in', 'báo cáo ngày', 'dòng đơn báo cáo', ...(kh ? ['sổ ví', 'sổ điểm'] : []),
     ...(kq.ma ? ['báo giá App', 'đặt đơn App', 'danh sách đơn App', 'chi tiết đơn App', 'món trong App', 'bill trong App'] : [])];   // đơn App luôn có khách
   return Object.fromEntries(ds.map((t) => [t, khai(t)]));
@@ -66,7 +71,7 @@ function taoDoc(K) {
     const doc = (ten, raw) => ds.push(...docNoi(ten, raw, ngu));
     doc('giỏ quầy', kq.tinh);
     doc('phiên thu', kq.tra_loi?.phien);
-    if (kq.chot?.order) doc(kq.thang ? 'trả lời tạo đơn thẳng' : 'trả lời chốt', kq.chot);
+    if (coChot(kq)) doc(kq.thang ? 'trả lời tạo đơn thẳng' : 'trả lời chốt', kq.chot);
     doc('màn khách đang thu', kq.man?.thu);   // phiên QR chờ tiền
     doc('màn khách cảm ơn', kq.man?.cam_on);
     doc('đơn đã ghi', await goi('chu', 'GET', `/orders/${kq.id}`));
