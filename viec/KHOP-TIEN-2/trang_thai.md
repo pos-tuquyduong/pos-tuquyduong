@@ -226,7 +226,7 @@ CHƯA KIỂM:   (1) số tiền trong chuỗi QR (bo 'mã / khoá') và số "c�
              (13) số cộng dồn sau bán (huỷ / hoàn / đổi cách) vẫn chọn tay — 2c; (14) trọng tài C1 / C5 / giảm hạng từng ly GIỮ như cũ → dòng P15 / P17 vẫn đỏ;
              (15) tầng đầy đủ chỉ một hạt (7, 500 đơn); (16) nhánh song song §9.3 không đọc được (người gác chặn ls-remote / gh);
              (17) 3 bài npm test cần git đủ lịch sử — đỏ ở kho nông; (18) so với origin/main không chạy được (người gác chặn fetch main) — so với 6a2063d^;
-             (19) cổng `cong.js chay` lần trước: lượt `npm test` trong cổng ra FAIL 4 (chạy riêng và lượt --day-du ra 3) — bài thứ tư không lặp lại, chưa biết bài nào.
+             (19) cổng `cong.js chay` trên faa2fd2: lượt `npm test` ra FAIL 4 một lần; trên 9b78e40 ra FAIL 3 — bài thứ tư không lặp lại, chưa biết bài nào (nghi bài nhạy thời gian ngay sau `npm ci`).
 GIT:         eeb022e KHOP-TIEN-2: bằng chứng đỏ vòng sửa 4 (đột biến SỐNG trên 36fa434 / e229abf, BẮT trên HEAD); SỐ CA 109
              5a5406f KHOP-TIEN-2: dot_bien.py — 3 đột biến vòng sửa 4 (gửi lại bỏ mã đơn, đổi điều kiện ?x, câu hỏng sai file) — 46
              (hai commit cuối trước commit ghi hồ sơ này — mã cuối cùng ở dòng HEAD ĐÃ KIỂM)
@@ -628,3 +628,21 @@ BÀI HỌC:
 Kết quả sau vòng sửa 4: `thu_KHOPTIEN2.js` **109 đạt · 0 hỏng** (SỐ CA 109; trên gốc b7e5a4f 0 / 1); `thu_KHOPTIEN1.js` 106 / 0; đột biến 2a **46 · BẮT 46 ·
 SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng BAI2 109/0, NHANH 45 đơn · 15754 phép · 170 dòng); hồi quy **103 đột biến KHOP-TIEN-1 BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 · chiều ngược ĐÚNG 1 (đối chứng BAI1 106/0, NHANH 170, DAY 500 đơn · 152344 phép · 1074 dòng)**.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Cổng lần cuối — `node tu_chay/cong.js chay . 6a2063d^ HEAD viec/KHOP-TIEN-2` trên HEAD 9b78e40, cây sạch
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN2.js` chạy trên gốc in 1 ca ≠ 109 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên
+✗ [A13] `npm test` đỏ:
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN1.js xanh (3.8 s)
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN2.js xanh (3.0 s)
+  ĐẾM (không đoán):  PASS 244  ·  FAIL 3  ·  CẢNH BÁO 2
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN1.js xanh (3.8 s)
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN2.js xanh (3.0 s)
+  ĐẾM (không đoán):  PASS 250  ·  FAIL 3  ·  CẢNH BÁO 2
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+- Hai dòng ✗ đều là A13 với FAIL 3, đúng ba bài cần lịch sử git đầy đủ (`thu_BH2.js`, `thu_SAOLUUDEM1.js`, `thu_NDAPI1.js` — kho mây nông, đỏ ở mọi
+  nhánh chạy ở đây). Không bài nào của việc này đỏ. A11 / A12 / A16 (chỉ cảnh báo: bài dừng sớm trên gốc) / A17 / A18 / A19 / A20 / Phạm vi: không dòng ✗.
+  Lượt `npm test` lần này FAIL 3 (lần trước 4) — bài thứ tư không lặp lại (CHƯA KIỂM 19).
+HEAD ĐÃ KIỂM: 9b78e40
