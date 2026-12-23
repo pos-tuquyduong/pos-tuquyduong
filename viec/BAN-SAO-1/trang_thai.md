@@ -218,3 +218,38 @@ Nghi ngờ của soát (không sửa, ghi lại): đầu ra con gộp stdout + s
 - Bước Q5 (QR, ngân hàng giả báo tiền về) hỏng MỘT lần ở đối chứng đột biến (chờ "Đã thanh toán" quá 10 giây); chạy riêng `--chi 10_` ba lần
   liền đều sạch (27 s, 0 bước hỏng). Chưa rõ nguyên nhân (màn QR hỏi lại mỗi 3 giây). `dot_bien.py` đối chứng nay chạy lần 3 khi hai lần đầu lệch.
 - Người gác chặn bộ nhớ (memory) của phiên — không đọc được ghi nhớ nào.
+
+### Đột biến sau vòng sửa 1 (`python3 viec/BAN-SAO-1/dot_bien.py`, HEAD `ab8e129f` — các commit sau chỉ đổi `viec/`) → `Đột biến BAN-SAO-1: 17/17 BẮT`
+```
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần đầu lệch — chạy lần 3: kb:10_quay_cach_tra[may_tinh] BƯỚC HỎNG Q5: thu tiền → màn Đã thanh toán, máy chủ ghi đơn · locator.waitFor: T | kb:10_quay_cach_tra[may_tinh] ✗ Q5 quầy · Tiền món (sau giảm từng dò
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần cùng 16 cặp đỏ nền
+ĐỐI CHỨNG 11_man_khach: hai lần cùng 9 cặp đỏ nền
+ĐỐI CHỨNG 17_,tu_thu: hai lần cùng 7 cặp đỏ nền
+ĐỐI CHỨNG 18_app_qua_cua_kh: hai lần cùng 6 cặp đỏ nền
+ĐỐI CHỨNG mot_ngay: hai lần cùng 552 cặp đỏ nền
+ĐỐI CHỨNG thu_BANSAO1: xanh
+BẮT   BV-KHOA-BO-BOC-LISTEN — ✗ K1 listen(0) không host (qua --require) → nghe 127.0.0.1
+BẮT   VS-KHOA-NGHE-MOI-HOST — ✗ K2 listen(0, "0.0.0.0") → ném BAN_SAO_CHAN_MANG, không nghe
+BẮT   BV-KHOA-BO-CHAN-CONNECT — ✗ K3 net.connect tới IP ngoài viết thẳng → lỗi BAN_SAO_CHAN_MANG (không nối)
+BẮT   VS-SO-MONG-BO-KHOA-LA — ✗ S7 soMong của bản sao: khoá ngoài bảng khop → dòng ✗ (khop bỏ qua im lặng)
+BẮT   BV-SO-MONG-THANG-KHOP — ✗ S9 trong cong_cu/ban_sao/ chỉ quay.js lấy soMong thẳng từ khop
+BẮT   BV-BO-TU-GOI-LAI-KHOA — ✗ K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js
+BẮT   BV-CON-BO-REQUIRE-KHOA — ✗ K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js
+BẮT   VS-SO-VOI-TRONG-RA-CHO-QUA — ✗ A6 --so-voi nằm trong --ra → thoát 3 "TỪ CHỐI … nằm trong --ra", mốc còn nguyên
+BẮT   BV-SO-VOI-KHONG-DOC-SOM — ✗ A7 --so-voi không đọc được → thoát 3 "TỪ CHỐI" ngay, không dựng gì
+BẮT   VS-NUT-THEM-QUYEN-GHI — ✗ W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối
+BẮT   DB-MANKHACH-TONG — 11_man_khach · ✗ M1 quầy · Còn phải trả · màn khách đang thu 99.580đ · trọng tài 98.580đ
+BẮT   DB-BILL-APP-DONG — 18_app_qua_cua_kh · ✗ A1 App · Giảm hạng · đơn đã ghi 7.420đ · hoá đơn máy chủ 7.420đ · tờ in quầy 7.420đ · báo giá App 7.420đ · bill trong App 98.580đ · trọng tài 7.420đ
+BẮT   DB-LAM-TRON — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-LAM-TRON-CHI-QUAY — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-APP-KHONG-RA-DON — 18_app_qua_cua_kh · ✗ A2 App · đã trả mà không có đơn (phiên #2, mã ACU72EK3A)
+BẮT   DB-BAO-CAO-NGAY — mot_ngay · ✗ D45 cả ngày · Báo cáo: tổng bán · báo cáo ngày 21.098.452đ · trọng tài 21.098.324đ
+BẮT   BV-CON-MOI-TRUONG-GOC — 17_,tu_thu · BƯỚC HỎNG đọc báo cáo · không đọc được báo cáo tự thử (index.html rỗng / hỏng — bộ tự thử sập?)
+Đột biến BAN-SAO-1: 17/17 BẮT
+```
+Tên đột biến (đủ 17): BV-KHOA-BO-BOC-LISTEN · VS-KHOA-NGHE-MOI-HOST · BV-KHOA-BO-CHAN-CONNECT · VS-SO-MONG-BO-KHOA-LA · BV-SO-MONG-THANG-KHOP ·
+BV-BO-TU-GOI-LAI-KHOA · BV-CON-BO-REQUIRE-KHOA · VS-SO-VOI-TRONG-RA-CHO-QUA · BV-SO-VOI-KHONG-DOC-SOM · VS-NUT-THEM-QUYEN-GHI · DB-MANKHACH-TONG ·
+DB-BILL-APP-DONG · DB-LAM-TRON · DB-LAM-TRON-CHI-QUAY · DB-APP-KHONG-RA-DON · DB-BAO-CAO-NGAY · BV-CON-MOI-TRUONG-GOC.
+Ghi chú: đối chứng 10 lại gặp Q5 hỏng một lần (lần thứ 2 trong khoảng 7 lần chạy kịch bản 10 trong bản chép; chạy thẳng 3/3 sạch) — lần 3 trùng lần 2
+nên nhận. Số cặp đỏ nền của 10 nay 16 (bản ghi trước 24) — không so được với bản ghi cũ vì đường so sau bước thu đã đổi (buocSo); hai lần đối chứng
+khớp nhau là đủ cho phép BẮT.
