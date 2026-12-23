@@ -2,7 +2,8 @@
  *  O1 mất mạng TRƯỚC khi bấm "Đã nhận tiền" → màn báo lỗi, máy chủ chưa có đơn → có mạng lại, bấm lại → đúng một đơn.
  *  O2 bấm "Đã nhận tiền" rồi mất mạng NGAY (lệnh có thể đã tới máy chủ hoặc chưa) → có mạng lại, nhân viên làm tiếp (bấm lại nếu màn chưa xong)
  *     → đúng một đơn, tiền tính một lần (KET-NOI-1: đường ghi tiền không tự gửi lại khi không có mã chống trùng).
- *  O3 bấm "In hoá đơn" lúc mất mạng → có mạng lại, bấm lại → máy chủ ghi đúng một lần in (luật 5: lệnh in không mất, lỗi thì không tự in lại). */
+ *  O3 bấm "In hoá đơn" lúc mất mạng → giấy vẫn in (InvoicePrint.jsx: lỗi ghi nhật ký không chặn in — luật 5 lệnh in không mất); có mạng lại máy
+ *     KHÔNG tự in lại; in lại tay → tờ "IN LẠI · LẦN 2", máy chủ ghi một lần. Lần in lúc mất mạng KHÔNG vào nhật ký máy chủ — ghi Phát hiện, không phán ở đây. */
 const { soMong, soKhac } = require('../quay.js');
 
 module.exports = {
@@ -29,9 +30,11 @@ module.exports = {
       await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
     });
 
+    let khO2;
     for (const ca of [{ ma: 'O1', truoc: true }, { ma: 'O2', truoc: false }]) {
       const don = { gio: [{ mon: 'A', sl: 1 }], quay: { cach: 'tien_mat' } };
       const kh = await t.K.khach({});
+      khO2 = kh;
       const tt = t.tt(don, kh);
       const truoc = await t.doc.chup(kh);
       let luc;
@@ -61,23 +64,30 @@ module.exports = {
     }
 
     let id;
-    await t.buoc('O3: (đơn O2 vừa thu) MẤT MẠNG → bấm "In hoá đơn" → máy chủ chưa ghi lần in', async () => {
-      id = Number((await t.donSau(0)).id);
+    const soIn = () => t.so('SELECT COUNT(*) FROM pos_invoice_logs WHERE order_id = ?', [id]);
+    let lucMat;
+    await t.buoc('O3: (đơn O2 vừa thu) MẤT MẠNG → bấm "In hoá đơn" → giấy vẫn in (lệnh in không mất), màn chuyển "Xem / In lại hoá đơn"', async () => {
+      id = await t.so("SELECT id FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled' ORDER BY id DESC LIMIT 1", [khO2.sdt]);
       await nc.setOffline(true);
       await trang.getByRole('button', { name: /^In hoá đơn/ }).click();
-      await trang.waitForTimeout(3000);
-      t.bang(0, await t.so('SELECT COUNT(*) FROM pos_invoice_logs WHERE order_id = ?', [id]), 'số lần in máy chủ ghi lúc mất mạng');
+      await trang.getByRole('button', { name: /^Xem \/ In lại hoá đơn/ }).waitFor();
+      lucMat = await soIn();
     }, { choDo: true });
-    await t.buoc('O3: CÓ MẠNG lại → đóng lời lỗi, bấm lại "In hoá đơn" → máy chủ ghi ĐÚNG một lần in', async () => {
+    let sauCho;
+    await t.buoc('O3: CÓ MẠNG lại, chờ 5 giây → máy KHÔNG tự in lại / tự gửi lại', async () => {
       await nc.setOffline(false);
-      await trang.waitForTimeout(1500);
-      const dong = trang.getByRole('button', { name: 'Đóng' });
-      if (await dong.count()) await dong.first().click();
-      if (!(await t.so('SELECT COUNT(*) FROM pos_invoice_logs WHERE order_id = ?', [id]))) await trang.getByRole('button', { name: /^In hoá đơn|^Xem \/ In lại/ }).first().click();
+      await trang.waitForTimeout(5000);
+      sauCho = await soIn();
+    });
+    t.ghiSo(soKhac('O3 sau khi có mạng (không tự in lại)', { 'nhật ký in (máy chủ) lúc mất mạng': { so_in: lucMat }, 'nhật ký in (máy chủ) sau 5 giây có mạng': { so_in: sauCho } },
+      { so_in: 0 }, { so_in: 'Số lần in máy chủ ghi' }));
+    await t.buoc('O3: nhân viên bấm "Xem / In lại hoá đơn" → tờ ghi "IN LẠI · LẦN 2" → In lại → máy chủ ghi một lần in', async () => {
+      await trang.getByRole('button', { name: /^Xem \/ In lại hoá đơn/ }).click();
+      await t.thay('IN LẠI · LẦN 2');
+      await trang.getByRole('button', { name: /In lại$/ }).last().click();
       await t.choIn(id, 1);
-      await trang.waitForTimeout(1500);
-    }, { choDo: true });
-    t.ghiSo(soKhac('O3 in sau khi có mạng', { 'nhật ký in (máy chủ)': { so_in: await t.so('SELECT COUNT(*) FROM pos_invoice_logs WHERE order_id = ?', [id]) } }, { so_in: 1 },
-      { so_in: 'Số lần in' }));
+      await trang.waitForTimeout(1000);
+    });
+    t.ghiSo(soKhac('O3 in lại khi có mạng', { 'nhật ký in (máy chủ)': { so_in: await soIn() } }, { so_in: 1 }, { so_in: 'Số lần in máy chủ ghi' }));
   },
 };
