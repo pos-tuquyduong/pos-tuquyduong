@@ -239,7 +239,8 @@ async function main() {
       v1.includes('gồm làm tròn −[50]') && v1.includes('Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu'), v1);
     const v2 = ve({ cash_revenue: 30000, transfer_revenue: 0, balance_revenue: 0, san_revenue: 0, debt_revenue: 0, lam_tron_revenue: 0 });
     k('D3 (K5) ngày không nợ / không làm tròn / không sàn: không có ô "Còn nợ", không dòng "làm tròn", không ô Sàn; vẫn có "Trừ tài khoản[0]"',
-      !v2.includes('Còn nợ') && !v2.includes('gồm làm tròn') && !v2.includes('Sàn (trả sau)') && v2.includes('Trừ tài khoản[0]') && v2.includes('Tiền mặt[30000]'), v2);
+      // dò Ô (nhãn + số "[…]"), không dò chữ trơn — dòng chú thích công thức luôn có chữ "Sàn" và "Còn nợ"
+      !v2.includes('Còn nợ[') && !v2.includes('gồm làm tròn') && !v2.includes('Sàn (trả sau)[') && v2.includes('Trừ tài khoản[0]') && v2.includes('Tiền mặt[30000]'), v2);
     const v3 = ve({ cash_revenue: 43000, transfer_revenue: 0, balance_revenue: 0, san_revenue: 0, debt_revenue: 0, lam_tron_revenue: 250 });
     k('D4 làm tròn lên +250 → "gồm làm tròn +[250]"', v3.includes('gồm làm tròn +[250]'), v3);
 
