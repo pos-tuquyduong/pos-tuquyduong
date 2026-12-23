@@ -125,9 +125,31 @@ lệnh: node <nháp>/goc2/cong_cu/thu_DOISOAT1.js   → thoát 1   (I23 — danh
 == Code ĐÃ VÁ (cây làm việc, sau mọi sửa của bước 5) ==
 node cong_cu/thu_CT1b.js → TỔNG: 75 đạt · 0 hỏng · 75 ca
 
+== Vòng sửa 1 (soát độc lập vòng 1 KHÔNG ĐẠT) — bài thử đổi → chạy lại trên GỐC và trên code ĐÃ VÁ (cổng A16) ==
+Ca mới: C11 C12 D6 F4 G2 · mục M (M3 M3b M3c M3d) · mục P (P1–P14) · K8 · L6 · L7 (101 ca).
+1) Ca đỏ TRÊN HEAD CHƯA VÁ vòng 1 (HEAD a58c0807 / f816d4ad, code bước 5 — bằng chứng lỗi soát nêu là thật):
+lệnh: node cong_cu/thu_CT1b.js   → thoát 1
+  ✗ C11 (P4) cài đặt mã tiền "không dùng chung với hạng": đơn chương trình vẫn ... 6.875 ...  — HTTP 200 · 7500 · thường 20000
+  ✗ C12 (K4) đơn chương trình + voucher ví 5.000 ... I20 KHÔNG báo đơn này  — ["đơn ORD-...: giảm 47.500đ − flash 0đ − hạng 0đ ≠ voucher món 5.000đ (không mã chung)"]
+  ✗ D6 (9.2) tích điểm BẬT + đợt nhân điểm ×2 cho C ... → 5 điểm (không đợt: 3)  — HTTP 200 · 32500 · 3
+  ✗ F4 (Q14) chốt muộn khi lượt đã hết ... đơn VẪN ghi 12.500 ...  — {"status":400,"body":{"error":"Khách đã dùng hết ..."}}
+  TỔNG: 75 đạt · 4 hỏng · 79 ca
+  (sau vá C11 / D6 / F4, trước vá tienDaTra / I20:)  ✗ C12 …  ✗ G2 (K4) đơn HSG giả có mã 3.000 theo món: tiền đã trả [0, 9.500]  — [0,0]   → 78 đạt · 2 hỏng · 80 ca
+  L7 trước vá bat_bien giaDong: ✗ L7 (K4) trọng tài bat_bien.js: giá dòng (đền nhân điểm) đọc giá chương trình ...   → 99 đạt · 1 hỏng · 100 ca
+2) Trên GỐC <nháp>/goc2 (cây trọn chưa vá — bài bản cuối, a4f85659):
+lệnh: node <nháp>/goc2/cong_cu/thu_CT1b.js   → thoát 1
+  ✗ C11 · ✗ C12 · ✗ D6 · ✗ F4 · ✗ G2 (— [27000,22000]) · ✗ M3 · ✗ M3b (— [[null,null],[null,null]]) · ✗ M3d (— [1,1,2] · …) · ✗ K8 · ✗ L6 · ✗ L7
+  ✗ P1 (— 55000 · 55000 …) ✗ P2 ✗ P3 ✗ P4 ✗ P5 (— HTTP 200 55000 · HTTP 200) ✗ P6 ✗ P7 (— [null,null,…]) ✗ P8 (— 50000) ✗ P9 ✗ P10 ✗ P11 (— 55000) ✗ P12
+  ✗ P13 · ✗ P: bài chạy hết mục — Cannot find module …/nang_cap/102_chuong_trinh_don.js (P14 cần bước 102 — không có trên gốc)
+  ✓ (5 ca xanh trên gốc — đối chứng K5 / không đổi): E2, E3, M3c (đơn thường bill y cũ), J2, K5
+  TỔNG: 5 đạt · 93 hỏng · 98 ca   (gốc đếm 98 < 101 vì mục O / E / H / P sập giữa chừng trên gốc)
+3) Code ĐÃ VÁ: node cong_cu/thu_CT1b.js → TỔNG: 101 đạt · 0 hỏng · 101 ca
+   thu_gia_lap.js lần đầu sau vá I20 ĐỎ (✗ I20 … SẬP: no such column: o.giam_ct — kho dữ liệu tay chưa có cột): sửa I20 đọc o.* + giaDong dò cột trong câu
+   dò sẵn (không thêm câu SQL) → 210 đạt · 0 hỏng.
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 75
+SỐ CA cong_cu/thu_CT1b.js: 101
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
