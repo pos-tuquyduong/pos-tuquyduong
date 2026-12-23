@@ -36,8 +36,8 @@ const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: %
 const { docDotNgay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món; DIEM-HESO-3: + đợt nhân điểm (cùng câu)
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
 const { readFlashState } = require("../utils/flashState");
-const { dongTopping, giaBanRieng, laTopping } = require("../utils/topping");
-const chuongTrinh = require("../utils/chuongTrinh");   // CT-1b: đơn chương trình đặc biệt ở quầy   // TOPPING-1: luật topping một chỗ
+const { dongTopping, giaBanRieng, laTopping } = require("../utils/topping");   // TOPPING-1: luật topping một chỗ
+const chuongTrinh = require("../utils/chuongTrinh");   // CT-1b: đơn chương trình đặc biệt ở quầy
 const coLy = require("../utils/coLy");   // CO-LY-1: giá theo (món, cỡ) — một hàm cho mọi đường tạo đơn
 const { getMembershipStatus, isTierUsable, goiBanDuoc, hanSauDong } = require("../utils/membershipStatus");
 const { kiemDonCuaMa, maBillCuaVoucher } = require("./signup-codes"); // P20b: voucher từ mã bill — cùng phép kiểm với /claim, /nhan-diem
@@ -290,11 +290,12 @@ async function taoDonGoc(req, res, phien = null) {
     }
     // CT-1b: đơn chương trình — cửa riêng TRƯỚC các phép kiểm khác (chương trình chạy, chỉ quầy, đã xem giấy tờ, không gộp, một ưu đãi, ngày sinh,
     // lượt); máy chủ tách N đơn vị đầu (món người được miễn) thành dòng số lượng 1. Chốt phiên dùng bản chụp lúc tạo phiên (phien.ctChup).
-    let items = itemsGui, ct = null;
+    let items = itemsGui, ct = null, ctVuotLuot = false;
     if (chuong_trinh_id != null) {
       const kq = await chuongTrinh.kiemDonCt({ queryOne }, req.body, phien, { getNow, normalizePhone });
       if (kq.loi) return res.status(400).json(kq.loi);
       ({ ct, items } = kq);
+      ctVuotLuot = kq.vuotLuot;
     }
     // NAP-1: đơn nạp = MỘT gói nạp, đơn riêng, có khách (SĐT đã chuẩn hoá — cùng biểu thức với chỗ ghi ví, SO-LUONG-1), chỉ tiền mặt / CK:
     // không ví / ví mẹ (vòng nạp bằng ví), không mã, không phí giao, không nợ. Chặn gộp (không tách dòng): giảm hạng / mã / điểm / huỷ / đền
@@ -836,8 +837,10 @@ async function taoDonGoc(req, res, phien = null) {
     const dotMon = dotNgay.gia;
     // DIEM-HESO-3 (chủ quán 20.12, 4A): đợt nhân điểm cùng ngày / kênh → hệ số dòng = số LỚN hơn giữa hệ số món và k (không nhân dồn); dòng tắt điểm giữ 0.
     // MỘT vòng cho mọi dòng món / topping (product_id > 0); dòng gói / thẻ / nạp (product_id âm) giữ nguyên. Đợt không vào bản đồ giá.
-    if (!ct) for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(it.tich_diem, dotNgay.diem.get(Number(it.product_id))?.he_so);
-    const dotCua = (it) => (ct ? null : dotMon.get(Number(it.product_id)) || null);   // CT-1b: đơn chương trình không vào đợt   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
+    // CT-1b (kế hoạch 9.2): đơn chương trình bật tích điểm = như đơn thường → đợt NHÂN ĐIỂM vẫn áp (đơn tắt điểm: tien_hang_diem 0, hệ số không dùng tới).
+    for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(it.tich_diem, dotNgay.diem.get(Number(it.product_id))?.he_so);
+    // CT-1b (luật a): đơn chương trình không vào đợt GIẢM GIÁ.
+    const dotCua = (it) => (ct ? null : dotMon.get(Number(it.product_id)) || null);   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
 
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
     // Chỉ giảm món có (type,id) có mức Giờ vàng (GIOVANG-1: % hoặc giá còn lại TỪNG MÓN — flashState.mon_gia), và ĐANG trong giờ VN.
@@ -945,8 +948,9 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
     // UUDAI-1: "dùng chung với giá hạng" theo LOẠI mã (Cài đặt). VOUCHER-2: voucher (cả quà đổi điểm) luôn dùng chung — tính ở tinhUuDai sau mã.
+    // CT-1b (P4, đã duyệt): đơn chương trình bật cả hạng lẫn voucher → LUÔN cộng dồn, không đọc cài đặt "dùng chung" (hai công tắc là ý chủ quán cho chương trình).
     let dungChung = true;
-    if (discountCodeId) {
+    if (discountCodeId && !ct) {
       const khoa = itemScopeTargetItem ? "uudai_chung_hang_item"
         : finalDiscountType === "percent" ? "uudai_chung_hang_percent" : "uudai_chung_hang_fixed";
       dungChung = (await queryOne("SELECT value FROM pos_settings WHERE key = ?", [khoa]))?.value !== "0";
@@ -1035,7 +1039,8 @@ async function taoDonGoc(req, res, phien = null) {
     );
     // Cột 'discount'/'discount_amount' = TỔNG giảm (flash + hạng + mã + voucher món) để hoá đơn & báo cáo
     // hiển thị đúng (subtotal − discount + ship = total). 'flash_discount'/'tier_discount' giữ riêng để phân tích; voucher ship ở giam_ship.
-    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + giamDot + tierDiscountAmount + giamVoucher + giamCt;   // CT-1b: + chương trình (cột giam_ct giữ riêng)   // GIAM-DOT-1: + đợt (cột giam_dot giữ riêng)
+    // CT-1b: + chương trình (cột giam_ct giữ riêng — mọi chỗ phân rã cột discount phải trừ nó: hoaDon.tinhGiam, tienDaTra, I20).
+    const totalDiscountAmount = finalDiscountAmount + flashDiscountAmount + giamDot + tierDiscountAmount + giamVoucher + giamCt;   // GIAM-DOT-1: + đợt (cột giam_dot giữ riêng)
     // Đơn cũ gửi voucher ở ô mã: ghi mã + loại / trị giá của voucher vào discount_code như trước VOUCHER-2 (traLuotMa trả lượt theo cột này).
     const vOMa = voucherOMa ? dsVoucher.find((v) => v.code.toUpperCase() === voucherOMa) : null;
     const maGhiDon = finalDiscountCode ? { code: finalDiscountCode, loai: finalDiscountType, gia_tri: finalDiscountValue }
@@ -1341,7 +1346,8 @@ async function taoDonGoc(req, res, phien = null) {
       }
 
       // CT-1b (NT3): sổ lượt — ghi CÓ ĐIỀU KIỆN trong giao dịch ghi đơn (đơn chưa huỷ + phiên chờ khác < giới hạn); hai quầy cùng bấm lượt cuối → một đơn.
-      // Không SĐT → không đếm. Chốt muộn (phiên đã hết hạn / huỷ, khách đã chuyển tiền) ghi không điều kiện — tiền đã nhận, không bỏ đơn.
+      // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt bỏ đếm, câu ghi bỏ điều kiện (`? = 1`),
+      // lượt đã hết thì ghi nhật ký đơn "ct_vuot_luot" — tiền đã nhận, không bỏ đơn.
       if (ct) {
         const sdtCt = phone || null;
         const ghiCt = await tx.run(`INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, sdt, ky, da_xem_giay_to,
@@ -1352,6 +1358,10 @@ async function taoDonGoc(req, res, phien = null) {
         if (ghiCt.changes !== 1) {
           await tx.rollback();
           return res.status(400).json({ error: `Khách đã dùng hết ${ct.gioi_han_so} lượt của chương trình trong kỳ`, code: "CT_HET_LUOT" });
+        }
+        if (ctVuotLuot) {
+          await nhatKyDon.ghiNhatKy(orderId, "ct_vuot_luot", `Chốt muộn: khách đã trả theo giá chương trình "${ct.ten}" khi SĐT đã dùng hết ${ct.gioi_han_so} lượt trong kỳ — đơn vẫn ghi (Q14)`,
+            req.user.username, { chuong_trinh_id: ct.id, sdt: sdtCt, ky: ct.ky, gioi_han_so: ct.gioi_han_so }, tx);
         }
       }
 
