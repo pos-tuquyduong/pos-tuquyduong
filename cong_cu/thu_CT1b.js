@@ -524,8 +524,8 @@ async function main() {
     const c6b = await tinh({ items: [mon(A), mon(B)], ...theoCt(mot1.id), customer_phone: s6 });
     k('P9 (C6) đơn đã hoàn hết (refunded) vẫn giữ lượt: đơn mới cùng SĐT → 400 CT_HET_LUOT', c6.status === 200 && c6b.code === 'CT_HET_LUOT', `${moTa(c6)} · ${moTa(c6b)}`);
 
-    // E1–E2 đền qua đường thật: trần = giá chương trình
-    const e = await ban([mon(A), mon(B)], theoCt(pc.id));
+    // E1–E2 đền qua đường thật: trần = giá chương trình. Có SĐT (tiền mặt tròn LÊN, lẻ vào ví) — vãng lai 12.500 tròn XUỐNG 12.000 thì trần là 12.000 tiền thật.
+    const e = await ban([mon(A), mon(B)], theoCt(pc.id, { customer_phone: sdtMoi() }));
     const den = (p, tien) => goi('POST', '/pos/damages', { order_id: e.order?.id ?? -1, product_code: p.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: tien });
     const [dA, dB1, dB2] = [await den(A, 1000), await den(B, 12501), await den(B, 12500)];
     k('P10 (E1–E2) đền món miễn A 1.000 → VUOT_GIA (trần 0); đền B 12.501 → VUOT_GIA; đền B 12.500 (giá đã giảm) → 200', dA.code === 'VUOT_GIA'
