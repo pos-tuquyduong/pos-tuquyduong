@@ -45,7 +45,7 @@ DOT_BIEN = [
   ('VS-P1-NAP-NGUOC', [(DS, "order_id IS NULL AND COALESCE(payment_method, 'cash') = '${cach}'",
                         "order_id IS NOT NULL AND COALESCE(payment_method, 'cash') = '${cach}'", 1)], r'✗ E[13] '),
   ('VS-P1-DONTHU-DAU', [(DT, "CASE WHEN loai = 'tra_ra' THEN -n ELSE n END AS n", 'n AS n', 1)], r'✗ E8 '),
-  ('BV-P1-DONTHU', [(DT, "  const { sql, args } = cauDongTienSo('cash',", "  const { sql, args } = cauDongTienSo('transfer',", 1)], r'✗ E[2-6] '),
+  ('VS-P1-DONTHU-CACH', [(DT, "  const { sql, args } = cauDongTienSo('cash',", "  const { sql, args } = cauDongTienSo('transfer',", 1)], r'✗ E[2-6] '),
   # ── P2 báo cáo ngày / kỳ + màn ──
   ('BV-P2-LAMTRON', [(RP, "['cash', 'cash_amount + COALESCE(lam_tron, 0)'],", "['cash', 'cash_amount'],", 1)], r'✗ C1 '),
   ('VS-P2-LAMTRON-DAU', [(RP, "['cash', 'cash_amount + COALESCE(lam_tron, 0)'],", "['cash', 'cash_amount - COALESCE(lam_tron, 0)'],", 1)], r'✗ C1 '),

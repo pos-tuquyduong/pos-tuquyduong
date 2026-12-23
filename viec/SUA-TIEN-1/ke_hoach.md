@@ -22,7 +22,7 @@ thức két thật (`soKet`, `doiSoat.js:320-324`). Hai chỗ lệch (không ph�
 
 | | A — gom về MỘT hàm dòng tiền (chọn) | B — chép thêm 2 điều kiện vào donThu |
 |---|---|---|
-| Cách | `doiSoat.js`: tách phần thân `tienTheoSo` thành `dongTienSo(cach, loc)` trả các câu con `(loai, khoa, ngay, n)` — `loc` chèn điều kiện vào TỪNG câu con (theo ngày cho Đối soát, theo id đơn / SĐT cho dọn thử, không bọc bảng tạm → không đổi tốc độ Đối soát). `tienTheoSo` = cộng theo `loai`; `donThu.tienMatTheoNgay` = gọi `dongTienSo('cash', { idDon, sdt })`, xoá câu SQL riêng | thêm `order_id IS NULL` + `sqlKhongThu` vào câu của donThu |
+| Cách | `doiSoat.js`: tách phần thân `tienTheoSo` thành `dongTienSo(cach, loc)` (tên khi làm: `cauDongTienSo`, doiSoat.js) trả các câu con `(loai, khoa, ngay, n)` — `loc` chèn điều kiện vào TỪNG câu con (theo ngày cho Đối soát, theo id đơn / SĐT cho dọn thử, không bọc bảng tạm → không đổi tốc độ Đối soát). `tienTheoSo` = cộng theo `loai`; `donThu.tienMatTheoNgay` = gọi `dongTienSo('cash', { idDon, sdt })`, xoá câu SQL riêng | thêm `order_id IS NULL` + `sqlKhongThu` vào câu của donThu |
 | File / dòng | 2 file, ~+35 / −25 | 1 file, ~+3 |
 | Rủi ro | đụng lõi két Đối soát → mọi bài `thu_DOISOAT*`, giả lập, bất biến phải xanh y nguyên (ca "phải KHÔNG đổi") | vẫn HAI công thức — lần sau một bên đổi là lệch lại (chính lỗi này) |
 
@@ -118,7 +118,7 @@ Quầy `tinh.js` (`client/src/pages/BanHang/tinh.js:83`) có bản sao giá ly �
 |---|---|---|
 | P1 Gói nạp trả tiền mặt → két trừ đúng một lần | P1a đơn gói nạp khách trả 200.000đ tiền mặt, vào TK 220.000đ (dòng `topup` gắn đơn ghi `vao_tk` — `orders.js:1310-1312`) ngày D (két D+1 đã đếm, mốc D−1) → `lietKe({ sdt })`: tiền mặt của khoá = 200.000 (gốc tính 420.000 = cột tiền đơn + dòng nạp gồm cả thưởng); SĐT KHÔNG bị giữ vì "Nạp ví tiền mặt" | `giu_lai.ly_do_sdt` = "Nạp ví tiền mặt rơi vào két…" |
 | P1 đơn thử | P1b đơn 50.000đ tiền mặt ngày D đã đánh dấu đơn thử (két D+1 đã đếm) → `lietKe` KHÔNG giữ đơn vì "Tiền mặt của đơn rơi vào két" | đơn bị giữ |
-| P1 cùng một hàm | P1c đối chứng: Σ dòng `dongTienSo('cash', {idDon, sdt})` theo ngày = `tienTheoSo(D,D,'cash').rong` trên cùng kho (mọi loại dòng: bán, thu nợ, nạp tay, huỷ cũ, hoàn tiền mặt) | — (bài mới, gốc chưa có hàm → đỏ) |
+| P1 cùng một hàm | P1c đối chứng: Σ dòng `dongTienSo('cash', {idDon, sdt})` (code: `cauDongTienSo`) theo ngày = `tienTheoSo(D,D,'cash').rong` trên cùng kho (mọi loại dòng: bán, thu nợ, nạp tay, huỷ cũ, hoàn tiền mặt) | — (bài mới, gốc chưa có hàm → đỏ) |
 | P2 Σ cột = doanh thu | P2a ngày có: đơn tiền mặt tròn lên vào ví (+250), tròn xuống vãng lai (−300), đơn ví mẹ 30.000, đơn hoàn, đơn sàn → `/daily`: `cash_revenue` = Σ (cash+lam_tron) tính tay; `parent_balance_revenue` = 30.000; Tiền mặt + CK + TK + ví mẹ + Sàn + Nợ − Làm tròn = `total_revenue` | thiếu `parent_balance_revenue`, `cash_revenue` chưa gồm làm tròn |
 | P2 khớp Đối soát | P2b ngày chỉ tiền mặt / CK, không hoàn, không nạp: `cash_revenue + transfer_revenue` = `thuc_thu` | lệch đúng Σ làm tròn |
 | P2 `/sales` (K4) | P2c `/sales` cùng ngày cho cùng số với `/daily` (rows + totals) | — |
@@ -159,13 +159,15 @@ thêm ví mẹ / nợ / làm tròn); bài đọc `don_gia` đơn đã trả (gre
 **Sau khi gộp:** tầng nhanh KHOP-TIEN-1 (`node cong_cu/khop/chay.js`) — chưa có trong kho (KHOP-TIEN-1 chưa gộp) → CHƯA KIỂM.
 
 ## Ảnh hưởng (LUAT §9.1)
-- ĐỔI: `tienTheoSo` (thân tách thành `dongTienSo`, kết quả y hệt), `donThu.tienMatTheoNgay`, `/reports/daily` + `/sales` (thêm trường, `cash_revenue` gồm làm tròn),
+- ĐỔI: `tienTheoSo` (thân tách thành `dongTienSo` — tên khi làm `cauDongTienSo` —, kết quả y hệt), `donThu.tienMatTheoNgay`, `/reports/daily` + `/sales` (thêm trường, `cash_revenue` gồm làm tròn),
   `Reports.jsx` daily (`balance_revenue` gồm ví mẹ), giá menu App ở ca .5 (35.573 → 35.572 = số khách thật trả), `/api/kh/don/:ma` `mon[].don_gia` (đơn đã trả), `taoDon` (hạn mã + hạng theo giờ tạo phiên khi có phiên), `banGia` giá ly hạng + nơi đọc giá dòng.
 - (Sửa 23.12 sau Q4 — câu gốc dưới đây viết cho phương án theo DÒNG, ĐÃ CŨ: Q4 theo LY + C1 ĐỔI `tier_discount` và `total` ở mọi dòng hạng / đợt % / Giờ vàng %
   có số giảm rơi đúng ,5 — 3 ly 38.250đ hạng 7 %: 8.033 → 8.034, 106.717 → 106.716; một ly khác ≤ 1đ, tổng đơn ≤ 1đ × số ly. Phiên QR tạo TRƯỚC khi triển khai, chốt
   SAU, có thể lệch > 1đ → bị cổng `orders.js:1127` từ chối như phiên lỗi — xem CHƯA KIỂM của trang_thai.)
-- GIỮ NGUYÊN (bản cũ): tổng đơn mọi đơn (P1/P2/P3/P10 không đổi số tiền đơn; P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món / voucher theo món trên dòng hạng rơi đúng .5 — xem Soát kế hoạch câu 4), két / sổ CK Đối soát (ca đối chứng), mã lỗi,
-  cửa quầy, sao lưu – khôi phục (không cột mới), đơn cũ đã lưu.
+- GIỮ NGUYÊN — CÒN HIỆU LỰC: két / sổ CK Đối soát (ca đối chứng), mã lỗi, cửa quầy, sao lưu – khôi phục (không cột mới), đơn cũ đã lưu; P1 / P2 / P3 / P10 không đổi
+  số tiền đơn.
+- (ĐÃ CŨ — chỉ đúng cho phương án theo DÒNG, thay bằng câu (Sửa 23.12) ở trên: "P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món /
+  voucher theo món trên dòng hạng rơi đúng .5".)
 - Chưa đọc được nhánh `viec/*` đang mở (người gác chặn `ls-remote`) → xung đột song song (LUAT §9.3) CHƯA KIỂM; `PHIEN_BAN` 67 có thể trùng việc khác đổi
   `/api/kh` cùng lúc — chat xếp thứ tự gộp.
 
