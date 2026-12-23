@@ -19,12 +19,8 @@ export default function HoiPin({ mo, tieuDe, ten, chay, loiKhac, dong, matKhau =
   const [dat, setDat] = useState(null);   // null = hỏi PIN · { mat_khau, pin_lai } = đặt PIN duyệt lần đầu (máy chủ trả CAN_DAT_PIN_DUYET)
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => {
-    if (!mo) return;
-    setPin('');
-    setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);
-    setLoi(datNgay ? 'Bạn chưa có PIN duyệt — đặt PIN 6 số rồi làm tiếp' : '');
-  }, [mo, datNgay]);
+  useEffect(() => { if (mo) { setPin(''); setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);
+    setLoi(datNgay ? 'Bạn chưa có PIN duyệt — đặt PIN 6 số rồi làm tiếp' : ''); } }, [mo, datNgay]);
   if (!mo) return null;
   const baoDuoiO = (e) => { setLoi(lyDoLoi(e)); baoLoi(`Chưa ${ten || 'lưu'} được`, lyDoLoi(e)); };
   const lam = async () => {

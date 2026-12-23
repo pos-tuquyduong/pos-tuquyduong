@@ -144,7 +144,7 @@ DOT_BIEN = [
   ('BV-HOAN-DAT-PIN', [(HH, "  const lyDo = (e) => { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); return lyDoLoi(e); };", "  const lyDo = lyDoLoi;", 1)], r'✗ I11 '),
   ('VS-HOAN-HOIPIN-TRONG-NEN', [(HH, "      </NenHoan>\n      {/* ngoài NenHoan", "      {/* ngoài NenHoan", 1), (HH, "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n    </>", "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n      </NenHoan>\n    </>", 1)], r'✗ I11 '),
   ('BV-TRAM-DAT-PIN', [(TI, "if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); else baoLoi", "baoLoi", 1)], r'✗ I1[23] '),
-  ('BV-HOIPIN-DAT-NGAY', [(HP, "    setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);", "    setDat(null);", 1)], r'✗ I10 '),
+  ('BV-HOIPIN-DAT-NGAY', [(HP, "setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);", "setDat(null);", 1)], r'✗ I10 '),
 ]
 BAI = 'thu_QUYENTHEM1.js'
 CHEP_TEP = ['cong_cu/' + BAI, 'kiem_tra_truoc_khi_giao.js', 'package.json']
