@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""BAN-SAO-1 — đột biến cho bản sao Tổng duyệt. Chạy ở GỐC kho:
+    python3 viec/BAN-SAO-1/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/BAN-SAO-1/dot_bien.py --liet-ke     (chỉ in danh sách)
+
+Hai nhóm:
+  BAI — sửa khoá / khung của bản sao (cong_cu/ban_sao/), chạy cong_cu/thu_BANSAO1.js của bản chép. BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu.
+  KB  — sửa code tiền THẬT (server/) trong bản chép, chạy `cong_cu/ban_sao/chay.js --nhanh --may-chu <bản chép>/server --chi <đích>` của bản chép,
+        đọc ket_qua.json. Đối chứng = tập dòng đỏ của bản chưa đột biến, CÙNG đích, chạy HAI lần (hai tập phải bằng nhau — tất định); dòng khop
+        tách thành cặp (đơn · đại lượng · nơi số) như viec/KHOP-TIEN-1/dot_bien.py. BẮT = có cặp MỚI ở ĐÚNG tình huống, khớp mẫu; mới mà không khớp
+        (hoặc ở tình huống khác) = LẠC; bài sập / không có ket_qua.json = LẠC; không dòng mới = SỐNG.
+Bản chép: server/ + cong_cu/ + client/dist chép THẬT (chỉ node_modules nối symlink), mỗi chuỗi thay khớp ĐÚNG số lần ghi sẵn (K3), đích ghi nằm trong
+thư mục tạm (K5). Không đụng server/ thật, data/, Turso.
+"""
+import json, os, re, shutil, subprocess, sys, tempfile
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+KH, QY, DG = 'cong_cu/ban_sao/khoa.js', 'cong_cu/ban_sao/quay.js', 'cong_cu/ban_sao/dung.js'
+MK, DH, LT = 'server/utils/manKhach.js', 'server/utils/dongHoaDon.js', 'server/utils/lamTron.js'
+DA, RP = 'server/utils/donApp.js', 'server/routes/reports.js'
+BAI, KB = 'BAI', 'KB'
+CHOT_VI = ("      const c = await chotPhien(await docPhien(phienId), 'tai_khoan', { nguoi: NGUOI });\n"
+           "      if ((await docPhien(phienId)).trang_thai !== 'da_thu') return chuanLoi(c.status === 200 ? { status: 500, body: {} } : c);\n")
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], nhóm, đích (--chi / tình huống), mẫu dòng ✗)
+DOT_BIEN = [
+  # ── BAI: khoá mạng + khung ──
+  ('BV-KHOA-BO-BOC-LISTEN', [(KH, '  net.Server.prototype.listen = function listenKhoa(...a) {', '  const boListen = function listenKhoa(...a) {', 1)], BAI, None, r'✗ K1 '),
+  ('VS-KHOA-NGHE-MOI-HOST', [(KH, "if (typeof a[1] === 'string') { if (!laNoiBo(a[1])) throw", "if (typeof a[1] === 'string') { if (false) throw", 1)], BAI, None, r'✗ K2 listen\(0, "0\.0\.0\.0"\)'),
+  ('BV-KHOA-BO-CHAN-CONNECT', [(KH, '  net.Socket.prototype.connect = function connectKhoa(...a) {', '  const boConnect = function connectKhoa(...a) {', 1)], BAI, None, r'✗ K3 '),
+  ('VS-SO-MONG-BO-KHOA-LA', [(QY, 'filter((k) => !so.TEN[k])', 'filter(() => false)', 1)], BAI, None, r'✗ S7 '),
+  ('BV-SO-MONG-THANG-KHOP', [(DG, "const { soMong } = require('./quay.js');", "const { soMong } = require('../khop/so.js');", 1)], BAI, None, r'✗ S9 '),
+  # ── KB: code tiền thật — mỗi mục nghiệm thu N4 một đột biến, đỏ ĐÚNG tình huống ──
+  ('DB-MANKHACH-TONG', [(MK, 'con_lai: p.con_lai,', 'con_lai: p.con_lai + 1000,', 1)], KB, '11_man_khach', r'· Còn phải trả · .*màn khách đang thu'),
+  ('DB-BILL-APP-DONG', [(DH, 'for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));',
+                         'for (const [i, d] of to.tien.entries()) ds.push(dong(d.khoa, d.ten, (to.tien[i + 1] || d).tien, { dam: d.dam }));', 1)],
+   KB, '18_app_qua_cua_kh', r'bill trong App'),
+  ('DB-LAM-TRON', [(LT, 'if (le <= NGUONG_TRON_XUONG)', 'if (le < NGUONG_TRON_XUONG)', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
+  ('DB-APP-KHONG-RA-DON', [(DA, CHOT_VI, '', 1)], KB, '18_app_qua_cua_kh', r'✗ A2 App · đã trả mà không có đơn'),
+  ('DB-BAO-CAO-NGAY', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],
+   KB, 'mot_ngay', r'(D45 cả ngày|báo cáo ngày)'),
+]
+HAN = {BAI: 300, KB: 900}
+
+
+def kiem_neo():
+  loi = []
+  for t, thay, *_ in DOT_BIEN:
+    for f, goc, _moi, n in thay:
+      c = open(os.path.join(GOC, f), encoding='utf-8').read().count(goc)
+      if c != n: loi.append(f'{t}: {f} khớp {c} lần, cần {n}')
+  return loi
+
+
+def ban_chep(thay):
+  tmp = tempfile.mkdtemp(prefix='dotbien_bansao1_')
+  for d in ('server', 'cong_cu'):
+    shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'dist'), os.path.join(tmp, 'client', 'dist'))
+  shutil.copy(os.path.join(GOC, 'package.json'), os.path.join(tmp, 'package.json'))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  os.makedirs(os.path.join(tmp, 'tu_chay'))
+  shutil.copy(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay', 'cau_hinh.json'))   # A1 của giả lập đọc tên miền thật
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def cap_so(dong):
+  """Dòng ✗ của khop → tập (đơn · đại lượng · nơi số): đột biến chỉ làm MẤT một nơi khỏi dòng nền không tính là mới. Dòng khác → chính nó."""
+  p = dong.split(' · ')
+  return {dong} if len(p) < 3 else {f'{p[0]} · {p[1]} · {x}' for x in p[2:]}
+
+
+def dong_do(kq):
+  """ket_qua.json → {(tình huống, cặp): dòng}. Bước hỏng (không dòng ✗) cũng là dòng đỏ: "BƯỚC HỎNG <tên bước> · <lý do>"."""
+  ra = {}
+  for m in kq.get('muc', []):
+    for b in m.get('buoc', []):
+      ds = list(b.get('lech') or [])
+      if not b.get('dat'): ds.append(f"BƯỚC HỎNG {b.get('ten', '')} · {re.sub(r'[0-9]+ ?ms', '', str(b.get('lyDo', '')))[:120]}")
+      for d in ds:
+        for c in cap_so(d): ra[(m.get('id', ''), c)] = d
+  return ra
+
+
+def chay_kb(tmp, dich):
+  ra = os.path.join(tmp, 'ra')
+  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', 'ban_sao', 'chay.js'), '--nhanh', '--may-chu', os.path.join(tmp, 'server'), '--chi', dich, '--ra', ra],
+                     cwd=tmp, capture_output=True, text=True, timeout=HAN[KB])
+  p = os.path.join(ra, 'ket_qua.json')
+  if not os.path.exists(p):
+    return None, ((r.stdout or '') + (r.stderr or '')).strip().splitlines()[-1:] or ['']
+  return dong_do(json.load(open(p, encoding='utf-8'))), None
+
+
+def doi_chung(dich):
+  tap = []
+  for _ in range(2):
+    tmp, _l = ban_chep([])
+    try:
+      d, loi = chay_kb(tmp, dich)
+    finally:
+      shutil.rmtree(tmp, ignore_errors=True)
+    if d is None: return None, f'đối chứng {dich} sập: {loi[0][:160]}'
+    tap.append(set(d))
+  if tap[0] != tap[1]:
+    return None, f'đối chứng {dich} hai lần KHÁC nhau: ' + ' | '.join(f'{a} {b[:80]}' for a, b in sorted(tap[0] ^ tap[1])[:3])
+  return tap[0], None
+
+
+def chay_mot(ten, thay, nhom, dich, mau, nen):
+  tmp, loi = ban_chep(thay)
+  try:
+    if loi: return ten, 'HỎNG', loi
+    if nhom == BAI:
+      r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', 'thu_BANSAO1.js')], cwd=tmp, capture_output=True, text=True, timeout=HAN[BAI])
+      ra = (r.stdout or '') + (r.stderr or '')
+      if not re.search(r'BAN-SAO-1: \d+ đạt · \d+ hỏng', ra): return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines() or [''])[-1][:160]
+      hong = [l.strip() for l in ra.splitlines() if l.strip().startswith('✗')] if r.returncode else []
+      if not hong: return ten, 'SỐNG', 'bài vẫn xanh'
+      khop = [l for l in hong if re.search(mau, l)]
+      return (ten, 'BẮT', khop[0][:200]) if khop else (ten, 'LẠC', 'đỏ chỗ khác: ' + ' | '.join(h[:80] for h in hong[:3]))
+    d, loi = chay_kb(tmp, dich)
+    if d is None: return ten, 'LẠC', 'bản sao sập: ' + loi[0][:160]
+    moi = sorted(set(d) - nen)
+    if not moi: return ten, 'SỐNG', 'không có dòng đỏ mới'
+    khop = [k for k in moi if k[0] in (dich, f'kb:{dich}[may_tinh]') and re.search(mau, d[k])]   # id tình huống: kb:<kịch bản>[khung] (chay.js)
+    return (ten, 'BẮT', f'{dich} · ' + d[khop[0]][:200]) if khop else (ten, 'LẠC', 'dòng mới không khớp: ' + ' | '.join(f'{k[0]} {d[k][:80]}' for k in moi[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', f'quá hạn {HAN[nhom]} s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv):
+  if '--help' in argv: print(__doc__); return 0
+  if '--liet-ke' in argv:
+    for t, _th, nhom, dich, mau in DOT_BIEN: print(f'{t:26} {nhom:3} {dich or "thu_BANSAO1"} · {mau}')
+    return 0
+  chon = [d for d in DOT_BIEN if not argv or d[0] in argv]
+  la = [a for a in argv if a not in {d[0] for d in DOT_BIEN}]
+  if la: print('Không có đột biến tên: ' + ', '.join(la)); return 2
+  loi = kiem_neo()
+  if loi: print('NEO HỎNG:\n  ' + '\n  '.join(loi)); return 2
+  nen = {}
+  for dich in sorted({d[3] for d in chon if d[2] == KB}):
+    tap, l = doi_chung(dich)
+    if tap is None: print('DỪNG — ' + l); return 2
+    nen[dich] = tap
+    print(f'ĐỐI CHỨNG {dich}: hai lần cùng {len(tap)} cặp đỏ nền')
+  if any(d[2] == BAI for d in chon):
+    r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', 'thu_BANSAO1.js')], cwd=GOC, capture_output=True, text=True, timeout=HAN[BAI])
+    if r.returncode != 0: print('DỪNG — đối chứng thu_BANSAO1 không xanh: ' + (r.stdout or '').strip().splitlines()[-1:][0]); return 2
+    print('ĐỐI CHỨNG thu_BANSAO1: xanh')
+  kq = [chay_mot(t, th, nhom, dich, mau, nen.get(dich, set())) for t, th, nhom, dich, mau in chon]
+  for t, ket, ly in kq: print(f'{ket:5} {t} — {ly}')
+  bat = sum(1 for _t, k, _l in kq if k == 'BẮT')
+  print(f'Đột biến BAN-SAO-1: {bat}/{len(kq)} BẮT')
+  return 0 if bat == len(kq) else 1
+
+
+if __name__ == '__main__':
+  sys.exit(main(sys.argv[1:]))

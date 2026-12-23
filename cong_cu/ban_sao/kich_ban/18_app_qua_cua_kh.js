@@ -22,15 +22,13 @@ module.exports = {
     });
     for (const don of DON) {
       const neo = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_don_app');
-      let r;
-      let p;
-      await t.buoc(`${don.ma}: ${don.ten} — App báo giá → đặt → trả (cửa /api/kh)`, async () => {
-        r = await chayMot(t.K, t.doc, don, 'app');
-        p = await t.m.db.queryOne(`SELECT d.ma, p.id AS phien, p.order_id, p.giu_vi, p.ma_payos, p.phone FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id
-          WHERE d.id > ? ORDER BY d.id DESC LIMIT 1`, [neo]);
-        t.dung(p, 'máy chủ không có đơn App mới');
-      });
-      t.ghiSo({ phep: r.phep, hong: r.hong });
+      let r = { phep: 0, hong: [] };
+      await t.buoc(`${don.ma}: ${don.ten} — App báo giá → đặt → trả (cửa /api/kh)`, async () => { r = await chayMot(t.K, t.doc, don, 'app'); });
+      // đọc phiên NGOÀI bước: bước đặt sập (đơn không ra) vẫn phải xét "đã trả mà không có đơn"
+      const p = await t.m.db.queryOne(`SELECT d.ma, p.id AS phien, p.order_id, p.giu_vi, p.ma_payos FROM pos_don_app d JOIN pos_phien_thanh_toan p ON p.id = d.phien_id
+        WHERE d.id > ? ORDER BY d.id DESC LIMIT 1`, [neo]);
+      t.ghiSo({ phep: r.phep + 1, hong: [...r.hong, ...(p ? [] : [`✗ ${don.ma} App · máy chủ không có phiên App mới`])] });
+      if (!p) continue;
       const daTra = Number(p.giu_vi) > 0 || (p.ma_payos != null && await t.so('SELECT COUNT(*) FROM pos_payos_su_kien WHERE ma_payos = ?', [p.ma_payos])) > 0;
       t.ghiSo({ phep: 1, hong: daTra && !p.order_id ? [`✗ ${don.ma} App · đã trả mà không có đơn (phiên #${p.phien}, mã ${p.ma})`] : [] });
       if (!p.order_id) continue;
