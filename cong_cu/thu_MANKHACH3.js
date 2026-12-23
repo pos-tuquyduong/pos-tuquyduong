@@ -328,9 +328,12 @@ async function main() {
     w4.s.cam_on?.tien_thua === 250 && !!w4.s.cam_on?.het_han_chu && !w4.s.cam_on?.nhan_diem && !!ma4 && !w4.s.tho.includes(ma4), `${J(w4.s.cam_on)} ${ma4}`);
   await datCaiDat('nhandiem_enabled', '0');
   await datGia(42250);
+  const w5b = await camOn(vangLai(), { cash_received: 50000 }, { cach: 'tien_mat' });
+  await datCaiDat('loyalty_enabled', 'false');
   const w5 = await camOn(vangLai(), { cash_received: 50000 }, { cach: 'tien_mat' });
-  k('C20 K5: nhận điểm bằng mã TẮT và ưu đãi khách mới tắt (mã không hứa gì — bill cũng không in ô mã) → không nhan_diem', w5.s.che_do === 'cam_on' && !w5.s.cam_on?.nhan_diem,
-    J(w5.s.cam_on));
+  await datCaiDat('loyalty_enabled', 'true');
+  k('C20 "nhân điểm" tắt → mã vẫn cộng điểm ×1 (signup-codes.js heSoNhapMa) → VẪN có mã; tích điểm TẮT + ưu đãi khách mới tắt (mã không hứa gì — bill không in ô mã) → không nhan_diem',
+    !!w5b.s.cam_on?.nhan_diem?.ma && w5.s.che_do === 'cam_on' && !w5.s.cam_on?.nhan_diem, J([w5b.s.cam_on?.nhan_diem, w5.s.cam_on]));
   await datGia(42750);
 
   muc('[C5] Cài đặt mới — kiểm ở PUT /settings (sai một khoá → không ghi khoá nào)');
@@ -369,6 +372,7 @@ async function main() {
   let veCv = null, veCo = null, veCd = null;
   try { veCv = dung(path.join(SRC, 'pages', 'ManKhach', 'ManChonVoucher.jsx')); } catch (e) { k('D0 dựng ManChonVoucher', false, e.message.slice(0, 160)); }
   try { veCo = dung(path.join(SRC, 'pages', 'ManKhach', 'ManThu.jsx'), 'ManCamOn'); } catch (e) { k('D0b dựng ManCamOn', false, e.message.slice(0, 160)); }
+  globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem: () => {}, removeItem: () => {} };   // api.js đọc lúc nạp (không gọi mạng khi vẽ tĩnh)
   try { veCd = dung(path.join(SRC, 'pages', 'CaiDat', 'ManKhach.jsx')); } catch (e) { k('D0c dựng Cài đặt ManKhach', false, e.message.slice(0, 160)); }
   const MON = [{ ten: 'Trà thử', so_luong: 1, thanh_tien: 42750 }];
   const CV = { mon: MON, tam_tinh: 42750, tong: 42750, giam: [], phi_giao: 0, the: [], so_chon: 0, toi_da: 2, cho_cham: true };
