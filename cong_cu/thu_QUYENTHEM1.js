@@ -48,6 +48,43 @@ const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);
 const qua = (r) => r.status !== 401 && r.status !== 403 && !(r.status === 404 && !r.j.code) && !LOI_PIN.includes(r.j.code) && !(r.status >= 500);
 const PIN_CHU = '2468';
 
+// ── Vòng sửa 2 (soát vòng 2 lỗi 5): dựng thành phần giao diện THẬT bằng esbuild (khuôn thu_BANTHU1.js) — react thay bằng bộ hook tối giản, mô-đun
+//    ngoài bằng vỏ; thành phần con không bung (đọc props). Thay các ca chỉ dò chuỗi của HoiPin / hộp chọn người duyệt / Đánh giá Google.
+const MAN = globalThis.__QT = { s: [], i: 0, fx: [], T: {} };
+const khe = (dau) => { const i = MAN.i++; if (!(i in MAN.s)) MAN.s[i] = dau(); return MAN.s[i]; };
+MAN.R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }),
+  useEffect(fn, deps) { const s = khe(() => ({})); if (!('deps' in s) || deps === undefined || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.deps = deps; MAN.fx.push(fn); } },
+  useState(d) { const s = khe(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; },
+  useRef(d) { return khe(() => ({ current: d })); }, useCallback: (fn) => fn, useMemo: (fn) => fn() };
+MAN.R.jsxs = MAN.R.jsx;
+async function dungMan(tep, vo) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const tat = { react: 'module.exports = globalThis.__QT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__QT.R;', ...vo };
+  const khop = (q) => Object.keys(tat).find((k) => k === q || (/[/.]/.test(k) && q.endsWith(k)));
+  const kq = await esbuild.build({ entryPoints: [path.join(GOC, tep)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+    plugins: [{ name: 'vo', setup(b) {
+      b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
+      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: tat[a.path], loader: 'js' }));
+    } }] });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports.default;
+}
+const doiNhip = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+const tim = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => tim(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); tim(x.props.children, f, ra); } return ra; };
+const chuCua = (x) => (Array.isArray(x) ? x.map(chuCua).join('') : typeof x === 'string' || typeof x === 'number' ? String(x) : x && typeof x === 'object' && x.props ? chuCua(x.props.children) : '');
+/** Chạy một thành phần với khe hook riêng → { cay() vẽ lại + chạy effect, go(nhãn, giá trị), gui() nộp form, bam(re) bấm nút theo chữ } */
+async function chayMan(Comp, props) {
+  const rieng = [];
+  const cay = () => { MAN.s = rieng; MAN.i = 0; MAN.fx = []; const c = Comp(props); for (const fn of MAN.fx.splice(0)) fn(); return c; };
+  cay(); await doiNhip();
+  const theoNhan = (n) => tim(cay(), (e) => e.props['aria-label'] === n)[0];
+  return { cay, theoNhan,
+    go: async (n, v) => { const e = theoNhan(n); if (e) e.props.onChange({ target: { value: v } }); await doiNhip(); },   // không có ô → bỏ (ca tự đỏ, bài không sập)
+    gui: async () => { const f = tim(cay(), (e) => e.type === 'form')[0]; if (f) await f.props.onSubmit({ preventDefault() {} }); await doiNhip(); },
+    bam: async (re) => { const b = tim(cay(), (e) => e.type === 'button' && re.test(chuCua(e.props.children)))[0]; if (!b) return false; await b.props.onClick(); await doiNhip(); return true; } };
+}
+
 async function main() {
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
@@ -65,7 +102,7 @@ async function main() {
     [ten, bcrypt.hashSync(ten + '_mk', 4), 'Thử ' + ten, vaiTro, '2026-01-01T00:00:00'])).lastInsertRowid);
   const id = {};
   for (const t of ['chu']) id[t] = await tao(t, 'owner');
-  for (const t of ['qa', 'qb', 'qc', 'qpin', 'qmoi', 'qthu', 'qtk', 'qban']) id[t] = await tao(t, 'manager');
+  for (const t of ['qa', 'qb', 'qc', 'qpin', 'qmoi', 'qthu', 'qtk', 'qban', 'qdem']) id[t] = await tao(t, 'manager');
   for (const t of ['nv', 'nv2', 'nvxin']) id[t] = await tao(t, 'staff');
   const quyen = (vai, q, bat) => db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, '2026-01-01T00:00:00')
     ON CONFLICT DO NOTHING`, [vai, q, bat ? 1 : 0]).then(() => db.run('UPDATE pos_permissions SET allowed = ? WHERE role = ? AND permission = ?', [bat ? 1 : 0, vai, q]));
@@ -172,8 +209,8 @@ async function main() {
     await thu(() => db.run("UPDATE pos_users SET is_active = 0, quyen_them = 'qt_qua' WHERE id = ?", [qtat]));   // thu: bản gốc chưa có cột — ca đỏ, bài không sập
     const t1 = await trao(id.chu, qtat, 'qt_hoan_tien', true);
     const t2 = await trao(id.chu, qtat, 'qt_qua', false);
-    ca('A4b trao cho quản lý đang TẮT → 400 CHI_TRAO_QUAN_LY, cột không đổi · THU quyền của người đó → 200, cột rỗng',
-      t1.status === 400 && t1.j.code === 'CHI_TRAO_QUAN_LY' && t2.status === 200 && (await nd(qtat)).quyen_them === '', [tt(t1), tt(t2), (await nd(qtat)).quyen_them]);
+    ca('A4b trao cho quản lý đang TẮT → 400 TK_DANG_TAT (mã riêng — vòng sửa 2), cột không đổi · THU quyền của người đó → 200, cột rỗng',
+      t1.status === 400 && t1.j.code === 'TK_DANG_TAT' && t2.status === 200 && (await nd(qtat)).quyen_them === '', [tt(t1), tt(t2), (await nd(qtat)).quyen_them]);
     const r5 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.chu));
     ca('A6 chủ quán đọc danh sách trao được → đúng 14 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
       && JSON.stringify(r5.j.data.map((x) => x.ma)) === JSON.stringify(MA) && r5.j.data.every((x) => typeof x.ten === 'string' && x.ten), tt(r5));
@@ -284,6 +321,13 @@ async function main() {
     const dm = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '864200', pin_lai: '864200' });
     const sauDatLai = await xn(id.qpin, { pin_duyet: '864200' });
     ca('C8b sau khi bị khoá, chủ quán đặt lại → quản lý đặt PIN mới → duyệt bằng PIN mới qua ngay (không 429)', dm.status === 200 && sauDatLai === null, [tt(dm), sauDatLai]);
+    // vòng sửa 2 (nghi ngờ soát vòng 2): đặt lại chỉ xoá đếm CẶP pin_duyet — không "trả lại" lượt IP chung (nv#id) mà lần đặt lại chưa từng giữ
+    const GH = R('utils/gioiHanDangNhap.js');
+    GH.giuLuot(`nv#${id.qdem}`, 'mat_khau_khac');
+    const m0 = GH.soMuc();
+    const rdem = await goi('DELETE', `/api/pos/users/${id.qdem}/pin-duyet`, await ve(id.chu));
+    const m1 = GH.soMuc();
+    ca('C8c đặt lại PIN duyệt KHÔNG đụng lượt IP chung của người đó (số mục bộ đếm giữ nguyên)', rdem.status === 200 && m1 === m0, [tt(rdem), m0, m1]);
   }
   const PIN_QA = '102938';
   await datPin(id.qa, { mat_khau: 'qa_mk', pin: PIN_QA, pin_lai: PIN_QA });
@@ -413,7 +457,7 @@ async function main() {
     const n = await goi('GET', '/api/pos/nhat-ky-cai-dat', v);
     ca('D-Q4 nhật ký Cài đặt: cờ khoi_phuc_duoc tính bằng CÙNG duocLam (quản lý có qt_khoi_phuc — trường có, kiểu boolean)', n.status === 200
       && Array.isArray(n.j.data) && n.j.data.every((d) => typeof d.khoi_phuc_duoc === 'boolean')
-      && /khoi_phuc_duoc: nk\.nguoiKhoiPhucDuoc\(req\.user, d\.cua\) && nk\.khoiPhucDuoc\(d\)/.test(doc('server/routes/nhat-ky-cai-dat.js')), tt(n));
+      && /khoi_phuc_duoc: nk\.khoiPhucDuoc\(d\) && await duoc\(d\)/.test(doc('server/routes/nhat-ky-cai-dat.js')), tt(n));
     // vòng sửa 1 (soát lỗi 2): cửa Hạng thành viên tự đòi PIN CHỦ QUÁN — quản lý có qt_khoi_phuc bị chặn TRƯỚC PIN (không tốn lượt PIN chủ quán cả quán), nút ẩn
     const nkId = Number((await db.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi, kieu)
       VALUES ('2026-12-23T10:00:00', 'chu', 'owner', 'Hạng thành viên', 'tiers', '1', 'name', 'Tên hạng', 'Vàng', 'Vàng 2', NULL)`)).lastInsertRowid);
@@ -426,6 +470,40 @@ async function main() {
     ca('D-KP quản lý có qt_khoi_phuc khôi phục dòng Hạng thành viên → 403 CHI_CHU_QUAN (cả dựng yêu cầu), bộ đếm sai PIN chủ quán KHÔNG tăng; cờ khoi_phuc_duoc: quản lý false · chủ quán true',
       kp.j.code === 'CHI_CHU_QUAN' && kp2.j.code === 'CHI_CHU_QUAN' && saiSau === saiTruoc && dQa?.khoi_phuc_duoc === false && dChu?.khoi_phuc_duoc === true,
       [tt(kp), tt(kp2), saiTruoc, saiSau, dQa?.khoi_phuc_duoc, dChu?.khoi_phuc_duoc]);
+    // vòng sửa 2 (soát vòng 2 lỗi 4, luật 5 "không có quyền thì không hiện"): cờ + dựng yêu cầu xét CỔNG CỬA ĐÍCH (CONG_CUA) + khoá có quyền thêm riêng (QT_KHOA)
+    await quyen('manager', 'manage_settings', 1);
+    const themNk = async (cua, khoa, man) => Number((await db.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi, kieu)
+      VALUES ('2026-12-23T10:05:00', 'chu', 'owner', ?, ?, '1', ?, 'Mục thử', '1', '0', NULL)`, [man, cua, khoa])).lastInsertRowid);
+    const nkGoi = await themNk('goi_nap', 'ten', 'Gói nạp tiền'), nkDq = await themNk('cai_dat', 'doi_qua_bat', 'App khách hàng'), nkFl = await themNk('cai_dat', 'flash_bat', 'Giờ vàng');
+    const coCo = async (uid, nid) => ((await goi('GET', '/api/pos/nhat-ky-cai-dat', await ve(uid))).j.data || []).find((d) => Number(d.id) === nid)?.khoi_phuc_duoc;
+    const g1 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, v);
+    const c1 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq), await coCo(id.qa, nkFl), await coCo(id.chu, nkGoi), await coCo(id.chu, nkDq)];
+    await datQ(id.qa, ['qt_thong_bao', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_goi_nap', 'qt_ban_khong_kiem']);
+    const g2 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkGoi}/khoi-phuc`, await ve(id.qa));
+    const c2 = [await coCo(id.qa, nkGoi), await coCo(id.qa, nkDq)];
+    await datQ(id.qa, ['qt_thong_bao', 'qt_khoi_phuc', 'qt_tai_khoan']);
+    ca('D-KP2 quản lý có qt_khoi_phuc, THIẾU quyền cửa đích: dòng Gói nạp + dòng "đổi quà" (qt_ban_khong_kiem) cờ false, dựng yêu cầu Gói nạp 403 PERMISSION_DENIED · dòng Giờ vàng (ô manage_settings) cờ true · chủ quán cờ true',
+      c1[0] === false && c1[1] === false && c1[2] === true && c1[3] === true && c1[4] === true && g1.status === 403 && g1.j.code === 'PERMISSION_DENIED', [c1, tt(g1)]);
+    ca('D-KP2 K5 trao thêm qt_goi_nap + qt_ban_khong_kiem → hai dòng đó cờ true, dựng yêu cầu Gói nạp không còn 403', c2[0] === true && c2[1] === true && g2.status !== 403,
+      [c2, tt(g2)]);
+    // KHOÁ (bài học soát vòng 2): bảng cổng khớp ĐÚNG middleware đứng trước nk.choKhoiPhuc(cửa) ở MỌI file máy chủ; file tự gọi kiemPinChuQuan → cửa chỉ chủ quán
+    const NK = R('utils/nhatKyCaiDat.js');
+    const moiTep = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' ? [] : moiTep(path.join(d, e.name)))
+      : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+    const cuaRoute = {}, cuaPinChu = [];
+    for (const f of moiTep(MAY_CHU)) {
+      const src = fs.readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/(\w+)(?:\('([\w]+)'\))?, nk\.choKhoiPhuc\('(\w+)'\)/g)) {
+        const dn = src.match(new RegExp(`const ${m[1]} = (?:checkPermission|chiChuHoac)\\((?:'(\\w+)'|(CHI_CHU))`));
+        cuaRoute[m[3]] = m[1] === 'checkPermission' ? m[2] : dn ? (dn[1] || 'chi_chu_quan') : m[1] === 'chiChu' ? 'chi_chu_quan' : '?' + m[1];
+        if (/kiemPinChuQuan\(/.test(src)) cuaPinChu.push(m[3]);
+      }
+    }
+    const dqSet = (doc('server/routes/settings.js').match(/KHOA_DOI_QUA in settings && !duocLam\(req\.user, '(\w+)'\)/) || [])[1];
+    ca('D-KP4 KHOÁ bảng cổng cửa đích CONG_CUA = ĐÚNG middleware trước nk.choKhoiPhuc ở mọi file (so bằng, đủ 8 cửa) · file tự gọi kiemPinChuQuan → cửa trong CUA_CHI_CHU_KHOI_PHUC · khoá "đổi quà" theo quyền thêm của thân settings.js',
+      !!NK.CONG_CUA && Object.keys(cuaRoute).length === 8 && JSON.stringify(Object.entries(cuaRoute).sort()) === JSON.stringify(Object.entries(NK.CONG_CUA).sort())
+        && cuaPinChu.length > 0 && cuaPinChu.every((c) => NK.CUA_CHI_CHU_KHOI_PHUC?.has(c)) && !!dqSet && NK.QT_KHOA?.cai_dat?.doi_qua_bat === dqSet,
+      [cuaRoute, NK.CONG_CUA, cuaPinChu, dqSet]);
   }
   {
     // N2: trao có hiệu lực ngay, cùng vé
@@ -563,6 +641,37 @@ async function main() {
     const da = await goi('POST', `/api/pos/viec/yeu-cau/${yid}/duyet`, await ve(id.qa), { pin_duyet: PIN_QA });
     const xl = await mot('SELECT trang_thai, nguoi_xu_ly FROM pos_yeu_cau WHERE id = ?', [yid]);
     ca('G7 qa duyệt bằng PIN duyệt của mình → 200, nhật ký ghi nguoi_xu_ly = qa', da.status === 200 && xl?.trang_thai === 'duyet' && xl.nguoi_xu_ly === 'qa', [tt(da), xl]);
+    // vòng sửa 2 (soát vòng 2 lỗi 1, Q11): luật 12 cho Chỉnh ví tay + Huỷ gift card — màn ViKhach / GiftCardKhach (components, không thuộc bản mẫu)
+    const T = R('viec/tinh.js');
+    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift (K5: kim_cuong / tang_tay / huy_hoan_ngoai_may không đổi)',
+      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift"]', T.LOAI_CHON);
+    for (const loai of ['chinh_vi', 'huy_gift']) {
+      await db.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, 'ql', 1, 240, 0, 'thu', ?)
+        ON CONFLICT(loai) DO UPDATE SET ai_duyet = 'ql'`, [loai, luc]);
+    }
+    const dsV = await goi('GET', '/api/pos/viec/nguoi-duyet?loai=chinh_vi', await ve(id.nvxin));
+    ca('G9 GET /viec/nguoi-duyet?loai=chinh_vi (Cài đặt việc "Quản lý hoặc chủ quán"): chủ quán đứng đầu, có qa, không có người xin',
+      dsV.status === 200 && dsV.j.data?.[0]?.role === 'owner' && dsV.j.data.some((n) => n.username === 'qa') && !dsV.j.data.some((n) => n.username === 'nvxin'), tt(dsV));
+    const vi = async (sdt, them) => goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin),
+      { loai: 'chinh_vi', phone: sdt, amount: 50000, customer_name: 'Khách thử', reason: 'thử chọn người duyệt', ...them });
+    const chonCua = async (r) => (r.j.yeu_cau?.id ? (await mot('SELECT nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [r.j.yeu_cau.id]))?.nguoi_duyet_chon : undefined);
+    const v1 = await vi('0912000101', { nguoi_duyet: 'qa' });
+    const dv = v1.j.yeu_cau?.id ? await goi('POST', `/api/pos/viec/yeu-cau/${v1.j.yeu_cau.id}/duyet`, await ve(id.qb), { pin_duyet: PIN_QB }) : { status: 0, j: {} };
+    const n1 = await chonCua(v1);
+    ca('G10 nhân viên xin Chỉnh ví chọn qa → 200, nguoi_duyet_chon = qa; qb duyệt → 403 NGUOI_DUYET_KHAC', v1.status === 200 && n1 === 'qa'
+      && dv.status === 403 && dv.j.code === 'NGUOI_DUYET_KHAC', [tt(v1), n1, tt(dv)]);
+    const v2 = await vi('0912000102', {});
+    const n2 = await chonCua(v2);
+    ca('G11 Chỉnh ví không chọn (tab quầy cũ) → mặc định chủ quán đứng đầu danh sách', v2.status === 200 && !!n2 && n2 === chuDau, [tt(v2), n2, chuDau]);
+    const v3 = await vi('0912000103', { nguoi_duyet: 'nv' });
+    ca('G12 Chỉnh ví chọn nhân viên → 400 NGUOI_DUYET_SAI, không ghi', v3.status === 400 && v3.j.code === 'NGUOI_DUYET_SAI'
+      && !(await mot("SELECT id FROM pos_yeu_cau WHERE loai = 'chinh_vi' AND khach_sdt = '0912000103'")), tt(v3));
+    const t3 = await taoThe('THU3234567890');
+    const h1 = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { loai: 'huy_gift', gift_id: t3, ly_do: 'khách đổi ý', nguoi_duyet: 'qa' });
+    const n3 = await chonCua(h1);
+    const h2 = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { loai: 'huy_gift', gift_id: await taoThe('THU4234567890'), ly_do: 'khách đổi ý', nguoi_duyet: 'nv' });
+    ca('G13 nhân viên xin Huỷ gift card chọn qa → 200, nguoi_duyet_chon = qa · chọn nhân viên → 400 NGUOI_DUYET_SAI', h1.status === 200 && n3 === 'qa'
+      && h2.status === 400 && h2.j.code === 'NGUOI_DUYET_SAI', [tt(h1), n3, tt(h2)]);
     void luc;
   }
 
@@ -639,16 +748,84 @@ async function main() {
     // vòng sửa 1 (soát lỗi 5): ô PIN nằm trên màn (không qua HoiPin) cũng có đường "chưa có PIN duyệt → đặt ngay" (luật 8)
     const hh = doc('client/src/pages/Orders/HopHoan.jsx'), tr = doc('client/src/pages/TramIn/index.jsx');
     const moDat = (src) => /<HoiPin mo=\{canDat\} matKhau datNgay /.test(src);
-    ca('I10 HoiPin `datNgay`: mở là ở bước đặt PIN (dat có mat_khau + pin_lai), không thì hỏi PIN như cũ',
-      /datNgay = false/.test(hp) && /setDat\(datNgay \? \{ mat_khau: '', pin_lai: '' \} : null\)/.test(hp));
-    ca('I11 hộp Hoàn tiền: lỗi CAN_DAT_PIN_DUYET (qua lyDoLoi của bamGui) mở HoiPin đặt PIN; HoiPin nằm NGOÀI nền hộp (bấm không đóng hộp hoàn)',
-      /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\)/.test(hh) && /lyDoLoi: lyDo,/.test(hh) && moDat(hh) && /<\/NenHoan>\s*\{\/\*[^*]*\*\/\}\s*<HoiPin/.test(hh));
-    ca('I12 Cài trạm in: lỗi CAN_DAT_PIN_DUYET mở HoiPin đặt PIN (không báo lỗi chung)', /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\); else baoLoi/.test(tr) && moDat(tr));
-    // K4: MỌI ô type="password" ở màn có PIN duyệt là HoiPin, hoặc file có đường CAN_DAT_PIN_DUYET
-    const coO = ['client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/index.jsx'].filter((f) => /PIN duyệt/.test(doc(f)) && /type="password"/.test(doc(f)));
-    ca('I14 K5 Đánh giá Google: chủ quán vẫn gửi ô "sau giờ" / "cách ngày" kể cả khi trống (như gốc); chỉ quản lý bỏ ô trống',
-      /\.\.\.\(chu \|\| String\(sauGio\)\.trim\(\) \?/.test(doc('client/src/pages/CaiDat/DanhGiaGoogle.jsx')) && /\.\.\.\(chu \|\| String\(cachNgay\)\.trim\(\) \?/.test(doc('client/src/pages/CaiDat/DanhGiaGoogle.jsx')));
-    ca('I13 ô PIN duyệt nằm trên màn: cả 2 file có đường CAN_DAT_PIN_DUYET', coO.length === 2 && coO.every((f) => /CAN_DAT_PIN_DUYET/.test(doc(f))), coO);
+    // vòng sửa 2: HoiPin + hộp chọn người duyệt + Đánh giá Google dựng THẬT (dungMan); phần NỐI ở HopHoan / TramIn / ViKhach / GiftCardKhach / Settings đọc tĩnh
+    const T = MAN.T;
+    const voChung = { 'thongBaoKho.js': 'export const baoLoi = () => {}; export const baoXong = (m) => globalThis.__QT.T.bao.push(m); export const baoLoiTu = baoLoi; export const lyDoLoi = (e) => (e && e.message) || String(e);' };
+    const HoiPin = await thu(() => dungMan('client/src/components/HoiPin.jsx', { ...voChung,
+      'utils/api': 'export const usersApi = { datPinDuyet: async (t) => { globalThis.__QT.T.dat.push(t); if (globalThis.__QT.T.loiDat) throw globalThis.__QT.T.loiDat; return { success: true }; } };' }));
+    const moHp = async (them) => { Object.assign(T, { dat: [], chay: [], dong: 0, khac: [], bao: [], loiDat: null });
+      return chayMan(HoiPin, { mo: true, tieuDe: 'Duyệt thử', matKhau: true, chay: async (p) => { T.chay.push(p); }, dong: () => { T.dong++; }, loiKhac: (e) => T.khac.push(e), ...them }); };
+    let hp1 = null, hp2 = null, hp3 = null, hp4 = null;
+    if (typeof HoiPin === 'function') {
+      const m1 = await moHp({ datNgay: true });
+      hp1 = { mk: !!m1.theoNhan('Mật khẩu đăng nhập'), lai: !!m1.theoNhan('Gõ lại PIN duyệt'), td: /Đặt PIN duyệt của bạn/.test(chuCua(m1.cay())) };
+      const m2 = await moHp({});
+      hp2 = { mk: !!m2.theoNhan('Mật khẩu đăng nhập'), td: /Duyệt thử/.test(chuCua(m2.cay())) };
+      const m3 = await moHp({ datNgay: true });
+      await m3.go('Mật khẩu đăng nhập', 'mk_thu'); await m3.go('PIN duyệt mới (6 số)', '135790'); await m3.go('Gõ lại PIN duyệt', '135790'); await m3.gui();
+      hp3 = { dat: T.dat, chay: T.chay, dong: T.dong };
+      const m4 = await moHp({ datNgay: true });
+      T.loiDat = Object.assign(new Error('PIN duyệt đã đặt ở máy khác — gõ PIN đó'), { code: 'PIN_DUYET_DA_CO', status: 409 });
+      await m4.go('Mật khẩu đăng nhập', 'mk_thu'); await m4.go('PIN duyệt mới (6 số)', '135790'); await m4.go('Gõ lại PIN duyệt', '135790'); await m4.gui();
+      hp4 = { mk: !!m4.theoNhan('Mật khẩu đăng nhập'), o: !!m4.theoNhan('PIN duyệt (6 số)'), chay: T.chay.length, dong: T.dong, khac: T.khac.length,
+        loi: tim(m4.cay(), (e) => typeof e.type === 'function' && 'loi' in e.props)[0]?.props.loi || '' };
+    }
+    ca('I10 HoiPin THẬT `datNgay`: mở thẳng bước đặt PIN (ô mật khẩu đăng nhập + gõ lại PIN, tiêu đề "Đặt PIN duyệt") · K5 không datNgay: hỏi PIN như cũ (không ô mật khẩu)',
+      hp1?.mk === true && hp1.lai === true && hp1.td === true && hp2?.mk === false && hp2.td === true, [typeof HoiPin === 'function' ? '' : HoiPin, hp1, hp2]);
+    ca('I10b HoiPin THẬT: đặt PIN (mật khẩu + PIN + gõ lại gửi đúng) rồi TỰ làm tiếp bằng PIN vừa đặt, đóng hộp',
+      JSON.stringify(hp3?.dat) === '[{"mat_khau":"mk_thu","pin":"135790","pin_lai":"135790"}]' && JSON.stringify(hp3.chay) === '["135790"]' && hp3.dong === 1, hp3);
+    ca('I10c HoiPin THẬT: máy chủ báo 409 PIN_DUYET_DA_CO (PIN vừa đặt ở tab khác) → về bước hỏi PIN (hết ô mật khẩu), báo dưới ô, KHÔNG làm, KHÔNG đóng',
+      hp4?.mk === false && hp4.o === true && hp4.chay === 0 && hp4.dong === 0 && hp4.khac === 0 && !!hp4.loi, hp4);
+    ca('I11 hộp Hoàn tiền: lỗi CAN_DAT_PIN_DUYET mở HoiPin đặt PIN (MỘT khoá lyDoLoi đưa cho bamGui); HoiPin NGOÀI nền hộp; PIN vừa đặt điền vào ô PIN của hộp',
+      /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\)/.test(hh) && (hh.match(/lyDoLoi[,:]/g) || []).length === 1 && /lyDoLoi: lyDo[,\s]/.test(hh) && moDat(hh)
+        && /<\/NenHoan>\s*\{\/\*[^*]*\*\/\}\s*<HoiPin/.test(hh) && /chay=\{async \(p\) => \{ doi\('pin', p\);/.test(hh));
+    ca('I12 Cài trạm in: lỗi CAN_DAT_PIN_DUYET mở HoiPin đặt PIN (không báo lỗi chung); PIN vừa đặt điền vào ô', /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\); else baoLoi/.test(tr)
+      && moDat(tr) && /chay=\{async \(p\) => \{ setPin\(p\)/.test(tr));
+    // K4 (quét, không danh sách cứng): MỌI file .jsx có ô PIN (type="password" + inputMode="numeric") mà nói "PIN duyệt" → là HoiPin, hoặc có đường đặt PIN lần đầu
+    const moiJsx = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? moiJsx(path.join(d, e.name)) : e.name.endsWith('.jsx') ? [path.join(d, e.name)] : []));
+    const oPinDuyet = moiJsx(path.join(GOC, 'client', 'src')).filter((f) => !f.endsWith('HoiPin.jsx')).map((f) => [path.relative(GOC, f), fs.readFileSync(f, 'utf8')])
+      .filter(([, t]) => /type="password"[^>]*inputMode="numeric"|inputMode="numeric"[^>]*type="password"/.test(t) && /PIN duyệt/.test(t));
+    ca('I13 quét client/src: mọi màn có ô PIN gõ "PIN duyệt" (ngoài HoiPin) đều mở HoiPin datNgay khi CAN_DAT_PIN_DUYET (hôm nay ≥ 2 màn)',
+      oPinDuyet.length >= 2 && oPinDuyet.every(([, t]) => /import HoiPin from/.test(t) && /CAN_DAT_PIN_DUYET/.test(t) && /<HoiPin [^>]*datNgay/.test(t)), oPinDuyet.map(([f]) => f));
+    // Đánh giá Google THẬT: chủ quán (K5 — như gốc) gửi đủ hai ô kể cả trống; quản lý: không đọc nhật ký lời mời, ô trống thì không gửi
+    const voDg = { ...voChung, 'lucide-react': 'export const Save = "Save", Star = "Star";',
+      'utils/api': `export const api = { get: async (u) => { globalThis.__QT.T.get.push(u); return u === '/settings' ? { data: {} } : { cai_dat: {}, data: [] }; },
+        put: async (u, b) => { globalThis.__QT.T.put.push(b); return { success: true }; } };`,
+      'contexts/AuthContext': 'export const useAuth = () => ({ hasPermission: (m) => m === "chi_chu_quan" && !!globalThis.__QT.T.chu });' };
+    const Dg = await thu(() => dungMan('client/src/pages/CaiDat/DanhGiaGoogle.jsx', voDg));
+    const luuDg = async (chu) => { Object.assign(T, { get: [], put: [], bao: [], chu }); const m = await chayMan(Dg, {}); await m.bam(/^\s*Lưu/); return { get: T.get, put: T.put[0]?.settings || null }; };
+    const dgChu = typeof Dg === 'function' ? await luuDg(true) : null, dgQl = typeof Dg === 'function' ? await luuDg(false) : null;
+    ca('I14a K5 Đánh giá Google THẬT — chủ quán: đọc nhật ký lời mời, Lưu gửi ĐỦ danh_gia_sau_gio + danh_gia_cach_ngay kể cả trống (như gốc)',
+      !!dgChu?.put && 'danh_gia_sau_gio' in dgChu.put && 'danh_gia_cach_ngay' in dgChu.put && dgChu.get.some((u) => /nhat-ky/.test(u)), [typeof Dg === 'function' ? '' : Dg, dgChu]);
+    ca('I14b Đánh giá Google THẬT — quản lý (qt_hoa_don): KHÔNG đọc nhật ký lời mời (SĐT khách), ô trống thì KHÔNG gửi hai khoá đó',
+      !!dgQl?.put && !('danh_gia_sau_gio' in dgQl.put) && !('danh_gia_cach_ngay' in dgQl.put) && !dgQl.get.some((u) => /nhat-ky/.test(u)), dgQl);
+    // hộp chọn người duyệt (luật 12) THẬT: danh sách từ máy chủ, mặc định người đầu (chủ quán), gửi đúng người chọn; danh sách rỗng → không gửi
+    const HopGui = await thu(() => dungMan('client/src/components/HopGuiDuyet.jsx', { ...voChung,
+      'utils/api': 'export const viecApi = { nguoiDuyet: async (l) => { globalThis.__QT.T.hoi.push(l); return { data: globalThis.__QT.T.ds }; } };' }));
+    const moGd = async (ds) => { Object.assign(T, { hoi: [], gui: [], dong: 0, bao: [], ds });
+      return chayMan(HopGui, { loai: 'chinh_vi', tieuDe: 'Chỉnh ví thử', gui: async (n) => { T.gui.push(n); }, dong: () => { T.dong++; } }); };
+    let gd1 = null, gd2 = null;
+    if (typeof HopGui === 'function') {
+      const DS = [{ username: 'chu', ten: 'Chủ', role: 'owner' }, { username: 'qa', ten: 'Quản lý A', role: 'manager' }];
+      const m1 = await moGd(DS);
+      const chon = m1.theoNhan('Người duyệt');
+      gd1 = { hoi: T.hoi.slice(), mac: chon?.props.value, so: tim(m1.cay(), (e) => e.type === 'option').length };
+      await m1.go('Người duyệt', 'qa'); await m1.gui();
+      Object.assign(gd1, { gui: T.gui.slice(), dong: T.dong });
+      const m2 = await moGd([]);
+      await m2.gui();
+      gd2 = { gui: T.gui.length, dong: T.dong, loi: tim(m2.cay(), (e) => typeof e.type === 'function' && 'loi' in e.props)[0]?.props.loi || '' };
+    }
+    ca('I15 HopGuiDuyet THẬT: hỏi danh sách đúng loại, mặc định người đầu (chủ quán), đổi sang qa → gửi "qa" rồi đóng', gd1?.hoi?.[0] === 'chinh_vi' && gd1.mac === 'chu'
+      && gd1.so === 2 && JSON.stringify(gd1.gui) === '["qa"]' && gd1.dong === 1, [typeof HopGui === 'function' ? '' : HopGui, gd1]);
+    ca('I15b HopGuiDuyet THẬT: chưa có ai duyệt được → không gửi, báo dưới ô, hộp vẫn mở', gd2?.gui === 0 && gd2.dong === 0 && !!gd2.loi, gd2);
+    const vk = doc('client/src/components/ViKhach.jsx'), gk = doc('client/src/components/GiftCardKhach.jsx');
+    ca('I16 nối (tĩnh): Chỉnh ví + Huỷ gift card của người phải xin mở HopGuiDuyet đúng loại, người chọn đi vào thân xin (nguoi_duyet)',
+      /<HopGuiDuyet loai="chinh_vi"/.test(vk) && /guiXin\('chinh_vi', \{ \.\.\.duVi\(\), nguoi_duyet: n \}/.test(vk)
+        && /<HopGuiDuyet loai="huy_gift"/.test(gk) && /guiXin\('huy_gift', \{ \.\.\.guiDuyet\.du, nguoi_duyet: n \}/.test(gk)
+        && !/guiXin\('huy_gift', du\)/.test(gk) && !/guiXin\('chinh_vi', duVi\(\)\)/.test(vk));
+    ca('I17 màn ★ (tĩnh): tài khoản quản lý đang TẮT — công tắc chưa bật bị khoá (máy chủ trả TK_DANG_TAT), công tắc đang bật vẫn THU được',
+      /disabled=\{dang \|\| \(!Number\(sua\.is_active\) && !co\.includes\(q\.ma\)\)\}/.test(st));
   }
 
   muc('J — nối vào bộ kiểm');
