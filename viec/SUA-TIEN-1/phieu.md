@@ -56,3 +56,16 @@ có — `/api/kh/don/:ma` vẫn chỉ trả đơn của chính khách (lấy kh�
 - KHÔNG sửa / nới phép kiểm có sẵn (K8). KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `cong_cu/khop/**`.
 - KHÔNG sửa đơn cũ đã lưu trên production.
 - Chỉ push `git push -u origin viec/SUA-TIEN-1`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán trả lời — 23.12.2026
+Nguyên văn 07:55: "SUA: Q1–Q3 đồng ý Q4 giải thích thêm"; 13:07 (sau khi chat giải thích, khối trả lời "SUA: C1 cách 1, C5 đồng ý, Q4 từng ly"): "Còn lại đồng ý hết".
+- **Q1, Q2, Q3:** đồng ý như đề xuất kế hoạch.
+- **Q4 — ĐỔI so với 22.12:** giảm hạng tính **THEO TỪNG LY**, không theo dòng (thay dòng P4 "theo DÒNG" ở trên). Mỗi ly: số giảm = làm tròn nửa lên tới 1đ
+  (theo C1), giá ly hạng = giá − số giảm, luôn số nguyên; tiền dòng = giá ly × số ly. Ví dụ chủ quán đã xem: 38.250đ × 7 % → giảm 2.678đ/ly → 35.572đ/ly →
+  3 ly 106.716đ. Không cần 5 file thêm của phương án A; mọi nơi đọc giá hạng dùng CÙNG một hàm. Dữ liệu cũ giữ nguyên (LUAT §6.6).
+- **C1 (KHOP-TIEN-1):** mọi phép giảm % (hạng, mã %, đợt %, Giờ vàng %) làm tròn **SỐ TIỀN GIẢM** nửa lên tới 1đ, rồi lấy giá trừ đi — không làm tròn giá sau giảm.
+  Chỗ nào máy chủ đang làm tròn giá sau giảm (vd `Math.round(gia × 0,93)`) là lệch C1 → sửa trong phiếu này nếu là đường hạng / mã / đợt đã có trong Phạm vi; ngoài Phạm vi → Phát hiện.
+- **C5 (KHOP-TIEN-1):** "điểm dự kiến" (màn khách, App giỏ / báo giá) trừ sẵn phần sẽ trả bằng quà chào mừng (quà tự trừ trước — VI-QUA-1), để số hứa = số cộng thật.
+  Nếu đường điểm dự kiến nằm ngoài Phạm vi của phiếu này → máy ghi rõ file:dòng ở kế hoạch bổ sung, chat mở Phạm vi.
+- Máy: bổ sung kế hoạch ngắn cho Q4 (theo ly) + C1 + C5 (chỗ sửa, ca thử tính tay, đột biến) rồi làm tiếp — KHÔNG dừng chờ duyệt lại (chủ quán đã duyệt hành vi).
+- `PHIEN_BAN` hợp đồng App: lấy số kế tiếp của main lúc gộp (main hiện 66; CT-1b cũng sẽ tăng — ai gộp sau ghép main rồi lấy số kế tiếp).
