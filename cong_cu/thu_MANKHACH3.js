@@ -280,8 +280,8 @@ async function main() {
   await baoThu(q3, coTK(sdtQ), { cach: 'tai_khoan' });
   const s11b = await tt(q3);
   await baoThu(q3, null, null);
-  k('C11 bước thu TIỀN MẶT (quà không dùng) → 4 điểm chính xác · bước thu TÀI KHOẢN → không điểm', s11.thu?.cach === 'tien_mat' && s11.thu?.diem === 4
-    && s11b.thu?.cach === 'tai_khoan' && s11b.thu?.diem == null, J([s11.thu?.diem, s11b.thu?.diem]));
+  k('C11 bản mẫu: lúc THU (tiền mặt / tài khoản) KHÔNG có điểm — điểm chỉ ở giỏ + cảm ơn (MANKHACH-1 B7: màn thu không chữ "diem")', s11.thu?.cach === 'tien_mat'
+    && s11b.thu?.cach === 'tai_khoan' && !/diem/i.test(J(s11.thu) + J(s11b.thu)), J([s11.thu, s11b.thu]).slice(0, 300));
   const cq = await camOn(coTK(sdtQ), {}, { cach: 'tai_khoan', tru_tai_khoan: true, pin: '1357' });
   const nQuaThat = await diemDon(cq.c.j.order?.id);
   k('C12 trả 42.750 bằng tài khoản (quà 20.000 trừ trước) → Cảm ơn "đã cộng 2 điểm" = điểm thật 2 ((42.750 − 20.000) / 10.000, viết tay)',

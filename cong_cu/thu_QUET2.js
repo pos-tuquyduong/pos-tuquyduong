@@ -162,7 +162,10 @@ async function main() {
     const b = await baoGio(th);
     rong.push(`${ten}:${b.status}/${(await tt()).j.che_do}`);
   }
-  k('T1b khách không voucher / giỏ rỗng / không khách / không giỏ / giỏ nạp → 200 + màn RẢNH', rong.every((x) => /:200\/ranh$/.test(x)), rong.join(' | '));
+  // MANKHACH-3 (chủ quán duyệt C1 — LUAT §6.8): giỏ hiện TỪ MÓN ĐẦU cho mọi khách → khách không voucher / không khách = màn giỏ; giỏ rỗng / không giỏ / giỏ nạp vẫn RẢNH
+  const moiMan = { 'khách không voucher': 'chon_voucher', 'không khách': 'chon_voucher' };
+  k('T1b khách không voucher / không khách → 200 + màn GIỎ (chon_voucher); giỏ rỗng / không giỏ / giỏ nạp → 200 + màn RẢNH',
+    rong.length === 5 && rong.every((x) => x === `${x.split(':')[0]}:200/${moiMan[x.split(':')[0]] || 'ranh'}`), rong.join(' | '));
   await baoGio(than(SDT_A));
 
   // ═════════════ A2. Hai phía chọn, một nguồn ═════════════
