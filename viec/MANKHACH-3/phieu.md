@@ -46,6 +46,7 @@ thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách l
 - client/dist/**
 - cong_cu/thu_MANKHACH*.js
 - cong_cu/thu_QUET2b.js  (C1 — chỉ T13a, T13b theo LUAT §6.8)
+- cong_cu/thu_QUET2.js  (C4 — chỉ T1b theo LUAT §6.8)
 - cong_cu/tu_thu/kich_ban/09_man_khach.js
 - kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
 
@@ -87,3 +88,6 @@ Nguyên văn 20:48: "MK3: C2 a (Tôi thấy mã QR lúc cuối là quét để n
 - KHÔNG BAO GIỜ hiện số điện thoại, số dư. Quyết định này thay dòng `QUYET_DINH_CHU_QUAN.md:127` (01.11 "không bao giờ SĐT / số dư / điểm") phần "điểm" — chat ghi sổ ở lần
   ghi sổ kế tiếp. Bài thử: số điểm màn khách = số điểm đơn ghi thật (cùng giỏ), ca có quà chào mừng, ca đợt nhân điểm; đột biến "hiện số làm tròn / không trừ quà" BẮT.
 - Máy làm tiếp phần hiện điểm ngay (không dừng chờ duyệt).
+
+## Chat trả lời C4 (23.12)
+- **C4: đồng ý** — thêm `cong_cu/thu_QUET2.js` (chỉ T1b, hành vi đã được chủ quán duyệt đổi — LUAT §6.8) vào Phạm vi. C2 = a, C3 = số chính xác: xem hai mục trên. Làm tiếp hết, kể cả mục 5 + phần hiện điểm.
