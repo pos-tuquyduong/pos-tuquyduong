@@ -35,7 +35,8 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
-**Vòng sửa 2 xong (sau soát vòng 2 KHÔNG ĐẠT) — chờ soát vòng 3 (vòng cuối).** Từng lỗi soát vòng 2 nêu:
+**Vòng sửa 2 xong (sau soát vòng 2 KHÔNG ĐẠT) — chờ soát vòng 3 (vòng cuối).** Push bị từ chối: nhánh trên GitHub có commit phiếu d6f90f42 (MT2)
+mà máy chưa có; máy không được `git merge` → làm MT2 theo nội dung commit đó (đọc bằng `git show d6f90f42`), chưa đưa commit vào nhánh — hỏi chủ quán cuối phiên. Từng lỗi soát vòng 2 nêu:
 1. NẶNG — miễn 2 món chưa thử món thứ hai: B11 ([A, C] chặn · [A, X, B] · món tắt ở vị trí 2 chặn · [A, B, C] · [A]) + đột biến VS-CT-CHI-KIEM-MON-DAU-TIEN.
 2. NẶNG — giá tối đa trống: B12 (miễn 2, món kèm 2 topping, giá trống → miễn hết) + VS-CT-TOI-DA-TRONG-KHONG-MIEN.
 3. NHẸ — thiếu ca "phải KHÔNG nhật ký vượt lượt": F4b (chốt muộn còn lượt; đơn chốt thường F3) + VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON.
@@ -58,7 +59,7 @@ Không làm (góp ý "đơn giản"): I20 dò cột qua `cauTruc` (thêm 1 câu 
 muộn của `kiemDonCt` chỉ còn một vế `!phien?.muon`, phần còn lại ở câu ghi.
 Nghi ngờ còn lại → Phát hiện: công tắc món đọc lúc chốt; hai phiên chờ cùng SĐT; thứ tự gộp CT-1b1 / CT-1b2; vượt lượt chưa hiện ở Đối soát; voucher trên đơn 0đ.
 Kiểm (vòng 2): thu_CT1b **112 đạt · 0 hỏng** (gốc: 5 đạt · 100 hỏng · 105 ca; F4c đỏ ở HEAD 6a7e0a16, K7b đỏ ở HEAD ded42500 — xem bang_chung_do.txt); đột biến **87 · BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0** (HEAD 35e15046, đối chứng 111 xanh) + BV-CT-BO-CHU-PHU-MT2 chạy riêng → BẮT (đối chứng 112 xanh) = **88 · BẮT 88** ( ca đua E6 / F4c: hai đột biến đua chạy riêng 3 lần → BẮT 3/3, đối chứng XANH 3/3); thu_gia_lap **210 · 0** (gốc 206 · 4); giả lập 35 kịch bản · 22 bất
-biến · ĐẠT; `npm test -- --day-du` **PASS 252 · FAIL 0 · CẢNH BÁO 2** (HEAD 35e15046; hai cảnh báo cũ); neo đột biến việc khác (`kiem_neo.py`) HỎNG giống hệt gốc (49 dòng).
+biến · ĐẠT; `npm test -- --day-du` **PASS 252 · FAIL 0 · CẢNH BÁO 2** (HEAD 35e15046, và lại sau MT2 ở HEAD ffb16fa9 — có so băm dist; hai cảnh báo cũ); neo đột biến việc khác (`kiem_neo.py`) HỎNG giống hệt gốc (49 dòng).
 
 **Vòng sửa 1 xong (sau soát vòng 1 KHÔNG ĐẠT).** Đã sửa đủ 9 lỗi soát nêu + nghi ngờ trong phạm vi:
 1. Q14 chốt muộn: `kiemDonCt` không chặn lượt khi `phien.muon`, trả `vuotLuot`; `orders.js` ghi nhật ký đơn `ct_vuot_luot` trong giao dịch (F4).
