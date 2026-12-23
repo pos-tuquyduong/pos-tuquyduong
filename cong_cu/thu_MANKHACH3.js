@@ -94,8 +94,9 @@ async function main() {
     J(b1) === J([{ ten: 'Trà A', gia: 30000, anh: '/a.jpg' }]), J(b1));
   const b2 = tryVe(() => chonGoiY(['tra_1', 'tra_3', 'tra_4', 'tra_1'], MENU));
   k('B2 tối đa 3 — phần thứ 4 trở đi bỏ (dữ liệu cũ quá 3 dòng)', Array.isArray(b2) && b2.length === 3 && b2[2].ten === 'Trà D', J(b2));
-  const b2b = tryVe(() => chonGoiY(['tra_4', 'tra_3', 'tra_1', 'tra_2'], MENU));
-  k('B2b ca MỚI chính là cái bị loại: món thứ 4 (Trà B) không bao giờ hiện, kể cả khi 1 trong 3 món đầu hết', Array.isArray(b2b) && b2b.length === 3 && !b2b.some((x) => x.ten === 'Trà B'), J(b2b));
+  const b2b = tryVe(() => chonGoiY(['tra_2', 'tra_1', 'tra_3', 'tra_4'], MENU));   // món thứ 4 (Trà D) CÒN hàng; món đầu (Trà B) hết
+  k('B2b ca MỚI chính là cái bị loại: món thứ 4 (Trà D, còn hàng) không bao giờ hiện, kể cả khi 1 trong 3 món đầu hết → chỉ Trà A, Trà C',
+    J(b2b) === J([{ ten: 'Trà A', gia: 30000, anh: '/a.jpg' }, { ten: 'Trà C', gia: 40000, anh: null }]), J(b2b));
   const b3 = [tryVe(() => chonGoiY(undefined, MENU)), tryVe(() => chonGoiY('khong_phai_ds', MENU)), tryVe(() => chonGoiY(null, MENU))];
   k('B3 dữ liệu cũ chưa có khoá / hỏng → [] (không sập)', b3.every((x) => J(x) === '[]'), J(b3));
   let D = {};
@@ -107,7 +108,7 @@ async function main() {
     && J(g('doiChoGoiY')(['a', 'b', 'c'], 1, 1)) === J(['a', 'c', 'b']) && J(g('doiChoGoiY')(['a', 'b'], 0, -1)) === J(['a', 'b']) && J(g('doiChoGoiY')(['a', 'b'], 1, 1)) === J(['a', 'b'])
     && J(g('boGoiY')(['a', 'b', 'c'], 'b')) === J(['a', 'c']), J([g('doiChoGoiY')(['a', 'b', 'c'], 1, -1), g('boGoiY')(['a', 'b', 'c'], 'b')]));
   const MON_BAN = [{ unique_id: 'tra_1', name: 'Trà Dưỡng Nhan', price: 45000, sellable: true }, { unique_id: 'tra_2', name: 'Cà Phê Đen', price: 19000, sellable: true },
-    { unique_id: 'tra_3', name: 'Trà Tắt', price: 30000, sellable: false }, { unique_id: 'top_1', name: 'Trân châu', price: 5000, sellable: true, la_topping: true, gia_ban_rieng: 0 },
+    { unique_id: 'tra_3', name: 'Trà Dưỡng Tắt', price: 30000, sellable: false },   // khớp ô tìm "dưỡng" — chỉ vì tắt bán mà bị bỏ { unique_id: 'top_1', name: 'Trân châu', price: 5000, sellable: true, la_topping: true, gia_ban_rieng: 0 },
     { unique_id: 'top_2', name: 'Thạch dưỡng nhan', price: 6000, sellable: true, la_topping: true, gia_ban_rieng: 8000 }];
   const b6 = g('locMonChon')(MON_BAN, 'dưỡng', ['tra_2']);
   k('B6 locMonChon: chỉ món ĐANG BÁN (bỏ món tắt, topping không bán riêng), tìm không dấu-hoa thường "dưỡng" → Trà Dưỡng Nhan + Thạch dưỡng nhan (giá bán riêng 8.000); món đã chọn bỏ ra',
@@ -411,7 +412,10 @@ async function main() {
   k('D12 nhãn "Chào tên + hạng"; có công tắc "Hiện điểm", "QR nhận điểm"; ô "Địa chỉ App" nằm trong mục ② (sau ② trước ③)', /Chào tên \+ hạng/.test(cd) && /Hiện điểm/.test(cd)
     && /QR nhận điểm/.test(cd) && cd.indexOf('Địa chỉ App') > cd.search(/<h3[^>]*>② Lúc thu xong/) && cd.indexOf('Địa chỉ App') < cd.search(/<h3[^>]*>③ Lúc rảnh/)
     && cd.search(/<h3[^>]*>② Lúc thu xong/) > 0, cd.slice(0, 200));   // dò theo TIÊU ĐỀ mục (thanh nhảy phía trên cũng có chữ "Lúc rảnh")
-  k('D13 nút ≥ 44px (min-height:44px) · nút Lưu dính dưới (position:sticky; bottom)', /min-height:\s*44px/.test(cd) && /position:\s*sticky/.test(cd) && /bottom:\s*0/.test(cd), '');
+  const nutCd = cd.match(/<(button|a)\b[^>]*>/g) || [];
+  const nutNho = nutCd.filter((x) => !/min-height:\s*44px/.test(x));
+  k('D13 MỌI nút / nút nhảy ≥ 44px (min-height:44px) · nút Lưu dính dưới (position:sticky; bottom)', nutCd.length >= 10 && !nutNho.length && /position:\s*sticky/.test(cd)
+    && /bottom:\s*0/.test(cd), `${nutCd.length} nút · thiếu: ${nutNho.slice(0, 2).join(' ')}`);
   const css = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'ManKhach', 'manKhach.css'), 'utf8'); } catch { return ''; } })();
   k('D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)', /#7A2647/i.test(css) && /#FFF6F3/i.test(css)
     && /Georgia/.test(css) && /prefers-reduced-motion:\s*reduce[^}]*\{[^}]*animation:\s*none/.test(css), '');
