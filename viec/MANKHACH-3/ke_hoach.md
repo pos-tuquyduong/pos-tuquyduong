@@ -102,3 +102,14 @@ và phần "hiện điểm dự kiến" (công tắc + khối điểm) của m�
    - Tổng rỗng: giỏ đang tính dở / `taoDon` hỏng (món tắt, giao chưa phí) thì `S.hien.tong == null` → màn KHÔNG ở giỏ (cùng chốt `laySongThu` `manKhach.js:267`).
      Ca mới G5 (món tắt bán → rảnh, như `thu_MANKHACH2b` C17 / C21 cho bước thu).
    - Không luồng hợp lệ nào bị chặn: `chotVoucher` với khách lẻ (S.chon = [] = vcChon) khớp và khoá (`manKhach.js:400-409`); `nhanVc` nhận `chon: []` vô hại.
+
+## Phiên 3 — sau câu trả lời C2 = a · C3 (số chính xác) · C4 (23.12)
+- **Điểm (C3):** A = máy chủ tính thêm nhánh quà theo cách trả quầy gửi trước (đụng orders.js + gói tin quầy — ngoài Phạm vi, ~120 dòng); B = hiện
+  `diem_du_kien` (cùng hàm lúc ghi đơn) khi CHẮC đúng, ẩn khi khách / mẹ còn quà chào mừng (chỉ phần quà làm điểm thật khác N) — ~25 dòng. **Chọn B.**
+  Chỉ ở giỏ (bản mẫu: lúc thu không có điểm); cảm ơn hiện điểm ĐÃ cộng (tổng dòng earn của đơn). Công tắc `man_khach_hien_diem` (thiếu = bật).
+  Ca: C6 (màn = điểm thật = cảm ơn), C7 (đợt ×2 → 8), C8 (0 → không dòng), C9 (công tắc), C10 / C14 (quà ví mình / ví mẹ → ẩn), C12 (trả bằng quà → cảm ơn 2),
+  C13 (quà hết hạn → hiện), C15; đột biến "làm tròn" (VS-DIEM-LAM-TRON) và "không trừ quà" (VS-DIEM-KHONG-TRU-QUA) đều BẮT.
+- **Cảm ơn khách lẻ (C2 a):** dùng lại `dungMaNhanDiem` (hoaDon.js — cùng mã in trên bill). Còn tiền thừa → chỉ câu tiền thừa, KHÔNG mã; không tiền thừa và bill
+  có ô mã (điểm > 0 hoặc ưu đãi) → `nhan_diem { ma, het_han_chu, url? }`, url = `<địa chỉ App>/?ma=<mã>` khi có địa chỉ và công tắc `man_khach_qr_cam_on` bật.
+  QR vẽ bằng `qrThuongHieuSvg` (cùng phần vẽ TheQr). Ca C16–C20, D6–D9.
+- **Bài cũ:** QUET2 T1b + QUET2b T13a / T13b theo §6.8 (đỏ trên gốc). MANKHACH-1 B7 (màn thu không chữ "diem") giữ nguyên — vì thế điểm không ra ở màn thu.
