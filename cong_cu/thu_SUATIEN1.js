@@ -8,7 +8,7 @@
  *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:
  *      node cong_cu/thu_SUATIEN1.js [--may-chu <thư mục server>]
  *  --may-chu: chạy trên bản sao server/ (đột biến, viec/SUA-TIEN-1/dot_bien.py); client/src đọc từ <may-chu>/../.
- *  --goc: thư mục kho (mặc định thư mục cha của file này — bản nháp ngoài kho truyền đường dẫn kho).
+ *  --goc: thư mục kho (mặc định thư mục cha của file này) — chạy bài HIỆN TẠI trên cây gốc khác (bằng chứng đỏ, bang_chung_do.txt).
  *  Khuôn thu_GIOVANG1.js: database.js thật + libsql thật trên kho TẠM, SX giả, giờ giả. Số mong đợi TÍNH TAY, ghi trong tên ca.
  *  Kế hoạch: viec/SUA-TIEN-1/ke_hoach.md (mục BỔ SUNG 23.12 cho Q4 / C1 / C5).
  * ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

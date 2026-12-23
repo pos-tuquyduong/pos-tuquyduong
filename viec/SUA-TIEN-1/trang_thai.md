@@ -137,3 +137,13 @@ bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
 - Tầng khớp tiền `node cong_cu/khop/chay.js` (lệnh riêng, chưa vào bộ kiểm): gốc 80 chỗ hỏng → đã vá 151. Đơn D10, D22 (đợt %) hết lệch nhờ C1;
   chỗ mới lệch (D05, D11, D13, D15, D16, D17, D24, D40 — 1đ giảm hạng) do trọng tài `cong_cu/khop/trong_tai.js:43-49` còn tính hạng trên DÒNG
   (`pt(gia * sl, h)`), chưa theo LY như chủ quán chốt 23.12 — file này Cấm sửa → Phát hiện dưới.
+
+## Làm tiếp lần 3 — 23.12.2026 (sau khi chat sửa Phạm vi Q6 + Q7)
+- Bước 1: nhánh `viec/SUA-TIEN-1`, cây sạch; HEAD = `c1a8949b`, FETCH_HEAD = `c1a8949b` (hook mở phiên đã kéo 6b31ce1b → c1a8949b).
+```
+c1a8949b PHIEU: SUA-TIEN-1 — Phạm vi mỗi đường dẫn một dòng + trả lời câu hỏi máy (chat 23.12)
+6b31ce1b SUA-TIEN-1: bằng chứng đỏ, tiến độ phần server/utils, câu Q7 (bản xem trước quầy C1), Phát hiện
+849c3b60 SUA-TIEN-1: P3 don_gia giá gốc + quaSeTru hàm chung phần quà (C5)
+```
+- Q6, Q7 đã trả lời trong phiếu (mục "Chat sửa phiếu 23.12") → làm tiếp: dời bài thử, C1 quầy, P2, P10 + C5 trong orders.js, hợp đồng P3, bài cũ.
+- Lệnh bị chặn lượt này: `git mv` → [GIT-LENH] (lệnh git con không trong danh sách) — chép file rồi `git rm` bản nháp thay vì mv.
