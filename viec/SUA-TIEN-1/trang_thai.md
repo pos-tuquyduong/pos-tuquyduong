@@ -134,7 +134,7 @@ bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
   - `thu_BH3` B1: xem Q7.
   - `thu_KHCO2` D1a…D5b: so `mon[0].don_gia` của đơn đã trả với giá App sau giảm — P3 (chủ quán duyệt: `don_gia` = giá gốc mọi trạng thái) đổi đúng hành vi
     này → bài sửa thường theo LUAT §6.8 (thêm vào danh sách bài cũ của Q6), chờ Phạm vi `cong_cu/thu_*.js`.
-- Tầng khớp tiền `node cong_cu/khop/chay.js` (lệnh riêng, chưa vào bộ kiểm): gốc 80 chỗ hỏng → đã vá 151. Đơn D10, D22 (đợt %) hết lệch nhờ C1;
+- Tầng khớp tiền `node cong_cu/khop/chay.js` (lệnh riêng, chưa vào bộ kiểm): gốc 80 chỗ hỏng → đã vá 151 (số lượt 23.12; người soát đo lại HEAD fecdb608 lần 3: **132** — xem dưới). Đơn D10, D22 (đợt %) hết lệch nhờ C1;
   chỗ mới lệch (D05, D11, D13, D15, D16, D17, D24, D40 — 1đ giảm hạng) do trọng tài `cong_cu/khop/trong_tai.js:43-49` còn tính hạng trên DÒNG
   (`pt(gia * sl, h)`), chưa theo LY như chủ quán chốt 23.12 — file này Cấm sửa → Phát hiện dưới.
 
@@ -192,3 +192,151 @@ VS-C5-BO-KHA-DUNG.
 - `orders.js` mua thẻ "đã có hạng cao hơn" (`getMembershipStatus` lúc chốt) giữ giờ chốt — không đụng giá đơn, chỉ chặn mua trùng.
 - `doiSoat.js` câu đếm sổ nạp riêng (dưới `tienTheoSo`) đã đúng `order_id IS NULL` — không đổi.
 - C5: `quaSeTru` giả định khách trả bằng tài khoản (quà chỉ trừ khi trả bằng ví). Khách trả tiền mặt thì điểm dự kiến THẤP hơn điểm thật — không bao giờ hứa dư.
+
+## Soát độc lập vòng 1 (`/ra-soat`, HEAD fecdb608) — báo cáo nguyên văn
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. HOP_DONG_API_KH.md:87 + viec/SUA-TIEN-1/TRA_LOI_POS_SUATIEN1.md:11-13 — khẳng định sai (K1, kèm K4)
+   - Câu ghi: "tiền sau giảm từng dòng đã có trên tờ bill hoa_don[]" và dặn App lấy giá sau giảm từ đó.
+   - Thật ra server/routes/hoaDon.js:165-169 tính `thanh_tien: (hang ?? goc) * sl`, BỎ QUA flash_unit_price → dòng Giờ vàng trên bill vẫn là giá gốc.
+   - Đo bằng KHOP: D20 App "bill trong App 38.250đ", đơn ghi 30.600đ; cùng lỗi ở D09, D19, D21, D36.
+   - Trước v67, `mon[].don_gia` của đơn đã trả là chỗ DUY NHẤT App thấy giá Giờ vàng từng dòng. P3 bỏ nó đi mà không có chỗ thay.
+   - Q3 của phiếu đã dự phòng đúng trường hợp này ("thêm thanh_tien_da_giam song song") nhưng chưa xử lý.
+
+2. HOP_DONG_API_KH.md:107-108 (Ghi chú v64) — câu cũ trái với câu mới, không sửa (K4)
+   - v64 vẫn ghi diem_du_kien "nếu trả hết bằng tiền thật … giả định KHÔNG trả bằng quà chào mừng".
+   - v67 (dòng 88) nói ngược lại; bảng cửa (dòng 20) trỏ tới cả hai ghi chú.
+   - Không có dòng nào đánh dấu "đã thay ở v67".
+
+3. viec/SUA-TIEN-1/dot_bien.py + trang_thai.md bảng "chỗ vá → đột biến" — thiếu đột biến VS cho nhiều chỗ vá (K3; LUAT §6.2 đòi VS + BV cho MỖI chỗ vá)
+   - reports.js COT_CACH_TRA: chỉ có BV-P2-LAMTRON, BV-P2-VIME.
+   - orders.js:728 (P10 hạn mã) và orders.js:797 (P10 hạng): chỉ có BV.
+   - orders.js:1098 (C5): chỉ có BV-C5-QUA.
+   - C1 phía máy chủ — uuDai.js đợt, giaHang.js Giờ vàng — và chính hàm giamPhanTram: chỉ có BV.
+   - Vài kiểu vá sai có thể bị F3 / B1 bắt sẵn, nhưng chưa có đột biến mang tên nào chứng minh.
+   - Kế hoạch có VS-P10-LUON-TAOLUC nhưng đã bị bỏ mà không ghi lý do.
+
+4. cong_cu/thu_SUATIEN1.js — thiếu ca so với "Bảng tình huống lỗi" của phiếu (K3, nghiệm thu)
+   a. P2: ngày thử (C1–C5) không có ĐƠN HOÀN — phiếu ghi "lẻ + ví mẹ + đơn hoàn → Σ cột = doanh thu; khớp Đối soát". Kế hoạch có P2e nhưng không làm.
+   b. P3: chỉ thử đơn QUẦY đã trả (B4, B5). Không có đơn App CHƯA trả, không có Giờ vàng — phiếu ghi "Đơn App có Giờ vàng + hạng + topping, xem trước và sau khi trả".
+   c. P10: chỉ thử chotPhien kiểu 'tien_mat' (F1, F2, F5).
+      - Không có ca Giờ vàng hết giữa lúc tạo và lúc chốt.
+      - Không có ca qua webhook / `muon` / chốt đơn App (donApp.js:417, thanh-toan.js:146,257) — các ca P10c, P10d của kế hoạch.
+   d. P4 "hoàn một phần … điểm thu lại theo cùng giá dòng": B3 chỉ thử tienDaTraTheoDong; không thử tienHoanTinhDiem (diemThat.js:123) và không có ca hoàn MỘT PHẦN.
+   e. P1: tình huống "gói nạp tiền mặt rồi đánh dấu đơn thử" thật ra không xảy ra được (orders.js:1958 laDonNap → 400 LOI_NAP_KHONG_HOAN). Kế hoạch P1d hứa "ca khoá câu chặn đó" — chưa có.
+
+5. Phiên QR đang dở lúc nâng cấp — không có ca "phải KHÔNG đổi" (K5; LUAT §9.4)
+   - Phiên tạo trước khi triển khai được tính lại lúc chốt theo công thức làm tròn mới.
+   - Cổng orders.js:1127 chỉ cho lệch 1đ.
+   - Ví dụ: 2 ly Giờ vàng 15 % giá 38.250đ — cũ 32.513 × 2 = 65.026, mới 65.024, lệch 2đ → phiên lỗi → tiền vào ví.
+   - Tương tự: dòng hạng ≥ 5 ly rơi đúng ,5.
+   - Không có ca thử, không ghi CHƯA KIỂM.
+
+6. Số cũ không cập nhật (K1 — KHUON_LOI bổ sung 11.11)
+   - trang_thai.md:137 ghi "đã vá 151" chỗ lệch KHOP; đo lại HEAD ra 132 (gốc 80).
+   - ke_hoach.md:164 mục Ảnh hưởng còn "GIỮ NGUYÊN: tổng đơn mọi đơn … P4-A không đổi tier_discount". Sai theo Q4: tier_discount 8.033 → 8.034, tổng đơn có dòng hạng ở ,5 đều đổi. Mục BỔ SUNG không sửa lại Ảnh hưởng.
+   - ke_hoach.md:191 thao tác thử tay còn "106.717đ"; số đúng là 106.716đ.
+
+7. Đường song song tìm ra nhưng không ghi Phát hiện (K4)
+   a. server/routes/hoaDon.js:165-169 là bản chép thứ 4 của công thức "tiền dòng", lại khác luật (bỏ Giờ vàng).
+      - Chủ quán Q4: "mọi nơi đọc giá hạng dùng CÙNG một hàm".
+      - Bill không gọi tienDong; file nằm ngoài Phạm vi → phải ghi Phát hiện, chưa ghi.
+      - Cùng loại: client BanHangMoi.jsx:583, Orders.jsx:237, InvoicePrint.jsx:293, cong_cu/gia_lap/bat_bien.js:191.
+   b. client/src/pages/CaiDat/DotGiam.jsx:86 — xem trước giá đợt vẫn `Math.round(gia*(1-pt/100))`, lệch C1 1đ ở ,5. Không có trong Phát hiện. (HangThe.jsx:105 dùng gốc cố định 50.500 nên không bao giờ lệch — bỏ qua.)
+   c. server/utils/itemScopeDiscount.js:46 tự giữ một bản `Math.round(price*value/100)`, không gọi giamPhanTram. Cùng kết quả — lỗi nhẹ, trái luật "một quy tắc một hàm".
+
+NGHI NGỜ:
+- C5 (orders.js:1098, quaChaoMung.js quaSeTru): điểm dự kiến giả định khách trả bằng tài khoản.
+  - Khách App trả QR / chuyển khoản thì quà không bị trừ → điểm thật cao hơn số hứa.
+  - Chỉ hứa thiếu, không hứa dư; trang_thai có ghi. Nhưng chưa đúng nguyên văn phiếu "số hứa = số cộng thật"; nên để chủ quán xác nhận.
+- Q4/C1 ở ca .5: HOP_DONG_API_KH.md:90-91 và nhật ký v67 ghi "chỉ khác 1đ". Với đơn nhiều ly, tổng đơn có thể khác > 1đ (5 ly hạng 7 %: 2đ). Câu chữ chưa chính xác.
+- HOP_DONG_API_KH.md:4 `NGAY: 2026-12-22` chưa đổi sang 23.12 cùng v67 (lỗi nhẹ).
+- quaChaoMung.js (utils) nay require ../routes/wallets — thêm một chiều utils → routes (LUAT §3).
+  - Đã rà: hiện không có vòng require (wallets.js:6-13 không nạp quaChaoMung).
+  - Nhưng quaChaoMung được maKhach, settings, kh/index nạp, nên dễ thành vòng về sau.
+- KHOP tầng nhanh không xanh ở P4 (8 đơn D05 … D40 lệch 1đ giảm hạng, D16 "Mã giảm"). Phiếu (mục chat sửa phiếu 23.12) đã chấp nhận là do trọng tài còn tính hạng theo dòng — Phát hiện, việc KHOP-TIEN-2.
+  - Đã đối chiếu HEAD với gốc: toàn bộ chỗ lệch MỚI đều thuộc nhóm hạng / mã-trên-dòng-hạng.
+  - Các chỗ đã hết lệch: "Tiền mặt thu" (P2, 14 đơn), "Ưu đãi đợt" D10 / D22 (C1), "Điểm cộng" D25 (C5).
+
+ĐÃ ĐỐI CHIẾU — ĐÚNG:
+- Mục 5 đường tiền: không có trường tiền mới nào máy chủ tin client gửi. P10 lấy taoLuc từ dòng phiên trong CSDL (giuCho.js:205, manKhach.js:176); route POST / và tinh-thu không nhận taoLuc từ thân yêu cầu (orders.js:1589, 1688).
+- Mục 6 dist: client/dist/index.html → assets/index-Byu4-417.js; bundle có chuỗi "gồm làm tròn" và dòng công thức; `--day-du` báo "dist đã commit KHỚP với src".
+- K4 phía máy chủ: grep mọi phép % có làm tròn trong server → chỉ còn uuDai.js:13, itemScopeDiscount.js:46 và giaoHang.js:205 (Ahamove — đã có Phát hiện).
+- Mọi đường chốt phiên đều qua chotPhien → taoDon kèm taoLuc: donApp.js:417, thanh-toan.js:114,146,257.
+- P3: chỉ chiTietDon (donApp.js:566-569) đổi `don_gia`.
+- cash_revenue có 4 nơi dùng: Reports.jsx, khop/doc_noi.js:96, và các bài GIAO3 / NAP1 / KENH1a — đều xanh.
+
+NGHIỆM THU:    5/12 mục có bằng chứng
+  Có bằng chứng: (1) đỏ trên gốc → xanh + đột biến BẮT + đối chứng · (2) bảng rà K4 có (còn lỗ ở mục LỖI 7) · (3) K5 bằng B7, C6, F3, F4, A4, A8, E6, G3, G4, B3b · (4) đã đo KHOP, chỗ lệch hạng thuộc Phát hiện được duyệt (nhưng số 151 cũ) · (bảng) 3 ly 38.250đ hạng 7 % → B1, B2, B3.
+  Mục thiếu:
+   - Cổng `node tu_chay/cong.js chay`: không có kết quả trong trang_thai (npm test / --day-du thì xanh, đã tự chạy).
+   - Thao tác chủ quán thử tay (báo cáo ngày, bill App): chưa có ở hồ sơ cuối; bản trong ke_hoach có số cũ.
+   - Bảng "Gói nạp tiền mặt rồi đánh dấu đơn thử": chỉ có ca dọn dữ liệu (E1), chưa khoá câu chặn.
+   - Bảng "ngày có đơn hoàn": chưa có đơn hoàn.
+   - Bảng "Đơn App Giờ vàng + hạng + topping, xem trước và sau khi trả": chỉ có đơn quầy đã trả.
+   - Bảng "Giờ vàng hết / tiền về muộn giữa tạo QR và chốt": chỉ có hạng và mã, chỉ qua kiểu tiền mặt.
+   - Bảng "Hoàn một phần — điểm thu lại cùng giá dòng": chưa có.
+
+CHƯA SOÁT ĐƯỢC:
+- Cổng PR tu_chay/cong.js (không chạy); soát bảo mật /soat-bao-mat (chỉ thấy ca B6 "khách khác → null").
+- App KH thật hiện don_gia / hoa_don[] thế nào.
+- Dữ liệu Turso thật; màn Báo cáo vẽ thật trên điện thoại.
+- Nhánh viec/* đang mở và PHIEN_BAN trùng (LUAT §9.3) — không đọc được nhánh khác.
+- Không chạy giả lập quầy (gia_lap) riêng ngoài bộ --day-du.
+
+BÀI HỌC:
+- KHOÁ: bài thử hợp đồng /api/kh — câu "xem / lấy ở trường X" phải có ca chứng minh X có đúng số đó với MỌI loại giảm (hạng, đợt, Giờ vàng, mã). Lỗi 1 sẽ bị bắt.
+- KHOÁ: dot_bien.py của mọi việc tiền tự đếm — mỗi file vá phải có ≥ 1 VS và ≥ 1 BV, thiếu thì HỎNG.
+- KHOÁ: ghi số KHOP tầng nhanh (gốc → HEAD) bằng máy ở bước báo cáo, không chép tay.
+- NGUYÊN TẮC (K1/K4): đổi nghĩa một trường API rồi bảo bên kia "lấy ở chỗ khác" → mở code chỗ đó kiểm từng loại giảm trước khi viết thư.
+- NGUYÊN TẮC (K5, §9.4): đổi công thức làm tròn giá → bắt buộc ca "phiên / đơn đang dở lúc nâng cấp" so với dung sai thật của cổng chốt (orders.js:1127 = 1đ).
+- NGUYÊN TẮC (K1): chủ quán đổi quyết định giữa chừng (Q4 dòng → ly) → grep cả ke_hoach / trang_thai (Ảnh hưởng, thao tác thử tay, số ví dụ) và sửa mọi số cũ.
+```
+
+## Vòng sửa 1 (theo soát vòng 1)
+Truy nguyên trước (K2) rồi mới sửa — đọc lại code từng chỗ:
+- **Lỗi 1 — ĐÚNG.** `hoaDon.js:165-169` dòng món in `(hang ?? goc) × sl` (không Giờ vàng); Giờ vàng chỉ ở dòng tổng "Giảm Giờ vàng" (đo ở H3: bill App
+  `Giảm Giờ vàng|−15.300đ`); `giam` của đơn đã trả là MỘT số tổng (`donApp.js` `tinhGiam(o).tong`). Đã sửa câu hợp đồng v67 + thư App: nói thẳng giá Giờ vàng / hạng
+  TỪNG DÒNG đơn đã trả không còn trả; phần giảm lấy từ `giam` / dòng tổng bill; thư hỏi chat App KH có đang hiện giá sau giảm từng dòng không — có thì thêm
+  `thanh_tien_da_giam` song song ở đợt sau (đúng nhánh dự phòng của Q3 đã duyệt; KHÔNG tự thêm trường lúc này). Ca H3 khoá "Giờ vàng ở `giam` + dòng bill".
+- **Lỗi 2 — ĐÚNG.** Ghi chú v64 thêm "(**đã thay ở v67** …)"; v67 ghi câu thay thế + hệ quả khách trả QR (điểm thật ≥ số hứa).
+- **Lỗi 3 — ĐÚNG.** Thêm 7 đột biến VS: VS-C1-HAM-XUONG, VS-C1-DOT-XUONG, VS-C1-GV-XUONG, VS-P2-LAMTRON-DAU, VS-P10-LUON-TAOLUC (cần thêm ca F3b), VS-P10-HANG-KHONG-DU-PHONG,
+  VS-C5-BO-KHONGQUA (cần thêm ca G6) — chạy riêng: 7/7 BẮT, đối chứng 52/0. VS-P10-LUON-TAOLUC của kế hoạch trước đây bỏ vì không ca nào bắt (đơn không phiên với mã
+  CÒN hạn chưa có) — nay có F3b.
+- **Lỗi 4 — ĐÚNG phần lớn.** Thêm: C7 ngày có đơn hoàn (Σ cột = doanh thu, thuần, két = Đối soát; tính tay 20.250); E7 khoá câu chặn đơn nạp không đánh dấu đơn thử
+  được (`orders.js:1960`, ca phải KHÔNG đổi); H1 Giờ vàng hết giữa đặt và tiền về (đơn App QR, chốt qua `chotPhien` như tiền về); H2 / H3 đơn App Giờ vàng + topping
+  trước / sau khi trả; H4 P10 đường App (hạng hết giữa đặt QR và tiền về). (4d) điểm thu lại khi hoàn một phần: KHÔNG thêm ca — `diemThat.js` chỉ đổi cách gọi
+  (công thức `(flash ‖ tier ‖ unit) × SL` chép tay → `tienDong`, cùng biểu thức, `git diff` 2 dòng) và tiền đền do người nhập; không dựng được bộ số đỏ trên gốc →
+  ghi **CHƯA KIỂM** (luật K3: không dựng được đột biến đỏ tất định thì không đếm là phép). Số hoàn theo dòng: B3 + B3b.
+- **Lỗi 5 — ĐÚNG, không sửa code.** Phiên QR tạo TRƯỚC khi triển khai, chốt SAU, ở dòng rơi đúng ,5 có thể lệch > 1đ → cổng `orders.js:1127` từ chối → đi đường
+  phiên lỗi có sẵn (như phiên hạng hết giữa chừng trước P10: tiền vào ví khách, không mất). Giữ công thức cũ cho phiên cũ là thêm một bản công thức thứ hai (trái
+  "một quy tắc một hàm"). Ghi **CHƯA KIỂM** + lời dặn triển khai trong báo cáo: triển khai lúc không có phiên QR đang chờ (QR hết hạn sau vài phút).
+- **Lỗi 6 — ĐÚNG.** Đã sửa `ke_hoach.md` (Ảnh hưởng ghi rõ bản cũ, thêm câu đúng theo Q4; thao tác thử tay 106.716đ); số KHOP ghi lại 132 (đo lại ở bước cuối).
+- **Lỗi 7 — ĐÚNG, ghi Phát hiện** (mở lại từng dòng trong lượt này: `DotGiam.jsx:86`, `BanHangMoi.jsx:583`, `Orders.jsx:237`, `InvoicePrint.jsx:293`,
+  `bat_bien.js:191`, `hoaDon.js:165-169`). `itemScopeDiscount.js:46` KHÔNG gom: `uuDai.js:7` đã nạp `itemScopeDiscount` → gọi ngược `giamPhanTram` thành vòng nạp; kết
+  quả hai bên y hệt → Phát hiện.
+- **Nghi ngờ:** "khác 1đ" → sửa "giá một ly khác 1đ; tổng đơn ≤ 1đ × số ly" (hợp đồng + nhật ký + thư); `NGAY` → 2026-12-23. C5 khách trả QR: giữ (chủ quán chốt C5
+  "trừ phần quà"; số hứa không bao giờ dư) — ghi rõ trong hợp đồng / thư. `quaChaoMung.js` → `routes/wallets` (hàm `khaDungVi` chỉ ở đó): hiện không vòng — Phát hiện.
+
+### Phát hiện thêm (vòng 1 — ngoài Phạm vi, không sửa)
+- **Bill (`server/routes/hoaDon.js:165-169`) là bản chép thứ tư công thức tiền dòng và KHÁC luật** (`(hang ?? goc) × sl`, bỏ Giờ vàng): dòng món Giờ vàng in giá
+  gốc, Giờ vàng chỉ ở dòng tổng. Cùng loại phía quầy: `BanHangMoi.jsx:583`, `Orders.jsx:237`, `InvoicePrint.jsx:293`, `cong_cu/gia_lap/bat_bien.js:191` (SQL). Đề xuất
+  việc sau: các chỗ này gọi `tienDong` (máy chủ) / một hàm client tương ứng.
+- **`client/src/pages/CaiDat/DotGiam.jsx:86`** xem trước giá đợt `Math.round(gia × (1 − pt/100))` — lệch C1 1đ ở ,5 (chỉ chữ xem trước màn Cài đặt, máy chủ quyết số).
+- **`server/utils/itemScopeDiscount.js:46`** giữ bản `Math.round(price × value / 100)` riêng (cùng kết quả `giamPhanTram`) — gom cần dời `giamPhanTram` ra file không
+  vòng nạp; việc sau.
+- **`server/utils/quaChaoMung.js` nạp `../routes/wallets`** (utils → routes) để dùng `khaDungVi`; hiện không vòng (`wallets.js` không nạp quaChaoMung). Đề xuất: dời
+  `khaDungVi` sang `server/utils/` ở việc sau.
+
+### Đột biến thêm vòng 1 (bảng "chỗ vá → đột biến" bổ sung)
+| Chỗ vá | Đột biến VS | Ca bắt |
+|---|---|---|
+| uuDai `giamPhanTram` (hàm C1) | VS-C1-HAM-XUONG | A1 |
+| uuDai đợt % (C1) | VS-C1-DOT-XUONG | A5 |
+| giaHang Giờ vàng % (C1) | VS-C1-GV-XUONG | A7 |
+| reports `COT_CACH_TRA` tiền mặt | VS-P2-LAMTRON-DAU | C1 |
+| orders P10 hạn mã | VS-P10-LUON-TAOLUC | F3b |
+| orders P10 hạng | VS-P10-HANG-KHONG-DU-PHONG | B1 |
+| orders C5 | VS-C5-BO-KHONGQUA | G6 |
