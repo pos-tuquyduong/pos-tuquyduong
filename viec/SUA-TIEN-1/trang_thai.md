@@ -61,6 +61,10 @@ bắt đầu "có — …" hoặc "không — …", nên cổng sẽ ĐỎ. Máy
   trong lúc chờ; máy chủ quyết số thu. Ghi lại, không sửa.
 - **Bài khoá `PHIEN_BAN 66` có 5 bài** (phiếu ghi 3): thêm `thu_DIEMHESO3.js:380`, `thu_LOINHO1.js:327-328` — nằm trong Phạm vi qua dòng "bài cũ phải đổi
   vì hành vi được duyệt đổi".
+- **Trọng tài tầng khớp tiền còn giảm hạng theo DÒNG** (`cong_cu/khop/trong_tai.js:43-49` — `pt(gia * sl, h)`; file Cấm): chủ quán chốt 23.12 giảm theo
+  LY → trọng tài báo lệch 1đ ở các đơn có hạng (D05, D11, D13, D15–D17, D24, D40). Đề xuất việc sau (KHOP): trọng tài tính `gia − round(gia × h / 100)` mỗi ly.
+- **Giảm % phí giao Ahamove làm tròn XUỐNG** (`server/utils/giaoHang.js:205` `Math.floor(phiGoc × pt / 100)`): khác luật C1 (làm tròn nửa lên) nhưng là phí
+  giao, không nằm trong danh sách C1 (hạng, mã %, đợt %, Giờ vàng %) → không sửa, chờ chủ quán quyết.
 - **`/reports/sales` không có màn nào gọi** (`client/src/utils/api.js:726` khai báo, không chỗ dùng) — để nguyên cửa, chỉ sửa cho khớp (Q2).
 
 ## Soát kế hoạch
@@ -101,8 +105,35 @@ bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
   - client/src/pages/Reports.jsx  (cột báo cáo)
   - client/dist/**  (build)
   - HOP_DONG_API_KH.md
-  - cong_cu/thu_*.js  (bài mới thu_SUATIEN1.js + bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8: thu_HOPDONG_KH, thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1, thu_GIAO3, thu_NAP1, thu_KENH1a…)
+  - cong_cu/thu_*.js  (bài mới thu_SUATIEN1.js + bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8: thu_HOPDONG_KH, thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1, thu_GIAO3, thu_NAP1, thu_KENH1a, thu_KHCO2…)
   ```
   Trong lúc chờ, máy làm tiếp phần nằm trong Phạm vi người gác nhận (`server/utils/**`): Q4 + C1 (`uuDai.js`, `giaHang.js`), gom `tienDong`
   (`diemThat.js`, `tienDaTra.js`), P1 (`donThu.js`, `doiSoat.js`), P3 (`donApp.js`), hàm chung quà cho C5 (`quaChaoMung.js`). Phần còn lại
   (P2 `reports.js` + màn, P10 + C5 trong `orders.js`, hợp đồng App + `PHIEN_BAN`, bài thử chính thức + bài cũ, `client/dist`) chờ phiếu sửa.
+
+- **Q7 — C1 làm lệch bài BH3 (giá xem trước ở quầy = giá máy chủ), file quầy nằm ngoài Phạm vi.** C1 đã sửa máy chủ (`uuDai.js` hạng / đợt / mã / voucher,
+  `giaHang.js` Giờ vàng — đều qua MỘT hàm `giamPhanTram`). Bản sao xem trước ở quầy vẫn làm tròn GIÁ sau giảm: `client/src/pages/BanHang/tinh.js:86`
+  (`giaHang`), `:96-100` (`giaLuatB`: đợt, hạng, đợt + hạng), `client/src/utils/gioVang.js:7` (Giờ vàng %). Bài có sẵn `cong_cu/thu_BH3.js` B1 (lưới 864 bộ,
+  khoá "client = máy chủ") nay ĐỎ: `3/0/{"pt":50,"cong_hang":true}: client 2 ≠ máy 1 … (+66)`. Không được nới bài (K8). Tiền thu không sai (máy chủ quyết số,
+  quầy gửi tổng máy chủ trả về — `orders.js:1124` chỉ cho lệch 1đ), nhưng nhãn giá ở nút món lệch 1đ ở ca .5.
+  **Đề xuất:** thêm vào Phạm vi `client/src/pages/BanHang/tinh.js` và `client/src/utils/gioVang.js` (sửa 5 dòng: lấy giá trừ `Math.round(giá × pt / 100)`,
+  đúng công thức `giamPhanTram`) — cùng `client/dist/**` của Q6. Không thêm thì máy giữ C1 ở máy chủ và để BH3 đỏ → cổng PR không qua.
+
+## Tiến độ lượt làm tiếp 23.12 (phần trong Phạm vi người gác nhận)
+- Đã vá + commit (`server/utils/**`): `16b2856a` uuDai (Q4 theo ly + `giamPhanTram` C1 cho hạng / đợt / mã % / voucher %) · `72f0f168` giaHang (Giờ vàng % C1 +
+  `tienDong`) · `60ec7ef4` diemThat + tienDaTra gọi `tienDong` · `0efc53fd` P1 `cauDongTienSo` (doiSoat — két Đối soát và donThu dùng CHUNG; donThu hết đếm
+  hai lần dòng nạp gói nạp và hết tính đơn thử) · `849c3b60` P3 `don_gia` giá gốc (donApp) + C5 `quaSeTru` (quaChaoMung; donApp.quaDungDuoc gọi).
+- Bài nháp: gốc 12 đạt · 29 hỏng → đã vá 26 đạt · 15 hỏng (15 ca còn lại chờ Q6: C1–C6, D1–D4, F1 F2 F5, G1 G2). `bang_chung_do.txt` đã ghi.
+- Giờ vàng % (C1): kế hoạch bổ sung ghi "Phát hiện" — thực tế đã sửa luôn vì `giaGioVang` nằm ở `server/utils/giaHang.js` và chỉ cần gọi `giamPhanTram`
+  (gom về hàm chung — đúng điều kiện dòng `server/utils/**`).
+- `npm test` (cây đã vá): 239 PASS · 7 FAIL. Truy nguyên từng bài (K2):
+  - `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1`: `fatal: bad revision 'cbbb809..HEAD'` — kho NÔNG. Đã chạy `git fetch -q --unshallow origin viec/SUA-TIEN-1`
+    (chỉ tải lịch sử) → chạy lại: BH2 100/0, SAOLUUDEM1 40/0, NDAPI1 90/0 — môi trường, không phải lỗi vá.
+  - `thu_KHTHE1` G7/G2, `thu_KHNAP1` A8: lỗi của MÌNH — bản vá P3 lỡ đặt chú thích `//` giữa dòng, nuốt mất `loai: 'the'/'nap'` → đã sửa trước commit
+    `849c3b60`; chạy lại KHTHE1 73/0, KHNAP1 66/0.
+  - `thu_BH3` B1: xem Q7.
+  - `thu_KHCO2` D1a…D5b: so `mon[0].don_gia` của đơn đã trả với giá App sau giảm — P3 (chủ quán duyệt: `don_gia` = giá gốc mọi trạng thái) đổi đúng hành vi
+    này → bài sửa thường theo LUAT §6.8 (thêm vào danh sách bài cũ của Q6), chờ Phạm vi `cong_cu/thu_*.js`.
+- Tầng khớp tiền `node cong_cu/khop/chay.js` (lệnh riêng, chưa vào bộ kiểm): gốc 80 chỗ hỏng → đã vá 151. Đơn D10, D22 (đợt %) hết lệch nhờ C1;
+  chỗ mới lệch (D05, D11, D13, D15, D16, D17, D24, D40 — 1đ giảm hạng) do trọng tài `cong_cu/khop/trong_tai.js:43-49` còn tính hạng trên DÒNG
+  (`pt(gia * sl, h)`), chưa theo LY như chủ quán chốt 23.12 — file này Cấm sửa → Phát hiện dưới.

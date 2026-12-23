@@ -245,6 +245,10 @@ Không làm (ghi Phát hiện): Giờ vàng % (`giaHang.js:36` `round(gia × (1 
 sửa đường hạng / mã / đợt; bản sao quầy `client/src/pages/BanHang/tinh.js:83-101` (`giaHang`, `giaLuatB` — xem trước, máy chủ quyết; quầy so phiên với số máy chủ trước
 khi thu) và mã Ahamove % (`giaoHang.js:205` làm tròn XUỐNG) — ngoài Phạm vi.
 
+**Đính chính khi làm (23.12):** Giờ vàng % ĐÃ sửa ở máy chủ — `giaGioVang` nằm trong `server/utils/giaHang.js`, chỉ đổi sang gọi `giamPhanTram` (gom về
+hàm chung, đúng điều kiện dòng `server/utils/**`); chủ quán liệt kê Giờ vàng % trong C1. Bản sao quầy (`tinh.js`, `client/src/utils/gioVang.js`) làm bài
+`thu_BH3.js` B1 (khoá client = máy chủ) đỏ → câu Q7 trong `trang_thai.md` xin thêm hai file này vào Phạm vi. Ahamove giữ ở Phát hiện.
+
 Đột biến P4': `BV-P4-HANG-DONG` (giảm hạng lại theo dòng), `VS-P4-GIA-LY-TRON` (giá ly làm tròn giá sau giảm), `BV-C1-DOT` (đợt làm tròn giá), `VS-P4-TIENDONG`
 (một nơi đọc bỏ `tienDong` dùng giá gốc).
 

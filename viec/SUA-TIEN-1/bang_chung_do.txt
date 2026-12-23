@@ -1,0 +1,72 @@
+BẰNG CHỨNG ĐỎ — SUA-TIEN-1
+Bài: viec/SUA-TIEN-1/thu_SUATIEN1_nhap.js (commit bcbb1410) — sẽ dời nguyên văn sang cong_cu/thu_SUATIEN1.js khi Phạm vi được sửa (Câu hỏi Q6).
+Cây GỐC: git archive của HEAD bcbb1410 (chưa có commit vá nào), chạy:
+  node viec/SUA-TIEN-1/thu_SUATIEN1_nhap.js --goc <cây gốc>
+Kết quả: 12 đạt · 29 hỏng · thoát 1. Ca xanh trên gốc đều là ca K5 / bảo mật / ngưỡng (A3, A4, A8, B6, B7, E2, E3, E6, F3, F4, G3, G4).
+
+──── chạy trên GỐC ────
+
+[A] Q4 giảm hạng THEO TỪNG LY · C1 làm tròn SỐ GIẢM (nửa lên tới 1đ), rồi lấy giá trừ đi
+  ✗ A1 3 ly 38.250đ hạng 7 %: giảm/ly round(2.677,5) = 2.678 → giam_hang = 2.678 × 3 = 8.034, giá ly 35.572  — 8033 35573
+  ✗ A2 giá menu (giaHangMon) 38.250đ hạng 7 % = 35.572 (đúng số khách trả một ly)  — 35573
+  ✓ A3 ngưỡng .5 (K3): 38.240đ × 7 % = 2.676,8 → 2.677 → 35.563; 38.260đ × 7 % = 2.678,2 → 2.678 → 35.582
+  ✓ A4 (K5) 3 ly 40.000đ hạng 10 % chia hết: giá ly 36.000, giảm 12.000 (y như trước)
+  ✗ A5 C1 đợt 15 % trên 38.250đ: giảm round(5.737,5) = 5.738 → 32.512  — 32513
+  ✗ A6 C1 đợt 15 % + "+ Hạng" 7 % trên 38.250đ: đợt 32.512, hạng round(2.275,84) = 2.276 → 30.236  — 30237
+  ✗ A7 C1 Giờ vàng 15 % trên 38.250đ: giảm 5.738 → 32.512  — 32513
+  ✓ A8 (K5) Giờ vàng 20 % trên 30.000đ = 24.000; mức "giá còn lại" 5.000 trên 30.000đ = 25.000 (y như trước)
+  ✗ A9 P19 1 ly 38.250đ hạng 15 % + mã 20 % một món: hạng 5.738 → 32.512; mã round(6.502,4) = 6.502  — 5738 6503
+
+[B] Đơn 3 ly 38.250đ khách hạng 7 % — mọi nơi đọc cùng một số
+  ✗ B1 tier_discount = 8.034, total = 114.750 − 8.034 = 106.716, tier_unit_price = 35.572  —  8033 106717 35573
+  ✗ B2 bill (dungHoaDon) dòng thanh_tien = 106.716 = tổng đơn; % hạng in 7  — {"so_luong":3,"ten":"Hồng Tân Sinh","ghi_chu":"","gia_goc":38250,"gia_hang":35573,"thanh_tien_goc":114750,"thanh_tien":106719} 7
+  ✗ B3 tiền đã trả theo dòng (hoàn / đền / huỷ một dòng) = 106.716  — 106717
+  ✗ B4 P3 App chi tiết đơn đã trả: don_gia = giá GỐC 38.250, so_luong 3, thanh_tien 114.750 (don_gia × so_luong = thanh_tien)  — {"ma":"juice_1","ten":"Hồng Tân Sinh","co":null,"so_luong":3,"don_gia":35573,"thanh_tien":114750,"ghi_chu":null}
+  ✗ B5 P3 topping của đơn đã trả: don_gia = giá GỐC 7.000, so_phan 1 × 2 ly → thanh_tien 14.000  —  [{"ma":"juice_1","ten":"Hồng Tân Sinh","co":null,"so_luong":2,"don_gia":35573,"thanh_tien":76500,"ghi_chu":null,"topping":[{"ma":"juice_3","ten":"Cam Tân Dưỡng","so_phan":1,"don_gia":6510,"thanh_tien":14000}]}]
+  ✓ B6 P3 (bảo mật) khách khác đọc mã đơn của khách B → không thấy (null)
+  ✓ B7 (K5) đơn không hạng 2 × 40.000đ: total 80.000, bill dòng 80.000
+
+[C] P2 báo cáo ngày: Tiền mặt (gồm làm tròn) + CK + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu
+  ✗ C1 /daily 01.03: cash_revenue = 43.000 + 30.000 + 25.000 = 98.000 (tiền mặt thực thu)  — {"total_orders":6,"completed_orders":6,"cancelled_orders":0,"total_revenue":273050,"cash_revenue":98050,"transfer_revenue":50000,"balance_revenue":20000,"san_revenue":60000,"total_discount":0,"total_shipping":0,"orders_with_discount_code":0}
+  ✗ C2 /daily: balance_revenue = ví khách 20.000 + ví mẹ 30.000 = 50.000; debt_revenue 15.000; lam_tron_revenue −50  — {"total_orders":6,"completed_orders":6,"cancelled_orders":0,"total_revenue":273050,"cash_revenue":98050,"transfer_revenue":50000,"balance_revenue":20000,"san_revenue":60000,"total_discount":0,"total_shipping":0,"orders_with_discount_code":0}
+  ✗ C3 /daily: 98.000 + 50.000 + 50.000 + 60.000 + 15.000 − (−50) = 273.050 = total_revenue  — NaN 273050
+  ✗ C4 /sales (K4) cùng ngày: kỳ cash 98.000 · balance 50.000 · debt 15.000 · lam_tron −50; tổng total_cash / total_balance / total_debt / total_lam_tron y vậy  — {"period":"2027-03-01","order_count":6,"revenue":273050,"cash":98050,"transfer":50000,"balance":20000,"san":60000,"discount":0,"hoan_tra":0,"doanh_thu_thuan":273050} {"total_orders":6,"total_revenue":273050,"total_cash":98050,"total_transfer":50000,"total_balance":20000,"total_san":60000,"total_hoan_tra":0,"total_doanh_thu_thuan":273050}
+  ✗ C5 /daily 02.03 (chỉ tiền mặt + CK): cash_revenue + transfer_revenue = 43.000 + 20.000 = 63.000 = thuc_thu (khớp Đối soát)  — {"total_orders":2,"completed_orders":2,"cancelled_orders":0,"total_revenue":62750,"cash_revenue":42750,"transfer_revenue":20000,"balance_revenue":0,"san_revenue":0,"total_discount":0,"total_shipping":0,"orders_with_discount_code":0} 63000
+  ✗ C6 (K5) ngày chỉ một đơn tiền mặt chẵn 30.000, không ví mẹ: cash 30.000, balance 0, debt 0, lam_tron 0  — {"total_orders":1,"completed_orders":1,"cancelled_orders":0,"total_revenue":30000,"cash_revenue":30000,"transfer_revenue":0,"balance_revenue":0,"san_revenue":0,"total_discount":0,"total_shipping":0,"orders_with_discount_code":0}
+
+[D] P2 màn Báo cáo — ô Trừ tài khoản, dòng làm tròn, ô Còn nợ, dòng chú thích
+  ✗ D1 có "Tiền mặt[98000]", "Chuyển khoản[50000]", "Trừ tài khoản[50000]", "Sàn (trả sau)[60000]", "Còn nợ[15000]"  — KHÔNG DỰNG ĐƯỢC: {"loi":"Build failed with 1 error:\n<stdin>:1:9: ERROR: No matching export in \"../../../tmp/claude-0/s/568362295270/scratchpad/goc_head/client/src/pages/Reports.jsx\" for import \"TheCachTra\""}
+  ✗ D2 dòng "gồm làm tròn −[50]" dưới Tiền mặt + dòng chú thích công thức ra Doanh thu  — KHÔNG DỰNG ĐƯỢC: {"loi":"Build failed with 1 error:\n<stdin>:1:9: ERROR: No matching export in \"../../../tmp/claude-0/s/568362295270/scratchpad/goc_head/client/src/pages/Reports.jsx\" for import \"TheCachTra\""}
+  ✗ D3 (K5) ngày không nợ / không làm tròn / không sàn: không có ô "Còn nợ", không dòng "làm tròn", không ô Sàn; vẫn có "Trừ tài khoản[0]"  — KHÔNG DỰNG ĐƯỢC: {"loi":"Build failed with 1 error:\n<stdin>:1:9: ERROR: No matching export in \"../../../tmp/claude-0/s/568362295270/scratchpad/goc_head/client/src/pages/Reports.jsx\" for import \"TheCachTra\""}
+  ✗ D4 làm tròn lên +250 → "gồm làm tròn +[250]"  — KHÔNG DỰNG ĐƯỢC: {"loi":"Build failed with 1 error:\n<stdin>:1:9: ERROR: No matching export in \"../../../tmp/claude-0/s/568362295270/scratchpad/goc_head/client/src/pages/Reports.jsx\" for import \"TheCachTra\""}
+
+[E] P1 dọn dữ liệu thử — két "sẽ lệch" và giữ lại theo ĐÚNG công thức két của Đối soát
+  ✗ E1 gói nạp trả 200.000đ tiền mặt (vào TK 220.000): SĐT KHÔNG bị giữ vì "Nạp ví tiền mặt" (dòng nạp gắn đơn đã nằm ở tiền đơn)  — {"0937510003":"Nạp ví tiền mặt rơi vào két ngày 2027-02-10 đã đếm (két đã đếm không được đổi)"}
+  ✓ E2 (K5) đơn gói nạp đó vẫn giữ vì "Tiền mặt của đơn rơi vào két ngày 2027-02-10"
+  ✓ E3 (K5) nạp tay 50.000đ tiền mặt (không gắn đơn) → SĐT vẫn giữ "Nạp ví tiền mặt rơi vào két ngày 2027-02-10"
+  ✗ E4 đơn 50.000đ tiền mặt ĐÃ ĐÁNH DẤU ĐƠN THỬ: không bị giữ vì két (két Đối soát không tính đơn thử)  — {"vi":[],"sdt":["0937510005"],"ly_do_sdt":{"0937510005":"Có đơn phải giữ lại (lý do ở từng đơn)"},"don":[{"code":"ST1-11","created_at":"2027-01-20T09:00:00","customer_phone":"0937510005","ly_do":"Tiền mặt của đơn rơi vào két ngày 2027-01-25 đã đếm (két đã đếm không được đổi)"}]}
+  ✗ E5 dọn theo ngày trước 28.01 (chỉ có đơn thử): ket_se_lech = [] (két 25.01 không đổi)  — ["2027-01-25"]
+  ✓ E6 (K5) đơn 30.000đ tiền mặt thường → giữ "Tiền mặt của đơn rơi vào két ngày 2027-02-10"
+
+[F] P10 phiên thanh toán: hạng / hạn mã theo giờ TẠO phiên (như đợt, Giờ vàng, voucher)
+  ✗ F1 tạo phiên 14:58 lúc hạng 7 % còn (hết 15:00), chốt 15:02 → đơn 37.200 = tổng phiên, có giảm hạng 2.800  — 37200 {"error":"Số tiền thanh toán (37.200đ) không khớp tổng đơn hàng thật (40.000đ)."}
+  ✗ F2 mã hạn tới hết 10.03: tạo phiên 23:58 ngày 10, chốt 00:03 ngày 11 → đơn 36.000 = tổng phiên, mã ST10 ghi vào đơn  — 36000 {"error":"Số tiền thanh toán (36.000đ) không khớp tổng đơn hàng thật (40.000đ)."}
+  ✓ F3 (K5) đơn quầy KHÔNG phiên ngày 11 với mã hết hạn 10.03 → vẫn báo MA_KHONG_AP_DUNG, tổng 40.000
+  ✓ F4 (K5) phiên tạo và chốt khi hạng còn → đơn 37.200 như cũ
+  ✗ F5 hai người cùng bấm chốt một phiên sau khi hạng hết → đúng MỘT đơn 37.200, phiên da_thu  — 0 loi [400,400]
+
+[G] C5 điểm dự kiến (tinh-thu: màn khách, App giỏ / báo giá) = điểm cộng thật — trừ phần quà sẽ trả
+  ✗ G1 giỏ 50.000đ, quà 20.000 còn hạn, ví 20.000 → điểm dự kiến (50.000 − 20.000) / 1.000 = 30  — 50 50000
+  ✗ G2 quà 20.000 nhưng ví chỉ còn 5.000 khả dụng → quà trừ 5.000 → 45 điểm  — 50
+  ✓ G3 (K5) quà đã HẾT HẠN → không trừ, 50 điểm
+  ✓ G4 (K5) ví 30.000 không quà → 50 điểm (y như trước)
+
+  12 đạt · 29 hỏng
+  Tổng 41 ca
+
+──── chạy trên cây đã vá (HEAD 849c3b60 — mới vá server/utils/**) ────
+26 đạt · 15 hỏng · Tổng 41 ca. Đã xanh: A1 A2 A5 A6 A7 A9 · B1–B5 · E1 E4 E5.
+Còn đỏ, chờ file Phạm vi người gác chưa nhận (Q6): C1–C6 (server/routes/reports.js) · D1–D4 (client/src/pages/Reports.jsx + client/dist,
+cần cột P2 của reports.js) · F1 F2 F5 (server/routes/orders.js P10) · G1 G2 (server/routes/orders.js C5).
+
+SỐ CA thu_SUATIEN1.js: 41
