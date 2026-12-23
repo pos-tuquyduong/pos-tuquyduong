@@ -229,7 +229,7 @@ async function main() {
   k('D1 bộ in sau thanh toán mặc định không đổi: bill 80mm/1, tem 50x30/1, phiếu pha chế 80mm/1', (() => { const m = inPhieu.docBoIn({}); return m.bill.kho === '80mm' && m.bill.ban === 1 && m.tem.kho === '50x30' && m.pha_che.kho === '80mm' && m.pha_che.ban === 1 && m.tu_mo === false; })());
   k("D2 hoá đơn 2 tờ HD-1 vẫn vẽ bằng HoaDonTo, tờ in lại giữ size={paperSize}", /export function HoaDonTo/.test(ipv) && /<HoaDonTo\b/.test(ip) && /size=\{paperSize\}/.test(ip));
   k('D3 InPhieu.jsx (tem, phiếu pha chế) giữ KHO_GIAY a5 · a4 và taiLieuIn như cũ', /KHO_GIAY\s*=\s*\{[^}]*a5[^}]*a4/.test(inpPhieu) && /export function taiLieuIn/.test(inpPhieu) && /export function inQuaIframe/.test(inpPhieu));
-  k('D4 nội dung phiếu kho không đổi: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả, chữ ký "Người lập"/"Người lấy hàng"', /A · Tổng cần lấy/.test(xemTho) && /B · Định lượng từng công thức/.test(xemTho) && /C · Kết quả/.test(xemTho)
+  k('D4 nội dung phiếu kho: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả; bộ ô ký KY (PX: Người lấy hàng · Người pha · Quản lý; chung: Người lập …)', /A · Tổng cần lấy/.test(xemTho) && /B · Định lượng từng công thức/.test(xemTho) && /C · Kết quả/.test(xemTho)
     && /PX: \[\['Người lấy hàng'\], \['Người pha'\], \['Quản lý', 'nguoi_duyet'\]\]/.test(xemTho) && /chung: \[\['Người lập', 'nguoi_tao'\]/.test(xemTho));   // KHO-IN-2: ô ký có tên in sẵn
   k('D4 màn xem phiếu vẫn là nơi DUY NHẤT gọi `/in` (đếm lần in) — khối cài đặt mới KHÔNG gọi', !/\/in`|\/in'/.test(cd) && /\/in`/.test(xem));
   k("D5 chưa có cài đặt → nút đầu là 'In A5' (mặc định mới 01.11)", bang(goi('thuTuNutIn', goi('docInPhieuKho', {}, 'PX')?.kho), ['a5', 'a4']));

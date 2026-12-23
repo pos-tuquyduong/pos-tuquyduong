@@ -203,13 +203,16 @@ async function main() {
     tPx.includes('A · Tổng cần lấy') && js(aPx.th) === js(['', '#', 'Nguyên liệu', 'Cần lấy']) && aPx.dong.length === 2 && aPx.dong.every((d) => d[0] === '☐')
     && tPx.includes('Trà Phổ Nhĩ — 2 nồi · 40 phần') && tPx.includes('1 nồi = 120 g Phổ nhĩ + 80 g Táo đỏ → ra 20 phần') && js(bPx.th) === js(['Nguyên liệu', '1 phần', 'Cả mẻ'])
     && js(bPx.dong[0]) === js(['Phổ nhĩ', '6 g', '240 g']) && js(cPx.th) === js(['Món', 'Chuẩn', 'Thực ra']) && cPx.dong[0]?.[2] === '________', `${js(aPx)} ${js(bPx)} ${js(cPx)}`);
-  // Hạn thành phẩm = giờ làm + N ngày, máy so tới giây (server/kho/duLieu.js hanLo · tinh.trangThaiHan) → giấy phải có GIỜ; nguyên liệu (hạn dài) in ngày như mẫu chủ quán duyệt
+  // Hạn lô = giờ nhận / giờ làm + N ngày, GIỮ giờ, cho cả thành phẩm lẫn nguyên liệu (duLieu.hanLo · nhapHang) và máy so tới giây (tinh.trangThaiHan) → giấy có GIỜ;
+  // chỉ hạn người dùng gõ theo NGÀY mới lưu 23:59:59 (tinh.js chuẩn hoá hạn) → in ngày
   const PSF = { phieu: P({ loai: 'PS', so_phieu: 'PS-261223-002', su_co: 'hong' }), tong: [], theo_mon: [],
     dong: [{ id: 1, ten: 'Trà Phổ Nhĩ', san_pham_id: 5, nguyen_lieu_id: null, loai: 'xuat', luong_hien: 2, don_vi: 'phần', so_lo: 3, han_dung: '2026-12-24T07:30:00' },
-      { id: 2, ten: 'Cam', nguyen_lieu_id: 7, loai: 'xuat', luong_hien: 200, don_vi: 'g', so_lo: 1, han_dung: '2026-12-30T15:20:00' }] };
+      { id: 2, ten: 'Cam', nguyen_lieu_id: 7, loai: 'xuat', luong_hien: 200, don_vi: 'g', so_lo: 1, han_dung: '2026-12-30T15:20:00' },
+      { id: 3, ten: 'Sữa', nguyen_lieu_id: 8, loai: 'xuat', luong_hien: 100, don_vi: 'ml', so_lo: 2, han_dung: '2026-12-31T23:59:59' }] };
   const bPsf = bang(ve(PSF));
-  k('V2f hạn THÀNH PHẨM in cả giờ (07:30 24/12/2026 — ở bảng dòng lẫn phần B của phiếu xuất); hạn NGUYÊN LIỆU chỉ ngày (30/12/2026)',
-    bPsf.dong[0]?.[3] === '07:30 24/12/2026' && bPsf.dong[1]?.[3] === '30/12/2026' && tPx.includes('hạn 07:30 24/12/2026'), `${js(bPsf.dong)} ‖ ${tPx.match(/hạn [^·]{0,20}/)?.[0]}`);
+  k('V2f hạn có giờ in cả GIỜ ở thành phẩm lẫn nguyên liệu (07:30 24/12/2026 · 15:20 30/12/2026 · phần B phiếu xuất); hạn gõ theo ngày (23:59:59) chỉ in ngày (31/12/2026)',
+    bPsf.dong[0]?.[3] === '07:30 24/12/2026' && bPsf.dong[1]?.[3] === '15:20 30/12/2026' && bPsf.dong[2]?.[3] === '31/12/2026' && tPx.includes('hạn 07:30 24/12/2026'),
+    `${js(bPsf.dong)} ‖ ${tPx.match(/hạn [^·]{0,20}/)?.[0]}`);
   const aPxThat = bang(ve(S.pxChu), 0);
   k('V2g phiếu xuất pha chế đã duyệt (máy chủ thật): bảng A thêm cột Lô — "Lô 1, 2" (hai lô đã trừ); phiếu chưa có lô thì không cột Lô (V2e)',
     js(aPxThat.th) === js(['', '#', 'Nguyên liệu', 'Lô', 'Cần lấy']) && js(aPxThat.dong.find((d) => d[2] === 'Kỷ tử')) === js(['☐', '1', 'Kỷ tử', 'Lô 1, 2', '300 g']), js(aPxThat));
@@ -230,6 +233,10 @@ async function main() {
   const KY_CHUNG = [['Người lập', 'nv_lap'], ['Người nhận / dùng', ''], ['Quản lý / chủ quán', 'ql_duyet']];
   k('V6b ô ký PS / DH / KK: Người lập (tên) · Người nhận / dùng (trống) · Quản lý / chủ quán (tên)', [S.psQl, DH, KK].every((dl) => js(tenKy(dl, 'nv_lap', 'ql_duyet')) === js(KY_CHUNG)), js(tenKy(S.psQl, 'nv_lap', 'ql_duyet')));
   k('V6c ô ký PX: Người lấy hàng · Người pha (trống) · Quản lý (tên người duyệt)', js(oKy(hPx)) === js([['Người lấy hàng', ''], ['Người pha', ''], ['Quản lý', 'ql_duyet']]), js(oKy(hPx)));
+  // Phiếu TỰ DUYỆT (máy chủ thật: phiếu nhận luôn tự duyệt; phiếu xuất của chủ quán tự duyệt) → nguoi_duyet = người lập, KHÔNG phải quản lý đã ký → ô Quản lý trống
+  const tuDuyet = [S.pnChu, S.pnNv, S.pxChu].map((dl) => [dl.phieu?.nguoi_tao, dl.phieu?.nguoi_duyet, oKy(ve(dl))]);
+  k('V6e phiếu TỰ DUYỆT (phiếu nhận, phiếu xuất của chủ — dữ liệu máy chủ thật): ô Quản lý để trống ký tay; Người nhận vẫn in tên người lập',
+    tuDuyet.every(([tao, duyet, ky]) => tao && duyet === tao && ky[2]?.[1] === '') && tuDuyet[0][2][1]?.[1] === tuDuyet[0][0], js(tuDuyet));
   k('V6d phiếu chưa có người duyệt → ô Quản lý để trống (không chữ "null" / "undefined")', js(tenKy(DH, 'nv_lap', null)[2]) === js(['Quản lý / chủ quán', '']) && !/null|undefined/.test(ve({ ...DH, phieu: { ...DH.phieu, nguoi_duyet: null } })));
   const h1 = ve(DH, 'a5', 1), h2 = ve(DH, 'a5', 2), h3 = ve(DH, 'a5', 3);
   k('V7 1 liên: một khối, không nhãn liên', dem(h1, 'class="kho-lien"') === 1 && !/LIÊN/.test(chu(h1)), `${dem(h1, 'class="kho-lien"')}`);
