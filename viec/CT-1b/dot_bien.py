@@ -120,6 +120,7 @@ DOT_BIEN = [
   ('VS-CT-DANG-CHAY-CAN-QUYEN', [(RC, "router.get('/dang-chay', authenticate, bao(", "router.get('/dang-chay', ...quyen, bao(", 1)], r'✗ I5 ', B),
   ('BV-CT-SO-TIEN-BO-DON-CT', [(BK, "const LUON_BO_SO_TIEN = ['pos_pin_chu_quan',", "const LUON_BO_SO_TIEN = ['pos_don_ct', 'pos_pin_chu_quan',", 1)], r'✗ L6 ', B),
   ('BV-CT-FORM-MIEN-CO-MON-TAT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ".filter((p) => !p.la_topping && !Number(p.khong_vao_ct))", ".filter((p) => !p.la_topping)", 1)], r'✗ K8 ', B),
+  ('BV-CT-BO-CHU-PHU-MT2', [('client/src/pages/Kho/SanPham.jsx', "<small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường</small>", "", 1)], r'✗ K7b ', B),   # MT2 23.12
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
   ('BV-CT-BILL-HE-SO-KHI-TAT-DIEM', [('server/routes/hoaDon.js', " && !(dct && !so(dct.tich_diem));", ";", 1)], r'✗ M3d ', B),
   ('BV-CT-DON-THU', [('server/utils/donThu.js', "  'pos_don_ct',   // CT-1b:", "  // 'pos_don_ct',   // CT-1b:", 1)], r'✗ L5 ', B),
