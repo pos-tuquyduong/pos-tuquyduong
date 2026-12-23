@@ -1,0 +1,116 @@
+QUYEN-THEM-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/QUYEN-THEM-1 11ec74a, trước mọi dòng vá) · 23.12.2026
+
+Cách chạy bản gốc: git archive 11ec74a ra thư mục nháp (+ node_modules nối symlink), chép đè cong_cu/thu_QUYENTHEM1.js bản cuối (3ad06b5), rồi
+  cd <nháp> && node cong_cu/thu_QUYENTHEM1.js
+Lần chạy đầu (bản 199360a, trước khi sửa đường thử sao lưu / mã lý do / 404 có mã): 15 đạt · 82 hỏng.
+17 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (chủ quán vẫn làm được, nhân viên vẫn bị chặn, mục 7, …) — chỉ in dòng ✗ dưới đây.
+
+════════ cong_cu/thu_QUYENTHEM1.js (bản 3ad06b5) trên GỐC 11ec74a → ĐỎ: 17 đạt · 81 hỏng · tổng 98 ca ════════
+
+A — cửa trao quyền thêm chỉ chủ quán; chỉ trao cho quản lý; nhật ký
+  ✗ A1 chủ quán bật qt_hoan_tien cho quản lý qa → 200, cột quyen_them = "qt_hoan_tien"  — ["404 ",null]
+  ✗ A2 nhật ký trao: đúng một dòng, user_id / username / quyen / bat = 1 / ai = chu / luc dạng giờ VN  — {"loi":"SQLITE_ERROR: no such table: pos_quyen_them_nk"}
+  ✗ A3 quản lý có đủ quyền thêm + ô manage_users: trao cho mình / người khác / đọc danh sách trao được → 403 CHI_CHU_QUAN cả ba  — ["404 ","404 ","404 "]
+  ✗ A4 trao cho nhân viên / chủ quán → 400 CHI_TRAO_QUAN_LY, cột không đổi  — ["404 ","404 "]
+  ✗ A5 mã không có trong danh sách (qt_kho — Q6 đã bỏ; manage_permissions) → 400 QUYEN_THEM_SAI  — ["404 ","404 "]
+  ✗ A6 chủ quán đọc danh sách trao được → đúng 14 mã theo thứ tự bảng, mỗi mã có tên  — "404 "
+  ✗ A7 hai lần bật cùng lúc (hai mã) → cả hai 200, cột có ĐỦ hai mã, nhật ký 2 dòng  — ["404 ","404 ",null]
+  ✗ A8 tắt một mã → cột còn đúng mã kia  — ["404 ",null]
+
+B — chỉ chủ quán thấy quyền thêm của người khác; người được trao thấy của chính mình
+  ✗ B1 chủ quán GET /users: dòng qa có quyen_them = [qt_hoan_tien, qt_qua] (nhãn ★ +2)  — {"id":3,"username":"qa","display_name":"Thử qa","role":"manager","is_active":1,"created_at":"2026-01-01T00:00:00","last_login":null,"quan_tri":true}
+  ✗ B3 quản lý có qt_tai_khoan GET /users: không trường quyen_them / co_pin_duyet nào (kể cả của chính mình)  — "403 PERMISSION_DENIED"
+  ✗ B4 /auth/me của qa: user.quyen_them = đúng 2 mã của mình kèm tên; permissions có qt_hoan_tien / qt_qua = true, không có mã khác  — {"id":3,"username":"qa","display_name":"Thử qa","role":"manager","is_active":1}
+  ✗ B7 đăng nhập qa: permissions có qt_hoan_tien = true, user.quyen_them có 2 mã  — "200 "
+
+C — PIN duyệt 6 số của quản lý (đặt lần đầu, duyệt, khoá tạm, chủ quán đặt lại)
+  ✗ C1 chưa đặt PIN: duyệt bằng PIN → 403 CAN_DAT_PIN_DUYET; gửi mật khẩu đăng nhập ĐÚNG cũng 403 CAN_DAT_PIN_DUYET  — [[400,"MAT_KHAU_SAI","Mật khẩu đăng nhập không đúng"],null]
+  ✗ C2 đặt PIN: sai mật khẩu 400 MAT_KHAU_SAI · 5 số / 7 số / có chữ 400 PIN_DUYET_KHONG_HOP_LE · hai lần khác nhau 400 PIN_KHONG_KHOP; chưa ghi gì  — ["404 ","404 ","404 ","404 ","404 "]
+  ✗ C3 hai lần đặt PIN cùng lúc → đúng một 200, một 409 PIN_DUYET_DA_CO; băm bcrypt, không lưu PIN thô  — ["404 ","404 "]
+  ✗ C4 mật khẩu đăng nhập không còn nhận → 400 PIN_DUYET_SAI; duyệt bằng PIN duyệt đúng → null (qua)  — [[400,"MAT_KHAU_SAI","Mật khẩu đăng nhập không đúng"],null]
+  ✗ C5 sai 5 lần liền: cả 5 → 400 PIN_DUYET_SAI; lần 6 (PIN ĐÚNG) → 429 QUA_NHIEU_LAN  — [["MAT_KHAU_SAI","MAT_KHAU_SAI","MAT_KHAU_SAI","MAT_KHAU_SAI","QUA_NHIEU_LAN"],[429,"QUA_NHIEU_LAN","Gõ sai quá nhiều lần — thử lại sau 15 phút"]]
+  ✗ C7 quản lý (có đủ quyền thêm) gọi "Đặt lại PIN duyệt" → 403 CHI_CHU_QUAN, PIN còn  — "404 "
+  ✗ C8 chủ quán "Đặt lại PIN duyệt" → 200, cột rỗng, lần duyệt sau → 403 CAN_DAT_PIN_DUYET  — ["404 ",[429,"QUA_NHIEU_LAN","Gõ sai quá nhiều lần — thử lại sau 15 phút"]]
+  ✗ C9 chủ quán / nhân viên gọi đặt PIN duyệt → 403 CHI_QUAN_LY  — ["404 ","404 "]
+
+D — mỗi cửa: chủ quán qua · quản lý CÓ mã qua (PIN duyệt của mình) · quản lý có mọi mã TRỪ mã này 403 · nhân viên có đủ mã 403
+  ✗ D qt_thong_bao · gửi thử thông báo: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 TIN_KHONG_HOP_LE","403 PERMISSION_DENIED","403 PERMISSION_DENIED","403 PERMISSION_DENIED"]
+  ✗ D qt_thong_bao · Cài đặt tbkm_*: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_may_in · xem trạm in: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_may_in · tạo khoá trạm (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_may_in · thu hồi khoá trạm (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_giao_viec · lưu Cài đặt việc (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED","403 ROLE_NOT_ALLOWED"]
+  ✗ D qt_khoi_phuc · dựng yêu cầu khôi phục: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 KHONG_KHOI_PHUC_DUOC","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_khoi_phuc · khôi phục ở cửa Cài đặt (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 KHONG_KHOI_PHUC_DUOC","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_tai_khoan · tạo tài khoản nhân viên: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["201 ","403 PERMISSION_DENIED","403 PERMISSION_DENIED","403 PERMISSION_DENIED"]
+  ✗ D qt_hoa_don · công tắc thông tin xuất hoá đơn: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_hoa_don · Cài đặt đánh giá Google: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_hoa_don · số ngày nhãn "Mới": chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_giam_gia · đợt nhân điểm: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 DOT_TEN_SAI","403 KHONG_CO_QUYEN","403 KHONG_CO_QUYEN","403 PERMISSION_DENIED"]
+  ✗ D qt_qua · trần tặng điểm tay: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_qua · quà chào mừng: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_qua · giới thiệu bạn bè: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_goi_nap · thêm gói nạp (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_goi_nap · Cài đặt gift card (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 GIFT_CAI_DAT_KHONG_HOP_LE","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_goi_nap · thêm mệnh giá gift card (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 GIFT_MENH_GIA_KHONG_HOP_LE","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_goi_nap · huỷ gift card (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["404 GIFT_KHONG_CO","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_goi_nap · in lại phiếu gift card (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["409 GIFT_KHONG_IN_DUOC","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_ban_khong_kiem · bán không kiểm kho: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_ban_khong_kiem · đổi điểm lấy quà: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_ban_khong_kiem · thẻ Ví Apple: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_ho_kenh · thêm hộ kinh doanh (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 TEN_HO_TRONG","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_ho_kenh · lịch tự đổi hộ (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 LICH_HO_SAI","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_ho_kenh · thêm kênh bán (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["400 KENH_SAI","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_ho_kenh · giá riêng kênh (PIN): chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["404 KENH_KHONG_CO","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_xoa_tk_khach · công tắc khách tự xoá tài khoản: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 PERMISSION_DENIED"]
+  ✗ D qt_xoa_tk_khach · danh sách khách đã xoá: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403  — ["200 ","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D-PIN quản lý được trao gói nạp: PIN chủ quán → 400 PIN_DUYET_SAI · thiếu PIN → 400 PIN_DUYET_SAI · PIN duyệt của mình → 200 và gói có thật  — ["403 CHI_CHU_QUAN","403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+  ✗ D qt_hoan_tien: có mã → làm thẳng hỏi PIN duyệt (sai 400 PIN_DUYET_SAI, đúng qua tới đơn 404) · thu lại → CÙNG vé không còn làm thẳng (không hỏi PIN) · quản lý không mã không làm thẳng  — ["404 KHONG_THAY_DON","404 KHONG_THAY_DON","404 KHONG_THAY_DON","404 KHONG_THAY_DON"]
+  ✗ D qt_lam_lai: vượt hạn mức tính bằng !duocLam(user, 'qt_lam_lai'), không còn so vai owner
+  ✗ D-Q4 quản lý có qt_thong_bao / qt_khoi_phuc / qt_tai_khoan, không ô theo vai: khoi-tao 200 (la_chu_quan true) · nhật ký Cài đặt 200 · GET /users 200  — ["403 PERMISSION_DENIED","403 PERMISSION_DENIED","403 PERMISSION_DENIED"]
+  ✗ D-Q4 nhật ký Cài đặt: cờ khoi_phuc_duoc tính bằng CÙNG duocLam (quản lý có qt_khoi_phuc — trường có, kiểu boolean)  — "403 PERMISSION_DENIED"
+  ✗ D-N2 trao giữa phiên: cùng vé, trước 403 → sau khi trao 200 (không đăng nhập lại)  — ["403 CHI_CHU_QUAN","403 CHI_CHU_QUAN"]
+
+E — mục 7: quản lý có ĐỦ 14 quyền thêm (+ mọi ô) vẫn 403
+  ✗ E xem "Ai được làm gì" → 403  — "200 "
+  ✗ E trao quyền thêm → 403  — "404 "
+  ✗ E đặt lại PIN duyệt người khác → 403  — "404 "
+[export-all] BUILD=paged-v3 bat dau xuat...
+  ✗ E ô manage_permissions không còn là ô tick trên màn (chỉ còn dòng chữ chỉ chủ quán)  — 36
+
+F — luật 9: quản lý được trao qt_tai_khoan chỉ thấy MÌNH + cấp dưới; ghi chỉ cấp dưới
+  ✗ F1 GET /users của qa = ĐÚNG qa + mọi nhân viên (không quản lý khác, không chủ quán)  — []
+  ✗ F3 K5 tạo nhân viên 201 · khoá / mở khoá 200 · đặt lại mật khẩu nhân viên 200 · sửa tên mình 200  — ["403 PERMISSION_DENIED","0 ","0 ","0 ","403 PERMISSION_DENIED"]
+  ✗ F6 quản lý có ô manage_users (không mã) cũng theo cùng vị từ: không thấy qb / chủ quán  — "200 "
+
+G — luật 12: xin "In lại gift card" chọn đúng một người duyệt (mặc định chủ quán)
+  ✗ G1 GET /viec/nguoi-duyet?loai=in_gift: chủ quán đứng đầu, có quản lý duyệt được; không có người xin; không lộ trường khác (username, ten, role)  — "404 "
+  ✗ G2 nhân viên xin in chọn qa → 200, yêu cầu ghi nguoi_duyet_chon = qa  — ["200 ",{"nguoi_duyet_chon":null}]
+  ✗ G3 hộp Cần duyệt: qb KHÔNG thấy thẻ · qa thấy · chủ quán thấy  — ["200 ",true,true,true]
+  ✗ G4 qb gọi thẳng duyệt thẻ gửi qa → 403 NGUOI_DUYET_KHAC  — "400 MAT_KHAU_SAI"
+  ✗ G5 chọn người không duyệt được (nhân viên) → 400 NGUOI_DUYET_SAI, không ghi  — "200 "
+  ✗ G6 không chọn (tab quầy cũ) → mặc định chủ quán đứng đầu danh sách (không gửi tất cả)  — ["200 ",{"nguoi_duyet_chon":null},"admin"]
+  ✗ G7 qa duyệt bằng PIN duyệt của mình → 200, nhật ký ghi nguoi_xu_ly = qa  — ["400 MAT_KHAU_SAI",{"trang_thai":"cho","nguoi_xu_ly":null}]
+
+H — bước nâng cấp 103 · sao lưu không xuất băm PIN duyệt
+  ✗ H1 kho mới: pos_users có cột quyen_them, pin_duyet_bam; có bảng pos_quyen_them_nk  — ["is_active","created_at","last_login","phien_so"]
+  ✗ H2 bước 103 chạy trên kho đã bật tay manage_permissions cho manager / staff → cả hai 0, owner giữ nguyên; chạy lần hai không lỗi  — ["Cannot find module '/tmp/claude-0/s/814755620973/scratchpad/goc/server/nang_cap/103_quyen_them.js'\nRequire stack:\n- /tmp/claude-0/s/814755620973/scratchpad/goc/cong_cu/thu_QUYENTHEM1.js",[{"role":"manager","allowed":1},{"role":"owner","allowed":1},{"role":"staff","allowed":1}]]
+  ✗ H3 sao lưu: pos_users boCot có password + pin_duyet_bam; pos_quyen_them_nk có trong BACKUP_TABLES
+
+I — màn hình: khối ★ chỉ chủ quán, dòng nhỏ của chính mình, menu, hộp PIN duyệt, xin đích danh
+  ✗ I1 Settings.jsx: khối "★ Quyền thêm" chỉ vẽ khi chủ quán sửa một quản lý; nhãn "★ +N quyền" chỉ từ trường quyen_them máy chủ trả cho chủ quán
+  ✗ I2 Settings.jsx: nút "Đặt lại PIN duyệt" trong khối chủ quán; gọi usersApi.datLaiPinDuyet
+  ✗ I3 dòng nhỏ đúng chữ luật 10 "★ Bạn được trao thêm quyền: " đọc user.quyen_them của chính mình (QuanLy.jsx)
+  ✗ I4 menu.js: "Ai được làm gì" chỉ chủ quán; "Đánh giá Google" mở bằng qt_hoa_don
+  ✗ I5 hộp PIN: CAN_DAT_PIN_DUYET mở chế độ đặt PIN duyệt; PIN_DUYET_SAI hiện dưới ô
+  ✗ I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau (xinDuyet, Tặng, Huỷ đơn, hộp Cần duyệt)  — [true,true,true,true]
+  ✗ I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet
+
+J — nối vào bộ kiểm
+  ✗ J1 bộ kiểm chạy bài này
+
+17 đạt · 81 hỏng
+
+════════ cùng bài (3ad06b5) trên code ĐÃ VÁ → XANH: 98 đạt · 0 hỏng ════════
+
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 98

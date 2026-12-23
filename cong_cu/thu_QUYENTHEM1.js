@@ -523,6 +523,9 @@ async function main() {
       /pin_duyet: pinDuyet/.test(xd) && guiDuyet.every((t) => /pin_duyet/.test(t) && !/mat_khau:/.test(t)), guiDuyet.map((t) => /mat_khau:/.test(t)));
     ca('I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet', /viecApi\.nguoiDuyet\('in_gift'\)/.test(xin) && /nguoi_duyet/.test(api)
       && /xinIn: \(giftId, lyDoMa, lyDo, nguoiDuyet\) =>/.test(api));
+    // làm thẳng đi qua ghiTien → thân gửi lưu sessionStorage làm khoá chống trùng (vanTay): PIN duyệt KHÔNG được nằm trong đó (như pin / mat_khau)
+    const vanTay = (api.match(/^const vanTay = [^\n]*/m) || [''])[0];
+    ca('I8 khoá chống trùng (vanTay, lưu sessionStorage) bỏ pin_duyet cùng pin / mat_khau', /k === 'pin_duyet'/.test(vanTay) && /k === 'pin'/.test(vanTay) && /k === 'mat_khau'/.test(vanTay), vanTay.slice(0, 160));
   }
 
   muc('J — nối vào bộ kiểm');
