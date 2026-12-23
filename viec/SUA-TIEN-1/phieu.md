@@ -34,11 +34,16 @@
 
 ## Phạm vi
 - viec/SUA-TIEN-1/**
-- server/utils/donThu.js, server/utils/doiSoat.js, server/routes/reports.js, server/utils/donApp.js, server/routes/orders.js, server/utils/uuDai.js
-- server/utils/** (chỉ khi gom về hàm chung — ghi rõ trong kế hoạch)
-- client/src/pages/Reports.jsx (cột báo cáo) + client/dist (build)
-- HOP_DONG_API_KH.md, cong_cu/thu_HOPDONG_KH.js, cong_cu/thu_GIOVANG1.js, cong_cu/thu_TANGTAY1.js, cong_cu/thu_DIEMHESO2.js
-- cong_cu/thu_SUATIEN1.js, cong_cu/thu_*.js (bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8)
+- server/utils/**  (chỉ khi gom về hàm chung — ghi rõ trong kế hoạch; donThu.js, doiSoat.js, donApp.js, uuDai.js, giaHang.js nằm ở đây)
+- server/routes/orders.js
+- server/routes/reports.js
+- client/src/pages/Reports.jsx  (cột báo cáo)
+- client/src/pages/BanHang/tinh.js  (Q7 — chỉ giá xem trước theo C1)
+- client/src/utils/gioVang.js  (Q7 — chỉ Giờ vàng % theo C1)
+- client/dist/**  (build)
+- HOP_DONG_API_KH.md
+- cong_cu/thu_*.js  (bài mới thu_SUATIEN1.js + bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8)
+- kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
 
 ## Ngân sách
 ~150–300 dòng code + bài thử. Phương án đơn giản nhất: gom về hàm chung có sẵn, không viết công thức mới.
@@ -69,3 +74,11 @@ Nguyên văn 07:55: "SUA: Q1–Q3 đồng ý Q4 giải thích thêm"; 13:07 (sau
   Nếu đường điểm dự kiến nằm ngoài Phạm vi của phiếu này → máy ghi rõ file:dòng ở kế hoạch bổ sung, chat mở Phạm vi.
 - Máy: bổ sung kế hoạch ngắn cho Q4 (theo ly) + C1 + C5 (chỗ sửa, ca thử tính tay, đột biến) rồi làm tiếp — KHÔNG dừng chờ duyệt lại (chủ quán đã duyệt hành vi).
 - `PHIEN_BAN` hợp đồng App: lấy số kế tiếp của main lúc gộp (main hiện 66; CT-1b cũng sẽ tăng — ai gộp sau ghép main rồi lấy số kế tiếp).
+
+## Chat sửa phiếu 23.12 (trả lời Q6, Q7 — lượt làm tiếp)
+- **Q6:** Phạm vi viết lại MỖI ĐƯỜNG DẪN MỘT DÒNG (lỗi soạn phiếu của chat — `phamViTuChu` chỉ lấy chữ đầu mỗi dòng). Không đổi ý nghĩa; thêm `kiem_tra_truoc_khi_giao.js`
+  (chỉ thêm đăng ký bài mới).
+- **Q7:** thêm `client/src/pages/BanHang/tinh.js` + `client/src/utils/gioVang.js` — chỉ đổi giá xem trước ở quầy theo C1 (chủ quán đã duyệt C1: làm tròn SỐ GIẢM), để bài BH3
+  "client = máy chủ" xanh lại; không đụng phần khác của hai file.
+- **Q4 đã đổi sang THEO TỪNG LY** (mục "Chủ quán trả lời — 23.12" ở trên) → 5 file của phương án A KHÔNG cần.
+- Trọng tài `cong_cu/khop/trong_tai.js` còn tính hạng theo dòng: đúng — ghi Phát hiện; KHOP-TIEN-2 đổi trọng tài theo luật mới (chat đã ghi ở phiếu KHOP-TIEN-2).
