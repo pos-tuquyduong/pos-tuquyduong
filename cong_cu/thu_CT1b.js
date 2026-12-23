@@ -379,21 +379,24 @@ async function main() {
     await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dotD]);
     k('D6 (9.2) tích điểm BẬT + đợt nhân điểm ×2 cho C: tổng 32.500; điểm (12.500 + 20.000 × 2) = 52.500 → 5 điểm (không đợt: 3)', d6.status === 200
       && d6.order?.total === 32500 && await diemDon(d6.order) === 5, `${moTa(d6)} · ${d6.order?.total} · ${await diemDon(d6.order)}`);
-    // Soát vòng 2 (thay ca dò chữ L7): trọng tài I8 chạy THẬT trên đơn chương trình bật điểm + ly nhân điểm ×2 có topping + đền. Tối đa 28.000 → ly A
-    // trả 2.000 (gia_ct), topping 5.000 giá thường → tỉ lệ giá ly / (ly + topping) theo giá chương trình 2/7 khác theo giá gốc 30/35: trọng tài đọc sai giá thì lệch.
-    const bat7 = await taoCt({ ...HSG, ten: 'Điểm + đền', gioi_han_so: 9, tich_diem: true, mien_gia_toi_da: 28000 });
+    // Soát vòng 2 (thay ca dò chữ L7): trọng tài I8 chạy THẬT trên đơn chương trình bật điểm + ly nhân điểm ×2 có topping + đền. Ly A cỡ Lớn 40.000 (cỡ
+    // Thường 30.000 ≤ tối đa 35.000) → ly trả 5.000 (gia_ct), topping 5.000 giá thường → tỉ lệ giá ly / (ly + topping) theo giá chương trình 5/10 khác theo
+    // giá gốc 40/45: trọng tài đọc sai giá thì lệch.
+    const bat7 = await taoCt({ ...HSG, ten: 'Điểm + đền', gioi_han_so: 9, tich_diem: true });
     const dot7 = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm A', ?, ?, 'ca_hai', 1, 2, ?)",
       [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
     await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dot7, A.id]);
-    const d7 = await ban([mon(A, 1, [[T, 1]]), mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
+    await db.run("INSERT INTO pos_mon_co (san_pham_id, co_ma, gia, he_so) VALUES (?, 'lon', 40000, 1.4)", [A.id]);
+    const d7 = await ban([{ ...mon(A, 1, [[T, 1]]), co: 'lon' }, mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
+    await db.run("DELETE FROM pos_mon_co WHERE san_pham_id = ? AND co_ma = 'lon'", [A.id]);
     await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dot7]);
     await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dot7]);
-    const den7 = await goi('POST', '/pos/damages', { order_id: d7.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 7000 });
+    const den7 = await goi('POST', '/pos/damages', { order_id: d7.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 8000 });
     const dong7 = await thu(() => dongDon(d7.order));
     const lech7 = await thu(() => BAT_BIEN.I8(q, {}));
     const lechDon7 = Array.isArray(lech7) ? lech7.filter((x) => String(x).includes(d7.order?.code)) : lech7;
-    k('D7 (I8 chạy thật) đơn bật điểm, ly A miễn tới 28.000 (gia_ct 2.000) + topping 5.000, B 12.500, A nhân điểm ×2, đền A 7.000 → I8 KHÔNG lệch ở đơn này',
-      d7.status === 200 && d7.order?.total === 19500 && den7.status === 200 && J(dong7.map?.((d) => d.gia_ct)) === '[2000,5000,12500]'
+    k('D7 (I8 chạy thật) đơn bật điểm, ly A cỡ Lớn miễn tới 35.000 (gia_ct 5.000) + topping 5.000, B 12.500, A nhân điểm ×2, đền A 8.000 → I8 KHÔNG lệch ở đơn này',
+      d7.status === 200 && d7.order?.total === 22500 && den7.status === 200 && J(dong7.map?.((d) => d.gia_ct)) === '[5000,5000,12500]'
       && Array.isArray(lechDon7) && lechDon7.length === 0, `${moTa(d7)} · ${d7.order?.total} · ${moTa(den7)} · ${J(dong7)} · ${J(lechDon7).slice(0, 240)}`);
   });
 
