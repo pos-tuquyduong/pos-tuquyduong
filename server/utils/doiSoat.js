@@ -58,6 +58,7 @@ const AP_DUNG_TU = {
   I19: '2026-10-14',  // P26c
   I20: '2026-11-15',  // VOUCHER-3 — VOUCHER-2 gộp 15.11 (PR #95); đơn trước đó không có so_tien_giam / giam_ship đủ
   I21: null,          // LAM-TRON-1 — cột mới, đơn cũ NULL (không dòng ví lẻ) không lệch
+  I23: null,          // CT-1b — đơn chương trình mới có từ bước 102 (trước đó không có dòng pos_don_ct / gia_ct nào)
   I22: null,          // KENH-1b — đơn sàn: kênh mặc định tắt, chưa đơn sàn nào trên quầy thật trước bất biến này → không có dữ liệu cũ
   D1: '2026-10-17',   // P20c
   DEN: null,          // luôn CẦN XEM (không đỏ) — không cần mốc
@@ -225,6 +226,12 @@ async function tongHop(tu, den) {
         SELECT oi.dot_id, oi.ten_dot AS ten, SUM(ROUND((oi.unit_price - oi.dot_unit_price) * oi.quantity)) AS so_tien, COUNT(*) AS so_dong
         FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE oi.dot_unit_price IS NOT NULL AND o.status = 'completed'
           AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY oi.dot_id, oi.ten_dot ORDER BY MIN(oi.id))) AS dot,
+      -- CT-1b (NT6): mỗi chương trình đặc biệt một dòng — đơn còn completed tạo trong kỳ: số đơn, đã miễn, đã giảm (sổ pos_don_ct, tên lúc bán); đơn huỷ không tính.
+      -- Cùng câu (H2 khoá số câu).
+      (SELECT json_group_array(json_object('chuong_trinh_id', chuong_trinh_id, 'ten', ten, 'so_don', so_don, 'tien_mien', tien_mien, 'tien_giam', tien_giam)) FROM (
+        SELECT d.chuong_trinh_id, d.ten_ct AS ten, COUNT(*) AS so_don, SUM(d.tien_mien) AS tien_mien, SUM(d.tien_giam) AS tien_giam FROM pos_don_ct d
+        JOIN pos_orders o ON o.id = d.order_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
+        GROUP BY d.chuong_trinh_id, d.ten_ct ORDER BY MIN(d.id))) AS ct,
       -- KENH-1a: "Đơn sàn (sàn trả sau)" — đơn sàn còn completed tạo trong kỳ, theo kênh: số đơn, tổng (khách trả sàn), dự kiến về. KHÔNG vào két (cột tiền
       -- mặt / CK của đơn sàn = 0). Cùng câu với voucher (H2 khoá số câu).
       (SELECT json_group_array(json_object('kenh_id', kenh_id, 'ten', ten, 'so_don', so_don, 'tong', tong, 'du_kien_ve', ve)) FROM (
@@ -256,7 +263,7 @@ async function tongHop(tu, den) {
       (SELECT json_group_array(json_object('luc', xu_ly_luc, 'khach', khach_sdt, 'kieu', json_extract(du_lieu, '$.kieu'), 'so_diem', json_extract(du_lieu, '$.so_diem'),
         'ten_mau', json_extract(du_lieu, '$.ten_mau'), 'nguoi_lam', nguoi_xin, 'nguoi_duyet', nguoi_xu_ly, 'ly_do', ly_do)) FROM (SELECT * FROM pos_yeu_cau
         WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
-    [...Array.from({ length: 17 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
+    [...Array.from({ length: 18 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio, tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru),
       tru_huy: so(diem[0].tru) - so(diem[0].tru_doi_qua), tru_doi_qua: so(diem[0].tru_doi_qua) },   // DOISOAT-XULY-1: tách ô trừ — đổi quà ('redeem') / còn lại (huỷ, hoàn đơn); tổng không đổi
@@ -266,6 +273,8 @@ async function tongHop(tu, den) {
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
     dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
+    ct: JSON.parse(vc[0].ct || '[]').map((d) => ({ chuong_trinh_id: d.chuong_trinh_id, ten: d.ten, so_don: so(d.so_don), tien_mien: so(d.tien_mien),
+      tien_giam: so(d.tien_giam) })),   // CT-1b
     don_san: JSON.parse(vc[0].san || '[]').map((d) => ({ kenh_id: d.kenh_id, ten: d.ten, so_don: so(d.so_don), tong: so(d.tong), du_kien_ve: so(d.du_kien_ve) })),   // KENH-1a
     diem_he_so: (({ so_don: a, tien_them: b, moi_diem: c }) => ({ so_don: so(a), tien_them: Math.round(so(b)),   // DIEM-HESO-3
       diem_uoc: so(c) > 0 ? Math.floor(Math.round(so(b)) / so(c)) : 0 }))(JSON.parse(vc[0].diem_he_so)),
@@ -381,6 +390,8 @@ const KHOA = {
   I20: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
   I21: [[/^đơn (\S+): /, 'ky', donMoiNhat]],   // LAM-TRON-1
   I22: [[/^đơn (\S+): /, 'ky', donMoiNhat]],
+  I23: [[/^đơn (\S+): /, 'ky', donMoiNhat],   // CT-1b
+    [/^sổ chương trình #(\d+)/, 'ky', lo((ph) => `SELECT id AS k, luc AS d FROM pos_don_ct WHERE id IN (${ph})`)]],
 };
 
 // Gắn ngày cho cả danh sách lệch của một bất biến: khớp mẫu, gom khoá theo hàm tra, tra một lượt mỗi hàm.
