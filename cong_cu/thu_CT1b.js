@@ -272,6 +272,21 @@ async function main() {
     const b8 = [await tinh({ items: [mon(A)], ...theoCt(nhom.id) }), await tinh({ items: [mon(B), mon(A)], ...theoCt(nhom.id) })];
     k('B8 món được miễn chỉ B: A đầu → CT_MON_DAU_KHONG_HOP_LE; B đầu → 0 + A 15.000', b8[0].code === 'CT_MON_DAU_KHONG_HOP_LE' && b8[1].total === 15000,
       b8.map((r) => `${moTa(r)}·${r.total}`).join(' | '));
+    // Bảng lỗi phiếu: "miễn 2 món mà chỉ 1 món hợp lệ" — món miễn THỨ HAI cũng phải hợp lệ; giỏ ít món hơn số miễn vẫn qua (K5)
+    const hai = await taoCt({ ...HSG, ten: 'Miễn hai', mien_so_mon: 2, gioi_han_so: 9 });
+    const b11 = [await tinh({ items: [mon(A), mon(C)], ...theoCt(hai.id) }), await tinh({ items: [mon(A), mon(X), mon(B)], ...theoCt(hai.id) }),
+      await tinh({ items: [mon(A), mon(B), mon(C)], ...theoCt(hai.id) }), await tinh({ items: [mon(A)], ...theoCt(hai.id) })];
+    await db.run('UPDATE pos_products SET khong_vao_ct = 1 WHERE id = ?', [X.id]);
+    const b11x = await tinh({ items: [mon(A), mon(X), mon(B)], ...theoCt(hai.id) });
+    await db.run('UPDATE pos_products SET khong_vao_ct = 0 WHERE id = ?', [X.id]);
+    k('B11 miễn 2: [A, C 40.000 > tối đa] → CT_MON_DAU_KHONG_HOP_LE (món THỨ HAI); [A, X, B] → 0 + 0 + 12.500; X bật "không vào chương trình" ở vị trí 2 → chặn;'
+      + ' [A, B, C] → 0 + 0 + 20.000; giỏ 1 món [A] → 0 (qua)', b11[0].code === 'CT_MON_DAU_KHONG_HOP_LE' && b11[1].total === 12500 && b11x.code === 'CT_MON_DAU_KHONG_HOP_LE'
+      && b11[2].total === 20000 && b11[3].status === 200 && b11[3].total === 0, [...b11, b11x].map((r) => `${moTa(r)}·${r.total}`).join(' | '));
+    // Kế hoạch B9 / bảng lỗi: giá tối đa TRỐNG = miễn hết (món đắt mấy cũng 0đ)
+    const trong = await taoCt({ ...HSG, ten: 'Tối đa trống', mien_so_mon: 2, mien_gia_toi_da: null, gioi_han_so: 9 });
+    const b12 = await tinh({ items: [mon(C), mon(A, 1, [[T, 2]]), mon(B)], ...theoCt(trong.id) });
+    k('B12 giá tối đa trống (miễn hết): C 40.000 → 0; A 30.000 + 2 phần topping → 0; B 25.000 → 12.500; tổng 12.500',
+      !!trong.id && b12.status === 200 && b12.total === 12500, `id ${trong.id} · ${moTa(b12)}·${b12.total}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -364,6 +379,22 @@ async function main() {
     await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dotD]);
     k('D6 (9.2) tích điểm BẬT + đợt nhân điểm ×2 cho C: tổng 32.500; điểm (12.500 + 20.000 × 2) = 52.500 → 5 điểm (không đợt: 3)', d6.status === 200
       && d6.order?.total === 32500 && await diemDon(d6.order) === 5, `${moTa(d6)} · ${d6.order?.total} · ${await diemDon(d6.order)}`);
+    // Soát vòng 2 (thay ca dò chữ L7): trọng tài I8 chạy THẬT trên đơn chương trình bật điểm + ly nhân điểm ×2 có topping + đền. Tối đa 28.000 → ly A
+    // trả 2.000 (gia_ct), topping 5.000 giá thường → tỉ lệ giá ly / (ly + topping) theo giá chương trình 2/7 khác theo giá gốc 30/35: trọng tài đọc sai giá thì lệch.
+    const bat7 = await taoCt({ ...HSG, ten: 'Điểm + đền', gioi_han_so: 9, tich_diem: true, mien_gia_toi_da: 28000 });
+    const dot7 = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm A', ?, ?, 'ca_hai', 1, 2, ?)",
+      [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
+    await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dot7, A.id]);
+    const d7 = await ban([mon(A, 1, [[T, 1]]), mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
+    await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dot7]);
+    await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dot7]);
+    const den7 = await goi('POST', '/pos/damages', { order_id: d7.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 7000 });
+    const dong7 = await thu(() => dongDon(d7.order));
+    const lech7 = await thu(() => BAT_BIEN.I8(q, {}));
+    const lechDon7 = Array.isArray(lech7) ? lech7.filter((x) => String(x).includes(d7.order?.code)) : lech7;
+    k('D7 (I8 chạy thật) đơn bật điểm, ly A miễn tới 28.000 (gia_ct 2.000) + topping 5.000, B 12.500, A nhân điểm ×2, đền A 7.000 → I8 KHÔNG lệch ở đơn này',
+      d7.status === 200 && d7.order?.total === 19500 && den7.status === 200 && J(dong7.map?.((d) => d.gia_ct)) === '[2000,5000,12500]'
+      && Array.isArray(lechDon7) && lechDon7.length === 0, `${moTa(d7)} · ${d7.order?.total} · ${moTa(den7)} · ${J(dong7)} · ${J(lechDon7).slice(0, 240)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -436,6 +467,30 @@ async function main() {
       f4a.status === 200 && f4?.status === 200 && await so('SELECT total FROM pos_orders WHERE id = ?', [o4?.id ?? -1]) === 12500
       && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s4]) === 2
       && await so("SELECT COUNT(*) FROM pos_order_log WHERE order_id = ? AND loai = 'ct_vuot_luot'", [o4?.id ?? -1]) === 1, `${moTa(f4a)} · ${J(f4).slice(0, 240)}`);
+    // Soát vòng 2 — cặp "phải KHÔNG": chốt muộn khi CÒN lượt và chốt thường (F3) → KHÔNG ghi nhật ký vượt lượt
+    const s4b = sdtMoi();
+    const p4b = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Chốt muộn còn lượt', items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s4b } },
+      chu.username));
+    await db.run("UPDATE pos_phien_thanh_toan SET het_han = '2000-01-01T00:00:00' WHERE id = ?", [p4b?.body?.phien?.id ?? -1]);
+    const f4b = p4b?.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p4b.body.phien.id]), 'tay',
+      { muon: true, nguoi: chu.username, lyDo: 'tiền về muộn' })) : { loi: 'không phiên' };
+    const o4b = f4b?.body?.order;
+    const vuot = (id) => so("SELECT COUNT(*) FROM pos_order_log WHERE order_id = ? AND loai = 'ct_vuot_luot'", [id ?? -1]);
+    k('F4b chốt muộn khi CÒN lượt → đơn ghi 12.500, KHÔNG nhật ký "ct_vuot_luot"; đơn chốt thường F3 cũng KHÔNG',
+      f4b?.status === 200 && await so('SELECT total FROM pos_orders WHERE id = ?', [o4b?.id ?? -1]) === 12500 && await vuot(o4b?.id) === 0
+      && !!o?.id && await vuot(o.id) === 0, J(f4b).slice(0, 240));
+    // Kế hoạch K4 / NT1 (soát vòng 2): màn khách dựng giỏ của phiên theo CÙNG bản chụp — chủ quán đổi % lúc khách đang chờ QR, màn khách vẫn hiện
+    // đủ món + tổng 12.500 + dòng chương trình (không bản chụp thì tổng lệch phiên → mất danh sách món)
+    const manKhach = require(path.join(MAY_CHU, 'utils', 'manKhach.js'));
+    const p5 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Màn khách', items: [mon(A), mon(B)], ...theoCt(hsg.id) } }, chu.username));
+    await goi('PUT', `/pos/chuong-trinh/${hsg.id}`, { giam_pt: 10 });
+    const quay = await thu(() => manKhach.moQuay());
+    const b5k = p5?.body?.phien && quay?.quay_id ? await thu(() => manKhach.baoPhien(quay.quay_id, p5.body.phien.id, chu.username)) : { loi: 'không phiên / quầy' };
+    await goi('PUT', `/pos/chuong-trinh/${hsg.id}`, { giam_pt: 50 });
+    const hien = await thu(async () => JSON.parse((await mot('SELECT hien FROM pos_man_khach_quay WHERE id = ?', [quay.quay_id])).hien));
+    k('F5 màn khách lúc chủ quán đổi 50 % → 10 %: đủ 2 món, tổng 12.500, dòng giảm "Học sinh giỏi thử" 42.500 (theo bản chụp)',
+      b5k?.ok === true && hien?.mon?.length === 2 && hien?.tong === 12500 && hien?.giam?.some?.((g) => g.ten === HSG.ten && g.tien === 42500),
+      `${J(b5k)} · ${J(hien).slice(0, 240)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
