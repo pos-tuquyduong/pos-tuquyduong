@@ -1,7 +1,7 @@
 /**
  * VIEC-DUYET-1 A2 — hộp Cần duyệt (chủ quán / quản lý): MỘT chỗ gom mọi yêu cầu xin quyết. Hôm nay: xin in / in lại gift card (pos_yeu_cau) và phiếu kho chờ duyệt
  * (đọc qua máy chủ; nút "Duyệt" đi ĐÚNG đường duyệt phiếu kho có sẵn POST /kho/phieu/:id/duyet — không chép luật). "Đã xử lý hôm nay" bên dưới.
- * Duyệt gift: chủ quán gõ PIN chủ quán, quản lý gõ lại mật khẩu đăng nhập (chủ quán chốt Q1) → máy chủ tạo lệnh cho TRẠM IN ở quầy; mã đầy đủ không về máy này.
+ * Duyệt gift: chủ quán gõ PIN chủ quán, quản lý gõ PIN duyệt 6 số của mình (QUYEN-THEM-1 — thay mật khẩu đăng nhập của Q1) → máy chủ tạo lệnh cho TRẠM IN ở quầy; mã đầy đủ không về máy này.
  * Ai bấm trước thắng: người sau nhận lời máy chủ ("Hà đã duyệt lúc …") và hộp tải lại. Nút chỉ hiện theo cờ duoc_duyet máy chủ trả (máy chủ kiểm lại MỖI lần).
  * HUY-LIEN-2 B6: loại huy_hoan_ngoai_may — "Huỷ đơn ORD-… · khách · hoàn <cách> <số máy chủ tính>"; Duyệt = máy chủ huỷ đơn bằng hàm huỷ của quầy. Đơn đã
  * đổi bước → yêu cầu "Hết hiệu lực" (lời máy chủ), đơn giữ nguyên.
@@ -16,6 +16,7 @@ import { Check, X, FileText } from 'lucide-react';
 import { api, viecApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
+import HoiPin from '../../components/HoiPin';
 import { XemAnh, kiemViec } from './GiaoViec';
 import { NutKhoan } from '../../components/KhoanHoan';   // HOAN-TIEN-2b
 
@@ -29,10 +30,8 @@ const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 const CACH_HOAN = { tien_mat: 'tiền mặt (từ két)', chuyen_khoan: 'chuyển khoản (từ tài khoản quán)' };
 /** Tên đối tượng của yêu cầu: đơn (huỷ) hoặc phiếu gift card. */
 const tenDoiTuong = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : `gift card ••••${y.ma_cuoi}`);
-// Lỗi của ô xác nhận (PIN chủ quán / mật khẩu quản lý): báo ngay dưới ô, ô vẫn mở — lỗi khác thì đóng ô, hộp tải lại.
 /** Tên ngắn của một yêu cầu: gift in → "in lại gift card ••••4821"; loại khác → lời máy chủ (mo_ta: "Chỉnh ví 09… (An): +10.000đ"). */
 const tenYc = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : y.loai === 'in_gift' ? `${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}` : y.mo_ta || y.ten_loai);
-const laLoiXacNhan = (e) => /^(PIN_CHU_QUAN_|CHUA_CO_PIN_|MAT_KHAU_SAI|QUA_NHIEU_LAN)/.test((e && e.code) || '');
 
 /** Thẻ chờ của yêu cầu hoàn tiền: số tiền · cách · đơn (mo_ta máy chủ) · người xin · lý do · số TK khách (chuyển khoản — chỉ khi máy chủ gửi). */
 export function TheHoan({ y }) {
@@ -47,39 +46,18 @@ export function TheHoan({ y }) {
   );
 }
 
+/** Ô xác nhận duyệt — CÙNG hộp PIN với mọi chỗ (components/HoiPin): chủ quán PIN chủ quán · quản lý PIN duyệt 6 số (QUYEN-THEM-1; chưa đặt thì đặt ngay
+ *  trong ô rồi duyệt tiếp). Lỗi PIN báo dưới ô, ô vẫn mở — lỗi khác thì đóng ô, hộp tải lại. */
 function HoiXacNhan({ y, laChu, xong, dong, daHoan }) {
-  const [gt, setGt] = useState('');
-  const [loi, setLoi] = useState('');
-  const [dang, setDang] = useState(false);
-  const gui = async (ev) => {
-    ev.preventDefault();
-    if (!gt) { setLoi(laChu ? 'Gõ PIN chủ quán' : 'Gõ mật khẩu đăng nhập của bạn'); return; }
-    setDang(true); setLoi('');
-    try {
-      const r = await viecApi.duyet(y.id, laChu ? { pin: gt } : { mat_khau: gt });
-      if (y.loai === HOAN && r.hoan) daHoan(r.hoan);
-      baoXong(y.loai === HUY ? `Đã huỷ đơn ${y.ma_cuoi} — ghi hoàn ${tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))} ${CACH_HOAN[y.cach_hoan] || ''}`
-        : y.loai === 'in_gift' ? `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}` : `Đã duyệt: ${tenYc(y)}`);
-      dong(); xong();
-    } catch (e) {
-      if (laLoiXacNhan(e)) setLoi(lyDoLoi(e)); else { dong(); baoLoiTu('duyệt', e); xong(); }
-    } finally { setDang(false); }
+  const duyet = async (gt) => {
+    const r = await viecApi.duyet(y.id, laChu ? { pin: gt } : { pin_duyet: gt });
+    if (y.loai === HOAN && r.hoan) daHoan(r.hoan);
+    baoXong(y.loai === HUY ? `Đã huỷ đơn ${y.ma_cuoi} — ghi hoàn ${tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))} ${CACH_HOAN[y.cach_hoan] || ''}`
+      : y.loai === 'in_gift' ? `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}` : `Đã duyệt: ${tenYc(y)}`);
+    xong();
   };
-  return (
-    <div className="hoi-pin-nen" role="dialog" aria-modal="true" aria-label="Xác nhận duyệt">
-      <form className="hoi-pin" onSubmit={gui}>
-        <div style={{ fontWeight: 700, marginBottom: 8 }}>Duyệt {tenYc(y)} — {laChu ? 'gõ PIN chủ quán' : 'gõ lại mật khẩu đăng nhập'}</div>
-        <input className="input" type="password" autoFocus style={{ width: '100%' }} autoComplete={laChu ? 'off' : 'current-password'}
-          inputMode={laChu ? 'numeric' : undefined} maxLength={laChu ? 6 : 200} placeholder={laChu ? 'PIN chủ quán' : 'Mật khẩu'}
-          aria-label={laChu ? 'PIN chủ quán' : 'Mật khẩu'} value={gt} onChange={(e) => setGt(laChu ? e.target.value.replace(/\D/g, '') : e.target.value)} />
-        <LoiO loi={loi} />
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-          <button type="button" className="btn btn-outline" disabled={dang} onClick={dong}>Huỷ</button>
-          <button type="submit" className="btn btn-primary" disabled={dang}>{dang ? 'Đang duyệt…' : 'Duyệt'}</button>
-        </div>
-      </form>
-    </div>
-  );
+  return <HoiPin mo matKhau={!laChu} ten="duyệt" tieuDe={`Duyệt ${tenYc(y)} — ${laChu ? 'gõ PIN chủ quán' : 'gõ PIN duyệt của bạn'}`}
+    chay={duyet} loiKhac={(e) => { baoLoiTu('duyệt', e); xong(); }} dong={dong} />;
 }
 
 /** Lệnh trạm của lượt duyệt — lệnh gift lỗi KHÔNG hiện ở Trạm in (tờ mang mã), người duyệt thấy ở đây. */
@@ -89,7 +67,7 @@ export default function HopDuyet({ vaiTro }) {
   const navigate = useNavigate();
   const [hop, setHop] = useState(null);
   const [loiTai, setLoiTai] = useState('');
-  const [hoi, setHoi] = useState(null);   // yêu cầu đang hỏi PIN / mật khẩu
+  const [hoi, setHoi] = useState(null);   // yêu cầu đang hỏi PIN chủ quán / PIN duyệt
   const [dang, setDang] = useState(false);
   const [xemAnh, setXemAnh] = useState(null);   // GIAO-VIEC-1: ảnh việc chờ kiểm
   const [vuaHoan, setVuaHoan] = useState(null);   // HOAN-TIEN-2b: khoản hoàn vừa duyệt (r.hoan) — người duyệt được gắn ảnh (cùng vị từ máy chủ)

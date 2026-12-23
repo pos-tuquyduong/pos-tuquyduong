@@ -37,6 +37,9 @@ export default function QuanLy() {
         {chuoi.trim() === '' && <div style={{ fontSize: '0.8rem', color: 'var(--phu)', marginBottom: '0.5rem' }}>Gõ: PIN, giờ mở cửa, hạng Vàng, máy in…</div>}
         {nhom.length === 0 && <div className="text-gray" style={{ padding: '1rem 0' }}>{chuoi.trim() === ''
           ? 'Tài khoản này chưa có mục nào ở đây. Khách hàng, Đơn hàng và Kho mở ở menu chính.' : `Không có mục nào khớp "${chuoi}".`}</div>}
+        {user?.quyen_them?.length > 0 && (   // QUYEN-THEM-1 luật 3, 10: dòng nhỏ — CHỈ quyền thêm của chính mình (máy chủ /auth/me chỉ gửi của người đăng nhập)
+          <div style={{ fontSize: '0.85rem', color: 'var(--phu)', margin: '0 0 0.75rem' }}>★ Bạn được trao thêm quyền: {user.quyen_them.map((q) => q.ten).join(', ')}</div>
+        )}
         <div className="ql-luoi">
           {nhom.map((g) => {
             const Icon = ICON_NHOM[g.icon] || LayoutGrid;

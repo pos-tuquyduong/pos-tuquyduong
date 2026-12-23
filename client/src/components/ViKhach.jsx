@@ -128,7 +128,7 @@ export default function ViKhach({ khach, onDoi }) {
       {cua === 'nap' && <KhungModal tieuDe={<><Wallet className="ic" size="1em" /> Nạp tay (thử)</>} dong={() => setCua(null)}>{bieuMau(true)}</KhungModal>}
       {cua === 'chinh' && <KhungModal tieuDe={<><Scale className="ic" size="1em" /> Điều chỉnh số dư</>} dong={() => setCua(null)}>{bieuMau(false)}</KhungModal>}
       <HoiPin mo={hoiPin && cua === 'chinh'} matKhau={tuLam === 'mat_khau'} ten="điều chỉnh số dư"
-        tieuDe={tuLam === 'mat_khau' ? 'Điều chỉnh số dư — gõ mật khẩu đăng nhập của bạn' : 'Điều chỉnh số dư — gõ PIN chủ quán'}
+        tieuDe={tuLam === 'mat_khau' ? 'Điều chỉnh số dư — gõ PIN duyệt của bạn' : 'Điều chỉnh số dư — gõ PIN chủ quán'}
         chay={tuLam === 'mat_khau' ? chinhMatKhau : chinhCoPin} loiKhac={(err) => baoLoiTu('điều chỉnh số dư', err)} dong={() => setHoiPin(false)} />
       {cua === 'lichsu' && (
         <KhungModal tieuDe={<><ScrollText className="ic" size="1em" /> Lịch sử ví - {ten}</>} dong={() => setCua(null)} rong>

@@ -10,8 +10,11 @@ import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { chiBatDuoc } from './danhGia';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function DanhGiaGoogle() {
+  // QUYEN-THEM-1: quản lý được trao qt_hoa_don sửa cài đặt; nhật ký lời mời (SĐT khách — máy chủ chỉ chủ quán) chỉ chủ quán tải / thấy
+  const chu = useAuth().hasPermission('chi_chu_quan');
   const [dangTai, setDangTai] = useState(true);
   const [dangLuu, setDangLuu] = useState(false);
   const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được → KHÔNG cho Lưu (Lưu gửi đủ 5 khoá)
@@ -28,9 +31,10 @@ export default function DanhGiaGoogle() {
   const tai = async () => {
     setDangTai(true);
     try {
-      const [cd, nk] = await Promise.all([api.get('/settings'), api.get('/kh/danh-gia/nhat-ky')]);
+      const [cd, nk] = await Promise.all([api.get('/settings'), chu ? api.get('/kh/danh-gia/nhat-ky') : {}]);
       const s = cd.data || {};
-      const moi = { bat: s.danh_gia_bat === '1', link: s.danh_gia_link || '', sauGio: String(nk.cai_dat?.sau_gio ?? ''), cachNgay: String(nk.cai_dat?.cach_ngay ?? ''), cauMoi: s.danh_gia_cau_moi || '' };
+      const moi = { bat: s.danh_gia_bat === '1', link: s.danh_gia_link || '', sauGio: String(nk.cai_dat?.sau_gio ?? s.danh_gia_sau_gio ?? ''),
+        cachNgay: String(nk.cai_dat?.cach_ngay ?? s.danh_gia_cach_ngay ?? ''), cauMoi: s.danh_gia_cau_moi || '' };
       setBat(moi.bat); setLink(moi.link); setSauGio(moi.sauGio); setCachNgay(moi.cachNgay); setCauMoi(moi.cauMoi);
       setCauMacDinh(nk.cai_dat?.cau_moi_mac_dinh || ''); setNhatKy(nk.data || []);
       chup(moi);
@@ -45,7 +49,9 @@ export default function DanhGiaGoogle() {
     setLoiO({}); setDangLuu(true);
     try {
       await api.put('/settings', { settings: {
-        danh_gia_bat: bat ? '1' : '0', danh_gia_link: link.trim(), danh_gia_sau_gio: String(sauGio).trim(), danh_gia_cach_ngay: String(cachNgay).trim(), danh_gia_cau_moi: cauMoi.trim(),
+        danh_gia_bat: bat ? '1' : '0', danh_gia_link: link.trim(), danh_gia_cau_moi: cauMoi.trim(),
+        // chưa đọc được số đang dùng (quản lý: không có nhật ký → kho chưa có dòng) thì KHÔNG gửi — giữ mặc định của máy chủ
+        ...(String(sauGio).trim() ? { danh_gia_sau_gio: String(sauGio).trim() } : {}), ...(String(cachNgay).trim() ? { danh_gia_cach_ngay: String(cachNgay).trim() } : {}),
       } });
       baoXong(bat ? 'Đã lưu — đã BẬT mời đánh giá Google' : 'Đã lưu — mời đánh giá Google đang TẮT');
       await tai();
@@ -92,6 +98,7 @@ export default function DanhGiaGoogle() {
         <button className="btn btn-primary" onClick={luu} disabled={dangLuu || taiLoi}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
       </div>
 
+      {chu && <>
       <div style={{ ...hang, fontWeight: 600, marginTop: 16 }}>Nhật ký lời mời ({nhatKy.length})</div>
       <div style={{ ...phu, marginBottom: 6 }}>Google không báo ai đã đánh giá thật — cột "đã bấm" là khách tự bấm "Tôi đã đánh giá" trong App.</div>
       {nhatKy.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có lời mời nào.</div>}
@@ -103,6 +110,7 @@ export default function DanhGiaGoogle() {
           <div style={{ fontSize: 13 }}>{d.da_danh_gia_luc ? `Đã bấm ${hienNgayGio(d.da_danh_gia_luc)}` : 'Chưa bấm'}</div>
         </div>
       ))}
+      </>}
       <ThanhLuu id="danh-gia-google" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={tai} />
     </>
   );

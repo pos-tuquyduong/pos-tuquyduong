@@ -42,7 +42,7 @@ export default function TangKhach({ khach, onDoi }) {
   const moTaQua = () => (nhap.kieu === 'diem' ? `${dinhDangSo(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
 
   const lam = async (xacNhan) => {   // HoiPin: PIN / mật khẩu sai báo dưới ô; lỗi khác → loiKhac
-    const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }) });
+    const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { pin_duyet: xacNhan }) });
     if (r.trung) { setDaGhi(await cauDaGhi(null, 'Nếu cần tặng THÊM, bấm Tặng lần nữa.')); onDoi?.(); return; }
     baoXong(`Đã tặng ${moTaQua()} cho ${ten}.`);
     setNhap(NHAP_TRONG);
@@ -95,7 +95,7 @@ export default function TangKhach({ khach, onDoi }) {
       </div>
     </form>
     <HoiPin mo={hoiPin} matKhau={cach === 'mat_khau'} ten="tặng"
-        tieuDe={cach === 'mat_khau' ? `Tặng ${moTaQua()} — gõ mật khẩu đăng nhập của bạn` : `Tặng ${moTaQua()} — gõ PIN chủ quán`}
+        tieuDe={cach === 'mat_khau' ? `Tặng ${moTaQua()} — gõ PIN duyệt của bạn` : `Tặng ${moTaQua()} — gõ PIN chủ quán`}
         chay={lam} loiKhac={(e) => baoLoiTu('tặng', e)} dong={() => setHoiPin(false)} />
   </>);
 }

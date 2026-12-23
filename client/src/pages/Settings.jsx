@@ -17,7 +17,7 @@ import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: đổi thẻ lúc 
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
 import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
-import { QUYEN_THE, laTheCaiDat } from './CaiDat/theCaiDat';   // GON-MENU-2: bảng thẻ + quyền, dùng chung với App.jsx
+import { QUYEN_THE, laTheCaiDat, moDuocThe } from './CaiDat/theCaiDat';   // GON-MENU-2: bảng thẻ + quyền, dùng chung với App.jsx
 import QuangCao from './CaiDat/QuangCao';   // QC-APP-1: thẻ Quảng cáo trên App (dải + banner theo ngày / khung giờ)
 import HangThe from './CaiDat/HangThe';   // HANG-1: thẻ Hạng thành viên (hạng, thứ bậc, gói, PIN chủ quán)
 import GoiNap from './CaiDat/GoiNap';   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
@@ -86,6 +86,44 @@ export async function doiMatKhauCuaToi({ cu, moi, lai }, goi = authApi.changePas
   return null;
 }
 
+/**
+ * QUYEN-THEM-1 (luật 1, 2, 8) — khối "★ Quyền thêm" trong hộp Sửa nhân viên: CHỈ chủ quán, CHỈ khi sửa một quản lý. Mỗi công tắc gọi máy chủ ngay (bật / tắt
+ * MỘT quyền, ghi nhật ký) — danh sách quyền + tên do máy chủ trả (utils/quyenThem.js QUYEN_THEM), màn không viết cứng. "Đặt lại PIN duyệt": quản lý quên PIN.
+ */
+function KhoiQuyenThem({ sua, laChuQuan, doi }) {
+  const [ds, setDs] = useState([]);   // [{ ma, ten, tien }]
+  const [co, setCo] = useState(sua?.quyen_them || []);
+  const [dang, setDang] = useState(false);
+  const moDuoc = laChuQuan && sua?.role === 'manager';
+  useEffect(() => {
+    setCo(sua?.quyen_them || []);
+    if (moDuoc) usersApi.dsQuyenThem().then((r) => setDs(r.data || []), (e) => baoLoiTu('tải danh sách quyền thêm', e));
+  }, [moDuoc, sua?.id]);
+  const bat = async (ma, batMoi) => {
+    setDang(true);
+    try { const r = await usersApi.traoQuyen(sua.id, ma, batMoi); setCo(r.quyen_them || []); doi(); } catch (e) { baoLoiTu('đổi quyền thêm', e); } finally { setDang(false); }
+  };
+  const datLai = async () => {
+    if (!window.confirm(`Đặt lại PIN duyệt của ${sua.display_name || sua.username}? Lần Duyệt tới người đó đặt PIN mới.`)) return;
+    try { await usersApi.datLaiPinDuyet(sua.id); baoXong('Đã đặt lại PIN duyệt'); doi(); } catch (e) { baoLoiTu('đặt lại PIN duyệt', e); }
+  };
+  return laChuQuan && sua?.role === 'manager' && (
+    <div className="form-group" style={{ borderTop: '1px solid var(--vien)', paddingTop: '0.75rem' }}>
+      <label className="form-label">★ Quyền thêm <span style={{ fontWeight: 400, color: 'var(--phu)' }}>— chỉ bạn thấy; có hiệu lực ngay</span></label>
+      {ds.map((q) => (
+        <label key={q.ma} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 0' }}>
+          <input type="checkbox" disabled={dang} checked={co.includes(q.ma)} onChange={(e) => bat(q.ma, e.target.checked)} />
+          <span>{q.ten}{q.tien && <span className="badge badge-warning" style={{ marginLeft: 6 }}>tiền</span>}</span>
+        </label>
+      ))}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 13, color: 'var(--phu)' }}>PIN duyệt: {sua.co_pin_duyet ? 'đã đặt' : 'chưa đặt (tự đặt ở lần Duyệt đầu)'}</span>
+        {sua.co_pin_duyet && <button type="button" className="btn btn-outline" onClick={datLai}><Key size={14} /> Đặt lại PIN duyệt</button>}
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
   // khác hẳn permissions của CHÍNH người đang đăng nhập lấy từ AuthContext).
@@ -101,8 +139,8 @@ export default function Settings() {
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
-  const theHopLe = (t) => laTheCaiDat(t) && hasPermission(QUYEN_THE[t]);
-  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || '';   // QUYEN-RA-1 L15: không thẻ nào → '' (báo "chưa được giao việc")
+  const theHopLe = (t) => laTheCaiDat(t) && moDuocThe(hasPermission, t);
+  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => moDuocThe(hasPermission, t)) || '';   // QUYEN-RA-1 L15: không thẻ nào → '' (báo "chưa được giao việc")
 
   const [tab, setTab] = useState(theHopLe(theUrl) ? theUrl : firstVisibleTab);
   useEffect(() => { if (theHopLe(theUrl) && theUrl !== tab) setTab(theUrl); }, [theUrl]);
@@ -821,7 +859,7 @@ export default function Settings() {
         )}
 
         <div className="card">
-          {!loading && tab === 'appKh' && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
+          {!loading && tab === 'appKh' && hasPermission('qt_xoa_tk_khach') && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
           {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
@@ -971,6 +1009,8 @@ export default function Settings() {
                         <span className={`badge ${u.role === 'owner' ? 'badge-warning' : u.role === 'manager' ? 'badge-info' : 'badge-info'}`}>
                           {TEN_VAI[u.role] || u.role}
                         </span>
+                        {Array.isArray(u.quyen_them) && u.quyen_them.length > 0 && (   /* QUYEN-THEM-1: máy chủ chỉ gửi trường này cho chủ quán */
+                          <span className="badge badge-warning" style={{ marginLeft: 4 }}>★ +{u.quyen_them.length} quyền</span>)}
                       </td>
                       <td>
                         {u.is_active ? 
@@ -1222,11 +1262,11 @@ export default function Settings() {
                 </select>
               </div>
 
-              {isAdmin && (
+              {hasPermission('qt_qua') && (   /* QUYEN-THEM-1: chủ quán hoặc quản lý được trao "Quà chào mừng, giới thiệu bạn, trần tặng điểm" */
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                   <div>
                     <div style={{ fontWeight: 600 }}>Tặng tay tối đa (điểm mỗi lần)</div>
-                    <div style={{ fontSize: 12, color: 'var(--phu)' }}>Khách › Tặng: số điểm lớn nhất mỗi lần tặng — chỉ chủ quán đổi</div>
+                    <div style={{ fontSize: 12, color: 'var(--phu)' }}>Khách › Tặng: số điểm lớn nhất mỗi lần tặng</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <input type="number" className="input" style={{ width: 100 }} min="1" step="1" value={tranTang} onChange={e => setTranTang(e.target.value)} />
@@ -1714,6 +1754,7 @@ export default function Settings() {
                     .map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
                 </select>
               </div>
+              <KhoiQuyenThem sua={editingUser} laChuQuan={isAdmin} doi={async () => { const ds = await usersApi.list(); setUsers(ds); setEditingUser((cu) => ds.find((x) => x.id === cu?.id) || cu); }} />
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setShowUserModal(false)}>Hủy</button>

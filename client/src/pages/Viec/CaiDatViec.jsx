@@ -20,7 +20,7 @@ const AM_KHONG_DUYET = ['don_app'];   // dòng chỉ có âm thanh (viec_moi = t
 /** Giá trị ô Âm thanh của một việc: 'tat' khi tắt; tiếng tải lên giữ nguyên mã tai:<id>. */
 const oAm = (v) => (v.bat ? v.tieng : 'tat');
 
-export default function CaiDatViec({ laChu }) {
+export default function CaiDatViec({ laChu, pinDuyet = false }) {
   const [du, setDu] = useState(null);       // { cai_dat, loai, gioi_han } máy chủ
   const [am, setAm] = useState([]);         // việc âm thanh (GET /am-thanh)
   const [nhap, setNhap] = useState({});     // loại → { ai_duyet, de_biet, im_ngoai_gio, het_han_phut }
@@ -76,7 +76,6 @@ export default function CaiDatViec({ laChu }) {
 
   return (
     <div style={{ display: 'grid', gap: 12 }}>
-      {!laChu && <div className="viec-phu">Chỉ chủ quán sửa được Cài đặt việc.</div>}
       {Object.entries(du.loai).map(([ma, l]) => {
         const c = nhap[ma] || {};
         return (
@@ -115,7 +114,7 @@ export default function CaiDatViec({ laChu }) {
       <LoiO loi={loi} />
       {laChu && <div><button className="btn btn-primary" onClick={() => (Object.keys(doiCai()).length ? setHoiPin(true)
         : luu().catch((e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }))}><Save size={16} /> Lưu</button></div>}
-      <HoiPin mo={hoiPin} tieuDe="Lưu Cài đặt việc — gõ PIN chủ quán" ten="lưu Cài đặt việc" chay={luu}
+      <HoiPin mo={hoiPin} matKhau={pinDuyet} tieuDe={`Lưu Cài đặt việc — gõ ${pinDuyet ? 'PIN duyệt của bạn' : 'PIN chủ quán'}`} ten="lưu Cài đặt việc" chay={luu}
         loiKhac={(e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }} dong={() => setHoiPin(false)} />
     </div>
   );

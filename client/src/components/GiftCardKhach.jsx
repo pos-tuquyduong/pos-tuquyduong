@@ -42,6 +42,7 @@ const TRANG_THAI = { chua_nhap: ['Chưa nhập', '#15803d', '#dcfce7'], da_nhap:
 export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNhap }) {
   const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const inThang = hasPermission('qt_goi_nap');   // QUYEN-THEM-1: in lại phiếu thẳng (máy chủ /gift-card/in cùng mã) — quản lý được trao gõ PIN duyệt
   const duocNhap = !!phone && hasPermission('topup_balance');   // máy chủ đòi cùng quyền nạp tiền — không có thì ẩn ô (khỏi 403)
   const [ds, setDs] = useState(null);
   const [loiTai, setLoiTai] = useState('');
@@ -72,7 +73,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
   const inThe = async (ids) => {   // in LẦN ĐẦU không PIN: máy chủ chỉ cho người bán (in_lan_dau)
     try { const n = await inGiftCard(ids, ngu); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } catch (err) { baoLoiTu('in phiếu gift card', err); }
   };
-  const inPin = (t) => setHoiPin({ tieuDe: t.lan_in > 0 ? `In lại mã ${t.ma_the} (lần ${t.lan_in + 1}) — gõ PIN chủ quán` : `In mã ${t.ma_the} (thẻ không do bạn bán) — gõ PIN chủ quán`,
+  const inPin = (t) => setHoiPin({ matKhau: !laChu, tieuDe: `${t.lan_in > 0 ? `In lại mã ${t.ma_the} (lần ${t.lan_in + 1})` : `In mã ${t.ma_the} (thẻ không do bạn bán)`} — gõ ${laChu ? 'PIN chủ quán' : 'PIN duyệt của bạn'}`,
     viec: async (pin) => { const n = await inGiftCard([t.id], { ...ngu, pin }); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } });
   const huy = (t) => {
     const lyDo = (window.prompt(`Lý do huỷ mã ${t.ma_the}?`) || '').trim();
@@ -80,7 +81,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
     const du = { gift_id: t.id, ly_do: lyDo };
     if (!laChu && cachHuy === 'xin') { guiXin('huy_gift', du).then(tai, (e) => baoLoiTu('gửi chủ quán duyệt', e)); return; }
     if (!laChu) {   // cachHuy === 'mat_khau'
-      setHoiPin({ matKhau: true, tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ mật khẩu đăng nhập của bạn`,
+      setHoiPin({ matKhau: true, tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ PIN duyệt của bạn`,
         viec: async (mk) => {
           const r = await lamBangMatKhau('huy_gift', du, mk);
           baoXong(r.trung ? `Mã ${t.ma_the} đã huỷ từ lần bấm trước — không làm thêm` : `Đã huỷ mã ${t.ma_the}`);
@@ -118,8 +119,8 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
               <div style={{ fontSize: 13, color: 'var(--phu)' }}>Nhận {vnd(t.vao_tk)} · mua {ngayVn(t.mua_luc)} · hạn nhập {ngayVn(t.het_han_nhap)}{t.lan_in > 0 ? ` · đã in ${t.lan_in} lần` : ''}</div>
             </div>
             {t.trang_thai === 'chua_nhap' && t.in_lan_dau === 1 && <button className="btn btn-outline" onClick={() => inThe([t.id])}><Printer size={14} /> In phiếu</button>}
-            {t.trang_thai === 'chua_nhap' && t.in_lan_dau !== 1 && laChu && <button className="btn btn-outline" onClick={() => inPin(t)}><Printer size={14} /> {t.lan_in > 0 ? 'In lại' : 'In (PIN)'}</button>}
-            {t.trang_thai === 'chua_nhap' && t.in_lan_dau !== 1 && !laChu && t.yeu_cau?.trang_thai !== 'cho' && (t.yeu_cau?.trang_thai !== 'duyet' || t.yeu_cau.lenh !== 'cho') && (
+            {t.trang_thai === 'chua_nhap' && t.in_lan_dau !== 1 && inThang && <button className="btn btn-outline" onClick={() => inPin(t)}><Printer size={14} /> {t.lan_in > 0 ? 'In lại' : 'In (PIN)'}</button>}
+            {t.trang_thai === 'chua_nhap' && t.in_lan_dau !== 1 && !inThang && t.yeu_cau?.trang_thai !== 'cho' && (t.yeu_cau?.trang_thai !== 'duyet' || t.yeu_cau.lenh !== 'cho') && (
               <button className="btn btn-outline" onClick={() => setXinIn({ ...t, lyDoMacDinh: t.yeu_cau?.lenh === 'loi' ? 'may_in_loi' : 'mat_phieu' })}>
                 <Printer size={14} /> {t.lan_in > 0 ? 'Xin in lại' : 'Xin in'}</button>
             )}

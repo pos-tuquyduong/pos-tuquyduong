@@ -45,8 +45,8 @@ export function KhungHoan({ du, laChu, f, dang, loi, vang, doi, gui, dong }) {
         </>
       )}
       {laChu ? (
-        <input className="input" style={o} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN chủ quán" placeholder="PIN chủ quán"
-          value={f.pin} onChange={(e) => doi('pin', e.target.value)} />
+        <input className="input" style={o} type="password" inputMode="numeric" autoComplete="off" aria-label={laChu === 'pin_duyet' ? 'PIN duyệt' : 'PIN chủ quán'}
+          placeholder={laChu === 'pin_duyet' ? 'PIN duyệt của bạn (6 số)' : 'PIN chủ quán'} value={f.pin} onChange={(e) => doi('pin', e.target.value)} />
       ) : khongAi ? (
         <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 8 }}>Không có ai duyệt được — báo chủ quán cài người duyệt (Cài đặt › Việc).</div>
       ) : (

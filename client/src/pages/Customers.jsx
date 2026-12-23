@@ -368,7 +368,7 @@ export default function Customers() {
           })}
         </div>
       )}
-      {isAdmin && <KhachDaXoa />}
+      {hasPermission('qt_xoa_tk_khach') && <KhachDaXoa />}   {/* QUYEN-THEM-1: cùng mã với máy chủ GET /v2/customers/da-xoa */}
     </div>
   );
 
