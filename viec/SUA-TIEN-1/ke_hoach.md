@@ -161,7 +161,10 @@ thêm ví mẹ / nợ / làm tròn); bài đọc `don_gia` đơn đã trả (gre
 ## Ảnh hưởng (LUAT §9.1)
 - ĐỔI: `tienTheoSo` (thân tách thành `dongTienSo`, kết quả y hệt), `donThu.tienMatTheoNgay`, `/reports/daily` + `/sales` (thêm trường, `cash_revenue` gồm làm tròn),
   `Reports.jsx` daily (`balance_revenue` gồm ví mẹ), giá menu App ở ca .5 (35.573 → 35.572 = số khách thật trả), `/api/kh/don/:ma` `mon[].don_gia` (đơn đã trả), `taoDon` (hạn mã + hạng theo giờ tạo phiên khi có phiên), `banGia` giá ly hạng + nơi đọc giá dòng.
-- GIỮ NGUYÊN: tổng đơn mọi đơn (P1/P2/P3/P10 không đổi số tiền đơn; P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món / voucher theo món trên dòng hạng rơi đúng .5 — xem Soát kế hoạch câu 4), két / sổ CK Đối soát (ca đối chứng), mã lỗi,
+- (Sửa 23.12 sau Q4 — câu gốc dưới đây viết cho phương án theo DÒNG, ĐÃ CŨ: Q4 theo LY + C1 ĐỔI `tier_discount` và `total` ở mọi dòng hạng / đợt % / Giờ vàng %
+  có số giảm rơi đúng ,5 — 3 ly 38.250đ hạng 7 %: 8.033 → 8.034, 106.717 → 106.716; một ly khác ≤ 1đ, tổng đơn ≤ 1đ × số ly. Phiên QR tạo TRƯỚC khi triển khai, chốt
+  SAU, có thể lệch > 1đ → bị cổng `orders.js:1127` từ chối như phiên lỗi — xem CHƯA KIỂM của trang_thai.)
+- GIỮ NGUYÊN (bản cũ): tổng đơn mọi đơn (P1/P2/P3/P10 không đổi số tiền đơn; P4-A không đổi `tier_discount`; `total` chỉ có thể đổi ≤ 1đ ở đơn có mã 1 món / voucher theo món trên dòng hạng rơi đúng .5 — xem Soát kế hoạch câu 4), két / sổ CK Đối soát (ca đối chứng), mã lỗi,
   cửa quầy, sao lưu – khôi phục (không cột mới), đơn cũ đã lưu.
 - Chưa đọc được nhánh `viec/*` đang mở (người gác chặn `ls-remote`) → xung đột song song (LUAT §9.3) CHƯA KIỂM; `PHIEN_BAN` 67 có thể trùng việc khác đổi
   `/api/kh` cùng lúc — chat xếp thứ tự gộp.
@@ -188,7 +191,7 @@ Agent soát đọc bản trước khi sửa con trỏ "Câu hỏi" (nay trỏ `t
   và `tinh.js` cùng số; P4f đơn có mã 1 món / voucher theo món trên dòng hạng lẻ (xem câu 4); P4g hoàn MỘT PHẦN (một dòng / một phần dòng) theo cùng giá dòng.
 - Bảng K4 cho P1 / P3 / P4: ở dưới.
 - Thao tác chủ quán thử tay (ghi vào báo cáo khi xong): (1) Báo cáo → ngày có đơn làm tròn + ví mẹ: cộng các ô theo dòng chú thích ra đúng Doanh thu;
-  (2) App → mở đơn đã trả có hạng: đơn giá × SL = thành tiền mọi dòng; (3) quầy → 3 ly 38.250đ khách hạng 7 %: dòng giỏ, bill, tổng cùng 106.717đ.
+  (2) App → mở đơn đã trả có hạng: đơn giá × SL = thành tiền mọi dòng; (3) quầy → 3 ly 38.250đ khách hạng 7 %: dòng giỏ, bill, tổng cùng 106.716đ (sửa 23.12 theo Q4 — bản cũ ghi 106.717đ của phương án theo dòng).
 - Cuối: `npm test`, `(cd client && npm run build)`, `node kiem_tra_truoc_khi_giao.js --day-du`, `node tu_chay/cong.js chay …` xanh.
 
 **Câu 4 (đường song song) — thêm:**
