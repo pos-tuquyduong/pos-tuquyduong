@@ -3,8 +3,9 @@ Cây GỐC: commit b8127678 (PHIEU 23.12 — trước mọi commit vá; commit v
   python3 viec/SUA-TIEN-1/dot_bien.py --goc b8127678 <bài>
 (bài HIỆN TẠI trong cong_cu/ trên TRỌN cây gốc — git archive). Chỉ in dòng ✗ + dòng tổng.
 
-Bài mới cong_cu/thu_SUATIEN1.js — gốc 19 đạt · 37 hỏng · 56 ca (sau vòng sửa 2). Ca xanh trên gốc đều là ca K5 / bảo mật / ngưỡng
-(A3, A4, A8, B6, B7, B3c, E2, E3, E6, E8, E7, F3, F3b, F4, G3, G4, G6, H1, H2). Trên cây đã vá: 56 đạt · 0 hỏng.
+Bài mới cong_cu/thu_SUATIEN1.js — gốc 19 đạt · 37 hỏng · 56 ca (sau vòng sửa 2; chạy lại sau commit c8354208 — chỉ đổi chú thích F6/F7 — cùng kết quả). Ca xanh trên gốc là ca K5 / bảo mật / ngưỡng
+(A3, A4, A8, B6, B7, E2, E3, E6, E8, E7, F3, F3b, F4, G3, G4, G6, H1, H2) và B3c (khoá chỗ GỌI hàm chung tienDong trong tienDaTra.js — gốc cùng
+biểu thức nên xanh sẵn; giá trị của ca là bắt đột biến VS-P4-TIENDONG-GOI-TIENDATRA). Trên cây đã vá: 56 đạt · 0 hỏng.
 Bài cũ sửa theo hành vi chủ quán duyệt đổi (LUAT §6.8 — bản mới đỏ trên gốc, xanh trên code mới; KHÔNG thuộc "## Bài thử cũ sửa"):
   thu_GIOVANG1 C24 · thu_TANGTAY1 N5d · thu_DIEMHESO2 A4 · thu_DIEMHESO3 A2 · thu_LOINHO1 B11 — PHIEN_BAN 67 (hợp đồng v67, P3 / C5);
   thu_KHCO2 D1a…D5b — mon[0].don_gia = giá gốc L (P3 v67). Trên cây đã vá cả 6 bài xanh (npm test -- --day-du: PASS 253 · FAIL 0).
