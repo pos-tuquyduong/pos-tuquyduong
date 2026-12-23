@@ -141,7 +141,7 @@ async function main() {
   const tinh = (body) => goi('POST', '/orders/tinh-thu', body);
   const ban = async (body) => {
     const t = await tinh(body);
-    const r = await goi('POST', '/orders', { ...body, payment_method: 'cash', cash_amount: t.total, cash_received: t.total });
+    const r = await goi('POST', '/orders', { ...body, payment_method: 'transfer', transfer_amount: t.total });   // CK: tổng lẻ không bị làm tròn tiền mặt
     return r.order?.id ? mot('SELECT * FROM pos_orders WHERE id = ?', [r.order.id]) : { loi: `${r.status} ${r.code || ''} ${r.error || ''}` };
   };
 
@@ -279,7 +279,7 @@ async function main() {
       const p = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don }, 'thu_st'));
       luc(chot, ngayChot);
       const c = p.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), 'tien_mat',
-        { khachDua: p.body.phien.tong, nguoi: 'thu_st' })) : {};
+        { khachDua: 50000, nguoi: 'thu_st' })) : {};   // khách đưa tờ 50.000 (đủ cả khi làm tròn tiền mặt lên)
       const o = c.body?.order?.id ? await mot('SELECT * FROM pos_orders WHERE id = ?', [c.body.order.id]) : null;
       return { p, c, o, tong: p.body?.phien?.tong };
     };
@@ -304,7 +304,7 @@ async function main() {
     const pE = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_phone: sE, customer_name: 'Khách ST E', items: [dong(B)] } }, 'thu_st'));
     luc('17:02');
     const dongPE = pE.body?.phien ? await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [pE.body.phien.id]) : null;
-    const haiLan = dongPE ? await Promise.all([1, 2].map(() => thu(() => giuCho.chotPhien({ ...dongPE }, 'tien_mat', { khachDua: dongPE.tong, nguoi: 'thu_st' })))) : [];
+    const haiLan = dongPE ? await Promise.all([1, 2].map(() => thu(() => giuCho.chotPhien({ ...dongPE }, 'tien_mat', { khachDua: 50000, nguoi: 'thu_st' })))) : [];
     const soDonE = Number((await mot('SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ?', [sE]))?.n);
     const ttE = dongPE ? (await mot('SELECT trang_thai FROM pos_phien_thanh_toan WHERE id = ?', [dongPE.id]))?.trang_thai : null;
     k('F5 hai người cùng bấm chốt một phiên sau khi hạng hết → đúng MỘT đơn 37.200, phiên da_thu', soDonE === 1 && ttE === 'da_thu'
