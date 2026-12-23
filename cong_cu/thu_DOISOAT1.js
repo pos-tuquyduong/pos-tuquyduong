@@ -232,7 +232,7 @@ async function main() {
     const goc = Object.keys(BAT_BIEN).sort();
     const chay = (r.bat_bien || []).filter((b) => /^I\d+$/.test(b.ten) && b.trang_thai !== 'bo').length;
     const bo = (r.bat_bien || []).filter((b) => b.trang_thai === 'bo').map((b) => b.ten + ':' + (b.ly_do ? 'có lý do' : 'THIẾU lý do'));
-    k('A1 danh sách = Object.keys(BAT_BIEN) (21 — VOUCHER-3 thêm I20, LAM-TRON-1 thêm I21, KENH-1b thêm I22); chạy 20, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 21 && chay === 20 && bo.join() === 'I7:có lý do',
+    k('A1 danh sách = Object.keys(BAT_BIEN) (22 — VOUCHER-3 thêm I20, LAM-TRON-1 thêm I21, KENH-1b thêm I22, CT-1b thêm I23); chạy 21, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 22 && chay === 21 && bo.join() === 'I7:có lý do',
       `${ten.length}/${goc.length} · chạy ${chay} · bỏ ${bo.join()}`);
     const truoc = await bam();
     ghi.bat = true; ghi.sql = []; ghi.dong = 0;
