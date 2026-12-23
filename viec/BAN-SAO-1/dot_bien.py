@@ -136,18 +136,21 @@ def chay_kb(tmp, dich):
 
 
 def doi_chung(dich):
+  # Hai lần phải ra CÙNG tập đỏ nền. Lệch (một bước chập chờn — Q5 QR hỏng 1 lần ở đối chứng 23.12, chạy riêng 3/3 sạch) → chạy lần 3,
+  # nhận khi lần 3 trùng một trong hai lần trước; vẫn lệch → DỪNG, không đoán.
   tap = []
-  for _ in range(2):
+  for _ in range(3):
     tmp, _l = ban_chep([])
     try:
       d, loi = chay_kb(tmp, dich)
     finally:
       shutil.rmtree(tmp, ignore_errors=True)
     if d is None: return None, f'đối chứng {dich} sập: {loi[0][:160]}'
-    tap.append(set(d))
-  if tap[0] != tap[1]:
-    return None, f'đối chứng {dich} hai lần KHÁC nhau: ' + ' | '.join(f'{a} {b[:80]}' for a, b in sorted(tap[0] ^ tap[1])[:3])
-  return tap[0], None
+    moi = set(d)
+    if moi in tap: return moi, None
+    tap.append(moi)
+    if len(tap) == 2: print(f'ĐỐI CHỨNG {dich}: hai lần đầu lệch — chạy lần 3: ' + ' | '.join(f'{a} {b[:80]}' for a, b in sorted(tap[0] ^ tap[1])[:3]))
+  return None, f'đối chứng {dich} ba lần đều KHÁC nhau: ' + ' | '.join(f'{a} {b[:80]}' for a, b in sorted(tap[0] ^ tap[1])[:3])
 
 
 def chay_mot(ten, thay, nhom, dich, mau, nen, id_mau=None):
