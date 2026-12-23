@@ -54,7 +54,8 @@ async function main() {
     && /Khách thấy: Quán tặng/.test(tk));
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
-  k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán (isAdmin), lưu khoá tang_tay_diem_toi_da', /\{isAdmin && \(\s*<div[^{}]*\{[^}]*\}\}>\s*<div>\s*<div[^>]*>Tặng tay tối đa/.test(st) && /tang_tay_diem_toi_da/.test(st));
+  // QUYEN-THEM-1 (chủ quán duyệt 23.12): ô "Tặng tay tối đa" = chủ quán HOẶC quản lý được trao qt_qua ("… trần tặng điểm") — hasPermission đúng cho chủ quán với mọi mã
+  k('T4 (N3d) Settings.jsx: ô "Tặng tay tối đa" chỉ chủ quán hoặc người được trao qt_qua, lưu khoá tang_tay_diem_toi_da', /\{hasPermission\('qt_qua'\) && \(\s*(?:\/\*[^*]*\*\/\s*)?<div[^{}]*\{[^}]*\}\}>\s*<div>\s*<div[^>]*>Tặng tay tối đa/.test(st) && /tang_tay_diem_toi_da/.test(st));
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
