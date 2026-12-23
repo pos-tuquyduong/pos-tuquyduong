@@ -253,3 +253,87 @@ DB-BILL-APP-DONG · DB-LAM-TRON · DB-LAM-TRON-CHI-QUAY · DB-APP-KHONG-RA-DON �
 Ghi chú: đối chứng 10 lại gặp Q5 hỏng một lần (lần thứ 2 trong khoảng 7 lần chạy kịch bản 10 trong bản chép; chạy thẳng 3/3 sạch) — lần 3 trùng lần 2
 nên nhận. Số cặp đỏ nền của 10 nay 16 (bản ghi trước 24) — CHƯA truy nguyên vì sao giảm (chạy thẳng `--chi 10_` ba lần: mỗi lần 5 dòng lệch, 0 bước hỏng,
 đều là lệch khop đã biết); phép BẮT chỉ cần hai lần đối chứng khớp nhau.
+
+Kiểm sau vòng sửa 1: `npm test -- --day-du` → `ĐẾM (không đoán):  PASS 252  ·  FAIL 0  ·  CẢNH BÁO 3`.
+
+## Soát vòng 2 (`/ra-soat`, agent độc lập, HEAD `fa8a0949`) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 1 đã sửa đúng phần lớn lỗi của vòng 1. `--so-voi` giờ được đọc trước khi dọn thư mục kết quả. Nhóm ca [K6] bắt được việc gỡ khoá ở cả tiến trình chính lẫn tiến trình con. `buocSo` không còn là mã chết. `soGio` đã xoá, `chuMk` đã sửa. Mình tự chạy `node cong_cu/thu_BANSAO1.js` → `BAN-SAO-1: 61 đạt · 0 hỏng`, và `chay.js --chi 17_` → `1 tình huống · 0 đỏ · 8 s · ĐẠT`.
+
+Còn MỘT chỗ NẶNG, nằm đúng ở lỗi 4 vừa sửa: phép W2 vẫn xanh oan được. Ngoài ra lỗi 9 (O3 vẫn khoá số in lúc mất mạng) và lỗi 5 (bằng chứng đỏ cho nhóm [T]/[S]) mới sửa được một phần, kèm vài lỗi nhẹ. Bản sửa 2 nhỏ.
+
+LỖI TÌM ĐƯỢC:
+1. NẶNG — K3, xanh oan ở phép canh của mục Soát bảo mật. `cong_cu/thu_BANSAO1.js:225-229` (W2/W2b). `khoiQuyen` lấy khối `permissions:` bằng `/^permissions:[ \t]*\n((?:[ \t]+.*\n?)*)/m`, nên khối dừng ở dòng trống đầu tiên. Bỏ chú thích (`:220`, `replace(/#.*$/gm,'')`) cũng biến một chú thích ở cột 0 thành dòng trống. Mình thử bằng node:
+   - `'permissions:\n  contents: read\n\n  actions: write\njobs:\n'` → `quyenDung` = true.
+   - `'permissions:\n  contents: read\n# x\n  actions: write\n…'` (sau khi bỏ chú thích) → true.
+   Như vậy mẫu nút có thêm quyền ghi vẫn qua W2. W2b chỉ thử biến thể không có dòng trống. Lỗi 4 của vòng 1 ("so BẰNG cả khối") vì vậy chưa kín. Sửa đơn giản: lấy khối tới dòng KHÔNG thụt lề đầu tiên, bỏ qua dòng trống; hoặc thêm phép "phần máy đọc không có `write`". Thêm ca W2b cho dòng trống và cho chú thích cột 0. Thêm đột biến `VS-NUT-QUYEN-SAU-DONG-TRONG`.
+2. NHẸ — K3/K1, lỗi 9 chưa sửa hết. `cong_cu/ban_sao/kich_ban/16_mat_mang.js:92` vẫn so tổng tuyệt đối `so_in === 1` sau lần in lại. Tổng này bằng (số in lúc mất mạng) + (phần tăng sau 5 giây) + 1, nên dòng 92 vẫn khoá "số in lúc mất mạng = 0". Đầu file (`:7`) lại ghi "Số lần máy chủ ghi LÚC mất mạng chỉ là quan sát … KHÔNG khoá ở đây". Dòng 89 đã đổi sang tương đối (`choIn(id, sauCho + 1)`), dòng 92 thì chưa. Nên so `soIn() - sauCho === 1`.
+3. NHẸ — K3, lỗi 5 mới sửa một phần. Ở `viec/BAN-SAO-1/bang_chung_do.txt:33,55,59`, nhóm [T] (17 ca T1–T9d) và [S] (S1–S6, S8) trên "gốc tối thiểu" chỉ đỏ bằng một dòng "nhóm … sập". Lý do: `tong_duyet.js`/`quay.js` là `module.exports = {}`, nên bài sập ngay ở hàm đầu và không ca nào chạy tới phép kiểm của nó. Mình đã đối chiếu bản chạy thật ở `/tmp/claude-0/s/771555978800/scratchpad/do_goc_khung.txt`. Đây vẫn là khuôn "bài đỏ thoát NGAY" (HOC-2b), chỉ ở cấp nhóm. Riêng S7 và S9 có đột biến. Mình xem nhanh các ca T thì đều so cụ thể, không thấy ca rỗng, nên không kết luận xanh oan. Trong `trang_thai.md`, bảng "Vòng sửa 1" dòng 5 ghi "27 ca đỏ, mọi nhóm" là nói quá: có 3 trong 27 dòng là dòng "nhóm sập", không phải ca.
+4. NHẸ — K5/K4. `cong_cu/ban_sao/chay.js:38,45` resolve `--ra`/`--so-voi` theo thư mục hiện tại. Dòng `:49` tự gọi lại với `cwd: GOC` và argv thô, nên tiến trình trong resolve lại theo gốc kho. Mình đã tái hiện: đứng ở scratchpad chạy `node …/chay.js --chi khong_co --ra ra_tuongdoi --so-voi moc_tuongdoi.json` (tệp có thật trong scratchpad) → `TỪ CHỐI — --so-voi /home/user/pos-tuquyduong/moc_tuongdoi.json: không đọc được (ENOENT)`. Tức là từ chối oan. Cũng vì thế, `--ra` tương đối sẽ tạo thư mục NGAY TRONG kho (đọc từ code; mình không chạy để khỏi ghi vào kho). Phần `--ra` có từ trước vòng sửa, nhưng phép kiểm mới thừa hưởng nó. Cách dùng có ghi trong tài liệu (đứng ở gốc kho, `HUONG_DAN.md:15`) và nút GitHub thì không bị. Sửa: truyền đường dẫn đã resolve xuống tiến trình con.
+5. NHẸ — K3, khoá cho `buocSo` chưa đủ. `dung.js:48-53` được dùng ở `quay.js:70-95`, `14_gio_vang_giua_chung.js:59-69` và `18_app_qua_cua_kh.js:114-121`. Chỉ đường của quay.js có đột biến chạy tới nhánh "bước hỏng mà vẫn so": `DB-LAM-TRON-CHI-QUAY` (`dot_bien.py:56`). Nhánh hỏng của 14 và 18 không có ca nào chạy tới. Riêng 18, `chayMot` (`khop/chay.js:61-114`) gần như luôn trả `hong` chứ không ném, nên nhánh đó hầu như không bao giờ chạy. Câu chú thích `dot_bien.py:55` "Đột biến đưa đúng đường cũ trở lại" không chính xác: đột biến này không đưa lại mã cũ, nó chỉ dẫn vào nhánh hỏng.
+6. NHẸ — K4, số đọc trong bước vẫn bị bỏ khi bước đó hỏng. Grep ra 9 bước đọc số trên màn ngay trong thân bước; chỉ 3 bước đã chuyển sang `buocSo`. Còn lại 6: `quay.js:31-42` (giỏ), `:43-69` (màn thu tiền), `14:44-51`, `16:42-48`, `16:70-76`, `18:125-136`. Hậu quả chỉ là mất dòng số để chẩn đoán; bước vẫn đỏ nên không xanh oan.
+7. NHẸ — K1. `chay.js:65` ghi chú `HAN_CON_PHUT` "không treo cả lệnh tới hạn 60 phút của nút GitHub". Nhưng hạn tính cho TỪNG tiến trình con: khop chạy song song tới 30 phút, rồi tự thử chạy sau đó tới 30 phút nữa, cộng `npm ci` + cài trình duyệt, có thể vượt `timeout-minutes: 60` (`tong_duyet.yml:23`). Phần kịch bản chạy trong tiến trình chính cũng không có hạn tổng.
+8. NHẸ — K1. `bang_chung_do.txt:39` chép tên ca A5 là "không nhắc tệp bí mật / dotenv …", trong khi tên thật từ trước tới nay là "không nhắc .env / dotenv / địa chỉ Turso" (`git show 6cd7edf0:cong_cu/thu_BANSAO1.js:169`, HEAD `:170`). Bằng chứng không phải nguyên văn đầu ra mà không ghi chú điều đó.
+
+NGHI NGỜ:
+- N1 trên HEAD: kể từ `c888c84a` không có bản ghi nào chạy trọn `--nhanh`. Đối chứng của dot_bien chỉ chạy lại 10, 11, 17+tự thử, 18 và một ngày trên `ab8e129f`; mình đã kiểm `git diff ab8e129f HEAD` chỉ đổi `trang_thai.md`. Các kịch bản 12, 13, 15 (dùng `banDon` → `buocSo`), 14 và 16 (đã sửa trong vòng sửa 1) cùng phần khớp đơn cố định chưa có lần chạy nào sau khi sửa. Mình chỉ được phép chạy `--chi 17_` nên chưa tự kiểm.
+- Không có phép nào nối `--so-voi` hợp lệ vào trang: dòng `chay.js:159` (`if (MOC) T.soVoi`) không có ca. A8 dừng ở "không có tình huống nào khớp"; T3 chỉ thử hàm `soVoi` riêng lẻ.
+- Nếu ai gỡ riêng `'--require', KHOA` ở `chay.js:49` mà vẫn giữ lệnh tự gọi lại, tiến trình sẽ tự sinh lại không dừng (không có chốt chặn). Mã hiện tại không lỗi; đây chỉ là rủi ro khi có người sửa.
+- Mốc đi qua liên kết tắt (symlink) trỏ vào `--ra` sẽ lọt phép từ chối (`chay.js:41` dùng `path.resolve`, không `realpath`). Vô hại vì mốc đã được đọc vào bộ nhớ trước; chỉ tệp cũ bị xoá.
+
+Các lỗi vòng 1 đã sửa đúng (đọc code thật):
+- Lỗi 1: `chay.js:39-45` đọc và kiểm mốc ngay sau khi đọc đối số, trước `datThuMucBaoCao` (`:134`). A6/A7/A8 ở `thu_BANSAO1.js:174-190` xanh; tên neo đột biến khớp đúng 1 lần.
+- Lỗi 2: [K6] ở `thu_BANSAO1.js:196-214`. Lớp dò nạp qua NODE_OPTIONS, được truyền xuống vì `con()` dùng `MOI_TRUONG_GOC`, một bản chụp `process.env` (`chay.js:54,70`). Mọi tiến trình con đều đi qua cùng một hàm `con()` (`:138,139,141,151`). Tiến trình con thứ cấp của gia_lap (`gia_lap/chay.js:114`) chỉ sinh khi gia_lap chạy làm chính; khop nạp nó bằng `.main()` ngay trong tiến trình (`khop/chay.js:49`). Không thấy lỗ nào ở tiến trình vỏ hay ở tiến trình con khác.
+- Lỗi 3: mã chết cũ đã hết; grep `soDonMan` chỉ còn 2 chỗ gọi, cả hai trong `buocSo`. Phần còn lại xem lỗi 5 và 6 ở trên.
+- Lỗi 4: xem lỗi 1 ở trên — còn lỗ.
+- Lỗi 6–8: đã sửa (grep `soGio` = 0; chú thích `quay.js:115-116` đúng; `11_man_khach.js:24` trả undefined).
+- Lỗi 9: sửa một phần (xem lỗi 2 ở trên).
+- Lỗi 10: `14:52` đã thành `mong(ttMo, null)`.
+- Lỗi 11: đã ghi Phát hiện.
+- Lỗi 12: `HUONG_DAN.md:21-22,25-26,35-37,75` khớp code (`tong_duyet.js:19-27`).
+- Lỗi 13: `chay.js:65-77` có hạn cho từng tiến trình con, `:173` dừng các con khi SẬP. Phần ghi chú "không treo tới 60 phút" thì xem lỗi 7.
+
+Soát theo thứ tự:
+1. K3: bài thử đỏ trên gốc là thật (`do_goc_khung.txt`): 24 ca đỏ thật + 3 dòng nhóm sập. Ca xanh trên gốc tối thiểu gồm K4/K4b, A5, W3 (ca "phải KHÔNG") và W2b (tự kiểm phép W2, không đụng code của việc). Không có ca xanh nào khác ngoài nhóm này. Bài kiểm sự VẮNG MẶT của mẫu nguy hiểm thông qua hành vi: nghe 0.0.0.0, nối ra ngoài, tiến trình chạy thiếu khoá — chứ không chỉ dò marker. Lỗ còn lại: lỗi 1 và 3 ở trên.
+2. K4: buocSo xem lỗi 6. Grep mẫu đọc hỏng thành 0 (`Number(... || '')`): 0 chỗ còn lại; `11:74` cho ra NaN chứ không phải 0.
+3. K5: các luồng hợp lệ qua phép `--so-voi`:
+   - mốc tuyệt đối nằm ngoài `--ra`: qua (A8);
+   - không có `--so-voi`: không đổi;
+   - nút GitHub (không có `--so-voi`, `--ra tong_duyet` tính từ gốc kho): qua;
+   - mốc nằm trong `--ra` mặc định: bị từ chối CÓ CHỦ Ý, có ghi trong HUONG_DAN;
+   - đường tương đối khi đứng ngoài gốc kho: từ chối OAN (lỗi 4);
+   - mốc là thư mục: từ chối (EISDIR), đúng.
+4. K1: lỗi 7, lỗi 8, `dot_bien.py:55`, câu "27 ca đỏ, mọi nhóm" trong trang_thai, và ghi chú `16:7`.
+5. Đường tiền: số "mong" đều lấy từ trọng tài, không từ máy chủ — `quay.js:26` → `dung.js:33-39` (`tinhDon`); `14:37-38,52`; `18:137` (`r.tong_giu` = `tt.tong`, `khop/chay.js:100`); 16 là hằng số. Vòng sửa không đổi nguồn số mong.
+6. P1: `git diff --name-only bc43ad4f HEAD -- server client tu_chay cong_cu/khop cong_cu/gia_lap package.json .github` → RỖNG; cây làm việc sạch.
+7. Nghiệm thu: xem dòng NGHIỆM THU bên dưới.
+8. Đơn giản: mốc đã được đọc vào bộ nhớ trước khi dọn, nên phép từ chối "mốc trong `--ra`" không còn cần thiết. Bỏ nó đi thì chủ quán khỏi phải chép tệp ra chỗ khác, và lỗ liên kết tắt cũng hết. Khối W2 cũng nên viết đơn giản hơn (lỗi 1).
+
+NGHIỆM THU:    5/6 mục có bằng chứng · mục thiếu: N2 (nút GitHub chạy thật).
+- N1 có số đo 269 s ở bản trước vòng sửa; trên HEAD thiếu một lần chạy trọn (xem NGHI NGỜ).
+- N2: W1–W6 xanh nhưng W2 có lỗ; chạy thật thì máy không làm được (Q2=A). Phần ghi của chính `trang_thai.md` chưa có dòng CHƯA KIỂM cho nút; chỉ có ở `ke_hoach.md:140` và trong đoạn trích báo cáo soát vòng 1. Đây là "chưa tới bước" (báo cáo 7 mục viết sau), không tính là lỗi code.
+- N3: `tong_duyet.js:19-27` + T1/T1b xanh.
+- N4: 17/17 BẮT do máy ghi trên `ab8e129f` (cùng code với HEAD); mình không chạy lại.
+- N5: diff rỗng (mình đã kiểm).
+- N6: A1/A2/A5 xanh (mình đã chạy).
+- Ngoài N1–N6: N6b (K1–K6 xanh) và N7 (269/290 s, đo ở bản trước vòng sửa).
+- Báo cáo 7 mục, `npm test -- --day-du` và `node tu_chay/cong.js chay`: chưa tới bước.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `dot_bien.py`, `--nhanh`/`--day-du` trọn, `npm test`, `cong.js chay`.
+- Không chạy kịch bản 12–16 trên HEAD.
+- Không dựng lại "gốc tối thiểu"; chỉ đọc bản ghi có sẵn trong scratchpad.
+- Không chạy được nút GitHub thật; không đối chiếu mã ghim của các action.
+- Không rà các nhánh `viec/*` song song.
+- Lần chạy của mình để lại `/tmp/claude-0/s/771555978800/scratchpad/v2_17/` và `/tmp/claude-0/s/771555978800/scratchpad/moc_tuongdoi.json`, đều ngoài kho.
+
+BÀI HỌC:
+- KHOÁ: phép đọc khối YAML theo thụt lề phải bỏ qua dòng trống và chú thích ở cột 0, kèm ca thử cho cả hai. Hoặc khoá bằng phép "không có `write` trong phần máy đọc".
+- NGUYÊN TẮC (K3): "gốc tối thiểu" phải có hàm GIẢ trả rỗng, không phải `module.exports = {}`. Nhóm sập ở hàm đầu vẫn là "bài đỏ thoát NGAY", chỉ ở cấp nhóm.
+- NGUYÊN TẮC (K4/K5): tiến trình tự gọi lại với `cwd` khác phải nhận đường dẫn đã resolve, không nhận argv thô.
+- NGUYÊN TẮC (K3/K4): khi gỡ khoá một số ở một ca, grep mọi ca khác có so tuyệt đối suy ra chính số đó (`16:92`).
+
+Ghi chú: không dùng bộ nhớ (memory trống). Không sửa tệp nào trong kho, không commit.
+```
