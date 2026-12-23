@@ -674,6 +674,10 @@ async function main() {
     const bk = doc('server', 'routes', 'backup.js').replace(/\/\/.*$/gm, '');   // bỏ chú thích: dòng bị comment đi không được tính là có
     const dsBk = (bk.match(/const BACKUP_TABLES = \[[\s\S]*?\];/) || [''])[0], dsKkp = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[[\s\S]*?\];/) || [''])[0];
     k('L1 backup.js: pos_don_ct trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC', dsBk.includes("'pos_don_ct'") && dsKkp.includes("'pos_don_ct'"));
+    const dsBo = (bk.match(/const LUON_BO_SO_TIEN = \[[\s\S]*?\];/) || [null])[0];
+    k('L2 (M2) chế độ sổ tiền (máy trống) chép pos_don_ct: có trong BANG_KHONG_KHOI_PHUC, KHÔNG trong LUON_BO_SO_TIEN (BANG_TIEN_CHEP = danh sách trừ danh sách bỏ)',
+      dsKkp.includes("'pos_don_ct'") && dsBo !== null && !dsBo.includes("'pos_don_ct'") && /const BANG_TIEN_CHEP = BANG_KHONG_KHOI_PHUC\.filter\(\(b\) => !LUON_BO_SO_TIEN\.includes\(b\)\);/.test(bk),
+      String(dsBo).slice(0, 200));
     const dt = require(path.join(MAY_CHU, 'utils', 'donThu.js'));
     k('L5 (K4 — đường song song: dọn đơn thử) donThu: pos_don_ct trong THU_TU_XOA (đi theo đơn), KHÔNG ở BANG_KHONG_DON',
       (dt.THU_TU_XOA || []).includes('pos_don_ct') && !(dt.BANG_KHONG_DON || []).includes('pos_don_ct'), J(dt.THU_TU_XOA));
