@@ -18,11 +18,13 @@
 
 ## Bước 3–6 · kế hoạch, bài thử, sửa, kiểm
 - Kế hoạch `ke_hoach.md` (phương án A portal + tờ in riêng, có soát kế hoạch bằng agent chỉ đọc — kết quả ghi cuối file kế hoạch).
+- Chủ quán chốt thêm 23.12 21:10 (commit `cea56a90` sửa phiếu việc trên nhánh mây, thấy khi push): thiết kế cho A5, BỎ ghép hai liên một tờ A4.
+  Đã làm: bài V9, C4 đổi trước (đỏ trên code cũ 37 · 2), rồi bỏ lớp `doi` + luật CSS ghép; A4 mỗi liên một tờ, chữ 12,5pt, cao 262 mm.
 - Bài thử mới `cong_cu/thu_KHOIN2.js` (39 ca: máy chủ thật S · vẽ thật bằng React V · nguồn C) — đỏ trên gốc 8 đạt · 31 hỏng, xanh 39/39 (`bang_chung_do.txt`).
 - Bài cũ sửa theo LUAT §6.8: `thu_KHOIN1.js` (ca B, D4) · `thu_GIAODIEN4b.js` (A4b) — đỏ trên gốc, xanh trên code vá.
 - Kiểm mắt bằng Chromium thật (kịch bản nháp, dữ liệu giả, in PDF `preferCSSPageSize`):
   - PN A5 2 liên → 2 tờ, mỗi tờ một liên: đầu phiếu · LIÊN 1 · GIAO / LIÊN 2 · LƯU · IN LẠI · LẦN 2 · bảng Đơn giá / Thành tiền / Tổng · ô ký có tên dưới đáy.
-  - PN A4 2 liên → 1 tờ, hai nửa, đường cắt nét đứt giữa. PN A4 1 liên → 1 tờ. PX A5 1 liên → 1 tờ (A, B, C, ô ký).
+  - PN A4 2 liên → (bản đầu: 1 tờ hai nửa có đường cắt; sau chủ quán chốt 23.12 bỏ ghép) 2 tờ, mỗi liên giãn cả tờ A4, ô ký dưới đáy. PN A4 1 liên → 1 tờ. PX A5 1 liên → 1 tờ (A, B, C, ô ký).
   - Phiếu 40 dòng A5 → đầu bảng lặp mỗi tờ, không dòng nào bị cắt, Tổng ở dòng cuối.
   - Lần dựng đầu phát hiện tờ PHÍ GIẤY: `overflow-wrap: anywhere` ở gốc tờ in cho trình duyệt bóp cột hẹp tới từng chữ — "Lô 2", "22/06/2027", số "10",
     tiêu đề "Thực ra" gãy dòng, mỗi dòng cao gấp đôi; phiếu 40 dòng 4 tờ, PX lấn sang tờ 2. Sửa: gốc `break-word`, ô lô / hạn `.n` một dòng, cột tên `th.t`
@@ -41,9 +43,9 @@
 | Nhãn liên | BV-14-bo-nhan-lien · VS-15-nhan-lien-ca-khi-1-lien |
 | IN LẠI · LẦN n | VS-16-in-lai-tu-lan-1 |
 | Ô ký có tên | BV-17-mat-ten-o-ky · VS-18-o-ky-PN-dung-bo-chung · VS-19-ten-chu-null |
-| Khổ A5 / A4 / hai liên một tờ | VS-20-doi-ca-khi-A5 |
+| Khổ A5 / A4 — mỗi liên một tờ, không ghép | VS-20-ghep-hai-lien-A4-tro-lai |
 | In qua portal, ẩn phần khác | BV-21-bo-an-phan-khac-khi-in · VS-22-to-in-luon-ve-tren-man |
-| CSS lặp đầu bảng / đường cắt A4 | BV-23-bo-lap-dau-bang · BV-24-bo-duong-cat-A4 |
+| CSS lặp đầu bảng / A4 giãn cả tờ | BV-23-bo-lap-dau-bang · BV-24-A4-khong-gian-ca-to |
 | PX bảng con định lượng | VS-25-px-mat-bang-con |
 | Tờ gọn (không bóp cột, lô / hạn một dòng, cột tên nhận chỗ thừa) | VS-26-goc-tro-lai-anywhere · BV-27-bo-mot-dong-o-lo-han · BV-28-cot-ten-mon-px-khong-nhan-cho-thua |
 
@@ -56,3 +58,10 @@
   giấy). Lệch tối đa vài đồng giữa hai loại phiếu — chỉ ghi lại, không đổi DH.
 - Kho mây mở nông (shallow): `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1` đỏ vì thiếu commit `cbbb809` trong lịch sử; `git fetch -q --unshallow origin viec/KHO-IN-2`
   xong thì cả ba xanh khi chạy riêng (100 / 40 / 90 đạt). Không phải lỗi mã.
+
+## Câu hỏi
+- **Chưa push được — cần chủ quán (hoặc chat soát) gộp.** Nhánh mây `origin/viec/KHO-IN-2` có commit `cea56a90` (chủ quán chốt thêm vào phiếu việc, 23.12 21:10)
+  mà máy chưa có; máy có các commit việc chưa push. `git push -u origin viec/KHO-IN-2` bị GitHub từ chối (không tiến thẳng được); `git rebase` bị người gác chặn
+  ([GIT-LENH] "gộp là việc của chủ quán"), `git merge` cấm. Máy KHÔNG lách (không cherry-pick, không đẩy nhánh khác). Nội dung chốt thêm ĐÃ làm theo (mục Bước 3–6).
+  Đề xuất: chủ quán cho phép một lần `git pull --no-rebase origin viec/KHO-IN-2` (commit kia chỉ thêm 4 dòng cuối phiếu việc, máy không sửa file đó — không xung đột),
+  hoặc chat soát kéo nhánh máy về rồi ghép.

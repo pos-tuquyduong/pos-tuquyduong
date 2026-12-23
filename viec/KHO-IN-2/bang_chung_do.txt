@@ -15,7 +15,7 @@ Bản gốc dựng ở thư mục nháp: chép server/ + client/src/ + cong_cu/ 
   ✗ V3 PN (chủ / quản lý): thêm cột Đơn giá · Thành tiền … · ✗ V3b PN của quản lý có dòng thiếu giá …
   ✗ V5 PN của NHÂN VIÊN (máy chủ gỡ giá): không cột giá, không số tiền — vẫn in bảng lượng
   ✗ V6 · V6b · V6c · V6d ô ký (tên in sẵn)
-  ✗ V7 · V7b · V7c nhãn liên · ✗ V8 IN LẠI · LẦN n · ✗ V9 khổ · ✗ V10 khối thông tin · ✗ V11 In thử
+  ✗ V7 · V7b · V7c nhãn liên · ✗ V8 IN LẠI · LẦN n · ✗ V9 khổ (mỗi liên một tờ ở mọi khổ) · ✗ V10 khối thông tin · ✗ V11 In thử
   ✗ C1 portal lúc in · ✗ C2 ẩn phần khác khi in · ✗ C3 CSS thead lặp / dòng không cắt · ✗ C4 CSS liên / đường cắt A4
   ✗ C7 tờ gọn: gốc không overflow-wrap anywhere; ô lô / hạn một dòng (.n nowrap); cột tên nhận chỗ thừa (th.t width 100%) ở mọi bảng  — 0 th.t ở PX
 SỐ CA: 39
@@ -23,6 +23,8 @@ SỐ CA: 39
 (8 ca đạt trên gốc là ca K5 "phải KHÔNG đổi": S0, S4, S4b, S5, S5b, V4, C5, C6.)
 Ghi chú: lần chạy đầu (commit 3465662) bài đánh số cột phiếu nhận / kiểm kê lệch một ô (V2b, V2d, V3 đỏ cả trên code vá) — sửa bài ở 89e20f5, chạy lại trên gốc: kết quả trên.
 Thêm C7 (41cd5c48, sửa soi đúng luật .kho-to-in ở 59868510) sau khi dựng tờ in bằng Chromium: chạy lại bài trên gốc → 8 đạt · 31 hỏng (C7 đỏ), trên code vá 39 đạt · 0 hỏng.
+Đổi V9, C4 theo chủ quán chốt 23.12 21:10 (phiếu việc, commit cea56a90 trên nhánh mây: thiết kế cho A5, bỏ ghép hai liên một tờ A4) ở d5dc0bfb:
+  trên code trước khi đổi (346e814c) → 37 đạt · 2 hỏng (✗ V9 "kho-to-in a4 doi" · ✗ C4); trên gốc → 8 đạt · 31 hỏng; trên code mới (5b21207f) → 39 đạt · 0 hỏng.
 
 ═══ Bài cũ SỬA theo LUAT §6.8 (hành vi chủ quán duyệt đổi) — bản mới đỏ trên gốc ═══
 node cong_cu/thu_KHOIN1.js --goc <bản gốc>
