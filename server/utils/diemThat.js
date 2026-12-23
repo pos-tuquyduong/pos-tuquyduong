@@ -1,3 +1,4 @@
+const { tienDong } = require('./giaHang');   // SUA-TIEN-1: tiền một dòng — MỘT hàm cho điểm, hoàn, đền
 /**
  * Điểm thưởng tính trên tiền khách trả cho đơn: tiền mặt + chuyển khoản + trừ tài khoản (tài khoản khách / tài khoản mẹ — CẢ hai ngăn tiền nạp
  * và thưởng nạp), KHÔNG tính phí giao. NAP-1 (chủ quán 01.11) đổi luật DIEM-THAT-1 24.10: phần trả bằng tài khoản nay CÓ điểm như tiền mặt
@@ -60,7 +61,7 @@ const tienMoiDiem = (cd) => {
  * (tienHoanTinhDiem) và làm tròn LÊN (diemTruKhiHoan) nên hoàn hết vẫn trừ đủ.
  */
 const tienHangDiem = (dongDon, tienHang, giamMonThuong = false) => {
-  const gia = dongDon.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
+  const gia = dongDon.map(tienDong);
   const du = dongDon.map((d) => giamMonThuong && Number(d.product_id) < 0);   // dòng không nhận giảm → đủ giá
   const cong = (trongSo) => gia.reduce((t, g, i) => t + g * Number(trongSo(i)), 0);   // trongSo(i): 0 / 1 hoặc hệ số dòng
   // DIEM-HESO-3: trọng số ×2 (hệ số bậc nửa → số nguyên) — bat2 / batDu2 là số nguyên đồng; phép nhân–chia cuối qua nhanChia (số nguyên lớn), làm tròn xuống MỘT lần
@@ -126,7 +127,7 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
     FROM pos_order_items WHERE order_id = ?`, [d.id]);
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
   // dòng đó. Mã không topping (mọi đơn cũ): mọi dòng cùng mã một cờ → phần tắt = cả hoặc không, y như trước.
-  const gia = (x) => Number(x.flash_unit_price || x.tier_unit_price || x.unit_price || 0) * Number(x.quantity);
+  const gia = tienDong;
   const theoMa = new Map();   // mã → { tat, tong, coTat, them } — them: phần nhân thêm của dòng bật (giá × (hệ số − 1), DIEM-HESO-2)
   for (const ly of dong.filter((x) => x.dong_cha_id == null)) {
     const m = theoMa.get(ly.product_code) || { tat: 0, tong: 0, coTat: false, them: 0 };
