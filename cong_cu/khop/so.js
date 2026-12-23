@@ -28,14 +28,18 @@ const TEN = {
   so_don_tat: 'Báo cáo: tổng số đơn', so_don_huy: 'Báo cáo: số đơn huỷ', kha_dung_doi: 'Ví khả dụng đổi', qua_doi: 'Quà chào mừng trong ví đổi',
   thuong_doi: 'Ví thưởng đổi', giu_doi: 'Ví đang giữ đổi', chi_vi_doi: 'Ví: tổng chi đổi', nap_doi: 'Ví: tổng nạp đổi', hoan_tm: 'Hoàn tiền mặt', hoan_ck: 'Hoàn chuyển khoản',
 };
-/** Điều kiện "k?x" ngoài tên đại lượng: co_kh = đơn có tài khoản khách (mong 1 / 0). */
+/** Điều kiện "k?x" ngoài tên đại lượng (mong 1 / 0): co_kh = đơn có tài khoản khách · tra_tm / tra_ck = cách trả bộ kiểm tự chọn ở quầy là tiền mặt / trả
+ *  tài khoản, hay chuyển khoản (tay / QR) — vắng (đơn App, thao tác sau bán) thì cả hai 0. */
 const DK = ['co_kh', 'tra_tm', 'tra_ck'];
+/** MỘT chỗ cho "cách trả nào là tiền mặt" (màn cảm ơn ghi số tiền là tiền mặt thu) — danh_sach_trang.js và doc_noi.js gọi lại, không viết lại. */
+const CACH_TM = ['tien_mat', 'tai_khoan'];
+const laTraTm = (cach) => CACH_TM.includes(cach);
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
 const DIEM = ['diem', 'diem_doi', 'diem_ma', 'diem_truoc', 'diem_co', 'diem_doi_qua', 'diem_dong', 'diem_ghi_no'], DEM = ['so_don', 'so_don_xong', 'so_don_tat', 'so_don_huy', 'co_ma', 'ma_gia_tri', 'he_so_ma'];
 const donVi = (k, n) => (DIEM.includes(k) ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : DEM.includes(k) ? String(n) : dd(n));
 
 /** Số mong đợi của từng đại lượng, suy từ kết quả trọng tài (tinhDon). ngu = đầu vào bộ kiểm TỰ có trước đơn (không hỏi máy chủ sau đơn):
- *  { co_kh, vi, diem, qua, kha_dung (ảnh chụp trước đơn), ma_giam (mã bộ kiểm tự cài) } — vắng thì như KHOP-TIEN-1. */
+ *  { co_kh, vi, diem, qua, kha_dung (ảnh chụp trước đơn), ma_giam (mã bộ kiểm tự cài), cach_man (cách trả bộ kiểm tự chọn ở quầy) } — vắng thì như KHOP-TIEN-1. */
 function mong(tt, giao, ngu = {}) {
   const m = { ...tt };
   m.thanh_toan = tt.tong + tt.lam_tron;
@@ -49,9 +53,8 @@ function mong(tt, giao, ngu = {}) {
   m.tien_thua = tt.tien_le === 'cho' ? tt.lam_tron : 0;   // vãng lai tròn lên — chờ nhận bằng mã bill
   // KHOP-TIEN-2a
   m.co_kh = ngu.co_kh ? 1 : 0;
-  m.tra_tm = ngu.cach_man === 'tien_mat' || ngu.cach_man === 'tai_khoan' ? 1 : 0;   // cách trả bộ kiểm tự chọn ở quầy (màn cảm ơn)
+  m.tra_tm = laTraTm(ngu.cach_man) ? 1 : 0;   // cách trả bộ kiểm tự chọn ở quầy (màn cảm ơn)
   m.tra_ck = ngu.cach_man && !m.tra_tm ? 1 : 0;
-  m.he_so_ma = HE_SO_MA_BILL;   // hệ số mã bill bộ kiểm tự cài (dung.js) — khách nhập lần đầu
   if (ngu.co_kh === false) m.diem = 0;   // vãng lai: không tài khoản nào được cộng (giỏ quầy diem_du_kien = 0 khi không SĐT)
   if (ngu.co_kh === true) m.diem_ma = 0;   // có tài khoản: không in ô mã nhận điểm
   Object.assign(m, { giam_tong_cu: m.giam_tong, giam_voucher_dong: tt.giam_voucher, giam_dot_dong: tt.giam_dot, giam_ship_dong: tt.giam_ship,
@@ -141,4 +144,4 @@ const dongTong = (soDon, phep, soHong, giay) => `Khớp tiền: ${soDon} đơn �
 /** Đại lượng của một dòng lệch ("✗ D07 quầy · Tổng phải trả · …" → "Tổng phải trả") — rút gọn giữ ĐÚNG loại lệch, không trôi sang lệch khác. */
 const daiLuong = (dong) => String(dong).split(' · ')[1] || '';
 
-module.exports = { soDon, soMong, soKhaiBao, mong, canCo, TEN, DK, donVi, dongTong, daiLuong, MA_CHAN, chanDung };
+module.exports = { soDon, soMong, soKhaiBao, mong, canCo, TEN, DK, CACH_TM, laTraTm, donVi, dongTong, daiLuong, MA_CHAN, chanDung };
