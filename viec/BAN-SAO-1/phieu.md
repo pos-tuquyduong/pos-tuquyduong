@@ -42,6 +42,7 @@ so mọi con số với trọng tài của KHOP-TIEN-1, cuối cùng ra MỘT tr
 - viec/BAN-SAO-1/**, cong_cu/ban_sao/**, cong_cu/thu_BANSAO1.js
 - .github/workflows/tong_duyet.yml (FILE MỚI, chỉ workflow_dispatch — chủ quán đồng ý "BS 1A"; không sửa `cong.yml`, không sửa `tu_chay/`)
 - package.json (CHỈ thêm devDependency Playwright nếu kho chưa có — ghi lý do; không thư viện khác)
+- cong_cu/tu_thu/chay.js
 
 ## Ngân sách
 Kế hoạch tự ước lượng; đề xuất chia đợt nếu > ~2.000 dòng (vd BAN-SAO-1a dựng + kịch bản quầy, 1b App + một ngày bán + nút GitHub).
@@ -64,3 +65,14 @@ có — workflow mới không có secret, chỉ `workflow_dispatch`, quyền `co
 - **Q7:** đã chép 2 tài liệu Project vào `viec/BAN-SAO-1/tai_lieu/` (KET_QUA_THU_BAN_SAO_21122026.md, DANH_SACH_THU_TAY_20122026.md).
 - **Q1 (b):** App KH đọc địa chỉ POS từ biến `VITE_POS_API` (`src/api.js:114` của kho App KH, chat đọc bản sao chỉ-đọc 23.12). Kho App KH công khai hay riêng:
   chờ chủ quán. Q1–Q6 còn lại chờ chủ quán duyệt (chat đã tóm tắt).
+
+## Chủ quán duyệt kế hoạch — 23.12.2026
+Nguyên văn 13:07: "Bạn tư vấn xem kho BS nên để thế nào? Và tự vào github kiểm tra thông tin cho tôi … Còn lại đồng ý hết".
+- **Q1:** chat kiểm 23.12 — kho `tuquyduong/app-kh` là kho **CÔNG KHAI** (máy proxy đọc ẩn danh được; chat đã clone chỉ-đọc), địa chỉ POS = biến `VITE_POS_API`
+  (`src/api.js:114`). Chat soát nhanh: không thấy khoá / mật khẩu trong kho. → 1b build App thật từ kho công khai, không cần khoá; nút GitHub build được App.
+  (Kho chỉ đọc được qua `git clone https://github.com/tuquyduong/app-kh` — nếu người gác của phiên chặn, ghi rõ lệnh bị chặn, chat mở.)
+- **Q2:** A — máy viết sẵn `cong_cu/ban_sao/tong_duyet.yml`; sau khi gộp chat hướng dẫn chủ quán dán lên GitHub (chủ quán chỉ có điện thoại — HUONG_DAN ghi cả cách
+  làm bằng trình duyệt điện thoại, không dùng app GitHub).
+- **Q3–Q6:** đồng ý như đề xuất (Q4: thêm `cong_cu/tu_thu/chay.js` vào Phạm vi — đúng một dòng export `taoBo`).
+- **Q5:** phiếu này = **BAN-SAO-1a**; 1b chat soạn phiếu riêng sau khi 1a gộp.
+- Máy làm tiếp ngay.
