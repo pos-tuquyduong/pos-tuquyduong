@@ -58,6 +58,9 @@ def ban_chep(thay):
   for d in ('server', 'cong_cu'):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'dist'), os.path.join(tmp, 'client', 'dist'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))   # khop đọc client/src/utils/hoaDon.js (tờ in quầy)
+  shutil.copy(os.path.join(GOC, 'client', 'package.json'), os.path.join(tmp, 'client', 'package.json'))   # ES module cho hoaDon.js
+  os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   shutil.copy(os.path.join(GOC, 'package.json'), os.path.join(tmp, 'package.json'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.makedirs(os.path.join(tmp, 'tu_chay'))
@@ -79,8 +82,10 @@ def cap_so(dong):
   return {dong} if len(p) < 3 else {f'{p[0]} · {p[1]} · {x}' for x in p[2:]}
 
 
-def dong_do(kq):
-  """ket_qua.json → {(tình huống, cặp): dòng}. Bước hỏng (không dòng ✗) cũng là dòng đỏ: "BƯỚC HỎNG <tên bước> · <lý do>"."""
+def dong_do(kq, tmp):
+  """ket_qua.json → {(tình huống, cặp): dòng}. Bước hỏng (không dòng ✗) cũng là dòng đỏ: "BƯỚC HỎNG <tên bước> · <lý do>".
+  Đường dẫn bản chép (mỗi lần một tên) thay bằng <TMP> để hai lần chạy so được."""
+  kq = json.loads(json.dumps(kq).replace(json.dumps(tmp)[1:-1], '<TMP>'))
   ra = {}
   for m in kq.get('muc', []):
     for b in m.get('buoc', []):
@@ -98,7 +103,7 @@ def chay_kb(tmp, dich):
   p = os.path.join(ra, 'ket_qua.json')
   if not os.path.exists(p):
     return None, ((r.stdout or '') + (r.stderr or '')).strip().splitlines()[-1:] or ['']
-  return dong_do(json.load(open(p, encoding='utf-8'))), None
+  return dong_do(json.load(open(p, encoding='utf-8')), tmp), None
 
 
 def doi_chung(dich):
