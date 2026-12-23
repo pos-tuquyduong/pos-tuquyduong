@@ -817,6 +817,26 @@ const KICH_BAN = [
     const den = await c.baoHong(d.id, { product_code: 'MON_KHONG_SX', quantity: 1, action: 'refund', refund_amount: 5000 });
     c.mong('đền 5.000 trên món ×2,5 → 200', den.status === 200, c.ma(den));
   } },
+  { ten: 'CT-1b: đơn chương trình ở quầy — miễn 1 món + 50 %, hết lượt theo SĐT, huỷ trả lượt (bất biến I20 · I23 chạy trên đơn này)', chay: async (c) => {
+    const S = sdtMoi();
+    const t = await c.goi('chu', 'POST', '/chuong-trinh', { ten: 'KB35 học sinh giỏi', loai: 'hoc_sinh_gioi', mien_so_mon: 1, mien_gia_toi_da: 30000, giam_pt: 50,
+      ten_nguoi: 'Học sinh', giay_to: 'giấy khen', can_xem_giay_to: true, gioi_han_ky: 'nam', gioi_han_so: 1, mien_nhom: [], mien_mon: [], khong_thoi_han: true,
+      dang_bat: false });
+    const id = t.chuong_trinh?.id ?? -1;
+    // P1: phải có ảnh mới bật được — cửa tải ảnh nhận byte thô (c.goi gửi JSON) → dựng sẵn dòng ảnh trong kho (dữ liệu dựng, không phải đường tiền)
+    await c.db.run("INSERT INTO pos_anh_the_them (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES ('ct', ?, 'png', 'kb35', 4, 'kb35', '2026-01-01T00:00:00')", [id]);
+    const bat = await c.goi('chu', 'PUT', `/chuong-trinh/${id}`, { dang_bat: true });
+    c.mong('chủ tạo chương trình (tắt) → dựng ảnh → bật → 200', t.status === 200 && bat.status === 200, `${c.ma(t)} · ${c.ma(bat)}`);
+    const than = { customer_phone: S, customer_name: 'Khách KB35', items: [c.mon(0), c.mon(1)], chuong_trinh_id: id, da_xem_giay_to: true,
+      payment_method: 'cash', cash_amount: 10000 };
+    const d = await c.taoDon('KB35', than);
+    const het = await c.goi('chu', 'POST', '/orders', than);
+    const huy = await c.goi('chu', 'PUT', `/orders/${d.id}/cancel`, { reason: 'giả lập' });
+    const lai = await c.goi('chu', 'POST', '/orders', than);
+    c.mong('25.000 miễn + 20.000 −50 % = 10.000 (giam_ct 35.000); cùng SĐT lần 2 → 400 CT_HET_LUOT; huỷ đơn → trả lượt, bán lại → 200',
+      Number(d.total) === 10000 && Number(d.giam_ct) === 35000 && het.status === 400 && het.code === 'CT_HET_LUOT' && huy.status === 200 && lai.status === 200,
+      `${d.total} · ${d.giam_ct} · ${c.ma(het)} · ${c.ma(huy)} · ${c.ma(lai)}`);
+  } },
 ];
 
 // TACH-GL — chia lượt: mỗi lượt một tiến trình, các lượt chạy CÙNG LÚC (chay.js); mỗi KB đúng một lượt (chay.js kiểm lúc chạy),
@@ -825,6 +845,6 @@ const KICH_BAN = [
 // ngắn nhất trừ khi dựa vào KB khác; đổi LUOT thì chạy lại thu_gia_lap (E2) — thử trước bằng viec/TACH-GL/do_chia_e2.js. Bảng + số đo:
 // viec/TACH-GL/ke_hoach.md mục 2–3.
 // UUDAI-1: KB33 đổi 3 khoá cài đặt "dùng chung với giá hạng" của kho lượt 1 rồi trả về '1' ở finally — KB thêm vào lượt 1 sau này chạy sau nó.
-const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32, 34], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
+const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32, 34, 35], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
 
 module.exports = { KICH_BAN, dungDuLieu, KH, LUOT };
