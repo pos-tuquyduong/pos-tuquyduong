@@ -54,7 +54,7 @@ export default function CaiDatChuongTrinh() {
   useEffect(() => {
     tai();
     Promise.all([hangApi.ds(), api.get('/products/nhom'), productsApi.list()])
-      .then(([h, n, m]) => setNguon({ hang: h.data?.tiers || [], nhom: (n.data || []).filter((g) => !g.co_dinh), mon: (Array.isArray(m) ? m : m.data || []).filter((p) => !p.la_topping) }))   // GET /products trả mảng món đang bán
+      .then(([h, n, m]) => setNguon({ hang: h.data?.tiers || [], nhom: (n.data || []).filter((g) => !g.co_dinh), mon: (Array.isArray(m) ? m : m.data || []).filter((p) => !p.la_topping && !Number(p.khong_vao_ct)) }))   // GET /products trả mảng món đang bán
       .catch((e) => baoLoiTu('tải hạng thẻ / nhóm / món cho chương trình', e));
   }, []);
   useEffect(() => {
