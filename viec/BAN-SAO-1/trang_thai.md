@@ -251,5 +251,5 @@ Tên đột biến (đủ 17): BV-KHOA-BO-BOC-LISTEN · VS-KHOA-NGHE-MOI-HOST ·
 BV-BO-TU-GOI-LAI-KHOA · BV-CON-BO-REQUIRE-KHOA · VS-SO-VOI-TRONG-RA-CHO-QUA · BV-SO-VOI-KHONG-DOC-SOM · VS-NUT-THEM-QUYEN-GHI · DB-MANKHACH-TONG ·
 DB-BILL-APP-DONG · DB-LAM-TRON · DB-LAM-TRON-CHI-QUAY · DB-APP-KHONG-RA-DON · DB-BAO-CAO-NGAY · BV-CON-MOI-TRUONG-GOC.
 Ghi chú: đối chứng 10 lại gặp Q5 hỏng một lần (lần thứ 2 trong khoảng 7 lần chạy kịch bản 10 trong bản chép; chạy thẳng 3/3 sạch) — lần 3 trùng lần 2
-nên nhận. Số cặp đỏ nền của 10 nay 16 (bản ghi trước 24) — không so được với bản ghi cũ vì đường so sau bước thu đã đổi (buocSo); hai lần đối chứng
-khớp nhau là đủ cho phép BẮT.
+nên nhận. Số cặp đỏ nền của 10 nay 16 (bản ghi trước 24) — CHƯA truy nguyên vì sao giảm (chạy thẳng `--chi 10_` ba lần: mỗi lần 5 dòng lệch, 0 bước hỏng,
+đều là lệch khop đã biết); phép BẮT chỉ cần hai lần đối chứng khớp nhau.
