@@ -347,3 +347,65 @@ BÀI HỌC:
   duyệt (tab quầy cũ, gọi API thẳng) gửi chủ quán, nên quản lý bị chặn ở cổng người duyệt (`NGUOI_DUYET_KHAC`, thứ tự kiểm có sẵn từ LAM-LAI-1, không đổi) thay vì
   `CAN_CHU_QUAN`; ca chen nhau "quản lý + chủ quán cùng duyệt" nay nhân viên chọn quản lý `ql_cd2`. Sửa 2 ca C4 (chỉnh ví + huỷ gift — K4 cùng khuôn) + 1 dòng xin của C3.
   Bản sửa trên gốc: 67 đạt · 23 hỏng (đỏ thêm đúng 2 ca C4 so với 21 trước) · trên HEAD 90/90 · `SỐ CA cong_cu/thu_CANDUYET2.js: 90`. Không phải `## Bài thử cũ sửa` (bản gốc của bài đỏ trên code mới — §6.9).
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent độc lập, 23.12.2026, vòng CUỐI) — chép nguyên văn
+```
+KHÔNG ĐẠT — vòng 3 chỉ còn lỗi NHẸ. Theo LUAT §6.5 thì máy làm luôn vòng sửa 4 trong phiếu, không cần hỏi chủ quán.
+
+Tóm tắt bằng lời thường: 7 lỗi của vòng 2 đều đã sửa đúng ở phần mã chạy. Mình chạy lại thì `thu_QUYENTHEM1.js` ra 137 đạt · 0 hỏng. Bản HEAD của bài chạy trên gốc 11ec74a ra 19 đạt · 118 hỏng, khớp `bang_chung_do.txt`. Dựng thử client ra đúng tên băm như `client/dist`. Hai đột biến chạy riêng đều BẮT. Không có lỗi tiền hay lộ thông tin mới. Vẫn chưa đạt vì 4 lỗi nhẹ. Lỗi đáng chú ý nhất: mình tự cài một đột biến làm nút "Gửi chủ quán duyệt" của nhân viên (Chỉnh ví, Huỷ gift card) không làm gì cả, mà cả `thu_QUYENTHEM1` lẫn `thu_CANDUYET2` vẫn XANH. Nghĩa là luồng nhân viên đang dùng hằng ngày không có bài thử khoá.
+
+LỖI TÌM ĐƯỢC:
+1. `client/src/components/HopGuiDuyet.jsx:72-74,81-95` — hộp chọn người duyệt LUÔN hiện, kể cả khi danh sách chỉ có một người. Phiếu luật 12 ghi: "Chỉ một người còn quyền thì chọn sẵn, không hỏi". Kế hoạch Q11 (`ke_hoach.md:329`, chủ quán đã duyệt "CÓ") cũng ghi "một người thì chọn sẵn". Mặc định của `chinh_vi` và `huy_gift` là `ai_duyet:'chu'` (`server/viec/tinh.js:12,15`), nên `nguoiDuyetChon` (`server/viec/duLieu.js:41-48`) thường chỉ trả chủ quán. Hôm nay, mỗi lần nhân viên xin Chỉnh ví hay Huỷ gift card đều thêm một hộp chỉ có một lựa chọn "Chủ (chủ quán)"; trước vòng 2 là gửi ngay. Đây là đổi hành vi của nhân viên ngoài chữ phiếu. Ca I15 (`cong_cu/thu_QUYENTHEM1.js:825`) chỉ thử danh sách 2 người, không có ca 1 người. Cách gọn: `ds.length === 1` thì gửi luôn `gui(ds[0].username)`, không vẽ hộp; thêm ca dựng thật cho trường hợp này. Khuôn K5 (luật phiếu). NHẸ.
+2. `cong_cu/thu_QUYENTHEM1.js:829` (I16) và `:833` (I17) — hai ca màn này vẫn chỉ dò chuỗi (`/<HopGuiDuyet loai="chinh_vi"/`, `guiXin('chinh_vi', { ...duVi(), nguoi_duyet: n }`…). Mình ĐÃ CHẠY một đột biến tay trên bản sao HEAD (`/tmp/claude-0/s/814755620973/scratchpad/head3`, kịch bản `/tmp/claude-0/s/814755620973/scratchpad/dotbien_thu.py`), gồm hai chỗ:
+   - `ViKhach.jsx:73` đổi `const xinVi = () => setGuiDuyet(true);` thành `() => {}`;
+   - `GiftCardKhach.jsx:84` đổi nhánh `cachHuy === 'xin'` thành `return;`.
+   Kết quả: `thu_QUYENTHEM1.js` **137 đạt · 0 hỏng**, `thu_CANDUYET2.js` **90 đạt · 0 hỏng** — đột biến SỐNG. Nhân viên mất hẳn đường xin hai việc này mà không bài nào đỏ. T3/T5 của CANDUYET2 (`thu_CANDUYET2.js:56-62`) cũng chỉ dò chuỗi. Cùng khuôn: I11, I12 (`:785,:788`) vẫn khoá hình dạng mã. Đột biến VS-HOAN-PIN-RONG thay đúng chuỗi mà regex tìm, nên bắt là đương nhiên. Cách sửa: dựng thật `ViKhach` / `GiftCardKhach` bằng khung `dungMan` sẵn có. Chạy luồng `cach='xin'` → bấm nút → thấy `HopGuiDuyet` trong cây → gọi `gui('qa')` → `viecApi.xin` nhận `nguoi_duyet:'qa'`. Thêm hai đột biến trên vào `dot_bien.py`. Khuôn K3 (bài học BAO-1a "khoá nhánh vẽ"). NHẸ.
+3. Chú thích và chữ "chủ quán" / "mật khẩu" cũ còn sót ở client — vòng sửa 2 chỉ grep `server/` (trang_thai bảng vòng sửa 2, dòng lỗi 2). Còn lại:
+   - `client/src/components/ViKhach.jsx:5`: "… → mật khẩu." — file này vừa sửa ở vòng 2;
+   - `client/src/components/TangKhach.jsx:44`: "PIN / mật khẩu sai";
+   - nút `ViKhach.jsx:107` và `:110` vẫn ghi "Gửi chủ quán duyệt", trong khi hộp mới cho gửi một quản lý (luật 12);
+   - lời máy chủ `server/viec/duong.js:118` cũng còn 'bấm "Gửi chủ quán duyệt"'.
+   Khuôn K4 + K1 — lặp đúng bài học vòng 2: "grep CẢ khuôn trong mọi file". NHẸ.
+4. `client/src/components/HopGuiDuyet.jsx:68-89` chép gần nguyên phần chọn người của `client/src/components/HopXinIn.jsx:18-22,26,46-50`: cùng useEffect tải `viecApi.nguoiDuyet`, cùng `<select aria-label="Người duyệt">`, cùng câu "Chưa có người duyệt được — báo chủ quán". Hai chỗ cùng làm một việc, trái LUAT §2 và §9.2. Cách gọn: tách một thành phần `ChonNguoiDuyet({ loai, nguoi, setNguoi })` dùng cho cả hai hộp. Lỗi 1 (một người thì gửi luôn) cũng chỉ cần sửa một chỗ. Đơn giản / K4. NHẸ.
+
+NGHI NGỜ:
+- `cong_cu/thu_CANDUYET2.js` C4 (2 ca, chỉnh ví + huỷ gift) đổi kỳ vọng `CAN_CHU_QUAN` thành `NGUOI_DUYET_KHAC`. Nay cổng người duyệt (`duLieu.js:264`) che cổng Cài đặt việc (`duLieu.js:267`) với hai loại này. Cổng Cài đặt là chung mọi loại và còn được khoá ở `thu_VIECDUYET1.js:205` (in_gift), nên chưa thành lỗ. Nhưng với `chinh_vi` / `huy_gift`, nhánh "người được chọn bị gỡ quyền trong lúc chờ → thẻ về chủ quán" (phiếu luật 12; kế hoạch 8.5 `ke_hoach.md:251` có hứa ca "A bị khoá khi đang chờ") KHÔNG có ca nào, ở cả in_gift lẫn hai loại mới. Kịch bản: Cài đặt "ql", nhân viên chọn qa, chủ quán đổi sang "chu", qa duyệt → phải 403 `CAN_CHU_QUAN`, chủ quán duyệt → 200. Thêm nữa, `hop()` (`duLieu.js:426-431`) vẫn đưa thẻ đó cho qa với `duoc_duyet:false` — thẻ có hiện ở Cần duyệt của qa hay không là tuỳ màn (luật 5). Mình chưa đọc màn Cần duyệt.
+- `server/utils/nhatKyCaiDat.js:168` nạp lười `require('../middleware/auth')` trong thân hàm để tránh vòng nạp. Chạy được, nhưng gọn hơn là route truyền `quaO` vào. Bài D-KP4 (`thu_QUYENTHEM1.js:~512-527`) đặt cứng tên `chiChu` của users.js. Hướng sai là ĐỎ (an toàn), chỉ là kém tổng quát.
+- `QT_KHOA` chỉ có `doi_qua_bat`. Mình đối chiếu thì đủ cho hôm nay: khoá `cai_dat` khôi phục được chỉ gồm `flash_*` và `doi_qua_bat` (`nhatKyCaiDat.js:25`), và `flash_*` ở gốc vốn chỉ cần `manage_settings` (`git show 11ec74a:server/routes/settings.js` không có khoá flash). Nhưng D-KP4 chỉ so riêng `doi_qua_bat`. Nếu sau này thêm khoá vào `KHOI_PHUC_DUOC.cai_dat` mà khoá đó có cổng `duocLam` trong thân `settings.js` (danh_gia_*, qua_chao_mung_*…), sẽ không có phép nào ĐỎ.
+- Nhánh có 2 commit của việc khác trên `kiem_tra_truoc_khi_giao.js` (`6b7ddf0a KHOP-TIEN-1`), nằm trong `git diff 3685edc1^ HEAD`. Mốc `3685edc1^` có thể không phải điểm rẽ nhánh. Mình không soát phần KHOP-TIEN-1.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: (7) 1–3 thao tác chủ quán thử tay — **chưa tới bước**, không tính là lỗi code.
+- (1) Máy chủ: owner HOẶC quyền thêm, mục 7 chỉ owner, một hàm `duocLam` (`server/utils/quyenThem.js:44`). Bằng chứng: các ca D, E, D-KP, D-KP2 (`thu_QUYENTHEM1.js:445-527`); `CHI_CHU` gom ba chỗ (`gift-card.js:149`, `nhatKyCaiDat.js:155`, `backup.js:379`).
+- (2) Trao / thu có hiệu lực ngay, đổi vai tăng `phien_so`: D-N2 (`:515`), F7.
+- (3) Giao diện: B4b dựng menu thật; I1–I4, I17 tĩnh. Có bằng chứng nhưng yếu (lỗi 2). Bản demo artifact chưa đối chiếu được.
+- (4) PIN duyệt: C1–C10, C8b, C8c (`:298-330`), I10–I10c dựng thật (`:779-783`).
+- (5) Đỏ trên gốc → xanh, đột biến từng vế: mình tự chạy gốc ra 19/118 (khớp `bang_chung_do.txt`), HEAD 137/0. `dot_bien.py` có 119 tên (đếm grep). Chạy riêng VS-CHON-XIN-LAM-THANG và BV-KP-CONG-CUA: đối chứng 137/0, 2/2 BẮT.
+- (6) K5: ca D vế chủ quán / không mã / nhân viên, F5, F7d, G14, I14a (xanh trên gốc — mình đã kiểm), D-KP2 K5. Thiếu ca K5 cho luồng nhân viên xin qua màn (lỗi 2) và ca "một người duyệt" (lỗi 1).
+- Bảng tình huống lỗi của phiếu: A3, F2, D qt_hoan_tien "thu lại" (`:424`), A4, E, C4/C5, H5, cấm `server/routes/kh/**` — `git diff --stat 3685edc1^ HEAD -- server/routes/kh` rỗng. Đủ.
+
+Trả lời từng mục soát:
+1. K3: bài đỏ trên gốc là đỏ thật (mình chạy lại). Khung esbuild dựng đúng file thật (`dungMan` bung từ `path.join(GOC, tep)`; `dot_bien.py` nối `client/node_modules` vào bản sao). Hook giả tối giản không che lỗi ở HoiPin, HopGuiDuyet, Đánh giá Google: đột biến BV-HOIPIN-409, VS-GD-* có trong bộ. Lỗ còn lại là các ca NỐI tĩnh (lỗi 2).
+2. K4: grep `guiXin(` / `viecApi.xin(` / `xinIn(` trong `client/src` ra 5 chỗ: chinh_vi, huy_gift, in_gift đã chọn người; kim_cuong, tang_tay khoá "chu" nên đúng là không cần chọn. grep `mật khẩu` (duyệt / làm thẳng) ở server: 0 chỗ sót; ở client: 2 chỗ sót (lỗi 3). `choKhoiPhuc(` có 8 cửa, khớp `CONG_CUA`.
+3. K5: luật 12 mặc định chủ quán khi không gửi `nguoi_duyet` là đúng phiếu. Chủ quán luôn qua `CHON` (`duLieu.js:27`). Chủ quán xin thì 409 `TU_LAM_DUOC` trước khi chọn người. Quản lý làm thẳng không bị chọn người (G14). Cờ khôi phục và 403 `PERMISSION_DENIED` ở GET khôi phục: chủ quán luôn qua (`coQuyen` owner true, `auth.js:103`); quản lý có quyền thì qua (D-KP2 K5). Màn ★ khoá ô trao khi tài khoản tắt: thu lại vẫn được (`Settings.jsx:115`); `editingUser` lấy từ GET /users có `is_active` (`users.js:83`). Chặn oan duy nhất là thêm một bước hỏi ở lỗi 1.
+4. K1: Q12 viết lại đã đúng — Ví / Gift card nay làm trong phiếu; Kho nằm ngoài Phạm vi (`client/src/pages/Kho/index.jsx:88-91`). Câu "grep lại sau sửa: không còn dòng nào nói mật khẩu" chỉ đúng cho `server/` (lỗi 3). Các con số 137, 19/118, 119 tên, 90 khớp lệnh mình chạy.
+5. Đường tiền: không trường tiền nào lấy từ client. `nguoi_duyet` được kiểm lại bằng `nguoiDuyetChon` trong giao dịch (`duLieu.js:53-57,228`); số tiền chỉnh ví vẫn qua `kiemViec` / `V.kiemChinhVi` như cũ.
+6. P1: dựng `node client/node_modules/vite/bin/vite.js build --outDir /tmp/claude-0/s/814755620973/scratchpad/distthu3` ra `index-Bp3Jwm9-.js` và `index-BG51JpTU.css`, trùng `client/dist/assets`. `git status` sạch.
+7. Nghiệm thu: như trên.
+8. Đơn giản: lỗi 4 (hộp chọn người chép đôi) và nghi ngờ nạp lười. Bộ nhớ đệm `nho` ở `nhat-ky-cai-dat.js:33-34` hợp lý (Turso, mỗi cặp cửa / khoá hỏi quyền một lần).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test -- --day-du`, `node tu_chay/cong.js chay`, `bash ban_mau_pos/chay_thu.sh`, `/soat-bao-mat` — chưa tới bước / theo lệnh không chạy cả bộ. Chỉ chạy 2/119 đột biến.
+- Không đọc được bản demo artifact. Không rà nhánh `viec/*` song song (LUAT §9.3: số bước 103, `PHIEN_BAN`). Chưa đọc màn Cần duyệt xem thẻ `duoc_duyet:false` có hiện hay không.
+- Không soát các commit KHOP-TIEN-1 lẫn trong khoảng diff.
+- Đột biến tay của lỗi 2 chạy trên bản sao `git archive HEAD` (thiếu file export-ignore). Bài vẫn đối chứng xanh 137/0 trên cây đó, nên kết luận SỐNG là đúng.
+
+BÀI HỌC:
+- KHOÁ: mỗi lối vào hộp xin của nhân viên (ViKhach Chỉnh ví, GiftCardKhach Huỷ mã, HopXinIn) có một ca DỰNG THẬT: bấm nút → hộp hiện → `viecApi.xin` nhận `nguoi_duyet`. Đột biến "nút không làm gì" (`xinVi = () => {}`) phải BẮT. Hôm nay SỐNG ở cả hai bộ.
+- KHOÁ: ca "danh sách người duyệt có 1 người → gửi luôn, không vẽ hộp" (luật 12), kèm đột biến "luôn vẽ hộp".
+- KHOÁ: ca luật 12 "người được chọn bị gỡ quyền / khoá trong lúc chờ → người đó 403, chủ quán duyệt được" cho mọi loại trong `LOAI_CHON`.
+- NGUYÊN TẮC (K4): grep "chú thích / chữ cũ" phải chạy trên `server/` VÀ `client/src/` — vòng 2 dặn rồi mà vòng sửa vẫn giới hạn `server/`. Đổi người nhận (chủ quán → người được chọn) thì grep luôn chữ trên nút và lời máy chủ ("Gửi chủ quán duyệt").
+- NGUYÊN TẮC (K3): ca "nối" (tĩnh) không thay được ca hành vi cho luồng K5 nhân viên đang dùng. Khi thêm khung dựng thật, phủ luôn các màn gọi tới thành phần mới, không chỉ thành phần mới.
+- NGUYÊN TẮC (LUAT §2): thêm hộp có phần giống hộp sẵn có (chọn người duyệt) thì tách thành phần dùng chung trước, không chép.
+
+Không sửa file nào trong kho. File nháp: `/tmp/claude-0/s/814755620973/scratchpad/goc3` (gốc 11ec74a + bài HEAD), `/tmp/claude-0/s/814755620973/scratchpad/head3` (HEAD + đột biến tay), `/tmp/claude-0/s/814755620973/scratchpad/dotbien_thu.py`, `/tmp/claude-0/s/814755620973/scratchpad/distthu3` (bản dựng client).
+```
