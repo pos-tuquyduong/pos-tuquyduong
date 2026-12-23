@@ -573,3 +573,13 @@ gộp bị cấm → ## Câu hỏi) · lần đầu `--day-du` chạy nền quá
 - BỎ 1 — kịch bản dựng PDF nháp in sau khi trả media về `screen` (lỗi kịch bản nháp, một lần, đã sửa).
 - BỎ 2 — `--day-du` chạy nền bị giết ở 600 s (đặt hạn sai một lần; chạy lại hạn 3600 s).
 - Dọn (11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này đã có phép kiểm làm thay.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 6f0f522^ HEAD viec/KHO-IN-2` trên HEAD fffff234, cây sạch (A13 `--day-du` 1167 s / trần 1800 s):
+✓ CỔNG CHẠY ĐẠT
+
+GIT (git log --oneline -2 lúc kiểm):
+fffff234 KHO-IN-2 vòng sửa 4: báo cáo soát lần 3 nguyên văn + SOÁT LẦN CUỐI chat soát thay, soát bảo mật 2 lần (ĐẠT), --day-du code cuối, báo cáo 7 mục, bài học
+26e0ef4a KHO-IN-2 vòng sửa 4: máy chủ báo người duyệt là chủ / quản lý (duyet_quan_ly) — ô Quản lý chỉ trống khi NHÂN VIÊN tự duyệt; …
+
+HEAD ĐÃ KIỂM: fffff234
