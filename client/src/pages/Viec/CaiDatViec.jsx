@@ -20,7 +20,7 @@ const AM_KHONG_DUYET = ['don_app'];   // dòng chỉ có âm thanh (viec_moi = t
 /** Giá trị ô Âm thanh của một việc: 'tat' khi tắt; tiếng tải lên giữ nguyên mã tai:<id>. */
 const oAm = (v) => (v.bat ? v.tieng : 'tat');
 
-export default function CaiDatViec({ laChu, pinDuyet = false }) {
+export default function CaiDatViec({ laChu: laChuTong, pinDuyet = false }) {
   const [du, setDu] = useState(null);       // { cai_dat, loai, gioi_han } máy chủ
   const [am, setAm] = useState([]);         // việc âm thanh (GET /am-thanh)
   const [nhap, setNhap] = useState({});     // loại → { ai_duyet, de_biet, im_ngoai_gio, het_han_phut }
@@ -64,7 +64,7 @@ export default function CaiDatViec({ laChu, pinDuyet = false }) {
     const g = nhapAm[ma];
     return (
       <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-        <select className="form-input" disabled={!laChu} value={g} onChange={(e) => setNhapAm((n) => ({ ...n, [ma]: e.target.value }))}>
+        <select className="form-input" disabled={!laChuTong} value={g} onChange={(e) => setNhapAm((n) => ({ ...n, [ma]: e.target.value }))}>
           {TIENG.map(([m, t]) => <option key={m} value={m}>{t}</option>)}
           {String(g).startsWith('tai:') && <option value={g}>Tiếng tải lên (màn Âm thanh)</option>}
           <option value="tat">Tắt</option>
@@ -79,25 +79,26 @@ export default function CaiDatViec({ laChu, pinDuyet = false }) {
       {Object.entries(du.loai).map(([ma, l]) => {
         const c = nhap[ma] || {};
         const khoaTien = pinDuyet && !!l.tien;   // QUYEN-THEM-1: việc có tiền chỉ chủ quán sửa (máy chủ chặn 403 CHI_CHU_QUAN)
+        const laChu = laChuTong && !khoaTien;    // ô của DÒNG này sửa được
         return (
           <div key={ma} className="viec-the">
             <b>{l.ten}</b>{khoaTien && <span className="viec-phu"> · việc có tiền — chỉ chủ quán sửa</span>}
             {!l.khongDuyet && <label>Ai duyệt{' '}
-              <select className="form-input" disabled={!laChu || khoaTien || !!l.khoaAiDuyet} value={c.ai_duyet} onChange={(e) => sua(ma, { ai_duyet: e.target.value })}>
+              <select className="form-input" disabled={!laChu || !!l.khoaAiDuyet} value={c.ai_duyet} onChange={(e) => sua(ma, { ai_duyet: e.target.value })}>
                 <option value="ql">Quản lý hoặc chủ quán</option>
                 <option value="chu">Chỉ chủ quán</option>
               </select>
             </label>}
             <div>Âm thanh {oTieng(l.am)}</div>
             {ma !== 'phieu_kho' && !l.khoaAiDuyet && (
-              <label><input type="checkbox" disabled={!laChu || khoaTien} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
+              <label><input type="checkbox" disabled={!laChu} checked={c.de_biet === 1} onChange={(e) => sua(ma, { de_biet: e.target.checked ? 1 : 0 })} />
                 {' '}Quản lý duyệt xong thì chủ quán vẫn nhận thông báo để biết</label>
             )}
-            <label><input type="checkbox" disabled={!laChu || khoaTien} checked={c.im_ngoai_gio === 1} onChange={(e) => sua(ma, { im_ngoai_gio: e.target.checked ? 1 : 0 })} />
+            <label><input type="checkbox" disabled={!laChu} checked={c.im_ngoai_gio === 1} onChange={(e) => sua(ma, { im_ngoai_gio: e.target.checked ? 1 : 0 })} />
               {' '}Im lặng ngoài giờ mở cửa (chỉ hiện số)</label>
             {l.macDinh.het_han_phut != null && (
               <label>{l.khongDuyet ? 'Nhắc trước hạn' : 'Yêu cầu tự hết hạn sau'}{' '}
-                <input className="form-input" type="number" style={{ width: 90 }} disabled={!laChu || khoaTien} min={du.gioi_han.min} max={du.gioi_han.max} value={c.het_han_phut ?? ''}
+                <input className="form-input" type="number" style={{ width: 90 }} disabled={!laChu} min={du.gioi_han.min} max={du.gioi_han.max} value={c.het_han_phut ?? ''}
                   onChange={(e) => sua(ma, { het_han_phut: Number.parseInt(e.target.value, 10) || 0 })} /> phút</label>
             )}
           </div>
@@ -113,7 +114,7 @@ export default function CaiDatViec({ laChu, pinDuyet = false }) {
         {du.giu && <div className="viec-phu">Ảnh khi xong việc giữ {du.giu.anh_ngay} ngày rồi tự xoá (dòng việc ở lại) · dòng việc giao giữ {du.giu.dong_thang} tháng.</div>}
       </div>
       <LoiO loi={loi} />
-      {laChu && <div><button className="btn btn-primary" onClick={() => (Object.keys(doiCai()).length ? setHoiPin(true)
+      {laChuTong && <div><button className="btn btn-primary" onClick={() => (Object.keys(doiCai()).length ? setHoiPin(true)
         : luu().catch((e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }))}><Save size={16} /> Lưu</button></div>}
       <HoiPin mo={hoiPin} matKhau={pinDuyet} tieuDe={`Lưu Cài đặt việc — gõ ${pinDuyet ? 'PIN duyệt của bạn' : 'PIN chủ quán'}`} ten="lưu Cài đặt việc" chay={luu}
         loiKhac={(e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }} dong={() => setHoiPin(false)} />
