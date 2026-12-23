@@ -1,4 +1,4 @@
-/* KHO-2a — in phiếu kho: chỉ khối .kho-in ra giấy; khổ giấy (@page A5 / A4) do XemPhieu chèn lúc bấm In. Không dùng InPhieu.jsx (Cấm).
+/* KHO-2a — in kho: khối .kho-in (nay chỉ bảng chốt KiemKe) ra giấy; phiếu kho in bằng tờ .kho-to-in (KHO-IN-2, dưới); khổ giấy (@page A5 / A4) do XemPhieu chèn lúc bấm In. Không dùng InPhieu.jsx (Cấm).
    KHO-IN-1: số bản = số khối .kho-ban trong .kho-in (mỗi bản một tờ, ngắt trang giữa các bản); chữ dài xuống dòng, không bị cắt. */
 .kho-ban:not(:first-child) { display: none; }
 .kho-in-lai { font-weight: 700; font-size: 1.05rem; border: 2px solid #000; text-align: center; padding: 0.2rem; margin: 0.3rem 0; }
@@ -15,14 +15,12 @@
   .kho-ban:not(:first-child) { display: block; }
   .kho-ban { break-after: page; page-break-after: always; }
   .kho-ban:last-child { break-after: auto; page-break-after: auto; }
-  .kho-in-a5 { font-size: 13px; }
-  .kho-in-a4 { font-size: 15px; }
 }
 /* KHO-IN-2 — tờ in mới (XemPhieu ToInPhieu, vẽ qua portal vào body CHỈ lúc in): đầu phiếu, bảng cột, ô ký có tên. Thiết kế cho A5 (chủ quán
    chốt 23.12): mỗi liên một tờ; khổ A4 vẫn chọn được — mỗi liên một tờ, giãn theo khổ, không ghép hai liên. Luật .kho-in / .kho-ban ở trên giữ cho bảng chốt KiemKe. Chiều cao tối thiểu thấp hơn vùng in của @page (A5 lề 8 mm: 194 mm · A4 lề 12 mm: 273 mm) để không đẩy ra tờ trắng. */
 .kho-to-in { display: none; }
 @media print {
-  .kho-to-in, .kho-to-in * { visibility: visible; }
+  .kho-to-in, .kho-to-in * { visibility: visible; color: #000; }   /* mọi thẻ con: luật in chung index.css gắn thẳng td/th xám, b đỏ, h4 đỏ — lớp thắng thẻ */
   .kho-to-in { display: block; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; overflow-wrap: break-word; }
   .kho-to-in.a4 { font-size: 12.5pt; }
   .kho-lien { display: flex; flex-direction: column; min-height: 186mm; break-after: page; page-break-after: always; }

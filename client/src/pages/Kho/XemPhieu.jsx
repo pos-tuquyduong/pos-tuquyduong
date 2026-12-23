@@ -43,6 +43,8 @@ const KY = {
   chung: [['Người lập', 'nguoi_tao'], ['Người nhận / dùng'], ['Quản lý / chủ quán', 'nguoi_duyet']],
 };
 const ngay = (luc) => (luc ? `${luc.slice(8, 10)}/${luc.slice(5, 7)}/${luc.slice(0, 4)}` : '');
+/** Hạn in giấy: thành phẩm (hạn = giờ làm + N ngày, máy so tới giây) in cả GIỜ; nguyên liệu (hạn dài) in ngày như mẫu chủ quán duyệt. */
+const hanIn = (luc, coGio) => (luc ? `${coGio ? luc.slice(11, 16) + ' ' : ''}${ngay(luc)}` : '');
 const O_TICK = <td className="c"><span className="kho-o">☐</span></td>;
 
 /** Bảng dòng DH / PN / PS / KK. Cột Lô / Hạn chỉ khi có dữ liệu. Giá: CHỈ PN và chỉ khi máy chủ gửi tổng (người xem được giá — nhân viên bị gỡ). */
@@ -57,7 +59,7 @@ function BangIn({ dl }) {
       <tbody>
         {dl.dong.map((d, i) => (
           <tr key={d.id}>{p.loai === 'DH' && O_TICK}<td className="c">{i + 1}</td><td>{d.ten}{d.ngoai_don && ' · ngoài đơn'}</td>
-            {coLo && <td className="n">{d.so_lo != null && `Lô ${d.so_lo}`}</td>}{coHan && <td className="n">{ngay(d.han_dung)}</td>}
+            {coLo && <td className="n">{d.so_lo != null && `Lô ${d.so_lo}`}</td>}{coHan && <td className="n">{hanIn(d.han_dung, d.san_pham_id != null)}</td>}
             <td className="s">{d.loai === 'kiem_ke' && (d.tang ? '+' : '−')}{luong(d)}</td>
             {coGia && <><td className="s">{d.don_gia == null ? '—' : `${tien(d.don_gia)}/${d.don_vi_gia}`}</td><td className="s">{tien(d.thanh_tien)}</td></>}</tr>
         ))}
@@ -69,15 +71,18 @@ function BangIn({ dl }) {
 
 /** PX: A tổng cần lấy (ô ☐) · B định lượng từng món (bảng con) · C kết quả ghi tay. */
 function PhanPX({ dl }) {
+  const loCua = (n) => (n.lo || []).map((l) => l.so_lo).filter((x) => x != null).sort((a, b) => a - b);   // lô đã trừ (sau duyệt)
+  const coLo = dl.tong.some((n) => loCua(n).length);
   return (
     <>
       <h4 className="kho-to-muc">A · Tổng cần lấy</h4>
-      <table><thead><tr><th className="c" /><th className="c">#</th><th className="t">Nguyên liệu</th><th className="s">Cần lấy</th></tr></thead>
-        <tbody>{dl.tong.map((n, i) => <tr key={khoaDong(n)}>{O_TICK}<td className="c">{i + 1}</td><td>{n.ten}</td><td className="s">{luong(n)}</td></tr>)}</tbody></table>
+      <table><thead><tr><th className="c" /><th className="c">#</th><th className="t">Nguyên liệu</th>{coLo && <th>Lô</th>}<th className="s">Cần lấy</th></tr></thead>
+        <tbody>{dl.tong.map((n, i) => <tr key={khoaDong(n)}>{O_TICK}<td className="c">{i + 1}</td><td>{n.ten}</td>
+          {coLo && <td className="n">{loCua(n).length ? `Lô ${loCua(n).join(', ')}` : ''}</td>}<td className="s">{luong(n)}</td></tr>)}</tbody></table>
       <h4 className="kho-to-muc">B · Định lượng từng công thức</h4>
       {dl.theo_mon.map((m) => (
         <div key={m.san_pham_id} className="kho-to-mon">
-          <b>{m.ten} — {m.so_noi ? `${m.so_noi} nồi · ` : ''}{so(m.so_phan)} phần</b>{m.han_dung && ` · hạn ${ngay(m.han_dung)}`}
+          <b>{m.ten} — {m.so_noi ? `${m.so_noi} nồi · ` : ''}{so(m.so_phan)} phần</b>{m.han_dung && ` · hạn ${hanIn(m.han_dung, true)}`}
           {m.me_ra && <div>{motNoi(m)}</div>}
           <table><thead><tr><th className="t">Nguyên liệu</th><th className="s">1 phần</th><th className="s">Cả mẻ</th></tr></thead>
             <tbody>{m.nguyen_lieu.map((n) => <tr key={khoaDong(n)}><td>{n.ten}</td><td className="s">{so(n.mot_phan_hien)} {n.don_vi}</td><td className="s">{luong(n)}</td></tr>)}</tbody></table>
