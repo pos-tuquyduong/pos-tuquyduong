@@ -44,7 +44,7 @@ DOT_BIEN = [
   ('VS-CT-GIAY-TO-TRUTHY', [(CT, 'body.da_xem_giay_to !== true', '!body.da_xem_giay_to', 1)], r'✗ A3b ', B),   # "true" chữ lọt
   ('BV-CT-BO-KHONG-GOP', [(CT, "return loiCt('CT_KHONG_GOP',", "if (false) return loiCt('CT_KHONG_GOP',", 1)], r'✗ C4 ', B),
   ('BV-CT-BO-MOT-UU-DAI', [(CT, 'if (coVoucher && !ct.cho_voucher)', 'if (false)', 1)], r'✗ C1 ', B),
-  ('BV-CT-BO-LUOT-TRUOC', [(CT, "  if (hetLuot && !phien?.muon) return loiCt('CT_HET_LUOT',", "  if (false) return loiCt('CT_HET_LUOT',", 1)], r'✗ (E1|E3|F2) ', B),
+  ('BV-CT-BO-LUOT-TRUOC', [(CT, "  if (sdt && !phien?.muon && await demLuot(", "  if (false && await demLuot(", 1)], r'✗ (E1|E3|F2) ', B),
   ('VS-CT-DOC-GIA-MAN', [(CT, "  const ct = phien?.ctChup ? (Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)",
     "  const ct0 = phien?.ctChup ? (Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)", 1),
     (CT, "    : phien && !phien.chiTinh ? null : await docChuongTrinhChay(q, body.chuong_trinh_id, ngay);",
@@ -91,8 +91,10 @@ DOT_BIEN = [
   ('BV-CT-BACKUP-KHOI-PHUC', [(BK, "  'pos_don_ct',   // CT-1b: file cũ", "  // 'pos_don_ct',   // CT-1b: file cũ", 1)], r'✗ L1 ', B),
   ('BV-CT-AN-DANH', [(XT, "  { bang: 'pos_don_ct', sdt: ['sdt'] },", '', 1)], r'✗ L2 ', B),
   # — soát vòng 1 —
-  ('VS-CT-CHOT-MUON-VAN-CHAN', [(CT, "if (hetLuot && !phien?.muon) return loiCt(", "if (hetLuot) return loiCt(", 1)], r'✗ F4 ', B),
-  ('BV-CT-CHOT-MUON-KHONG-NHAT-KY', [(O, "        if (ctVuotLuot) {", "        if (false) {", 1)], r'✗ F4 ', B),
+  ('VS-CT-CHOT-MUON-VAN-CHAN', [(CT, "  if (sdt && !phien?.muon && await demLuot(", "  if (sdt && await demLuot(", 1)], r'✗ F4 ', B),
+  ('BV-CT-CHOT-MUON-KHONG-NHAT-KY', [(O, "        if (vuotLuot) {", "        if (false) {", 1)], r'✗ F4 ', B),
+  # Soát vòng 2: vượt lượt quyết từ câu ghi trong giao dịch — đưa lại lỗi cũ (quyết theo số đếm TRƯỚC giao dịch: chốt muộn luôn ghi bỏ điều kiện) → F4c
+  ('VS-CT-VUOT-LUOT-DEM-TRUOC', [(O, "        let ghiCt = await ghiSo(0);", "        let ghiCt = await ghiSo(phien?.muon ? 1 : 0);", 1)], r'✗ F4c ', B),
   ('BV-CT-P4-DUNG-CHUNG', [(O, "    if (discountCodeId && !ct) {", "    if (discountCodeId) {", 1)], r'✗ C11 ', B),
   ('BV-CT-BO-DOT-NHAN-DIEM', [(O, "    for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(",
      "    if (!ct) for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(", 1)], r'✗ D6 ', B),
@@ -127,7 +129,7 @@ DOT_BIEN = [
   ('VS-CT-CHI-KIEM-MON-DAU-TIEN', [(UD, 'if (!hopLe(d)) {', 'if (!hopLe(d) && conMien === ct.mien_so_mon) {', 1)], r'✗ B11 ', B),   # tên kế hoạch §5
   ('VS-CT-TOI-DA-TRONG-KHONG-MIEN', [(UD, 'ct.mien_gia_toi_da == null ? Infinity : ct.mien_gia_toi_da', 'ct.mien_gia_toi_da == null ? 0 : ct.mien_gia_toi_da', 1)],
    r'✗ B12 ', B),   # tên kế hoạch §5
-  ('VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON', [(O, "        if (ctVuotLuot) {", "        if (phien?.muon) {", 1)], r'✗ F4b ', B),
+  ('VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON', [(O, "        if (vuotLuot) {", "        if (phien?.muon) {", 1)], r'✗ F4b ', B),
   ('BV-CT-MAN-KHACH-BO-CHUP', [('server/utils/manKhach.js', "ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })", "ctChup: null })", 1)], r'✗ F5 ', B),
   ('VS-CT-P4-CHI-MA-PT', [(O, "    if (discountCodeId && !ct) {", '    if (discountCodeId && (!ct || finalDiscountType !== "percent")) {', 1)], r'✗ C11 ', B),
   # — soát vòng 2 lỗi 7: tên kế hoạch §5 / §9.8 / §10 còn thiếu (ánh xạ đủ ở trang_thai.md "Tên đột biến kế hoạch") —
