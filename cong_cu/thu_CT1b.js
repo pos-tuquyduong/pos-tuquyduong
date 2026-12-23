@@ -315,6 +315,25 @@ async function main() {
       && await so("SELECT used_count FROM pos_discount_codes WHERE code = 'CTTIEN5'") === 1, `${moTa(c9)} · ${c9.order?.total}`);
     const c10 = await tinh({ items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: await khachVang(), cong_hang: true, hang_pt: { [VANG]: 50 }, tich_diem: true, cho_voucher: true });
     k('C10 (P14) màn hình tự khai công tắc / % hạng → bỏ qua, 12.500', c10.total === 12500, `${moTa(c10)} · ${c10.total}`);
+    // P4 (đã duyệt): đơn chương trình LUÔN cộng dồn hạng + mã — cài đặt "mã tiền không dùng chung với giá hạng" (uudai_chung_hang_fixed = 0) không đổi gì
+    await datCaiDat('uudai_chung_hang_fixed', '0');
+    const c11 = await ban([mon(A), mon(B)], theoCt(mo.id, { customer_phone: vang, discount_code: 'CTTIEN5' }));
+    const c11n = await tinh({ items: [mon(B)], customer_phone: vang, discount_code: 'CTTIEN5' });
+    await datCaiDat('uudai_chung_hang_fixed', '1');
+    k('C11 (P4) cài đặt mã tiền "không dùng chung với hạng": đơn chương trình vẫn 12.500 → 11.875 → − 5.000 = 6.875; đối chứng đơn thường chỉ một ưu đãi (20.000)',
+      c11.status === 200 && c11.order?.total === 6875 && c11n.total === 20000, `${moTa(c11)} · ${c11.order?.total} · thường ${c11n.total}`);
+    // I20 (trọng tài voucher): cột discount của đơn chương trình gồm giam_ct — phân rã discount − flash − hạng phải trừ cả giam_ct (K4: hoaDon / tienDaTra / I20)
+    const vc = require(path.join(MAY_CHU, 'utils', 'voucherCode.js'));
+    const sV = sdtMoi();
+    const tV = await db.beginTransaction();
+    let maV = null;
+    try { maV = (await vc.phatVoucher(tV, { ten: 'CT ví 5k', kieu: 'tien', gia_tri: 5000, tran: 0, don_toi_thieu: 0, ap_dung: 'tat_ca', ap_dung_ids: null, han_ngay: 30,
+      chinh_chu: 0, id: null }, sV, 'tay', {})).code; await tV.commit(); } catch (e) { await tV.rollback(); maV = 'lỗi ' + e.message; }
+    const c12 = await ban([mon(A), mon(B)], theoCt(mo.id, { customer_phone: sV, vouchers: [maV] }));
+    const lechV = await thu(() => BAT_BIEN.I20(q, {}));
+    k('C12 (K4) đơn chương trình + voucher ví 5.000: 12.500 − 5.000 = 7.500, voucher tiêu; I20 KHÔNG báo đơn này', c12.status === 200 && c12.order?.total === 7500
+      && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND used_order_id = ?', [maV, c12.order?.id ?? -1]) === 1
+      && Array.isArray(lechV) && !lechV.some((x) => x.includes(c12.order?.code)), `${moTa(c12)} · ${c12.order?.total} · ${J(lechV).slice(0, 200)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -336,6 +355,15 @@ async function main() {
     const lech2 = await thu(() => BAT_BIEN.I23(q, {}));
     if (d1.order?.id) await db.run('UPDATE pos_orders SET tien_hang_diem = 0 WHERE id = ?', [d1.order.id]);
     k('D5 cài tay tien_hang_diem 32.500 cho đơn tắt điểm → I23 báo lệch đúng đơn đó', Array.isArray(lech2) && lech2.some((x) => x.includes(d1.order?.code)), J(lech2).slice(0, 300));
+    // Kế hoạch 9.2: tích điểm BẬT = như đơn thường — đợt NHÂN ĐIỂM (DIEM-HESO-3) vẫn áp (khác đợt GIẢM GIÁ: luật a không áp)
+    const dotD = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm CT', ?, ?, 'ca_hai', 1, 2, ?)",
+      [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
+    await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dotD, C.id]);
+    const d6 = await ban([mon(A), mon(B), mon(C)], theoCt(bat.id, { customer_phone: sdtMoi() }));
+    await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dotD]);
+    await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dotD]);
+    k('D6 (9.2) tích điểm BẬT + đợt nhân điểm ×2 cho C: tổng 32.500; điểm (12.500 + 20.000 × 2) = 52.500 → 5 điểm (không đợt: 3)', d6.status === 200
+      && d6.order?.total === 32500 && await diemDon(d6.order) === 5, `${moTa(d6)} · ${d6.order?.total} · ${await diemDon(d6.order)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -396,6 +424,18 @@ async function main() {
     await goi('PUT', `/pos/chuong-trinh/${hsg.id}`, { giam_pt: 50 });
     const o = ch?.body?.order;
     k('F3 chủ quán đổi 50 % → 10 % lúc phiên chờ → chốt vẫn 12.500 theo bản chụp (không 22.500)', o?.total === 12500, J(ch).slice(0, 240));
+    // Q14 (kế hoạch K4): chốt muộn — QR hết hạn, trong lúc đó SĐT dùng lượt cuối ở đơn khác, rồi tiền về → xác nhận tay: đơn VẪN ghi + nhật ký vượt lượt
+    const s4 = sdtMoi();
+    const p4 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Chốt muộn', items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s4 } }, chu.username));
+    await db.run("UPDATE pos_phien_thanh_toan SET het_han = '2000-01-01T00:00:00' WHERE id = ?", [p4?.body?.phien?.id ?? -1]);
+    const f4a = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: s4 }));
+    const f4 = p4?.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p4.body.phien.id]), 'tay',
+      { muon: true, nguoi: chu.username, lyDo: 'tiền về muộn' })) : { loi: 'không phiên' };
+    const o4 = f4?.body?.order;
+    k('F4 (Q14) chốt muộn khi lượt đã hết (phiên hết hạn, SĐT vừa dùng lượt ở đơn khác) → đơn VẪN ghi 12.500, sổ 2 dòng, nhật ký đơn "ct_vuot_luot"',
+      f4a.status === 200 && f4?.status === 200 && await so('SELECT total FROM pos_orders WHERE id = ?', [o4?.id ?? -1]) === 12500
+      && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s4]) === 2
+      && await so("SELECT COUNT(*) FROM pos_order_log WHERE order_id = ? AND loai = 'ct_vuot_luot'", [o4?.id ?? -1]) === 1, `${moTa(f4a)} · ${J(f4).slice(0, 240)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
