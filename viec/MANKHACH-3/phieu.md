@@ -1,0 +1,63 @@
+# MANKHACH-3 — Màn khách mới (giỏ hiện từ món đầu, gợi ý ăn kèm, chào tên + hạng, QR nhận điểm ở màn cảm ơn) + Cài đặt › Màn khách một cột
+
+<!-- Chat POS bàn 52 soạn 23.12.2026. Chủ quán chốt qua 4 bản demo 22–23.12: MK 1B 2A 3A 4B · MK2 1A 2B · MK4 1A 2A 3A (nguyên văn 13:07 "Còn lại đồng ý hết").
+     Bản demo ĐÃ CHỐT: https://claude.ai/artifact/WtwrHMpHTSu78t5GyCNjxT (bản 4) — bản chép trong kho: `viec/MANKHACH-3/demo_ban4.html` (dữ liệu GIẢ, chép HÀNH VI không chép mã).
+     Việc giao diện (không đổi cách tính tiền) → chạy thẳng, không dừng chờ duyệt (LUAT §7). Model: **Opus**. Đổi bản mẫu `ban_mau_pos/` — chủ quán đã duyệt (CLAUDE.md §9). -->
+
+## Mục tiêu (lời thường)
+Máy tính bảng quay về phía khách đẹp hơn và có ích hơn: khách thấy đơn của mình ngay khi nhân viên chọn món đầu tiên (không đợi tới lúc thu), được chào tên + hạng,
+thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách lẻ) có mã QR to để quét nhận điểm. Chủ quán sửa được chữ và món gợi ý trong Cài đặt.
+
+## Đã chốt — làm đúng như demo bản 4
+1. **Giỏ hiện từ món đầu** (MK 1B): cả khách lẻ lẫn khách có tài khoản — hôm nay `server/utils/manKhach.js` để màn rảnh cho tới bước thu (khách lẻ không voucher).
+   Đổi: có món trong giỏ là màn khách chuyển sang màn đơn (ngang — MK 3A). Bố cục ngang: trái danh sách món (tên, cỡ, topping, số lượng, tiền dòng), phải tổng,
+   điểm dự kiến, khối gợi ý, thông điệp. Số tiền / điểm LẤY TỪ MÁY CHỦ như hôm nay (không tính ở màn khách).
+2. **Chào tên + hạng** (MK 2A): chỉ khi nhân viên đã chọn khách; KHÔNG bao giờ hiện SĐT, số dư (luật cũ giữ). Chữ ô cài đặt đổi như demo ("Chào tên + hạng…").
+3. **Gợi ý ăn kèm** (MK2 1A): MỘT danh sách chung trong Cài đặt — tối đa 3 món, thêm (bảng chọn có ô tìm, lấy từ món đang bán) / bỏ / đổi thứ tự; món tắt bán / hết hàng
+   tự ẩn. Giỏ có combo thì hiện món "mua kèm" của combo đó (khi COMBO-1 có; trước đó luôn danh sách chung). Gợi ý chỉ để XEM — màn khách không có nút mua.
+4. **Thông điệp** dưới gợi ý (để trống = không hiện) + công tắc **"Hiện điểm dự kiến"** cho khách thành viên. Điểm dự kiến theo luật C5 (trừ sẵn quà chào mừng —
+   SUA-TIEN-1 làm phần tính; phiếu này chỉ HIỆN số máy chủ trả).
+5. **Màn cảm ơn khách lẻ** (MK4 2A): có mã nhận điểm của đơn → hiện **QR to** chứa `<địa chỉ App>/?ma=<mã 8 số>` + mã số + hạn; App đã đọc `?ma=` (kho App KH
+   `src/maBill.js:12` `docMaTuDiaChi`, `src/App.jsx:103`) — App không cần sửa. Công tắc tắt QR (còn mã số). Khách thành viên: như hôm nay (điểm đã cộng).
+6. **Nền** (MK 4B + MK2 2B + MK4 1A): phong cách App KH (màu mận / hồng / kem, chữ Georgia cho tiêu đề), nền giấy dó + hoa văn mây vàng rất mờ; tôn trọng
+   "giảm chuyển động" của máy.
+7. **Cài đặt › Màn khách** (MK4 3A): MỘT cột rộng (tối đa ~720px, giữa màn) trên máy tính bảng, 5 phần theo thứ tự: ① Lúc chọn món (MỚI) · ② Lúc thu xong (MỚI: QR +
+   ô "Địa chỉ App" dời vào đây) · ③ Lúc rảnh (danh sách trang như hôm nay) · ④ Chung · ⑤ Máy màn khách đã ghép; thanh nhảy nhanh tới từng phần; nút **Lưu luôn ở đáy**.
+   Nút bấm ≥ 44px trên máy tính bảng.
+8. Cài đặt mới lưu ở chỗ đang lưu cài đặt màn khách (không thêm bảng nếu không cần). Danh sách món gợi ý lưu MÃ món, đọc tên / giá / ảnh / còn bán từ thực đơn lúc vẽ.
+
+## Phải làm
+- Sửa bản mẫu `ban_mau_pos/` trước (giỏ từ món đầu + màn cảm ơn QR) và các phép `bash ban_mau_pos/chay_thu.sh` (số phép KHÔNG được giảm) — rồi mới mã thật.
+- Bài thử `cong_cu/thu_MANKHACH3.js`: giỏ có món → màn khách nhận trạng thái đơn (ca khách lẻ không voucher — đỏ trên gốc); không lộ SĐT / số dư; món gợi ý tắt bán bị ẩn;
+  >3 món bị chặn ở máy chủ; QR cảm ơn chỉ khi có mã còn hạn, đúng địa chỉ cài đặt; công tắc tắt QR / tắt điểm; đột biến "luôn trả null" cho nhánh vẽ (K3 BAO-1a).
+- Sửa đúng các bài cũ khoá hành vi "khách lẻ rảnh tới bước thu" (thu_MANKHACH2b…) theo LUAT §6.8 (hành vi đã được chủ quán duyệt đổi).
+- `(cd client && npm run build)`; thử tay ghi 3 thao tác cho chủ quán trên máy tính bảng thật.
+
+## Phạm vi
+- viec/MANKHACH-3/**
+- ban_mau_pos/**
+- server/utils/manKhach.js
+- server/routes/** (chỉ đường màn khách / cài đặt màn khách)
+- client/src/pages/ManKhach/**
+- client/src/pages/CaiDat/ManKhach.jsx
+- client/src/pages/CaiDat/manKhachDanhSach.js
+- client/dist/**
+- cong_cu/thu_MANKHACH*.js
+- cong_cu/tu_thu/kich_ban/09_man_khach.js
+- kiem_tra_truoc_khi_giao.js (CHỈ THÊM đăng ký bài mới)
+
+## Ngân sách
+~900 dòng (ước); vượt ~1.200 thì đề xuất tách (vd 3a màn khách, 3b cài đặt).
+
+## Đổi cấu trúc DB
+không (nếu thật sự cần một bước nâng cấp: chỉ THÊM, lấy số kế tiếp của main lúc gộp, ghi lý do)
+
+## Thư viện mới
+không (QR: dùng lại cách vẽ QR màn khách / bill đang có)
+
+## Soát bảo mật
+có — màn khách là thiết bị khách nhìn: soát không lộ SĐT, số dư, dữ liệu khách khác; mã ghép / token màn khách giữ như cũ.
+
+## Cấm
+- KHÔNG đổi cách tính tiền / điểm (chỉ hiện số máy chủ trả). KHÔNG thêm nút mua / thu tiền ở màn khách (luật 3 bản mẫu: mỗi việc một chỗ).
+- Chỉ push `git push -u origin viec/MANKHACH-3`. Không đụng `main`, không merge, không tạo PR.
