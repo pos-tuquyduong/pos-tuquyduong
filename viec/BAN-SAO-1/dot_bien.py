@@ -33,6 +33,14 @@ DOT_BIEN = [
   ('BV-KHOA-BO-CHAN-CONNECT', [(KH, '  net.Socket.prototype.connect = function connectKhoa(...a) {', '  const boConnect = function connectKhoa(...a) {', 1)], BAI, None, r'✗ K3 '),
   ('VS-SO-MONG-BO-KHOA-LA', [(QY, 'filter((k) => !so.TEN[k])', 'filter(() => false)', 1)], BAI, None, r'✗ S7 '),
   ('BV-SO-MONG-THANG-KHOP', [(DG, "const { soMong } = require('./quay.js');", "const { soMong } = require('../khop/so.js');", 1)], BAI, None, r'✗ S9 '),
+  # soát vòng 1 (lỗi 2): khoá trong lệnh chạy thật — vỏ tự gọi lại qua khoá; tiến trình con qua --require
+  ('BV-BO-TU-GOI-LAI-KHOA', [(CJ, "if (!global[Symbol.for('ban_sao.khoa')]) {", 'if (false) {', 1)], BAI, None, r'✗ K6a '),
+  ('BV-CON-BO-REQUIRE-KHOA', [(CJ, "spawn(process.execPath, ['--require', KHOA, path.join(GOC, tep)", 'spawn(process.execPath, [path.join(GOC, tep)', 1)], BAI, None, r'✗ K6b '),
+  # soát vòng 1 (lỗi 1): mốc --so-voi đọc + kiểm TRƯỚC khi dọn --ra
+  ('VS-SO-VOI-TRONG-RA-CHO-QUA', [(CJ, 'if (p === RA || p.startsWith(RA + path.sep)) throw', 'if (false) throw', 1)], BAI, None, r'✗ A6 '),
+  ('BV-SO-VOI-KHONG-DOC-SOM', [(CJ, "try { MOC = TS['--so-voi'] ? docMoc(path.resolve(TS['--so-voi'])) : null; }", 'try { MOC = null; }', 1)], BAI, None, r'✗ A7 '),
+  # soát vòng 1 (lỗi 4): W2 so BẰNG khối quyền
+  ('VS-NUT-THEM-QUYEN-GHI', [('cong_cu/ban_sao/tong_duyet.yml', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n  actions: write\n', 1)], BAI, None, r'✗ W2 '),
   # ── KB: code tiền thật — mỗi mục nghiệm thu N4 một đột biến, đỏ ĐÚNG tình huống ──
   ('DB-MANKHACH-TONG', [(MK, 'con_lai: p.con_lai,', 'con_lai: p.con_lai + 1000,', 1)], KB, '11_man_khach', r'· Còn phải trả · .*màn khách đang thu'),
   ('DB-BILL-APP-DONG', [(DH, 'for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));',
@@ -43,6 +51,9 @@ DOT_BIEN = [
   ('DB-LAM-TRON', [(LT, 'if (le <= NGUONG_TRON_XUONG) return { lam_tron: -le, trang_thai: null };',
                     'if (le <= NGUONG_TRON_XUONG) return { lam_tron: DON_VI_LAM_TRON - le, trang_thai: null };', 1),
                    (BD, '{lam_tron:-', '{lam_tron:1e3-', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
+  # soát vòng 1 (lỗi 3): CHỈ bản dựng quầy sai làm tròn → máy chủ từ chối, bước thu hỏng. Bản trước gọi soDonMan SAU bước (mã chết khi bước hỏng)
+  # → chỉ "bước hỏng", không dòng số; nay buocSo so số TRÊN MÀN cả khi bước hỏng → phải có dòng số Q1. Đột biến đưa đúng đường cũ trở lại.
+  ('DB-LAM-TRON-CHI-QUAY', [(BD, '{lam_tron:-', '{lam_tron:1e3-', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
   ('DB-APP-KHONG-RA-DON', [(DA, CHOT_VI, '', 1)], KB, '18_app_qua_cua_kh', r'✗ A2 App · đã trả mà không có đơn'),
   ('DB-BAO-CAO-NGAY', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],
    KB, 'mot_ngay', r'(D45 cả ngày|báo cáo ngày)'),
