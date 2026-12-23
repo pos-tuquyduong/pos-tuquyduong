@@ -594,3 +594,72 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3/K4): ca "cùng một khách, nhiều cách viết SĐT" phải thử cả hai chiều: cách viết lạ ở đơn GHI trước, chứ không chỉ ở đơn bị chặn.
 - Bộ nhớ trống; không dùng mục nào từ bộ nhớ; không có gì mới cần lưu.
 
+## Soát bảo mật (`/soat-bao-mat`, agent độc lập, HEAD a219f3a0, phần riêng của việc `git diff bc43ad4f HEAD`) — chép nguyên văn
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+
+KẾT QUẢ SOÁT BẢO MẬT — nhánh viec/CT-1b, chỉ phần riêng của việc (`git diff bc43ad4f HEAD`, 48 file). Chỉ đọc: không sửa file, không commit.
+
+**Không tìm thấy lỗ hổng nào.**
+
+Chưa có lỗ nào đạt mức tin ≥ 8/10, và cũng không còn lỗ nào ở mức 7. Dưới đây là những chỗ đã soát theo đề bài; mỗi chỗ ghi file và dòng đã đọc trong lượt này.
+
+1. **Cửa `/api/pos/chuong-trinh`** (`server/routes/chuong-trinh.js`)
+   - GET /, POST, PUT /:id, DELETE /:id, PUT /khoang-tuoi đều đi qua `quyen = [authenticate, checkPermission('manage_promotions')]`.
+   - `GET /dang-chay` chỉ cần `authenticate`. Nó chỉ trả bản chụp `chupCt` (không có SĐT) cho nhân viên đã đăng nhập, không ghi gì, nên không phải lỗ.
+   - Thân yêu cầu qua danh sách trắng `TRUONG`, kiểu được kiểm chặt trong `kiemChuongTrinh`:
+     - `hang_pt`: khoá `^\d{1,9}$`, giá trị 0–90.
+     - `mien_mon`: số nguyên.
+     - `mien_nhom`, `ten_nguoi`, `giay_to`: chuỗi ≤ 40 ký tự.
+     - `kieu`/`kenh` theo danh sách; kiểu người bắt buộc kênh `quay`.
+   - SQL đều dùng tham số. Tên cột ghép vào câu lấy từ hằng `CAC_COT`, không từ người dùng.
+   - Có ảnh mới bật được (`CT_THIEU_ANH`). Đang bật thì không xoá được ảnh (hook `truocXoa`).
+
+2. **Ảnh chương trình** (`server/utils/anhThe.js`)
+   - Loại `ct` dùng lại khuôn có sẵn: PUT/DELETE yêu cầu `chi_chu_quan`, đọc thân ảnh bằng `docThan`/`nhanAnh` có sẵn (kiểu file và kích thước không đổi).
+   - `tim` kiểm `^\d+$` rồi mới `Number(...)` và câu có tham số, nên không có lối đi xuyên thư mục.
+   - GET công khai `/anh/:id/:phienBan` chỉ cho ra ảnh quảng bá chương trình, không phải dữ liệu nhạy cảm.
+
+3. **`GET /api/kh/chuong-trinh`** (`dsCongKhai`)
+   - Chỉ SELECT 9 cột, rồi trả danh sách trắng 10 trường: ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc.
+   - Không lộ mức miễn / %, công tắc, `hang_pt` hay giới hạn lượt.
+
+4. **Thân đơn tự khai** (`server/routes/orders.js`, `server/utils/chuongTrinh.js`)
+   - Chỉ `chuong_trinh_id` và `da_xem_giay_to` được đọc từ thân.
+   - `ct` lấy từ CSDL (`docChuongTrinhChay`, cùng vị từ `SQL_DANG_CHAY`) hoặc từ `phien.ctChup`. `ctChup` lấy từ cột `pos_phien_thanh_toan.ct_chup` do máy chủ ghi lúc tạo phiên (`giuCho.js`). `TRUONG_DON` / `TRUONG_TINH_THU` không có `ct_chup`.
+   - Phiên không phải chế độ tính thử mà thiếu bản chụp thì trả `CT_KHONG_HOP_LE`.
+   - `giam_pt`, `gia_ct`, `cong_hang`, `hang_pt`, `ct_phan` trong thân không được đọc ở đâu:
+     - `orderItems` dựng từng trường tường minh từ `product` tra trong CSDL (orders.js khoảng dòng 552–566).
+     - `gia_ct` do `tinhChuongTrinh` (`uuDai.js`) tính trên `unit_price` của máy chủ.
+     - Bản sao `{...it}` lúc tách dòng không lọt tới cột ghi.
+   - Đơn App bị chặn hai lớp:
+     - `donApp.js` gọi `taoPhien(..., {kenh:'APP'})` và `taoDon(..., {kenh:'app'})` với thân do máy chủ dựng (`thanDon`).
+     - `kiemDonCt` trả `CT_CHI_TAI_QUAN` khi `phien.kenh === 'app'`.
+   - Đơn chương trình không gộp được gói / thẻ / nạp / gift / giao.
+   - Mã giảm %, mã theo món và voucher theo món bị chặn. Voucher tiền chỉ dùng được khi công tắc `cho_voucher` bật.
+
+5. **Sổ lượt theo SĐT**
+   - SĐT qua `normalizePhone` ở cả ba chỗ: `kiemDonCt`, orders.js dòng 787 (`phone`) và `taoPhien`.
+   - Câu INSERT có điều kiện `SQL_LUOT < gioi_han_so` chạy trong giao dịch ghi đơn: hai quầy cùng bấm lượt cuối thì chỉ một đơn được ghi.
+   - Phiên giữ lượt, và đếm lại trong giao dịch khi tạo phiên.
+   - Chốt muộn chỉ vượt lượt khi `phien.muon` (khách đã trả tiền) và có ghi nhật ký.
+   - Đơn không SĐT thì không đếm lượt. Đây là luật nghiệp vụ đã ghi trong kế hoạch, và chỉ nhân viên đã đăng nhập mới tạo được đơn này; mình không xếp là lỗ.
+
+6. **Nhật ký cài đặt**: chỉ thêm nhãn cột (`nhatKyCaiDat.js`) và cột `khong_vao_ct` vào `chupMon`. Không lộ bí mật.
+
+7. **Sao lưu và xoá tài khoản**
+   - `pos_don_ct` có trong `BACKUP_TABLES`, và nằm trong `BANG_KHONG_KHOI_PHUC` (chặn trả lượt hai lần bằng file cũ).
+   - `xoaTaiKhoan.js` ẩn danh cột `sdt` của `pos_don_ct`.
+   - Nhật ký đơn `ct_vuot_luot` có SĐT trong `chi_tiet`, nhưng `pos_order_log` (cột `noi_dung`, `chi_tiet`) đã nằm trong `CHU_TU_DO`, được thay SĐT lúc xoá tài khoản.
+   - `ct_chup` không mang SĐT.
+
+8. **Hoá đơn và XSS**
+   - `dungHoaDon` thêm khối `chuong_trinh` có `nv` (tên đăng nhập nhân viên). Tên này đã lộ sẵn qua `don.nhan_vien` (hoaDon.js dòng 159), nên không phải dữ liệu mới ra ngoài.
+   - Phần client đổi không có `innerHTML` / `dangerouslySetInnerHTML`.
+
+**CHƯA KIỂM**
+- Không chạy thử đơn hay cửa nào. Mọi kết luận trên đều từ đọc code.
+- Không soát luồng hoàn tiền / huỷ đơn của đơn chương trình về mặt tiền. Vùng này CLAUDE.md §8 ghi là "chưa rà", và nằm ngoài phạm vi bảo mật của đề bài.
+
+Không dùng tới bộ nhớ (memory trống).
+
+SOÁT BẢO MẬT: ĐẠT
