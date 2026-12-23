@@ -678,7 +678,7 @@ async function main() {
     const dsBk = (bk.match(/const BACKUP_TABLES = \[[\s\S]*?\];/) || [''])[0], dsKkp = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[[\s\S]*?\];/) || [''])[0];
     k('L1 backup.js: pos_don_ct trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC', dsBk.includes("'pos_don_ct'") && dsKkp.includes("'pos_don_ct'"));
     const dsBo = (bk.match(/const LUON_BO_SO_TIEN = \[[\s\S]*?\];/) || [null])[0];
-    k('L2 (M2) chế độ sổ tiền (máy trống) chép pos_don_ct: có trong BANG_KHONG_KHOI_PHUC, KHÔNG trong LUON_BO_SO_TIEN (BANG_TIEN_CHEP = danh sách trừ danh sách bỏ)',
+    k('L6 (M2) chế độ sổ tiền (máy trống) chép pos_don_ct: có trong BANG_KHONG_KHOI_PHUC, KHÔNG trong LUON_BO_SO_TIEN (BANG_TIEN_CHEP = danh sách trừ danh sách bỏ)',
       dsKkp.includes("'pos_don_ct'") && dsBo !== null && !dsBo.includes("'pos_don_ct'") && /const BANG_TIEN_CHEP = BANG_KHONG_KHOI_PHUC\.filter\(\(b\) => !LUON_BO_SO_TIEN\.includes\(b\)\);/.test(bk),
       String(dsBo).slice(0, 200));
     const dt = require(path.join(MAY_CHU, 'utils', 'donThu.js'));
@@ -692,6 +692,10 @@ async function main() {
     const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, doc('server', ...f.split('/')).split('\n')
       .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaDongDaTra)', tho.every(([, n]) => n === 0), J(tho));
+    const bb = doc('cong_cu', 'gia_lap', 'bat_bien.js').replace(/\/\/.*$/gm, '');
+    k('L7 (K4) trọng tài bat_bien.js: giá dòng (đền nhân điểm) đọc giá chương trình — gia_ct giữ 0 của món miễn (không NULLIF), sau flash / hạng, trước giá gốc',
+      /COALESCE\(NULLIF\(i\.flash_unit_price, 0\), NULLIF\(i\.tier_unit_price, 0\), i\.gia_ct, i\.unit_price, 0\)/.test(bb)
+      && !/NULLIF\(i\.tier_unit_price, 0\), i\.unit_price/.test(bb), (bb.match(/const giaDong = .*/) || [''])[0]);
   });
 
   noiLai();
