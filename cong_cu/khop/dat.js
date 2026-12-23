@@ -67,7 +67,7 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   }
   const xong = await K.db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]);
   const manXong = await xemMan(K);
-  const kqMan = { cach: tra.cach, thu: manThu.che_do === 'thu' ? manThu : null, cam_on: manXong.che_do === 'cam_on' ? manXong : null, qr: !!ph.qr };   // trả lời màn khách nguyên vẹn
+  const kqMan = { cach: tra.cach, thu: manThu.che_do === 'thu' ? manThu : null, cam_on: manXong.che_do === 'cam_on' ? manXong : null };   // trả lời màn khách nguyên vẹn
   return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: khachDua, man: kqMan, tra_loi: { phien: p } }
     : { ok: false, loi: chot, tinh, phien: ph };
 }
