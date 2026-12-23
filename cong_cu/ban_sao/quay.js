@@ -35,7 +35,7 @@ async function banDon(t, don, kh, tuy = {}) {
     if (tt.giam_hang) g.giam_hang = -(await docSo(t, t.dongTien('Giảm hạng'), 1000));
     if (tt.giam_gv) g.giam_gv = -(await docSo(t, t.dongTien('Giảm Giờ vàng'), 1000));
     man['màn Bán hàng'] = g;
-    if (tuy.sauGio) await tuy.sauGio(tt);
+    if (tuy.sauGio) await tuy.sauGio(tt, man);
   });
   await t.buoc(`${don.ma}: chọn cách trả (${q.tru_vi ? 'trừ tài khoản + ' : ''}${q.cach}) — đọc số trên màn thu tiền`, async () => {
     const thu = {};
@@ -94,4 +94,20 @@ async function banDon(t, don, kh, tuy = {}) {
   return { tt, man, don: t.don };
 }
 
-module.exports = { banDon, docSo, vnd };
+/** So các số NGOÀI bảng TEN của khop (soMong của khop bỏ qua im lặng khoá lạ — số thẻ, gift card, mã lỗi…). So bằng tuyệt đối (=== — số với số,
+ *  chuỗi với chuỗi). Khoá có ở một nơi mà không có số mong → dòng ✗ (lỗi viết kịch bản, không im lặng). Trả { phep, hong } như soMong. */
+function soKhac(ten, noi, m, nhan = {}) {
+  let phep = 0;
+  const hong = [];
+  for (const [n, v] of Object.entries(noi)) {
+    for (const [k, gt] of Object.entries(v || {})) {
+      if (!(k in m)) { hong.push(`✗ ${ten} · ${n}: số "${k}" không có giá trị mong`); continue; }
+      phep++;
+      if (gt !== m[k]) hong.push(`✗ ${ten} · ${nhan[k] || k} · ${n} ${gt} · mong ${m[k]}`);
+    }
+  }
+  if (!phep && !hong.length) hong.push(`✗ ${ten} · không có số nào để so`);
+  return { phep, hong };
+}
+
+module.exports = { banDon, docSo, vnd, soKhac };

@@ -10,6 +10,7 @@
  *       không xoá gì; không nhắc tệp bí mật / Turso
  *   [W] mẫu nút GitHub (tong_duyet.yml): chỉ workflow_dispatch, quyền contents: read, không secrets, có tải trang lên, ghim mã commit
  *   [D] một dòng export taoBo của tự thử (Q4) — cùng bộ công cụ, không chép
+ *   [S] hàm so số ngoài bảng của khop (soKhac) — lệch / thiếu số mong / không có số nào đều ra dòng ✗, không im lặng (K3)
  */
 const fs = require('fs');
 const os = require('os');
@@ -195,6 +196,24 @@ function dungChung() {
   k('D2 dung.js dùng taoBo của tự thử, cong_cu/ban_sao/ không chép bộ công cụ (không có hàm taoBo riêng)', /require\('\.\.\/tu_thu\/chay\.js'\)/.test(s) && /taoBo\(/.test(s) && !/function taoBo/.test(moi));
 }
 
+// ── [S] so số ngoài bảng của khop ──────────────────────────────────────────
+function soNgoaiBang() {
+  muc('[S] so số ngoài bảng của khop (soKhac)');
+  const { soKhac } = require(path.join(BS, 'quay.js'));
+  const r1 = soKhac('X', { 'sổ': { so_the: 1, vao_tk: 100000 } }, { so_the: 1, vao_tk: 100000 });
+  k('S1 khớp đủ → 2 phép, 0 dòng ✗', r1.phep === 2 && r1.hong.length === 0, JSON.stringify(r1));
+  const r2 = soKhac('X', { 'sổ': { so_the: 1, vao_tk: 99999 } }, { so_the: 1, vao_tk: 100000 }, { vao_tk: 'Mệnh giá' });
+  k('S2 lệch một đồng → đúng 1 dòng ✗ nêu nhãn, số thấy và số mong', r2.phep === 2 && r2.hong.length === 1 && /Mệnh giá · sổ 99999 · mong 100000/.test(r2.hong[0]), JSON.stringify(r2));
+  const r3 = soKhac('X', { 'sổ': { so_the: 1, la: 5 } }, { so_the: 1 });
+  k('S3 số không có giá trị mong → dòng ✗ (không bỏ qua im lặng như soMong của khop)', r3.hong.length === 1 && /số "la" không có giá trị mong/.test(r3.hong[0]), JSON.stringify(r3));
+  const r4 = soKhac('X', { 'trả lời': { status: '409' } }, { status: 409 });
+  k('S4 so tuyệt đối: chuỗi "409" ≠ số 409', r4.hong.length === 1, JSON.stringify(r4));
+  const r5 = soKhac('X', { 'trả lời': {} }, { code: 'GIA_DA_DOI' });
+  k('S5 không có số nào để so → dòng ✗', r5.phep === 0 && r5.hong.length === 1 && /không có số nào để so/.test(r5.hong[0]), JSON.stringify(r5));
+  const r6 = soKhac('X', { 'trả lời': { code: 'GIA_DOI' } }, { code: 'GIA_DA_DOI' });
+  k('S6 mã lỗi khác chữ → dòng ✗', r6.hong.length === 1, JSON.stringify(r6));
+}
+
 (async () => {
   if (!fs.existsSync(path.join(BS, 'khoa.js'))) {
     console.log('  ✗ chưa có cong_cu/ban_sao/ (khoá, trang Tổng duyệt, lệnh chạy)');
@@ -206,6 +225,7 @@ function dungChung() {
   anToan();
   mauNut();
   dungChung();
+  soNgoaiBang();
   console.log(`\nBAN-SAO-1: ${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
 })().catch((e) => { console.log('  ✗ bài thử sập: ' + (e && e.stack || e)); console.log(`\nBAN-SAO-1: ${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });

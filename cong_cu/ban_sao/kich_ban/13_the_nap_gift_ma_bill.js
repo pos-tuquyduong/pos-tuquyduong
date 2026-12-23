@@ -1,7 +1,7 @@
 /** Bán thứ KHÔNG phải ly trên màn Bán hàng: gói Nạp tiền (tài khoản nhận vao_tk), thẻ hạng Vàng (khách lên hạng), Gift card (máy chủ phát một mã
  *  đúng mệnh giá); rồi một bill vãng lai tròn lên → khách mới nhập mã bill qua cửa App `/api/kh/nhap-ma-bill` (điểm × hệ số + tiền thừa vào tài khoản).
  *  Gói / mệnh giá / giá thẻ: bản sao TỰ cài qua đúng cửa chủ quán dùng (+ PIN). Số mong: số tự cài và trọng tài (`diemMaBill`) — không lấy số máy chủ trả. */
-const { banDon, docSo } = require('../quay.js');
+const { banDon, docSo, soKhac } = require('../quay.js');
 const { diemMaBill } = require('../../khop/trong_tai.js');
 const { soMong } = require('../../khop/so.js');
 const { HE_SO_MA_BILL } = require('../../khop/dung.js');
@@ -59,22 +59,24 @@ module.exports = {
       const truoc = await t.doc.chup(kh);
       const { phaiTra, d } = await banO('G1', kh, 'Nạp tiền', NAP.ten);
       const sau = await t.doc.chup(kh);
-      t.ghiSo(soMong('G1 nạp', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) }, 'sổ ví': { vao_tk: sau.vi - truoc.vi } },
-        { tong: NAP.khach_tra, vao_tk: NAP.vao_tk }));
+      t.ghiSo(soMong('G1 nạp', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) }, 'sổ ví': { tien_ve_vi: sau.vi - truoc.vi } },
+        { tong: NAP.khach_tra, tien_ve_vi: NAP.vao_tk }));
       await donMoi('G1');
     }
     {   // G2 thẻ Vàng
       const kh = await t.K.khach({});
       const { phaiTra, d } = await banO('G2', kh, 'Thẻ thành viên', `Vàng · ${THE.so_thang} tháng`);
       const mua = await t.so('SELECT COUNT(*) FROM pos_membership_purchases WHERE customer_phone = ? AND tier_id = ? AND order_id = ?', [kh.sdt, t.K.hang.vang, d.id]);
-      t.ghiSo(soMong('G2 thẻ Vàng', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) }, 'sổ thẻ': { so_the: mua } }, { tong: THE.gia, so_the: 1 }));
+      t.ghiSo(soMong('G2 thẻ Vàng', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) } }, { tong: THE.gia }));
+      t.ghiSo(soKhac('G2 thẻ Vàng', { 'sổ thẻ máy chủ': { so_the: mua } }, { so_the: 1 }, { so_the: 'Số thẻ Vàng ghi cho khách' }));
       await donMoi('G2');
     }
     {   // G3 gift
       const { phaiTra, d } = await banO('G3', null, 'Gift card', GIFT.ten);
       const g = await t.m.db.queryOne('SELECT COUNT(*) AS n, COALESCE(SUM(vao_tk), 0) AS vao FROM pos_gift_card WHERE order_id = ?', [d.id]);
-      t.ghiSo(soMong('G3 gift card', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) }, 'sổ gift card': { so_the: Number(g.n), vao_tk: Number(g.vao) } },
-        { tong: GIFT.khach_tra, so_the: 1, vao_tk: GIFT.vao_tk }));
+      t.ghiSo(soMong('G3 gift card', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) } }, { tong: GIFT.khach_tra }));
+      t.ghiSo(soKhac('G3 gift card', { 'sổ gift card máy chủ': { so_the: Number(g.n), vao_tk: Number(g.vao) } }, { so_the: 1, vao_tk: GIFT.vao_tk },
+        { so_the: 'Số gift card phát', vao_tk: 'Mệnh giá vào tài khoản' }));
       await donMoi('G3');
     }
     {   // G4 mã bill
