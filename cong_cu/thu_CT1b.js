@@ -476,7 +476,7 @@ async function main() {
     const dsBk = (bk.match(/const BACKUP_TABLES = \[[\s\S]*?\];/) || [''])[0], dsKkp = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[[\s\S]*?\];/) || [''])[0];
     k('L1 backup.js: pos_don_ct trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC', dsBk.includes("'pos_don_ct'") && dsKkp.includes("'pos_don_ct'"));
     const dt = require(path.join(MAY_CHU, 'utils', 'donThu.js'));
-    k('L4 (K4 — đường song song: dọn đơn thử) donThu: pos_don_ct trong THU_TU_XOA (đi theo đơn), KHÔNG ở BANG_KHONG_DON',
+    k('L5 (K4 — đường song song: dọn đơn thử) donThu: pos_don_ct trong THU_TU_XOA (đi theo đơn), KHÔNG ở BANG_KHONG_DON',
       (dt.THU_TU_XOA || []).includes('pos_don_ct') && !(dt.BANG_KHONG_DON || []).includes('pos_don_ct'), J(dt.THU_TU_XOA));
     const xt = doc('server', 'utils', 'xoaTaiKhoan.js');
     k("L2 xoaTaiKhoan.js BANG_AN_DANH có { bang: 'pos_don_ct', sdt: ['sdt'] }", /bang:\s*'pos_don_ct',\s*sdt:\s*\['sdt'\]/.test(xt));
