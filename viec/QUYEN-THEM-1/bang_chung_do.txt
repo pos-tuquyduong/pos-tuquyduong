@@ -1,11 +1,11 @@
 QUYEN-THEM-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/QUYEN-THEM-1 11ec74a, trước mọi dòng vá) · 23.12.2026
 
-Cách chạy bản gốc: git archive 11ec74a ra thư mục nháp (+ node_modules nối symlink), chép đè cong_cu/thu_QUYENTHEM1.js bản cuối (3ad06b5), rồi
+Cách chạy bản gốc: git archive 11ec74a ra thư mục nháp (+ node_modules nối symlink), chép đè cong_cu/thu_QUYENTHEM1.js bản cuối (74828c6 — thêm ca I8), rồi
   cd <nháp> && node cong_cu/thu_QUYENTHEM1.js
-Lần chạy đầu (bản 199360a, trước khi sửa đường thử sao lưu / mã lý do / 404 có mã): 15 đạt · 82 hỏng.
+Lần chạy đầu (bản 199360a, trước khi sửa đường thử sao lưu / mã lý do / 404 có mã): 15 đạt · 82 hỏng. Bản 3ad06b5 (98 ca): 17 đạt · 81 hỏng.
 17 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (chủ quán vẫn làm được, nhân viên vẫn bị chặn, mục 7, …) — chỉ in dòng ✗ dưới đây.
 
-════════ cong_cu/thu_QUYENTHEM1.js (bản 3ad06b5) trên GỐC 11ec74a → ĐỎ: 17 đạt · 81 hỏng · tổng 98 ca ════════
+════════ cong_cu/thu_QUYENTHEM1.js (bản 74828c6) trên GỐC 11ec74a → ĐỎ: 17 đạt · 82 hỏng · tổng 99 ca ════════
 
 A — cửa trao quyền thêm chỉ chủ quán; chỉ trao cho quản lý; nhật ký
   ✗ A1 chủ quán bật qt_hoan_tien cho quản lý qa → 200, cột quyen_them = "qt_hoan_tien"  — ["404 ",null]
@@ -105,12 +105,13 @@ I — màn hình: khối ★ chỉ chủ quán, dòng nhỏ của chính mình, 
   ✗ I5 hộp PIN: CAN_DAT_PIN_DUYET mở chế độ đặt PIN duyệt; PIN_DUYET_SAI hiện dưới ô
   ✗ I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau (xinDuyet, Tặng, Huỷ đơn, hộp Cần duyệt)  — [true,true,true,true]
   ✗ I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet
+  ✗ I8 khoá chống trùng (vanTay, lưu sessionStorage) bỏ pin_duyet cùng pin / mat_khau  — "const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' ? undefined : v));   // khoá lưu sessionStorage: K"
 
 J — nối vào bộ kiểm
   ✗ J1 bộ kiểm chạy bài này
 
-17 đạt · 81 hỏng
+17 đạt · 82 hỏng
 
-════════ cùng bài (3ad06b5) trên code ĐÃ VÁ → XANH: 98 đạt · 0 hỏng ════════
+════════ cùng bài (74828c6) trên code ĐÃ VÁ → XANH: 99 đạt · 0 hỏng ════════
 
-SỐ CA cong_cu/thu_QUYENTHEM1.js: 98
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 99

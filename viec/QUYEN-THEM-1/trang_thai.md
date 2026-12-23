@@ -54,3 +54,29 @@ và 5 chỗ chưa phân loại. Mình đã đọc lại từng chỗ, nhận h�
 - **Q11:** luật 12 có áp cho các loại hôm nay đã gửi cho mọi quản lý (In lại gift card, Phiếu kho — Cài đặt việc "Quản lý hoặc chủ quán") không? Đề xuất: có, làm trong việc này (~60 dòng).
 
 ## DỪNG (lượt 2) — chờ chủ quán sửa Phạm vi (Q10) + trả lời Q11
+
+---
+## Lượt 3 (`tiep`, 23.12.2026)
+### Bước 1 — đối chiếu
+- `git fetch origin viec/QUYEN-THEM-1` → HEAD `11ec74a` = FETCH_HEAD `11ec74a` (bằng nhau — không kéo).
+- `git log --oneline -3`:
+  ```
+  11ec74a PHIEU: QUYEN-THEM-1 — Phạm vi mỗi đường dẫn một dòng + trả lời câu hỏi máy (chat 23.12)
+  2b8d3a4 QUYEN-THEM-1: kế hoạch bổ sung luật 9–12 + Q6; dừng hỏi Q10 (Phạm vi không đọc được) và Q11
+  ec30579 PHIEU: QUYEN-THEM-1 — chủ quán duyệt Q1–Q9 (Q6 bỏ dòng kho) + luật 12 xin duyệt đích danh (23.12)
+  ```
+### Bước 4 — bài thử trước
+- `cong_cu/thu_QUYENTHEM1.js` (99 ca, nhóm A–J) — trên gốc 11ec74a: **17 đạt · 82 hỏng**; trên code đã vá: **99 đạt · 0 hỏng**. Chi tiết `bang_chung_do.txt`.
+- Bài sửa sau khi ghi bằng chứng lần đầu (A16 — đã chạy lại cả hai phía): C4/C5 thứ tự gửi (PIN đúng đặt lại bộ đếm), I6 soi khoá `mat_khau:` trong thân gửi
+  (không soi chú thích), J1 nhận `, MT_SACH`, thêm I8 (khoá chống trùng `vanTay` bỏ `pin_duyet` — PIN không được lưu sessionStorage).
+### Ảnh hưởng (LUAT §9.1) — đã rà bằng grep, khớp ke_hoach.md mục 4
+- **ĐỔI:** 14 chỗ "chỉ chủ quán" bảng 2.1 (trừ dòng kho — Q6) đi qua `duocLam` (server/utils/quyenThem.js) · quản lý duyệt bằng PIN duyệt (trường `pin_duyet`),
+  không còn mật khẩu · `GET/PUT /users/permissions` chỉ chủ quán, ô `manage_permissions` rời danh sách ô (bước 103 tắt cho vai khác owner) · `GET /users`: người
+  không phải chủ quán chỉ thấy mình + vai không quản trị (luật 9), chủ quán thấy `quyen_them` + `co_pin_duyet` của quản lý · `/auth/me` + đăng nhập: `user.quyen_them`
+  (chỉ của chính mình) + mã `qt_*` trong `permissions` · sao lưu: `pos_users` bỏ thêm cột `pin_duyet_bam`, thêm bảng `pos_quyen_them_nk` · xin in lại gift card
+  chọn MỘT người duyệt (`nguoi_duyet`, cửa `GET /viec/nguoi-duyet?loai=in_gift`).
+- **GIỮ NGUYÊN (ca K5 trong bài):** chủ quán mọi cửa như cũ, PIN chủ quán (17 ca xanh trên gốc lẫn mới) · quản lý không được trao vẫn 403 ở 14 chỗ (ca "mọi mã trừ mã
+  này") · nhân viên 403 (cột ghi tay cho staff không có tác dụng) · mã lỗi `CHI_CHU_QUAN`, `PIN_CHU_QUAN_*` · `phien_so` · `/api/kh` không đụng (không file
+  `server/routes/kh/**` trong diff) · Hộ kinh doanh "đổi tay" vẫn PIN chủ quán · khoá sao lưu, đồng ý App, cài đặt kho vẫn chỉ chủ quán (mục 7 / Q6).
+- Luật 12 "người được chọn bị gỡ quyền → thẻ về chủ quán": `CHON` (server/viec/duLieu.js:27) có vế `? = 'owner'` → chủ quán luôn thấy mọi thẻ (giữ như hoàn tiền).
+- Nhánh song song (§9.3): người gác chặn `git ls-remote` / `gh` → CHƯA rà. Bước 103 (102 để dành CT-1b theo kế hoạch) có thể trùng việc khác → chat xếp số khi gộp.
