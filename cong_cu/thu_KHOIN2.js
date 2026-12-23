@@ -245,7 +245,7 @@ async function main() {
   // C7 — dựng Chromium thật (trang_thai.md): overflow-wrap anywhere bóp cột "#", lô, hạn tới từng chữ → phiếu 40 dòng A5 4 tờ; sửa xong 3 tờ.
   const hPnQl = ve(S.pnChu);
   k('C7 tờ gọn: gốc không overflow-wrap anywhere; ô lô / hạn một dòng (.n nowrap); cột tên nhận chỗ thừa (th.t width 100%) ở mọi bảng',
-    !/overflow-wrap: anywhere/.test(inCss) && /\.kho-to-in \.n \{ white-space: nowrap; \}/.test(inCss) && /\.kho-to-in th\.t \{ width: 100%; \}/.test(inCss)
+    /\.kho-to-in \{ display: block;[^}]*overflow-wrap: break-word; \}/.test(inCss) && /\.kho-to-in \.n \{ white-space: nowrap; \}/.test(inCss) && /\.kho-to-in th\.t \{ width: 100%; \}/.test(inCss)
     && /<td class="n">Lô /.test(hPnQl) && /<td class="n">\d\d\/\d\d\/\d{4}<\/td>/.test(hPnQl) && dem(hPnQl, '<th class="t">Nguyên liệu</th>') === 1
     && dem(hPx, '<th class="t">') === 2 + PX.theo_mon.length, `${dem(hPx, '<th class="t">')} th.t ở PX (A + mỗi món B + C)`);
 
