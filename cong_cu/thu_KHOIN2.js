@@ -216,8 +216,10 @@ async function main() {
   const lan = (n, ban = 2) => dem(ve({ ...DH, phieu: { ...DH.phieu, so_lan_in: n } }, 'a5', ban), 'IN LẠI · LẦN ' + n);
   k('V8 in lần 3, 2 liên → "IN LẠI · LẦN 3" ở CẢ hai liên; lần 2 (ngưỡng) có; lần 1 không', lan(3) === 2 && lan(2) === 2 && lan(1) === 0, `${lan(3)}/${lan(2)}/${lan(1)}`);
   const lop = (kho, ban) => (ve(DH, kho, ban).match(/^<div class="([^"]*)"/) || [])[1] || '';
-  k('V9 khổ: a5 → "kho-to-in a5"; a4 1 liên → a4 (không doi); a4 2 liên → "doi" (hai liên một tờ); a5 2 liên → không doi',
-    lop('a5', 1) === 'kho-to-in a5' && lop('a4', 1) === 'kho-to-in a4' && lop('a4', 2) === 'kho-to-in a4 doi' && lop('a5', 2) === 'kho-to-in a5', [lop('a5', 1), lop('a4', 1), lop('a4', 2), lop('a5', 2)].join(' | '));
+  // chủ quán chốt thêm 23.12 21:10 (phieu.md trên nhánh, cea56a90): thiết kế cho A5, BỎ ghép 2 liên một tờ A4 — A4 mỗi liên một tờ, giãn theo khổ
+  k('V9 khổ: lớp đúng "kho-to-in <khổ>" ở mọi số liên — a5 / a4, 1 / 2 / 3 liên (KHÔNG ghép hai liên một tờ A4)',
+    lop('a5', 1) === 'kho-to-in a5' && lop('a4', 1) === 'kho-to-in a4' && lop('a4', 2) === 'kho-to-in a4' && lop('a4', 3) === 'kho-to-in a4' && lop('a5', 2) === 'kho-to-in a5',
+    [lop('a5', 1), lop('a4', 1), lop('a4', 2), lop('a4', 3), lop('a5', 2)].join(' | '));
   const tPs = chu(ve({ ...S.psQl, phieu: { ...S.psQl.phieu, ly_do: 'Thay phiếu cũ' } }));
   k('V10 khối thông tin: Người lập (người · giờ) · Duyệt · Loại: Hỏng (PS) · Lý do · Ghi chú', tPs.includes(`Người lập: ${S.psQl.phieu?.nguoi_tao}`) && /Duyệt: \S+ · \d\d:\d\d/.test(tPs)
     && tPs.includes('Loại: Hỏng') && tPs.includes('Lý do: Thay phiếu cũ') && tPs.includes('Ghi chú: Rơi vỡ') && chu(ve(DH)).includes('Duyệt: ql_duyet · 07:31 23/12'), tPs.slice(0, 260));
@@ -235,9 +237,10 @@ async function main() {
     && /const AN_KHAC = '@media print \{ body > :not\(\.kho-to-in\) \{ display: none !important; \} \}'/.test(xem));
   k('C3 CSS: tờ in ẩn trên màn hình; khi in hiện, đầu bảng lặp (table-header-group), dòng không cắt ngang (break-inside: avoid)', /^\.kho-to-in \{ display: none; \}/m.test(css)
     && /\.kho-to-in thead \{ display: table-header-group; \}/.test(inCss) && /\.kho-to-in tr \{ break-inside: avoid;/.test(inCss) && /\.kho-to-in, \.kho-to-in \* \{ visibility: visible; \}/.test(inCss));
-  k('C4 CSS: mỗi liên một tờ (break-after: page, liên cuối auto); A4 hai liên (.doi): liên chẵn có đường cắt rồi sang tờ', /\.kho-lien \{[^}]*break-after: page/.test(inCss)
-    && /\.kho-lien:last-child \{ break-after: auto/.test(inCss) && /\.kho-to-in\.doi \.kho-lien:nth-child\(even\) \{[^}]*dashed[^}]*break-after: page/.test(inCss)
-    && /\.kho-to-in\.doi \.kho-lien \{[^}]*break-after: auto/.test(inCss));
+  k('C4 CSS: mỗi liên một tờ ở MỌI khổ (break-after: page, liên cuối auto); A4 giãn cả tờ (cao + chữ lớn hơn); không luật ghép hai liên (.doi, đường cắt)',
+    /\.kho-lien \{[^}]*break-after: page/.test(inCss) && /\.kho-lien:last-child \{ break-after: auto/.test(inCss)
+    && /\.kho-to-in\.a4 \{ font-size: 12\.5pt; \}/.test(inCss) && /\.kho-to-in\.a4 \.kho-lien \{ min-height: 262mm; \}/.test(inCss)
+    && !/\.doi\b|dashed/.test(css.slice(css.indexOf('KHO-IN-2'))));
   k('C5 (K5) luật cũ cho bảng chốt KiemKe (.kho-in / .kho-ban) giữ nguyên', /\.kho-in, \.kho-in \* \{ visibility: visible; \}/.test(css) && /\.kho-ban \{ break-after: page; page-break-after: always; \}/.test(css)
     && /^\.kho-ban:not\(:first-child\) \{ display: none; \}/m.test(css) && /className="kho-in"/.test(doc('client/src/pages/Kho/KiemKe.jsx')));
   k('C6 (K5) In / In thử vẫn: In ghi đếm lần (POST /in) rồi mới mở hộp in; In thử không đếm', /if \(await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\) setKho\(/.test(xem)
