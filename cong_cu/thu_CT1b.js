@@ -252,6 +252,9 @@ async function main() {
       && J(d5.map?.((d) => [d.quantity, d.gia_ct])) === '[[1,0],[1,15000]]', `${moTa(b5)} · ${b5.order?.total} · ${J(d5)}`);
     const b6 = await ban([mon(A)], theoCt(hsg.id));
     k('B6 giỏ một món của người được miễn → tổng 0đ, đơn vẫn ghi', b6.status === 200 && b6.order?.total === 0, `${moTa(b6)} · ${b6.order?.total}`);
+    const b9 = await ban([mon(B), mon(A, 1, [[T, 1]])], theoCt(hsg.id));
+    k('B9 (Q1) topping của người đi cùng cũng −50 %: B miễn + A 15.000 + topping 2.500 = 17.500 (topping giá thường thì ra 20.000)',
+      b9.status === 200 && b9.order?.total === 17500, `${moTa(b9)} · ${b9.order?.total} · ${J(await giaCt(b9))}`);
     const toiDa = await taoCt({ ...HSG, ten: 'Tối đa đúng 30.000', mien_gia_toi_da: 30000 });
     const b7 = [await tinh({ items: [mon(A)], ...theoCt(toiDa.id) }), await tinh({ items: [mon(F), mon(A)], ...theoCt(toiDa.id) })];
     k('B7 (ngưỡng) món đầu giá = tối đa 30.000 → qua (0đ); tối đa 30.000 với F 12.345 đầu → qua, A sau −50 % = 15.000',
@@ -341,6 +344,11 @@ async function main() {
     const dua = await Promise.all([goi('POST', '/pos/orders', than), goi('POST', '/pos/orders', than)]);
     k('E4 hai quầy cùng bấm lượt cuối một SĐT → đúng 1 đơn qua, đơn kia CT_HET_LUOT; sổ lượt 1 dòng', dua.filter((r) => r.status === 200).length === 1
       && dua.some((r) => r.code === 'CT_HET_LUOT') && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s2]) === 1, dua.map(moTa).join(' | '));
+    const qua = dua.find((r) => r.status === 200);
+    const xoa = qua?.order ? await goi('DELETE', `/pos/orders/${qua.order.id}`) : qua;
+    const e5 = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: s2 }));
+    k('E5 (K4 — đường song song của huỷ) chủ quán XOÁ đơn → dòng sổ lượt đi theo (không mồ côi), đơn mới cùng SĐT qua', xoa.status === 200 && e5.status === 200
+      && await so('SELECT COUNT(*) FROM pos_don_ct WHERE order_id = ?', [qua?.order?.id ?? -1]) === 0, `${moTa(xoa)} · ${moTa(e5)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
