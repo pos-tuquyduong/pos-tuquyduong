@@ -60,3 +60,30 @@ thành viên, có công tắc tắt; vẫn KHÔNG BAO GIỜ SĐT / số dư. Mà
    Khoá cài đặt mới `man_khach_*` kiểm ở `kiemCaiDat` (> 3 món → từ chối).
 3. Màn khách `client/src/pages/ManKhach/` (màn đơn ngang, nền giấy dó + mây, giảm chuyển động) · Cài đặt một cột 5 phần, Lưu ở đáy.
 4. Bài thử `cong_cu/thu_MANKHACH3.js` + đột biến VS- / BV- + sửa bài cũ khoá "khách lẻ rảnh tới bước thu".
+
+---
+
+## Phiên 2 — làm tiếp (23.12.2026)
+- Bước 1: nhánh `viec/MANKHACH-3`, cây sạch. HEAD `e01b241` · FETCH_HEAD `e01b241` → bằng nhau, không kéo (hook mở phiên đã kéo `d9b19b6 → e01b241`).
+  ```
+  e01b241 PHIEU: MANKHACH-3 — Phạm vi mỗi đường dẫn một dòng + trả lời câu hỏi máy (chat 23.12)
+  d9b19b6 MANKHACH-3: trang_thai — bước 1–2, dừng hỏi C1 (Phạm vi quầy báo giỏ khách lẻ), C2 (mã bill trên màn cảm ơn), C3 (sổ quyết định điểm)
+  bede01d PHIEU: MANKHACH-3 — màn khách mới theo demo bản 4 chủ quán chốt (MK, MK2, MK4 — 22–23.12)
+  ```
+- Phiếu đã trả lời C1 (đồng ý, thêm 3 file). C2, C3 chờ chủ quán → hoãn mục 5 và phần hiện điểm dự kiến.
+- Bước 2–3: đã rà mọi bài thử gọi đường báo giỏ / chế độ màn khách (`grep -ln "quay/gio\|baoGio\|thanBaoGio\|canHoiVc\|chon_voucher" cong_cu/*.js …`
+  → `thu_MANKHACH2b`, `thu_NHATKYCAIDAT1`, `thu_QUET2`, `thu_QUET2b`, `thu_VOUCHER2`). Chỉ `thu_QUET2.js` T1b khoá hành vi cũ mà nằm ngoài Phạm vi (dưới).
+  Các bài kia dùng khách CÓ voucher (`chon_voucher` giữ nguyên) hoặc chỉ liệt kê cửa. Kế hoạch: `viec/MANKHACH-3/ke_hoach.md`.
+- Dừng trước bước 4 (chưa viết bài thử / code) vì câu C4.
+
+## Câu hỏi (phiên 2)
+**C4 — Thêm `cong_cu/thu_QUET2.js` (chỉ ca T1b) vào Phạm vi.**
+Lời thường: một bài thử cũ đang khoá đúng hành vi bạn vừa duyệt đổi, nên sau khi làm mục 1 nó sẽ báo đỏ, và nó không nằm trong danh sách file được sửa.
+- `cong_cu/thu_QUET2.js:159-165` (ca T1b): báo giỏ có món với "khách không voucher" (`than(SDT_C)`) và "không khách" (`than(null)`) phải ra màn **rảnh**.
+  Mục 1 của phiếu (giỏ hiện từ món đầu cho cả khách lẻ lẫn khách có tài khoản) làm hai trường hợp này ra màn đơn → T1b đỏ.
+- Ba trường hợp còn lại của T1b (giỏ rỗng, không giỏ, giỏ nạp) vẫn phải ra rảnh — mình giữ nguyên.
+- Theo LUAT §6.8 đây là bài sửa bình thường (bản mới đỏ trên gốc, xanh trên code mới, có dòng `SỐ CA`), không vào `## Bài thử cũ sửa`.
+- Tên file không khớp `cong_cu/thu_MANKHACH*.js` và lần trước chỉ thêm `thu_QUET2b.js`.
+
+**Đề xuất:** thêm vào Phạm vi đúng một dòng `cong_cu/thu_QUET2.js  (C4 — chỉ T1b theo LUAT §6.8)`. Không có file nào khác ngoài Phạm vi
+cần cho mục 1–4, 6–8 (đã rà theo kế hoạch: API màn khách / cài đặt / món dùng cửa sẵn có, không đụng `utils/api.js`, `Settings.jsx`, `components/`).
