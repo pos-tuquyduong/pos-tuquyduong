@@ -53,8 +53,9 @@ async function main() {
   k('T2 xinDuyet.js: useCachLam đọc cach_lam của /viec/tom-tat; guiXin gọi viecApi.xin', /export function useCachLam/.test(xd) && /cach_lam/.test(xd)
     && /export async function guiXin\(loai, du\)[\s\S]{0,80}viecApi\.xin\(loai, du\)/.test(xd)
     && /if \(!docChung \|\| docChung\.tk !== tk \|\| Date\.now\(\) - docChung\.luc > GIU_MS\)/.test(xd));   // soát vòng 2: đọc chung theo NGƯỜI đăng nhập
-  k('T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi chủ quán duyệt" gọi guiXin(\'chinh_vi\'',
-    /useCachLam\('chinh_vi'\)/.test(vk) && /Gửi chủ quán duyệt/.test(vk) && /guiXin\('chinh_vi'/.test(vk)
+  // QUYEN-THEM-1 luật 12: Chỉnh ví xin được gửi một quản lý đã chọn (HopGuiDuyet) → nút "Gửi duyệt", không còn hứa "chủ quán"
+  k('T3 ViKhach.jsx: nút Điều chỉnh hiện cả khi xin được / làm bằng mật khẩu; có nút "Gửi duyệt" (không "Gửi chủ quán duyệt") gọi guiXin(\'chinh_vi\'',
+    /useCachLam\('chinh_vi'\)/.test(vk) && /Gửi duyệt/.test(vk) && !/Gửi chủ quán duyệt/.test(vk) && /guiXin\('chinh_vi'/.test(vk)
     && /\(hasPermission\('adjust_balance'\) \|\| cach === 'xin' \|\| cach === 'mat_khau'\) && <button[^>]*onClick=\{\(\) => mo\('chinh'\)\}>Điều chỉnh/.test(vk));
   k('T4 CapHang.jsx: khối cấp hiện khi có quyền HOẶC xin được; nút "Gửi chủ quán duyệt" gọi guiXin(\'kim_cuong\'', /useCachLam\('kim_cuong'\)/.test(ch)
     && /const hien = coQuyen \|\| cach === 'xin'/.test(ch) && /guiXin\('kim_cuong'/.test(ch) && /Gửi chủ quán duyệt/.test(ch));
