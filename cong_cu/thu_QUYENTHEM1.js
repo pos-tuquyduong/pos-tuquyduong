@@ -672,6 +672,12 @@ async function main() {
     const h2 = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { loai: 'huy_gift', gift_id: await taoThe('THU4234567890'), ly_do: 'khách đổi ý', nguoi_duyet: 'nv' });
     ca('G13 nhân viên xin Huỷ gift card chọn qa → 200, nguoi_duyet_chon = qa · chọn nhân viên → 400 NGUOI_DUYET_SAI', h1.status === 200 && n3 === 'qa'
       && h2.status === 400 && h2.j.code === 'NGUOI_DUYET_SAI', [tt(h1), n3, tt(h2)]);
+    // K5 (đột biến VS-CHON-XIN-LAM-THANG): quản lý LÀM THẲNG bằng PIN duyệt không phải xin — không ghi người duyệt, `nguoi_duyet` lạ không chặn oan
+    const lt = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.qa), { loai: 'chinh_vi', phone: '0912000104', amount: 30000, customer_name: 'Khách thử',
+      reason: 'thử làm thẳng', nguoi_duyet: 'nv', pin_duyet: PIN_QA, ma_gui: 'qtlamthang01' });
+    const nlt = lt.j.yeu_cau?.id ? await mot('SELECT trang_thai, nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [lt.j.yeu_cau.id]) : null;
+    ca('G14 K5 quản lý làm thẳng Chỉnh ví bằng PIN duyệt (kèm nguoi_duyet lạ) → 200, đã duyệt ngay, nguoi_duyet_chon NULL',
+      lt.status === 200 && nlt?.trang_thai === 'duyet' && nlt.nguoi_duyet_chon == null, [tt(lt), nlt]);
     void luc;
   }
 
