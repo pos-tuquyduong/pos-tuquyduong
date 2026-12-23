@@ -39,10 +39,11 @@ so mọi con số với trọng tài của KHOP-TIEN-1, cuối cùng ra MỘT tr
 - Thời gian: `--nhanh` ≤ 15 phút, `--day-du` ghi số đo.
 
 ## Phạm vi
-- viec/BAN-SAO-1/**, cong_cu/ban_sao/**, cong_cu/thu_BANSAO1.js
-- .github/workflows/tong_duyet.yml (FILE MỚI, chỉ workflow_dispatch — chủ quán đồng ý "BS 1A"; không sửa `cong.yml`, không sửa `tu_chay/`)
-- package.json (CHỈ thêm devDependency Playwright nếu kho chưa có — ghi lý do; không thư viện khác)
-- cong_cu/tu_thu/chay.js
+- viec/BAN-SAO-1/**
+- cong_cu/ban_sao/**
+- cong_cu/thu_BANSAO1.js
+- cong_cu/tu_thu/chay.js  (Q4 — đúng một dòng export taoBo)
+- package.json  (CHỈ thêm devDependency Playwright nếu kho chưa có — ghi lý do; không thư viện khác)
 
 ## Ngân sách
 Kế hoạch tự ước lượng; đề xuất chia đợt nếu > ~2.000 dòng (vd BAN-SAO-1a dựng + kịch bản quầy, 1b App + một ngày bán + nút GitHub).
@@ -76,3 +77,7 @@ Nguyên văn 13:07: "Bạn tư vấn xem kho BS nên để thế nào? Và tự 
 - **Q3–Q6:** đồng ý như đề xuất (Q4: thêm `cong_cu/tu_thu/chay.js` vào Phạm vi — đúng một dòng export `taoBo`).
 - **Q5:** phiếu này = **BAN-SAO-1a**; 1b chat soạn phiếu riêng sau khi 1a gộp.
 - Máy làm tiếp ngay.
+
+## Chat sửa phiếu 23.12 (trả lời Q8)
+- Phạm vi viết lại mỗi đường dẫn một dòng (lỗi soạn phiếu của chat). Bỏ dòng `.github/workflows/tong_duyet.yml` vì Q2 = A: máy chỉ viết mẫu
+  `cong_cu/ban_sao/tong_duyet.yml`, chủ quán tự đặt lên GitHub sau khi gộp.
