@@ -218,6 +218,10 @@ async function main() {
     k('A2 màn hình gửi giá / % / số món miễn tự khai → bỏ qua, vẫn 12.500', t2.total === 12500, `${moTa(t2)} · ${t2.total}`);
     const a3 = await tinh({ items: [mon(A), mon(B)], chuong_trinh_id: hsg.id });
     k('A3 chương trình cần xem giấy tờ mà không gửi da_xem_giay_to → 400 CT_CHUA_XEM_GIAY_TO', a3.status === 400 && a3.code === 'CT_CHUA_XEM_GIAY_TO', moTa(a3));
+    const a3b = [await tinh({ items: [mon(A), mon(B)], chuong_trinh_id: hsg.id, da_xem_giay_to: 'true' }), await tinh({ items: [mon(A), mon(B)], chuong_trinh_id: hsg.id, da_xem_giay_to: 1 })];
+    k('A3b "đã xem giấy tờ" phải đúng true: chữ "true" / số 1 → 400 CT_CHUA_XEM_GIAY_TO', a3b.every((r) => r.status === 400 && r.code === 'CT_CHUA_XEM_GIAY_TO'), a3b.map(moTa).join(' | '));
+    const a2b = await ban([{ ...mon(A), unit_price: 1 }, { ...mon(B), unit_price: 1 }], theoCt(hsg.id, { giam_pt: 100, mien_so_mon: 5, mien_gia_toi_da: 999999 }));
+    k('A2b ghi đơn thật (POST /orders) kèm giá / % / số món / tối đa tự khai → bỏ qua, 12.500', a2b.status === 200 && a2b.order?.total === 12500, `${moTa(a2b)} · ${a2b.order?.total}`);
     const tat = await taoCt({ ...HSG, ten: 'Tắt thử', dang_bat: false });
     const het = await taoCt({ ...HSG, ten: 'Hết hạn thử', khong_thoi_han: false, bat_dau: HOM_QUA, ket_thuc: HOM_QUA });
     const a4 = [await tinh({ items: [mon(A)], ...theoCt(tat.id) }), await tinh({ items: [mon(A)], ...theoCt(het.id) }), await tinh({ items: [mon(A)], ...theoCt(987654) })];
@@ -255,6 +259,11 @@ async function main() {
     const b9 = await ban([mon(B), mon(A, 1, [[T, 1]])], theoCt(hsg.id));
     k('B9 (Q1) topping của người đi cùng cũng −50 %: B miễn + A 15.000 + topping 2.500 = 17.500 (topping giá thường thì ra 20.000)',
       b9.status === 200 && b9.order?.total === 17500, `${moTa(b9)} · ${b9.order?.total} · ${J(await giaCt(b9))}`);
+    await db.run("INSERT INTO pos_mon_co (san_pham_id, co_ma, gia, he_so) VALUES (?, 'lon', 40000, 1.4)", [A.id]);
+    const b10 = await ban([{ ...mon(A), co: 'lon' }, mon(B)], theoCt(hsg.id));
+    await db.run("DELETE FROM pos_mon_co WHERE san_pham_id = ? AND co_ma = 'lon'", [A.id]);
+    k('B10 (bảng lỗi: cỡ ly) món đầu cỡ Lớn 40.000 (cỡ Thường 30.000 ≤ tối đa) → miễn tới 35.000, khách trả 5.000 + B 12.500 = 17.500',
+      b10.status === 200 && b10.order?.total === 17500, `${moTa(b10)} · ${b10.order?.total} · ${J(await giaCt(b10))}`);
     const toiDa = await taoCt({ ...HSG, ten: 'Tối đa đúng 30.000', mien_gia_toi_da: 30000 });
     const b7 = [await tinh({ items: [mon(A)], ...theoCt(toiDa.id) }), await tinh({ items: [mon(F), mon(A)], ...theoCt(toiDa.id) })];
     k('B7 (ngưỡng) món đầu giá = tối đa 30.000 → qua (0đ); tối đa 30.000 với F 12.345 đầu → qua, A sau −50 % = 15.000',
@@ -275,6 +284,10 @@ async function main() {
     const vang = await khachVang();
     const c2 = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: vang }));
     k('C2 (P1) khách Vàng 10 %, công tắc hạng TẮT → vẫn 12.500 (không hạng)', c2.status === 200 && c2.order?.total === 12500, `${moTa(c2)} · ${c2.order?.total}`);
+    const tatHang = await taoCt({ ...HSG, ten: 'Hạng tắt còn % cũ', gioi_han_so: 9, cong_hang: false, hang_pt: { [VANG]: 5 } });
+    const c2b = await ban([mon(A), mon(B)], theoCt(tatHang.id, { customer_phone: vang }));
+    k('C2b (P1) công tắc hạng TẮT mà chương trình còn lưu % hạng (5 %) → vẫn 12.500 (công tắc thắng)', c2b.status === 200 && c2b.order?.total === 12500,
+      `${moTa(c2b)} · ${c2b.order?.total}`);
     const gv = Number(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(11, 13));
     for (const [key, v] of [['flash_enabled', 'true'], ['flash_start', `${String(gv).padStart(2, '0')}:00`], ['flash_end', `${String((gv + 2) % 24).padStart(2, '0')}:00`],
       ['flash_percent', 20], ['flash_product_keys', J([A, B].map((p) => `${p.sx_product_type}_${p.sx_product_id}`))]]) await datCaiDat(key, v);
@@ -349,6 +362,22 @@ async function main() {
     const e5 = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: s2 }));
     k('E5 (K4 — đường song song của huỷ) chủ quán XOÁ đơn → dòng sổ lượt đi theo (không mồ côi), đơn mới cùng SĐT qua', xoa.status === 200 && e5.status === 200
       && await so('SELECT COUNT(*) FROM pos_don_ct WHERE order_id = ?', [qua?.order?.id ?? -1]) === 0, `${moTa(xoa)} · ${moTa(e5)}`);
+    // E6 — đua TẤT ĐỊNH (kho thử chạy tuần tự nên E4 không ép được hai bước kiểm trước chồng nhau): bài giữ khoá ghi, cài một lượt CHƯA commit cho SĐT s3;
+    // đơn s3 qua bước kiểm trước (đọc bản đã commit: 0 lượt) rồi đứng chờ khoá; bài commit → câu ghi sổ lượt CÓ ĐIỀU KIỆN phải thấy lượt đó và từ chối.
+    const s3 = sdtMoi();
+    const thuong = await ban([mon(A)], {});
+    const ky = (await mot('SELECT ky FROM pos_don_ct WHERE chuong_trinh_id = ? LIMIT 1', [hsg.id]))?.ky;
+    const T = await db.beginTransaction();
+    await T.run("INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, sdt, ky, luc) VALUES (?, ?, 'cài tay', ?, ?, '2026-01-01T00:00:00')", [thuong.order?.id ?? -1, hsg.id, s3, ky]);
+    let veTruoc = false;
+    const p6 = goi('POST', '/pos/orders', { customer_name: 'Đua 2', items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s3, payment_method: 'cash', cash_amount: 12500 });
+    p6.then(() => { veTruoc = true; }, () => { veTruoc = true; });
+    await new Promise((r) => setTimeout(r, 300));
+    const choKhoa = !veTruoc;
+    await T.commit();
+    const e6 = await p6;
+    k('E6 (NT3) đơn đã qua kiểm trước, đứng chờ khoá ghi; lượt cuối bị dùng ngay trước khi ghi → 400 CT_HET_LUOT, sổ s3 chỉ 1 dòng (cài tay)', choKhoa
+      && e6.status === 400 && e6.code === 'CT_HET_LUOT' && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s3]) === 1, `chờ khoá ${choKhoa} · ${moTa(e6)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -442,7 +471,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[L] Sao lưu · xoá tài khoản · nhật ký Cài đặt · đường song song giá dòng (K4)');
   await chay('L', async () => {
-    const bk = doc('server', 'routes', 'backup.js');
+    const bk = doc('server', 'routes', 'backup.js').replace(/\/\/.*$/gm, '');   // bỏ chú thích: dòng bị comment đi không được tính là có
     const dsBk = (bk.match(/const BACKUP_TABLES = \[[\s\S]*?\];/) || [''])[0], dsKkp = (bk.match(/const BANG_KHONG_KHOI_PHUC = \[[\s\S]*?\];/) || [''])[0];
     k('L1 backup.js: pos_don_ct trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC', dsBk.includes("'pos_don_ct'") && dsKkp.includes("'pos_don_ct'"));
     const xt = doc('server', 'utils', 'xoaTaiKhoan.js');
