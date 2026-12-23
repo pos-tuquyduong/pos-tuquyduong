@@ -93,11 +93,11 @@ function quet(ten, tho, ngu = {}, bangThay = null) {
   for (const [duong, ls] of theoDuong) {
     const r = tim(bang, duong, tv);
     if (!r) {
-      if (!(ls.every((l) => l.v === null) && coLuatCon(bang, duong, tv))) hong.push(`Trường chưa xếp · ${ten}: ${duong} (danh_sach_trang.js)`);
+      if (!(ls.every((l) => l.v === null) && coLuatCon(bang, duong, tv))) hong.push(`Trường chưa xếp · ${ten}: ${duong} (bang_noi.js)`);   // chỗ phải sửa = bảng
     } else if (r.cho) {
       for (const l of ls) if (!rong(l.v)) hong.push(`Trường chờ đợt sau mà có số · ${ten}: ${duong} = ${l.v} (${r.cho}: ${r.viec})`);
     } else if (typeof r === 'string') {
-      if (ls.length > 1) hong.push(`Một đường nhiều lá · ${ten}: ${duong} (danh_sach_trang.js)`);
+      if (ls.length > 1) hong.push(`Một đường nhiều lá · ${ten}: ${duong} (bang_noi.js)`);
       else if (ls[0].v !== null) so[khoaDl(r)] = doiSo(ls[0].v);
     }
   }
