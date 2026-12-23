@@ -242,6 +242,12 @@ async function main() {
     && /^\.kho-ban:not\(:first-child\) \{ display: none; \}/m.test(css) && /className="kho-in"/.test(doc('client/src/pages/Kho/KiemKe.jsx')));
   k('C6 (K5) In / In thử vẫn: In ghi đếm lần (POST /in) rồi mới mở hộp in; In thử không đếm', /if \(await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\) setKho\(/.test(xem)
     && /onClick=\{\(\) => \(mau \? setKho\(k\) : inRa\(k\)\)\}/.test(xem));
+  // C7 — dựng Chromium thật (trang_thai.md): overflow-wrap anywhere bóp cột "#", lô, hạn tới từng chữ → phiếu 40 dòng A5 4 tờ; sửa xong 3 tờ.
+  const hPnQl = ve(S.pnChu);
+  k('C7 tờ gọn: gốc không overflow-wrap anywhere; ô lô / hạn một dòng (.n nowrap); cột tên nhận chỗ thừa (th.t width 100%) ở mọi bảng',
+    !/overflow-wrap: anywhere/.test(inCss) && /\.kho-to-in \.n \{ white-space: nowrap; \}/.test(inCss) && /\.kho-to-in th\.t \{ width: 100%; \}/.test(inCss)
+    && /<td class="n">Lô /.test(hPnQl) && /<td class="n">\d\d\/\d\d\/\d{4}<\/td>/.test(hPnQl) && dem(hPnQl, '<th class="t">Nguyên liệu</th>') === 1
+    && dem(hPx, '<th class="t">') === 2 + PX.theo_mon.length, `${dem(hPx, '<th class="t">')} th.t ở PX (A + mỗi món B + C)`);
 
   console.log(`\nSỐ CA: ${dat + hong}`);
   console.log(`${dat} đạt · ${hong} hỏng`);
