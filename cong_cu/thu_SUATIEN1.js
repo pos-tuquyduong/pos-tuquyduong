@@ -165,6 +165,13 @@ async function main() {
     const ud19 = tinhUuDai({ dong: [{ unit_price: 38250, quantity: 1, ti_le_hang: 15 }], ma: { loai: 'percent', gia_tri: 20, tran: 0, mot_mon: 0 }, dungChung: true });
     k('A9 P19 1 ly 38.250đ hạng 15 % + mã 20 % một món: hạng 5.738 → 32.512; mã round(6.502,4) = 6.502',
       ud19.giam_hang === 5738 && ud19.giam_ma === 6502, `${ud19.giam_hang} ${ud19.giam_ma}`);
+    // C1 ở bản xem trước QUẦY (BanHang/tinh.js giaLuatB, utils/gioVang.js giaGioVangQuay) — cùng số máy chủ ở A2 / A5 / A6 / A7
+    const qTinh = await thu(() => import(require('url').pathToFileURL(path.join(KHO_GOC, 'client', 'src', 'pages', 'BanHang', 'tinh.js')).href));
+    const qGv = await thu(() => import(require('url').pathToFileURL(path.join(KHO_GOC, 'client', 'src', 'utils', 'gioVang.js')).href));
+    const soQ = qTinh.giaLuatB && qGv.giaGioVangQuay ? [qTinh.giaLuatB(38250, 7, null), qTinh.giaLuatB(38250, 0, { pt: 15 }),
+      qTinh.giaLuatB(38250, 7, { pt: 15, cong_hang: true }), qGv.giaGioVangQuay(38250, { pt: 15 })] : [J(qTinh), J(qGv)];
+    k('A10 quầy xem trước 38.250đ: hạng 7 % → 35.572 · đợt 15 % → 32.512 · đợt 15 % + hạng 7 % → 30.236 · Giờ vàng 15 % → 32.512 (= máy chủ)',
+      J(soQ) === J([35572, 32512, 30236, 32512]), J(soQ));
 
     // ═════════ [B] Q4 trên đơn thật: tổng, giá ly lưu, bill, hoàn theo dòng · P3 App don_gia ═════════
     muc('[B] Đơn 3 ly 38.250đ khách hạng 7 % — mọi nơi đọc cùng một số');
