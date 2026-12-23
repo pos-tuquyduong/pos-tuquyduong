@@ -18,11 +18,12 @@ Chat hoặc máy chạy ở gốc kho:
 node cong_cu/ban_sao/chay.js --nhanh
 ```
 
-- `--nhanh` (khoảng 10–15 phút): tự thử 10 kịch bản cũ + kịch bản bản sao 10–18 + khớp tiền các đơn cố định + một ngày bán giả 100 đơn.
-- `--day-du` (lâu hơn): thêm khung điện thoại, một ngày bán 300 đơn, khớp tiền 500 đơn ngẫu nhiên.
+- `--nhanh` (máy Claude đo ngày 23.12: khoảng 5 phút): tự thử 10 kịch bản cũ + kịch bản bản sao 10–18 + khớp tiền các đơn cố định + một ngày bán giả 100 đơn.
+- `--day-du` (máy Claude đo: khoảng 5 phút — các phần chạy song song nên chỉ lâu hơn chút): thêm khung điện thoại, một ngày bán 300 đơn, khớp tiền 500 đơn ngẫu nhiên.
 - `--hat 7`: hạt của ngày bán giả — cùng hạt là cùng các đơn, chạy lại được y hệt.
 - `--ra <thư mục>`: chỗ để trang kết quả (mặc định thư mục tạm của máy, dòng cuối lệnh in đường dẫn).
-- `--so-voi <ket_qua.json của lần trước>`: đánh dấu mỗi chỗ đỏ là **MỚI** hay **như lần trước**.
+- `--so-voi <ket_qua.json của lần trước>`: đánh dấu mỗi chỗ đỏ là **MỚI** hay **như lần trước**. Tệp mốc phải nằm NGOÀI thư mục `--ra`
+  (thư mục `--ra` bị dọn trước khi chạy) — chép tệp ra chỗ khác trước; để trong `--ra` thì lệnh từ chối ngay, không chạy.
 - `--chi 11_,18_`: chỉ chạy vài kịch bản (dùng khi sửa một chỗ).
 
 Dòng cuối: `Bản sao: N tình huống · X đỏ · S s · ĐẠT` (hoặc `KHÔNG ĐẠT`). Thoát 0 = xanh, 1 = có đỏ, 2 = bản sao sập, 3 = từ chối chạy
@@ -31,8 +32,9 @@ Dòng cuối: `Bản sao: N tình huống · X đỏ · S s · ĐẠT` (hoặc `
 ## 2. Bấm nút trên GitHub (3 bước — sau khi đã dán mẫu ở mục 3)
 
 1. Mở kho trên GitHub → thẻ **Actions** → bên trái (điện thoại: ô "All workflows") chọn **Tổng duyệt**.
-2. Bấm **Run workflow** → chọn nhánh (thường `main`, hoặc nhánh việc muốn thử) → chế độ `nhanh` → hạt `7` → bấm nút xanh **Run workflow**.
-3. Chờ khoảng 15–20 phút cho tới khi lần chạy có dấu ✓ hoặc ✗ → bấm vào lần chạy → kéo xuống cuối trang, mục **Artifacts** → bấm
+2. Bấm **Run workflow** → chọn nhánh (thường `main`, hoặc nhánh việc muốn thử — nhánh đó phải có sẵn tệp
+   `.github/workflows/tong_duyet.yml` và thư mục `cong_cu/ban_sao/`, nhánh chưa có thì chạy không được) → chế độ `nhanh` → hạt `7` → bấm nút xanh **Run workflow**.
+3. Chờ (máy GitHub chậm hơn máy Claude — chưa đo, ước chừng 10–20 phút) cho tới khi lần chạy có dấu ✓ hoặc ✗ → bấm vào lần chạy → kéo xuống cuối trang, mục **Artifacts** → bấm
    **tong_duyet** để tải về (tệp nén `.zip`) → mở tệp nén → mở `tong_duyet.html`.
    iPhone: tệp nằm trong ứng dụng **Tệp** (Files), chạm vào tệp zip là tự giải nén. Android: ứng dụng **Files** → chạm tệp zip → **Giải nén**.
 
@@ -70,7 +72,7 @@ Không cần chép ảnh — chat chạy lại được đúng như vậy bằng
 
 - Mỗi tình huống một khung: xanh = mọi bước bấm được và mọi số khớp; đỏ = có bước hỏng hoặc có số lệch.
 - Dòng `✗ <đơn> · <đại lượng> · <nơi> <số> · … · trọng tài <số>`: các nơi hiện số khác nhau, hoặc khác số tính tay.
-- "thiếu bằng chứng": bước không có ảnh hoặc không so được số nào — cũng tính là ĐỎ (không được coi là xanh).
+- "thiếu bằng chứng": một bước không có ảnh, hoặc cả một kịch bản không so được số nào — cũng tính là ĐỎ (không được coi là xanh).
 - Mục "Một ngày bán giả": báo cáo ngày phải bằng tổng các đơn, cộng 21 phép kiểm ví / điểm / kho.
 
 ## 6. Giới hạn của đợt này (1a) — nói thẳng

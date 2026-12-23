@@ -276,13 +276,10 @@ function soNgoaiBang() {
     console.log('\nBAN-SAO-1: 0 đạt · 1 hỏng');
     process.exit(1);
   }
-  khoa();
-  khoaLenhThat();
-  await trang();
-  anToan();
-  mauNut();
-  dungChung();
-  soNgoaiBang();
+  // mỗi nhóm chạy riêng: một nhóm sập (vd trên bản gốc chưa có hàm) là một dòng ✗, không che các nhóm sau (soát vòng 1: bằng chứng đỏ từng nhóm)
+  for (const nhom of [khoa, khoaLenhThat, trang, anToan, mauNut, dungChung, soNgoaiBang]) {
+    try { await nhom(); } catch (e) { k(`nhóm ${nhom.name} sập`, false, e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e); }
+  }
   console.log(`\nBAN-SAO-1: ${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
 })().catch((e) => { console.log('  ✗ bài thử sập: ' + (e && e.stack || e)); console.log(`\nBAN-SAO-1: ${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });
