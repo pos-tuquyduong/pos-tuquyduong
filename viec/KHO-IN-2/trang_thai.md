@@ -40,8 +40,12 @@
 - `npm test -- --day-du` (bản trước vòng sửa 1, 1698162c): PASS 255 · FAIL 0 · CẢNH BÁO 3 — cả 3 không do nhánh này: GET có lệnh ghi `packages.js:201`;
   chú thích số dòng cứng 6 > 5 (`server/kho/tinh.js:246` là chú thích "00:00–23:59" có từ trước, không nằm trong diff); `thu_gia_lap` 110,6 s > 80 % hạn
   (máy đang chạy soát song song — đo riêng lần soát: 98,3 s). Báo chủ quán, không nới hạn.
+- `--day-du` sau vòng sửa 1 (code 95933538) và sau vòng sửa 2 (code 38ccfd66 — HEAD code mới nhất): mỗi lần PASS 255 · FAIL 0 · CẢNH BÁO 2 (packages.js:201;
+  số dòng cứng 6 — cả hai có từ trước, không trong diff) · "dist đã commit KHỚP với src hiện tại".
+- Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT, chỉ lỗi nhẹ — báo cáo nguyên văn ở `## Soát độc lập — lần 2`): hạn in giờ theo dữ liệu (cả nguyên liệu), phiếu tự duyệt →
+  ô Quản lý trống, đổi tên ca D4. Bài trước: đỏ trên code trước vòng sửa 42 · 2 → xanh 44/44; gốc 8 · 36. Đột biến 39/39 BẮT.
 
-## Chỗ vá → đột biến (`viec/KHO-IN-2/dot_bien.py`, 36 đột biến · BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng 43 đạt · 0 hỏng)
+## Chỗ vá → đột biến (`viec/KHO-IN-2/dot_bien.py`, 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng 44 đạt · 0 hỏng)
 | Chỗ vá | Đột biến |
 |---|---|
 | Bảng cột Lô / Hạn dùng (chỉ khi có dữ liệu) | BV-1-bo-cot-han-dung · BV-2-bo-cot-lo · VS-3-in-cot-lo-han-rong-o-DH |
@@ -59,7 +63,8 @@
 | PX bảng con định lượng | VS-25-px-mat-bang-con |
 | Tờ gọn (không bóp cột, lô / hạn một dòng, cột tên nhận chỗ thừa) | VS-26-goc-tro-lai-anywhere · BV-27-bo-mot-dong-o-lo-han · BV-28-cot-ten-mon-px-khong-nhan-cho-thua |
 | Chữ in đen mọi thẻ (vòng sửa 1) | BV-29-bo-mau-den-to-in |
-| Hạn thành phẩm có giờ, nguyên liệu chỉ ngày (vòng sửa 1) | BV-30-han-thanh-pham-mat-gio · VS-31-han-px-phan-B-mat-gio · VS-32-gio-ca-cho-nguyen-lieu |
+| Hạn có giờ in cả giờ (mọi dòng, phần B), hạn gõ theo ngày chỉ ngày (vòng sửa 1, 2) | BV-30-han-bang-dong-mat-gio · VS-31-han-px-phan-B-mat-gio · VS-32-gio-ca-cho-han-go-theo-ngay · VS-37-gio-chi-cho-thanh-pham-tro-lai |
+| Phiếu tự duyệt → ô Quản lý trống (vòng sửa 2) | BV-38-o-quan-ly-in-ten-nguoi-tu-duyet · VS-39-tu-duyet-xoa-ca-ten-nguoi-nhan |
 | Lô phiếu xuất: máy chủ trả + gắn số lô + cột Lô (vòng sửa 1) | BV-33-may-chu-khong-tra-lo-px · VS-34-khong-gan-so-lo-cho-px · BV-35-px-khong-cot-lo |
 | Nhân viên không nhận đơn vị giá (vòng sửa 1) | BV-36-nhan-vien-thay-don-vi-gia |
 
@@ -78,6 +83,13 @@
 - Kho mây mở nông (shallow): `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1` đỏ vì thiếu commit `cbbb809` trong lịch sử; `git fetch -q --unshallow origin viec/KHO-IN-2`
   xong thì cả ba xanh khi chạy riêng (100 / 40 / 90 đạt). Không phải lỗi mã.
 
+- (vòng sửa 2) Ô Quản lý của phiếu TỰ DUYỆT nay để trống ký tay — cả khi người tự duyệt là chủ quán. Mẫu `demo_mau.html` (dòng dữ liệu phiếu nhận) in tên chủ quán ở
+  cả "Người nhận" lẫn "Quản lý / chủ quán" vì chủ quán tự nhận. Tờ in không biết vai của người duyệt (phiếu chỉ có tên đăng nhập) nên máy chọn cách an toàn: không in
+  tên như thể quản lý đã ký. Muốn in tên khi người tự duyệt là chủ / quản lý → việc nhỏ sau: máy chủ trả thêm vai người duyệt.
+- (vòng sửa 2) Phiếu dài sang tờ 2: đầu bảng lặp nhưng tờ 2 không có số phiếu / nhãn liên (phiếu việc không đòi). Chủ quán xem khi thử tay.
+- (vòng sửa 2) A5: khung mỗi liên cao tối thiểu 186 mm trong vùng in 194 mm (lề 8 mm) để ô ký nằm đáy tờ như mẫu. Trình duyệt / máy in ép lề lớn hơn ~12 mm thì một liên
+  có thể tràn sang tờ thứ hai — chỉ thấy khi thử tay trên máy in quầy (mục Thử tay). Có tràn thì hạ con số này.
+
 ## Câu hỏi
 - **Chưa push được — cần chủ quán (hoặc chat soát) gộp.** Nhánh mây `origin/viec/KHO-IN-2` có commit `cea56a90` (chủ quán chốt thêm vào phiếu việc, 23.12 21:10)
   mà máy chưa có; máy có các commit việc chưa push. `git push -u origin viec/KHO-IN-2` bị GitHub từ chối (không tiến thẳng được); `git rebase` bị người gác chặn
@@ -87,8 +99,8 @@
 
 ## Thử tay cho chủ quán (LUAT §6.4 — máy in quầy, khay A5)
 1. Kho › mở một **phiếu nhận** đã duyệt › bấm **In** (khổ A5): ra đúng số tờ = số liên trong Cài đặt; mỗi tờ có "LIÊN 1 · GIAO" / "LIÊN 2 · LƯU", bảng có Đơn giá ·
-   Thành tiền · Tổng, chữ ĐEN rõ (không xám, không đỏ), ô ký có tên dưới đáy tờ.
-2. Mở một **phiếu phát sinh** › bấm **In**: KHÔNG có giá; nếu là thành phẩm thì hạn có cả giờ (vd "07:30 24/12/2026").
+   Thành tiền · Tổng, chữ ĐEN rõ (không xám, không đỏ), ô ký dưới đáy tờ: Người nhận có tên, ô Quản lý / chủ quán TRỐNG để ký tay (phiếu nhận tự duyệt).
+2. Mở một **phiếu phát sinh** › bấm **In**: KHÔNG có giá; hạn có cả giờ (vd "07:30 24/12/2026"), trừ hạn gõ theo ngày chỉ in ngày.
 3. Mở một **phiếu xuất pha chế** đã duyệt › bấm **In**: bảng A có cột Lô (vd "Lô 1, 2"), có ô ☐, phần B hạn có giờ, phần C "Thực ra ____", ô ký Người lấy hàng ·
    Người pha · Quản lý.
 
@@ -178,3 +190,124 @@ GIAODIEN4b xanh trên gốc → không tự sửa, ghi Phát hiện. LỖI 4 →
 làm cột Lô PX (NGHI NGỜ 1 / nghiệm thu (a): phiếu việc ghi PX "chỉ cần tên, lô, lượng" → làm; nhiều lô hiện "Lô 1, 2"). NGHI NGỜ 3 → `don_vi_gia` vào KHOA_GIA + S4 +
 BV-36. NGHI NGỜ 2 → Phát hiện. Đơn giản "tongTien với so_luong: 1" → giữ: dùng lại MỘT hàm làm tròn / luật thiếu giá → null (LUAT §2 một quy tắc một hàm).
 Nghiệm thu (b) → mục "Thử tay cho chủ quán" trên + CHƯA KIỂM; (c) → ghi ở báo cáo cuối.
+
+## Soát độc lập — lần 2 (agent độc lập, `/ra-soat`; báo cáo nguyên văn)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ — không lỗi nào đụng tiền, điểm, ví, lộ thông tin, ngoài Phạm vi hay file Cấm)
+
+Tóm tắt: vòng sửa 1 đã sửa đúng 5/6 lỗi của lần soát 1. Mình đo lại bằng Chromium với TOÀN BỘ CSS đã dựng (dist), không chỉ hai file: mọi chữ trên tờ in đều ra rgb(0,0,0). Đường giá đúng, dist khớp src. Còn 4 lỗi nhẹ: (1) lỗi "hạn mất giờ" mới sửa một nửa, nguyên liệu vẫn mất giờ, kèm một chú thích sai; (2) ô "Quản lý / chủ quán" in sẵn tên nhân viên tự duyệt; (3) tên một ca bài cũ nói sai điều nó kiểm; (4) chưa có kết quả `--day-du` trên HEAD.
+
+LỖI TÌM ĐƯỢC:
+1. [NHẸ] client/src/pages/Kho/XemPhieu.jsx:46-47, :62 — `hanIn(d.han_dung, d.san_pham_id != null)`: hạn NGUYÊN LIỆU vẫn chỉ in ngày. Đây là cùng khuôn với LỖI 2 lần 1 nhưng mới sửa nửa vời (K4). Căn cứ: hạn nguyên liệu mặc định cũng là "giờ nhận + N ngày, giữ giờ". Xem server/kho/nhapHang.js:76 (`d.han ?? duLieu.hanLo(lucLo, …han_ngay)`) và server/kho/duLieu.js:120 (`hanLo` giữ `String(luc).slice(10)`). Hạn nguyên liệu có thể chỉ 1 ngày (server/kho/ghiNguyenLieu.js:93: 1…3650 ngày). Máy so tới từng giây (server/kho/tinh.js:158-160). Chỉ hạn người dùng gõ theo ngày mới thành 23:59:59 (tinh.js:238). Ví dụ: sữa nhận 15:20, hạn 2 ngày, giấy chỉ ghi ngày, trong khi máy coi là quá hạn từ 15:20. Tờ cũ in `gio()` có giờ (gốc BangDong).
+   Hai khẳng định sai cần sửa cùng (K1):
+   - chú thích XemPhieu.jsx:46 "nguyên liệu (hạn dài)";
+   - ke_hoach.md:79-80.
+   Thêm nữa, bài thử V2f (cong_cu/thu_KHOIN2.js:206, :209-212) dùng chính dữ liệu "Cam … 2026-12-30T15:20:00" — một hạn mang giờ thật — rồi KHOÁ việc in "30/12/2026". Tức là bài đang khoá hành vi làm mất thông tin, và đột biến VS-32 bắt người sửa đúng (K3/K5).
+   Cách gọn hơn mà vẫn đúng: dùng một vị từ theo dữ liệu, không đoán theo loại dòng — in giờ khi phần giờ ≠ "23:59:59". Như vậy bỏ được tham số `coGio` và nhánh `san_pham_id`. Nếu chủ quán muốn nguyên liệu chỉ in ngày thì phải là quyết định ghi lại, không suy từ dữ liệu giả của demo.
+2. [NHẸ] client/src/pages/Kho/XemPhieu.jsx:40-43, :118 — ô "Quản lý / chủ quán" (PN, PS, DH, KK) và ô "Quản lý" (PX) in sẵn `nguoi_duyet`. Nhưng phiếu nhận LUÔN tự duyệt bởi người nhận (server/kho/nhapHang.js:73 `tuDuyet: true`; server/kho/duLieu.js:169 `nguoi_duyet = nguoi`). Phiếu kiểm kê cũng luôn tự duyệt (server/kho/kiemKe.js:103, :112). Phiếu phát sinh và phiếu xuất tự duyệt khi người tạo có quyền XUAT_KHONG_DUYET (server/kho/phatSinh.js:120, server/kho/duong.js:287). Hậu quả: một phiếu nhận do nhân viên tạo sẽ in TÊN NHÂN VIÊN dưới vai "Quản lý / chủ quán", như thể quản lý đã ký duyệt. Demo chỉ có trường hợp chủ quán tự lập, nên không thấy chuyện này. Bài V6 (thu_KHOIN2.js:229) dùng `nguoi_tao: 'nv_nhan'`, `nguoi_duyet: 'ql_ok'` cho PN — một tổ hợp không có trong dữ liệu thật (K3: dữ liệu thử không giống thật; K5). Đề xuất cách an toàn nhất (LUAT §6.6): ô Quản lý chỉ in tên khi `nguoi_duyet !== nguoi_tao`, còn không thì để trống để ký tay. Thêm ca cho "PN tự duyệt → ô Quản lý trống".
+3. [NHẸ] cong_cu/thu_KHOIN1.js:232 — tên ca "D4 nội dung phiếu kho không đổi" trong khi nội dung (chữ ký) đã đổi theo LUAT §6.8, và regex mới kiểm hằng `KY`. Tên ca nói một đằng, máy kiểm một nẻo (K3). Nên đổi tên ca theo đúng điều đang kiểm.
+4. [NHẸ, quy trình] viec/KHO-IN-2/trang_thai.md:40-42 — kết quả `npm test -- --day-du` là của 1698162c, TRƯỚC vòng sửa 1. Chưa có kết quả trên HEAD ae8e72d5 (LUAT §6.3; KHUON_LOI bổ sung 11.11: "sau mỗi vòng sửa cập nhật lại MỌI số"). Mình chạy `--day-du` nhưng bị dừng vì quá hạn 20 phút của mình, nên không có kết quả. Máy phải chạy lại và ghi số mới.
+
+Trả lời 8 mục:
+1. K3 — bài thử:
+   - `node cong_cu/thu_KHOIN2.js`: 43/43 đạt. Với `--goc` (bản chưa vá): 8 đạt · 35 hỏng — đỏ thật, và đỏ ở cả các ca máy chủ thật (S1, S2, S2b, S3, S6) lẫn các ca vẽ React thật (V0–V11).
+   - Các ca [V] vẽ ToInPhieu bằng React thật, các ca [S] chạy route thật với kho tạm — kiểm hành vi, không phải marker suông.
+   - Các ca [C] (C1–C8) là dò chuỗi nguồn, tức kiểm sự CÓ MẶT của bản vá; ghép marker suông vào vẫn làm chúng xanh. C8 chỉ soi index.css tìm `!important`, không đo màu thật. Mình đo bằng Chromium với toàn bộ CSS dist: đen hết (script /tmp/claude-0/s/377159692388/scratchpad/soat2/mau_dist.js).
+   - Đột biến: chạy 10 cái (BV-29…BV-36, BV-9, VS-4) → đối chứng XANH 43·0, BẮT 10/10.
+   - Bài cũ: KHOIN1 69/69 trên HEAD, đỏ 3 trên gốc (B số bản, B cỡ chữ, D4); GIAODIEN4b 61/61.
+   - Lỗ: V2f khoá ngược (LỖI 1), V6 dùng dữ liệu không có thật (LỖI 2).
+2. K4 — đường song song:
+   - Chỗ in hạn: 2 chỗ (XemPhieu.jsx:62, :85). Phần B và dòng thành phẩm đã có giờ; dòng nguyên liệu chưa (LỖI 1).
+   - Đọc trường mới: grep `thanh_tien|tong_thanh_tien|don_vi_gia` → khoá mới chỉ sinh ở duLieu.js:458, :461. Mọi đường đọc phiếu kho đi qua `traPhieu` → `traVe` → `boGia` (duong.js:210, :224-228). `docPhieu(` chỉ được gọi ở duong.js:225.
+   - Tên `don_vi_gia` đã có sẵn là trường ĐẦU VÀO (quyCach.js:18, :81; nhapHang.js:51; KhoiNhapLo.jsx:20; suaPhieu.js:26) với cùng nghĩa "đơn vị của giá". `boGia` chỉ áp lên phản hồi, và suaPhieu.js:26 không chép dòng phản hồi vào thân sửa → không xung đột.
+   - `dl.tong` ở quầy chỉ XemPhieu.jsx:75, :80, :272 đọc.
+   - Mọi chú thích lần 1 nêu đã sửa trong Phạm vi; kho.css:28 nằm ngoài Phạm vi, đã ghi Phát hiện.
+3. K5 — các luồng đi qua điều kiện mới:
+   - `coGia` (XemPhieu.jsx:54): chủ/quản lý xem PN → có giá; nhân viên → không; PN thiếu giá → "—"; các loại phiếu khác → không giá.
+   - `AN_KHAC`: chỉ chèn khi XemPhieu in; In thử (V11) chạy; bảng chốt KiemKe giữ luật cũ (C5).
+   - `ganSoLo` giờ luôn được gọi: PX chưa duyệt → mảng rỗng, soLo trả Map rỗng ngay (loNguyenLieu.js:17), không thêm truy vấn.
+   - Nút In chỉ hiện khi `daDuyet` (XemPhieu.jsx:360) → phiếu chờ duyệt hay đã huỷ không in được, nên tờ in không cần dòng trạng thái.
+   - Không thấy luồng nào bị chặn oan. Chỉ có thông tin trên giấy bị mất hoặc sai: LỖI 1, LỖI 2.
+4. K1 — khẳng định không căn cứ: XemPhieu.jsx:46 và ke_hoach.md:79-80 viết "nguyên liệu (hạn dài)" là sai (LỖI 1). trang_thai.md:40 là số của bản cũ (LỖI 4). Các câu khác mình đối chiếu đều khớp code: docPhieu chỉ gọi ở traPhieu; 43 / 8·35; SỐ CA 43 · 69 · 61.
+5. Đường tiền:
+   - Không trường tiền nào lấy từ client. Thành tiền tính ở máy chủ bằng `tinh.tongTien` (tinh.js:214, duLieu.js:458, :461).
+   - KHOA_GIA thêm `thanh_tien`, `tong_thanh_tien`, `don_vi_gia` (tinh.js:73) → nhân viên bị gỡ (S4, BV-9 và BV-36 đều bị BẮT).
+   - Phiếu PS/DH/KK/PX của quản lý không in giá hay giá vốn (V4; VS-4 BẮT).
+   - Trường mới `lo` của PX chỉ có `{nguyen_lieu_id, lo_id, so_lo}`, không có tiền (duLieu.js:414-417, loNguyenLieu.js:114-118).
+   - Không mở thêm quyền: `anGia` dựa vào vai trò (duong.js:209), cùng điều kiện màn hiện `don_gia`.
+6. P1 — dist: mình build ra thư mục nháp → `index-C-Odc9iN.js` và `index-D9aAN6pC.css`, TRÙNG với client/dist/assets đã commit. Cây vẫn sạch.
+7. Nghiệm thu: xem dòng NGHIỆM THU bên dưới.
+8. Đơn giản:
+   - (a) `hanIn(luc, coGio)` đoán theo `san_pham_id` → đổi sang một vị từ theo dữ liệu (giờ ≠ 23:59:59). Vừa gọn hơn vừa sửa luôn LỖI 1.
+   - (b) inPhieuKho.css:26 `min-height: 186mm` chỉ để đẩy ô ký xuống đáy, nhưng chỉ chừa 8 mm so với vùng in 194 mm (xem NGHI NGỜ). Bỏ min-height thì ô ký nằm ngay dưới bảng, vẫn một tờ mỗi liên, mà hết rủi ro tràn tờ.
+   - (c) duLieu.js:461 dùng `tongTien` với `so_luong: 1` hơi khéo, nhưng tác giả giữ để dùng lại một hàm làm tròn: chấp nhận.
+   - ToInPhieu, BangIn, PhanPX nằm trong XemPhieu.jsx (trong Phạm vi, dưới 500 dòng): chấp nhận.
+
+Đối chiếu lỗi lần 1:
+- LỖI 1 (màu) ĐÃ SỬA: đo Chromium với toàn bộ CSS dist → đen hết.
+- LỖI 2 (hạn) SỬA MỘT NỬA → LỖI 1 lần này.
+- LỖI 3: KHOIN1 B đã sửa (đỏ trên gốc). A4c ghi Phát hiện đúng theo LUAT §6.9.
+- LỖI 4 (code chết) đã bỏ.
+- LỖI 5 (chú thích) đã sửa trong Phạm vi.
+- LỖI 6 (K1 về lô PX) đã đính chính, và cột Lô PX đã làm (S6, V2g; dựng PDF thấy "Lô 1, 4").
+- NGHI NGỜ 3 (`don_vi_gia`) đã xử lý.
+
+NGHI NGỜ:
+- inPhieuKho.css:26: A5 `min-height: 186mm` so với vùng in 194 mm (lề @page 8 mm). Nếu trình duyệt hay máy in ở quầy bỏ qua lề @page hoặc ép lề lớn hơn khoảng 12 mm (một số Safari iOS hay driver máy in), mỗi liên sẽ tràn sang tờ thứ hai — đúng cái "phí giấy" chủ quán than. Chromium ra đúng 1 tờ mỗi liên (mình dựng PDF: PN A5 2 liên → 2 trang; A4 2 liên → 2 trang; PN 40 dòng → 2 trang, đầu bảng lặp, ô ký ở trang cuối; PX 6 món 2 liên → 6 trang).
+- Trang thứ 2 trở đi của phiếu dài không có số phiếu hay nhãn liên. Phiếu không đòi; chỉ ghi lại để chủ quán xem khi thử tay.
+- C8 kiểm nguồn chứ không đo màu thật. Hiện đúng, nhưng một luật CSS sau này có độ ưu tiên cao hơn sẽ không bị bắt.
+
+NGHIỆM THU: 22/24 mục có bằng chứng · mục thiếu: (1) ô ký in đúng tên người duyệt khi phiếu tự duyệt — V6 chỉ thử tổ hợp không có thật, thực tế in sai (LỖI 2); (2) hạn dùng trên giấy đủ thông tin — nguyên liệu mất giờ (LỖI 1).
+Mục có bằng chứng, mỗi dòng một mục:
+- đầu phiếu và tên đúng loại: V1
+- tên quán từ Cài đặt, không viết cứng: V1b
+- PX dùng tên "PHIẾU XUẤT PHA CHẾ": V1
+- bảng đủ cột: V2, V2c, V2e, V2g
+- DH và PX có ô ☐: V2c, V2e
+- PX đủ phần A / B bảng con / C "Thực ra": V2e
+- PN đơn giá, thành tiền, tổng đúng số máy chủ: S1–S3, V3, V3b
+- PS / PX / DH / KK không chữ giá: V4
+- giá chỉ cho người xem được giá: S4, S4b, V5
+- 2 liên → 2 nhãn: V7b
+- 1 liên không nhãn: V7
+- "IN LẠI · LẦN n" còn: V8
+- khối thông tin 2 cột: V10
+- ô ký 3 cột đúng bộ vai theo loại: V6, V6b, V6c, V6d
+- mỗi liên một tờ A5, số liên theo Cài đặt: V9, C1, C4, PDF Chromium
+- A4 chọn được, giãn theo khổ, không ghép: V9, C4, PDF
+- sang trang, đầu bảng lặp, không cắt dòng: C3 + PDF (pdfplumber đếm đầu bảng mỗi trang)
+- In thử dùng cùng mẫu: V11
+- màn xem phiếu không đổi: diff chỉ gỡ các nhánh `kho &&` + KHOIN1 / GIAODIEN4b xanh
+- đột biến bỏ cột / in giá ở PS / mất tên ô ký bị BẮT: có trong dot_bien.py; mình chạy lại VS-4, các cái còn lại theo bảng của tác giả
+- bài cũ khoá bố cục in đã đổi: KHOIN1, GIAODIEN4b
+- build dist: so tên băm trùng
+Ghi nhận, không tính thiếu: thử tay trên máy in quầy (trang_thai.md:88-93 có 3 thao tác cho chủ quán, ghi CHƯA KIỂM) và `node tu_chay/cong.js chay` là việc máy làm sau soát.
+
+CHƯA SOÁT ĐƯỢC:
+- In thật trên máy in quầy và trình duyệt của quầy (lề thật, Safari hay Chrome, số tờ).
+- `npm test -- --day-du` trên HEAD: chạy quá 20 phút, bị dừng, không có kết quả. Dist thì mình đã so riêng.
+- Cả bộ 36 đột biến: chỉ chạy 10.
+- `node tu_chay/cong.js chay`.
+- Các nhánh `viec/*` chạy song song: `git ls-remote` / `gh` bị người gác chặn.
+- Mình không xem được ảnh PDF theo trang (`pdftoppm` bị chặn); chỉ trích chữ từng trang bằng pdfplumber và xem ảnh chụp cả trang.
+
+BÀI HỌC:
+- KHOÁ: ca thử hạn trên giấy phải dùng hạn tự tính bằng `hanLo` (giờ ≠ 23:59:59) cho CẢ nguyên liệu, kèm đột biến "cắt giờ". Không viết ca khoá việc mất thông tin.
+- KHOÁ: dữ liệu thử ô ký phải lấy từ tổ hợp có thật trên máy chủ: PN, KK luôn `nguoi_duyet = nguoi_tao`. Thêm ca "tự duyệt → ô Quản lý trống".
+- NGUYÊN TẮC (K4): sửa lỗi "trường X mất thông tin" thì liệt kê MỌI nguồn sinh ra X (ở đây `hanLo` dùng cho cả thành phẩm lẫn nguyên liệu), không dừng ở các ví dụ người soát nêu.
+- NGUYÊN TẮC (K5/K1): in tên vào một vai (Quản lý) thì kiểm người đó có thật giữ vai ấy không. Trường `nguoi_duyet` của phiếu tự duyệt là người tạo, không phải quản lý.
+- NGUYÊN TẮC (K3): chiều cao tối thiểu để đẩy ô ký xuống đáy phải chừa khoảng an toàn rộng hơn lề máy in hay trình duyệt có thể ép, hoặc bỏ hẳn. Tràn một chút là thêm nguyên một tờ.
+
+Script mình tạo, tất cả trong thư mục nháp, không sửa file nào trong kho:
+- /tmp/claude-0/s/377159692388/scratchpad/soat2/mau_dist.js — đo màu chữ bằng toàn bộ CSS dist
+- /tmp/claude-0/s/377159692388/scratchpad/soat2/xem_dist.js — dựng PDF bằng CSS dist, ra /tmp/claude-0/s/377159692388/scratchpad/soat2/to_in2/
+- /tmp/claude-0/s/377159692388/scratchpad/soat2/doc_pdf.py — trích chữ từng trang PDF
+- /tmp/claude-0/s/377159692388/scratchpad/soat2/dist_thu/ — bản build để so băm
+Không dùng gì từ bộ nhớ (memory) của người dùng; không có gì mới cần lưu.
+```
+Xử lý (vòng sửa 2, commit 98028bea bài trước → 38ccfd66 code): LỖI 1 → `hanIn(luc)` một vị từ theo dữ liệu (giờ ≠ 23:59:59 thì in giờ), bỏ tham số `coGio` và nhánh
+`san_pham_id`; V2f đổi (Cam 15:20 → "15:20 30/12/2026", thêm dòng 23:59:59 → chỉ ngày); chú thích XemPhieu + ke_hoach đính chính; đột biến BV-30 (đổi neo), VS-32 (đổi
+thành "in giờ cả hạn gõ theo ngày"), VS-37 (cách cũ "giờ chỉ cho thành phẩm" trở lại). LỖI 2 → `tenKy`: ô `nguoi_duyet` trống khi bằng `nguoi_tao`; V6e dữ liệu máy chủ
+thật (phiếu nhận của chủ, của nhân viên, phiếu xuất của chủ — đều tự duyệt); BV-38, VS-39. LỖI 3 → đổi tên ca D4 (điều kiện giữ nguyên). LỖI 4 → `--day-du` chạy lại
+trên HEAD (ghi ở mục Bước 3–6). Đỏ trên code trước vòng sửa 2 (ae8e72d5): 42 · 2 (V2f, V6e). NGHI NGỜ min-height 186 mm → giữ (mẫu chủ quán duyệt đặt ô ký dưới đáy: `demo_mau.html`
+`.ky{margin-top:auto}`; Chromium 1 tờ / liên) và ghi CHƯA KIỂM + thử tay; NGHI NGỜ trang 2 không số phiếu → Phát hiện; C8 dò nguồn → đã đo bằng Chromium 2 lần (vòng 1 và người soát lần 2), ghi CHƯA KIỂM.

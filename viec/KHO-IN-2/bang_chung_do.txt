@@ -21,8 +21,9 @@ node_modules nối symlink.
   ✗ C1 portal lúc in · ✗ C2 ẩn phần khác khi in · ✗ C3 CSS thead lặp / dòng không cắt · ✗ C4 CSS mỗi liên một tờ, A4 giãn cả tờ, không ghép
   ✗ C7 tờ gọn: gốc không overflow-wrap anywhere; ô lô / hạn một dòng (.n nowrap); cột tên nhận chỗ thừa (th.t width 100%) ở mọi bảng  — 0 th.t ở PX
   ✗ C8 chữ tờ in ĐEN ở mọi thẻ: ".kho-to-in, .kho-to-in * { … color: #000 }" …
-SỐ CA: 43
-8 đạt · 35 hỏng
+  ✗ V6e phiếu TỰ DUYỆT (phiếu nhận, phiếu xuất của chủ — dữ liệu máy chủ thật): ô Quản lý để trống ký tay …
+SỐ CA: 44
+8 đạt · 36 hỏng
 (8 ca đạt trên gốc là ca K5 "phải KHÔNG đổi": S0, S4, S4b, S5, S5b, V4, C5, C6 — S4 / V4 có đột biến BV-9, BV-36, VS-4 chứng minh tác dụng.)
 
 Lịch sử bài:
@@ -32,13 +33,16 @@ Lịch sử bài:
   trên code trước khi đổi (346e814c) → 37 đạt · 2 hỏng (✗ V9 "kho-to-in a4 doi" · ✗ C4); trên code mới (5b21207f) → 39 đạt · 0 hỏng.
 - Vòng sửa 1 (sau soát độc lập lần 1) ở 98064bdd: thêm S6, V2f, V2g, C8, S4 thêm don_vi_gia. Trên code trước vòng sửa (1698162c):
   38 đạt · 5 hỏng (✗ S4 don_vi_gia · ✗ S6 · ✗ V2f "24/12/2026" thiếu giờ · ✗ V2g không cột Lô · ✗ C8). C3 nới regex (ade40dc6) vì luật nay thêm màu.
-  Trên code vá (d2455028) → 43 đạt · 0 hỏng; trên gốc → 8 đạt · 35 hỏng (kết quả trên).
+  Trên code vá (d2455028) → 43 đạt · 0 hỏng; trên gốc → 8 đạt · 35 hỏng.
+- Vòng sửa 2 (sau soát độc lập lần 2) ở 98028bea: V2f đổi (hạn nguyên liệu có giờ → "15:20 30/12/2026"; thêm dòng hạn gõ theo ngày 23:59:59 → "31/12/2026"),
+  thêm V6e. Trên code trước vòng sửa (ae8e72d5) → 42 đạt · 2 hỏng (✗ V2f Cam "30/12/2026" · ✗ V6e ô Quản lý "admin" = người lập).
+  Trên code vá (38ccfd66) → 44 đạt · 0 hỏng; trên gốc → 8 đạt · 36 hỏng (kết quả trên). Ca D4 của thu_KHOIN1.js chỉ đổi TÊN (điều kiện giữ nguyên).
 
 ═══ Bài cũ SỬA theo LUAT §6.8 (hành vi chủ quán duyệt đổi) — bản mới đỏ trên gốc ═══
 node cong_cu/thu_KHOIN1.js --goc <bản gốc>
   ✗ B số bản: khối in được dựng đúng `ban` lần khi in (không in 1 tờ rồi nhắc người dùng bấm lại)
   ✗ B CSS in: có kiểu cho khổ a5 và a4 (cỡ chữ) — tờ in .kho-to-in (KHO-IN-2): A5 10,5pt, A4 12,5pt   (vòng sửa 1: luật cũ .kho-in-a5/a4 là code chết)
-  ✗ D4 nội dung phiếu kho không đổi: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả, chữ ký "Người lập"/"Người lấy hàng"
+  ✗ D4 nội dung phiếu kho: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả; bộ ô ký KY (PX: Người lấy hàng · Người pha · Quản lý; chung: Người lập …)
 SỐ CA: 69
 66 đạt · 3 hỏng
 
@@ -48,9 +52,9 @@ SỐ CA: 61
 60 đạt · 1 hỏng
 
 ═══ Trên code ĐÃ VÁ ═══
-thu_KHOIN2.js 43 đạt · 0 hỏng · thu_KHOIN1.js 69 đạt · 0 hỏng · thu_GIAODIEN4b.js 61 đạt · 0 hỏng
+thu_KHOIN2.js 44 đạt · 0 hỏng · thu_KHOIN1.js 69 đạt · 0 hỏng · thu_GIAODIEN4b.js 61 đạt · 0 hỏng
 
 ═══ Dòng SỐ CA cho cổng A16 (số = dòng tổng trên code ĐÃ VÁ) ═══
-SỐ CA cong_cu/thu_KHOIN2.js: 43
+SỐ CA cong_cu/thu_KHOIN2.js: 44
 SỐ CA cong_cu/thu_KHOIN1.js: 69
 SỐ CA cong_cu/thu_GIAODIEN4b.js: 61

@@ -77,7 +77,12 @@ bảng chốt KiemKe giữ luật CSS cũ (C3), DH `tong_uoc_tinh` giữ nguyên
 ## Vòng sửa 1 (sau soát độc lập lần 1 — KHÔNG ĐẠT)
 - Chữ in xám / đỏ: luật in chung `client/src/index.css` (@media print: `td, th` xám, `b` đỏ sẫm, `h4` đỏ) gắn thẳng thẻ, đè màu đen của khung → `.kho-to-in *` đen (C8).
 - Hạn thành phẩm mất giờ: hạn = giờ làm + N ngày (`duLieu.hanLo`), máy so tới giây → thành phẩm (dòng có `san_pham_id`, phần B phiếu xuất) in "HH:MM dd/mm/yyyy";
-  nguyên liệu giữ ngày như mẫu chủ quán duyệt (V2f).
+  nguyên liệu giữ ngày như mẫu chủ quán duyệt (V2f). — SAI, đính chính ở vòng sửa 2: hạn nguyên liệu cũng là giờ nhận + N ngày (nhapHang → hanLo).
 - Lô phiếu xuất (phiếu "chỉ cần tên, lô, lượng"): `docPhieu` PX gắn `lo` (lô đã trừ) vào dòng Tổng, `traPhieu` gắn số lô bằng `ganSoLo` có sẵn; bảng A thêm cột Lô
   khi có (S6, V2g). Trước duyệt chưa trừ lô → không cột Lô.
 - Nhân viên không nhận `don_vi_gia` (S4). Bỏ code chết `.kho-in-a5/.kho-in-a4` + sửa ca KHOIN1 "B cỡ chữ" theo tờ mới. Sửa chú thích còn ý cũ.
+
+## Vòng sửa 2 (sau soát độc lập lần 2 — KHÔNG ĐẠT, chỉ lỗi nhẹ)
+- Hạn in giờ THEO DỮ LIỆU, không theo loại dòng: có giờ thì in "HH:MM dd/mm/yyyy", trừ hạn gõ theo ngày (lưu 23:59:59 — tinh.js chuẩn hoá) chỉ in ngày (V2f).
+- Phiếu tự duyệt (phiếu nhận luôn tự duyệt — nhapHang tuDuyet; kiểm kê; người có quyền xuất không duyệt): nguoi_duyet = người lập → ô Quản lý trống để ký tay (V6e, dữ liệu máy chủ thật).
+- Đổi tên ca D4 của thu_KHOIN1.js theo điều đang kiểm (bộ ô ký KY).
