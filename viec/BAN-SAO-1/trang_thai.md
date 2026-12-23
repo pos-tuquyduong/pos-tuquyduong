@@ -126,3 +126,67 @@ Không đổi `server/` / `client/src/` (A18 không áp). Đột biến KB sửa
 
 Ghi chú `DB-LAM-TRON`: bản đầu chỉ sửa máy chủ → LẠC (máy chủ tự từ chối "Giá hoặc số dư vừa thay đổi" vì quầy có bản RIÊNG của luật làm tròn,
 `client/src/pages/BanHang/tinh.js:31`) — đổi thành sai đồng bộ hai bên, đúng kiểu lỗi chỉ trọng tài bắt được.
+
+## Soát vòng 1 (`/ra-soat`, agent độc lập, HEAD `044e619d`) — nguyên văn
+Mốc của lệnh soát `3a60084c^` kéo cả phần KHOP-TIEN-1 ghép từ main (`3a345d46` ghép `bc43ad4f`) → người soát đọc thay đổi thật `git diff bc43ad4f HEAD` (25 file).
+
+```
+KHÔNG ĐẠT
+
+Tóm tắt: bản sao chạy được (mình tự chạy `node cong_cu/ban_sao/chay.js --chi 17_` và được 1 tình huống, 5/5, 9 s; `node cong_cu/thu_BANSAO1.js` được 55 đạt · 0 hỏng). Mình tìm được 5 lỗi đáng kể. Chúng không làm trang báo xanh oan một chỗ tiền sai, nhưng có hai chỗ khoá an toàn chưa có phép nào canh, một lỗi chạy thật đã tái hiện được, và một "bản vá" là mã chết. Thêm vào đó, mục nghiệm thu "nút GitHub" chưa có bằng chứng.
+
+LỖI TÌM ĐƯỢC:
+1. `cong_cu/ban_sao/chay.js:123` với `:148` — K5/K7: lệnh tự xoá mốc so sánh của chính nó. Dòng 123 gọi `datThuMucBaoCao(RA)`, xoá cả thư mục `--ra`, trong đó có `ket_qua.json` của lần trước. Tới dòng 148 mới đọc `--so-voi`, nên đọc hụt và báo SẬP, thoát 2, không ghi ra trang nào. Đã TÁI HIỆN: chạy lần 1 `--chi 17_ --ra <tạm>/td1`, lần 2 thêm `--so-voi <tạm>/td1/ket_qua.json` thì ra `Bản sao: SẬP — ENOENT … ket_qua.json … chay.js:148:51`. Đây chính là cách dùng tự nhiên ở `HUONG_DAN.md:24-25`: `--ra` mặc định là cùng một thư mục tạm, mà Q3 đã duyệt cách tách "ĐỎ MỚI" bằng `--so-voi`. Lỗi lại chỉ lộ SAU khi chạy trọn khoảng 5 phút. Cách sửa: đọc và kiểm `--so-voi` trước dòng 123, và từ chối khi tệp đó nằm trong `--ra`. Thêm một ca thử.
+2. `cong_cu/ban_sao/chay.js:40-42` (tự gọi lại chính mình qua `--require khoa.js`) và `:61` (`'--require', KHOA` cho tiến trình con) — K3, thuộc Soát bảo mật: không phép nào canh hai chỗ này. `thu_BANSAO1.js:35-61` chỉ thử một tiến trình mình tự mở bằng `--require`. Còn A1–A4 (`:153-167`) chỉ chạy chay.js tới chỗ từ chối, nên dừng ở A1 của gia_lap (`gia_lap/chay.js:54`) trước khi tới đoạn cần canh. Hậu quả: xoá dòng 40-42 thì máy chủ POS trong tiến trình chính nghe mọi giao diện (`gia_lap/chay.js:228-231` đặt PORT=0, `server/index.js:242` không có host). Xoá `--require` ở dòng 61 thì tiến trình con hở lại chỗ "IP viết thẳng". Cả bài khung lẫn bản chạy trọn vẫn xanh. `dot_bien.py` cũng không có đột biến cho hai chỗ này, trong khi đã có mẫu tương tự (BV-CON-MOI-TRUONG-GOC). Lời ở `khoa.js:2-3` "không tiến trình nào lọt khoá" và ca C7 của kế hoạch ("tiến trình chính VÀ tiến trình con") vì vậy chưa có khoá.
+3. `cong_cu/ban_sao/quay.js:30,96`, `dung.js:47-49`, `14_gio_vang_giua_chung.js:39,70` — K1/K3: bản vá `7328bd7d` là MÃ CHẾT. `t.buoc` ném lại lỗi sau khi ghi bước hỏng (`cong_cu/tu_thu/chay.js:136-140`, có `throw e`), và không kịch bản nào bọc `banDon` bằng try (grep ra 0 chỗ). Vì vậy khi bước thu tiền hỏng, `soDonMan(…, 0, …)` không bao giờ được gọi: số đã đọc trên màn bị BỎ, không như chú thích `dung.js:47` nói. Cũng chưa bao giờ có chuyện "so nhầm `t.don` cũ". `trang_thai.md:106` ghi "đã sửa … khoá bằng DB-LAM-TRON" là SAI: `trang_thai.md:127` tự kể bản đầu của DB-LAM-TRON bị LẠC đúng vì đường này (máy chủ từ chối thì chỉ thấy "bước hỏng", không có dòng số), rồi đột biến được đổi để NÉ đường này thay vì sửa đường. Lỗi này không gây xanh oan (bước hỏng vẫn đỏ), nhưng mất dòng số chẩn đoán, và lời "đã sửa" là sai. Cùng khuôn: chú thích `18_app_qua_cua_kh.js:27` nói "bước đặt sập vẫn phải xét đã trả mà không có đơn", nhưng nếu `chayMot` ném lỗi thì dòng 28-33 cũng không chạy.
+4. `cong_cu/thu_BANSAO1.js:181` (W2) — K3, tên ca nói một đằng mà kiểm một nẻo. Ca tên "quyền đúng một dòng contents: read" nhưng biểu thức không kiểm các dòng sau. Đã thử bằng node: khối `permissions:\n  contents: read\n  actions: write\n  packages: write` vẫn cho W2 = true, và W3 (`:182`) chỉ bắt `secrets.` / `token:`. Mẫu nút hiện tại đúng, nhưng phép canh có lỗ ở đúng mục Soát bảo mật. Nên so BẰNG cả khối permissions.
+5. `cong_cu/thu_BANSAO1.js:226-230` + `viec/BAN-SAO-1/bang_chung_do.txt` — K3 (khuôn "bài đỏ thoát NGAY", HOC-2b): bằng chứng đỏ trên gốc `3e08f8d` chỉ có một dòng chặn "chưa có cong_cu/ban_sao/", tức 1 hỏng. Không ca nào trong 55 ca thật chạy tới (kể cả D1, ca vốn sẽ đỏ thật trên gốc vì chưa export `taoBo`). Chỉ 5 ca có đột biến BAI chứng là đỏ được (K1, K2, K3, S7, S9). Khoảng 50 ca còn lại (T1–T9d, A1–A5, W1–W6, D1–D2, S1–S6, K1b/c, K2b, K3b/c, K4/K4b, K5) chưa có bằng chứng nào cho thấy chúng đỏ được.
+
+Lỗi nhẹ:
+6. `cong_cu/ban_sao/dung.js:86-98` — `soGio()` là mã chết, không ai gọi (grep chỉ ra đúng dòng định nghĩa). Trái LUAT §3 "không để code chết".
+7. `cong_cu/ban_sao/quay.js:116` — K1/K4: chú thích "Bản sao chỉ gọi hàm này, không gọi thẳng khop" là sai. `dung.js:12,49` dùng `soDon` của khop, mà `soDon` chính là `soMong` của khop (`khop/so.js:39`). Phép S9 (`thu_BANSAO1.js:220-222`) chỉ dò dạng `{ soMong } = require(...)` nên không thấy. Rủi ro thấp vì `doc_noi` có `_batBuoc`, nhưng lời khẳng định sai.
+8. `cong_cu/ban_sao/kich_ban/11_man_khach.js:20-23` — `chuMk`: biểu thức không khớp thì ra `Number('')`, tức 0, không phải `undefined`/NaN. Trái nguyên tắc "không đọc được thì không thành 0" (`tu_thu/chay.js` soTien). Chỉ xanh oan khi số mong bằng 0.
+9. `cong_cu/ban_sao/kich_ban/16_mat_mang.js:82-83` — K3: tên ca "không tự in lại" nhưng cái được đo là số dòng nhật ký in của máy chủ. Ca còn khoá cứng `so_in: 0` lúc mất mạng, tức chính hành vi đang treo ở Phát hiện chờ chủ quán quyết. Đầu file (dòng 6) lại ghi "không phán ở đây".
+10. `cong_cu/ban_sao/kich_ban/14_gio_vang_giua_chung.js:52` — gọi `mong(ttMo, kh)` nhưng đối số thứ hai của `mong` là `giao` (`khop/so.js:24`). Hiện vô hại vì không so `phi_goc`.
+11. `cong_cu/ban_sao/kich_ban/12_hoan_huy.js:82` — công thức `tienTinhDiem` chép nguyên từ `cong_cu/khop/don_co_dinh.js:172`. Bị ép chép vì khop là vùng Cấm, nhưng nên ghi Phát hiện, để việc sau đưa nó thành hàm chung của trọng tài.
+12. `cong_cu/ban_sao/HUONG_DAN.md:21` ghi "--nhanh khoảng 10–15 phút" trong khi đo được 269 s (`trang_thai.md:101`). `:73` ghi "bước … không so được số nào thì đỏ", nhưng code kiểm theo từng KỊCH BẢN, không theo bước (`tong_duyet.js:25`). `:34` bảo "chọn nhánh việc" mà không nói nhánh đó phải có sẵn tệp workflow thì mới chạy được.
+13. `cong_cu/ban_sao/chay.js:59-66` — `con()` không có giới hạn thời gian: một tiến trình con treo thì cả lệnh treo, không ra trang nào (trên GitHub thì tới hạn 60 phút). Khi SẬP (`:160`) các tiến trình con không bị dừng, chạy tiếp mồ côi.
+
+NGHI NGỜ:
+- `con()` gộp stdout và stderr theo thứ tự từng mảnh về (`chay.js:62-64`). Về lý thuyết một dòng `✗` hoặc dòng tổng có thể bị cắt ngang, làm `docKhop` đọc sai. Mình chưa gặp thật.
+- `actions/upload-artifact@ea165f8…` (v4.6.2) chạy trên node20. Đến cuối 2026 GitHub có thể ép lên node24 hoặc cảnh báo. `HUONG_DAN.md:80-81` đã nói thẳng là chưa đối chiếu.
+- Thời gian trên máy GitHub (2 lõi) chưa đo; "15–20 phút" ở `HUONG_DAN.md:35` là ước lượng.
+- `docKhop` (`tong_duyet.js:129-139`) không so số dòng `✗` đọc được với "N chỗ hỏng" của dòng tổng (chỉ bắt trường hợp 0 dòng). Nó cũng bỏ qua mã thoát của tiến trình con.
+
+NGHIỆM THU: 5/6 mục có bằng chứng · mục thiếu: "nút GitHub chạy được và tải trang về được".
+- N1 một lệnh dựng + chạy + ra trang: có (`trang_thai.md:101`, mình chạy lại `--chi 17_` cũng ra trang).
+- N2 nút GitHub: THIẾU. Chưa chạy thật, việc này cần chủ quán dán tệp (Q2=A). Có phép tĩnh W1–W6 nhưng W2 có lỗ (lỗi 4). `trang_thai.md` (báo cáo hiện hành) KHÔNG ghi CHƯA KIỂM cho nút; chỉ `ke_hoach.md:140` có ghi, và `HUONG_DAN.md:80` nói riêng phần ghim mã của bước tải lên.
+- N3 mỗi kịch bản có ảnh và số: có (`tong_duyet.js:19-28`, số phép từng kịch bản ở `trang_thai.md:100-101`).
+- N4 đột biến màn khách / bill App / làm tròn / App trả mà không ra đơn: có theo bảng ở `trang_thai.md:120-123` (máy ghi, mình không chạy lại).
+- N5 không đổi `server/` / `client/src/`, A1/A2, không `.env`, không Turso: có. `git diff --stat bc43ad4f HEAD -- server client tu_chay cong_cu/khop cong_cu/gia_lap .github package.json` rỗng; A1–A2 (`thu_BANSAO1.js:153-159`), A5 (`:168-170`); dotenv bị thay bằng bản giả ở `gia_lap/chay.js:194`.
+- N6 thời gian: có (`trang_thai.md:101-102`: 269 s / 290 s).
+
+Các mục khác:
+- Mục 5 (đường tiền): không thấy kịch bản nào lấy "số mong" từ chính máy chủ. Mình rà 10–18: số mong đến từ trọng tài (`tinhDon`, `tienHuy`, `diemThuKhiHoan`, `diemMaBill`), `r.tong_giu` = `tt.tong` (`khop/chay.js:111`), hoặc số tự cài (13). Chỉ có số dư điểm hiện tại được lấy từ máy chủ làm trần (12:85-86), là hợp lệ.
+- Mục 6 (P1): không đụng `client/src/`, không cần build.
+- Soát bảo mật: workflow chỉ `workflow_dispatch`, `permissions: contents: read`, không secret, `persist-credentials: false`, đầu vào đi qua `env` và được kiểm bằng `case` (`tong_duyet.yml:40-47`), không chèn lệnh được. Bản sao chỉ nghe 127.0.0.1 nhờ `khoa.js`, nhưng xem lỗi 2: phép canh còn thiếu.
+- Báo cáo chưa đủ: `trang_thai.md` chưa có báo cáo 7 mục và phần CHƯA KIỂM, chưa ghi kết quả `node tu_chay/cong.js chay` và `npm test -- --day-du` (`:98` ghi "--day-du chạy ở bước cổng"), mà LUAT §6.3 bắt buộc có trước khi báo xong.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy lại `dot_bien.py` (khoảng 30 phút), nên "11/11 BẮT" là số máy ghi.
+- Không chạy lại `chay.js --nhanh` / `--day-du` trọn, `npm test`, `cong.js chay`.
+- Nút GitHub chưa chạy được thật từ đây.
+- Không đọc hết `cong_cu/khop/doc_noi.js` / `dat.js` (vùng đã gộp ở việc khác).
+- Không rà các nhánh `viec/*` song song.
+- Lần chạy thử của mình để lại thư mục `/tmp/claude-0/s/771555978800/scratchpad/td1` (chỉ ở scratchpad, không ghi gì vào kho).
+
+BÀI HỌC:
+- KHOÁ: thêm ca ở `thu_BANSAO1` chứng minh chay.js tự chạy dưới khoá và tiến trình con có `--require khoa.js`, ví dụ một kịch bản rỗng in `process.execArgv` và địa chỉ đang nghe. Kèm hai đột biến BV: gỡ đoạn tự gọi lại, và gỡ `--require` trong `con()`.
+- KHOÁ: W2 so BẰNG nguyên khối `permissions`.
+- KHOÁ: `--so-voi` phải được đọc trước khi dọn `--ra`, kèm ca "mốc nằm trong `--ra`".
+- NGUYÊN TẮC (KHUON_LOI K3/K1): "Đột biến đầu tiên LẠC vì đi đúng vào nhánh vừa vá → sửa nhánh, không đổi đột biến cho né nhánh. Vá một nhánh lỗi thì phải có ca CHẠY TỚI được nhánh đó. Hàm bước ném lại lỗi thì mã đặt sau bước là mã chết khi bước hỏng" (DB-LAM-TRON / `7328bd7d`).
+- NGUYÊN TẮC (K3): "Bằng chứng đỏ trên gốc mà bị một dòng chặn 'chưa có thư mục' che hết các ca thì chưa phải bằng chứng. Phải dựng bản gốc tối thiểu để từng nhóm ca chạy tới và đỏ."
+- NGUYÊN TẮC (K5): "Lệnh dọn thư mục đầu ra thì phải đọc và kiểm hết mọi tệp đầu vào trước khi dọn, và kiểm sớm, không để tới cuối lượt chạy dài."
+
+Ghi chú: không dùng thông tin nào từ bộ nhớ (memory trống). Không sửa tệp nào trong kho, không commit.
+```
