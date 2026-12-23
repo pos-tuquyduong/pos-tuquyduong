@@ -260,11 +260,12 @@ async function hai_lan_gui_app(K, doc, nhan) {
   const soDonApp = Number((await K.db.queryOne('SELECT COUNT(*) AS n FROM pos_don_app WHERE phone = ?', [kh.sdt])).n);
   const soDon = Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled'", [kh.sdt])).n);
   const hong = a.ma_don && b.ma_don && a.ma_don !== b.ma_don ? [`✗ ${nhan} · hai lần gửi ra HAI mã đơn ${a.ma_don} / ${b.ma_don}`] : [];
-  // lần gửi thành đơn quét bằng bảng đặt đơn App; lần kia bị chặn → bảng "bị từ chối" (trả lại đúng đơn — trung — thì cùng câu, không quét hai lần)
+  // lần gửi thành đơn quét bằng bảng đặt đơn App; lần kia: bị chặn → bảng "bị từ chối", trả lại đúng đơn (200, cùng traDon — donApp.js) → nơi
+  // "đặt đơn App (gửi lại)": cùng bảng, cùng số mong, phải cùng mã đơn (soát lần 2)
   const [duoc, kia] = a.ma_don ? [a, b] : [b, a];
   const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma };
   const noi = tronNoi({ 'đơn App': { so_don: soDonApp }, 'sổ đơn': { so_don: soDon }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
-    [...docNoi('đặt đơn App', duoc, ngu), ...(kia.status === 200 ? [] : docNoi('trả lời bị từ chối', kia, ngu))]);
+    [...docNoi('đặt đơn App', duoc, ngu), ...docNoi(kia.status === 200 ? 'đặt đơn App (gửi lại)' : 'trả lời bị từ chối', kia, ngu)]);
   const r = S.soMong(nhan, noi, { ...S.mong(tt, null, ngu), so_don: 1, bc_tong: tt.tong });
   return { phep: r.phep + 1, hong: [...hong, ...r.hong], tong_giu: tt.tong, so_giu: 1 };
 }
