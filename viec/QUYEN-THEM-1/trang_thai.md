@@ -235,14 +235,16 @@ BÀI HỌC:
 - **Hạ vai giữ `pin_duyet_bam`** (nghi ngờ soát): chưa có luật — để nguyên (PIN chỉ dùng khi là quản lý; lên lại quản lý thì PIN cũ dùng lại được, chủ quán đặt lại được). Phát hiện.
 - Bài thử: `thu_QUYENTHEM1.js` trên gốc **18 đạt · 101 hỏng** (mọi ca mới đỏ, trừ ca E huỷ thẳng gift card — gốc vốn chỉ chủ quán, ca khoá); trên HEAD **119 đạt · 0 hỏng**.
 
-## Câu hỏi (vòng sửa 1) — luật 12 / Q11 còn thiếu, máy KHÔNG tự làm
-**Q12.** Chủ quán trả Q11 "CÓ — áp cả In lại gift card, Phiếu kho". Máy đã làm **In lại gift card** (hộp xin chọn MỘT người, mặc định chủ quán). Còn lại:
-1. **Phiếu kho** — hộp gửi phiếu nằm ở `client/src/pages/Kho/**`, NGOÀI Phạm vi (Q10 không thêm). Nếu chỉ sửa máy chủ thì phiếu gửi từ màn kho (không gửi người duyệt) sẽ
-   tự về chủ quán — đổi cách quán đang làm mà không có nút chọn. → Đề xuất: phiếu riêng (thêm `client/src/pages/Kho/**` vào Phạm vi), làm sau khai trương việc này.
-2. **Chỉnh ví tay · Huỷ gift card · Huỷ đơn giao khách chưa tài khoản** (kế hoạch 8.6 có nhắc) — mặc định Cài đặt việc là "Chỉ chủ quán" nên hôm nay đã gửi MỘT người
-   (chủ quán); chỉ khi chủ quán đổi sang "Quản lý hoặc chủ quán" mới gửi mọi quản lý. Thêm ô chọn người duyệt phải đổi màn khách (Ví, Gift card) và hộp huỷ đơn —
-   các màn của bản mẫu ĐÃ CHỐT (CLAUDE.md §9: đổi thiết kế phải sửa bản mẫu trước và hỏi chủ quán). → Đề xuất: gom vào cùng phiếu với ý 1.
-Bạn chỉ cần trả lời: "đồng ý làm phiếu riêng" (mình đề xuất) hoặc "làm luôn trong QUYEN-THEM-1" (khi đó chat sửa Phạm vi + bản mẫu).
+## Câu hỏi (vòng sửa 1, VIẾT LẠI ở vòng sửa 2) — luật 12 / Q11: còn hai chỗ máy KHÔNG tự làm
+**Q12.** Bạn trả Q11 "CÓ — áp cả In lại gift card, Phiếu kho". Máy đã làm luật 12 (người xin chọn ĐÚNG MỘT người duyệt, mặc định chủ quán; chỉ người đó +
+chủ quán duyệt được) cho **In lại gift card** (vòng 1) và — sửa ở vòng 2 theo soát độc lập: bản Q12 cũ ghi sai rằng màn Ví / Gift card là màn bản mẫu; thật ra
+`client/src/components/ViKhach.jsx`, `GiftCardKhach.jsx` nằm trong Phạm vi `components/**` — **Chỉnh ví tay** và **Huỷ gift card** (hộp `HopGuiDuyet`). Còn lại:
+1. **Phiếu kho** — hộp gửi phiếu nằm ở `client/src/pages/Kho/**`, NGOÀI Phạm vi (Q10 không thêm). Chỉ sửa máy chủ thì phiếu gửi từ màn kho (không gửi người
+   duyệt) sẽ tự về chủ quán — đổi cách quán đang làm mà không có nút chọn.
+2. **Huỷ đơn giao khách chưa tài khoản** (`huy_hoan_ngoai_may`) — hộp ở `client/src/pages/Orders/HopHuyDon.jsx` thuộc màn Lịch sử đơn của bản mẫu ĐÃ CHỐT
+   (P18; CLAUDE.md §9: đổi thiết kế phải sửa bản mẫu trước và hỏi chủ quán).
+Hôm nay hai việc này vẫn chạy như cũ (mặc định Cài đặt việc "Chỉ chủ quán" nên đã chỉ một người duyệt). → **Đề xuất:** làm một phiếu riêng (thêm
+`client/src/pages/Kho/**` + sửa bản mẫu P18), sau khai trương việc này. Bạn chỉ cần trả lời: "đồng ý làm phiếu riêng".
 
 ## Phát hiện (vòng sửa 1)
 - `client/src/pages/Kho/index.jsx:159` vẫn truyền prop `chuQuan={vaiTro === 'owner'}` cho thẻ BanKhongKiemKho — thẻ đã tự đọc `hasPermission('qt_ban_khong_kiem')`
@@ -323,3 +325,25 @@ BÀI HỌC:
 ```
 - Bộ đột biến sau vòng sửa 1 (HEAD 36a5595, chạy riêng lúc soát): ĐỐI CHỨNG xanh 119/0 · **94/95 BẮT** · `BV-NK-KHOI-PHUC` HỎNG (neo còn chuỗi cũ trước khi đổi sang
   vị từ `nguoiKhoiPhucDuoc`) → sửa neo ở 2293e9a, chạy lại riêng: BẮT → **95/95**.
+
+## Vòng sửa 2 (sau soát độc lập vòng 2, 23.12.2026)
+| Lỗi / nghi ngờ soát | Sửa | Ca thử (đỏ trên gốc 11ec74a, xanh trên HEAD) | Đột biến |
+|---|---|---|---|
+| 1 Q12 viện dẫn sai "màn bản mẫu" cho Ví / Gift card | Luật 12 cho **Chỉnh ví tay** + **Huỷ gift card**: `server/viec/tinh.js` `LOAI_CHON` (một chỗ, `duong.js` dùng lại) · `duLieu.js` `chonNguoiDuyet` dùng chung cho `xinIn` và `xinViec` (chỉ khi XIN, không khi làm thẳng) · màn `components/HopGuiDuyet.jsx` (chọn MỘT người, mặc định chủ quán) nối vào `ViKhach.jsx`, `GiftCardKhach.jsx`; `xinDuyet.js` câu báo không nói "chủ quán" khi đã chọn người. Q12 viết lại: chỉ còn Phiếu kho + Huỷ đơn giao khách chưa tài khoản | G8 · G9 · G10 · G11 · G12 · G13 · G14 (K5 làm thẳng) · I15 · I15b (hộp dựng THẬT) · I16 | BV-CHON-XIN-VIEC · VS-LOAI-CHON-THIEU · BV-LOAI-CHON-ROUTE · VS-CHON-XIN-LAM-THANG · BV-GD-MAC-DINH · VS-GD-RONG-VAN-GUI · VS-GD-GUI-SAI-NGUOI · BV-VI-GUI-NGUOI · BV-GIFT-GUI-NGUOI |
+| 2 chú thích "mật khẩu" còn sót | grep CẢ khuôn (`mật khẩu` + duyệt / làm thẳng / PIN) trong `server/`: `viec/duong.js`, `viec/tinh.js`, `viec/duLieu.js`, `routes/wallets.js` → "PIN duyệt"; grep lại sau sửa: không còn dòng nào nói mật khẩu cho việc duyệt | — | — |
+| 3 chú thích `backup.js` lạc chỗ | dời về `BANG_KHOI_PHUC` | — | — |
+| 4 cờ `khoi_phuc_duoc` bỏ qua cổng cửa đích (luật 5) | `nhatKyCaiDat.js` `CONG_CUA` (8 cửa → ô / mã của cửa) + `QT_KHOA` (khoá trong thân: `cai_dat.doi_qua_bat` → `qt_ban_khong_kiem`) + `nguoiKhoiPhucDong`; ô theo vai đọc qua `quaO` CHUNG với `checkPermission` (`middleware/auth.js`). Danh sách nhật ký và `GET /:id/khoi-phuc` dùng cùng vị từ (403 PERMISSION_DENIED) | D-Q4 · D-KP2 (+ K5 có quyền → cờ true) · D-KP4 (phép tĩnh: quét MỌI cửa `nk.choKhoiPhuc` trong `server/` → cổng phải BẰNG `CONG_CUA`; cửa gọi `kiemPinChuQuan` phải nằm trong `CUA_CHI_CHU_KHOI_PHUC`; `QT_KHOA` khớp `settings.js`) | BV-KP-CONG-CUA · VS-KP-QT-KHOA · VS-KP-CONG-LECH · VS-KP-CO-BO-CONG · BV-KP-DUNG-CONG · BV-QUA-O-VAI · BV-MO-O · VS-MO-O-MOI-QUYEN |
+| 5 nhóm I chỉ dò chuỗi; I13 danh sách cứng; I14 nhãn K5 mà đỏ trên gốc | Khung dựng màn THẬT bằng esbuild (hook giả tối thiểu): I10 / I10b / I10c (HoiPin), I14a / I14b (Đánh giá Google — I14a XANH trên gốc), I15 / I15b (HopGuiDuyet). I13 quét MỌI `.jsx` có ô PIN duyệt (không danh sách cứng) | I10–I10c · I13 · I14a · I14b · I15 · I15b | BV-HOIPIN-409 · BV-HOIPIN-DAT-NGAY · BV-DG-QL-GUI-TRONG · VS-DG-CHU-BO-TRONG · BV-DG-QL-DOC-NHAT-KY |
+| 6 `HopHoan` hai khoá `lyDoLoi` | còn một `lyDoLoi: lyDo` | I11 | BV-HOAN-DAT-PIN · VS-HOAN-PIN-RONG |
+| 7 trao cho tài khoản tắt dùng lại `CHI_TRAO_QUAN_LY`; màn không khoá | mã riêng `TK_DANG_TAT`; màn ★ khoá ô CHƯA bật khi tài khoản tắt (thu lại vẫn được — K5) + câu nhắc | A4b · I17 | BV-TRAO-TAT · VS-TRAO-TAT-MA-CU · BV-SAO-TAT-KHOA |
+| nghi ngờ: đặt lại PIN trừ cả đếm IP | `gioiHanDangNhap.js` `xoaDemCap` chỉ xoá đếm của cặp (`dangNhapDung` trừ cả đếm IP) | C8c | BV-DAT-LAI-XOA-DEM · VS-DAT-LAI-TRA-IP · BV-XOA-DEM-CAP |
+| nghi ngờ: HoiPin kẹt khi 409 | `PIN_DUYET_DA_CO` → về bước hỏi PIN, câu dưới ô, không chạy việc, không đóng | I10c | BV-HOIPIN-409 |
+| nghi ngờ: ba cách viết "chỉ chủ quán" | một hằng `CHI_CHU` (`quyenThem.js`) dùng ở `gift-card.js`, `nhatKyCaiDat.js`, `backup.js` | E huỷ thẳng gift card · D-KP · H6 | BV-HUY-GIFT-CHI-CHU · BV-KP-CHI-CHU · BV-BK-INFO-AN · VS-BK-INFO-AN-CA-CHU |
+
+- Bài thử `thu_QUYENTHEM1.js`: trên gốc **19 đạt · 118 hỏng** (19 ca xanh là K5 "như gốc", gồm I14a); trên HEAD **137 đạt · 0 hỏng**. Bản trước khi vá vòng 2 (ff0b8886): 119 đạt · 17 hỏng — đúng 17 ca mới.
+- Bộ đột biến (119 tên, ĐỐI CHỨNG xanh 136/0, chạy ở ce6bb80f): **118/119 BẮT**, `VS-CHON-XIN-LAM-THANG` SỐNG (thiếu ca làm thẳng) → thêm ca G14 (6aa22373), chạy lại riêng `VS-CHON-XIN-LAM-THANG BV-CHON-XIN-VIEC`: 2/2 BẮT → **119/119**.
+- Không sửa (ghi lại): `PUT /users/:id` đọc vai ngoài giao dịch (chen nhau hiếm, chỉ chủ quán gọi được) · `pos_quyen_them_nk` nằm trong bảng chép khi khôi phục sổ tiền (nhật ký chỉ thêm, chép lại không đổi quyền) · hạ vai giữ PIN duyệt (vòng 1 đã ghi).
+- **Bài cũ đổi theo hành vi chủ quán đã duyệt (LUAT §6.8):** `npm test -- --day-du` lần 1 sau vá đỏ `thu_CANDUYET2.js` — luật 12 làm yêu cầu Chỉnh ví / Huỷ gift card KHÔNG chọn người
+  duyệt (tab quầy cũ, gọi API thẳng) gửi chủ quán, nên quản lý bị chặn ở cổng người duyệt (`NGUOI_DUYET_KHAC`, thứ tự kiểm có sẵn từ LAM-LAI-1, không đổi) thay vì
+  `CAN_CHU_QUAN`; ca chen nhau "quản lý + chủ quán cùng duyệt" nay nhân viên chọn quản lý `ql_cd2`. Sửa 2 ca C4 (chỉnh ví + huỷ gift — K4 cùng khuôn) + 1 dòng xin của C3.
+  Bản sửa trên gốc: 67 đạt · 23 hỏng (đỏ thêm đúng 2 ca C4 so với 21 trước) · trên HEAD 90/90 · `SỐ CA cong_cu/thu_CANDUYET2.js: 90`. Không phải `## Bài thử cũ sửa` (bản gốc của bài đỏ trên code mới — §6.9).
