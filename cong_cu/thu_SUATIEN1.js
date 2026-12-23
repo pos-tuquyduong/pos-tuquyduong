@@ -329,6 +329,9 @@ async function main() {
     const f3 = await tinh({ items: [dong(B)], discount_code: 'ST10' });
     k('F3 (K5) đơn quầy KHÔNG phiên ngày 11 với mã hết hạn 10.03 → vẫn báo MA_KHONG_AP_DUNG, tổng 40.000', f3.ma_loi_code === 'MA_KHONG_AP_DUNG' && f3.total === 40000,
       `${f3.ma_loi_code} ${f3.total}`);
+    luc('09:00');
+    const f3b = await tinh({ items: [dong(B)], discount_code: 'ST10' });
+    k('F3b (K5) đơn quầy KHÔNG phiên ngày 10 (mã còn hạn) → mã áp dụng, tổng 36.000', !f3b.ma_loi_code && f3b.total === 36000, `${f3b.ma_loi_code} ${f3b.total}`);
     const f4tao = await khachMoi(`${NGAY}T16:00:00`);
     const f4 = await phien('15:30', '15:33', { customer_phone: f4tao, customer_name: 'Khách ST K5', items: [dong(B)] });
     k('F4 (K5) phiên tạo và chốt khi hạng còn → đơn 37.200 như cũ', Number(f4.o?.total) === 37200, J(f4.o?.total ?? f4.c));
@@ -361,6 +364,13 @@ async function main() {
     const g4s = await viQua(30000, 0, null);
     const gq4 = await tinh({ customer_phone: g4s, items: [dong(D)] });
     k('G4 (K5) ví 30.000 không quà → 50 điểm (y như trước)', gq4.diem_du_kien === 50, String(gq4.diem_du_kien));
+    // C5 (K5): đơn KHÔNG trả bằng quà (mua thẻ hạng — donKhongDungQua) → điểm dự kiến KHÔNG trừ quà: bằng đúng khách cùng giỏ không có quà
+    const theBay = { tier_id: BAY, so_thang: 3 };
+    const g6s = await viQua(20000, 20000, '2099-01-01T00:00:00'), g6d = await viQua(20000, 0, null);
+    const gq6 = await tinh({ customer_phone: g6s, membership_buy: theBay, items: [dong(D)] });
+    const gq6d = await tinh({ customer_phone: g6d, membership_buy: theBay, items: [dong(D)] });
+    k('G6 (K5) đơn mua thẻ hạng (không trả bằng quà) khách có quà 20.000 → điểm dự kiến = khách cùng giỏ không quà (> 0)',
+      gq6.diem_du_kien > 0 && gq6.diem_du_kien === gq6d.diem_du_kien, `${gq6.diem_du_kien} ${gq6d.diem_du_kien} ${gq6.total} ${gq6.error || ''}`);
     // C5e: App báo giá cùng khách G1 — quà dùng được và điểm dự kiến từ CÙNG hàm quaSeTru (donApp.quaDungDuoc ↔ orders.js tinh-thu)
     const bgApp = await thu(() => donApp.baoGiaKhach({ id: 0, phone: g1s, name: 'Khách G1' },
       { cach_nhan: 'tai_quan', mon: [{ ma: `${D.sx_product_type}_${D.sx_product_id}`, so_luong: 1 }] }));
