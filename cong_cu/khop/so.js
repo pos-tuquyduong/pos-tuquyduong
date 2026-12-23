@@ -21,7 +21,7 @@ const TEN = {
   giam_ship_dong: 'Giảm phí giao (Σ voucher phí giao)', giam_ma_voucher: 'Giảm mã + voucher món (một dòng)', giam_man: 'Màn khách: Σ dòng giảm',
   tam_tinh_dong: 'Tạm tính (Σ thành tiền gốc từng dòng)', tam_tinh_ly: 'Tạm tính (Σ giá × số lượng)', tam_tinh_bc: 'Báo cáo: Σ tiền theo món',
   tien_mon_ly: 'Tiền món (Σ đơn giá sau giảm × số lượng)', tien_mon_chu: 'Tiền món (chữ "Giá gốc A → B")',
-  diem_truoc: 'Điểm trước đơn', diem_co: 'Điểm hiện có', diem_doi_qua: 'Điểm đổi quà trong đơn', diem_dong: 'Điểm cộng (dòng sổ điểm của đơn)',
+  diem_truoc: 'Điểm trước đơn', diem_co: 'Điểm hiện có', diem_doi_qua: 'Điểm đổi quà trong đơn', diem_dong: 'Điểm cộng (dòng sổ điểm của đơn)', diem_ghi_no: 'Điểm cộng lúc ghi nợ (đơn nợ cũ)', he_so_ma: 'Hệ số nhân điểm mã bill (lần đầu)',
   vi_sau_le: 'Số dư ví sau đơn (tiền lẻ vào ví)', vi_sau_tk: 'Số dư ví sau đơn (balance_after)', ma_gia_tri: 'Tham số mã giảm', co_ma: 'Báo cáo: đơn có mã',
   qua_dung_duoc: 'Quà chào mừng dùng được (báo giá)', qua_dat: 'Quà chào mừng đã trả (lúc đặt)', da_tra: 'Đã trả (App)', tru_vi_tra: 'Trừ tài khoản (dòng đã trả)',
   tien_ve_vi_app: 'Tiền về đã cộng ví (App)', no: 'Còn nợ', doanh_thu_thuan: 'Báo cáo: doanh thu thuần', so_don_xong: 'Báo cáo: số đơn xong',
@@ -29,9 +29,9 @@ const TEN = {
   thuong_doi: 'Ví thưởng đổi', giu_doi: 'Ví đang giữ đổi', chi_vi_doi: 'Ví: tổng chi đổi', nap_doi: 'Ví: tổng nạp đổi', hoan_tm: 'Hoàn tiền mặt', hoan_ck: 'Hoàn chuyển khoản',
 };
 /** Điều kiện "k?x" ngoài tên đại lượng: co_kh = đơn có tài khoản khách (mong 1 / 0). */
-const DK = ['co_kh'];
+const DK = ['co_kh', 'tra_tm', 'tra_ck'];
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
-const DIEM = ['diem', 'diem_doi', 'diem_ma', 'diem_truoc', 'diem_co', 'diem_doi_qua', 'diem_dong'], DEM = ['so_don', 'so_don_xong', 'so_don_tat', 'so_don_huy', 'co_ma', 'ma_gia_tri'];
+const DIEM = ['diem', 'diem_doi', 'diem_ma', 'diem_truoc', 'diem_co', 'diem_doi_qua', 'diem_dong', 'diem_ghi_no'], DEM = ['so_don', 'so_don_xong', 'so_don_tat', 'so_don_huy', 'co_ma', 'ma_gia_tri', 'he_so_ma'];
 const donVi = (k, n) => (DIEM.includes(k) ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : DEM.includes(k) ? String(n) : dd(n));
 
 /** Số mong đợi của từng đại lượng, suy từ kết quả trọng tài (tinhDon). ngu = đầu vào bộ kiểm TỰ có trước đơn (không hỏi máy chủ sau đơn):
@@ -49,6 +49,9 @@ function mong(tt, giao, ngu = {}) {
   m.tien_thua = tt.tien_le === 'cho' ? tt.lam_tron : 0;   // vãng lai tròn lên — chờ nhận bằng mã bill
   // KHOP-TIEN-2a
   m.co_kh = ngu.co_kh ? 1 : 0;
+  m.tra_tm = ngu.cach_man === 'tien_mat' || ngu.cach_man === 'tai_khoan' ? 1 : 0;   // cách trả bộ kiểm tự chọn ở quầy (màn cảm ơn)
+  m.tra_ck = ngu.cach_man && !m.tra_tm ? 1 : 0;
+  m.he_so_ma = HE_SO_MA_BILL;   // hệ số mã bill bộ kiểm tự cài (dung.js) — khách nhập lần đầu
   if (ngu.co_kh === false) m.diem = 0;   // vãng lai: không tài khoản nào được cộng (giỏ quầy diem_du_kien = 0 khi không SĐT)
   if (ngu.co_kh === true) m.diem_ma = 0;   // có tài khoản: không in ô mã nhận điểm
   Object.assign(m, { giam_tong_cu: m.giam_tong, giam_voucher_dong: tt.giam_voucher, giam_dot_dong: tt.giam_dot, giam_ship_dong: tt.giam_ship,
