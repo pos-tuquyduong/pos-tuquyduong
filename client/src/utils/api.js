@@ -485,7 +485,8 @@ const CANH_MAN_KHACH = 1280;   // MANKHACH-2a: máy tính bảng màn khách 128
 const DUONG_ANH_THE = { nap: (ma) => `/goi-nap/${ma}/anh`, gift: (ma) => `/gift-card/menh-gia/${ma}/anh`, hang: (ma) => `/tiers/${ma}/anh`,
   nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh`,
   o: (ma) => `/products/o/${ma}/anh`, qua: (ma) => `/rewards/${ma}/anh`,
-  mk: (ma) => `/man-khach/muc/${ma}/anh` };   // MANKHACH-2a: ảnh danh sách phát màn khách (ma = số ảnh | moi)
+  mk: (ma) => `/man-khach/muc/${ma}/anh`,   // MANKHACH-2a: ảnh danh sách phát màn khách (ma = số ảnh | moi)
+  ct: (ma) => `/chuong-trinh/${ma}/anh` };   // CT-1b: ảnh chương trình đặc biệt (bật chương trình phải có ảnh — máy chủ chặn)
 // ANH-APP-1: ô cố định màn Bán hàng (tat_ca | nap | the) · quà đổi điểm
 export const anhTheApi = {
   gui: (loai, ma, khoi) => api.request(DUONG_ANH_THE[loai](ma), { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
