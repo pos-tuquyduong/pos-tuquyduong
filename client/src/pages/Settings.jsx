@@ -109,10 +109,10 @@ function KhoiQuyenThem({ sua, laChuQuan, doi }) {
   };
   return laChuQuan && sua?.role === 'manager' && (
     <div className="form-group" style={{ borderTop: '1px solid var(--vien)', paddingTop: '0.75rem' }}>
-      <label className="form-label"><Star size={14} style={{ verticalAlign: '-2px' }} /> Quyền thêm <span style={{ fontWeight: 400, color: 'var(--phu)' }}>— chỉ bạn thấy; có hiệu lực ngay</span></label>
+      <label className="form-label"><Star size={14} style={{ verticalAlign: '-2px' }} /> Quyền thêm <span style={{ fontWeight: 400, color: 'var(--phu)' }}>— chỉ bạn thấy; có hiệu lực ngay{!Number(sua.is_active) && ' · tài khoản đang tắt: chỉ thu lại được'}</span></label>
       {ds.map((q) => (
         <label key={q.ma} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 0' }}>
-          <input type="checkbox" disabled={dang} checked={co.includes(q.ma)} onChange={(e) => bat(q.ma, e.target.checked)} />
+          <input type="checkbox" disabled={dang || (!Number(sua.is_active) && !co.includes(q.ma))} checked={co.includes(q.ma)} onChange={(e) => bat(q.ma, e.target.checked)} />
           <span>{q.ten}{q.tien && <span className="badge badge-warning" style={{ marginLeft: 6 }}>tiền</span>}</span>
         </label>
       ))}

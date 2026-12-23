@@ -17,6 +17,7 @@ import { baoXong, baoLoiTu, lyDoLoi } from './thongBaoKho.js';
 import { inGiftCard, ngayVn } from './inGiftCard';
 import HoiPin from './HoiPin';
 import HopXinIn from './HopXinIn';
+import HopGuiDuyet from './HopGuiDuyet';
 import LoiO from './LoiO';
 import { useCachLam, guiXin, lamBangMatKhau } from './xinDuyet';
 
@@ -51,6 +52,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
   const [dang, setDang] = useState(false);
   const [hoiPin, setHoiPin] = useState(null);
   const [xinIn, setXinIn] = useState(null);   // thẻ đang mở ô xin in
+  const [guiDuyet, setGuiDuyet] = useState(null);   // QUYEN-THEM-1 luật 12: { du, ma } — xin huỷ chọn MỘT người duyệt
   const cachHuy = useCachLam('huy_gift');   // 'pin' | 'mat_khau' | 'xin' | null
 
   const tai = useCallback(async () => {
@@ -79,7 +81,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
     const lyDo = (window.prompt(`Lý do huỷ mã ${t.ma_the}?`) || '').trim();
     if (!lyDo) return;
     const du = { gift_id: t.id, ly_do: lyDo };
-    if (!laChu && cachHuy === 'xin') { guiXin('huy_gift', du).then(tai, (e) => baoLoiTu('gửi chủ quán duyệt', e)); return; }
+    if (!laChu && cachHuy === 'xin') { setGuiDuyet({ du, ma: t.ma_the }); return; }
     if (!laChu) {   // cachHuy === 'mat_khau'
       setHoiPin({ matKhau: true, tieuDe: `Huỷ mã ${t.ma_the} — tiền KHÔNG tự hoàn: hoàn tay cho khách và ghi Đối soát. Gõ PIN duyệt của bạn`,
         viec: async (mk) => {
@@ -136,6 +138,8 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
       })}
       {chuaIn.length > 1 && <div><button className="btn btn-primary" onClick={() => inThe(chuaIn.map((t) => t.id))}><Printer size={16} /> In {chuaIn.length} phiếu chưa in</button></div>}
       {xinIn && <HopXinIn the={xinIn} xong={tai} dong={() => setXinIn(null)} />}
+      {guiDuyet && <HopGuiDuyet loai="huy_gift" tieuDe={`Xin huỷ mã ${guiDuyet.ma} — tiền KHÔNG tự hoàn`}
+        gui={(n) => guiXin('huy_gift', { ...guiDuyet.du, nguoi_duyet: n }).then(tai)} dong={() => setGuiDuyet(null)} />}
       <HoiPin mo={!!hoiPin} matKhau={!!hoiPin?.matKhau} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten="gift card" loiKhac={(e) => baoLoiTu('gift card', e)} dong={() => setHoiPin(null)} />
     </div>
   );

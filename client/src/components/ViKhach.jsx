@@ -12,6 +12,7 @@ import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền m�
 import { X, Wallet, Scale, ScrollText } from 'lucide-react';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import HoiPin from './HoiPin';
+import HopGuiDuyet from './HopGuiDuyet';
 import { useCachLam, guiXin, lamBangMatKhau } from './xinDuyet';
 
 const tien = dinhDangTien;
@@ -37,6 +38,7 @@ export default function ViKhach({ khach, onDoi }) {
   const [nhap, setNhap] = useState({ amount: '', text: '' });
   const [dang, setDang] = useState(false);
   const [gd, setGd] = useState({ dang: false, ds: [] });
+  const [guiDuyet, setGuiDuyet] = useState(false);   // QUYEN-THEM-1 luật 12: hộp chọn MỘT người duyệt trước khi xin
   const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán / PIN duyệt của quản lý (theo tuLam) rồi mới gửi
   const cach = useCachLam('chinh_vi');   // CAN-DUYET-2: 'pin' | 'mat_khau' | 'xin' | null (chưa đọc được)
   const [daGhi, setDaGhi] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
@@ -44,7 +46,7 @@ export default function ViKhach({ khach, onDoi }) {
   if (!hasPermission('view_customer_balance') || !khach?.phone) return null;
   const tuLam = cach === 'mat_khau' ? 'mat_khau' : hasPermission('adjust_balance') ? 'pin' : null;   // làm thẳng bằng gì; null = chỉ xin được
   const ten = khach.name || khach.phone;
-  const mo = (c) => { setCua(c); setNhap({ amount: '', text: '' }); setHoiPin(false); setDaGhi(''); };
+  const mo = (c) => { setCua(c); setNhap({ amount: '', text: '' }); setHoiPin(false); setGuiDuyet(false); setDaGhi(''); };
 
   const moLichSu = async () => {
     mo('lichsu');
@@ -68,10 +70,7 @@ export default function ViKhach({ khach, onDoi }) {
     await xong(await lamBangMatKhau('chinh_vi', duVi(), matKhau), 'Đã điều chỉnh', so,
       'Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.');
   };
-  const xinVi = async () => {
-    setDang(true);
-    try { await guiXin('chinh_vi', duVi()); setCua(null); } catch (err) { baoLoiTu('gửi chủ quán duyệt', err); } finally { setDang(false); }
-  };
+  const xinVi = () => setGuiDuyet(true);   // chọn người duyệt (mặc định chủ quán) ở HopGuiDuyet rồi mới gửi — lỗi gửi hiện dưới hộp
   const gui = async (e, nap) => {
     e.preventDefault();
     setDaGhi('');
@@ -130,6 +129,8 @@ export default function ViKhach({ khach, onDoi }) {
       <HoiPin mo={hoiPin && cua === 'chinh'} matKhau={tuLam === 'mat_khau'} ten="điều chỉnh số dư"
         tieuDe={tuLam === 'mat_khau' ? 'Điều chỉnh số dư — gõ PIN duyệt của bạn' : 'Điều chỉnh số dư — gõ PIN chủ quán'}
         chay={tuLam === 'mat_khau' ? chinhMatKhau : chinhCoPin} loiKhac={(err) => baoLoiTu('điều chỉnh số dư', err)} dong={() => setHoiPin(false)} />
+      {guiDuyet && cua === 'chinh' && <HopGuiDuyet loai="chinh_vi" tieuDe={`Xin điều chỉnh ví ${ten}: ${tien(parseInt(nhap.amount) || 0)}`}
+        gui={(n) => guiXin('chinh_vi', { ...duVi(), nguoi_duyet: n }).then(() => setCua(null))} dong={() => setGuiDuyet(false)} />}
       {cua === 'lichsu' && (
         <KhungModal tieuDe={<><ScrollText className="ic" size="1em" /> Lịch sử ví - {ten}</>} dong={() => setCua(null)} rong>
           <div className="modal-body">

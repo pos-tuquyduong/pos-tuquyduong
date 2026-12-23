@@ -34,7 +34,8 @@ export function useCachLam(loai) {
 export async function guiXin(loai, du) {
   const r = await viecApi.xin(loai, du);
   const moTa = r.yeu_cau?.mo_ta || r.yeu_cau?.ten_loai || '';
-  baoXong(r.moi ? `Đã gửi chủ quán duyệt: ${moTa}` : `Đã có yêu cầu đang chờ duyệt: ${moTa} — không gửi thêm`);
+  // QUYEN-THEM-1 luật 12: đã chọn người duyệt (du.nguoi_duyet — HopGuiDuyet) thì không nói "chủ quán"
+  baoXong(r.moi ? `Đã gửi ${du?.nguoi_duyet ? 'yêu cầu' : 'chủ quán'} duyệt: ${moTa}` : `Đã có yêu cầu đang chờ duyệt: ${moTa} — không gửi thêm`);
   return r;
 }
 

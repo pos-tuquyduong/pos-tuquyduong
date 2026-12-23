@@ -89,7 +89,7 @@ export default function HopHoan({ order, du, laChu, dong, xong, taiLai }) {
   const [canDat, setCanDat] = useState(false);   // máy chủ trả CAN_DAT_PIN_DUYET → mở hộp đặt PIN duyệt lần đầu
   const lyDo = (e) => { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); return lyDoLoi(e); };
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoi(''); };
-  const bam = () => bamGui({ gui, maTreo, maMoi: hoanApi.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi, dong, xong, taiLai, dang: setDang, loi: setLoi, vang: setVang, lyDoLoi: lyDo,
+  const bam = () => bamGui({ gui, maTreo, maMoi: hoanApi.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi: lyDo, dong, xong, taiLai, dang: setDang, loi: setLoi, vang: setVang,
     maGui: (ma) => setF((x) => ({ ...x, ma_gui: ma })) }, f, du, order, laChu);
   return (
     <>

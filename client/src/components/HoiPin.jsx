@@ -36,6 +36,7 @@ export default function HoiPin({ mo, tieuDe, ten, chay, loiKhac, dong, matKhau =
     try {
       if (dat) {
         try { await usersApi.datPinDuyet({ mat_khau: dat.mat_khau, pin, pin_lai: dat.pin_lai }); } catch (e) {
+          if (e?.code === 'PIN_DUYET_DA_CO') { setDat(null); setPin(''); setLoi('PIN duyệt đã được đặt (máy / tab khác) — gõ PIN đó rồi bấm Xác nhận'); return; }   // về hỏi PIN
           if (laLoiPinDuyet(e)) { baoDuoiO(e); return; }
           dong(); loiKhac(e); return;
         }
