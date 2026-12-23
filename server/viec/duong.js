@@ -31,7 +31,7 @@ const csdl = require('../database');
 const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
-const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1
+const { chiChuHoac, xacNhanPin, duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1
 const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');
 const { motLan, daGhi, MAU_MA_GUI } = require('../utils/chongTrung');
 const gioHoatDong = require('../utils/gioHoatDong');
@@ -187,6 +187,10 @@ router.get('/cai-dat', QUAN_LY, doc(async () => ({ cai_dat: await duLieu.docCaiD
 router.put('/cai-dat', chiChuHoac('qt_giao_viec', 'Chỉ chủ quán sửa Cài đặt việc'), async (req, res) => {
   const k = tinh.kiemCaiDat(req.body?.cai_dat);
   if (k.loi) return traLoi(res, [400, 'CAI_DAT_KHONG_HOP_LE', k.loi]);
+  const tien = Object.keys(k.thay).filter((ma) => tinh.LOAI[ma].tien);   // QUYEN-THEM-1 (soát bảo mật): loại việc có tiền chỉ chủ quán sửa — trước PIN
+  if (tien.length && !duocLam(req.user, CHI_CHU)) {
+    return traLoi(res, [403, 'CHI_CHU_QUAN', `Chỉ chủ quán sửa cài đặt của việc có tiền: ${tien.map((ma) => tinh.LOAI[ma].ten).join(', ')}`]);
+  }
   try {
     const pin = await xacNhanPin(req.user, req.body?.pin);
     if (pin) return traLoi(res, pin);
