@@ -441,7 +441,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[P · bù ca kế hoạch — soát vòng 1] Phiên QR / tài khoản · tiền mặt / ví · sinh nhật · kỳ · đợt · hoàn · đền · quyền · +84 · mã bill · bước 102');
   await chay('P', async () => {
-    const ctMod = require(path.join(MAY_CHU, 'utils', 'chuongTrinh.js'));
+    const ctMod = await thu(() => require(path.join(MAY_CHU, 'utils', 'chuongTrinh.js')));   // gốc chưa có file → P6 / P7 đỏ riêng, các ca khác vẫn chạy
     const pc = await taoCt({ ...HSG, ten: 'Bù ca', gioi_han_so: 9 });   // tắt điểm (mặc định)
     const khachVi = async (nap = 0) => {
       const s = sdtMoi();
