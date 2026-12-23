@@ -54,3 +54,36 @@ Chi tiết + đề xuất ở `ke_hoach.md` mục "Câu hỏi cho chủ quán" (
   Chưa sửa / tạo file nào ngoài `viec/BAN-SAO-1/` (kể cả dòng export ở `cong_cu/tu_thu/chay.js` — để làm SAU bài thử đỏ, đúng thứ tự K3).
 - Phát hiện kèm: `.github/workflows/tong_duyet.yml` vẫn đứng một mình trong Phạm vi nhưng theo Q2 = A máy KHÔNG tạo file đó (chỉ viết mẫu
   `cong_cu/ban_sao/tong_duyet.yml`) — không cần đổi.
+
+## Làm tiếp 23.12 lần 2 (sau khi chat sửa Phạm vi — Q8 đã giải) — đối chiếu bản chụp
+- HEAD `3e08f8d` = FETCH_HEAD `3e08f8d`.
+  ```
+  3e08f8d PHIEU: BAN-SAO-1 — Phạm vi mỗi đường dẫn một dòng (Q8, người gác đọc chữ đầu mỗi dòng) (23.12)
+  366ce96 BAN-SAO-1: câu hỏi Q8 — Phạm vi nhiều mục trên một dòng bị người gác đọc thành một mục
+  9a94737 PHIEU: BAN-SAO-1 — chủ quán duyệt kế hoạch (Q1 kho App KH công khai, Q2 A, Q3–Q6), phiếu này = 1a (23.12)
+  ```
+- `package.json` đã có playwright 1.63.0 → KHÔNG đụng (Phạm vi chỉ cho thêm khi kho chưa có).
+- Tiến độ: bài thử khung đỏ trước (`6cd7edf`) → khung + khoá (`8e21436`) → kịch bản 10–18 (`74182c8` … `1dc100a`) → `HUONG_DAN.md` (`fd9f719`).
+- Kịch bản 15–17 KHÔNG phải dời sang 1b (vừa ngân sách thời gian).
+
+## Ảnh hưởng (LUAT_XAY_APP §9.1)
+- ĐỔI: thêm `cong_cu/ban_sao/**` (khung, khoá, 9 kịch bản, mẫu nút, hướng dẫn), `cong_cu/thu_BANSAO1.js`; `cong_cu/tu_thu/chay.js` đúng MỘT dòng export
+  (thêm `taoBo, KHUNG, MAT_KHAU, PIN_CHU` vào dòng `module.exports` có sẵn — Q4).
+- GIỮ NGUYÊN: không một dòng trong `server/`, `client/src/`, `client/dist/`, `tu_chay/`, thư mục nút GitHub, `cong_cu/khop/`, `cong_cu/gia_lap/` (`git diff --stat 3e08f8d..HEAD`).
+  Bản sao chỉ `require` khop (`chayMot`, `dungMay`, `so.js`) và gia_lap — không chép công thức.
+- Không vào `npm test` (bộ kiểm tự động không đổi). Tự thử / khop chạy riêng như cũ (K5 — số đo ở mục Kiểm).
+- Kho dữ liệu: bản sao dùng kho tạm của `dungMay` (thư mục tạm của máy); A1 từ chối khi có biến kết nối kho thật, A2 từ chối thư mục tạm nằm trong `data/`.
+- Nhánh song song: `git ls-remote` bị người gác chặn → CHƯA KIỂM (việc này không đụng file chung nào ngoài một dòng export của tu_thu).
+
+## Phát hiện (thêm, 23.12 lần 2)
+- `cong_cu/tu_thu/dung.js` `chonKhach` còn dùng ô `.bh-dai-khach` (màn Bán hàng mới không còn) → bản sao tự viết lại `chonKhach` trong `cong_cu/ban_sao/dung.js`.
+  Tự thử 05 tìm chữ gợi ý 'Tìm mã đơn, SĐT, tên...' (ba dấu chấm) nhưng code là '…' (`client/src/pages/Orders/DanhSachDon.jsx:27`) → tự thử 03/04/05 nhiều khả năng đỏ sẵn.
+- `cong_cu/khop/so.js` `soMong` bỏ qua IM LẶNG khoá không có trong bảng `TEN` (lỗ K3: so nhầm tên khoá vẫn "xanh"). Bản sao bọc lại (`quay.js soMong`, ca S7–S9, đột biến
+  `VS-SO-MONG-BO-KHOA-LA`, `BV-SO-MONG-THANG-KHOP`); khop chạy trực tiếp vẫn hở — đề xuất việc sau.
+- In hoá đơn lúc mất mạng: trình duyệt vẫn in (thiết kế `InvoicePrint.jsx`: lỗi ghi nhật ký in không chặn in) nhưng máy chủ KHÔNG ghi lần in đó; in lại sau ghi
+  "IN LẠI · LẦN 2" trong khi máy chủ đếm 1 lần (kịch bản 16 O3) → lỗ đối soát số lần in — chủ quán quyết có cần ghi bù không.
+- Màn Bán hàng mới: không có danh sách bill chưa thu, không có giao diện "đổi cách trả" và "hoàn tác 5 giây" (luật 2 của bản mẫu) → kịch bản 12 ghi BỎ QUA hai phần đó.
+- Tờ in KHÔNG in ô pháp lý của hộ kinh doanh (tên hộ, MST…: ô pháp lý không có khoá `hoaDon` trong `client/src/utils/thongTinQuan.js`) → kịch bản 17 so hộ của đơn ở
+  máy chủ (`pos_orders.ho_id`) thay vì "tên / MST trên tờ in" của kế hoạch.
+- Lệch khop đã biết hiện lại trong bản sao: P2 (báo cáo ngày tiền mặt bỏ làm tròn), P4 (tiền món lệch 1đ do làm tròn từng dòng), P16 (dòng Giờ vàng trên bill in giá gốc —
+  chờ C4 của chủ quán). Có `--so-voi` thì trang Tổng duyệt hiện chúng là đỏ "như lần trước".

@@ -1,0 +1,18 @@
+BAN-SAO-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH trên code đã làm (K3, cổng A11 / A12 / A16)
+
+Bài thử: cong_cu/thu_BANSAO1.js (bản ở HEAD của nhánh), chạy trên cây GỐC 3e08f8d (git archive 3e08f8d + chép bài thử vào; chưa có cong_cu/ban_sao/):
+
+  $ node <cây gốc 3e08f8d>/cong_cu/thu_BANSAO1.js
+    ✗ chưa có cong_cu/ban_sao/ (khoá, trang Tổng duyệt, lệnh chạy)
+
+  BAN-SAO-1: 0 đạt · 1 hỏng            (thoát 1 — ĐỎ)
+
+Cùng bài thử trên code đã làm (HEAD nhánh viec/BAN-SAO-1):
+
+  $ node cong_cu/thu_BANSAO1.js
+  BAN-SAO-1: 55 đạt · 0 hỏng           (thoát 0 — XANH)
+
+Nhóm ca: [K] khoá mạng K1–K5 · [T] trang Tổng duyệt T1–T9d · [A] an toàn lệnh chạy A1–A5 · [W] mẫu nút GitHub W1–W6 · [D] export taoBo D1–D2 · [S] soKhac / soMong S1–S9.
+Ca đỏ từng phần (mỗi vế khoá / khung) chứng bằng đột biến BAI trong viec/BAN-SAO-1/dot_bien.py (bảng ở trang_thai.md).
+
+SỐ CA cong_cu/thu_BANSAO1.js: 55
