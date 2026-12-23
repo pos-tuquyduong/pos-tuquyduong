@@ -400,3 +400,26 @@ BẮT   BV-CON-MOI-TRUONG-GOC — 17_,tu_thu · BƯỚC HỎNG đọc báo cáo 
 - Phát hiện (cập nhật): Q5 (QR, ngân hàng giả) hỏng ở đối chứng 10 lần thứ 3 — cả 3 lần đều trong BẢN CHÉP của dot_bien (node_modules nối tắt),
   chạy thẳng trong kho 4/4 sạch (3 lần `--chi 10_` + `--nhanh` trên `47d6042d`). Bản sao có thể báo "bước hỏng Q5" oan khoảng 1/7 lần; chưa rõ nguyên
   nhân → CHƯA KIỂM. Việc sau: ghi giờ máy chủ chốt phiên với giờ màn hỏi lại để truy.
+
+### Cổng lần 1 (`node tu_chay/cong.js chay . 3a60084c^ HEAD viec/BAN-SAO-1`, HEAD `5bb958e5`) — nguyên văn
+```
+· CẢNH BÁO A16: `cong_cu/thu_BANSAO1.js` chạy trên gốc in 1 ca ≠ 63 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN1.js` chạy trên gốc in 1 ca ≠ 106 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A20] phiếu ghi Soát bảo mật: có mà dòng "SOÁT BẢO MẬT: …" cuối của viec/BAN-SAO-1/trang_thai.md chưa có — cần "SOÁT BẢO MẬT: ĐẠT" (skill bước 8b)
+✗ [A13] `npm test` đỏ:
+> pos-system-turso@2.3.0 test
+> node kiem_tra_truoc_khi_giao.js
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ [A16] viec/BAN-SAO-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHOPTIEN1.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 4 lý do
+```
+Truy nguyên từng dòng ✗:
+- A20: chưa tới bước 8b (soát bảo mật) — đúng hẹn.
+- A16 `thu_KHOPTIEN1.js`: bài của KHOP-TIEN-1 vào nhánh qua ghép main; đã chép bằng chứng (đỏ trên mốc 0/1, xanh 106) vào `bang_chung_do.txt` (`29d8858b`).
+- A13 `npm test` / `--day-du` "đỏ" mà không in gì ngoài dòng đầu: cổng chạy mỗi lệnh kiểm với hạn 900 s (`tu_chay/cong.js` A13, `timeout: 900000`), cắt
+  thì không có dòng ĐẾM. Đo trên máy này: `npm test` chạy riêng 13:03:29 → xong trước 13:20:21, `PASS 246 · FAIL 0 · CẢNH BÁO 2`; tổng số giây các
+  bài chạy thật tự in là 975 s (175 bài; lâu nhất thu_HIENTHI1 39.5 s, tu_chay/thu_cong 35.9 s, thu_TRAMMAC1 35.8 s) — vượt 900 s. Việc này KHÔNG
+  thêm bài nào vào `npm test` (`grep BANSAO1 kiem_tra_truoc_khi_giao.js` = 0; phiếu Cấm); `thu_KHOPTIEN1` trong npm test 6.5 s. Chạy riêng
+  `npm test -- --day-du` hai lần đều `PASS 252 · FAIL 0 · CẢNH BÁO 3`. `tu_chay/` là vùng Cấm + khung đóng băng → không sửa; Phát hiện: hạn 900 s
+  của A13 sát / dưới thời gian thật của bộ kiểm trên máy mây — chat xét nâng hạn hoặc tách. CHƯA KIỂM: cổng `cong.yml` trên máy GitHub.
