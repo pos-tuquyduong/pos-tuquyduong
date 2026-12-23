@@ -103,3 +103,19 @@ có — bắt buộc `/soat-bao-mat` trước khi báo xong. Không lộ băm PI
 Luật 9 (quản lý chỉ thấy mình + cấp dưới, thêm được nhân viên) và 10 (chữ "Bạn được trao thêm quyền") là phần MỚI so với kế hoạch 7c009508: máy bổ sung kế hoạch
 (cửa `/users*` bị lọc, ca thử đồng cấp / chủ quán → không thấy / 403, đột biến bỏ lọc) cùng lượt trả lời Q1–Q9, bảng tình huống lỗi thêm dòng
 "quản lý được trao sửa / khoá quản lý khác hoặc chủ quán".
+
+## Chủ quán trả lời Q1–Q9 — 23.12.2026
+Nguyên văn 13:07 (khối "QT: Q1 Q3 Q4 Q5 Q7 Q8 Q9 đồng ý, Q6 bỏ dòng"): "Còn lại đồng ý hết".
+- **Q1, Q3, Q4, Q5, Q7, Q8, Q9:** đồng ý như đề xuất kế hoạch.
+- **Q6:** BỎ dòng "Cài đặt kho, thẻ nguyên liệu, hao hụt" khỏi bảng quyền trao được — giữ chỉ chủ quán (đúng lời chủ quán QLCC 22.12 "bảng: −Cài đặt kho, thẻ nguyên liệu, hao hụt").
+
+## Luật 12 — xin duyệt phải ĐÍCH DANH (chủ quán 23.12, nguyên văn)
+"khi nhân viên xin phê duyệt không nên gửi cho tất cả vì có thể sẽ ko ai làm vì ai cũng nghĩ người kia sẽ làm, nên nếu xin đích danh được thì tốt"
+- Hôm nay: Hoàn tiền và Làm lại đã chọn người duyệt (`server/viec/duLieu.js:41` `nguoiDuyetChon` / `:50` `timNguoiDuyetChon`, `server/hoan/duLieu.js:78`);
+  các hộp "Gửi chủ quán duyệt" khác (ví, tặng, cấp hạng, huỷ đơn giao, in gift…) chỉ chủ quán duyệt nên đã là một người.
+- Khi phiếu này trao một việc cho quản lý (bảng luật 2), loại yêu cầu đó có thể có NHIỀU người duyệt → hộp gửi PHẢI bắt chọn MỘT người (dùng lại
+  `nguoiDuyetChon` / `timNguoiDuyetChon` — một hàm, không viết lại), mặc định chủ quán; chỉ người được chọn thấy thẻ ở Cần duyệt (giống hoàn tiền hôm nay).
+  Chỉ một người còn quyền thì chọn sẵn, không hỏi. Người được chọn bị gỡ quyền trong lúc chờ → thẻ về chủ quán.
+- Ca thử: hai quản lý cùng có quyền, nhân viên chọn A → B không thấy thẻ, B gọi thẳng duyệt → 403; chọn người không có quyền → từ chối; đột biến "gửi cho tất cả" BẮT.
+- Máy: bổ sung luật 9, 10, 12 vào kế hoạch (bảng tình huống lỗi thêm dòng "duyệt thẻ không phải của mình") rồi LÀM TIẾP, không dừng chờ duyệt lại
+  (chủ quán đã duyệt hành vi). Ngân sách vượt thì báo trong kế hoạch bổ sung, đề xuất tách.
