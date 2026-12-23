@@ -132,3 +132,93 @@ Sổ việc: `python3 dong_tien_do.py` — CT-1b còn mở `[ ]`. Agent phụ ch
 - Mục 4 "0 điểm mọi đường": lúc bán, báo giá (`diem_du_kien`), nhận mã bill (`/nhan-diem`, `/kh/nhap-ma-bill`, hoá đơn) đều đi qua `tienTinhDiem` đọc
   `tien_hang_diem` đã lưu = 0 → `DON_KHONG_DU_DIEM`. Riêng thưởng GIỚI THIỆU BẠN (`gioiThieu.js laDonDau`, thưởng voucher — không phải điểm) vẫn tính đơn
   chương trình có tiền > 0 là "đơn đầu". Không sửa (ngoài luật phiếu) — chủ quán xem có muốn loại đơn chương trình khỏi thưởng giới thiệu không.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, HEAD 0394af87) — chép nguyên văn
+
+KHÔNG ĐẠT
+
+Lời thường: mình đã đọc hết diff phần mã (ce7bfdc..HEAD) và chạy lại bài thử chính `node cong_cu/thu_CT1b.js` → 75 đạt · 0 hỏng (khớp báo cáo). Mình cũng dựng lại client vào thư mục nháp: tên băm `index-BzURvO_P.js` trùng đúng bản `client/dist` đã commit. Dù vậy vẫn còn 3 lỗi đụng tiền hoặc Đối soát mà bài thử không phủ, cộng thêm nhiều tình huống phiếu bắt buộc phải giả lập nhưng chưa có ca nào. Vì vậy chưa được báo xong.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/chuongTrinh.js:91 — **Chốt muộn (Q14, chủ quán đã duyệt) vẫn bị chặn vì hết lượt** — khuôn K4 + K1.
+   - Đường đi: `chotPhien` truyền `muon` vào (giuCho.js:216) → `taoDonGoc` → `kiemDonCt`. Ở dòng 91, `kiemDonCt` luôn đếm lượt trước (`demLuot(...) >= gioi_han_so` → 400 `CT_HET_LUOT`) mà không xét `phien.muon`.
+   - Lối bỏ qua `? = 1` cho chốt muộn trong câu ghi sổ (orders.js:1351) vì thế không bao giờ chạy tới đúng tình huống nó sinh ra để xử lý. `grep -n muon server/routes/orders.js` chỉ ra đúng 1 chỗ là dòng 1351.
+   - Hậu quả: QR hết hạn, trong lúc đó SĐT này dùng lượt cuối ở đơn khác, rồi tiền chuyển khoản về muộn → nhân viên xác nhận tay → 400. Khách đã trả tiền nhưng không ghi được đơn. Chốt muộn hỏng thì phiên không bị khoá, nên bấm lại vẫn hỏng mãi.
+   - Chú thích sai sự thật (K1): orders.js:1344 ("Chốt muộn … ghi không điều kiện") và giuCho.js:216.
+   - Không có ca thử nào (kế hoạch hứa ca K4 "chốt muộn khi lượt đã hết → đơn vẫn ghi") và không có đột biến nào.
+2. cong_cu/gia_lap/bat_bien.js:520 (I20) — **Đối soát báo đỏ oan cho đơn chương trình bật "cho dùng voucher tiền" mà dùng voucher trong ví** — K4.
+   - Cột `discount` = `totalDiscountAmount`, nay có cộng `giamCt` (orders.js, câu INSERT ở :1283).
+   - I20 vẫn tính `discount − flash − tier` rồi so BẰNG với Σ voucher món khi đơn không có mã chung. Kết quả lệch đúng bằng `giam_ct`, nên Đối soát trên quầy thật sẽ đỏ.
+   - Cùng công thức này có 3 chỗ: `hoaDon.js tinhGiam` đã sửa; I20 và `tienDaTra.js:32` (nhánh mã theo món) chưa sửa.
+   - Ca C7 chỉ dùng mã chung `CTTIEN5` (đi nhánh "có mã chung", không so bằng) nên không bắt được — K3. Kế hoạch có hứa thêm kịch bản giả lập (`kich_ban.js`) nhưng file này không có trong diff.
+3. server/routes/orders.js:948-952 — **P4 (đã duyệt: "hạng + voucher luôn cộng dồn") không được giữ**.
+   - Đơn chương trình vẫn đọc cài đặt `uudai_chung_hang_fixed`. Nếu chủ quán đặt "0", `tinhUuDai` chỉ chọn MỘT trong hai (hạng hoặc mã); khi máy chọn hạng thì mã bị bỏ.
+   - Khách nhận ít ưu đãi hơn mức chủ quán đã duyệt. Ca C7 xanh chỉ vì mặc định là '1' (database.js:1135) — K3.
+   - Cách sửa: `dungChung = ct ? true : …`, kèm một ca đặt cài đặt = "0".
+4. server/routes/orders.js:839 — **Đơn chương trình bật tích điểm bị bỏ "đợt nhân điểm" (DIEM-HESO-3)**: `if (!ct) … heSoBan`.
+   - Kế hoạch mục 9.2 đã duyệt ghi "Tích điểm bật: `donCoDiem` như đơn thường". Không chỗ nào trong kế hoạch, Phát hiện hay ca thử ghi luật bỏ đợt nhân điểm.
+   - Đây là máy tự quyết thay chủ quán một luật về điểm — khuôn K1 / LUAT §8.
+5. Thiếu ca cho các tình huống trong mục "Bảng tình huống lỗi phải giả lập (tối thiểu)" của phiếu và các ca kế hoạch đã hứa — K3. Mã có viết, nhưng không có ca thử nào, không có đột biến nào:
+   - sinh nhật đúng / sai ngày, 29/02 (`laSinhNhat`, `CT_KHONG_DUNG_NGAY_SINH`);
+   - kỳ năm học 31.08 / 01.09 (`kyCua`);
+   - đợt giảm giá không áp lên đơn chương trình (`dotCua` → null);
+   - hoàn một phần không trả lượt;
+   - đền món người đi cùng / món miễn / cùng món vừa miễn vừa giảm (Q13);
+   - làm tròn tiền mặt, tiền thừa vào ví, ví một phần + tiền mặt (J1–J3);
+   - dữ liệu cũ có cả hai ô % > 0 → lấy ô "còn lại" và tắt chương trình (G3 — bước 102 có code nhưng O3 chỉ thử (0,50) / (50,0));
+   - phiên QR / trừ tài khoản / màn khách cho cùng tổng (A1–A6 chỉ thử phiên tiền mặt);
+   - nhân viên KHÔNG có quyền bán được đơn chương trình (mọi lệnh `ban()` đều dùng token chủ quán);
+   - SĐT dạng +84;
+   - nhập mã bill `/nhan-diem` và `/kh/nhap-ma-bill` ra 0 điểm;
+   - sao lưu chế độ sổ tiền (M2) và dữ liệu bill sau khi đổi tên chương trình (M3).
+6. server/routes/hoaDon.js — **kế hoạch giao cho CT-1b1 nhưng chưa làm, cũng không ghi Phát hiện** — K1.
+   - Kế hoạch mục 1 ("dữ liệu bill phía máy chủ") và mục 6 ("hoaDon.js trả khối chuong_trinh + gia_ct dòng cho bill") giao phần này cho CT-1b1.
+   - Thực tế `dungHoaDon` không đọc `pos_don_ct`, chỉ sửa `tinhGiam` / `nenHang`.
+   - Hệ quả: bill của đơn chương trình hiện không còn khoản giảm nào khớp tổng (`giamMa` đã tách `giamCt` ra nhưng chưa có dòng in thay thế). Chưa thành lỗi trên quầy chỉ vì quầy chưa gửi `chuong_trinh_id` (`grep chuong_trinh_id client/src` rỗng).
+7. Nhẹ — chú thích bị dán chồng, làm sai chỗ chú thích cũ (K1):
+   - orders.js:40: chú thích "TOPPING-1: luật topping một chỗ" giờ nằm trên dòng `require chuongTrinh`;
+   - giuCho.js:36: "GIAO-1 …" giờ nằm trên dòng `chuong_trinh_id`;
+   - orders.js:840 và dòng `totalDiscountAmount` (~1038): mỗi dòng mang hai chú thích nối đuôi.
+8. Nhẹ — viec/CT-1b/trang_thai.md:121 trích "diemThat.js:45,108", là số dòng cũ thời lập kế hoạch. Đúng là :63, :129 trên gốc (mục "Ảnh hưởng" của cùng file ghi đúng) — K1.
+9. Nhẹ — client/src/pages/CaiDat/ChuongTrinh.jsx:57: danh sách món được miễn chỉ lọc `la_topping`, không bỏ món đã bật `khong_vao_ct`. Kế hoạch mục 10 hứa "danh sách món được miễn … bỏ món bật". Máy chủ vẫn chặn (K6), nên không mất tiền.
+
+NGHI NGỜ:
+- server/utils/tienDaTra.js:32 — cùng khuôn với lỗi 2 (`discount − flash − tier − dot`, không trừ `giam_ct`). Đọc `discount_scope` của mã ở thời điểm hoàn. Nếu chủ quán đổi một mã tiền cả đơn (đã dùng trên đơn chương trình) sang loại theo món, trần hoàn / đền của đơn đó sẽ bị trừ thêm `giam_ct`. Hiếm gặp, chưa dựng ca.
+- cong_cu/gia_lap/bat_bien.js:191 — `giaDong` của trọng tài vẫn bỏ qua `gia_ct`. Đơn chương trình bật tích điểm + món hệ số > 1 + có đền thì phần "điểm nhân thêm khi đền" (`den_them`) tính theo giá gốc → có thể lệch I8. trang_thai cố ý không sửa, chưa có ca chứng minh vô hại.
+- I20 có thể đã báo đỏ oan từ trước cho đơn thường có đợt giảm giá + voucher (`discount` có `giamDot` mà I20 không trừ). Không thuộc việc này, chưa kiểm.
+- `chi_tai_quan` (cột cũ, vẫn nhận / trả qua `TRUONG` / `dangApi`) và `kenh` là hai nguồn cho cùng một ý. API vẫn cho lưu `chi_tai_quan: false` cùng `kenh: 'quay'` → dữ liệu mâu thuẫn — lệch LUAT §2 "một dữ liệu một nguồn".
+
+NGHIỆM THU: 5/8 mục thuộc CT-1b1 có bằng chứng đủ · mục thiếu / chỉ có một phần:
+- NT1 có một phần: A1, A2, A2b, F1, F3. Thiếu: phiên chuyển khoản / trừ tài khoản / màn khách.
+- NT2 có: B1, B5, B7, B8, K2.
+- NT3 có một phần: E1, E3, E4, E6. Thiếu: "hoàn một phần không trả lượt".
+- NT4 có một phần: D1, D2, D5. Thiếu: phiên, nhập mã bill (quầy + App).
+- NT5 có một phần: G1 (chỉ thử ở mức hàm `tienDaTraTheoDong`). Thiếu: huỷ / hoàn / đền chạy đầu-cuối.
+- NT6 có: H1–H3.
+- NT7: CT-1b2 — ngoài nhánh này.
+- NT8 (phần Cài đặt chương trình) có: I2, I6, L3, thu_CT1a. Phần hoá đơn: CT-1b2.
+- NT9 có: J1, J2, v67 (chủ quán duyệt CT9). Thư cho App KH do chat viết — chưa kiểm được.
+- NT10 (phần Cài đặt) có: trang_thai.md mục "Thử tay" (3 thao tác).
+- Ngoài ra lỗi 1 (Q14) trái với kế hoạch đã duyệt.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test -- --day-du`, `node tu_chay/cong.js chay`, `python3 viec/CT-1b/dot_bien.py`. Số PASS 252 / 43 đột biến BẮT là theo báo cáo của máy, mình chưa chạy lại.
+- Không dựng ca thật cho lỗi 1–3: cả ba kết luận từ đọc code, kèm file:dòng ở trên.
+- Không đọc nhánh `viec/*` khác (LUAT §9.3).
+- Không kiểm khôi phục sao lưu chế độ sổ tiền với các cột mới.
+- Không kiểm App thật nhận 10 trường của `GET /api/kh/chuong-trinh`.
+- Không thử giao diện trên điện thoại.
+- Không kiểm đơn chương trình trên Turso thật (đua lượt chỉ thử trên libsql file).
+
+BÀI HỌC:
+- KHOÁ (bài thử):
+  - ca chốt muộn sau khi lượt đã hết → đơn phải ghi được (đỏ trên HEAD hiện tại);
+  - I20 sạch với đơn chương trình + voucher ví;
+  - ca đặt `uudai_chung_hang_fixed` = "0" → đơn chương trình vẫn cộng dồn hạng + mã;
+  - ca sinh nhật / năm học / đợt giảm giá / dữ liệu cũ (30,50);
+  - đột biến cho từng ca trên.
+- KHOÁ (người gác): mỗi dòng trong "Bảng tình huống lỗi" của phiếu phải trỏ tới một mã ca có trong bài thử. Cổng kiểm số ca của bảng kế hoạch ↔ tên ca thật trong bài.
+- NGUYÊN TẮC (KHUON_LOI K4, thêm ý): thêm một khoản giảm mới vào cột tổng (`discount`) → grep MỌI chỗ PHÂN RÃ cột đó (`discount − flash − tier …` trong hoaDon / tienDaTra / bat_bien I20). Trọng tài (bất biến) là đường song song phải rà như code.
+- NGUYÊN TẮC (K3 / K4): lối bỏ qua (`muon`) đặt ở phép ghi thì phải rà mọi phép kiểm TRƯỚC đó có cùng điều kiện. Một cờ "bỏ qua" chỉ có tác dụng khi mọi cổng trên đường đi đều đọc nó.
+- NGUYÊN TẮC (K1): luật chưa có trong kế hoạch đã duyệt (vd bỏ đợt nhân điểm) → ghi Phát hiện / Câu hỏi, không tự chọn.
+- Không có mục nào lấy từ bộ nhớ (memory trống); không có gì mới cần lưu vào bộ nhớ.
