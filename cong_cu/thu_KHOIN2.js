@@ -258,7 +258,7 @@ async function main() {
   k('C2 kiểu chèn lúc in ẩn mọi phần khác của trang (không trang trắng thừa) cùng @page của khổ', /kieu\.textContent = KHO_IN\[kho\] \+ AN_KHAC/.test(xem)
     && /const AN_KHAC = '@media print \{ body > :not\(\.kho-to-in\) \{ display: none !important; \} \}'/.test(xem));
   k('C3 CSS: tờ in ẩn trên màn hình; khi in hiện, đầu bảng lặp (table-header-group), dòng không cắt ngang (break-inside: avoid)', /^\.kho-to-in \{ display: none; \}/m.test(css)
-    && /\.kho-to-in thead \{ display: table-header-group; \}/.test(inCss) && /\.kho-to-in tr \{ break-inside: avoid;/.test(inCss) && /\.kho-to-in, \.kho-to-in \* \{ visibility: visible; \}/.test(inCss));
+    && /\.kho-to-in thead \{ display: table-header-group; \}/.test(inCss) && /\.kho-to-in tr \{ break-inside: avoid;/.test(inCss) && /\.kho-to-in, \.kho-to-in \* \{ visibility: visible;/.test(inCss));
   k('C4 CSS: mỗi liên một tờ ở MỌI khổ (break-after: page, liên cuối auto); A4 giãn cả tờ (cao + chữ lớn hơn); không luật ghép hai liên (.doi, đường cắt)',
     /\.kho-lien \{[^}]*break-after: page/.test(inCss) && /\.kho-lien:last-child \{ break-after: auto/.test(inCss)
     && /\.kho-to-in\.a4 \{ font-size: 12\.5pt; \}/.test(inCss) && /\.kho-to-in\.a4 \.kho-lien \{ min-height: 262mm; \}/.test(inCss)
