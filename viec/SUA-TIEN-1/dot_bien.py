@@ -26,8 +26,11 @@ DOT_BIEN = [
   # ── Q4 giảm hạng theo từng ly + C1 làm tròn số giảm (uuDai.js, giaHang.js) ──
   ('BV-P4-HANG-DONG', [(UD, '    if (coH) giamHang += giamLy(nen) * q;', '    if (coH) giamHang += Math.round(nen * q * h / 100);', 1)], r'✗ B1 '),
   ('VS-P4-GIA-LY-TRON', [(UD, 'const giamLy = (nen) => giamPhanTram(nen, h);', 'const giamLy = (nen) => nen - Math.round(nen * (1 - h / 100));', 1)], r'✗ A1 '),
+  ('VS-C1-HAM-XUONG', [(UD, 'const giamPhanTram = (gia, pt) => Math.round(gia * pt / 100);', 'const giamPhanTram = (gia, pt) => Math.floor(gia * pt / 100);', 1)], r'✗ A1 '),
+  ('VS-C1-DOT-XUONG', [(UD, 'g - giamPhanTram(g, d.dot_pt) : null;', 'g - Math.floor(g * d.dot_pt / 100) : null;', 1)], r'✗ A5 '),
   ('BV-C1-DOT', [(UD, 'g - giamPhanTram(g, d.dot_pt) : null;', 'Math.round(g * (1 - d.dot_pt / 100)) : null;', 1)], r'✗ A5 '),
   ('BV-C1-GV', [(GH, 'muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) :', 'muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) :', 1)], r'✗ A7 '),
+  ('VS-C1-GV-XUONG', [(GH, 'muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) :', 'muc.pt > 0 ? gia - Math.floor(gia * muc.pt / 100) :', 1)], r'✗ A7 '),
   ('VS-P4-TIENDONG', [(GH, 'Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity)',
                        'Number(d.unit_price || 0) * Number(d.quantity)', 1)], r'✗ B3b '),
   # ── C1 bản xem trước quầy ──
@@ -41,6 +44,7 @@ DOT_BIEN = [
                         "order_id IS NOT NULL AND COALESCE(payment_method, 'cash') = '${cach}'", 1)], r'✗ E[13] '),
   # ── P2 báo cáo ngày / kỳ + màn ──
   ('BV-P2-LAMTRON', [(RP, "['cash', 'cash_amount + COALESCE(lam_tron, 0)'],", "['cash', 'cash_amount'],", 1)], r'✗ C1 '),
+  ('VS-P2-LAMTRON-DAU', [(RP, "['cash', 'cash_amount + COALESCE(lam_tron, 0)'],", "['cash', 'cash_amount - COALESCE(lam_tron, 0)'],", 1)], r'✗ C1 '),
   ('BV-P2-VIME', [(RP, "['balance', 'balance_amount + COALESCE(parent_balance_amount, 0)'],", "['balance', 'balance_amount'],", 1)], r'✗ C2 '),
   ('VS-P2-NO-LUON-HIEN', [(RJ, "{so('debt') > 0 &&", "{so('debt') >= 0 &&", 1)], r'✗ D3 '),
   ('BV-P2-MAN-LAMTRON', [(RJ, '{lamTron !== 0 && <div', '{false && <div', 1)], r'✗ D2 '),
@@ -50,9 +54,12 @@ DOT_BIEN = [
   ('VS-P3-TOPPING', [(DA, 'don_gia: t.unit_price, thanh_tien: t.total_price', 'don_gia: t.total_price, thanh_tien: t.total_price', 1)], r'✗ B5 '),
   # ── P10 phiên QR theo giờ tạo (orders.js) ──
   ('BV-P10-MA', [(OR, 'const today = phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday();', 'const today = getToday();', 1)], r'✗ F2 '),
+  ('VS-P10-LUON-TAOLUC', [(OR, 'const today = phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday();', 'const today = String(phien?.taoLuc).slice(0, 10);', 1)], r'✗ F3b '),
   ('BV-P10-HANG', [(OR, 'getMembershipStatus(query, queryOne, () => String(phien?.taoLuc || getNow()), phone)', 'getMembershipStatus(query, queryOne, getNow, phone)', 1)], r'✗ F1 '),
   # ── C5 điểm dự kiến trừ quà (orders.js + quaChaoMung.js quaSeTru) ──
+  ('VS-P10-HANG-KHONG-DU-PHONG', [(OR, '() => String(phien?.taoLuc || getNow()), phone)', '() => String(phien?.taoLuc), phone)', 1)], r'✗ B1 '),
   ('BV-C5-QUA', [(OR, ', qua_amount: await quaSeTru(phone, total, { khongQua: khongQuaDon }) }', ' }', 1)], r'✗ G1 '),
+  ('VS-C5-BO-KHONGQUA', [(OR, 'qua_amount: await quaSeTru(phone, total, { khongQua: khongQuaDon }) }', 'qua_amount: await quaSeTru(phone, total, { khongQua: false }) }', 1)], r'✗ G6 '),
   # VS-C5-QUA-HET-HAN (kế hoạch) là đột biến TƯƠNG ĐƯƠNG: khaDungVi cũng bớt quà hết hạn khỏi số khả dụng → min(khả dụng, tổng) = 0, kết quả không đổi.
   # Thay bằng cách vá sai quan sát được: bỏ giới hạn số dư ví khả dụng (quà trừ tới hết tổng đơn dù ví không đủ).
   ('VS-C5-BO-KHA-DUNG', [(QC, 'quaKhiTru(qua.so_tien, Math.min(Math.max(0, await khaDungVi({ queryOne }, phone, { luc })), tong))', 'quaKhiTru(qua.so_tien, tong)', 1)],
